@@ -101,11 +101,11 @@ const HomePage = () => {
               {/* Primary CTA */}
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <Button
-                  size="xl"
+                  size="lg"
                   onClick={scrollToCreation}
                   className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
                 >
-                  <Sparkles className="w-5 h-5 mr-2" />
+                  <Sparkles className="w-4 h-4 mr-2" />
                   무료로 시작하기
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
@@ -361,11 +361,11 @@ const HomePage = () => {
             무료로 시작해보세요. 카드 등록 없이 바로 이야기를 만들 수 있어요.
           </p>
           <Button
-            size="xl"
+            size="lg"
             onClick={scrollToCreation}
             className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
           >
-            <BookOpen className="w-5 h-5 mr-2" />
+            <BookOpen className="w-4 h-4 mr-2" />
             동화책 만들기
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
