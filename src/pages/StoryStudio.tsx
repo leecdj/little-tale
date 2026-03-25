@@ -3,7 +3,8 @@ import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceButtons } from "@/components/ChoiceButtons";
 import { LoadingAnimation } from "@/components/LoadingAnimation";
-import { ArrowLeft, Send, Lightbulb, Save, BookOpen, FolderOpen, Mail } from "lucide-react";
+import { ArrowLeft, Send, Lightbulb, Save, BookOpen, FolderOpen, Mail, Package, CheckCircle2 } from "lucide-react";
+import bookMockup from "@/assets/book-mockup.jpg";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import * as React from "react";
@@ -665,38 +666,65 @@ const StoryStudio = () => {
       {/* Payment Prompt Modal */}
       <Dialog open={showPaymentPrompt} onOpenChange={setShowPaymentPrompt}>
         <DialogContent className="max-w-sm mx-4 rounded-2xl p-0 overflow-hidden">
-          {/* Visual header */}
-          <div className="bg-gradient-to-br from-primary/10 via-peach/10 to-lilac/10 px-6 pt-6 pb-4 text-center">
-            <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-primary to-peach flex items-center justify-center shadow-md">
-              <BookOpen className="w-7 h-7 text-primary-foreground" />
-            </div>
-            <DialogHeader className="space-y-1.5">
-              <DialogTitle className="text-xl font-bold text-foreground">
-                이야기를 책으로 만들어볼까요?
-              </DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
-                지금까지 만든 이야기가 정말 멋져요!
-              </DialogDescription>
-            </DialogHeader>
+          {/* Book mockup image */}
+          <div className="bg-gradient-to-br from-muted/40 to-muted/20 px-6 pt-6 pb-3 flex justify-center">
+            <img
+              src={bookMockup}
+              alt="실물 동화책 예시"
+              className="w-36 h-36 object-contain rounded-xl"
+              loading="lazy"
+              width={144}
+              height={144}
+            />
           </div>
 
           <div className="px-6 pb-6 space-y-4">
-            <div className="space-y-2.5">
+            <div className="text-center">
+              <DialogHeader className="space-y-1.5">
+                <DialogTitle className="text-lg font-bold text-foreground">
+                  이 이야기가 실물 책이 돼요
+                </DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
+                  지금까지 만든 이야기를 멋진 동화책으로 완성하세요
+                </DialogDescription>
+              </DialogHeader>
+            </div>
+
+            {/* Book specs */}
+            <div className="grid grid-cols-2 gap-2 text-xs">
               {[
-                { icon: BookOpen, text: '20페이지 맞춤 실물 동화책 배송' },
+                { label: '하드커버', detail: '고급 양장본' },
+                { label: '20페이지', detail: '풀컬러 인쇄' },
+                { label: 'A5 사이즈', detail: '148×210mm' },
+                { label: '무료 배송', detail: '3~5일 소요' },
+              ].map((spec, i) => (
+                <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/30 border border-border/20">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-secondary flex-shrink-0" />
+                  <div>
+                    <span className="font-semibold text-foreground block">{spec.label}</span>
+                    <span className="text-muted-foreground text-[11px]">{spec.detail}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* What's included */}
+            <div className="space-y-1.5">
+              {[
+                { icon: BookOpen, text: '맞춤 실물 동화책 배송' },
                 { icon: Mail, text: 'PDF 다운로드 링크 이메일 발송' },
               ].map((item, i) => {
                 const Icon = item.icon;
                 return (
-                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border/30">
-                    <Icon className="w-4.5 h-4.5 text-primary flex-shrink-0" />
-                    <span className="text-sm text-foreground">{item.text}</span>
+                  <div key={i} className="flex items-center gap-2.5 py-1.5">
+                    <Icon className="w-4 h-4 text-primary flex-shrink-0" />
+                    <span className="text-sm text-foreground/80">{item.text}</span>
                   </div>
                 );
               })}
             </div>
 
-            <DialogFooter className="flex flex-col gap-2 sm:flex-col pt-2">
+            <DialogFooter className="flex flex-col gap-2 sm:flex-col pt-1">
               <Button
                 onClick={() => {
                   sessionStorage.setItem('storyInProgress', JSON.stringify({
@@ -714,11 +742,14 @@ const StoryStudio = () => {
                     },
                   });
                 }}
-              size="lg"
+                size="lg"
                 className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
               >
-                ₩29,900 주문하기 🎉
+                ₩29,900 주문하기
               </Button>
+              <p className="text-[11px] text-center text-muted-foreground">
+                결제 후 이야기를 이어서 완성할 수 있어요
+              </p>
             </DialogFooter>
           </div>
         </DialogContent>
