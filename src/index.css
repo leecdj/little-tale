@@ -1,0 +1,223 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    /* Warm cream background - like aged storybook pages */
+    --background: 35 40% 96%;
+    --foreground: 25 30% 25%;
+
+    /* Card surfaces - slightly lighter than background */
+    --card: 35 50% 98%;
+    --card-foreground: 25 30% 25%;
+
+    --popover: 35 50% 98%;
+    --popover-foreground: 25 30% 25%;
+
+    /* Primary - Soft peach/coral for main actions */
+    --primary: 15 85% 70%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Mint green for secondary actions */
+    --secondary: 160 50% 75%;
+    --secondary-foreground: 160 60% 20%;
+
+    /* Muted - Light lavender for subtle elements */
+    --muted: 250 40% 90%;
+    --muted-foreground: 250 20% 45%;
+
+    /* Accent - Sky blue for highlights */
+    --accent: 200 70% 80%;
+    --accent-foreground: 200 80% 20%;
+
+    /* Destructive - kept subtle for children */
+    --destructive: 0 60% 65%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Borders - very soft */
+    --border: 35 30% 85%;
+    --input: 35 30% 90%;
+    --ring: 15 85% 70%;
+
+    /* Large rounded corners for child-friendly feel */
+    --radius: 1.25rem;
+
+    /* Additional storybook colors */
+    --lilac: 270 50% 80%;
+    --lilac-foreground: 270 60% 25%;
+    
+    --mint: 160 50% 75%;
+    --mint-foreground: 160 60% 20%;
+    
+    --peach: 15 85% 70%;
+    --peach-foreground: 0 0% 100%;
+    
+    --sky: 200 70% 80%;
+    --sky-foreground: 200 80% 20%;
+
+    /* Soft shadows - more depth and polish */
+    --shadow-soft: 0 2px 8px -1px hsl(25 30% 25% / 0.06), 0 4px 16px -2px hsl(25 30% 25% / 0.04);
+    --shadow-medium: 0 4px 12px -2px hsl(25 30% 25% / 0.08), 0 8px 24px -4px hsl(25 30% 25% / 0.06);
+    --shadow-large: 0 8px 24px -4px hsl(25 30% 25% / 0.12), 0 16px 48px -8px hsl(25 30% 25% / 0.08);
+    --shadow-cloud: 0 8px 32px -4px hsl(200 70% 80% / 0.2), 0 4px 16px -2px hsl(200 70% 80% / 0.1);
+    --shadow-glow: 0 0 24px hsl(15 85% 70% / 0.2), 0 0 48px hsl(15 85% 70% / 0.1);
+    --shadow-playful: 0 4px 20px -2px hsl(270 50% 80% / 0.25), 0 8px 32px -4px hsl(15 85% 70% / 0.2);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground break-keep;
+  }
+
+  /* Apply break-keep to all text elements for better Korean readability */
+  p, span, h1, h2, h3, h4, h5, h6, li, label, button {
+    @apply break-keep;
+  }
+}
+
+@layer utilities {
+  .storybook-pattern {
+    background-image: 
+      radial-gradient(circle at 20% 80%, hsl(270 50% 80% / 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, hsl(160 50% 75% / 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 40% 40%, hsl(15 85% 70% / 0.05) 0%, transparent 40%);
+  }
+
+  .stars-pattern {
+    background-image: 
+      radial-gradient(circle at 15% 15%, hsl(200 70% 80% / 0.4) 1px, transparent 1px),
+      radial-gradient(circle at 85% 85%, hsl(270 50% 80% / 0.4) 1px, transparent 1px),
+      radial-gradient(circle at 60% 30%, hsl(15 85% 70% / 0.3) 1px, transparent 1px),
+      radial-gradient(circle at 30% 70%, hsl(160 50% 75% / 0.3) 1px, transparent 1px);
+    background-size: 80px 80px, 120px 120px, 100px 100px, 90px 90px;
+  }
+
+  /* Magical background animations */
+  @keyframes magical-zoom {
+    0%, 100% {
+      transform: scale(1.05);
+    }
+    50% {
+      transform: scale(1.15);
+    }
+  }
+
+  @keyframes magical-float {
+    0%, 100% {
+      transform: translateY(0) scale(1.05);
+    }
+    50% {
+      transform: translateY(-20px) scale(1.1);
+    }
+  }
+
+  @keyframes magical-glow {
+    0%, 100% {
+      filter: brightness(1.1) contrast(1.05);
+    }
+    50% {
+      filter: brightness(1.3) contrast(1.1);
+    }
+  }
+
+  @keyframes sparkle-pulse {
+    0%, 100% {
+      opacity: 0.3;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+  }
+
+  /* Kids-friendly animations */
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0); opacity: 0; }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes celebrate {
+    0%, 100% { transform: scale(1) rotate(0deg); }
+    25% { transform: scale(1.1) rotate(-5deg); }
+    50% { transform: scale(1.2) rotate(0deg); }
+    75% { transform: scale(1.1) rotate(5deg); }
+  }
+
+  @keyframes rainbow {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+  }
+
+  .animate-wiggle {
+    animation: wiggle 0.5s ease-in-out infinite;
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .animate-pop {
+    animation: pop 0.3s ease-out forwards;
+  }
+
+  .animate-celebrate {
+    animation: celebrate 0.6s ease-in-out;
+  }
+
+  .animate-rainbow {
+    animation: rainbow 3s linear infinite;
+  }
+
+  .hero-bg-animated {
+    animation: magical-zoom 25s ease-in-out infinite, magical-glow 15s ease-in-out infinite;
+  }
+
+  .magical-overlay {
+    background: radial-gradient(circle at 30% 40%, hsl(270 50% 80% / 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 70% 60%, hsl(15 85% 70% / 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 80%, hsl(200 70% 80% / 0.15) 0%, transparent 50%);
+    animation: magical-float 20s ease-in-out infinite;
+  }
+
+  /* Touch-friendly minimum sizes */
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .touch-target-lg {
+    min-width: 60px;
+    min-height: 60px;
+  }
+
+  /* Kids-friendly shadows */
+  .shadow-kids {
+    box-shadow: 0 4px 20px -2px hsl(var(--primary) / 0.2), 0 2px 8px -1px hsl(var(--primary) / 0.1);
+  }
+
+  .shadow-kids-lg {
+    box-shadow: 0 8px 32px -4px hsl(var(--primary) / 0.25), 0 4px 16px -2px hsl(var(--primary) / 0.15);
+  }
+}
