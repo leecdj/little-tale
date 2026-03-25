@@ -570,31 +570,6 @@ const StoryStudio = () => {
 
   return (
     <>
-      <PaywallModal 
-        open={showPaywallModal} 
-        onOpenChange={setShowPaywallModal}
-        onSelectPlan={(planType) => {
-          // Store story context for resuming after payment
-          const storyContext = {
-            character: customCharacter,
-            title: storyTitle,
-            theme: storyTheme,
-            language: storyLanguage,
-            level: storyLevel,
-            messages,
-            currentQuestion,
-            answers,
-          };
-          // Navigate to checkout with context
-          navigate(`/checkout?plan=${planType}`, { state: { storyContext } });
-        }}
-      />
-      
-      <SavedStoriesModal
-        open={showSavedStoriesModal}
-        onOpenChange={setShowSavedStoriesModal}
-        onRestore={restoreStory}
-      />
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
