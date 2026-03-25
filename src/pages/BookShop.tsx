@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, ShoppingCart, BookOpen, Check } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
-
 import { toast } from 'sonner';
 import { bookTypes } from '@/api/goods';
 
@@ -31,14 +29,11 @@ const BookShop = () => {
   const [selectedStory, setSelectedStory] = useState<Storybook | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    loadStorybooks();
-  }, []);
+  useEffect(() => { loadStorybooks(); }, []);
 
   const loadStorybooks = async () => {
     try {
       setIsLoading(true);
-      // Guest mode: load from sessionStorage
       const storedStorybook = sessionStorage.getItem('generatedStorybook');
       if (storedStorybook) {
         const storybook = JSON.parse(storedStorybook);
@@ -69,19 +64,14 @@ const BookShop = () => {
 
   const handleBookTypeSelect = (bookType: typeof bookTypes[0]) => {
     if (!selectedStory) return;
-
     addItem({
       type: 'book',
       title: `${selectedStory.title} (${bookType.label})`,
       price: bookType.price,
       image: selectedStory.cover_image_url,
       quantity: 1,
-      metadata: {
-        storyId: selectedStory.id,
-        bookType: bookType.value
-      }
+      metadata: { storyId: selectedStory.id, bookType: bookType.value }
     });
-
     toast.success('장바구니에 추가되었습니다!');
     setCurrentStep('select-story');
     setSelectedStory(null);
@@ -96,120 +86,90 @@ const BookShop = () => {
     }
   };
 
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-lilac/10 via-background to-mint/10">
-        {/* Header */}
-        <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-10">
-          <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-            <Button variant="ghost" onClick={handleBack} className="gap-2">
+    <div className="min-h-screen bg-background">
+      {/* Sticky header */}
+      <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={handleBack} className="h-9 w-9 p-0 rounded-xl">
               <ArrowLeft className="w-4 h-4" />
-              뒤로
             </Button>
-            <h1 className="text-xl font-bold">책 만들기</h1>
-            <Button 
-              variant="outline" 
-              onClick={() => navigate('/cart')}
-              className="gap-2"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              {totalItems > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                  {totalItems}
-                </span>
-              )}
-            </Button>
+            <h1 className="text-base font-bold text-foreground">책 주문</h1>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/cart')}
+            className="h-9 px-3 rounded-xl gap-1.5"
+          >
+            <ShoppingCart className="w-4 h-4" />
+            {totalItems > 0 && (
+              <span className="bg-primary text-primary-foreground text-xs font-bold px-1.5 py-0.5 rounded-md">
+                {totalItems}
+              </span>
+            )}
+          </Button>
+        </div>
+      </header>
+
+      <div className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+        {/* Progress dots */}
+        <div className="flex items-center justify-center gap-3 mb-6">
+          <div className="flex items-center gap-2">
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+              currentStep === 'select-story' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+            }`}>1</div>
+            <span className="text-xs font-medium text-muted-foreground hidden sm:inline">동화책 선택</span>
+          </div>
+          <div className="w-8 h-px bg-border" />
+          <div className="flex items-center gap-2">
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+              currentStep === 'select-type' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+            }`}>2</div>
+            <span className="text-xs font-medium text-muted-foreground hidden sm:inline">책 종류</span>
           </div>
         </div>
 
-        <main className="container mx-auto px-4 py-8 max-w-6xl">
-          {/* Progress Steps */}
-          <div className="mb-8 flex items-center justify-center gap-4">
-            <div className={`flex items-center gap-2 ${currentStep === 'select-story' ? 'text-primary font-bold' : 'text-muted-foreground'}`}>
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep === 'select-story' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                1
-              </div>
-              <span className="hidden sm:inline">동화책 선택</span>
+        {/* Step 1: Select Story */}
+        {currentStep === 'select-story' && (
+          <div>
+            <div className="text-center mb-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground">어떤 동화책으로 만들까요?</h2>
+              <p className="text-sm text-muted-foreground mt-1">완성된 동화책을 선택해주세요</p>
             </div>
-            <div className="w-8 h-px bg-border" />
-            <div className={`flex items-center gap-2 ${currentStep === 'select-type' ? 'text-primary font-bold' : 'text-muted-foreground'}`}>
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep === 'select-type' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                2
-              </div>
-              <span className="hidden sm:inline">책 종류 선택</span>
-            </div>
-          </div>
 
-          {/* Step 1: Select Story */}
-          {currentStep === 'select-story' && (
-            <div className="mb-12">
-              <div className="mb-8 text-center">
-                <h2 className="text-2xl font-bold text-foreground">
-                  어떤 동화책으로 책을 만들까요?
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  완성된 동화책을 선택해주세요
-                </p>
-              </div>
             {storybooks.length === 0 ? (
-              <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50">
-                <CardContent className="p-12 text-center">
-                  <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
-                  <h3 className="text-xl font-bold mb-2">완성된 동화책이 없어요</h3>
-                  <p className="text-muted-foreground mb-6">
-                    먼저 동화책을 만들어주세요
-                  </p>
-                  <Button onClick={() => navigate('/')} size="lg">
-                    동화책 만들기
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : isLoading ? (
-              <div className="text-center py-12">
-                <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-                <p className="text-muted-foreground">동화책을 불러오는 중...</p>
+              <div className="text-center py-16">
+                <BookOpen className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
+                <h3 className="text-lg font-bold text-foreground mb-1.5">완성된 동화책이 없어요</h3>
+                <p className="text-sm text-muted-foreground mb-5">먼저 동화책을 만들어주세요</p>
+                <Button onClick={() => navigate('/')} className="bg-primary text-primary-foreground">
+                  동화책 만들기
+                </Button>
               </div>
-            ) : storybooks.length === 0 ? (
-              <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50">
-                <CardContent className="p-12 text-center">
-                  <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
-                  <h3 className="text-xl font-bold mb-2">완성된 동화책이 없습니다</h3>
-                  <p className="text-muted-foreground mb-6">
-                    먼저 스토리 스튜디오에서 동화책을 만들어보세요!
-                  </p>
-                  <Button onClick={() => navigate('/')} size="lg" className="gap-2">
-                    동화책 만들러 가기
-                  </Button>
-                </CardContent>
-              </Card>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {storybooks.map(story => (
-                  <Card
+                  <button
                     key={story.id}
-                    className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/50"
                     onClick={() => handleStorySelect(story)}
+                    className="bg-card rounded-2xl border border-border/50 shadow-card hover:shadow-card-hover transition-all overflow-hidden text-left active:scale-[0.98]"
                   >
                     <div className="aspect-[3/4] relative">
                       {story.cover_image_url ? (
-                        <img
-                          src={story.cover_image_url}
-                          alt={story.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <img src={story.cover_image_url} alt={story.title} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-lilac/20 via-sky/20 to-mint/20 flex items-center justify-center">
-                          <BookOpen className="w-16 h-16 text-muted-foreground/30" />
+                        <div className="w-full h-full bg-gradient-to-br from-lilac/15 to-mint/15 flex items-center justify-center">
+                          <BookOpen className="w-12 h-12 text-muted-foreground/20" />
                         </div>
                       )}
                     </div>
                     <div className="p-4">
-                      <h3 className="font-bold text-lg line-clamp-2">{story.title}</h3>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {story.pages.length}개 페이지
-                      </p>
+                      <h3 className="font-bold text-sm text-foreground line-clamp-2">{story.title}</h3>
+                      <p className="text-xs text-muted-foreground mt-1">{story.pages.length}페이지</p>
                     </div>
-                  </Card>
+                  </button>
                 ))}
               </div>
             )}
@@ -218,134 +178,62 @@ const BookShop = () => {
 
         {/* Step 2: Select Type */}
         {currentStep === 'select-type' && selectedStory && (
-          <div className="mb-12">
-            <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50 mb-8">
-              <CardHeader className="pb-3 px-6 border-b border-border/30">
-                <div className="flex items-center gap-4">
-                  {selectedStory.cover_image_url && (
-                    <img
-                      src={selectedStory.cover_image_url}
-                      alt={selectedStory.title}
-                      className="w-20 h-24 object-cover rounded-lg"
-                    />
-                  )}
-                  <div>
-                    <CardTitle className="text-lg mb-1">{selectedStory.title}</CardTitle>
-                    <CardDescription className="text-sm">
-                      {selectedStory.pages.length}개 페이지
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="px-6 py-4">
-                <h2 className="text-2xl font-bold text-center">
-                  어떤 책으로 만들까요?
-                </h2>
-              </CardContent>
-            </Card>
+          <div>
+            {/* Selected story summary */}
+            <div className="bg-card rounded-2xl p-4 border border-border/50 shadow-card mb-6 flex items-center gap-3.5">
+              {selectedStory.cover_image_url && (
+                <img src={selectedStory.cover_image_url} alt={selectedStory.title}
+                  className="w-14 h-18 object-cover rounded-xl flex-shrink-0" />
+              )}
+              <div className="min-w-0">
+                <h3 className="font-bold text-sm text-foreground truncate">{selectedStory.title}</h3>
+                <p className="text-xs text-muted-foreground">{selectedStory.pages.length}페이지</p>
+              </div>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <h2 className="text-lg sm:text-xl font-bold text-center text-foreground mb-5">어떤 책으로 만들까요?</h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {bookTypes.map(book => (
-                <Card
+                <button
                   key={book.value}
-                  className="p-6 cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/50"
                   onClick={() => handleBookTypeSelect(book)}
+                  className="bg-card rounded-2xl p-5 border border-border/50 shadow-card hover:shadow-card-hover transition-all text-left active:scale-[0.98]"
                 >
                   <div className="flex gap-4">
-                    <div className="w-32 h-40 rounded-lg overflow-hidden flex-shrink-0">
-                      <img
-                        src={book.sampleImage}
-                        alt={book.label}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-xl overflow-hidden flex-shrink-0 border border-border/30">
+                      <img src={book.sampleImage} alt={book.label} className="w-full h-full object-cover" />
                     </div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-xl mb-2">{book.label}</h4>
-                      <p className="text-3xl font-bold text-primary mb-4">
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-base text-foreground mb-1">{book.label}</h4>
+                      <span className="inline-flex items-center bg-primary/10 text-primary text-sm font-bold px-2.5 py-0.5 rounded-lg mb-3">
                         ₩{book.price.toLocaleString()}
-                      </p>
-                      <ul className="space-y-2 text-sm">
-                        {book.features.map((feature, index) => (
-                          <li key={index} className="flex items-center gap-2">
-                            <Check className="w-4 h-4 text-primary" />
+                      </span>
+                      <ul className="space-y-1.5">
+                        {book.features.map((feature, idx) => (
+                          <li key={idx} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <Check className="w-3 h-3 text-secondary flex-shrink-0" />
                             {feature}
                           </li>
                         ))}
                       </ul>
                     </div>
                   </div>
-                </Card>
+                </button>
               ))}
             </div>
 
-            <Card className="mt-8 p-6 bg-gradient-to-br from-primary/5 to-secondary/5 text-center">
-              <p className="text-sm text-muted-foreground mb-4">
-                💡 다른 동화책도 만들고 싶다면 뒤로 가기를 눌러주세요!
-              </p>
-              <Button onClick={() => navigate('/cart')} size="lg" className="gap-2">
-                <ShoppingCart className="w-4 h-4" />
-                장바구니로 ({totalItems}개)
-              </Button>
-            </Card>
+            {totalItems > 0 && (
+              <div className="mt-6 text-center">
+                <Button onClick={() => navigate('/cart')} size="lg" className="gap-2 bg-primary text-primary-foreground">
+                  <ShoppingCart className="w-4 h-4" />
+                  장바구니로 ({totalItems}개)
+                </Button>
+              </div>
+            )}
           </div>
         )}
-
-        {/* Book Preview Section - Always Visible */}
-        <div className="relative border-t pt-6 mt-6">
-          <div className="absolute inset-0 bg-gradient-to-br from-lilac/5 via-sky/5 to-mint/5 -z-10 rounded-3xl" />
-          
-          <div className="mb-8">
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {bookTypes.map((book, index) => (
-              <Card 
-                key={book.value} 
-                className="relative overflow-hidden group hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] border-2 hover:border-primary/50 bg-card/98 backdrop-blur-sm"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                
-                <div className="flex gap-4 p-6 relative">
-                  <div className="w-32 h-40 rounded-xl overflow-hidden flex-shrink-0 shadow-lg ring-2 ring-border group-hover:ring-primary/50 transition-all duration-300">
-                    <img
-                      src={book.sampleImage}
-                      alt={book.label}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                  </div>
-                  
-                  <div className="flex-1">
-                    <div className="mb-3">
-                      <h4 className="font-bold text-xl mb-1 group-hover:text-primary transition-colors">
-                        {book.label}
-                      </h4>
-                      <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary text-primary-foreground text-sm font-bold shadow-lg">
-                        ₩{book.price.toLocaleString()}
-                      </div>
-                    </div>
-                    
-                    <ul className="space-y-2 text-sm">
-                      {book.features.map((feature, idx) => (
-                        <li 
-                          key={idx} 
-                          className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground transition-colors"
-                          style={{ animationDelay: `${(index * 0.1) + (idx * 0.05)}s` }}
-                        >
-                          <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                            <Check className="w-3 h-3 text-primary" />
-                          </div>
-                          {feature}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </main>
+      </div>
     </div>
   );
 };

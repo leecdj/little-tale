@@ -1,139 +1,87 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ArrowLeft, Package, Truck, CheckCircle } from "lucide-react";
+import { ArrowLeft, Package, Truck, CheckCircle, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const OrderTracking = () => {
   const navigate = useNavigate();
 
   const trackingSteps = [
-    { status: "주문 완료", date: "2024년 12월 15일", completed: true },
-    { status: "인쇄 중", date: "2024년 12월 16일", completed: true },
-    { status: "배송 중", date: "2024년 12월 18일", completed: true },
-    { status: "배송 완료", date: "2024년 12월 20일", completed: true },
+    { status: "주문 완료", date: "2024년 12월 15일", completed: true, icon: Package },
+    { status: "인쇄 중", date: "2024년 12월 16일", completed: true, icon: BookOpen },
+    { status: "배송 중", date: "2024년 12월 18일", completed: true, icon: Truck },
+    { status: "배송 완료", date: "2024년 12월 20일", completed: true, icon: CheckCircle },
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-lilac/10 via-background to-mint/10">
-      <header className="bg-card/80 backdrop-blur-sm border-b border-border">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Button
-            variant="ghost"
-            onClick={() => navigate("/my-books")}
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            내 책으로 돌아가기
+    <div className="min-h-screen bg-background">
+      {/* Sticky header */}
+      <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
+        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate('/my-library')} className="h-9 w-9 p-0 rounded-xl">
+            <ArrowLeft className="w-4 h-4" />
           </Button>
+          <h1 className="text-base font-bold text-foreground">주문 추적</h1>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold text-foreground mb-4">
-              주문 추적
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              용의 비밀 정원
-            </p>
+      <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
+        {/* Order info */}
+        <div className="bg-card rounded-2xl p-5 border border-border/50 shadow-card">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs text-muted-foreground">송장 번호</span>
+            <span className="text-xs text-muted-foreground">예상 배송일</span>
           </div>
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold text-foreground">TRK-123456789</span>
+            <span className="text-sm font-bold text-secondary-foreground">배송 완료!</span>
+          </div>
+        </div>
 
-          <Card className="p-8 rounded-[32px] shadow-xl mb-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <div className="text-sm text-muted-foreground mb-1">
-                  송장 번호
-                </div>
-                <div className="text-lg font-bold text-foreground">
-                  TRK-123456789
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-sm text-muted-foreground mb-1">
-                  예상 배송일
-                </div>
-                <div className="text-lg font-bold text-mint">
-                  배송 완료!
-                </div>
-              </div>
-            </div>
-
-            {/* Progress Steps */}
-            <div className="space-y-6">
-              {trackingSteps.map((step, index) => (
-                <div key={index} className="flex gap-4">
+        {/* Progress Steps */}
+        <div className="bg-card rounded-2xl p-5 border border-border/50 shadow-card">
+          <div className="space-y-0">
+            {trackingSteps.map((step, index) => {
+              const Icon = step.icon;
+              return (
+                <div key={index} className="flex gap-3.5">
                   <div className="flex flex-col items-center">
-                    <div
-                      className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                        step.completed
-                          ? "bg-gradient-to-br from-mint to-secondary shadow-lg"
-                          : "bg-muted"
-                      }`}
-                    >
-                      {index === 0 && (
-                        <Package
-                          className={`w-6 h-6 ${
-                            step.completed ? "text-white" : "text-muted-foreground"
-                          }`}
-                        />
-                      )}
-                      {index === 2 && (
-                        <Truck
-                          className={`w-6 h-6 ${
-                            step.completed ? "text-white" : "text-muted-foreground"
-                          }`}
-                        />
-                      )}
-                      {index === 3 && (
-                        <CheckCircle
-                          className={`w-6 h-6 ${
-                            step.completed ? "text-white" : "text-muted-foreground"
-                          }`}
-                        />
-                      )}
-                      {index === 1 && (
-                        <div
-                          className={`w-3 h-3 rounded-full ${
-                            step.completed ? "bg-white" : "bg-muted-foreground"
-                          }`}
-                        />
-                      )}
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                      step.completed
+                        ? "bg-secondary/15 text-secondary-foreground"
+                        : "bg-muted text-muted-foreground"
+                    }`}>
+                      <Icon className="w-5 h-5" />
                     </div>
                     {index < trackingSteps.length - 1 && (
-                      <div
-                        className={`w-0.5 h-16 ${
-                          step.completed ? "bg-mint" : "bg-muted"
-                        }`}
-                      />
+                      <div className={`w-0.5 h-10 my-1 rounded-full ${
+                        step.completed ? "bg-secondary/30" : "bg-muted"
+                      }`} />
                     )}
                   </div>
-                  <div className="flex-1 pt-2">
-                    <div
-                      className={`text-lg font-bold ${
-                        step.completed ? "text-foreground" : "text-muted-foreground"
-                      }`}
-                    >
+                  <div className="pt-2">
+                    <span className={`text-sm font-semibold block ${
+                      step.completed ? "text-foreground" : "text-muted-foreground"
+                    }`}>
                       {step.status}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {step.date}
-                    </div>
+                    </span>
+                    <span className="text-xs text-muted-foreground">{step.date}</span>
                   </div>
                 </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="p-6 rounded-[24px] shadow-lg bg-gradient-to-br from-mint/20 to-sky/20">
-            <h3 className="font-bold text-foreground mb-2">
-              🎉 책이 배송되었습니다!
-            </h3>
-            <p className="text-muted-foreground">
-              인쇄된 동화책이 마음에 드시길 바랍니다! 친구와 가족에게 마법 같은 창작물을 공유하세요.
-            </p>
-          </Card>
+              );
+            })}
+          </div>
         </div>
-      </main>
+
+        {/* Success message */}
+        <div className="bg-gradient-to-br from-secondary/10 to-mint/10 rounded-2xl p-5 border border-secondary/20">
+          <h3 className="font-bold text-foreground text-sm mb-1">
+            🎉 책이 배송되었습니다!
+          </h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            동화책이 마음에 드시길 바랍니다. 아이와 함께 읽어보세요!
+          </p>
+        </div>
+      </div>
     </div>
   );
 };
