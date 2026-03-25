@@ -167,13 +167,13 @@ export const StoryDetailsCard = ({
 
         {/* Buttons */}
         <div className="flex gap-3">
-          <Button onClick={onBack} variant="outline" size="xl" className="px-4">
-            <ArrowLeft className="w-5 h-5" />
+          <Button onClick={onBack} variant="outline" size="lg" className="px-4">
+            <ArrowLeft className="w-4 h-4" />
           </Button>
           <Button
             onClick={handleSubmit}
             disabled={!localTheme || !localLanguage || !localLevel}
-            size="xl"
+            size="lg"
             className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
           >
             이야기 시작! 🚀

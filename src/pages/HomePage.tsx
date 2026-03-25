@@ -110,7 +110,7 @@ const HomePage = () => {
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
                 <Button
-                  size="xl"
+                  size="lg"
                   variant="outline"
                   onClick={scrollToCreation}
                   className="border-border"

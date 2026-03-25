@@ -714,7 +714,7 @@ const StoryStudio = () => {
                     },
                   });
                 }}
-                size="xl"
+              size="lg"
                 className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
               >
                 ₩29,900 주문하기 🎉
@@ -852,7 +852,7 @@ const StoryStudio = () => {
                 }
               }}
               disabled={!customTitle.trim() && !selectedTitle}
-              size="xl"
+              size="lg"
               className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
             >
               동화책 만들기
