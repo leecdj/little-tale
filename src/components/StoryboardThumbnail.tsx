@@ -6,7 +6,7 @@
  */
 
 import { cn } from "@/lib/utils";
-import { BookOpen, Lock, Sparkles } from "lucide-react";
+import { BookOpen, Lock, Star } from "lucide-react";
 
 interface StoryboardThumbnailProps {
   chapterNumber: number;
@@ -41,7 +41,7 @@ export const StoryboardThumbnail = ({
       {/* Sparkle effect for newly completed chapters */}
       {showSparkle && (
         <div className="absolute top-3 left-3 z-10 animate-bounce-gentle">
-          <Sparkles className="w-6 h-6 text-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
+          <Star className="w-6 h-6 text-yellow-300 fill-yellow-300 drop-shadow-[0_0_8px_rgba(253,224,71,0.8)]" />
         </div>
       )}
       {imageUrl ? (

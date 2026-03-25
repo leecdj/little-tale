@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { Sparkles, Star, Wand2, Book, Palette } from 'lucide-react';
+import { Star, Wand2, Book, Palette } from 'lucide-react';
 
 interface LoadingCharacterProps {
   variant?: 'default' | 'drawing' | 'writing' | 'magic';
@@ -136,7 +136,7 @@ export const LoadingCharacter = ({
         {tips.length > 0 && (
           <div className="pt-4 animate-fade-in" key={currentTipIndex}>
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-muted/30 rounded-full">
-              <Sparkles className="w-4 h-4 text-primary" />
+              <Star className="w-4 h-4 text-primary" />
               <span className="text-sm text-muted-foreground font-medium">
                 {tips[currentTipIndex]}
               </span>
