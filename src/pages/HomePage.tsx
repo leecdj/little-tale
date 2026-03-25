@@ -5,7 +5,7 @@ import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
-import { AnimationGeneratorPanel } from '@/components/AnimationGeneratorPanel';
+
 import { Button } from '@/components/ui/button';
 import { Sparkles, BookOpen, Heart } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
@@ -200,8 +200,6 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Animation Generator Panel */}
-      <AnimationGeneratorPanel storyId="mock-story" chapters={chapters} />
 
       {/* Testimonials Section */}
       <section className="py-10 sm:py-12 px-4 bg-gradient-to-b from-sky/8 via-lilac/5 to-background">
