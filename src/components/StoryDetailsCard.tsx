@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sparkles, ArrowLeft, BookOpen, Globe, Rocket, Star, Heart, Users, Leaf, Wand2, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { LevelGuideModal } from '@/components/LevelGuideModal';
+
 
 interface StoryDetailsCardProps {
   character: Character;
@@ -50,7 +50,7 @@ export const StoryDetailsCard = ({
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
   const [localLevel, setLocalLevel] = useState(level || 'sprout');
-  const [showLevelGuide, setShowLevelGuide] = useState(false);
+  
 
   const handleSubmit = () => {
     if (!localTheme || !localLanguage || !localLevel) {
@@ -63,7 +63,6 @@ export const StoryDetailsCard = ({
   };
 
   return (
-    <>
       <Card className="w-full mx-auto bg-gradient-to-b from-card via-card to-muted/20 backdrop-blur-sm shadow-xl border-2 border-primary/10 rounded-3xl overflow-hidden">
         <CardHeader className="pb-4 px-5 sm:px-6 pt-6 bg-gradient-to-r from-primary/10 via-peach/10 to-lilac/10">
           <div className="flex items-center gap-2 mb-2">
@@ -93,14 +92,6 @@ export const StoryDetailsCard = ({
           <div className="space-y-3">
             <Label className="text-base font-bold text-foreground flex items-center gap-2">
               <span className="text-xl">📚</span> 이야기 레벨
-              <button
-                type="button"
-                onClick={() => setShowLevelGuide(true)}
-                className="ml-1 p-1 rounded-full hover:bg-primary/10 transition-colors"
-                aria-label="레벨 가이드 보기"
-              >
-                <HelpCircle className="w-4 h-4 text-primary" />
-              </button>
             </Label>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -246,8 +237,5 @@ export const StoryDetailsCard = ({
         </div>
       </CardContent>
     </Card>
-    
-    <LevelGuideModal open={showLevelGuide} onOpenChange={setShowLevelGuide} />
-  </>
   );
 };

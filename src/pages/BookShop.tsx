@@ -4,9 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, ShoppingCart, BookOpen, Check } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
-import { useAuth } from '@/hooks/useAuth';
-import { useChildProfile } from '@/contexts/ChildProfileContext';
-import { supabase } from '@/integrations/supabase/client';
+
 import { toast } from 'sonner';
 import { bookTypes } from '@/api/goods';
 
@@ -28,60 +26,34 @@ type Step = 'select-story' | 'select-type';
 const BookShop = () => {
   const navigate = useNavigate();
   const { addItem, totalItems } = useCart();
-  const { user } = useAuth();
-  const { activeProfile } = useChildProfile();
   const [currentStep, setCurrentStep] = useState<Step>('select-story');
   const [storybooks, setStorybooks] = useState<Storybook[]>([]);
   const [selectedStory, setSelectedStory] = useState<Storybook | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (user && activeProfile) {
-      loadStorybooks();
-    } else {
-      setIsLoading(false);
-    }
-  }, [user, activeProfile]);
+    loadStorybooks();
+  }, []);
 
   const loadStorybooks = async () => {
-    if (!activeProfile) return;
-
     try {
       setIsLoading(true);
-      const { data, error } = await supabase
-        .from('stories')
-        .select('id, title, cover_image_url, messages')
-        .eq('child_profile_id', activeProfile.id)
-        .eq('status', 'completed')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
-      const storybooksData: Storybook[] = (data || []).map(story => {
-        const messages = story.messages as any[];
-        const pages: StoryPage[] = [];
-        
-        messages.forEach((msg) => {
-          if (msg.role === 'assistant' && msg.pages) {
-            msg.pages.forEach((page: any) => {
-              pages.push({
-                number: page.pageNumber || pages.length + 1,
-                content: page.content || '',
-                imageUrl: page.imageUrl
-              });
-            });
-          }
-        });
-
-        return {
-          id: story.id,
-          title: story.title,
-          cover_image_url: story.cover_image_url,
-          pages: pages.slice(0, 20)
-        };
-      });
-
-      setStorybooks(storybooksData);
+      // Guest mode: load from sessionStorage
+      const storedStorybook = sessionStorage.getItem('generatedStorybook');
+      if (storedStorybook) {
+        const storybook = JSON.parse(storedStorybook);
+        const pages: StoryPage[] = (storybook.pages || []).map((p: any, i: number) => ({
+          number: p.pageNumber || i + 1,
+          content: p.content || '',
+          imageUrl: p.imageUrl,
+        }));
+        setStorybooks([{
+          id: 'current',
+          title: storybook.title || '나만의 동화책',
+          cover_image_url: pages[0]?.imageUrl,
+          pages,
+        }]);
+      }
     } catch (error) {
       console.error('Error loading storybooks:', error);
       toast.error('동화책을 불러오는데 실패했습니다');
@@ -179,26 +151,17 @@ const BookShop = () => {
                   완성된 동화책을 선택해주세요
                 </p>
               </div>
-            {!user || !activeProfile ? (
+            {storybooks.length === 0 ? (
               <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50">
                 <CardContent className="p-12 text-center">
                   <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
-                  <h3 className="text-xl font-bold mb-2">동화책을 선택하려면</h3>
+                  <h3 className="text-xl font-bold mb-2">완성된 동화책이 없어요</h3>
                   <p className="text-muted-foreground mb-6">
-                    로그인하고 프로필을 선택해주세요
+                    먼저 동화책을 만들어주세요
                   </p>
-                  <div className="flex gap-2 justify-center">
-                    {!user && (
-                      <Button onClick={() => navigate('/login')} size="lg">
-                        로그인
-                      </Button>
-                    )}
-                    {user && !activeProfile && (
-                      <Button onClick={() => navigate('/dashboard')} size="lg">
-                        프로필 선택
-                      </Button>
-                    )}
-                  </div>
+                  <Button onClick={() => navigate('/')} size="lg">
+                    동화책 만들기
+                  </Button>
                 </CardContent>
               </Card>
             ) : isLoading ? (

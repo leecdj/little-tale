@@ -12,9 +12,6 @@ import { builtInCharacters, BuiltInCharacter } from "@/lib/characterModels";
 import { Character } from "@/lib/bookTypes";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
-import { useAuth } from "@/hooks/useAuth";
-import { PaywallModal } from "@/components/PaywallModal";
-import { SavedStoriesModal } from "@/components/SavedStoriesModal";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -53,7 +50,7 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
 const StoryStudio = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
+  
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const characterId = searchParams.get('character');
@@ -75,8 +72,6 @@ const StoryStudio = () => {
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [hints, setHints] = useState<string[]>([]);
   const [showHints, setShowHints] = useState(false);
-  const [showPaywallModal, setShowPaywallModal] = useState(false);
-  const [showSavedStoriesModal, setShowSavedStoriesModal] = useState(false);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
@@ -190,16 +185,6 @@ const StoryStudio = () => {
     const textToSend = message || userInput;
     if (!textToSend.trim()) return;
 
-    // Check if user needs to pay (after 5 free questions)
-    if (currentQuestion >= freeQuestionLimit) {
-      // Check if user has active subscription or purchased this story
-      // For now, just show paywall modal for non-logged-in users
-      // TODO: Check purchase/subscription status from DB
-      if (!user) {
-        setShowPaywallModal(true);
-        return;
-      }
-    }
 
     // Get the current question text from last AI message
     const lastAIMessage = messages[messages.length - 1];
@@ -584,31 +569,6 @@ const StoryStudio = () => {
 
   return (
     <>
-      <PaywallModal 
-        open={showPaywallModal} 
-        onOpenChange={setShowPaywallModal}
-        onSelectPlan={(planType) => {
-          // Store story context for resuming after payment
-          const storyContext = {
-            character: customCharacter,
-            title: storyTitle,
-            theme: storyTheme,
-            language: storyLanguage,
-            level: storyLevel,
-            messages,
-            currentQuestion,
-            answers,
-          };
-          // Navigate to checkout with context
-          navigate(`/checkout?plan=${planType}`, { state: { storyContext } });
-        }}
-      />
-      
-      <SavedStoriesModal
-        open={showSavedStoriesModal}
-        onOpenChange={setShowSavedStoriesModal}
-        onRestore={restoreStory}
-      />
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
@@ -822,15 +782,6 @@ const StoryStudio = () => {
               뒤로가기
             </Button>
             
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowSavedStoriesModal(true)}
-              className="gap-2"
-            >
-              <FolderOpen className="w-4 h-4" />
-              불러오기
-            </Button>
           </div>
           
           <div className="flex-1 max-w-md mx-4">
