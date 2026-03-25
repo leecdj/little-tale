@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Character, StoryChapter, StoryBible } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
@@ -7,8 +7,11 @@ import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 
 import { Button } from '@/components/ui/button';
-import { Sparkles, BookOpen, Heart, ChevronRight } from 'lucide-react';
+import { Sparkles, BookOpen, Heart, ChevronRight, Shield, Clock, Star, MessageCircle, Palette, Package, CheckCircle2 } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
+import heroIllustration from '@/assets/hero-illustration.jpg';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
@@ -17,6 +20,8 @@ import storybookSample4 from '@/assets/storybook-sample-4.jpg';
 const HomePage = () => {
   const navigate = useNavigate();
   const { navigateTo } = useAppNavigation();
+  const isMobile = useIsMobile();
+  const creationRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [character, setCharacter] = useState<Character | null>(null);
   const [theme, setTheme] = useState('');
@@ -26,23 +31,22 @@ const HomePage = () => {
   const [storyBible, setStoryBible] = useState<StoryBible | null>(null);
   const [characterImages, setCharacterImages] = useState<string[]>([]);
 
-  const handleStep1Complete = useCallback(() => setStep(2), []);
+  const scrollToCreation = () => {
+    creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
+  const handleStep1Complete = useCallback(() => setStep(2), []);
   const handleStep2Complete = useCallback((selectedIndex: number, images: string[], bible: StoryBible) => {
-    if (character) {
-      setCharacter({ ...character, avatarImageUrl: images[selectedIndex] });
-    }
+    if (character) setCharacter({ ...character, avatarImageUrl: images[selectedIndex] });
     setCharacterImages(images);
     setStoryBible(bible);
     setStep(3);
   }, [character]);
-
   const handleStep3Complete = useCallback((finalTheme: string, finalLanguage: string, finalLevel: string) => {
     navigate('/story-studio/new', {
       state: { character, theme: finalTheme, language: finalLanguage, level: finalLevel, storyBible }
     });
   }, [navigate, character, storyBible]);
-
   const handleBackToStep1 = useCallback(() => setStep(1), []);
   const handleBackToStep2 = useCallback(() => setStep(2), []);
 
@@ -50,12 +54,144 @@ const HomePage = () => {
     <div className="min-h-screen bg-background">
       <TopNav onNavigate={navigateTo} />
 
-      {/* Hero Section — mobile-first, creation card is primary */}
-      <section className="px-4 sm:px-6 py-8 sm:py-12 lg:py-16">
+      {/* ========== HERO — Parents-first value proposition ========== */}
+      <section className="relative overflow-hidden">
+        {/* Subtle background pattern */}
+        <div className="absolute inset-0 storybook-pattern pointer-events-none" />
+        
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 lg:py-20">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+            {/* Text — always first */}
+            <div className="space-y-6 sm:space-y-7">
+              {/* Social proof badge */}
+              <div className="inline-flex items-center gap-2 bg-primary/8 text-primary rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium">
+                <Star className="w-3.5 h-3.5 fill-current" />
+                <span>1,200+명의 아이가 동화책을 만들었어요</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.2] tracking-tight text-foreground">
+                우리 아이가 직접 만드는
+                <br />
+                <span className="bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent bg-[length:200%] animate-[gradient_3s_ease-in-out_infinite]">
+                  세상에 하나뿐인 동화책
+                </span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
+                AI 친구와 대화하며 아이의 상상력이 <strong className="text-foreground">20페이지 동화책</strong>으로 탄생해요.
+                완성된 이야기는 <strong className="text-foreground">실물 책으로 배송</strong>됩니다.
+              </p>
+
+              {/* Trust badges — critical for parent conversion */}
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-secondary" />
+                  <span>아이 안전 콘텐츠</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-secondary" />
+                  <span>약 30분 소요</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Heart className="w-4 h-4 text-secondary" />
+                  <span>5~9세 맞춤</span>
+                </div>
+              </div>
+
+              {/* Primary CTA */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <Button
+                  size="xl"
+                  onClick={scrollToCreation}
+                  className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
+                >
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  무료로 시작하기
+                  <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+                <Button
+                  size="xl"
+                  variant="outline"
+                  onClick={scrollToCreation}
+                  className="border-border"
+                >
+                  어떻게 만드나요?
+                </Button>
+              </div>
+            </div>
+
+            {/* Hero Image */}
+            <div className="hidden sm:block relative">
+              <div className="relative rounded-2xl overflow-hidden shadow-xl border border-border/30">
+                <img
+                  src={heroIllustration}
+                  alt="부모와 아이가 함께 동화책을 읽는 모습"
+                  className="w-full h-auto"
+                  width={1200}
+                  height={800}
+                />
+                {/* Floating badge */}
+                <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur-md rounded-xl px-4 py-2.5 shadow-lg border border-border/50">
+                  <div className="flex items-center gap-2">
+                    <div className="flex -space-x-1.5">
+                      <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs">🧒</div>
+                      <div className="w-6 h-6 rounded-full bg-peach/20 flex items-center justify-center text-xs">🐰</div>
+                      <div className="w-6 h-6 rounded-full bg-lilac/20 flex items-center justify-center text-xs">🦊</div>
+                    </div>
+                    <span className="text-xs font-medium text-foreground">아이들이 사랑하는 이야기</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/25">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8 sm:mb-10">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
+              3단계로 완성되는 동화책
+            </h2>
+            <p className="text-sm text-muted-foreground">복잡한 건 없어요. 아이와 함께 즐기기만 하세요.</p>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-4 sm:gap-6">
+            {[
+              { icon: MessageCircle, color: 'text-primary', bg: 'bg-primary/10', num: '1', title: 'AI 친구와 대화해요', desc: '재미있는 질문에 답하면 아이만의 이야기가 만들어져요', time: '약 20분' },
+              { icon: Palette, color: 'text-lilac-foreground', bg: 'bg-lilac/15', num: '2', title: '삽화가 그려져요', desc: 'AI가 각 장면에 어울리는 아름다운 그림을 그려줘요', time: '자동 생성' },
+              { icon: Package, color: 'text-secondary-foreground', bg: 'bg-secondary/15', num: '3', title: '실물 책이 도착해요', desc: '고품질 인쇄로 세상에 하나뿐인 책이 집으로 와요', time: '3~5일 배송' },
+            ].map((item, i) => {
+              const Icon = item.icon;
+              return (
+                <div key={i} className="relative bg-card rounded-2xl p-5 sm:p-6 border border-border/50 shadow-card group hover:shadow-card-hover transition-all">
+                  {/* Step number */}
+                  <div className="absolute -top-3 -left-1 sm:-left-2 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold shadow-sm">
+                    {item.num}
+                  </div>
+                  <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center mb-4", item.bg)}>
+                    <Icon className={cn("w-5 h-5", item.color)} />
+                  </div>
+                  <h3 className="font-bold text-foreground mb-1.5 text-[15px] sm:text-base">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed mb-3">{item.desc}</p>
+                  <span className="inline-flex items-center text-[11px] font-medium text-primary bg-primary/8 rounded-full px-2.5 py-0.5">
+                    <Clock className="w-3 h-3 mr-1" />
+                    {item.time}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ========== CREATION CARD — the main funnel ========== */}
+      <section ref={creationRef} id="create" className="px-4 sm:px-6 py-12 sm:py-16 scroll-mt-16">
         <div className="max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-[1.2fr,1fr] gap-8 lg:gap-12 items-start">
-            {/* Creation Card — appears first on mobile */}
-            <div className="order-2 lg:order-1">
+          <div className="grid lg:grid-cols-[1.1fr,1fr] gap-8 lg:gap-12 items-start">
+            {/* Creation Card */}
+            <div>
               {step === 1 && (
                 <BookCreationCard character={character} setCharacter={setCharacter} onNext={handleStep1Complete} />
               )}
@@ -79,54 +215,79 @@ const HomePage = () => {
               )}
             </div>
 
-            {/* Hero Text — brief value prop */}
-            <div className="order-1 lg:order-2 lg:sticky lg:top-24 space-y-5">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight tracking-tight text-foreground">
-                우리 아이만의
-                <br />
-                <span className="bg-gradient-to-r from-primary to-peach bg-clip-text text-transparent">
-                  특별한 동화책
-                </span>
-              </h1>
-              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-md">
-                AI와 대화하며 아이가 직접 만드는 이야기.
-                <br className="hidden sm:block" />
-                세상에 하나뿐인 동화책이 집으로 찾아와요.
-              </p>
-              <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1.5 bg-muted/50 rounded-lg px-3 py-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-primary" />
-                  <span>AI 맞춤 제작</span>
+            {/* Side info — visible on desktop, hidden on mobile to reduce noise */}
+            <div className="hidden lg:block lg:sticky lg:top-24 space-y-6">
+              <div className="bg-card rounded-2xl p-6 border border-border/50 shadow-card">
+                <h3 className="font-bold text-foreground mb-4 text-lg">완성되면 이런 책이 돼요 📖</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
+                    <div key={i} className="rounded-xl overflow-hidden border border-border/30">
+                      <img src={src} alt={`샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
+                    </div>
+                  ))}
                 </div>
-                <div className="flex items-center gap-1.5 bg-muted/50 rounded-lg px-3 py-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-primary" />
-                  <span>20페이지</span>
-                </div>
-                <div className="flex items-center gap-1.5 bg-muted/50 rounded-lg px-3 py-1.5">
-                  <Heart className="w-3.5 h-3.5 text-primary" />
-                  <span>실물 책 배송</span>
-                </div>
+              </div>
+
+              {/* What's included */}
+              <div className="bg-card rounded-2xl p-6 border border-border/50 shadow-card">
+                <h3 className="font-bold text-foreground mb-3 text-base">포함된 내용</h3>
+                <ul className="space-y-2.5">
+                  {[
+                    '20페이지 풀컬러 동화책',
+                    'AI가 그린 맞춤 삽화',
+                    '아이 이름이 들어간 스토리',
+                    '고품질 하드커버 인쇄',
+                    '전국 무료 배송',
+                  ].map((item, i) => (
+                    <li key={i} className="flex items-center gap-2.5 text-sm text-foreground/80">
+                      <CheckCircle2 className="w-4 h-4 text-secondary flex-shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* How it works — clean 3-step */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/30">
+      {/* ========== SAMPLE BOOKS — mobile gallery ========== */}
+      <section className="lg:hidden px-4 sm:px-6 py-10 sm:py-14 bg-muted/25">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-xl sm:text-2xl font-bold text-center mb-8 text-foreground">
-            이렇게 만들어요
+          <h2 className="text-lg sm:text-xl font-bold text-center mb-2 text-foreground">
+            아이들이 만든 동화책
           </h2>
-          <div className="grid sm:grid-cols-3 gap-4 sm:gap-6">
+          <p className="text-xs sm:text-sm text-muted-foreground text-center mb-6">이런 책이 우리 집에 도착해요</p>
+          <div className="grid grid-cols-2 gap-3">
+            {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
+              <div key={i} className="rounded-xl overflow-hidden border border-border/50 shadow-card">
+                <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ========== PARENT VALUE — Why parents love it ========== */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
+              부모님이 선택하는 이유
+            </h2>
+            <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
             {[
-              { emoji: '💬', title: 'AI와 대화해요', desc: 'AI 친구와 대화하며 이야기가 자연스럽게 완성돼요' },
-              { emoji: '🎨', title: '그림이 그려져요', desc: '각 장면마다 AI가 아름다운 삽화를 그려줘요' },
-              { emoji: '📖', title: '책이 도착해요', desc: '완성된 동화책이 실물로 우리 집에 찾아와요' },
+              { emoji: '🧠', title: '창의력 & 상상력 발달', desc: '정해진 이야기가 아니라 아이 스스로 만드는 이야기라, 자연스럽게 창의력이 자라요.' },
+              { emoji: '📖', title: '읽기 습관 형성', desc: '자기가 만든 책이라 반복해서 읽게 돼요. 읽기에 대한 흥미가 생겨요.' },
+              { emoji: '💕', title: '특별한 가족 추억', desc: '아이가 주인공인 세상에 하나뿐인 책. 평생 간직할 소중한 선물이 됩니다.' },
+              { emoji: '🛡️', title: '안전한 AI 경험', desc: '아이에게 안전한 콘텐츠만 생성됩니다. 부적절한 내용은 자동으로 필터링돼요.' },
             ].map((item, i) => (
-              <div key={i} className="bg-card rounded-xl p-5 sm:p-6 border border-border/50 text-center sm:text-left">
-                <div className="text-3xl mb-3">{item.emoji}</div>
-                <h3 className="font-semibold text-foreground mb-1.5 text-sm sm:text-base">{item.title}</h3>
+              <div key={i} className="bg-card rounded-2xl p-5 sm:p-6 border border-border/50 shadow-card">
+                <span className="text-2xl mb-3 block">{item.emoji}</span>
+                <h3 className="font-bold text-foreground mb-1.5 text-[15px]">{item.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
               </div>
             ))}
@@ -134,69 +295,53 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Sample Books */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-xl sm:text-2xl font-bold text-center mb-2 text-foreground">
-            아이들이 만든 동화책
-          </h2>
-          <p className="text-sm text-muted-foreground text-center mb-8">실제로 만들어진 동화책이에요</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
-              <div key={i} className="group rounded-xl overflow-hidden border border-border/50 bg-card shadow-card hover:shadow-card-hover transition-shadow">
-                <div className="aspect-square overflow-hidden">
-                  <img
-                    src={src}
-                    alt={`동화책 샘플 ${i + 1}`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/30">
+      {/* ========== TESTIMONIALS ========== */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/25">
         <div className="max-w-4xl mx-auto">
           <h2 className="text-xl sm:text-2xl font-bold text-center mb-8 text-foreground">
-            부모님들의 후기
+            부모님 후기
           </h2>
           <div className="grid sm:grid-cols-3 gap-4">
             {[
-              { text: '"아이가 직접 만든 이야기가 실제 책이 되어 도착했을 때, 정말 감동적이었어요."', name: '수진 님', detail: '6세 엄마' },
-              { text: '"상상력이 풍부한 우리 아이에게 딱 맞는 서비스예요. 매일 새로운 이야기를 만들어요."', name: '민호 님', detail: '7세 아빠' },
-              { text: '"아이의 창의력이 눈에 띄게 늘었어요. 매일 새로운 캐릭터와 모험을 상상해요."', name: '지은 님', detail: '5세 엄마' },
+              { text: '"아이가 직접 만든 이야기가 실제 책이 되어 도착했을 때, 정말 감동적이었어요. 아이가 자기 책을 자랑스러워해요."', name: '수진 님', detail: '6세 엄마', highlight: '감동적' },
+              { text: '"상상력이 풍부한 우리 아이에게 딱 맞는 서비스예요. 매주 새로운 이야기를 만들자고 해요."', name: '민호 님', detail: '7세 아빠', highlight: '딱 맞는' },
+              { text: '"아이의 표현력이 눈에 띄게 늘었어요. 이야기를 만드는 과정 자체가 교육이 되더라고요."', name: '지은 님', detail: '5세 엄마', highlight: '표현력' },
             ].map((review, i) => (
-              <div key={i} className="bg-card rounded-xl p-5 border border-border/50">
+              <div key={i} className="bg-card rounded-2xl p-5 border border-border/50 shadow-card">
                 <div className="flex gap-0.5 mb-3">
                   {[...Array(5)].map((_, j) => (
-                    <span key={j} className="text-primary text-sm">★</span>
+                    <Star key={j} className="w-3.5 h-3.5 text-primary fill-primary" />
                   ))}
                 </div>
                 <p className="text-sm text-foreground/80 mb-4 leading-relaxed">{review.text}</p>
-                <p className="text-xs font-semibold text-foreground">
-                  {review.name} <span className="text-muted-foreground font-normal">• {review.detail}</span>
-                </p>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/15 to-peach/15 flex items-center justify-center text-sm">
+                    {review.name[0]}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-foreground">{review.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{review.detail}</p>
+                  </div>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
+      {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-2xl mx-auto">
           <h2 className="text-xl sm:text-2xl font-bold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {[
-              { q: '어떤 연령대에 적합한가요?', a: '5세부터 10세까지의 아이들에게 가장 적합합니다.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '이야기 만들기는 약 30분, 실물 책은 3-5일 내 배송됩니다.' },
-              { q: '부모가 함께 참여해야 하나요?', a: '처음엔 함께 시작하시고, 익숙해지면 아이 혼자도 충분해요.' },
+              { q: '어떤 연령대에 적합한가요?', a: '5~9세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
+              { q: '부모가 함께해야 하나요?', a: '처음에는 함께 시작하시고, 익숙해지면 아이 혼자도 충분해요. 부모님은 완성된 이야기를 함께 읽으며 대화할 수 있어요.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '이야기 만들기는 약 30분, 실물 책은 주문 후 3~5일 내 배송됩니다.' },
+              { q: 'AI가 만드는 내용이 안전한가요?', a: '네, 아이에게 적합한 콘텐츠만 생성되도록 안전 필터가 적용되어 있습니다.' },
+              { q: '한 번 만들면 수정할 수 있나요?', a: '이야기 완성 전까지 언제든 수정 가능하고, 중간 저장도 지원합니다.' },
             ].map((faq, i) => (
-              <div key={i} className="bg-card rounded-xl p-4 sm:p-5 border border-border/50">
+              <div key={i} className="bg-card rounded-xl p-4 sm:p-5 border border-border/50 shadow-card">
                 <h3 className="font-semibold text-foreground text-sm mb-1.5">{faq.q}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
               </div>
@@ -205,26 +350,46 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-gradient-to-br from-primary/8 via-peach/8 to-lilac/8">
+      {/* ========== FINAL CTA ========== */}
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-gradient-to-br from-primary/6 via-peach/6 to-lilac/6">
         <div className="max-w-xl mx-auto text-center">
+          <div className="text-4xl mb-4">✨📖</div>
           <h2 className="text-xl sm:text-2xl font-bold mb-3 text-foreground">
-            지금 바로 시작해보세요
+            우리 아이만의 동화책,<br />지금 만들어보세요
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mb-6">
-            우리 아이만의 특별한 동화책을 만들어보세요
+          <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
+            무료로 시작해보세요. 카드 등록 없이 바로 이야기를 만들 수 있어요.
           </p>
           <Button
-            size="lg"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="h-12 px-8 bg-primary text-primary-foreground shadow-md"
+            size="xl"
+            onClick={scrollToCreation}
+            className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
           >
-            <BookOpen className="w-4.5 h-4.5 mr-2" />
+            <BookOpen className="w-5 h-5 mr-2" />
             동화책 만들기
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
+          <p className="text-xs text-muted-foreground mt-4">
+            ⏱️ 약 30분이면 완성 • 💳 결제는 나중에
+          </p>
         </div>
       </section>
+
+      {/* ========== MOBILE STICKY CTA ========== */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden safe-bottom bg-card/95 backdrop-blur-xl border-t border-border/50 px-4 py-3">
+        <Button
+          size="lg"
+          onClick={scrollToCreation}
+          className="w-full h-12 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+        >
+          <Sparkles className="w-4 h-4 mr-2" />
+          지금 동화책 만들기
+          <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
+
+      {/* Bottom spacer for sticky CTA on mobile */}
+      <div className="h-16 lg:hidden" />
     </div>
   );
 };
