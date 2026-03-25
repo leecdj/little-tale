@@ -13,6 +13,7 @@ import Checkout from "./pages/Checkout";
 import OrderTracking from "./pages/OrderTracking";
 import BookShop from "./pages/BookShop";
 import GoodsShop from "./pages/GoodsShop";
+import MyLibrary from "./pages/MyLibrary";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +28,7 @@ const App = () => (
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/my-library" element={<MyLibrary />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/story-studio/:id?" element={<StoryStudio />} />
             <Route path="/preview/:id" element={<PreviewStory />} />

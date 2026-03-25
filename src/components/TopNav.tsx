@@ -1,8 +1,7 @@
-import { BookOpen, Sparkles, ShoppingBag, Menu, X } from 'lucide-react';
+import { BookOpen, Sparkles, ShoppingBag, Library, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { cn } from '@/lib/utils';
 
 interface TopNavProps {
   onNavigate: (section: string) => void;
@@ -14,15 +13,14 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { id: 'book-shop', label: '책 만들기', icon: BookOpen },
-    { id: 'goods-shop', label: '굿즈', icon: ShoppingBag },
+    { id: 'my-library', label: '내 동화책', icon: Library, route: '/my-library' },
+    { id: 'book-shop', label: '책 주문', icon: BookOpen, route: '/book-shop' },
+    { id: 'goods-shop', label: '굿즈', icon: ShoppingBag, route: '/goods-shop' },
   ];
 
-  const handleNavClick = (itemId: string) => {
+  const handleNavClick = (item: typeof navItems[0]) => {
     setMobileMenuOpen(false);
-    if (itemId === 'book-shop') navigate('/book-shop');
-    else if (itemId === 'goods-shop') navigate('/goods-shop');
-    else onNavigate(itemId);
+    navigate(item.route);
   };
 
   return (
@@ -52,7 +50,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                     key={item.id}
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleNavClick(item.id)}
+                    onClick={() => handleNavClick(item)}
                     className="gap-1.5 h-9 px-3 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
                   >
                     <Icon className="w-4 h-4" />
@@ -95,7 +93,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                     key={item.id}
                     variant="ghost"
                     size="lg"
-                    onClick={() => handleNavClick(item.id)}
+                    onClick={() => handleNavClick(item)}
                     className="w-full justify-start gap-3 h-12 px-4 rounded-xl text-base"
                   >
                     <Icon className="w-5 h-5 text-primary" />
