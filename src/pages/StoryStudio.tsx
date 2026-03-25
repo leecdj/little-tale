@@ -62,6 +62,14 @@ const StoryStudio = () => {
   const storyLanguage = location.state?.language as string | undefined;
   const storyLevel = location.state?.level as string | undefined;
   
+  // Check if returning from checkout with payment
+  useEffect(() => {
+    if (location.state?.hasPaid) {
+      setHasPaid(true);
+      sessionStorage.setItem('hasPaid', 'true');
+    }
+  }, [location.state?.hasPaid]);
+  
   const character: BuiltInCharacter | null = customCharacter 
     ? convertToBuiltInCharacter(customCharacter, storyTitle || '', storyTheme || '')
     : (characterId ? builtInCharacters.find(c => c.id === characterId) || null : null);
