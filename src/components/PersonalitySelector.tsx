@@ -32,20 +32,21 @@ export const PersonalitySelector = ({
   };
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2.5">
       {TRAITS.map((trait) => (
         <button
           key={trait.label}
           type="button"
           onClick={() => toggleTrait(trait.label)}
           className={cn(
-            "flex items-center gap-2 p-2.5 rounded-xl border-2 transition-all text-sm font-medium",
+            "flex items-center gap-2.5 p-3 rounded-xl border transition-all text-sm font-medium touch-target",
+            "active:scale-[0.97]",
             selectedTraits.includes(trait.label)
-              ? "border-primary bg-primary/10 text-primary shadow-sm"
-              : "border-border/50 bg-muted/30 hover:bg-muted/50 text-foreground"
+              ? "border-primary bg-primary/8 text-foreground shadow-sm ring-1 ring-primary/20"
+              : "border-border bg-card hover:bg-muted/40 text-foreground/70"
           )}
         >
-          <span className="text-lg">{trait.emoji}</span>
+          <span className="text-xl">{trait.emoji}</span>
           <span>{trait.label}</span>
         </button>
       ))}
