@@ -2,8 +2,6 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { SaveWithProfileModal } from "@/components/SaveWithProfileModal";
-import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Carousel,
@@ -27,7 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 const PreviewStory = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
+  
   const [currentPage, setCurrentPage] = useState(1);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);

@@ -10,7 +10,7 @@ import { ArrowLeft, Check, BookOpen, Crown, Sparkles } from "lucide-react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/useAuth";
+
 import { cn } from "@/lib/utils";
 
 type PlanType = 'single' | 'subscription';
@@ -18,7 +18,7 @@ type PlanType = 'single' | 'subscription';
 const Checkout = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
+  
   const [searchParams] = useSearchParams();
   const location = useLocation();
   

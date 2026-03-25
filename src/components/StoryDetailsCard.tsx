@@ -63,7 +63,6 @@ export const StoryDetailsCard = ({
   };
 
   return (
-    <>
       <Card className="w-full mx-auto bg-gradient-to-b from-card via-card to-muted/20 backdrop-blur-sm shadow-xl border-2 border-primary/10 rounded-3xl overflow-hidden">
         <CardHeader className="pb-4 px-5 sm:px-6 pt-6 bg-gradient-to-r from-primary/10 via-peach/10 to-lilac/10">
           <div className="flex items-center gap-2 mb-2">
@@ -246,8 +245,6 @@ export const StoryDetailsCard = ({
         </div>
       </CardContent>
     </Card>
-    
-    <LevelGuideModal open={showLevelGuide} onOpenChange={setShowLevelGuide} />
-  </>
   );
+};
 };
