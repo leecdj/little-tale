@@ -92,14 +92,6 @@ export const StoryDetailsCard = ({
           <div className="space-y-3">
             <Label className="text-base font-bold text-foreground flex items-center gap-2">
               <span className="text-xl">📚</span> 이야기 레벨
-              <button
-                type="button"
-                onClick={() => setShowLevelGuide(true)}
-                className="ml-1 p-1 rounded-full hover:bg-primary/10 transition-colors"
-                aria-label="레벨 가이드 보기"
-              >
-                <HelpCircle className="w-4 h-4 text-primary" />
-              </button>
             </Label>
             <div className="grid grid-cols-2 gap-3">
               <button
