@@ -84,6 +84,8 @@ const StoryStudio = () => {
   const [outline20, setOutline20] = useState<any[]>([]);
   const [storyBible, setStoryBible] = useState<any>(null);
   const [consistencyChecks, setConsistencyChecks] = useState<any>(null);
+  const [showPaymentPrompt, setShowPaymentPrompt] = useState(false);
+  const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
   const totalQuestions = 20;
   const freeQuestionLimit = 5;
 
