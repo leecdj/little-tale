@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Character, StoryBible, createStoryBible } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
-import { Loader2, Check, ArrowLeft, Sparkles } from 'lucide-react';
+import { Loader2, Check, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
@@ -155,9 +155,9 @@ export const CharacterImageSelection = ({
               <p className="text-sm text-muted-foreground">AI가 {character.name}를 멋지게 그리는 중!</p>
             </div>
             <div className="flex gap-2">
-              <Sparkles className="w-5 h-5 text-primary animate-bounce" />
-              <Sparkles className="w-5 h-5 text-peach animate-bounce delay-100" />
-              <Sparkles className="w-5 h-5 text-lilac animate-bounce delay-200" />
+              <div className="w-3 h-3 rounded-full bg-primary animate-bounce" />
+              <div className="w-3 h-3 rounded-full bg-peach animate-bounce" style={{ animationDelay: '100ms' }} />
+              <div className="w-3 h-3 rounded-full bg-lilac animate-bounce" style={{ animationDelay: '200ms' }} />
             </div>
           </div>
         ) : (

@@ -5,7 +5,7 @@
  */
 
 import { cn } from '@/lib/utils';
-import { Star, Sparkles } from 'lucide-react';
+import { Star, CheckCircle2 } from 'lucide-react';
 
 interface ProgressPillProps {
   current: number;
@@ -48,7 +48,7 @@ export const ProgressPill = ({
           <span className="text-foreground font-bold">
             {current} / {total} 챕터
           </span>
-          {isComplete && <Sparkles className="w-4 h-4 text-primary animate-pulse ml-auto" />}
+          {isComplete && <CheckCircle2 className="w-4 h-4 text-primary ml-auto" />}
         </div>
 
         {/* 프로그레스 바 */}
@@ -116,9 +116,9 @@ export const ProgressPill = ({
         {percentage}%
       </span>
 
-      {/* 완료 시 스파클 */}
+      {/* 완료 표시 */}
       {isComplete && (
-        <Sparkles className="w-4 h-4 text-primary animate-pulse" />
+        <CheckCircle2 className="w-4 h-4 text-primary" />
       )}
     </div>
   );
