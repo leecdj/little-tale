@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Character, StoryBible, createStoryBible } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Check, ArrowLeft, Sparkles, Star, Palette } from 'lucide-react';
+import { Loader2, Check, ArrowLeft, Sparkles } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
