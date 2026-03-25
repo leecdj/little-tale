@@ -208,6 +208,20 @@ const StoryStudio = () => {
 
     try {
       const nextQuestion = currentQuestion + 1;
+
+      // Show payment prompt after 5th answer if not paid
+      if (nextQuestion > freeQuestionLimit && !hasPaid) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            text: `와! ${character?.name || '친구'}와 정말 재미있는 이야기를 만들고 있어! 🌟 이 이야기를 멋진 실물 동화책으로 완성하고 싶다면, 지금 주문해보세요!`,
+            isAI: true,
+          },
+        ]);
+        setShowPaymentPrompt(true);
+        setIsLoading(false);
+        return;
+      }
       
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
