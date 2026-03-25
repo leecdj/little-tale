@@ -67,6 +67,25 @@ const StoryStudio = () => {
     if (location.state?.hasPaid) {
       setHasPaid(true);
       sessionStorage.setItem('hasPaid', 'true');
+      
+      // Restore story state and continue conversation
+      const saved = sessionStorage.getItem('storyInProgress');
+      if (saved) {
+        try {
+          const data = JSON.parse(saved);
+          if (data.messages) setMessages(data.messages);
+          if (data.currentQuestion) setCurrentQuestion(data.currentQuestion);
+          if (data.answers) setAnswers(data.answers);
+          setIsLoading(false);
+          
+          // Resume: generate next question after payment
+          setTimeout(() => {
+            resumeAfterPayment(data);
+          }, 500);
+        } catch (e) {
+          console.error('Failed to restore story:', e);
+        }
+      }
     }
   }, [location.state?.hasPaid]);
   
@@ -96,6 +115,62 @@ const StoryStudio = () => {
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
   const totalQuestions = 20;
   const freeQuestionLimit = 5;
+
+  // Resume conversation after returning from payment
+  const resumeAfterPayment = async (data: any) => {
+    if (!character) return;
+    const nextQ = (data.currentQuestion || freeQuestionLimit) + 1;
+    setIsLoading(true);
+    try {
+      const previousAnswers = (data.messages || [])
+        .filter((_: any, idx: number) => idx % 2 === 0)
+        .map((aiMsg: any, idx: number) => ({
+          question: aiMsg.text,
+          answer: (data.messages || [])[idx * 2 + 1]?.text || '',
+        }));
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({
+            previousAnswers,
+            currentQuestionNumber: nextQ,
+            totalQuestions,
+            character: {
+              id: character.id,
+              name: character.name,
+              description: character.description,
+              personality: character.personality,
+              dream: character.dream,
+            },
+            storyLevel: storyLevel || 'sprout',
+          }),
+        }
+      );
+
+      if (response.ok) {
+        const responseData = await response.json();
+        setMessages(prev => [...prev, {
+          text: `결제 감사합니다! 🎉 이야기를 계속 만들어볼까요?\n\n${responseData.question}`,
+          isAI: true,
+        }]);
+        setCurrentQuestion(nextQ);
+      }
+    } catch (error) {
+      console.error('Error resuming story:', error);
+      setMessages(prev => [...prev, {
+        text: '결제 감사합니다! 🎉 이야기를 계속 이어가볼까요? 다음 답변을 입력해주세요!',
+        isAI: true,
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Generate first question on mount
   const generateFirstQuestion = async () => {
@@ -219,13 +294,6 @@ const StoryStudio = () => {
 
       // Show payment prompt after 5th answer if not paid
       if (nextQuestion > freeQuestionLimit && !hasPaid) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            text: `와! ${character?.name || '친구'}와 정말 재미있는 이야기를 만들고 있어! 🌟 이 이야기를 멋진 실물 동화책으로 완성하고 싶다면, 지금 주문해보세요!`,
-            isAI: true,
-          },
-        ]);
         setShowPaymentPrompt(true);
         setIsLoading(false);
         return;
