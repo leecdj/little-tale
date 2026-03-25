@@ -17,6 +17,7 @@ export const useAppNavigation = () => {
       'dashboard': '/dashboard',
       'book-shop': '/book-shop',
       'goods-shop': '/goods-shop',
+      'my-library': '/my-library',
       'cart': '/cart',
       'login': '/login',
       'signup': '/signup',
