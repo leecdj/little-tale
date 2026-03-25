@@ -586,6 +586,59 @@ const StoryStudio = () => {
   return (
     <>
 
+      {/* Payment Prompt Modal */}
+      <Dialog open={showPaymentPrompt} onOpenChange={setShowPaymentPrompt}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl text-center">이야기를 책으로 만들어볼까요? 📖</DialogTitle>
+            <DialogDescription className="text-center text-base mt-3">
+              지금까지 만든 이야기가 정말 멋져요! 실물 동화책으로 만들고 PDF도 함께 받아보세요.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-primary/5 border border-primary/10">
+              <BookOpen className="w-5 h-5 text-primary flex-shrink-0" />
+              <span className="text-sm">20페이지 맞춤 실물 동화책 배송</span>
+            </div>
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-lilac/5 border border-lilac/10">
+              <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
+              <span className="text-sm">PDF 다운로드 링크 이메일 발송</span>
+            </div>
+          </div>
+          <DialogFooter className="flex flex-col gap-2 sm:flex-col">
+            <Button
+              onClick={() => {
+                // Save current story state and navigate to checkout
+                sessionStorage.setItem('storyInProgress', JSON.stringify({
+                  character: customCharacter,
+                  storyTitle,
+                  storyTheme,
+                  storyLanguage,
+                  storyLevel,
+                  messages,
+                  currentQuestion,
+                  answers,
+                }));
+                navigate('/checkout', {
+                  state: {
+                    storyContext: {
+                      character: customCharacter,
+                      title: storyTitle,
+                      theme: storyTheme,
+                      language: storyLanguage,
+                      level: storyLevel,
+                    },
+                  },
+                });
+              }}
+              className="w-full h-12 text-base font-bold bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90"
+            >
+              ₩29,900 주문하기 🎉
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
         <DialogContent className="max-w-2xl">
