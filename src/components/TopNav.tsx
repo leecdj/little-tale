@@ -1,8 +1,6 @@
-import { BookOpen, Sparkles, Heart, Book, ShoppingBag, Library, User, LogOut, Menu } from 'lucide-react';
+import { BookOpen, Sparkles, Book, ShoppingBag, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
-import { ProfileSelector } from '@/components/ProfileSelector';
 import { useState } from 'react';
 import {
   Sheet,
@@ -11,16 +9,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 interface TopNavProps {
   onNavigate: (section: string) => void;

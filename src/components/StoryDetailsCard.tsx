@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sparkles, ArrowLeft, BookOpen, Globe, Rocket, Star, Heart, Users, Leaf, Wand2, HelpCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { LevelGuideModal } from '@/components/LevelGuideModal';
+
 
 interface StoryDetailsCardProps {
   character: Character;
