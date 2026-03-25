@@ -53,6 +53,7 @@ const BookShop = () => {
           cover_image_url: pages[0]?.imageUrl,
           pages,
         }]);
+      }
     } catch (error) {
       console.error('Error loading storybooks:', error);
       toast.error('동화책을 불러오는데 실패했습니다');
