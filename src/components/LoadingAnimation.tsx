@@ -1,4 +1,4 @@
-import { Loader2, Sparkles, Wand2, Star } from "lucide-react";
+import { Wand2, Star } from "lucide-react";
 
 interface LoadingAnimationProps {
   text?: string;
@@ -22,9 +22,9 @@ export const LoadingAnimation = ({
         </div>
         
         {/* 회전하는 스파클들 */}
-        <Sparkles className="w-5 h-5 text-primary absolute -top-1 left-1/2 -translate-x-1/2 animate-ping" />
+        <Star className="w-5 h-5 text-primary fill-primary absolute -top-1 left-1/2 -translate-x-1/2 animate-ping" />
         <Star className="w-4 h-4 text-peach fill-peach absolute top-1/2 -right-1 animate-pulse" />
-        <Sparkles className="w-4 h-4 text-lilac absolute -bottom-1 left-1/2 -translate-x-1/2 animate-ping delay-150" />
+        <Star className="w-4 h-4 text-lilac fill-lilac absolute -bottom-1 left-1/2 -translate-x-1/2 animate-ping delay-150" />
         <Star className="w-4 h-4 text-mint fill-mint absolute top-1/2 -left-1 animate-pulse delay-300" />
       </div>
 

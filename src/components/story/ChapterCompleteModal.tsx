@@ -5,7 +5,7 @@
  */
 
 import { useEffect } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ChapterCompleteModalProps {
@@ -48,12 +48,12 @@ export const ChapterCompleteModal = ({
             'max-w-md mx-4 text-center relative overflow-hidden'
           )}
         >
-          {/* Sparkle effect */}
+          {/* Star decorations */}
           <div className="absolute top-4 right-4 animate-bounce-gentle">
-            <Sparkles className="w-8 h-8 text-white/80" />
+            <Star className="w-8 h-8 text-white/80 fill-white/40" />
           </div>
           <div className="absolute bottom-4 left-4 animate-bounce-gentle" style={{ animationDelay: '300ms' }}>
-            <Sparkles className="w-6 h-6 text-white/60" />
+            <Star className="w-6 h-6 text-white/60 fill-white/30" />
           </div>
 
           <div className="text-6xl mb-4">🎉</div>

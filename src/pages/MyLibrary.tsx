@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   BookOpen, Plus, Trash2, Clock, CheckCircle2,
-  Sparkles, ChevronRight, MoreVertical, Play
+  ChevronRight, MoreVertical, Play, Package
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -276,7 +276,7 @@ const MyLibrary = () => {
                         onClick={() => navigate('/book-shop')}
                         className="h-9 rounded-xl bg-gradient-to-r from-primary to-peach text-primary-foreground shadow-sm gap-1.5"
                       >
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Package className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">주문하기</span>
                       </Button>
                     </div>

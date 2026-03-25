@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceButtons } from "@/components/ChoiceButtons";
 import { LoadingAnimation } from "@/components/LoadingAnimation";
-import { ArrowLeft, Send, Lightbulb, Save, Sparkles, BookOpen, FolderOpen } from "lucide-react";
+import { ArrowLeft, Send, Lightbulb, Save, BookOpen, FolderOpen, Mail } from "lucide-react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import * as React from "react";
@@ -684,7 +684,7 @@ const StoryStudio = () => {
             <div className="space-y-2.5">
               {[
                 { icon: BookOpen, text: '20페이지 맞춤 실물 동화책 배송' },
-                { icon: Sparkles, text: 'PDF 다운로드 링크 이메일 발송' },
+                { icon: Mail, text: 'PDF 다운로드 링크 이메일 발송' },
               ].map((item, i) => {
                 const Icon = item.icon;
                 return (
@@ -752,7 +752,7 @@ const StoryStudio = () => {
                           : 'bg-card border-border hover:border-primary/30'
                       }`}
                     >
-                      <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
+                      <BookOpen className="w-4 h-4 text-primary flex-shrink-0" />
                       <span className="flex-1 text-sm font-medium text-foreground">{title}</span>
                     </button>
                   ))}

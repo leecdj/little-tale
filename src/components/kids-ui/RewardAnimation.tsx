@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Star, Sparkles, Heart, PartyPopper } from 'lucide-react';
+import { Star, Heart, PartyPopper } from 'lucide-react';
 
 interface RewardAnimationProps {
   type?: 'stars' | 'confetti' | 'hearts' | 'sparkles';
@@ -93,7 +93,7 @@ export const RewardAnimation = ({
             {type === 'stars' && <Star className="w-12 h-12 text-white fill-white" />}
             {type === 'confetti' && <PartyPopper className="w-12 h-12 text-white" />}
             {type === 'hearts' && <Heart className="w-12 h-12 text-white fill-white" />}
-            {type === 'sparkles' && <Sparkles className="w-12 h-12 text-white" />}
+            {type === 'sparkles' && <Star className="w-12 h-12 text-white fill-white" />}
           </div>
           {/* 주변 별들 */}
           <Star className="absolute -top-2 -right-2 w-8 h-8 text-amber-400 fill-amber-400 animate-ping" />

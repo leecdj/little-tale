@@ -1,4 +1,4 @@
-import { BookOpen, Sparkles, ShoppingBag, Library, Menu, X } from 'lucide-react';
+import { BookOpen, ShoppingBag, Library, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -63,7 +63,6 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
                 className="ml-2 gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
               >
-                <Sparkles className="w-3.5 h-3.5" />
                 <span className="text-sm font-semibold">시작하기</span>
               </Button>
             </div>
@@ -110,7 +109,6 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 }}
                 className="w-full justify-center gap-2 h-12 mt-1 rounded-xl bg-primary text-primary-foreground"
               >
-                <Sparkles className="w-4 h-4" />
                 동화책 만들기
               </Button>
             </div>

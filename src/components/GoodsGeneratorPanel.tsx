@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Character, GoodsPreview } from '@/lib/bookTypes';
 import { generateGoodsPreview, goodsTypes } from '@/api/goods';
 import { Button } from '@/components/ui/button';
-import { Sparkles, ShoppingCart, Package } from 'lucide-react';
+import { Wand2, ShoppingCart, Package } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface GoodsGeneratorPanelProps {
@@ -82,7 +82,7 @@ export const GoodsGeneratorPanel = ({ character }: GoodsGeneratorPanelProps) => 
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" />
+                  <Wand2 className="w-4 h-4" />
                   미리보기 생성
                 </>
               )}

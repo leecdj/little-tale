@@ -3,7 +3,7 @@ import { Character } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Sparkles, Wand2 } from 'lucide-react';
+import { Wand2, BookOpen as BookIcon } from 'lucide-react';
 
 interface StoryStudioSectionProps {
   character: Character | null;
@@ -157,7 +157,7 @@ export const StoryStudioSection = ({
                 </>
               ) : (
                 <>
-                  <Sparkles className="mr-2 w-5 h-5" />
+                  <Wand2 className="mr-2 w-5 h-5" />
                   첫 페이지 만들기
                 </>
               )}
@@ -170,7 +170,7 @@ export const StoryStudioSection = ({
           <Card className="bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="w-6 h-6 text-primary" />
+                <BookIcon className="w-6 h-6 text-primary" />
                 이야기 미리보기
               </CardTitle>
             </CardHeader>

@@ -7,7 +7,7 @@ import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 
 import { Button } from '@/components/ui/button';
-import { Sparkles, BookOpen, Heart, ChevronRight, Shield, Clock, Star, MessageCircle, Palette, Package, CheckCircle2 } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, MessageCircle, Palette, Package, CheckCircle2 } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
@@ -105,7 +105,6 @@ const HomePage = () => {
                   onClick={scrollToCreation}
                   className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
                 >
-                  <Sparkles className="w-4 h-4 mr-2" />
                   무료로 시작하기
                   <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
@@ -382,7 +381,6 @@ const HomePage = () => {
           onClick={scrollToCreation}
           className="w-full h-12 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
         >
-          <Sparkles className="w-4 h-4 mr-2" />
           지금 동화책 만들기
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
