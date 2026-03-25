@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save } from "lucide-react";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -377,23 +377,61 @@ const PreviewStory = () => {
             </div>
           </div>
 
-          {/* CTA */}
-          <div className="mt-10 sm:mt-12 text-center bg-gradient-to-br from-peach/10 via-lilac/10 to-sky/10 rounded-[28px] p-6 sm:p-8 md:p-10 border border-border/20">
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-3">
-              이야기가 마음에 드시나요?
-            </h2>
-            <p className="text-sm sm:text-base text-muted-foreground mb-5 sm:mb-6 max-w-lg mx-auto">
-              아름다운 실물책을 주문해서 영원히 간직하세요!
-            </p>
-            <Button
-              variant="hero"
-              size="lg"
-              onClick={() => navigate("/checkout")}
-              className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base shadow-lg hover:shadow-xl"
-            >
-              <Printer className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-              실물책 주문하기
-            </Button>
+          {/* Action Buttons */}
+          <div className="mt-10 sm:mt-12 space-y-4">
+            {/* Primary CTA */}
+            <div className="text-center bg-gradient-to-br from-peach/10 via-lilac/10 to-sky/10 rounded-[28px] p-6 sm:p-8 md:p-10 border border-border/20">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-3">
+                이야기가 마음에 드시나요?
+              </h2>
+              <p className="text-sm sm:text-base text-muted-foreground mb-5 sm:mb-6 max-w-lg mx-auto">
+                아름다운 실물책을 주문하거나 PDF로 다운로드하세요!
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={() => navigate("/checkout")}
+                  className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base shadow-lg hover:shadow-xl w-full sm:w-auto"
+                >
+                  <Printer className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                  실물책 주문하기
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => {
+                    toast({
+                      title: "PDF 다운로드 준비 중",
+                      description: "결제 완료 후 이메일로 PDF 링크가 발송됩니다.",
+                    });
+                  }}
+                  className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base w-full sm:w-auto"
+                >
+                  <Download className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                  PDF 다운로드
+                </Button>
+              </div>
+            </div>
+
+            {/* Goods CTA */}
+            <div className="text-center bg-gradient-to-br from-mint/10 via-sky/10 to-lilac/10 rounded-[28px] p-6 sm:p-8 border border-border/20">
+              <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">
+                {characterName || '주인공'}의 굿즈도 만들어보세요! 🎁
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
+                스티커, 컬러링북, 퍼즐 등 다양한 굿즈를 만나보세요
+              </p>
+              <Button
+                variant="mint"
+                size="lg"
+                onClick={() => navigate("/goods-shop")}
+                className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base"
+              >
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                굿즈 주문하기
+              </Button>
+            </div>
           </div>
         </div>
       </main>
