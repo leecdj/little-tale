@@ -143,11 +143,11 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             <Button
               onClick={handleGoToPersonality}
               disabled={!canProceedToPersonality}
-              size="xl"
+              size="lg"
               className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
             >
               다음으로 💫
-              <ArrowRight className="ml-1 w-5 h-5" />
+              <ArrowRight className="ml-1 w-4 h-4" />
             </Button>
           </>
         )}
@@ -219,17 +219,17 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
             {/* Buttons */}
             <div className="flex gap-3">
-              <Button onClick={() => setCreationStep('name')} variant="outline" size="xl" className="px-4">
-                <ArrowLeft className="w-5 h-5" />
+              <Button onClick={() => setCreationStep('name')} variant="outline" size="lg" className="px-4">
+                <ArrowLeft className="w-4 h-4" />
               </Button>
               <Button
                 onClick={handleFinish}
                 disabled={!canFinish}
-                size="xl"
+                size="lg"
                 className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
               >
                 다음으로 🎨
-                <ArrowRight className="ml-1 w-5 h-5" />
+                <ArrowRight className="ml-1 w-4 h-4" />
               </Button>
             </div>
           </>

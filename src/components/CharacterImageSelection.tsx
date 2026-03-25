@@ -103,30 +103,26 @@ export const CharacterImageSelection = ({
   };
 
   return (
-    <Card className="w-full mx-auto bg-gradient-to-b from-card via-card to-muted/20 backdrop-blur-sm shadow-xl border-2 border-primary/10 rounded-3xl overflow-hidden">
-      <CardHeader className="pb-4 px-5 sm:px-6 pt-6 bg-gradient-to-r from-primary/10 via-peach/10 to-lilac/10">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20">
-            <Palette className="w-4 h-4 text-primary" />
+    <div className="w-full bg-card rounded-2xl shadow-card border border-border/50 overflow-hidden">
+      {/* Header — consistent with BookCreationCard */}
+      <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="flex gap-1.5">
+            <div className="w-2 h-2 rounded-full bg-primary" />
+            <div className="w-2 h-2 rounded-full bg-primary" />
+            <div className="w-2 h-2 rounded-full bg-muted" />
           </div>
-          <span className="text-sm font-bold text-primary">
-            Step 2
-          </span>
-          <div className="flex gap-1 ml-auto">
-            <div className="w-3 h-3 rounded-full bg-primary" />
-            <div className="w-3 h-3 rounded-full bg-primary" />
-            <div className="w-3 h-3 rounded-full bg-muted" />
-          </div>
+          <span className="text-xs font-medium text-muted-foreground">Step 2 / 3</span>
         </div>
-        <CardTitle className="text-2xl sm:text-3xl font-black bg-gradient-to-r from-primary via-peach to-lilac bg-clip-text text-transparent">
-          {character.name}의 모습을 골라요! 🎨
-        </CardTitle>
-        <CardDescription className="text-sm text-muted-foreground">
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground">
+          {character.name}의 모습을 골라요 🎨
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
           3가지 스타일 중 마음에 드는 걸 선택해주세요
-        </CardDescription>
-      </CardHeader>
+        </p>
+      </div>
 
-      <CardContent className="space-y-5 px-5 sm:px-6 py-6">
+      <div className="px-5 sm:px-6 pb-6 space-y-5">
         {/* 캐릭터 요약 - 더 컴팩트하고 귀엽게 */}
         <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-muted/50 to-muted/30 rounded-2xl border border-border/30">
           <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-2xl">
@@ -214,32 +210,22 @@ export const CharacterImageSelection = ({
               </p>
             )}
 
-            <div className="flex gap-3 pt-4">
-              <Button
-                onClick={onBack}
-                variant="outline"
-                size="lg"
-                className="h-14 px-4 rounded-2xl border-2 border-primary/30 hover:bg-primary/10"
-              >
-                <ArrowLeft className="w-6 h-6" />
+            <div className="flex gap-3 pt-2">
+              <Button onClick={onBack} variant="outline" size="lg" className="px-4">
+                <ArrowLeft className="w-4 h-4" />
               </Button>
               <Button
                 onClick={handleConfirm}
                 disabled={selectedIndex === null}
                 size="lg"
-                className={cn(
-                  "flex-1 text-lg h-14 font-bold shadow-lg rounded-2xl",
-                  "bg-gradient-to-r from-primary via-peach to-lilac hover:from-primary/90 hover:via-peach/90 hover:to-lilac/90",
-                  "disabled:from-muted disabled:to-muted disabled:text-muted-foreground"
-                )}
+                className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
               >
-                다음으로! ✨
-                <Star className="ml-2 w-5 h-5 fill-current" />
+                다음으로 ✨
               </Button>
             </div>
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
