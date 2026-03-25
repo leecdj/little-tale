@@ -50,7 +50,7 @@ export const StoryDetailsCard = ({
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
   const [localLevel, setLocalLevel] = useState(level || 'sprout');
-  const [showLevelGuide, setShowLevelGuide] = useState(false);
+  
 
   const handleSubmit = () => {
     if (!localTheme || !localLanguage || !localLevel) {
