@@ -1,101 +1,104 @@
 /**
  * Checkout Page
- * 권별 구매 vs 구독 선택 및 결제 흐름
- * 권별: ₩12,900 / 구독: ₩19,900/월
+ * 게스트 주문: 배송지 입력 + 결제
+ * 실물 책 배송 + PDF 다운로드 링크 이메일 발송
  */
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Check, BookOpen, Crown, Sparkles } from "lucide-react";
-import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft, BookOpen, Package, Mail, Sparkles } from "lucide-react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
-import { cn } from "@/lib/utils";
+const shippingSchema = z.object({
+  recipientName: z.string().trim().min(1, "수령인 이름을 입력해주세요").max(50, "이름은 50자 이내로 입력해주세요"),
+  phone: z.string().trim().min(10, "전화번호를 정확히 입력해주세요").max(15, "전화번호를 정확히 입력해주세요").regex(/^[0-9-]+$/, "숫자와 하이픈만 입력 가능합니다"),
+  email: z.string().trim().email("올바른 이메일 주소를 입력해주세요").max(255),
+  zipCode: z.string().trim().min(5, "우편번호를 입력해주세요").max(10),
+  address: z.string().trim().min(1, "주소를 입력해주세요").max(200, "주소는 200자 이내로 입력해주세요"),
+  addressDetail: z.string().trim().max(100, "상세주소는 100자 이내로 입력해주세요").optional().default(""),
+});
 
-type PlanType = 'single' | 'subscription';
+type ShippingForm = z.infer<typeof shippingSchema>;
 
 const Checkout = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  
-  const [searchParams] = useSearchParams();
   const location = useLocation();
-  
-  // Get plan from URL or state
-  const urlPlan = searchParams.get('plan') as PlanType | null;
-  const [selectedPlan, setSelectedPlan] = useState<PlanType | null>(urlPlan);
-
-  // Store pending purchase info for after login
   const storyContext = location.state?.storyContext;
+
+  const [form, setForm] = useState<ShippingForm>({
+    recipientName: "",
+    phone: "",
+    email: "",
+    zipCode: "",
+    address: "",
+    addressDetail: "",
+  });
+  const [errors, setErrors] = useState<Partial<Record<keyof ShippingForm, string>>>({});
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const handleCheckout = () => {
-    if (!selectedPlan) return;
-    processPayment();
-  };
-
-  const processPayment = () => {
-    // TODO: Integrate with actual payment system
-    toast({
-      title: "결제 완료! 🎉",
-      description: selectedPlan === 'subscription' 
-        ? "구독이 활성화되었어요! 멋진 동화책을 만들어보세요!"
-        : "구매가 완료되었어요! 동화책을 완성해볼까요?",
-    });
-    
-    // If coming from story creation, go back to continue
-    if (storyContext) {
-      navigate('/story-studio', { state: storyContext });
-    } else {
-      navigate("/dashboard");
+  const updateField = (field: keyof ShippingForm, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    // Clear error on edit
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
-  const plans = [
-    {
-      id: 'single' as PlanType,
-      name: '이 동화책만 구매',
-      price: '₩12,900',
-      priceNote: '1권',
-      icon: BookOpen,
-      description: '지금 만들고 있는 동화책 1권을 완성해요',
-      features: [
-        '20개 질문으로 완성된 스토리',
-        '20페이지 AI 삽화 동화책',
-        'TTS 읽어주기 기능',
-        '디지털 책장 영구 보관',
-      ],
-      buttonText: '동화책 구매하기',
-    },
-    {
-      id: 'subscription' as PlanType,
-      name: '월간 구독',
-      price: '₩19,900',
-      priceNote: '/월',
-      icon: Crown,
-      description: '매달 새로운 동화책을 만들고 그림일기도 써요',
-      features: [
-        '월 3권 동화책 제작',
-        '무제한 그림일기',
-        '모든 동화책 TTS 읽어주기',
-        '디지털 책장 영구 보관',
-      ],
-      buttonText: '구독 시작하기 ✨',
-      popular: true,
-    },
-  ];
+  const handleCheckout = async () => {
+    const result = shippingSchema.safeParse(form);
+    if (!result.success) {
+      const fieldErrors: Partial<Record<keyof ShippingForm, string>> = {};
+      result.error.errors.forEach((err) => {
+        const field = err.path[0] as keyof ShippingForm;
+        if (!fieldErrors[field]) fieldErrors[field] = err.message;
+      });
+      setErrors(fieldErrors);
+      return;
+    }
+
+    setIsProcessing(true);
+
+    // TODO: Integrate with actual payment system (Stripe / Korean PG)
+    // For now, simulate payment processing
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+
+    // Mark as paid
+    sessionStorage.setItem('hasPaid', 'true');
+
+    toast({
+      title: "주문 완료! 🎉",
+      description: "결제가 완료되었습니다. PDF 다운로드 링크가 이메일로 발송됩니다.",
+    });
+
+    setIsProcessing(false);
+
+    // If coming from story creation, go back to continue the story
+    if (storyContext) {
+      navigate('/story-studio/new', { state: { ...storyContext, hasPaid: true } });
+    } else {
+      navigate("/order-tracking");
+    }
+  };
+
+  const price = "₩29,900";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-lilac/10 via-background to-mint/10 py-8 px-4">
-      <div className="container mx-auto max-w-3xl">
+      <div className="container mx-auto max-w-2xl">
         {/* Header */}
-        <Button 
-          variant="ghost" 
-          onClick={() => navigate(-1)} 
+        <Button
+          variant="ghost"
+          onClick={() => navigate(-1)}
           className="mb-6 hover:bg-muted/50"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
@@ -108,116 +111,156 @@ const Checkout = () => {
             <Sparkles className="w-10 h-10 text-primary animate-pulse" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
-            동화책을 완성해볼까요? 📖
+            주문 & 배송 정보 📦
           </h1>
           <p className="text-muted-foreground">
-            아이와 함께 만든 이야기를 멋진 동화책으로 만들어요
+            실물 동화책이 집으로 찾아가고, PDF도 이메일로 보내드려요
           </p>
         </div>
 
-        {/* Plan Cards */}
-        <div className="grid md:grid-cols-2 gap-5 mb-8">
-          {plans.map((plan) => {
-            const Icon = plan.icon;
-            const isSelected = selectedPlan === plan.id;
-            
-            return (
-              <Card
-                key={plan.id}
-                className={cn(
-                  "relative p-6 rounded-2xl cursor-pointer transition-all duration-300 border-2 flex flex-col",
-                  isSelected
-                    ? "border-primary shadow-xl scale-[1.02] bg-gradient-to-br from-primary/5 to-lilac/5"
-                    : plan.popular
-                    ? "border-primary/30 shadow-lg hover:shadow-xl hover:border-primary/50"
-                    : "border-border/50 hover:border-border hover:shadow-lg"
+        {/* Order Summary */}
+        <Card className="p-5 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 to-lilac/5 mb-6">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-lilac flex items-center justify-center flex-shrink-0">
+              <BookOpen className="w-7 h-7 text-white" />
+            </div>
+            <div className="flex-1">
+              <h3 className="font-bold text-foreground">맞춤 동화책 패키지</h3>
+              <p className="text-sm text-muted-foreground">실물 책 배송 + PDF 다운로드</p>
+            </div>
+            <div className="text-right">
+              <span className="text-2xl font-bold bg-gradient-to-r from-primary to-lilac bg-clip-text text-transparent">
+                {price}
+              </span>
+            </div>
+          </div>
+          <div className="mt-4 pt-4 border-t border-border/50 flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Package className="w-3.5 h-3.5 text-primary" />
+              <span>실물 책 3~5일 내 배송</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-primary" />
+              <span>PDF 이메일 즉시 발송</span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Shipping Form */}
+        <Card className="p-6 rounded-2xl border border-border/50">
+          <h2 className="text-lg font-bold text-foreground mb-5">배송 정보</h2>
+          <div className="space-y-4">
+            {/* Recipient Name */}
+            <div className="space-y-1.5">
+              <Label htmlFor="recipientName">수령인 이름 *</Label>
+              <Input
+                id="recipientName"
+                placeholder="홍길동"
+                value={form.recipientName}
+                onChange={(e) => updateField("recipientName", e.target.value)}
+                className={errors.recipientName ? "border-destructive" : ""}
+                maxLength={50}
+              />
+              {errors.recipientName && (
+                <p className="text-xs text-destructive">{errors.recipientName}</p>
+              )}
+            </div>
+
+            {/* Phone */}
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">전화번호 *</Label>
+              <Input
+                id="phone"
+                placeholder="010-1234-5678"
+                value={form.phone}
+                onChange={(e) => updateField("phone", e.target.value)}
+                className={errors.phone ? "border-destructive" : ""}
+                maxLength={15}
+              />
+              {errors.phone && (
+                <p className="text-xs text-destructive">{errors.phone}</p>
+              )}
+            </div>
+
+            {/* Email */}
+            <div className="space-y-1.5">
+              <Label htmlFor="email">이메일 * <span className="text-xs text-muted-foreground font-normal">(PDF 다운로드 링크 발송용)</span></Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="example@email.com"
+                value={form.email}
+                onChange={(e) => updateField("email", e.target.value)}
+                className={errors.email ? "border-destructive" : ""}
+                maxLength={255}
+              />
+              {errors.email && (
+                <p className="text-xs text-destructive">{errors.email}</p>
+              )}
+            </div>
+
+            {/* Zip Code + Address */}
+            <div className="grid grid-cols-[120px,1fr] gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="zipCode">우편번호 *</Label>
+                <Input
+                  id="zipCode"
+                  placeholder="12345"
+                  value={form.zipCode}
+                  onChange={(e) => updateField("zipCode", e.target.value)}
+                  className={errors.zipCode ? "border-destructive" : ""}
+                  maxLength={10}
+                />
+                {errors.zipCode && (
+                  <p className="text-xs text-destructive">{errors.zipCode}</p>
                 )}
-                onClick={() => setSelectedPlan(plan.id)}
-              >
-                {/* Popular Badge */}
-                {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-peach via-primary to-lilac text-white px-4 py-1 rounded-full text-xs font-bold shadow-md">
-                    추천 💖
-                  </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="address">주소 *</Label>
+                <Input
+                  id="address"
+                  placeholder="서울시 강남구 테헤란로 123"
+                  value={form.address}
+                  onChange={(e) => updateField("address", e.target.value)}
+                  className={errors.address ? "border-destructive" : ""}
+                  maxLength={200}
+                />
+                {errors.address && (
+                  <p className="text-xs text-destructive">{errors.address}</p>
                 )}
+              </div>
+            </div>
 
-                {/* Icon & Title */}
-                <div className="flex items-start gap-4 mb-4">
-                  <div className={cn(
-                    "w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0",
-                    plan.popular 
-                      ? "bg-gradient-to-br from-primary to-lilac"
-                      : "bg-primary/10"
-                  )}>
-                    <Icon className={cn(
-                      "w-6 h-6",
-                      plan.popular ? "text-white" : "text-primary"
-                    )} />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-bold">{plan.name}</h3>
-                    <p className="text-sm text-muted-foreground">{plan.description}</p>
-                  </div>
-                </div>
-
-                {/* Price */}
-                <div className="mb-4">
-                  <span className="text-3xl font-bold bg-gradient-to-r from-primary to-lilac bg-clip-text text-transparent">
-                    {plan.price}
-                  </span>
-                  <span className="text-sm text-muted-foreground ml-1">
-                    {plan.priceNote}
-                  </span>
-                </div>
-
-                {/* Features */}
-                <div className="space-y-2.5 flex-1 py-4 border-t border-border/50">
-                  {plan.features.map((feature, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-primary flex-shrink-0" />
-                      <span className="text-sm">{feature}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Select Button */}
-                <Button
-                  className={cn(
-                    "w-full mt-4 font-bold transition-all",
-                    isSelected
-                      ? "bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90 text-white shadow-md"
-                      : plan.popular
-                      ? "bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90 text-white"
-                      : ""
-                  )}
-                  variant={!plan.popular && !isSelected ? "outline" : "default"}
-                >
-                  {isSelected ? "✓ 선택됨" : plan.buttonText}
-                </Button>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Info Note */}
-        <div className="text-center mb-6">
-          <p className="text-sm text-muted-foreground">
-            ✨ 실물 동화책은 디지털 동화책 완성 후 별도로 주문할 수 있어요
-          </p>
-        </div>
+            {/* Address Detail */}
+            <div className="space-y-1.5">
+              <Label htmlFor="addressDetail">상세주소</Label>
+              <Input
+                id="addressDetail"
+                placeholder="아파트 동/호수 등"
+                value={form.addressDetail}
+                onChange={(e) => updateField("addressDetail", e.target.value)}
+                className={errors.addressDetail ? "border-destructive" : ""}
+                maxLength={100}
+              />
+              {errors.addressDetail && (
+                <p className="text-xs text-destructive">{errors.addressDetail}</p>
+              )}
+            </div>
+          </div>
+        </Card>
 
         {/* Checkout Button */}
-        <div className="max-w-md mx-auto">
+        <div className="mt-6">
           <Button
             className="w-full h-14 text-lg font-bold shadow-xl bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90"
-            disabled={!selectedPlan}
             onClick={handleCheckout}
+            disabled={isProcessing}
           >
-            {!selectedPlan 
-              ? "플랜을 선택해주세요"
-              : "결제하기 🎉"
-            }
+            {isProcessing ? "결제 처리 중..." : `${price} 결제하기 🎉`}
           </Button>
+          <p className="text-xs text-center text-muted-foreground mt-3">
+            결제 완료 시 PDF 다운로드 링크가 이메일로 발송됩니다
+          </p>
         </div>
       </div>
     </div>

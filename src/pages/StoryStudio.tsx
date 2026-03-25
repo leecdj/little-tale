@@ -62,6 +62,14 @@ const StoryStudio = () => {
   const storyLanguage = location.state?.language as string | undefined;
   const storyLevel = location.state?.level as string | undefined;
   
+  // Check if returning from checkout with payment
+  useEffect(() => {
+    if (location.state?.hasPaid) {
+      setHasPaid(true);
+      sessionStorage.setItem('hasPaid', 'true');
+    }
+  }, [location.state?.hasPaid]);
+  
   const character: BuiltInCharacter | null = customCharacter 
     ? convertToBuiltInCharacter(customCharacter, storyTitle || '', storyTheme || '')
     : (characterId ? builtInCharacters.find(c => c.id === characterId) || null : null);
@@ -84,6 +92,8 @@ const StoryStudio = () => {
   const [outline20, setOutline20] = useState<any[]>([]);
   const [storyBible, setStoryBible] = useState<any>(null);
   const [consistencyChecks, setConsistencyChecks] = useState<any>(null);
+  const [showPaymentPrompt, setShowPaymentPrompt] = useState(false);
+  const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
   const totalQuestions = 20;
   const freeQuestionLimit = 5;
 
@@ -206,6 +216,20 @@ const StoryStudio = () => {
 
     try {
       const nextQuestion = currentQuestion + 1;
+
+      // Show payment prompt after 5th answer if not paid
+      if (nextQuestion > freeQuestionLimit && !hasPaid) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            text: `와! ${character?.name || '친구'}와 정말 재미있는 이야기를 만들고 있어! 🌟 이 이야기를 멋진 실물 동화책으로 완성하고 싶다면, 지금 주문해보세요!`,
+            isAI: true,
+          },
+        ]);
+        setShowPaymentPrompt(true);
+        setIsLoading(false);
+        return;
+      }
       
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
@@ -569,6 +593,59 @@ const StoryStudio = () => {
 
   return (
     <>
+
+      {/* Payment Prompt Modal */}
+      <Dialog open={showPaymentPrompt} onOpenChange={setShowPaymentPrompt}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl text-center">이야기를 책으로 만들어볼까요? 📖</DialogTitle>
+            <DialogDescription className="text-center text-base mt-3">
+              지금까지 만든 이야기가 정말 멋져요! 실물 동화책으로 만들고 PDF도 함께 받아보세요.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-primary/5 border border-primary/10">
+              <BookOpen className="w-5 h-5 text-primary flex-shrink-0" />
+              <span className="text-sm">20페이지 맞춤 실물 동화책 배송</span>
+            </div>
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-lilac/5 border border-lilac/10">
+              <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
+              <span className="text-sm">PDF 다운로드 링크 이메일 발송</span>
+            </div>
+          </div>
+          <DialogFooter className="flex flex-col gap-2 sm:flex-col">
+            <Button
+              onClick={() => {
+                // Save current story state and navigate to checkout
+                sessionStorage.setItem('storyInProgress', JSON.stringify({
+                  character: customCharacter,
+                  storyTitle,
+                  storyTheme,
+                  storyLanguage,
+                  storyLevel,
+                  messages,
+                  currentQuestion,
+                  answers,
+                }));
+                navigate('/checkout', {
+                  state: {
+                    storyContext: {
+                      character: customCharacter,
+                      title: storyTitle,
+                      theme: storyTheme,
+                      language: storyLanguage,
+                      level: storyLevel,
+                    },
+                  },
+                });
+              }}
+              className="w-full h-12 text-base font-bold bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90"
+            >
+              ₩29,900 주문하기 🎉
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
