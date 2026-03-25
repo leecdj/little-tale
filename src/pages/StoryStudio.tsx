@@ -914,51 +914,44 @@ const StoryStudio = () => {
       
       <div className={`h-screen flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
       {/* Header */}
-      <header className="bg-card/90 backdrop-blur-lg border-b border-border/50 shadow-lg z-10">
-        <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="gap-2"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              뒤로가기
-            </Button>
-            
-          </div>
+      <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
+        <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate(-1)}
+            className="h-9 px-2 sm:px-3 flex-shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline ml-1">뒤로</span>
+          </Button>
           
-          <div className="flex-1 max-w-md mx-4">
-            <div className="text-xs text-muted-foreground mb-1 text-center">
-              질문 {currentQuestion} / {totalQuestions}
+          <div className="flex-1 max-w-xs mx-auto">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[11px] text-muted-foreground">질문 {currentQuestion}/{totalQuestions}</span>
+              <span className="text-[11px] font-medium text-primary">{progressPercentage}%</span>
             </div>
-            <Progress value={progressPercentage} className="h-3 bg-muted/50" />
-            <div className="flex items-center justify-center gap-2 mt-2">
-              <BookOpen className="w-4 h-4 text-primary" />
-              <span className="text-xs font-medium text-primary">{progressPercentage}% 완료</span>
-            </div>
+            <Progress value={progressPercentage} className="h-1.5 bg-muted/40" />
           </div>
 
           <Button 
-            variant="outline" 
+            variant="ghost" 
             size="sm"
             onClick={saveProgress}
-            className="gap-2"
+            className="h-9 px-2 sm:px-3 flex-shrink-0"
           >
             <Save className="w-4 h-4" />
-            저장
+            <span className="hidden sm:inline ml-1">저장</span>
           </Button>
         </div>
       </header>
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* Chat Area */}
         <div className="flex-1 flex flex-col">
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6">
-            <div className="max-w-3xl mx-auto space-y-6">
+          <div className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
+            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
               {messages.map((msg, idx) => (
                 <ChatBubble
                   key={idx}
@@ -970,10 +963,10 @@ const StoryStudio = () => {
               ))}
               
               {isLoading && (
-                <div className="flex items-center justify-center py-8">
-                  <div className="flex flex-col items-center gap-3">
-                    <Sparkles className="w-12 h-12 text-primary animate-pulse" />
-                    <p className="text-sm text-muted-foreground animate-pulse">
+                <div className="flex items-center justify-center py-6">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-8 h-8 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
+                    <p className="text-xs text-muted-foreground">
                       다음 질문을 만들고 있어요...
                     </p>
                   </div>
@@ -983,30 +976,27 @@ const StoryStudio = () => {
             </div>
           </div>
 
-          {/* Hints (if shown) */}
+          {/* Hints */}
           {!isLoading && showHints && hints.length > 0 && (
-            <div className="px-4 py-4 max-w-3xl mx-auto w-full animate-fade-in">
-              <div className="flex items-center gap-2 mb-3">
-                <Lightbulb className="w-5 h-5 text-primary animate-pulse" />
-                <span className="text-sm font-medium text-primary">이렇게 답해볼까?</span>
+            <div className="px-4 py-3 max-w-2xl mx-auto w-full animate-fade-in border-t border-border/30">
+              <div className="flex items-center gap-1.5 mb-2.5">
+                <Lightbulb className="w-4 h-4 text-primary" />
+                <span className="text-xs font-medium text-primary">이렇게 답해볼까?</span>
               </div>
-              <ChoiceButtons
-                choices={hints}
-                onSelect={handleChoiceSelect}
-              />
+              <ChoiceButtons choices={hints} onSelect={handleChoiceSelect} />
             </div>
           )}
 
-          {/* Input Area */}
-          <div className="border-t border-border/50 bg-card/95 backdrop-blur-lg shadow-lg">
-            <div className="container mx-auto px-4 py-4 max-w-3xl">
-              <div className="flex gap-2">
+          {/* Input Area — sticky bottom with safe area */}
+          <div className="border-t border-border/50 bg-card safe-bottom">
+            <div className="max-w-2xl mx-auto px-4 py-3">
+              <div className="flex gap-2 items-end">
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="icon"
                   onClick={handleHint}
                   disabled={isLoading}
-                  className="flex-shrink-0 hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-all"
+                  className="flex-shrink-0 h-11 w-11 rounded-xl text-muted-foreground hover:text-primary hover:bg-primary/8"
                 >
                   <Lightbulb className="w-5 h-5" />
                 </Button>
@@ -1015,19 +1005,18 @@ const StoryStudio = () => {
                   value={userInput}
                   onChange={(e) => setUserInput(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
-                  placeholder="여기에 답을 입력해주세요..."
-                  className="h-12 rounded-[20px] text-base border-border/50 focus:border-primary/50"
+                  placeholder="답을 입력해주세요..."
+                  className="flex-1 h-11 rounded-xl text-[15px]"
                   disabled={isLoading}
                 />
 
                 <Button
-                  variant="default"
                   size="icon"
                   onClick={() => handleSendMessage()}
                   disabled={!userInput.trim() || isLoading}
-                  className="flex-shrink-0 bg-gradient-to-r from-primary to-lilac hover:opacity-90 transition-all"
+                  className="flex-shrink-0 h-11 w-11 rounded-xl bg-primary hover:bg-primary/90"
                 >
-                  <Send className="w-5 h-5" />
+                  <Send className="w-4.5 h-4.5" />
                 </Button>
               </div>
             </div>
