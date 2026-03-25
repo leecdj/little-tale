@@ -116,6 +116,62 @@ const StoryStudio = () => {
   const totalQuestions = 20;
   const freeQuestionLimit = 5;
 
+  // Resume conversation after returning from payment
+  const resumeAfterPayment = async (data: any) => {
+    if (!character) return;
+    const nextQ = (data.currentQuestion || freeQuestionLimit) + 1;
+    setIsLoading(true);
+    try {
+      const previousAnswers = (data.messages || [])
+        .filter((_: any, idx: number) => idx % 2 === 0)
+        .map((aiMsg: any, idx: number) => ({
+          question: aiMsg.text,
+          answer: (data.messages || [])[idx * 2 + 1]?.text || '',
+        }));
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({
+            previousAnswers,
+            currentQuestionNumber: nextQ,
+            totalQuestions,
+            character: {
+              id: character.id,
+              name: character.name,
+              description: character.description,
+              personality: character.personality,
+              dream: character.dream,
+            },
+            storyLevel: storyLevel || 'sprout',
+          }),
+        }
+      );
+
+      if (response.ok) {
+        const responseData = await response.json();
+        setMessages(prev => [...prev, {
+          text: `결제 감사합니다! 🎉 이야기를 계속 만들어볼까요?\n\n${responseData.question}`,
+          isAI: true,
+        }]);
+        setCurrentQuestion(nextQ);
+      }
+    } catch (error) {
+      console.error('Error resuming story:', error);
+      setMessages(prev => [...prev, {
+        text: '결제 감사합니다! 🎉 이야기를 계속 이어가볼까요? 다음 답변을 입력해주세요!',
+        isAI: true,
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Generate first question on mount
   const generateFirstQuestion = async () => {
     if (!character) {
