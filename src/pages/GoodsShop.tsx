@@ -55,37 +55,6 @@ const GoodsShop = () => {
           cover_image_url: pages[0]?.imageUrl,
           pages,
         }]);
-      }
-
-      if (error) throw error;
-
-      // Parse messages to extract pages
-      const storybooksData: Storybook[] = (data || []).map(story => {
-        const messages = story.messages as any[];
-        const pages: StoryPage[] = [];
-        
-        // Extract pages from messages
-        messages.forEach((msg) => {
-          if (msg.role === 'assistant' && msg.pages) {
-            msg.pages.forEach((page: any) => {
-              pages.push({
-                number: page.pageNumber || pages.length + 1,
-                content: page.content || '',
-                imageUrl: page.imageUrl
-              });
-            });
-          }
-        });
-
-        return {
-          id: story.id,
-          title: story.title,
-          cover_image_url: story.cover_image_url,
-          pages: pages.slice(0, 20) // Limit to 20 pages
-        };
-      });
-
-      setStorybooks(storybooksData);
     } catch (error) {
       console.error('Error loading storybooks:', error);
       toast.error('동화책을 불러오는데 실패했습니다');
