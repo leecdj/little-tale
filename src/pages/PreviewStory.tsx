@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Package, Mail, CheckCircle2, Plus } from "lucide-react";
+import bookMockup from "@/assets/book-mockup.jpg";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -294,43 +295,30 @@ const PreviewStory = () => {
   const bookHeight = isMobile ? 420 : 650;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-lilac/5 via-background to-mint/5">
-      {/* Header */}
-      <header className="bg-card/90 backdrop-blur-lg border-b border-border/30 sticky top-0 z-10 shadow-sm">
-        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 px-3 text-sm hover:bg-muted/40">
-            <ArrowLeft className="w-4 h-4 mr-1.5" />
-            <span className="hidden sm:inline">뒤로가기</span>
+    <div className="min-h-screen bg-background">
+      {/* Header — simplified */}
+      <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl">
+            <ArrowLeft className="w-4 h-4" />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/')} className="h-9 px-3 text-sm hover:bg-muted/40">
-            홈
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="h-9 px-3 text-sm hover:bg-muted/40" onClick={() => setIsEditDialogOpen(true)}>
-              <Edit className="w-4 h-4 mr-1.5" />
-              <span className="hidden sm:inline">수정</span>
+          <h1 className="text-base font-bold text-foreground">{storyTitle}</h1>
+          <div className="flex items-center gap-1.5">
+            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setIsEditDialogOpen(true)}>
+              <Edit className="w-4 h-4" />
             </Button>
-            <Button variant="default" size="sm" className="h-9 px-3 text-sm" onClick={handleSaveClick}>
-              <Save className="w-4 h-4 mr-1.5" />
-              <span className="hidden sm:inline">저장</span>
-            </Button>
-            <Button variant="hero" size="sm" onClick={() => navigate("/checkout")} className="h-9 px-4 text-sm shadow-md hover:shadow-lg">
-              <Printer className="w-4 h-4 mr-1.5" />
-              <span className="hidden sm:inline">실물책</span>
+            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={handleSaveClick}>
+              <Save className="w-4 h-4" />
             </Button>
           </div>
         </div>
       </header>
 
       {/* Story Preview */}
-      <main className="container mx-auto px-4 py-6 sm:py-8">
-        <div className="max-w-6xl mx-auto">
+      <main className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
           {/* Title */}
-          <div className="text-center mb-6 sm:mb-8">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 font-serif leading-tight">
-              {storyTitle}
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground font-light">
+          <div className="text-center mb-6">
+            <p className="text-sm text-muted-foreground">
               {authorName}의 이야기
             </p>
           </div>
@@ -424,63 +412,74 @@ const PreviewStory = () => {
             )}
           </div>
 
-          {/* Action Buttons */}
-          <div className="mt-10 sm:mt-12 space-y-4">
-            {/* Primary CTA */}
-            <div className="text-center bg-gradient-to-br from-peach/10 via-lilac/10 to-sky/10 rounded-[28px] p-6 sm:p-8 md:p-10 border border-border/20">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground mb-3">
-                이야기가 마음에 드시나요?
-              </h2>
-              <p className="text-sm sm:text-base text-muted-foreground mb-5 sm:mb-6 max-w-lg mx-auto">
-                아름다운 실물책을 주문하거나 PDF로 다운로드하세요!
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          {/* Completion Section */}
+          <div className="mt-10 space-y-5">
+            {/* Book order card */}
+            <div className="bg-card rounded-2xl border border-border/50 shadow-card overflow-hidden">
+              <div className="flex items-center gap-4 p-5">
+                <img
+                  src={bookMockup}
+                  alt="실물 동화책"
+                  className="w-20 h-20 object-contain rounded-xl flex-shrink-0"
+                  loading="lazy"
+                  width={80}
+                  height={80}
+                />
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-bold text-foreground text-base mb-1">실물 책으로 만들기</h3>
+                  <p className="text-xs text-muted-foreground mb-2">하드커버 · 20페이지 · 풀컬러 인쇄</p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Package className="w-3 h-3" /> 무료 배송
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Mail className="w-3 h-3" /> PDF 포함
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="px-5 pb-5">
                 <Button
-                  variant="hero"
                   size="lg"
                   onClick={() => navigate("/checkout")}
-                  className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base shadow-lg hover:shadow-xl w-full sm:w-auto"
+                  className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
                 >
-                  <Printer className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                  실물책 주문하기
-                </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => {
-                    toast({
-                      title: "PDF 다운로드 준비 중",
-                      description: "결제 완료 후 이메일로 PDF 링크가 발송됩니다.",
-                    });
-                  }}
-                  className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base w-full sm:w-auto"
-                >
-                  <Download className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                  PDF 다운로드
+                  ₩29,900 주문하기
                 </Button>
               </div>
             </div>
 
-            {/* Goods CTA */}
-            <div className="text-center bg-gradient-to-br from-mint/10 via-sky/10 to-lilac/10 rounded-[28px] p-6 sm:p-8 border border-border/20">
-              <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">
-                {characterName || '주인공'}의 굿즈도 만들어보세요! 🎁
+            {/* Goods upsell */}
+            <div className="bg-card rounded-2xl border border-border/50 shadow-card p-5">
+              <h3 className="font-bold text-foreground text-sm mb-1">
+                {characterName || '주인공'}의 굿즈도 만들어보세요
               </h3>
-              <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-                스티커, 컬러링북, 퍼즐 등 다양한 굿즈를 만나보세요
+              <p className="text-xs text-muted-foreground mb-3">
+                스티커, 컬러링북, 퍼즐 등 다양한 굿즈
               </p>
               <Button
-                variant="mint"
-                size="lg"
+                variant="outline"
+                size="sm"
                 onClick={() => navigate("/goods-shop")}
-                className="h-11 sm:h-12 px-6 sm:px-8 text-sm sm:text-base"
+                className="rounded-xl"
               >
-                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                굿즈 주문하기
+                <ShoppingBag className="w-3.5 h-3.5 mr-1.5" />
+                굿즈 구경하기
+              </Button>
+            </div>
+
+            {/* New story CTA */}
+            <div className="text-center pt-2 pb-8">
+              <Button
+                variant="ghost"
+                onClick={() => navigate("/")}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <Plus className="w-4 h-4 mr-1.5" />
+                새 동화책 만들기
               </Button>
             </div>
           </div>
-        </div>
       </main>
 
       {/* Edit Dialog */}
