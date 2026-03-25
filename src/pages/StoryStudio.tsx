@@ -664,105 +664,110 @@ const StoryStudio = () => {
 
       {/* Payment Prompt Modal */}
       <Dialog open={showPaymentPrompt} onOpenChange={setShowPaymentPrompt}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-2xl text-center">이야기를 책으로 만들어볼까요? 📖</DialogTitle>
-            <DialogDescription className="text-center text-base mt-3">
-              지금까지 만든 이야기가 정말 멋져요! 실물 동화책으로 만들고 PDF도 함께 받아보세요.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 py-4">
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-primary/5 border border-primary/10">
-              <BookOpen className="w-5 h-5 text-primary flex-shrink-0" />
-              <span className="text-sm">20페이지 맞춤 실물 동화책 배송</span>
+        <DialogContent className="max-w-sm mx-4 rounded-2xl p-0 overflow-hidden">
+          {/* Visual header */}
+          <div className="bg-gradient-to-br from-primary/10 via-peach/10 to-lilac/10 px-6 pt-6 pb-4 text-center">
+            <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-primary to-peach flex items-center justify-center shadow-md">
+              <BookOpen className="w-7 h-7 text-primary-foreground" />
             </div>
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-lilac/5 border border-lilac/10">
-              <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
-              <span className="text-sm">PDF 다운로드 링크 이메일 발송</span>
-            </div>
+            <DialogHeader className="space-y-1.5">
+              <DialogTitle className="text-xl font-bold text-foreground">
+                이야기를 책으로 만들어볼까요?
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
+                지금까지 만든 이야기가 정말 멋져요!
+              </DialogDescription>
+            </DialogHeader>
           </div>
-          <DialogFooter className="flex flex-col gap-2 sm:flex-col">
-            <Button
-              onClick={() => {
-                // Save current story state and navigate to checkout
-                sessionStorage.setItem('storyInProgress', JSON.stringify({
-                  character: customCharacter,
-                  storyTitle,
-                  storyTheme,
-                  storyLanguage,
-                  storyLevel,
-                  messages,
-                  currentQuestion,
-                  answers,
-                }));
-                navigate('/checkout', {
-                  state: {
-                    storyContext: {
-                      character: customCharacter,
-                      title: storyTitle,
-                      theme: storyTheme,
-                      language: storyLanguage,
-                      level: storyLevel,
+
+          <div className="px-6 pb-6 space-y-4">
+            <div className="space-y-2.5">
+              {[
+                { icon: BookOpen, text: '20페이지 맞춤 실물 동화책 배송' },
+                { icon: Sparkles, text: 'PDF 다운로드 링크 이메일 발송' },
+              ].map((item, i) => {
+                const Icon = item.icon;
+                return (
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border/30">
+                    <Icon className="w-4.5 h-4.5 text-primary flex-shrink-0" />
+                    <span className="text-sm text-foreground">{item.text}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <DialogFooter className="flex flex-col gap-2 sm:flex-col pt-2">
+              <Button
+                onClick={() => {
+                  sessionStorage.setItem('storyInProgress', JSON.stringify({
+                    character: customCharacter,
+                    storyTitle, storyTheme, storyLanguage, storyLevel,
+                    messages, currentQuestion, answers,
+                  }));
+                  navigate('/checkout', {
+                    state: {
+                      storyContext: {
+                        character: customCharacter,
+                        title: storyTitle, theme: storyTheme,
+                        language: storyLanguage, level: storyLevel,
+                      },
                     },
-                  },
-                });
-              }}
-              className="w-full h-12 text-base font-bold bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90"
-            >
-              ₩29,900 주문하기 🎉
-            </Button>
-          </DialogFooter>
+                  });
+                }}
+                size="xl"
+                className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+              >
+                ₩29,900 주문하기 🎉
+              </Button>
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-md mx-4 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl">우리가 만든 이야기 📖</DialogTitle>
-            <DialogDescription className="text-base mt-2">
-              {storySummary || "함께 멋진 이야기를 만들었어요!"}
-            </DialogDescription>
+            <DialogTitle className="text-xl font-bold">우리가 만든 이야기 📖</DialogTitle>
+            {storySummary && (
+              <DialogDescription className="text-sm mt-2 leading-relaxed">
+                {storySummary}
+              </DialogDescription>
+            )}
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-3">
             <div>
-              <Label className="text-base font-semibold mb-3 block">제목을 선택하거나 직접 입력해보세요</Label>
+              <Label className="text-sm font-semibold mb-3 block">제목을 골라주세요</Label>
               
-              {/* AI Suggested Titles */}
               {titleSuggestions.length > 0 && (
                 <div className="space-y-2 mb-4">
                   {titleSuggestions.map((title, idx) => (
-                    <Button
+                    <button
                       key={idx}
-                      variant={selectedTitle === title ? "default" : "outline"}
-                      className="w-full justify-start text-left h-auto py-3 px-4"
-                      onClick={() => {
-                        setSelectedTitle(title);
-                        setCustomTitle('');
-                      }}
+                      onClick={() => { setSelectedTitle(title); setCustomTitle(''); }}
+                      className={`w-full flex items-center gap-3 text-left py-3 px-4 rounded-xl border transition-all touch-target active:scale-[0.98] ${
+                        selectedTitle === title
+                          ? 'bg-primary/8 border-primary/40 ring-1 ring-primary/15'
+                          : 'bg-card border-border hover:border-primary/30'
+                      }`}
                     >
-                      <Sparkles className="w-4 h-4 mr-2 flex-shrink-0" />
-                      <span className="flex-1">{title}</span>
-                    </Button>
+                      <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
+                      <span className="flex-1 text-sm font-medium text-foreground">{title}</span>
+                    </button>
                   ))}
                 </div>
               )}
 
-              {/* Custom Title Input */}
-              <div className="space-y-2">
-                <Label htmlFor="custom-title" className="text-sm text-muted-foreground">
-                  또는 직접 제목을 입력하세요
+              <div className="space-y-1.5">
+                <Label htmlFor="custom-title" className="text-xs text-muted-foreground">
+                  또는 직접 입력
                 </Label>
                 <Input
                   id="custom-title"
                   placeholder="예: 루비의 숲속 모험"
                   value={customTitle}
-                  onChange={(e) => {
-                    setCustomTitle(e.target.value);
-                    setSelectedTitle('');
-                  }}
-                  className="h-12"
+                  onChange={(e) => { setCustomTitle(e.target.value); setSelectedTitle(''); }}
                 />
               </div>
             </div>
@@ -773,24 +778,15 @@ const StoryStudio = () => {
               onClick={async () => {
                 const finalTitle = customTitle.trim() || selectedTitle;
                 if (!finalTitle) {
-                  toast({
-                    title: "제목을 선택해주세요",
-                    description: "제목을 선택하거나 직접 입력해주세요.",
-                    variant: "destructive",
-                  });
+                  toast({ title: "제목을 선택해주세요", variant: "destructive" });
                   return;
                 }
 
                 setShowTitleSelection(false);
                 setIsLoading(true);
-
-                toast({
-                  title: "동화책 생성 중",
-                  description: "20페이지 동화책을 만들고 있어요...",
-                });
+                toast({ title: "동화책 생성 중", description: "20페이지 동화책을 만들고 있어요..." });
 
                 try {
-                  // v4.0: Use generate-story-pages for enhanced generation with outline20
                   const response = await fetch(
                     `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-story-pages`,
                     {
@@ -800,110 +796,64 @@ const StoryStudio = () => {
                         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
                       },
                       body: JSON.stringify({
-                        finalTitle,
-                        allAnswers: answers,
+                        finalTitle, allAnswers: answers,
                         character: character ? {
-                          id: character.id,
-                          name: character.name,
+                          id: character.id, name: character.name,
                           description: character.description,
-                          personality: character.personality,
-                          dream: character.dream,
-                          traits: customCharacter?.traits,
-                          ability: customCharacter?.ability,
+                          personality: character.personality, dream: character.dream,
+                          traits: customCharacter?.traits, ability: customCharacter?.ability,
                         } : null,
-                        theme: storyTheme,
-                        bookLanguage: storyLanguage || 'ko',
+                        theme: storyTheme, bookLanguage: storyLanguage || 'ko',
                         storyLevel: storyLevel || 'sprout',
-                        // v4.0: Pass enhanced data for better story generation
-                        factPack,
-                        outline20,
-                        storyBible,
+                        factPack, outline20, storyBible,
                       }),
                     }
                   );
 
                   if (!response.ok) {
                     if (response.status === 429) {
-                      toast({
-                        title: "잠시만 기다려주세요",
-                        description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
-                        variant: "destructive",
-                      });
+                      toast({ title: "잠시만 기다려주세요", description: "요청이 너무 많습니다.", variant: "destructive" });
                       return;
                     }
-                    
                     if (response.status === 402) {
-                      toast({
-                        title: "크레딧 부족",
-                        description: "AI 사용 크레딧이 부족합니다.",
-                        variant: "destructive",
-                      });
+                      toast({ title: "크레딧 부족", variant: "destructive" });
                       return;
                     }
-                    
                     throw new Error("Failed to generate storybook");
                   }
 
                   const data = await response.json();
-                  
-                  // Convert generate-story-pages format to storybook format for compatibility
                   const storybook = {
                     title: finalTitle,
                     pages: data.pages?.map((page: any) => ({
-                      pageNumber: page.pageNumber,
-                      content: page.storyText,
+                      pageNumber: page.pageNumber, content: page.storyText,
                       imagePrompt: page.sceneDescription,
-                      sceneLabel: page.sceneLabel,
-                      phase: page.phase,
+                      sceneLabel: page.sceneLabel, phase: page.phase,
                     })) || [],
                     coverMetadata: data.coverMetadata,
                   };
                   
                   sessionStorage.setItem('generatedStorybook', JSON.stringify(storybook));
                   sessionStorage.setItem('storyCreationData', JSON.stringify({
-                    character,
-                    customCharacter,
-                    theme: storyTheme,
-                    language: storyLanguage,
-                    messages,
-                    currentQuestion,
-                    answers,
-                    // v4.0: Include enhanced data for future use
-                    factPack,
-                    outline20,
-                    storyBible,
-                    consistencyChecks,
+                    character, customCharacter, theme: storyTheme, language: storyLanguage,
+                    messages, currentQuestion, answers, factPack, outline20, storyBible, consistencyChecks,
                   }));
-                  
                   if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({
-                      id: character.id,
-                      name: character.name,
-                    }));
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name }));
                   }
                   
-                  toast({
-                    title: "동화책 완성!",
-                    description: "멋진 20페이지 동화책이 만들어졌어요!",
-                  });
-
-                  setTimeout(() => {
-                    navigate("/story-studio/preview");
-                  }, 2000);
+                  toast({ title: "동화책 완성!", description: "멋진 20페이지 동화책이 만들어졌어요!" });
+                  setTimeout(() => navigate("/story-studio/preview"), 2000);
                 } catch (error) {
                   console.error("Error generating storybook:", error);
-                  toast({
-                    title: "오류가 발생했습니다",
-                    description: "동화책 생성 중 문제가 발생했습니다. 다시 시도해주세요.",
-                    variant: "destructive",
-                  });
+                  toast({ title: "오류가 발생했습니다", description: "다시 시도해주세요.", variant: "destructive" });
                 } finally {
                   setIsLoading(false);
                 }
               }}
               disabled={!customTitle.trim() && !selectedTitle}
-              size="lg"
-              className="w-full"
+              size="xl"
+              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
             >
               동화책 만들기
               <BookOpen className="ml-2 w-5 h-5" />
@@ -912,18 +862,17 @@ const StoryStudio = () => {
         </DialogContent>
       </Dialog>
       
-      <div className={`h-screen flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
-      {/* Header */}
+      <div className={`h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
+      {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate(-1)}
-            className="h-9 px-2 sm:px-3 flex-shrink-0"
+            className="h-9 w-9 p-0 rounded-xl flex-shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline ml-1">뒤로</span>
           </Button>
           
           <div className="flex-1 max-w-xs mx-auto">
@@ -938,10 +887,9 @@ const StoryStudio = () => {
             variant="ghost" 
             size="sm"
             onClick={saveProgress}
-            className="h-9 px-2 sm:px-3 flex-shrink-0"
+            className="h-9 w-9 p-0 rounded-xl flex-shrink-0"
           >
             <Save className="w-4 h-4" />
-            <span className="hidden sm:inline ml-1">저장</span>
           </Button>
         </div>
       </header>
@@ -963,12 +911,16 @@ const StoryStudio = () => {
               ))}
               
               {isLoading && (
-                <div className="flex items-center justify-center py-6">
-                  <div className="flex flex-col items-center gap-2">
-                    <div className="w-8 h-8 rounded-full border-2 border-primary/20 border-t-primary animate-spin" />
-                    <p className="text-xs text-muted-foreground">
-                      다음 질문을 만들고 있어요...
-                    </p>
+                <div className="flex items-center justify-start py-4 gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary/15 to-lilac/15 flex items-center justify-center flex-shrink-0">
+                    <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+                  </div>
+                  <div className="bg-card rounded-2xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
+                    <div className="flex gap-1.5">
+                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
                   </div>
                 </div>
               )}
@@ -976,7 +928,7 @@ const StoryStudio = () => {
             </div>
           </div>
 
-          {/* Hints */}
+          {/* Hints — above input, feels natural */}
           {!isLoading && showHints && hints.length > 0 && (
             <div className="px-4 py-3 max-w-2xl mx-auto w-full animate-fade-in border-t border-border/30">
               <div className="flex items-center gap-1.5 mb-2.5">
@@ -987,8 +939,8 @@ const StoryStudio = () => {
             </div>
           )}
 
-          {/* Input Area — sticky bottom with safe area */}
-          <div className="border-t border-border/50 bg-card safe-bottom">
+          {/* Input Area — safe-bottom for iPhone notch */}
+          <div className="border-t border-border/50 bg-card/95 backdrop-blur-sm safe-bottom">
             <div className="max-w-2xl mx-auto px-4 py-3">
               <div className="flex gap-2 items-end">
                 <Button
