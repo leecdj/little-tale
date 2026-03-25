@@ -26,20 +26,14 @@ type Step = 'select-story' | 'select-type';
 const BookShop = () => {
   const navigate = useNavigate();
   const { addItem, totalItems } = useCart();
-  const { user } = useAuth();
-  const { activeProfile } = useChildProfile();
   const [currentStep, setCurrentStep] = useState<Step>('select-story');
   const [storybooks, setStorybooks] = useState<Storybook[]>([]);
   const [selectedStory, setSelectedStory] = useState<Storybook | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (user && activeProfile) {
-      loadStorybooks();
-    } else {
-      setIsLoading(false);
-    }
-  }, [user, activeProfile]);
+    loadStorybooks();
+  }, []);
 
   const loadStorybooks = async () => {
     if (!activeProfile) return;

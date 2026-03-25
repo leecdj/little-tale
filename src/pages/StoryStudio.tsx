@@ -13,7 +13,6 @@ import { Character } from "@/lib/bookTypes";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
-import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -783,15 +782,6 @@ const StoryStudio = () => {
               뒤로가기
             </Button>
             
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowSavedStoriesModal(true)}
-              className="gap-2"
-            >
-              <FolderOpen className="w-4 h-4" />
-              불러오기
-            </Button>
           </div>
           
           <div className="flex-1 max-w-md mx-4">

@@ -183,7 +183,7 @@ const PreviewStory = () => {
   };
 
   const handleSaveToDatabase = async (profileId: string) => {
-    if (!user || !storyData) {
+    if (!storyData) {
       toast({
         title: "저장 실패",
         description: "필요한 데이터가 없습니다.",
@@ -233,12 +233,7 @@ const PreviewStory = () => {
   };
 
   const handleSaveClick = () => {
-    if (!user) {
-      // Store current page for redirect after login
-      sessionStorage.setItem('returnAfterLogin', '/story-studio/preview');
-      navigate('/login');
-      return;
-    }
+    // Guest flow - no login required
     setShowSaveModal(true);
   };
 
@@ -443,15 +438,6 @@ const PreviewStory = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Save with Profile Modal */}
-      <SaveWithProfileModal
-        open={showSaveModal}
-        onOpenChange={setShowSaveModal}
-        onSave={handleSaveToDatabase}
-        title="동화책을 저장할 작가를 선택하세요"
-        description="어떤 작가의 작품으로 저장할까요?"
-        isSaving={isSaving}
-      />
     </div>
   );
 };

@@ -33,24 +33,8 @@ const Checkout = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  // If user is not logged in, redirect to login with return URL
   const handleCheckout = () => {
     if (!selectedPlan) return;
-    
-    if (!user) {
-      // Store checkout intent and redirect to login
-      const returnUrl = `/checkout?plan=${selectedPlan}`;
-      navigate('/login', { 
-        state: { 
-          returnUrl,
-          storyContext,
-          planType: selectedPlan 
-        } 
-      });
-      return;
-    }
-
-    // User is logged in - proceed with checkout
     processPayment();
   };
 
@@ -231,17 +215,9 @@ const Checkout = () => {
           >
             {!selectedPlan 
               ? "플랜을 선택해주세요"
-              : user 
-                ? "결제하기 🎉" 
-                : "로그인하고 결제하기"
+              : "결제하기 🎉"
             }
           </Button>
-          
-          {!user && selectedPlan && (
-            <p className="text-center text-sm text-muted-foreground mt-3">
-              결제를 위해 로그인이 필요해요
-            </p>
-          )}
         </div>
       </div>
     </div>
