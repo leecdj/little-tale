@@ -1,4 +1,4 @@
-import { BookOpen, ShoppingBag, Library, Menu, X } from 'lucide-react';
+import { BookOpen, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -10,18 +10,6 @@ interface TopNavProps {
 
 export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
   const navigate = useNavigate();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const navItems = [
-    { id: 'my-library', label: '내 동화책', icon: Library, route: '/my-library' },
-    { id: 'book-shop', label: '책 주문', icon: BookOpen, route: '/book-shop' },
-    { id: 'goods-shop', label: '굿즈', icon: ShoppingBag, route: '/goods-shop' },
-  ];
-
-  const handleNavClick = (item: typeof navItems[0]) => {
-    setMobileMenuOpen(false);
-    navigate(item.route);
-  };
 
   return (
     <nav className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/50">
@@ -40,80 +28,17 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             </span>
           </button>
 
-          {/* Desktop Nav */}
-          {!hideNavButtons && (
-            <div className="hidden md:flex items-center gap-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Button
-                    key={item.id}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleNavClick(item)}
-                    className="gap-1.5 h-9 px-3 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span className="text-sm font-medium">{item.label}</span>
-                  </Button>
-                );
-              })}
-              <Button
-                size="sm"
-                onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
-                className="ml-2 gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-              >
-                <span className="text-sm font-semibold">시작하기</span>
-              </Button>
-            </div>
-          )}
-
-          {/* Mobile Menu Toggle */}
+          {/* CTA */}
           {!hideNavButtons && (
             <Button
-              variant="ghost"
               size="sm"
-              className="md:hidden h-10 w-10 p-0 rounded-xl"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
+              className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <span className="text-sm font-semibold">동화책 만들기</span>
             </Button>
           )}
         </div>
-
-        {/* Mobile Dropdown */}
-        {mobileMenuOpen && !hideNavButtons && (
-          <div className="md:hidden pb-4 pt-1 animate-fade-in border-t border-border/30">
-            <div className="flex flex-col gap-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Button
-                    key={item.id}
-                    variant="ghost"
-                    size="lg"
-                    onClick={() => handleNavClick(item)}
-                    className="w-full justify-start gap-3 h-12 px-4 rounded-xl text-base"
-                  >
-                    <Icon className="w-5 h-5 text-primary" />
-                    <span>{item.label}</span>
-                  </Button>
-                );
-              })}
-              <Button
-                size="lg"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  navigate('/');
-                  window.scrollTo(0, 0);
-                }}
-                className="w-full justify-center gap-2 h-12 mt-1 rounded-xl bg-primary text-primary-foreground"
-              >
-                동화책 만들기
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
     </nav>
   );
