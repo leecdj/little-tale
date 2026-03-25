@@ -1,14 +1,12 @@
 /**
- * Checkout Page
+ * Checkout Page — Mobile-optimized
  * 게스트 주문: 배송지 입력 + 결제
- * 실물 책 배송 + PDF 다운로드 링크 이메일 발송
  */
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, BookOpen, Package, Mail, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, Package, Mail, Shield, CheckCircle2 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -25,6 +23,22 @@ const shippingSchema = z.object({
 
 type ShippingForm = z.infer<typeof shippingSchema>;
 
+const FormField = ({
+  id, label, required, hint, error, children,
+}: {
+  id: string; label: string; required?: boolean; hint?: string; error?: string;
+  children: React.ReactNode;
+}) => (
+  <div className="space-y-1.5">
+    <Label htmlFor={id} className="text-sm font-medium text-foreground">
+      {label} {required && <span className="text-destructive">*</span>}
+      {hint && <span className="text-xs text-muted-foreground font-normal ml-1">({hint})</span>}
+    </Label>
+    {children}
+    {error && <p className="text-xs text-destructive mt-1">{error}</p>}
+  </div>
+);
+
 const Checkout = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -32,26 +46,17 @@ const Checkout = () => {
   const storyContext = location.state?.storyContext;
 
   const [form, setForm] = useState<ShippingForm>({
-    recipientName: "",
-    phone: "",
-    email: "",
-    zipCode: "",
-    address: "",
-    addressDetail: "",
+    recipientName: "", phone: "", email: "",
+    zipCode: "", address: "", addressDetail: "",
   });
   const [errors, setErrors] = useState<Partial<Record<keyof ShippingForm, string>>>({});
   const [isProcessing, setIsProcessing] = useState(false);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, []);
 
   const updateField = (field: keyof ShippingForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
-    // Clear error on edit
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
   const handleCheckout = async () => {
@@ -63,26 +68,19 @@ const Checkout = () => {
         if (!fieldErrors[field]) fieldErrors[field] = err.message;
       });
       setErrors(fieldErrors);
+      // Scroll to first error
+      const firstErrorField = Object.keys(fieldErrors)[0];
+      document.getElementById(firstErrorField)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
     setIsProcessing(true);
-
-    // TODO: Integrate with actual payment system (Stripe / Korean PG)
-    // For now, simulate payment processing
     await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    // Mark as paid
     sessionStorage.setItem('hasPaid', 'true');
 
-    toast({
-      title: "주문 완료! 🎉",
-      description: "결제가 완료되었습니다. PDF 다운로드 링크가 이메일로 발송됩니다.",
-    });
-
+    toast({ title: "주문 완료! 🎉", description: "PDF 다운로드 링크가 이메일로 발송됩니다." });
     setIsProcessing(false);
 
-    // If coming from story creation, go back to continue the story
     if (storyContext) {
       navigate('/story-studio/new', { state: { ...storyContext, hasPaid: true } });
     } else {
@@ -93,172 +91,171 @@ const Checkout = () => {
   const price = "₩29,900";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-lilac/10 via-background to-mint/10 py-8 px-4">
-      <div className="container mx-auto max-w-2xl">
-        {/* Header */}
-        <Button
-          variant="ghost"
-          onClick={() => navigate(-1)}
-          className="mb-6 hover:bg-muted/50"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          돌아가기
-        </Button>
+    <div className="min-h-screen bg-background">
+      {/* Sticky header */}
+      <header className="sticky top-0 z-50 bg-card/90 backdrop-blur-xl border-b border-border/50">
+        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+          <h1 className="text-base font-bold text-foreground">주문하기</h1>
+        </div>
+      </header>
 
-        {/* Title */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center mb-4">
-            <Sparkles className="w-10 h-10 text-primary animate-pulse" />
+      <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
+        {/* Order Summary — compact card */}
+        <div className="bg-card rounded-2xl p-4 border border-border/50 shadow-card">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-peach flex items-center justify-center flex-shrink-0">
+              <BookOpen className="w-6 h-6 text-primary-foreground" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-foreground text-sm">맞춤 동화책 패키지</h3>
+              <p className="text-xs text-muted-foreground">실물 책 + PDF 다운로드</p>
+            </div>
+            <span className="text-lg font-bold text-primary flex-shrink-0">{price}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
-            주문 & 배송 정보 📦
-          </h1>
-          <p className="text-muted-foreground">
-            실물 동화책이 집으로 찾아가고, PDF도 이메일로 보내드려요
-          </p>
+          <div className="mt-3 pt-3 border-t border-border/30 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Package className="w-3 h-3 text-primary" />
+              <span>3~5일 내 배송</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Mail className="w-3 h-3 text-primary" />
+              <span>PDF 즉시 발송</span>
+            </div>
+          </div>
         </div>
 
-        {/* Order Summary */}
-        <Card className="p-5 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 to-lilac/5 mb-6">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-lilac flex items-center justify-center flex-shrink-0">
-              <BookOpen className="w-7 h-7 text-white" />
-            </div>
-            <div className="flex-1">
-              <h3 className="font-bold text-foreground">맞춤 동화책 패키지</h3>
-              <p className="text-sm text-muted-foreground">실물 책 배송 + PDF 다운로드</p>
-            </div>
-            <div className="text-right">
-              <span className="text-2xl font-bold bg-gradient-to-r from-primary to-lilac bg-clip-text text-transparent">
-                {price}
-              </span>
-            </div>
-          </div>
-          <div className="mt-4 pt-4 border-t border-border/50 flex flex-wrap gap-4 text-xs text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <Package className="w-3.5 h-3.5 text-primary" />
-              <span>실물 책 3~5일 내 배송</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-primary" />
-              <span>PDF 이메일 즉시 발송</span>
-            </div>
-          </div>
-        </Card>
-
         {/* Shipping Form */}
-        <Card className="p-6 rounded-2xl border border-border/50">
-          <h2 className="text-lg font-bold text-foreground mb-5">배송 정보</h2>
-          <div className="space-y-4">
-            {/* Recipient Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="recipientName">수령인 이름 *</Label>
-              <Input
-                id="recipientName"
-                placeholder="홍길동"
-                value={form.recipientName}
-                onChange={(e) => updateField("recipientName", e.target.value)}
-                className={errors.recipientName ? "border-destructive" : ""}
-                maxLength={50}
-              />
-              {errors.recipientName && (
-                <p className="text-xs text-destructive">{errors.recipientName}</p>
-              )}
-            </div>
+        <div className="bg-card rounded-2xl p-5 border border-border/50 shadow-card space-y-4">
+          <h2 className="text-base font-bold text-foreground">배송 정보</h2>
 
-            {/* Phone */}
-            <div className="space-y-1.5">
-              <Label htmlFor="phone">전화번호 *</Label>
-              <Input
-                id="phone"
-                placeholder="010-1234-5678"
-                value={form.phone}
-                onChange={(e) => updateField("phone", e.target.value)}
-                className={errors.phone ? "border-destructive" : ""}
-                maxLength={15}
-              />
-              {errors.phone && (
-                <p className="text-xs text-destructive">{errors.phone}</p>
-              )}
-            </div>
+          <FormField id="recipientName" label="수령인" required error={errors.recipientName}>
+            <Input
+              id="recipientName"
+              placeholder="홍길동"
+              value={form.recipientName}
+              onChange={(e) => updateField("recipientName", e.target.value)}
+              className={errors.recipientName ? "border-destructive focus-visible:ring-destructive/30" : ""}
+              maxLength={50}
+              autoComplete="name"
+            />
+          </FormField>
 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <Label htmlFor="email">이메일 * <span className="text-xs text-muted-foreground font-normal">(PDF 다운로드 링크 발송용)</span></Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="example@email.com"
-                value={form.email}
-                onChange={(e) => updateField("email", e.target.value)}
-                className={errors.email ? "border-destructive" : ""}
-                maxLength={255}
-              />
-              {errors.email && (
-                <p className="text-xs text-destructive">{errors.email}</p>
-              )}
-            </div>
+          <FormField id="phone" label="전화번호" required error={errors.phone}>
+            <Input
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="010-1234-5678"
+              value={form.phone}
+              onChange={(e) => updateField("phone", e.target.value)}
+              className={errors.phone ? "border-destructive focus-visible:ring-destructive/30" : ""}
+              maxLength={15}
+              autoComplete="tel"
+            />
+          </FormField>
 
-            {/* Zip Code + Address */}
-            <div className="grid grid-cols-[120px,1fr] gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="zipCode">우편번호 *</Label>
-                <Input
-                  id="zipCode"
-                  placeholder="12345"
-                  value={form.zipCode}
-                  onChange={(e) => updateField("zipCode", e.target.value)}
-                  className={errors.zipCode ? "border-destructive" : ""}
-                  maxLength={10}
-                />
-                {errors.zipCode && (
-                  <p className="text-xs text-destructive">{errors.zipCode}</p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="address">주소 *</Label>
-                <Input
-                  id="address"
-                  placeholder="서울시 강남구 테헤란로 123"
-                  value={form.address}
-                  onChange={(e) => updateField("address", e.target.value)}
-                  className={errors.address ? "border-destructive" : ""}
-                  maxLength={200}
-                />
-                {errors.address && (
-                  <p className="text-xs text-destructive">{errors.address}</p>
-                )}
-              </div>
-            </div>
+          <FormField id="email" label="이메일" required hint="PDF 발송용" error={errors.email}>
+            <Input
+              id="email"
+              type="email"
+              inputMode="email"
+              placeholder="example@email.com"
+              value={form.email}
+              onChange={(e) => updateField("email", e.target.value)}
+              className={errors.email ? "border-destructive focus-visible:ring-destructive/30" : ""}
+              maxLength={255}
+              autoComplete="email"
+            />
+          </FormField>
 
-            {/* Address Detail */}
-            <div className="space-y-1.5">
-              <Label htmlFor="addressDetail">상세주소</Label>
+          <div className="grid grid-cols-[110px,1fr] gap-3">
+            <FormField id="zipCode" label="우편번호" required error={errors.zipCode}>
               <Input
-                id="addressDetail"
-                placeholder="아파트 동/호수 등"
-                value={form.addressDetail}
-                onChange={(e) => updateField("addressDetail", e.target.value)}
-                className={errors.addressDetail ? "border-destructive" : ""}
-                maxLength={100}
+                id="zipCode"
+                inputMode="numeric"
+                placeholder="12345"
+                value={form.zipCode}
+                onChange={(e) => updateField("zipCode", e.target.value)}
+                className={errors.zipCode ? "border-destructive focus-visible:ring-destructive/30" : ""}
+                maxLength={10}
+                autoComplete="postal-code"
               />
-              {errors.addressDetail && (
-                <p className="text-xs text-destructive">{errors.addressDetail}</p>
-              )}
-            </div>
+            </FormField>
+            <FormField id="address" label="주소" required error={errors.address}>
+              <Input
+                id="address"
+                placeholder="서울시 강남구 테헤란로 123"
+                value={form.address}
+                onChange={(e) => updateField("address", e.target.value)}
+                className={errors.address ? "border-destructive focus-visible:ring-destructive/30" : ""}
+                maxLength={200}
+                autoComplete="street-address"
+              />
+            </FormField>
           </div>
-        </Card>
 
-        {/* Checkout Button */}
-        <div className="mt-6">
+          <FormField id="addressDetail" label="상세주소" error={errors.addressDetail}>
+            <Input
+              id="addressDetail"
+              placeholder="아파트 동/호수 등"
+              value={form.addressDetail}
+              onChange={(e) => updateField("addressDetail", e.target.value)}
+              className={errors.addressDetail ? "border-destructive focus-visible:ring-destructive/30" : ""}
+              maxLength={100}
+              autoComplete="address-line2"
+            />
+          </FormField>
+        </div>
+
+        {/* What's included */}
+        <div className="bg-muted/30 rounded-2xl p-4 border border-border/30">
+          <h3 className="text-xs font-semibold text-foreground mb-2.5">포함된 내용</h3>
+          <ul className="space-y-2">
+            {[
+              '20페이지 풀컬러 하드커버 동화책',
+              'AI 맞춤 삽화 포함',
+              'PDF 다운로드 (이메일 발송)',
+              '전국 무료 배송',
+            ].map((item, i) => (
+              <li key={i} className="flex items-center gap-2 text-xs text-foreground/70">
+                <CheckCircle2 className="w-3.5 h-3.5 text-secondary flex-shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Trust badge */}
+        <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <Shield className="w-3.5 h-3.5" />
+          <span>안전한 결제 • 개인정보 보호</span>
+        </div>
+
+        {/* Spacer for sticky button */}
+        <div className="h-20" />
+      </div>
+
+      {/* Sticky checkout button */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-xl border-t border-border/50 safe-bottom">
+        <div className="max-w-lg mx-auto px-4 py-3">
           <Button
-            className="w-full h-14 text-lg font-bold shadow-xl bg-gradient-to-r from-primary to-lilac hover:from-primary/90 hover:to-lilac/90"
+            className="w-full h-13 text-base font-bold shadow-md bg-gradient-to-r from-primary to-peach hover:brightness-105 text-primary-foreground rounded-xl"
             onClick={handleCheckout}
             disabled={isProcessing}
           >
-            {isProcessing ? "결제 처리 중..." : `${price} 결제하기 🎉`}
+            {isProcessing ? (
+              <span className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
+                결제 처리 중...
+              </span>
+            ) : (
+              `${price} 결제하기`
+            )}
           </Button>
-          <p className="text-xs text-center text-muted-foreground mt-3">
+          <p className="text-[11px] text-center text-muted-foreground mt-2">
             결제 완료 시 PDF 다운로드 링크가 이메일로 발송됩니다
           </p>
         </div>
