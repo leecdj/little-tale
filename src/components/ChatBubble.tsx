@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Sparkles, MessageCircle, Star } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 interface ChatBubbleProps {
   message: string;
@@ -9,63 +9,66 @@ interface ChatBubbleProps {
   showPraise?: boolean;
 }
 
-export const ChatBubble = ({ 
-  message, 
-  isAI = false, 
+export const ChatBubble = ({
+  message,
+  isAI = false,
   className,
   characterName,
-  showPraise = false
+  showPraise = false,
 }: ChatBubbleProps) => {
   const displayName = isAI ? "Little Tale" : characterName;
-  
+
   return (
     <div
       className={cn(
-        "flex gap-3 animate-fade-in",
+        "flex gap-2.5 sm:gap-3 animate-fade-in",
         isAI ? "justify-start" : "justify-end",
         className
       )}
     >
-      {/* AI 아바타 */}
+      {/* AI avatar */}
       {isAI && (
-        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-primary/20 to-lilac/20 flex items-center justify-center shadow-md">
-          <MessageCircle className="w-5 h-5 text-primary" />
+        <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-primary/15 to-lilac/15 flex items-center justify-center">
+          <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
         </div>
       )}
-      
-      <div className="flex flex-col gap-1.5 max-w-[80%] sm:max-w-[75%]">
+
+      <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
         {displayName && (
-          <span className={cn(
-            "text-xs font-bold px-2",
-            isAI ? "text-primary" : "text-peach text-right"
-          )}>
-            {isAI ? "🌟 " : ""}{displayName}
+          <span
+            className={cn(
+              "text-xs font-medium px-1",
+              isAI ? "text-muted-foreground" : "text-muted-foreground text-right"
+            )}
+          >
+            {displayName}
           </span>
         )}
-        
+
         <div
           className={cn(
-            "px-5 py-4 rounded-3xl shadow-lg transition-all duration-300",
+            "px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-all",
             isAI
-              ? "bg-gradient-to-br from-card to-muted/60 text-card-foreground rounded-tl-lg border-2 border-primary/20"
-              : "bg-gradient-to-br from-peach via-primary to-lilac text-white rounded-tr-lg shadow-xl"
+              ? "bg-card text-card-foreground rounded-2xl rounded-tl-md border border-border/60"
+              : "bg-primary text-primary-foreground rounded-2xl rounded-tr-md"
           )}
         >
-          <p className="text-base leading-relaxed font-medium break-keep">{message}</p>
+          <p className="text-[15px] sm:text-base leading-relaxed break-keep">
+            {message}
+          </p>
         </div>
 
         {showPraise && !isAI && (
-          <div className="flex items-center gap-2 px-2 animate-scale-in justify-end">
-            <Star className="w-4 h-4 text-amber-400 fill-amber-400 animate-pulse" />
-            <span className="text-sm font-bold text-primary">멋진 답변이야! 🎉</span>
+          <div className="flex items-center gap-1.5 px-1 animate-scale-in justify-end">
+            <span className="text-xs font-medium text-primary">멋진 답변이야! 🎉</span>
           </div>
         )}
       </div>
 
-      {/* 사용자 아바타 */}
+      {/* User avatar */}
       {!isAI && (
-        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-peach/30 to-lilac/30 flex items-center justify-center shadow-md">
-          <span className="text-lg">✨</span>
+        <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-peach/20 to-lilac/20 flex items-center justify-center">
+          <span className="text-base">✨</span>
         </div>
       )}
     </div>
