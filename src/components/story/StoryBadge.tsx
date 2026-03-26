@@ -38,7 +38,7 @@ export const StoryBadge = ({ status, className }: StoryBadgeProps) => {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border-2 backdrop-blur-sm animate-scale-in',
+        'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border backdrop-blur-sm animate-scale-in',
         config.className,
         className
       )}
