@@ -169,7 +169,7 @@ const HomePage = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-3.5">
             {[
               {
                 num: '1',
@@ -214,8 +214,7 @@ const HomePage = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px]"
-                style={{ padding: '1.5rem 1.4rem' }}
+                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] px-4 py-4 md:px-6 md:py-5"
               >
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
@@ -338,7 +337,7 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-3.5">
             {[
               {
                 title: '창의력 & 상상력 발달',
@@ -392,8 +391,7 @@ const HomePage = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px]"
-                style={{ padding: '1.5rem 1.4rem' }}
+                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] px-4 py-4 md:px-6 md:py-5"
               >
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
