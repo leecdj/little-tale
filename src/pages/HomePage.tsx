@@ -78,19 +78,26 @@ const HomePage = () => {
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                AI 친구와 대화하며 아이의 상상력이 <strong className="text-foreground">20페이지 동화책</strong>으로 탄생해요.
-                완성된 이야기는 <strong className="text-foreground">실물 책으로 배송</strong>됩니다.
+                AI 친구와 <strong className="text-foreground">한국어로 대화</strong>하면 아이의 상상력이 <strong className="text-foreground">5개 언어 동화책</strong>으로 탄생해요.
               </p>
 
-              {/* Trust badges — critical for parent conversion */}
+              {/* Language showcase */}
+              <div className="flex items-center gap-2 text-sm">
+                <Globe className="w-4 h-4 text-primary flex-shrink-0" />
+                <div className="flex gap-1.5 flex-wrap">
+                  {['🇰🇷 한국어', '🇺🇸 English', '🇯🇵 日本語', '🇨🇳 中文', '🇪🇸 Español'].map((lang) => (
+                    <span key={lang} className="px-2 py-0.5 rounded-full bg-primary/8 text-foreground text-xs font-medium">
+                      {lang}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Trust badges */}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Globe className="w-4 h-4 text-secondary" />
-                  <span>5개 언어 지원</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-secondary" />
