@@ -162,9 +162,11 @@ const HomePage = () => {
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
-              3단계로 완성되는 동화책
+              3단계로 완성되는 우리 아이의 동화책
             </h2>
-            <p className="text-sm text-muted-foreground">복잡한 건 없어요. 아이와 함께 즐기기만 하세요.</p>
+            <p className="text-sm text-muted-foreground">
+              아이와 나눈 이야기가 <br /> 한 권의 동화책이 돼요.
+            </p>
           </div>
 
           <div className="grid sm:grid-cols-3 gap-4 sm:gap-6">
