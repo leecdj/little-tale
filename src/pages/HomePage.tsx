@@ -159,7 +159,7 @@ const HomePage = () => {
 
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/25">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-[900px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
               3단계로 완성되는 특별한 동화책
@@ -169,31 +169,80 @@ const HomePage = () => {
             </p>
           </div>
 
-          <div className="grid sm:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-3 gap-3.5">
             {[
-              { icon: MessageCircle, color: 'text-primary', bg: 'bg-primary/10', num: '1', title: 'AI 친구와 대화해요', desc: '재미있는 질문에 답하면 아이만의 이야기가 만들어져요', time: '약 20분' },
-              { icon: Palette, color: 'text-lilac-foreground', bg: 'bg-lilac/15', num: '2', title: '삽화가 그려져요', desc: 'AI가 각 장면에 어울리는 아름다운 그림을 그려줘요', time: '자동 생성' },
-              { icon: Package, color: 'text-secondary-foreground', bg: 'bg-secondary/15', num: '3', title: '실물 책이 도착해요', desc: '고품질 인쇄로 세상에 하나뿐인 책이 집으로 와요', time: '3~5일 배송' },
-            ].map((item, i) => {
-              const Icon = item.icon;
-              return (
-                <div key={i} className="relative bg-card rounded-2xl p-5 sm:p-6 border border-border/50 shadow-card group hover:shadow-card-hover transition-all">
-                  {/* Step number */}
-                  <div className="absolute -top-3 -left-1 sm:-left-2 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold shadow-sm">
-                    {item.num}
-                  </div>
-                  <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center mb-4", item.bg)}>
-                    <Icon className={cn("w-5 h-5", item.color)} />
-                  </div>
-                  <h3 className="font-bold text-foreground mb-1.5 text-[15px] sm:text-base">{item.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-3">{item.desc}</p>
-                  <span className="inline-flex items-center text-[11px] font-medium text-primary bg-primary/8 rounded-full px-2.5 py-0.5">
-                    <Clock className="w-3 h-3 mr-1" />
-                    {item.time}
-                  </span>
+              {
+                num: '1',
+                title: 'AI 친구와 대화해요',
+                desc: '캐릭터와 테마를 선택하면 AI 친구가 이야기를 이어가요',
+                meta: '약 20분',
+                icon: (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="hsl(12, 80%, 62%)" opacity="0.3" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3" strokeLinejoin="round"/>
+                    <path d="M8 10h8M8 13h5" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                ),
+              },
+              {
+                num: '2',
+                title: '삽화가 그려져요',
+                desc: 'AI가 각 장면에 어울리는 아름다운 그림을 그려줘요',
+                meta: '자동 생성',
+                icon: (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="8" fill="hsl(12, 80%, 62%)" opacity="0.2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3"/>
+                    <path d="M9 12c1-2 5-2 6 0" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <circle cx="9.5" cy="10" r="1" fill="hsl(12, 60%, 30%)"/>
+                    <circle cx="14.5" cy="10" r="1" fill="hsl(12, 60%, 30%)"/>
+                    <path d="M8 16c1.5 1.5 6.5 1.5 8 0" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                ),
+              },
+              {
+                num: '3',
+                title: '실물 책이 도착해요',
+                desc: '우리 아이 이야기로 만든 단 한 권의 책이 집으로 배송돼요',
+                meta: '3~5일 배송',
+                icon: (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(12, 80%, 62%)" opacity="0.35" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M3 8v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3"/>
+                    <path d="M9 13l2 2 4-4" stroke="hsl(12, 60%, 30%)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                ),
+              },
+            ].map((item, i) => (
+              <div
+                key={i}
+                className="relative bg-card rounded-xl border border-border/60 overflow-hidden transition-all duration-200 hover:-translate-y-[3px] hover:border-primary"
+                style={{ padding: '1.5rem 1.4rem' }}
+              >
+                {/* Top accent bar */}
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary" />
+
+                {/* Step number badge */}
+                <div className="absolute top-0 left-[1.2rem] -translate-y-1/2 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-bold shadow-sm z-10">
+                  {item.num}
                 </div>
-              );
-            })}
+
+                {/* Header: icon badge + title */}
+                <div className="flex items-center gap-3 mb-3 mt-4">
+                  <div className="w-10 h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    {item.icon}
+                  </div>
+                  <h3 className="text-[15px] font-medium text-foreground">{item.title}</h3>
+                </div>
+
+                {/* Description */}
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+
+                {/* Meta info */}
+                <div className="flex items-center gap-1 mt-4 text-primary">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span className="text-xs font-medium">{item.meta}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
