@@ -181,7 +181,7 @@ const GoodsShop = () => {
               </p>
             </div>
             {storybooks.length === 0 ? (
-              <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50">
+              <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/60">
                 <CardContent className="p-12 text-center">
                   <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
                   <h3 className="text-xl font-bold mb-2">완성된 동화책이 없어요</h3>
@@ -199,7 +199,7 @@ const GoodsShop = () => {
                 <p className="text-muted-foreground">동화책을 불러오는 중...</p>
               </div>
             ) : storybooks.length === 0 ? (
-              <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50">
+              <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/60">
                 <CardContent className="p-12 text-center">
                   <BookOpen className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
                   <h3 className="text-xl font-bold mb-2">완성된 동화책이 없습니다</h3>
@@ -216,7 +216,7 @@ const GoodsShop = () => {
                 {storybooks.map(story => (
                   <Card
                     key={story.id}
-                    className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/50"
+                    className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/60"
                     onClick={() => handleStorySelect(story)}
                   >
                     <div className="aspect-[3/4] relative">
@@ -248,7 +248,7 @@ const GoodsShop = () => {
         {/* Step 2: Select Goods Type */}
         {currentStep === 'select-goods' && selectedStory && (
           <div>
-            <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50 mb-8">
+            <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/60 mb-8">
               <CardHeader className="pb-3 px-6 border-b border-border/30">
                 <div className="flex items-center gap-4">
                   {selectedStory.cover_image_url && (
@@ -327,7 +327,7 @@ const GoodsShop = () => {
         {/* Step 3: Select Page */}
         {currentStep === 'select-page' && selectedStory && selectedGoodsType && (
           <div className="mb-12">
-            <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/50 mb-8">
+            <Card className="w-full mx-auto bg-card/98 backdrop-blur-sm shadow-lg border border-border/60 mb-8">
               <CardHeader className="pb-3 px-6 border-b border-border/30">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
@@ -360,7 +360,7 @@ const GoodsShop = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {/* Cover */}
               <Card
-                className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/50"
+                className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/60"
                 onClick={() => handlePageSelect('cover')}
               >
                 <div className="aspect-square relative">
@@ -385,7 +385,7 @@ const GoodsShop = () => {
               {selectedStory.pages.map(page => (
                 <Card
                   key={page.number}
-                  className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/50"
+                  className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 bg-card/98 backdrop-blur-sm border border-border/60"
                   onClick={() => handlePageSelect(page)}
                 >
                   <div className="aspect-square relative">

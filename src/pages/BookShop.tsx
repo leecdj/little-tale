@@ -154,7 +154,7 @@ const BookShop = () => {
                   <button
                     key={story.id}
                     onClick={() => handleStorySelect(story)}
-                    className="bg-card rounded-2xl border border-border/50 shadow-card hover:shadow-card-hover transition-all overflow-hidden text-left active:scale-[0.98]"
+                    className="bg-card rounded-xl border border-border/60 shadow-card hover:shadow-card-hover transition-all overflow-hidden text-left active:scale-[0.98]"
                   >
                     <div className="aspect-[3/4] relative">
                       {story.cover_image_url ? (
@@ -180,7 +180,7 @@ const BookShop = () => {
         {currentStep === 'select-type' && selectedStory && (
           <div>
             {/* Selected story summary */}
-            <div className="bg-card rounded-2xl p-4 border border-border/50 shadow-card mb-6 flex items-center gap-3.5">
+            <div className="bg-card rounded-xl p-4 border border-border/60 shadow-card mb-6 flex items-center gap-3.5">
               {selectedStory.cover_image_url && (
                 <img src={selectedStory.cover_image_url} alt={selectedStory.title}
                   className="w-14 h-18 object-cover rounded-xl flex-shrink-0" />
@@ -198,10 +198,10 @@ const BookShop = () => {
                 <button
                   key={book.value}
                   onClick={() => handleBookTypeSelect(book)}
-                  className="bg-card rounded-2xl p-5 border border-border/50 shadow-card hover:shadow-card-hover transition-all text-left active:scale-[0.98]"
+                  className="bg-card rounded-xl p-5 border border-border/60 shadow-card hover:shadow-card-hover transition-all text-left active:scale-[0.98]"
                 >
                   <div className="flex gap-4">
-                    <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-xl overflow-hidden flex-shrink-0 border border-border/30">
+                    <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-xl overflow-hidden flex-shrink-0 border border-border/60">
                       <img src={book.sampleImage} alt={book.label} className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 min-w-0">

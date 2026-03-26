@@ -164,7 +164,7 @@ const MyLibrary = () => {
               stories.map((story) => (
                 <div
                   key={story.id}
-                  className="bg-card rounded-2xl border border-border/50 shadow-card hover:shadow-card-hover transition-all overflow-hidden"
+                  className="bg-card rounded-xl border border-border/60 shadow-card hover:shadow-card-hover transition-all overflow-hidden"
                 >
                   <div className="flex items-center gap-3.5 p-4 sm:p-5">
                     {/* Character Avatar */}
@@ -251,7 +251,7 @@ const MyLibrary = () => {
               completedStorybooks.map((book) => (
                 <div
                   key={book.id}
-                  className="bg-card rounded-2xl border border-border/50 shadow-card hover:shadow-card-hover transition-all"
+                  className="bg-card rounded-xl border border-border/60 shadow-card hover:shadow-card-hover transition-all"
                 >
                   <div className="flex items-center gap-3.5 p-4 sm:p-5">
                     <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0">
