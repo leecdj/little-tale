@@ -104,7 +104,7 @@ const Checkout = () => {
 
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
         {/* Order Summary — compact card */}
-        <div className="bg-card rounded-2xl p-4 border border-border/50 shadow-card">
+        <div className="bg-card rounded-xl p-4 border border-border/60 shadow-card">
           <div className="flex items-center gap-3.5">
             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-peach flex items-center justify-center flex-shrink-0">
               <BookOpen className="w-6 h-6 text-primary-foreground" />
@@ -128,7 +128,7 @@ const Checkout = () => {
         </div>
 
         {/* Shipping Form */}
-        <div className="bg-card rounded-2xl p-5 border border-border/50 shadow-card space-y-4">
+        <div className="bg-card rounded-xl p-5 border border-border/60 shadow-card space-y-4">
           <h2 className="text-base font-bold text-foreground">배송 정보</h2>
 
           <FormField id="recipientName" label="수령인" required error={errors.recipientName}>
@@ -211,7 +211,7 @@ const Checkout = () => {
         </div>
 
         {/* What's included */}
-        <div className="bg-muted/30 rounded-2xl p-4 border border-border/30">
+        <div className="bg-muted/30 rounded-xl p-4 border border-border/60">
           <h3 className="text-xs font-semibold text-foreground mb-2.5">포함된 내용</h3>
           <ul className="space-y-2">
             {[

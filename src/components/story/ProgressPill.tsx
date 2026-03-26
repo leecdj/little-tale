@@ -91,7 +91,7 @@ export const ProgressPill = ({
   return (
     <div
       className={cn(
-        'inline-flex items-center bg-gradient-to-r from-peach/20 via-lilac/20 to-mint/20 rounded-full font-bold text-foreground shadow-md border-2 border-border/30 backdrop-blur-sm',
+        'inline-flex items-center bg-gradient-to-r from-peach/20 via-lilac/20 to-mint/20 rounded-full font-bold text-foreground shadow-md border border-border/60 backdrop-blur-sm',
         variantClasses[variant],
         className
       )}

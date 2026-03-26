@@ -23,7 +23,7 @@ const sortOptions = [
 
 export const SortingControls = ({ value, onChange, className }: SortingControlsProps) => {
   return (
-    <div className={cn('flex items-center gap-2 flex-wrap bg-card/60 backdrop-blur-sm px-4 py-2 rounded-[16px] border-2 border-border/50 shadow-md', className)}>
+    <div className={cn('flex items-center gap-2 flex-wrap bg-card/60 backdrop-blur-sm px-4 py-2 rounded-[16px] border border-border/60 shadow-md', className)}>
       <div className="flex items-center gap-1.5 text-sm text-muted-foreground font-semibold">
         <ArrowUpDown className="w-3.5 h-3.5" />
         <span>정렬:</span>

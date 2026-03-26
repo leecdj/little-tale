@@ -123,7 +123,7 @@ export const CharacterImageSelection = ({
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
         {/* 캐릭터 요약 - 더 컴팩트하고 귀엽게 */}
-        <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-muted/50 to-muted/30 rounded-2xl border border-border/30">
+        <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-muted/50 to-muted/30 rounded-xl border border-border/60">
           <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-2xl">
             {character.type === 'child' ? '🧒' :
              character.type === 'rabbit' ? '🐰' :
