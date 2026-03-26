@@ -329,8 +329,8 @@ const HomePage = () => {
       </section>
 
       {/* ========== PARENT VALUE — Why parents love it ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
-        <div className="max-w-[860px] mx-auto">
+      <section className="px-4 md:px-12 py-12 sm:py-16">
+        <div className="max-w-full mx-auto">
           <div className="text-center mb-8">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
               왜 부모님들이 Little Tale을 선택할까요?
@@ -338,7 +338,7 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {[
               {
                 title: '창의력 & 상상력 발달',
@@ -393,7 +393,7 @@ const HomePage = () => {
               <div
                 key={i}
                 className="relative bg-card rounded-xl border border-border/60 overflow-hidden transition-all duration-200 hover:-translate-y-[3px]"
-                style={{ padding: '1.5rem 1.4rem' }}
+                style={{ padding: isMobile ? '1.5rem' : '2rem' }}
               >
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary" />
