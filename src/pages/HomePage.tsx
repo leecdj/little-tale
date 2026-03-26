@@ -214,7 +214,7 @@ const HomePage = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] p-4 md:p-[1.5rem_1.4rem]"
+                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] px-4 py-4 md:px-6 md:py-5"
               >
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
@@ -391,7 +391,7 @@ const HomePage = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] p-4 md:p-[1.5rem_1.4rem]"
+                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] px-4 py-4 md:px-6 md:py-5"
               >
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
