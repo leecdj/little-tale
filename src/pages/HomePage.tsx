@@ -297,10 +297,10 @@ const HomePage = () => {
                 tag: '창의력',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.2.5 2.3 1.3 3.1L8 11h8l-.8-1.4c.8-.8 1.3-1.9 1.3-3.1C16.5 4 14.5 2 12 2Z" fill="#EF9F27"/>
-                    <rect x="8" y="11" width="8" height="2" rx="1" fill="#854F0B" opacity="0.5"/>
-                    <rect x="9" y="14" width="6" height="2" rx="1" fill="#854F0B" opacity="0.5"/>
-                    <path d="M10 16h4v1.5a2 2 0 0 1-4 0V16Z" fill="#EF9F27"/>
+                    <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.2.5 2.3 1.3 3.1L8 11h8l-.8-1.4c.8-.8 1.3-1.9 1.3-3.1C16.5 4 14.5 2 12 2Z" fill="hsl(12, 80%, 62%)"/>
+                    <rect x="8" y="11" width="8" height="2" rx="1" fill="hsl(12, 60%, 30%)" opacity="0.5"/>
+                    <rect x="9" y="14" width="6" height="2" rx="1" fill="hsl(12, 60%, 30%)" opacity="0.5"/>
+                    <path d="M10 16h4v1.5a2 2 0 0 1-4 0V16Z" fill="hsl(12, 80%, 62%)"/>
                   </svg>
                 ),
               },
@@ -310,11 +310,11 @@ const HomePage = () => {
                 tag: '언어 발달',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 5c0-1 .9-1 2-1h4v16H6c-1.1 0-2-.9-2-2V5Z" fill="#EF9F27" opacity="0.35"/>
-                    <path d="M20 5c0-1-.9-1-2-1h-4v16h4c1.1 0 2-.9 2-2V5Z" fill="#EF9F27" opacity="0.35"/>
-                    <rect x="10" y="4" width="4" height="16" fill="#854F0B" opacity="0.4"/>
-                    <path d="M7 8h3M7 11h3M7 14h2" stroke="#854F0B" strokeWidth="1.2" strokeLinecap="round"/>
-                    <path d="M14 8h3M14 11h3M14 14h2" stroke="#854F0B" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M4 5c0-1 .9-1 2-1h4v16H6c-1.1 0-2-.9-2-2V5Z" fill="hsl(12, 80%, 62%)" opacity="0.35"/>
+                    <path d="M20 5c0-1-.9-1-2-1h-4v16h4c1.1 0 2-.9 2-2V5Z" fill="hsl(12, 80%, 62%)" opacity="0.35"/>
+                    <rect x="10" y="4" width="4" height="16" fill="hsl(12, 60%, 30%)" opacity="0.4"/>
+                    <path d="M7 8h3M7 11h3M7 14h2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M14 8h3M14 11h3M14 14h2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
               },
@@ -324,8 +324,8 @@ const HomePage = () => {
                 tag: '가족 경험',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 19s-7-4.5-7-9a5 5 0 0 1 7-4.6A5 5 0 0 1 19 10c0 4.5-7 9-7 9Z" fill="#EF9F27" opacity="0.4" stroke="#854F0B" strokeWidth="1.3"/>
-                    <path d="M12 10c0-1 .8-1.8 2-1.8" stroke="#854F0B" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M12 19s-7-4.5-7-9a5 5 0 0 1 7-4.6A5 5 0 0 1 19 10c0 4.5-7 9-7 9Z" fill="hsl(12, 80%, 62%)" opacity="0.4" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3"/>
+                    <path d="M12 10c0-1 .8-1.8 2-1.8" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
               },
@@ -335,23 +335,23 @@ const HomePage = () => {
                 tag: '안전 보장',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 3L5 6v5c0 4.4 3 8.4 7 9.4 4-1 7-5 7-9.4V6L12 3Z" fill="#EF9F27" opacity="0.3" stroke="#854F0B" strokeWidth="1.3" strokeLinejoin="round"/>
-                    <path d="M9 12l2 2 4-4" stroke="#854F0B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M12 3L5 6v5c0 4.4 3 8.4 7 9.4 4-1 7-5 7-9.4V6L12 3Z" fill="hsl(12, 80%, 62%)" opacity="0.3" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3" strokeLinejoin="round"/>
+                    <path d="M9 12l2 2 4-4" stroke="hsl(12, 60%, 30%)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 ),
               },
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-white rounded-xl border border-[#e5e5e5] overflow-hidden transition-all duration-200 hover:-translate-y-[3px] hover:border-[#EF9F27]"
+                className="relative bg-card rounded-xl border border-border/60 overflow-hidden transition-all duration-200 hover:-translate-y-[3px] hover:border-primary"
                 style={{ padding: '1.5rem 1.4rem' }}
               >
                 {/* Top accent bar */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-[#EF9F27]" />
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary" />
 
                 {/* Header: icon badge + title */}
                 <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-[10px] bg-[#FFF3E0] flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
                   <h3 className="text-[15px] font-medium text-foreground">{item.title}</h3>
@@ -361,10 +361,7 @@ const HomePage = () => {
                 <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
 
                 {/* Tag */}
-                <span
-                  className="inline-block mt-4 text-[11px] rounded-full"
-                  style={{ background: '#FFF3E0', color: '#854F0B', padding: '3px 10px' }}
-                >
+                <span className="inline-block mt-4 text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
                   {item.tag}
                 </span>
               </div>
