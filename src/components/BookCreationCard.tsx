@@ -92,7 +92,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           <>
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
-              <Label className="text-sm font-semibold text-foreground">🎭 주인공 종류</Label>
+              <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
               <div className="grid grid-cols-5 gap-2">
                 {CHARACTER_TYPES.map(({ value, label, emoji }) => (
                   <button
@@ -130,7 +130,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
             {/* Character name */}
             <div className="space-y-2.5">
-              <Label htmlFor="character-name" className="text-sm font-semibold text-foreground">📛 주인공 이름</Label>
+              <Label htmlFor="character-name" className="text-sm font-semibold text-foreground">주인공 이름</Label>
               <Input
                 id="character-name"
                 placeholder="예: 루비, 코코, 별이 🌈"
