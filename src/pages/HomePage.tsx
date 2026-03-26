@@ -329,7 +329,7 @@ const HomePage = () => {
       </section>
 
       {/* ========== PARENT VALUE — Why parents love it ========== */}
-      <section className="px-4 md:px-12 py-12 sm:py-16">
+      <section className="px-4 md:px-8 lg:px-12 py-12 sm:py-16">
         <div className="max-w-full mx-auto">
           <div className="text-center mb-8">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
