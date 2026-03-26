@@ -278,7 +278,7 @@ const HomePage = () => {
 
             {/* Side info — visible on desktop, hidden on mobile to reduce noise */}
             <div className="hidden lg:block lg:sticky lg:top-24 space-y-6">
-              <div className="bg-card rounded-xl p-6 border border-border/60 shadow-card">
+              <div className="bg-card rounded-xl p-6 border border-border/60 ">
                 <h3 className="font-bold text-foreground mb-4 text-lg">완성되면 이런 책이 돼요 📖</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
@@ -290,7 +290,7 @@ const HomePage = () => {
               </div>
 
               {/* What's included */}
-              <div className="bg-card rounded-xl p-6 border border-border/60 shadow-card">
+              <div className="bg-card rounded-xl p-6 border border-border/60 ">
                 <h3 className="font-bold text-foreground mb-3 text-base">포함된 내용</h3>
                 <ul className="space-y-2.5">
                   {[
@@ -320,7 +320,7 @@ const HomePage = () => {
           <p className="text-xs sm:text-sm text-muted-foreground text-center mb-6">이런 책이 우리 집에 도착해요</p>
           <div className="grid grid-cols-2 gap-3">
             {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
-              <div key={i} className="rounded-xl overflow-hidden border border-border/60 shadow-card">
+              <div key={i} className="rounded-xl overflow-hidden border border-border/60 ">
                 <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
               </div>
             ))}
@@ -431,7 +431,7 @@ const HomePage = () => {
               { text: '"상상력이 풍부한 우리 아이에게 딱 맞는 서비스예요. 매주 새로운 이야기를 만들자고 해요."', name: '민호 님', detail: '7세 아빠', highlight: '딱 맞는' },
               { text: '"아이의 표현력이 눈에 띄게 늘었어요. 이야기를 만드는 과정 자체가 교육이 되더라고요."', name: '지은 님', detail: '5세 엄마', highlight: '표현력' },
             ].map((review, i) => (
-              <div key={i} className="bg-card rounded-xl p-5 border border-border/60 shadow-card">
+              <div key={i} className="bg-card rounded-xl p-5 border border-border/60 ">
                 <div className="flex gap-0.5 mb-3">
                   {[...Array(5)].map((_, j) => (
                     <Star key={j} className="w-3.5 h-3.5 text-primary fill-primary" />
@@ -465,7 +465,7 @@ const HomePage = () => {
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네, 아이에게 적합한 콘텐츠만 생성되도록 안전 필터가 적용되어 있습니다.' },
               { q: '한 번 만들면 수정할 수 있나요?', a: '이야기 완성 전까지 언제든 수정 가능하고, 중간 저장도 지원합니다.' },
             ].map((faq, i) => (
-              <div key={i} className="bg-card rounded-xl p-4 sm:p-5 border border-border/60 shadow-card">
+              <div key={i} className="bg-card rounded-xl p-4 sm:p-5 border border-border/60 ">
                 <h3 className="font-semibold text-foreground text-sm mb-1.5">{faq.q}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
               </div>

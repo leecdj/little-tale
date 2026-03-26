@@ -58,7 +58,7 @@ export const StoryDetailsCard = ({
   };
 
   return (
-    <div className="w-full bg-card rounded-xl shadow-card border border-border/60 overflow-hidden">
+    <div className="w-full bg-card rounded-xl  border border-border/60 overflow-hidden">
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">

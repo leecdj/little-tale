@@ -415,7 +415,7 @@ const PreviewStory = () => {
           {/* Completion Section */}
           <div className="mt-10 space-y-5">
             {/* Book order card */}
-            <div className="bg-card rounded-xl border border-border/60 shadow-card overflow-hidden">
+            <div className="bg-card rounded-xl border border-border/60  overflow-hidden">
               <div className="flex items-center gap-4 p-5">
                 <img
                   src={bookMockup}
@@ -450,7 +450,7 @@ const PreviewStory = () => {
             </div>
 
             {/* Goods upsell */}
-            <div className="bg-card rounded-xl border border-border/60 shadow-card p-5">
+            <div className="bg-card rounded-xl border border-border/60  p-5">
               <h3 className="font-bold text-foreground text-sm mb-1">
                 {characterName || '주인공'}의 굿즈도 만들어보세요
               </h3>
