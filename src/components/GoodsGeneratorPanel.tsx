@@ -136,11 +136,11 @@ export const GoodsGeneratorPanel = ({ character }: GoodsGeneratorPanelProps) => 
                 {goodsPreviews.map((goods, idx) => {
                   const goodsInfo = goodsTypes.find(g => g.value === goods.type);
                   const colors = [
-                    'from-peach/20 to-primary/20 border-peach/30',
-                    'from-lilac/20 to-secondary/20 border-lilac/30',
-                    'from-mint/20 to-accent/20 border-mint/30',
-                    'from-sky/20 to-primary/20 border-sky/30',
-                    'from-secondary/20 to-lilac/20 border-secondary/30'
+                    'from-peach/20 to-primary/20 border-border/60',
+                    'from-lilac/20 to-secondary/20 border-border/60',
+                    'from-mint/20 to-accent/20 border-border/60',
+                    'from-sky/20 to-primary/20 border-border/60',
+                    'from-secondary/20 to-lilac/20 border-border/60'
                   ];
                   return (
                     <div
