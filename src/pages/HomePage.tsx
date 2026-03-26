@@ -338,10 +338,9 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[
               {
-                num: '1',
                 title: '창의력 & 상상력 발달',
                 desc: <>아이의 선택으로 이야기가 시작돼요.<br /> 스스로 상상하며 이야기를 완성해요.</>,
                 tag: '창의력',
@@ -355,7 +354,20 @@ const HomePage = () => {
                 ),
               },
               {
-                num: '2',
+                title: '읽기 습관 형성',
+                desc: <>내가 만든 이야기라 더 자주 읽어요.<br /> 읽다 보면 자연스럽게 다른 언어에 익숙해져요.</>,
+                tag: '언어 발달',
+                icon: (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 5c0-1 .9-1 2-1h4v16H6c-1.1 0-2-.9-2-2V5Z" fill="hsl(12, 80%, 62%)" opacity="0.35"/>
+                    <path d="M20 5c0-1-.9-1-2-1h-4v16h4c1.1 0 2-.9 2-2V5Z" fill="hsl(12, 80%, 62%)" opacity="0.35"/>
+                    <rect x="10" y="4" width="4" height="16" fill="hsl(12, 60%, 30%)" opacity="0.4"/>
+                    <path d="M7 8h3M7 11h3M7 14h2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M14 8h3M14 11h3M14 14h2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                  </svg>
+                ),
+              },
+              {
                 title: '특별한 가족 추억',
                 desc: <>아이가 주인공인 세상에 하나뿐인 책.<br /> 평생 간직할 소중한 선물이 돼요.</>,
                 tag: '가족 경험',
@@ -367,7 +379,6 @@ const HomePage = () => {
                 ),
               },
               {
-                num: '3',
                 title: '안전한 AI 경험',
                 desc: <>아이에게 안전한 내용만 담겨요.<br /> 부모님이 안심하고 사용할 수 있어요.</>,
                 tag: '안전 보장',
@@ -387,13 +398,8 @@ const HomePage = () => {
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
 
-                {/* Step number badge */}
-                <div className="absolute top-0 left-[1.2rem] -translate-y-1/2 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-bold shadow-sm z-10">
-                  {item.num}
-                </div>
-
                 {/* Header: icon badge + title */}
-                <div className="flex items-center gap-3 mb-3 mt-4">
+                <div className="flex items-center gap-3 mb-3 mt-1">
                   <div className="w-10 h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
