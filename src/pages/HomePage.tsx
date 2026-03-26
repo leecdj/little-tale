@@ -363,7 +363,7 @@ const HomePage = () => {
       {/* ========== FINAL CTA ========== */}
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-gradient-to-br from-primary/6 via-peach/6 to-lilac/6">
         <div className="max-w-xl mx-auto text-center">
-          <div className="text-4xl mb-4">✨📖</div>
+          
           <h2 className="text-xl sm:text-2xl font-bold mb-3 text-foreground">
             우리 아이만의 동화책,<br />지금 만들어보세요
           </h2>
