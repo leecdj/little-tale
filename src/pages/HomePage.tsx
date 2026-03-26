@@ -330,7 +330,7 @@ const HomePage = () => {
 
       {/* ========== PARENT VALUE — Why parents love it ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
-        <div className="max-w-[900px] mx-auto">
+        <div className="max-w-[960px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
               왜 부모님들이 Little Tale을 선택할까요?
