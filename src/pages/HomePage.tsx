@@ -165,7 +165,7 @@ const HomePage = () => {
               3단계로 완성되는 특별한 동화책
             </h2>
             <p className="text-sm text-muted-foreground">
-              아이와 나눈 이야기가 한 권의 동화책이 돼요.
+              아이와 나눈 이야기가 한 권의 동화책이 돼요
             </p>
           </div>
 
