@@ -367,7 +367,7 @@ const HomePage = () => {
         <div className="max-w-xl mx-auto text-center">
           
           <h2 className="text-xl sm:text-2xl font-bold mb-3 text-foreground whitespace-nowrap">
-            우리 아이만의 동화책, 지금 만들어보세요
+            우리 아이 이야기가 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
             무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
