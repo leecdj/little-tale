@@ -109,6 +109,46 @@ export const StoryDetailsCard = ({
               </button>
             ))}
           </div>
+
+          {/* Level Comparison Table */}
+          <div className="mt-3 rounded-xl border border-border/60 overflow-hidden text-xs">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-muted/40">
+                  <th className="py-2 px-3 text-left font-semibold text-muted-foreground">비교</th>
+                  <th className="py-2 px-3 text-center font-semibold text-foreground">🌱 새싹</th>
+                  <th className="py-2 px-3 text-center font-semibold text-foreground">🌟 튼튼</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/40">
+                <tr>
+                  <td className="py-2 px-3 text-muted-foreground">대상 연령</td>
+                  <td className="py-2 px-3 text-center text-foreground">4~6세</td>
+                  <td className="py-2 px-3 text-center text-foreground">6~8세</td>
+                </tr>
+                <tr className="bg-muted/10">
+                  <td className="py-2 px-3 text-muted-foreground">질문 방식</td>
+                  <td className="py-2 px-3 text-center text-foreground">뭐야? 어디야?</td>
+                  <td className="py-2 px-3 text-center text-foreground">왜? 어떻게?</td>
+                </tr>
+                <tr>
+                  <td className="py-2 px-3 text-muted-foreground">이야기 구조</td>
+                  <td className="py-2 px-3 text-center text-foreground">단순하고 따뜻한 전개</td>
+                  <td className="py-2 px-3 text-center text-foreground">기승전결 + 성장</td>
+                </tr>
+                <tr className="bg-muted/10">
+                  <td className="py-2 px-3 text-muted-foreground">갈등 수준</td>
+                  <td className="py-2 px-3 text-center text-foreground">가벼운 곤란</td>
+                  <td className="py-2 px-3 text-center text-foreground">선택과 극복</td>
+                </tr>
+                <tr>
+                  <td className="py-2 px-3 text-muted-foreground">어휘</td>
+                  <td className="py-2 px-3 text-center text-foreground">쉬운 단어 위주</td>
+                  <td className="py-2 px-3 text-center text-foreground">다양한 표현</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div className="border-t border-border/50" />
