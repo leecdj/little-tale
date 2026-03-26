@@ -26,7 +26,7 @@ const OrderTracking = () => {
 
       <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
         {/* Order info */}
-        <div className="bg-card rounded-xl p-5 border border-border/60 shadow-card">
+        <div className="bg-card rounded-xl p-5 border border-border/60 ">
           <div className="flex items-center justify-between mb-1">
             <span className="text-xs text-muted-foreground">송장 번호</span>
             <span className="text-xs text-muted-foreground">예상 배송일</span>
@@ -38,7 +38,7 @@ const OrderTracking = () => {
         </div>
 
         {/* Progress Steps */}
-        <div className="bg-card rounded-xl p-5 border border-border/60 shadow-card">
+        <div className="bg-card rounded-xl p-5 border border-border/60 ">
           <div className="space-y-0">
             {trackingSteps.map((step, index) => {
               const Icon = step.icon;
