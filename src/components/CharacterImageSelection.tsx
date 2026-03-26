@@ -169,11 +169,11 @@ export const CharacterImageSelection = ({
                   type="button"
                   onClick={() => setSelectedIndex(index)}
                   className={cn(
-                    "relative rounded-2xl overflow-hidden border-4 transition-all duration-300",
+                    "relative rounded-xl overflow-hidden border transition-all duration-300",
                     "hover:scale-105 active:scale-95 aspect-square",
                     selectedIndex === index
                       ? "border-primary shadow-xl shadow-primary/30 scale-105"
-                      : "border-border/50 hover:border-primary/50"
+                      : "border-border/60 hover:border-primary/50"
                   )}
                 >
                   <img

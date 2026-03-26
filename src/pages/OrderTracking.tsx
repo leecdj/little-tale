@@ -73,7 +73,7 @@ const OrderTracking = () => {
         </div>
 
         {/* Success message */}
-        <div className="bg-gradient-to-br from-secondary/10 to-mint/10 rounded-2xl p-5 border border-secondary/20">
+        <div className="bg-gradient-to-br from-secondary/10 to-mint/10 rounded-xl p-5 border border-border/60">
           <h3 className="font-bold text-foreground text-sm mb-1">
             🎉 책이 배송되었습니다!
           </h3>

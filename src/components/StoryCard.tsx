@@ -36,7 +36,7 @@ export const StoryCard = ({
   return (
     <div
       className={cn(
-        "group relative bg-gradient-to-br from-card via-card to-card/90 rounded-[18px] overflow-hidden shadow-[var(--shadow-playful)] hover:shadow-[0_8px_28px_-4px_rgba(200,160,255,0.3),0_6px_20px_-3px_rgba(255,159,127,0.25)] transition-all duration-500 hover:scale-[1.05] hover:-translate-y-2 cursor-pointer border border-border/40 backdrop-blur-sm",
+        "group relative bg-gradient-to-br from-card via-card to-card/90 rounded-xl overflow-hidden shadow-[var(--shadow-playful)] hover:shadow-[0_8px_28px_-4px_rgba(200,160,255,0.3),0_6px_20px_-3px_rgba(255,159,127,0.25)] transition-all duration-500 hover:scale-[1.05] hover:-translate-y-2 cursor-pointer border border-border/60 backdrop-blur-sm",
         className
       )}
       onClick={onClick}

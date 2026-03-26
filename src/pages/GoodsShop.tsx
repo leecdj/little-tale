@@ -277,7 +277,7 @@ const GoodsShop = () => {
               {goodsTypes.map(goods => (
                 <Card
                   key={goods.value}
-                  className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 text-center group border-2 hover:border-primary/50 bg-card/98 backdrop-blur-sm"
+                  className="overflow-hidden cursor-pointer hover:shadow-xl transition-all hover:scale-105 text-center group border border-border/60 bg-card/98 backdrop-blur-sm"
                   onClick={() => handleGoodsTypeSelect(goods.value)}
                 >
                   <div className="aspect-square relative overflow-hidden">
@@ -430,7 +430,7 @@ const GoodsShop = () => {
             {goodsTypes.map((goods, index) => (
               <Card 
                 key={goods.value} 
-                className="overflow-hidden group hover:shadow-2xl transition-all duration-300 hover:scale-105 border-2 hover:border-primary/50 animate-fade-in bg-card/98 backdrop-blur-sm"
+                className="overflow-hidden group hover:shadow-2xl transition-all duration-300 hover:scale-105 border border-border/60 animate-fade-in bg-card/98 backdrop-blur-sm"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
                 <div className="relative">

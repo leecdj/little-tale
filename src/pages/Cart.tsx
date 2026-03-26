@@ -141,7 +141,7 @@ const Cart = () => {
         </div>
 
         {/* Total & Checkout */}
-        <Card className="sticky bottom-4 shadow-2xl border-2">
+        <Card className="sticky bottom-4 shadow-2xl">
           <CardContent className="p-6">
             <div className="bg-gradient-to-br from-primary/5 to-secondary/5 rounded-lg p-6 mb-6">
               <div className="flex items-center justify-between mb-4">
