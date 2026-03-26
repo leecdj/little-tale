@@ -83,16 +83,13 @@ const HomePage = () => {
                 <strong className="text-foreground">실물 책</strong>으로 완성돼요.
               </p>
 
-              {/* Language showcase */}
-              <div className="flex items-center gap-2 text-sm">
-                <Globe className="w-4 h-4 text-primary flex-shrink-0" />
-                <div className="flex gap-1.5 flex-wrap">
-                  {['🇰🇷 한국어', '🇺🇸 English', '🇯🇵 日本語', '🇨🇳 中文', '🇪🇸 Español'].map((lang) => (
-                    <span key={lang} className="px-2 py-0.5 rounded-full bg-primary/8 text-foreground text-xs font-medium">
-                      {lang}
-                    </span>
-                  ))}
-                </div>
+              {/* Language badges */}
+              <div className="flex gap-1.5 flex-wrap">
+                {['🇰🇷 한국어', '🇺🇸 English', '🇯🇵 日本語', '🇨🇳 中文', '🇪🇸 Español'].map((lang) => (
+                  <span key={lang} className="px-2 py-0.5 rounded-full bg-primary/8 text-foreground text-xs font-medium">
+                    {lang}
+                  </span>
+                ))}
               </div>
 
               {/* Trust badges */}
