@@ -777,10 +777,10 @@ const StoryStudio = () => {
                     <button
                       key={idx}
                       onClick={() => { setSelectedTitle(title); setCustomTitle(''); }}
-                      className={`w-full flex items-center gap-3 text-left py-3 px-4 rounded-xl border transition-all touch-target active:scale-[0.98] ${
+                      className={`w-full flex items-center gap-3 text-left py-3 px-4 rounded-xl border border-border/60 transition-all touch-target active:scale-[0.98] ${
                         selectedTitle === title
-                          ? 'bg-primary/8 border-primary/40 ring-1 ring-primary/15'
-                          : 'bg-card border-border hover:border-primary/30'
+                          ? 'bg-primary/8 ring-1 ring-primary/15'
+                          : 'bg-card'
                       }`}
                     >
                       <BookOpen className="w-4 h-4 text-primary flex-shrink-0" />
@@ -946,7 +946,7 @@ const StoryStudio = () => {
                   <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary/15 to-lilac/15 flex items-center justify-center flex-shrink-0">
                     <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
                   </div>
-                  <div className="bg-card rounded-2xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
+                  <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
                     <div className="flex gap-1.5">
                       <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
                       <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '150ms' }} />

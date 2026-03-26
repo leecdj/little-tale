@@ -29,11 +29,11 @@ export const ChoiceButtons = ({ choices, onSelect, disabled = false, selectedCho
             onMouseEnter={() => setHoveredIndex(index)}
             onMouseLeave={() => setHoveredIndex(null)}
             className={cn(
-              "relative flex items-center gap-3 w-full text-left py-3.5 px-4 rounded-xl border transition-all duration-200 touch-target",
+              "relative flex items-center gap-3 w-full text-left py-3.5 px-4 rounded-xl border border-border/60 transition-all duration-200 touch-target",
               "active:scale-[0.98]",
               isSelected
-                ? "bg-primary/8 border-primary/40 shadow-sm ring-1 ring-primary/15"
-                : "bg-card border-border hover:border-primary/30 hover:bg-muted/30",
+                ? "bg-primary/8 shadow-sm ring-1 ring-primary/15"
+                : "bg-card hover:bg-muted/30",
               disabled && "opacity-50 cursor-not-allowed"
             )}
           >
