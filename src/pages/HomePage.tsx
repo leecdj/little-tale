@@ -214,11 +214,11 @@ const HomePage = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-card rounded-xl border border-border/60 overflow-hidden transition-all duration-200 hover:-translate-y-[3px] hover:border-primary"
+                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px] hover:border-primary"
                 style={{ padding: '1.5rem 1.4rem' }}
               >
                 {/* Top accent bar */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary" />
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
 
                 {/* Step number badge */}
                 <div className="absolute top-0 left-[1.2rem] -translate-y-1/2 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-bold shadow-sm z-10">
