@@ -7,7 +7,7 @@ import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, MessageCircle, Palette, Package, CheckCircle2 } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, MessageCircle, Palette, Package, CheckCircle2, Globe } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
@@ -87,6 +87,10 @@ const HomePage = () => {
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-secondary" />
+                  <span>5개 언어 지원</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-secondary" />
