@@ -285,17 +285,17 @@ const HomePage = () => {
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-8">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
-              부모님이 선택하는 이유
+              왜 부모님들이 Little Tale을 선택할까요?
             </h2>
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             {[
-              { emoji: '🧠', title: '창의력 & 상상력 발달', desc: '정해진 이야기가 아니라 아이 스스로 만드는 이야기라, 자연스럽게 창의력이 자라요.' },
-              { emoji: '📖', title: '읽기 습관 형성', desc: '자기가 만든 책이라 반복해서 읽게 돼요. 읽기에 대한 흥미가 생겨요.' },
-              { emoji: '💕', title: '특별한 가족 추억', desc: '아이가 주인공인 세상에 하나뿐인 책. 평생 간직할 소중한 선물이 됩니다.' },
-              { emoji: '🛡️', title: '안전한 AI 경험', desc: '아이에게 안전한 콘텐츠만 생성됩니다. 부적절한 내용은 자동으로 필터링돼요.' },
+              { emoji: '🧠', title: '창의력 & 상상력 발달', desc: <>아이의 선택으로 이야기가 시작돼요<br />스스로 상상하며 이야기를 완성해요</> },
+              { emoji: '📖', title: '읽기 습관 형성', desc: <>내가 만든 이야기라 더 자주 읽어요<br />읽다 보면 자연스럽게 다른 언어에 익숙해져요</> },
+              { emoji: '💕', title: '특별한 가족 추억', desc: <>아이가 주인공인 세상에 하나뿐인 책<br />평생 간직할 소중한 선물이 돼요</> },
+              { emoji: '🛡️', title: '안전한 AI 경험', desc: <>아이에게 안전한 내용만 담겨요<br />부모님이 안심하고 사용할 수 있어요</> },
             ].map((item, i) => (
               <div key={i} className="bg-card rounded-2xl p-5 sm:p-6 border border-border/50 shadow-card">
                 <span className="text-2xl mb-3 block">{item.emoji}</span>
