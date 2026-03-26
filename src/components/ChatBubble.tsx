@@ -49,8 +49,8 @@ export const ChatBubble = ({
           className={cn(
             "px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-all",
             isAI
-              ? "bg-card text-card-foreground rounded-2xl rounded-tl-md border border-border/60"
-              : "bg-primary text-primary-foreground rounded-2xl rounded-tr-md"
+              ? "bg-card text-card-foreground rounded-xl rounded-tl-md border border-border/60"
+              : "bg-primary text-primary-foreground rounded-xl rounded-tr-md"
           )}
         >
           <p className="text-[15px] sm:text-base leading-relaxed break-keep">

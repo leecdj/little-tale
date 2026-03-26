@@ -172,8 +172,8 @@ export const CharacterImageSelection = ({
                     "relative rounded-xl overflow-hidden border transition-all duration-300",
                     "hover:scale-105 active:scale-95 aspect-square",
                     selectedIndex === index
-                      ? "border-primary shadow-xl shadow-primary/30 scale-105"
-                      : "border-border/60 hover:border-primary/50"
+                      ? "shadow-xl shadow-primary/30 scale-105 ring-2 ring-primary/30"
+                      : "border-border/60"
                   )}
                 >
                   <img

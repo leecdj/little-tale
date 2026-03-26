@@ -103,11 +103,11 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                       setCustomType('');
                     }}
                     className={cn(
-                      "flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border transition-all aspect-square touch-target",
+                      "flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border border-border/60 transition-all aspect-square touch-target",
                       "active:scale-95",
                       localCharacter.type === value && !customType
-                        ? "bg-primary/8 border-primary shadow-sm ring-1 ring-primary/20"
-                        : "bg-card border-border hover:border-primary/30"
+                        ? "bg-primary/8 shadow-sm ring-1 ring-primary/20"
+                        : "bg-card"
                     )}
                   >
                     <span className="text-2xl sm:text-3xl mb-0.5">{emoji}</span>
@@ -193,11 +193,11 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                       }
                     }}
                     className={cn(
-                      "flex items-center gap-2 p-3 rounded-xl border transition-all text-left touch-target",
+                      "flex items-center gap-2 p-3 rounded-xl border border-border/60 transition-all text-left touch-target",
                       "active:scale-[0.97]",
                       selectedAbilityIndex === index && !customAbility
-                        ? "bg-primary/8 border-primary/40 shadow-sm ring-1 ring-primary/15"
-                        : "bg-card border-border hover:border-primary/30"
+                        ? "bg-primary/8 shadow-sm ring-1 ring-primary/15"
+                        : "bg-card"
                     )}
                   >
                     <span className="text-xl">{ability.emoji}</span>

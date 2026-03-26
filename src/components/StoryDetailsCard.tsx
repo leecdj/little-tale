@@ -89,10 +89,10 @@ export const StoryDetailsCard = ({
                 type="button"
                 onClick={() => setLocalLevel(lv.id)}
                 className={cn(
-                  "relative p-4 rounded-xl border text-left transition-all touch-target active:scale-[0.97]",
+                  "relative p-4 rounded-xl border border-border/60 text-left transition-all touch-target active:scale-[0.97]",
                   localLevel === lv.id
-                    ? "bg-primary/8 border-primary shadow-sm ring-1 ring-primary/20"
-                    : "bg-card border-border hover:border-primary/30"
+                    ? "bg-primary/8 shadow-sm ring-1 ring-primary/20"
+                    : "bg-card"
                 )}
               >
                 <div className="flex items-center gap-2.5 mb-1.5">
@@ -163,10 +163,10 @@ export const StoryDetailsCard = ({
                 type="button"
                 onClick={() => setLocalTheme(t.value)}
                 className={cn(
-                  "flex flex-col items-center p-3 rounded-xl border transition-all touch-target active:scale-[0.97]",
+                  "flex flex-col items-center p-3 rounded-xl border border-border/60 transition-all touch-target active:scale-[0.97]",
                   localTheme === t.value
-                    ? "bg-primary/8 border-primary shadow-sm ring-1 ring-primary/20"
-                    : "bg-card border-border hover:border-primary/30"
+                    ? "bg-primary/8 shadow-sm ring-1 ring-primary/20"
+                    : "bg-card"
                 )}
               >
                 <span className="text-2xl mb-1">{t.emoji}</span>
@@ -190,10 +190,10 @@ export const StoryDetailsCard = ({
                 type="button"
                 onClick={() => setLocalLanguage(lang.value)}
                 className={cn(
-                  "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border transition-all text-sm touch-target active:scale-[0.97]",
+                  "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border/60 transition-all text-sm touch-target active:scale-[0.97]",
                   localLanguage === lang.value
-                    ? "bg-primary/8 border-primary shadow-sm ring-1 ring-primary/15"
-                    : "bg-card border-border hover:border-primary/30"
+                    ? "bg-primary/8 shadow-sm ring-1 ring-primary/15"
+                    : "bg-card"
                 )}
               >
                 <span>{lang.emoji}</span>

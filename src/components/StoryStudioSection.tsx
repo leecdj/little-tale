@@ -167,7 +167,7 @@ export const StoryStudioSection = ({
 
         {/* Generated Story Preview */}
         {generatedStory && (
-          <Card className="bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20">
+          <Card className="bg-gradient-to-br from-primary/5 to-secondary/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BookIcon className="w-6 h-6 text-primary" />
