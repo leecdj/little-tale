@@ -338,7 +338,7 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             {[
               {
                 title: '창의력 & 상상력 발달',
