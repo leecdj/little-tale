@@ -89,6 +89,10 @@ const HomePage = () => {
                   <span>아이 안전 콘텐츠</span>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-secondary" />
+                  <span>5개 언어 지원</span>
+                </div>
+                <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-secondary" />
                   <span>약 30분 소요</span>
                 </div>
