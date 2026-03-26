@@ -79,14 +79,15 @@ const HomePage = () => {
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
                 AI 친구와 나눈 이야기가{' '}
-                <strong className="text-foreground">5개 언어 동화책</strong>이 되어{' '}
-                <strong className="text-foreground">실물 책</strong>으로 완성돼요.
+                <strong className="text-foreground">5개 언어 동화책</strong>이 되어
+                <br className="sm:hidden" />
+                {' '}<strong className="text-foreground">실물 책</strong>으로 완성돼요.
               </p>
 
               {/* Language badges */}
-              <div className="flex gap-1.5 flex-wrap">
+              <div className="flex gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar">
                 {['🇰🇷 한국어', '🇺🇸 English', '🇯🇵 日本語', '🇨🇳 中文', '🇪🇸 Español'].map((lang) => (
-                  <span key={lang} className="px-2 py-0.5 rounded-full bg-primary/8 text-foreground text-xs font-medium">
+                  <span key={lang} className="px-1.5 sm:px-2 py-0.5 rounded-full bg-primary/8 text-foreground text-[10px] sm:text-xs font-medium whitespace-nowrap flex-shrink-0">
                     {lang}
                   </span>
                 ))}
