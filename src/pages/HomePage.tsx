@@ -85,7 +85,7 @@ const HomePage = () => {
               </p>
 
               {/* Language badges */}
-              <div className="flex gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar">
+              <div className="flex gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar justify-start">
                 {['🇰🇷 한국어', '🇺🇸 English', '🇯🇵 日本語', '🇨🇳 中文', '🇪🇸 Español'].map((lang) => (
                   <span key={lang} className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-primary/8 text-foreground text-xs sm:text-sm font-medium whitespace-nowrap flex-shrink-0">
                     {lang}
