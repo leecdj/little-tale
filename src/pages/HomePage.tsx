@@ -201,7 +201,7 @@ const HomePage = () => {
               {
                 num: '3',
                 title: '실물 책이 도착해요',
-                desc: '우리 아이 이야기로 만든 단 한 권의 책이 집으로 배송돼요',
+                desc: '우리 아이가 만든 단 한 권의 책이 집으로 배송돼요',
                 meta: '3~5일 배송',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -342,7 +342,7 @@ const HomePage = () => {
             {[
               {
                 title: '창의력 & 상상력 발달',
-                desc: '아이의 선택으로 이야기가 시작돼요. 스스로 상상하며 이야기를 완성해요.',
+                desc: <>아이의 선택으로 이야기가 시작돼요.<br /> 스스로 상상하며 이야기를 완성해요.</>,
                 tag: '창의력',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -355,7 +355,7 @@ const HomePage = () => {
               },
               {
                 title: '읽기 습관 형성',
-                desc: '내가 만든 이야기라 더 자주 읽어요. 읽다 보면 자연스럽게 다른 언어에 익숙해져요.',
+                desc: <>내가 만든 이야기라 더 자주 읽어요.<br /> 읽다 보면 자연스럽게 다른 언어에 익숙해져요.</>,
                 tag: '언어 발달',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -369,7 +369,7 @@ const HomePage = () => {
               },
               {
                 title: '특별한 가족 추억',
-                desc: '아이가 주인공인 세상에 하나뿐인 책. 평생 간직할 소중한 선물이 돼요.',
+                desc: <>아이가 주인공인 세상에 하나뿐인 책.<br /> 평생 간직할 소중한 선물이 돼요.</>,
                 tag: '가족 경험',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -380,7 +380,7 @@ const HomePage = () => {
               },
               {
                 title: '안전한 AI 경험',
-                desc: '아이에게 안전한 내용만 담겨요. 부모님이 안심하고 사용할 수 있어요.',
+                desc: <>아이에게 안전한 내용만 담겨요.<br /> 부모님이 안심하고 사용할 수 있어요.</>,
                 tag: '안전 보장',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
