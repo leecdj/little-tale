@@ -366,11 +366,11 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-gradient-to-br from-primary/6 via-peach/6 to-lilac/6">
         <div className="max-w-xl mx-auto text-center">
           
-          <h2 className="text-xl sm:text-2xl font-bold mb-3 text-foreground">
-            우리 아이만의 동화책,<br />지금 만들어보세요
+          <h2 className="text-xl sm:text-2xl font-bold mb-3 text-foreground whitespace-nowrap">
+            우리 아이만의 동화책, 지금 만들어보세요
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
-            무료로 시작해보세요. 카드 등록 없이 바로 이야기를 만들 수 있어요.
+            무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 이야기를 만들 수 있어요.
           </p>
           <Button
             size="lg"
