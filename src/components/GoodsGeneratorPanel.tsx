@@ -111,7 +111,7 @@ export const GoodsGeneratorPanel = ({ character }: GoodsGeneratorPanelProps) => 
         {goodsPreviews.length > 0 && (
           <div className="space-y-6">
             {/* Package Offer */}
-            <div className="relative bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 rounded-2xl p-6 border-2 border-primary/30">
+            <div className="relative bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 rounded-xl p-6 border border-border/60">
               <div className="absolute top-3 right-3">
                 <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
                   ₩12,600 할인
@@ -145,7 +145,7 @@ export const GoodsGeneratorPanel = ({ character }: GoodsGeneratorPanelProps) => 
                   return (
                     <div
                       key={idx}
-                      className={`relative rounded-xl bg-gradient-to-br ${colors[idx % 5]} border-2 overflow-hidden`}
+                      className={`relative rounded-xl bg-gradient-to-br ${colors[idx % 5]} border border-border/60 overflow-hidden`}
                     >
                       <div className="aspect-square overflow-hidden">
                         <img

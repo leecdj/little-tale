@@ -31,10 +31,10 @@ export const StoryboardThumbnail = ({
     <div
       onClick={onClick}
       className={cn(
-        "relative aspect-[3/4] rounded-[20px] overflow-hidden cursor-pointer transition-all duration-300 border-2",
+        "relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer transition-all duration-300 border border-border/60",
         isCurrent && "ring-4 ring-peach/50 shadow-2xl animate-scale-in border-peach scale-105",
         isCompleted && !isCurrent && "shadow-lg hover:shadow-xl hover:scale-[1.03] border-mint/40",
-        !isCompleted && !isCurrent && "opacity-50 shadow-sm border-border/30",
+        !isCompleted && !isCurrent && "opacity-50 shadow-sm border-border/60",
         onClick && "cursor-pointer"
       )}
     >
