@@ -78,7 +78,9 @@ const HomePage = () => {
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                AI 친구와 <strong className="text-foreground">한국어로 대화</strong>하면 아이의 상상력이 <strong className="text-foreground">5개 언어 동화책</strong>으로 탄생해요.
+                AI 친구와 나눈 이야기가{' '}
+                <strong className="text-foreground">5개 언어 동화책</strong>이 되어{' '}
+                <strong className="text-foreground">실물 책</strong>으로 완성돼요.
               </p>
 
               {/* Language showcase */}
