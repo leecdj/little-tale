@@ -149,7 +149,63 @@ supabase functions deploy <function-name>
 4. 중복 힌트 재출현
 5. 결제 전 미리보기 도중 끊김
 
+
 ---
+
+## Git Workflow (작업 시작 시 필수)
+
+새 task 받으면 코드 작업 들어가기 **전에 반드시 새 브랜치** 따고 작업.
+**main에 직접 커밋 금지**.
+
+### 작업 시작
+
+```bash
+git checkout main
+git pull                                # 최신 상태 확인
+git checkout -b [type]/[description]    # 새 브랜치
+```
+
+### 브랜치 네이밍
+
+| Prefix | 용도 |
+|---|---|
+| `fix/` | 버그 수정 |
+| `feat/` | 새 기능 |
+| `chore/` | 사소한 정리, 문서, 설정 |
+| `refactor/` | 동작 변경 없는 리팩터 |
+
+### 커밋 메시지
+
+Conventional Commits 형식:
+
+- `fix: phase F 질문 반복 차단`
+- `feat: Toss 결제 콜백 핸들러 추가`
+- `chore: 환경변수 명 정리`
+- `refactor: gpt-4o 호출부 _shared로 통합`
+
+### 작업 끝나면 사용자에게 보고
+
+다음 형태로 보고:
+
+1. 변경된 파일 리스트
+2. `git diff main` 요약 (주요 변경점)
+3. `npm run dev` 또는 함수 호출 테스트 결과
+4. (Edge Function 수정 시) 배포 명령 안내 — **본인이 배포 실행 금지**
+5. main 머지 명령 안내 — **본인이 머지 금지**
+
+### 절대 금지
+
+- ❌ main 브랜치에 직접 커밋
+- ❌ 본인이 main에 머지 (사용자가 검수 후 직접 함)
+- ❌ 브랜치에서 `supabase functions deploy` 실행 (배포는 main 머지 후)
+- ❌ 한 브랜치에 여러 버그/기능 섞기
+
+### 진행 중 다른 이슈 발견 시
+
+지금 브랜치 범위 외 이슈는 **"💡 보너스 발견"으로 보고만**. 같은
+브랜치에서 같이 고치지 말 것. 사용자 결정에 따라 별도 브랜치에서 처리.
+---
+
 
 ## 자주 쓰는 명령
 
