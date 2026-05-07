@@ -136,6 +136,20 @@ const fetchWithTimeout = async (url: string, init: RequestInit, timeoutMs: numbe
   }
 };
 
+/** Backend 영문 에러 메시지를 사용자 친화 한국어로 변환 */
+const friendlyErrorDescription = (rawMessage: string | undefined, fallback: string): string => {
+  if (!rawMessage) return fallback;
+  // OpenAI 또는 5xx 관련 영문 메시지 → 친화 메시지
+  if (/openai/i.test(rawMessage) || /error:\s*5\d\d/i.test(rawMessage) || /API error/i.test(rawMessage)) {
+    return "AI가 잠시 멈칫했어요. 다시 시도해주세요.";
+  }
+  // timeout/abort
+  if (/timeout|abort/i.test(rawMessage)) {
+    return "응답이 늦어지고 있어요. 다시 시도해주세요.";
+  }
+  return rawMessage;
+};
+
 const DEFAULT_BRANCH_CHOICES: [string, string] = ["앞으로 가볼래!", "여기서 잠깐 볼래!"];
 
 type BranchHintType = "direction" | "answer";
@@ -612,7 +626,11 @@ const StoryStudio = () => {
           } catch {
             /* ignore */
           }
-          toast({ title: "오류", description: errMsg, variant: "destructive" });
+          toast({
+            title: "오류",
+            description: friendlyErrorDescription(errMsg, "질문을 불러오지 못했어요. 다시 시도해주세요."),
+            variant: "destructive",
+          });
         }
         return;
       }
@@ -1170,7 +1188,10 @@ const StoryStudio = () => {
       console.error("Error generating question:", error);
       toast({
         title: "오류 발생",
-        description: error instanceof Error ? error.message : "질문 생성 중 문제가 발생했습니다.",
+        description: friendlyErrorDescription(
+          error instanceof Error ? error.message : undefined,
+          "질문 생성 중 문제가 발생했어요. 다시 시도해주세요.",
+        ),
         variant: "destructive",
       });
       rollbackLastUserTurn();
