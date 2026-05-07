@@ -2,3 +2,33 @@ project_id = "your-project-ref"
 
 [functions.generate-character-images]
 verify_jwt = false
+
+[functions.guided-chat]
+verify_jwt = false
+
+[functions.story-questions]
+verify_jwt = false
+
+[functions.story-hints]
+verify_jwt = false
+
+[functions.chat-summary-titles]
+verify_jwt = false
+
+[functions.generate-images]
+verify_jwt = false
+
+[functions.generate-page-image]
+verify_jwt = false
+
+[functions.generate-preview-pages]
+verify_jwt = false
+
+[functions.generate-story-pages]
+verify_jwt = false
+
+[functions.generate-tts]
+verify_jwt = false
+
+[functions.generate-animation-music]
+verify_jwt = false
