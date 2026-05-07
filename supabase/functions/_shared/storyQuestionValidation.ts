@@ -40,7 +40,13 @@ export function extractKeywordsFromAnswer(answer: string): string[] {
   const trimEndings = (t: string) =>
     t
       .replace(/(고|며|면서|더니|해서|하고|이고|인데)$/u, "")
-      .replace(/(했어|됐어|있어|없어)$/u, "");
+      .replace(/(했어|됐어|있어|없어)$/u, "")
+      // 서술형 어미
+      .replace(/(이야|야)$/u, "")
+      // 명령형 어미
+      .replace(/(해봐|봐)$/u, "")
+      // 청유/의문형 어미
+      .replace(/(하자|할래|할까)$/u, "");
   const tokens = raw
     .split(/\s+/)
     .map((t) => t.trim())
@@ -81,6 +87,22 @@ function getExpandPortion(body: string): string {
 function expandContainsKeywords(expand: string, keywords: string[]): boolean {
   if (keywords.length === 0) return true;
   const n = normalizeForMatch(expand);
+
+  // keyword가 "이야"/"야"로 끝나는데 narrative가 "이야기"로 변환된 경우 차단
+  // (substring match가 "꽃이야" ⊂ "꽃이야기"를 통과시키는 false-positive 방지)
+  for (const k of keywords) {
+    const nk = normalizeForMatch(k);
+    if (nk.length < 2) continue;
+    if (nk.endsWith("이야") || nk.endsWith("야")) {
+      const antiPattern = nk + "기";
+      const idxAnti = n.indexOf(antiPattern);
+      const idxGood = n.indexOf(nk);
+      if (idxAnti !== -1 && idxGood === idxAnti) {
+        return false;
+      }
+    }
+  }
+
   return keywords.some((k) => {
     const nk = normalizeForMatch(k);
     return nk.length >= 2 && n.includes(nk);
@@ -131,6 +153,35 @@ function answerVerbatimEchoed(question: string, lastAnswer: string): boolean {
   }
   const whole = normalizeForEcho(raw);
   return whole.length >= 10 && qn.includes(whole);
+}
+
+/**
+ * 답변이 명령형/청유형/의문형 어미로 끝났는데 narrative 중간에 그대로 박힌 경우.
+ * 종결 부호로 바로 끝나는 경우(자연스러운 문장 종결)는 통과.
+ */
+function answerImperativeEndingInNarrative(
+  expand: string,
+  answer: string,
+): boolean {
+  if (!answer || !expand) return false;
+
+  const imperativePattern = /(?:해봐|봐|하자|할래|할까)$/u;
+  if (!imperativePattern.test(answer.trim())) return false;
+
+  const normalizedAnswer = normalizeForMatch(answer.trim());
+  const normalizedExpand = normalizeForMatch(expand);
+  if (normalizedAnswer.length === 0) return false;
+
+  const idx = normalizedExpand.indexOf(normalizedAnswer);
+  if (idx === -1) return false;
+
+  const nextCharIdx = idx + normalizedAnswer.length;
+  if (nextCharIdx >= normalizedExpand.length) return false;
+  const nextChar = normalizedExpand[nextCharIdx];
+
+  if (/[.!?\n。]/.test(nextChar)) return false;
+
+  return true;
 }
 
 /** 따옴표·인용부호로 대사/답을 옮긴 형태 */
@@ -229,6 +280,11 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
     if (answerVerbatimEchoed(text, v.lastAnswerPlain)) {
       reasons.push(
         "직전 아이 답변을 문장째로 반복하거나 따옴표로 인용하지 말 것 — 뜻만 이어가고 말은 새로 써",
+      );
+    }
+    if (answerImperativeEndingInNarrative(expand, v.lastAnswerPlain)) {
+      reasons.push(
+        "사용자 답변이 명령형(예: '~봐', '~하자')으로 끝났는데 narrative에 그대로 박힘 — 서술형으로 변환 필요",
       );
     }
     if (awkwardForcedShoutEcho(text, v.lastAnswerPlain)) {
