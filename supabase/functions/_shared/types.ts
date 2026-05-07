@@ -281,17 +281,55 @@ export const DEFAULT_GUIDED_QUESTION_COUNT = 15 as const;
  * 각 Phase에 배정된 질문 슬롯 수. 합계는 DEFAULT_GUIDED_QUESTION_COUNT(15)와 일치.
  * 질문 번호(1-based) 구간: A 1–2, B 3–4, C 5–7, D 8–10, E 11–13, F 14–15
  */
-export const CHAT_PHASE_INFO: Record<ChatPhase, { 
-  questions: number; 
-  focus: string; 
-  koreanDesc: string 
+export const CHAT_PHASE_INFO: Record<ChatPhase, {
+  questions: number;
+  focus: string;
+  koreanDesc: string;
+  spineLabel: string;
+  spineHint: string;
 }> = {
-  A: { questions: 2, focus: 'Character & world setup', koreanDesc: '주인공과 세계 설정' },
-  B: { questions: 2, focus: 'Wishes and change', koreanDesc: '소망과 변화의 시작' },
-  C: { questions: 3, focus: 'New discoveries', koreanDesc: '새로운 발견' },
-  D: { questions: 3, focus: 'Conflict & choices', koreanDesc: '갈등과 선택' },
-  E: { questions: 3, focus: 'Climax', koreanDesc: '클라이맥스' },
-  F: { questions: 2, focus: 'Warm ending', koreanDesc: '마무리' }
+  A: {
+    questions: 2,
+    focus: 'Character & world setup',
+    koreanDesc: '주인공과 세계 설정',
+    spineLabel: 'Once upon a time / 옛날 옛적에',
+    spineHint: '도입 — 캐릭터와 일상 세계 소개',
+  },
+  B: {
+    questions: 2,
+    focus: 'Wishes and change',
+    koreanDesc: '소망과 변화의 시작',
+    spineLabel: 'Every day / 매일같이',
+    spineHint: '일상 — 반복되는 평범한 흐름. 작은 소망·궁금증 도입',
+  },
+  C: {
+    questions: 3,
+    focus: 'New discoveries',
+    koreanDesc: '새로운 발견',
+    spineLabel: 'But one day / 그러던 어느 날',
+    spineHint: '변화 시작 — 새 발견·만남·예상치 못한 사건',
+  },
+  D: {
+    questions: 3,
+    focus: 'Conflict & choices',
+    koreanDesc: '갈등과 선택',
+    spineLabel: 'Because of that / 그래서',
+    spineHint: '결과의 연쇄 — 시도와 작은 시련, 망설임',
+  },
+  E: {
+    questions: 3,
+    focus: 'Climax',
+    koreanDesc: '클라이맥스',
+    spineLabel: 'Because of that (climax) / 그래서, 마침내',
+    spineHint: '절정 — 큰 선택·용기·마음의 변화',
+  },
+  F: {
+    questions: 2,
+    focus: 'Warm ending',
+    koreanDesc: '마무리',
+    spineLabel: 'Until finally / 마침내',
+    spineHint: '해결 — 따뜻한 마무리·정리·안심',
+  },
 };
 
 export const STORY_ACT_INFO: Record<StoryAct, {

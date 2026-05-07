@@ -6,6 +6,7 @@
 
 import { THEME_DESCRIPTIONS, THEME_GUIDANCE } from "../constants.ts";
 import type { MainCharacter, WriterLevel, ChatPhase, QuestionIntent } from "../types.ts";
+import { CHAT_PHASE_INFO } from "../types.ts";
 import {
   LEVEL_SPECS,
   buildCharacterConsistencyRules,
@@ -387,9 +388,41 @@ function getStoryArcGuide(
     level === "sprout"
       ? "4-6세: 아주 짧게, 눈에 보이는 단어·색·동물·장소 위주"
       : "6-8세: 원인·감정·선택을 살짝 물어도 됨(문장은 과하게 길지 않게)";
+  const phaseInfo = CHAT_PHASE_INFO[phase];
   return `**이번 턴 서사 위치 — ${arc[phase]} (${currentQuestionNumber}/${totalQuestions})**
 - ${levelHint}
-- 이번 턴의 장면·질문은 위 단계에 맞출 것 (앞 단계를 건너뛰거나 결말을 앞당기지 말 것)`;
+- 이번 턴의 장면·질문은 위 단계에 맞출 것 (앞 단계를 건너뛰거나 결말을 앞당기지 말 것)
+**Narrative 기능 (참고용):** ${phaseInfo.spineHint}
+**참고 가능한 신호어 (자연스러울 때만, 매 질문 강제 X):** ${phaseInfo.spineLabel}
+→ 신호어를 매 질문 첫 단어로 강제하지 말 것. 단조로움 방지. narrative 기능을 인식해서 자연스러운 흐름 만들기.`;
+}
+
+function getPhaseTransitionGuide(
+  currentQuestionNumber: number,
+  currentPhase: ChatPhase,
+  totalQuestions: number,
+): string {
+  const phaseOrder: ChatPhase[] = ["A", "B", "C", "D", "E", "F"];
+  let cumulative = 0;
+  for (const ph of phaseOrder) {
+    const phaseLength = CHAT_PHASE_INFO[ph].questions;
+    if (ph === currentPhase) {
+      const isStart = currentQuestionNumber === cumulative + 1;
+      if (!isStart || ph === "A") return "";
+
+      const transitions: Record<string, string> = {
+        B: "(자연스럽게 일상의 흐름으로 이어가기. 작은 소망·궁금증 도입)",
+        C: "(작은 변화·발견을 자연스럽게 도입. 'But one day' 신호어 자연스러울 때만)",
+        D: "(갈등이나 작은 시련 시작. 단, 무겁지 않고 아이가 부담 없이 따라갈 수 있는 수준)",
+        E: "(클라이맥스 진입. 강한 결단·선택·용기 묘사)",
+        F: "(이제 마무리 단계. 따뜻한 안심·정리. 새 위기·갈등 절대 추가 금지)",
+      };
+
+      return `**Phase 전환 시점 (${currentPhase} 시작):** ${transitions[currentPhase] || ""}`;
+    }
+    cumulative += phaseLength;
+  }
+  return "";
 }
 
 function getLastQuestionRules(_characterName: string, level: WriterLevel): string {
@@ -498,6 +531,11 @@ ${theme ? `이야기 분위기: ${themeText}` : ""}`
     totalQuestions,
     level,
   );
+  const phaseTransition = getPhaseTransitionGuide(
+    currentQuestionNumber,
+    currentPhase,
+    totalQuestions,
+  );
   const phaseIntentGuide = getPhaseIntentGuide(level, currentPhase, currentQuestionNumber);
   const peerCrowdRules = getPeerCrowdResearchRules(
     level,
@@ -559,6 +597,7 @@ ${safetyRules}
 ${phaseAGrounding}
 
 ${storyArcGuide}
+${phaseTransition}
 
 ${phaseIntentGuide}
 
