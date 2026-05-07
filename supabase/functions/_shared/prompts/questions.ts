@@ -221,6 +221,34 @@ function getQuestionVarietyRules(level: WriterLevel): string {
 - **감정 한방 규칙 (6-8세):** 필요할 때만 본문에 감정 반응 0~1개를 넣어 몰입감을 만들기 (예: "심장이 콩콩 뛰었어.", "조금 망설여졌어.", "안심되는 기분이 들었어.").`;
 }
 
+function getQuestionPatternRules(level: WriterLevel): string {
+  if (level === 'sprout') {
+    return `**질문 도입어 다양화 규칙 (4-6세):**
+- 매 턴 질문 도입어를 다양하게 사용. 연속 2턴에 같은 도입어 사용 금지.
+- 권장 도입어 (골고루 사용):
+  · "어떤 ___?" (선택 유도)
+  · "어디로 ___?" (장소 유도)
+  · "누구를 ___?" (캐릭터 유도)
+  · "그 다음에 ___?" (시퀀스 유도)
+  · "왜 그럴까?" (원인 추론)
+  · "어떤 기분이야?" (감정 유도)
+  · "이제 어떻게 할까?" (행동 유도)
+- 금지: 한 동화 안에서 "어떤 ~일까?" 패턴이 3번 이상 반복되지 않도록 주의.`;
+  }
+  return `**질문 도입어 다양화 규칙 (6-8세):**
+- 매 턴 질문 도입어를 다양하게 사용. 연속 2턴에 같은 도입어 사용 금지.
+- 권장 도입어 (골고루 사용):
+  · "어떤 ___?" (선택 유도)
+  · "왜 ___?" (원인·동기 추론)
+  · "어떻게 ___?" (방법·전략 유도)
+  · "만약 ___?" (가정·상상 유도)
+  · "그 순간 어떤 마음이?" (감정 유도)
+  · "그 다음에는?" (시퀀스 유도)
+  · "누가 / 무엇을 ___?" (대상·캐릭터 유도)
+- 금지: 한 동화 안에서 "어떤 ~일까?" 패턴이 3번 이상 반복되지 않도록. 단조로움 방지.
+- 직전 1-2턴의 도입어를 확인해 같은 패턴 반복하지 말 것.`;
+}
+
 /** story-questions의 storyTheme과 동기화. 알 수 없는 키는 adventure로 폴백 */
 function normalizeStoryThemeKey(theme: string): string {
   const k = (theme ?? "adventure").toLowerCase().trim();
@@ -481,6 +509,7 @@ ${theme ? `이야기 분위기: ${themeText}` : ""}`
   
   const koreanClosingQuestion = getKoreanNaturalClosingQuestionRules(characterName);
   const questionVariety = getQuestionVarietyRules(level);
+  const questionPattern = getQuestionPatternRules(level);
   const themeQuestionExamples = getThemeQuestionExamples(theme, level);
   const strongCadenceRules = level === 'strong'
     ? getStrongQuestionCadence(currentQuestionNumber, totalQuestions)
@@ -542,6 +571,8 @@ ${phaseResponseFormatGuide}
 ${koreanClosingQuestion}
 
 ${questionVariety}
+
+${questionPattern}
 
 ${themeQuestionExamples}
 
