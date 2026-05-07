@@ -21,29 +21,22 @@ import type {
 // 🎭 CHARACTER CONSISTENCY RULES
 // ====================================================================
 
-export function buildCharacterConsistencyRules(character: MainCharacter): string {
+export function buildCharacterConsistencyRules(character: MainCharacter, level?: WriterLevel): string {
   const name = character.name || '주인공';
-  
+
+  // 레벨 무관: 캐릭터 생성 단계에서 이름·소품만 만들므로 두 레벨 모두 동일 규칙
+  void level;
   return `
-## 🎭 캐릭터 일관성 규칙 (CRITICAL)
+## 🎭 캐릭터 기억 규칙
 
-### 기본 정보
-- 이름: ${name}
-- 성격: ${character.personality || '미정'}
-- 특성: ${character.traits?.join(', ') || '미정'}
-${character.ability ? `- ⚡ 특별한 능력: ${character.ability}` : ''}
-${character.dream ? `- 꿈: ${character.dream}` : ''}
-
-### 일관성 규칙 (MUST)
-1. **이름 사용**: ${name}의 이름을 자주 사용하여 주인공임을 명확히
-2. **성격 반영**: 모든 대화/행동에서 성격 특성 일관되게 유지
-3. **말투 유지**: 성격에 맞는 어투 유지 (수줍은 성격 = 조용히, 활발한 성격 = 신나게)
-${character.ability ? `4. **능력 활용**: ${character.ability}이 클라이맥스에서 문제 해결의 핵심이 되어야 함` : ''}
+### 주인공 정보
+- 이름: **${name}** (매 응답에서 이름을 자주 사용할 것)
+${character.signatureItem ? `- 항상 가진 소품: ${character.signatureItem}` : ''}
+${character.traits?.length ? `- 특징: ${character.traits.slice(0, 2).join(', ')}` : ''}
 
 ### ❌ 금지 사항
-- 성격과 맞지 않는 대화/행동
-- 갑자기 다른 성격으로 변함
-- 캐릭터 이름을 잊거나 다르게 부름
+- 이름을 잊거나 다르게 부르기
+- 소품이 갑자기 달라지기
 `.trim();
 }
 
@@ -53,7 +46,7 @@ ${character.ability ? `4. **능력 활용**: ${character.ability}이 클라이�
 
 export function buildImagePromptRules(character: MainCharacter, level: WriterLevel): string {
   const appearance = character.appearance || {
-    age: level === 'sprout' ? '5-6 years old' : '8-9 years old',
+    age: level === 'sprout' ? '5-6 years old' : '7-8 years old',
     hair: 'soft medium-length dark hair',
     eyes: 'bright curious brown eyes',
     clothing: 'comfortable casual clothes in warm colors',
@@ -86,6 +79,9 @@ ${STYLE_KIT.base}
 Palette: ${STYLE_KIT.palette}
 Lighting: ${STYLE_KIT.lighting}
 Composition: ${STYLE_KIT.composition}
+
+Scene style unity (CRITICAL):
+${STYLE_KIT.sceneStyleUnity}
 \`\`\`
 
 ### NEGATIVE PROMPT (모든 이미지에 추가)
@@ -176,38 +172,38 @@ export const LEVEL_SPECS: Record<WriterLevel, {
     label: '🌱 새싹 작가',
     age: '4-6세',
     piagetStage: '전조작기 (Preoperational Stage)',
-    sentence: { len: '15-20자', count: '1-2문장', words: '30-50자' },
+    sentence: { len: '문장당 5-8단어(짧은 호흡)', count: '페이지당 1-2문장', words: '페이지당 매우 짧게(2문장 이하)' },
     vocab: {
       level: '기초 어휘 500단어',
-      use: ['의성어/의태어', '반복 표현', '구체적 감각 단어'],
-      avoid: ['추상적 개념', '복잡한 복합어', '긴 문장']
+      use: ['의성어/의태어 매 페이지 필수', '반복 표현', '구체적 감각 단어', '짧은 감탄 (와! 앗! 어머!)'],
+      avoid: ['추상적 개념', '비유 (마치~처럼)', '인과 설명 (해서·때문에)', '복문 (~하면서·~하기 때문에)', '감정 직접 서술 (기뻤어요·슬펐어요)']
     },
-    patterns: ['○○는 ~했어요.', '○○가 ~해요.', '~이 있어요.'],
+    patterns: ['○○가 ~했어요. / 의성어.', '와! ~이에요.', '○○가 ~했어요. / ○○했어요.'],
     questionTypes: ['무엇', '어디', '누구'],
     conflictLevel: '작은 곤란 (무서움/폭력 없음) - 길을 잃음, 물건 잃어버림, 친구와 오해',
     example: {
-      p1: '토리는 아침에 일어났어요.\n창밖에 해가 반짝반짝 빛났어요.',
-      p10: '토리가 꽃을 발견했어요.\n꽃이 예쁘게 빛났어요.',
-      p20: '토리는 집으로 돌아왔어요.\n엄마가 반갑게 안아주셨어요.'
+      p1: '포포가 당근 밭을 걸어갔어요.\n바람이 살랑살랑 불었어요.',
+      p10: '반짝! 파란 빛이 내려왔어요.\n포포 손 위에 별이 앉았어요.',
+      p20: '포포가 꽃 한 송이를 들었어요.\n집으로, 폴짝폴짝.'
     }
   },
   strong: {
     label: '🌟 튼튼 작가',
     age: '6-8세',
     piagetStage: '구체적 조작기 초기 (Concrete Operational Stage)',
-    sentence: { len: '20-35자', count: '2-4문장', words: '60-100자' },
+    sentence: { len: '문장당 10-15단어', count: '페이지당 2-3문장', words: '페이지당 2-3문장 이내' },
     vocab: {
       level: '확장 어휘 2000단어',
-      use: ['추상적 개념(용기, 우정)', '감정 묘사', '비유와 상징', '인과관계'],
-      avoid: ['어려운 한자어', '성인 관용구', '폭력적 표현']
+      use: ['원인-결과 (~했더니·~하자)', '감정은 행동·신체·주변반응으로', '페이지당 짧은 비유 1개까지 (마치~처럼)', '전환어 1회 (그런데·하지만)'],
+      avoid: ['어려운 한자어', '성인 관용구', '폭력적 표현', '감정만 나열 (기뻤어요·슬펐어요 반복)', '추상 교훈 직접 서술']
     },
-    patterns: ['○○는 ~했어요. 그래서 ~했어요.', '○○가 ~하면서 ~했어요.'],
+    patterns: ['○○가 ~했더니, ~했어요.', '~하자, ~했지요. 마치 ~처럼요.', '하지만 ○○는 멈추지 않았어요.'],
     questionTypes: ['왜', '어떻게', '만약에'],
     conflictLevel: '선택/동기/원인-결과 - 어려운 선택, 실패 후 다시 시도, 자신감 극복',
     example: {
-      p1: '토리는 아침에 일어나 창밖을 바라보았어요.\n햇살이 반짝이며 새로운 하루를 맞이하는 것 같았어요.\n토리는 오늘 무슨 일이 일어날지 궁금했어요.',
-      p10: '토리는 숲속 깊은 곳에서 신비로운 꽃을 발견했어요.\n꽃은 부드럽게 빛나며 마치 작은 별처럼 아름다웠어요.\n토리의 가슴이 두근두근 뛰었어요.',
-      p20: '토리는 여행을 마치고 집으로 돌아왔어요.\n엄마가 따뜻하게 안아주실 때, 토리는 오늘 하루가 정말 특별했다는 것을 깨달았어요.\n이제 토리는 더 큰 꿈을 꾸게 되었어요.'
+      p1: '루비가 아침에 눈을 떴어요.\n창밖 나뭇잎이 살랑살랑 흔들렸지요.\n오늘은 뭔가 특별한 날 같았어요.',
+      p10: '루비가 꽃을 만지자, 꽃잎이 빛을 냈어요.\n손끝이 간질간질했어요.\n마치 꽃이 루비를 알아보는 것처럼요.',
+      p20: '루비는 다리 위에 섰어요.\n발걸음이 조금씩 가벼워졌어요.\n마치 처음부터 이 다리가 루비 것이었던 것처럼요.'
     }
   }
 };
@@ -259,7 +255,7 @@ export function buildStoryBible(
   theme: StoryTheme
 ): StoryBible {
   const appearance = character.appearance || {
-    age: level === 'sprout' ? '5-6 years old' : '8-9 years old',
+    age: level === 'sprout' ? '5-6 years old' : '7-8 years old',
     hair: 'soft medium-length dark hair',
     eyes: 'bright curious brown eyes',
     clothing: 'comfortable casual clothes in warm colors',

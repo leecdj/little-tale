@@ -5,6 +5,21 @@
 
 import { STYLE_KIT, THEME_CONFIG } from "../constants.ts";
 import type { MainCharacter, StoryTheme, ImageStoryBible } from "../types.ts";
+import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
+
+/** Story Bible이 있을 때는 워터컬러 STYLE_KIT과 캐릭터 화풍(3D/애니/크레용)이 충돌하지 않게 안전·구도만 유지 */
+const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
+Layout & safety (always):
+- Square aspect ratio (1:1)
+- Safe and appropriate for children ages 4-10
+- NO text, NO UI elements, NO watermarks in the illustration
+- Consistent character design with the reference — same face, colors, outfit, proportions
+
+Scene style unity (CRITICAL):
+${STYLE_KIT.sceneStyleUnity}
+
+- ${STYLE_KIT.negative}
+`.trim();
 
 // ============================================================
 // 이미지 스타일 템플릿
@@ -14,7 +29,15 @@ import type { MainCharacter, StoryTheme, ImageStoryBible } from "../types.ts";
  * 기본 이미지 스타일 템플릿 - STYLE_KIT과 통합
  */
 export const IMAGE_STYLE_TEMPLATE = `
-Style: ${STYLE_KIT}
+Style: ${STYLE_KIT.base}
+Palette: ${STYLE_KIT.palette}
+Lighting: ${STYLE_KIT.lighting}
+Composition: ${STYLE_KIT.composition}
+
+Scene style unity (CRITICAL):
+${STYLE_KIT.sceneStyleUnity}
+
+Negative prompt constraints: ${STYLE_KIT.negative}
 - Safe and appropriate for children ages 4-10
 - Square aspect ratio (1:1)
 - NO text, NO UI elements, NO watermarks in the illustration
@@ -26,28 +49,56 @@ Style: ${STYLE_KIT}
 // ============================================================
 
 /**
+ * slim/부분 Story Bible(미리보기 등)이 truthy만으로는 이미지 블록을 쓰면 안 됨 —
+ * traits·signatureFeatures 누락 시 Cannot read properties of undefined (reading 'map') 발생.
+ */
+export function storyBibleReadyForImagePrompt(sb: unknown): boolean {
+  if (!sb || typeof sb !== "object") return false;
+  const o = sb as Record<string, unknown>;
+  const va = o.visualAnchor;
+  if (!va || typeof va !== "object") return false;
+  const v = va as Record<string, unknown>;
+  if (typeof v.description !== "string" || !v.description.trim()) return false;
+  if (!Array.isArray(v.signatureFeatures) || v.signatureFeatures.length === 0) return false;
+  if (typeof v.artStyle !== "string" || !v.artStyle.trim()) return false;
+  return true;
+}
+
+/**
  * Story Bible 기반 Character Block 생성
  * 모든 이미지 프롬프트에 포함되어 일관성 유지
  */
 export function buildImageCharacterBlock(storyBible: ImageStoryBible): string {
   const { visualAnchor, characterName, traits, ability } = storyBible;
-  
+  const va = visualAnchor;
+  const features = Array.isArray(va?.signatureFeatures) ? va.signatureFeatures : [];
+  const traitList = Array.isArray(traits) ? traits : [];
+  const name =
+    typeof characterName === "string" && characterName.trim().length > 0
+      ? characterName
+      : "주인공";
+  const desc = typeof va?.description === "string" ? va.description : "";
+  const artStyle = typeof va?.artStyle === "string" ? va.artStyle : "";
+
   return `
 ================================
 MAIN CHARACTER (STRICT - DO NOT CHANGE)
 ================================
-Name: ${characterName}
-${visualAnchor.description}
+Name: ${name}
+${desc}
 
 SIGNATURE FEATURES (must appear in EVERY image):
-${visualAnchor.signatureFeatures.map((f: string) => `- ${f}`).join('\n')}
+${features.map((f: string) => `- ${f}`).join("\n")}
 
 PERSONALITY EXPRESSION:
-${traits.map((t: string) => `- ${t}`).join('\n')}
-${ability ? `- Special ability visual hint: ${ability}` : ''}
+${traitList.map((t: string) => `- ${t}`).join("\n")}
+${ability ? `- Special ability visual hint: ${ability}` : ""}
 
 ART STYLE (CONSISTENT ACROSS ALL PAGES):
-${visualAnchor.artStyle}
+${artStyle}
+
+Scene style unity (CRITICAL — single image):
+${STYLE_KIT.sceneStyleUnity}
 
 REFERENCE IMAGE: Use the character design from the selected image.
 Keep the EXACT same face, body shape, colors, clothing, and overall appearance.
@@ -59,11 +110,14 @@ Keep the EXACT same face, body shape, colors, clothing, and overall appearance.
  * Consistency Rules Block - 모든 프롬프트에 추가
  */
 export function buildConsistencyRulesBlock(storyBible: ImageStoryBible): string {
+  const rules = Array.isArray(storyBible.consistencyRules) ? storyBible.consistencyRules : [];
+  if (rules.length === 0) return "";
+
   return `
 ================================
 CONSISTENCY RULES (CRITICAL)
 ================================
-${storyBible.consistencyRules.map((rule: string, i: number) => `${i + 1}. ${rule}`).join('\n')}
+${rules.map((rule: string, i: number) => `${i + 1}. ${rule}`).join("\n")}
 
 IMPORTANT:
 - The character must look IDENTICAL on every page
@@ -80,38 +134,56 @@ IMPORTANT:
 /**
  * 커버 이미지 프롬프트 생성
  */
+const ATTACHED_PORTRAIT_REFERENCE = `
+REFERENCE PORTRAIT: The first image in this request is the official character portrait from character creation.
+Reproduce the SAME protagonist — face shape, eyes, body proportions, outfit, signature accessories, colors, and illustration medium (3D/anime/crayon style).
+Only adjust pose, expression, and background for this cover scene.
+`.trim();
+
 export function buildCoverImagePrompt(
   character: MainCharacter,
   theme: StoryTheme,
   finalTitle: string,
   coverSceneDescription: string,
-  storyBible?: ImageStoryBible
+  storyBible?: ImageStoryBible,
+  options?: { attachedReferencePortrait?: boolean },
 ): string {
   const themeDesc = THEME_CONFIG[theme]?.en || 'adventure';
+  const worldBlock = buildWorldBuildingPromptBlock(character, theme);
   
-  // Story Bible이 있으면 Character Block 사용
-  const characterBlock = storyBible 
-    ? buildImageCharacterBlock(storyBible)
+  const useBible = storyBibleReadyForImagePrompt(storyBible);
+  const characterBlock = useBible
+    ? buildImageCharacterBlock(storyBible as ImageStoryBible)
     : `
 MAIN CHARACTER:
 ${character.description}
 Personality: ${character.personality}
 `;
 
-  const consistencyBlock = storyBible 
-    ? buildConsistencyRulesBlock(storyBible)
+  const consistencyBlock = useBible
+    ? buildConsistencyRulesBlock(storyBible as ImageStoryBible)
     : '';
+
+  const attachedNote = options?.attachedReferencePortrait ? `\n${ATTACHED_PORTRAIT_REFERENCE}\n` : "";
+
+  const coverStyleBlock = useBible
+    ? `${PAGE_ILLUSTRATION_SAFETY_BLOCK}
+
+RENDERING: Match the character portrait's ART STYLE block (3D / anime / crayon) — do not replace with generic watercolor.`
+    : IMAGE_STYLE_TEMPLATE;
 
   return `Create a magical children's storybook COVER illustration.
 
 ${characterBlock}
-
+${attachedNote}
 THEME: ${themeDesc}
 TITLE: "${finalTitle}" (DO NOT include text in the image)
 
 SCENE: ${coverSceneDescription}
 
-${IMAGE_STYLE_TEMPLATE}
+${worldBlock}
+
+${coverStyleBlock}
 
 ${consistencyBlock}
 
@@ -127,27 +199,41 @@ export function buildPageImagePrompt(
   pageNumber: number,
   pageSceneDescription: string,
   referenceImageUrl?: string,
-  storyBible?: ImageStoryBible
+  storyBible?: ImageStoryBible,
+  options?: { attachedReferencePortrait?: boolean; theme?: StoryTheme },
 ): string {
-  // Story Bible이 있으면 Character Block 사용
-  const characterBlock = storyBible 
-    ? buildImageCharacterBlock(storyBible)
+  const worldBlock = buildWorldBuildingPromptBlock(character, options?.theme ?? "adventure");
+  const useBible = storyBibleReadyForImagePrompt(storyBible);
+  const characterBlock = useBible
+    ? buildImageCharacterBlock(storyBible as ImageStoryBible)
     : `
 MAIN CHARACTER (must maintain EXACT same appearance):
 ${character.description}
 `;
 
-  const consistencyBlock = storyBible 
-    ? buildConsistencyRulesBlock(storyBible)
-    : '';
+  const consistencyBlock = useBible
+    ? buildConsistencyRulesBlock(storyBible as ImageStoryBible)
+    : "";
 
-  const referenceNote = referenceImageUrl || storyBible?.visualAnchor?.selectedImageUrl
+  const referenceNote = options?.attachedReferencePortrait
+    ? `
+REFERENCE PORTRAIT: The first image in this request is the official character portrait.
+Match this character exactly — face, body, outfit, signature item, colors, and art style.
+Only change pose, expression, and background for this story moment.
+`
+    : referenceImageUrl || storyBible?.visualAnchor?.selectedImageUrl
     ? `
 REFERENCE: Use the character design from the reference/cover image.
 Keep the same face, colors, features, and overall appearance.
 Only change the pose, expression, and background to match this scene.
 `
     : '';
+
+  const styleBlock = useBible
+    ? `${PAGE_ILLUSTRATION_SAFETY_BLOCK}
+
+RENDERING: Follow the "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above exactly (medium, line quality, shading, texture). Do NOT switch to watercolor or a different illustration technique than the character portrait.`
+    : IMAGE_STYLE_TEMPLATE;
 
   return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
 
@@ -158,7 +244,9 @@ ${referenceNote}
 SCENE FOR THIS PAGE:
 ${pageSceneDescription}
 
-${IMAGE_STYLE_TEMPLATE}
+${worldBlock}
+
+${styleBlock}
 
 ${consistencyBlock}
 
@@ -187,6 +275,9 @@ SIGNATURE FEATURES (must appear):
 ${storyBible.visualAnchor.signatureFeatures.map((f: string) => `- ${f}`).join('\n')}
 
 ART STYLE: ${storyBible.visualAnchor.artStyle}
+
+Scene style unity (CRITICAL):
+${STYLE_KIT.sceneStyleUnity}
 ================================
 
 SCENE: ${imagePrompt}

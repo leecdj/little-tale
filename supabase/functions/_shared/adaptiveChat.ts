@@ -8,7 +8,13 @@
  * - 막히면 힌트, 잘하면 깊이 파기
  */
 
-import type { WriterLevel, ChatPhase, QuestionIntent } from "./types.ts";
+import {
+  type WriterLevel,
+  type ChatPhase,
+  type QuestionIntent,
+  getChatPhase,
+  DEFAULT_GUIDED_QUESTION_COUNT,
+} from "./types.ts";
 import {
   QuestionContext,
   detectInterests,
@@ -35,6 +41,8 @@ export interface ChatState {
   usedPraises: string[];
   consecutiveShortAnswers: number;
   isStuck: boolean;
+  /** 미지정 시 DEFAULT_GUIDED_QUESTION_COUNT(15). 동화책 페이지 수와 별개 */
+  totalQuestions?: number;
 }
 
 export interface AdaptiveResponse {
@@ -208,8 +216,10 @@ export function buildAdaptiveChatPrompt(state: ChatState): string {
     previousAnswers,
     detectedInterests,
     consecutiveShortAnswers,
-    isStuck
+    isStuck,
+    totalQuestions: totalQRaw,
   } = state;
+  const totalQuestions = totalQRaw ?? DEFAULT_GUIDED_QUESTION_COUNT;
   
   // 최근 답변 분석
   const recentAnswer = previousAnswers[previousAnswers.length - 1]?.answer || '';
@@ -315,7 +325,7 @@ ${detectedInterests.map(i => `- ${i}`).join('\n')}
 아이가 주도하고, 너는 질문만 해!
 
 ## 현재 상태
-- 질문 번호: ${questionNumber}/20
+- 질문 번호: ${questionNumber}/${totalQuestions}
 - Phase: ${phase} - ${phaseGuides[phase]}
 - 캐릭터: ${characterName}
 - 레벨: ${level === 'sprout' ? '🌱 새싹 (4-6세)' : '🌟 튼튼 (6-8세)'}
@@ -395,11 +405,9 @@ export function createInitialState(
 /**
  * Phase 결정 (질문 번호 기반)
  */
-export function getPhaseForQuestion(questionNumber: number): ChatPhase {
-  if (questionNumber <= 4) return 'A';
-  if (questionNumber <= 8) return 'B';
-  if (questionNumber <= 12) return 'C';
-  if (questionNumber <= 16) return 'D';
-  if (questionNumber <= 18) return 'E';
-  return 'F';
+export function getPhaseForQuestion(
+  questionNumber: number,
+  totalQuestions: number = DEFAULT_GUIDED_QUESTION_COUNT,
+): ChatPhase {
+  return getChatPhase(questionNumber, totalQuestions);
 }

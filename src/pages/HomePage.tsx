@@ -1,17 +1,15 @@
 import { useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Character, StoryChapter, StoryBible } from '@/lib/bookTypes';
+import { Character, StoryBible } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, MessageCircle, Palette, Package, CheckCircle2 } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, CheckCircle2, Languages } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { cn } from '@/lib/utils';
-import heroIllustration from '@/assets/hero-illustration.jpg';
+import heroIllustration from '@/assets/hero-illustration.png';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
@@ -20,14 +18,12 @@ import storybookSample4 from '@/assets/storybook-sample-4.jpg';
 const HomePage = () => {
   const navigate = useNavigate();
   const { navigateTo } = useAppNavigation();
-  const isMobile = useIsMobile();
   const creationRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [character, setCharacter] = useState<Character | null>(null);
   const [theme, setTheme] = useState('');
   const [language, setLanguage] = useState('ko');
   const [level, setLevel] = useState('sprout');
-  const [chapters, setChapters] = useState<StoryChapter[]>([]);
   const [storyBible, setStoryBible] = useState<StoryBible | null>(null);
   const [characterImages, setCharacterImages] = useState<string[]>([]);
 
@@ -37,7 +33,13 @@ const HomePage = () => {
 
   const handleStep1Complete = useCallback(() => setStep(2), []);
   const handleStep2Complete = useCallback((selectedIndex: number, images: string[], bible: StoryBible) => {
-    if (character) setCharacter({ ...character, avatarImageUrl: images[selectedIndex] });
+    if (character) {
+      setCharacter({
+        ...character,
+        avatarImageUrl: images[selectedIndex],
+        selectedArtStyleVariantIndex: selectedIndex,
+      });
+    }
     setCharacterImages(images);
     setStoryBible(bible);
     setStep(3);
@@ -71,27 +73,16 @@ const HomePage = () => {
 
               <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.2] tracking-tight text-foreground">
                 우리 아이가 직접 만드는
-                <br />
-                <span className="bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent bg-[length:200%] animate-[gradient_3s_ease-in-out_infinite]">
+                <span className="block mt-2 bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent bg-[length:200%] animate-[gradient_3s_ease-in-out_infinite]">
                   세상에 하나뿐인 동화책
                 </span>
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                AI 친구와 나눈 이야기가{' '}
-                <strong className="text-foreground">5개 언어 동화책</strong>이 되어
+                AI 친구와 대화하며 이야기를 완성하면
                 <br className="sm:hidden" />
-                {' '}<strong className="text-foreground">실물 책</strong>으로 완성돼요.
+                {' '}<strong className="text-foreground">맞춤 삽화 PDF 동화책</strong>을 이메일로 받아요.
               </p>
-
-              {/* Language badges */}
-              <div className="flex gap-1 sm:gap-1.5 flex-nowrap overflow-x-auto no-scrollbar justify-start">
-                {['🇰🇷 한국어', '🇺🇸 English', '🇯🇵 日本語', '🇨🇳 中文', '🇪🇸 Español'].map((lang) => (
-                  <span key={lang} className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-primary/8 text-foreground text-xs sm:text-sm font-medium whitespace-nowrap flex-shrink-0">
-                    {lang}
-                  </span>
-                ))}
-              </div>
 
               {/* Trust badges */}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -105,7 +96,11 @@ const HomePage = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Heart className="w-4 h-4 text-secondary" />
-                  <span>5~9세 맞춤</span>
+                  <span>4~8세 맞춤</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Languages className="w-4 h-4 text-secondary" />
+                  <span>5개 언어 지원</span>
                 </div>
               </div>
 
@@ -141,14 +136,18 @@ const HomePage = () => {
                   height={800}
                 />
                 {/* Floating badge */}
-                <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur-md rounded-xl px-4 py-2.5 shadow-lg border border-border/60">
-                  <div className="flex items-center gap-2">
-                    <div className="flex -space-x-1.5">
-                      <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs">🧒</div>
-                      <div className="w-6 h-6 rounded-full bg-peach/20 flex items-center justify-center text-xs">🐰</div>
-                      <div className="w-6 h-6 rounded-full bg-lilac/20 flex items-center justify-center text-xs">🦊</div>
+                <div className="absolute bottom-4 left-4">
+                  <div className="inline-flex items-center gap-2 rounded-full p-[1px] bg-gradient-to-r from-primary/30 via-peach/30 to-lilac/30 shadow-lg">
+                    <div className="inline-flex items-center gap-2 bg-card/80 backdrop-blur-md rounded-full px-3 py-1.5 border border-border/60">
+                      <div className="flex -space-x-1">
+                        <div className="w-5 h-5 rounded-full bg-primary/18 ring-1 ring-border/40 flex items-center justify-center text-[11px]">🧒</div>
+                        <div className="w-5 h-5 rounded-full bg-peach/18 ring-1 ring-border/40 flex items-center justify-center text-[11px]">🐰</div>
+                        <div className="w-5 h-5 rounded-full bg-lilac/18 ring-1 ring-border/40 flex items-center justify-center text-[11px]">🦊</div>
+                      </div>
+                      <span className="text-xs font-semibold text-foreground tracking-tight whitespace-nowrap">
+                        아이의 상상이 동화가 되는 순간
+                      </span>
                     </div>
-                    <span className="text-xs font-medium text-foreground">아이들이 사랑하는 이야기</span>
                   </div>
                 </div>
               </div>
@@ -200,9 +199,9 @@ const HomePage = () => {
               },
               {
                 num: '3',
-                title: '실물 책이 도착해요',
-                desc: '우리 아이가 만든 단 한 권의 책이 집으로 배송돼요',
-                meta: '3~5일 배송',
+                title: 'PDF로 받아요',
+                desc: '완성된 동화책을 PDF 파일로 이메일에서 바로 받아볼 수 있어요',
+                meta: '이메일 발송',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                     <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(12, 80%, 62%)" opacity="0.35" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinejoin="round"/>
@@ -279,7 +278,7 @@ const HomePage = () => {
             {/* Side info — visible on desktop, hidden on mobile to reduce noise */}
             <div className="hidden lg:block lg:sticky lg:top-24 space-y-6">
               <div className="bg-card rounded-xl p-6 border border-border/60 ">
-                <h3 className="font-bold text-foreground mb-4 text-lg">완성되면 이런 책이 돼요 📖</h3>
+                <h3 className="font-bold text-foreground mb-4 text-lg">완성되면 이런 동화가 돼요 📖</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
                     <div key={i} className="rounded-xl overflow-hidden border border-border/60">
@@ -294,10 +293,10 @@ const HomePage = () => {
                 <h3 className="font-bold text-foreground mb-3 text-base">포함된 내용</h3>
                 <ul className="space-y-2.5">
                   {[
-                    '20페이지 풀컬러 동화책',
+                    '약 20페이지 분량 디지털 동화',
                     'AI가 그린 맞춤 삽화',
-                    '고품질 하드커버 인쇄',
-                    '전국 무료 배송',
+                    '고해상도 PDF 다운로드',
+                    '이메일로 링크 발송',
                   ].map((item, i) => (
                     <li key={i} className="flex items-center gap-2.5 text-sm text-foreground/80">
                       <CheckCircle2 className="w-4 h-4 text-secondary flex-shrink-0" />
@@ -461,7 +460,7 @@ const HomePage = () => {
             {[
               { q: '어떤 연령대에 적합한가요?', a: '5~9세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
               { q: '부모가 함께해야 하나요?', a: '처음에는 함께 시작하시고, 익숙해지면 아이 혼자도 충분해요. 부모님은 완성된 이야기를 함께 읽으며 대화할 수 있어요.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '이야기 만들기는 약 30분, 실물 책은 주문 후 3~5일 내 배송됩니다.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '이야기 만들기는 약 30분이에요. 결제 후 PDF 링크는 이메일로 보내드려요.' },
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네, 아이에게 적합한 콘텐츠만 생성되도록 안전 필터가 적용되어 있습니다.' },
               { q: '한 번 만들면 수정할 수 있나요?', a: '이야기 완성 전까지 언제든 수정 가능하고, 중간 저장도 지원합니다.' },
             ].map((faq, i) => (

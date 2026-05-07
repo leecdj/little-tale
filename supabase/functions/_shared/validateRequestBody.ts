@@ -1,0 +1,109 @@
+import { z } from "https://deno.land/x/zod/mod.ts";
+import { corsHeaders } from "./constants.ts";
+
+/** 요청 본문 문자열 필드 상한 (공통) */
+export const REQUEST_MAX_STRING = 1000;
+/** 요청 본문 배열 최대 요소 수 (공통) */
+export const REQUEST_MAX_ARRAY = 50;
+
+const zStr = z.string().max(REQUEST_MAX_STRING);
+
+export const qaPairSchema = z.object({
+  question: zStr,
+  answer: zStr,
+});
+
+export const previousAnswersSchema = z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).default([]);
+
+/** story-questions / story-hints / summary / story-pages 공통 캐릭터 필드 */
+export const characterBodySchema = z
+  .object({
+    id: z.union([z.string().max(200), z.number()]).optional(),
+    name: z.string().max(200).optional(),
+    description: zStr.optional(),
+    personality: zStr.optional(),
+    dream: zStr.optional(),
+    signatureItem: zStr.optional(),
+    accentColor: z.string().max(200).optional(),
+    type: z.string().max(200).optional(),
+    characterType: z.enum(["human", "animal", "fantasy", "custom"]).optional(),
+    species: z.string().max(200).optional(),
+    speciesKo: z.string().max(200).optional(),
+    customTypeDescription: zStr.optional(),
+    traits: z.array(zStr).max(REQUEST_MAX_ARRAY).optional(),
+    ability: zStr.optional(),
+    imageUrl: zStr.optional(),
+  })
+  .strip()
+  .optional();
+
+export const storyQuestionsBodySchema = z
+  .object({
+    previousAnswers: previousAnswersSchema,
+    currentQuestionNumber: z.number().int().positive().max(500),
+    totalQuestions: z.number().int().positive().max(500).optional(),
+    character: characterBodySchema,
+    storyTitle: zStr.optional(),
+    storyTheme: zStr.optional(),
+    storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
+  })
+  .strip();
+
+export const storyHintsBodySchema = z
+  .object({
+    currentQuestion: z.union([zStr, z.number()]).optional(),
+    previousAnswers: previousAnswersSchema,
+    character: characterBodySchema,
+    storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
+    storyTheme: zStr.default("adventure"),
+  })
+  .strip();
+
+export const chatSummaryTitlesBodySchema = z
+  .object({
+    theme: zStr.optional(),
+    bookLanguage: z.string().max(50).optional(),
+    character: characterBodySchema,
+    allAnswers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).default([]),
+    storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
+  })
+  .strip();
+
+export const generateStoryPagesBodySchema = z
+  .object({
+    theme: zStr.optional(),
+    bookLanguage: z.string().max(50).optional(),
+    character: characterBodySchema,
+    finalTitle: zStr.optional(),
+    allAnswers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).optional(),
+    storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
+    outline20: z.array(z.record(z.string(), z.unknown())).max(REQUEST_MAX_ARRAY).optional(),
+    factPack: z.record(z.string(), z.unknown()).optional(),
+    storyBible: z.unknown().optional(),
+    answers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).optional(),
+    language: z.string().max(50).optional(),
+  })
+  .strip();
+
+export type StoryQuestionsBody = z.infer<typeof storyQuestionsBodySchema>;
+export type StoryHintsBody = z.infer<typeof storyHintsBodySchema>;
+export type ChatSummaryTitlesBody = z.infer<typeof chatSummaryTitlesBodySchema>;
+export type GenerateStoryPagesBody = z.infer<typeof generateStoryPagesBodySchema>;
+
+export function jsonBadRequest(message: string, details: Array<{ path: string; message: string }>): Response {
+  return new Response(JSON.stringify({ error: "Invalid request body", message, details }), {
+    status: 400,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+export function responseFromZodError(zodError: z.ZodError): Response {
+  const details = zodError.issues.map((issue) => ({
+    path: issue.path.length ? issue.path.map(String).join(".") : "(root)",
+    message: issue.message,
+  }));
+  const message = zodError.issues
+    .map((issue) => `${issue.path.length ? issue.path.join(".") : "body"}: ${issue.message}`)
+    .join("; ");
+  return jsonBadRequest(message, details);
+}

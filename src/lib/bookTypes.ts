@@ -1,12 +1,110 @@
 export type CharacterType = 'child' | 'rabbit' | 'cat' | 'dog' | 'fox' | 'bear' | 'lion' | 'dinosaur' | 'fairy' | 'wizard';
 
+/** Edge `worldBuilding` / 이미지·스토리 일관성용 */
+export type CharacterWorldType = 'human' | 'animal' | 'fantasy' | 'custom';
+
+const PRESET_WORLD: Record<CharacterType, { characterType: CharacterWorldType; species: string; speciesKo: string }> = {
+  child: { characterType: 'human', species: 'human', speciesKo: '어린이' },
+  rabbit: { characterType: 'animal', species: 'rabbit', speciesKo: '토끼' },
+  cat: { characterType: 'animal', species: 'cat', speciesKo: '고양이' },
+  dog: { characterType: 'animal', species: 'dog', speciesKo: '강아지' },
+  fox: { characterType: 'animal', species: 'fox', speciesKo: '여우' },
+  bear: { characterType: 'animal', species: 'bear', speciesKo: '곰' },
+  lion: { characterType: 'animal', species: 'lion', speciesKo: '사자' },
+  dinosaur: { characterType: 'fantasy', species: 'dinosaur', speciesKo: '공룡' },
+  fairy: { characterType: 'fantasy', species: 'fairy', speciesKo: '요정' },
+  wizard: { characterType: 'fantasy', species: 'wizard', speciesKo: '마법사' },
+};
+
+export function worldMetaFromPreset(type: CharacterType): {
+  characterType: CharacterWorldType;
+  species: string;
+  speciesKo: string;
+} {
+  return PRESET_WORLD[type] ?? PRESET_WORLD.child;
+}
+
+/** Supabase Edge Functions용 캐릭터 페이로드 (세계관 필드 포함) */
+export function toEdgeCharacterPayload(
+  builtIn: {
+    id?: unknown;
+    name: string;
+    description?: string;
+    personality?: string;
+    dream?: string;
+  } | null | undefined,
+  custom?: Character | null,
+): Record<string, unknown> | null {
+  if (!builtIn?.name && !custom?.name) return null;
+  const base = builtIn?.name
+    ? {
+        id: builtIn.id,
+        name: builtIn.name,
+        description: builtIn.description,
+        personality: builtIn.personality,
+        dream: builtIn.dream,
+      }
+    : {
+        name: custom!.name,
+        description: custom!.customTypeDescription
+          ? `${custom!.customTypeDescription} 캐릭터`
+          : custom!.name,
+        personality: '친절하고 호기심이 많아요',
+        dream: '',
+      };
+  const o: Record<string, unknown> = { ...base };
+  if (custom) {
+    if (custom.type != null) o.type = custom.type;
+    if (custom.customTypeDescription) o.customTypeDescription = custom.customTypeDescription;
+    if (custom.characterType) o.characterType = custom.characterType;
+    if (custom.species) o.species = custom.species;
+    if (custom.speciesKo) o.speciesKo = custom.speciesKo;
+    if (custom.signatureItem) o.signatureItem = custom.signatureItem;
+    if (custom.accentColor) o.accentColor = custom.accentColor;
+    if (custom.traits?.length) o.traits = custom.traits;
+    if (custom.ability) o.ability = custom.ability;
+  }
+  return o;
+}
+
 export interface Character {
   type: CharacterType;
   name: string;
-  traits: string[];
+  signatureItem: string;
+  accentColor?: string;
+  characterType?: CharacterWorldType;
+  species?: string;
+  speciesKo?: string;
+  /**
+   * legacy fields (deprecated)
+   * - 과거 성격/능력 선택 플로우 호환용
+   */
+  traits?: string[];
   ability?: string;
   avatarImageUrl?: string;
   customTypeDescription?: string;
+  /** Step2에서 고른 캐릭터 스타일 슬롯(0–2). supabase/functions/_shared/characterImageStyles.ts 와 동일 순서 */
+  selectedArtStyleVariantIndex?: number;
+}
+
+/** Edge `CHARACTER_IMAGE_STYLE_VARIANT_HINTS` 와 문구 동기화 */
+export const CHARACTER_VISUAL_STYLE_VARIANTS: readonly string[] = [
+  `3D cute CGI character.
+Soft warm lighting, glossy eyes with white catchlights.
+Smooth fur/skin, rounded chubby proportions.`,
+  `2D anime chibi character.
+Clean lineart, flat cel shading, bright colors.
+Very large sparkly eyes, super-deformed proportions.`,
+  `Crayon pastel children's book illustration.
+Hand-drawn wax crayon texture with visible soft grain strokes.
+Bold simplified shapes, thick rounded outlines, warm playful palette.
+Keep the character design clear and readable, with one dominant accent color.`,
+];
+
+function clampStyleVariantIndex(index: number | undefined): number {
+  if (typeof index !== "number" || !Number.isFinite(index)) return 0;
+  const i = Math.floor(index);
+  return Math.max(0, Math.min(CHARACTER_VISUAL_STYLE_VARIANTS.length - 1, i));
 }
 
 /**
@@ -30,8 +128,8 @@ export interface StoryBible {
   behaviorRules: string[];         // 캐릭터가 절대 벗어나지 않는 규칙
   
   // Personality
-  traits: string[];
-  ability?: string;
+  signatureItem: string;
+  accentColor?: string;
   
   // Consistency Rules (STRICT)
   consistencyRules: string[];
@@ -42,7 +140,8 @@ export interface StoryBible {
  */
 export function createVisualAnchor(
   character: Character,
-  selectedImageUrl: string
+  selectedImageUrl: string,
+  styleVariantIndex?: number
 ): StoryBible['visualAnchor'] {
   const typeLabel = character.customTypeDescription || 
     (character.type === 'child' ? '어린이' :
@@ -55,17 +154,20 @@ export function createVisualAnchor(
     character.type === 'dinosaur' ? '공룡' :
     character.type === 'fairy' ? '요정' : '마법사');
 
-  const traitsText = character.traits.join(', ');
-  
+  const idx = clampStyleVariantIndex(
+    styleVariantIndex ?? character.selectedArtStyleVariantIndex
+  );
+  const artStyle = CHARACTER_VISUAL_STYLE_VARIANTS[idx] ?? CHARACTER_VISUAL_STYLE_VARIANTS[0];
+
   return {
-    description: `${character.name}은(는) ${typeLabel}입니다. 성격: ${traitsText}. ${character.ability ? `특별한 능력: ${character.ability}` : ''}`,
+    description: `${character.name}은(는) ${typeLabel}입니다. 시그니처 아이템: ${character.signatureItem}.${character.accentColor ? ` 좋아하는 색: ${character.accentColor}.` : ''}`,
     selectedImageUrl,
     signatureFeatures: [
       `${typeLabel} 캐릭터`,
-      ...character.traits.slice(0, 2).map(t => `${t}한 표정`),
-      character.ability ? `${character.ability} 관련 시각적 요소` : '',
+      `시그니처 아이템: ${character.signatureItem}`,
+      character.accentColor ? `메인 컬러: ${character.accentColor}` : '',
     ].filter(Boolean),
-    artStyle: 'Cute 3D illustration, children\'s storybook art style, soft pastel colors, warm lighting, big sparkling eyes, friendly expression'
+    artStyle,
   };
 }
 
@@ -74,9 +176,10 @@ export function createVisualAnchor(
  */
 export function createStoryBible(
   character: Character,
-  selectedImageUrl: string
+  selectedImageUrl: string,
+  styleVariantIndex?: number
 ): StoryBible {
-  const visualAnchor = createVisualAnchor(character, selectedImageUrl);
+  const visualAnchor = createVisualAnchor(character, selectedImageUrl, styleVariantIndex);
   
   return {
     characterName: character.name,
@@ -85,10 +188,9 @@ export function createStoryBible(
     behaviorRules: [
       `${character.name}은(는) 항상 친절하게 행동합니다`,
       `${character.name}은(는) 어려운 상황에서도 포기하지 않습니다`,
-      character.ability ? `${character.name}은(는) ${character.ability}을 사용할 수 있습니다` : '',
     ].filter(Boolean),
-    traits: character.traits,
-    ability: character.ability,
+    signatureItem: character.signatureItem,
+    accentColor: character.accentColor,
     consistencyRules: [
       '캐릭터의 외형은 모든 페이지에서 동일해야 합니다',
       '옷, 색상, 특징적인 아이템은 변하지 않습니다',
@@ -139,4 +241,52 @@ export interface GoodsPreview {
   type: GoodsType;
   imageUrl: string;
   title: string;
+}
+
+// ====================================================================
+// 📦 STORY GENERATION TYPES (Edge Function 응답 형식과 동기화)
+// ====================================================================
+
+export interface FactPack {
+  protagonistGoal: string;
+  dream: string;
+  keyLocations: string[];
+  keyCharacters: { name: string; role: string; trait: string }[];
+  magicalRule?: string;
+  conflictSeed: string;
+  childPreferences: { likes: string[]; dislikes: string[] };
+  mustInclude: string[];
+}
+
+export interface PageOutline {
+  page: number;
+  phase: string;
+  beat: string;
+  emotion: string;
+  abilityMoment?: string;
+}
+
+export interface ConsistencyChecks {
+  hasGoal: boolean;
+  hasConflictSeed: boolean;
+  hasMagicalRule: boolean;
+  hasAbilityArc: boolean;
+  allPhaseCovered: boolean;
+}
+
+export interface StoryCreationData {
+  theme?: string;
+  language?: string;
+  /** API로 전달되는 캐릭터 페이로드 (BuiltInCharacter 또는 커스텀 캐릭터) */
+  character?: { id?: unknown; name: string; description?: string; personality?: string; dream?: string; [key: string]: unknown };
+  customCharacter?: Character | null;
+  messages?: Array<{ text: string; isAI: boolean; showPraise?: boolean }>;
+  answers?: Array<{ question: string; answer: string }>;
+  currentQuestion?: number;
+  factPack?: FactPack;
+  outline20?: PageOutline[];
+  storyBible?: StoryBible;
+  visualAnchorBible?: StoryBible;
+  consistencyChecks?: ConsistencyChecks;
+  [key: string]: unknown;
 }

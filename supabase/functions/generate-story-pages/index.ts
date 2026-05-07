@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders, STYLE_KIT } from "../_shared/constants.ts";
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
 import type { 
   WriterLevel, 
   StoryTheme, 
@@ -14,6 +15,12 @@ import {
   LEVEL_SPECS,
   type StorybookPromptContext 
 } from "../_shared/prompts/index.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import {
+  generateStoryPagesBodySchema,
+  jsonBadRequest,
+  responseFromZodError,
+} from "../_shared/validateRequestBody.ts";
 
 /**
  * Generate Story Pages v4.1
@@ -25,38 +32,49 @@ import {
  * - generate-storybook 함수 기능 통합
  */
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const cors = handleCors(req);
+  if (cors) return cors;
 
   try {
-    const { 
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return jsonBadRequest("body: Invalid JSON", [
+        { path: "body", message: "Request body must be valid JSON" },
+      ]);
+    }
+
+    const parsedBody = generateStoryPagesBodySchema.safeParse(raw);
+    if (!parsedBody.success) {
+      return responseFromZodError(parsedBody.error);
+    }
+
+    const {
       theme,
       bookLanguage,
       character,
       finalTitle,
       allAnswers,
-      storyLevel = 'sprout',
-      // v4.0 inputs from chat-summary-titles
+      storyLevel,
       outline20,
       factPack,
       storyBible,
-      // Legacy support for generate-storybook
       answers,
-      language
-    } = await req.json();
-    
-    // Legacy compatibility: support old 'answers' param
-    const effectiveAnswers = allAnswers || answers || [];
+      language,
+    } = parsedBody.data;
+
+    // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)
+    const effectiveAnswers = allAnswers != null ? allAnswers : (answers ?? []);
     const effectiveLanguage = bookLanguage || language || 'ko';
     
     console.log("=== Generate Story Pages v4.1 ===");
     console.log("Theme:", theme, "Language:", effectiveLanguage, "Title:", finalTitle, "Level:", storyLevel);
     console.log("Has Outline20:", !!outline20, "Has FactPack:", !!factPack);
     
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    if (!OPENAI_API_KEY) {
+      throw new Error("OPENAI_API_KEY is not configured");
     }
 
     const spec = LEVEL_SPECS[storyLevel as WriterLevel] || LEVEL_SPECS.sprout;
@@ -81,49 +99,52 @@ serve(async (req) => {
     // Get tool definition
     const toolDefinition = getStorybookToolDefinition(effectiveLanguage as BookLanguage);
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: `위 Outline20과 mustInclude를 정확히 따라 20페이지 동화책을 생성하세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요.` }
-        ],
-        tools: [toolDefinition],
-        tool_choice: { type: "function", function: { name: "create_storybook" } },
-        temperature: 0.7,
-      }),
-    });
+    const response = await fetchWithRetry(
+      "https://api.openai.com/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${OPENAI_API_KEY}`,
+        },
+        timeoutMs: 60_000,
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt,
+            },
+            {
+              role: "user",
+              content: "위 Outline20과 mustInclude의 방향·소재를 따라 20페이지 동화책을 생성하세요. storyText는 sprout/strong 규칙으로 재창작하고, 아이 답변 문장을 그대로 복사하지 마세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요.",
+            },
+          ],
+          tools: [toolDefinition],
+          tool_choice: { type: "function", function: { name: "create_storybook" } },
+          temperature: 0.7,
+        }),
+      }
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      console.error("OpenAI API error:", response.status, errorText);
       
       if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return errorResponse("요청이 너무 많습니다. 잠시 후 다시 시도해주세요.", 429);
       }
-      
       if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI 사용 크레딧이 부족합니다." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+        return errorResponse("AI 사용 크레딧이 부족합니다.", 402);
       }
       
-      throw new Error(`AI Gateway error: ${response.status}`);
+      throw new Error(`OpenAI API error: ${response.status}`);
     }
 
     const data = await response.json();
-    const toolCall = data.choices[0].message.tool_calls?.[0];
-    
-    if (!toolCall) {
+    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+    if (!toolCall?.function?.arguments) {
+      console.error("No tool call in response:", JSON.stringify(data).substring(0, 500));
       throw new Error("No tool call in response");
     }
 
@@ -145,15 +166,12 @@ serve(async (req) => {
     // Legacy compatibility: wrap in storybook object if needed
     const responseData = result.coverMetadata ? result : { storybook: result };
 
-    return new Response(
-      JSON.stringify(responseData),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return successResponse(responseData);
   } catch (error) {
     console.error("Error in generate-story-pages function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate story pages" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate story pages",
+      500,
     );
   }
 });

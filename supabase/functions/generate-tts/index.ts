@@ -1,10 +1,11 @@
+// DEPRECATED: 현재 프론트엔드에서 호출하지 않음 (2026-03)
+// 삭제 전 다른 클라이언트 호출 여부 확인 필요
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
+import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
 
 // Narrator voice mapping to OpenAI TTS voices
 const NARRATOR_VOICES: Record<string, string> = {
@@ -17,9 +18,8 @@ const NARRATOR_VOICES: Record<string, string> = {
 };
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const cors = handleCors(req);
+  if (cors) return cors;
 
   try {
     const { 
@@ -43,12 +43,13 @@ serve(async (req) => {
     const voice = NARRATOR_VOICES[narratorStyle] || NARRATOR_VOICES.mom;
 
     // Generate speech using OpenAI TTS
-    const response = await fetch("https://api.openai.com/v1/audio/speech", {
+    const response = await fetchWithTimeout("https://api.openai.com/v1/audio/speech", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
+      timeoutMs: 25_000,
       body: JSON.stringify({
         model: "tts-1",  // Use tts-1-hd for higher quality
         input: text,
@@ -76,20 +77,17 @@ serve(async (req) => {
 
     console.log(`TTS generated successfully. Estimated duration: ${estimatedSeconds}s`);
 
-    return new Response(
-      JSON.stringify({ 
-        audioData: `data:audio/mp3;base64,${base64Audio}`,
-        estimatedReadTime: estimatedSeconds,
-        narratorStyle,
-        voice
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return successResponse({
+      audioData: `data:audio/mp3;base64,${base64Audio}`,
+      estimatedReadTime: estimatedSeconds,
+      narratorStyle,
+      voice,
+    });
   } catch (error) {
     console.error("Error in generate-tts function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate TTS" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate TTS",
+      500,
     );
   }
 });

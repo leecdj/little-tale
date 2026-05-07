@@ -1,8 +1,9 @@
 import { Character } from './bookTypes';
+import type { BuiltInCharacter } from './characterModels';
 
 export interface SavedStory {
   id: string;
-  character: any; // BuiltInCharacter or converted Character
+  character: BuiltInCharacter | Record<string, unknown>;
   customCharacter?: Character;
   storyTitle?: string;
   storyTheme?: string;
@@ -16,15 +17,42 @@ export interface SavedStory {
 const STORAGE_KEY = 'magicmo_saved_stories';
 const MAX_SAVED_STORIES = 10;
 
+/** base64 data URL은 localStorage 용량을 빠르게 채워 QuotaExceededError를 유발함 — 저장 시 제거 */
+function sanitizeCharacterForStorage(character: SavedStory['character']): SavedStory['character'] {
+  if (!character || typeof character !== 'object') return character;
+  const c = { ...character } as Record<string, unknown>;
+  if (typeof c.imageUrl === 'string' && c.imageUrl.startsWith('data:')) {
+    delete c.imageUrl;
+  }
+  return c as SavedStory['character'];
+}
+
+function sanitizeCustomCharacterForStorage(cc: Character | undefined): Character | undefined {
+  if (!cc) return cc;
+  const out = { ...cc };
+  if (typeof out.avatarImageUrl === 'string' && out.avatarImageUrl.startsWith('data:')) {
+    delete out.avatarImageUrl;
+  }
+  return out;
+}
+
+function sanitizeSavedStory(story: SavedStory): SavedStory {
+  return {
+    ...story,
+    character: sanitizeCharacterForStorage(story.character),
+    customCharacter: sanitizeCustomCharacterForStorage(story.customCharacter),
+  };
+}
+
 export const saveStory = (story: Omit<SavedStory, 'id' | 'savedAt'>): string => {
   const stories = getSavedStories();
   const id = `story_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   
-  const newStory: SavedStory = {
+  const newStory = sanitizeSavedStory({
     ...story,
     id,
     savedAt: Date.now(),
-  };
+  });
 
   stories.unshift(newStory);
   
@@ -75,11 +103,11 @@ export const updateSavedStory = (id: string, updates: Partial<Omit<SavedStory, '
     throw new Error('저장된 스토리를 찾을 수 없습니다.');
   }
 
-  stories[index] = {
+  stories[index] = sanitizeSavedStory({
     ...stories[index],
     ...updates,
     savedAt: Date.now(),
-  };
+  });
 
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stories));

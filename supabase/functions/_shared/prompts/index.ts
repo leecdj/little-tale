@@ -31,7 +31,11 @@ export {
 export {
   PHASE_INTENT_DISTRIBUTION,
   buildQuestionSystemPrompt,
-  type QuestionPromptContext
+  buildQuestionUserSupplements,
+  getCrowdSlotInstruction,
+  getPhaseDConflictThemeLine,
+  type QuestionPromptContext,
+  type StoryQuestionUserSuppleContext,
 } from "./questions.ts";
 
 // Summary and title generation prompts
@@ -58,6 +62,7 @@ export {
 // Image generation prompts
 export {
   IMAGE_STYLE_TEMPLATE,
+  storyBibleReadyForImagePrompt,
   buildImageCharacterBlock,
   buildConsistencyRulesBlock,
   buildCoverImagePrompt,

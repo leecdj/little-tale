@@ -125,16 +125,16 @@ supabase/functions/
 
 ## 📦 핵심 데이터 구조
 
-### ChatPhase (A-F) - 대화 단계
+### ChatPhase (A-F) - 대화 단계 (가이드 질문 15개, `CHAT_PHASE_INFO` / `getChatPhase`)
 
-| Phase | 질문 | 포커스 |
-|-------|------|--------|
-| A | Q1-4 | 주인공과 세계 설정 |
-| B | Q5-8 | 소망과 변화의 시작 |
-| C | Q9-12 | 새로운 발견 |
-| D | Q13-16 | 갈등과 선택 |
-| E | Q17-18 | 클라이맥스 |
-| F | Q19-20 | 마무리 |
+| Phase | 질문 번호 | 포커스 |
+|-------|-----------|--------|
+| A | Q1–2 | 주인공과 세계 설정 |
+| B | Q3–4 | 소망과 변화의 시작 |
+| C | Q5–7 | 새로운 발견 |
+| D | Q8–10 | 갈등과 선택 |
+| E | Q11–13 | 클라이맥스 |
+| F | Q14–15 | 마무리 |
 
 ### StoryAct (1-5) - 스토리 구조
 
@@ -282,9 +282,10 @@ import {
 
 ## 🚀 배포 체크리스트
 
-1. Edge Function 변경 시 자동 배포됨
-2. 프롬프트 수정 시 `prompts/` 모듈만 수정
-3. 타입 변경 시 `types.ts` 수정 후 모든 함수 확인
+1. 프론트엔드: `npm run build`로 `dist/` 생성 후 정적 호스팅에 배포
+2. Edge Functions: Supabase CLI로 `supabase functions deploy`
+3. 프롬프트 수정 시 `prompts/` 모듈만 수정
+4. 타입 변경 시 `_shared/types.ts` 수정 후 관련 함수 컴파일/런타임 확인
 
 ---
 

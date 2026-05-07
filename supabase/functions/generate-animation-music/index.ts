@@ -1,16 +1,20 @@
+// DEPRECATED: 현재 프론트엔드에서 호출하지 않음 (2026-03)
+// 삭제 전 다른 클라이언트 호출 여부 확인 필요
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders } from "../_shared/constants.ts";
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
 import { 
   buildAnimationMusicSystemPrompt,
   getAnimationMusicToolDefinition,
   type AnimationStoryPage
 } from "../_shared/prompts/index.ts";
 import type { MainCharacter, StoryTheme } from "../_shared/types.ts";
+import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const cors = handleCors(req);
+  if (cors) return cors;
 
   try {
     const { 
@@ -36,14 +40,15 @@ serve(async (req) => {
     );
 
     // Call OpenAI API with function calling for structured output
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
+      timeoutMs: 25_000,
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: "위 스토리북을 위한 애니메이션과 배경음악 메타데이터를 생성해주세요." }
@@ -73,15 +78,12 @@ serve(async (req) => {
     console.log("Total animation duration:", result.animationMetadata.totalDuration, "seconds");
     console.log("Music sections:", result.musicMetadata.sections.length);
 
-    return new Response(
-      JSON.stringify(result),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return successResponse(result);
   } catch (error) {
     console.error("Error in generate-animation-music function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate metadata" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate metadata",
+      500,
     );
   }
 });

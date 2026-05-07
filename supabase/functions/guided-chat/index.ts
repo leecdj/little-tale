@@ -1,6 +1,9 @@
+// DEPRECATED: 현재 프론트엔드에서 호출하지 않음 (2026-03)
+// 삭제 전 다른 클라이언트 호출 여부 확인 필요
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { 
-  getChatPhase,
+  DEFAULT_GUIDED_QUESTION_COUNT,
   type ChatPhase,
   type StoryTheme,
   type BookLanguage,
@@ -22,16 +25,13 @@ import {
   getPhaseForQuestion,
   type ChatState
 } from "../_shared/adaptiveChat.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const cors = handleCors(req);
+  if (cors) return cors;
 
   try {
     const { 
@@ -41,11 +41,16 @@ serve(async (req) => {
       bookLanguage,
       character,
       previousAnswers = [],
-      storyLevel = 'sprout'
+      storyLevel = 'sprout',
+      totalQuestions: totalQuestionsRaw,
     } = await req.json();
     
     const level = storyLevel as WriterLevel;
     const characterName = character?.name || '주인공';
+    const totalQ =
+      typeof totalQuestionsRaw === "number" && totalQuestionsRaw > 0
+        ? totalQuestionsRaw
+        : DEFAULT_GUIDED_QUESTION_COUNT;
     
     console.log(`[Guided Chat v2.0] Q${questionNumber}, Level: ${level}, Character: ${characterName}`);
     
@@ -54,8 +59,8 @@ serve(async (req) => {
       throw new Error("OPENAI_API_KEY is not configured");
     }
 
-    // Phase 결정
-    const phase: ChatPhase = getPhaseForQuestion(questionNumber);
+    // Phase 결정 (총 질문 수와 비례 — 동화책 페이지 수와 별개)
+    const phase: ChatPhase = getPhaseForQuestion(questionNumber, totalQ);
     
     // 이전 답변에서 관심사 추출
     const allAnswers = previousAnswers.map((a: { answer: string }) => a.answer).join(' ');
@@ -89,7 +94,8 @@ serve(async (req) => {
       usedIntents,
       usedPraises: [],
       consecutiveShortAnswers,
-      isStuck: analysis.isStuck
+      isStuck: analysis.isStuck,
+      totalQuestions: totalQ,
     };
     
     // 적응형 시스템 프롬프트 생성
@@ -172,14 +178,15 @@ ${interestReaction ? `관심사(${analysis.interests.join(', ')}) 반응 예시:
     }
 
     // OpenAI API 호출
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
+      timeoutMs: 25_000,
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "gpt-4o",
         messages,
         temperature: 0.95, // 더 높은 다양성
         max_completion_tokens: 300, // 짧은 응답 유도
@@ -200,25 +207,22 @@ ${interestReaction ? `관심사(${analysis.interests.join(', ')}) 반응 예시:
     
     console.log(`[Guided Chat v2.0] Response generated. Phase: ${phase}, Interests: ${[...detectedInterests, ...newInterests].join(', ')}`);
 
-    return new Response(
-      JSON.stringify({ 
-        aiResponse,
-        phase,
-        questionNumber,
-        detectedInterests: [...new Set([...detectedInterests, ...newInterests])],
-        adaptiveInfo: {
-          isStuck: analysis.isStuck,
-          consecutiveShortAnswers,
-          lastAnswerLength: lastAnswer.length
-        }
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return successResponse({
+      aiResponse,
+      phase,
+      questionNumber,
+      detectedInterests: [...new Set([...detectedInterests, ...newInterests])],
+      adaptiveInfo: {
+        isStuck: analysis.isStuck,
+        consecutiveShortAnswers,
+        lastAnswerLength: lastAnswer.length,
+      },
+    });
   } catch (error) {
     console.error("Error in guided-chat function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate chat response" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate chat response",
+      500,
     );
   }
 });

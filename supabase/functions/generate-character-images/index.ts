@@ -1,51 +1,151 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
-
-/**
- * Character Image Generation using Lovable AI Gateway (Gemini)
- * Based on the "프롬프트 천재 모드" character anchor system
- */
+import { corsHeaders } from "../_shared/constants.ts";
+import {
+  CHARACTER_IMAGE_STYLE_VARIANT_HINTS,
+  clampCharacterStyleVariantIndex,
+} from "../_shared/characterImageStyles.ts";
 
 interface CharacterInput {
   name: string;
   type: string;
-  traits: string[];
+  characterType?: string;
+  species?: string;
+  speciesKo?: string;
+  // NOTE: traits/ability는 스토리(20문답/페이지 생성)에서 사용하고,
+  // 캐릭터 이미지 생성(외형)에서는 사용하지 않습니다.
+  traits?: string[];
   ability?: string;
   customTypeDescription?: string;
+  signatureItem?: string;
+  accentColor?: string;
+}
+
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  maxRetries = 2,
+): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, init);
+      if (!RETRYABLE_STATUS.has(response.status) || attempt === maxRetries) {
+        return response;
+      }
+      const delayMs = 400 * 2 ** attempt + Math.floor(Math.random() * 250);
+      console.warn(`Retryable response ${response.status}. retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
+      await sleep(delayMs);
+    } catch (error) {
+      lastError = error;
+      if (attempt === maxRetries) {
+        throw error;
+      }
+      const delayMs = 400 * 2 ** attempt + Math.floor(Math.random() * 250);
+      console.warn(`Network error. retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
+      await sleep(delayMs);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Unknown fetch retry error");
 }
 
 function buildCharacterVisualPrompt(character: CharacterInput): string {
-  const typeLabel = character.customTypeDescription || 
-    (character.type === 'child' ? '어린이' :
-    character.type === 'rabbit' ? '토끼' :
-    character.type === 'cat' ? '고양이' :
-    character.type === 'dog' ? '강아지' :
-    character.type === 'fox' ? '여우' :
-    character.type === 'bear' ? '곰' :
-    character.type === 'lion' ? '사자' :
-    character.type === 'dinosaur' ? '공룡' :
-    character.type === 'fairy' ? '요정' : '마법사');
+  const customTypeText = character.customTypeDescription?.trim();
+  const isCustomWorld =
+    character.characterType === "custom" ||
+    (!!customTypeText && character.characterType !== "human" &&
+      character.characterType !== "animal" &&
+      character.characterType !== "fantasy");
 
-  const traitsText = character.traits.length > 0 
-    ? character.traits.join(', ') 
-    : '친근한, 사랑스러운';
+  if (isCustomWorld) {
+    const concept =
+      (character.speciesKo || character.species || customTypeText || "character").trim();
+    const signatureItem = character.signatureItem;
+    const accentColor = character.accentColor;
+    return `
+Children's picture book illustration of a main character.
 
-  const abilityText = character.ability 
-    ? `Special ability: ${character.ability}` 
-    : '';
+CUSTOM CHARACTER (user-defined — interpret freely, child-safe):
+- User concept: "${concept}"
+- Name: ${character.name}
+${signatureItem ? `- MUST INCLUDE EXACT ACCESSORY: ${signatureItem}` : ""}
+${accentColor ? `- MUST USE THIS MAIN COLOR: ${accentColor}` : ""}
+
+${customTypeText ? `- Full user wording (preserve intent): "${customTypeText}"` : ""}
+
+VISUAL NOTES:
+- Cute, friendly, approachable; one clear readable silhouette
+- Match the user's concept (ghost, robot, alien, cloud, object, mythical being, etc.) without horror or adult themes
+- Big sparkling eyes where appropriate; soft palette unless the concept needs a specific palette
+- Do NOT replace the concept with a generic animal or generic child unless the user asked for that
+
+STRICT:
+- Do NOT infer personality or backstory from traits not shown here
+- Full body, head-to-toe, centered; plain white background only
+- NO text, NO watermarks, NO UI
+`.trim();
+  }
+
+  const typeLabel = character.customTypeDescription ||
+    (character.type === 'child'
+      ? 'a young child with rosy cheeks and bright curious eyes'
+      : character.type === 'rabbit'
+      ? 'an anthropomorphic rabbit with long fluffy ears standing upright'
+      : character.type === 'cat'
+      ? 'an anthropomorphic cat with pointy ears, whiskers, standing upright'
+      : character.type === 'dog'
+      ? 'an anthropomorphic dog with floppy ears, wet nose, standing upright'
+      : character.type === 'fox'
+      ? 'an anthropomorphic fox with large triangular ears and fluffy tail'
+      : character.type === 'bear'
+      ? 'an anthropomorphic bear with round ears and chubby body'
+      : character.type === 'lion'
+      ? 'an anthropomorphic lion with small mane and round face'
+      : character.type === 'dinosaur'
+      ? 'a cute friendly baby dinosaur with small horns and chubby body'
+      : character.type === 'fairy'
+      ? 'a tiny fairy with delicate translucent wings and pointed ears'
+      : 'a young wizard wearing a tall pointed hat, long magical robe, holding a glowing wand');
+
+  const signatureItem =
+    (character as any)?.signatureItem ||
+    (character as any)?.signature_item ||
+    undefined;
+
+  const accentColor =
+    (character as any)?.accentColor ||
+    (character as any)?.accent_color ||
+    undefined;
+
+  const isCustomType = !!character.customTypeDescription;
 
   return `
 Children's picture book illustration of a main character.
 
 CHARACTER DETAILS:
 - Name: ${character.name}
-- Type: ${typeLabel}
-- Personality: ${traitsText}
-${abilityText}
+- Type: ${typeLabel}${isCustomType ? ' (custom user input)' : ''}
+${signatureItem ? `- MUST INCLUDE EXACT ACCESSORY: ${signatureItem}` : ''}
+${accentColor ? `- MUST USE THIS MAIN COLOR: ${accentColor}` : ''}
+
+USER INPUT PRIORITY (HIGHEST):
+${customTypeText ? `- Custom type text (lock this intent): "${customTypeText}"` : '- No custom type text provided'}
+${signatureItem ? `- Accessory text (lock this item): "${signatureItem}"` : '- No accessory text provided'}
+${accentColor ? `- Color text (lock this color): "${accentColor}"` : '- No color text provided'}
+
+VISUAL NOTES (STRICT):
+- Do NOT infer personality or backstory from text traits
+- Focus on a clear, iconic silhouette and simple shapes
+- If type/accessory/color is user-entered, preserve the wording and visual intent exactly
+- Never replace user-entered type/accessory with a similar but different item
+- Never omit user-entered accessory
+- Never weaken the selected accent color into a tiny detail; it must be clearly noticeable
 
 VISUAL ANCHOR (STRICT):
 - The character must have a distinctive, memorable appearance
@@ -54,130 +154,133 @@ VISUAL ANCHOR (STRICT):
 - Simple, clean background (solid pastel or subtle gradient)
 - Safe and appropriate for children ages 4-10
 - NO text, NO UI elements, NO watermarks
-- Square aspect ratio (1:1)
-- Cute 3D illustration style, children's storybook art
+- Full body character, head-to-toe visible, centered
+- Cute children's storybook character art (style varies per option)
 
 CONSISTENCY RULES:
 - This character will appear in a 20-page storybook
 - The design must be simple enough to replicate consistently
-- Include one signature item or feature that makes the character unique
+- The signature accessory must be clearly visible on the body
+- The selected main color must be visible in outfit/accessory as the dominant accent
+
+FINAL SELF-CHECK (must pass before generation):
+- Does the character visibly match the exact user-entered type description?
+- Is the exact accessory present and clearly visible?
+- Is the selected accent color clearly visible as a dominant accent?
+- If any answer is "no", regenerate internally until all are "yes".
 
 Generate a single, centered character portrait with minimal background.
 `.trim();
 }
 
-async function generateImageWithGemini(
+async function generateImageWithOpenAI(
   prompt: string,
   styleHint: string,
   apiKey: string
 ): Promise<string> {
-  const fullPrompt = `${prompt}\n\nStyle variation: ${styleHint}`;
+  const safeApiKey = (apiKey ?? "")
+    .trim()
+    // remove surrounding quotes (common when copy/pasting)
+    .replace(/^["']+|["']+$/g, "")
+    // remove control chars (newlines, tabs, etc.) that break Header ByteString
+    .replace(/[\u0000-\u001F\u007F]/g, "");
+
+  if (!safeApiKey) throw new Error("GEMINI_API_KEY is not configured");
+
+  const GLOBAL_RULES = `
+GLOBAL NON-NEGOTIABLE RULES (must follow exactly):
+1) CANVAS & POSE
+- Vertical portrait 1024x1792 (NOT square/landscape)
+- FULL BODY, head-to-toe, centered, upright standing (NOT rotated)
+- Feet near bottom edge, head near top edge; character fills ~80% of frame
+
+2) SINGLE SUBJECT
+- EXACTLY ONE character only (no duplicates, no repeated figures, no multiple versions)
+
+3) BACKGROUND
+- Simple white background only (plain white). No gradients, no patterns.
+- No objects/scenery; NO gradients, NO patterns, NO texture, NO grid
+- Background must always be pure white only (#FFFFFF)
+- NEVER use black, dark gray, navy, or any dark background color
+- No vignette, no studio backdrop, no spotlight background
+
+4) FORBIDDEN LAYOUT / EXTRAS
+- NO frame/border/panel/card/poster/template/UI layout
+- NO character sheet/turnaround/reference, NO color palette/swatches, NO charts/size guides
+- NO props, NO stickers, NO icons, NO decorations
+
+5) TEXT
+- NO writing: no letters, no numbers, no symbols, no watermarks, no signatures
+- NO Asian characters (no Korean/Japanese/Chinese text)
+
+6) CONSISTENCY
+- The character must match the CHARACTER description exactly
+- If background is not pure white, the result is invalid and must be regenerated
+`.trim();
+
+  // GLOBAL_RULES는 한 번만 전달 (중복 시 입력 토큰 낭비 + 모델 혼선 가능)
+  const fullPrompt = `
+${GLOBAL_RULES}
+
+CHARACTER (STRICT - do not change):
+${prompt}
+
+STYLE:
+${styleHint}
+`.trim();
   
-  console.log("Generating image with Gemini...");
-  console.log("Prompt preview:", fullPrompt.substring(0, 200));
-  
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-flash-image",
-      messages: [
-        {
+  console.log("Generating image with Gemini 2.5 Flash Image...");
+
+  const response = await fetchWithRetry(
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": safeApiKey,
+      },
+      body: JSON.stringify({
+        contents: [{
           role: "user",
-          content: fullPrompt
-        }
-      ],
-      modalities: ["image", "text"]
-    })
-  });
+          parts: [{ text: fullPrompt }],
+        }],
+      }),
+    }
+  );
 
   if (!response.ok) {
     const errorText = await response.text();
     console.error("Gemini API error:", response.status, errorText);
-    
-    if (response.status === 429) {
-      throw new Error("Rate limit exceeded");
-    }
-    if (response.status === 402) {
-      throw new Error("Payment required");
-    }
-    
-    throw new Error(`Failed to generate image: ${response.status}`);
+    if (response.status === 429) throw new Error("Rate limit exceeded");
+    if (response.status === 402) throw new Error("Payment required");
+    throw new Error(`Gemini API error: ${response.status}`);
   }
 
   const data = await response.json();
-  console.log("Gemini response structure:", JSON.stringify(data).substring(0, 500));
-  
-  // Gemini image model returns base64 image in different formats
-  const message = data.choices?.[0]?.message;
-  const content = message?.content;
-  let imageUrl: string | null = null;
-  
-  // Format 1: Content is an array of parts (standard Gemini format)
-  if (Array.isArray(content)) {
-    for (const part of content) {
-      if (part.type === 'image' && part.image_url?.url) {
-        imageUrl = part.image_url.url;
-        break;
-      }
-      // Gemini native format: inlineData
-      if (part.inline_data?.data) {
-        const mimeType = part.inline_data.mime_type || 'image/png';
-        imageUrl = `data:${mimeType};base64,${part.inline_data.data}`;
-        break;
-      }
-      // Alternative: inlineData with different casing
-      if (part.inlineData?.data) {
-        const mimeType = part.inlineData.mimeType || 'image/png';
-        imageUrl = `data:${mimeType};base64,${part.inlineData.data}`;
-        break;
-      }
-    }
-  }
-  
-  // Format 2: Images array at message level
-  if (!imageUrl) {
-    const images = message?.images;
-    if (Array.isArray(images) && images.length > 0) {
-      const firstImage = images[0];
-      imageUrl = firstImage?.image_url?.url || firstImage?.url;
-      if (imageUrl) {
-        console.log("Found image in message.images array");
-      }
-    }
-  }
-  
-  // Format 3: Direct candidates format from Gemini API
-  if (!imageUrl && data.candidates?.[0]?.content?.parts) {
-    for (const part of data.candidates[0].content.parts) {
-      if (part.inlineData?.data) {
-        const mimeType = part.inlineData.mimeType || 'image/png';
-        imageUrl = `data:${mimeType};base64,${part.inlineData.data}`;
-        break;
-      }
-    }
-  }
-  
-  // Format 4: OpenAI-compatible format with b64_json
-  if (!imageUrl && data.data?.[0]?.b64_json) {
-    imageUrl = `data:image/png;base64,${data.data[0].b64_json}`;
-  }
-  
-  // Format 5: OpenAI-compatible format with url
-  if (!imageUrl && data.data?.[0]?.url) {
-    imageUrl = data.data[0].url;
-  }
+  console.log("Gemini image response received");
 
-  if (!imageUrl) {
-    console.error("No image found in response:", JSON.stringify(data));
+  const parts = data?.candidates?.[0]?.content?.parts;
+  const inline =
+    Array.isArray(parts)
+      ? parts.find((p: any) => p?.inlineData?.data || p?.inline_data?.data || p?.inlineData?.mimeType || p?.inline_data?.mime_type)
+      : undefined;
+
+  const b64: string | undefined =
+    inline?.inlineData?.data ||
+    inline?.inline_data?.data;
+  const mime: string | undefined =
+    inline?.inlineData?.mimeType ||
+    inline?.inline_data?.mime_type ||
+    "image/png";
+
+  if (!b64 || typeof b64 !== "string") {
+    console.error("No inline image in Gemini response:", JSON.stringify(data).substring(0, 1200));
     throw new Error("No image generated");
   }
 
-  console.log("Image generated successfully, URL preview:", imageUrl.substring(0, 100));
-  return imageUrl;
+  const imageDataUrl = `data:${mime};base64,${b64}`;
+  console.log("Image generated successfully");
+  return imageDataUrl;
 }
 
 serve(async (req) => {
@@ -186,25 +289,22 @@ serve(async (req) => {
   }
 
   try {
-    const { characterDescription, character } = await req.json();
+    const { characterDescription, character, variantIndex } = await req.json();
     
     console.log("=== generate-character-images called ===");
     console.log("Has character data:", !!character);
     console.log("Has characterDescription:", !!characterDescription);
     
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) {
+      throw new Error("GEMINI_API_KEY is not configured");
     }
 
-    // Build the visual anchor prompt
     let visualPrompt: string;
     
     if (character) {
-      // New format with structured character data
       visualPrompt = buildCharacterVisualPrompt(character);
     } else if (characterDescription) {
-      // Legacy format with description string
       visualPrompt = `
 Children's picture book illustration.
 ${characterDescription}
@@ -215,77 +315,59 @@ Style: Cute 3D illustration, children's storybook art style
 - Simple clean background
 - Safe for children ages 4-10
 - NO text, NO watermarks
-- Square aspect ratio
+- Vertical portrait (head-to-toe). Plain background. One character only.
       `.trim();
     } else {
       throw new Error("Character data is required");
     }
 
-    // Generate 3 MECE style variations (mutually exclusive, collectively exhaustive)
-    const styleVariations = [
-      // 1. 3D Pixar/Disney 렌더링 스타일
-      "3D Pixar/Disney animation style: soft volumetric lighting, glossy reflective eyes with catchlights, smooth rounded forms with subtle subsurface scattering on skin, ambient occlusion shadows, soft depth of field background blur",
-      
-      // 2. 2D 플랫 일러스트 스타일  
-      "2D flat vector illustration style: clean geometric shapes, bold outline strokes, minimal shading with flat color fills, graphic design aesthetic, modern children's book illustration like Charley Harper or Mary Blair",
-      
-      // 3. 수채화 손그림 스타일
-      "Traditional watercolor hand-painted style: visible brush textures and paper grain, soft color bleeding at edges, organic imperfect lines, warm natural pigments, gentle wet-on-wet blending effects"
-    ];
+    const styleVariations = [...CHARACTER_IMAGE_STYLE_VARIANT_HINTS];
 
-    const imagePromises = styleVariations.map((style) =>
-      generateImageWithGemini(visualPrompt, style, LOVABLE_API_KEY)
+    // If a specific variantIndex is provided, generate only that one.
+    if (typeof variantIndex === "number") {
+      const idx = clampCharacterStyleVariantIndex(variantIndex);
+      const image = await generateImageWithOpenAI(visualPrompt, styleVariations[idx], GEMINI_API_KEY);
+      return new Response(
+        JSON.stringify({ image, index: idx }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
+      );
+    }
+
+    // Backward compatible: generate all 3 images (병렬 호출, 결과는 슬롯 0→1→2 순서로 처리)
+    const settled = await Promise.allSettled(
+      styleVariations.map((style) =>
+        generateImageWithOpenAI(visualPrompt, style, GEMINI_API_KEY)
+      ),
     );
 
-    // Generate one at a time to avoid rate limits
     const images: string[] = [];
-    for (const style of styleVariations) {
-      try {
-        const image = await generateImageWithGemini(visualPrompt, style, LOVABLE_API_KEY);
-        images.push(image);
-      } catch (err) {
-        console.error(`Failed to generate ${style}:`, err);
-        // If we have at least one image, continue
+    for (let i = 0; i < settled.length; i++) {
+      const r = settled[i];
+      if (r.status === "fulfilled") {
+        images.push(r.value);
+      } else {
+        console.error(`Failed to generate style variant ${i}:`, r.reason);
         if (images.length === 0) {
-          throw err;
+          throw r.reason instanceof Error ? r.reason : new Error(String(r.reason));
         }
       }
     }
-    
-    // Fill missing images if any failed
-    while (images.length < 3) {
-      images.push(images[0]);
-    }
-    
-    console.log(`Successfully generated ${images.length} images`);
 
+    while (images.length < 3) images.push(images[0]);
+
+    console.log(`Successfully generated ${images.length} images`);
     return new Response(
       JSON.stringify({ images }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
   } catch (error) {
     console.error("Error generating character images:", error);
-    
-    // Fallback to mock images for development
-    const mockImages = [
-      "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=400&fit=crop",
-      "https://images.unsplash.com/photo-1579187707643-35646d22b596?w=400&h=400&fit=crop",
-      "https://images.unsplash.com/photo-1580927752452-89d86da3fa0a?w=400&h=400&fit=crop",
-    ];
-
     return new Response(
-      JSON.stringify({ 
-        images: mockImages,
-        fallback: true,
-        error: error instanceof Error ? error.message : "Unknown error"
+      JSON.stringify({
+        error: error instanceof Error ? error.message : "Unknown error",
+        code: error instanceof Error ? error.message : "unknown_error"
       }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 200,
-      }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
     );
   }
 });

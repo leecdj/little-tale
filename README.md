@@ -16,7 +16,7 @@ npm run dev
 
 - **프론트엔드**: React + TypeScript + Vite
 - **스타일링**: Tailwind CSS + shadcn/ui
-- **백엔드**: Lovable Cloud (Supabase Edge Functions)
+- **백엔드**: Supabase (Edge Functions)
 - **AI**: Google Gemini, OpenAI GPT
 
 ## 📁 프로젝트 구조
@@ -63,12 +63,11 @@ supabase/functions/
 
 ## 🔑 환경변수
 
-Lovable Cloud에서 자동 관리:
+프론트엔드(Vite):
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (또는 프로젝트 설정에 맞는 공개 키)
 
 Edge Function용:
-- `LOVABLE_API_KEY` (자동)
 - `OPENAI_API_KEY` (선택, 애니메이션 음악 생성)
 
 ## 📚 문서
@@ -77,7 +76,16 @@ Edge Function용:
 
 ## 🚀 배포
 
-Lovable에서 Share → Publish 클릭
+프론트엔드와 Supabase Functions를 분리해서 배포합니다.
+
+### 프론트엔드(정적 사이트)
+- `npm run build`로 `dist/` 생성
+- Vercel/Netlify/Cloudflare Pages/GitHub Pages 등 정적 호스팅에 `dist/` 배포
+
+### Supabase Edge Functions
+- Supabase CLI로 배포:
+  - `supabase functions deploy`
+  - 필요한 시크릿/환경변수는 Supabase 프로젝트에 설정
 
 ## 📄 라이선스
 

@@ -6,6 +6,7 @@ interface ChatBubbleProps {
   isAI?: boolean;
   className?: string;
   characterName?: string;
+  characterImageUrl?: string;
   showPraise?: boolean;
 }
 
@@ -14,6 +15,7 @@ export const ChatBubble = ({
   isAI = false,
   className,
   characterName,
+  characterImageUrl,
   showPraise = false,
 }: ChatBubbleProps) => {
   const displayName = isAI ? "Little Tale" : characterName;
@@ -67,9 +69,20 @@ export const ChatBubble = ({
 
       {/* User avatar */}
       {!isAI && (
-        <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-peach/20 to-lilac/20 flex items-center justify-center">
-          <span className="text-base">✨</span>
-        </div>
+        characterImageUrl ? (
+          <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-border/50 bg-white shadow-sm">
+            <img
+              src={characterImageUrl}
+              alt={characterName || "캐릭터"}
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          </div>
+        ) : (
+          <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-peach/20 to-lilac/20 flex items-center justify-center">
+            <span className="text-base">✨</span>
+          </div>
+        )
       )}
     </div>
   );

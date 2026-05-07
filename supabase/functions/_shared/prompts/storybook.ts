@@ -15,11 +15,33 @@ import type {
   StoryBible
 } from "../types.ts";
 import { 
-  LEVEL_SPECS, 
-  buildImagePromptRules, 
+  LEVEL_SPECS,
+  buildImagePromptRules,
   buildSafetyRules,
-  buildPersonalityGuide 
+  buildPersonalityGuide,
+  getLevelGuide
 } from "./core.ts";
+import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
+
+/** generate-story-pages storyText — 레벨 공통 금지 (한국어 기준, 타 언어는 동일 원칙 적용) */
+function getStoryTextCommonProhibitions(lang: BookLanguage): string {
+  const nonKo =
+    lang !== "ko"
+      ? `
+### 다른 언어로 쓸 때
+- 아래 숫자·금지 규칙을 해당 언어의 그림책 문체로 그대로 반영할 것 (문장 수·비유·인과 허용 여부는 레벨과 동일).
+`
+      : "";
+
+  return `
+### 공통 절대 금지 (storyText)
+- 아이 답변·채팅에 나온 문장을 그대로 복사·인용하지 말 것 (방향·소재만 재창작)
+- mustInclude에 적힌 말을 붙여넣기처럼 넣지 말 것 — 동화 문체로 자연스럽게 녹일 것
+- 그림(sceneDescription)이 이미 보여 주는 장면을 storyText에서 길게 반복 설명하지 말 것
+- 교훈·주제를 직접 말하지 말 것 (예: "루비는 용기가 중요하다는 것을 배웠어요" 금지)
+- 한 페이지 storyText에 4문장 이상 금지
+${nonKo}`.trim();
+}
 
 // ====================================================================
 // 📊 SPREAD STRUCTURE TEMPLATES
@@ -27,7 +49,7 @@ import {
 
 export const SPROUT_SPREADS = `
 ═══════════════════════════════════════════════
-24페이지 구조 (10개 스토리 스프레드)
+20페이지 구조 (10개 스토리 스프레드)
 ═══════════════════════════════════════════════
 
 [Spread 1] 커버 (p1-2) - 주인공 + 테마, 흥미 유발
@@ -37,16 +59,14 @@ export const SPROUT_SPREADS = `
 [Spread 5] 사건 (p9-10) - 모험의 부름, 놀람/흥분 (갈등 10%)
 [Spread 6] 전개 1 (p11-12) - 첫 발걸음, 신남/기대 (갈등 5%)
 [Spread 7] 전개 2 (p13-14) - 친구 만남, 설렘/호기심 (갈등 5%)
-[Spread 8] 전개 3 (p15-16) - 함께 탐험, 기쁨/즐거움 (갈등 0%)
-[Spread 9] 갈등 (p17-18) - 작은 문제, 걱정(약간만!) (갈등 30%)
-[Spread 10] 해결 (p19-20) - 함께 해결, 집중/노력 (갈등 50%→0%)
-[Spread 11] 기쁨 (p21-22) - 성공과 축하, 기쁨/자랑스러움 (갈등 0%)
-[Spread 12] 결말 (p23-24) - 따뜻한 마무리, 평화/만족 (갈등 0%)
+[Spread 8] 갈등 (p15-16) - 작은 문제, 걱정(약간만!) (갈등 30%)
+[Spread 9] 해결 (p17-18) - 함께 해결, 집중/노력 (갈등 50%→0%)
+[Spread 10] 결말 (p19-20) - 성공과 축하, 따뜻한 마무리 (갈등 0%)
 `;
 
 export const STRONG_SPREADS = `
 ═══════════════════════════════════════════════
-24페이지 구조 (5막 구조, 10개 스토리 스프레드)
+20페이지 구조 (5막 구조, 10개 스토리 스프레드)
 ═══════════════════════════════════════════════
 
 [Spread 1] 커버 (p1-2) - 주인공 + 테마 + 복선
@@ -66,84 +86,128 @@ ACT 3 - 중간점: 발견과 도전
 
 ACT 4 - 갈등: 진짜 도전
 [Spread 9] 큰 문제 (p17-18) - 도덕적 딜레마, 선택 (갈등 70%)
-[Spread 10] 내적 갈등과 결심 (p19-20) - 깨달음과 결단 (갈등 80%→50%)
 
 ACT 5 - 클라이맥스와 결말
-[Spread 11] 클라이맥스 (p21-22) - 최대 노력, 극복 (갈등 100%→0%)
-[Spread 12] 새로운 시작 (p23-24) - 변화된 일상, 성장 확인 (갈등 0%)
+[Spread 10] 해결과 새로운 시작 (p19-20) - 클라이맥스, 극복, 변화된 일상 (갈등 100%→0%)
 `;
 
 // ====================================================================
 // 📝 WRITING RULES
 // ====================================================================
 
-function getWritingRules(level: WriterLevel): string {
+function getWritingRules(level: WriterLevel, bookLanguage: BookLanguage): string {
   const spec = LEVEL_SPECS[level];
-  
-  if (level === 'sprout') {
+  const common = getStoryTextCommonProhibitions(bookLanguage);
+
+  if (level === "sprout") {
     return `
-## ✍️ 작문 규칙 (4-6세 특화)
+## ✍️ storyText 규칙 — 새싹 sprout (4-6세, 전조작기)
+목표: 한국 베스트셀러 그림책 수준의 문체. Q&A 답변은 소재로만 쓰고, 실제 글귀는 작가가 새로 써야 함.
 
-### 문장 구조
-- 문장당: ${spec.sentence.len}
-- 페이지당: ${spec.sentence.count} (총 ${spec.sentence.words})
-- 절대 3문장 이상 금지
-- 단순 문장: "주어 + 동사 + 목적어"
-- 복문 금지, 연결어미 최소화
+### 문장·분량 (엄수)
+- 페이지당 **1-2문장**만 (3문장 이상 절대 금지)
+- 문장당 **5-8단어** 호흡 — 짧고 끊어지는 리듬
+- 각 페이지는 **독립적인 한 장면** — 이전 페이지 사건 재서술 금지
 
-### 예시
-✅ "토리는 숲으로 갔어요."
-✅ "나무가 반짝반짝 빛났어요."
-❌ "토리는 반짝이는 나무를 보고 신기해하면서 숲으로 갔어요." (너무 김!)
+### 핵심 문체 원칙 — 한 줄 장면 + 여운
+- 첫 문장: 장면의 핵심 동작 또는 시각 (짧고 선명하게)
+- 둘째 문장(있을 때): 의성어·의태어 또는 짧은 감탄·색·소리 — 여운으로 끊기
+- 예: "포포가 손을 들었어요. / 반짝, 빛이 났어요."
+- 예: "바람이 불었어요. / 꽃잎이 훨훨 날아갔어요."
+- 예: "둘이서 손을 잡았어요. / 꼭, 꼭."
 
-### 어휘 수준
-사용 가능:
-- 동사: 가다, 오다, 보다, 듣다, 먹다, 자다, 웃다, 뛰다, 놀다, 찾다
-- 형용사: 예쁘다, 크다, 작다, 빠르다, 느리다, 맛있다, 재미있다
-- 명사: 친구, 엄마, 아빠, 집, 나무, 꽃, 하늘, 별
+### 의성어·의태어 (매 페이지 필수)
+- **매 페이지 최소 1개** 포함
+- 장면에 맞는 소리·움직임으로 선택:
+  - 움직임: 폴짝, 깡충, 살금살금, 사뿐사뿐, 훨훨, 데굴데굴
+  - 소리: 반짝, 쨍그랑, 살랑살랑, 쏴아, 뚝뚝, 콩콩
+  - 촉감·느낌: 보들보들, 차갑게, 따뜻하게, 꼭
+- 의성어는 짧게 단독으로 쓰거나 문장 앞·뒤에 붙이기
 
-### 의성어/의태어 (필수!)
-- 반짝반짝, 통통, 깡충깡충, 두근두근
-- 바스락바스락, 폭신폭신, 말랑말랑
-- 매 2-3페이지마다 1개 이상 사용
+### 감정은 행동·색·소리로만
+- ❌ "포포는 기뻤어요." (감정 직접 서술 금지)
+- ✅ "포포가 폴짝 뛰어올랐어요." (행동으로 표현)
+- ✅ "볼이 빨개졌어요." (신체로 표현)
+- ✅ "와!" (짧은 감탄으로 표현)
 
-### 반복 패턴 (매우 중요!)
-- "○○는 ~했어요" 구조 3-4번 반복
-- "그리고", "그런데" 연결
-- 리듬감 부여
-`;
+### 이 레벨에서 금지
+- 비유 ("마치 ~처럼") 금지
+- 인과 설명 ("~해서 ~했어요") 금지
+- 복문·긴 접속 ("~하면서", "~하기 때문에") 금지
+- 교훈·주제 직접 서술 ("용기가 중요하다는 것을 배웠어요") 금지
+- 이미지가 보여주는 장면을 텍스트에서 길게 반복 설명 금지
+
+### Q&A 답변 활용 방식 (CRITICAL)
+- 아이 답변은 **소재·방향의 씨앗**. 문장 그대로 쓰지 말 것
+- ❌ "포포는 꽃을 만들었어요. 고양이가 너무 좋아했어요." (답변 나열)
+- ✅ "포포가 손을 들자, 꽃이 폴짝 피어났어요. / 고양이가 두 눈을 크게 떴어요." (재창작)
+
+### 베스트셀러 그림책 문체 예시 (참고)
+✅ p.5 도입: "포포가 당근 밭을 걸어갔어요. / 바람이 살랑살랑 불었어요."
+✅ p.9 사건: "반짝! 파란 빛이 내려왔어요. / 포포 손 위에 별이 앉았어요."
+✅ p.15 갈등: "바람이 휙 불었어요. / 꽃잎이 훨훨 날아가려 했어요."
+✅ p.17 해결: "둘이서 손을 꼭 잡았어요. / 빛이 두 배로 커졌어요."
+✅ p.20 결말: "포포가 꽃 한 송이를 들었어요. / 집으로, 폴짝폴짝."
+
+### 참고 요약 (LEVEL_SPECS)
+- 문장: ${spec.sentence.len} / 페이지: ${spec.sentence.count}
+
+${common}
+`.trim();
   }
 
   return `
-## ✍️ 작문 규칙 (6-8세 특화)
+## ✍️ storyText 규칙 — 튼튼 strong (6-8세, 구체적 조작기 초기)
+목표: 한국 베스트셀러 그림책 수준의 문체. Q&A 답변은 소재로만 쓰고, 실제 글귀는 작가가 새로 써야 함.
 
-### 문장 구조
-- 문장당: ${spec.sentence.len}
-- 페이지당: ${spec.sentence.count} (총 ${spec.sentence.words})
-- 단순문 + 복문 혼합
-- 연결어미: "~하면서", "~했기 때문에", "~했지만"
-- 인과관계 명확히
+### 문장·분량 (엄수)
+- 페이지당 **2-3문장**만 (4문장 이상 절대 금지)
+- 문장당 **10-15단어** 호흡
+- 각 페이지는 **독립적인 한 장면** — 이전 페이지 사건 재서술 금지
 
-### 예시
-✅ "토리는 숲속을 걷다가 반짝이는 빛을 발견했어요."
-✅ "나뭇잎이 바스락거리는 소리가 마치 누군가 속삭이는 것 같았어요."
-✅ "토리는 무섭기도 했지만, 용기를 내어 계속 걸었어요."
+### 핵심 문체 원칙 — 장면 + 감정 행동 + 질문/전환
+- 첫 문장: 장면의 핵심 상황 (원인·변화)
+- 둘째 문장: 감정을 행동·신체·주변으로 (직접 감정 단어 최소화)
+- 셋째 문장(있을 때): 짧은 비유 1개 또는 장면 여운
+- 예: "루비가 꽃을 만지자, 꽃잎이 빛을 냈어요. / 손끝이 간질간질했어요. / 마치 꽃이 루비를 알아보는 것처럼요."
 
-### 어휘 수준
-- 동사: 탐험하다, 발견하다, 결심하다, 도전하다, 극복하다, 깨닫다
-- 형용사: 신비로운, 마법 같은, 용감한, 특별한, 소중한, 당당한
-- 명사: 모험, 용기, 우정, 꿈, 비밀, 마법, 도전, 경험, 성장
+### 감정은 행동·신체·주변 반응으로
+- ❌ "루비는 기뻤어요. 신이 났어요." (감정 나열 금지)
+- ✅ "루비 발걸음이 빨라졌어요." (행동)
+- ✅ "손끝이 살짝 떨렸어요." (신체)
+- ✅ "나뭇잎들이 바스락 소리를 냈어요." (주변 반응)
 
-### 심리 묘사
-- 내적 독백: "토리는 생각했어요. '~'"
-- 감정 인과: "~했기 때문에 ~했어요"
-- 복합 감정: "기쁘면서도 슬펐어요"
+### 인과·전개
+- 원인-결과 연결 허용: "~했더니, ~했어요", "~하자, ~했지요"
+- 하지만/그런데 같은 **전환어 1회** 허용 (갈등 구간에서만)
 
-### 비유와 상징 (허용)
-✅ "토리의 마음이 따뜻한 햇살 같았어요"
-✅ "시간이 거북이처럼 천천히 갔어요"
-❌ "인생은 여행과 같아요" (추상적 비유 금지)
-`;
+### 비유
+- **페이지당 짧은 비유 1개까지** 허용 ("마치 ~처럼")
+- 추상적 인생비유·격언 금지
+
+### 금지
+- 교훈·주제 직접 서술 ("용기가 중요하다는 것을 배웠어요") 금지
+- 이미지가 보여주는 장면을 텍스트에서 길게 반복 설명 금지
+- 감정만 나열 ("기뻤어요. 좋았어요.") 금지
+
+### Q&A 답변 활용 방식 (CRITICAL)
+- 아이 답변은 **소재·방향의 씨앗**. 문장 그대로 쓰지 말 것
+- ❌ "루비는 친구와 같이 주문을 외웠어요. 꽃이 더 예뻐졌어요." (답변 나열)
+- ✅ "루비와 고양이가 손을 맞잡자, 빛이 두 배로 커졌어요. / 꽃잎 하나하나가 별처럼 빛났어요." (재창작)
+
+### 베스트셀러 그림책 문체 예시 (참고)
+✅ p.5: "루비가 아침에 눈을 떴어요. / 창밖 나뭇잎이 살랑살랑 흔들렸지요. / 오늘은 뭔가 특별한 날 같았어요."
+✅ p.15: "바람이 갑자기 세게 불었어요. / 루비 손끝이 차가워졌어요. / 꽃잎들이 흩어지려 했어요."
+✅ p.20: "루비가 다리 위에 섰어요. / 발걸음이 조금씩 가벼워졌어요. / 마치 처음부터 이 다리가 루비 것이었던 것처럼요."
+
+### 나쁜 예 (한국어)
+❌ "루비는 기뻤어요. 꽃이 예뻤어요." (감정·상태만 나열)
+
+### 참고 요약 (LEVEL_SPECS)
+- 문장: ${spec.sentence.len} / 페이지: ${spec.sentence.count}
+
+${common}
+`.trim();
 }
 
 // ====================================================================
@@ -169,7 +233,8 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     language,
     finalTitle,
     outline20,
-    factPack
+    factPack,
+    storyBible,
   } = context;
   
   const spec = LEVEL_SPECS[level];
@@ -196,6 +261,10 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     appearance.accessories?.join(', ')
   ].filter(Boolean).join(', ');
 
+  const storyBibleAnchor =
+    storyBible?.characterAnchor?.visualDescription?.trim() || "";
+  const effectiveCharacterAnchor = storyBibleAnchor || characterAnchor;
+
   // Build outline section
   const outlineSection = outline20 ? `
 ## 📝 OUTLINE20 [MUST FOLLOW EXACTLY]
@@ -211,10 +280,11 @@ ${outline20.map(p =>
   const mustIncludeSection = factPack?.mustInclude ? `
 ## 🎯 MUST INCLUDE [CRITICAL - From Child's Answers]
 
-These specific details from the child's imagination MUST appear in the story:
+These ideas from the child's choices MUST appear in the story (woven in picture-book prose):
 ${factPack.mustInclude.map((item, i) => `${i + 1}. "${item}"`).join('\n')}
 
-⚠️ If any of these are missing, the story fails quality check.
+⚠️ If the *ideas* are missing, the story fails quality check.
+⚠️ Do NOT paste the child's wording verbatim — rewrite in level-appropriate storyText (see WRITING RULES).
 ` : '';
 
   // Build factPack context
@@ -228,17 +298,64 @@ ${factPack.mustInclude.map((item, i) => `${i + 1}. "${item}"`).join('\n')}
 ${factPack.magicalRule ? `- Magic Rule: ${factPack.magicalRule}` : ''}
 ` : '';
 
-  const writingRules = getWritingRules(level);
+  const storyBibleSection = storyBible ? `
+## 📘 STORY BIBLE [HIGHEST PRIORITY FOR CONSISTENCY]
+
+- Character visual anchor (EN): ${storyBible.characterAnchor.visualDescription}
+- Personality anchor: ${storyBible.characterAnchor.personality}
+- Traits: ${(storyBible.characterAnchor.traits || []).join(', ') || 'N/A'}
+${storyBible.characterAnchor.ability ? `- Ability: ${storyBible.characterAnchor.ability}` : ''}
+${storyBible.characterAnchor.abilityArc ? `
+- Ability Arc:
+  - Discovery: ${storyBible.characterAnchor.abilityArc.discovery}
+  - Practice: ${storyBible.characterAnchor.abilityArc.practice}
+  - Mastery: ${storyBible.characterAnchor.abilityArc.mastery}` : ''}
+
+Hard rule:
+- If Story Bible conflicts with guessed/default description, ALWAYS follow Story Bible.
+` : '';
+
+  const writingRules = getWritingRules(level, language);
+  const levelGuide = getLevelGuide(level);
   const safetyRules = buildSafetyRules(level);
   const personalityGuide = buildPersonalityGuide(character);
+  const worldContext = buildWorldBuildingPromptBlock(character, theme);
+
+  const abilityArcRules = character.ability ? `
+${'═'.repeat(60)}
+## ⚡ ABILITY ARC RULES [CRITICAL]
+${'═'.repeat(60)}
+
+The protagonist has a special ability: "${character.ability}".
+
+You MUST implement a 3-step ability arc across the 20 pages:
+1) Discovery (early): Introduce the ability naturally (around pages 3-6).
+2) Practice (middle): Use the ability in 1-2 small stakes moments (around pages 7-14).
+   - Include one small mistake/overshoot and a correction (child-safe).
+3) Mastery (climax): The ability MUST be the key to solving the main problem (pages 15-17).
+
+Hard constraints:
+- The ability must be explicitly mentioned in storyText at least 3 times total (Discovery/Practice/Mastery).
+- If Outline20 includes an "⚡ abilityMoment" for a page, you MUST reflect it on that page.
+` : '';
 
   return `# Little Tale Story Generator v4.0
 
 ${'═'.repeat(60)}
-## MISSION
+## MISSION — 당신은 한국 그림책 전문 작가입니다
 ${'═'.repeat(60)}
 
-Generate a 20-page children's storybook that EXACTLY follows the provided outline.
+${level === "sprout" ? `당신은 **《달님 안녕》(하야시 아키코), 《구름빵》(백희나), 《강아지 똥》(권정생)** 스타일의 한국 그림책 작가입니다.
+이 작가들의 특징: 한 페이지에 1-2문장, 의성어·의태어로 장면을 살리기, 감정을 행동으로만 표현, 짧고 끊어지는 리듬.` : `당신은 **《마음의 집》(김희경), 《나는 강물처럼 말해요》(조던 스콧 저/김지은 역), 《100층짜리 집》 시리즈** 스타일의 한국 그림책 작가입니다.
+이 작가들의 특징: 2-3문장으로 원인-결과 흐름 표현, 짧은 비유 1개로 여운 남기기, 내면 변화를 행동·신체로 보여주기.`}
+
+**아이의 Q&A 답변은 줄거리 힌트일 뿐입니다.**
+답변에서 아이디어(소재·방향·인물)만 가져오고, 실제 글귀는 작가로서 새로 써야 합니다:
+- 답변을 그대로 복사하거나 이어붙이지 말 것
+- 각 페이지를 독립된 그림책 장면으로 재창작할 것
+- 문장은 짧고, 이미지가 살아나고, 읽을 때 리듬이 느껴져야 함
+
+아래 outline과 요구사항을 정확히 따르면서, 위 작가들 수준의 그림책 글귀를 씁니다.
 
 | Requirement | Value |
 |-------------|-------|
@@ -253,7 +370,7 @@ ${'═'.repeat(60)}
 ${'═'.repeat(60)}
 
 \`\`\`
-${characterAnchor}
+${effectiveCharacterAnchor}
 \`\`\`
 
 Character Details:
@@ -262,7 +379,13 @@ Character Details:
 - Dream: ${character.dream}
 ${character.ability ? `- ⭐ Special Ability: ${character.ability} (MUST be key to solving climax on pp.15-17)` : ''}
 
+${worldContext}
+
 ${personalityGuide}
+
+${abilityArcRules}
+
+${storyBibleSection}
 
 ${'═'.repeat(60)}
 ## GLOBAL STYLE KIT [COPY TO ALL IMAGE PROMPTS]
@@ -275,6 +398,9 @@ Palette: ${STYLE_KIT.palette}
 Lighting: ${STYLE_KIT.lighting}
 Composition: ${STYLE_KIT.composition}
 
+Scene style unity (CRITICAL):
+${STYLE_KIT.sceneStyleUnity}
+
 NEGATIVE: ${STYLE_KIT.negative}
 \`\`\`
 
@@ -283,6 +409,12 @@ ${outlineSection}
 ${mustIncludeSection}
 
 ${factPackSection}
+
+${'═'.repeat(60)}
+## LEVEL GUIDE — 이 레벨의 문체 DNA
+${'═'.repeat(60)}
+
+${levelGuide}
 
 ${'═'.repeat(60)}
 ## WRITING RULES
@@ -300,7 +432,7 @@ Every sceneDescription MUST follow this EXACT structure:
 
 \`\`\`
 [CHARACTER - COPY EXACTLY FROM ANCHOR]
-${characterAnchor}
+${effectiveCharacterAnchor}
 
 [EMOTION]
 {emotion from outline: peaceful/curious/excited/etc}
@@ -314,6 +446,9 @@ ${characterAnchor}
 [STYLE - COPY EXACTLY]
 ${STYLE_KIT.base}
 
+Scene style unity (CRITICAL):
+${STYLE_KIT.sceneStyleUnity}
+
 [NEGATIVE - COPY EXACTLY]
 ${STYLE_KIT.negative}
 \`\`\`
@@ -324,12 +459,16 @@ ${'═'.repeat(60)}
 
 Before output, verify:
 ✅ Exactly 20 pages?
-✅ All mustInclude items appear in story?
+✅ mustInclude *ideas* woven in (not copy-pasted child sentences)?
+✅ storyText matches level: sprout = 1-2 short sentences + onomatopoeia per page; strong = 2-3 sentences, cause-effect OK, max one short metaphor per page?
+✅ No page with 4+ storyText sentences; no verbatim chat quotes; no moral spelled out?
 ✅ Outline beats followed exactly?
 ✅ Character visual IDENTICAL in all sceneDescriptions?
 ✅ Ability used in climax (pp.15-17)?
+✅ Ability discovery + practice + mastery implemented (if ability exists)?
 ✅ All content child-safe?
-✅ sceneDescriptions in English, storyText in ${langInfo.name}?`;
+✅ sceneDescriptions in English, storyText in ${langInfo.name}?
+✅ World & cast rules respected (human vs animal vs fantasy vs custom) for every named or visible character?`;
 }
 
 // ====================================================================

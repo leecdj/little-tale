@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Package, Mail, CheckCircle2, Plus } from "lucide-react";
-import bookMockup from "@/assets/book-mockup.jpg";
+import { Progress } from "@/components/ui/progress";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText } from "lucide-react";
+import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { toEdgeCharacterPayload, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 // Each page must be a forwardRef component for react-pageflip
@@ -23,92 +25,149 @@ const BookPage = forwardRef<HTMLDivElement, {
   page: { number: number; content: string; imageUrl?: string; isGeneratingImage?: boolean };
   totalPages: number;
 }>(({ page, totalPages }, ref) => (
-  <div ref={ref} className="book-page">
-    <div className="h-full flex flex-col bg-gradient-to-br from-amber-50 via-white to-amber-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 p-4 sm:p-6 md:p-8 relative overflow-hidden">
-      {/* Book spine effect */}
-      <div className="absolute left-0 top-0 bottom-0 w-3 bg-gradient-to-r from-amber-200/30 to-transparent dark:from-gray-700/30" />
+  <div ref={ref} className="book-page h-full">
+    <div
+      className="h-full flex flex-col bg-gradient-to-br from-amber-50 via-white to-amber-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 relative overflow-hidden rounded-lg border border-black/[0.06] dark:border-white/[0.08]
+      shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]"
+    >
+      <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
 
-      {/* Illustration */}
-      <div className="flex-1 flex items-center justify-center mb-3 sm:mb-4">
-        <div className="w-full aspect-[4/3] bg-gradient-to-br from-lilac/15 via-sky/15 to-mint/15 rounded-lg flex items-center justify-center overflow-hidden border border-muted-foreground/10">
+      {/* 상단 ~60% 삽화 */}
+      <div className="flex-[6] min-h-0 flex flex-col justify-center px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
+        <div className="w-full h-full min-h-0 max-h-full rounded-md bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center overflow-hidden border border-muted-foreground/10 shadow-inner">
           {page.isGeneratingImage ? (
-            <div className="flex flex-col items-center gap-2">
-              <div className="w-6 h-6 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
-              <p className="text-muted-foreground/60 text-xs font-serif">이미지 생성 중...</p>
+            <div className="flex flex-col items-center gap-2 py-8">
+              <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+              <p className="text-muted-foreground/70 text-sm font-serif">이미지 생성 중...</p>
             </div>
           ) : page.imageUrl ? (
             <img
               src={page.imageUrl}
               alt={`페이지 ${page.number} 삽화`}
-              className="w-full h-full object-cover rounded-lg"
+              className="w-full h-full object-contain"
             />
           ) : (
-            <p className="text-muted-foreground/50 text-xs font-serif">🎨</p>
+            <p className="text-muted-foreground/45 text-2xl font-serif py-12">🎨</p>
           )}
         </div>
       </div>
 
-      {/* Text */}
-      <div className="flex-shrink-0">
-        <p className="text-xs sm:text-sm md:text-base leading-relaxed text-foreground/85 font-serif text-center">
-          {page.content}
-        </p>
-      </div>
-
-      {/* Page number */}
-      <div className="mt-3 text-center flex-shrink-0">
-        <span className="text-[10px] sm:text-xs text-muted-foreground/60 font-serif">
-          {page.number} / {totalPages}
-        </span>
+      {/* 하단 ~40% 본문 (20px+) */}
+      <div className="flex-[4] min-h-0 flex flex-col justify-between px-3 sm:px-5 pb-2 pt-1">
+        <div className="flex-1 min-h-0 flex items-center justify-center overflow-y-auto">
+          <p className="text-[20px] sm:text-[21px] leading-[1.7] text-foreground/90 font-serif text-center break-keep px-1">
+            {page.content}
+          </p>
+        </div>
+        <div className="flex-shrink-0 text-center pt-2 pb-1">
+          <span className="text-[11px] sm:text-xs text-muted-foreground/55 font-serif tracking-wide">
+            {page.number} / {totalPages}
+          </span>
+        </div>
       </div>
     </div>
   </div>
 ));
 BookPage.displayName = "BookPage";
 
+function pickPortraitDataUrlFromPayload(payload: Record<string, unknown> | null | undefined): string | undefined {
+  if (!payload) return undefined;
+  const vb = payload.visualAnchorBible as { visualAnchor?: { selectedImageUrl?: string } } | undefined;
+  const u = vb?.visualAnchor?.selectedImageUrl;
+  if (typeof u === "string" && u.startsWith("data:")) return u;
+  const cc = payload.customCharacter as { avatarImageUrl?: string } | undefined;
+  const av = cc?.avatarImageUrl;
+  if (typeof av === "string" && av.startsWith("data:")) return av;
+  return undefined;
+}
+
+function stripDataUrlFromVisualBibleClone(vb: unknown): unknown {
+  if (!vb || typeof vb !== "object") return vb;
+  const b = vb as Record<string, unknown>;
+  const va = b.visualAnchor as Record<string, unknown> | undefined;
+  if (!va || typeof va !== "object") return vb;
+  const u = va.selectedImageUrl;
+  if (typeof u === "string" && u.startsWith("data:")) {
+    return {
+      ...b,
+      visualAnchor: { ...va, selectedImageUrl: "" },
+    };
+  }
+  return vb;
+}
+
+function hasVisualAnchorDescription(v: unknown): boolean {
+  return !!(
+    v &&
+    typeof v === "object" &&
+    typeof (v as { visualAnchor?: { description?: string } }).visualAnchor?.description === "string" &&
+    String((v as { visualAnchor?: { description?: string } }).visualAnchor?.description).trim().length > 0
+  );
+}
+
 // Cover page
 const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string }>(
   ({ title, author }, ref) => (
-    <div ref={ref} className="book-page" data-density="hard">
-      <div className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent" />
-        <div className="relative text-center space-y-4 sm:space-y-6">
-          <div className="text-4xl sm:text-5xl">📖</div>
-          <h2 className="text-lg sm:text-2xl md:text-3xl font-bold text-foreground font-serif leading-tight">
+    <div ref={ref} className="book-page h-full" data-density="hard">
+      <div
+        className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative rounded-lg border border-black/[0.06] dark:border-white/[0.08]
+        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)]"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent rounded-lg" />
+        <div className="relative text-center space-y-5 sm:space-y-7 px-2">
+          <div className="text-5xl sm:text-6xl">📖</div>
+          <h2 className="text-xl sm:text-3xl md:text-4xl font-bold text-foreground font-serif leading-snug">
             {title}
           </h2>
-          <div className="w-16 h-0.5 bg-primary/30 mx-auto" />
-          <p className="text-sm sm:text-base text-muted-foreground font-serif">
-            {author}
-          </p>
+          <div className="w-20 h-0.5 bg-primary/35 mx-auto" />
+          <p className="text-base sm:text-lg text-muted-foreground font-serif">{author}</p>
         </div>
       </div>
     </div>
-  )
+  ),
 );
 CoverPage.displayName = "CoverPage";
 
 // Back cover
 const BackCover = forwardRef<HTMLDivElement, { title: string }>(
   ({ title }, ref) => (
-    <div ref={ref} className="book-page" data-density="hard">
-      <div className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-mint/20 via-sky/20 to-lilac/20 p-6 sm:p-10">
-        <div className="text-center space-y-4">
-          <div className="text-3xl sm:text-4xl">✨</div>
-          <h3 className="text-base sm:text-lg font-bold text-foreground font-serif">{title}</h3>
-          <p className="text-xs sm:text-sm text-muted-foreground font-serif">— 끝 —</p>
+    <div ref={ref} className="book-page h-full" data-density="hard">
+      <div
+        className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-mint/20 via-sky/20 to-lilac/20 p-6 sm:p-10 rounded-lg border border-black/[0.06] dark:border-white/[0.08]
+        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)]"
+      >
+        <div className="text-center space-y-5">
+          <div className="text-4xl sm:text-5xl">✨</div>
+          <h3 className="text-lg sm:text-xl font-bold text-foreground font-serif">{title}</h3>
+          <p className="text-sm text-muted-foreground font-serif">— 끝 —</p>
         </div>
       </div>
     </div>
-  )
+  ),
 );
 BackCover.displayName = "BackCover";
+
+const IMAGE_GEN_CONCURRENCY = 3;
+/** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값) */
+const IMAGE_GEN_MAX_RETRIES = 2;
+const IMAGE_RETRY_DELAY_MS = 400;
+
+type StoryPageRow = {
+  number: number;
+  content: string;
+  imagePrompt?: string;
+  imageUrl?: string;
+  isGeneratingImage?: boolean;
+};
 
 const PreviewStory = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const flipBookRef = useRef<any>(null);
+  // react-pageflip has incomplete type definitions — minimal interface for the methods we use
+  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void } } | null>(null);
+  const isMountedRef = useRef(true);
+  const imageRequestControllersRef = useRef<AbortController[]>([]);
 
   const [currentPage, setCurrentPage] = useState(0);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -116,15 +175,27 @@ const PreviewStory = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
   const [authorName, setAuthorName] = useState("어린 작가");
-  const [storyPages, setStoryPages] = useState<Array<{
-    number: number;
-    content: string;
-    imagePrompt?: string;
-    imageUrl?: string;
-    isGeneratingImage?: boolean;
-  }>>([]);
+  const [storyPages, setStoryPages] = useState<StoryPageRow[]>([]);
+  /** 삽화 배치 생성 진행 (병렬 풀 + 재시도) */
+  const [imageGenStats, setImageGenStats] = useState<{
+    status: "idle" | "running" | "done";
+    total: number;
+    succeeded: number;
+    failed: number;
+  }>({ status: "idle", total: 0, succeeded: 0, failed: 0 });
   const [characterName, setCharacterName] = useState("");
-  const [storyData, setStoryData] = useState<any>(null);
+  const [storyData, setStoryData] = useState<StoryCreationData | null>(null);
+  /** 이미지 요청 시점에 React state(storyData)가 아직 비어 있을 수 있어, 파싱 직후 동기로 채움 */
+  const storyPayloadRef = useRef<StoryCreationData | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      imageRequestControllersRef.current.forEach((controller) => controller.abort());
+      imageRequestControllersRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -135,7 +206,9 @@ const PreviewStory = () => {
     
     if (storedStoryData) {
       try {
-        setStoryData(JSON.parse(storedStoryData));
+        const parsed = JSON.parse(storedStoryData);
+        storyPayloadRef.current = parsed;
+        setStoryData(parsed);
       } catch (error) {
         console.error("Error loading story data:", error);
       }
@@ -154,7 +227,7 @@ const PreviewStory = () => {
       try {
         const storybook = JSON.parse(storedStorybook);
         setStoryTitle(storybook.title || "나만의 동화책");
-        const pages = storybook.pages.map((page: any) => ({
+        const pages = storybook.pages.map((page: { pageNumber: number; content: string; imagePrompt?: string }) => ({
           number: page.pageNumber,
           content: page.content,
           imagePrompt: page.imagePrompt,
@@ -185,50 +258,152 @@ const PreviewStory = () => {
     }
   }, [toast]);
 
-  const generateAllImages = async (pages: typeof storyPages) => {
-    for (let i = 0; i < pages.length; i++) {
-      const page = pages[i];
-      if (page.imagePrompt && !page.imageUrl) {
-        await generateImageForPage(page.number, page.imagePrompt);
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-    }
-  };
+  /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
+  const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
+    const payload = storyPayloadRef.current ?? storyData;
+    const anchor = payload?.visualAnchorBible;
+    const summaryBible = payload?.storyBible;
+    const rawImageBible = hasVisualAnchorDescription(anchor)
+      ? anchor
+      : hasVisualAnchorDescription(summaryBible)
+        ? summaryBible
+        : anchor ?? summaryBible;
+    const imageStoryBible = rawImageBible != null
+      ? stripDataUrlFromVisualBibleClone(rawImageBible)
+      : undefined;
+    const referenceImageDataUrl = pickPortraitDataUrlFromPayload(payload);
 
-  const generateImageForPage = async (pageNumber: number, imagePrompt: string) => {
-    setStoryPages(prev => prev.map(p => 
-      p.number === pageNumber ? { ...p, isGeneratingImage: true } : p
-    ));
-
+    const controller = new AbortController();
+    imageRequestControllersRef.current.push(controller);
     try {
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-page-image`,
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
         {
           method: "POST",
+          signal: controller.signal,
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
           },
           body: JSON.stringify({
-            imagePrompt,
-            characterName: characterName || "주인공"
+            type: "page",
+            pageNumber,
+            pageSceneDescription: imagePrompt,
+            character:
+              toEdgeCharacterPayload(
+                payload?.character,
+                payload?.customCharacter,
+              ) ?? payload?.character ?? undefined,
+            theme: typeof payload?.theme === "string" ? payload.theme : "adventure",
+            storyBible: imageStoryBible || undefined,
+            visualAnchorBible: imageStoryBible || undefined,
+            referenceImageDataUrl,
           }),
-        }
+        },
       );
-
-      if (!response.ok) throw new Error("Failed to generate image");
+      if (!response.ok) {
+        let detail = "";
+        try {
+          const errBody = await response.json();
+          detail = typeof errBody?.error === "string" ? errBody.error : "";
+        } catch {
+          /* ignore */
+        }
+        throw new Error(detail || `HTTP ${response.status}`);
+      }
 
       const data = await response.json();
-      setStoryPages(prev => prev.map(p => 
-        p.number === pageNumber 
-          ? { ...p, imageUrl: data.imageUrl, isGeneratingImage: false }
-          : p
-      ));
-    } catch (error) {
-      console.error(`Error generating image for page ${pageNumber}:`, error);
-      setStoryPages(prev => prev.map(p => 
-        p.number === pageNumber ? { ...p, isGeneratingImage: false } : p
-      ));
+      const url = data?.imageUrl;
+      if (typeof url !== "string" || url.length < 4) {
+        throw new Error("이미지 URL이 올바르지 않아요");
+      }
+      return url;
+    } finally {
+      imageRequestControllersRef.current = imageRequestControllersRef.current.filter((c) => c !== controller);
+    }
+  }, [storyData]);
+
+  const generateAllImages = async (pages: StoryPageRow[]) => {
+    const targets = pages.filter((p) => p.imagePrompt && !p.imageUrl);
+    if (targets.length === 0) return;
+
+    setImageGenStats({
+      status: "running",
+      total: targets.length,
+      succeeded: 0,
+      failed: 0,
+    });
+
+    let nextIndex = 0;
+    let succeeded = 0;
+    let failed = 0;
+
+    const processNext = async () => {
+      while (isMountedRef.current) {
+        const i = nextIndex++;
+        if (i >= targets.length) break;
+
+        const page = targets[i]!;
+        const { number: pageNumber, imagePrompt } = page;
+        if (!imagePrompt) continue;
+
+        setStoryPages((prev) =>
+          prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
+        );
+
+        let ok = false;
+        for (let attempt = 0; attempt <= IMAGE_GEN_MAX_RETRIES; attempt++) {
+          if (!isMountedRef.current) return;
+          if (attempt > 0) {
+            await new Promise((r) => setTimeout(r, IMAGE_RETRY_DELAY_MS));
+          }
+          try {
+            const imageUrl = await fetchPageImageOnce(pageNumber, imagePrompt);
+            if (!isMountedRef.current) return;
+            setStoryPages((prev) =>
+              prev.map((p) =>
+                p.number === pageNumber ? { ...p, imageUrl, isGeneratingImage: false } : p,
+              ),
+            );
+            succeeded += 1;
+            setImageGenStats((prev) => ({
+              ...prev,
+              succeeded: prev.succeeded + 1,
+            }));
+            ok = true;
+            break;
+          } catch (error) {
+            console.error(`Page ${pageNumber} image attempt ${attempt + 1}:`, error);
+          }
+        }
+
+        if (!ok && isMountedRef.current) {
+          setStoryPages((prev) =>
+            prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: false } : p)),
+          );
+          failed += 1;
+          setImageGenStats((prev) => ({
+            ...prev,
+            failed: prev.failed + 1,
+          }));
+        }
+      }
+    };
+
+    await Promise.all(
+      Array.from({ length: IMAGE_GEN_CONCURRENCY }, () => processNext()),
+    );
+
+    if (!isMountedRef.current) return;
+
+    setImageGenStats((prev) => ({ ...prev, status: "done" }));
+
+    if (failed > 0) {
+      toast({
+        title: "일부 삽화를 건너뛰었어요",
+        description: `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 생성됐어요.`,
+        variant: failed === targets.length ? "destructive" : "default",
+      });
     }
   };
 
@@ -247,8 +422,9 @@ const PreviewStory = () => {
     setIsEditDialogOpen(false);
   };
 
-  const handleSaveToDatabase = async (profileId: string) => {
-    if (!storyData) {
+  const handleSaveToDatabase = async () => {
+    const profileId = localStorage.getItem('anon_child_profile_id');
+    if (!storyData || !profileId) {
       toast({ title: "저장 실패", description: "필요한 데이터가 없습니다.", variant: "destructive" });
       return;
     }
@@ -267,9 +443,9 @@ const PreviewStory = () => {
         cover_image_url: storyPages[0]?.imageUrl || null,
       });
       if (error) throw error;
-      toast({ title: "✨ 동화책이 저장되었습니다!", description: "대시보드에서 언제든지 다시 볼 수 있어요." });
+      toast({ title: "✨ 동화책이 저장되었습니다!", description: "내 서재에서 언제든지 다시 볼 수 있어요." });
       setShowSaveModal(false);
-      setTimeout(() => navigate('/dashboard'), 1500);
+      setTimeout(() => navigate('/my-library'), 1500);
     } catch (error) {
       console.error("Error saving story:", error);
       toast({ title: "저장 실패", description: "다시 시도해주세요.", variant: "destructive" });
@@ -280,7 +456,7 @@ const PreviewStory = () => {
 
   const handleSaveClick = () => setShowSaveModal(true);
 
-  const handleFlip = useCallback((e: any) => {
+  const handleFlip = useCallback((e: { data: number }) => {
     setCurrentPage(e.data);
   }, []);
 
@@ -290,9 +466,57 @@ const PreviewStory = () => {
   // Total pages = cover + story pages + back cover
   const totalBookPages = storyPages.length + 2;
 
-  // Responsive book dimensions
-  const bookWidth = isMobile ? 300 : 500;
-  const bookHeight = isMobile ? 420 : 650;
+  const [hasPaidDigital, setHasPaidDigital] = useState(
+    () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
+  );
+
+  useEffect(() => {
+    const sync = () => setHasPaidDigital(sessionStorage.getItem("hasPaid") === "true");
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
+
+  /** 펼침 너비 95vw·최대 1200px, 페이지 높이 ≥ 75vh (모바일은 한 장씩) */
+  const [flipDims, setFlipDims] = useState(() => {
+    if (typeof window === "undefined") return { pageW: 400, pageH: 560 };
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const maxSpread = Math.min(Math.round(vw * 0.95), 1200);
+    const pageH = Math.max(Math.round(vh * 0.75), 440);
+    if (vw < 768) {
+      return { pageW: maxSpread, pageH };
+    }
+    const gutter = 8;
+    const pageW = Math.max(Math.round((maxSpread - gutter) / 2), 280);
+    return { pageW, pageH };
+  });
+
+  useEffect(() => {
+    const measure = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const maxSpread = Math.min(Math.round(vw * 0.95), 1200);
+      const pageH = Math.max(Math.round(vh * 0.75), 440);
+      if (isMobile) {
+        setFlipDims({ pageW: maxSpread, pageH });
+      } else {
+        const gutter = 8;
+        const pageW = Math.max(Math.round((maxSpread - gutter) / 2), 280);
+        setFlipDims({ pageW, pageH });
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [isMobile]);
+
+  const bookWidth = flipDims.pageW;
+  const bookHeight = flipDims.pageH;
 
   return (
     <div className="min-h-screen bg-background">
@@ -314,49 +538,49 @@ const PreviewStory = () => {
         </div>
       </header>
 
-      {/* Story Preview */}
-      <main className="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+      {/* Story Preview — 책 펼침 최대 1200px (= 양면 합 95vw 이하) */}
+      <main className="w-full max-w-[min(100%,1280px)] mx-auto px-[2.5vw] sm:px-4 py-6 sm:py-10">
           {/* Title */}
-          <div className="text-center mb-6">
-            <p className="text-sm text-muted-foreground">
+          <div className="text-center mb-6 sm:mb-8">
+            <p className="text-sm sm:text-base text-muted-foreground">
               {authorName}의 이야기
             </p>
           </div>
 
           {/* FlipBook */}
-          <div className="flex flex-col items-center">
-            {/* Book shadow */}
-            <div className="relative">
-              <div
-                className="absolute inset-0 rounded-xl blur-2xl opacity-20 bg-foreground/30 translate-y-4"
-                style={{ width: bookWidth, height: bookHeight }}
-              />
-
+          <div className="flex flex-col items-center w-full">
+            <div
+              className="relative mx-auto rounded-xl"
+              style={{
+                maxWidth: "min(95vw, 1200px)",
+                filter: "drop-shadow(0 22px 40px rgba(0,0,0,0.18)) drop-shadow(0 8px 16px rgba(0,0,0,0.08))",
+              }}
+            >
               {storyPages.length > 0 && (
                 // @ts-ignore - react-pageflip types are incomplete
                 <HTMLFlipBook
                   ref={flipBookRef}
                   width={bookWidth}
                   height={bookHeight}
-                  size="stretch"
-                  minWidth={280}
-                  maxWidth={600}
-                  minHeight={400}
-                  maxHeight={750}
+                  size="fixed"
+                  minWidth={isMobile ? 260 : 260}
+                  maxWidth={bookWidth}
+                  minHeight={Math.min(bookHeight, 440)}
+                  maxHeight={bookHeight}
                   showCover={true}
                   mobileScrollSupport={true}
                   onFlip={handleFlip}
-                  className="shadow-2xl rounded-xl"
+                  className="rounded-xl"
                   style={{}}
                   startPage={0}
                   drawShadow={true}
-                  flippingTime={800}
+                  flippingTime={780}
                   usePortrait={isMobile}
                   startZIndex={0}
-                  autoSize={true}
-                  maxShadowOpacity={0.5}
+                  autoSize={false}
+                  maxShadowOpacity={0.45}
                   useMouseEvents={true}
-                  swipeDistance={30}
+                  swipeDistance={28}
                   clickEventForward={true}
                   showPageCorners={true}
                   disableFlipByClick={false}
@@ -404,6 +628,50 @@ const PreviewStory = () => {
               </Button>
             </div>
 
+            {/* 삽화 배치 진행 (최대 3병렬 · 재시도 포함) */}
+            {(imageGenStats.status === "running" || imageGenStats.status === "done") &&
+              imageGenStats.total > 0 && (
+                <div className="w-full max-w-md mx-auto mt-5 px-1 space-y-2">
+                  <Progress
+                    value={
+                      imageGenStats.total > 0
+                        ? Math.round(
+                            ((imageGenStats.succeeded + imageGenStats.failed) / imageGenStats.total) * 100,
+                          )
+                        : 0
+                    }
+                    className="h-2 bg-muted/50"
+                  />
+                  <p className="text-xs text-center text-muted-foreground">
+                    {imageGenStats.status === "running" ? (
+                      <>
+                        삽화 생성 중{" "}
+                        <span className="font-medium text-foreground">
+                          {imageGenStats.succeeded + imageGenStats.failed} / {imageGenStats.total}
+                        </span>{" "}
+                        처리 · 성공{" "}
+                        <span className="font-medium text-foreground">{imageGenStats.succeeded}</span>장
+                        {imageGenStats.failed > 0 && (
+                          <> · 건너뜀 {imageGenStats.failed}장</>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        삽화 생성 완료 · 성공{" "}
+                        <span className="font-medium text-foreground">{imageGenStats.succeeded}</span>/
+                        {imageGenStats.total}장
+                        {imageGenStats.failed > 0 && (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            ({imageGenStats.failed}장 건너뜀)
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </p>
+                </div>
+              )}
+
             {/* Mobile hint */}
             {isMobile && (
               <p className="text-xs text-muted-foreground/50 mt-2 animate-fade-in">
@@ -414,39 +682,57 @@ const PreviewStory = () => {
 
           {/* Completion Section */}
           <div className="mt-10 space-y-5">
-            {/* Book order card */}
-            <div className="bg-card rounded-xl border border-border/60  overflow-hidden">
+            {/* Digital PDF — 결제 완료 시 재결제 버튼 대신 이메일 안내 */}
+            <div className="bg-card rounded-xl border border-border/60 overflow-hidden">
               <div className="flex items-center gap-4 p-5">
-                <img
-                  src={bookMockup}
-                  alt="실물 동화책"
-                  className="w-20 h-20 object-contain rounded-xl flex-shrink-0"
-                  loading="lazy"
-                  width={80}
-                  height={80}
-                />
+                <div className="w-20 h-20 rounded-xl bg-primary/10 border border-border/50 flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-9 h-9 text-primary" aria-hidden />
+                </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-foreground text-base mb-1">실물 책으로 만들기</h3>
-                  <p className="text-xs text-muted-foreground mb-2">하드커버 · 20페이지 · 풀컬러 인쇄</p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Package className="w-3 h-3" /> 무료 배송
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-3 h-3" /> PDF 포함
-                    </span>
-                  </div>
+                  <h3 className="font-bold text-foreground text-base mb-1">
+                    {hasPaidDigital ? "디지털 동화책 발송 안내" : "디지털 동화책 PDF 받기"}
+                  </h3>
+                  {hasPaidDigital ? (
+                    <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
+                      <p>
+                        웹뷰 링크와 PDF 파일이 이메일로 전송됩니다. (5~10분 소요)
+                      </p>
+                      <p className="text-xs sm:text-sm">
+                        이메일이 오지 않으면 스팸함을 확인해 주세요.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        맞춤 삽화가 담긴 PDF · 결제 후 이메일로 링크 발송
+                      </p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Mail className="w-3 h-3" /> 이메일 발송
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Download className="w-3 h-3" /> 다운로드
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
-              <div className="px-5 pb-5">
-                <Button
-                  size="lg"
-                  onClick={() => navigate("/checkout")}
-                  className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
-                >
-                  ₩29,900 주문하기
-                </Button>
-              </div>
+              {!hasPaidDigital && (
+                <div className="px-5 pb-5">
+                  <Button
+                    size="lg"
+                    onClick={() =>
+                      navigate("/checkout", {
+                        state: { selectedProduct: DIGITAL_STORY_PRODUCT },
+                      })
+                    }
+                    className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+                  >
+                    ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()} 주문하기
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Goods upsell */}
@@ -481,6 +767,24 @@ const PreviewStory = () => {
             </div>
           </div>
       </main>
+
+      {/* Save to Library Dialog */}
+      <Dialog open={showSaveModal} onOpenChange={setShowSaveModal}>
+        <DialogContent className="sm:max-w-[360px]">
+          <DialogHeader>
+            <DialogTitle>내 서재에 저장할까요?</DialogTitle>
+            <DialogDescription>
+              "{storyTitle}" 동화책을 내 서재에 저장합니다. 언제든지 다시 볼 수 있어요.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSaveModal(false)}>취소</Button>
+            <Button onClick={handleSaveToDatabase} disabled={isSaving}>
+              {isSaving ? "저장 중..." : "저장하기"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>

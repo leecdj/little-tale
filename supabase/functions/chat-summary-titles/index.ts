@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders, LANGUAGE_CONFIG } from "../_shared/constants.ts";
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
 import type { WriterLevel, StoryTheme, BookLanguage, MainCharacter } from "../_shared/types.ts";
 import { 
   buildSummarySystemPrompt, 
@@ -8,6 +9,12 @@ import {
   LEVEL_SPECS,
   type SummaryPromptContext 
 } from "../_shared/prompts/index.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import {
+  chatSummaryTitlesBodySchema,
+  jsonBadRequest,
+  responseFromZodError,
+} from "../_shared/validateRequestBody.ts";
 
 /**
  * Enhanced Chat Summary + FactPack + Outline20 Generator v4.1
@@ -18,19 +25,26 @@ import {
  * - 타입 통합 (_shared/types.ts)
  */
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const cors = handleCors(req);
+  if (cors) return cors;
 
   try {
-    const { 
-      theme,
-      bookLanguage,
-      character,
-      allAnswers,
-      storyLevel = 'sprout'
-    } = await req.json();
-    
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return jsonBadRequest("body: Invalid JSON", [
+        { path: "body", message: "Request body must be valid JSON" },
+      ]);
+    }
+
+    const parsedBody = chatSummaryTitlesBodySchema.safeParse(raw);
+    if (!parsedBody.success) {
+      return responseFromZodError(parsedBody.error);
+    }
+
+    const { theme, bookLanguage, character, allAnswers, storyLevel } = parsedBody.data;
+
     console.log("=== Enhanced Summary Generator v4.1 ===");
     console.log("Theme:", theme, "Language:", bookLanguage, "Level:", storyLevel);
     console.log("Answers count:", allAnswers.length);
@@ -66,14 +80,15 @@ serve(async (req) => {
 
     console.log(`Using ${spec.label} (${spec.age}) level specs`);
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
+      timeoutMs: 45_000,
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `위 Q&A 대화를 분석하여 FactPack, Outline20, 제목 3개를 생성해주세요. mustInclude에는 아이가 실제로 말한 구체적인 내용 5개를 포함하세요.` }
@@ -114,15 +129,12 @@ serve(async (req) => {
     console.log("Outline20:", result.outline20?.length || 0, "pages");
     console.log("Consistency:", JSON.stringify(result.consistencyChecks));
 
-    return new Response(
-      JSON.stringify(enhancedResult),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return successResponse(enhancedResult);
   } catch (error) {
     console.error("Error in chat-summary-titles function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate summary and titles" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate summary and titles",
+      500,
     );
   }
 });

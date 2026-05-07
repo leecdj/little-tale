@@ -9,11 +9,12 @@ import { TopNav } from '@/components/TopNav';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
+import { GUIDED_STORY_QUESTION_COUNT } from '@/lib/storyConstants';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   BookOpen, Plus, Trash2, Clock, CheckCircle2,
-  ChevronRight, MoreVertical, Play, Package
+  MoreVertical, Play, Package
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -183,14 +184,14 @@ const MyLibrary = () => {
                         </span>
                         <span className="text-muted-foreground/30">•</span>
                         <span className="text-xs text-muted-foreground">
-                          {story.currentQuestion}/{20} 질문
+                          {story.currentQuestion}/{GUIDED_STORY_QUESTION_COUNT} 질문
                         </span>
                       </div>
                       {/* Progress bar */}
                       <div className="mt-2 h-1.5 bg-muted/40 rounded-full overflow-hidden">
                         <div
                           className="h-full bg-gradient-to-r from-primary to-peach rounded-full transition-all"
-                          style={{ width: `${Math.round((story.currentQuestion / 20) * 100)}%` }}
+                          style={{ width: `${Math.round((story.currentQuestion / GUIDED_STORY_QUESTION_COUNT) * 100)}%` }}
                         />
                       </div>
                     </div>

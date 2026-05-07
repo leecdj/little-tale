@@ -81,8 +81,8 @@ export const StoryDetailsCard = ({
           <Label className="text-sm font-semibold text-foreground">📚 이야기 레벨</Label>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { id: 'sprout', emoji: '🌱', name: '새싹', age: '4-6세', desc: '짧고 쉬운 질문으로 천천히' },
-              { id: 'strong', emoji: '🌟', name: '튼튼', age: '6-8세', desc: '복잡한 이야기도 척척' },
+              { id: 'sprout', emoji: '🌱', name: '새싹', age: '4-6세', desc: '짧고 쉬운 문장 + 선택 버튼 중심' },
+              { id: 'strong', emoji: '🌟', name: '튼튼', age: '6-8세', desc: '조금 긴 문장 + 생각 질문 중심' },
             ].map((lv) => (
               <button
                 key={lv.id}
@@ -91,7 +91,7 @@ export const StoryDetailsCard = ({
                 className={cn(
                   "relative p-4 rounded-xl border border-border/60 text-left transition-all touch-target active:scale-[0.97]",
                   localLevel === lv.id
-                    ? "bg-primary/8 shadow-sm ring-1 ring-primary/20"
+                    ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
                     : "bg-card"
                 )}
               >
@@ -110,45 +110,6 @@ export const StoryDetailsCard = ({
             ))}
           </div>
 
-          {/* Level Comparison Table */}
-          <div className="mt-3 rounded-xl border border-border/60 overflow-hidden text-xs">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-muted/40">
-                  <th className="py-2 px-3 text-left font-semibold text-muted-foreground">비교</th>
-                  <th className="py-2 px-3 text-center font-semibold text-foreground">🌱 새싹</th>
-                  <th className="py-2 px-3 text-center font-semibold text-foreground">🌟 튼튼</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                <tr>
-                  <td className="py-2 px-3 text-muted-foreground">대상 연령</td>
-                  <td className="py-2 px-3 text-center text-foreground">4~6세</td>
-                  <td className="py-2 px-3 text-center text-foreground">6~8세</td>
-                </tr>
-                <tr className="bg-muted/10">
-                  <td className="py-2 px-3 text-muted-foreground">질문 방식</td>
-                  <td className="py-2 px-3 text-center text-foreground">뭐야? 어디야?</td>
-                  <td className="py-2 px-3 text-center text-foreground">왜? 어떻게?</td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 text-muted-foreground">이야기 구조</td>
-                  <td className="py-2 px-3 text-center text-foreground">단순하고 따뜻한 전개</td>
-                  <td className="py-2 px-3 text-center text-foreground">기승전결 + 성장</td>
-                </tr>
-                <tr className="bg-muted/10">
-                  <td className="py-2 px-3 text-muted-foreground">갈등 수준</td>
-                  <td className="py-2 px-3 text-center text-foreground">가벼운 곤란</td>
-                  <td className="py-2 px-3 text-center text-foreground">선택과 극복</td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 text-muted-foreground">어휘</td>
-                  <td className="py-2 px-3 text-center text-foreground">쉬운 단어 위주</td>
-                  <td className="py-2 px-3 text-center text-foreground">다양한 표현</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
         </div>
 
         <div className="border-t border-border/50" />
@@ -165,7 +126,7 @@ export const StoryDetailsCard = ({
                 className={cn(
                   "flex flex-col items-center p-3 rounded-xl border border-border/60 transition-all touch-target active:scale-[0.97]",
                   localTheme === t.value
-                    ? "bg-primary/8 shadow-sm ring-1 ring-primary/20"
+                    ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
                     : "bg-card"
                 )}
               >
@@ -192,7 +153,7 @@ export const StoryDetailsCard = ({
                 className={cn(
                   "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border/60 transition-all text-sm touch-target active:scale-[0.97]",
                   localLanguage === lang.value
-                    ? "bg-primary/8 shadow-sm ring-1 ring-primary/15"
+                    ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
                     : "bg-card"
                 )}
               >

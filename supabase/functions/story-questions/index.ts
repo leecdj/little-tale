@@ -1,7 +1,23 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders } from "../_shared/constants.ts";
-import { getChatPhase } from "../_shared/types.ts";
-import { buildQuestionSystemPrompt, type QuestionPromptContext } from "../_shared/prompts/index.ts";
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
+import { getChatPhase, DEFAULT_GUIDED_QUESTION_COUNT } from "../_shared/types.ts";
+import {
+  buildQuestionSystemPrompt,
+  buildQuestionUserSupplements,
+  type QuestionPromptContext,
+} from "../_shared/prompts/index.ts";
+import {
+  buildRetryInstruction,
+  extractKeywordsFromAnswer,
+  validateGeneratedStoryQuestion,
+} from "../_shared/storyQuestionValidation.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import {
+  jsonBadRequest,
+  responseFromZodError,
+  storyQuestionsBodySchema,
+} from "../_shared/validateRequestBody.ts";
 
 /**
  * Story Questions Generator v4.1
@@ -13,23 +29,40 @@ import { buildQuestionSystemPrompt, type QuestionPromptContext } from "../_share
  */
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const cors = handleCors(req);
+  if (cors) return cors;
 
   try {
-    const { 
-      previousAnswers = [], 
-      currentQuestionNumber, 
-      totalQuestions, 
-      character, 
-      storyTitle, 
-      storyTheme, 
-      storyLevel = 'sprout' 
-    } = await req.json();
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return jsonBadRequest("body: Invalid JSON", [
+        { path: "body", message: "Request body must be valid JSON" },
+      ]);
+    }
 
-    const currentPhase = getChatPhase(currentQuestionNumber);
-    console.log(`=== Question ${currentQuestionNumber}/${totalQuestions} | Phase ${currentPhase} | Level ${storyLevel} ===`);
+    const parsedBody = storyQuestionsBodySchema.safeParse(raw);
+    if (!parsedBody.success) {
+      return responseFromZodError(parsedBody.error);
+    }
+
+    const {
+      previousAnswers,
+      currentQuestionNumber,
+      totalQuestions,
+      character,
+      storyTitle,
+      storyTheme,
+      storyLevel,
+    } = parsedBody.data;
+
+    const totalQ =
+      typeof totalQuestions === "number" && totalQuestions > 0
+        ? totalQuestions
+        : DEFAULT_GUIDED_QUESTION_COUNT;
+    const currentPhase = getChatPhase(currentQuestionNumber, totalQ);
+    console.log(`=== Question ${currentQuestionNumber}/${totalQ} | Phase ${currentPhase} | Level ${storyLevel} ===`);
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
@@ -37,6 +70,7 @@ serve(async (req) => {
     }
 
     const isFirstQuestion = currentQuestionNumber === 1;
+    const isLastQuestion = currentQuestionNumber === totalQ;
 
     // Build prompt context
     const promptContext: QuestionPromptContext = {
@@ -44,41 +78,102 @@ serve(async (req) => {
       level: storyLevel,
       theme: storyTheme || 'adventure',
       currentQuestionNumber,
-      totalQuestions,
+      totalQuestions: totalQ,
       currentPhase,
       previousAnswers,
       storyTitle,
-      isFirstQuestion
+      isFirstQuestion,
+      isLastQuestion,
     };
 
     // Build system prompt using the module
     const systemPrompt = buildQuestionSystemPrompt(promptContext);
+    const formatPrompt = isLastQuestion
+      ? storyLevel === "sprout"
+        ? "지금은 **마지막 질문**이야. 이야기 안에 머물러서 주인공의 **마지막 행동 장면**을 물어봐. 새로운 모험·인물·장소 없이 따뜻한 마무리만. **장면 1문장 + 마지막 행동 질문 1문장** (총 2문장, 물음표 1번, ①② 금지). '제일 좋았던 게 뭐야?', '어떤 기분이었어?' 같은 회고 질문 절대 금지."
+        : "지금은 **마지막 질문**이야. 이야기 안에 머물러서 주인공의 **마지막 행동 장면**을 물어봐. 새로운 모험·인물·장소 없이 따뜻한 마무리만. **장면 2문장 + 마지막 행동 질문 1문장** (총 3문장, 물음표 1번, ①② 금지). 현실 회고·교훈 총정리 질문 절대 금지."
+      : storyLevel === "sprout"
+        ? "지금 아이에게 보일 응답을 작성해줘. **장면 1문장 + 열린 질문 1문장** (총 2문장, 물음표 1번, ①② 금지)."
+        : "지금 아이에게 보일 응답을 작성해줘. **장면 2문장 + 열린 질문 1문장** (총 3문장, 물음표 1번, ①② 금지).";
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: "위에서 설명한 3단계 구조(스토리 이어가기 + 칭찬/감정 + 다음 질문)로 지금 아이에게 할 다음 응답을 만들어줘. 규칙 설명은 하지 말고, 바로 응답만 작성해." },
-        ],
-        temperature: 0.8,
-        max_completion_tokens: 250,
-      }),
+    const lastAnswer =
+      Array.isArray(previousAnswers) && previousAnswers.length > 0
+        ? String(previousAnswers[previousAnswers.length - 1]?.answer ?? "")
+        : "";
+    const keywords = extractKeywordsFromAnswer(lastAnswer);
+    const supplements = buildQuestionUserSupplements({
+      level: storyLevel,
+      theme: storyTheme || "adventure",
+      currentPhase,
+      currentQuestionNumber,
+      totalQuestions: totalQ,
+      isFirstQuestion,
+      isLastQuestion,
+      keywords,
     });
+    const baseUserContent = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("OpenAI API error (story-questions):", response.status, errorText);
-      throw new Error(`OpenAI API error: ${response.status}`);
+    let question = "";
+    let lastValidationReasons: string[] = [];
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const userContent =
+        attempt === 1
+          ? baseUserContent
+          : `${baseUserContent}\n\n${buildRetryInstruction(lastValidationReasons)}`;
+
+      const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        timeoutMs: 30_000,
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userContent },
+          ],
+          temperature: attempt === 1 ? 0.8 : 0.65,
+          max_completion_tokens: 350,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("OpenAI API error (story-questions):", response.status, errorText);
+        throw new Error(`OpenAI API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const candidate = data.choices?.[0]?.message?.content?.trim();
+
+      if (!candidate) {
+        throw new Error("No question generated by OpenAI");
+      }
+
+      const validation = validateGeneratedStoryQuestion({
+        text: candidate,
+        keywords,
+        isFirstQuestion,
+        isLastQuestion,
+        phase: currentPhase,
+        lastAnswerPlain: lastAnswer,
+        level: storyLevel,
+      });
+
+      if (validation.ok || attempt === 2) {
+        question = candidate;
+        if (!validation.ok) {
+          console.warn("story-questions: validation failed after retry", validation.reasons);
+        }
+        break;
+      }
+
+      lastValidationReasons = validation.reasons;
+      console.warn(`story-questions: attempt ${attempt} failed validation`, validation.reasons);
     }
-
-    const data = await response.json();
-    const question = data.choices?.[0]?.message?.content?.trim();
 
     if (!question) {
       throw new Error("No question generated by OpenAI");
@@ -86,15 +181,12 @@ serve(async (req) => {
 
     console.log("Generated question:", question);
 
-    return new Response(
-      JSON.stringify({ question }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return successResponse({ question });
   } catch (error) {
     console.error("Error in story-questions function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate question" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate question",
+      500,
     );
   }
 });

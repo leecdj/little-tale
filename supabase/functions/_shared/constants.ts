@@ -25,7 +25,7 @@ export const LANGUAGE_CONFIG = {
   ko: { 
     name: '한국어', 
     instruction: '한국어로 작성하세요',
-    userMessage: '20페이지 동화책을 작성해주세요.'
+    userMessage: '20페이지 동화책을 작성해줘.'
   },
   en: { 
     name: 'English', 
@@ -122,12 +122,20 @@ const CORE_STYLE = `Children's book illustration, soft watercolor, hand-drawn qu
 
 const NEGATIVE_PROMPT = `no blood, no weapons, no horror, no scary elements, no violence, no realistic photo, no text overlay, no watermark, no adult content, no dark shadows, no threatening poses, no crying, no injury`;
 
+/** 단일 삽화 내 캐릭터·배경·소품 화풍 통일 (generate-images 등) */
+export const IMAGE_SCENE_STYLE_UNITY = `Art style must be consistent throughout ALL elements:
+- If the main character is 3D animation style → the entire scene must be 3D animation style
+- If the main character is another style among the three defined for this book → the entire scene must be that same style
+- Background, secondary characters, and props must ALL match the main character's art style
+- No mixing of styles within a single image`;
+
 export const STYLE_KIT = {
   base: CORE_STYLE,
   palette: 'pastel palette: lilac #E6E6FA, mint #98FF98, peach #FFCBA4, sky blue #87CEEB, soft yellow #FFFACD',
   lighting: 'soft natural lighting, golden hour warmth',
   composition: 'centered composition, clear focus on character, uncluttered background',
-  negative: NEGATIVE_PROMPT
+  negative: NEGATIVE_PROMPT,
+  sceneStyleUnity: IMAGE_SCENE_STYLE_UNITY,
 } as const;
 
 // ====================================================================

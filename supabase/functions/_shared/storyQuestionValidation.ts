@@ -1,0 +1,249 @@
+/**
+ * story-questions 응답 검증 (PEER 순서, 키워드 반영, ①② 금지, Phase D 갈등 씨앗, 문장 수)
+ */
+
+import type { ChatPhase, WriterLevel } from "./types.ts";
+
+const PRAISE_RE = /(멋진\s*답|잘했어|대단해|참\s*잘|훌륭해|최고야)/;
+const BLANK_RE = /_{2,}/;
+const CIRCLED_CHOICE_RE = /[①②]/;
+
+/** Phase D 본문에 갈등/망설임 뉘앙스가 있는지 느슨하게 검사 */
+const CONFLICT_MARKERS = [
+  "막히",
+  "망설",
+  "잠깐",
+  "꼬이",
+  "잘못",
+  "떨",
+  "어려",
+  "엇갈",
+  "엇갈리",
+  "걱정",
+  "위기",
+  "막막",
+  "고민",
+  "오작동",
+  "잃",
+  "까다",
+];
+
+function normalizeForMatch(s: string): string {
+  return s.replace(/\s+/g, "").toLowerCase();
+}
+
+/** 직전 답변에서 핵심 단어 1~2개 (길이 우선) */
+export function extractKeywordsFromAnswer(answer: string): string[] {
+  const raw = (answer || "").replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
+  if (!raw) return [];
+  const STOP = new Set(["그리고", "그런데", "그래서", "근데", "그냥", "뭔가", "이제", "또"]);
+  const trimEndings = (t: string) =>
+    t
+      .replace(/(고|며|면서|더니|해서|하고|이고|인데)$/u, "")
+      .replace(/(했어|됐어|있어|없어)$/u, "");
+  const tokens = raw
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2)
+    .map((t) => trimEndings(t))
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !STOP.has(t));
+  if (tokens.length === 0) return [];
+  const sorted = [...tokens].sort((a, b) => b.length - a.length);
+  return sorted.slice(0, 2);
+}
+
+/**
+ * 출력 문장 수 카운트
+ * 줄바꿈(\n) 기준 우선, 없으면 문장 종결 부호(! ? ！ ？) 기준 카운트
+ */
+function countOutputSentences(text: string): number {
+  const trimmed = text.trim();
+  const byNewline = trimmed
+    .split("\n")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 1);
+  if (byNewline.length >= 2) return byNewline.length;
+  // 줄바꿈 없을 경우: 문장 종결 부호 개수
+  const terminals = (trimmed.match(/[!?！？]/g) || []).length;
+  return terminals >= 1 ? terminals : 1;
+}
+
+/** Expand = 본문의 첫 줄(또는 첫 문장) */
+function getExpandPortion(body: string): string {
+  const t = body.trim();
+  if (!t) return "";
+  const firstLine = t.split("\n")[0] || t;
+  const bySentence = firstLine.split(/(?<=[。!?？.!?])/);
+  return (bySentence[0] || firstLine).trim();
+}
+
+function expandContainsKeywords(expand: string, keywords: string[]): boolean {
+  if (keywords.length === 0) return true;
+  const n = normalizeForMatch(expand);
+  return keywords.some((k) => {
+    const nk = normalizeForMatch(k);
+    return nk.length >= 2 && n.includes(nk);
+  });
+}
+
+function phaseDHasConflictSeed(body: string): boolean {
+  return CONFLICT_MARKERS.some((m) => body.includes(m));
+}
+
+/** 공백·따옴표 제거 후 부분 문자열 비교 */
+function normalizeForEcho(s: string): string {
+  return s
+    .replace(/\s+/g, "")
+    .replace(/["""''「」]/g, "")
+    .toLowerCase();
+}
+
+/**
+ * Expand 첫 부분이 아이 답을 문장째로 그대로 이어 쓴 경우 (짧은 답·색 답에 흔함)
+ * 예: 답 "파란색이야!" → 본문 "파란색이야! 루비가…"
+ */
+function expandLeadsWithVerbatimChildAnswer(expand: string, lastAnswer: string): boolean {
+  const raw = (lastAnswer || "").trim();
+  if (raw.length < 2 || raw.length > 80) return false;
+  const ex = expand.trim();
+  if (!ex) return false;
+  const aNorm = normalizeForEcho(raw);
+  const eNorm = normalizeForEcho(ex);
+  if (aNorm.length < 2) return false;
+  if (eNorm.startsWith(aNorm)) return true;
+  const aNoEndPunct = aNorm.replace(/[.!?？！…]+$/u, "");
+  return aNoEndPunct.length >= 2 && eNorm.startsWith(aNoEndPunct);
+}
+
+/** 아이 답변이 질문 본문에 거의 그대로 들어갔는지 (복붙·따옴표 인용) */
+function answerVerbatimEchoed(question: string, lastAnswer: string): boolean {
+  const raw = (lastAnswer || "").trim();
+  if (raw.length < 8) return false;
+  const qn = normalizeForEcho(question);
+  const parts = raw
+    .split(/[\n.!?]+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 8);
+  for (const p of parts) {
+    const pn = normalizeForEcho(p);
+    if (pn.length >= 8 && qn.includes(pn)) return true;
+  }
+  const whole = normalizeForEcho(raw);
+  return whole.length >= 10 && qn.includes(whole);
+}
+
+/** 따옴표·인용부호로 대사/답을 옮긴 형태 */
+function hasQuotedDialogueSnippet(text: string): boolean {
+  if (/"[^"\n]{8,}"/.test(text)) return true;
+  if (/「[^」\n]{8,}」/.test(text)) return true;
+  if (/“[^”\n]{8,}”/.test(text)) return true;
+  return false;
+}
+
+/** 아이 답(짧은 계획·목적지)을 「OO 갈래 하고 외쳤어」 식으로 끼워 넣은 경우 */
+function awkwardForcedShoutEcho(question: string, lastAnswer: string): boolean {
+  const raw = (lastAnswer || "").trim();
+  if (raw.length < 2 || raw.length > 48) return false;
+  const qn = normalizeForEcho(question);
+  if (!/(하고외쳤|라고외쳤)/.test(qn)) return false;
+  const an = normalizeForEcho(raw).replace(/[.!?？！…]+$/u, "");
+  if (an.length < 3) return false;
+  return qn.includes(an);
+}
+
+export interface ValidationInput {
+  text: string;
+  keywords: string[];
+  isFirstQuestion: boolean;
+  isLastQuestion: boolean;
+  phase: ChatPhase;
+  /** 직전 아이 답변 — 답 문장 그대로 복붙·인용 검사용 */
+  lastAnswerPlain?: string;
+  /** 레벨 — 문장 수 검증용 (sprout: 2문장, strong: 3문장) */
+  level?: WriterLevel;
+}
+
+export interface ValidationResult {
+  ok: boolean;
+  reasons: string[];
+}
+
+export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationResult {
+  const reasons: string[] = [];
+  const text = (v.text || "").trim();
+  if (!text) {
+    return { ok: false, reasons: ["출력이 비어 있음"] };
+  }
+
+  if (PRAISE_RE.test(text)) {
+    reasons.push("평가/칭찬 멘트 금지(멋진 답변이야 등)");
+  }
+  if (BLANK_RE.test(text)) {
+    reasons.push("빈칸 채우기(____) 금지 — 자연스러운 질문 문장으로");
+  }
+  if (CIRCLED_CHOICE_RE.test(text)) {
+    reasons.push("①② 선택지·원문자 선택 기호 금지 — 장면+열린 질문만 출력");
+  }
+
+  const qCount = (text.match(/\?/g) || []).length;
+  if (qCount !== 1 && !v.isLastQuestion) {
+    reasons.push("전체 응답에서 물음표는 딱 한 번(열린 질문 1개)");
+  }
+
+  const expand = getExpandPortion(text);
+
+  if (!v.isFirstQuestion && v.keywords.length > 0) {
+    if (!expandContainsKeywords(expand, v.keywords)) {
+      reasons.push(
+        `Expand 첫 문장에 직전 답변 핵심 단어 반영: ${v.keywords.join(", ")}`,
+      );
+    }
+  }
+
+  if (v.phase === "D" && !v.isLastQuestion) {
+    if (!phaseDHasConflictSeed(text)) {
+      reasons.push("Phase D: 본문에 작은 갈등/망설임/꼬임 뉘앙스 한 번 포함");
+    }
+  }
+
+  // 문장 수 검증: sprout=2문장, strong=3문장 (마지막 질문 포함)
+  if (v.level) {
+    const sentenceCount = countOutputSentences(text);
+    const expected = v.level === "sprout" ? 2 : 3;
+    if (sentenceCount !== expected) {
+      reasons.push(
+        v.level === "sprout"
+          ? `새싹 형식 오류: 장면 1문장 + 질문 1문장, 총 2문장 출력 필요 (현재 약 ${sentenceCount}문장)`
+          : `튼튼 형식 오류: 장면 2문장 + 질문 1문장, 총 3문장 출력 필요 (현재 약 ${sentenceCount}문장)`,
+      );
+    }
+  }
+
+  if (!v.isFirstQuestion && v.lastAnswerPlain?.trim()) {
+    if (expandLeadsWithVerbatimChildAnswer(expand, v.lastAnswerPlain)) {
+      reasons.push(
+        "Expand는 아이 답 문장으로 시작하지 말 것(예: '파란색이야!'를 맨 앞에 붙이지 말 것). 핵심만 장면 서술 안에 녹일 것",
+      );
+    }
+    if (answerVerbatimEchoed(text, v.lastAnswerPlain)) {
+      reasons.push(
+        "직전 아이 답변을 문장째로 반복하거나 따옴표로 인용하지 말 것 — 뜻만 이어가고 말은 새로 써",
+      );
+    }
+    if (awkwardForcedShoutEcho(text, v.lastAnswerPlain)) {
+      reasons.push(
+        "아이 답을 「OO 갈래 하고 외쳤어」처럼 끼워 넣지 말 것 — 바다로 가기로 했어·걸음을 옮겼어처럼 서술체로 이어갈 것",
+      );
+    }
+  }
+  if (hasQuotedDialogueSnippet(text)) {
+    reasons.push("따옴표·인용부호로 대사를 옮기지 말 것 — 한 줄 서술체로만 출력");
+  }
+
+  return { ok: reasons.length === 0, reasons };
+}
+
+export function buildRetryInstruction(reasons: string[]): string {
+  return `**재작성(이전 출력이 아래를 어김):**\n${reasons.map((r) => `- ${r}`).join("\n")}\n위를 모두 만족하는 한 번의 응답만 출력. 메타 설명·사과 금지.`;
+}

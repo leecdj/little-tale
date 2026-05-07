@@ -1,105 +1,435 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { handleCors } from "../_shared/cors.ts";
+import { errorResponse, successResponse } from "../_shared/response.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import {
+  jsonBadRequest,
+  responseFromZodError,
+  storyHintsBodySchema,
+} from "../_shared/validateRequestBody.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+type HintType = "direction" | "answer";
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+/**
+ * 질문 본문은 보통 2~3문장(앞은 장면·공감, 마지막만 묻는 문장).
+ * 힌트 2개는 반드시 "마지막 문장"에 대응해야 하므로 분리한다.
+ */
+function extractAnswerTargetSentence(fullQuestion: string): {
+  preamble: string;
+  answerTarget: string;
+} {
+  const normalized = String(fullQuestion ?? "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!normalized) return { preamble: "", answerTarget: "" };
+
+  const chunks = normalized
+    .split(/(?<=[.!?。！？…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (chunks.length <= 1) {
+    return { preamble: "", answerTarget: normalized };
   }
 
+  const answerTarget = chunks[chunks.length - 1]!;
+  const preamble = chunks.slice(0, -1).join(" ");
+  return { preamble, answerTarget };
+}
+
+/** 모델 분류 실패 시 — ★ 타깃 문장만 보고 보조 판정 */
+function guessHintTypeFromTarget(target: string): HintType {
+  const t = target.replace(/\s+/g, " ").trim();
+  if (!t) return "answer";
+
+  if (
+    /할까|갈까|볼까|할래\?|할래$|어떻게\s*해|어디로\s*갈|먼저\s*뭘|뭐부터|어느\s*쪽으로|선택해|정할래|다음엔\s*뭘|이어서\s*뭘|어떻게\s*할래|무엇을\s*할|뭘\s*할/i.test(
+      t,
+    )
+  ) {
+    return "direction";
+  }
+
+  if (
+    /어떤\s*색|뭐가\s*있|누가\s*있|뭐\s*발견|어떻게\s*생겼|어떤\s*모습|이름이\s*뭐|뭐\s*였어|뭐\s*였지|기분이\s*어때|보여|들려|냄새|어떤\s*소리|어떤\s*느낌/i.test(
+      t,
+    )
+  ) {
+    return "answer";
+  }
+
+  if (/어떻게\s*느껴|어떤\s*기분|어떤\s*생각/.test(t)) return "answer";
+
+  return "answer";
+}
+
+/** 모델이 ```json ... ``` 또는 앞뒤 잡담을 붙인 경우 */
+function stripMarkdownFence(s: string): string {
+  let t = s.trim();
+  const fenced = /^```(?:json)?\s*\n?([\s\S]*?)\n?```/im.exec(t);
+  if (fenced?.[1]) t = fenced[1].trim();
+  return t;
+}
+
+function extractJsonSlice(s: string): string {
+  const t = stripMarkdownFence(s);
+  const arrStart = t.indexOf("[");
+  const objStart = t.indexOf("{");
+  if (arrStart >= 0 && (objStart < 0 || arrStart < objStart)) {
+    const end = t.lastIndexOf("]");
+    if (end > arrStart) return t.slice(arrStart, end + 1);
+  }
+  if (objStart >= 0) {
+    const end = t.lastIndexOf("}");
+    if (end > objStart) return t.slice(objStart, end + 1);
+  }
+  return t.trim();
+}
+
+function isMetaHintString(s: string): boolean {
+  const u = s.trim();
+  if (!u) return true;
+  if (/^```/.test(u)) return true;
+  if (/^json$/i.test(u)) return true;
+  if (/^\[\s*"/.test(u) && u.includes("]")) return true;
+  return false;
+}
+
+/** 새싹은 짧은 버튼, 튼튼은 조금 여유 */
+const MAX_HINT_LEN = { sprout: 9, strong: 13 };
+
+function clipHint(s: string, isSprout: boolean): string {
+  const max = isSprout ? MAX_HINT_LEN.sprout : MAX_HINT_LEN.strong;
+  const t = s.trim();
+  if (t.length <= max) return t;
+  return t.slice(0, max).trim();
+}
+
+/** 조사/절 미완으로 끝나는 조각 문장 제거 (버튼 품질) */
+const INCOMPLETE_ENDINGS_DESC = [
+  "에서",
+  "으로",
+  "에게",
+  "한테",
+  "까지",
+  "부터",
+  "처럼",
+  "만큼",
+  "에",
+  "로",
+  "를",
+  "을",
+  "이",
+  "가",
+  "은",
+  "는",
+  "와",
+  "과",
+  "도",
+  "만",
+];
+
+function endsWithIncompleteFragment(s: string): boolean {
+  const t = s.trim();
+  return INCOMPLETE_ENDINGS_DESC.some((e) => t.endsWith(e));
+}
+
+function flattenHintEntry(s: string): string[] {
+  const t = s.trim();
+  if (/^\[[\s\S]*\]$/.test(t)) {
+    try {
+      const inner = JSON.parse(t);
+      if (Array.isArray(inner)) {
+        return inner.map((x) => String(x).trim()).filter(Boolean);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return isMetaHintString(t) ? [] : [t];
+}
+
+function parseHintTypeFromUnknown(v: unknown): HintType | null {
+  if (v === "direction" || v === "answer") return v;
+  if (typeof v === "string") {
+    const x = v.trim().toLowerCase();
+    if (x === "direction" || x === "answer") return x;
+  }
+  return null;
+}
+
+/**
+ * JSON 슬라이스 + 레거시 배열/hint1·2 + hintType 추출
+ */
+function extractHintsAndTypeFromSlice(
+  slice: string,
+  hintsRawLines: string,
+): { rawHints: string[]; hintType: HintType | null } {
+  let hintType: HintType | null = null;
+  const out: string[] = [];
+
   try {
-    const { currentQuestion, previousAnswers, character } = await req.json();
-    
-    console.log("Generating hints for question", currentQuestion, "for character:", character?.name);
-    
+    const parsed = JSON.parse(slice);
+    if (Array.isArray(parsed)) {
+      for (const v of parsed) {
+        out.push(...flattenHintEntry(String(v)));
+      }
+    } else if (parsed && typeof parsed === "object") {
+      const o = parsed as Record<string, unknown>;
+      hintType = parseHintTypeFromUnknown(o.hintType);
+      if (Array.isArray(o.hints)) {
+        for (const v of o.hints) {
+          out.push(...flattenHintEntry(String(v)));
+        }
+      } else {
+        const h1 = o.hint1;
+        const h2 = o.hint2;
+        if (typeof h1 === "string") out.push(...flattenHintEntry(h1));
+        if (typeof h2 === "string") out.push(...flattenHintEntry(h2));
+      }
+    }
+  } catch {
+    const lines = hintsRawLines
+      .split("\n")
+      .map((line: string) =>
+        line
+          .replace(/^\d+\.\s*["']?/, "")
+          .replace(/["']$/, "")
+          .trim(),
+      )
+      .filter((line: string) => line.length > 0 && !isMetaHintString(line));
+    for (const line of lines) {
+      out.push(...flattenHintEntry(line));
+    }
+  }
+
+  return { rawHints: out, hintType };
+}
+
+function finalizeHintList(
+  rawHints: string[],
+  isSprout: boolean,
+): string[] {
+  const cleaned = rawHints
+    .map((h) => clipHint(h, isSprout))
+    .filter(
+      (h) =>
+        h.length >= 2 &&
+        !isMetaHintString(h) &&
+        !endsWithIncompleteFragment(h),
+    );
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const h of cleaned) {
+    const k = h.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    unique.push(h);
+    if (unique.length >= 2) break;
+  }
+  return unique;
+}
+
+function parseHintsFromModelContent(
+  hintsRaw: string,
+  isSprout: boolean,
+  targetForHints: string,
+): { hintsList: string[]; hintType: HintType } {
+  const slice = extractJsonSlice(hintsRaw);
+  const { rawHints, hintType: modelType } = extractHintsAndTypeFromSlice(slice, hintsRaw);
+  let hintType: HintType = modelType ?? guessHintTypeFromTarget(targetForHints);
+  let hintsList = finalizeHintList(rawHints, isSprout);
+
+  if (hintsList.length < 2) {
+    hintType = modelType ?? guessHintTypeFromTarget(targetForHints);
+    hintsList = finalizeHintList(
+      hintType === "direction"
+        ? isSprout
+          ? ["가까이 가봐", "멀리서 지켜봐"]
+          : ["가까이 다가가봐", "먼저 주변 살펴봐"]
+        : isSprout
+          ? ["파란 꽃이야", "작은 토끼야"]
+          : ["빛나는 꽃이야", "귀여운 동물이야"],
+      isSprout,
+    );
+  }
+
+  return { hintsList: hintsList.slice(0, 2), hintType };
+}
+
+function fallbackPair(isSprout: boolean, hintType: HintType): [string, string] {
+  if (isSprout) {
+    return hintType === "direction"
+      ? ["가까이 가봐", "멀리서 지켜봐"]
+      : ["파란 꽃이야", "작은 토끼야"];
+  }
+  return hintType === "direction"
+    ? ["가까이 다가가봐", "먼저 주변 살펴봐"]
+    : ["빛나는 꽃이야", "귀여운 동물이야"];
+}
+
+serve(async (req) => {
+  const cors = handleCors(req);
+  if (cors) return cors;
+
+  try {
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return jsonBadRequest("body: Invalid JSON", [
+        { path: "body", message: "Request body must be valid JSON" },
+      ]);
+    }
+
+    const parsedBody = storyHintsBodySchema.safeParse(raw);
+    if (!parsedBody.success) {
+      return responseFromZodError(parsedBody.error);
+    }
+
+    const { currentQuestion, previousAnswers, character, storyLevel, storyTheme } = parsedBody.data;
+
+    const cleanQuestion = String(currentQuestion ?? "")
+      .split(/[①②]/)[0]
+      .trim();
+    const { preamble, answerTarget } = extractAnswerTargetSentence(cleanQuestion);
+    const targetForHints = answerTarget || cleanQuestion;
+
+    console.log(
+      "story-hints: target:",
+      targetForHints.slice(0, 80),
+      "| full:",
+      cleanQuestion.slice(0, 100),
+    );
+
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) {
       throw new Error("OPENAI_API_KEY is not configured");
     }
 
     const conversationContext = previousAnswers.length > 0
-      ? `지금까지의 이야기:\n${previousAnswers.map((a: any, i: number) => `질문 ${i + 1}: ${a.question}\n답변: ${a.answer}`).join('\n\n')}`
+      ? `지금까지의 이야기:\n${previousAnswers.map((a, i: number) => `질문 ${i + 1}: ${a.question}\n답변: ${a.answer}`).join("\n\n")}`
       : "이제 막 이야기를 시작하려고 해요!";
 
-    const characterContext = character 
-      ? `주인공: ${character.name} - ${character.description}
-성격: ${character.personality}
-꿈: ${character.dream}`
+    const characterContext = character
+      ? `주인공: ${character.name} - ${character.description ?? ""}
+성격: ${character.personality ?? ""}
+꿈: ${character.dream ?? ""}`
       : "";
 
-    const systemPrompt = `너는 어린이를 위한 창의적인 동화책 작가 도우미야.
-현재 질문에 대해 어린이가 답변할 수 있는 3가지 짧은 예시를 반말로 제공해.
+    const isSprout = storyLevel === "sprout";
+    const levelLabel = isSprout ? "새싹(4-6세)" : "튼튼(6-8세)";
+    const maxChars = isSprout ? 9 : 13;
 
-${characterContext}
+    // 이전 답변 목록 — 힌트 중복 방지용
+    const prevAnswerList = previousAnswers.length > 0
+      ? previousAnswers.map((a) => `"${a.answer}"`).join(", ")
+      : "";
 
-${conversationContext}
+    const systemPrompt = `너는 어린이 동화책 **갈래 힌트** 생성기다. (버튼 2개용 짧은 문장)
 
-현재 질문: ${currentQuestion}
+## 절대 규칙 (위반 시 실패)
+- 힌트 2개는 **오직 아래 「★ 답해야 할 질문 한 문장」에만** 대응한다.
+- 질문이 여러 문장이어도, 앞 문장은 장면·공감일 뿐이다. **앞 문장을 요약하거나 대신 답하는 힌트 금지.**
+- 정확히 2개. 서로 **완전히 다른 방향**의 내용.
+- 반말, 따뜻하고 긍정적으로.
+- 의성어·의태어 금지 (예: 살금살금, 두근두근) — 버튼이 서술문처럼 들리면 안 됨.
+- 조사로 끝내지 말 것 (…에, …에서, …을, …는 같은 미완 금지).
+- 각 힌트는 **한국어로 완결된 짧은 말**로 끝낼 것. 권장 어미: direction → "~봐" "~해봐" / answer → "~야" "~이야"
+- 각 힌트 최대 약 ${maxChars}자 (공백 포함).
+- markdown, 코드펜스, 설명 문장 금지.
+${prevAnswerList ? `
+## ⚠️ 중복 힌트 금지
+아이가 이미 한 답변: ${prevAnswerList}
+위 답변과 **같은 단어·같은 뜻**이 들어간 힌트는 만들지 말 것. 새로운 방향이나 새로운 표현으로만 제시.` : ""}
 
-답변 예시 작성 규칙:
-- 정확히 3개의 예시를 제공해
-- 각 예시는 매우 짧고 간결해야 해 (최대 20자 이내, 한 문장)
-- ${character?.name || "주인공"}의 성격과 상황에 맞는 예시를 만들어
-- 핵심만 담아서 짧게 작성해
-- 다양한 방향성을 제시해
-- 반말로 작성해
+## 먼저 질문 타입을 판단해 hintType에 넣어라
+- "direction" — **행동·절차·방향**을 고르게 하는 질문 (어떻게 할까, 어디로 갈까, 뭐부터 해볼까, 다음엔 뭘 할까 등)
+- "answer" — **묘사·식별·상태**를 말하게 하는 질문 (어떤 색, 뭐가 있어, 누가 있어, 어떻게 생겼어, 뭐가 보여 등)
 
-응답 형식 (반드시 이 형식만 사용):
-1. [첫 번째 예시]
-2. [두 번째 예시]
-3. [세 번째 예시]`;
+### direction일 때 힌트 성격
+아이가 고르면 **이야기 진행 방향**이 갈라지는 짧은 행동 제안.
+${isSprout
+  ? `예시 톤: "꽃 쪽으로 가봐" / "친구 불러봐" / "잠깐 숨어봐"`
+  : `예시 톤: "가까이 다가가봐" / "먼저 주변 살펴봐" / "도움 요청해봐"`}
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+### answer일 때 힌트 성격
+아이가 질문에 **말로 답할 때 참고할 수 있는 구체적 예시** (그대로 말해도 되는 수준).
+${isSprout
+  ? `예시 톤: "파란 꽃이야" / "작은 토끼야" / "반짝이는 돌이야"`
+  : `예시 톤: "은빛 꽃이야" / "귀여운 아기 여우야" / "따뜻한 빛 돌이야"`}
+
+## 맥락 (힌트 문구에 장면 장황히 재서술하지 말 것)
+${characterContext ? `${characterContext}\n\n` : ""}${conversationContext}
+
+## 질문 전체 (참고)
+${cleanQuestion}
+
+## ★ 답해야 할 질문 한 문장 (힌트·hintType 판단의 유일한 기준)
+${targetForHints}
+${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ 한 문장에만 대응한다.)" : ""}
+
+레벨: ${levelLabel} | 테마: ${storyTheme}
+
+## 출력 (JSON만, 다른 텍스트·키 추가 금지)
+{"hintType":"direction 또는 answer","hints":["힌트1","힌트2"]}`;
+
+    const userPrompt =
+      `「${targetForHints}」에 맞춰 hintType을 정하고, hints에 서로 다른 힌트 2개만 담은 JSON 객체 한 개만 반환해.`;
+
+    const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_API_KEY}`,
         "Content-Type": "application/json",
       },
+      timeoutMs: 25_000,
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "gpt-4o",
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: "3가지 짧은 답변 예시를 반말로 만들어줘." }
+          { role: "user", content: userPrompt },
         ],
-        temperature: 0.9,
-        max_completion_tokens: 200,
+        temperature: 0.65,
+        max_completion_tokens: 220,
+        response_format: { type: "json_object" },
       }),
     });
+
+    const defaultHintType: HintType = guessHintTypeFromTarget(targetForHints);
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error("OpenAI API error:", response.status, errorText);
-      
-      // Use fallback hints on error
-      console.log("Using fallback hints due to OpenAI error");
-      
-      const fallbackHints = character 
-        ? `1. ${character.name}가 신나게 움직였어\n2. ${character.name}가 새로운 친구를 만났어\n3. ${character.name}가 특별한 걸 발견했어`
-        : "1. 주인공이 용감하게 나아갔어\n2. 특별한 일이 일어났어\n3. 새로운 장소로 갔어";
-      
-      return new Response(
-        JSON.stringify({ hints: fallbackHints }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      console.log("story-hints: fallback (API error)");
+      const pair = fallbackPair(isSprout, defaultHintType);
+      return successResponse({
+        hints: `1. ${pair[0]}\n2. ${pair[1]}`,
+        hintsList: [...pair],
+        hintType: defaultHintType,
+      });
     }
 
     const data = await response.json();
-    const hints = data.choices[0].message.content;
-    
-    console.log("Generated hints:", hints);
-
-    return new Response(
-      JSON.stringify({ hints }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    const hintsRaw = data.choices?.[0]?.message?.content || "";
+    const { hintsList, hintType } = parseHintsFromModelContent(
+      hintsRaw,
+      isSprout,
+      targetForHints,
     );
+    const hints = `1. ${hintsList[0]}\n2. ${hintsList[1]}`;
+
+    console.log("story-hints:", hintType, hintsList);
+
+    return successResponse({ hints, hintsList, hintType });
   } catch (error) {
     console.error("Error in story-hints function:", error);
-    return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Failed to generate hints" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return errorResponse(
+      error instanceof Error ? error.message : "Failed to generate hints",
+      500,
     );
   }
 });

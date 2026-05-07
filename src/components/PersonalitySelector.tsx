@@ -33,23 +33,26 @@ export const PersonalitySelector = ({
 
   return (
     <div className="grid grid-cols-2 gap-2.5">
-      {TRAITS.map((trait) => (
-        <button
-          key={trait.label}
-          type="button"
-          onClick={() => toggleTrait(trait.label)}
-          className={cn(
-            "flex items-center gap-2.5 p-3 rounded-xl border border-border/60 transition-all text-sm font-medium touch-target",
-            "active:scale-[0.97]",
-            selectedTraits.includes(trait.label)
-              ? "bg-primary/8 text-foreground shadow-sm ring-1 ring-primary/20"
-              : "bg-card hover:bg-muted/40 text-foreground/70"
-          )}
-        >
-          <span className="text-xl">{trait.emoji}</span>
-          <span>{trait.label}</span>
-        </button>
-      ))}
+      {TRAITS.map((trait) => {
+        const isSelected = selectedTraits.includes(trait.label);
+        return (
+          <button
+            key={trait.label}
+            type="button"
+            onClick={() => toggleTrait(trait.label)}
+            className={cn(
+              "flex items-center gap-2.5 p-3 rounded-xl border border-border/60 transition-all text-sm font-medium touch-target",
+              "active:scale-[0.97]",
+              isSelected
+                ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
+                : "bg-card hover:bg-muted/40 text-foreground/70"
+            )}
+          >
+            <span className="text-xl">{trait.emoji}</span>
+            <span>{trait.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 };

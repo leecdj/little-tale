@@ -4,7 +4,35 @@ import {
   buildCoverImagePrompt,
   buildPageImagePrompt 
 } from "../_shared/prompts/index.ts";
-import type { MainCharacter, StoryTheme, ImageStoryBible } from "../_shared/types.ts";
+import type { MainCharacter, ImageStoryBible } from "../_shared/types.ts";
+import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
+
+function toSafeMainCharacter(character: unknown): MainCharacter {
+  const c = character as MainCharacter | undefined;
+  if (c && typeof c === "object" && typeof c.name === "string" && c.name.length > 0) {
+    return {
+      ...c,
+      description:
+        c.description ||
+        "A friendly child character in a warm illustrated children's storybook.",
+      personality: c.personality || "kind and curious",
+    };
+  }
+  return {
+    name: c?.name || "주인공",
+    description:
+      c?.description ||
+      "A friendly child character in a warm illustrated children's storybook.",
+    personality: c?.personality || "kind and curious",
+    type: c?.type,
+    characterType: c?.characterType,
+    species: c?.species,
+    speciesKo: c?.speciesKo,
+    customTypeDescription: c?.customTypeDescription,
+  };
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -12,8 +40,9 @@ serve(async (req) => {
   }
 
   try {
-    const { 
-      type, // 'cover' or 'page'
+    const body = await req.json();
+    const {
+      type,
       character,
       theme,
       finalTitle,
@@ -21,68 +50,100 @@ serve(async (req) => {
       pageNumber,
       pageSceneDescription,
       referenceImageUrl,
-      storyBible  // Story Bible for consistency
-    } = await req.json();
+      storyBible,
+      /** 클라이언트가 따로 보내는 캐릭터 생성 초상 data URL (권장) */
+      referenceImageDataUrl,
+      /** 요약용 storyBible과 별도 — 시각 앵커(visualAnchor·초상) 전용 */
+      visualAnchorBible,
+    } = body;
+
+    const imageStoryBible = visualAnchorBible ?? storyBible;
+
+    console.log(
+      `Generating ${type} image`,
+      type === "page" ? `for page ${pageNumber}` : "",
+      imageStoryBible ? "(with Story Bible)" : "",
+      referenceImageDataUrl ? "+inlineData" : "",
+    );
     
-    console.log(`Generating ${type} image`, type === 'page' ? `for page ${pageNumber}` : '', storyBible ? '(with Story Bible)' : '');
-    
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) {
+      throw new Error("GEMINI_API_KEY is not configured");
     }
 
-    // Build the prompt based on type, incorporating Story Bible
+    const storyTheme = normalizeStoryTheme(typeof theme === "string" ? theme : undefined);
+
+    const inlineRef = await resolveReferenceImageInlinePart({
+      referenceImageDataUrl,
+      referenceImageUrl,
+      storyBible: imageStoryBible,
+    });
+    const attachedPortrait = !!inlineRef;
+
     let prompt: string;
-    if (type === 'cover') {
+    if (type === "cover") {
       if (!coverSceneDescription || !finalTitle) {
         throw new Error("Cover requires: coverSceneDescription and finalTitle");
       }
       prompt = buildCoverImagePrompt(
-        character as MainCharacter,
-        (theme || 'adventure') as StoryTheme,
+        toSafeMainCharacter(character),
+        storyTheme,
         finalTitle,
         coverSceneDescription,
-        storyBible as ImageStoryBible | undefined
+        imageStoryBible as ImageStoryBible | undefined,
+        { attachedReferencePortrait: attachedPortrait },
       );
-    } else if (type === 'page') {
+    } else if (type === "page") {
       if (!pageNumber || !pageSceneDescription) {
         throw new Error("Page requires: pageNumber and pageSceneDescription");
       }
+      const refUrlForText =
+        attachedPortrait
+          ? undefined
+          : (referenceImageUrl || (imageStoryBible as ImageStoryBible | undefined)?.visualAnchor?.selectedImageUrl);
       prompt = buildPageImagePrompt(
-        character as MainCharacter,
+        toSafeMainCharacter(character),
         pageNumber,
         pageSceneDescription,
-        referenceImageUrl || storyBible?.visualAnchor?.selectedImageUrl,
-        storyBible as ImageStoryBible | undefined
+        typeof refUrlForText === "string" ? refUrlForText : undefined,
+        imageStoryBible as ImageStoryBible | undefined,
+        { attachedReferencePortrait: attachedPortrait, theme: storyTheme },
       );
     } else {
       throw new Error("Invalid type. Must be 'cover' or 'page'");
     }
 
-    console.log("Image prompt length:", prompt.length);
+    console.log("Image prompt length:", prompt.length, "inlineRef:", attachedPortrait);
 
-    // Generate image using Lovable AI Gateway (Gemini)
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image",
-        messages: [
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        modalities: ["image", "text"]
-      }),
-    });
+    const userParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+    if (inlineRef) {
+      userParts.push(inlineRef);
+    }
+    userParts.push({ text: prompt });
+
+    const response = await fetchWithRetry(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY,
+        },
+        timeoutMs: 60_000,
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: userParts,
+            },
+          ],
+        }),
+      }
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Lovable AI Gateway error:", response.status, errorText);
+      console.error("Gemini Images API error:", response.status, errorText);
       
       if (response.status === 429) {
         return new Response(
@@ -90,7 +151,6 @@ serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      
       if (response.status === 402) {
         return new Response(
           JSON.stringify({ error: "AI 사용 크레딧이 부족합니다." }),
@@ -98,21 +158,32 @@ serve(async (req) => {
         );
       }
       
-      throw new Error(`AI Gateway error: ${response.status}`);
+      throw new Error(`Gemini Images API error: ${response.status}`);
     }
 
     const data = await response.json();
-    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    
-    if (!imageUrl) {
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const inline =
+      Array.isArray(parts)
+        ? parts.find((p: any) => p?.inlineData?.data || p?.inline_data?.data)
+        : undefined;
+    const b64: string | undefined = inline?.inlineData?.data || inline?.inline_data?.data;
+    const mime: string =
+      inline?.inlineData?.mimeType ||
+      inline?.inline_data?.mime_type ||
+      "image/png";
+    if (!b64 || typeof b64 !== "string") {
+      console.error("No inline image in Gemini response:", JSON.stringify(data).substring(0, 1200));
       throw new Error("No image generated");
     }
+    const imageDataUrl = `data:${mime};base64,${b64}`;
 
     console.log(`${type} image generated successfully`);
 
     return new Response(
       JSON.stringify({ 
-        imageDataUrl: imageUrl,
+        imageUrl: imageDataUrl,
+        imageDataUrl,
         type,
         pageNumber: type === 'page' ? pageNumber : undefined
       }),

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { useAnonAuth } from "@/hooks/useAnonAuth";
 import HomePage from "./pages/HomePage";
 import Cart from "./pages/Cart";
 import StoryStudio from "./pages/StoryStudio";
@@ -18,10 +19,16 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+function AnonAuthInitializer() {
+  useAnonAuth();
+  return null;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <CartProvider>
       <TooltipProvider>
+        <AnonAuthInitializer />
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -31,6 +38,7 @@ const App = () => (
             <Route path="/my-library" element={<MyLibrary />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/story-studio/:id?" element={<StoryStudio />} />
+            <Route path="/story-studio/preview" element={<PreviewStory />} />
             <Route path="/preview/:id" element={<PreviewStory />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order-tracking" element={<OrderTracking />} />

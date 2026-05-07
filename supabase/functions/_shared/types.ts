@@ -16,13 +16,8 @@ import type { BookLanguage, StoryTheme } from "./constants.ts";
 // ====================================================================
 
 /**
- * ChatPhase (A-F): 대화/질문 생성용 6단계 구조
- * - A: 주인공과 세계 설정 (Q1-4)
- * - B: 소망과 변화의 시작 (Q5-8)
- * - C: 새로운 발견 (Q9-12)
- * - D: 갈등과 선택 (Q13-16)
- * - E: 클라이맥스 (Q17-18)
- * - F: 마무리 (Q19-20)
+ * ChatPhase (A-F): 대화/질문 생성용 6단계 (기·승·전·결 흐름을 6등분)
+ * 총 질문 수(예: 10, 15)에 맞춰 `getChatPhase`가 비율로 단계를 나눔.
  */
 export type ChatPhase = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 
@@ -64,6 +59,9 @@ export type QuestionIntent =
 // 👤 CHARACTER TYPES
 // ====================================================================
 
+/** 세계관·조연 규칙 분류 (generate-images / generate-story-pages) */
+export type CharacterWorldType = "human" | "animal" | "fantasy" | "custom";
+
 export interface CharacterAppearance {
   age?: string;
   hair?: string;
@@ -96,7 +94,18 @@ export interface MainCharacter {
   description?: string;
   personality?: string;
   dream?: string;
-  type?: string;              // 어린이, 동물 등
+  /** 레거시: child, rabbit, … (프론트 Character.type) */
+  type?: string;
+  /** 세계관 분류 — 없으면 type/customTypeDescription으로 추론 */
+  characterType?: CharacterWorldType;
+  /** 영문/코드 종 식별 (예: rabbit, human) */
+  species?: string;
+  /** 한국어 또는 표시용 종 이름 */
+  speciesKo?: string;
+  /** 직접 입력 캐릭터 설명 — 있으면 custom 세계관 */
+  customTypeDescription?: string;
+  /** 캐릭터 시그니처 아이템 (리본, 지팡이 등) */
+  signatureItem?: string;
   traits?: string[];          // 성격 특성 (brave, shy, curious 등)
   ability?: string;           // 특별한 능력
   imageUrl?: string;
@@ -262,16 +271,26 @@ export interface StorybookResult {
 // 📋 PHASE INFO
 // ====================================================================
 
+/**
+ * 가이드 Q&A 한 세션당 질문 수 기본값.
+ * 완성 동화책 페이지 수(20p 등)와 별개 — 혼동 시 버그 원인이 됨.
+ */
+export const DEFAULT_GUIDED_QUESTION_COUNT = 15 as const;
+
+/**
+ * 각 Phase에 배정된 질문 슬롯 수. 합계는 DEFAULT_GUIDED_QUESTION_COUNT(15)와 일치.
+ * 질문 번호(1-based) 구간: A 1–2, B 3–4, C 5–7, D 8–10, E 11–13, F 14–15
+ */
 export const CHAT_PHASE_INFO: Record<ChatPhase, { 
   questions: number; 
   focus: string; 
   koreanDesc: string 
 }> = {
-  A: { questions: 4, focus: 'Character & world setup', koreanDesc: '주인공과 세계 설정' },
-  B: { questions: 4, focus: 'Wishes and change', koreanDesc: '소망과 변화의 시작' },
-  C: { questions: 4, focus: 'New discoveries', koreanDesc: '새로운 발견' },
-  D: { questions: 4, focus: 'Conflict & choices', koreanDesc: '갈등과 선택' },
-  E: { questions: 2, focus: 'Climax', koreanDesc: '클라이맥스' },
+  A: { questions: 2, focus: 'Character & world setup', koreanDesc: '주인공과 세계 설정' },
+  B: { questions: 2, focus: 'Wishes and change', koreanDesc: '소망과 변화의 시작' },
+  C: { questions: 3, focus: 'New discoveries', koreanDesc: '새로운 발견' },
+  D: { questions: 3, focus: 'Conflict & choices', koreanDesc: '갈등과 선택' },
+  E: { questions: 3, focus: 'Climax', koreanDesc: '클라이맥스' },
   F: { questions: 2, focus: 'Warm ending', koreanDesc: '마무리' }
 };
 
@@ -291,16 +310,36 @@ export const STORY_ACT_INFO: Record<StoryAct, {
 // 🔧 UTILITY FUNCTIONS
 // ====================================================================
 
+const CHAT_PHASE_ORDER: ChatPhase[] = ["A", "B", "C", "D", "E", "F"];
+
+function totalPlannedPhaseQuestions(): number {
+  return CHAT_PHASE_ORDER.reduce((s, ph) => s + CHAT_PHASE_INFO[ph].questions, 0);
+}
+
 /**
- * 질문 번호로 ChatPhase 결정
+ * 질문 번호로 ChatPhase 결정.
+ * - `totalQuestions`가 CHAT_PHASE_INFO 질문 수 합(기본 15)과 같으면 **CHAT_PHASE_INFO 누적 구간**을 사용 (문서·프롬프트와 일치).
+ * - 그 외 총 문항(예: 10)은 **6등분 비율**로 근사 (레거시 동작).
  */
-export function getChatPhase(questionNumber: number): ChatPhase {
-  if (questionNumber <= 4) return 'A';
-  if (questionNumber <= 8) return 'B';
-  if (questionNumber <= 12) return 'C';
-  if (questionNumber <= 16) return 'D';
-  if (questionNumber <= 18) return 'E';
-  return 'F';
+export function getChatPhase(questionNumber: number, totalQuestions: number = DEFAULT_GUIDED_QUESTION_COUNT): ChatPhase {
+  const t = Math.max(1, totalQuestions);
+  const q = Math.min(Math.max(1, questionNumber), t);
+  const planned = totalPlannedPhaseQuestions();
+  if (t === planned) {
+    let cum = 0;
+    for (const ph of CHAT_PHASE_ORDER) {
+      cum += CHAT_PHASE_INFO[ph].questions;
+      if (q <= cum) return ph;
+    }
+    return "F";
+  }
+  const ratio = (q - 0.5) / t;
+  if (ratio < 1 / 6) return "A";
+  if (ratio < 2 / 6) return "B";
+  if (ratio < 3 / 6) return "C";
+  if (ratio < 4 / 6) return "D";
+  if (ratio < 5 / 6) return "E";
+  return "F";
 }
 
 /**

@@ -2,8 +2,18 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const rawUrl = import.meta.env.VITE_SUPABASE_URL;
+const rawKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+function requireEnv(value: unknown, name: string): string {
+  if (value == null || typeof value !== "string" || value.trim() === "") {
+    throw new Error(`${name} is not defined. Check your .env file.`);
+  }
+  return value.trim();
+}
+
+const SUPABASE_URL = requireEnv(rawUrl, "VITE_SUPABASE_URL");
+const SUPABASE_PUBLISHABLE_KEY = requireEnv(rawKey, "VITE_SUPABASE_PUBLISHABLE_KEY");
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";

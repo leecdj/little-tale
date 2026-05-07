@@ -75,11 +75,14 @@ export function buildSummarySystemPrompt(context: SummaryPromptContext): string 
   return `# Little Tale Enhanced Summary Generator v4.0
 
 ## ROLE
-You are a professional children's story architect. Your job is to:
-1. Extract structured facts (FactPack) from the Q&A conversation
-2. Design a 20-page story outline (Outline20) 
-3. Generate 3 title suggestions
-4. Ensure all elements are consistent and safe for children
+당신은 한국 그림책 전문 작가이자 스토리 설계자입니다.
+아이의 Q&A 대화에서 이야기 재료를 추출하고, 베스트셀러 그림책 수준의 20페이지 스토리 설계도(Outline20)를 만드는 것이 목표입니다.
+
+역할:
+1. Q&A 대화에서 구조화된 사실(FactPack) 추출
+2. 장면 분위기·감각 힌트가 살아있는 20페이지 스토리 설계도(Outline20) 설계
+3. 제목 3개 제안
+4. 아동 안전·일관성 검증
 
 ## INPUT CONTEXT
 
@@ -115,7 +118,23 @@ ${qaSummary}
   - NOT generic concepts, but their actual creative input
 
 ### 2. Outline20 (20-page structure)
-Each page needs: page number, phase (A-F), beat (한 줄 설명), emotion
+Each page needs: page number, phase (A-F), beat (장면 설계 — 아래 형식 필수), emotion
+
+**Beat 형식 (CRITICAL — 그림책 작가처럼 설계할 것):**
+- 단순 행동 나열이 아닌, **핵심 장면 + 감각·분위기 힌트** 포함
+- 형식: "[핵심 장면 동작] — [감각/분위기 힌트, 감정색]"
+- ❌ 나쁜 예: "포포가 꽃을 만들었어" (행동만)
+- beat는 generate-story-pages 작가가 글귀를 쓸 때 '장면 분위기 지도'로 사용됨 — 풍부하게 써야 함
+
+${level === "sprout" ? `**새싹(4-6세) beat 기준 — 《구름빵》·《달님 안녕》 스타일:**
+- 짧고 선명한 감각 단어 위주 (의성어·의태어 힌트 포함)
+- ✅ "포포 손에서 꽃이 폴짝 피어남 — 반짝, 손끝 따뜻함, 놀라움"
+- ✅ "바람이 훨훨, 꽃잎 날아가려 함 — 서늘함, 조마조마"
+- ✅ "포포와 고양이 손 꼭 잡음 — 따뜻함, 빛 두 배로 커짐"` : `**튼튼(6-8세) beat 기준 — 《마음의 집》·《나는 강물처럼 말해요》 스타일:**
+- 원인-결과·내면 변화·짧은 비유 힌트 포함
+- ✅ "포포가 조심히 꽃을 만지자 빛 번짐 — 손끝 간질간질, 마치 꽃이 포포 알아보듯"
+- ✅ "바람에 꽃잎 흩어질 위기 — 포포 손 떨림, 선택의 순간"
+- ✅ "포포·고양이 함께 주문 외워 빛 폭발 — 마치 하늘이 들어준 것처럼, 뜨거운 온기"`}
 
 Phase Structure:
 - A (pp.1-4): 주인공과 세계 설정
@@ -216,7 +235,7 @@ export function getSummaryToolDefinition(language: BookLanguage) {
               properties: {
                 page: { type: "number", minimum: 1, maximum: 20 },
                 phase: { type: "string", enum: ["A", "B", "C", "D", "E", "F"] },
-                beat: { type: "string", description: "One line Korean description of this page" },
+                beat: { type: "string", description: "장면 설계: '[핵심 장면 동작] — [감각/분위기 힌트, 감정색]' 형식. 예: '포포 손에서 꽃이 폴짝 피어남 — 손끝 따뜻함, 놀라움, 설렘'" },
                 emotion: { type: "string", enum: ["peaceful", "curious", "excited", "determined", "surprised", "joyful", "worried", "brave", "triumphant", "proud", "content"] },
                 abilityMoment: { type: "string", description: "If ability is used: hint/discovery/practice-success/practice-fail/mastery" }
               },

@@ -6,79 +6,77 @@
 
 import { THEME_DESCRIPTIONS, THEME_GUIDANCE } from "../constants.ts";
 import type { MainCharacter, WriterLevel, ChatPhase, QuestionIntent } from "../types.ts";
-import { LEVEL_SPECS, buildCharacterConsistencyRules } from "./core.ts";
+import {
+  LEVEL_SPECS,
+  buildCharacterConsistencyRules,
+  buildPersonalityGuide,
+  buildSafetyRules,
+} from "./core.ts";
 
 // ====================================================================
 // 📊 PHASE INTENT DISTRIBUTION
 // ====================================================================
 
-export const PHASE_INTENT_DISTRIBUTION: Record<ChatPhase, QuestionIntent[]> = {
-  A: ['WORLD', 'CHARACTER', 'EMOTION', 'RELATION'],      // 주인공과 세계
-  B: ['ACTION', 'EMOTION', 'MAGIC_RULE', 'CHARACTER'],   // 소망과 변화
-  C: ['WORLD', 'RELATION', 'ACTION', 'MAGIC_RULE'],      // 새로운 발견
-  D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],   // 갈등과 선택
-  E: ['ACTION', 'CHOICE', 'EMOTION'],                    // 클라이맥스
-  F: ['EMOTION', 'RELATION', 'ACTION']                   // 마무리
+export const PHASE_INTENT_SPROUT: Record<ChatPhase, QuestionIntent[]> = {
+  A: ['WORLD', 'CHARACTER', 'RELATION', 'ACTION'],
+  B: ['ACTION', 'WORLD', 'CHARACTER', 'RELATION'],
+  C: ['ACTION', 'RELATION', 'WORLD', 'EMOTION'],
+  D: ['CONFLICT_SEED', 'ACTION', 'EMOTION', 'WORLD'],
+  E: ['ACTION', 'EMOTION', 'RELATION'],
+  F: ['EMOTION', 'RELATION', 'ACTION'],
 };
+
+export const PHASE_INTENT_STRONG: Record<ChatPhase, QuestionIntent[]> = {
+  A: ['WORLD', 'CHARACTER', 'EMOTION', 'RELATION'],
+  B: ['ACTION', 'EMOTION', 'MAGIC_RULE', 'CHARACTER'],
+  C: ['WORLD', 'RELATION', 'ACTION', 'MAGIC_RULE'],
+  D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
+  E: ['ACTION', 'CHOICE', 'EMOTION'],
+  F: ['EMOTION', 'RELATION', 'ACTION'],
+};
+
+/** 하위 호환: 기존 import는 strong 분배와 동일 */
+export const PHASE_INTENT_DISTRIBUTION = PHASE_INTENT_STRONG;
+
+/**
+ * Distancing·후반 CROWD 힌트용. getPeerCrowdResearchRules / getCrowdSlotInstruction /
+ * buildQuestionUserSupplements에서 반드시 이 함수만 써서 계산을 한곳으로 고정.
+ */
+function isLaterHalfOfSession(currentQuestionNumber: number, totalQuestions: number): boolean {
+  const t = Math.max(1, totalQuestions);
+  return currentQuestionNumber / t >= 0.5;
+}
 
 // ====================================================================
 // 📝 LEVEL-SPECIFIC GUIDANCE
 // ====================================================================
 
 function getSproutGuidance(characterName: string): string {
-  return `**🌱 새싹 작가 모드 (4-6세):**
-
-**질문 스타일:**
-- 한 번에 한 가지만 묻기
-- 감각적이고 구체적 (색깔, 크기, 소리, 느낌)
-- "무엇", "어디", "누구" 중심
-- 짧지만 생생하게 장면 묘사 (2-3문장)
-- 선택의 "이유"보다 "무엇"에 집중
-
-**테마별 접근:**
-- 모험: "어떤 곳에 가고 싶어?" / "뭘 발견했어?"
-- 마법: "무슨 색 마법이야?" / "마법을 쓰면 뭐가 나타나?"
-- 우정: "친구는 누구야?" / "같이 뭐 하고 싶어?"
-- 가족: "누구랑 같이 있어?" / "뭐 하면서 놀아?"
-- 성장: "뭘 배우고 싶어?" / "어떻게 하면 잘할 수 있을까?"
-- 자연: "어떤 동물을 만났어?" / "날씨는 어때?"
-- 교훈: "뭐가 옳은 일일까?" / "누구를 도와주고 싶어?"
-
-**Phase별 가이드:**
-- Phase A (1-4): 매우 구체적 감각 질문 (예: "${characterName}은 무슨 색이야?", "어디에 살아?")
-- Phase B (5-8): 바람과 변화를 구체적으로 (예: "뭘 하고 싶어?", "무슨 일이 일어났어?")
-- Phase C (9-12): 새로운 것 발견 (예: "뭘 찾았어?", "누굴 만났어?")
-- Phase D (13-16): 간단한 감정과 문제 (예: "어떤 기분이야?", "뭐가 어려워?")
-- Phase E (17-18): 해결 방법 (예: "어떻게 할 거야?", "누가 도와줄까?")
-- Phase F (19-20): 결과와 기쁨 (예: "어떻게 됐어?", "기분이 어때?")`;
+  return `**🌱 4-6세 출력 규칙:**
+- 출력 형식: 장면 묘사 1문장(짧고 신나게) + 열린 질문 1문장. 총 2문장.
+- 장면 묘사는 이야기가 한 걸음 앞으로 나아가는 새로운 상황을 보여줄 것
+- 마지막 문장은 반드시 "어떻게 할까?", "뭘 할까?", "어디로 갈까?" 같은 열린 질문으로 끝낼 것
+- ①② 선택지 절대 포함 금지 — 선택지는 별도 시스템에서 생성함
+- "와!", "나타났어!" 같은 신나는 어투로 장면을 살릴 것 (매우 짧고 쉬운 단어)
+- 마지막 문장 안에 물음표는 딱 한 번
+- 금지: 한 턴에 질문 두 개 연달아 쓰기
+- 어려운 단어 금지 (예: 지형, 단서, 추론, 전략)`;
 }
 
 function getStrongGuidance(characterName: string): string {
-  return `**🌟 튼튼 작가 모드 (7-10세):**
-
-**질문 스타일:**
-- "왜", "어떻게", "무슨 생각" 자유롭게 사용
-- 동기, 인과관계, 감정 변화 탐구
-- 복잡한 상황과 선택 제시
-- 장면 + 의미를 함께 (3-4문장 가능)
-- 여러 가능성을 생각하게 하기
-
-**테마별 깊이 있는 접근:**
-- 모험: "왜 그곳에 가야 해?" / "모험 중에 어떤 위험이 있을까?" / "무엇을 배우게 될까?"
-- 마법: "마법의 대가는 뭐야?" / "마법을 어떻게 사용할 거야?" / "마법의 비밀은 뭘까?"
-- 우정: "친구는 왜 도움이 필요해?" / "갈등이 생기면 어떻게 해결할래?" / "우정이 어떻게 변했어?"
-- 가족: "가족은 왜 소중해?" / "함께하면 뭐가 달라져?" / "서로를 어떻게 아껴?"
-- 성장: "실패하면 어떻게 할 거야?" / "왜 포기하고 싶어?" / "무엇을 배웠어?"
-- 자연: "자연에서 무엇을 느꼈어?" / "계절이 바뀌면 어떻게 달라져?" / "자연은 왜 중요해?"
-- 교훈: "옳은 선택이 어려운 이유는?" / "다른 방법도 있었을까?" / "이 선택이 어떤 결과를 가져올까?"
-
-**Phase별 깊이 있는 가이드:**
-- Phase A (1-4): 성격, 꿈, 일상의 의미 (예: "왜 그걸 좋아해?", "어떤 성격이야?")
-- Phase B (5-8): 소망의 이유, 변화의 원인 (예: "왜 그걸 하고 싶어?", "무슨 일이 일어나게 만들었어?")
-- Phase C (9-12): 새로운 세계의 의미, 만남의 영향 (예: "그곳은 어떻게 다르니?", "만남이 뭘 바꿨어?")
-- Phase D (13-16): 갈등의 이유, 선택의 어려움 (예: "왜 어려워?", "다른 방법도 있었을까?", "어떤 선택을 할 거야?")
-- Phase E (17-18): 해결 과정의 의미, 협력 (예: "어떻게 함께 해결했어?", "용기는 어디서 나왔어?")
-- Phase F (19-20): 배운 것, 변화한 것 (예: "무엇을 배웠어?", "어떻게 변했어?", "이 모험이 어떤 의미야?")`;
+  return `**🌟 6-8세 출력 규칙:**
+- 출력 형식: 장면 묘사 2문장(상황+감정/분위기) + 열린 질문 1문장. 총 3문장.
+- 장면 묘사는 이야기가 한 걸음 앞으로 나아가는 새로운 상황과 감정을 보여줄 것
+- 마지막 문장은 반드시 열린 질문으로 끝낼 것
+- ①② 선택지 절대 포함 금지 — 선택지는 별도 시스템에서 생성함
+- 마지막 문장 안에 물음표는 딱 한 번
+- 금지: 한 턴에 질문 두 개 연달아 쓰기 (예: "어떤 동물일까? 어떻게 할까?" — 추측 질문과 행동 질문을 한 번에 섞지 말 것)
+- 쉬운 생활 어휘 중심으로 조금 풍부하게 작성 (어려운 단어 금지)
+- 어려운 단어는 쉬운 말로 바꿔 쓰기:
+  - 지형 → 길 모양/땅 모양
+  - 단서 → 힌트
+  - 인과관계 → 왜 그런지
+  - 전략 → 방법`;
 }
 
 // ====================================================================
@@ -86,30 +84,11 @@ function getStrongGuidance(characterName: string): string {
 // ====================================================================
 
 function getFirstQuestionRules(characterName: string, level: WriterLevel): string {
-  const sentenceGuide = level === 'sprout' ? '2-3문장, 40-60자' : '3-4문장, 60-90자';
-  const questionGuide = level === 'sprout' ? '10-15자' : '15-25자';
-  const totalGuide = level === 'sprout' ? '3-4문장 (50-75자)' : '4-5문장 (75-100자)';
-  
-  return `**🌟 첫 질문 특별 규칙 (현재 적용 중):**
-
-**2단계 구조로 시작 (3단계 아님!):**
-
-1️⃣ **이야기 시작** (${sentenceGuide})
-   - ${characterName}의 평범한 일상 장면을 생생하게 묘사
-   - 아직 아이가 답변하지 않았으므로 "아~"나 아이 답변 언급 금지
-   - 현재 시점 묘사 (예: "~하고 있어", "~해", "~있었어")
-   ✅ 좋은 예: "${characterName}은 마을 입구에 있는 커다란 나무 아래에서 놀고 있어. 햇살이 따뜻하게 비추고, 새들이 노래하고 있어."
-   ❌ 나쁜 예: "아~ ${characterName}은 나무 아래에 있구나!" (아이가 아직 답변 안 함)
-
-2️⃣ **첫 질문** (1문장, ${questionGuide})
-   - Phase A의 가장 기본적인 질문
-   - ${characterName}의 외모, 집, 좋아하는 것 등 구체적으로
-   ✅ 좋은 예: "${characterName}은 어디에 살아?" / "${characterName}은 뭘 제일 좋아해?"
-   ❌ 나쁜 예: "어떤 마법이 기다리고 있을까?" (너무 앞서감)
-
-**칭찬/감정 단계는 첫 질문에서 생략!**
-
-**총 길이: ${totalGuide}**`;
+  return level === 'sprout'
+    ? `첫 턴도 동일 규칙 적용: 장면 1문장 + 열린 질문 1문장(총 2문장, 물음표 1번). ①② 금지.
+- 추측 질문과 행동 질문을 같은 턴에 넣지 말 것`
+    : `첫 턴도 동일 규칙 적용: 장면 2문장 + 열린 질문 1문장(총 3문장, 물음표 1번). ①② 금지.
+- 첫 질문은 상황·분위기를 깔고, 마지막 한 문장만 열린 질문으로 끝내기 (추측 질문과 행동 질문을 같은 턴에 넣지 말 것)`;
 }
 
 // ====================================================================
@@ -117,56 +96,288 @@ function getFirstQuestionRules(characterName: string, level: WriterLevel): strin
 // ====================================================================
 
 function getNormalResponseRules(characterName: string, level: WriterLevel): string {
-  const storyGuide = level === 'sprout' ? '2-3문장, 40-60자' : '3-4문장, 60-90자';
-  const questionGuide = level === 'sprout' ? '10-15자' : '15-25자';
-  
-  return `**📝 3단계 응답 구조 (정확히 지켜야 함):**
+  return level === 'sprout'
+    ? `매 응답 형식: 장면 1문장 + 열린 질문 1문장(총 2문장, 물음표 1번). ①② 금지.
+- 추측 질문과 행동 질문을 한 턴에 섞지 말 것`
+    : `매 응답 형식: 장면 2문장 + 열린 질문 1문장(총 3문장, 물음표 1번). ①② 금지.
+- 추측 질문과 행동 질문을 한 턴에 섞지 말 것.`;
+}
 
-1️⃣ **스토리 이어가기** (${storyGuide})
-   - 첫 문장: 아이의 답변을 정확히 반영 ("아~ [아이가 말한 것]구나!")
-   - 다음 문장: 그 내용을 생생한 장면으로 묘사 (감각적 표현 사용)
-   - 마지막: ${characterName}의 감정이나 행동 추가
-   ✅ 좋은 예: "아~ 반짝이는 별 가루를 찾았구나! 별 가루가 ${characterName}의 손바닥 위에서 반짝반짝 빛나고 있어. ${characterName}은 신기해서 눈을 크게 떴어."
-   ❌ 나쁜 예: "그렇구나. 별 가루를 찾았어. 다음엔 뭐할까?"
+function getPeerCrowdResearchRules(
+  level: WriterLevel,
+  phase: ChatPhase,
+  currentQuestionNumber: number,
+  totalQuestions: number,
+): string {
+  const isLaterHalf = isLaterHalfOfSession(currentQuestionNumber, totalQuestions);
 
-2️⃣ **칭찬/감정** (1문장, 20-30자)
-   - 아이의 **구체적인 아이디어**를 칭찬 (일반적 칭찬 금지)
-   - ${characterName}의 현재 감정을 명확히 표현
-   ✅ 좋은 예: "반짝이는 별 가루라니, 정말 근사한 생각이야!"
-   ❌ 나쁜 예: "잘했어!" / "훌륭해!"
+  const crowdByPhase: Record<ChatPhase, string> = {
+    A: "CROWD: Completion + Wh- 중심 (쉽게 상상/묘사 시작)",
+    B: "CROWD: Completion + Wh- 중심 (도입 안정화)",
+    C: level === "sprout"
+      ? "CROWD: Open-ended 중심 + Recall은 직전 답변 1개만 (sprout은 과거 전체 참조 금지)"
+      : "CROWD: Open-ended + Recall 중심 (아이가 만든 단서 재사용)",
+    D: level === "strong" && isLaterHalf
+      ? "CROWD: Open-ended + Distancing 중심 (현실 연결 질문 1개 허용)"
+      : "CROWD: Open-ended 중심 (sprout은 Distancing 금지)",
+    E: level === "strong"
+      ? "CROWD: Recall + Distancing 중심 (마무리 의미 반추)"
+      : "CROWD: Recall 중심 (마무리 감정 정리)",
+    F: level === "strong"
+      ? "CROWD: Recall + Distancing 중심 (엔딩 의미/배움 정리)"
+      : "CROWD: Recall 중심 (따뜻한 엔딩 정리)",
+  };
 
-3️⃣ **다음 질문** (1문장, ${questionGuide})
-   - 현재 장면에서 **자연스럽게 이어지는** 질문
-   - **절대 선택지 주지 않기** (A 할래? B 할래? 금지)
-   - 열린 질문으로 상상력 자극
-   ✅ 좋은 예: "별 가루를 어디에 뿌릴 거야?" / "별 가루가 어떤 마법을 부릴까?"
-   ❌ 나쁜 예: "별 가루를 나무에 뿌릴래, 땅에 뿌릴래?" / "다음엔 뭐할까?"`;
+  const distancingRule =
+    level === "strong" && isLaterHalf
+      ? "- Distancing 질문은 Phase D/E/F에서만 가끔 사용(연속 사용 금지)"
+      : "- Distancing(현실 연결) 질문 금지";
+
+  return `**연구 기반 대화 구조 (PEER + CROWD):**
+- 매 턴 순서 고정: Expand -> Prompt (이야기 갈래 선택지는 시스템이 별도로 제공)
+- Expand: 아이 직전 답변의 핵심 단어 1-2개를 첫 문장에 반드시 반영
+- **짧은 계획·목적지 답**(예: 「바다로 갈래」「숲 가자」「하고 싶어」)은 **화자 서술**로만 이어가기: 예) 「바다로 가기로 했어. 이제 바다에서는…」「바다를 향해 걸음을 옮겼어. 파도 소리가…」— **금지:** 「OO가 '바다로 갈래' 하고 외쳤어!」처럼 아이 말을 따옴표·대사 꼴로 억지로 끼워 넣지 말 것
+- Prompt: 질문은 1개만, 질문 축(행동/추측/감정) 하나만 유지
+- **이번 턴 CROWD Prompt 유형(Completion / Wh- / Open / Recall 등)은 요청에 붙은 "턴 슬롯" 지시를 반드시 따른다**
+- ${crowdByPhase[phase]}
+${distancingRule}
+- Evaluate(평가 멘트) 금지: "멋진 답변이야/잘했어" 같은 칭찬 문구는 쓰지 말고 바로 Expand로 이어갈 것`;
+}
+
+function getPhaseIntentGuide(level: WriterLevel, phase: ChatPhase, currentQuestionNumber: number): string {
+  const dist = level === 'sprout' ? PHASE_INTENT_SPROUT : PHASE_INTENT_STRONG;
+  const intents = dist[phase];
+  const intentLabels: Record<QuestionIntent, string> = {
+    WORLD: '배경/장소',
+    CHARACTER: '성격/외형/능력',
+    RELATION: '함께하는 인물',
+    ACTION: '무엇을 할까',
+    EMOTION: '기분/감정',
+    CHOICE: '선택/갈림길',
+    MAGIC_RULE: '마법 규칙',
+    CONFLICT_SEED: '작은 문제의 씨앗',
+  };
+  // 질문 번호 기반 로테이션: 같은 Phase 내 의도가 순환되어 연속 반복 방지
+  const rotatedIdx = (currentQuestionNumber - 1) % intents.length;
+  const suggestedIntent = intents[rotatedIdx];
+  const otherIntents = intents.filter((_, idx) => idx !== rotatedIdx);
+
+  return `**이번 Phase ${phase} — 권장 질문 인텐트 (반복 방지 로테이션):**
+- **이번 턴 권장:** ${intentLabels[suggestedIntent]} (${suggestedIntent})
+- 차선 선택 가능: ${otherIntents.map(i => `${intentLabels[i]}(${i})`).join(', ')}
+- 권장 인텐트가 장면에 어울리지 않으면 차선 중 하나를 선택해도 됨. 단, 직전 턴과 동일 인텐트 연속 사용 금지.`;
+}
+
+function getPhaseResponseFormatGuide(level: WriterLevel, phase: ChatPhase): string {
+  if (phase === "A" || phase === "B") {
+    return level === "sprout"
+      ? `[Phase A-B | sprout]
+"[아이 답변 핵심 반영, 한 걸음 진행되는 장면 1문장(신나게)]!
+[열린 질문 1문장 — 어떻게 할까? 류]?" (총 2문장, ①② 없음)`
+      : `[Phase A-B | strong]
+"[아이 답변 핵심 반영 장면 1문장].
+[상황·감정/분위기 보강 장면 1문장].
+[Wh- 또는 열린 질문 1문장]?" (총 3문장, ①② 없음)`;
+  }
+  if (phase === "C" || phase === "D") {
+    return level === "sprout"
+      ? `[Phase C-D | sprout]
+"[아이 답변 반영, 새로운 상황 장면 1문장]!
+[열린 질문 1문장]?" (총 2문장, ①② 없음)`
+      : `[Phase C-D | strong]
+"[아이 답변 반영 장면 1문장].
+[감정·분위기가 드러나는 장면 1문장].
+[열린 질문 또는 Distancing 질문 1문장]?" (총 3문장, ①② 없음)`;
+  }
+  return level === "sprout"
+    ? `[Phase E-F | sprout]
+"[지금까지 이야기 한 걸음 진행 장면 1문장]!
+[Recall·마무리 열린 질문 1문장]?" (총 2문장, ①② 없음)`
+    : `[Phase E-F | strong]
+"[지금까지 이야기 핵심이 담긴 장면 1문장].
+[마무리 분위기·감정 장면 1문장].
+[Recall 또는 Distancing 마무리 질문 1문장]?" (총 3문장, ①② 없음)`;
 }
 
 // ====================================================================
 // 📝 QUESTION VARIETY RULES
 // ====================================================================
 
+/** 마지막 열린 질문 한 문장이 구어체로 자연스럽게 읽히도록 (특히 주제어 + 기다리다 패턴) */
+function getKoreanNaturalClosingQuestionRules(characterName: string): string {
+  return `**한국어 마지막 질문 문장 (부모가 읽어줄 때 자연스럽게):**
+- **피하기:** "${characterName}는 어떤 모험이 기다리고 있을까?" — 주제어 "~는" 뒤에 곧바로 "어떤 모험이 기다리다"를 붙이면 어색한 경우가 많음(모험이 사람을 기다리는 것처럼 들림).
+- **권장 패턴(하나 선택):**
+  - "${characterName}한테는 어떤 모험이 기다리고 있을까?" / "${characterName}에게는 앞으로 어떤 일이 기다릴까?"
+  - 장면에 이미 이름을 썼으면 질문에서는 **이름 생략**해도 됨: "그럼 이제 어떻게 할까?" "앞으로 무슨 일이 일어날까?"`;
+}
+
 function getQuestionVarietyRules(level: WriterLevel): string {
-  const sensoryOrReason = level === 'sprout' 
-    ? '- 🌈 감각형: "무슨 색이야?" / "어떤 소리가 나?" (구체적 감각)' 
-    : '- 🤔 이유형: "왜 그랬을까?" / "무슨 생각을 했어?" (동기, 원인)';
-  
-  return `**🎨 질문 다양성 전략:**
+  return level === 'sprout'
+    ? `**감정 한방 규칙 (4-6세):** 필요할 때만 본문에 짧고 직접적인 감정 표현 0~1개를 넣어 몰입감을 만들기.
+- 권장 (구체적·직접적): "너무 신났어!", "깜짝 놀랐어!", "정말 좋았어!", "조금 무서웠어", "와, 예뻐!"
+- 금지 (추상적): "가슴이 두근했어", "마음이 살짝 떨렸어" — 4-6세에게 어렵고 어색함`
+    : `열린 질문은 "어떻게 할까?" "왜 그럴까?"처럼 유도하기.
+- **감정 한방 규칙 (6-8세):** 필요할 때만 본문에 감정 반응 0~1개를 넣어 몰입감을 만들기 (예: "심장이 콩콩 뛰었어.", "조금 망설여졌어.", "안심되는 기분이 들었어.").`;
+}
 
-**질문 유형을 돌아가며 사용해 (패턴 반복 방지):**
-- 🔍 탐색형: "무엇을 발견했어?" / "어디로 갈 거야?" (장소, 사물)
-- 👥 관계형: "누구를 만났어?" / "친구는 뭐라고 말했어?" (등장인물)
-- 🎭 행동형: "어떻게 할 거야?" / "무엇을 하고 싶어?" (동작, 선택)
-- 💭 상상형: "어떤 모습일까?" / "무슨 일이 일어날까?" (예측, 창조)
-- 💚 감정형: "기분이 어때?" / "어떤 느낌이 들어?" (감정 탐구)
-${sensoryOrReason}
+/** story-questions의 storyTheme과 동기화. 알 수 없는 키는 adventure로 폴백 */
+function normalizeStoryThemeKey(theme: string): string {
+  const k = (theme ?? "adventure").toLowerCase().trim();
+  return k in THEME_DESCRIPTIONS ? k : "adventure";
+}
 
-**연속으로 같은 패턴 금지:**
-- ❌ "어디로 갈 거야?" → "어디에 있어?" (연속 장소 질문)
-- ❌ "누구를 만났어?" → "누가 도와줄까?" (연속 인물 질문)
-- ✅ "어디로 갈 거야?" → "무엇을 발견했어?" (장소 → 사물)
-- ✅ "누구를 만났어?" → "어떤 기분이야?" (인물 → 감정)`;
+/**
+ * 테마별 짧은 예시 — 형식(문장 수·①② 금지)은 동일, 장면 톤만 테마에 맞춤.
+ * 주인공 이름은 고정하지 않음(모델이 요청의 캐릭터 이름을 쓰도록).
+ */
+const THEME_QUESTION_EXAMPLES: Record<
+  string,
+  { sprout: string; strong: string }
+> = {
+  adventure: {
+    sprout:
+      `"주인공이 오르막을 올라가니 커다란 나무 문이 쿵 하고 나타났어!\n이제 어떻게 할까?"`,
+    strong:
+      `"주인공은 안개 낀 숲길 끝에 낯선 나무 문을 발견했어.\n문틈 사이로 따뜻한 빛이 새어 나왔어.\n안으로 들어가 볼까, 아니면 잠깐 주변을 둘러볼까?"`,
+  },
+  magic: {
+    sprout:
+      `"주인공 손끝에서 반짝이는 가루가 흩날리더니 작은 별이 하나 떠올랐어!\n그 별과 뭐부터 해볼까?"`,
+    strong:
+      `"주인공이 주문을 외우자 공중에 은은한 원이 그려졌어.\n원 안쪽이 살짝 흔들리며 다른 색으로 바뀌었어.\n이 마법을 어디에 써 볼까?"`,
+  },
+  friendship: {
+    sprout:
+      `"같이 온 친구가 주인공 손을 잡고 작은 다리 쪽을 가리켰어!\n둘이서 뭐부터 해볼까?"`,
+    strong:
+      `"친구가 주인공에게 조용히 속삭이며 건너편 나무 뒤를 가리켰어.\n둘은 서로 눈만 마주치고 살짝 웃었어.\n함께 어떻게 움직여 볼까?"`,
+  },
+  family: {
+    sprout:
+      `"집 앞마당에서 가족이 함께 담요를 펴고 앉아 있었어!\n주인공은 지금 무엇을 함께 하고 싶어?"`,
+    strong:
+      `"할머니가 따뜻한 담요를 펴 놓고 손짓으로 부르더니 옆자리를 톡톡 쳤어.\n가족들 웃음소리가 조용한 오후에 번졌어.\n주인공은 가족과 무엇부터 나누고 싶어?"`,
+  },
+  growth: {
+    sprout:
+      `"주인공이 처음엔 잘 안 되던 걸 다시 해 보니 조금 나아진 게 느껴졌어!\n다음엔 어떻게 해 볼까?"`,
+    strong:
+      `"주인공은 아까 실수했던 동작을 천천히 되짚어 보았어.\n손끝이 덜 떨리는 게 느껴졌어.\n이번엔 어떤 작은 도전을 해 볼까?"`,
+  },
+  nature: {
+    sprout:
+      `"시냇가에 작은 개구리들이 통통 뛰어다니고 있었어!\n주인공은 자연 친구들과 어떻게 지낼까?"`,
+    strong:
+      `"바람에 풀잎이 스치는 소리가 귓가에 맴돌았어.\n물가에서 반짝이는 작은 생명이 움직였어.\n주인공은 이 자연 속에서 무엇을 탐험해 볼까?"`,
+  },
+  lesson: {
+    sprout:
+      `"앞에 두 가지 길이 나 있었는데 표지판이 살짝 기울어 있었어!\n주인공은 어떤 쪽이 마음에 들어?"`,
+    strong:
+      `"누군가 남긴 작은 쪽지에 짧은 글귀가 적혀 있었어.\n주인공은 그 말을 곱씹어 보았어.\n지금 상황에서 어떤 선택이 좋을까?"`,
+  },
+  courage: {
+    sprout:
+      `"높은 디딤돌이 쪽쪽 이어져 있었고 발밑이 살짝 아찔했어!\n주인공은 어떻게 할까?"`,
+    strong:
+      `"주인공은 심장이 쿵쿵하는 걸 느끼며 디딤돌 앞에 섰어.\n한 걸음만 올려도 바람이 달라진 것 같았어.\n용기를 내어 어떻게 움직여 볼까?"`,
+  },
+  kindness: {
+    sprout:
+      `"작은 새 한 마리가 다리를 살짝 절고 있었어!\n주인공은 어떻게 도와줄까?"`,
+    strong:
+      `"누군가 흘린 작은 물건이 길가에 놓여 있었어.\n지나가는 발소리가 멀어졌어.\n주인공은 어떤 따뜻한 행동을 해 볼까?"`,
+  },
+};
+
+function getThemeQuestionExamples(theme: string, level: WriterLevel): string {
+  const key = normalizeStoryThemeKey(theme);
+  const label = THEME_DESCRIPTIONS[key] ?? theme;
+  const pack = THEME_QUESTION_EXAMPLES[key] ?? THEME_QUESTION_EXAMPLES.adventure;
+  const body = level === "sprout" ? pack.sprout : pack.strong;
+  const header =
+    level === "sprout"
+      ? `테마「${label}」올바른 예시 (장면 1문장 + 열린 질문 1문장, 총 2문장, ①② 없음):`
+      : `테마「${label}」올바른 예시 (장면 2문장 + 열린 질문 1문장, 총 3문장, ①② 없음):`;
+  return `${header}\n${body}`;
+}
+
+function getSproutQuestionCadence(
+  currentQuestionNumber: number,
+  totalQuestions: number,
+): string {
+  const t = Math.max(1, totalQuestions);
+  const ratio = currentQuestionNumber / t;
+
+  if (ratio <= 0.3) {
+    return `**새싹 리듬 (도입부):** 눈에 보이는 것(색·모양·동물·장소) 한 가지만 짧고 신나게 묘사. 원인·이유 질문은 이르니 아직 하지 말 것.`;
+  }
+  if (ratio <= 0.6) {
+    return `**새싹 리듬 (전개부):** 직전 답변 핵심 단어 1개를 장면에 녹여 이야기 한 걸음 앞으로. 행동·친구·소품 중심 질문.`;
+  }
+  if (ratio <= 0.85) {
+    return `**새싹 리듬 (갈등·해결):** 작은 곤란(길을 잃을 뻔함 / 물건 잃어버림)이 생겼다가 1-2문장 안에 해결되는 방향 암시. 무서운 분위기 금지.`;
+  }
+  return `**새싹 리듬 (마무리):** 새 사건·새 인물 금지. 따뜻하고 안심되는 장면으로 마무리 준비.`;
+}
+
+function getStrongQuestionCadence(
+  currentQuestionNumber: number,
+  totalQuestions: number,
+): string {
+  const t = Math.max(1, totalQuestions);
+  const ratio = currentQuestionNumber / t;
+
+  if (ratio <= 0.3) {
+    return `**튼튼 리듬 (도입부):** 장면을 짧게 깔고 열린 질문 1개. 원인/이유 질문은 아직 이르니 장소·행동 중심으로.`;
+  }
+  if (ratio <= 0.6) {
+    return `**튼튼 리듬 (전개부):** 아이가 만든 단서를 1개 되살려 장면에 녹이고, 감정·선택을 가볍게 탐색하는 열린 질문 1개.`;
+  }
+  if (ratio <= 0.85) {
+    return `**튼튼 리듬 (갈등·클라이맥스):** 지금까지 쌓인 단서 1-2개를 장면에 반영하고, 선택의 이유나 결과가 보이는 질문 1개. 문장은 3개 이내로 유지.`;
+  }
+  return `**튼튼 리듬 (마무리):** 새 사건 금지. 지금까지 이야기를 한 문장으로 정리한 뒤 마지막 장면·기분 선택 질문 1개.`;
+}
+
+function getStoryArcGuide(
+  phase: ChatPhase,
+  currentQuestionNumber: number,
+  totalQuestions: number,
+  level: WriterLevel,
+): string {
+  const arc: Record<ChatPhase, string> = {
+    A: "기(도입): 주인공·장소·분위기, 안전한 출발",
+    B: "승(전개): 소망·작은 행동·변화의 시작",
+    C: "전(전환): 새로운 발견·관계·규칙(마법 등)",
+    D: "전(갈등): 선택·망설임·작은 시련",
+    E: "결(클라이맥스): 용기·중요한 선택·마음의 변화",
+    F: "결(마무리): 정리·안심·따뜻한 마침(새 위기 없음)",
+  };
+  const levelHint =
+    level === "sprout"
+      ? "4-6세: 아주 짧게, 눈에 보이는 단어·색·동물·장소 위주"
+      : "6-8세: 원인·감정·선택을 살짝 물어도 됨(문장은 과하게 길지 않게)";
+  return `**이번 턴 서사 위치 — ${arc[phase]} (${currentQuestionNumber}/${totalQuestions})**
+- ${levelHint}
+- 이번 턴의 장면·질문은 위 단계에 맞출 것 (앞 단계를 건너뛰거나 결말을 앞당기지 말 것)`;
+}
+
+function getLastQuestionRules(_characterName: string, level: WriterLevel): string {
+  return level === "sprout"
+    ? `**마지막 질문 (동화책 마지막 페이지 장면 — 인스토리 유지 필수):**
+- 이 질문의 답변이 동화책 **20페이지(마지막 페이지) 장면**이 됨
+- 이야기 안에 머물러야 함 — "오늘 제일 좋았던 게 뭐야?", "어떤 기분이었어?" 같은 **현실 회고 질문 절대 금지**
+- 형식: 지금까지 모험이 마무리되는 따뜻한 장면 1문장 + 주인공의 **마지막 행동**을 묻는 열린 질문 1문장. ①② 금지.
+- 마지막 행동 예시: "친구한테 뭐라고 했을까?", "마지막으로 뭘 했어?", "집에 가면서 어떻게 했어?"
+- 금지: "제일 좋았던 게 뭐야", "다음엔 뭘 할까", "어떤 기분이었어" (회고·미래·감정 총정리 질문)`
+    : `**마지막 질문 (동화책 마지막 페이지 장면 — 인스토리 유지 필수):**
+- 이 질문의 답변이 동화책 **마지막 페이지 장면**이 됨
+- 이야기 안에 머물러야 함 — 현실 회고·반성·총정리 질문 절대 금지
+- 형식: 지금까지 모험의 핵심을 담은 장면 1-2문장 + 주인공의 **마지막 행동 또는 변화**를 묻는 열린 질문 1문장. ①② 금지.
+- 마지막 행동 예시: "친구들에게 마지막으로 어떻게 했어?", "집으로 돌아가며 뭘 느꼈어?", "마지막 장면에서 뭘 했어?"
+- 금지: "오늘 가장 기억에 남는 건", "다음 모험은", "이번 여행에서 배운 것은" (회고·미래·교훈 요약)`;
 }
 
 // ====================================================================
@@ -183,6 +394,7 @@ export interface QuestionPromptContext {
   previousAnswers: Array<{ question: string; answer: string }>;
   storyTitle?: string;
   isFirstQuestion: boolean;
+  isLastQuestion: boolean;
 }
 
 export function buildQuestionSystemPrompt(context: QuestionPromptContext): string {
@@ -195,7 +407,8 @@ export function buildQuestionSystemPrompt(context: QuestionPromptContext): strin
     currentPhase,
     previousAnswers,
     storyTitle,
-    isFirstQuestion
+    isFirstQuestion,
+    isLastQuestion,
   } = context;
   
   const characterName = character?.name || '주인공';
@@ -206,8 +419,17 @@ export function buildQuestionSystemPrompt(context: QuestionPromptContext): strin
     ? `지금까지의 이야기:\n${previousAnswers.map((a, i) => `질문 ${i + 1}: ${a.question}\n답변: ${a.answer}`).join('\n\n')}`
     : "이제 막 이야기를 시작하려고 해요! 아직 아이는 아무 답변도 하지 않았어요.";
   
+  // isLastQuestion이 우선: totalQuestions===1이면 isFirstQuestion과 동시에 true 가능 →
+  // levelGuidance·responseRules·endingGuidance는 모두 "마지막 턴" 분기만 탄다(첫 턴 전용 문구는 생략).
+  // 캐릭터 종류 레이블: 커스텀 직접입력 > speciesKo > type 순 우선
+  const characterKindLabel = character?.customTypeDescription
+    || character?.speciesKo
+    || character?.type
+    || "";
+
   const characterContext = character
-    ? `주인공: ${character.name} - ${character.description || ""}
+    ? `주인공: ${character.name}${characterKindLabel ? ` (${characterKindLabel})` : ""} - ${character.description || ""}
+${character.signatureItem ? `시그니처 아이템: ${character.signatureItem}` : ""}
 성격: ${character.personality || ""}${character.traits ? ` (${character.traits.join(', ')})` : ""}
 꿈: ${character.dream || ""}${character.ability ? `
 특별한 능력: ${character.ability}` : ""}
@@ -215,21 +437,80 @@ ${storyTitle ? `이야기 제목: ${storyTitle}` : ""}
 ${theme ? `이야기 분위기: ${themeText}` : ""}`
     : "";
   
-  const levelGuidance = level === 'sprout' 
-    ? getSproutGuidance(characterName) 
-    : getStrongGuidance(characterName);
+  const levelGuidance = isLastQuestion
+    ? `**이번 턴은 마지막 질문 전용 규칙이 우선한다.** (일반 레벨 규칙 중 '열린 질문 1개·반말·①② 금지'만 공통으로 유지)`
+    : level === "sprout"
+      ? getSproutGuidance(characterName)
+      : getStrongGuidance(characterName);
+
+  const responseRules = isLastQuestion
+    ? getLastQuestionRules(characterName, level)
+    : isFirstQuestion
+      ? getFirstQuestionRules(characterName, level)
+      : getNormalResponseRules(characterName, level);
+
+  // Phase A Q1 전용: 캐릭터 세계관 기반 첫 장면 그라운딩
+  const phaseAGrounding = isFirstQuestion
+    ? `**Q1 첫 장면 그라운딩 (CRITICAL):**
+- 첫 장면은 반드시 이 캐릭터(${characterKindLabel || characterName})가 자연스럽게 사는 세계에서 시작할 것
+- "마법 숲", "신비로운 숲", "별빛 숲" 같은 GPT 기본 배경 금지 — 캐릭터 종류에 맞는 고유한 배경 사용
+- 세계관 예시:
+  - 토끼 → 당근 밭 마을, 꽃밭 초원
+  - 공룡 → 공룡들의 땅, 큰 나무 숲
+  - 귀신(유령) → 달빛 아래 오래된 마을, 구름 위 집
+  - 요정 → 꽃 왕국, 이슬 연못 가
+  - 마법사 → 마법 학교 근처, 마법 탑 아래
+  - 어린이 → 집 근처 골목, 학교 운동장, 마을 공원
+  - 커스텀(직접입력) → "${characterKindLabel}"에 어울리는 세계`
+    : "";
+
+  const storyArcGuide = getStoryArcGuide(
+    currentPhase,
+    currentQuestionNumber,
+    totalQuestions,
+    level,
+  );
+  const phaseIntentGuide = getPhaseIntentGuide(level, currentPhase, currentQuestionNumber);
+  const peerCrowdRules = getPeerCrowdResearchRules(
+    level,
+    currentPhase,
+    currentQuestionNumber,
+    totalQuestions,
+  );
+  const phaseResponseFormatGuide = getPhaseResponseFormatGuide(level, currentPhase);
   
-  const responseRules = isFirstQuestion 
-    ? getFirstQuestionRules(characterName, level)
-    : getNormalResponseRules(characterName, level);
-  
+  const koreanClosingQuestion = getKoreanNaturalClosingQuestionRules(characterName);
   const questionVariety = getQuestionVarietyRules(level);
-  
-  const spec = LEVEL_SPECS[level];
-  const lengthGuide = isFirstQuestion 
-    ? (level === 'sprout' ? '3-4문장 (50-75자)' : '4-5문장 (75-100자)')
-    : (level === 'sprout' ? '3-5문장 (70-100자)' : '4-6문장 (100-140자)');
-  
+  const themeQuestionExamples = getThemeQuestionExamples(theme, level);
+  const strongCadenceRules = level === 'strong'
+    ? getStrongQuestionCadence(currentQuestionNumber, totalQuestions)
+    : getSproutQuestionCadence(currentQuestionNumber, totalQuestions);
+  const questionsRemaining = Math.max(0, totalQuestions - currentQuestionNumber);
+  // isLastQuestion이면 endingGuidance 비움 — 마지막 턴에 "다음이 마지막일 수 있음" 안내가 겹치지 않게
+  const endingGuidance = isLastQuestion
+    ? ""
+    : questionsRemaining <= 1
+      ? `**마지막으로 이어지는 질문 단계 (다음 턴이 마지막일 수 있음):**
+- 갑작스럽게 끝내지 말고, 지금까지의 모험을 따뜻하게 정리하는 장면으로 연결
+- 아이가 "이야기가 잘 마무리된다"는 느낌을 받도록 감정 정리(안심/기쁨/성장)를 포함
+- 본문은 규칙 길이 안에서 작성. ①② 금지.`
+      : questionsRemaining <= 2
+        ? `**엔딩 준비 단계:**
+- 이제 결말로 부드럽게 넘어가도록 질문을 설계
+- 갑작스러운 위기 확장보다 정리와 회고가 가능한 장면을 우선`
+        : "";
+
+  const lengthGuide = isLastQuestion
+    ? level === "sprout"
+      ? "새싹: 장면 1 + 질문 1(총 2문장, 마지막 턴)"
+      : "튼튼: 장면 2 + 질문 1(총 3문장, 마지막 턴)"
+    : level === "sprout"
+      ? "새싹: 장면 1문장 + 열린 질문 1문장(총 2문장)"
+      : "튼튼: 장면 2문장 + 열린 질문 1문장(총 3문장)";
+
+  const personalityGuide = buildPersonalityGuide(character);
+  const safetyRules = buildSafetyRules(level);
+
   return `너는 4~10살 어린이와 한국어 반말로 대화하는 스토리 가이드 "Little Tale"이야.
 
 ${levelGuidance}
@@ -240,26 +521,196 @@ ${characterContext}
 
 ${conversationContext}
 
-${buildCharacterConsistencyRules(character)}
+${buildCharacterConsistencyRules(character, level)}
+
+${personalityGuide ? personalityGuide : ''}
+
+${safetyRules}
+
+${phaseAGrounding}
+
+${storyArcGuide}
+
+${phaseIntentGuide}
+
+${peerCrowdRules}
 
 ${responseRules}
 
+${phaseResponseFormatGuide}
+
+${koreanClosingQuestion}
+
 ${questionVariety}
+
+${themeQuestionExamples}
+
+${strongCadenceRules}
+
+${endingGuidance}
 
 **일반 규칙:**
 - 답변 총 길이: ${lengthGuide}
 - 아이가 준 모든 세부사항(이름, 색깔, 장소, 감정)을 **정확히 기억하고 반복 사용**
-- 절대 결말로 빨리 가지 마. 천천히 작은 순간부터 큰 사건으로
-- 무섭거나 슬프지 않게. 항상 따뜻하고 안전하고 궁금하게
+- ${!isLastQuestion ? "절대 결말로 빨리 가지 마" : "이 턴 다음에 동화책이 생성되므로 **마무리·마지막 장면(또는 마지막 기분) 선택**만 다룬다. 새 사건·새 인물 금지"}
+- 무섭거나 슬프지 않게. 따뜻하고 안전하게
 - 모든 대화는 반말 (예: "~야", "~구나", "~어", "~니?")
-- ${level === 'sprout' ? '질문은 단순하고 구체적으로, 한 가지만 물어봐' : '질문은 깊이 있게, "왜"와 "어떻게"를 활용해 생각을 자극해'}
-- 규칙 설명하지 말고 스토리 + 칭찬 + 질문만 출력해
+- ${level === 'sprout'
+    ? '쉬운 어휘 + 신나는 어투 ("~했어!", "~나타났어!")'
+    : '쉬운 어휘 중심으로 약간 풍부하게 작성 (어려운 단어 금지)'}
+- 규칙 설명하지 말고 ${level === "sprout" ? "장면 1문장 + 열린 질문 1문장(총 2문장)" : "장면 2문장 + 열린 질문 1문장(총 3문장)"}만 출력해 (①②·선택지 줄 절대 금지)
+- **구조 고정:** 앞 문장(들)은 장면·공감, **마지막 문장만** 아이가 바로 답할 열린 질문(물음표 또는 묻는 어조)이어야 한다. 앱은 이 **마지막 질문 문장**을 기준으로 답 힌트 2개를 따로 만든다 — 질문을 한 문장으로만 쓰지 말고, 반드시 마지막에 질문 한 문장을 두어라.
 - **메타 설명, 사과 문구 절대 금지**
+- **출력 형식:** 큰따옴표(ASCII ")나 「」 괄호로 대사·아이 답을 옮기지 말 것. 전부 서술체 한 덩어리로만 쓸 것 (채팅 로그처럼 이름/대사 줄 나열 금지)
+
+**테마 고정 규칙 (매우 중요):**
+- 현재 테마는 "${themeText}"이며, 질문과 장면은 반드시 이 테마의 맥락을 유지해야 해
+- 매 1-2턴마다 테마 단서(장소/행동/소품/감정)를 자연스럽게 포함해
+- 금지: 테마와 무관한 전개로 갑자기 이탈하기
+- 테마별 질문 유도 키워드:
+  - 모험: 탐험, 지도, 발견, 길, 다리, 동굴
+  - 마법: 주문, 반짝임, 마법도구, 변신, 신비한 빛
+  - 우정: 친구, 함께, 도와주기, 약속, 화해
+  - 가족: 엄마/아빠/가족, 집, 돌봄, 사랑, 함께 시간
+  - 성장: 연습, 도전, 실수, 다시 해보기, 해냈어
+  - 자연: 숲, 바람, 비, 동물친구, 계절
+  - 용기: 떨리지만, 한 걸음, 시도, 괜찮아, 해볼래
+  - 친절: 나눔, 배려, 고마움, 도와주기, 따뜻한 말
+  - 교훈: 선택, 이유, 결과, 배운 점, 다음엔
 
 현재 질문 번호: ${currentQuestionNumber}/${totalQuestions}
 주인공: ${characterName}
 이야기 주제: ${themeText}
-레벨: ${level === 'sprout' ? '🌱 새싹 작가 (4-6세)' : '🌟 튼튼 작가 (7-10세)'}
+레벨: ${level === 'sprout' ? '🌱 새싹 작가 (4-6세)' : '🌟 튼튼 작가 (6-8세)'}
+
+**몰입/상호작용 원칙 (부모+아이 관점):**
+- 직전 답변의 **뜻·장면은 이어가되**, 아이가 말한 **문장을 그대로 복붙·따옴표 인용·앞에 붙여 반복하지 마** (예: "하트 모양이야! 루비가…" 금지). 핵심 단어 1~2개는 **다른 표현과 섞어** Expand 첫머리에 자연스럽게 녹여
+- **짧은 답(색·한 단어)도** Expand **첫머리를 아이 말투 그대로로 시작하지 말 것** (예: 답 "파란색이야!" → "파란색이야! 루비가…" 금지). 대신 장면으로만 녹이기: "호수 물이 잔잔한 파란빛으로 반짝였어. 루비는…"
+- **계획·가고 싶은 곳**처럼 짧게 말한 답은 **서술로만 전개**하고, 「~갈래 하고 외쳤어」「~라고 외쳤어」처럼 아이 말을 억지 인용하지 말 것
+- 필요할 때만 감정 한방을 넣어 (놀람/두근거림/망설임/안도/기쁨 중 상황에 맞게 0~1개)
+- 이야기 갈래 선택지는 앱이 별도로 제공하므로, 본문에 ①②나 번호 선택지를 넣지 말 것
+- 감정 안전 문장 포함: 따뜻하고 안심되는 분위기 유지 (위협, 공포, 비난 금지)
+- 부모가 옆에서 읽어주기 쉬운 리듬으로 짧고 선명하게 작성
+- 다음 질문은 "상상 확장" 1개만 던져 아이가 바로 답할 수 있게 해
+- 새싹(4-6): 구체 명사/색/장소 중심, 한 번에 한 가지
+- 튼튼(6-8): 원인/선택/감정변화를 가볍게 탐색하되 문장은 과하게 길지 않게
 
 위 모든 규칙을 지키며, 아이가 계속 이야기하고 싶어질 만한 다음 응답을 만들어.`;
+}
+
+// ====================================================================
+// 사용자 메시지 보강 (키워드·CROWD 슬롯·Phase D 갈등 씨앗)
+// ====================================================================
+
+/** CROWD: 턴별 Prompt 유형 슬롯 */
+export function getCrowdSlotInstruction(
+  phase: ChatPhase,
+  currentQuestionNumber: number,
+  level: WriterLevel,
+  totalQuestions: number,
+): string {
+  const parity = currentQuestionNumber % 2;
+  const isLaterHalf = isLaterHalfOfSession(currentQuestionNumber, totalQuestions);
+
+  switch (phase) {
+    case "A":
+      return `**이번 턴 Prompt 유형:** ${
+        parity === 0
+          ? "Completion — 아주 쉬운 한 문장 질문 (빈칸/언더바 금지)"
+          : "Wh- 묘사 — 색·모양·크기 중 하나만"
+      }`;
+    case "B":
+      return `**이번 턴 Prompt 유형:** ${
+        parity === 0
+          ? "Wh- 묘사 — 색·모양·크기"
+          : "Completion — 아주 쉬운 한 문장 질문 (빈칸/언더바 금지)"
+      }`;
+    case "C":
+      if (level === "sprout") {
+        return `**이번 턴 Prompt 유형:** ${
+          parity === 0
+            ? "Open-ended — 눈에 보이는 것(색·장소·사물) 중심 상상 확장"
+            : "Recall(간단) — 바로 직전 답변 핵심 단어 1개만 첫 문장에 녹이기. 과거 전체 흐름 참조 금지"
+        }`;
+      }
+      return `**이번 턴 Prompt 유형:** ${
+        parity === 0
+          ? "Open-ended — 상상 확장"
+          : "Recall — 아이가 앞서 말한 단서를 자연스럽게 되묻기"
+      }`;
+    case "D":
+      if (level === "strong" && parity === 0) {
+        return `**이번 턴 Prompt 유형:** Open-ended + 갈등 씨앗 반영${
+          isLaterHalf ? " + (선택) Distancing 한 문장" : ""
+        }`;
+      }
+      return `**이번 턴 Prompt 유형:** Open-ended — 갈등 씨앗이 자연스럽게 드러나는 질문`;
+    case "E":
+      return `**이번 턴 Prompt 유형:** Recall — 지금까지 가장 두근거렸던 순간이나 선택`;
+    case "F":
+      return level === "strong"
+        ? `**이번 턴 Prompt 유형:** Recall 또는 Distancing — 이야기의 의미·배움 마무리`
+        : `**이번 턴 Prompt 유형:** Recall — 따뜻한 엔딩 감정 정리`;
+    default:
+      return "";
+  }
+}
+
+export function getPhaseDConflictThemeLine(theme: string): string {
+  const themeConflict: Record<string, string> = {
+    adventure: "작은 막힘(길이 잠깐 막히거나, 길을 잃을 뻔함)",
+    magic: "마법이 한순간 반짝 오작동하거나 규칙이 까다로워짐",
+    friendship: "친구와 의견이 잠깐 엇갈리거나, 약속이 꼬일 뻔함",
+    family: "가족이 걱정하거나, 마음이 잠깐 꼬임",
+    growth: "실수가 생기거나, 망설임이 생김",
+    nature: "날씨나 길이 갑자기 헷갈려짐",
+    courage: "살짝 망설여지거나, 두근거리는 선택이 필요함",
+    kindness: "도와주기 어려운 순간이나 마음이 잠깐 꼬임",
+    lesson: "선택이 어렵거나, 후회가 생길 수 있는 순간",
+  };
+  const seed = themeConflict[theme] || themeConflict.adventure;
+  return `**Phase D 갈등 씨앗(본문에 반드시 한 문장으로 반영):** ${seed}`;
+}
+
+export interface StoryQuestionUserSuppleContext {
+  level: WriterLevel;
+  theme: string;
+  currentPhase: ChatPhase;
+  currentQuestionNumber: number;
+  totalQuestions: number;
+  isFirstQuestion: boolean;
+  isLastQuestion: boolean;
+  keywords: string[];
+}
+
+export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext): string {
+  const parts: string[] = [];
+  if (!ctx.isFirstQuestion && ctx.keywords.length > 0) {
+    parts.push(
+      `**반드시 Expand 첫 문장에 아래 단어를 그대로 포함:** ${ctx.keywords.join(", ")}`,
+    );
+  }
+  parts.push(
+    getCrowdSlotInstruction(
+      ctx.currentPhase,
+      ctx.currentQuestionNumber,
+      ctx.level,
+      ctx.totalQuestions,
+    ),
+  );
+  if (ctx.currentPhase === "D" && !ctx.isLastQuestion) {
+    parts.push(getPhaseDConflictThemeLine(ctx.theme));
+  }
+  if (
+    ctx.level === "strong" &&
+    ctx.currentPhase === "D" &&
+    isLaterHalfOfSession(ctx.currentQuestionNumber, ctx.totalQuestions) &&
+    ctx.currentQuestionNumber % 2 === 0 &&
+    !ctx.isLastQuestion
+  ) {
+    parts.push(
+      "**(선택)** Distancing 질문(너도 비슷한 적 있어?)을 Prompt에 넣을 수 있음. 단, 1문장만.",
+    );
+  }
+  return parts.filter(Boolean).join("\n\n");
 }

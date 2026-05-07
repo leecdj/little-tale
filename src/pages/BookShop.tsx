@@ -27,13 +27,11 @@ const BookShop = () => {
   const [currentStep, setCurrentStep] = useState<Step>('select-story');
   const [storybooks, setStorybooks] = useState<Storybook[]>([]);
   const [selectedStory, setSelectedStory] = useState<Storybook | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => { loadStorybooks(); }, []);
 
   const loadStorybooks = async () => {
     try {
-      setIsLoading(true);
       const storedStorybook = sessionStorage.getItem('generatedStorybook');
       if (storedStorybook) {
         const storybook = JSON.parse(storedStorybook);
@@ -52,8 +50,6 @@ const BookShop = () => {
     } catch (error) {
       console.error('Error loading storybooks:', error);
       toast.error('동화책을 불러오는데 실패했습니다');
-    } finally {
-      setIsLoading(false);
     }
   };
 

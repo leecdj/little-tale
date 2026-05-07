@@ -7,7 +7,7 @@ export interface CartItem {
   price: number;
   image?: string;
   quantity: number;
-  metadata?: any;
+  metadata?: Record<string, unknown>;
 }
 
 interface CartContextType {
