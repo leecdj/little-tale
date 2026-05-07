@@ -599,7 +599,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || "sprout",
           }),
         },
-        30_000,
+        45_000,
       );
 
       if (!response.ok) {
@@ -793,7 +793,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
           }),
         },
-        30_000
+        45_000
       );
 
       if (response.ok) {
@@ -908,7 +908,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
           }),
         },
-        30_000
+        45_000
       );
 
       if (!response.ok) {
@@ -1130,7 +1130,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
           }),
         },
-        30_000
+        45_000
       );
 
       if (!response.ok) {
