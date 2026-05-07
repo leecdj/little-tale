@@ -7,6 +7,7 @@
 import { THEME_DESCRIPTIONS, THEME_GUIDANCE } from "../constants.ts";
 import type { MainCharacter, WriterLevel, ChatPhase, QuestionIntent } from "../types.ts";
 import { CHAT_PHASE_INFO } from "../types.ts";
+import type { AnswerEndingType } from "../answerAnalysis.ts";
 import {
   LEVEL_SPECS,
   buildCharacterConsistencyRules,
@@ -61,7 +62,23 @@ function getSproutGuidance(characterName: string): string {
 - "와!", "나타났어!" 같은 신나는 어투로 장면을 살릴 것 (매우 짧고 쉬운 단어)
 - 마지막 문장 안에 물음표는 딱 한 번
 - 금지: 한 턴에 질문 두 개 연달아 쓰기
-- 어려운 단어 금지 (예: 지형, 단서, 추론, 전략)`;
+- 어려운 단어 금지 (예: 지형, 단서, 추론, 전략)
+
+**[중요] 사용자 답변 변환 룰 (Sprout 핵심):**
+- 답변이 명령형('~봐') / 청유형('~하자') / 의문형('~할까')이면 반드시 서술형으로 변환
+- 답변을 narrative에 그대로 복붙 절대 금지
+
+**좋은 예 (반드시 따를 것):**
+- 답: "다리를 건너봐"
+  ✅ "${characterName}가 망토를 휘날리며 다리를 건너니까 반짝이는 연못이 나타났어. 연못 옆에 어떤 동물이 있을까?"
+- 답: "노란 꽃이야"
+  ✅ "${characterName}가 발견한 꽃은 노랗게 빛났어. 이제 어디로 갈까?"
+- 답: "주문 외워봐"
+  ✅ "${characterName}가 주문을 외우니까 나무들이 부드럽게 흔들렸어. 이제 어떤 일이 일어날까?"
+
+**나쁜 예 (절대 금지):**
+- 답: "다리를 건너봐" → ❌ "${characterName}가 다리를 건너봐, 연못이 나타났어!" (명령형 그대로)
+- 답: "노란 꽃이야" → ❌ "노란 꽃이야기를 생각하며..." ('이야' → '이야기' 변환 금지)`;
 }
 
 function getStrongGuidance(characterName: string): string {
@@ -657,6 +674,8 @@ ${endingGuidance}
 - 직전 답변의 **뜻·장면은 이어가되**, 아이가 말한 **문장을 그대로 복붙·따옴표 인용·앞에 붙여 반복하지 마** (예: "하트 모양이야! 루비가…" 금지). 핵심 단어 1~2개는 **다른 표현과 섞어** Expand 첫머리에 자연스럽게 녹여
 - **짧은 답(색·한 단어)도** Expand **첫머리를 아이 말투 그대로로 시작하지 말 것** (예: 답 "파란색이야!" → "파란색이야! 루비가…" 금지). 대신 장면으로만 녹이기: "호수 물이 잔잔한 파란빛으로 반짝였어. 루비는…"
 - **계획·가고 싶은 곳**처럼 짧게 말한 답은 **서술로만 전개**하고, 「~갈래 하고 외쳤어」「~라고 외쳤어」처럼 아이 말을 억지 인용하지 말 것
+- **인과 신호어 권장:** '~하니까', '그러자', '그 순간', '그래서' 같은 신호어로 액션과 결과를 자연스럽게 연결. '그리고' 또는 단순 시퀀스 연결('and then' 식) 회피 (단조로움 방지)
+- **명령형 답변 변환:** 답이 '~봐', '~하자' 같은 명령/청유형이면 narrative에서 반드시 서술형으로 변환 ('가봐' → '갔어')
 - 필요할 때만 감정 한방을 넣어 (놀람/두근거림/망설임/안도/기쁨 중 상황에 맞게 0~1개)
 - 이야기 갈래 선택지는 앱이 별도로 제공하므로, 본문에 ①②나 번호 선택지를 넣지 말 것
 - 감정 안전 문장 포함: 따뜻하고 안심되는 분위기 유지 (위협, 공포, 비난 금지)
@@ -751,6 +770,7 @@ export interface StoryQuestionUserSuppleContext {
   isFirstQuestion: boolean;
   isLastQuestion: boolean;
   keywords: string[];
+  answerEndingType?: AnswerEndingType;
 }
 
 export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext): string {
@@ -760,6 +780,36 @@ export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext
       `**반드시 Expand 첫 문장에 아래 단어를 그대로 포함:** ${ctx.keywords.join(", ")}`,
     );
   }
+
+  if (!ctx.isFirstQuestion && ctx.answerEndingType) {
+    switch (ctx.answerEndingType) {
+      case 'imperative':
+        parts.push(
+`**답변이 명령형('~봐', '~해봐')입니다. narrative에서 반드시 서술형으로 변환:**
+- "가봐" → "갔어" 또는 "가니까"
+- "외워봐" → "외웠어"
+- "흔들어봐" → "흔들었어"
+- 답변 그대로 '~봐' 형태로 narrative에 박지 말 것
+- 인과 신호어 사용 권장: '~하니까', '그러자', '그래서'`,
+        );
+        break;
+      case 'suggestive':
+        parts.push(
+`**답변이 청유형('~하자', '~할래')입니다. narrative에서 결심·의지로 변환:**
+- "가자" → "가기로 했어" 또는 "가기로 마음먹었어"
+- "할래" → "하기로 했어"`,
+        );
+        break;
+      case 'descriptive':
+        parts.push(
+`**답변이 서술형('~이야', '~야')입니다. 절대 '~이야기'로 변환 금지:**
+- "노란 꽃이야" → "노란 꽃이었어" (✅) / "노란 꽃 이야기" (❌ 절대 금지)
+- "은하수 색이야" → "은하수처럼 빛났어" (✅)`,
+        );
+        break;
+    }
+  }
+
   parts.push(
     getCrowdSlotInstruction(
       ctx.currentPhase,

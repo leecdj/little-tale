@@ -12,6 +12,7 @@ import {
   extractKeywordsFromAnswer,
   validateGeneratedStoryQuestion,
 } from "../_shared/storyQuestionValidation.ts";
+import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
   jsonBadRequest,
@@ -101,6 +102,7 @@ serve(async (req) => {
         ? String(previousAnswers[previousAnswers.length - 1]?.answer ?? "")
         : "";
     const keywords = extractKeywordsFromAnswer(lastAnswer);
+    const answerEndingType = detectAnswerEndingType(lastAnswer);
     const supplements = buildQuestionUserSupplements({
       level: storyLevel,
       theme: storyTheme || "adventure",
@@ -110,6 +112,7 @@ serve(async (req) => {
       isFirstQuestion,
       isLastQuestion,
       keywords,
+      answerEndingType,
     });
     const baseUserContent = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
 
