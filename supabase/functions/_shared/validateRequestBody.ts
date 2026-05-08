@@ -56,6 +56,8 @@ export const storyHintsBodySchema = z
     character: characterBodySchema,
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
     storyTheme: zStr.default("adventure"),
+    currentQuestionNumber: z.number().int().positive().optional(),
+    totalQuestions: z.number().int().positive().optional(),
   })
   .strip();
 

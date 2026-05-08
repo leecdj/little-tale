@@ -7,6 +7,16 @@ import {
   responseFromZodError,
   storyHintsBodySchema,
 } from "../_shared/validateRequestBody.ts";
+import {
+  CHAT_PHASE_INFO,
+  DEFAULT_GUIDED_QUESTION_COUNT,
+  getChatPhase,
+  type ChatPhase,
+} from "../_shared/types.ts";
+import {
+  detectAnswerEndingType,
+  type AnswerEndingType,
+} from "../_shared/answerAnalysis.ts";
 
 type HintType = "direction" | "answer";
 
@@ -271,6 +281,40 @@ function fallbackPair(isSprout: boolean, hintType: HintType): [string, string] {
     : ["빛나는 꽃이야", "귀여운 동물이야"];
 }
 
+function getPhaseHintToneGuide(phase: ChatPhase, isSprout: boolean): string {
+  const guides: Record<ChatPhase, string> = {
+    A: `톤: 캐릭터·세계 안전한 출발. 갈등·위험 도입 금지.
+좋은 hint 예: ${isSprout ? '"엄마 손 잡고 가볼래" / "친구 부르며 출발할래"' : '"천천히 발걸음 옮겨볼래" / "주변을 살펴볼래"'}`,
+    B: `톤: 평범한 일상·작은 소망 도입. 갑작스러운 큰 변화 X.
+좋은 hint 예: ${isSprout ? '"꽃밭에서 놀래" / "친구 만나러 갈래"' : '"좋아하는 곳으로 가볼래" / "오늘 무엇을 해볼까 고민할래"'}`,
+    C: `톤: 새 발견·만남·예상치 못한 사건. 변화 시작.
+좋은 hint 예: ${isSprout ? '"신비한 빛 따라갈래" / "조심스럽게 다가갈래"' : '"신호를 따라가볼래" / "잠깐 숨어서 살펴볼래"'}`,
+    D: `톤: 작은 시련·선택·망설임. 단, 무겁지 않게 (4-8세 부담 X).
+좋은 hint 예: ${isSprout ? '"용기 내볼래" / "도움 구해볼래"' : '"마음 단단히 먹어볼래" / "다른 방법 찾아볼래"'}`,
+    E: `톤: 큰 선택·용기·마음 변화. 절정 단계.
+좋은 hint 예: ${isSprout ? '"마음 다잡고 도전할래" / "솔직하게 말해볼래"' : '"진심을 보여줄래" / "끝까지 해볼래"'}
+**중요: 새 갈등 추가 금지** (이미 클라이맥스).`,
+    F: `톤: 따뜻한 정리·안심·마무리.
+좋은 hint 예: ${isSprout ? '"고맙다고 말할래" / "오늘 추억 그릴래"' : '"마음 깊이 새겨볼래" / "함께한 시간 기억할래"'}
+**중요: 새 갈등·위험·새 모험 절대 금지** (이야기 끝나가는 중).`,
+  };
+  return guides[phase];
+}
+
+function getEndingHintToneGuide(endingType: AnswerEndingType): string {
+  const guides: Partial<Record<AnswerEndingType, string>> = {
+    imperative: `직전 답이 행동 명령형 ('~봐'). 다음 hint는 행동 결과 반영 또는 다음 행동 제안.
+예: 답 "숲으로 가봐" → hint "더 깊이 들어가볼래" / "잠깐 멈춰볼래"`,
+    descriptive: `직전 답이 묘사·식별형 ('~이야'). 다음 hint는 발견 후 행동 또는 묘사 확장.
+예: 답 "노란 꽃이야" → hint "꽃을 따라가볼래" / "향기 맡아볼래"`,
+    suggestive: `직전 답이 제안·결심형 ('~할래'). 다음 hint는 제안 구체화 또는 함께할 방법.
+예: 답 "친구 부를래" → hint "큰 소리로 불러볼래" / "신호 보내볼래"`,
+    questioning: `직전 답이 의문·고민형 ('~할까'). 다음 hint는 결정 도와주는 옵션.
+예: 답 "어디로 갈까" → hint "왼쪽 길 가볼래" / "표지판 살펴볼래"`,
+  };
+  return guides[endingType] || "";
+}
+
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
@@ -290,13 +334,30 @@ serve(async (req) => {
       return responseFromZodError(parsedBody.error);
     }
 
-    const { currentQuestion, previousAnswers, character, storyLevel, storyTheme } = parsedBody.data;
+    const {
+      currentQuestion,
+      previousAnswers,
+      character,
+      storyLevel,
+      storyTheme,
+      currentQuestionNumber,
+      totalQuestions,
+    } = parsedBody.data;
 
     const cleanQuestion = String(currentQuestion ?? "")
       .split(/[①②]/)[0]
       .trim();
     const { preamble, answerTarget } = extractAnswerTargetSentence(cleanQuestion);
     const targetForHints = answerTarget || cleanQuestion;
+
+    const totalQ = totalQuestions ?? DEFAULT_GUIDED_QUESTION_COUNT;
+    const qn = currentQuestionNumber ?? Math.max(1, previousAnswers.length);
+    const currentPhase = getChatPhase(qn, totalQ);
+
+    const lastAnswer = String(
+      previousAnswers[previousAnswers.length - 1]?.answer ?? "",
+    );
+    const answerEndingType = detectAnswerEndingType(lastAnswer);
 
     console.log(
       "story-hints: target:",
@@ -329,6 +390,19 @@ serve(async (req) => {
       ? previousAnswers.map((a) => `"${a.answer}"`).join(", ")
       : "";
 
+    const phaseInfo = CHAT_PHASE_INFO[currentPhase];
+    const phaseGuide = `**현재 이야기 단계: ${currentPhase} — ${phaseInfo.koreanDesc}**
+**Narrative 기능:** ${phaseInfo.spineHint}
+
+**Phase별 hint 톤 가이드:**
+${getPhaseHintToneGuide(currentPhase, isSprout)}`;
+
+    const endingGuide =
+      answerEndingType !== "normal" && answerEndingType !== "word"
+        ? `**직전 답변 어미 유형: ${answerEndingType}**
+${getEndingHintToneGuide(answerEndingType)}`
+        : "";
+
     const systemPrompt = `너는 어린이 동화책 **갈래 힌트** 생성기다. (버튼 2개용 짧은 문장)
 
 ## 절대 규칙 (위반 시 실패)
@@ -346,6 +420,9 @@ ${prevAnswerList ? `
 아이가 이미 한 답변: ${prevAnswerList}
 위 답변과 **같은 단어·같은 뜻**이 들어간 힌트는 만들지 말 것. 새로운 방향이나 새로운 표현으로만 제시.` : ""}
 
+## 이야기 단계 인지
+${phaseGuide}
+${endingGuide ? `\n## 직전 답변 어미 인지\n${endingGuide}\n` : ""}
 ## 먼저 질문 타입을 판단해 hintType에 넣어라
 - "direction" — **행동·절차·방향**을 고르게 하는 질문 (어떻게 할까, 어디로 갈까, 뭐부터 해볼까, 다음엔 뭘 할까 등)
 - "answer" — **묘사·식별·상태**를 말하게 하는 질문 (어떤 색, 뭐가 있어, 누가 있어, 어떻게 생겼어, 뭐가 보여 등)

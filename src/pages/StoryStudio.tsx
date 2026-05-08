@@ -171,9 +171,19 @@ async function fetchStoryBranchChoices(
     storyTheme?: string;
     storyLevel?: string;
     previousAnswers: Array<{ question: string; answer: string }>;
+    currentQuestionNumber?: number;
+    totalQuestions?: number;
   },
 ): Promise<{ hintsList: [string, string]; hintType: BranchHintType }> {
-  const { character, customCharacter, storyTheme, storyLevel, previousAnswers } = params;
+  const {
+    character,
+    customCharacter,
+    storyTheme,
+    storyLevel,
+    previousAnswers,
+    currentQuestionNumber,
+    totalQuestions,
+  } = params;
   const base = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   const fallback = (): { hintsList: [string, string]; hintType: BranchHintType } => ({
@@ -199,6 +209,8 @@ async function fetchStoryBranchChoices(
           character: toEdgeCharacterPayload(character, customCharacter),
           storyTheme: storyTheme || "adventure",
           storyLevel: storyLevel || "sprout",
+          currentQuestionNumber,
+          totalQuestions,
         }),
       },
       25_000,
@@ -223,6 +235,8 @@ type BranchChoicesContext = {
   storyTheme?: string;
   storyLevel?: string;
   previousAnswers: Array<{ question: string; answer: string }>;
+  currentQuestionNumber?: number;
+  totalQuestions?: number;
 };
 
 /** story-hints 결과 또는 기본 선택지(마지막 질문 포함 동일). */
@@ -239,6 +253,8 @@ async function resolveBranchChoices(
     storyTheme: ctx.storyTheme,
     storyLevel: ctx.storyLevel,
     previousAnswers: ctx.previousAnswers,
+    currentQuestionNumber: ctx.currentQuestionNumber,
+    totalQuestions: ctx.totalQuestions,
   });
 }
 
@@ -366,12 +382,17 @@ const StoryStudio = () => {
     setBranchHintsFetching(true);
     setBranchHintOptions([]);
     setBranchHintType("direction");
+    // closure stale 회피: previousAnswersForCtx.length로 정확한 새 질문 번호 도출
+    // (prefetchBranchHints는 방금 받은 새 질문에 대한 hint fetch)
+    const qn = previousAnswersForCtx.length + 1;
     const ctx: BranchChoicesContext = {
       character,
       customCharacter,
       storyTheme,
       storyLevel,
       previousAnswers: previousAnswersForCtx,
+      currentQuestionNumber: qn,
+      totalQuestions,
     };
     void resolveBranchChoices(questionPlain, ctx).then((res) => {
       if (gen !== branchHintsRequestGenRef.current) return;
