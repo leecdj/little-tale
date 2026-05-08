@@ -81,6 +81,17 @@ function pickPortraitDataUrlFromPayload(payload: Record<string, unknown> | null 
   return undefined;
 }
 
+function pickPortraitUrlFromPayload(payload: Record<string, unknown> | null | undefined): string | undefined {
+  if (!payload) return undefined;
+  const cc = payload.customCharacter as { avatarImageUrl?: string } | undefined;
+  const av = cc?.avatarImageUrl;
+  if (typeof av === "string" && !av.startsWith("data:") && av.length > 0) return av;
+  const vb = payload.visualAnchorBible as { visualAnchor?: { selectedImageUrl?: string } } | undefined;
+  const u = vb?.visualAnchor?.selectedImageUrl;
+  if (typeof u === "string" && !u.startsWith("data:") && u.length > 0) return u;
+  return undefined;
+}
+
 function stripDataUrlFromVisualBibleClone(vb: unknown): unknown {
   if (!vb || typeof vb !== "object") return vb;
   const b = vb as Record<string, unknown>;
@@ -272,6 +283,7 @@ const PreviewStory = () => {
       ? stripDataUrlFromVisualBibleClone(rawImageBible)
       : undefined;
     const referenceImageDataUrl = pickPortraitDataUrlFromPayload(payload);
+    const referenceImageUrl = pickPortraitUrlFromPayload(payload);
 
     const controller = new AbortController();
     imageRequestControllersRef.current.push(controller);
@@ -298,6 +310,7 @@ const PreviewStory = () => {
             storyBible: imageStoryBible || undefined,
             visualAnchorBible: imageStoryBible || undefined,
             referenceImageDataUrl,
+            referenceImageUrl,
           }),
         },
       );

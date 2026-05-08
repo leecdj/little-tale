@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Check, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { uploadPortraitToStorage } from '@/lib/uploadPortrait';
 import { cn } from '@/lib/utils';
 
 interface CharacterImageSelectionProps {
@@ -21,6 +22,7 @@ export const CharacterImageSelection = ({
 }: CharacterImageSelectionProps) => {
   const isMountedRef = useRef(true);
   const activeRunIdRef = useRef(0);
+  const characterUuidRef = useRef<string>(crypto.randomUUID());
   const [images, setImages] = useState<(string | null)[]>(
     initialImages && initialImages.length > 0 ? initialImages : [null, null, null]
   );
@@ -118,19 +120,38 @@ export const CharacterImageSelection = ({
           throw error;
         }
 
-        const imageUrl: string | undefined =
+        const imageDataUrl: string | undefined =
           (data?.image && typeof data.image === 'string' ? data.image : undefined) ||
           (Array.isArray(data?.images) ? data.images[i] : undefined);
 
-        if (!imageUrl) {
+        if (!imageDataUrl) {
           throw new Error('Invalid response format');
         }
 
         if (!isMountedRef.current || activeRunIdRef.current !== runId) return;
 
+        const { data: sessionData } = await supabase.auth.getSession();
+        const userId = sessionData.session?.user?.id;
+        if (!userId) {
+          throw new Error('세션 오류 — 페이지를 새로 고침해주세요');
+        }
+
+        const uploadResult = await uploadPortraitToStorage(
+          imageDataUrl,
+          userId,
+          characterUuidRef.current,
+          i,
+        );
+        if (!uploadResult.ok) {
+          throw new Error(`Storage upload failed: ${uploadResult.error}`);
+        }
+        const publicUrl = uploadResult.publicUrl;
+
+        if (!isMountedRef.current || activeRunIdRef.current !== runId) return;
+
         setImages((prev) => {
           const next = [...prev];
-          next[i] = imageUrl;
+          next[i] = publicUrl;
           return next;
         });
         setLoadedSlots((prev) => {
@@ -207,15 +228,34 @@ export const CharacterImageSelection = ({
       });
 
       if (error) throw error;
-      const imageUrl: string | undefined =
+      const imageDataUrl: string | undefined =
         (data?.image && typeof data.image === 'string' ? data.image : undefined) ||
         (Array.isArray(data?.images) ? data.images[i] : undefined);
-      if (!imageUrl) throw new Error('Invalid response format');
+      if (!imageDataUrl) throw new Error('Invalid response format');
+      if (!isMountedRef.current) return;
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData.session?.user?.id;
+      if (!userId) {
+        throw new Error('세션 오류 — 페이지를 새로 고침해주세요');
+      }
+
+      const uploadResult = await uploadPortraitToStorage(
+        imageDataUrl,
+        userId,
+        characterUuidRef.current,
+        i,
+      );
+      if (!uploadResult.ok) {
+        throw new Error(`Storage upload failed: ${uploadResult.error}`);
+      }
+      const publicUrl = uploadResult.publicUrl;
+
       if (!isMountedRef.current) return;
 
       setImages((prev) => {
         const next = [...prev];
-        next[i] = imageUrl;
+        next[i] = publicUrl;
         return next;
       });
       setLoadedSlots((prev) => {
