@@ -13,12 +13,16 @@ export type AnswerEndingType =
 
 export function detectAnswerEndingType(answer: string): AnswerEndingType {
   if (!answer || !answer.trim()) return 'normal';
-  const trimmed = answer.trim();
+  // 종결 부호 (!, ., ?, 。) 제거 후 어미 검사 — "갈래!" 같은 케이스도 매치
+  const trimmed = answer.trim().replace(/[.!?。]+$/u, "").trim();
+  if (!trimmed) return 'normal';
 
   // 긴 패턴 우선 (해봐 > 봐, 이야 > 야)
   if (/(?:해봐|봐)$/u.test(trimmed)) return 'imperative';
-  if (/(?:하자|할래)$/u.test(trimmed)) return 'suggestive';
-  if (/할까$/u.test(trimmed)) return 'questioning';
+  // 청유형 — ~하자, ~할래, ~갈래, ~올래, ~볼래, ~먹을래, ~ㄹ래 변형 등
+  if (/(?:하자|할래|갈래|올래|볼래|놀래|살래|들래|먹을래|해볼래|가볼래|와볼래)$/u.test(trimmed)) return 'suggestive';
+  // 의문형 — ~할까, ~볼까, ~갈까 등 ~ㄹ까 변형
+  if (/(?:할까|볼까|갈까|올까|먹을까|해볼까|가볼까)$/u.test(trimmed)) return 'questioning';
   if (/(?:이야|야)$/u.test(trimmed)) return 'descriptive';
 
   // 단어형: 공백 없고 짧음
