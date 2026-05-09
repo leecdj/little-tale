@@ -172,7 +172,7 @@ export const LEVEL_SPECS: Record<WriterLevel, {
     label: '🌱 새싹 작가',
     age: '4-6세',
     piagetStage: '전조작기 (Preoperational Stage)',
-    sentence: { len: '문장당 5-8단어(짧은 호흡)', count: '페이지당 1-2문장', words: '페이지당 매우 짧게(2문장 이하)' },
+    sentence: { len: '문장 길이 자유 (3-25단어, 리듬에 따라 다양하게)', count: '페이지당 2-6문장 (장면 강도에 따라 자유)', words: '장면 강도 따라 풍부히' },
     vocab: {
       level: '기초 어휘 500단어',
       use: ['의성어/의태어 매 페이지 필수', '반복 표현', '구체적 감각 단어', '짧은 감탄 (와! 앗! 어머!)'],
@@ -191,7 +191,7 @@ export const LEVEL_SPECS: Record<WriterLevel, {
     label: '🌟 튼튼 작가',
     age: '6-8세',
     piagetStage: '구체적 조작기 초기 (Concrete Operational Stage)',
-    sentence: { len: '문장당 10-15단어', count: '페이지당 2-3문장', words: '페이지당 2-3문장 이내' },
+    sentence: { len: '문장 길이 자유 (10-25단어 권장, 짧은+긴 섞기)', count: '페이지당 3-7문장 (장면 강도에 따라 자유)', words: '깊은 장면일수록 풍부히' },
     vocab: {
       level: '확장 어휘 2000단어',
       use: ['원인-결과 (~했더니·~하자)', '감정은 행동·신체·주변반응으로', '페이지당 짧은 비유 1개까지 (마치~처럼)', '전환어 1회 (그런데·하지만)'],
