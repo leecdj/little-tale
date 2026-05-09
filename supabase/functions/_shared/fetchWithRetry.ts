@@ -27,10 +27,36 @@ export async function fetchWithRetry(
       }
 
       lastResponse = response;
-      const delayMs = 400 * 2 ** attempt + Math.floor(Math.random() * 250);
-      console.warn(
-        `Retryable response ${response.status}. Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`,
-      );
+
+      // 429 Rate Limit: Retry-After 헤더 우선, 없으면 긴 backoff
+      let delayMs: number;
+      if (response.status === 429) {
+        const retryAfter = response.headers.get("Retry-After");
+        if (retryAfter) {
+          // Retry-After can be seconds (number) or HTTP date — try parsing as number first
+          const parsed = parseInt(retryAfter, 10);
+          if (!isNaN(parsed) && parsed > 0) {
+            delayMs = Math.min(parsed * 1000, 30_000); // cap at 30s
+          } else {
+            // HTTP date or invalid: fallback to long backoff
+            delayMs = attempt === 0 ? 5_000 : 15_000;
+          }
+        } else {
+          // No header: long backoff (5s, 15s)
+          delayMs = attempt === 0 ? 5_000 : 15_000;
+        }
+        delayMs += Math.floor(Math.random() * 500); // jitter
+        console.warn(
+          `Rate limit (429). Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`,
+        );
+      } else {
+        // 5xx and other retryable: keep existing short backoff
+        delayMs = 400 * Math.pow(2, attempt) + Math.floor(Math.random() * 250);
+        console.warn(
+          `Retryable response ${response.status}. Retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`,
+        );
+      }
+
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     } catch (error) {
       if (attempt === maxRetries) throw error;
