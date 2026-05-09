@@ -408,7 +408,9 @@ ${getEndingHintToneGuide(answerEndingType)}`
 ## 절대 규칙 (위반 시 실패)
 - 힌트 2개는 **오직 아래 「★ 답해야 할 질문 한 문장」에만** 대응한다.
 - 질문이 여러 문장이어도, 앞 문장은 장면·공감일 뿐이다. **앞 문장을 요약하거나 대신 답하는 힌트 금지.**
-- 정확히 2개. 서로 **완전히 다른 방향**의 내용.
+- 정확히 2개. 두 hint 모두 같은 hintType (direction 또는 answer)이어야 한다.
+- 두 hint는 같은 타입 안에서 서로 다른 선택지를 제시 (예: direction이면 둘 다 행동 제안).
+- ❌ 절대 금지: 하나는 direction(행동), 하나는 answer(묘사) 섞기
 - 반말, 따뜻하고 긍정적으로.
 - 의성어·의태어 금지 (예: 살금살금, 두근두근) — 버튼이 서술문처럼 들리면 안 됨.
 - 조사로 끝내지 말 것 (…에, …에서, …을, …는 같은 미완 금지).
@@ -438,6 +440,18 @@ ${isSprout
 ${isSprout
   ? `예시 톤: "파란 꽃이야" / "작은 토끼야" / "반짝이는 돌이야"`
   : `예시 톤: "은빛 꽃이야" / "귀여운 아기 여우야" / "따뜻한 빛 돌이야"`}
+
+✅ 좋은 예 (반드시 따를 것 — 두 hint 같은 hintType)
+질문: "루비는 어디로 갈까?"
+hintType: direction
+hints: ["숲으로 가볼래", "강가로 가볼래"]  ← 둘 다 direction
+질문: "꽃은 어떤 색이야?"
+hintType: answer
+hints: ["노란 꽃이야", "빨간 꽃이야"]  ← 둘 다 answer
+❌ 나쁜 예 (절대 금지 — hintType 섞임)
+질문: "루비는 어디로 갈까?"
+hints: ["숲으로 가볼래", "꽃이 빛나"]  ← direction + answer 섞임
+hints: ["가까이 가봐", "노란 꽃이야"]  ← 섞임
 
 ## 맥락 (힌트 문구에 장면 장황히 재서술하지 말 것)
 ${characterContext ? `${characterContext}\n\n` : ""}${conversationContext}
