@@ -4,6 +4,7 @@ import {
   CHARACTER_IMAGE_STYLE_VARIANT_HINTS,
   clampCharacterStyleVariantIndex,
 } from "../_shared/characterImageStyles.ts";
+import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 
 interface CharacterInput {
   name: string;
@@ -18,41 +19,6 @@ interface CharacterInput {
   customTypeDescription?: string;
   signatureItem?: string;
   accentColor?: string;
-}
-
-const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
-
-async function sleep(ms: number): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function fetchWithRetry(
-  url: string,
-  init: RequestInit,
-  maxRetries = 2,
-): Promise<Response> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const response = await fetch(url, init);
-      if (!RETRYABLE_STATUS.has(response.status) || attempt === maxRetries) {
-        return response;
-      }
-      const delayMs = 400 * 2 ** attempt + Math.floor(Math.random() * 250);
-      console.warn(`Retryable response ${response.status}. retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
-      await sleep(delayMs);
-    } catch (error) {
-      lastError = error;
-      if (attempt === maxRetries) {
-        throw error;
-      }
-      const delayMs = 400 * 2 ** attempt + Math.floor(Math.random() * 250);
-      console.warn(`Network error. retrying in ${delayMs}ms (attempt ${attempt + 1}/${maxRetries + 1})`);
-      await sleep(delayMs);
-    }
-  }
-
-  throw lastError instanceof Error ? lastError : new Error("Unknown fetch retry error");
 }
 
 function buildCharacterVisualPrompt(character: CharacterInput): string {
@@ -245,7 +211,9 @@ ${styleHint}
           parts: [{ text: fullPrompt }],
         }],
       }),
-    }
+      timeoutMs: 60_000, // Gemini 이미지 생성 60초
+      maxRetries: 2,
+    },
   );
 
   if (!response.ok) {
