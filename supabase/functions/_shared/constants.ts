@@ -55,46 +55,384 @@ export type BookLanguage = keyof typeof LANGUAGE_CONFIG;
 // 🎨 THEME CONFIGURATION
 // ====================================================================
 
-export const THEME_CONFIG = {
-  adventure: { 
-    ko: '모험', 
+export interface ArcAct {
+  act: 1 | 2 | 3 | 4 | 5;
+  pages: string;
+  beat: string;
+  tension: number[];
+}
+
+export interface ThemeConfig {
+  ko: string;
+  en: string;
+  /** legacy (4단계 요약) — 기존 코드 호환 */
+  arc: string[];
+  /** legacy 한 줄 mood — 기존 코드 호환 */
+  mood: string;
+  /** 5막 구조 (20p 분배 + tension curve) */
+  arc5: ArcAct[];
+  /** 명작 시작 패턴 — {name}{이가} 토큰: koreanGrammar.ts helper 처리 */
+  openingPatterns: string[];
+  /** 명작 마무리 패턴 */
+  closingPatterns: string[];
+  /** 이미지 mood (페이지 구간별) */
+  visualMood: {
+    setup: string;
+    rising: string;
+    climax: string;
+    resolution: string;
+  };
+  /** 의성어/의태어 매트릭스 (한국어 리듬) */
+  soundWords: {
+    movement: string[];
+    nature: string[];
+    emotion: string[];
+    objects: string[];
+  };
+  /** 오감 키워드 */
+  senseKeywords: {
+    sight: string[];
+    sound: string[];
+    smell: string[];
+    touch: string[];
+    taste: string[];
+  };
+  /** Phase D climax twist 패턴 */
+  twistPatterns: string[];
+  /** 페이지 끝 hook 패턴 */
+  hookPatterns: string[];
+  /** 교훈 — 행동으로 표현 */
+  lessonByAction: string;
+}
+
+export type StoryTheme = 'adventure' | 'magic' | 'friendship' | 'family' | 'growth' | 'nature';
+
+export const THEME_CONFIG: Record<StoryTheme, ThemeConfig> = {
+  adventure: {
+    ko: '모험',
     en: 'adventure',
     arc: ['새 장소 탐험', '용감한 선택', '장애물 극복', '집으로 귀환'],
-    mood: 'exciting yet safe, wide landscapes'
-  },
-  friendship: { 
-    ko: '우정', 
-    en: 'friendship',
-    arc: ['새 친구 만남', '함께하는 활동', '작은 갈등', '더 깊은 유대'],
-    mood: 'warm and cozy, characters together'
-  },
-  family: { 
-    ko: '가족', 
-    en: 'family love',
-    arc: ['가족과의 시간', '서로 돌봐주기', '화해', '사랑 표현'],
-    mood: 'soft golden lighting, safe and loving'
-  },
-  growth: {
-    ko: '성장',
-    en: 'growth',
-    arc: ['새 도전', '실수와 배움', '연습과 노력', '성장의 순간'],
-    mood: 'bright encouraging colors, hopeful'
+    mood: 'exciting yet safe, wide landscapes',
+    arc5: [
+      { act: 1, pages: '1-3', beat: '평범한 일상 + 호기심의 씨앗', tension: [2, 3, 3] },
+      { act: 2, pages: '4-7', beat: '모험의 부름 + 첫 발걸음', tension: [4, 5, 6, 6] },
+      { act: 3, pages: '8-13', beat: '여행 + 동반자 + 첫 시련', tension: [7, 7, 8, 8, 8, 9] },
+      { act: 4, pages: '14-17', beat: '가장 큰 시련 + 진정한 용기', tension: [10, 9, 8, 7] },
+      { act: 5, pages: '18-20', beat: '귀환 + 변화된 자신 + 새 일상', tension: [5, 3, 2] },
+    ],
+    openingPatterns: [
+      '옛날 아주 먼 옛날, 호기심 많은 {name}{이가} 살고 있었어요',
+      '아주 먼 옛날, 작은 마을에 {name}이라는 아이가 살았어요',
+      '오래오래 전, {name}{이가} 매일 같은 길을 걷고 있었어요',
+    ],
+    closingPatterns: [
+      '그래서 {name}{은는} 매일매일 새로운 모험을 꿈꾸며 행복하게 살았답니다',
+      '그날 이후 {name}{은는} 더 용감해진 마음으로 살아갔어요',
+      '그렇게 {name}의 작은 모험은 끝났지만, 마음속 모험은 계속되었답니다',
+    ],
+    visualMood: {
+      setup: 'warm soft morning light, golden hour, wide gentle landscapes',
+      rising: 'vibrant daylight, vivid colors, dynamic movement',
+      climax: 'dramatic golden light, intense shadows, focal moment',
+      resolution: 'soft sunset glow, warm peaceful tones, calming hues',
+    },
+    soundWords: {
+      movement: ['폴짝', '데굴데굴', '터벅터벅', '쪼르르', '쿵쿵', '살금살금'],
+      nature: ['솨아', '쏴아', '바스락', '훅', '쏘옥'],
+      emotion: ['두근두근', '콩닥콩닥', '와아', '깜짝'],
+      objects: ['덜컹', '톡톡', '째깍'],
+    },
+    senseKeywords: {
+      sight: ['반짝이는', '눈부신', '깊은', '푸르른', '아른거리는'],
+      sound: ['바스락거리는', '울려퍼지는', '속삭이는', '잠잠한'],
+      smell: ['상큼한', '풋풋한', '나무 향', '들꽃 향'],
+      touch: ['따뜻한', '부드러운', '시원한', '폭신한'],
+      taste: ['달콤한', '시원한', '바삭한'],
+    },
+    twistPatterns: [
+      '알고 보니 진짜 보물은 {discovery}였어요',
+      '그런데 {character}{이가} 정말 원했던 건 {realization}이었어요',
+      '뜻밖에도 {unexpected_thing}{이가} 길을 알려주었어요',
+    ],
+    hookPatterns: [
+      '그때, 무언가 반짝...',
+      '그건 무엇이었을까요?',
+      '바로 그 순간, 길 끝에서...',
+      '하지만 {character}{은는} 아직 몰랐어요',
+    ],
+    lessonByAction: '용기 = 한 발 더 내딛는 행동으로 보여주기 (말로 설명 X)',
   },
   magic: {
     ko: '마법',
     en: 'magic',
     arc: ['마법 발견', '신비로운 변화', '마법의 책임', '특별한 깨달음'],
-    mood: 'sparkles and glows, dreamy pastels'
+    mood: 'sparkles and glows, dreamy pastels',
+    arc5: [
+      { act: 1, pages: '1-3', beat: '평범한 일상 + 마법의 작은 신호', tension: [2, 3, 3] },
+      { act: 2, pages: '4-7', beat: '마법 발견 + 첫 시도 + 작은 성공', tension: [4, 5, 6, 6] },
+      { act: 3, pages: '8-13', beat: '마법의 규칙 배움 + 더 큰 시도', tension: [7, 7, 8, 8, 8, 9] },
+      { act: 4, pages: '14-17', beat: '마법이 통제 불가 + 진정한 의미 발견', tension: [10, 9, 8, 7] },
+      { act: 5, pages: '18-20', beat: '균형 회복 + 마법은 마음에 있다는 깨달음', tension: [5, 3, 2] },
+    ],
+    openingPatterns: [
+      '옛날 아주 먼 옛날, 작은 마법을 품은 {name}{이가} 살고 있었어요',
+      '아주 먼 옛날, 별빛이 머무는 마을에 {name}이라는 아이가 살았어요',
+      '오래오래 전, {name}{이가} 우연히 신비한 빛 한 줄기를 만났어요',
+    ],
+    closingPatterns: [
+      '그래서 {name}{은는} 마음속 마법을 소중히 간직하며 살았답니다',
+      '그날 이후 {name}{은는} 매일 작은 마법을 발견하며 살아갔어요',
+      '그렇게 {name}의 마법은 끝났지만, 진짜 마법은 마음에 남았답니다',
+    ],
+    visualMood: {
+      setup: 'soft dawn glow, hint of sparkles in air, gentle pastel hues',
+      rising: 'vibrant magical sparkles, glowing colors, swirling light',
+      climax: 'intense magical radiance, dramatic glow, focal energy',
+      resolution: 'serene starlight, soft lilac and mint glow, peaceful shimmer',
+    },
+    soundWords: {
+      movement: ['스르륵', '훨훨', '폴짝', '살랑살랑'],
+      nature: ['솨아', '쏘옥', '바스락'],
+      emotion: ['반짝', '두근두근', '활짝', '와아', '깜짝'],
+      objects: ['딸랑', '쨍그랑', '째깍'],
+    },
+    senseKeywords: {
+      sight: ['반짝이는', '아른거리는', '은은한', '눈부신', '신비로운'],
+      sound: ['속삭이는', '울려퍼지는', '잠잠한', '맑은'],
+      smell: ['달콤한', '향긋한', '꽃 향', '오묘한'],
+      touch: ['따뜻한', '간지러운', '폭신한', '부드러운'],
+      taste: ['달콤한', '쫄깃한', '시원한'],
+    },
+    twistPatterns: [
+      '마법은 실은 {discovery}에 있었어요',
+      '그런데 진짜 힘은 {character}의 {realization}에서 나왔어요',
+      '뜻밖에도 {unexpected_thing}{이가} 마법의 열쇠였어요',
+    ],
+    hookPatterns: [
+      '그때, 손끝에서 무언가 반짝...',
+      '그 빛은 어디로 갔을까요?',
+      '바로 그 순간, 공기가 살랑...',
+      '하지만 {character}{은는} 아직 마법의 진짜 뜻을 몰랐어요',
+    ],
+    lessonByAction: '진짜 마법 = 마음의 힘 (마음을 쓰는 행동으로 보여주기)',
+  },
+  friendship: {
+    ko: '우정',
+    en: 'friendship',
+    arc: ['새 친구 만남', '함께하는 활동', '작은 갈등', '더 깊은 유대'],
+    mood: 'warm and cozy, characters together',
+    arc5: [
+      { act: 1, pages: '1-3', beat: '혼자만의 일상 + 외로움', tension: [2, 3, 3] },
+      { act: 2, pages: '4-7', beat: '새 친구와의 만남 + 첫 인사', tension: [4, 5, 6, 6] },
+      { act: 3, pages: '8-13', beat: '함께하는 즐거운 시간 + 작은 비밀 공유', tension: [7, 7, 8, 8, 8, 9] },
+      { act: 4, pages: '14-17', beat: '오해 또는 갈등 + 사과의 용기', tension: [10, 9, 8, 7] },
+      { act: 5, pages: '18-20', beat: '화해 + 더 깊어진 우정 + 함께하는 새 일상', tension: [5, 3, 2] },
+    ],
+    openingPatterns: [
+      '옛날 아주 먼 옛날, 친구가 그리웠던 {name}{이가} 살고 있었어요',
+      '아주 먼 옛날, 조용한 마을에 {name}이라는 아이가 혼자 놀고 있었어요',
+      '오래오래 전, {name}{이가} 어느 날 누군가의 작은 목소리를 들었어요',
+    ],
+    closingPatterns: [
+      '그래서 {name}{은는} 친구와 함께 매일이 새로운 하루를 보냈답니다',
+      '그날 이후 {name}{은는} 마음을 나누는 따뜻함을 알게 되었어요',
+      '그렇게 {name}의 외로움은 사라지고, 마음속에 둘이 함께한 시간이 남았답니다',
+    ],
+    visualMood: {
+      setup: 'soft morning light, quiet warm colors, gentle solitude',
+      rising: 'warm afternoon glow, soft pink and peach hues, two figures together',
+      climax: 'dramatic warm contrast, tender focal moment, golden hour intimacy',
+      resolution: 'cozy sunset, soft amber tones, peaceful togetherness',
+    },
+    soundWords: {
+      movement: ['폴짝', '쪼르르', '터벅터벅', '살랑살랑'],
+      nature: ['솨아', '바스락', '쏘옥'],
+      emotion: ['콩닥콩닥', '와아', '활짝', '두근두근'],
+      objects: ['톡톡', '딸랑'],
+    },
+    senseKeywords: {
+      sight: ['따뜻한', '환한', '반짝이는', '부드러운'],
+      sound: ['속삭이는', '울려퍼지는', '잠잠한', '맑은'],
+      smell: ['포근한', '향긋한', '달콤한'],
+      touch: ['따뜻한', '폭신한', '간지러운', '부드러운'],
+      taste: ['달콤한', '쫄깃한'],
+    },
+    twistPatterns: [
+      '친구가 진짜 마음으로 {discovery}했어요',
+      '그런데 {character}{이가} 정말 필요했던 건 {realization}이었어요',
+      '뜻밖에도 {unexpected_thing}{이가} 둘을 다시 이어주었어요',
+    ],
+    hookPatterns: [
+      '그때, 작은 손이 살며시 다가왔어요',
+      '친구는 무슨 말을 하려 했을까요?',
+      '바로 그 순간, 둘은 마주 보고...',
+      '하지만 {character}{은는} 아직 친구의 진심을 몰랐어요',
+    ],
+    lessonByAction: '우정 = 함께 있어주는 행동 (말없이 옆에 있는 모습으로 보여주기)',
+  },
+  family: {
+    ko: '가족',
+    en: 'family love',
+    arc: ['가족과의 시간', '서로 돌봐주기', '화해', '사랑 표현'],
+    mood: 'soft golden lighting, safe and loving',
+    arc5: [
+      { act: 1, pages: '1-3', beat: '가족의 평범한 일상', tension: [2, 3, 3] },
+      { act: 2, pages: '4-7', beat: '작은 변화 또는 갈등의 시작', tension: [4, 5, 6, 6] },
+      { act: 3, pages: '8-13', beat: '가족과의 시간 + 적응 + 작은 마음 표현', tension: [7, 7, 8, 8, 8, 9] },
+      { act: 4, pages: '14-17', beat: '깊은 오해 + 화해의 신호 + 용기 내는 한마디', tension: [10, 9, 8, 7] },
+      { act: 5, pages: '18-20', beat: '사랑 확인 + 더 가까워진 가족 + 따뜻한 마무리', tension: [5, 3, 2] },
+    ],
+    openingPatterns: [
+      '옛날 아주 먼 옛날, 따뜻한 가족 곁에서 {name}{이가} 자라고 있었어요',
+      '아주 먼 옛날, 작은 집에 {name}이라는 아이와 가족이 살고 있었어요',
+      '오래오래 전, {name}{이가} 가족과 함께 평범한 아침을 맞이했어요',
+    ],
+    closingPatterns: [
+      '그래서 {name}{은는} 가족의 사랑 속에서 매일 자라났답니다',
+      '그날 이후 {name}의 가족은 더 따뜻한 마음으로 함께했어요',
+      '그렇게 {name}{은는} 가족이라는 단어가 얼마나 큰지를 알게 되었답니다',
+    ],
+    visualMood: {
+      setup: 'cozy morning kitchen light, warm honey gold tones, gentle home',
+      rising: 'soft afternoon glow, golden window light, family closeness',
+      climax: 'dramatic warm gold light, tender embrace, focal intimacy',
+      resolution: 'evening lamplight, deep amber tones, peaceful family scene',
+    },
+    soundWords: {
+      movement: ['터벅터벅', '폴짝', '살금살금', '살랑살랑'],
+      nature: ['솨아', '바스락', '훅'],
+      emotion: ['두근두근', '활짝', '와아', '콩닥콩닥'],
+      objects: ['덜컹', '톡톡', '째깍', '딸랑'],
+    },
+    senseKeywords: {
+      sight: ['따뜻한', '환한', '포근한', '아른거리는'],
+      sound: ['속삭이는', '잠잠한', '울려퍼지는'],
+      smell: ['고소한', '달콤한', '포근한', '향긋한'],
+      touch: ['따뜻한', '폭신한', '부드러운', '포근한'],
+      taste: ['달콤한', '고소한', '따뜻한'],
+    },
+    twistPatterns: [
+      '사랑은 {discovery} 안에 늘 있었어요',
+      '그런데 {character}{이가} 정말 듣고 싶었던 건 {realization}이었어요',
+      '뜻밖에도 {unexpected_thing}{이가} 가족을 다시 이어주었어요',
+    ],
+    hookPatterns: [
+      '그때, 익숙한 목소리가 들렸어요',
+      '엄마(아빠/할머니)는 무슨 말을 하려 했을까요?',
+      '바로 그 순간, 따뜻한 손이...',
+      '하지만 {character}{은는} 아직 그 마음을 몰랐어요',
+    ],
+    lessonByAction: '가족 = 다시 손 잡는 행동 (먼저 다가가는 모습으로 보여주기)',
+  },
+  growth: {
+    ko: '성장',
+    en: 'growth',
+    arc: ['새 도전', '실수와 배움', '연습과 노력', '성장의 순간'],
+    mood: 'bright encouraging colors, hopeful',
+    arc5: [
+      { act: 1, pages: '1-3', beat: '아직 작은 자신 + 부러움 또는 동경', tension: [2, 3, 3] },
+      { act: 2, pages: '4-7', beat: '도전 시작 + 첫 실패의 쓰라림', tension: [4, 5, 6, 6] },
+      { act: 3, pages: '8-13', beat: '멘토 또는 친구 + 연습 + 작은 진전 + 두 번째 실패', tension: [7, 7, 8, 8, 8, 9] },
+      { act: 4, pages: '14-17', beat: '가장 큰 시련 + 포기 유혹 → 다시 일어남', tension: [10, 9, 8, 7] },
+      { act: 5, pages: '18-20', beat: '성공 + 자신감 + 새 출발', tension: [5, 3, 2] },
+    ],
+    openingPatterns: [
+      '옛날 아주 먼 옛날, 늘 다른 친구들이 부러웠던 {name}{이가} 살고 있었어요',
+      '아주 먼 옛날, 작은 어깨를 가진 {name}이라는 아이가 살았어요',
+      '오래오래 전, {name}{이가} 매일 같은 자리에서 망설이고 있었어요',
+    ],
+    closingPatterns: [
+      '그래서 {name}{은는} 어제보다 조금 더 큰 마음으로 살아갔답니다',
+      '그날 이후 {name}{은는} 넘어져도 다시 일어나는 법을 알게 되었어요',
+      '그렇게 {name}의 작은 한 걸음은, 아주 큰 한 걸음이 되었답니다',
+    ],
+    visualMood: {
+      setup: 'soft dawn pink, quiet hope, gentle morning hues',
+      rising: 'fresh spring green, bright encouraging colors, energetic light',
+      climax: 'dramatic backlit silhouette, focal effort, intense warm light',
+      resolution: 'radiant sunrise, hopeful golden tones, open horizon',
+    },
+    soundWords: {
+      movement: ['쿵쿵', '폴짝', '터벅터벅', '쪼르르', '데굴데굴'],
+      nature: ['솨아', '바스락', '훅'],
+      emotion: ['두근두근', '콩닥콩닥', '와아', '깜짝', '활짝'],
+      objects: ['덜컹', '톡톡'],
+    },
+    senseKeywords: {
+      sight: ['눈부신', '환한', '반짝이는', '드넓은'],
+      sound: ['울려퍼지는', '맑은', '잠잠한', '바스락거리는'],
+      smell: ['풋풋한', '상큼한', '들꽃 향'],
+      touch: ['따뜻한', '간지러운', '폭신한'],
+      taste: ['상큼한', '달콤한'],
+    },
+    twistPatterns: [
+      '포기하려던 그 순간, {discovery}했어요',
+      '그런데 {character}{이가} 정말 필요했던 건 {realization}이었어요',
+      '뜻밖에도 {unexpected_thing}{이가} 다시 일어설 힘이 되었어요',
+    ],
+    hookPatterns: [
+      '그때, 마음 깊은 곳에서 무언가...',
+      '한 번 더 해볼까요?',
+      '바로 그 순간, 다리에 힘이...',
+      '하지만 {character}{은는} 아직 자신을 믿지 못했어요',
+    ],
+    lessonByAction: '성장 = 다시 일어나는 행동 (3번 반복 룰: 실패-실패-성공)',
   },
   nature: {
     ko: '자연',
     en: 'nature',
     arc: ['자연 탐험', '동물 친구', '자연 보호', '자연의 지혜'],
-    mood: 'lush organic colors, serene'
-  }
-} as const;
-
-export type StoryTheme = keyof typeof THEME_CONFIG;
+    mood: 'lush organic colors, serene',
+    arc5: [
+      { act: 1, pages: '1-3', beat: '자연 속 평범한 일상', tension: [2, 3, 3] },
+      { act: 2, pages: '4-7', beat: '자연의 작은 변화 발견 + 호기심', tension: [4, 5, 6, 6] },
+      { act: 3, pages: '8-13', beat: '동물·식물 친구와 교감 + 자연의 비밀 배움', tension: [7, 7, 8, 8, 8, 9] },
+      { act: 4, pages: '14-17', beat: '자연의 위기 + 도움의 손길', tension: [10, 9, 8, 7] },
+      { act: 5, pages: '18-20', beat: '자연 회복 + 함께 사는 법 + 평온', tension: [5, 3, 2] },
+    ],
+    openingPatterns: [
+      '옛날 아주 먼 옛날, 푸른 숲 곁에서 {name}{이가} 자라고 있었어요',
+      '아주 먼 옛날, 시냇물 흐르는 마을에 {name}이라는 아이가 살았어요',
+      '오래오래 전, {name}{이가} 어느 날 작은 바람의 속삭임을 들었어요',
+    ],
+    closingPatterns: [
+      '그래서 {name}{은는} 자연의 친구가 되어 함께 살아갔답니다',
+      '그날 이후 {name}{은는} 작은 풀잎 하나에도 마음을 기울이게 되었어요',
+      '그렇게 {name}{은는} 자연이 늘 곁에 있다는 걸 알게 되었답니다',
+    ],
+    visualMood: {
+      setup: 'morning forest light, dewy fresh greens, gentle organic tones',
+      rising: 'bright sunlit canopy, vivid leaf greens, dappled light',
+      climax: 'dramatic storm light or golden meadow, focal natural moment',
+      resolution: 'serene twilight, soft earth tones, peaceful forest stillness',
+    },
+    soundWords: {
+      movement: ['살랑살랑', '훨훨', '쪼르르', '폴짝', '살금살금'],
+      nature: ['솨아', '쏴아', '바스락', '훅', '쏘옥', '졸졸'],
+      emotion: ['반짝', '와아', '활짝'],
+      objects: ['똑똑', '톡톡'],
+    },
+    senseKeywords: {
+      sight: ['푸르른', '드넓은', '깊은', '아른거리는', '눈부신'],
+      sound: ['바스락거리는', '졸졸 흐르는', '속삭이는', '울려퍼지는'],
+      smell: ['풋풋한', '나무 향', '들꽃 향', '비 내음', '흙 내음'],
+      touch: ['시원한', '폭신한', '간지러운', '부드러운'],
+      taste: ['상큼한', '시원한', '달콤한'],
+    },
+    twistPatterns: [
+      '자연이 {discovery}하고 있었어요',
+      '그런데 {character}{이가} 진짜 들어야 했던 건 {realization}이었어요',
+      '뜻밖에도 {unexpected_thing}{이가} 자연을 다시 살려냈어요',
+    ],
+    hookPatterns: [
+      '그때, 풀잎이 살랑...',
+      '숲은 무슨 말을 하고 있었을까요?',
+      '바로 그 순간, 새 한 마리가...',
+      '하지만 {character}{은는} 아직 자연의 목소리를 몰랐어요',
+    ],
+    lessonByAction: '자연 = 같이 보살피는 행동 (작은 행동 하나로 보여주기)',
+  },
+};
 
 // ====================================================================
 // 🎨 GLOBAL STYLE KIT (이미지 프롬프트용)
