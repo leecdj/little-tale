@@ -376,8 +376,8 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
 
 You MUST follow this outline. Do NOT deviate.
 
-${outline20.map(p => 
-  `| Page ${p.page} | Phase ${p.phase} | ${p.beat} | ${p.emotion} |${p.abilityMoment ? ` ⚡${p.abilityMoment}` : ''}`
+${outline20.map(p =>
+  `| Page ${p.page} | Phase ${p.phase} | Act ${p.storyAct ?? '?'} | T:${p.tensionLevel ?? '?'} | ${p.visualMood ?? '?'} | ${p.beat} | ${p.emotion} |${p.nextPageHook ? ' 🪝hook' : ''}${p.abilityMoment ? ` ⚡${p.abilityMoment}` : ''}`
 ).join('\n')}
 ` : '';
 

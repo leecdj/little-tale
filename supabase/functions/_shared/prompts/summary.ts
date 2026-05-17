@@ -237,7 +237,27 @@ export function getSummaryToolDefinition(language: BookLanguage) {
                 phase: { type: "string", enum: ["A", "B", "C", "D", "E", "F"] },
                 beat: { type: "string", description: "장면 설계: '[핵심 장면 동작] — [감각/분위기 힌트, 감정색]' 형식. 예: '포포 손에서 꽃이 폴짝 피어남 — 손끝 따뜻함, 놀라움, 설렘'" },
                 emotion: { type: "string", enum: ["peaceful", "curious", "excited", "determined", "surprised", "joyful", "worried", "brave", "triumphant", "proud", "content"] },
-                abilityMoment: { type: "string", description: "If ability is used: hint/discovery/practice-success/practice-fail/mastery" }
+                abilityMoment: { type: "string", description: "If ability is used: hint/discovery/practice-success/practice-fail/mastery" },
+                storyAct: {
+                  type: "number",
+                  enum: [1, 2, 3, 4, 5],
+                  description: "Pixar Story Spine 5-act position (act 1: pp.1-3, act 2: pp.4-7, act 3: pp.8-13, act 4: pp.14-17, act 5: pp.18-20)"
+                },
+                tensionLevel: {
+                  type: "number",
+                  minimum: 1,
+                  maximum: 10,
+                  description: "Page tension curve (1=calm, 10=climax). Recommended curve: 2,3,3 → 4,5,6,6 → 7,7,8,8,8,9 → 10,9,8,7 → 5,3,2"
+                },
+                visualMood: {
+                  type: "string",
+                  enum: ["setup", "rising", "climax", "resolution"],
+                  description: "Visual color palette guide (THEME_CONFIG.visualMood). setup: act 1, rising: act 2-3, climax: act 4, resolution: act 5"
+                },
+                nextPageHook: {
+                  type: "boolean",
+                  description: "Whether page ends with cliffhanger (recommend even pages for page-turn momentum)"
+                }
               },
               required: ["page", "phase", "beat", "emotion"]
             },

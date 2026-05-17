@@ -202,6 +202,10 @@ export interface PageOutline {
   beat: string;                      // 한 줄 설명
   emotion: string;                   // 감정 키워드
   abilityMoment?: string;            // 능력 사용 순간 (해당 시)
+  storyAct?: 1 | 2 | 3 | 4 | 5;      // Pixar Story Spine 5-act
+  tensionLevel?: number;             // 1-10 긴장 곡선
+  visualMood?: 'setup' | 'rising' | 'climax' | 'resolution';
+  nextPageHook?: boolean;            // 짝수 페이지 끝 hook 권장
 }
 
 export interface Outline20 {

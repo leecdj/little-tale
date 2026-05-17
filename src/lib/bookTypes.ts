@@ -264,6 +264,10 @@ export interface PageOutline {
   beat: string;
   emotion: string;
   abilityMoment?: string;
+  storyAct?: 1 | 2 | 3 | 4 | 5;
+  tensionLevel?: number;
+  visualMood?: 'setup' | 'rising' | 'climax' | 'resolution';
+  nextPageHook?: boolean;
 }
 
 export interface ConsistencyChecks {
