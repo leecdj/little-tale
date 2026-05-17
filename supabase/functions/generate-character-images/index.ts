@@ -4,6 +4,11 @@ import {
   CHARACTER_IMAGE_STYLE_VARIANT_HINTS,
   clampCharacterStyleVariantIndex,
 } from "../_shared/characterImageStyles.ts";
+import {
+  getImageModelUrl,
+  CHARACTER_MODEL_PRIMARY,
+  FALLBACK_MODEL,
+} from "../_shared/imageModels.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 
 interface CharacterInput {
@@ -195,60 +200,71 @@ STYLE:
 ${styleHint}
 `.trim();
   
-  console.log("Generating image with Gemini 2.5 Flash Image...");
+  const callGeminiAPI = async (
+    model: typeof CHARACTER_MODEL_PRIMARY | typeof FALLBACK_MODEL,
+  ): Promise<string> => {
+    console.log(`Generating character portrait with model: ${model}`);
 
-  const response = await fetchWithRetry(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": safeApiKey,
+    const response = await fetchWithRetry(
+      getImageModelUrl(model),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": safeApiKey,
+        },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [{ text: fullPrompt }],
+          }],
+        }),
+        timeoutMs: 45_000,
+        maxRetries: 0,
       },
-      body: JSON.stringify({
-        contents: [{
-          role: "user",
-          parts: [{ text: fullPrompt }],
-        }],
-      }),
-      timeoutMs: 60_000, // Gemini 이미지 생성 60초
-      maxRetries: 2,
-    },
-  );
+    );
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error("Gemini API error:", response.status, errorText);
-    if (response.status === 429) throw new Error("Rate limit exceeded");
-    if (response.status === 402) throw new Error("Payment required");
-    throw new Error(`Gemini API error: ${response.status}`);
-  }
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Gemini API error (${model}):`, response.status, errorText);
+      throw new Error(`HTTP ${response.status}: ${errorText.slice(0, 200)}`);
+    }
 
-  const data = await response.json();
-  console.log("Gemini image response received");
-
-  const parts = data?.candidates?.[0]?.content?.parts;
-  const inline =
-    Array.isArray(parts)
-      ? parts.find((p: any) => p?.inlineData?.data || p?.inline_data?.data || p?.inlineData?.mimeType || p?.inline_data?.mime_type)
+    const data = await response.json();
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const inline = Array.isArray(parts)
+      ? parts.find((p: any) => p?.inlineData?.data || p?.inline_data?.data)
       : undefined;
+    const b64: string | undefined =
+      inline?.inlineData?.data || inline?.inline_data?.data;
+    const mime: string =
+      inline?.inlineData?.mimeType ||
+      inline?.inline_data?.mime_type ||
+      "image/png";
 
-  const b64: string | undefined =
-    inline?.inlineData?.data ||
-    inline?.inline_data?.data;
-  const mime: string | undefined =
-    inline?.inlineData?.mimeType ||
-    inline?.inline_data?.mime_type ||
-    "image/png";
+    if (!b64 || typeof b64 !== "string") {
+      console.error(`No inline image in response (${model}):`, JSON.stringify(data).substring(0, 500));
+      throw new Error("No image generated");
+    }
 
-  if (!b64 || typeof b64 !== "string") {
-    console.error("No inline image in Gemini response:", JSON.stringify(data).substring(0, 1200));
-    throw new Error("No image generated");
+    console.log(`Image generated successfully with ${model}`);
+    return `data:${mime};base64,${b64}`;
+  };
+
+  try {
+    return await callGeminiAPI(CHARACTER_MODEL_PRIMARY);
+  } catch (primaryError) {
+    console.warn(
+      `Primary model (${CHARACTER_MODEL_PRIMARY}) failed, falling back to ${FALLBACK_MODEL}:`,
+      primaryError instanceof Error ? primaryError.message : String(primaryError),
+    );
+    try {
+      return await callGeminiAPI(FALLBACK_MODEL);
+    } catch (fallbackError) {
+      console.error(`Both models failed. Last error:`, fallbackError);
+      throw fallbackError;
+    }
   }
-
-  const imageDataUrl = `data:${mime};base64,${b64}`;
-  console.log("Image generated successfully");
-  return imageDataUrl;
 }
 
 serve(async (req) => {
