@@ -5,13 +5,14 @@
  */
 
 import { LANGUAGE_CONFIG, THEME_CONFIG } from "../constants.ts";
-import type { 
-  MainCharacter, 
-  WriterLevel, 
-  StoryTheme, 
-  BookLanguage 
+import type {
+  MainCharacter,
+  WriterLevel,
+  StoryTheme,
+  BookLanguage
 } from "../types.ts";
 import { LEVEL_SPECS, buildStoryBible } from "./core.ts";
+import { KOREAN_JOSA_GUIDE } from "../koreanGrammar.ts";
 
 // ====================================================================
 // 📊 LEVEL-SPECIFIC GUIDES
@@ -35,11 +36,36 @@ export function getTitleGuide(level: WriterLevel): string {
 - 예: "용기를 찾은 토리", "별이의 비밀 정원"`;
 }
 
-export function getConflictGuide(level: WriterLevel): string {
-  if (level === 'sprout') {
-    return '작은 곤란 (무서움/폭력 없음) - 길을 잃음, 물건 잃어버림, 친구와 오해';
-  }
-  return '선택/동기/원인-결과 - 어려운 선택, 실패 후 다시 시도, 자신감 극복';
+export function getConflictGuide(level: WriterLevel, theme: StoryTheme = 'adventure'): string {
+  const themeConflicts: Record<StoryTheme, { sprout: string; strong: string }> = {
+    adventure: {
+      sprout: '작은 길 잃음, 동굴 안 어둠, 비밀의 문 앞 망설임',
+      strong: '예상 못한 험한 길, 동반자와의 갈림길, 진정한 목적지 의심',
+    },
+    magic: {
+      sprout: '마법이 잘 안 됨, 작은 부작용, 마법 도구 잃어버림',
+      strong: '마법의 책임, 마법으로 해결할 수 없는 일, 마법의 진정한 의미',
+    },
+    friendship: {
+      sprout: '친구와 작은 오해, 같이 놀고 싶은데 부끄러움',
+      strong: '깊은 오해와 화해, 친구의 비밀, 우정과 자존심',
+    },
+    family: {
+      sprout: '가족과 작은 다툼, 이사로 인한 변화, 새 가족원과의 거리감',
+      strong: '가족의 기대와 자신의 꿈, 가족원의 변화 수용, 사랑의 표현 방법',
+    },
+    growth: {
+      sprout: '잘 안 됨, 친구는 잘 하는데, 다시 시도하기 무서움',
+      strong: '실패의 반복, 멘토와의 갈등, 진정한 성장의 의미 (3번 반복 룰)',
+    },
+    nature: {
+      sprout: '동물 친구가 다침, 꽃이 시듦, 비가 와서 못 나감',
+      strong: '자연의 위기, 인간과 자연의 갈등, 책임감과 행동',
+    },
+  };
+
+  const guide = themeConflicts[theme] ?? themeConflicts.adventure;
+  return level === 'sprout' ? guide.sprout : guide.strong;
 }
 
 // ====================================================================
@@ -70,7 +96,7 @@ export function buildSummarySystemPrompt(context: SummaryPromptContext): string 
   ).join('\n\n');
   
   const titleGuide = getTitleGuide(level);
-  const conflictGuide = getConflictGuide(level);
+  const conflictGuide = getConflictGuide(level, theme);
   
   return `# Little Tale Enhanced Summary Generator v4.0
 
@@ -96,9 +122,20 @@ ${character.traits ? `- Traits: ${character.traits.join(', ')}` : ''}
 
 ### Story Settings
 - Theme: ${themeInfo.ko} (${themeInfo.en})
-- Theme Arc: ${themeInfo.arc.join(' → ')}
+- Legacy Arc (4-step reference): ${themeInfo.arc.join(' → ')}
 - Level: ${spec.label} (${spec.age})
 - Language: ${langInfo.name}
+
+### 🎬 5-Act Pixar Story Spine (MUST FOLLOW)
+${themeInfo.arc5.map(act =>
+  `- Act ${act.act} (pp.${act.pages}): ${act.beat} | tension: ${act.tension.join(',')}`
+).join('\n')}
+
+### 🎨 Visual Mood by Act
+- Setup (Act 1): ${themeInfo.visualMood.setup}
+- Rising (Act 2-3): ${themeInfo.visualMood.rising}
+- Climax (Act 4): ${themeInfo.visualMood.climax}
+- Resolution (Act 5): ${themeInfo.visualMood.resolution}
 
 ### Child's Q&A Conversation
 ${qaSummary}
@@ -136,13 +173,65 @@ ${level === "sprout" ? `**새싹(4-6세) beat 기준 — 《구름빵》·《달
 - ✅ "바람에 꽃잎 흩어질 위기 — 포포 손 떨림, 선택의 순간"
 - ✅ "포포·고양이 함께 주문 외워 빛 폭발 — 마치 하늘이 들어준 것처럼, 뜨거운 온기"`}
 
-Phase Structure:
-- A (pp.1-4): 주인공과 세계 설정
-- B (pp.5-8): 소망과 변화의 시작${character.ability ? ', 능력 발견' : ''}
-- C (pp.9-12): 새로운 발견${character.ability ? ', 능력 연습' : ''}
-- D (pp.13-16): 갈등과 선택
-- E (pp.17-18): ⭐ 클라이맥스${character.ability ? ` - ${character.ability}로 문제 해결` : ''}
-- F (pp.19-20): 따뜻한 마무리
+**Phase + Act Mapping (페이지 구조):**
+
+| Phase | Pages | StoryAct | visualMood | Tension | 역할 |
+|---|---|---|---|---|---|
+| A | 1-3 | 1 (Setup) | setup | 2,3,3 | 주인공과 세계 설정 |
+| B | 4-7 | 2 (Inciting) | rising | 4,5,6,6 | 소망과 변화의 시작${character.ability ? ', 능력 발견' : ''} |
+| C | 8-13 | 3 (Rising) | rising | 7,7,8,8,8,9 | 새로운 발견${character.ability ? ', 능력 연습' : ''} + 시련 |
+| D | 14-17 | 4 (Climax) | climax | 10,9,8,7 | ⭐ 클라이맥스 + 의외성 + 선택${character.ability ? ` - ${character.ability}로 문제 해결` : ''} |
+| E | 18-19 | 5 (Resolution) | resolution | 5,3 | 해결 + 변화된 자신 |
+| F | 20 | 5 (Coda) | resolution | 2 | 따뜻한 마무리 + 새 일상 |
+
+⚠ 각 페이지 outline20 항목에 다음 필드도 채워줘 (optional이지만 채울수록 본편 글 품질 ↑):
+- storyAct: 1-5
+- tensionLevel: 1-10 (위 곡선 권장)
+- visualMood: 'setup' | 'rising' | 'climax' | 'resolution'
+- nextPageHook: boolean (다음 페이지로 욕망 유도 시 true, 짝수 페이지 권장)
+
+**Tension 곡선 권장 (20 페이지 전체):**
+\`2 → 3 → 3 → 4 → 5 → 6 → 6 → 7 → 7 → 8 → 8 → 8 → 9 → 10 → 9 → 8 → 7 → 5 → 3 → 2\`
+(정점 page 14 = climax tension 10 / 해소 page 20 = coda tension 2)
+
+### 🎭 Masterpiece Picturebook Elements (CRITICAL)
+
+명작 동화책 (《구름빵》, 《Where the Wild Things Are》, Pixar 영화)처럼 만들기 위해 outline20 beat 작성 시 다음을 반드시 반영해:
+
+**1. 명작 시작 패턴 (Page 1 beat에 자연스럽게 녹여):**
+${themeInfo.openingPatterns.map(p => `   - "${p}"`).join('\n')}
+※ 위 패턴의 {name}{이가}, {name}{은는} 등 토큰은 한국어 받침 규칙에 따라 후처리됨.
+※ outline20 beat에 작성할 때는 토큰 그대로 두지 말고, ${character.name}의 받침에 맞춰 자연스러운 문장으로 작성.
+
+**2. 명작 마무리 패턴 (Page 20 beat):**
+${themeInfo.closingPatterns.map(p => `   - "${p}"`).join('\n')}
+
+**3. 음악적 리듬 (의성어/의태어):**
+${level === 'sprout' ? '⭐ Sprout(4-6세) — 의성어/의태어 적극 활용 (《구름빵》 스타일):' : 'Strong(6-8세) — 의성어/의태어 적당히, 비유와 조화:'}
+- 움직임: ${themeInfo.soundWords.movement.join(', ')}
+- 자연: ${themeInfo.soundWords.nature.join(', ')}
+- 감정: ${themeInfo.soundWords.emotion.join(', ')}
+- 사물: ${themeInfo.soundWords.objects.join(', ')}
+
+**4. 오감 묘사 (5-sense) — 단순 시각 X:**
+- 시각: ${themeInfo.senseKeywords.sight.join(', ')}
+- 청각: ${themeInfo.senseKeywords.sound.join(', ')}
+- 후각: ${themeInfo.senseKeywords.smell.join(', ')}
+- 촉각: ${themeInfo.senseKeywords.touch.join(', ')}
+- 미각: ${themeInfo.senseKeywords.taste.join(', ')}
+
+**5. Climax Twist (Phase D, Act 4, pp.14-17) — 의외성/반전 필수:**
+${themeInfo.twistPatterns.map(p => `   - "${p}"`).join('\n')}
+※ {discovery}, {realization}, {unexpected_thing}은 outline beat에서 ${character.name}의 상황에 맞는 구체적 내용으로 채워.
+
+**6. 페이지 끝 Hook (짝수 페이지 권장):**
+${themeInfo.hookPatterns.map(p => `   - "${p}"`).join('\n')}
+※ beat 끝에 hook 표현이 있으면 outline20 항목의 nextPageHook: true로 표시.
+
+**7. 교훈 = 행동으로 (CRITICAL — show, don't tell):**
+${themeInfo.lessonByAction}
+- ❌ 절대 금지: "용기가 중요하다는 것을 배웠어요" (직접 서술/설교)
+- ✅ 권장: "${character.name}이 떨리는 손으로 한 발 내디뎠어요" (행동으로 보여주기)
 
 ### 3. Title Suggestions (3 titles in ${langInfo.name})
 ${titleGuide}
@@ -155,6 +244,10 @@ ${titleGuide}
 - hasMagicalRule: If magic theme, is rule defined?
 - hasAbilityArc: If ability exists, is it in climax?
 - allPhaseCovered: All 6 phases have content?
+
+### 🇰🇷 Korean Grammar Rules (한국어 받침)
+
+${KOREAN_JOSA_GUIDE}
 
 ## OUTPUT FORMAT
 Use the create_enhanced_summary function to return structured JSON.
