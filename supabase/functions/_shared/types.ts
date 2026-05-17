@@ -45,7 +45,7 @@ export type WriterLevel = 'sprout' | 'strong';
 /**
  * QuestionIntent: 질문 목적 태깅
  */
-export type QuestionIntent = 
+export type QuestionIntent =
   | 'WORLD'          // 배경/장소
   | 'CHARACTER'      // 성격/소품/능력
   | 'RELATION'       // 누구와 함께?
@@ -53,7 +53,9 @@ export type QuestionIntent =
   | 'EMOTION'        // 기분/두려움/용기
   | 'CHOICE'         // 선택/갈림길 (strong 레벨)
   | 'MAGIC_RULE'     // 마법 규칙
-  | 'CONFLICT_SEED'; // 작은 문제의 씨앗
+  | 'CONFLICT_SEED'  // 작은 문제의 씨앗
+  | 'DISCOVERY'      // 새 발견, 신비
+  | 'CHALLENGE';     // 성장 도전, 시련
 
 // ====================================================================
 // 👤 CHARACTER TYPES

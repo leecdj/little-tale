@@ -5,6 +5,7 @@
  */
 
 import { THEME_DESCRIPTIONS, THEME_GUIDANCE } from "../constants.ts";
+import type { StoryTheme } from "../constants.ts";
 import type { MainCharacter, WriterLevel, ChatPhase, QuestionIntent } from "../types.ts";
 import { CHAT_PHASE_INFO } from "../types.ts";
 import type { AnswerEndingType } from "../answerAnalysis.ts";
@@ -19,25 +20,120 @@ import {
 // 📊 PHASE INTENT DISTRIBUTION
 // ====================================================================
 
-export const PHASE_INTENT_SPROUT: Record<ChatPhase, QuestionIntent[]> = {
-  A: ['WORLD', 'CHARACTER', 'RELATION', 'ACTION'],
-  B: ['ACTION', 'WORLD', 'CHARACTER', 'RELATION'],
-  C: ['ACTION', 'RELATION', 'WORLD', 'EMOTION'],
-  D: ['CONFLICT_SEED', 'ACTION', 'EMOTION', 'WORLD'],
-  E: ['ACTION', 'EMOTION', 'RELATION'],
-  F: ['EMOTION', 'RELATION', 'ACTION'],
+export const PHASE_INTENT_BY_THEME: Record<StoryTheme, Record<WriterLevel, Record<ChatPhase, QuestionIntent[]>>> = {
+  adventure: {
+    sprout: {
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'ACTION'],
+      B: ['DISCOVERY', 'ACTION', 'WORLD', 'CHARACTER'],
+      C: ['ACTION', 'DISCOVERY', 'WORLD', 'RELATION'],
+      D: ['CONFLICT_SEED', 'ACTION', 'CHOICE', 'EMOTION'],
+      E: ['ACTION', 'EMOTION', 'RELATION'],
+      F: ['EMOTION', 'RELATION', 'ACTION'],
+    },
+    strong: {
+      A: ['WORLD', 'CHARACTER', 'EMOTION', 'RELATION'],
+      B: ['DISCOVERY', 'ACTION', 'CHALLENGE', 'CHARACTER'],
+      C: ['ACTION', 'DISCOVERY', 'WORLD', 'CHOICE'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'EMOTION'],
+      F: ['EMOTION', 'RELATION', 'ACTION'],
+    },
+  },
+  magic: {
+    sprout: {
+      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'EMOTION'],
+      B: ['MAGIC_RULE', 'DISCOVERY', 'ACTION', 'EMOTION'],
+      C: ['MAGIC_RULE', 'WORLD', 'ACTION', 'DISCOVERY'],
+      D: ['CONFLICT_SEED', 'MAGIC_RULE', 'CHOICE', 'EMOTION'],
+      E: ['MAGIC_RULE', 'EMOTION', 'ACTION'],
+      F: ['EMOTION', 'MAGIC_RULE', 'WORLD'],
+    },
+    strong: {
+      A: ['WORLD', 'CHARACTER', 'MAGIC_RULE', 'EMOTION'],
+      B: ['MAGIC_RULE', 'DISCOVERY', 'CHOICE', 'CHARACTER'],
+      C: ['WORLD', 'MAGIC_RULE', 'ACTION', 'DISCOVERY'],
+      D: ['CONFLICT_SEED', 'MAGIC_RULE', 'CHOICE', 'EMOTION'],
+      E: ['MAGIC_RULE', 'CHOICE', 'EMOTION'],
+      F: ['EMOTION', 'MAGIC_RULE', 'WORLD'],
+    },
+  },
+  friendship: {
+    sprout: {
+      A: ['WORLD', 'CHARACTER', 'CHARACTER', 'RELATION'],
+      B: ['RELATION', 'CHARACTER', 'ACTION', 'EMOTION'],
+      C: ['RELATION', 'ACTION', 'WORLD', 'EMOTION'],
+      D: ['CONFLICT_SEED', 'EMOTION', 'RELATION', 'CHOICE'],
+      E: ['RELATION', 'EMOTION', 'ACTION'],
+      F: ['EMOTION', 'RELATION', 'ACTION'],
+    },
+    strong: {
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'EMOTION'],
+      B: ['RELATION', 'CHARACTER', 'EMOTION', 'ACTION'],
+      C: ['RELATION', 'EMOTION', 'ACTION', 'CHOICE'],
+      D: ['CONFLICT_SEED', 'EMOTION', 'RELATION', 'CHOICE'],
+      E: ['RELATION', 'CHOICE', 'EMOTION'],
+      F: ['EMOTION', 'RELATION', 'ACTION'],
+    },
+  },
+  family: {
+    sprout: {
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'EMOTION'],
+      B: ['RELATION', 'EMOTION', 'ACTION', 'WORLD'],
+      C: ['RELATION', 'EMOTION', 'ACTION', 'WORLD'],
+      D: ['CONFLICT_SEED', 'EMOTION', 'RELATION', 'CHOICE'],
+      E: ['RELATION', 'EMOTION', 'ACTION'],
+      F: ['EMOTION', 'RELATION', 'WORLD'],
+    },
+    strong: {
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'EMOTION'],
+      B: ['RELATION', 'EMOTION', 'CHARACTER', 'WORLD'],
+      C: ['RELATION', 'EMOTION', 'CHOICE', 'ACTION'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'RELATION'],
+      E: ['RELATION', 'EMOTION', 'CHOICE'],
+      F: ['EMOTION', 'RELATION', 'WORLD'],
+    },
+  },
+  growth: {
+    sprout: {
+      A: ['WORLD', 'CHARACTER', 'EMOTION', 'ACTION'],
+      B: ['CHALLENGE', 'ACTION', 'EMOTION', 'RELATION'],
+      C: ['ACTION', 'CHALLENGE', 'RELATION', 'EMOTION'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'EMOTION'],
+      F: ['EMOTION', 'ACTION', 'RELATION'],
+    },
+    strong: {
+      A: ['WORLD', 'CHARACTER', 'EMOTION', 'CHALLENGE'],
+      B: ['CHALLENGE', 'ACTION', 'EMOTION', 'RELATION'],
+      C: ['ACTION', 'CHALLENGE', 'CHOICE', 'RELATION'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'EMOTION'],
+      F: ['EMOTION', 'ACTION', 'RELATION'],
+    },
+  },
+  nature: {
+    sprout: {
+      A: ['WORLD', 'CHARACTER', 'WORLD', 'RELATION'],
+      B: ['DISCOVERY', 'WORLD', 'ACTION', 'EMOTION'],
+      C: ['WORLD', 'DISCOVERY', 'ACTION', 'CHARACTER'],
+      D: ['CONFLICT_SEED', 'EMOTION', 'ACTION', 'CHOICE'],
+      E: ['ACTION', 'EMOTION', 'RELATION'],
+      F: ['EMOTION', 'WORLD', 'RELATION'],
+    },
+    strong: {
+      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'EMOTION'],
+      B: ['DISCOVERY', 'WORLD', 'ACTION', 'CHARACTER'],
+      C: ['WORLD', 'DISCOVERY', 'ACTION', 'CHOICE'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'EMOTION'],
+      F: ['EMOTION', 'WORLD', 'RELATION'],
+    },
+  },
 };
 
-export const PHASE_INTENT_STRONG: Record<ChatPhase, QuestionIntent[]> = {
-  A: ['WORLD', 'CHARACTER', 'EMOTION', 'RELATION'],
-  B: ['ACTION', 'EMOTION', 'MAGIC_RULE', 'CHARACTER'],
-  C: ['WORLD', 'RELATION', 'ACTION', 'MAGIC_RULE'],
-  D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
-  E: ['ACTION', 'CHOICE', 'EMOTION'],
-  F: ['EMOTION', 'RELATION', 'ACTION'],
-};
-
-/** 하위 호환: 기존 import는 strong 분배와 동일 */
+/** 하위 호환 (deprecated, 향후 제거) */
+export const PHASE_INTENT_SPROUT = PHASE_INTENT_BY_THEME.adventure.sprout;
+export const PHASE_INTENT_STRONG = PHASE_INTENT_BY_THEME.adventure.strong;
 export const PHASE_INTENT_DISTRIBUTION = PHASE_INTENT_STRONG;
 
 /**
@@ -162,8 +258,14 @@ ${distancingRule}
 - Evaluate(평가 멘트) 금지: "멋진 답변이야/잘했어" 같은 칭찬 문구는 쓰지 말고 바로 Expand로 이어갈 것`;
 }
 
-function getPhaseIntentGuide(level: WriterLevel, phase: ChatPhase, currentQuestionNumber: number): string {
-  const dist = level === 'sprout' ? PHASE_INTENT_SPROUT : PHASE_INTENT_STRONG;
+function getPhaseIntentGuide(
+  level: WriterLevel,
+  phase: ChatPhase,
+  currentQuestionNumber: number,
+  theme: StoryTheme = 'adventure',
+): string {
+  const themeMatrix = PHASE_INTENT_BY_THEME[theme] ?? PHASE_INTENT_BY_THEME.adventure;
+  const dist = themeMatrix[level];
   const intents = dist[phase];
   const intentLabels: Record<QuestionIntent, string> = {
     WORLD: '배경/장소',
@@ -174,6 +276,8 @@ function getPhaseIntentGuide(level: WriterLevel, phase: ChatPhase, currentQuesti
     CHOICE: '선택/갈림길',
     MAGIC_RULE: '마법 규칙',
     CONFLICT_SEED: '작은 문제의 씨앗',
+    DISCOVERY: '새 발견/신비',
+    CHALLENGE: '도전/시련',
   };
   // 질문 번호 기반 로테이션: 같은 Phase 내 의도가 순환되어 연속 반복 방지
   const rotatedIdx = (currentQuestionNumber - 1) % intents.length;
@@ -535,7 +639,7 @@ ${theme ? `이야기 분위기: ${themeText}` : ""}`
     currentPhase,
     totalQuestions,
   );
-  const phaseIntentGuide = getPhaseIntentGuide(level, currentPhase, currentQuestionNumber);
+  const phaseIntentGuide = getPhaseIntentGuide(level, currentPhase, currentQuestionNumber, theme as StoryTheme);
   const peerCrowdRules = getPeerCrowdResearchRules(
     level,
     currentPhase,
