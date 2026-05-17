@@ -85,12 +85,6 @@ function friendRuleAnimal(theme: StoryTheme): string {
       "Mentor may be a wise older animal (same or different species). Peer friends can be mixed species.",
     nature:
       "Animal friends fit the habitat (forest → squirrel/deer/bird; ocean → fish/crab). All anthropomorphic, same art style as the hero.",
-    courage:
-      "Companions can be varied species; keep everyone anthropomorphic and child-friendly.",
-    kindness:
-      "Helper characters may be different species; emphasize gentle, non-threatening designs.",
-    lesson:
-      "Guide figures can be older animals or peers; stay consistent with the animal world rules above.",
   };
   return by[theme] ?? by.adventure!;
 }
@@ -108,9 +102,6 @@ function friendRuleHuman(theme: StoryTheme): string {
       "Mentors (teachers, parents, coaches) are humans. Peer friends are human children.",
     nature:
       "Humans in outdoor settings; animals as wildlife or pets — not upright dressed animal people.",
-    courage: "Supporting kids or caring adults are human; keep cast coherent.",
-    kindness: "Helper characters are human; warm, approachable designs.",
-    lesson: "Guide figures are human adults or older kids; consistent realistic storybook humans.",
   };
   return by[theme] ?? by.adventure!;
 }

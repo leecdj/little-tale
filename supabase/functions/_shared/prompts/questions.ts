@@ -317,24 +317,6 @@ const THEME_QUESTION_EXAMPLES: Record<
     strong:
       `"바람에 풀잎이 스치는 소리가 귓가에 맴돌았어.\n물가에서 반짝이는 작은 생명이 움직였어.\n주인공은 이 자연 속에서 무엇을 탐험해 볼까?"`,
   },
-  lesson: {
-    sprout:
-      `"앞에 두 가지 길이 나 있었는데 표지판이 살짝 기울어 있었어!\n주인공은 어떤 쪽이 마음에 들어?"`,
-    strong:
-      `"누군가 남긴 작은 쪽지에 짧은 글귀가 적혀 있었어.\n주인공은 그 말을 곱씹어 보았어.\n지금 상황에서 어떤 선택이 좋을까?"`,
-  },
-  courage: {
-    sprout:
-      `"높은 디딤돌이 쪽쪽 이어져 있었고 발밑이 살짝 아찔했어!\n주인공은 어떻게 할까?"`,
-    strong:
-      `"주인공은 심장이 쿵쿵하는 걸 느끼며 디딤돌 앞에 섰어.\n한 걸음만 올려도 바람이 달라진 것 같았어.\n용기를 내어 어떻게 움직여 볼까?"`,
-  },
-  kindness: {
-    sprout:
-      `"작은 새 한 마리가 다리를 살짝 절고 있었어!\n주인공은 어떻게 도와줄까?"`,
-    strong:
-      `"누군가 흘린 작은 물건이 길가에 놓여 있었어.\n지나가는 발소리가 멀어졌어.\n주인공은 어떤 따뜻한 행동을 해 볼까?"`,
-  },
 };
 
 function getThemeQuestionExamples(theme: string, level: WriterLevel): string {
@@ -753,9 +735,6 @@ export function getPhaseDConflictThemeLine(theme: string): string {
     family: "가족이 걱정하거나, 마음이 잠깐 꼬임",
     growth: "실수가 생기거나, 망설임이 생김",
     nature: "날씨나 길이 갑자기 헷갈려짐",
-    courage: "살짝 망설여지거나, 두근거리는 선택이 필요함",
-    kindness: "도와주기 어려운 순간이나 마음이 잠깐 꼬임",
-    lesson: "선택이 어렵거나, 후회가 생길 수 있는 순간",
   };
   const seed = themeConflict[theme] || themeConflict.adventure;
   return `**Phase D 갈등 씨앗(본문에 반드시 한 문장으로 반영):** ${seed}`;

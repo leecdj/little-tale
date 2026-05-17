@@ -74,41 +74,23 @@ export const THEME_CONFIG = {
     arc: ['가족과의 시간', '서로 돌봐주기', '화해', '사랑 표현'],
     mood: 'soft golden lighting, safe and loving'
   },
-  courage: { 
-    ko: '용기', 
-    en: 'courage',
-    arc: ['두려움 직면', '작은 용기', '자신감 획득', '자신을 믿기'],
-    mood: 'inspiring, triumphant but not intimidating'
-  },
-  growth: { 
-    ko: '성장', 
+  growth: {
+    ko: '성장',
     en: 'growth',
     arc: ['새 도전', '실수와 배움', '연습과 노력', '성장의 순간'],
     mood: 'bright encouraging colors, hopeful'
   },
-  kindness: { 
-    ko: '친절', 
-    en: 'kindness',
-    arc: ['다른이 돕기', '공감하기', '나눔의 기쁨', '따뜻한 관계'],
-    mood: 'gentle pastels, heartwarming'
-  },
-  magic: { 
-    ko: '마법', 
+  magic: {
+    ko: '마법',
     en: 'magic',
     arc: ['마법 발견', '신비로운 변화', '마법의 책임', '특별한 깨달음'],
     mood: 'sparkles and glows, dreamy pastels'
   },
-  nature: { 
-    ko: '자연', 
+  nature: {
+    ko: '자연',
     en: 'nature',
     arc: ['자연 탐험', '동물 친구', '자연 보호', '자연의 지혜'],
     mood: 'lush organic colors, serene'
-  },
-  lesson: { 
-    ko: '교훈', 
-    en: 'wisdom',
-    arc: ['현명한 선택', '실수에서 배움', '결과 이해', '성장한 모습'],
-    mood: 'thoughtful, wise and gentle'
   }
 } as const;
 
@@ -168,9 +150,6 @@ export const THEME_DESCRIPTIONS: Record<string, string> = {
   family: "가족의 사랑",
   growth: "성장과 배움",
   nature: "자연과의 교감",
-  lesson: "지혜와 교훈",
-  courage: "용기와 도전",
-  kindness: "친절과 나눔",
 };
 
 export const THEME_GUIDANCE: Record<string, string> = {
@@ -180,7 +159,4 @@ export const THEME_GUIDANCE: Record<string, string> = {
   family: "가족의 사랑, 함께하는 시간, 서로 아끼는 마음에 초점을 맞춰",
   growth: "새로운 것 배우기, 실수하고 성장하기, 용기 내는 순간에 초점을 맞춰",
   nature: "동물 친구들, 자연의 아름다움, 계절과 날씨에 초점을 맞춰",
-  lesson: "현명한 선택, 좋은 행동, 배우는 교훈에 초점을 맞춰",
-  courage: "두려움 극복, 용감한 선택, 자신감 획득에 초점을 맞춰",
-  kindness: "다른 사람 돕기, 나눔의 기쁨, 따뜻한 마음에 초점을 맞춰",
 };
