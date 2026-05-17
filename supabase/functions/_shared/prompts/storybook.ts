@@ -22,6 +22,7 @@ import {
   getLevelGuide
 } from "./core.ts";
 import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
+import { applyKoreanJosa, josa, KOREAN_JOSA_GUIDE } from "../koreanGrammar.ts";
 
 /** generate-story-pages storyText — 레벨 공통 금지 (한국어 기준, 타 언어는 동일 원칙 적용) */
 function getStoryTextCommonProhibitions(lang: BookLanguage): string {
@@ -345,6 +346,19 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
   const spec = LEVEL_SPECS[level];
   const themeInfo = THEME_CONFIG[theme] || THEME_CONFIG.adventure;
   const langInfo = LANGUAGE_CONFIG[language] || LANGUAGE_CONFIG.ko;
+
+  // 한국어 받침 처리: character.name에 맞는 조사 사전 계산
+  const nameJosa = {
+    iGa: josa.iGa(character.name),
+    eunNeun: josa.eunNeun(character.name),
+    eulReul: josa.eulReul(character.name),
+    gwaWa: josa.gwaWa(character.name),
+    aYa: josa.aYa(character.name),
+  };
+
+  // 명작 시작/마무리 패턴 — 받침 처리된 실제 예시
+  const openingPatternsResolved = themeInfo.openingPatterns.map(p => applyKoreanJosa(p, character.name));
+  const closingPatternsResolved = themeInfo.closingPatterns.map(p => applyKoreanJosa(p, character.name));
   
   // Build character visual anchor
   const appearance = character.appearance || {
@@ -379,6 +393,23 @@ You MUST follow this outline. Do NOT deviate.
 ${outline20.map(p =>
   `| Page ${p.page} | Phase ${p.phase} | Act ${p.storyAct ?? '?'} | T:${p.tensionLevel ?? '?'} | ${p.visualMood ?? '?'} | ${p.beat} | ${p.emotion} |${p.nextPageHook ? ' 🪝hook' : ''}${p.abilityMoment ? ` ⚡${p.abilityMoment}` : ''}`
 ).join('\n')}
+` : '';
+
+  const outlineUsageGuide = outline20 ? `
+
+## 📋 OUTLINE20 활용 가이드 [필수]
+
+위 outline20 표의 각 페이지마다 다음을 본편 글에 반영:
+
+1. **Act/Phase**: 그 페이지의 5막 위치 (Act 1=Setup, Act 4=Climax 등)에 맞는 톤
+2. **T:N (Tension Level 1-10)**: 페이지 긴장도 — 문장 호흡과 감정 강도 조절
+   - T:2-3 = 평온 (긴 문장, 부드러운 감각)
+   - T:5-7 = 상승 (의문, 발견, 활동적)
+   - T:8-10 = 절정 (짧은 문장, 강렬한 감정, 결정적 순간)
+3. **mood (visualMood)**: 색감/조명 키워드 — 본편 글의 분위기 + 이미지 prompt 직접 영향
+4. **beat**: 핵심 장면 — 그대로 복붙 X, 작가로서 그림책 산문으로 재창작
+5. **🪝hook**: 이 표시가 있는 페이지는 끝 문장에 다음 페이지 욕망 유도 (위 hookPatterns 활용)
+6. **⚡ability**: 능력 발현 페이지 — ABILITY ARC RULES 준수
 ` : '';
 
   // Build mustInclude section
@@ -501,6 +532,57 @@ ${worldContext}
 
 ${personalityGuide}
 
+${'═'.repeat(60)}
+## 🎬 5-ACT STRUCTURE + MASTERPIECE ELEMENTS [CRITICAL]
+${'═'.repeat(60)}
+
+### 5-Act Pixar Story Spine
+${themeInfo.arc5.map(act =>
+  `- Act ${act.act} (pp.${act.pages}): ${act.beat} | tension: ${act.tension.join(',')}`
+).join('\n')}
+
+### Visual Mood by Act (이미지 prompt에 반영)
+- Setup (Act 1, pp.1-3): ${themeInfo.visualMood.setup}
+- Rising (Act 2-3, pp.4-13): ${themeInfo.visualMood.rising}
+- Climax (Act 4, pp.14-17): ${themeInfo.visualMood.climax}
+- Resolution (Act 5, pp.18-20): ${themeInfo.visualMood.resolution}
+
+### 🎭 Masterpiece Picturebook Elements (반드시 본편 글에 반영)
+
+**1. Page 1 시작 — 명작 패턴 (한국어 받침 처리 완료 예시):**
+다음 중 하나를 자연스럽게 활용:
+${openingPatternsResolved.map(p => `  - "${p}"`).join('\n')}
+
+**2. Page 20 마무리 — 명작 패턴:**
+${closingPatternsResolved.map(p => `  - "${p}"`).join('\n')}
+
+**3. 음악적 리듬 (의성어/의태어) — ${level === 'sprout' ? '⭐ Sprout: 적극 활용' : 'Strong: 적당히 활용 + 비유와 조화'}:**
+- 움직임: ${themeInfo.soundWords.movement.join(', ')}
+- 자연: ${themeInfo.soundWords.nature.join(', ')}
+- 감정: ${themeInfo.soundWords.emotion.join(', ')}
+- 사물: ${themeInfo.soundWords.objects.join(', ')}
+
+**4. 오감 묘사 (단순 시각 X — 다감각):**
+- 시각: ${themeInfo.senseKeywords.sight.join(', ')}
+- 청각: ${themeInfo.senseKeywords.sound.join(', ')}
+- 후각: ${themeInfo.senseKeywords.smell.join(', ')}
+- 촉각: ${themeInfo.senseKeywords.touch.join(', ')}
+- 미각: ${themeInfo.senseKeywords.taste.join(', ')}
+
+**5. Climax Twist (Phase D, Act 4, pp.14-17) — 의외성/반전:**
+${themeInfo.twistPatterns.map(p => `  - "${p}"`).join('\n')}
+※ {discovery}, {realization}, {unexpected_thing}은 outline20 beat의 구체적 내용으로 LLM이 채워.
+
+**6. 페이지 끝 Hook (짝수 페이지 권장, outline20의 nextPageHook=true 페이지):**
+${themeInfo.hookPatterns.map(p => `  - "${p}"`).join('\n')}
+※ outline20에서 nextPageHook=true인 페이지는 끝 문장에 다음 페이지 욕망을 유도하는 hook 표현 필수.
+
+**7. 교훈 = 행동으로 (CRITICAL — show, don't tell):**
+${themeInfo.lessonByAction}
+
+- ❌ 절대 금지: "용기가 중요하다는 것을 배웠어요" (직접 서술/설교)
+- ✅ 권장: "${nameJosa.iGa} 떨리는 손으로 한 발 내디뎠어요" (행동으로 보여주기)
+
 ${abilityArcRules}
 
 ${storyBibleSection}
@@ -523,6 +605,32 @@ NEGATIVE: ${STYLE_KIT.negative}
 \`\`\`
 
 ${outlineSection}
+
+${outlineUsageGuide}
+
+${'═'.repeat(60)}
+## 🗣️ DIALOGUE & QUOTE [생동감]
+${'═'.repeat(60)}
+
+명작 동화책은 narration만으로 끝나지 않음. 캐릭터 대사로 생동감을 만들어:
+
+**Quote 가이드:**
+- 페이지마다 1-2개의 짧은 대사/감탄 권장 (강제는 X — 자연스러울 때)
+- 형식: 큰따옴표("") 또는 작은따옴표('') 사용 — 한 가지로 통일
+- ${level === 'sprout' ? `짧고 감각적: "와아!", "어머나!", "${character.name}가 정말 좋아!" (감탄 + 단순 문장)` : '내면 + 외면 자유: "왜 이러는 거야?", "괜찮을 거야, 분명히", "엄마 말이 맞았어" (생각/대사 혼용)'}
+
+**대사 작성 룰:**
+- 캐릭터 이름 + 동사 → 한국어 받침 정확히 사용 (아래 KOREAN_JOSA_GUIDE 참고)
+- 예 (받침 처리 완료):
+  * 주인공: "${nameJosa.iGa}" 말했어요. (✅) NOT "${character.name}이가 말했어요" (❌)
+  * 호명: "${nameJosa.aYa}, 이리 와!" (✅)
+  * 보조: "${nameJosa.eunNeun}" 고개를 끄덕였어요. (✅)
+- 감정 동반: 단순 "말했어요" X → "속삭였어요", "외쳤어요", "혼잣말했어요", "조심스럽게 말했어요"
+
+**비대화 예시 (대사 없이 장면 묘사):**
+- 모든 페이지가 대사 필요한 건 아님
+- 풍경/감각/내면 묘사로 채워도 OK
+- 단, 캐릭터 간 상호작용 페이지는 대사 권장
 
 ${mustIncludeSection}
 
@@ -570,6 +678,22 @@ ${STYLE_KIT.sceneStyleUnity}
 [NEGATIVE - COPY EXACTLY]
 ${STYLE_KIT.negative}
 \`\`\`
+
+${'═'.repeat(60)}
+## 🇰🇷 KOREAN GRAMMAR RULES (한국어 받침)
+${'═'.repeat(60)}
+
+${KOREAN_JOSA_GUIDE}
+
+**이 책의 주인공 "${character.name}"에 대한 정확한 조사 (사전 계산됨):**
+- 주격(이/가): ${nameJosa.iGa}
+- 보조(은/는): ${nameJosa.eunNeun}
+- 목적(을/를): ${nameJosa.eulReul}
+- 함께(과/와): ${nameJosa.gwaWa}
+- 호격(아/야): ${nameJosa.aYa}
+
+❌ 절대 사용 금지: "${character.name}이가", "${character.name}은는" 같은 잘못된 조사
+✅ 위 사전 계산된 형태로만 사용
 
 ${'═'.repeat(60)}
 ## VALIDATION CHECKLIST
