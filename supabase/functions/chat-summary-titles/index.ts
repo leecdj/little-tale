@@ -15,6 +15,9 @@ import {
   jsonBadRequest,
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
+import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
+import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
+import type { StoryAnalysis } from "../_shared/pipelineTypes.ts";
 
 /**
  * Enhanced Chat Summary + FactPack + Outline20 Generator v4.1
@@ -72,6 +75,30 @@ serve(async (req) => {
       (theme as StoryTheme) || 'adventure'
     );
 
+    // Sprint 2.1 — 사용자 답변 분석 (degraded mode on failure: tool call still runs)
+    let storyAnalysis: StoryAnalysis | null = null;
+    try {
+      storyAnalysis = await analyzeStoryAnswers({
+        allAnswers,
+        level: storyLevel as WriterLevel,
+        theme: (theme as StoryTheme) || 'adventure',
+        characterName: (character as MainCharacter).name,
+        openaiApiKey: OPENAI_API_KEY,
+      });
+      console.log('storyAnalysis:', JSON.stringify({
+        locationCount: storyAnalysis.locations.length,
+        sideCharCount: storyAnalysis.sideCharacters.length,
+        mustIncludeCount: storyAnalysis.mustInclude.length,
+        dream: storyAnalysis.dream,
+        primaryArousal: storyAnalysis.primaryArousal,
+      }));
+    } catch (analysisError) {
+      console.warn(
+        'storyAnalysis failed (continuing without enrichment):',
+        analysisError instanceof Error ? analysisError.message : String(analysisError),
+      );
+    }
+
     // Build system prompt using the module
     const systemPrompt = buildSummarySystemPrompt(promptContext);
 
@@ -113,11 +140,23 @@ serve(async (req) => {
     }
 
     const result = JSON.parse(toolCall.function.arguments);
-    
-    // Add storyBible to result
+
+    // Sprint 2.2 — outline20 enrichment + validation (storyAnalysis 있을 때만)
+    const rawOutline20 = Array.isArray(result.outline20) ? result.outline20 : [];
+    const enrichedPages = storyAnalysis && rawOutline20.length > 0
+      ? enrichOutline20(rawOutline20, storyAnalysis)
+      : null;
+    const outlineValidation = storyAnalysis && rawOutline20.length > 0
+      ? validateOutline20(rawOutline20, storyAnalysis)
+      : null;
+
+    // Add storyBible + analysis to result
     const enhancedResult = {
       ...result,
       storyBible,
+      storyAnalysis,
+      enrichedPages,
+      outlineValidation,
       // Legacy compatibility: keep summary as alias
       summary: result.summary_ko
     };
@@ -128,6 +167,14 @@ serve(async (req) => {
     console.log("FactPack.mustInclude:", result.factPack?.mustInclude?.length || 0, "items");
     console.log("Outline20:", result.outline20?.length || 0, "pages");
     console.log("Consistency:", JSON.stringify(result.consistencyChecks));
+    if (outlineValidation) {
+      console.log("outlineValidation:", JSON.stringify({
+        isValid: outlineValidation.isValid,
+        errors: outlineValidation.errors.length,
+        warnings: outlineValidation.warnings.length,
+        mustIncludeCoverage: outlineValidation.mustIncludeCoverage.toFixed(2),
+      }));
+    }
 
     return successResponse(enhancedResult);
   } catch (error) {

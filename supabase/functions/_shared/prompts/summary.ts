@@ -255,6 +255,27 @@ ${themeInfo.lessonByAction}
 - ❌ 절대 금지: "용기가 중요하다는 것을 배웠어요" (직접 서술/설교)
 - ✅ 권장: "${character.name}이 떨리는 손으로 한 발 내디뎠어요" (행동으로 보여주기)
 
+### 📦 STORY ANALYSIS 활용 가이드 (Sprint 2.1 — 사용자 답변 분석 결과)
+
+본 함수 호출 전에 별도 분석기(storyAnalyzer.ts)가 사용자 Q&A를 구조화 데이터로 추출합니다.
+outline20 beat 작성 시 다음 원칙을 따라주세요:
+
+- **mustInclude (5개 핵심 디테일)**: Act 1-5 페이지에 골고루 분배
+  - 1번째 디테일 → Phase A (pp.1-3, setup)
+  - 2번째 디테일 → Phase B (pp.4-7, rising)
+  - 3번째 디테일 → Phase C (pp.8-13, complication)
+  - 4번째 디테일 → Phase D (pp.14-17, climax) ⭐
+  - 5번째 디테일 → Phase E+F (pp.18-20, resolution + coda)
+- **visualMetaphors**: "CATEGORY:description" 형식. 페이지별 visualMood 결정에 활용
+  - LIGHT / WARMTH / COLOR / SHAPE / TEXTURE / MOVEMENT
+- **primaryArousal**: 전체 감정 강도 (high/low) → tension curve 진폭 조정
+- **primaryEnergyDirection**: 감정 방향 (outward/inward) → 액션 vs 내면 비중 결정
+- **dream**: 주인공의 욕망 → Act 1 setup에서 명시적으로 깔아두기
+- **conflictSeed**: 갈등의 씨앗 → Act 3-4 climax에서 표현
+
+⚠ outline20 결과는 후속 단계(outlineComposer.enrichOutline20)에서 PageContext로 풍부화되며,
+mustInclude 커버리지(60% 미만 시 fail)가 검증됩니다. beat에 mustInclude 디테일을 명시적으로 녹여주세요.
+
 ### 3. Title Suggestions (3 titles in ${langInfo.name})
 ${titleGuide}
 - Must reflect "${themeInfo.ko}" theme
