@@ -262,7 +262,22 @@ export interface FactPack {
   protagonistGoal: string;
   dream: string;
   keyLocations: string[];
-  keyCharacters: { name: string; role: string; trait: string }[];
+  keyCharacters: {
+    name: string;
+    role: string;
+    trait: string;
+    relationship?: string;
+    appearance?: {
+      hair?: string;
+      eyes?: string;
+      face?: string;
+      build?: string;
+      outfit?: string;
+      accessories?: string;
+      signature?: string;
+      fullDescription?: string;
+    };
+  }[];
   magicalRule?: string;
   conflictSeed: string;
   childPreferences: { likes: string[]; dislikes: string[] };

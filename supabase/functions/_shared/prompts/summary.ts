@@ -146,7 +146,29 @@ ${qaSummary}
 - protagonistGoal: What is ${character.name}'s main goal? (from answers)
 - dream: The deeper wish (from character + answers)
 - keyLocations: Up to 3 important places mentioned by child (Korean)
-- keyCharacters: Friends/helpers mentioned (name, role, trait)
+- keyCharacters: Friends/helpers mentioned (name, role, trait, relationship, appearance)
+  - 각 사이드 캐릭터마다 외형 description도 작성해줘 (이미지 lock 용도).
+  - hair: 머리 (색상, 길이, 스타일)
+  - eyes: 눈 (색상, 표정)
+  - outfit: 옷차림 (정확한 색상)
+  - accessories: 액세서리/소품 (있으면)
+  - signature: 한 번에 알아볼 수 있는 1-2 문장 특징
+  - relationship: 주인공과의 관계 (예: "주인공의 단짝", "동네 할머니")
+  - 예시:
+    {
+      "name": "릴리",
+      "role": "friend",
+      "trait": "용감한 친구",
+      "relationship": "주인공의 단짝",
+      "appearance": {
+        "hair": "검은 단발, 부드러운 머리",
+        "eyes": "큰 갈색 눈, 호기심 가득",
+        "outfit": "분홍 원피스, 흰 양말",
+        "signature": "분홍 원피스의 단짝 친구"
+      }
+    }
+  - ⚠ 외형이 답변에 명시 안 됐으면 합리적으로 자동 추론 (성격·역할에 어울리게).
+  - ⚠ 최대 5명, 핵심 등장 인물만.
 - magicalRule: If magic was discussed, what's the rule? (optional)
 - conflictSeed: The main challenge (${conflictGuide})
 - childPreferences: likes/dislikes extracted from tone and content
@@ -295,11 +317,30 @@ export function getSummaryToolDefinition(language: BookLanguage) {
                   type: "object",
                   properties: {
                     name: { type: "string" },
-                    role: { type: "string", enum: ["helper", "friend", "family", "magical", "obstacle"] },
-                    trait: { type: "string" }
+                    role: { type: "string", enum: ["helper", "friend", "family", "magical", "obstacle", "mentor", "animal", "magic", "other"] },
+                    trait: { type: "string" },
+                    relationship: {
+                      type: "string",
+                      description: "주인공과의 관계 (예: '주인공의 단짝', '동네 할머니'). 외형 lock 시 식별용."
+                    },
+                    appearance: {
+                      type: "object",
+                      description: "이 사이드 캐릭터 외형 — 매 페이지 이미지에서 동일하게 유지됨. 답변에 명시 없으면 합리적으로 자동 추론.",
+                      properties: {
+                        hair: { type: "string", description: "머리 (색상, 길이, 스타일)" },
+                        eyes: { type: "string", description: "눈 (색상, 표정)" },
+                        face: { type: "string", description: "얼굴 형태/특징" },
+                        build: { type: "string", description: "체형/키 인상" },
+                        outfit: { type: "string", description: "옷차림 (정확한 색상)" },
+                        accessories: { type: "string", description: "액세서리/소품" },
+                        signature: { type: "string", description: "한 번에 알아볼 수 있는 1-2 문장 특징" },
+                        fullDescription: { type: "string", description: "위 요소들을 한 문장으로 합친 설명" }
+                      }
+                    }
                   },
                   required: ["name", "role", "trait"]
-                }
+                },
+                maxItems: 5
               },
               magicalRule: { type: "string", description: "Magic system rule if applicable" },
               conflictSeed: { type: "string", description: "Main challenge/conflict" },

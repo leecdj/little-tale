@@ -191,8 +191,19 @@ export interface FactPack {
   keyLocations: string[];            // 주요 장소 (최대 3)
   keyCharacters: {                   // 등장인물
     name: string;
-    role: 'helper' | 'friend' | 'family' | 'magical' | 'obstacle';
+    role: 'helper' | 'friend' | 'family' | 'magical' | 'obstacle' | 'mentor' | 'animal' | 'magic' | 'other' | string;
     trait: string;
+    relationship?: string;           // Sprint 1.4 — 사이드 캐릭터 외형 lock
+    appearance?: {
+      hair?: string;
+      eyes?: string;
+      face?: string;
+      build?: string;
+      outfit?: string;
+      accessories?: string;
+      signature?: string;
+      fullDescription?: string;
+    };
   }[];
   magicalRule?: string;              // 마법 규칙 (1-2개)
   conflictSeed: string;              // 위기의 씨앗
