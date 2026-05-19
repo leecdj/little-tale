@@ -21,7 +21,7 @@ import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData } from "@/lib/bookTypes";
 import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
-import { GUIDED_STORY_QUESTION_COUNT } from "@/lib/storyConstants";
+import { getQuestionCountForLevel } from "@/lib/storyConstants";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -356,7 +356,8 @@ const StoryStudio = () => {
   const branchHintsRequestGenRef = useRef(0);
   const ageGroup: '4-6' | '6-8' =
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
-  const totalQuestions = GUIDED_STORY_QUESTION_COUNT;
+  const writerLevel: 'sprout' | 'strong' = ageGroup === '4-6' ? 'sprout' : 'strong';
+  const totalQuestions = getQuestionCountForLevel(writerLevel);
   const freeQuestionLimit = 5;
   const isSproutLevel = ageGroup === '4-6';
 

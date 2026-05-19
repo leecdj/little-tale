@@ -8,9 +8,9 @@ import {
   storyHintsBodySchema,
 } from "../_shared/validateRequestBody.ts";
 import {
-  CHAT_PHASE_INFO,
   DEFAULT_GUIDED_QUESTION_COUNT,
   getChatPhase,
+  getChatPhaseInfo,
   type ChatPhase,
 } from "../_shared/types.ts";
 import {
@@ -352,7 +352,7 @@ serve(async (req) => {
 
     const totalQ = totalQuestions ?? DEFAULT_GUIDED_QUESTION_COUNT;
     const qn = currentQuestionNumber ?? Math.max(1, previousAnswers.length);
-    const currentPhase = getChatPhase(qn, totalQ);
+    const currentPhase = getChatPhase(qn, totalQ, storyLevel);
 
     const lastAnswer = String(
       previousAnswers[previousAnswers.length - 1]?.answer ?? "",
@@ -390,7 +390,7 @@ serve(async (req) => {
       ? previousAnswers.map((a) => `"${a.answer}"`).join(", ")
       : "";
 
-    const phaseInfo = CHAT_PHASE_INFO[currentPhase];
+    const phaseInfo = getChatPhaseInfo(storyLevel)[currentPhase];
     const phaseGuide = `**현재 이야기 단계: ${currentPhase} — ${phaseInfo.koreanDesc}**
 **Narrative 기능:** ${phaseInfo.spineHint}
 

@@ -62,7 +62,7 @@ serve(async (req) => {
       typeof totalQuestions === "number" && totalQuestions > 0
         ? totalQuestions
         : DEFAULT_GUIDED_QUESTION_COUNT;
-    const currentPhase = getChatPhase(currentQuestionNumber, totalQ);
+    const currentPhase = getChatPhase(currentQuestionNumber, totalQ, storyLevel);
     console.log(`=== Question ${currentQuestionNumber}/${totalQ} | Phase ${currentPhase} | Level ${storyLevel} ===`);
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");

@@ -278,65 +278,98 @@ export interface StorybookResult {
 // ====================================================================
 
 /**
- * 가이드 Q&A 한 세션당 질문 수 기본값.
+ * 가이드 Q&A 한 세션당 질문 수 (레벨별).
  * 완성 동화책 페이지 수(20p 등)와 별개 — 혼동 시 버그 원인이 됨.
  */
-export const DEFAULT_GUIDED_QUESTION_COUNT = 15 as const;
+export const SPROUT_QUESTION_COUNT = 10 as const;
+export const STRONG_QUESTION_COUNT = 15 as const;
+/** Backward-compat: 새 코드는 getQuestionCountForLevel(level) 사용 권장 */
+export const DEFAULT_GUIDED_QUESTION_COUNT = STRONG_QUESTION_COUNT;
+
+export function getQuestionCountForLevel(level: WriterLevel): number {
+  return level === 'sprout' ? SPROUT_QUESTION_COUNT : STRONG_QUESTION_COUNT;
+}
 
 /**
- * 각 Phase에 배정된 질문 슬롯 수. 합계는 DEFAULT_GUIDED_QUESTION_COUNT(15)와 일치.
- * 질문 번호(1-based) 구간: A 1–2, B 3–4, C 5–7, D 8–10, E 11–13, F 14–15
+ * Phase별 공통 필드 (questions 제외) — STRONG/SPROUT 공유.
  */
-export const CHAT_PHASE_INFO: Record<ChatPhase, {
-  questions: number;
+type ChatPhaseMeta = {
   focus: string;
   koreanDesc: string;
   spineLabel: string;
   spineHint: string;
-}> = {
+};
+
+const CHAT_PHASE_BASE: Record<ChatPhase, ChatPhaseMeta> = {
   A: {
-    questions: 2,
     focus: 'Character & world setup',
     koreanDesc: '주인공과 세계 설정',
     spineLabel: 'Once upon a time / 옛날 옛적에',
     spineHint: '도입 — 캐릭터와 일상 세계 소개',
   },
   B: {
-    questions: 2,
     focus: 'Wishes and change',
     koreanDesc: '소망과 변화의 시작',
     spineLabel: 'Every day / 매일같이',
     spineHint: '일상 — 반복되는 평범한 흐름. 작은 소망·궁금증 도입',
   },
   C: {
-    questions: 3,
     focus: 'New discoveries',
     koreanDesc: '새로운 발견',
     spineLabel: 'But one day / 그러던 어느 날',
     spineHint: '변화 시작 — 새 발견·만남·예상치 못한 사건',
   },
   D: {
-    questions: 3,
     focus: 'Conflict & choices',
     koreanDesc: '갈등과 선택',
     spineLabel: 'Because of that / 그래서',
     spineHint: '결과의 연쇄 — 시도와 작은 시련, 망설임',
   },
   E: {
-    questions: 3,
     focus: 'Climax',
     koreanDesc: '클라이맥스',
     spineLabel: 'Because of that (climax) / 그래서, 마침내',
     spineHint: '절정 — 큰 선택·용기·마음의 변화',
   },
   F: {
-    questions: 2,
     focus: 'Warm ending',
     koreanDesc: '마무리',
     spineLabel: 'Until finally / 마침내',
     spineHint: '해결 — 따뜻한 마무리·정리·안심',
   },
 };
+
+/**
+ * Strong (15문항) Phase 분배: A 1–2, B 3–4, C 5–7, D 8–10, E 11–13, F 14–15
+ */
+export const CHAT_PHASE_INFO_STRONG: Record<ChatPhase, ChatPhaseMeta & { questions: number }> = {
+  A: { questions: 2, ...CHAT_PHASE_BASE.A },
+  B: { questions: 2, ...CHAT_PHASE_BASE.B },
+  C: { questions: 3, ...CHAT_PHASE_BASE.C },
+  D: { questions: 3, ...CHAT_PHASE_BASE.D },
+  E: { questions: 3, ...CHAT_PHASE_BASE.E },
+  F: { questions: 2, ...CHAT_PHASE_BASE.F },
+};
+
+/**
+ * Sprout (10문항) Phase 분배: A 1, B 2, C 3–4, D 5–7, E 8–9, F 10
+ * Climax(D) 강조, Setup(A/B/F) 압축.
+ */
+export const CHAT_PHASE_INFO_SPROUT: Record<ChatPhase, ChatPhaseMeta & { questions: number }> = {
+  A: { questions: 1, ...CHAT_PHASE_BASE.A },
+  B: { questions: 1, ...CHAT_PHASE_BASE.B },
+  C: { questions: 2, ...CHAT_PHASE_BASE.C },
+  D: { questions: 3, ...CHAT_PHASE_BASE.D },
+  E: { questions: 2, ...CHAT_PHASE_BASE.E },
+  F: { questions: 1, ...CHAT_PHASE_BASE.F },
+};
+
+/** Backward-compat: 새 코드는 getChatPhaseInfo(level) 사용 권장 */
+export const CHAT_PHASE_INFO = CHAT_PHASE_INFO_STRONG;
+
+export function getChatPhaseInfo(level: WriterLevel) {
+  return level === 'sprout' ? CHAT_PHASE_INFO_SPROUT : CHAT_PHASE_INFO_STRONG;
+}
 
 export const STORY_ACT_INFO: Record<StoryAct, {
   pages: number[];
@@ -356,23 +389,30 @@ export const STORY_ACT_INFO: Record<StoryAct, {
 
 const CHAT_PHASE_ORDER: ChatPhase[] = ["A", "B", "C", "D", "E", "F"];
 
-function totalPlannedPhaseQuestions(): number {
-  return CHAT_PHASE_ORDER.reduce((s, ph) => s + CHAT_PHASE_INFO[ph].questions, 0);
+function totalPlannedPhaseQuestions(level: WriterLevel = 'strong'): number {
+  const info = getChatPhaseInfo(level);
+  return CHAT_PHASE_ORDER.reduce((s, ph) => s + info[ph].questions, 0);
 }
 
 /**
  * 질문 번호로 ChatPhase 결정.
- * - `totalQuestions`가 CHAT_PHASE_INFO 질문 수 합(기본 15)과 같으면 **CHAT_PHASE_INFO 누적 구간**을 사용 (문서·프롬프트와 일치).
- * - 그 외 총 문항(예: 10)은 **6등분 비율**로 근사 (레거시 동작).
+ * - `totalQuestions`가 해당 level의 phase 질문 수 합(sprout=10, strong=15)과 같으면 **누적 구간**을 사용.
+ * - 그 외 총 문항은 **6등분 비율**로 근사 (레거시 동작).
+ * - level optional (default 'strong'으로 backward compat).
  */
-export function getChatPhase(questionNumber: number, totalQuestions: number = DEFAULT_GUIDED_QUESTION_COUNT): ChatPhase {
+export function getChatPhase(
+  questionNumber: number,
+  totalQuestions: number = DEFAULT_GUIDED_QUESTION_COUNT,
+  level: WriterLevel = 'strong',
+): ChatPhase {
   const t = Math.max(1, totalQuestions);
   const q = Math.min(Math.max(1, questionNumber), t);
-  const planned = totalPlannedPhaseQuestions();
+  const planned = totalPlannedPhaseQuestions(level);
   if (t === planned) {
     let cum = 0;
+    const info = getChatPhaseInfo(level);
     for (const ph of CHAT_PHASE_ORDER) {
-      cum += CHAT_PHASE_INFO[ph].questions;
+      cum += info[ph].questions;
       if (q <= cum) return ph;
     }
     return "F";
