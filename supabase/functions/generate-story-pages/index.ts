@@ -21,6 +21,7 @@ import {
   jsonBadRequest,
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
+import { validatePages } from "../_shared/pipeline/pageWriter.ts";
 
 /**
  * Generate Story Pages v4.1
@@ -163,8 +164,28 @@ serve(async (req) => {
     console.log("Pages:", result.pages?.length);
     console.log("First page preview:", result.pages?.[0]?.storyText?.substring(0, 50));
 
+    // Sprint 2.3 — 본편 글 품질 검증 (5 post-processors)
+    let validationReport: ReturnType<typeof validatePages> | null = null;
+    if (Array.isArray(result.pages) && result.pages.length > 0) {
+      validationReport = validatePages(
+        result.pages.map((p: { pageNumber?: number; storyText: string }, idx: number) => ({
+          pageNumber: typeof p.pageNumber === 'number' ? p.pageNumber : idx + 1,
+          storyText: p.storyText ?? '',
+        })),
+        storyLevel as WriterLevel,
+      );
+      console.log('Pages validation:', JSON.stringify({
+        passedPages: validationReport.passedPages,
+        totalPages: validationReport.totalPages,
+        averageScore: validationReport.averageScore.toFixed(1),
+        globalIssues: validationReport.globalIssues,
+      }));
+    }
+
     // Legacy compatibility: wrap in storybook object if needed
-    const responseData = result.coverMetadata ? result : { storybook: result };
+    const responseData = result.coverMetadata
+      ? { ...result, validationReport }
+      : { storybook: result, validationReport };
 
     return successResponse(responseData);
   } catch (error) {
