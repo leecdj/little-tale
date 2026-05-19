@@ -1,0 +1,217 @@
+/**
+ * characterLock.ts
+ * ─────────
+ * 캐릭터 외모 추출 + lock block 생성
+ * re:feel character_prompts.py / gemini_client.py 영감
+ *
+ * 흐름:
+ *   1. portrait 생성됨 (generate-character-images)
+ *   2. extractCharacterAppearance(portraitUrl, ...) → PortraitAppearance JSON
+ *   3. buildCharacterLockBlock(appearance) → 이미지 prompt 주입용 텍스트
+ *   4. 매 페이지 이미지 generate-images에서 lock block 활용
+ *   → 드리프트 0
+ */
+
+import type { PortraitAppearance } from "../pipelineTypes.ts";
+
+// ─── Vision API 외모 추출 ────────────────
+
+/**
+ * Portrait 이미지 URL/base64 → 외모 JSON
+ * Gemini Vision API 활용
+ */
+export async function extractCharacterAppearance(
+  portraitDataOrUrl: string,
+  characterName: string,
+  apiKey: string,
+): Promise<PortraitAppearance> {
+  const extractionPrompt = buildAppearanceExtractionPrompt(characterName);
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+  // portraitData → inline_data 형식 변환
+  let imageData: { mimeType: string; data: string };
+  if (portraitDataOrUrl.startsWith('data:image/')) {
+    const [header, base64] = portraitDataOrUrl.split(',');
+    const mimeMatch = header.match(/data:(image\/[^;]+)/);
+    imageData = {
+      mimeType: mimeMatch ? mimeMatch[1] : 'image/png',
+      data: base64,
+    };
+  } else if (portraitDataOrUrl.startsWith('http')) {
+    const response = await fetch(portraitDataOrUrl);
+    const buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    // 큰 버퍼에서도 안전하게 base64 변환 (chunk 단위)
+    let binary = '';
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const chunk = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+      binary += String.fromCharCode(...chunk);
+    }
+    const base64 = btoa(binary);
+    const mimeType = response.headers.get('content-type') || 'image/png';
+    imageData = { mimeType, data: base64 };
+  } else {
+    throw new Error('Invalid portrait data format');
+  }
+
+  const body = {
+    contents: [{
+      parts: [
+        { inline_data: imageData },
+        { text: extractionPrompt },
+      ],
+    }],
+    generationConfig: {
+      temperature: 0.2,
+      responseMimeType: 'application/json',
+    },
+  };
+
+  // 재시도: 3회 exponential backoff (1s, 2s, 4s)
+  const maxRetries = 3;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Vision API error: ${response.status} - ${errorText}`);
+      }
+
+      const result = await response.json();
+      const candidate = result.candidates?.[0];
+      if (!candidate?.content?.parts?.[0]?.text) {
+        throw new Error('No text in Vision API response');
+      }
+
+      const jsonText = candidate.content.parts[0].text;
+      const appearance = JSON.parse(jsonText);
+
+      const required = ['hair', 'eyes', 'face', 'build', 'outfit', 'accessories', 'signature'];
+      for (const field of required) {
+        if (!appearance[field]) {
+          throw new Error(`Missing field: ${field}`);
+        }
+      }
+
+      if (!appearance.fullDescription) {
+        appearance.fullDescription = [
+          appearance.hair, appearance.eyes, appearance.face,
+          appearance.build, appearance.outfit, appearance.accessories,
+        ].filter(Boolean).join('. ');
+      }
+
+      return appearance as PortraitAppearance;
+    } catch (error) {
+      lastError = error;
+      if (attempt < maxRetries - 1) {
+        const waitMs = 1000 * Math.pow(2, attempt);
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+        continue;
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error('extractCharacterAppearance failed after retries');
+}
+
+// ─── 외모 추출 프롬프트 ──────────────────
+
+/**
+ * re:feel build_appearance_extraction_prompt 동등물
+ */
+function buildAppearanceExtractionPrompt(characterName: string): string {
+  return `이 캐릭터 portrait을 자세히 보고 외형을 정확히 설명해줘.
+이 정보는 다음 페이지 이미지 생성 시 캐릭터 일관성 유지에 사용됩니다.
+따라서 매우 구체적이어야 합니다.
+
+다음 7가지 카테고리로 정확하게 묘사하세요:
+
+1. HAIR: 정확한 색상, 길이, 스타일, 모든 액세서리 (핀, 리본, 모자)
+2. EYES: 정확한 색상, 모양, 크기, 표정
+3. FACE: 형태 (둥근/타원형/하트형), 피부색, 특징적인 부분
+4. BUILD: 체형, 키 인상, 자세
+5. OUTFIT: 정확한 색상, 패턴, 옷 종류, 어떤 브랜드 영감 디테일
+6. ACCESSORIES: 안경, 가방, 스카프, 모든 테마 아이템 + 그것들의 정확한 모습
+7. SIGNATURE: 이 캐릭터를 한눈에 알아볼 수 있게 만드는 1-2 문장
+
+색상은 매우 구체적으로 ("dark chestnut brown" 같은, 단순 "brown"이 아닌).
+
+캐릭터 이름: ${characterName}
+
+JSON 응답만 출력:
+{
+    "hair": "...",
+    "eyes": "...",
+    "face": "...",
+    "build": "...",
+    "outfit": "...",
+    "accessories": "...",
+    "signature": "...",
+    "fullDescription": "single paragraph combining all elements into one cohesive character description"
+}`;
+}
+
+// ─── Lock Block 생성 ────────────────────
+
+/**
+ * 추출된 외모 → 이미지 prompt에 주입할 텍스트 블록
+ * re:feel build_character_lock_block 동등물
+ */
+export function buildCharacterLockBlock(
+  appearance: PortraitAppearance,
+  characterName: string,
+): string {
+  const parts: string[] = [];
+
+  if (appearance.hair) parts.push(`Hair: ${appearance.hair}`);
+  if (appearance.eyes) parts.push(`Eyes: ${appearance.eyes}`);
+  if (appearance.face) parts.push(`Face: ${appearance.face}`);
+  if (appearance.build) parts.push(`Build: ${appearance.build}`);
+  if (appearance.outfit) parts.push(`Outfit: ${appearance.outfit}`);
+  if (appearance.accessories) parts.push(`Accessories: ${appearance.accessories}`);
+
+  const lockLine = parts.join(' | ');
+  const sigLine = appearance.signature ? ` Signature: ${appearance.signature}` : '';
+
+  return [
+    '═══════════════════════════════════════════════',
+    `## ⚡ CHARACTER LOCK (DO NOT CHANGE)`,
+    '═══════════════════════════════════════════════',
+    `Character: ${characterName}`,
+    `MUST-PRESERVE — every detail below must match exactly:`,
+    lockLine + (sigLine ? `. ${sigLine}` : ''),
+    '',
+    '⚠️ If any element of this character differs from the lock above,',
+    '   the image fails consistency check. Maintain EXACT appearance.',
+    '═══════════════════════════════════════════════',
+  ].join('\n');
+}
+
+// ─── 안전 검증 ─────────────────────────
+
+/**
+ * 외모 JSON 형식 검증
+ */
+export function validateCharacterAppearance(
+  appearance: unknown,
+): appearance is PortraitAppearance {
+  if (!appearance || typeof appearance !== 'object') return false;
+  const a = appearance as Record<string, unknown>;
+  const required = ['hair', 'eyes', 'face', 'build', 'outfit', 'accessories', 'signature'];
+  for (const field of required) {
+    if (typeof a[field] !== 'string' || (a[field] as string).length === 0) {
+      return false;
+    }
+  }
+  return true;
+}

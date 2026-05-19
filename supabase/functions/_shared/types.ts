@@ -163,6 +163,17 @@ export interface ImageStoryBible {
     selectedImageUrl: string;
     signatureFeatures: string[];
     artStyle: string;
+    /** Vision API로 추출한 외모 JSON (Sprint 1.3) */
+    appearance?: {
+      hair: string;
+      eyes: string;
+      face: string;
+      build: string;
+      outfit: string;
+      accessories: string;
+      signature: string;
+      fullDescription: string;
+    };
   };
   behaviorRules?: string[];
   traits: string[];

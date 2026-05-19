@@ -13,10 +13,13 @@ import type { WriterLevel, StoryTheme, ChatPhase } from "./types.ts";
 // ─── 캐릭터 외모 (re:feel character_lock 영감) ────
 
 /**
- * Vision API로 portrait에서 추출한 외모 JSON
- * generate-character-images 또는 별도 extract 함수에서 생성
+ * Vision API로 portrait에서 추출한 외모 JSON.
+ * 모든 필드 필수 — 이미지 prompt lock block 주입에 사용.
+ *
+ * 주의: 작은 스키마의 `CharacterAppearance` (types.ts)는
+ * MainCharacter 등록용으로 별개. 두 타입을 혼동하지 말 것.
  */
-export interface CharacterAppearance {
+export interface PortraitAppearance {
   hair: string;
   eyes: string;
   face: string;
@@ -34,7 +37,7 @@ export interface CharacterAppearance {
 export interface CharacterLockBlock {
   characterId: string;
   name: string;
-  appearance: CharacterAppearance;
+  appearance: PortraitAppearance;
   signatureFeatures: string[];
   artStyleVariant: 'pixar' | 'anime' | 'crayon';
 }
@@ -50,7 +53,7 @@ export interface SideCharacterInfo {
   name: string;
   role: 'family' | 'friend' | 'mentor' | 'animal' | 'magic' | 'other';
   relationship: string;
-  appearance: CharacterAppearance;
+  appearance: PortraitAppearance;
   firstAppearancePage: number;
   appearancePages: number[];
   personality?: string;

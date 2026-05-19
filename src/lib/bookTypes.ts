@@ -122,6 +122,17 @@ export interface StoryBible {
     selectedImageUrl: string;      // Step 2에서 선택한 이미지 URL
     signatureFeatures: string[];   // 매 페이지 반드시 포함될 특징
     artStyle: string;              // 일관된 화풍 설명
+    /** Vision API로 추출한 외모 JSON (Sprint 1.3) */
+    appearance?: {
+      hair: string;
+      eyes: string;
+      face: string;
+      build: string;
+      outfit: string;
+      accessories: string;
+      signature: string;
+      fullDescription: string;
+    };
   };
   
   // Behavioral Rules

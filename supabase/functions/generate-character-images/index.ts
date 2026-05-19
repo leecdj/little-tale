@@ -9,6 +9,8 @@ import {
   CHARACTER_MODEL_PRIMARY,
   FALLBACK_MODEL,
 } from "../_shared/imageModels.ts";
+import { extractCharacterAppearance } from "../_shared/pipeline/characterLock.ts";
+import type { PortraitAppearance } from "../_shared/pipelineTypes.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 
 interface CharacterInput {
@@ -308,11 +310,18 @@ Style: Cute 3D illustration, children's storybook art style
     const styleVariations = [...CHARACTER_IMAGE_STYLE_VARIANT_HINTS];
 
     // If a specific variantIndex is provided, generate only that one.
+    const characterName = character?.name || "주인공";
+
     if (typeof variantIndex === "number") {
       const idx = clampCharacterStyleVariantIndex(variantIndex);
       const image = await generateImageWithOpenAI(visualPrompt, styleVariations[idx], GEMINI_API_KEY);
+      const appearance = await extractCharacterAppearance(image, characterName, GEMINI_API_KEY)
+        .catch((err) => {
+          console.error(`Appearance extraction failed for variant ${idx}:`, err);
+          return null;
+        });
       return new Response(
-        JSON.stringify({ image, index: idx }),
+        JSON.stringify({ image, index: idx, appearance }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
       );
     }
@@ -340,8 +349,20 @@ Style: Cute 3D illustration, children's storybook art style
     while (images.length < 3) images.push(images[0]);
 
     console.log(`Successfully generated ${images.length} images`);
+
+    // Vision API 병렬 외모 추출 (실패해도 이미지 자체는 반환 — appearance: null)
+    const appearances: (PortraitAppearance | null)[] = await Promise.all(
+      images.map((url, idx) =>
+        extractCharacterAppearance(url, characterName, GEMINI_API_KEY)
+          .catch((err) => {
+            console.error(`Appearance extraction failed for variant ${idx}:`, err);
+            return null;
+          }),
+      ),
+    );
+
     return new Response(
-      JSON.stringify({ images }),
+      JSON.stringify({ images, appearances }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
     );
   } catch (error) {
