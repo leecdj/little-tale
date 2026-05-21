@@ -36,4 +36,5 @@ dist-ssr
 .claude/
 
 # Supabase CLI cache
+supabase/.temp/.backups/
 supabase/.temp/
