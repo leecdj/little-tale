@@ -1,0 +1,119 @@
+/**
+ * outlineBlock.ts
+ * Sprint 2.5 — storybook.ts Option B 분리
+ *
+ * 원본:
+ * - storybook.ts L388-413 (outlineSection + outlineUsageGuide)
+ * - storybook.ts L416-424 (mustIncludeSection)
+ * - storybook.ts L427-435 (factPackSection)
+ * - storybook.ts L438-452 (storyBibleSection)
+ *
+ * 모두 조건부 — 입력이 없으면 빈 문자열 반환.
+ * 동작 100% 동일 보장.
+ */
+
+import type { PageOutline, FactPack, StoryBible, MainCharacter } from "../../types.ts";
+
+/**
+ * outline20 표 (L388-395, L607)
+ * 원본은 outlineSection과 outlineUsageGuide를 별도 `${...}` 보간으로 사용 →
+ * 둘 다 미존재 시 빈 보간이 2개 → byte-identity를 위해 두 함수로 분리.
+ */
+export function buildOutlineSection(input: { outline20?: PageOutline[] }): string {
+  const { outline20 } = input;
+  if (!outline20) return '';
+  return `
+## 📝 OUTLINE20 [MUST FOLLOW EXACTLY]
+
+You MUST follow this outline. Do NOT deviate.
+
+${outline20.map(p =>
+  `| Page ${p.page} | Phase ${p.phase} | Act ${p.storyAct ?? '?'} | T:${p.tensionLevel ?? '?'} | ${p.visualMood ?? '?'} | ${p.beat} | ${p.emotion} |${p.nextPageHook ? ' 🪝hook' : ''}${p.abilityMoment ? ` ⚡${p.abilityMoment}` : ''}`
+).join('\n')}
+`;
+}
+
+/**
+ * outline20 활용 가이드 (L400-413, L609)
+ */
+export function buildOutlineUsageGuide(input: { outline20?: PageOutline[] }): string {
+  const { outline20 } = input;
+  if (!outline20) return '';
+  return `
+
+## 📋 OUTLINE20 활용 가이드 [필수]
+
+위 outline20 표의 각 페이지마다 다음을 본편 글에 반영:
+
+1. **Act/Phase**: 그 페이지의 5막 위치 (Act 1=Setup, Act 4=Climax 등)에 맞는 톤
+2. **T:N (Tension Level 1-10)**: 페이지 긴장도 — 문장 호흡과 감정 강도 조절
+   - T:2-3 = 평온 (긴 문장, 부드러운 감각)
+   - T:5-7 = 상승 (의문, 발견, 활동적)
+   - T:8-10 = 절정 (짧은 문장, 강렬한 감정, 결정적 순간)
+3. **mood (visualMood)**: 색감/조명 키워드 — 본편 글의 분위기 + 이미지 prompt 직접 영향
+4. **beat**: 핵심 장면 — 그대로 복붙 X, 작가로서 그림책 산문으로 재창작
+5. **🪝hook**: 이 표시가 있는 페이지는 끝 문장에 다음 페이지 욕망 유도 (위 hookPatterns 활용)
+6. **⚡ability**: 능력 발현 페이지 — ABILITY ARC RULES 준수
+`;
+}
+
+/**
+ * mustInclude 5개 (L416-424)
+ */
+export function buildMustIncludeSection(input: { factPack?: FactPack }): string {
+  const { factPack } = input;
+  if (!factPack?.mustInclude) return '';
+  return `
+## 🎯 MUST INCLUDE [CRITICAL - From Child's Answers]
+
+These ideas from the child's choices MUST appear in the story (woven in picture-book prose):
+${factPack.mustInclude.map((item, i) => `${i + 1}. "${item}"`).join('\n')}
+
+⚠️ If the *ideas* are missing, the story fails quality check.
+⚠️ Do NOT paste the child's wording verbatim — rewrite in level-appropriate storyText (see WRITING RULES).
+`;
+}
+
+/**
+ * Fact pack context (L427-435)
+ */
+export function buildFactPackSection(input: { factPack?: FactPack }): string {
+  const { factPack } = input;
+  if (!factPack) return '';
+  return `
+## 📦 FACT PACK [Story Context]
+
+- Goal: ${factPack.protagonistGoal}
+- Dream: ${factPack.dream}
+- Key Locations: ${factPack.keyLocations?.join(', ') || 'N/A'}
+- Conflict: ${factPack.conflictSeed}
+${factPack.magicalRule ? `- Magic Rule: ${factPack.magicalRule}` : ''}
+`;
+}
+
+/**
+ * Story Bible (L438-452)
+ */
+export function buildStoryBibleSection(input: {
+  storyBible?: StoryBible;
+  character: MainCharacter;
+}): string {
+  const { storyBible } = input;
+  if (!storyBible) return '';
+  return `
+## 📘 STORY BIBLE [HIGHEST PRIORITY FOR CONSISTENCY]
+
+- Character visual anchor (EN): ${storyBible.characterAnchor.visualDescription}
+- Personality anchor: ${storyBible.characterAnchor.personality}
+- Traits: ${(storyBible.characterAnchor.traits || []).join(', ') || 'N/A'}
+${storyBible.characterAnchor.ability ? `- Ability: ${storyBible.characterAnchor.ability}` : ''}
+${storyBible.characterAnchor.abilityArc ? `
+- Ability Arc:
+  - Discovery: ${storyBible.characterAnchor.abilityArc.discovery}
+  - Practice: ${storyBible.characterAnchor.abilityArc.practice}
+  - Mastery: ${storyBible.characterAnchor.abilityArc.mastery}` : ''}
+
+Hard rule:
+- If Story Bible conflicts with guessed/default description, ALWAYS follow Story Bible.
+`;
+}
