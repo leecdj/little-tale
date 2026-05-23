@@ -20,113 +20,120 @@ import {
 // 📊 PHASE INTENT DISTRIBUTION
 // ====================================================================
 
+/**
+ * Sprint 3.3 후속 — 감정 질문 제거.
+ *
+ * 원칙: 질문은 모험/테마 중심 (액션·발견·선택·인물 위주). 감정은 동화책 본편에서 묘사.
+ * EMOTION intent를 다른 액션 중심 intent로 전면 교체.
+ * 특히 **Phase F (마무리)**는 액션·인물 중심 (예: "마지막 행동/장면").
+ */
 export const PHASE_INTENT_BY_THEME: Record<StoryTheme, Record<WriterLevel, Record<ChatPhase, QuestionIntent[]>>> = {
   adventure: {
     sprout: {
       A: ['WORLD', 'CHARACTER', 'RELATION', 'ACTION'],
       B: ['DISCOVERY', 'ACTION', 'WORLD', 'CHARACTER'],
       C: ['ACTION', 'DISCOVERY', 'WORLD', 'RELATION'],
-      D: ['CONFLICT_SEED', 'ACTION', 'CHOICE', 'EMOTION'],
-      E: ['ACTION', 'EMOTION', 'RELATION'],
-      F: ['EMOTION', 'RELATION', 'ACTION'],
+      D: ['CONFLICT_SEED', 'ACTION', 'CHOICE', 'CHALLENGE'],
+      E: ['ACTION', 'CHOICE', 'RELATION'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
     strong: {
-      A: ['WORLD', 'CHARACTER', 'EMOTION', 'RELATION'],
+      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'RELATION'],
       B: ['DISCOVERY', 'ACTION', 'CHALLENGE', 'CHARACTER'],
       C: ['ACTION', 'DISCOVERY', 'WORLD', 'CHOICE'],
-      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
-      E: ['ACTION', 'CHOICE', 'EMOTION'],
-      F: ['EMOTION', 'RELATION', 'ACTION'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'CHALLENGE', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'CHALLENGE'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
   },
   magic: {
     sprout: {
-      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'EMOTION'],
-      B: ['MAGIC_RULE', 'DISCOVERY', 'ACTION', 'EMOTION'],
+      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'RELATION'],
+      B: ['MAGIC_RULE', 'DISCOVERY', 'ACTION', 'CHARACTER'],
       C: ['MAGIC_RULE', 'WORLD', 'ACTION', 'DISCOVERY'],
-      D: ['CONFLICT_SEED', 'MAGIC_RULE', 'CHOICE', 'EMOTION'],
-      E: ['MAGIC_RULE', 'EMOTION', 'ACTION'],
-      F: ['EMOTION', 'MAGIC_RULE', 'WORLD'],
+      D: ['CONFLICT_SEED', 'MAGIC_RULE', 'CHOICE', 'CHALLENGE'],
+      E: ['MAGIC_RULE', 'ACTION', 'CHOICE'],
+      F: ['ACTION', 'MAGIC_RULE', 'WORLD'],
     },
     strong: {
-      A: ['WORLD', 'CHARACTER', 'MAGIC_RULE', 'EMOTION'],
+      A: ['WORLD', 'CHARACTER', 'MAGIC_RULE', 'DISCOVERY'],
       B: ['MAGIC_RULE', 'DISCOVERY', 'CHOICE', 'CHARACTER'],
       C: ['WORLD', 'MAGIC_RULE', 'ACTION', 'DISCOVERY'],
-      D: ['CONFLICT_SEED', 'MAGIC_RULE', 'CHOICE', 'EMOTION'],
-      E: ['MAGIC_RULE', 'CHOICE', 'EMOTION'],
-      F: ['EMOTION', 'MAGIC_RULE', 'WORLD'],
+      D: ['CONFLICT_SEED', 'MAGIC_RULE', 'CHOICE', 'CHALLENGE'],
+      E: ['MAGIC_RULE', 'CHOICE', 'ACTION'],
+      F: ['ACTION', 'MAGIC_RULE', 'WORLD'],
     },
   },
   friendship: {
     sprout: {
-      A: ['WORLD', 'CHARACTER', 'CHARACTER', 'RELATION'],
-      B: ['RELATION', 'CHARACTER', 'ACTION', 'EMOTION'],
-      C: ['RELATION', 'ACTION', 'WORLD', 'EMOTION'],
-      D: ['CONFLICT_SEED', 'EMOTION', 'RELATION', 'CHOICE'],
-      E: ['RELATION', 'EMOTION', 'ACTION'],
-      F: ['EMOTION', 'RELATION', 'ACTION'],
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'DISCOVERY'],
+      B: ['RELATION', 'CHARACTER', 'ACTION', 'DISCOVERY'],
+      C: ['RELATION', 'ACTION', 'WORLD', 'CHOICE'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'RELATION', 'CHALLENGE'],
+      E: ['RELATION', 'ACTION', 'CHOICE'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
     strong: {
-      A: ['WORLD', 'CHARACTER', 'RELATION', 'EMOTION'],
-      B: ['RELATION', 'CHARACTER', 'EMOTION', 'ACTION'],
-      C: ['RELATION', 'EMOTION', 'ACTION', 'CHOICE'],
-      D: ['CONFLICT_SEED', 'EMOTION', 'RELATION', 'CHOICE'],
-      E: ['RELATION', 'CHOICE', 'EMOTION'],
-      F: ['EMOTION', 'RELATION', 'ACTION'],
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'DISCOVERY'],
+      B: ['RELATION', 'CHARACTER', 'ACTION', 'CHOICE'],
+      C: ['RELATION', 'ACTION', 'CHOICE', 'CHALLENGE'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'RELATION', 'CHALLENGE'],
+      E: ['RELATION', 'CHOICE', 'ACTION'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
   },
   family: {
     sprout: {
-      A: ['WORLD', 'CHARACTER', 'RELATION', 'EMOTION'],
-      B: ['RELATION', 'EMOTION', 'ACTION', 'WORLD'],
-      C: ['RELATION', 'EMOTION', 'ACTION', 'WORLD'],
-      D: ['CONFLICT_SEED', 'EMOTION', 'RELATION', 'CHOICE'],
-      E: ['RELATION', 'EMOTION', 'ACTION'],
-      F: ['EMOTION', 'RELATION', 'WORLD'],
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'DISCOVERY'],
+      B: ['RELATION', 'ACTION', 'WORLD', 'CHARACTER'],
+      C: ['RELATION', 'ACTION', 'WORLD', 'CHOICE'],
+      D: ['CONFLICT_SEED', 'RELATION', 'CHOICE', 'CHALLENGE'],
+      E: ['RELATION', 'ACTION', 'CHOICE'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
     strong: {
-      A: ['WORLD', 'CHARACTER', 'RELATION', 'EMOTION'],
-      B: ['RELATION', 'EMOTION', 'CHARACTER', 'WORLD'],
-      C: ['RELATION', 'EMOTION', 'CHOICE', 'ACTION'],
-      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'RELATION'],
-      E: ['RELATION', 'EMOTION', 'CHOICE'],
-      F: ['EMOTION', 'RELATION', 'WORLD'],
+      A: ['WORLD', 'CHARACTER', 'RELATION', 'DISCOVERY'],
+      B: ['RELATION', 'CHARACTER', 'ACTION', 'WORLD'],
+      C: ['RELATION', 'ACTION', 'CHOICE', 'CHALLENGE'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'RELATION', 'CHALLENGE'],
+      E: ['RELATION', 'ACTION', 'CHOICE'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
   },
   growth: {
     sprout: {
-      A: ['WORLD', 'CHARACTER', 'EMOTION', 'ACTION'],
-      B: ['CHALLENGE', 'ACTION', 'EMOTION', 'RELATION'],
-      C: ['ACTION', 'CHALLENGE', 'RELATION', 'EMOTION'],
-      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
-      E: ['ACTION', 'CHOICE', 'EMOTION'],
-      F: ['EMOTION', 'ACTION', 'RELATION'],
+      A: ['WORLD', 'CHARACTER', 'ACTION', 'DISCOVERY'],
+      B: ['CHALLENGE', 'ACTION', 'CHARACTER', 'RELATION'],
+      C: ['ACTION', 'CHALLENGE', 'RELATION', 'CHOICE'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'CHALLENGE', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'CHALLENGE'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
     strong: {
-      A: ['WORLD', 'CHARACTER', 'EMOTION', 'CHALLENGE'],
-      B: ['CHALLENGE', 'ACTION', 'EMOTION', 'RELATION'],
+      A: ['WORLD', 'CHARACTER', 'CHALLENGE', 'DISCOVERY'],
+      B: ['CHALLENGE', 'ACTION', 'CHARACTER', 'RELATION'],
       C: ['ACTION', 'CHALLENGE', 'CHOICE', 'RELATION'],
-      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
-      E: ['ACTION', 'CHOICE', 'EMOTION'],
-      F: ['EMOTION', 'ACTION', 'RELATION'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'CHALLENGE', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'CHALLENGE'],
+      F: ['ACTION', 'RELATION', 'WORLD'],
     },
   },
   nature: {
     sprout: {
-      A: ['WORLD', 'CHARACTER', 'WORLD', 'RELATION'],
-      B: ['DISCOVERY', 'WORLD', 'ACTION', 'EMOTION'],
+      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'RELATION'],
+      B: ['DISCOVERY', 'WORLD', 'ACTION', 'CHARACTER'],
       C: ['WORLD', 'DISCOVERY', 'ACTION', 'CHARACTER'],
-      D: ['CONFLICT_SEED', 'EMOTION', 'ACTION', 'CHOICE'],
-      E: ['ACTION', 'EMOTION', 'RELATION'],
-      F: ['EMOTION', 'WORLD', 'RELATION'],
+      D: ['CONFLICT_SEED', 'ACTION', 'CHOICE', 'CHALLENGE'],
+      E: ['ACTION', 'CHOICE', 'RELATION'],
+      F: ['ACTION', 'WORLD', 'RELATION'],
     },
     strong: {
-      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'EMOTION'],
+      A: ['WORLD', 'CHARACTER', 'DISCOVERY', 'CHALLENGE'],
       B: ['DISCOVERY', 'WORLD', 'ACTION', 'CHARACTER'],
       C: ['WORLD', 'DISCOVERY', 'ACTION', 'CHOICE'],
-      D: ['CONFLICT_SEED', 'CHOICE', 'EMOTION', 'ACTION'],
-      E: ['ACTION', 'CHOICE', 'EMOTION'],
-      F: ['EMOTION', 'WORLD', 'RELATION'],
+      D: ['CONFLICT_SEED', 'CHOICE', 'CHALLENGE', 'ACTION'],
+      E: ['ACTION', 'CHOICE', 'CHALLENGE'],
+      F: ['ACTION', 'WORLD', 'RELATION'],
     },
   },
 };
@@ -893,6 +900,40 @@ ${safetyRules}
 - 명령형 어미 ('~봐', '~하자') 그대로 사용 금지 — 서술형 변환 ('갔어').
 - "이야"로 끝나는 답변이 있어도, 이를 "이야기"로 자동 변환 금지 (한국어 어미 보존).
 
+## 답변 종결어 변환 룰 (Critical — 직전 답 그대로 노출 방지)
+
+아이 답변이 종결어로 끝나면 (~었어, ~했어, ~이야, ~였어 등) 그대로 narrative에 노출 금지.
+반드시 다른 표현으로 재구성하여 장면에 자연스럽게 녹일 것.
+
+**감정 종결어 변환 예시** (감정 묘사는 narrative에서만, 질문은 액션 중심):
+- 답: "설레었어" → ❌ "별이는 설레었어. 어디로 갈까?" / ✅ "별이는 설레는 마음으로 발걸음을 옮겼어. 어디로 가볼까?"
+- 답: "행복했어" → ❌ "별이는 행복했어. ..." / ✅ "별이는 환한 미소로 친구의 손을 잡았어. ..."
+- 답: "두근거렸어" → ❌ "별이는 두근거렸어" / ✅ "별이는 가슴이 콩닥거리며 한 발 내디뎠어"
+- 답: "재밌었어" → ❌ "별이는 재밌었어" / ✅ "별이는 깔깔 웃으며 다시 한 번 해봤어"
+
+**액션 종결어 변환 예시**:
+- 답: "갔어" → ❌ "별이는 갔어. 거기서 뭘 할까?" / ✅ "별이는 새로운 길을 따라 발걸음을 옮겼어. 그곳에서 무엇을 만났을까?"
+- 답: "봤어" → ✅ "별이의 눈앞에 ~가 펼쳐졌어"
+- 답: "찾았어" → ✅ "별이의 손에는 작은 ~가 들려 있었어"
+
+**짧은 답(단어) 변환**:
+- 답: "별" → ❌ "별을 발견했어" / ✅ "하늘에서 작은 빛이 내려와 별이의 손바닥에 살포시 앉았어"
+- 답: "노란색" → ✅ "햇살처럼 노란 빛이 주변을 가득 채웠어" (색만 그대로 X)
+
+## 질문 인텐트 원칙 (정적, 매우 중요)
+
+**질문은 모험·테마·액션 중심**. 감정을 직접 묻지 말 것.
+- ❌ 금지: "지금 기분이 어때?", "어떤 느낌이야?", "마음이 어땠어?"
+- ✅ 권장: "어디로 갈까?", "다음엔 뭘 해볼까?", "누구를 만났을까?", "무엇을 발견했어?"
+- ✅ 권장: "어떻게 했어?", "무엇을 골랐어?", "어디서 시작할까?"
+
+**Phase F (마지막 질문) — 액션 중심 마무리**:
+- ❌ 금지: "오늘 가장 좋았던 게 뭐야?", "어떤 기분이었어?", "무엇을 배웠어?"
+- ✅ 권장: "마지막으로 ~는 무엇을 했어?", "집으로 돌아가는 길에 무엇을 발견했어?", "마지막으로 친구에게 무엇을 건넸어?"
+- 감정 회상·교훈 총정리 금지. 마지막 행동/장면만.
+
+위 원칙을 어겼을 때 검증 실패 처리됨 (validation retry 또는 출력 거부).
+
 위 정적 베이스를 기반으로, 다음 user 메시지에서 받은 캐릭터·맥락·현재 phase 정보에 맞춰 응답을 만들어.`;
 }
 
@@ -993,14 +1034,33 @@ hints: ["가까이 가봐", "노란 꽃이야"]  ← 섞임
 - 새로운 방향이나 새로운 표현으로만 제시
 - 예: 이전 답변에 "숲"이 있으면 "숲으로 가봐" 금지, 대신 "강가로 가볼래" 같은 다른 방향
 
-## 추가 좋은/나쁜 예 (정적)
-✅ 좋은 (Phase A direction):
-질문: "포포는 어디로 갈까?"
-hints: ["꽃밭으로 가봐", "강가로 가봐"]
+## 질문 — 힌트 일치 룰 (Critical, 가장 중요)
 
-✅ 좋은 (Phase D answer):
-질문: "포포의 마음은 어땠어?"
-hints: ["두근거렸어", "조심스러웠어"]
+힌트는 질문의 **의도와 카테고리**에 정확히 일치해야 한다. 어울리지 않는 힌트는 절대 금지.
+
+### 카테고리별 일치 예시
+
+**Q: 어디로 갈까?** (방향 → direction)
+✅ 좋은: ["숲으로 가봐", "바다로 가봐"] — 둘 다 장소 방향
+❌ 나쁜: ["빨간 꽃이야", "두근거려"] — 묘사/감정, 방향 X
+
+**Q: 무엇을 발견했어?** (발견 → answer)
+✅ 좋은: ["별 모양 돌이야", "반짝이는 깃털이야"] — 둘 다 발견 대상
+❌ 나쁜: ["숲으로 가봐", "친구 불러봐"] — 행동, 발견 X
+
+**Q: 누구를 만났을까?** (인물 → answer)
+✅ 좋은: ["고양이 친구야", "할머니 요정이야"] — 둘 다 인물
+❌ 나쁜: ["산에 갔어", "기뻤어"] — 장소/감정, 인물 X
+
+**Q: 다음엔 무엇을 해볼까?** (행동 → direction)
+✅ 좋은: ["보석을 따라가볼래", "친구에게 물어볼래"] — 둘 다 행동
+❌ 나쁜: ["빨간 보석이야", "행복해"] — 묘사/감정, 행동 X
+
+**Q: 마지막으로 무엇을 했어?** (Phase F 액션 → direction 또는 answer)
+✅ 좋은: ["집으로 돌아갔어", "친구와 인사했어"] — 마지막 행동
+❌ 나쁜: ["행복했어", "고마웠어"] — 감정 회상, 액션 X
+
+### 추가 좋은/나쁜 예 (정적)
 
 ❌ 나쁜 (조사로 끝남):
 hints: ["숲으로 가는", "강가에"]  ← 미완 어미
@@ -1008,8 +1068,12 @@ hints: ["숲으로 가는", "강가에"]  ← 미완 어미
 ❌ 나쁜 (의성어 포함):
 hints: ["살금살금 가봐", "두근두근해"]  ← 의성어 금지
 
-❌ 나쁜 (10자 초과 with 공백):
+❌ 나쁜 (길이 초과):
 hints: ["저 멀리 보이는 큰 산으로 가봐"]  ← 너무 김
+
+❌ 나쁜 (감정 힌트 — 질문이 감정 묻지 않는데):
+질문: "어디로 갈까?"
+hints: ["설레는 마음이야", "조심스러워"]  ← 질문은 장소를 묻는데 힌트는 감정 → 절대 금지
 
 ## 출력 형식 (정적)
 JSON 객체 한 개만. 다른 텍스트 0.
