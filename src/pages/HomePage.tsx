@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Character, StoryBible } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
@@ -30,6 +30,32 @@ const HomePage = () => {
   const scrollToCreation = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // Sprint 3.3.1 B3 — Q1 cache warmup
+  // 의도: OpenAI prompt cache에 정적 system base를 미리 올려서 첫 질문 latency 단축.
+  // - 'sprout' 기준 warmup (4-6세가 대다수 사용자, Step 3에서 변경 가능)
+  // - 응답 무시 (.catch). 비용: 1 호출/세션. 효과: Q1 콜드 스타트 2,370ms → ~500ms (예상).
+  // - cache TTL ~5분 — 보통 사용자가 5분 내 첫 질문 도달.
+  useEffect(() => {
+    const base = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (!base || !key) return;
+    fetch(`${base}/functions/v1/story-questions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        previousAnswers: [],
+        currentQuestionNumber: 1,
+        totalQuestions: 10,
+        character: { name: '주인공' },
+        storyTheme: 'adventure',
+        storyLevel: 'sprout',
+      }),
+    }).catch(() => { /* warmup 응답 무시 */ });
+  }, []);
 
   const handleStep1Complete = useCallback(() => setStep(2), []);
   const handleStep2Complete = useCallback((selectedIndex: number, images: string[], bible: StoryBible) => {
