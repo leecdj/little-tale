@@ -4,6 +4,7 @@ import { errorResponse, successResponse } from "../_shared/response.ts";
 import { getChatPhase, DEFAULT_GUIDED_QUESTION_COUNT } from "../_shared/types.ts";
 import {
   buildQuestionSystemPrompt,
+  buildStaticQuestionSystemBase,
   buildQuestionUserSupplements,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
@@ -90,8 +91,13 @@ serve(async (req) => {
       isLastQuestion,
     };
 
-    // Build system prompt using the module
-    const systemPrompt = buildQuestionSystemPrompt(promptContext);
+    // Sprint 3.3.1 — Prompt caching 활성화:
+    //   system: 정적 base (~1,300 tokens, level별 stable prefix) → OpenAI 자동 cache 적용
+    //   user:   기존 dynamic prompt + supplement + format (변동 부분)
+    // Risk note: 기존 buildQuestionSystemPrompt 출력이 user role로 이동.
+    //   LLM 행동 약간 변동 가능 (~10% risk); 검증 룰 보존, 빠른 rollback 가능.
+    const systemPrompt = buildStaticQuestionSystemBase(storyLevel);
+    const dynamicGuidance = buildQuestionSystemPrompt(promptContext);
     const formatPrompt = isLastQuestion
       ? storyLevel === "sprout"
         ? "지금은 **마지막 질문**이야. 이야기 안에 머물러서 주인공의 **마지막 행동 장면**을 물어봐. 새로운 모험·인물·장소 없이 따뜻한 마무리만. **장면 1문장 + 마지막 행동 질문 1문장** (총 2문장, 물음표 1번, ①② 금지). '제일 좋았던 게 뭐야?', '어떤 기분이었어?' 같은 회고 질문 절대 금지."
@@ -117,7 +123,9 @@ serve(async (req) => {
       keywords,
       answerEndingType,
     });
-    const baseUserContent = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
+    // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
+    const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
+    const baseUserContent = `${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
     let question = "";
     let lastValidationReasons: string[] = [];

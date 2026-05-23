@@ -31,6 +31,8 @@ export {
 export {
   PHASE_INTENT_DISTRIBUTION,
   buildQuestionSystemPrompt,
+  buildStaticQuestionSystemBase,
+  buildStaticHintsSystemBase,
   buildQuestionUserSupplements,
   getCrowdSlotInstruction,
   getPhaseDConflictThemeLine,

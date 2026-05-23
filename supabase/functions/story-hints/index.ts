@@ -13,6 +13,7 @@ import {
   getChatPhaseInfo,
   type ChatPhase,
 } from "../_shared/types.ts";
+import { buildStaticHintsSystemBase } from "../_shared/prompts/index.ts";
 import {
   detectAnswerEndingType,
   type AnswerEndingType,
@@ -474,6 +475,12 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const userPrompt =
       `「${targetForHints}」에 맞춰 hintType을 정하고, hints에 서로 다른 힌트 2개만 담은 JSON 객체 한 개만 반환해.`;
 
+    // Sprint 3.3.1 — Prompt caching:
+    //   system: buildStaticHintsSystemBase(level) (~1,075 tokens 정적)
+    //   user:   기존 inline systemPrompt 내용 + userPrompt (dynamic part)
+    const staticSystemBase = buildStaticHintsSystemBase(storyLevel);
+    const combinedUserContent = `${systemPrompt}\n\n---\n\n${userPrompt}`;
+
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -485,8 +492,8 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
       body: JSON.stringify({
         model: "gpt-4o",
         messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
+          { role: "system", content: staticSystemBase },
+          { role: "user", content: combinedUserContent },
         ],
         temperature: 0.65,
         max_completion_tokens: 220,
