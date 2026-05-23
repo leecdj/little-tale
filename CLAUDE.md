@@ -49,6 +49,8 @@ AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하
 grep -rEn "['\"]gpt-" supabase/functions/
 ```
 
+⚠️ **gpt-4o 변경 금지** — Sprint 3.3.1에서 OpenAI prompt caching이 활성화되어 있어 다른 모델로 바꾸면 cache 무효화 + 성능 회귀. 모델 변경은 별도 sprint에서 caching 영향 분석 후 진행.
+
 ### 3. Edge Function 수정 후 배포 누락 금지
 코드만 고쳐놓으면 운영 환경에 반영 안 됨. 반드시:
 ```bash
@@ -527,12 +529,12 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 **Main merge**: 5c350af (2026-05-21)
 **Deploy 완료**: chat-summary-titles, generate-story-pages, generate-character-images, story-questions, story-hints, generate-images, generate-preview-pages
 
-### 🎯 Sprint 3 — Image Pipeline + 속도 + UI (8-12h, 다음)
-- **3.1**: imageComposer.ts (emotion → palette, character lock 통합) — 2h
-- **3.2**: 병렬 호출 (Promise.all, 5-10분 → 1-2분) — 1-2h
-- **3.3**: ⭐ 채팅 스트리밍 (story-questions, story-hints OpenAI stream:true) — 1-2h
+### 🎯 Sprint 3 — Image Pipeline + 속도 + UI (8-12h, 진행 중)
+- **3.1**: ✅ imageComposer.ts (emotion palette + tension composition + character lock 통합). 신규 파일, wire-up은 Sprint 3.5
+- **3.2**: ✅ IMAGE_GEN_CONCURRENCY 3→5 ([PreviewStory.tsx:163](src/pages/PreviewStory.tsx#L163)). composer wire-up은 Sprint 3.5로 연기 (LLM scene vs composer beat 충돌)
+- **3.3.1**: ✅ Prompt Caching (A1) + Q1 warmup (B3). `buildStaticQuestionSystemBase` (~1,300 tokens) + `buildStaticHintsSystemBase` (~1,075 tokens) 신규 — 둘 다 ≥1024 OpenAI cache threshold 통과. story-questions/story-hints는 system = 정적 base, user = 기존 prompt + supplements. **기존 `buildQuestionSystemPrompt` 무수정** (검증 룰 + 출력 형식 보존). HomePage useEffect에 Q1 warmup 추가. 효과 예상: Q1 2,370ms → ~500ms, Q2+ 868ms → ~430ms, OpenAI input cost -50% on cached.
 - **3.4**: Gemini interleaved PoC (선택) — 2-3h
-- **3.5**: imageValidator + consistencyChecker — 1-2h
+- **3.5**: imageValidator + consistencyChecker + composer wire-up — 1-2h
 - **3.6**: ⭐ 동화책 UI 강화 (Sub E, 플립북 + PDF + 공유) — 2-3h
 
 ### ⏳ Sprint 4 — Polish + 검증 (5-8h)
@@ -794,4 +796,4 @@ git log --oneline -10
 ---
 
 **마지막 업데이트**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
-**다음 업데이트 예정**: Sprint 3.1 완료 시
+**다음 업데이트 예정**: Sprint 3.3 실측 검증 후 (Q1/Q2+ latency 측정 결과)
