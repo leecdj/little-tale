@@ -33,6 +33,9 @@ serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
 
+  // Sprint 3.3 진단 — 실측 telemetry (production 영향 0, console.log만)
+  const t0 = Date.now();
+
   try {
     let raw: unknown;
     try {
@@ -119,12 +122,17 @@ serve(async (req) => {
     let question = "";
     let lastValidationReasons: string[] = [];
 
+    let lastAttemptFetchMs = 0;
+    let totalAttempts = 0;
+
     for (let attempt = 1; attempt <= 2; attempt++) {
+      totalAttempts = attempt;
       const userContent =
         attempt === 1
           ? baseUserContent
           : `${baseUserContent}\n\n${buildRetryInstruction(lastValidationReasons)}`;
 
+      const tFetchStart = Date.now();
       const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -150,6 +158,8 @@ serve(async (req) => {
       }
 
       const data = await response.json();
+      lastAttemptFetchMs = Date.now() - tFetchStart;
+      console.log(`[story-questions] attempt=${attempt} openai_ms=${lastAttemptFetchMs}`);
       const candidate = data.choices?.[0]?.message?.content?.trim();
 
       if (!candidate) {
@@ -183,6 +193,10 @@ serve(async (req) => {
     }
 
     console.log("Generated question:", question);
+
+    // Sprint 3.3 진단 telemetry
+    const totalMs = Date.now() - t0;
+    console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
 
     return successResponse({ question });
   } catch (error) {

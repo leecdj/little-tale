@@ -191,6 +191,8 @@ async function fetchStoryBranchChoices(
     hintType: "direction",
   });
   if (!base || !key) return fallback();
+  // Sprint 3.3 진단 — story-hints latency
+  const tStart = performance.now();
   try {
     const res = await fetchWithTimeout(
       `${base}/functions/v1/story-hints`,
@@ -215,6 +217,8 @@ async function fetchStoryBranchChoices(
       },
       25_000,
     );
+    const tFirstByte = performance.now();
+    console.log(`[FE story-hints Q${currentQuestionNumber}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
     if (!res.ok) return fallback();
     const data = await res.json();
     const list = Array.isArray(data.hintsList)
@@ -222,7 +226,10 @@ async function fetchStoryBranchChoices(
       : [];
     const cleaned = list.filter((h) => !isBadHintChoiceString(h));
     const ht: BranchHintType = data.hintType === "answer" ? "answer" : "direction";
-    if (cleaned.length >= 2) return { hintsList: [cleaned[0], cleaned[1]], hintType: ht };
+    if (cleaned.length >= 2) {
+      console.log(`[FE story-hints Q${currentQuestionNumber}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
+      return { hintsList: [cleaned[0], cleaned[1]], hintType: ht };
+    }
   } catch (e) {
     console.warn("story-hints failed", e);
   }
@@ -603,6 +610,8 @@ const StoryStudio = () => {
 
     const nextQuestion = 4;
     setIsLoading(true);
+    // Sprint 3.3 진단 — Q4 story-questions latency
+    const tStart = performance.now();
     try {
       const response = await fetchWithTimeout(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
@@ -623,6 +632,8 @@ const StoryStudio = () => {
         },
         45_000,
       );
+      const tFirstByte = performance.now();
+      console.log(`[FE story-questions Q${nextQuestion}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
 
       if (!response.ok) {
         pendingQ4AfterPreviewRef.current = ctx;
@@ -670,6 +681,8 @@ const StoryStudio = () => {
       ]);
       setCurrentQuestion(4);
       prefetchBranchHints(displayText, ctx);
+      // Sprint 3.3 진단 — full latency (TTFB + parse)
+      console.log(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
     } catch (error) {
       pendingQ4AfterPreviewRef.current = ctx;
       console.error("flushPendingQ4AfterPreview:", error);

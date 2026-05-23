@@ -319,6 +319,9 @@ serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
 
+  // Sprint 3.3 진단 — 실측 telemetry
+  const t0 = Date.now();
+
   try {
     let raw: unknown;
     try {
@@ -471,6 +474,7 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const userPrompt =
       `「${targetForHints}」에 맞춰 hintType을 정하고, hints에 서로 다른 힌트 2개만 담은 JSON 객체 한 개만 반환해.`;
 
+    const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -489,6 +493,8 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
         response_format: { type: "json_object" },
       }),
     });
+    const openaiMs = Date.now() - tFetchStart;
+    console.log(`[story-hints] openai_ms=${openaiMs}`);
 
     const defaultHintType: HintType = guessHintTypeFromTarget(targetForHints);
 
@@ -514,6 +520,10 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const hints = `1. ${hintsList[0]}\n2. ${hintsList[1]}`;
 
     console.log("story-hints:", hintType, hintsList);
+
+    // Sprint 3.3 진단 telemetry
+    const totalMs = Date.now() - t0;
+    console.log(`[story-hints] TOTAL_ms=${totalMs} openai_ms=${openaiMs} sprout=${isSprout}`);
 
     return successResponse({ hints, hintsList, hintType });
   } catch (error) {
