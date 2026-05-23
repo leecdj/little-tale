@@ -1,121 +1,435 @@
 # Little Tale (wonder-words-ai)
 
-AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 질문에 답하면 20페이지 동화책(디지털 플립북 + PDF)이 생성됨.
+AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하며 자기만의 20페이지 동화책을 공동 창작 (디지털 플립북 + PDF). 무료 미리보기 → 결제 → 완성 흐름.
 
-**현재 단계:** Pre-launch 마무리. MVP는 디지털 북 only.
+**현재 단계:** Pre-launch. Sprint 1+2 완료, Sprint 3+4 예정. MVP = 디지털 only.
+
+---
+
+## 🎯 제품 정의
+
+### 한 줄 설명
+**아이가 AI와 대화하며 자기만의 동화책을 직접 만드는 서비스** (4-8세 자녀의 공동 저자 경험).
+
+### 타겟 사용자
+- **4-6세 (Sprout)**: 10문항, 선택형+자유입력 혼합, 단순 인과
+- **6-8세 (Strong)**: 15문항, 자유입력 위주, 복잡한 감정/도덕/갈등 해소
+
+직접 구매자: 4-8세 자녀를 둔 부모 (특히 자녀의 창의성/스토리텔링 능력을 키우고 싶은 부모).
+
+### Critical 차별점 (Top 5)
+
+1. **아이가 직접 답변하며 공동 저자 경험** — 다른 AI 동화 서비스는 부모/어른 대상 (Little Tale 핵심)
+2. **캐릭터 일관성 보장** — Vision API anchor로 20 페이지 동일 외형 유지 (Sprint 1.3)
+3. **Pixar Story Spine 5막 + 한국 명작 패턴** — 《구름빵》, 《달님 안녕》, 《마음의 집》, 《강아지 똥》 등 영감
+4. **PEER+CROWD Dialogic Reading** — 발달심리 프레임워크 기반 질문 시스템
+5. **TS post-processing layer** — LLM 의존 X, 5 validator로 강제 품질 보장 (Sprint 2.3)
+
+### MVP 범위 (변경 금지)
+
+- 디지털 북 only (플립북 뷰어 + PDF 다운로드)
+- 실물책은 **v2** (Snaps POD ~49,000원) — MVP 수요 검증 통과 후에만 진행
+- Freemium 구조: 3문항 미리보기 → 5문항 결제 창 → 완성
+- 가격: 디지털 ~9,900원 (얼리버드 4,900원)
 
 ---
 
 ## ⚠️ 절대 룰 (DO NOT)
 
 ### 1. 실물책 관련 코드/UI/결제 옵션 추가 금지
-
-실물책은 v2 — MVP 수요 검증 통과 후에만 진행. 다음은 모두 v2 작업이며 MVP 단계에서 추가 금지:
-
+실물책은 v2. MVP 단계에서 다음 모두 금지:
 - Snaps POD 통합 코드
 - 실물책 결제 옵션 (~49,000원)
 - 배송 주소 입력 UI
 - 실물 발송 상태 추적 로직
 
 ### 2. 모델 변경 시 7곳 동시 수정 필수
-
-텍스트 LLM (gpt-4o) 호출이 `_shared`로 추상화되어 있지 않음. 각 함수가 독립적으로 OpenAI 호출. 모델 바꾸려면 grep으로 다 찾고 동시 수정:
-
+텍스트 LLM(gpt-4o) 호출이 `_shared`로 추상화되어 있지 않음. 각 함수가 독립적으로 OpenAI 호출. 모델 바꾸려면 grep으로 다 찾고 동시 수정:
 ```bash
 grep -rEn "['\"]gpt-" supabase/functions/
 ```
 
 ### 3. Edge Function 수정 후 배포 누락 금지
-
 코드만 고쳐놓으면 운영 환경에 반영 안 됨. 반드시:
-
 ```bash
 supabase functions deploy <function-name>
 ```
 
 ### 4. `.env` 절대 git 추가 금지
-
-이미 한 번 사고 났고 정리됨. `.gitignore` 확인하고 commit 전 staged 파일 점검.
+이미 한 번 사고 났음. `.gitignore` 확인하고 commit 전 staged 파일 점검.
 
 ### 5. Sprout / Strong 분기 동시 깨짐 주의
-
-연령 모드 (Sprout 4-6 / Strong 6-8) 분기는 자주 한 쪽만 수정되어 다른 쪽이 깨지는 패턴. 한 쪽 수정하면 반드시 다른 쪽도 검증.
+연령 모드 분기는 자주 한 쪽만 수정되어 다른 쪽이 깨지는 패턴. 한 쪽 수정 후 반드시 다른 쪽 검증.
 
 ### 6. Free / 유료 분기 동시 깨짐 주의
+5문항 무료 구간(전환 후크) vs 결제 후 구간. 무료 구간 품질이 유료 못지않게 중요.
 
-5문항 무료 구간 vs 결제 후 구간 분기도 마찬가지. 무료 구간 (전환 후크)이 유료 못지않게 중요.
+### 7. Sprint 1+2 결과 보호 — `pipeline/`, `storybook/` 디렉토리 임의 변경 금지
+Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. 변경 시 반드시 진단 + 영향 분석 + 별도 sprint 안에서.
 
----
-
-## Tech Stack
-
-- **Frontend:** Next.js + TypeScript
-- **Backend:** Supabase (Edge Functions, Storage, Anonymous Auth, RLS)
-- **Image gen:** Google Gemini 2.5 Flash Image
-  (`generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent`)
-- **Text LLM:** OpenAI gpt-4o (`api.openai.com/v1/chat/completions`)
-- **Payments:** Toss Payments (사업자 등록 진행 중, 미통합)
-- **Deploy:** Vercel (frontend) + Supabase (functions)
+### 8. 캐릭터 일관성 보장 흐름 보호
+`characterLock.ts` Vision API → `StoryBible.visualAnchor.appearance` → 이미지 prompt 주입 흐름은 Little Tale 핵심 차별점. 임의 우회 금지.
 
 ---
 
-## Edge Functions
+## 🏗️ Tech Stack
 
-| 함수 | 역할 | 호출 모델 |
-|---|---|---|
-| `guided-chat` | 아이와의 대화 흐름 | OpenAI gpt-4o |
-| `story-questions` | 질문 생성 | OpenAI gpt-4o |
-| `story-hints` | 힌트 생성 (json_object) | OpenAI gpt-4o |
-| `generate-story-pages` | 본문 작성 (유료) | OpenAI gpt-4o (tools) |
-| `generate-preview-pages` | 무료 미리보기 (json_object) | OpenAI gpt-4o |
-| `chat-summary-titles` | 제목/요약 (tools) | OpenAI gpt-4o |
-| `generate-images` | 페이지 이미지 (메인) | Gemini 2.5 Flash Image |
-| `generate-page-image` | 단일 페이지 이미지 | Gemini 2.5 Flash Image |
-| `generate-character-images` | 캐릭터 이미지 | Gemini 2.5 Flash Image |
-| `generate-tts` | 내레이션 | 미확인 (v2 통합 예정) |
-| `generate-animation-music` | 음악 생성 | 미확인 (용도 확인 필요) |
-
-`_shared`: 공통 유틸 + 프롬프트. LLM 호출 추상화는 없음.
-
-**배포:** `supabase functions deploy <name>`
+- **Frontend**: Vite + React 18 + TypeScript (`/Users/jueunlee/Desktop/wonder-words-ai`)
+- **Backend**: Supabase (Edge Functions, Storage, Anonymous Auth, RLS)
+- **Image gen** (3-tier model 시스템, `_shared/imageModels.ts`, G4.7 Sub 2.1):
+  - `PRO = gemini-3-pro-image-preview` — Nano Banana Pro (캐릭터 portrait primary)
+  - `BANANA_2 = gemini-3.1-flash-image-preview` — Nano Banana 2 (페이지/커버/미리보기 primary)
+  - `BANANA = gemini-2.5-flash-image` — Stable fallback (모든 곳 공통)
+  - Endpoint base: `generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`
+- **Vision (캐릭터 외모 추출)**: `gemini-2.5-flash:generateContent` (multimodal text + image) — `characterLock.ts` 내부
+- **Text LLM**: OpenAI gpt-4o (`api.openai.com/v1/chat/completions`)
+- **Payments**: Toss Payments (사업자 등록 진행 중, 미통합)
+- **Deploy**: Vercel (frontend) + Supabase (functions)
+- **Supabase project ID**: `your-project-ref` (Mumbai 리전)
 
 ---
 
-## 작업 원칙
+## 🏗️ Pipeline 아키텍처 (Sprint 1+2 결과)
+
+### 신규 디렉토리 구조
+
+```
+supabase/functions/_shared/
+├── imageModels.ts                       # G4.7 Sub 2.1 — 3-tier 모델 + fallback
+├── koreanGrammar.ts                     # G4.7 Sub D2.6 — 받침 josa auto helper
+├── pipeline/                            # Sprint 1+2 신규 (13 파일)
+│   ├── pipelineTypes.ts                # Sprint 1.2 — 12 foundation types
+│   │                                   #   PortraitAppearance (8 required fields),
+│   │                                   #   CharacterLockBlock, SideCharacterInfo,
+│   │                                   #   VisualStyleId, VisualStyle, Emotion,
+│   │                                   #   EmotionPalette, PageContext, StoryAnalysis,
+│   │                                   #   PipelineState, PipelineError, LittleTaleContext
+│   ├── characterLock.ts                # Sprint 1.3 — Vision API 외모 추출
+│   │                                   #   extractCharacterAppearance, buildCharacterLockBlock,
+│   │                                   #   validateCharacterAppearance
+│   ├── sideCharacterRegistry.ts        # Sprint 1.4 — 사이드 캐릭터 lock (5 exports)
+│   │                                   #   createSideCharacter, updateAppearancePages,
+│   │                                   #   getSideCharactersForPage,
+│   │                                   #   buildSideCharacterLockBlocks, validateSideCharacter
+│   ├── storyAnalyzer.ts                # Sprint 2.1 — Q&A → StoryAnalysis 12 fields
+│   ├── outlineComposer.ts              # Sprint 2.2 — 5막 분배 + validation (7 exports)
+│   ├── pageWriter.ts                   # Sprint 2.3 — 본편 글 validator orchestrator
+│   ├── postProcessors/                 # Sprint 2.3 — 5 quality validators
+│   │   ├── quoteInjector.ts           # Quote 존재 검증
+│   │   ├── soundWordEnricher.ts       # 의성어/의태어 검증
+│   │   ├── sensoryEnricher.ts         # 다감각 묘사 검증
+│   │   ├── hookGenerator.ts           # 짝수 페이지 hook 검증
+│   │   └── lessonValidator.ts         # 추상 감정 검출 (show, don't tell)
+│   └── data/                           # Sprint 2.3, 2.4 — 데이터 라이브러리
+│       ├── soundWordsLibrary.ts       # Sprint 2.3 — 4 카테고리 30+ 의성어
+│       ├── koreanRhythm.ts            # Sprint 2.4 — 음절 리듬 패턴 (7 exports)
+│       └── koreanMasterworkPatterns.ts # Sprint 2.4 — 6 명작 패턴 (8 exports)
+└── prompts/
+    └── storybook/                      # Sprint 2.5 — 12 helper blocks (byte-identical)
+        ├── missionBlock.ts             # MISSION + 12 작가 인용 (Sprout 5 + Strong 7)
+        ├── characterBlock.ts           # CHARACTER ANCHOR + ABILITY ARC 3-step (2 exports)
+        ├── structureBlock.ts           # 5-ACT + MASTERPIECE 7 sub-elements
+        ├── outlineBlock.ts             # 5 sub-sections (outline/usage/mustInclude/factPack/storyBible)
+        ├── dialogueBlock.ts            # DIALOGUE & QUOTE
+        ├── styleKitBlock.ts            # GLOBAL STYLE KIT + LEVEL GUIDE (2 exports)
+        ├── writingRulesBlock.ts        # WRITING RULES 225줄 (가장 큼)
+        ├── koreanBlock.ts              # KOREAN GRAMMAR 받침 처리 (2 exports)
+        ├── imageFormatBlock.ts         # IMAGE PROMPT FORMAT
+        ├── validationBlock.ts          # VALIDATION CHECKLIST 10항목
+        ├── spreadsBlock.ts             # SPROUT/STRONG_SPREADS (2 exports)
+        └── toolDefinition.ts           # OpenAI tool schema
+```
+
+> **Sprint 1+2 신규 파일 총 25개** (pipeline 13 + storybook 12). storybook.ts orchestrator는 237줄로 슬림화 (Sprint 2.5, 846줄 → 237줄, byte-identical 검증).
+
+### 책임 분리
+
+| Layer | 책임 |
+|---|---|
+| **Edge Function** | 입출력 + 외부 API 호출 (OpenAI, Gemini) |
+| **pipeline/** | 데이터 변환 + 검증 (TS 강제, LLM 의존 X) |
+| **pipeline/postProcessors/** | 본편 글 품질 validator (5 개) |
+| **pipeline/data/** | 데이터 라이브러리 (의성어, 리듬, 명작 패턴) |
+| **prompts/storybook/** | 12 helper block + buildStorybookSystemPrompt 합성 |
+| **prompts/summary.ts** | outline20 생성 prompt (Sub D2.4) |
+
+---
+
+## 📡 Edge Functions
+
+| 함수 | 역할 | 호출 모델 | Sprint 영향 |
+|---|---|---|---|
+| `guided-chat` | 아이와의 대화 흐름 | OpenAI gpt-4o | DEPRECATED (미호출, cleanup 후보) |
+| `story-questions` | 질문 생성 | OpenAI gpt-4o | Sprint 1.1 (storyLevel 전달) |
+| `story-hints` | 힌트 생성 (json_object) | OpenAI gpt-4o | Sprint 1.1 (storyLevel 전달) |
+| `generate-story-pages` | 본문 작성 (유료) | OpenAI gpt-4o (tools) | Sprint 2.3 (pageWriter wire-up), 2.5 (storybook 재구성) |
+| `generate-preview-pages` | 무료 미리보기 (json_object) | OpenAI gpt-4o | Sprint 1+2 의존성 |
+| `chat-summary-titles` | 제목/요약 (tools) | OpenAI gpt-4o | Sprint 2.1+2.2 (storyAnalyzer + outlineComposer) |
+| `generate-images` | 페이지 이미지 (메인) | `BANANA_2` primary + `BANANA` fallback (via `imageModels.ts`) | Sprint 1+2 의존성 |
+| `generate-page-image` | 단일 페이지 이미지 | `gemini-2.5-flash-image` (hardcoded, fallback 없음) | — |
+| `generate-character-images` | 캐릭터 이미지 + Vision 외모 추출 | `PRO` primary + `BANANA` fallback + Vision (`gemini-2.5-flash`) | Sprint 1.3 (characterLock) |
+| `generate-tts` | 내레이션 | 미확인 | v2 통합 예정 |
+| `generate-animation-music` | 음악 생성 | 미확인 | 용도 확인 필요 |
+
+`_shared/`: 공통 유틸 + 프롬프트 + Sprint 1+2 pipeline. LLM 호출 추상화는 없음 (모델 변경 시 7곳 동시 수정).
+
+**배포**:
+```bash
+supabase functions deploy <function-name>
+```
+
+---
+
+## 🎨 본편 글 생성 흐름 (Sprint 1+2 결과)
+
+```
+1. User answers Q1-15 (Strong) or Q1-10 (Sprout)
+   Phase A→B→C→D→E→F (6 phases, 답변 종결 유형별 intent 로테이션)
+   ↓
+2. chat-summary-titles 호출:
+   Step 1: analyzeStoryAnswers() — Q&A → StoryAnalysis (12 fields)
+     • locations, protagonists, sideCharacters, objects, actions
+     • emotions, primaryArousal (high/low), primaryEnergyDirection (inward/outward)
+     • visualMetaphors (CATEGORY:desc), mustInclude (5개 강제)
+     • dream, conflictSeed
+   Step 2: outline20 + factPack + storyBible 생성 (LLM tool call)
+   Step 3: enrichOutline20() — PageContext 보강 (storyAct, tensionLevel, visualMood)
+   Step 4: validateOutline20() — mustInclude 커버리지 (60% 미만 시 error)
+   ↓
+3. generate-character-images 호출:
+   • Vision API로 외모 추출 (눈/머리/옷/특징 JSON)
+   • characterAppearance JSON 생성
+   • StoryBible.visualAnchor.appearance에 저장
+   ↓
+4. generate-story-pages 호출:
+   • buildStorybookSystemPrompt() — 12 helper block 합성
+   • LLM이 20 페이지 본편 글 생성
+   • validatePages() — 5 post-processor 검증:
+     - Quote 존재 (-15p)
+     - Sprout 의성어 부족 (-20p)
+     - 시각 묘사만 (-15p)
+     - 짝수 페이지 hook 빠짐 (-10p)
+     - 추상 감정 검출 (-5p × count)
+   • Quality score 60+ 합격 (60 미만 = fail)
+   • validationReport 응답에 포함 (현재는 로깅만, LLM 재호출 X)
+   ↓
+5. generate-images 호출 (페이지별):
+   • characterAnchor 일관성 보장 (Vision 결과 prompt 주입)
+   • 3:4 비율
+   • 3 스타일 중 선택 (3D Pixar / 일본 애니 / Eric Carle 페이퍼콜라주)
+```
+
+---
+
+## 🎯 캐릭터 일관성 흐름 (Sprint 1.3 — Critical 차별점)
+
+**문제**: 20 페이지 동화책에서 캐릭터 외모가 페이지마다 달라짐 = 신뢰성 ↓
+
+**해결**: Vision API anchor 시스템
+
+```
+1. 사용자가 캐릭터 이미지 1개 선택 (또는 업로드)
+   ↓
+2. generate-character-images 호출:
+   • extractCharacterAppearance() — Gemini Vision API (`gemini-2.5-flash`)
+   • 3-retry exponential backoff (1s/2s/4s)
+   • 출력: PortraitAppearance JSON (8 필수 필드, Sprint 1.3.X rename)
+     {
+       hair: "soft brown curly hair, shoulder-length",
+       eyes: "big curious brown almond-shaped eyes",
+       face: "round rosy cheeks, small dimples",
+       build: "small for age, slim",
+       outfit: "mustard yellow t-shirt with white star, blue overalls",
+       accessories: "red beret with small white pom",
+       signature: "instantly recognizable by red beret + yellow shirt combo",
+       fullDescription: "<위 6 요소를 한 문단으로 합성>"
+     }
+   ※ 주의: `types.ts:67`의 작은 schema `CharacterAppearance` (MainCharacter 등록용)와 별개.
+   ↓
+3. StoryBible.visualAnchor.appearance에 저장
+   ↓
+4. 모든 페이지 이미지 prompt에 buildCharacterLockBlock() 주입:
+   "═══ ⚡ CHARACTER LOCK (DO NOT CHANGE) ═══
+    Character: <name>
+    MUST-PRESERVE — every detail below must match exactly:
+    Hair: ... | Eyes: ... | Face: ... | Build: ... | Outfit: ... | Accessories: ...
+    . Signature: ...
+    ⚠️ If any element differs from the lock above, the image fails consistency check."
+   ↓
+5. Side characters (Sprint 1.4):
+   • sideCharacterRegistry.ts가 사이드 캐릭터 lock
+   • createSideCharacter, updateAppearancePages
+   • 같은 사이드 캐릭터 = 같은 외모 보장
+```
+
+---
+
+## 🎯 Sprout vs Strong 분기 명세
+
+### Sprout (4-6세, 10 문항)
+
+| 항목 | 값 |
+|---|---|
+| 문항 수 | 10 |
+| Phase 분배 | A:1, B:1, C:2, D:3, E:2, F:1 (Climax 강조) |
+| 답변 유형 | 선택형 + 자유입력 혼합 |
+| 인지 단계 | 전조작기 (Preoperational Stage) |
+| 갈등 수준 | 작은 곤란 (분실, 오해, 길 잃음) — 무서움/폭력 0 |
+| 글 길이 | 페이지당 2-6문장 (장면 강도에 따라 자유) |
+| 의성어 강제 | ⭐ Sprout = 매 페이지 1개+ 권장 (-20p 감점) |
+| Quality threshold | 60+ |
+
+### Strong (6-8세, 15 문항)
+
+| 항목 | 값 |
+|---|---|
+| 문항 수 | 15 |
+| Phase 분배 | A:2, B:2, C:3, D:3, E:3, F:2 |
+| 답변 유형 | 자유입력 위주 |
+| 인지 단계 | 구체적 조작기 (Concrete Operational Stage) |
+| 갈등 수준 | 복잡한 감정/도덕/갈등 해소 |
+| 글 길이 | 페이지당 3-7문장 (깊은 장면일수록 풍부히) |
+| 의성어 | 자유 (강제 X) |
+| Quality threshold | 60+ |
+
+### 분기 매핑 함수 (Sprint 1.1)
+
+```typescript
+// supabase/functions/_shared/types.ts
+SPROUT_QUESTION_COUNT = 10
+STRONG_QUESTION_COUNT = 15
+getQuestionCountForLevel(level) → 10 | 15
+getChatPhaseInfo(level) → CHAT_PHASE_INFO_SPROUT | CHAT_PHASE_INFO_STRONG
+getChatPhase(questionNumber, level) → 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+
+// Backward compatibility (보존)
+DEFAULT_GUIDED_QUESTION_COUNT = STRONG (15) — alias
+CHAT_PHASE_INFO = STRONG — alias
+GUIDED_STORY_QUESTION_COUNT = STRONG (15) — alias
+```
+
+---
+
+## 💰 Freemium 분기 (3/5/결제)
+
+### 흐름
+
+```
+1. 사용자가 캐릭터 + 테마 선택
+   ↓
+2. Q1 → Q2 → Q3 답변
+   ↓
+3. Q3 답변 후: **미리보기 제공** (3문항 미리보기)
+   • 이미지 1장 (Phase A 첫 페이지)
+   • 텍스트 요약 (3문항 답변 기반)
+   • 캐릭터 시각화 1번
+   ↓
+4. Q4 → Q5 답변
+   ↓
+5. Q5 답변 후: **결제 창 표시**
+   • Toss Payments 연동 (미통합, 사업자 등록 진행 중)
+   • 디지털 9,900원 (얼리버드 4,900원)
+   ↓
+6. 결제 완료 후: Q6 ~ Q15 진행
+   ↓
+7. 20 페이지 본편 글 + 이미지 생성
+   ↓
+8. PDF 다운로드 + 인앱 만족도 3문항 서베이
+```
+
+### 무료/유료 디자인 원칙
+
+- 무료 구간 = **결제 전환 후크** (5문항 무료)
+- 무료 구간 자체의 품질이 유료 못지않게 중요
+- 무료가 너무 풍부하면 결제 동기 소멸
+- 무료에서 보여줘야 할 것:
+  - 진짜 wow 한 번 (이미지 품질 ↑)
+  - "더 보고 싶다" 욕망 유도
+  - 캐릭터 시각화로 "내 동화책 시작됐다" 감각
+
+---
+
+## 🎯 Phase A-F 질문 시스템
+
+### 6 Phase
+
+| Phase | 이름 | 비중 (Sprout) | 비중 (Strong) | Intent |
+|---|---|---|---|---|
+| A | Setup (도입) | 1 | 2 | curiosity, world, character intro |
+| B | Discovery (발견) | 1 | 2 | first encounter, change |
+| C | Rising Action (상승) | 2 | 3 | challenge, exploration |
+| D | Climax (절정) | 3 | 3 | conflict, decision, twist |
+| E | Resolution (해결) | 2 | 3 | reflection, growth |
+| F | Coda (마무리) | 1 | 2 | warmth, future |
+
+### Intent Rotation (Sprint 2 강화)
+
+각 Phase 안에서 질문 번호 기반 로테이션으로 intent 순환 (같은 Phase 내 의도 반복 방지). 실제 enum 10개 (`prompts/questions.ts` `intentLabels`):
+
+| Intent | Label (ko) |
+|---|---|
+| `WORLD` | 배경/장소 |
+| `CHARACTER` | 성격/외형/능력 |
+| `RELATION` | 함께하는 인물 |
+| `ACTION` | 무엇을 할까 |
+| `EMOTION` | 기분/감정 |
+| `CHOICE` | 선택/갈림길 |
+| `MAGIC_RULE` | 마법 규칙 |
+| `CONFLICT_SEED` | 작은 문제의 씨앗 |
+| `DISCOVERY` | 새 발견/신비 |
+| `CHALLENGE` | 도전/시련 |
+
+Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → QuestionIntent[]` (G4.7 Sub D1.2). 6 테마 × 2 레벨 × 6 phase 분배.
+
+### 답변 변환 (Sprint 2.3 lessonValidator)
+
+추상 감정 단어 검출 → 행동 묘사 가이드:
+
+- ❌ "행복했어요" / "사랑이 가득" / "감동" 등 추상 표현
+- ✅ "환한 미소가 번졌어요" / "두 손을 꼭 잡았어요" 등 행동/감각
+
+---
+
+## 📝 작업 원칙 (12개)
 
 ### 1. 진단 먼저, 수정 나중
-
-새 task 들어오면 관련 파일을 먼저 read하고 현재 구조 파악. 추측 기반 "이렇게 하면 될 것 같다" 수정 금지. 사용자가 "현황부터 파악하자"고 하면 즉시 진단 모드 (수정 금지, 현황만 리포트).
+새 task 들어오면 관련 파일을 먼저 read하고 현재 구조 파악. 추측 기반 수정 금지. "현황부터 파악하자"고 하면 즉시 진단 모드 (수정 금지, 현황만 리포트).
 
 ### 2. 가정 명시
-
 - "자동으로 된다", "확정됨", "문제없다" 쓰기 전 어떤 코드 확인 근거인지 명시
 - 검증 안 했으면 "X 가정 하에 Y" 형태로 정직하게 표시
-- 다음 단계 가기 전 "아직 검증 안 된 가정" 있으면 체크포인트로 제시
+- 다음 단계 가기 전 "아직 검증 안 된 가정" 체크포인트
 
-### 3. Step별 분리
+### 3. 도구별 역할 분리
 
+| 도구 | 용도 |
+|---|---|
+| **Cursor Agent** | 단일 파일 / 명확한 위치 수정·진단 |
+| **Claude Code CLI** | 멀티파일 / 위치 모르는 버그 / 빌드 에러 루프 / Edge Function + 프런트 동시 변경 |
+| **직접 터미널 grep** | 단순 키워드 검색 |
+| **Claude 웹 (현재 채팅)** | 아키텍처 결정 / 옵션 비교 / 프롬프트 엔지니어링 / 문서 |
+
+매 작업 안내 시 "👉 이건 [도구]한테 시켜" 형식으로 명시 필수.
+
+### 4. Step별 분리
 파일 2개 이상 수정 시 Step별로 나눠 진행. 각 Step 포맷:
+- **변경 내용**: 구체적 코드 / 변경 지시
+- **건드리지 말 것**: 관련 없는 함수·파일·분기 보호
+- **확인**: 검증 체크리스트
+- **배포 (Edge Function 수정 시)**: `supabase functions deploy <name>`
 
-- **변경 내용:** 구체적 코드 / 변경 지시
-- **건드리지 말 것:** 관련 없는 함수·파일·분기 보호
-- **확인:** 검증 체크리스트
-- **배포 (Edge Function 수정 시):** `supabase functions deploy <name>`
-
-### 4. 축 좁히기 (버그 진단)
-
+### 5. 축 좁히기 (버그 진단)
 "X가 안 돼" 보고 받으면 추측 전에 다음 축 확인:
-
-- 연령 모드: Sprout (4-6) vs Strong (6-8)
-- 결제 단계: 5문항 무료 / 결제 후 / 결제 콜백 직후
-- Phase: 특정 phase에 한정? (예: Phase F 반복)
+- 연령 모드: Sprout (4-6) vs Strong (6-8) ⭐ 가장 중요
+- 결제 단계: 5문항 무료 / 결제 후 / 결제 콜백
+- Phase: 특정 phase에 한정?
 - 환경: local / Vercel preview / production
 - 브라우저: Chrome / Safari / 모바일 Safari
-- 익명 인증 상태: Anonymous Auth 정상 발급?
-- **최근 수정한 영역과 겹치는가** ← 거의 항상 관련 있음
+- 익명 인증 상태
+- 보고 출처: 직접 경험 vs 베타 유저/지인 (간접 보고는 정보 완결성 먼저 확인)
+- **최근 수정 영역과 겹치는가** ← 거의 항상 관련 있음
 
-### 5. 3-Layer 검증
-
+### 6. 3-Layer 검증
 "안전한가?"에 답하기 전 세 레이어 독립 확인:
 
 | 레이어 | 확인 대상 |
@@ -124,41 +438,225 @@ supabase functions deploy <function-name>
 | Edge Function | Supabase functions |
 | 스키마/RLS/Storage | DB constraint + RLS 정책 |
 
-일부만 확인했으면 **"X% 안전, 나머지는 Y 레이어 확인 필요"**로 정직하게.
+일부만 확인했으면 "X% 안전, 나머지는 Y 레이어 확인 필요"로 정직하게.
 
-### 6. 추측 / 확정 분리
+### 7. 추측 / 확정 분리
+- 💡 **추측**: "이건 추측. 코드 확인 필요"
+- ✅ **확정**: 출처(`파일경로:라인`) 함께 표기
 
-답변 안에서:
+### 8. 결정 근거 빠르게
+- "어떻게 할까?" 식의 열린 질문 지양
+- "옵션 A/B/C + 내 추천" 으로 구체적 선택지
+- 각 옵션의 비용/리스크/시간 명시
+- 사용자가 A 고르면 바로 실행 (이유 재질문 X)
 
-- 💡 **추측:** "이건 추측. 코드 확인 필요."
-- ✅ **확정:** 출처(`파일경로:라인`) 함께 표기
+### 9. 제품 맥락 항상 염두
+모든 제안은 다음 우선순위와 연결:
+1. 런칭 품질 + 결제 안정성
+2. 수요 검증 시그널 측정 (전환율, 완주율)
+3. 유지보수성 / 코드 품질
+4. 미래 예측 작업 (YAGNI)
 
-### 7. Legacy 흔적 발견 시 플래그만
+### 10. 메모리/컨텍스트 활용
+**CLAUDE.md 매번 읽기** (Cursor, Claude Code CLI 모두). 이전 세션 결정사항 전제로 삼기:
+- PDF-first 런칭
+- Anonymous Auth 도입
+- Snaps POD v2 후보
+- Sprint 1+2 결과
 
-진단 중 지금 이슈와 무관한 dead code / legacy 발견하면 "💡 보너스 발견" 섹션으로 표시. 즉시 수정 금지 — 런칭 후 cleanup sprint에 반영.
+### 11. Legacy 흔적 발견 시 플래그만
+진단 중 dead code / legacy 발견하면 "💡 보너스 발견" 섹션으로 표시. 즉시 수정 금지 — 런칭 후 cleanup sprint에 반영.
+
+### 12. Git 브랜치로 격리
+- 코드 변경은 **반드시 새 브랜치** (`git checkout -b [type]/[description]`)
+- main 직접 commit 금지
+- Edge Function 배포는 main 머지 후
+- 한 브랜치 = 한 가지 일 (여러 버그/기능 섞지 X)
+- 보너스 발견은 별도 브랜치
 
 ---
 
-## Known Bugs (진단 시 우선 의심)
+## 🐛 Known Bugs (Sprint 1+2 후 상태)
 
-새 버그 보고 들어오면 이 5종 변형/재발 가능성 먼저 확인:
+### Active (미해결)
+1. **하드코딩된 칭찬 메시지** — `ChatBubble.tsx:65` "멋진 답변이야! 🎉" (Sprint 4.4 plan)
+2. **힌트 표시 캐릭터명 노출** — 재진단 필요 (Sprint 1+2 후 영향 가능)
+3. **중복 힌트 재출현** — 재진단 필요
+4. **Strong "이야" 종결 → "이야기" 오변환** — Korean tokenization (C2, 미해결)
+5. **Strong Q6 진행 차단** — 재현 가능, 원인 미규명 (C3)
+6. **질문 패턴 단조** — "어떤 ~일까?" 패턴 반복 (C4, Sprint 4.1 plan)
+7. **Phase 전환 abrupt** — 액션 중 갑자기 recall (C5)
 
-1. 하드코딩된 칭찬 메시지
-2. 힌트 표시에 캐릭터명 잘못 노출
-3. Phase F 질문 반복
-4. 중복 힌트 재출현
-5. 결제 전 미리보기 도중 끊김
+### Resolved (확인 완료)
+- ✅ **Phase F 질문 반복** — Sprint 1.1 storyLevel 전달로 fix
+- ✅ **결제 전 미리보기 끊김** — verify_jwt 설정 fix
+- ✅ **OpenAI 영문 토스트** — friendlyErrorDescription 헬퍼 patch
 
+### Critical 이슈 (C1-C5)
+
+- **C1**: Sprout에서 명령형 답변 "~봐"가 narrative에 복붙 ("숲길로 가봐" → "루비가 숲길로 가봐, ...") — Sprint 2.3 lessonValidator 부분 개선
+- **C2**: Strong에서 "이야" 종결 → "이야기" 오변환 (Korean tokenization 버그, 미해결)
+- **C3**: Strong Q6에서 진행 차단 — 친화 메시지 토스트 작동했지만 실제 진행 안 됨 (재현 가능)
+- **C4**: 질문 패턴 단조 ("어떤 ~일까?" 6개 중 4개)
+- **C5**: Phase 전환 abrupt — 액션 진행 중 갑자기 recall 질문
 
 ---
 
-## Git Workflow (작업 시작 시 필수)
+## 🚧 Sprint 진행 현황
 
-새 task 받으면 코드 작업 들어가기 **전에 반드시 새 브랜치** 따고 작업.
-**main에 직접 커밋 금지**.
+### ✅ Pre-Sprint 1 — G-series (Foundation 직전 작업, commit log 참조)
+
+`git log --oneline` 에서 확인 가능. Sprint 1 도입 전 누적 개선:
+- **G4.7 Phase 1+Sub D1-D2** (`d9782fd → a1762e6`): 9 → 6 테마 정리, PHASE_INTENT 6×2×6 매트릭스, 5막 + 명작 패턴, koreanGrammar.ts helper, summary.ts/storybook.ts critical 강화
+- **G4.7 Sub 2.1** (`9db41a3`): 3-tier 이미지 모델 + Fallback (`imageModels.ts`)
+- **G1-G3** (이전 commits): OpenAI 에러 처리, Sprout narrative 변환, story-hints phase-aware
+
+### ✅ Sprint 1 — Foundation (완료, 4 commits)
+- **1.1**: Sprout 10문항 / Strong 15문항 매핑 fix (`2460910`)
+- **1.2**: pipelineTypes.ts foundation types (`baea6bf`)
+- **1.3**: characterLock pipeline with Vision API extraction (`5f67634`)
+- **1.4**: sideCharacterRegistry for multi-character lock (`51ce468`)
+
+### ✅ Sprint 2 — Story Quality (완료, 5 commits)
+- **2.1**: storyAnalyzer for Q&A → StoryAnalysis extraction (`1c7b525`)
+- **2.2**: outlineComposer + chat-summary-titles wire-up (`099827f`)
+- **2.3**: pageWriter + 5 quality post-processors (`0c397f7`)
+- **2.4**: korean rhythm + masterwork patterns data (`58b646f`)
+- **2.5**: split storybook.ts into 12 helper blocks (`5c350af`, byte-identical 검증)
+
+**Main merge**: 5c350af (2026-05-21)
+**Deploy 완료**: chat-summary-titles, generate-story-pages, generate-character-images, story-questions, story-hints, generate-images, generate-preview-pages
+
+### 🎯 Sprint 3 — Image Pipeline + 속도 + UI (8-12h, 다음)
+- **3.1**: imageComposer.ts (emotion → palette, character lock 통합) — 2h
+- **3.2**: 병렬 호출 (Promise.all, 5-10분 → 1-2분) — 1-2h
+- **3.3**: ⭐ 채팅 스트리밍 (story-questions, story-hints OpenAI stream:true) — 1-2h
+- **3.4**: Gemini interleaved PoC (선택) — 2-3h
+- **3.5**: imageValidator + consistencyChecker — 1-2h
+- **3.6**: ⭐ 동화책 UI 강화 (Sub E, 플립북 + PDF + 공유) — 2-3h
+
+### ⏳ Sprint 4 — Polish + 검증 (5-8h)
+- **4.1**: Question Pipeline 강화 (THEME_QUESTION_EXAMPLES 6×2) — 2-3h
+- **4.2**: previewComposer.ts (Payment Gate hook) — 1-2h
+- **4.3**: fallbackEngine.ts — 1h
+- **4.4**: 하드코딩 칭찬 fix (ChatBubble.tsx:65) — 30분
+- **4.5**: PDF 다운로드 — 1-2h
+- **4.6**: 통합 검증 풀이 (6 테마 × 2 레벨 중 2-3 시나리오) — 1h
+
+**총 남은 시간**: 13-20h (2-3일)
+**진정한 critical path**: 결제보다 **대화 흐름의 자연스러움**
+
+---
+
+## 🔄 누적 Cleanup 리스트 (Sprint 3+4 진행 전 안전 정리)
+
+### 즉시 정리 가능 (위험 ↓)
+1. **`guided-chat` Edge Function** — DEPRECATED, 미호출 (안전 삭제 가능, grep 확인 후)
+2. **storybook.ts 레거시 backward-compat ~120줄** — Sprint 2.5 후 잔류 (Option C)
+   - `buildCharacterBlock` (legacy alias)
+   - `buildStorybookPrompt`
+   - `StoryContext` type
+   - `CharacterInfo` type
+   - `getLevelSpec`
+3. **`.backups/`** — `CLAUDE 2.md` 백업 보관 (필요 시 복원 가능)
+
+### 진단 후 정리 (사용처 grep 필요)
+4. **`questions.ts:10, 494, 511`** — CHAT_PHASE_INFO_STRONG ref for sprout (Sprint 1.1 보너스)
+5. **`MyLibrary.tsx:187`** — progress 15 hardcoded
+6. **`CharacterImageSelection.tsx:146, 250`** — UploadPortraitResult discriminator
+7. **`StoryCard.tsx:10`** — missing StoryBadge module
+8. **`MyLibrary.tsx:179, 183`** — unknown type ReactNode
+9. **SYLLABLE_RHYTHM의 '살랑살랑'** — 4음절인데 threeThree 버킷 (`koreanRhythm.ts`)
+
+### Cleanup 안전 룰
+- 별도 브랜치 (`chore/cleanup-after-sprint2`)
+- 한 항목씩 commit
+- 빌드 + 풀이 검증 후 main 머지
+- 망쳐도 브랜치 버리면 됨 (격리)
+
+---
+
+## 🚀 Pre-flight Checklist
+
+### Sprint 시작 전
+- [ ] CLAUDE.md 최신 상태 확인 (이 파일)
+- [ ] `git status` 확인 (working tree clean)
+- [ ] `git pull origin main` (최신 반영)
+- [ ] 새 브랜치 따기 (`feat/`, `fix/`, `chore/`, `refactor/`)
+- [ ] 관련 코드 read + 진단 (수정 전)
+
+### Sprint 작업 중
+- [ ] Step별 분리 (한 commit = 한 논리적 단위)
+- [ ] 보너스 발견은 별도 브랜치 (같이 안 고침)
+- [ ] `npm run build` 통과 (각 step 후)
+- [ ] 보호 영역 무수정 확인
+
+### Sprint 완료 시
+- [ ] **CLAUDE.md 업데이트** ⭐ (Living Document 룰)
+  - Sprint 진행 현황 ✅ 추가
+  - 신규 파일/디렉토리 명시
+  - Known Bugs (새로 발견/해결)
+  - 누적 Cleanup 리스트 추가
+- [ ] commit 메시지 짧고 명확 (Conventional Commits)
+- [ ] 사용자에게 보고 (변경 파일, diff 요약, 테스트 결과, 배포 명령)
+- [ ] 사용자 검수 → main 머지 → deploy
+
+### Sprint 완료 후 (Post-deploy)
+- [ ] 풀이 검증 (실제 동화 1권 만들기)
+- [ ] validationReport / outlineValidation 로그 확인
+- [ ] 사용자 피드백 수집
+- [ ] 다음 sprint plan 조정
+
+---
+
+## 📝 CLAUDE.md 자체 업데이트 룰 (Living Document)
+
+**Critical**: 이 파일은 살아있는 문서. 매 sprint 종료 시 반드시 업데이트.
+
+### 업데이트 필요한 섹션
+
+| 섹션 | 업데이트 트리거 |
+|---|---|
+| **Sprint 진행 현황** | Sprint X.Y 완료 후 ✅ 추가 |
+| **Pipeline 아키텍처 / 신규 디렉토리** | 신규 파일/디렉토리 생성 시 |
+| **Edge Functions 표** | 함수 추가/변경 시 |
+| **Known Bugs** | 새로 발견 / 해결 시 |
+| **Critical 이슈 (C1-CN)** | 발견/해결 상태 변경 |
+| **누적 Cleanup 리스트** | 보너스 발견 추가 |
+| **Sprint 3+4 plan** | 변경/조정 시 |
+
+### 업데이트 흐름
+
+```
+Sprint X.Y 작업 완료
+  ↓
+"Sprint X.Y commit 전 CLAUDE.md 업데이트도 함께" 명시
+  ↓
+Claude Code CLI에 작업 프롬프트:
+"Sprint X.Y 결과를 CLAUDE.md에 반영해줘.
+ - 진행 현황 ✅ 추가
+ - 신규 파일 명시
+ - 새로 발견된 버그/이슈
+ - cleanup 항목"
+  ↓
+사용자 검수
+  ↓
+같은 commit 또는 별도 commit:
+"docs: update CLAUDE.md for Sprint X.Y"
+```
+
+### 이 룰을 지키지 않으면
+
+- CLAUDE.md outdated → 다음 작업에 옛 가정
+- Claude/Cursor가 잘못된 디렉토리 구조로 작업
+- 누적 cleanup 항목 누락 → 기술 부채 증가
+- Sprint 결정 사항 잃어버림
+
+---
+
+## 📐 Git Workflow
 
 ### 작업 시작
-
 ```bash
 git checkout main
 git pull                                # 최신 상태 확인
@@ -173,20 +671,22 @@ git checkout -b [type]/[description]    # 새 브랜치
 | `feat/` | 새 기능 |
 | `chore/` | 사소한 정리, 문서, 설정 |
 | `refactor/` | 동작 변경 없는 리팩터 |
+| `docs/` | 문서 (CLAUDE.md 업데이트 등) |
 
 ### 커밋 메시지
 
-Conventional Commits 형식:
-
+Conventional Commits 형식 (짧게):
 - `fix: phase F 질문 반복 차단`
-- `feat: Toss 결제 콜백 핸들러 추가`
-- `chore: 환경변수 명 정리`
-- `refactor: gpt-4o 호출부 _shared로 통합`
+- `feat: storyAnalyzer for Q&A extraction (Sprint 2.1)`
+- `chore: gitignore .backups and supabase/.temp`
+- `refactor: split storybook.ts into 12 helper blocks (Sprint 2.5)`
+- `docs: update CLAUDE.md for Sprint 3.1`
+
+**메시지 길이**: title 한 줄 (50-72 chars). body 생략 OK (git log로 변경 파일 확인 가능).
 
 ### 작업 끝나면 사용자에게 보고
 
 다음 형태로 보고:
-
 1. 변경된 파일 리스트
 2. `git diff main` 요약 (주요 변경점)
 3. `npm run dev` 또는 함수 호출 테스트 결과
@@ -195,23 +695,24 @@ Conventional Commits 형식:
 
 ### 절대 금지
 
-- ❌ main 브랜치에 직접 커밋
-- ❌ 본인이 main에 머지 (사용자가 검수 후 직접 함)
+- ❌ main 브랜치에 직접 커밋 (단 .gitignore 같은 트리비얼 fix 예외)
+- ❌ 본인이 main에 머지 (사용자 검수 후 직접)
 - ❌ 브랜치에서 `supabase functions deploy` 실행 (배포는 main 머지 후)
 - ❌ 한 브랜치에 여러 버그/기능 섞기
 
 ### 진행 중 다른 이슈 발견 시
+브랜치 범위 외 이슈는 **"💡 보너스 발견"으로 보고만**. 같은 브랜치에서 같이 고치지 말 것.
 
-지금 브랜치 범위 외 이슈는 **"💡 보너스 발견"으로 보고만**. 같은
-브랜치에서 같이 고치지 말 것. 사용자 결정에 따라 별도 브랜치에서 처리.
 ---
 
-
-## 자주 쓰는 명령
+## 💻 자주 쓰는 명령
 
 ```bash
 # 개발 서버
 npm run dev
+
+# 빌드 (Edge Function 영향 검증)
+npm run build
 
 # Edge Function 배포 (코드 수정 후 필수)
 supabase functions deploy <function-name>
@@ -230,34 +731,58 @@ grep -rEn "api\.openai\.com" supabase/functions/
 
 # 모든 Gemini 엔드포인트 찾기
 grep -rEn "generativelanguage" supabase/functions/
+
+# Pipeline 파일 전체 보기 (Sprint 1+2 결과)
+ls -la supabase/functions/_shared/pipeline/
+
+# Storybook helper blocks (Sprint 2.5)
+ls -la supabase/functions/_shared/prompts/storybook/
+
+# git status 확인
+git status
+
+# 최근 commit history
+git log --oneline -10
 ```
 
 ---
 
-## 제품 결정 우선순위
+## 🎯 제품 결정 우선순위
 
 1. **런칭 품질 + 결제 안정성** (돈 받는 순간 신뢰가 깨지면 끝)
 2. **수요 검증 시그널 측정** (전환율, 완주율) — v2 결정 근거
-3. **유지보수성 / 코드 품질**
+3. **유지보수성 / 코드 품질** (Sprint 2.5 storybook.ts 분리 같은 작업)
 4. **미래 예측 작업** — YAGNI, 실제 필요 시점까지 보류
 
 ---
 
-## 이미지 / 스토리 품질 원칙
+## 🎨 이미지 / 스토리 품질 원칙
 
-기능 구현 시 다음 원칙 위반하지 말 것:
-
-- **스토리 품질 > 분량:** 아이 답변을 그대로 베끼지 말고 그림책 산문으로 rewrite
-- **아이는 "선택자"가 아닌 "공동 저자":** 힌트는 답변 유형이 아니라 이야기 방향 선택지
-- **캐릭터 세계관 일관성:** 동물 캐릭터 → 동물 세계, 사람 캐릭터 → 사람 세계
-- **연령별 인지 수준:**
-  - 4-6세 (전조작기): 단순 인과, 구체적 사물
-  - 6-8세 (구체적 조작기): 복잡한 감정 / 도덕 / 갈등 해소
-- **이미지:** 병렬 생성 + 점진적 로딩, 3:4 비율, 3가지 스타일 (3D Pixar / 일본 애니 / Eric Carle 페이퍼콜라주)
+- **스토리 품질 > 분량**: 아이 답변을 그대로 베끼지 말고 그림책 산문으로 rewrite
+- **아이는 "선택자"가 아닌 "공동 저자"**: 힌트는 답변 유형이 아니라 이야기 방향 선택지
+- **캐릭터 세계관 일관성**: 동물 캐릭터 → 동물 세계, 사람 캐릭터 → 사람 세계
+- **연령별 인지 수준**:
+  - 4-6세 (Sprout, 전조작기): 단순 인과, 구체적 사물
+  - 6-8세 (Strong, 구체적 조작기): 복잡한 감정 / 도덕 / 갈등 해소
+- **이미지**: 병렬 생성 + 점진적 로딩, 3:4 비율, 3 스타일 (3D Pixar / 일본 애니 / Eric Carle 페이퍼콜라주)
+- **캐릭터 일관성**: Vision API anchor → 모든 페이지 동일 외형 (Sprint 1.3 핵심)
 
 ---
 
-## v2 (검증 후 진행) — MVP 단계에서 작업 금지
+## 📣 마케팅 + 사업
+
+### 마케팅 plan
+- **Meta Ads 중심** + 3 페르소나 가설 동시 테스트
+- **완전 익명 1회성 플로우** (사주 웹사이트 모델 — 로그인 없음)
+- **사용자 데이터 수집**: 결제 후 PDF 페이지의 3문항 인앱 만족도 서베이만
+
+### 사업자 등록
+- 신청 완료 (2026-05)
+- 다음: 등록증 발급 → Toss Payments 신청 → 통신판매업 신고
+
+---
+
+## 🚫 v2 (검증 후 진행) — MVP 단계에서 작업 금지
 
 - Snaps 실물책 풀필먼트 (210×270mm 세로)
 - TTS 내레이션 (`generate-tts` 함수 통합)
@@ -265,3 +790,8 @@ grep -rEn "generativelanguage" supabase/functions/
 - 베타 유저 UGC 시스템
 
 이 항목들과 관련된 코드 변경 요청 들어와도, 본인이 알아서 거부하지 말고 **"v2 작업이라 MVP 단계에서 진행 안 한다고 알고 있는데, 맞나요?"** 형태로 사용자에게 확인 요청.
+
+---
+
+**마지막 업데이트**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
+**다음 업데이트 예정**: Sprint 3.1 완료 시
