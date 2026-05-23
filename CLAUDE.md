@@ -364,31 +364,49 @@ GUIDED_STORY_QUESTION_COUNT = STRONG (15) — alias
 | E | Resolution (해결) | 2 | 3 | reflection, growth |
 | F | Coda (마무리) | 1 | 2 | warmth, future |
 
-### Intent Rotation (Sprint 2 강화)
+### Intent Rotation (Sprint 2 강화 + Sprint 3.3 후속 emotion 제거)
 
 각 Phase 안에서 질문 번호 기반 로테이션으로 intent 순환 (같은 Phase 내 의도 반복 방지). 실제 enum 10개 (`prompts/questions.ts` `intentLabels`):
 
-| Intent | Label (ko) |
-|---|---|
-| `WORLD` | 배경/장소 |
-| `CHARACTER` | 성격/외형/능력 |
-| `RELATION` | 함께하는 인물 |
-| `ACTION` | 무엇을 할까 |
-| `EMOTION` | 기분/감정 |
-| `CHOICE` | 선택/갈림길 |
-| `MAGIC_RULE` | 마법 규칙 |
-| `CONFLICT_SEED` | 작은 문제의 씨앗 |
-| `DISCOVERY` | 새 발견/신비 |
-| `CHALLENGE` | 도전/시련 |
+| Intent | Label (ko) | 매트릭스 사용 |
+|---|---|---|
+| `WORLD` | 배경/장소 | ✓ |
+| `CHARACTER` | 성격/외형/능력 | ✓ |
+| `RELATION` | 함께하는 인물 | ✓ |
+| `ACTION` | 무엇을 할까 | ✓ (Phase F 1st) |
+| `EMOTION` | 기분/감정 | ❌ **Sprint 3.3 후속 — 매트릭스에서 제거** (질문은 액션·테마 중심, 감정은 동화책 본편에서만) |
+| `CHOICE` | 선택/갈림길 | ✓ |
+| `MAGIC_RULE` | 마법 규칙 | ✓ (magic 테마 한정) |
+| `CONFLICT_SEED` | 작은 문제의 씨앗 | ✓ (Phase D 1st) |
+| `DISCOVERY` | 새 발견/신비 | ✓ |
+| `CHALLENGE` | 도전/시련 | ✓ (growth 강조) |
 
-Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → QuestionIntent[]` (G4.7 Sub D1.2). 6 테마 × 2 레벨 × 6 phase 분배.
+**🚨 Sprint 3.3 후속 — emotion 질문 제거 결정**:
+- 사용자 보고: Q9, Q10이 감정 질문 → 테마(adventure) 위반
+- 원칙: "질문은 모험/테마 중심, 감정은 동화책에"
+- `PHASE_INTENT_BY_THEME` 모든 cell에서 `EMOTION` → `ACTION/RELATION/CHOICE/CHALLENGE`로 교체
+- Phase F (마무리): 항상 `[ACTION, RELATION, WORLD]` (감정 회상 금지, 마지막 행동/장면)
+- `QuestionIntent` type은 EMOTION 보존 (backward compat) — 매트릭스에서만 미사용
 
-### 답변 변환 (Sprint 2.3 lessonValidator)
+Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → QuestionIntent[]` (G4.7 Sub D1.2 + Sprint 3.3 후속). 6 테마 × 2 레벨 × 6 phase 분배.
+
+### 답변 종결어 변환 (Sprint 2.3 lessonValidator + Sprint 3.3 후속 강화)
 
 추상 감정 단어 검출 → 행동 묘사 가이드:
 
 - ❌ "행복했어요" / "사랑이 가득" / "감동" 등 추상 표현
 - ✅ "환한 미소가 번졌어요" / "두 손을 꼭 잡았어요" 등 행동/감각
+
+**Sprint 3.3 후속 — 답변 종결어 변환 룰 강화** (`buildStaticQuestionSystemBase` 내부):
+- 답 "설레었어" → narrative "별이는 설레는 마음으로 발걸음을 옮겼어"
+- 답 "두근거렸어" → narrative "별이는 가슴이 콩닥거리며 한 발 내디뎠어"
+- 답 "갔어" → narrative "별이는 새로운 길을 따라 발걸음을 옮겼어"
+- 답 "별" (단어) → narrative "하늘에서 작은 빛이 내려와 별이의 손바닥에 살포시 앉았어"
+
+질문 인텐트 원칙 (정적 system base 포함):
+- ❌ 금지: "지금 기분이 어때?", "어떤 느낌이야?", "마음이 어땠어?"
+- ✅ 권장: "어디로 갈까?", "다음엔 뭘 해볼까?", "누구를 만났을까?"
+- Phase F 마무리도 액션 중심: "마지막으로 ~는 무엇을 했어?" (감정 회상 금지)
 
 ---
 
@@ -796,4 +814,4 @@ git log --oneline -10
 ---
 
 **마지막 업데이트**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
-**다음 업데이트 예정**: Sprint 3.3 실측 검증 후 (Q1/Q2+ latency 측정 결과)
+**다음 업데이트 예정**: Sprint 3.3 후속 검증 후 (감정 질문 0건 + 답변 narrative 변환 + 힌트 일치)
