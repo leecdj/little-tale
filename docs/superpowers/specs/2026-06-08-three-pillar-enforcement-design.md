@@ -1,4 +1,4 @@
-# 설계: 3-기둥 Enforcement — "내가 만든 동화"
+# 설계: 4-기둥 — "내가 만든 동화" (Enforcement + 작가성)
 
 - **날짜**: 2026-06-08
 - **브랜치**: `docs/three-pillar-enforcement-design`
@@ -13,7 +13,7 @@
 
 > **머신은 다 지어졌는데, 마지막 "주입 / 강제(enforcement)" 단계가 누락되어 있다.** 시스템이 측정·검출만 하고 행동하지 않는다.
 
-세 가지 영역(기둥)에서 이 패턴이 반복된다.
+세 가지 품질 영역(기둥 ①②③)에서 이 패턴이 반복된다. 여기에 경쟁사를 압도할 **작가성·참여 공격축(기둥 ④)**을 더한다.
 
 ### 재검증으로 확인된 문서-코드 불일치 (🚩 신뢰 이슈)
 - CLAUDE.md는 Sprint 3.1 `imageComposer.ts` "✅ 완료", 3.2 `IMAGE_GEN_CONCURRENCY 3→5` "✅"로 기록하지만 **둘 다 실제 코드에 없다** (파일 부재 / 값은 여전히 `3`, [PreviewStory.tsx:161](../../../src/pages/PreviewStory.tsx#L161)).
@@ -68,7 +68,7 @@
   4. 재검증 → **점수 오른 경우만 교체** (절대 더 나쁘게 출고 안 함, score-guarded merge).
   5. **1라운드 캡** (무한루프·latency 방지). before/after 점수 로깅. `validationReport`는 post-repair 점수 반영.
 - **C2.2** 존댓말/반말 일관성 검출기 (신규 `postProcessors/registerChecker.ts`): 20페이지 지배 어미 감지 → 벗어난 페이지를 같은 repair 배치에 합류 ("어미 통일").
-- **C2.3** 복붙 검출기 (선택, 신규 `postProcessors/copyPasteChecker.ts`): 페이지 텍스트 vs 원본 아이 답변 verbatim 겹침 측정 → 길게 복붙한 페이지를 repair 배치에 합류.
+- **C2.3** 복붙 검출기 (신규 `postProcessors/copyPasteChecker.ts`, **확정 포함**): 페이지 텍스트 vs 원본 아이 답변 verbatim 겹침 측정 → 길게 복붙한 페이지를 repair 배치에 합류. ("베끼지 않고 진짜 책처럼"이 ② 기둥 핵심 wow이므로 LLM 신뢰만으로 두지 않음.)
 - **C2.4** 5개 기존 post-processor는 **검출기로 유지**(Sprint 결과 보호), 출력을 repair 지시로 사용.
 
 ### 에러 핸들링
@@ -109,7 +109,7 @@
   - 페이지 생성 시 `getSideCharactersForPage()`로 해당 페이지 등장 인물의 lock 블록 + 참조 이미지 주입.
   - **인물 ≤5명/페이지 캡** 준수 (초과 시 주연 우선, 군중·배경은 참조 슬롯 미사용).
 - **C3.4** Aspect ratio API 강제: 페이지/portrait 호출에 `generationConfig.imageConfig.aspectRatio: "3:4"` (+ `imageSize`) 추가 ([imageModels.ts] / generate-images). 텍스트의 "1:1 vs 1024×1792" 모순 제거. 배포 flash 모델에서 `imageSize` 적용 여부 검증.
-- **C3.5** 세계/배경 앵커: storyBible에 짧은 world-anchor 서술(장소/분위기 고정 키워드) 추가, 매 페이지 텍스트 주입. (이미지 참조 앵커는 후속.)
+- **C3.5** 세계/배경 **이미지 참조 앵커**: 첫 establishing shot(또는 전용 world 참조 이미지)을 1회 생성 → 매 페이지 `inlineData` 참조로 주입 + 텍스트 world-anchor 서술 병행. 참조 슬롯 예산 관리(인물 ≤5 + 오브젝트/장면 참조 한도 내; world는 오브젝트 슬롯 사용).
 - **C3.6** 네거티브→긍정 전환: 이미지 safety/negative 문구를 positive framing으로 재작성.
 
 ### 사이드 인물 portrait 생성 흐름 (신규 오케스트레이션 단계)
@@ -130,6 +130,44 @@ generate-images (페이지별):
 
 ---
 
+## 3.5. 기둥 ④ — 작가성 & 참여 레이어 (Authorship & Engagement)  ⭐ 경쟁사 압도 축
+
+### 배경 (경쟁 리서치 결과)
+기둥 ①②③은 전부 **"품질" 베팅** — 필요하지만 경쟁사(무료 Gemini 포함)가 따라잡을 수 있다. 유저를 압도적으로 끌어모으는 **해자(moat)이자 공격축**은 한국 시장에서 아무도 상업적으로 점유하지 않은 **"아이 = 공인된 저자 + 그 증거 + 공유 가능한 키프세이크"**다.
+
+- 한국 경쟁사(ReadON, MoriAI, KidTeller, Dorosi)는 전부 "부모 입력 → 자동생성" = 아이는 주인공일 뿐 저자가 아님.
+- 아이가 저자인 건 학술 프로토타입 + 서구 앱 HeyOtto 하나뿐 (한국어·키프세이크·freemium 없음).
+- Gemini Storybook은 무료지만 "soulless, 캐릭터 불일치, 아무나 만든 느낌" 비판 → 우리 세일즈 시트 그 자체.
+- 한국 핵심 획득 채널 = 맘카페 + 카카오톡 입소문 → 공유 아티팩트가 결정적.
+
+### 설계 결정 (확정)
+3가지를 **기둥 ④로 편입**한다. (당초 후보였던 "부모용 발달 리포트"는 **드롭** — 우리 질문만으로 신뢰할 발달 리포트를 만들기 어렵다는 판단. 대신 아이용 교육 부록으로 대체.)
+
+### 변경 사항
+- **C4.1 작가 귀속 (Authorship Attribution)** — 추상적 "공동저자"를 손에 잡히는 증거로:
+  - 표지/타이틀 페이지에 `지은이: [아이 이름] (만 N세)` 표기
+  - "지은이의 말" 페이지 1장 (아이 이름·날짜·한 줄)
+  - 본문 중 아이가 직접 한 답변 **한 줄을 그대로 인용**한 캡션 ("이 부분은 OO가 직접 생각했어요")
+  - 구현: storybook 생성의 coverMetadata/페이지 데이터 확장 + 플립북 UI 렌더. (이미 character/세션에 아이 이름·답변 보유.)
+- **C4.2 공유 아티팩트 (Shareable Artifact)** — 완성 순간의 바이럴 트리거:
+  - 동화 완성 시 "내 아이가 쓴 동화" 표지 **공유 이미지** 생성 (커버 이미지 + 아이 이름 캡션, **클라이언트 렌더 — PDF 불필요**)
+  - 카카오톡/Web Share 1탭 공유. "광고 아닌 자랑글"처럼 보이도록 카피·레이아웃 설계.
+  - 구현: PreviewStory 완성 화면에 공유 CTA + 커버 공유 이미지(html-to-image 등) + 공유 핸들러.
+- **C4.3 교육 부록 (Educational Appendix)** — 스토리 기반 한글 학습 부록 2-3장 자동 생성:
+  - **소스 재활용**: storyAnalysis(objects/mustInclude/actions) + 20페이지 본문 어휘 + 기존 페이지 이미지 (추가 이미지 생성 0).
+  - 부록 구성:
+    1. **오늘의 단어** — 스토리 핵심 단어 4-6개 + 해당 페이지 이미지
+    2. **그림 보고 단어 맞추기** — 이미지 제시 → 단어 선택 (탭하면 정답 공개)
+    3. **한글 파닉스 발음 퀴즈** — 스토리 단어의 자음/모음·받침 소릿값 읽기 (탭-공개)
+  - **동작**: 디지털 플립북 = 탭-공개 인터랙티브 / PDF = 정답키 정적 수록.
+  - 구현: 신규 부록 생성 단계(generate-story-pages 확장 또는 신규 함수) — 스토리 어휘에서 퀴즈 N개 생성(gpt-4o) + 플립북에 부록 페이지 타입 + 탭-공개 인터랙션.
+
+### 의존성 / 비고
+- 기둥 ④의 홈은 **디지털 플립북**(현재 동작). **PDF는 별도 미구현**이라, 부록·작가귀속의 PDF 내보내기는 **후속 작업**으로 플래그(이번 범위는 플립북 + 클라이언트 공유 이미지). 공유 아티팩트는 PDF 불필요(커버 이미지 클라이언트 렌더).
+- 파닉스 = **한글 기준** (스토리 언어와 일치). 영어 파닉스는 추후 옵션.
+
+---
+
 ## 4. 아키텍처 요약
 
 ### 신규 파일 (최소)
@@ -137,7 +175,8 @@ generate-images (페이지별):
 |---|---|
 | `pipeline/pageRepair.ts` | 배치 repair 오케스트레이터 (실패 페이지 → 1콜 수정 → score-guarded merge) |
 | `pipeline/postProcessors/registerChecker.ts` | 존댓말/반말 일관성 검출 |
-| `pipeline/postProcessors/copyPasteChecker.ts` (선택) | verbatim 복붙 검출 |
+| `pipeline/postProcessors/copyPasteChecker.ts` | verbatim 복붙 검출 (확정 포함) |
+| `pipeline/eduAppendix.ts` (또는 신규 함수) | 스토리 어휘 → 한글 학습 퀴즈 2-3장 생성 |
 
 ### 수정 파일
 | 파일 | 변경 |
@@ -149,6 +188,8 @@ generate-images (페이지별):
 | `sideCharacterRegistry.ts` | 배선 (현재 미사용 → 페이지 주입 연결) |
 | `prompts/questions.ts` + `story-hints/index.ts` | 힌트 이름/중복 룰 |
 | `StoryStudio.tsx` + `ChatBubble.tsx` | 하드코딩 칭찬 제거 |
+| `generate-story-pages/index.ts` (coverMetadata/페이지 데이터) | 작가 귀속 필드 + 부록 페이지 |
+| `PreviewStory.tsx` | 작가귀속·부록 페이지 렌더, 탭-공개 인터랙션, 완성 공유 CTA + 커버 공유 이미지 |
 | `CLAUDE.md` | 문서 정정 (imageComposer, concurrency, C1/C2/C5 상태) |
 
 ### 명시적 비범위 (마스터플랜 대비 — YAGNI/런칭 우선)
@@ -158,7 +199,10 @@ generate-images (페이지별):
 - client/ 완전 추상화 ❌ (캐싱과 충돌·리스크)
 - Gemini interleaved 1콜 PoC ❌ (리서치상 비현실)
 - `negativeConflictMatrix` ❌ (구글 positive-framing 가이드와 역행)
-- PDF 생성 / 결제(Toss) / 속도 최적화(concurrency 5) — 이번 범위 밖. 보너스 플래그만.
+- 부모용 발달 리포트 ❌ (드롭 — 우리 질문만으로 신뢰 리포트 불가, 교육 부록으로 대체)
+- 아이 그림 삽입 ❌ (이번 미선택, capacity 시 후속)
+- 결제(Toss) / 속도 최적화(concurrency 5) — 이번 범위 밖. 보너스 플래그만.
+- **PDF 생성** — 기둥 ④ 부록·작가귀속의 PDF 내보내기는 후속(이번은 디지털 플립북 + 클라이언트 공유 이미지). PDF 자체 미구현 상태 플래그.
 
 ---
 
@@ -177,18 +221,20 @@ generate-images (페이지별):
 
 ## 6. 시퀀싱 (writing-plans에서 상세화)
 
-세 기둥은 독립적이라 병렬·순차 모두 가능. 권장 순서:
+네 기둥은 대체로 독립적이라 병렬·순차 모두 가능. 권장 순서:
 1. **기둥 ①** 칭찬 제거 + 힌트 룰 (작고 즉효, 저위험) — 몰입 즉시 개선.
-2. **기둥 ③** 이미지 일관성 (최대 경쟁 레버, 사용자 핵심 요구) — lock 주입 → 참조 필수화 → aspect API → 사이드 인물 → world anchor.
-3. **기둥 ②** 배치 repair 루프 + 검출기 + vitest.
-4. **검증**: Sprout/Strong 각 1권 풀이 + 문서(CLAUDE.md) 정정.
+2. **기둥 ③** 이미지 일관성 (최대 경쟁 레버, 사용자 핵심 요구) — lock 주입 → 참조 필수화 → aspect API → 사이드 인물 전용 portrait → world 이미지 앵커.
+3. **기둥 ②** 배치 repair 루프 + 검출기(register/copyPaste) + vitest.
+4. **기둥 ④** 작가 귀속 → 교육 부록 → 공유 아티팩트 (경쟁 압도 공격축).
+5. **검증**: Sprout/Strong 각 1권 풀이 + 문서(CLAUDE.md) 정정.
 
-각 기둥은 별도 브랜치/PR 단위로 분리 가능 (한 브랜치 = 한 가지 일, CLAUDE.md 룰#12).
+각 기둥은 별도 브랜치/PR 단위로 분리 가능 (한 브랜치 = 한 가지 일, CLAUDE.md 룰#12). writing-plans에서 **기둥별 독립 플랜**으로 분할 예정.
 
 ---
 
 ## 7. 성공 기준 (Verifiable)
 - **①** 동일 칭찬 문구가 화면에 0회. 힌트에 주인공 이름 0건, 중복 힌트 0건 (1권 풀이 기준).
 - **②** 60점 미만 페이지가 repair 후 최종 책에 0개 또는 before 대비 평균 점수 상승(로그 증빙). merge가 절대 점수 하락 페이지를 만들지 않음(유닛테스트).
-- **③** 1권 20페이지에서 주인공 외형·사이드 인물 외형·화풍·이미지 사이즈가 육안상 일관. 모든 페이지 이미지가 3:4 (API config 적용 확인). 사이드 인물 전용 portrait이 registry에 존재.
+- **③** 1권 20페이지에서 주인공 외형·사이드 인물 외형·배경(world)·화풍·이미지 사이즈가 육안상 일관. 모든 페이지 이미지가 3:4 (API config 적용 확인). 사이드 인물 전용 portrait이 registry에 존재.
+- **④** 완성된 책에 `지은이: 아이이름` 표지 + "지은이의 말" 페이지 + 아이 답변 인용 캡션 존재. 스토리 기반 한글 교육 부록 2-3장(오늘의 단어/단어 맞추기/파닉스)이 추가 이미지 생성 없이 자동 생성되고 플립북에서 탭-공개 동작. 완성 화면에서 "내 아이가 쓴 동화" 커버 1탭 공유 가능.
 - **문서**: CLAUDE.md의 거짓 ✅ 표기 정정 완료.
