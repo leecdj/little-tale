@@ -9,6 +9,7 @@ import type { StoryTheme } from "../constants.ts";
 import type { MainCharacter, WriterLevel, ChatPhase, QuestionIntent } from "../types.ts";
 import { CHAT_PHASE_INFO } from "../types.ts";
 import type { AnswerEndingType } from "../answerAnalysis.ts";
+import { buildOpenerExclusion } from "../openerVariety.ts";
 import {
   LEVEL_SPECS,
   buildCharacterConsistencyRules,
@@ -1161,6 +1162,8 @@ export interface StoryQuestionUserSuppleContext {
   isLastQuestion: boolean;
   keywords: string[];
   answerEndingType?: AnswerEndingType;
+  /** prior question texts, used to derive an opener-exclusion line */
+  previousQuestions?: string[];
 }
 
 export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext): string {
@@ -1221,6 +1224,10 @@ export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext
     parts.push(
       "**(선택)** Distancing 질문(너도 비슷한 적 있어?)을 Prompt에 넣을 수 있음. 단, 1문장만.",
     );
+  }
+  if (!ctx.isFirstQuestion && ctx.previousQuestions && ctx.previousQuestions.length > 0) {
+    const exclusion = buildOpenerExclusion(ctx.previousQuestions);
+    if (exclusion) parts.push(exclusion);
   }
   return parts.filter(Boolean).join("\n\n");
 }

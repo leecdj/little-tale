@@ -122,6 +122,9 @@ serve(async (req) => {
       isLastQuestion,
       keywords,
       answerEndingType,
+      previousQuestions: Array.isArray(previousAnswers)
+        ? previousAnswers.map((a: { question?: string }) => String(a?.question ?? ""))
+        : [],
     });
     // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
