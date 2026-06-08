@@ -32,7 +32,6 @@ interface Message {
   id?: string;
   text: string;
   isAI: boolean;
-  showPraise?: boolean;
   /** 4번째 질문 직후 채팅 안 미리보기 카드 */
   block?: "preview-offer";
   previewPhase?: PreviewOfferPhase;
@@ -1012,8 +1011,8 @@ const StoryStudio = () => {
       ]);
     }
 
-    // Add user message with praise effect
-    const userMessage = { text: textToSend, isAI: false, showPraise: true };
+    // Add user message
+    const userMessage = { text: textToSend, isAI: false };
     setMessages((prev) => [...prev, userMessage]);
     setUserInput("");
     branchHintsRequestGenRef.current += 1;
@@ -1713,7 +1712,6 @@ const StoryStudio = () => {
                     isAI={msg.isAI}
                     characterName={msg.isAI ? undefined : (character?.name || "나")}
                     characterImageUrl={msg.isAI ? undefined : character?.imageUrl}
-                    showPraise={msg.showPraise}
                   />
                 );
               })}

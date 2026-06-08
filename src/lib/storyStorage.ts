@@ -8,7 +8,7 @@ export interface SavedStory {
   storyTitle?: string;
   storyTheme?: string;
   storyLanguage?: string;
-  messages: Array<{ text: string; isAI: boolean; showPraise?: boolean }>;
+  messages: Array<{ text: string; isAI: boolean }>;
   currentQuestion: number;
   answers: Array<{ question: string; answer: string }>;
   savedAt: number;
