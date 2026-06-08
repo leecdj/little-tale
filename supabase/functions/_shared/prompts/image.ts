@@ -12,7 +12,7 @@ import { buildPageLockSection } from "./pageLockSection.ts";
 const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
 Layout & safety (always):
 - Safe and appropriate for children ages 4-10
-- NO text, NO UI elements, NO watermarks in the illustration
+- Full-frame clean illustration artwork (any title, UI, or watermark is added outside the image)
 - Consistent character design with the reference — same face, colors, outfit, proportions
 
 Scene style unity (CRITICAL):
@@ -39,7 +39,7 @@ ${STYLE_KIT.sceneStyleUnity}
 
 Negative prompt constraints: ${STYLE_KIT.negative}
 - Safe and appropriate for children ages 4-10
-- NO text, NO UI elements, NO watermarks in the illustration
+- Full-frame clean illustration artwork (any title, UI, or watermark is added outside the image)
 - Consistent character design throughout
 `.trim();
 
@@ -176,7 +176,7 @@ RENDERING: Match the character portrait's ART STYLE block (3D / anime / crayon) 
 ${characterBlock}
 ${attachedNote}
 THEME: ${themeDesc}
-TITLE: "${finalTitle}" (DO NOT include text in the image)
+TITLE: "${finalTitle}" (render pure illustration; the title text is placed separately, kept out of the artwork)
 
 SCENE: ${coverSceneDescription}
 
