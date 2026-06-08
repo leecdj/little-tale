@@ -4,9 +4,9 @@
 
 **Goal:** Make the Q&A feel like "I'm building a story" (not a quiz) by removing the generic hardcoded praise, fixing the emotion-question contradiction, and adding cheap deterministic guards for hint quality and question-opener variety.
 
-**Architecture:** Small surgical edits across one React page/component (praise removal) and the Deno edge-function prompt layer (emotion-opener removal, hint sanitizer, opener-variety exclusion). All new *logic* lives in **import-free pure TS modules** so it is unit-testable with vitest under the existing Vite toolchain — no Deno install needed. The Deno edge files import those pure modules.
+**Architecture:** Small surgical edits across one React page/component (praise removal) and the Deno edge-function prompt layer (emotion-opener removal, hint sanitizer, opener-variety exclusion). All new *logic* lives in **import-free pure TS modules** so it is unit-testable. The Deno edge files import those pure modules.
 
-**Tech Stack:** Vite 5 + React 18 + TypeScript (frontend); Supabase Edge Functions (Deno) for prompt building; vitest (new) for pure-logic unit tests.
+**Tech Stack:** Vite 5 + React 18 + TypeScript (frontend); Supabase Edge Functions (Deno) for prompt building; **Node's built-in test runner (`node --test`) with native TS type-stripping** for pure-logic unit tests. (NOTE: vitest was tried first but hangs after its RUN banner in this environment — pool/sandbox/Node-24 independent — so we use the zero-dependency `node:test` runner, which runs `.ts` files natively on Node 24/25 and imports sibling `./mod.ts` modules with explicit `.ts` extensions. Run all tests with `npm test`; run one file with `node --test path/to/file.test.ts`.)
 
 **Spec:** `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md` — Pillar ① (C1.1, C1.2, C1.4, C1.5). **Note:** C1.3 (world-state digest) is intentionally implemented in the Pillar ② plan alongside the shared commitment registry to avoid building the same extraction twice.
 
@@ -18,91 +18,29 @@
 
 | File | Create/Modify | Responsibility |
 |---|---|---|
-| `vitest.config.ts` | Create | vitest config; only picks up `*.test.ts` files |
-| `package.json` | Modify | add `vitest` devDep + `test` script |
+| `package.json` | Modify | add `test`/`test:watch` scripts (`node --test`) — DONE in Task 0 |
 | `src/components/ChatBubble.tsx` | Modify | remove `showPraise` prop + praise block |
 | `src/pages/StoryStudio.tsx` | Modify | stop sending `showPraise`, drop prop from `Message` + render |
 | `supabase/functions/_shared/prompts/questions.ts` | Modify | remove emotion openers; use opener-variety + supplement wiring |
 | `supabase/functions/_shared/hintSanitizer.ts` | Create (pure) | strip protagonist name + ensure distinct hints |
-| `supabase/functions/_shared/hintSanitizer.test.ts` | Create | vitest unit tests for hintSanitizer |
+| `supabase/functions/_shared/hintSanitizer.test.ts` | Create | `node:test` unit tests for hintSanitizer |
 | `supabase/functions/story-hints/index.ts` | Modify | apply `sanitizeHints` before responding; add name-ban prompt rule |
 | `supabase/functions/_shared/openerVariety.ts` | Create (pure) | derive already-used question openers from prior questions |
-| `supabase/functions/_shared/openerVariety.test.ts` | Create | vitest unit tests for openerVariety |
+| `supabase/functions/_shared/openerVariety.test.ts` | Create | `node:test` unit tests for openerVariety |
 | `supabase/functions/story-questions/index.ts` | Modify | pass `previousQuestions` into supplement ctx |
 
 ---
 
-## Task 0: vitest setup (test foundation for all pillars)
+## Task 0: test runner setup (test foundation for all pillars) — ✅ DONE
 
-**Files:**
-- Modify: `package.json`
-- Create: `vitest.config.ts`
-- Create: `supabase/functions/_shared/__smoke__.test.ts` (temporary smoke test, deleted in Step 6)
+**Outcome:** vitest was attempted but hangs after its RUN banner in this environment (reproduced across pools, sandbox on/off, vitest 2.x and 3.x). Switched to **Node's built-in `node --test`** runner, which runs `.ts` files natively (Node 24/25 type-stripping) and imports sibling `./mod.ts` modules — verified working (smoke test + 2-file import case both pass in <150ms). vitest removed from devDeps.
 
-- [ ] **Step 1: Add vitest devDependency and test script**
+**Result (already committed, SHA 44c0722):**
+- `package.json` scripts: `"test": "node --test"`, `"test:watch": "node --test --watch"`.
+- No config file needed. `node --test` auto-discovers `**/*.test.ts` and excludes `node_modules`.
+- Run all tests: `npm test`. Run one file: `node --test path/to/file.test.ts`.
 
-Edit `package.json` — add to `"scripts"`:
-
-```json
-    "test": "vitest run",
-    "test:watch": "vitest"
-```
-
-Then install:
-
-```bash
-npm install -D vitest@^2.1.9
-```
-
-- [ ] **Step 2: Create vitest config that only runs *.test.ts (never Deno runtime files)**
-
-Create `vitest.config.ts`:
-
-```ts
-import { defineConfig } from "vitest/config";
-
-export default defineConfig({
-  test: {
-    // Only treat explicit *.test.ts / *.spec.ts as tests.
-    // Deno edge-function runtime files must never be collected.
-    include: ["**/*.{test,spec}.ts"],
-    environment: "node",
-    globals: false,
-  },
-});
-```
-
-- [ ] **Step 3: Add a smoke test to prove the runner works**
-
-Create `supabase/functions/_shared/__smoke__.test.ts`:
-
-```ts
-import { describe, it, expect } from "vitest";
-
-describe("vitest smoke", () => {
-  it("runs", () => {
-    expect(1 + 1).toBe(2);
-  });
-});
-```
-
-- [ ] **Step 4: Run the smoke test**
-
-Run: `npm test`
-Expected: PASS — 1 test file, 1 passed.
-
-- [ ] **Step 5: Confirm vitest did NOT try to run Deno files**
-
-Run: `npm test 2>&1 | grep -c "Deno is not defined"`
-Expected: `0` (no Deno-runtime collection errors).
-
-- [ ] **Step 6: Delete the smoke test and commit setup**
-
-```bash
-rm supabase/functions/_shared/__smoke__.test.ts
-git add package.json package-lock.json vitest.config.ts
-git commit -m "chore: add vitest for pure-logic unit tests"
-```
+**Convention for all later test files:** use `import { test } from "node:test"` + `import assert from "node:assert/strict"`, and import the module under test with its explicit `.ts` extension (e.g. `from "./hintSanitizer.ts"`).
 
 ---
 
@@ -214,47 +152,46 @@ Hints must not leak the protagonist's name (breaks immersion) and the two hints 
 Create `supabase/functions/_shared/hintSanitizer.test.ts`:
 
 ```ts
-import { describe, it, expect } from "vitest";
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { sanitizeHints, stripCharacterName } from "./hintSanitizer.ts";
 
-describe("stripCharacterName", () => {
-  it("removes the name with a Korean subject particle", () => {
-    expect(stripCharacterName("별이가 다리를 건너", "별이")).toBe("다리를 건너");
-  });
-  it("removes a bare name occurrence", () => {
-    expect(stripCharacterName("루비 옆으로 가봐", "루비")).toBe("옆으로 가봐");
-  });
-  it("returns input unchanged when name is absent", () => {
-    expect(stripCharacterName("숲으로 가볼래", "별이")).toBe("숲으로 가볼래");
-  });
-  it("returns input unchanged when name is empty/undefined", () => {
-    expect(stripCharacterName("숲으로 가볼래", "")).toBe("숲으로 가볼래");
-    expect(stripCharacterName("숲으로 가볼래", undefined)).toBe("숲으로 가볼래");
-  });
+test("stripCharacterName removes the name with a Korean subject particle", () => {
+  assert.equal(stripCharacterName("별이가 다리를 건너", "별이"), "다리를 건너");
+});
+test("stripCharacterName removes a bare name occurrence", () => {
+  assert.equal(stripCharacterName("루비 옆으로 가봐", "루비"), "옆으로 가봐");
+});
+test("stripCharacterName returns input unchanged when name is absent", () => {
+  assert.equal(stripCharacterName("숲으로 가볼래", "별이"), "숲으로 가볼래");
+});
+test("stripCharacterName returns input unchanged when name is empty/undefined", () => {
+  assert.equal(stripCharacterName("숲으로 가볼래", ""), "숲으로 가볼래");
+  assert.equal(stripCharacterName("숲으로 가볼래", undefined), "숲으로 가볼래");
 });
 
-describe("sanitizeHints", () => {
-  it("strips name from each hint", () => {
-    expect(sanitizeHints(["별이가 다리를 건너", "별이 옆으로"], "별이"))
-      .toEqual(["다리를 건너", "옆으로"]);
-  });
-  it("replaces a second hint that became identical to the first with a non-empty distinct fallback", () => {
-    const out = sanitizeHints(["별이가 가봐", "별이 가봐"], "별이");
-    expect(out).toHaveLength(2);
-    expect(out[0]).not.toBe(out[1]);
-    expect(out[1].length).toBeGreaterThan(0);
-  });
-  it("never returns an empty string", () => {
-    const out = sanitizeHints(["별이", "별이"], "별이");
-    expect(out.every((h) => h.trim().length > 0)).toBe(true);
-  });
+test("sanitizeHints strips name from each hint", () => {
+  assert.deepEqual(
+    sanitizeHints(["별이가 다리를 건너", "별이 옆으로"], "별이"),
+    ["다리를 건너", "옆으로"],
+  );
+});
+test("sanitizeHints replaces an identical second hint with a non-empty distinct fallback", () => {
+  const out = sanitizeHints(["별이가 가봐", "별이 가봐"], "별이");
+  assert.equal(out.length, 2);
+  assert.notEqual(out[0], out[1]);
+  assert.ok(out[1].length > 0);
+});
+test("sanitizeHints never returns an empty string", () => {
+  const out = sanitizeHints(["별이", "별이"], "별이");
+  assert.ok(out.every((h) => h.trim().length > 0));
 });
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `npm test -- hintSanitizer`
-Expected: FAIL — cannot resolve `./hintSanitizer.ts`.
+Run: `node --test supabase/functions/_shared/hintSanitizer.test.ts`
+Expected: FAIL — cannot resolve `./hintSanitizer.ts` (module not found).
 
 - [ ] **Step 3: Write the pure implementation**
 
@@ -299,7 +236,7 @@ export function sanitizeHints(hints: string[], name?: string): string[] {
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `npm test -- hintSanitizer`
+Run: `node --test supabase/functions/_shared/hintSanitizer.test.ts`
 Expected: PASS — all assertions green.
 
 - [ ] **Step 5: Wire sanitizeHints into the response path**
@@ -370,51 +307,40 @@ git commit -m "feat(pillar1): hint sanitizer — strip protagonist name + distin
 Create `supabase/functions/_shared/openerVariety.test.ts`:
 
 ```ts
-import { describe, it, expect } from "vitest";
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { classifyOpener, deriveUsedOpeners, buildOpenerExclusion } from "./openerVariety.ts";
 
-describe("classifyOpener", () => {
-  it("classifies 어떤", () => {
-    expect(classifyOpener("어떤 동물을 만났을까?")).toBe("어떤");
-  });
-  it("classifies 어디", () => {
-    expect(classifyOpener("어디로 가볼까?")).toBe("어디");
-  });
-  it("returns null for an unrecognized opener", () => {
-    expect(classifyOpener("별이는 길을 걸었어.")).toBeNull();
-  });
+test("classifyOpener classifies 어떤", () => {
+  assert.equal(classifyOpener("어떤 동물을 만났을까?"), "어떤");
+});
+test("classifyOpener classifies 어디", () => {
+  assert.equal(classifyOpener("어디로 가볼까?"), "어디");
+});
+test("classifyOpener returns null for an unrecognized opener", () => {
+  assert.equal(classifyOpener("별이는 길을 걸었어."), null);
 });
 
-describe("deriveUsedOpeners", () => {
-  it("collects distinct opener types from prior questions", () => {
-    const used = deriveUsedOpeners([
-      "어떤 동물을 만났을까?",
-      "어떤 소리가 들렸을까?",
-      "어디로 가볼까?",
-    ]);
-    expect(used).toEqual(["어떤", "어디"]);
-  });
+test("deriveUsedOpeners collects distinct opener types from prior questions", () => {
+  assert.deepEqual(
+    deriveUsedOpeners(["어떤 동물을 만났을까?", "어떤 소리가 들렸을까?", "어디로 가볼까?"]),
+    ["어떤", "어디"],
+  );
 });
 
-describe("buildOpenerExclusion", () => {
-  it("bans an opener used 2+ times", () => {
-    const text = buildOpenerExclusion([
-      "어떤 동물을?",
-      "어떤 소리가?",
-      "어디로?",
-    ]);
-    expect(text).toContain("어떤");
-  });
-  it("returns empty string when nothing repeats", () => {
-    expect(buildOpenerExclusion(["어떤 동물을?", "어디로?"])).toBe("");
-  });
+test("buildOpenerExclusion bans an opener used 2+ times", () => {
+  const text = buildOpenerExclusion(["어떤 동물을?", "어떤 소리가?", "어디로?"]);
+  assert.ok(text.includes("어떤"));
+});
+test("buildOpenerExclusion returns empty string when nothing repeats", () => {
+  assert.equal(buildOpenerExclusion(["어떤 동물을?", "어디로?"]), "");
 });
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `npm test -- openerVariety`
-Expected: FAIL — cannot resolve `./openerVariety.ts`.
+Run: `node --test supabase/functions/_shared/openerVariety.test.ts`
+Expected: FAIL — cannot resolve `./openerVariety.ts` (module not found).
 
 - [ ] **Step 3: Write the pure implementation**
 
@@ -470,7 +396,7 @@ export function buildOpenerExclusion(questions: string[]): string {
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `npm test -- openerVariety`
+Run: `node --test supabase/functions/_shared/openerVariety.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Add `previousQuestions` to the supplement context type**
