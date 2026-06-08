@@ -8,6 +8,7 @@ import type { MainCharacter, ImageStoryBible } from "../_shared/types.ts";
 import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
+import { buildImageGenerationConfig } from "../_shared/prompts/imageGenerationConfig.ts";
 import {
   getImageModelUrl,
   PAGE_MODEL_PRIMARY,
@@ -85,6 +86,14 @@ serve(async (req) => {
     });
     const attachedPortrait = !!inlineRef;
 
+    if (type === "page" && !attachedPortrait) {
+      console.warn(
+        `[generate-images] page ${pageNumber}: NO reference portrait attached — ` +
+        `character consistency will rely on text lock only. ` +
+        `(referenceImageDataUrl present: ${!!referenceImageDataUrl}, referenceImageUrl present: ${!!referenceImageUrl})`,
+      );
+    }
+
     let prompt: string;
     if (type === "cover") {
       if (!coverSceneDescription || !finalTitle) {
@@ -148,6 +157,7 @@ serve(async (req) => {
                 parts: userParts,
               },
             ],
+            generationConfig: buildImageGenerationConfig(type === "cover" ? "cover" : "page"),
           }),
         },
       );

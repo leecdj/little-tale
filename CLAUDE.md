@@ -548,8 +548,15 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 **Deploy 완료**: chat-summary-titles, generate-story-pages, generate-character-images, story-questions, story-hints, generate-images, generate-preview-pages
 
 ### 🎯 Sprint 3 — Image Pipeline + 속도 + UI (8-12h, 진행 중)
-- **3.1**: ✅ imageComposer.ts (emotion palette + tension composition + character lock 통합). 신규 파일, wire-up은 Sprint 3.5
-- **3.2**: ✅ IMAGE_GEN_CONCURRENCY 3→5 ([PreviewStory.tsx:163](src/pages/PreviewStory.tsx#L163)). composer wire-up은 Sprint 3.5로 연기 (LLM scene vs composer beat 충돌)
+- **3.1**: ⚠️ **정정** — 과거 "✅ imageComposer.ts 생성"으로 기록됐으나 **실제 파일 없음**(커밋 누락/유실). Pillar ③ 설계에서 imageComposer는 안 만들고 **lock 블록 주입 + aspect API**로 대체(YAGNI). → Pillar ③-core 참조
+- **3.2**: ⚠️ **정정** — "✅ 3→5"로 기록됐으나 실제 코드는 여전히 `IMAGE_GEN_CONCURRENCY = 3` ([PreviewStory.tsx:161](src/pages/PreviewStory.tsx#L161)). 속도 트랙은 별도(이번 Pillar 범위 밖, 플래그만)
+- **③-core (2026-06-09)**: ✅ **이미지 일관성 핵심 wire-up** (브랜치 `feat/pillar3-core-visual-consistency`):
+  - C3.4 **3:4 aspect ratio를 Gemini `generationConfig.imageConfig`로 강제** (텍스트 "1:1" 모순 제거) — 신규 `_shared/prompts/imageGenerationConfig.ts`
+  - C3.1 **Vision CHARACTER LOCK 블록을 매 페이지 프롬프트에 주입** (`buildCharacterLockBlock` 그동안 import 0건 → 배선) — 신규 `_shared/prompts/pageLockSection.ts`
+  - C3.2 참조 portrait 미첨부 시 경고 로그 (`generate-images`)
+  - C3.6 장면 콘텐츠성 부정문구 → 긍정 프레이밍 (캐릭터 일관성 "DO NOT CHANGE"는 유지)
+  - 검증: node:test 6/6 (전체 19/19). 배포 대상: `generate-images`
+  - **남은 ③**: C3.3 사이드 인물 전용 portrait(별도 플랜 `pillar3-sidechars`), C3.5 world 이미지 앵커(`pillar3-world`)
 - **3.3.1**: ✅ Prompt Caching (A1) + Q1 warmup (B3). `buildStaticQuestionSystemBase` (~1,300 tokens) + `buildStaticHintsSystemBase` (~1,075 tokens) 신규 — 둘 다 ≥1024 OpenAI cache threshold 통과. story-questions/story-hints는 system = 정적 base, user = 기존 prompt + supplements. **기존 `buildQuestionSystemPrompt` 무수정** (검증 룰 + 출력 형식 보존). HomePage useEffect에 Q1 warmup 추가. 효과 예상: Q1 2,370ms → ~500ms, Q2+ 868ms → ~430ms, OpenAI input cost -50% on cached.
 - **3.4**: Gemini interleaved PoC (선택) — 2-3h
 - **3.5**: imageValidator + consistencyChecker + composer wire-up — 1-2h
@@ -817,7 +824,7 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 흐름 구현 — 하드코딩 칭찬 제거(C1.1), 감정 도입어 모순 제거(C1.4), `hintSanitizer.ts` 이름 strip(C1.2), `openerVariety.ts` 도입어 배제(C1.5). 신규 `_shared/hintSanitizer.ts`·`_shared/openerVariety.ts` + `node:test` 러너 도입. 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`)
+**마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/plans/`)
 
 > **이전**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
 **다음 업데이트 예정**: Sprint 3.3 후속 검증 후 (감정 질문 0건 + 답변 narrative 변환 + 힌트 일치)
