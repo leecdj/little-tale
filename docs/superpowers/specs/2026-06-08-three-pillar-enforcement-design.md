@@ -18,6 +18,9 @@
 ### 재검증으로 확인된 문서-코드 불일치 (🚩 신뢰 이슈)
 - CLAUDE.md는 Sprint 3.1 `imageComposer.ts` "✅ 완료", 3.2 `IMAGE_GEN_CONCURRENCY 3→5` "✅"로 기록하지만 **둘 다 실제 코드에 없다** (파일 부재 / 값은 여전히 `3`, [PreviewStory.tsx:161](../../../src/pages/PreviewStory.tsx#L161)).
 - Known Bugs C1(`~봐` 복붙)·C2(`이야`→`이야기`)·C5(phase 급전환)는 **이미 prompt에 방어 룰이 들어가 있다** — "미해결"로 적힌 목록이 stale.
+- **모순된 outline 2개**(`SPROUT_SPREADS`/`STRONG_SPREADS` ↔ `outline20`)가 같은 프롬프트에 동시 주입 — 절정 위치 충돌(기둥 ② C2.0에서 해소).
+- **죽은 코드**: `sideCharacterRegistry.ts`, `koreanMasterworkPatterns.ts`, `koreanRhythm.ts` import 0건 (각각 기둥 ③·② 작업에서 배선 또는 삭제).
+- **EMOTION 모순**: 매트릭스에서 제거됐으나 `getQuestionPatternRules`에 감정 도입어 잔존(기둥 ① C1.4에서 제거).
 - 이 문서 작업과 함께 CLAUDE.md를 정정한다.
 
 ---
@@ -41,8 +44,14 @@
   - 주인공 이름이 힌트에 등장 금지. 등장 시 strip 또는 재생성.
   - 중복 방지 대상에 "이전에 보여준 힌트 텍스트"를 포함.
 
+### 추가 결함 (전문가 비평) — 질문 흐름 창작 품질
+질문 흐름 자체는 매우 강하나(답변→narrative 변환·PEER+CROWD·phase 매핑 = 최고급), 3곳이 "세계를 짓는 몰입"을 약화시킨다.
+- **C1.3 인과 사슬(world-state digest)**: 현재 매 턴이 "직전 1-2단어"만 참조 → Phase D 갈등이 아이가 앞서 만든 것과 무관하게 테마 템플릿(`getPhaseDConflictThemeLine`)으로 generic 주입됨. **세션 진행 중 3-5줄 world-state digest**(주인공 목표·아이가 만든 사물/동행·현재 장소)를 매 턴 재계산해 user supplement로 전달, "Phase D 장애물은 아이가 지금까지 아낀 것을 위협해야 함" 지시. (기둥 ② 약속 레지스트리와 동일 데이터 — 일관 설계.)
+- **C1.4 EMOTION 모순 제거**: 매트릭스에서 EMOTION 제거했으나 `getQuestionPatternRules`에 "어떤 기분이야?"·"그 순간 어떤 마음이?" 도입어가 **권장**으로 잔존 → Q9·Q10 감정질문 회귀 원인. 해당 2줄 삭제(정적 base의 인텐트 원칙과 정합).
+- **C1.5 단조 방지 강화**: "어떤 ~일까? 3번+ 금지"는 단일 호출에서 카운트 불가(미강제). 세션에서 이미 쓴 도입어 유형 목록을 전달해 "이 목록의 도입어 재사용 금지" 배제 리스트로 전환.
+
 ### 비범위 (Out of scope)
-- C1/C2/C5 재엔지니어링 (이미 방어됨 — 런타임 재현 시 별도 진단).
+- C1/C2/C5(기존 known bugs) 재엔지니어링 (이미 방어됨 — 런타임 재현 시 별도 진단). ※ C1.3-C1.5는 별개의 신규 개선.
 
 ---
 
@@ -57,24 +66,34 @@
 4. **복붙 금지 미검증**: prompt로 "재창작 필수"라 시키지만 verbatim 복붙 검사 0 (LLM 신뢰만).
 5. ✅ few-shot은 실재: `writingRulesBlock`에 명작급 산문 예시 50+문장. → 지식 문제 아님, **실행 루프가 열려 있는 게 문제**.
 
-### 설계 결정 (확정)
-**배치 재생성으로 게이트를 가동한다.** few-shot은 이미 충분하니, 검출기 출력을 실제 repair 지시로 사용해 실패 페이지를 1콜로 일괄 수정한다.
+### 전문가 비평 + peer-review 리서치로 확인된 추가 결함 (단순 게이트로는 부족)
+독립 조사 2건(전문가 프롬프트 정독 + 학술 아키텍처 리서치)이 수렴: **단일 패스 자체가 품질 천장**이며, 프롬프트에 구조적 모순/낭비가 있다.
+- 🔴 **모순된 outline 2개 동시 주입**: `SPROUT_SPREADS`/`STRONG_SPREADS`(클라이맥스 p19-20, 커버 p1-4) vs `outline20`/`getPageDistribution`(전 20p 스토리, 클라이맥스 p14)이 같은 프롬프트에 들어가 절정 위치가 충돌 → 기승전결 훼손.
+- 🔴 **few-shot 동질화(homogenization)**: `writingRulesBlock`의 명작 예시가 Sprout·Strong 모두 동일한 "빛+회색고양이" 한 플롯 → 모든 아이 이야기를 같은 플롯으로 수렴시킴 = "내가 만든 책"의 정반대. (2026 homogenization 논문이 경고한 plot bleed.)
+- 🔴 **아이 개인 심상 폐기**: `storyAnalyzer`가 추출한 `visualMetaphors`/`actions`/`primaryEnergyDirection`이 page-writer로 전달 안 됨 (`distributeVisualMetaphors` 출력 미사용).
+- 🔴 **죽은 코드**: `koreanMasterworkPatterns.ts`, `koreanRhythm.ts` import 0건.
+- 🔴 **길이 스펙 자기모순**: writingRules "2-6문장" 허용 vs validationBlock "4문장+ 금지" → 모델이 엄격쪽으로 잘라 절정 평탄화.
+- 📚 **근거(peer-review)**: DOC(ACL'23) 계층적 상세 설계가 단일패스 대비 plot coherence **+22.5%**; 서사 계획 연구(2025)는 LLM이 "동기 없는 행동" 생성·외부 피드백으로 13/30→29/30; foreshadowing-payoff(2026)는 명시적 약속 레지스트리 권장; 비용은 **국소 수정(실패 페이지만)+캐싱으로 ~1.3-1.6×**.
+
+### 설계 결정 (확정) — 3-패스 서사 아키텍처
+배치 repair를 넘어 **계획→초안→검증·국소수정의 3-패스**로 격상한다. 기승전결은 *초안*이 아니라 *계획*에서 강제하고(DOC), 아이 입력은 *약속 레지스트리*로 끝까지 추적한다.
 
 ### 변경 사항
-- **C2.1** 배치 repair 루프 (신규 `pipeline/pageRepair.ts`):
-  1. `validatePages()` 후 60점 미만 페이지 + 각 페이지의 구체적 결함(quote 없음 / Sprout 의성어 0 / 시각만 / hook 빠짐 / 추상감정) 수집.
-  2. 실패 페이지가 있으면 **1콜 배치 repair 프롬프트**: "페이지 N들을 각 결함대로 고쳐라. 캐릭터·beat·연속성 유지. 이 명작 스타일(테마 매칭 few-shot)에 맞춰라."
-  3. gpt-4o 1회 호출(캐싱 base 불변) → 고친 페이지 회수.
-  4. 재검증 → **점수 오른 경우만 교체** (절대 더 나쁘게 출고 안 함, score-guarded merge).
-  5. **1라운드 캡** (무한루프·latency 방지). before/after 점수 로깅. `validationReport`는 post-repair 점수 반영.
-- **C2.2** 존댓말/반말 일관성 검출기 (신규 `postProcessors/registerChecker.ts`): 20페이지 지배 어미 감지 → 벗어난 페이지를 같은 repair 배치에 합류 ("어미 통일").
-- **C2.3** 복붙 검출기 (신규 `postProcessors/copyPasteChecker.ts`, **확정 포함**): 페이지 텍스트 vs 원본 아이 답변 verbatim 겹침 측정 → 길게 복붙한 페이지를 repair 배치에 합류. ("베끼지 않고 진짜 책처럼"이 ② 기둥 핵심 wow이므로 LLM 신뢰만으로 두지 않음.)
-- **C2.4** 5개 기존 post-processor는 **검출기로 유지**(Sprint 결과 보호), 출력을 repair 지시로 사용.
+- **C2.0 outline 시스템 정리 (선결)**: `SPROUT_SPREADS`/`STRONG_SPREADS` vs `outline20` 모순 해소 — 클라이맥스 p14 기준으로 통일하거나 spreads 블록을 storybook 합성에서 제거. (다른 모든 C2 작업의 토대.)
+- **C2.1 Pass 1 — 구조 계획 강화** (`outlineComposer`/`enrichOutline20` 확장): 20p를 기승전결 beat에 매핑하되 (a) **페이지별 긴장값**(단일 전역 최대=클라이맥스, 이후 하강) + (b) **Pixar "but/therefore" 인과 링크**(이전 beat에서 자라남) + (c) **약속 레지스트리**(아이 입력 인물·사물·장소·갈등씨앗 → `{도입 페이지, 역할, 회수 페이지}`; 갈등씨앗=체호프의 총, 절정에서 반드시 회수). `visualMetaphors`/`actions`를 여기로 스레딩.
+- **C2.2 Pass 2 — 페이지 초안** (`generate-story-pages`): 상세 계획에 종속 생성. few-shot = **기법 단편 + 스타일 루브릭**(show-don't-tell / 의성어 리듬 / but-therefore 전환)으로 교체 — **전체 플롯 예시 금지**(동질화 방지). `koreanMasterworkPatterns`를 패턴 설명으로 배선하거나 삭제. 길이 스펙 모순(validationBlock↔writingRules) 정합.
+- **C2.3 Pass 3 — 검증→국소 수정** (신규 `pipeline/pageRepair.ts`): 기존 5 검출기 + **신규 2 아크 검증기** — (a) 긴장곡선(평탄/절정 부재/하강 없음 → fail), (b) 약속 레지스트리(미도입/이름만 언급/갈등씨앗 미회수 → fail). 실패 페이지만 **1콜 국소 repair** → 재검증 → **점수 오른 경우만 교체**(score-guarded, 절대 더 나쁘게 출고 안 함) → **1라운드 캡**. `validationReport`=post-repair.
+- **C2.4 존댓말/반말 일관성 검출기** (신규 `postProcessors/registerChecker.ts`): 지배 어미 감지 → 벗어난 페이지를 repair 배치에 합류.
+- **C2.5 복붙 검출기** (신규 `postProcessors/copyPasteChecker.ts`): 페이지 텍스트 vs 아이 답변 verbatim 겹침 → repair 배치 합류. ("베끼지 않고 진짜 책처럼" = ② 핵심 wow.)
+- **C2.6** 기존 5 post-processor는 **검출기로 유지**(Sprint 결과 보호), 출력을 repair 지시로 사용.
+
+> **80/20 첫 출하분**: C2.0(모순 해소) + C2.3(아크 게이트+국소 repair) + few-shot 동질화 fix(C2.2 일부)이 peer-review상 최대 레버. Pass 1 전체 강화(C2.1)는 fast-follow로 분리 가능.
 
 ### 에러 핸들링
 - repair 호출 실패/timeout → 원본 출고(책 막힘 없음).
 - repair가 페이지를 더 나쁘게 만들면 원본 유지.
-- 모델: gpt-4o 고정 (CLAUDE.md 룰#2, 캐싱). repair는 별도 프롬프트로 캐시 base 미접촉.
+- Pass 1 계획 실패 시 기존 outline20로 폴백.
+- 모델: gpt-4o 고정 (CLAUDE.md 룰#2, 캐싱). 각 패스는 별도 프롬프트로 캐시 base 미접촉.
 
 ---
 
@@ -173,15 +192,22 @@ generate-images (페이지별):
 ### 신규 파일 (최소)
 | 파일 | 책임 |
 |---|---|
-| `pipeline/pageRepair.ts` | 배치 repair 오케스트레이터 (실패 페이지 → 1콜 수정 → score-guarded merge) |
+| `pipeline/pageRepair.ts` | Pass 3 — 검증→국소 repair 오케스트레이터 (실패 페이지만 1콜 수정 → score-guarded merge) |
+| `pipeline/postProcessors/arcValidator.ts` | 신규 아크 검증기 — 긴장곡선 + 약속 레지스트리 회수 |
 | `pipeline/postProcessors/registerChecker.ts` | 존댓말/반말 일관성 검출 |
-| `pipeline/postProcessors/copyPasteChecker.ts` | verbatim 복붙 검출 (확정 포함) |
+| `pipeline/postProcessors/copyPasteChecker.ts` | verbatim 복붙 검출 |
+| `pipeline/commitmentRegistry.ts` | 아이 입력 인물·사물·장소·갈등씨앗 → 도입/회수 추적 (Pass 1↔3 공유, C1.3 world-state digest와 공용) |
 | `pipeline/eduAppendix.ts` (또는 신규 함수) | 스토리 어휘 → 한글 학습 퀴즈 2-3장 생성 |
 
 ### 수정 파일
 | 파일 | 변경 |
 |---|---|
-| `generate-story-pages/index.ts` | repair 루프 wire-up, validationReport = post-repair |
+| `pipeline/outlineComposer.ts` + `prompts/summary.ts` | Pass 1 — beat 상세화(긴장곡선+but/therefore) + visualMetaphors/actions 스레딩 |
+| `prompts/storybook/spreadsBlock.ts` (+ `storybook.ts`) | outline 모순 해소(spreads↔outline20 통일/제거) |
+| `prompts/storybook/writingRulesBlock.ts` + `validationBlock.ts` | few-shot 동질화 fix(기법단편+루브릭), 길이 스펙 정합 |
+| `pipeline/data/koreanMasterworkPatterns.ts` / `koreanRhythm.ts` | 배선 또는 삭제 (현재 dead code) |
+| `prompts/questions.ts` | C1.3 world-state digest, C1.4 emotion-opener 제거, C1.5 도입어 배제 리스트 |
+| `generate-story-pages/index.ts` | 3-패스 wire-up, validationReport = post-repair |
 | `prompts/image.ts` | 캐릭터/사이드 lock 블록 주입, positive framing |
 | `imageModels.ts` / `generate-images/index.ts` | `imageConfig.aspectRatio` 강제, 참조 필수화 |
 | `generate-character-images/index.ts` (or 신규 step) | 사이드 인물 전용 portrait 생성 |
@@ -234,7 +260,7 @@ generate-images (페이지별):
 
 ## 7. 성공 기준 (Verifiable)
 - **①** 동일 칭찬 문구가 화면에 0회. 힌트에 주인공 이름 0건, 중복 힌트 0건 (1권 풀이 기준).
-- **②** 60점 미만 페이지가 repair 후 최종 책에 0개 또는 before 대비 평균 점수 상승(로그 증빙). merge가 절대 점수 하락 페이지를 만들지 않음(유닛테스트).
+- **②** outline 모순 0(단일 절정 위치). few-shot이 전체 플롯 예시 아님(기법 단편+루브릭). 아이 입력 인물·사물·갈등씨앗이 약속 레지스트리에서 100% 도입+회수(이름만 언급 0). 긴장곡선이 단일 전역 최대(절정)+하강. 60점 미만 페이지가 repair 후 0개 또는 before 대비 평균 상승(로그). merge가 점수 하락 페이지를 만들지 않음(유닛테스트).
 - **③** 1권 20페이지에서 주인공 외형·사이드 인물 외형·배경(world)·화풍·이미지 사이즈가 육안상 일관. 모든 페이지 이미지가 3:4 (API config 적용 확인). 사이드 인물 전용 portrait이 registry에 존재.
 - **④** 완성된 책에 `지은이: 아이이름` 표지 + "지은이의 말" 페이지 + 아이 답변 인용 캡션 존재. 스토리 기반 한글 교육 부록 2-3장(오늘의 단어/단어 맞추기/파닉스)이 추가 이미지 생성 없이 자동 생성되고 플립북에서 탭-공개 동작. 완성 화면에서 "내 아이가 쓴 동화" 커버 1탭 공유 가능.
 - **문서**: CLAUDE.md의 거짓 ✅ 표기 정정 완료.
