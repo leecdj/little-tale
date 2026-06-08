@@ -8,6 +8,7 @@ import type { MainCharacter, ImageStoryBible } from "../_shared/types.ts";
 import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
+import { buildImageGenerationConfig } from "../_shared/prompts/imageGenerationConfig.ts";
 import {
   getImageModelUrl,
   PAGE_MODEL_PRIMARY,
@@ -148,6 +149,7 @@ serve(async (req) => {
                 parts: userParts,
               },
             ],
+            generationConfig: buildImageGenerationConfig(type === "cover" ? "cover" : "page"),
           }),
         },
       );

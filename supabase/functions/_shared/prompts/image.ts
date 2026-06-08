@@ -10,7 +10,6 @@ import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
 /** Story Bible이 있을 때는 워터컬러 STYLE_KIT과 캐릭터 화풍(3D/애니/크레용)이 충돌하지 않게 안전·구도만 유지 */
 const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
 Layout & safety (always):
-- Square aspect ratio (1:1)
 - Safe and appropriate for children ages 4-10
 - NO text, NO UI elements, NO watermarks in the illustration
 - Consistent character design with the reference — same face, colors, outfit, proportions
@@ -39,7 +38,6 @@ ${STYLE_KIT.sceneStyleUnity}
 
 Negative prompt constraints: ${STYLE_KIT.negative}
 - Safe and appropriate for children ages 4-10
-- Square aspect ratio (1:1)
 - NO text, NO UI elements, NO watermarks in the illustration
 - Consistent character design throughout
 `.trim();
