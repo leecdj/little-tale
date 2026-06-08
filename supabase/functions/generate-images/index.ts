@@ -86,6 +86,14 @@ serve(async (req) => {
     });
     const attachedPortrait = !!inlineRef;
 
+    if (type === "page" && !attachedPortrait) {
+      console.warn(
+        `[generate-images] page ${pageNumber}: NO reference portrait attached — ` +
+        `character consistency will rely on text lock only. ` +
+        `(referenceImageDataUrl present: ${!!referenceImageDataUrl}, referenceImageUrl present: ${!!referenceImageUrl})`,
+      );
+    }
+
     let prompt: string;
     if (type === "cover") {
       if (!coverSceneDescription || !finalTitle) {
