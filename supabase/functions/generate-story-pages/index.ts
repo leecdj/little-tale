@@ -22,6 +22,9 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { validatePages } from "../_shared/pipeline/pageWriter.ts";
+import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_shared/pipeline/pageRepair.ts";
+import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
+import { findCopyPastePages } from "../_shared/pipeline/postProcessors/copyPasteChecker.ts";
 
 /**
  * Generate Story Pages v4.1
@@ -180,6 +183,98 @@ serve(async (req) => {
         averageScore: validationReport.averageScore.toFixed(1),
         globalIssues: validationReport.globalIssues,
       }));
+    }
+
+    // Pillar ②-repair — batch quality repair: rewrite only failing/flagged pages, merge if improved.
+    if (validationReport && Array.isArray(result.pages)) {
+      const normPages = result.pages.map((p: { pageNumber?: number; storyText: string }, idx: number) => ({
+        pageNumber: typeof p.pageNumber === "number" ? p.pageNumber : idx + 1,
+        storyText: p.storyText ?? "",
+      }));
+
+      // effectiveAnswers = allAnswers ?? answers ?? [] — the normalized child Q&A list.
+      const childAnswers: string[] = Array.isArray(effectiveAnswers)
+        ? effectiveAnswers.map((a: { answer?: string }) => String(a?.answer ?? ""))
+        : [];
+      const regDevs = findRegisterDeviations(normPages);
+      const copyFlags = findCopyPastePages(normPages, childAnswers);
+      const extraPageNumbers = [...new Set([...regDevs.map((d) => d.pageNumber), ...copyFlags.map((c) => c.pageNumber)])];
+      const extraIssues: string[] = [];
+      if (regDevs.length) extraIssues.push("어미 통일 필요(다른 페이지와 같은 존댓말/반말로)");
+      if (copyFlags.length) extraIssues.push("아이 답변을 그대로 복붙하지 말고 그림책 산문으로 재창작");
+
+      const targets = selectRepairTargets(validationReport, 60, extraPageNumbers, extraIssues);
+
+      if (targets.length > 0) {
+        console.log(`[repair] targeting ${targets.length} pages:`, targets.map((t) => t.pageNumber));
+        try {
+          const repairSystem =
+            `당신은 한국 그림책 편집자입니다. 아래 페이지들만 각 "문제"를 해결하도록 다시 써주세요. ` +
+            `다른 페이지·캐릭터·줄거리·연속성은 그대로 두고, 해당 페이지의 storyText만 ${storyLevel} 규칙에 맞춰 명작 수준으로 고쳐주세요. ` +
+            `아이 답변을 그대로 복사하지 말고, 의성어/감각/대사/페이지 끝 hook을 자연스럽게 살리세요. ` +
+            `JSON만 출력: {"pages":[{"pageNumber":N,"storyText":"..."}]}`;
+          const repairUser = buildRepairInstructions(targets);
+
+          const repairResp = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${OPENAI_API_KEY}` },
+            timeoutMs: 60_000,
+            body: JSON.stringify({
+              model: "gpt-4o",
+              messages: [
+                { role: "system", content: repairSystem },
+                { role: "user", content: repairUser },
+              ],
+              response_format: { type: "json_object" },
+              temperature: 0.7,
+            }),
+          });
+
+          if (repairResp.ok) {
+            const repairData = await repairResp.json();
+            const parsed = JSON.parse(repairData.choices?.[0]?.message?.content ?? "{}");
+            const rewritten: Array<{ pageNumber: number; storyText: string }> = Array.isArray(parsed.pages)
+              ? parsed.pages.filter((p: { pageNumber?: number; storyText?: string }) =>
+                  typeof p?.pageNumber === "number" && typeof p?.storyText === "string")
+              : [];
+
+            if (rewritten.length > 0) {
+              const reReport = validatePages(rewritten, storyLevel as WriterLevel);
+              const originalsForMerge = targets.map((t) => ({
+                pageNumber: t.pageNumber,
+                storyText: t.storyText,
+                score: validationReport!.pages.find((p) => p.pageNumber === t.pageNumber)?.qualityScore ?? 0,
+              }));
+              const repairedForMerge = rewritten.map((r) => ({
+                pageNumber: r.pageNumber,
+                storyText: r.storyText,
+                score: reReport.pages.find((p) => p.pageNumber === r.pageNumber)?.qualityScore ?? 0,
+              }));
+              const { pages: mergedTargets, replaced } = mergeByScore(originalsForMerge, repairedForMerge);
+
+              for (const m of mergedTargets) {
+                const idx = result.pages.findIndex((p: { pageNumber?: number }, i: number) =>
+                  (typeof p.pageNumber === "number" ? p.pageNumber : i + 1) === m.pageNumber);
+                if (idx >= 0) result.pages[idx].storyText = m.storyText;
+              }
+              console.log(`[repair] replaced ${replaced.length} pages:`, replaced);
+
+              validationReport = validatePages(
+                result.pages.map((p: { pageNumber?: number; storyText: string }, idx: number) => ({
+                  pageNumber: typeof p.pageNumber === "number" ? p.pageNumber : idx + 1,
+                  storyText: p.storyText ?? "",
+                })),
+                storyLevel as WriterLevel,
+              );
+              console.log(`[repair] post-repair avg: ${validationReport.averageScore.toFixed(1)}, passed: ${validationReport.passedPages}/${validationReport.totalPages}`);
+            }
+          } else {
+            console.warn(`[repair] LLM call failed (${repairResp.status}); shipping original pages.`);
+          }
+        } catch (e) {
+          console.warn("[repair] error; shipping original pages:", e instanceof Error ? e.message : String(e));
+        }
+      }
     }
 
     // Legacy compatibility: wrap in storybook object if needed
