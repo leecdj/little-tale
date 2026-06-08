@@ -6,6 +6,7 @@
 import { STYLE_KIT, THEME_CONFIG } from "../constants.ts";
 import type { MainCharacter, StoryTheme, ImageStoryBible } from "../types.ts";
 import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
+import { buildPageLockSection } from "./pageLockSection.ts";
 
 /** Story Bible이 있을 때는 워터컬러 STYLE_KIT과 캐릭터 화풍(3D/애니/크레용)이 충돌하지 않게 안전·구도만 유지 */
 const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
@@ -230,13 +231,17 @@ Only change the pose, expression, and background to match this scene.
   const styleBlock = useBible
     ? `${PAGE_ILLUSTRATION_SAFETY_BLOCK}
 
-RENDERING: Follow the "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above exactly (medium, line quality, shading, texture). Do NOT switch to watercolor or a different illustration technique than the character portrait.`
+RENDERING: Follow the "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above exactly (medium, line quality, shading, texture). Keep the same illustration technique as the character portrait (same medium, line quality, shading, texture).`
     : IMAGE_STYLE_TEMPLATE;
+
+  const lockSection = buildPageLockSection(
+    storyBible as { visualAnchor?: { appearance?: Record<string, string> }; characterName?: string } | undefined,
+  );
 
   return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
 
 ${characterBlock}
-
+${lockSection ? "\n" + lockSection + "\n" : ""}
 ${referenceNote}
 
 SCENE FOR THIS PAGE:
