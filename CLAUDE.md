@@ -213,7 +213,11 @@ supabase functions deploy <function-name>
      - 짝수 페이지 hook 빠짐 (-10p)
      - 추상 감정 검출 (-5p × count)
    • Quality score 60+ 합격 (60 미만 = fail)
-   • validationReport 응답에 포함 (현재는 로깅만, LLM 재호출 X)
+   • **Pillar ②-repair (2026-06-09)**: validationReport가 더 이상 로깅만 X — **배치 repair 게이트 작동**:
+     - 60점 미만 페이지 + register 이탈(`registerChecker`) + 복붙(`copyPasteChecker`) → 1콜 gpt-4o로 해당 페이지만 재작성
+     - 재검증 → `mergeByScore` **점수 오른 경우만 교체**(절대 더 나쁘게 출고 X) → validationReport는 post-repair 반영
+     - 실패 페이지 없으면 추가 호출 0 (비용은 실패 시에만 ~1콜)
+     - 신규: `pipeline/pageRepair.ts`, `postProcessors/registerChecker.ts`, `postProcessors/copyPasteChecker.ts` (순수 로직 node:test 13개)
    ↓
 5. generate-images 호출 (페이지별):
    • characterAnchor 일관성 보장 (Vision 결과 prompt 주입)
@@ -824,7 +828,12 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/plans/`)
+**마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 + ③-core 이미지 일관성 + ②-repair 품질게이트 구현.
+
+> **②-repair**: 품질 게이트 "측정만 하던 극장" → **실제 작동**. 신규 `pageRepair.ts`·`registerChecker.ts`·`copyPasteChecker.ts`. `generate-story-pages` 배포 대기. 테스트 32/32.
+
+이전 기록:
+- 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/plans/`)
 
 > **이전**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
 **다음 업데이트 예정**: Sprint 3.3 후속 검증 후 (감정 질문 0건 + 답변 narrative 변환 + 힌트 일치)
