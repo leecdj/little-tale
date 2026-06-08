@@ -14,6 +14,7 @@ import {
   type ChatPhase,
 } from "../_shared/types.ts";
 import { buildStaticHintsSystemBase } from "../_shared/prompts/index.ts";
+import { sanitizeHints } from "../_shared/hintSanitizer.ts";
 import {
   detectAnswerEndingType,
   type AnswerEndingType,
@@ -421,6 +422,7 @@ ${getEndingHintToneGuide(answerEndingType)}`
 - 각 힌트는 **한국어로 완결된 짧은 말**로 끝낼 것. 권장 어미: direction → "~봐" "~해봐" / answer → "~야" "~이야"
 - 각 힌트 최대 약 ${maxChars}자 (공백 포함).
 - markdown, 코드펜스, 설명 문장 금지.
+- **주인공 이름 금지**: 힌트에는 주인공 이름을 절대 넣지 말 것 (예: "루비가 ~" ❌ → "~" ✅). 힌트는 아이가 말하거나 고를 짧은 행동·묘사이며, 이름 없이 자연스러워야 함.
 ${prevAnswerList ? `
 ## ⚠️ 중복 힌트 금지
 아이가 이미 한 답변: ${prevAnswerList}
@@ -510,9 +512,10 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
       console.error("OpenAI API error:", response.status, errorText);
       console.log("story-hints: fallback (API error)");
       const pair = fallbackPair(isSprout, defaultHintType);
+      const safePair = sanitizeHints([...pair], character?.name);
       return successResponse({
-        hints: `1. ${pair[0]}\n2. ${pair[1]}`,
-        hintsList: [...pair],
+        hints: `1. ${safePair[0]}\n2. ${safePair[1]}`,
+        hintsList: safePair,
         hintType: defaultHintType,
       });
     }
@@ -524,15 +527,16 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
       isSprout,
       targetForHints,
     );
-    const hints = `1. ${hintsList[0]}\n2. ${hintsList[1]}`;
+    const safeHints = sanitizeHints(hintsList, character?.name);
+    const hints = `1. ${safeHints[0]}\n2. ${safeHints[1]}`;
 
-    console.log("story-hints:", hintType, hintsList);
+    console.log("story-hints:", hintType, safeHints);
 
     // Sprint 3.3 진단 telemetry
     const totalMs = Date.now() - t0;
     console.log(`[story-hints] TOTAL_ms=${totalMs} openai_ms=${openaiMs} sprout=${isSprout}`);
 
-    return successResponse({ hints, hintsList, hintType });
+    return successResponse({ hints, hintsList: safeHints, hintType });
   } catch (error) {
     console.error("Error in story-hints function:", error);
     return errorResponse(

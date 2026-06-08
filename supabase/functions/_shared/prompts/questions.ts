@@ -9,6 +9,7 @@ import type { StoryTheme } from "../constants.ts";
 import type { MainCharacter, WriterLevel, ChatPhase, QuestionIntent } from "../types.ts";
 import { CHAT_PHASE_INFO } from "../types.ts";
 import type { AnswerEndingType } from "../answerAnalysis.ts";
+import { buildOpenerExclusion } from "../openerVariety.ts";
 import {
   LEVEL_SPECS,
   buildCharacterConsistencyRules,
@@ -360,7 +361,6 @@ function getQuestionPatternRules(level: WriterLevel): string {
   · "누구를 ___?" (캐릭터 유도)
   · "그 다음에 ___?" (시퀀스 유도)
   · "왜 그럴까?" (원인 추론)
-  · "어떤 기분이야?" (감정 유도)
   · "이제 어떻게 할까?" (행동 유도)
 - 금지: 한 동화 안에서 "어떤 ~일까?" 패턴이 3번 이상 반복되지 않도록 주의.`;
   }
@@ -371,7 +371,6 @@ function getQuestionPatternRules(level: WriterLevel): string {
   · "왜 ___?" (원인·동기 추론)
   · "어떻게 ___?" (방법·전략 유도)
   · "만약 ___?" (가정·상상 유도)
-  · "그 순간 어떤 마음이?" (감정 유도)
   · "그 다음에는?" (시퀀스 유도)
   · "누가 / 무엇을 ___?" (대상·캐릭터 유도)
 - 금지: 한 동화 안에서 "어떤 ~일까?" 패턴이 3번 이상 반복되지 않도록. 단조로움 방지.
@@ -1163,6 +1162,8 @@ export interface StoryQuestionUserSuppleContext {
   isLastQuestion: boolean;
   keywords: string[];
   answerEndingType?: AnswerEndingType;
+  /** prior question texts, used to derive an opener-exclusion line */
+  previousQuestions?: string[];
 }
 
 export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext): string {
@@ -1223,6 +1224,10 @@ export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext
     parts.push(
       "**(선택)** Distancing 질문(너도 비슷한 적 있어?)을 Prompt에 넣을 수 있음. 단, 1문장만.",
     );
+  }
+  if (!ctx.isFirstQuestion && ctx.previousQuestions && ctx.previousQuestions.length > 0) {
+    const exclusion = buildOpenerExclusion(ctx.previousQuestions);
+    if (exclusion) parts.push(exclusion);
   }
   return parts.filter(Boolean).join("\n\n");
 }

@@ -7,7 +7,6 @@ interface ChatBubbleProps {
   className?: string;
   characterName?: string;
   characterImageUrl?: string;
-  showPraise?: boolean;
 }
 
 export const ChatBubble = ({
@@ -16,7 +15,6 @@ export const ChatBubble = ({
   className,
   characterName,
   characterImageUrl,
-  showPraise = false,
 }: ChatBubbleProps) => {
   const displayName = isAI ? "Little Tale" : characterName;
 
@@ -59,12 +57,6 @@ export const ChatBubble = ({
             {message}
           </p>
         </div>
-
-        {showPraise && !isAI && (
-          <div className="flex items-center gap-1.5 px-1 animate-scale-in justify-end">
-            <span className="text-xs font-medium text-primary">멋진 답변이야! 🎉</span>
-          </div>
-        )}
       </div>
 
       {/* User avatar */}

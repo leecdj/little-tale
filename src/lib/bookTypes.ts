@@ -310,7 +310,7 @@ export interface StoryCreationData {
   /** API로 전달되는 캐릭터 페이로드 (BuiltInCharacter 또는 커스텀 캐릭터) */
   character?: { id?: unknown; name: string; description?: string; personality?: string; dream?: string; [key: string]: unknown };
   customCharacter?: Character | null;
-  messages?: Array<{ text: string; isAI: boolean; showPraise?: boolean }>;
+  messages?: Array<{ text: string; isAI: boolean }>;
   answers?: Array<{ question: string; answer: string }>;
   currentQuestion?: number;
   factPack?: FactPack;

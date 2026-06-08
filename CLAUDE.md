@@ -499,15 +499,15 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 ## 🐛 Known Bugs (Sprint 1+2 후 상태)
 
 ### Active (미해결)
-1. **하드코딩된 칭찬 메시지** — `ChatBubble.tsx:65` "멋진 답변이야! 🎉" (Sprint 4.4 plan)
-2. **힌트 표시 캐릭터명 노출** — 재진단 필요 (Sprint 1+2 후 영향 가능)
-3. **중복 힌트 재출현** — 재진단 필요
-4. **Strong "이야" 종결 → "이야기" 오변환** — Korean tokenization (C2, 미해결)
-5. **Strong Q6 진행 차단** — 재현 가능, 원인 미규명 (C3)
-6. **질문 패턴 단조** — "어떤 ~일까?" 패턴 반복 (C4, Sprint 4.1 plan)
-7. **Phase 전환 abrupt** — 액션 중 갑자기 recall (C5)
+1. **중복 힌트 재출현 (cross-turn)** — Pillar ① C1.2에서 in-turn distinct-pair + prompt 룰로 완화. 이전 힌트 텍스트 기반 cross-turn dedup은 client plumbing 필요(후속)
+2. **Strong "이야" 종결 → "이야기" 오변환** — Korean tokenization (C2). prompt 방어 룰 존재(`buildQuestionUserSupplements` descriptive 케이스), 런타임 재현 시 재진단
+3. **Strong Q6 진행 차단** — 결제 게이트(설계 동작)일 가능성 높음 (C3, `StoryStudio.tsx` nextQuestion>5 → payment). 실제 차단 재현 시 재진단
+4. **Phase 전환 abrupt** — prompt에 `getPhaseTransitionGuide` 방어 존재(C5). 런타임 재현 시 재진단
 
 ### Resolved (확인 완료)
+- ✅ **하드코딩된 칭찬 메시지** — Pillar ① C1.1: `showPraise` 전면 제거(ChatBubble/StoryStudio/저장타입). 서사 Expand가 인정 수행
+- ✅ **힌트 캐릭터명 노출** — Pillar ① C1.2: `hintSanitizer.ts`(이름+조사 strip) + prompt 이름금지 룰
+- ✅ **질문 패턴 단조 (C4)** — Pillar ① C1.5: `openerVariety.ts` 도입어 배제 리스트(2회+ 사용 시 차단) + EMOTION 도입어 모순 제거(C1.4)
 - ✅ **Phase F 질문 반복** — Sprint 1.1 storyLevel 전달로 fix
 - ✅ **결제 전 미리보기 끊김** — verify_jwt 설정 fix
 - ✅ **OpenAI 영문 토스트** — friendlyErrorDescription 헬퍼 patch
@@ -731,8 +731,12 @@ Conventional Commits 형식 (짧게):
 # 개발 서버
 npm run dev
 
-# 빌드 (Edge Function 영향 검증)
+# 빌드 (Edge Function 영향 검증) — ⚠️ 이 환경에선 매우 느림(25분+). 타입 게이트는 `npx tsc --noEmit -p tsconfig.json`가 빠름
 npm run build
+
+# 순수 로직 유닛 테스트 (Pillar ①~ 도입). vitest는 이 환경에서 hang → node 빌트인 러너 사용
+npm test                  # = node --test (모든 *.test.ts, node_modules 제외)
+node --test <file>.test.ts # 단일 파일
 
 # Edge Function 배포 (코드 수정 후 필수)
 supabase functions deploy <function-name>
@@ -813,5 +817,7 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
+**마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 흐름 구현 — 하드코딩 칭찬 제거(C1.1), 감정 도입어 모순 제거(C1.4), `hintSanitizer.ts` 이름 strip(C1.2), `openerVariety.ts` 도입어 배제(C1.5). 신규 `_shared/hintSanitizer.ts`·`_shared/openerVariety.ts` + `node:test` 러너 도입. 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`)
+
+> **이전**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
 **다음 업데이트 예정**: Sprint 3.3 후속 검증 후 (감정 질문 0건 + 답변 narrative 변환 + 힌트 일치)
