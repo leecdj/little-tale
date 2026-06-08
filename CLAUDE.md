@@ -598,6 +598,9 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 7. **`StoryCard.tsx:10`** — missing StoryBadge module
 8. **`MyLibrary.tsx:179, 183`** — unknown type ReactNode
 9. **SYLLABLE_RHYTHM의 '살랑살랑'** — 4음절인데 threeThree 버킷 (`koreanRhythm.ts`)
+10. **죽은 코드 (import 0 확인, Pillar ②-prompt 진단)** — 별도 `chore/dead-code` 브랜치에서 정리:
+    - `SPROUT_SPREADS`/`STRONG_SPREADS` — re-export만 되고 `buildStorybookSystemPrompt` 합성에 미포함 (스펙의 "outline 모순"은 **허위 경보**였음: 라이브 프롬프트는 structureBlock arc5(Climax pp.14-17) + outline20로 일치)
+    - `koreanMasterworkPatterns.ts`, `koreanRhythm.ts` — import 0건 (few-shot 루브릭에 흡수하거나 삭제)
 
 ### Cleanup 안전 룰
 - 별도 브랜치 (`chore/cleanup-after-sprint2`)
@@ -830,7 +833,8 @@ git log --oneline -10
 
 **마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 + ③-core 이미지 일관성 + ②-repair 품질게이트 구현.
 
-> **②-repair**: 품질 게이트 "측정만 하던 극장" → **실제 작동**. 신규 `pageRepair.ts`·`registerChecker.ts`·`copyPasteChecker.ts`. `generate-story-pages` 배포 대기. 테스트 32/32.
+> **②-repair**: 품질 게이트 "측정만 하던 극장" → **실제 작동**. 신규 `pageRepair.ts`·`registerChecker.ts`·`copyPasteChecker.ts`. `generate-story-pages` 배포됨. 테스트 32/32.
+> **②-prompt**: few-shot 동질화 fix — 단일 "빛+회색고양이" 플롯 → 기법별·다른소재 견본 + "플롯 베끼지 마라" 경고 (`writingRulesBlock.ts`). 모든 책이 같은 플롯으로 수렴하던 문제 해결. `generate-story-pages` 재배포 필요. (참고: 스펙의 C2.0 outline 모순은 재검증 결과 허위 경보 — 죽은 코드만 cleanup 리스트에 플래그)
 
 이전 기록:
 - 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/plans/`)
