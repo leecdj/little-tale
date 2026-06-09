@@ -1203,21 +1203,71 @@ const StoryStudio = () => {
         throw new Error(errMsg);
       }
 
-      const data = await response.json();
-      const displayText = stripChoiceLines((data.question || "").trim());
+      // ── 스트리밍 응답 읽기 (NDJSON: token/reset/done/error) ──
       const isLastQuestionTurn = nextQuestion === totalQuestions;
-      const questionTextForDisplay = isLastQuestionTurn
-        ? `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`
-        : displayText;
+      const prefix = isLastQuestionTurn ? "이제 마지막 질문이야. 천천히 마무리해보자!\n\n" : "";
+      const msgId = `ai-q-${nextQuestion}`;
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-q-${nextQuestion}`,
-          text: questionTextForDisplay,
-          isAI: true,
-        },
-      ]);
+      const upsertQuestion = (text: string) => {
+        setMessages((prev) => {
+          const idx = prev.findIndex((m) => m.id === msgId);
+          if (idx >= 0) {
+            const next = [...prev];
+            next[idx] = { ...next[idx], text: prefix + text };
+            return next;
+          }
+          return [...prev, { id: msgId, text: prefix + text, isAI: true }];
+        });
+      };
+
+      if (!response.body) throw new Error("스트림 응답 없음");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      let acc = "";
+      let finalQuestion = "";
+      let streamErr: { status?: number; message?: string } | null = null;
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          const t = line.trim();
+          if (!t) continue;
+          let ev: { type?: string; v?: string; question?: string; status?: number; message?: string };
+          try { ev = JSON.parse(t); } catch { continue; }
+          if (ev.type === "token") {
+            acc += ev.v ?? "";
+            upsertQuestion(acc);
+          } else if (ev.type === "reset") {
+            acc = "";
+            upsertQuestion("");
+          } else if (ev.type === "done") {
+            finalQuestion = (ev.question ?? acc).trim();
+          } else if (ev.type === "error") {
+            streamErr = { status: ev.status, message: ev.message };
+          }
+        }
+      }
+
+      if (streamErr) {
+        setMessages((prev) => prev.filter((m) => m.id !== msgId));
+        if (streamErr.status === 429) {
+          toast({ title: "잠시만 기다려주세요", description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.", variant: "destructive" });
+        } else if (streamErr.status === 402) {
+          toast({ title: "AI 크레딧 부족", description: "AI 기능을 사용하려면 크레딧이 필요합니다.", variant: "destructive", duration: 7000 });
+        } else {
+          toast({ title: "오류", description: "질문을 생성할 수 없습니다.", variant: "destructive" });
+        }
+        rollbackLastUserTurn();
+        return;
+      }
+
+      const displayText = stripChoiceLines((finalQuestion || acc).trim());
+      upsertQuestion(displayText); // 최종 정제 텍스트로 마무리
       setCurrentQuestion(nextQuestion);
       prefetchBranchHints(displayText, previousAnswers);
     } catch (error) {
