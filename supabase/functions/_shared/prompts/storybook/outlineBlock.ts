@@ -80,6 +80,16 @@ ${factPack.mustInclude.map((item, i) => `${i + 1}. "${item}"`).join('\n')}
 export function buildFactPackSection(input: { factPack?: FactPack }): string {
   const { factPack } = input;
   if (!factPack) return '';
+  const sideChars = (factPack.keyCharacters ?? [])
+    .map((c) => {
+      const a = c.appearance;
+      const look = a
+        ? [a.hair, a.eyes, a.outfit, a.accessories, a.signature].filter(Boolean).join(', ')
+        : '';
+      const rel = c.relationship ? `, ${c.relationship}` : '';
+      return `  - ${c.name} (${c.role}${rel})${look ? ` — KEEP IDENTICAL: ${look}` : ''}`;
+    })
+    .join('\n');
   return `
 ## 📦 FACT PACK [Story Context]
 
@@ -88,6 +98,7 @@ export function buildFactPackSection(input: { factPack?: FactPack }): string {
 - Key Locations: ${factPack.keyLocations?.join(', ') || 'N/A'}
 - Conflict: ${factPack.conflictSeed}
 ${factPack.magicalRule ? `- Magic Rule: ${factPack.magicalRule}` : ''}
+${sideChars ? `- Side Characters (use the SAME look every page they appear):\n${sideChars}` : ''}
 `;
 }
 

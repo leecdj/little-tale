@@ -23,8 +23,14 @@ ${effectiveCharacterAnchor}
 [EMOTION]
 {emotion from outline: peaceful/curious/excited/etc}
 
-[SCENE]  
+[SCENE]
 {what character is doing, location}
+
+[SIDE CHARACTERS - keep identical across all pages]
+{For EACH side character present in this scene, copy their exact appearance from the
+ FACT PACK keyCharacters: name + hair/eyes/outfit/accessories/signature.
+ Use the SAME description every page they appear (e.g. a friend's red scarf, a fox's
+ white-tipped tail). If no side character is in this scene, write "none".}
 
 [BACKGROUND]
 {2-3 background elements}
