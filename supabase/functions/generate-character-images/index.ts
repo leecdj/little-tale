@@ -222,7 +222,7 @@ ${styleHint}
           }],
         }),
         timeoutMs: 45_000,
-        maxRetries: 0,
+        maxRetries: 2, // 503/429/timeout 시 지수 백오프 재시도 (PRO preview 모델 과부하 자동 극복)
       },
     );
 

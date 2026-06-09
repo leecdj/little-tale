@@ -28,7 +28,10 @@ export const CHARACTER_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.PRO;
 /**
  * 본편 페이지 / 커버 / 미리보기용 model (Primary).
  */
-export const PAGE_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.BANANA_2;
+// 페이지/커버: 안정성 우선 — 런칭용으로 stable GA 모델(BANANA) 사용.
+// (일관성은 참조 portrait + character lock에서 나오므로 모델 다운그레이드해도 유지됨.
+//  preview 모델 BANANA_2는 503 잦음 → 결제 유저 막힘 방지 위해 stable로 교체.)
+export const PAGE_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.BANANA;
 
 /**
  * Fallback model (모든 곳에서 공통).

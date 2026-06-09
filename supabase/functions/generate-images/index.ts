@@ -149,7 +149,7 @@ serve(async (req) => {
             "x-goog-api-key": GEMINI_API_KEY,
           },
           timeoutMs: 45_000,
-          maxRetries: 0,
+          maxRetries: 2, // 503/429/timeout 시 지수 백오프 재시도 (일시적 과부하 자동 극복)
           body: JSON.stringify({
             contents: [
               {
