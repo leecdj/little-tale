@@ -22,11 +22,11 @@ export function getImageModelUrl(model: ImageModel): string {
 
 /**
  * 캐릭터 portrait용 model (Primary).
- * 전략: 캐릭터(3샘플 + 앵커)는 "고르기용 + 디자인 참조"라 비용·속도·안정성 우선.
- * stable GA 모델(BANANA)로 — PRO(preview)는 비싸고 느리고 503 잦아 결제 유저를 막던 원인.
- * 일관성은 참조이미지+character lock에서 나오므로 앵커 모델을 낮춰도 20p 일관성 유지됨.
+ * PRO(Nano Banana Pro) — 원래 빠르고 portrait 품질이 좋았음. fallback은 stable BANANA.
+ * (BANANA로 바꿨다가 생성이 45s+ 끌다 fallback도 같은 BANANA라 90s 후 타임아웃 500 발생 →
+ *  PRO로 복귀. PRO 일시적 503은 BANANA fallback이 받아줌. maxRetries:0이라 빠른 fallback.)
  */
-export const CHARACTER_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.BANANA;
+export const CHARACTER_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.PRO;
 
 /**
  * 본편 페이지 / 커버 / 미리보기용 model (Primary).
