@@ -127,6 +127,19 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
         {/* ===== Step 1: Type + Name ===== */}
         {creationStep === 'name' && (
           <>
+            {/* Author (child) name — first, becomes "작가: OO" on the cover */}
+            <div className="space-y-2.5">
+              <Label htmlFor="author-name" className="text-sm font-semibold text-foreground">작가 이름</Label>
+              <Input
+                id="author-name"
+                placeholder="예: 민준, 서아 ✏️"
+                value={localCharacter.authorName || ''}
+                onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
+              />
+            </div>
+
+            <div className="border-t border-border/50" />
+
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
               <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
@@ -173,19 +186,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 placeholder="예: 루비, 코코, 별이 🌈"
                 value={localCharacter.name || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value })}
-              />
-            </div>
-
-            {/* Author (child) name — optional, becomes "지은이: OO" on the cover */}
-            <div className="space-y-2.5">
-              <Label htmlFor="author-name" className="text-sm font-semibold text-foreground">
-                지은이 이름 <span className="font-normal text-muted-foreground">(이 동화를 만드는 친구! 표지에 들어가요)</span>
-              </Label>
-              <Input
-                id="author-name"
-                placeholder="예: 민준, 서아 ✏️"
-                value={localCharacter.authorName || ''}
-                onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
               />
             </div>
 
