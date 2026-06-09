@@ -222,7 +222,7 @@ ${styleHint}
           }],
         }),
         timeoutMs: 45_000,
-        maxRetries: 2, // 503/429/timeout 시 지수 백오프 재시도 (PRO preview 모델 과부하 자동 극복)
+        maxRetries: 0, // 빠른 실패 → 모델 fallback. (백엔드 재시도 금지: 프런트 재시도 + fallback이 이미 있고, 재시도 누적 시 함수가 Supabase 리소스 한도 초과로 강제종료(546)됨)
       },
     );
 
