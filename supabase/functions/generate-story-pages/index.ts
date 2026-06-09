@@ -25,6 +25,7 @@ import { validatePages } from "../_shared/pipeline/pageWriter.ts";
 import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_shared/pipeline/pageRepair.ts";
 import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
 import { findCopyPastePages } from "../_shared/pipeline/postProcessors/copyPasteChecker.ts";
+import { checkCommitments } from "../_shared/pipeline/commitmentRegistry.ts";
 
 /**
  * Generate Story Pages v4.1
@@ -202,6 +203,22 @@ serve(async (req) => {
       const extraIssues: string[] = [];
       if (regDevs.length) extraIssues.push("어미 통일 필요(다른 페이지와 같은 존댓말/반말로)");
       if (copyFlags.length) extraIssues.push("아이 답변을 그대로 복붙하지 말고 그림책 산문으로 재창작");
+
+      // Commitment registry (Chekhov's gun): child entities must be introduced + conflict must pay off.
+      const commit = checkCommitments(normPages, factPack as { mustInclude?: string[]; keyLocations?: string[]; keyCharacters?: Array<{ name?: string }>; conflictSeed?: string } | undefined);
+      if (commit.missingEntities.length) {
+        extraIssues.push(`다음 요소를 이야기에 자연스럽게 녹여 넣으세요(빠져 있음): ${commit.missingEntities.join(", ")}`);
+      }
+      if (commit.conflictSeed && !commit.conflictResolved) {
+        extraIssues.push(`갈등 '${commit.conflictSeed}'이 절정·해결 부분에서 분명히 해소되어야 합니다`);
+      }
+      // If a commitment fails, force the climax/resolution region (last third) into the batch.
+      if (commit.missingEntities.length || (commit.conflictSeed && !commit.conflictResolved)) {
+        const lateStart = Math.floor(normPages.length * 2 / 3);
+        for (const p of normPages.slice(lateStart)) {
+          if (!extraPageNumbers.includes(p.pageNumber)) extraPageNumbers.push(p.pageNumber);
+        }
+      }
 
       const targets = selectRepairTargets(validationReport, 60, extraPageNumbers, extraIssues);
 
