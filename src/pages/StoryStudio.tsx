@@ -1523,7 +1523,7 @@ const StoryStudio = () => {
                         factPack, outline20, storyBible,
                       }),
                     },
-                    60_000
+                    150_000 // 20p 생성 + ②-repair 재작성까지 충분히 (기존 60s는 짧아 AbortError)
                   );
 
                   if (!response.ok) {

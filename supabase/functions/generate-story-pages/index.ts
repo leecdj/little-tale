@@ -235,7 +235,8 @@ serve(async (req) => {
           const repairResp = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${OPENAI_API_KEY}` },
-            timeoutMs: 60_000,
+            timeoutMs: 45_000,
+            maxRetries: 1, // best-effort: 실패/지연 시 원본 출고. 서버 시간 폭주 방지(전체 timeout 안에 들어오게)
             body: JSON.stringify({
               model: "gpt-4o",
               messages: [
