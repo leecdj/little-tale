@@ -358,7 +358,8 @@ const StoryStudio = () => {
   const [branchHintOptions, setBranchHintOptions] = useState<string[]>([]);
   const [branchHintType, setBranchHintType] = useState<BranchHintType>("direction");
   const [branchHintsFetching, setBranchHintsFetching] = useState(false);
-  const [branchHintsOpen, setBranchHintsOpen] = useState(true);
+  // 기본 숨김 — 아이가 먼저 스스로 답하게(공동저자) + 힌트 생성 지연을 가림. 💡 전구 클릭 시 표시(이미 prefetch돼 즉시).
+  const [branchHintsOpen, setBranchHintsOpen] = useState(false);
   const branchHintsRequestGenRef = useRef(0);
   const ageGroup: '4-6' | '6-8' =
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
@@ -386,6 +387,7 @@ const StoryStudio = () => {
     previousAnswersForCtx: Array<{ question: string; answer: string }>,
   ) => {
     const gen = ++branchHintsRequestGenRef.current;
+    setBranchHintsOpen(false); // 새 질문마다 힌트 숨김 — 클릭(💡) 시에만 표시
     setBranchHintsFetching(true);
     setBranchHintOptions([]);
     setBranchHintType("direction");
