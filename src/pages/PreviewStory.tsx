@@ -229,6 +229,7 @@ const PreviewStory = () => {
       try {
         const character = JSON.parse(storedCharacter);
         setCharacterName(character.name || "");
+        if (character.authorName) setAuthorName(character.authorName);
       } catch (error) {
         console.error("Error loading character:", error);
       }

@@ -70,6 +70,8 @@ export function toEdgeCharacterPayload(
 export interface Character {
   type: CharacterType;
   name: string;
+  /** 지은이(아이) 이름 — 표지 "지은이: OO"에 사용. 첫 화면 캐릭터 설정에서 입력. */
+  authorName?: string;
   signatureItem: string;
   accentColor?: string;
   characterType?: CharacterWorldType;

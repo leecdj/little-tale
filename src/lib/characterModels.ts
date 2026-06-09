@@ -9,6 +9,8 @@ export type BuiltInCharacterId =
 export interface BuiltInCharacter {
   id: BuiltInCharacterId;
   name: string;
+  /** 지은이(아이) 이름 — 표지 "지은이: OO". 첫 화면에서 입력, character에 실려 흐름. */
+  authorName?: string;
   description: string;
   color: string;
   imageUrl?: string;

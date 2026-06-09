@@ -176,6 +176,19 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               />
             </div>
 
+            {/* Author (child) name — optional, becomes "지은이: OO" on the cover */}
+            <div className="space-y-2.5">
+              <Label htmlFor="author-name" className="text-sm font-semibold text-foreground">
+                지은이 이름 <span className="font-normal text-muted-foreground">(이 동화를 만드는 친구! 표지에 들어가요)</span>
+              </Label>
+              <Input
+                id="author-name"
+                placeholder="예: 민준, 서아 ✏️"
+                value={localCharacter.authorName || ''}
+                onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
+              />
+            </div>
+
             {/* Next button — full width, prominent */}
             <Button
               onClick={handleGoToPersonality}

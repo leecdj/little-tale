@@ -1556,7 +1556,7 @@ const StoryStudio = () => {
                     visualAnchorBible: visualAnchorBibleRef.current ?? null,
                   }));
                   if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name }));
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
                   }
                   
                   toast({ title: "동화책 완성!", description: "멋진 20페이지 동화책이 만들어졌어요!" });
