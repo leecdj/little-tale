@@ -6,10 +6,12 @@
  */
 
 export interface ImageGenerationConfig {
+  responseModalities: string[];
   imageConfig: { aspectRatio: string };
 }
 
 /** All storybook images are 3:4 portrait (page, cover). */
 export function buildImageGenerationConfig(_type: "page" | "cover"): ImageGenerationConfig {
-  return { imageConfig: { aspectRatio: "3:4" } };
+  // responseModalities: 레퍼런스(refeel-api)와 동일 — 이미지 출력 모드 명시 (hang 방지)
+  return { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "3:4" } };
 }

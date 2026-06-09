@@ -22,18 +22,16 @@ export function getImageModelUrl(model: ImageModel): string {
 
 /**
  * 캐릭터 portrait용 model (Primary).
- * PRO(Nano Banana Pro) — 원래 빠르고 portrait 품질이 좋았음. fallback은 stable BANANA.
- * (BANANA로 바꿨다가 생성이 45s+ 끌다 fallback도 같은 BANANA라 90s 후 타임아웃 500 발생 →
- *  PRO로 복귀. PRO 일시적 503은 BANANA fallback이 받아줌. maxRetries:0이라 빠른 fallback.)
+ * stable GA 모델 `gemini-2.5-flash-image`(BANANA) — 작동하는 레퍼런스 프로젝트(refeel-api)가
+ * 쓰는 것과 동일. preview 모델(gemini-3-pro/3.1-flash)은 과부하 503·45s 타임아웃 잦아 제거.
  */
-export const CHARACTER_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.PRO;
+export const CHARACTER_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.BANANA;
 
 /**
  * 본편 페이지 / 커버 / 미리보기용 model (Primary).
- * 전략: 페이지 20장은 고객이 보관하는 최종 결과물이라 품질 우선 — BANANA_2(Nano Banana 2,
- * Pro급 품질 + Flash 속도). preview라 503 가능하나 fetchWithRetry maxRetries로 자동 극복.
+ * 캐릭터와 동일하게 stable GA `gemini-2.5-flash-image`. preview(BANANA_2) 제거 — 503/지연 원인.
  */
-export const PAGE_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.BANANA_2;
+export const PAGE_MODEL_PRIMARY: ImageModel = IMAGE_MODELS.BANANA;
 
 /**
  * Fallback model (모든 곳에서 공통).

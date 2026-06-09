@@ -220,6 +220,8 @@ ${styleHint}
             role: "user",
             parts: [{ text: fullPrompt }],
           }],
+          // 레퍼런스(refeel-api)와 동일 — 이미지 출력 모드 명시 (없으면 모델이 출력모드 헷갈려 hang 가능)
+          generationConfig: { responseModalities: ["IMAGE"] },
         }),
         timeoutMs: 45_000,
         maxRetries: 0, // 빠른 실패 → 모델 fallback. (백엔드 재시도 금지: 프런트 재시도 + fallback이 이미 있고, 재시도 누적 시 함수가 Supabase 리소스 한도 초과로 강제종료(546)됨)
