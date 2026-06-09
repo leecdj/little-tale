@@ -834,7 +834,8 @@ git log --oneline -10
 **마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 + ③-core 이미지 일관성 + ②-repair 품질게이트 구현.
 
 > **②-repair**: 품질 게이트 "측정만 하던 극장" → **실제 작동**. 신규 `pageRepair.ts`·`registerChecker.ts`·`copyPasteChecker.ts`. `generate-story-pages` 배포됨. 테스트 32/32.
-> **②-prompt**: few-shot 동질화 fix — 단일 "빛+회색고양이" 플롯 → 기법별·다른소재 견본 + "플롯 베끼지 마라" 경고 (`writingRulesBlock.ts`). 모든 책이 같은 플롯으로 수렴하던 문제 해결. `generate-story-pages` 재배포 필요. (참고: 스펙의 C2.0 outline 모순은 재검증 결과 허위 경보 — 죽은 코드만 cleanup 리스트에 플래그)
+> **②-prompt**: few-shot 동질화 fix — 단일 "빛+회색고양이" 플롯 → 기법별·다른소재 견본 + "플롯 베끼지 마라" 경고 (`writingRulesBlock.ts`). 모든 책이 같은 플롯으로 수렴하던 문제 해결. 배포됨. (참고: 스펙의 C2.0 outline 모순은 재검증 결과 허위 경보 — 죽은 코드만 cleanup 리스트에 플래그)
+> **②-deep**: commitment registry(체호프의 총) — 아이가 만든 요소(mustInclude·인물·장소) 도입 + 갈등씨앗이 절정/해결(마지막 1/3)에서 회수 검사 → 미회수 시 repair 게이트 합류. 신규 `pipeline/commitmentRegistry.ts`. `generate-story-pages` 재배포 필요. 테스트 38/38.
 
 이전 기록:
 - 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/plans/`)
