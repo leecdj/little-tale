@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate } from "react-router-dom";
@@ -36,9 +37,8 @@ const BookPage = forwardRef<HTMLDivElement, {
       <div className="flex-[6] min-h-0 flex flex-col justify-center px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
         <div className="w-full h-full min-h-0 max-h-full rounded-md bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center overflow-hidden border border-muted-foreground/10 shadow-inner">
           {page.isGeneratingImage ? (
-            <div className="flex flex-col items-center gap-2 py-8">
-              <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
-              <p className="text-muted-foreground/70 text-sm font-serif">이미지 생성 중...</p>
+            <div className="relative w-full h-full">
+              <ImageGenLoader />
             </div>
           ) : page.imageUrl ? (
             <img
