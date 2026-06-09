@@ -319,7 +319,7 @@ interface CharacterImageSelectionProps {
   initialImages?: string[];
 }
 
-export const CharacterImageSelection = ({ character, onBack, onConfirm }: CharacterImageSelectionProps) => {
+export const CharacterImageSelection = ({ character, onBack, onConfirm, initialImages }: CharacterImageSelectionProps) => {
   const isMountedRef = useRef(true);
   const runIdRef = useRef(0);
   const characterUuidRef = useRef<string>(crypto.randomUUID());
@@ -381,27 +381,45 @@ export const CharacterImageSelection = ({ character, onBack, onConfirm }: Charac
     }
   };
 
-  /** Kick off background generation of the style at order[nextRevealedCount]. */
-  const startPrefetch = (nextRevealedCount: number) => {
-    if (nextRevealedCount >= MAX_STYLES) return;
-    const styleIdx = orderRef.current[nextRevealedCount];
+  /** First styleIdx in the shuffled order not yet in `arr` (null if all revealed). */
+  const nextUnseen = (arr: RevealedStyle[]): number | null => {
+    const seen = new Set(arr.map((r) => r.styleIdx));
+    for (const s of orderRef.current) if (!seen.has(s)) return s;
+    return null;
+  };
+
+  /** Background-generate the next unseen style (1 ahead). */
+  const startPrefetch = (currentRevealed: RevealedStyle[]) => {
+    const styleIdx = nextUnseen(currentRevealed);
+    if (styleIdx === null) return;
     if (prefetchRef.current?.styleIdx === styleIdx) return;
     prefetchRef.current = { styleIdx, promise: generateVariant(styleIdx) };
   };
 
-  // Reveal the first style on mount + prefetch the second.
+  // Mount: restore from initialImages (back-nav, no regeneration) OR reveal the first style.
   useEffect(() => {
     isMountedRef.current = true;
     const run = ++runIdRef.current;
+    const restored: RevealedStyle[] = (initialImages ?? [])
+      .map((url, styleIdx) => ({ styleIdx, imageUrl: url }))
+      .filter((r) => !!r.imageUrl);
+    if (restored.length > 0) {
+      setRevealed(restored);
+      setPos(0);
+      setIsGenerating(false);
+      startPrefetch(restored);
+      return () => { isMountedRef.current = false; runIdRef.current += 1; };
+    }
     (async () => {
       const first = orderRef.current[0];
       const url = await generateVariant(first);
       if (!isMountedRef.current || runIdRef.current !== run) return;
       if (!url) { setError(true); setIsGenerating(false); return; }
-      setRevealed([{ styleIdx: first, imageUrl: url }]);
+      const next: RevealedStyle[] = [{ styleIdx: first, imageUrl: url }];
+      setRevealed(next);
       setPos(0);
       setIsGenerating(false);
-      startPrefetch(1);
+      startPrefetch(next);
     })();
     return () => { isMountedRef.current = false; runIdRef.current += 1; };
   }, []);
@@ -410,8 +428,8 @@ export const CharacterImageSelection = ({ character, onBack, onConfirm }: Charac
     const btn = rightButton(revealed.length, pos);
     if (btn === 'next') { setPos((p) => p + 1); return; }
     if (btn !== 'regen') return;
-    const nextCount = revealed.length;
-    const styleIdx = orderRef.current[nextCount];
+    const styleIdx = nextUnseen(revealed);
+    if (styleIdx === null) return;
     const pf = prefetchRef.current?.styleIdx === styleIdx ? prefetchRef.current.promise : generateVariant(styleIdx);
     setIsGenerating(true);
     const url = await pf;
@@ -422,9 +440,10 @@ export const CharacterImageSelection = ({ character, onBack, onConfirm }: Charac
       toast({ title: '생성 실패', description: '잠시 후 다시 시도해주세요.', variant: 'destructive' });
       return;
     }
-    setRevealed((prev) => [...prev, { styleIdx, imageUrl: url }]);
-    setPos(nextCount);
-    startPrefetch(nextCount + 1);
+    const next = [...revealed, { styleIdx, imageUrl: url }];
+    setRevealed(next);
+    setPos(next.length - 1);
+    startPrefetch(next);
   };
 
   const handlePrev = () => { if (showPrevButton(pos)) setPos((p) => p - 1); };
@@ -591,5 +610,5 @@ git commit -m "feat(ui): character carousel — 1-at-a-time + prev/regen + 1-ahe
 ## Notes / Non-Goals
 - Backend `generate-character-images` unchanged (already single-variant via `variantIndex`).
 - `onConfirm` signature preserved → `HomePage.handleStep2Complete` unchanged (`images3[styleIdx]`).
-- The `initialImages` prop is now ignored (legacy pre-gen path); kept in the type for call-site compatibility. If a caller relied on it, revisit — current callers pass it only from a prior 3-grid flow.
+- `initialImages` IS honored: `HomePage` passes `characterImages` (the `images3` array) when navigating back to Step 2. On mount the carousel restores `revealed` from its non-empty entries (no regeneration), preserving the back-nav flow. "Next unseen" style is computed from the shuffled order minus already-revealed styleIdxs, so restore + regen stay consistent.
 - `selectedArtStyleVariantIndex` = the real style index, preserving the character↔page art-style link.
