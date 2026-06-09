@@ -158,7 +158,7 @@ const BackCover = forwardRef<HTMLDivElement, { title: string }>(
 );
 BackCover.displayName = "BackCover";
 
-const IMAGE_GEN_CONCURRENCY = 3;
+const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemini rate limit 안에서 속도↑)
 /** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값) */
 const IMAGE_GEN_MAX_RETRIES = 2;
 const IMAGE_RETRY_DELAY_MS = 400;
