@@ -15,8 +15,6 @@ import {
 } from "../_shared/storyQuestionValidation.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
-import { corsHeaders } from "../_shared/constants.ts";
-import { parseOpenAISSE } from "../_shared/openaiStream.ts";
 import {
   jsonBadRequest,
   responseFromZodError,
@@ -132,110 +130,86 @@ serve(async (req) => {
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
     const baseUserContent = `${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
-    // ── 스트리밍 응답 (NDJSON: token/reset/done/error) ──
-    // OpenAI를 stream으로 호출해 토큰을 즉시 흘리고, 끝나면 검증.
-    // 검증 실패(드묾) 시 reset 후 attempt 2 재생성 → 품질 보존 + 체감속도↑.
-    const stream = new ReadableStream({
-      async start(controller) {
-        const enc = new TextEncoder();
-        const send = (obj: unknown) => {
-          try { controller.enqueue(enc.encode(JSON.stringify(obj) + "\n")); } catch { /* closed */ }
-        };
-        let lastValidationReasons: string[] = [];
-        try {
-          for (let attempt = 1; attempt <= 2; attempt++) {
-            if (attempt === 2) send({ type: "reset" });
-            const userContent =
-              attempt === 1
-                ? baseUserContent
-                : `${baseUserContent}\n\n${buildRetryInstruction(lastValidationReasons)}`;
+    let question = "";
+    let lastValidationReasons: string[] = [];
 
-            const tFetchStart = Date.now();
-            const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${OPENAI_API_KEY}`,
-                "Content-Type": "application/json",
-              },
-              timeoutMs: 30_000, // TTFB 가드 (헤더 도착 후 해제 → 바디 스트림은 자유)
-              body: JSON.stringify({
-                model: "gpt-4o",
-                messages: [
-                  { role: "system", content: systemPrompt },
-                  { role: "user", content: userContent },
-                ],
-                temperature: attempt === 1 ? 0.8 : 0.65,
-                max_completion_tokens: 350,
-                stream: true,
-              }),
-            });
+    let lastAttemptFetchMs = 0;
+    let totalAttempts = 0;
 
-            if (!response.ok || !response.body) {
-              const errorText = response.ok ? "no body" : await response.text();
-              console.error("OpenAI API error (story-questions stream):", response.status, errorText);
-              send({ type: "error", status: response.status, message: `OpenAI ${response.status}` });
-              return;
-            }
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      totalAttempts = attempt;
+      const userContent =
+        attempt === 1
+          ? baseUserContent
+          : `${baseUserContent}\n\n${buildRetryInstruction(lastValidationReasons)}`;
 
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = "";
-            let acc = "";
-            let sseDone = false;
-            while (!sseDone) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              const parsed = parseOpenAISSE(buffer, decoder.decode(value, { stream: true }));
-              buffer = parsed.buffer;
-              for (const tok of parsed.tokens) {
-                acc += tok;
-                send({ type: "token", v: tok });
-              }
-              if (parsed.done) sseDone = true;
-            }
-            console.log(`[story-questions] attempt=${attempt} openai_ms=${Date.now() - tFetchStart} streamed`);
+      const tFetchStart = Date.now();
+      const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        timeoutMs: 30_000,
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userContent },
+          ],
+          temperature: attempt === 1 ? 0.8 : 0.65,
+          max_completion_tokens: 350,
+        }),
+      });
 
-            const candidate = acc.trim();
-            if (!candidate) {
-              if (attempt === 2) { send({ type: "error", message: "empty" }); return; }
-              lastValidationReasons = ["빈 응답"];
-              continue;
-            }
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("OpenAI API error (story-questions):", response.status, errorText);
+        throw new Error(`OpenAI API error: ${response.status}`);
+      }
 
-            const validation = validateGeneratedStoryQuestion({
-              text: candidate,
-              keywords,
-              isFirstQuestion,
-              isLastQuestion,
-              phase: currentPhase,
-              lastAnswerPlain: lastAnswer,
-              level: storyLevel,
-            });
+      const data = await response.json();
+      lastAttemptFetchMs = Date.now() - tFetchStart;
+      console.log(`[story-questions] attempt=${attempt} openai_ms=${lastAttemptFetchMs}`);
+      const candidate = data.choices?.[0]?.message?.content?.trim();
 
-            if (validation.ok || attempt === 2) {
-              if (!validation.ok) {
-                console.warn("story-questions: validation failed after retry (shipping)", validation.reasons);
-              }
-              send({ type: "done", question: candidate });
-              console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} attempts=${attempt} level=${storyLevel} qNum=${currentQuestionNumber}`);
-              return;
-            }
+      if (!candidate) {
+        throw new Error("No question generated by OpenAI");
+      }
 
-            lastValidationReasons = validation.reasons;
-            console.warn(`story-questions(stream): attempt ${attempt} failed validation`, validation.reasons);
-          }
-        } catch (e) {
-          console.error("story-questions stream error:", e);
-          send({ type: "error", message: e instanceof Error ? e.message : String(e) });
-        } finally {
-          controller.close();
+      const validation = validateGeneratedStoryQuestion({
+        text: candidate,
+        keywords,
+        isFirstQuestion,
+        isLastQuestion,
+        phase: currentPhase,
+        lastAnswerPlain: lastAnswer,
+        level: storyLevel,
+      });
+
+      if (validation.ok || attempt === 2) {
+        question = candidate;
+        if (!validation.ok) {
+          console.warn("story-questions: validation failed after retry", validation.reasons);
         }
-      },
-    });
+        break;
+      }
 
-    return new Response(stream, {
-      headers: { ...corsHeaders, "Content-Type": "application/x-ndjson; charset=utf-8" },
-    });
+      lastValidationReasons = validation.reasons;
+      console.warn(`story-questions: attempt ${attempt} failed validation`, validation.reasons);
+    }
+
+    if (!question) {
+      throw new Error("No question generated by OpenAI");
+    }
+
+    console.log("Generated question:", question);
+
+    // Sprint 3.3 진단 telemetry
+    const totalMs = Date.now() - t0;
+    console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
+
+    return successResponse({ question });
   } catch (error) {
     console.error("Error in story-questions function:", error);
     return errorResponse(
