@@ -500,6 +500,30 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 
 ---
 
+## ✅ Definition of Done + 디버깅 규율 (Reviewer 채점기준)
+
+> 이 체크리스트는 `.claude/agents/reviewer` 의 채점기준이다. **비자명한 변경(버그수정·기능·리팩터·모델/프롬프트 변경)은 commit/merge 전에 reviewer 에이전트를 호출**해 통과시킨다. (자가검증은 구조적으로 못 믿는다 — 과거 thrashing·false "done"·호출부 누락의 원인.)
+
+### 매 변경의 출고 기준 (DoD)
+- [ ] **근본원인/의도 확인** — 추측 아님, 코드/로그 근거 제시
+- [ ] **typecheck 클린 + 관련 test 통과** — 출력(증거) 첨부, "될 것" 금지 (`npm run typecheck`, `npm test`)
+- [ ] **공유 코드면 호출부 전부** — 심볼 grep해서 모든 호출부 갱신 확인 (과거 streaming 3곳 누락 사고)
+- [ ] **Edge Function 변경이면 배포 명령 안내** (`supabase functions deploy <name>`)
+- [ ] **실제 동작 검증** — curl/앱으로 "됐다" 증거
+- [ ] **절대룰 위반 0** — 모델캐싱(#2)·실물책 금지·브랜치 격리·Sprout/Strong·Free/Paid 양쪽
+
+### 디버깅 규율 (버그 시 systematic-debugging)
+- **한 번에 한 변수만** 바꾼다 (모델·설정 동시 교체 = thrashing 금지)
+- **근본원인 전 수정 금지** — 증거(로그/curl/작동 레퍼런스 비교) 먼저
+- 3회+ 시도 실패 시 → 개별 수정 멈추고 **아키텍처/가정**을 의심
+
+### 자동 안전망 (Phase 0)
+- **CI** (`.github/workflows/ci.yml`): push/PR마다 `npm test` + `npm run lint` + `npm run typecheck`
+- **pre-commit** (husky+lint-staged): commit 전 eslint(staged) + `npm test` 차단
+- **Reviewer 에이전트**: 위 DoD를 독립 검수 (내 기억·자가검증에 안 의존)
+
+---
+
 ## 🐛 Known Bugs (Sprint 1+2 후 상태)
 
 ### Active (미해결)
