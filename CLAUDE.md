@@ -518,7 +518,7 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 - 3회+ 시도 실패 시 → 개별 수정 멈추고 **아키텍처/가정**을 의심
 
 ### 자동 안전망 (Phase 0)
-- **CI** (`.github/workflows/ci.yml`): push/PR마다 `npm test` + `npm run lint` + `npm run typecheck`
+- **CI** (`.github/workflows/ci.yml`): push/PR마다 `npm test` + `npm run typecheck`(하드 게이트) + `npm run lint`(비차단 — 레거시 19개 정리 후 차단 승격)
 - **pre-commit** (husky+lint-staged): commit 전 eslint(staged) + `npm test` 차단
 - **Reviewer 에이전트**: 위 DoD를 독립 검수 (내 기억·자가검증에 안 의존)
 
