@@ -176,11 +176,11 @@ const MyLibrary = () => {
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
-                        {story.storyTitle || story.character?.name || '새 이야기'}
+                        {String(story.storyTitle || story.character?.name || '새 이야기')}
                       </h3>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-muted-foreground">
-                          {story.character?.name}
+                          {String(story.character?.name ?? '')}
                         </span>
                         <span className="text-muted-foreground/30">•</span>
                         <span className="text-xs text-muted-foreground">
