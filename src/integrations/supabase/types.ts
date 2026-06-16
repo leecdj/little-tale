@@ -124,13 +124,18 @@ export type Database = {
           cover_metadata: Json | null
           created_at: string
           current_question: number
+          fact_pack: Json | null
           final_title: string | null
           id: string
           language: string | null
+          last_saved_at: string | null
           messages: Json
           music_metadata: Json | null
+          outline_20: Json | null
           pages: Json | null
+          payment_status: string
           status: string
+          story_bible: Json | null
           theme: string | null
           title: string
           updated_at: string
@@ -146,13 +151,18 @@ export type Database = {
           cover_metadata?: Json | null
           created_at?: string
           current_question?: number
+          fact_pack?: Json | null
           final_title?: string | null
           id?: string
           language?: string | null
+          last_saved_at?: string | null
           messages: Json
           music_metadata?: Json | null
+          outline_20?: Json | null
           pages?: Json | null
+          payment_status?: string
           status?: string
+          story_bible?: Json | null
           theme?: string | null
           title: string
           updated_at?: string
@@ -168,13 +178,18 @@ export type Database = {
           cover_metadata?: Json | null
           created_at?: string
           current_question?: number
+          fact_pack?: Json | null
           final_title?: string | null
           id?: string
           language?: string | null
+          last_saved_at?: string | null
           messages?: Json
           music_metadata?: Json | null
+          outline_20?: Json | null
           pages?: Json | null
+          payment_status?: string
           status?: string
+          story_bible?: Json | null
           theme?: string | null
           title?: string
           updated_at?: string
