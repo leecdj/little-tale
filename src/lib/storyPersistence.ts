@@ -78,6 +78,22 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
   if (error) console.error('saveProgress failed', error);
 }
 
+/**
+ * 현재 익명 프로필의 진행중 동화를 결제완료로 표시 (storyId 없이 Checkout에서 호출).
+ * 기존 in-progress row만 update — 없으면 no-op(insert 안 함). Phase 3에서 서버측 강제 추가.
+ */
+export async function markInProgressPaid(): Promise<boolean> {
+  const pid = profileId();
+  if (!pid) return false;
+  const { error } = await supabase
+    .from('stories')
+    .update({ payment_status: 'paid', last_saved_at: new Date().toISOString() })
+    .eq('child_profile_id', pid)
+    .eq('status', 'in-progress');
+  if (error) { console.error('markInProgressPaid failed', error); return false; }
+  return true;
+}
+
 /** 결제 완료 표시 (내구성 — Phase 3에서 서버측 강제 추가). 성공 여부 반환(critical). */
 export async function setPaid(storyId: string): Promise<boolean> {
   const { error } = await supabase

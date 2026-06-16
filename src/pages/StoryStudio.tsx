@@ -21,7 +21,7 @@ import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData } from "@/lib/bookTypes";
 import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
-import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, type ProgressPayload } from "@/lib/storyPersistence";
+import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
@@ -1011,6 +1011,13 @@ const StoryStudio = () => {
       if (resume.answers?.length) setAnswers(resume.answers);
       setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
       setIsLoading(false);
+      // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
+      void loadInProgress().then((r) => {
+        if (r?.payment_status === 'paid') {
+          setHasPaid(true);
+          sessionStorage.setItem('hasPaid', 'true');
+        }
+      });
       return;
     }
     generateFirstQuestion();

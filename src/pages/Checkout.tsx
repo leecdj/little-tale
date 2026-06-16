@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
+import { markInProgressPaid } from "@/lib/storyPersistence";
 
 const FormField = ({
   id, label, required, hint, error, children,
@@ -53,6 +54,8 @@ const Checkout = () => {
     setIsProcessing(true);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     sessionStorage.setItem("hasPaid", "true");
+    // Phase 2: 결제상태를 DB에도 내구 기록 (탭 닫아도 같은 브라우저면 유지 → 재방문 시 재결제 게이트 방지)
+    await markInProgressPaid();
 
     toast({
       title: "주문 완료! 🎉",
