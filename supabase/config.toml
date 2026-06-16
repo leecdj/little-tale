@@ -3,9 +3,6 @@ project_id = "your-project-ref"
 [functions.generate-character-images]
 verify_jwt = false
 
-[functions.guided-chat]
-verify_jwt = false
-
 [functions.story-questions]
 verify_jwt = false
 
