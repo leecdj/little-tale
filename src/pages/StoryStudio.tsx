@@ -340,6 +340,8 @@ const StoryStudio = () => {
   // Phase 2: DB write-through — 진행중 동화를 sessionStorage뿐 아니라 DB에도 영속화 (탭닫기/기기변경 복원용)
   const dbStoryIdRef = useRef<string | null>(null);
   const creatingDbRef = useRef(false);
+  // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
+  const didResumeRef = useRef(false);
 
   useEffect(() => {
     const vb = (location.state as { storyBible?: BookStoryBible } | undefined)?.storyBible;
@@ -1000,6 +1002,17 @@ const StoryStudio = () => {
 
   React.useEffect(() => {
     if (location.state?.hasPaid) return;
+    // Phase 2: MyLibrary '이어하기'로 진행중 동화를 들고 들어오면 Q1 새로 만들지 말고 대화 복원
+    const resume = location.state?.resumeStory as SavedStory | undefined;
+    if (resume && !didResumeRef.current) {
+      didResumeRef.current = true;
+      if (resume.messages?.length) setMessages(resume.messages);
+      if (resume.currentQuestion) setCurrentQuestion(resume.currentQuestion);
+      if (resume.answers?.length) setAnswers(resume.answers);
+      setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
+      setIsLoading(false);
+      return;
+    }
     generateFirstQuestion();
   }, [location.state?.hasPaid]);
 
