@@ -21,7 +21,7 @@ import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData } from "@/lib/bookTypes";
 import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
-import { getQuestionCountForLevel } from "@/lib/storyConstants";
+import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -365,7 +365,7 @@ const StoryStudio = () => {
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
   const writerLevel: 'sprout' | 'strong' = ageGroup === '4-6' ? 'sprout' : 'strong';
   const totalQuestions = getQuestionCountForLevel(writerLevel);
-  const freeQuestionLimit = 5;
+  const freeQuestionLimit = FREE_QUESTION_LIMIT;
   const isSproutLevel = ageGroup === '4-6';
 
   const stripChoiceLines = (text: string): string =>
@@ -609,7 +609,7 @@ const StoryStudio = () => {
       return;
     }
 
-    const nextQuestion = 4;
+    const nextQuestion = PREVIEW_AFTER_QUESTION;
     setIsLoading(true);
     // Sprint 3.3 진단 — Q4 story-questions latency
     const tStart = performance.now();
@@ -840,7 +840,7 @@ const StoryStudio = () => {
           ? `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`
           : displayText;
         const shouldOfferInlinePreview =
-          !hasPaid && nextQ === 4 && !hasShownPreviewSample;
+          !hasPaid && nextQ === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample;
         const previewQaOk =
           shouldOfferInlinePreview && previousAnswers.length >= 3
             ? previousAnswers.slice(0, 3)
@@ -1130,7 +1130,7 @@ const StoryStudio = () => {
         didRecordAnswer ? textToSend : null,
       );
 
-      if (!hasPaid && nextQuestion === 4 && !hasShownPreviewSample) {
+      if (!hasPaid && nextQuestion === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample) {
         pendingQ4AfterPreviewRef.current = previousAnswers;
         previewEligibleAnswersRef.current = previousAnswers.slice(0, 3);
         const previewOfferId = `preview-offer-${Date.now()}`;
