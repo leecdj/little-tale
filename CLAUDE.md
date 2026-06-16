@@ -2,7 +2,7 @@
 
 AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하며 자기만의 20페이지 동화책을 공동 창작 (디지털 플립북 + PDF). 무료 미리보기 → 결제 → 완성 흐름.
 
-**현재 단계:** Pre-launch. Sprint 1+2 완료, Sprint 3+4 예정. MVP = 디지털 only.
+**현재 단계:** Pre-launch. Sprint 1+2 완료, Sprint 3 일부 + Phase 0(안전망)·Phase 1(제품 안전) 진행 중. MVP = 디지털 only.
 
 ---
 
@@ -29,7 +29,7 @@ AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하
 
 - 디지털 북 only (플립북 뷰어 + PDF 다운로드)
 - 실물책은 **v2** (Snaps POD ~49,000원) — MVP 수요 검증 통과 후에만 진행
-- Freemium 구조: 3문항 미리보기 → 5문항 결제 창 → 완성
+- Freemium 구조: Q4 미리보기 → Q5 결제 창 → 완성 (`FREE_QUESTION_LIMIT=5`, `PREVIEW_AFTER_QUESTION=4`, `src/lib/storyConstants.ts`)
 - 가격: 디지털 ~9,900원 (얼리버드 4,900원)
 
 ---
@@ -43,11 +43,12 @@ AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하
 - 배송 주소 입력 UI
 - 실물 발송 상태 추적 로직
 
-### 2. 모델 변경 시 7곳 동시 수정 필수
+### 2. 모델 변경 시 모든 gpt- 호출부 동시 수정 필수
 텍스트 LLM(gpt-4o) 호출이 `_shared`로 추상화되어 있지 않음. 각 함수가 독립적으로 OpenAI 호출. 모델 바꾸려면 grep으로 다 찾고 동시 수정:
 ```bash
 grep -rEn "['\"]gpt-" supabase/functions/
 ```
+> 호출부 수는 코드 변화에 따라 바뀐다 — **숫자를 외우지 말고 위 grep 결과를 기준으로** 삼는다 (현 시점 8 호출부 / 7 함수).
 
 ⚠️ **gpt-4o 변경 금지** — Sprint 3.3.1에서 OpenAI prompt caching이 활성화되어 있어 다른 모델로 바꾸면 cache 무효화 + 성능 회귀. 모델 변경은 별도 sprint에서 caching 영향 분석 후 진행.
 
@@ -99,7 +100,7 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 supabase/functions/_shared/
 ├── imageModels.ts                       # G4.7 Sub 2.1 — 3-tier 모델 + fallback
 ├── koreanGrammar.ts                     # G4.7 Sub D2.6 — 받침 josa auto helper
-├── pipeline/                            # Sprint 1+2 신규 (13 파일)
+├── pipeline/                            # Sprint 1+2 신규 (+ Pillar 후속; 정확한 파일은 `ls`로 확인)
 │   ├── pipelineTypes.ts                # Sprint 1.2 — 12 foundation types
 │   │                                   #   PortraitAppearance (8 required fields),
 │   │                                   #   CharacterLockBlock, SideCharacterInfo,
@@ -122,10 +123,9 @@ supabase/functions/_shared/
 │   │   ├── sensoryEnricher.ts         # 다감각 묘사 검증
 │   │   ├── hookGenerator.ts           # 짝수 페이지 hook 검증
 │   │   └── lessonValidator.ts         # 추상 감정 검출 (show, don't tell)
-│   └── data/                           # Sprint 2.3, 2.4 — 데이터 라이브러리
-│       ├── soundWordsLibrary.ts       # Sprint 2.3 — 4 카테고리 30+ 의성어
-│       ├── koreanRhythm.ts            # Sprint 2.4 — 음절 리듬 패턴 (7 exports)
-│       └── koreanMasterworkPatterns.ts # Sprint 2.4 — 6 명작 패턴 (8 exports)
+│   └── data/                           # 데이터 라이브러리
+│       └── soundWordsLibrary.ts       # Sprint 2.3 — 4 카테고리 30+ 의성어
+│                                       #   (koreanRhythm.ts·koreanMasterworkPatterns.ts는 import 0건으로 삭제, e9b412e)
 └── prompts/
     └── storybook/                      # Sprint 2.5 — 12 helper blocks (byte-identical)
         ├── missionBlock.ts             # MISSION + 12 작가 인용 (Sprout 5 + Strong 7)
@@ -142,7 +142,7 @@ supabase/functions/_shared/
         └── toolDefinition.ts           # OpenAI tool schema
 ```
 
-> **Sprint 1+2 신규 파일 총 25개** (pipeline 13 + storybook 12). storybook.ts orchestrator는 237줄로 슬림화 (Sprint 2.5, 846줄 → 237줄, byte-identical 검증).
+> **Sprint 1+2 신규 파일** (pipeline + storybook helper blocks). 정확한 수는 `ls supabase/functions/_shared/pipeline/ supabase/functions/_shared/prompts/storybook/`로 확인 (Pillar ②/③ 후속으로 `pageRepair.ts`·`commitmentRegistry.ts`·`postProcessors/{registerChecker,copyPasteChecker}.ts`·`prompts/{imageGenerationConfig,pageLockSection}.ts` 추가됨 — 위 트리 미반영). storybook.ts orchestrator는 237줄로 슬림화 (Sprint 2.5, 846줄 → 237줄, byte-identical 검증).
 
 ### 책임 분리
 
@@ -151,7 +151,7 @@ supabase/functions/_shared/
 | **Edge Function** | 입출력 + 외부 API 호출 (OpenAI, Gemini) |
 | **pipeline/** | 데이터 변환 + 검증 (TS 강제, LLM 의존 X) |
 | **pipeline/postProcessors/** | 본편 글 품질 validator (5 개) |
-| **pipeline/data/** | 데이터 라이브러리 (의성어, 리듬, 명작 패턴) |
+| **pipeline/data/** | 데이터 라이브러리 (의성어 — `soundWordsLibrary.ts`) |
 | **prompts/storybook/** | 12 helper block + buildStorybookSystemPrompt 합성 |
 | **prompts/summary.ts** | outline20 생성 prompt (Sub D2.4) |
 
@@ -161,7 +161,6 @@ supabase/functions/_shared/
 
 | 함수 | 역할 | 호출 모델 | Sprint 영향 |
 |---|---|---|---|
-| `guided-chat` | 아이와의 대화 흐름 | OpenAI gpt-4o | DEPRECATED (미호출, cleanup 후보) |
 | `story-questions` | 질문 생성 | OpenAI gpt-4o | Sprint 1.1 (storyLevel 전달) |
 | `story-hints` | 힌트 생성 (json_object) | OpenAI gpt-4o | Sprint 1.1 (storyLevel 전달) |
 | `generate-story-pages` | 본문 작성 (유료) | OpenAI gpt-4o (tools) | Sprint 2.3 (pageWriter wire-up), 2.5 (storybook 재구성) |
@@ -172,8 +171,9 @@ supabase/functions/_shared/
 | `generate-character-images` | 캐릭터 이미지 + Vision 외모 추출 | `PRO` primary + `BANANA` fallback + Vision (`gemini-2.5-flash`) | Sprint 1.3 (characterLock) |
 | `generate-tts` | 내레이션 | 미확인 | v2 통합 예정 |
 | `generate-animation-music` | 음악 생성 | 미확인 | 용도 확인 필요 |
+| `health-check` | 헬스체크 (운영 모니터링) | 없음 | Phase 1 (제품 안전) |
 
-`_shared/`: 공통 유틸 + 프롬프트 + Sprint 1+2 pipeline. LLM 호출 추상화는 없음 (모델 변경 시 7곳 동시 수정).
+`_shared/`: 공통 유틸 + 프롬프트 + Sprint 1+2 pipeline. LLM 호출 추상화는 없음 (모델 변경 시 모든 gpt- 호출부 동시 수정 — grep으로 전수 확인).
 
 **배포**:
 ```bash
@@ -316,23 +316,23 @@ GUIDED_STORY_QUESTION_COUNT = STRONG (15) — alias
 
 ---
 
-## 💰 Freemium 분기 (3/5/결제)
+## 💰 Freemium 분기 (4/5/결제)
 
 ### 흐름
 
 ```
 1. 사용자가 캐릭터 + 테마 선택
    ↓
-2. Q1 → Q2 → Q3 답변
+2. Q1 → Q2 → Q3 → Q4 답변
    ↓
-3. Q3 답변 후: **미리보기 제공** (3문항 미리보기)
+3. Q4 답변 후: **미리보기 제공** (`PREVIEW_AFTER_QUESTION=4`)
    • 이미지 1장 (Phase A 첫 페이지)
-   • 텍스트 요약 (3문항 답변 기반)
+   • 텍스트 요약 (답변 기반)
    • 캐릭터 시각화 1번
    ↓
-4. Q4 → Q5 답변
+4. Q5 답변
    ↓
-5. Q5 답변 후: **결제 창 표시**
+5. Q5 답변 후: **결제 창 표시** (`FREE_QUESTION_LIMIT=5`)
    • Toss Payments 연동 (미통합, 사업자 등록 진행 중)
    • 디지털 9,900원 (얼리버드 4,900원)
    ↓
@@ -577,7 +577,7 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 
 ### 🎯 Sprint 3 — Image Pipeline + 속도 + UI (8-12h, 진행 중)
 - **3.1**: ⚠️ **정정** — 과거 "✅ imageComposer.ts 생성"으로 기록됐으나 **실제 파일 없음**(커밋 누락/유실). Pillar ③ 설계에서 imageComposer는 안 만들고 **lock 블록 주입 + aspect API**로 대체(YAGNI). → Pillar ③-core 참조
-- **3.2**: ⚠️ **정정** — "✅ 3→5"로 기록됐으나 실제 코드는 여전히 `IMAGE_GEN_CONCURRENCY = 3` ([PreviewStory.tsx:161](src/pages/PreviewStory.tsx#L161)). 속도 트랙은 별도(이번 Pillar 범위 밖, 플래그만)
+- **3.2**: ✅ `IMAGE_GEN_CONCURRENCY = 5` ([PreviewStory.tsx](src/pages/PreviewStory.tsx), 상수 grep으로 확인). 속도 트랙은 별도.
 - **③-core (2026-06-09)**: ✅ **이미지 일관성 핵심 wire-up** (브랜치 `feat/pillar3-core-visual-consistency`):
   - C3.4 **3:4 aspect ratio를 Gemini `generationConfig.imageConfig`로 강제** (텍스트 "1:1" 모순 제거) — 신규 `_shared/prompts/imageGenerationConfig.ts`
   - C3.1 **Vision CHARACTER LOCK 블록을 매 페이지 프롬프트에 주입** (`buildCharacterLockBlock` 그동안 import 0건 → 배선) — 신규 `_shared/prompts/pageLockSection.ts`
@@ -601,30 +601,36 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 **총 남은 시간**: 13-20h (2-3일)
 **진정한 critical path**: 결제보다 **대화 흐름의 자연스러움**
 
+### ✅ Phase 0 — 안전망 (완료, 2026-06-15)
+- **CI** (`.github/workflows/ci.yml`): push/PR마다 `npm test` + `npm run typecheck`(하드 게이트) + `npm run lint`(비차단) — `af6c1e2`
+- **reviewer 에이전트** (`.claude/agents/reviewer.md`) + DoD 섹션 + `.claude/agents/` 추적 — `9b083e5`
+- **pre-commit** (husky, commit 전 `npm test` 차단) — `711beab`
+- **typecheck script** 정리 (레거시 tsc 에러 clear) — `53d8d77`
+
+### 🎯 Phase 1 — 제품 안전 (진행 중, 2026-06-16, 브랜치 `feat/phase1-product-safety`)
+- **health-check** Edge Function 추가 (운영 모니터링)
+- **FREE_QUESTION_LIMIT / PREVIEW_AFTER_QUESTION** 단일소스화 (4 호출부, Sprout/Strong 가드) — `124c115`
+- **deploy-reminder** 워크플로 (`.github/workflows/deploy-reminder.yml`)
+- **dead code 삭제**: `guided-chat` 함수 + `koreanRhythm.ts` + `koreanMasterworkPatterns.ts` + config.toml 정리 — `e9b412e`
+
 ---
 
 ## 🔄 누적 Cleanup 리스트 (Sprint 3+4 진행 전 안전 정리)
 
+> **2026-06-16 정리/검증 완료** (cleanup 리스트에서 제거): ~~`guided-chat`~~·~~`koreanRhythm.ts`~~·~~`koreanMasterworkPatterns.ts`~~ 삭제됨(`e9b412e`). ~~`MyLibrary.tsx` progress 하드코딩~~ → 상수(`GUIDED_STORY_QUESTION_COUNT`) 사용으로 확인, ~~unknown type~~ → `String()` 래핑 해결(`53d8d77`/`124c115`). ~~`StoryCard.tsx:10`~~ → 파일 자체가 없음(허위 항목). ※ 아래 남은 항목은 라인번호 대신 **심볼명으로 grep**해 위치 확인.
+
 ### 즉시 정리 가능 (위험 ↓)
-1. **`guided-chat` Edge Function** — DEPRECATED, 미호출 (안전 삭제 가능, grep 확인 후)
-2. **storybook.ts 레거시 backward-compat ~120줄** — Sprint 2.5 후 잔류 (Option C)
+1. **storybook.ts 레거시 backward-compat ~120줄** — Sprint 2.5 후 잔류 (Option C)
    - `buildCharacterBlock` (legacy alias)
    - `buildStorybookPrompt`
    - `StoryContext` type
    - `CharacterInfo` type
    - `getLevelSpec`
-3. **`.backups/`** — `CLAUDE 2.md` 백업 보관 (필요 시 복원 가능)
+2. **`.backups/`** — `CLAUDE 2.md` 백업 보관 (필요 시 복원 가능)
 
-### 진단 후 정리 (사용처 grep 필요)
-4. **`questions.ts:10, 494, 511`** — CHAT_PHASE_INFO_STRONG ref for sprout (Sprint 1.1 보너스)
-5. **`MyLibrary.tsx:187`** — progress 15 hardcoded
-6. **`CharacterImageSelection.tsx:146, 250`** — UploadPortraitResult discriminator
-7. **`StoryCard.tsx:10`** — missing StoryBadge module
-8. **`MyLibrary.tsx:179, 183`** — unknown type ReactNode
-9. **SYLLABLE_RHYTHM의 '살랑살랑'** — 4음절인데 threeThree 버킷 (`koreanRhythm.ts`)
-10. **죽은 코드 (import 0 확인, Pillar ②-prompt 진단)** — 별도 `chore/dead-code` 브랜치에서 정리:
-    - `SPROUT_SPREADS`/`STRONG_SPREADS` — re-export만 되고 `buildStorybookSystemPrompt` 합성에 미포함 (스펙의 "outline 모순"은 **허위 경보**였음: 라이브 프롬프트는 structureBlock arc5(Climax pp.14-17) + outline20로 일치)
-    - `koreanMasterworkPatterns.ts`, `koreanRhythm.ts` — import 0건 (few-shot 루브릭에 흡수하거나 삭제)
+### 진단 후 정리 (심볼 grep으로 사용처 확인)
+3. **`SPROUT_SPREADS`/`STRONG_SPREADS`** — re-export만 되고 `buildStorybookSystemPrompt` 합성에 미포함 (스펙의 "outline 모순"은 **허위 경보**였음: 라이브 프롬프트는 structureBlock arc5 + outline20로 일치). import 0건이면 삭제 후보
+4. **`UploadPortraitResult` discriminator** (`CharacterImageSelection`) — 정리 후보, 심볼 grep으로 위치 확인
 
 ### Cleanup 안전 룰
 - 별도 브랜치 (`chore/cleanup-after-sprint2`)
@@ -782,7 +788,7 @@ supabase functions deploy <function-name>
 # 함수 로그 확인 (실시간)
 supabase functions logs <function-name>
 
-# 텍스트 LLM 호출부 일괄 검색 (모델 변경 시 7곳 다 찾기)
+# 텍스트 LLM 호출부 일괄 검색 (모델 변경 시 전부 — 수치 말고 grep 결과 기준)
 grep -rEn "['\"]gpt-" supabase/functions/
 
 # 이미지 모델 호출부 일괄 검색
@@ -855,7 +861,9 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-06-09 (Pillar ① 몰입 + ③-core 이미지 일관성 + ②-repair 품질게이트 구현.
+**마지막 업데이트**: 2026-06-16 (문서 동기화, 코드 변경 0 — Edge Functions 표 정정(`guided-chat` 삭제·`health-check` 추가), Freemium Q4 미리보기, `IMAGE_GEN_CONCURRENCY=5`, Phase 0(안전망)·Phase 1(제품 안전) 현황 추가, cleanup 리스트 완료/허위 항목 정리, falsifiable 수치·라인참조 축소(`7곳`→grep 전수, 파일 카운트→`ls`, 라인번호→심볼 grep). 근거: 코드 전수 대조 audit.)
+
+> **이전**: 2026-06-09 (Pillar ① 몰입 + ③-core 이미지 일관성 + ②-repair 품질게이트 구현.
 
 > **②-repair**: 품질 게이트 "측정만 하던 극장" → **실제 작동**. 신규 `pageRepair.ts`·`registerChecker.ts`·`copyPasteChecker.ts`. `generate-story-pages` 배포됨. 테스트 32/32.
 > **②-prompt**: few-shot 동질화 fix — 단일 "빛+회색고양이" 플롯 → 기법별·다른소재 견본 + "플롯 베끼지 마라" 경고 (`writingRulesBlock.ts`). 모든 책이 같은 플롯으로 수렴하던 문제 해결. 배포됨. (참고: 스펙의 C2.0 outline 모순은 재검증 결과 허위 경보 — 죽은 코드만 cleanup 리스트에 플래그)
