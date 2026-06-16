@@ -1,0 +1,48 @@
+name: Deploy reminder
+
+# main에 push될 때, 변경된 Edge Function을 감지해 "배포 필요" 목록을 Job Summary에 출력.
+# (자동 배포는 하지 않음 — CLAUDE.md 절대룰: 배포는 사람이 검수 후 직접.)
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: List changed edge functions
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          # 새 브랜치/force-push로 before가 유효하지 않으면 마지막 커밋만 비교
+          if ! git cat-file -e "$BEFORE" 2>/dev/null; then BEFORE="$AFTER~1"; fi
+
+          CHANGED=$(git diff --name-only "$BEFORE" "$AFTER" -- 'supabase/functions/' \
+            | sed -E 's#supabase/functions/##; s#/.*##' \
+            | grep -v '^_shared$' | sort -u)
+          SHARED=$(git diff --name-only "$BEFORE" "$AFTER" -- 'supabase/functions/_shared/' | head -1)
+
+          {
+            echo "## 🚀 Edge Function 배포 리마인더"
+            DEPLOYABLE=""
+            for f in $CHANGED; do
+              # 디렉토리가 아직 존재하는(=삭제 아닌) 함수만 배포 대상
+              [ -d "supabase/functions/$f" ] && DEPLOYABLE="$DEPLOYABLE $f"
+            done
+            if [ -n "$DEPLOYABLE" ]; then
+              echo "변경된 함수 — **배포 필요**:"
+              for f in $DEPLOYABLE; do echo "- \`supabase functions deploy $f\`"; done
+            fi
+            if [ -n "$SHARED" ]; then
+              echo ""
+              echo "⚠️ \`_shared/\` 변경됨 — 이를 import하는 **모든 함수 재배포** 필요."
+            fi
+            if [ -z "$DEPLOYABLE" ] && [ -z "$SHARED" ]; then
+              echo "Edge function 변경 없음(또는 삭제만) — 배포 불필요."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
