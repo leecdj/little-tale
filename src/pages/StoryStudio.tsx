@@ -21,6 +21,8 @@ import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData } from "@/lib/bookTypes";
 import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
+import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, type ProgressPayload } from "@/lib/storyPersistence";
+import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -335,6 +337,9 @@ const StoryStudio = () => {
   const [consistencyChecks, setConsistencyChecks] = useState<ConsistencyChecks | null>(null);
   /** 요약 storyBible로 덮어써도 유지 — 캐릭터 Step2 시각 앵커(초상·화풍). 20p·미리보기 이미지 일관성에 사용 */
   const visualAnchorBibleRef = useRef<unknown>(location.state?.storyBible ?? null);
+  // Phase 2: DB write-through — 진행중 동화를 sessionStorage뿐 아니라 DB에도 영속화 (탭닫기/기기변경 복원용)
+  const dbStoryIdRef = useRef<string | null>(null);
+  const creatingDbRef = useRef(false);
 
   useEffect(() => {
     const vb = (location.state as { storyBible?: BookStoryBible } | undefined)?.storyBible;
@@ -1281,13 +1286,42 @@ const StoryStudio = () => {
     }
   };
 
+  // Phase 2: 현재 진행 상태를 DB 페이로드로 직렬화 (Q&A 구간 — pages/cover는 완성 시 별도)
+  const buildProgressPayload = (): ProgressPayload => ({
+    title: storyTitle || '새 이야기',
+    theme: storyTheme || '',
+    language: storyLanguage || 'ko',
+    characterData: (toEdgeCharacterPayload(character, customCharacter) ?? customCharacter ?? {}) as unknown as Json,
+    messages: messages as unknown as Json,
+    answers: answers as unknown as Json,
+    currentQuestion,
+    storyBible: (visualAnchorBibleRef.current ?? storyBible ?? null) as unknown as Json,
+  });
+
+  // Phase 2: DB write-through. 익명 프로필 없으면(헬퍼가 null 반환) no-op. fire-and-forget.
+  const saveProgressToDb = async () => {
+    if (!character) return;
+    if (!dbStoryIdRef.current && !creatingDbRef.current) {
+      creatingDbRef.current = true;
+      try {
+        dbStoryIdRef.current = await getOrCreateInProgressStory(buildProgressPayload());
+      } finally {
+        creatingDbRef.current = false;
+      }
+    }
+    if (dbStoryIdRef.current) {
+      await dbSaveProgress(dbStoryIdRef.current, buildProgressPayload());
+    }
+  };
+
   // Auto-save every answer
   useEffect(() => {
     if (messages.length > 1 && !isLoading) {
       const timeoutId = setTimeout(() => {
-        saveProgress();
+        saveProgress();          // sessionStorage/localStorage (기존)
+        void saveProgressToDb(); // DB write-through (Phase 2)
       }, 1000);
-      
+
       return () => clearTimeout(timeoutId);
     }
   }, [messages, currentQuestion, answers, isLoading]);
@@ -1560,7 +1594,12 @@ const StoryStudio = () => {
                   if (character) {
                     sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
                   }
-                  
+
+                  // Phase 2: DB에 완성 표시 (status=completed + 텍스트 페이지). 이미지/cover는 PreviewStory 단계라 범위 외(null).
+                  if (dbStoryIdRef.current) {
+                    void dbCompleteStory(dbStoryIdRef.current, finalTitle, storybook.pages as unknown as Json, null);
+                  }
+
                   toast({ title: "동화책 완성!", description: "멋진 20페이지 동화책이 만들어졌어요!" });
                   setTimeout(() => navigate("/story-studio/preview"), 2000);
                 } catch (error) {
@@ -1617,7 +1656,7 @@ const StoryStudio = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={saveProgress}
+              onClick={() => { saveProgress(); void saveProgressToDb(); }}
               className="h-9 w-9 p-0 rounded-xl"
             >
               <Save className="w-4 h-4" />
