@@ -23,60 +23,68 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { markInProgressPaid } from "@/lib/storyPersistence";
 
-// Each page must be a forwardRef component for react-pageflip
-const BookPage = forwardRef<HTMLDivElement, {
-  page: { number: number; content: string; imageUrl?: string; isGeneratingImage?: boolean };
-  totalPages: number;
+// react-pageflip 페이지는 forwardRef 필수.
+// Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
+const PAGE_SHELL =
+  "h-full relative overflow-hidden rounded-lg border border-black/[0.06] dark:border-white/[0.08] " +
+  "bg-gradient-to-br from-amber-50 via-white to-amber-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 " +
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
+
+/** 왼쪽 페이지 — 3:4 삽화가 세로 페이지를 꽉 채움 (object-cover, 프레임=이미지 비율이라 크롭 0·edge 통일) */
+const ImagePage = forwardRef<HTMLDivElement, {
+  page: { number: number; imageUrl?: string; isGeneratingImage?: boolean };
   isLocked?: boolean;
-}>(({ page, totalPages, isLocked }, ref) => (
+}>(({ page, isLocked }, ref) => (
   <div ref={ref} className="book-page h-full">
-    <div
-      className="h-full flex flex-col bg-gradient-to-br from-amber-50 via-white to-amber-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 relative overflow-hidden rounded-lg border border-black/[0.06] dark:border-white/[0.08]
-      shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]"
-    >
+    <div className={`${PAGE_SHELL} flex items-center justify-center p-2 sm:p-3`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
-
-      {/* 상단 ~60% 삽화 */}
-      <div className="flex-[6] min-h-0 flex flex-col justify-center px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
-        <div className="w-full h-full min-h-0 max-h-full rounded-md bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center overflow-hidden border border-muted-foreground/10 shadow-inner">
-          {isLocked ? (
-            <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground/60 py-12">
-              <Lock className="w-8 h-8" aria-hidden />
-              <p className="text-xs font-serif">결제 후 볼 수 있어요</p>
-            </div>
-          ) : page.isGeneratingImage ? (
-            <div className="relative w-full h-full">
-              <ImageGenLoader />
-            </div>
-          ) : page.imageUrl ? (
-            <img
-              src={page.imageUrl}
-              alt={`페이지 ${page.number} 삽화`}
-              className="w-full h-full object-contain"
-            />
-          ) : (
-            <p className="text-muted-foreground/45 text-2xl font-serif py-12">🎨</p>
-          )}
-        </div>
-      </div>
-
-      {/* 하단 ~40% 본문 (20px+) */}
-      <div className="flex-[4] min-h-0 flex flex-col justify-between px-3 sm:px-5 pb-2 pt-1">
-        <div className="flex-1 min-h-0 flex items-center justify-center overflow-y-auto">
-          <p className={`text-[20px] sm:text-[21px] leading-[1.7] text-foreground/90 font-serif text-center break-keep px-1${isLocked ? " blur-sm select-none" : ""}`}>
-            {page.content}
-          </p>
-        </div>
-        <div className="flex-shrink-0 text-center pt-2 pb-1">
-          <span className="text-[11px] sm:text-xs text-muted-foreground/55 font-serif tracking-wide">
-            {page.number} / {totalPages}
-          </span>
-        </div>
+      <div className="h-full aspect-[3/4] max-h-full max-w-full mx-auto rounded-md overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 border border-muted-foreground/10 shadow-inner flex items-center justify-center">
+        {isLocked ? (
+          <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/60 px-4 text-center">
+            <Lock className="w-10 h-10" aria-hidden />
+            <p className="text-sm font-serif">결제하면 볼 수 있어요</p>
+          </div>
+        ) : page.isGeneratingImage ? (
+          <div className="relative w-full h-full">
+            <ImageGenLoader />
+          </div>
+        ) : page.imageUrl ? (
+          <img
+            src={page.imageUrl}
+            alt={`페이지 ${page.number} 삽화`}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <p className="text-muted-foreground/45 text-3xl font-serif">🎨</p>
+        )}
       </div>
     </div>
   </div>
 ));
-BookPage.displayName = "BookPage";
+ImagePage.displayName = "ImagePage";
+
+/** 오른쪽 페이지 — 본문 글 (전체 페이지, 큰 글씨). 글은 무료라 잠금 없음 */
+const TextPage = forwardRef<HTMLDivElement, {
+  page: { number: number; content: string };
+  totalPages: number;
+}>(({ page, totalPages }, ref) => (
+  <div ref={ref} className="book-page h-full">
+    <div className={`${PAGE_SHELL} flex flex-col`}>
+      <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-gradient-to-l from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
+      <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto">
+        <p className="text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep">
+          {page.content}
+        </p>
+      </div>
+      <div className="flex-shrink-0 text-center pb-4">
+        <span className="text-[11px] sm:text-xs text-muted-foreground/55 font-serif tracking-wide">
+          {page.number} / {totalPages}
+        </span>
+      </div>
+    </div>
+  </div>
+));
+TextPage.displayName = "TextPage";
 
 function pickPortraitDataUrlFromPayload(payload: Record<string, unknown> | null | undefined): string | undefined {
   if (!payload) return undefined;
@@ -514,7 +522,8 @@ const PreviewStory = () => {
   const goToNext = () => flipBookRef.current?.pageFlip()?.flipNext();
 
   // Total pages = cover + story pages + back cover
-  const totalBookPages = storyPages.length + 2;
+  // 펼침 구조: 스토리 페이지당 그림+글 2장 + 표지 + 뒷표지
+  const totalBookPages = storyPages.length * 2 + 2;
 
   const [hasPaidDigital, setHasPaidDigital] = useState(
     () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
@@ -665,15 +674,19 @@ const PreviewStory = () => {
                   {/* Cover */}
                   <CoverPage title={storyTitle} author={authorName} />
 
-                  {/* Story Pages */}
-                  {storyPages.map((page) => (
-                    <BookPage
-                      key={page.number}
+                  {/* Story Pages — 펼침: 왼쪽 그림(ImagePage) + 오른쪽 글(TextPage) */}
+                  {storyPages.flatMap((page) => [
+                    <ImagePage
+                      key={`img-${page.number}`}
+                      page={page}
+                      isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
+                    />,
+                    <TextPage
+                      key={`txt-${page.number}`}
                       page={page}
                       totalPages={storyPages.length}
-                      isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
-                    />
-                  ))}
+                    />,
+                  ])}
 
                   {/* Back Cover */}
                   <BackCover title={storyTitle} />
@@ -697,7 +710,7 @@ const PreviewStory = () => {
                   ? "표지"
                   : currentPage >= totalBookPages - 1
                   ? "뒷표지"
-                  : `${currentPage} / ${storyPages.length} 페이지`}
+                  : `${Math.ceil(currentPage / 2)} / ${storyPages.length} 페이지`}
               </p>
               <Button
                 variant="outline"
