@@ -20,12 +20,19 @@ export function getQuestionCountForLevel(level: 'sprout' | 'strong'): number {
 export const STORYBOOK_PAGE_COUNT = 20;
 
 /**
- * 무료 질문 한도 — 이 수를 초과하면 결제 게이트(전환 후크)가 뜬다.
- * 미리보기는 한도 직전(FREE_QUESTION_LIMIT - 1)에 노출.
- * ⚠️ 반드시 두 레벨의 총 질문 수보다 작아야 함 (그래야 결제 유도가 성립 — 수익 누수 방지).
+ * ⚠️ Model C(Phase 3A~): 질문은 전부 무료 — 이 상수는 **질문 결제게이트로 미사용**.
+ *    결제는 PreviewStory(미리보기 후)에서. 아래 PREVIEW_AFTER_QUESTION(Q4 티저)만 유효.
+ *    (구 의미: 무료 질문 한도. 호환 위해 상수/가드는 보존.)
  */
 export const FREE_QUESTION_LIMIT = 5;
-export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1; // Q4 경계에서 미리보기
+export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1; // Q4 경계에서 채팅 내 미리보기 티저
+
+/**
+ * Model C: 무료로 일러스트를 노출하는 본문 페이지 수 (표지 = 1페이지 이미지 겸용).
+ * 이 수만큼 PreviewStory에서 즉시 생성, 나머지는 결제 후 생성.
+ * 비용: 무료 N장 ≈ $0.025~0.05 × N / 유저 (전환 투자).
+ */
+export const FREE_PREVIEW_PAGES = 2;
 
 // 개발 시 즉시 위반 검출 (Sprout/Strong 비대칭·수익누수 방지). STRONG > SPROUT이라 SPROUT만 검증.
 if (FREE_QUESTION_LIMIT >= SPROUT_QUESTION_COUNT) {
