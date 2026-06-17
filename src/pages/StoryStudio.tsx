@@ -1062,13 +1062,9 @@ const StoryStudio = () => {
           ? [...answers, { question: lastStoryQuestion.text, answer: textToSend }]
           : answers;
 
-      // Show payment prompt after 5th answer if not paid
-      if (nextQuestion > freeQuestionLimit && !hasPaid) {
-        setShowPaymentPrompt(true);
-        setIsLoading(false);
-        return;
-      }
-      
+      // Model C (Phase 3A): 질문은 전부 무료 — Q5 결제 게이트 제거. 결제는 PreviewStory(미리보기 후).
+      // (showPaymentPrompt 모달 JSX는 이제 트리거 안 됨 → 죽은 코드, 별도 cleanup 브랜치에서 제거)
+
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
         const finalWrapUpText = character
