@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText } from "lucide-react";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText, Lock } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
@@ -20,12 +20,15 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
+import { markInProgressPaid } from "@/lib/storyPersistence";
 
 // Each page must be a forwardRef component for react-pageflip
 const BookPage = forwardRef<HTMLDivElement, {
   page: { number: number; content: string; imageUrl?: string; isGeneratingImage?: boolean };
   totalPages: number;
-}>(({ page, totalPages }, ref) => (
+  isLocked?: boolean;
+}>(({ page, totalPages, isLocked }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div
       className="h-full flex flex-col bg-gradient-to-br from-amber-50 via-white to-amber-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 relative overflow-hidden rounded-lg border border-black/[0.06] dark:border-white/[0.08]
@@ -36,7 +39,12 @@ const BookPage = forwardRef<HTMLDivElement, {
       {/* 상단 ~60% 삽화 */}
       <div className="flex-[6] min-h-0 flex flex-col justify-center px-3 sm:px-4 pt-3 sm:pt-4 pb-2">
         <div className="w-full h-full min-h-0 max-h-full rounded-md bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center overflow-hidden border border-muted-foreground/10 shadow-inner">
-          {page.isGeneratingImage ? (
+          {isLocked ? (
+            <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground/60 py-12">
+              <Lock className="w-8 h-8" aria-hidden />
+              <p className="text-xs font-serif">결제 후 볼 수 있어요</p>
+            </div>
+          ) : page.isGeneratingImage ? (
             <div className="relative w-full h-full">
               <ImageGenLoader />
             </div>
@@ -55,7 +63,7 @@ const BookPage = forwardRef<HTMLDivElement, {
       {/* 하단 ~40% 본문 (20px+) */}
       <div className="flex-[4] min-h-0 flex flex-col justify-between px-3 sm:px-5 pb-2 pt-1">
         <div className="flex-1 min-h-0 flex items-center justify-center overflow-y-auto">
-          <p className="text-[20px] sm:text-[21px] leading-[1.7] text-foreground/90 font-serif text-center break-keep px-1">
+          <p className={`text-[20px] sm:text-[21px] leading-[1.7] text-foreground/90 font-serif text-center break-keep px-1${isLocked ? " blur-sm select-none" : ""}`}>
             {page.content}
           </p>
         </div>
@@ -198,6 +206,11 @@ const PreviewStory = () => {
   const [storyData, setStoryData] = useState<StoryCreationData | null>(null);
   /** 이미지 요청 시점에 React state(storyData)가 아직 비어 있을 수 있어, 파싱 직후 동기로 채움 */
   const storyPayloadRef = useRef<StoryCreationData | null>(null);
+  /** 최신 storyPages 스냅샷 — async 결제 핸들러가 stale closure 대신 최신 imageUrl을 읽도록 */
+  const storyPagesRef = useRef<StoryPageRow[]>([]);
+  /** 이미지 생성 single-flight 가드 — 마운트 무료생성 vs 결제후 전체생성 동시실행(중복·진행률오염) 방지 */
+  const genInFlightRef = useRef(false);
+  const genPendingRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -207,6 +220,10 @@ const PreviewStory = () => {
       imageRequestControllersRef.current = [];
     };
   }, []);
+
+  useEffect(() => {
+    storyPagesRef.current = storyPages;
+  }, [storyPages]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -247,7 +264,10 @@ const PreviewStory = () => {
           isGeneratingImage: false
         }));
         setStoryPages(pages);
-        generateAllImages(pages);
+        // Model C (Phase 3A): 무료 미리보기 페이지(표지+2p)만 즉시 생성. 나머지는 결제 후(handleInlinePay).
+        const hasPaidNow = sessionStorage.getItem("hasPaid") === "true";
+        const initialTargets = hasPaidNow ? pages : pages.slice(0, FREE_PREVIEW_PAGES);
+        generateAllImages(initialTargets);
       } catch (error) {
         console.error("Error loading storybook:", error);
         setStoryTitle("용의 비밀 정원");
@@ -340,6 +360,9 @@ const PreviewStory = () => {
   const generateAllImages = async (pages: StoryPageRow[]) => {
     const targets = pages.filter((p) => p.imagePrompt && !p.imageUrl);
     if (targets.length === 0) return;
+    // single-flight: 이미 생성 풀이 도는 중이면 끝난 뒤 최신 스냅샷으로 한 번 더 (중복/진행률오염 방지)
+    if (genInFlightRef.current) { genPendingRef.current = true; return; }
+    genInFlightRef.current = true;
 
     setImageGenStats({
       status: "running",
@@ -374,11 +397,13 @@ const PreviewStory = () => {
           try {
             const imageUrl = await fetchPageImageOnce(pageNumber, imagePrompt);
             if (!isMountedRef.current) return;
-            setStoryPages((prev) =>
-              prev.map((p) =>
+            setStoryPages((prev) => {
+              const next = prev.map((p) =>
                 p.number === pageNumber ? { ...p, imageUrl, isGeneratingImage: false } : p,
-              ),
-            );
+              );
+              storyPagesRef.current = next; // 동기 갱신 — single-flight rerun이 최신 imageUrl을 즉시 보도록
+              return next;
+            });
             succeeded += 1;
             setImageGenStats((prev) => ({
               ...prev,
@@ -408,7 +433,7 @@ const PreviewStory = () => {
       Array.from({ length: IMAGE_GEN_CONCURRENCY }, () => processNext()),
     );
 
-    if (!isMountedRef.current) return;
+    if (!isMountedRef.current) { genInFlightRef.current = false; return; }
 
     setImageGenStats((prev) => ({ ...prev, status: "done" }));
 
@@ -418,6 +443,13 @@ const PreviewStory = () => {
         description: `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 생성됐어요.`,
         variant: failed === targets.length ? "destructive" : "default",
       });
+    }
+
+    genInFlightRef.current = false;
+    // 생성 중 결제 등으로 추가 요청이 들어왔으면 최신 스냅샷(무료 imageUrl 반영)으로 나머지 생성
+    if (genPendingRef.current) {
+      genPendingRef.current = false;
+      void generateAllImages(storyPagesRef.current);
     }
   };
 
@@ -468,7 +500,11 @@ const PreviewStory = () => {
     }
   };
 
-  const handleSaveClick = () => setShowSaveModal(true);
+  // Model C: 무료 유저(미완성·잠금 책)는 저장 불가 — 결제 모달로 유도. PDF는 결제 후 이메일 발송.
+  const handleSaveClick = () => {
+    if (!hasPaidDigital) { setShowPayModal(true); return; }
+    setShowSaveModal(true);
+  };
 
   const handleFlip = useCallback((e: { data: number }) => {
     setCurrentPage(e.data);
@@ -494,6 +530,33 @@ const PreviewStory = () => {
       window.removeEventListener("focus", sync);
     };
   }, []);
+
+  // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
+  // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [payEmail, setPayEmail] = useState("");
+  const [payEmailError, setPayEmailError] = useState("");
+  const [isPaying, setIsPaying] = useState(false);
+
+  const handleInlinePay = async () => {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payEmail.trim());
+    if (!emailOk) {
+      setPayEmailError("올바른 이메일 주소를 입력해주세요");
+      return;
+    }
+    setPayEmailError("");
+    setIsPaying(true);
+    await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
+    sessionStorage.setItem("hasPaid", "true");
+    await markInProgressPaid();
+    setHasPaidDigital(true);
+    setIsPaying(false);
+    setShowPayModal(false);
+    toast({ title: "결제 완료! 🎉", description: "전체 동화책 삽화를 만들고 있어요." });
+    // 잠금 해제된 나머지 페이지 이미지 생성. 최신 스냅샷(storyPagesRef)으로 stale 방지 +
+    // 무료생성이 아직 진행 중이면 single-flight 가드가 끝난 뒤 자동 재실행.
+    generateAllImages(storyPagesRef.current);
+  };
 
   /** 펼침 너비 95vw·최대 1200px, 페이지 높이 ≥ 75vh (모바일은 한 장씩) */
   const [flipDims, setFlipDims] = useState(() => {
@@ -604,7 +667,12 @@ const PreviewStory = () => {
 
                   {/* Story Pages */}
                   {storyPages.map((page) => (
-                    <BookPage key={page.number} page={page} totalPages={storyPages.length} />
+                    <BookPage
+                      key={page.number}
+                      page={page}
+                      totalPages={storyPages.length}
+                      isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
+                    />
                   ))}
 
                   {/* Back Cover */}
@@ -718,7 +786,7 @@ const PreviewStory = () => {
                   ) : (
                     <>
                       <p className="text-xs text-muted-foreground mb-2">
-                        맞춤 삽화가 담긴 PDF · 결제 후 이메일로 링크 발송
+                        표지와 {FREE_PREVIEW_PAGES}페이지를 미리 봤어요 · 전체 {STORYBOOK_PAGE_COUNT}페이지 + PDF는 결제 후 완성돼요
                       </p>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                         <span className="flex items-center gap-1">
@@ -736,14 +804,10 @@ const PreviewStory = () => {
                 <div className="px-5 pb-5">
                   <Button
                     size="lg"
-                    onClick={() =>
-                      navigate("/checkout", {
-                        state: { selectedProduct: DIGITAL_STORY_PRODUCT },
-                      })
-                    }
+                    onClick={() => setShowPayModal(true)}
                     className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
                   >
-                    ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()} 주문하기
+                    ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하고 전체 보기
                   </Button>
                 </div>
               )}
@@ -822,6 +886,43 @@ const PreviewStory = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>취소</Button>
             <Button onClick={handleSaveChanges}>저장</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Inline Payment Dialog (Model C — mock, Toss는 Phase 3D) */}
+      <Dialog open={showPayModal} onOpenChange={(o) => { if (!isPaying) setShowPayModal(o); }}>
+        <DialogContent className="sm:max-w-[360px]">
+          <DialogHeader>
+            <DialogTitle>전체 동화책 받기</DialogTitle>
+            <DialogDescription>
+              전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성해요. PDF 링크를 보낼 이메일을 입력해주세요.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2 py-2">
+            <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(PDF 발송용)</span></Label>
+            <Input
+              id="pay-email"
+              type="email"
+              inputMode="email"
+              placeholder="example@email.com"
+              value={payEmail}
+              onChange={(e) => { setPayEmail(e.target.value); if (payEmailError) setPayEmailError(""); }}
+              className={payEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""}
+              maxLength={255}
+              autoComplete="email"
+            />
+            {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isPaying}>취소</Button>
+            <Button
+              onClick={handleInlinePay}
+              disabled={isPaying}
+              className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+            >
+              {isPaying ? "결제 처리 중..." : `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
