@@ -15,6 +15,8 @@ import OrderTracking from "./pages/OrderTracking";
 import BookShop from "./pages/BookShop";
 import GoodsShop from "./pages/GoodsShop";
 import MyLibrary from "./pages/MyLibrary";
+import Login from "./pages/Login";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,6 +38,8 @@ const App = () => (
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/my-library" element={<MyLibrary />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/story-studio/:id?" element={<StoryStudio />} />
             <Route path="/story-studio/preview" element={<PreviewStory />} />
