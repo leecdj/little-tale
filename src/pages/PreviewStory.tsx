@@ -22,6 +22,7 @@ import { toEdgeCharacterPayload, type StoryCreationData } from "@/lib/bookTypes"
 import { useIsMobile } from "@/hooks/use-mobile";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { markInProgressPaid } from "@/lib/storyPersistence";
+import { upgradeToEmailAccount } from "@/lib/auth";
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
@@ -544,6 +545,7 @@ const PreviewStory = () => {
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   const [showPayModal, setShowPayModal] = useState(false);
   const [payEmail, setPayEmail] = useState("");
+  const [payPassword, setPayPassword] = useState("");
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
 
@@ -553,8 +555,27 @@ const PreviewStory = () => {
       setPayEmailError("올바른 이메일 주소를 입력해주세요");
       return;
     }
+    if (payPassword.length < 6) {
+      setPayEmailError("비밀번호는 6자 이상이어야 해요");
+      return;
+    }
     setPayEmailError("");
     setIsPaying(true);
+
+    // Model C: 익명일 때만 정식 계정으로 업그레이드 (이미 로그인 상태면 스킵 — updateUser가 이메일변경이 돼버림).
+    // 이메일 중복 등 실패 시 mock 결제 전에 빠져나감.
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.is_anonymous) {
+      const up = await upgradeToEmailAccount(payEmail, payPassword);
+      if (!up.ok) {
+        setPayEmailError(/already|registered|exists/i.test(up.error || "")
+          ? "이미 가입된 이메일이에요. 로그인 후 결제해주세요."
+          : (up.error || "가입에 실패했어요"));
+        setIsPaying(false);
+        return;
+      }
+    }
+
     await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
     sessionStorage.setItem("hasPaid", "true");
     await markInProgressPaid();
@@ -909,11 +930,11 @@ const PreviewStory = () => {
           <DialogHeader>
             <DialogTitle>전체 동화책 받기</DialogTitle>
             <DialogDescription>
-              전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성해요. PDF 링크를 보낼 이메일을 입력해주세요.
+              전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성하고, <strong>내 책장에 저장</strong>하기 위해 계정을 만들어요.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2 py-2">
-            <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(PDF 발송용)</span></Label>
+            <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(PDF 발송 + 로그인용)</span></Label>
             <Input
               id="pay-email"
               type="email"
@@ -925,7 +946,22 @@ const PreviewStory = () => {
               maxLength={255}
               autoComplete="email"
             />
+            <Label htmlFor="pay-password" className="mt-1">비밀번호 <span className="text-xs text-muted-foreground">(6자 이상)</span></Label>
+            <Input
+              id="pay-password"
+              type="password"
+              placeholder="내 책장 로그인용 비밀번호"
+              value={payPassword}
+              onChange={(e) => { setPayPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
+              autoComplete="new-password"
+            />
             {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
+            <button
+              onClick={() => navigate("/login")}
+              className="text-xs text-muted-foreground hover:text-foreground text-left mt-0.5"
+            >
+              이미 계정이 있으세요? 로그인 후 결제하기
+            </button>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isPaying}>취소</Button>
