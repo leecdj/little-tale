@@ -104,6 +104,7 @@ serve(async (req) => {
     // Get tool definition
     const toolDefinition = getStorybookToolDefinition(effectiveLanguage as BookLanguage);
 
+    const genStart = Date.now();
     const response = await fetchWithRetry(
       "https://api.openai.com/v1/chat/completions",
       {
@@ -112,7 +113,10 @@ serve(async (req) => {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${OPENAI_API_KEY}`,
         },
-        timeoutMs: 60_000,
+        // 20p 생성은 보통 60s+ 걸린다. 시도당 60s면 매번 중간에 abort되고 maxRetries 기본값(2)으로
+        // 3번 다 잘려 영영 성공 못 하고 ~180s 폭주 → 504. 단일 시도에 충분한 시간 + retry 폭주 제거.
+        timeoutMs: 110_000,
+        maxRetries: 0,
         body: JSON.stringify({
           model: "gpt-4o",
           messages: [
@@ -131,6 +135,7 @@ serve(async (req) => {
         }),
       }
     );
+    console.log(`[timing] 본생성 fetch ${Date.now() - genStart}ms (status ${response.status})`);
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -232,11 +237,12 @@ serve(async (req) => {
             `JSON만 출력: {"pages":[{"pageNumber":N,"storyText":"..."}]}`;
           const repairUser = buildRepairInstructions(targets);
 
+          const repairStart = Date.now();
           const repairResp = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${OPENAI_API_KEY}` },
-            timeoutMs: 45_000,
-            maxRetries: 1, // best-effort: 실패/지연 시 원본 출고. 서버 시간 폭주 방지(전체 timeout 안에 들어오게)
+            timeoutMs: 30_000,
+            maxRetries: 0, // best-effort: 실패/지연 시 원본 출고. 본생성 110s + repair 30s < 150s 한도 안에
             body: JSON.stringify({
               model: "gpt-4o",
               messages: [
@@ -247,6 +253,7 @@ serve(async (req) => {
               temperature: 0.7,
             }),
           });
+          console.log(`[timing] repair fetch ${Date.now() - repairStart}ms (status ${repairResp.status})`);
 
           if (repairResp.ok) {
             const repairData = await repairResp.json();
