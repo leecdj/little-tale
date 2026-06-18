@@ -1,41 +1,23 @@
 import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-
-const CHILD_PROFILE_KEY = 'anon_child_profile_id';
+import { ensureChildProfileForCurrentUser } from '@/lib/auth';
 
 export function useAnonAuth() {
   useEffect(() => {
     const ensureSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
 
-      let userId: string;
-      if (session) {
-        userId = session.user.id;
-      } else {
-        const { data, error } = await supabase.auth.signInAnonymously();
-        if (error || !data.user) {
+      if (!session) {
+        const { error } = await supabase.auth.signInAnonymously();
+        if (error) {
           console.error('Anonymous sign-in failed:', error);
           return;
         }
-        userId = data.user.id;
       }
 
-      // 이미 child_profile이 있으면 스킵
-      if (localStorage.getItem(CHILD_PROFILE_KEY)) return;
-
-      // 익명 사용자용 기본 child_profile 생성
-      const { data: profile, error } = await supabase
-        .from('child_profiles')
-        .insert({ parent_id: userId, name: '내 아이' })
-        .select('id')
-        .single();
-
-      if (error) {
-        console.error('Failed to create child profile:', error);
-        return;
-      }
-
-      localStorage.setItem(CHILD_PROFILE_KEY, profile.id);
+      // 익명이든 정식이든 현재 user의 child_profile을 조회→없으면 생성, localStorage 적재.
+      // (로그인 유저가 새 브라우저에서 child_profile을 잘못 새로 만드는 것 방지 — Phase 3B-1)
+      await ensureChildProfileForCurrentUser();
     };
 
     ensureSession();
