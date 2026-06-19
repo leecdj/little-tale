@@ -1614,6 +1614,10 @@ const StoryStudio = () => {
                   // Phase 2: DB에 완성 표시 (status=completed + 텍스트 페이지). 이미지/cover는 PreviewStory 단계라 범위 외(null).
                   if (dbStoryIdRef.current) {
                     void dbCompleteStory(dbStoryIdRef.current, finalTitle, storybook.pages as unknown as Json, null);
+                    // Phase 3C: PreviewStory가 이 완성 row에 이미지 URL을 영속화하도록 id 전달
+                    sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
+                  } else {
+                    sessionStorage.removeItem('dbStoryId');
                   }
 
                   toast({ title: "동화책 완성!", description: "멋진 20페이지 동화책이 만들어졌어요!" });

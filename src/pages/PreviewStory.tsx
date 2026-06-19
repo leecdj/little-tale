@@ -3,7 +3,7 @@ import { Progress } from "@/components/ui/progress";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText, Lock } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import HTMLFlipBook from "react-pageflip";
@@ -24,6 +24,8 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { markInProgressPaid } from "@/lib/storyPersistence";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { useAuth } from "@/hooks/useAuth";
+import { uploadStoryImage } from "@/lib/uploadStoryImage";
+import type { Json } from "@/integrations/supabase/types";
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
@@ -192,6 +194,7 @@ type StoryPageRow = {
 
 const PreviewStory = () => {
   const navigate = useNavigate();
+  const { id: routeStoryId } = useParams();
   const { toast } = useToast();
   const isMobile = useIsMobile();
   // react-pageflip has incomplete type definitions — minimal interface for the methods we use
@@ -222,6 +225,9 @@ const PreviewStory = () => {
   /** 이미지 생성 single-flight 가드 — 마운트 무료생성 vs 결제후 전체생성 동시실행(중복·진행률오염) 방지 */
   const genInFlightRef = useRef(false);
   const genPendingRef = useRef(false);
+  /** Phase 3C: 영속화한 페이지 번호 (중복 업로드 방지) + 직렬화 가드 */
+  const persistedRef = useRef<Set<number>>(new Set());
+  const persistingRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -238,7 +244,24 @@ const PreviewStory = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    
+
+    // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
+    if (routeStoryId && routeStoryId !== 'current') {
+      supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data }) => {
+        if (!data) return;
+        const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imageUrl?: string | null }> | null) || [];
+        setStoryTitle((data.final_title as string | null) || (data.title as string | null) || '나만의 동화책');
+        setStoryPages(dbPages.map((p) => ({
+          number: p.pageNumber,
+          content: p.content,
+          imageUrl: p.imageUrl || undefined,
+          isGeneratingImage: false,
+        })));
+        setHasPaidDigital(true); // 저장된 완성책 = 결제완료본 (잠금 해제, 재생성 effect도 base64 없으니 미발동)
+      });
+      return;
+    }
+
     const storedStorybook = sessionStorage.getItem('generatedStorybook');
     const storedCharacter = sessionStorage.getItem('selectedCharacter');
     const storedStoryData = sessionStorage.getItem('storyCreationData');
@@ -604,6 +627,65 @@ const PreviewStory = () => {
     generateAllImages(storyPagesRef.current);
   };
 
+  // Phase 3C: 완성 DB row에 현재 pages(URL) 동기화 (incremental — 업로드된 만큼 반영, 떠나도 보존)
+  const syncPagesToDb = async (storyId: string) => {
+    const pages = storyPagesRef.current.map((p) => ({
+      pageNumber: p.number,
+      content: p.content,
+      imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
+    }));
+    const coverUrl = pages[0]?.imageUrl ?? null;
+    const { error } = await supabase
+      .from("stories")
+      .update({ pages: pages as unknown as Json, cover_image_url: coverUrl, status: "completed" })
+      .eq("id", storyId);
+    if (error) console.error("syncPagesToDb failed", error);
+  };
+
+  // Phase 3C: 결제 후, base64 페이지가 생기는 족족 Storage 업로드 → URL 치환 → DB sync.
+  // 완성된 페이지는 즉시 영속화되어, 떠나도 재생성되지 않는다.
+  useEffect(() => {
+    if (!hasPaidDigital || persistingRef.current) return;
+    const storyId = sessionStorage.getItem("dbStoryId");
+    if (!storyId) return;
+    const hasPending = storyPagesRef.current.some(
+      (p) => p.imageUrl?.startsWith("data:") && !persistedRef.current.has(p.number),
+    );
+    if (!hasPending) return;
+
+    persistingRef.current = true;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        // 업로드 중 새로 생성된 base64 페이지까지 흡수 (trailing 누락 방지).
+        // 업로드 실패 시 while 중단 → 다음 이미지 도착(effect 재트리거)에 재시도 (무한루프 방지).
+        while (isMountedRef.current) {
+          const pending = storyPagesRef.current.filter(
+            (p) => p.imageUrl?.startsWith("data:") && !persistedRef.current.has(p.number),
+          );
+          if (pending.length === 0) break;
+          let failed = false;
+          for (const p of pending) {
+            if (!isMountedRef.current) break;
+            const r = await uploadStoryImage(p.imageUrl!, user.id, storyId, p.number);
+            if (r.ok) {
+              persistedRef.current.add(p.number);
+              setStoryPages((prev) =>
+                prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg)),
+              );
+            } else {
+              failed = true;
+              break;
+            }
+          }
+          await syncPagesToDb(storyId);
+          if (failed) break;
+        }
+      }
+      persistingRef.current = false;
+    })();
+  }, [storyPages, hasPaidDigital]);
+
   /** 펼침 너비 95vw·최대 1200px, 페이지 높이 ≥ 75vh (모바일은 한 장씩) */
   const [flipDims, setFlipDims] = useState(() => {
     if (typeof window === "undefined") return { pageW: 400, pageH: 560 };
@@ -654,9 +736,7 @@ const PreviewStory = () => {
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={handleSaveClick}>
-              <Save className="w-4 h-4" />
-            </Button>
+            {/* Phase 3C: 수동 저장 버튼 제거 — 결제 후 자동 영속화(incremental). handleSaveClick/handleSaveToDatabase/저장 다이얼로그는 dead(별도 cleanup) */}
           </div>
         </div>
       </header>

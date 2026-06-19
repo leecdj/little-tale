@@ -9,6 +9,7 @@ import { TopNav } from '@/components/TopNav';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
+import { supabase } from '@/integrations/supabase/client';
 import { GUIDED_STORY_QUESTION_COUNT } from '@/lib/storyConstants';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -30,25 +31,28 @@ const MyLibrary = () => {
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
 
   useEffect(() => {
-    loadStories();
+    void loadStories();
   }, []);
 
-  const loadStories = () => {
+  const loadStories = async () => {
     const saved = getSavedStories();
     setStories(saved);
 
-    // Check for completed storybooks in sessionStorage
-    const storedStorybook = sessionStorage.getItem('generatedStorybook');
-    if (storedStorybook) {
-      try {
-        const book = JSON.parse(storedStorybook);
-        setCompletedStorybooks([{
-          id: 'current',
-          title: book.title || '나만의 동화책',
-          pages: book.pages?.length || 0,
-          createdAt: Date.now(),
-        }]);
-      } catch { /* ignore */ }
+    // Phase 3C: 완성책을 DB에서 조회 (계정 책장 — 저장된 이미지 URL 포함)
+    const profileId = localStorage.getItem('anon_child_profile_id');
+    if (profileId) {
+      const { data } = await supabase
+        .from('stories')
+        .select('id, final_title, title, pages, cover_image_url, last_saved_at')
+        .eq('child_profile_id', profileId)
+        .eq('status', 'completed')
+        .order('last_saved_at', { ascending: false });
+      setCompletedStorybooks((data || []).map((s) => ({
+        id: s.id,
+        title: s.final_title || s.title || '나만의 동화책',
+        pages: Array.isArray(s.pages) ? (s.pages as unknown[]).length : 0,
+        coverUrl: s.cover_image_url,
+      })));
     }
   };
 
@@ -266,7 +270,7 @@ const MyLibrary = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => navigate('/preview/current')}
+                        onClick={() => navigate(`/preview/${book.id}`)}
                         className="h-9 rounded-xl gap-1.5"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
