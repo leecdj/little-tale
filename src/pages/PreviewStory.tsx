@@ -23,6 +23,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { markInProgressPaid } from "@/lib/storyPersistence";
 import { upgradeToEmailAccount } from "@/lib/auth";
+import { useAuth } from "@/hooks/useAuth";
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
@@ -37,9 +38,10 @@ const ImagePage = forwardRef<HTMLDivElement, {
   isLocked?: boolean;
 }>(({ page, isLocked }, ref) => (
   <div ref={ref} className="book-page h-full">
-    <div className={`${PAGE_SHELL} flex items-center justify-center p-2 sm:p-3`}>
-      <div className="absolute left-0 top-0 bottom-0 w-2.5 bg-gradient-to-r from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
-      <div className="h-full aspect-[3/4] max-h-full max-w-full mx-auto rounded-md overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 border border-muted-foreground/10 shadow-inner flex items-center justify-center">
+    <div className={`${PAGE_SHELL} flex items-center justify-center overflow-hidden`}>
+      <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
+      {/* 페이지를 꽉 채움 — 3:4 이미지를 페이지 비율로 object-cover (상/하단 약간 크롭) */}
+      <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
           <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/60 px-4 text-center">
             <Lock className="w-10 h-10" aria-hidden />
@@ -543,9 +545,12 @@ const PreviewStory = () => {
 
   // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
+  const { isAnonymous } = useAuth();
   const [showPayModal, setShowPayModal] = useState(false);
   const [payEmail, setPayEmail] = useState("");
   const [payPassword, setPayPassword] = useState("");
+  const [payPasswordConfirm, setPayPasswordConfirm] = useState("");
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
 
@@ -555,9 +560,20 @@ const PreviewStory = () => {
       setPayEmailError("올바른 이메일 주소를 입력해주세요");
       return;
     }
-    if (payPassword.length < 6) {
-      setPayEmailError("비밀번호는 6자 이상이어야 해요");
-      return;
+    // 익명(=가입) 시에만 비번/약관 검증. 이미 로그인 상태면 결제만.
+    if (isAnonymous) {
+      if (payPassword.length < 6) {
+        setPayEmailError("비밀번호는 6자 이상이어야 해요");
+        return;
+      }
+      if (payPassword !== payPasswordConfirm) {
+        setPayEmailError("비밀번호가 일치하지 않아요");
+        return;
+      }
+      if (!agreedTerms) {
+        setPayEmailError("약관에 동의해주세요");
+        return;
+      }
     }
     setPayEmailError("");
     setIsPaying(true);
@@ -946,22 +962,46 @@ const PreviewStory = () => {
               maxLength={255}
               autoComplete="email"
             />
-            <Label htmlFor="pay-password" className="mt-1">비밀번호 <span className="text-xs text-muted-foreground">(6자 이상)</span></Label>
-            <Input
-              id="pay-password"
-              type="password"
-              placeholder="내 책장 로그인용 비밀번호"
-              value={payPassword}
-              onChange={(e) => { setPayPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
-              autoComplete="new-password"
-            />
+            {isAnonymous && (
+              <>
+                <Label htmlFor="pay-password" className="mt-1">비밀번호 <span className="text-xs text-muted-foreground">(6자 이상)</span></Label>
+                <Input
+                  id="pay-password"
+                  type="password"
+                  placeholder="내 책장 로그인용 비밀번호"
+                  value={payPassword}
+                  onChange={(e) => { setPayPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
+                  autoComplete="new-password"
+                />
+                <Input
+                  id="pay-password-confirm"
+                  type="password"
+                  placeholder="비밀번호 확인"
+                  value={payPasswordConfirm}
+                  onChange={(e) => { setPayPasswordConfirm(e.target.value); if (payEmailError) setPayEmailError(""); }}
+                  autoComplete="new-password"
+                  className="mt-1.5"
+                />
+                <label className="flex items-start gap-2 mt-2 text-xs text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={agreedTerms}
+                    onChange={(e) => { setAgreedTerms(e.target.checked); if (payEmailError) setPayEmailError(""); }}
+                    className="mt-0.5"
+                  />
+                  <span>이용약관 및 개인정보 처리방침에 동의합니다.</span>
+                </label>
+              </>
+            )}
             {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
-            <button
-              onClick={() => navigate("/login")}
-              className="text-xs text-muted-foreground hover:text-foreground text-left mt-0.5"
-            >
-              이미 계정이 있으세요? 로그인 후 결제하기
-            </button>
+            {isAnonymous && (
+              <button
+                onClick={() => navigate("/login")}
+                className="text-xs text-muted-foreground hover:text-foreground text-left mt-0.5"
+              >
+                이미 계정이 있으세요? 로그인 후 결제하기
+              </button>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isPaying}>취소</Button>
