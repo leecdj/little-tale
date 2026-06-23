@@ -205,8 +205,6 @@ const PreviewStory = () => {
 
   const [currentPage, setCurrentPage] = useState(0);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [showSaveModal, setShowSaveModal] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
   const [authorName, setAuthorName] = useState("어린 작가");
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>([]);
@@ -527,43 +525,6 @@ const PreviewStory = () => {
     setIsEditDialogOpen(false);
   };
 
-  const handleSaveToDatabase = async () => {
-    const profileId = localStorage.getItem('anon_child_profile_id');
-    if (!storyData || !profileId) {
-      toast({ title: "저장 실패", description: "필요한 데이터가 없습니다.", variant: "destructive" });
-      return;
-    }
-    setIsSaving(true);
-    try {
-      const { error } = await supabase.from('stories').insert({
-        child_profile_id: profileId,
-        title: storyTitle,
-        theme: storyData.theme || '',
-        language: storyData.language || 'ko',
-        character_data: storyData.character || {},
-        messages: storyData.messages || [],
-        answers: storyData.answers || [],
-        current_question: storyData.currentQuestion || 30,
-        status: 'completed',
-        cover_image_url: storyPages[0]?.imageUrl || null,
-      });
-      if (error) throw error;
-      toast({ title: "✨ 동화책이 저장되었습니다!", description: "내 서재에서 언제든지 다시 볼 수 있어요." });
-      setShowSaveModal(false);
-      setTimeout(() => navigate('/my-library'), 1500);
-    } catch (error) {
-      console.error("Error saving story:", error);
-      toast({ title: "저장 실패", description: "다시 시도해주세요.", variant: "destructive" });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Model C: 무료 유저(미완성·잠금 책)는 저장 불가 — 결제 모달로 유도. PDF는 결제 후 이메일 발송.
-  const handleSaveClick = () => {
-    if (!hasPaidDigital) { setShowPayModal(true); return; }
-    setShowSaveModal(true);
-  };
 
   const handleFlip = useCallback((e: { data: number }) => {
     setCurrentPage(e.data);
@@ -767,7 +728,6 @@ const PreviewStory = () => {
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
-            {/* Phase 3C: 수동 저장 버튼 제거 — 결제 후 자동 영속화(incremental). handleSaveClick/handleSaveToDatabase/저장 다이얼로그는 dead(별도 cleanup) */}
           </div>
         </div>
       </header>
@@ -1019,24 +979,6 @@ const PreviewStory = () => {
             </div>
           </div>
       </main>
-
-      {/* Save to Library Dialog */}
-      <Dialog open={showSaveModal} onOpenChange={setShowSaveModal}>
-        <DialogContent className="sm:max-w-[360px]">
-          <DialogHeader>
-            <DialogTitle>내 서재에 저장할까요?</DialogTitle>
-            <DialogDescription>
-              "{storyTitle}" 동화책을 내 서재에 저장합니다. 언제든지 다시 볼 수 있어요.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSaveModal(false)}>취소</Button>
-            <Button onClick={handleSaveToDatabase} disabled={isSaving}>
-              {isSaving ? "저장 중..." : "저장하기"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
