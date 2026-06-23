@@ -6,13 +6,11 @@ import {
   Send,
   Save,
   BookOpen,
-  CheckCircle2,
   Lightbulb,
   Loader2,
   ImageIcon,
   MessageCircle,
 } from "lucide-react";
-import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import * as React from "react";
@@ -90,16 +88,6 @@ function pickCharacterPortraitDataUrl(
   const av = customCharacter?.avatarImageUrl;
   if (typeof av === "string" && av.startsWith("data:")) return av;
   return undefined;
-}
-
-/** 결제 직전 sessionStorage용 — data URL 등으로 setItem/JSON 실패 방지 */
-function jsonStringifyStoryInProgressForSession(value: unknown): string {
-  return JSON.stringify(value, (_key, v) => {
-    if (typeof v === "string" && v.startsWith("data:") && v.length > 24_000) {
-      return "[stripped-data-url]";
-    }
-    return v;
-  });
 }
 
 // Convert custom Character to BuiltInCharacter format
@@ -354,12 +342,7 @@ const StoryStudio = () => {
   /** Q3 답 후 미리보기만 보여주고, 선택 뒤 story-questions(Q4) 호출에 쓸 컨텍스트 */
   const pendingQ4AfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
-  const [showPaymentPrompt, setShowPaymentPrompt] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
-
-  useEffect(() => {
-    if (hasPaid && showPaymentPrompt) setShowPaymentPrompt(false);
-  }, [hasPaid, showPaymentPrompt]);
 
   /** story-hints 백그라운드 결과(0 또는 2개). 직접입력 왼쪽 전구로만 펼쳐서 사용 */
   const [branchHintOptions, setBranchHintOptions] = useState<string[]>([]);
@@ -1063,7 +1046,6 @@ const StoryStudio = () => {
           : answers;
 
       // Model C (Phase 3A): 질문은 전부 무료 — Q5 결제 게이트 제거. 결제는 PreviewStory(미리보기 후).
-      // (showPaymentPrompt 모달 JSX는 이제 트리거 안 됨 → 죽은 코드, 별도 cleanup 브랜치에서 제거)
 
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
@@ -1262,7 +1244,6 @@ const StoryStudio = () => {
   const showBranchHintBulb =
     !isLoading &&
     !showTitleSelection &&
-    !showPaymentPrompt &&
     currentQuestion <= totalQuestions;
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -1361,137 +1342,6 @@ const StoryStudio = () => {
 
   return (
     <>
-
-      {/* Payment Prompt Modal */}
-      <Dialog open={showPaymentPrompt} onOpenChange={setShowPaymentPrompt}>
-        <DialogContent className="max-w-sm mx-4 rounded-2xl p-0 overflow-hidden">
-          <div className="bg-gradient-to-br from-primary/15 via-muted/30 to-peach/10 px-6 pt-6 pb-3 flex justify-center">
-            <div className="w-28 h-28 rounded-2xl bg-card border border-border/50 shadow-sm flex items-center justify-center">
-              <BookOpen className="w-14 h-14 text-primary" aria-hidden />
-            </div>
-          </div>
-
-          <div className="px-6 pb-6 space-y-4">
-            <div className="text-center">
-              <DialogHeader className="space-y-1.5">
-                <DialogTitle className="text-lg font-bold text-foreground">
-                  디지털 동화책(PDF)으로 계속 만들기
-                </DialogTitle>
-                <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
-                  5단계까지 만든 이야기는 그대로 두고, 결제 후 바로 이어서 질문이 계속돼요. 완성되면 내 책장에 저장돼요.
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-
-            <div className="rounded-xl border border-border/40 bg-muted/20 px-3 py-3">
-              <p className="text-sm font-semibold text-foreground mb-2">{DIGITAL_STORY_PRODUCT.name}</p>
-              <p className="text-xs text-muted-foreground leading-relaxed">{DIGITAL_STORY_PRODUCT.description}</p>
-              <p className="text-lg font-bold text-primary mt-2">₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}</p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {[
-                { label: "PDF 파일", detail: "고해상도 다운로드" },
-                { label: "맞춤 삽화", detail: "이야기별 일러스트" },
-                { label: "내 책장 저장", detail: "언제든 다시 보기" },
-                { label: "약 20페이지", detail: "풀컬러 디지털북" },
-              ].map((spec, i) => (
-                <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/30 border border-border/20">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-secondary flex-shrink-0" />
-                  <div>
-                    <span className="font-semibold text-foreground block">{spec.label}</span>
-                    <span className="text-muted-foreground text-[11px]">{spec.detail}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <DialogFooter className="flex flex-col gap-2 sm:flex-col pt-1">
-              {hasPaid ? (
-                <>
-                  <p className="text-sm text-center text-muted-foreground leading-relaxed px-1">
-                    이미 결제가 완료되었어요. 완성된 동화책은 내 책장에 저장돼 언제든 다시 볼 수 있어요.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    className="w-full font-semibold"
-                    onClick={() => setShowPaymentPrompt(false)}
-                  >
-                    확인
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      const selectedProduct = DIGITAL_STORY_PRODUCT;
-                      const slimBible = slimStoryBibleForPreviewApi(storyBible);
-                      const payload = {
-                        character: customCharacter
-                          ? {
-                              ...customCharacter,
-                              avatarImageUrl:
-                                typeof customCharacter.avatarImageUrl === "string" &&
-                                customCharacter.avatarImageUrl.startsWith("data:") &&
-                                customCharacter.avatarImageUrl.length > 24_000
-                                  ? undefined
-                                  : customCharacter.avatarImageUrl,
-                            }
-                          : undefined,
-                        storyTitle,
-                        storyTheme,
-                        storyLanguage,
-                        storyLevel,
-                        messages,
-                        currentQuestion,
-                        answers,
-                        storyBible: slimBible ?? storyBible ?? null,
-                      };
-                      try {
-                        sessionStorage.setItem(
-                          "storyInProgress",
-                          jsonStringifyStoryInProgressForSession(payload),
-                        );
-                      } catch (e) {
-                        console.error("storyInProgress sessionStorage:", e);
-                        toast({
-                          title: "저장에 실패했어요",
-                          description:
-                            "브라우저 저장 공간이 부족할 수 있어요. 다른 탭을 닫고 다시 눌러 주세요.",
-                          variant: "destructive",
-                        });
-                        return;
-                      }
-                      navigate("/checkout", {
-                        state: {
-                          storyContext: {
-                            character: customCharacter,
-                            title: storyTitle,
-                            theme: storyTheme,
-                            language: storyLanguage,
-                            level: storyLevel,
-                          },
-                          selectedProduct,
-                        },
-                      });
-                    }}
-                    size="lg"
-                    className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
-                  >
-                    {`₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
-                  </Button>
-                  <p className="text-[11px] text-center text-muted-foreground">
-                    결제 후 이야기를 이어서 완성할 수 있어요
-                  </p>
-                </>
-              )}
-            </DialogFooter>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
