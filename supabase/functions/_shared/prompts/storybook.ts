@@ -183,55 +183,5 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
 
 export { LEVEL_SPECS } from "./core.ts";
 
-// CharacterInfo is an alias for MainCharacter
-export type CharacterInfo = MainCharacter;
-
-// StoryContext for backward compatibility
-export interface StoryContext {
-  character: MainCharacter;
-  conversations: string;
-  chatSummary: string;
-  finalTitle: string;
-  theme: string;
-  language: string;
-  factPack?: {
-    mustInclude?: string[];
-    conflictSeed?: string;
-    magicRule?: string;
-  };
-  storyBible?: {
-    visualAnchor?: string;
-    characterBlock?: string;
-    consistencyRules?: string;
-  };
-}
-
-// Alias for backward compatibility
-export function getLevelSpec(level: 'sprout' | 'strong') {
-  return LEVEL_SPECS[level];
-}
-
-export function buildCharacterBlock(character: MainCharacter): string {
-  const appearance = character.appearance || {};
-  return `
-[캐릭터 정보]
-이름: ${character.name}
-종류: ${character.type || '어린이'}
-성격: ${character.traits?.join(', ') || character.personality || ''}
-특별한 능력: ${character.ability || '없음'}
-꿈/목표: ${character.dream || ''}
-
-[외형 - 모든 이미지에서 일관되게]
-나이: ${appearance.age || '6-8세'}
-머리: ${appearance.hair || ''}
-눈: ${appearance.eyes || ''}
-옷: ${appearance.clothing || ''}
-체형: ${appearance.height || ''}
-특징: ${appearance.specialFeature || ''}
-`.trim();
-}
-
-// Build prompt function (backward compatibility)
-export function buildStorybookPrompt(context: StorybookPromptContext): string {
-  return buildStorybookSystemPrompt(context);
-}
+// (Sprint 2.5 잔류 legacy 5심볼 제거: CharacterInfo·StoryContext·getLevelSpec·
+//  buildCharacterBlock·buildStorybookPrompt — import 0건 확인 후 cleanup. chore/dead-code-cleanup)
