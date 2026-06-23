@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText, Lock } from "lucide-react";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText, Lock, BookOpen } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
@@ -881,6 +881,11 @@ const PreviewStory = () => {
                       </>
                     )}
                   </p>
+                  {imageGenStats.status === "running" && hasPaidDigital && (
+                    <p className="text-[11px] text-center text-muted-foreground/70">
+                      완성되면 내 책장에 자동 저장돼요 — 잠시 기다려 주세요
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -894,6 +899,25 @@ const PreviewStory = () => {
 
           {/* Completion Section */}
           <div className="mt-10 space-y-5">
+            {/* Phase 3C/B: 결제+생성 완료 시 — 단일 primary CTA로 책장 유도 (리서치: 완료화면 단일 CTA) */}
+            {hasPaidDigital && imageGenStats.status === "done" && (
+              <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
+                <h3 className="font-bold text-foreground text-base">
+                  🎉 {storyTitle} 완성!
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
+                </p>
+                <Button
+                  size="lg"
+                  onClick={() => navigate("/my-library")}
+                  className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+                >
+                  <BookOpen className="w-4 h-4 mr-1.5" />
+                  내 책장에서 보기
+                </Button>
+              </div>
+            )}
             {/* Digital PDF — 결제 완료 시 재결제 버튼 대신 이메일 안내 */}
             <div className="bg-card rounded-xl border border-border/60 overflow-hidden">
               <div className="flex items-center gap-4 p-5">
