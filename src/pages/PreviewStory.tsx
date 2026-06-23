@@ -180,9 +180,10 @@ const BackCover = forwardRef<HTMLDivElement, { title: string }>(
 BackCover.displayName = "BackCover";
 
 const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemini rate limit 안에서 속도↑)
-/** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값) */
-const IMAGE_GEN_MAX_RETRIES = 2;
-const IMAGE_RETRY_DELAY_MS = 400;
+/** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값). Gemini 503 과부하 대비 여유 */
+const IMAGE_GEN_MAX_RETRIES = 3;
+/** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
+const IMAGE_RETRY_DELAY_MS = 800;
 
 type StoryPageRow = {
   number: number;
@@ -228,6 +229,8 @@ const PreviewStory = () => {
   /** Phase 3C: 영속화한 페이지 번호 (중복 업로드 방지) + 직렬화 가드 */
   const persistedRef = useRef<Set<number>>(new Set());
   const persistingRef = useRef(false);
+  /** 실패 페이지 지연 재시도 횟수 제한 (일시 과부하 회복용, 무한루프 방지) */
+  const retryPassRef = useRef(0);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -249,15 +252,30 @@ const PreviewStory = () => {
     if (routeStoryId && routeStoryId !== 'current') {
       supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data }) => {
         if (!data) return;
-        const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imageUrl?: string | null }> | null) || [];
+        const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imagePrompt?: string | null; imageUrl?: string | null }> | null) || [];
         setStoryTitle((data.final_title as string | null) || (data.title as string | null) || '나만의 동화책');
-        setStoryPages(dbPages.map((p) => ({
+        // self-heal용 앵커 복원 (DB의 character_data + story_bible) — 누락 페이지 재생성 시 같은 캐릭터로
+        storyPayloadRef.current = {
+          character: data.character_data,
+          theme: data.theme,
+          language: data.language,
+          storyBible: data.story_bible,
+          visualAnchorBible: data.story_bible,
+        } as unknown as StoryCreationData;
+        const loaded = dbPages.map((p) => ({
           number: p.pageNumber,
           content: p.content,
+          imagePrompt: p.imagePrompt || undefined,
           imageUrl: p.imageUrl || undefined,
           isGeneratingImage: false,
-        })));
-        setHasPaidDigital(true); // 저장된 완성책 = 결제완료본 (잠금 해제, 재생성 effect도 base64 없으니 미발동)
+        }));
+        setStoryPages(loaded);
+        setHasPaidDigital(true); // 저장된 완성책 = 결제완료본 (잠금 해제)
+        // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
+        sessionStorage.setItem('dbStoryId', routeStoryId);
+        // self-heal: 일시 실패로 imageUrl 없는데 prompt 있는 페이지만 재생성 (완성 페이지는 URL 로드, 재생성 X)
+        const missing = loaded.filter((p) => p.imagePrompt && !p.imageUrl);
+        if (missing.length > 0) generateAllImages(missing);
       });
       return;
     }
@@ -426,7 +444,7 @@ const PreviewStory = () => {
         for (let attempt = 0; attempt <= IMAGE_GEN_MAX_RETRIES; attempt++) {
           if (!isMountedRef.current) return;
           if (attempt > 0) {
-            await new Promise((r) => setTimeout(r, IMAGE_RETRY_DELAY_MS));
+            await new Promise((r) => setTimeout(r, IMAGE_RETRY_DELAY_MS * 2 ** (attempt - 1)));
           }
           try {
             const imageUrl = await fetchPageImageOnce(pageNumber, imagePrompt);
@@ -484,6 +502,13 @@ const PreviewStory = () => {
     if (genPendingRef.current) {
       genPendingRef.current = false;
       void generateAllImages(storyPagesRef.current);
+    } else if (failed > 0 && isMountedRef.current && retryPassRef.current < 2) {
+      // 일시적 Gemini 과부하(503)로 실패한 페이지를 잠시 후 재시도 (세션 앵커 유지 → 같은 캐릭터로 일관).
+      // 최대 2회 지연 재시도로 무한루프 방지.
+      retryPassRef.current += 1;
+      window.setTimeout(() => {
+        if (isMountedRef.current) void generateAllImages(storyPagesRef.current);
+      }, 8000);
     }
   };
 
@@ -632,6 +657,7 @@ const PreviewStory = () => {
     const pages = storyPagesRef.current.map((p) => ({
       pageNumber: p.number,
       content: p.content,
+      imagePrompt: p.imagePrompt ?? null, // 재방문 self-heal용 (누락 페이지 재생성)
       imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
     }));
     const coverUrl = pages[0]?.imageUrl ?? null;
