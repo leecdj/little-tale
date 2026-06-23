@@ -4,6 +4,8 @@ AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하
 
 **현재 단계:** Pre-launch. Sprint 1+2 완료, Sprint 3 일부 + Phase 0(안전망)·Phase 1(제품 안전) 진행 중. MVP = 디지털 only.
 
+> 🛠️ **로컬 dev 사고 방지**: AI 작업 중 반복된 환경 실수 + 방지 룰은 [`docs/DEV-LESSONS.md`](docs/DEV-LESSONS.md) 참조 (npm install+git reset 혼용 금지 → 꼬이면 `npm ci`, 좀비 vite 8080, curl 큰 .tsx 거짓 hang 등).
+
 ---
 
 ## 🎯 제품 정의
