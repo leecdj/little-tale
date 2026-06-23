@@ -1378,7 +1378,7 @@ const StoryStudio = () => {
                   디지털 동화책(PDF)으로 계속 만들기
                 </DialogTitle>
                 <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
-                  5단계까지 만든 이야기는 그대로 두고, 결제 후 바로 이어서 질문이 계속돼요. 완성되면 PDF 링크를 이메일로 보내드려요.
+                  5단계까지 만든 이야기는 그대로 두고, 결제 후 바로 이어서 질문이 계속돼요. 완성되면 내 책장에 저장돼요.
                 </DialogDescription>
               </DialogHeader>
             </div>
@@ -1393,7 +1393,7 @@ const StoryStudio = () => {
               {[
                 { label: "PDF 파일", detail: "고해상도 다운로드" },
                 { label: "맞춤 삽화", detail: "이야기별 일러스트" },
-                { label: "이메일 발송", detail: "링크로 받기" },
+                { label: "내 책장 저장", detail: "언제든 다시 보기" },
                 { label: "약 20페이지", detail: "풀컬러 디지털북" },
               ].map((spec, i) => (
                 <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/30 border border-border/20">
@@ -1410,10 +1410,7 @@ const StoryStudio = () => {
               {hasPaid ? (
                 <>
                   <p className="text-sm text-center text-muted-foreground leading-relaxed px-1">
-                    이미 결제가 완료되었어요. 웹뷰 링크와 PDF 파일이 이메일로 전송됩니다. (5~10분 소요)
-                  </p>
-                  <p className="text-xs text-center text-muted-foreground leading-relaxed px-1">
-                    이메일이 오지 않으면 스팸함을 확인해 주세요.
+                    이미 결제가 완료되었어요. 완성된 동화책은 내 책장에 저장돼 언제든 다시 볼 수 있어요.
                   </p>
                   <Button
                     type="button"

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, Mail, CheckCircle2, Plus, FileText, Lock, BookOpen } from "lucide-react";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, CheckCircle2, Plus, FileText, Lock, BookOpen } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
@@ -581,7 +581,12 @@ const PreviewStory = () => {
   );
 
   useEffect(() => {
-    const sync = () => setHasPaidDigital(sessionStorage.getItem("hasPaid") === "true");
+    // 단조(monotonic): 결제됨으로 올리기만 한다. 책장에서 연 완성책은 DB 로드가 hasPaidDigital=true로
+    // 세팅하는데(아래 routeStoryId 분기), 세션 플래그가 없어서 focus/storage 때마다 false로 덮어쓰면
+    // "이미 산 책에 결제박스가 갑자기 뜨는" 버그가 난다. 세션 도중 유료→무료로 떨어질 정당한 경우는 없다.
+    const sync = () => {
+      if (sessionStorage.getItem("hasPaid") === "true") setHasPaidDigital(true);
+    };
     sync();
     window.addEventListener("storage", sync);
     window.addEventListener("focus", sync);
@@ -925,8 +930,9 @@ const PreviewStory = () => {
 
           {/* Completion Section */}
           <div className="mt-10 space-y-5">
-            {/* Phase 3C/B: 결제+생성 완료 시 — 단일 primary CTA로 책장 유도 (리서치: 완료화면 단일 CTA) */}
-            {hasPaidDigital && imageGenStats.status === "done" && (
+            {/* Phase 3C/B: 결제완료 책 — 단일 primary CTA로 책장 유도 (리서치: 완료화면 단일 CTA).
+                status !== "running": 생성완료본("done") + 책장에서 연 완성본("idle") 둘 다 표시, 생성 중에만 숨김 */}
+            {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
                 <h3 className="font-bold text-foreground text-base">
                   🎉 {storyTitle} 완성!
@@ -944,43 +950,31 @@ const PreviewStory = () => {
                 </Button>
               </div>
             )}
-            {/* Digital PDF — 결제 완료 시 재결제 버튼 대신 이메일 안내 */}
-            <div className="bg-card rounded-xl border border-border/60 overflow-hidden">
-              <div className="flex items-center gap-4 p-5">
-                <div className="w-20 h-20 rounded-xl bg-primary/10 border border-border/50 flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-9 h-9 text-primary" aria-hidden />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-foreground text-base mb-1">
-                    {hasPaidDigital ? "디지털 동화책 발송 안내" : "디지털 동화책 PDF 받기"}
-                  </h3>
-                  {hasPaidDigital ? (
-                    <div className="space-y-2 text-sm text-muted-foreground leading-relaxed">
-                      <p>
-                        웹뷰 링크와 PDF 파일이 이메일로 전송됩니다. (5~10분 소요)
-                      </p>
-                      <p className="text-xs sm:text-sm">
-                        이메일이 오지 않으면 스팸함을 확인해 주세요.
-                      </p>
+            {/* Digital PDF 결제 박스 — 미결제(잠금)일 때만. 결제완료 책의 안내는 위 '내 책장' CTA가 담당.
+                (이메일 발송 모델 폐기: 이제 결제하면 내 책장에 저장 + 추후 PDF 인앱 다운로드) */}
+            {!hasPaidDigital && (
+              <div className="bg-card rounded-xl border border-border/60 overflow-hidden">
+                <div className="flex items-center gap-4 p-5">
+                  <div className="w-20 h-20 rounded-xl bg-primary/10 border border-border/50 flex items-center justify-center flex-shrink-0">
+                    <FileText className="w-9 h-9 text-primary" aria-hidden />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-foreground text-base mb-1">
+                      디지털 동화책 PDF 받기
+                    </h3>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      표지와 {FREE_PREVIEW_PAGES}페이지를 미리 봤어요 · 전체 {STORYBOOK_PAGE_COUNT}페이지 + PDF는 결제 후 완성돼요
+                    </p>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <BookOpen className="w-3 h-3" /> 내 책장 저장
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Download className="w-3 h-3" /> PDF 다운로드
+                      </span>
                     </div>
-                  ) : (
-                    <>
-                      <p className="text-xs text-muted-foreground mb-2">
-                        표지와 {FREE_PREVIEW_PAGES}페이지를 미리 봤어요 · 전체 {STORYBOOK_PAGE_COUNT}페이지 + PDF는 결제 후 완성돼요
-                      </p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <Mail className="w-3 h-3" /> 이메일 발송
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Download className="w-3 h-3" /> 다운로드
-                        </span>
-                      </div>
-                    </>
-                  )}
+                  </div>
                 </div>
-              </div>
-              {!hasPaidDigital && (
                 <div className="px-5 pb-5">
                   <Button
                     size="lg"
@@ -990,8 +984,8 @@ const PreviewStory = () => {
                     ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하고 전체 보기
                   </Button>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Goods upsell */}
             <div className="bg-card rounded-xl border border-border/60  p-5">
