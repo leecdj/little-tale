@@ -44,7 +44,7 @@ const GoodsShop = () => {
       const storedStorybook = sessionStorage.getItem('generatedStorybook');
       if (storedStorybook) {
         const storybook = JSON.parse(storedStorybook);
-        const pages: StoryPage[] = (storybook.pages || []).map((p: any, i: number) => ({
+        const pages: StoryPage[] = (storybook.pages || []).map((p: { pageNumber?: number; content?: string; imageUrl?: string }, i: number) => ({
           number: p.pageNumber || i + 1,
           content: p.content || '',
           imageUrl: p.imageUrl,

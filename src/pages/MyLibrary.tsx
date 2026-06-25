@@ -27,7 +27,7 @@ const MyLibrary = () => {
   const { navigateTo } = useAppNavigation();
   const { toast } = useToast();
   const [stories, setStories] = useState<SavedStory[]>([]);
-  const [completedStorybooks, setCompletedStorybooks] = useState<any[]>([]);
+  const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
 
   useEffect(() => {

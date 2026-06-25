@@ -1440,7 +1440,7 @@ const StoryStudio = () => {
                   const data = await response.json();
                   const storybook = {
                     title: finalTitle,
-                    pages: data.pages?.map((page: any) => ({
+                    pages: data.pages?.map((page: { pageNumber: number; storyText: string; sceneDescription?: string; sceneLabel?: string; phase?: string }) => ({
                       pageNumber: page.pageNumber, content: page.storyText,
                       imagePrompt: page.sceneDescription,
                       sceneLabel: page.sceneLabel, phase: page.phase,
