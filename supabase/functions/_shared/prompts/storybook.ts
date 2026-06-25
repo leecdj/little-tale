@@ -13,7 +13,6 @@
  *   ├── koreanBlock.ts           # KOREAN GRAMMAR
  *   ├── imageFormatBlock.ts      # IMAGE PROMPT FORMAT
  *   ├── validationBlock.ts       # VALIDATION CHECKLIST
- *   ├── spreadsBlock.ts          # SPROUT/STRONG_SPREADS
  *   └── toolDefinition.ts        # getStorybookToolDefinition
  *
  * 동작 100% 동일 (refactor only).
@@ -53,12 +52,6 @@ import { buildWritingRulesBlock } from "./storybook/writingRulesBlock.ts";
 import { buildKoreanBlock } from "./storybook/koreanBlock.ts";
 import { buildImageFormatBlock } from "./storybook/imageFormatBlock.ts";
 import { buildValidationBlock } from "./storybook/validationBlock.ts";
-
-// ====================================================================
-// 📊 SPREAD STRUCTURE TEMPLATES (re-exported from spreadsBlock)
-// ====================================================================
-
-export { SPROUT_SPREADS, STRONG_SPREADS } from "./storybook/spreadsBlock.ts";
 
 // ====================================================================
 // 📋 FUNCTION TOOL DEFINITION (re-exported from toolDefinition)

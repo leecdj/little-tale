@@ -51,8 +51,6 @@ export {
 
 // Storybook generation prompts
 export {
-  SPROUT_SPREADS,
-  STRONG_SPREADS,
   buildStorybookSystemPrompt,
   getStorybookToolDefinition,
   type StorybookPromptContext
