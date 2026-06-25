@@ -205,6 +205,7 @@ const PreviewStory = () => {
 
   const [currentPage, setCurrentPage] = useState(0);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
   const [authorName, setAuthorName] = useState("어린 작가");
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>([]);
@@ -568,6 +569,19 @@ const PreviewStory = () => {
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
 
+  const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    try {
+      const { generateStoryPdf } = await import("@/lib/generateStoryPdf");
+      await generateStoryPdf(storyPagesRef.current, storyTitle, storyPagesRef.current[0]?.imageUrl);
+    } catch (e) {
+      console.error("PDF 생성 실패:", e);
+      toast({ title: "PDF 생성 실패", description: "잠시 후 다시 시도해주세요.", variant: "destructive" });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
   const handleInlinePay = async () => {
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payEmail.trim());
     if (!emailOk) {
@@ -906,6 +920,16 @@ const PreviewStory = () => {
                 >
                   <BookOpen className="w-4 h-4 mr-1.5" />
                   내 책장에서 보기
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={handleDownloadPdf}
+                  disabled={isDownloadingPdf}
+                  className="w-full rounded-xl"
+                >
+                  <Download className="w-4 h-4 mr-1.5" />
+                  {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
                 </Button>
               </div>
             )}
