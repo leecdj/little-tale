@@ -751,7 +751,6 @@ const PreviewStory = () => {
               }}
             >
               {storyPages.length > 0 && (
-                // @ts-expect-error react-pageflip types are incomplete
                 <HTMLFlipBook
                   ref={flipBookRef}
                   width={bookWidth}
