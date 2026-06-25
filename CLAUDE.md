@@ -2,7 +2,7 @@
 
 AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하며 자기만의 20페이지 동화책을 공동 창작 (디지털 플립북 + PDF). 무료 미리보기 → 결제 → 완성 흐름.
 
-**현재 단계:** Pre-launch. Sprint 1+2 완료, Sprint 3 일부 + Phase 0(안전망)·Phase 1(제품 안전) 진행 중. MVP = 디지털 only.
+**현재 단계:** Pre-launch. Sprint 1+2 완료 + Phase 0(안전망)·1(제품안전)·2(데이터 영속화)·3A(Model C 전환)·3B-1(이메일 계정)·3C(책장+이미지 영속화) **완료(main 머지)**. 다음: 3B-2(카카오 로그인+결제게이트 재설계, 비즈심사 대기)·3D(Toss 실결제, 사업자 등록 후). MVP = 디지털 only.
 
 > 🛠️ **로컬 dev 사고 방지**: AI 작업 중 반복된 환경 실수 + 방지 룰은 [`docs/DEV-LESSONS.md`](docs/DEV-LESSONS.md) 참조 (npm install+git reset 혼용 금지 → 꼬이면 `npm ci`, 좀비 vite 8080, curl 큰 .tsx 거짓 hang 등).
 
@@ -31,7 +31,7 @@ AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하
 
 - 디지털 북 only (플립북 뷰어 + PDF 다운로드)
 - 실물책은 **v2** (Snaps POD ~49,000원) — MVP 수요 검증 통과 후에만 진행
-- Freemium 구조: Q4 미리보기 → Q5 결제 창 → 완성 (`FREE_QUESTION_LIMIT=5`, `PREVIEW_AFTER_QUESTION=4`, `src/lib/storyConstants.ts`)
+- Freemium = **Model C**(Phase 3A): 질문 전부 무료 → Q4 채팅 내 미리보기 티저(`PREVIEW_AFTER_QUESTION=4`) → 전체 Q&A 후 PreviewStory 무료 미리보기(표지+2p, `FREE_PREVIEW_PAGES=2`) → **인라인 결제**(`handleInlinePay`) → 전체 책 + 책장 저장. (구 Q5 결제게이트 **제거**, `153acaf`. `FREE_QUESTION_LIMIT=5`는 더 이상 게이트 아님 — `PREVIEW_AFTER_QUESTION` 유도용. `src/lib/storyConstants.ts`)
 - 가격: 디지털 ~9,900원 (얼리버드 4,900원)
 
 ---
@@ -140,8 +140,8 @@ supabase/functions/_shared/
         ├── koreanBlock.ts              # KOREAN GRAMMAR 받침 처리 (2 exports)
         ├── imageFormatBlock.ts         # IMAGE PROMPT FORMAT
         ├── validationBlock.ts          # VALIDATION CHECKLIST 10항목
-        ├── spreadsBlock.ts             # SPROUT/STRONG_SPREADS (2 exports)
         └── toolDefinition.ts           # OpenAI tool schema
+        # (spreadsBlock.ts 삭제됨 — dead, 4279d92)
 ```
 
 > **Sprint 1+2 신규 파일** (pipeline + storybook helper blocks). 정확한 수는 `ls supabase/functions/_shared/pipeline/ supabase/functions/_shared/prompts/storybook/`로 확인 (Pillar ②/③ 후속으로 `pageRepair.ts`·`commitmentRegistry.ts`·`postProcessors/{registerChecker,copyPasteChecker}.ts`·`prompts/{imageGenerationConfig,pageLockSection}.ts` 추가됨 — 위 트리 미반영). storybook.ts orchestrator는 237줄로 슬림화 (Sprint 2.5, 846줄 → 237줄, byte-identical 검증).
@@ -318,31 +318,26 @@ GUIDED_STORY_QUESTION_COUNT = STRONG (15) — alias
 
 ---
 
-## 💰 Freemium 분기 (4/5/결제)
+## 💰 Freemium 분기 (Model C, Phase 3A)
 
-### 흐름
+### 흐름 (구 Q5 결제게이트 제거 — `153acaf`)
 
 ```
-1. 사용자가 캐릭터 + 테마 선택
+1. 캐릭터 + 테마 선택
    ↓
-2. Q1 → Q2 → Q3 → Q4 답변
+2. Q1 ~ 마지막 질문까지 **전부 무료** 답변 (Sprout 10 / Strong 15)
+   • Q4 경계에서 채팅 내 **미리보기 티저** (`PREVIEW_AFTER_QUESTION=4`)
    ↓
-3. Q4 답변 후: **미리보기 제공** (`PREVIEW_AFTER_QUESTION=4`)
-   • 이미지 1장 (Phase A 첫 페이지)
-   • 텍스트 요약 (답변 기반)
-   • 캐릭터 시각화 1번
+3. 전체 Q&A 완료 → PreviewStory
+   • **무료 미리보기**: 표지 + 2페이지 (`FREE_PREVIEW_PAGES=2`), 나머지 잠금
    ↓
-4. Q5 답변
+4. 전체 책 보려면 → **인라인 mock 결제** (`handleInlinePay`, /checkout 이동 X — 마운트 유지)
+   • 익명이면 결제 시 **이메일 계정 가입**(Phase 3B-1, `upgradeToEmailAccount`)
+   • Toss 실결제는 Phase 3D (사업자 등록 후). 디지털 9,900원 (얼리버드 4,900원)
    ↓
-5. Q5 답변 후: **결제 창 표시** (`FREE_QUESTION_LIMIT=5`)
-   • Toss Payments 연동 (미통합, 사업자 등록 진행 중)
-   • 디지털 9,900원 (얼리버드 4,900원)
+5. 결제 후: 나머지 페이지 이미지 생성 + **책장(DB) 점진 영속화** (Phase 3C)
    ↓
-6. 결제 완료 후: Q6 ~ Q15 진행
-   ↓
-7. 20 페이지 본편 글 + 이미지 생성
-   ↓
-8. PDF 다운로드 + 인앱 만족도 3문항 서베이
+6. 완료 화면: "내 책장에서 보기" CTA (`/preview/:id`로 재열람). PDF 인앱 다운로드는 예정(pre-Kakao A)
 ```
 
 ### 무료/유료 디자인 원칙
@@ -609,11 +604,32 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 - **pre-commit** (husky, commit 전 `npm test` 차단) — `711beab`
 - **typecheck script** 정리 (레거시 tsc 에러 clear) — `53d8d77`
 
-### 🎯 Phase 1 — 제품 안전 (진행 중, 2026-06-16, 브랜치 `feat/phase1-product-safety`)
+### ✅ Phase 1 — 제품 안전 (완료, 2026-06-16)
 - **health-check** Edge Function 추가 (운영 모니터링)
 - **FREE_QUESTION_LIMIT / PREVIEW_AFTER_QUESTION** 단일소스화 (4 호출부, Sprout/Strong 가드) — `124c115`
 - **deploy-reminder** 워크플로 (`.github/workflows/deploy-reminder.yml`)
 - **dead code 삭제**: `guided-chat` 함수 + `koreanRhythm.ts` + `koreanMasterworkPatterns.ts` + config.toml 정리 — `e9b412e`
+
+### ✅ Phase 2 — 데이터 영속화 (완료, main 머지)
+- stories 테이블 확장 + 진행중 동화 DB write-through + '이어하기' 대화 복원 + 결제상태 내구화
+- 신규 `storyPersistence.ts`·`storyResume.ts` — `0e05f37`·`84d8750`·`cd07afe`·`367e305`
+
+### ✅ Phase 3A — Model C 전환 (완료, main 머지)
+- **Q5 결제게이트 제거 — 질문 전부 무료** (`153acaf`)
+- PreviewStory 페이월: 무료 표지+2p, 잠금, **인라인 mock 결제**(`handleInlinePay`, `a58eeae`)
+- 책 펼침 레이아웃(왼쪽 그림 3:4 + 오른쪽 글, `f5c3061`), `FREE_PREVIEW_PAGES` 상수(`6802d5f`)
+
+### ✅ Phase 3B-1 — 이메일 계정 (완료, main 머지)
+- auth 헬퍼(upgrade/signin/reset, `00a20c6`), useAuth 훅 + child_profile 일원화(`150abea`), 로그인/비번찾기 UI + TopNav(`d95ca84`)
+- 결제 시 **익명→정식 계정 가입**(`3909f0c`)
+
+### ✅ Phase 3C — 책장 + 이미지 영속화 (완료, main 머지)
+- story-images 버킷 + `uploadStoryImage`(`e4238a2`), 책 이미지 영속화 + 책장 DB 연동(`01aadf8`)
+- 완료화면 '내 책장에서 보기' CTA(`2b50be0`), 이미지 생성 견고화(일시 과부하 영구누락 방지, `3ca9b1b`)
+
+### ⏳ Phase 3B-2 / 3D (대기)
+- **3B-2**: 카카오 로그인(linkIdentity/OAuth) + 결제게이트 재설계 + 카카오 공유 — **카카오 비즈심사 대기** (플랜: `docs/superpowers/plans/2026-06-23-phase3b2-kakao-paywall.md`)
+- **3D**: Toss 실결제 — 사업자 등록 후
 
 ---
 
@@ -621,18 +637,17 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 
 > **2026-06-16 정리/검증 완료** (cleanup 리스트에서 제거): ~~`guided-chat`~~·~~`koreanRhythm.ts`~~·~~`koreanMasterworkPatterns.ts`~~ 삭제됨(`e9b412e`). ~~`MyLibrary.tsx` progress 하드코딩~~ → 상수(`GUIDED_STORY_QUESTION_COUNT`) 사용으로 확인, ~~unknown type~~ → `String()` 래핑 해결(`53d8d77`/`124c115`). ~~`StoryCard.tsx:10`~~ → 파일 자체가 없음(허위 항목). ※ 아래 남은 항목은 라인번호 대신 **심볼명으로 grep**해 위치 확인.
 
-### 즉시 정리 가능 (위험 ↓)
-1. **storybook.ts 레거시 backward-compat ~120줄** — Sprint 2.5 후 잔류 (Option C)
-   - `buildCharacterBlock` (legacy alias)
-   - `buildStorybookPrompt`
-   - `StoryContext` type
-   - `CharacterInfo` type
-   - `getLevelSpec`
-2. **`.backups/`** — `CLAUDE 2.md` 백업 보관 (필요 시 복원 가능)
+### ✅ 정리 완료 (2026-06-25, 브랜치 `chore/dead-code-cleanup`)
+1. ~~**storybook.ts 레거시 5심볼**~~ — `buildCharacterBlock`·`buildStorybookPrompt`·`StoryContext`·`CharacterInfo`·`getLevelSpec` 삭제 (`cce92b0`, Explore 전수조사 0 consumer)
+2. ~~**`SPROUT_SPREADS`/`STRONG_SPREADS`**~~ — spreadsBlock.ts 파일째 삭제 (`4279d92`, 라이브 합성=structureBlock arc5+outline20, SPREADS 미참여 확인)
+3. ~~**PreviewStory save-to-library 클러스터**~~ — showSaveModal·handleSaveToDatabase·handleSaveClick·Save다이얼로그 삭제 (`88f80ee`, handleSaveClick 호출 0건). ※ Edit 다이얼로그(제목/작가)는 LIVE라 보존
+4. ~~**StoryStudio showPaymentPrompt 죽은 결제모달**~~ — Model C로 도달불가(setShowPaymentPrompt(true) 0건), 삭제 (`27ab651`)
 
-### 진단 후 정리 (심볼 grep으로 사용처 확인)
-3. **`SPROUT_SPREADS`/`STRONG_SPREADS`** — re-export만 되고 `buildStorybookSystemPrompt` 합성에 미포함 (스펙의 "outline 모순"은 **허위 경보**였음: 라이브 프롬프트는 structureBlock arc5 + outline20로 일치). import 0건이면 삭제 후보
-4. **`UploadPortraitResult` discriminator** (`CharacterImageSelection`) — 정리 후보, 심볼 grep으로 위치 확인
+### 남은 항목 / 정정
+- **`.backups/`** — `CLAUDE 2.md` 백업 보관 (필요 시 복원 가능)
+- ⚠️ **`UploadPortraitResult`** — cleanup 후보 **아님**. **LIVE 확인**(CharacterImageSelection이 `uploadPortraitToStorage` 실사용). 기존 리스트 오류였음 → 제외
+- **edge function `any` 4곳** (`generate-images`·`generate-page-image`·`generate-preview-pages`·`generate-character-images`) — Gemini 응답 파싱. 재배포+외부API 리타이핑 위험으로 **보류**
+- **stray `src/pages/StoryStudio 2.tsx`** — 에디터 중복본(untracked, import 0건). 삭제 권장 (미결정)
 
 ### Cleanup 안전 룰
 - 별도 브랜치 (`chore/cleanup-after-sprint2`)
@@ -863,7 +878,9 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-06-16 (문서 동기화, 코드 변경 0 — Edge Functions 표 정정(`guided-chat` 삭제·`health-check` 추가), Freemium Q4 미리보기, `IMAGE_GEN_CONCURRENCY=5`, Phase 0(안전망)·Phase 1(제품 안전) 현황 추가, cleanup 리스트 완료/허위 항목 정리, falsifiable 수치·라인참조 축소(`7곳`→grep 전수, 파일 카운트→`ls`, 라인번호→심볼 grep). 근거: 코드 전수 대조 audit.)
+**마지막 업데이트**: 2026-06-25 (Model C 흐름 + dead code 정리 동기화. ⓐ Freemium을 **Model C**(Q5 게이트 제거·질문 전부 무료→PreviewStory 인라인 결제)로 정정(L34·💰섹션), ⓑ Phase 1 완료 + **Phase 2·3A·3B-1·3C 완료 현황** 추가, ⓒ cleanup 리스트 **정리완료** 표기(storybook 레거시 5심볼·SPREADS·save클러스터·결제모달 삭제 — `chore/dead-code-cleanup`), ⓓ spreadsBlock.ts 트리에서 제거, ⓔ `UploadPortraitResult`=LIVE 정정, ⓕ src `any` 4곳 타이핑(`chore/lint-cleanup`, CI 검증). 근거: 코드 + `git log` 대조.)
+
+> **이전**: 2026-06-16 (문서 동기화, 코드 변경 0 — Edge Functions 표 정정(`guided-chat` 삭제·`health-check` 추가), Freemium Q4 미리보기, `IMAGE_GEN_CONCURRENCY=5`, Phase 0·1 현황, cleanup 리스트 정리, falsifiable 수치·라인참조 축소. 근거: 코드 전수 대조 audit.)
 
 > **이전**: 2026-06-09 (Pillar ① 몰입 + ③-core 이미지 일관성 + ②-repair 품질게이트 구현.
 
