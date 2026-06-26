@@ -5,6 +5,7 @@ import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
+import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
 import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, CheckCircle2, Languages } from 'lucide-react';
@@ -535,6 +536,8 @@ const HomePage = () => {
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
       </div>
+
+      <Footer />
 
       {/* Bottom spacer for sticky CTA on mobile */}
       <div className="h-16 lg:hidden" />
