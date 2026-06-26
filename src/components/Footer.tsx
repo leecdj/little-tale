@@ -8,12 +8,13 @@
  */
 
 const BUSINESS_INFO = {
-  companyName: "(상호명 입력)",             // 예: 리틀테일 또는 (주)리틀테일
-  representative: "(대표자명 입력)",         // 예: 홍길동
-  registrationNumber: "(사업자등록번호 입력)", // 예: 000-00-00000
-  mailOrderNumber: "",                     // 통신판매업신고번호 (없으면 "" 유지). 예: 제2026-서울강남-0000호
-  address: "(사업장 주소 입력)",             // 사업자등록증상 주소 그대로
-  contact: "(고객센터 이메일 또는 전화 입력)", // 예: help@littletale.kr
+  companyName: "리필(Refeel)",
+  representative: "이주은",
+  registrationNumber: "694-01-04225",
+  mailOrderNumber: "제2026-서울마포-0612호",
+  address: "[비공개 주소]", // ⚠️ 등록증과 대조 ('서울별시' 오타로 보여 '서울특별시'로 입력)
+  phone: "[비공개 전화번호]",
+  email: "", // 도메인 이메일(help@...) 만들면 입력. 비우면 그 줄 자동 숨김
 };
 
 export const Footer = () => {
@@ -23,7 +24,8 @@ export const Footer = () => {
     ["사업자등록번호", BUSINESS_INFO.registrationNumber],
     ["통신판매업신고번호", BUSINESS_INFO.mailOrderNumber],
     ["주소", BUSINESS_INFO.address],
-    ["고객센터", BUSINESS_INFO.contact],
+    ["전화", BUSINESS_INFO.phone],
+    ["이메일", BUSINESS_INFO.email],
   ];
   const rows = allRows.filter(([, value]) => value !== "");
 
