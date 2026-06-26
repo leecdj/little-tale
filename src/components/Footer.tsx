@@ -12,7 +12,7 @@ const BUSINESS_INFO = {
   representative: "이주은",
   registrationNumber: "694-01-04225",
   mailOrderNumber: "제2026-서울마포-0612호",
-  address: "[비공개 주소]", // ⚠️ 등록증과 대조 ('서울별시' 오타로 보여 '서울특별시'로 입력)
+  address: "[비공개 주소]", // 등록증 주소(동/호 포함) — 형식 등록증과 대조
   phone: "[비공개 전화번호]",
   email: "", // 도메인 이메일(help@...) 만들면 입력. 비우면 그 줄 자동 숨김
 };
