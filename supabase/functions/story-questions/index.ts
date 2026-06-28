@@ -6,6 +6,7 @@ import {
   buildQuestionSystemPrompt,
   buildStaticQuestionSystemBase,
   buildQuestionUserSupplements,
+  buildCreativeQuestionGuide,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
@@ -147,9 +148,11 @@ serve(async (req) => {
         previousQuestions,
       }),
     );
+    // 리서치3 — 창작형 질문: 네비게이션("어디로/어떻게") 대신 열린형·만약에·궁금·감각·내면.
+    const creativeGuide = buildCreativeQuestionGuide(storyLevel);
     // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
-    const baseUserContent = `${storyMemoryBlock}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
+    const baseUserContent = `${storyMemoryBlock}\n\n${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
     let question = "";
     let lastValidationReasons: string[] = [];

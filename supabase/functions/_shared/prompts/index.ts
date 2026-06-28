@@ -34,6 +34,8 @@ export {
   buildStaticQuestionSystemBase,
   buildStaticHintsSystemBase,
   buildQuestionUserSupplements,
+  buildCreativeQuestionGuide,
+  buildCreativeHintGuide,
   getCrowdSlotInstruction,
   getPhaseDConflictThemeLine,
   type QuestionPromptContext,

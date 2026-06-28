@@ -13,7 +13,7 @@ import {
   getChatPhaseInfo,
   type ChatPhase,
 } from "../_shared/types.ts";
-import { buildStaticHintsSystemBase } from "../_shared/prompts/index.ts";
+import { buildStaticHintsSystemBase, buildCreativeHintGuide } from "../_shared/prompts/index.ts";
 import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
@@ -503,7 +503,9 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
         previousQuestions: previousAnswers.map((a) => a.question),
       }),
     );
-    const combinedUserContent = `${storyMemoryBlock}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
+    // 리서치3 — 창작형 힌트: 완성 답 대신 '불씨'(발산적 상상 2개). 질문 창작성 안 죽이게.
+    const creativeHintGuide = buildCreativeHintGuide(storyLevel);
+    const combinedUserContent = `${storyMemoryBlock}\n\n${creativeHintGuide}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
 
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {

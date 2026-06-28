@@ -276,13 +276,13 @@ function getPhaseIntentGuide(
   const dist = themeMatrix[level];
   const intents = dist[phase];
   const intentLabels: Record<QuestionIntent, string> = {
-    WORLD: '배경/장소',
-    CHARACTER: '성격/외형/능력',
-    RELATION: '함께하는 인물',
-    ACTION: '무엇을 할까',
-    EMOTION: '기분/감정',
-    CHOICE: '선택/갈림길',
-    MAGIC_RULE: '마법 규칙',
+    WORLD: '세계의 신비/분위기 (장소를 살아있게)',
+    CHARACTER: '주인공의 특별함 (외형 나열 말고 숨은 면)',
+    RELATION: '함께하는 인물과의 순간',
+    ACTION: '주인공의 행동·사건 (예상 못한 전개 환영, 길 고르기 X)',
+    EMOTION: '마음/속생각',
+    CHOICE: '뜻밖의 갈림길·딜레마',
+    MAGIC_RULE: '마법의 신비로운 규칙',
     CONFLICT_SEED: '작은 문제의 씨앗',
     DISCOVERY: '새 발견/신비',
     CHALLENGE: '도전/시련',
@@ -1230,4 +1230,51 @@ export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext
     if (exclusion) parts.push(exclusion);
   }
   return parts.filter(Boolean).join("\n\n");
+}
+
+/**
+ * 창작형 질문 설계 가이드 (리서치3 — creative-question-patterns).
+ * 아이를 '선택자'가 아니라 '발명자'로 → 네비게이션("어디로/어떻게")·표면("무슨 색") 대신
+ * 열린형·만약에·궁금·감각·내면. 동적(user) 부분에 주입 → 정적 base 캐시 무관.
+ */
+export function buildCreativeQuestionGuide(level: WriterLevel): string {
+  const head = [
+    "**[창작형 질문 — 이번 질문의 가장 중요한 원칙]**",
+    "이번 질문은 아이가 *고르는* 게 아니라 *상상해서 만들어내는* 질문이어야 해.",
+    "- ❌ 절대 피해: \"어디로 갈까?\", \"어떻게 할까?\", \"무슨 색이야?\" 같은 길 고르기·표면 속성 질문. (매번 이러면 아이가 지루해함)",
+    "- ✅ 답이 *하나로 정해지지 않은* 열린 질문으로. 아래 중 이번 phase·intent에 어울리는 하나를 골라:",
+    "  · 열린 발명: \"그 다음, 아무도 예상 못 한 일이 벌어졌어 — 무슨 일이었을까?\"",
+    "  · 궁금/비밀: \"○○한텐 아무도 모르는 비밀이 하나 있대. 뭘까?\"",
+    "  · 감각 묘사: \"그곳에선 어떤 소리가 들리고, 어떤 냄새가 났을까?\"",
+    "  · 서프라이즈 오퍼: \"갑자기 ○○가 멈춰서 한 곳을 빤히 봤어! 거기 뭐가 있었을까?\"",
+  ];
+  const strongExtra = [
+    "  · 만약에: \"만약 ○○가 ~라면, 어떻게 됐을까?\"",
+    "  · 마음/생각: \"○○는 속으로 무슨 생각을 했을까?\"",
+    "  · 너도(연결): \"너도 ~한 적 있지? ○○도 그랬을까?\"",
+  ];
+  const tail = [
+    level === "sprout"
+      ? "- Sprout(4-6): 짧고 구체적, 한 가지만 상상하게. 감각·서프라이즈·비밀 위주."
+      : "- Strong(6-8): 가설·내면·\"왜\"·\"만약에\"까지 한 발 더 깊이.",
+    "- 아이 직전 답의 핵심을 *되살려서* 이어가 (공동저자 느낌). 답이 풍성해지는 열린 질문 1개만.",
+  ];
+  return (level === "sprout" ? [...head, ...tail] : [...head, ...strongExtra, ...tail]).join("\n");
+}
+
+/**
+ * 창작형 힌트 설계 가이드 (리서치3). 힌트=완성 답 ❌ → 짧은 '아이디어 불씨' 2개.
+ * 서로 완전히 다른 상상 방향 → 아이가 보고 *자기 걸* 만들게(발산적). 질문의 창작성을 죽이지 않게.
+ */
+export function buildCreativeHintGuide(level: WriterLevel): string {
+  return [
+    "**[창작형 힌트 — '불씨'이지 정답이 아님]**",
+    "힌트 2개는 아이가 그냥 누르는 '완성된 답'이 아니라, 상상을 깨우는 *짧은 불씨*야.",
+    "- 서로 **완전히 다른 두 상상 방향**으로 (무난·예측가능한 선택지 ❌).",
+    "- 길 고르기(\"숲으로\"/\"강가로\")·표면 속성 ❌ → *발명·궁금·감각·서프라이즈* 쪽으로.",
+    level === "sprout"
+      ? "- Sprout: 아주 짧고 그림 같은 한 조각 (예: \"반짝이는 보물!\" / \"말하는 나비!\")."
+      : "- Strong: 짧되 상상의 씨앗 (예: \"사실은 길을 잃은 거였어\" / \"비밀 지도를 숨기고 있었어\").",
+    "- 아이가 *이 둘을 넘어 자기 답을 만들 여지*를 남겨 (닫지 마).",
+  ].join("\n");
 }
