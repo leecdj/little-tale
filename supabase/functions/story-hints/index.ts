@@ -14,6 +14,10 @@ import {
   type ChatPhase,
 } from "../_shared/types.ts";
 import { buildStaticHintsSystemBase } from "../_shared/prompts/index.ts";
+import {
+  buildDeterministicStoryMemory,
+  renderStoryMemoryForPrompt,
+} from "../_shared/storyMemory.ts";
 import { sanitizeHints } from "../_shared/hintSanitizer.ts";
 import {
   detectAnswerEndingType,
@@ -481,7 +485,25 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     //   system: buildStaticHintsSystemBase(level) (~1,075 tokens 정적)
     //   user:   기존 inline systemPrompt 내용 + userPrompt (dynamic part)
     const staticSystemBase = buildStaticHintsSystemBase(storyLevel);
-    const combinedUserContent = `${systemPrompt}\n\n---\n\n${userPrompt}`;
+    // M3(Path B) — 힌트도 질문과 *같은* 결정론 기억판(주인공·테마·단계·usedOpeners)을 보게 →
+    //   헤더·도입어 수준의 정렬 확보(질문·힌트가 같은 그림). story-questions와 동일 빌더/입력.
+    //   동적(user) 부분 주입 → 정적 base 캐시 보존.
+    // 범위 한정: coveredIntents(의도 다양화)·semantic(장소/약속 callback)은 양쪽 deferred → enrichment.
+    // 미세 비대칭: 클라가 hints엔 stripQuestionForStoryHints 적용본을 보냄(questions는 원문) —
+    //   도입어 추출엔 실무상 영향 0이나 완전 일치는 M4(client previousQuestions 일관화)에서.
+    const memChar = (character ?? {}) as { name?: string; type?: string };
+    const storyMemoryBlock = renderStoryMemoryForPrompt(
+      buildDeterministicStoryMemory({
+        protagonistName: memChar.name ?? "주인공",
+        protagonistType: memChar.type ?? "주인공",
+        theme: storyTheme || "adventure",
+        level: storyLevel,
+        phase: currentPhase,
+        questionNumber: qn,
+        previousQuestions: previousAnswers.map((a) => a.question),
+      }),
+    );
+    const combinedUserContent = `${storyMemoryBlock}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
 
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
