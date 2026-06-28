@@ -16,6 +16,10 @@ import {
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
+  buildDeterministicStoryMemory,
+  renderStoryMemoryForPrompt,
+} from "../_shared/storyMemory.ts";
+import {
   jsonBadRequest,
   responseFromZodError,
   storyQuestionsBodySchema,
@@ -112,6 +116,9 @@ serve(async (req) => {
         : "";
     const keywords = extractKeywordsFromAnswer(lastAnswer);
     const answerEndingType = detectAnswerEndingType(lastAnswer);
+    const previousQuestions = Array.isArray(previousAnswers)
+      ? previousAnswers.map((a: { question?: string }) => String(a?.question ?? ""))
+      : [];
     const supplements = buildQuestionUserSupplements({
       level: storyLevel,
       theme: storyTheme || "adventure",
@@ -122,13 +129,27 @@ serve(async (req) => {
       isLastQuestion,
       keywords,
       answerEndingType,
-      previousQuestions: Array.isArray(previousAnswers)
-        ? previousAnswers.map((a: { question?: string }) => String(a?.question ?? ""))
-        : [],
+      previousQuestions,
     });
+    // M2(Path B) — 이야기 기억판: 질문·힌트가 *같은* 결정론 요약을 보게 해 드리프트·단조 반복 방지.
+    // 동적(user) 부분에만 주입 → 정적 system base 캐시 보존.
+    // 주의: coveredIntents는 의도적 미전달(deferred) — PHASE_INTENT 로테이션 재계산은 enrichment 단계에서.
+    //   M2는 메커니즘 확립 + usedOpeners 공유가 목적이고, 실제 드리프트 해소는 M3(hints에 같은 렌더)에서 완성.
+    const memChar = (character ?? {}) as { name?: string; type?: string };
+    const storyMemoryBlock = renderStoryMemoryForPrompt(
+      buildDeterministicStoryMemory({
+        protagonistName: memChar.name ?? "주인공",
+        protagonistType: memChar.type ?? "주인공",
+        theme: storyTheme || "adventure",
+        level: storyLevel,
+        phase: currentPhase,
+        questionNumber: currentQuestionNumber,
+        previousQuestions,
+      }),
+    );
     // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
-    const baseUserContent = `${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
+    const baseUserContent = `${storyMemoryBlock}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
     let question = "";
     let lastValidationReasons: string[] = [];
