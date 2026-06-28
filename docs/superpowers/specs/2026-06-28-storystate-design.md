@@ -34,33 +34,45 @@ client: StoryState ← merge(StoryState, StateDelta)   (+ DB write-through, Phas
 ### 1.2 agentic? ❌
 무거운 자율 플래너 X. **결정론적 상태 + 얇은 갱신 스텝**(질문 호출에 피기백). 리서치: agentic은 multi-turn 일관성 오히려 저하.
 
-## 2. StoryState 스키마 (기존 구조 통합 — 신규 아님)
+## 2. StoryMemory 스키마 (기존 구조 통합 — 신규 아님)
 
-대부분 이미 존재(통합). `StoryAnalysis`(12필드)·`commitmentRegistry`·`factPack`·`characterLock`·Phase를 하나로:
+> ⚠️ 이름 = **`StoryMemory`** ("이야기 기억판"). `bookTypes.ts`의 기존 `StoryState`(config/chapters)와 충돌 회피 — reviewer 지적 반영.
+
+대부분 이미 존재(통합). `StoryAnalysis`·`commitmentRegistry`·`factPack`·`characterLock`·Phase를 하나로. **M1 구현(`src/lib/storyMemory.ts`)이 정(正):**
 
 ```ts
-interface StoryState {
-  // 인물 (← characterLock / visualAnchor / MainCharacter)
-  protagonist: { name: string; type: string; appearanceLock?: PortraitAppearance; traits?: string[] };
-  sideCharacters: SideCharacterInfo[];        // ← sideCharacterRegistry
-  // 세계 (← theme/worldBuilding)
-  theme: StoryTheme; level: WriterLevel; world?: string;
-  // 누적된 이야기 재료 (← StoryAnalysis 12필드 점증 버전)
-  locations: string[]; objects: string[]; actions: string[];
-  // 약속 요소 / 체호프의 총 (← commitmentRegistry / mustInclude)
-  commitments: { element: string; introducedAtQ?: number; resolved: boolean }[];
+interface StoryMemory {
+  protagonistName: string; protagonistType: string;   // ← characterLock / MainCharacter
+  theme: string; level: 'sprout'|'strong';            // ← worldBuilding
+  // 누적 재료 (← StoryAnalysis 점증)
+  locations: string[]; sideCharacters: string[];      // sideCharacters=이름만(M1). 전체 SideCharacterInfo(appearance lock)는 캐릭터 일관성 배선 시 후속
+  objects: string[]; actions: string[];
+  // 약속 / 갈등 (← commitmentRegistry / mustInclude)
+  commitments: { element: string; introducedAtQ: number; resolved: boolean }[];
   conflictSeed?: string;
-  // 서사 위치 (← Phase A-F)
-  phase: ChatPhase; questionNumber: number;
-  // 대화 추적 (드리프트 방지 핵심)
-  coveredIntents: QuestionIntent[];           // 이미 다룬 의도 → 반복 방지
-  usedOpeners: string[];                      // 이미 쓴 도입어 → 단조 방지 (← openerVariety)
-  answeredFacts: { q: number; intent: QuestionIntent; childAnswerKeywords: string[] }[];
+  phase: 'A'|'B'|'C'|'D'|'E'|'F'; questionNumber: number;   // ← Phase A-F
+  // 드리프트 방지 트래킹
+  coveredIntents: string[]; usedOpeners: string[];    // ← PHASE_INTENT / openerVariety
+  answeredFacts: { q: number; intent: string; keywords: string[] }[];
+}
+interface StoryMemoryDelta {  // M2에서 질문 LLM이 채움, 전부 optional
+  newLocations?, newSideCharacters?, newObjects?, newActions?: string[];
+  newCommitments?, resolvedCommitments?, answerKeywords?: string[]; conflictSeed?: string;
 }
 ```
-- **갱신 규칙(StateDelta)**: 매 턴 질문 호출이 새 답변에서 *키워드·새 인물/장소·해소된 약속·다룬 intent*를 추출해 델타로 반환 → client merge.
-- **캐싱**: StoryState는 프롬프트의 **동적(user) 부분**에 주입 → 정적 system base(캐시) 보존.
-- ⚠️ 룰 #7(pipeline/·storybook/ 보호): 기존 타입 *재사용*(import)하고 새 `StoryState`는 신규 파일에 — 보호 디렉토리 *내부 변경 최소화*. (영향분석은 구현 플랜에서)
+- **순수 함수(M1 완료)**: `buildInitialStoryMemory` · `mergeStoryMemory(memory, delta, turn)` · `renderStoryMemoryForPrompt`. node:test 7개.
+- **갱신**: 매 턴 질문 호출이 델타 반환 → client `mergeStoryMemory`. intent/opener는 client가 결정론적으로 채움(TurnMeta).
+- **캐싱**: `renderStoryMemoryForPrompt` 결과를 프롬프트 **동적(user) 부분**에 주입 → 정적 system base(캐시) 보존.
+
+### 2.1 Deno edge 타입 공유 전략 (reviewer 지적 — M2 전 결정)
+- TS 타입(`StoryMemory`/`StoryMemoryDelta`)은 **client(src) 소유.** edge(Deno)는 import 불가.
+- edge(story-questions)는 **LLM tool-output JSON 스키마**로 Delta를 *생성*만 (전부 optional string[]이라 스키마 단순·안정).
+- client 수신 시 **`normalizeDelta`(알려진 키만 수용)** 런타임 가드 → 중복정의 드리프트 차단. (M2 작업)
+
+### 2.2 M2 호출부 영향 (reviewer 지적 — 동시 갱신 필수)
+story-questions 응답이 `{question}` → `{question, stateDelta, turnMeta}`로 확장 시 **소비처 동시 갱신**: `StoryStudio.tsx` 4곳(L663·L827·L972·L1210) + `HomePage.tsx` warmup. (M2 플랜에 task로)
+
+- ⚠️ 룰 #7: 신규 `storyMemory.ts`는 src(보호 디렉토리 무관). edge 확장 시 pipeline/·storybook/ 내부 *최소 변경* + 영향분석.
 
 ## 3. wow / 몰입 설계 (리서치2 — 대화)
 이미 가진 PEER/CROWD 위에 *추가*:
