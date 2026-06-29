@@ -19,6 +19,14 @@ import { checkSensoryDescriptions } from "./postProcessors/sensoryEnricher.ts";
 import { checkHook, shouldHaveHook } from "./postProcessors/hookGenerator.ts";
 import { checkAbstractEmotion } from "./postProcessors/lessonValidator.ts";
 
+/** 한국어 문장수 근사 — 종결부호 그룹 카운트(요./어./다.·!·?·…). 비어있지 않으면 최소 1. */
+export function countSentences(text: string): number {
+  const t = text.trim();
+  if (!t) return 0;
+  const m = t.match(/[.!?…]+/g);
+  return m ? m.length : 1;
+}
+
 export interface PageValidation {
   pageNumber: number;
   storyText: string;
@@ -97,12 +105,21 @@ function validateSinglePage(
   const hookNeeded = shouldHaveHook(pageNumber);
   const abstract = checkAbstractEmotion(storyText);
 
+  const sentenceCount = countSentences(storyText);
+
   let score = 100;
   if (!quotes.hasQuote) score -= 15;
   if (soundCheck.count === 0 && level === 'sprout') score -= 20;
   if (sensory.isOnlyVisual) score -= 15;
   if (hookNeeded && !hookCheck.hasHook) score -= 10;
-  if (abstract.detected.length > 0) score -= abstract.detected.length * 5;
+  if (abstract.detected.length > 0) score -= abstract.detected.length * 10; // -5→-10 (R2)
+
+  // R2 휴리스틱 (STORY_ACT: 상승·시련 p5-14 풍부 / 절정 p15-17 절제)
+  const isStrongDeep = level === 'strong' && pageNumber >= 5 && pageNumber <= 14;
+  const isClimax = pageNumber >= 15 && pageNumber <= 17;
+  if (isStrongDeep && sentenceCount < 3) score -= 15;          // 튼튼 깊은 장면 빈약
+  if (isClimax && sentenceCount > 6) score -= 12;              // 절정 과길이
+  if (isClimax && abstract.detected.length > 0) score -= 10;   // 절정 telling은 더 무겁게
 
   const issues: string[] = [];
   if (!quotes.hasQuote) issues.push('Quote 없음');
@@ -110,6 +127,9 @@ function validateSinglePage(
   if (sensory.isOnlyVisual) issues.push('시각 묘사만');
   if (hookNeeded && !hookCheck.hasHook) issues.push('짝수 페이지 hook 없음');
   if (abstract.detected.length > 0) issues.push(`추상 감정: ${abstract.detected.join(', ')}`);
+  if (isStrongDeep && sentenceCount < 3) issues.push('튼튼 깊은 장면 빈약(문장<3)');
+  if (isClimax && sentenceCount > 6) issues.push('절정 과길이(문장>6)');
+  if (isClimax && abstract.detected.length > 0) issues.push('절정 추상감정(절제 필요)');
 
   return {
     pageNumber,
