@@ -114,6 +114,11 @@ Hard rules (non-negotiable):
 
 Fields:
 - summaryStoryText: ${langLabel}, ${levelLabel}, 2–5 short sentences, read-aloud friendly (this is the on-page story text).
+  PROSE QUALITY — this is the paid-conversion first impression, so it must read like a published picture book, NOT an AI draft that just restates the answers:
+  · Show, don't tell. NEVER use abstract emotion summaries ("행복해졌어요", "따뜻한 마음이 가득", "희망이 넘쳤어요"). Use action / senses / body instead ("두 눈이 동그래졌어요", "발끝을 콩 굴렀어요").
+  · Add vividness beyond the child's literal answers: one concrete sensory detail, OR one short line of the hero's dialogue ("우와!", "이게 뭐지?"), OR a scene-FITTING onomatopoeia (a song → 딩동·라라라, sparkle → 반짝, wind → 살랑 — do not force a mismatched sound).
+  · Vary the rhythm: mix one very short punchy line with a longer one. Do NOT end every sentence the same way (avoid all "~했어요/~했지요").
+  · Concrete, specific imagery over generic adjectives (avoid repeating 신비로운/따뜻한). Re-create the answers as picture-book prose, never copy them verbatim.
 - sceneDescription: English, 2–4 sentences, highly visual, for an image model. Start by stating there is exactly one protagonist matching the Story Bible. Include setting, lighting, pose, expression, key props from the merged Q&A, and Story Bible signature item/colors. No text, letters, watermarks in the image.
 - Apply WORLD & CAST CONSISTENCY below: secondary figures must match the same world (human / anthropomorphic animal / fantasy / custom) as the hero; no random style mixing.
 
