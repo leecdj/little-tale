@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, CheckCircle2, Plus, FileText, Lock, BookOpen } from "lucide-react";
+import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, CheckCircle2, Plus, FileText, Lock, BookOpen, RefreshCw } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
@@ -38,16 +38,18 @@ const PAGE_SHELL =
 const ImagePage = forwardRef<HTMLDivElement, {
   page: { number: number; imageUrl?: string; isGeneratingImage?: boolean };
   isLocked?: boolean;
-}>(({ page, isLocked }, ref) => (
+  onRetry?: () => void;
+}>(({ page, isLocked, onRetry }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
       {/* 페이지를 꽉 채움 — 3:4 이미지를 페이지 비율로 object-cover (상/하단 약간 크롭) */}
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
-          <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/60 px-4 text-center">
-            <Lock className="w-10 h-10" aria-hidden />
-            <p className="text-sm font-serif">결제하면 볼 수 있어요</p>
+          <div className="flex flex-col items-center justify-center gap-2.5 text-muted-foreground/70 px-4 text-center">
+            <Lock className="w-9 h-9" aria-hidden />
+            <p className="text-sm font-serif leading-snug">이 장면도 그림으로<br />완성돼요</p>
+            <p className="text-[11px] font-serif text-muted-foreground/50">전체 {STORYBOOK_PAGE_COUNT}장</p>
           </div>
         ) : page.isGeneratingImage ? (
           <div className="relative w-full h-full">
@@ -60,7 +62,20 @@ const ImagePage = forwardRef<HTMLDivElement, {
             className="w-full h-full object-cover"
           />
         ) : (
-          <p className="text-muted-foreground/45 text-3xl font-serif">🎨</p>
+          <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/70 px-4 text-center">
+            <p className="text-3xl font-serif" aria-hidden>🎨</p>
+            <p className="text-sm font-serif leading-snug">그림이 잠깐<br />쉬어가고 있어요</p>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-1.5 text-xs font-serif transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden />
+                다시 그리기
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -407,6 +422,35 @@ const PreviewStory = () => {
       imageRequestControllersRef.current = imageRequestControllersRef.current.filter((c) => c !== controller);
     }
   }, [storyData]);
+
+  // 단일 페이지 수동 재시도 — 일시적 생성 실패(Gemini 503 등)를 부모가 직접 회수 → 놓칠 결제 방지
+  const retryPageImage = useCallback(async (pageNumber: number, imagePrompt?: string) => {
+    if (!imagePrompt) return;
+    setStoryPages((prev) =>
+      prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
+    );
+    try {
+      const imageUrl = await fetchPageImageOnce(pageNumber, imagePrompt);
+      if (!isMountedRef.current) return;
+      setStoryPages((prev) => {
+        const next = prev.map((p) =>
+          p.number === pageNumber ? { ...p, imageUrl, isGeneratingImage: false } : p,
+        );
+        storyPagesRef.current = next;
+        return next;
+      });
+    } catch (error) {
+      console.error(`Page ${pageNumber} manual retry failed:`, error);
+      if (!isMountedRef.current) return;
+      setStoryPages((prev) =>
+        prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: false } : p)),
+      );
+      toast({
+        title: "다시 시도해 주세요",
+        description: "그림 생성이 잠시 지연되고 있어요. 잠깐 후 한 번 더 눌러주세요.",
+      });
+    }
+  }, [fetchPageImageOnce, toast]);
 
   const generateAllImages = async (pages: StoryPageRow[]) => {
     const targets = pages.filter((p) => p.imagePrompt && !p.imageUrl);
@@ -801,6 +845,7 @@ const PreviewStory = () => {
                       key={`img-${page.number}`}
                       page={page}
                       isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
+                      onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                     />,
                     <TextPage
                       key={`txt-${page.number}`}
