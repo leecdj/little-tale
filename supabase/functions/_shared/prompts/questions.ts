@@ -234,8 +234,8 @@ function getPeerCrowdResearchRules(
   const isLaterHalf = isLaterHalfOfSession(currentQuestionNumber, totalQuestions);
 
   const crowdByPhase: Record<ChatPhase, string> = {
-    A: "CROWD: Completion + Wh- 중심 (쉽게 상상/묘사 시작)",
-    B: "CROWD: Completion + Wh- 중심 (도입 안정화)",
+    A: "CROWD: Completion + Wh-(감각·발견) 중심 (쉽게 상상·감각으로 시작)",
+    B: "CROWD: Completion + Wh-(감각·발견) 중심 (도입 안정화)",
     C: level === "sprout"
       ? "CROWD: Open-ended 중심 + Recall은 직전 답변 1개만 (sprout은 과거 전체 참조 금지)"
       : "CROWD: Open-ended + Recall 중심 (아이가 만든 단서 재사용)",
@@ -860,8 +860,8 @@ ${safetyRules}
 4. 모든 대화는 반말
 
 ## Phase A-F 표준 흐름 (정적 lookup table)
-- **Phase A (도입)**: 주인공·세계관 소개. 의문·탐색 시작. Completion 또는 Wh- 묘사 위주.
-- **Phase B (발견)**: 첫 마법/이상한 사건. 색·모양·크기 묘사. Wh- 또는 Completion.
+- **Phase A (도입)**: 주인공·세계관 소개. 의문·탐색 시작. Completion 또는 Wh-(감각·발견) 위주. (색·모양을 *묻지* 말고 장면 서술에만)
+- **Phase B (발견)**: 첫 마법/이상한 사건. 감각·발견 중심(무슨 소리/냄새, 뭐가 숨었나 — 색·모양은 서술에만). Wh- 또는 Completion.
 - **Phase C (상승)**: 더 큰 모험. 새 친구·도구 등장. Open-ended + Recall(간단).
 - **Phase D (절정)**: 갈등 씨앗. 망설임·작은 시련. Open-ended + 갈등.
 - **Phase E (해결)**: 큰 두근거림 순간 회상. Recall + 정리.
@@ -871,7 +871,7 @@ ${safetyRules}
 - **Completion**: "그래서 ~ 했어. 그 다음엔 ___?" 같은 빈칸 채우기 (단 빈칸/언더바 글자는 출력 금지).
 - **Recall**: "아까 ~ 했잖아. 그때 어땠어?" 같은 회상 유도.
 - **Open-ended**: "무슨 일이 벌어졌을까?", "뭐가 숨어 있었을까?" 같은 *정답 없는* 열린 질문 (길 고르기 "어디로 갈까?" 지양).
-- **Wh- 묘사**: "어떤 색이야?", "어떻게 생겼어?" 같은 묘사 유도.
+- **Wh- 감각·발견**: "어떤 소리가 들렸을까?", "무슨 냄새가 났을까?", "뭐가 숨어 있었을까?" 같은 *감각·숨은 것* 유도 (색·모양·크기 같은 표면 속성은 질문 X — 장면 서술에만).
 - **Distancing** (strong만): "너도 그런 적 있어?" 같은 자기 연결 (Phase E/F 후반에만, 가볍게).
 
 ## 좋은 응답 vs 나쁜 응답 (정적 예시)
@@ -1007,7 +1007,7 @@ hints: ["작은 용이 자고 있었어", "그냥 문이야"]  ← 상상 + 밋�
 
 ## Phase별 hint 톤 가이드 (정적 lookup)
 - **Phase A (도입)**: 평온한 첫 발걸음 톤. 호기심 자극. direction이면 작은 첫 행동, answer면 단순 묘사.
-- **Phase B (발견)**: 새 것을 마주한 신선함 톤. direction이면 호기심 행동, answer면 색·모양 위주.
+- **Phase B (발견)**: 새 것을 마주한 신선함 톤. direction이면 호기심 행동, answer면 새로 나타난 것의 *상상한 정체·특징* 위주("무엇인지" — 단순 색·모양보다).
 - **Phase C (상승)**: 더 깊은 탐색 톤. 작은 결정. direction이면 갈림길 선택, answer면 발견한 것 묘사.
 - **Phase D (절정)**: 갈등 직면 톤. 망설임·용기. direction이면 결정 행동, answer면 마음 상태.
 - **Phase E (해결)**: 회복·정리 톤. 따뜻한 회상. direction이면 마무리 행동, answer면 따뜻한 묘사.
@@ -1100,12 +1100,12 @@ export function getCrowdSlotInstruction(
       return `**이번 턴 Prompt 유형:** ${
         parity === 0
           ? "Completion — 아주 쉬운 한 문장 질문 (빈칸/언더바 금지)"
-          : "Wh- 묘사 — 색·모양·크기 중 하나만"
+          : "Wh- 감각·발견 — 어떤 소리/냄새가 났을까, 뭐가 숨어 있을까 (색·모양·크기 같은 표면 속성은 질문 X — 장면 서술로만)"
       }`;
     case "B":
       return `**이번 턴 Prompt 유형:** ${
         parity === 0
-          ? "Wh- 묘사 — 색·모양·크기"
+          ? "Wh- 감각·발견 — 새로 나타난 것에서 무슨 소리/느낌이 났을까, 뭐가 숨어 있을까 (색·모양·크기는 질문 X — 장면 서술로만)"
           : "Completion — 아주 쉬운 한 문장 질문 (빈칸/언더바 금지)"
       }`;
     case "C":
