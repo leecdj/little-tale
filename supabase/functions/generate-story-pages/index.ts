@@ -230,10 +230,19 @@ serve(async (req) => {
       if (targets.length > 0) {
         console.log(`[repair] targeting ${targets.length} pages:`, targets.map((t) => t.pageNumber));
         try {
+          const climaxTargets = targets.filter((t) => t.pageNumber >= 15 && t.pageNumber <= 17);
           const repairSystem =
             `당신은 한국 그림책 편집자입니다. 아래 페이지들만 각 "문제"를 해결하도록 다시 써주세요. ` +
             `다른 페이지·캐릭터·줄거리·연속성은 그대로 두고, 해당 페이지의 storyText만 ${storyLevel} 규칙에 맞춰 명작 수준으로 고쳐주세요. ` +
-            `아이 답변을 그대로 복사하지 말고, 의성어/감각/대사/페이지 끝 hook을 자연스럽게 살리세요. ` +
+            `아이 답변을 그대로 복사하지 말고, 의성어/감각/대사/페이지 끝 hook을 자연스럽게 살리세요.\n` +
+            `중요 규칙:\n` +
+            `- 추상 감정 서술 금지: "희망이 가득했어요/기쁨이 넘쳤어요/평온함이 가득" 같은 표현 대신 행동·신체·감각으로 (예: "발끝이 한 발 앞으로 나아갔어요").\n` +
+            (storyLevel === "strong"
+              ? `- 깊은 장면(상승·시련)은 빈약하지 않게 최소 4문장 이상, 풍부하게.\n`
+              : "") +
+            (climaxTargets.length > 0
+              ? `- 절정 페이지(${climaxTargets.map((t) => t.pageNumber).join(", ")})는 짧고 강렬하게(6문장 이내). 감정을 말로 설명하지 말고 행동·이미지로 — 그림이 끌게.\n`
+              : "") +
             `JSON만 출력: {"pages":[{"pageNumber":N,"storyText":"..."}]}`;
           const repairUser = buildRepairInstructions(targets);
 
