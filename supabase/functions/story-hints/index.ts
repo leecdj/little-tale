@@ -14,6 +14,7 @@ import {
   type ChatPhase,
 } from "../_shared/types.ts";
 import { buildStaticHintsSystemBase, buildCreativeHintGuide } from "../_shared/prompts/index.ts";
+import { clipHint } from "../_shared/hintFormatting.ts";
 import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
@@ -111,16 +112,6 @@ function isMetaHintString(s: string): boolean {
   if (/^json$/i.test(u)) return true;
   if (/^\[\s*"/.test(u) && u.includes("]")) return true;
   return false;
-}
-
-/** 새싹은 짧은 버튼, 튼튼은 조금 여유 */
-const MAX_HINT_LEN = { sprout: 9, strong: 13 };
-
-function clipHint(s: string, isSprout: boolean): string {
-  const max = isSprout ? MAX_HINT_LEN.sprout : MAX_HINT_LEN.strong;
-  const t = s.trim();
-  if (t.length <= max) return t;
-  return t.slice(0, max).trim();
 }
 
 /** 조사/절 미완으로 끝나는 조각 문장 제거 (버튼 품질) */
