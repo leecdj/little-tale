@@ -8,7 +8,8 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
-import { ttsCacheKey, normalizeTextForTts } from "../_shared/tts/ttsHelpers.ts";
+import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
+import { synthesizeQuestion, QuestionTtsNotConfiguredError } from "../_shared/tts/questionVoice.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 
 const BUCKET = "story-tts";
@@ -34,13 +35,41 @@ serve(async (req) => {
 
     const parsed = generateTtsBodySchema.safeParse(raw);
     if (!parsed.success) return responseFromZodError(parsed.error);
-    const { storyId, pageNumber, persona, text } = parsed.data;
-    if (!isPersona(persona)) return errorResponse("invalid persona", 400);
+    const { storyId, pageNumber, persona, text, kind } = parsed.data;
+    if (kind === "page" && !isPersona(persona)) return errorResponse("invalid persona", 400);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    // ── 질문 읽어주기(저가 제공자, 고정 child 음성, 텍스트 해시 캐시) ──
+    if (kind === "question") {
+      const normQ = normalizeTextForTts(text);
+      const qKey = questionCacheKey(storyId, hashTextForCache(normQ));
+      const qFile = qKey.split("/")[1];
+      const { data: qListed } = await supabase.storage.from(BUCKET).list(storyId, { search: qFile });
+      if (qListed?.some((o) => o.name === qFile)) {
+        const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(qKey);
+        return successResponse({ audioUrl: pub.publicUrl, cached: true });
+      }
+      let qBytes: Uint8Array;
+      try {
+        qBytes = await synthesizeQuestion(normQ, Deno.env.get("GOOGLE_TTS_API_KEY") ?? "");
+      } catch (e) {
+        if (e instanceof QuestionTtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
+        throw e;
+      }
+      const { error: qUp } = await supabase.storage.from(BUCKET).upload(qKey, qBytes, {
+        contentType: "audio/mpeg", upsert: true,
+      });
+      if (qUp) throw qUp;
+      const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(qKey);
+      return successResponse({ audioUrl: pub.publicUrl, cached: false });
+    }
+
+    // ── 페이지 읽어주기(기존 Typecast 경로) ──
+    if (pageNumber === undefined) return errorResponse("pageNumber required for page kind", 400);
 
     const key = ttsCacheKey(storyId, pageNumber, persona);
     const fileName = key.split("/")[1];
