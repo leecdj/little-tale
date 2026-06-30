@@ -75,6 +75,11 @@ export function ReadAloudPlayer({
       };
       await el.play();
       setPlaying(true);
+      // 다음 페이지 미리 생성(캐싱) → 자동 넘김 시 Typecast 합성 지연 숨김(이미 캐시 → 즉시 재생)
+      const nextI = i + 1;
+      if (nextI < pages.length) {
+        void fetchPageAudio(storyId, pages[nextI], personaRef.current).catch(() => {});
+      }
     } catch (e) {
       if (seq !== seqRef.current) return;
       setLoading(false);
