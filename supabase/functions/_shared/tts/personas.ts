@@ -24,7 +24,7 @@ export interface VoiceConfig {
 // emotion = ssfm-v30 프리셋: normal | happy | sad | angry | whisper | toneup | tonedown.
 //   (에디터의 "high tone" = API의 "toneup")
 export const PERSONA_VOICE: Record<Persona, VoiceConfig> = {
-  grandma: { actorId: "tc_61d55a84b8c48f42d69b2399", emotion: "happy",  tempo: 1.1, pitch: 0, volume: 100 },
+  grandma: { actorId: "tc_61d55a84b8c48f42d69b2399", emotion: "normal", tempo: 0.95, pitch: 0, volume: 100 },
   grandpa: { actorId: "tc_60ad08c829e878c3c7d73965", emotion: "toneup", tempo: 1.0, pitch: 0, volume: 100 },
   mom:     { actorId: "tc_68ddea1e462b169ddd20b74d", emotion: "happy",  tempo: 1.0, pitch: 0, volume: 100 },
   dad:     { actorId: "tc_686dc43ebd6351e06ee64d74", emotion: "normal", tempo: 1.0, pitch: 0, volume: 100 },

@@ -217,14 +217,13 @@ const PreviewStory = () => {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   // react-pageflip has incomplete type definitions — minimal interface for the methods we use
-  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void } } | null>(null);
+  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void; turnToPage: (page: number) => void } } | null>(null);
   const isMountedRef = useRef(true);
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
   const [currentPage, setCurrentPage] = useState(0);
-  // 읽어주기(V1): 페르소나 + 연속재생용 페이지 인덱스(1부터). flip 동기는 V1.1.
+  // 읽어주기: 페르소나(연속재생·페이지 인덱스는 ReadAloudPlayer가 내부 관리, onPageChange로 책장 넘김)
   const [persona, setPersona] = useState<Persona>("grandma");
-  const [readAloudPage, setReadAloudPage] = useState(1);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
@@ -989,8 +988,7 @@ const PreviewStory = () => {
                     storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
                     pages={storyPages.map((p) => ({ number: p.number, content: p.content }))}
                     persona={persona}
-                    currentPage={readAloudPage}
-                    onAdvance={() => setReadAloudPage((n) => Math.min(n + 1, storyPages.length))}
+                    onPageChange={(n) => flipBookRef.current?.pageFlip()?.turnToPage(n * 2 - 1)}
                   />
                 </div>
               </div>
@@ -1035,8 +1033,7 @@ const PreviewStory = () => {
                     storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
                     pages={storyPages.slice(0, FREE_PREVIEW_PAGES).map((p) => ({ number: p.number, content: p.content }))}
                     persona={persona}
-                    currentPage={readAloudPage}
-                    onAdvance={() => setReadAloudPage((n) => Math.min(n + 1, FREE_PREVIEW_PAGES))}
+                    onPageChange={(n) => flipBookRef.current?.pageFlip()?.turnToPage(n * 2 - 1)}
                   />
                   <p className="text-[11px] text-muted-foreground/70">결제하면 전체를 골라서 들을 수 있어요</p>
                   <PersonaPicker selected={persona} onSelect={setPersona} locked />

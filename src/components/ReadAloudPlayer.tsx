@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { Play, Pause } from "lucide-react";
 import type { Persona } from "@/lib/voicePersonas";
 import { useToast } from "@/hooks/use-toast";
@@ -24,59 +24,86 @@ async function fetchPageAudio(storyId: string, page: Pg, persona: Persona): Prom
 }
 
 /**
- * 읽어주기 플레이어 골격 — 현재 페이지 오디오 재생/일시정지, 끝나면 onAdvance.
- * 모바일 자동재생 정책: 첫 play()는 사용자 탭(toggle)에서 호출.
+ * 읽어주기 플레이어 — 연속재생(페이지 끝나면 자동 다음) + 페르소나 전환 시 현재 페이지 새 목소리로 다시 읽기.
+ * onPageChange로 부모(책장)를 해당 페이지로 넘김. 모바일 자동재생: 첫 play는 사용자 탭(toggle).
  */
 export function ReadAloudPlayer({
   storyId,
   pages,
   persona,
-  currentPage,
-  onAdvance,
+  onPageChange,
 }: {
   storyId: string;
   pages: Pg[];
   persona: Persona;
-  currentPage: number;
-  onAdvance?: () => void;
+  onPageChange?: (pageNumber: number) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  const playPage = useCallback(async () => {
-    const page = pages.find((p) => p.number === currentPage) ?? pages[0];
-    if (!page) return;
+  // 최신값 ref (async/onended 클로저 stale 방지)
+  const idxRef = useRef(0);
+  const playingRef = useRef(false);
+  const personaRef = useRef(persona);
+  const seqRef = useRef(0); // stale 재생 취소 토큰
+  useEffect(() => { idxRef.current = idx; }, [idx]);
+  useEffect(() => { playingRef.current = playing; }, [playing]);
+  useEffect(() => { personaRef.current = persona; }, [persona]);
+
+  const playAt = useCallback(async (i: number) => {
+    const page = pages[i];
+    if (!page) { setPlaying(false); return; }
+    const seq = ++seqRef.current; // 이 재생 토큰
+    setIdx(i);
+    onPageChange?.(page.number);
     try {
       setLoading(true);
-      const url = await fetchPageAudio(storyId, page, persona);
+      const url = await fetchPageAudio(storyId, page, personaRef.current);
+      if (seq !== seqRef.current) return; // 그 사이 persona/정지로 무효화
       const el = audioRef.current;
       setLoading(false);
       if (!el) return;
       el.src = url;
       el.onended = () => {
-        setPlaying(false);
-        onAdvance?.();
+        if (seq !== seqRef.current) return;
+        const next = idxRef.current + 1;
+        if (next < pages.length) void playAt(next); // 자동 다음 페이지
+        else setPlaying(false);
       };
       await el.play();
       setPlaying(true);
     } catch (e) {
+      if (seq !== seqRef.current) return;
       setLoading(false);
       setPlaying(false);
       toast({ title: "잠깐만요", description: e instanceof Error ? e.message : "다시 시도해 주세요" });
     }
-  }, [storyId, pages, persona, currentPage, onAdvance, toast]);
+  }, [storyId, pages, onPageChange, toast]);
+
+  // 페르소나 변경 → 재생 중이면 현재 페이지를 새 목소리로 다시 읽기
+  useEffect(() => {
+    personaRef.current = persona;
+    if (playingRef.current) {
+      const el = audioRef.current;
+      if (el) el.pause();
+      void playAt(idxRef.current);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [persona]);
 
   const toggle = useCallback(() => {
     const el = audioRef.current;
-    if (playing && el) {
+    if (playingRef.current && el) {
       el.pause();
+      seqRef.current++; // 진행 중 onended/fetch 무효화
       setPlaying(false);
       return;
     }
-    void playPage();
-  }, [playing, playPage]);
+    void playAt(idxRef.current);
+  }, [playAt]);
 
   return (
     <div className="flex items-center justify-center">
