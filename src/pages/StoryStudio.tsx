@@ -10,7 +10,12 @@ import {
   Loader2,
   ImageIcon,
   MessageCircle,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
+import { defaultReadAloud } from "@/lib/questionReadAloud";
+import { useQuestionAudio } from "@/hooks/useQuestionAudio";
+import { unlockAudioOnGesture } from "@/lib/audioUnlock";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import * as React from "react";
@@ -354,6 +359,30 @@ const StoryStudio = () => {
   const ageGroup: '4-6' | '6-8' =
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
   const writerLevel: 'sprout' | 'strong' = ageGroup === '4-6' ? 'sprout' : 'strong';
+
+  const [readAloud, setReadAloud] = useState<boolean>(() => {
+    const saved = localStorage.getItem("lt_read_aloud");
+    return saved === null ? defaultReadAloud(writerLevel) : saved === "1";
+  });
+  useEffect(() => { localStorage.setItem("lt_read_aloud", readAloud ? "1" : "0"); }, [readAloud]);
+
+  const questionAudio = useQuestionAudio({
+    storyId: currentStoryId ?? "anon",
+    enabled: readAloud,
+  });
+
+  const lastSpokenRef = useRef<string>("");
+  useEffect(() => {
+    if (!readAloud) return;
+    const last = getLastStoryQuestionMessage(messages);
+    const text = last?.text?.trim();
+    if (!text || text === lastSpokenRef.current) return;
+    lastSpokenRef.current = text;
+    void questionAudio.playQuestion(text, /* auto */ true);
+    // playQuestion is stable via useCallback; readAloud (===enabled) is already a dep — omitting questionAudio avoids re-fire
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, readAloud]);
+
   const totalQuestions = getQuestionCountForLevel(writerLevel);
   const freeQuestionLimit = FREE_QUESTION_LIMIT;
   const isSproutLevel = ageGroup === '4-6';
@@ -1007,6 +1036,7 @@ const StoryStudio = () => {
   }, [location.state?.hasPaid]);
 
   const handleSendMessage = async (message?: string) => {
+    unlockAudioOnGesture();
     const textToSend = message || userInput;
     if (!textToSend.trim()) return;
 
@@ -1528,6 +1558,17 @@ const StoryStudio = () => {
             >
               <Save className="w-4 h-4" />
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => { unlockAudioOnGesture(); setReadAloud((v) => !v); }}
+              aria-pressed={readAloud}
+              aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
+              className="h-9 w-9 rounded-full"
+            >
+              {readAloud ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+            </Button>
           </div>
         </div>
       </header>
@@ -1707,6 +1748,23 @@ const StoryStudio = () => {
                     ) : (
                       <Lightbulb className="h-5 w-5" />
                     )}
+                  </Button>
+                )}
+                {!readAloud && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => {
+                      unlockAudioOnGesture();
+                      const last = getLastStoryQuestionMessage(messages);
+                      const text = last?.text?.trim();
+                      if (text) void questionAudio.playQuestion(text, /* auto */ false);
+                    }}
+                    aria-label="질문 다시 듣기"
+                    className="h-11 w-11 shrink-0 rounded-xl border-border/70"
+                  >
+                    <Volume2 className="h-5 w-5" />
                   </Button>
                 )}
                 <Input

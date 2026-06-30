@@ -1,0 +1,42 @@
+import { useCallback, useRef, useState } from "react";
+import { isAudioUnlocked } from "@/lib/audioUnlock";
+
+/** 현재 질문 텍스트를 generate-tts(kind:question, child) 로 재생. seq 토큰으로 stale 취소. */
+export function useQuestionAudio({ storyId, enabled }: { storyId: string; enabled: boolean }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const seqRef = useRef(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const stop = useCallback(() => {
+    seqRef.current++;
+    audioRef.current?.pause();
+    setIsPlaying(false);
+  }, []);
+
+  const playQuestion = useCallback(async (text: string, auto: boolean) => {
+    if (!enabled || !text.trim()) return;
+    if (auto && !isAudioUnlocked()) return; // 모바일 자동재생 불가 → 탭 fallback
+    const seq = ++seqRef.current;
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-tts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ storyId, kind: "question", persona: "child", text }),
+      });
+      if (!res.ok) return; // 조용히 무시(텍스트가 본질)
+      const data = await res.json();
+      if (seq !== seqRef.current || typeof data?.audioUrl !== "string") return;
+      let el = audioRef.current;
+      if (!el) { el = new Audio(); audioRef.current = el; }
+      el.src = data.audioUrl;
+      el.onended = () => { if (seq === seqRef.current) setIsPlaying(false); };
+      await el.play();
+      if (seq === seqRef.current) setIsPlaying(true);
+    } catch { /* graceful: 텍스트는 화면에 있음 */ }
+  }, [storyId, enabled]);
+
+  return { playQuestion, stop, isPlaying };
+}

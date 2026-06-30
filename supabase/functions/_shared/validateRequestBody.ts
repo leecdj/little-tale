@@ -90,9 +90,12 @@ export const generateStoryPagesBodySchema = z
 export const generateTtsBodySchema = z
   .object({
     storyId: zStr,
-    pageNumber: z.union([z.number().int().min(0).max(50), z.literal("preview")]),
+    pageNumber: z
+      .union([z.number().int().min(0).max(50), z.literal("preview")])
+      .optional(),
     persona: z.enum(["grandma", "grandpa", "mom", "dad", "child"]),
     text: z.string().min(1).max(2000),
+    kind: z.enum(["page", "question"]).default("page"),
   })
   .strip();
 

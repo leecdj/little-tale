@@ -18,3 +18,18 @@ export function normalizeTextForTts(text: string): string {
     .replace(/\s+([,.!?])/g, "$1")     // 부호 앞 공백
     .trim();
 }
+
+/** 캐시용 결정론 해시(FNV-1a 32bit → 8자 16진). 충돌 허용 수준(캐시 키 용도). */
+export function hashTextForCache(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+/** 질문 음성 캐시 경로 — story-tts/{storyId}/q-{textHash}.mp3 (고정 질문 음성, persona 차원 없음). */
+export function questionCacheKey(storyId: string, textHash: string): string {
+  return `${storyId}/q-${textHash}.mp3`;
+}
