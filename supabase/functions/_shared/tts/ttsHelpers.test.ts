@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ttsCacheKey, normalizeTextForTts } from "./ttsHelpers.ts";
+import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "./ttsHelpers.ts";
 
 test("ttsCacheKey: 페이지", () => {
   assert.equal(ttsCacheKey("s1", 3, "grandma"), "s1/3-grandma.mp3");
@@ -18,4 +18,19 @@ test("normalizeTextForTts: 부호 앞 공백 제거", () => {
 test("normalizeTextForTts: 빈 입력 안전", () => {
   assert.equal(normalizeTextForTts(""), "");
   assert.equal(normalizeTextForTts("   "), "");
+});
+
+test("hashTextForCache: 결정론(같은 입력=같은 해시)", () => {
+  assert.equal(hashTextForCache("어디로 갈까?"), hashTextForCache("어디로 갈까?"));
+});
+
+test("hashTextForCache: 다른 입력=다른 해시 + 8자 16진", () => {
+  const a = hashTextForCache("어디로 갈까?");
+  const b = hashTextForCache("무슨 소리가 들렸어?");
+  assert.notEqual(a, b);
+  assert.match(a, /^[0-9a-f]{8}$/);
+});
+
+test("questionCacheKey: story-tts/{storyId}/q-{hash}.mp3", () => {
+  assert.equal(questionCacheKey("s1", "deadbeef"), "s1/q-deadbeef.mp3");
 });
