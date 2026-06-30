@@ -21,6 +21,9 @@ import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
+import { PersonaPicker } from "@/components/PersonaPicker";
+import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
+import type { Persona } from "@/lib/voicePersonas";
 import { markInProgressPaid } from "@/lib/storyPersistence";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { useAuth } from "@/hooks/useAuth";
@@ -219,6 +222,9 @@ const PreviewStory = () => {
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
   const [currentPage, setCurrentPage] = useState(0);
+  // 읽어주기(V1): 페르소나 + 연속재생용 페이지 인덱스(1부터). flip 동기는 V1.1.
+  const [persona, setPersona] = useState<Persona>("grandma");
+  const [readAloudPage, setReadAloudPage] = useState(1);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
@@ -976,6 +982,17 @@ const PreviewStory = () => {
                   <Download className="w-4 h-4 mr-1.5" />
                   {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
                 </Button>
+                <div className="pt-3 mt-1 border-t border-border/40 space-y-2">
+                  <p className="text-xs text-muted-foreground">🔊 목소리로 읽어주기</p>
+                  <PersonaPicker selected={persona} onSelect={setPersona} />
+                  <ReadAloudPlayer
+                    storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
+                    pages={storyPages.map((p) => ({ number: p.number, content: p.content }))}
+                    persona={persona}
+                    currentPage={readAloudPage}
+                    onAdvance={() => setReadAloudPage((n) => Math.min(n + 1, storyPages.length))}
+                  />
+                </div>
               </div>
             )}
             {/* Digital PDF 결제 박스 — 미결제(잠금)일 때만. 결제완료 책의 안내는 위 '내 책장' CTA가 담당.
@@ -991,7 +1008,7 @@ const PreviewStory = () => {
                       디지털 동화책 PDF 받기
                     </h3>
                     <p className="text-xs text-muted-foreground mb-2">
-                      표지와 {FREE_PREVIEW_PAGES}페이지를 미리 봤어요 · 전체 {STORYBOOK_PAGE_COUNT}페이지 + PDF는 결제 후 완성돼요
+                      표지와 {FREE_PREVIEW_PAGES}페이지를 미리 봤어요 · 전체 {STORYBOOK_PAGE_COUNT}페이지 그림 + PDF + 목소리로 읽어주기는 결제 후 완성돼요
                     </p>
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span className="flex items-center gap-1">
@@ -1011,6 +1028,18 @@ const PreviewStory = () => {
                   >
                     ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하고 전체 보기
                   </Button>
+                </div>
+                <div className="px-5 pb-5 -mt-2 flex flex-col items-center gap-2 border-t border-border/40 pt-3">
+                  <p className="text-xs text-muted-foreground">🔊 목소리로 들어보기 (무료 {FREE_PREVIEW_PAGES}장)</p>
+                  <ReadAloudPlayer
+                    storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
+                    pages={storyPages.slice(0, FREE_PREVIEW_PAGES).map((p) => ({ number: p.number, content: p.content }))}
+                    persona={persona}
+                    currentPage={readAloudPage}
+                    onAdvance={() => setReadAloudPage((n) => Math.min(n + 1, FREE_PREVIEW_PAGES))}
+                  />
+                  <p className="text-[11px] text-muted-foreground/70">결제하면 전체를 골라서 들을 수 있어요</p>
+                  <PersonaPicker selected={persona} onSelect={setPersona} locked />
                 </div>
               </div>
             )}
