@@ -379,6 +379,7 @@ const StoryStudio = () => {
     if (!text || text === lastSpokenRef.current) return;
     lastSpokenRef.current = text;
     void questionAudio.playQuestion(text, /* auto */ true);
+    // playQuestion is stable via useCallback; readAloud (===enabled) is already a dep — omitting questionAudio avoids re-fire
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, readAloud]);
 

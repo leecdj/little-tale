@@ -32,9 +32,9 @@ export function decodeAudioContent(base64: string): Uint8Array {
 /** 질문 텍스트 → mp3 bytes. apiKey 없으면 QuestionTtsNotConfiguredError. */
 export async function synthesizeQuestion(text: string, apiKey: string): Promise<Uint8Array> {
   if (!apiKey) throw new QuestionTtsNotConfiguredError();
-  const res = await fetch(`${ENDPOINT}?key=${apiKey}`, {
+  const res = await fetch(ENDPOINT, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(buildGoogleTtsRequestBody(text)),
   });
   if (!res.ok) {
