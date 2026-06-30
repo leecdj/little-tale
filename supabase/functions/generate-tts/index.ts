@@ -1,88 +1,80 @@
-// DEPRECATED: 현재 프론트엔드에서 호출하지 않음 (2026-03)
-// 삭제 전 다른 클라이언트 호출 여부 확인 필요
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
-import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
+import {
+  generateTtsBodySchema,
+  jsonBadRequest,
+  responseFromZodError,
+} from "../_shared/validateRequestBody.ts";
+import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
+import { ttsCacheKey, normalizeTextForTts } from "../_shared/tts/ttsHelpers.ts";
+import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 
-// Narrator voice mapping to OpenAI TTS voices
-const NARRATOR_VOICES: Record<string, string> = {
-  mom: "nova",      // Warm, gentle female voice
-  dad: "onyx",      // Deep, friendly male voice  
-  grandma: "shimmer", // Soft, storytelling female voice
-  grandpa: "echo",  // Mature, wise male voice
-  neutral: "alloy", // Neutral, clear voice
-  child: "fable"    // Young, energetic voice
-};
+const BUCKET = "story-tts";
 
+/**
+ * Voice 읽어주기 V1 — text+persona → mp3(Storage 캐싱) → URL.
+ * 캐시 hit면 합성 0(비용↓). 제공사 어댑터 미구성 시 501(stub).
+ * (구 OpenAI-TTS placeholder 교체 — Phase: voice-readaloud-v1)
+ */
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
 
   try {
-    const { 
-      text,
-      language = 'ko',
-      narratorStyle = 'mom'
-    } = await req.json();
-    
-    if (!text) {
-      throw new Error("Text is required");
+    let raw: unknown;
+    try {
+      raw = await req.json();
+    } catch {
+      return jsonBadRequest("body: Invalid JSON", [
+        { path: "body", message: "Request body must be valid JSON" },
+      ]);
     }
 
-    console.log(`Generating TTS for narrator: ${narratorStyle}, language: ${language}`);
-    
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) {
-      throw new Error("OPENAI_API_KEY is not configured");
-    }
+    const parsed = generateTtsBodySchema.safeParse(raw);
+    if (!parsed.success) return responseFromZodError(parsed.error);
+    const { storyId, pageNumber, persona, text } = parsed.data;
+    if (!isPersona(persona)) return errorResponse("invalid persona", 400);
 
-    // Get voice for narrator style
-    const voice = NARRATOR_VOICES[narratorStyle] || NARRATOR_VOICES.mom;
-
-    // Generate speech using OpenAI TTS
-    const response = await fetchWithTimeout("https://api.openai.com/v1/audio/speech", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      timeoutMs: 25_000,
-      body: JSON.stringify({
-        model: "tts-1",  // Use tts-1-hd for higher quality
-        input: text,
-        voice: voice,
-        response_format: "mp3",
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("OpenAI TTS error:", response.status, errorText);
-      throw new Error(`TTS generation failed: ${response.status}`);
-    }
-
-    // Convert audio buffer to base64
-    const arrayBuffer = await response.arrayBuffer();
-    const base64Audio = btoa(
-      String.fromCharCode(...new Uint8Array(arrayBuffer))
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Estimate read time based on text length (rough approximation)
-    // Average speaking rate: ~150 words per minute
-    const wordCount = text.split(/\s+/).length;
-    const estimatedSeconds = Math.ceil((wordCount / 150) * 60);
+    const key = ttsCacheKey(storyId, pageNumber, persona);
+    const fileName = key.split("/")[1];
 
-    console.log(`TTS generated successfully. Estimated duration: ${estimatedSeconds}s`);
-
-    return successResponse({
-      audioData: `data:audio/mp3;base64,${base64Audio}`,
-      estimatedReadTime: estimatedSeconds,
-      narratorStyle,
-      voice,
+    // 1) 캐시 hit? (search는 substring이라 정확 이름 매칭으로 확정)
+    const { data: listed } = await supabase.storage.from(BUCKET).list(storyId, {
+      search: fileName,
     });
+    if (listed?.some((o) => o.name === fileName)) {
+      const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(key);
+      return successResponse({ audioUrl: pub.publicUrl, cached: true });
+    }
+
+    // 2) 합성 (현재 stub → 501; 제공사 어댑터 채우면 동작)
+    const adapter = getTtsAdapter();
+    const voice = resolveVoice(persona);
+    let bytes: Uint8Array;
+    try {
+      bytes = await adapter.synthesize(normalizeTextForTts(text), voice.actorId);
+    } catch (e) {
+      if (e instanceof TtsNotConfiguredError) {
+        return errorResponse("TTS_NOT_CONFIGURED", 501);
+      }
+      throw e;
+    }
+
+    // 3) 업로드 + 공개 URL
+    const { error: upErr } = await supabase.storage.from(BUCKET).upload(key, bytes, {
+      contentType: "audio/mpeg",
+      upsert: true,
+    });
+    if (upErr) throw upErr;
+    const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(key);
+    return successResponse({ audioUrl: pub.publicUrl, cached: false });
   } catch (error) {
     console.error("Error in generate-tts function:", error);
     return errorResponse(

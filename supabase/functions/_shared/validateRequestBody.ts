@@ -87,6 +87,15 @@ export const generateStoryPagesBodySchema = z
   })
   .strip();
 
+export const generateTtsBodySchema = z
+  .object({
+    storyId: zStr,
+    pageNumber: z.union([z.number().int().min(0).max(50), z.literal("preview")]),
+    persona: z.enum(["grandma", "grandpa", "mom", "dad", "child"]),
+    text: z.string().min(1).max(2000),
+  })
+  .strip();
+
 export type StoryQuestionsBody = z.infer<typeof storyQuestionsBodySchema>;
 export type StoryHintsBody = z.infer<typeof storyHintsBodySchema>;
 export type ChatSummaryTitlesBody = z.infer<typeof chatSummaryTitlesBodySchema>;
