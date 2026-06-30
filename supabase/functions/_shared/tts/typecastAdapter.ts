@@ -23,8 +23,9 @@ export function typecastAdapter(apiKey: string): TtsAdapter {
           volume: voice.volume,
         },
       };
-      // emotion_type은 선택 — 비어있으면 생략(자동). ("high tone" 등 비표준이면 API가 400 가능 → 호출부 에러 표면화)
-      if (voice.emotion) body.prompt = { emotion_type: voice.emotion };
+      // 명시 프리셋 모드: prompt.emotion_preset (ssfm-v30: normal|happy|sad|angry|whisper|toneup|tonedown).
+      // 비어있으면 생략(모델 기본). ⚠️ 첫 배포 테스트에서 prompt 필드 거부 시 docs 확인 후 1줄 조정.
+      if (voice.emotion) body.prompt = { emotion_preset: voice.emotion };
 
       const res = await fetch(ENDPOINT, {
         method: "POST",
