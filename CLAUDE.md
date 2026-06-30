@@ -81,10 +81,9 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 
 - **Frontend**: Vite + React 18 + TypeScript (`/Users/jueunlee/Desktop/wonder-words-ai`)
 - **Backend**: Supabase (Edge Functions, Storage, Anonymous Auth, RLS)
-- **Image gen** (3-tier model 시스템, `_shared/imageModels.ts`, G4.7 Sub 2.1):
-  - `PRO = gemini-3-pro-image-preview` — Nano Banana Pro (캐릭터 portrait primary)
-  - `BANANA_2 = gemini-3.1-flash-image-preview` — Nano Banana 2 (페이지/커버/미리보기 primary)
-  - `BANANA = gemini-2.5-flash-image` — Stable fallback (모든 곳 공통)
+- **Image gen** (`_shared/imageModels.ts`, G4.7 Sub 2.1):
+  - ⚠️ **실제 primary = `BANANA`(`gemini-2.5-flash-image`) — 캐릭터·페이지·커버·미리보기 전부 동일** (`CHARACTER_MODEL_PRIMARY`·`PAGE_MODEL_PRIMARY`·`FALLBACK_MODEL` 모두 BANANA). 코드/주석으로 확인(2026-07-01).
+  - `PRO`(`gemini-3-pro-image-preview`)·`BANANA_2`(`gemini-3.1-flash-image-preview`)는 상수로 **정의만 돼 있고 미사용** — preview 모델이 503 과부하·45s 타임아웃 잦아 stable GA(BANANA)로 되돌림.
   - Endpoint base: `generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`
 - **Vision (캐릭터 외모 추출)**: `gemini-2.5-flash:generateContent` (multimodal text + image) — `characterLock.ts` 내부
 - **Text LLM**: OpenAI gpt-4o (`api.openai.com/v1/chat/completions`)
@@ -168,10 +167,10 @@ supabase/functions/_shared/
 | `generate-story-pages` | 본문 작성 (유료) | OpenAI gpt-4o (tools) | Sprint 2.3 (pageWriter wire-up), 2.5 (storybook 재구성) |
 | `generate-preview-pages` | 무료 미리보기 (json_object) | OpenAI gpt-4o | Sprint 1+2 의존성 |
 | `chat-summary-titles` | 제목/요약 (tools) | OpenAI gpt-4o | Sprint 2.1+2.2 (storyAnalyzer + outlineComposer) |
-| `generate-images` | 페이지 이미지 (메인) | `BANANA_2` primary + `BANANA` fallback (via `imageModels.ts`) | Sprint 1+2 의존성 |
+| `generate-images` | 페이지 이미지 (메인) | `BANANA` primary + `BANANA` fallback (via `imageModels.ts`; BANANA_2는 미사용) | Sprint 1+2 의존성 |
 | `generate-page-image` | 단일 페이지 이미지 | `gemini-2.5-flash-image` (hardcoded, fallback 없음) | — |
-| `generate-character-images` | 캐릭터 이미지 + Vision 외모 추출 | `PRO` primary + `BANANA` fallback + Vision (`gemini-2.5-flash`) | Sprint 1.3 (characterLock) |
-| `generate-tts` | **Voice 읽어주기 V1** (text+persona→mp3, Storage `story-tts` 캐싱) | **Typecast** `/v1/text-to-speech` (X-API-KEY=`TYPECAST_API_KEY` secret) | 2026-06-30 전환레버. 어댑터 `_shared/tts/`, 5 페르소나. ⚠️V2(질문읽기+STT)·Phase3D 하드닝 후속 |
+| `generate-character-images` | 캐릭터 이미지 + Vision 외모 추출 | `BANANA` primary + `BANANA` fallback + Vision (`gemini-2.5-flash`). **lazy**: `variantIndex` 단건 생성 — 진입 시 1장 + 다음 1장 prefetch(보통 2장), 3번째 스타일은 사용자가 "다른 스타일" 클릭 시만(최대 3). 구 "3장 일괄" 경로는 backward-compat로 남아있으나 프론트 미사용 | Sprint 1.3 (characterLock) |
+| `generate-tts` | **Voice 읽어주기** (text→mp3, Storage `story-tts` 캐싱). `kind:"page"`=책읽기(Typecast), `kind:"question"`=질문읽기(Google) | **page**: Typecast `/v1/text-to-speech` (`TYPECAST_API_KEY`) · **question**: Google Cloud TTS ko-KR (`GOOGLE_TTS_API_KEY`) | V1(책,2026-06-30) + V2-A(질문읽기 TTS, main 머지·미배포) + **비용가드 3겹**(질문 경로: 전역일일예산+per-IP+per-story, `tts_usage` 테이블+`increment_tts_counters` RPC, fail-open). ⚠️배포: `db push`→`functions deploy`→`GOOGLE_TTS_API_KEY` set. STT(V2)·Phase3D verify_jwt 후속 |
 | `generate-animation-music` | 음악 생성 | 미확인 | 용도 확인 필요 |
 | `health-check` | 헬스체크 (운영 모니터링) | 없음 | Phase 1 (제품 안전) |
 
@@ -893,7 +892,9 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-06-30 (세션 대량 변경 동기화 — 라이브 배포·실측 검증된 것: ⓐ **대화 품질**(창작질문 sweep·CROWD 감각발견[표면질문 22/24→0, C4 종결]·힌트 clipHint·R2 본책 산문), ⓑ **전환**(미리보기 텍스트·페이월 카피·이미지 복구 — funnel 발견: 텍스트 전부 무료라 결제가치=삽화), ⓒ **Voice 읽어주기 V1**(Typecast, generate-tts/`_shared/tts/`/story-tts 버킷/PersonaPicker/ReadAloudPlayer, 전환레버). 현재 단계·Edge표·새 Sprint 섹션·v2 섹션 갱신. 우선=전환율. 근거: 코드+git+실측+메모리.)
+**마지막 업데이트**: 2026-07-01 (ⓐ **이미지 모델 정정** — 코드 확인: 캐릭터·페이지·커버·미리보기 primary가 전부 `BANANA`(gemini-2.5-flash-image), PRO/BANANA_2는 정의만·미사용[preview 503/타임아웃으로 제거]. 구 문서가 PRO=캐릭터·BANANA_2=페이지로 잘못 기재. ⓑ **generate-character-images lazy** 정정(진입 1장+prefetch 1, 3번째는 사용자 클릭 시; 구 "3장 일괄"은 미사용). ⓒ **Voice V2-A 질문읽기 TTS + 비용가드 3겹** main 머지(PR#2·#3, 미배포) — Edge표 generate-tts 갱신. 근거: 코드 직접 확인. ⚠️ V2-A 본격 Sprint 섹션 추가는 후속 동기화 필요.)
+
+> **이전**: 2026-06-30 (세션 대량 변경 동기화 — 라이브 배포·실측 검증된 것: ⓐ **대화 품질**(창작질문 sweep·CROWD 감각발견[표면질문 22/24→0, C4 종결]·힌트 clipHint·R2 본책 산문), ⓑ **전환**(미리보기 텍스트·페이월 카피·이미지 복구 — funnel 발견: 텍스트 전부 무료라 결제가치=삽화), ⓒ **Voice 읽어주기 V1**(Typecast, generate-tts/`_shared/tts/`/story-tts 버킷/PersonaPicker/ReadAloudPlayer, 전환레버). 현재 단계·Edge표·새 Sprint 섹션·v2 섹션 갱신. 우선=전환율. 근거: 코드+git+실측+메모리.)
 
 > **이전**: 2026-06-25 (Model C 흐름 + dead code 정리 동기화)
 
