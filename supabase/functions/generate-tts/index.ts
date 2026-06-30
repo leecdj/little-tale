@@ -11,6 +11,7 @@ import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
 import { synthesizeQuestion, QuestionTtsNotConfiguredError } from "../_shared/tts/questionVoice.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
+import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits } from "../_shared/tts/rateLimit.ts";
 
 const BUCKET = "story-tts";
 
@@ -53,6 +54,32 @@ serve(async (req) => {
         const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(qKey);
         return successResponse({ audioUrl: pub.publicUrl, cached: true });
       }
+      // ── 비용 가드(캐시 미스 시에만 = 실제 합성 직전). 캐시 히트는 위에서 이미 반환됨(비용 0). ──
+      try {
+        const now = new Date();
+        const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+        const { data: counts, error: rlErr } = await supabase.rpc("increment_tts_counters", {
+          p_global: globalDayKey(now),
+          p_ip: ipWindowKey(ip, now),
+          p_story: storyKey(storyId),
+        });
+        if (rlErr) {
+          console.warn("[generate-tts] rate-limit RPC failed, fail-open:", rlErr.message);
+        } else {
+          const row = Array.isArray(counts) ? counts[0] : counts;
+          const limits = resolveLimits((k) => Deno.env.get(k));
+          if (row && isRateLimited(
+            { global: row.global_count, ip: row.ip_count, story: row.story_count },
+            limits,
+          )) {
+            console.warn(`[generate-tts] rate limited story=${storyId} ip=${ip} counts=`, row);
+            return errorResponse("TTS_RATE_LIMITED", 429);
+          }
+        }
+      } catch (e) {
+        console.warn("[generate-tts] rate-limit check threw, fail-open:", e instanceof Error ? e.message : e);
+      }
+
       let qBytes: Uint8Array;
       try {
         qBytes = await synthesizeQuestion(normQ, Deno.env.get("GOOGLE_TTS_API_KEY") ?? "");
