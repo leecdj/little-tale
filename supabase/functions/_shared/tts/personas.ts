@@ -20,13 +20,15 @@ export interface VoiceConfig {
   volume: number;         // 100=기본
 }
 
-// ⚠️ actorId 5값은 사용자 Typecast 샘플비교 후 채움(Task 9). emotion/tempo/pitch는 추천 기본값.
+// Typecast actorId(공개값) + emotion/tempo/pitch (사용자 샘플비교 확정, 2026-06-30).
+// ⚠️ grandpa emotion "high tone"은 Typecast 표준 emotion_type 프리셋이 아닐 수 있음 —
+//    첫 배포 테스트에서 400 나면 "normal"로 바꾸거나 음높이는 pitch로 조정.
 export const PERSONA_VOICE: Record<Persona, VoiceConfig> = {
-  grandma: { actorId: "", emotion: "normal", tempo: 0.9,  pitch: 0, volume: 100 },
-  grandpa: { actorId: "", emotion: "normal", tempo: 0.9,  pitch: 0, volume: 100 },
-  mom:     { actorId: "", emotion: "happy",  tempo: 1.0,  pitch: 0, volume: 100 },
-  dad:     { actorId: "", emotion: "normal", tempo: 1.0,  pitch: 0, volume: 100 },
-  child:   { actorId: "", emotion: "happy",  tempo: 1.05, pitch: 1, volume: 100 },
+  grandma: { actorId: "tc_61d55a84b8c48f42d69b2399", emotion: "happy",     tempo: 1.1, pitch: 0, volume: 100 },
+  grandpa: { actorId: "tc_60ad08c829e878c3c7d73965", emotion: "high tone", tempo: 1.0, pitch: 0, volume: 100 },
+  mom:     { actorId: "tc_68ddea1e462b169ddd20b74d", emotion: "happy",     tempo: 1.0, pitch: 0, volume: 100 },
+  dad:     { actorId: "tc_686dc43ebd6351e06ee64d74", emotion: "normal",    tempo: 1.0, pitch: 0, volume: 100 },
+  child:   { actorId: "tc_69c1f8e4f8842d80fbe7fa4f", emotion: "happy",     tempo: 1.0, pitch: 1, volume: 100 },
 };
 
 export function isPersona(v: unknown): v is Persona {

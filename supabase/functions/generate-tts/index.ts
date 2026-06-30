@@ -59,7 +59,7 @@ serve(async (req) => {
     const voice = resolveVoice(persona);
     let bytes: Uint8Array;
     try {
-      bytes = await adapter.synthesize(normalizeTextForTts(text), voice.actorId);
+      bytes = await adapter.synthesize(normalizeTextForTts(text), voice);
     } catch (e) {
       if (e instanceof TtsNotConfiguredError) {
         return errorResponse("TTS_NOT_CONFIGURED", 501);
