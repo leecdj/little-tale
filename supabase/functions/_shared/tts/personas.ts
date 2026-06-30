@@ -14,9 +14,9 @@ export const PERSONA_LABEL: Record<Persona, string> = {
 /** Typecast TTS 파라미터 — 제공사 확정 후 actorId 채움. emotion/tempo/pitch는 추천 시작값(귀로 조정). */
 export interface VoiceConfig {
   actorId: string;        // Typecast actor_id (GET /api/actor로 획득) — ⚠️ 제공사 확정 후 채움
-  emotion: string;        // emotion_tone_preset (예: normal/happy)
-  tempo: number;          // 속도 (1=기본, 할머니/할아버지 0.9 느릿)
-  pitch: number;          // 음높이 (0=기본)
+  emotion: string;        // Typecast prompt.emotion_type (예: normal/happy)
+  tempo: number;          // output.audio_tempo (1=기본; 추천 시작값, 귀로 조정)
+  pitch: number;          // output.audio_pitch (0=기본)
   volume: number;         // 100=기본
 }
 
