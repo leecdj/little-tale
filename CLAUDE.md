@@ -2,7 +2,7 @@
 
 AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하며 자기만의 20페이지 동화책을 공동 창작 (디지털 플립북 + PDF). 무료 미리보기 → 결제 → 완성 흐름.
 
-**현재 단계:** Pre-launch. Sprint 1+2 완료 + Phase 0(안전망)·1(제품안전)·2(데이터 영속화)·3A(Model C 전환)·3B-1(이메일 계정)·3C(책장+이미지 영속화) **완료(main 머지)**. 다음: 3B-2(카카오 로그인+결제게이트 재설계, 비즈심사 대기)·3D(Toss 실결제, 사업자 등록 후). MVP = 디지털 only.
+**현재 단계:** Pre-launch. Sprint 1+2 + Phase 0~3C **완료(main 머지)**. **2026-06-29~30: 대화 품질(창작질문·CROWD 감각발견·힌트·R2 산문) + 전환(미리보기 텍스트·페이월·이미지복구) + Voice 읽어주기 V1(Typecast, 전환레버) 라이브 배포·실측** (아래 Sprint 현황). 다음: 3B-2(카카오, 비즈심사 대기)·3D(Toss, 사업자 등록 후)·법정페이지. 우선=**전환율**(메모리 `conversion-priority-decision`). MVP = 디지털 only.
 
 > 🛠️ **로컬 dev 사고 방지**: AI 작업 중 반복된 환경 실수 + 방지 룰은 [`docs/DEV-LESSONS.md`](docs/DEV-LESSONS.md) 참조 (npm install+git reset 혼용 금지 → 꼬이면 `npm ci`, 좀비 vite 8080, curl 큰 .tsx 거짓 hang 등).
 
@@ -171,7 +171,7 @@ supabase/functions/_shared/
 | `generate-images` | 페이지 이미지 (메인) | `BANANA_2` primary + `BANANA` fallback (via `imageModels.ts`) | Sprint 1+2 의존성 |
 | `generate-page-image` | 단일 페이지 이미지 | `gemini-2.5-flash-image` (hardcoded, fallback 없음) | — |
 | `generate-character-images` | 캐릭터 이미지 + Vision 외모 추출 | `PRO` primary + `BANANA` fallback + Vision (`gemini-2.5-flash`) | Sprint 1.3 (characterLock) |
-| `generate-tts` | 내레이션 | 미확인 | v2 통합 예정 |
+| `generate-tts` | **Voice 읽어주기 V1** (text+persona→mp3, Storage `story-tts` 캐싱) | **Typecast** `/v1/text-to-speech` (X-API-KEY=`TYPECAST_API_KEY` secret) | 2026-06-30 전환레버. 어댑터 `_shared/tts/`, 5 페르소나. ⚠️V2(질문읽기+STT)·Phase3D 하드닝 후속 |
 | `generate-animation-music` | 음악 생성 | 미확인 | 용도 확인 필요 |
 | `health-check` | 헬스체크 (운영 모니터링) | 없음 | Phase 1 (제품 안전) |
 
@@ -542,7 +542,7 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 - **C1**: Sprout에서 명령형 답변 "~봐"가 narrative에 복붙 ("숲길로 가봐" → "루비가 숲길로 가봐, ...") — Sprint 2.3 lessonValidator 부분 개선
 - **C2**: Strong에서 "이야" 종결 → "이야기" 오변환 (Korean tokenization 버그, 미해결)
 - **C3**: Strong Q6에서 진행 차단 — 친화 메시지 토스트 작동했지만 실제 진행 안 됨 (재현 가능)
-- **C4**: 질문 패턴 단조 ("어떤 ~일까?" 6개 중 4개)
+- **C4**: 질문 패턴 단조 ("어떤 ~일까?" 6개 중 4개) — ✅ **종결(2026-06-29)**: CROWD 감각·발견 근본수정으로 표면질문 22/24→0/24 실측
 - **C5**: Phase 전환 abrupt — 액션 진행 중 갑자기 recall 질문
 
 ---
@@ -627,9 +627,24 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 - story-images 버킷 + `uploadStoryImage`(`e4238a2`), 책 이미지 영속화 + 책장 DB 연동(`01aadf8`)
 - 완료화면 '내 책장에서 보기' CTA(`2b50be0`), 이미지 생성 견고화(일시 과부하 영구누락 방지, `3ca9b1b`)
 
+### ✅ 대화 품질 + 전환 + Voice (2026-06-29~30, 라이브 배포·실측 검증)
+
+**대화 품질** (배포·A/B 실측):
+- **창작형 질문 sweep** — 네비게이션("어디로 갈까")·표면("무슨 색")을 발명·궁금·감각·내면형으로. `buildCreativeQuestionGuide`/`buildCreativeHintGuide`(동적부 주입=캐시보존). questions.ts 예시·intentLabels·정적base 전수.
+- **CROWD 감각·발견 근본수정** — `getCrowdSlotInstruction` Phase A/B가 "Wh-묘사 색·모양·크기"를 *능동요청*하던 게 표면질문 진짜 드라이버였음. "Wh-"를 "감각·발견"(소리/냄새/숨은것)으로 재정의. **실측 표면질문 22/24→0/24**(6테마×2레벨). → C4 종결.
+- **힌트 clipHint 짤림** — 공백포함 하드컷→단어중간 절단(깨진 한글). 순수모듈 `_shared/hintFormatting.ts`(가시글자+어절경계).
+- **R2 본책 산문** — telling-필러("희망이 가득") 정규식 검출확대(`lessonValidator`) + 튼튼 빈약/절정 절제 휴리스틱(`pageWriter` countSentences) + repair 프롬프트 + writingRulesBlock 절제가이드. 실측 telling ~10→2/책. (휴리스틱 종결; 클리셰엔딩 등 *의미천장*=LLM-judge는 파킹)
+
+**전환** (⚠️핵심 funnel 발견: 미리보기 플립북은 **20p 텍스트 전부 무료 공개**, 잠긴건 이미지+PDF+책장. 결제가치=삽화+읽어주기):
+- **미리보기 2p 텍스트 품질** — `generate-preview-pages` 프롬프트에 산문가이드(show-don't-tell/대사/의성어/어미변주). 첫인상 역전 해소.
+- **페이월 욕구 카피 + 무료이미지 실패 복구** — PreviewStory 잠금카피("이 장면도 그림으로")+죽은🎨→"다시 그리기"(`fetchPageImageOnce` 재사용).
+- **Voice 읽어주기 V1** ⭐ — 완성책 페르소나 읽어주기(유료)+미리보기 샘플 티저. Typecast(Free), 5페르소나(할머니/할아버지/엄마/아빠/아이), 연속재생+책장 자동넘김(`turnToPage`)+페르소나 전환 재읽기+다음페이지 prefetch. 신규 `_shared/tts/`·엣지 `generate-tts`(Storage `story-tts` 캐싱)·`PersonaPicker`·`ReadAloudPlayer`. tempo 0.9×5. spec/plan: `docs/superpowers/{specs,plans}/2026-06-{29,30}-voice-readaloud-v1*`.
+
+> 후속/파킹: V2(질문 음성읽기+STT, 지연의식·캐싱X) / full-book judge(C, 만족도단계) / R1 드리프트(StoryMemory semantic callback) / `generate-tts` Phase3D 하드닝(verify_jwt+결제검증). 판단 렌즈=4-6/6-8세 아동+부모+시중책 벤치마크. 메모리: `conversion-priority-decision`·`judge-from-user-perspective`·`storymemory-migration-progress`.
+
 ### ⏳ Phase 3B-2 / 3D (대기)
 - **3B-2**: 카카오 로그인(linkIdentity/OAuth) + 결제게이트 재설계 + 카카오 공유 — **카카오 비즈심사 대기** (플랜: `docs/superpowers/plans/2026-06-23-phase3b2-kakao-paywall.md`)
-- **3D**: Toss 실결제 — 사업자 등록 후
+- **3D**: Toss 실결제 — 사업자 등록 후. + **법정 페이지**(개인정보처리방침·이용약관) 런칭 필수
 
 ---
 
@@ -870,7 +885,7 @@ git log --oneline -10
 ## 🚫 v2 (검증 후 진행) — MVP 단계에서 작업 금지
 
 - Snaps 실물책 풀필먼트 (210×270mm 세로)
-- TTS 내레이션 (`generate-tts` 함수 통합)
+- ~~TTS 내레이션~~ — **V1 읽어주기는 전환 위해 앞당겨 라이브**(2026-06-30, Typecast). v2 잔여 = **질문 음성읽기 + STT**(V2)
 - 인스타그램 릴스 마케팅 자동화
 - 베타 유저 UGC 시스템
 
@@ -878,7 +893,9 @@ git log --oneline -10
 
 ---
 
-**마지막 업데이트**: 2026-06-25 (Model C 흐름 + dead code 정리 동기화. ⓐ Freemium을 **Model C**(Q5 게이트 제거·질문 전부 무료→PreviewStory 인라인 결제)로 정정(L34·💰섹션), ⓑ Phase 1 완료 + **Phase 2·3A·3B-1·3C 완료 현황** 추가, ⓒ cleanup 리스트 **정리완료** 표기(storybook 레거시 5심볼·SPREADS·save클러스터·결제모달 삭제 — `chore/dead-code-cleanup`), ⓓ spreadsBlock.ts 트리에서 제거, ⓔ `UploadPortraitResult`=LIVE 정정, ⓕ src `any` 4곳 타이핑(`chore/lint-cleanup`, CI 검증). 근거: 코드 + `git log` 대조.)
+**마지막 업데이트**: 2026-06-30 (세션 대량 변경 동기화 — 라이브 배포·실측 검증된 것: ⓐ **대화 품질**(창작질문 sweep·CROWD 감각발견[표면질문 22/24→0, C4 종결]·힌트 clipHint·R2 본책 산문), ⓑ **전환**(미리보기 텍스트·페이월 카피·이미지 복구 — funnel 발견: 텍스트 전부 무료라 결제가치=삽화), ⓒ **Voice 읽어주기 V1**(Typecast, generate-tts/`_shared/tts/`/story-tts 버킷/PersonaPicker/ReadAloudPlayer, 전환레버). 현재 단계·Edge표·새 Sprint 섹션·v2 섹션 갱신. 우선=전환율. 근거: 코드+git+실측+메모리.)
+
+> **이전**: 2026-06-25 (Model C 흐름 + dead code 정리 동기화)
 
 > **이전**: 2026-06-16 (문서 동기화, 코드 변경 0 — Edge Functions 표 정정(`guided-chat` 삭제·`health-check` 추가), Freemium Q4 미리보기, `IMAGE_GEN_CONCURRENCY=5`, Phase 0·1 현황, cleanup 리스트 정리, falsifiable 수치·라인참조 축소. 근거: 코드 전수 대조 audit.)
 
