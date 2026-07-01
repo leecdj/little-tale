@@ -152,80 +152,35 @@ const HomePage = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {[
-              {
-                num: '1',
-                title: 'AI 친구와 대화해요',
-                desc: '캐릭터와 테마를 선택하면 AI 친구가 이야기를 이어가요',
-                meta: '약 20분',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="hsl(var(--secondary))" opacity="0.35" stroke="hsl(var(--foreground))" strokeWidth="1.3" strokeLinejoin="round"/>
-                    <path d="M8 10h8M8 13h5" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                ),
-              },
-              {
-                num: '2',
-                title: '삽화가 그려져요',
-                desc: 'AI가 각 장면에 어울리는 아름다운 그림을 그려줘요',
-                meta: '자동 생성',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="8" fill="hsl(var(--secondary))" opacity="0.25" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
-                    <path d="M9 12c1-2 5-2 6 0" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
-                    <circle cx="9.5" cy="10" r="1" fill="hsl(var(--foreground))"/>
-                    <circle cx="14.5" cy="10" r="1" fill="hsl(var(--foreground))"/>
-                    <path d="M8 16c1.5 1.5 6.5 1.5 8 0" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                ),
-              },
-              {
-                num: '3',
-                title: 'PDF로 받아요',
-                desc: '완성된 동화책을 PDF 파일로 이메일에서 바로 받아볼 수 있어요',
-                meta: '이메일 발송',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(var(--secondary))" opacity="0.4" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinejoin="round"/>
-                    <path d="M3 8v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
-                    <path d="M9 13l2 2 4-4" stroke="hsl(var(--foreground))" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                ),
-              },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px]"
-                style={{ padding: '1.5rem 1.4rem' }}
-              >
-                {/* Top accent bar */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-secondary rounded-t-xl" />
+          <div className="relative">
+            {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 */}
+            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
 
-                {/* Step number badge */}
-                <div className="absolute top-0 left-[1.2rem] -translate-y-1/2 w-7 h-7 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center text-[13px] font-bold shadow-sm z-10">
-                  {item.num}
-                </div>
-
-                {/* Header: icon badge + title */}
-                <div className="flex items-center gap-3 mb-3 mt-4">
-                  <div className="w-10 h-10 rounded-[10px] bg-secondary/15 flex items-center justify-center flex-shrink-0">
-                    {item.icon}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
+              {[
+                { num: '1', title: 'AI 친구와 대화해요', desc: '캐릭터와 테마를 선택하면 AI 친구가 이야기를 이어가요', meta: '약 20분' },
+                { num: '2', title: '삽화가 그려져요', desc: 'AI가 각 장면에 어울리는 아름다운 그림을 그려줘요', meta: '자동 생성' },
+                { num: '3', title: 'PDF로 받아요', desc: '완성된 동화책을 PDF 파일로 이메일에서 바로 받아볼 수 있어요', meta: '이메일 발송' },
+              ].map((item, i, arr) => (
+                <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
+                  {/* 모바일: 원을 잇는 세로 연결선 */}
+                  {i < arr.length - 1 && (
+                    <div className="sm:hidden absolute left-7 top-16 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
+                  )}
+                  {/* 번호 원 */}
+                  <div className="relative z-10 flex-shrink-0 w-14 h-14 rounded-full bg-card ring-2 ring-secondary/40 shadow-sm flex items-center justify-center text-2xl font-bold text-secondary-foreground">
+                    {item.num}
                   </div>
-                  <h3 className="text-[15px] font-medium text-foreground">{item.title}</h3>
+                  <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
+                    <h3 className="text-[15px] font-semibold text-foreground mb-1">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                    <span className="inline-block mt-3 text-xs font-medium rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-0.5">
+                      {item.meta}
+                    </span>
+                  </div>
                 </div>
-
-                {/* Description */}
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-
-                {/* Meta info */}
-                <div className="flex items-center gap-1 mt-4 text-secondary-foreground">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span className="text-xs font-medium">{item.meta}</span>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>
