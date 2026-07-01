@@ -1471,18 +1471,15 @@ const StoryStudio = () => {
               {titleSuggestions.length > 0 && (
                 <div className="space-y-2 mb-4">
                   {titleSuggestions.map((title, idx) => (
-                    <button
+                    <SelectableTile
                       key={idx}
+                      layout="chip"
+                      selected={selectedTitle === title}
                       onClick={() => { setSelectedTitle(title); setCustomTitle(''); }}
-                      className={`w-full flex items-center gap-3 text-left py-3 px-4 rounded-xl border border-border/60 transition-all touch-target active:scale-[0.98] ${
-                        selectedTitle === title
-                          ? 'bg-primary/8 ring-1 ring-primary/15'
-                          : 'bg-card'
-                      }`}
-                    >
-                      <BookOpen className="w-4 h-4 text-primary flex-shrink-0" />
-                      <span className="flex-1 text-sm font-medium text-foreground">{title}</span>
-                    </button>
+                      icon={<BookOpen className="w-4 h-4 text-primary flex-shrink-0" />}
+                      label={title}
+                      className="w-full"
+                    />
                   ))}
                 </div>
               )}
