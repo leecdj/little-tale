@@ -7,9 +7,8 @@ import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, CheckCircle2, Languages } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, Languages } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
-import heroIllustration from '@/assets/hero-illustration.png';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
@@ -74,16 +73,16 @@ const HomePage = () => {
         <div className="absolute inset-0 storybook-pattern pointer-events-none" />
         
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 lg:py-20">
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+          <div className="grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start">
             {/* Text — always first */}
-            <div className="space-y-6 sm:space-y-7">
+            <div className="space-y-6 sm:space-y-7 lg:pt-8">
               {/* Social proof badge */}
               <div className="inline-flex items-center gap-2 bg-primary/8 text-primary rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium">
                 <Star className="w-3.5 h-3.5 fill-current" />
                 <span>1,200+명의 아이가 동화책을 만들었어요</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold leading-[1.2] tracking-tight text-foreground">
+              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
                 우리 아이가 직접 만드는
                 <span className="block mt-2 bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent bg-[length:200%] animate-[gradient_3s_ease-in-out_infinite]">
                   세상에 하나뿐인 동화책
@@ -120,8 +119,8 @@ const HomePage = () => {
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <Button
                   size="lg"
+                  variant="hero"
                   onClick={scrollToCreation}
-                  className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
                 >
                   무료로 시작하기
                   <ChevronRight className="w-4 h-4 ml-1" />
@@ -137,32 +136,21 @@ const HomePage = () => {
               </div>
             </div>
 
-            {/* Hero Image */}
-            <div className="hidden sm:block relative">
-              <div className="relative rounded-xl overflow-hidden shadow-xl border border-border/60">
-                <img
-                  src={heroIllustration}
-                  alt="부모와 아이가 함께 동화책을 읽는 모습"
-                  className="w-full h-auto"
-                  width={1200}
-                  height={800}
+            {/* Hero: 실제 캐릭터 생성 카드 (퍼널을 hero로) */}
+            <div ref={creationRef} id="create" className="scroll-mt-20">
+              {step === 1 && (
+                <BookCreationCard character={character} setCharacter={setCharacter} onNext={handleStep1Complete} />
+              )}
+              {step === 2 && character && (
+                <StoryDetailsCard
+                  character={character}
+                  theme={theme} setTheme={setTheme}
+                  language={language} setLanguage={setLanguage}
+                  level={level} setLevel={setLevel}
+                  onBack={handleBackToStep1}
+                  onStartStory={handleStartStory}
                 />
-                {/* Floating badge */}
-                <div className="absolute bottom-4 left-4">
-                  <div className="inline-flex items-center gap-2 rounded-full p-[1px] bg-gradient-to-r from-primary/30 via-peach/30 to-lilac/30 shadow-lg">
-                    <div className="inline-flex items-center gap-2 bg-card/80 backdrop-blur-md rounded-full px-3 py-1.5 border border-border/60">
-                      <div className="flex -space-x-1">
-                        <div className="w-5 h-5 rounded-full bg-primary/18 ring-1 ring-border/40 flex items-center justify-center text-[11px]">🧒</div>
-                        <div className="w-5 h-5 rounded-full bg-peach/18 ring-1 ring-border/40 flex items-center justify-center text-[11px]">🐰</div>
-                        <div className="w-5 h-5 rounded-full bg-lilac/18 ring-1 ring-border/40 flex items-center justify-center text-[11px]">🦊</div>
-                      </div>
-                      <span className="text-xs font-semibold text-foreground tracking-tight whitespace-nowrap">
-                        아이의 상상이 동화가 되는 순간
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -254,62 +242,6 @@ const HomePage = () => {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ========== CREATION CARD — the main funnel ========== */}
-      <section ref={creationRef} id="create" className="px-4 sm:px-6 py-12 sm:py-16 scroll-mt-16">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-[1.1fr,1fr] gap-8 lg:gap-12 items-start">
-            {/* Creation Card */}
-            <div>
-              {step === 1 && (
-                <BookCreationCard character={character} setCharacter={setCharacter} onNext={handleStep1Complete} />
-              )}
-              {step === 2 && character && (
-                <StoryDetailsCard
-                  character={character}
-                  theme={theme} setTheme={setTheme}
-                  language={language} setLanguage={setLanguage}
-                  level={level} setLevel={setLevel}
-                  onBack={handleBackToStep1}
-                  onStartStory={handleStartStory}
-                />
-              )}
-            </div>
-
-            {/* Side info — visible on desktop, hidden on mobile to reduce noise */}
-            <div className="hidden lg:block lg:sticky lg:top-24 space-y-6">
-              <div className="bg-card rounded-xl p-6 border border-border/60 ">
-                <h3 className="font-bold text-foreground mb-4 text-lg">완성되면 이런 동화가 돼요 📖</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
-                    <div key={i} className="rounded-xl overflow-hidden border border-border/60">
-                      <img src={src} alt={`샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* What's included */}
-              <div className="bg-card rounded-xl p-6 border border-border/60 ">
-                <h3 className="font-bold text-foreground mb-3 text-base">포함된 내용</h3>
-                <ul className="space-y-2.5">
-                  {[
-                    '약 20페이지 분량 디지털 동화',
-                    'AI가 그린 맞춤 삽화',
-                    '고해상도 PDF 다운로드',
-                    '이메일로 링크 발송',
-                  ].map((item, i) => (
-                    <li key={i} className="flex items-center gap-2.5 text-sm text-foreground/80">
-                      <CheckCircle2 className="w-4 h-4 text-secondary flex-shrink-0" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
           </div>
         </div>
       </section>
