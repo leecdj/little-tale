@@ -61,17 +61,18 @@ UI 개편 전체는 DESIGN.md가 담지만, 한 spec엔 너무 크다. **파운�
 - **[확인법]** /_design 색 스와치에 paper/ink 포함.
 
 ### U4 — 모션 세트 (DESIGN.md §6) ⚠️ **additive 안전 결정**
-- tailwind.config `theme.extend.keyframes`/`animation`에 §6 세트 **추가**: `pop`(재정의), `bob`, `shim`, `twinkle`, `spin`, `flip`. (정의 = DESIGN.md §6 표.)
-- ⚠️ **기존 애니메이션(`fade-in`·`scale-in`·`bounce-gentle`·`float` in config, `wiggle`·`float`·`pop`·`celebrate` in index.css)은 삭제하지 않는다.** 이유: `animate-fade-in` 등이 여러 화면 파일에서 소비 중 → 삭제하면 화면을 건드려야 하고(0-터치 위반) 침묵 파손 위험. 신규 세트를 얹고, 기존→신규 이관은 화면별 후속 spec에서.
-  - 예외: `pop`은 index.css와 config 양쪽에 존재 → config 정의를 §6 값으로 맞추고 index.css의 중복 `@keyframes pop`는 동일 이름 충돌 회피 위해 유지하되 값 정합 확인(둘 다 scale 기반이라 시각 동일). 애매하면 index.css pop은 그대로 두고 config animation의 `animate-pop`만 §6 duration으로.
-- index.css에 `@media (prefers-reduced-motion: reduce)` 가드 추가: 무한 반복 모션(bob/shim/twinkle/spin) 정지.
-- **[확인법]** /_design 각 애니메이션 데모 + reduced-motion 토글 시 정지.
+- tailwind.config `theme.extend.keyframes`/`animation`에 §6 신규 4종 **추가**: `bob`, `shim`, `twinkle`, `flip`. (정의 = DESIGN.md §6 표.)
+- `pop`은 **index.css에만 존재**(config엔 없음 — design-reviewer 확인). index.css의 `@keyframes pop`·`.animate-pop` 유틸을 §6 값으로 **갱신**(config에 pop 추가 안 함 → 이중정의 회피). `animate-pop` tsx 소비처는 현재 0(신규 ChoiceButtons만 소비)이라 갱신 blast radius = 0.
+- `spin`(로더 링)은 Tailwind 내장 `animate-spin` 사용 — 신규 keyframe 불필요.
+- ⚠️ **기존 애니메이션(`fade-in`·`scale-in`·`bounce-gentle`·`float` in config, `wiggle`·`float`·`celebrate` in index.css)은 삭제하지 않는다.** 실사용 소비처 = `animate-fade-in`(6곳)·`animate-spin`(3곳). 삭제하면 화면을 건드려야 하고(0-터치 위반) 침묵 파손. 기존→신규 이관은 화면별 후속 spec에서. (참고: `float`는 config -12px/index.css -8px로 이미 이중정의·값 불일치이나 소비처 0이라 무시.)
+- index.css에 `@media (prefers-reduced-motion: reduce)` 가드 추가: **장식용** 무한 반복 모션(bob/shim/twinkle/float/bounce-gentle/wiggle) 정지. **`animate-spin`(로딩 스피너)·`fade-in`(등장)은 제외** — 기능성 피드백 유지(design-reviewer 지적).
+- **[확인법]** /_design 각 애니메이션 데모 + reduced-motion 토글 시 장식모션만 정지(로더는 계속 회전).
 
 ### U5 — 프리미티브 (DESIGN.md §7) — API 무변경, className/variant만
 - **Button(§7.1):** 아이 대상 CTA variant(hero/cute)에 `font-extrabold` + 컬러 그림자 적용. variant/size 이름·개수·기본값 무변경.
 - **Card(§7.2):** 거의 유지. CardTitle에 serif 옵션(조정).
 - **Input(§7.3):** 포커스 링·높이 확인(대부분 유지).
-- **ChatBubble(§7.4):** AI 버블 라운딩/마스코트 아바타/"이야기 친구" 라벨·읽어주기 컨트롤 자리·타이핑 인디케이터. `MessageCircle` 아바타 → Mascot(U5 신규)로. **props 5개 무변경**(displayName 로직 "Little Tale" 유지). `animate-fade-in`은 유지하거나 `animate-pop`으로 교체(둘 다 존재).
+- **ChatBubble(§7.4):** AI 버블 라운딩/마스코트 아바타/"이야기 친구" 라벨·읽어주기 컨트롤 자리·타이핑 인디케이터. `MessageCircle` 아바타 → Mascot(U5 신규)로. **props 5개 시그니처 무변경**. AI 라벨 텍스트는 DESIGN.md §7.4대로 `"Little Tale"→"이야기 친구"` 교체(displayName 반환 구조는 유지, 브랜드명 5곳은 별개·유지). `animate-fade-in`은 유지.
 - **ChoiceButtons(§7.5):** 큰 카드형·좌측 컬러 아이콘 타일·장면색 테두리 로테이션·pop stagger·숫자배지→색/아이콘. **props 4개 무변경**(`onSelect(choice)` 시그니처 유지).
 - **ProgressStars(§7.6, 신규):** props `{ total: number; current: number; className?: string }`. 채운별/빈별 + 현재 별 glow. clip-path 별(DESIGN.md §7.6 폴리곤).
 - **IllustrationPlaceholder(§7.7, 신규):** props `{ label?: string; sceneColor?: 'lilac'|'mint'|'peach'|'sky'; className?: string }`. 대각선 해칭 + 장면색 + monospace 라벨.

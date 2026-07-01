@@ -27,10 +27,13 @@
 **Files:**
 - Modify: `index.html:8` (`<head>` 끝, og:type 다음 줄)
 - Modify: `tailwind.config.ts:15` (`theme.extend` 안, `colors` 앞)
+- Modify: `src/index.css:76` (body `@apply`에 `font-sans` 추가)
 - Modify: `CLAUDE.md` (Tech Stack 섹션 근처 1줄)
 
 **Interfaces:**
-- Produces: Tailwind `font-sans`/`font-serif`/`font-display` 유틸이 Quicksand+Gowun Dodum / Newsreader+Gowun Batang / Quicksand+Jua 스택으로 동작.
+- Produces: Tailwind `font-sans`/`font-serif`/`font-display` 유틸이 Quicksand+Gowun Dodum / Newsreader+Gowun Batang / Quicksand+Jua 스택으로 동작. body 전역 폰트 = Quicksand+Gowun Dodum.
+
+> ⚠️ **design-reviewer 발견:** 현재 body에 `font-sans`가 없어(`src/index.css:76`은 `bg-background text-foreground break-keep antialiased`뿐) 전역 폰트 전파가 Tailwind preflight 상속에 의존 = 버전 의존적. **body에 `font-sans`를 명시 추가**해 추측을 제거한다(0-터치 전파 보장).
 
 - [ ] **Step 1: index.html `<head>`에 Google Fonts 추가**
 
@@ -62,19 +65,27 @@
 - **UI 디자인 단일소스**: 새 UI를 만들거나 바꿀 때는 [`docs/DESIGN.md`](docs/DESIGN.md)를 유일 기준으로 따른다(색·폰트·모션·컴포넌트 스펙). 컴포넌트에 하드코딩 hex/폰트 금지 — 토큰만.
 ```
 
-- [ ] **Step 4: typecheck + dev 렌더로 폰트 로드 확인**
+- [ ] **Step 4: body에 font-sans 명시 추가 (전파 보장)**
+
+`src/index.css`의 body `@apply`(현재 76번 줄)를 아래로 교체:
+
+```css
+    @apply bg-background text-foreground font-sans break-keep antialiased;
+```
+
+- [ ] **Step 5: typecheck + dev 렌더로 폰트 로드/전파 확인**
 
 Run: `npm run typecheck`
 Expected: 에러 0.
 
-Run: `npm run dev`, 브라우저에서 `/` 열고 DevTools Network 탭에서 `fonts.gstatic.com` 요청(Quicksand/Gowun Dodum/Jua) 200 확인. 한글 텍스트가 시스템 폰트 대신 Gowun Dodum으로 렌더되는지 육안 확인.
-Expected: 폰트 파일 로드됨, 한글 렌더 변화.
+Run: `npm run dev`, 브라우저에서 `/` 열고 ① DevTools Network 탭에서 `fonts.gstatic.com` 요청(Quicksand/Gowun Dodum/Jua) 200 확인, ② DevTools로 body의 computed `font-family`가 `Quicksand, "Gowun Dodum", ...`인지 확인, ③ 한글 텍스트가 시스템 폰트 대신 Gowun Dodum으로 렌더되는지 육안.
+Expected: 폰트 로드됨 + body computed font-family = Quicksand 스택 + 한글 렌더 변화.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add index.html tailwind.config.ts CLAUDE.md
-git commit -m "feat(ui): Google Fonts (한글 Gowun/Jua + 라틴 Quicksand/Newsreader) + DESIGN.md 룰
+git add index.html tailwind.config.ts src/index.css CLAUDE.md
+git commit -m "feat(ui): Google Fonts (한글 Gowun/Jua + 라틴 Quicksand/Newsreader) + body font-sans + DESIGN.md 룰
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ```
@@ -195,12 +206,13 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 ```css
 
-  /* 접근성: 무한 반복 모션 정지 (DESIGN.md §6) */
+  /* 접근성: 장식용 무한 반복 모션만 정지 (DESIGN.md §6).
+     animate-spin은 로딩 스피너(기능성)라 의도적으로 제외 — reduced-motion에서도
+     "로딩 중" 피드백 유지. fade-in도 등장 애니라 제외. */
   @media (prefers-reduced-motion: reduce) {
     .animate-bob,
     .animate-shim,
     .animate-twinkle,
-    .animate-spin,
     .animate-float,
     .animate-bounce-gentle,
     .animate-wiggle {
@@ -739,17 +751,19 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `Mascot`(Task 6).
-- Produces: ChatBubble 리스타일. **props 5개(`message/isAI/className/characterName/characterImageUrl`) 무변경**, `displayName` 로직("Little Tale") 무변경.
+- Produces: ChatBubble 리스타일. **props 5개(`message/isAI/className/characterName/characterImageUrl`) 시그니처 무변경**. AI 라벨 텍스트만 `"Little Tale"→"이야기 친구"`로 교체(DESIGN.md §7.4). displayName 반환 *구조*(3항 연산)는 유지. 브랜드명 "Little Tale"(TopNav/Footer/HomePage 등 5곳)은 이 태스크에서 안 건드림.
+
+> design-reviewer 정정: spec U5의 "displayName 로직 무변경"은 *반환 구조*를 뜻하며, AI **라벨 문자열**은 DESIGN.md §7.4대로 "이야기 친구"로 바꾼다. 채팅 아바타 라벨만 바뀌고 브랜드명은 유지 = 의도된 분기.
 
 - [ ] **Step 1: ChatBubble AI 아바타를 Mascot으로 + 라벨 "이야기 친구"**
 
 `src/components/ChatBubble.tsx`:
 - 상단 import에 추가: `import { Mascot } from "@/components/ui/Mascot";`
 - 19번 줄 `const displayName = isAI ? "Little Tale" : characterName;` → `const displayName = isAI ? "이야기 친구" : characterName;`
-- 30~34번 줄 AI avatar 블록을 교체:
+- 30~34번 줄 AI avatar 블록을 교체(Mascot이 `size`로 크기를 정하므로 w/h className 중복 금지):
 
 ```tsx
-      {isAI && <Mascot size={40} className="w-9 h-9 sm:w-10 sm:h-10" />}
+      {isAI && <Mascot size={40} />}
 ```
 
 - 48~54번 줄 버블 컨테이너 className을 DESIGN.md §7.4 라운딩으로 교체:
@@ -815,6 +829,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 **Interfaces:**
 - Consumes: 없음.
 - Produces: ChoiceButtons 리스타일. **props 4개(`choices/onSelect/disabled/selectedChoice`) 무변경**, `onSelect(choice)` 시그니처 무변경. 숫자 배지 → 장면색 아이콘 타일 + `pop` stagger 등장.
+
+> ℹ️ **design-reviewer 정정:** ChoiceButtons는 현재 **라이브 소비처 0**(StoryStudio는 자체 `branchHintOptions` UI 사용). 이 리스타일은 DESIGN.md §7.5 재사용 프리미티브를 미리 만드는 것 — 실제 대화 화면 배선은 **후속 StoryStudio 화면 spec** 몫. 지금은 `/_design`에서만 보임(사용자 결정: 지금 리스타일). "프리미티브 자동 전파"가 이 컴포넌트엔 적용 안 됨을 인지.
 
 - [ ] **Step 1: ChoiceButtons 카드형+장면색+pop stagger로 교체**
 
