@@ -6,6 +6,7 @@ import { ProgressStars } from "@/components/ui/ProgressStars";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ChatBubble } from "@/components/ChatBubble";
+import { ChoiceButtons } from "@/components/ChoiceButtons";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -91,6 +92,15 @@ const DesignPreview = () => {
         <h2 className="font-serif text-2xl">ChatBubble</h2>
         <ChatBubble isAI message="안녕! 오늘은 어떤 이야기를 만들어 볼까?" />
         <ChatBubble message="용이 나오는 이야기!" characterName="지우" />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-serif text-2xl">ChoiceButtons</h2>
+        <ChoiceButtons
+          choices={["신비한 동굴로 들어간다", "반짝이는 강을 따라간다", "커다란 나무 위로 올라간다"]}
+          onSelect={() => {}}
+          selectedChoice={null}
+        />
       </section>
     </div>
   );
