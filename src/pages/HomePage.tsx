@@ -10,7 +10,7 @@ import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, Languages } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -108,7 +108,7 @@ const HomePage = () => {
 
               {/* Trust badges */}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1.5">
+                <div className="hidden sm:flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
                 </div>
@@ -153,9 +153,6 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
-            <span className="inline-block mb-3 text-xs font-semibold rounded-full bg-mint/25 text-secondary-foreground px-3 py-1">
-              이렇게 만들어요
-            </span>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground mb-2">
               3단계로 완성되는 특별한 동화책
             </h2>
@@ -221,11 +218,11 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
             {[
               {
                 title: '창의력 & 상상력 발달',
-                desc: <>아이의 선택으로 이야기가 시작돼요.<br /> 스스로 상상하며 이야기를 완성해요.</>,
+                desc: '아이의 선택으로 이야기가 시작돼요. 스스로 상상하며 이야기를 완성해요.',
                 tag: '창의력',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -238,7 +235,7 @@ const HomePage = () => {
               },
               {
                 title: '읽기 습관 형성',
-                desc: <>내가 만든 이야기라 더 자주 읽어요.<br /> 읽다 보면 자연스럽게 다른 언어에 익숙해져요.</>,
+                desc: '내가 만든 이야기라 더 자주 읽어요. 읽다 보면 자연스럽게 다른 언어에 익숙해져요.',
                 tag: '언어 발달',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -252,7 +249,7 @@ const HomePage = () => {
               },
               {
                 title: '특별한 가족 추억',
-                desc: <>아이가 주인공인 세상에 하나뿐인 책.<br /> 평생 간직할 소중한 선물이 돼요.</>,
+                desc: '아이가 주인공인 세상에 하나뿐인 책. 평생 간직할 소중한 선물이 돼요.',
                 tag: '가족 경험',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -263,7 +260,7 @@ const HomePage = () => {
               },
               {
                 title: '안전한 AI 경험',
-                desc: <>아이에게 안전한 내용만 담겨요.<br /> 부모님이 안심하고 사용할 수 있어요.</>,
+                desc: '아이에게 안전한 내용만 담겨요. 부모님이 안심하고 사용할 수 있어요.',
                 tag: '안전 보장',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -275,25 +272,24 @@ const HomePage = () => {
             ].map((item, i) => (
               <div
                 key={i}
-                className="relative bg-card rounded-xl border border-border/60 transition-all duration-200 hover:-translate-y-[3px]"
-                style={{ padding: '1.5rem 1.4rem' }}
+                className="relative bg-card rounded-xl border border-border/60 p-4 sm:p-6 transition-all duration-200 hover:-translate-y-[3px]"
               >
                 {/* Top accent bar */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
 
                 {/* Header: icon badge + title */}
-                <div className="flex items-center gap-3 mb-3 mt-1">
-                  <div className="w-10 h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 mb-2.5 sm:mb-3 mt-1">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
-                  <h3 className="text-[15px] font-medium text-foreground">{item.title}</h3>
+                  <h3 className="text-sm sm:text-[15px] font-medium text-foreground leading-tight">{item.title}</h3>
                 </div>
 
                 {/* Description */}
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
 
                 {/* Tag */}
-                <span className="inline-block mt-4 text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
+                <span className="inline-block mt-3 sm:mt-4 text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
                   {item.tag}
                 </span>
               </div>
@@ -324,10 +320,13 @@ const HomePage = () => {
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네, 아이에게 적합한 콘텐츠만 생성되도록 안전 필터가 적용되어 있습니다.' },
               { q: '한 번 만들면 수정할 수 있나요?', a: '이야기 완성 전까지 언제든 수정 가능하고, 중간 저장도 지원합니다.' },
             ].map((faq, i) => (
-              <div key={i} className="bg-card rounded-xl p-4 sm:p-5 border border-border/60 ">
-                <h3 className="font-semibold text-foreground text-sm mb-1.5">{faq.q}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
-              </div>
+              <details key={i} className="group bg-card rounded-xl border border-border/60 overflow-hidden">
+                <summary className="flex items-center justify-between gap-3 cursor-pointer list-none p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+                  <h3 className="font-semibold text-foreground text-sm">{faq.q}</h3>
+                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="text-sm text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
+              </details>
             ))}
           </div>
         </div>
@@ -358,19 +357,6 @@ const HomePage = () => {
           </p>
         </div>
       </section>
-
-      {/* ========== MOBILE STICKY CTA ========== */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden safe-bottom bg-card/95 backdrop-blur-xl border-t border-border/60 px-4 py-3">
-        <Button
-          size="lg"
-          variant="hero"
-          onClick={scrollToCreation}
-          className="w-full"
-        >
-          지금 동화책 만들기
-          <ChevronRight className="w-4 h-4 ml-1" />
-        </Button>
-      </div>
 
       <Footer />
 

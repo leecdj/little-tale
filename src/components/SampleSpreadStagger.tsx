@@ -68,9 +68,9 @@ const EmblaMobile = ({ images }: { images: string[] }) => {
   const [ref] = useEmblaCarousel({ align: "center", loop: true });
   return (
     <div className="md:hidden overflow-hidden" ref={ref}>
-      <div className="flex gap-3 px-[15%]">
+      <div className="flex gap-3">
         {images.map((src, i) => (
-          <div key={i} className="shrink-0 basis-[70%] rounded-2xl overflow-hidden border border-border/60 shadow-md">
+          <div key={i} className="shrink-0 basis-[72%] rounded-2xl overflow-hidden border border-border/60 shadow-md">
             <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-[3/4] object-cover" loading="lazy" />
           </div>
         ))}
