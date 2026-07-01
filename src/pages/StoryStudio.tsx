@@ -347,8 +347,9 @@ const StoryStudio = () => {
     const vb = visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null;
     if (vb?.visualAnchor) vb.visualAnchor.selectedImageUrl = url;
     setStoryBible((prev) => {
-      if (!prev?.visualAnchor) return prev;
-      return { ...prev, visualAnchor: { ...prev.visualAnchor, selectedImageUrl: url } };
+      const base = prev ?? (visualAnchorBibleRef.current as BookStoryBible | null);
+      if (!base?.visualAnchor) return prev;
+      return { ...base, visualAnchor: { ...base.visualAnchor, selectedImageUrl: url } };
     });
     if (customCharacter) customCharacter.avatarImageUrl = url; // 미리보기 참조 폴백 경로
   }, [customCharacter]);
