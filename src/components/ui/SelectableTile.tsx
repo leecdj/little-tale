@@ -1,0 +1,69 @@
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+interface SelectableTileProps {
+  selected: boolean;
+  onClick: () => void;
+  label?: string;
+  emoji?: string;
+  icon?: React.ReactNode;
+  layout?: "grid" | "chip";
+  children?: React.ReactNode;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const SELECTED =
+  "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 shadow-md ring-2 ring-primary/30 border-primary/20";
+const UNSELECTED = "bg-card border-border/60 hover:bg-muted/30";
+
+/** 공유 선택 타일 — 종류·시그니처·색·테마·언어·레벨 통일. children 있으면 리치 콘텐츠(레벨). */
+export const SelectableTile = ({
+  selected,
+  onClick,
+  label,
+  emoji,
+  icon,
+  layout = "grid",
+  children,
+  disabled,
+  className,
+  style,
+}: SelectableTileProps) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    style={style}
+    className={cn(
+      "relative border rounded-xl transition-all duration-150 active:scale-[0.97] touch-target animate-pop text-foreground",
+      children
+        ? "p-4 text-left"
+        : layout === "grid"
+        ? "flex flex-col items-center justify-center gap-0.5 p-2.5 text-center"
+        : "flex flex-row items-center gap-2 px-3 py-2 text-left",
+      selected ? SELECTED : UNSELECTED,
+      disabled && "opacity-50 cursor-not-allowed",
+      className,
+    )}
+  >
+    {children ?? (
+      <>
+        {emoji && <span className="text-2xl sm:text-3xl">{emoji}</span>}
+        {icon}
+        {label && (
+          <span
+            className={cn(
+              layout === "grid"
+                ? "text-[10px] sm:text-xs font-medium text-foreground/70 leading-tight"
+                : "text-sm font-medium",
+            )}
+          >
+            {label}
+          </span>
+        )}
+      </>
+    )}
+  </button>
+);
