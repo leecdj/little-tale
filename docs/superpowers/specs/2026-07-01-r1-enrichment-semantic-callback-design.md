@@ -1,87 +1,70 @@
-# R1 Enrichment — 의미 기억 & 콜백 (StoryMemory) 설계
+# R1 Enrichment — 의미 콜백 (힌트 먼저 / A) 설계
 
-> 2026-07-01. StoryMemory M1~M3(결정론 공유상태, done+머지)의 **enrichment 단계**. 아이 답에서 **장소·조연·물건·안 풀린 약속**을 뽑아 누적하고, 질문·힌트가 그걸 **콜백**하게 한다("아까 주운 그 열쇠 어디 쓸까?") → "AI가 내 이야기를 기억한다" 몰입. 대화·이야기 품질(제품 본질)의 최고 임팩트 항목.
+> 2026-07-01. StoryMemory M1~M3(결정론 공유상태, done)의 enrichment. 질문·힌트가 아이가 앞서 만든 요소(장소·물건·인물·약속)를 **콜백**("아까 주운 그 열쇠로 문을 열어볼까?") → "AI가 내 이야기를 기억한다" 몰입.
+>
+> **⚠️ 이 spec은 design-reviewer 검토 후 범위를 축소했다.** 원래 계획(질문+힌트 piggyback 추출+client 누적+DB 영속화)은 검토에서 **3중 비용/위험**이 드러남: ① story-questions 응답 형식 변경 = 공들여 고친 질문 품질(CROWD 22/24→0) 리스크, ② client/edge 기억판 구조 이미 불일치, ③ memory 영속화 컬럼 부재 = 재방문 기억 유실(마이그레이션). → **힌트만 먼저(A)** 로 시작해 그 3대 위험을 전부 피하고, **콜백이 실제 wow인지 싸게 검증**한 뒤에만 질문까지 확장(B).
 
-## 목표
-질문·힌트가 앞서 아이가 만든 요소를 **실제로 회수·참조** → 턴-투-턴 정합성(드리프트↓) + 몰입감. 지금은 질문·힌트가 같은 *결정론 헤더*(주인공·테마·단계)만 공유 → 의미(장소·물건·약속)는 **미공유**.
+## 목표 (A)
+**힌트가** 아이가 앞서 만든 요소를 관련 있을 때 참조 → 몰입 + 질문↔힌트 정합. 질문 콜백·재방문 영속화는 B(후속).
 
-## 현재 상태 (코드 검증됨)
-- `supabase/functions/_shared/storyMemory.ts`(edge, Path B): 필드 중 `locations`·`sideCharacters`·`objects`·`openCommitments`가 **의도적으로 빈 배열**(enrichment 대상). 채워진 건 결정론(주인공·테마·단계·usedOpeners).
-- `src/lib/storyMemory.ts`(M1, client): `buildInitial`/`merge`/`render` 존재하나 **현재 미사용**(Path B는 client 배선 0).
-- story-questions·story-hints: `renderStoryMemoryForPrompt`로 결정론 기억판을 **동적부(user)** 에 주입(캐싱 보존). coveredIntents도 현재 미전달(deferred).
-- 참고: 의미 추출은 `chat-summary-titles`의 `analyzeStoryAnswers`(장소·조연·물건 등)로 **대화 끝에만** 존재 — 질문 중엔 없음.
+## 결정적 사실 (코드 검증됨)
+- **story-hints는 이미 전체 대화를 LLM에 넘긴다**: `conversationContext = "지금까지의 이야기:\n질문 N: ...\n답변: ..."` (`story-hints/index.ts:374-375`) — 힌트 LLM이 **아이의 모든 답을 이미 봄**. 별도 추출/누적 없이 **프롬프트 가이드만으로 콜백 가능**.
+- story-hints는 매 호출 `previousAnswers`(질문+답 전체) 수신(`:339`) → **재방문/이어하기에서도 복원된 답으로 자동 재구성**(영속화 컬럼 불필요).
+- story-hints는 `json_object` 형식 + 정적 base 캐싱(`buildStaticHintsSystemBase`) 사용.
+- story-questions는 **평문 응답**(`response_format` 없음) + client 4곳 평문 파싱 → **A에서 건드리지 않음**(질문 품질 보호).
 
-## 범위
+## 범위 (A)
 **IN:**
-- **① Piggyback 추출**: story-questions의 질문생성 LLM 호출이 **방금 답에서 새로 나온 의미 조각(delta)** 를 작게 곁들여 출력(별도 LLM 호출 X). delta = `{locations?, sideCharacters?, objects?, openCommitments?}`(마지막 답 기준 신규만).
-- **② Client 누적(M1 켜기)**: client(`storyMemory.ts` merge)가 delta를 턴마다 누적해 **안정된 기억판** 유지(한 번 뽑힌 건 고정, 안 흔들림).
-- **③ 질문 + 힌트 콜백**: 누적 기억판을 story-questions·story-hints **양쪽** 동적부에 주입 + "관련 있을 때만 가끔 콜백" 가이드. 두 호출이 **같은 기억판**을 봄 → 어긋남 0.
+- story-hints **프롬프트에 "콜백 가이드" 추가**: "관련 있을 때만, 아이가 앞서 만든 요소(장소·물건·인물·약속)를 힌트에서 자연스럽게 참조하라. 매 턴 강제 X, 억지 반복 X." LLM이 이미 가진 `conversationContext`를 활용.
+- (선택) 콜백 예시 few-shot 1~2개(창작질문 sweep 스타일과 정합).
 
-**OUT:**
-- 본편 20p 글의 콜백 — 이미 `analyzeStoryAnswers`로 대화 끝에 처리, 범위 밖.
-- 매 턴 강제 콜백 — 자연스러움 위해 LLM이 판단(억지 반복 금지).
-- 결정론 정규식 추출 / 매 호출 재추출(아래 기각).
-- coveredIntents 전달(M4)·본편 원칙(M5)·팔레트(M6) — 별도.
+**OUT (→ B, A 검증 후):**
+- **질문(story-questions) 콜백** — 응답 형식 변경 = 질문 품질 리스크. B에서.
+- **client 누적(M1 storyMemory merge)** — A는 힌트가 답에서 재구성하므로 불필요.
+- **DB memory 영속화 컬럼 / 마이그레이션** — A는 previousAnswers로 자동 복원.
+- **piggyback 구조화 추출 / edge·client 기억판 필드 정합** — B에서 필요 시.
+- coveredIntents(M4)·본편 원칙(M5)·팔레트(M6).
 
-## 핵심 결정 & 트레이드오프
-
-| 결정 | 얻는 것 | 대가 / 완화 |
-|---|---|---|
-| **Piggyback 추출(별도 호출 X)** | 지연·비용 0 증가 | 질문 LLM이 "질문+추출" 2역 → 질문 품질 희석 위험. **완화**: delta는 작게·명확히 분리, 질문 우선 |
-| **Client 누적(M1)** | 기억 안정(고정) + **질문·힌트가 동일 기억판** → 드리프트 근본해소 | Path B의 "client 배선 0" 깨짐(누적+양쪽 전달). M1 코드 기존재로 완화 |
-| **동적부 주입** | prompt 캐싱 유지(정적 base 무변경) | 없음(M1~M3 검증 패턴) |
-| **자연스러움=LLM 판단** | 억지 콜백 방지 | "언제 콜백"이 비결정 → 실측으로 튜닝 |
-
-### 기각한 대안
-- **매 호출 재추출(stateless, 배선 0)**: 질문·힌트가 *각각 따로* 추출 → 서로 다르게 뽑아 **드리프트 재발**(R1 목적 파괴) + 기억 깜빡임(비결정). → 구조적으로 열등, 만들지 않음(A/B 불필요).
-- **LLM 별도 추출 호출**: 지연·비용↑ + 원래 미룬 리스크.
-- **결정론 정규식**: 한국어 룰 파싱 조악, "중요/약속" 판단 불가.
-
-## 아키텍처 (계약 변경)
-
+## 아키텍처 (A) — 프롬프트 전용
 ```
-아이 답 N
-  ↓
-story-questions LLM 호출 (질문 N+1 생성)
-  └─ 응답에 memoryDelta 추가: 답 N에서 신규 {장소·조연·물건·약속}
-  ↓
-client: storyMemory.merge(누적, memoryDelta) → 안정 기억판
-  ↓ (다음 호출 payload에 accumulatedMemory 실음)
-story-questions(N+2) + story-hints  ← 둘 다 같은 기억판 렌더
-  ↓ 동적부 주입 + 콜백 가이드
-"아까 그 열쇠…" 질문/힌트
+힌트 요청 → story-hints (이미 conversationContext=전체 답 보유)
+   + [신규] 콜백 가이드
+   ↓
+LLM이 답들 중 관련 요소를 골라 힌트에 참조 ("아까 그 열쇠로…")
 ```
+데이터 배선 0. edge 1개(story-hints) 프롬프트 텍스트 추가뿐.
 
-**계약 변경 요약(one-way door — design-reviewer 대상):**
-- story-questions **응답**: `memoryDelta` 필드 추가(마지막 답의 신규 의미만). story-questions가 현재 평문/구조 어느 쪽이든 delta를 안전히 실을 형식 확정 필요(품질·파싱 영향).
-- **client**(StoryStudio): 누적 StoryMemory를 상태/ref로 보유, delta 머지(M1 `merge`), **story-questions·story-hints 호출 payload에 accumulatedMemory 추가**.
-- story-questions·story-hints **입력**: `accumulatedMemory` 수용 → `renderStoryMemoryForPrompt`가 의미 필드까지 렌더 + 콜백 가이드(동적부).
-- edge `storyMemory.ts`(Deno)와 client `storyMemory.ts`(M1) **타입/렌더 정렬**(Deno는 src import 불가 → 수동 정합 유지).
+## 왜 A가 design-reviewer 3대 위험을 피하나
+- **[심각1 회피]** story-questions·client 파싱 4곳 **무변경** → 질문 품질 안전.
+- **[심각2 회피]** 구조화 추출 안 함 → edge/client 기억판 필드 정합 **불필요**.
+- **[심각3 회피]** 힌트가 매 호출 `previousAnswers`로 재구성 → **영속화 컬럼·마이그레이션 불필요**, 재방문도 자동.
 
-## 데이터 흐름 세부
-- **누적 위치**: client(StoryStudio) — 이어하기/재방문 시 저장·복원 필요(영속화 계약: accumulatedMemory를 저장 story에 포함? → design-reviewer 확인 대상, 최소한 세션 내 안정).
-- **캐싱**: accumulatedMemory·콜백 가이드는 **동적부(user)** 에만 → 정적 system base(캐시) 무변경(절대룰 #2 무위반, gpt-4o 유지).
+## 캐싱 (절대룰 #2)
+콜백 가이드는 **답변 비의존 일반 지침** → 정적 `buildStaticHintsSystemBase`에 넣으면 1회 캐시 미스 후 캐시 유지(gpt-4o 무변경). 답 참조는 이미 동적 `conversationContext`. 정적/동적 배치는 plan에서 확정.
 
 ## 에러·엣지
-- **추출 실패/빈 delta**: 기억판이 안 늘 뿐, 질문·힌트 정상(graceful). 콜백 없으면 기존 동작.
-- **오추출(엉뚱한 물건)**: 콜백이 어색할 수 있음 — LLM "관련 있을 때만" 가이드로 완화 + 실측.
-- **누적 폭주**: 10~15턴이라 소량. 상한/중복제거(M1 `uniq`) 존재.
+- 관련 요소 없음/콜백 부적절 → LLM이 기존처럼 일반 힌트(가이드가 "관련 있을 때만"). graceful.
+- 오참조(엉뚱한 요소) → "억지 X" 가이드 + 실측 튜닝.
+- Sprout/Strong·direction/answer hintType 양쪽에서 자연스러운지 검증.
 
-## 성공 측정 (현실 루프)
-- 아키텍처는 위 1안 고정. **측정 대상 = 체감**: curl A/B 하네스(`scratchpad/measure_themes.py` 방식)로 ①**콜백 발생률**(과거 요소 언급 턴 %) ②**질문↔힌트 정합성**(같은 요소 참조) ③과잉 반복 아닌지 눈. before/after.
-- 질문 **품질 회귀 감시**(piggyback 2역 부작용): 표면질문·단조 지표가 R1 후 나빠지지 않는지.
+## 성공 측정 (현실 루프 = B 진행 여부의 관문)
+curl A/B 하네스(`scratchpad/measure_themes.py` 방식)로:
+- **콜백 발생률** — 힌트가 과거 요소를 참조하는 턴 %.
+- **자연스러움** — 억지·반복 아닌지(눈).
+- **힌트 품질 회귀 감시** — 기존 hintType 정합·어미·중복방지 지표 안 나빠지나.
+→ 콜백이 wow면 **B(질문까지 확장)** 착수 근거. 별로면 여기서 멈춤(B의 3중 비용 안 냄).
+
+## B (후속 — A 검증 후에만)
+질문 콜백 = **무거운 기계**가 필요: story-questions 응답 구조화(4 파싱 지점+검증기+질문품질 A/B) + client 누적(M1) + memory 영속화 컬럼(마이그레이션) + edge/client 기억판 필드 정합. A에서 만든 콜백 가이드·측정 하네스를 재활용. 지금 미착수.
 
 ## 절대룰 점검
-- **#2 모델캐싱**: gpt-4o 유지. 변경은 **응답 형식 + 동적 입력부** — 정적 캐시 base 무변경. ⚠️ delta 출력 형식이 기존 파싱/품질 안 깨게(design-reviewer 집중).
-- Edge 배포(#3): story-questions·story-hints 재배포.
-- 브랜치 격리: `feat/r1-enrichment`.
-- Sprout/Strong·Free/유료: 질문·힌트 공통 경로, 양쪽 검증.
+- **#2 모델캐싱**: gpt-4o 유지, story-questions **무변경**(질문 품질 보호), story-hints 프롬프트만 추가(정적 base 배치 시 1회 미스). 위반 0.
+- Edge 배포(#3): **story-hints만** 재배포.
+- 브랜치: `feat/r1-enrichment`. Sprout/Strong·Free/유료: 힌트 공통 경로 양쪽 검증.
 
-## 다음 단계 (프로세스)
-1. 이 spec → **design-reviewer**(one-way door: client↔edge 계약 변경, 파이프라인 관통) 위험목록+확인법.
-2. 위험 대조(믿지 말고 grep).
-3. writing-plans → SDD(태스크마다 reviewer) → 배포 → 현실 A/B.
+## 다음 단계
+writing-plans → SDD(reviewer 게이트) → story-hints 배포 → 현실 A/B → (wow면) B spec.
 
 ---
 
-관련: `storymemory-migration-progress`(M1~M3 토대) · 스펙 `2026-06-28-storystate-design.md`(Path A/B) · `conversion-priority-decision` · `non-dev-tech-lead-verification-bottleneck`(design-reviewer 첫 실전).
+관련: design-reviewer 리뷰(2026-07-01, 위험 3건 코드 검증) · `storymemory-migration-progress` · `conversion-priority-decision`(전환 우선 → 저위험 A) · `non-dev-tech-lead-verification-bottleneck`.
