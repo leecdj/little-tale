@@ -174,10 +174,10 @@ const HomePage = () => {
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
                   {i < arr.length - 1 && (
-                    <div className="sm:hidden absolute left-8 top-[4.5rem] -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
+                    <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
                   )}
-                  {/* 번호 원 — 은은한 민트 링 + 그림자 */}
-                  <div className="relative z-10 flex-shrink-0 w-16 h-16 rounded-full bg-card ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-2xl font-bold text-secondary-foreground">
+                  {/* 번호 원 — 은은한 민트 링 + 그림자 (모바일 축소) */}
+                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-card ring-4 sm:ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-secondary-foreground">
                     {item.num}
                   </div>
                   <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
@@ -359,9 +359,6 @@ const HomePage = () => {
       </section>
 
       <Footer />
-
-      {/* Bottom spacer for sticky CTA on mobile */}
-      <div className="h-16 lg:hidden" />
     </div>
   );
 };
