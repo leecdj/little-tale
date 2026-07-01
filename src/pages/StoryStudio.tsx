@@ -1761,7 +1761,7 @@ const StoryStudio = () => {
                     </div>
                   ) : branchHintOptions.length === 2 ? (
                     <>
-                      <p className="col-span-full text-xs font-semibold text-amber-800/90 dark:text-amber-200/90 px-0.5 -mb-1">
+                      <p className="col-span-full text-xs font-semibold text-secondary-foreground px-0.5 -mb-1">
                         {branchHintType === "direction"
                           ? "어떻게 할까?"
                           : "이렇게 말해도 돼"}
@@ -1769,20 +1769,20 @@ const StoryStudio = () => {
                       <Button
                         type="button"
                         onClick={() => handleSendMessage(branchHintOptions[0])}
-                        className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-white border border-orange-300 hover:bg-orange-50 text-foreground text-left justify-start whitespace-normal font-semibold"
+                        className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
-                        <span className="inline-flex items-center justify-center min-w-14 h-7 rounded-full bg-orange-400 text-white text-xs font-bold mr-2">
-                          선택 1
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-peach-foreground mr-2 shrink-0">
+                          <Sparkles className="w-4 h-4" />
                         </span>
                         <span className="text-sm leading-relaxed">{branchHintOptions[0]}</span>
                       </Button>
                       <Button
                         type="button"
                         onClick={() => handleSendMessage(branchHintOptions[1])}
-                        className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-white border border-orange-300 hover:bg-orange-50 text-foreground text-left justify-start whitespace-normal font-semibold"
+                        className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
-                        <span className="inline-flex items-center justify-center min-w-14 h-7 rounded-full bg-orange-400 text-white text-xs font-bold mr-2">
-                          선택 2
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-peach-foreground mr-2 shrink-0">
+                          <Sparkles className="w-4 h-4" />
                         </span>
                         <span className="text-sm leading-relaxed">{branchHintOptions[1]}</span>
                       </Button>
@@ -1805,7 +1805,7 @@ const StoryStudio = () => {
                     aria-label="이야기 갈래 힌트"
                     className={`h-11 w-11 shrink-0 rounded-xl border-border/70 ${
                       branchHintOptions.length === 2 && !branchHintsFetching
-                        ? "text-amber-600 border-amber-300/60 bg-amber-50/50"
+                        ? "text-peach-foreground border-peach/50 bg-peach/15"
                         : ""
                     }`}
                   >
