@@ -29,8 +29,8 @@ StoryStudio(1859줄, 힌트/미리보기/persistence 로직 엉킴)의 **표현 
 - 제목 picker = raw button.
 
 ## 4. 변경 상세
-### 4.1 인라인 preview-offer 아바타
-`:1656-1658`의 `<div ...MessageCircle.../>`를 `<Mascot size={40} />`로. `displayName` 라벨 있으면 "이야기 친구"로(ChatBubble과 동일). preview-offer의 다른 phase에도 같은 아바타 패턴 있으면 동일 적용.
+### 4.1 인라인 preview-offer 아바타 + 라벨
+`:1656-1658` 아바타 div(`MessageCircle`) → `<Mascot size={40} />`(국소 교체, phase 렌더트리 안 건드림). **라벨 `:1661` 하드코딩 `"Little Tale"` → `"이야기 친구"`**(ChatBubble `displayName`과 일치, design-reviewer). MessageCircle은 이 한 곳에서만 쓰임(확인) — import 정리.
 
 ### 4.2 힌트 2-선택지 → ChoiceButton 스타일
 `:1771-1791` 두 Button:
@@ -38,7 +38,10 @@ StoryStudio(1859줄, 힌트/미리보기/persistence 로직 엉킴)의 **표현 
 - "선택 1/2" 숫자배지(`bg-orange-400`) → 좌측 아이콘 타일(`Sparkles`, `bg-peach/25 text-peach-foreground`) 또는 제거.
 - onClick(`handleSendMessage(branchHintOptions[0/1])`) **그대로**.
 - 안내문구 `text-amber-800/90` → `text-muted-foreground` 또는 `text-secondary-foreground`.
-> 기존 `ChoiceButtons` 프리미티브는 `choices/onSelect` API라 여기 2개 힌트에 재사용 가능한지 검토(재사용 우선). 안 맞으면 인라인 ChoiceButton 스타일 적용.
+> ⚠️ design-reviewer 확정: `ChoiceButtons` 컴포넌트 **재사용 금지** — 힌트 UI는 3분기(로딩/2개/실패, `:1757/1762/1790`) 렌더 구조라 ChoiceButtons(choices/onSelect만)로 치환하면 붕괴. → **className 톤 모방만**(3분기 구조·조건·onClick 그대로, 두 Button의 className만 교체).
+
+### 4.2b 힌트 전구 버튼 색 (`:1808`)
+`text-amber-600 border-amber-300/60 bg-amber-50/50`(힌트 준비됐을 때) → 토큰 `text-peach-foreground border-peach/50 bg-peach/15`. 조건식(`branchHintOptions.length === 2 && !branchHintsFetching`) 무변경, className만.
 
 ### 4.3 제목 picker → SelectableTile
 `:1472-1484` raw button → `<SelectableTile layout="chip" selected={selectedTitle === title} onClick={() => { setSelectedTitle(title); setCustomTitle(''); }} icon={<BookOpen .../>} label={title} />`. onClick 로직 그대로.
@@ -50,7 +53,9 @@ StoryStudio(1859줄, 힌트/미리보기/persistence 로직 엉킴)의 **표현 
 - **design-reviewer(구현 전)**: 표현 교체가 힌트/미리보기/persistence 로직 훼손·blast radius. **reviewer(구현 후)**: 로직 무손상 검수. + 시각 체크포인트.
 
 ## 6. 완료 정의
-- 인라인 버블 Mascot 통일, 힌트/제목 선택 토큰+예쁨, 하드코딩 orange/amber 0.
+- 인라인 버블 Mascot+"이야기 친구" 통일, 힌트(버튼·전구)/제목 토큰+예쁨.
+- **손댄 UI(힌트 2버튼·전구·안내문구·제목)의 하드코딩 orange/amber 0.** (⚠️ `:1445` stageBackgrounds는 **범위 밖** — orange/amber 커스텀 토큰 부재로 죽은 클래스 의혹, 손대면 배경 회귀 위험. 별도 후속.)
 - 진행 바 유지(ProgressStars 미배선, 의도).
-- 로직·대화 흐름 무손상(육안: 질문→힌트→선택→진행).
+- **"표현만" 사후검증**: `git diff | grep -E "onClick|useState|set[A-Z]|handle"` = **0 변경**(로직 무손상 증명).
+- 대화 흐름 육안(질문→힌트 전구→선택→진행) 무손상.
 - design-reviewer + reviewer + 시각 체크포인트 통과.
