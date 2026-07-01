@@ -184,6 +184,14 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 > 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일로 일관.
 
+### 8.0 랜딩 (HomePage)
+레퍼런스: `Little Tale - Landing (2b Storybook Spreads)`. (구현: 2026-07-01)
+- **Hero** (데스크탑 `lg:grid-cols-[1fr,1.1fr]` / 모바일 세로 스택): 좌=카피(h1 `font-display`)+신뢰배지+CTA(`hero` variant "무료로 시작하기"), 우/모바일하단=**실제 캐릭터 생성 카드**(BookCreationCard 1↔2 StoryDetailsCard 제자리 스왑). 별도 생성섹션·"포함된 내용" 체크리스트 없음.
+- **구조**: Hero → 3걸음(초록 밴드) → **완성되면 이런 동화(4 스프레드, 클릭→Dialog 라이트박스 = `SampleSpreadGallery`)** → 왜 부모님들 → 후기(초록 밴드) → FAQ → CTA 밴드 → Footer.
+- **초록톤**: 섹션 교차 밴드 = `bg-secondary/15`(세이지) — 회색 대신.
+- **아이콘**: 커스텀 일러스트 SVG는 2색 토큰화(밝은 fill=`hsl(var(--primary))`, 어두운 디테일=`hsl(var(--foreground))`)로 대비 보존. 시스템 아이콘은 §9 lucide.
+- **제목**: 섹션 h2 `font-serif`.
+
 ### 8.1 캐릭터 만들기 — 3단계
 레퍼런스: `Little Tale - Character Flow (kid-friendly)`.
 - **1단계** 주인공 만들기: 작가 이름 → 주인공 종류(10종 그리드, 기능적 이모지) → 주인공 이름. 마스코트 안내 버블.
