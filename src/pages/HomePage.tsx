@@ -170,7 +170,7 @@ const HomePage = () => {
 
           <div className="relative">
             {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 */}
-            <div className="hidden sm:block absolute top-8 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
+            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
               {[
@@ -184,7 +184,7 @@ const HomePage = () => {
                     <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
                   )}
                   {/* 번호 원 — 은은한 민트 링 + 그림자 (모바일 축소) */}
-                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-card ring-4 sm:ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-secondary-foreground">
+                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-4 sm:ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-secondary-foreground">
                     {item.num}
                   </div>
                   <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
