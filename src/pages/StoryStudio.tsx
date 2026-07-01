@@ -542,6 +542,23 @@ const StoryStudio = () => {
     return undefined;
   };
 
+  /** 미리보기 전 초상 보장: 백그라운드 완료 await, 실패/부재 시 그 자리서 생성(폴백 B). */
+  const ensurePortraitReady = React.useCallback(async () => {
+    if (!character) return;
+    const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
+      ?.visualAnchor?.selectedImageUrl;
+    if (existing && existing.trim().length > 0) return; // 이미 준비됨
+    // 백그라운드 Promise 있으면 그것을 기다림
+    if (portraitPromiseRef.current) {
+      try { await portraitPromiseRef.current; return; }
+      catch { /* 백그라운드 실패 → 아래 폴백 */ }
+    }
+    // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
+    const styleIdx = portraitStyleIdxRef.current;
+    const url = await generatePortrait(character, portraitUuidRef.current, styleIdx);
+    patchPortraitUrl(url);
+  }, [character, patchPortraitUrl]);
+
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
   const runPreviewSamplePipeline = async (
     qa: Array<{ question: string; answer: string }>,
@@ -549,6 +566,8 @@ const StoryStudio = () => {
   ): Promise<{ storyText: string; imageUrl: string }> => {
     if (!character) throw new Error("캐릭터 정보가 필요해요");
     if (qa.length < 3) throw new Error("질문/답 3개가 필요해요");
+
+    await ensurePortraitReady();
 
     const anchorBible = visualAnchorBibleRef.current ?? storyBible;
     const previewBiblePayload = slimStoryBibleForPreviewApi(anchorBible);
