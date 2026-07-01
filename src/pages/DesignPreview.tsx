@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
+import { ChatBubble } from "@/components/ChatBubble";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -72,10 +73,11 @@ const DesignPreview = () => {
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">프리미티브</h2>
         <div className="flex flex-wrap gap-3">
-          <Button variant="hero" size="lg">이야기 시작하기!</Button>
-          <Button variant="cute" size="lg">다른 스타일</Button>
-          <Button variant="default">기본</Button>
-          <Button variant="outline">외곽선</Button>
+          <Button variant="hero" size="lg">hero (primary→peach)</Button>
+          <Button variant="cute" size="lg">cute (lilac→sky)</Button>
+          <Button variant="secondary" size="lg">secondary (mint)</Button>
+          <Button variant="default">default</Button>
+          <Button variant="outline">outline</Button>
         </div>
         <Input placeholder="예: 별이 ⭐" />
         <div className="flex items-center gap-3">
@@ -83,6 +85,12 @@ const DesignPreview = () => {
         </div>
         <ProgressStars total={5} current={3} />
         <div className="w-40"><IllustrationPlaceholder label="page-3 · 숲속" sceneColor="mint" /></div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-serif text-2xl">ChatBubble</h2>
+        <ChatBubble isAI message="안녕! 오늘은 어떤 이야기를 만들어 볼까?" />
+        <ChatBubble message="용이 나오는 이야기!" characterName="지우" />
       </section>
     </div>
   );
