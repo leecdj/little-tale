@@ -1558,17 +1558,6 @@ const StoryStudio = () => {
             >
               <Save className="w-4 h-4" />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => { unlockAudioOnGesture(); setReadAloud((v) => !v); }}
-              aria-pressed={readAloud}
-              aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
-              className="h-9 w-9 rounded-full"
-            >
-              {readAloud ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-            </Button>
           </div>
         </div>
       </header>
@@ -1750,23 +1739,19 @@ const StoryStudio = () => {
                     )}
                   </Button>
                 )}
-                {!readAloud && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => {
-                      unlockAudioOnGesture();
-                      const last = getLastStoryQuestionMessage(messages);
-                      const text = last?.text?.trim();
-                      if (text) void questionAudio.playQuestion(text, /* auto */ false);
-                    }}
-                    aria-label="질문 다시 듣기"
-                    className="h-11 w-11 shrink-0 rounded-xl border-border/70"
-                  >
-                    <Volume2 className="h-5 w-5" />
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={() => { unlockAudioOnGesture(); setReadAloud((v) => !v); }}
+                  aria-pressed={readAloud}
+                  aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
+                  className={`h-11 w-11 shrink-0 rounded-xl border-border/70 ${
+                    readAloud ? "text-primary border-primary/40 bg-primary/5" : ""
+                  }`}
+                >
+                  {readAloud ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+                </Button>
                 <Input
                   value={userInput}
                   onChange={(e) => setUserInput(e.target.value)}
