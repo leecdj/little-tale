@@ -365,6 +365,9 @@ const StoryStudio = () => {
   useEffect(() => {
     const c = character;
     if (!c) return;
+    // resume/결제복귀 세션은 이미 초상이 있음(복원됨) → 재생성 금지
+    // (effect 순서상 ref가 아직 null이라 existing 가드만으론 못 막음)
+    if (location.state?.resumeStory || location.state?.hasPaid) return;
     // 이미 초상 있으면(이어하기/재방문) 재생성 금지
     const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
       ?.visualAnchor?.selectedImageUrl;
