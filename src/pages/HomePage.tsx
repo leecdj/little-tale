@@ -10,7 +10,7 @@ import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, Shield, Clock, Star, Languages } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -108,7 +108,7 @@ const HomePage = () => {
 
               {/* Trust badges */}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-1.5">
+                <div className="hidden sm:flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
                 </div>
@@ -153,9 +153,6 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
-            <span className="inline-block mb-3 text-xs font-semibold rounded-full bg-mint/25 text-secondary-foreground px-3 py-1">
-              이렇게 만들어요
-            </span>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground mb-2">
               3단계로 완성되는 특별한 동화책
             </h2>
@@ -324,10 +321,13 @@ const HomePage = () => {
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네, 아이에게 적합한 콘텐츠만 생성되도록 안전 필터가 적용되어 있습니다.' },
               { q: '한 번 만들면 수정할 수 있나요?', a: '이야기 완성 전까지 언제든 수정 가능하고, 중간 저장도 지원합니다.' },
             ].map((faq, i) => (
-              <div key={i} className="bg-card rounded-xl p-4 sm:p-5 border border-border/60 ">
-                <h3 className="font-semibold text-foreground text-sm mb-1.5">{faq.q}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{faq.a}</p>
-              </div>
+              <details key={i} className="group bg-card rounded-xl border border-border/60 overflow-hidden">
+                <summary className="flex items-center justify-between gap-3 cursor-pointer list-none p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+                  <h3 className="font-semibold text-foreground text-sm">{faq.q}</h3>
+                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="text-sm text-muted-foreground leading-relaxed px-4 sm:px-5 pb-4 sm:pb-5 -mt-1">{faq.a}</p>
+              </details>
             ))}
           </div>
         </div>
@@ -358,19 +358,6 @@ const HomePage = () => {
           </p>
         </div>
       </section>
-
-      {/* ========== MOBILE STICKY CTA ========== */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden safe-bottom bg-card/95 backdrop-blur-xl border-t border-border/60 px-4 py-3">
-        <Button
-          size="lg"
-          variant="hero"
-          onClick={scrollToCreation}
-          className="w-full"
-        >
-          지금 동화책 만들기
-          <ChevronRight className="w-4 h-4 ml-1" />
-        </Button>
-      </div>
 
       <Footer />
 
