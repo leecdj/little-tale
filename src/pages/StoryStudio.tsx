@@ -1768,7 +1768,7 @@ const StoryStudio = () => {
                         onClick={() => handleSendMessage(branchHintOptions[0])}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-peach-foreground mr-2 shrink-0">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </span>
                         <span className="text-sm leading-relaxed">{branchHintOptions[0]}</span>
@@ -1778,7 +1778,7 @@ const StoryStudio = () => {
                         onClick={() => handleSendMessage(branchHintOptions[1])}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-peach-foreground mr-2 shrink-0">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </span>
                         <span className="text-sm leading-relaxed">{branchHintOptions[1]}</span>
