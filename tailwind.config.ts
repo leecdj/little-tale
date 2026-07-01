@@ -145,6 +145,10 @@ export default {
           "0%": { transform: "rotateY(0deg)" },
           "100%": { transform: "rotateY(-155deg)" },
         },
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to: { transform: "translateX(calc(-50% - 0.5rem))" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -157,6 +161,7 @@ export default {
         shim: "shim 2.3s linear infinite",
         twinkle: "twinkle 1.8s ease-in-out infinite",
         flip: "flip 0.6s ease-in-out forwards",
+        marquee: "marquee var(--marquee-duration,40s) linear infinite",
       },
     },
   },

@@ -12,9 +12,9 @@ const BUSINESS_INFO = {
   representative: "이주은",
   registrationNumber: "694-01-04225",
   mailOrderNumber: "제2026-서울마포-0612호",
-  address: "[비공개 주소]", // 등록증 주소(동/호 포함) — 형식 등록증과 대조
-  phone: "[비공개 전화번호]",
-  email: "", // 도메인 이메일(help@...) 만들면 입력. 비우면 그 줄 자동 숨김
+  address: "", // 주소 대신 문의(이메일) 노출 — 비우면 그 줄 자동 숨김
+  phone: "", // 전화 대신 문의(이메일)만 — 비우면 그 줄 자동 숨김
+  email: "[비공개 메일]", // 문의 이메일
 };
 
 export const Footer = () => {
@@ -25,23 +25,23 @@ export const Footer = () => {
     ["통신판매업신고번호", BUSINESS_INFO.mailOrderNumber],
     ["주소", BUSINESS_INFO.address],
     ["전화", BUSINESS_INFO.phone],
-    ["이메일", BUSINESS_INFO.email],
+    ["문의", BUSINESS_INFO.email],
   ];
   const rows = allRows.filter(([, value]) => value !== "");
 
   return (
-    <footer className="border-t border-border/60 bg-muted/30 px-5 py-8 text-xs text-muted-foreground">
+    <footer className="bg-secondary-foreground px-5 py-10 text-xs text-secondary/80">
       <div className="mx-auto max-w-3xl space-y-3">
-        <p className="text-sm font-bold text-foreground">Little Tale</p>
+        <p className="font-serif text-base font-semibold text-secondary">Little Tale</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label} className="flex gap-2 leading-relaxed">
-              <dt className="shrink-0 text-muted-foreground/80">{label}</dt>
-              <dd className="text-foreground/90">{value}</dd>
+              <dt className="shrink-0 text-secondary/55">{label}</dt>
+              <dd className="text-secondary/90">{value}</dd>
             </div>
           ))}
         </dl>
-        <p className="pt-2 text-muted-foreground/70">
+        <p className="pt-2 text-secondary/50">
           © {new Date().getFullYear()} Little Tale. All rights reserved.
         </p>
       </div>
