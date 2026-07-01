@@ -29,7 +29,7 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
   const mid = Math.floor(order.length / 2);
 
   return (
-    <div className="relative hidden md:block h-[460px]" style={{ perspective: 1200 }}>
+    <div className="relative hidden md:block h-[400px]" style={{ perspective: 1200 }}>
       {order.map((imgIdx, pos) => {
         const rel = pos - mid;
         const isCenter = rel === 0;
@@ -52,10 +52,10 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
         );
       })}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex gap-2 z-30">
-        <button onClick={() => move(-1)} className="w-11 h-11 rounded-full bg-card border border-border/60 shadow-sm flex items-center justify-center hover:bg-muted/40 touch-target" aria-label="이전 샘플">
+        <button onClick={() => move(-1)} className="w-11 h-11 rounded-full bg-primary/10 text-primary hover:bg-primary/20 shadow-sm flex items-center justify-center touch-target transition-colors" aria-label="이전 샘플">
           <ChevronLeft className="w-5 h-5" />
         </button>
-        <button onClick={() => move(1)} className="w-11 h-11 rounded-full bg-card border border-border/60 shadow-sm flex items-center justify-center hover:bg-muted/40 touch-target" aria-label="다음 샘플">
+        <button onClick={() => move(1)} className="w-11 h-11 rounded-full bg-primary/10 text-primary hover:bg-primary/20 shadow-sm flex items-center justify-center touch-target transition-colors" aria-label="다음 샘플">
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>

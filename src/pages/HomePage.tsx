@@ -198,8 +198,8 @@ const HomePage = () => {
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (클릭→라이트박스) ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-10">
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground mb-2">
+          <div className="text-center mb-2 sm:mb-3">
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
               완성되면 이런 동화가 돼요
             </h2>
             <p className="text-sm text-muted-foreground">아이가 주인공인 한 권의 그림 동화책</p>
