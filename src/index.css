@@ -59,6 +59,10 @@
     --sky: 205 65% 78%;
     --sky-foreground: 205 70% 18%;
 
+    /* Flipbook paper + warm ink (DESIGN.md §3) */
+    --paper: 40 50% 98%;
+    --ink: 28 30% 22%;
+
     /* Modern shadows */
     --shadow-soft: 0 1px 3px 0 hsl(220 15% 20% / 0.04), 0 1px 2px -1px hsl(220 15% 20% / 0.03);
     --shadow-medium: 0 4px 6px -1px hsl(220 15% 20% / 0.06), 0 2px 4px -2px hsl(220 15% 20% / 0.04);
