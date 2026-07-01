@@ -6,6 +6,7 @@ import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { SampleSpreadGallery } from '@/components/SampleSpreadGallery';
 import { WaveDivider } from '@/components/WaveDivider';
+import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
@@ -291,38 +292,12 @@ const HomePage = () => {
       </section>
 
       <WaveDivider fillClass="fill-secondary/15" />
-      {/* ========== TESTIMONIALS ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">
-            부모님 후기
-          </h2>
-          <div className="grid sm:grid-cols-3 gap-4">
-            {[
-              { text: '"아이가 직접 만든 이야기가 실제 책이 되어 도착했을 때, 정말 감동적이었어요. 아이가 자기 책을 자랑스러워해요."', name: '수진 님', detail: '6세 엄마', highlight: '감동적' },
-              { text: '"상상력이 풍부한 우리 아이에게 딱 맞는 서비스예요. 매주 새로운 이야기를 만들자고 해요."', name: '민호 님', detail: '7세 아빠', highlight: '딱 맞는' },
-              { text: '"아이의 표현력이 눈에 띄게 늘었어요. 이야기를 만드는 과정 자체가 교육이 되더라고요."', name: '지은 님', detail: '5세 엄마', highlight: '표현력' },
-            ].map((review, i) => (
-              <div key={i} className="bg-card rounded-xl p-5 border border-border/60 ">
-                <div className="flex gap-0.5 mb-3">
-                  {[...Array(5)].map((_, j) => (
-                    <Star key={j} className="w-3.5 h-3.5 text-mint fill-mint" />
-                  ))}
-                </div>
-                <p className="text-sm text-foreground/80 mb-4 leading-relaxed">{review.text}</p>
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/15 to-peach/15 flex items-center justify-center text-sm">
-                    {review.name[0]}
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-foreground">{review.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{review.detail}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* ========== TESTIMONIALS (marquee) ========== */}
+      <section className="py-12 sm:py-16 bg-secondary/15 overflow-hidden">
+        <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground px-4">
+          부모님 후기
+        </h2>
+        <TestimonialsMarquee reviews={REVIEWS} />
       </section>
       <WaveDivider fillClass="fill-secondary/15" flip />
 
