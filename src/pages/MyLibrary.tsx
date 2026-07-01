@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
 import { supabase } from '@/integrations/supabase/client';
-import { GUIDED_STORY_QUESTION_COUNT } from '@/lib/storyConstants';
+import { GUIDED_STORY_QUESTION_COUNT, ENABLE_PHYSICAL_GOODS } from '@/lib/storyConstants';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
@@ -276,6 +276,8 @@ const MyLibrary = () => {
                         <BookOpen className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">읽기</span>
                       </Button>
+                      {/* 실물책 주문(v2)은 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 */}
+                      {ENABLE_PHYSICAL_GOODS && (
                       <Button
                         size="sm"
                         onClick={() => navigate('/book-shop')}
@@ -284,6 +286,7 @@ const MyLibrary = () => {
                         <Package className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">주문하기</span>
                       </Button>
+                      )}
                     </div>
                   </div>
                 </div>

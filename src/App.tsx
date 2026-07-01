@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
+import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
 import Cart from "./pages/Cart";
 import StoryStudio from "./pages/StoryStudio";
@@ -47,8 +48,9 @@ const App = () => (
             <Route path="/preview/:id" element={<PreviewStory />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order-tracking" element={<OrderTracking />} />
-            <Route path="/book-shop" element={<BookShop />} />
-            <Route path="/goods-shop" element={<GoodsShop />} />
+            {/* v2(실물책·굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 — 오픈 시 flip */}
+            {ENABLE_PHYSICAL_GOODS && <Route path="/book-shop" element={<BookShop />} />}
+            {ENABLE_PHYSICAL_GOODS && <Route path="/goods-shop" element={<GoodsShop />} />}
             {import.meta.env.DEV && <Route path="/_design" element={<DesignPreview />} />}
             <Route path="*" element={<NotFound />} />
           </Routes>
