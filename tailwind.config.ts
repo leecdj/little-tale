@@ -13,6 +13,11 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        serif: ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
+        display: ['Quicksand', 'Jua', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -63,6 +68,8 @@ export default {
           DEFAULT: "hsl(var(--sky))",
           foreground: "hsl(var(--sky-foreground))",
         },
+        paper: "hsl(var(--paper))",
+        ink: "hsl(var(--ink))",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -122,6 +129,22 @@ export default {
             transform: "scale(1)",
           },
         },
+        bob: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-4px)" },
+        },
+        shim: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        twinkle: {
+          "0%, 100%": { transform: "scale(0.7)", opacity: "0.6" },
+          "50%": { transform: "scale(1.15)", opacity: "1" },
+        },
+        flip: {
+          "0%": { transform: "rotateY(0deg)" },
+          "100%": { transform: "rotateY(-155deg)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -130,6 +153,10 @@ export default {
         "float": "float 3s ease-in-out infinite",
         "fade-in": "fade-in 0.4s ease-out",
         "scale-in": "scale-in 0.3s ease-out",
+        bob: "bob 3.2s ease-in-out infinite",
+        shim: "shim 2.3s linear infinite",
+        twinkle: "twinkle 1.8s ease-in-out infinite",
+        flip: "flip 0.6s ease-in-out forwards",
       },
     },
   },

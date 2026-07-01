@@ -79,6 +79,7 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 
 ## 🏗️ Tech Stack
 
+- **UI 디자인 단일소스**: 새 UI를 만들거나 바꿀 때는 [`docs/DESIGN.md`](docs/DESIGN.md)를 유일 기준으로 따른다(색·폰트·모션·컴포넌트 스펙). 컴포넌트에 하드코딩 hex/폰트 금지 — 토큰만.
 - **Frontend**: Vite + React 18 + TypeScript (`/Users/jueunlee/Desktop/wonder-words-ai`)
 - **Backend**: Supabase (Edge Functions, Storage, Anonymous Auth, RLS)
 - **Image gen** (`_shared/imageModels.ts`, G4.7 Sub 2.1):

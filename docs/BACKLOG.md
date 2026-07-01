@@ -57,6 +57,13 @@
 - [ ] **cleanup**: `.backups/`, edge function `any` 4곳(Gemini 파싱, 재배포 위험으로 보류), `docs/sync-claude-md`·`feat/sprint-3-image-pipeline` 미머지 브랜치 정리.
 - [ ] **design-reviewer 브랜치 머지** (`chore/design-reviewer-agent`, `.claude/` 파일이라 배포영향 0).
 
+### UI 파운데이션 후속 (2026-07-01, reviewer PASS 시 기록)
+- [ ] **`/_design` 임시 페이지 제거** — 폰트 최종 락 후 `src/pages/DesignPreview.tsx` + App.tsx route 삭제. 지금은 `import.meta.env.DEV` 가드로 프로덕션 미노출(안전). [확인법] 프로덕션 빌드에서 `/_design`이 NotFound.
+- [ ] **화면별 UI 개편 spec (파운데이션 위)** — 프리미티브는 됐고 *배선/레이아웃*이 남음: ① StoryStudio 대화(ChatBubble 라이브지만 인라인 preview 버블 `:1651-1666`은 여전히 "Little Tale"+MessageCircle → ChatBubble/Mascot로 통일, ChoiceButtons 배선), ② 캐릭터 3단계, ③ PreviewStory 플립북(flip 전환). 각 mobile-first + design-reviewer + 시각확인. DESIGN.md §8.
+- [ ] **ChoiceButtons `hoveredIndex` dead state 정리** — set만 되고 read 0(pre-existing). 배선 시 hover 효과로 살리거나 제거.
+- [ ] **IllustrationPlaceholder "라디얼 키"** — DESIGN.md §7.7의 radial 키 미구현(hatch+장면색만). placeholder라 영향 0, 화면 spec 때.
+- [ ] ⚠️ **R1 v2 "콜백 예외"(`9431605`)가 origin/main에 없음** — 메모리엔 "머지·라이브"지만 실제 origin/main 미반영. `feat/r1-enrichment` 브랜치/PR#9 상태 확인해 재머지 필요. [확인법] `git show origin/main:supabase/functions/story-hints/index.ts | grep "콜백은 예외"`.
+
 ---
 
 ## ✅ 최근 완료 (참고 — 다음 전수검증 때 정리)

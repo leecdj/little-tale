@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { MessageCircle } from "lucide-react";
+import { Mascot } from "@/components/ui/Mascot";
 
 interface ChatBubbleProps {
   message: string;
@@ -16,7 +16,7 @@ export const ChatBubble = ({
   characterName,
   characterImageUrl,
 }: ChatBubbleProps) => {
-  const displayName = isAI ? "Little Tale" : characterName;
+  const displayName = isAI ? "이야기 친구" : characterName;
 
   return (
     <div
@@ -27,11 +27,7 @@ export const ChatBubble = ({
       )}
     >
       {/* AI avatar */}
-      {isAI && (
-        <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-primary/15 to-lilac/15 flex items-center justify-center">
-          <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-        </div>
-      )}
+      {isAI && <Mascot size={40} />}
 
       <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
         {displayName && (
@@ -49,8 +45,8 @@ export const ChatBubble = ({
           className={cn(
             "px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-all",
             isAI
-              ? "bg-card text-card-foreground rounded-xl rounded-tl-md border border-border/60"
-              : "bg-primary text-primary-foreground rounded-xl rounded-tr-md"
+              ? "bg-card text-card-foreground rounded-[18px_18px_18px_5px] border border-border/60"
+              : "bg-primary text-primary-foreground rounded-[20px_20px_6px_20px] shadow-[0_4px_12px_hsl(12_80%_60%/.25)]"
           )}
         >
           <p className="text-[15px] sm:text-base leading-relaxed break-keep">
