@@ -4,6 +4,7 @@ import { Character } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
+import { SampleSpreadGallery } from '@/components/SampleSpreadGallery';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
@@ -246,20 +247,16 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ========== SAMPLE BOOKS — mobile gallery ========== */}
-      <section className="lg:hidden px-4 sm:px-6 py-10 sm:py-14 bg-muted/25">
-        <div className="max-w-4xl mx-auto">
-          <h2 className="text-lg sm:text-xl font-bold text-center mb-2 text-foreground">
-            아이들이 만든 동화책
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground text-center mb-6">이런 책이 우리 집에 도착해요</p>
-          <div className="grid grid-cols-2 gap-3">
-            {[storybookSample1, storybookSample2, storybookSample3, storybookSample4].map((src, i) => (
-              <div key={i} className="rounded-xl overflow-hidden border border-border/60 ">
-                <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
-              </div>
-            ))}
+      {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (클릭→라이트박스) ========== */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-8 sm:mb-10">
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium text-foreground mb-2">
+              완성되면 이런 동화가 돼요
+            </h2>
+            <p className="text-sm text-muted-foreground">아이가 주인공인 한 권의 그림 동화책</p>
           </div>
+          <SampleSpreadGallery images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4]} />
         </div>
       </section>
 
