@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
+import { Mascot } from "@/components/ui/Mascot";
+import { SelectableTile } from "@/components/ui/SelectableTile";
 import {
   ArrowLeft,
   Send,
@@ -9,7 +11,7 @@ import {
   Lightbulb,
   Loader2,
   ImageIcon,
-  MessageCircle,
+  Sparkles,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -1653,12 +1655,10 @@ const StoryStudio = () => {
                       key={msg.id ?? `preview-${idx}`}
                       className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start"
                     >
-                      <div className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-primary/15 to-lilac/15 flex items-center justify-center">
-                        <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-                      </div>
+                      <Mascot size={40} />
                       <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
                         <span className="text-xs font-medium px-1 text-muted-foreground">
-                          Little Tale
+                          이야기 친구
                         </span>
                         <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
                           <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">
