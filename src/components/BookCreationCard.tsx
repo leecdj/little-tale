@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Character, CharacterType, CharacterWorldType, worldMetaFromPreset } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,6 +63,14 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
   const [customSignatureItem, setCustomSignatureItem] = useState('');
   const [selectedSignatureIndex, setSelectedSignatureIndex] = useState<number | null>(null);
 
+  // 스텝 전환 시 카드 상단으로 스크롤 (이전 스텝에서 내려간 스크롤 때문에 다음 스텝이 아래에서 보이는 것 방지)
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    if (!mountedRef.current) { mountedRef.current = true; return; }
+    rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [creationStep]);
+
   const canProceedToPersonality = (localCharacter.type || customType) && localCharacter.name;
   const resolvedSignatureItem =
     (selectedSignatureIndex !== null && !customSignatureItem
@@ -104,7 +112,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
   };
 
   return (
-    <div className="w-full bg-card rounded-xl  border border-border/60 overflow-hidden">
+    <div ref={rootRef} className="w-full bg-card rounded-xl  border border-border/60 overflow-hidden scroll-mt-20">
       {/* Header — compact, clean */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">

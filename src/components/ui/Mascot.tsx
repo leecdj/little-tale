@@ -11,7 +11,7 @@ export const Mascot = ({ size = 40, animate = true, className }: MascotProps) =>
   return (
     <div
       className={cn(
-        "flex-shrink-0 rounded-full bg-gradient-to-br from-primary/25 to-lilac/25 flex items-center justify-center",
+        "flex-shrink-0 rounded-full bg-gradient-to-br from-primary/35 to-peach/35 flex items-center justify-center",
         animate && "animate-bob",
         className,
       )}
