@@ -158,10 +158,10 @@ const HomePage = () => {
       </section>
 
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/25">
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
-            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
               3단계로 완성되는 특별한 동화책
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -178,8 +178,8 @@ const HomePage = () => {
                 meta: '약 20분',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="hsl(12, 80%, 62%)" opacity="0.3" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3" strokeLinejoin="round"/>
-                    <path d="M8 10h8M8 13h5" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="hsl(var(--primary))" opacity="0.3" stroke="hsl(var(--foreground))" strokeWidth="1.3" strokeLinejoin="round"/>
+                    <path d="M8 10h8M8 13h5" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
               },
@@ -190,11 +190,11 @@ const HomePage = () => {
                 meta: '자동 생성',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="8" fill="hsl(12, 80%, 62%)" opacity="0.2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3"/>
-                    <path d="M9 12c1-2 5-2 6 0" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
-                    <circle cx="9.5" cy="10" r="1" fill="hsl(12, 60%, 30%)"/>
-                    <circle cx="14.5" cy="10" r="1" fill="hsl(12, 60%, 30%)"/>
-                    <path d="M8 16c1.5 1.5 6.5 1.5 8 0" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <circle cx="12" cy="12" r="8" fill="hsl(var(--primary))" opacity="0.2" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
+                    <path d="M9 12c1-2 5-2 6 0" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
+                    <circle cx="9.5" cy="10" r="1" fill="hsl(var(--foreground))"/>
+                    <circle cx="14.5" cy="10" r="1" fill="hsl(var(--foreground))"/>
+                    <path d="M8 16c1.5 1.5 6.5 1.5 8 0" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
               },
@@ -205,9 +205,9 @@ const HomePage = () => {
                 meta: '이메일 발송',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(12, 80%, 62%)" opacity="0.35" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinejoin="round"/>
-                    <path d="M3 8v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3"/>
-                    <path d="M9 13l2 2 4-4" stroke="hsl(12, 60%, 30%)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(var(--primary))" opacity="0.35" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M3 8v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
+                    <path d="M9 13l2 2 4-4" stroke="hsl(var(--foreground))" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 ),
               },
@@ -264,7 +264,7 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1248px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
-            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2">
+            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
               왜 부모님들이 Little Tale을 선택할까요?
             </h2>
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
@@ -278,10 +278,10 @@ const HomePage = () => {
                 tag: '창의력',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.2.5 2.3 1.3 3.1L8 11h8l-.8-1.4c.8-.8 1.3-1.9 1.3-3.1C16.5 4 14.5 2 12 2Z" fill="hsl(12, 80%, 62%)"/>
-                    <rect x="8" y="11" width="8" height="2" rx="1" fill="hsl(12, 60%, 30%)" opacity="0.5"/>
-                    <rect x="9" y="14" width="6" height="2" rx="1" fill="hsl(12, 60%, 30%)" opacity="0.5"/>
-                    <path d="M10 16h4v1.5a2 2 0 0 1-4 0V16Z" fill="hsl(12, 80%, 62%)"/>
+                    <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.2.5 2.3 1.3 3.1L8 11h8l-.8-1.4c.8-.8 1.3-1.9 1.3-3.1C16.5 4 14.5 2 12 2Z" fill="hsl(var(--primary))"/>
+                    <rect x="8" y="11" width="8" height="2" rx="1" fill="hsl(var(--foreground))" opacity="0.5"/>
+                    <rect x="9" y="14" width="6" height="2" rx="1" fill="hsl(var(--foreground))" opacity="0.5"/>
+                    <path d="M10 16h4v1.5a2 2 0 0 1-4 0V16Z" fill="hsl(var(--primary))"/>
                   </svg>
                 ),
               },
@@ -291,11 +291,11 @@ const HomePage = () => {
                 tag: '언어 발달',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 5c0-1 .9-1 2-1h4v16H6c-1.1 0-2-.9-2-2V5Z" fill="hsl(12, 80%, 62%)" opacity="0.35"/>
-                    <path d="M20 5c0-1-.9-1-2-1h-4v16h4c1.1 0 2-.9 2-2V5Z" fill="hsl(12, 80%, 62%)" opacity="0.35"/>
-                    <rect x="10" y="4" width="4" height="16" fill="hsl(12, 60%, 30%)" opacity="0.4"/>
-                    <path d="M7 8h3M7 11h3M7 14h2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
-                    <path d="M14 8h3M14 11h3M14 14h2" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M4 5c0-1 .9-1 2-1h4v16H6c-1.1 0-2-.9-2-2V5Z" fill="hsl(var(--primary))" opacity="0.35"/>
+                    <path d="M20 5c0-1-.9-1-2-1h-4v16h4c1.1 0 2-.9 2-2V5Z" fill="hsl(var(--primary))" opacity="0.35"/>
+                    <rect x="10" y="4" width="4" height="16" fill="hsl(var(--foreground))" opacity="0.4"/>
+                    <path d="M7 8h3M7 11h3M7 14h2" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M14 8h3M14 11h3M14 14h2" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
               },
@@ -305,8 +305,8 @@ const HomePage = () => {
                 tag: '가족 경험',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 19s-7-4.5-7-9a5 5 0 0 1 7-4.6A5 5 0 0 1 19 10c0 4.5-7 9-7 9Z" fill="hsl(12, 80%, 62%)" opacity="0.4" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3"/>
-                    <path d="M12 10c0-1 .8-1.8 2-1.8" stroke="hsl(12, 60%, 30%)" strokeWidth="1.2" strokeLinecap="round"/>
+                    <path d="M12 19s-7-4.5-7-9a5 5 0 0 1 7-4.6A5 5 0 0 1 19 10c0 4.5-7 9-7 9Z" fill="hsl(var(--primary))" opacity="0.4" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
+                    <path d="M12 10c0-1 .8-1.8 2-1.8" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
               },
@@ -316,8 +316,8 @@ const HomePage = () => {
                 tag: '안전 보장',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 3L5 6v5c0 4.4 3 8.4 7 9.4 4-1 7-5 7-9.4V6L12 3Z" fill="hsl(12, 80%, 62%)" opacity="0.3" stroke="hsl(12, 60%, 30%)" strokeWidth="1.3" strokeLinejoin="round"/>
-                    <path d="M9 12l2 2 4-4" stroke="hsl(12, 60%, 30%)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M12 3L5 6v5c0 4.4 3 8.4 7 9.4 4-1 7-5 7-9.4V6L12 3Z" fill="hsl(var(--primary))" opacity="0.3" stroke="hsl(var(--foreground))" strokeWidth="1.3" strokeLinejoin="round"/>
+                    <path d="M9 12l2 2 4-4" stroke="hsl(var(--foreground))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 ),
               },
@@ -352,9 +352,9 @@ const HomePage = () => {
       </section>
 
       {/* ========== TESTIMONIALS ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-muted/25">
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-xl sm:text-2xl font-bold text-center mb-8 text-foreground">
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">
             부모님 후기
           </h2>
           <div className="grid sm:grid-cols-3 gap-4">
@@ -388,7 +388,7 @@ const HomePage = () => {
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-2xl mx-auto">
-          <h2 className="text-xl sm:text-2xl font-bold text-center mb-8 text-foreground">자주 묻는 질문</h2>
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {[
               { q: '어떤 연령대에 적합한가요?', a: '5~9세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
@@ -410,7 +410,7 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-gradient-to-br from-primary/6 via-peach/6 to-lilac/6">
         <div className="max-w-xl mx-auto text-center">
           
-          <h2 className="text-xl sm:text-2xl font-bold mb-3 text-foreground whitespace-nowrap">
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
             우리 아이 이야기가 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
