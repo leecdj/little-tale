@@ -152,18 +152,21 @@ const HomePage = () => {
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
         <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-10">
-            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
+          <div className="text-center mb-9 sm:mb-12">
+            <span className="inline-block mb-3 text-xs font-semibold rounded-full bg-mint/25 text-secondary-foreground px-3 py-1">
+              이렇게 만들어요
+            </span>
+            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground mb-2">
               3단계로 완성되는 특별한 동화책
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground/70">
               아이와 나눈 이야기가 한 권의 동화책이 돼요
             </p>
           </div>
 
           <div className="relative">
             {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 */}
-            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
+            <div className="hidden sm:block absolute top-8 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
               {[
@@ -174,10 +177,10 @@ const HomePage = () => {
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
                   {i < arr.length - 1 && (
-                    <div className="sm:hidden absolute left-7 top-16 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
+                    <div className="sm:hidden absolute left-8 top-[4.5rem] -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
                   )}
-                  {/* 번호 원 */}
-                  <div className="relative z-10 flex-shrink-0 w-14 h-14 rounded-full bg-card ring-2 ring-secondary/40 shadow-sm flex items-center justify-center text-2xl font-bold text-secondary-foreground">
+                  {/* 번호 원 — 은은한 민트 링 + 그림자 */}
+                  <div className="relative z-10 flex-shrink-0 w-16 h-16 rounded-full bg-card ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-2xl font-bold text-secondary-foreground">
                     {item.num}
                   </div>
                   <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
@@ -204,7 +207,7 @@ const HomePage = () => {
             </h2>
             <p className="text-sm text-muted-foreground">아이가 주인공인 한 권의 그림 동화책</p>
           </div>
-          <SampleSpreadStagger images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4]} />
+          <SampleSpreadStagger images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4, storybookSample2]} />
         </div>
       </section>
 

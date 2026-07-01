@@ -39,7 +39,7 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
             type="button"
             onClick={() => rel !== 0 && move(rel)}
             className={cn(
-              "absolute left-1/2 top-1/2 w-[240px] rounded-2xl overflow-hidden border border-border/60 transition-all duration-500 ease-in-out",
+              "absolute left-1/2 top-[42%] w-[240px] rounded-2xl overflow-hidden border border-border/60 transition-all duration-500 ease-in-out",
               isCenter ? "z-20 shadow-xl cursor-default" : "z-10 shadow-md brightness-[0.97] hover:brightness-100 cursor-pointer",
             )}
             style={{
