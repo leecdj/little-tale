@@ -13,7 +13,7 @@ import {
   getChatPhaseInfo,
   type ChatPhase,
 } from "../_shared/types.ts";
-import { buildStaticHintsSystemBase, buildCreativeHintGuide } from "../_shared/prompts/index.ts";
+import { buildStaticHintsSystemBase, buildCreativeHintGuide, buildHintCallbackGuide } from "../_shared/prompts/index.ts";
 import { clipHint } from "../_shared/hintFormatting.ts";
 import {
   buildDeterministicStoryMemory,
@@ -496,7 +496,9 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     );
     // 리서치3 — 창작형 힌트: 완성 답 대신 '불씨'(발산적 상상 2개). 질문 창작성 안 죽이게.
     const creativeHintGuide = buildCreativeHintGuide(storyLevel);
-    const combinedUserContent = `${storyMemoryBlock}\n\n${creativeHintGuide}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
+    // R1-A — 아이가 앞서 만든 요소(장소·물건·인물·약속) 관련 시 힌트에서 자연스럽게 이어줌.
+    const hintCallbackGuide = buildHintCallbackGuide();
+    const combinedUserContent = `${storyMemoryBlock}\n\n${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
 
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
