@@ -46,8 +46,14 @@
 - 카카오 `:70` `bg-[#FEE500]` → 토큰(`--kakao` 추가 or `bg-yellow-300`).
 - "비번찾기/돌아가기" `:111,115` raw `<button>` → Button `variant="ghost"`.
 
-### 🟡 BookShop.tsx / GoodsShop.tsx
-- 선택형 카드가 raw `<button>`/클릭 div (BookShop `:150-169`,`:194-218` / GoodsShop `:217-243`,`:277-301`,`:362-408`) → 선택형 프리미티브.
+### ⛔ BookShop.tsx / GoodsShop.tsx — **v2, 일관성 작업 제외**
+- BookShop = 실물책 제작, GoodsShop = 굿즈 제작 → **절대룰 #1의 v2**. MVP 디지털-only라 **화면 자체를 손대지 않는다**(리스타일 X). 감사가 스캔에 포함했으나 **제외 확정**.
+- ⚠️ **오히려 진입점을 숨겨야 함** (MVP에 노출되면 안 됨):
+  - `PreviewStory.tsx:1047-1059` "굿즈도 만들어보세요 / 굿즈 구경하기" 블록(→ /goods-shop) 숨김.
+  - `MyLibrary.tsx:281` "주문하기"(→ /book-shop) 숨김.
+  - (선택) `/book-shop`·`/goods-shop` 라우트 DEV 가드 or 제거.
+  - (`Checkout.tsx:133` "디지털 파일만 제공, 실물 인쇄 없음"은 디지털-only 확인 문구 → 유지.)
+  - → 별도 소과제 `chore/hide-v2-shop-entries` (랜딩과 분리).
 
 ### 🟡 공용 컴포넌트
 - ChoiceButtons `:33-59` raw `<button>`(토큰 색은 준수) → 선택형 프리미티브 검토.
