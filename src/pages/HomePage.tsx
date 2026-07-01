@@ -116,25 +116,6 @@ const HomePage = () => {
                 </div>
               </div>
 
-              {/* Primary CTA */}
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                <Button
-                  size="lg"
-                  variant="hero"
-                  onClick={scrollToCreation}
-                >
-                  무료로 시작하기
-                  <ChevronRight className="w-4 h-4 ml-1" />
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={scrollToCreation}
-                  className="border-border"
-                >
-                  어떻게 만드나요?
-                </Button>
-              </div>
             </div>
 
             {/* Hero: 실제 캐릭터 생성 카드 (퍼널을 hero로) */}
