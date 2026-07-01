@@ -1,9 +1,10 @@
 // 질문 읽어주기 전용 저가 제공자(Google Cloud TTS ko-KR). 책 읽어주기(Typecast)와 분리.
-// 고정 "아이 친구" 음성 — 채택 전 샘플 비교로 귀 조정(name/rate/pitch 이 파일만 변경).
+// 고정 "아이 친구" 음성 — 샘플 비교로 확정(2026-07-01): Chirp3-HD-Leda, rate 0.90.
+// 음성 바꾸려면 이 파일의 상수만 변경. (Chirp3-HD 계열은 pitch 미지원 → 자동 생략.)
 const ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize";
-const VOICE_NAME = "ko-KR-Neural2-A";
-const SPEAKING_RATE = 0.95;
-const PITCH = 3.0;
+const VOICE_NAME = "ko-KR-Chirp3-HD-Leda";
+const SPEAKING_RATE = 0.90;
+const PITCH = 0; // Chirp3-HD는 pitch 미지원이라 미사용. 비-Chirp 음성으로 교체 시에만 적용됨.
 
 export class QuestionTtsNotConfiguredError extends Error {
   constructor() {
@@ -12,12 +13,14 @@ export class QuestionTtsNotConfiguredError extends Error {
   }
 }
 
-/** Google TTS 요청 바디(순수). */
+/** Google TTS 요청 바디(순수). Chirp3-HD 계열은 pitch 미지원 → 생략. */
 export function buildGoogleTtsRequestBody(text: string): object {
+  const audioConfig: Record<string, unknown> = { audioEncoding: "MP3", speakingRate: SPEAKING_RATE };
+  if (!VOICE_NAME.includes("Chirp3")) audioConfig.pitch = PITCH;
   return {
     input: { text },
     voice: { languageCode: "ko-KR", name: VOICE_NAME },
-    audioConfig: { audioEncoding: "MP3", speakingRate: SPEAKING_RATE, pitch: PITCH },
+    audioConfig,
   };
 }
 
