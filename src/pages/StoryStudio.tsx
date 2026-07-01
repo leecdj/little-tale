@@ -21,7 +21,8 @@ import { useState, useEffect, useRef } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
-import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData } from "@/lib/bookTypes";
+import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, createStoryBible } from "@/lib/bookTypes";
+import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
@@ -336,12 +337,55 @@ const StoryStudio = () => {
   // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
   const didResumeRef = useRef(false);
 
+  // Task 2: 백그라운드 초상 생성용 refs
+  const portraitUuidRef = useRef<string>(crypto.randomUUID());
+  const portraitStyleIdxRef = useRef<number>(0);
+  const portraitPromiseRef = useRef<Promise<string> | null>(null);
+
+  /** 초상 URL을 시각앵커·캐릭터에 전파(P0 일관성). */
+  const patchPortraitUrl = React.useCallback((url: string) => {
+    const vb = visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null;
+    if (vb?.visualAnchor) vb.visualAnchor.selectedImageUrl = url;
+    setStoryBible((prev) => {
+      if (!prev?.visualAnchor) return prev;
+      return { ...prev, visualAnchor: { ...prev.visualAnchor, selectedImageUrl: url } };
+    });
+    if (customCharacter) customCharacter.avatarImageUrl = url; // 미리보기 참조 폴백 경로
+  }, [customCharacter]);
+
   useEffect(() => {
     const vb = (location.state as { storyBible?: BookStoryBible } | undefined)?.storyBible;
     if (vb && typeof vb === "object" && vb.visualAnchor) {
       visualAnchorBibleRef.current = vb;
     }
   }, [location.state]);
+
+  // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
+  useEffect(() => {
+    const c = character;
+    if (!c) return;
+    // 이미 초상 있으면(이어하기/재방문) 재생성 금지
+    const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
+      ?.visualAnchor?.selectedImageUrl;
+    if (existing && existing.trim().length > 0) return;
+    if (portraitPromiseRef.current) return; // 이미 시작됨
+
+    const styleIdx = pickRandomStyleIdx(Math.random());
+    portraitStyleIdxRef.current = styleIdx;
+
+    // 시각앵커 bible 구성(초상 URL 빈값, artStyle=styleIdx). StoryStudio가 소유.
+    if (!visualAnchorBibleRef.current) {
+      const bible = createStoryBible(c, "", styleIdx);
+      visualAnchorBibleRef.current = bible;
+      setStoryBible((prev) => prev ?? bible);
+    }
+
+    portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
+      .then((url) => { patchPortraitUrl(url); return url; })
+      .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [character]);
+
   /** 4번째 질문 직후 미리보기에 쓸 Q&A 스냅샷 (답 3개) */
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   /** Q3 답 후 미리보기만 보여주고, 선택 뒤 story-questions(Q4) 호출에 쓸 컨텍스트 */
