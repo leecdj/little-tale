@@ -38,8 +38,10 @@
 - 후기 섹션: 별점(`text-primary fill-primary`) → `text-mint fill-mint`(또는 secondary).
 - ⚠️ 흰 배경 섹션(가치·FAQ)의 코랄은 유지(브랜드색). **초록 밴드 위에서만** mint.
 
-### R1-C: Footer 진녹 + 사업자 정보 (전 페이지 공용)
-`src/components/Footer.tsx` — 배경을 **진한 초록**으로. mint(68% L)는 밝아서 부족 → `bg-secondary-foreground`(155 50% 15% = 다크 세이지) 배경 + 밝은 텍스트, 또는 신규 `--forest` 토큰. **실제 사업자 정보 추가**(통신판매업 법적 공개 요건):
+### R1-C: Footer 진녹 + 사업자 정보 (HomePage 하단만)
+> ⚠️ design-reviewer 정정: Footer는 **HomePage.tsx:446 1곳에서만 렌더**된다(App.tsx 라우팅에 없음, 다른 화면엔 푸터 없음). → 이 변경의 실제 스코프 = **HomePage 하단만**. (사용자 결정: HomePage만. 전역 배치는 안 함 — 대화화면 등에 푸터 붙이면 어색+레이아웃 리스크.)
+
+`src/components/Footer.tsx` — 배경을 **진한 초록**(`bg-secondary-foreground` 155 50% 15% 다크 세이지) + 밝은 텍스트. **실제 사업자 정보 추가**(통신판매업 법적 공개 요건 — 공개 랜딩이라 여기 노출이 정상):
 ```
 상호: 리필(Refeel)
 대표자: 이주은
@@ -48,7 +50,6 @@
 주소: [비공개 주소]
 전화: [비공개 전화번호]
 ```
-> Footer는 전 페이지 공용 → 모든 화면 하단이 진녹으로 통일(사용자 승인). 저위험(표현).
 
 ### R1-D: 물결(wave) 섹션 구분 + 하단 CTA 진녹
 - 섹션 사이 직선 경계 → **물결 SVG 구분자**(목업). 신규 `src/components/WaveDivider.tsx`(props: `color`, `flip?`) — 위/아래 섹션 배경색을 채워 자연스럽게. 초록 밴드 진입/이탈에 배치.
@@ -65,10 +66,11 @@
 - **후기 10개** (아래 §5).
 - 섹션 헤더("부모님 후기")·초록 밴드 유지.
 
-### R2-F: Hero 제목 온-로드 리빌 (framer-motion)
-- "우리 아이가 직접 만드는 / 세상에 하나뿐인 동화책"에 **페이지 로드 시 단어 순차 페이드+살짝 상승**. ⚠️ 주신 `text-reveal`(스크롤 200vh)은 히어로에 안 맞음 → **온-로드 stagger**로 이식.
-- `framer-motion` 설치. `motion.span` per 단어 + `staggerChildren`. 그라데이션 강조("세상에 하나뿐인")는 유지.
-- 레이아웃 불변(리빌은 opacity/translateY만). `prefers-reduced-motion` 시 즉시 표시.
+### R2-F: Hero 제목 온-로드 리빌 (CSS만, framer-motion 안 씀)
+> ⚠️ design-reviewer 정정 2건: (1) 주신 `text-reveal`은 스크롤 200vh라 히어로에 안 맞음. (2) 제목 그라데이션은 `bg-clip-text`로 **한 텍스트 박스에 클립**돼서 단어별 span으로 쪼개면 그라데이션이 끊겨 반복됨. + framer-motion 40KB를 제목 1개에 쓰는 비용. → **사용자 결정: CSS만.**
+- **텍스트는 안 쪼갬.** 제목 줄(2줄: "우리 아이가 직접 만드는" / 그라데이션 "세상에 하나뿐인 동화책")을 **줄/조각 래퍼 단위**로 감싸 각 래퍼에 기존 `animate-fade-in`(opacity+translateY, 이미 존재) + `style={{animationDelay}}` stagger. 그라데이션 span은 통째 유지 → 안 깨짐.
+- 죽은 `animate-[gradient_3s...]`(keyframe 없음=무효) 클래스는 **제거**(정적 그라데이션 유지). 
+- `prefers-reduced-motion` 시 리빌 정지(§7 wiring).
 
 ### R2-G: 샘플 갤러리 stagger (데스크탑) + embla (모바일)
 - 현 `SampleSpreadGallery`(grid+Dialog) → **stagger 캐러셀**로 교체. 우리 4 북커버 이미지·**부드러운 라운드 카드 스타일 유지**(주신 컴포넌트의 각진 clip-path·하드섀도 **버림**).
@@ -98,23 +100,24 @@
 | `src/components/Footer.tsx` | R1-C 진녹+사업자정보 (전역) |
 | `src/components/WaveDivider.tsx` | 신규 R1-D |
 | `src/components/TestimonialsMarquee.tsx` | 신규 R2-E |
-| `src/components/HeroTitleReveal.tsx` | 신규 R2-F (framer-motion) |
-| `src/components/SampleSpreadStagger.tsx` | 신규 R2-G (SampleSpreadGallery 대체) |
+| `src/components/SampleSpreadStagger.tsx` | 신규 R2-G (SampleSpreadGallery 대체, embla 모바일) |
 | `tailwind.config.ts` | marquee keyframe/animation |
-| `src/index.css` | (필요 시) `--forest` 다크그린 토큰 |
-| `package.json` | framer-motion 설치 |
+| `src/index.css` | reduced-motion 화이트리스트에 `.animate-marquee` + 리빌 클래스 추가 |
+(R2-F 히어로 리빌은 HomePage.tsx 내 인라인 CSS로 — 별도 컴포넌트/의존성 불필요. framer-motion 안 씀.)
 
 ## 7. 전역 제약
 - Tailwind+shadcn+cva/cn. 토큰만(하드코딩 금지, 컬러그림자 §5 예외).
 - 애니 3종 = 외부 로직 이식 + 우리 스타일 리스킨(각진/아바타/muted 버림).
 - 핵심 로직 무터치. 프리미티브/카드 API 무변경.
-- `prefers-reduced-motion` 존중(리빌·marquee·stagger 정지/축소).
+- `prefers-reduced-motion` 존중 — **3곳 배선 필요**(design-reviewer): ① index.css 화이트리스트에 `.animate-marquee` + 히어로 리빌 클래스 추가 ② embla는 autoplay 안 씀(스와이프만)이라 무관 ③ CSS 리빌은 reduced-motion 시 delay 0 즉시표시. (하나만 빠져도 조용히 위반 → 구현 시 grep 확인.)
+- **R1-B 스코핑 주의**: 코랄→mint는 **초록밴드 섹션(3걸음·후기) 내부만**. 흰 배경(가치·FAQ) 코랄 유지. 3걸음/가치가 같은 map 구조 공유하지 않는지 구현 시 확인(design-reviewer 지적).
+- **embla 첫 도입**: 코드베이스에 사용 예 0 → 모바일 overflow/스와이프는 **시각 체크포인트가 유일 판정**.
 - typecheck(tsconfig.app.json) + `npm test` 그린. 화면은 시각 체크포인트가 게이트.
 - 브랜치 격리, main 직접 머지/배포 금지.
 
 ## 8. 완료 정의
 - R1: 버튼제거·초록톤·Footer(진녹+사업자정보)·물결 반영, 목업 정합.
 - R2: 후기 marquee(10)·제목 리빌·샘플 stagger(+모바일 embla) 동작·매끄러움(시각 확인).
-- framer-motion 설치, marquee keyframe 추가.
+- marquee keyframe 추가. (framer-motion 안 씀 — CSS만.) reduced-motion 3곳 배선.
 - HomePage 위반 0(audit 재실행). 다른 화면 0-터치(Footer 제외=의도된 전역).
 - design-reviewer + reviewer 통과 + 시각 체크포인트 통과.
