@@ -49,7 +49,7 @@ const App = () => (
             <Route path="/order-tracking" element={<OrderTracking />} />
             <Route path="/book-shop" element={<BookShop />} />
             <Route path="/goods-shop" element={<GoodsShop />} />
-            <Route path="/_design" element={<DesignPreview />} />
+            {import.meta.env.DEV && <Route path="/_design" element={<DesignPreview />} />}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
