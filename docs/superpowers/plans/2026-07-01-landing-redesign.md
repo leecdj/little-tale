@@ -129,7 +129,8 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
             </div>
 ```
 
-(주: hero grid는 `grid lg:grid-cols-2` 유지 → 데스크탑 2단, 모바일은 세로 스택으로 카피 위/카드 아래 자동. 카드가 모바일에서도 보이도록 기존 `hidden sm:block`을 쓰지 않는다.)
+그리고 **hero grid 비율을 카드 쪽으로 넓힌다** (design-reviewer: 50/50이면 카드 내부 `grid-cols-5`가 압축됨). `:77`의 `grid lg:grid-cols-2 gap-8 lg:gap-14 items-center`를 `grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start`로 교체(카드 쪽 1.1fr, 상단 정렬). 카드 내부는 무변경 — 컨테이너 폭으로만 해결.
+(모바일은 세로 스택으로 카피 위/카드 아래 자동. 카드가 모바일에서도 보이도록 `hidden sm:block`을 쓰지 않는다.)
 
 - [ ] **Step 2: hero 좌측 CTA를 hero variant로**
 
@@ -254,20 +255,21 @@ bg-muted/25  →  bg-secondary/15
 
 (secondary = 세이지 민트. 목업 대조로 강도 부족하면 `bg-mint/20`로 상향. 흰 섹션과 교차 유지.)
 
-- [ ] **Step 2: 3-걸음 SVG 아이콘 색 토큰화**
+- [ ] **Step 2: 3-걸음 SVG 아이콘 색 토큰화 (⚠️ 2색 대비 보존)**
 
-`:190-223` 3개 아이콘 SVG의 색 리터럴을 currentColor로 교체하고 아이콘 컨테이너에 `text-primary` 부여. 각 SVG에서:
-- `fill="hsl(12, 80%, 62%)"` → `fill="currentColor"`
-- `stroke="hsl(12, 60%, 30%)"` → `stroke="currentColor"`
-- `fill="hsl(12, 60%, 30%)"` → `fill="currentColor"`
-(opacity 속성은 유지 — 톤 변화 보존.)
+> design-reviewer: 이 아이콘들은 **2색**(밝은 fill + 어두운 stroke/디테일). 둘 다 currentColor로 뭉개면 눈·코·입·선이 사라짐. **밝은색↔어두운색을 서로 다른 토큰으로** 매핑해 대비 보존.
 
-그리고 아이콘 래퍼(`:241` `<div className="w-10 h-10 rounded-[10px] bg-primary/10 ...">`)에 `text-primary` 추가: `className="w-10 h-10 rounded-[10px] bg-primary/10 text-primary flex items-center justify-center flex-shrink-0"`.
+`:190-223` 3개 아이콘 SVG에서:
+- `hsl(12, 80%, 62%)`(밝은 coral fill) → `hsl(var(--primary))`
+- `hsl(12, 60%, 30%)`(어두운 디테일 stroke/fill) → `hsl(var(--foreground))`
+(opacity 속성 유지. 결과: coral 채움 + 진한 아웃라인/눈코입 = 2톤 대비 유지, 하드코딩 0.)
 
-- [ ] **Step 3: 가치 섹션 SVG 아이콘 색 토큰화**
+- [ ] **Step 3: 가치 섹션 SVG 아이콘 색 토큰화 (동일 2색 매핑)**
 
-`:351-393` 4개 아이콘 SVG도 Step 2와 동일 치환(`hsl(12, 80%, 62%)`·`hsl(12, 60%, 30%)` → `currentColor`, opacity 유지). 아이콘 래퍼 div(가치 카드 내부, 아이콘을 감싼 컨테이너)에 `text-primary` 추가.
+`:351-393` 4개 아이콘 SVG도 동일: `hsl(12, 80%, 62%)`→`hsl(var(--primary))`, `hsl(12, 60%, 30%)`→`hsl(var(--foreground))` (opacity 유지).
 `grep -n "hsl(12" src/pages/HomePage.tsx` 로 잔여 0 확인.
+
+> 육안 fallback: 2톤 토큰으로도 아이콘이 어색하면 lucide 단일아이콘(text-primary, DESIGN.md §9)으로 교체 — 체크포인트에서 판단.
 
 - [ ] **Step 4: 섹션 제목 폰트**
 
@@ -309,7 +311,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - **Hero**: 좌=카피+신뢰배지+CTA(`hero` variant "무료로 시작하기"), 우/모바일하단=**실제 캐릭터 생성 카드**(BookCreationCard 1↔2 StoryDetailsCard 제자리 스왑). 별도 생성섹션·"포함된 내용" 체크리스트 없음.
 - **구조**: Hero → 3걸음(초록 밴드) → **완성되면 이런 동화(4 스프레드, 클릭→라이트박스)** → 왜 부모님들 → 후기(초록 밴드) → FAQ → CTA 밴드(초록) → Footer.
 - **초록톤**: 섹션 교차 밴드 = `bg-secondary/15`(또는 mint) — 회색 대신.
-- **아이콘**: 커스텀 일러스트 SVG는 색을 `currentColor`+`text-primary`로 토큰화(형태 유지). 시스템 아이콘은 §9 lucide.
+- **아이콘**: 커스텀 일러스트 SVG는 2색을 토큰화(밝은 fill=`--primary`, 어두운 디테일=`--foreground`)로 대비 보존. 시스템 아이콘은 §9 lucide.
 ```
 
 - [ ] **Step 2: 전체 검증**
