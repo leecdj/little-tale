@@ -362,8 +362,10 @@ const StoryStudio = () => {
   }, [location.state]);
 
   // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
+  // 초상 생성엔 원본 Character(customCharacter)를 쓴다 — character는 BuiltInCharacter라
+  // type·signatureItem이 없어 초상 payload가 비어버린다. (built-in 프리셋은 customCharacter 없음 → 스킵)
   useEffect(() => {
-    const c = character;
+    const c = customCharacter;
     if (!c) return;
     // resume/결제복귀 세션은 이미 초상이 있음(복원됨) → 재생성 금지
     // (effect 순서상 ref가 아직 null이라 existing 가드만으론 못 막음)
@@ -388,7 +390,7 @@ const StoryStudio = () => {
       .then((url) => { patchPortraitUrl(url); return url; })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [character]);
+  }, [customCharacter]);
 
   /** 4번째 질문 직후 미리보기에 쓸 Q&A 스냅샷 (답 3개) */
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
@@ -547,7 +549,7 @@ const StoryStudio = () => {
 
   /** 미리보기 전 초상 보장: 백그라운드 완료 await, 실패/부재 시 그 자리서 생성(폴백 B). */
   const ensurePortraitReady = React.useCallback(async () => {
-    if (!character) return;
+    if (!customCharacter) return;
     const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
       ?.visualAnchor?.selectedImageUrl;
     if (existing && existing.trim().length > 0) return; // 이미 준비됨
@@ -558,9 +560,9 @@ const StoryStudio = () => {
     }
     // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
     const styleIdx = portraitStyleIdxRef.current;
-    const url = await generatePortrait(character, portraitUuidRef.current, styleIdx);
+    const url = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
     patchPortraitUrl(url);
-  }, [character, patchPortraitUrl]);
+  }, [customCharacter, patchPortraitUrl]);
 
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
   const runPreviewSamplePipeline = async (
