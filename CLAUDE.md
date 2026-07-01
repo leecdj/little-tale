@@ -502,7 +502,7 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 
 ### 매 변경의 출고 기준 (DoD)
 - [ ] **근본원인/의도 확인** — 추측 아님, 코드/로그 근거 제시
-- [ ] **typecheck 클린 + 관련 test 통과** — 출력(증거) 첨부, "될 것" 금지 (`npm run typecheck`, `npm test`)
+- [ ] **typecheck 클린 + 관련 test 통과** — 출력(증거) 첨부, "될 것" 금지. ⚠️ **반드시 `npm run typecheck`**(=CI의 tsconfig.app.json). `tsc -p tsconfig.json`은 CI와 달라 프론트 에러를 놓친다(2026-07-01 사고). (`npm run typecheck`, `npm test`)
 - [ ] **공유 코드면 호출부 전부** — 심볼 grep해서 모든 호출부 갱신 확인 (과거 streaming 3곳 누락 사고)
 - [ ] **Edge Function 변경이면 배포 명령 안내** (`supabase functions deploy <name>`)
 - [ ] **실제 동작 검증** — curl/앱으로 "됐다" 증거
@@ -809,7 +809,11 @@ Conventional Commits 형식 (짧게):
 # 개발 서버
 npm run dev
 
-# 빌드 (Edge Function 영향 검증) — ⚠️ 이 환경에선 매우 느림(25분+). 타입 게이트는 `npx tsc --noEmit -p tsconfig.json`가 빠름
+# 타입 게이트 — ⚠️ 반드시 `npm run typecheck` (= tsc -p **tsconfig.app.json** = CI와 동일).
+#   `npx tsc -p tsconfig.json`은 CI와 다른 설정이라 에러를 놓친다(2026-07-01 사고: 프론트 타입에러가 tsconfig.json을 통과하고 CI만 잡음).
+npm run typecheck
+
+# 빌드 (Edge Function 영향 검증) — ⚠️ 이 환경에선 매우 느림(25분+). 타입 게이트는 위 npm run typecheck로.
 npm run build
 
 # 순수 로직 유닛 테스트 (Pillar ①~ 도입). vitest는 이 환경에서 hang → node 빌트인 러너 사용
