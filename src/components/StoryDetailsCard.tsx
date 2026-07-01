@@ -3,7 +3,9 @@ import { Character } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Globe, Star } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { SelectableTile } from '@/components/ui/SelectableTile';
+import { ProgressStars } from '@/components/ui/ProgressStars';
+import { Mascot } from '@/components/ui/Mascot';
 
 interface StoryDetailsCardProps {
   character: Character;
@@ -62,12 +64,8 @@ export const StoryDetailsCard = ({
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          <div className="flex gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-primary" />
-            <div className="w-2 h-2 rounded-full bg-primary" />
-            <div className="w-2 h-2 rounded-full bg-primary" />
-          </div>
-          <span className="text-xs font-medium text-muted-foreground">Step 3 / 3</span>
+          <Mascot size={36} />
+          <ProgressStars total={3} current={3} />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           이야기 방향을 정해요 📖
@@ -84,16 +82,10 @@ export const StoryDetailsCard = ({
               { id: 'sprout', emoji: '🌱', name: '새싹', age: '4-6세', desc: '짧고 쉬운 문장 + 선택 버튼 중심' },
               { id: 'strong', emoji: '🌟', name: '튼튼', age: '6-8세', desc: '조금 긴 문장 + 생각 질문 중심' },
             ].map((lv) => (
-              <button
+              <SelectableTile
                 key={lv.id}
-                type="button"
+                selected={localLevel === lv.id}
                 onClick={() => setLocalLevel(lv.id)}
-                className={cn(
-                  "relative p-4 rounded-xl border border-border/60 text-left transition-all touch-target active:scale-[0.97]",
-                  localLevel === lv.id
-                    ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
-                    : "bg-card"
-                )}
               >
                 <div className="flex items-center gap-2.5 mb-1.5">
                   <span className="text-2xl">{lv.emoji}</span>
@@ -106,7 +98,7 @@ export const StoryDetailsCard = ({
                 {localLevel === lv.id && (
                   <Star className="absolute top-2.5 right-2.5 w-4 h-4 text-primary fill-primary" />
                 )}
-              </button>
+              </SelectableTile>
             ))}
           </div>
 
@@ -118,21 +110,16 @@ export const StoryDetailsCard = ({
         <div className="space-y-2.5">
           <Label className="text-sm font-semibold text-foreground">🎭 이야기 유형</Label>
           <div className="grid grid-cols-3 gap-2">
-            {THEMES.map((t) => (
-              <button
+            {THEMES.map((t, index) => (
+              <SelectableTile
                 key={t.value}
-                type="button"
+                layout="grid"
+                selected={localTheme === t.value}
                 onClick={() => setLocalTheme(t.value)}
-                className={cn(
-                  "flex flex-col items-center p-3 rounded-xl border border-border/60 transition-all touch-target active:scale-[0.97]",
-                  localTheme === t.value
-                    ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
-                    : "bg-card"
-                )}
-              >
-                <span className="text-2xl mb-1">{t.emoji}</span>
-                <span className="text-xs font-semibold text-foreground">{t.label}</span>
-              </button>
+                emoji={t.emoji}
+                label={t.label}
+                style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
+              />
             ))}
           </div>
         </div>
@@ -146,20 +133,14 @@ export const StoryDetailsCard = ({
           </Label>
           <div className="flex flex-wrap gap-2">
             {LANGUAGES.map((lang) => (
-              <button
+              <SelectableTile
                 key={lang.value}
-                type="button"
+                layout="chip"
+                selected={localLanguage === lang.value}
                 onClick={() => setLocalLanguage(lang.value)}
-                className={cn(
-                  "flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border/60 transition-all text-sm touch-target active:scale-[0.97]",
-                  localLanguage === lang.value
-                    ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
-                    : "bg-card"
-                )}
-              >
-                <span>{lang.emoji}</span>
-                <span className="font-medium text-foreground">{lang.label}</span>
-              </button>
+                icon={<span>{lang.emoji}</span>}
+                label={lang.label}
+              />
             ))}
           </div>
         </div>
