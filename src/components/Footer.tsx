@@ -30,18 +30,18 @@ export const Footer = () => {
   const rows = allRows.filter(([, value]) => value !== "");
 
   return (
-    <footer className="border-t border-border/60 bg-muted/30 px-5 py-8 text-xs text-muted-foreground">
+    <footer className="bg-secondary-foreground px-5 py-10 text-xs text-secondary/80">
       <div className="mx-auto max-w-3xl space-y-3">
-        <p className="text-sm font-bold text-foreground">Little Tale</p>
+        <p className="font-serif text-base font-semibold text-secondary">Little Tale</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label} className="flex gap-2 leading-relaxed">
-              <dt className="shrink-0 text-muted-foreground/80">{label}</dt>
-              <dd className="text-foreground/90">{value}</dd>
+              <dt className="shrink-0 text-secondary/55">{label}</dt>
+              <dd className="text-secondary/90">{value}</dd>
             </div>
           ))}
         </dl>
-        <p className="pt-2 text-muted-foreground/70">
+        <p className="pt-2 text-secondary/50">
           © {new Date().getFullYear()} Little Tale. All rights reserved.
         </p>
       </div>
