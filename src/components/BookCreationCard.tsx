@@ -5,6 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SelectableTile } from '@/components/ui/SelectableTile';
+import { ProgressStars } from '@/components/ui/ProgressStars';
+import { Mascot } from '@/components/ui/Mascot';
 
 interface BookCreationCardProps {
   character: Character | null;
@@ -105,15 +108,8 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
       {/* Header — compact, clean */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          {/* Step dots */}
-          <div className="flex gap-1.5">
-            <div className={cn("w-2 h-2 rounded-full", creationStep === 'name' ? "bg-primary" : "bg-primary/40")} />
-            <div className={cn("w-2 h-2 rounded-full", creationStep === 'personality' ? "bg-primary" : "bg-muted")} />
-            <div className="w-2 h-2 rounded-full bg-muted" />
-          </div>
-          <span className="text-xs font-medium text-muted-foreground">
-            Step {creationStep === 'name' ? '1' : '2'} / 3
-          </span>
+          <Mascot size={36} />
+          <ProgressStars total={3} current={creationStep === 'name' ? 1 : 2} />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           {creationStep === 'name' ? '주인공을 만들어봐요 ✨' : '시그니처를 골라요 💫'}
@@ -144,25 +140,19 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             <div className="space-y-2.5">
               <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
               <div className="grid grid-cols-5 gap-2">
-                {CHARACTER_TYPES.map(({ value, label, emoji }) => (
-                  <button
+                {CHARACTER_TYPES.map(({ value, label, emoji }, index) => (
+                  <SelectableTile
                     key={value}
-                    type="button"
+                    selected={localCharacter.type === value && !customType}
                     onClick={() => {
                       setLocalCharacter({ ...localCharacter, type: value });
                       setCustomType('');
                     }}
-                    className={cn(
-                      "flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border border-border/60 transition-all aspect-square touch-target",
-                      "active:scale-95",
-                      localCharacter.type === value && !customType
-                        ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
-                        : "bg-card"
-                    )}
-                  >
-                    <span className="text-2xl sm:text-3xl mb-0.5">{emoji}</span>
-                    <span className="text-[10px] sm:text-xs font-medium text-foreground/70">{label}</span>
-                  </button>
+                    emoji={emoji}
+                    label={label}
+                    className="aspect-square"
+                    style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
+                  />
                 ))}
               </div>
               <Input
@@ -212,9 +202,9 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               </Label>
               <div className="grid grid-cols-5 gap-2">
                 {SIGNATURE_ITEMS.map((item, index) => (
-                  <button
+                  <SelectableTile
                     key={item.label}
-                    type="button"
+                    selected={selectedSignatureIndex === index && !customSignatureItem}
                     onClick={() => {
                       if (selectedSignatureIndex === index) {
                         setSelectedSignatureIndex(null);
@@ -223,19 +213,11 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                         setCustomSignatureItem('');
                       }
                     }}
-                    className={cn(
-                      "flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border border-border/60 transition-all aspect-square touch-target",
-                      "active:scale-95",
-                      selectedSignatureIndex === index && !customSignatureItem
-                        ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 text-foreground shadow-md ring-2 ring-peach/30 border-peach/30"
-                        : "bg-card"
-                    )}
-                  >
-                    <span className="text-2xl sm:text-3xl mb-0.5">{item.emoji}</span>
-                    <span className="text-[10px] sm:text-xs font-medium text-foreground/70 text-center leading-tight">
-                      {item.label}
-                    </span>
-                  </button>
+                    emoji={item.emoji}
+                    label={item.label}
+                    className="aspect-square"
+                    style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
+                  />
                 ))}
               </div>
               <Input
@@ -257,31 +239,16 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 좋아하는 색
               </Label>
               <div className="flex flex-wrap gap-2">
-                {ACCENT_COLORS.map((c) => {
-                  const isSelected = localCharacter.accentColor === c.value;
-                  return (
-                    <button
-                      key={c.value}
-                      type="button"
-                      onClick={() => {
-                        setLocalCharacter((prev) => ({
-                          ...prev,
-                          accentColor: c.value,
-                        }));
-                      }}
-                      className={cn(
-                        "flex items-center gap-2 px-3 py-2 rounded-lg border border-border/60 transition-all text-sm touch-target",
-                        "active:scale-[0.97]",
-                        isSelected
-                          ? "bg-gradient-to-r from-peach/20 via-lilac/15 to-primary/10 shadow-md ring-2 ring-peach/30 border-peach/30"
-                          : "bg-card hover:bg-muted/40"
-                      )}
-                    >
-                      <span className={cn("w-3.5 h-3.5 rounded-full", c.className)} />
-                      <span className="font-medium text-foreground">{c.value}</span>
-                    </button>
-                  );
-                })}
+                {ACCENT_COLORS.map((c) => (
+                  <SelectableTile
+                    key={c.value}
+                    layout="chip"
+                    selected={localCharacter.accentColor === c.value}
+                    onClick={() => setLocalCharacter((prev) => ({ ...prev, accentColor: c.value }))}
+                    icon={<span className={cn("w-3.5 h-3.5 rounded-full", c.className)} />}
+                    label={c.value}
+                  />
+                ))}
               </div>
             </div>
 
