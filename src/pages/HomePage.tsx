@@ -4,7 +4,7 @@ import { Character } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
-import { SampleSpreadGallery } from '@/components/SampleSpreadGallery';
+import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
 import { WaveDivider } from '@/components/WaveDivider';
 import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
@@ -204,7 +204,7 @@ const HomePage = () => {
             </h2>
             <p className="text-sm text-muted-foreground">아이가 주인공인 한 권의 그림 동화책</p>
           </div>
-          <SampleSpreadGallery images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4]} />
+          <SampleSpreadStagger images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4]} />
         </div>
       </section>
 
