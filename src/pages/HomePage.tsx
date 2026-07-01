@@ -57,6 +57,13 @@ const HomePage = () => {
     }).catch(() => { /* warmup 응답 무시 */ });
   }, []);
 
+  // 스텝 전환(1↔2) 시 생성 카드를 상단으로 스크롤 (이전 스텝 스크롤 위치 때문에 다음 스텝이 아래에서 보이는 것 방지)
+  const stepMountedRef = useRef(false);
+  useEffect(() => {
+    if (!stepMountedRef.current) { stepMountedRef.current = true; return; }
+    creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [step]);
+
   const handleStep1Complete = useCallback(() => setStep(2), []);
   const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, finalLevel: string) => {
     navigate('/story-studio/new', {
