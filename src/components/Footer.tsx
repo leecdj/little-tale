@@ -13,7 +13,7 @@ const BUSINESS_INFO = {
   registrationNumber: "694-01-04225",
   mailOrderNumber: "제2026-서울마포-0612호",
   address: "", // 주소 대신 문의(이메일) 노출 — 비우면 그 줄 자동 숨김
-  phone: "[비공개 전화번호]",
+  phone: "", // 전화 대신 문의(이메일)만 — 비우면 그 줄 자동 숨김
   email: "[비공개 메일]", // 문의 이메일
 };
 
