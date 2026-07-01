@@ -80,16 +80,9 @@ serve(async (req) => {
         console.warn("[generate-tts] rate-limit check threw, fail-open:", e instanceof Error ? e.message : e);
       }
 
-      // 음성 튜닝용 오버라이드(샘플 비교) — raw에서 직접 읽음(스키마 strip 우회). 프론트는 미전송 → 실사용은 기본값.
-      const rawOv = (raw && typeof raw === "object") ? (raw as Record<string, unknown>) : {};
-      const voiceOpts = {
-        voiceName: typeof rawOv.voiceName === "string" ? rawOv.voiceName : undefined,
-        pitch: typeof rawOv.pitch === "number" ? rawOv.pitch : undefined,
-        speakingRate: typeof rawOv.speakingRate === "number" ? rawOv.speakingRate : undefined,
-      };
       let qBytes: Uint8Array;
       try {
-        qBytes = await synthesizeQuestion(normQ, Deno.env.get("GOOGLE_TTS_API_KEY") ?? "", voiceOpts);
+        qBytes = await synthesizeQuestion(normQ, Deno.env.get("GOOGLE_TTS_API_KEY") ?? "");
       } catch (e) {
         if (e instanceof QuestionTtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
         throw e;
