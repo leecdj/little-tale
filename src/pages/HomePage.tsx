@@ -5,6 +5,7 @@ import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { SampleSpreadGallery } from '@/components/SampleSpreadGallery';
+import { WaveDivider } from '@/components/WaveDivider';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
@@ -138,8 +139,9 @@ const HomePage = () => {
         </div>
       </section>
 
+      <WaveDivider fillClass="fill-secondary/15" />
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15 -mt-px">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -227,6 +229,7 @@ const HomePage = () => {
           </div>
         </div>
       </section>
+      <WaveDivider fillClass="fill-secondary/15" flip />
 
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (클릭→라이트박스) ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
@@ -332,8 +335,9 @@ const HomePage = () => {
         </div>
       </section>
 
+      <WaveDivider fillClass="fill-secondary/15" />
       {/* ========== TESTIMONIALS ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15 -mt-px">
         <div className="max-w-4xl mx-auto">
           <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">
             부모님 후기
@@ -365,6 +369,7 @@ const HomePage = () => {
           </div>
         </div>
       </section>
+      <WaveDivider fillClass="fill-secondary/15" flip />
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
@@ -387,26 +392,27 @@ const HomePage = () => {
         </div>
       </section>
 
+      <WaveDivider fillClass="fill-secondary-foreground" />
       {/* ========== FINAL CTA ========== */}
-      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-gradient-to-br from-primary/6 via-peach/6 to-lilac/6">
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-secondary-foreground -mt-px">
         <div className="max-w-xl mx-auto text-center">
-          
-          <h2 className="font-serif text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
+
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold mb-3 text-secondary whitespace-nowrap">
             우리 아이 이야기가 동화책이 되는 순간
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
+          <p className="text-sm sm:text-base text-secondary/80 mb-6 leading-relaxed">
             무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
           </p>
           <Button
             size="lg"
+            variant="hero"
             onClick={scrollToCreation}
-            className="bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-lg hover:shadow-xl transition-shadow"
           >
             <BookOpen className="w-4 h-4 mr-2" />
             동화책 만들기
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
-          <p className="text-xs text-muted-foreground mt-4">
+          <p className="text-xs text-secondary/60 mt-4">
             ⏱️ 약 30분이면 완성 • 💳 결제는 나중에
           </p>
         </div>
