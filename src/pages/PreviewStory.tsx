@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
+import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
@@ -1041,7 +1041,8 @@ const PreviewStory = () => {
               </div>
             )}
 
-            {/* Goods upsell */}
+            {/* Goods upsell — v2(굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 */}
+            {ENABLE_PHYSICAL_GOODS && (
             <div className="bg-card rounded-xl border border-border/60  p-5">
               <h3 className="font-bold text-foreground text-sm mb-1">
                 {characterName || '주인공'}의 굿즈도 만들어보세요
@@ -1059,6 +1060,7 @@ const PreviewStory = () => {
                 굿즈 구경하기
               </Button>
             </div>
+            )}
 
             {/* New story CTA */}
             <div className="text-center pt-2 pb-8">

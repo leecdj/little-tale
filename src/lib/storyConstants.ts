@@ -34,6 +34,13 @@ export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1; // Q4 경계에�
  */
 export const FREE_PREVIEW_PAGES = 2;
 
+/**
+ * v2 게이트: 실물책(BookShop)·굿즈(GoodsShop) 노출 여부.
+ * MVP = 디지털 only (절대룰 #1) → false. 진입점(굿즈/주문 CTA)과 라우트가 이 플래그로 조건부 렌더.
+ * v2 오픈 시 true 하나로 전부 복구 (페이지·라우트는 삭제 안 함, 숨김만).
+ */
+export const ENABLE_PHYSICAL_GOODS = false;
+
 // 개발 시 즉시 위반 검출 (Sprout/Strong 비대칭·수익누수 방지). STRONG > SPROUT이라 SPROUT만 검증.
 if (FREE_QUESTION_LIMIT >= SPROUT_QUESTION_COUNT) {
   throw new Error(
