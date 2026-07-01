@@ -363,8 +363,9 @@ const HomePage = () => {
       <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden safe-bottom bg-card/95 backdrop-blur-xl border-t border-border/60 px-4 py-3">
         <Button
           size="lg"
+          variant="hero"
           onClick={scrollToCreation}
-          className="w-full h-12 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+          className="w-full"
         >
           지금 동화책 만들기
           <ChevronRight className="w-4 h-4 ml-1" />
