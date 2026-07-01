@@ -36,6 +36,7 @@ export {
   buildQuestionUserSupplements,
   buildCreativeQuestionGuide,
   buildCreativeHintGuide,
+  buildHintCallbackGuide,
   getCrowdSlotInstruction,
   getPhaseDConflictThemeLine,
   type QuestionPromptContext,
