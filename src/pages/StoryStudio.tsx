@@ -1085,6 +1085,11 @@ const StoryStudio = () => {
       if (resume.messages?.length) setMessages(resume.messages);
       if (resume.currentQuestion) setCurrentQuestion(resume.currentQuestion);
       if (resume.answers?.length) setAnswers(resume.answers);
+      // 이어하기 복원: storyBible(selectedImageUrl 포함)을 ref+state에 복원 → 초상 재생성 방지
+      if (resume.storyBible) {
+        visualAnchorBibleRef.current = resume.storyBible;
+        setStoryBible(resume.storyBible as unknown as BookStoryBible);
+      }
       setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
       setIsLoading(false);
       // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
@@ -1351,12 +1356,14 @@ const StoryStudio = () => {
     if (!character) return;
 
     try {
+      const currentStoryBible = (visualAnchorBibleRef.current ?? storyBible ?? undefined) as Record<string, unknown> | undefined;
       if (currentStoryId) {
         // Update existing story
         updateSavedStory(currentStoryId, {
           messages,
           currentQuestion,
           answers,
+          storyBible: currentStoryBible,
         });
       } else {
         // Create new saved story
@@ -1369,6 +1376,7 @@ const StoryStudio = () => {
           messages,
           currentQuestion,
           answers,
+          storyBible: currentStoryBible,
         });
         setCurrentStoryId(id);
       }
