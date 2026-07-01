@@ -21,7 +21,8 @@ import { useState, useEffect, useRef } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
-import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData } from "@/lib/bookTypes";
+import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, createStoryBible } from "@/lib/bookTypes";
+import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
@@ -336,12 +337,59 @@ const StoryStudio = () => {
   // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
   const didResumeRef = useRef(false);
 
+  // Task 2: 백그라운드 초상 생성용 refs
+  const portraitUuidRef = useRef<string>(crypto.randomUUID());
+  const portraitStyleIdxRef = useRef<number>(0);
+  const portraitPromiseRef = useRef<Promise<string> | null>(null);
+
+  /** 초상 URL을 시각앵커·캐릭터에 전파(P0 일관성). */
+  const patchPortraitUrl = React.useCallback((url: string) => {
+    const vb = visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null;
+    if (vb?.visualAnchor) vb.visualAnchor.selectedImageUrl = url;
+    setStoryBible((prev) => {
+      const base = prev ?? (visualAnchorBibleRef.current as BookStoryBible | null);
+      if (!base?.visualAnchor) return prev;
+      return { ...base, visualAnchor: { ...base.visualAnchor, selectedImageUrl: url } };
+    });
+    if (customCharacter) customCharacter.avatarImageUrl = url; // 미리보기 참조 폴백 경로
+  }, [customCharacter]);
+
   useEffect(() => {
     const vb = (location.state as { storyBible?: BookStoryBible } | undefined)?.storyBible;
     if (vb && typeof vb === "object" && vb.visualAnchor) {
       visualAnchorBibleRef.current = vb;
     }
   }, [location.state]);
+
+  // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
+  useEffect(() => {
+    const c = character;
+    if (!c) return;
+    // resume/결제복귀 세션은 이미 초상이 있음(복원됨) → 재생성 금지
+    // (effect 순서상 ref가 아직 null이라 existing 가드만으론 못 막음)
+    if (location.state?.resumeStory || location.state?.hasPaid) return;
+    // 이미 초상 있으면(이어하기/재방문) 재생성 금지
+    const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
+      ?.visualAnchor?.selectedImageUrl;
+    if (existing && existing.trim().length > 0) return;
+    if (portraitPromiseRef.current) return; // 이미 시작됨
+
+    const styleIdx = pickRandomStyleIdx(Math.random());
+    portraitStyleIdxRef.current = styleIdx;
+
+    // 시각앵커 bible 구성(초상 URL 빈값, artStyle=styleIdx). StoryStudio가 소유.
+    if (!visualAnchorBibleRef.current) {
+      const bible = createStoryBible(c, "", styleIdx);
+      visualAnchorBibleRef.current = bible;
+      setStoryBible((prev) => prev ?? bible);
+    }
+
+    portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
+      .then((url) => { patchPortraitUrl(url); return url; })
+      .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [character]);
+
   /** 4번째 질문 직후 미리보기에 쓸 Q&A 스냅샷 (답 3개) */
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   /** Q3 답 후 미리보기만 보여주고, 선택 뒤 story-questions(Q4) 호출에 쓸 컨텍스트 */
@@ -497,6 +545,23 @@ const StoryStudio = () => {
     return undefined;
   };
 
+  /** 미리보기 전 초상 보장: 백그라운드 완료 await, 실패/부재 시 그 자리서 생성(폴백 B). */
+  const ensurePortraitReady = React.useCallback(async () => {
+    if (!character) return;
+    const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
+      ?.visualAnchor?.selectedImageUrl;
+    if (existing && existing.trim().length > 0) return; // 이미 준비됨
+    // 백그라운드 Promise 있으면 그것을 기다림
+    if (portraitPromiseRef.current) {
+      try { await portraitPromiseRef.current; return; }
+      catch { /* 백그라운드 실패 → 아래 폴백 */ }
+    }
+    // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
+    const styleIdx = portraitStyleIdxRef.current;
+    const url = await generatePortrait(character, portraitUuidRef.current, styleIdx);
+    patchPortraitUrl(url);
+  }, [character, patchPortraitUrl]);
+
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
   const runPreviewSamplePipeline = async (
     qa: Array<{ question: string; answer: string }>,
@@ -504,6 +569,8 @@ const StoryStudio = () => {
   ): Promise<{ storyText: string; imageUrl: string }> => {
     if (!character) throw new Error("캐릭터 정보가 필요해요");
     if (qa.length < 3) throw new Error("질문/답 3개가 필요해요");
+
+    await ensurePortraitReady();
 
     const anchorBible = visualAnchorBibleRef.current ?? storyBible;
     const previewBiblePayload = slimStoryBibleForPreviewApi(anchorBible);
@@ -1021,6 +1088,11 @@ const StoryStudio = () => {
       if (resume.messages?.length) setMessages(resume.messages);
       if (resume.currentQuestion) setCurrentQuestion(resume.currentQuestion);
       if (resume.answers?.length) setAnswers(resume.answers);
+      // 이어하기 복원: storyBible(selectedImageUrl 포함)을 ref+state에 복원 → 초상 재생성 방지
+      if (resume.storyBible) {
+        visualAnchorBibleRef.current = resume.storyBible;
+        setStoryBible(resume.storyBible as unknown as BookStoryBible);
+      }
       setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
       setIsLoading(false);
       // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
@@ -1287,12 +1359,14 @@ const StoryStudio = () => {
     if (!character) return;
 
     try {
+      const currentStoryBible = (visualAnchorBibleRef.current ?? storyBible ?? undefined) as Record<string, unknown> | undefined;
       if (currentStoryId) {
         // Update existing story
         updateSavedStory(currentStoryId, {
           messages,
           currentQuestion,
           answers,
+          storyBible: currentStoryBible,
         });
       } else {
         // Create new saved story
@@ -1305,6 +1379,7 @@ const StoryStudio = () => {
           messages,
           currentQuestion,
           answers,
+          storyBible: currentStoryBible,
         });
         setCurrentStoryId(id);
       }

@@ -1,9 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Character, StoryBible } from '@/lib/bookTypes';
+import { Character } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
-import { CharacterImageSelection } from '@/components/CharacterImageSelection';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { Footer } from '@/components/Footer';
 
@@ -20,13 +19,11 @@ const HomePage = () => {
   const navigate = useNavigate();
   const { navigateTo } = useAppNavigation();
   const creationRef = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [character, setCharacter] = useState<Character | null>(null);
   const [theme, setTheme] = useState('');
   const [language, setLanguage] = useState('ko');
   const [level, setLevel] = useState('sprout');
-  const [storyBible, setStoryBible] = useState<StoryBible | null>(null);
-  const [characterImages, setCharacterImages] = useState<string[]>([]);
 
   const scrollToCreation = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -59,25 +56,13 @@ const HomePage = () => {
   }, []);
 
   const handleStep1Complete = useCallback(() => setStep(2), []);
-  const handleStep2Complete = useCallback((selectedIndex: number, images: string[], bible: StoryBible) => {
-    if (character) {
-      setCharacter({
-        ...character,
-        avatarImageUrl: images[selectedIndex],
-        selectedArtStyleVariantIndex: selectedIndex,
-      });
-    }
-    setCharacterImages(images);
-    setStoryBible(bible);
-    setStep(3);
-  }, [character]);
-  const handleStep3Complete = useCallback((finalTheme: string, finalLanguage: string, finalLevel: string) => {
+  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, finalLevel: string) => {
     navigate('/story-studio/new', {
-      state: { character, theme: finalTheme, language: finalLanguage, level: finalLevel, storyBible }
+      state: { character, theme: finalTheme, language: finalLanguage, level: finalLevel },
+      // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
     });
-  }, [navigate, character, storyBible]);
+  }, [navigate, character]);
   const handleBackToStep1 = useCallback(() => setStep(1), []);
-  const handleBackToStep2 = useCallback(() => setStep(2), []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -283,21 +268,13 @@ const HomePage = () => {
                 <BookCreationCard character={character} setCharacter={setCharacter} onNext={handleStep1Complete} />
               )}
               {step === 2 && character && (
-                <CharacterImageSelection
-                  character={character}
-                  onBack={handleBackToStep1}
-                  onConfirm={handleStep2Complete}
-                  initialImages={characterImages.length > 0 ? characterImages : undefined}
-                />
-              )}
-              {step === 3 && character && (
                 <StoryDetailsCard
                   character={character}
                   theme={theme} setTheme={setTheme}
                   language={language} setLanguage={setLanguage}
                   level={level} setLevel={setLevel}
-                  onBack={handleBackToStep2}
-                  onStartStory={handleStep3Complete}
+                  onBack={handleBackToStep1}
+                  onStartStory={handleStartStory}
                 />
               )}
             </div>

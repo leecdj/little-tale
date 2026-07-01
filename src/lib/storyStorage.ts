@@ -12,6 +12,8 @@ export interface SavedStory {
   currentQuestion: number;
   answers: Array<{ question: string; answer: string }>;
   savedAt: number;
+  /** 시각앵커 storyBible (selectedImageUrl 포함) — 이어하기 복원 시 초상 재생성 방지용 */
+  storyBible?: Record<string, unknown>;
 }
 
 const STORAGE_KEY = 'magicmo_saved_stories';
@@ -36,11 +38,25 @@ function sanitizeCustomCharacterForStorage(cc: Character | undefined): Character
   return out;
 }
 
+function sanitizeStoryBibleForStorage(
+  bible: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  if (!bible) return bible;
+  const va = bible.visualAnchor as Record<string, unknown> | undefined;
+  if (!va) return bible;
+  // data URL은 localStorage 용량을 빠르게 채워 QuotaExceededError를 유발 — 저장 시 제거
+  if (typeof va.selectedImageUrl === 'string' && va.selectedImageUrl.startsWith('data:')) {
+    return { ...bible, visualAnchor: { ...va, selectedImageUrl: undefined } };
+  }
+  return bible;
+}
+
 function sanitizeSavedStory(story: SavedStory): SavedStory {
   return {
     ...story,
     character: sanitizeCharacterForStorage(story.character),
     customCharacter: sanitizeCustomCharacterForStorage(story.customCharacter),
+    storyBible: sanitizeStoryBibleForStorage(story.storyBible),
   };
 }
 
