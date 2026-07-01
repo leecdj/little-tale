@@ -159,7 +159,7 @@ const HomePage = () => {
                 meta: '약 20분',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="hsl(var(--primary))" opacity="0.3" stroke="hsl(var(--foreground))" strokeWidth="1.3" strokeLinejoin="round"/>
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="hsl(var(--secondary))" opacity="0.35" stroke="hsl(var(--foreground))" strokeWidth="1.3" strokeLinejoin="round"/>
                     <path d="M8 10h8M8 13h5" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
                   </svg>
                 ),
@@ -171,7 +171,7 @@ const HomePage = () => {
                 meta: '자동 생성',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="8" fill="hsl(var(--primary))" opacity="0.2" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
+                    <circle cx="12" cy="12" r="8" fill="hsl(var(--secondary))" opacity="0.25" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
                     <path d="M9 12c1-2 5-2 6 0" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
                     <circle cx="9.5" cy="10" r="1" fill="hsl(var(--foreground))"/>
                     <circle cx="14.5" cy="10" r="1" fill="hsl(var(--foreground))"/>
@@ -186,7 +186,7 @@ const HomePage = () => {
                 meta: '이메일 발송',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(var(--primary))" opacity="0.35" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinejoin="round"/>
+                    <path d="M21 8l-3-4H6L3 8h18Z" fill="hsl(var(--secondary))" opacity="0.4" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinejoin="round"/>
                     <path d="M3 8v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
                     <path d="M9 13l2 2 4-4" stroke="hsl(var(--foreground))" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
@@ -199,16 +199,16 @@ const HomePage = () => {
                 style={{ padding: '1.5rem 1.4rem' }}
               >
                 {/* Top accent bar */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-secondary rounded-t-xl" />
 
                 {/* Step number badge */}
-                <div className="absolute top-0 left-[1.2rem] -translate-y-1/2 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-[13px] font-bold shadow-sm z-10">
+                <div className="absolute top-0 left-[1.2rem] -translate-y-1/2 w-7 h-7 rounded-full bg-secondary text-secondary-foreground flex items-center justify-center text-[13px] font-bold shadow-sm z-10">
                   {item.num}
                 </div>
 
                 {/* Header: icon badge + title */}
                 <div className="flex items-center gap-3 mb-3 mt-4">
-                  <div className="w-10 h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-[10px] bg-secondary/15 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
                   <h3 className="text-[15px] font-medium text-foreground">{item.title}</h3>
@@ -218,7 +218,7 @@ const HomePage = () => {
                 <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
 
                 {/* Meta info */}
-                <div className="flex items-center gap-1 mt-4 text-primary">
+                <div className="flex items-center gap-1 mt-4 text-secondary-foreground">
                   <Clock className="w-3.5 h-3.5" />
                   <span className="text-xs font-medium">{item.meta}</span>
                 </div>
@@ -347,7 +347,7 @@ const HomePage = () => {
               <div key={i} className="bg-card rounded-xl p-5 border border-border/60 ">
                 <div className="flex gap-0.5 mb-3">
                   {[...Array(5)].map((_, j) => (
-                    <Star key={j} className="w-3.5 h-3.5 text-primary fill-primary" />
+                    <Star key={j} className="w-3.5 h-3.5 text-mint fill-mint" />
                   ))}
                 </div>
                 <p className="text-sm text-foreground/80 mb-4 leading-relaxed">{review.text}</p>
