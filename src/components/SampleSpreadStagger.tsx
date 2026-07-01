@@ -40,10 +40,11 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
             onClick={() => rel !== 0 && move(rel)}
             className={cn(
               "absolute left-1/2 top-[42%] w-[240px] rounded-2xl overflow-hidden border border-border/60 transition-all duration-500 ease-in-out",
-              isCenter ? "z-20 shadow-xl cursor-default" : "z-10 shadow-md brightness-[0.97] hover:brightness-100 cursor-pointer",
+              isCenter ? "shadow-xl cursor-default" : "shadow-md brightness-[0.97] hover:brightness-100 cursor-pointer",
             )}
             style={{
-              transform: `translate(-50%,-50%) translateX(${rel * 150}px) translateY(${isCenter ? -6 : rel % 2 ? 14 : -2}px) rotate(${isCenter ? 0 : rel * 3}deg) scale(${isCenter ? 1 : 0.9})`,
+              zIndex: 20 - Math.abs(rel) * 2,
+              transform: `translate(-50%,-50%) translateX(${rel * 150}px) translateY(${isCenter ? -6 : Math.abs(rel) === 1 ? 14 : 26}px) rotate(${isCenter ? 0 : rel * 3}deg) scale(${isCenter ? 1 : 1 - Math.abs(rel) * 0.07})`,
             }}
             aria-label={`동화책 샘플 ${imgIdx + 1}${isCenter ? " (가운데)" : " 로 이동"}`}
           >
