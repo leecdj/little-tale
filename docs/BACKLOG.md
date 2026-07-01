@@ -1,0 +1,67 @@
+# BACKLOG — 결정했지만 안 한 것 (단일 소스)
+
+> **이 파일이 "남은 작업"의 유일 소스다.** CLAUDE.md·메모리·specs에 흩어진 "파킹/후속/deferred/다음"을 여기로 모은다. 매번 전수조사 대신 이 파일을 본다.
+>
+> ⚠️ **자동 갱신 아님.** 각 기능의 **finishing 단계에서 수동으로** 완료 줄을 삭제하거나 상태를 갱신한다. 안 하면 stale(오늘 "M2 다음"이 실은 done이던 것처럼). 새로 결정된 작업도 여기 한 줄 추가.
+>
+> 각 항목엔 **`[확인법]`** — 비개발자도 10초에 대조(믿지 말고 확인, `non-dev-tech-lead` 원칙).
+>
+> **마지막 전수검증: 2026-07-01** (코드 grep 기준). 우선순위 렌즈 = **전환율**(`conversion-priority-decision`).
+
+---
+
+## 🔴 런칭 차단 (돈 받으려면 필수)
+
+- [ ] **법정 페이지** (개인정보처리방침·이용약관) — 런칭 법적 요건, 없으면 판매 불가. **무의존·반나절**. `[확인법]` `ls src/pages/ | grep -iE "privacy|terms"` → 없음(2026-07-01).
+- [ ] **Toss 실결제** (Phase 3D) — 현재 mock 결제(`handleInlinePay`)를 실결제로. `[대기]` 사업자 등록증 발급. `[확인법]` `grep -rn "toss\|Toss" src/` .
+- [ ] **TTS Phase3D 하드닝** (책읽기=유료 경로 verify_jwt + 결제검증) — 유료 음성 무단호출 방지. (질문TTS 비용가드는 2026-07-01 완료). `[확인법]` `grep -rn "verify_jwt" supabase/config.toml`(generate-tts=현재 없음/false).
+
+## 🟡 전환율 레버 (지금 최우선순위 직결)
+
+- [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지, funnel 마지막 약한 레버. `[문서]` 미착수.
+- [ ] **STT (음성 답변)** — 4-6세가 혼자 완주(음성 질문+답변). Voice V2 다음 라운드, **유아 발음 인식률 검증 후**. 질문 읽어주기(TTS)는 2026-07-01 라이브.
+
+## 🟢 대화·이야기 품질 (제품 본질=몰입)
+
+- [ ] **R1 enrichment (semantic callback)** ⭐ = StoryMemory 진짜 "다음". 질문이 앞서 나온 **장소·약속을 실제 회수·콜백** → "AI가 내 이야기를 기억한다" 몰입. one-way door + 파이프라인 관통 → **design-reviewer 첫 실전 대상**. `[문서]` deferred. (StoryMemory M1~M3 토대는 done+머지: `[확인법]` `ls supabase/functions/_shared/storyMemory.ts`.)
+- [ ] **M4** client previousQuestions 일관화 (hints strip vs questions raw 비대칭). 질문↔힌트 미세 정합성. `[문서]` 파킹.
+- [ ] **M5 잔여** 본편 글 (인접중복·중간사건·절정펀치·6차원 일관성·Caldecott). 20p 서사 품질. `[코드확인]` R2 telling은 done(`lessonValidator.ts`), 나머지 파킹.
+- [ ] **M6** 12칸 감정 팔레트 — 장면 감정·색 일관성. `[문서]` 파킹.
+- [ ] **full-book LLM-judge (품질 C)** — 완성 20p를 아이 독자 경험으로 적대 평가 → 만족도·환불방지·재구매. `[문서]` 파킹(결제 후 영역 = 전환 우선순위와 안 맞음).
+
+## 🟣 이미지 일관성 (Pillar ③ 남은 + 보너스)
+
+- [ ] **C3.3 사이드 인물 전용 portrait** — 조연도 페이지마다 일관. `[코드확인]` 미배선(2026-07-01). 플랜: `docs/superpowers/plans/2026-06-09-pillar3-sidechars-prompt.md`.
+- [ ] **C3.5 world 이미지 앵커** — 배경·세계 일관. `[코드확인]` 미배선.
+- [ ] **appearance CHARACTER LOCK 재배선** — 주인공 텍스트 잠금 활성화(현재 참조이미지만). 메모리 `appearance-lock-inactive`. `[확인법]` `grep -rn "appearance:" src/`(주입 0건).
+
+## ⚪ 이번 세션 후속 (character portrait / voice)
+
+- [ ] **character-portrait 후속 3건** (메모리 `character-portrait-followups`): ① spec의 "초상=커버" 문구 정정(실제 커버=첫 페이지) ② 죽은 `hasPaid` 경로 정리 ③ 미리보기 `getPreviewReferenceImageUrl`을 ref-우선으로(mutation 취약 제거).
+- [ ] **PDF 다운로드 UI 배선 확인** — `[코드확인]` 모듈 있음(`src/lib/generateStoryPdf.ts`), 완료화면 버튼 연결 재확인.
+
+## ⏸️ 외부 승인 대기 (손 못 댐)
+
+- [ ] **카카오 3B-2** (로그인 linkIdentity/OAuth + 결제게이트 재설계 + 카카오 공유) — 로그인 마찰↓ + 바이럴. `[대기]` 비즈심사. `[확인법]` `grep -rln "kakao" src/`(없음). 플랜: `2026-06-23-phase3b2-kakao-paywall.md`.
+
+## 🔵 포스트-카카오 대형 (지금 착수 금지)
+
+- [ ] **프롬프트 몰입도 최적화** — 대화·서사 몰입(critical path). 카카오 후. 메모리 `post-kakao-roadmap`.
+- [ ] **UI 전면 개편** (디자인 시스템 + 디자인 에이전트 + md). 카카오 후. 메모리 `design-overhaul-planned`. **지금 디자인 폴리시 과투자 금지.**
+
+## 🧹 cleanup / Known Bugs (런칭 후)
+
+- [ ] **cross-turn 중복 힌트 dedup** (in-turn만 해결됨). 힌트 반복 방지.
+- [ ] **Strong "이야"→"이야기" 오변환** (Korean tokenization). prompt 방어만 있음, 재현 시 재진단.
+- [ ] **hint 후속**: `guessHintTypeFromTarget` regex가 창작질문 미스(answer 폴백), 가정형 hintType 분류, maxChars 상향(UI 버튼폭 확인 후).
+- [ ] **cleanup**: `.backups/`, edge function `any` 4곳(Gemini 파싱, 재배포 위험으로 보류), `docs/sync-claude-md`·`feat/sprint-3-image-pipeline` 미머지 브랜치 정리.
+- [ ] **design-reviewer 브랜치 머지** (`chore/design-reviewer-agent`, `.claude/` 파일이라 배포영향 0).
+
+---
+
+## ✅ 최근 완료 (참고 — 다음 전수검증 때 정리)
+
+- 질문 읽어주기(TTS) Chirp3-HD-Leda + 비용가드 3겹 (2026-07-01, 라이브)
+- 캐릭터 초상 백그라운드화 (온보딩 대기 제거, PR#7, 라이브)
+- CLAUDE.md 이미지 모델 정정 (전부 BANANA)
+- StoryMemory M1~M3, 창작질문 sweep, CROWD 근본수정, 힌트 clipHint, R2 telling — 모두 done+머지

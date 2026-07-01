@@ -548,6 +548,8 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 
 ## 🚧 Sprint 진행 현황
 
+> 📌 **"남은 작업"의 단일 소스 = [`docs/BACKLOG.md`](docs/BACKLOG.md)** (결정했지만 안 한 것 전부 + 확인법 + 우선순위). 아래 Sprint 로그는 *이력*이고, "뭘 해야 하나"는 BACKLOG.md를 본다. 매 기능 완료 시 BACKLOG.md 갱신(finishing 체크리스트).
+
 ### ✅ Pre-Sprint 1 — G-series (Foundation 직전 작업, commit log 참조)
 
 `git log --oneline` 에서 확인 가능. Sprint 1 도입 전 누적 개선:
@@ -687,6 +689,7 @@ Phase × Theme 매트릭스: `PHASE_INTENT_BY_THEME[theme][level][phase] → Que
 - [ ] 보호 영역 무수정 확인
 
 ### Sprint 완료 시
+- [ ] **`docs/BACKLOG.md` 갱신** ⭐ (완료 항목 줄 삭제/상태 갱신, 새 결정 추가 — 안 하면 stale). "남은 작업"의 단일 소스.
 - [ ] **CLAUDE.md 업데이트** ⭐ (Living Document 룰)
   - Sprint 진행 현황 ✅ 추가
   - 신규 파일/디렉토리 명시
