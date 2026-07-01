@@ -86,8 +86,16 @@ const HomePage = () => {
               </div>
 
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
-                우리 아이가 직접 만드는
-                <span className="block mt-2 bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent bg-[length:200%] animate-[gradient_3s_ease-in-out_infinite]">
+                <span
+                  className="inline-block animate-fade-in motion-reduce:animate-none"
+                  style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
+                >
+                  우리 아이가 직접 만드는
+                </span>
+                <span
+                  className="block mt-2 animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
+                  style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
+                >
                   세상에 하나뿐인 동화책
                 </span>
               </h1>
