@@ -12,12 +12,25 @@ export class QuestionTtsNotConfiguredError extends Error {
   }
 }
 
-/** Google TTS 요청 바디(순수). */
-export function buildGoogleTtsRequestBody(text: string): object {
+/** 음성 튜닝용 오버라이드(선택). 미지정 시 고정 기본값 사용. */
+export interface QuestionVoiceOpts {
+  voiceName?: string;
+  pitch?: number;
+  speakingRate?: number;
+}
+
+/** Google TTS 요청 바디(순수). opts로 음성/피치/속도 오버라이드 가능(샘플 비교용). */
+export function buildGoogleTtsRequestBody(text: string, opts: QuestionVoiceOpts = {}): object {
+  const name = opts.voiceName ?? VOICE_NAME;
+  const rate = typeof opts.speakingRate === "number" ? opts.speakingRate : SPEAKING_RATE;
+  const pitch = typeof opts.pitch === "number" ? opts.pitch : PITCH;
+  const audioConfig: Record<string, unknown> = { audioEncoding: "MP3", speakingRate: rate };
+  // Chirp3-HD 계열은 pitch 미지원 → 생략. 그 외(Neural2/Wavenet)만 pitch 포함.
+  if (!name.includes("Chirp3")) audioConfig.pitch = pitch;
   return {
     input: { text },
-    voice: { languageCode: "ko-KR", name: VOICE_NAME },
-    audioConfig: { audioEncoding: "MP3", speakingRate: SPEAKING_RATE, pitch: PITCH },
+    voice: { languageCode: "ko-KR", name },
+    audioConfig,
   };
 }
 
@@ -29,13 +42,13 @@ export function decodeAudioContent(base64: string): Uint8Array {
   return bytes;
 }
 
-/** 질문 텍스트 → mp3 bytes. apiKey 없으면 QuestionTtsNotConfiguredError. */
-export async function synthesizeQuestion(text: string, apiKey: string): Promise<Uint8Array> {
+/** 질문 텍스트 → mp3 bytes. apiKey 없으면 QuestionTtsNotConfiguredError. opts로 음성 오버라이드(샘플용). */
+export async function synthesizeQuestion(text: string, apiKey: string, opts: QuestionVoiceOpts = {}): Promise<Uint8Array> {
   if (!apiKey) throw new QuestionTtsNotConfiguredError();
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify(buildGoogleTtsRequestBody(text)),
+    body: JSON.stringify(buildGoogleTtsRequestBody(text, opts)),
   });
   if (!res.ok) {
     let detail = "";
