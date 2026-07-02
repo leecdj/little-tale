@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
+  buildNarrativeQualityGuide,
+  buildHintAlignmentGuide,
 } from "./dialogueContext.ts";
 
 const qa = (q: string, a: string) => ({ question: q, answer: a });
@@ -46,4 +48,28 @@ test("recall/causality: Sprout는 cue-first, '왜' 금지", () => {
 test("recall/causality: Strong는 아크/여러 요소 콜백", () => {
   const g = buildRecallCausalityGuide("strong");
   assert.match(g, /여러|아크|연결|선택/, "arc-level");
+});
+
+test("narrative quality: 문장패턴 다양성 + 감정 행동화 + 확장", () => {
+  const g = buildNarrativeQualityGuide("sprout", { isLastQuestion: false });
+  assert.match(g, /같은 문장|틀|패턴|반복/, "문장패턴 다양성#12");
+  assert.match(g, /감정|놀람|용기|걱정|행동으로|보여/, "감정 행동화#13");
+  assert.match(g, /확장|키워|이어|부풀/, "아이디어 확장#11");
+  assert.match(g, /칭찬.*금지|하드코딩 칭찬/, "하드코딩 칭찬을 금지하도록 명시(서사확장으로)");
+});
+test("narrative quality: 마지막 질문 아니면 결말 지시 없음", () => {
+  const g = buildNarrativeQualityGuide("sprout", { isLastQuestion: false });
+  assert.doesNotMatch(g, /마지막 장면/, "마지막 질문 아닐 땐 결말 블록 미포함");
+});
+test("narrative quality: 마지막 질문이면 결말 payoff (배움=행동)", () => {
+  const g = buildNarrativeQualityGuide("strong", { isLastQuestion: true });
+  assert.match(g, /마무리|작별|선물|성취|변화/, "결말 payoff#16");
+  assert.match(g, /마지막 행동|행동\/장면으로 보여|회고 질문이 아니라/, "배움은 회고질문 아닌 마지막 행동으로");
+});
+
+test("hint alignment: 예시(정답아님) + 질문 정합", () => {
+  const g = buildHintAlignmentGuide("sprout");
+  assert.match(g, /예시|생각을 넓|정답이 아니/, "힌트=예시#9");
+  assert.match(g, /질문/, "현재 질문 참조");
+  assert.match(g, /의도|문법|형식|맞춰/, "질문 의도·문법 정합#2#3");
 });
