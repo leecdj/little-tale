@@ -15,6 +15,13 @@ test("checkCausality: 나열이면 fail, 인과 충분하면 pass", () => {
   assert.equal(checkCausality(causal), null);
 });
 
+test("checkCausality: '봄바람에' 같은 기상어는 인과로 오인 안 함(는 바람에만)", () => {
+  const weather = [P(1, "봄바람에 꽃이 피었어요."), P(2, "신바람에 춤췄어요.")];
+  assert.ok(checkCausality(weather)); // 둘 다 인과 아님 → fail
+  const real = [P(1, "늦잠을 자는 바람에 지각했어요."), P(2, "그래서 뛰었어요.")];
+  assert.equal(checkCausality(real), null); // "는 바람에" + "그래서" = 인과
+});
+
 test("checkUtilization: 아이 요소 대부분 빠지면 fail", () => {
   const pages = [P(1, "별이가 강아지와 놀아요.")];
   assert.equal(checkUtilization(pages, ["강아지"]), null); // 100%

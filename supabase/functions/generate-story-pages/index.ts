@@ -242,8 +242,12 @@ serve(async (req) => {
           }
         }
         const v2Pages = normPages.map((p: { pageNumber: number; storyText: string }) => ({ ...p, pageRole: roleByPage.get(p.pageNumber) }));
+        const v2ChildElements = (factPack as FactPack | undefined)?.childElements ?? [];
+        if (v2ChildElements.length === 0) {
+          console.warn("[v2] childElements 비어있음 — 활용률/과반복 검증 스킵됨 (chat-summary-titles 취합 확인 필요)");
+        }
         const v2Issues = validatePagesV2(v2Pages, {
-          childElements: (factPack as FactPack | undefined)?.childElements ?? [],
+          childElements: v2ChildElements,
           theme: String(theme ?? "adventure"),
           level: storyLevel === "strong" ? "strong" : "sprout",
         });

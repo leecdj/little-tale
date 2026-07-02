@@ -10,8 +10,9 @@ import type { PageRole } from "../../types.ts";
 export interface V2Page { pageNumber: number; storyText: string; pageRole?: PageRole }
 export interface V2Issue { check: string; pages: number[]; message: string }
 
-const CAUSAL_RE = /(그래서|때문|그러자|덕분|하니까|하자|바람에|그러곤)/;
-const FANTASY_RE = /(마법|요정|인어|주문|마녀|유니콘|마법사|드래곤|마법사)/;
+// 인과 신호어. "바람에"는 인과 관용구 "~는 바람에"만 (봄바람에/신바람에 false-positive 배제).
+const CAUSAL_RE = /(그래서|때문|그러자|덕분|하니까|하자|는 바람에|그러곤)/;
+const FANTASY_RE = /(마법|요정|인어|주문|마녀|유니콘|드래곤)/;
 
 /** #4 인과: causal 신호어가 있는 페이지 비율. 임계 미만이면 나열(and-then)로 판정. */
 export function checkCausality(pages: V2Page[], minRatio = 0.5): V2Issue | null {

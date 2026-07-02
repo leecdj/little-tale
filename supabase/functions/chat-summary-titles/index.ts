@@ -154,6 +154,21 @@ serve(async (req) => {
       result.outline20.forEach((o: { pageRole?: string }, i: number) => { o.pageRole = roles[i]; });
     }
 
+    // STORY_GEN_V2 — childElements를 storyAnalysis에서 결정론적으로 취합 (B4).
+    // LLM이 factPack.childElements를 비워도 활용률/과반복 검증(B5)이 작동하도록 보장.
+    if (storyGenV2 && result.factPack) {
+      const derived = new Set<string>();
+      const add = (arr?: string[]) => (arr ?? []).forEach((e) => { const t = String(e ?? "").trim(); if (t.length >= 2) derived.add(t); });
+      add(result.factPack.childElements);
+      add(result.factPack.mustInclude);
+      if (storyAnalysis) {
+        add(storyAnalysis.locations); add(storyAnalysis.objects);
+        add(storyAnalysis.actions); add(storyAnalysis.sideCharacters);
+      }
+      result.factPack.childElements = [...derived];
+      console.log(`[v2] childElements 취합: ${result.factPack.childElements.length}개`);
+    }
+
     // Sprint 2.2 — outline20 enrichment + validation (storyAnalysis 있을 때만)
     const rawOutline20 = Array.isArray(result.outline20) ? result.outline20 : [];
     const enrichedPages = storyAnalysis && rawOutline20.length > 0
