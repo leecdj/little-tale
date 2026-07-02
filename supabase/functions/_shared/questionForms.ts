@@ -4,8 +4,10 @@
  *  (b) 질문 형식 로테이션 — pickNextQuestionForm(phase,level,직전) → 매 턴 다른 형식 (story-questions, T5)
  *  (c) 형식별 답 템플릿·폴백
  *
- * ⚠️ 기존 guessHintTypeFromTarget(binary)을 대체하지 않는다 — formToBinaryHintType로 브릿지해
- * 기존 폴백쌍·payload·프론트(branchHintType) binary 계약을 유지한다.
+ * ⚠️ 기존 guessHintTypeFromTarget(binary)을 대체하지 않는다 — binary hintType(폴백쌍·payload·
+ * 프론트 branchHintType)은 기존 guessHintTypeFromTarget 경로로 그대로 유지된다.
+ * formToBinaryHintType은 form→binary 브릿지가 필요해질 때를 위한 헬퍼(현재 story-hints 미사용,
+ * 테스트로 계약만 고정 — BACKLOG cleanup 후보).
  */
 
 export type FormId =
