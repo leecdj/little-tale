@@ -35,3 +35,12 @@ test("clipHint: 첫 어절조차 한도 초과면 통째 반환(깨짐 방지 �
 test("clipHint: 앞뒤 공백 trim", () => {
   assert.equal(clipHint("  새들의 노래야  ", true), "새들의 노래야");
 });
+
+test("clipHint: capOverride로 상한 완화(완결 문장 보존)", () => {
+  // 가시 11 > 9(새싹 기본)이지만 cap 22면 통째 보존
+  assert.equal(clipHint("반짝이는 열쇠를 발견했어", true, 22), "반짝이는 열쇠를 발견했어");
+  assert.equal(clipHint("작은 여우가 폭 안겼어", true, 22), "작은 여우가 폭 안겼어");
+});
+test("clipHint: capOverride 없으면 기존 동작(9/13, 하위호환)", () => {
+  assert.equal(clipHint("반짝이는 열쇠를 발견했어", true), "반짝이는 열쇠를"); // 어절경계 컷
+});
