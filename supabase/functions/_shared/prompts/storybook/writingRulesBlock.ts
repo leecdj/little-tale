@@ -249,11 +249,22 @@ ${common}
  * ## WRITING RULES 섹션 (storybook.ts L646-651)
  * writingRules + safetyRules를 합성
  */
+/** STORY_GEN_V2 문체 다양성·감각 depth 강화 블록 (flag ON 전용). OFF면 미포함=byte-동일. */
+const PROSE_DIVERSITY_V2 = `
+${'─'.repeat(60)}
+## 문장 리듬·문체 다양성 (v2 — 반드시)
+- **종결어미**: 연속 2문장 초과 같은 어미 금지. 한 페이지에 3종류+ 섞어라 (-어요/-단다/-지요/-구나/현재형/감탄·명사 종결).
+- **문장 길이 리듬**: 한 페이지에 짧은(3-7단어)+긴(15단어+) 문장을 섞어라 — 낭독 리듬의 본질.
+- **감각 depth**: 좋은 소재를 한 줄로 버리지 마라. **1소재 = 2감각 × 2문장**, 강한 동사·의인화.
+  · (before) "노래하는 포도가 있었어요."
+  · (after) "포도송이가 조롱조롱 매달려 흥얼흥얼 노래했어요. 달콤한 냄새가 코끝을 간질였지요."`;
+
 export function buildWritingRulesBlock(input: {
   level: WriterLevel;
   bookLanguage: BookLanguage;
+  v2?: boolean;
 }): string {
-  const { level, bookLanguage } = input;
+  const { level, bookLanguage, v2 } = input;
   const writingRules = getWritingRules(level, bookLanguage);
   const safetyRules = buildSafetyRules(level);
   return `${'═'.repeat(60)}
@@ -262,5 +273,5 @@ ${'═'.repeat(60)}
 
 ${writingRules}
 
-${safetyRules}`;
+${safetyRules}${v2 ? PROSE_DIVERSITY_V2 : ''}`;
 }

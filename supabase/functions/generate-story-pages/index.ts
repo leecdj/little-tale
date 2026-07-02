@@ -16,6 +16,7 @@ import {
   type StorybookPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import { isStoryGenV2Enabled } from "../_shared/featureFlags.ts";
 import {
   generateStoryPagesBodySchema,
   jsonBadRequest,
@@ -86,6 +87,9 @@ serve(async (req) => {
     
     console.log(`Using ${spec.label} (${spec.age}) level specs`);
 
+    // STORY_GEN_V2 flag (OFF=현 파이프라인 byte-동일, 유료라 안전 롤아웃)
+    const storyGenV2 = isStoryGenV2Enabled();
+
     // Build prompt context
     const promptContext: StorybookPromptContext = {
       character: character as MainCharacter,
@@ -95,7 +99,8 @@ serve(async (req) => {
       finalTitle: finalTitle || '나의 이야기',
       outline20: outline20 as PageOutline[] | undefined,
       factPack: factPack as FactPack | undefined,
-      storyBible
+      storyBible,
+      storyGenV2,
     };
 
     // Build system prompt using the module
