@@ -303,12 +303,17 @@ Use the create_enhanced_summary function to return structured JSON.
 - If ability exists, pp.17 MUST show ability solving the problem
 - All content must be child-safe (no scary/violent)${storyGenV2 ? `
 
-## STORY_GEN_V2 — 아이입력=뼈대 (반드시)
-- **먼저 factPack.storySpine을 채워라(outline20보다 먼저)**: 아이 답 중 무엇이 goal/conflict/climax/payoff인지 배정. 아이 원어(명사·아이디어)를 보존해라.
-- **childElements**에 아이가 만든 요소를 전부 넣어라(장소/사물/인물/행동) — 이게 이야기의 뼈대다.
-- **outline20 각 페이지**: pageRole(역할)·causalLink("앞 페이지의 결과로")·thematicElement(테마 발현)를 채워라.
-- **아크 앵커**: 클라이맥스=p15, 가장 어두운 순간=p12, 인사이팅=p3-4, circle-back 결말=p19.
-- 사건은 우연이 아니라 **인과(because-of-that)**로 이어라. 테마(${theme})가 매 페이지에 사건·행동으로 드러나게(배경으로만 두지 마라).` : ''}`;
+## STORY_GEN_V2 — 아이입력=씨앗, 너=이야기 작가 (반드시)
+아이 답은 이야기의 **씨앗(재료)**이다. 너는 이 씨앗으로 **구체적인 이야기를 지어내는 작가**다 — 답을 순서대로 나열/배열하지 마라.
+- **먼저 factPack.storySpine을 구체 사건으로 발명하라(outline20보다 먼저)**:
+  - goal: 주인공이 **능동적으로 원하고 쫓는** 것 (받는 게 아니라 추구). 예: "엄마를 다시 웃게 하고 싶다".
+  - conflict: **구체적 사건**이어야 한다 — 누가/무엇 때문에/왜 문제가 됐는지. 추상어("거리감"·"오해") 금지. 예: "포도 노래를 들으러 나갔다 늦게 와서 엄마가 걱정했고, 별이는 이유를 말하지 못했다".
+  - climax: 주인공이 **직접·능동적으로** 해결하는 구체 장면. 씨앗 중 하나가 **해결의 열쇠(복선 회수)**가 되게 하라 (예: 노래하는 포도가 마지막에 가족을 잇는 열쇠).
+  - attempts: 주인공이 시도→실패→다시 시도 (수동적으로 받기만 X).
+- **테마별 드라마 엔진(${theme})**: family=구체적 오해·거리감이 사건으로 생기고 재연결 / friendship=갈등→화해 / adventure=미지→시련→용기 / growth=실패→재도전 / magic=규칙·대가 / nature=발견→돌봄. 이 테마에 맞는 **구체 갈등**을 발명하라.
+- **childElements**에 아이 요소 전부(장소/사물/인물/행동) — 씨앗 registry.
+- **outline20**: 위 구체 스파인을 20페이지로 펼쳐라. 각 페이지 pageRole·causalLink("앞 페이지의 결과로")·thematicElement. **generic 접착제("모험을 떠났어요"·"어려움을 만났어요"·"소중함을 깨달았어요") 금지 — 구체 사건·행동으로.**
+- 아크 앵커: 클라이맥스=p15, 가장 어두운 순간=p12, 인사이팅=p3-4, circle-back 결말=p19. 사건은 우연이 아니라 **인과(because-of-that)**로.` : ''}`;
 }
 
 // ====================================================================
@@ -459,14 +464,14 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
     const fp = def.function.parameters.properties.factPack.properties as Record<string, unknown>;
     fp.storySpine = {
       type: "object",
-      description: "아이 답을 역할 태깅한 이야기 뼈대. outline20보다 먼저 채워라(뼈대 먼저).",
+      description: "아이 답(씨앗)으로 발명한 구체 이야기 뼈대. outline20보다 먼저 채워라. 추상어 금지, 구체 사건으로.",
       properties: {
-        goal: { type: "string", description: "주인공이 원하는 것 (Act1 선언)" },
+        goal: { type: "string", description: "주인공이 능동적으로 원하고 쫓는 것 (받는 게 아니라 추구)" },
         setup: { type: "string" },
         incitingIncident: { type: "string" },
-        conflict: { type: "string", description: "극복할 것 (want↔need)" },
-        attempts: { type: "array", items: { type: "string" }, description: "Rule of Three (튼튼3/새싹2)" },
-        climax: { type: "string", description: "주인공이 직접 해결" },
+        conflict: { type: "string", description: "구체적 사건 — 누가/무엇 때문에/왜 문제가 됐나. 추상어('거리감'·'오해') 금지" },
+        attempts: { type: "array", items: { type: "string" }, description: "시도→실패→재시도 (Rule of Three 튼튼3/새싹2)" },
+        climax: { type: "string", description: "주인공이 직접·능동적으로 해결하는 구체 장면. 씨앗 하나가 해결 열쇠(복선 회수)" },
         payoff: { type: "string", description: "goal 회수" },
         coda: { type: "string" },
       },
