@@ -19,6 +19,8 @@ import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
 } from "../_shared/storyMemory.ts";
+import { isDialogueEnrichmentEnabled } from "../_shared/featureFlags.ts";
+import { buildRecallCausalityGuide, buildHintAlignmentGuide } from "../_shared/dialogueContext.ts";
 import { sanitizeHints } from "../_shared/hintSanitizer.ts";
 import {
   detectAnswerEndingType,
@@ -498,7 +500,14 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const creativeHintGuide = buildCreativeHintGuide(storyLevel);
     // R1-A — 아이가 앞서 만든 요소(장소·물건·인물·약속) 관련 시 힌트에서 자연스럽게 이어줌.
     const hintCallbackGuide = buildHintCallbackGuide();
-    const combinedUserContent = `${storyMemoryBlock}\n\n${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
+    // 대화 엔진 강화 (flag ON): 질문과 *같은* 회상/인과 가이드 + 힌트=예시·질문 정합(문제2·3·#9).
+    //   힌트는 이미 conversationContext(전체 답변)를 systemPrompt에 담고 있어 답변 재주입 불필요.
+    //   OFF면 enrichmentBlock="" → 기존 combinedUserContent와 byte-동일.
+    const enrichment = isDialogueEnrichmentEnabled();
+    const enrichmentBlock = enrichment
+      ? `${buildRecallCausalityGuide(storyLevel)}\n\n${buildHintAlignmentGuide(storyLevel)}\n\n`
+      : "";
+    const combinedUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
 
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
