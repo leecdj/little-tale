@@ -213,11 +213,68 @@ export interface ValidationInput {
   lastAnswerPlain?: string;
   /** 레벨 — 문장 수 검증용 (sprout: 2문장, strong: 3문장) */
   level?: WriterLevel;
+  /** 최근 질문들 — 질문 골격 반복 검출용 (B). enrichment ON일 때만 사용. */
+  previousQuestions?: string[];
+  /** 대화 엔진 강화 flag. true일 때만 골격 반복 검출 적용(기본 false=기존 동작). */
+  enrichment?: boolean;
 }
 
 export interface ValidationResult {
   ok: boolean;
   reasons: string[];
+}
+
+/** 물음표 포함 마지막 문장(=질문 문장) 추출. 없으면 전체. 끝 문장부호 제거. */
+function extractQuestionSentence(text: string): string {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const sentences = t.split(/(?<=[.!?…。！？])\s+/).map((s) => s.trim()).filter(Boolean);
+  const q = [...sentences].reverse().find((s) => s.includes("?") || s.includes("？"));
+  return (q || t).replace(/[?？!！.…。]+$/g, "").trim();
+}
+
+/** 질문 문장의 마지막 n 어절(=질문 골격 꼬리) */
+function frameTail(qSentence: string, n: number): string {
+  const words = qSentence.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
+  return words.slice(-n).join(" ");
+}
+
+/** 한글 실글자 수 */
+function koLen(s: string): number {
+  return (s.match(/[가-힣]/g) || []).length;
+}
+
+/**
+ * 질문 골격 반복 검출 (B, #1). 생성 질문의 프레임 꼬리(마지막 3·2 어절) 또는 '만약~' 도입이
+ * 최근 windowSize개 질문과 겹치면 반복으로 판정 → retry 유발. 결정론(프롬프트 두더지잡기 대체).
+ * 오탐 시 retry 1회 비용뿐이라 다소 공격적으로 잡아도 안전.
+ */
+export function detectFrameRepetition(
+  candidate: string,
+  previousQuestions: string[],
+  windowSize = 4,
+): { repeats: boolean; reason?: string } {
+  const cq = extractQuestionSentence(candidate);
+  if (!cq) return { repeats: false };
+  const c3 = frameTail(cq, 3);
+  const c2 = frameTail(cq, 2);
+  const cManyak = /^만약(\s|\b)/.test(cq);
+  const recent = (Array.isArray(previousQuestions) ? previousQuestions : []).slice(-windowSize);
+  for (const prev of recent) {
+    const pq = extractQuestionSentence(prev);
+    if (!pq) continue;
+    if (c3 && frameTail(pq, 3) === c3) {
+      return { repeats: true, reason: `직전 질문과 똑같은 질문 형태('…${c3}?')를 반복함 — 완전히 다른 형태(행동/선택/발견/만남)로 물어라` };
+    }
+    if (c2 && koLen(c2) >= 5 && frameTail(pq, 2) === c2) {
+      return { repeats: true, reason: `직전 질문과 같은 끝맺음('…${c2}?')을 반복함 — 다른 형태로 물어라` };
+    }
+    if (cManyak && /^만약/.test(pq)) {
+      return { repeats: true, reason: `'만약 ~라면' 형태를 연달아 반복함 — 직접 행동·선택을 묻는 형태로 바꿔라` };
+    }
+  }
+  return { repeats: false };
 }
 
 export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationResult {
@@ -295,6 +352,12 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
   }
   if (hasQuotedDialogueSnippet(text)) {
     reasons.push("따옴표·인용부호로 대사를 옮기지 말 것 — 한 줄 서술체로만 출력");
+  }
+
+  // B(#1) — 질문 골격 반복 검출 (enrichment ON 전용, 최근 질문과 프레임 겹치면 retry)
+  if (v.enrichment && !v.isFirstQuestion && v.previousQuestions && v.previousQuestions.length > 0) {
+    const rep = detectFrameRepetition(text, v.previousQuestions);
+    if (rep.repeats && rep.reason) reasons.push(rep.reason);
   }
 
   return { ok: reasons.length === 0, reasons };

@@ -226,6 +226,8 @@ serve(async (req) => {
         phase: currentPhase,
         lastAnswerPlain: lastAnswer,
         level: storyLevel,
+        previousQuestions,
+        enrichment,
       });
 
       if (validation.ok || attempt === 2) {
