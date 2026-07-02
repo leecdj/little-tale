@@ -165,7 +165,7 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     buildOutlineUsageGuide({ outline20 }),
     buildDialogueBlock({ level, characterName: character.name, nameJosa }),
     buildMustIncludeSection({ factPack }),
-    buildFactPackSection({ factPack }),
+    buildFactPackSection({ factPack, v2: storyGenV2 }),
     buildLevelGuideBlock({ level }),
     buildWritingRulesBlock({ level, bookLanguage: language, v2: storyGenV2 }),
     buildImageFormatBlock({ effectiveCharacterAnchor }),

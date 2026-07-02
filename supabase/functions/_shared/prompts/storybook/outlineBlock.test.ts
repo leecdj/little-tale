@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildOutlineSection } from "./outlineBlock.ts";
+import { buildOutlineSection, buildFactPackSection } from "./outlineBlock.ts";
 
 const outline = [
   { page: 1, phase: "A", beat: "도입", emotion: "peaceful", storyAct: 1, pageRole: "exposition", causalLink: "", thematicElement: "가족 아침" },
@@ -18,4 +18,31 @@ test("v2 미지정이면 미렌더 (OFF byte-동일 방향)", () => {
   const out = buildOutlineSection({ outline20: outline });
   assert.doesNotMatch(out, /role:|causal:|STORY_GEN_V2/);
   assert.equal(out, buildOutlineSection({ outline20: outline, v2: false }));
+});
+
+const FP = {
+  protagonistGoal: "a", dream: "b", keyLocations: [], keyCharacters: [],
+  conflictSeed: "c", childPreferences: { likes: [], dislikes: [] }, mustInclude: [],
+  storySpine: {
+    goal: "엄마를 웃게", setup: "작은 집", incitingIncident: "노래하는 포도 발견",
+    conflict: "가족과의 거리감", attempts: ["노래", "용기"], climax: "가족을 다시 모음",
+    payoff: "함께 웃음", coda: "포근한 밤",
+  },
+  childElements: ["포도", "요정"], protagonistPersonality: "용감하고 다정함",
+} as never;
+
+test("buildFactPackSection v2: 등뼈+씨앗+성격 + climax가 p15 앵커", () => {
+  const out = buildFactPackSection({ factPack: FP, v2: true });
+  assert.match(out, /STORY BACKBONE/);
+  assert.match(out, /p15[^\n]*가족을 다시 모음/); // climax ↔ p15 매핑
+  assert.match(out, /p4[^\n]*노래하는 포도 발견/);  // inciting ↔ p4
+  assert.match(out, /STORY SEEDS/);
+  assert.match(out, /포도, 요정/);
+  assert.match(out, /용감하고 다정함/);
+});
+
+test("buildFactPackSection OFF: 등뼈 미렌더 = byte-동일", () => {
+  const off = buildFactPackSection({ factPack: FP });
+  assert.doesNotMatch(off, /STORY BACKBONE|STORY SEEDS/);
+  assert.equal(off, buildFactPackSection({ factPack: FP, v2: false }));
 });

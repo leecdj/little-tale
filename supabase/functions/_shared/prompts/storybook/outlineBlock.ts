@@ -13,6 +13,7 @@
  */
 
 import type { PageOutline, FactPack, StoryBible, MainCharacter } from "../../types.ts";
+import { INCITING_PAGE, DARKEST_PAGE, CLIMAX_PAGE, CIRCLE_BACK_PAGE } from "../../pipeline/storyStructure.ts";
 
 /**
  * outline20 표 (L388-395, L607)
@@ -80,8 +81,8 @@ ${factPack.mustInclude.map((item, i) => `${i + 1}. "${item}"`).join('\n')}
 /**
  * Fact pack context (L427-435)
  */
-export function buildFactPackSection(input: { factPack?: FactPack }): string {
-  const { factPack } = input;
+export function buildFactPackSection(input: { factPack?: FactPack; v2?: boolean }): string {
+  const { factPack, v2 } = input;
   if (!factPack) return '';
   const sideChars = (factPack.keyCharacters ?? [])
     .map((c) => {
@@ -93,7 +94,7 @@ export function buildFactPackSection(input: { factPack?: FactPack }): string {
       return `  - ${c.name} (${c.role}${rel})${look ? ` — KEEP IDENTICAL: ${look}` : ''}`;
     })
     .join('\n');
-  return `
+  const base = `
 ## 📦 FACT PACK [Story Context]
 
 - Goal: ${factPack.protagonistGoal}
@@ -103,6 +104,33 @@ export function buildFactPackSection(input: { factPack?: FactPack }): string {
 ${factPack.magicalRule ? `- Magic Rule: ${factPack.magicalRule}` : ''}
 ${sideChars ? `- Side Characters (use the SAME look every page they appear):\n${sideChars}` : ''}
 `;
+  // STORY_GEN_V2: 이야기 등뼈+씨앗+성격을 작가에 전달(orphan 해소). OFF는 base 그대로 = byte-동일.
+  return v2 ? base + buildBackboneBlock(factPack) : base;
+}
+
+/** STORY_GEN_V2 — 이야기 등뼈(기승전결) + 아이 씨앗 + 성격을 작가에게 전달.
+ *  spine 슬롯을 결정론 페이지 앵커에 묶어 절정 위치가 pageRole(p15)과 어긋나지 않게 한다. */
+function buildBackboneBlock(factPack: FactPack): string {
+  const spine = factPack.storySpine;
+  const seeds = factPack.childElements ?? [];
+  const personality = factPack.protagonistPersonality;
+  if (!spine && seeds.length === 0 && !personality) return '';
+  const spineBlock = spine ? `
+## 🦴 STORY BACKBONE (등뼈 — 이 기승전결 순서대로 쓰되, 문장은 네가 창작)
+- 기(목표, p1-3): ${spine.goal} · 배경: ${spine.setup}
+- 발단(p${INCITING_PAGE}): ${spine.incitingIncident}
+- 승(갈등): ${spine.conflict}
+- 시련(시도): ${(spine.attempts ?? []).join(' → ')}
+- 가장 어두운 순간(p${DARKEST_PAGE}): 절정 직전 최대 위기
+- 전(절정, p${CLIMAX_PAGE}에서 일어남): ${spine.climax}
+- 결(해소): ${spine.payoff}
+- 여운(p${CIRCLE_BACK_PAGE}, 첫 장면 되울림): ${spine.coda}` : '';
+  const seedsBlock = seeds.length ? `
+## 🌱 STORY SEEDS (아이가 만든 재료 — 반드시 플롯을 끌 것. 장식·나열 금지)
+${seeds.join(', ')}` : '';
+  const personaBlock = personality ? `
+주인공 성격(매 페이지 행동·선택으로 드러낼 것): ${personality}` : '';
+  return `${spineBlock}${seedsBlock}${personaBlock}\n`;
 }
 
 /**
