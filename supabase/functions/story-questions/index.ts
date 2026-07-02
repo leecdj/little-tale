@@ -26,6 +26,7 @@ import {
   buildRecallCausalityGuide,
   buildNarrativeQualityGuide,
 } from "../_shared/dialogueContext.ts";
+import { buildThemeAnchorGuide } from "../_shared/themePalette.ts";
 import {
   jsonBadRequest,
   responseFromZodError,
@@ -165,7 +166,7 @@ serve(async (req) => {
     //   질문 엔진은 기존에 직전 답만 능동 사용 → 누적 주입으로 문제4·5·#12·#13·#16 해소.
     //   OFF면 enrichmentBlock="" → 기존 baseUserContent와 byte-동일. 정적 base 무수정=캐싱 보존.
     const enrichmentBlock = enrichment
-      ? `${renderRecentAnswersForPrompt(previousAnswers, storyLevel)}\n\n${buildRecallCausalityGuide(storyLevel)}\n\n${buildNarrativeQualityGuide(storyLevel, { isLastQuestion })}\n\n`
+      ? `${buildThemeAnchorGuide(storyTheme || "adventure", storyLevel)}\n\n${renderRecentAnswersForPrompt(previousAnswers, storyLevel)}\n\n${buildRecallCausalityGuide(storyLevel)}\n\n${buildNarrativeQualityGuide(storyLevel, { isLastQuestion })}\n\n`
       : "";
     // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
