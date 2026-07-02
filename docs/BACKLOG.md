@@ -23,7 +23,8 @@
 
 ## 🟢 대화·이야기 품질 (제품 본질=몰입)
 
-- [ ] **R1 enrichment (semantic callback)** ⭐ = StoryMemory 진짜 "다음". 질문이 앞서 나온 **장소·약속을 실제 회수·콜백** → "AI가 내 이야기를 기억한다" 몰입. one-way door + 파이프라인 관통 → **design-reviewer 첫 실전 대상**. `[문서]` deferred. (StoryMemory M1~M3 토대는 done+머지: `[확인법]` `ls supabase/functions/_shared/storyMemory.ts`.)
+- [~] **R1 enrichment (semantic callback)** ⭐ = StoryMemory 진짜 "다음". 질문이 앞서 나온 **장소·약속을 실제 회수·콜백** → "AI가 내 이야기를 기억한다" 몰입. **착수됨(`feat/dialogue-engine`, 2026-07-02)** — design-reviewer가 (c) json_object 무너뜨림 → **입력 강화 메커니즘**으로 선회(edge가 previousAnswers[아이 답 원문]로 StoryMemory 결정론 빌드 → 질문·힌트 동적부 주입, 출력 무변경). 이게 R1의 **결정론 부분**을 전달. `[확인법]` `ls docs/superpowers/specs/2026-07-02-dialogue-engine-redesign-design.md`. (StoryMemory M1~M3 토대 done+머지.)
+- [ ] **구조화 엔티티 태깅 (R1 후속, 조건부)** — 아이 답을 장소/사물/인물로 **타입 분류**해 주입(현 redesign은 답 원문 목록만 주입, 타입 미분류). 지금 안 하는 이유 = LLM 추출(design-reviewer가 무너뜨린 json 리스크)·별도 콜(무료구간 지연)·취약 한국어 휴리스틱. **판단 게이트 = redesign A/B 실측**: 원문목록만으로 문제 4·5(답 활용·인과)가 안 풀리면 그때 경량 결정론 태깅(질문 intent로 타입 유추, LLM 추출 X) 추가. `[문서]` 조건부 파킹(2026-07-02 결정).
 - [ ] **M4** client previousQuestions 일관화 (hints strip vs questions raw 비대칭). 질문↔힌트 미세 정합성. `[문서]` 파킹.
 - [ ] **M5 잔여** 본편 글 (인접중복·중간사건·절정펀치·6차원 일관성·Caldecott). 20p 서사 품질. `[코드확인]` R2 telling은 done(`lessonValidator.ts`), 나머지 파킹.
 - [ ] **M6** 12칸 감정 팔레트 — 장면 감정·색 일관성. `[문서]` 파킹.
