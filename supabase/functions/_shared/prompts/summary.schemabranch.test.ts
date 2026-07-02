@@ -28,5 +28,29 @@ const ctx = (v2: boolean) => ({
 });
 test("프롬프트 OFF: v2 슬롯 지시 없음 / ON: 있음", () => {
   assert.doesNotMatch(buildSummarySystemPrompt(ctx(false)), /STORY_GEN_V2 — 아이입력/);
-  assert.match(buildSummarySystemPrompt(ctx(true)), /storySpine|아이입력=뼈대/);
+  assert.match(buildSummarySystemPrompt(ctx(true)), /storySpine|아이입력/);
+});
+
+test("v2 프롬프트: 구체 발명 지시 (씨앗(재료)·구체사건·복선·능동·필러금지)", () => {
+  const p = buildSummarySystemPrompt(ctx(true));
+  assert.match(p, /씨앗\(재료\)/);        // v2-고유 (base의 conflictSeed 씨앗과 구분)
+  assert.match(p, /구체적 사건/);
+  assert.match(p, /복선|열쇠/);
+  assert.match(p, /능동/);
+  assert.match(p, /generic|접착제/);
+  assert.match(p, /테마별 드라마 엔진/);
+});
+
+test("v2 스키마: conflict/goal 설명이 '구체·능동' 요구", () => {
+  const on = JSON.stringify(getSummaryToolDefinition("ko", true));
+  assert.match(on, /구체적 사건/);
+  assert.match(on, /능동/);
+});
+
+test("OFF byte-동일 유지 (v2-고유 문구가 OFF에 안 샘)", () => {
+  assert.equal(
+    JSON.stringify(getSummaryToolDefinition("ko")),
+    JSON.stringify(getSummaryToolDefinition("ko", false)),
+  );
+  assert.doesNotMatch(buildSummarySystemPrompt(ctx(false)), /씨앗\(재료\)|테마별 드라마 엔진/);
 });
