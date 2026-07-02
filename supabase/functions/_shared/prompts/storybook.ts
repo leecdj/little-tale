@@ -49,6 +49,7 @@ import {
 import { buildStyleKitBlock, buildLevelGuideBlock } from "./storybook/styleKitBlock.ts";
 import { buildDialogueBlock } from "./storybook/dialogueBlock.ts";
 import { buildWritingRulesBlock } from "./storybook/writingRulesBlock.ts";
+import { buildSceneExamplesBlock } from "./storybook/sceneExamplesBlock.ts";
 import { buildKoreanBlock } from "./storybook/koreanBlock.ts";
 import { buildImageFormatBlock } from "./storybook/imageFormatBlock.ts";
 import { buildValidationBlock } from "./storybook/validationBlock.ts";
@@ -168,6 +169,7 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     buildFactPackSection({ factPack, v2: storyGenV2 }),
     buildLevelGuideBlock({ level }),
     buildWritingRulesBlock({ level, bookLanguage: language, v2: storyGenV2 }),
+    buildSceneExamplesBlock({ v2: storyGenV2 }),
     buildImageFormatBlock({ effectiveCharacterAnchor }),
     buildKoreanBlock({ characterName: character.name, nameJosa }),
     buildValidationBlock({ langName: langInfo.name }),
