@@ -19,16 +19,19 @@ import type { PageOutline, FactPack, StoryBible, MainCharacter } from "../../typ
  * 원본은 outlineSection과 outlineUsageGuide를 별도 `${...}` 보간으로 사용 →
  * 둘 다 미존재 시 빈 보간이 2개 → byte-identity를 위해 두 함수로 분리.
  */
-export function buildOutlineSection(input: { outline20?: PageOutline[] }): string {
-  const { outline20 } = input;
+export function buildOutlineSection(input: { outline20?: PageOutline[]; v2?: boolean }): string {
+  const { outline20, v2 } = input;
   if (!outline20) return '';
   return `
 ## 📝 OUTLINE20 [MUST FOLLOW EXACTLY]
 
-You MUST follow this outline. Do NOT deviate.
+You MUST follow this outline. Do NOT deviate.${v2 ? `
+⚑ STORY_GEN_V2: **각 페이지의 역할(role)·인과(causal)·테마(theme)를 반드시 지켜라.**
+- role대로 장면을 써라(climax=절정, darkest=가장 어두운). causal="앞 페이지의 결과로" 이어라(우연 X).
+- theme를 그 페이지 사건으로 드러내라. 복선(⏳)이 있으면 그 페이지에서 심어라.` : ''}
 
 ${outline20.map(p =>
-  `| Page ${p.page} | Phase ${p.phase} | Act ${p.storyAct ?? '?'} | T:${p.tensionLevel ?? '?'} | ${p.visualMood ?? '?'} | ${p.beat} | ${p.emotion} |${p.nextPageHook ? ' 🪝hook' : ''}${p.abilityMoment ? ` ⚡${p.abilityMoment}` : ''}`
+  `| Page ${p.page} | Phase ${p.phase} | Act ${p.storyAct ?? '?'} | T:${p.tensionLevel ?? '?'} | ${p.visualMood ?? '?'} | ${p.beat} | ${p.emotion} |${p.nextPageHook ? ' 🪝hook' : ''}${p.abilityMoment ? ` ⚡${p.abilityMoment}` : ''}${v2 ? ` | role:${p.pageRole ?? '?'}${p.causalLink ? ` | causal:${p.causalLink}` : ''}${p.thematicElement ? ` | theme:${p.thematicElement}` : ''}${p.foreshadowing ? ` | ⏳→p${p.foreshadowing.payoffPage}:${p.foreshadowing.hint}` : ''}` : ''}`
 ).join('\n')}
 `;
 }

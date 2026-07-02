@@ -212,7 +212,28 @@ export interface FactPack {
     dislikes: string[];              // 싫어하는 것
   };
   mustInclude: string[];             // 반드시 반영할 디테일 (최대 5개)
+  // ── STORY_GEN_V2 (아이입력=뼈대). flag OFF면 미채움(현 동작). ──
+  storySpine?: StorySpine;           // 아이 답 → Story Spine 8슬롯 역할 태깅
+  protagonistPersonality?: string;   // 성격 → 페이지마다 행동으로
+  childElements?: string[];          // 전체 아이 요소 registry (활용률 측정용)
 }
+
+/** 아이 답을 역할 태깅한 이야기 뼈대 (STORY_GEN_V2). */
+export interface StorySpine {
+  goal: string;              // 원하는 것 (Act1 선언, want)
+  setup: string;             // 일상·배경
+  incitingIncident: string;  // 사건 촉발
+  conflict: string;          // 극복할 것 (want↔need)
+  attempts: string[];        // Rule of Three (튼튼3/새싹2)
+  climax: string;            // 주인공이 직접 해결
+  payoff: string;            // goal 회수 (need 승)
+  coda: string;              // 여운·circle-back
+}
+
+/** 페이지 dramatic 역할 (STORY_GEN_V2). */
+export type PageRole =
+  | 'exposition' | 'inciting' | 'rising' | 'attempt' | 'setback'
+  | 'darkest' | 'climax' | 'falling' | 'resolution' | 'coda';
 
 // ====================================================================
 // 📝 OUTLINE & PAGE TYPES
@@ -227,7 +248,12 @@ export interface PageOutline {
   storyAct?: 1 | 2 | 3 | 4 | 5;      // Pixar Story Spine 5-act
   tensionLevel?: number;             // 1-10 긴장 곡선
   visualMood?: 'setup' | 'rising' | 'climax' | 'resolution';
-  nextPageHook?: boolean;            // 짝수 페이지 끝 hook 권장
+  nextPageHook?: boolean;            // 페이지 끝 hook (현재 짝수 페이지. V2 홀수 전환=B8 후속 defer)
+  // ── STORY_GEN_V2 (optional). flag OFF면 미채움. ──
+  pageRole?: PageRole;               // 이 페이지의 dramatic 역할 (결정론 배정)
+  causalLink?: string;               // "앞 페이지 결과로" (because-of-that)
+  foreshadowing?: { hint: string; payoffPage: number };  // 복선 심기↔회수 (튼튼)
+  thematicElement?: string;          // 이 페이지 테마 발현 (themePalette 연동)
 }
 
 export interface Outline20 {

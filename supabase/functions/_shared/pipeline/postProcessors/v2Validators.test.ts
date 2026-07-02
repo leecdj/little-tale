@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  checkCausality, checkUtilization, checkOverRepetition, checkThematicDrift,
+  checkEndingDiversity, checkPageRole, validatePagesV2, type V2Page,
+} from "./v2Validators.ts";
+
+const P = (n: number, t: string, role?: string): V2Page => ({ pageNumber: n, storyText: t, pageRole: role as never });
+
+test("checkCausality: 나열이면 fail, 인과 충분하면 pass", () => {
+  const nation = [P(1, "별이가 갔어요."), P(2, "별이가 놀았어요."), P(3, "별이가 잤어요.")];
+  const r = checkCausality(nation);
+  assert.ok(r && r.check === "causality");
+  const causal = [P(1, "비가 왔어요. 그래서 우산을 폈어요."), P(2, "우산이 없어서 뛰었어요.")];
+  assert.equal(checkCausality(causal), null);
+});
+
+test("checkCausality: '봄바람에' 같은 기상어는 인과로 오인 안 함(는 바람에만)", () => {
+  const weather = [P(1, "봄바람에 꽃이 피었어요."), P(2, "신바람에 춤췄어요.")];
+  assert.ok(checkCausality(weather)); // 둘 다 인과 아님 → fail
+  const real = [P(1, "늦잠을 자는 바람에 지각했어요."), P(2, "그래서 뛰었어요.")];
+  assert.equal(checkCausality(real), null); // "는 바람에" + "그래서" = 인과
+});
+
+test("checkUtilization: 아이 요소 대부분 빠지면 fail", () => {
+  const pages = [P(1, "별이가 강아지와 놀아요.")];
+  assert.equal(checkUtilization(pages, ["강아지"]), null); // 100%
+  const r = checkUtilization(pages, ["강아지", "풍선", "무지개", "기차"]); // 1/4
+  assert.ok(r && r.message.includes("풍선"));
+});
+
+test("checkOverRepetition: 한 요소 4p+ 반복 잡음", () => {
+  const pages = [1, 2, 3, 4].map((n) => P(n, "엄마가 따뜻하게 안아줬어요."));
+  const r = checkOverRepetition(pages, ["따뜻하게 안아"]);
+  assert.ok(r && r.check === "overRepetition");
+  assert.equal(checkOverRepetition([P(1, "안아줬어요")], ["따뜻하게 안아"]), null);
+});
+
+test("checkThematicDrift: family에 판타지어 fail, magic은 통과", () => {
+  const pages = [P(1, "별이가 마법 지팡이를 들었어요.")];
+  const r = checkThematicDrift(pages, "family");
+  assert.ok(r && r.pages.includes(1));
+  assert.equal(checkThematicDrift(pages, "magic"), null); // light/full 정책
+});
+
+test("checkEndingDiversity: 3연속 동일 종결 fail", () => {
+  const bad = [P(1, "갔어요. 놀았어요. 잤어요.")]; // ~어요 3연속
+  assert.ok(checkEndingDiversity(bad));
+  const good = [P(1, "갔어요. 재밌었지. 그랬대요.")];
+  assert.equal(checkEndingDiversity(good), null);
+});
+
+test("checkPageRole(strong): climax 위치 이탈/누락 잡음", () => {
+  assert.ok(checkPageRole([P(1, "x")], "strong")); // climax 없음
+  assert.equal(checkPageRole([P(15, "x", "climax")], "strong"), null); // p15 정상
+  assert.ok(checkPageRole([P(5, "x", "climax")], "strong")); // 이탈
+});
+
+test("validatePagesV2: 새싹=pageRole 제외, 튼튼=포함", () => {
+  const pages = [P(1, "별이가 갔어요. 놀았어요. 잤어요.")];
+  const sprout = validatePagesV2(pages, { childElements: [], theme: "family", level: "sprout" });
+  assert.ok(!sprout.some((i) => i.check === "pageRole"));
+  const strong = validatePagesV2(pages, { childElements: [], theme: "family", level: "strong" });
+  assert.ok(strong.some((i) => i.check === "pageRole"));
+});

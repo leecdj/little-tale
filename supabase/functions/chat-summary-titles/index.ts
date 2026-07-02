@@ -10,6 +10,7 @@ import {
   type SummaryPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import { isStoryGenV2Enabled } from "../_shared/featureFlags.ts";
 import {
   chatSummaryTitlesBodySchema,
   jsonBadRequest,
@@ -17,6 +18,7 @@ import {
 } from "../_shared/validateRequestBody.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
+import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import type { StoryAnalysis } from "../_shared/pipelineTypes.ts";
 
 /**
@@ -60,12 +62,16 @@ serve(async (req) => {
     const spec = LEVEL_SPECS[storyLevel as WriterLevel] || LEVEL_SPECS.sprout;
 
     // Build prompt context
+    // STORY_GEN_V2 flag (OFF=현 파이프라인 byte-동일)
+    const storyGenV2 = isStoryGenV2Enabled();
+
     const promptContext: SummaryPromptContext = {
       character: character as MainCharacter,
       level: storyLevel as WriterLevel,
       theme: (theme as StoryTheme) || 'adventure',
       language: (bookLanguage as BookLanguage) || 'ko',
-      allAnswers
+      allAnswers,
+      storyGenV2,
     };
 
     // Build Story Bible
@@ -102,8 +108,8 @@ serve(async (req) => {
     // Build system prompt using the module
     const systemPrompt = buildSummarySystemPrompt(promptContext);
 
-    // Get tool definition
-    const toolDefinition = getSummaryToolDefinition((bookLanguage as BookLanguage) || 'ko');
+    // Get tool definition (v2면 storySpine·pageRole 등 스키마 확장)
+    const toolDefinition = getSummaryToolDefinition((bookLanguage as BookLanguage) || 'ko', storyGenV2);
 
     console.log(`Using ${spec.label} (${spec.age}) level specs`);
 
@@ -140,6 +146,28 @@ serve(async (req) => {
     }
 
     const result = JSON.parse(toolCall.function.arguments);
+
+    // STORY_GEN_V2 — pageRole을 결정론적으로 덮어씀 (LLM 값 무시 → climax 정확히 p15).
+    // flag OFF면 스킵 = 현 파이프라인 동일.
+    if (storyGenV2 && Array.isArray(result.outline20) && result.outline20.length > 0) {
+      const roles = assignPageRoles(result.outline20.length);
+      result.outline20.forEach((o: { pageRole?: string }, i: number) => { o.pageRole = roles[i]; });
+    }
+
+    // STORY_GEN_V2 — childElements를 storyAnalysis에서 결정론적으로 취합 (B4).
+    // LLM이 factPack.childElements를 비워도 활용률/과반복 검증(B5)이 작동하도록 보장.
+    if (storyGenV2 && result.factPack) {
+      const derived = new Set<string>();
+      const add = (arr?: string[]) => (arr ?? []).forEach((e) => { const t = String(e ?? "").trim(); if (t.length >= 2) derived.add(t); });
+      add(result.factPack.childElements);
+      add(result.factPack.mustInclude);
+      if (storyAnalysis) {
+        add(storyAnalysis.locations); add(storyAnalysis.objects);
+        add(storyAnalysis.actions); add(storyAnalysis.sideCharacters);
+      }
+      result.factPack.childElements = [...derived];
+      console.log(`[v2] childElements 취합: ${result.factPack.childElements.length}개`);
+    }
 
     // Sprint 2.2 — outline20 enrichment + validation (storyAnalysis 있을 때만)
     const rawOutline20 = Array.isArray(result.outline20) ? result.outline20 : [];

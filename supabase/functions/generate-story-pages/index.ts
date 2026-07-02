@@ -7,7 +7,8 @@ import type {
   BookLanguage, 
   MainCharacter,
   PageOutline,
-  FactPack 
+  FactPack,
+  PageRole
 } from "../_shared/types.ts";
 import { 
   buildStorybookSystemPrompt,
@@ -27,6 +28,7 @@ import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_
 import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
 import { findCopyPastePages } from "../_shared/pipeline/postProcessors/copyPasteChecker.ts";
 import { checkCommitments } from "../_shared/pipeline/commitmentRegistry.ts";
+import { validatePagesV2 } from "../_shared/pipeline/postProcessors/v2Validators.ts";
 
 /**
  * Generate Story Pages v4.1
@@ -228,6 +230,32 @@ serve(async (req) => {
         for (const p of normPages.slice(lateStart)) {
           if (!extraPageNumbers.includes(p.pageNumber)) extraPageNumbers.push(p.pageNumber);
         }
+      }
+
+      // STORY_GEN_V2 — 구조검증(인과·테마드리프트·과반복·문체·pageRole)을 repair 게이트에 합류.
+      // flag OFF면 아래 블록 스킵 = 현 파이프라인 동일.
+      if (storyGenV2) {
+        const roleByPage = new Map<number, PageRole | undefined>();
+        if (Array.isArray(outline20)) {
+          for (const o of outline20 as PageOutline[]) {
+            if (typeof o.page === "number") roleByPage.set(o.page, o.pageRole);
+          }
+        }
+        const v2Pages = normPages.map((p: { pageNumber: number; storyText: string }) => ({ ...p, pageRole: roleByPage.get(p.pageNumber) }));
+        const v2ChildElements = (factPack as FactPack | undefined)?.childElements ?? [];
+        if (v2ChildElements.length === 0) {
+          console.warn("[v2] childElements 비어있음 — 활용률/과반복 검증 스킵됨 (chat-summary-titles 취합 확인 필요)");
+        }
+        const v2Issues = validatePagesV2(v2Pages, {
+          childElements: v2ChildElements,
+          theme: String(theme ?? "adventure"),
+          level: storyLevel === "strong" ? "strong" : "sprout",
+        });
+        for (const iss of v2Issues) {
+          extraIssues.push(iss.message);
+          for (const pn of iss.pages) if (!extraPageNumbers.includes(pn)) extraPageNumbers.push(pn);
+        }
+        if (v2Issues.length) console.log("[v2] structure issues:", v2Issues.map((i) => i.check));
       }
 
       const targets = selectRepairTargets(validationReport, 60, extraPageNumbers, extraIssues);
