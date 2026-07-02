@@ -248,7 +248,7 @@ export interface PageOutline {
   storyAct?: 1 | 2 | 3 | 4 | 5;      // Pixar Story Spine 5-act
   tensionLevel?: number;             // 1-10 긴장 곡선
   visualMood?: 'setup' | 'rising' | 'climax' | 'resolution';
-  nextPageHook?: boolean;            // 페이지 끝 hook (OFF=짝수, V2=홀수)
+  nextPageHook?: boolean;            // 페이지 끝 hook (현재 짝수 페이지. V2 홀수 전환=B8 후속 defer)
   // ── STORY_GEN_V2 (optional). flag OFF면 미채움. ──
   pageRole?: PageRole;               // 이 페이지의 dramatic 역할 (결정론 배정)
   causalLink?: string;               // "앞 페이지 결과로" (because-of-that)
