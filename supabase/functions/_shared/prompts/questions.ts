@@ -11,6 +11,12 @@ import { CHAT_PHASE_INFO } from "../types.ts";
 import type { AnswerEndingType } from "../answerAnalysis.ts";
 import { buildOpenerExclusion } from "../openerVariety.ts";
 import {
+  pickNextQuestionForm,
+  classifyQuestionForm,
+  formLabel,
+  formHintTemplate,
+} from "../questionForms.ts";
+import {
   LEVEL_SPECS,
   buildCharacterConsistencyRules,
   buildPersonalityGuide,
@@ -665,7 +671,12 @@ ${theme ? `이야기 분위기: ${themeText}` : ""}`
   
   const koreanClosingQuestion = getKoreanNaturalClosingQuestionRules(characterName);
   const questionVariety = getQuestionVarietyRules(level);
-  const questionPattern = getQuestionPatternRules(level);
+  // enrichment ON: 질문 형식 로테이션이 기존 도입어 로테이션(getQuestionPatternRules)을 흡수(중복·모순 제거).
+  //   직전 질문들을 형식 분류 → phase 적합 + 직전2 회피 형식을 결정론 지정 → 매 턴 다른 형식(#1).
+  const recentForms = (previousAnswers ?? []).map((a) => classifyQuestionForm(String(a?.question ?? "")));
+  const nextForm = pickNextQuestionForm(currentPhase, level, recentForms);
+  const formRotationGuide = `**이번 질문 형식: ${formLabel(nextForm)}** — 이 형식으로 물어라 (힌트 답 예시: ${formHintTemplate(nextForm)}). 직전 질문과 다른 형식으로 다양하게.`;
+  const questionPattern = context.enrichment ? formRotationGuide : getQuestionPatternRules(level);
   const themeQuestionExamples = getThemeQuestionExamples(theme, level);
   const strongCadenceRules = level === 'strong'
     ? getStrongQuestionCadence(currentQuestionNumber, totalQuestions)
