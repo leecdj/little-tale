@@ -17,3 +17,32 @@ export const CIRCLE_BACK_PAGE = 19; // 첫 페이지 되울림 결말
 export function climaxRange(level: StructLevel): [number, number] {
   return level === "sprout" ? [14, 16] : [15, 15];
 }
+
+import type { PageRole } from "../types.ts";
+
+/**
+ * 페이지별 dramatic 역할을 **결정론적으로** 배정 (LLM 의존 X → checkPageRole 과발동 방지).
+ * 20p는 앵커(inciting4/darkest12/climax15/circleBack19)에 고정, 그 외는 비율 배분.
+ * climax는 정확히 1페이지 → 재분열(arc5 p14 vs abilityArc p15-17) 종결.
+ */
+export function assignPageRoles(count = 20): PageRole[] {
+  const climaxP = count === 20 ? CLIMAX_PAGE : Math.max(2, Math.round(count * 0.75));
+  const darkestP = count === 20 ? DARKEST_PAGE : Math.max(2, Math.round(count * 0.6));
+  const incitingP = count === 20 ? INCITING_PAGE : Math.max(2, Math.round(count * 0.2));
+  const circleP = count === 20 ? CIRCLE_BACK_PAGE : Math.max(2, count - 1);
+  const roles: PageRole[] = [];
+  for (let p = 1; p <= count; p++) {
+    let role: PageRole;
+    if (p === count) role = "coda";
+    else if (p === climaxP) role = "climax";
+    else if (p === darkestP) role = "darkest";
+    else if (p === incitingP) role = "inciting";
+    else if (p === circleP) role = "resolution";
+    else if (p < incitingP) role = "exposition";
+    else if (p < darkestP) role = p < (incitingP + darkestP) / 2 ? "rising" : "attempt";
+    else if (p < climaxP) role = "setback";
+    else role = p >= circleP ? "resolution" : "falling";
+    roles.push(role);
+  }
+  return roles;
+}

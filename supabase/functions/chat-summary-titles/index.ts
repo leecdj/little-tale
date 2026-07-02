@@ -18,6 +18,7 @@ import {
 } from "../_shared/validateRequestBody.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
+import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import type { StoryAnalysis } from "../_shared/pipelineTypes.ts";
 
 /**
@@ -145,6 +146,13 @@ serve(async (req) => {
     }
 
     const result = JSON.parse(toolCall.function.arguments);
+
+    // STORY_GEN_V2 — pageRole을 결정론적으로 덮어씀 (LLM 값 무시 → climax 정확히 p15).
+    // flag OFF면 스킵 = 현 파이프라인 동일.
+    if (storyGenV2 && Array.isArray(result.outline20) && result.outline20.length > 0) {
+      const roles = assignPageRoles(result.outline20.length);
+      result.outline20.forEach((o: { pageRole?: string }, i: number) => { o.pageRole = roles[i]; });
+    }
 
     // Sprint 2.2 — outline20 enrichment + validation (storyAnalysis 있을 때만)
     const rawOutline20 = Array.isArray(result.outline20) ? result.outline20 : [];
