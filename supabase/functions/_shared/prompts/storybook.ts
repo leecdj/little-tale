@@ -72,6 +72,8 @@ export interface StorybookPromptContext {
   outline20?: PageOutline[];
   factPack?: FactPack;
   storyBible?: StoryBible;
+  /** STORY_GEN_V2 flag. true면 문체·구조 강화 블록 주입. 기본 false=byte-동일. */
+  storyGenV2?: boolean;
 }
 
 export function buildStorybookSystemPrompt(context: StorybookPromptContext): string {
@@ -84,6 +86,7 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     outline20,
     factPack,
     storyBible,
+    storyGenV2,
   } = context;
 
   const spec = LEVEL_SPECS[level];
@@ -163,7 +166,7 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     buildMustIncludeSection({ factPack }),
     buildFactPackSection({ factPack }),
     buildLevelGuideBlock({ level }),
-    buildWritingRulesBlock({ level, bookLanguage: language }),
+    buildWritingRulesBlock({ level, bookLanguage: language, v2: storyGenV2 }),
     buildImageFormatBlock({ effectiveCharacterAnchor }),
     buildKoreanBlock({ characterName: character.name, nameJosa }),
     buildValidationBlock({ langName: langInfo.name }),
