@@ -1,146 +1,166 @@
-# 대화 엔진 재설계 (StoryMemory 입력 강화) — 설계 스펙 v2
+# 대화 엔진 재설계 (누적 답변 주입 + 대화/서사 품질 규칙) — 설계 스펙 v3
 
-**작성일:** 2026-07-02 (v2 — design-reviewer 발견 + 3갈래 리서치 반영 대개정)
+**작성일:** 2026-07-02 (v3 — design-reviewer 2차 재패스 + 사용자 8-16 분석 triage 반영)
 **브랜치:** `feat/dialogue-engine` (main 위)
 **근거:**
 - 감사: [`../research/2026-07-02-dialogue-engine-audit.md`](../research/2026-07-02-dialogue-engine-audit.md)
 - 리서치 ① 발달: [`../research/2026-07-02-developmental-question-design.md`](../research/2026-07-02-developmental-question-design.md)
 - 리서치 ② 서사인과: [`../research/2026-07-02-narrative-causality-design.md`](../research/2026-07-02-narrative-causality-design.md)
 - 리서치 ③ 기존접근: [`../research/2026-07-02-existing-approach-synthesis.md`](../research/2026-07-02-existing-approach-synthesis.md)
-- design-reviewer 검토(1차, 이 v2가 대응)
+- design-reviewer 검토(1차 + 2차 재패스, 이 v3가 대응)
 
 **우선순위:** 제품 critical path(대화 몰입) · ⚠️ **결제 전 무료구간 = 전환 직결** → 안전(flag+A/B) 최우선.
 
 ---
 
-## 0. v1 → v2 무엇이 바뀌었나 (design-reviewer 대응)
-v1은 **(c) story-questions를 plain-text → `json_object`로 전환**해 LLM이 엔티티를 같은 콜에서 뱉게 하려 했다. design-reviewer가 5개 [심각] 사실오류를 잡음:
-1. narrative는 별도 필드가 아니고 blob이며 **책엔 안 들어감**(책=아이 답변만) → narrative 엔티티 추출은 무의미.
-2. json 전환이 `validateGeneratedStoryQuestion`(따옴표 0개 룰 등)을 파괴 → 매 질문 retry storm.
-3. 폴백 "content를 question으로"가 신규 계약에선 **깨진 JSON을 아이 화면에 노출**.
-4. "M1 merge 재사용"은 프로덕션 미배선 죽은코드 → 실제로는 전면 신규 배선.
-5. persistence/resume/schema(`.strip()`) 미포함 → 조용한 no-op·이어하기 상태 증발.
-
-**v2는 출력 포맷을 안 바꾼다.** 문제 2·3·4·5는 프롬프트에 **컨텍스트가 없어서**지 출력 구조 때문이 아니다. 우리가 **이미 가진 데이터**(previousAnswers = 아이 답변 원문; 결정론 intent 로테이션)로 **입력만 강화**하면 5개 위험이 전부 사라진다. 코드 확인(2026-07-02):
-- 양쪽 edge가 이미 `previousAnswers`{question,answer} 전체를 받음(`validateRequestBody.ts:16`, story-questions·story-hints 사용).
-- 양쪽이 이미 `buildDeterministicStoryMemory`를 호출(주입점 존재) — 필드만 채우면 됨.
-- `extractKeywordsFromAnswer`(`storyQuestionValidation.ts:36`)가 edge 호출 가능.
-- intent 로테이션은 순수함수(`PHASE_INTENT_BY_THEME[theme][level][phase][(qN-1)%len]`) → 양쪽이 클라 relay 없이 결정론 재계산.
+## 0. 판본 이력 (왜 v3인가)
+- **v1 (c) json_object 전환** → design-reviewer 1차가 5개 [심각](narrative 부산물 아님·검증 파괴·폴백·죽은코드·persistence) 잡음 → 폐기.
+- **v2 입력강화 + extractKeywordsFromAnswer + coveredIntents 재계산** → design-reviewer 2차가 잡음:
+  - **발견#1 미흡**: `extractKeywordsFromAnswer`는 엔티티 추출기가 아니라 길이정렬 echo-check 토크나이저 → "지팡이를/날아갔어/나타났어요" 굴절 잡음 산출. 회상·인과가 잡음을 물게 됨.
+  - **[심각] coveredIntents 이중 갭**: `getChatPhase`는 3인자(`qN,totalQ,level`)인데 spec은 2인자(Sprout phase 오염) + 로테이션은 "권장" intent지 "실제 소진" intent 아님(LLM 차선 선택 가능) + 전역 인덱스 phase 경계 어긋남.
+  - **[심각] `childElements` 필드가 코드에 없음** → 신규 필드=interface+render+테스트 동시 갱신(절대룰#5).
+- **v3 (이 문서)**: 잡음 추출·틀린 intent 라벨을 **버리고**, LLM에게 **아이 답변 원문을 그대로 주입**(LLM이 엔티티를 직접 이해). coveredIntents·구조화 태깅은 **P1로**. 세 위험 원인(추출 잡음·intent 갭·shape)을 **범위 축소로 제거**. + 사용자 8-16 분석의 신규 방향(힌트 프레이밍·산문 다양성·감정·결말)을 프롬프트 규칙으로 접목.
 
 ## 1. 목표
-질문·힌트가 **같은 결정론 이야기 상태(StoryMemory)를 읽어** 감사 7문제(특히 2·3·4·5)를 구조적으로 해소. 핵심 = **edge가 previousAnswers로 StoryMemory 의미 레이어(아이 도입 요소·coveredIntents)를 서버측에서 매 콜 결정론 빌드해 양쪽 프롬프트 동적부에 주입** + 나이별 회상·서사 인과 프롬프트 규칙.
+질문·힌트·이어쓰기가 **누적된 아이 답변(원문)을 공유 컨텍스트로 읽어** 감사 7문제(2·3·4·5·6)를 해소하고, 아이가 "빈칸 채우기"가 아니라 **자기 선택으로 동화를 만든다**고 느끼게 한다. 핵심 = **edge가 이미 받는 `previousAnswers`를 최근-캡 렌더로 양쪽 프롬프트 동적부에 주입** + 나이별 회상·서사 인과·대화 품질 프롬프트 규칙.
 
 ## 2. 범위
-**P0(이 스펙)**:
-- StoryMemory 의미필드를 previousAnswers로 채움(요소 목록 + coveredIntents) + 양쪽 주입.
-- 나이별 회상 스펙트럼(§7) + 서사 인과 규칙(§8) 프롬프트.
-- 문제 #6 즉시 수정(CROWD Phase E/F 메타회고 제거, §9).
+**P0 (이 스펙)**:
+- **누적 답변 주입**: 질문 엔진이 지금 직전 답만 봄(문제4 근본) → 최근 답변(원문, 캡)을 주입. 힌트는 이미 전체를 보나(`conversationContext`) 동일 렌더로 정합.
+- **나이별 회상 스펙트럼**(§7) + **서사 인과 규칙**(§8) 프롬프트.
+- **대화/산문 품질 규칙**(§9, 사용자 8-16 접목): 힌트=예시 프레이밍(#9) · 산문 문장패턴 다양성(#12) · 감정을 행동으로(#13) · 결말 payoff(#16) · 답 확장=서사로(#11).
+- **문제#6 CROWD 메타회고 제거**(§10) — E/F 3곳 + `getPeerCrowdResearchRules` crowdByPhase.
 - feature flag + A/B 하네스(신설) + 양 레벨(Sprout/Strong).
 
-**후속 spec(P0 밖, 여기서 안 함)**:
-- P1 `validateGeneratedStoryQuestion` **구조 검증**(도입어 반복=문제1, 인과 신호어≥1, Phase F 새 고유명 0) — 리서치 ②·③가 "문제 1·5는 검증 트랙 필요"라 지적.
-- P3 난이도 곡선 **검증**(P0는 프롬프트 가이드까지만).
-- **구조화 엔티티 타입 태깅**(장소/사물/인물 분류) — P0는 flat 요소목록. A/B로 부족 판명 시 경량 결정론 태깅 추가(BACKLOG "구조화 엔티티 태깅").
-- **openCommitments 구조 추적**(체호프의 총 라이브 registry) — P0는 프롬프트 규칙(§8-5)으로 씨앗-회수 유도, 구조 추적은 미룸. 책생성 후 `commitmentRegistry` 안전망 유지.
+**후속(P0 밖)**:
+- P1 `validateGeneratedStoryQuestion` **구조 검증**(도입어 반복=문제1, 인과 신호어≥1, Phase F 새 고유명 0).
+- P1 **coveredIntents / 질문 다양성 결정론 신호** — ⚠️ 2차 재패스가 "라이브 로테이션은 권장 intent지 실제 소진 아님 + phase 경계 오프셋"이라 판정. 결정론이 곧 정확이 아니므로 **P1에서 '실제 소진 intent'를 어떻게 알지부터 재설계**.
+- P1 **#15 세계관 규칙 일관성**(왜 가능한지) — 설계 더 필요.
+- 후속 **구조화 엔티티 타입 태깅**(장소/사물/인물) — P0는 원문 주입. A/B로 부족 판명 시 경량 결정론 태깅(BACKLOG "구조화 엔티티 태깅").
+- P3 난이도 곡선 **검증**(P0는 프롬프트 가이드까지).
+- **StoryMemory 의미필드 채움(R1 enrichment)** — P0는 원문 주입으로 대체. 구조화 의미 레이어는 R1 후속.
 
-## 3. 근본원인 (감사 + 리서치)
-- `_shared/storyMemory.ts:62-65`가 `locations/sideCharacters/objects/openCommitments`를 **하드코딩 `[]`**, coveredIntents는 story-questions에서 **의도적 미전달**(`:137` 주석). render(`:73-85`)는 채워지면 출력하도록 이미 준비됨 → **채우고 배선하면 됨**(리서치 ③ 코드확인).
-- story-questions는 직전 답만 능동 사용(`:115`), 힌트는 현재 질문의 마지막 문장만 분리 → **둘이 상태 공유 X**(문제 2·3).
-- 리서치 ② : 점프(문제 5)의 근본은 매 턴 "and then" — 현재 프롬프트가 아이 답 키워드를 *삽입만* 시킴(삽입 ≠ 인과).
-- 리서치 ① : 메타회고 질문(문제 6)은 나이 아닌 **서사 정지**가 문제(이야기 밖으로 나가 요약·평가; narrative-primitive 응답 90% vs 일반 정교화 37%).
+## 3. 근본원인 (감사 + 리서치 + 2차 재패스)
+- **문제4의 뿌리**: story-questions가 `previousAnswers[length-1]`(직전 답만) 능동 사용(`index.ts:115`). 누적 답변이 질문 엔진에 안 흐름 → 아이 답이 다음 질문에 안 쓰임. **질문 엔진의 메모리 결핍이 진짜 구조 결함**(힌트는 이미 `conversationContext`로 전체를 봄, `story-hints/index.ts:374`).
+- **문제5(점프)**: 리서치② — 매 턴 "and then"(키워드 삽입 ≠ 인과). because-of-that 강제 필요.
+- **문제2·3(질문↔힌트 불일치)**: 힌트가 현재 질문의 마지막 문장만 분리(`story-hints:34-56`)하고 질문 의도·문법에 맞추는 규칙 없음.
+- **문제6(메타회고)**: `getCrowdSlotInstruction`(`questions.ts:~1131`) Phase E "가장 두근거렸던 순간" + `getPeerCrowdResearchRules` crowdByPhase(`:~243-251`)가 메타회고 유도. 리서치① — 서사 정지(이야기 밖 평가).
+- **원문 주입이 왜 잡음 추출보다 나은가**(2차 재패스): `extractKeywordsFromAnswer`(`storyQuestionValidation.ts:36`)는 길이정렬 top-2라 조사 붙은 굴절형("지팡이를/날아갔어")을 선호. LLM은 "마법 지팡이를 주웠어" 문장을 그대로 읽으면 엔티티를 정확히 이해 → **추출 불필요·잡음 없음·원어 충실**.
 
-## 4. 아키텍처 — 입력 강화, edge 서버측 결정론 재구성 (출력 무변경)
+## 4. 아키텍처 — 누적 답변 원문 주입 (출력·계약 무변경)
 ```
-매 질문/힌트 콜 (기존 흐름 + 채움):
-  edge가 받은 previousAnswers[{question, answer}]  ← 이미 받음
-    │
-    ├─ extractKeywordsFromAnswer(각 answer) → 아이 도입 요소 flat 목록
-    ├─ computeRotatedIntent(theme, level, phase(qN), qN) for 과거 qN → coveredIntents
+매 질문/힌트 콜:
+  edge가 받은 previousAnswers[{question, answer}]   ← 이미 받음, schema 무변경
     │
     ▼
-  buildDeterministicStoryMemory({ previousAnswers, theme, level, currentQuestionNumber })
-    → StoryMemory{ childElements[], coveredIntents[], ... }   ← []에서 실제값으로
+  renderRecentAnswersForPrompt(previousAnswers, storyLevel)   ← 신규 순수 helper
+    → "지금까지 아이가 만든 이야기:
+        1) (질문 요지) → 아이: '토끼랑 여우를 만났어'
+        2) ...        → 아이: '반짝이는 마법 지팡이를 주웠어'
+        ..."   (최근 N개 캡 — Sprout/Strong 별 상한, 원문 그대로, 추출 X)
     │
     ▼
-  renderStoryMemoryForPrompt(memory)  ← 이미 존재, 렌더 포맷 보강
-    │
-    ▼
-  질문/힌트 프롬프트 **동적(user) 파트**에 주입  ← 정적 base 무수정 = gpt-4o 캐싱 보존
+  질문/힌트 프롬프트 **동적(user) 파트**에 주입 + 회상/인과/품질 가이드
+    (정적 system base 무수정 = gpt-4o 캐싱 보존)
 ```
 **핵심 성질:**
-- **stateless 재구성**: 매 콜 previousAnswers에서 다시 빌드 → 클라 상태·payload·schema·persistence **전부 불필요**. 이어하기(resume)는 previousAnswers가 messages에서 복원되므로 **자동 resume-safe**.
-- **출력 포맷 무변경**: story-questions는 계속 plain-text 반환. `validateGeneratedStoryQuestion`·CROWD·창작가이드·폴백 전부 그대로 유효.
-- **(A) 채택, (B) 클라 누적 기각**: 리서치 ③은 클라 M1 merge 배선(B)을 제안했으나, edge가 previousAnswers를 이미 다 받으므로 **서버측 재구성(A)이 blast radius를 0으로** 만든다(persistence/schema/resume/죽은코드 전부 회피). 재추출 비용은 ≤15개 짧은 답변 문자열 연산 = 무시 가능.
+- **원문 주입, 추출 X**: LLM이 아이 문장을 직접 읽음 → 엔티티 잡음·`childElements` 필드·형태소 rabbit hole 전부 회피.
+- **stateless 재구성**: 매 콜 previousAnswers에서 렌더 → 클라 상태·payload·schema·persistence **전부 불필요**, resume-safe(previousAnswers는 messages에서 복원, `StoryStudio.tsx:1090→1235`).
+- **StoryMemory 계약 무변경**: `_shared/storyMemory.ts` interface·의미필드(`[]`)·`storyMemory.test.ts` **안 건드림**. P0는 별도 순수 helper(`renderRecentAnswersForPrompt`). StoryMemory 의미레이어는 R1 후속으로 유지.
+- **출력 포맷 무변경**: plain-text 유지 → `validateGeneratedStoryQuestion`·CROWD·폴백 그대로.
+- **coveredIntents·computeRotatedIntent 추출 안 함**(P1) → 2차 재패스의 phase-오프셋·의미갭 [심각] 회피.
 
-## 5. StoryMemory 변경 (`_shared/storyMemory.ts`)
-- `buildDeterministicStoryMemory` 시그니처에 `previousAnswers`·`storyTheme`·`storyLevel`·`currentQuestionNumber` 인자 추가. `:62-65`의 하드코딩 `[]` 제거.
-  - `childElements`: `previousAnswers`의 각 answer에 `extractKeywordsFromAnswer` 적용 → 중복 제거한 flat 목록(= "아이가 말한 것들"). **타입 미분류**(장소/사물/인물 구분은 후속).
-  - `coveredIntents`: 과거 각 질문번호에 대해 `computeRotatedIntent`(§6) → 이미 소진한 intent 목록.
-- **컴팩트 렌더(15Q 대비)**: 요소 목록이 커지면 렌더 캡 — **최근 N개 우선**(콜백은 최근 요소가 자연스러움, 리서치 ①의 cue-first). 프롬프트 비대 방지.
-- `renderStoryMemoryForPrompt` 포맷 보강: "지금까지 아이가 만든 것들: [최근 요소]" + "이미 다룬 방향: [coveredIntents]"를 프롬프트가 회상·다양성에 쓰게. (기존 render 골격 유지, 표현만.)
-- 순수 로직 → node:test(요소 추출·중복제거·캡·coveredIntents 계산·render).
+## 5. 신규 helper — `renderRecentAnswersForPrompt` (순수 모듈)
+- 위치: 신규 `_shared/dialogueContext.ts` (StoryMemory와 분리 — 계약 오염 없음).
+- 시그니처: `renderRecentAnswersForPrompt(previousAnswers: {question:string;answer:string}[], storyLevel: "sprout"|"strong"): string`.
+- 동작:
+  - 최근 N개 캡: **Sprout 상한 낮게(예 최근 6) / Strong 높게(예 최근 10)** — 프롬프트 비대·caching 무관(동적부). 정확 상한은 plan에서 A/B로 튜닝.
+  - 원문 answer 그대로(트림만), 질문은 요지로 짧게. 빈/무의미 답("몰라")도 그대로 두되 회상 대상 강조는 §7 프롬프트가 판단.
+  - 빈 배열 → 빈 문자열(첫 질문 안전).
+- 순수 로직 → node:test(캡·순서·빈배열·레벨별 상한·원문 보존).
 
-## 6. coveredIntents 결정론 양측 계산 (`questions.ts`)
-- 현재 인라인인 intent 로테이션(`PHASE_INTENT_BY_THEME[theme][level][phase][(qN-1)%len]`, `:275-292`)을 **순수함수 `computeRotatedIntent(theme, level, phase, questionNumber)`로 export 추출**.
-- 기존 호출부(질문 생성)를 이 함수로 교체(동작 byte-동일 확인).
-- `buildDeterministicStoryMemory`가 과거 qN들에 대해 이 함수를 호출해 coveredIntents 산출. **클라 relay 불필요**(순환 의존 제거 — design-reviewer 경고 대응).
-- phase(qN)는 기존 `getChatPhase(qN, level)` 사용.
+## 6. 양쪽 edge 주입 (`story-questions` · `story-hints`)
+- **story-questions**: `renderRecentAnswersForPrompt(previousAnswers, storyLevel)` 결과 + §7·§8·§9 가이드를 `baseUserContent`(`index.ts:155`)에 주입. **기존 `renderStoryMemoryForPrompt`(빈 기억판)는 유지**(flag OFF 기준선과 동일하게). 직전-답만 쓰던 로직은 누적 렌더로 보강(직전 답 강조는 회상 프롬프트가).
+- **story-hints**: 이미 `conversationContext`로 전체 답변을 보므로, **동일 helper로 교체**해 질문과 정합(같은 렌더=드리프트 방지) + §9 "힌트는 현재 질문의 의도·문법에 맞춘 서로 다른 방향 예시" 규칙 주입.
+- 양쪽 **동시 배포**(절대룰#3). 한쪽만 하면 질문↔힌트 드리프트(문제2·3 재발).
+- **주입 전부 user role** → `buildStaticQuestionSystemBase`·`buildStaticHintsSystemBase` 무수정 = gpt-4o 캐싱 보존(절대룰#2).
 
-## 7. 나이별 회상 스펙트럼 (핵심 — 프롬프트, 리서치 ① 근거)
-> 사용자 문제제기 2건 반영: "4-6세도 회상해야 몰입 아니냐"(맞다, 형태가 다름) / "가벼운 성찰이 정말 필요한가"(아니다, 삭제).
+## 7. 나이별 회상 스펙트럼 (핵심 — 프롬프트, 리서치① 근거)
+> 사용자 문제제기 2건 반영: "4-6세도 회상해야 몰입"(맞다, 형태 다름) / "가벼운 성찰 필요한가"(아니다, 삭제).
 
 | | 회상/콜백 | 추가 깊이 | 금지 |
 |---|---|---|---|
-| **4-6 (Sprout, 10Q)** | **cue-first 1개**: 화자가 앞 요소를 서술로 먼저 재등장시킨 뒤 "그 ○○는 이제 어떻게 될까?" (무-단서 회상 X — 근거 PMC 6697614: 나이차는 free recall에서만, cued에선 사라짐) | 단순 인과 선택("어디로/무엇을") | 무-단서 회상·다중 요소 동시·**"왜?"**(4-6엔 시험당하는 느낌, 인과는 화자가 서술로 잇는다) |
-| **6-8 (Strong, 15Q)** | open recall + **아크 콜백**(여러 요소 연결) | **이야기 안 의미있는 선택/결과**(도덕·감정 복잡성)를 **행동으로** — "친구가 미안하다 했을 때 ○○는 어떻게 했을까?" · "만약 ~라면?"(캐릭터 기준 "왜/어떻게") | — |
-| **공통(전 연령)** | — | — | ❌ **메타회고**("가장 ~했던 순간?"·"어떤 기분이었어?"·"뭘 배웠어?") = 이야기 밖 평가, 서사 정지. 저자를 평가자로 강등(리서치 ②) |
+| **4-6 (Sprout, 10Q)** | **cue-first 1개**: 화자가 앞 요소를 서술로 먼저 재등장시킨 뒤 "그 ○○는 이제 어떻게 될까?" (무-단서 회상 X — PMC 6697614: 나이차는 free recall에서만, cued엔 사라짐) | 단순 인과 선택("어디로/무엇을") | 무-단서 회상·다중 요소 동시·**"왜?"**(4-6엔 시험당하는 느낌, 인과는 화자가 서술로 잇는다) |
+| **6-8 (Strong, 15Q)** | open recall + **아크 콜백**(여러 요소 연결) | **이야기 안 의미있는 선택/결과**(도덕·감정 복잡성)를 **행동으로** — "친구가 미안하다 했을 때 ○○는 어떻게 했을까?" · "만약 ~라면?" | — |
+| **공통(전 연령)** | — | — | ❌ **메타회고**("가장 ~했던 순간?"·"어떤 기분이었어?"·"뭘 배웠어?") = 이야기 밖 평가, 서사 정지, 저자를 평가자로 강등 |
 
-- **"성찰" 삭제**: v1의 "6-8 가벼운 성찰"은 제품 원칙(감정은 본편에서만·Phase F 액션중심)과 모순 + 서사 정지. 6-8의 차이는 **성찰이 아니라 이야기 안의 더 깊은 인과·도덕 선택**(구체적조작기가 감당). 이건 이야기를 **앞으로 민다**.
-- **cue-first 형태**: 4-6도 회상하되, 아이에게 "기억해봐"가 아니라 **화자가 요소를 다시 무대에 올리고** 그 다음을 아이가 잇게. 이게 나이에 맞는 회상.
-- 기존 "sprout 과거 **전체** 참조 금지"의 "전체"만 유지, cue-first 1개 콜백은 허용으로 정정.
+- **"성찰" 삭제**: 6-8의 차이는 성찰이 아니라 **이야기 안의 더 깊은 인과·도덕 선택**(구체적조작기가 감당). 이야기를 **앞으로 민다**.
+- **cue-first**: 4-6도 회상하되 "기억해봐"가 아니라 **화자가 요소를 다시 무대에 올리고** 아이가 잇게.
 
-## 8. 서사 인과 규칙 (프롬프트, 리서치 ② 근거)
-1. **인과 링크(문제 4·5)**: 이번 장면 = 아이 답의 *결과*. "그래서/~하니까/그러자" 등 **인과 신호어로 답과 장면을 잇는다**. 금지: 인과 신호어 0개, 아이 답이 소품처럼 스쳐만 감. 자기점검: "직전 답이 없어도 똑같을 장면이면 실패"(and-then이 아니라 because-of-that, Pixar Story Spine).
-2. **장소 연속성(문제 5)**: 순간이동 금지. 기본은 **현재 장소에서 전개**, 전환은 *현재 장소에서 출발하는 이동*(문/다리/길)으로만. `childElements`의 장소성 요소를 "지금 있는 곳/지나온 곳"으로 프롬프트에 제시.
-3. **아이 주도 전환 균형**: 아이 의도=목적지, 프롬프트=거기까지의 다리. 막지 말고 경로로 인과 유지(공동저자 원칙).
-4. **공동저자 전환**: 질문은 아이에게 **인과의 다음 마디를 발명하게**(고르기 X 발명 O). 되살림 = agency 신호("yes, and" 확장).
-5. **체호프의 총(프롬프트 유도, 구조추적 X)**: Phase A~C = 씨앗 심기, D = **앞서 나온 요소로 문제 해결 유도**, E-F = 열린 것 닫고 새 사건 0. 구조 registry는 안 만들고 프롬프트로 유도(책생성 후 `commitmentRegistry`는 안전망 유지).
-6. **Story Spine 인과 방향성**: Phase별 "이 질문이 다음 Phase의 *원인*을 만든다" 1줄 셋업 지시(10·15문항 분배는 리서치 ② §Story Spine 표).
+## 8. 서사 인과 규칙 (프롬프트, 리서치② 근거)
+1. **인과 링크(문제4·5)**: 이번 장면 = 아이 답의 *결과*. "그래서/~하니까/그러자"로 답과 장면을 잇는다. 금지: 인과 신호어 0개, 답이 소품처럼 스쳐감. 자기점검: "직전 답 없어도 똑같을 장면이면 실패"(because-of-that, Pixar Spine).
+2. **장소 연속성(문제5·#14)**: 순간이동 금지. 현재 장소에서 전개, 전환은 *현재 장소서 출발하는 이동*(문/다리/길)으로만. 주입된 최근 답변의 장소·요소를 "지금/지나온"으로 인지.
+3. **요소 재등장(#14, 체호프)**: 앞서 아이가 만든 요소(바람·나비·인어)를 일회성으로 버리지 말고 뒤에서 되살린다. Phase A~C 씨앗 → D 회수 유도 → E-F 새 사건 0(프롬프트 유도, 구조 registry는 책생성 후 `commitmentRegistry` 안전망 유지).
+4. **아이 주도 전환 균형(#10)**: 아이 의도=목적지, 프롬프트=거기까지의 다리. 답에 따라 전개가 **실제로 달라짐**. 질문은 고르기(X) 발명(O)을 넘김.
+5. **Story Spine 방향성(#8)**: Phase별 "이 질문이 다음 Phase의 *원인*을 만든다" 1줄 셋업(10·15문항 분배는 리서치② Story Spine 표).
 
-## 9. 문제 #6 즉시 수정 (CROWD Phase E/F 메타회고 제거)
-- `getCrowdSlotInstruction`(`questions.ts:~1131`) Phase E가 "가장 두근거렸던 순간 회상"을 요청 → **메타회고 위반**(§7 공통 금지). Phase E/F CROWD 슬롯을 **행동/장면 중심**으로 교체(감정 회상 문구 제거).
-- 이는 §7(회상 스펙트럼)의 "메타회고 전 연령 금지"와 정합. Sprout/Strong 양쪽 E/F 동기화(절대룰 #5 — 리서치 ①이 지적한 "E는 Recall 권장 ↔ F는 회상 금지" 내부 모순도 이때 정리).
+## 9. 대화/산문 품질 규칙 (프롬프트, 사용자 8-16 접목)
+1. **힌트 = 예시, 정답 아님(#9)**: 힌트 2개는 **서로 다른 방향의 생각 확장 예시**로. 아이가 그대로 눌러도 "AI가 만든 이야기"가 안 되게 — 힌트끼리 발산적(divergent)이고, 현재 질문의 **의도·문법에 정합**(문제2·3). "빛나는 나비야"처럼 완성 정답형 지양, "…같은 건 어때? 아니면 전혀 다른 것도?" 류 확장형.
+2. **산문 문장패턴 다양성(#12)**: 이어쓰기가 매번 "○○가 △△하자 □□가 나타났어" 틀에 갇히지 않게. 문장 시작·구조·길이 변주(리서치② and-then 탈피와 연결). 반복 틀 금지 예시 명시.
+3. **감정을 행동으로(#13, ⚠️텐션 화해)**: 이야기에 놀람·용기·걱정·안도·기쁨 등 **다양한 감정을 행동/감각으로** 보여줌(신기·두근 반복 탈피). ❗**질문으로 감정 묻지 않음**(감정질문 제거 결정 유지) — 감정은 **산문에만**, show-don't-tell(R2 lessonValidator 원칙과 정합).
+4. **답 확장 = 서사로(#11, ⚠️텐션 화해)**: 아이의 좋은 아이디어("시간을 멈추는 힘")를 다음 사건으로 곧장 넘기지 말고 **서사로 키운다**("그 힘이 깨어나자 …"). ❗하드코딩 "우와!" 칭찬 금지(Pillar① showPraise 제거 유지) — **인정은 서사 확장이 수행**(PEER Expand·yes-and).
+5. **결말 payoff(#16, ⚠️텐션 화해)**: Phase F가 "인사만 하고 끝"이 아니라 **성취·작별·변화·선물** 같은 구체적 마무리로 만족감. ❗"뭘 배웠니" 회고 질문 금지(§7 메타회고 금지) — 배움·성장은 **마지막 행동/장면으로 보여줌**.
 
-## 10. 안전 (전환 무료구간 → 최우선)
-- **feature flag**(`DIALOGUE_ENRICHMENT`): OFF = `buildDeterministicStoryMemory`가 기존처럼 빈 필드(현 동작) + 신규 프롬프트 가이드 미주입. ON = 채움 + 주입. **즉시 롤백**. flag는 edge 내부만 감쌈(클라·persistence·schema 무관 → 롤백 비용 0, design-reviewer 열린질문 #2 해소).
-- **A/B 하네스(신설)**: `measure_themes.py`류 실물 없음(리서치 ③ 확인) → **신설**. 기존 vs 신규(flag)를 **6테마 × 2레벨** curl로 돌려 7문제 지표(반복·질문힌트정합·답활용·인과 신호어·메타회고 0) 측정.
-- **gpt-4o 캐싱(절대룰 #2)**: 주입·가이드 **전부 동적(user role)**. `buildStaticQuestionSystemBase`·`buildStaticHintsSystemBase` **무수정** → 캐시 prefix 무변경. (v1의 "JSON 지시 정적부 고정" 모순 폐기 — 애초에 JSON 안 함.)
-- **출력/검증/폴백 무변경**: plain-text 유지 → `validateGeneratedStoryQuestion` 그대로, retry storm·깨진JSON 노출 위험 없음.
-- **절대룰 #5**: Sprout·Strong **양쪽** 구현·A/B.
-- **절대룰 #3**: story-questions·story-hints **둘 다 배포**.
-- 단계 배포: flag OFF 배포(무해 확인) → 내부 A/B → 만족 시 ON.
+## 10. 문제#6 즉시 수정 (CROWD 메타회고 제거 — 2곳)
+- `getCrowdSlotInstruction`(`questions.ts:~1131`): Phase E "가장 두근거렸던 순간 회상" 제거 → 행동/장면 중심. (E=level무관 1곳, F=strong분기 2곳 = 3지점)
+- `getPeerCrowdResearchRules`의 `crowdByPhase`(`~243-251`) E/F "Recall 중심·엔딩 정리" 메타회고 뉘앙스 동기화 — **여기 누락 시 반쪽 적용**(2차 재패스 경고).
+- Sprout/Strong 양쪽 + E/F 동기화(절대룰#5). 리서치①이 지적한 "E는 Recall 권장 ↔ F는 회상 금지" 내부 모순도 이때 정리.
 
-## 11. 테스트
-- 순수 로직 node:test: `buildDeterministicStoryMemory`(요소 추출·중복제거·최근N캡·coveredIntents·render), `computeRotatedIntent`(기존 인라인과 동일 결과).
-- flag OFF = 기존 동작 유닛(빈 필드·프롬프트 무주입).
+## 11. 안전 (전환 무료구간 → 최우선)
+- **feature flag**(`DIALOGUE_ENRICHMENT`): OFF = §5 helper 미주입 + §7·§8·§9 가이드 미주입(기존 `renderStoryMemoryForPrompt` 빈 기억판 주입은 유지 = **현 라이브 기준선과 byte-동일**). ON = 주입. 즉시 롤백. edge 내부만 감쌈(클라·persistence·schema 무관).
+  - ⚠️ 2차 재패스: 라이브 기준선은 "무주입"이 아니라 "빈 기억판 주입" → flag OFF는 §7·§8·§9 신규 블록만 스킵하면 됨(기존 블록 무수정).
+- **A/B 하네스(신설)**: `measure_themes.py`류 실물 없음 → 신설. 기존 vs 신규(flag) **6테마 × 2레벨** curl. 지표: 반복(문제1)·질문힌트정합(2·3)·답활용(4)·인과 신호어(5)·메타회고 0(6)·**감정 다양성(#13)·문장패턴 다양성(#12)**. (엔티티 품질/회상 실효성은 런타임 A/B로만 최종 확인 — 2차 재패스 지적.)
+- **gpt-4o 캐싱(절대룰#2)**: 주입 전부 동적(user). 정적 base(`buildStaticQuestionSystemBase`·`buildStaticHintsSystemBase`) diff 0 확인.
+- **출력/검증/폴백 무변경**: plain-text 유지.
+- **절대룰#5**: Sprout·Strong 양쪽 구현·A/B. **절대룰#3**: 양쪽 배포.
+- 단계 배포: flag OFF 배포(byte-동일 확인) → 내부 A/B → 만족 시 ON.
+
+## 12. 테스트
+- 순수 로직 node:test: `renderRecentAnswersForPrompt`(캡·순서·빈배열·레벨별 상한·원문 보존).
+- flag OFF = 기존 프롬프트 byte-동일 유닛(신규 블록 미주입 확인).
 - edge A/B(양 레벨) = 게이트. `npm run typecheck`(=tsconfig.app.json) + `npm test` 그린.
+- ⚠️ StoryMemory interface·`storyMemory.test.ts` **무변경**(P0가 안 건드림).
 
-## 12. 완료 정의
-- StoryMemory 의미필드(childElements·coveredIntents) previousAnswers로 실채움 + 질문·힌트 양쪽 주입, **출력 포맷·persistence·schema 무변경**.
-- 나이별 회상 스펙트럼(cue-first 4-6 / 아크·인스토리깊이 6-8 / 메타회고 전연령 금지) + 서사 인과 규칙 프롬프트 반영, 양 레벨.
-- 문제 #6(CROWD E/F 메타회고) 제거, E/F 내부 모순 정리.
-- flag + A/B로 기존 대비 개선 실측(문제 2·3·4·5·6), 양 레벨.
-- 캐싱 무영향·폴백 안전(plain-text 유지)·롤백 0비용.
-- design-reviewer(재검토) + reviewer + A/B 통과.
+## 13. 완료 정의
+- 누적 답변 원문 주입(양쪽 edge, 동일 helper), 출력·persistence·schema·StoryMemory 계약 무변경.
+- 나이별 회상 스펙트럼 + 서사 인과 + 대화/산문 품질(§9 5규칙) 프롬프트 반영, 양 레벨.
+- 문제#6(CROWD E/F 메타회고) 2곳 제거, E/F 내부 모순 정리.
+- flag + A/B로 기존 대비 개선 실측(문제2·3·4·5·6 + #12·#13), 양 레벨.
+- 캐싱 무영향·폴백 안전(plain-text)·롤백 0비용.
+- reviewer + A/B 통과. (design-reviewer 2차까지 반영 완료 — v3는 위험 제거 방향이라 3차 불요.)
 
-## 13. design-reviewer 1차 발견 대응표
-| 발견 | v2 대응 |
+## 14. design-reviewer 발견 최종 대응표
+| 발견 | 대응 |
 |---|---|
-| [심각1] narrative 부산물 아님·책엔 answer만 | json 폐기. **엔티티 출처를 아이 answer로**(previousAnswers, extractKeywordsFromAnswer) — 확정 요소 + 책 입력과 동일 출처 |
-| [심각2] json이 validateGeneratedStoryQuestion 파괴 | **출력 무변경** → 검증 그대로 유효, retry storm 없음 |
-| [심각3] 폴백이 깨진 JSON 노출 | **json 안 함** → 폴백 위험 소멸 |
-| [심각4] M1 merge 죽은코드 재사용 | **클라 누적(B) 기각, 서버측 재구성(A)** → 클라 배선 불필요 |
-| [심각5] persistence/resume/schema 미포함 | **stateless 재구성** → persistence·schema 변경 0, previousAnswers 복원으로 자동 resume-safe |
-| [경고] 캐싱 정적부 모순 | 주입 전부 동적부, 정적 base 무수정 |
-| [경고] coveredIntents 순환의존 | 양측 **결정론 재계산**(computeRotatedIntent), relay 없음 |
-| [경고] E/F 회상 내부모순 | §9에서 E/F 동기화 정리 |
+| [1차-심각] narrative 부산물·검증파괴·폴백·죽은코드·persistence (5건) | v2에서 대응(출력무변경·서버측·stateless) |
+| [2차-미흡] extractKeywordsFromAnswer 잡음 | **추출 폐기 → 원문 주입**(엔티티 잡음 소멸) |
+| [2차-심각] coveredIntents 이중 갭(getChatPhase 3인자·권장≠소진·phase 오프셋) | **coveredIntents P0에서 제거 → P1**(재설계 필요) |
+| [2차-심각] childElements 필드 부재 | **신규 필드 안 만듦**(별도 helper, StoryMemory 무변경) |
+| [2차-경고] 빈배열 테스트 assert | StoryMemory 무변경이라 무관 |
+| [2차-경고] flag OFF 기준선="빈 기억판" | §11에 명시(신규 블록만 스킵) |
+| [2차-경고] CROWD 수정 3곳 + crowdByPhase | §10에 2함수 3지점 명시 |
+| [2차-경고] computeRotatedIntent 추출 byte-동일 | P0에서 추출 안 함(무관) |
+
+## 부록 A — 사용자 8-16 분석 triage
+| # | 판정 | 반영 |
+|---|---|---|
+| 8 질문 목적 불명확 | 커버(강화) | §8-5 Story Spine 셋업 |
+| 9 힌트 정답처럼 작동 | 🆕 P0 | §9-1 |
+| 10 답 분기 | 대체로 커버 | §8-4 |
+| 11 답 칭찬/확장 부족 | 커버(텐션화해) | §9-4 (칭찬X 서사확장O) |
+| 12 문장패턴 반복 | 🆕 P0 | §9-2 |
+| 13 감정 변화 적음 | 🆕 P0(텐션화해) | §9-3 (산문only, 질문X) |
+| 14 요소 일회성 | 커버(코어) | §8-3 재등장 |
+| 15 세계관 규칙 없음 | 🆕 P1 | 후속 |
+| 16 결말 만족감 약함 | 🆕 P0(텐션화해) | §9-5 (회고X 행동O) |
+| top-4 | 대체로 커버 | #3 "감정"만 질문차원서 제외(산문으로) |
