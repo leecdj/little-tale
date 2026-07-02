@@ -16,8 +16,9 @@ export function buildStructureBlock(input: {
   openingPatternsResolved: string[];
   closingPatternsResolved: string[];
   characterNameSubjective: string; // nameJosa.iGa
+  v2?: boolean;
 }): string {
-  const { level, theme, openingPatternsResolved, closingPatternsResolved, characterNameSubjective } = input;
+  const { level, theme, openingPatternsResolved, closingPatternsResolved, characterNameSubjective, v2 } = input;
   const themeInfo = THEME_CONFIG[theme] || THEME_CONFIG.adventure;
 
   return `${'═'.repeat(60)}
@@ -69,5 +70,10 @@ ${themeInfo.hookPatterns.map(p => `  - "${p}"`).join('\n')}
 ${themeInfo.lessonByAction}
 
 - ❌ 절대 금지: "용기가 중요하다는 것을 배웠어요" (직접 서술/설교)
-- ✅ 권장: "${characterNameSubjective} 떨리는 손으로 한 발 내디뎠어요" (행동으로 보여주기)`;
+- ✅ 권장: "${characterNameSubjective} 떨리는 손으로 한 발 내디뎠어요" (행동으로 보여주기)${v2 ? `
+
+${'─'.repeat(60)}
+## 테마 관통 + 결말 여운 (v2 — 반드시)
+- **매 페이지가 이 테마(${theme})를 사건·행동으로 드러내야** 한다 (배경으로만 두거나 딴 세계로 새면 실패).
+- **결말(pp.18-20)**: 첫 페이지를 되울리되(circle-back) 의미가 자란 채로. 교훈 진술이 아니라 ${characterNameSubjective} 마지막 행동·장면으로 마무리하고, 조용한 여운을 남겨라.` : ''}`;
 }

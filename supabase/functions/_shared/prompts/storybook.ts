@@ -156,6 +156,7 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
       openingPatternsResolved,
       closingPatternsResolved,
       characterNameSubjective: nameJosa.iGa,
+      v2: storyGenV2,
     }),
     buildAbilityArcRulesBlock({ character }),
     buildStoryBibleSection({ storyBible, character }),
