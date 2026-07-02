@@ -113,3 +113,48 @@ export function classifyQuestionForm(questionText: string): FormId {
 export function formToBinaryHintType(id: FormId): "direction" | "answer" {
   return QUESTION_FORMS.find((f) => f.id === id)?.binary ?? "answer";
 }
+
+// phase별 선호 형식 (CROWD 감각·발견[A/B]·E/F 행동 존중, 회고 없음)
+const PHASE_PREF: Record<string, FormId[]> = {
+  A: ["sense", "place", "person", "thing"],
+  B: ["sense", "person", "thing", "place"],
+  C: ["thing", "event", "sense", "choice"],
+  D: ["event", "choice", "action", "imagine"],
+  E: ["action", "choice", "speech", "reason"],
+  F: ["action", "speech", "choice", "thought"],
+};
+
+function allowedForms(level: FormLevel): FormId[] {
+  return QUESTION_FORMS.filter((f) => f.levels.includes(level)).map((f) => f.id);
+}
+
+/**
+ * 이번 턴 질문 형식을 결정론 선택 — phase 선호목록 중 직전 2턴 형식을 제외한 첫 항목.
+ * 선호가 다 최근이면 레벨허용 전체에서 직전1만 회피. 연속 같은 형식 구조적으로 회피.
+ */
+export function pickNextQuestionForm(phase: string, level: FormLevel, recentForms: FormId[]): FormId {
+  const recent = new Set(recentForms.slice(-2));
+  const allow = new Set(allowedForms(level));
+  const pref = (PHASE_PREF[phase] ?? PHASE_PREF["C"]).filter((f) => allow.has(f));
+  const fresh = pref.find((f) => !recent.has(f));
+  if (fresh) return fresh;
+  const last = recentForms[recentForms.length - 1];
+  return (
+    allowedForms(level).find((f) => f !== last && (PHASE_PREF[phase] ?? []).includes(f)) ??
+    allowedForms(level).find((f) => f !== last) ??
+    pref[0] ??
+    "event"
+  );
+}
+
+export function formFallback(id: FormId, level: FormLevel): [string, string] {
+  const f = QUESTION_FORMS.find((x) => x.id === id);
+  return (f?.fallback[level] ?? f?.fallback["sprout"] ?? f?.fallback["strong"] ??
+    ["그때 무언가 나타났어", "작은 일이 생겼어"]) as [string, string];
+}
+export function formHintTemplate(id: FormId): string {
+  return QUESTION_FORMS.find((f) => f.id === id)?.hintTemplate ?? "";
+}
+export function formLabel(id: FormId): string {
+  return QUESTION_FORMS.find((f) => f.id === id)?.label ?? "";
+}
