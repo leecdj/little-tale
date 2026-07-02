@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   checkCausality, checkUtilization, checkOverRepetition, checkThematicDrift,
-  checkEndingDiversity, checkPageRole, validatePagesV2, type V2Page,
+  checkEndingDiversity, checkPageRole, validatePagesV2, v2IssueCountByPage, type V2Page,
 } from "./v2Validators.ts";
 
 const P = (n: number, t: string, role?: string): V2Page => ({ pageNumber: n, storyText: t, pageRole: role as never });
@@ -41,6 +41,21 @@ test("checkThematicDrift: family에 판타지어 fail, magic은 통과", () => {
   const r = checkThematicDrift(pages, "family");
   assert.ok(r && r.pages.includes(1));
   assert.equal(checkThematicDrift(pages, "magic"), null); // light/full 정책
+});
+
+test("checkThematicDrift: 아이가 고른 판타지(요정/마법)는 드리프트 제외", () => {
+  const pages = [P(1, "요정이 마법의 꽃을 주었어요.")];
+  assert.ok(checkThematicDrift(pages, "family")); // childElements 없으면 flag
+  assert.equal(checkThematicDrift(pages, "family", ["요정", "마법의 꽃"]), null); // 아이가 고름 → 통과
+  // 아이가 안 고른 판타지는 여전히 flag
+  assert.ok(checkThematicDrift([P(1, "인어가 나타났어요.")], "family", ["요정"]));
+});
+
+test("v2IssueCountByPage: 페이지 귀속 이슈만 집계(전역 이슈 제외)", () => {
+  const pages = [P(1, "별이가 갔어요. 놀았어요. 잤어요.")]; // 인과X + 종결 3연속
+  const counts = v2IssueCountByPage(pages, { childElements: ["풍선"], theme: "family", level: "sprout" });
+  assert.ok((counts.get(1) ?? 0) >= 2); // causality + endingDiversity가 p1 귀속
+  // utilization(풍선 빠짐)은 pages:[] 전역이라 집계 안 됨
 });
 
 test("checkEndingDiversity: 3연속 동일 종결 fail", () => {

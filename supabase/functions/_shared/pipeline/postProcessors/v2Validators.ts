@@ -12,7 +12,7 @@ export interface V2Issue { check: string; pages: number[]; message: string }
 
 // 인과 신호어. "바람에"는 인과 관용구 "~는 바람에"만 (봄바람에/신바람에 false-positive 배제).
 const CAUSAL_RE = /(그래서|때문|그러자|덕분|하니까|하자|는 바람에|그러곤)/;
-const FANTASY_RE = /(마법|요정|인어|주문|마녀|유니콘|드래곤)/;
+const FANTASY_TOKENS = ["마법", "요정", "인어", "주문", "마녀", "유니콘", "드래곤"];
 
 /** #4 인과: causal 신호어가 있는 페이지 비율. 임계 미만이면 나열(and-then)로 판정. */
 export function checkCausality(pages: V2Page[], minRatio = 0.5): V2Issue | null {
@@ -45,13 +45,18 @@ export function checkOverRepetition(pages: V2Page[], childElements: string[], ma
   return { check: "overRepetition", pages: [], message: `요소 과반복 — ${over.join(", ")}. 다양하게 분산하라` };
 }
 
-/** #6 테마 드리프트: none 정책 테마인데 판타지어 등장. */
-export function checkThematicDrift(pages: V2Page[], theme: string): V2Issue | null {
+/** #6 테마 드리프트: none 정책 테마인데 판타지어 등장. 단 아이가 직접 고른 판타지 요소는 제외. */
+export function checkThematicDrift(pages: V2Page[], theme: string, childElements: string[] = []): V2Issue | null {
   const policy = THEME_PALETTE[theme]?.fantasy;
   if (policy !== "none") return null;
-  const drifted = pages.filter((p) => FANTASY_RE.test(p.storyText || "")).map((p) => p.pageNumber);
+  // 아이가 답으로 고른 판타지(요정/마법 등)는 드리프트 아님 — childElements에 있으면 허용.
+  const allowed = new Set(FANTASY_TOKENS.filter((t) => (childElements ?? []).some((c) => c.includes(t))));
+  const drifted = pages.filter((p) => {
+    const text = p.storyText || "";
+    return FANTASY_TOKENS.some((t) => !allowed.has(t) && text.includes(t));
+  }).map((p) => p.pageNumber);
   if (drifted.length === 0) return null;
-  return { check: "thematicDrift", pages: drifted, message: `${theme} 테마에 판타지(마법/요정/인어) 도입 — 현실 소재로 바꿔라` };
+  return { check: "thematicDrift", pages: drifted, message: `${theme} 테마에 아이가 안 고른 판타지 도입 — 현실 소재로 바꿔라` };
 }
 
 // 종결어미 프록시 = 마지막 2음절("~어요"/"~았지"). 3음절은 어간까지 잡혀 동일 어미를 다르게 봄.
@@ -93,8 +98,24 @@ export function validatePagesV2(
     checkEndingDiversity(pages),
     checkOverRepetition(pages, childElements),
     checkUtilization(pages, childElements),
-    checkThematicDrift(pages, theme),
+    checkThematicDrift(pages, theme, childElements),
   ];
   const strongOnly = level === "strong" ? [checkPageRole(pages, level)] : [];
   return [...base, ...strongOnly].filter((x): x is V2Issue => x !== null);
+}
+
+/**
+ * 페이지별 v2 이슈 개수 (page 귀속 가능한 검증만: causality/thematicDrift/endingDiversity/pageRole).
+ * repair merge-gate가 "이 페이지 재작성이 v2 이슈를 해소했나"를 점수로 크레딧하기 위함 —
+ * 기존 5-검증 점수엔 인과·테마가 없어 인과 개선이 버려지던 구멍을 메운다.
+ */
+export function v2IssueCountByPage(
+  pages: V2Page[],
+  ctx: { childElements: string[]; theme: string; level: "sprout" | "strong" },
+): Map<number, number> {
+  const map = new Map<number, number>();
+  for (const iss of validatePagesV2(pages, ctx)) {
+    for (const pn of iss.pages) map.set(pn, (map.get(pn) ?? 0) + 1); // pages:[] 전역이슈는 자동 제외
+  }
+  return map;
 }
