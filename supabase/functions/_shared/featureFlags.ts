@@ -7,11 +7,23 @@ type EnvLike = { get(key: string): string | undefined };
 
 const TRUTHY = new Set(["on", "true", "1"]);
 
-export function isDialogueEnrichmentEnabled(env?: EnvLike): boolean {
+function readFlag(env: EnvLike | undefined, key: string): boolean {
   const src: EnvLike =
     env ??
     (globalThis as unknown as { Deno?: { env: EnvLike } }).Deno?.env ??
     { get: () => undefined };
-  const raw = (src.get("DIALOGUE_ENRICHMENT") ?? "").trim().toLowerCase();
+  const raw = (src.get(key) ?? "").trim().toLowerCase();
   return TRUTHY.has(raw);
+}
+
+export function isDialogueEnrichmentEnabled(env?: EnvLike): boolean {
+  return readFlag(env, "DIALOGUE_ENRICHMENT");
+}
+
+/**
+ * 동화책 생성 재설계 v2 토글. OFF = 현 파이프라인과 byte-동일(tool schema/프롬프트 flag 분기).
+ * 유료 콘텐츠(본편 생성)라 안전 롤아웃 필수. env STORY_GEN_V2=on 으로 켠다.
+ */
+export function isStoryGenV2Enabled(env?: EnvLike): boolean {
+  return readFlag(env, "STORY_GEN_V2");
 }
