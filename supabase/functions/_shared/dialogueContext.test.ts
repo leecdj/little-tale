@@ -56,6 +56,8 @@ test("narrative quality: 문장패턴 다양성 + 감정 행동화 + 확장", ()
   assert.match(g, /감정|놀람|용기|걱정|행동으로|보여/, "감정 행동화#13");
   assert.match(g, /확장|키워|이어|부풀/, "아이디어 확장#11");
   assert.match(g, /칭찬.*금지|하드코딩 칭찬/, "하드코딩 칭찬을 금지하도록 명시(서사확장으로)");
+  assert.match(g, /질문 형태|행동·선택·발견/, "질문 다양성 지시(#1 반복 완화)");
+  assert.match(g, /무슨 생각/, "내면·생각 질문 지양 명시");
 });
 test("narrative quality: 마지막 질문 아니면 결말 지시 없음", () => {
   const g = buildNarrativeQualityGuide("sprout", { isLastQuestion: false });
