@@ -14,13 +14,21 @@ export interface V2Issue { check: string; pages: number[]; message: string }
 const CAUSAL_RE = /(그래서|때문|그러자|덕분|하니까|하자|는 바람에|그러곤)/;
 const FANTASY_TOKENS = ["마법", "요정", "인어", "주문", "마녀", "유니콘", "드래곤"];
 
-/** #4 인과: causal 신호어가 있는 페이지 비율. 임계 미만이면 나열(and-then)로 판정. */
-export function checkCausality(pages: V2Page[], minRatio = 0.5): V2Issue | null {
+/** #4 인과: causal 신호어가 있는 페이지 비율. 임계 미만이면 나열(and-then)로 판정.
+ *  + 한 연결어('그래서') 과반복 가드(Goodhart 방지: repair가 그래서만 도배하던 문제). */
+export function checkCausality(pages: V2Page[], minRatio = 0.5, maxSameRatio = 0.4): V2Issue | null {
   if (pages.length === 0) return null;
   const causal = pages.filter((p) => CAUSAL_RE.test(p.storyText || ""));
-  if (causal.length / pages.length >= minRatio) return null;
-  const fails = pages.filter((p) => !CAUSAL_RE.test(p.storyText || "")).map((p) => p.pageNumber);
-  return { check: "causality", pages: fails, message: `인과 신호어(그래서/때문에)가 ${causal.length}/${pages.length}뿐 — 페이지를 "앞 페이지의 결과로" 이어라(나열 X)` };
+  if (causal.length / pages.length < minRatio) {
+    const fails = pages.filter((p) => !CAUSAL_RE.test(p.storyText || "")).map((p) => p.pageNumber);
+    return { check: "causality", pages: fails, message: `인과 신호어(그래서/때문에)가 ${causal.length}/${pages.length}뿐 — 페이지를 "앞 페이지의 결과로" 이어라(나열 X)` };
+  }
+  // 인과어 단조: '그래서'가 페이지의 40% 초과 반복이면 다양화 요구.
+  const geu = pages.filter((p) => /그래서/.test(p.storyText || ""));
+  if (geu.length / pages.length > maxSameRatio) {
+    return { check: "causalityMonotone", pages: geu.map((p) => p.pageNumber), message: `'그래서'가 ${geu.length}/${pages.length}p 과반복 — 때문에/덕분에/그러자/~어서로 다양하게(같은 연결어 도배 금지)` };
+  }
+  return null;
 }
 
 /** 활용률: childElements 중 페이지에 등장한 비율. 임계 미만이면 fail. */

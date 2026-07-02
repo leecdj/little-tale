@@ -11,15 +11,24 @@ test("checkCausality: 나열이면 fail, 인과 충분하면 pass", () => {
   const nation = [P(1, "별이가 갔어요."), P(2, "별이가 놀았어요."), P(3, "별이가 잤어요.")];
   const r = checkCausality(nation);
   assert.ok(r && r.check === "causality");
-  const causal = [P(1, "비가 왔어요. 그래서 우산을 폈어요."), P(2, "우산이 없어서 뛰었어요.")];
-  assert.equal(checkCausality(causal), null);
+  const causal = [P(1, "비가 왔어요. 그래서 우산을 폈어요."), P(2, "우산이 없어서 뛰었어요."), P(3, "덕분에 안 늦었어요.")];
+  assert.equal(checkCausality(causal), null); // 인과 2/3, 그래서 1/3(미과반)
 });
 
 test("checkCausality: '봄바람에' 같은 기상어는 인과로 오인 안 함(는 바람에만)", () => {
   const weather = [P(1, "봄바람에 꽃이 피었어요."), P(2, "신바람에 춤췄어요.")];
   assert.ok(checkCausality(weather)); // 둘 다 인과 아님 → fail
-  const real = [P(1, "늦잠을 자는 바람에 지각했어요."), P(2, "그래서 뛰었어요.")];
-  assert.equal(checkCausality(real), null); // "는 바람에" + "그래서" = 인과
+  const real = [P(1, "늦잠을 자는 바람에 지각했어요."), P(2, "때문에 뛰었어요.")];
+  assert.equal(checkCausality(real), null); // "는 바람에" + "때문에" = 인과, 그래서 미과반
+});
+
+test("checkCausality: '그래서' 과반복(Goodhart) 잡음", () => {
+  const stuffed = [1, 2, 3, 4, 5].map((n) => P(n, "그래서 별이가 갔어요.")); // 5/5 그래서
+  const r = checkCausality(stuffed);
+  assert.ok(r && r.check === "causalityMonotone");
+  // 다양한 연결어면 통과: 그래서 1 + 때문에 1 + 덕분에 1 → 인과 충분 + 그래서 미과반
+  const varied = [P(1, "비가 와서 젖었어요. 그래서 뛰었어요."), P(2, "우산 덕분에 안 젖었어요."), P(3, "늦어서 서둘렀기 때문에 힘들었어요.")];
+  assert.equal(checkCausality(varied), null);
 });
 
 test("checkUtilization: 아이 요소 대부분 빠지면 fail", () => {
