@@ -58,6 +58,7 @@
 - [ ] **Strong "이야"→"이야기" 오변환** (Korean tokenization). prompt 방어만 있음, 재현 시 재진단.
 - [ ] **hint 후속**: `guessHintTypeFromTarget` regex가 창작질문 미스(answer 폴백), 가정형 hintType 분류, maxChars 상향(UI 버튼폭 확인 후).
 - [ ] **cleanup**: `.backups/`, edge function `any` 4곳(Gemini 파싱, 재배포 위험으로 보류), `docs/sync-claude-md`·`feat/sprint-3-image-pipeline` 미머지 브랜치 정리.
+- [ ] **hint-theme-v2 후속(경미)**: ① `questionForms.ts` `formToBinaryHintType` 미사용 export(향후 브릿지용, 테스트만) — 필요없으면 제거 ② `reason` 형식 sprout 폴백이 strong 문장 사용(경계선) — 6테마 프로브 실측 후 sprout 전용 폴백 추가 판단. `[코드확인]` `2026-07-02-hint-theme-v2.md`.
 - [ ] **design-reviewer 브랜치 머지** (`chore/design-reviewer-agent`, `.claude/` 파일이라 배포영향 0).
 
 ### UI 파운데이션 후속 (2026-07-01, reviewer PASS 시 기록)
