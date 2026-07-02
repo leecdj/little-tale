@@ -45,6 +45,7 @@ book-gen-judge: 매 단계 후 9차원 채점 (baseline 4.2 대비 델타)
 ### C1 — 뼈대 배선 (최대 레버, orphan 수정)
 - `_shared/prompts/storybook/outlineBlock.ts`의 `buildFactPackSection`(또는 신규 `buildStorySpineSection`)에 **storySpine·childElements·protagonistPersonality 렌더 추가**. flag ON에서만(`${v2 ? ... : ''}`).
 - 렌더 내용: "이 이야기의 등뼈 — 목표: {goal} / 갈등: {conflict} / 절정: {climax} / 해소: {payoff}. 아이가 만든 씨앗(반드시 플롯을 끌 것): {childElements}. 주인공 성격: {personality}."
+- **spine 슬롯 ↔ 페이지 앵커 매핑 (설계검토)**: storySpine.climax는 자유 텍스트("가족을 다시 모음")라 위치 정보가 없다. 결정론 앵커(`storyStructure`: inciting p4 / darkest p12 / climax p15 / circle-back p19)에 **묶어서** 렌더 — "절정(p15에서 일어남): {climax}" 식. 안 하면 작가가 절정을 p15 아닌 곳에 써 pageRole(p15 강제)과 어긋남. structureBlock v2·summary가 이미 p15를 분산 지시 중 → C1은 그 앵커를 **재사용**(새 위치 발명 X, 이중진술 방지).
 - **계약형 위임** — 뼈대를 주되 문장은 작가가 씀.
 - 검증: storySpine 소비부가 이제 존재하는지 grep(orphan 해소 확인). node:test로 렌더 유닛.
 - **측정**: judge — 절정 채워짐 + 생성 편차 감소 기대.
@@ -57,20 +58,22 @@ book-gen-judge: 매 단계 후 9차원 채점 (baseline 4.2 대비 델타)
   - 씨앗은 전부 아이 것, **드라마(연결·이해관계·데드라인)는 지어냄.** 이게 "씨앗에 앵커된 테마 안의 발명".
 - **테마별 story-engine 가이드** (신규, `_shared/prompts/storybook/` 또는 `themePalette` 확장): 6테마 각각 "어떤 드라마가 맞나" (family=오해·거리감→재연결, friendship=갈등·화해, adventure=미지·시련·용기, growth=실패·재도전, magic=규칙·대가, nature=발견·돌봄). → generic 대신 테마-특화 발명.
 - **입력 재배치**: 아이 답을 "mustInclude 체크리스트(제약)"에서 "story seeds(생성 재료)"로 프레이밍 이동. 위치를 브리핑 중심으로.
+- **checkUtilization(70%) ↔ 발명 정합 (설계검토)**: "씨앗발명"은 씨앗을 **밀어내는 게 아니라** 남기고(anchor) 사이를 발명 → utilization 계약과 원칙상 충돌 아님. **단** childElements가 `chat-summary-titles:168`에서 4소스(locations+objects+actions+sideCharacters) 취합이라 집합이 크면 70% 강제가 발명 여지를 압박. **결정**: utilization을 **핵심 씨앗(mustInclude 5개)** 기준으로 재타겟(전체 취합 아님) 또는 임계 완화. 정합은 judge before/after로 확인(발명↑인데 "아이 뼈대" 차원 유지되나). ← C2 구현 시 확정할 열린 값.
 - **retire**: `checkCausality`+`causalityMonotone`(v2Validators) — 인과는 이제 프롬프트+뼈대가 담당, judge가 측정. (retire = flag ON에서 미적용. OFF 무관.)
 - **측정**: judge — 인과·아크·테마관통 + padding 감소.
 
 ### C3 — 장면 레이어 + few-shot + 대사 floor
-- `groupIntoScenes(outline20, storySpine)` [신규, 순수] — 5장면 배정(sceneId/sceneGoal/location/isSceneStart/End), pageRole 앵커 정합(inciting/darkest/climax/circle-back).
+- `groupIntoScenes(outline20, storySpine)` [신규, 순수] — 5장면 배정(sceneId/sceneGoal/location/isSceneStart/End), pageRole 앵커 정합(inciting/darkest/climax/circle-back). **generate-story-pages 프롬프트 빌드 시점에 edge에서 계산**(outline20·storySpine 이미 전달됨) → **새 client 라운드트립 필드 불요**(배관 안 건드림, C1 orphan 재현 방지).
 - outline 렌더를 **장면별 그룹**으로 + "이 N페이지는 한 장면(장소=X, 목표=Y). 같은 장소·연속 감정. 마지막 페이지만 다음 장면 예고."
 - **few-shot 견본** (신규 `_shared/prompts/storybook/sceneExamplesBlock.ts`): "요약 페이지 ❌ / 장면 페이지 ✅" 3-5쌍 — 밀도(행동+감각+대사+감정)·show-don't-tell·문체 리듬을 **예시로** 가르침.
-- **대사 floor** (계약, 가벼운 floor) — 페이지당은 아니고 **책 전체 최소 대사 비율**(예: ≥40% 페이지) 미달 시 repair. 변동성 제거. (naturalness는 few-shot이 담당.)
+- **대사 안정화 (설계검토 정정 — 계약 아님, anti-zero floor)**: 대사는 "존재≠자연스러움"이라 순수 계약 아님. "40% 목표"를 repair 게이트에 넣으면 repair가 억지 대사("…라고 말했어요") 삽입 = '그래서' 도배와 동형 Goodhart. **결정**: (a) 자연스러움·분량은 **few-shot+프롬프트+judge**가 담당(주). (b) repair 게이트엔 **"거의 0(예: <10% 페이지)"인 명백 파손만** 잡는 anti-zero floor (baseline Book A=대사 1개 케이스 방어). 40% 같은 목표치 강제 X. judge "대사 자연스러움" 차원으로 감시.
 - **retire/demote**: R2 길이 휴리스틱(`pageWriter.ts:118-121`) **retire**(길이≠밀도, few-shot이 밀도 담당). `hookGenerator`·`sensoryEnricher`·`quoteInjector` **demote**(few-shot 이관, 감점 완화/제거). ⚠️ 이들은 flag-무관 always-on → **flag 게이팅 or 신중한 제거** (§7).
 - **측정**: judge — 장면성·밀도·대사·hook·문체.
 
 ### C4 — repair 컨텍스트 보강 + 계약 유지 + 정리
 - repair 프롬프트(`generate-story-pages:267-280`)에 **해당 페이지의 pageRole·sceneGoal·인접 페이지 요약** 전달 (현재 "역할 모른 채" 재작성 → 품질 상한 낮음).
 - **계약 유지(무변경)**: registerChecker · copyPasteChecker · commitment(등장) · checkUtilization · checkThematicDrift · checkPageRole.
+- **climax 범위 단일소스화 (설계검토)**: repair의 `climaxTargets`(`generate-story-pages:264`, p15-17 하드코딩)가 `storyStructure.climaxRange`(sprout 14-16 / strong 15-15)와 불일치 → sprout에서 절정 절제 규칙이 p14에 안 걸림. C4에서 `climaxRange` 단일 참조로 통일.
 - 정리: probe↔validator 정규식 불일치는 causality retire로 해소. FANTASY 토큰 단일 소스화. `pageContexts` dead 파라미터.
 - **측정**: 최종 judge + 사용자 리뷰.
 
@@ -89,8 +92,11 @@ book-gen-judge: 매 단계 후 9차원 채점 (baseline 4.2 대비 델타)
 ## 7. flag 전략 + 안전성
 
 - **모든 추가 레버(C1~C4 프롬프트/장면)는 `STORY_GEN_V2` 뒤.** OFF = 현 파이프라인 byte-동일(테스트로 보장).
-- **프록시 retire의 위험**: R2 길이·causality 등은 flag-무관 always-on. 이를 retire하려면 (a) flag로 감싸거나(OFF 유지, ON에서만 미적용) (b) 신중히 제거. **원칙: flag 게이팅** — OFF 롤백 안전을 깨지 않기 위해. (구현 plan에서 각 retire를 flag 분기로.)
-- 롤백: 문제 시 `STORY_GEN_V2` OFF → 즉시 현 상태(재배포 불요).
+- **프록시 retire의 flag 안전성 (설계검토 정정)**:
+  - `checkCausality`는 **이미 flag-게이티드**(`validatePagesV2` → `generate-story-pages` `if(storyGenV2)` 안). retire = flag ON에서만 미적용 → OFF 자동 안전.
+  - **R2 길이 휴리스틱만 always-on** (`pageWriter.ts:118-121`, `validatePages`가 `generate-story-pages:186`에서 flag 무관 호출). 단순 삭제 시 **OFF도 채점 변동 + 재배포 필요**(롤백 주장 깨짐). hook/sensory/quote도 `validatePages` 안이라 always-on.
+  - **결정**: R2 retire(+hook/sensory demote)는 `validatePages`/`pageWriter` 내부에서 **v2 파라미터로 게이팅**(OFF=기존 채점 유지, ON=미적용). `validatePages` 시그니처에 flag 추가 시 **호출부 3곳 전부 갱신** — 최초검증 `:186` · repair 재검증 `:310` · 최종 `:337`. 안 그러면 재검증과 채점 룰이 어긋나 merge-gate가 잘못된 점수로 교체.
+- 롤백: 문제 시 `STORY_GEN_V2` OFF → 즉시 현 상태(재배포 불요, 위 파라미터 게이팅 전제).
 
 ## 8. 테스트
 
