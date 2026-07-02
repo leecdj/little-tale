@@ -1802,7 +1802,7 @@ const StoryStudio = () => {
                     aria-label="이야기 갈래 힌트"
                     className={`h-11 w-11 shrink-0 rounded-xl border-border/70 ${
                       branchHintOptions.length === 2 && !branchHintsFetching
-                        ? "text-peach-foreground border-peach/50 bg-peach/15"
+                        ? "text-primary border-primary/40 bg-primary/5"
                         : ""
                     }`}
                   >
