@@ -33,8 +33,11 @@ async function post(fn, body) {
 }
 
 const CHILD_ELEMS = ["과일", "포도", "엄마", "요정", "마법", "꽃", "가족", "노래", "안아"];
-const FANTASY = /(마법|요정|인어|주문|마녀|용\b|유니콘)/;
-const CAUSAL = /(그래서|때문|그러자|덕분|하니까)/;
+// 아이가 고른 요정/마법은 드리프트 아님 → FANTASY에서 제외(인어/마녀/유니콘만 진짜 드리프트).
+const FANTASY = /(인어|주문|마녀|유니콘|드래곤)/;
+// 자연스러운 인과 포함(는 바람에/~아서/~어서/~니까/~자). '그래서' 단독 아님.
+const CAUSAL = /(그래서|때문|그러자|덕분|하니까|는 바람에|[가-힣]아서|[가-힣]어서|[가-힣]니까)/;
+const GEURAESEO = /그래서/;
 const endingOf = (s) => (s.trim().match(/([가-힣]{1,3})[.!?"']*\s*$/) || [,""])[1];
 
 function metrics(pages) {
@@ -47,7 +50,8 @@ function metrics(pages) {
   const offTheme = (all.match(FANTASY) || []).length;
   const childUse = CHILD_ELEMS.filter((e) => all.includes(e)).length;
   const causal = texts.filter((t) => CAUSAL.test(t)).length;
-  return { pages: pages.length, endingRunMax: maxRun, offTheme, childUse: `${childUse}/${CHILD_ELEMS.length}`, causalPages: causal };
+  const geuraeseo = texts.filter((t) => GEURAESEO.test(t)).length; // '그래서' 도배 감지
+  return { pages: pages.length, endingRunMax: maxRun, offTheme, childUse: `${childUse}/${CHILD_ELEMS.length}`, causalPages: causal, geuraeseoPages: geuraeseo };
 }
 
 (async () => {
