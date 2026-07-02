@@ -118,6 +118,10 @@ export interface PageContext {
   nextPageHook: boolean;
   presentCharacters: string[];
   sideCharacterIds?: string[];
+  // ── STORY_GEN_V2 (enrichOutline20이 결정론 배정, optional). ──
+  pageRole?: import("./types.ts").PageRole;
+  causalLink?: string;
+  thematicElement?: string;
 }
 
 // ─── 답변 분석 (re:feel 영향) ────────────────

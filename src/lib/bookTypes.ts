@@ -284,7 +284,27 @@ export interface FactPack {
   conflictSeed: string;
   childPreferences: { likes: string[]; dislikes: string[] };
   mustInclude: string[];
+  // ── STORY_GEN_V2 (프론트→generate-story-pages 재전송 시 유실 방지). ──
+  storySpine?: StorySpine;
+  protagonistPersonality?: string;
+  childElements?: string[];
 }
+
+/** STORY_GEN_V2 — edge `_shared/types.ts`와 미러. */
+export interface StorySpine {
+  goal: string;
+  setup: string;
+  incitingIncident: string;
+  conflict: string;
+  attempts: string[];
+  climax: string;
+  payoff: string;
+  coda: string;
+}
+
+export type PageRole =
+  | 'exposition' | 'inciting' | 'rising' | 'attempt' | 'setback'
+  | 'darkest' | 'climax' | 'falling' | 'resolution' | 'coda';
 
 export interface PageOutline {
   page: number;
@@ -296,6 +316,10 @@ export interface PageOutline {
   tensionLevel?: number;
   visualMood?: 'setup' | 'rising' | 'climax' | 'resolution';
   nextPageHook?: boolean;
+  pageRole?: PageRole;
+  causalLink?: string;
+  foreshadowing?: { hint: string; payoffPage: number };
+  thematicElement?: string;
 }
 
 export interface ConsistencyChecks {
