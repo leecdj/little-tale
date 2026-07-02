@@ -10,6 +10,7 @@ import {
   type SummaryPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
+import { isStoryGenV2Enabled } from "../_shared/featureFlags.ts";
 import {
   chatSummaryTitlesBodySchema,
   jsonBadRequest,
@@ -60,12 +61,16 @@ serve(async (req) => {
     const spec = LEVEL_SPECS[storyLevel as WriterLevel] || LEVEL_SPECS.sprout;
 
     // Build prompt context
+    // STORY_GEN_V2 flag (OFF=현 파이프라인 byte-동일)
+    const storyGenV2 = isStoryGenV2Enabled();
+
     const promptContext: SummaryPromptContext = {
       character: character as MainCharacter,
       level: storyLevel as WriterLevel,
       theme: (theme as StoryTheme) || 'adventure',
       language: (bookLanguage as BookLanguage) || 'ko',
-      allAnswers
+      allAnswers,
+      storyGenV2,
     };
 
     // Build Story Bible
@@ -102,8 +107,8 @@ serve(async (req) => {
     // Build system prompt using the module
     const systemPrompt = buildSummarySystemPrompt(promptContext);
 
-    // Get tool definition
-    const toolDefinition = getSummaryToolDefinition((bookLanguage as BookLanguage) || 'ko');
+    // Get tool definition (v2면 storySpine·pageRole 등 스키마 확장)
+    const toolDefinition = getSummaryToolDefinition((bookLanguage as BookLanguage) || 'ko', storyGenV2);
 
     console.log(`Using ${spec.label} (${spec.age}) level specs`);
 

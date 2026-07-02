@@ -78,10 +78,12 @@ export interface SummaryPromptContext {
   theme: StoryTheme;
   language: BookLanguage;
   allAnswers: Array<{ question: string; answer: string }>;
+  /** STORY_GEN_V2. true면 storySpine 슬롯 배정 + outline 신규필드 지시. 기본 false=byte-동일. */
+  storyGenV2?: boolean;
 }
 
 export function buildSummarySystemPrompt(context: SummaryPromptContext): string {
-  const { character, level, theme, language, allAnswers } = context;
+  const { character, level, theme, language, allAnswers, storyGenV2 } = context;
   
   const spec = LEVEL_SPECS[level];
   const themeInfo = THEME_CONFIG[theme] || THEME_CONFIG.adventure;
@@ -299,17 +301,24 @@ Use the create_enhanced_summary function to return structured JSON.
 - mustInclude items MUST be specific child responses, not generic ideas
 - conflictSeed must match age level (${level})
 - If ability exists, pp.17 MUST show ability solving the problem
-- All content must be child-safe (no scary/violent)`;
+- All content must be child-safe (no scary/violent)${storyGenV2 ? `
+
+## STORY_GEN_V2 — 아이입력=뼈대 (반드시)
+- **먼저 factPack.storySpine을 채워라(outline20보다 먼저)**: 아이 답 중 무엇이 goal/conflict/climax/payoff인지 배정. 아이 원어(명사·아이디어)를 보존해라.
+- **childElements**에 아이가 만든 요소를 전부 넣어라(장소/사물/인물/행동) — 이게 이야기의 뼈대다.
+- **outline20 각 페이지**: pageRole(역할)·causalLink("앞 페이지의 결과로")·thematicElement(테마 발현)를 채워라.
+- **아크 앵커**: 클라이맥스=p15, 가장 어두운 순간=p12, 인사이팅=p3-4, circle-back 결말=p19.
+- 사건은 우연이 아니라 **인과(because-of-that)**로 이어라. 테마(${theme})가 매 페이지에 사건·행동으로 드러나게(배경으로만 두지 마라).` : ''}`;
 }
 
 // ====================================================================
 // 📋 FUNCTION TOOL DEFINITION
 // ====================================================================
 
-export function getSummaryToolDefinition(language: BookLanguage) {
+export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
   const langInfo = LANGUAGE_CONFIG[language] || LANGUAGE_CONFIG.ko;
-  
-  return {
+
+  const def = {
     type: "function" as const,
     function: {
       name: "create_enhanced_summary",
@@ -443,4 +452,43 @@ export function getSummaryToolDefinition(language: BookLanguage) {
       }
     }
   };
+
+  // STORY_GEN_V2: 아이입력=뼈대 필드를 스키마에 주입(additionalProperties:false라 명시 필수).
+  // v2=false면 위 리터럴 그대로 반환 → OFF byte-동일.
+  if (v2) {
+    const fp = def.function.parameters.properties.factPack.properties as Record<string, unknown>;
+    fp.storySpine = {
+      type: "object",
+      description: "아이 답을 역할 태깅한 이야기 뼈대. outline20보다 먼저 채워라(뼈대 먼저).",
+      properties: {
+        goal: { type: "string", description: "주인공이 원하는 것 (Act1 선언)" },
+        setup: { type: "string" },
+        incitingIncident: { type: "string" },
+        conflict: { type: "string", description: "극복할 것 (want↔need)" },
+        attempts: { type: "array", items: { type: "string" }, description: "Rule of Three (튼튼3/새싹2)" },
+        climax: { type: "string", description: "주인공이 직접 해결" },
+        payoff: { type: "string", description: "goal 회수" },
+        coda: { type: "string" },
+      },
+      required: ["goal", "conflict", "climax", "payoff"],
+    };
+    fp.protagonistPersonality = { type: "string", description: "주인공 성격 — 페이지마다 행동으로 드러냄" };
+    fp.childElements = { type: "array", items: { type: "string" }, description: "아이가 만든 전체 요소(장소/사물/인물/행동) — 활용률용" };
+
+    const oi = def.function.parameters.properties.outline20.items.properties as Record<string, unknown>;
+    oi.pageRole = {
+      type: "string",
+      enum: ["exposition", "inciting", "rising", "attempt", "setback", "darkest", "climax", "falling", "resolution", "coda"],
+      description: "이 페이지의 dramatic 역할",
+    };
+    oi.causalLink = { type: "string", description: "앞 페이지의 결과로 이 페이지가 벌어짐 (because-of-that)" };
+    oi.foreshadowing = {
+      type: "object",
+      description: "복선: 이 페이지에서 심고, payoffPage에서 회수 (튼튼)",
+      properties: { hint: { type: "string" }, payoffPage: { type: "number" } },
+    };
+    oi.thematicElement = { type: "string", description: "이 페이지의 테마 발현 (배경 아니라 사건으로)" };
+  }
+
+  return def;
 }
