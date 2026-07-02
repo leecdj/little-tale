@@ -70,10 +70,15 @@ PageOutline += {
 ```
 
 ## 6. §3 아크 배치 (`outlineComposer.ts`)
-- **3막 25/50/25**: p1-5 도입(Act1) / p6-15 상승·시련(Act2) / p16-20 해결(Act3).
-- 인사이팅 인시던트 **p3-4** · 클라이맥스 **p15±1** · 가장 어두운 순간 **p12** · **Rule of Three**(attempts: 튼튼 3회/새싹 2회, 매 시도 stakes↑) · **circle-back** 결말(p19 첫 페이지 되울림, 의미 변화).
-- GOAL을 **Act1 명시 선언** → 클라이맥스에서 **주인공이 직접** 회수(want↔need). abilityArc(discovery p1-6/practice p7-14/mastery p15-17) 페이지 강제 배치.
-- `pageRole`을 위 아크에 맞춰 결정론 배정 + LLM outline이 채운 값 보정.
+**Story Spine이 1차 프레임**(8비트, §4), 3막은 비율 그룹핑일 뿐 — "3막이라 단조" 아님. 세밀도 = Story Spine 8비트 + pageRole 10종 + 고정 앵커.
+- **비율**: p1-5 도입 / p6-15 상승·시련 / p16-20 해결 (25/50/25).
+- **고정 앵커**: 인사이팅 **p3-4** · 가장 어두운 순간 **p12** · 클라이맥스 **p15±1** · **circle-back** 결말(p19 첫 페이지 되울림, 의미 변화).
+- GOAL을 **초반 명시 선언** → 클라이맥스에서 **주인공이 직접** 회수(want↔need). abilityArc(discovery p1-6/practice p7-14/mastery p15-17) 페이지 강제 배치.
+- **연령별 아크** (발달 정합):
+  - **새싹(4-6)** = **기승전결**(부드러운 전개, 큰 위기 없이 작은 곤란→해결) · attempts 2회 · 갈등 강도 낮음.
+  - **튼튼(6-8)** = **풀 아크**(갈등·도덕 성장·need 승) · attempts 3회(Rule of Three, stakes↑).
+- **기존 5막/phase A-F 매핑**(경쟁 X, 연결): Story Spine·pageRole을 기존 `arc5`·`CHAT_PHASE_INFO`(A-F)에 대응시켜 정합(spec 구현 시 매핑표 확정 — 예: Setup=A/B, Inciting=B/C, Conflict·Attempts=C/D, Climax=D, Payoff·Coda=E/F).
+- `pageRole`을 위 구조에 맞춰 결정론 배정 + LLM outline 값 보정.
 
 ## 7. §4 검증 + repair (`pageWriter.ts` + 신규 `postProcessors/`)
 신규 순수 검증함수(node:test):
@@ -94,7 +99,7 @@ PageOutline += {
 
 ## 9. §6 테마 관통 + §7 문체·감정 + §8 연령
 - **테마 관통**: `themePalette.ts`(hint-theme-v2 신설) 재사용 — 페이지별 thematicElement가 테마 소재에서, want↔need 축. `validateThematicCoherence`로 드리프트 차단.
-- **문체·감정**(리서치③): show-don't-tell 유지 + **절정·결말 1회 earned 정서봉인 허용**(강아지똥 "사랑이 가득"류 — 감각·행동 0인데 telling만 = 가중 감점). 명작 벤치마크(달님안녕·구름빵·강아지똥).
+- **문체·감정**(리서치③): show-don't-tell **엄격 유지 — 전 페이지 telling 금지, 예외 없음**(순수함수로 "earned" 판정 불가 + LLM 남용 위험 → over-tell보다 under-tell). 감동은 **행동·감각으로 보여주는 강한 마지막 장면**으로. "벌었나"의 정서 품질 판정은 파킹한 full-book judge 몫. 명작 벤치마크(달님안녕·구름빵·강아지똥)는 *기법*(문장·리듬·묘사) 참고용.
 - **연령**: 새싹(4-6)=단순 인과·짧은 문장·의성어·경험 내 비유·2시도 / 튼튼(6-8)=도덕 성장·긴 시적 문장·은유·3시도.
 
 ## 10. 안전
@@ -120,6 +125,6 @@ PageOutline += {
 ## 13. 리스크 / design-reviewer 대상
 - **PageOutline/factPack 스키마 변경 = 파이프라인 관통** — storyAnalyzer·summary·outlineComposer·commitmentRegistry·generate-story-pages·pipelineTypes 동시. one-way door(단 optional 필드+flag라 롤백 저렴). blast radius 검토.
 - **검증 비용/지연** — 신규 검증 다수 + repair 추가 콜(유료 경로 지연). 실패 시에만 repair.
-- **earned-telling 예외 주관성** — 순수함수로 "벌었나" 판정 어려움 → 보수적 규칙 + full-book judge 파킹.
+- **정서 품질(의미 천장)** — show-don't-tell을 엄격히 지켜도 "감동적인가/상상 여지 있나"는 순수함수로 못 잡음 → full-book LLM-judge(파킹) 몫. 이 재설계는 *구조·인과·활용·문체*까지, 정서 천장은 후속.
 - **storyAnalyzer 슬롯 배정 실패** — 폴백(degraded) 안전망.
 - **Phase A ↔ Phase B 프롬프트 정합** — A가 문체, B가 구조라 충돌 적으나 확인.
