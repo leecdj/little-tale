@@ -37,8 +37,9 @@
   → 20p
 ```
 
-## 4. §1 factPack 확장 (`storyAnalyzer.ts` + `summary.ts`)
-아이 답을 **Story Spine 슬롯으로 역할 태깅**(현 flat 리스트 → 구조):
+## 4. §1 factPack 확장 (`summary.ts` create_enhanced_summary + `storyAnalyzer.ts`)
+⚠️ **storySpine은 `factPack`에 넣는다** (검증: `StoryAnalysis` 산출물은 본편 프롬프트에 미도달 — 로깅만, 프론트는 factPack/outline20/storyBible만 읽음). 역할분담: **storyAnalyzer(선행 분석콜)=raw 재료 추출 → create_enhanced_summary(메인콜)=Story Spine 슬롯 배정** (goal/conflict/climax가 outline 배치와 같은 LLM 판단서 나와야 정합 — p14/p15 분열 재발 방지). storySpine을 outline20보다 **먼저** 채우도록 프롬프트 순서 강제(뼈대 먼저).
+아이 답을 **Story Spine 슬롯으로 역할 태깅**(현 flat → 구조):
 ```
 factPack += {
   storySpine: {
@@ -55,11 +56,12 @@ factPack += {
   childElements: string[],          // mustInclude 5개 → 전체 아이 요소(활용률 registry)
 }
 ```
-- storyAnalyzer LLM 프롬프트가 아이 답에서 위 슬롯을 채움(어떤 답이 goal/conflict/payoff인지 배정). 실패 시 폴백(기존 mustInclude/conflictSeed 유지 = degraded, flag OFF와 동일).
+- **tool schema flag 분기 (급소)**: `create_enhanced_summary` schema는 `additionalProperties:false`(summary.ts:442)라 필드 추가 없이는 LLM이 못 뱉음. 그런데 상시 추가하면 OFF에서도 스키마가 바뀜 → **byte-동일 위해 tool schema/시스템 프롬프트를 flag 분기**(`isStoryGenV2Enabled ? v2Schema : 현재`). `getSummaryToolDefinition`·`buildSummarySystemPrompt` + `create_storybook`(toolDefinition.ts:75)·`buildStorybookSystemPrompt`에 flag 인자 관통. "optional 필드 추가"만으론 OFF byte-동일 불가.
+- 실패 시 폴백(기존 mustInclude/conflictSeed = degraded, flag OFF 경로와 동일).
 - **아이 원어 보존**: 슬롯·childElements에 아이 명사·아이디어 원본 최소 1회 보존(동의어 바꿔치기 차단 = 소유감).
 
-## 5. §2 PageOutline 스키마 확장 (`pipelineTypes.ts`)
-각 페이지가 뼈대·역할·인과·테마를 담게(신규 필드, **optional로 추가** → flag OFF·기존 책 안전):
+## 5. §2 PageOutline 스키마 확장 (`_shared/types.ts` + 클라 `src/lib/bookTypes.ts`)
+⚠️ **정정: `PageOutline`/`FactPack`은 `_shared/types.ts`(:221,:188)에 정의**(pipelineTypes.ts엔 PageContext·StoryAnalysis만). **클라 미러 `src/lib/bookTypes.ts`(:263,289)도 동시 수정**(factPack이 프론트→generate-story-pages 재전송, 안 바꾸면 필드 유실). 신규 필드 **optional** + tool schema flag 분기(§4)로 OFF 안전:
 ```
 PageOutline += {
   pageRole: 'exposition'|'inciting'|'rising'|'attempt'|'setback'|'darkest'|'climax'|'falling'|'resolution'|'coda',
@@ -77,19 +79,27 @@ PageOutline += {
 - **연령별 아크** (발달 정합):
   - **새싹(4-6)** = **기승전결**(부드러운 전개, 큰 위기 없이 작은 곤란→해결) · attempts 2회 · 갈등 강도 낮음.
   - **튼튼(6-8)** = **풀 아크**(갈등·도덕 성장·need 승) · attempts 3회(Rule of Three, stakes↑).
-- **기존 5막/phase A-F 매핑**(경쟁 X, 연결): Story Spine·pageRole을 기존 `arc5`·`CHAT_PHASE_INFO`(A-F)에 대응시켜 정합(spec 구현 시 매핑표 확정 — 예: Setup=A/B, Inciting=B/C, Conflict·Attempts=C/D, Climax=D, Payoff·Coda=E/F).
-- `pageRole`을 위 구조에 맞춰 결정론 배정 + LLM outline 값 보정.
+- ⚠️ **climax 단일상수 lock (급소)**: 현 코드가 클라이맥스를 **p14**(arc5 tension `[10,9,8,7]`@p14, 6테마 constants.ts + summary.ts:216)와 **p15-17**(abilityArc mastery, types.ts:136)로 **3중 분열** — "클라이맥스 없음"의 숨은 원인. **`CLIMAX_PAGE=15` 단일 상수** 신설 → arc5 tension·summary 곡선·emotionToTension·validatePageRole이 **전부 이 상수 참조**(안 그러면 재분열). p15=정론(연구 75% + abilityArc 정합). **Sprout는 climax 검증 p14-16 범위**(절정 음미, craft 근거).
+- **매핑표 (구현 전 lock)**: Story Spine 8비트 ↔ pageRole ↔ arc5 act ↔ phase A-F ↔ 앵커페이지 ↔ tensionTarget 를 spec 부록에 표로 확정(예: Setup=A/B/exposition, Inciting=B/C@p3-4, Conflict·Attempts=C/D, Darkest@p12, Climax=D@p15, Payoff·Coda=E/F, circle-back@p19). arc5/CHAT_PHASE와 경쟁 아니라 **정합 매핑**.
+- **nextPageHook 홀수 전환**(검증: 단일 플립북=넘김 직전=홀수가 물리적으로 옳음, 현 짝수는 인쇄 spread 논리). `hookGenerator.shouldHaveHook`(짝수→홀수)·pageWriter 감점·enrichOutline20 기본값·프롬프트 문구 — **flag ON 경로에서만 홀수**(OFF=짝수 유지, byte-동일).
+- `pageRole`을 위 구조에 결정론 배정(앵커 보장) + LLM outline 값은 *내용*(beat/causalLink 텍스트)만 채움. 충돌 시 **결정론(구조) 승**.
 
 ## 7. §4 검증 + repair (`pageWriter.ts` + 신규 `postProcessors/`)
-신규 순수 검증함수(node:test):
-- `validateCausality` — causalLink 신호어(그래서/때문에/그러자) 존재 + "직전 페이지 없어도 같을 장면" 나열 감점.
-- `validateForeshadowing` — 각 foreshadowing.hint가 payoffPage 이후 회수되나.
-- `validatePageRole` — pageRole 분포가 아크(클라이맥스 p15±1 등)와 맞나.
+신규 순수 검증함수(node:test). ⚠️ **flag ON인데 필드 미채움(예 causalLink undefined) = pass 아니라 FAIL 처리**(안 그러면 "검증 극장" — 측정만 하고 안 잡음). 프로브로 실채움 확인.
+- `validateCausality` — causalLink 신호어 존재 + "직전 페이지 없어도 같을 장면" 나열 감점.
+- `validateForeshadowing` — foreshadowing.hint가 payoffPage 이후 회수되나.
+- `validatePageRole` — pageRole 분포가 아크(`CLIMAX_PAGE` 등 앵커)와 맞나.
 - `validateThematicCoherence` — thematicElement 존재 + themePalette 소재 정합(드리프트 0).
-- `measureDetailUtilization` — childElements 중 페이지에 등장한 %(임계 미달 시 repair).
-- `endingDiversityChecker` — 최대 연속 동일 종결어미 run·종류 수(문체 반복 #13).
-- `emotionContinuityChecker` — 인접 페이지 감정 급변 flag(감정선 #8). **`pageWriter:61 void pageContexts` 해제**로 연결.
-- **repair 게이트**: 위 검증 실패 페이지 + 기존(점수<60·register·copyPaste·commitment)를 배치 repair. mergeByScore(점수 오른 경우만 교체).
+- `measureDetailUtilization` — childElements 중 페이지 등장 %(임계 미달 시 repair).
+- `endingDiversityChecker` — 최대 연속 동일 종결어미 run·종류 수(#13).
+- `emotionContinuityChecker` — 인접 페이지 감정 급변 flag(#8). **`pageWriter:61 void pageContexts` 해제**로 연결.
+
+**레벨별 검증 세트 (검증: 새싹 발달 정합 + YAGNI)**:
+- **새싹(4-6) = 4종**: `validateCausality` + `endingDiversityChecker`/결말행동 + `emotionContinuityChecker` + **`measureDetailUtilization`**(소유감=연령무관 핵심). ❗복선(foreshadowing)·복잡 pageRole(10종)은 **제외**(여러 페이지 지연 setup→payoff는 6-8세 인지 영역, PMC6681044). pageRole은 5-6종(opening/inciting/attempt/climax/resolution/coda)로 완화. (반복/Rule-of-three는 새싹에 오히려 중요 — 유지.)
+- **튼튼(6-8) = 전체 7종.**
+
+**commitmentRegistry ↔ storySpine 정합 (thrashing 방지)**: `commitmentRegistry.checkCommitments`의 **conflictResolved 로직(:53-63) 제거** → conflict/climax/payoff 해소는 **storySpine 검증이 단독 권위**(role 기반, crude 토큰매치보다 정확). commitmentRegistry는 **missingEntities(존재검사)만** 유지. ⚠️ 제거 시 `generate-story-pages:217-226` 호출부 동시 수정(commit.conflictResolved 참조 제거 — 안 하면 undefined 진동, 절대룰#2).
+- **repair 게이트**: 위 검증 실패 페이지 + 기존(점수<60·register·copyPaste·missingEntities)를 배치 repair. mergeByScore(점수 오른 경우만). **repair 타겟 페이지 상한**(과다 시 30s 초과 fail-open → 유료 품질회귀) — 상한 두고 초과분은 우선순위(앵커>기타).
 
 ## 8. §5 프롬프트 (2페이즈)
 - **Phase A** (`writingRulesBlock`·`structureBlock`·`summary.ts`, 스키마 무관):
@@ -103,11 +113,12 @@ PageOutline += {
 - **연령**: 새싹(4-6)=단순 인과·짧은 문장·의성어·경험 내 비유·2시도 / 튼튼(6-8)=도덕 성장·긴 시적 문장·은유·3시도.
 
 ## 10. 안전
-- **신규 flag `STORY_GEN_V2`** (`featureFlags.ts`에 `isStoryGenV2Enabled`): OFF=현 파이프라인 **byte-동일**(신규 필드 optional·미채움, 신규 검증·프롬프트 미적용). ON=신규. **유료 콘텐츠라 안전 롤아웃 필수.** Phase A/B 전부 flag 뒤.
-- **양 레벨**(새싹/튼튼) · `generate-story-pages`+`chat-summary-titles` **양쪽 배포**(절대룰#3).
-- gpt-4o 캐싱(절대룰#2): 프롬프트 추가는 tool 호출 구조라 별개지만, 정적/동적 경계 확인.
-- **nextPageHook 규약 통일**: 짝수(spread) vs 홀수(넘김) 충돌 → 디지털 플립북(단일 페이지) 기준 **넘김 직전**으로 통일(spec 구현 시 확정).
-- 스키마 변경 관통(storyAnalyzer→summary→outlineComposer→commitment→generate-story-pages) = **design-reviewer 필수**(one-way door·큰 blast radius).
+- **신규 flag `STORY_GEN_V2`** (`featureFlags.ts`에 `isStoryGenV2Enabled`): OFF=현 파이프라인 **byte-동일**. ⚠️ **byte-동일 메커니즘 = tool schema/시스템 프롬프트 자체를 flag 분기**(§4) — "optional 필드 추가"만으론 `additionalProperties:false` 때문에 불가. ON=신규(스키마+검증+아크+프롬프트+홀수hook). **유료 콘텐츠라 안전 롤아웃 필수.**
+- **양 레벨**(새싹/튼튼, 검증세트 분리) · `generate-story-pages`+`chat-summary-titles` **양쪽 배포**(절대룰#3).
+- gpt-4o 캐싱(절대룰#2): 이 경로는 프롬프트가 완전 동적(정적 base 캐싱 없음, story-hints/questions에만) → 캐시 회귀 위험 낮음. **신규 블록은 프롬프트 뒤에 append**(OpenAI auto-prefix 캐시 보존).
+- **nextPageHook 홀수 전환**은 flag ON에서만(OFF=짝수, byte-동일). §6 참조.
+- **OFF byte-동일 유닛은 tool schema 분기까지 커버**(flag ON/OFF의 schema 문자열 diff).
+- 스키마 변경 관통 = design-reviewer 완료(반영됨). blast radius = §13.
 
 ## 11. Flow 무결성 검증
 - **book-gen 프로브**: 별이/가족 실제 Q&A(사용자 제공)로 flag ON 재생성 → 현재본 대조. 지표: 아크(클라이맥스 존재)·인과(신호어)·테마관통(off-theme 0)·아이요소 활용률·문체(종결형 다양성)·감정선(급변 0).
@@ -122,9 +133,16 @@ PageOutline += {
 - book-gen 프로브로 별이/가족 재생성이 현재본 대비 명확 개선(실측).
 - design-reviewer + reviewer + 프로브 통과.
 
-## 13. 리스크 / design-reviewer 대상
-- **PageOutline/factPack 스키마 변경 = 파이프라인 관통** — storyAnalyzer·summary·outlineComposer·commitmentRegistry·generate-story-pages·pipelineTypes 동시. one-way door(단 optional 필드+flag라 롤백 저렴). blast radius 검토.
-- **검증 비용/지연** — 신규 검증 다수 + repair 추가 콜(유료 경로 지연). 실패 시에만 repair.
-- **정서 품질(의미 천장)** — show-don't-tell을 엄격히 지켜도 "감동적인가/상상 여지 있나"는 순수함수로 못 잡음 → full-book LLM-judge(파킹) 몫. 이 재설계는 *구조·인과·활용·문체*까지, 정서 천장은 후속.
-- **storyAnalyzer 슬롯 배정 실패** — 폴백(degraded) 안전망.
-- **Phase A ↔ Phase B 프롬프트 정합** — A가 문체, B가 구조라 충돌 적으나 확인.
+## 13. Blast radius (스키마 변경 시 동시 수정 — design-reviewer+검증 확인됨)
+**스키마·타입** (파일:라인): `_shared/types.ts`(:188 FactPack, :221 PageOutline — **진짜 소스**) · 클라 미러 `src/lib/bookTypes.ts`(:263,289) · `pipelineTypes.ts`(:110 PageContext 신규필드 반영).
+**tool schema/프롬프트 flag 분기**: `summary.ts`(getSummaryToolDefinition :442 additionalProperties, buildSummarySystemPrompt) · `storybook/toolDefinition.ts`(:75) · `storybook.ts`(buildStorybookSystemPrompt) · `storybook/outlineBlock.ts`(:22-58 신규필드 렌더 추가) · 호출부 `chat-summary-titles`·`generate-story-pages` index.
+**아크 단일상수**: `constants.ts`(:116-406 arc5 6테마 tension) + `summary.ts`(:205,216 곡선) + `outlineComposer.ts`(emotionToTension :72) → **`CLIMAX_PAGE=15` 참조로 통일**(안 하면 재분열, 절대룰#5 6테마×양레벨).
+**hook 홀수**: `hookGenerator.ts`(:31) + `pageWriter.ts`(:114) + `outlineComposer.ts`(:243) + summary 프롬프트 — flag ON만.
+**commitment 정합**: `commitmentRegistry.ts`(:53-63 conflictResolved 제거) + `generate-story-pages/index.ts`(:217-226 호출부 동시).
+**검증 연결**: `pageWriter.ts`(:61 void pageContexts 해제, :179/296 소비처).
+
+## 13.1 잔여 리스크
+- **검증 비용/지연** — repair 타겟 상한 + 앵커 우선(유료 30s fail-open 품질회귀 방지).
+- **정서 품질(의미 천장)** — 엄격 show-don't-tell도 "감동적인가"는 순수함수로 못 잡음 → full-book LLM-judge(파킹). 이 재설계는 *구조·인과·활용·문체*까지.
+- **storySpine 슬롯 배정 실패** — 폴백(degraded=기존 mustInclude/conflictSeed) 안전망.
+- **런타임 정합**(LLM이 슬롯 신뢰성 있게 채우나, 실제 repair 지연) — plan으로 판정 불가 → **별이/가족 프로브(flag ON 재생성)로 실측**.
