@@ -20,6 +20,12 @@ import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
 } from "../_shared/storyMemory.ts";
+import { isDialogueEnrichmentEnabled } from "../_shared/featureFlags.ts";
+import {
+  renderRecentAnswersForPrompt,
+  buildRecallCausalityGuide,
+  buildNarrativeQualityGuide,
+} from "../_shared/dialogueContext.ts";
 import {
   jsonBadRequest,
   responseFromZodError,
@@ -82,6 +88,9 @@ serve(async (req) => {
     const isFirstQuestion = currentQuestionNumber === 1;
     const isLastQuestion = currentQuestionNumber === totalQ;
 
+    // 대화 엔진 강화 flag (OFF=현 라이브와 byte-동일, 결제 전 무료구간이라 즉시 롤백 가능)
+    const enrichment = isDialogueEnrichmentEnabled();
+
     // Build prompt context
     const promptContext: QuestionPromptContext = {
       character: character || { name: '주인공' },
@@ -94,6 +103,7 @@ serve(async (req) => {
       storyTitle,
       isFirstQuestion,
       isLastQuestion,
+      enrichment,
     };
 
     // Sprint 3.3.1 — Prompt caching 활성화:
@@ -131,6 +141,7 @@ serve(async (req) => {
       keywords,
       answerEndingType,
       previousQuestions,
+      enrichment,
     });
     // M2(Path B) — 이야기 기억판: 질문·힌트가 *같은* 결정론 요약을 보게 해 드리프트·단조 반복 방지.
     // 동적(user) 부분에만 주입 → 정적 system base 캐시 보존.
@@ -150,9 +161,15 @@ serve(async (req) => {
     );
     // 리서치3 — 창작형 질문: 네비게이션("어디로/어떻게") 대신 열린형·만약에·궁금·감각·내면.
     const creativeGuide = buildCreativeQuestionGuide(storyLevel);
+    // 대화 엔진 강화 (flag ON): 누적 답변 원문 + 회상/인과 + 산문 품질을 동적(user)부에 주입.
+    //   질문 엔진은 기존에 직전 답만 능동 사용 → 누적 주입으로 문제4·5·#12·#13·#16 해소.
+    //   OFF면 enrichmentBlock="" → 기존 baseUserContent와 byte-동일. 정적 base 무수정=캐싱 보존.
+    const enrichmentBlock = enrichment
+      ? `${renderRecentAnswersForPrompt(previousAnswers, storyLevel)}\n\n${buildRecallCausalityGuide(storyLevel)}\n\n${buildNarrativeQualityGuide(storyLevel, { isLastQuestion })}\n\n`
+      : "";
     // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
-    const baseUserContent = `${storyMemoryBlock}\n\n${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
+    const baseUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
     let question = "";
     let lastValidationReasons: string[] = [];

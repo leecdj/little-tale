@@ -23,7 +23,9 @@
 
 ## 🟢 대화·이야기 품질 (제품 본질=몰입)
 
-- [ ] **R1 enrichment (semantic callback)** ⭐ = StoryMemory 진짜 "다음". 질문이 앞서 나온 **장소·약속을 실제 회수·콜백** → "AI가 내 이야기를 기억한다" 몰입. one-way door + 파이프라인 관통 → **design-reviewer 첫 실전 대상**. `[문서]` deferred. (StoryMemory M1~M3 토대는 done+머지: `[확인법]` `ls supabase/functions/_shared/storyMemory.ts`.)
+- [~] **R1 enrichment (semantic callback)** ⭐ = StoryMemory 진짜 "다음". 질문이 앞서 나온 **장소·약속을 실제 회수·콜백** → "AI가 내 이야기를 기억한다" 몰입. **착수됨(`feat/dialogue-engine`, 2026-07-02)** — design-reviewer가 (c) json_object 무너뜨림 → **입력 강화 메커니즘**으로 선회(edge가 previousAnswers[아이 답 원문]로 StoryMemory 결정론 빌드 → 질문·힌트 동적부 주입, 출력 무변경). 이게 R1의 **결정론 부분**을 전달. `[확인법]` `ls docs/superpowers/specs/2026-07-02-dialogue-engine-redesign-design.md`. (StoryMemory M1~M3 토대 done+머지.)
+- [ ] **구조화 엔티티 태깅 (R1 후속, 조건부)** — 아이 답을 장소/사물/인물로 **타입 분류**해 주입(현 redesign v3는 답 원문 문장만 주입, 타입 미분류). 지금 안 하는 이유 = LLM 추출(design-reviewer가 무너뜨린 json 리스크)·별도 콜(무료구간 지연)·취약 한국어 휴리스틱(2차 재패스: `extractKeywordsFromAnswer`는 엔티티 추출기 아님=길이정렬 잡음). **판단 게이트 = redesign A/B 실측**: 원문 주입만으로 문제 4·5(답 활용·인과)가 안 풀리면 경량 결정론 태깅 추가. `[문서]` 조건부 파킹(2026-07-02).
+- [ ] **대화엔진 P1 (redesign 후속)** — spec v3가 P0 밖으로 분리한 3건: ① `validateGeneratedStoryQuestion` **구조 검증**(도입어 반복=문제1, 인과 신호어≥1, Phase F 새 고유명 0) ② **coveredIntents/질문 다양성 결정론 신호** — ⚠️ 2차 재패스: 라이브 로테이션은 "권장 intent"지 "실제 소진"이 아니고 phase 경계서 전역 오프셋 어긋남 → **"실제 소진 intent를 어떻게 아나"부터 재설계** ③ **#15 세계관 규칙 일관성**(왜 가능한지). `[문서]` P0(A/B) 후. spec: `2026-07-02-dialogue-engine-redesign-design.md` §2.
 - [ ] **M4** client previousQuestions 일관화 (hints strip vs questions raw 비대칭). 질문↔힌트 미세 정합성. `[문서]` 파킹.
 - [ ] **M5 잔여** 본편 글 (인접중복·중간사건·절정펀치·6차원 일관성·Caldecott). 20p 서사 품질. `[코드확인]` R2 telling은 done(`lessonValidator.ts`), 나머지 파킹.
 - [ ] **M6** 12칸 감정 팔레트 — 장면 감정·색 일관성. `[문서]` 파킹.

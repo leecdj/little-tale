@@ -230,9 +230,11 @@ function getPeerCrowdResearchRules(
   phase: ChatPhase,
   currentQuestionNumber: number,
   totalQuestions: number,
+  enrichment = false,
 ): string {
   const isLaterHalf = isLaterHalfOfSession(currentQuestionNumber, totalQuestions);
 
+  // enrichment ON: Phase E/F의 메타회고("의미 반추"·"배움 정리"·"감정 정리")를 행동 중심으로 교체(문제#6).
   const crowdByPhase: Record<ChatPhase, string> = {
     A: "CROWD: Completion + Wh-(감각·발견) 중심 (쉽게 상상·감각으로 시작)",
     B: "CROWD: Completion + Wh-(감각·발견) 중심 (도입 안정화)",
@@ -242,12 +244,16 @@ function getPeerCrowdResearchRules(
     D: level === "strong" && isLaterHalf
       ? "CROWD: Open-ended + Distancing 중심 (현실 연결 질문 1개 허용)"
       : "CROWD: Open-ended 중심 (sprout은 Distancing 금지)",
-    E: level === "strong"
-      ? "CROWD: Recall + Distancing 중심 (마무리 의미 반추)"
-      : "CROWD: Recall 중심 (마무리 감정 정리)",
-    F: level === "strong"
-      ? "CROWD: Recall + Distancing 중심 (엔딩 의미/배움 정리)"
-      : "CROWD: Recall 중심 (따뜻한 엔딩 정리)",
+    E: enrichment
+      ? "CROWD: Open-ended 중심 (아이가 만든 요소를 잇는 다음 전개 — 되돌아보는 회고 아님)"
+      : level === "strong"
+        ? "CROWD: Recall + Distancing 중심 (마무리 의미 반추)"
+        : "CROWD: Recall 중심 (마무리 감정 정리)",
+    F: enrichment
+      ? "CROWD: Open-ended 중심 (앞서 나온 요소를 매듭짓고 마지막 행동·작별로 마무리 — 배움 총정리 질문 아님)"
+      : level === "strong"
+        ? "CROWD: Recall + Distancing 중심 (엔딩 의미/배움 정리)"
+        : "CROWD: Recall 중심 (따뜻한 엔딩 정리)",
   };
 
   const distancingRule =
@@ -565,6 +571,8 @@ export interface QuestionPromptContext {
   storyTitle?: string;
   isFirstQuestion: boolean;
   isLastQuestion: boolean;
+  /** 대화 엔진 강화 flag(DIALOGUE_ENRICHMENT). true면 Phase E/F 메타회고 제거. 기본 false=기존 동작. */
+  enrichment?: boolean;
 }
 
 export function buildQuestionSystemPrompt(context: QuestionPromptContext): string {
@@ -651,6 +659,7 @@ ${theme ? `이야기 분위기: ${themeText}` : ""}`
     currentPhase,
     currentQuestionNumber,
     totalQuestions,
+    context.enrichment ?? false,
   );
   const phaseResponseFormatGuide = getPhaseResponseFormatGuide(level, currentPhase);
   
@@ -1091,6 +1100,7 @@ export function getCrowdSlotInstruction(
   currentQuestionNumber: number,
   level: WriterLevel,
   totalQuestions: number,
+  enrichment = false,
 ): string {
   const parity = currentQuestionNumber % 2;
   const isLaterHalf = isLaterHalfOfSession(currentQuestionNumber, totalQuestions);
@@ -1129,8 +1139,17 @@ export function getCrowdSlotInstruction(
       }
       return `**이번 턴 Prompt 유형:** Open-ended — 갈등 씨앗이 자연스럽게 드러나는 질문`;
     case "E":
-      return `**이번 턴 Prompt 유형:** Recall — 지금까지 가장 두근거렸던 순간이나 선택`;
+      // enrichment ON: 메타회고("가장 두근거렸던 순간") 제거 → 다음 행동 상상(문제#6).
+      return enrichment
+        ? `**이번 턴 Prompt 유형:** Open-ended — 지금 장면에서 주인공이 할 **다음 행동**을 상상하게 (앞으로 나아가는 전개)`
+        : `**이번 턴 Prompt 유형:** Recall — 지금까지 가장 두근거렸던 순간이나 선택`;
     case "F":
+      if (enrichment) {
+        // 메타회고("의미·배움"·"감정 정리") 제거 → 요소 매듭 + 마지막 행동·작별.
+        return level === "strong"
+          ? `**이번 턴 Prompt 유형:** Open-ended — 앞서 나온 요소를 자연스럽게 매듭짓고 주인공의 **마지막 행동·작별**로 마무리`
+          : `**이번 턴 Prompt 유형:** Open-ended — 주인공의 **따뜻한 마지막 행동·작별** 장면`;
+      }
       return level === "strong"
         ? `**이번 턴 Prompt 유형:** Recall 또는 Distancing — 이야기의 의미·배움 마무리`
         : `**이번 턴 Prompt 유형:** Recall — 따뜻한 엔딩 감정 정리`;
@@ -1164,6 +1183,8 @@ export interface StoryQuestionUserSuppleContext {
   answerEndingType?: AnswerEndingType;
   /** prior question texts, used to derive an opener-exclusion line */
   previousQuestions?: string[];
+  /** 대화 엔진 강화 flag. true면 Phase E/F 슬롯 메타회고 제거. 기본 false=기존 동작. */
+  enrichment?: boolean;
 }
 
 export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext): string {
@@ -1209,6 +1230,7 @@ export function buildQuestionUserSupplements(ctx: StoryQuestionUserSuppleContext
       ctx.currentQuestionNumber,
       ctx.level,
       ctx.totalQuestions,
+      ctx.enrichment ?? false,
     ),
   );
   if (ctx.currentPhase === "D" && !ctx.isLastQuestion) {
