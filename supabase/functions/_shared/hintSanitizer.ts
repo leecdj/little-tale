@@ -13,7 +13,9 @@ const JOSA = "이가|가|이는|는|은|이|를|을|에게|한테|와|과|이랑
 export function stripCharacterName(hint: string, name?: string): string {
   const n = (name ?? "").trim();
   if (!n) return hint;
-  const pattern = new RegExp(`${escapeRegExp(n)}(${JOSA})?`, "g");
+  // 이름+선택 조사 뒤에 한글 음절이 오지 않을 때만 제거(단어 내부 이름 미제거).
+  // 예: "꿈꾸는 별이야"의 "별이"는 뒤가 "야"(한글)라 미제거 → "꿈꾸는 야" 방지.
+  const pattern = new RegExp(`${escapeRegExp(n)}(${JOSA})?(?![가-힣])`, "g");
   return hint.replace(pattern, "").replace(/\s{2,}/g, " ").trim();
 }
 
