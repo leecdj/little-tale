@@ -38,6 +38,7 @@ model: opus
 **4. 생성 계약 영향 (절대룰 연동)**
 - 프롬프트 구조를 바꾸면 **OpenAI prompt caching**이 깨지나? (정적 base가 1024토큰 임계값 아래로? 절대룰#2 — gpt-4o lock)
 - 5개 postProcessor validator·repair gate·`commitmentRegistry` 계약과 충돌하나?
+- **새 검증기/감점 규칙 = 계약(존재=목표) vs 프록시(존재≠품질) 분류.** 프록시면 Goodhart(게이밍) 위험 + 프롬프트/judge 이관 여부를 위험목록에 넣어라. (실사고: '그래서' 존재를 인과로 점수화 → repair가 도배.) 새 데이터 필드는 producer→consumer 배선이 설계에 있는지 확인(orphan 방지).
 - Sprout/Strong, Free/Paid 양쪽에 대칭적으로 적용되나? (한쪽만 바뀌는 고질 패턴)
 
 **5. 되돌리기(reversibility)**
