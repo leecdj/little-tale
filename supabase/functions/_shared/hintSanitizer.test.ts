@@ -15,6 +15,13 @@ test("stripCharacterName returns input unchanged when name is empty/undefined", 
   assert.equal(stripCharacterName("숲으로 가볼래", ""), "숲으로 가볼래");
   assert.equal(stripCharacterName("숲으로 가볼래", undefined), "숲으로 가볼래");
 });
+test("stripCharacterName: 이름이 단어 내부면 제거 안 함 (별이야→별이야, 꿈꾸는 야 버그)", () => {
+  assert.equal(stripCharacterName("꿈꾸는 별이야", "별이"), "꿈꾸는 별이야");
+  assert.equal(stripCharacterName("반짝이는 별이야", "별이"), "반짝이는 별이야");
+});
+test("stripCharacterName: 이름+조사/경계는 여전히 제거", () => {
+  assert.equal(stripCharacterName("별이는 웃었어", "별이"), "웃었어");
+});
 
 test("sanitizeHints strips name from each hint", () => {
   assert.deepEqual(

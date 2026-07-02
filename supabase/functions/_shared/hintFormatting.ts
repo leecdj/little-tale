@@ -18,8 +18,8 @@ export function visibleLen(s: string): number {
  * - 초과하면 어절을 앞에서부터 누적하다 max를 넘기 직전까지만(완결 어절들).
  * - 첫 어절조차 max 초과면(드묾) 그 어절을 통째로 반환(깨짐 방지 우선).
  */
-export function clipHint(s: string, isSprout: boolean): string {
-  const max = isSprout ? MAX_HINT_LEN.sprout : MAX_HINT_LEN.strong;
+export function clipHint(s: string, isSprout: boolean, capOverride?: number): string {
+  const max = capOverride ?? (isSprout ? MAX_HINT_LEN.sprout : MAX_HINT_LEN.strong);
   const t = s.trim();
   if (visibleLen(t) <= max) return t;
 

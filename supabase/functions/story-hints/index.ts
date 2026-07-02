@@ -21,6 +21,8 @@ import {
 } from "../_shared/storyMemory.ts";
 import { isDialogueEnrichmentEnabled } from "../_shared/featureFlags.ts";
 import { buildRecallCausalityGuide, buildHintAlignmentGuide } from "../_shared/dialogueContext.ts";
+import { buildThemeAnchorGuide } from "../_shared/themePalette.ts";
+import { classifyQuestionForm, formHintTemplate, formFallback } from "../_shared/questionForms.ts";
 import { sanitizeHints } from "../_shared/hintSanitizer.ts";
 import {
   detectAnswerEndingType,
@@ -220,9 +222,10 @@ function extractHintsAndTypeFromSlice(
 function finalizeHintList(
   rawHints: string[],
   isSprout: boolean,
+  cap?: number,
 ): string[] {
   const cleaned = rawHints
-    .map((h) => clipHint(h, isSprout))
+    .map((h) => clipHint(h, isSprout, cap))
     .filter(
       (h) =>
         h.length >= 2 &&
@@ -246,24 +249,26 @@ function parseHintsFromModelContent(
   hintsRaw: string,
   isSprout: boolean,
   targetForHints: string,
+  opts?: { cap?: number; formFallback?: [string, string] },
 ): { hintsList: string[]; hintType: HintType } {
+  const cap = opts?.cap;
   const slice = extractJsonSlice(hintsRaw);
   const { rawHints, hintType: modelType } = extractHintsAndTypeFromSlice(slice, hintsRaw);
   let hintType: HintType = modelType ?? guessHintTypeFromTarget(targetForHints);
-  let hintsList = finalizeHintList(rawHints, isSprout);
+  let hintsList = finalizeHintList(rawHints, isSprout, cap);
 
   if (hintsList.length < 2) {
     hintType = modelType ?? guessHintTypeFromTarget(targetForHints);
-    hintsList = finalizeHintList(
-      hintType === "direction"
+    // enrichment면 질문 형식에 맞는 폴백 문장, 아니면 기존 binary 폴백쌍.
+    const fallbackRaw = opts?.formFallback ??
+      (hintType === "direction"
         ? isSprout
           ? ["가까이 가봐", "멀리서 지켜봐"]
           : ["가까이 다가가봐", "먼저 주변 살펴봐"]
         : isSprout
           ? ["파란 꽃이야", "작은 토끼야"]
-          : ["빛나는 꽃이야", "귀여운 동물이야"],
-      isSprout,
-    );
+          : ["빛나는 꽃이야", "귀여운 동물이야"]);
+    hintsList = finalizeHintList([...fallbackRaw], isSprout, cap);
   }
 
   return { hintsList: hintsList.slice(0, 2), hintType };
@@ -505,10 +510,17 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     //   힌트는 이미 conversationContext(전체 답변)를 systemPrompt에 담고 있어 답변 재주입 불필요.
     //   OFF면 enrichmentBlock="" → 기존 combinedUserContent와 byte-동일.
     const enrichment = isDialogueEnrichmentEnabled();
-    const enrichmentBlock = enrichment
-      ? `${buildRecallCausalityGuide(storyLevel)}\n\n${buildHintAlignmentGuide(storyLevel)}\n\n`
+    // 질문 형식 분류 → 힌트를 그 형식의 완결 문장으로. cap/폴백도 enrichment 분기(OFF byte-동일).
+    const qForm = classifyQuestionForm(targetForHints);
+    const hintCap = enrichment ? (isSprout ? 22 : 30) : undefined;
+    const formFallbackPair = enrichment ? formFallback(qForm, storyLevel) : undefined;
+    const formGuide = enrichment
+      ? `\n\n## 이번 질문 형식\n힌트 2개를 **이 형식의 완결 문장**으로: ${formHintTemplate(qForm)}\n명사 조각(예 "포도야") 금지 — "포도가 나타났어"처럼 완결. 서로 다른 방향, 온-테마.`
       : "";
-    const combinedUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}\n\n---\n\n${userPrompt}`;
+    const enrichmentBlock = enrichment
+      ? `${buildThemeAnchorGuide(storyTheme || "adventure", storyLevel)}\n\n${buildRecallCausalityGuide(storyLevel)}\n\n${buildHintAlignmentGuide(storyLevel)}\n\n`
+      : "";
+    const combinedUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}${formGuide}\n\n---\n\n${userPrompt}`;
 
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
@@ -538,7 +550,7 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
       const errorText = await response.text();
       console.error("OpenAI API error:", response.status, errorText);
       console.log("story-hints: fallback (API error)");
-      const pair = fallbackPair(isSprout, defaultHintType);
+      const pair = formFallbackPair ?? fallbackPair(isSprout, defaultHintType);
       const safePair = sanitizeHints([...pair], character?.name);
       return successResponse({
         hints: `1. ${safePair[0]}\n2. ${safePair[1]}`,
@@ -553,6 +565,7 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
       hintsRaw,
       isSprout,
       targetForHints,
+      { cap: hintCap, formFallback: formFallbackPair },
     );
     const safeHints = sanitizeHints(hintsList, character?.name);
     const hints = `1. ${safeHints[0]}\n2. ${safeHints[1]}`;
