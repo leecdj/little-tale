@@ -28,7 +28,7 @@ import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_
 import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
 import { findCopyPastePages } from "../_shared/pipeline/postProcessors/copyPasteChecker.ts";
 import { checkCommitments } from "../_shared/pipeline/commitmentRegistry.ts";
-import { validatePagesV2 } from "../_shared/pipeline/postProcessors/v2Validators.ts";
+import { validatePagesV2, v2IssueCountByPage } from "../_shared/pipeline/postProcessors/v2Validators.ts";
 
 /**
  * Generate Story Pages v4.1
@@ -233,24 +233,24 @@ serve(async (req) => {
       }
 
       // STORY_GEN_V2 — 구조검증(인과·테마드리프트·과반복·문체·pageRole)을 repair 게이트에 합류.
-      // flag OFF면 아래 블록 스킵 = 현 파이프라인 동일.
+      // roleByPage/v2Ctx/withRole은 merge-credit에서도 재사용하므로 바깥 스코프에 선언.
+      // flag OFF면 v2Ctx=null → 이 블록·merge-credit 모두 no-op = 현 파이프라인 동일.
+      const roleByPage = new Map<number, PageRole | undefined>();
+      let v2Ctx: { childElements: string[]; theme: string; level: "sprout" | "strong" } | null = null;
+      const withRole = (arr: Array<{ pageNumber: number; storyText: string }>) =>
+        arr.map((p) => ({ pageNumber: p.pageNumber, storyText: p.storyText, pageRole: roleByPage.get(p.pageNumber) }));
       if (storyGenV2) {
-        const roleByPage = new Map<number, PageRole | undefined>();
         if (Array.isArray(outline20)) {
           for (const o of outline20 as PageOutline[]) {
             if (typeof o.page === "number") roleByPage.set(o.page, o.pageRole);
           }
         }
-        const v2Pages = normPages.map((p: { pageNumber: number; storyText: string }) => ({ ...p, pageRole: roleByPage.get(p.pageNumber) }));
         const v2ChildElements = (factPack as FactPack | undefined)?.childElements ?? [];
         if (v2ChildElements.length === 0) {
           console.warn("[v2] childElements 비어있음 — 활용률/과반복 검증 스킵됨 (chat-summary-titles 취합 확인 필요)");
         }
-        const v2Issues = validatePagesV2(v2Pages, {
-          childElements: v2ChildElements,
-          theme: String(theme ?? "adventure"),
-          level: storyLevel === "strong" ? "strong" : "sprout",
-        });
+        v2Ctx = { childElements: v2ChildElements, theme: String(theme ?? "adventure"), level: storyLevel === "strong" ? "strong" : "sprout" };
+        const v2Issues = validatePagesV2(withRole(normPages), v2Ctx);
         for (const iss of v2Issues) {
           extraIssues.push(iss.message);
           for (const pn of iss.pages) if (!extraPageNumbers.includes(pn)) extraPageNumbers.push(pn);
@@ -307,15 +307,22 @@ serve(async (req) => {
 
             if (rewritten.length > 0) {
               const reReport = validatePages(rewritten, storyLevel as WriterLevel);
+              // STORY_GEN_V2 merge-credit: v2 이슈(인과·테마·문체)를 점수에 반영.
+              // 기존 5-검증 점수엔 인과가 없어 인과 개선 repair가 버려지던 구멍을 메운다.
+              const V2_MERGE_PENALTY = 25;
+              const origV2 = v2Ctx ? v2IssueCountByPage(withRole(targets), v2Ctx) : new Map<number, number>();
+              const repV2 = v2Ctx ? v2IssueCountByPage(withRole(rewritten), v2Ctx) : new Map<number, number>();
               const originalsForMerge = targets.map((t) => ({
                 pageNumber: t.pageNumber,
                 storyText: t.storyText,
-                score: validationReport!.pages.find((p) => p.pageNumber === t.pageNumber)?.qualityScore ?? 0,
+                score: (validationReport!.pages.find((p) => p.pageNumber === t.pageNumber)?.qualityScore ?? 0)
+                  - V2_MERGE_PENALTY * (origV2.get(t.pageNumber) ?? 0),
               }));
               const repairedForMerge = rewritten.map((r) => ({
                 pageNumber: r.pageNumber,
                 storyText: r.storyText,
-                score: reReport.pages.find((p) => p.pageNumber === r.pageNumber)?.qualityScore ?? 0,
+                score: (reReport.pages.find((p) => p.pageNumber === r.pageNumber)?.qualityScore ?? 0)
+                  - V2_MERGE_PENALTY * (repV2.get(r.pageNumber) ?? 0),
               }));
               const { pages: mergedTargets, replaced } = mergeByScore(originalsForMerge, repairedForMerge);
 
