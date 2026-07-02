@@ -61,10 +61,13 @@ test("narrative quality: 마지막 질문 아니면 결말 지시 없음", () =>
   const g = buildNarrativeQualityGuide("sprout", { isLastQuestion: false });
   assert.doesNotMatch(g, /마지막 장면/, "마지막 질문 아닐 땐 결말 블록 미포함");
 });
-test("narrative quality: 마지막 질문이면 결말 payoff (배움=행동)", () => {
+test("narrative quality: 마지막 질문이면 결말 payoff (회수+4택+배움=행동)", () => {
   const g = buildNarrativeQualityGuide("strong", { isLastQuestion: true });
-  assert.match(g, /마무리|작별|선물|성취|변화/, "결말 payoff#16");
-  assert.match(g, /마지막 행동|행동\/장면으로 보여|회고 질문이 아니라/, "배움은 회고질문 아닌 마지막 행동으로");
+  assert.match(g, /되살려|앞서 만든|함께한/, "심은 요소 회수 콜백");
+  assert.match(g, /성취/, "payoff 성취");
+  assert.match(g, /작별/, "payoff 작별");
+  assert.match(g, /변화|귀환/, "payoff 변화/귀환");
+  assert.match(g, /마지막 행동|행동\/장면으로 보여|회고 질문/, "배움은 회고질문 아닌 마지막 행동으로");
 });
 
 test("hint alignment: 예시(정답아님) + 질문 정합", () => {
