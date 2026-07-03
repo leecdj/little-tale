@@ -19,6 +19,8 @@ import {
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
+import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
+import { buildOutlineRepairInstruction, applyOutlineRepair } from "../_shared/pipeline/postProcessors/outlineRepair.ts";
 import type { StoryAnalysis } from "../_shared/pipelineTypes.ts";
 
 /**
@@ -167,6 +169,63 @@ serve(async (req) => {
       }
       result.factPack.childElements = [...derived];
       console.log(`[v2] childElements 취합: ${result.factPack.childElements.length}개`);
+    }
+
+    // S6 레이어1 — outline 검증 + 좁은 targeted repair (flag ON 전용, fail-open).
+    // gate 결함(복선 없음·추상 갈등·교훈 결말)이면 1콜 gpt-4o로 결핍 필드만 고쳐 in-place 병합(좋아졌을 때만).
+    // page 타임아웃과 무관(별도 함수), 45s 메인 뒤 조건부 +≤20s. 실패 시 원본 outline 출고.
+    if (storyGenV2 && Array.isArray(result.outline20) && result.outline20.length > 0) {
+      try {
+        const before = validateOutline(result.outline20, result.factPack);
+        const beforeGates = before.filter((i) => i.severity === "gate").length;
+        const logs = before.filter((i) => i.severity === "log");
+        if (logs.length) console.log("[v2-outline] log:", logs.map((i) => i.check));
+        if (beforeGates > 0) {
+          console.log("[v2-outline] gate issues:", before.filter((i) => i.severity === "gate").map((i) => i.check));
+          const repairStart = Date.now();
+          const rr = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+            timeoutMs: 20_000,
+            maxRetries: 0, // best-effort: 실패/지연 시 원본 outline 출고 (fail-open)
+            body: JSON.stringify({
+              model: "gpt-4o",
+              messages: [
+                { role: "system", content: "너는 한국 그림책 이야기 설계 편집자다. 소재·캐릭터는 유지하고 구조 결함만 고친다. JSON만 출력." },
+                {
+                  role: "user",
+                  content:
+                    buildOutlineRepairInstruction(before, result.outline20.map((o: { page: number }) => o.page)) +
+                    "\n\n[현재 설계]\nstorySpine.conflict: " +
+                    String(result.factPack?.storySpine?.conflict ?? result.factPack?.conflictSeed ?? "(없음)") +
+                    "\noutline(page:beat): " +
+                    result.outline20.map((o: { page: number; beat?: string }) => `${o.page}:${o.beat ?? ""}`).join(" | "),
+                },
+              ],
+              response_format: { type: "json_object" },
+              temperature: 0.7,
+            }),
+          });
+          console.log(`[timing] v2-outline repair fetch ${Date.now() - repairStart}ms (status ${rr.status})`);
+          if (rr.ok) {
+            const rd = await rr.json();
+            const patch = JSON.parse(rd.choices?.[0]?.message?.content ?? "{}");
+            const merged = applyOutlineRepair(result.outline20, result.factPack, patch, before.map((i) => i.check));
+            const afterGates = validateOutline(merged.outline, merged.factPack).filter((i) => i.severity === "gate").length;
+            if (afterGates < beforeGates) {
+              result.outline20 = merged.outline; // in-place → 프론트 재전송·하류 enrichment 모두 repair본
+              result.factPack = merged.factPack;
+              console.log(`[v2-outline] repaired: gate ${beforeGates} → ${afterGates} (교체)`);
+            } else {
+              console.log(`[v2-outline] repair 미개선(${beforeGates}→${afterGates}) — 원본 유지`);
+            }
+          } else {
+            console.warn(`[v2-outline] repair 콜 실패(${rr.status}) — 원본 유지`);
+          }
+        }
+      } catch (e) {
+        console.warn("[v2-outline] repair 오류 — 원본 유지:", e instanceof Error ? e.message : String(e));
+      }
     }
 
     // Sprint 2.2 — outline20 enrichment + validation (storyAnalysis 있을 때만)

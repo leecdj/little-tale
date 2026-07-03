@@ -491,8 +491,14 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
       type: "object",
       description: "복선: 이 페이지에서 심고, payoffPage에서 회수 (튼튼)",
       properties: { hint: { type: "string" }, payoffPage: { type: "number" } },
+      required: ["hint", "payoffPage"], // S6: 있으면 둘 다 — 반쪽 {hint:'',payoffPage:0} 방지
     };
     oi.thematicElement = { type: "string", description: "이 페이지의 테마 발현 (배경 아니라 사건으로)" };
+
+    // S6 레이어1: 구조 필드 required 승격 (v2 전용 — if(v2) 안이라 OFF byte-동일 유지).
+    // storySpine이 factPack.required에 없어 모델이 spine을 통째 생략 가능했음(A 복선 0의 뿌리 중 하나).
+    (def.function.parameters.properties.factPack.required as string[]).push("storySpine");
+    (def.function.parameters.properties.outline20.items.required as string[]).push("causalLink");
   }
 
   return def;
