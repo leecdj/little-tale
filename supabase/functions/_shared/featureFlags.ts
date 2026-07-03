@@ -27,3 +27,12 @@ export function isDialogueEnrichmentEnabled(env?: EnvLike): boolean {
 export function isStoryGenV2Enabled(env?: EnvLike): boolean {
   return readFlag(env, "STORY_GEN_V2");
 }
+
+/**
+ * beat 장면화 enricher 토글. OFF(기본) = enricher 미실행 = 현 파이프라인 동일.
+ * ON일 때만 chat-summary-titles가 outline20 beat를 gpt-5.5로 장면 지시서로 재작성한다.
+ * 신규 외부 콜(+~27s)이라 독립 kill-switch로 분리(STORY_GEN_V2와 별개). env BEAT_ENRICH_ENABLED=on.
+ */
+export function isBeatEnrichEnabled(env?: EnvLike): boolean {
+  return readFlag(env, "BEAT_ENRICH_ENABLED");
+}

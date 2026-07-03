@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDialogueEnrichmentEnabled, isStoryGenV2Enabled } from "./featureFlags.ts";
+import { isDialogueEnrichmentEnabled, isStoryGenV2Enabled, isBeatEnrichEnabled } from "./featureFlags.ts";
 
 const envWith = (v?: string) => ({ get: (_k: string) => v });
 
@@ -26,4 +26,10 @@ test("STORY_GEN_V2: on/true/1 이면 ON", () => {
 test("STORY_GEN_V2: 미설정/off면 OFF", () => {
   assert.equal(isStoryGenV2Enabled(envWith(undefined)), false);
   assert.equal(isStoryGenV2Enabled(envWith("off")), false);
+});
+
+test("BEAT_ENRICH_ENABLED: 기본 OFF, on/true/1이면 ON", () => {
+  assert.equal(isBeatEnrichEnabled(envWith(undefined)), false);
+  assert.equal(isBeatEnrichEnabled(envWith("off")), false);
+  for (const v of ["on", "true", "1", "ON"]) assert.equal(isBeatEnrichEnabled(envWith(v)), true, v);
 });

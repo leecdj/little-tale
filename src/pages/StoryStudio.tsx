@@ -1195,7 +1195,9 @@ const StoryStudio = () => {
                 allAnswers,
               }),
             },
-            45_000
+            // beat 장면화 enricher(BEAT_ENRICH_ENABLED, gpt-5.5-low ~27s)를 백엔드 요약 콜에 얹어도
+            // 프론트가 abort하지 않도록 45s→75s 상향. enricher OFF면 기존처럼 여유(요약만 ~수초).
+            75_000
           );
 
           if (!summaryResponse.ok) {

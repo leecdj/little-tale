@@ -10,7 +10,7 @@ import {
   type SummaryPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
-import { isStoryGenV2Enabled } from "../_shared/featureFlags.ts";
+import { isStoryGenV2Enabled, isBeatEnrichEnabled } from "../_shared/featureFlags.ts";
 import {
   chatSummaryTitlesBodySchema,
   jsonBadRequest,
@@ -21,6 +21,7 @@ import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineC
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
 import { buildOutlineRepairInstruction, applyOutlineRepair } from "../_shared/pipeline/postProcessors/outlineRepair.ts";
+import { buildBeatEnricherMessages, buildEnricherRequestBody, mergeEnrichedBeats, checkEnrichSanity } from "../_shared/pipeline/beatEnricher.ts";
 import type { StoryAnalysis } from "../_shared/pipelineTypes.ts";
 
 /**
@@ -236,6 +237,50 @@ serve(async (req) => {
     const outlineValidation = storyAnalysis && rawOutline20.length > 0
       ? validateOutline20(rawOutline20, storyAnalysis)
       : null;
+
+    // STORY_GEN_V2 후속 — beat 장면화 enricher (flag BEAT_ENRICH_ENABLED 전용, fail-open).
+    // 진단(docs/superpowers/plans/2026-07-03-book-gen-craft-experiment-results.md): 병목=Planner의 beat 산문-craft.
+    // gpt-5.5(reasoning_effort=low)로 요약 beat → "장면 지시서". 옵션 B: 모든 outline 처리 뒤 마지막에 beat만 in-place 재작성.
+    // 실패/미달 시 원본 유지(v2-repair 패턴). 프론트 타임아웃 상향(75s)과 정합. writer(gpt-4o)·타 함수 무변경.
+    // ⚠️ sprout 전용: 실험 검증(craft-experiment-results.md)이 sprout(4-6세) 단일 시나리오만 커버하고,
+    //    enricher 프롬프트도 "4-6세 아이 말투" 규칙이라 Strong(6-8세)에 적용하면 대사가 퇴행할 수 있다.
+    //    절대룰 #5(한쪽만 적용 방지) 준수 — Strong은 별도 레벨별 프롬프트 분기 + judge 검증 후 확장.
+    if (isBeatEnrichEnabled() && storyLevel === "sprout" && Array.isArray(result.outline20) && result.outline20.length === 20) {
+      try {
+        const { system, user } = buildBeatEnricherMessages(result.outline20, result.factPack ?? {});
+        const enrichStart = Date.now();
+        const er = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+          timeoutMs: 30_000, // gpt-5.5-low 실측 ~27s + 3s 여유. 초과 시 fail-open(원본 유지). 메인45+enrich30=75s=프론트 천장.
+          maxRetries: 0,     // best-effort: 실패/지연 시 원본 outline 출고 (fail-open)
+          body: JSON.stringify(buildEnricherRequestBody([
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ])),
+        });
+        console.log(`[timing] beat-enrich fetch ${Date.now() - enrichStart}ms (status ${er.status})`);
+        if (er.ok) {
+          const ed = await er.json();
+          const parsed = JSON.parse(ed.choices?.[0]?.message?.content ?? "{}");
+          const pages = Array.isArray(parsed.pages) ? parsed.pages : (Array.isArray(parsed) ? parsed : []);
+          const merged = mergeEnrichedBeats(result.outline20, pages);
+          const sanity = checkEnrichSanity(merged, result.factPack?.mustInclude ?? []);
+          if (sanity.ok) {
+            result.outline20 = merged; // in-place → 프론트 재전송·하류 writer 모두 장면 beat
+            // 주의: enrichedPages/outlineValidation(라인 233-238, 아래 로그)은 pre-enrich beats 기준.
+            //   둘 다 프론트 소비 0건(orphan)이라 기능 영향 없으나, 로그로 커버리지 진단 시 이 점 유의.
+            console.log(`[beat-enrich] applied (${pages.length} pages, ${Date.now() - enrichStart}ms)`);
+          } else {
+            console.warn(`[beat-enrich] sanity 실패(${sanity.reason}) — 원본 유지`);
+          }
+        } else {
+          console.warn(`[beat-enrich] 콜 실패(${er.status}) — 원본 유지`);
+        }
+      } catch (e) {
+        console.warn("[beat-enrich] 오류 — 원본 유지:", e instanceof Error ? e.message : String(e));
+      }
+    }
 
     // Add storyBible + analysis to result
     const enhancedResult = {
