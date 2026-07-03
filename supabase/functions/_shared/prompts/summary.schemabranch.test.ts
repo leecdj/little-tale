@@ -54,3 +54,26 @@ test("OFF byte-동일 유지 (v2-고유 문구가 OFF에 안 샘)", () => {
   );
   assert.doesNotMatch(buildSummarySystemPrompt(ctx(false)), /씨앗\(재료\)|테마별 드라마 엔진/);
 });
+
+// ── S6 레이어1: required 승격 (v2 전용) ──
+// deno-lint-ignore-file no-explicit-any
+test("v2 스키마: storySpine을 factPack.required로 승격 (모델이 spine 통째 생략 못 하게)", () => {
+  const on = getSummaryToolDefinition("ko", true) as any;
+  const req = on.function.parameters.properties.factPack.required as string[];
+  assert.ok(req.includes("storySpine"), "storySpine이 factPack.required에 있어야");
+});
+test("v2 스키마: foreshadowing 하위필드 required (반쪽 {hint:'',payoffPage:0} 방지)", () => {
+  const on = getSummaryToolDefinition("ko", true) as any;
+  const fs = on.function.parameters.properties.outline20.items.properties.foreshadowing;
+  assert.deepEqual(fs.required, ["hint", "payoffPage"]);
+});
+test("v2 스키마: causalLink를 outline item required로 (페이지 인과 강제)", () => {
+  const on = getSummaryToolDefinition("ko", true) as any;
+  const req = on.function.parameters.properties.outline20.items.required as string[];
+  assert.ok(req.includes("causalLink"), "causalLink가 outline item required에");
+});
+test("OFF: storySpine/causalLink가 required에 안 샘 (byte-동일)", () => {
+  const off = getSummaryToolDefinition("ko", false) as any;
+  assert.ok(!(off.function.parameters.properties.factPack.required as string[]).includes("storySpine"));
+  assert.ok(!(off.function.parameters.properties.outline20.items.required as string[]).includes("causalLink"));
+});
