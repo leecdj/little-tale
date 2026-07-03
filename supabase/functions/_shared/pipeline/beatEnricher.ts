@@ -34,6 +34,22 @@ interface ChatMessage { role: string; content: string }
 /** enrich할 페이지 범위(pageNumber, 양끝 포함). 미리보기 async 2+18 split에서 씀. */
 export interface EnrichRange { start: number; end: number }
 
+/**
+ * enrich fetch 타임아웃(ms)을 범위 크기에 비례해 정한다 — fail-open 근본원인 수정.
+ *
+ * 근본원인(2026-07-04): 고정 30s(인라인 시절 잔재)에 배포 gpt-5.5-low(~40-50s, 로컬 27s보다 느림)가 걸려
+ * 백그라운드 18장 enrich가 fail-open → p3-20이 raw 요약 beat로 회귀 = judge 3.3~4.0(복불복). page-gen
+ * 내부(async 백그라운드)라 프론트 타임아웃 압박이 없으므로 대범위엔 넉넉히 준다.
+ *   - 포그라운드 소범위(≤4장, 보통 2장): ~15-20s → 30s cap 충분.
+ *   - 백그라운드 대범위(5~20장): ~40-50s → 120s cap(2배 여유, fail-open 제거).
+ * ⚠️ 총 wall-clock = 120s(enrich) + 110s(gen) + 30s(repair) = 260s. Supabase Free 150s 초과 → **Pro(400s) 필요**.
+ * cap이지 고정대기가 아님(응답 오면 즉시 반환) — 너무 낮은 게(=fail-open) 위험, 높은 건 안전 쪽.
+ */
+export function enrichTimeoutForRange(range?: EnrichRange): number {
+  const pageCount = range ? range.end - range.start + 1 : 20;
+  return pageCount <= 4 ? 30_000 : 120_000;
+}
+
 /** gpt-5.5 fast 설정. temperature 생략(모델이 custom temp 거부). */
 export function buildEnricherRequestBody(messages: ChatMessage[]): Record<string, unknown> {
   return {

@@ -38,6 +38,7 @@ import {
   buildEnricherRequestBody,
   mergeEnrichedBeats,
   checkEnrichSanity,
+  enrichTimeoutForRange,
   type EnrichRange,
 } from "../_shared/pipeline/beatEnricher.ts";
 import { validatePagesV2, v2IssueCountByPage } from "../_shared/pipeline/postProcessors/v2Validators.ts";
@@ -133,7 +134,10 @@ serve(async (req) => {
         const er = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
           method: "POST",
           headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-          timeoutMs: 30_000, // gpt-5.5-low ~27s. 초과 시 fail-open(원본 유지). page-gen 내부라 프론트 타임아웃 압박 0.
+          // 범위 크기에 비례한 타임아웃(enrichTimeoutForRange): 포그라운드 소범위=30s, 백그라운드 대범위=120s.
+          // 근본원인 수정 — 고정 30s가 배포 gpt-5.5(~40-50s, 18장)에 걸려 fail-open → raw beat 회귀(judge 3.3~4.0).
+          // page-gen 내부(async 백그라운드)라 프론트 압박 0. ⚠️ 대범위 시 총 wall-clock 260s → Supabase Pro(400s) 필요.
+          timeoutMs: enrichTimeoutForRange(enrichRange),
           maxRetries: 0,
           body: JSON.stringify(buildEnricherRequestBody([
             { role: "system", content: system },
@@ -391,7 +395,7 @@ serve(async (req) => {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${OPENAI_API_KEY}` },
             timeoutMs: 30_000,
-            maxRetries: 0, // best-effort: 실패/지연 시 원본 출고. 본생성 110s + repair 30s < 150s 한도 안에
+            maxRetries: 0, // best-effort: 실패/지연 시 원본 출고. ⚠️ 대범위 enrich(120s)+gen(110s)+repair(30s)=260s — Supabase Pro(400s) 필요(Free 150s 초과). enrichTimeoutForRange 참조.
             body: JSON.stringify({
               model: "gpt-4o",
               messages: [
