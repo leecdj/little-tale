@@ -6,6 +6,7 @@ import {
   buildBeatEnricherMessages,
   mergeEnrichedBeats,
   checkEnrichSanity,
+  enrichTimeoutForRange,
 } from "./beatEnricher.ts";
 
 const mk = (page: number, beat: string, extra: Record<string, unknown> = {}) => ({
@@ -117,6 +118,23 @@ test("mergeEnrichedBeats range-clamps: out-of-range enriched pages are ignored (
   assert.equal(merged.find((m) => m.page === 1)!.beat, "새 장면 1");   // in-range applied
   assert.equal(merged.find((m) => m.page === 5)!.beat, "요약 beat 5"); // out-of-range protected
 });
+// ── enrich fetch timeout scales with range size (fail-open 근본원인 수정) ──
+// 근본원인(2026-07-04 재진단): 배포 gpt-5.5-low는 로컬(27s)보다 느림(~40-50s), 게다가 백그라운드는 18장이라
+// 더 느림. 고정 timeoutMs:30_000(인라인 시절 잔재)에 걸려 fail-open → p3-20이 raw 요약 beat로 회귀 =
+// judge 3.3~4.0. 미리보기 async는 백그라운드라 프론트 압박 0 → 범위 크기에 비례해 타임아웃을 준다.
+// (총 wall-clock: 대범위 120s + gen 110s + repair 30s = 260s < Supabase Pro 400s. Free 150s면 초과 → Pro 필요.)
+test("small range (foreground ≤4 pages) keeps the fast 30s timeout", () => {
+  assert.equal(enrichTimeoutForRange({ start: 1, end: 2 }), 30_000);
+  assert.equal(enrichTimeoutForRange({ start: 1, end: 4 }), 30_000); // boundary: 4 pages still small
+});
+test("large range (background 18 pages) gets a generous timeout so enrich completes (no fail-open)", () => {
+  assert.equal(enrichTimeoutForRange({ start: 3, end: 20 }), 120_000);
+  assert.equal(enrichTimeoutForRange({ start: 1, end: 5 }), 120_000); // boundary: 5 pages = large
+});
+test("no range (full 20-page enrich) gets the generous timeout", () => {
+  assert.equal(enrichTimeoutForRange(undefined), 120_000);
+});
+
 test("range enrich merged into FULL outline keeps coverage meaningful (no false-fail)", () => {
   // originals (pages 3-7) carry all 5 materials; enrich only pages 1-2 with materials-poor beats.
   const materials = factPack.mustInclude;
