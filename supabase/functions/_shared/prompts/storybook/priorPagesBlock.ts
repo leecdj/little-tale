@@ -29,7 +29,10 @@ export function buildPriorPagesBlock(input: {
       `## 🎯 생성 범위 [필수]\n` +
         `이번 호출에서는 **p${pageRange.start}~p${pageRange.end}** 페이지만 생성해라. ` +
         `범위 밖 페이지(특히 pageNumber < ${pageRange.start})는 절대 생성하지 마라 — 이미 확정된 원고다. ` +
-        `OUTLINE20 전체는 플롯 뼈대(문맥)로만 참고하고, 출력 pages 배열엔 p${pageRange.start}~p${pageRange.end}만 담아라.`,
+        `OUTLINE20 전체는 플롯 뼈대(문맥)로만 참고하고, 출력 pages 배열엔 p${pageRange.start}~p${pageRange.end}만 담아라.\n\n` +
+        `⚠️ 이 범위는 20장짜리 책의 '일부'다 — 5막·절정·결말·coda 지시는 **책 전체** 기준이지 이 호출 기준이 아니다.\n` +
+        `- **1:1 원칙(압축 금지)**: OUTLINE의 각 페이지 beat 하나를 출력 페이지 하나로만 장면화하라(outline p${pageRange.start} → 출력 p${pageRange.start}, outline p${pageRange.start + 1} → 출력 p${pageRange.start + 1}, …). 여러 페이지의 사건을 한 페이지에 **압축하지 말고**, 뒤 페이지(범위 밖)의 사건을 앞당겨 쓰지 마라. 한 출력 페이지 = 한 outline beat = 한 장면.\n` +
+        `- **결말·매듭 금지**: 이 범위의 마지막 페이지(p${pageRange.end})가 OUTLINE상 결말/절정(resolution·climax·coda)이 **아니라면**, 갈등을 해결하거나 이야기를 **매듭짓지 마라** — 뒷이야기가 이어진다. 특히 도입부 슬라이스(p1부터 시작)는 인물·상황·궁금증만 세우고, 마지막 문장을 다음 장이 궁금해지는 여운(hook)으로 끝내라. (재회·귀가·"다시 열렸답니다" 같은 종결은 이 범위에 쓰지 마라.)`,
     );
   }
 
