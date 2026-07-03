@@ -17,7 +17,7 @@ import {
   type StorybookPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
-import { isStoryGenV2Enabled } from "../_shared/featureFlags.ts";
+import { isStoryGenV2Enabled, isBeatEnrichEnabled } from "../_shared/featureFlags.ts";
 import {
   generateStoryPagesBodySchema,
   jsonBadRequest,
@@ -27,8 +27,22 @@ import { validatePages } from "../_shared/pipeline/pageWriter.ts";
 import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_shared/pipeline/pageRepair.ts";
 import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
 import { findCopyPastePages } from "../_shared/pipeline/postProcessors/copyPasteChecker.ts";
-import { checkCommitments } from "../_shared/pipeline/commitmentRegistry.ts";
+import {
+  checkCommitments,
+  combinePagesForGate,
+  isContiguousFullBook,
+  clampPagesToRange,
+} from "../_shared/pipeline/commitmentRegistry.ts";
+import {
+  buildBeatEnricherMessages,
+  buildEnricherRequestBody,
+  mergeEnrichedBeats,
+  checkEnrichSanity,
+  type EnrichRange,
+} from "../_shared/pipeline/beatEnricher.ts";
 import { validatePagesV2, v2IssueCountByPage } from "../_shared/pipeline/postProcessors/v2Validators.ts";
+
+const STORYBOOK_TOTAL_PAGES = 20;
 
 /**
  * Generate Story Pages v4.1
@@ -70,6 +84,8 @@ serve(async (req) => {
       storyBible,
       answers,
       language,
+      pageRange,
+      priorPages,
     } = parsedBody.data;
 
     // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)
@@ -92,6 +108,65 @@ serve(async (req) => {
     // STORY_GEN_V2 flag (OFF=현 파이프라인 byte-동일, 유료라 안전 롤아웃)
     const storyGenV2 = isStoryGenV2Enabled();
 
+    // ── beat 장면화 enricher (chat-summary에서 이관) — 렌더 직전, 범위 안에서만 ──
+    // 진단(craft-experiment-results.md): 병목=Planner의 beat 산문-craft. gpt-5.5(low)로 요약 beat→장면 지시서.
+    // 미리보기 async split: pageRange가 있으면 그 범위 beat만 enrich(포그라운드 2장은 빠르게, 백그라운드 18장은
+    // 별도 콜). 범위 enrich를 full outline20에 range-clamp 병합 → 20장 전체로 sanity(coverage 오탐 방지).
+    // fail-open: 실패/미달 시 원본 outline 유지(요약 beat). ⚠️ sprout 전용(절대룰 #5, SYSTEM이 4-6세 말투).
+    let effectiveOutline20 = outline20 as PageOutline[] | undefined;
+    if (
+      isBeatEnrichEnabled() &&
+      storyLevel === "sprout" &&
+      Array.isArray(effectiveOutline20) &&
+      effectiveOutline20.length === STORYBOOK_TOTAL_PAGES
+    ) {
+      const enrichRange: EnrichRange | undefined = pageRange
+        ? { start: pageRange.start, end: pageRange.end }
+        : undefined;
+      try {
+        const { system, user } = buildBeatEnricherMessages(
+          effectiveOutline20 as unknown as Array<{ page: number; beat?: string }>,
+          (factPack as { mustInclude?: string[]; childElements?: string[] } | undefined) ?? {},
+          enrichRange,
+        );
+        const enrichStart = Date.now();
+        const er = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+          timeoutMs: 30_000, // gpt-5.5-low ~27s. 초과 시 fail-open(원본 유지). page-gen 내부라 프론트 타임아웃 압박 0.
+          maxRetries: 0,
+          body: JSON.stringify(buildEnricherRequestBody([
+            { role: "system", content: system },
+            { role: "user", content: user },
+          ])),
+        });
+        console.log(`[timing] beat-enrich fetch ${Date.now() - enrichStart}ms (status ${er.status}, range ${enrichRange ? `${enrichRange.start}-${enrichRange.end}` : "full"})`);
+        if (er.ok) {
+          const ed = await er.json();
+          const parsed = JSON.parse(ed.choices?.[0]?.message?.content ?? "{}");
+          const pages = Array.isArray(parsed.pages) ? parsed.pages : (Array.isArray(parsed) ? parsed : []);
+          // range-clamp 병합: 범위 밖 페이지(이미 출고된 첫2장 등)는 무시 → 불변 보장.
+          const merged = mergeEnrichedBeats(
+            effectiveOutline20 as unknown as Array<{ page: number; beat?: string }>,
+            pages,
+            enrichRange,
+          );
+          // sanity는 항상 full 20장 대상(coverage가 부분텍스트라 항상 실패하는 오탐 차단).
+          const sanity = checkEnrichSanity(merged, (factPack as { mustInclude?: string[] } | undefined)?.mustInclude ?? []);
+          if (sanity.ok) {
+            effectiveOutline20 = merged as unknown as PageOutline[];
+            console.log(`[beat-enrich] applied (${pages.length} pages, ${Date.now() - enrichStart}ms)`);
+          } else {
+            console.warn(`[beat-enrich] sanity 실패(${sanity.reason}) — 원본 유지`);
+          }
+        } else {
+          console.warn(`[beat-enrich] 콜 실패(${er.status}) — 원본 유지`);
+        }
+      } catch (e) {
+        console.warn("[beat-enrich] 오류 — 원본 유지:", e instanceof Error ? e.message : String(e));
+      }
+    }
+
     // Build prompt context
     const promptContext: StorybookPromptContext = {
       character: character as MainCharacter,
@@ -99,17 +174,19 @@ serve(async (req) => {
       theme: (theme as StoryTheme) || 'adventure',
       language: effectiveLanguage as BookLanguage,
       finalTitle: finalTitle || '나의 이야기',
-      outline20: outline20 as PageOutline[] | undefined,
+      outline20: effectiveOutline20,
       factPack: factPack as FactPack | undefined,
       storyBible,
       storyGenV2,
+      pageRange,
+      priorPages: priorPages as { pageNumber: number; storyText: string }[] | undefined,
     };
 
     // Build system prompt using the module
     const systemPrompt = buildStorybookSystemPrompt(promptContext);
 
     // Get tool definition
-    const toolDefinition = getStorybookToolDefinition(effectiveLanguage as BookLanguage);
+    const toolDefinition = getStorybookToolDefinition(effectiveLanguage as BookLanguage, pageRange);
 
     const genStart = Date.now();
     const response = await fetchWithRetry(
@@ -133,7 +210,10 @@ serve(async (req) => {
             },
             {
               role: "user",
-              content: "위 Outline20과 mustInclude의 방향·소재를 따라 20페이지 동화책을 생성하세요. storyText는 sprout/strong 규칙으로 재창작하고, 아이 답변 문장을 그대로 복사하지 마세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요.",
+              content: (pageRange
+                ? `위 Outline20과 mustInclude의 방향·소재를 따라 p${pageRange.start}~p${pageRange.end} 페이지만 생성하세요(범위 밖 페이지는 절대 생성 금지 — 이미 확정됨). `
+                : "위 Outline20과 mustInclude의 방향·소재를 따라 20페이지 동화책을 생성하세요. ") +
+                "storyText는 sprout/strong 규칙으로 재창작하고, 아이 답변 문장을 그대로 복사하지 마세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요.",
             },
           ],
           tools: [toolDefinition],
@@ -166,7 +246,17 @@ serve(async (req) => {
     }
 
     const result = JSON.parse(toolCall.function.arguments);
-    
+
+    // 미리보기 async split 최종 방어: LLM이 tool schema를 어기고 범위 밖(첫2장) 페이지를 반환해도
+    // 여기서 버린다 → 하류(검증·repair·write-back·출고) 전체가 range 페이지만 본다. 첫2장 불변.
+    if (pageRange && Array.isArray(result.pages)) {
+      const before = result.pages.length;
+      result.pages = clampPagesToRange(result.pages as Array<{ pageNumber: number }>, pageRange);
+      if (result.pages.length !== before) {
+        console.warn(`[pageRange] clamped ${before}→${result.pages.length} (범위 밖 페이지 폐기, range ${pageRange.start}-${pageRange.end})`);
+      }
+    }
+
     // Validate mustInclude coverage
     if (factPack?.mustInclude) {
       const allText = result.pages.map((p: { storyText: string }) => p.storyText).join(' ');
@@ -217,18 +307,34 @@ serve(async (req) => {
       if (copyFlags.length) extraIssues.push("아이 답변을 그대로 복붙하지 말고 그림책 산문으로 재창작");
 
       // Commitment registry (Chekhov's gun): child entities must be introduced + conflict must pay off.
-      const commit = checkCommitments(normPages, factPack as { mustInclude?: string[]; keyLocations?: string[]; keyCharacters?: Array<{ name?: string }>; conflictSeed?: string } | undefined);
-      if (commit.missingEntities.length) {
-        extraIssues.push(`다음 요소를 이야기에 자연스럽게 녹여 넣으세요(빠져 있음): ${commit.missingEntities.join(", ")}`);
+      // 미리보기 async split(design-reviewer ②): commitment의 slice(len*2/3)="마지막 1/3"이 올바르려면
+      // pageNumber 1..20 오름차순 전체 책이어야 한다. 18장 배치엔 priorPages(첫2장 확정 원고)를 합쳐 20장으로 검사.
+      // 합본이 1..20 연속이 아니면(priorPages 유실 등) 인덱스 신뢰불가 → commitment skip(fail-safe).
+      // repair 타겟은 이번 배치(range) 페이지만 — 첫2장은 이미 출고된 불변 원고라 절대 건드리지 않는다.
+      const priorPagesNorm = Array.isArray(priorPages)
+        ? priorPages.map((p: { pageNumber: number; storyText: string }) => ({ pageNumber: p.pageNumber, storyText: p.storyText ?? "" }))
+        : [];
+      const gatePages = pageRange ? combinePagesForGate(normPages, priorPagesNorm) : normPages;
+      const commitmentReady = pageRange ? isContiguousFullBook(gatePages, STORYBOOK_TOTAL_PAGES) : true;
+      if (pageRange && !commitmentReady) {
+        console.warn(`[commitment] skipped — 합본이 1..${STORYBOOK_TOTAL_PAGES} 연속 아님(prior ${priorPagesNorm.length}장 + batch ${normPages.length}장)`);
       }
-      if (commit.conflictSeed && !commit.conflictResolved) {
-        extraIssues.push(`갈등 '${commit.conflictSeed}'이 절정·해결 부분에서 분명히 해소되어야 합니다`);
-      }
-      // If a commitment fails, force the climax/resolution region (last third) into the batch.
-      if (commit.missingEntities.length || (commit.conflictSeed && !commit.conflictResolved)) {
-        const lateStart = Math.floor(normPages.length * 2 / 3);
-        for (const p of normPages.slice(lateStart)) {
-          if (!extraPageNumbers.includes(p.pageNumber)) extraPageNumbers.push(p.pageNumber);
+      const batchPageSet = new Set(normPages.map((p: { pageNumber: number }) => p.pageNumber));
+      if (commitmentReady) {
+        const commit = checkCommitments(gatePages, factPack as { mustInclude?: string[]; keyLocations?: string[]; keyCharacters?: Array<{ name?: string }>; conflictSeed?: string } | undefined);
+        if (commit.missingEntities.length) {
+          extraIssues.push(`다음 요소를 이야기에 자연스럽게 녹여 넣으세요(빠져 있음): ${commit.missingEntities.join(", ")}`);
+        }
+        if (commit.conflictSeed && !commit.conflictResolved) {
+          extraIssues.push(`갈등 '${commit.conflictSeed}'이 절정·해결 부분에서 분명히 해소되어야 합니다`);
+        }
+        // If a commitment fails, force the climax/resolution region (last third) into the batch —
+        // 단 이번 배치에 속한 페이지만(첫2장·범위 밖은 이 콜에서 재작성 불가).
+        if (commit.missingEntities.length || (commit.conflictSeed && !commit.conflictResolved)) {
+          const lateStart = Math.floor(gatePages.length * 2 / 3);
+          for (const p of gatePages.slice(lateStart)) {
+            if (batchPageSet.has(p.pageNumber) && !extraPageNumbers.includes(p.pageNumber)) extraPageNumbers.push(p.pageNumber);
+          }
         }
       }
 
@@ -240,8 +346,8 @@ serve(async (req) => {
       const withRole = (arr: Array<{ pageNumber: number; storyText: string }>) =>
         arr.map((p) => ({ pageNumber: p.pageNumber, storyText: p.storyText, pageRole: roleByPage.get(p.pageNumber) }));
       if (storyGenV2) {
-        if (Array.isArray(outline20)) {
-          for (const o of outline20 as PageOutline[]) {
+        if (Array.isArray(effectiveOutline20)) {
+          for (const o of effectiveOutline20 as PageOutline[]) {
             if (typeof o.page === "number") roleByPage.set(o.page, o.pageRole);
           }
         }
@@ -328,6 +434,8 @@ serve(async (req) => {
               const { pages: mergedTargets, replaced } = mergeByScore(originalsForMerge, repairedForMerge);
 
               for (const m of mergedTargets) {
+                // 첫2장 불변 최종 방어: 이번 배치(range) 페이지만 write-back. batchPageSet 밖은 무시.
+                if (!batchPageSet.has(m.pageNumber)) continue;
                 const idx = result.pages.findIndex((p: { pageNumber?: number }, i: number) =>
                   (typeof p.pageNumber === "number" ? p.pageNumber : i + 1) === m.pageNumber);
                 if (idx >= 0) result.pages[idx].storyText = m.storyText;

@@ -24,7 +24,16 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { markInProgressPaid } from "@/lib/storyPersistence";
+import { markInProgressPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
+import {
+  isPreviewAsyncFlowEnabled,
+  foregroundRange,
+  backgroundRange,
+  isTextLocked,
+  toPriorPages,
+  type PageRange,
+} from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
@@ -86,18 +95,34 @@ const ImagePage = forwardRef<HTMLDivElement, {
 ));
 ImagePage.displayName = "ImagePage";
 
-/** 오른쪽 페이지 — 본문 글 (전체 페이지, 큰 글씨). 글은 무료라 잠금 없음 */
+/**
+ * 오른쪽 페이지 — 본문 글 (전체 페이지, 큰 글씨).
+ * isLocked=true(미리보기 async split, 무료범위 밖·미결제)면 글 대신 잠금 안내(결제 후크).
+ */
 const TextPage = forwardRef<HTMLDivElement, {
   page: { number: number; content: string };
   totalPages: number;
-}>(({ page, totalPages }, ref) => (
+  isLocked?: boolean;
+}>(({ page, totalPages, isLocked }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL} flex flex-col`}>
       <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-gradient-to-l from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
       <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto">
-        <p className="text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep">
-          {page.content}
-        </p>
+        {isLocked ? (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Lock className="w-8 h-8 text-muted-foreground/60" />
+            <p className="text-base sm:text-lg font-serif text-foreground/70 break-keep">
+              뒷이야기가 궁금하죠?
+            </p>
+            <p className="text-sm text-muted-foreground break-keep">
+              결제하면 나머지 이야기와 그림, 읽어주기까지 모두 열려요
+            </p>
+          </div>
+        ) : (
+          <p className="text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep">
+            {page.content}
+          </p>
+        )}
       </div>
       <div className="flex-shrink-0 text-center pb-4">
         <span className="text-[11px] sm:text-xs text-muted-foreground/55 font-serif tracking-wide">
@@ -108,6 +133,37 @@ const TextPage = forwardRef<HTMLDivElement, {
   </div>
 ));
 TextPage.displayName = "TextPage";
+
+/**
+ * 요정 대기 화면 — 미리보기 async split에서 첫 페이지가 준비되기 전(포그라운드 생성 중) 표시.
+ * ⚠️ Lottie placeholder(CSS 애니). 화려한 bespoke 요정 비주얼은 §8.3 디자인 패스에서 교체 예정.
+ */
+const FairyWaiting = ({ childName, phase }: { childName?: string; phase: "foreground" | "background" | "error" }) => {
+  const who = childName?.trim() ? childName.trim() : "우리 아이";
+  if (phase === "error") {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
+        <div className="text-5xl">😢</div>
+        <p className="text-base font-semibold text-foreground">동화책을 만들지 못했어요</p>
+        <p className="text-sm text-muted-foreground">잠시 후 다시 시도해주세요.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" aria-live="polite" role="status">
+      <div className="text-6xl animate-bounce" aria-hidden>🧚</div>
+      <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
+        <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-primary to-peach" />
+      </div>
+      <p className="text-base font-semibold text-foreground break-keep">
+        요정이 {who}의 동화책을 쓰고 있어요…
+      </p>
+      <p className="text-sm text-muted-foreground break-keep">
+        {phase === "foreground" ? "첫 장면을 그리는 중이에요" : "나머지 이야기도 이어서 만들고 있어요"}
+      </p>
+    </div>
+  );
+};
 
 function pickPortraitDataUrlFromPayload(payload: Record<string, unknown> | null | undefined): string | undefined {
   if (!payload) return undefined;
@@ -250,6 +306,10 @@ const PreviewStory = () => {
   const persistingRef = useRef(false);
   /** 실패 페이지 지연 재시도 횟수 제한 (일시 과부하 회복용, 무한루프 방지) */
   const retryPassRef = useRef(0);
+  /** 미리보기 async split: 텍스트 생성 단계 표시(요정 대기 애니). flag OFF면 항상 'idle'. */
+  const [previewTextGen, setPreviewTextGen] = useState<"idle" | "foreground" | "background" | "done" | "error">("idle");
+  /** async 텍스트 생성 single-flight 가드 (StrictMode 이중 마운트·재실행 방지) */
+  const textGenStartedRef = useRef(false);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -289,7 +349,9 @@ const PreviewStory = () => {
           isGeneratingImage: false,
         }));
         setStoryPages(loaded);
-        setHasPaidDigital(true); // 저장된 완성책 = 결제완료본 (잠금 해제)
+        // ③ 결제상태 정합(one-way door): 미리보기 async flow ON에선 완성 = 결제완료(완성을 결제 후로 미룸)이므로
+        // payment_status='paid'만 잠금해제. flag OFF에선 현행(완성책=해제) 유지 — OFF 플로우 회귀 방지.
+        setHasPaidDigital(isPreviewAsyncFlowEnabled() ? (data.payment_status as string) === 'paid' : true);
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
         // self-heal: 일시 실패로 imageUrl 없는데 prompt 있는 페이지만 재생성 (완성 페이지는 URL 로드, 재생성 X)
@@ -323,6 +385,16 @@ const PreviewStory = () => {
       }
     }
     
+    // 미리보기 async split(flag ON): StoryStudio가 미리 생성한 책(generatedStorybook)이 없고
+    // 생성 바디(storyGenRequestBase)만 넘긴 경우 → 여기서 첫N장 포그라운드 + 나머지 백그라운드 생성.
+    if (isPreviewAsyncFlowEnabled() && !storedStorybook && sessionStorage.getItem("storyGenRequestBase")) {
+      if (!textGenStartedRef.current) {
+        textGenStartedRef.current = true;
+        void generateTextPagesAsync();
+      }
+      return;
+    }
+
     if (storedStorybook) {
       try {
         const storybook = JSON.parse(storedStorybook);
@@ -560,6 +632,90 @@ const PreviewStory = () => {
     }
   };
 
+  // ── 미리보기 async 2+18 split: 텍스트 생성 (flag ON 전용) ──────────────────────
+  // StoryStudio가 storyGenRequestBase(생성 바디 - pageRange/priorPages)만 넘기고 navigate.
+  // 여기서 첫N장 포그라운드(즉시 표시+이미지) → 나머지 텍스트 백그라운드(이미지는 결제 시).
+  /** generate-story-pages 단일 호출 → StoryPageRow[] 매핑. 실패 시 throw. */
+  const callGenerateStoryPages = useCallback(
+    async (base: Record<string, unknown>, pageRange: PageRange, priorPages?: Array<{ pageNumber: number; storyText: string }>): Promise<StoryPageRow[]> => {
+      const resp = await fetchWithTimeout(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-story-pages`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ ...base, pageRange, ...(priorPages ? { priorPages } : {}) }),
+        },
+        150_000,
+      );
+      if (!resp.ok) throw new Error(`generate-story-pages ${resp.status}`);
+      const data = await resp.json();
+      const pages = (data.pages ?? data.storybook?.pages ?? []) as Array<{ pageNumber: number; storyText: string; sceneDescription?: string }>;
+      return pages.map((p) => ({
+        number: p.pageNumber,
+        content: p.storyText,
+        imagePrompt: p.sceneDescription,
+        imageUrl: undefined,
+        isGeneratingImage: false,
+      }));
+    },
+    [],
+  );
+
+  const generateTextPagesAsync = useCallback(async () => {
+    const rawBase = sessionStorage.getItem("storyGenRequestBase");
+    if (!rawBase) return;
+    let base: Record<string, unknown>;
+    try {
+      base = JSON.parse(rawBase);
+    } catch {
+      setPreviewTextGen("error");
+      return;
+    }
+    const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || "나만의 동화책";
+    setStoryTitle(bookTitle);
+
+    try {
+      // 1) 포그라운드: 무료 미리보기 N장 (되는대로 표시 + 이미지 생성)
+      setPreviewTextGen("foreground");
+      const fg = await callGenerateStoryPages(base, foregroundRange(FREE_PREVIEW_PAGES));
+      if (!isMountedRef.current) return;
+      setStoryPages(fg);
+      storyPagesRef.current = fg;
+      void generateAllImages(fg); // 무료 2장 이미지
+      // 완성 화면 재열람(handleInlinePay·완료 CTA)이 쓰는 generatedStorybook 채움 — 첫N장부터.
+      sessionStorage.setItem("generatedStorybook", JSON.stringify({
+        title: bookTitle,
+        pages: fg.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
+      }));
+
+      // 2) 백그라운드: 나머지 텍스트 (priorPages=첫N장 → 문체 연속). 이미지는 결제 시(비용).
+      setPreviewTextGen("background");
+      const bg = await callGenerateStoryPages(
+        base,
+        backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT),
+        toPriorPages(fg),
+      );
+      if (!isMountedRef.current) return;
+      const merged = [...fg, ...bg].sort((a, b) => a.number - b.number);
+      setStoryPages(merged);
+      storyPagesRef.current = merged;
+      setPreviewTextGen("done");
+      sessionStorage.setItem("generatedStorybook", JSON.stringify({
+        title: bookTitle,
+        pages: merged.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
+      }));
+    } catch (e) {
+      console.error("[preview-async] 텍스트 생성 실패:", e);
+      if (isMountedRef.current && storyPagesRef.current.length === 0) {
+        setPreviewTextGen("error");
+        toast({ title: "동화책 생성에 실패했어요", description: "잠시 후 다시 시도해주세요.", variant: "destructive" });
+      }
+    }
+  }, [callGenerateStoryPages, toast]);
+
   const handleSaveChanges = () => {
     toast({ title: "저장 완료!", description: "제목과 작가명이 성공적으로 변경되었습니다." });
     const storedStorybook = sessionStorage.getItem('generatedStorybook');
@@ -671,7 +827,22 @@ const PreviewStory = () => {
 
     await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
     sessionStorage.setItem("hasPaid", "true");
+    // 결제 표시(payment_status=paid)는 row가 아직 in-progress일 때 매칭돼야 하므로 완성표시보다 먼저.
     await markInProgressPaid();
+    // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
+    // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
+    if (isPreviewAsyncFlowEnabled()) {
+      const dbStoryId = sessionStorage.getItem("dbStoryId");
+      if (dbStoryId) {
+        const pagesForDb = storyPagesRef.current.map((p) => ({
+          pageNumber: p.number,
+          content: p.content,
+          imagePrompt: p.imagePrompt ?? null,
+          imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
+        }));
+        await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
+      }
+    }
     setHasPaidDigital(true);
     setIsPaying(false);
     setShowPayModal(false);
@@ -813,6 +984,10 @@ const PreviewStory = () => {
                 filter: "drop-shadow(0 22px 40px rgba(0,0,0,0.18)) drop-shadow(0 8px 16px rgba(0,0,0,0.08))",
               }}
             >
+              {/* 미리보기 async split: 첫 페이지 준비 전엔 요정 대기 화면 */}
+              {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
+                <FairyWaiting childName={characterName} phase={previewTextGen === "background" ? "background" : previewTextGen === "error" ? "error" : "foreground"} />
+              )}
               {storyPages.length > 0 && (
                 <HTMLFlipBook
                   ref={flipBookRef}
@@ -856,6 +1031,8 @@ const PreviewStory = () => {
                       key={`txt-${page.number}`}
                       page={page}
                       totalPages={storyPages.length}
+                      /* 텍스트 잠금은 미리보기 async split(flag ON)에서만 — OFF는 글 전부 무료(현행 유지) */
+                      isLocked={isPreviewAsyncFlowEnabled() && isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                     />,
                   ])}
 

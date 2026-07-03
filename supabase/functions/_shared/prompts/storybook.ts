@@ -53,6 +53,7 @@ import { buildSceneExamplesBlock } from "./storybook/sceneExamplesBlock.ts";
 import { buildKoreanBlock } from "./storybook/koreanBlock.ts";
 import { buildImageFormatBlock } from "./storybook/imageFormatBlock.ts";
 import { buildValidationBlock } from "./storybook/validationBlock.ts";
+import { buildPriorPagesBlock, type PriorPage } from "./storybook/priorPagesBlock.ts";
 
 // ====================================================================
 // 📋 FUNCTION TOOL DEFINITION (re-exported from toolDefinition)
@@ -75,6 +76,16 @@ export interface StorybookPromptContext {
   storyBible?: StoryBible;
   /** STORY_GEN_V2 flag. true면 문체·구조 강화 블록 주입. 기본 false=byte-동일. */
   storyGenV2?: boolean;
+  /**
+   * 미리보기 async 2+18 split: 이번 호출에서 생성할 페이지 범위(pageNumber 양끝 포함).
+   * 미지정=전체 20장(현 동작, byte-동일). 지정 시 그 범위만 생성.
+   */
+  pageRange?: { start: number; end: number };
+  /**
+   * 앞서 확정된 원고(문체 앵커). 18장 배치가 첫2장과 같은 문체로 이어가게 함.
+   * 미지정=문체 앵커 없음(현 동작).
+   */
+  priorPages?: PriorPage[];
 }
 
 export function buildStorybookSystemPrompt(context: StorybookPromptContext): string {
@@ -88,6 +99,8 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     factPack,
     storyBible,
     storyGenV2,
+    pageRange,
+    priorPages,
   } = context;
 
   const spec = LEVEL_SPECS[level];
@@ -164,6 +177,8 @@ export function buildStorybookSystemPrompt(context: StorybookPromptContext): str
     buildStyleKitBlock(),
     buildOutlineSection({ outline20, v2: storyGenV2 }),
     buildOutlineUsageGuide({ outline20 }),
+    // 미리보기 async split: 범위 제한 + 앞부분 문체 앵커 (미지정 시 빈 문자열 = byte-동일)
+    buildPriorPagesBlock({ pageRange, priorPages }),
     buildDialogueBlock({ level, characterName: character.name, nameJosa }),
     buildMustIncludeSection({ factPack }),
     buildFactPackSection({ factPack, v2: storyGenV2 }),

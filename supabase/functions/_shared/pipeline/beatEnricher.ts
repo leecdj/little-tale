@@ -7,8 +7,9 @@
  *     gpt-4o(은퇴) 3.6 · gpt-5.4-mini 3.1 · **gpt-5.5-low 5.88** · Claude 5.63 · 사람 6.03.
  *   → enricher = gpt-5.5 (reasoning_effort=low; ~27s 레이턴시라 프론트 타임아웃 상향과 함께 배선).
  *
- * 이 모듈은 순수 로직만 담당: (a) 요청 바디, (b) 프롬프트 messages, (c) beat-only merge(drift=0),
- * (d) sanity 게이트. 실제 fetch·fail-open은 chat-summary-titles/index.ts에서 (v2-repair와 동형).
+ * 이 모듈은 순수 로직만 담당: (a) 요청 바디, (b) 프롬프트 messages(범위 지정 가능), (c) beat-only
+ * range-clamp merge(drift=0), (d) sanity 게이트. 실제 fetch·fail-open은 generate-story-pages/index.ts에서
+ * (렌더 직전 per-range enrich, 2026-07-03 미리보기 async split에서 chat-summary→page-gen 이관).
  *
  * ⚠️ 프롬프트 = 스크래치패드 검증본(E1a_v3fast) craft 규칙 그대로. 단 검증본이 **하드코딩**했던
  *   별이 소재("과일 가게·노래하는 포도·요정…")·주인공명은 **factPack에서 파생**으로 일반화했다
@@ -29,6 +30,9 @@ interface FactPackLike {
   [k: string]: unknown;
 }
 interface ChatMessage { role: string; content: string }
+
+/** enrich할 페이지 범위(pageNumber, 양끝 포함). 미리보기 async 2+18 split에서 씀. */
+export interface EnrichRange { start: number; end: number }
 
 /** gpt-5.5 fast 설정. temperature 생략(모델이 custom temp 거부). */
 export function buildEnricherRequestBody(messages: ChatMessage[]): Record<string, unknown> {
@@ -62,7 +66,7 @@ const SYSTEM = `너는 4-6세(sprout) 그림책 편집자다. 20페이지 outlin
 - 요약: "아이가 열쇠를 잃어버려 걱정했어요"
   → 장면: "아이가 텅 빈 주머니를 탁탁 두드렸다. 손끝이 차갑게 식었다. \\"열쇠가… 없어.\\" 아이가 발끝만 내려다봤다."
 
-출력: {"pages":[{"page":1,"beat":"장면 지시서 한 컷"}, ... 20개 ]} 형태의 JSON만. 설명·머리말 없이 JSON만.`;
+출력: {"pages":[{"page":N,"beat":"장면 지시서 한 컷"}, ...]} 형태의 JSON만 — 요청받은 페이지 번호만 포함. 설명·머리말 없이 JSON만.`;
 
 /** 아이가 만든 소재를 factPack에서 파생(하드코딩 X). mustInclude ∪ childElements dedup. */
 function deriveMaterials(factPack: FactPackLike): string[] {
@@ -75,30 +79,51 @@ function deriveMaterials(factPack: FactPackLike): string[] {
 
 /**
  * ⚠️ sprout(4-6세) 전용. SYSTEM이 "4-6세 아이 말투" 규칙을 담고 있어 Strong(6-8세)에 쓰면 대사가 퇴행한다.
- *   호출부(chat-summary-titles/index.ts)가 storyLevel==='sprout'에서만 호출한다(절대룰 #5). Strong 확장 시 레벨별 분기 필요.
+ *   호출부(generate-story-pages/index.ts, 2026-07-03 미리보기 async split에서 chat-summary→page-gen 이관)가
+ *   storyLevel==='sprout'에서만 호출한다(절대룰 #5). Strong 확장 시 레벨별 분기 필요.
  */
-export function buildBeatEnricherMessages(outline20: EnrichItem[], factPack: FactPackLike): { system: string; user: string } {
+export function buildBeatEnricherMessages(
+  outline20: EnrichItem[],
+  factPack: FactPackLike,
+  range?: EnrichRange,
+): { system: string; user: string } {
   const materials = deriveMaterials(factPack);
   const materialsLine = materials.length ? materials.join(", ") : "(factPack에 명시된 소재 없음 — 입력 beat의 소재만 사용)";
+  const total = (outline20 ?? []).length;
   const beats = (outline20 ?? []).map((o) =>
     `p${o.page} [pageRole=${o.pageRole ?? "-"}, tension=${o.tensionLevel ?? "-"}, emotion=${o.emotion ?? "-"}]: ${o.beat ?? ""}`
   ).join("\n");
   const factExcerpt = factPack ? JSON.stringify(factPack).slice(0, 1200) : "";
+  // range가 있으면 전체 outline은 문맥(플롯·문체 연속성)으로만 주고, 출력은 범위 페이지만 요청.
+  const count = range ? range.end - range.start + 1 : total;
+  const closing = range
+    ? `위 ${total}개 beat는 문맥 참고용이야. 그중 p${range.start}~p${range.end}(총 ${count}개)만 규칙대로 '장면 지시서'로 다시 써서, 그 페이지들만 JSON으로 출력해. 나머지 페이지는 출력하지 마.`
+    : `위 beat 각각을 규칙대로 '장면 지시서'로 다시 써서 JSON으로 출력해.`;
   const user =
     `아이가 만든 소재(이것만 사용): ${materialsLine}.\n\n` +
     `[factPack 발췌]\n${factExcerpt}\n\n` +
-    `[다시 쓸 20개 beat]\n${beats}\n\n` +
-    `위 beat 각각을 규칙대로 '장면 지시서'로 다시 써서 JSON으로 출력해.`;
+    `[전체 outline ${total}개 beat (문맥)]\n${beats}\n\n` +
+    closing;
   return { system: SYSTEM, user };
 }
 
-/** enriched의 beat만 원본에 병합. 비-beat 필드는 원본 유지(drift=0 구조적 보장). 원본 불변. */
-export function mergeEnrichedBeats(original: EnrichItem[], enriched: Array<{ page: number; beat: string }>): EnrichItem[] {
+/**
+ * enriched의 beat만 원본에 병합. 비-beat 필드는 원본 유지(drift=0 구조적 보장). 원본 불변.
+ * range가 주어지면 그 범위(pageNumber 양끝 포함) 밖의 enriched 페이지는 무시한다 —
+ * 18장 배치 enrich가 실수로 첫2장(이미 출고된 불변 페이지) beat를 반환해도 덮어쓰지 못하게 막는다.
+ */
+export function mergeEnrichedBeats(
+  original: EnrichItem[],
+  enriched: Array<{ page: number; beat: string }>,
+  range?: EnrichRange,
+): EnrichItem[] {
   const byPage = new Map<number, string>();
   for (const e of enriched ?? []) {
     const p = Number((e as { page: unknown }).page);
     const b = typeof e?.beat === "string" ? e.beat : "";
-    if (Number.isFinite(p) && b.trim()) byPage.set(p, b);
+    if (!Number.isFinite(p) || !b.trim()) continue;
+    if (range && (p < range.start || p > range.end)) continue; // range-clamp: 불변 페이지 보호
+    byPage.set(p, b);
   }
   return (original ?? []).map((o) => {
     const nb = byPage.get(Number(o.page));
