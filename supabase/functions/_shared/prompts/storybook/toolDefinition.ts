@@ -9,14 +9,24 @@
 import { LANGUAGE_CONFIG } from "../../constants.ts";
 import type { BookLanguage } from "../../types.ts";
 
-export function getStorybookToolDefinition(language: BookLanguage) {
+export function getStorybookToolDefinition(
+  language: BookLanguage,
+  pageRange?: { start: number; end: number },
+) {
   const langInfo = LANGUAGE_CONFIG[language] || LANGUAGE_CONFIG.ko;
+
+  // 미리보기 async 2+18 split: pageRange가 있으면 pages 배열 길이를 그 범위 크기로 강제한다.
+  // 안 그러면 tool schema의 minItems:20이 LLM을 20장(범위 밖 첫2장 포함)으로 몰아 첫2장 불변이 깨진다.
+  const pageCount = pageRange ? pageRange.end - pageRange.start + 1 : 20;
+  const description = pageRange
+    ? `Create pages ${pageRange.start}-${pageRange.end} of a 20-page storybook following the outline exactly (generate ONLY these pages)`
+    : "Create cover metadata and 20-page storybook following outline exactly";
 
   return {
     type: "function" as const,
     function: {
       name: "create_storybook",
-      description: "Create cover metadata and 20-page storybook following outline exactly",
+      description,
       parameters: {
         type: "object",
         properties: {
@@ -67,8 +77,8 @@ export function getStorybookToolDefinition(language: BookLanguage) {
               },
               required: ["pageNumber", "phase", "sceneLabel", "storyText", "sceneDescription"]
             },
-            minItems: 20,
-            maxItems: 20
+            minItems: pageCount,
+            maxItems: pageCount
           }
         },
         required: ["coverMetadata", "pages"],

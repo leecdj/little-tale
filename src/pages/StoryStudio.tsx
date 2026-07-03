@@ -30,6 +30,8 @@ import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
+import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
+import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -121,16 +123,6 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
     dream: `${theme} 이야기 속에서 멋진 모험을 하고 싶어요!`,
     likes: '새로운 모험, 친구들과 놀기, 재미있는 이야기',
   };
-};
-
-const fetchWithTimeout = async (url: string, init: RequestInit, timeoutMs: number) => {
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    window.clearTimeout(timeoutId);
-  }
 };
 
 /** Backend 영문 에러 메시지를 사용자 친화 한국어로 변환 */
@@ -1511,6 +1503,34 @@ const StoryStudio = () => {
 
                 setShowTitleSelection(false);
                 setIsLoading(true);
+
+                // 미리보기 async split(flag ON): 텍스트 생성을 PreviewStory로 이관. 여기선 생성 바디(base)만
+                // 저장하고 즉시 이동 → PreviewStory가 첫N장 포그라운드 + 나머지 백그라운드 생성(요정 대기).
+                // ③ one-way door: 결제 전엔 dbCompleteStory 하지 않는다 — row는 in-progress 유지(미결제 노출 차단).
+                if (isPreviewAsyncFlowEnabled()) {
+                  sessionStorage.setItem('storyGenRequestBase', JSON.stringify({
+                    finalTitle, allAnswers: answers,
+                    character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
+                    theme: storyTheme, bookLanguage: storyLanguage || 'ko',
+                    storyLevel: storyLevel || 'sprout',
+                    factPack, outline20, storyBible,
+                  }));
+                  sessionStorage.setItem('storyCreationData', JSON.stringify({
+                    character, customCharacter, theme: storyTheme, language: storyLanguage,
+                    messages, currentQuestion, answers, factPack, outline20, storyBible, consistencyChecks,
+                    visualAnchorBible: visualAnchorBibleRef.current ?? null,
+                  }));
+                  if (character) {
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
+                  }
+                  sessionStorage.removeItem('generatedStorybook'); // PreviewStory가 생성하도록(로드 X)
+                  if (dbStoryIdRef.current) sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
+                  else sessionStorage.removeItem('dbStoryId');
+                  setIsLoading(false);
+                  navigate("/story-studio/preview");
+                  return;
+                }
+
                 toast({ title: "동화책 생성 중", description: "20페이지 동화책을 만들고 있어요..." });
 
                 try {

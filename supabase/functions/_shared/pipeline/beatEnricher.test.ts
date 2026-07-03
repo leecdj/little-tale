@@ -95,3 +95,35 @@ test("sanity fails when the child's materials mostly vanish (coverage < 0.6)", (
   assert.equal(r.ok, false);
   assert.match(r.reason ?? "", /mustInclude|coverage|소재/);
 });
+
+// ── RANGE mode (async 2+18 split): enrich only a page range, full outline as context ──
+// Design (design-reviewer 근거): coverage 오탐을 피하려고 checkEnrichSanity의 length를 완화하지 않고,
+// 범위 enrich를 full outline에 병합한 뒤 20장 전체로 sanity를 돌린다. builder는 문맥은 full,
+// 출력은 range만 요청. merge는 range-clamp로 범위 밖 페이지(=이미 출고된 불변 페이지)를 보호한다.
+test("range mode: user prompt asks to output ONLY the requested pages, full outline as context", () => {
+  const { user } = buildBeatEnricherMessages(outline20, factPack, { start: 1, end: 2 });
+  assert.match(user, /p1~p2/);            // requested range is named
+  assert.match(user, /그 페이지들만/);     // output-only-range instruction
+  assert.match(user, /요약 beat 20/);      // full outline still present for plot/style context
+});
+test("no range: still asks for all 20 (backward compatible)", () => {
+  const { user } = buildBeatEnricherMessages(outline20, factPack);
+  assert.doesNotMatch(user, /그 페이지들만/); // no range restriction
+  assert.match(user, /요약 beat 1\b/);
+});
+test("mergeEnrichedBeats range-clamps: out-of-range enriched pages are ignored (immutable pages protected)", () => {
+  const enriched = [{ page: 1, beat: "새 장면 1" }, { page: 5, beat: "침범 5" }];
+  const merged = mergeEnrichedBeats(outline20, enriched, { start: 1, end: 2 });
+  assert.equal(merged.find((m) => m.page === 1)!.beat, "새 장면 1");   // in-range applied
+  assert.equal(merged.find((m) => m.page === 5)!.beat, "요약 beat 5"); // out-of-range protected
+});
+test("range enrich merged into FULL outline keeps coverage meaningful (no false-fail)", () => {
+  // originals (pages 3-7) carry all 5 materials; enrich only pages 1-2 with materials-poor beats.
+  const materials = factPack.mustInclude;
+  const outlineWithMaterials = outline20.map((o, i) =>
+    i >= 2 && i < 2 + materials.length ? { ...o, beat: materials[i - 2] } : o);
+  const enrichedRange = [{ page: 1, beat: "흐릿한 장면 1" }, { page: 2, beat: "흐릿한 장면 2" }];
+  const merged = mergeEnrichedBeats(outlineWithMaterials, enrichedRange, { start: 1, end: 2 });
+  const r = checkEnrichSanity(merged, materials); // full-20 coverage still satisfied by originals
+  assert.equal(r.ok, true, r.reason);
+});
