@@ -9,6 +9,8 @@
  * 둘 다 없으면 빈 문자열 → full-book(20장 일괄) 생성 프롬프트는 byte-동일(backward compat).
  */
 
+import { detectRegister } from "../../pipeline/postProcessors/registerChecker.ts";
+
 export interface PriorPage {
   pageNumber: number;
   storyText: string;
@@ -39,10 +41,21 @@ export function buildPriorPagesBlock(input: {
   if (hasPrior) {
     const sorted = [...priorPages!].sort((a, b) => a.pageNumber - b.pageNumber);
     const body = sorted.map((p) => `[p${p.pageNumber}]\n${p.storyText}`).join("\n\n");
+    // 앞부분 어미(존댓말/반말)를 감지해 이 범위도 같은 어미로 못박는다.
+    // (재검증 2회차 근거: enrich ON 후 포그라운드=존댓말, 백그라운드=반말로 갈렸다. 어미 통일 강제.)
+    const reg = detectRegister(sorted.map((p) => p.storyText).join(" "));
+    const regWord = reg === "haeyo" ? "존댓말(~어요/~지요)" : reg === "banmal" ? "반말(~어/~지)" : null;
+    const registerLine = regWord
+      ? `\n🔒 어미 통일 [필수]: 이 책의 앞부분 원고는 **${regWord}** 어미다. 이 범위(p${sorted[0].pageNumber}~)의 모든 문장을 반드시 ${regWord}로 써라 — 존댓말과 반말을 섞지 마라.`
+      : "";
     parts.push(
       `## ✍️ 앞부분 확정 원고 [문체 연속성 · 고칠 수 없음]\n` +
-        `아래는 이미 독자에게 보여준 앞 페이지 원고다. **같은 문체·어미(존댓말/반말)·시제·화자·리듬으로 이어서** 써라. ` +
-        `어미나 톤이 앞부분과 달라지면 안 된다. 아래 원고 자체는 다시 출력하지 마라(범위 밖).\n\n${body}`,
+        `아래는 이미 독자에게 보여준 앞 페이지 원고다. **같은 문체·어미·시제·화자·리듬으로 이어서** 써라. ` +
+        `어미나 톤이 앞부분과 달라지면 안 된다. 아래 원고 자체는 다시 출력하지 마라(범위 밖).\n` +
+        `🔗 이어가기 [필수]: 앞부분에 이미 나온 장면·사건(첫 발견·첫 만남 등)을 **다시 설명하거나 회상하지 마라**. ` +
+        `앞부분 마지막 순간의 **바로 다음부터** 이어서 써라(같은 장면 재시작 금지).` +
+        registerLine +
+        `\n\n${body}`,
     );
   }
 
