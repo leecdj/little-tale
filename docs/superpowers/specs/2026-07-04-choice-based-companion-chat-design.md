@@ -31,14 +31,18 @@
 
 ## 3. ⚠️ Critical 가드 — "아이 이름 누수 방지"
 
-**위험:** 채팅에서 루비가 "별이야, 손전등 켜줘!"라고 부르고, 그 **질문 텍스트가 책 생성 입력(Q&A pairs)으로 흘러 들어가면** → 책 본문에 "별이가 손전등을 켰어"가 생겨 **참조 이미지 없는 유령 2번째 캐릭터**가 등장 → 이미지 일관성(핵심 차별점) 붕괴.
+**위험:** 채팅에서 루비가 "별이야, 손전등 켜줘!"라고 부르고, 그 **텍스트가 책 생성 입력으로 흘러 들어가면** → StoryAnalysis에 "별이"가 유령 인물(sideCharacters/mustInclude)로 추출 → factPack/storyBible/outline20 오염 → 책 본문에 **참조 이미지 없는 유령 2번째 캐릭터** → 이미지 일관성(핵심 차별점) 붕괴.
 
-**근거:** `buildStoryQuestionPairsForApi`가 Q&A pairs를 `chat-summary-titles`(`analyzeStoryAnswers`)·`generate-story-pages`(effectiveAnswers)에 넘김 — **질문 텍스트도 함께 흐른다.**
+**⚠️ design-reviewer(2026-07-04) 정정 — 누수구멍 위치가 비대칭. 두 book-gen 경로는 다르다:**
+- **진짜 누수구멍 = `chat-summary-titles`.** [`storyAnalyzer.ts:118-119`](../../../supabase/functions/_shared/pipeline/storyAnalyzer.ts#L118)가 `Q${i}: ${qa.question}\nA${i}: ${qa.answer}`로 **질문 텍스트를 통째 LLM에 넣는다.** 여기서 유령 인물이 추출됨.
+- **`generate-story-pages`는 누수 안 함(직접적으론).** [`index.ts:304-305`](../../../supabase/functions/generate-story-pages/index.ts#L304)는 `effectiveAnswers.map(a => a.answer)` — **answer만 쓰고 question은 버린다.** 여기 strip 걸어도 무의미. 다만 이미 오염된 factPack/storyBible이 여기로 넘어오므로, **1차 오염을 chat-summary-titles에서 막아야** 하류가 안전.
 
 **방어선 (defense-in-depth, 결정론 + 프롬프트):**
-1. **결정론 strip (1차):** 신규 순수 helper `stripCompanionAddress(text, childName): string` — 책 생성 입력으로 넘기기 직전, 질문 텍스트에서 (a) 아이 실명 토큰 + 조사, (b) 2인칭 호칭("너/네가")을 제거/중립화. node:test로 커버.
-2. **프롬프트 규칙 (2차):** book-gen 프롬프트에 "대화 상대(아이)의 이름·2인칭 호칭은 **등장인물이 아니다**. 모든 행동은 루비(또는 무주어)로 귀속하라" 명시.
-3. **불변식:** 아이의 **답변 원문**은 애초에 아이 이름을 포함하지 않으므로(아이가 타이핑한 선택), 누수 벡터는 **질문 텍스트뿐** → strip 대상은 질문에 한정.
+1. **결정론 strip (1차) — 지점: `chat-summary-titles`의 Q&A 입력 직전(`index.ts:89-90` `allAnswers`), factPack 생성 *이전*.** 신규 순수 helper `stripCompanionAddress(text, childName): string` — (a) 아이 실명 + 조사, (b) 2인칭 호칭("너/네가")을 제거/중립화. **질문 텍스트 + 답변 텍스트 양쪽**에 적용(아래 불변식 정정). `hintSanitizer.ts`의 `stripCharacterName`(이름+조사 strip, 단어내부 오검출 방지 테스트 보유) 재사용/확장. node:test 커버.
+2. **프롬프트 규칙 (2차):** `storyAnalyzer`/book-gen 프롬프트에 "대화 상대(아이)의 이름·2인칭 호칭은 **등장인물이 아니다**. 모든 행동은 루비(또는 무주어)로 귀속하라" 명시.
+3. **불변식 정정 (reviewer [심각]):** "답변엔 이름 없음"은 **거짓 가정**. 답변 경로는 힌트 클릭뿐 아니라 **자유 텍스트 입력**(`StoryStudio.tsx:1106` `handleSendMessage`)이고 Strong(6-8)은 자유입력 위주 → 아이/부모가 "별이가 갔어"를 칠 수 있음 → **strip은 질문+답변 양쪽에 건다.**
+4. **검증 지점 정정:** A/B는 "20p 본문에 별이 0건"만이 아니라 **`StoryAnalysis.sideCharacters`/`mustInclude`에 childName 0건**을 로그로 확인해야 진짜 검증(오염은 여기서 시작).
+5. **childName은 책 생성 경로에 안 흐르게:** childName은 **채팅 edge(story-questions/story-hints) top-level 필드로만** 전달(§9), `chat-summary-titles`/`generate-story-pages`가 쓰는 character 객체엔 **넣지 않는다** → 누수 표면 축소.
 
 ## 4. 아키텍처 — 5각도는 기존 시스템을 **곱한다(안 엎는다)**
 
@@ -50,8 +54,12 @@
 | **Angle** (신규 = 5각도) | 루비가 그걸 *어떤 게임 수로 던지나* | **위에 얹는 결정론 스케줄** |
 
 - 매 턴 = (기존 intent) × (신규 angle). 기존 intent 매트릭스·회상(§7)·인과(§8)·품질(§9) 규칙은 그대로 실행되고, angle은 그 위에 "루비의 게임 프레이밍"을 부여.
-- **angle 선택은 결정론(TS)** — LLM에게 각도를 고르게 두지 않는다(Goodhart: LLM은 한 각도를 남발해 금방 식음). intent 로테이션과 동일 철학. `getAngleForTurn(level, phase, questionNumber)` 순수 함수가 (레벨·phase·문항번호)로 각도 + cap을 결정, LLM은 **실행만**.
-- **주입 위치 = 동적(user) 파트.** angle 지침은 턴마다 달라지므로 `buildStaticQuestionSystemBase`(캐시)에는 5각도 **정의(정적)** 만, 동적부에 "이번 턴 각도 = ②, 실행 지침…"을 주입 → gpt-4o 캐싱 보존(절대룰 #2). 선행 스펙과 동일 규율.
+- **angle 선택은 결정론(TS)** — LLM에게 각도를 고르게 두지 않는다(Goodhart: LLM은 한 각도를 남발해 금방 식음). intent 로테이션과 동일 철학. LLM은 **실행만**.
+- **⚠️ design-reviewer [심각] — phase 경계 함정 회피. `getAngleForTurn`은 절대 문항번호에 하드코딩하지 않는다.** 라이브 로테이션이 이미 전역번호 modulo(`questions.ts:303` `(qNum-1)%len`, `:1116` `qNum%2`)를 쓰는데, `getChatPhase`(`types.ts:451-475`)는 `totalQuestions===planned`(sprout10/strong15)일 때만 정확하고 아니면 **비율 6등분 근사**로 빠진다. 그리고 `story-questions/index.ts:77-81`은 totalQuestions 누락 시 **15로 폴백** → Sprout인데 클라가 안 보내면 phase가 어긋남.
+  - **결정: `getAngleForTurn(level, phase, indexWithinPhase)`** — 절대번호가 아니라 **phase 시작 오프셋을 재계산한 "phase 내 위치"**로 각도 결정(§6 표를 phase-상대로 재해석: 예 "D의 1번째=②, 2번째=⑤, 3번째=④"). §6 표의 절대 Q번호는 **설명용 예시**, 스케줄 진실은 (phase, indexWithinPhase).
+  - **선행 조건 (plan에서 검증):** `story-questions`가 항상 올바른 `totalQuestions`(Sprout=10)를 받도록 클라 호출부(`StoryStudio.tsx`) 확인 + 폴백을 level 기반으로(`getQuestionCountForLevel(level)`) 교정 → getChatPhase가 정확 경로를 타게.
+  - **경량 폴백(문서화):** 만약 phase-오프셋이 여전히 불안정하면, angle을 "phase당 우선 각도 목록"으로만 주고 **cap만 결정론 검사**(LLM이 phase 내 배치, TS가 초과 차단). one-way door 아님 — A/B로 판정.
+- **주입 위치 = 전량 동적(user) 파트.** angle 정의·지침 **모두 동적부**에 둔다 → `buildStaticQuestionSystemBase` **diff = 0**(정적 base 무수정) → gpt-4o 캐시 무효화/재워밍 없음(절대룰 #2). (reviewer 경고: 정적 base를 건드리면 배포 직후 전체 cache-miss 재워밍 → A/B "느려졌다" 오판. 선행 스펙 §11이 택한 길을 따름.)
 
 ## 5. 5각도 정의 + 기존 규칙과의 정합
 
@@ -125,29 +133,34 @@ D에 ②·⑤·④를 독립 카드로 쌓지 말고 **하나의 감정 아크**
 ## 9. 변경 표면 (blast radius)
 
 **Frontend (flag 게이트):**
-- `ChatBubble.tsx` — 질문 버블 = 루비(명+초상), 답변 버블 = 아이 실명(+기본 아바타). flag OFF → 현행 라벨.
-- 아이 실명 수집: **캐릭터 생성 스텝에서 작가이름(`authorName`)을 필수 입력으로**(현재 optional·표지용 → required). 매 턴 루비의 호칭에 사용 + 표지. **폴백("친구야") 없음** — 결정(2026-07-04). 계정 가입이 아닌 호칭용 이름 1개라 "완전 익명 1회성 플로우"와 무충돌.
-- `StoryStudio.tsx` — `toEdgeCharacterPayload`에 **childName 추가** 전달(현재 미전달). flag OFF → 미전달.
+- `ChatBubble.tsx` + `StoryStudio.tsx:1747` — 질문 버블 = 루비(명+초상), 답변 버블 = 아이 실명(+기본 아바타). **⚠️ reviewer: ChatBubble은 현재 authorName을 전혀 안 씀**(`character?.name`만) → 답변 버블에 authorName **신규 배선** 필요. AI 버블(현재 `undefined`→"이야기친구")을 루비명+초상으로. flag OFF → 현행 라벨.
+- 아이 실명 수집: **캐릭터 생성 스텝에서 작가이름(`authorName`)을 필수 입력으로**(현재 optional·표지용 → required). 매 턴 루비 호칭 + 표지. 신규 스토리 **폴백 없음**(결정 2026-07-04). 계정 가입 아닌 호칭용 이름 1개라 "완전 익명 1회성"과 무충돌.
+  - **⚠️ reviewer [경고] — 레거시 resume:** authorName 없이 저장된 **옛 스토리**를 이어하면 호칭이 깨짐("야, 손전등 켜줘"). 마이그레이션 없음 → **resume 시 authorName 없으면: (a) 이름 1회 입력 프롬프트 or (b) 채팅 한정 폴백("친구")**. 신규 생성엔 폴백 없음, **레거시 resume에만** 폴백. (실제 옛 저장분에 authorName 유무 = 런타임 데이터, plan에서 저장분 열어 확인.)
+- childName 전달 = **top-level 필드**(character 객체 아님, §3-5). flag OFF → 미전달.
 
-**Edge (flag 게이트, 동적부만):**
-- `story-questions` — angle 스케줄(`getAngleForTurn`) + 루비 페르소나 지침을 동적부 주입. `buildStaticQuestionSystemBase`에 5각도 **정의(정적)** 추가(≥1024 캐시 threshold 재확인).
-- `story-hints` — in-world 선택지 톤 + 각도 동기화(동적부).
-- `chat-summary-titles`·`generate-story-pages` — 입력 전 `stripCompanionAddress` + book-gen 프롬프트 누수 방지 규칙(§3).
+**Edge (flag 게이트, 전량 동적부):**
+- **⚠️ reviewer [심각] `.strip()` orphan:** `validateRequestBody.ts`의 `storyQuestionsBodySchema`(:40-50)·`storyHintsBodySchema`(:52-62)는 **`.strip()`** — 스키마에 없는 필드 조용히 삭제. 현재 childName/authorName 필드 **0건**(grep) → 프론트가 보내도 지워짐 → 루비가 이름 못 부름(런타임 silent fail). **수정: 두 스키마에 `childName` optional 필드 추가**(character 객체 아닌 **body top-level** — book-gen이 쓰는 `characterBodySchema`엔 안 넣어 누수 표면 축소). `toEdgeCharacterPayload`(`bookTypes.ts:28-68`)는 무관(childName은 별도 top-level).
+- `story-questions` — angle 스케줄(`getAngleForTurn`) + 루비 페르소나 지침을 **동적부**에 주입(정적 base diff=0, §4).
+- `story-hints` — in-world 선택지 톤 + 각도 동기화(동적부). 화자(루비) 정합.
+- `chat-summary-titles` — **여기가 strip 지점**(§3). Q&A 입력(`index.ts:89-90`) → `stripCompanionAddress`(질문+답변) → factPack 생성. `generate-story-pages`는 answer만 쓰므로(§3) strip 불요, 프롬프트 누수 규칙만.
 
-**신규 순수 모듈 (node:test):** `getAngleForTurn(level, phase, qNum)` · `stripCompanionAddress(text, childName)`.
+**신규 순수 모듈 (node:test):** `getAngleForTurn(level, phase, indexWithinPhase)` · `stripCompanionAddress(text, childName)`(질문+답변, 조사 처리).
 
 ## 10. 무변경 (보호)
 
 - 책 주인공(루비)·FactPack·Outline20·storyBible·이미지 참조 일관성·표지 "지은이" — **전부 현행**.
 - 출력 포맷(plain-text 질문) → `validateGeneratedStoryQuestion`·CROWD·폴백 무변경.
 - StoryMemory 계약·`renderRecentAnswersForPrompt`(선행 스펙) 무변경 — 그 위에 얹기만.
-- gpt-4o 캐싱(절대룰 #2): 정적 base diff = 5각도 정의 추가분만(동적 angle 지침은 user role).
+- gpt-4o 캐싱(절대룰 #2): **정적 base(`buildStaticQuestionSystemBase`) diff = 0.** 5각도 정의·지침 전량 동적부 → 캐시 무효화/재워밍 없음(§4, reviewer 경고 반영).
 
 ## 11. 안전 (전환 무료구간 → 최우선)
 
-- **신규 flag `COMPANION_CHAT`** — OFF = 현 라이브와 동일(프론트 라벨·edge 페르소나·angle 미주입, childName 미전달). ON = 전체 경험. 즉시 롤백. `DIALOGUE_ENRICHMENT`와 **독립·병존 가능**(직교 레이어).
-- **A/B 하네스**(선행 스펙 하네스 재사용/확장) — 6테마 × 2레벨 curl.
-- **단계 배포:** flag OFF 배포(현행 byte-동일 확인) → 내부 A/B → 만족 시 ON.
+- **신규 flag `COMPANION_CHAT`** — OFF = 현 라이브와 동일(프론트 라벨·edge 페르소나·angle 미주입, childName `.strip()`으로 자동 제거). ON = 전체 경험. 즉시 롤백.
+- **⚠️ reviewer [경고] — 프론트/edge flag 정합 + 2-flag 조합 폭발:**
+  - 프론트 라벨 flag와 edge 페르소나 flag가 **한쪽만 켜지면 불일치**(라벨은 루비인데 페르소나는 관찰자). → **단일 소스 flag**로 프론트·edge 동시 게이트(빌드타임 env 공유 or 응답 플래그).
+  - `COMPANION_CHAT` × `DIALOGUE_ENRICHMENT` **둘 다 E/F 프롬프트를 건드림**(enrichment는 `getCrowdSlotInstruction` E/F 메타회고 제거, angle은 E/F 각도). → **직교 유지 규칙: angle은 질문 *프레이밍*(페르소나·게임수), enrichment는 CROWD *슬롯 내용* — 다른 주입 지점**. 겹치면 안 됨. **4조합(OFF/OFF·ON/OFF·OFF/ON·ON/ON) 프롬프트 스냅샷 테스트**로 검증.
+- **A/B 하네스**(선행 스펙 하네스 재사용/확장) — 6테마 × 2레벨 curl. 지표에 §3 StoryAnalysis 누수 로그 포함.
+- **단계 배포:** flag OFF 배포(프론트+edge 양쪽 byte-동일 확인) → 내부 A/B → 만족 시 ON.
 - 절대룰 #5(Sprout·Strong 양쪽)·#3(양 edge 동시 배포)·#8(캐릭터 일관성 흐름 보호 = §3 가드가 지킴).
 
 ## 12. 신규 에이전트 — "대화 몰입 judge" (이 스펙 밖, 후속)
@@ -162,20 +175,31 @@ D에 ②·⑤·④를 독립 카드로 쌓지 말고 **하나의 감정 아크**
 - **choice→consequence(①/§8-1):** 아이 답 핵심어가 다음 턴에 물성으로 재등장. "직전 답 없어도 똑같을 장면" = 실패.
 - **각도 cap 준수:** 스케줄대로(예측깨기 남발 0, Sprout 후렴 반복 2회).
 - **곡선 차별:** Sprout 따뜻함(②·⑤ 우세) vs Strong 영리함(④ 우세) 실측 구분.
-- **아이 이름 누수 0:** 생성된 20p 책 본문에 아이 실명·2인칭 0건.
-- flag OFF = 현행 byte-동일. `npm run typecheck`(=tsconfig.app.json) + `npm test` 그린. reviewer + design-reviewer(§14) 통과.
+- **아이 이름 누수 0 (2단):** ① `StoryAnalysis.sideCharacters`/`mustInclude`에 childName 0건(오염 진원, §3) + ② 생성된 20p 책 본문에 아이 실명·2인칭 0건. 자유입력에 이름 넣은 케이스도 통과해야.
+- **호칭 배선 실동작:** 루비 질문에 childName이 실제로 등장(`.strip()` orphan 회귀 아님) — edge 로그로 childName 수신 확인.
+- flag OFF = 프론트+edge 양쪽 현행 byte-동일. `npm run typecheck`(=tsconfig.app.json) + `npm test` 그린. reviewer + design-reviewer 통과.
 
-## 14. 열린 질문 / 검토 필요 (design-reviewer 대상)
+## 14. design-reviewer(2026-07-04) 대응표
 
-1. ~~**childName 필수화의 온보딩 위치**~~ — ✅ **결정(2026-07-04)**: 캐릭터 생성 스텝에서 작가이름=필수(optional→required), 폴백 없음. 익명 1회성과 무충돌. (구현 시 검증 추가 + 기존 optional 소비부 grep.)
-2. **아이 답변 버블 아바타** — 아이 초상 없음. 기본 아바타 vs 이니셜 vs 이모지. (참조 이미지 없음 = 책엔 안 그려지므로 UI 전용.)
-3. **`getAngleForTurn`의 phase 경계** — `getChatPhase`는 3인자(qN,totalQ,level). 선행 스펙 2차 재패스가 "phase 오프셋" [심각] 지적 → angle 스케줄도 동일 함정 주의(phase 경계·전역 인덱스 정합 검증).
-4. **`stripCompanionAddress` 한국어 조사 처리** — 이름+조사("별이가/별이야/별이는") strip 시 과잉/과소 제거. `hintSanitizer.ts`(이름+조사 strip) 선례 재사용 검토.
-5. **비용:** angle 지침 동적부 주입으로 프롬프트 토큰 소폭 증가. 캐싱은 정적부만 → 증가분은 uncached. 측정.
+| 발견 | 심각도 | 대응 |
+|---|---|---|
+| 누수구멍 위치 비대칭 — 진짜 구멍은 `chat-summary-titles`(`storyAnalyzer.ts:119` 질문 통째 주입), `generate-story-pages`는 answer만 씀 | [심각] | §3 정정: strip 지점 = chat-summary-titles Q&A 입력 직전(factPack 이전). generate-story-pages는 프롬프트 규칙만. |
+| "답변엔 이름 없음" 불변식 거짓 — 자유입력(Strong) 반례 | [심각] | §3-3: strip을 **질문+답변 양쪽**에. |
+| `getAngleForTurn` phase 경계 함정(전역번호 modulo + totalQuestions 15 폴백) | [심각] | §4: 스케줄을 **phase-상대(indexWithinPhase)**로. totalQuestions=level 기반 교정. 경량 폴백 문서화. |
+| `.strip()`이 childName 조용히 삭제(스키마 필드 부재) = orphan | [심각] | §9: `storyQuestions/HintsBodySchema`에 childName **top-level 필드 추가**(character 객체 아님). |
+| 정적 base 변경 = 캐시 재워밍 | [경고] | §4·§10: 5각도 전량 **동적부** → 정적 diff=0. |
+| 프론트 화자 재배치 blast radius(ChatBubble authorName 미배선) + 레거시 resume | [경고] | §9: ChatBubble authorName 신규 배선. 레거시 resume 폴백. |
+| flag OFF byte-동일 + 2-flag(×enrichment) E/F 조합 폭발 | [경고] | §11: 단일소스 flag(프론트/edge 정합) + 직교 규칙 + 4조합 스냅샷 테스트. |
+
+**여전히 열린 (plan/구현에서 결정·검증):**
+1. **아이 답변 버블 아바타** — 기본 아바타 vs 이니셜 vs 이모지 (UI 전용, 책 무관).
+2. **레거시 resume 폴백 형태** — 이름 재입력 프롬프트 vs 채팅 폴백("친구"). **런타임 데이터 확인 필요**: 옛 저장분에 `customCharacter.authorName`이 실제 담겨있나(코드만으론 판단 불가, 저장분 열어야).
+3. **경량 폴백 발동 여부** — phase-상대 스케줄이 불안정하면 "phase 우선각도 + cap만 결정론"으로. A/B로 판정(one-way door 아님).
+4. **비용** — angle 동적부 주입 토큰 증가분(uncached) 측정.
 
 ## 15. Out of scope (이 스펙 아님)
 
 - 책 주인공 변경(아이가 주인공 / 버디물) — 사용자가 "루비 유지" 확정(§2).
 - 선행 스펙(§7·§8·§9·§10) 재작업 — 계승만.
 - 실물책·TTS·STT(v2).
-- "대화 몰입 judge" 에이전트 구현(§12는 착수 전 별도).
+- ~~"대화 몰입 judge" 에이전트 구현~~ — ✅ 완료(`.claude/agents/dialogue-immersion-judge.md`, 이 브랜치). A/B **하네스(probe 스크립트)** 구현은 feature 구현 스코프.
