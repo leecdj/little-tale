@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompanionSystemBase } from "./companionQuestion.ts";
+import { buildCompanionSystemBase, buildCompanionTurnGuide, isCompanionJackpotTurn } from "./companionQuestion.ts";
 
 test("system base: 1인칭 강제 + 3인칭 금지 명시", () => {
   const s = buildCompanionSystemBase("sprout");
@@ -31,4 +31,31 @@ test("system base: Strong=3~4문장 형식", () => {
 test("system base: per-request 이름 없음(캐시 안정) — '별이'·'지은' 하드코딩 금지", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.ok(!s.includes("별이") && !s.includes("지은"), "구체 이름은 user content에");
+});
+
+test("turn guide: 이름 주입 + 1인칭 지시", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", phase: "C", index: 0, heroName: "별이", childName: "지은", isFirstQuestion: false, isLastQuestion: false, isJackpot: false });
+  assert.match(g, /별이/, "주인공 이름");
+  assert.match(g, /지은/, "아이 이름");
+});
+
+test("turn guide: Q1(첫인사)는 인사·소개, 옛날이야기 서술 금지", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", phase: "A", index: 0, heroName: "별이", childName: "지은", isFirstQuestion: true, isLastQuestion: false, isJackpot: false });
+  assert.match(g, /안녕|인사|소개/, "첫인사");
+  assert.match(g, /어느 날|옛날이야기/, "옛날이야기 서술 금지 명시");
+});
+
+test("turn guide: 각도(D0=roleReversal) 지침 주입", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", phase: "D", index: 0, heroName: "별이", childName: "지은", isFirstQuestion: false, isLastQuestion: false, isJackpot: false });
+  assert.match(g, /역할역전|의지|앞장|무서/, "roleReversal 각도");
+});
+
+test("turn guide: 잭팟 턴 = 상상 초대", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", phase: "C", index: 0, heroName: "별이", childName: "지은", isFirstQuestion: false, isLastQuestion: false, isJackpot: true });
+  assert.match(g, /상상|마음껏|자유롭게|뭐든/, "상상 초대");
+});
+
+test("잭팟 턴: Sprout Q3·Q5·Q8·Q10", () => {
+  for (const q of [3, 5, 8, 10]) assert.ok(isCompanionJackpotTurn("sprout", q), `Q${q} 잭팟`);
+  for (const q of [1, 2, 4, 6, 7, 9]) assert.ok(!isCompanionJackpotTurn("sprout", q), `Q${q} 비잭팟`);
 });

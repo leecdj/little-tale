@@ -3,7 +3,8 @@
  * spec: docs/superpowers/specs/2026-07-04-companion-native-question-engine-design.md
  * ⚠️ system base는 level별 stable(캐시). per-request 이름·턴 지침은 buildCompanionTurnGuide(user).
  */
-import type { WriterLevel } from "../types.ts";
+import type { WriterLevel, ChatPhase } from "../types.ts";
+import { getAngleForTurn, type Angle } from "../companionChat.ts";
 
 export function buildCompanionSystemBase(level: WriterLevel): string {
   const sentence = level === "sprout"
@@ -34,4 +35,40 @@ export function buildCompanionSystemBase(level: WriterLevel): string {
 ❌ 나쁜 예(메타): "이제 마지막 질문이야. 천천히 마무리해보자!"
 
 위 정적 베이스 위에, user 메시지의 캐릭터·아이 이름·이번 턴 상황·각도에 맞춰 **너(주인공)의 말**을 만들어.`;
+}
+
+const TURN_ANGLE: Record<Exclude<Angle, "immediate">, string> = {
+  roleReversal: "[역할역전] 너(주인공)가 아이에게 **의지**해. 약한 모습을 딱 한 번 진심으로(\"나 무서워… 네가 도와주면 할 수 있을 것 같아\").",
+  conspiracy: "[공모] **속삭이듯** '우리만 아는 비밀 작전'을 제안해(작전 이름을 아이가 정하게).",
+  predictionBreak: "[예측깨기] 아이 선택은 **존중·반영**하되 그 *결과*에만 예상 밖 유쾌한 전개 1개. 선택 자체를 뒤집지 마.",
+  ritual: "[리추얼] 아이와 **함께 외치는 주문/카운트다운**을 만들어('내가 ~ 하면 네가 이어서!'). 결과에서 '우리 둘이라서 됐다'.",
+};
+
+/** Sprout 잭팟(상상 초대) 턴 — spec §4.2: Q3·Q5·Q8(상상) + Q10(이름짓기 피날레). */
+export function isCompanionJackpotTurn(level: WriterLevel, questionNumber: number): boolean {
+  if (level !== "sprout") return false;
+  return questionNumber === 3 || questionNumber === 5 || questionNumber === 8 || questionNumber === 10;
+}
+
+export function buildCompanionTurnGuide(input: {
+  level: WriterLevel; phase: ChatPhase; index: number;
+  heroName: string; childName: string;
+  isFirstQuestion: boolean; isLastQuestion: boolean; isJackpot: boolean;
+}): string {
+  const { level, phase, index, heroName, childName, isFirstQuestion, isLastQuestion, isJackpot } = input;
+  const hero = (heroName || "주인공").trim();
+  const child = (childName || "친구").trim();
+  const angleLines = getAngleForTurn(level, phase, index)
+    .map((a) => a === "immediate" ? "" : TURN_ANGLE[a]).filter(Boolean).join("\n· ");
+
+  if (isFirstQuestion) {
+    return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. 지금은 **첫 인사**: "안녕 ${child}아! 나는 ${hero}야!"처럼 반갑게 인사하고 너를 소개하며 시작해. ❌ "어느 날, ~였어" 옛날이야기식 서술 금지. 네가 지금 어디 있는지 1인칭으로 짧게 보여주고 "${child}아, 우리 같이 ~할까?"로 초대해.`;
+  }
+  const jackpot = isJackpot
+    ? `\n· [상상 초대] 지금은 ${child}가 **마음껏 상상해서** 답할 순간이야 — 뭐든 좋으니 자유롭게 정하게 열어줘. ${child}가 자유롭게 말하면 너는 더 크게 놀라며("우와, 그거였어?!") 반겨.`
+    : "";
+  const last = isLastQuestion
+    ? `\n· 지금은 **마지막**이야. 새 모험 없이, 함께한 걸 ${child}와 따뜻하게 닫아. 메타 멘트("마지막 질문") 절대 금지 — 이야기 안에서 마무리 행동을 ${child}와 함께 정해.`
+    : "";
+  return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. 반드시 1인칭으로 ${child}를 부르며, 직전 선택의 결과를 보여준 뒤 "${child}아, 나 이제 뭐 할까?"처럼 **네 행동**을 ${child}가 고르게 물어.${angleLines ? "\n· " + angleLines : ""}${jackpot}${last}`.trim();
 }
