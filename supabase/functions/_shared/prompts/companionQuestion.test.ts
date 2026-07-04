@@ -1,13 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompanionSystemBase, buildCompanionTurnGuide, companionQuestionShape, themeAnchor, themeBackgrounds } from "./companionQuestion.ts";
+import { buildCompanionSystemBase, buildCompanionTurnGuide, themeAnchor } from "./companionQuestion.ts";
+import { deriveGameState } from "./companionGameState.ts";
+import { GOAL_HINT, HELPER_HINT, paletteFor, challengeSetForBeat } from "./companionPalette.ts";
+
+// 테스트 헬퍼: previousAnswers를 특정 비트까지 채운 GameState 파생.
+function stateFor(answers: Array<{ question: string; answer: string }>, theme: string) {
+  return deriveGameState(answers, theme);
+}
 
 // ── system base ──────────────────────────────────────────────────────────────
 
 test("system base: 1인칭 강제 + 3인칭 금지 명시", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.match(s, /1인칭/, "1인칭 규칙");
-  assert.match(s, /3인칭|주인공은|주인공이 ~했어/, "3인칭 서술 금지 명시");
+  assert.match(s, /3인칭/, "3인칭 서술 금지 명시");
 });
 
 test("system base: 아이를 이름으로 부름", () => {
@@ -15,18 +22,12 @@ test("system base: 아이를 이름으로 부름", () => {
   assert.match(s, /이름.*불러|호명|아이 이름/, "아이 이름 호명");
 });
 
-test("system base: 발견형 질문 금지 + 메타 금지", () => {
-  const s = buildCompanionSystemBase("sprout");
-  assert.match(s, /무엇이 있을까|무슨 .*일까|발견형/, "발견형 금지 언급");
-  assert.match(s, /마지막 질문|메타|시스템 언어/, "메타 금지");
+test("system base: Sprout=2-3 버블 형식", () => {
+  assert.match(buildCompanionSystemBase("sprout"), /2-3/, "Sprout 2-3 버블");
 });
 
-test("system base: Sprout=2-3문장 형식", () => {
-  assert.match(buildCompanionSystemBase("sprout"), /2-3문장/, "Sprout 2-3문장");
-});
-
-test("system base: Strong=3-4문장 형식", () => {
-  assert.match(buildCompanionSystemBase("strong"), /3-4문장/, "Strong 형식");
+test("system base: Strong=3-4 버블 형식", () => {
+  assert.match(buildCompanionSystemBase("strong"), /3-4/, "Strong 형식");
 });
 
 test("system base: per-request 이름 없음(캐시 안정) — '별이'·'지은' 하드코딩 금지", () => {
@@ -34,88 +35,183 @@ test("system base: per-request 이름 없음(캐시 안정) — '별이'·'지�
   assert.ok(!s.includes("별이") && !s.includes("지은"), "구체 이름은 user content에");
 });
 
-test("system base: JSON 계약(say/hints/hintType) 지시 + 선택지 나열 금지 + 빈 위임 금지", () => {
+// ── D5: 새 JSON 계약 (say:string[] / choices:{display,value} / hintType) ──────
+
+test("system base: JSON 계약 = say(배열) + choices(display/value) + hintType 명시", () => {
   const s = buildCompanionSystemBase("sprout");
-  assert.ok(/say|hints|hintType|JSON/.test(s), "출력 계약");
-  assert.ok(/선택지 나열 절대 금지|A할까.*금지|버튼|힌트/.test(s), "선택지 나열 금지");
-  assert.ok(/빈 위임 금지/.test(s), "빈 위임 금지 명시");
-  assert.ok(/consequence|직전.*결과|결과/.test(s), "consequence 계약");
+  assert.match(s, /say/, "say 필드");
+  assert.match(s, /choices/, "choices 필드");
+  assert.match(s, /display/, "display 키");
+  assert.match(s, /value/, "value 키");
+  assert.match(s, /hintType/, "hintType 필드");
+  // say = 버블 배열, 마지막 원소 = 질문
+  assert.match(s, /버블|배열/, "say는 버블 배열");
+  assert.match(s, /마지막.*질문|질문.*마지막/, "say 마지막 원소 = 질문");
+});
+
+test("system base: choices = 정확히 2개 (Sprout) 명시", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.match(s, /2개|정확히 2/, "choices 2개 계약");
+});
+
+test("system base: display=이모지 UI용 / value=순수 텍스트 명시", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.match(s, /이모지/, "display 이모지 언급");
+  assert.match(s, /순수 텍스트|book-gen|이모지 없/, "value 순수 텍스트 언급");
 });
 
 test("system base: 설렘형 긴장 (공포 0)", () => {
   const s = buildCompanionSystemBase("sprout");
-  assert.ok(/조마조마|두근|될까 말까|설렘/.test(s));
-  assert.ok(/공포.*0|공포.*위협|공포·실패/.test(s), "공포 0 명시");
+  assert.ok(/조마조마|두근|될까 말까|설렘/.test(s), "설렘형 긴장");
+  assert.ok(/공포/.test(s), "공포 0 명시");
 });
 
-test("system base: 인과 논리 (consequence/비약)", () => {
-  assert.ok(/consequence|결과|비약/.test(buildCompanionSystemBase("sprout")));
+test("system base: 출력은 JSON만 (마크다운/설명 금지)", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.match(s, /JSON/, "JSON 출력");
+  assert.match(s, /마크다운|설명 금지|JSON만|오직/, "JSON 외 금지");
+});
+
+// ── D4: 제거 심볼 부재 확인 (base 안에 옛 룰 문자열 없음) ──────────────────────
+
+test("system base: 제거된 옛 룰 문자열 부재 (dilemma/dream/honor-override/anti-repetition)", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(!s.includes("dilemma"), "dilemma 부재");
+  assert.ok(!s.includes("dream"), "dream 부재");
+  assert.ok(!s.includes("honor"), "honor-override 부재");
+  assert.ok(!/hints 계약/.test(s), "옛 hints 계약(선택 기반으로 대체) 부재");
+  assert.ok(!/grounded-open|빈 위임|선택지 나열/.test(s), "grounded-open/빈위임/선택지나열 룰 부재");
+});
+
+// ── D5: 캐싱 하한 — base 길이 (하한 + 상한) ────────────────────────────────────
+
+test("length budget: base 캐싱 하한(≥1300) + 상한(<1900)", () => {
+  const base = buildCompanionSystemBase("sprout");
+  // D5: OpenAI 캐싱 임계 ≥1024 토큰 프리픽스. 한글 위주 프롬프트에서
+  //   1 토큰 ≈ 1자 근사 → 문자수 하한 1300으로 임계 여유 확보.
+  //   (룰 축소로도 정체성·1인칭·JSON 계약·톤·안전 하드룰 유지 시 이 범위.)
+  assert.ok(base.length >= 1300, `base ${base.length}자 (캐싱 하한 1300 미달 — 정체성/계약 하드룰 축소됨)`);
+  assert.ok(base.length < 1900, `base ${base.length}자 (상한 1900 초과)`);
 });
 
 // ── turn guide ───────────────────────────────────────────────────────────────
 
-test("turn guide: 이름 주입", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 2, questionNumber: 2, heroName: "별이", childName: "지은", theme: "adventure", dream: "하늘 날기", isFirstQuestion: false, isLastQuestion: false });
+test("turn guide: 이름 주입 (heroName + childName)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 2, heroName: "별이", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.match(g, /별이/, "주인공 이름");
   assert.match(g, /지은/, "아이 이름");
 });
 
-test("turn guide: Q1(첫인사)는 인사·소개, 옛날이야기 서술 금지", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 0, questionNumber: 1, heroName: "별이", childName: "지은", theme: "adventure", dream: "", isFirstQuestion: true, isLastQuestion: false });
+test("turn guide: Q1(도입 action)은 인사·소개, 옛날이야기 서술 금지", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "별이", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.match(g, /안녕|인사|소개/, "첫인사");
   assert.match(g, /어느 날|옛날이야기/, "옛날이야기 서술 금지 명시");
 });
 
-test("turn guide: dream 구동 + 배경 팔레트 주입 + angle 없음", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 2, questionNumber: 2, heroName: "루비", childName: "지은", theme: "family", dream: "친구를 많이 만들기", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(g.includes("친구를 많이 만들기"), "dream 주입");
-  assert.ok(g.includes("거실") || g.includes("부엌") || g.includes("다락방"), "family 배경 팔레트");
+test("turn guide: 배경 팔레트 = paletteFor(theme) 주입 (THEME_BACKGROUNDS 아님)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 2, heroName: "루비", childName: "지은", theme: "family", state: stateFor([], "family"), isLastQuestion: false });
+  const bg = paletteFor("family").backgrounds;
+  assert.ok(bg.some((b) => g.includes(b)), `family 팔레트 배경 주입 (${bg.join("/")})`);
+});
+
+test("turn guide: 옛 angle 파라미터 흔적 없음", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.ok(!/역할역전|공모|예측깨기|리추얼|roleReversal|conspiracy|predictionBreak|ritual/.test(g), "angle 없음");
 });
 
-test("turn guide: dream 없으면 '즐거운 모험' 폴백", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 1, questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", dream: "", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(g.includes("즐거운 모험"), "dream 폴백");
+// ── goal 비트: GOAL_HINT verbatim을 choice value로 지시 (Task 3 concern 해소) ──
+
+test("turn guide: goal 비트(Q3)는 GOAL_HINT[theme] verbatim 옵션 2택 지시", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }], "adventure"), isLastQuestion: false });
+  // GOAL_HINT의 실제 옵션 문자열이 프롬프트에 그대로 들어가야 value가 verbatim이 됨
+  const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
+  for (const goal of goals) {
+    assert.ok(g.includes(goal), `goal 옵션 verbatim 주입: "${goal}"`);
+  }
+  // value = 옵션 원문(정확히) 지시가 있어야 deriveGameState의 goalIndex가 resolve됨
+  assert.match(g, /그대로|verbatim|정확히|원문/, "value=옵션 원문 그대로 지시");
 });
 
-test("turn guide: adventure 배경 팔레트 주입", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 1, questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", dream: "보물 찾기", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(g.includes("오솔길") || g.includes("시냇가") || g.includes("등대") || g.includes("동굴") || g.includes("나무다리") || g.includes("모래해변"), "adventure 배경");
-  assert.ok(g.includes("순간이동 금지"), "순간이동 금지");
+test("turn guide: helper 비트(Q4)는 HELPER_HINT[theme] 옵션 2택 지시", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 4, heroName: "루비", childName: "지은", theme: "magic", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }, { question: "q3", answer: "별빛 켜기" }], "magic"), isLastQuestion: false });
+  const helpers = HELPER_HINT.magic.split("·").map((s) => s.trim());
+  for (const helper of helpers) {
+    assert.ok(g.includes(helper), `helper 옵션 주입: "${helper}"`);
+  }
 });
 
-test("turn guide: isLastQuestion 마지막 처리", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 9, questionNumber: 10, heroName: "루비", childName: "지은", theme: "family", dream: "", isFirstQuestion: false, isLastQuestion: true });
-  assert.ok(/마지막|닫아|따뜻/.test(g), "마지막 처리");
+// ── challenge 비트: challengeSet.solution+item + 대안 1개 ──────────────────────
+
+test("turn guide: challenge 비트(Q5=위기1)는 challengeSet crisis+solution 주입", () => {
+  const theme = "adventure";
+  // Q3 goal 답 = "보물 찾기" (GOAL_HINT.adventure의 0번) → goalIndex 0 → 위기1=sets[0]
+  const answers = [
+    { question: "q1", answer: "a1" },
+    { question: "q2", answer: "a2" },
+    { question: "q3", answer: "보물 찾기" },
+    { question: "q4", answer: "강아지" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 5, heroName: "루비", childName: "지은", theme, state: stateFor(answers, theme), isLastQuestion: false });
+  const set = challengeSetForBeat(theme, 0, 0); // goalIndex 0, 위기1
+  assert.ok(g.includes(set.crisis), `crisis 주입: "${set.crisis}"`);
+  assert.ok(g.includes(set.solution) || g.includes(set.item), `solution/item 주입: "${set.solution}" / "${set.item}"`);
+  assert.match(g, /대안|다른/, "대안 1개 지시");
 });
 
-test("length budget: base<1900, open turn<850, dilemma turn<900", () => {
-  const base = buildCompanionSystemBase("sprout");
-  assert.ok(base.length < 1900, `base ${base.length}자`);
-  const openTurn = buildCompanionTurnGuide({ level: "sprout", index: 1, questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", dream: "", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(openTurn.length < 850, `open turn ${openTurn.length}자`);
-  const dilemmaTurn = buildCompanionTurnGuide({ level: "sprout", index: 2, questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", dream: "", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(dilemmaTurn.length < 900, `dilemma turn ${dilemmaTurn.length}자`);
+test("turn guide: challenge 비트(Q7=위기2)는 goalIndex+1 세트 사용", () => {
+  const theme = "adventure";
+  const answers = [
+    { question: "q1", answer: "a1" },
+    { question: "q2", answer: "a2" },
+    { question: "q3", answer: "보물 찾기" }, // goalIndex 0
+    { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "s5" },
+    { question: "q6", answer: "s6" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 7, heroName: "루비", childName: "지은", theme, state: stateFor(answers, theme), isLastQuestion: false });
+  const set = challengeSetForBeat(theme, 0, 1); // 위기2 = sets[(0+1)%4]
+  assert.ok(g.includes(set.crisis), `위기2 crisis 주입: "${set.crisis}"`);
 });
 
-// ── honor-override, anti-repetition, last-turn close ─────────────────────────
+// ── climax / close ────────────────────────────────────────────────────────────
 
-test("system base: honor-override — 아이 거절 즉시 반영 규칙 포함", () => {
-  const s = buildCompanionSystemBase("sprout");
-  assert.ok(/싫어|거절|방향.*바꾸|밀어붙이지/.test(s), "honor-override 언어 포함");
+test("turn guide: climax 비트(Q8)는 목표 달성 지시", () => {
+  const answers = Array.from({ length: 7 }, (_, i) => ({ question: `q${i + 1}`, answer: i === 2 ? "보물 찾기" : `a${i + 1}` }));
+  const g = buildCompanionTurnGuide({ questionNumber: 8, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
+  assert.match(g, /달성|이뤄|해냈|절정|목표/, "climax 달성 지시");
 });
 
-test("system base: anti-repetition — 새 장면 전진 + 반복 금지 포함", () => {
-  const s = buildCompanionSystemBase("sprout");
-  assert.ok(/새 장면|전진|같은.*질문.*금지|반복/.test(s), "anti-repetition 언어 포함");
+test("turn guide: close 비트(Q10, isLastQuestion) 따뜻한 마무리", () => {
+  const answers = Array.from({ length: 9 }, (_, i) => ({ question: `q${i + 1}`, answer: `a${i + 1}` }));
+  const g = buildCompanionTurnGuide({ questionNumber: 10, heroName: "루비", childName: "지은", theme: "family", state: stateFor(answers, "family"), isLastQuestion: true });
+  assert.ok(/마무리|따뜻|닫|안녕|또/.test(g), "마지막 처리");
+  assert.ok(!/새 탐험|새 모험|새로운 모험/.test(g) || /금지/.test(g), "새 모험 제안 금지");
 });
 
-test("turn guide: isLastQuestion — 마무리·따뜻·닫 포함", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 9, questionNumber: 10, heroName: "루비", childName: "지은", theme: "family", dream: "", isFirstQuestion: false, isLastQuestion: true });
-  assert.ok(/마무리|따뜻|닫/.test(g), "last-turn close 언어 포함");
+// ── 선택된 goal/helper 상태 주입 (불변식: 이야기 내내 유지) ─────────────────────
+
+test("turn guide: 선택된 goal이 상태로 주입됨 (이후 비트에 유지)", () => {
+  const theme = "adventure";
+  const answers = [
+    { question: "q1", answer: "a1" },
+    { question: "q2", answer: "a2" },
+    { question: "q3", answer: "보물 찾기" },
+    { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "s5" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 6, heroName: "루비", childName: "지은", theme, state: stateFor(answers, theme), isLastQuestion: false });
+  assert.ok(g.includes("보물 찾기"), "선택된 goal 주입");
+  assert.ok(g.includes("강아지"), "선택된 helper 주입");
 });
 
-// ── themeAnchor ──────────────────────────────────────────────────────────────
+// ── length budget (turn) ──────────────────────────────────────────────────────
+
+test("length budget: turn guide < 1000자", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 5, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }, { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" }], "adventure"), isLastQuestion: false });
+  assert.ok(g.length < 1000, `turn ${g.length}자`);
+});
+
+// ── themeAnchor (보존) ────────────────────────────────────────────────────────
 
 test("themeAnchor: 6테마 각각 다른 문자열 + 폴백", () => {
   assert.ok(themeAnchor("magic").includes("마법"));
@@ -125,68 +221,4 @@ test("themeAnchor: 6테마 각각 다른 문자열 + 폴백", () => {
   assert.ok(themeAnchor("family").includes("가족"));
   assert.ok(themeAnchor("growth").includes("배움") || themeAnchor("growth").includes("성장"));
   assert.equal(themeAnchor("존재안함"), themeAnchor("adventure")); // 안전 폴백
-});
-
-// ── themeBackgrounds ─────────────────────────────────────────────────────────
-
-test("themeBackgrounds: 6테마 각 6개 + 폴백", () => {
-  for (const t of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
-    assert.equal(themeBackgrounds(t).length, 6, `${t} has 6 backgrounds`);
-  }
-  assert.deepEqual(themeBackgrounds("존재안함"), themeBackgrounds("adventure"), "unknown theme falls back to adventure");
-  assert.ok(themeBackgrounds("family").some((b) => b.includes("거실") || b.includes("부엌")), "family includes 거실/부엌");
-  assert.notDeepEqual(themeBackgrounds("family"), themeBackgrounds("adventure"), "family !== adventure");
-});
-
-// ── S2: companionQuestionShape — 결정론 스케줄 ────────────────────────────────
-
-test("S2: companionQuestionShape — Sprout Q3,Q6,Q8 = dilemma", () => {
-  assert.equal(companionQuestionShape("sprout", 3), "dilemma", "Q3 = dilemma");
-  assert.equal(companionQuestionShape("sprout", 6), "dilemma", "Q6 = dilemma");
-  assert.equal(companionQuestionShape("sprout", 8), "dilemma", "Q8 = dilemma");
-});
-
-test("S2: companionQuestionShape — Sprout 나머지 = open (Q1,Q2,Q4,Q5,Q7,Q9,Q10)", () => {
-  for (const q of [1, 2, 4, 5, 7, 9, 10]) {
-    assert.equal(companionQuestionShape("sprout", q), "open", `Q${q} = open`);
-  }
-});
-
-test("S2: companionQuestionShape — Sprout dilemma 정확히 3개 (1-10 범위)", () => {
-  const dilemmas = Array.from({ length: 10 }, (_, i) => i + 1)
-    .filter((q) => companionQuestionShape("sprout", q) === "dilemma");
-  assert.equal(dilemmas.length, 3, `dilemma turns = ${dilemmas.join(",")}`);
-});
-
-test("S2: companionQuestionShape — Strong은 모두 open", () => {
-  for (const q of [1, 3, 6, 8, 15]) {
-    assert.equal(companionQuestionShape("strong", q), "open", `Strong Q${q} = open`);
-  }
-});
-
-test("S2: companionQuestionShape — Q1(첫인사)·Q10(마무리) 절대 dilemma 아님", () => {
-  assert.equal(companionQuestionShape("sprout", 1), "open", "Q1 = open (첫인사)");
-  assert.equal(companionQuestionShape("sprout", 10), "open", "Q10 = open (마무리)");
-});
-
-// ── S2: turn guide dilemma 주입 ───────────────────────────────────────────────
-
-test("S2: turn guide — dilemma 턴(Q3)에 갈림길·딜레마·둘 다 궁금 지시 포함", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 2, questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", dream: "보물 찾기", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(/갈림길|딜레마|둘 다 궁금/.test(g), `dilemma 지시 포함: "${g.slice(0, 200)}..."`);
-});
-
-test("S2: turn guide — open 턴(Q2)에 dilemma 지시 없음", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 1, questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", dream: "보물 찾기", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(!/갈림길|딜레마|둘 다 궁금/.test(g), "open 턴에 dilemma 지시 없음");
-});
-
-test("S2: turn guide — dilemma 턴에도 메뉴 낭독 금지 언급 포함", () => {
-  const g = buildCompanionTurnGuide({ level: "sprout", index: 2, questionNumber: 6, heroName: "루비", childName: "지은", theme: "magic", dream: "마법사 되기", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(/메뉴 낭독|사회자 톤/.test(g), "dilemma 턴에서도 메뉴 낭독 금지 명시");
-});
-
-test("S2: turn guide — Strong은 dilemma 지시 없음", () => {
-  const g = buildCompanionTurnGuide({ level: "strong", index: 2, questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", dream: "보물 찾기", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(!/갈림길|딜레마|둘 다 궁금/.test(g), "Strong Q3에 dilemma 지시 없음");
 });

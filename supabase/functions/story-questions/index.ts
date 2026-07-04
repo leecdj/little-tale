@@ -24,6 +24,7 @@ import {
 } from "../_shared/storyMemory.ts";
 import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
+import { deriveGameState } from "../_shared/prompts/companionGameState.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -193,16 +194,14 @@ serve(async (req) => {
       : "";
     const baseUserContent = companionNative
       ? (() => {
-          const { index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
+          // 선택-기반 게임(커밋 C): 비트 스케줄 + 팔레트 + 파생 상태(goal/helper/background)를 주입.
+          const gameState = deriveGameState(previousAnswers, storyTheme || "adventure");
           const turnGuide = buildCompanionTurnGuide({
-            level: storyLevel,
-            index,
             questionNumber: currentQuestionNumber,
             heroName: memChar.name ?? "주인공",
             childName: childName ?? "",
             theme: storyTheme || "adventure",
-            dream: memChar.dream ?? "",
-            isFirstQuestion,
+            state: gameState,
             isLastQuestion,
           });
           const recent = renderRecentAnswersForPrompt(previousAnswers, storyLevel);
