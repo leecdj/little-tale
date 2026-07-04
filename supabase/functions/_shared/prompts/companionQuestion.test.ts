@@ -10,7 +10,7 @@ test("system base: 1인칭 강제 + 3인칭 금지 명시", () => {
 
 test("system base: 아이를 이름으로 부름 + 자기 행동을 물음", () => {
   const s = buildCompanionSystemBase("sprout");
-  assert.match(s, /이름.*부르|호명/, "아이 이름 호명");
+  assert.match(s, /이름.*불러|호명/, "아이 이름 호명");
   assert.match(s, /내가 뭐|나 어떻게|나 이제 뭐|자기(가| ) 할 행동/, "자기 행동을 물음");
 });
 
@@ -22,6 +22,10 @@ test("system base: 발견형 질문 금지 + 메타 금지", () => {
 
 test("system base: Sprout=3문장 형식", () => {
   assert.match(buildCompanionSystemBase("sprout"), /3문장/, "Sprout 3문장");
+});
+
+test("system base: Strong=3~4문장 형식", () => {
+  assert.match(buildCompanionSystemBase("strong"), /3~4문장/, "Strong 형식");
 });
 
 test("system base: per-request 이름 없음(캐시 안정) — '별이'·'지은' 하드코딩 금지", () => {
