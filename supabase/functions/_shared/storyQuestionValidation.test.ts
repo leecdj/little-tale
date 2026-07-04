@@ -26,3 +26,13 @@ test("companion: 1인칭+행동질문이면 통과", () => {
   const r = validateGeneratedStoryQuestion({ ...base, text: "지은아, 네 덕분에 문이 열렸어! 나 앞에 어두운 길이 보여. 지은아 나 어떻게 갈까?" } as never);
   assert.ok(r.ok, `통과해야: ${r.reasons.join(",")}`);
 });
+
+test("companion: '무슨 색일까?'는 통과(발견형 과잉거부 방지)", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "지은아, 네가 문을 열어줬어! 나 앞에 반짝이는 게 보여. 지은아 저건 무슨 색일까?" } as never);
+  assert.ok(r.ok, `통과해야: ${r.reasons.join(",")}`);
+});
+
+test("companion: '무엇이 있을까?'는 여전히 실패", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "나 지금 숲에 있어. 나무 사이에 무엇이 있을까?" } as never);
+  assert.ok(!r.ok, "발견형 유지");
+});

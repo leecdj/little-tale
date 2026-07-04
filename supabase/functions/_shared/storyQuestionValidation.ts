@@ -291,11 +291,14 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
   // ── Companion-native 전용 검증 (early-return — 기존 비-companion 룰과 완전 격리) ──
   if (v.companionNative) {
     // 3인칭 주어 금지 (주인공 이름 + 는/가/은/이 ~했/~었/~야 서술)
-    if (v.heroName && new RegExp(`${v.heroName}(는|가|은|이)`).test(text)) {
+    if (v.heroName && v.heroName.length >= 2 && new RegExp(`${v.heroName}(는|가|은|이)`).test(text)) {
       reasons.push(`3인칭 서술 금지 — '${v.heroName}는/가'로 자기를 서술하지 말고 1인칭('나 ~')으로`);
     }
     // 수동 발견형 질문 금지
-    if (/(무엇이|뭐가|무슨)\s*[^?]*(있을까|나타났을까|일까|들렸을까|생겼을까)\s*[?？]/.test(text)) {
+    if (
+      /(무엇이|뭐가)\s*[^?]*(있을까|나타났을까|일까|들렸을까|생겼을까)\s*[?？]/.test(text) ||
+      /무슨\s*[^?]*(있을까|나타났을까|들렸을까|생겼을까)\s*[?？]/.test(text)
+    ) {
       reasons.push("수동 발견형 질문 금지 — 아이에게 '무엇이 있을까'가 아니라 네 *행동*을 물어라('나 어떻게 할까?')");
     }
     // 메타/시스템 언어 금지
