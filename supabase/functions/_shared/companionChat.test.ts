@@ -13,7 +13,7 @@ test("strip: 주격 '별이가' → 이름 제거(유령 인물 방지)", () => 
 });
 test("strip: 2인칭 '네가' 중립화", () => {
   const out = stripCompanionAddress("네가 앞장서줘", "별이");
-  assert.ok(!/네가|너의|널\b/.test(out), "2인칭 제거");
+  assert.ok(!/네가|너의|널/.test(out), "2인칭 제거");
 });
 test("strip: 단어 내부 이름은 미제거 (꿈꾸는 별이야 → 야 버그 방지)", () => {
   const out = stripCompanionAddress("꿈꾸는 별이야기", "별이");

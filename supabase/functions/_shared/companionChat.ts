@@ -2,11 +2,7 @@
  * 선택형 스토리 게임 대화(동행 캐릭터) — 순수 로직.
  * spec: docs/superpowers/specs/2026-07-04-choice-based-companion-chat-design.md
  */
-import { stripCharacterName } from "./hintSanitizer.ts";
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+import { stripCharacterName, escapeRegExp } from "./hintSanitizer.ts";
 
 const SECOND_PERSON = /(?:^|(?<=\s))(너의|네가|너를|너는|널|너)(?=$|[\s,.!?…])/g;
 
