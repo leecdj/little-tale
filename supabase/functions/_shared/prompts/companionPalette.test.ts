@@ -1,0 +1,162 @@
+/**
+ * companionPalette.test.ts — TDD: RED → GREEN
+ * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ②
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  PALETTES,
+  GOAL_HINT,
+  HELPER_HINT,
+  paletteFor,
+  challengeSetForBeat,
+} from "./companionPalette.ts";
+import type { ChallengeSet } from "./companionPalette.ts";
+
+// ── coreStems replica (beatEnricher.ts そのまま copy) ──────────────────────
+function coreStems(phrase: string): string[] {
+  return String(phrase ?? "")
+    .split(/\s+/)
+    .map((t) => t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, ""))
+    .filter((t) => t.length >= 2);
+}
+
+// ── 6테마 presence (mystery 없음) ──────────────────────────────────────────
+
+const EXPECTED_THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"] as const;
+
+test("PALETTES에 6테마 모두 존재 (mystery 없음)", () => {
+  for (const theme of EXPECTED_THEMES) {
+    assert.ok(theme in PALETTES, `theme '${theme}' 없음`);
+  }
+  assert.ok(!("mystery" in PALETTES), "'mystery' 가 PALETTES에 있어서는 안 됨");
+});
+
+test("GOAL_HINT에 6테마 모두 존재", () => {
+  for (const theme of EXPECTED_THEMES) {
+    assert.ok(theme in GOAL_HINT, `GOAL_HINT['${theme}'] 없음`);
+    assert.ok(GOAL_HINT[theme].length > 0, `GOAL_HINT['${theme}'] 비어있음`);
+  }
+});
+
+test("HELPER_HINT에 6테마 모두 존재", () => {
+  for (const theme of EXPECTED_THEMES) {
+    assert.ok(theme in HELPER_HINT, `HELPER_HINT['${theme}'] 없음`);
+    assert.ok(HELPER_HINT[theme].length > 0, `HELPER_HINT['${theme}'] 비어있음`);
+  }
+});
+
+// ── 각 테마 challengeSets 정확히 4개 · crisis/solution/item 비어있지 않음 ──
+
+test("각 테마 challengeSets 정확히 4개", () => {
+  for (const theme of EXPECTED_THEMES) {
+    const sets = PALETTES[theme].challengeSets;
+    assert.strictEqual(sets.length, 4, `${theme} challengeSets 수 = ${sets.length} (예상: 4)`);
+  }
+});
+
+test("각 challengeSet crisis/solution/item 비어있지 않음", () => {
+  for (const theme of EXPECTED_THEMES) {
+    PALETTES[theme].challengeSets.forEach((set: ChallengeSet, i: number) => {
+      assert.ok(set.crisis.length > 0,   `${theme}[${i}].crisis 비어있음`);
+      assert.ok(set.solution.length > 0, `${theme}[${i}].solution 비어있음`);
+      assert.ok(set.item.length > 0,     `${theme}[${i}].item 비어있음`);
+    });
+  }
+});
+
+// ── paletteFor 폴백 ────────────────────────────────────────────────────────
+
+test("paletteFor('nope') === PALETTES.adventure", () => {
+  assert.strictEqual(paletteFor("nope"), PALETTES.adventure);
+});
+
+test("paletteFor('adventure') === PALETTES.adventure", () => {
+  assert.strictEqual(paletteFor("adventure"), PALETTES.adventure);
+});
+
+test("paletteFor('magic') === PALETTES.magic", () => {
+  assert.strictEqual(paletteFor("magic"), PALETTES.magic);
+});
+
+// ── challengeSetForBeat 결정론 ─────────────────────────────────────────────
+
+test("challengeSetForBeat('adventure',0,0) !== challengeSetForBeat('adventure',0,1)", () => {
+  const c0 = challengeSetForBeat("adventure", 0, 0);
+  const c1 = challengeSetForBeat("adventure", 0, 1);
+  // 위기1=sets[0%4]=sets[0], 위기2=sets[(0+1)%4]=sets[1] → 달라야 함
+  assert.notDeepStrictEqual(c0, c1);
+});
+
+test("challengeSetForBeat goalIndex % 4 매핑 — which=0 는 sets[g%4]", () => {
+  for (const theme of EXPECTED_THEMES) {
+    const sets = PALETTES[theme].challengeSets;
+    for (let g = 0; g < 4; g++) {
+      const result = challengeSetForBeat(theme, g, 0);
+      assert.deepStrictEqual(result, sets[g % 4], `${theme} g=${g} which=0`);
+    }
+  }
+});
+
+test("challengeSetForBeat goalIndex % 4 매핑 — which=1 는 sets[(g+1)%4]", () => {
+  for (const theme of EXPECTED_THEMES) {
+    const sets = PALETTES[theme].challengeSets;
+    for (let g = 0; g < 4; g++) {
+      const result = challengeSetForBeat(theme, g, 1);
+      assert.deepStrictEqual(result, sets[(g + 1) % 4], `${theme} g=${g} which=1`);
+    }
+  }
+});
+
+test("challengeSetForBeat 알 수 없는 테마 = adventure 폴백", () => {
+  const result = challengeSetForBeat("nope", 0, 0);
+  assert.deepStrictEqual(result, PALETTES.adventure.challengeSets[0]);
+});
+
+// ── coreStems ≥2자 stem 보장 — backgrounds + challengeSet.items ────────────
+
+function assertStem(label: string, phrase: string): void {
+  const stems = coreStems(phrase);
+  assert.ok(
+    stems.length >= 1,
+    `[stem 실패] ${label}: "${phrase}" → stems 없음 (coreStems 2자+ 토큰 0개)`,
+  );
+}
+
+test("모든 background에서 coreStems ≥1 토큰 (≥2자)", () => {
+  for (const theme of EXPECTED_THEMES) {
+    PALETTES[theme].backgrounds.forEach((bg: string, i: number) => {
+      assertStem(`${theme}.backgrounds[${i}]`, bg);
+    });
+  }
+});
+
+test("모든 challengeSet.item에서 coreStems ≥1 토큰 (≥2자)", () => {
+  for (const theme of EXPECTED_THEMES) {
+    PALETTES[theme].challengeSets.forEach((set: ChallengeSet, i: number) => {
+      assertStem(`${theme}.challengeSets[${i}].item`, set.item);
+    });
+  }
+});
+
+test("GOAL_HINT 각 테마 coreStems ≥1 토큰", () => {
+  for (const theme of EXPECTED_THEMES) {
+    // GOAL_HINT 는 "A · B · C · D" 형식 — 각 항목마다 확인
+    const parts = GOAL_HINT[theme].split("·").map((s) => s.trim());
+    for (const part of parts) {
+      if (part.length === 0) continue;
+      assertStem(`GOAL_HINT.${theme}(${part})`, part);
+    }
+  }
+});
+
+test("HELPER_HINT 각 테마 coreStems ≥1 토큰", () => {
+  for (const theme of EXPECTED_THEMES) {
+    const parts = HELPER_HINT[theme].split("·").map((s) => s.trim());
+    for (const part of parts) {
+      if (part.length === 0) continue;
+      assertStem(`HELPER_HINT.${theme}(${part})`, part);
+    }
+  }
+});

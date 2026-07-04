@@ -1,0 +1,134 @@
+/**
+ * companionPalette.ts — companion 6테마 팔레트(배경·challengeSets·힌트).
+ * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ②
+ * 소비처: deriveGameState(Task 3) · buildCompanionTurnGuide(Task 4) · mustInclude 주입(Task 7).
+ *
+ * ⚠️ D10 stem 제약: background·challengeSet.item은 coreStems(beatEnricher.ts) 기준
+ *   ≥2자 토큰 ≥1개 확보 필수. 단어가 1자 이하만 남는 경우 배경 명칭을 조정함.
+ *   - "깊은 숲" → "숲속 오솔길" (깊=1자 drop · 숲=1자 drop → FAIL → 숲속+오솔길 PASS)
+ */
+
+import type { StoryTheme } from "../types.ts";
+
+// ── 타입 ─────────────────────────────────────────────────────────────────────
+
+/** 위기·해결·소품 커플링. challengeSetForBeat()가 비트별로 선택. */
+export type ChallengeSet = {
+  crisis: string;
+  solution: string;
+  item: string;
+};
+
+/** 테마별 팔레트: 배경 목록 + 4개 challengeSet. */
+export type ThemePalette = {
+  backgrounds: string[];
+  challengeSets: ChallengeSet[];
+};
+
+// ── PALETTES ─────────────────────────────────────────────────────────────────
+
+export const PALETTES: Record<StoryTheme, ThemePalette> = {
+  adventure: {
+    // "깊은 숲" → "숲속 오솔길" (D10: stem 보정 — 깊=1자·숲=1자 모두 drop)
+    backgrounds: ["숲속 오솔길", "시냇가", "초록 언덕", "깜깜 동굴"],
+    challengeSets: [
+      { crisis: "진흙 구덩이에 발이 빠짐",     solution: "밧줄을 던져 끌어당기기",           item: "밧줄"       },
+      { crisis: "거대한 곰이 길을 막음",        solution: "손전등 불빛으로 놀래키기",          item: "손전등"     },
+      { crisis: "가시나무가 앞을 막음",         solution: "돋보기로 가시 없는 틈 찾기",        item: "돋보기"     },
+      { crisis: "험한 절벽이 나타남",           solution: "보물 지도를 보고 안전한 길 찾기",   item: "보물 지도"  },
+    ],
+  },
+  magic: {
+    backgrounds: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+    challengeSets: [
+      { crisis: "바닥이 끈적한 젤리로 변함",    solution: "비눗방울을 쏴서 미끄러져 통과",     item: "비눗방울 총"  },
+      { crisis: "마법 열쇠가 하늘로 날아감",    solution: "별가루를 뿌려 열쇠를 멈추기",       item: "별가루"       },
+      { crisis: "물건들이 거대하게 커짐",       solution: "요술 거울로 비춰 작게 줄이기",       item: "요술 거울"    },
+      { crisis: "지팡이 마법이 멈춤",           solution: "주문을 외워 지팡이 다시 켜기",       item: "마법 지팡이"  },
+    ],
+  },
+  family: {
+    backgrounds: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
+    challengeSets: [
+      { crisis: "부모님이 일찍 들어오심",        solution: "하트 편지로 얼굴 가리고 딴청",       item: "하트 편지"    },
+      { crisis: "장난감 탑이 쓰러짐",           solution: "포근한 담요로 덮어 소리 안 나게 받기", item: "포근한 담요" },
+      { crisis: "동생이 울음을 터트림",          solution: "사자 가면을 쓰고 재미있는 표정",     item: "사자 가면"    },
+      { crisis: "거실 불이 갑자기 꺼짐",        solution: "딸기 케이크 초를 켜서 불 밝히기",     item: "딸기 케이크"  },
+    ],
+  },
+  friendship: {
+    backgrounds: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+    challengeSets: [
+      { crisis: "친구가 토라져 고개를 돌림",     solution: "하트 팔찌를 살짝 건네주기",          item: "하트 팔찌"    },
+      { crisis: "모래성이 무너짐",              solution: "친구랑 같이 흙을 다져 다시 쌓기",     item: "모래 삽"      },
+      { crisis: "장난감 하나로 다툼",           solution: "장난감 자동차를 번갈아 나눠 타기",    item: "장난감 자동차"},
+      { crisis: "까마귀가 간식을 낚아챔",       solution: "솜사탕을 나눠주며 친구 되기",          item: "솜사탕"       },
+    ],
+  },
+  growth: {
+    backgrounds: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
+    challengeSets: [
+      { crisis: "자전거 중심을 잃고 비틀거림",   solution: "금메달을 걸고 용기 내어 다시 타기",   item: "금메달"       },
+      { crisis: "무대에서 목소리가 안 나옴",     solution: "마이크를 잡고 큰 소리로 노래",         item: "마이크"       },
+      { crisis: "씨앗에 물 주는 걸 깜빡함",     solution: "코끼리 물뿌리개로 물을 듬뿍",          item: "코끼리 물뿌리개"},
+      { crisis: "찰흙 인형이 부서짐",           solution: "스케치북에 그림을 그려 계획 짜기",      item: "스케치북"     },
+    ],
+  },
+  nature: {
+    backgrounds: ["시냇가", "꽃밭", "큰 나무", "눈 언덕"],
+    challengeSets: [
+      { crisis: "갑자기 소나기가 쏟아짐",        solution: "나뭇잎 배를 타고 안전한 곳으로 대피", item: "나뭇잎 배"    },
+      { crisis: "눈이 자꾸 부서짐",             solution: "눈집게로 꾹꾹 뭉쳐 튼튼하게 만들기",  item: "눈집게"       },
+      { crisis: "반딧불이가 어둠 속에 숨음",     solution: "유리병을 비춰 빛을 모으기",             item: "곤충 유리병"  },
+      { crisis: "파도에 조개가 쓸려감",         solution: "조개껍데기를 귀에 대고 소리 내어 부르기", item: "조개껍데기"  },
+    ],
+  },
+};
+
+// ── GOAL_HINT / HELPER_HINT ───────────────────────────────────────────────────
+
+/** 테마별 목표 선택지 힌트 (LLM이 2개 골라 구어체 voicing). */
+export const GOAL_HINT: Record<StoryTheme, string> = {
+  adventure:  "보물 찾기 · 아기 동물 구출 · 언덕 정복 · 비밀 지도 완성",
+  magic:      "별빛 켜기 · 요정 화해 · 소원 꽃 피우기 · 성문 열기",
+  family:     "깜짝 파티 · 옛날 장난감 찾기 · 호랑이 인형 구출 · 간식 배달",
+  friendship: "새 친구 사귀기 · 화해하기 · 모래성 쌓기 · 간식 나누기",
+  growth:     "자전거 타기 · 노래하기 · 씨앗 틔우기 · 찰흙 인형 완성",
+  nature:     "아기 새 돕기 · 눈사람 만들기 · 반딧불이 모으기 · 조개 줍기",
+};
+
+/** 테마별 조력자 선택지 힌트 (LLM이 2개 골라 구어체 voicing). */
+export const HELPER_HINT: Record<StoryTheme, string> = {
+  adventure:  "강아지 · 파랑새 · 다람쥐 · 모험가 친구",
+  magic:      "꼬마 요정 · 부엉이 · 별 정령 · 마법사 할머니",
+  family:     "강아지 · 할머니 · 동생 · 사촌 형",
+  friendship: "옆집 친구 · 강아지 · 새로 온 친구 · 동네 형",
+  growth:     "친구 · 선생님 · 단짝 짝꿍 · 든든한 형",
+  nature:     "다람쥐 · 호랑나비 · 아기 새 · 토끼",
+};
+
+// ── 공개 API ──────────────────────────────────────────────────────────────────
+
+/**
+ * 테마 문자열로 ThemePalette를 반환한다.
+ * 알 수 없는 테마 → PALETTES.adventure 폴백.
+ */
+export function paletteFor(theme: string): ThemePalette {
+  return (PALETTES as Record<string, ThemePalette>)[theme] ?? PALETTES.adventure;
+}
+
+/**
+ * 비트별 challengeSet 결정론 선택.
+ *  - which=0 (위기1): sets[goalIndex % 4]
+ *  - which=1 (위기2): sets[(goalIndex + 1) % 4]
+ * 알 수 없는 테마 → adventure 폴백.
+ */
+export function challengeSetForBeat(
+  theme: string,
+  goalIndex: number,
+  which: 0 | 1,
+): ChallengeSet {
+  const sets = paletteFor(theme).challengeSets;
+  const idx = which === 0 ? goalIndex % 4 : (goalIndex + 1) % 4;
+  return sets[idx];
+}
