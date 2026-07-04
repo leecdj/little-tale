@@ -114,93 +114,15 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 
 ---
 
-## 🏗️ Pipeline 아키텍처 (Sprint 1+2 결과)
+## 🏗️ 코드 구조 · Edge Functions
 
-### 신규 디렉토리 구조
-
-```
-supabase/functions/_shared/
-├── imageModels.ts                       # G4.7 Sub 2.1 — 3-tier 모델 + fallback
-├── koreanGrammar.ts                     # G4.7 Sub D2.6 — 받침 josa auto helper
-├── pipeline/                            # Sprint 1+2 신규 (+ Pillar 후속; 정확한 파일은 `ls`로 확인)
-│   ├── pipelineTypes.ts                # Sprint 1.2 — 12 foundation types
-│   │                                   #   PortraitAppearance (8 required fields),
-│   │                                   #   CharacterLockBlock, SideCharacterInfo,
-│   │                                   #   VisualStyleId, VisualStyle, Emotion,
-│   │                                   #   EmotionPalette, PageContext, StoryAnalysis,
-│   │                                   #   PipelineState, PipelineError, LittleTaleContext
-│   ├── characterLock.ts                # Sprint 1.3 — Vision API 외모 추출
-│   │                                   #   extractCharacterAppearance, buildCharacterLockBlock,
-│   │                                   #   validateCharacterAppearance
-│   ├── sideCharacterRegistry.ts        # Sprint 1.4 — 사이드 캐릭터 lock (5 exports)
-│   │                                   #   createSideCharacter, updateAppearancePages,
-│   │                                   #   getSideCharactersForPage,
-│   │                                   #   buildSideCharacterLockBlocks, validateSideCharacter
-│   ├── storyAnalyzer.ts                # Sprint 2.1 — Q&A → StoryAnalysis 12 fields
-│   ├── outlineComposer.ts              # Sprint 2.2 — 5막 분배 + validation (7 exports)
-│   ├── pageWriter.ts                   # Sprint 2.3 — 본편 글 validator orchestrator
-│   ├── postProcessors/                 # Sprint 2.3 — 5 quality validators
-│   │   ├── quoteInjector.ts           # Quote 존재 검증
-│   │   ├── soundWordEnricher.ts       # 의성어/의태어 검증
-│   │   ├── sensoryEnricher.ts         # 다감각 묘사 검증
-│   │   ├── hookGenerator.ts           # 짝수 페이지 hook 검증
-│   │   └── lessonValidator.ts         # 추상 감정 검출 (show, don't tell)
-│   └── data/                           # 데이터 라이브러리
-│       └── soundWordsLibrary.ts       # Sprint 2.3 — 4 카테고리 30+ 의성어
-│                                       #   (koreanRhythm.ts·koreanMasterworkPatterns.ts는 import 0건으로 삭제, e9b412e)
-└── prompts/
-    └── storybook/                      # Sprint 2.5 — 12 helper blocks (byte-identical)
-        ├── missionBlock.ts             # MISSION + 12 작가 인용 (Sprout 5 + Strong 7)
-        ├── characterBlock.ts           # CHARACTER ANCHOR + ABILITY ARC 3-step (2 exports)
-        ├── structureBlock.ts           # 5-ACT + MASTERPIECE 7 sub-elements
-        ├── outlineBlock.ts             # 5 sub-sections (outline/usage/mustInclude/factPack/storyBible)
-        ├── dialogueBlock.ts            # DIALOGUE & QUOTE
-        ├── styleKitBlock.ts            # GLOBAL STYLE KIT + LEVEL GUIDE (2 exports)
-        ├── writingRulesBlock.ts        # WRITING RULES 225줄 (가장 큼)
-        ├── koreanBlock.ts              # KOREAN GRAMMAR 받침 처리 (2 exports)
-        ├── imageFormatBlock.ts         # IMAGE PROMPT FORMAT
-        ├── validationBlock.ts          # VALIDATION CHECKLIST 10항목
-        └── toolDefinition.ts           # OpenAI tool schema
-        # (spreadsBlock.ts 삭제됨 — dead, 4279d92)
-```
-
-> **Sprint 1+2 신규 파일** (pipeline + storybook helper blocks). 정확한 수는 `ls supabase/functions/_shared/pipeline/ supabase/functions/_shared/prompts/storybook/`로 확인 (Pillar ②/③ 후속으로 `pageRepair.ts`·`commitmentRegistry.ts`·`postProcessors/{registerChecker,copyPasteChecker}.ts`·`prompts/{imageGenerationConfig,pageLockSection}.ts` 추가됨 — 위 트리 미반영). storybook.ts orchestrator는 237줄로 슬림화 (Sprint 2.5, 846줄 → 237줄, byte-identical 검증).
-
-### 책임 분리
-
-| Layer | 책임 |
-|---|---|
-| **Edge Function** | 입출력 + 외부 API 호출 (OpenAI, Gemini) |
-| **pipeline/** | 데이터 변환 + 검증 (TS 강제, LLM 의존 X) |
-| **pipeline/postProcessors/** | 본편 글 품질 validator (5 개) |
-| **pipeline/data/** | 데이터 라이브러리 (의성어 — `soundWordsLibrary.ts`) |
-| **prompts/storybook/** | 12 helper block + buildStorybookSystemPrompt 합성 |
-| **prompts/summary.ts** | outline20 생성 prompt (Sub D2.4) |
-
----
-
-## 📡 Edge Functions
-
-| 함수 | 역할 | 호출 모델 | Sprint 영향 |
-|---|---|---|---|
-| `story-questions` | 질문 생성 | OpenAI gpt-4o | Sprint 1.1 (storyLevel 전달) |
-| `story-hints` | 힌트 생성 (json_object) | OpenAI gpt-4o | Sprint 1.1 (storyLevel 전달) |
-| `generate-story-pages` | 본문 작성 (유료) | OpenAI gpt-4o (tools) | Sprint 2.3 (pageWriter wire-up), 2.5 (storybook 재구성) |
-| `generate-preview-pages` | 무료 미리보기 (json_object) | OpenAI gpt-4o | Sprint 1+2 의존성 |
-| `chat-summary-titles` | 제목/요약 (tools) | OpenAI gpt-4o | Sprint 2.1+2.2 (storyAnalyzer + outlineComposer) |
-| `generate-images` | 페이지 이미지 (메인) | `BANANA` primary + `BANANA` fallback (via `imageModels.ts`; BANANA_2는 미사용) | Sprint 1+2 의존성 |
-| `generate-page-image` | 단일 페이지 이미지 | `gemini-2.5-flash-image` (hardcoded, fallback 없음) | — |
-| `generate-character-images` | 캐릭터 이미지 + Vision 외모 추출 | `BANANA` primary + `BANANA` fallback + Vision (`gemini-2.5-flash`). **lazy**: `variantIndex` 단건 생성 — 진입 시 1장 + 다음 1장 prefetch(보통 2장), 3번째 스타일은 사용자가 "다른 스타일" 클릭 시만(최대 3). 구 "3장 일괄" 경로는 backward-compat로 남아있으나 프론트 미사용 | Sprint 1.3 (characterLock) |
-| `generate-tts` | **Voice 읽어주기** (text→mp3, Storage `story-tts` 캐싱). `kind:"page"`=책읽기(Typecast), `kind:"question"`=질문읽기(Google) | **page**: Typecast `/v1/text-to-speech` (`TYPECAST_API_KEY`) · **question**: Google Cloud TTS ko-KR (`GOOGLE_TTS_API_KEY`) | V1(책,2026-06-30) + V2-A(질문읽기 TTS, main 머지·미배포) + **비용가드 3겹**(질문 경로: 전역일일예산+per-IP+per-story, `tts_usage` 테이블+`increment_tts_counters` RPC, fail-open). ⚠️배포: `db push`→`functions deploy`→`GOOGLE_TTS_API_KEY` set. STT(V2)·Phase3D verify_jwt 후속 |
-| `generate-animation-music` | 음악 생성 | 미확인 | 용도 확인 필요 |
-| `health-check` | 헬스체크 (운영 모니터링) | 없음 | Phase 1 (제품 안전) |
-
-`_shared/`: 공통 유틸 + 프롬프트 + Sprint 1+2 pipeline. LLM 호출 추상화는 없음 (모델 변경 시 모든 gpt- 호출부 동시 수정 — grep으로 전수 확인).
-
-**배포**:
-```bash
-supabase functions deploy <function-name>
-```
+> **구조·함수 목록은 코드가 진실**(원칙 P1) — 트리·표를 kernel에 복제하지 않는다.
+> - 파이프라인/프롬프트 구조: `ls supabase/functions/_shared/pipeline/ supabase/functions/_shared/prompts/storybook/`
+> - Edge Functions 목록: `ls supabase/functions/`
+> - 호출 모델 전수: `grep -rEn "['\"]gpt-|gemini-" supabase/functions/`
+> - **함수별 배포 주의(코드에 없는 운영 지식)**: [docs/WORKFLOW.md](docs/WORKFLOW.md) §8 배포 runbook
+>
+> **배포:** `supabase functions deploy <name>` — ⚠️ 절대룰 #2(모델 변경 시 전 gpt- 호출부 동시 수정)·#3(수정 후 배포).
 
 ---
 

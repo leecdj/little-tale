@@ -131,3 +131,7 @@
 
 ---
 
+
+## 🔍 조사 TODO (kernel 이관)
+
+- **generate-animation-music 용도 확인 필요** — 음악 생성 Edge Function, 현재 용도·사용처 미확인.
