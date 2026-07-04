@@ -132,13 +132,36 @@ export function themeBackgrounds(theme: string): string[] {
 }
 
 /**
- * buildCompanionTurnGuide — 동적 턴 가이드 (dream·배경팔레트·첫질문 여부만 주입).
+ * companionQuestionShape — 결정론적 질문 형태 스케줄러.
+ *
+ * Sprout(10턴) 기준: 3개 턴을 'dilemma'(in-character 갈림길)로 고정, 나머지는 'open'.
+ * 디자인 원칙:
+ *   - DILEMMA ≠ 메뉴 낭독. 메뉴(선택지 나열·사회자 톤)는 금지(grounded-open rule).
+ *     DILEMMA = 주인공 본인이 진짜 둘 다 궁금해서 못 정하는 상황("우와, 나 못 정하겠어!" 톤).
+ *   - Q1(첫 인사)·마지막 턴: 절대 dilemma 아님.
+ *   - 호환성: Strong·비Sprout는 모두 'open' 반환 → 바이트 동일.
+ */
+export function companionQuestionShape(
+  level: WriterLevel,
+  questionNumber: number,
+): "open" | "dilemma" {
+  if (level !== "sprout") return "open";
+  // Sprout 10턴 dilemma 지점: Q3(중반 탐색), Q6(전환), Q8(절정 직전)
+  // Q1=첫인사, Q10=마무리 — 절대 dilemma 아님
+  const DILEMMA_TURNS = new Set([3, 6, 8]);
+  return DILEMMA_TURNS.has(questionNumber) ? "dilemma" : "open";
+}
+
+/**
+ * buildCompanionTurnGuide — 동적 턴 가이드 (dream·배경팔레트·첫질문 여부·형태만 주입).
  * angle·stateLine·isJackpot 파라미터 제거 (단일콜 설계).
  * [SR-4] dream·이름·배경은 dynamic(user role) — JSON 스키마는 static base에.
+ * [S2] questionNumber 추가: 결정론적 dilemma 스케줄 주입.
  */
 export function buildCompanionTurnGuide(input: {
   level: WriterLevel;
   index: number;
+  questionNumber: number;
   heroName: string;
   childName: string;
   theme: string;
@@ -146,7 +169,7 @@ export function buildCompanionTurnGuide(input: {
   isFirstQuestion: boolean;
   isLastQuestion: boolean;
 }): string {
-  const { heroName, childName, theme, dream, isFirstQuestion, isLastQuestion } = input;
+  const { level, questionNumber, heroName, childName, theme, dream, isFirstQuestion, isLastQuestion } = input;
   const hero = (heroName || "주인공").trim();
   const child = (childName || "친구").trim();
   const dreamGoal = dream.trim() || "즐거운 모험";
@@ -164,7 +187,16 @@ ${hero}의 꿈=${dreamGoal}, 그 꿈을 향해 이야기를 이끌어.
     ? `\n· 지금은 마지막 턴이야. **새 탐험·갈림길·모험 제안 절대 금지.** 대신: 함께한 여정을 따뜻하게 마무리하고 ${child}를 꼭 안아주듯 닫아라. hints도 "또 올게!"·"같이 왔었다니 좋았어!" 같은 마무리 행동으로. 메타 멘트("마지막 질문") 절대 금지.`
     : "";
 
+  // [S2] 결정론 형태 주입: dilemma turns에 in-character 갈림길 지시.
+  //   DILEMMA ≠ 메뉴 낭독(선택지 나열·"A할까 B할까?" 금지는 system base에 유지).
+  //   DILEMMA = 주인공이 두 길 앞에서 스스로 설레고 못 정하는 상황("나 둘 다 궁금해!" 톤).
+  //   아이가 두 길 모두 거절하면 honor-override 규칙(system base)이 즉시 적용됨.
+  const shape = companionQuestionShape(level, questionNumber);
+  const dilemmaBlock = shape === "dilemma"
+    ? `\n· **[이번 턴 형태: in-character 갈림길]** 이번엔 자연스러운 갈림길이야. ❌ 메뉴 낭독("A할까 B할까?" 사회자 톤) 절대 금지. ✅ 대신: 너(${hero})가 두 길 앞에서 **진짜 둘 다 궁금해서 못 정하는 설렘**을 보여줘("우와, 밝은 동굴도 반짝 개울도 다 궁금해서 못 정하겠어!" 톤). hints 2개 = 그 두 갈림길 행동. 아이가 둘 다 아닌 다른 방향을 원하면 즉시 존중해.`
+    : "";
+
   return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야.
 ${hero}의 꿈=${dreamGoal}, 그 꿈을 향해 이야기를 이끌어.
-이 테마 세계는 이 장소들로 이뤄져 있어: ${bgList}. 배경은 여기서 정하고 딴 세계로 순간이동 금지. 한 장소에서 충분히 놀고 자연스럽게 이웃 장소로.${last}`.trim();
+이 테마 세계는 이 장소들로 이뤄져 있어: ${bgList}. 배경은 여기서 정하고 딴 세계로 순간이동 금지. 한 장소에서 충분히 놀고 자연스럽게 이웃 장소로.${last}${dilemmaBlock}`.trim();
 }
