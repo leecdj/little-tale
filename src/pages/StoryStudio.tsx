@@ -32,6 +32,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
+import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -202,6 +203,7 @@ async function fetchStoryBranchChoices(
           storyLevel: storyLevel || "sprout",
           currentQuestionNumber,
           totalQuestions,
+          childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
         }),
       },
       25_000,
@@ -711,6 +713,7 @@ const StoryStudio = () => {
             character: toEdgeCharacterPayload(character, customCharacter),
             storyTheme: storyTheme || "adventure",
             storyLevel: storyLevel || "sprout",
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000,
