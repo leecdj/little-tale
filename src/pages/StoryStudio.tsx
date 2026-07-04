@@ -602,6 +602,7 @@ const StoryStudio = () => {
           character: characterForPreview,
           storyBible: previewBiblePayload,
           allAnswers: slimPreviewAnswers(qa),
+          childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
         }),
       },
       45_000,
