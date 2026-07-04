@@ -391,7 +391,9 @@ serve(async (req) => {
 
     const isSprout = storyLevel === "sprout";
     const levelLabel = isSprout ? "새싹(4-6세)" : "튼튼(6-8세)";
-    const maxChars = isSprout ? 9 : 13;
+    const companionOn = isCompanionChatEnabled();
+    const companionCap = companionOn ? (isSprout ? 20 : 26) : undefined;
+    const maxChars = companionCap ?? (isSprout ? 9 : 13);
 
     // 이전 답변 목록 — 힌트 중복 방지용
     const prevAnswerList = previousAnswers.length > 0
@@ -513,7 +515,7 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const enrichment = isDialogueEnrichmentEnabled();
     // 질문 형식 분류 → 힌트를 그 형식의 완결 문장으로. cap/폴백도 enrichment 분기(OFF byte-동일).
     const qForm = classifyQuestionForm(targetForHints);
-    const hintCap = enrichment ? (isSprout ? 22 : 30) : undefined;
+    const hintCap = companionCap ?? (enrichment ? (isSprout ? 22 : 30) : undefined);
     const formFallbackPair = enrichment ? formFallback(qForm, storyLevel) : undefined;
     const formGuide = enrichment
       ? `\n\n## 이번 질문 형식\n힌트 2개를 **이 형식의 완결 문장**으로: ${formHintTemplate(qForm)}\n명사 조각(예 "포도야") 금지 — "포도가 나타났어"처럼 완결. 서로 다른 방향, 온-테마.`
