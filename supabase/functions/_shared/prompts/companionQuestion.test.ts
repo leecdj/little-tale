@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompanionSystemBase, buildCompanionTurnGuide, isCompanionJackpotTurn, themeAnchor } from "./companionQuestion.ts";
+import { buildCompanionSystemBase, buildCompanionTurnGuide, isCompanionJackpotTurn, themeAnchor, themeBackgrounds } from "./companionQuestion.ts";
 
 test("system base: 1인칭 강제 + 3인칭 금지 명시", () => {
   const s = buildCompanionSystemBase("sprout");
@@ -102,4 +102,13 @@ test("turn guide: 상태·테마 주입 + tail 70/30 재강조", () => {
 test("turn guide 길이 예산 < 700", () => {
   const g = buildCompanionTurnGuide({ level: "sprout", phase: "D", index: 0, heroName: "별이", childName: "지은", theme: "adventure", stateLine: "", isFirstQuestion: false, isLastQuestion: false, isJackpot: false });
   assert.ok(g.length < 700, g.length + "자");
+});
+
+test("themeBackgrounds: 6테마 각 6개 + 폴백", () => {
+  for (const t of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    assert.equal(themeBackgrounds(t).length, 6, `${t} has 6 backgrounds`);
+  }
+  assert.deepEqual(themeBackgrounds("존재안함"), themeBackgrounds("adventure"), "unknown theme falls back to adventure");
+  assert.ok(themeBackgrounds("family").some((b) => b.includes("거실") || b.includes("부엌")), "family includes 거실/부엌");
+  assert.notDeepEqual(themeBackgrounds("family"), themeBackgrounds("adventure"), "family !== adventure");
 });

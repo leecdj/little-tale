@@ -71,6 +71,67 @@ export function themeAnchor(theme: string): string {
   return THEME_ANCHOR[theme] ?? THEME_ANCHOR.adventure;
 }
 
+/**
+ * 테마별 배경 팔레트 — 각 테마마다 6개의 시각적·감정적 배경으로 구성.
+ *
+ * companion 채팅에서 아이와 주인공이 놓이는 구체적 세계를 고정해
+ * 같은 테마 내에서도 배경 다양성을 부여하고, 테마 간 구분을 선명하게 함.
+ */
+const THEME_BACKGROUNDS: Record<string, string[]> = {
+  adventure: [
+    "안개 낀 숲 오솔길",
+    "반짝이는 조약돌 시냇가",
+    "낡은 나무다리 골짜기",
+    "이끼 덮인 동굴 입구",
+    "언덕 위 오래된 등대",
+    "지도에 없는 무인도 모래해변",
+  ],
+  magic: [
+    "별빛 쏟아지는 마법의 숲",
+    "나선계단 끝없는 마법사의 탑",
+    "소원 비추는 반짝이는 연못",
+    "책이 날아다니는 마법 도서관",
+    "구름 위 사탕 성",
+    "시간이 거꾸로 흐르는 거울 방",
+  ],
+  family: [
+    "담요 폭신한 거실 소파",
+    "김 모락모락 부엌 식탁",
+    "그네 있는 뒷마당",
+    "옛 사진 가득한 다락방",
+    "이불로 만든 거실 텐트",
+    "별 보는 옥상 평상",
+  ],
+  friendship: [
+    "미끄럼틀 있는 동네 놀이터",
+    "나무 위 비밀 아지트",
+    "공 차는 학교 운동장",
+    "다 같이 앉는 간식 테이블",
+    "자전거 타는 골목길",
+    "소풍 온 잔디 언덕",
+  ],
+  growth: [
+    "알록달록 책 가득한 도서관",
+    "처음 서 보는 작은 무대",
+    "물감 널린 미술 교실",
+    "페달 밟는 자전거 연습장",
+    "씨앗 심는 텃밭",
+    "블록으로 탑 쌓는 놀이방",
+  ],
+  nature: [
+    "물고기 노는 맑은 시냇가",
+    "꽃과 나비 가득한 들판",
+    "다람쥐 사는 큰 나무 위",
+    "파도 밀려오는 바닷가 모래밭",
+    "눈 소복이 쌓인 겨울 언덕",
+    "반딧불 나는 여름밤 풀숲",
+  ],
+};
+
+export function themeBackgrounds(theme: string): string[] {
+  return THEME_BACKGROUNDS[theme] ?? THEME_BACKGROUNDS.adventure;
+}
+
 export function buildCompanionTurnGuide(input: {
   level: WriterLevel; phase: ChatPhase; index: number;
   heroName: string; childName: string;
