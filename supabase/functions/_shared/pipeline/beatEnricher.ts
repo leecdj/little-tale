@@ -34,6 +34,9 @@ interface ChatMessage { role: string; content: string }
 /** enrich할 페이지 범위(pageNumber, 양끝 포함). 미리보기 async 2+18 split에서 씀. */
 export interface EnrichRange { start: number; end: number }
 
+/** 이미 확정된 앞부분(포그라운드) 원고. 백그라운드 enrich가 seam beat를 재탕 안 하게 문맥으로 준다. */
+export interface EnrichPriorPage { pageNumber: number; storyText: string }
+
 /**
  * enrich fetch 타임아웃(ms)을 범위 크기에 비례해 정한다 — fail-open 근본원인 수정.
  *
@@ -102,6 +105,7 @@ export function buildBeatEnricherMessages(
   outline20: EnrichItem[],
   factPack: FactPackLike,
   range?: EnrichRange,
+  priorPages?: EnrichPriorPage[],
 ): { system: string; user: string } {
   const materials = deriveMaterials(factPack);
   const materialsLine = materials.length ? materials.join(", ") : "(factPack에 명시된 소재 없음 — 입력 beat의 소재만 사용)";
@@ -115,11 +119,30 @@ export function buildBeatEnricherMessages(
   const closing = range
     ? `위 ${total}개 beat는 문맥 참고용이야. 그중 p${range.start}~p${range.end}(총 ${count}개)만 규칙대로 '장면 지시서'로 다시 써서, 그 페이지들만 JSON으로 출력해. 나머지 페이지는 출력하지 마.`
     : `위 beat 각각을 규칙대로 '장면 지시서'로 다시 써서 JSON으로 출력해.`;
+  // 미리보기 async split: 백그라운드 range enrich가 이미 확정된 앞부분(priorPages)을 재탕하지 않도록
+  // 문맥으로 제시 + seam(범위 첫 페이지) beat가 겹치면 진전시키라고 지시. (재탕 근본원인=enricher가
+  // 앞부분 흡수 사실을 모른 채 겹치는 beat를 또 장면화. writer-레벨 seam 규칙만으론 1/2 잔존, N=2 근거.)
+  // priorPages+range 있을 때만 주입 → full-book/미주입 경로는 byte-동일(검증된 SYSTEM few-shot 불변).
+  const foreground =
+    range && Array.isArray(priorPages) && priorPages.length > 0
+      ? (() => {
+          const sorted = [...priorPages].sort((a, b) => a.pageNumber - b.pageNumber);
+          const text = sorted.map((p) => `[p${p.pageNumber}]\n${p.storyText}`).join("\n\n");
+          const firstP = sorted[0].pageNumber, lastP = sorted[sorted.length - 1].pageNumber;
+          return (
+            `\n\n[이미 확정된 앞부분 원고 — p${firstP}~p${lastP}]\n${text}\n\n` +
+            `⚠️ 위 앞부분은 이미 독자에게 보여준 원고다. 이 범위의 **첫 페이지(p${range.start})** beat가 ` +
+            `앞부분이 이미 보여준 사건(첫 발견·첫 만남·첫 위로 등)과 **겹치면**, 겹치는 부분은 이미 끝난 것으로 치고 ` +
+            `그 **다음에 벌어지는 새 사건**으로 장면 지시서를 써라 — 앞부분에 나온 장면·대사를 **다시 장면화하지 마라(재탕 금지)**.`
+          );
+        })()
+      : "";
   const user =
     `아이가 만든 소재(이것만 사용): ${materialsLine}.\n\n` +
     `[factPack 발췌]\n${factExcerpt}\n\n` +
-    `[전체 outline ${total}개 beat (문맥)]\n${beats}\n\n` +
-    closing;
+    `[전체 outline ${total}개 beat (문맥)]\n${beats}` +
+    foreground +
+    `\n\n${closing}`;
   return { system: SYSTEM, user };
 }
 

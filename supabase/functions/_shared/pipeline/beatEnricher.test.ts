@@ -112,6 +112,39 @@ test("no range: still asks for all 20 (backward compatible)", () => {
   assert.doesNotMatch(user, /그 페이지들만/); // no range restriction
   assert.match(user, /요약 beat 1\b/);
 });
+
+// N=2 재검증(2026-07-04): writer-레벨 seam 규칙(priorPagesBlock)만으로는 재탕 1/2 잔존.
+// 근본은 enricher가 앞부분(priorPages)이 이미 커버한 걸 모른 채 겹치는 beat를 또 장면화하는 것.
+// enricher에 앞부분 원고를 문맥으로 주고, 겹치는 seam beat는 진전(재탕 금지)하도록 지시.
+test("range + priorPages: enricher user prompt carries foreground context + continue-not-recap", () => {
+  const { user } = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 20 }, [
+    { pageNumber: 1, storyText: "루미가 아기별을 발견했어요." },
+    { pageNumber: 2, storyText: "루미가 아기별을 품에 안았어요." },
+  ]);
+  assert.match(user, /이미 확정된 앞부분/);            // foreground shown as fixed
+  assert.match(user, /루미가 아기별을 발견했어요/);    // prior page 1 text present
+  assert.match(user, /루미가 아기별을 품에 안았어요/); // prior page 2 text present
+  assert.match(user, /첫 페이지\(p3\)/);               // targets the seam page
+  assert.match(user, /겹치/);                          // overlap handling
+  assert.match(user, /다시 장면화하지 마라|재탕/);      // don't re-scene prior events
+});
+
+// SYSTEM(검증된 few-shot)은 불변. priorPages 없으면 USER도 foreground 블록 없음(방향 byte-동일).
+test("no priorPages: enricher user prompt has NO foreground block", () => {
+  const withRangeOnly = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 20 }).user;
+  assert.doesNotMatch(withRangeOnly, /이미 확정된 앞부분/);
+  const fullBook = buildBeatEnricherMessages(outline20, factPack).user;
+  assert.doesNotMatch(fullBook, /이미 확정된 앞부분/);
+});
+
+test("SYSTEM prompt is unchanged whether or not priorPages are given (validated few-shot intact)", () => {
+  const a = buildBeatEnricherMessages(outline20, factPack).system;
+  const b = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 20 }, [
+    { pageNumber: 1, storyText: "앞 원고." },
+  ]).system;
+  assert.equal(a, b); // enricher SYSTEM(검증본) 절대 불변
+});
+
 test("mergeEnrichedBeats range-clamps: out-of-range enriched pages are ignored (immutable pages protected)", () => {
   const enriched = [{ page: 1, beat: "새 장면 1" }, { page: 5, beat: "침범 5" }];
   const merged = mergeEnrichedBeats(outline20, enriched, { start: 1, end: 2 });
