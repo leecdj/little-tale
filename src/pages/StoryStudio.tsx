@@ -801,7 +801,7 @@ const StoryStudio = () => {
     patchMessageById(messageId, {
       previewPhase: "skipped",
       block: undefined,
-      text: "알겠어! 그럼 이야기 계속 이어갈게.",
+      text: isCompanionChatEnabled() ? "좋아! 계속 가보자!" : "알겠어! 그럼 이야기 계속 이어갈게.",
       previewProgress: undefined,
       previewProgressLabel: undefined,
     });
@@ -924,7 +924,7 @@ const StoryStudio = () => {
         const displayText = stripChoiceLines((responseData.question || "").trim());
         const isLastQuestionTurn = nextQ === totalQuestions;
         const questionTextForDisplay = isLastQuestionTurn
-          ? `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`
+          ? (isCompanionChatEnabled() ? displayText : `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`)
           : displayText;
         const shouldOfferInlinePreview =
           !hasPaid && nextQ === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample;
@@ -1153,7 +1153,9 @@ const StoryStudio = () => {
 
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
-        const finalWrapUpText = character
+        const finalWrapUpText = isCompanionChatEnabled()
+          ? `${character?.name ? character.name + "랑 " : ""}우리 모험 최고였어! 이제 이걸 멋진 그림책으로 만들자!`
+          : character
           ? `${character.name}와 함께한 모험이 따뜻하게 마무리됐어. 이제 우리 이야기를 예쁜 동화책으로 정리해볼게.`
           : "우리의 모험이 따뜻하게 마무리됐어. 이제 이야기를 예쁜 동화책으로 정리해볼게.";
         
@@ -1318,7 +1320,7 @@ const StoryStudio = () => {
       const displayText = stripChoiceLines((data.question || "").trim());
       const isLastQuestionTurn = nextQuestion === totalQuestions;
       const questionTextForDisplay = isLastQuestionTurn
-        ? `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`
+        ? (isCompanionChatEnabled() ? displayText : `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`)
         : displayText;
 
       setMessages((prev) => [
