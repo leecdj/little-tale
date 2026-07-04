@@ -1188,6 +1188,7 @@ const StoryStudio = () => {
                 storyLevel: storyLevel || 'sprout',
                 character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
                 allAnswers,
+                childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
               }),
             },
             // beat 장면화 enricher(BEAT_ENRICH_ENABLED, gpt-5.5-low ~27s)를 백엔드 요약 콜에 얹어도
@@ -1551,6 +1552,7 @@ const StoryStudio = () => {
                         theme: storyTheme, bookLanguage: storyLanguage || 'ko',
                         storyLevel: storyLevel || 'sprout',
                         factPack, outline20, storyBible,
+                        childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
                       }),
                     },
                     150_000 // 20p 생성 + ②-repair 재작성까지 충분히 (기존 60s는 짧아 AbortError)
