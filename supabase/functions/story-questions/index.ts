@@ -218,11 +218,15 @@ serve(async (req) => {
 
     // companionNative: 2 attempts (JSON self-conformance). non-companion: 2 attempts (unchanged).
     const maxAttempts = 2;
-    // best-of tracking: companionNative only — track candidate with fewest validation violations.
-    let bestCandidate = { text: "", violations: Infinity };
-    // companionNative: accumulate parsed hints/hintType across attempts (best say wins).
-    let bestHints: string[] | undefined = undefined;
-    let bestHintType: string | undefined = undefined;
+    // best-of tracking: companionNative only.
+    // INVARIANT: say and hints MUST come from the same attempt (they were generated together
+    // in one JSON call). Never mix say from attempt N with hints from attempt M.
+    let best: {
+      say: string;
+      hints: string[] | null; // null = attempt produced no valid hints
+      hintType: string;
+      violations: number;
+    } = { say: "", hints: null, hintType: "direction", violations: Infinity };
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       totalAttempts = attempt;
@@ -317,20 +321,28 @@ serve(async (req) => {
           parsedHints.every((h) => typeof h === "string");
 
         if (validation.ok && hintsValid) {
+          // Both say and hints are valid — return immediately as a coherent pair from this attempt.
           question = say;
-          bestHints = parsedHints as string[];
-          bestHintType = typeof parsedHintType === "string" ? parsedHintType : "direction";
+          best = {
+            say,
+            hints: parsedHints as string[],
+            hintType: typeof parsedHintType === "string" ? parsedHintType : "direction",
+            violations: 0,
+          };
           break;
         }
 
-        // Track best-of: fewest say violations (hints validity is secondary).
+        // Track best-of: fewest say-violations wins.
+        // INVARIANT: store say+hints as a PAIR from the SAME attempt — never mix attempts.
         const sayViolations = validation.reasons.length + (hintsValid ? 0 : 1);
-        if (sayViolations < bestCandidate.violations) {
-          bestCandidate = { text: say, violations: sayViolations };
-          if (hintsValid) {
-            bestHints = parsedHints as string[];
-            bestHintType = typeof parsedHintType === "string" ? parsedHintType : "direction";
-          }
+        if (sayViolations < best.violations) {
+          best = {
+            say,
+            // Only carry hints if THIS attempt produced valid ones (same-attempt invariant).
+            hints: hintsValid ? (parsedHints as string[]) : null,
+            hintType: typeof parsedHintType === "string" ? parsedHintType : "direction",
+            violations: sayViolations,
+          };
         }
         lastValidationReasons = [
           ...validation.reasons,
@@ -371,10 +383,11 @@ serve(async (req) => {
     }
 
     // companionNative best-of fail-open: ship best candidate if no attempt passed.
+    // hints are only included if best.hints is non-null (i.e., same attempt that produced best say had valid hints).
     if (!question && companionNative) {
-      question = bestCandidate.text;
+      question = best.say;
       if (question) {
-        console.warn("story-questions: no attempt passed — shipping best-of candidate", { violations: bestCandidate.violations });
+        console.warn("story-questions: no attempt passed — shipping best-of candidate", { violations: best.violations });
       }
     }
 
@@ -388,10 +401,11 @@ serve(async (req) => {
     const totalMs = Date.now() - t0;
     console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
 
-    // companionNative: return { question, hints, hintType } if hints available.
-    // On JSON parse failure or hints≠2 across all attempts, return { question } — frontend falls back to story-hints.
-    if (companionNative && Array.isArray(bestHints) && bestHints.length === 2) {
-      return successResponse({ question, hints: bestHints, hintType: bestHintType ?? "direction" });
+    // companionNative: return { question, hints, hintType } only when hints come from the SAME
+    // attempt as `question` (same-attempt invariant — best.hints is null if that attempt had no valid hints).
+    // Frontend falls back to story-hints when { question } only.
+    if (companionNative && Array.isArray(best.hints) && best.hints.length === 2) {
+      return successResponse({ question, hints: best.hints, hintType: best.hintType });
     }
     return successResponse({ question });
   } catch (error) {
