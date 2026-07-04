@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stripCompanionAddress, getAngleForTurn, phaseLocalIndex } from "./companionChat.ts";
+import { stripCompanionAddress, getAngleForTurn, phaseLocalIndex, buildCompanionGuide } from "./companionChat.ts";
 
 test("strip: 아이 실명 + 조사 제거 (호격 '야')", () => {
   const out = stripCompanionAddress("별이야, 손전등을 켜줘!", "별이");
@@ -60,3 +60,22 @@ test("각도 cap Strong: ④예측깨기 3~4회, ⑤리추얼 1회", () => {
 });
 
 type Angle = "immediate" | "roleReversal" | "conspiracy" | "predictionBreak" | "ritual";
+
+test("companion guide: 아이 이름을 호칭에 넣음 + in-world 지시", () => {
+  const g = buildCompanionGuide({ level: "sprout", phase: "D", index: 0, childName: "별이", isLastQuestion: false });
+  assert.match(g, /별이/, "아이 이름 호칭");
+  assert.match(g, /역할|의지|앞장|도와|무서/, "② 역할역전 지침(D0)");
+  assert.match(g, /관찰자|취조|다음에 뭐/, "취조 금지 명시");
+});
+
+test("companion guide: ④ 예측깨기는 선택 존중 + 결과만 트위스트 명시", () => {
+  const g = buildCompanionGuide({ level: "sprout", phase: "D", index: 2, childName: "별이", isLastQuestion: false });
+  assert.match(g, /선택.*존중|고른.*반영/, "선택 존중");
+  assert.match(g, /결과|예상 밖|유쾌/, "결과 트위스트");
+});
+
+test("companion guide: 쉼표 턴(각도 없음)도 루비 화자 + ① 유지", () => {
+  const g = buildCompanionGuide({ level: "sprout", phase: "C", index: 0, childName: "별이", isLastQuestion: false });
+  assert.match(g, /별이/, "이름 유지");
+  assert.match(g, /물성|감각|되돌아|답/, "① 즉각반영 상시 지침");
+});

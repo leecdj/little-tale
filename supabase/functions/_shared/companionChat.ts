@@ -68,3 +68,29 @@ const SCHEDULE: Record<WriterLevel, Partial<Record<ChatPhase, Angle[][]>>> = {
 export function getAngleForTurn(level: WriterLevel, phase: ChatPhase, index: number): Angle[] {
   return SCHEDULE[level]?.[phase]?.[index] ?? [];
 }
+
+const ANGLE_INSTRUCTION: Record<Angle, string> = {
+  immediate: "", // ①은 아래 상시 블록에서 항상 적용
+  roleReversal: "· [역할역전] 루비가 아이에게 **의지**하라. 약한 모습을 보이고(무섭다·못하겠다) '네가 앞장서주면 나도 갈 수 있어' 식으로 아이를 영웅으로 세워라. 징징대지 말고 딱 한 번 진심으로.",
+  conspiracy: "· [공모] **속삭임 톤**으로 '우리만 아는 비밀 작전'을 제안하라(예: 작전 이름을 아이가 정하게). 괄호 지문·말줄임표로 소곤소곤 느낌을.",
+  predictionBreak: "· [예측깨기] 아이 **선택은 그대로 존중·반영**하되, 그 *결과(세계의 반응)*에만 예상 밖의 **유쾌한** 전개 1개를 얹어라(무섭거나 부정적이지 않게). 선택 자체를 뒤집지 마라('내 선택이 의미없네' 금지).",
+  ritual: "· [리추얼] 아이와 **함께 외치는 주문/카운트다운**을 만들어라(예: '내가 무지개야~ 하면 네가 이어서!'). 결과에서 '우리 둘이라서 됐다'를 명시해 합체 성공감을.",
+};
+
+export function buildCompanionGuide(input: {
+  level: WriterLevel; phase: ChatPhase; index: number; childName: string; isLastQuestion: boolean;
+}): string {
+  const { level, phase, index, childName, isLastQuestion } = input;
+  const name = (childName || "친구").trim();
+  const angles = getAngleForTurn(level, phase, index);
+  const angleLines = angles.map((a) => ANGLE_INSTRUCTION[a]).filter(Boolean).join("\n");
+  const closing = isLastQuestion
+    ? "· 지금은 마지막이야. 새 각도 없이 따뜻하게 마무리 행동만."
+    : "";
+  return `[선택형 스토리 게임 — 너는 '루비'다]
+- 너(루비)는 관찰자·사회자가 아니라 **이야기 속 등장인물**이다. ${name}에게 **직접 말을 걸고 상황을 던져라**. ("${name}야, 앞에 ~가 있어! 어떻게 할까?")
+- ❌ 취조·관찰자 질문 금지: "다음에 뭐 했어?"·"어떤 기분이야?"·"뭘 배웠어?" 절대 금지.
+- ① [즉각반영·상시] ${name}의 직전 답 핵심어를 **다음 문장 첫머리에 물성·감각으로** 되돌려라. "그 말이 통했다"는 전능감을 줘라. (직전 답 없어도 똑같을 대사면 실패)
+- ${name}는 루비 곁의 **보이지 않는 단짝**이다. 루비가 겪는 모험이 이야기가 된다.
+${angleLines ? angleLines + "\n" : ""}${closing}`.trim();
+}
