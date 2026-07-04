@@ -89,11 +89,28 @@ test("turn guide: isLastQuestion 마지막 처리", () => {
   assert.ok(/마지막|닫아|따뜻/.test(g), "마지막 처리");
 });
 
-test("length budget: base<1800, turn<800", () => {
+test("length budget: base<1900, turn<850", () => {
   const base = buildCompanionSystemBase("sprout");
-  assert.ok(base.length < 1800, `base ${base.length}자`);
+  assert.ok(base.length < 1900, `base ${base.length}자`);
   const turn = buildCompanionTurnGuide({ level: "sprout", index: 1, heroName: "루비", childName: "지은", theme: "adventure", dream: "", isFirstQuestion: false, isLastQuestion: false });
-  assert.ok(turn.length < 800, `turn ${turn.length}자`);
+  assert.ok(turn.length < 850, `turn ${turn.length}자`);
+});
+
+// ── honor-override, anti-repetition, last-turn close ─────────────────────────
+
+test("system base: honor-override — 아이 거절 즉시 반영 규칙 포함", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/싫어|거절|방향.*바꾸|밀어붙이지/.test(s), "honor-override 언어 포함");
+});
+
+test("system base: anti-repetition — 새 장면 전진 + 반복 금지 포함", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/새 장면|전진|같은.*질문.*금지|반복/.test(s), "anti-repetition 언어 포함");
+});
+
+test("turn guide: isLastQuestion — 마무리·따뜻·닫 포함", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", index: 9, heroName: "루비", childName: "지은", theme: "family", dream: "", isFirstQuestion: false, isLastQuestion: true });
+  assert.ok(/마무리|따뜻|닫/.test(g), "last-turn close 언어 포함");
 });
 
 // ── themeAnchor ──────────────────────────────────────────────────────────────
