@@ -1742,13 +1742,16 @@ const StoryStudio = () => {
                     </div>
                   );
                 }
+                const companion = isCompanionChatEnabled();
                 return (
                   <ChatBubble
                     key={msg.id ?? idx}
                     message={msg.text}
                     isAI={msg.isAI}
-                    characterName={msg.isAI ? undefined : (character?.name || "나")}
-                    characterImageUrl={msg.isAI ? undefined : character?.imageUrl}
+                    aiName={companion ? (character?.name || "이야기 친구") : undefined}
+                    aiImageUrl={companion ? character?.imageUrl : undefined}
+                    characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
+                    characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
                   />
                 );
               })}
