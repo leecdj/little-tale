@@ -90,11 +90,26 @@ export function deriveGameState(
   return { background, goal, helper, facedChallenges, lastChoice };
 }
 
+// ── D10 내부 헬퍼 ─────────────────────────────────────────────────────────────
+
+/**
+ * beatEnricher.ts와 동일한 coreStems 로직.
+ * 공백 분리 → 조사 제거 → 길이 ≥2 토큰만 반환.
+ */
+function coreStems(phrase: string): string[] {
+  return String(phrase ?? "")
+    .split(/\s+/)
+    .map((t) =>
+      t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, ""),
+    )
+    .filter((t) => t.length >= 2);
+}
+
 /**
  * D10 — chat-summary-titles에 주입할 mustInclude 명사 목록을 반환한다.
  *
  * 반환 형식: [background, goal, helper, item1, item2] (최대 5개)
- * - 각 항목은 coreStems ≥2자 토큰 ≥1개 확보 (palette가 이를 이미 보장).
+ * - 각 항목은 coreStems ≥2자 토큰 ≥1개 확보 (D10 계약 — 호출자 신뢰 X, 함수 내부 강제).
  * - 중복 제거 후 반환.
  * - goal/helper 미확정 시 해당 슬롯 제외 (부분 게임 OK).
  */
@@ -105,7 +120,6 @@ export function deriveInjectedMustInclude(
   const state = deriveGameState(previousAnswers, theme);
   const goalIndex = resolveGoalIndex(state.goal, theme);
 
-  const palette = paletteFor(theme);
   const item1 = challengeSetForBeat(theme, goalIndex, 0).item;
   const item2 = challengeSetForBeat(theme, goalIndex, 1).item;
 
@@ -114,16 +128,18 @@ export function deriveInjectedMustInclude(
   if (state.helper !== undefined) candidates.push(state.helper);
   candidates.push(item1, item2);
 
+  // D10: ≥2자 stem이 없는 후보 제거 (1자 입력 방어)
+  const valid = candidates.filter((c) => c !== undefined && coreStems(c).length >= 1);
+
   // 중복 제거 (순서 유지)
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const c of candidates) {
+  for (const c of valid) {
     if (!seen.has(c)) {
       seen.add(c);
       result.push(c);
     }
   }
 
-  void palette; // 명시적 참조 (lint silence)
   return result;
 }

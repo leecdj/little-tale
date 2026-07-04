@@ -254,3 +254,25 @@ test("D10 — 첫 번째 항목 = background", () => {
   const list = deriveInjectedMustInclude(answers, "adventure");
   assert.strictEqual(list[0], PALETTES.adventure.backgrounds[0]);
 });
+
+// ── Fix 1: 1자 stem 필터 (D10 강제) ─────────────────────────────────────────
+
+test("D10 Fix1 — goal/helper 1자 입력('나') 필터: 결과에 포함되지 않음", () => {
+  // goal = "나" (1자 → coreStems 0개 → 필터 대상)
+  const answers = makeAdventureAnswers("나", "나");
+  const list = deriveInjectedMustInclude(answers, "adventure");
+
+  assert.ok(
+    !list.includes("나"),
+    `1자 입력 "나"가 mustInclude에 포함됨: ${JSON.stringify(list)}`,
+  );
+
+  // 모든 반환값은 ≥2자 stem ≥1개 보장
+  for (const item of list) {
+    const stems = coreStems(item);
+    assert.ok(
+      stems.length >= 1,
+      `stem 없는 항목 포함: "${item}" → stems=${JSON.stringify(stems)}`,
+    );
+  }
+});
