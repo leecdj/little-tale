@@ -72,10 +72,16 @@ test("companion guide: ④ 예측깨기는 선택 존중 + 결과만 트위스�
   const g = buildCompanionGuide({ level: "sprout", phase: "D", index: 2, childName: "별이", isLastQuestion: false });
   assert.match(g, /선택.*존중|고른.*반영/, "선택 존중");
   assert.match(g, /결과|예상 밖|유쾌/, "결과 트위스트");
+  assert.match(g, /선택 자체를 뒤집지|의미없네.*금지/, "선택 뒤집기 금지 명시");
 });
 
 test("companion guide: 쉼표 턴(각도 없음)도 루비 화자 + ① 유지", () => {
   const g = buildCompanionGuide({ level: "sprout", phase: "C", index: 0, childName: "별이", isLastQuestion: false });
   assert.match(g, /별이/, "이름 유지");
-  assert.match(g, /물성|감각|되돌아|답/, "① 즉각반영 상시 지침");
+  assert.match(g, /물성|감각|되돌/, "① 즉각반영 상시 지침");
+});
+
+test("companion guide: 마지막 질문이면 마무리 지시", () => {
+  const g = buildCompanionGuide({ level: "sprout", phase: "F", index: 0, childName: "별이", isLastQuestion: true });
+  assert.match(g, /마지막|마무리/, "마지막 마무리 지시");
 });
