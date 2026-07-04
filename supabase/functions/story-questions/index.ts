@@ -264,6 +264,8 @@ serve(async (req) => {
         level: storyLevel,
         previousQuestions,
         enrichment,
+        companionNative,
+        heroName: memChar.name ?? undefined,
       });
 
       if (validation.ok || attempt === 2) {

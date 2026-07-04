@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { validateGeneratedStoryQuestion } from "./storyQuestionValidation.ts";
+
+const base = {
+  keywords: [],
+  isFirstQuestion: false,
+  isLastQuestion: false,
+  phase: "C" as const,
+  level: "sprout" as const,
+  companionNative: true,
+  heroName: "별이",
+};
+
+test("companion: 3인칭 주어면 실패", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "별이는 문을 열었어. 지은아, 나 어떻게 할까?" } as never);
+  assert.ok(!r.ok, "3인칭 '별이는' 검출");
+});
+
+test("companion: 발견형 질문이면 실패", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "나 지금 숲에 있어. 나무 사이에 무엇이 있을까?" } as never);
+  assert.ok(!r.ok, "발견형 검출");
+});
+
+test("companion: 1인칭+행동질문이면 통과", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "지은아, 네 덕분에 문이 열렸어! 나 앞에 어두운 길이 보여. 지은아 나 어떻게 갈까?" } as never);
+  assert.ok(r.ok, `통과해야: ${r.reasons.join(",")}`);
+});
