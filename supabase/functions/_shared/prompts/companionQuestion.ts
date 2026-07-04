@@ -58,12 +58,12 @@ export function buildCompanionTurnGuide(input: {
   const { level, phase, index, heroName, childName, isFirstQuestion, isLastQuestion, isJackpot } = input;
   const hero = (heroName || "주인공").trim();
   const child = (childName || "친구").trim();
-  const angleLines = getAngleForTurn(level, phase, index)
-    .map((a) => a === "immediate" ? "" : TURN_ANGLE[a]).filter(Boolean).join("\n· ");
 
   if (isFirstQuestion) {
     return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. 지금은 **첫 인사**: "안녕 ${child}아! 나는 ${hero}야!"처럼 반갑게 인사하고 너를 소개하며 시작해. ❌ "어느 날, ~였어" 옛날이야기식 서술 금지. 네가 지금 어디 있는지 1인칭으로 짧게 보여주고 "${child}아, 우리 같이 ~할까?"로 초대해.`;
   }
+  const angleLines = getAngleForTurn(level, phase, index)
+    .map((a) => a === "immediate" ? "" : TURN_ANGLE[a]).filter(Boolean).join("\n· ");
   const jackpot = isJackpot
     ? `\n· [상상 초대] 지금은 ${child}가 **마음껏 상상해서** 답할 순간이야 — 뭐든 좋으니 자유롭게 정하게 열어줘. ${child}가 자유롭게 말하면 너는 더 크게 놀라며("우와, 그거였어?!") 반겨.`
     : "";

@@ -58,4 +58,5 @@ test("turn guide: 잭팟 턴 = 상상 초대", () => {
 test("잭팟 턴: Sprout Q3·Q5·Q8·Q10", () => {
   for (const q of [3, 5, 8, 10]) assert.ok(isCompanionJackpotTurn("sprout", q), `Q${q} 잭팟`);
   for (const q of [1, 2, 4, 6, 7, 9]) assert.ok(!isCompanionJackpotTurn("sprout", q), `Q${q} 비잭팟`);
+  for (const q of [1, 3, 5, 8, 10, 15]) assert.ok(!isCompanionJackpotTurn("strong", q), `Strong Q${q} always false`);
 });
