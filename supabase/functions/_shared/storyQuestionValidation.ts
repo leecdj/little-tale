@@ -281,6 +281,19 @@ export function detectFrameRepetition(
   return { repeats: false };
 }
 
+/** sentence-final ? 만 셈 (캐릭터 자신의 감탄/수사 부호는 무시) */
+function countChildFacingQuestions(text: string): number {
+  return text.split(/(?<=[.!?…。！？])\s+/).filter((s) => /[?？]\s*$/.test(s.trim())).length;
+}
+
+/** 절 경계 + 주어 조사 + 서술 동사로 진짜 3인칭 주어 검출 (부분일치 오탐 방지) */
+function isThirdPersonSubject(text: string, hero?: string): boolean {
+  if (!hero || hero.length < 2) return false;
+  const h = hero.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(^|[\\s.!?…。「("'])${h}(는|가|은|이)\\s*\\S*?(했|였|었|한다|보였|들렸|웃었|갔)`, "u");
+  return re.test(text);
+}
+
 export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationResult {
   const reasons: string[] = [];
   const text = (v.text || "").trim();
@@ -290,9 +303,8 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
 
   // ── Companion-native 전용 검증 (early-return — 기존 비-companion 룰과 완전 격리) ──
   if (v.companionNative) {
-    // 3인칭 주어 금지 (주인공 이름 + 는/가/은/이 ~했/~었/~야 서술)
-    const safeHero = v.heroName ? v.heroName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-    if (safeHero && v.heroName!.length >= 2 && new RegExp(`${safeHero}(는|가|은|이)`).test(text)) {
+    // 3인칭 주어 금지 (절 경계 + 주어 조사 + 서술 동사 패턴)
+    if (isThirdPersonSubject(text, v.heroName)) {
       reasons.push(`3인칭 서술 금지 — '${v.heroName}는/가'로 자기를 서술하지 말고 1인칭('나 ~')으로`);
     }
     // 수동 발견형 질문 금지
@@ -306,10 +318,10 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
     if (/(이제 마지막 질문|이야기 계속 이어갈게|천천히 마무리|다음 질문)/.test(text)) {
       reasons.push("메타/시스템 멘트 금지 — 이야기 안에서만");
     }
-    // 문장 수: 3(±1) 허용, 물음표 1
+    // 문장 수: 2-6 허용 (70/30 richer dialogue headroom), 아이 향 질문 1개
     const sc = countOutputSentences(text);
-    if (sc < 2 || sc > 4) reasons.push(`형식: 3문장 내외 필요 (현재 ${sc})`);
-    if ((text.match(/[?？]/g) || []).length !== 1) reasons.push("물음표 딱 1번");
+    if (sc < 2 || sc > 6) reasons.push(`형식: 2-6문장 필요 (현재 ${sc})`);
+    if (countChildFacingQuestions(text) !== 1) reasons.push("물음표 딱 1번");
     return { ok: reasons.length === 0, reasons };
   }
   // (이하 기존 비-companion 검증 그대로)
