@@ -129,6 +129,7 @@ serve(async (req) => {
           effectiveOutline20 as unknown as Array<{ page: number; beat?: string }>,
           (factPack as { mustInclude?: string[]; childElements?: string[] } | undefined) ?? {},
           enrichRange,
+          priorPages as { pageNumber: number; storyText: string }[] | undefined, // seam 재탕 방지: 앞부분 문맥 주입
         );
         const enrichStart = Date.now();
         const er = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
