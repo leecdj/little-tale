@@ -113,6 +113,6 @@ test("companion hint: 화자 명확(아이가 주인공에게) + 타입정합 �
 
 test("companion hint: 구어체 강제 + 과거형/결과 금지 명시", () => {
   const g = buildCompanionHintGuide("sprout", "C", 0);
-  assert.ok(/~자|~해봐|구어/.test(g), "구어체");
+  assert.ok(/아동 구어체|평서문.*금지/.test(g), "구어체");
   assert.ok(/과거형|결과|되었어|스포/.test(g), "반스포일러(과거형/결과 금지)");
 });

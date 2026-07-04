@@ -80,7 +80,7 @@ test("system base: 70/30 — 빈 위임 금지 + 구체 갈림길", () => {
 test("system base: 설렘형 긴장 (공포 0)", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.ok(/조마조마|두근|될까 말까|설렘/.test(s));
-  assert.ok(/공포|무섭|위협/.test(s), "공포 0 명시(금지어로 등장)");
+  assert.ok(/공포.*0|공포.*금지/.test(s), "공포 0 명시(금지어로 등장)");
 });
 
 test("system base: 인과 논리 (비약 금지)", () => {

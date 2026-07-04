@@ -52,6 +52,10 @@ test("companion: 3인칭 부분일치 오탐 없음('특별이' 통과)", () => 
   const r = validateGeneratedStoryQuestion({ text: t, keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
   assert.ok(r.ok, "heroName 부분일치 오탐: " + r.reasons.join());
 });
+test("companion: 3인칭 부분일치 오탐 — '특별이가'(hero 별이)는 통과", () => {
+  const r = validateGeneratedStoryQuestion({ text: "지은아, 나 성으로 갔어! 특별이가 옆에 있어. 지은아, 왼쪽 갈까 오른쪽 갈까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
+  assert.ok(r.ok, "특별이(별이 부분일치)를 3인칭으로 오탐하면 안 됨: " + r.reasons.join());
+});
 test("companion: 진짜 3인칭('별이가 갔어')는 여전히 실패", () => {
   const r = validateGeneratedStoryQuestion({ text: "별이가 문으로 갔어. 지은아 뭐 할까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
   assert.ok(!r.ok);

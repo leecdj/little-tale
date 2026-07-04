@@ -26,7 +26,6 @@ import {
 import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import { deriveCompanionState, renderCompanionState } from "../_shared/companionState.ts";
-import { themeAnchor } from "../_shared/prompts/companionQuestion.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
