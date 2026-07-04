@@ -435,7 +435,7 @@ export const STORY_ACT_INFO: Record<StoryAct, {
 // 🔧 UTILITY FUNCTIONS
 // ====================================================================
 
-const CHAT_PHASE_ORDER: ChatPhase[] = ["A", "B", "C", "D", "E", "F"];
+export const CHAT_PHASE_ORDER: ChatPhase[] = ["A", "B", "C", "D", "E", "F"];
 
 function totalPlannedPhaseQuestions(level: WriterLevel = 'strong'): number {
   const info = getChatPhaseInfo(level);
