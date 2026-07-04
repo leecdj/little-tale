@@ -912,6 +912,7 @@ const StoryStudio = () => {
             character: toEdgeCharacterPayload(character, customCharacter),
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000
@@ -1027,6 +1028,7 @@ const StoryStudio = () => {
             storyTitle: storyTitle,
             storyTheme: storyTheme,
             storyLevel: storyLevel || 'sprout',
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000
@@ -1271,6 +1273,7 @@ const StoryStudio = () => {
             character: character ? toEdgeCharacterPayload(character, customCharacter) : undefined,
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000
