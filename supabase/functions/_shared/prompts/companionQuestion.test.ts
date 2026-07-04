@@ -34,10 +34,11 @@ test("system base: per-request 이름 없음(캐시 안정) — '별이'·'지�
   assert.ok(!s.includes("별이") && !s.includes("지은"), "구체 이름은 user content에");
 });
 
-test("system base: JSON 계약(say/hints/hintType) 지시 + 선택지 나열 금지", () => {
+test("system base: JSON 계약(say/hints/hintType) 지시 + 선택지 나열 금지 + 빈 위임 금지", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.ok(/say|hints|hintType|JSON/.test(s), "출력 계약");
   assert.ok(/선택지 나열 절대 금지|A할까.*금지|버튼|힌트/.test(s), "선택지 나열 금지");
+  assert.ok(/빈 위임 금지/.test(s), "빈 위임 금지 명시");
   assert.ok(/consequence|직전.*결과|결과/.test(s), "consequence 계약");
 });
 

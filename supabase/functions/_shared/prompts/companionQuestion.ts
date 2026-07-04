@@ -146,7 +146,7 @@ export function buildCompanionTurnGuide(input: {
 
   if (isFirstQuestion) {
     return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야.
-루비의 꿈=${dreamGoal}, 그 꿈을 향해 이야기를 이끌어.
+${hero}의 꿈=${dreamGoal}, 그 꿈을 향해 이야기를 이끌어.
 이 테마 세계는 이 장소들로 이뤄져 있어: ${bgList}. 배경은 여기서 정하고 딴 세계로 순간이동 금지.
 지금은 첫 인사야: "안녕 ${child}아! 나는 ${hero}야!"처럼 반갑게 인사하고 첫 배경 장소를 1인칭으로 소개해. ❌ "어느 날, ~였어" 옛날이야기식 서술 금지.`.trim();
   }
@@ -156,6 +156,6 @@ export function buildCompanionTurnGuide(input: {
     : "";
 
   return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야.
-루비의 꿈=${dreamGoal}, 그 꿈을 향해 이야기를 이끌어.
+${hero}의 꿈=${dreamGoal}, 그 꿈을 향해 이야기를 이끌어.
 이 테마 세계는 이 장소들로 이뤄져 있어: ${bgList}. 배경은 여기서 정하고 딴 세계로 순간이동 금지. 한 장소에서 충분히 놀고 자연스럽게 이웃 장소로.${last}`.trim();
 }
