@@ -703,7 +703,7 @@ git commit -m "chore(companion): A/B probe 스크립트(OFF vs ON, 누수 2단 �
 ## 배포 순서 (구현 후, 사용자 main 머지 후)
 
 1. `npm test` + `npm run typecheck` 그린 확인.
-2. **flag OFF 배포**(byte-동일): `supabase functions deploy story-questions story-hints chat-summary-titles generate-story-pages` — 프롬프트 변화 0 확인.
+2. **flag OFF 배포**(byte-동일): `supabase functions deploy story-questions story-hints chat-summary-titles generate-story-pages generate-preview-pages` — 프롬프트 변화 0 확인. (⚠️ generate-preview-pages 포함 — 최종리뷰에서 3번째 누수 경로로 발견·strip 추가됨. 미리보기=전환 첫인상.)
 3. 내부 A/B(Task 10) → `dialogue-immersion-judge` 게이트 통과.
 4. reviewer 에이전트 최종 검수(DoD).
 5. 프론트 `VITE_COMPANION_CHAT`·edge `COMPANION_CHAT` **동시 ON**(프론트/edge 정합, spec §11) → 소규모 관찰 → 전면.

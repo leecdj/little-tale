@@ -42,7 +42,7 @@
 2. **프롬프트 규칙 (2차):** `storyAnalyzer`/book-gen 프롬프트에 "대화 상대(아이)의 이름·2인칭 호칭은 **등장인물이 아니다**. 모든 행동은 루비(또는 무주어)로 귀속하라" 명시.
 3. **불변식 정정 (reviewer [심각]):** "답변엔 이름 없음"은 **거짓 가정**. 답변 경로는 힌트 클릭뿐 아니라 **자유 텍스트 입력**(`StoryStudio.tsx:1106` `handleSendMessage`)이고 Strong(6-8)은 자유입력 위주 → 아이/부모가 "별이가 갔어"를 칠 수 있음 → **strip은 질문+답변 양쪽에 건다.**
 4. **검증 지점 정정:** A/B는 "20p 본문에 별이 0건"만이 아니라 **`StoryAnalysis.sideCharacters`/`mustInclude`에 childName 0건**을 로그로 확인해야 진짜 검증(오염은 여기서 시작).
-5. **childName은 책 생성 경로에 안 흐르게:** childName은 **채팅 edge(story-questions/story-hints) top-level 필드로만** 전달(§9), `chat-summary-titles`/`generate-story-pages`가 쓰는 character 객체엔 **넣지 않는다** → 누수 표면 축소.
+5. **childName 전달 = top-level 필드로, character 객체엔 절대 안 넣음 (⚠️ 2026-07-04 최종리뷰 정정):** childName은 **Q&A를 소비하는 모든 edge**(story-questions·story-hints·chat-summary-titles·generate-story-pages·**generate-preview-pages**)에 **body top-level 필드**로 전달한다. 초기 초안은 "채팅 edge에만"이라 했으나 — strip은 book-gen/preview edge에서 일어나므로 그쪽이 childName을 **받아야** strip이 작동한다(안 주면 no-op = 누수). 단 childName은 **strip 대상으로만** 쓰고 LLM 프롬프트에 등장인물로 **주입 금지**, `characterBodySchema`/character 객체엔 **넣지 않는다**(book-gen이 인물로 오인 방지). 프론트는 4개 story-questions 호출 전부 + 나머지 4 edge 호출에 전달(총 8 지점).
 
 ## 4. 아키텍처 — 5각도는 기존 시스템을 **곱한다(안 엎는다)**
 
