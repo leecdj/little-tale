@@ -59,8 +59,6 @@ supabase/functions/
 └── generate-tts/
 ```
 
-자세한 아키텍처는 [ARCHITECTURE.md](./ARCHITECTURE.md) 참조.
-
 ## 🔑 환경변수
 
 프론트엔드(Vite):
@@ -69,10 +67,6 @@ supabase/functions/
 
 Edge Function용:
 - `OPENAI_API_KEY` (선택, 애니메이션 음악 생성)
-
-## 📚 문서
-
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - 전체 아키텍처 및 프롬프트 시스템
 
 ## 🚀 배포
 
