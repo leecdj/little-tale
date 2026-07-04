@@ -48,12 +48,20 @@ export function buildPriorPagesBlock(input: {
     const registerLine = regWord
       ? `\n🔒 어미 통일 [필수]: 이 책의 앞부분 원고는 **${regWord}** 어미다. 이 범위(p${sorted[0].pageNumber}~)의 모든 문장을 반드시 ${regWord}로 써라 — 존댓말과 반말을 섞지 마라.`
       : "";
+    // seam(범위 첫 페이지) 재탕 방지: 포그라운드(enriched)가 outline 첫 beat 내용까지 흡수했을 때,
+    // background writer가 그 beat를 기계적으로 렌더하면 p{start}이 앞 페이지를 되풀이한다(N=4에서 2/4 관측).
+    // seam 페이지에 한해 겹치는 beat는 건너뛰고 진전시키라고 명시. (range 있을 때만 = '첫 페이지' 개념 성립.)
+    const priorLast = sorted[sorted.length - 1].pageNumber;
+    const seamLine = pageRange
+      ? ` 특히 이 범위의 **첫 페이지(p${pageRange.start})**는 앞부분 마지막 페이지(p${priorLast})가 이미 보여준 행동·대사·감정을 **되풀이하지 마라**. outline의 p${pageRange.start} beat가 앞부분과 겹치는 사건(첫 발견·첫 위로 등)이면 그 부분은 이미 끝난 것으로 치고, 바로 **다음에 벌어지는 새 행동·이동·장소**로 장면을 시작하라(같은 대사·같은 동작 반복 금지).`
+      : "";
     parts.push(
       `## ✍️ 앞부분 확정 원고 [문체 연속성 · 고칠 수 없음]\n` +
         `아래는 이미 독자에게 보여준 앞 페이지 원고다. **같은 문체·어미·시제·화자·리듬으로 이어서** 써라. ` +
         `어미나 톤이 앞부분과 달라지면 안 된다. 아래 원고 자체는 다시 출력하지 마라(범위 밖).\n` +
         `🔗 이어가기 [필수]: 앞부분에 이미 나온 장면·사건(첫 발견·첫 만남 등)을 **다시 설명하거나 회상하지 마라**. ` +
         `앞부분 마지막 순간의 **바로 다음부터** 이어서 써라(같은 장면 재시작 금지).` +
+        seamLine +
         registerLine +
         `\n\n${body}`,
     );
