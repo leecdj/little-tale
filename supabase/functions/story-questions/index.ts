@@ -9,7 +9,6 @@ import {
   buildCreativeQuestionGuide,
   buildCompanionSystemBase,
   buildCompanionTurnGuide,
-  isCompanionJackpotTurn,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
@@ -25,7 +24,6 @@ import {
 } from "../_shared/storyMemory.ts";
 import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
-import { deriveCompanionState, renderCompanionState } from "../_shared/companionState.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -160,7 +158,7 @@ serve(async (req) => {
     // 동적(user) 부분에만 주입 → 정적 system base 캐시 보존.
     // 주의: coveredIntents는 의도적 미전달(deferred) — PHASE_INTENT 로테이션 재계산은 enrichment 단계에서.
     //   M2는 메커니즘 확립 + usedOpeners 공유가 목적이고, 실제 드리프트 해소는 M3(hints에 같은 렌더)에서 완성.
-    const memChar = (character ?? {}) as { name?: string; type?: string };
+    const memChar = (character ?? {}) as { name?: string; type?: string; dream?: string };
     const storyMemoryBlock = renderStoryMemoryForPrompt(
       buildDeterministicStoryMemory({
         protagonistName: memChar.name ?? "주인공",
@@ -195,15 +193,16 @@ serve(async (req) => {
       : "";
     const baseUserContent = companionNative
       ? (() => {
-          const { phase, index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
+          const { index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
           const turnGuide = buildCompanionTurnGuide({
-            level: storyLevel, phase, index,
+            level: storyLevel,
+            index,
             heroName: memChar.name ?? "주인공",
             childName: childName ?? "",
             theme: storyTheme || "adventure",
-            stateLine: renderCompanionState(deriveCompanionState(previousAnswers)),
-            isFirstQuestion, isLastQuestion,
-            isJackpot: isCompanionJackpotTurn(storyLevel, currentQuestionNumber),
+            dream: memChar.dream ?? "",
+            isFirstQuestion,
+            isLastQuestion,
           });
           const recent = renderRecentAnswersForPrompt(previousAnswers, storyLevel);
           // lean: 옛 dynamicGuidance·enrichmentBlock·creativeGuide·dynamicSuffix 주입 안 함(교체).
@@ -217,9 +216,17 @@ serve(async (req) => {
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
 
-    const maxAttempts = companionNative ? 3 : 2;
-    // best-of tracking: companionNative only — track candidate with fewest validation violations.
-    let bestCandidate = { text: "", violations: Infinity };
+    // companionNative: 2 attempts (JSON self-conformance). non-companion: 2 attempts (unchanged).
+    const maxAttempts = 2;
+    // best-of tracking: companionNative only.
+    // INVARIANT: say and hints MUST come from the same attempt (they were generated together
+    // in one JSON call). Never mix say from attempt N with hints from attempt M.
+    let best: {
+      say: string;
+      hints: string[] | null; // null = attempt produced no valid hints
+      hintType: string;
+      violations: number;
+    } = { say: "", hints: null, hintType: "direction", violations: Infinity };
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       totalAttempts = attempt;
@@ -229,6 +236,19 @@ serve(async (req) => {
           : `${baseUserContent}\n\n${buildRetryInstruction(lastValidationReasons)}`;
 
       const tFetchStart = Date.now();
+      // [SR-4] response_format: json_object only for companionNative — do NOT leak to non-companion.
+      const requestBody: Record<string, unknown> = {
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userContent },
+        ],
+        temperature: attempt === 1 ? 0.8 : 0.65,
+        max_completion_tokens: 350,
+      };
+      if (companionNative) {
+        requestBody.response_format = { type: "json_object" };
+      }
       const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -236,15 +256,7 @@ serve(async (req) => {
           "Content-Type": "application/json",
         },
         timeoutMs: 30_000,
-        body: JSON.stringify({
-          model: "gpt-4o",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userContent },
-          ],
-          temperature: attempt === 1 ? 0.8 : 0.65,
-          max_completion_tokens: 350,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
@@ -256,40 +268,110 @@ serve(async (req) => {
       const data = await response.json();
       lastAttemptFetchMs = Date.now() - tFetchStart;
       console.log(`[story-questions] attempt=${attempt} openai_ms=${lastAttemptFetchMs}`);
-      const candidate = data.choices?.[0]?.message?.content?.trim();
+      const rawContent = data.choices?.[0]?.message?.content?.trim();
 
-      if (!candidate) {
+      if (!rawContent) {
         throw new Error("No question generated by OpenAI");
       }
 
-      const validation = validateGeneratedStoryQuestion({
-        text: candidate,
-        keywords,
-        isFirstQuestion,
-        isLastQuestion,
-        phase: currentPhase,
-        lastAnswerPlain: lastAnswer,
-        level: storyLevel,
-        previousQuestions,
-        enrichment,
-        companionNative,
-        heroName: memChar.name ?? undefined,
-      });
-
-      if (validation.ok) {
-        question = candidate;
-        break;
-      }
-
       if (companionNative) {
-        // best-of: keep the candidate with the fewest violations.
-        if (validation.reasons.length < bestCandidate.violations) {
-          bestCandidate = { text: candidate, violations: validation.reasons.length };
+        // [SR-4] Parse JSON response: { say, hints, hintType }
+        let parsed: { say?: string; hints?: unknown; hintType?: unknown } | null = null;
+        try {
+          parsed = JSON.parse(rawContent);
+        } catch {
+          console.warn(`story-questions: attempt ${attempt} JSON.parse failed`, rawContent.slice(0, 200));
+          lastValidationReasons = ["JSON parse failed"];
+          continue;
         }
-        lastValidationReasons = validation.reasons;
-        console.warn(`story-questions: attempt ${attempt} failed validation`, validation.reasons);
+
+        if (!parsed) {
+          lastValidationReasons = ["JSON parsed to null"];
+          continue;
+        }
+
+        const say = (typeof parsed.say === "string" ? parsed.say : "").trim();
+        if (!say) {
+          console.warn(`story-questions: attempt ${attempt} missing 'say' in parsed JSON`);
+          lastValidationReasons = ["missing say field"];
+          continue;
+        }
+
+        // Validate the say text via existing companion validator.
+        const validation = validateGeneratedStoryQuestion({
+          text: say,
+          keywords,
+          isFirstQuestion,
+          isLastQuestion,
+          phase: currentPhase,
+          lastAnswerPlain: lastAnswer,
+          level: storyLevel,
+          previousQuestions,
+          enrichment,
+          companionNative: true,
+          heroName: memChar.name ?? undefined,
+        });
+
+        // [SR-5] Validate hints: exactly 2 strings.
+        const parsedHints = parsed.hints;
+        const parsedHintType = parsed.hintType;
+        const hintsValid =
+          Array.isArray(parsedHints) &&
+          parsedHints.length === 2 &&
+          parsedHints.every((h) => typeof h === "string");
+
+        if (validation.ok && hintsValid) {
+          // Both say and hints are valid — return immediately as a coherent pair from this attempt.
+          question = say;
+          best = {
+            say,
+            hints: parsedHints as string[],
+            hintType: typeof parsedHintType === "string" ? parsedHintType : "direction",
+            violations: 0,
+          };
+          break;
+        }
+
+        // Track best-of: fewest say-violations wins.
+        // INVARIANT: store say+hints as a PAIR from the SAME attempt — never mix attempts.
+        const sayViolations = validation.reasons.length + (hintsValid ? 0 : 1);
+        if (sayViolations < best.violations) {
+          best = {
+            say,
+            // Only carry hints if THIS attempt produced valid ones (same-attempt invariant).
+            hints: hintsValid ? (parsedHints as string[]) : null,
+            hintType: typeof parsedHintType === "string" ? parsedHintType : "direction",
+            violations: sayViolations,
+          };
+        }
+        lastValidationReasons = [
+          ...validation.reasons,
+          ...(hintsValid ? [] : ["hints must be exactly 2 strings"]),
+        ];
+        console.warn(`story-questions: attempt ${attempt} failed validation`, lastValidationReasons);
       } else {
-        // OFF/Strong: original fail-open — ship last candidate on final attempt (byte-identical to before).
+        // Non-companion path — byte-identical to before.
+        const candidate = rawContent;
+        const validation = validateGeneratedStoryQuestion({
+          text: candidate,
+          keywords,
+          isFirstQuestion,
+          isLastQuestion,
+          phase: currentPhase,
+          lastAnswerPlain: lastAnswer,
+          level: storyLevel,
+          previousQuestions,
+          enrichment,
+          companionNative: false,
+          heroName: memChar.name ?? undefined,
+        });
+
+        if (validation.ok) {
+          question = candidate;
+          break;
+        }
+
+        // OFF/Strong: original fail-open — ship last candidate on final attempt.
         if (attempt === maxAttempts) {
           question = candidate;
           console.warn("story-questions: validation failed after retry", validation.reasons);
@@ -301,10 +383,11 @@ serve(async (req) => {
     }
 
     // companionNative best-of fail-open: ship best candidate if no attempt passed.
+    // hints are only included if best.hints is non-null (i.e., same attempt that produced best say had valid hints).
     if (!question && companionNative) {
-      question = bestCandidate.text;
+      question = best.say;
       if (question) {
-        console.warn("story-questions: no attempt passed — shipping best-of candidate", { violations: bestCandidate.violations });
+        console.warn("story-questions: no attempt passed — shipping best-of candidate", { violations: best.violations });
       }
     }
 
@@ -318,6 +401,12 @@ serve(async (req) => {
     const totalMs = Date.now() - t0;
     console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
 
+    // companionNative: return { question, hints, hintType } only when hints come from the SAME
+    // attempt as `question` (same-attempt invariant — best.hints is null if that attempt had no valid hints).
+    // Frontend falls back to story-hints when { question } only.
+    if (companionNative && Array.isArray(best.hints) && best.hints.length === 2) {
+      return successResponse({ question, hints: best.hints, hintType: best.hintType });
+    }
     return successResponse({ question });
   } catch (error) {
     console.error("Error in story-questions function:", error);

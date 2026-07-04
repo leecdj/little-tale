@@ -47,7 +47,6 @@ export {
 export {
   buildCompanionSystemBase,
   buildCompanionTurnGuide,
-  isCompanionJackpotTurn,
 } from "./companionQuestion.ts";
 
 // Summary and title generation prompts

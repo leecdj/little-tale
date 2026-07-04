@@ -42,8 +42,8 @@ test("companion: heroName에 정규식 메타문자 있어도 throw 안 함", ()
   assert.ok(r.ok, `throw 없이 통과: ${r.reasons?.join(",")}`);
 });
 
-test("companion: 70/30 긴 대사(5문장) 통과", () => {
-  const t = "지은아, 나 빛을 따라왔더니 연못이 나왔어! 나 보트 타고 건너보고 싶어. 근데 물이 깊어서 조마조마해. 그래도 네가 있으니 괜찮아. 지은아, 나 혼자 저을까 아니면 같이 저을까?";
+test("companion: 70/30 긴 대사(5문장) 열린질문 통과", () => {
+  const t = "지은아, 나 빛을 따라왔더니 연못이 나왔어! 나 보트 타고 건너보고 싶어. 근데 물이 깊어서 조마조마해. 그래도 네가 있으니 괜찮아. 지은아, 우리 어떻게 건너볼까?";
   const r = validateGeneratedStoryQuestion({ text: t, keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
   assert.ok(r.ok, r.reasons.join());
 });
@@ -59,4 +59,21 @@ test("companion: 3인칭 부분일치 오탐 — '특별이가'(hero 별이)는 
 test("companion: 진짜 3인칭('별이가 갔어')는 여전히 실패", () => {
   const r = validateGeneratedStoryQuestion({ text: "별이가 문으로 갔어. 지은아 뭐 할까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
   assert.ok(!r.ok);
+});
+
+test("companion say: 열린질문 통과, '선택지 나열' 실패", () => {
+  const ok = validateGeneratedStoryQuestion({ text: "지은아, 네가 문을 열어줘서 방이 환해졌어! 나 저 반짝이는 상자에 다가가고 싶어. 지은아, 우리 저 상자를 어떻게 열어볼까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "루비" });
+  assert.ok(ok.ok, ok.reasons.join());
+  const menu = validateGeneratedStoryQuestion({ text: "지은아, 왼쪽으로 갈까 아니면 오른쪽으로 갈까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "루비" });
+  assert.ok(!menu.ok, "A할까 B할까 메뉴는 실패해야");
+});
+
+test("companion: 이진메뉴 변형('노래를 부를까 아니면 춤을 출까?') 실패", () => {
+  const r = validateGeneratedStoryQuestion({ text: "지은아, 우리 드디어 무대에 왔어! 지은아, 노래를 부를까 아니면 춤을 출까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "루비" });
+  assert.ok(!r.ok, "노래/춤 이진메뉴는 실패해야");
+});
+
+test("companion: 단일 열린 '어떻게 건너볼까?' 과잉거부 없음", () => {
+  const r = validateGeneratedStoryQuestion({ text: "지은아, 앞에 강이 나왔어! 나 건너가고 싶어. 지은아, 어떻게 건너볼까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "루비" });
+  assert.ok(r.ok, "단일 열린질문 과잉거부: " + r.reasons.join());
 });
