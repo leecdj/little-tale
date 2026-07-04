@@ -71,6 +71,31 @@ test("priorPages block forbids recapping prior scenes (continue from after)", ()
   assert.match(out, /다음부터|이어서/);        // continue from after
 });
 
+// N=4 수용게이트(2026-07-04): judge 2/4에서 p3(범위 첫 페이지)이 p2를 재탕.
+// 근본: 포그라운드(enriched)가 outline p3 beat 내용까지 이미 흡수했는데 background writer가
+// outline p3 beat(=겹침)를 기계적으로 렌더. seam 페이지는 겹치는 beat를 건너뛰고 진전시켜야.
+test("seam page (range's first output) is told to advance past overlapping prior content", () => {
+  const out = buildPriorPagesBlock({
+    pageRange: { start: 3, end: 20 },
+    priorPages: [
+      { pageNumber: 1, storyText: "루미가 아기별을 발견했어요." },
+      { pageNumber: 2, storyText: "루미가 아기별을 품에 안았어요. \"울지 마.\"" },
+    ],
+  });
+  assert.match(out, /첫 페이지\(p3\)/);                 // targets the seam page p3
+  assert.match(out, /앞부분 마지막 페이지\(p2\)/);       // names the last prior page (p2)
+  assert.match(out, /되풀이|반복/);                      // don't repeat prior action/dialogue
+  assert.match(out, /겹치|다음에 (벌어|일어)|새 (행동|장면|이동)/); // advance past the overlap
+});
+
+// seam 규칙은 range 있을 때만(priorPages만 있고 range 없으면 첫 페이지 개념이 없음).
+test("seam rule is absent when there is no pageRange (priorPages only)", () => {
+  const out = buildPriorPagesBlock({
+    priorPages: [{ pageNumber: 1, storyText: "첫째 장." }],
+  });
+  assert.doesNotMatch(out, /첫 페이지\(p/); // no seam-page directive without a range
+});
+
 test("priorPages are ordered by pageNumber even if passed out of order", () => {
   const out = buildPriorPagesBlock({
     priorPages: [
