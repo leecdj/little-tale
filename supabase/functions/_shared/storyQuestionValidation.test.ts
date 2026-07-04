@@ -41,3 +41,22 @@ test("companion: heroName에 정규식 메타문자 있어도 throw 안 함", ()
   const r = validateGeneratedStoryQuestion({ keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", level: "sprout", companionNative: true, heroName: "루비(별)", text: "지은아, 네 덕분에 문이 열렸어! 나 앞이 보여. 지은아 나 어떻게 갈까?" } as never);
   assert.ok(r.ok, `throw 없이 통과: ${r.reasons?.join(",")}`);
 });
+
+test("companion: 70/30 긴 대사(5문장) 통과", () => {
+  const t = "지은아, 나 빛을 따라왔더니 연못이 나왔어! 나 보트 타고 건너보고 싶어. 근데 물이 깊어서 조마조마해. 그래도 네가 있으니 괜찮아. 지은아, 나 혼자 저을까 아니면 같이 저을까?";
+  const r = validateGeneratedStoryQuestion({ text: t, keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
+  assert.ok(r.ok, r.reasons.join());
+});
+test("companion: 3인칭 부분일치 오탐 없음('특별이' 통과)", () => {
+  const t = "지은아, 특별이 반짝이는 문이 나왔어! 나 두근거려. 지은아, 왼쪽 갈까 오른쪽 갈까?";
+  const r = validateGeneratedStoryQuestion({ text: t, keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
+  assert.ok(r.ok, "heroName 부분일치 오탐: " + r.reasons.join());
+});
+test("companion: 3인칭 부분일치 오탐 — '특별이가'(hero 별이)는 통과", () => {
+  const r = validateGeneratedStoryQuestion({ text: "지은아, 나 성으로 갔어! 특별이가 옆에 있어. 지은아, 왼쪽 갈까 오른쪽 갈까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
+  assert.ok(r.ok, "특별이(별이 부분일치)를 3인칭으로 오탐하면 안 됨: " + r.reasons.join());
+});
+test("companion: 진짜 3인칭('별이가 갔어')는 여전히 실패", () => {
+  const r = validateGeneratedStoryQuestion({ text: "별이가 문으로 갔어. 지은아 뭐 할까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "별이" });
+  assert.ok(!r.ok);
+});

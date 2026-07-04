@@ -51,6 +51,7 @@
 ## 🧹 cleanup / Known Bugs (런칭 후)
 
 - [ ] **cross-turn 중복 힌트 dedup** — in-turn만 해결됨(distinct-pair). 이전 힌트 텍스트 기반 cross-turn dedup은 client plumbing 필요.
+- [ ] **책장 in-progress 중복 생성 레이스 (R8)** — `getOrCreateInProgressStory`(`storyPersistence.ts:23`)가 SELECT→INSERT check-then-act(TOCTOU)인데 DB엔 일반 인덱스만(`idx_stories_profile_status`, UNIQUE 아님) → 동시호출(StrictMode·더블탭·빠른 재렌더) 시 in-progress row **중복 생성 가능**. 영향=DB 찌꺼기 + `markInProgressPaid`가 limit 없이 전 in-progress를 paid 표시(단 `completeStory`는 id 타겟이라 완성책 자체는 정상). 나머지 쓰기 5개는 전부 `update().eq('id')`라 멱등. 수정안=부분 유니크 인덱스(`... WHERE status='in-progress'`)+insert 실패 graceful, 또는 atomic upsert/클라 단일비행. `[확인법]` `grep -rn UNIQUE supabase/migrations/` → in-progress 유니크 없음(2026-07-04). pre-existing·전환 우선순위 밖·companion 작업과 무관.
 - [ ] **Strong "이야"→"이야기" 오변환** (Korean tokenization, C2) — prompt 방어만 있음(`buildQuestionUserSupplements`). 런타임 재현 시 재진단.
 - [ ] **Strong Q6 진행 차단** (C3) — 결제 게이트(설계 동작)일 가능성 높음(`StoryStudio.tsx` nextQuestion>5 → payment). 실제 차단 재현 시 재진단.
 - [ ] **Phase 전환 abrupt** (C5) — `getPhaseTransitionGuide` 방어 존재. 런타임 재현 시 재진단.
