@@ -7,6 +7,9 @@ import {
   buildStaticQuestionSystemBase,
   buildQuestionUserSupplements,
   buildCreativeQuestionGuide,
+  buildCompanionSystemBase,
+  buildCompanionTurnGuide,
+  isCompanionJackpotTurn,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
@@ -93,6 +96,10 @@ serve(async (req) => {
 
     // 대화 엔진 강화 flag (OFF=현 라이브와 byte-동일, 결제 전 무료구간이라 즉시 롤백 가능)
     const enrichment = isDialogueEnrichmentEnabled();
+    // Companion 여부는 systemPrompt 스왑보다 먼저 확정 (hoisted).
+    const companionOn = isCompanionChatEnabled();
+    // Sprout-first: companion-native는 Sprout만. Strong은 flag ON이어도 현행(OFF 동작).
+    const companionNative = companionOn && storyLevel === "sprout";
 
     // Build prompt context
     const promptContext: QuestionPromptContext = {
@@ -114,7 +121,9 @@ serve(async (req) => {
     //   user:   기존 dynamic prompt + supplement + format (변동 부분)
     // Risk note: 기존 buildQuestionSystemPrompt 출력이 user role로 이동.
     //   LLM 행동 약간 변동 가능 (~10% risk); 검증 룰 보존, 빠른 rollback 가능.
-    const systemPrompt = buildStaticQuestionSystemBase(storyLevel);
+    const systemPrompt = companionNative
+      ? buildCompanionSystemBase(storyLevel)
+      : buildStaticQuestionSystemBase(storyLevel);
     const dynamicGuidance = buildQuestionSystemPrompt(promptContext);
     const formatPrompt = isLastQuestion
       ? storyLevel === "sprout"
@@ -175,14 +184,28 @@ serve(async (req) => {
     // 선택형 스토리 게임 동행 캐릭터(루비) 페르소나 + 이번 턴 각도 주입 (flag-gated).
     //   OFF(기본) = companionBlock="" → baseUserContent가 기존과 byte-동일. 정적 system base 캐시 무수정.
     //   ⚠️ phaseLocalIndex 사용: totalQ 폴백 함정을 피해 level 자체 문항 수로 phase 재계산.
-    const companionOn = isCompanionChatEnabled();
+    //   companionOn은 위에서 hoisted (systemPrompt 스왑과 공유).
     const companionBlock = companionOn
       ? (() => {
           const { phase, index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
           return buildCompanionGuide({ level: storyLevel, phase, index, childName: childName ?? "", isLastQuestion }) + "\n\n";
         })()
       : "";
-    const baseUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${companionBlock}${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
+    const baseUserContent = companionNative
+      ? (() => {
+          const { phase, index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
+          const turnGuide = buildCompanionTurnGuide({
+            level: storyLevel, phase, index,
+            heroName: memChar.name ?? "주인공",
+            childName: childName ?? "",
+            isFirstQuestion, isLastQuestion,
+            isJackpot: isCompanionJackpotTurn(storyLevel, currentQuestionNumber),
+          });
+          const recent = renderRecentAnswersForPrompt(previousAnswers, storyLevel);
+          // lean: 옛 dynamicGuidance·enrichmentBlock·creativeGuide·dynamicSuffix 주입 안 함(교체).
+          return `${recent ? recent + "\n\n" : ""}${turnGuide}`;
+        })()
+      : `${storyMemoryBlock}\n\n${enrichmentBlock}${companionBlock}${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
     let question = "";
     let lastValidationReasons: string[] = [];

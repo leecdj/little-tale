@@ -46,6 +46,8 @@ export {
 // Companion-native question engine
 export {
   buildCompanionSystemBase,
+  buildCompanionTurnGuide,
+  isCompanionJackpotTurn,
 } from "./companionQuestion.ts";
 
 // Summary and title generation prompts
