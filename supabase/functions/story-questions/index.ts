@@ -25,6 +25,8 @@ import {
 } from "../_shared/storyMemory.ts";
 import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
+import { deriveCompanionState, renderCompanionState } from "../_shared/companionState.ts";
+import { themeAnchor } from "../_shared/prompts/companionQuestion.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -199,6 +201,8 @@ serve(async (req) => {
             level: storyLevel, phase, index,
             heroName: memChar.name ?? "주인공",
             childName: childName ?? "",
+            theme: storyTheme || "adventure",
+            stateLine: renderCompanionState(deriveCompanionState(previousAnswers)),
             isFirstQuestion, isLastQuestion,
             isJackpot: isCompanionJackpotTurn(storyLevel, currentQuestionNumber),
           });
@@ -214,7 +218,11 @@ serve(async (req) => {
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
 
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    const maxAttempts = companionNative ? 3 : 2;
+    // best-of tracking: companionNative only — track candidate with fewest validation violations.
+    let bestCandidate = { text: "", violations: Infinity };
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       totalAttempts = attempt;
       const userContent =
         attempt === 1
@@ -269,16 +277,36 @@ serve(async (req) => {
         heroName: memChar.name ?? undefined,
       });
 
-      if (validation.ok || attempt === 2) {
+      if (validation.ok) {
         question = candidate;
-        if (!validation.ok) {
-          console.warn("story-questions: validation failed after retry", validation.reasons);
-        }
         break;
       }
 
-      lastValidationReasons = validation.reasons;
-      console.warn(`story-questions: attempt ${attempt} failed validation`, validation.reasons);
+      if (companionNative) {
+        // best-of: keep the candidate with the fewest violations.
+        if (validation.reasons.length < bestCandidate.violations) {
+          bestCandidate = { text: candidate, violations: validation.reasons.length };
+        }
+        lastValidationReasons = validation.reasons;
+        console.warn(`story-questions: attempt ${attempt} failed validation`, validation.reasons);
+      } else {
+        // OFF/Strong: original fail-open — ship last candidate on final attempt (byte-identical to before).
+        if (attempt === maxAttempts) {
+          question = candidate;
+          console.warn("story-questions: validation failed after retry", validation.reasons);
+        } else {
+          lastValidationReasons = validation.reasons;
+          console.warn(`story-questions: attempt ${attempt} failed validation`, validation.reasons);
+        }
+      }
+    }
+
+    // companionNative best-of fail-open: ship best candidate if no attempt passed.
+    if (!question && companionNative) {
+      question = bestCandidate.text;
+      if (question) {
+        console.warn("story-questions: no attempt passed — shipping best-of candidate", { violations: bestCandidate.violations });
+      }
     }
 
     if (!question) {
