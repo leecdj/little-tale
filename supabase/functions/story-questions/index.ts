@@ -197,6 +197,7 @@ serve(async (req) => {
           const turnGuide = buildCompanionTurnGuide({
             level: storyLevel,
             index,
+            questionNumber: currentQuestionNumber,
             heroName: memChar.name ?? "주인공",
             childName: childName ?? "",
             theme: storyTheme || "adventure",
