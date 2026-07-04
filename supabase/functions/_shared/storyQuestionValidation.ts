@@ -318,6 +318,12 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
     if (/(이제 마지막 질문|이야기 계속 이어갈게|천천히 마무리|다음 질문)/.test(text)) {
       reasons.push("메타/시스템 멘트 금지 — 이야기 안에서만");
     }
+    // 이진 선택 메뉴 금지: "A할까 아니면/또는 B할까?" 패턴 — 열린 질문으로
+    const BINARY_MENU_RE =
+      /(갈까|할까|열까|볼까|줄까|눌까|들까|탈까|먹을까|만날까|저을까|부를까|출까|열어볼까|건너볼까)[^?]{0,60}(아니면|또는)[^?]{0,60}(갈까|할까|열까|볼까|줄까|눌까|들까|탈까|먹을까|만날까|저을까|부를까|출까|열어볼까|건너볼까)/;
+    if (BINARY_MENU_RE.test(text)) {
+      reasons.push("선택지 나열(A할까 아니면 B할까) 금지 — 열린 질문으로");
+    }
     // 문장 수: 2-6 허용 (70/30 richer dialogue headroom), 아이 향 질문 1개
     const sc = countOutputSentences(text);
     if (sc < 2 || sc > 6) reasons.push(`형식: 2-6문장 필요 (현재 ${sc})`);
