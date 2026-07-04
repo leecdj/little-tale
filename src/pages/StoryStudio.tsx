@@ -446,16 +446,41 @@ const StoryStudio = () => {
       .join('\n')
       .trim();
 
-  /** 질문 수신 후 story-hints만 백그라운드로 — 로딩 스피너는 질문용만 유지 */
+  /** 질문 수신 후 story-hints만 백그라운드로 — 로딩 스피너는 질문용만 유지.
+   * inlineHints: companion 단일 콜이 story-questions 응답에 동봉한 hints (있으면 story-hints fetch skip).
+   * [SR-1] 엄격 가드: Array.isArray && length===2 일 때만 인라인 경로. 프론트 flag 아님.
+   * [SR-5] 인라인 hints도 isBadHintChoiceString 필터 → 2개 미달이면 DEFAULT_BRANCH_CHOICES 폴백.
+   * [SR-6] hintType 없으면 "direction" 폴백.
+   */
   const prefetchBranchHints = (
     questionPlain: string,
     previousAnswersForCtx: Array<{ question: string; answer: string }>,
+    inlineHints?: string[],
+    inlineHintType?: string,
   ) => {
     const gen = ++branchHintsRequestGenRef.current;
     setBranchHintsOpen(false); // 새 질문마다 힌트 숨김 — 클릭(💡) 시에만 표시
     setBranchHintsFetching(true);
     setBranchHintOptions([]);
     setBranchHintType("direction");
+
+    // [SR-1] 인라인 hints 엄격 가드 — 응답에 정확히 2개 있을 때만 인라인 경로
+    if (Array.isArray(inlineHints) && inlineHints.length === 2) {
+      // [SR-5] isBadHintChoiceString 필터
+      const cleaned = inlineHints.filter((h) => !isBadHintChoiceString(h));
+      const finalHints: [string, string] =
+        cleaned.length >= 2
+          ? [cleaned[0], cleaned[1]]
+          : [...DEFAULT_BRANCH_CHOICES];
+      // [SR-6] hintType 세팅, 없으면 "direction" 폴백
+      const finalType: BranchHintType = inlineHintType === "answer" ? "answer" : "direction";
+      setBranchHintType(finalType);
+      setBranchHintOptions(finalHints);
+      setBranchHintsFetching(false);
+      return; // story-hints fetch skip
+    }
+
+    // 인라인 hints 없음(OFF/Strong) → 기존 story-hints 경로 byte-동일
     // closure stale 회피: previousAnswersForCtx.length로 정확한 새 질문 번호 도출
     // (prefetchBranchHints는 방금 받은 새 질문에 대한 hint fetch)
     const qn = previousAnswersForCtx.length + 1;
@@ -767,7 +792,7 @@ const StoryStudio = () => {
         },
       ]);
       setCurrentQuestion(4);
-      prefetchBranchHints(displayText, ctx);
+      prefetchBranchHints(displayText, ctx, data.hints, data.hintType);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.log(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
     } catch (error) {
@@ -956,7 +981,7 @@ const StoryStudio = () => {
           return nextMsgs;
         });
         setCurrentQuestion(nextQ);
-        prefetchBranchHints(displayText, previousAnswers);
+        prefetchBranchHints(displayText, previousAnswers, responseData.hints, responseData.hintType);
       } else {
         let detail = "";
         try {
@@ -1069,7 +1094,7 @@ const StoryStudio = () => {
       const data = await response.json();
       const displayText = stripChoiceLines((data.question || "").trim());
       setMessages([{ text: displayText, isAI: true }]);
-      prefetchBranchHints(displayText, []);
+      prefetchBranchHints(displayText, [], data.hints, data.hintType);
     } catch (error) {
       console.error("Error generating first question:", error);
       setMessages([{
@@ -1334,7 +1359,7 @@ const StoryStudio = () => {
         },
       ]);
       setCurrentQuestion(nextQuestion);
-      prefetchBranchHints(displayText, previousAnswers);
+      prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType);
     } catch (error) {
       console.error("Error generating question:", error);
       toast({
