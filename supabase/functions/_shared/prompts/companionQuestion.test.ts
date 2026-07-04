@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompanionSystemBase, buildCompanionTurnGuide, isCompanionJackpotTurn } from "./companionQuestion.ts";
+import { buildCompanionSystemBase, buildCompanionTurnGuide, isCompanionJackpotTurn, themeAnchor } from "./companionQuestion.ts";
 
 test("system base: 1인칭 강제 + 3인칭 금지 명시", () => {
   const s = buildCompanionSystemBase("sprout");
@@ -59,4 +59,14 @@ test("잭팟 턴: Sprout Q3·Q5·Q8·Q10", () => {
   for (const q of [3, 5, 8, 10]) assert.ok(isCompanionJackpotTurn("sprout", q), `Q${q} 잭팟`);
   for (const q of [1, 2, 4, 6, 7, 9]) assert.ok(!isCompanionJackpotTurn("sprout", q), `Q${q} 비잭팟`);
   for (const q of [1, 3, 5, 8, 10, 15]) assert.ok(!isCompanionJackpotTurn("strong", q), `Strong Q${q} always false`);
+});
+
+test("themeAnchor: 6테마 각각 다른 문자열 + 폴백", () => {
+  assert.ok(themeAnchor("magic").includes("마법"));
+  assert.ok(themeAnchor("friendship").includes("우정") || themeAnchor("friendship").includes("함께"));
+  assert.notEqual(themeAnchor("magic"), themeAnchor("adventure"));
+  assert.ok(themeAnchor("nature").includes("자연") || themeAnchor("nature").includes("숲"));
+  assert.ok(themeAnchor("family").includes("가족"));
+  assert.ok(themeAnchor("growth").includes("배움") || themeAnchor("growth").includes("성장"));
+  assert.equal(themeAnchor("존재안함"), themeAnchor("adventure")); // 안전 폴백
 });

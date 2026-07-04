@@ -50,6 +50,25 @@ export function isCompanionJackpotTurn(level: WriterLevel, questionNumber: numbe
   return questionNumber === 3 || questionNumber === 5 || questionNumber === 8 || questionNumber === 10;
 }
 
+/**
+ * 테마 결정론 앵커 — 각 스토리 테마의 독립적 화자 톤을 정의.
+ *
+ * companion 채팅에서 각 테마별로 다른 세계관 감각을 주입해
+ * 같은 질문도 adventure vs magic 같은 다른 스타일로 만들게 함(theme-blind 버그 수정).
+ */
+const THEME_ANCHOR: Record<string, string> = {
+  adventure: "여긴 모험 세계 — 낯선 길·발견·도전 위주.",
+  magic: "여긴 마법 세계 — 주문·마법 규칙이 살아있게.",
+  family: "여긴 가족 이야기 — 함께·따뜻함·집 위주.",
+  friendship: "여긴 우정 세계 — 함께·도움·화해 위주.",
+  nature: "여긴 자연 세계 — 숲·동물·계절의 감각.",
+  growth: "여긴 배움 이야기 — 새로운 것 배우고 도전하기.",
+};
+
+export function themeAnchor(theme: string): string {
+  return THEME_ANCHOR[theme] ?? THEME_ANCHOR.adventure;
+}
+
 export function buildCompanionTurnGuide(input: {
   level: WriterLevel; phase: ChatPhase; index: number;
   heroName: string; childName: string;
