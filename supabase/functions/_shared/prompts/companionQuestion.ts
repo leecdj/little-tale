@@ -74,14 +74,16 @@ export function themeAnchor(theme: string): string {
 export function buildCompanionTurnGuide(input: {
   level: WriterLevel; phase: ChatPhase; index: number;
   heroName: string; childName: string;
+  theme?: string; stateLine?: string;
   isFirstQuestion: boolean; isLastQuestion: boolean; isJackpot: boolean;
 }): string {
-  const { level, phase, index, heroName, childName, isFirstQuestion, isLastQuestion, isJackpot } = input;
+  const { level, phase, index, heroName, childName, theme, stateLine, isFirstQuestion, isLastQuestion, isJackpot } = input;
   const hero = (heroName || "주인공").trim();
   const child = (childName || "친구").trim();
+  const anchor = themeAnchor(theme ?? "adventure");
 
   if (isFirstQuestion) {
-    return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. 지금은 **첫 인사**: "안녕 ${child}아! 나는 ${hero}야!"처럼 반갑게 인사하고 너를 소개하며 시작해. ❌ "어느 날, ~였어" 옛날이야기식 서술 금지. 네가 지금 어디 있는지 1인칭으로 짧게 보여주고 "${child}아, 우리 같이 ~할까?"로 초대해.`;
+    return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. ${anchor} 지금은 **첫 인사**: "안녕 ${child}아! 나는 ${hero}야!"처럼 반갑게 인사하고 너를 소개하며 시작해. ❌ "어느 날, ~였어" 옛날이야기식 서술 금지. 네가 지금 어디 있는지 1인칭으로 짧게 보여주고 "${child}아, 우리 같이 ~할까?"로 초대해.`;
   }
   const angleLines = getAngleForTurn(level, phase, index)
     .map((a) => a === "immediate" ? "" : TURN_ANGLE[a]).filter(Boolean).join("\n· ");
@@ -91,5 +93,7 @@ export function buildCompanionTurnGuide(input: {
   const last = isLastQuestion
     ? `\n· 지금은 **마지막**이야. 새 모험 없이, 함께한 걸 ${child}와 따뜻하게 닫아. 메타 멘트("마지막 질문") 절대 금지 — 이야기 안에서 마무리 행동을 ${child}와 함께 정해.`
     : "";
-  return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. 반드시 1인칭으로 ${child}를 부르며, 직전 선택의 결과를 보여준 뒤 "${child}아, 나 이제 뭐 할까?"처럼 **네 행동**을 ${child}가 고르게 물어.${angleLines ? "\n· " + angleLines : ""}${jackpot}${last}`.trim();
+  const stateBlock = stateLine ? `\n· ${stateLine}` : "";
+  return `[이번 턴] 너는 '${hero}'야. 아이 이름은 '${child}'야. ${anchor}${stateBlock}
+· 앞부분(70%)은 네 행동·감정을 1인칭으로 보여주고, 마지막(30%)에 ${child}에게 **두 갈래 중 하나**를 고르게 물어. "나 이제 뭐 할까?" 빈 위임 금지 — 반드시 구체적인 갈림길 두 개.${angleLines ? "\n· " + angleLines : ""}${jackpot}${last}`.trim();
 }

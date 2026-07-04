@@ -91,3 +91,15 @@ test("system base 길이 예산 < 1600", () => {
   assert.ok(buildCompanionSystemBase("sprout").length < 1600, buildCompanionSystemBase("sprout").length + "자");
   assert.ok(buildCompanionSystemBase("strong").length < 1600);
 });
+
+test("turn guide: 상태·테마 주입 + tail 70/30 재강조", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", phase: "C", index: 0, heroName: "별이", childName: "지은", theme: "magic", stateLine: "[지금까지] 무지개 작전", isFirstQuestion: false, isLastQuestion: false, isJackpot: false });
+  assert.ok(g.includes("무지개 작전"), "상태 주입");
+  assert.ok(g.includes("마법"), "테마 앵커 주입");
+  assert.ok(/두 갈래|갈림길|고르게/.test(g.slice(-120)), "tail(마지막)에 70/30 재강조");
+});
+
+test("turn guide 길이 예산 < 700", () => {
+  const g = buildCompanionTurnGuide({ level: "sprout", phase: "D", index: 0, heroName: "별이", childName: "지은", theme: "adventure", stateLine: "", isFirstQuestion: false, isLastQuestion: false, isJackpot: false });
+  assert.ok(g.length < 700, g.length + "자");
+});
