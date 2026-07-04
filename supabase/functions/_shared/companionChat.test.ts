@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stripCompanionAddress, getAngleForTurn, phaseLocalIndex, buildCompanionGuide } from "./companionChat.ts";
+import { stripCompanionAddress, getAngleForTurn, phaseLocalIndex, buildCompanionGuide, buildCompanionHintGuide } from "./companionChat.ts";
 
 test("strip: 아이 실명 + 조사 제거 (호격 '야')", () => {
   const out = stripCompanionAddress("별이야, 손전등을 켜줘!", "별이");
@@ -84,4 +84,22 @@ test("companion guide: 쉼표 턴(각도 없음)도 루비 화자 + ① 유지",
 test("companion guide: 마지막 질문이면 마무리 지시", () => {
   const g = buildCompanionGuide({ level: "sprout", phase: "F", index: 0, childName: "별이", isLastQuestion: true });
   assert.match(g, /마지막|마무리/, "마지막 마무리 지시");
+});
+
+test("companion hint: ③공모 턴은 속삭임 선택지 톤", () => {
+  const g = buildCompanionHintGuide("sprout", "C", 1); // C1=conspiracy
+  assert.match(g, /속삭|비밀|작전/, "공모 톤");
+  assert.match(g, /정답 아니|예시|발산|서로 다른/, "발산 예시 계승");
+});
+
+test("companion hint: ⑤리추얼 턴은 외칠 선택지 톤", () => {
+  const g = buildCompanionHintGuide("sprout", "B", 0); // B0=ritual
+  assert.match(g, /외치|주문/, "리추얼 톤");
+  assert.match(g, /정답 아니|예시|발산|서로 다른/, "발산 예시 계승");
+});
+
+test("companion hint: 각도 없는 쉼표 턴도 발산 예시 룰 포함", () => {
+  const g = buildCompanionHintGuide("sprout", "C", 0); // C0=빈 배열(쉼표)
+  assert.match(g, /정답 아니|예시|발산|서로 다른/, "발산 예시 기본 포함");
+  assert.ok(!/속삭|비밀|작전|외치|주문/.test(g), "쉼표 턴에는 특수 톤 없음");
 });

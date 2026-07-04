@@ -19,7 +19,7 @@ import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
 } from "../_shared/storyMemory.ts";
-import { isDialogueEnrichmentEnabled } from "../_shared/featureFlags.ts";
+import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildRecallCausalityGuide, buildHintAlignmentGuide } from "../_shared/dialogueContext.ts";
 import { buildThemeAnchorGuide } from "../_shared/themePalette.ts";
 import { classifyQuestionForm, formHintTemplate, formFallback } from "../_shared/questionForms.ts";
@@ -28,6 +28,7 @@ import {
   detectAnswerEndingType,
   type AnswerEndingType,
 } from "../_shared/answerAnalysis.ts";
+import { buildCompanionHintGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 
 type HintType = "direction" | "answer";
 
@@ -520,7 +521,10 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const enrichmentBlock = enrichment
       ? `${buildThemeAnchorGuide(storyTheme || "adventure", storyLevel)}\n\n${buildRecallCausalityGuide(storyLevel)}\n\n${buildHintAlignmentGuide(storyLevel)}\n\n`
       : "";
-    const combinedUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}${formGuide}\n\n---\n\n${userPrompt}`;
+    const companionHintBlock = isCompanionChatEnabled()
+      ? (() => { const { phase, index } = phaseLocalIndex(storyLevel, qn); return buildCompanionHintGuide(storyLevel, phase, index) + "\n\n"; })()
+      : "";
+    const combinedUserContent = `${storyMemoryBlock}\n\n${companionHintBlock}${enrichmentBlock}${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}${formGuide}\n\n---\n\n${userPrompt}`;
 
     const tFetchStart = Date.now();
     const response = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {

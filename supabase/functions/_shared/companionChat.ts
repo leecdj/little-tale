@@ -77,6 +77,17 @@ const ANGLE_INSTRUCTION: Record<Angle, string> = {
   ritual: "· [리추얼] 아이와 **함께 외치는 주문/카운트다운**을 만들어라(예: '내가 무지개야~ 하면 네가 이어서!'). 결과에서 '우리 둘이라서 됐다'를 명시해 합체 성공감을.",
 };
 
+export function buildCompanionHintGuide(level: WriterLevel, phase: ChatPhase, index: number): string {
+  const angles = getAngleForTurn(level, phase, index);
+  const tone = angles.includes("conspiracy") ? "지금은 **속삭임 비밀 작전** 장면 — 힌트도 소곤소곤 작전 선택지처럼."
+    : angles.includes("ritual") ? "지금은 **함께 외치는 주문** 장면 — 힌트도 외칠 말 선택지처럼."
+    : "";
+  return `[힌트 = 루비에게 건네는 in-world 선택지]
+- 힌트 2개는 아이가 루비에게 주는 **서로 다른 방향의 선택지**(정답 아님·발산). 그대로 눌러도 좋고 직접 입력도 좋게.
+- 지금 루비 대사의 의도·문법에 정합. 완성 정답형("빛나는 나비야") 지양.
+${tone}`.trim();
+}
+
 export function buildCompanionGuide(input: {
   level: WriterLevel; phase: ChatPhase; index: number; childName: string; isLastQuestion: boolean;
 }): string {
