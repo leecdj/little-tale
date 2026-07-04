@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateGeneratedStoryQuestion } from "./storyQuestionValidation.ts";
+import { validateGeneratedStoryQuestion, validateCompanionOutput } from "./storyQuestionValidation.ts";
 
 const base = {
   keywords: [],
@@ -76,4 +76,76 @@ test("companion: 이진메뉴 변형('노래를 부를까 아니면 춤을 출�
 test("companion: 단일 열린 '어떻게 건너볼까?' 과잉거부 없음", () => {
   const r = validateGeneratedStoryQuestion({ text: "지은아, 앞에 강이 나왔어! 나 건너가고 싶어. 지은아, 어떻게 건너볼까?", keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", companionNative: true, heroName: "루비" });
   assert.ok(r.ok, "단일 열린질문 과잉거부: " + r.reasons.join());
+});
+
+// ── D3: validateCompanionOutput (say[] + choices[]) 검증 ──
+
+test("validateCompanionOutput: join된 say에 3인칭 주어('루비가 갔어') → invalid (3인칭 회귀 방지)", () => {
+  // isThirdPersonSubject는 주어+조사 바로 뒤에 서술 동사가 붙는 패턴을 검출.
+  // "루비가 갔어" — 조사 가 바로 뒤에 종결 동사(갔) → 패턴 일치.
+  const r = validateCompanionOutput(
+    ["루비가 갔어.", "지은아, 어디로 갈까?"],
+    [{ display: "🌊 바다로", value: "바다로 가기" }, { display: "🌲 숲으로", value: "숲으로 가기" }],
+    "루비",
+  );
+  assert.ok(!r.valid, "3인칭 '루비가 갔어' 검출 실패");
+  assert.ok(r.issues.length > 0, "issues가 비어 있음");
+});
+
+test("validateCompanionOutput: 마지막 버블이 물음표로 끝나지 않으면 invalid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 앞에 강이 나왔어!", "나 건너가고 싶어."],
+    [{ display: "🪢 밧줄", value: "밧줄로 건너기" }, { display: "🛶 보트", value: "보트 타기" }],
+    "루비",
+  );
+  assert.ok(!r.valid, "마지막 버블 물음표 없음 → invalid 아님");
+  assert.ok(r.issues.some((i) => i.includes("물음표")), "물음표 관련 issue 없음");
+});
+
+test("validateCompanionOutput: sayBubbles 4개면 invalid", () => {
+  const r = validateCompanionOutput(
+    ["문장1", "문장2", "문장3", "지은아, 뭐 할까?"],
+    [{ display: "A", value: "a" }, { display: "B", value: "b" }],
+    "루비",
+  );
+  assert.ok(!r.valid, "sayBubbles 4개 → invalid 아님");
+  assert.ok(r.issues.some((i) => i.includes("2-3")), "길이 관련 issue 없음");
+});
+
+test("validateCompanionOutput: choices 1개면 invalid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 앞에 강이 나왔어!", "어떻게 건너볼까?"],
+    [{ display: "🛶 보트", value: "보트 타기" }],
+    "루비",
+  );
+  assert.ok(!r.valid, "choices 1개 → invalid 아님");
+  assert.ok(r.issues.some((i) => i.includes("choices")), "choices 관련 issue 없음");
+});
+
+test("validateCompanionOutput: 정상(2버블+질문+2choices) → valid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 앞에 강이 나왔어!", "지은아, 어떻게 건너볼까?"],
+    [{ display: "🛶 보트 타기", value: "보트 타기" }, { display: "🪢 밧줄 던지기", value: "밧줄 던져 건너기" }],
+    "루비",
+  );
+  assert.ok(r.valid, `valid여야 하는데: ${r.issues.join(", ")}`);
+  assert.equal(r.issues.length, 0);
+});
+
+test("validateCompanionOutput: choices display 빈 문자열 → invalid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 숲에 도착했어!", "지은아, 어디로 갈까?"],
+    [{ display: "", value: "왼쪽으로 가기" }, { display: "오른쪽", value: "오른쪽으로 가기" }],
+    "루비",
+  );
+  assert.ok(!r.valid, "display 빈 문자열 → invalid 아님");
+});
+
+test("validateCompanionOutput: choices value 빈 문자열 → invalid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 숲에 도착했어!", "지은아, 어디로 갈까?"],
+    [{ display: "왼쪽", value: "" }, { display: "오른쪽", value: "오른쪽으로 가기" }],
+    "루비",
+  );
+  assert.ok(!r.valid, "value 빈 문자열 → invalid 아님");
 });

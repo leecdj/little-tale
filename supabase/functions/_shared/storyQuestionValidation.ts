@@ -414,3 +414,55 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
 export function buildRetryInstruction(reasons: string[]): string {
   return `**재작성(이전 출력이 아래를 어김):**\n${reasons.map((r) => `- ${r}`).join("\n")}\n위를 모두 만족하는 한 번의 응답만 출력. 메타 설명·사과 금지.`;
 }
+
+/**
+ * D3: companion 배열 출력 검증.
+ * LLM이 {say: string[], choices: [{display, value}]} 를 반환했을 때,
+ * joined say(=question 문자열)로 기존 content 검사를 재사용하고,
+ * 추가로 배열 shape와 choices 계약을 검증한다.
+ *
+ * @param sayBubbles  LLM say[] 배열 (2-3개 허용, 마지막 원소는 물음표 질문이어야 함)
+ * @param choices     [{display, value}] 배열 (Sprout 기준 정확히 2개, 각 필드 non-empty)
+ * @param heroName    주인공 이름 — isThirdPersonSubject 재사용용
+ */
+export function validateCompanionOutput(
+  sayBubbles: string[],
+  choices: Array<{ display: string; value: string }>,
+  heroName: string,
+): { valid: boolean; issues: string[] } {
+  const issues: string[] = [];
+
+  // ── 1. say[] 배열 shape 검증 ──
+  if (sayBubbles.length < 2 || sayBubbles.length > 3) {
+    issues.push(`sayBubbles 2-3개 필요 (현재 ${sayBubbles.length}개)`);
+  }
+
+  // 마지막 원소가 물음표로 끝나야 함
+  const lastBubble = sayBubbles[sayBubbles.length - 1] ?? "";
+  if (!/[?？]\s*$/.test(lastBubble.trim())) {
+    issues.push(`마지막 sayBubble이 물음표로 끝나야 함 (현재: "${lastBubble}")`);
+  }
+
+  // ── 2. choices 계약 검증 (Sprout: 정확히 2개) ──
+  if (choices.length !== 2) {
+    issues.push(`choices 정확히 2개 필요 (현재 ${choices.length}개)`);
+  }
+  for (let i = 0; i < choices.length; i++) {
+    const c = choices[i];
+    if (!c.display || !c.display.trim()) {
+      issues.push(`choices[${i}].display가 비어 있음`);
+    }
+    if (!c.value || !c.value.trim()) {
+      issues.push(`choices[${i}].value가 비어 있음`);
+    }
+  }
+
+  // ── 3. joined say에 기존 content 검사 적용 ──
+  // (isThirdPersonSubject — 3인칭 회귀 방지, D3 명시)
+  const joinedSay = sayBubbles.join(" ");
+  if (isThirdPersonSubject(joinedSay, heroName)) {
+    issues.push(`3인칭 서술 금지 — '${heroName}는/가'로 자기를 서술하지 말고 1인칭으로`);
+  }
+
+  return { valid: issues.length === 0, issues };
+}
