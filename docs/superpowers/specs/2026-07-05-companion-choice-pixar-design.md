@@ -38,6 +38,8 @@ design-reviewer(2026-07-05)가 검증한 위험을 반영해 아래를 **확정*
 
 **D8 [High→해소] R1 게이트 확대.** 1세트가 아니라 **가장 추상적 value의 challengeSet + 2-3테마**로 end-to-end, `checkEnrichSanity` coverage reason 로깅. 재플레이 변주(g%4)로 조합별 coverage 상이 → 최악 케이스 확인.
 
+**D10 [R1 실측 발견→해소] mustInclude를 선택된 팔레트 요소에서 결정론 주입.** R1 게이트 실측(2026-07-05, chat-summary-titles): **adventure coverage 0.8 통과 / family 0.4 실패.** 근본 = family Q1·Q2 답이 일반 동사구("거실을 둘러보자"·"깜짝 준비를 하자")→analyzer가 그걸 mustInclude로 추출→coverage 토큰매칭 실패(책 자체는 coherent, 게이트 매칭 문제). **선택 모델은 salient 요소를 이미 안다**(배경·goal·helper·challengeSet.item 2개) → 자유입력식 LLM 추출 대신, **chat-summary-titles에 선택된 팔레트 명사 5개를 explicit `mustInclude` override로 주입**해 coverage 결정론 보장 + 명사 앵커. **[정직한 정정] 이 한 곳은 "book-gen backend 무변경"의 예외** — `chat-summary-titles`/`storyAnalyzer.analyzeStoryAnswers`가 optional `mustInclude` override(있으면 추출 대체/병합)를 받도록 소규모 backend 변경. 대안(값 명사-forward 재작성만)은 Q1·Q2 일반 액션 비트가 여전히 약한 답을 내 불충분 — 주입이 robust. **R1 선-검증(코드 없이 실측 outline에 팔레트 명사 매칭, coreStems 정확 복제): family 0.4→1.00, adventure 0.8 유지 = 주입이 coverage를 결정론 보장.** 단 **주입 명사는 ≥2자 stem 확보**(coreStems가 조사 제거 후 2자 미만 토큰을 버림 → "깊은 숲"은 stem 빈=미커버; "보물 지도"·"거실 소파"처럼 2자+ 명사 사용). **본검증: 주입 구현 후 6테마 재실행해 전부 coverage≥0.6.**
+
 **D9 [Low→해소] SR-1 폴백 정의.** companion이 choices 2개 생성 실패(파싱/best-of miss) 시 프론트가 story-hints 폴백(prefetchBranchHints:468). 입력창 없음(D2) → **폴백이 유일 진행 수단** → 비트별 안전 기본 choices(`DEFAULT_BRANCH_CHOICES` 계열) 정의(자유입력용 힌트 노출 방지).
 
 ---
