@@ -36,3 +36,11 @@ export function isStoryGenV2Enabled(env?: EnvLike): boolean {
 export function isBeatEnrichEnabled(env?: EnvLike): boolean {
   return readFlag(env, "BEAT_ENRICH_ENABLED");
 }
+
+/**
+ * 선택형 스토리 게임 대화(동행 캐릭터 화자 재배치 + 5각도) 토글.
+ * OFF(기본) = 현행 byte-동일(프론트 라벨·edge 프롬프트·childName 전달). env COMPANION_CHAT=on.
+ */
+export function isCompanionChatEnabled(env?: EnvLike): boolean {
+  return readFlag(env, "COMPANION_CHAT");
+}

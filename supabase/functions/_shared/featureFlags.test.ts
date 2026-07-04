@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDialogueEnrichmentEnabled, isStoryGenV2Enabled, isBeatEnrichEnabled } from "./featureFlags.ts";
+import { isDialogueEnrichmentEnabled, isStoryGenV2Enabled, isBeatEnrichEnabled, isCompanionChatEnabled } from "./featureFlags.ts";
 
 const envWith = (v?: string) => ({ get: (_k: string) => v });
 
@@ -32,4 +32,10 @@ test("BEAT_ENRICH_ENABLED: 기본 OFF, on/true/1이면 ON", () => {
   assert.equal(isBeatEnrichEnabled(envWith(undefined)), false);
   assert.equal(isBeatEnrichEnabled(envWith("off")), false);
   for (const v of ["on", "true", "1", "ON"]) assert.equal(isBeatEnrichEnabled(envWith(v)), true, v);
+});
+
+test("COMPANION_CHAT: 미설정 OFF / on-true-1 ON", () => {
+  assert.equal(isCompanionChatEnabled(envWith(undefined)), false);
+  assert.equal(isCompanionChatEnabled(envWith("on")), true);
+  assert.equal(isCompanionChatEnabled(envWith("off")), false);
 });
