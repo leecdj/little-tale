@@ -77,3 +77,57 @@
 - 캐릭터 초상 백그라운드화 (온보딩 대기 제거, PR#7, 라이브)
 - CLAUDE.md 이미지 모델 정정 (전부 BANANA)
 - StoryMemory M1~M3, 창작질문 sweep, CROWD 근본수정, 힌트 clipHint, R2 telling — 모두 done+머지
+
+---
+
+## 🐛 Known Bugs (Sprint 1+2 후 상태)
+
+### Active (미해결)
+1. **중복 힌트 재출현 (cross-turn)** — Pillar ① C1.2에서 in-turn distinct-pair + prompt 룰로 완화. 이전 힌트 텍스트 기반 cross-turn dedup은 client plumbing 필요(후속)
+2. **Strong "이야" 종결 → "이야기" 오변환** — Korean tokenization (C2). prompt 방어 룰 존재(`buildQuestionUserSupplements` descriptive 케이스), 런타임 재현 시 재진단
+3. **Strong Q6 진행 차단** — 결제 게이트(설계 동작)일 가능성 높음 (C3, `StoryStudio.tsx` nextQuestion>5 → payment). 실제 차단 재현 시 재진단
+4. **Phase 전환 abrupt** — prompt에 `getPhaseTransitionGuide` 방어 존재(C5). 런타임 재현 시 재진단
+
+### Resolved (확인 완료)
+- ✅ **하드코딩된 칭찬 메시지** — Pillar ① C1.1: `showPraise` 전면 제거(ChatBubble/StoryStudio/저장타입). 서사 Expand가 인정 수행
+- ✅ **힌트 캐릭터명 노출** — Pillar ① C1.2: `hintSanitizer.ts`(이름+조사 strip) + prompt 이름금지 룰
+- ✅ **질문 패턴 단조 (C4)** — Pillar ① C1.5: `openerVariety.ts` 도입어 배제 리스트(2회+ 사용 시 차단) + EMOTION 도입어 모순 제거(C1.4)
+- ✅ **Phase F 질문 반복** — Sprint 1.1 storyLevel 전달로 fix
+- ✅ **결제 전 미리보기 끊김** — verify_jwt 설정 fix
+- ✅ **OpenAI 영문 토스트** — friendlyErrorDescription 헬퍼 patch
+
+### Critical 이슈 (C1-C5)
+
+- **C1**: Sprout에서 명령형 답변 "~봐"가 narrative에 복붙 ("숲길로 가봐" → "루비가 숲길로 가봐, ...") — Sprint 2.3 lessonValidator 부분 개선
+- **C2**: Strong에서 "이야" 종결 → "이야기" 오변환 (Korean tokenization 버그, 미해결)
+- **C3**: Strong Q6에서 진행 차단 — 친화 메시지 토스트 작동했지만 실제 진행 안 됨 (재현 가능)
+- **C4**: 질문 패턴 단조 ("어떤 ~일까?" 6개 중 4개) — ✅ **종결(2026-06-29)**: CROWD 감각·발견 근본수정으로 표면질문 22/24→0/24 실측
+- **C5**: Phase 전환 abrupt — 액션 진행 중 갑자기 recall 질문
+
+---
+
+
+## 🔄 누적 Cleanup 리스트 (Sprint 3+4 진행 전 안전 정리)
+
+> **2026-06-16 정리/검증 완료** (cleanup 리스트에서 제거): ~~`guided-chat`~~·~~`koreanRhythm.ts`~~·~~`koreanMasterworkPatterns.ts`~~ 삭제됨(`e9b412e`). ~~`MyLibrary.tsx` progress 하드코딩~~ → 상수(`GUIDED_STORY_QUESTION_COUNT`) 사용으로 확인, ~~unknown type~~ → `String()` 래핑 해결(`53d8d77`/`124c115`). ~~`StoryCard.tsx:10`~~ → 파일 자체가 없음(허위 항목). ※ 아래 남은 항목은 라인번호 대신 **심볼명으로 grep**해 위치 확인.
+
+### ✅ 정리 완료 (2026-06-25, 브랜치 `chore/dead-code-cleanup`)
+1. ~~**storybook.ts 레거시 5심볼**~~ — `buildCharacterBlock`·`buildStorybookPrompt`·`StoryContext`·`CharacterInfo`·`getLevelSpec` 삭제 (`cce92b0`, Explore 전수조사 0 consumer)
+2. ~~**`SPROUT_SPREADS`/`STRONG_SPREADS`**~~ — spreadsBlock.ts 파일째 삭제 (`4279d92`, 라이브 합성=structureBlock arc5+outline20, SPREADS 미참여 확인)
+3. ~~**PreviewStory save-to-library 클러스터**~~ — showSaveModal·handleSaveToDatabase·handleSaveClick·Save다이얼로그 삭제 (`88f80ee`, handleSaveClick 호출 0건). ※ Edit 다이얼로그(제목/작가)는 LIVE라 보존
+4. ~~**StoryStudio showPaymentPrompt 죽은 결제모달**~~ — Model C로 도달불가(setShowPaymentPrompt(true) 0건), 삭제 (`27ab651`)
+
+### 남은 항목 / 정정
+- **`.backups/`** — `CLAUDE 2.md` 백업 보관 (필요 시 복원 가능)
+- ⚠️ **`UploadPortraitResult`** — cleanup 후보 **아님**. **LIVE 확인**(CharacterImageSelection이 `uploadPortraitToStorage` 실사용). 기존 리스트 오류였음 → 제외
+- **edge function `any` 4곳** (`generate-images`·`generate-page-image`·`generate-preview-pages`·`generate-character-images`) — Gemini 응답 파싱. 재배포+외부API 리타이핑 위험으로 **보류**
+- **stray `src/pages/StoryStudio 2.tsx`** — 에디터 중복본(untracked, import 0건). 삭제 권장 (미결정)
+
+### Cleanup 안전 룰
+- 별도 브랜치 (`chore/cleanup-after-sprint2`)
+- 한 항목씩 commit
+- 빌드 + 풀이 검증 후 main 머지
+- 망쳐도 브랜치 버리면 됨 (격리)
+
+---
+
