@@ -21,6 +21,7 @@
 
 import type { StoryAnalysis, Emotion } from "../pipelineTypes.ts";
 import type { WriterLevel, StoryTheme } from "../types.ts";
+import { stripCompanionAddress } from "../companionChat.ts";
 
 // ─── 분석 프롬프트 빌더 ─────────────────
 
@@ -104,19 +105,22 @@ JSON object만 출력 (다른 텍스트 0):
 ## 중요
 - 답변 그대로 복붙 X — 추출 + 재구성
 - 4-6세 답변은 단순할 수 있음, 합리적 자동 추론 OK
-- mustInclude는 정확히 5개`;
+- mustInclude는 정확히 5개
+- 대화 상대(아이)의 이름·2인칭 호칭은 등장인물이 아니다. 모든 행동은 주인공에게 귀속하라.`;
 }
 
 // ─── User Message 빌더 ───────────────────
 
 /**
- * 답변 배열을 LLM 입력 형식으로 변환
+ * 답변 배열을 LLM 입력 형식으로 변환. childName 있으면 질문·답변에서 아이 호칭 strip(누수 방지).
  */
-function buildAnalysisUserMessage(
+export function buildAnalysisUserMessage(
   allAnswers: Array<{ question: string; answer: string }>,
+  childName?: string,
 ): string {
+  const clean = (t: string) => (childName ? stripCompanionAddress(t, childName) : t);
   const formatted = allAnswers
-    .map((qa, idx) => `Q${idx + 1}: ${qa.question}\nA${idx + 1}: ${qa.answer}`)
+    .map((qa, idx) => `Q${idx + 1}: ${clean(qa.question)}\nA${idx + 1}: ${clean(qa.answer)}`)
     .join('\n\n');
 
   return `다음 ${allAnswers.length}개 Q&A를 분석해 JSON으로 추출:\n\n${formatted}`;
@@ -133,11 +137,12 @@ export async function analyzeStoryAnswers(input: {
   theme: StoryTheme;
   characterName: string;
   openaiApiKey: string;
+  childName?: string;
 }): Promise<StoryAnalysis> {
-  const { allAnswers, level, theme, characterName, openaiApiKey } = input;
+  const { allAnswers, level, theme, characterName, openaiApiKey, childName } = input;
 
   const systemPrompt = buildAnalysisSystemPrompt(level, theme, characterName);
-  const userMessage = buildAnalysisUserMessage(allAnswers);
+  const userMessage = buildAnalysisUserMessage(allAnswers, childName);
 
   const endpoint = 'https://api.openai.com/v1/chat/completions';
   const body = {

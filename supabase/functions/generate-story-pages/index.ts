@@ -42,6 +42,7 @@ import {
   type EnrichRange,
 } from "../_shared/pipeline/beatEnricher.ts";
 import { validatePagesV2, v2IssueCountByPage } from "../_shared/pipeline/postProcessors/v2Validators.ts";
+import { stripCompanionAddress } from "../_shared/companionChat.ts";
 
 const STORYBOOK_TOTAL_PAGES = 20;
 
@@ -88,6 +89,10 @@ serve(async (req) => {
       pageRange,
       priorPages,
     } = parsedBody.data;
+
+    const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
+      ? (raw as Record<string, unknown>).childName as string
+      : undefined;
 
     // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)
     const effectiveAnswers = allAnswers != null ? allAnswers : (answers ?? []);
@@ -301,8 +306,12 @@ serve(async (req) => {
       }));
 
       // effectiveAnswers = allAnswers ?? answers ?? [] — the normalized child Q&A list.
+      // childName strip: 아이 호칭이 book-gen LLM에 유령 2번째 캐릭터로 누수되지 않도록 제거.
       const childAnswers: string[] = Array.isArray(effectiveAnswers)
-        ? effectiveAnswers.map((a: { answer?: string }) => String(a?.answer ?? ""))
+        ? effectiveAnswers.map((a: { answer?: string }) => {
+            const t = String(a?.answer ?? "");
+            return childName ? stripCompanionAddress(t, childName) : t;
+          })
         : [];
       const regDevs = findRegisterDeviations(normPages);
       const copyFlags = findCopyPastePages(normPages, childAnswers);
