@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Mascot } from '@/components/ui/Mascot';
+import { isCompanionChatEnabled } from '@/lib/companionFlag';
 
 interface BookCreationCardProps {
   character: Character | null;
@@ -71,7 +72,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
     rootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [creationStep]);
 
-  const canProceedToPersonality = (localCharacter.type || customType) && localCharacter.name;
+  const canProceedToPersonality = (localCharacter.type || customType) && localCharacter.name && (!isCompanionChatEnabled() || !!localCharacter.authorName?.trim());
   const resolvedSignatureItem =
     (selectedSignatureIndex !== null && !customSignatureItem
       ? SIGNATURE_ITEMS[selectedSignatureIndex]?.label
@@ -140,6 +141,9 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 value={localCharacter.authorName || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
               />
+              {isCompanionChatEnabled() && !localCharacter.authorName?.trim() && (
+                <p className="text-xs text-muted-foreground">작가 이름을 알려줘! 루비가 불러줄 거야 ✏️</p>
+              )}
             </div>
 
             <div className="border-t border-border/50" />

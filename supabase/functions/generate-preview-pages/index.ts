@@ -3,6 +3,7 @@ import { corsHeaders } from "../_shared/constants.ts";
 import type { MainCharacter, WriterLevel } from "../_shared/types.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { buildWorldBuildingPromptBlock } from "../_shared/worldBuilding.ts";
+import { stripCompanionAddress } from "../_shared/companionChat.ts";
 
 type PreviewSingle = {
   summaryStoryText: string;
@@ -77,6 +78,7 @@ serve(async (req) => {
       character,
       storyBible,
       allAnswers,
+      childName,
     } = await req.json();
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
@@ -121,6 +123,7 @@ Fields:
   · Concrete, specific imagery over generic adjectives (avoid repeating 신비로운/따뜻한). Re-create the answers as picture-book prose, never copy them verbatim.
 - sceneDescription: English, 2–4 sentences, highly visual, for an image model. Start by stating there is exactly one protagonist matching the Story Bible. Include setting, lighting, pose, expression, key props from the merged Q&A, and Story Bible signature item/colors. No text, letters, watermarks in the image.
 - Apply WORLD & CAST CONSISTENCY below: secondary figures must match the same world (human / anthropomorphic animal / fantasy / custom) as the hero; no random style mixing.
+- 대화 상대(아이)의 이름·2인칭 호칭은 등장인물이 아니다 — 모든 행동은 주인공에게 귀속하라.
 
 Output shape (exact keys):
 {"summaryStoryText":"...","sceneDescription":"..."}`;
@@ -136,9 +139,12 @@ Story Bible (JSON summary):
 ${bibleText}
 
 Q&A (3 pairs):
-${qas.map((qa: any, i: number) =>
-  `Q${i + 1}: ${String(qa?.question ?? "").slice(0, 12000)}\nA${i + 1}: ${String(qa?.answer ?? "").slice(0, 12000)}`
-).join("\n\n")}
+${(() => {
+  const clean = (t: string) => childName ? stripCompanionAddress(String(t ?? ""), childName) : String(t ?? "");
+  return qas.map((qa: any, i: number) =>
+    `Q${i + 1}: ${clean(qa?.question).slice(0, 12000)}\nA${i + 1}: ${clean(qa?.answer).slice(0, 12000)}`
+  ).join("\n\n");
+})()}
 
 Return only the JSON object.`;
 

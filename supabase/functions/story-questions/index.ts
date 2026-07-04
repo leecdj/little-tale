@@ -20,7 +20,8 @@ import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
 } from "../_shared/storyMemory.ts";
-import { isDialogueEnrichmentEnabled } from "../_shared/featureFlags.ts";
+import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
+import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -72,6 +73,7 @@ serve(async (req) => {
       storyTitle,
       storyTheme,
       storyLevel,
+      childName,
     } = parsedBody.data;
 
     const totalQ =
@@ -170,7 +172,17 @@ serve(async (req) => {
       : "";
     // Sprint 3.3.1 — dynamic 부분 (캐릭터, 이전 답변, phase guide 등)을 user role에 합성
     const dynamicSuffix = supplements ? `${formatPrompt}\n\n${supplements}` : formatPrompt;
-    const baseUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
+    // 선택형 스토리 게임 동행 캐릭터(루비) 페르소나 + 이번 턴 각도 주입 (flag-gated).
+    //   OFF(기본) = companionBlock="" → baseUserContent가 기존과 byte-동일. 정적 system base 캐시 무수정.
+    //   ⚠️ phaseLocalIndex 사용: totalQ 폴백 함정을 피해 level 자체 문항 수로 phase 재계산.
+    const companionOn = isCompanionChatEnabled();
+    const companionBlock = companionOn
+      ? (() => {
+          const { phase, index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
+          return buildCompanionGuide({ level: storyLevel, phase, index, childName: childName ?? "", isLastQuestion }) + "\n\n";
+        })()
+      : "";
+    const baseUserContent = `${storyMemoryBlock}\n\n${enrichmentBlock}${companionBlock}${creativeGuide}\n\n${dynamicGuidance}\n\n---\n\n${dynamicSuffix}`;
 
     let question = "";
     let lastValidationReasons: string[] = [];

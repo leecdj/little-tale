@@ -32,6 +32,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
+import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -202,6 +203,7 @@ async function fetchStoryBranchChoices(
           storyLevel: storyLevel || "sprout",
           currentQuestionNumber,
           totalQuestions,
+          childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
         }),
       },
       25_000,
@@ -600,6 +602,7 @@ const StoryStudio = () => {
           character: characterForPreview,
           storyBible: previewBiblePayload,
           allAnswers: slimPreviewAnswers(qa),
+          childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
         }),
       },
       45_000,
@@ -711,6 +714,7 @@ const StoryStudio = () => {
             character: toEdgeCharacterPayload(character, customCharacter),
             storyTheme: storyTheme || "adventure",
             storyLevel: storyLevel || "sprout",
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000,
@@ -909,6 +913,7 @@ const StoryStudio = () => {
             character: toEdgeCharacterPayload(character, customCharacter),
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000
@@ -1024,6 +1029,7 @@ const StoryStudio = () => {
             storyTitle: storyTitle,
             storyTheme: storyTheme,
             storyLevel: storyLevel || 'sprout',
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000
@@ -1185,6 +1191,7 @@ const StoryStudio = () => {
                 storyLevel: storyLevel || 'sprout',
                 character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
                 allAnswers,
+                childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
               }),
             },
             // beat 장면화 enricher(BEAT_ENRICH_ENABLED, gpt-5.5-low ~27s)를 백엔드 요약 콜에 얹어도
@@ -1267,6 +1274,7 @@ const StoryStudio = () => {
             character: character ? toEdgeCharacterPayload(character, customCharacter) : undefined,
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
+            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
           }),
         },
         45_000
@@ -1548,6 +1556,7 @@ const StoryStudio = () => {
                         theme: storyTheme, bookLanguage: storyLanguage || 'ko',
                         storyLevel: storyLevel || 'sprout',
                         factPack, outline20, storyBible,
+                        childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
                       }),
                     },
                     150_000 // 20p 생성 + ②-repair 재작성까지 충분히 (기존 60s는 짧아 AbortError)
@@ -1739,13 +1748,16 @@ const StoryStudio = () => {
                     </div>
                   );
                 }
+                const companion = isCompanionChatEnabled();
                 return (
                   <ChatBubble
                     key={msg.id ?? idx}
                     message={msg.text}
                     isAI={msg.isAI}
-                    characterName={msg.isAI ? undefined : (character?.name || "나")}
-                    characterImageUrl={msg.isAI ? undefined : character?.imageUrl}
+                    aiName={companion ? (character?.name || "이야기 친구") : undefined}
+                    aiImageUrl={companion ? character?.imageUrl : undefined}
+                    characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
+                    characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
                   />
                 );
               })}

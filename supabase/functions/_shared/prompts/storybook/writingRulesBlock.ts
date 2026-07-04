@@ -29,6 +29,7 @@ function getStoryTextCommonProhibitions(lang: BookLanguage): string {
 - mustInclude에 적힌 말을 붙여넣기처럼 넣지 말 것 — 동화 문체로 자연스럽게 녹일 것
 - 그림(sceneDescription)이 이미 보여 주는 장면을 storyText에서 길게 반복 설명하지 말 것
 - 교훈·주제를 직접 말하지 말 것 (예: "루비는 용기가 중요하다는 것을 배웠어요" 금지)
+- 대화 상대(아이)의 이름·2인칭 호칭은 등장인물이 아니다. 모든 행동은 주인공에게 귀속하라.
 ${nonKo}`.trim();
 }
 

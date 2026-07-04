@@ -51,6 +51,10 @@ serve(async (req) => {
     }
 
     const { theme, bookLanguage, character, allAnswers, storyLevel } = parsedBody.data;
+    const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
+      ? (raw as Record<string, unknown>).childName as string
+      : undefined;
+    console.log("childName present:", !!childName);
 
     console.log("=== Enhanced Summary Generator v4.1 ===");
     console.log("Theme:", theme, "Language:", bookLanguage, "Level:", storyLevel);
@@ -92,6 +96,7 @@ serve(async (req) => {
         theme: (theme as StoryTheme) || 'adventure',
         characterName: (character as MainCharacter).name,
         openaiApiKey: OPENAI_API_KEY,
+        childName,
       });
       console.log('storyAnalysis:', JSON.stringify({
         locationCount: storyAnalysis.locations.length,
