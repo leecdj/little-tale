@@ -1,85 +1,49 @@
 # Little Tale
 
-4-10세 어린이를 위한 AI 기반 동화책 제작 앱
+4-8세 어린이를 위한 AI 기반 동화책 제작 앱 — 아이가 AI와 대화하며 자기만의 동화책을 공동 창작한다.
 
 ## 🚀 빠른 시작
 
 ```bash
-# 의존성 설치
-npm install
-
-# 개발 서버 실행
-npm run dev
+npm install        # 의존성 설치
+npm run dev        # 개발 서버
+npm test           # 유닛 테스트 (node --test)
+npm run typecheck  # 타입 게이트 (CI와 동일 = tsconfig.app.json)
 ```
 
 ## 📖 기술 스택
 
 - **프론트엔드**: React + TypeScript + Vite
 - **스타일링**: Tailwind CSS + shadcn/ui
-- **백엔드**: Supabase (Edge Functions)
-- **AI**: Google Gemini, OpenAI GPT
+- **백엔드**: Supabase (Edge Functions, Storage, Auth)
+- **AI**: Google Gemini (이미지) · OpenAI GPT (텍스트)
 
-## 📁 프로젝트 구조
+## 📚 문서
 
-```
-src/
-├── api/              # API 호출 함수
-├── assets/           # 정적 이미지 (ES6 import)
-├── components/       # React 컴포넌트
-│   ├── layouts/      # 페이지 레이아웃
-│   ├── story/        # 스토리 관련
-│   ├── emotion/      # 감정일기 관련
-│   ├── kids-ui/      # 아이 친화 UI
-│   └── ui/           # shadcn 기본
-├── contexts/         # React Context
-├── hooks/            # 커스텀 훅
-├── lib/              # 유틸리티
-└── pages/            # 페이지 컴포넌트
+- [CLAUDE.md](./CLAUDE.md) — 작업 계약 · 절대룰 (always-on kernel)
+- [docs/PRINCIPLES.md](./docs/PRINCIPLES.md) — 개발 철학
+- [docs/WORKFLOW.md](./docs/WORKFLOW.md) — 작업 방식 · 배포 runbook
+- [docs/BACKLOG.md](./docs/BACKLOG.md) — 현행 상태 · 남은 일
+- [docs/DESIGN.md](./docs/DESIGN.md) — UI 규격
+- [docs/DEV-LESSONS.md](./docs/DEV-LESSONS.md) — 개발 교훈
+- [docs/decisions/](./docs/decisions/) — 결정 기록 (ADR)
 
-public/characters/    # 캐릭터 이미지
-
-supabase/functions/
-├── _shared/          # 공유 모듈
-│   ├── constants.ts  # 상수 (CORS, 언어, 테마)
-│   ├── types.ts      # 타입 정의
-│   └── prompts/      # 프롬프트 모듈
-│       ├── core.ts       # 공통 규칙
-│       ├── questions.ts  # 질문 생성
-│       ├── summary.ts    # 요약/제목
-│       ├── storybook.ts  # 스토리 생성
-│       ├── image.ts      # 이미지 프롬프트
-│       └── animation.ts  # 애니/음악 메타
-├── guided-chat/
-├── story-questions/
-├── chat-summary-titles/
-├── generate-story-pages/
-├── generate-images/
-├── generate-page-image/
-├── generate-animation-music/
-└── generate-tts/
-```
+> 코드 구조(`src/`, `supabase/functions/`)는 `ls`·`grep`으로 확인한다 — 문서로 복제하지 않는다 (원칙 P1).
 
 ## 🔑 환경변수
 
-프론트엔드(Vite):
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY` (또는 프로젝트 설정에 맞는 공개 키)
-
-Edge Function용:
-- `OPENAI_API_KEY` (선택, 애니메이션 음악 생성)
+- 프론트엔드(Vite): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Edge Function 시크릿: Supabase 프로젝트 설정에서 관리 (OpenAI · Gemini · TTS 키 등)
 
 ## 🚀 배포
 
-프론트엔드와 Supabase Functions를 분리해서 배포합니다.
+프론트엔드와 Supabase Functions를 분리해서 배포한다.
 
 ### 프론트엔드(정적 사이트)
-- `npm run build`로 `dist/` 생성
-- Vercel/Netlify/Cloudflare Pages/GitHub Pages 등 정적 호스팅에 `dist/` 배포
+- `npm run build`로 `dist/` 생성 → Vercel 등 정적 호스팅에 배포
 
 ### Supabase Edge Functions
-- Supabase CLI로 배포:
-  - `supabase functions deploy`
-  - 필요한 시크릿/환경변수는 Supabase 프로젝트에 설정
+- `supabase functions deploy <name>` (함수별 배포 주의는 [docs/WORKFLOW.md](./docs/WORKFLOW.md) §8 배포 runbook)
 
 ## 📄 라이선스
 
