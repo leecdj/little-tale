@@ -291,7 +291,8 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
   // ── Companion-native 전용 검증 (early-return — 기존 비-companion 룰과 완전 격리) ──
   if (v.companionNative) {
     // 3인칭 주어 금지 (주인공 이름 + 는/가/은/이 ~했/~었/~야 서술)
-    if (v.heroName && v.heroName.length >= 2 && new RegExp(`${v.heroName}(는|가|은|이)`).test(text)) {
+    const safeHero = v.heroName ? v.heroName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+    if (safeHero && v.heroName!.length >= 2 && new RegExp(`${safeHero}(는|가|은|이)`).test(text)) {
       reasons.push(`3인칭 서술 금지 — '${v.heroName}는/가'로 자기를 서술하지 말고 1인칭('나 ~')으로`);
     }
     // 수동 발견형 질문 금지

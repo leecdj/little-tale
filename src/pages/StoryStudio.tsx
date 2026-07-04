@@ -1221,7 +1221,9 @@ const StoryStudio = () => {
           }
           
           setShowTitleSelection(true);
-          setAnswers(pendingAnswers);
+          // companion: pendingAnswers preserves the `source` field (needed for companion API payload).
+          // OFF (non-companion): use allAnswers (buildStoryQuestionPairsForApi result) — byte-identical to pre-Task-6.
+          setAnswers(isCompanionChatEnabled() ? pendingAnswers : allAnswers);
         } catch (error) {
           console.error("Error generating summary:", error);
           toast({

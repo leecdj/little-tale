@@ -185,6 +185,7 @@ serve(async (req) => {
     //   OFF(기본) = companionBlock="" → baseUserContent가 기존과 byte-동일. 정적 system base 캐시 무수정.
     //   ⚠️ phaseLocalIndex 사용: totalQ 폴백 함정을 피해 level 자체 문항 수로 phase 재계산.
     //   companionOn은 위에서 hoisted (systemPrompt 스왑과 공유).
+    // NOTE: companionBlock(구 buildCompanionGuide 각도패치)는 Sprout companion-native로 대체됨 — Strong companion-native 출시 시 dead-code 정리 후보.
     const companionBlock = companionOn
       ? (() => {
           const { phase, index } = phaseLocalIndex(storyLevel, currentQuestionNumber);

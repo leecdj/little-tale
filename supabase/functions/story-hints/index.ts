@@ -392,6 +392,7 @@ serve(async (req) => {
     const isSprout = storyLevel === "sprout";
     const levelLabel = isSprout ? "새싹(4-6세)" : "튼튼(6-8세)";
     const companionOn = isCompanionChatEnabled();
+    // 26 = Strong companion-native 출시 전까지 dead(현재 Sprout 20만 실질 발동).
     const companionCap = companionOn ? (isSprout ? 20 : 26) : undefined;
     const maxChars = companionCap ?? (isSprout ? 9 : 13);
 
@@ -523,7 +524,7 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const enrichmentBlock = enrichment
       ? `${buildThemeAnchorGuide(storyTheme || "adventure", storyLevel)}\n\n${buildRecallCausalityGuide(storyLevel)}\n\n${buildHintAlignmentGuide(storyLevel)}\n\n`
       : "";
-    const companionHintBlock = isCompanionChatEnabled()
+    const companionHintBlock = companionOn
       ? (() => { const { phase, index } = phaseLocalIndex(storyLevel, qn); return buildCompanionHintGuide(storyLevel, phase, index) + "\n\n"; })()
       : "";
     const combinedUserContent = `${storyMemoryBlock}\n\n${companionHintBlock}${enrichmentBlock}${creativeHintGuide}\n\n${hintCallbackGuide}\n\n${systemPrompt}${formGuide}\n\n---\n\n${userPrompt}`;
