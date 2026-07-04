@@ -43,6 +43,13 @@ export {
   type StoryQuestionUserSuppleContext,
 } from "./questions.ts";
 
+// Companion-native question engine
+export {
+  buildCompanionSystemBase,
+  buildCompanionTurnGuide,
+  isCompanionJackpotTurn,
+} from "./companionQuestion.ts";
+
 // Summary and title generation prompts
 export {
   getTitleGuide,

@@ -11,6 +11,7 @@ const zStr = z.string().max(REQUEST_MAX_STRING);
 export const qaPairSchema = z.object({
   question: zStr,
   answer: zStr,
+  source: z.enum(["hint", "free"]).optional(),
 });
 
 export const previousAnswersSchema = z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).default([]);

@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { validateGeneratedStoryQuestion } from "./storyQuestionValidation.ts";
+
+const base = {
+  keywords: [],
+  isFirstQuestion: false,
+  isLastQuestion: false,
+  phase: "C" as const,
+  level: "sprout" as const,
+  companionNative: true,
+  heroName: "별이",
+};
+
+test("companion: 3인칭 주어면 실패", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "별이는 문을 열었어. 지은아, 나 어떻게 할까?" } as never);
+  assert.ok(!r.ok, "3인칭 '별이는' 검출");
+});
+
+test("companion: 발견형 질문이면 실패", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "나 지금 숲에 있어. 나무 사이에 무엇이 있을까?" } as never);
+  assert.ok(!r.ok, "발견형 검출");
+});
+
+test("companion: 1인칭+행동질문이면 통과", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "지은아, 네 덕분에 문이 열렸어! 나 앞에 어두운 길이 보여. 지은아 나 어떻게 갈까?" } as never);
+  assert.ok(r.ok, `통과해야: ${r.reasons.join(",")}`);
+});
+
+test("companion: '무슨 색일까?'는 통과(발견형 과잉거부 방지)", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "지은아, 네가 문을 열어줬어! 나 앞에 반짝이는 게 보여. 지은아 저건 무슨 색일까?" } as never);
+  assert.ok(r.ok, `통과해야: ${r.reasons.join(",")}`);
+});
+
+test("companion: '무엇이 있을까?'는 여전히 실패", () => {
+  const r = validateGeneratedStoryQuestion({ ...base, text: "나 지금 숲에 있어. 나무 사이에 무엇이 있을까?" } as never);
+  assert.ok(!r.ok, "발견형 유지");
+});
+
+test("companion: heroName에 정규식 메타문자 있어도 throw 안 함", () => {
+  const r = validateGeneratedStoryQuestion({ keywords: [], isFirstQuestion: false, isLastQuestion: false, phase: "C", level: "sprout", companionNative: true, heroName: "루비(별)", text: "지은아, 네 덕분에 문이 열렸어! 나 앞이 보여. 지은아 나 어떻게 갈까?" } as never);
+  assert.ok(r.ok, `throw 없이 통과: ${r.reasons?.join(",")}`);
+});

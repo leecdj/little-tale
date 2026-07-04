@@ -101,5 +101,12 @@ test("companion hint: ⑤리추얼 턴은 외칠 선택지 톤", () => {
 test("companion hint: 각도 없는 쉼표 턴도 발산 예시 룰 포함", () => {
   const g = buildCompanionHintGuide("sprout", "C", 0); // C0=빈 배열(쉼표)
   assert.match(g, /정답 아니|예시|발산|서로 다른/, "발산 예시 기본 포함");
-  assert.ok(!/속삭|비밀|작전|외치|주문/.test(g), "쉼표 턴에는 특수 톤 없음");
+  // 쉼표 턴에는 각도별 tone 지시 없음(속삭임·외치기 지시 — "주문"은 타입정합 예시로 본문에 포함됨).
+  assert.ok(!/속삭임 비밀 작전|외칠 말 선택지/.test(g), "쉼표 턴에는 각도 tone 지시 없음");
+});
+
+test("companion hint: 화자 명확(아이가 주인공에게) + 타입정합 명시", () => {
+  const g = buildCompanionHintGuide("sprout", "C", 0);
+  assert.match(g, /주인공에게|아이가.*해주는|~해봐/, "화자=아이→주인공");
+  assert.match(g, /질문.*형식|타입.*맞|같은 종류/, "hint 타입=question 타입");
 });

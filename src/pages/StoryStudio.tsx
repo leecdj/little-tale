@@ -314,7 +314,7 @@ const StoryStudio = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Array<{ question: string; answer: string }>>([]);
+  const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint" | "free" }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
   const [storySummary, setStorySummary] = useState('');
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
@@ -801,7 +801,7 @@ const StoryStudio = () => {
     patchMessageById(messageId, {
       previewPhase: "skipped",
       block: undefined,
-      text: "알겠어! 그럼 이야기 계속 이어갈게.",
+      text: isCompanionChatEnabled() ? "좋아! 계속 가보자!" : "알겠어! 그럼 이야기 계속 이어갈게.",
       previewProgress: undefined,
       previewProgressLabel: undefined,
     });
@@ -924,7 +924,7 @@ const StoryStudio = () => {
         const displayText = stripChoiceLines((responseData.question || "").trim());
         const isLastQuestionTurn = nextQ === totalQuestions;
         const questionTextForDisplay = isLastQuestionTurn
-          ? `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`
+          ? (isCompanionChatEnabled() ? displayText : `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`)
           : displayText;
         const shouldOfferInlinePreview =
           !hasPaid && nextQ === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample;
@@ -1109,7 +1109,7 @@ const StoryStudio = () => {
     generateFirstQuestion();
   }, [location.state?.hasPaid]);
 
-  const handleSendMessage = async (message?: string) => {
+  const handleSendMessage = async (message?: string, opts?: { source?: "hint" | "free" }) => {
     unlockAudioOnGesture();
     const textToSend = message || userInput;
     if (!textToSend.trim()) return;
@@ -1121,7 +1121,7 @@ const StoryStudio = () => {
     if (didRecordAnswer) {
       setAnswers((prev) => [
         ...prev,
-        { question: lastStoryQuestion.text, answer: textToSend },
+        { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source },
       ]);
     }
 
@@ -1146,14 +1146,16 @@ const StoryStudio = () => {
       const nextQuestion = currentQuestion + 1;
       const pendingAnswers =
         didRecordAnswer && lastStoryQuestion
-          ? [...answers, { question: lastStoryQuestion.text, answer: textToSend }]
+          ? [...answers, { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source }]
           : answers;
 
       // Model C (Phase 3A): 질문은 전부 무료 — Q5 결제 게이트 제거. 결제는 PreviewStory(미리보기 후).
 
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
-        const finalWrapUpText = character
+        const finalWrapUpText = isCompanionChatEnabled()
+          ? `${character?.name ? character.name + "랑 " : ""}우리 모험 최고였어! 이제 이걸 멋진 그림책으로 만들자!`
+          : character
           ? `${character.name}와 함께한 모험이 따뜻하게 마무리됐어. 이제 우리 이야기를 예쁜 동화책으로 정리해볼게.`
           : "우리의 모험이 따뜻하게 마무리됐어. 이제 이야기를 예쁜 동화책으로 정리해볼게.";
         
@@ -1219,7 +1221,9 @@ const StoryStudio = () => {
           }
           
           setShowTitleSelection(true);
-          setAnswers(allAnswers);
+          // companion: pendingAnswers preserves the `source` field (needed for companion API payload).
+          // OFF (non-companion): use allAnswers (buildStoryQuestionPairsForApi result) — byte-identical to pre-Task-6.
+          setAnswers(isCompanionChatEnabled() ? pendingAnswers : allAnswers);
         } catch (error) {
           console.error("Error generating summary:", error);
           toast({
@@ -1318,7 +1322,7 @@ const StoryStudio = () => {
       const displayText = stripChoiceLines((data.question || "").trim());
       const isLastQuestionTurn = nextQuestion === totalQuestions;
       const questionTextForDisplay = isLastQuestionTurn
-        ? `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`
+        ? (isCompanionChatEnabled() ? displayText : `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`)
         : displayText;
 
       setMessages((prev) => [
@@ -1799,7 +1803,7 @@ const StoryStudio = () => {
                       </p>
                       <Button
                         type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[0])}
+                        onClick={() => handleSendMessage(branchHintOptions[0], { source: "hint" })}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
@@ -1809,7 +1813,7 @@ const StoryStudio = () => {
                       </Button>
                       <Button
                         type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[1])}
+                        onClick={() => handleSendMessage(branchHintOptions[1], { source: "hint" })}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
@@ -1863,7 +1867,7 @@ const StoryStudio = () => {
                 <Input
                   value={userInput}
                   onChange={(e) => setUserInput(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+                  onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage(undefined, { source: "free" })}
                   placeholder="답을 입력해주세요..."
                   className="flex-1 h-11 rounded-xl text-[15px]"
                   disabled={isLoading}
@@ -1871,7 +1875,7 @@ const StoryStudio = () => {
 
                 <Button
                   size="icon"
-                  onClick={() => handleSendMessage()}
+                  onClick={() => handleSendMessage(undefined, { source: "free" })}
                   disabled={!userInput.trim() || isLoading}
                   className="flex-shrink-0 h-11 w-11 rounded-xl bg-primary hover:bg-primary/90"
                 >
