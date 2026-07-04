@@ -8,10 +8,10 @@ test("system base: 1인칭 강제 + 3인칭 금지 명시", () => {
   assert.match(s, /3인칭|주인공은|주인공이 ~했어/, "3인칭 서술 금지 명시");
 });
 
-test("system base: 아이를 이름으로 부름 + 자기 행동을 물음", () => {
+test("system base: 아이를 이름으로 부름 + 갈림길로 고르게", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.match(s, /이름.*불러|호명/, "아이 이름 호명");
-  assert.match(s, /내가 뭐|나 어떻게|나 이제 뭐|자기(가| ) 할 행동/, "자기 행동을 물음");
+  assert.match(s, /갈림길|두 갈래|고른|리드/, "갈림길로 고르게");
 });
 
 test("system base: 발견형 질문 금지 + 메타 금지", () => {
@@ -69,4 +69,25 @@ test("themeAnchor: 6테마 각각 다른 문자열 + 폴백", () => {
   assert.ok(themeAnchor("family").includes("가족"));
   assert.ok(themeAnchor("growth").includes("배움") || themeAnchor("growth").includes("성장"));
   assert.equal(themeAnchor("존재안함"), themeAnchor("adventure")); // 안전 폴백
+});
+
+test("system base: 70/30 — 빈 위임 금지 + 구체 갈림길", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/70|먼저.*행동|리드|갈림길|두 갈래/.test(s), "70/30 지시");
+  assert.ok(/빈 위임|뭐 할까.*금지|고르다|고른/.test(s));
+});
+
+test("system base: 설렘형 긴장 (공포 0)", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/조마조마|두근|될까 말까|설렘/.test(s));
+  assert.ok(/공포|무섭|위협/.test(s), "공포 0 명시(금지어로 등장)");
+});
+
+test("system base: 인과 논리 (비약 금지)", () => {
+  assert.ok(/논리|이어지는|비약/.test(buildCompanionSystemBase("sprout")));
+});
+
+test("system base 길이 예산 < 1600", () => {
+  assert.ok(buildCompanionSystemBase("sprout").length < 1600, buildCompanionSystemBase("sprout").length + "자");
+  assert.ok(buildCompanionSystemBase("strong").length < 1600);
 });
