@@ -1,0 +1,116 @@
+# 작업 방식 (Workflow)
+
+> **성격:** 이 문서는 [docs/PRINCIPLES.md](PRINCIPLES.md)의 원칙을 *오늘의 도구로 어떻게 지키는지*(문서 배치·작업 순서·강제 지점)를 정의한다. 이건 **현재 구현**이라 도구가 바뀌면 여기가 바뀐다. 원칙은 저기, 메커니즘은 여기.
+> 기억 없는 새 세션은 이 문서를 읽고 같은 방식으로 일한다.
+
+---
+
+## 1. 원칙 → 현재 구현
+
+| 원칙 | 오늘의 구현 |
+|---|---|
+| P0 규율 아닌 구조 | 강제 = 기계 게이트(husky/CI) + 독립 리뷰(reviewer 에이전트). §7 |
+| P1 코드 복제 금지 | 구조·함수·API는 문서화 안 함 → 코드/`ls`/`grep`으로 확인 |
+| P2 권위 한 곳 | 영속 권위 문서 도메인당 1개. §3 |
+| P3 얇은 always-on | `CLAUDE.md` = 얇은 kernel(계약·절대룰·포인터). 이력·상태는 밖으로 |
+| P4 지위 자기선언 | 각 문서 상단 배너 + **폴더 위치 = 상태 표식**. §3 |
+| P5 결정 불변·대체 | ADR(`docs/decisions/`), 불변·supersede 링크. §8 |
+| P6 종결 시 운명 확정 | Finish 단계 3-way. §6 |
+| P7 죽은 것 제거 | 은퇴 발판은 archive(v2) 또는 삭제 |
+
+---
+
+## 2. 문서 생애 분류
+
+**영속(권위) — 도메인당 1개:**
+- `CLAUDE.md` — always-on kernel(계약·절대룰·포인터)
+- `docs/PRINCIPLES.md` — 철학
+- `docs/WORKFLOW.md` — 이 문서(작업 방식)
+- `docs/BACKLOG.md` — 현행 상태·남은 일
+- `docs/DESIGN.md` — UI 규격
+- `docs/DEV-LESSONS.md` — 개발 교훈
+- `docs/decisions/` — 결정 기록(ADR)
+
+**ephemeral(발판) — 기능마다 생성:**
+- `docs/superpowers/specs|plans|research/` — 진행 중 기능의 설계·계획·리서치
+- `.superpowers/sdd/` — task 스크래치(untracked)
+
+**이력:** `docs/history/`
+
+### 폴더 = 상태 표식 (v1)
+v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/`에 있으면 살아있는 결정, `history/`에 있으면 이력. 별도 표식 파일 없이 위치로 판단한다.
+
+> ⚠️ **legacy 명시:** `docs/superpowers/specs·plans·research/`의 **기존 날짜 파일들은 이 운영체계 도입 前(pre-OS)에 쌓인 이력**이다. `archive/`로의 물리 이동은 v2로 유보됐다. **새 기능만 아래 생애 규약을 따른다.** 기존 파일을 현행 명세로 오독하지 말 것 — 날짜·`git log`로 판단.
+
+---
+
+## 3. Role ↔ Binding
+
+파이프라인은 **Role**(안정)로 정의한다. **Binding**(현재 도구)은 바뀌면 이 열만 갱신한다.
+
+| Role | 책임(하나) | 현재 Binding |
+|---|---|---|
+| Grounding | 규칙 접지 | 세션 시작 `CLAUDE.md` auto-load |
+| Design | 의도·접근 탐색 | brainstorming |
+| Design Review | one-way door·blast-radius 판정 | design-reviewer 에이전트 |
+| Decision Record | 영속 결정 기록 | ADR(`docs/decisions/`) |
+| Planning | 실행 태스크화 | writing-plans |
+| Implementation | test-first 구현 | TDD + subagent-driven |
+| Independent Review | 변경 정확성 + OS-준수 | reviewer 에이전트 |
+| Domain Judgment | 도메인 품질 심판 | book-gen-judge · dialogue-immersion-judge |
+| Machine Gate | 기계 검증 | husky + CI |
+| Classification | 종결 처리 | v1: 수동(이 문서 따라) / v2: finish-script |
+
+---
+
+## 4. 기능 파이프라인 (2-lane)
+
+**FULL** (아래 中 하나라도 해당): 공유 인터페이스·새 필드 · one-way door · 프롬프트/모델/파이프라인 계약 · 다중 컴포넌트 관통 · 새 기능/아키텍처
+→ Grounding → Design → (Design Review) → Decision Record(있으면) → Planning → Implementation → Independent Review → Finish
+
+**FAST** (전부 충족): 자명·국소(오타·카피·상수·flag·스타일) · 되돌리기 쉬움 · 계약 무변경
+→ Implementation → Independent Review → Finish (+ BACKLOG 한 줄)
+
+> FAST는 우회로가 아니라 *설계된 lane*이다. 자명하지 않으면 FULL.
+
+---
+
+## 5. 종결 (Finish) — 3-way
+
+산출물은 종결 시 반드시 운명이 정해진다(P6). Finish는 **이벤트를 고르고 발생시키는 역할만** — 뒤처리는 아래대로.
+
+| 이벤트 | 언제 | 처리 |
+|---|---|---|
+| **merge-bound** | PR 생성 시(AI가 same-diff) | ADR 필요시 존재 확인 · BACKLOG 갱신 · 발판을 이력 위치로(v2: archive 이동) · 대체된 결정 supersede 표시. **사람은 GitHub UI 머지만** |
+| **pause** | 세션 종료·기능 미완 | 발판 그대로 유지. 다음 세션이 브랜치명 → plan 체크박스로 재개 |
+| **abandon** | 브랜치 폐기 | 발판은 브랜치와 함께 소멸. 재사용할 결론이 나왔으면 **dead-end 한 줄**을 BACKLOG에 남긴다 |
+
+---
+
+## 6. 체크포인트 (단일 책임)
+
+| 체크포인트 | **하나의** 책임 | 안 하는 것 |
+|---|---|---|
+| **Machine Gate** (husky/CI) | 기계 검증: `npm test` · `npm run typecheck` · lint | 코드 옳음 판단·생애 처리 X |
+| **Independent Review** (reviewer) | 변경이 옳은가 + OS-준수 | 뒤처리 실행 X |
+| **Finish** | 종결 이벤트 발생만 | 판단·뒤처리 X |
+
+> ⚠️ **강제(v1):** 자동화(finish-script·문서 lint)는 **v2**다. v1 강제 = **Machine Gate(husky/CI) + Independent Review(reviewer)**. 따라서 v1에선 상태 전이·정리를 사람/AI가 *이 문서를 따라 수동으로* 하고, **reviewer 에이전트가 누락을 잡는다.** 규칙을 kernel 설명이 아니라 이 체크포인트가 강제한다.
+
+---
+
+## 7. 결정 기록 (ADR)
+
+- 영속 결정은 `docs/decisions/`에 ADR로 남긴다. **불변** — 바뀌면 새 ADR이 옛 것을 `superseded-by`로 대체한다.
+- ADR은 **진짜 one-way 결정만**(대부분 기능은 ADR 0). 형식·INDEX는 `docs/decisions/README.md`.
+- **retroactive seed 안 함** — going-forward만.
+
+> ⚠️ **결합(coupling):** v2에서 발판 `archive/` 이동을 실행하려면, **참조 grep으로 로드베어링 결정을 찾아 ADR로 먼저 옮기는 것이 선행조건**이다(안 하면 살아있는 결정이 archive에 매몰). 이 순서를 지키지 않고 archive 이동 금지.
+
+---
+
+## 8. 📦 배포 runbook (Edge Function 운영 지식)
+
+> 코드·config에 없는 배포 순서·주의사항. `supabase functions deploy <name>`은 기본, 아래는 함수별 추가 절차.
+
+_(이관 예정 — generate-tts 등)_
