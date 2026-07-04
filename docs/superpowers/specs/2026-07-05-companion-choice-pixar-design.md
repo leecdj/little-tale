@@ -4,7 +4,41 @@
 
 **결정 근거:** ADR-0002(proposed, supersedes 0001). 3회 실측 실패(트럼프·코코·별이) + product-strategist + design-reviewer 수렴 = **자유입력이 4-6세 companion의 천장.**
 
-**Scope:** Sprout only, flag-gated(`COMPANION_CHAT`). OFF/Strong **byte-동일**. gpt-4o 유지(캐싱, 절대룰 #2). Strong 3선택은 후속 spec.
+**Scope:** Sprout only, flag-gated(`COMPANION_CHAT`). OFF **byte-동일**(Strong은 D4 참조 — flag ON은 companionChat.ts 경유). gpt-4o 유지(캐싱, 절대룰 #2). Strong 3선택은 후속 spec.
+
+---
+
+## design-reviewer 반영 (v1.1) — 확정 계약·리스크 해소
+
+design-reviewer(2026-07-05)가 검증한 위험을 반영해 아래를 **확정**한다. 아래와 본문이 충돌하면 **이 절이 우선.**
+
+**D1 [Blocker→해소] 응답 계약 = 배열을 별 필드로.** story-questions가 프론트에 반환:
+```jsonc
+{
+  "question": "문장1 문장2 질문",           // join — book-gen·legacy·stripChoiceLines용
+  "sayBubbles": ["문장1","문장2","질문"],    // 배열 — TTS 버블별·reveal용 (companionNative만)
+  "hints": [{ "display":"🪢 밧줄 던져 끌기", "value":"밧줄을 던져 끌어당기기" }, {…}],
+  "hintType": "direction"
+}
+```
+- LLM 출력 = `{say:string[], choices:[{display,value}], hintType}`. story-questions가 `question=say.join(" ")`, `sayBubbles=say`로 변환.
+- `sayBubbles`·`hints`는 **companionNative에서만 채워지는 additive 필드** → flag OFF/비-companion이면 부재 → 프론트 SR-1 가드가 기존 경로 폴백(= 롤백 자동, D6·D9).
+
+**D2 [Blocker→해소] display/value 프론트 배선 = 신규 작업("book-gen 무변경"은 backend 한정).** `StoryStudio.tsx:399 branchHintOptions: string[]` → **`{display,value}[]`로 타입 변경**, 렌더(1837·1847)=`display`, 클릭(1831·1841)=`handleSendMessage(value)`. 이 배선이 있어야 이모지 없는 `value`가 answers→book-gen에 흐른다. **backend book-gen 로직 무변경은 맞으나 frontend value 배선은 필수 신규.**
+
+**D3 [High→해소] 검증 계약.** content 검증(3인칭·메타·문장수)은 `question`(join)에 **현행 그대로 적용**(isThirdPersonSubject·countOutputSentences 재사용 — 3인칭 회귀 방지 유지) + **배열 shape 검증 추가**(마지막 원소=물음표 질문, 원소 2-3). 프록시 회피 명분으로 3인칭 검증 삭제 금지.
+
+**D4 [High→해소] companionQuestion.ts 제거 = 테스트 동시 수정 + Strong 무영향 명시.** 제거 심볼(themeBackgrounds·companionQuestionShape·honor-override·anti-repetition 등)은 **companion-native(Sprout) 전용**(story-questions:197, companion 밖 소비처 0 확인). `companionQuestion.test.ts` 해당 테스트도 **동시 삭제/이관**(안 하면 npm test CI 블록). **Strong+flag ON 경로 = `companionChat.ts`(buildCompanionGuide/companionBlock, story-questions:188), 이번 변경 대상 아님 = 무변경.** byte-동일 판정: OFF 확실 / Strong+flagON은 companionChat.ts 미변경으로 유지. **가드 테스트: `COMPANION_CHAT=on`+`strong` 프롬프트 문자열 변경 전후 diff.**
+
+**D5 [Med→해소] 캐싱 하한.** 재작성된 `buildCompanionSystemBase("sprout")` **토큰 수 측정** → OpenAI 캐싱 임계(≥1024토큰 프리픽스, 절대룰 #2) 유지. 룰이 줄어도 **정체성·1인칭·say/choices JSON 계약·톤·안전 하드룰을 static base에 유지**해 임계 확보. 미만이면 캐싱 무효(성능 회귀). 팔레트는 **이번 턴 관련 세트만** dynamic 주입(전체 dump 금지).
+
+**D6 [Med→해소] deriveGameState = 비트 q번호 기준 lookup.** 배열 위치가 아니라 **어느 비트(q)의 답인지**로 goal(Q3)·helper(Q4)를 찾는다(resume/이어하기 재구성서 정렬 흔들려도 멱등). preview-offer는 buildStoryQuestionPairsForApi:76이 스킵 → 무영향. **유닛 테스트: preview-offer 삽입·resume 재구성 후 멱등.**
+
+**D7 [Med→해소] 버블별 TTS 견고화.** `TTS_Q_STORY_MAX`를 **최악 완주(~30콜)+resume/재생 여유** 기준 상향. **폴백 타이머는 버블마다**(체인 끊겨도 다음 버블 진행). 429/모바일(isAudioUnlocked=false) 시 audio-end 대신 타이머 완주. 병렬 prefetch 실패분=타이머 폴백.
+
+**D8 [High→해소] R1 게이트 확대.** 1세트가 아니라 **가장 추상적 value의 challengeSet + 2-3테마**로 end-to-end, `checkEnrichSanity` coverage reason 로깅. 재플레이 변주(g%4)로 조합별 coverage 상이 → 최악 케이스 확인.
+
+**D9 [Low→해소] SR-1 폴백 정의.** companion이 choices 2개 생성 실패(파싱/best-of miss) 시 프론트가 story-hints 폴백(prefetchBranchHints:468). 입력창 없음(D2) → **폴백이 유일 진행 수단** → 비트별 안전 기본 choices(`DEFAULT_BRANCH_CHOICES` 계열) 정의(자유입력용 힌트 노출 방지).
 
 ---
 
@@ -174,7 +208,7 @@ story-questions(companionNative Sprout)가 gpt-4o **단일 structured(JSON) 콜*
 - **문장별 버블 reveal:** 단일 콜 응답 도착 → `say[]` 버블 순차 등장(typing dots → bubble).
 - **버블별 TTS:** 응답 도착 즉시 **N개 generate-tts 병렬 prefetch**(문장당 1콜, `kind:question`) → `onended` 체이닝 순차 재생 → **버블 reveal은 audio end에 동기**(음성 실패/꺼짐 시 타이머 ~1.5s 폴백). 재사용=generate-tts 무변경. 신규=버블 시퀀서 훅(useQuestionAudio 패턴 확장).
 - **choices pop:** 마지막 버블(질문) 끝난 후 카드 애니메이션 등장.
-- 응답 계약 `{ question, hints, hintType }` **유지**(question=say join 또는 배열, hints=choices). 프론트 소비처(784·795·984·1095·1097·1347·1362·prefetchBranchHints) 최소 수정.
+- 응답 계약 = **D1**(question=join / sayBubbles=배열 / hints=choices display·value / hintType). 배열은 `sayBubbles` **별 필드**로 실어 TTS 버블 소비와 book-gen join을 공존. 프론트 소비처(784·795·984·1095·1097·1347·1362·prefetchBranchHints)는 `sayBubbles`(버블 reveal) + `question`(기존 stripChoiceLines 경로) 병행.
 
 ---
 
@@ -185,7 +219,7 @@ story-questions(companionNative Sprout)가 gpt-4o **단일 structured(JSON) 콜*
 - **신규** `_shared/prompts/companionBeats.ts` · `companionPalette.ts` · `companionGameState.ts`.
 - **수정** `_shared/storyQuestionValidation.ts` — companion early-return 블록: say[] 형식(배열·마지막 질문) + choices "정확히 2개 존재"만 **계약 검증**(구어체·반스포일러는 프롬프트/judge=프록시 Goodhart 회피).
 - **수정** `src/pages/StoryStudio.tsx` — 입력창 제거 + choices 인라인 카드 + 버블 시퀀서 + TTS 훅.
-- **book-gen 무변경:** 이미 버튼 라벨을 답으로 소비(`1139·80` → `buildStoryQuestionPairsForApi`). `value`(이모지 없는) 텍스트가 흐름. **say 배열 → book-gen `question`은 join 어댑터.**
+- **book-gen backend 무변경 (frontend value 배선은 신규 — D2):** book-gen 로직은 이미 버튼 라벨을 답으로 소비(`1139·80` → `buildStoryQuestionPairsForApi`)라 무변경. 단 이모지 없는 `value`가 흐르게 하려면 `branchHintOptions`를 `{display,value}[]`로 바꾸는 **frontend 신규 배선 필수**(D2). say 배열 → book-gen `question`은 join(D1).
 - **불변:** story-hints(OFF/Strong 계속), 이미지 파이프라인, characterLock(절대룰 #8), dream in book-gen(`storyAnalyzer:222` 자체 파생).
 - **companionQuestion.ts 소비처 = prompts/index.ts + story-questions만**(스캔 확인, 소반경).
 - **env:** `TTS_Q_STORY_MAX` 40→60+ 상향(버블별 2-3×콜, 질문 캐시가 반복 흡수).
