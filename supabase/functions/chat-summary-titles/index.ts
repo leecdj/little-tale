@@ -54,6 +54,7 @@ serve(async (req) => {
     const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
       ? (raw as Record<string, unknown>).childName as string
       : undefined;
+    console.log("childName present:", !!childName);
 
     console.log("=== Enhanced Summary Generator v4.1 ===");
     console.log("Theme:", theme, "Language:", bookLanguage, "Level:", storyLevel);
