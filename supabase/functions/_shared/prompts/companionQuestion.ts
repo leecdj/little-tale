@@ -157,8 +157,14 @@ export function buildCompanionTurnGuide(input: {
   theme: string;
   state: GameState;
   isLastQuestion: boolean;
+  /**
+   * [P9] 이전 답 전체 목록(순서대로) — 재탕 금지 + 콜백 권장 렌더용.
+   * renderCompanionRecent는 최근 4턴만 보여 Q9 시점에 Q1 답이 창 밖 → 회귀 재탕 발생(judge 실측).
+   * 미전달 시 블록 미렌더(기존 호출 무해).
+   */
+  allChoices?: string[];
 }): string {
-  const { questionNumber, heroName, childName, theme, state, isLastQuestion } = input;
+  const { questionNumber, heroName, childName, theme, state, isLastQuestion, allChoices } = input;
   const hero = (heroName || "주인공").trim();
   const child = (childName || "친구").trim();
 
@@ -173,9 +179,19 @@ export function buildCompanionTurnGuide(input: {
   if (state.helper) stateLines.push(`· ${child}가 고른 친구(조력자): "${state.helper}" — 곁에 함께 있어.`);
   const stateBlock = stateLines.length ? "\n" + stateLines.join("\n") : "";
 
+  // [P9] 재탕 금지 + 콜백 권장 — 최근 10개, 항목 20자 클립(토큰 제어).
+  const pastChoices = (allChoices ?? [])
+    .map((c) => String(c ?? "").trim())
+    .filter(Boolean)
+    .slice(-10)
+    .map((c) => (c.length > 20 ? c.slice(0, 20) + "…" : c));
+  const noRepeatBlock = pastChoices.length
+    ? `\n이미 아이가 고른 것: ${pastChoices.map((c) => `"${c}"`).join(" · ")} — 같은 행동·같은 대상 그대로 **재탕 금지**. 단, 나온 사물·인물을 **새 행동**으로 잇는 콜백은 권장("그 밧줄로 그네 만들까?").`
+    : "";
+
   const header =
     `[이번 턴 · ${beat.beat}] 너는 '${hero}'야. 아이 이름은 '${child}'야.\n` +
-    `이 테마 세계 배경들: ${bgList}. 지금 배경 = ${background}. 딴 세계로 순간이동 금지, 이웃 배경으로만 자연스럽게 이동.${stateBlock}`;
+    `이 테마 세계 배경들: ${bgList}. 지금 배경 = ${background}. 딴 세계로 순간이동 금지, 이웃 배경으로만 자연스럽게 이동.${stateBlock}${noRepeatBlock}`;
 
   // 비트 src별 지시 (감정 flavor 층 + 팔레트, value 규칙 유지).
   let body = "";

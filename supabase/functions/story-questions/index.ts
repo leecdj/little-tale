@@ -210,6 +210,8 @@ serve(async (req) => {
             theme: storyTheme || "adventure",
             state: gameState,
             isLastQuestion,
+            // [P9] 이전 답 전체 — 재탕 금지+콜백 (recent 4턴 창 밖 회귀 방지, judge Q9 실측).
+            allChoices: previousAnswers.map((a) => String(a?.answer ?? "")),
           });
           // [Phase 1a] companion 전용 렌더러 — 캐릭터 자기 직전 say까지 포함(상태-기억상실 방지).
           //   공유 renderRecentAnswersForPrompt는 non-companion(OFF/Strong)용으로 그대로 둠(byte-동일).

@@ -196,6 +196,37 @@ test("P10 위기 비트: 대안 value에 구체 명사 포함 지시", () => {
   assert.ok(/구체.*명사|명사 1개/.test(g5), "대안 value 명사 지시 없음(위기1)");
 });
 
+// ── P9: 재탕 금지 + 콜백 예외 (judge: Q9 "꽃 찾아보자" Q1 회귀) ────────────────
+
+test("P9: allChoices 주입 시 이전 답 목록 + 재탕 금지 + 콜백 권장 렌더", () => {
+  const g = buildCompanionTurnGuide({
+    questionNumber: 9, heroName: "루비", childName: "지은", theme: "adventure",
+    state: stateFor([], "adventure"), isLastQuestion: false,
+    allChoices: ["꽃 찾기", "노래 부르기", "보물 찾기"],
+  });
+  assert.match(g, /꽃 찾기/, "이전 답 목록 렌더 없음");
+  assert.ok(/재탕 금지/.test(g), "재탕 금지 문구 없음");
+  assert.ok(/콜백|새 행동/.test(g), "콜백 예외(권장) 문구 없음");
+});
+
+test("P9: allChoices 미전달/빈 배열이면 재탕 블록 없음 (기존 호출 무해)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
+  assert.ok(!/재탕 금지/.test(g), "allChoices 없이도 재탕 블록이 렌더됨");
+});
+
+test("P9: 항목 20자 클립 + 최근 10개 캡", () => {
+  const long = "가".repeat(40);
+  const many = Array.from({ length: 12 }, (_, i) => `답${i + 1}`);
+  const g = buildCompanionTurnGuide({
+    questionNumber: 6, heroName: "루비", childName: "지은", theme: "adventure",
+    state: stateFor([], "adventure"), isLastQuestion: false,
+    allChoices: [...many, long],
+  });
+  assert.ok(!g.includes(long), "40자 답이 클립 없이 그대로 렌더됨");
+  assert.ok(!g.includes("답1 ") && !g.includes(`"답1"`), "10개 캡 초과분(오래된 답1)이 렌더됨");
+  assert.match(g, /답12/, "최근 답이 빠짐");
+});
+
 // ── verbatimValueOptionsForBeat: goal/helper 비트 verbatim 계약 옵션 ───────────
 
 test("verbatimValueOptionsForBeat: Q3(goal)→GOAL_HINT, Q4(helper)→HELPER_HINT, 그 외→undefined", () => {
