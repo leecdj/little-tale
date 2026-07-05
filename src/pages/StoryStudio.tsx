@@ -5,7 +5,6 @@ import { Mascot } from "@/components/ui/Mascot";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import {
   ArrowLeft,
-  Send,
   Save,
   BookOpen,
   Lightbulb,
@@ -15,6 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
@@ -140,18 +140,7 @@ const friendlyErrorDescription = (rawMessage: string | undefined, fallback: stri
   return rawMessage;
 };
 
-const DEFAULT_BRANCH_CHOICES: [string, string] = ["앞으로 가볼래!", "여기서 잠깐 볼래!"];
-
 type BranchHintType = "direction" | "answer";
-
-function isBadHintChoiceString(s: string): boolean {
-  const u = String(s ?? "").trim();
-  if (!u) return true;
-  if (/^```/.test(u)) return true;
-  if (/^\s*json\s*$/i.test(u)) return true;
-  if (/^\[/.test(u)) return true;
-  return false;
-}
 
 async function fetchStoryBranchChoices(
   questionText: string,
@@ -164,7 +153,7 @@ async function fetchStoryBranchChoices(
     currentQuestionNumber?: number;
     totalQuestions?: number;
   },
-): Promise<{ hintsList: [string, string]; hintType: BranchHintType }> {
+): Promise<{ hintsList: [ChoiceOption, ChoiceOption]; hintType: BranchHintType }> {
   const {
     character,
     customCharacter,
@@ -176,8 +165,8 @@ async function fetchStoryBranchChoices(
   } = params;
   const base = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  const fallback = (): { hintsList: [string, string]; hintType: BranchHintType } => ({
-    hintsList: [...DEFAULT_BRANCH_CHOICES],
+  const fallback = (): { hintsList: [ChoiceOption, ChoiceOption]; hintType: BranchHintType } => ({
+    hintsList: toChoiceOptions(undefined),
     hintType: "direction",
   });
   if (!base || !key) return fallback();
@@ -212,14 +201,16 @@ async function fetchStoryBranchChoices(
     console.log(`[FE story-hints Q${currentQuestionNumber}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
     if (!res.ok) return fallback();
     const data = await res.json();
-    const list = Array.isArray(data.hintsList)
+    // story-hints returns string[] in hintsList; toChoiceOptions normalizes it
+    const rawList = Array.isArray(data.hintsList)
       ? data.hintsList.map((x: unknown) => String(x).trim()).filter(Boolean)
       : [];
-    const cleaned = list.filter((h) => !isBadHintChoiceString(h));
+    const normalized = toChoiceOptions(rawList);
     const ht: BranchHintType = data.hintType === "answer" ? "answer" : "direction";
-    if (cleaned.length >= 2) {
+    // Only succeed if we got 2 valid choices (not DEFAULT fallback from empty input)
+    if (rawList.length >= 2) {
       console.log(`[FE story-hints Q${currentQuestionNumber}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
-      return { hintsList: [cleaned[0], cleaned[1]], hintType: ht };
+      return { hintsList: normalized, hintType: ht };
     }
   } catch (e) {
     console.warn("story-hints failed", e);
@@ -241,9 +232,9 @@ type BranchChoicesContext = {
 async function resolveBranchChoices(
   questionPlain: string,
   ctx: BranchChoicesContext,
-): Promise<{ hintsList: [string, string]; hintType: BranchHintType }> {
+): Promise<{ hintsList: [ChoiceOption, ChoiceOption]; hintType: BranchHintType }> {
   if (!ctx.character) {
-    return { hintsList: [...DEFAULT_BRANCH_CHOICES], hintType: "direction" };
+    return { hintsList: toChoiceOptions(undefined), hintType: "direction" };
   }
   return fetchStoryBranchChoices(questionPlain, {
     character: ctx.character,
@@ -310,11 +301,10 @@ const StoryStudio = () => {
     : (characterId ? builtInCharacters.find(c => c.id === characterId) || null : null);
   
   const [messages, setMessages] = useState<Message[]>([]);
-  const [userInput, setUserInput] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint" | "free" }>>([]);
+  const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint" }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
   const [storySummary, setStorySummary] = useState('');
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
@@ -395,12 +385,14 @@ const StoryStudio = () => {
   const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
-  /** story-hints 백그라운드 결과(0 또는 2개). 직접입력 왼쪽 전구로만 펼쳐서 사용 */
-  const [branchHintOptions, setBranchHintOptions] = useState<string[]>([]);
+  /** story-hints / companion 인라인 힌트. D2: {display,value}[] 형태 */
+  const [branchHintOptions, setBranchHintOptions] = useState<ChoiceOption[]>([]);
   const [branchHintType, setBranchHintType] = useState<BranchHintType>("direction");
   const [branchHintsFetching, setBranchHintsFetching] = useState(false);
-  // 기본 숨김 — 아이가 먼저 스스로 답하게(공동저자) + 힌트 생성 지연을 가림. 💡 전구 클릭 시 표시(이미 prefetch돼 즉시).
+  // companion ON(D2): 기본 열림 — 선택지가 유일한 입력 수단. OFF: 기본 숨김 — 💡 클릭 시 표시.
   const [branchHintsOpen, setBranchHintsOpen] = useState(false);
+  /** companion-native 응답의 버블 배열(sayBubbles). 없으면 question join 사용. Task 9 시퀀서가 소비. */
+  const [sayBubbles, setSayBubbles] = useState<string[]>([]);
   const branchHintsRequestGenRef = useRef(0);
   const ageGroup: '4-6' | '6-8' =
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
@@ -448,30 +440,38 @@ const StoryStudio = () => {
 
   /** 질문 수신 후 story-hints만 백그라운드로 — 로딩 스피너는 질문용만 유지.
    * inlineHints: companion 단일 콜이 story-questions 응답에 동봉한 hints (있으면 story-hints fetch skip).
+   *   D1 shape: [{display,value}] — toChoiceOptions가 정규화.
+   *   legacy shape(string[]): OFF/Strong — toChoiceOptions가 정규화.
    * [SR-1] 엄격 가드: Array.isArray && length===2 일 때만 인라인 경로. 프론트 flag 아님.
-   * [SR-5] 인라인 hints도 isBadHintChoiceString 필터 → 2개 미달이면 DEFAULT_BRANCH_CHOICES 폴백.
+   * [SR-5] toChoiceOptions 내부에서 isBadChoiceValue 필터 → 2개 미달이면 DEFAULT 폴백.
    * [SR-6] hintType 없으면 "direction" 폴백.
    */
   const prefetchBranchHints = (
     questionPlain: string,
     previousAnswersForCtx: Array<{ question: string; answer: string }>,
-    inlineHints?: string[],
+    inlineHints?: unknown,
     inlineHintType?: string,
+    inlineSayBubbles?: string[],
   ) => {
     const gen = ++branchHintsRequestGenRef.current;
-    setBranchHintsOpen(false); // 새 질문마다 힌트 숨김 — 클릭(💡) 시에만 표시
+    // companion ON: 선택지가 유일한 입력 수단이므로 새 질문마다 바로 표시
+    // companion OFF: 기본 숨김 — 💡 클릭 시 표시
+    setBranchHintsOpen(isCompanionChatEnabled());
     setBranchHintsFetching(true);
     setBranchHintOptions([]);
     setBranchHintType("direction");
 
+    // sayBubbles 수신 (companion-native 응답에만 존재)
+    if (Array.isArray(inlineSayBubbles) && inlineSayBubbles.length > 0) {
+      setSayBubbles(inlineSayBubbles);
+    } else {
+      setSayBubbles([]);
+    }
+
     // [SR-1] 인라인 hints 엄격 가드 — 응답에 정확히 2개 있을 때만 인라인 경로
     if (Array.isArray(inlineHints) && inlineHints.length === 2) {
-      // [SR-5] isBadHintChoiceString 필터
-      const cleaned = inlineHints.filter((h) => !isBadHintChoiceString(h));
-      const finalHints: [string, string] =
-        cleaned.length >= 2
-          ? [cleaned[0], cleaned[1]]
-          : [...DEFAULT_BRANCH_CHOICES];
+      // toChoiceOptions: D1 {display,value}[] 또는 legacy string[] 모두 정규화
+      const finalHints = toChoiceOptions(inlineHints);
       // [SR-6] hintType 세팅, 없으면 "direction" 폴백
       const finalType: BranchHintType = inlineHintType === "answer" ? "answer" : "direction";
       setBranchHintType(finalType);
@@ -792,7 +792,7 @@ const StoryStudio = () => {
         },
       ]);
       setCurrentQuestion(4);
-      prefetchBranchHints(displayText, ctx, data.hints, data.hintType);
+      prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.log(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
     } catch (error) {
@@ -981,7 +981,7 @@ const StoryStudio = () => {
           return nextMsgs;
         });
         setCurrentQuestion(nextQ);
-        prefetchBranchHints(displayText, previousAnswers, responseData.hints, responseData.hintType);
+        prefetchBranchHints(displayText, previousAnswers, responseData.hints, responseData.hintType, Array.isArray(responseData.sayBubbles) ? responseData.sayBubbles : undefined);
       } else {
         let detail = "";
         try {
@@ -1094,7 +1094,7 @@ const StoryStudio = () => {
       const data = await response.json();
       const displayText = stripChoiceLines((data.question || "").trim());
       setMessages([{ text: displayText, isAI: true }]);
-      prefetchBranchHints(displayText, [], data.hints, data.hintType);
+      prefetchBranchHints(displayText, [], data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
     } catch (error) {
       console.error("Error generating first question:", error);
       setMessages([{
@@ -1134,11 +1134,11 @@ const StoryStudio = () => {
     generateFirstQuestion();
   }, [location.state?.hasPaid]);
 
-  const handleSendMessage = async (message?: string, opts?: { source?: "hint" | "free" }) => {
+  // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
+  const handleSendMessage = async (message: string, opts?: { source?: "hint" }) => {
     unlockAudioOnGesture();
-    const textToSend = message || userInput;
+    const textToSend = message;
     if (!textToSend.trim()) return;
-
 
     // 미리보기 카드가 맨 아래면 짝수 인덱스 규칙이 깨짐 → 실제 질문 버블만 사용
     const lastStoryQuestion = getLastStoryQuestionMessage(messages);
@@ -1146,14 +1146,13 @@ const StoryStudio = () => {
     if (didRecordAnswer) {
       setAnswers((prev) => [
         ...prev,
-        { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source },
+        { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source ?? "hint" },
       ]);
     }
 
     // Add user message
     const userMessage = { text: textToSend, isAI: false };
     setMessages((prev) => [...prev, userMessage]);
-    setUserInput("");
     branchHintsRequestGenRef.current += 1;
     setBranchHintOptions([]);
     setBranchHintsFetching(false);
@@ -1164,14 +1163,13 @@ const StoryStudio = () => {
       if (didRecordAnswer) {
         setAnswers((prev) => prev.slice(0, -1));
       }
-      setUserInput(textToSend);
     };
 
     try {
       const nextQuestion = currentQuestion + 1;
       const pendingAnswers =
         didRecordAnswer && lastStoryQuestion
-          ? [...answers, { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source }]
+          ? [...answers, { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source ?? "hint" }]
           : answers;
 
       // Model C (Phase 3A): 질문은 전부 무료 — Q5 결제 게이트 제거. 결제는 PreviewStory(미리보기 후).
@@ -1359,7 +1357,7 @@ const StoryStudio = () => {
         },
       ]);
       setCurrentQuestion(nextQuestion);
-      prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType);
+      prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
     } catch (error) {
       console.error("Error generating question:", error);
       toast({
@@ -1810,6 +1808,7 @@ const StoryStudio = () => {
           </div>
 
           {/* Input Area — safe-bottom for iPhone notch */}
+          {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
           <div className="border-t border-border/50 bg-card/95 backdrop-blur-sm safe-bottom">
             <div className="max-w-2xl mx-auto px-4 py-3">
               {showBranchHintBulb && branchHintsOpen && (
@@ -1817,7 +1816,7 @@ const StoryStudio = () => {
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-                      힌트를 가져오는 중이에요…
+                      선택지를 가져오는 중이에요…
                     </div>
                   ) : branchHintOptions.length === 2 ? (
                     <>
@@ -1828,34 +1827,37 @@ const StoryStudio = () => {
                       </p>
                       <Button
                         type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[0], { source: "hint" })}
+                        onClick={() => handleSendMessage(branchHintOptions[0].value, { source: "hint" })}
+                        disabled={isLoading}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
                           <Compass className="w-4 h-4" />
                         </span>
-                        <span className="text-sm leading-relaxed">{branchHintOptions[0]}</span>
+                        <span className="text-sm leading-relaxed">{branchHintOptions[0].display}</span>
                       </Button>
                       <Button
                         type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[1], { source: "hint" })}
+                        onClick={() => handleSendMessage(branchHintOptions[1].value, { source: "hint" })}
+                        disabled={isLoading}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
                           <Compass className="w-4 h-4" />
                         </span>
-                        <span className="text-sm leading-relaxed">{branchHintOptions[1]}</span>
+                        <span className="text-sm leading-relaxed">{branchHintOptions[1].display}</span>
                       </Button>
                     </>
                   ) : (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-                      갈래를 불러오지 못했어요. 잠시 후 전구를 다시 눌러보거나 직접 입력해 주세요.
+                      선택지를 불러오지 못했어요. 잠시 후 전구를 다시 눌러보세요.
                     </div>
                   )}
                 </div>
               )}
               <div className="flex gap-2 items-end">
-                {showBranchHintBulb && (
+                {/* companion OFF: 전구(토글) 유지. companion ON: 선택지 항상 노출이므로 전구 숨김 */}
+                {showBranchHintBulb && !isCompanionChatEnabled() && (
                   <Button
                     type="button"
                     variant="outline"
@@ -1889,23 +1891,7 @@ const StoryStudio = () => {
                 >
                   {readAloud ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
                 </Button>
-                <Input
-                  value={userInput}
-                  onChange={(e) => setUserInput(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage(undefined, { source: "free" })}
-                  placeholder="답을 입력해주세요..."
-                  className="flex-1 h-11 rounded-xl text-[15px]"
-                  disabled={isLoading}
-                />
-
-                <Button
-                  size="icon"
-                  onClick={() => handleSendMessage(undefined, { source: "free" })}
-                  disabled={!userInput.trim() || isLoading}
-                  className="flex-shrink-0 h-11 w-11 rounded-xl bg-primary hover:bg-primary/90"
-                >
-                  <Send className="w-4.5 h-4.5" />
-                </Button>
+                {/* D2: 자유입력 Input + 전송버튼 제거 — 선택지 버튼이 유일한 입력 */}
               </div>
             </div>
           </div>
