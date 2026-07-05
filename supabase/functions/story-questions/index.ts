@@ -201,6 +201,11 @@ serve(async (req) => {
           return buildCompanionGuide({ level: storyLevel, phase, index, childName: childName ?? "", isLastQuestion }) + "\n\n";
         })()
       : "";
+    // [변주시드] 게임 상태를 한 번만 파생 — turnGuide 조립(아래 IIFE, 선언 즉시 실행)과
+    //   Q1 배경 verbatim 검증이 같은 배경을 봄. ⚠️ baseUserContent보다 반드시 먼저 선언(TDZ).
+    const companionState = companionNative
+      ? deriveGameState(previousAnswers, storyTheme || "adventure", variationSeed ?? 0)
+      : null;
     const baseUserContent = companionNative
       ? (() => {
           // 선택-기반 게임(커밋 C): 비트 스케줄 + 팔레트 + 파생 상태(goal/helper/background)를 주입.
@@ -233,10 +238,6 @@ serve(async (req) => {
     const companionVerbatimOptions = companionNative
       ? verbatimValueOptionsForBeat(currentQuestionNumber, storyTheme || "adventure")
       : undefined;
-    // [변주시드] 게임 상태를 한 번만 파생 — turnGuide 조립과 Q1 배경 verbatim 검증이 같은 배경을 봄.
-    const companionState = companionNative
-      ? deriveGameState(previousAnswers, storyTheme || "adventure", variationSeed ?? 0)
-      : null;
 
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
