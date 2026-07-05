@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
 import { companionFallbackChoices } from "@/lib/companionBranchFallback";
+import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
@@ -45,6 +46,8 @@ interface Message {
   id?: string;
   text: string;
   isAI: boolean;
+  /** [R6] 사용자 메시지의 API/book-gen용 순수 value (버블 표시는 text=display). 없으면 text 사용. */
+  apiText?: string;
   /** 4번째 질문 직후 채팅 안 미리보기 카드 */
   block?: "preview-offer";
   previewPhase?: PreviewOfferPhase;
@@ -63,33 +66,7 @@ function getLastStoryQuestionMessage(msgs: Message[]): Message | null {
   return null;
 }
 
-/**
- * story-questions용 이전 답변 목록. 미리보기 카드(block)는 질문으로 치지 않음.
- * `pendingAnswer`: 아직 state에 안 올라간 방금 보낸 사용자 답(맨 마지막 열린 질문용).
- */
-function buildStoryQuestionPairsForApi(
-  msgs: Message[],
-  pendingAnswerForOpenQuestion: string | null,
-): Array<{ question: string; answer: string }> {
-  const pairs: Array<{ question: string; answer: string }> = [];
-  let pendingQ: string | null = null;
-
-  for (const m of msgs) {
-    if (m.isAI && m.block !== "preview-offer") {
-      pendingQ = m.text;
-    } else if (!m.isAI) {
-      if (pendingQ !== null) {
-        pairs.push({ question: pendingQ, answer: m.text });
-        pendingQ = null;
-      }
-    }
-  }
-  const pending = pendingAnswerForOpenQuestion?.trim();
-  if (pendingQ !== null && pending) {
-    pairs.push({ question: pendingQ, answer: pending });
-  }
-  return pairs;
-}
+// buildStoryQuestionPairsForApi — src/lib/storyQuestionPairs.ts로 추출 (R6 apiText 지원 + 순수 테스트).
 
 /** 캐릭터 생성 초상(data URL) — Gemini 멀티모달 참조용 */
 function pickCharacterPortraitDataUrl(
@@ -1196,7 +1173,10 @@ const StoryStudio = () => {
   }, [location.state?.hasPaid]);
 
   // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
-  const handleSendMessage = async (message: string, opts?: { source?: "hint" }) => {
+  const handleSendMessage = async (
+    message: string,
+    opts?: { source?: "hint"; /** [R6] 채팅 버블에 보일 카드 display (API엔 message=value가 흐름) */ displayLabel?: string },
+  ) => {
     unlockAudioOnGesture();
     const textToSend = message;
     if (!textToSend.trim()) return;
@@ -1217,8 +1197,11 @@ const StoryStudio = () => {
     setRevealedBubbleCount(0);
     setChoicesReady(true);
 
-    // Add user message
-    const userMessage = { text: textToSend, isAI: false };
+    // Add user message — [R6] 버블엔 아이가 탭한 카드 문구(display), API/book-gen엔 value(apiText).
+    const displayLabel = opts?.displayLabel?.trim();
+    const userMessage: Message = displayLabel && displayLabel !== textToSend
+      ? { text: displayLabel, apiText: textToSend, isAI: false }
+      : { text: textToSend, isAI: false };
     setMessages((prev) => [...prev, userMessage]);
     branchHintsRequestGenRef.current += 1;
     setBranchHintOptions([]);
@@ -1940,7 +1923,7 @@ const StoryStudio = () => {
                       </p>
                       <Button
                         type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[0].value, { source: "hint" })}
+                        onClick={() => handleSendMessage(branchHintOptions[0].value, { source: "hint", displayLabel: branchHintOptions[0].display })}
                         disabled={isLoading}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
@@ -1951,7 +1934,7 @@ const StoryStudio = () => {
                       </Button>
                       <Button
                         type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[1].value, { source: "hint" })}
+                        onClick={() => handleSendMessage(branchHintOptions[1].value, { source: "hint", displayLabel: branchHintOptions[1].display })}
                         disabled={isLoading}
                         className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
                       >
