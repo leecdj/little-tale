@@ -15,6 +15,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
+import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
@@ -525,6 +526,19 @@ const StoryStudio = () => {
       setBranchHintOptions(finalHints);
       setBranchHintsFetching(false);
       return; // story-hints fetch skip
+    }
+
+    // [D9] companion-native(Sprout) 인라인 hints 실패(파싱/best-of miss) 시:
+    //   story-hints(자유입력용 힌트) 대신 비트별 안전 기본 choices로 즉시 진행.
+    //   goal/helper 비트는 팔레트 원문 value → 상태추적(resolveGoalIndex)·D10 보존.
+    //   입력창이 없는 companion에서 폴백은 유일한 진행 수단 — 네트워크 없이 항상 2개 보장.
+    if (isCompanionChatEnabled() && (storyLevel || "sprout") === "sprout") {
+      const fallbackQn = previousAnswersForCtx.length + 1;
+      const beatFallback = companionFallbackChoices(fallbackQn, storyTheme || "adventure");
+      setBranchHintOptions([beatFallback[0], beatFallback[1]]);
+      setBranchHintType("direction");
+      setBranchHintsFetching(false);
+      return; // story-hints fetch skip (OFF/Strong 경로 byte-동일 보존)
     }
 
     // 인라인 hints 없음(OFF/Strong) → 기존 story-hints 경로 byte-동일
