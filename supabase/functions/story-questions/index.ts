@@ -32,6 +32,7 @@ import {
 import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import { deriveGameState } from "../_shared/prompts/companionGameState.ts";
+import { beatFor } from "../_shared/prompts/companionBeats.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -342,6 +343,8 @@ serve(async (req) => {
           verbatimValueOptions: companionVerbatimOptions,
           lastAnswer,
           requireActionValues: !companionVerbatimOptions,
+          // [S3] helper 비트: 카드의 두 후보(구체 명사)가 장면에 먼저 등장해야 함.
+          requireChoiceReferentsInSay: beatFor(currentQuestionNumber).src === "helper",
         });
 
         if (validation.valid) {

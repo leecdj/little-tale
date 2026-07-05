@@ -166,6 +166,62 @@ test("validateCompanionOutput: verbatimValueOptions value 앞뒤 공백은 허�
   assert.ok(r.valid, `trim 매칭이어야 하는데: ${r.issues.join(", ")}`);
 });
 
+// ── S1: 물음표 단일성 — 질문은 마지막 버블에 딱 1개 (웹 실측: 질문 2개 중첩) ──
+
+test("validateCompanionOutput: 중간 버블에 물음표 → invalid", () => {
+  const r = validateCompanionOutput(
+    ["저기 반짝이는 게 보여. 저게 뭐지?", "지은아, 어디 먼저 가볼까?"],
+    [{ display: "✨ 반짝이는 곳!", value: "반짝이는 곳 보러 가기" }, { display: "🌊 연못!", value: "연못에 가서 살펴보기" }],
+    "루비",
+    {},
+  );
+  assert.ok(!r.valid, "중간 버블 물음표('저게 뭐지?')인데 valid");
+  assert.ok(r.issues.some((i) => i.includes("물음표") || i.includes("질문")), "물음표 단일성 issue 없음");
+});
+
+test("validateCompanionOutput: 마지막 버블에 물음표 2개 → invalid", () => {
+  const r = validateCompanionOutput(
+    ["반짝이는 게 보여!", "뭘 찾아낸 걸까? 어느 쪽부터 가볼까?"],
+    [{ display: "✨ 별빛 쪽!", value: "별빛 쪽으로 가보기" }, { display: "🌊 연못 쪽!", value: "연못 쪽으로 가보기" }],
+    "루비",
+    {},
+  );
+  assert.ok(!r.valid, "마지막 버블 물음표 2개인데 valid");
+});
+
+test("validateCompanionOutput: 물음표가 마지막 버블 끝에 딱 1개 → valid", () => {
+  const r = validateCompanionOutput(
+    ["반짝이는 게 보여! 빛나는 나비 같아!", "지은아, 나비 따라 가볼까?"],
+    [{ display: "🦋 나비 따라!", value: "나비 따라 걸어가기" }, { display: "🌊 연못 쪽!", value: "연못 쪽으로 가보기" }],
+    "루비",
+    { lastAnswer: "반짝이는 곳 보러 가기" },
+  );
+  assert.ok(r.valid, `정상 케이스인데 invalid: ${r.issues.join(", ")}`);
+});
+
+// ── S3: helper 비트 — 카드의 두 대상이 say 장면에 먼저 등장해야 함 ─────────────
+
+test("validateCompanionOutput: requireChoiceReferentsInSay에서 say에 없는 후보 → invalid", () => {
+  const r = validateCompanionOutput(
+    ["불빛 사이로 꼬마 요정이 날아와 손을 흔들어!", "지은아, 누구랑 친구가 되고 싶어?"],
+    [{ display: "🧚 꼬마 요정!", value: "꼬마 요정" }, { display: "🦉 부엉이!", value: "부엉이" }],
+    "루비",
+    { requireChoiceReferentsInSay: true },
+  );
+  assert.ok(!r.valid, "부엉이가 say에 없는데 valid");
+  assert.ok(r.issues.some((i) => i.includes("장면")), "선반영 issue 없음");
+});
+
+test("validateCompanionOutput: requireChoiceReferentsInSay에서 둘 다 장면에 등장 → valid", () => {
+  const r = validateCompanionOutput(
+    ["불빛 사이로 꼬마 요정이 날아와 손을 흔들어! 나무 위에선 부엉이가 내려다봐!", "지은아, 누구랑 친구가 되고 싶어?"],
+    [{ display: "🧚 꼬마 요정!", value: "꼬마 요정" }, { display: "🦉 부엉이!", value: "부엉이" }],
+    "루비",
+    { requireChoiceReferentsInSay: true },
+  );
+  assert.ok(r.valid, `둘 다 등장인데 invalid: ${r.issues.join(", ")}`);
+});
+
 // ── R1: say가 직전 답을 반영해야 함 (judge: magic Q4→Q5 무연결) ────────────────
 
 test("validateCompanionOutput: lastAnswer 핵심어가 say에 없으면 invalid", () => {
