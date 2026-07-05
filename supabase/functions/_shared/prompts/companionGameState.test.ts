@@ -286,6 +286,16 @@ test("위기 앵커 — Q7(위기2)도 동일 규칙 (대안이면 대안 텍스
   assert.ok(list.includes("엉덩이 춤으로 곰 웃기기"), "위기2 대안이 앵커에 없음");
 });
 
+test("위기 앵커 — 대안 텍스트가 item 이름을 우연히 포함하면 item으로 분류 (self-bounded 현 동작 문서화)", () => {
+  // reviewer 지적: substring 매칭의 false-positive — 결과는 구버전 동작(item 주입)으로
+  // 되돌아갈 뿐 새 실패 모드는 아님. 이 테스트는 그 동작을 고정 문서화한다.
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[4] = { question: "Q5 위기1", answer: "밧줄 말고 나뭇가지로 건너기" }; // '밧줄' 포함
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(list.includes("밧줄"), "item 이름 포함 답 → item 앵커 (현 동작)");
+  assert.ok(!list.includes("밧줄 말고 나뭇가지로 건너기"), "대안 텍스트는 앵커로 중복 주입되지 않음");
+});
+
 // ── deriveInjectedMustInclude — 반환 순서 검증 ──────────────────────────────
 
 test("D10 — 첫 번째 항목 = background", () => {
