@@ -9,6 +9,7 @@ import {
   buildCreativeQuestionGuide,
   buildCompanionSystemBase,
   buildCompanionTurnGuide,
+  renderCompanionRecent,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
@@ -209,7 +210,9 @@ serve(async (req) => {
             state: gameState,
             isLastQuestion,
           });
-          const recent = renderRecentAnswersForPrompt(previousAnswers, storyLevel);
+          // [Phase 1a] companion 전용 렌더러 — 캐릭터 자기 직전 say까지 포함(상태-기억상실 방지).
+          //   공유 renderRecentAnswersForPrompt는 non-companion(OFF/Strong)용으로 그대로 둠(byte-동일).
+          const recent = renderCompanionRecent(previousAnswers, storyLevel);
           // lean: 옛 dynamicGuidance·enrichmentBlock·creativeGuide·dynamicSuffix 주입 안 함(교체).
           return `${recent ? recent + "\n\n" : ""}${turnGuide}`;
         })()

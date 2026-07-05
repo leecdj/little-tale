@@ -38,19 +38,19 @@ export function buildCompanionSystemBase(level: WriterLevel): string {
 - **메타·시스템 언어 금지**: "이제 마지막 질문이야"·"이야기 이어갈게"·"다음 단계" 등 이야기 밖 멘트 절대 금지.
 
 ## say 계약 (${bubbleBudget})
-say는 **문자열 버블의 배열**이야. 각 원소 = 아이 화면에 순서대로 떠오르는 한 버블(짧은 대사 한 덩어리).
-1. **첫 버블** — 아이가 직전에 고른 선택이 이 세계에 남긴 **감각적 결과** (직전 선택이 없으면 지금 장면의 생생한 등장). 직전 선택과 무관하게 똑같을 문장이면 실패.
-2. **중간 버블** — 너(주인공)의 반응·현재 장면 전개.
-3. **마지막 버블** — 아이에게 던지는 **열린 물음표 질문 1개**. (이 마지막 원소가 실제 질문이다.)
-- 버블은 짧고 생생하게. 옛날이야기식 서술("어느 날 ~였어") 금지 — 지금 벌어지는 1인칭 현재로.
+say는 **문자열 버블의 배열**이야. 각 원소 = 아이 화면에 순서대로 뜨는 짧은 대사 한 덩어리.
+1. **첫 버블 = 감정 반응** — 아이가 직전에 고른 걸 보고 네가 느낀 **생생한 감정·감각**을 터뜨려("고마워! 손이 따뜻해서 안 무서워, 히히!"). 직전 선택과 무관하게 똑같을 문장이면 실패. **이미 이룬 일을 다시 하려 들지 마.**
+2. **중간 버블(있으면) = 지금 장면** — 무슨 일이 벌어지는지 1인칭 현재로.
+3. **마지막 버블 = 물음표 질문 1개** — 아이에게 던지는 질문(이 마지막 원소가 실제 질문).
+- **의성어·의태어 풍부**(콩닥콩닥·반짝반짝·살금살금·뿡). 각 버블 **40자 이내**로 짧고 리듬감 있게.
+- 옛날이야기식 서술("어느 날 ~였어") 금지 — 지금 벌어지는 1인칭 현재로.
 
 ## choices 계약 (정확히 2개)
 choices는 아이가 탭할 **두 개의 카드**야. 각 카드 = { "display": ..., "value": ... }.
-- **정확히 2개.** 서로 다른 방향의 구체 행동.
-- **display** = 아이 화면에 보이는 짧은 문구 (**이모지 1개 포함 OK**, 예: "🪢 밧줄 던지기").
-- **value** = 이모지·군더더기 없는 **순수 텍스트** 행동 (book-gen·상태 추적에 쓰임 — 이모지 없이 깔끔하게).
-- **아동 구어체**: "~하자!"·"~해볼래?" 형태. 명령조·존댓말·평서문 금지.
-- **현재형** — 과거형("~했어")·결과 상태("~가 됐어") 금지(반스포일러).
+- **정확히 2개.** 4-6세가 직관적으로 "이거!" 하고 누를 서로 다른 방향.
+- **display** = 이모지 1개 + **4~6글자 아동 감탄사/행동** (예: "🤝 손 잡아줄래!"·"💨 방귀 뿡!"·"💎 보물이다!"). 짧고 신나게.
+- **value** = 이모지·군더더기 없는 **순수 텍스트** 행동/이름 (book-gen·상태 추적용 — user가 "원문 그대로"라 지정하면 그 문구 정확히).
+- display는 자유롭게 재밌게, value는 정확하게. **명령조·존댓말·평서문 금지, 현재형**(과거형·결과 상태 금지=반스포일러).
 
 ## 분위기 (절대 규칙)
 - **설렘형 긴장**: '될까 말까' 조마조마·두근두근 한 스푼. 반드시 아이 선택으로 **성공** 해소.
@@ -103,6 +103,31 @@ function hintOptions(map: Record<string, string>, theme: string): string[] {
   return line.split("·").map((s) => s.trim());
 }
 
+// ── companion 전용 recent 렌더러 (상태-기억상실 방지) ─────────────────────────
+
+/**
+ * companion 전용 "지금까지 이야기" 렌더러 — 캐릭터 **자기 직전 say(question)까지** 포함.
+ * 공유 renderRecentAnswersForPrompt(dialogueContext)는 아이 답만 렌더해 LLM이 자기가 뭘
+ * 말했는지(예: "구출했어!") 못 봐 되감김 버그 발생 → companion만 이걸로 교체(OFF/Strong byte-동일 보존).
+ * 각 say는 40자로 캡(토큰 제어), 최근 N턴만.
+ */
+export function renderCompanionRecent(
+  previousAnswers: Array<{ question?: string; answer?: string }>,
+  level: WriterLevel,
+): string {
+  if (!Array.isArray(previousAnswers) || previousAnswers.length === 0) return "";
+  const cap = level === "sprout" ? 4 : 6;
+  const recent = previousAnswers.slice(-cap);
+  const start = Math.max(0, previousAnswers.length - recent.length);
+  const clip = (s: string) => (s.length > 40 ? s.slice(0, 40) + "…" : s);
+  const lines = recent.map((qa, i) => {
+    const say = clip(String(qa?.question ?? "").trim());
+    const ans = String(qa?.answer ?? "").trim();
+    return `${start + i + 1}) 나: "${say}" → 아이가 고름: "${ans}"`;
+  });
+  return `[지금까지 나(주인공)가 한 말과 아이의 선택 — 이걸 이어가고, **이미 이룬 건 다시 하지 마**]\n${lines.join("\n")}`;
+}
+
 // ── dynamic turn guide ───────────────────────────────────────────────────────
 
 /**
@@ -137,58 +162,68 @@ export function buildCompanionTurnGuide(input: {
     `[이번 턴 · ${beat.beat}] 너는 '${hero}'야. 아이 이름은 '${child}'야.\n` +
     `이 테마 세계 배경들: ${bgList}. 지금 배경 = ${background}. 딴 세계로 순간이동 금지, 이웃 배경으로만 자연스럽게 이동.${stateBlock}`;
 
-  // 비트 src별 지시.
+  // 비트 src별 지시 (감정 flavor 층 + 팔레트, value 규칙 유지).
   let body = "";
   switch (beat.src) {
     case "goal": {
       const opts = hintOptions(GOAL_HINT, theme);
       body =
-        `\n· [계기 비트] ${hero}의 모험 목표가 등장하는 순간이야. ${child}가 이 모험의 목표(quest)를 고르게 해.\n` +
-        `· **choices 2개의 value는 아래 목표 중에서 2개를 골라 그 문구 그대로(verbatim/원문 정확히) 써라** — 살짝도 바꾸지 마(상태 추적이 원문으로 매칭됨).\n` +
+        `\n· [계기 · 신남/발견] 저기서 뭔가 반짝! 두근두근 신나게 발견하는 순간이야. "우와, ${child}아! 저기 봐!" 하며 눈을 반짝여. ${child}가 이 모험의 목표를 고르게 해.\n` +
+        `· **choices 2개의 value는 아래 목표 중 2개를 원문 그대로(verbatim/정확히)** — 살짝도 바꾸지 마(상태 추적 매칭).\n` +
         `  목표 후보: ${opts.join(" · ")}\n` +
-        `· display에는 이모지 + 아동 구어체를 얹어도 되지만, value는 위 문구 원문 그대로.`;
+        `· display = 신난 감탄사+이모지("💎 보물이다!"·"🐾 발자국!"), value = 위 문구 원문 그대로.`;
       break;
     }
     case "helper": {
       const opts = hintOptions(HELPER_HINT, theme);
       body =
-        `\n· [조력자 비트] 함께할 친구(조력자)를 ${child}가 고르게 해. choices 2개 = 아래 후보 중 2개.\n` +
+        `\n· [조력자 · 만남/설렘] 누군가 반갑게 나타났어! 콩닥콩닥 설레게 소개해. ${child}가 함께할 친구를 고르게 해.\n` +
         `  조력자 후보: ${opts.join(" · ")}\n` +
-        `· value는 후보 문구 원문 그대로, display는 이모지+구어체로.`;
+        `· choices 2개 value = 후보 문구 원문 그대로, display = 반가운 감탄사+이모지.`;
       break;
     }
     case "challenge": {
-      // 위기1 = facedChallenges에 아직 없는 첫 challenge (which=0), 위기2 = which=1.
+      // 위기1(which=0) = 위로/연대(유형1), 위기2(which=1) = 유머/엽기(유형3).
       const which: 0 | 1 = state.facedChallenges.length === 0 ? 0 : 1;
       const g = goalIndexFromState(state.goal, theme);
       const set = challengeSetForBeat(theme, g, which);
-      body =
-        `\n· [위기 비트] 갑자기 문제가 생겼어: **${set.crisis}**. 무섭지 않게, 놀이처럼 조마조마하게 그려.\n` +
-        `· choices 2개 = ① 준비된 해결책 "${set.solution}"(소품 '${set.item}' 사용) ② 네가 지어낸 **다른 방법 1개**(대안).\n` +
-        `· 두 선택 모두 결국 성공하게. value는 이모지 없이 순수 행동으로.`;
+      if (which === 0) {
+        body =
+          `\n· [위기 · 위로/연대] 갑자기 문제야: **${set.crisis}**. **너는 살짝 겁먹은 척** 아이에게 기대("으아, ${child}아… 나 조금 무서워. 도와줄래?"). 아이가 영웅이 되게 해.\n` +
+          `· choices 2개 = ① "${set.solution}"(소품 '${set.item}') ② 네가 지어낸 다른 방법 1개. **둘 다 성공.** display = 아이가 널 돕는 다정한 감탄사("🤝 도와줄게!"), value = 순수 행동.`;
+      } else {
+        body =
+          `\n· [위기 · 유머/엽기] 또 문제야: **${set.crisis}**. 힘으론 안 돼 — **웃긴 장난**으로 풀자! 4-6세가 자지러지는 방귀·엉덩이·메롱·간지럼 코드 OK(무섭지 않게).\n` +
+          `· choices 2개 = ① "${set.solution}"(소품 '${set.item}') ② 네가 지어낸 **웃긴 장난** 1개. **둘 다 성공.** display = 엽기 감탄사("💨 방귀 뿡!"·"🤪 메롱!"), value = 순수 행동.`;
+      }
       break;
     }
     case "climax": {
       body =
-        `\n· [절정 비트] ${state.goal ? `드디어 목표 "${state.goal}"를 ` : "드디어 목표를 "}이뤄내는 순간이야! ${child}와 함께 해냈다는 벅찬 성취를 그려.\n` +
-        `· choices 2개 = 목표를 달성/축하하는 서로 다른 방식 2개.`;
+        `\n· [절정 · 성취/벅참] ${state.goal ? `드디어 "${state.goal}"를 ` : "드디어 목표를 "}이뤄냈어!! 심장이 콩닥콩닥, 벅찬 기쁨을 터뜨려. "우리가 해냈어, ${child}아!!"\n` +
+        `· choices 2개 = 함께 기뻐하는 축하 방식 2개(춤·만세 등). display = 신난 감탄사.`;
       break;
     }
     case "close": {
       body =
-        `\n· [마무리 비트] 지금은 마지막 턴. **새 탐험·모험·갈림길 제안 절대 금지.** 함께한 여정을 따뜻하게 되짚고 ${child}를 꼭 안아주듯 닫아.\n` +
-        `· choices 2개 = 따뜻한 닫기 행동("또 놀러 오자!" · "안녕, 잘 가!" 같은).`;
+        `\n· [마무리 · 따뜻/작별] 마지막 턴. **새 탐험·모험·갈림길 제안 절대 금지.** 오늘 함께한 걸 따뜻하게 되짚고 ${child}를 폭 안아주듯 뭉클·포근하게 닫아.\n` +
+        `· choices 2개 = 따뜻한 닫기("🌈 또 놀자!"·"👋 잘 가!").`;
       break;
     }
     case "action":
     default: {
       if (questionNumber === 1) {
         body =
-          `\n· [도입 비트] 지금은 첫 인사야. "안녕 ${child}아! 나는 ${hero}야!"처럼 반갑게 인사하고 첫 배경(${background})을 1인칭으로 소개해.\n` +
-          `· ❌ "어느 날, ~였어" 옛날이야기식 서술 금지. choices 2개 = 지금 뭘 하고 놀지 장면 행동 2개.`;
+          `\n· [도입 · 반가움/환영] 첫 인사야! "안녕 ${child}아! 나는 ${hero}야!" 반갑게 인사하고 첫 배경(${background})을 1인칭으로 생생히 소개(반짝반짝·살랑살랑 의성어).\n` +
+          `· ❌ "어느 날, ~였어" 옛날이야기 금지. choices 2개 = 지금 뭘 하고 놀지 신난 행동 2개.`;
+      } else if (beat.beat === "해소") {
+        // [Phase 1b] post-climax: 목표는 이미 Q8에서 이룸 — 다시 쫓지 말 것(되감김 버그 방지).
+        body =
+          `\n· [해소 · 여운/뿌듯] **목표는 이미 이뤘어 — 다시 찾거나 다시 하려 들지 마!** 성취 뒤의 포근한 여운·뿌듯함을 ${state.helper ? `'${state.helper}'와 함께 ` : ""}그려.\n` +
+          `· choices 2개 = 여운을 즐기는 따뜻한 행동 2개(같이 쉬기·기념 등). display = 뿌듯한 감탄사.`;
       } else {
         body =
-          `\n· [장면 비트] 이야기를 한 걸음 전진시켜. 새 장면·사건으로 나아가되 ${state.goal ? `목표 "${state.goal}"를 향하게. ` : ""}choices 2개 = 지금 상황에서 할 수 있는 장면 행동 2개.`;
+          `\n· [${beat.beat} · 모험/신남] 이야기를 한 걸음 신나게 전진시켜. ${state.goal ? `목표 "${state.goal}"를 향해. ` : ""}콩닥콩닥 두근거리게. choices 2개 = 지금 할 수 있는 신난 행동 2개.`;
       }
       break;
     }

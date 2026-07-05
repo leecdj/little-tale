@@ -47,6 +47,7 @@ export {
 export {
   buildCompanionSystemBase,
   buildCompanionTurnGuide,
+  renderCompanionRecent,
 } from "./companionQuestion.ts";
 
 // Summary and title generation prompts
