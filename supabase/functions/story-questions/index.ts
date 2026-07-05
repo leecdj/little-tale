@@ -85,6 +85,7 @@ serve(async (req) => {
       storyTheme,
       storyLevel,
       childName,
+      variationSeed,
     } = parsedBody.data;
 
     const totalQ =
@@ -200,10 +201,15 @@ serve(async (req) => {
           return buildCompanionGuide({ level: storyLevel, phase, index, childName: childName ?? "", isLastQuestion }) + "\n\n";
         })()
       : "";
+    // [변주시드] 게임 상태를 한 번만 파생 — turnGuide 조립(아래 IIFE, 선언 즉시 실행)과
+    //   Q1 배경 verbatim 검증이 같은 배경을 봄. ⚠️ baseUserContent보다 반드시 먼저 선언(TDZ).
+    const companionState = companionNative
+      ? deriveGameState(previousAnswers, storyTheme || "adventure", variationSeed ?? 0)
+      : null;
     const baseUserContent = companionNative
       ? (() => {
           // 선택-기반 게임(커밋 C): 비트 스케줄 + 팔레트 + 파생 상태(goal/helper/background)를 주입.
-          const gameState = deriveGameState(previousAnswers, storyTheme || "adventure");
+          const gameState = companionState!;
           const turnGuide = buildCompanionTurnGuide({
             questionNumber: currentQuestionNumber,
             heroName: memChar.name ?? "주인공",
@@ -213,6 +219,8 @@ serve(async (req) => {
             isLastQuestion,
             // [P9] 이전 답 전체 — 재탕 금지+콜백 (recent 4턴 창 밖 회귀 방지, judge Q9 실측).
             allChoices: previousAnswers.map((a) => String(a?.answer ?? "")),
+            // [변주시드] goal/helper 후보 로테이션 (배경은 gameState가 반영).
+            variationSeed: variationSeed ?? 0,
           });
           // [Phase 1a] companion 전용 렌더러 — 캐릭터 자기 직전 say까지 포함(상태-기억상실 방지).
           //   공유 renderRecentAnswersForPrompt는 non-companion(OFF/Strong)용으로 그대로 둠(byte-동일).
@@ -345,6 +353,9 @@ serve(async (req) => {
           requireActionValues: !companionVerbatimOptions,
           // [S3] helper 비트: 카드의 두 후보(구체 명사)가 장면에 먼저 등장해야 함.
           requireChoiceReferentsInSay: beatFor(currentQuestionNumber).src === "helper",
+          // [변주시드] Q1: 배경명 verbatim — 역파생(상태·mustInclude)이 이 리터럴에 의존.
+          requireBackgroundInSay:
+            currentQuestionNumber === 1 ? companionState?.background : undefined,
         });
 
         if (validation.valid) {

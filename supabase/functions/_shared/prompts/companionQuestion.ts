@@ -105,6 +105,13 @@ function hintOptions(map: Record<string, string>, theme: string): string[] {
   return line.split("·").map((s) => s.trim());
 }
 
+/** [변주시드] 4개 후보 중 시드 기반 연속 2개 (wrap) — 재플레이마다 다른 목표/조력자 조합. */
+function rotatedPair(list: string[], seed: number): [string, string] {
+  const n = list.length;
+  const s = ((Math.trunc(seed) % n) + n) % n;
+  return [list[s], list[(s + 1) % n]];
+}
+
 /**
  * 비트별 verbatim value 계약 옵션 — goal/helper 비트에서 validateCompanionOutput에 전달.
  * 프롬프트 지시(hintOptions)와 검증이 **같은 목록**을 보게 단일화 (드리프트 방지).
@@ -165,8 +172,10 @@ export function buildCompanionTurnGuide(input: {
    * 미전달 시 블록 미렌더(기존 호출 무해).
    */
   allChoices?: string[];
+  /** [변주시드] 0-3 — goal/helper 후보 로테이션 (시작 배경은 deriveGameState가 처리). 미전달 = 0. */
+  variationSeed?: number;
 }): string {
-  const { questionNumber, heroName, childName, theme, state, isLastQuestion, allChoices } = input;
+  const { questionNumber, heroName, childName, theme, state, isLastQuestion, allChoices, variationSeed } = input;
   const hero = (heroName || "주인공").trim();
   const child = (childName || "친구").trim();
 
@@ -211,7 +220,7 @@ export function buildCompanionTurnGuide(input: {
   let body = "";
   switch (beat.src) {
     case "goal": {
-      const opts = hintOptions(GOAL_HINT, theme);
+      const opts = rotatedPair(hintOptions(GOAL_HINT, theme), variationSeed ?? 0);
       body =
         `\n· [계기 · 신남/발견] 저기서 뭔가 반짝! 두근두근 신나게 발견하는 순간이야. "우와, ${child}아! 저기 봐!" 하며 눈을 반짝여. ${child}가 이 모험의 목표를 고르게 해.\n` +
         `· **choices 2개의 value는 아래 목표 중 2개를 원문 그대로(verbatim/정확히)** — 살짝도 바꾸지 마(상태 추적 매칭).\n` +
@@ -221,7 +230,7 @@ export function buildCompanionTurnGuide(input: {
       break;
     }
     case "helper": {
-      const opts = hintOptions(HELPER_HINT, theme);
+      const opts = rotatedPair(hintOptions(HELPER_HINT, theme), variationSeed ?? 0);
       body =
         `\n· [조력자 · 만남/설렘] 누군가 반갑게 나타났어! 콩닥콩닥 설레게 소개해. ${child}가 함께할 친구를 고르게 해.\n` +
         `  조력자 후보: ${opts.join(" · ")}\n` +
@@ -262,7 +271,7 @@ export function buildCompanionTurnGuide(input: {
     default: {
       if (questionNumber === 1) {
         body =
-          `\n· [도입 · 반가움/환영] 첫 인사야! "안녕 ${child}아! 나는 ${hero}야!" 반갑게 인사하고 첫 배경(${background})을 1인칭으로 생생히 소개(반짝반짝·살랑살랑 의성어).\n` +
+          `\n· [도입 · 반가움/환영] 첫 인사야! "안녕 ${child}아! 나는 ${hero}야!" 반갑게 인사하고 첫 배경을 소개해 — **배경 이름 '${background}'을 이름 그대로 한 번 말하면서** 1인칭으로 생생히(반짝반짝·살랑살랑 의성어). 상태 추적이 이 이름에 의존해.\n` +
           `· ❌ "어느 날, ~였어" 옛날이야기 금지. choices 2개 = 지금 뭘 하고 놀지 신난 행동 2개.`;
       } else if (beat.beat === "일상") {
         // [Phase 2 잔여] Q2 일상: 호기심/두근 + 유형4(직관투표) 톤 — 비트x감정 차트의 마지막 미구현 행.

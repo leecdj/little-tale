@@ -14,6 +14,8 @@ export interface SavedStory {
   savedAt: number;
   /** 시각앵커 storyBible (selectedImageUrl 포함) — 이어하기 복원 시 초상 재생성 방지용 */
   storyBible?: Record<string, unknown>;
+  /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션). 이어하기 복원용. */
+  variationSeed?: number;
 }
 
 const STORAGE_KEY = 'magicmo_saved_stories';

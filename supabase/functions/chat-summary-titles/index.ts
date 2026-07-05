@@ -52,7 +52,7 @@ serve(async (req) => {
       return responseFromZodError(parsedBody.error);
     }
 
-    const { theme, bookLanguage, character, allAnswers, storyLevel } = parsedBody.data;
+    const { theme, bookLanguage, character, allAnswers, storyLevel, variationSeed } = parsedBody.data;
     const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
       ? (raw as Record<string, unknown>).childName as string
       : undefined;
@@ -92,8 +92,9 @@ serve(async (req) => {
     // D10 — companion 팔레트 mustInclude 주입 (story-questions와 동일 조건: COMPANION_CHAT && sprout).
     // non-companion(flag OFF 또는 strong): override=undefined → analyzeStoryAnswers 기존 추출 byte-동일.
     const companionNative = isCompanionChatEnabled() && storyLevel === "sprout";
+    // [변주시드] 1차 = Q1 질문 역파생(대화가 진실), 2차 백업 = 클라이언트 시드 (reviewer 지적 해소).
     const mustIncludeOverride: string[] | undefined = companionNative
-      ? deriveInjectedMustInclude(allAnswers, (theme as string) || "adventure")
+      ? deriveInjectedMustInclude(allAnswers, (theme as string) || "adventure", variationSeed ?? 0)
       : undefined;
     if (companionNative) {
       console.log("[D10] companionNative=true → mustIncludeOverride:", JSON.stringify(mustIncludeOverride));
