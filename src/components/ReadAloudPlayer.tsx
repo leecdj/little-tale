@@ -2,6 +2,8 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { Play, Pause } from "lucide-react";
 import type { Persona } from "@/lib/voicePersonas";
 import { useToast } from "@/hooks/use-toast";
+import { Button, type ButtonProps } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type Pg = { number: number; content: string };
 
@@ -32,11 +34,17 @@ export function ReadAloudPlayer({
   pages,
   persona,
   onPageChange,
+  variant = "outline",
+  size = "lg",
+  className,
 }: {
   storyId: string;
   pages: Pg[];
   persona: Persona;
   onPageChange?: (pageNumber: number) => void;
+  variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
+  className?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [idx, setIdx] = useState(0);
@@ -110,18 +118,22 @@ export function ReadAloudPlayer({
     void playAt(idxRef.current);
   }, [playAt]);
 
+  const label = loading ? "준비 중…" : playing ? "일시정지" : "들어보기";
+
   return (
-    <div className="flex items-center justify-center">
+    <>
       <audio ref={audioRef} preload="none" />
-      <button
+      <Button
         type="button"
+        variant={variant}
+        size={size}
         onClick={toggle}
         disabled={loading}
-        className="inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground px-5 py-2.5 text-sm font-serif disabled:opacity-60"
+        className={cn("w-full font-display font-extrabold", className)}
       >
-        {playing ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-        {loading ? "준비 중…" : playing ? "일시정지" : "읽어주기"}
-      </button>
-    </div>
+        {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+        {label}
+      </Button>
+    </>
   );
 }

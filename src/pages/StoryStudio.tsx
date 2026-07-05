@@ -114,6 +114,7 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
   return {
     id: 'custom' as BuiltInCharacterId,
     name: character.name,
+    authorName: character.authorName,
     description: `${typeDescriptions[character.type]} 친구`,
     color: 'from-primary to-secondary',
     emoji: '✨',
@@ -934,6 +935,7 @@ const StoryStudio = () => {
         });
       });
       setHasShownPreviewSample(true);
+      sessionStorage.setItem("previewCoverImageUrl", result.imageUrl);
       patchMessageById(messageId, {
         previewPhase: "done",
         previewProgress: 100,
@@ -1459,9 +1461,13 @@ const StoryStudio = () => {
   };
 
   const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
+  const isPreviewGenerating = messages.some(
+    (m) => m.block === "preview-offer" && m.previewPhase === "generating",
+  );
   /** 질문 1~N(마지막 포함) 동안 힌트·직접입력 공존. 요약/제목 단계·결제 모달에서는 숨김 */
   const showBranchHintBulb =
     !isLoading &&
+    !isPreviewGenerating &&
     !showTitleSelection &&
     currentQuestion <= totalQuestions;
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1660,7 +1666,11 @@ const StoryStudio = () => {
                     visualAnchorBible: visualAnchorBibleRef.current ?? null,
                   }));
                   if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({
+                      id: character.id,
+                      name: character.name,
+                      authorName: customCharacter?.authorName?.trim() || character.authorName,
+                    }));
                   }
                   sessionStorage.removeItem('generatedStorybook'); // PreviewStory가 생성하도록(로드 X)
                   if (dbStoryIdRef.current) sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
@@ -1723,7 +1733,11 @@ const StoryStudio = () => {
                     visualAnchorBible: visualAnchorBibleRef.current ?? null,
                   }));
                   if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({
+                      id: character.id,
+                      name: character.name,
+                      authorName: customCharacter?.authorName?.trim() || character.authorName,
+                    }));
                   }
 
                   // Phase 2: DB에 완성 표시 (status=completed + 텍스트 페이지). 이미지/cover는 PreviewStory 단계라 범위 외(null).
@@ -1955,11 +1969,7 @@ const StoryStudio = () => {
                         }
                       />
                     </div>
-                  ) : (
-                    <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-                      선택지를 불러오지 못했어요. 잠시 후 전구를 다시 눌러보세요.
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               )}
               <div className="flex gap-2 items-end">
