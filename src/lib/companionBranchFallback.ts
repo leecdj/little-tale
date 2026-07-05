@@ -13,8 +13,8 @@
  */
 import type { ChoiceOption } from "./choiceOptions.ts";
 
-/** BEATS_SPROUT(q1-10)의 src 미러 — 백본 단일소스는 backend companionBeats.ts */
-const BEAT_SRC = [
+/** BEATS_SPROUT(q1-10)의 src 미러 — 백본 단일소스는 backend companionBeats.ts (sync 테스트가 drift 가드) */
+export const BEAT_SRC = [
   "action", // q1 도입
   "action", // q2 일상
   "goal", // q3 계기
