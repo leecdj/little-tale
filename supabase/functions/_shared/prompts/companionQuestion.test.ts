@@ -79,6 +79,21 @@ test("system base: display=이모지 UI용 / value=순수 텍스트 명시", () 
   assert.match(s, /순수 텍스트|book-gen|이모지 없/, "value 순수 텍스트 언급");
 });
 
+// ── P2: 첫 버블 = 선택의 인과 결과 + 감정 (judge: choice→consequence 단절 해소) ──
+
+test("system base: 첫 버블 = 인과 신호어로 선택 결과 서술 + 감정 (감정만 금지)", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/하니까|그러자/.test(s), "인과 신호어('~하니까/그러자') 지시 없음");
+  assert.match(s, /결과/, "선택의 '결과' 서술 지시 없음");
+});
+
+// ── P8: choices = 마지막 질문에 대한 두 대답 (질문↔카드 결합 — story-hints ★계약 포팅) ──
+
+test("system base: choices는 마지막 질문에 대한 서로 다른 두 대답이어야 함을 명시", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/질문에 대한.*대답|질문.*두 대답/.test(s), "질문↔choices 결합 규칙 없음");
+});
+
 test("system base: 설렘형 긴장 (공포 0)", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.ok(/조마조마|두근|될까 말까|설렘/.test(s), "설렘형 긴장");
