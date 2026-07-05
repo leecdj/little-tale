@@ -1,5 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { ProgressStars } from "@/components/ui/ProgressStars";
+import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
+import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, CheckCircle2, Plus, FileText, Lock, BookOpen, RefreshCw } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
@@ -42,9 +45,9 @@ import type { Json } from "@/integrations/supabase/types";
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
 const PAGE_SHELL =
-  "h-full relative overflow-hidden rounded-lg border border-black/[0.06] dark:border-white/[0.08] " +
-  "bg-gradient-to-br from-amber-50 via-white to-amber-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 " +
-  "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
+  "h-full relative overflow-hidden rounded-lg border border-border/60 " +
+  "bg-paper text-ink " +
+  "shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_24px_-6px_rgba(0,0,0,0.08),0_12px_32px_-8px_rgba(0,0,0,0.12)]";
 
 /** 왼쪽 페이지 — 3:4 삽화가 세로 페이지를 꽉 채움 (object-cover, 프레임=이미지 비율이라 크롭 0·edge 통일) */
 const ImagePage = forwardRef<HTMLDivElement, {
@@ -54,7 +57,7 @@ const ImagePage = forwardRef<HTMLDivElement, {
 }>(({ page, isLocked, onRetry }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL} flex items-center justify-center overflow-hidden`}>
-      <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
+      <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-peach/30 to-transparent pointer-events-none" />
       {/* 페이지를 꽉 채움 — 3:4 이미지를 페이지 비율로 object-cover (상/하단 약간 크롭) */}
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
@@ -74,18 +77,26 @@ const ImagePage = forwardRef<HTMLDivElement, {
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/70 px-4 text-center">
-            <p className="text-3xl font-serif" aria-hidden>🎨</p>
-            <p className="text-sm font-serif leading-snug">그림이 잠깐<br />쉬어가고 있어요</p>
+          <div className="w-full h-full p-4 sm:p-6 flex flex-col items-center justify-center gap-3 text-center">
+            <IllustrationPlaceholder
+              label={`${page.number}장`}
+              sceneColor="mint"
+              className="w-full max-w-[14rem] shrink-0"
+            />
+            <p className="text-sm font-serif text-muted-foreground leading-snug break-keep">
+              그림이 잠깐 쉬어가고 있어요
+            </p>
             {onRetry && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={onRetry}
-                className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary px-3.5 py-1.5 text-xs font-serif transition-colors"
+                className="rounded-full font-serif"
               >
-                <RefreshCw className="w-3.5 h-3.5" aria-hidden />
+                <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
                 다시 그리기
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -106,7 +117,7 @@ const TextPage = forwardRef<HTMLDivElement, {
 }>(({ page, totalPages, isLocked }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL} flex flex-col`}>
-      <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-gradient-to-l from-amber-200/35 to-transparent dark:from-gray-600/25 pointer-events-none" />
+      <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-gradient-to-l from-peach/30 to-transparent pointer-events-none" />
       <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto">
         {isLocked ? (
           <div className="flex flex-col items-center gap-3 text-center">
@@ -119,7 +130,7 @@ const TextPage = forwardRef<HTMLDivElement, {
             </p>
           </div>
         ) : (
-          <p className="text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep">
+          <p className="text-[22px] sm:text-[25px] leading-[1.85] text-ink/90 font-serif text-center break-keep">
             {page.content}
           </p>
         )}
@@ -151,11 +162,11 @@ const FairyWaiting = ({ childName, phase }: { childName?: string; phase: "foregr
   }
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" aria-live="polite" role="status">
-      <div className="text-6xl animate-bounce" aria-hidden>🧚</div>
-      <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
-        <div className="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-primary to-peach" />
+      <Mascot size={56} />
+      <div className="h-2 w-48 overflow-hidden rounded-full bg-muted/50">
+        <div className="h-full w-full bg-gradient-to-r from-primary via-peach to-primary bg-[length:200%_100%] animate-shim" />
       </div>
-      <p className="text-base font-semibold text-foreground break-keep">
+      <p className="text-base font-semibold text-foreground break-keep animate-twinkle">
         요정이 {who}의 동화책을 쓰고 있어요…
       </p>
       <p className="text-sm text-muted-foreground break-keep">
@@ -216,10 +227,10 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string }>(
   ({ title, author }, ref) => (
     <div ref={ref} className="book-page h-full" data-density="hard">
       <div
-        className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative rounded-lg border border-black/[0.06] dark:border-white/[0.08]
-        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)]"
+        className="h-full flex flex-col items-center justify-center bg-paper p-6 sm:p-10 relative rounded-lg border border-border/60
+        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.1),0_14px_36px_-10px_rgba(0,0,0,0.14)]"
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent rounded-lg" />
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/8 via-transparent to-peach/10 rounded-lg pointer-events-none" />
         <div className="relative text-center space-y-5 sm:space-y-7 px-2">
           <div className="text-5xl sm:text-6xl">📖</div>
           <h2 className="text-xl sm:text-3xl md:text-4xl font-bold text-foreground font-serif leading-snug">
@@ -239,8 +250,8 @@ const BackCover = forwardRef<HTMLDivElement, { title: string }>(
   ({ title }, ref) => (
     <div ref={ref} className="book-page h-full" data-density="hard">
       <div
-        className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-mint/20 via-sky/20 to-lilac/20 p-6 sm:p-10 rounded-lg border border-black/[0.06] dark:border-white/[0.08]
-        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)]"
+        className="h-full flex flex-col items-center justify-center bg-paper p-6 sm:p-10 rounded-lg border border-border/60
+        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.1),0_14px_36px_-10px_rgba(0,0,0,0.14)]"
       >
         <div className="text-center space-y-5">
           <div className="text-4xl sm:text-5xl">✨</div>
@@ -742,6 +753,12 @@ const PreviewStory = () => {
   // Total pages = cover + story pages + back cover
   // 펼침 구조: 스토리 페이지당 그림+글 2장 + 표지 + 뒷표지
   const totalBookPages = storyPages.length * 2 + 2;
+  const progressStarCurrent =
+    currentPage === 0
+      ? 1
+      : currentPage >= totalBookPages - 1
+        ? storyPages.length
+        : Math.ceil(currentPage / 2);
 
   const [hasPaidDigital, setHasPaidDigital] = useState(
     () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
@@ -1043,32 +1060,41 @@ const PreviewStory = () => {
             </div>
 
             {/* Navigation Controls */}
-            <div className="flex items-center gap-4 mt-6">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={goToPrev}
-                disabled={currentPage === 0}
-                className="h-10 w-10 rounded-full"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </Button>
-              <p className="text-sm text-muted-foreground font-serif min-w-[100px] text-center">
-                {currentPage === 0
-                  ? "표지"
-                  : currentPage >= totalBookPages - 1
-                  ? "뒷표지"
-                  : `${Math.ceil(currentPage / 2)} / ${storyPages.length} 페이지`}
-              </p>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={goToNext}
-                disabled={currentPage >= totalBookPages - 1}
-                className="h-10 w-10 rounded-full"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </Button>
+            <div className="flex flex-col items-center gap-2 mt-6">
+              {storyPages.length > 0 && (
+                <ProgressStars
+                  total={storyPages.length}
+                  current={progressStarCurrent}
+                  className="hidden sm:flex"
+                />
+              )}
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={goToPrev}
+                  disabled={currentPage === 0}
+                  className="h-10 w-10 rounded-full"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
+                <p className="text-sm text-muted-foreground font-serif min-w-[100px] text-center">
+                  {currentPage === 0
+                    ? "표지"
+                    : currentPage >= totalBookPages - 1
+                    ? "뒷표지"
+                    : `${Math.ceil(currentPage / 2)} / ${storyPages.length} 페이지`}
+                </p>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={goToNext}
+                  disabled={currentPage >= totalBookPages - 1}
+                  className="h-10 w-10 rounded-full"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </Button>
+              </div>
             </div>
 
             {/* 삽화 배치 진행 (최대 3병렬 · 재시도 포함) */}

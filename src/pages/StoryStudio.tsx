@@ -1459,9 +1459,13 @@ const StoryStudio = () => {
   };
 
   const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
+  const isPreviewGenerating = messages.some(
+    (m) => m.block === "preview-offer" && m.previewPhase === "generating",
+  );
   /** 질문 1~N(마지막 포함) 동안 힌트·직접입력 공존. 요약/제목 단계·결제 모달에서는 숨김 */
   const showBranchHintBulb =
     !isLoading &&
+    !isPreviewGenerating &&
     !showTitleSelection &&
     currentQuestion <= totalQuestions;
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1955,11 +1959,7 @@ const StoryStudio = () => {
                         }
                       />
                     </div>
-                  ) : (
-                    <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-                      선택지를 불러오지 못했어요. 잠시 후 전구를 다시 눌러보세요.
-                    </div>
-                  )}
+                  ) : null}
                 </div>
               )}
               <div className="flex gap-2 items-end">
