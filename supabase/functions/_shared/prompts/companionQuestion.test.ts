@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompanionSystemBase, buildCompanionTurnGuide, themeAnchor, renderCompanionRecent } from "./companionQuestion.ts";
+import { buildCompanionSystemBase, buildCompanionTurnGuide, themeAnchor, renderCompanionRecent, verbatimValueOptionsForBeat } from "./companionQuestion.ts";
 import { deriveGameState } from "./companionGameState.ts";
 
 // ── renderCompanionRecent (Phase 1a: 상태-기억상실 방지) ──────────────────────
@@ -125,6 +125,23 @@ test("turn guide: Q1(도입 action)은 인사·소개, 옛날이야기 서술 �
   const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "별이", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.match(g, /안녕|인사|소개/, "첫인사");
   assert.match(g, /어느 날|옛날이야기/, "옛날이야기 서술 금지 명시");
+});
+
+// ── verbatimValueOptionsForBeat: goal/helper 비트 verbatim 계약 옵션 ───────────
+
+test("verbatimValueOptionsForBeat: Q3(goal)→GOAL_HINT, Q4(helper)→HELPER_HINT, 그 외→undefined", () => {
+  const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
+  const helpers = HELPER_HINT.magic.split("·").map((s) => s.trim());
+  assert.deepEqual(verbatimValueOptionsForBeat(3, "adventure"), goals);
+  assert.deepEqual(verbatimValueOptionsForBeat(4, "magic"), helpers);
+  assert.equal(verbatimValueOptionsForBeat(1, "adventure"), undefined);
+  assert.equal(verbatimValueOptionsForBeat(5, "adventure"), undefined); // challenge는 자유 대안 허용
+  assert.equal(verbatimValueOptionsForBeat(10, "adventure"), undefined);
+});
+
+test("verbatimValueOptionsForBeat: 알 수 없는 테마 → adventure 폴백", () => {
+  const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
+  assert.deepEqual(verbatimValueOptionsForBeat(3, "no-such-theme"), goals);
 });
 
 // ── Q2(일상): 호기심/두근 flavor + 유형4(직관투표) 톤 (차트 감정층 잔여 구현) ──

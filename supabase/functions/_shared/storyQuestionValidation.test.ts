@@ -122,6 +122,59 @@ test("validateCompanionOutput: choices 1개면 invalid", () => {
   assert.ok(r.issues.some((i) => i.includes("choices")), "choices 관련 issue 없음");
 });
 
+// ── verbatim value 계약 (goal/helper 비트: 팔레트 원문 강제 — 상태추적 매칭 보호) ──
+
+test("validateCompanionOutput: verbatimValueOptions 있을 때 옵션 밖 value → invalid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 저기 반짝!", "지은아, 뭐부터 해볼까?"],
+    [{ display: "💎 보물이다!", value: "보물 찾으러 가기" }, { display: "🐾 구출!", value: "아기 동물 구출" }],
+    "루비",
+    { verbatimValueOptions: ["보물 찾기", "아기 동물 구출", "언덕 정복", "비밀 지도 완성"] },
+  );
+  assert.ok(!r.valid, "옵션 밖 value('보물 찾으러 가기') → invalid여야 함");
+  assert.ok(r.issues.some((i) => i.includes("원문")), "verbatim(원문) 관련 issue 없음");
+});
+
+test("validateCompanionOutput: verbatimValueOptions 원문 2개 + 서로 다름 → valid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 저기 반짝!", "지은아, 뭘 해볼까?"],
+    [{ display: "💎 보물이다!", value: "보물 찾기" }, { display: "🐾 발자국!", value: "아기 동물 구출" }],
+    "루비",
+    { verbatimValueOptions: ["보물 찾기", "아기 동물 구출", "언덕 정복", "비밀 지도 완성"] },
+  );
+  assert.ok(r.valid, `valid여야 하는데: ${r.issues.join(", ")}`);
+});
+
+test("validateCompanionOutput: verbatimValueOptions 있을 때 같은 옵션 중복 → invalid", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 저기 반짝!", "지은아, 뭘 해볼까?"],
+    [{ display: "💎 보물!", value: "보물 찾기" }, { display: "✨ 보물이다!", value: "보물 찾기" }],
+    "루비",
+    { verbatimValueOptions: ["보물 찾기", "아기 동물 구출"] },
+  );
+  assert.ok(!r.valid, "중복 value → invalid여야 함");
+  assert.ok(r.issues.some((i) => i.includes("서로 달라야")), "중복 관련 issue 없음");
+});
+
+test("validateCompanionOutput: verbatimValueOptions value 앞뒤 공백은 허용(trim 매칭)", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 저기 반짝!", "지은아, 뭘 해볼까?"],
+    [{ display: "💎 보물!", value: " 보물 찾기 " }, { display: "🐾 구출!", value: "아기 동물 구출" }],
+    "루비",
+    { verbatimValueOptions: ["보물 찾기", "아기 동물 구출"] },
+  );
+  assert.ok(r.valid, `trim 매칭이어야 하는데: ${r.issues.join(", ")}`);
+});
+
+test("validateCompanionOutput: verbatimValueOptions 미전달 → 기존 동작(자유 value 허용)", () => {
+  const r = validateCompanionOutput(
+    ["지은아, 강이 나왔어!", "지은아, 어떻게 건너볼까?"],
+    [{ display: "🛶 보트", value: "보트 타기" }, { display: "🪢 밧줄", value: "밧줄 던져 건너기" }],
+    "루비",
+  );
+  assert.ok(r.valid, `기존 동작 보존: ${r.issues.join(", ")}`);
+});
+
 test("validateCompanionOutput: 정상(2버블+질문+2choices) → valid", () => {
   const r = validateCompanionOutput(
     ["지은아, 앞에 강이 나왔어!", "지은아, 어떻게 건너볼까?"],

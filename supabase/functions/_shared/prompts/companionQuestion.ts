@@ -103,6 +103,21 @@ function hintOptions(map: Record<string, string>, theme: string): string[] {
   return line.split("·").map((s) => s.trim());
 }
 
+/**
+ * 비트별 verbatim value 계약 옵션 — goal/helper 비트에서 validateCompanionOutput에 전달.
+ * 프롬프트 지시(hintOptions)와 검증이 **같은 목록**을 보게 단일화 (드리프트 방지).
+ * goal/helper 외 비트는 자유 value → undefined.
+ */
+export function verbatimValueOptionsForBeat(
+  questionNumber: number,
+  theme: string,
+): string[] | undefined {
+  const src = beatFor(questionNumber).src;
+  if (src === "goal") return hintOptions(GOAL_HINT, theme);
+  if (src === "helper") return hintOptions(HELPER_HINT, theme);
+  return undefined;
+}
+
 // ── companion 전용 recent 렌더러 (상태-기억상실 방지) ─────────────────────────
 
 /**

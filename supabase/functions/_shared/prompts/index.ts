@@ -48,6 +48,7 @@ export {
   buildCompanionSystemBase,
   buildCompanionTurnGuide,
   renderCompanionRecent,
+  verbatimValueOptionsForBeat,
 } from "./companionQuestion.ts";
 
 // Summary and title generation prompts
