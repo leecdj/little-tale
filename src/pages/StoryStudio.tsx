@@ -114,6 +114,7 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
   return {
     id: 'custom' as BuiltInCharacterId,
     name: character.name,
+    authorName: character.authorName,
     description: `${typeDescriptions[character.type]} 친구`,
     color: 'from-primary to-secondary',
     emoji: '✨',
@@ -934,6 +935,7 @@ const StoryStudio = () => {
         });
       });
       setHasShownPreviewSample(true);
+      sessionStorage.setItem("previewCoverImageUrl", result.imageUrl);
       patchMessageById(messageId, {
         previewPhase: "done",
         previewProgress: 100,
@@ -1664,7 +1666,11 @@ const StoryStudio = () => {
                     visualAnchorBible: visualAnchorBibleRef.current ?? null,
                   }));
                   if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({
+                      id: character.id,
+                      name: character.name,
+                      authorName: customCharacter?.authorName?.trim() || character.authorName,
+                    }));
                   }
                   sessionStorage.removeItem('generatedStorybook'); // PreviewStory가 생성하도록(로드 X)
                   if (dbStoryIdRef.current) sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
@@ -1727,7 +1733,11 @@ const StoryStudio = () => {
                     visualAnchorBible: visualAnchorBibleRef.current ?? null,
                   }));
                   if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({ id: character.id, name: character.name, authorName: character.authorName }));
+                    sessionStorage.setItem('selectedCharacter', JSON.stringify({
+                      id: character.id,
+                      name: character.name,
+                      authorName: customCharacter?.authorName?.trim() || character.authorName,
+                    }));
                   }
 
                   // Phase 2: DB에 완성 표시 (status=completed + 텍스트 페이지). 이미지/cover는 PreviewStory 단계라 범위 외(null).

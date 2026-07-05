@@ -64,7 +64,7 @@ export const PreviewOfferBubble = ({
 
         {phase === "done" && previewImageUrl && (
           <div className="mt-4 space-y-3">
-            <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[4/3]">
+            <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[3/4] max-w-[14rem] mx-auto">
               <img
                 src={previewImageUrl}
                 alt="이야기 미리보기 삽화"
