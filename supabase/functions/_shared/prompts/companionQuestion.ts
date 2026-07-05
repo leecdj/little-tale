@@ -246,7 +246,7 @@ export function buildCompanionTurnGuide(input: {
     case "climax": {
       body =
         `\n· [절정 · 성취/벅참] ${state.goal ? `드디어 "${state.goal}"를 ` : "드디어 목표를 "}이뤄냈어!! 심장이 콩닥콩닥, 벅찬 기쁨을 터뜨려. "우리가 해냈어, ${child}아!!"\n` +
-        `· 축하에 **같이 외치는 순간** 하나 포함("하나, 둘, 셋 — 우리가 해냈다!" 처럼). choices 2개 = 함께 기뻐하는 축하 방식 2개(춤·만세 등). display = 신난 감탄사.`;
+        `· 축하에 **같이 외치는 순간** 하나 포함("하나, 둘, 셋 — 우리가 해냈다!" 처럼). choices 2개 = 함께 기뻐하는 축하 행동 2개(예: "신나게 춤추기"·"만세 부르기"). display = 신난 감탄사.`;
       break;
     }
     case "close": {
@@ -272,7 +272,7 @@ export function buildCompanionTurnGuide(input: {
         body =
           `\n· [해소 · 여운/뿌듯] **목표는 이미 이뤘어 — 다시 찾거나 다시 하려 들지 마!** 성취 뒤의 포근한 여운·뿌듯함을 ${state.helper ? `'${state.helper}'와 함께 ` : ""}그려.\n` +
           `· 질문 = 여운 속 행동을 묻기("우리 어디서 쉬어갈까?"). ❌ "이제 뭐 할까?" 같은 **빈 질문 금지**.\n` +
-          `· choices 2개 = 여운을 즐기는 따뜻한 행동 2개(같이 쉬기·기념 등). display = 뿌듯한 감탄사.`;
+          `· choices 2개 = 여운을 즐기는 따뜻한 행동 2개(예: "같이 앉아 쉬기"·"모험 기념하기"). display = 뿌듯한 감탄사.`;
       } else {
         body =
           `\n· [${beat.beat} · 모험/신남] 이야기를 한 걸음 신나게 전진시켜. ${state.goal ? `목표 "${state.goal}"를 향해. ` : ""}콩닥콩닥 두근거리게. choices 2개 = 지금 할 수 있는 신난 행동 2개.`;

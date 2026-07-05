@@ -495,13 +495,19 @@ export function validateCompanionOutput(
     }
   }
 
-  // ── 2c. [R4] value 완결 행동구 계약 (명사 단독 금지 — "손전등" 사고) ──
+  // ── 2c. [R4] value 완결 행동구 계약 (명사 단독/명사구 금지 — "손전등" 사고) ──
+  // 휴리스틱 1차 방어: ①2어절 이상 ②행동 어미(기/자/해/줘)로 끝나는 토큰 ≥1개.
+  // 완전한 문법 판정은 불가(프록시 성격) — 진짜 계약은 static base의 "질문에 대답되는 완결 행동구".
+  // 검증 실패는 retry 재작성 유도용, fail-open 유지.
   if (opts?.requireActionValues && choices.length === 2) {
     for (let i = 0; i < choices.length; i++) {
       const v = (choices[i].value ?? "").trim();
-      if (v && v.split(/\s+/).length < 2) {
+      if (!v) continue;
+      const tokens = v.split(/\s+/);
+      const hasActionEnding = tokens.some((t) => /(기|자|해|줘)$/u.test(t));
+      if (tokens.length < 2 || !hasActionEnding) {
         issues.push(
-          `choices[${i}].value "${v}"는 명사 단독 — 질문에 그대로 대답이 되는 완결 행동구(2어절 이상)로 (예: "손전등 불빛으로 놀래키기")`,
+          `choices[${i}].value "${v}"는 완결 행동구가 아님 — 질문에 그대로 대답이 되는 행동구(2어절+, 행동 어미)로 (예: "손전등 불빛으로 놀래키기")`,
         );
       }
     }

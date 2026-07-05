@@ -415,6 +415,27 @@ test("turn guide: 선택된 goal이 상태로 주입됨 (이후 비트에 유지
 
 // ── length budget (turn) ──────────────────────────────────────────────────────
 
+test("length budget: worst-case(Q8 위기해소노트 + pastChoices 7개 20자캡 + 긴 상태) < 1000자", () => {
+  const longAns = (s: string) => s.padEnd(25, "가"); // 20자 클립 대상
+  const answers = [
+    { question: "q1", answer: longAns("숲속을 신나게 탐험하기") },
+    { question: "q2", answer: longAns("반짝이는 곳 살펴보기") },
+    { question: "q3", answer: "비밀 지도 완성" }, // 가장 긴 goal 옵션
+    { question: "q4", answer: "모험가 친구" },
+    { question: "q5", answer: longAns("밧줄을 던져 끌어당기기") },
+    { question: "q6", answer: longAns("씩씩하게 앞으로 가보기") },
+    { question: "q7", answer: longAns("엉덩이 춤으로 웃기기") },
+  ];
+  for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    const g = buildCompanionTurnGuide({
+      questionNumber: 8, heroName: "루비루비", childName: "민준민준", theme,
+      state: stateFor(answers, theme), isLastQuestion: false,
+      allChoices: answers.map((a) => a.answer),
+    });
+    assert.ok(g.length < 1000, `${theme} Q8 worst-case ${g.length}자 (한도 1000)`);
+  }
+});
+
 test("length budget: turn guide < 1000자", () => {
   const g = buildCompanionTurnGuide({ questionNumber: 5, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }, { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" }], "adventure"), isLastQuestion: false });
   assert.ok(g.length < 1000, `turn ${g.length}자`);

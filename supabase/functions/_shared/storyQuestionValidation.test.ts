@@ -212,6 +212,16 @@ test("validateCompanionOutput: requireActionValues=true에서 명사 단독 valu
   assert.ok(r.issues.some((i) => i.includes("행동구") || i.includes("어절")), "행동구 issue 없음");
 });
 
+test("validateCompanionOutput: requireActionValues=true에서 동사 없는 명사구('손전등 불빛') → invalid", () => {
+  const r = validateCompanionOutput(
+    ["곰이 우리 앞을 막았어!", "지은아, 어떻게 지나갈까?"],
+    [{ display: "🔦 손전등!", value: "손전등 불빛" }, { display: "🎵 노래!", value: "노래 부르며 곰 달래기" }],
+    "루비",
+    { requireActionValues: true },
+  );
+  assert.ok(!r.valid, "동사 없는 명사구('손전등 불빛')인데 valid");
+});
+
 test("validateCompanionOutput: requireActionValues=true에서 2어절+ 행동구 → 통과", () => {
   const r = validateCompanionOutput(
     ["곰이 우리 앞을 막았어!", "지은아, 어떻게 지나갈까?"],
