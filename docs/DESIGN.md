@@ -182,36 +182,40 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 ## 8. 화면별 스펙 (전체 흐름)
 
+> **as-is (2026-07-05 코드):** 각 절 아래 *(코드)* = 현재 구현. *(목표)* = DESIGN to-be. 상세 = `docs/UI-CONSISTENCY-AUDIT.md`.
+
 > 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일로 일관.
 
 ### 8.0 랜딩 (HomePage)
-레퍼런스: `Little Tale - Landing (2b Storybook Spreads)`. (구현: 2026-07-01)
-- **Hero** (데스크탑 `lg:grid-cols-[1fr,1.1fr]` / 모바일 세로 스택): 좌=카피(h1 `font-display`)+신뢰배지+CTA(`hero` variant "무료로 시작하기"), 우/모바일하단=**실제 캐릭터 생성 카드**(BookCreationCard 1↔2 StoryDetailsCard 제자리 스왑). 별도 생성섹션·"포함된 내용" 체크리스트 없음.
-- **구조**: Hero → 3걸음(초록 밴드) → **완성되면 이런 동화(4 스프레드, 클릭→Dialog 라이트박스 = `SampleSpreadGallery`)** → 왜 부모님들 → 후기(초록 밴드) → FAQ → CTA 밴드 → Footer.
-- **초록톤**: 섹션 교차 밴드 = `bg-secondary/15`(세이지) — 회색 대신.
-- **아이콘**: 커스텀 일러스트 SVG는 2색 토큰화(밝은 fill=`hsl(var(--primary))`, 어두운 디테일=`hsl(var(--foreground))`)로 대비 보존. 시스템 아이콘은 §9 lucide.
+레퍼런스: `Little Tale - Landing (2b Storybook Spreads)`.
+- *(코드)* **✅ 대부분 완료** — hero=카드·초록밴드·WaveDivider·SampleSpreadStagger·TestimonialsMarquee·Footer. 가치제안 inline SVG 4개 잔존.
+- **Hero** (데스크탑 `lg:grid-cols-[1fr,1.1fr]` / 모바일 세로 스택): 좌=카피(h1 `font-display`)+신뢰배지, 우/모바일하단=**실제 캐릭터 생성 카드**(BookCreationCard 1↔2 StoryDetailsCard). 별도 생성섹션·체크리스트 없음.
+- **구조**: Hero → 3걸음(초록 밴드) → **4 스프레드(`SampleSpreadStagger`)** → 왜 부모님들 → 후기(marquee) → FAQ → CTA 밴드 → Footer.
+- **초록톤**: `bg-secondary/15`.
 - **제목**: 섹션 h2 `font-serif`.
 
 ### 8.1 캐릭터 만들기 — 3단계
 레퍼런스: `Little Tale - Character Flow (kid-friendly)`.
-- **1단계** 주인공 만들기: 작가 이름 → 주인공 종류(10종 그리드, 기능적 이모지) → 주인공 이름. 마스코트 안내 버블.
-- **2단계** 그림체 고르기(`CharacterImageSelection`): 큰 **마법 코팅 생성** 프리뷰(shim+spin+twinkle+"✨ 그리는 중…") + 그림체 캐러셀(수채화/크레용/파스텔/디테일, 선택 시 ✓).
-- **3단계** 이야기 설정: 읽기 레벨(🌱 새싹 4~6세 / 🌳 튼튼 6~8세) · 이야기 종류(모험·우정·우주·미스터리·마법) · 언어(한국어/English 세그먼트). 완료 CTA "✨ 이야기 시작하기!".
+- *(코드)* **1·3단계 ✅** — SelectableTile·ProgressStars·Mascot (`BookCreationCard`, `StoryDetailsCard`).
+- *(코드)* **2단계 ❌ defer** — `CharacterImageSelection` UI 없음. 초상은 StoryStudio Q&A 중 백그라운드 생성.
+- **1단계** 주인공 만들기: 작가 이름 → 주인공 종류 → 주인공 이름.
+- **2단계** *(목표)* 그림체 고르기: shim+spin+twinkle + 캐러셀.
+- **3단계** 이야기 설정: 레벨 · 테마 · 언어. CTA "✨ 이야기 시작하기!".
 
 ### 8.2 AI 대화 — StoryStudio
 레퍼런스: `Little Tale - AI Chat (kid-friendly)`.
-- 마스코트 아바타(표정 있는 얼굴, `bob`) + "이야기 친구" 라벨 → MessageCircle 아이콘 교체.
-- 큰 컬러 ChoiceButton(§7.5, `pop` stagger) + 자유 입력(음성 🎤 포함).
-- 데스크탑: 좌측 "지금까지의 이야기" 페이지 썸네일(생성 중 카드는 `shim`), 중앙 대화, 상단 "N/5 장면" 진행.
-  > **주의(우리 구조):** 데스크탑 2단 사이드바는 **채택하지 않음**(우리 흐름과 다름). 채팅 버블 스타일만 채택.
-- 읽어주기 · 타이핑 인디케이터 표시.
+- *(코드)* **부분 ✅** — ChatBubble·Mascot·companion display/value·peach 힌트·TTS 토글·버블 reveal.
+- *(코드)* **미완** — preview-offer ChatBubble 통일 · ChoiceButtons 배선 · ProgressStars · shim 로딩.
+- *(코드)* **자유입력 제거됨** (companion 선택형 only, `:2004`) — § 목표 "자유 입력+🎤"와 불일치(제품 결정).
+- 마스코트 + "이야기 친구" 라벨.
+- 큰 컬러 ChoiceButton(§7.5) + *(목표)* 자유 입력.
+- 읽어주기 · 타이핑 인디케이터.
 
 ### 8.3 플립북 읽기 — PreviewStory
 레퍼런스: `Little Tale - Flipbook Reading (kid-friendly)`.
-- 펼침 그림책 스프레드: 왼쪽 코팅(§7.7) · 오른쪽 이야기 글(`font-serif`, 드롭캡, 읽어주기 문장 하이라이트 `linear-gradient(transparent 62%, coral/.28 0)`).
-- **페이지 넘김** = `flip`(3D, ease-in-out) + 종이 코드 전환.
-- 하단: 별 트레일 쪽 진행 + 이전/다음. 다크우드 배경으로 책 몰입.
-- 마지막 쪽: 완성 출판(🎉 `bob`, 반짝임) → "종이책으로 주문" / "새 이야기 만들기".
+- *(코드)* **부분 ✅** — react-pageflip·font-serif·ReadAloudPlayer·PersonaPicker·PDF·inline 결제.
+- *(코드)* **미완** — paper/ink·IllustrationPlaceholder·ProgressStars·드롭캡·TTS 하이라이트·다크우드·완성 출판🎉·공유·작가귀속/부록.
+- 펼침 스프레드 · flip 전환 · 별 트레일 · 다크 배경 *(목표)*.
 
 ---
 

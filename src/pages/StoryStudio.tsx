@@ -1,7 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
-import { Mascot } from "@/components/ui/Mascot";
+import { ChoiceButtons } from "@/components/ChoiceButtons";
+import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { ProgressStars } from "@/components/ui/ProgressStars";
+import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import {
   ArrowLeft,
@@ -10,7 +13,6 @@ import {
   Lightbulb,
   Loader2,
   ImageIcon,
-  Compass,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -28,11 +30,11 @@ import { useToast } from "@/hooks/use-toast";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
-import { Progress } from "@/components/ui/progress";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
+import { getChatPhaseStarIndex, CHAT_PHASE_COUNT } from "@/lib/chatPhase";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
@@ -629,7 +631,7 @@ const StoryStudio = () => {
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
   const runPreviewSamplePipeline = async (
     qa: Array<{ question: string; answer: string }>,
-    onLabel: (label: string) => void,
+    onStage: (label: string, progress: number) => void,
   ): Promise<{ storyText: string; imageUrl: string }> => {
     if (!character) throw new Error("캐릭터 정보가 필요해요");
     if (qa.length < 3) throw new Error("질문/답 3개가 필요해요");
@@ -652,7 +654,7 @@ const StoryStudio = () => {
         accentColor: customCharacter?.accentColor,
       };
 
-    onLabel("세 가지 이야기를 한 장면으로 합치는 중…");
+    onStage("이야기를 한 장면으로 모으는 중…", 45);
     const previewRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-preview-pages`,
       {
@@ -700,7 +702,7 @@ const StoryStudio = () => {
       12_000,
     );
 
-    onLabel("삽화를 그리는 중… (1~2분 정도 걸릴 수 있어)");
+    onStage("✨ 그림을 그리고 있어!", 55);
     const imgRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
       {
@@ -744,7 +746,7 @@ const StoryStudio = () => {
     if (typeof url !== "string" || url.length < 10) {
       throw new Error("이미지 응답 형식이 올바르지 않아요");
     }
-    onLabel("완료!");
+    onStage("완료!", 95);
     return {
       storyText: summaryStoryText || rawScene.slice(0, 800),
       imageUrl: url,
@@ -887,25 +889,35 @@ const StoryStudio = () => {
     }
     patchMessageById(messageId, {
       previewPhase: "generating",
-      previewProgress: 4,
-      previewProgressLabel: "준비 중…",
+      previewProgress: 10,
+      previewProgressLabel: "잠깐만!",
     });
 
-    let tick = 4;
-    const progressIv = window.setInterval(() => {
-      tick = Math.min(tick + 1.1, 92);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId && m.previewPhase === "generating"
-            ? { ...m, previewProgress: Math.round(tick) }
-            : m,
-        ),
-      );
-    }, 650);
+    let crawl = 55;
+    let progressIv: number | undefined;
+
+    const startCrawl = () => {
+      if (progressIv !== undefined) return;
+      progressIv = window.setInterval(() => {
+        crawl = Math.min(crawl + 2.5, 88);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId && m.previewPhase === "generating"
+              ? { ...m, previewProgress: Math.round(crawl) }
+              : m,
+          ),
+        );
+      }, 400);
+    };
 
     try {
-      const result = await runPreviewSamplePipeline(qa, (label) => {
-        patchMessageById(messageId, { previewProgressLabel: label });
+      const result = await runPreviewSamplePipeline(qa, (label, progress) => {
+        crawl = progress;
+        if (progress >= 55) startCrawl();
+        patchMessageById(messageId, {
+          previewProgressLabel: label,
+          previewProgress: progress,
+        });
       });
       setHasShownPreviewSample(true);
       patchMessageById(messageId, {
@@ -926,7 +938,7 @@ const StoryStudio = () => {
         previewProgressLabel: undefined,
       });
     } finally {
-      window.clearInterval(progressIv);
+      if (progressIv !== undefined) window.clearInterval(progressIv);
     }
   };
 
@@ -1436,7 +1448,7 @@ const StoryStudio = () => {
     }
   };
 
-  const progressPercentage = Math.round((currentQuestion / totalQuestions) * 100);
+  const phaseStarIndex = getChatPhaseStarIndex(currentQuestion, totalQuestions, writerLevel);
   /** 질문 1~N(마지막 포함) 동안 힌트·직접입력 공존. 요약/제목 단계·결제 모달에서는 숨김 */
   const showBranchHintBulb =
     !isLoading &&
@@ -1537,7 +1549,7 @@ const StoryStudio = () => {
   const stageBackgrounds = {
     intro: 'from-lilac/20 via-background to-sky/10',
     adventure: 'from-mint/15 via-background to-peach/10',
-    conflict: 'from-orange/10 via-background to-amber/15',
+    conflict: 'from-peach/15 via-background to-mint/10',
     resolution: 'from-primary/15 via-background to-lilac/10',
     ending: 'from-peach/20 via-lilac/15 to-primary/10',
   };
@@ -1728,12 +1740,11 @@ const StoryStudio = () => {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           
-          <div className="flex-1 max-w-xs mx-auto">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] text-muted-foreground">질문 {currentQuestion}/{totalQuestions}</span>
-              <span className="text-[11px] font-medium text-primary">{progressPercentage}%</span>
-            </div>
-            <Progress value={progressPercentage} className="h-1.5 bg-muted/40" />
+          <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
+            <ProgressStars total={CHAT_PHASE_COUNT} current={phaseStarIndex} className="justify-center" />
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              질문 {currentQuestion}/{totalQuestions}
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -1784,73 +1795,19 @@ const StoryStudio = () => {
                   if (msg.block === "preview-offer") {
                     const phase = msg.previewPhase ?? "choice";
                     return (
-                      <div
+                      <PreviewOfferBubble
                         key={msg.id ?? `preview-${idx}`}
-                        className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start"
-                      >
-                        <Mascot size={40} />
-                        <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
-                          <span className="text-xs font-medium px-1 text-muted-foreground">
-                            이야기 친구
-                          </span>
-                          <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
-                            <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">
-                              {msg.text}
-                            </p>
-                            {phase === "choice" && msg.id && (
-                              <div className="flex flex-col sm:flex-row gap-2 mt-4">
-                                <Button
-                                  type="button"
-                                  className="rounded-xl font-semibold"
-                                  onClick={() => void handlePreviewOfferGenerate(msg.id!)}
-                                >
-                                  <ImageIcon className="w-4 h-4 mr-2 shrink-0" />
-                                  미리 이미지 생성해보기
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  className="rounded-xl"
-                                  onClick={() => handlePreviewOfferSkip(msg.id!)}
-                                >
-                                  그냥 계속 이어가기
-                                </Button>
-                              </div>
-                            )}
-                            {phase === "generating" && (
-                              <div className="mt-4 space-y-2">
-                                <Progress
-                                  value={msg.previewProgress ?? 0}
-                                  className="h-2.5 bg-muted/50"
-                                />
-                                <p className="text-xs text-muted-foreground flex justify-between gap-2">
-                                  <span>{msg.previewProgressLabel ?? "만드는 중…"}</span>
-                                  <span>{msg.previewProgress ?? 0}%</span>
-                                </p>
-                                <p className="text-[11px] text-muted-foreground leading-snug">
-                                  보통 1~2분 정도 걸릴 수 있어. 조금만 기다려줘!
-                                </p>
-                              </div>
-                            )}
-                            {phase === "done" && msg.previewImageUrl && (
-                              <div className="mt-4 space-y-3">
-                                <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[4/3]">
-                                  <img
-                                    src={msg.previewImageUrl}
-                                    alt="이야기 미리보기 삽화"
-                                    className="w-full h-full object-cover"
-                                  />
-                                </div>
-                                {msg.previewStoryText ? (
-                                  <p className="text-sm leading-relaxed text-foreground/90">
-                                    {msg.previewStoryText}
-                                  </p>
-                                ) : null}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
+                        text={msg.text}
+                        phase={phase}
+                        messageId={msg.id}
+                        previewProgress={msg.previewProgress}
+                        previewProgressLabel={msg.previewProgressLabel}
+                        previewImageUrl={msg.previewImageUrl}
+                        previewStoryText={msg.previewStoryText}
+                        aiName={companion ? (character?.name || "이야기 친구") : "이야기 친구"}
+                        onGenerate={msg.id ? () => void handlePreviewOfferGenerate(msg.id!) : undefined}
+                        onSkip={msg.id ? () => handlePreviewOfferSkip(msg.id!) : undefined}
+                      />
                     );
                   }
 
@@ -1898,20 +1855,7 @@ const StoryStudio = () => {
                 });
               })()}
               
-              {isLoading && (
-                <div className="flex items-center justify-start py-4 gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary/15 to-lilac/15 flex items-center justify-center flex-shrink-0">
-                    <div className="w-4 h-4 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-                  </div>
-                  <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
-                    <div className="flex gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
-                  </div>
-                </div>
-              )}
+              {isLoading && <TypingIndicator />}
               <div ref={messagesEndRef} />
             </div>
           </div>
@@ -1929,35 +1873,23 @@ const StoryStudio = () => {
                       선택지를 가져오는 중이에요…
                     </div>
                   ) : branchHintOptions.length === 2 ? (
-                    <>
-                      <p className="col-span-full text-xs font-semibold text-secondary-foreground px-0.5 -mb-1">
+                    <div className="col-span-full space-y-2">
+                      <p className="text-xs font-semibold text-secondary-foreground px-0.5">
                         {branchHintType === "direction"
                           ? "어떻게 할까?"
                           : "이렇게 말해도 돼"}
                       </p>
-                      <Button
-                        type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[0].value, { source: "hint", displayLabel: branchHintOptions[0].display })}
+                      <ChoiceButtons
+                        options={branchHintOptions}
                         disabled={isLoading}
-                        className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
-                      >
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
-                          <Compass className="w-4 h-4" />
-                        </span>
-                        <span className="text-sm leading-relaxed">{branchHintOptions[0].display}</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        onClick={() => handleSendMessage(branchHintOptions[1].value, { source: "hint", displayLabel: branchHintOptions[1].display })}
-                        disabled={isLoading}
-                        className="h-auto min-h-14 py-3.5 px-4 rounded-2xl bg-card border-2 border-peach/50 hover:border-peach hover:-translate-y-0.5 shadow-md text-foreground text-left justify-start whitespace-normal font-semibold transition-all"
-                      >
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-peach/25 text-primary mr-2 shrink-0">
-                          <Compass className="w-4 h-4" />
-                        </span>
-                        <span className="text-sm leading-relaxed">{branchHintOptions[1].display}</span>
-                      </Button>
-                    </>
+                        onSelect={(option) =>
+                          handleSendMessage(option.value, {
+                            source: "hint",
+                            displayLabel: option.display,
+                          })
+                        }
+                      />
+                    </div>
                   ) : (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                       선택지를 불러오지 못했어요. 잠시 후 전구를 다시 눌러보세요.

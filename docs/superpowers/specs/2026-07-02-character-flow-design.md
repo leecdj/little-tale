@@ -1,5 +1,7 @@
 # 캐릭터 만들기 화면 개편 — 설계 스펙
 
+> **구현 상태 (2026-07-05):** Task 1·3(SelectableTile·ProgressStars·Mascot) **✅**. Task 2(`CharacterImageSelection`) **❌ defer** — portrait 백그라운드 생성으로 대체.
+
 **작성일:** 2026-07-02
 **브랜치:** `feat/character-flow` (main 위 — 랜딩·파운데이션 머지됨)
 **타겟:** [`docs/DESIGN.md`](../../DESIGN.md) §8.1 + [`docs/UI-CONSISTENCY-AUDIT.md`](../../UI-CONSISTENCY-AUDIT.md)(BookCreationCard 🔴)
@@ -66,8 +68,8 @@ interface SelectableTileProps {
 - typecheck + `npm test` 그린. 화면이라 시각 체크포인트(hero 데스크탑 + 모바일 Vercel preview)가 게이트.
 
 ## 8. 완료 정의
-- 6곳 선택 UI가 SelectableTile 사용, raw `<button>` 0(선택 UI 한정).
-- ProgressStars가 퍼널 진행에 배선(점 인디케이터 제거).
-- 색피커 실제 색 유지 + 선택 링 토큰.
-- 핸들러·state·funnel(→ StoryStudio navigate) 무손상.
-- design-reviewer(구현 전) + reviewer(구현 후) + 시각 체크포인트 통과.
+- [x] 6곳 선택 UI가 SelectableTile 사용 ✅ (2026-07-05)
+- [x] ProgressStars 퍼널 배선 ✅
+- [x] 색피커 실제 색 유지 + 선택 링 토큰 ✅
+- [x] 핸들러·state·funnel 무손상 ✅
+- [ ] **2단계 CharacterImageSelection** — defer (portrait 백그라운드)

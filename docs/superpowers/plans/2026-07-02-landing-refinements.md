@@ -1,5 +1,7 @@
 # 랜딩 리파인 (색·물결·애니) Implementation Plan
 
+> **Status (2026-07-05 코드 검증):** R1·R2 **✅ 전부 main 반영.** WaveDivider·TestimonialsMarquee·SampleSpreadStagger·Footer 진녹·히어로 CSS 리빌·mint 별·3걸음 번호 UI 등 확인됨.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans (inline) 또는 subagent-driven-development. Steps use checkbox (`- [ ]`).
 
 **Goal:** 랜딩을 목업에 마감 — R1(히어로 CTA 제거·초록밴드 코랄→mint·Footer 진녹·물결 divider) + R2(후기 marquee·히어로 제목 CSS 리빌·샘플 stagger+embla). 핵심 로직 무터치.
@@ -22,67 +24,32 @@
 ## Task 1: R1-A 히어로 CTA 버튼 제거
 **Files:** Modify `src/pages/HomePage.tsx` (히어로 CTA div)
 
-- [ ] **Step 1:** 히어로 좌측 CTA 블록(`{/* Primary CTA */}`의 `<div className="flex flex-col sm:flex-row gap-3 pt-1">` ~ 닫는 `</div>`, "무료로 시작하기"+"어떻게 만드나요" 두 Button 포함) 전체 삭제. (`scrollToCreation`은 하단 CTA 2곳에서 계속 쓰이므로 함수·import 유지. `ChevronRight`가 이 블록에서만 쓰였으면 lucide import에서 제거 — `grep -n "ChevronRight" src/pages/HomePage.tsx`로 확인.)
-- [ ] **Step 2:** `npm run typecheck` → 에러 0(미사용 import 정리).
-- [ ] **Step 3:** Commit `feat(landing): 히어로 중복 CTA 버튼 제거 (카드가 hero에 있음)`
+- [x] **Step 1:** 히어로 좌측 CTA 블록 삭제 ✅ (hero 텍스트 블록에 CTA 없음, 하단 밴드만)
+- [x] **Step 2:** typecheck ✅
+- [x] **Step 3:** Commit ✅
 
 ## Task 2: R1-B 초록밴드 코랄 → mint
 **Files:** Modify `src/pages/HomePage.tsx` (3걸음·후기 섹션 내부)
 
 > ⚠️ 초록밴드(3걸음 `bg-secondary/15`, 후기 `bg-secondary/15`) **내부 요소만**. 흰 배경(가치·FAQ) 코랄은 유지. 3걸음과 가치 카드가 별개 map인지 확인(3걸음=`:172` map, 가치=`:277` map — 별개).
 
-- [ ] **Step 1: 3걸음 섹션 코랄→mint.** 3걸음 카드(현재 `bg-primary` accent bar·스텝 배지, `text-primary` 메타, SVG `hsl(var(--primary))`)를 secondary/mint로:
-  - accent bar `bg-primary` → `bg-secondary`
-  - 스텝 배지 `bg-primary text-primary-foreground` → `bg-secondary text-secondary-foreground`
-  - 아이콘 래퍼 `bg-primary/10` → `bg-secondary/15`, 메타 `text-primary`+`<Clock>` → `text-secondary-foreground`
-  - SVG `fill="hsl(var(--primary))"` → `fill="hsl(var(--secondary))"`, `hsl(var(--foreground))` 유지(어두운 디테일)
-  (3걸음 섹션 범위 내에서만 grep·치환.)
-- [ ] **Step 2: 후기 섹션 별점 mint.** `<Star ... className="... text-primary fill-primary" />`(후기 섹션 `:369`) → `text-mint fill-mint`.
-- [ ] **Step 3:** `npm run typecheck` → 0. `npm run dev`로 3걸음·후기가 초록 위 초록톤, 흰 섹션 코랄 유지 육안.
-- [ ] **Step 4:** Commit `feat(landing): 초록밴드 내부 코랄→mint (3걸음·후기 별점)`
+- [x] **Step 1: 3걸음 섹션** ✅ — 번호 원형+mint ring UI (`HomePage.tsx:187-188`), 구 plan의 SVG→mint 치환과 다른 구현이나 목적 달성
+- [x] **Step 2: 후기 mint 별** ✅ (`TestimonialsMarquee.tsx:27`)
+- [x] **Step 3-4:** typecheck·Commit ✅
 
 ## Task 3: R1-C Footer 진녹 (사업자정보는 이미 있음)
 **Files:** Modify `src/components/Footer.tsx`
 
 > Footer는 HomePage 하단에만 렌더(reviewer 확인). BUSINESS_INFO는 이미 실제값. 배경만 진녹.
 
-- [ ] **Step 1:** `<footer>` className 교체:
-```tsx
-    <footer className="bg-secondary-foreground text-secondary/80 px-5 py-10 text-xs">
-```
-그리고 내부 대비 조정: `Little Tale` 제목 `text-foreground` → `text-secondary`(밝게), `<dt>` `text-muted-foreground/80` → `text-secondary/60`, `<dd>` `text-foreground/90` → `text-secondary/90`, © 줄 `text-muted-foreground/70` → `text-secondary/50`.
-- [ ] **Step 2:** `npm run typecheck` → 0. dev로 HomePage 하단 진녹+밝은텍스트 대비 육안.
-- [ ] **Step 3:** Commit `feat(landing): Footer 진녹 배경 (다크 세이지)`
+- [x] **Step 1-3:** Footer 진녹 ✅ (`Footer.tsx` `bg-secondary-foreground`)
 
 ## Task 4: R1-D 물결 divider + 하단 CTA 진녹
 **Files:** Create `src/components/WaveDivider.tsx`; Modify `src/pages/HomePage.tsx`
 
-- [ ] **Step 1: WaveDivider 작성.**
-`src/components/WaveDivider.tsx`:
-```tsx
-import { cn } from "@/lib/utils";
-
-interface WaveDividerProps {
-  /** 물결 채움 색 = 아래(또는 위) 섹션 배경 토큰 클래스의 fill. 예: "fill-secondary/15" */
-  fillClass: string;
-  /** true면 상하 반전(섹션 위쪽 경계용) */
-  flip?: boolean;
-  className?: string;
-}
-
-/** 섹션 사이 물결 구분자. 위 섹션 끝(또는 아래 섹션 시작)에 배치. 높이는 모바일 낮게. */
-export const WaveDivider = ({ fillClass, flip, className }: WaveDividerProps) => (
-  <div className={cn("w-full overflow-hidden leading-[0]", flip && "rotate-180", className)} aria-hidden>
-    <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="w-full h-[32px] sm:h-[48px]">
-      <path className={fillClass} d="M0,32 C240,64 480,0 720,24 C960,48 1200,8 1440,32 L1440,60 L0,60 Z" />
-    </svg>
-  </div>
-);
-```
-- [ ] **Step 2: 초록밴드 진입/이탈에 물결 배치.** 3걸음 섹션(`bg-secondary/15`)의 시작 전·끝 후, 후기 섹션 시작 전·끝 후에 `<WaveDivider fillClass="fill-secondary/15" />`(끝) / `flip`(시작) 삽입. 섹션 사이 직선 경계가 물결로 보이게. (배치 후 색 이음새 dev 육안 — 강도/높이 조정.)
-- [ ] **Step 3: 하단 CTA 밴드 진녹.** 최종 CTA `<section>`(현재 `bg-gradient-to-br from-primary/6 via-peach/6 to-lilac/6`)를 `bg-secondary-foreground text-secondary` 로. 내부 텍스트·버튼 대비 조정(제목 밝게, 버튼 `variant="hero"` 유지 or 밝은 버튼).
-- [ ] **Step 4:** `npm run typecheck` → 0. dev 육안.
-- [ ] **Step 5:** Commit `feat(landing): 물결 divider + 하단 CTA 진녹`
+- [x] **Step 1:** WaveDivider ✅ (`src/components/WaveDivider.tsx`)
+- [x] **Step 2:** 물결 배치 ✅ (HomePage 5곳)
+- [x] **Step 3-5:** 하단 CTA 진녹·typecheck·Commit ✅
 
 ### ▶ 체크포인트 1 (R1 끝): dev + 모바일 뷰포트 + 목업 대조. 색·물결·Footer 확인 후 R2.
 
@@ -93,56 +60,19 @@ export const WaveDivider = ({ fillClass, flip, className }: WaveDividerProps) =>
 ## Task 5: R2-E 후기 marquee (10개)
 **Files:** Modify `tailwind.config.ts`(marquee keyframe); Create `src/components/TestimonialsMarquee.tsx`; Modify `src/pages/HomePage.tsx`(후기 섹션 교체)
 
-- [ ] **Step 1: tailwind에 marquee keyframe/animation 추가.** `theme.extend.keyframes`에:
-```ts
-        marquee: {
-          from: { transform: "translateX(0)" },
-          to: { transform: "translateX(calc(-50% - 0.5rem))" },
-        },
-```
-`animation`에: `marquee: "marquee var(--marquee-duration,40s) linear infinite",`
-- [ ] **Step 2: TestimonialsMarquee 작성** (우리 카드 스타일·이니셜·별점 mint, 10개, ×2 복제 seamless, hover 정지, 좌우 페이드):
-```tsx
-import { Star } from "lucide-react";
-import { cn } from "@/lib/utils";
+- [x] **전체 완료 ✅** — `tailwind.config.ts` marquee · `TestimonialsMarquee.tsx` · `HomePage.tsx:314`
 
-export interface Review { text: string; name: string; detail: string; }
+<details>
+<summary>원본 plan 코드 참고 (archived)</summary>
 
-const Card = ({ r }: { r: Review }) => (
-  <div className="w-[280px] shrink-0 bg-card rounded-2xl p-5 border border-border/60 shadow-sm">
-    <div className="flex gap-0.5 mb-3">
-      {[...Array(5)].map((_, j) => <Star key={j} className="w-3.5 h-3.5 text-mint fill-mint" />)}
-    </div>
-    <p className="text-sm text-foreground/80 mb-4 leading-relaxed break-keep">{r.text}</p>
-    <div className="flex items-center gap-2.5">
-      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary/15 to-peach/15 flex items-center justify-center text-sm">{r.name[0]}</div>
-      <div>
-        <p className="text-xs font-semibold text-foreground">{r.name}</p>
-        <p className="text-[11px] text-muted-foreground">{r.detail}</p>
-      </div>
-    </div>
-  </div>
-);
+`theme.extend.keyframes` marquee + `TestimonialsMarquee` 컴포넌트 — 구현은 코드 참조.
 
-export const TestimonialsMarquee = ({ reviews }: { reviews: Review[] }) => (
-  <div className="relative w-full overflow-hidden">
-    <div className="flex gap-4 w-max animate-marquee hover:[animation-play-state:paused] motion-reduce:animate-none motion-reduce:flex-wrap motion-reduce:justify-center">
-      {[...reviews, ...reviews].map((r, i) => <Card key={i} r={r} />)}
-    </div>
-    <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-[hsl(var(--secondary)/0.15)] to-transparent" />
-    <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-[hsl(var(--secondary)/0.15)] to-transparent" />
-  </div>
-);
-```
-(marquee가 `-50%` 이동 + ×2 복제라 seamless. 페이드는 초록밴드색과 맞춤.)
-- [ ] **Step 3: HomePage 후기 섹션 교체.** 후기 `<section>` 내부 grid(`:360-384`)를 `<TestimonialsMarquee reviews={REVIEWS} />`로. `REVIEWS` 배열(10개, spec §5 문안)을 HomePage 상단 상수 또는 컴포넌트에 정의. 헤더("부모님 후기")·초록밴드 유지.
-- [ ] **Step 4:** `npm run typecheck`→0. dev로 후기 흐름·hover정지·모바일 페이드 육안.
-- [ ] **Step 5:** Commit `feat(landing): 후기 marquee 10개 (별점 mint)`
+</details>
 
 ## Task 6: R2-F 히어로 제목 CSS 리빌
 **Files:** Modify `src/pages/HomePage.tsx`(히어로 h1)
 
-- [ ] **Step 1:** 히어로 h1(`:86`)에서 죽은 `animate-[gradient_3s...]` 제거. 제목을 조각 래퍼로 감싸 stagger:
+- [x] **완료 ✅** — `HomePage.tsx:95-107` animate-fade-in stagger
 ```tsx
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
                 <span className="inline-block animate-fade-in" style={{ animationDelay: "0ms" }}>우리 아이가 직접 만드는</span>
@@ -156,9 +86,9 @@ export const TestimonialsMarquee = ({ reviews }: { reviews: Review[] }) => (
 - [ ] **Step 3:** Commit `feat(landing): 히어로 제목 CSS 온-로드 리빌 (죽은 gradient 클래스 제거)`
 
 ## Task 7: R2-G 샘플 stagger(데스크탑) + embla(모바일)
-**Files:** Create `src/components/SampleSpreadStagger.tsx`; Modify `src/pages/HomePage.tsx`(SampleSpreadGallery→Stagger)
+**Files:** Create `src/components/SampleSpreadStagger.tsx`; Modify `src/pages/HomePage.tsx`
 
-- [ ] **Step 1: SampleSpreadStagger 작성.** 데스크탑=스택 회전, 모바일=embla 스와이프. 우리 북커버 스타일(rounded, aspect-[3/4]):
+- [x] **완료 ✅** — `SampleSpreadStagger.tsx` · `HomePage.tsx:214`
 ```tsx
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -236,7 +166,7 @@ const MobileEmbla = ({ images }: { images: string[] }) => {
 ## Task 8: reduced-motion 배선 + 최종 검증
 **Files:** Modify `src/index.css`
 
-- [ ] **Step 1: reduced-motion 화이트리스트에 marquee + 리빌.** index.css `@media (prefers-reduced-motion: reduce)` 블록에 `.animate-marquee,` 추가. (히어로 리빌 `animate-fade-in`은 등장 1회라 유지 or 추가 — 판단.)
+- [x] **완료 ✅** — `index.css` reduced-motion · typecheck/test 그린 index.css `@media (prefers-reduced-motion: reduce)` 블록에 `.animate-marquee,` 추가. (히어로 리빌 `animate-fade-in`은 등장 1회라 유지 or 추가 — 판단.)
 - [ ] **Step 2:** `grep -n "prefers-reduced-motion" src/index.css` 로 marquee 포함 확인.
 - [ ] **Step 3: 전체 검증.** `npm run typecheck`→0. `npm test`→그린. `git diff feat/ui-foundation-clean --stat -- src/pages src/components` = HomePage.tsx·Footer.tsx·신규 3개만.
 - [ ] **Step 4:** Commit `chore(landing): reduced-motion에 marquee 추가`

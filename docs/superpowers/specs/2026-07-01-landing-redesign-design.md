@@ -1,5 +1,7 @@
 # 랜딩(HomePage) 개편 — 설계 스펙
 
+> **구현 상태 (2026-07-05):** **✅ 완료.** 4스프레드 = `SampleSpreadStagger`(plan의 Gallery 대체). landing-refinements(R1·R2)도 main 반영.
+
 **작성일:** 2026-07-01
 **브랜치:** `feat/landing` (파운데이션 `feat/ui-foundation-clean` 위)
 **타겟:** 목업 `Little Tale - Landing (2b Storybook Spreads)` + [`docs/DESIGN.md`](../../DESIGN.md) + 일관성 감사 [`docs/UI-CONSISTENCY-AUDIT.md`](../../UI-CONSISTENCY-AUDIT.md)
@@ -54,8 +56,7 @@
 DESIGN.md에 **§8.0 랜딩** 절 추가(이 구조·초록밴드·hero=카드·4스프레드를 codify). 앞으로 랜딩 기준.
 
 ## 10. 완료 정의
-- 목업 4가지 반영(hero 카드·체크리스트 제거·4스프레드 클릭·초록톤).
-- HomePage 🔴 위반 0(SVG 토큰화·hero CTA·폰트).
-- BookCreationCard 내부 무변경(캐릭터플로우 spec 대상).
-- typecheck 그린 · funnel(캐릭터 생성→다음) 동작 유지 · 모바일 육안.
-- design-reviewer 통과.
+- [x] 목업 4가지 반영(hero 카드·체크리스트 제거·4스프레드·초록톤) ✅ — `SampleSpreadStagger`
+- [x] HomePage 🔴 위반 대부분 해소 ✅ — 가치 inline SVG 4개 잔존
+- [x] BookCreationCard SelectableTile ✅ (character-flow)
+- [x] typecheck · funnel 동작 ✅

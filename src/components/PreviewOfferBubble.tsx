@@ -1,0 +1,82 @@
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Mascot } from "@/components/ui/Mascot";
+import { ImageIcon } from "lucide-react";
+
+export type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
+
+export interface PreviewOfferBubbleProps {
+  text: string;
+  phase: PreviewOfferPhase;
+  messageId?: string;
+  previewProgress?: number;
+  previewProgressLabel?: string;
+  previewImageUrl?: string;
+  previewStoryText?: string;
+  aiName?: string;
+  onGenerate?: () => void;
+  onSkip?: () => void;
+}
+
+export const PreviewOfferBubble = ({
+  text,
+  phase,
+  messageId,
+  previewProgress = 0,
+  previewProgressLabel,
+  previewImageUrl,
+  previewStoryText,
+  aiName = "이야기 친구",
+  onGenerate,
+  onSkip,
+}: PreviewOfferBubbleProps) => (
+  <div className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start">
+    <Mascot size={40} />
+    <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
+      <span className="text-xs font-medium px-1 text-muted-foreground">{aiName}</span>
+      <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
+        <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">{text}</p>
+
+        {phase === "choice" && messageId && (
+          <div className="flex flex-col sm:flex-row gap-2 mt-4">
+            <Button type="button" className="rounded-xl font-semibold" onClick={onGenerate}>
+              <ImageIcon className="w-4 h-4 mr-2 shrink-0" />
+              미리 이미지 생성해보기
+            </Button>
+            <Button type="button" variant="outline" className="rounded-xl" onClick={onSkip}>
+              그냥 계속 이어가기
+            </Button>
+          </div>
+        )}
+
+        {phase === "generating" && (
+          <div className="mt-4 space-y-2 animate-shim rounded-xl p-0.5">
+            <Progress
+              value={previewProgress}
+              className="h-2.5 bg-muted/50 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:via-peach [&>div]:to-primary [&>div]:bg-[length:200%_100%] [&>div]:animate-shim"
+              aria-label="미리보기 그림 만드는 중"
+            />
+            <p className="text-sm font-medium text-foreground/90 animate-twinkle">
+              {previewProgressLabel ?? "잠깐만!"}
+            </p>
+          </div>
+        )}
+
+        {phase === "done" && previewImageUrl && (
+          <div className="mt-4 space-y-3">
+            <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[4/3]">
+              <img
+                src={previewImageUrl}
+                alt="이야기 미리보기 삽화"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            {previewStoryText ? (
+              <p className="text-sm leading-relaxed text-foreground/90">{previewStoryText}</p>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+);
