@@ -142,6 +142,60 @@ test("turn guide: Q1(도입 action)은 인사·소개, 옛날이야기 서술 �
   assert.match(g, /어느 날|옛날이야기/, "옛날이야기 서술 금지 명시");
 });
 
+// ── Gate B 프롬프트 수정 (P1·P3~P7·P10) — judge 4.9 실측 근거 ─────────────────
+
+test("P1 close(Q10): 마지막 행동 질문 지시 + 미래 설문 금지 명시", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 10, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: true });
+  assert.match(g, /마지막 행동/, "마지막 행동 질문 지시 없음");
+  assert.ok(/미래 설문|또 뭐 하고 싶어.*금지|설문.*금지/.test(g), "미래 설문 금지 문구 없음");
+});
+
+test("P1 해소(Q9): 여운 행동 질문 지시 + 빈 질문 금지", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 9, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
+  assert.ok(/이제 뭐 할까.*금지|빈 질문 금지/.test(g), "빈 질문('이제 뭐 할까?') 금지 문구 없음");
+});
+
+test("P3 위기1(Q5): 위기 성격별 조마조마 (들킴형 예시 포함, '무서워' 고정 아님)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 5, heroName: "토토", childName: "민준", theme: "family", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }, { question: "q3", answer: "깜짝 파티" }, { question: "q4", answer: "할머니" }], "family"), isLastQuestion: false });
+  assert.match(g, /들키면 어떡해/, "들킴형 조마조마 예시 없음");
+  assert.ok(/무섭지 않은 위기|위기 성격/.test(g), "위기 성격 적응 지시 없음");
+});
+
+test("P4 위기2(Q7): 예시 복붙 금지 — 테마에 맞는 새 장난 지시", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "밧줄을 던져 끌어당기기" }, { question: "q6", answer: "c" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 7, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
+  assert.ok(/그대로 쓰지 마|복붙 금지|새 장난을 지어내/.test(g), "예시 복붙 금지 문구 없음");
+});
+
+test("P5 절정(Q8): 같이 외치는 리추얼 포함", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "s" }, { question: "q6", answer: "c" }, { question: "q7", answer: "s2" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 8, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
+  assert.ok(/같이 외치|하나, 둘, 셋/.test(g), "합창 리추얼 지시 없음");
+});
+
+test("P6 goal(Q3): 질문에 시스템 단어(목표/고르다) 금지 지시", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }], "adventure"), isLastQuestion: false });
+  assert.ok(/시스템 단어 금지|'목표'.*금지|목표.*단어.*금지/.test(g), "메타 단어 금지 지시 없음");
+});
+
+test("P7 helper(Q4): 조력자 이름 규칙 (주인공·아이 이름 재사용 금지)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 4, heroName: "토토", childName: "민준", theme: "family", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }, { question: "q3", answer: "깜짝 파티" }], "family"), isLastQuestion: false });
+  assert.ok(/이름 재사용 금지|종류로 불러|이름.*붙이지 마/.test(g), "조력자 이름 규칙 없음");
+});
+
+test("P10 위기 비트: 대안 value에 구체 명사 포함 지시", () => {
+  const g5 = buildCompanionTurnGuide({ questionNumber: 5, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }, { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" }], "adventure"), isLastQuestion: false });
+  assert.ok(/구체.*명사|명사 1개/.test(g5), "대안 value 명사 지시 없음(위기1)");
+});
+
 // ── verbatimValueOptionsForBeat: goal/helper 비트 verbatim 계약 옵션 ───────────
 
 test("verbatimValueOptionsForBeat: Q3(goal)→GOAL_HINT, Q4(helper)→HELPER_HINT, 그 외→undefined", () => {
