@@ -50,13 +50,13 @@ export const PreviewOfferBubble = ({
         )}
 
         {phase === "generating" && (
-          <div className="mt-4 space-y-2 animate-shim rounded-xl p-0.5">
+          <div className="mt-4 space-y-2">
             <Progress
               value={previewProgress}
-              className="h-2.5 bg-muted/50 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:via-peach [&>div]:to-primary [&>div]:bg-[length:200%_100%] [&>div]:animate-shim"
+              className="h-2.5 bg-muted/50 overflow-hidden [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:via-peach [&>div]:to-primary [&>div]:transition-all [&>div]:duration-500 [&>div]:ease-out"
               aria-label="미리보기 그림 만드는 중"
             />
-            <p className="text-sm font-medium text-foreground/90 animate-twinkle">
+            <p className="text-sm font-medium text-muted-foreground">
               {previewProgressLabel ?? "잠깐만!"}
             </p>
           </div>

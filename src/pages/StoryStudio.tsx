@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceButtons } from "@/components/ChoiceButtons";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { SelectableTile } from "@/components/ui/SelectableTile";
@@ -34,7 +35,6 @@ import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
-import { getChatPhaseStarIndex, CHAT_PHASE_COUNT } from "@/lib/chatPhase";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
@@ -899,7 +899,7 @@ const StoryStudio = () => {
     const startCrawl = () => {
       if (progressIv !== undefined) return;
       progressIv = window.setInterval(() => {
-        crawl = Math.min(crawl + 2.5, 88);
+        crawl = Math.min(crawl + 1, 88);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === messageId && m.previewPhase === "generating"
@@ -907,7 +907,7 @@ const StoryStudio = () => {
               : m,
           ),
         );
-      }, 400);
+      }, 700);
     };
 
     try {
@@ -1448,7 +1448,7 @@ const StoryStudio = () => {
     }
   };
 
-  const phaseStarIndex = getChatPhaseStarIndex(currentQuestion, totalQuestions, writerLevel);
+  const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
   /** 질문 1~N(마지막 포함) 동안 힌트·직접입력 공존. 요약/제목 단계·결제 모달에서는 숨김 */
   const showBranchHintBulb =
     !isLoading &&
@@ -1740,11 +1740,29 @@ const StoryStudio = () => {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           
-          <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
-            <ProgressStars total={CHAT_PHASE_COUNT} current={phaseStarIndex} className="justify-center" />
-            <span className="text-[11px] text-muted-foreground tabular-nums">
-              질문 {currentQuestion}/{totalQuestions}
-            </span>
+          <div className="flex-1 flex flex-col items-center gap-1 min-w-0 px-1">
+            {/* 모바일: 질문 숫자 + bar (별 없음) */}
+            <div className="w-full max-w-[14rem] sm:hidden flex flex-col gap-1.5">
+              <span className="text-base font-semibold text-foreground tabular-nums text-center">
+                질문 {currentQuestion}/{totalQuestions}
+              </span>
+              <Progress
+                value={questionProgressPercent}
+                className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
+                aria-label={`질문 ${currentQuestion}/${totalQuestions}`}
+              />
+            </div>
+            {/* 데스크탑: 질문 수만큼 별 (Sprout 10 / Strong 15) */}
+            <div className="hidden sm:flex flex-col items-center gap-1 w-full max-w-md">
+              <ProgressStars
+                total={totalQuestions}
+                current={currentQuestion}
+                className="justify-center flex-wrap gap-1"
+              />
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                질문 {currentQuestion}/{totalQuestions}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
