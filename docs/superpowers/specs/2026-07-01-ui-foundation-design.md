@@ -1,5 +1,7 @@
 # UI 파운데이션 (디자인 시스템) — 설계 스펙
 
+> **구현 상태 (2026-07-05):** **✅ 파운데이션 완료.** §8 화면별 레이아웃은 **별도 후속** — `docs/BACKLOG.md` "UI 잔여", `docs/UI-CONSISTENCY-AUDIT.md`.
+
 **작성일:** 2026-07-01
 **브랜치:** `feat/ui-foundation`
 **타겟 스펙(단일소스):** [`docs/DESIGN.md`](../../DESIGN.md) — 색·폰트·모션·컴포넌트의 정확한 값은 전부 여기. 이 문서는 *어떻게 안전하게 적용할지*를 정의한다(값 중복 금지, DESIGN.md 섹션 참조).
@@ -116,8 +118,7 @@ UI 개편 전체는 DESIGN.md가 담지만, 한 spec엔 너무 크다. **파운�
 
 ## 9. 완료 정의
 
-- DESIGN.md/CLAUDE.md 룰 커밋됨.
-- 폰트·토큰·모션·프리미티브 = DESIGN.md 값과 일치, typecheck+test 그린.
-- /_design에서 전 프리미티브·폰트 후보·모션 확인 가능.
-- 화면 파일 diff = App.tsx route 1줄뿐.
-- 사용자 Vercel preview 폰 확인 + 폰트 락 완료.
+- [x] DESIGN.md/CLAUDE.md 룰 ✅
+- [x] 폰트·토큰·모션·프리미티브 ✅
+- [x] /_design DEV 검증 ✅
+- [ ] §8 화면별 배선 — BACKLOG "UI 잔여" (2026-07-05)

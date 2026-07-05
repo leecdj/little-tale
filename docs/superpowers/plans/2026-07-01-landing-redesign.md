@@ -1,5 +1,7 @@
 # 랜딩(HomePage) 개편 Implementation Plan
 
+> **Status (2026-07-05 코드 검증):** **✅ 대부분 완료 (main).** hero=카드·초록밴드·font-display·4스프레드 섹션 반영. **차이:** plan의 `SampleSpreadGallery`(Dialog 라이트박스) 대신 **`SampleSpreadStagger`**(스택/embla)로 구현됨 — 후속 landing-refinements에서 교체.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** HomePage를 목업(초록톤 스토리북 랜딩)으로 재배치·재스타일 — hero 우측=실제 캐릭터 생성 카드, 4-스프레드 클릭 갤러리, 초록 밴드 + HomePage 일관성 위반 해소.

@@ -1,5 +1,7 @@
 # UI 파운데이션 (디자인 시스템) Implementation Plan
 
+> **Status (2026-07-05 코드 검증):** **✅ 완료 (main).** Fonts·토큰·모션·프리미티브·ChatBubble·ChoiceButtons·`/_design`(DEV). **후속(미완)** = DESIGN.md §8 화면별 배선 — BACKLOG "UI 잔여" 참고.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 화면 파일을 0 터치로, 전역 폰트·토큰·모션 + 공용 프리미티브를 [`docs/DESIGN.md`](../../DESIGN.md) 방향으로 재스타일해 앱 전체 룩을 새로 입힌다.

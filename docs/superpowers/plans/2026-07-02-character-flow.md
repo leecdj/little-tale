@@ -1,5 +1,7 @@
 # 캐릭터 만들기 화면 개편 Implementation Plan
 
+> **Status (2026-07-05 코드 검증):** **✅ 완료 (main).** SelectableTile 6곳·ProgressStars·Mascot 모두 `BookCreationCard`/`StoryDetailsCard`에 배선됨. **미포함(의도 defer):** §8.1 2단계 `CharacterImageSelection` — 초상은 Q&A 중 백그라운드 생성.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans(인라인) 또는 subagent-driven-development. Steps use checkbox (`- [ ]`).
 
 **Goal:** 캐릭터 퍼널(BookCreationCard + StoryDetailsCard)의 선택 UI 6곳을 신규 `SelectableTile` 프리미티브로 통일 + 점 진행표시를 ProgressStars로 배선 + Mascot. **핸들러·state·API·funnel 무변경.**

@@ -97,9 +97,13 @@ const DesignPreview = () => {
       <section className="space-y-3">
         <h2 className="font-serif text-2xl">ChoiceButtons</h2>
         <ChoiceButtons
-          choices={["신비한 동굴로 들어간다", "반짝이는 강을 따라간다", "커다란 나무 위로 올라간다"]}
+          options={[
+            { display: "신비한 동굴로 들어간다", value: "신비한 동굴로 들어간다" },
+            { display: "반짝이는 강을 따라간다", value: "반짝이는 강을 따라간다" },
+            { display: "커다란 나무 위로 올라간다", value: "커다란 나무 위로 올라간다" },
+          ]}
           onSelect={() => {}}
-          selectedChoice={null}
+          selectedValue={null}
         />
       </section>
     </div>
