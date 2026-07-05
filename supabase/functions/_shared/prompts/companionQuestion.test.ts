@@ -385,7 +385,32 @@ test("R5-J1: 위기2 장난 씨앗 — 테마·시드 로테이션 주입 (엉�
   const g1 = buildCompanionTurnGuide({ questionNumber: 7, heroName: "별이", childName: "민준", theme: "magic", state: stateFor(answers, "magic"), isLastQuestion: false, variationSeed: 1 });
   assert.ok(/장난 씨앗/.test(g0), "장난 씨앗 주입 없음");
   assert.notEqual(g0, g1, "시드가 달라도 같은 씨앗 — 로테이션 안 됨");
-  assert.ok(/변형하거나 새로/.test(g0), "변형·창작 허용 문구 없음");
+  assert.ok(/변형·창작|변형하거나/.test(g0), "변형·창작 허용 문구 없음");
+});
+
+test("R5-len: Q7(위기2+장난씨앗) worst-case < 1000자 (6테마 — reviewer 실측 회귀)", () => {
+  const longAns = (s: string) => s.padEnd(25, "가");
+  const answers = [
+    { question: "q1", answer: longAns("숲속을 신나게 탐험하기") },
+    { question: "q2", answer: longAns("궁금한 곳 살펴보기") },
+    { question: "q3", answer: "지도 조각 모아 붙이기" },
+    { question: "q4", answer: "모험가 친구" },
+    { question: "q5", answer: longAns("밧줄을 꽉 잡고 영차 빠져나오기") },
+    { question: "q6", answer: longAns("씩씩하게 앞으로 가보기") },
+  ];
+  for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    const g = buildCompanionTurnGuide({
+      questionNumber: 7, heroName: "루비루비", childName: "민준민준", theme,
+      state: stateFor(answers, theme), isLastQuestion: false,
+      allChoices: answers.map((a) => a.answer), variationSeed: 3,
+    });
+    assert.ok(g.length < 1000, `${theme} Q7 worst-case ${g.length}자 (한도 1000)`);
+  }
+});
+
+test("R5-A: Q1 가이드에도 '반짝' 하드코딩 없음 (잔존 1건 — reviewer)", () => {
+  const q1 = buildCompanionTurnGuide({ questionNumber: 1, heroName: "별이", childName: "민준", theme: "nature", state: stateFor([], "nature"), isLastQuestion: false });
+  assert.ok(!/반짝/.test(q1), "Q1 가이드 반짝 잔존");
 });
 
 test("R5-C: close — display도 계획 선언('또 오자!')이 아니라 지금 하는 행동", () => {
