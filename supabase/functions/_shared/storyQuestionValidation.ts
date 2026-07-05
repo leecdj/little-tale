@@ -428,11 +428,25 @@ export function buildRetryInstruction(reasons: string[]): string {
  *   resolveGoalIndex·mustInclude(D10)가 원문 정확일치로 매칭하므로 계약 검증 대상(프록시 아님).
  *   미전달 시 기존 동작 그대로 (다른 비트는 자유 value).
  */
+/** coreStems 복제 (beatEnricher/companionGameState와 동일 규칙) — R1 직전답 반영 판정용. */
+function companionCoreStems(phrase: string): string[] {
+  return String(phrase ?? "")
+    .split(/\s+/)
+    .map((t) => t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, ""))
+    .filter((t) => t.length >= 2);
+}
+
 export function validateCompanionOutput(
   sayBubbles: string[],
   choices: Array<{ display: string; value: string }>,
   heroName: string,
-  opts?: { verbatimValueOptions?: string[] },
+  opts?: {
+    verbatimValueOptions?: string[];
+    /** [R1] 직전 아이 답 — say(join)에 핵심어(stem) ≥1개 반영 필수 (첫 버블 인과 계약의 결정론 근사). 미전달=스킵(Q1). */
+    lastAnswer?: string;
+    /** [R4] value = 완결 행동구(2어절+) 강제 — 명사 단독("손전등") 차단. goal/helper verbatim 비트에는 전달 금지. */
+    requireActionValues?: boolean;
+  },
 ): { valid: boolean; issues: string[] } {
   const issues: string[] = [];
 
@@ -481,11 +495,40 @@ export function validateCompanionOutput(
     }
   }
 
+  // ── 2c. [R4] value 완결 행동구 계약 (명사 단독/명사구 금지 — "손전등" 사고) ──
+  // 휴리스틱 1차 방어: ①2어절 이상 ②행동 어미(기/자/해/줘)로 끝나는 토큰 ≥1개.
+  // 완전한 문법 판정은 불가(프록시 성격) — 진짜 계약은 static base의 "질문에 대답되는 완결 행동구".
+  // 검증 실패는 retry 재작성 유도용, fail-open 유지.
+  if (opts?.requireActionValues && choices.length === 2) {
+    for (let i = 0; i < choices.length; i++) {
+      const v = (choices[i].value ?? "").trim();
+      if (!v) continue;
+      const tokens = v.split(/\s+/);
+      const hasActionEnding = tokens.some((t) => /(기|자|해|줘)$/u.test(t));
+      if (tokens.length < 2 || !hasActionEnding) {
+        issues.push(
+          `choices[${i}].value "${v}"는 완결 행동구가 아님 — 질문에 그대로 대답이 되는 행동구(2어절+, 행동 어미)로 (예: "손전등 불빛으로 놀래키기")`,
+        );
+      }
+    }
+  }
+
   // ── 3. joined say에 기존 content 검사 적용 ──
   // (isThirdPersonSubject — 3인칭 회귀 방지, D3 명시)
   const joinedSay = sayBubbles.join(" ");
   if (isThirdPersonSubject(joinedSay, heroName)) {
     issues.push(`3인칭 서술 금지 — '${heroName}는/가'로 자기를 서술하지 말고 1인칭으로`);
+  }
+
+  // ── 3b. [R1] 직전 답 반영 (judge: magic Q4→Q5 무연결 — "직전 답 없어도 똑같을 문장" 차단) ──
+  const lastAnswer = opts?.lastAnswer?.trim();
+  if (lastAnswer) {
+    const stems = companionCoreStems(lastAnswer);
+    if (stems.length > 0 && !stems.some((s) => joinedSay.includes(s))) {
+      issues.push(
+        `say가 직전 답("${lastAnswer}")을 반영하지 않음 — 첫 버블에 직전 선택이 세계를 바꾼 결과를 담아라`,
+      );
+    }
   }
 
   return { valid: issues.length === 0, issues };

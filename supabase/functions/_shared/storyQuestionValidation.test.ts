@@ -166,6 +166,82 @@ test("validateCompanionOutput: verbatimValueOptions value 앞뒤 공백은 허�
   assert.ok(r.valid, `trim 매칭이어야 하는데: ${r.issues.join(", ")}`);
 });
 
+// ── R1: say가 직전 답을 반영해야 함 (judge: magic Q4→Q5 무연결) ────────────────
+
+test("validateCompanionOutput: lastAnswer 핵심어가 say에 없으면 invalid", () => {
+  const r = validateCompanionOutput(
+    ["갑자기 주변 물건들이 거대하게 커졌어!", "지은아, 어떻게 할까?"],
+    [{ display: "🪞 거울!", value: "요술 거울로 비춰 작게 줄이기" }, { display: "✨ 주문!", value: "작아져라 주문 외우기" }],
+    "루비",
+    { lastAnswer: "꼬마 요정" },
+  );
+  assert.ok(!r.valid, "직전 답('꼬마 요정') 미반영인데 valid");
+  assert.ok(r.issues.some((i) => i.includes("직전")), "직전 답 반영 issue 없음");
+});
+
+test("validateCompanionOutput: lastAnswer 핵심어가 say에 있으면 통과", () => {
+  const r = validateCompanionOutput(
+    ["꼬마 요정이 반짝이며 날아오니까 길이 환해졌어!", "지은아, 이제 어디로 갈까?"],
+    [{ display: "🌟 빛 따라!", value: "빛을 따라 걸어가기" }, { display: "🍄 버섯 길!", value: "버섯 길로 걸어가기" }],
+    "루비",
+    { lastAnswer: "꼬마 요정" },
+  );
+  assert.ok(r.valid, `직전 답 반영인데 invalid: ${r.issues.join(", ")}`);
+});
+
+test("validateCompanionOutput: lastAnswer 미전달(Q1) → 반영 검사 스킵", () => {
+  const r = validateCompanionOutput(
+    ["안녕! 나는 루비야!", "지은아, 뭐 하고 놀까?"],
+    [{ display: "🌈 놀자!", value: "숲속 놀이터로 뛰어가기" }, { display: "🎵 노래!", value: "신나는 노래 부르기" }],
+    "루비",
+    {},
+  );
+  assert.ok(r.valid, `Q1(직전 답 없음)인데 invalid: ${r.issues.join(", ")}`);
+});
+
+// ── R4: value = 완결 행동구 (명사 단독 금지 — "손전등" 사고) ───────────────────
+
+test("validateCompanionOutput: requireActionValues=true에서 명사 단독 value → invalid", () => {
+  const r = validateCompanionOutput(
+    ["곰이 우리 앞을 막았어!", "지은아, 어떻게 지나갈까?"],
+    [{ display: "🔦 손전등!", value: "손전등" }, { display: "🎵 노래!", value: "노래 부르며 곰 달래기" }],
+    "루비",
+    { requireActionValues: true },
+  );
+  assert.ok(!r.valid, "명사 단독 value('손전등')인데 valid");
+  assert.ok(r.issues.some((i) => i.includes("행동구") || i.includes("어절")), "행동구 issue 없음");
+});
+
+test("validateCompanionOutput: requireActionValues=true에서 동사 없는 명사구('손전등 불빛') → invalid", () => {
+  const r = validateCompanionOutput(
+    ["곰이 우리 앞을 막았어!", "지은아, 어떻게 지나갈까?"],
+    [{ display: "🔦 손전등!", value: "손전등 불빛" }, { display: "🎵 노래!", value: "노래 부르며 곰 달래기" }],
+    "루비",
+    { requireActionValues: true },
+  );
+  assert.ok(!r.valid, "동사 없는 명사구('손전등 불빛')인데 valid");
+});
+
+test("validateCompanionOutput: requireActionValues=true에서 2어절+ 행동구 → 통과", () => {
+  const r = validateCompanionOutput(
+    ["곰이 우리 앞을 막았어!", "지은아, 어떻게 지나갈까?"],
+    [{ display: "🔦 손전등!", value: "손전등 불빛으로 놀래키기" }, { display: "🎵 노래!", value: "노래 부르며 곰 달래기" }],
+    "루비",
+    { requireActionValues: true },
+  );
+  assert.ok(r.valid, `완결 행동구인데 invalid: ${r.issues.join(", ")}`);
+});
+
+test("validateCompanionOutput: verbatim 비트에선 1어절 value 허용 (requireActionValues 미적용)", () => {
+  const r = validateCompanionOutput(
+    ["누군가 나타났어!", "지은아, 누구랑 갈까?"],
+    [{ display: "🐶 강아지!", value: "강아지" }, { display: "🐦 파랑새!", value: "파랑새" }],
+    "루비",
+    { verbatimValueOptions: ["강아지", "파랑새", "다람쥐", "모험가 친구"] },
+  );
+  assert.ok(r.valid, `helper verbatim 1어절인데 invalid: ${r.issues.join(", ")}`);
+});
+
 test("validateCompanionOutput: verbatimValueOptions 미전달 → 기존 동작(자유 value 허용)", () => {
   const r = validateCompanionOutput(
     ["지은아, 강이 나왔어!", "지은아, 어떻게 건너볼까?"],

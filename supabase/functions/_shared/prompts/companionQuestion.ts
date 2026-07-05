@@ -13,7 +13,7 @@
  *    배경은 companionPalette.paletteFor(theme)로 이관.
  */
 import type { WriterLevel } from "../types.ts";
-import { beatFor } from "./companionBeats.ts";
+import { BEATS_SPROUT, beatFor } from "./companionBeats.ts";
 import {
   paletteFor,
   challengeSetForBeat,
@@ -49,7 +49,7 @@ say는 **문자열 버블의 배열**이야. 각 원소 = 아이 화면에 순�
 choices는 아이가 탭할 **두 개의 카드**야. 각 카드 = { "display": ..., "value": ... }.
 - **정확히 2개** — **마지막 버블 질문에 대한 서로 다른 두 대답**(질문 따로 카드 따로 금지). 4-6세가 직관적으로 "이거!" 하고 누를 방향.
 - **display** = 이모지 1개 + **4~6글자 아동 감탄사/행동** (예: "🤝 손 잡아줄래!"·"💨 방귀 뿡!"·"💎 보물이다!"). 짧고 신나게.
-- **value** = 이모지·군더더기 없는 **순수 텍스트** 행동/이름 (book-gen·상태 추적용 — user가 "원문 그대로"라 지정하면 그 문구 정확히).
+- **value** = 이모지 없는 순수 텍스트, **질문에 그대로 대답되는 완결 행동구** — 명사 단독("손전등") 금지 (user가 "원문 그대로"라 지정하면 그 문구 정확히).
 - display는 자유롭게 재밌게, value는 정확하게. **명령조·존댓말·평서문 금지, 현재형**(과거형·결과 상태 금지=반스포일러).
 
 ## 분위기 (절대 규칙)
@@ -189,9 +189,21 @@ export function buildCompanionTurnGuide(input: {
     ? `\n이미 아이가 고른 것: ${pastChoices.map((c) => `"${c}"`).join(" · ")} — 같은 행동·같은 대상 그대로 **재탕 금지**. 단, 나온 사물·인물을 **새 행동**으로 잇는 콜백은 권장("그 밧줄로 그네 만들까?").`
     : "";
 
+  // [R2] 직전 비트가 위기였다면 — 그 위기의 해소를 첫 버블에 명시하도록 강제 (magic '위기 방치' 차단).
+  const prevBeat = questionNumber >= 2 ? BEATS_SPROUT[questionNumber - 2] : undefined;
+  let crisisResolutionNote = "";
+  if (prevBeat?.src === "challenge") {
+    const prevWhich: 0 | 1 =
+      BEATS_SPROUT.slice(0, questionNumber - 1).filter((b) => b.src === "challenge").length === 1 ? 0 : 1;
+    const g = goalIndexFromState(state.goal, theme);
+    const prevSet = challengeSetForBeat(theme, g, prevWhich);
+    crisisResolutionNote =
+      `\n· [위기 해소 명시 — 필수] 직전 위기 "${prevSet.crisis}"가 아이의 선택("${(state.lastChoice ?? "").slice(0, 30)}")으로 **어떻게 풀렸는지** 첫 버블에서 반전으로 서술하고 시작해 (예: "물건들이 다시 작아졌어!"). 위기를 풀지 않고 다음 장면으로 넘어가기 금지.`;
+  }
+
   const header =
-    `[이번 턴 · ${beat.beat}] 너는 '${hero}'야. 아이 이름은 '${child}'야.\n` +
-    `이 테마 세계 배경들: ${bgList}. 지금 배경 = ${background}. 딴 세계로 순간이동 금지, 이웃 배경으로만 자연스럽게 이동.${stateBlock}${noRepeatBlock}`;
+    `[이번 턴 · ${beat.beat}] 너는 '${hero}'야. 아이 이름은 '${child}'야. ${themeAnchor(theme)}\n` +
+    `이 테마 세계 배경들: ${bgList}. 지금 배경 = ${background}. 딴 세계로 순간이동 금지, 이웃 배경으로만 자연스럽게 이동. **테마 밖 클리셰 소품(예: 보물상자·마법지팡이를 아무 테마에나) 금지** — 이 테마 세계의 사물만. 감정·의성어는 직전 턴과 다르게.${stateBlock}${noRepeatBlock}${crisisResolutionNote}`;
 
   // 비트 src별 지시 (감정 flavor 층 + 팔레트, value 규칙 유지).
   let body = "";
@@ -226,7 +238,7 @@ export function buildCompanionTurnGuide(input: {
           `· choices 2개 = ① "${set.solution}"(소품 '${set.item}') ② 네가 지어낸 다른 방법 1개 — **대안 value에도 구체 사물·행동 명사 1개**. **둘 다 성공.** display = 아이가 널 돕는 다정한 감탄사, value = 순수 행동.`;
       } else {
         body =
-          `\n· [위기 · 유머/엽기] 또 문제야: **${set.crisis}**. 힘으론 안 돼 — **웃긴 장난**으로 풀자! 4-6세가 자지러지는 방귀·엉덩이·메롱·간지럼 코드 OK(무섭지 않게). **예시를 그대로 쓰지 마 — 이 위기·테마에 맞는 새 장난을 지어내.**\n` +
+          `\n· [위기 · 유머/엽기] 또 문제야: **${set.crisis}**. 힘으론 안 돼 — **웃긴 장난**으로 풀자! 4-6세가 자지러지는 방귀·엉덩이·메롱·간지럼 코드 OK(무섭지 않게). **예시를 그대로 쓰지 마 — 장난에 이 테마 세계의 소품·배경을 엮어 새로 지어내** (같은 개그를 기본값처럼 반복 금지 — 엉덩이 춤만 내지 마).\n` +
           `· choices 2개 = ① "${set.solution}"(소품 '${set.item}') ② 네가 지어낸 **웃긴 장난** 1개 — **대안 value에도 구체 사물·행동 명사 1개**. **둘 다 성공.** display = 엽기 감탄사, value = 순수 행동.`;
       }
       break;
@@ -234,7 +246,7 @@ export function buildCompanionTurnGuide(input: {
     case "climax": {
       body =
         `\n· [절정 · 성취/벅참] ${state.goal ? `드디어 "${state.goal}"를 ` : "드디어 목표를 "}이뤄냈어!! 심장이 콩닥콩닥, 벅찬 기쁨을 터뜨려. "우리가 해냈어, ${child}아!!"\n` +
-        `· 축하에 **같이 외치는 순간** 하나 포함("하나, 둘, 셋 — 우리가 해냈다!" 처럼). choices 2개 = 함께 기뻐하는 축하 방식 2개(춤·만세 등). display = 신난 감탄사.`;
+        `· 축하에 **같이 외치는 순간** 하나 포함("하나, 둘, 셋 — 우리가 해냈다!" 처럼). choices 2개 = 함께 기뻐하는 축하 행동 2개(예: "신나게 춤추기"·"만세 부르기"). display = 신난 감탄사.`;
       break;
     }
     case "close": {
@@ -260,7 +272,7 @@ export function buildCompanionTurnGuide(input: {
         body =
           `\n· [해소 · 여운/뿌듯] **목표는 이미 이뤘어 — 다시 찾거나 다시 하려 들지 마!** 성취 뒤의 포근한 여운·뿌듯함을 ${state.helper ? `'${state.helper}'와 함께 ` : ""}그려.\n` +
           `· 질문 = 여운 속 행동을 묻기("우리 어디서 쉬어갈까?"). ❌ "이제 뭐 할까?" 같은 **빈 질문 금지**.\n` +
-          `· choices 2개 = 여운을 즐기는 따뜻한 행동 2개(같이 쉬기·기념 등). display = 뿌듯한 감탄사.`;
+          `· choices 2개 = 여운을 즐기는 따뜻한 행동 2개(예: "같이 앉아 쉬기"·"모험 기념하기"). display = 뿌듯한 감탄사.`;
       } else {
         body =
           `\n· [${beat.beat} · 모험/신남] 이야기를 한 걸음 신나게 전진시켜. ${state.goal ? `목표 "${state.goal}"를 향해. ` : ""}콩닥콩닥 두근거리게. choices 2개 = 지금 할 수 있는 신난 행동 2개.`;
