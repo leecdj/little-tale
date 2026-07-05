@@ -247,6 +247,55 @@ test("D10 — 알 수 없는 테마 폴백: 오류 없음 + 반환값 있음", (
   });
 });
 
+// ── 조건부 위기 앵커: 아이가 대안(②)을 고르면 대안이 앵커 (미등장 소품 강제 주입 방지) ──
+
+test("위기 앵커 — Q5 답이 solution 원문이면 item 유지 (기존 동작)", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지"); // Q5 = "밧줄을 던져 끌어당기기"
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(list.includes("밧줄"), `solution 선택인데 item(밧줄) 없음: ${JSON.stringify(list)}`);
+});
+
+test("위기 앵커 — Q5 답이 대안(소품 무관)이면 item 대신 아이의 대안 텍스트 포함", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[4] = { question: "Q5 위기1", answer: "커다란 나뭇가지 잡고 나오기" }; // 밧줄 안 씀
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(!list.includes("밧줄"), `대안 선택인데 미등장 소품(밧줄) 주입: ${JSON.stringify(list)}`);
+  assert.ok(list.includes("커다란 나뭇가지 잡고 나오기"), `아이의 대안이 앵커에 없음: ${JSON.stringify(list)}`);
+});
+
+test("위기 앵커 — 답이 item stem을 포함한 변형이면 item 유지", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[4] = { question: "Q5 위기1", answer: "밧줄로 그네 만들며 건너기" }; // 밧줄 재사용
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(list.includes("밧줄"), `item stem 포함 답인데 item(밧줄) 없음: ${JSON.stringify(list)}`);
+});
+
+test("위기 앵커 — 대안에 ≥2자 stem이 없으면 item 폴백 (D10 계약 유지)", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[4] = { question: "Q5 위기1", answer: "야 해" }; // stems 0개
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(list.includes("밧줄"), `stem 없는 대안인데 item 폴백 안 됨: ${JSON.stringify(list)}`);
+  assert.ok(!list.includes("야 해"), "stem 없는 텍스트가 앵커로 주입됨");
+});
+
+test("위기 앵커 — Q7(위기2)도 동일 규칙 (대안이면 대안 텍스트)", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지"); // set1 item = 손전등
+  answers[6] = { question: "Q7 위기2", answer: "엉덩이 춤으로 곰 웃기기" };
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(!list.includes("손전등"), `대안 선택인데 미등장 소품(손전등) 주입: ${JSON.stringify(list)}`);
+  assert.ok(list.includes("엉덩이 춤으로 곰 웃기기"), "위기2 대안이 앵커에 없음");
+});
+
+test("위기 앵커 — 대안 텍스트가 item 이름을 우연히 포함하면 item으로 분류 (self-bounded 현 동작 문서화)", () => {
+  // reviewer 지적: substring 매칭의 false-positive — 결과는 구버전 동작(item 주입)으로
+  // 되돌아갈 뿐 새 실패 모드는 아님. 이 테스트는 그 동작을 고정 문서화한다.
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[4] = { question: "Q5 위기1", answer: "밧줄 말고 나뭇가지로 건너기" }; // '밧줄' 포함
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.ok(list.includes("밧줄"), "item 이름 포함 답 → item 앵커 (현 동작)");
+  assert.ok(!list.includes("밧줄 말고 나뭇가지로 건너기"), "대안 텍스트는 앵커로 중복 주입되지 않음");
+});
+
 // ── deriveInjectedMustInclude — 반환 순서 검증 ──────────────────────────────
 
 test("D10 — 첫 번째 항목 = background", () => {

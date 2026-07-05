@@ -108,7 +108,11 @@ function coreStems(phrase: string): string[] {
 /**
  * D10 — chat-summary-titles에 주입할 mustInclude 명사 목록을 반환한다.
  *
- * 반환 형식: [background, goal, helper, item1, item2] (최대 5개)
+ * 반환 형식: [background, goal, helper, 위기1 앵커, 위기2 앵커] (최대 5개)
+ * - 위기 앵커 = 아이가 준비된 해결책(소품)을 골랐으면 팔레트 item,
+ *   **대안(②)을 골랐으면 아이의 대안 텍스트 자체** — 대화에 등장하지 않은 소품이
+ *   책에 강제 주입되는 어긋남 방지 ("내가 답한 것이 책이 된다").
+ *   대안에 ≥2자 stem이 없으면 item 폴백 (D10 계약 유지).
  * - 각 항목은 coreStems ≥2자 토큰 ≥1개 확보 (D10 계약 — 호출자 신뢰 X, 함수 내부 강제).
  * - 중복 제거 후 반환.
  * - goal/helper 미확정 시 해당 슬롯 제외 (부분 게임 OK).
@@ -120,8 +124,25 @@ export function deriveInjectedMustInclude(
   const state = deriveGameState(previousAnswers, theme);
   const goalIndex = resolveGoalIndex(state.goal, theme);
 
-  const item1 = challengeSetForBeat(theme, goalIndex, 0).item;
-  const item2 = challengeSetForBeat(theme, goalIndex, 1).item;
+  // 위기 비트별 앵커: solution 원문 일치 또는 item stem 재사용 → item, 그 외 대안 → 대안 텍스트.
+  const challengeAnchor = (which: 0 | 1): string => {
+    const set = challengeSetForBeat(theme, goalIndex, which);
+    const ansIdx = state.facedChallenges[which];
+    const answer =
+      ansIdx !== undefined ? String(previousAnswers[ansIdx]?.answer ?? "").trim() : "";
+    if (!answer) return set.item; // 위기 미도달(부분 게임) — 기존 동작 유지
+    const answerStems = coreStems(answer);
+    // item 재사용 판정은 원문 substring — coreStems는 '로/으로' 등 일부 조사를 안 벗겨
+    // "밧줄로"가 stem "밧줄"과 불일치하는 함정이 있음 (stem 동등성만 쓰면 miss).
+    const usesItem =
+      answer === set.solution.trim() ||
+      coreStems(set.item).some((s) => answer.includes(s));
+    if (usesItem) return set.item;
+    return answerStems.length >= 1 ? answer : set.item; // stem 없으면 안전 폴백
+  };
+
+  const item1 = challengeAnchor(0);
+  const item2 = challengeAnchor(1);
 
   const candidates: string[] = [state.background];
   if (state.goal !== undefined) candidates.push(state.goal);

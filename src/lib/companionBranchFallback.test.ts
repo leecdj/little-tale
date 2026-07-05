@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { companionFallbackChoices } from "./companionBranchFallback.ts";
+import { companionFallbackChoices, BEAT_SRC } from "./companionBranchFallback.ts";
+import { BEATS_SPROUT } from "../../supabase/functions/_shared/prompts/companionBeats.ts";
 // sync 가드: 프론트 폴백의 goal/helper 사본이 백엔드 팔레트 원문과 어긋나면 여기서 실패한다.
 // (companionPalette.ts → types.ts → constants.ts 체인은 순수 TS — Deno 전용 코드 없음)
 import {
@@ -67,6 +68,16 @@ test("q5(위기1)와 q7(위기2)는 서로 다른 성격 (위로/연대 vs 유�
   const c7 = companionFallbackChoices(7, "adventure");
   assert.notDeepEqual(c5, c7, "위기1/위기2 폴백이 동일함");
   assert.ok(/장난|메롱|웃/.test(c7[0].value + c7[1].value), "위기2에 유머 코드 없음");
+});
+
+// ── BEAT_SRC drift 가드: 백본 단일소스(companionBeats.ts)와 미러 동기 ─────────
+
+test("BEAT_SRC 미러 = 백엔드 BEATS_SPROUT srcs (drift 시 여기서 실패)", () => {
+  assert.deepEqual(
+    [...BEAT_SRC],
+    BEATS_SPROUT.map((b) => b.src),
+    "프론트 BEAT_SRC가 백엔드 BEATS_SPROUT와 어긋남 — companionBranchFallback.ts 미러 갱신 필요",
+  );
 });
 
 // ── 폴백 안전성 ───────────────────────────────────────────────────────────────
