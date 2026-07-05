@@ -161,7 +161,7 @@ const FairyWaiting = ({ childName, phase }: { childName?: string; phase: "foregr
   }
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" aria-live="polite" role="status">
-      <Mascot size={56} />
+      <Mascot size={56} tone="companion" />
       <div className="h-2 w-48 overflow-hidden rounded-full bg-muted/50">
         <div className="h-full w-full bg-gradient-to-r from-primary via-peach to-primary bg-[length:200%_100%] animate-shim" />
       </div>

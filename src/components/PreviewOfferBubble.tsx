@@ -31,7 +31,7 @@ export const PreviewOfferBubble = ({
   onSkip,
 }: PreviewOfferBubbleProps) => (
   <div className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start">
-    <Mascot size={40} />
+    <Mascot size={40} tone="companion" />
     <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
       <span className="text-xs font-medium px-1 text-muted-foreground">{aiName}</span>
       <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
