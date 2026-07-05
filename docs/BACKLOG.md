@@ -14,7 +14,7 @@
 
 ## 🟡 전환율 레버 (최우선 직결)
 
-- [ ] **companion-native 롤아웃 결정** ⭐ — 선택형 스토리 게임 대화(PR#52 머지, **flag-gated `COMPANION_CHAT` Sprout-first**). 배선 완료(`companionFlag.ts`·`featureFlags.ts`·StoryStudio). 품질 하드닝: 비트x감정 차트 10/10(Q2 호기심/두근) + goal/helper verbatim 계약 검증 + D9 비트별 폴백(`fix/companion-chart-gaps`). **남은 것 = A/B 실측 + flag ON 판단**(현재 기본 OFF=현행). 잔여 리스크(진단 2026-07-05): D6 정렬 멱등 테스트 부재 · 위기 대안 선택 시 mustInclude 소품 주입(설계 재검토 후보). `[확인법]` `grep -rln companionFlag src/`.
+- [ ] **companion-native 롤아웃 결정** ⭐ — 선택형 스토리 게임 대화(PR#52 머지, **flag-gated `COMPANION_CHAT` Sprout-first**). 배선 완료(`companionFlag.ts`·`featureFlags.ts`·StoryStudio). 품질 하드닝 1(PR#61 머지): 차트 10/10 + verbatim 계약 + D9 비트별 폴백. 하드닝 2(judge Gate B 4.9 후속, `fix/companion-judge-gateb`): 첫버블 인과+감정 · 질문↔카드 결합 · close/해소 탈취조 · 위기 감정 테마적응 · 유머 복붙금지 · 절정 리추얼 · 재탕금지+콜백 · 위기 앵커 조건부 mustInclude. **남은 것 = 배포 후 judge 재실측(게이트 5.0) + flag ON 판단.** 잔여 리스크: D6 정렬 멱등 테스트 부재(에러 경로 한정) · choices 음성 미지원(4-6세 혼자 완주 갭 — Voice V2 전 중간단계로 choices TTS 검토). `[확인법]` `grep -rln companionFlag src/`.
 - [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지. `[문서]` 미착수.
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후. (질문 읽어주기 TTS는 라이브.)
 
