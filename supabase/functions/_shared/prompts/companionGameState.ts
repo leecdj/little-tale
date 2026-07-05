@@ -57,9 +57,17 @@ function resolveGoalIndex(goalAnswer: string | undefined, theme: string): number
 export function deriveGameState(
   previousAnswers: Array<{ question: string; answer: string }>,
   theme: string,
+  /** [변주시드] 0-3 — 새 세션의 시작 배경 로테이션 (재플레이 변주). 미전달 = 0 (기존 동작). */
+  variationSeed = 0,
 ): GameState {
   const palette = paletteFor(theme);
-  const background = palette.backgrounds[0];
+  // 시작 배경: ① Q1 질문 텍스트에서 역파생(대화가 진실의 원천 — resume에서 시드가 소실돼도
+  //   배경이 중간에 바뀌지 않음) ② 없으면 시드 로테이션.
+  const q1Question = String(previousAnswers[0]?.question ?? "");
+  const detected = palette.backgrounds.find((b) => q1Question.includes(b));
+  const n = palette.backgrounds.length;
+  const seedIdx = ((Math.trunc(variationSeed) % n) + n) % n;
+  const background = detected ?? palette.backgrounds[seedIdx];
 
   let goal: string | undefined;
   let helper: string | undefined;
@@ -120,8 +128,10 @@ function coreStems(phrase: string): string[] {
 export function deriveInjectedMustInclude(
   previousAnswers: Array<{ question: string; answer: string }>,
   theme: string,
+  /** [변주시드] 완주 시점엔 Q1 역파생이 배경을 결정하므로 보통 불필요 — 시그니처 일관용. */
+  variationSeed = 0,
 ): string[] {
-  const state = deriveGameState(previousAnswers, theme);
+  const state = deriveGameState(previousAnswers, theme, variationSeed);
   const goalIndex = resolveGoalIndex(state.goal, theme);
 
   // 위기 비트별 앵커: solution 원문 일치 또는 item stem 재사용 → item, 그 외 대안 → 대안 텍스트.

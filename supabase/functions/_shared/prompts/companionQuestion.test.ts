@@ -137,6 +137,11 @@ test("turn guide: 이름 주입 (heroName + childName)", () => {
   assert.match(g, /지은/, "아이 이름");
 });
 
+test("변주시드 Fix: Q1 guide는 배경명을 '이름 그대로' 말하라고 지시 (역파생 계약화)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
+  assert.ok(/이름 그대로/.test(g), "배경명 verbatim 지시 없음 — 역파생이 '희망' 상태");
+});
+
 test("turn guide: Q1(도입 action)은 인사·소개, 옛날이야기 서술 금지", () => {
   const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "별이", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.match(g, /안녕|인사|소개/, "첫인사");
@@ -376,23 +381,33 @@ test("turn guide: 옛 angle 파라미터 흔적 없음", () => {
 
 // ── goal 비트: GOAL_HINT verbatim을 choice value로 지시 (Task 3 concern 해소) ──
 
-test("turn guide: goal 비트(Q3)는 GOAL_HINT[theme] verbatim 옵션 2택 지시", () => {
+test("turn guide: goal 비트(Q3)는 시드 로테이션 후보 2개만 verbatim 주입 (기본 seed=0 → 앞 2개)", () => {
   const g = buildCompanionTurnGuide({ questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }], "adventure"), isLastQuestion: false });
-  // GOAL_HINT의 실제 옵션 문자열이 프롬프트에 그대로 들어가야 value가 verbatim이 됨
   const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
-  for (const goal of goals) {
-    assert.ok(g.includes(goal), `goal 옵션 verbatim 주입: "${goal}"`);
-  }
-  // value = 옵션 원문(정확히) 지시가 있어야 deriveGameState의 goalIndex가 resolve됨
+  assert.ok(g.includes(goals[0]) && g.includes(goals[1]), "seed=0 후보(앞 2개) 주입");
+  assert.ok(!g.includes(goals[2]) && !g.includes(goals[3]), "로테이션 밖 후보가 주입됨 (2개만 제시해야 변주 결정론)");
   assert.match(g, /그대로|verbatim|정확히|원문/, "value=옵션 원문 그대로 지시");
 });
 
-test("turn guide: helper 비트(Q4)는 HELPER_HINT[theme] 옵션 2택 지시", () => {
+test("변주시드: goal 비트 seed=2 → 후보 = opts[2]·opts[3]", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 3, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }], "adventure"), isLastQuestion: false, variationSeed: 2 });
+  const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
+  assert.ok(g.includes(goals[2]) && g.includes(goals[3]), "seed=2 후보 주입");
+  assert.ok(!g.includes(goals[0]) && !g.includes(goals[1]), "seed=0 후보가 남아 있음");
+});
+
+test("변주시드: helper 비트 seed=3 → 후보 = opts[3]·opts[0] (wrap)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 4, heroName: "루비", childName: "지은", theme: "magic", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }, { question: "q3", answer: "별빛 켜기" }], "magic"), isLastQuestion: false, variationSeed: 3 });
+  const helpers = HELPER_HINT.magic.split("·").map((s) => s.trim());
+  assert.ok(g.includes(helpers[3]) && g.includes(helpers[0]), "wrap 후보 주입");
+  assert.ok(!g.includes(helpers[1]) && !g.includes(helpers[2]), "로테이션 밖 후보 잔존");
+});
+
+test("turn guide: helper 비트(Q4)는 시드 로테이션 후보 2개만 주입 (기본 seed=0 → 앞 2개)", () => {
   const g = buildCompanionTurnGuide({ questionNumber: 4, heroName: "루비", childName: "지은", theme: "magic", state: stateFor([{ question: "q1", answer: "a1" }, { question: "q2", answer: "a2" }, { question: "q3", answer: "별빛 켜기" }], "magic"), isLastQuestion: false });
   const helpers = HELPER_HINT.magic.split("·").map((s) => s.trim());
-  for (const helper of helpers) {
-    assert.ok(g.includes(helper), `helper 옵션 주입: "${helper}"`);
-  }
+  assert.ok(g.includes(helpers[0]) && g.includes(helpers[1]), "seed=0 후보(앞 2개) 주입");
+  assert.ok(!g.includes(helpers[2]) && !g.includes(helpers[3]), "로테이션 밖 후보가 주입됨");
 });
 
 // ── challenge 비트: challengeSet.solution+item + 대안 1개 ──────────────────────

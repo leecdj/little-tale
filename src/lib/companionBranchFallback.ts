@@ -27,27 +27,34 @@ export const BEAT_SRC = [
   "close", // q10 마무리
 ] as const;
 
-/** GOAL_HINT 앞 2개 사본 (원문 verbatim — 위 KEEP IN SYNC 참조) */
-const FALLBACK_GOALS: Record<string, [string, string]> = {
-  adventure: ["보물 찾기", "아기 동물 구출"],
-  magic: ["별빛 켜기", "요정 화해"],
-  family: ["깜짝 파티", "옛날 장난감 찾기"],
-  friendship: ["새 친구 사귀기", "화해하기"],
-  growth: ["자전거 타기", "노래하기"],
-  nature: ["아기 새 돕기", "눈사람 만들기"],
+/** GOAL_HINT 전체(4개) 사본 (원문 verbatim — 위 KEEP IN SYNC 참조, 변주시드 로테이션용) */
+const FALLBACK_GOALS: Record<string, string[]> = {
+  adventure: ["보물 찾기", "아기 동물 구출", "언덕 정복", "비밀 지도 완성"],
+  magic: ["별빛 켜기", "요정 화해", "소원 꽃 피우기", "성문 열기"],
+  family: ["깜짝 파티", "옛날 장난감 찾기", "호랑이 인형 구출", "간식 배달"],
+  friendship: ["새 친구 사귀기", "화해하기", "모래성 쌓기", "간식 나누기"],
+  growth: ["자전거 타기", "노래하기", "씨앗 틔우기", "찰흙 인형 완성"],
+  nature: ["아기 새 돕기", "눈사람 만들기", "반딧불이 모으기", "조개 줍기"],
 };
 
-/** HELPER_HINT 앞 2개 사본 (원문 verbatim) */
-const FALLBACK_HELPERS: Record<string, [string, string]> = {
-  adventure: ["강아지", "파랑새"],
-  magic: ["꼬마 요정", "부엉이"],
-  family: ["강아지", "할머니"],
-  friendship: ["옆집 친구", "강아지"],
-  growth: ["친구", "선생님"],
-  nature: ["다람쥐", "호랑나비"],
+/** HELPER_HINT 전체(4개) 사본 (원문 verbatim) */
+const FALLBACK_HELPERS: Record<string, string[]> = {
+  adventure: ["강아지", "파랑새", "다람쥐", "모험가 친구"],
+  magic: ["꼬마 요정", "부엉이", "별 정령", "마법사 할머니"],
+  family: ["강아지", "할머니", "동생", "사촌 형"],
+  friendship: ["옆집 친구", "강아지", "새로 온 친구", "동네 형"],
+  growth: ["친구", "선생님", "단짝 짝꿍", "든든한 형"],
+  nature: ["다람쥐", "호랑나비", "아기 새", "토끼"],
 };
 
 const mk = (display: string, value: string): ChoiceOption => ({ display, value });
+
+/** [변주시드] 4개 중 시드 기반 연속 2개 (wrap) — 백엔드 rotatedPair와 동일 규칙. */
+function rotated(list: string[], seed: number): [string, string] {
+  const n = list.length;
+  const s = ((Math.trunc(seed) % n) + n) % n;
+  return [list[s], list[(s + 1) % n]];
+}
 
 /**
  * 비트별 안전 기본 choices 2개.
@@ -57,10 +64,12 @@ const mk = (display: string, value: string): ChoiceOption => ({ display, value }
 export function companionFallbackChoices(
   questionNumber: number,
   theme: string,
+  /** [변주시드] 0-3 — goal/helper 폴백 후보 로테이션 (백엔드 turn guide와 동일 규칙). */
+  variationSeed = 0,
 ): [ChoiceOption, ChoiceOption] {
   const src = BEAT_SRC[questionNumber - 1] ?? "action";
-  const goals = FALLBACK_GOALS[theme] ?? FALLBACK_GOALS.adventure;
-  const helpers = FALLBACK_HELPERS[theme] ?? FALLBACK_HELPERS.adventure;
+  const goals = rotated(FALLBACK_GOALS[theme] ?? FALLBACK_GOALS.adventure, variationSeed);
+  const helpers = rotated(FALLBACK_HELPERS[theme] ?? FALLBACK_HELPERS.adventure, variationSeed);
 
   switch (src) {
     case "goal":

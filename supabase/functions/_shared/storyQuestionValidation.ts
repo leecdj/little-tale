@@ -448,6 +448,8 @@ export function validateCompanionOutput(
     requireActionValues?: boolean;
     /** [S3] 카드의 두 대상이 say 장면에 먼저 등장해야 함 — helper 비트 전용 (후보=구체 명사라 결정론 판정 가능). */
     requireChoiceReferentsInSay?: boolean;
+    /** [변주시드] Q1 전용 — say에 이 배경명이 리터럴로 포함돼야 함 (Q1 역파생을 희망이 아닌 계약으로). */
+    requireBackgroundInSay?: string;
   },
 ): { valid: boolean; issues: string[] } {
   const issues: string[] = [];
@@ -551,6 +553,14 @@ export function validateCompanionOutput(
         );
       }
     }
+  }
+
+  // ── 3a-2. [변주시드] Q1 배경명 verbatim — 역파생(deriveGameState)·mustInclude가 이 리터럴에 의존 ──
+  const requiredBg = opts?.requireBackgroundInSay?.trim();
+  if (requiredBg && !joinedSay.includes(requiredBg)) {
+    issues.push(
+      `Q1 say에 배경명 "${requiredBg}"이 그대로 없음 — 첫 소개에서 배경 이름을 정확히 한 번 말해줘 (상태 추적·책 생성이 이 이름에 의존)`,
+    );
   }
 
   // ── 3b. [R1] 직전 답 반영 (judge: magic Q4→Q5 무연결 — "직전 답 없어도 똑같을 문장" 차단) ──

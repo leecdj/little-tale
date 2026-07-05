@@ -228,6 +228,29 @@ test("validateCompanionOutput: display 18자 이내(이모지 제외) → 통과
   assert.ok(r.valid, `18자 이내 완결 display인데 invalid: ${r.issues.join(", ")}`);
 });
 
+// ── 변주시드 Fix: Q1 배경명 verbatim — 역파생을 희망이 아니라 계약으로 ─────────
+
+test("validateCompanionOutput: requireBackgroundInSay — say에 배경명 없으면 invalid", () => {
+  const r = validateCompanionOutput(
+    ["안녕! 나는 루비야! 여기 정말 예쁜 곳이야!", "지은아, 뭐 하고 놀까?"],
+    [{ display: "🌈 뛰어놀기!", value: "신나게 뛰어놀기" }, { display: "🎵 노래하기!", value: "신나는 노래 부르기" }],
+    "루비",
+    { requireBackgroundInSay: "깜깜 동굴" },
+  );
+  assert.ok(!r.valid, "배경명('깜깜 동굴') 없는 Q1인데 valid");
+  assert.ok(r.issues.some((i) => i.includes("배경")), "배경 verbatim issue 없음");
+});
+
+test("validateCompanionOutput: requireBackgroundInSay — 배경명 포함 → valid", () => {
+  const r = validateCompanionOutput(
+    ["안녕! 나는 루비야! 여긴 깜깜 동굴이야, 반짝반짝 신기해!", "지은아, 뭐 하고 놀까?"],
+    [{ display: "🔦 동굴 탐험!", value: "동굴 안 살펴보기" }, { display: "🎵 노래하기!", value: "신나는 노래 부르기" }],
+    "루비",
+    { requireBackgroundInSay: "깜깜 동굴" },
+  );
+  assert.ok(r.valid, `배경명 포함인데 invalid: ${r.issues.join(", ")}`);
+});
+
 // ── S3: helper 비트 — 카드의 두 대상이 say 장면에 먼저 등장해야 함 ─────────────
 
 test("validateCompanionOutput: requireChoiceReferentsInSay에서 say에 없는 후보 → invalid", () => {
