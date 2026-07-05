@@ -50,7 +50,7 @@ export const ChatBubble = ({
             />
           </div>
         ) : (
-          <Mascot size={MASCOT_SIZE} />
+          <Mascot size={MASCOT_SIZE} tone="companion" />
         ))}
 
       <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
@@ -93,7 +93,7 @@ export const ChatBubble = ({
             />
           </div>
         ) : (
-          <Mascot size={MASCOT_SIZE} />
+          <Mascot size={MASCOT_SIZE} tone="warm" />
         ))}
     </div>
   );
