@@ -171,7 +171,7 @@ test("P4 위기2(Q7): 예시 복붙 금지 — 테마에 맞는 새 장난 지�
   const answers = [
     { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
     { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" },
-    { question: "q5", answer: "밧줄을 던져 끌어당기기" }, { question: "q6", answer: "c" },
+    { question: "q5", answer: "밧줄을 꽉 잡고 영차 빠져나오기" }, { question: "q6", answer: "c" },
   ];
   const g = buildCompanionTurnGuide({ questionNumber: 7, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
   assert.ok(/그대로 쓰지 마|복붙 금지|새 장난을 지어내/.test(g), "예시 복붙 금지 문구 없음");
@@ -301,7 +301,7 @@ test("R2: Q8(위기2 다음 턴) guide에 위기2 crisis 주입", () => {
   const answers = [
     { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
     { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" },
-    { question: "q5", answer: "밧줄을 던져 끌어당기기" }, { question: "q6", answer: "c" },
+    { question: "q5", answer: "밧줄을 꽉 잡고 영차 빠져나오기" }, { question: "q6", answer: "c" },
     { question: "q7", answer: "엉덩이 춤으로 웃기기" },
   ];
   const g = buildCompanionTurnGuide({ questionNumber: 8, heroName: "루비", childName: "민준", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
@@ -328,6 +328,18 @@ test("R3: 위기2(Q7)에 테마 소품 기반 장난 + 동일 개그 반복 금�
 test("R4(프롬프트): static base value 계약 = 질문에 대답되는 완결 행동구", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.ok(/완결 행동구|대답이 되는|대답되는/.test(s), "value 완결 행동구 계약 없음");
+});
+
+// ── 팔레트 개편: 위기2 ①/② 톤 정합 (준비된 해결도 웃기게) ────────────────────
+
+test("위기2(Q7): ①(준비된 해결)도 웃긴 말투로 voicing — ②와 톤 부조화 해소", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "별빛 켜기" }, { question: "q4", answer: "꼬마 요정" },
+    { question: "q5", answer: "s" }, { question: "q6", answer: "c" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 7, heroName: "코코", childName: "민준", theme: "magic", state: stateFor(answers, "magic"), isLastQuestion: false });
+  assert.ok(/①.*웃긴 말투|준비된 해결.*웃/.test(g), "① 유머 voicing 지시 없음");
 });
 
 // ── verbatimValueOptionsForBeat: goal/helper 비트 verbatim 계약 옵션 ───────────
@@ -362,7 +374,7 @@ test("turn guide: Q6(상승)은 모험/신남 flavor 유지 (Q2 분기와 독립
     { question: "q2", answer: "a2" },
     { question: "q3", answer: "보물 찾기" },
     { question: "q4", answer: "강아지" },
-    { question: "q5", answer: "밧줄을 던져 끌어당기기" },
+    { question: "q5", answer: "밧줄을 꽉 잡고 영차 빠져나오기" },
   ];
   const g = buildCompanionTurnGuide({ questionNumber: 6, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
   assert.match(g, /상승 · 모험\/신남/, "상승 비트 flavor 유지");
@@ -483,7 +495,7 @@ test("length budget: worst-case(Q8 위기해소노트 + pastChoices 7개 20자�
     { question: "q2", answer: longAns("반짝이는 곳 살펴보기") },
     { question: "q3", answer: "비밀 지도 완성" }, // 가장 긴 goal 옵션
     { question: "q4", answer: "모험가 친구" },
-    { question: "q5", answer: longAns("밧줄을 던져 끌어당기기") },
+    { question: "q5", answer: longAns("밧줄을 꽉 잡고 영차 빠져나오기") },
     { question: "q6", answer: longAns("씩씩하게 앞으로 가보기") },
     { question: "q7", answer: longAns("엉덩이 춤으로 웃기기") },
   ];

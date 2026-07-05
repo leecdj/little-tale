@@ -34,7 +34,7 @@ function makeAdventureAnswers(
     { question: "Q2 일상",   answer: "시냇가에서 놀았어" },          // Q2 action
     { question: "Q3 계기",   answer: goalAnswer },                   // Q3 goal
     { question: "Q4 조력자", answer: helperAnswer },                 // Q4 helper
-    { question: "Q5 위기1",  answer: "밧줄을 던져 끌어당기기" },    // Q5 challenge
+    { question: "Q5 위기1",  answer: "밧줄을 꽉 잡고 영차 빠져나오기" },    // Q5 challenge
     { question: "Q6 상승",   answer: "계속 앞으로 나아갔어" },      // Q6 action
     { question: "Q7 위기2",  answer: "손전등으로 놀래켰어" },       // Q7 challenge
     { question: "Q8 절정",   answer: "드디어 보물을 찾았어!" },     // Q8 climax
@@ -81,9 +81,9 @@ test("deriveGameState — facedChallenges 챌린지 비트(Q5, Q7) 인덱스 포
 
 test("D6 — goal/helper는 src='goal'/'helper' 비트의 답 (배열 인덱스 하드코딩 X)", () => {
   // Q3 = goal, Q4 = helper (BEATS_SPROUT 기준)
-  const answers = makeAdventureAnswers("언덕 정복", "모험가 친구");
+  const answers = makeAdventureAnswers("무지개 폭포 찾아가기", "모험가 친구");
   const state = deriveGameState(answers, "adventure");
-  assert.strictEqual(state.goal, "언덕 정복");
+  assert.strictEqual(state.goal, "무지개 폭포 찾아가기");
   assert.strictEqual(state.helper, "모험가 친구");
 });
 
@@ -287,7 +287,7 @@ test("변주시드 — deriveInjectedMustInclude도 역파생 배경을 첫 항�
 // ── 조건부 위기 앵커: 아이가 대안(②)을 고르면 대안이 앵커 (미등장 소품 강제 주입 방지) ──
 
 test("위기 앵커 — Q5 답이 solution 원문이면 item 유지 (기존 동작)", () => {
-  const answers = makeAdventureAnswers("보물 찾기", "강아지"); // Q5 = "밧줄을 던져 끌어당기기"
+  const answers = makeAdventureAnswers("보물 찾기", "강아지"); // Q5 = "밧줄을 꽉 잡고 영차 빠져나오기"
   const list = deriveInjectedMustInclude(answers, "adventure");
   assert.ok(list.includes("밧줄"), `solution 선택인데 item(밧줄) 없음: ${JSON.stringify(list)}`);
 });
