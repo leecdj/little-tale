@@ -97,9 +97,9 @@ export function companionFallbackChoices(
     case "action":
     default:
       if (questionNumber === 2) {
-        // 일상 · 호기심/두근 (유형4 직관투표 톤)
+        // 일상 · 호기심/두근 (유형4 직관투표 톤). '반짝' 금지 — 반짝 앵무새(R5-A).
         return [
-          mk("✨ 반짝인다!", "반짝이는 곳 살펴보기"),
+          mk("🍄 요것 봐!", "궁금한 곳 살펴보기"),
           mk("👀 저게 뭐지?!", "소리 나는 쪽 가보기"),
         ];
       }

@@ -119,14 +119,14 @@ test("system base: 제거된 옛 룰 문자열 부재 (dilemma/dream/honor-overr
 
 // ── D5: 캐싱 하한 — base 길이 (하한 + 상한) ────────────────────────────────────
 
-test("length budget: base 캐싱 하한(≥1300) + 상한(<2300)", () => {
+test("length budget: base 캐싱 하한(≥1300) + 상한(<2800)", () => {
   const base = buildCompanionSystemBase("sprout");
   // D5: OpenAI 캐싱 임계 ≥1024 토큰 프리픽스. 한글 위주 프롬프트에서
   //   1 토큰 ≈ 1자 근사 → 문자수 하한 1300으로 임계 여유 확보.
-  // 상한 2300 (Round 4에서 1900→2300 상향): S1~S6 품질 계약 추가분.
+  // 상한 2800 (R4 2300 → R5 상향): 동료 톤·거짓인과 방지·display 호응·의성어 다양화 계약 추가분.
   //   base는 캐시 프리픽스라 증가분의 실비용 ≈ 캐시 히트 0.1x 요율 — 품질 대비 수용.
   assert.ok(base.length >= 1300, `base ${base.length}자 (캐싱 하한 1300 미달 — 정체성/계약 하드룰 축소됨)`);
-  assert.ok(base.length < 2300, `base ${base.length}자 (상한 2300 초과)`);
+  assert.ok(base.length < 2800, `base ${base.length}자 (상한 2800 초과)`);
 });
 
 // ── turn guide ───────────────────────────────────────────────────────────────
@@ -328,6 +328,69 @@ test("R3: 위기2(Q7)에 테마 소품 기반 장난 + 동일 개그 반복 금�
 test("R4(프롬프트): static base value 계약 = 질문에 대답되는 완결 행동구", () => {
   const s = buildCompanionSystemBase("sprout");
   assert.ok(/완결 행동구|대답이 되는|대답되는/.test(s), "value 완결 행동구 계약 없음");
+});
+
+// ── Round 5 (Sprout 마감): 실측 4건 + judge 3차 잔존 부채 ─────────────────────
+
+test("R5-E: 동료 대등 톤 — '아이 = 감독' 제거, 단짝·우리-화법·네 덕분", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(!s.includes("아이 = 감독"), "'아이 = 감독' 잔존 — 동료 대등으로 전환 필요");
+  assert.ok(/단짝|동료/.test(s), "동료/단짝 정체성 없음");
+  assert.ok(/네 덕분/.test(s), "선택 공로('네 덕분') 표현 없음");
+  assert.ok(/우리/.test(s), "우리-화법 없음");
+});
+
+test("R5-B: 거짓 인과 방지 — 우연한 새 사건은 시간 연결어 + 아이 탓 금지", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/하던 그때|바로 그때/.test(s), "시간 연결어 대안 없음");
+  assert.ok(/탓/.test(s), "아이 탓 금지 문구 없음");
+});
+
+test("R5-B2: display 질문 유형 호응 — 행동 질문은 행동어 종결, 부사·도구 종결 금지", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/행동어로 끝/.test(s), "행동어 종결 규칙 없음");
+  assert.ok(/살살/.test(s), "부사 종결 반례('살살') 없음");
+});
+
+test("R5-J2: 의성어 풀 확대 + 두 턴 연속 재사용 금지", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/폴짝폴짝|둥실둥실|사르르/.test(s), "의성어 풀 확대 안 됨 (고정 4개가 반복의 근원 — judge 실측)");
+  assert.ok(/연속.*(금지|쓰지 마)|같은 의성어/.test(s), "의성어 연속 재사용 금지 없음");
+});
+
+test("R5-A: base display 예시에서 '반짝이는 곳' 제거 (복붙 앵커 3곳 중 1)", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(!s.includes("반짝이는 곳"), "base 예시 '반짝이는 곳' 잔존");
+});
+
+test("R5-A: Q2(일상)·Q3(goal) 가이드에 '반짝' 하드코딩 없음 (반짝 앵무새 해소)", () => {
+  const q2 = buildCompanionTurnGuide({ questionNumber: 2, heroName: "별이", childName: "민준", theme: "nature", state: stateFor([{ question: "q1", answer: "a" }], "nature"), isLastQuestion: false });
+  const q3 = buildCompanionTurnGuide({ questionNumber: 3, heroName: "별이", childName: "민준", theme: "nature", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }], "nature"), isLastQuestion: false });
+  assert.ok(!/반짝/.test(q2), "Q2 가이드 반짝 잔존");
+  assert.ok(!/반짝/.test(q3), "Q3 가이드 반짝 잔존");
+});
+
+test("R5-J3: goal 비트도 첫 버블 = 직전 선택 결과로 열기", () => {
+  const q3 = buildCompanionTurnGuide({ questionNumber: 3, heroName: "별이", childName: "민준", theme: "adventure", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }], "adventure"), isLastQuestion: false });
+  assert.ok(/직전 선택|하니까/.test(q3), "goal 비트 즉각반영 지시 없음 (judge 3차)");
+});
+
+test("R5-J1: 위기2 장난 씨앗 — 테마·시드 로테이션 주입 (엉덩이춤 수렴 차단)", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "별빛 켜기" }, { question: "q4", answer: "꼬마 요정" },
+    { question: "q5", answer: "s" }, { question: "q6", answer: "c" },
+  ];
+  const g0 = buildCompanionTurnGuide({ questionNumber: 7, heroName: "별이", childName: "민준", theme: "magic", state: stateFor(answers, "magic"), isLastQuestion: false });
+  const g1 = buildCompanionTurnGuide({ questionNumber: 7, heroName: "별이", childName: "민준", theme: "magic", state: stateFor(answers, "magic"), isLastQuestion: false, variationSeed: 1 });
+  assert.ok(/장난 씨앗/.test(g0), "장난 씨앗 주입 없음");
+  assert.notEqual(g0, g1, "시드가 달라도 같은 씨앗 — 로테이션 안 됨");
+  assert.ok(/변형하거나 새로/.test(g0), "변형·창작 허용 문구 없음");
+});
+
+test("R5-C: close — display도 계획 선언('또 오자!')이 아니라 지금 하는 행동", () => {
+  const q10 = buildCompanionTurnGuide({ questionNumber: 10, heroName: "별이", childName: "민준", theme: "nature", state: stateFor([], "nature"), isLastQuestion: true });
+  assert.ok(/계획 선언|지금 하는 행동/.test(q10), "close display 행동형 규칙 없음");
 });
 
 // ── 팔레트 개편: 위기2 ①/② 톤 정합 (준비된 해결도 웃기게) ────────────────────
