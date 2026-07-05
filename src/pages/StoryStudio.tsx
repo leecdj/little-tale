@@ -11,7 +11,7 @@ import {
   ArrowLeft,
   Save,
   BookOpen,
-  Lightbulb,
+  Compass,
   Loader2,
   ImageIcon,
   Volume2,
@@ -57,6 +57,24 @@ interface Message {
   previewProgressLabel?: string;
   previewStoryText?: string;
   previewImageUrl?: string;
+  /** companion-native: 질문을 나눠 보여줄 버블 (히스토리 유지용) */
+  sayBubbles?: string[];
+}
+
+function pickSayBubbles(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const bubbles = raw.filter((b): b is string => typeof b === "string" && b.trim().length > 0);
+  return bubbles.length > 0 ? bubbles : undefined;
+}
+
+function buildAiQuestionMessage(id: string, text: string, sayBubblesRaw?: unknown): Message {
+  const sayBubbles = pickSayBubbles(sayBubblesRaw);
+  return {
+    id,
+    text,
+    isAI: true,
+    ...(sayBubbles ? { sayBubbles } : {}),
+  };
 }
 
 /** 짝수 인덱스=AI 가정은 미리보기 등 연속 AI 메시지에서 깨짐 → 순회로 Q/A만 추출 */
@@ -829,11 +847,7 @@ const StoryStudio = () => {
 
       setMessages((prev) => [
         ...prev,
-        {
-          id: `ai-q-${nextQuestion}`,
-          text: displayText,
-          isAI: true,
-        },
+        buildAiQuestionMessage(`ai-q-${nextQuestion}`, displayText, data.sayBubbles),
       ]);
       setCurrentQuestion(4);
       prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
@@ -1018,11 +1032,11 @@ const StoryStudio = () => {
         setMessages((prev) => {
           const nextMsgs: Message[] = [
             ...prev,
-            {
-              id: `ai-q-${nextQ}`,
-              text: questionTextForDisplay,
-              isAI: true,
-            },
+            buildAiQuestionMessage(
+              `ai-q-${nextQ}`,
+              questionTextForDisplay,
+              responseData.sayBubbles,
+            ),
           ];
           if (previewOfferId) {
             nextMsgs.push({
@@ -1149,7 +1163,7 @@ const StoryStudio = () => {
 
       const data = await response.json();
       const displayText = stripChoiceLines((data.question || "").trim());
-      setMessages([{ text: displayText, isAI: true }]);
+      setMessages([buildAiQuestionMessage("ai-q-1", displayText, data.sayBubbles)]);
       prefetchBranchHints(displayText, [], data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
     } catch (error) {
       console.error("Error generating first question:", error);
@@ -1424,11 +1438,7 @@ const StoryStudio = () => {
 
       setMessages((prev) => [
         ...prev,
-        {
-          id: `ai-q-${nextQuestion}`,
-          text: questionTextForDisplay,
-          isAI: true,
-        },
+        buildAiQuestionMessage(`ai-q-${nextQuestion}`, questionTextForDisplay, data.sayBubbles),
       ]);
       setCurrentQuestion(nextQuestion);
       prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
@@ -1456,10 +1466,28 @@ const StoryStudio = () => {
     currentQuestion <= totalQuestions;
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when messages change
+  /** 새 메시지·버블 reveal·로딩·선택지 등 DOM 높이 변화 후 맨 아래로 */
+  const scrollToBottom = React.useCallback(() => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      });
+    });
+  }, []);
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    scrollToBottom();
+  }, [
+    messages,
+    revealedBubbleCount,
+    isLoading,
+    choicesReady,
+    branchHintOptions.length,
+    branchHintsOpen,
+    branchHintsFetching,
+    sayBubbles.length,
+    scrollToBottom,
+  ]);
 
   // Save progress to localStorage
   const saveProgress = () => {
@@ -1809,6 +1837,9 @@ const StoryStudio = () => {
                 const showBubbleRevealForIdx = (idx: number) =>
                   companion && sayBubbles.length > 0 && idx === lastAiIdx;
 
+                const aiAvatarUrl = companion ? character?.imageUrl : undefined;
+                const aiDisplayName = character?.name || "이야기 친구";
+
                 return messages.map((msg, idx) => {
                   if (msg.block === "preview-offer") {
                     const phase = msg.previewPhase ?? "choice";
@@ -1839,13 +1870,12 @@ const StoryStudio = () => {
                             key={`${msg.id ?? idx}-bubble-${bIdx}`}
                             message={bubble}
                             isAI
-                            aiName={character?.name || "이야기 친구"}
-                            aiImageUrl={bIdx === 0 ? character?.imageUrl : undefined}
+                            aiName={aiDisplayName}
+                            aiImageUrl={aiAvatarUrl}
                           />
                         ))}
-                        {/* 아직 드러나지 않은 버블이 남은 경우: 타이핑 점 */}
                         {revealedBubbleCount < sayBubbles.length && (
-                          <div className="flex items-center justify-start py-2 gap-2.5 pl-12">
+                          <div className="flex items-center justify-start py-2 gap-2.5 pl-14">
                             <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
                               <div className="flex gap-1.5">
                                 <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
@@ -1859,13 +1889,30 @@ const StoryStudio = () => {
                     );
                   }
 
+                  // 답변 후: sayBubbles를 메시지에 저장해 3개 버블 히스토리 유지
+                  if (msg.isAI && msg.sayBubbles && msg.sayBubbles.length > 0) {
+                    return (
+                      <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
+                        {msg.sayBubbles.map((bubble, bIdx) => (
+                          <ChatBubble
+                            key={`${msg.id ?? idx}-bubble-${bIdx}`}
+                            message={bubble}
+                            isAI
+                            aiName={aiDisplayName}
+                            aiImageUrl={aiAvatarUrl}
+                          />
+                        ))}
+                      </div>
+                    );
+                  }
+
                   return (
                     <ChatBubble
                       key={msg.id ?? idx}
                       message={msg.text}
                       isAI={msg.isAI}
-                      aiName={companion ? (character?.name || "이야기 친구") : undefined}
-                      aiImageUrl={companion ? character?.imageUrl : undefined}
+                      aiName={companion ? aiDisplayName : undefined}
+                      aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                       characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
                       characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
                     />
@@ -1934,7 +1981,7 @@ const StoryStudio = () => {
                     {branchHintsFetching ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : (
-                      <Lightbulb className="h-5 w-5" />
+                      <Compass className="h-5 w-5" />
                     )}
                   </Button>
                 )}

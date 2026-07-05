@@ -4,7 +4,7 @@
  */
 
 import { cn } from "@/lib/utils";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Compass } from "lucide-react";
 import type { ChoiceOption } from "@/lib/choiceOptions";
 
 interface ChoiceButtonsProps {
@@ -53,7 +53,7 @@ export const ChoiceButtons = ({
                 isSelected ? "bg-primary text-primary-foreground" : tone.tile,
               )}
             >
-              {isSelected ? <Check className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+              {isSelected ? <Check className="w-5 h-5" /> : <Compass className="w-5 h-5" />}
             </span>
             <span className="flex-1 text-[15px] sm:text-base font-semibold text-foreground leading-snug break-keep">
               {option.display}
