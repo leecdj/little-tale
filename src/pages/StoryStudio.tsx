@@ -17,6 +17,7 @@ import {
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
+import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
@@ -393,6 +394,10 @@ const StoryStudio = () => {
   const [branchHintsOpen, setBranchHintsOpen] = useState(false);
   /** companion-native 응답의 버블 배열(sayBubbles). 없으면 question join 사용. Task 9 시퀀서가 소비. */
   const [sayBubbles, setSayBubbles] = useState<string[]>([]);
+  /** D7: 지금까지 reveal된 버블 수 (0 = 없음, 1..N = 순차 노출). sayBubbles 없으면 무관. */
+  const [revealedBubbleCount, setRevealedBubbleCount] = useState(0);
+  /** D7: 마지막 버블 완료 후 선택지 카드 표시 허가. sayBubbles 없으면 즉시 true. */
+  const [choicesReady, setChoicesReady] = useState(true);
   const branchHintsRequestGenRef = useRef(0);
   const ageGroup: '4-6' | '6-8' =
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
@@ -409,9 +414,45 @@ const StoryStudio = () => {
     enabled: readAloud,
   });
 
+  // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
+  const bubbleSequencer = useBubbleSequencer({
+    storyId: currentStoryId ?? "anon",
+    enabled: readAloud,
+    onAllDone: () => {
+      setChoicesReady(true);
+    },
+    onReveal: (count) => {
+      setRevealedBubbleCount(count);
+    },
+  });
+
+  // D7: sayBubbles가 새로 바뀌면 시퀀서 시작 (companion ON이고 버블 있을 때)
+  const prevSayBubblesRef = useRef<string[]>([]);
+  useEffect(() => {
+    if (!isCompanionChatEnabled()) return;
+    // sayBubbles 배열이 실제로 바뀌었는지 확인 (stringified 비교)
+    const prev = prevSayBubblesRef.current;
+    if (
+      sayBubbles.length === 0 ||
+      (sayBubbles.length === prev.length && sayBubbles.every((b, i) => b === prev[i]))
+    ) {
+      return;
+    }
+    prevSayBubblesRef.current = sayBubbles;
+    // 새 버블 도착 → reveal 초기화 + choices 숨김
+    setRevealedBubbleCount(0);
+    setChoicesReady(false);
+    // 기존 질문 TTS 중단 (버블 TTS가 대체)
+    questionAudio.stop();
+    bubbleSequencer.playBubbles(sayBubbles);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sayBubbles]);
+
   const lastSpokenRef = useRef<string>("");
   useEffect(() => {
+    // companion ON + sayBubbles 있으면 버블 시퀀서가 TTS 담당 → 기존 질문 TTS 스킵
     if (!readAloud) return;
+    if (isCompanionChatEnabled() && sayBubbles.length > 0) return;
     const last = getLastStoryQuestionMessage(messages);
     const text = last?.text?.trim();
     if (!text || text === lastSpokenRef.current) return;
@@ -462,10 +503,16 @@ const StoryStudio = () => {
     setBranchHintType("direction");
 
     // sayBubbles 수신 (companion-native 응답에만 존재)
+    // D7: sayBubbles 없으면 choices 즉시 표시 (기존 동작 유지)
+    //     sayBubbles 있으면 시퀀서가 완료 후 setChoicesReady(true) 호출
     if (Array.isArray(inlineSayBubbles) && inlineSayBubbles.length > 0) {
       setSayBubbles(inlineSayBubbles);
+      // reveal/choicesReady 리셋은 useEffect(sayBubbles)에서 담당
     } else {
       setSayBubbles([]);
+      // 버블 없음(OFF 경로) → choices 즉시 허가 + reveal 초기화
+      setRevealedBubbleCount(0);
+      setChoicesReady(true);
     }
 
     // [SR-1] 인라인 hints 엄격 가드 — 응답에 정확히 2개 있을 때만 인라인 경로
@@ -1150,6 +1197,12 @@ const StoryStudio = () => {
       ]);
     }
 
+    // D7: 사용자 선택 시 진행 중인 버블 시퀀스 중단 + reveal 초기화
+    bubbleSequencer.stop();
+    setSayBubbles([]);
+    setRevealedBubbleCount(0);
+    setChoicesReady(true);
+
     // Add user message
     const userMessage = { text: textToSend, isAI: false };
     setMessages((prev) => [...prev, userMessage]);
@@ -1702,92 +1755,137 @@ const StoryStudio = () => {
           {/* Messages */}
           <div className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
             <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
-              {messages.map((msg, idx) => {
-                if (msg.block === "preview-offer") {
-                  const phase = msg.previewPhase ?? "choice";
-                  return (
-                    <div
-                      key={msg.id ?? `preview-${idx}`}
-                      className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start"
-                    >
-                      <Mascot size={40} />
-                      <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
-                        <span className="text-xs font-medium px-1 text-muted-foreground">
-                          이야기 친구
-                        </span>
-                        <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
-                          <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">
-                            {msg.text}
-                          </p>
-                          {phase === "choice" && msg.id && (
-                            <div className="flex flex-col sm:flex-row gap-2 mt-4">
-                              <Button
-                                type="button"
-                                className="rounded-xl font-semibold"
-                                onClick={() => void handlePreviewOfferGenerate(msg.id!)}
-                              >
-                                <ImageIcon className="w-4 h-4 mr-2 shrink-0" />
-                                미리 이미지 생성해보기
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                className="rounded-xl"
-                                onClick={() => handlePreviewOfferSkip(msg.id!)}
-                              >
-                                그냥 계속 이어가기
-                              </Button>
-                            </div>
-                          )}
-                          {phase === "generating" && (
-                            <div className="mt-4 space-y-2">
-                              <Progress
-                                value={msg.previewProgress ?? 0}
-                                className="h-2.5 bg-muted/50"
-                              />
-                              <p className="text-xs text-muted-foreground flex justify-between gap-2">
-                                <span>{msg.previewProgressLabel ?? "만드는 중…"}</span>
-                                <span>{msg.previewProgress ?? 0}%</span>
-                              </p>
-                              <p className="text-[11px] text-muted-foreground leading-snug">
-                                보통 1~2분 정도 걸릴 수 있어. 조금만 기다려줘!
-                              </p>
-                            </div>
-                          )}
-                          {phase === "done" && msg.previewImageUrl && (
-                            <div className="mt-4 space-y-3">
-                              <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[4/3]">
-                                <img
-                                  src={msg.previewImageUrl}
-                                  alt="이야기 미리보기 삽화"
-                                  className="w-full h-full object-cover"
-                                />
+              {(() => {
+                // D7: 마지막 AI 메시지의 인덱스를 미리 구해둠 (버블 reveal용)
+                const companion = isCompanionChatEnabled();
+                let lastAiIdx = -1;
+                for (let i = messages.length - 1; i >= 0; i--) {
+                  if (messages[i].isAI && messages[i].block !== "preview-offer") {
+                    lastAiIdx = i;
+                    break;
+                  }
+                }
+                // companion ON + sayBubbles 있을 때 마지막 AI 메시지를 버블 reveal로 표시
+                const showBubbleRevealForIdx = (idx: number) =>
+                  companion && sayBubbles.length > 0 && idx === lastAiIdx;
+
+                return messages.map((msg, idx) => {
+                  if (msg.block === "preview-offer") {
+                    const phase = msg.previewPhase ?? "choice";
+                    return (
+                      <div
+                        key={msg.id ?? `preview-${idx}`}
+                        className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start"
+                      >
+                        <Mascot size={40} />
+                        <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
+                          <span className="text-xs font-medium px-1 text-muted-foreground">
+                            이야기 친구
+                          </span>
+                          <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
+                            <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">
+                              {msg.text}
+                            </p>
+                            {phase === "choice" && msg.id && (
+                              <div className="flex flex-col sm:flex-row gap-2 mt-4">
+                                <Button
+                                  type="button"
+                                  className="rounded-xl font-semibold"
+                                  onClick={() => void handlePreviewOfferGenerate(msg.id!)}
+                                >
+                                  <ImageIcon className="w-4 h-4 mr-2 shrink-0" />
+                                  미리 이미지 생성해보기
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  className="rounded-xl"
+                                  onClick={() => handlePreviewOfferSkip(msg.id!)}
+                                >
+                                  그냥 계속 이어가기
+                                </Button>
                               </div>
-                              {msg.previewStoryText ? (
-                                <p className="text-sm leading-relaxed text-foreground/90">
-                                  {msg.previewStoryText}
+                            )}
+                            {phase === "generating" && (
+                              <div className="mt-4 space-y-2">
+                                <Progress
+                                  value={msg.previewProgress ?? 0}
+                                  className="h-2.5 bg-muted/50"
+                                />
+                                <p className="text-xs text-muted-foreground flex justify-between gap-2">
+                                  <span>{msg.previewProgressLabel ?? "만드는 중…"}</span>
+                                  <span>{msg.previewProgress ?? 0}%</span>
                                 </p>
-                              ) : null}
-                            </div>
-                          )}
+                                <p className="text-[11px] text-muted-foreground leading-snug">
+                                  보통 1~2분 정도 걸릴 수 있어. 조금만 기다려줘!
+                                </p>
+                              </div>
+                            )}
+                            {phase === "done" && msg.previewImageUrl && (
+                              <div className="mt-4 space-y-3">
+                                <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[4/3]">
+                                  <img
+                                    src={msg.previewImageUrl}
+                                    alt="이야기 미리보기 삽화"
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                                {msg.previewStoryText ? (
+                                  <p className="text-sm leading-relaxed text-foreground/90">
+                                    {msg.previewStoryText}
+                                  </p>
+                                ) : null}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    );
+                  }
+
+                  // D7: companion ON + sayBubbles + 마지막 AI 메시지 → 버블별 순차 reveal
+                  if (msg.isAI && showBubbleRevealForIdx(idx)) {
+                    const visibleBubbles = sayBubbles.slice(0, revealedBubbleCount);
+                    return (
+                      <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
+                        {visibleBubbles.map((bubble, bIdx) => (
+                          <ChatBubble
+                            key={`${msg.id ?? idx}-bubble-${bIdx}`}
+                            message={bubble}
+                            isAI
+                            aiName={character?.name || "이야기 친구"}
+                            aiImageUrl={bIdx === 0 ? character?.imageUrl : undefined}
+                          />
+                        ))}
+                        {/* 아직 드러나지 않은 버블이 남은 경우: 타이핑 점 */}
+                        {revealedBubbleCount < sayBubbles.length && (
+                          <div className="flex items-center justify-start py-2 gap-2.5 pl-12">
+                            <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
+                              <div className="flex gap-1.5">
+                                <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
+                                <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '150ms' }} />
+                                <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '300ms' }} />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <ChatBubble
+                      key={msg.id ?? idx}
+                      message={msg.text}
+                      isAI={msg.isAI}
+                      aiName={companion ? (character?.name || "이야기 친구") : undefined}
+                      aiImageUrl={companion ? character?.imageUrl : undefined}
+                      characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
+                      characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
+                    />
                   );
-                }
-                const companion = isCompanionChatEnabled();
-                return (
-                  <ChatBubble
-                    key={msg.id ?? idx}
-                    message={msg.text}
-                    isAI={msg.isAI}
-                    aiName={companion ? (character?.name || "이야기 친구") : undefined}
-                    aiImageUrl={companion ? character?.imageUrl : undefined}
-                    characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
-                    characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
-                  />
-                );
-              })}
+                });
+              })()}
               
               {isLoading && (
                 <div className="flex items-center justify-start py-4 gap-2.5">
@@ -1811,7 +1909,8 @@ const StoryStudio = () => {
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
           <div className="border-t border-border/50 bg-card/95 backdrop-blur-sm safe-bottom">
             <div className="max-w-2xl mx-auto px-4 py-3">
-              {showBranchHintBulb && branchHintsOpen && (
+              {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
+              {showBranchHintBulb && branchHintsOpen && choicesReady && (
                 <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
