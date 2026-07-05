@@ -161,10 +161,12 @@ export function useBubbleSequencer({
               gate.receive("audioErrored");
             };
             el.play().catch(() => {
+              if (seqRef.current !== seq) return;
               gate.receive("audioErrored");
             });
           })
           .catch(() => {
+            if (seqRef.current !== seq) return;
             gate.receive("audioErrored");
           });
       }
