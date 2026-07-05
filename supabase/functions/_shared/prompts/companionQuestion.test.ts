@@ -493,7 +493,7 @@ test("length budget: worst-case(Q8 위기해소노트 + pastChoices 7개 20자�
   const answers = [
     { question: "q1", answer: longAns("숲속을 신나게 탐험하기") },
     { question: "q2", answer: longAns("반짝이는 곳 살펴보기") },
-    { question: "q3", answer: "비밀 지도 완성" }, // 가장 긴 goal 옵션
+    { question: "q3", answer: "지도 조각 모아 붙이기" }, // 현행 팔레트 최장 goal 옵션 (worst-case 충실도)
     { question: "q4", answer: "모험가 친구" },
     { question: "q5", answer: longAns("밧줄을 꽉 잡고 영차 빠져나오기") },
     { question: "q6", answer: longAns("씩씩하게 앞으로 가보기") },
