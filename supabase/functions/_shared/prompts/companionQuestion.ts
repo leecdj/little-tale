@@ -271,7 +271,7 @@ export function buildCompanionTurnGuide(input: {
     default: {
       if (questionNumber === 1) {
         body =
-          `\n· [도입 · 반가움/환영] 첫 인사야! "안녕 ${child}아! 나는 ${hero}야!" 반갑게 인사하고 첫 배경(${background})을 1인칭으로 생생히 소개(반짝반짝·살랑살랑 의성어).\n` +
+          `\n· [도입 · 반가움/환영] 첫 인사야! "안녕 ${child}아! 나는 ${hero}야!" 반갑게 인사하고 첫 배경을 소개해 — **배경 이름 '${background}'을 이름 그대로 한 번 말하면서** 1인칭으로 생생히(반짝반짝·살랑살랑 의성어). 상태 추적이 이 이름에 의존해.\n` +
           `· ❌ "어느 날, ~였어" 옛날이야기 금지. choices 2개 = 지금 뭘 하고 놀지 신난 행동 2개.`;
       } else if (beat.beat === "일상") {
         // [Phase 2 잔여] Q2 일상: 호기심/두근 + 유형4(직관투표) 톤 — 비트x감정 차트의 마지막 미구현 행.

@@ -137,6 +137,11 @@ test("turn guide: 이름 주입 (heroName + childName)", () => {
   assert.match(g, /지은/, "아이 이름");
 });
 
+test("변주시드 Fix: Q1 guide는 배경명을 '이름 그대로' 말하라고 지시 (역파생 계약화)", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
+  assert.ok(/이름 그대로/.test(g), "배경명 verbatim 지시 없음 — 역파생이 '희망' 상태");
+});
+
 test("turn guide: Q1(도입 action)은 인사·소개, 옛날이야기 서술 금지", () => {
   const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "별이", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.match(g, /안녕|인사|소개/, "첫인사");

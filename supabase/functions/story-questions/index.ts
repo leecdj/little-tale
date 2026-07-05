@@ -204,7 +204,7 @@ serve(async (req) => {
     const baseUserContent = companionNative
       ? (() => {
           // 선택-기반 게임(커밋 C): 비트 스케줄 + 팔레트 + 파생 상태(goal/helper/background)를 주입.
-          const gameState = deriveGameState(previousAnswers, storyTheme || "adventure", variationSeed ?? 0);
+          const gameState = companionState!;
           const turnGuide = buildCompanionTurnGuide({
             questionNumber: currentQuestionNumber,
             heroName: memChar.name ?? "주인공",
@@ -233,6 +233,10 @@ serve(async (req) => {
     const companionVerbatimOptions = companionNative
       ? verbatimValueOptionsForBeat(currentQuestionNumber, storyTheme || "adventure")
       : undefined;
+    // [변주시드] 게임 상태를 한 번만 파생 — turnGuide 조립과 Q1 배경 verbatim 검증이 같은 배경을 봄.
+    const companionState = companionNative
+      ? deriveGameState(previousAnswers, storyTheme || "adventure", variationSeed ?? 0)
+      : null;
 
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
@@ -348,6 +352,9 @@ serve(async (req) => {
           requireActionValues: !companionVerbatimOptions,
           // [S3] helper 비트: 카드의 두 후보(구체 명사)가 장면에 먼저 등장해야 함.
           requireChoiceReferentsInSay: beatFor(currentQuestionNumber).src === "helper",
+          // [변주시드] Q1: 배경명 verbatim — 역파생(상태·mustInclude)이 이 리터럴에 의존.
+          requireBackgroundInSay:
+            currentQuestionNumber === 1 ? companionState?.background : undefined,
         });
 
         if (validation.valid) {

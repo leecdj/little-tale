@@ -73,6 +73,8 @@ export const chatSummaryTitlesBodySchema = z
     character: characterBodySchema,
     allAnswers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).default([]),
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
+    /** [변주시드] 0-3 — mustInclude 배경 결정의 백업 (1차는 Q1 역파생). */
+    variationSeed: z.number().int().min(0).max(3).optional(),
   })
   .strip();
 

@@ -1274,6 +1274,7 @@ const StoryStudio = () => {
                 character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
                 allAnswers,
                 childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+                variationSeed,
               }),
             },
             // beat 장면화 enricher(BEAT_ENRICH_ENABLED, gpt-5.5-low ~27s)를 백엔드 요약 콜에 얹어도

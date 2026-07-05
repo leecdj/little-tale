@@ -270,6 +270,13 @@ test("변주시드 — Q1 질문에 배경 이름이 있으면 역파생이 seed
   assert.strictEqual(state.background, "깜깜 동굴");
 });
 
+test("변주시드 Fix — Q1에 배경명이 없어도 seed가 전달되면 mustInclude 배경 = backgrounds[seed]", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[0] = { question: "안녕! 정말 예쁜 곳이야! 뭐 하고 놀까?", answer: answers[0].answer }; // 배경명 리터럴 없음
+  const list = deriveInjectedMustInclude(answers, "adventure", 2);
+  assert.strictEqual(list[0], PALETTES.adventure.backgrounds[2], "seed가 백업으로 작동해야 함");
+});
+
 test("변주시드 — deriveInjectedMustInclude도 역파생 배경을 첫 항목으로", () => {
   const answers = makeAdventureAnswers("보물 찾기", "강아지");
   answers[0] = { question: "여기 초록 언덕이야! 뭐 하고 놀까?", answer: answers[0].answer };
