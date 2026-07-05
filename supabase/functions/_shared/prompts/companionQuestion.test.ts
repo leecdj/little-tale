@@ -227,6 +227,58 @@ test("P9: 항목 20자 클립 + 최근 10개 캡", () => {
   assert.match(g, /답12/, "최근 답이 빠짐");
 });
 
+// ── Round 3 (R2·R3·R5) — magic 인과 잔존 + 사장님 실측 후속 ───────────────────
+
+test("R5: turn guide에 themeAnchor 주입 + 테마 밖 클리셰 소품 금지", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 2, heroName: "토토", childName: "민준", theme: "family", state: stateFor([{ question: "q1", answer: "a" }], "family"), isLastQuestion: false });
+  assert.match(g, /가족 이야기/, "family themeAnchor 미주입");
+  assert.ok(/테마 밖|클리셰/.test(g) && /금지/.test(g), "테마 밖 클리셰 소품 금지 문구 없음");
+});
+
+test("R2: Q6(위기1 다음 턴) guide에 직전 crisis 주입 + 해소 명시 강제", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "노래 부르며 달래기" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 6, heroName: "루비", childName: "민준", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
+  assert.match(g, /진흙 구덩이/, "직전 crisis(위기1) 미주입"); // goalIndex(보물 찾기)=0 → sets[0]
+  assert.ok(/풀렸는지|해소|반전/.test(g), "위기 해소 명시 지시 없음");
+});
+
+test("R2: Q8(위기2 다음 턴) guide에 위기2 crisis 주입", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "보물 찾기" }, { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "밧줄을 던져 끌어당기기" }, { question: "q6", answer: "c" },
+    { question: "q7", answer: "엉덩이 춤으로 웃기기" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 8, heroName: "루비", childName: "민준", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
+  assert.match(g, /거대한 곰/, "직전 crisis(위기2 = sets[1]) 미주입");
+  assert.ok(/풀렸는지|해소|반전/.test(g), "위기 해소 명시 지시 없음");
+});
+
+test("R2: 위기 직후가 아닌 턴(Q3)에는 해소 블록 없음", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 3, heroName: "루비", childName: "민준", theme: "adventure", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }], "adventure"), isLastQuestion: false });
+  assert.ok(!/위기 해소 명시/.test(g), "위기 직후가 아닌데 해소 블록 렌더");
+});
+
+test("R3: 위기2(Q7)에 테마 소품 기반 장난 + 동일 개그 반복 금지", () => {
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "깜짝 파티" }, { question: "q4", answer: "할머니" },
+    { question: "q5", answer: "s" }, { question: "q6", answer: "c" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 7, heroName: "토토", childName: "민준", theme: "family", state: stateFor(answers, "family"), isLastQuestion: false });
+  assert.ok(/테마.*소품|소품.*엮어|세계의 소품/.test(g), "테마 소품 기반 장난 지시 없음");
+  assert.ok(/엉덩이 춤만|같은 개그|반복 금지/.test(g), "동일 개그 반복 금지 없음");
+});
+
+test("R4(프롬프트): static base value 계약 = 질문에 대답되는 완결 행동구", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/완결 행동구|대답이 되는|대답되는/.test(s), "value 완결 행동구 계약 없음");
+});
+
 // ── verbatimValueOptionsForBeat: goal/helper 비트 verbatim 계약 옵션 ───────────
 
 test("verbatimValueOptionsForBeat: Q3(goal)→GOAL_HINT, Q4(helper)→HELPER_HINT, 그 외→undefined", () => {
