@@ -199,6 +199,35 @@ test("validateCompanionOutput: 물음표가 마지막 버블 끝에 딱 1개 →
   assert.ok(r.valid, `정상 케이스인데 invalid: ${r.issues.join(", ")}`);
 });
 
+// ── S2b: display 하드캡 — 이모지 제외 18자 초과 시 재작성 유도 (폭주 방지) ─────
+
+test("validateCompanionOutput: display 18자 초과 → invalid (더 짧은 완결 표현으로 재작성 유도)", () => {
+  const r = validateCompanionOutput(
+    ["반짝이는 나비가 나타났어!", "지은아, 나비 따라 가볼까?"],
+    [
+      { display: "🦋 반짝이는 나비를 따라서 저기 멀리 꽃밭까지 함께 가보자!", value: "나비 따라 꽃밭까지 가보기" },
+      { display: "🌊 연못 쪽!", value: "연못 쪽으로 가보기" },
+    ],
+    "루비",
+    {},
+  );
+  assert.ok(!r.valid, "display 18자 초과인데 valid");
+  assert.ok(r.issues.some((i) => i.includes("짧") || i.includes("18자")), "display 길이 issue 없음");
+});
+
+test("validateCompanionOutput: display 18자 이내(이모지 제외) → 통과", () => {
+  const r = validateCompanionOutput(
+    ["반짝이는 나비가 나타났어! 연못도 보여!", "지은아, 어디로 가볼까?"],
+    [
+      { display: "🦋 반짝이는 나비 따라가기!", value: "반짝이는 나비 따라가기" },
+      { display: "🌊 연못 쪽으로!", value: "연못 쪽으로 가보기" },
+    ],
+    "루비",
+    {},
+  );
+  assert.ok(r.valid, `18자 이내 완결 display인데 invalid: ${r.issues.join(", ")}`);
+});
+
 // ── S3: helper 비트 — 카드의 두 대상이 say 장면에 먼저 등장해야 함 ─────────────
 
 test("validateCompanionOutput: requireChoiceReferentsInSay에서 say에 없는 후보 → invalid", () => {

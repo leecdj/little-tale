@@ -486,6 +486,14 @@ export function validateCompanionOutput(
     if (!c.value || !c.value.trim()) {
       issues.push(`choices[${i}].value가 비어 있음`);
     }
+    // [S2b] display 하드캡 — 소프트 가이드(10자 안팎)만으론 폭주 가능 → 이모지 제외 18자 상한.
+    //   retry 지시는 "잘라내기"가 아니라 "더 짧은 완결 표현으로 재작성" (끊김 방지 계약과 양립).
+    const displayText = (c.display ?? "").replace(/\p{Extended_Pictographic}|️/gu, "").trim();
+    if (displayText.length > 18) {
+      issues.push(
+        `choices[${i}].display가 너무 김(이모지 제외 ${displayText.length}자 > 18자) — 잘라내지 말고 **더 짧은 완결 표현**으로 다시 써`,
+      );
+    }
   }
 
   // ── 2b. verbatim value 계약 (goal/helper 비트) ──
