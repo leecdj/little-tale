@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCompanionSystemBase, buildCompanionTurnGuide, themeAnchor, renderCompanionRecent } from "./companionQuestion.ts";
+import { buildCompanionSystemBase, buildCompanionTurnGuide, themeAnchor, renderCompanionRecent, verbatimValueOptionsForBeat } from "./companionQuestion.ts";
 import { deriveGameState } from "./companionGameState.ts";
 
 // ── renderCompanionRecent (Phase 1a: 상태-기억상실 방지) ──────────────────────
@@ -125,6 +125,44 @@ test("turn guide: Q1(도입 action)은 인사·소개, 옛날이야기 서술 �
   const g = buildCompanionTurnGuide({ questionNumber: 1, heroName: "별이", childName: "지은", theme: "adventure", state: stateFor([], "adventure"), isLastQuestion: false });
   assert.match(g, /안녕|인사|소개/, "첫인사");
   assert.match(g, /어느 날|옛날이야기/, "옛날이야기 서술 금지 명시");
+});
+
+// ── verbatimValueOptionsForBeat: goal/helper 비트 verbatim 계약 옵션 ───────────
+
+test("verbatimValueOptionsForBeat: Q3(goal)→GOAL_HINT, Q4(helper)→HELPER_HINT, 그 외→undefined", () => {
+  const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
+  const helpers = HELPER_HINT.magic.split("·").map((s) => s.trim());
+  assert.deepEqual(verbatimValueOptionsForBeat(3, "adventure"), goals);
+  assert.deepEqual(verbatimValueOptionsForBeat(4, "magic"), helpers);
+  assert.equal(verbatimValueOptionsForBeat(1, "adventure"), undefined);
+  assert.equal(verbatimValueOptionsForBeat(5, "adventure"), undefined); // challenge는 자유 대안 허용
+  assert.equal(verbatimValueOptionsForBeat(10, "adventure"), undefined);
+});
+
+test("verbatimValueOptionsForBeat: 알 수 없는 테마 → adventure 폴백", () => {
+  const goals = GOAL_HINT.adventure.split("·").map((s) => s.trim());
+  assert.deepEqual(verbatimValueOptionsForBeat(3, "no-such-theme"), goals);
+});
+
+// ── Q2(일상): 호기심/두근 flavor + 유형4(직관투표) 톤 (차트 감정층 잔여 구현) ──
+
+test("turn guide: Q2(일상)는 호기심/두근 flavor — 상승(모험/신남) 라벨과 구분", () => {
+  const g = buildCompanionTurnGuide({ questionNumber: 2, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor([{ question: "q1", answer: "a1" }], "adventure"), isLastQuestion: false });
+  assert.match(g, /일상 · 호기심\/두근/, "일상 비트 감정 flavor 라벨");
+  assert.ok(!g.includes("모험/신남"), "상승 비트용 모험/신남 라벨 미사용");
+  assert.ok(/뭘까|뭐지|궁금/.test(g), "직관투표(유형4)형 호기심 유도 어휘");
+});
+
+test("turn guide: Q6(상승)은 모험/신남 flavor 유지 (Q2 분기와 독립)", () => {
+  const answers = [
+    { question: "q1", answer: "a1" },
+    { question: "q2", answer: "a2" },
+    { question: "q3", answer: "보물 찾기" },
+    { question: "q4", answer: "강아지" },
+    { question: "q5", answer: "밧줄을 던져 끌어당기기" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 6, heroName: "루비", childName: "지은", theme: "adventure", state: stateFor(answers, "adventure"), isLastQuestion: false });
+  assert.match(g, /상승 · 모험\/신남/, "상승 비트 flavor 유지");
 });
 
 test("turn guide: 배경 팔레트 = paletteFor(theme) 주입 (THEME_BACKGROUNDS 아님)", () => {

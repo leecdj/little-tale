@@ -103,6 +103,21 @@ function hintOptions(map: Record<string, string>, theme: string): string[] {
   return line.split("·").map((s) => s.trim());
 }
 
+/**
+ * 비트별 verbatim value 계약 옵션 — goal/helper 비트에서 validateCompanionOutput에 전달.
+ * 프롬프트 지시(hintOptions)와 검증이 **같은 목록**을 보게 단일화 (드리프트 방지).
+ * goal/helper 외 비트는 자유 value → undefined.
+ */
+export function verbatimValueOptionsForBeat(
+  questionNumber: number,
+  theme: string,
+): string[] | undefined {
+  const src = beatFor(questionNumber).src;
+  if (src === "goal") return hintOptions(GOAL_HINT, theme);
+  if (src === "helper") return hintOptions(HELPER_HINT, theme);
+  return undefined;
+}
+
 // ── companion 전용 recent 렌더러 (상태-기억상실 방지) ─────────────────────────
 
 /**
@@ -216,6 +231,11 @@ export function buildCompanionTurnGuide(input: {
         body =
           `\n· [도입 · 반가움/환영] 첫 인사야! "안녕 ${child}아! 나는 ${hero}야!" 반갑게 인사하고 첫 배경(${background})을 1인칭으로 생생히 소개(반짝반짝·살랑살랑 의성어).\n` +
           `· ❌ "어느 날, ~였어" 옛날이야기 금지. choices 2개 = 지금 뭘 하고 놀지 신난 행동 2개.`;
+      } else if (beat.beat === "일상") {
+        // [Phase 2 잔여] Q2 일상: 호기심/두근 + 유형4(직관투표) 톤 — 비트x감정 차트의 마지막 미구현 행.
+        body =
+          `\n· [일상 · 호기심/두근] 아직 모험 전이야 — 내 세계(${background})를 신나게 둘러보는 참. 그런데 저기, 뭐지?! 궁금한 게 **두 개** 눈에 들어와. 두리번두리번, "${child}아, 저거 봤어? 뭘까?!" 하고 호기심을 두근두근 자극해.\n` +
+          `· choices 2개 = 서로 다른 궁금거리를 살펴보는 행동 2개 — 직관 투표처럼("이거 볼래, 저거 볼래?"). display = 궁금 감탄사+이모지("✨ 반짝인다!"·"👀 저게 뭐지?!"), value = 순수 행동.`;
       } else if (beat.beat === "해소") {
         // [Phase 1b] post-climax: 목표는 이미 Q8에서 이룸 — 다시 쫓지 말 것(되감김 버그 방지).
         body =

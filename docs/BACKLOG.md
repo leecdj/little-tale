@@ -14,7 +14,7 @@
 
 ## 🟡 전환율 레버 (최우선 직결)
 
-- [ ] **companion-native 롤아웃 결정** ⭐ — 선택형 스토리 게임 대화(PR#52 머지, **flag-gated `COMPANION_CHAT` Sprout-first**). 배선 완료(`companionFlag.ts`·`featureFlags.ts`·StoryStudio). **남은 것 = A/B 실측 + flag ON 판단**(현재 기본 OFF=현행). `[확인법]` `grep -rln companionFlag src/`.
+- [ ] **companion-native 롤아웃 결정** ⭐ — 선택형 스토리 게임 대화(PR#52 머지, **flag-gated `COMPANION_CHAT` Sprout-first**). 배선 완료(`companionFlag.ts`·`featureFlags.ts`·StoryStudio). 품질 하드닝: 비트x감정 차트 10/10(Q2 호기심/두근) + goal/helper verbatim 계약 검증 + D9 비트별 폴백(`fix/companion-chart-gaps`). **남은 것 = A/B 실측 + flag ON 판단**(현재 기본 OFF=현행). 잔여 리스크(진단 2026-07-05): D6 정렬 멱등 테스트 부재 · 위기 대안 선택 시 mustInclude 소품 주입(설계 재검토 후보). `[확인법]` `grep -rln companionFlag src/`.
 - [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지. `[문서]` 미착수.
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후. (질문 읽어주기 TTS는 라이브.)
 

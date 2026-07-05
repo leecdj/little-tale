@@ -10,6 +10,7 @@ import {
   buildCompanionSystemBase,
   buildCompanionTurnGuide,
   renderCompanionRecent,
+  verbatimValueOptionsForBeat,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
@@ -221,6 +222,12 @@ serve(async (req) => {
     let question = "";
     let lastValidationReasons: string[] = [];
 
+    // goal/helper 비트 verbatim 계약 옵션 — 프롬프트(turnGuide)와 같은 목록으로 검증.
+    // 매칭 실패 시 validation issue → attempt 2 재작성 지시로 자기교정 (fail-open 유지).
+    const companionVerbatimOptions = companionNative
+      ? verbatimValueOptionsForBeat(currentQuestionNumber, storyTheme || "adventure")
+      : undefined;
+
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
 
@@ -327,7 +334,10 @@ serve(async (req) => {
           : "direction";
 
         // [D3] Validate the say[]/choices atomic pair via the companion contract validator (Task 5).
-        const validation = validateCompanionOutput(say, choices, memChar.name ?? "주인공");
+        //   goal/helper 비트는 verbatim value 계약도 함께 검증 (resolveGoalIndex/D10 매칭 보호).
+        const validation = validateCompanionOutput(say, choices, memChar.name ?? "주인공", {
+          verbatimValueOptions: companionVerbatimOptions,
+        });
 
         if (validation.valid) {
           // Fully valid — keep this attempt's atomic {say, choices, hintType} triple and stop.

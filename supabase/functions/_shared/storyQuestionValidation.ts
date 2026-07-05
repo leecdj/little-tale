@@ -424,11 +424,15 @@ export function buildRetryInstruction(reasons: string[]): string {
  * @param sayBubbles  LLM say[] 배열 (2-3개 허용, 마지막 원소는 물음표 질문이어야 함)
  * @param choices     [{display, value}] 배열 (Sprout 기준 정확히 2개, 각 필드 non-empty)
  * @param heroName    주인공 이름 — isThirdPersonSubject 재사용용
+ * @param opts.verbatimValueOptions  goal/helper 비트 전용 — value가 이 옵션 목록의 원문(trim 매칭)이어야 함.
+ *   resolveGoalIndex·mustInclude(D10)가 원문 정확일치로 매칭하므로 계약 검증 대상(프록시 아님).
+ *   미전달 시 기존 동작 그대로 (다른 비트는 자유 value).
  */
 export function validateCompanionOutput(
   sayBubbles: string[],
   choices: Array<{ display: string; value: string }>,
   heroName: string,
+  opts?: { verbatimValueOptions?: string[] },
 ): { valid: boolean; issues: string[] } {
   const issues: string[] = [];
 
@@ -454,6 +458,26 @@ export function validateCompanionOutput(
     }
     if (!c.value || !c.value.trim()) {
       issues.push(`choices[${i}].value가 비어 있음`);
+    }
+  }
+
+  // ── 2b. verbatim value 계약 (goal/helper 비트) ──
+  const verbatimOptions = opts?.verbatimValueOptions;
+  if (verbatimOptions && verbatimOptions.length > 0 && choices.length === 2) {
+    const optionSet = new Set(verbatimOptions.map((o) => o.trim()));
+    for (let i = 0; i < choices.length; i++) {
+      const v = (choices[i].value ?? "").trim();
+      if (v && !optionSet.has(v)) {
+        issues.push(
+          `choices[${i}].value "${v}"는 후보 원문이 아님 — 반드시 다음 중 원문 그대로: ${verbatimOptions.join(" · ")}`,
+        );
+      }
+    }
+    if (
+      (choices[0].value ?? "").trim() &&
+      (choices[0].value ?? "").trim() === (choices[1].value ?? "").trim()
+    ) {
+      issues.push(`choices 두 value는 서로 달라야 함 (현재 둘 다 "${(choices[0].value ?? "").trim()}")`);
     }
   }
 
