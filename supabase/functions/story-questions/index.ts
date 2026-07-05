@@ -15,7 +15,12 @@ import {
   buildRetryInstruction,
   extractKeywordsFromAnswer,
   validateGeneratedStoryQuestion,
+  validateCompanionOutput,
 } from "../_shared/storyQuestionValidation.ts";
+import {
+  mapCompanionResponse,
+  type CompanionChoice,
+} from "../_shared/companionResponse.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
@@ -24,6 +29,7 @@ import {
 } from "../_shared/storyMemory.ts";
 import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
+import { deriveGameState } from "../_shared/prompts/companionGameState.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -193,16 +199,14 @@ serve(async (req) => {
       : "";
     const baseUserContent = companionNative
       ? (() => {
-          const { index } = phaseLocalIndex(storyLevel, currentQuestionNumber);
+          // 선택-기반 게임(커밋 C): 비트 스케줄 + 팔레트 + 파생 상태(goal/helper/background)를 주입.
+          const gameState = deriveGameState(previousAnswers, storyTheme || "adventure");
           const turnGuide = buildCompanionTurnGuide({
-            level: storyLevel,
-            index,
             questionNumber: currentQuestionNumber,
             heroName: memChar.name ?? "주인공",
             childName: childName ?? "",
             theme: storyTheme || "adventure",
-            dream: memChar.dream ?? "",
-            isFirstQuestion,
+            state: gameState,
             isLastQuestion,
           });
           const recent = renderRecentAnswersForPrompt(previousAnswers, storyLevel);
@@ -219,15 +223,19 @@ serve(async (req) => {
 
     // companionNative: 2 attempts (JSON self-conformance). non-companion: 2 attempts (unchanged).
     const maxAttempts = 2;
-    // best-of tracking: companionNative only.
-    // INVARIANT: say and hints MUST come from the same attempt (they were generated together
-    // in one JSON call). Never mix say from attempt N with hints from attempt M.
+    // best-of tracking: companionNative only (D1 single-call: {say[], choices[{display,value}], hintType}).
+    // INVARIANT: say and choices MUST come from the SAME attempt (they were generated together
+    // in one JSON call). Never mix say from attempt N with choices from attempt M — always store
+    // the atomic {say, choices, hintType} triple together and pick the attempt with fewest issues.
     let best: {
-      say: string;
-      hints: string[] | null; // null = attempt produced no valid hints
+      say: string[]; // full bubble array from ONE attempt
+      choices: CompanionChoice[] | null; // null = attempt produced no valid choices
       hintType: string;
-      violations: number;
-    } = { say: "", hints: null, hintType: "direction", violations: Infinity };
+      issues: number;
+    } = { say: [], choices: null, hintType: "direction", issues: Infinity };
+    // companionNative: true once an attempt yields a fully-valid {say, choices} atomic pair
+    // (used to break the loop and to select the D1 response shape below).
+    let companionResolved = false;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       totalAttempts = attempt;
@@ -276,80 +284,63 @@ serve(async (req) => {
       }
 
       if (companionNative) {
-        // [SR-4] Parse JSON response: { say, hints, hintType }
-        let parsed: { say?: string; hints?: unknown; hintType?: unknown } | null = null;
+        // [D1/④] Parse the single-call JSON: { say: string[], choices: [{display,value}], hintType }.
+        let parsed: { say?: unknown; choices?: unknown; hintType?: unknown } | null = null;
         try {
           parsed = JSON.parse(rawContent);
         } catch {
           console.warn(`story-questions: attempt ${attempt} JSON.parse failed`, rawContent.slice(0, 200));
           lastValidationReasons = ["JSON parse failed"];
+          continue; // parse failure → next attempt (never 500 here)
+        }
+
+        if (!parsed || typeof parsed !== "object") {
+          lastValidationReasons = ["JSON parsed to non-object"];
           continue;
         }
 
-        if (!parsed) {
-          lastValidationReasons = ["JSON parsed to null"];
+        // say = string bubble array; coerce/filter defensively (best-of picks fewest issues).
+        const say = Array.isArray(parsed.say)
+          ? parsed.say.map((s) => String(s)).filter((s) => s.trim().length > 0)
+          : [];
+        if (say.length === 0) {
+          console.warn(`story-questions: attempt ${attempt} missing/empty 'say' array`);
+          lastValidationReasons = ["say must be a non-empty string array"];
           continue;
         }
 
-        const say = (typeof parsed.say === "string" ? parsed.say : "").trim();
-        if (!say) {
-          console.warn(`story-questions: attempt ${attempt} missing 'say' in parsed JSON`);
-          lastValidationReasons = ["missing say field"];
-          continue;
-        }
-
-        // Validate the say text via existing companion validator.
-        const validation = validateGeneratedStoryQuestion({
-          text: say,
-          keywords,
-          isFirstQuestion,
-          isLastQuestion,
-          phase: currentPhase,
-          lastAnswerPlain: lastAnswer,
-          level: storyLevel,
-          previousQuestions,
-          enrichment,
-          companionNative: true,
-          heroName: memChar.name ?? undefined,
-        });
-
-        // [SR-5] Validate hints: exactly 2 strings.
-        const parsedHints = parsed.hints;
-        const parsedHintType = parsed.hintType;
-        const hintsValid =
-          Array.isArray(parsedHints) &&
-          parsedHints.length === 2 &&
-          parsedHints.every((h) => typeof h === "string");
-
-        if (validation.ok && hintsValid) {
-          // Both say and hints are valid — return immediately as a coherent pair from this attempt.
-          question = say;
-          best = {
-            say,
-            hints: parsedHints as string[],
-            hintType: typeof parsedHintType === "string" ? parsedHintType : "direction",
-            violations: 0,
+        // choices = [{display,value}] — normalize into typed shape (validator checks contract).
+        const rawChoices = Array.isArray(parsed.choices) ? parsed.choices : [];
+        const choices: CompanionChoice[] = rawChoices.map((c) => {
+          const rec = (c ?? {}) as Record<string, unknown>;
+          return {
+            display: typeof rec.display === "string" ? rec.display : "",
+            value: typeof rec.value === "string" ? rec.value : "",
           };
+        });
+        const parsedHintType = parsed.hintType;
+        const hintType = typeof parsedHintType === "string" && parsedHintType.trim()
+          ? parsedHintType
+          : "direction";
+
+        // [D3] Validate the say[]/choices atomic pair via the companion contract validator (Task 5).
+        const validation = validateCompanionOutput(say, choices, memChar.name ?? "주인공");
+
+        if (validation.valid) {
+          // Fully valid — keep this attempt's atomic {say, choices, hintType} triple and stop.
+          best = { say, choices, hintType, issues: 0 };
+          companionResolved = true;
           break;
         }
 
-        // Track best-of: fewest say-violations wins.
-        // INVARIANT: store say+hints as a PAIR from the SAME attempt — never mix attempts.
-        const sayViolations = validation.reasons.length + (hintsValid ? 0 : 1);
-        if (sayViolations < best.violations) {
-          best = {
-            say,
-            // Only carry hints if THIS attempt produced valid ones (same-attempt invariant).
-            hints: hintsValid ? (parsedHints as string[]) : null,
-            hintType: typeof parsedHintType === "string" ? parsedHintType : "direction",
-            violations: sayViolations,
-          };
+        // Track best-of: fewest validation issues wins.
+        // INVARIANT: store say+choices as a PAIR from the SAME attempt — never mix attempts.
+        // choices are carried only if the pair itself is retained (same-attempt invariant).
+        if (validation.issues.length < best.issues) {
+          best = { say, choices, hintType, issues: validation.issues.length };
         }
-        lastValidationReasons = [
-          ...validation.reasons,
-          ...(hintsValid ? [] : ["hints must be exactly 2 strings"]),
-        ];
-        console.warn(`story-questions: attempt ${attempt} failed validation`, lastValidationReasons);
+        lastValidationReasons = validation.issues;
+        console.warn(`story-questions: attempt ${attempt} failed companion validation`, lastValidationReasons);
       } else {
         // Non-companion path — byte-identical to before.
         const candidate = rawContent;
@@ -383,15 +374,28 @@ serve(async (req) => {
       }
     }
 
-    // companionNative best-of fail-open: ship best candidate if no attempt passed.
-    // hints are only included if best.hints is non-null (i.e., same attempt that produced best say had valid hints).
-    if (!question && companionNative) {
-      question = best.say;
-      if (question) {
-        console.warn("story-questions: no attempt passed — shipping best-of candidate", { violations: best.violations });
+    if (companionNative) {
+      // [D1] Map the best atomic {say, choices, hintType} triple to the response shape.
+      //   - valid best (resolved OR best-of) with 2 choices → { question, sayBubbles, hints, hintType }
+      //   - otherwise → { question } only (say join), so the frontend SR-1 guard auto-falls-back.
+      // best.say/best.choices always come from the SAME attempt (atomic invariant above).
+      const mapped = mapCompanionResponse(best.say, best.choices, best.hintType);
+      if (!mapped.question) {
+        throw new Error("No question generated by OpenAI");
       }
+      if (!companionResolved) {
+        console.warn("story-questions: no companion attempt fully passed — shipping best-of candidate", {
+          issues: best.issues,
+        });
+      }
+      console.log("Generated question:", mapped.question);
+      const totalMs = Date.now() - t0;
+      console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
+      // additive fields (sayBubbles/hints/hintType) present only when best is a valid atomic pair.
+      return successResponse(mapped);
     }
 
+    // ── Non-companion (OFF/Strong) — byte-identical to before ──
     if (!question) {
       throw new Error("No question generated by OpenAI");
     }
@@ -402,12 +406,6 @@ serve(async (req) => {
     const totalMs = Date.now() - t0;
     console.log(`[story-questions] TOTAL_ms=${totalMs} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
 
-    // companionNative: return { question, hints, hintType } only when hints come from the SAME
-    // attempt as `question` (same-attempt invariant — best.hints is null if that attempt had no valid hints).
-    // Frontend falls back to story-hints when { question } only.
-    if (companionNative && Array.isArray(best.hints) && best.hints.length === 2) {
-      return successResponse({ question, hints: best.hints, hintType: best.hintType });
-    }
     return successResponse({ question });
   } catch (error) {
     console.error("Error in story-questions function:", error);

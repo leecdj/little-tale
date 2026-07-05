@@ -1,0 +1,278 @@
+/**
+ * companionGameState.test.ts — TDD: RED → GREEN
+ * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ③ + D6 + D10
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  deriveGameState,
+  deriveInjectedMustInclude,
+} from "./companionGameState.ts";
+import { PALETTES } from "./companionPalette.ts";
+
+// ── coreStems replica (beatEnricher.ts) ──────────────────────────────────────
+function coreStems(phrase: string): string[] {
+  return String(phrase ?? "")
+    .split(/\s+/)
+    .map((t) => t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, ""))
+    .filter((t) => t.length >= 2);
+}
+
+// ── 헬퍼: 10개 선택 답변 생성 ────────────────────────────────────────────────
+
+/**
+ * adventure 테마용 10개 완전 답변 배열을 생성한다.
+ * Q3 = goal 답, Q4 = helper 답 (D6 기준).
+ */
+function makeAdventureAnswers(
+  goalAnswer = "보물 찾기",
+  helperAnswer = "강아지",
+): Array<{ question: string; answer: string }> {
+  return [
+    { question: "Q1 도입",   answer: "숲속을 탐험하자" },           // Q1 action
+    { question: "Q2 일상",   answer: "시냇가에서 놀았어" },          // Q2 action
+    { question: "Q3 계기",   answer: goalAnswer },                   // Q3 goal
+    { question: "Q4 조력자", answer: helperAnswer },                 // Q4 helper
+    { question: "Q5 위기1",  answer: "밧줄을 던져 끌어당기기" },    // Q5 challenge
+    { question: "Q6 상승",   answer: "계속 앞으로 나아갔어" },      // Q6 action
+    { question: "Q7 위기2",  answer: "손전등으로 놀래켰어" },       // Q7 challenge
+    { question: "Q8 절정",   answer: "드디어 보물을 찾았어!" },     // Q8 climax
+    { question: "Q9 해소",   answer: "친구와 함께 쉬었어" },        // Q9 action
+    { question: "Q10 마무리", answer: "또 오자!" },                  // Q10 close
+  ];
+}
+
+// ── deriveGameState: 기본 동작 ────────────────────────────────────────────────
+
+test("deriveGameState — adventure 10개 완전 답변: goal === Q3 답", () => {
+  const answers = makeAdventureAnswers("아기 동물 구출", "파랑새");
+  const state = deriveGameState(answers, "adventure");
+  assert.strictEqual(state.goal, "아기 동물 구출");
+});
+
+test("deriveGameState — adventure 10개 완전 답변: helper === Q4 답", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "다람쥐");
+  const state = deriveGameState(answers, "adventure");
+  assert.strictEqual(state.helper, "다람쥐");
+});
+
+test("deriveGameState — background = paletteFor(theme).backgrounds[0]", () => {
+  const answers = makeAdventureAnswers();
+  const state = deriveGameState(answers, "adventure");
+  assert.strictEqual(state.background, PALETTES.adventure.backgrounds[0]);
+});
+
+test("deriveGameState — lastChoice = 마지막 답변 (Q10)", () => {
+  const answers = makeAdventureAnswers();
+  const state = deriveGameState(answers, "adventure");
+  assert.strictEqual(state.lastChoice, answers[answers.length - 1].answer);
+});
+
+test("deriveGameState — facedChallenges 챌린지 비트(Q5, Q7) 인덱스 포함", () => {
+  const answers = makeAdventureAnswers();
+  const state = deriveGameState(answers, "adventure");
+  // Q5=index 4, Q7=index 6 (0-based 배열 인덱스)
+  assert.ok(state.facedChallenges.includes(4), `facedChallenges에 4(Q5) 없음: ${JSON.stringify(state.facedChallenges)}`);
+  assert.ok(state.facedChallenges.includes(6), `facedChallenges에 6(Q7) 없음: ${JSON.stringify(state.facedChallenges)}`);
+});
+
+// ── D6 — 비트 q번호 기준: 배열 위치 하드코딩 아님 ───────────────────────────
+
+test("D6 — goal/helper는 src='goal'/'helper' 비트의 답 (배열 인덱스 하드코딩 X)", () => {
+  // Q3 = goal, Q4 = helper (BEATS_SPROUT 기준)
+  const answers = makeAdventureAnswers("언덕 정복", "모험가 친구");
+  const state = deriveGameState(answers, "adventure");
+  assert.strictEqual(state.goal, "언덕 정복");
+  assert.strictEqual(state.helper, "모험가 친구");
+});
+
+// ── 부분 answers (진행 중 대화) ──────────────────────────────────────────────
+
+test("부분 answers(Q1·Q2만 — 3개 미만): goal undefined, helper undefined, 오류 없음", () => {
+  const partialAnswers = [
+    { question: "Q1", answer: "숲속을 탐험하자" },
+    { question: "Q2", answer: "시냇가에서 놀았어" },
+  ];
+  let state: ReturnType<typeof deriveGameState>;
+  assert.doesNotThrow(() => {
+    state = deriveGameState(partialAnswers, "adventure");
+  });
+  assert.strictEqual(state!.goal, undefined);
+  assert.strictEqual(state!.helper, undefined);
+});
+
+test("부분 answers(Q1~Q3만): goal 있음, helper undefined", () => {
+  const partialAnswers = [
+    { question: "Q1", answer: "숲속을 탐험하자" },
+    { question: "Q2", answer: "시냇가에서 놀았어" },
+    { question: "Q3 계기", answer: "비밀 지도 완성" },
+  ];
+  const state = deriveGameState(partialAnswers, "adventure");
+  assert.strictEqual(state.goal, "비밀 지도 완성");
+  assert.strictEqual(state.helper, undefined);
+});
+
+test("부분 answers(Q1~Q4): goal·helper 모두 있음", () => {
+  const partialAnswers = [
+    { question: "Q1", answer: "도입" },
+    { question: "Q2", answer: "탐색" },
+    { question: "Q3", answer: "보물 찾기" },
+    { question: "Q4", answer: "강아지" },
+  ];
+  const state = deriveGameState(partialAnswers, "adventure");
+  assert.strictEqual(state.goal, "보물 찾기");
+  assert.strictEqual(state.helper, "강아지");
+});
+
+test("빈 answers: 기본값 반환, 오류 없음", () => {
+  assert.doesNotThrow(() => {
+    const state = deriveGameState([], "adventure");
+    assert.strictEqual(state.goal, undefined);
+    assert.strictEqual(state.helper, undefined);
+    assert.deepStrictEqual(state.facedChallenges, []);
+    assert.strictEqual(state.lastChoice, undefined);
+  });
+});
+
+// ── 멱등성 (idempotent) ──────────────────────────────────────────────────────
+
+test("멱등: 동일 입력으로 두 번 호출 → deepEqual 결과", () => {
+  const answers = makeAdventureAnswers();
+  const state1 = deriveGameState(answers, "adventure");
+  const state2 = deriveGameState(answers, "adventure");
+  assert.deepStrictEqual(state1, state2);
+});
+
+test("멱등: deriveInjectedMustInclude 두 번 호출 → deepEqual", () => {
+  const answers = makeAdventureAnswers();
+  const list1 = deriveInjectedMustInclude(answers, "adventure");
+  const list2 = deriveInjectedMustInclude(answers, "adventure");
+  assert.deepStrictEqual(list1, list2);
+});
+
+// ── 6테마 동작 확인 ──────────────────────────────────────────────────────────
+
+test("family 테마 — background = '거실 소파'", () => {
+  const answers = [
+    { question: "Q1", answer: "거실에서 시작" },
+    { question: "Q2", answer: "부엌을 돌아다녔어" },
+    { question: "Q3", answer: "깜짝 파티" },
+    { question: "Q4", answer: "강아지" },
+  ];
+  const state = deriveGameState(answers, "family");
+  assert.strictEqual(state.background, PALETTES.family.backgrounds[0]);
+  assert.strictEqual(state.goal, "깜짝 파티");
+  assert.strictEqual(state.helper, "강아지");
+});
+
+test("magic 테마 — background = '마법 숲'", () => {
+  const answers = [
+    { question: "Q1", answer: "마법 숲 탐험" },
+    { question: "Q2", answer: "마법사 탑 발견" },
+    { question: "Q3", answer: "별빛 켜기" },
+    { question: "Q4", answer: "꼬마 요정" },
+  ];
+  const state = deriveGameState(answers, "magic");
+  assert.strictEqual(state.background, PALETTES.magic.backgrounds[0]);
+});
+
+// ── deriveInjectedMustInclude: D10 계약 ──────────────────────────────────────
+
+test("D10 — 완전 10개 답변: mustInclude 5개 반환", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.strictEqual(list.length, 5, `5개여야 함: ${JSON.stringify(list)}`);
+});
+
+test("D10 — 각 항목이 coreStems ≥1 토큰 (≥2자) 보장", () => {
+  const answers = makeAdventureAnswers("아기 동물 구출", "파랑새");
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  for (const item of list) {
+    const stems = coreStems(item);
+    assert.ok(
+      stems.length >= 1,
+      `stem 실패: "${item}" → stems=${JSON.stringify(stems)}`,
+    );
+  }
+});
+
+test("D10 — 중복 없음", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  const unique = [...new Set(list)];
+  assert.strictEqual(list.length, unique.length, `중복 있음: ${JSON.stringify(list)}`);
+});
+
+test("D10 — 부분 answers(Q1~Q3만): goal 포함, 5개 미만 가능", () => {
+  const partialAnswers = [
+    { question: "Q1", answer: "숲속을 탐험하자" },
+    { question: "Q2", answer: "시냇가에서 놀았어" },
+    { question: "Q3", answer: "보물 찾기" },
+  ];
+  assert.doesNotThrow(() => {
+    const list = deriveInjectedMustInclude(partialAnswers, "adventure");
+    // 부분 상태: background + goal + item1 + item2 = 최대 4개 (helper 없음)
+    assert.ok(list.length >= 1, "최소 1개 이상이어야 함");
+    assert.ok(list.length <= 5, "최대 5개 이하여야 함");
+  });
+});
+
+test("D10 — family 테마 완전 답변: coreStems 보장", () => {
+  const answers = [
+    { question: "Q1", answer: "거실에서" },
+    { question: "Q2", answer: "부엌에서" },
+    { question: "Q3", answer: "깜짝 파티" },
+    { question: "Q4", answer: "강아지" },
+    { question: "Q5", answer: "하트 편지" },
+    { question: "Q6", answer: "계속" },
+    { question: "Q7", answer: "포근한 담요" },
+    { question: "Q8", answer: "성공!" },
+    { question: "Q9", answer: "쉬었어" },
+    { question: "Q10", answer: "또 오자!" },
+  ];
+  const list = deriveInjectedMustInclude(answers, "family");
+  assert.strictEqual(list.length, 5);
+  for (const item of list) {
+    const stems = coreStems(item);
+    assert.ok(stems.length >= 1, `family stem 실패: "${item}"`);
+  }
+});
+
+test("D10 — 알 수 없는 테마 폴백: 오류 없음 + 반환값 있음", () => {
+  const answers = makeAdventureAnswers();
+  assert.doesNotThrow(() => {
+    const list = deriveInjectedMustInclude(answers, "unknown_theme");
+    assert.ok(list.length >= 1);
+  });
+});
+
+// ── deriveInjectedMustInclude — 반환 순서 검증 ──────────────────────────────
+
+test("D10 — 첫 번째 항목 = background", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.strictEqual(list[0], PALETTES.adventure.backgrounds[0]);
+});
+
+// ── Fix 1: 1자 stem 필터 (D10 강제) ─────────────────────────────────────────
+
+test("D10 Fix1 — goal/helper 1자 입력('나') 필터: 결과에 포함되지 않음", () => {
+  // goal = "나" (1자 → coreStems 0개 → 필터 대상)
+  const answers = makeAdventureAnswers("나", "나");
+  const list = deriveInjectedMustInclude(answers, "adventure");
+
+  assert.ok(
+    !list.includes("나"),
+    `1자 입력 "나"가 mustInclude에 포함됨: ${JSON.stringify(list)}`,
+  );
+
+  // 모든 반환값은 ≥2자 stem ≥1개 보장
+  for (const item of list) {
+    const stems = coreStems(item);
+    assert.ok(
+      stems.length >= 1,
+      `stem 없는 항목 포함: "${item}" → stems=${JSON.stringify(stems)}`,
+    );
+  }
+});

@@ -1,0 +1,145 @@
+/**
+ * companionGameState.ts — companion 파생 상태 + mustInclude 주입.
+ * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ③ D6 D10
+ * 소비처: buildCompanionTurnGuide(Task 4) · chat-summary-titles mustInclude 주입(Task 7).
+ *
+ * 설계 원칙:
+ *   D6 — goal/helper는 src='goal'/'helper' 비트의 q번호로 resolve (배열 위치 하드코딩 X).
+ *   D10 — mustInclude = [background, goal, helper, item1, item2], 각 ≥2자 stem 보장, 중복 없음.
+ */
+
+import { BEATS_SPROUT } from "./companionBeats.ts";
+import {
+  paletteFor,
+  challengeSetForBeat,
+  GOAL_HINT,
+} from "./companionPalette.ts";
+
+// ── 타입 ─────────────────────────────────────────────────────────────────────
+
+/** companion 대화 진행 중 파생되는 게임 상태. 저장 X — 순수 파생. */
+export type GameState = {
+  /** 이 테마의 첫 배경 (결정론). */
+  background: string;
+  /** Q goal-beat 답변 (아이가 선택한 quest). 해당 비트 미답변 시 undefined. */
+  goal?: string;
+  /** Q helper-beat 답변 (조력자). 해당 비트 미답변 시 undefined. */
+  helper?: string;
+  /** challenge 비트 중 이미 답변된 것들의 0-based 배열 인덱스. */
+  facedChallenges: number[];
+  /** 가장 최근 답변 텍스트. 답변이 없으면 undefined. */
+  lastChoice?: string;
+};
+
+// ── 내부 헬퍼 ────────────────────────────────────────────────────────────────
+
+/**
+ * goalAnswer 텍스트를 GOAL_HINT[theme] 목록에서 매칭해 인덱스를 반환한다.
+ * 매칭 실패(goal 미선택 / 자유입력) 시 0 반환 (challengeSet 시드 안전 폴백).
+ */
+function resolveGoalIndex(goalAnswer: string | undefined, theme: string): number {
+  if (!goalAnswer) return 0;
+  const hint = (GOAL_HINT as Record<string, string>)[theme] ?? GOAL_HINT.adventure;
+  const parts = hint.split("·").map((s) => s.trim());
+  const idx = parts.findIndex((p) => p === goalAnswer.trim());
+  return idx >= 0 ? idx : 0;
+}
+
+// ── 공개 API ──────────────────────────────────────────────────────────────────
+
+/**
+ * previousAnswers(Q1..QN 순 배열)와 theme에서 GameState를 순수 파생한다.
+ *
+ * - 비트 q번호를 BEATS_SPROUT에서 조회해 goal·helper·challenge를 식별(D6).
+ * - previousAnswers[N-1] = Q-N의 답 (0-based index).
+ * - 부분 답변(진행 중) 안전 — 비트 q가 아직 없으면 undefined.
+ */
+export function deriveGameState(
+  previousAnswers: Array<{ question: string; answer: string }>,
+  theme: string,
+): GameState {
+  const palette = paletteFor(theme);
+  const background = palette.backgrounds[0];
+
+  let goal: string | undefined;
+  let helper: string | undefined;
+  const facedChallenges: number[] = [];
+  const lastChoice =
+    previousAnswers.length > 0
+      ? previousAnswers[previousAnswers.length - 1].answer
+      : undefined;
+
+  for (let i = 0; i < previousAnswers.length; i++) {
+    const qNum = i + 1; // 1-based
+    const beat = BEATS_SPROUT[i]; // BEATS_SPROUT[q-1]
+    if (!beat) continue; // q > 10: 스케줄 범위 밖 — 무시
+
+    const answer = previousAnswers[i].answer;
+
+    if (beat.src === "goal") {
+      goal = answer;
+    } else if (beat.src === "helper") {
+      helper = answer;
+    } else if (beat.src === "challenge") {
+      facedChallenges.push(i); // 0-based 배열 인덱스
+    }
+
+    void qNum; // 명시적 사용 (lint silence)
+  }
+
+  return { background, goal, helper, facedChallenges, lastChoice };
+}
+
+// ── D10 내부 헬퍼 ─────────────────────────────────────────────────────────────
+
+/**
+ * beatEnricher.ts와 동일한 coreStems 로직.
+ * 공백 분리 → 조사 제거 → 길이 ≥2 토큰만 반환.
+ */
+function coreStems(phrase: string): string[] {
+  return String(phrase ?? "")
+    .split(/\s+/)
+    .map((t) =>
+      t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, ""),
+    )
+    .filter((t) => t.length >= 2);
+}
+
+/**
+ * D10 — chat-summary-titles에 주입할 mustInclude 명사 목록을 반환한다.
+ *
+ * 반환 형식: [background, goal, helper, item1, item2] (최대 5개)
+ * - 각 항목은 coreStems ≥2자 토큰 ≥1개 확보 (D10 계약 — 호출자 신뢰 X, 함수 내부 강제).
+ * - 중복 제거 후 반환.
+ * - goal/helper 미확정 시 해당 슬롯 제외 (부분 게임 OK).
+ */
+export function deriveInjectedMustInclude(
+  previousAnswers: Array<{ question: string; answer: string }>,
+  theme: string,
+): string[] {
+  const state = deriveGameState(previousAnswers, theme);
+  const goalIndex = resolveGoalIndex(state.goal, theme);
+
+  const item1 = challengeSetForBeat(theme, goalIndex, 0).item;
+  const item2 = challengeSetForBeat(theme, goalIndex, 1).item;
+
+  const candidates: string[] = [state.background];
+  if (state.goal !== undefined) candidates.push(state.goal);
+  if (state.helper !== undefined) candidates.push(state.helper);
+  candidates.push(item1, item2);
+
+  // D10: ≥2자 stem이 없는 후보 제거 (1자 입력 방어)
+  const valid = candidates.filter((c) => c !== undefined && coreStems(c).length >= 1);
+
+  // 중복 제거 (순서 유지)
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const c of valid) {
+    if (!seen.has(c)) {
+      seen.add(c);
+      result.push(c);
+    }
+  }
+
+  return result;
+}

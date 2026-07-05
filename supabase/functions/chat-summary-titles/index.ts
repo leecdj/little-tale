@@ -17,6 +17,8 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
+import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
+import { deriveInjectedMustInclude } from "../_shared/prompts/companionGameState.ts";
 import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
@@ -87,6 +89,16 @@ serve(async (req) => {
       (theme as StoryTheme) || 'adventure'
     );
 
+    // D10 — companion 팔레트 mustInclude 주입 (story-questions와 동일 조건: COMPANION_CHAT && sprout).
+    // non-companion(flag OFF 또는 strong): override=undefined → analyzeStoryAnswers 기존 추출 byte-동일.
+    const companionNative = isCompanionChatEnabled() && storyLevel === "sprout";
+    const mustIncludeOverride: string[] | undefined = companionNative
+      ? deriveInjectedMustInclude(allAnswers, (theme as string) || "adventure")
+      : undefined;
+    if (companionNative) {
+      console.log("[D10] companionNative=true → mustIncludeOverride:", JSON.stringify(mustIncludeOverride));
+    }
+
     // Sprint 2.1 — 사용자 답변 분석 (degraded mode on failure: tool call still runs)
     let storyAnalysis: StoryAnalysis | null = null;
     try {
@@ -97,6 +109,7 @@ serve(async (req) => {
         characterName: (character as MainCharacter).name,
         openaiApiKey: OPENAI_API_KEY,
         childName,
+        mustIncludeOverride,
       });
       console.log('storyAnalysis:', JSON.stringify({
         locationCount: storyAnalysis.locations.length,
