@@ -337,8 +337,11 @@ serve(async (req) => {
 
         // [D3] Validate the say[]/choices atomic pair via the companion contract validator (Task 5).
         //   goal/helper 비트는 verbatim value 계약도 함께 검증 (resolveGoalIndex/D10 매칭 보호).
+        //   [R1] lastAnswer 반영 + [R4] 완결 행동구(verbatim 비트 제외) — judge/실측 후속.
         const validation = validateCompanionOutput(say, choices, memChar.name ?? "주인공", {
           verbatimValueOptions: companionVerbatimOptions,
+          lastAnswer,
+          requireActionValues: !companionVerbatimOptions,
         });
 
         if (validation.valid) {
