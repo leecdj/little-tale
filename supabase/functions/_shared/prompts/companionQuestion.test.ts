@@ -119,13 +119,14 @@ test("system base: 제거된 옛 룰 문자열 부재 (dilemma/dream/honor-overr
 
 // ── D5: 캐싱 하한 — base 길이 (하한 + 상한) ────────────────────────────────────
 
-test("length budget: base 캐싱 하한(≥1300) + 상한(<1900)", () => {
+test("length budget: base 캐싱 하한(≥1300) + 상한(<2300)", () => {
   const base = buildCompanionSystemBase("sprout");
   // D5: OpenAI 캐싱 임계 ≥1024 토큰 프리픽스. 한글 위주 프롬프트에서
   //   1 토큰 ≈ 1자 근사 → 문자수 하한 1300으로 임계 여유 확보.
-  //   (룰 축소로도 정체성·1인칭·JSON 계약·톤·안전 하드룰 유지 시 이 범위.)
+  // 상한 2300 (Round 4에서 1900→2300 상향): S1~S6 품질 계약 추가분.
+  //   base는 캐시 프리픽스라 증가분의 실비용 ≈ 캐시 히트 0.1x 요율 — 품질 대비 수용.
   assert.ok(base.length >= 1300, `base ${base.length}자 (캐싱 하한 1300 미달 — 정체성/계약 하드룰 축소됨)`);
-  assert.ok(base.length < 1900, `base ${base.length}자 (상한 1900 초과)`);
+  assert.ok(base.length < 2300, `base ${base.length}자 (상한 2300 초과)`);
 });
 
 // ── turn guide ───────────────────────────────────────────────────────────────
@@ -225,6 +226,51 @@ test("P9: 항목 20자 클립 + 최근 10개 캡", () => {
   assert.ok(!g.includes(long), "40자 답이 클립 없이 그대로 렌더됨");
   assert.ok(!g.includes("답1 ") && !g.includes(`"답1"`), "10개 캡 초과분(오래된 답1)이 렌더됨");
   assert.match(g, /답12/, "최근 답이 빠짐");
+});
+
+// ── Round 4 (S1~S6) — 웹 실측: 끊긴 힌트·질문 중첩·버블 비약·예시 복붙 ─────────
+
+test("S1(프롬프트): 중간 버블 질문 금지 명시", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/중간 버블.*(질문|물음표).*(금지|딱 1개)|물음표는.*딱 1개/.test(s), "중간 버블 질문 금지 없음");
+});
+
+test("S2: display 계약 = 완결된 구 + 질문 호응 + 끊긴 말 금지 (4~6글자 제한 제거)", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(!s.includes("4~6글자"), "4~6글자 제한 잔존 (끊긴 힌트의 원인)");
+  assert.ok(/완결된/.test(s), "완결된 구 계약 없음");
+  assert.ok(/끊긴 말/.test(s), "끊긴 말 금지 없음");
+  assert.ok(/대답이 되게|그대로 대답/.test(s), "display 질문 호응 계약 없음");
+});
+
+test("S3(프롬프트): 카드 대상은 장면에 먼저 구체적으로 정의", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/장면에 먼저/.test(s), "카드 대상 선반영 규칙 없음");
+});
+
+test("S4: 버블 서사 규칙 — 버블당 사건 하나 + 단계적 정체 공개", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/사건 하나|사건 1개/.test(s), "버블당 사건 규칙 없음");
+  assert.ok(/자세히 보니|단계적/.test(s), "단계적 공개 규칙 없음");
+});
+
+test("S5: 예시 복붙 전역 금지 + goal 가이드 복붙 예시 제거", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(/그대로 출력 금지|참고용/.test(s), "예시 복붙 금지 없음");
+  const g = buildCompanionTurnGuide({ questionNumber: 3, heroName: "코코", childName: "민준", theme: "magic", state: stateFor([{ question: "q1", answer: "a" }, { question: "q2", answer: "b" }], "magic"), isLastQuestion: false });
+  assert.ok(!g.includes("어느 쪽부터 가볼까"), "복붙 실측된 예시('어느 쪽부터 가볼까') 잔존");
+});
+
+test("S6: base 예시에서 '방귀 뿡' 제거 + 위기2 장난=해결 수단 인과", () => {
+  const s = buildCompanionSystemBase("sprout");
+  assert.ok(!s.includes("방귀 뿡"), "base display 예시에 방귀 잔존 (복붙 원인)");
+  const answers = [
+    { question: "q1", answer: "a" }, { question: "q2", answer: "b" },
+    { question: "q3", answer: "별빛 켜기" }, { question: "q4", answer: "꼬마 요정" },
+    { question: "q5", answer: "s" }, { question: "q6", answer: "c" },
+  ];
+  const g = buildCompanionTurnGuide({ questionNumber: 7, heroName: "코코", childName: "민준", theme: "magic", state: stateFor(answers, "magic"), isLastQuestion: false });
+  assert.ok(/장난.*(푸는|해결)|풀리는 그림/.test(g), "장난-위기 인과 지시 없음 (메롱이 열쇠를 어떻게 잡나)");
 });
 
 // ── Round 3 (R2·R3·R5) — magic 인과 잔존 + 사장님 실측 후속 ───────────────────

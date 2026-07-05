@@ -446,6 +446,8 @@ export function validateCompanionOutput(
     lastAnswer?: string;
     /** [R4] value = 완결 행동구(2어절+) 강제 — 명사 단독("손전등") 차단. goal/helper verbatim 비트에는 전달 금지. */
     requireActionValues?: boolean;
+    /** [S3] 카드의 두 대상이 say 장면에 먼저 등장해야 함 — helper 비트 전용 (후보=구체 명사라 결정론 판정 가능). */
+    requireChoiceReferentsInSay?: boolean;
   },
 ): { valid: boolean; issues: string[] } {
   const issues: string[] = [];
@@ -461,6 +463,17 @@ export function validateCompanionOutput(
     issues.push(`마지막 sayBubble이 물음표로 끝나야 함 (현재: "${lastBubble}")`);
   }
 
+  // ── 1b. [S1] 물음표 단일성 — 질문은 마지막 버블에 딱 1개 (질문 2개 중첩·중간 버블 질문 차단) ──
+  for (let i = 0; i < sayBubbles.length - 1; i++) {
+    if (/[?？]/.test(sayBubbles[i])) {
+      issues.push(`버블${i + 1}에 물음표 — 질문은 마지막 버블에 딱 1개만 (중간 버블에서 묻지 말 것)`);
+    }
+  }
+  const lastQMarks = (lastBubble.match(/[?？]/g) ?? []).length;
+  if (lastQMarks > 1) {
+    issues.push(`마지막 버블에 물음표 ${lastQMarks}개 — 질문은 정확히 1개만 ("뭘까? 어디로 갈까?" 중첩 금지)`);
+  }
+
   // ── 2. choices 계약 검증 (Sprout: 정확히 2개) ──
   if (choices.length !== 2) {
     issues.push(`choices 정확히 2개 필요 (현재 ${choices.length}개)`);
@@ -472,6 +485,14 @@ export function validateCompanionOutput(
     }
     if (!c.value || !c.value.trim()) {
       issues.push(`choices[${i}].value가 비어 있음`);
+    }
+    // [S2b] display 하드캡 — 소프트 가이드(10자 안팎)만으론 폭주 가능 → 이모지 제외 18자 상한.
+    //   retry 지시는 "잘라내기"가 아니라 "더 짧은 완결 표현으로 재작성" (끊김 방지 계약과 양립).
+    const displayText = (c.display ?? "").replace(/\p{Extended_Pictographic}|️/gu, "").trim();
+    if (displayText.length > 18) {
+      issues.push(
+        `choices[${i}].display가 너무 김(이모지 제외 ${displayText.length}자 > 18자) — 잘라내지 말고 **더 짧은 완결 표현**으로 다시 써`,
+      );
     }
   }
 
@@ -518,6 +539,18 @@ export function validateCompanionOutput(
   const joinedSay = sayBubbles.join(" ");
   if (isThirdPersonSubject(joinedSay, heroName)) {
     issues.push(`3인칭 서술 금지 — '${heroName}는/가'로 자기를 서술하지 말고 1인칭으로`);
+  }
+
+  // ── 3a. [S3] 카드 대상 선반영 (helper 비트) — 장면에 없는 후보 고르게 하기 금지 ──
+  if (opts?.requireChoiceReferentsInSay && choices.length === 2) {
+    for (let i = 0; i < choices.length; i++) {
+      const stems = companionCoreStems(choices[i].value ?? "");
+      if (stems.length > 0 && !stems.some((s) => joinedSay.includes(s))) {
+        issues.push(
+          `choices[${i}] "${choices[i].value}"가 장면(say)에 등장하지 않음 — 카드의 대상은 질문 전에 장면에 먼저 구체적으로 보여줘`,
+        );
+      }
+    }
   }
 
   // ── 3b. [R1] 직전 답 반영 (judge: magic Q4→Q5 무연결 — "직전 답 없어도 똑같을 문장" 차단) ──
