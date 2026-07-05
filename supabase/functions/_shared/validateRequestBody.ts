@@ -48,6 +48,8 @@ export const storyQuestionsBodySchema = z
     storyTheme: zStr.optional(),
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
     childName: z.string().max(100).optional(),
+    /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
+    variationSeed: z.number().int().min(0).max(3).optional(),
   })
   .strip();
 

@@ -247,6 +247,36 @@ test("D10 — 알 수 없는 테마 폴백: 오류 없음 + 반환값 있음", (
   });
 });
 
+// ── 변주 시드: 시작 배경 로테이션 + Q1 질문 역파생 (재플레이 변주) ─────────────
+
+test("변주시드 — deriveGameState(_, _, seed=2): 시작 배경 = backgrounds[2]", () => {
+  const state = deriveGameState([], "adventure", 2);
+  assert.strictEqual(state.background, PALETTES.adventure.backgrounds[2]);
+});
+
+test("변주시드 — seed 미전달: backgrounds[0] (기존 동작 하위호환)", () => {
+  const state = deriveGameState([], "adventure");
+  assert.strictEqual(state.background, PALETTES.adventure.backgrounds[0]);
+});
+
+test("변주시드 — 범위 밖 seed(7)도 안전 (7%4=3)", () => {
+  const state = deriveGameState([], "adventure", 7);
+  assert.strictEqual(state.background, PALETTES.adventure.backgrounds[3]);
+});
+
+test("변주시드 — Q1 질문에 배경 이름이 있으면 역파생이 seed보다 우선 (resume 시드 소실 대비)", () => {
+  const answers = [{ question: "안녕! 여기 깜깜 동굴 앞이야! 뭐 하고 놀까?", answer: "탐험하기" }];
+  const state = deriveGameState(answers, "adventure", 0); // seed 0이지만 Q1이 동굴
+  assert.strictEqual(state.background, "깜깜 동굴");
+});
+
+test("변주시드 — deriveInjectedMustInclude도 역파생 배경을 첫 항목으로", () => {
+  const answers = makeAdventureAnswers("보물 찾기", "강아지");
+  answers[0] = { question: "여기 초록 언덕이야! 뭐 하고 놀까?", answer: answers[0].answer };
+  const list = deriveInjectedMustInclude(answers, "adventure");
+  assert.strictEqual(list[0], "초록 언덕");
+});
+
 // ── 조건부 위기 앵커: 아이가 대안(②)을 고르면 대안이 앵커 (미등장 소품 강제 주입 방지) ──
 
 test("위기 앵커 — Q5 답이 solution 원문이면 item 유지 (기존 동작)", () => {

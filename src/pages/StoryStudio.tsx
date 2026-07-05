@@ -364,6 +364,9 @@ const StoryStudio = () => {
   const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
+  /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션).
+   * 새 세션은 랜덤, 이어하기는 저장값 복원. 배경 일관성 자체는 백엔드 Q1 역파생이 보증. */
+  const [variationSeed, setVariationSeed] = useState<number>(() => Math.floor(Math.random() * 4));
   /** story-hints / companion 인라인 힌트. D2: {display,value}[] 형태 */
   const [branchHintOptions, setBranchHintOptions] = useState<ChoiceOption[]>([]);
   const [branchHintType, setBranchHintType] = useState<BranchHintType>("direction");
@@ -511,7 +514,7 @@ const StoryStudio = () => {
     //   입력창이 없는 companion에서 폴백은 유일한 진행 수단 — 네트워크 없이 항상 2개 보장.
     if (isCompanionChatEnabled() && (storyLevel || "sprout") === "sprout") {
       const fallbackQn = previousAnswersForCtx.length + 1;
-      const beatFallback = companionFallbackChoices(fallbackQn, storyTheme || "adventure");
+      const beatFallback = companionFallbackChoices(fallbackQn, storyTheme || "adventure", variationSeed);
       setBranchHintOptions([beatFallback[0], beatFallback[1]]);
       setBranchHintType("direction");
       setBranchHintsFetching(false);
@@ -778,6 +781,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme || "adventure",
             storyLevel: storyLevel || "sprout",
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            variationSeed,
           }),
         },
         45_000,
@@ -977,6 +981,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            variationSeed,
           }),
         },
         45_000
@@ -1093,6 +1098,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme,
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            variationSeed,
           }),
         },
         45_000
@@ -1153,6 +1159,7 @@ const StoryStudio = () => {
       if (resume.messages?.length) setMessages(resume.messages);
       if (resume.currentQuestion) setCurrentQuestion(resume.currentQuestion);
       if (resume.answers?.length) setAnswers(resume.answers);
+      if (typeof resume.variationSeed === "number") setVariationSeed(((resume.variationSeed % 4) + 4) % 4);
       // 이어하기 복원: storyBible(selectedImageUrl 포함)을 ref+state에 복원 → 초상 재생성 방지
       if (resume.storyBible) {
         visualAnchorBibleRef.current = resume.storyBible;
@@ -1352,6 +1359,7 @@ const StoryStudio = () => {
             storyTheme: storyTheme || 'adventure',
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+            variationSeed,
           }),
         },
         45_000
@@ -1450,6 +1458,7 @@ const StoryStudio = () => {
           currentQuestion,
           answers,
           storyBible: currentStoryBible,
+          variationSeed,
         });
       } else {
         // Create new saved story
@@ -1463,6 +1472,7 @@ const StoryStudio = () => {
           currentQuestion,
           answers,
           storyBible: currentStoryBible,
+          variationSeed,
         });
         setCurrentStoryId(id);
       }

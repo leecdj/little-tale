@@ -70,6 +70,31 @@ test("q5(위기1)와 q7(위기2)는 서로 다른 성격 (위로/연대 vs 유�
   assert.ok(/장난|메롱|웃/.test(c7[0].value + c7[1].value), "위기2에 유머 코드 없음");
 });
 
+// ── 변주시드: goal/helper 폴백도 시드 로테이션 (4개 사본 = 팔레트 전체) ────────
+
+test("변주시드: q3 폴백 seed=2 → GOAL_HINT[2]·[3] (전 테마)", () => {
+  for (const theme of THEMES) {
+    const opts = optionsOf(GOAL_HINT[theme]);
+    const [a, b] = companionFallbackChoices(3, theme, 2);
+    assert.equal(a.value, opts[2], `${theme}: seed=2 첫 후보`);
+    assert.equal(b.value, opts[3], `${theme}: seed=2 둘째 후보`);
+  }
+});
+
+test("변주시드: q4 폴백 seed=3 → HELPER_HINT[3]·[0] (wrap)", () => {
+  const opts = optionsOf(HELPER_HINT.adventure);
+  const [a, b] = companionFallbackChoices(4, "adventure", 3);
+  assert.equal(a.value, opts[3]);
+  assert.equal(b.value, opts[0]);
+});
+
+test("변주시드: 미전달 → 기존(앞 2개) 하위호환", () => {
+  const opts = optionsOf(GOAL_HINT.adventure);
+  const [a, b] = companionFallbackChoices(3, "adventure");
+  assert.equal(a.value, opts[0]);
+  assert.equal(b.value, opts[1]);
+});
+
 // ── BEAT_SRC drift 가드: 백본 단일소스(companionBeats.ts)와 미러 동기 ─────────
 
 test("BEAT_SRC 미러 = 백엔드 BEATS_SPROUT srcs (drift 시 여기서 실패)", () => {
