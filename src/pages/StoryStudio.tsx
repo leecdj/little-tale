@@ -1233,8 +1233,11 @@ const StoryStudio = () => {
 
       if (nextQuestion > totalQuestions) {
         // All questions completed - show summary and title selection
+        // [R5-D] 캐릭터가 자기 이름을 3인칭으로 부르던 버그("별이랑 우리 모험 최고였어") →
+        //   아이(작가) 이름으로 호명 + 동료 대등 톤 ("너와 함께한").
+        const wrapChildName = customCharacter?.authorName?.trim();
         const finalWrapUpText = isCompanionChatEnabled()
-          ? `${character?.name ? character.name + "랑 " : ""}우리 모험 최고였어! 이제 이걸 멋진 그림책으로 만들자!`
+          ? `${wrapChildName ? wrapChildName + ", " : ""}너와 함께한 모험 최고였어! 이제 우리 이야기를 멋진 그림책으로 만들자!`
           : character
           ? `${character.name}와 함께한 모험이 따뜻하게 마무리됐어. 이제 우리 이야기를 예쁜 동화책으로 정리해볼게.`
           : "우리의 모험이 따뜻하게 마무리됐어. 이제 이야기를 예쁜 동화책으로 정리해볼게.";

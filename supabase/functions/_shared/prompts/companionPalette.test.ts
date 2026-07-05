@@ -11,6 +11,7 @@ import {
   HELPER_HINT,
   paletteFor,
   challengeSetForBeat,
+  JOKE_HINT,
 } from "./companionPalette.ts";
 import type { ChallengeSet } from "./companionPalette.ts";
 
@@ -158,5 +159,15 @@ test("HELPER_HINT 각 테마 coreStems ≥1 토큰", () => {
       if (part.length === 0) continue;
       assertStem(`HELPER_HINT.${theme}(${part})`, part);
     }
+  }
+});
+
+// ── JOKE_HINT (R5-J1): 존재성 — 6테마 모두 4개 옵션 non-empty ─────────────────
+test("JOKE_HINT: 6테마 모두 존재 + 옵션 4개 non-empty", () => {
+  const themes = ["adventure", "magic", "family", "friendship", "growth", "nature"] as const;
+  for (const t of themes) {
+    const opts = JOKE_HINT[t].split("·").map((s) => s.trim());
+    assert.strictEqual(opts.length, 4, `${t}: 옵션 4개여야 함`);
+    for (const o of opts) assert.ok(o.length > 0, `${t}: 빈 옵션`);
   }
 });

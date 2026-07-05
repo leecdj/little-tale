@@ -117,3 +117,10 @@ test("q 범위 밖(0, 99) → 안전하게 2개 반환", () => {
   assert.equal(companionFallbackChoices(0, "adventure").length, 2);
   assert.equal(companionFallbackChoices(99, "adventure").length, 2);
 });
+
+// ── R5-A: 반짝 앵무새 해소 — q2 폴백에서도 제거 ───────────────────────────────
+
+test("R5-A: q2 폴백 카드에 '반짝' 없음", () => {
+  const [a, b] = companionFallbackChoices(2, "adventure");
+  assert.ok(!/반짝/.test(a.display + a.value + b.display + b.value), "q2 폴백에 반짝 잔존");
+});
