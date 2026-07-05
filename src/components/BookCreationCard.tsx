@@ -141,9 +141,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 value={localCharacter.authorName || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
               />
-              {isCompanionChatEnabled() && !localCharacter.authorName?.trim() && (
-                <p className="text-xs text-muted-foreground">작가 이름을 알려줘! 루비가 불러줄 거야 ✏️</p>
-              )}
             </div>
 
             <div className="border-t border-border/50" />
