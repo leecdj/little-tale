@@ -64,13 +64,14 @@ export const PreviewOfferBubble = ({
 
         {phase === "done" && previewImageUrl && (
           <div className="mt-4 space-y-3">
-            <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/20 aspect-[3/4] max-w-[14rem] mx-auto">
+            <figure className="w-fit max-w-full">
               <img
                 src={previewImageUrl}
                 alt="이야기 미리보기 삽화"
-                className="w-full h-full object-cover"
+                className="block max-w-[min(100%,14rem)] w-auto h-auto rounded-xl border border-border/60"
+                decoding="async"
               />
-            </div>
+            </figure>
             {previewStoryText ? (
               <p className="text-sm leading-relaxed text-foreground/90">{previewStoryText}</p>
             ) : null}
