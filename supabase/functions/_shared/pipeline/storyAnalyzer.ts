@@ -126,6 +126,28 @@ export function buildAnalysisUserMessage(
   return `다음 ${allAnswers.length}개 Q&A를 분석해 JSON으로 추출:\n\n${formatted}`;
 }
 
+// ─── mustInclude 병합 헬퍼 ────────────────
+
+/**
+ * D10 — companion 팔레트 주입 vs LLM 추출 merge 결정.
+ *
+ * override 있으면(비어있지 않은 배열): override를 그대로 반환(5개 계약: slice(0,5)).
+ * override 없거나 빈 배열: llmMustInclude를 그대로 반환(byte-동일).
+ *
+ * 이 함수는 순수(OpenAI 호출 없음) — node:test 가능.
+ */
+export function resolveMustInclude(
+  llmMustInclude: string[],
+  override?: string[],
+): string[] {
+  if (override && override.length > 0) {
+    // override 주입: 최대 5개 (D10 계약 준수)
+    return override.slice(0, 5);
+  }
+  // override 없음: LLM 추출 byte-동일
+  return llmMustInclude;
+}
+
 // ─── LLM 호출 ──────────────────────────
 
 /**
@@ -138,8 +160,10 @@ export async function analyzeStoryAnswers(input: {
   characterName: string;
   openaiApiKey: string;
   childName?: string;
+  /** D10: companion 팔레트 nouns. 있으면 LLM 추출 대신 factPack.mustInclude에 주입. */
+  mustIncludeOverride?: string[];
 }): Promise<StoryAnalysis> {
-  const { allAnswers, level, theme, characterName, openaiApiKey, childName } = input;
+  const { allAnswers, level, theme, characterName, openaiApiKey, childName, mustIncludeOverride } = input;
 
   const systemPrompt = buildAnalysisSystemPrompt(level, theme, characterName);
   const userMessage = buildAnalysisUserMessage(allAnswers, childName);
@@ -183,7 +207,10 @@ export async function analyzeStoryAnswers(input: {
 
       const parsed = JSON.parse(content);
 
-      return normalizeAnalysis(parsed);
+      const normalized = normalizeAnalysis(parsed);
+      // D10: override 있으면 LLM 추출 대신 팔레트 명사 주입 (resolveMustInclude 계약).
+      normalized.mustInclude = resolveMustInclude(normalized.mustInclude, mustIncludeOverride);
+      return normalized;
     } catch (error) {
       lastError = error;
       if (attempt < maxRetries - 1) {
