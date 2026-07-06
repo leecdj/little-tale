@@ -405,3 +405,10 @@ test("parseSlots: verb 정규화·불량 null", () => {
   assert.equal(parseSlots({ optionA: { text: "손전등", emoji: "🔦" }, optionB: { text: "춤추자", emoji: "" } }, "verb"), null);
   assert.equal(parseSlots(null, "noun"), null);
 });
+
+test("sayV2: 비배열·null 원소 입력도 throw 없이 invalid (이중 방어)", () => {
+  // deno-lint-ignore no-explicit-any
+  assert.equal(validateCompanionSayV2("hello" as any, "코코", {}).valid, false);
+  // deno-lint-ignore no-explicit-any
+  assert.equal(validateCompanionSayV2([null] as any, "코코", {}).valid, false);
+});

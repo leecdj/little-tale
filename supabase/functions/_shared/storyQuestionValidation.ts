@@ -584,14 +584,17 @@ export function validateCompanionSayV2(
   say: string[], heroName: string, opts: { lastAnswer?: string },
 ): { valid: boolean; issues: string[] } {
   const issues: string[] = [];
-  if (!Array.isArray(say) || say.length < 1 || say.length > 2) {
-    issues.push(`say 버블 1-2개 필요 (현재 ${Array.isArray(say) ? say.length : 0}개)`);
+  // 불신 LLM 출력 방어: 비배열·null 원소도 throw 없이 issues로 (호출부 배열화와 이중 방어).
+  const bubbles = Array.isArray(say) ? say.map((s) => String(s ?? "")) : [];
+  if (!Array.isArray(say) || bubbles.length < 1 || bubbles.length > 2) {
+    issues.push(`say 버블 1-2개 필요 (현재 ${bubbles.length}개)`);
   }
-  for (let i = 0; i < (say?.length ?? 0); i++) {
-    if (/[?？]/.test(say[i])) issues.push(`버블${i + 1}에 물음표 — 질문은 시스템이 붙인다, say는 서술만`);
-    if (say[i].length > 60) issues.push(`버블${i + 1} 60자 초과 — 40자 이내로 짧게`);
+  for (let i = 0; i < bubbles.length; i++) {
+    if (!bubbles[i].trim()) issues.push(`버블${i + 1}이 비어 있음 — 장면 서술 문장으로 채워`);
+    if (/[?？]/.test(bubbles[i])) issues.push(`버블${i + 1}에 물음표 — 질문은 시스템이 붙인다, say는 서술만`);
+    if (bubbles[i].length > 60) issues.push(`버블${i + 1} 60자 초과 — 40자 이내로 짧게`);
   }
-  const joined = (say ?? []).join(" ");
+  const joined = bubbles.join(" ");
   if (isThirdPersonSubject(joined, heroName)) {
     issues.push(`3인칭 서술 금지 — '${heroName}는/가'가 아니라 1인칭으로`);
   }
