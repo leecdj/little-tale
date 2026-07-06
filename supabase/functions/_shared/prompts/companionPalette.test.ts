@@ -12,6 +12,12 @@ import {
   paletteFor,
   challengeSetForBeat,
   JOKE_HINT,
+  PALETTES_V2,
+  paletteV2For,
+  goalPairForSeed,
+  challengeSetV2For,
+  optionById,
+  goalIndexFromId,
 } from "./companionPalette.ts";
 import type { ChallengeSet } from "./companionPalette.ts";
 
@@ -170,4 +176,49 @@ test("JOKE_HINT: 6테마 모두 존재 + 옵션 4개 non-empty", () => {
     assert.strictEqual(opts.length, 4, `${t}: 옵션 4개여야 함`);
     for (const o of opts) assert.ok(o.length > 0, `${t}: 빈 옵션`);
   }
+});
+
+// ── [장면 대본 재설계] 팔레트 v2 — 타입·접근자 계약 ─────────────────────────
+
+test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4개, solutions 2개", () => {
+  for (const [theme, p] of Object.entries(PALETTES_V2)) {
+    assert.equal(p.goals.length, 4, theme);
+    assert.equal(p.helpers.length, 4, theme);
+    assert.equal(p.challengeSets.length, 4, theme);
+    for (const s of p.challengeSets) {
+      assert.equal(s.solutions.length, 2);
+      assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);
+    }
+  }
+});
+test("V2: id 유일성 + 규칙", () => {
+  const ids = new Set<string>();
+  for (const [theme, p] of Object.entries(PALETTES_V2)) {
+    p.goals.forEach((g, i) => { assert.equal(g.id, `${theme}.goal.${i}`); ids.add(g.id); });
+    p.helpers.forEach((h, i) => { assert.equal(h.id, `${theme}.helper.${i}`); ids.add(h.id); });
+    p.challengeSets.forEach((s, i) => s.solutions.forEach((sol, j) => { assert.equal(sol.id, `${theme}.cs${i}.s${j}`); ids.add(sol.id); }));
+  }
+  assert.equal(ids.size, 6 * (4 + 4 + 8));
+});
+test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이모지 1+·label/item ≥2자 stem", () => {
+  const stems = (s: string) => s.split(/\s+/).map((t) => t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, "")).filter((t) => t.length >= 2);
+  for (const p of Object.values(PALETTES_V2)) {
+    for (const o of [...p.goals, ...p.helpers]) {
+      assert.ok(stems(o.label).length >= 1, o.id);
+      assert.ok(/\p{Extended_Pictographic}/u.test(o.display), o.id);
+    }
+    for (const s of p.challengeSets) for (const sol of s.solutions) {
+      assert.ok(/기$/.test(sol.value), `${sol.id} value 행동구(기 종결)`);
+      assert.ok(stems(sol.item).length >= 1, `${sol.id} item stem`);
+    }
+  }
+});
+test("V2 접근자: 시드 로테이션·위기 페어링·id 조회", () => {
+  const [a, b] = goalPairForSeed("adventure", 3);
+  assert.equal(a.id, "adventure.goal.3");
+  assert.equal(b.id, "adventure.goal.0"); // wrap
+  assert.equal(challengeSetV2For("adventure", 1, 1), paletteV2For("adventure").challengeSets[2]);
+  assert.equal(optionById("adventure.goal.0")?.label, paletteV2For("adventure").goals[0].label);
+  assert.equal(goalIndexFromId("magic.goal.2"), 2);
+  assert.equal(goalIndexFromId("nope"), undefined);
 });

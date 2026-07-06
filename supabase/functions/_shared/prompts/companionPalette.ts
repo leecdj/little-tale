@@ -145,3 +145,245 @@ export function challengeSetForBeat(
   const idx = which === 0 ? goalIndex % 4 : (goalIndex + 1) % 4;
   return sets[idx];
 }
+
+// ── [장면 대본 재설계] 팔레트 v2 — 문형까지 사전 저작 (Tier 1). spec 2026-07-06 § ③ ──
+// 루브릭: ① 위기-해결 한 단위 ② 인과 한 문장 이해 ③ 직관적 반대 스키마 ④ 둘 다 성공.
+export type AuthoredOption = { id: string; label: string; display: string; value: string };
+export type AuthoredSolution = { id: string; display: string; value: string; item: string };
+export type ChallengeSetV2 = { crisis: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
+export type ThemePaletteV2 = { backgrounds: string[]; goals: AuthoredOption[]; helpers: AuthoredOption[]; challengeSets: ChallengeSetV2[] };
+
+const g = (theme: string, i: number, label: string, display: string, value: string): AuthoredOption =>
+  ({ id: `${theme}.goal.${i}`, label, display, value });
+const h = (theme: string, i: number, label: string, display: string, value: string): AuthoredOption =>
+  ({ id: `${theme}.helper.${i}`, label, display, value });
+const sol = (theme: string, set: number, j: 0 | 1, display: string, value: string, item: string): AuthoredSolution =>
+  ({ id: `${theme}.cs${set}.s${j}`, display, value, item });
+
+export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
+  adventure: {
+    backgrounds: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
+    goals: [
+      g("adventure", 0, "보물 찾기",        "💎 반짝이는 보물을 찾자!",   "반짝이는 보물을 찾으러 가기"),
+      g("adventure", 1, "아기 동물 구출",    "🐰 아기 동물을 구하러 가자!", "길 잃은 아기 동물을 구하러 가기"),
+      g("adventure", 2, "무지개 폭포",       "🌈 무지개 폭포를 찾아가자!",  "무지개 폭포를 찾아가기"),
+      g("adventure", 3, "지도 조각 모으기",  "🗺️ 지도 조각을 모으자!",     "찢어진 지도 조각을 모아 붙이기"),
+    ],
+    helpers: [
+      h("adventure", 0, "강아지",       "🐶 강아지랑 같이 가자!",     "씩씩한 강아지랑 함께 가기"),
+      h("adventure", 1, "파랑새",       "🐦 파랑새랑 같이 가자!",     "하늘을 나는 파랑새랑 함께 가기"),
+      h("adventure", 2, "다람쥐",       "🐿️ 다람쥐랑 같이 가자!",     "재빠른 다람쥐랑 함께 가기"),
+      h("adventure", 3, "모험가 친구",  "🎒 모험가 친구랑 같이 가자!", "용감한 모험가 친구랑 함께 가기"),
+    ],
+    challengeSets: [
+      { crisis: "진흙 구덩이에 발이 푹 빠짐", crisisQuestion: "어떻게 하면 진흙에서 나올 수 있을까?",
+        solutions: [
+          sol("adventure", 0, 0, "🪢 밧줄을 꽉 잡고 나오자!",   "밧줄을 꽉 잡고 영차 빠져나오기",     "밧줄"),
+          sol("adventure", 0, 1, "🌿 긴 나뭇가지를 잡자!",     "긴 나뭇가지를 잡고 폴짝 빠져나오기", "나뭇가지") ] },
+      { crisis: "아기 곰이 길 한복판에서 잉잉 울며 길을 막음", crisisQuestion: "어떻게 하면 아기 곰을 달래 주고 지나갈 수 있을까?",
+        solutions: [
+          sol("adventure", 1, 0, "🎵 자장가를 불러 주자!",     "자장가를 불러서 아기 곰을 스르르 재우기",  "자장가"),
+          sol("adventure", 1, 1, "🍯 꿀단지를 나눠 주자!",     "꿀단지를 나눠 주고 아기 곰이랑 친구 되기", "꿀단지") ] },
+      { crisis: "가시나무 덩굴이 길을 막음", crisisQuestion: "어떻게 하면 가시나무를 지나갈 수 있을까?",
+        solutions: [
+          sol("adventure", 2, 0, "🧤 두꺼운 장갑으로 눕히자!",  "두꺼운 장갑으로 가시를 살살 눕히기",  "두꺼운 장갑"),
+          sol("adventure", 2, 1, "🍃 커다란 나뭇잎을 덮자!",   "커다란 나뭇잎을 덮어서 길을 만들기",  "커다란 나뭇잎") ] },
+      { crisis: "높은 바위 언덕이 앞을 막음", crisisQuestion: "어떻게 하면 바위 언덕을 넘어갈 수 있을까?",
+        solutions: [
+          sol("adventure", 3, 0, "🗺️ 지도에서 샛길을 찾자!",  "보물 지도에서 돌아가는 샛길을 찾기", "보물 지도"),
+          sol("adventure", 3, 1, "🪜 돌계단을 하나씩 오르자!", "돌계단을 하나씩 밟고 씩씩하게 오르기", "돌계단") ] },
+    ],
+  },
+  magic: {
+    backgrounds: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+    goals: [
+      g("magic", 0, "별빛 켜기",        "✨ 꺼진 별빛을 다시 켜자!",  "꺼진 별빛을 다시 켜기"),
+      g("magic", 1, "요정 웃게 하기",   "🧚 우는 요정을 웃게 하자!",  "우는 꼬마 요정을 웃게 하기"),
+      g("magic", 2, "소원 꽃 피우기",   "🌸 소원 꽃을 피우자!",      "소원 꽃을 활짝 피우기"),
+      g("magic", 3, "커다란 문 열기",   "🚪 커다란 문을 열자!",      "반짝이는 커다란 문을 열기"),
+    ],
+    helpers: [
+      h("magic", 0, "꼬마 요정",      "🧚 꼬마 요정이랑 같이 가자!",   "날개 달린 꼬마 요정이랑 함께 가기"),
+      h("magic", 1, "부엉이",         "🦉 부엉이랑 같이 가자!",       "지혜로운 부엉이랑 함께 가기"),
+      h("magic", 2, "아기 별",        "⭐ 아기 별이랑 같이 가자!",    "반짝이는 아기 별이랑 함께 가기"),
+      h("magic", 3, "마법사 할머니",  "🔮 마법사 할머니랑 같이 가자!", "다정한 마법사 할머니랑 함께 가기"),
+    ],
+    challengeSets: [
+      { crisis: "지팡이 마법이 픽 하고 꺼짐", crisisQuestion: "어떻게 하면 지팡이를 다시 켤 수 있을까?",
+        solutions: [
+          sol("magic", 0, 0, "🪄 주문을 외우자!",      "주문을 외워서 지팡이를 다시 켜기",      "마법 지팡이"),
+          sol("magic", 0, 1, "⭐ 별가루를 뿌리자!",    "별가루를 솔솔 뿌려서 지팡이를 깨우기",  "별가루") ] },
+      { crisis: "바닥이 끈적한 젤리로 변함", crisisQuestion: "어떻게 하면 젤리 바닥을 건너갈 수 있을까?",
+        solutions: [
+          sol("magic", 1, 0, "🫧 커다란 비눗방울을 타자!", "커다란 비눗방울을 타고 둥둥 건너가기",  "비눗방울 총"),
+          sol("magic", 1, 1, "🍭 사탕 징검다리를 놓자!",  "커다란 사탕을 놓아서 징검다리 만들기",  "커다란 사탕") ] },
+      { crisis: "물건들이 엄청 크게 커져 버림", crisisQuestion: "어떻게 하면 물건들을 다시 작게 만들 수 있을까?",
+        solutions: [
+          sol("magic", 2, 0, "🪞 요술 거울로 비추자!",   "요술 거울로 비춰서 다시 작게 만들기",   "요술 거울"),
+          sol("magic", 2, 1, "🪄 반대 주문을 외우자!",   "반대 주문을 외워서 원래대로 되돌리기",  "반대 주문") ] },
+      { crisis: "마법 열쇠가 하늘로 포르르 날아감", crisisQuestion: "어떻게 하면 열쇠를 다시 잡을 수 있을까?",
+        solutions: [
+          sol("magic", 3, 0, "⭐ 별가루로 멈추자!",     "별가루를 뿌려서 열쇠를 살포시 멈추기",  "별가루"),
+          sol("magic", 3, 1, "🫧 비눗방울로 감싸자!",   "비눗방울로 열쇠를 폭 감싸서 데려오기",  "비눗방울") ] },
+    ],
+  },
+  family: {
+    backgrounds: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
+    goals: [
+      g("family", 0, "깜짝 파티",        "🎉 깜짝 파티를 열자!",       "가족 몰래 깜짝 파티를 열기"),
+      g("family", 1, "숨은 장난감 찾기", "🧸 숨은 장난감을 찾자!",     "숨어 버린 장난감을 찾기"),
+      g("family", 2, "호랑이 인형 구출", "🐯 호랑이 인형을 구하자!",   "높은 곳에 갇힌 호랑이 인형을 구하기"),
+      g("family", 3, "간식 배달",        "🍪 간식을 배달하자!",        "가족에게 맛있는 간식을 배달하기"),
+    ],
+    helpers: [
+      h("family", 0, "엄마",     "👩 엄마랑 같이 하자!",    "다정한 엄마랑 함께 하기"),
+      h("family", 1, "아빠",     "👨 아빠랑 같이 하자!",    "든든한 아빠랑 함께 하기"),
+      h("family", 2, "강아지",   "🐶 강아지랑 같이 하자!",  "귀여운 강아지랑 함께 하기"),
+      h("family", 3, "할머니",   "👵 할머니랑 같이 하자!",  "포근한 할머니랑 함께 하기"),
+    ],
+    challengeSets: [
+      { crisis: "누군가 현관문을 열고 들어오는 소리가 남", crisisQuestion: "들키지 않으려면 어디에 숨을까?",
+        solutions: [
+          sol("family", 0, 0, "🎈 커다란 풍선 뒤에 숨자!",  "커다란 풍선 뒤에 살짝 숨기",       "커다란 풍선"),
+          sol("family", 0, 1, "🛋️ 소파 뒤로 살금살금 숨자!", "소파 뒤로 살금살금 숨기",          "소파") ] },
+      { crisis: "장난감 탑이 흔들흔들 쓰러지려고 함", crisisQuestion: "어떻게 하면 장난감 탑을 지킬 수 있을까?",
+        solutions: [
+          sol("family", 1, 0, "🛏️ 포근한 담요로 받자!",    "포근한 담요를 펼쳐서 폭 받기",      "포근한 담요"),
+          sol("family", 1, 1, "🧸 푹신한 곰인형으로 받치자!", "푹신한 곰인형으로 살짝 받치기",   "곰인형") ] },
+      { crisis: "동생이 앙 하고 울음을 터트림", crisisQuestion: "어떻게 하면 동생을 웃게 할 수 있을까?",
+        solutions: [
+          sol("family", 2, 0, "🦁 사자 가면으로 웃기자!",   "사자 가면을 쓰고 웃긴 표정 짓기",   "사자 가면"),
+          sol("family", 2, 1, "🎶 간지럼 노래를 부르자!",   "간지럼 노래를 부르며 콕콕 간지럽히기", "간지럼 노래") ] },
+      { crisis: "거실 불이 갑자기 깜깜하게 꺼짐", crisisQuestion: "깜깜한데 어떻게 길을 밝힐까?",
+        solutions: [
+          sol("family", 3, 0, "🎂 케이크 초를 켜자!",       "딸기 케이크 초를 켜서 불 밝히기",   "딸기 케이크"),
+          sol("family", 3, 1, "⭐ 야광별 스티커를 따라가자!", "야광별 스티커를 따라 천천히 걸어가기", "야광별 스티커") ] },
+    ],
+  },
+  friendship: {
+    backgrounds: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+    goals: [
+      g("friendship", 0, "새 친구랑 손잡기",    "🤝 새 친구랑 손을 잡자!",   "새로 온 친구랑 손잡고 놀기"),
+      g("friendship", 1, "토라진 친구 웃게 하기", "😊 친구를 웃게 하자!",     "토라진 친구를 웃게 하기"),
+      g("friendship", 2, "모래성 쌓기",          "🏰 모래성을 쌓자!",        "커다란 모래성을 함께 쌓기"),
+      g("friendship", 3, "간식 나누기",          "🍬 간식을 나누자!",        "맛있는 간식을 친구랑 나누기"),
+    ],
+    helpers: [
+      h("friendship", 0, "옆집 친구",     "🏠 옆집 친구랑 같이 하자!",   "씩씩한 옆집 친구랑 함께 하기"),
+      h("friendship", 1, "강아지",        "🐶 강아지랑 같이 하자!",      "꼬리 흔드는 강아지랑 함께 하기"),
+      h("friendship", 2, "새로 온 친구",  "🌟 새로 온 친구랑 같이 하자!", "수줍은 새 친구랑 함께 하기"),
+      h("friendship", 3, "동네 형",       "🧢 동네 형이랑 같이 하자!",   "다정한 동네 형이랑 함께 하기"),
+    ],
+    challengeSets: [
+      { crisis: "친구가 부끄러워서 미끄럼틀 뒤에 쏙 숨음", crisisQuestion: "어떻게 하면 친구랑 인사할 수 있을까?",
+        solutions: [
+          sol("friendship", 0, 0, "🍬 사탕을 건네주자!",     "달콤한 사탕을 살짝 건네주기",       "사탕"),
+          sol("friendship", 0, 1, "👋 먼저 웃으며 인사하자!", "먼저 웃으며 손 흔들어 인사하기",    "손인사") ] },
+      { crisis: "친구가 토라져서 고개를 홱 돌림", crisisQuestion: "어떻게 하면 친구 마음을 풀어 줄 수 있을까?",
+        solutions: [
+          sol("friendship", 1, 0, "💝 하트 팔찌를 건네자!",   "하트 팔찌를 살짝 건네주기",        "하트 팔찌"),
+          sol("friendship", 1, 1, "😜 웃긴 표정을 지어 보자!", "웃긴 표정을 지어서 피식 웃게 하기", "웃긴 표정") ] },
+      { crisis: "모래성이 와르르 무너져 버림", crisisQuestion: "어떻게 하면 모래성을 다시 쌓을 수 있을까?",
+        solutions: [
+          sol("friendship", 2, 0, "🥄 모래 삽으로 꾹꾹 다지자!", "모래 삽으로 꾹꾹 다져서 다시 쌓기", "모래 삽"),
+          sol("friendship", 2, 1, "💧 물을 살짝 뿌려 뭉치자!",  "작은 물통으로 물을 뿌려 단단하게 만들기", "작은 물통") ] },
+      { crisis: "까마귀가 간식을 물고 포르르 날아감", crisisQuestion: "어떻게 하면 간식을 돌려받을 수 있을까?",
+        solutions: [
+          sol("friendship", 3, 0, "🍭 솜사탕을 나눠 주자!",   "솜사탕을 나눠 주고 간식 돌려받기",  "솜사탕"),
+          sol("friendship", 3, 1, "🎶 고운 노래로 부탁하자!", "고운 노래를 불러서 살살 부탁하기",  "노래") ] },
+    ],
+  },
+  growth: {
+    backgrounds: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
+    goals: [
+      g("growth", 0, "자전거 타기",     "🚲 자전거를 씩씩하게 타자!", "두발자전거를 씩씩하게 타기"),
+      g("growth", 1, "무대에서 노래하기", "🎤 무대에서 노래를 부르자!", "무대에서 신나게 노래 부르기"),
+      g("growth", 2, "씨앗 틔우기",     "🌱 씨앗을 틔우자!",         "작은 씨앗을 틔워서 키우기"),
+      g("growth", 3, "찰흙 인형 만들기", "🎨 찰흙 인형을 만들자!",    "멋진 찰흙 인형을 만들기"),
+    ],
+    helpers: [
+      h("growth", 0, "친구",        "🙂 친구랑 같이 하자!",      "응원해 주는 친구랑 함께 하기"),
+      h("growth", 1, "선생님",      "👩‍🏫 선생님이랑 같이 하자!", "다정한 선생님이랑 함께 하기"),
+      h("growth", 2, "단짝 짝꿍",   "👫 단짝 짝꿍이랑 같이 하자!", "단짝 짝꿍이랑 함께 하기"),
+      h("growth", 3, "든든한 형",   "💪 든든한 형이랑 같이 하자!", "든든한 형이랑 함께 하기"),
+    ],
+    challengeSets: [
+      { crisis: "자전거가 기우뚱기우뚱 흔들림", crisisQuestion: "어떻게 하면 씩씩하게 다시 탈 수 있을까?",
+        solutions: [
+          sol("growth", 0, 0, "⛑️ 헬멧 쓰고 다시 타자!",   "안전 헬멧을 꼭 쓰고 용기 내서 다시 타기", "안전 헬멧"),
+          sol("growth", 0, 1, "🛞 보조 바퀴를 달자!",      "보조 바퀴를 달고 천천히 연습하기",       "보조 바퀴") ] },
+      { crisis: "무대에서 목소리가 기어들어 감", crisisQuestion: "어떻게 하면 씩씩하게 노래할 수 있을까?",
+        solutions: [
+          sol("growth", 1, 0, "🎤 마이크 잡고 크게 부르자!", "마이크를 꼭 잡고 큰 소리로 노래하기",  "마이크"),
+          sol("growth", 1, 1, "🧸 곰인형을 보며 부르자!",    "제일 좋아하는 곰인형을 보면서 부르기", "곰인형") ] },
+      { crisis: "씨앗이 시들시들 목말라 보임", crisisQuestion: "어떻게 하면 씨앗을 살릴 수 있을까?",
+        solutions: [
+          sol("growth", 2, 0, "🐘 코끼리 물뿌리개로 주자!", "코끼리 물뿌리개로 물을 듬뿍 주기",     "코끼리 물뿌리개"),
+          sol("growth", 2, 1, "☀️ 햇빛 창가로 옮기자!",     "햇빛이 드는 창가로 화분을 옮겨 주기",  "화분") ] },
+      { crisis: "찰흙 인형 팔이 똑 하고 부러짐", crisisQuestion: "어떻게 하면 인형을 다시 만들 수 있을까?",
+        solutions: [
+          sol("growth", 3, 0, "🌈 색점토로 꾹꾹 붙이자!",   "알록달록 색점토로 꾹꾹 붙이기",       "색점토"),
+          sol("growth", 3, 1, "💧 물 묻혀 조물조물 고치자!", "손에 물을 묻혀서 조물조물 매만지기",  "물그릇") ] },
+    ],
+  },
+  nature: {
+    backgrounds: ["시냇가", "꽃밭", "큰 나무", "눈 언덕"],
+    goals: [
+      g("nature", 0, "아기 새 둥지 찾아주기", "🐣 아기 새 둥지를 찾아주자!", "아기 새에게 둥지를 찾아주기"),
+      g("nature", 1, "눈사람 만들기",         "⛄ 눈사람을 만들자!",        "커다란 눈사람을 만들기"),
+      g("nature", 2, "반딧불이 모으기",       "✨ 반딧불이를 모으자!",      "반짝이는 반딧불이를 모으기"),
+      g("nature", 3, "무지개 조개 찾기",      "🐚 무지개 조개를 찾자!",     "무지개빛 조개를 찾기"),
+    ],
+    helpers: [
+      h("nature", 0, "다람쥐",     "🐿️ 다람쥐랑 같이 가자!",   "재빠른 다람쥐랑 함께 가기"),
+      h("nature", 1, "호랑나비",   "🦋 호랑나비랑 같이 가자!",  "팔랑팔랑 호랑나비랑 함께 가기"),
+      h("nature", 2, "아기 새",    "🐤 아기 새랑 같이 가자!",   "짹짹 아기 새랑 함께 가기"),
+      h("nature", 3, "토끼",       "🐇 토끼랑 같이 가자!",      "폴짝폴짝 토끼랑 함께 가기"),
+    ],
+    challengeSets: [
+      { crisis: "갑자기 소나기가 쏴아 쏟아짐", crisisQuestion: "비를 안 맞으려면 어떻게 할까?",
+        solutions: [
+          sol("nature", 0, 0, "🍃 나뭇잎 우산을 쓰자!",    "커다란 나뭇잎을 우산처럼 쓰기",     "커다란 나뭇잎"),
+          sol("nature", 0, 1, "🌳 큰 나무 아래로 뛰자!",   "큰 나무 아래로 후다닥 뛰어가기",    "큰 나무") ] },
+      { crisis: "눈이 자꾸 포슬포슬 부서짐", crisisQuestion: "어떻게 하면 눈을 단단하게 뭉칠 수 있을까?",
+        solutions: [
+          sol("nature", 1, 0, "🧤 털장갑 끼고 꾹꾹 뭉치자!", "털장갑을 끼고 꾹꾹 뭉치기",        "털장갑"),
+          sol("nature", 1, 1, "💧 물을 살짝 뿌려 뭉치자!",  "물을 살짝 뿌려서 단단하게 뭉치기",  "물병") ] },
+      { crisis: "반딧불이가 풀숲에 쏙 숨어 버림", crisisQuestion: "어떻게 하면 반딧불이를 모을 수 있을까?",
+        solutions: [
+          sol("nature", 2, 0, "🫙 유리병 불빛으로 모으자!", "유리병 불빛으로 살살 모으기",       "곤충 유리병"),
+          sol("nature", 2, 1, "🌼 달콤한 꽃을 놓아두자!",   "달콤한 꽃을 놓아서 살살 부르기",    "달콤한 꽃") ] },
+      { crisis: "파도가 조개를 스르륵 데려가 버림", crisisQuestion: "어떻게 하면 조개를 다시 찾을 수 있을까?",
+        solutions: [
+          sol("nature", 3, 0, "🐚 조개껍데기 나팔을 불자!", "조개껍데기 나팔을 불어서 부르기",   "조개껍데기"),
+          sol("nature", 3, 1, "🕳️ 모래를 살살 파 보자!",   "모래를 살살 파서 찾아보기",         "모래 삽") ] },
+    ],
+  },
+};
+
+// ── V2 접근자 ──
+export function paletteV2For(theme: string): ThemePaletteV2 {
+  return (PALETTES_V2 as Record<string, ThemePaletteV2>)[theme] ?? PALETTES_V2.adventure;
+}
+function rotatedPairV2(list: AuthoredOption[], seed: number): [AuthoredOption, AuthoredOption] {
+  const n = list.length;
+  const s = ((Math.trunc(seed) % n) + n) % n;
+  return [list[s], list[(s + 1) % n]];
+}
+export function goalPairForSeed(theme: string, seed: number) { return rotatedPairV2(paletteV2For(theme).goals, seed); }
+export function helperPairForSeed(theme: string, seed: number) { return rotatedPairV2(paletteV2For(theme).helpers, seed); }
+export function challengeSetV2For(theme: string, goalIndex: number, which: 0 | 1): ChallengeSetV2 {
+  const sets = paletteV2For(theme).challengeSets;
+  return sets[which === 0 ? goalIndex % 4 : (goalIndex + 1) % 4];
+}
+export function optionById(id: string): AuthoredOption | AuthoredSolution | undefined {
+  for (const p of Object.values(PALETTES_V2)) {
+    for (const o of [...p.goals, ...p.helpers]) if (o.id === id) return o;
+    for (const s of p.challengeSets) for (const so of s.solutions) if (so.id === id) return so;
+  }
+  return undefined;
+}
+export function goalIndexFromId(id: string): number | undefined {
+  const m = /^[a-z]+\.goal\.([0-3])$/.exec(id);
+  return m ? Number(m[1]) : undefined;
+}
