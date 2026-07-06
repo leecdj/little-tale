@@ -13,18 +13,39 @@ export type RenderedTurn = { questionBubble: string; choices: [RenderedChoice, R
 
 const EMOJI_RE = /\p{Extended_Pictographic}|️/gu;
 
+/** 자-종결이지만 명사인 흔한 유아 어휘 — 최종 토큰이 이거면 청유형이 아님. */
+const NOUN_JA_BLOCKLIST = new Set([
+  "사자", "의자", "피자", "모자", "감자", "과자", "숫자", "상자",
+  "왕자", "여자", "남자", "부자", "문자", "국자", "탁자", "글자", "혼자",
+]);
+
+/** 이모지/장식 문장부호 제거 + 내부 공백 정리 — 두 normalize 함수 공용. */
+function stripDecoration(raw: string): string {
+  return String(raw ?? "")
+    .replace(EMOJI_RE, "")
+    .replace(/[!?.~…！？]+$/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** "-자" 종결 행동구로 정규화. "-기"→"-자". 정규화 불가(명사 단독 등) → null. */
 export function normalizeVerbSlot(raw: string): string | null {
-  const t = String(raw ?? "").replace(EMOJI_RE, "").replace(/[!?.~…！？]+$/gu, "").trim();
+  const t = stripDecoration(raw);
   if (!t || t.length > 20) return null;
-  if (/자$/.test(t)) return t;
-  if (/기$/.test(t)) return t.slice(0, -1) + "자";
-  return null;
+  let candidate: string | null = null;
+  if (/자$/.test(t)) candidate = t;
+  else if (/기$/.test(t)) candidate = t.slice(0, -1) + "자";
+  if (!candidate) return null;
+  // "가자"/명사 2자 전부 차단 — 안전 우선, 폴백이 대체
+  if (candidate.length < 3) return null;
+  const finalTok = candidate.split(/\s+/).pop() ?? "";
+  if (NOUN_JA_BLOCKLIST.has(finalTok)) return null;
+  return candidate;
 }
 
 /** 한글 종결 명사구(1-12자)로 정규화. 불가 → null. */
 export function normalizeNounSlot(raw: string): string | null {
-  const t = String(raw ?? "").replace(EMOJI_RE, "").replace(/[!?.~…！？]+$/gu, "").trim();
+  const t = stripDecoration(raw);
   if (!t || t.length > 12) return null;
   const c = t.charCodeAt(t.length - 1);
   if (c < 0xac00 || c > 0xd7a3) return null;
@@ -55,8 +76,10 @@ export function renderTier2Turn(
   const a = isNoun ? normalizeNounSlot(slots.optionA.text) : normalizeVerbSlot(slots.optionA.text);
   const b = isNoun ? normalizeNounSlot(slots.optionB.text) : normalizeVerbSlot(slots.optionB.text);
   if (!a || !b || a === b) return null;
-  const emojiA = (slots.optionA.emoji || "✨").trim().slice(0, 4);
-  const emojiB = (slots.optionB.emoji || "🌟").trim().slice(0, 4);
+  const firstA = [...(slots.optionA.emoji || "").trim()][0];
+  const firstB = [...(slots.optionB.emoji || "").trim()][0];
+  const emojiA = firstA || "✨";
+  const emojiB = firstB || "🌟";
   const questionBubble = pick(skeletons, seed)(a, b);
   const mk = (text: string, emoji: string, suffix: "a" | "b"): RenderedChoice =>
     isNoun
@@ -101,10 +124,10 @@ export function renderTier1Turn(
 export function fallbackSlotsFor(
   role: TurnRole, theme: string, seed: number, sceneProps: string[],
 ): { optionA: Tier2Slot; optionB: Tier2Slot } {
-  const props = sceneProps.filter(Boolean);
+  const props = sceneProps.map((p) => normalizeNounSlot(p)).filter((p): p is string => Boolean(p));
   const bgs = paletteV2For(theme).backgrounds;
-  const nounA = props[0] ?? bgs[seed % bgs.length];
-  const nounB = props[1] && props[1] !== nounA ? props[1] : bgs[(seed + 1) % bgs.length];
+  const nounA = props[0] ?? pick(bgs, seed);
+  const nounB = props[1] && props[1] !== nounA ? props[1] : pick(bgs, seed + 1);
   if (NOUN_ROLES.has(role)) {
     return { optionA: { text: nounA, emoji: "👀" }, optionB: { text: nounB, emoji: "✨" } };
   }

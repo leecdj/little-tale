@@ -50,3 +50,17 @@ test("fallbackSlotsFor: 항상 유효 슬롯 2개(대본 소품 기반)", () => 
   assert.ok(normalizeNounSlot(s.optionA.text));
   assert.notEqual(s.optionA.text, s.optionB.text);
 });
+test("normalizeVerbSlot: 자-종결 명사 차단 (Critical fix)", () => {
+  assert.equal(normalizeVerbSlot("사자"), null);
+  assert.equal(normalizeVerbSlot("피자"), null);
+  assert.equal(normalizeVerbSlot("의자"), null);
+  assert.equal(normalizeVerbSlot("가자"), null);            // 2자 bare — 길이 가드
+  assert.equal(normalizeVerbSlot("신나게 춤추자"), "신나게 춤추자");
+  assert.equal(normalizeVerbSlot("사자를 보자"), "사자를 보자"); // 중간 명사는 OK
+});
+test("fallbackSlotsFor: 음수 시드·불량 props에도 항상 유효", () => {
+  const s = fallbackSlotsFor("탐색", "adventure", -1, ["🍄", "x9"]);
+  assert.ok(normalizeNounSlot(s.optionA.text));
+  assert.ok(normalizeNounSlot(s.optionB.text));
+  assert.notEqual(s.optionA.text, s.optionB.text);
+});
