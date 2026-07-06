@@ -1,112 +1,95 @@
 /**
- * companionBranchFallback.ts — D9: companion-native(Sprout) 비트별 안전 기본 choices.
+ * companionBranchFallback.ts — D9 + [장면 대본 재설계] Task 12: companion-native(Sprout) 역할별 안전 기본 choices.
  *
  * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § D9
+ * spec: docs/superpowers/specs/2026-07-06-*(장면 대본 재설계) § ③
  * — companion은 입력창이 없어 폴백 choices가 **유일한 진행 수단**.
- *   인라인 hints(단일 콜) 실패 시 자유입력용 story-hints 힌트 대신,
- *   비트에 맞는 안전 기본 카드를 즉시(네트워크 없이) 제공한다.
+ *   응답에 hints가 아예 없을 때(네트워크 완전 실패 등)만 트리거되는 최후 안전망이다.
  *
- * ⚠️ KEEP IN SYNC: goal/helper 후보는 백엔드 팔레트의 **부분 사본**(앞 2개)이다.
- *   supabase/functions/_shared/prompts/companionPalette.ts (GOAL_HINT/HELPER_HINT)
- *   와 원문 일치해야 상태추적(resolveGoalIndex)·D10 mustInclude가 정상 동작.
- *   동기화는 companionBranchFallback.test.ts가 백엔드 팔레트를 직접 import해 검증.
+ * [Task 12 설계 변경] 구 BEAT_SRC(action/goal/helper/challenge/climax/close) 테이블을
+ *   SCENES_SPROUT의 10-역할표(인사놀이·탐색·목표선택·조력자선택·위기해결·전진·유머위기해결·절정축하·여운·작별)로 교체.
+ *   optionId round-trip(Task 12) 도입으로 상태추적이 텍스트 매칭(resolveGoalIndex) 대신 서버측 팔레트 id
+ *   기반(deriveGameStateV2)으로 이동했다 — 이 폴백 카드는 애초에 유효한 팔레트 id를 갖지 못하므로
+ *   (네트워크 실패 시 프론트 단독 생성) 백엔드 팔레트 원문과 verbatim 동기할 실익이 없다.
+ *   → Tier1(목표선택/조력자선택/위기해결/유머위기해결)은 **범용 안전 카드**로 단순화(테마/시드 무관).
+ *   → Tier2(인사놀이/전진/절정축하/여운/작별)는 companionTemplates.ts의 VERB_FALLBACK 문구를 그대로 미러(값 동기 유지 —
+ *     이쪽은 순수 문구라 서버 재작성 없이도 항상 자연스러운 산문이 나오므로 동기 가치가 있음).
+ *
+ * ⚠️ KEEP IN SYNC: ROLE_SRC 배열은 backend companionBeats.ts의 SCENES_SPROUT.map(t => t.role) 미러.
+ *   drift 시 companionBranchFallback.test.ts가 실패한다.
  */
 import type { ChoiceOption } from "./choiceOptions.ts";
+import type { TurnRole } from "../../supabase/functions/_shared/prompts/companionBeats.ts";
 
-/** BEATS_SPROUT(q1-10)의 src 미러 — 백본 단일소스는 backend companionBeats.ts (sync 테스트가 drift 가드) */
-export const BEAT_SRC = [
-  "action", // q1 도입
-  "action", // q2 일상
-  "goal", // q3 계기
-  "helper", // q4 조력자
-  "challenge", // q5 위기1
-  "action", // q6 상승
-  "challenge", // q7 위기2
-  "climax", // q8 절정
-  "action", // q9 해소
-  "close", // q10 마무리
-] as const;
-
-/** GOAL_HINT 전체(4개) 사본 (원문 verbatim — 위 KEEP IN SYNC 참조, 변주시드 로테이션용) */
-const FALLBACK_GOALS: Record<string, string[]> = {
-  adventure: ["보물 찾기", "아기 동물 구출", "무지개 폭포 찾아가기", "지도 조각 모아 붙이기"],
-  magic: ["별빛 켜기", "우는 요정 웃게 하기", "소원 꽃 피우기", "커다란 문 열기"],
-  family: ["깜짝 파티", "숨은 장난감 찾기", "호랑이 인형 구출", "간식 배달"],
-  friendship: ["새 친구랑 손잡기", "토라진 친구 웃게 하기", "모래성 쌓기", "간식 나누기"],
-  growth: ["자전거 타기", "무대에서 노래 부르기", "씨앗 틔우기", "찰흙 인형 만들기"],
-  nature: ["아기 새 둥지 찾아주기", "눈사람 만들기", "반딧불이 모으기", "무지개 조개 찾기"],
-};
-
-/** HELPER_HINT 전체(4개) 사본 (원문 verbatim) */
-const FALLBACK_HELPERS: Record<string, string[]> = {
-  adventure: ["강아지", "파랑새", "다람쥐", "모험가 친구"],
-  magic: ["꼬마 요정", "부엉이", "아기 별", "마법사 할머니"],
-  family: ["엄마", "아빠", "강아지", "할머니"],
-  friendship: ["옆집 친구", "강아지", "새로 온 친구", "동네 형"],
-  growth: ["친구", "선생님", "단짝 짝꿍", "든든한 형"],
-  nature: ["다람쥐", "호랑나비", "아기 새", "토끼"],
-};
+/** SCENES_SPROUT(q1-10)의 role 미러 — 백본 단일소스는 backend companionBeats.ts (sync 테스트가 drift 가드) */
+export const ROLE_SRC: readonly TurnRole[] = [
+  "인사놀이",     // q1 도입
+  "탐색",         // q2 일상
+  "목표선택",     // q3 계기
+  "조력자선택",   // q4 조력자
+  "위기해결",     // q5 위기1
+  "전진",         // q6 상승
+  "유머위기해결", // q7 위기2
+  "절정축하",     // q8 절정
+  "여운",         // q9 해소
+  "작별",         // q10 마무리
+];
 
 const mk = (display: string, value: string): ChoiceOption => ({ display, value });
 
-/** [변주시드] 4개 중 시드 기반 연속 2개 (wrap) — 백엔드 rotatedPair와 동일 규칙. */
-function rotated(list: string[], seed: number): [string, string] {
-  const n = list.length;
-  const s = ((Math.trunc(seed) % n) + n) % n;
-  return [list[s], list[(s + 1) % n]];
-}
+/** "-자" 종결 → "-기" 종결 (companionTemplates.ts renderTier2Turn의 verb value 변환과 동일 규칙). */
+const toVerbValue = (text: string): string => text.replace(/자$/, "기");
+
+/** Tier2 verb 카드 렌더 — companionTemplates.ts fallbackSlotsFor의 고정 이모지(🌈/⭐)와 동일. */
+const verbCard = (text: string, emoji: "🌈" | "⭐"): ChoiceOption =>
+  mk(`${emoji} ${text}!`, toVerbValue(text));
 
 /**
- * 비트별 안전 기본 choices 2개.
- * display = 이모지+감탄사(UI), value = 순수 텍스트(book-gen·상태추적).
- * 알 수 없는 테마 → adventure 폴백, q 범위 밖 → action 폴백 (항상 2개 보장).
+ * Tier2 role별 안전 기본 문구 — companionTemplates.ts `fallbackSlotsFor`의 VERB_FALLBACK과 원문 동일.
+ * ⚠️ KEEP IN SYNC: 문구 변경 시 backend companionTemplates.ts도 함께 갱신.
+ * (탐색은 backend에서 noun-slot 전용이라 이 표에 없음 — 아래 별도 처리)
+ */
+const VERB_FALLBACK: Record<string, [string, string]> = {
+  인사놀이: ["신나게 둘러보자", "숨바꼭질하자"],
+  전진: ["살금살금 가 보자", "폴짝폴짝 뛰어가자"],
+  절정축하: ["신나게 춤추자", "만세 부르자"],
+  여운: ["잠깐 앉아서 쉬자", "하늘을 올려다보자"],
+  작별: ["또 만나자고 약속하자", "꼭 안아 주자"],
+};
+
+/**
+ * 역할별 안전 기본 choices 2개 — 응답에 hints가 아예 없을 때만 쓰이는 최후 폴백.
+ * display = 이모지+감탄사(UI), value = 순수 텍스트(book-gen·상태추적 legacy 텍스트매칭용).
+ * q 범위 밖 → 인사놀이 폴백 (항상 2개 보장). theme/variationSeed는 시그니처 호환용(현재 미사용 — 위 설계 노트 참조).
  */
 export function companionFallbackChoices(
   questionNumber: number,
-  theme: string,
-  /** [변주시드] 0-3 — goal/helper 폴백 후보 로테이션 (백엔드 turn guide와 동일 규칙). */
-  variationSeed = 0,
+  _theme: string,
+  _variationSeed = 0,
 ): [ChoiceOption, ChoiceOption] {
-  const src = BEAT_SRC[questionNumber - 1] ?? "action";
-  const goals = rotated(FALLBACK_GOALS[theme] ?? FALLBACK_GOALS.adventure, variationSeed);
-  const helpers = rotated(FALLBACK_HELPERS[theme] ?? FALLBACK_HELPERS.adventure, variationSeed);
+  const role = ROLE_SRC[questionNumber - 1] ?? "인사놀이";
 
-  switch (src) {
-    case "goal":
-      return [mk(`💎 ${goals[0]}!`, goals[0]), mk(`🌟 ${goals[1]}!`, goals[1])];
-    case "helper":
-      return [mk(`🤝 ${helpers[0]}!`, helpers[0]), mk(`💛 ${helpers[1]}!`, helpers[1])];
-    case "challenge":
-      // 위기1(q5) = 위로/연대, 위기2(q7) = 유머/엽기 — 차트 감정층과 동일 구분.
-      return questionNumber === 7
-        ? [
-            mk("💨 웃긴 장난!", "웃긴 장난으로 문제 풀기"),
-            mk("🤪 메롱 작전!", "메롱 하면서 재미있게 풀기"),
-          ]
-        : [
-            mk("🤝 도와줄게!", "같이 힘을 모아 해결하기"),
-            mk("💡 좋은 생각!", "꾀를 내서 해결하기"),
-          ];
-    case "climax":
-      return [mk("💃 신나게 춤!", "신나게 춤추기"), mk("🙌 만세!", "만세 부르며 기뻐하기")];
-    case "close":
-      return [
-        mk("🌈 또 놀자!", "다음에 또 놀자고 약속하기"),
-        mk("👋 잘 가!", "잘 가 하고 인사하기"),
-      ];
-    case "action":
+  switch (role) {
+    case "탐색":
+      // noun 성격 유지(먼저 보기) — 궁금증/발견 톤. R5-A: '반짝' 금지.
+      return [mk("🍄 요것 봐!", "궁금한 곳 살펴보기"), mk("👀 저게 뭐지?!", "소리 나는 쪽 가보기")];
+    case "목표선택":
+      return [verbCard("이쪽 먼저 가 보자", "🌈"), verbCard("저쪽 먼저 가 보자", "⭐")];
+    case "조력자선택":
+      return [mk("🤝 이 친구랑 같이 가자!", "이 친구랑 같이 가기"), mk("💛 저 친구랑 같이 가자!", "저 친구랑 같이 가기")];
+    case "위기해결":
+      return [mk("🤝 도와줄게!", "같이 힘을 모아 해결하기"), mk("💡 좋은 생각!", "꾀를 내서 해결하기")];
+    case "유머위기해결":
+      return [mk("💨 웃긴 장난!", "웃긴 장난으로 문제 풀기"), mk("🤪 메롱 작전!", "메롱 하면서 재미있게 풀기")];
+    case "인사놀이":
+    case "전진":
+    case "절정축하":
+    case "여운":
+    case "작별": {
+      const [a, b] = VERB_FALLBACK[role];
+      return [verbCard(a, "🌈"), verbCard(b, "⭐")];
+    }
     default:
-      if (questionNumber === 2) {
-        // 일상 · 호기심/두근 (유형4 직관투표 톤). '반짝' 금지 — 반짝 앵무새(R5-A).
-        return [
-          mk("🍄 요것 봐!", "궁금한 곳 살펴보기"),
-          mk("👀 저게 뭐지?!", "소리 나는 쪽 가보기"),
-        ];
-      }
-      if (questionNumber === 9) {
-        // 해소 · 여운/뿌듯
-        return [mk("🛋️ 같이 쉬자!", "같이 앉아서 쉬기"), mk("🎉 기념하자!", "오늘 모험 기념하기")];
-      }
-      return [mk("🚀 가보자!", "씩씩하게 앞으로 가보기"), mk("🔍 살펴보자!", "주변을 살펴보기")];
+      return [verbCard("이쪽 먼저 가 보자", "🌈"), verbCard("저쪽 먼저 가 보자", "⭐")];
   }
 }

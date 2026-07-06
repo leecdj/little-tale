@@ -38,6 +38,42 @@ test("toChoiceOptions: display와 value가 다를 수 있음 (이모지/이모�
   assert.notEqual(result[0].display, result[0].value);
 });
 
+// ── Task 12: id passthrough (optionId round-trip) ───────────────────────────
+
+test("toChoiceOptions: {display,value,id}[] — id가 그대로 보존됨", () => {
+  const input = [
+    { display: "💎 보물 찾기!", value: "반짝이는 보물을 찾으러 가기", id: "adventure.goal.0" },
+    { display: "🐰 아기 동물을 구하러 가자!", value: "길 잃은 아기 동물을 구하러 가기", id: "adventure.goal.1" },
+  ];
+  const result = toChoiceOptions(input);
+  assert.equal(result[0].id, "adventure.goal.0");
+  assert.equal(result[1].id, "adventure.goal.1");
+});
+
+test("toChoiceOptions: id 없는 {display,value}[] → id는 undefined (하위호환)", () => {
+  const result = toChoiceOptions([
+    { display: "A표시", value: "A값" },
+    { display: "B표시", value: "B값" },
+  ]);
+  assert.equal(result[0].id, undefined);
+  assert.equal(result[1].id, undefined);
+});
+
+test("toChoiceOptions: id가 문자열이 아니면 무시(방어) — display/value만 보존", () => {
+  const result = toChoiceOptions([
+    { display: "A표시", value: "A값", id: 123 },
+    { display: "B표시", value: "B값", id: null },
+  ]);
+  assert.equal(result[0].id, undefined);
+  assert.equal(result[1].id, undefined);
+});
+
+test("toChoiceOptions: string[] 경로는 id 없음 (레거시)", () => {
+  const result = toChoiceOptions(["앞으로 가볼래!", "여기서 잠깐 볼래!"]);
+  assert.equal(result[0].id, undefined);
+  assert.equal(result[1].id, undefined);
+});
+
 // ── 불량 항목 필터 + fallback ────────────────────────────────────────────────
 
 test("toChoiceOptions: 빈 배열 → DEFAULT 폴백", () => {

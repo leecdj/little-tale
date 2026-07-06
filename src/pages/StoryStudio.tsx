@@ -304,7 +304,8 @@ const StoryStudio = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint" }>>([]);
+  /** [장면 대본] optionId?: 선택된 카드가 팔레트 id를 가졌으면(branchHintOptions.id) 보존 — 서버 deriveGameStateV2가 소비. */
+  const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint"; optionId?: string }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
   const [storySummary, setStorySummary] = useState('');
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
@@ -388,6 +389,9 @@ const StoryStudio = () => {
   /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션).
    * 새 세션은 랜덤, 이어하기는 저장값 복원. 배경 일관성 자체는 백엔드 Q1 역파생이 보증. */
   const [variationSeed, setVariationSeed] = useState<number>(() => Math.floor(Math.random() * 4));
+  /** [장면 대본] 세션 장면 대본(ScenePlan) — Q1과 병렬 1콜로 받아 매 story-questions 턴에 동봉.
+   * sessionStorage("companionScenePlan")에 캐시 — 이어하기는 재생성 금지, 캐시만 복원(fail-open: 없으면 서버 default plan). */
+  const [scenePlan, setScenePlan] = useState<unknown>(null);
   /** story-hints / companion 인라인 힌트. D2: {display,value}[] 형태 */
   const [branchHintOptions, setBranchHintOptions] = useState<ChoiceOption[]>([]);
   const [branchHintType, setBranchHintType] = useState<BranchHintType>("direction");
@@ -803,6 +807,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || "sprout",
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
             variationSeed,
+            scenePlan,
           }),
         },
         45_000,
@@ -874,6 +879,8 @@ const StoryStudio = () => {
     toast,
     prefetchBranchHints,
     stripChoiceLines,
+    variationSeed,
+    scenePlan,
   ]);
 
   const patchMessageById = (id: string, patch: Partial<Message>) => {
@@ -988,10 +995,12 @@ const StoryStudio = () => {
     const nextQ = (data.currentQuestion || freeQuestionLimit) + 1;
     setIsLoading(true);
     try {
-      const previousAnswers = buildStoryQuestionPairsForApi(
-        (data.messages || []) as Message[],
-        null,
-      );
+      // [장면 대본] optionId round-trip: 저장된 answers(있으면 source/optionId 보존)를 우선 사용 —
+      // 구버전 세션(answers 미저장)만 messages 역파생 폴백(레거시, optionId 없음).
+      const previousAnswers =
+        Array.isArray(data.answers) && data.answers.length > 0
+          ? data.answers
+          : buildStoryQuestionPairsForApi((data.messages || []) as Message[], null);
 
       const response = await fetchWithTimeout(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
@@ -1010,6 +1019,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
             variationSeed,
+            scenePlan,
           }),
         },
         45_000
@@ -1096,6 +1106,53 @@ const StoryStudio = () => {
     }
   };
 
+  /** [장면 대본] 세션 시작 1콜(planOnly): 장면 대본만 받아온다 — Q1(generateFirstQuestion)과 병렬(await 없이 fire).
+   * 캐시 있으면 네트워크 없이 그대로 복원. 실패해도 미보관 → 매 턴 서버가 default plan으로 fail-open.
+   * 이어하기(resume)는 이 함수를 호출하지 않는다 — 아래 세션 시작 effect의 resume 분기가 캐시만 직접 읽음(재생성 금지). */
+  const fetchScenePlan = async () => {
+    const cached = sessionStorage.getItem("companionScenePlan");
+    if (cached) {
+      try {
+        setScenePlan(JSON.parse(cached));
+      } catch {
+        /* 손상된 캐시 — 무시, 서버 default plan으로 진행 */
+      }
+      return;
+    }
+    if (!character) return;
+    try {
+      const res = await fetchWithTimeout(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({
+            planOnly: true,
+            previousAnswers: [],
+            currentQuestionNumber: 1,
+            character: toEdgeCharacterPayload(character, customCharacter),
+            storyTheme,
+            storyLevel: storyLevel || "sprout",
+            childName: customCharacter?.authorName ?? undefined,
+            variationSeed,
+          }),
+        },
+        20_000,
+      );
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json?.scenePlan) {
+        setScenePlan(json.scenePlan);
+        sessionStorage.setItem("companionScenePlan", JSON.stringify(json.scenePlan));
+      }
+    } catch {
+      /* fail-open: 미보관 → 서버가 매 턴 default plan 사용 */
+    }
+  };
+
   // Generate first question on mount
   const generateFirstQuestion = async () => {
     if (!character) {
@@ -1127,6 +1184,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
             variationSeed,
+            scenePlan,
           }),
         },
         45_000
@@ -1195,6 +1253,17 @@ const StoryStudio = () => {
       }
       setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
       setIsLoading(false);
+      // [장면 대본] 이어하기: 새 plan 생성 절대 금지 — 캐시에 있으면만 복원, 없으면 서버 default plan에 맡김(fail-open).
+      if (isCompanionChatEnabled() && writerLevel === "sprout") {
+        const cachedPlan = sessionStorage.getItem("companionScenePlan");
+        if (cachedPlan) {
+          try {
+            setScenePlan(JSON.parse(cachedPlan));
+          } catch {
+            /* 손상된 캐시 — 무시, 서버 default plan으로 진행 */
+          }
+        }
+      }
       // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
       void loadInProgress().then((r) => {
         if (r?.payment_status === 'paid') {
@@ -1205,6 +1274,11 @@ const StoryStudio = () => {
       return;
     }
     generateFirstQuestion();
+    // [장면 대본] Q1과 병렬 fire — await 없음(Q1을 블로킹하지 않음). companion+sprout만(backend planOnly는
+    // companionNative 아니면 no-op이라 안전하지만, 낭비되는 OpenAI 콜을 만들지 않기 위해 프론트에서 게이팅).
+    if (isCompanionChatEnabled() && writerLevel === "sprout") {
+      void fetchScenePlan();
+    }
   }, [location.state?.hasPaid]);
 
   // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
@@ -1219,10 +1293,18 @@ const StoryStudio = () => {
     // 미리보기 카드가 맨 아래면 짝수 인덱스 규칙이 깨짐 → 실제 질문 버블만 사용
     const lastStoryQuestion = getLastStoryQuestionMessage(messages);
     const didRecordAnswer = lastStoryQuestion !== null;
+    // [장면 대본] optionId 캡처: 지금 표시 중이던 카드(branchHintOptions) 중 선택된 value와 일치하는 카드의 id.
+    // 서버가 id를 안 준 응답(OFF/Strong, story-hints 경로)이면 항상 undefined → 아래 스프레드가 자연히 no-op.
+    const pickedOptionId = branchHintOptions.find((o) => o.value === textToSend)?.id;
     if (didRecordAnswer) {
       setAnswers((prev) => [
         ...prev,
-        { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source ?? "hint" },
+        {
+          question: lastStoryQuestion.text,
+          answer: textToSend,
+          source: opts?.source ?? "hint",
+          ...(pickedOptionId ? { optionId: pickedOptionId } : {}),
+        },
       ]);
     }
 
@@ -1254,7 +1336,15 @@ const StoryStudio = () => {
       const nextQuestion = currentQuestion + 1;
       const pendingAnswers =
         didRecordAnswer && lastStoryQuestion
-          ? [...answers, { question: lastStoryQuestion.text, answer: textToSend, source: opts?.source ?? "hint" }]
+          ? [
+              ...answers,
+              {
+                question: lastStoryQuestion.text,
+                answer: textToSend,
+                source: opts?.source ?? "hint",
+                ...(pickedOptionId ? { optionId: pickedOptionId } : {}),
+              },
+            ]
           : answers;
 
       // Model C (Phase 3A): 질문은 전부 무료 — Q5 결제 게이트 제거. 결제는 PreviewStory(미리보기 후).
@@ -1283,10 +1373,15 @@ const StoryStudio = () => {
           description: "이야기 요약과 제목을 만들고 있어요...",
         });
 
-        const allAnswers = buildStoryQuestionPairsForApi(
-          [...messages, userMessage],
-          null,
-        ).filter((qa) => qa.answer.trim());
+        // [장면 대본] optionId round-trip: companion은 pendingAnswers(source/optionId 보존)를 chat-summary-titles로
+        // 그대로 전달 — messages 역파생(buildStoryQuestionPairsForApi)은 optionId를 가질 수 없어 서버 V2
+        // mustInclude가 레거시 텍스트매칭 폴백으로 떨어진다. OFF/Strong은 기존 경로 byte-동일 유지.
+        const allAnswers = isCompanionChatEnabled()
+          ? pendingAnswers.filter((qa) => qa.answer.trim())
+          : buildStoryQuestionPairsForApi(
+              [...messages, userMessage],
+              null,
+            ).filter((qa) => qa.answer.trim());
 
         try {
           // Call chat-summary-titles to get summary and title suggestions
@@ -1350,11 +1445,12 @@ const StoryStudio = () => {
         return;
       }
 
-      // setState 직후 messages는 아직 이전 스냅샷 → 방금 답은 pending으로 넘김
-      const previousAnswers = buildStoryQuestionPairsForApi(
-        messages,
-        didRecordAnswer ? textToSend : null,
-      );
+      // [장면 대본] optionId round-trip: companion은 pendingAnswers(source/optionId 보존)를 그대로 story-questions로 전달 —
+      // messages 역파생(buildStoryQuestionPairsForApi)은 optionId를 못 실어 서버 deriveGameStateV2가 레거시
+      // 텍스트매칭으로 떨어진다. OFF/Strong은 기존 경로 byte-동일 유지(setState 직후 messages는 이전 스냅샷 → pending 보정).
+      const previousAnswers = isCompanionChatEnabled()
+        ? pendingAnswers
+        : buildStoryQuestionPairsForApi(messages, didRecordAnswer ? textToSend : null);
 
       if (!hasPaid && nextQuestion === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample) {
         pendingQ4AfterPreviewRef.current = previousAnswers;
@@ -1392,6 +1488,7 @@ const StoryStudio = () => {
             storyLevel: storyLevel || 'sprout',
             childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
             variationSeed,
+            scenePlan,
           }),
         },
         45_000

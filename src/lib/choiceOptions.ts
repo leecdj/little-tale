@@ -7,7 +7,8 @@
  * - 불량/부족 항목  : isBadChoiceValue 필터 → 2개 미달이면 DEFAULT_CHOICE_OPTIONS 폴백
  */
 
-export type ChoiceOption = { display: string; value: string };
+/** [장면 대본] id: 팔레트 optionId(예: "adventure.goal.0") — 있으면 답 저장 시 previousAnswers로 round-trip. */
+export type ChoiceOption = { display: string; value: string; id?: string };
 
 /** story-hints(OFF/Strong) 폴백 + companion 초기 폴백 */
 export const DEFAULT_CHOICE_OPTIONS: [ChoiceOption, ChoiceOption] = [
@@ -32,8 +33,8 @@ export function isBadChoiceValue(s: string): boolean {
  * toChoiceOptions — 다양한 백엔드 shapes를 {display,value}[] 로 정규화.
  *
  * 지원 입력:
- *  - string[]              → { display: s, value: s }[] (레거시/story-hints)
- *  - {display,value}[]     → passthrough (D1 companion-native)
+ *  - string[]              → { display: s, value: s }[] (레거시/story-hints, id 없음)
+ *  - {display,value,id?}[] → passthrough (D1 companion-native. id 있으면 그대로 보존 — Task 12 optionId round-trip)
  *  - 그 외 (null/undefined/비배열) → DEFAULT_CHOICE_OPTIONS 폴백
  *
  * 보장:
@@ -59,8 +60,10 @@ export function toChoiceOptions(hints: unknown): [ChoiceOption, ChoiceOption] {
       typeof (h as Record<string, unknown>).display === "string" &&
       typeof (h as Record<string, unknown>).value === "string"
     ) {
-      // D1 {display,value} 경로 — value 기준으로 필터
-      const item = h as ChoiceOption;
+      // D1 {display,value,id?} 경로 — value 기준으로 필터, id는 string일 때만 보존
+      const raw = h as Record<string, unknown>;
+      const item: ChoiceOption = { display: raw.display as string, value: raw.value as string };
+      if (typeof raw.id === "string" && raw.id.trim()) item.id = raw.id;
       if (!isBadChoiceValue(item.value)) {
         normalized.push(item);
       }
