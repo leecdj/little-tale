@@ -64,3 +64,9 @@ test("fallbackSlotsFor: 음수 시드·불량 props에도 항상 유효", () => 
   assert.ok(normalizeNounSlot(s.optionB.text));
   assert.notEqual(s.optionA.text, s.optionB.text);
 });
+test("fallbackSlotsFor: prop가 배경과 같아도 중복 슬롯 없음 (floor 보장)", () => {
+  const s = fallbackSlotsFor("탐색", "adventure", 0, ["시냇가"]);
+  assert.notEqual(s.optionA.text, s.optionB.text);
+  assert.ok(renderTier2Turn("탐색", 2, 0, s));
+  assert.equal(normalizeVerbSlot("그림자"), null);
+});

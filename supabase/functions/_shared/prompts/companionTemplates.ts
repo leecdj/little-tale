@@ -17,6 +17,7 @@ const EMOJI_RE = /\p{Extended_Pictographic}|️/gu;
 const NOUN_JA_BLOCKLIST = new Set([
   "사자", "의자", "피자", "모자", "감자", "과자", "숫자", "상자",
   "왕자", "여자", "남자", "부자", "문자", "국자", "탁자", "글자", "혼자",
+  "그림자", "주전자", "액자",
 ]);
 
 /** 이모지/장식 문장부호 제거 + 내부 공백 정리 — 두 normalize 함수 공용. */
@@ -127,7 +128,8 @@ export function fallbackSlotsFor(
   const props = sceneProps.map((p) => normalizeNounSlot(p)).filter((p): p is string => Boolean(p));
   const bgs = paletteV2For(theme).backgrounds;
   const nounA = props[0] ?? pick(bgs, seed);
-  const nounB = props[1] && props[1] !== nounA ? props[1] : pick(bgs, seed + 1);
+  let nounB = props[1] && props[1] !== nounA ? props[1] : pick(bgs, seed + 1);
+  if (nounB === nounA) nounB = pick(bgs, seed + 2); // prop가 배경과 충돌해도 항상 서로 다른 두 슬롯
   if (NOUN_ROLES.has(role)) {
     return { optionA: { text: nounA, emoji: "👀" }, optionB: { text: nounB, emoji: "✨" } };
   }
