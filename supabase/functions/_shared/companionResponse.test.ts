@@ -81,3 +81,10 @@ test("mapCompanionResponse: say 안의 빈/공백 원소는 제거 후 join", ()
   assert.equal(r.question, "나 왔어. 나 어떻게 할까?");
   assert.deepEqual(r.sayBubbles, ["나 왔어.", "나 어떻게 할까?"]);
 });
+
+test("mapCompanionResponse: id 보존", () => {
+  const r = mapCompanionResponse(["버블", "질문?"], [
+    { display: "d1", value: "v1", id: "adventure.goal.0" }, { display: "d2", value: "v2", id: "adventure.goal.1" },
+  ], "direction");
+  assert.equal(r.hints?.[0].id, "adventure.goal.0");
+});

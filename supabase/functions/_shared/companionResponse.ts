@@ -9,7 +9,7 @@
  *   (best-of는 story-questions/index.ts가 attempt 단위로 유지 — 여긴 매핑만).
  */
 
-export type CompanionChoice = { display: string; value: string };
+export type CompanionChoice = { display: string; value: string; id?: string };
 
 export interface CompanionResponse {
   /** join된 전체 텍스트 — book-gen·legacy·stripChoiceLines용. */
@@ -59,6 +59,7 @@ export function mapCompanionResponse(
       ? (choices as CompanionChoice[]).map((c) => ({
           display: c.display,
           value: c.value,
+          ...(typeof c.id === "string" && c.id ? { id: c.id } : {}),
         }))
       : null;
 

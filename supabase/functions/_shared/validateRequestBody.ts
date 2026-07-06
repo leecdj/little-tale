@@ -12,6 +12,8 @@ export const qaPairSchema = z.object({
   question: zStr,
   answer: zStr,
   source: z.enum(["hint", "free"]).optional(),
+  /** [장면 대본] companion V2 — 선택지의 팔레트 optionId(예: "adventure.goal.0"). 상태 resolve용. */
+  optionId: z.string().max(80).optional(),
 });
 
 export const previousAnswersSchema = z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).default([]);
@@ -50,6 +52,10 @@ export const storyQuestionsBodySchema = z
     childName: z.string().max(100).optional(),
     /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
     variationSeed: z.number().int().min(0).max(3).optional(),
+    /** [장면 대본] 세션 시작 planOnly 콜에서 받은 확정 5장면 대본 — 매 턴 회신. */
+    scenePlan: z.unknown().optional(),
+    /** [장면 대본] true면 세션 시작 1콜: 플래너만 실행하고 { scenePlan } 반환(턴 조립 없음). */
+    planOnly: z.boolean().optional(),
   })
   .strip();
 
