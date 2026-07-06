@@ -15,7 +15,6 @@ import {
   GOAL_HINT,
   optionById,
   goalIndexFromId,
-  paletteV2For,
   challengeSetV2For,
 } from "./companionPalette.ts";
 import type { AuthoredOption, AuthoredSolution } from "./companionPalette.ts";
@@ -192,7 +191,9 @@ export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, vari
   let goal = base.goal, helper = base.helper;
   const solutionIds: string[] = [];
   for (let i = 0; i < previousAnswers.length; i++) {
-    const id = previousAnswers[i]?.optionId ?? "";
+    // 크로스-테마/불량 id 무시 — 레거시 파생 결과 유지 (D10 테마 일관성).
+    const id = String(previousAnswers[i]?.optionId ?? "");
+    if (!id || !id.startsWith(theme + ".")) continue;
     if (/\.goal\.\d$/.test(id)) {
       goalId = id;
       goal = (optionById(id) as AuthoredOption | undefined)?.label ?? previousAnswers[i].answer;
@@ -200,7 +201,7 @@ export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, vari
       helperId = id;
       helper = (optionById(id) as AuthoredOption | undefined)?.label ?? previousAnswers[i].answer;
     } else if (/\.cs\d\.s[01]$/.test(id)) {
-      solutionIds.push(id);
+      if (solutionIds.length < 2) solutionIds.push(id);
     }
   }
   return { ...base, goal, helper, goalId, helperId, solutionIds };
@@ -215,8 +216,19 @@ export function deriveInjectedMustIncludeV2(previousAnswers: QaPair[], theme: st
     .map((id) => (optionById(id) as AuthoredSolution | undefined)?.item)
     .filter((x): x is string => Boolean(x));
   // 위기 미도달분은 결정론 페어링으로 보충(부분 게임 OK — 기존 동작 계승)
-  const gi = s.goalId ? goalIndexFromId(s.goalId) ?? 0 : 0;
-  while (items.length < 2) items.push(challengeSetV2For(theme, gi, items.length as 0 | 1).solutions[0].item);
+  // goal 인덱스: id 우선, 없으면 레거시 텍스트 매칭(resolveGoalIndex)으로 — 자유입력 goal 세션의 위기 페어링 정합.
+  const gi = s.goalId ? goalIndexFromId(s.goalId) ?? 0 : resolveGoalIndex(s.goal, theme);
+  // 앵커 보충: 이미 확보한 item과 중복되지 않는 후보를 결정론 순서로 채워 항상 서로 다른 위기 앵커 2개 확보.
+  const candidatePool = [
+    challengeSetV2For(theme, gi, 0).solutions[0].item,
+    challengeSetV2For(theme, gi, 1).solutions[0].item,
+    challengeSetV2For(theme, gi, 0).solutions[1].item,
+    challengeSetV2For(theme, gi, 1).solutions[1].item,
+  ];
+  for (const c of candidatePool) {
+    if (items.length >= 2) break;
+    if (!items.includes(c)) items.push(c);
+  }
   const candidates = [s.background, s.goal, s.helper, ...items].filter((x): x is string => Boolean(x));
   const seen = new Set<string>();
   return candidates.filter((c) => (seen.has(c) ? false : (seen.add(c), true)));

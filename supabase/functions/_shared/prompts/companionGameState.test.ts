@@ -402,3 +402,27 @@ test("V2 mustInclude: [배경, goal.label, helper.label, item...] — ID 직조�
   assert.ok(mi.includes(A.challengeSets[1].solutions[0].item));
   assert.equal(new Set(mi).size, mi.length);
 });
+
+test("V2: 크로스-테마 optionId 무시 — 다른 테마 label이 mustInclude에 유입되지 않음", () => {
+  const answers = [
+    { question: "q1", answer: "a1" }, { question: "q2", answer: "a2" },
+    { question: "q3", answer: "소원 꽃을 활짝 피우기", optionId: "magic.goal.2" },
+  ];
+  const s = deriveGameStateV2(answers, "adventure", 0);
+  assert.equal(s.goalId, undefined);
+  const mi = deriveInjectedMustIncludeV2(answers, "adventure", 0);
+  assert.ok(!mi.includes("소원 꽃 피우기"));
+});
+test("V2: 자유입력 goal + optionId 위기 혼합 — 서로 다른 위기 앵커 2개 보장", () => {
+  const A = PALETTES_V2.adventure;
+  const allItems = A.challengeSets.flatMap((cs) => cs.solutions.map((so) => so.item));
+  const answers = [
+    { question: "q1", answer: "숲에서 놀자" }, { question: "q2", answer: "탐험하기" },
+    { question: "q3", answer: "그냥 놀고 싶어" }, { question: "q4", answer: "혼자 갈래" },
+    { question: A.challengeSets[1].crisisQuestion, answer: A.challengeSets[1].solutions[0].value, optionId: "adventure.cs1.s0" },
+  ];
+  const mi = deriveInjectedMustIncludeV2(answers, "adventure", 0);
+  const anchors = mi.filter((x) => allItems.includes(x));
+  assert.equal(anchors.length, 2);
+  assert.equal(new Set(anchors).size, 2);
+});
