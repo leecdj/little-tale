@@ -13,7 +13,12 @@ import {
   paletteFor,
   challengeSetForBeat,
   GOAL_HINT,
+  optionById,
+  goalIndexFromId,
+  paletteV2For,
+  challengeSetV2For,
 } from "./companionPalette.ts";
+import type { AuthoredOption, AuthoredSolution } from "./companionPalette.ts";
 
 // ── 타입 ─────────────────────────────────────────────────────────────────────
 
@@ -173,4 +178,46 @@ export function deriveInjectedMustInclude(
   }
 
   return result;
+}
+
+// ── [장면 대본 재설계] V2 — optionId 기반 resolve. spec 2026-07-06 § ④ ──
+
+export type QaPair = { question: string; answer: string; optionId?: string };
+export type GameStateV2 = GameState & { goalId?: string; helperId?: string; solutionIds: string[] };
+
+export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, variationSeed = 0): GameStateV2 {
+  // 레거시 파생을 바닥으로 깔고(배경 역파생·텍스트 매칭 폴백 포함) id가 있으면 덮어쓴다.
+  const base = deriveGameState(previousAnswers, theme, variationSeed);
+  let goalId: string | undefined, helperId: string | undefined;
+  let goal = base.goal, helper = base.helper;
+  const solutionIds: string[] = [];
+  for (let i = 0; i < previousAnswers.length; i++) {
+    const id = previousAnswers[i]?.optionId ?? "";
+    if (/\.goal\.\d$/.test(id)) {
+      goalId = id;
+      goal = (optionById(id) as AuthoredOption | undefined)?.label ?? previousAnswers[i].answer;
+    } else if (/\.helper\.\d$/.test(id)) {
+      helperId = id;
+      helper = (optionById(id) as AuthoredOption | undefined)?.label ?? previousAnswers[i].answer;
+    } else if (/\.cs\d\.s[01]$/.test(id)) {
+      solutionIds.push(id);
+    }
+  }
+  return { ...base, goal, helper, goalId, helperId, solutionIds };
+}
+
+/** V2 mustInclude — 팔레트 ID 직조회(휴리스틱 제거). optionId 없는 레거시는 기존 함수로 위임. */
+export function deriveInjectedMustIncludeV2(previousAnswers: QaPair[], theme: string, variationSeed = 0): string[] {
+  const hasIds = previousAnswers.some((a) => a?.optionId);
+  if (!hasIds) return deriveInjectedMustInclude(previousAnswers, theme, variationSeed);
+  const s = deriveGameStateV2(previousAnswers, theme, variationSeed);
+  const items = s.solutionIds
+    .map((id) => (optionById(id) as AuthoredSolution | undefined)?.item)
+    .filter((x): x is string => Boolean(x));
+  // 위기 미도달분은 결정론 페어링으로 보충(부분 게임 OK — 기존 동작 계승)
+  const gi = s.goalId ? goalIndexFromId(s.goalId) ?? 0 : 0;
+  while (items.length < 2) items.push(challengeSetV2For(theme, gi, items.length as 0 | 1).solutions[0].item);
+  const candidates = [s.background, s.goal, s.helper, ...items].filter((x): x is string => Boolean(x));
+  const seen = new Set<string>();
+  return candidates.filter((c) => (seen.has(c) ? false : (seen.add(c), true)));
 }

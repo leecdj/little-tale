@@ -362,3 +362,43 @@ test("D10 Fix1 — goal/helper 1자 입력('나') 필터: 결과에 포함되지
     );
   }
 });
+
+// ── V2: optionId resolve + deterministic mustInclude ─────────────────────────
+
+import { deriveGameStateV2, deriveInjectedMustIncludeV2 } from "./companionGameState.ts";
+import { PALETTES_V2 } from "./companionPalette.ts";
+
+const A = PALETTES_V2.adventure;
+const answersUpTo = (n: number) => [
+  { question: "숲속 산책길이야! 뭘 하고 놀까?", answer: "나뭇잎 배 띄우기", optionId: "t2.q1.a" },
+  { question: "뭐부터 볼까?", answer: "반짝이는 벌레 먼저 보기", optionId: "t2.q2.a" },
+  { question: "뭐부터 해 볼까?", answer: A.goals[1].value, optionId: A.goals[1].id },
+  { question: "누구랑 같이 갈까?", answer: A.helpers[2].value, optionId: A.helpers[2].id },
+  { question: A.challengeSets[1].crisisQuestion, answer: A.challengeSets[1].solutions[0].value, optionId: A.challengeSets[1].solutions[0].id },
+].slice(0, n);
+
+test("V2: optionId로 goal/helper/solution resolve", () => {
+  const s = deriveGameStateV2(answersUpTo(5), "adventure", 0);
+  assert.equal(s.goalId, "adventure.goal.1");
+  assert.equal(s.goal, A.goals[1].label);         // goal 텍스트 = label(명사형)
+  assert.equal(s.helperId, "adventure.helper.2");
+  assert.deepEqual(s.solutionIds, ["adventure.cs1.s0"]);
+});
+test("V2: optionId 없으면 레거시 텍스트 매칭 폴백(기존 세션 안전)", () => {
+  const legacy = [
+    { question: "숲속 산책길!", answer: "숨은 보물 찾기" },
+    { question: "뭘까?", answer: "반짝반짝" },
+    { question: "골라!", answer: "보물 찾기" },   // 구 GOAL_HINT verbatim
+  ];
+  const s = deriveGameStateV2(legacy, "adventure", 0);
+  assert.equal(s.goal, "보물 찾기");
+  assert.equal(s.goalId, undefined);
+});
+test("V2 mustInclude: [배경, goal.label, helper.label, item...] — ID 직조회·중복 제거", () => {
+  const mi = deriveInjectedMustIncludeV2(answersUpTo(5), "adventure", 0);
+  assert.ok(mi.includes("숲속 산책길"));
+  assert.ok(mi.includes(A.goals[1].label));
+  assert.ok(mi.includes(A.helpers[2].label));
+  assert.ok(mi.includes(A.challengeSets[1].solutions[0].item));
+  assert.equal(new Set(mi).size, mi.length);
+});
