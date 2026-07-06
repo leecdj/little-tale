@@ -23,3 +23,26 @@ export const BEATS_SPROUT: Array<{ q: number; beat: string; src: BeatSrc }> = [
 export function beatFor(questionNumber: number): { q: number; beat: string; src: BeatSrc } {
   return BEATS_SPROUT[questionNumber - 1] ?? BEATS_SPROUT[0];
 }
+
+// ── [장면 대본 재설계] 10턴 = 5장면 × 2턴 — spec 2026-07-06 § ② ──
+export type SceneId = "S1" | "S2" | "S3" | "S4" | "S5";
+export type TurnRole =
+  | "인사놀이" | "탐색" | "목표선택" | "조력자선택" | "위기해결"
+  | "전진" | "유머위기해결" | "절정축하" | "여운" | "작별";
+
+export const SCENES_SPROUT: Array<{ q: number; sceneId: SceneId; role: TurnRole; tier: 1 | 2 }> = [
+  { q: 1,  sceneId: "S1", role: "인사놀이",     tier: 2 },
+  { q: 2,  sceneId: "S1", role: "탐색",         tier: 2 },
+  { q: 3,  sceneId: "S2", role: "목표선택",     tier: 1 },
+  { q: 4,  sceneId: "S2", role: "조력자선택",   tier: 1 },
+  { q: 5,  sceneId: "S3", role: "위기해결",     tier: 1 },
+  { q: 6,  sceneId: "S3", role: "전진",         tier: 2 },
+  { q: 7,  sceneId: "S4", role: "유머위기해결", tier: 1 },
+  { q: 8,  sceneId: "S4", role: "절정축하",     tier: 2 },
+  { q: 9,  sceneId: "S5", role: "여운",         tier: 2 },
+  { q: 10, sceneId: "S5", role: "작별",         tier: 2 },
+];
+
+export function turnFor(questionNumber: number) {
+  return SCENES_SPROUT[questionNumber - 1] ?? SCENES_SPROUT[0];
+}
