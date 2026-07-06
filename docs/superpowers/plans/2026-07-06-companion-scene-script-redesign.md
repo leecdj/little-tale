@@ -513,7 +513,7 @@ export function goalIndexFromId(id: string): number | undefined {
       { crisis: "반딧불이가 풀숲에 쏙 숨어 버림", crisisQuestion: "어떻게 하면 반딧불이를 모을 수 있을까?",
         solutions: [
           sol("nature", 2, 0, "🫙 유리병 불빛으로 모으자!", "유리병 불빛으로 살살 모으기",       "곤충 유리병"),
-          sol("nature", 2, 1, "🌼 달콤한 꽃을 놓아두자!",   "달콤한 꽃을 놓아서 살살 부르기",    "꽃") ] },
+          sol("nature", 2, 1, "🌼 달콤한 꽃을 놓아두자!",   "달콤한 꽃을 놓아서 살살 부르기",    "달콤한 꽃") ] },
       { crisis: "파도가 조개를 스르륵 데려가 버림", crisisQuestion: "어떻게 하면 조개를 다시 찾을 수 있을까?",
         solutions: [
           sol("nature", 3, 0, "🐚 조개껍데기 나팔을 불자!", "조개껍데기 나팔을 불어서 부르기",   "조개껍데기"),
