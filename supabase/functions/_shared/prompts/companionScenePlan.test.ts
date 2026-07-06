@@ -68,3 +68,14 @@ test("플래너 프롬프트에 소품 허용 목록 포함", () => {
   const up = buildPlannerUserPrompt({ theme: "adventure", seed: 0, heroName: "코코", heroType: "토끼", childName: "지은", startBackground: "숲속 산책길" });
   assert.ok(up.includes("밧줄") && up.includes("소품 목록"));
 });
+
+test("validator: mood 12자 초과·공백은 스켈레톤 기본값으로 정규화 (프롬프트 주입 캡)", () => {
+  const ok = buildDefaultScenePlan("adventure", 0);
+  const long = JSON.parse(JSON.stringify(ok));
+  long.scenes[0].mood = "아".repeat(200);
+  long.scenes[1].mood = "   ";
+  const v = validateScenePlan(long, "adventure", 0);
+  assert.ok(v);
+  assert.equal(v!.scenes[0].mood, "설렘");
+  assert.equal(v!.scenes[1].mood, "두근두근");
+});

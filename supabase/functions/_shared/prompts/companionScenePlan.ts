@@ -90,7 +90,8 @@ export function validateScenePlan(raw: unknown, theme: string, seed: number): Sc
       id: sk.id,
       turns: sk.turns,
       role: sk.role,
-      mood: typeof sc.mood === "string" && sc.mood ? sc.mood : sk.mood,
+      // mood도 프롬프트로 흘러가는 불신 입력 — 12자 캡 (transitionIn 80·causalLine 100과 동일 원칙)
+      mood: typeof sc.mood === "string" && sc.mood.trim() && sc.mood.length <= 12 ? sc.mood : sk.mood,
       stage: sc.stage,
       props: sc.props.filter((x) => items.has(x)),
       transitionIn: sc.transitionIn,
