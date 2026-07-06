@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateGeneratedStoryQuestion, validateCompanionOutput } from "./storyQuestionValidation.ts";
+import { validateGeneratedStoryQuestion, validateCompanionOutput, validateCompanionSayV2, parseSlots } from "./storyQuestionValidation.ts";
 
 const base = {
   keywords: [],
@@ -385,4 +385,23 @@ test("validateCompanionOutput: choices value 빈 문자열 → invalid", () => {
     "루비",
   );
   assert.ok(!r.valid, "value 빈 문자열 → invalid 아님");
+});
+
+// ── V2: validateCompanionSayV2 + parseSlots ────────────────────────────────────
+
+test("sayV2: 물음표 금지·1-2개·R1 stem", () => {
+  assert.equal(validateCompanionSayV2(["우리가 자장가를 부르니까 곰이 쿨쿨 잠들었어!"], "코코", { lastAnswer: "자장가를 불러서 곰을 재우기" }).valid, true);
+  // 알려진 한계(V1 동일): lastAnswer의 2자+ stem을 하나도 에코하지 않으면 정상 문장도 거부 → retry 유도
+  assert.equal(validateCompanionSayV2(["곰이 잠들었어!"], "코코", { lastAnswer: "자장가를 불러서 곰을 재우기" }).valid, false);
+  assert.equal(validateCompanionSayV2(["뭐가 있을까?"], "코코", {}).valid, false);          // 물음표
+  assert.equal(validateCompanionSayV2([], "코코", {}).valid, false);                        // 빈 배열
+  assert.equal(validateCompanionSayV2(["a","b","c"], "코코", {}).valid, false);             // 3개
+  assert.equal(validateCompanionSayV2(["코코는 웃었어!"], "코코", {}).valid, false);        // 3인칭
+  assert.equal(validateCompanionSayV2(["신나는 아침이야!"], "코코", { lastAnswer: "자장가 부르기" }).valid, false); // stem 미반영
+});
+test("parseSlots: verb 정규화·불량 null", () => {
+  const ok = parseSlots({ optionA: { text: "노래 부르기", emoji: "🎵" }, optionB: { text: "춤추자", emoji: "💃" } }, "verb");
+  assert.equal(ok?.optionA.text, "노래 부르자");
+  assert.equal(parseSlots({ optionA: { text: "손전등", emoji: "🔦" }, optionB: { text: "춤추자", emoji: "" } }, "verb"), null);
+  assert.equal(parseSlots(null, "noun"), null);
 });

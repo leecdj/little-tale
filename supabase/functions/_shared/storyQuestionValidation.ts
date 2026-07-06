@@ -3,6 +3,7 @@
  */
 
 import type { ChatPhase, WriterLevel } from "./types.ts";
+import { normalizeVerbSlot, normalizeNounSlot } from "./prompts/companionTemplates.ts";
 
 const PRAISE_RE = /(멋진\s*답|잘했어|대단해|참\s*잘|훌륭해|최고야)/;
 const BLANK_RE = /_{2,}/;
@@ -575,4 +576,50 @@ export function validateCompanionOutput(
   }
 
   return { valid: issues.length === 0, issues };
+}
+
+// ── [장면 대본 재설계] V2 — say(장면 버블만)·슬롯 검증. 질문·선택지는 코드 렌더라 검증 불요. ──
+
+export function validateCompanionSayV2(
+  say: string[], heroName: string, opts: { lastAnswer?: string },
+): { valid: boolean; issues: string[] } {
+  const issues: string[] = [];
+  if (!Array.isArray(say) || say.length < 1 || say.length > 2) {
+    issues.push(`say 버블 1-2개 필요 (현재 ${Array.isArray(say) ? say.length : 0}개)`);
+  }
+  for (let i = 0; i < (say?.length ?? 0); i++) {
+    if (/[?？]/.test(say[i])) issues.push(`버블${i + 1}에 물음표 — 질문은 시스템이 붙인다, say는 서술만`);
+    if (say[i].length > 60) issues.push(`버블${i + 1} 60자 초과 — 40자 이내로 짧게`);
+  }
+  const joined = (say ?? []).join(" ");
+  if (isThirdPersonSubject(joined, heroName)) {
+    issues.push(`3인칭 서술 금지 — '${heroName}는/가'가 아니라 1인칭으로`);
+  }
+  const last = (opts.lastAnswer ?? "").trim();
+  if (last) {
+    const stems = companionCoreStems(last);
+    if (stems.length > 0 && !stems.some((s) => joined.includes(s))) {
+      issues.push(`첫 버블이 직전 선택("${last.slice(0, 20)}")의 결과를 반영해야 함 — 핵심어를 넣어 인과로 열어`);
+    }
+  }
+  return { valid: issues.length === 0, issues };
+}
+
+export function parseSlots(
+  raw: unknown, kind: "noun" | "verb",
+): { optionA: { text: string; emoji: string }; optionB: { text: string; emoji: string } } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const rec = raw as { optionA?: { text?: unknown; emoji?: unknown }; optionB?: { text?: unknown; emoji?: unknown } };
+  const norm = kind === "noun" ? normalizeNounSlot : normalizeVerbSlot;
+  const a = norm(String(rec.optionA?.text ?? ""));
+  const b = norm(String(rec.optionB?.text ?? ""));
+  if (!a || !b || a === b) return null;
+  const emoji = (v: unknown, fb: string) => {
+    const s = String(v ?? "").trim();
+    return /\p{Extended_Pictographic}/u.test(s) ? [...s][0] ?? fb : fb;
+  };
+  return {
+    optionA: { text: a, emoji: emoji(rec.optionA?.emoji, "🌟") },
+    optionB: { text: b, emoji: emoji(rec.optionB?.emoji, "✨") },
+  };
 }
