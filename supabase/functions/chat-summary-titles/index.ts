@@ -18,7 +18,7 @@ import {
 } from "../_shared/validateRequestBody.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
-import { deriveInjectedMustInclude } from "../_shared/prompts/companionGameState.ts";
+import { deriveInjectedMustIncludeV2 } from "../_shared/prompts/companionGameState.ts";
 import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
@@ -94,7 +94,7 @@ serve(async (req) => {
     const companionNative = isCompanionChatEnabled() && storyLevel === "sprout";
     // [변주시드] 1차 = Q1 질문 역파생(대화가 진실), 2차 백업 = 클라이언트 시드 (reviewer 지적 해소).
     const mustIncludeOverride: string[] | undefined = companionNative
-      ? deriveInjectedMustInclude(allAnswers, (theme as string) || "adventure", variationSeed ?? 0)
+      ? deriveInjectedMustIncludeV2(allAnswers, (theme as string) || "adventure", variationSeed ?? 0)
       : undefined;
     if (companionNative) {
       console.log("[D10] companionNative=true → mustIncludeOverride:", JSON.stringify(mustIncludeOverride));
