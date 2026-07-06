@@ -25,6 +25,7 @@ const SCENE_SKELETON: Array<{ id: SceneId; turns: [number, number]; role: Planne
 
 /** 순수 코드 default plan — 플래너 실패 시 fail-open 바닥(멱등). */
 export function buildDefaultScenePlan(theme: string, seed: number): ScenePlan {
+  seed = Number.isFinite(seed) ? Math.trunc(seed) : 0;
   const p = paletteV2For(theme);
   const n = p.backgrounds.length;
   const s = ((Math.trunc(seed) % n) + n) % n;
@@ -53,13 +54,21 @@ export function buildDefaultScenePlan(theme: string, seed: number): ScenePlan {
   return { version: 1, theme, variationSeed: seed, scenes, callback: { prop: firstProp, atScene: "S4" } };
 }
 
+/** 테마의 저작 소품 전집 — 플래너 props·callback.prop의 허용 목록 (발명 금지 집행). */
+function themeItemSet(theme: string): Set<string> {
+  return new Set(paletteV2For(theme).challengeSets.flatMap((s) => s.solutions.map((so) => so.item)));
+}
+
 /** 구조 슬롯을 팔레트와 대조 — 통과 시 정규화된 plan, 불량 시 null(호출자가 default로 폴백). */
 export function validateScenePlan(raw: unknown, theme: string, seed: number): ScenePlan | null {
+  seed = Number.isFinite(seed) ? Math.trunc(seed) : 0;
   if (!raw || typeof raw !== "object") return null;
   const plan = raw as ScenePlan;
   if (!Array.isArray(plan.scenes) || plan.scenes.length !== 5) return null;
   const p = paletteV2For(theme);
+  const items = themeItemSet(theme);
   const [gA, gB] = goalPairForSeed(theme, seed);
+  const freshScenes: PlannedScene[] = [];
   for (let i = 0; i < 5; i++) {
     const sc = plan.scenes[i];
     const sk = SCENE_SKELETON[i];
@@ -67,17 +76,32 @@ export function validateScenePlan(raw: unknown, theme: string, seed: number): Sc
     if (typeof sc.stage !== "string" || !p.backgrounds.includes(sc.stage)) return null;
     if (sc.transitionIn !== null && (typeof sc.transitionIn !== "string" || sc.transitionIn.length > 80)) return null;
     if (!Array.isArray(sc.props) || sc.props.some((x) => typeof x !== "string") || sc.props.length > 3) return null;
+    let goalVariants: PlannedScene["goalVariants"];
     if (sk.id === "S3" || sk.id === "S4") {
       const gv = sc.goalVariants;
-      if (!gv || !gv[gA.id]?.causalLine || !gv[gB.id]?.causalLine) return null;
-      if (String(gv[gA.id].causalLine).length > 100 || String(gv[gB.id].causalLine).length > 100) return null;
+      const clA = gv?.[gA.id]?.causalLine;
+      if (typeof clA !== "string" || !clA.trim() || clA.length > 100) return null;
+      const clB = gv?.[gB.id]?.causalLine;
+      if (typeof clB !== "string" || !clB.trim() || clB.length > 100) return null;
+      goalVariants = { [gA.id]: { causalLine: clA }, [gB.id]: { causalLine: clB } };
     }
-    // 스켈레톤 필드 정규화(turns·role·mood는 코드가 진실)
-    sc.turns = sk.turns; sc.role = sk.role; sc.mood = typeof sc.mood === "string" && sc.mood ? sc.mood : sk.mood;
+    // 스켈레톤 필드 정규화(turns·role·mood는 코드가 진실) — fresh 객체로 재구성(입력 raw 무변형)
+    freshScenes.push({
+      id: sk.id,
+      turns: sk.turns,
+      role: sk.role,
+      mood: typeof sc.mood === "string" && sc.mood ? sc.mood : sk.mood,
+      stage: sc.stage,
+      props: sc.props.filter((x) => items.has(x)),
+      transitionIn: sc.transitionIn,
+      ...(goalVariants ? { goalVariants } : {}),
+    });
   }
   const cb = (plan as { callback?: { prop?: unknown } }).callback;
-  const prop = typeof cb?.prop === "string" && cb.prop.trim() ? cb.prop.trim() : buildDefaultScenePlan(theme, seed).callback.prop;
-  return { version: 1, theme, variationSeed: seed, scenes: plan.scenes, callback: { prop, atScene: "S4" } };
+  const prop = typeof cb?.prop === "string" && cb.prop.trim() && items.has(cb.prop.trim())
+    ? cb.prop.trim()
+    : buildDefaultScenePlan(theme, seed).callback.prop;
+  return { version: 1, theme, variationSeed: seed, scenes: freshScenes, callback: { prop, atScene: "S4" } };
 }
 
 export function sceneForTurn(plan: ScenePlan, q: number): PlannedScene {
@@ -106,6 +130,7 @@ export function buildPlannerUserPrompt(input: {
     `- ${gid}: 위기1="${challengeSetV2For(theme, gi, 0).crisis}" · 위기2="${challengeSetV2For(theme, gi, 1).crisis}"`;
   return `주인공: ${heroName}(${heroType}) · 아이: ${childName} · 테마: ${theme}
 배경 목록(이 중에서만): ${p.backgrounds.join(" · ")}
+소품 목록(각 장면의 props와 callback.prop은 이 중에서만): ${[...themeItemSet(theme)].join(" · ")}
 S1 배경은 반드시 "${startBackground}" (이미 확정).
 목표 후보 2개(아이가 S2에서 선택): ${gA.id}="${gA.label}" · ${gB.id}="${gB.label}"
 목표별 위기(순서 고정 — 위기1은 S3, 위기2는 S4):
