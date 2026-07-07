@@ -249,8 +249,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 덤불을 살짝 여니까, 아기 토끼가 앉아 있어!" },
           { id: "adventure.explore.0.b", display: "📣 괜찮니~? 하고 물어보자!", value: "괜찮니 하고 다정하게 물어보기",
             result: "괜찮니~? 하고 물으니까, 덤불에서 아기 토끼가 고개를 빼꼼 내밀었어!" } ],
-        situation: "\"반짝이는 조약돌을 따라오다가… 집을 잃어버렸어.\" 라고 울고 있네… 저기 조약돌 길이 숲 속으로 이어져 있어!",
-        goalQuestion: "{이름:호격}, 우리 어떻게 할까? 조약돌 길 끝에 있다는 보물을 찾으러 갈까, 먼저 아기 토끼네 집을 찾아 줄까?",
+        situation: "\"반짝이는 조약돌을 따라오다가… 집을 잃어버렸어.\" 라고 울고 있네… 그런데 저기 길 끝에서 뭔가 반짝반짝 빛나고 있어!",
+        goalQuestion: "{이름:호격}, 우리 어떻게 할까? 길 끝에 반짝이는 보물을 찾으러 갈까, 먼저 아기 토끼네 집을 찾아 줄까?",
         crisisPick: [[0, 2], [0, 2]],
         midQuestions: ["반짝 조약돌 길을 따라, 어떻게 가 볼까?", "아기 토끼네 집을 찾아서, 어떻게 가 볼까?"],
         goalResults: [
@@ -1352,9 +1352,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "공연을 어떻게 볼까?",
         approaches: [
           { id: "growth.explore.1.a", display: "👏 맨 앞에서 손뼉 치며 보자!", value: "맨 앞에서 손뼉 치며 보기",
-            result: "맨 앞에서 손뼉 치며 보니까, 가슴이 두근두근 부풀었어!" },
+            result: "맨 앞에서 손뼉 치며 보니까, 가슴이 두근두근 뛰었어!" },
           { id: "growth.explore.1.b", display: "🤫 조용히 앉아서 보자!", value: "조용히 앉아서 보기",
-            result: "조용히 앉아 보니까, 가슴이 두근두근 부풀었어!" } ],
+            result: "조용히 앉아서 보니까, 가슴이 두근두근 뛰었어!" } ],
         situation: "공연이 끝나고 알림판을 봤어. \"다음 주 어린이 무대, 신청하세요!\" 라고 쓰여 있네. 우리도 해내고 싶어!",
         goalQuestion: "{이름:호격}, 우리 뭐에 도전해 볼까? 무대에서 노래 부르기, 아니면 무대를 꾸밀 꽃 키우기?",
         crisisPick: [[2, 3], [5, 4]],
@@ -1638,7 +1638,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 풀숲을 살짝 들추니까, 아기 새가 폴짝폴짝 뛰고 있어!" },
           { id: "nature.explore.0.b", display: "🧎 쪼그려 앉아 들여다보자!", value: "쪼그려 앉아 들여다보기",
             result: "쪼그려 앉아 들여다보니까, 아기 새가 폴짝폴짝 뛰고 있어!" } ],
-        situation: "둥지에서 떨어졌나 봐. 집을 찾아 줘야 할 텐데… 마침 여긴 행운의 네잎클로버 밭이래!",
+        situation: "둥지에서 떨어졌나 봐. 집을 찾아 줘야 할 텐데… 어? 발밑엔 클로버가 가득해. 행운의 네잎클로버를 찾으면 힘이 날 것 같아!",
         goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 행운의 네잎클로버부터 찾아 줄까, 아니면 바로 둥지를 찾아 줄까?",
         crisisPick: [[0, 1], [0, 1]],
         midQuestions: ["클로버 밭, 어떻게 찾아볼까?", "둥지, 어떻게 찾아볼까?"],
@@ -1647,7 +1647,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "nature.ep0.mid0.a", display: "🧎 쪼그려 앉아 한 잎씩 세자!", value: "쪼그려 앉아 한 잎씩 세기",
               result: "한 잎, 두 잎… 세 잎! 네 잎은 어디 있을까, 두근두근!" },
             { id: "nature.ep0.mid0.b", display: "👃 풀 내음 맡으며 찾자!", value: "풀 내음을 맡으며 찾기",
-              result: "킁킁, 풀 내음이 향긋해! 눈이 점점 밝아지는 것 같아!" } ] },
+              result: "킁킁, 풀 내음이 향긋해! 클로버들이 더 잘 보이는 것 같아!" } ] },
           { question: "둥지, 어떻게 찾아볼까?", options: [
             { id: "nature.ep0.mid1.a", display: "👂 짹짹 소리를 따라가자!", value: "짹짹 소리를 따라가기",
               result: "귀를 기울이니까 짹짹 소리가 점점 가까워져!" },
@@ -1669,7 +1669,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "오늘 정말 고마워, {이름}. 네 덕분에 행운도 찾고 아기 새도 집에 갔어.",
           "오늘 정말 고마워, {이름}. 네 덕분에 아기 새가 집을 찾았어." ] },
       { // 시드1 (꽃밭) — "해질녘 길 잃은 새" (A=둥지 찾아주기 / B=반딧불이 만나기)
-        sense: "해가 꽃밭 너머로 슬슬 내려가고 있어. 그때, 짹짹! 다급한 소리가 들려.",
+        sense: "해가 꽃밭 너머로 슬슬 내려가고 있어. 그때, 짹짹짹! 놀란 듯한 소리가 들려.",
         senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
         approaches: [
           { id: "nature.explore.1.a", display: "🏃 다다다 뛰어가 보자!", value: "다다다 뛰어가 보기",
@@ -1796,7 +1796,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     helpers: [
       { id: "nature.helper.0", label: "다람쥐", introFrag: "다람쥐가 도토리를 안고 포록 나타났어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
         result: "다람쥐가 숲길을 다 안다며 폴짝폴짝 앞장섰어!" },
-      { id: "nature.helper.1", label: "호랑나비", introFrag: "호랑나비가 팔랑팔랑 날아와 맴돌았어", qFrag: "호랑나비랑 팔랑팔랑 같이 갈까", display: "🦋 호랑나비랑 같이 가자!", value: "팔랑팔랑 호랑나비랑 함께 가기",
+      { id: "nature.helper.1", label: "호랑나비", introFrag: "호랑나비가 팔랑팔랑 날아와 우리 머리 위를 빙글빙글 돌아", qFrag: "호랑나비랑 팔랑팔랑 같이 갈까", display: "🦋 호랑나비랑 같이 가자!", value: "팔랑팔랑 호랑나비랑 함께 가기",
         result: "호랑나비가 우리 앞에서 팔랑팔랑, 함께 가는 친구가 되어 줬어!" },
       { id: "nature.helper.2", label: "개구리", introFrag: "개구리가 폴짝 뛰어나와 개굴 인사했어", qFrag: "개구리랑 폴짝폴짝 같이 갈까", display: "🐸 개구리랑 같이 가자!", value: "폴짝폴짝 개구리랑 함께 가기",
         result: "개구리가 개굴개굴 노래하며 따라와! 신나는 산책이야!" },
@@ -1835,7 +1835,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.cs3.s0", display: "🎒 가방을 우산처럼 쓰자!", value: "가방을 우산처럼 머리에 쓰기", item: "가방",
             result: "가방 우산 아래로 도토리가 톡톡, 북 치는 것 같아!" },
           { id: "nature.cs3.s1", display: "🐿️ 도토리를 주워서 돌려주자!", value: "도토리를 주워서 돌려주기", item: "도토리",
-            result: "도토리를 주워 주니까 다람쥐가 머쓱, 고맙다고 꼬리를 흔들었어!" } ] },
+            result: "도토리를 주워 주니까 다람쥐가 씩 웃으며 고맙다고 꼬리를 흔들었어!" } ] },
     ],
     advanceActions: [
       { id: "nature.advance.0", label: "살금살금", qFrag: "살금살금 걸어가 볼까", display: "🤫 살금살금 걸어가자!", value: "살금살금 걸어가기",
@@ -1848,8 +1848,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "향긋한 내음을 따라 걸으니까 어느새 도착했어!" },
     ],
     celebrateActions: [
-      { id: "nature.celebrate.0", label: "마음 찰칵", qFrag: "눈으로 마음 사진을 찍을까", display: "📸 마음속에 찰칵! 찍자!", value: "눈을 깜빡여 마음속에 찰칵 찍기",
-        result: "눈을 깜빡, 마음속에 찰칵! 오늘을 영원히 기억할 거야!" },
+      { id: "nature.celebrate.0", label: "손가락 찰칵", qFrag: "손가락 네모로 찰칵 찍을까", display: "📸 손가락 네모로 찰칵!", value: "손가락 네모로 찰칵 사진 찍기 놀이하기",
+        result: "손가락으로 네모를 만들어 찰칵! 그 안에 오늘이 쏙 담겼어!" },
       { id: "nature.celebrate.1", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세! 폴짝 뛰니까 기분이 하늘까지 올라갔어!" },
       { id: "nature.celebrate.2", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
