@@ -26,7 +26,7 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { markInProgressPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { markInProgressPaid, setPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import {
   isPreviewAsyncFlowEnabled,
@@ -392,8 +392,9 @@ const PreviewStory = () => {
           isGeneratingImage: false,
         }));
         setStoryPages(loaded);
-        // ③ 결제상태 정합(one-way door): 미리보기 async flow ON에선 완성 = 결제완료(완성을 결제 후로 미룸)이므로
-        // payment_status='paid'만 잠금해제. flag OFF에선 현행(완성책=해제) 유지 — OFF 플로우 회귀 방지.
+        // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
+        // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
+        // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
         setHasPaidDigital((data.payment_status as string) === 'paid'); /* [2026-07-08 결말노출 수정] 재열람도 결제 상태로만 판정 — 플래그 무관 */
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
@@ -880,8 +881,15 @@ const PreviewStory = () => {
 
     await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
     sessionStorage.setItem("hasPaid", "true");
-    // 결제 표시(payment_status=paid)는 row가 아직 in-progress일 때 매칭돼야 하므로 완성표시보다 먼저.
-    await markInProgressPaid();
+    // 결제 표시(payment_status=paid). flag OFF 레거시 경로는 dbCompleteStory가 결제보다 먼저 실행돼
+    // row가 이미 status='completed'일 수 있으므로, dbStoryId가 있으면 id 기준(setPaid, 상태 무관)으로
+    // 확정 표시하고, 없을 때만 in-progress 필터 기반 markInProgressPaid로 폴백.
+    const paidStoryId = sessionStorage.getItem("dbStoryId");
+    if (paidStoryId) {
+      await setPaid(paidStoryId);
+    } else {
+      await markInProgressPaid();
+    }
     // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
     // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
     if (isPreviewAsyncFlowEnabled()) {
