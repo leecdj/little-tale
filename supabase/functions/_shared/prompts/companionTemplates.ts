@@ -3,7 +3,7 @@
  * spec 2026-07-06 § ③ → [완전저작 spec 2026-07-07 §③] LLM 슬롯·Tier 렌더러 소멸, renderAuthoredTurn이 대체.
  */
 import { josa, kiToNikka } from "../koreanJosa.ts";
-import type { AuthoredOption, AuthoredSolution, ExploreNoun } from "./companionPalette.ts";
+import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach } from "./companionPalette.ts";
 import {
   qFragOf,
   resultOf,
@@ -24,6 +24,8 @@ import {
   helperIntroBubble,
   inviteFor,
   farewellSignalFor,
+  episodeFor,
+  epGoalIdx,
 } from "./companionPalette.ts";
 
 export type RenderedChoice = { display: string; value: string; id: string };
@@ -59,12 +61,14 @@ function resultBubble(state: AuthoredTurnInput["state"]): string {
   return `우리가 ${causal}, 이야기가 한 걸음 나아갔어!`;
 }
 
-const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun): RenderedChoice =>
+const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach): RenderedChoice =>
   ({ display: o.display, value: o.value, id: o.id });
 
 export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const { q, theme, seed, childName, heroName, state } = input;
   const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
+  const ep = episodeFor(theme, seed);            // [스토리 우선] 시드 = 한 편의 이야기
+  const bi = epGoalIdx(theme, seed, state.goalId); // 에피소드 A/B 분기
   const say: string[] = [q === 1 ? greetingFor(theme, seed) : resultBubble(state)];
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
@@ -86,19 +90,31 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     }
     case 2: {
+      if (ep) { // 낌새 → 접근 방식 선택 (정체 공개는 Q3에서)
+        say.push(ep.sense);
+        questionBubble = ep.senseQuestion;
+        pair = [toChoice(ep.approaches[0]), toChoice(ep.approaches[1])];
+        break;
+      }
       const { a, b } = explorePairFor(theme, seed);
       questionBubble = `어, 뭐지? ${josa(a.noun, "이네/네")}! ${b.noun}도 있어! 우리 어디로 먼저 뛰어갈까?`;
       pair = [toChoice(a), toChoice(b)];
       break;
     }
     case 3: {
-      say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
       const [A, B] = goalPairForSeed(theme, seed);
-      questionBubble = `{이름:호격}, 우리 ${qFragOf(A)}, ${qFragOf(B)}?`;
+      if (ep) { // 상황 공개 — 두 목표는 한 사건을 돕는 두 방식
+        say.push(ep.situation);
+        questionBubble = ep.goalQuestion;
+      } else {
+        say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
+        questionBubble = `{이름:호격}, 우리 ${qFragOf(A)}, ${qFragOf(B)}?`;
+      }
       pair = [toChoice(A), toChoice(B)];
       break;
     }
     case 4: {
+      if (ep) say[0] = ep.goalResults[bi]; // 목표 선택 결과 = 상황 문맥 포함 (부품 result 대체)
       say.push(helperIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
       const [A, B] = helperPairForSeed(theme, seed);
       questionBubble = `누구랑 같이 갈까? ${qFragOf(A)}, ${qFragOf(B)}?`;
@@ -108,27 +124,29 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 5:
     case 7: {
       const set = challengeSetV2For(theme, gi, q === 5 ? 0 : 1);
-      say.push(transitionFor(theme, q === 5 ? "S3" : "S4"));
       const intro = crisisIntroFor(set);
+      // 저작 위기 중계가 있으면 범용 이음새("한 걸음 한 걸음…")는 군더더기 — 이야기가 스스로 잇는다.
       if (intro) say.push(intro);
+      else say.push(transitionFor(theme, q === 5 ? "S3" : "S4"));
       questionBubble = set.crisisQuestion;
       pair = [toChoice(set.solutions[0]), toChoice(set.solutions[1])];
       break;
     }
     case 6:
-      verbTurn("advance", (a, b) => `자, 출발! ${a}, ${b}?`);
+      if (ep) say.push(ep.glimpses[bi]); // 목적지가 가까워지는 신호 (뜬금 "자, 출발!" 대체)
+      verbTurn("advance", (a, b) => `우리 어떻게 가 볼까? ${a}, ${b}?`);
       break;
     case 8:
       say.push(climaxLineFor(theme, gi));
       verbTurn("celebrate", (a, b) => `우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지? ${a}, ${b}?`);
       break;
     case 9:
-      say.push(transitionFor(theme, "S5"));
+      say.push(ep ? ep.echoes[bi] : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
       verbTurn("rest", (a, b) => `휴우, 신나게 모험했더니 조금 졸려… ${a}, ${b}?`);
       break;
     default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
       say.push(farewellSignalFor(theme));
-      say.push(farewellLineFor(theme, gi));
+      say.push(ep ? ep.farewells[bi] : farewellLineFor(theme, gi));
       questionBubble = "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];

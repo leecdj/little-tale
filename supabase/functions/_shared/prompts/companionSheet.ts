@@ -91,15 +91,36 @@ export function buildCompanionSheet(theme: string): string {
   }
   L.push("");
   L.push(poolSection(theme, "Q1 놀이 행동 (playActions)", "play"));
-  L.push("### Q2 발견 명사쌍 (explorePairs — 시드별)");
-  L.push("");
-  L.push("| id | noun(질문에 들어감) | display(카드) | value | result |");
-  L.push("|---|---|---|---|---|");
-  for (let i = 0; i < p.backgrounds.length; i++) {
-    const { a, b } = explorePairFor(theme, i);
-    for (const n of [a, b]) L.push(`| \`${n.id}\` | ${esc(n.noun)} | ${esc(n.display)} | ${esc(n.value)} | ${esc(n.result ?? `(폴백) ${resultOf(n)}`)} |`);
+  if (p.episodes?.length) {
+    L.push("### 시드 에피소드 (이야기의 뼈대 — A/B는 Q3 목표 선택 분기)");
+    L.push("");
+    for (let i = 0; i < p.episodes.length; i++) {
+      const ep = p.episodes[i];
+      const [gA, gB] = [p.goals[i % p.goals.length], p.goals[(i + 1) % p.goals.length]];
+      L.push(`#### 시드${i} (A=${gA.label} / B=${gB.label})`);
+      L.push("");
+      L.push(`- 낌새(Q2 버블): ${ep.sense}`);
+      L.push(`- 접근 질문(Q2): ${ep.senseQuestion}`);
+      for (const a of ep.approaches) L.push(`- 접근 카드: \`${a.display}\` → 결과: ${a.result}`);
+      L.push(`- 상황(Q3 버블): ${ep.situation}`);
+      L.push(`- 목표 질문(Q3): ${ep.goalQuestion}`);
+      L.push(`- 선택 결과(Q4 버블1): A "${ep.goalResults[0]}" / B "${ep.goalResults[1]}"`);
+      L.push(`- 다가옴(Q6 버블2): A "${ep.glimpses[0]}" / B "${ep.glimpses[1]}"`);
+      L.push(`- 여운(Q9 버블2): A "${ep.echoes[0]}" / B "${ep.echoes[1]}"`);
+      L.push(`- 되짚기(Q10 버블): A "${ep.farewells[0]}" / B "${ep.farewells[1]}"`);
+      L.push("");
+    }
+  } else {
+    L.push("### Q2 발견 명사쌍 (explorePairs — 시드별)");
+    L.push("");
+    L.push("| id | noun(질문에 들어감) | display(카드) | value | result |");
+    L.push("|---|---|---|---|---|");
+    for (let i = 0; i < p.backgrounds.length; i++) {
+      const { a, b } = explorePairFor(theme, i);
+      for (const n of [a, b]) L.push(`| \`${n.id}\` | ${esc(n.noun)} | ${esc(n.display)} | ${esc(n.value)} | ${esc(n.result ?? `(폴백) ${resultOf(n)}`)} |`);
+    }
+    L.push("");
   }
-  L.push("");
   L.push("### Q3 목표 (goals)");
   L.push("");
   L.push("| id | label | qFrag | display | value | result |");

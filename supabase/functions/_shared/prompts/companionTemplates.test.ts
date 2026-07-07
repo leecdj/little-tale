@@ -14,13 +14,33 @@ test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
   assert.match(t.choices[0].id, /^magic\.play\./);
 });
 
-test("authored Q2 — 직전 result + 발견 시퀀스(이네/네 조사)", async () => {
+test("authored Q2 — 낌새 버블 + 접근 방식 선택 (정체 공개 없음)", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "셋 둘 하나 점프로 출발하기" } });
-  assert.match(t.say[0], /폴짝/);
-  assert.match(t.questionBubble, /^어, 뭐지\? .+네! .+도 있어! 우리 어디로 먼저 뛰어갈까\?$/);
+  assert.match(t.say[0], /폴짝/);                             // 직전 출발 result
+  assert.match(t.say[1], /훌쩍훌쩍/);                          // 낌새 (소리만 — 정체는 Q3)
+  assert.ok(!t.say.join(" ").includes("요정"), "Q2에서 정체 공개 금지");
+  assert.equal(t.questionBubble, "소리 나는 쪽으로 어떻게 가 볼까?");
   assert.match(t.choices[0].id, /^magic\.explore\./);
+});
+
+test("authored Q3 — 접근 결과(발견) + 상황 공개 + 상황형 질문", async () => {
+  const { renderAuthoredTurn } = await import("./companionTemplates.ts");
+  const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
+  const t = renderAuthoredTurn({ ...base, q: 3, state: { lastOptionId: "magic.explore.0.a", lastChoice: "살금살금 다가가 보기" } });
+  assert.match(t.say[0], /요정이 울고 있어/);                  // 접근 result = 발견 순간
+  assert.match(t.say[1], /아기 별이 깜깜하게 꺼져/);            // 상황 = 두 목표를 잇는 사건
+  assert.match(t.questionBubble, /^민준아, 우리 요정을 도와주자!/);
+});
+
+test("authored 에피소드 B분기 — goal 선택에 따라 Q4·Q9·Q10 문장이 갈린다", async () => {
+  const { renderAuthoredTurn } = await import("./companionTemplates.ts");
+  const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
+  const q4b = renderAuthoredTurn({ ...base, q: 4, state: { goalId: "magic.goal.1", lastOptionId: "magic.goal.1", lastChoice: "우는 꼬마 요정을 웃게 하기" } });
+  assert.match(q4b.say[0], /요정부터 웃게/);                    // ep.goalResults[1]
+  const q9b = renderAuthoredTurn({ ...base, q: 9, state: { goalId: "magic.goal.1", lastOptionId: "magic.celebrate.0", lastChoice: "엉덩이 춤을 추기" } });
+  assert.match(q9b.say[1], /아기 별도 반짝 눈을 떴어/);         // ep.echoes[1] — B경로도 별이 닫힘 (수렴)
 });
 
 test("authored Q5 — 위기: result + transition + crisisIntro + 비명 질문", async () => {

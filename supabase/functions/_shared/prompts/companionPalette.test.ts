@@ -267,10 +267,17 @@ test("magic 테마 — 저작 완전성 루브릭", () => {
     }
   }
   assert.equal(p.farewellActions?.length, 2);
-  assert.equal(p.explorePairs?.length, 4);
-  for (const { a, b } of p.explorePairs!) for (const n of [a, b]) {
-    assert.ok(n.result!.length > 0);
-    assert.match(n.value, /기$/);
+  // [스토리 우선] 에피소드 4편 — 각 필드 저작 완결
+  assert.equal(p.episodes?.length, 4);
+  for (const ep of p.episodes!) {
+    assert.ok(ep.sense.length > 0 && ep.situation.length > 0);
+    assert.match(ep.senseQuestion, /\?$/);
+    assert.match(ep.goalQuestion, /\?$/);
+    for (const a of ep.approaches) { assert.match(a.value, /기$/); assert.ok(a.result.length > 0); }
+    for (const arr of [ep.goalResults, ep.glimpses, ep.echoes, ep.farewells]) {
+      assert.equal(arr.length, 2);
+      for (const t of arr) assert.ok(t.length > 0);
+    }
   }
   for (const g of p.goals) { assert.match(g.qFrag!, /까$/); assert.ok(g.result!.length > 0); }
   for (const h of p.helpers) { assert.match(h.qFrag!, /까$/); assert.ok(h.result!.length > 0); }

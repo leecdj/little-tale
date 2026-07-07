@@ -151,6 +151,20 @@ export type AuthoredSolution = { id: string; display: string; value: string; ite
 export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
 export type ExploreNoun = { id: string; noun: string; display: string; value: string; result?: string };
 export type ExplorePair = { a: ExploreNoun; b: ExploreNoun };
+/** [스토리 우선 저작 2026-07-07 편집장 승인] 시드 = 한 편의 이야기. 두 목표는 별개 퀘스트가 아니라
+ * 하나의 상황(situation)을 돕는 두 방식 — A/B 인덱스는 그 시드의 goal쌍 [goals[s], goals[s+1]] 순서. */
+export type SeedApproach = { id: string; display: string; value: string; result: string };
+export type SeedEpisode = {
+  sense: string;                       // Q2 버블2: 낌새 (정체 공개 전)
+  senseQuestion: string;               // Q2 질문 (접근 방식)
+  approaches: [SeedApproach, SeedApproach];
+  situation: string;                   // Q3 버블2: 상황 공개 (두 목표를 잇는 한 사건)
+  goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)
+  goalResults: [string, string];       // Q4 버블1 (선택한 도움 방식의 결과 — 상황 문맥 포함)
+  glimpses: [string, string];          // Q6 버블2 (목적지/마음이 가까워지는 신호)
+  echoes: [string, string];            // Q9 버블2 (상황 전체가 닫히는 여운)
+  farewells: [string, string];         // Q10 되짚기 버블
+};
 export type ThemePaletteV2 = {
   backgrounds: string[];
   goals: AuthoredOption[];
@@ -159,6 +173,7 @@ export type ThemePaletteV2 = {
   greetings?: string[];
   playActions?: AuthoredOption[];
   explorePairs?: ExplorePair[];
+  episodes?: SeedEpisode[];
   advanceActions?: AuthoredOption[];
   celebrateActions?: AuthoredOption[];
   restActions?: AuthoredOption[];
@@ -236,23 +251,95 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "magic.play.3", label: "빙글빙글", qFrag: "빙글빙글 돌면서 출발할까", display: "🌀 빙글빙글 돌며 출발!", value: "빙글빙글 돌면서 출발하기",
         result: "우리가 빙글빙글 도니까 어질어질 — 어? 저쪽에 뭔가 반짝여!" },
     ],
-    explorePairs: [
-      { a: { id: "magic.explore.0.a", noun: "깜깜하게 꺼진 아기 별", display: "⭐ 꺼진 아기 별한테 가 보자!", value: "꺼진 아기 별한테 뛰어가기",
-             result: "우리가 아기 별한테 뛰어가니까, 아기 별이 힘없이 깜빡… 우리를 보고 있어!" },
-        b: { id: "magic.explore.0.b", noun: "훌쩍훌쩍 우는 꼬마 요정", display: "🧚 우는 요정한테 가 보자!", value: "우는 꼬마 요정한테 뛰어가기",
-             result: "우리가 요정한테 뛰어가니까, 요정이 눈물을 뚝뚝 흘리며 우리를 올려다봤어!" } },
-      { a: { id: "magic.explore.1.a", noun: "훌쩍훌쩍 우는 꼬마 요정", display: "🧚 우는 요정한테 가 보자!", value: "우는 꼬마 요정한테 뛰어가기",
-             result: "우리가 요정한테 뛰어가니까, 요정이 눈물을 뚝뚝 흘리며 우리를 올려다봤어!" },
-        b: { id: "magic.explore.1.b", noun: "꾸벅꾸벅 잠든 소원 꽃", display: "🌸 잠든 소원 꽃한테 가 보자!", value: "잠든 소원 꽃한테 뛰어가기",
-             result: "우리가 소원 꽃한테 뛰어가니까, 꽃잎이 새근새근… 깊이 잠들어 있었어!" } },
-      { a: { id: "magic.explore.2.a", noun: "꾸벅꾸벅 잠든 소원 꽃", display: "🌸 잠든 소원 꽃한테 가 보자!", value: "잠든 소원 꽃한테 뛰어가기",
-             result: "우리가 소원 꽃한테 뛰어가니까, 꽃잎이 새근새근… 깊이 잠들어 있었어!" },
-        b: { id: "magic.explore.2.b", noun: "꽁꽁 잠긴 반짝 문", display: "🚪 잠긴 반짝 문한테 가 보자!", value: "꽁꽁 잠긴 반짝 문한테 뛰어가기",
-             result: "우리가 문한테 뛰어가니까, 문이 덜컹덜컹! 열리고 싶은가 봐!" } },
-      { a: { id: "magic.explore.3.a", noun: "꽁꽁 잠긴 반짝 문", display: "🚪 잠긴 반짝 문한테 가 보자!", value: "꽁꽁 잠긴 반짝 문한테 뛰어가기",
-             result: "우리가 문한테 뛰어가니까, 문이 덜컹덜컹! 열리고 싶은가 봐!" },
-        b: { id: "magic.explore.3.b", noun: "깜깜하게 꺼진 아기 별", display: "⭐ 꺼진 아기 별한테 가 보자!", value: "꺼진 아기 별한테 뛰어가기",
-             result: "우리가 아기 별한테 뛰어가니까, 아기 별이 힘없이 깜빡… 우리를 보고 있어!" } },
+    episodes: [
+      { // 시드0 — "꺼진 아기 별" (요정의 별이 꺼졌다)
+        sense: "그런데… 쉿. 어디서 훌쩍훌쩍 소리가 나. 누가 울고 있나 봐.",
+        senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
+        approaches: [
+          { id: "magic.explore.0.a", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
+            result: "살금살금… 다가가 보니 — 아! 꼬마 요정이 울고 있어!" },
+          { id: "magic.explore.0.b", display: "📣 누구야~? 하고 불러 보자!", value: "누구야 하고 크게 불러 보기",
+            result: "누구야~? 하고 부르니까, 풀숲에서 꼬마 요정이 훌쩍이며 고개를 내밀었어!" } ],
+        situation: "\"내 아기 별이 깜깜하게 꺼져 버렸어…\" 요정이 훌쩍이며 하늘 끝을 가리켰어.",
+        goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 꺼진 아기 별을 켜 주러 갈까, 먼저 우는 요정부터 웃게 해 줄까?",
+        goalResults: [
+          "좋아, 아기 별을 켜 주러 가자! 요정이 눈물을 닦고 길을 가리켰어.",
+          "좋아, 요정부터 웃게 해 주자! 요정 손을 꼭 잡고 함께 걷기로 했어." ],
+        glimpses: [
+          "저기 봐, 하늘 끝에 꺼진 아기 별이 보여! 거의 다 왔어!",
+          "요정 얼굴이 조금씩 밝아지고 있어! 조금만 더 힘내자!" ],
+        echoes: [
+          "저 멀리서 요정도 폴짝폴짝 손을 흔들어. 하늘이 온통 반짝반짝해.",
+          "요정이 까르르 웃으니까 — 저 하늘 아기 별도 반짝 눈을 떴어!" ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 아기 별도, 요정도 다시 웃게 됐어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 요정도, 아기 별도 다시 반짝이게 됐어." ] },
+      { // 시드1 — "잠든 소원 꽃" (꽃이 잠들어 요정이 슬프다)
+        sense: "킁킁… 달콤한 꽃향기가 나. 그런데 어쩐지 향기가 힘이 없어.",
+        senseQuestion: "향기 나는 쪽으로 어떻게 가 볼까?",
+        approaches: [
+          { id: "magic.explore.1.a", display: "🐾 발끝으로 콩콩 가 보자!", value: "발끝으로 콩콩 가 보기",
+            result: "콩콩… 가 보니 — 아! 꼬마 요정이 훌쩍이며 앉아 있어!" },
+          { id: "magic.explore.1.b", display: "🦋 나비처럼 팔랑팔랑 가 보자!", value: "나비처럼 팔랑팔랑 가 보기",
+            result: "팔랑팔랑~ 가 보니 — 아! 꼬마 요정이 훌쩍이며 앉아 있어!" } ],
+        situation: "\"소원 꽃이 잠들어서 소원을 빌 수가 없어…\" 요정이 저기 꽃밭 끝, 잠든 소원 꽃을 가리켰어.",
+        goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 먼저 우는 요정을 웃게 해 줄까, 잠든 소원 꽃을 깨우러 갈까?",
+        goalResults: [
+          "좋아, 요정부터 웃게 해 주자! 요정 손을 꼭 잡고 함께 걷기로 했어.",
+          "좋아, 소원 꽃을 깨우러 가자! 요정이 눈물을 닦고 꽃길을 가리켰어." ],
+        glimpses: [
+          "요정 얼굴이 조금씩 밝아지고 있어! 조금만 더 힘내자!",
+          "저기 꽃밭 끝, 잠든 소원 꽃이 보여! 거의 다 왔어!" ],
+        echoes: [
+          "요정이 까르르 웃으니까 — 잠들었던 소원 꽃도 활짝 눈을 떴어!",
+          "활짝 핀 꽃을 보고 요정도 방긋 웃었어. 달콤한 향기가 솔솔~" ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 요정도, 소원 꽃도 활짝 웃게 됐어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 소원 꽃도, 요정도 다시 웃게 됐어." ] },
+      { // 시드2 — "잠긴 반짝 문" (문이 잠겨 해님 빛이 못 들어와 꽃이 잠들었다)
+        sense: "덜컹덜컹! 어디서 문 흔들리는 소리가 나.",
+        senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
+        approaches: [
+          { id: "magic.explore.2.a", display: "🏃 다다다 뛰어가 보자!", value: "다다다 뛰어가 보기",
+            result: "다다다! 뛰어가 보니 — 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" },
+          { id: "magic.explore.2.b", display: "🤫 살금살금 가 보자!", value: "살금살금 가 보기",
+            result: "살금살금… 가 보니 — 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" } ],
+        situation: "문이 잠겨서 해님 빛이 못 들어온대. 그래서 문 앞 소원 꽃이 깜깜한 채 잠들어 버렸어…",
+        goalQuestion: "{이름:호격}, 우리 도와주자! 잠든 소원 꽃을 깨우러 갈까, 꽁꽁 잠긴 문을 열어 줄까?",
+        goalResults: [
+          "좋아, 소원 꽃을 깨우러 가자! 꽃이 있는 쪽으로 함께 출발!",
+          "좋아, 문을 열어 주러 가자! 반짝 문 쪽으로 함께 출발!" ],
+        glimpses: [
+          "저기, 잠든 소원 꽃이 점점 가까워져! 거의 다 왔어!",
+          "저기, 반짝 문이 점점 가까워져! 거의 다 왔어!" ],
+        echoes: [
+          "꽃이 활짝 피며 반짝 가루를 뿜으니까 — 철컥! 잠겼던 문도 스르르 열렸어!",
+          "열린 문으로 해님 빛이 쏟아지니까 — 잠들었던 소원 꽃도 활짝 깨어났어!" ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 소원 꽃도 피고, 반짝 문도 열렸어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 반짝 문도 열리고, 소원 꽃도 깨어났어." ] },
+      { // 시드3 — "집 잃은 아기 별" (별이 문 밖에 갇혀 꺼져 간다)
+        sense: "바들바들… 저기 작은 빛이 떨고 있어. 무슨 일이지?",
+        senseQuestion: "떨리는 빛 쪽으로 어떻게 가 볼까?",
+        approaches: [
+          { id: "magic.explore.3.a", display: "🏃 후다닥 달려가 보자!", value: "후다닥 달려가 보기",
+            result: "후다닥! 달려가 보니 — 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" },
+          { id: "magic.explore.3.b", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
+            result: "살금살금… 다가가 보니 — 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" } ],
+        situation: "\"집 문이 잠겨서 못 들어가…\" 아기 별이 깜빡깜빡, 점점 빛을 잃어 가고 있어!",
+        goalQuestion: "{이름:호격}, 우리 아기 별을 도와주자! 잠긴 문을 열어 줄까, 먼저 꺼진 아기 별을 켜 줄까?",
+        goalResults: [
+          "좋아, 문을 열어 주자! 아기 별을 폭 안고, 문이 있는 언덕으로 출발!",
+          "좋아, 먼저 아기 별을 켜 주자! 품에 꼭 안고 힘을 나눠 주며 걸었어." ],
+        glimpses: [
+          "저기 언덕 위, 반짝 문이 보여! 거의 다 왔어!",
+          "품속 아기 별이 조금씩 따뜻해지고 있어! 조금만 더!" ],
+        echoes: [
+          "문이 활짝 열리자 아기 별이 반짝! 신나서 집으로 폴짝 들어갔어.",
+          "환하게 켜진 아기 별이 문에 다가가니까 — 철컥! 문도 스르르 열렸어." ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 아기 별이 집으로 돌아갔어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 아기 별이 다시 반짝이게 됐어." ] },
     ],
     goals: [
       { id: "magic.goal.0", label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
@@ -626,6 +713,21 @@ export function inviteFor(theme: string): { bubble: string; question: string } {
   };
 }
 
+/** [스토리 우선] 시드 에피소드 — 저작된 테마만 (미저작 → undefined → 렌더러가 부품 폴백). */
+export function episodeFor(theme: string, seed: number): SeedEpisode | undefined {
+  const eps = paletteV2For(theme).episodes;
+  if (!eps?.length) return undefined;
+  const n = eps.length;
+  return eps[((Math.trunc(seed) % n) + n) % n];
+}
+
+/** 선택된 goal이 이 시드 goal쌍의 A(0)인지 B(1)인지 — 에피소드 분기 인덱스. */
+export function epGoalIdx(theme: string, seed: number, goalId: string | undefined): 0 | 1 {
+  if (!goalId) return 0;
+  const [A] = rotatedPairV2(paletteV2For(theme).goals, seed);
+  return goalId === A.id ? 0 : 1;
+}
+
 /** [Q10 브릿지] 작별 신호 버블 — 미저작 테마는 중립 폴백. */
 export function farewellSignalFor(theme: string): string {
   return paletteV2For(theme).farewellSignal ??
@@ -647,7 +749,7 @@ export function helperIntroBubble(theme: string, seed: number): string {
 }
 
 /** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */
-export function optionById(id: string): AuthoredOption | AuthoredSolution | ExploreNoun | undefined {
+export function optionById(id: string): AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | undefined {
   const pool = /^([a-z]+)\.(play|advance|celebrate|rest|farewell)\.(\d)$/.exec(id);
   if (pool) {
     const [, theme, kind, i] = pool;
@@ -658,6 +760,8 @@ export function optionById(id: string): AuthoredOption | AuthoredSolution | Expl
   if (explore) {
     const [, theme, s, which] = explore;
     if (!(theme in PALETTES_V2)) return undefined;
+    const ep = episodeFor(theme, Number(s));
+    if (ep) return ep.approaches[which === "a" ? 0 : 1];
     const pair = explorePairFor(theme, Number(s));
     return which === "a" ? pair.a : pair.b;
   }
