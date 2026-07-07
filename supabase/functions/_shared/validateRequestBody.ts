@@ -81,6 +81,8 @@ export const chatSummaryTitlesBodySchema = z
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
     /** [변주시드] 0-3 — mustInclude 배경 결정의 백업 (1차는 Q1 역파생). */
     variationSeed: z.number().int().min(0).max(3).optional(),
+    /** [북 연동 2026-07-08] 아이(작가) 이름 — {이름} 슬롯 서버 치환용. raw 캐스팅에서 정식 편입. */
+    childName: z.string().max(100).optional(),
   })
   .strip();
 
@@ -92,6 +94,8 @@ export const generateStoryPagesBodySchema = z
     finalTitle: zStr.optional(),
     allAnswers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).optional(),
     storyLevel: z.enum(["sprout", "strong"]).default("sprout"),
+    /** [북 연동 2026-07-08] 아이(작가) 이름 — {이름} 슬롯 서버 치환용. raw 캐스팅에서 정식 편입. */
+    childName: z.string().max(100).optional(),
     outline20: z.array(z.record(z.string(), z.unknown())).max(REQUEST_MAX_ARRAY).optional(),
     factPack: z.record(z.string(), z.unknown()).optional(),
     storyBible: z.unknown().optional(),

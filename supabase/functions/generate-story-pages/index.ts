@@ -81,6 +81,7 @@ serve(async (req) => {
       finalTitle,
       allAnswers,
       storyLevel,
+      childName,
       outline20,
       factPack,
       storyBible,
@@ -90,9 +91,6 @@ serve(async (req) => {
       priorPages,
     } = parsedBody.data;
 
-    const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
-      ? (raw as Record<string, unknown>).childName as string
-      : undefined;
     console.log("childName present:", !!childName);
 
     // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)

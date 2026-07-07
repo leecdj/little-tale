@@ -1684,6 +1684,7 @@ const StoryStudio = () => {
                     character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
                     theme: storyTheme, bookLanguage: storyLanguage || 'ko',
                     storyLevel: storyLevel || 'sprout',
+                    childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
                     factPack, outline20, storyBible,
                   }));
                   sessionStorage.setItem('storyCreationData', JSON.stringify({

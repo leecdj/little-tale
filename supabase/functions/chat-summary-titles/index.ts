@@ -52,10 +52,7 @@ serve(async (req) => {
       return responseFromZodError(parsedBody.error);
     }
 
-    const { theme, bookLanguage, character, allAnswers, storyLevel, variationSeed } = parsedBody.data;
-    const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
-      ? (raw as Record<string, unknown>).childName as string
-      : undefined;
+    const { theme, bookLanguage, character, allAnswers, storyLevel, variationSeed, childName } = parsedBody.data;
     console.log("childName present:", !!childName);
 
     console.log("=== Enhanced Summary Generator v4.1 ===");
