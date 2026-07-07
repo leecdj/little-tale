@@ -63,6 +63,13 @@
     --paper: 40 50% 98%;
     --ink: 28 30% 22%;
 
+    /* Story Preview — hardcover binding + warm stage (PreviewStory only) */
+    --hardcover: 14 42% 34%;
+    --hardcover-hi: 16 48% 44%;
+    --gold: 38 62% 66%;
+    --stage-top: 38 55% 92%;
+    --stage-bottom: 24 34% 74%;
+
     /* Modern shadows */
     --shadow-soft: 0 1px 3px 0 hsl(220 15% 20% / 0.04), 0 1px 2px -1px hsl(220 15% 20% / 0.03);
     --shadow-medium: 0 4px 6px -1px hsl(220 15% 20% / 0.06), 0 2px 4px -2px hsl(220 15% 20% / 0.04);
@@ -132,6 +139,30 @@
   }
   .animate-confetti-fall { animation: confetti-fall 2.4s ease-out forwards; }
 
+  @keyframes sheen {
+    0% { background-position: 120% 0; }
+    100% { background-position: -40% 0; }
+  }
+  .animate-sheen {
+    background-size: 200% 100%;
+    animation: sheen 2.6s ease-in-out infinite;
+  }
+  .reading-ribbon-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      105deg,
+      transparent 35%,
+      hsl(0 0% 100% / 0.45) 50%,
+      transparent 65%
+    );
+    background-size: 200% 100%;
+    animation: sheen 2.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
   .book-nook-bg {
     background:
@@ -188,7 +219,9 @@
     .animate-marquee,
     .animate-float,
     .animate-bounce-gentle,
-    .animate-wiggle {
+    .animate-wiggle,
+    .animate-sheen,
+    .reading-ribbon-fill::after {
       animation: none !important;
     }
   }

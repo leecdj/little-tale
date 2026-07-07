@@ -1,12 +1,11 @@
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Printer, Edit, ChevronLeft, ChevronRight, Save, Download, ShoppingBag, CheckCircle2, Plus, Lock, BookOpen, RefreshCw, FileText } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
-import { useState, useEffect, useRef, useCallback, forwardRef } from "react";
+import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import HTMLFlipBook from "react-pageflip";
 import {
@@ -41,13 +40,29 @@ import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims } from "@/lib/flipbookDims";
 import type { Json } from "@/integrations/supabase/types";
+import { cn } from "@/lib/utils";
+
+const PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
+
+/** flip 인덱스 → 스토리 페이지 번호 (표지=0, 본문 1..N) */
+function flipIndexToStoryPage(flipIndex: number, totalFlipPages: number): number {
+  if (flipIndex <= 0) return 0;
+  if (flipIndex >= totalFlipPages - 1) return STORYBOOK_PAGE_COUNT;
+  return Math.ceil(flipIndex / 2);
+}
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
 const PAGE_SHELL =
   "h-full relative overflow-hidden rounded-lg border border-black/[0.06] " +
-  "bg-gradient-to-br from-amber-50 via-white to-amber-50 " +
+  "bg-gradient-to-br from-paper via-white to-paper " +
   "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
+
+const PAGE_SHELL_LEFT =
+  PAGE_SHELL + " shadow-[inset_-18px_0_24px_-14px_rgba(0,0,0,0.4)]";
+
+const PAGE_SHELL_RIGHT =
+  PAGE_SHELL + " shadow-[inset_18px_0_24px_-14px_rgba(0,0,0,0.4)]";
 
 /** 왼쪽 페이지 — 1:1 삽화가 정사각 페이지를 꽉 채움 (object-cover) */
 const ImagePage = forwardRef<HTMLDivElement, {
@@ -56,15 +71,20 @@ const ImagePage = forwardRef<HTMLDivElement, {
   onRetry?: () => void;
 }>(({ page, isLocked, onRetry }, ref) => (
   <div ref={ref} className="book-page h-full">
-    <div className={`${PAGE_SHELL} flex items-center justify-center overflow-hidden`}>
+    <div className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent pointer-events-none" />
-      {/* 페이지를 꽉 채움 — 1:1 이미지를 정사각 페이지로 object-cover */}
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
           <div className="flex flex-col items-center justify-center gap-2.5 text-muted-foreground/70 px-4 text-center">
-            <Lock className="w-9 h-9" aria-hidden />
-            <p className="text-sm font-serif leading-snug">이 장면도 그림으로<br />완성돼요</p>
-            <p className="text-[11px] font-serif text-muted-foreground/50">전체 {STORYBOOK_PAGE_COUNT}장</p>
+            <div className="w-14 h-14 rounded-full bg-white/80 shadow-md grid place-items-center">
+              <Lock className="w-7 h-7" aria-hidden />
+            </div>
+            <p className="text-sm font-serif leading-snug break-keep">
+              이 장면도 곧 예쁜 그림이 돼요
+            </p>
+            <p className="text-[11px] font-serif text-muted-foreground/50">
+              전체 {STORYBOOK_PAGE_COUNT}장 중 {page.number}장째
+            </p>
           </div>
         ) : page.isGeneratingImage ? (
           <div className="relative w-full h-full">
@@ -112,37 +132,71 @@ ImagePage.displayName = "ImagePage";
  */
 const TextPage = forwardRef<HTMLDivElement, {
   page: { number: number; content: string };
-  totalPages: number;
   isLocked?: boolean;
-}>(({ page, totalPages, isLocked }, ref) => (
+  isReadAloudHighlight?: boolean;
+  childName?: string;
+  onPayClick?: () => void;
+}>(({ page, isLocked, isReadAloudHighlight, childName, onPayClick }, ref) => {
+  const firstChar = page.content.trim().charAt(0) || "";
+  const restContent = page.content.trim().slice(firstChar.length);
+
+  return (
   <div ref={ref} className="book-page h-full">
-    <div className={`${PAGE_SHELL} flex flex-col`}>
+    <div className={`${PAGE_SHELL_RIGHT} flex flex-col`}>
       <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-gradient-to-l from-amber-200/35 to-transparent pointer-events-none" />
-      <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto">
+      <div
+        className={cn(
+          "absolute bottom-0 right-0 w-11 h-11 pointer-events-none",
+          "bg-[linear-gradient(315deg,hsl(40_26%_88%)_46%,transparent_47%)]",
+          "shadow-[-3px_-3px_8px_rgba(0,0,0,0.1)]",
+        )}
+      />
+      <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto relative">
         {isLocked ? (
-          <div className="flex flex-col items-center gap-3 text-center">
-            <Lock className="w-8 h-8 text-muted-foreground/60" />
-            <p className="text-base sm:text-lg font-serif text-foreground/70 break-keep">
-              뒷이야기가 궁금하죠?
+          <div className="flex flex-col items-center gap-4 text-center max-w-sm mx-auto">
+            <h3 className="font-serif text-lg sm:text-xl text-ink break-keep leading-snug">
+              {childName || "우리 아이"}의 이야기, 끝까지 읽어줄까요?
+            </h3>
+            <p className="text-sm text-muted-foreground break-keep leading-relaxed">
+              지금 {FREE_PREVIEW_PAGES}장을 미리 읽었어요. 나머지 {STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES}장을 열면 그림과 읽어주기까지 모두 완성돼요.
             </p>
-            <p className="text-sm text-muted-foreground break-keep">
-              결제하면 나머지 이야기와 그림, 읽어주기까지 모두 열려요
+            <ul className="text-left text-sm space-y-1.5 w-full text-foreground/85">
+              <li>✓ {STORYBOOK_PAGE_COUNT}장 완결 이야기와 삽화 전부</li>
+              <li>✓ 5가지 목소리로 읽어주기</li>
+              <li>✓ 내 책장에 저장 · 언제든 다시 읽기</li>
+            </ul>
+            <Button
+              variant="hero"
+              className="w-full h-12 rounded-full touch-target-lg"
+              onClick={onPayClick}
+            >
+              끝까지 읽어주기 · {PRICE_LABEL}
+            </Button>
+            <p className="text-[10.5px] font-semibold text-muted-foreground">
+              한 번 결제로 평생 소장
             </p>
           </div>
         ) : (
-          <p className="text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep">
-            {page.content}
+          <p
+            className={cn(
+              "text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep transition-colors duration-300",
+              isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
+            )}
+          >
+            {firstChar && <span className="drop-cap">{firstChar}</span>}
+            {restContent}
           </p>
         )}
       </div>
       <div className="flex-shrink-0 text-center pb-4">
         <span className="text-[11px] sm:text-xs text-muted-foreground/55 font-serif tracking-wide">
-          {page.number} / {totalPages}
+          {page.number} / {STORYBOOK_PAGE_COUNT}
         </span>
       </div>
     </div>
   </div>
-));
+  );
+});
 TextPage.displayName = "TextPage";
 
 /**
@@ -256,17 +310,19 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
             </div>
           </>
         ) : (
-          <>
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent rounded-lg pointer-events-none" />
-            <div className="relative text-center space-y-5 sm:space-y-7 px-2">
-              <div className="text-5xl sm:text-6xl">📖</div>
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-bold text-foreground font-serif leading-snug break-keep">
+          <div
+            className="relative h-full w-full grid place-items-center text-center p-8
+              bg-[linear-gradient(160deg,hsl(var(--primary)/.18),hsl(var(--sky)/.2)_55%,hsl(var(--peach)/.2))]"
+          >
+            <div>
+              <div className="w-11 h-0.5 bg-gold mx-auto mb-5" />
+              <h2 className="font-serif text-2xl sm:text-3xl leading-[1.25] text-ink break-keep">
                 {title}
               </h2>
-              <div className="w-20 h-0.5 bg-primary/35 mx-auto" />
-              <p className="text-base sm:text-lg text-muted-foreground font-serif">{author} 작가</p>
+              <div className="w-11 h-0.5 bg-gold mx-auto my-5" />
+              <p className="font-serif text-sm text-muted-foreground">{author} 작가</p>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>
@@ -274,18 +330,39 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
 );
 CoverPage.displayName = "CoverPage";
 
-// Back cover
-const BackCover = forwardRef<HTMLDivElement, { title: string }>(
-  ({ title }, ref) => (
+// Back cover — 시각 축하만 (CTA는 완성 섹션)
+const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
+  ({ title, author }, ref) => (
     <div ref={ref} className="book-page h-full" data-density="hard">
       <div
-        className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-mint/20 via-sky/20 to-lilac/20 p-6 sm:p-10 rounded-lg border border-black/[0.06]
-        shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)]"
+        className="h-full grid place-items-center rounded-lg overflow-hidden text-center text-white relative
+          bg-gradient-to-br from-primary to-peach
+          shadow-[0_16px_40px_hsl(var(--primary)/.34)]"
       >
-        <div className="text-center space-y-5">
-          <div className="text-4xl sm:text-5xl">✨</div>
-          <h3 className="text-lg sm:text-xl font-bold text-foreground font-serif break-keep">{title}</h3>
-          <p className="text-sm text-muted-foreground font-serif">— 끝 —</p>
+        <span
+          className="absolute top-[18%] left-[22%] w-2 h-2 bg-white/70 animate-twinkle"
+          style={{ clipPath: "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)" }}
+          aria-hidden
+        />
+        <span
+          className="absolute top-[28%] right-[20%] w-1.5 h-1.5 bg-white/60 animate-twinkle [animation-delay:0.6s]"
+          style={{ clipPath: "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)" }}
+          aria-hidden
+        />
+        <span
+          className="absolute bottom-[32%] left-[30%] w-1.5 h-1.5 bg-white/50 animate-twinkle [animation-delay:1.2s]"
+          style={{ clipPath: "polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)" }}
+          aria-hidden
+        />
+        <div className="relative px-6">
+          <div className="w-[72px] h-[72px] mx-auto mb-4 rounded-full bg-white/20 grid place-items-center text-4xl animate-bob">
+            🎉
+          </div>
+          <p className="font-serif text-2xl mb-1.5">다 읽었어요!</p>
+          <p className="text-sm font-semibold opacity-95 break-keep leading-relaxed">
+            {author}의 첫 동화책이 완성됐어요.
+          </p>
+          <p className="text-xs opacity-80 mt-3 font-serif">{title}</p>
         </div>
       </div>
     </div>
@@ -320,6 +397,8 @@ const PreviewStory = () => {
   const [currentPage, setCurrentPage] = useState(0);
   // 읽어주기: 페르소나(연속재생·페이지 인덱스는 ReadAloudPlayer가 내부 관리, onPageChange로 책장 넘김)
   const [persona, setPersona] = useState<Persona>("grandma");
+  const [readAloudPlaying, setReadAloudPlaying] = useState(false);
+  const [readAloudPageNumber, setReadAloudPageNumber] = useState<number | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
@@ -990,8 +1069,37 @@ const PreviewStory = () => {
   const bookWidth = flipDims.pageW;
   const bookHeight = flipDims.pageH;
 
+  const lastFreeFlipPage = FREE_PREVIEW_PAGES * 2;
+  const showLockOnNext = !hasPaidDigital && currentPage === lastFreeFlipPage;
+  const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages);
+  const ribbonPct =
+    readStoryPage > 0
+      ? (Math.min(readStoryPage, STORYBOOK_PAGE_COUNT) / STORYBOOK_PAGE_COUNT) * 100
+      : 0;
+  const lockZonePct = (FREE_PREVIEW_PAGES / STORYBOOK_PAGE_COUNT) * 100;
+  const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
+
+  const readAloudPages = useMemo(
+    () =>
+      (hasPaidDigital ? storyPages : storyPages.slice(0, FREE_PREVIEW_PAGES)).map((p) => ({
+        number: p.number,
+        content: p.content,
+      })),
+    [storyPages, hasPaidDigital],
+  );
+
+  const handleGoToNext = () => {
+    if (!hasPaidDigital && currentPage === lastFreeFlipPage) {
+      setShowPayModal(true);
+      return;
+    }
+    goToNext();
+  };
+
+  const gateChildName = characterName || authorName;
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen relative bg-background">
       {/* Header — simplified */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
@@ -1007,24 +1115,62 @@ const PreviewStory = () => {
         </div>
       </header>
 
-      {/* Story Preview — 책 펼침 최대 1200px (= 양면 합 95vw 이하) */}
-      <main className="w-full max-w-[min(100%,1280px)] mx-auto px-[2.5vw] sm:px-4 py-6 sm:py-10">
-          {/* Title */}
+      {/* Story Preview — 웜 무대 */}
+      <main className="relative w-full max-w-[min(100%,1280px)] mx-auto">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[340px]
+            bg-[radial-gradient(520px_300px_at_50%_-40px,hsl(45_90%_90%/.85),transparent)]"
+          aria-hidden
+        />
+        <div
+          className="relative px-[2.5vw] sm:px-4 py-6 sm:py-10
+            bg-[radial-gradient(120%_90%_at_50%_8%,hsl(var(--stage-top)),hsl(28_40%_82%)_62%,hsl(var(--stage-bottom)))]"
+        >
           <div className="text-center mb-6 sm:mb-8">
             <p className="text-sm sm:text-base text-muted-foreground font-serif">
               {authorName} 작가의 이야기
             </p>
           </div>
 
-          {/* FlipBook */}
           <div className="flex flex-col items-center w-full">
             <div
-              className="relative mx-auto rounded-xl"
+              className="relative mx-auto"
               style={{
+                width: isMobile ? bookWidth + 8 : bookWidth * 2 + 8,
                 maxWidth: "min(95vw, 1200px)",
-                filter: "drop-shadow(0 22px 40px rgba(0,0,0,0.18)) drop-shadow(0 8px 16px rgba(0,0,0,0.08))",
               }}
             >
+              {/* 하드커버 보드 */}
+              {storyPages.length > 0 && (
+                <>
+                  <div
+                    className="absolute -inset-x-4 -top-3.5 -bottom-5 rounded-2xl
+                      bg-gradient-to-br from-hardcover-hi to-hardcover
+                      shadow-[0_26px_54px_rgba(40,20,10,.4),inset_0_1px_0_rgba(255,255,255,.14)]"
+                    aria-hidden
+                  />
+                  <div
+                    className="absolute -inset-x-2 -top-1.5 -bottom-2.5 rounded-xl border-[1.5px] border-gold/50"
+                    aria-hidden
+                  />
+                  <div
+                    className="absolute -left-1.5 inset-y-1.5 w-1.5 rounded-l
+                      bg-[repeating-linear-gradient(180deg,hsl(40_30%_90%)_0_2px,hsl(40_22%_82%)_2px_4px)]"
+                    aria-hidden
+                  />
+                  <div
+                    className="absolute -right-1.5 inset-y-1.5 w-1.5 rounded-r
+                      bg-[repeating-linear-gradient(180deg,hsl(40_30%_90%)_0_2px,hsl(40_22%_82%)_2px_4px)]"
+                    aria-hidden
+                  />
+                </>
+              )}
+              <div
+                className="relative rounded-xl"
+                style={{
+                  filter: "drop-shadow(0 22px 40px rgba(0,0,0,0.18)) drop-shadow(0 8px 16px rgba(0,0,0,0.08))",
+                }}
+              >
               {/* 미리보기 async split: 첫 페이지 준비 전엔 요정 대기 화면 */}
               {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
                 <FairyWaiting childName={authorName} phase={previewTextGen === "background" ? "background" : previewTextGen === "error" ? "error" : "foreground"} />
@@ -1071,77 +1217,186 @@ const PreviewStory = () => {
                     <TextPage
                       key={`txt-${page.number}`}
                       page={page}
-                      totalPages={storyPages.length}
-                      /* 텍스트 잠금은 미리보기 async split(flag ON)에서만 — OFF는 글 전부 무료(현행 유지) */
                       isLocked={isPreviewAsyncFlowEnabled() && isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
+                      isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
+                      childName={gateChildName}
+                      onPayClick={() => setShowPayModal(true)}
                     />,
                   ])}
 
-                  {/* Back Cover */}
-                  <BackCover title={storyTitle} />
+                  <BackCover title={storyTitle} author={authorName} />
                 </HTMLFlipBook>
               )}
+              </div>
             </div>
 
-            {/* Navigation Controls */}
-            <div className="flex items-center gap-4 mt-6">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={goToPrev}
-                disabled={currentPage === 0}
-                className="h-10 w-10 rounded-full"
+            {/* 리딩 리본 + 읽기 컨트롤 클러스터 */}
+            {storyPages.length > 0 && (
+              <div
+                className={cn(
+                  "w-full max-w-lg mx-auto mt-6 space-y-3.5",
+                  isMobile && "fixed bottom-0 inset-x-0 z-20 px-4 pb-safe bg-card/95 backdrop-blur-xl border-t border-border/50 pt-3 safe-bottom",
+                )}
               >
-                <ChevronLeft className="w-5 h-5" />
-              </Button>
-              <p className="text-sm text-muted-foreground font-serif min-w-[100px] text-center">
-                {currentPage === 0
-                  ? "표지"
-                  : currentPage >= totalBookPages - 1
-                  ? "뒷표지"
-                  : `${Math.ceil(currentPage / 2)} / ${storyPages.length} 페이지`}
-              </p>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={goToNext}
-                disabled={currentPage >= totalBookPages - 1}
-                className="h-10 w-10 rounded-full"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </Button>
-            </div>
+                {/* 리딩 리본 */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-3.5">
+                    <button
+                      type="button"
+                      className="relative h-2.5 flex-1 rounded-full bg-white/28 shadow-[inset_0_1px_3px_rgba(0,0,0,.18)] overflow-hidden text-left"
+                      onClick={() => !hasPaidDigital && setShowPayModal(true)}
+                      aria-label={!hasPaidDigital ? "나머지 페이지 열기" : "읽기 진행"}
+                    >
+                      <div
+                        className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach reading-ribbon-fill shadow-[inset_0_1px_0_rgba(255,255,255,.5)]"
+                        style={{ width: `${ribbonPct}%` }}
+                      />
+                      {!hasPaidDigital && (
+                        <>
+                          <div
+                            className="absolute inset-y-0 rounded-r-full flex items-center justify-end pr-2.5
+                              bg-[repeating-linear-gradient(45deg,rgba(0,0,0,.12)_0_5px,rgba(0,0,0,.03)_5px_10px)]"
+                            style={{ left: `${lockZonePct}%`, right: 0 }}
+                          >
+                            <span className="text-[8.5px] font-bold text-ink/70 whitespace-nowrap">
+                              🔒 {lockedPageCount}장 더
+                            </span>
+                          </div>
+                          <div
+                            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white shadow-md grid place-items-center text-[9px]"
+                            style={{ left: `${lockZonePct}%` }}
+                            aria-hidden
+                          >
+                            🔒
+                          </div>
+                        </>
+                      )}
+                    </button>
+                    <span className="shrink-0 rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-ink/80 shadow-sm">
+                      {currentPage === 0
+                        ? "표지"
+                        : currentPage >= totalBookPages - 1
+                          ? `${STORYBOOK_PAGE_COUNT}`
+                          : readStoryPage}
+                      <span className="opacity-50"> / {STORYBOOK_PAGE_COUNT}쪽</span>
+                    </span>
+                  </div>
+                  {!hasPaidDigital && (
+                    <p className="text-[11px] text-center text-ink/60 font-semibold">
+                      무료 미리보기 {FREE_PREVIEW_PAGES}장 · 나머지는 열어서 계속 읽어요
+                    </p>
+                  )}
+                </div>
 
-            {/* 삽화 배치 진행 (최대 3병렬 · 재시도 포함) */}
+                {/* 내비 + 읽어주기 */}
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={goToPrev}
+                    disabled={currentPage === 0}
+                    className={cn(
+                      "rounded-full bg-card shadow-md shrink-0 touch-target-lg",
+                      isMobile ? "h-[50px] w-[50px]" : "h-[52px] w-[52px]",
+                    )}
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </Button>
+                  <div className={cn("flex items-center gap-2 min-w-0", isMobile ? "flex-1" : "flex-[2]")}>
+                    <ReadAloudPlayer
+                      storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
+                      pages={readAloudPages}
+                      persona={persona}
+                      onPageChange={(n) => {
+                        setReadAloudPageNumber(n);
+                        flipBookRef.current?.pageFlip()?.turnToPage(n * 2 - 1);
+                      }}
+                      onPlayingChange={(playing) => {
+                        setReadAloudPlaying(playing);
+                        if (!playing) setReadAloudPageNumber(null);
+                      }}
+                      variant="hero"
+                      size="lg"
+                      fullWidth
+                      playLabel="읽어줄게"
+                      pauseLabel="잠깐 멈출게"
+                      loadingLabel="준비 중…"
+                      className="rounded-full h-[52px] shadow-[0_6px_16px_hsl(var(--primary)/.4)]"
+                    />
+                    {!isMobile && (
+                      <PersonaPicker
+                        selected={persona}
+                        onSelect={setPersona}
+                        locked={!hasPaidDigital && readStoryPage > FREE_PREVIEW_PAGES}
+                      />
+                    )}
+                  </div>
+                  {isMobile && (
+                    <PersonaPicker
+                      selected={persona}
+                      onSelect={setPersona}
+                      locked={!hasPaidDigital && readStoryPage > FREE_PREVIEW_PAGES}
+                      compact
+                    />
+                  )}
+                  {!isMobile && (
+                    <Button
+                      size="icon"
+                      onClick={handleGoToNext}
+                      disabled={currentPage >= totalBookPages - 1}
+                      className={cn(
+                        "rounded-full shrink-0 touch-target-lg relative h-[52px] w-[52px]",
+                        showLockOnNext
+                          ? "bg-muted text-muted-foreground shadow-md"
+                          : "bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.5)]",
+                      )}
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                      {showLockOnNext && (
+                        <span className="absolute -top-1 -right-1 text-[10px]" aria-hidden>
+                          🔒
+                        </span>
+                      )}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {isMobile && storyPages.length > 0 && <div className="h-36" aria-hidden />}
+
+            {/* 삽화 배치 진행 — mint/sky 톤 (읽기 리본과 분리) */}
             {(imageGenStats.status === "running" || imageGenStats.status === "done") &&
               imageGenStats.total > 0 && (
                 <div className="w-full max-w-md mx-auto mt-5 px-1 space-y-2">
-                  <Progress
-                    value={
-                      imageGenStats.total > 0
-                        ? Math.round(
-                            ((imageGenStats.succeeded + imageGenStats.failed) / imageGenStats.total) * 100,
-                          )
-                        : 0
-                    }
-                    className="h-2 bg-muted/50"
-                  />
+                  <div className="relative h-2.5 w-full rounded-full bg-white/28 shadow-[inset_0_1px_3px_rgba(0,0,0,.18)] overflow-hidden">
+                    <div
+                      className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-mint to-sky transition-all"
+                      style={{
+                        width: `${
+                          imageGenStats.total > 0
+                            ? Math.round(
+                                ((imageGenStats.succeeded + imageGenStats.failed) / imageGenStats.total) * 100,
+                              )
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
                   <p className="text-xs text-center text-muted-foreground">
                     {imageGenStats.status === "running" ? (
                       <>
-                        삽화 생성 중{" "}
+                        🎨 그림 그리는 중{" "}
                         <span className="font-medium text-foreground">
                           {imageGenStats.succeeded + imageGenStats.failed} / {imageGenStats.total}
-                        </span>{" "}
-                        처리 · 성공{" "}
-                        <span className="font-medium text-foreground">{imageGenStats.succeeded}</span>장
+                        </span>
                         {imageGenStats.failed > 0 && (
                           <> · 건너뜀 {imageGenStats.failed}장</>
                         )}
                       </>
                     ) : (
                       <>
-                        삽화 생성 완료 · 성공{" "}
+                        🎨 그림 완료 ·{" "}
                         <span className="font-medium text-foreground">{imageGenStats.succeeded}</span>/
                         {imageGenStats.total}장
                         {imageGenStats.failed > 0 && (
@@ -1169,84 +1424,35 @@ const PreviewStory = () => {
             )}
           </div>
 
-          {/* Completion Section */}
+          {/* Completion Section — CTA는 여기 (BackCover는 시각만) */}
           <div className="mt-10 space-y-5">
-            {/* Phase 3C/B: 결제완료 책 — primary CTA + 읽어주기 나란히 */}
             {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
-                <h3 className="font-bold text-foreground text-base">
-                  🎉 {storyTitle} 완성!
+                <h3 className="font-serif font-medium text-foreground text-lg">
+                  다 읽었어요!
                 </h3>
-                <p className="text-xs text-muted-foreground">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
+                <p className="text-sm text-muted-foreground break-keep">
+                  {authorName}의 첫 동화책이 완성됐어요. 전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
                 </p>
                 <Button
+                  variant="hero"
                   size="lg"
                   onClick={() => navigate("/my-library")}
-                  className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+                  className="w-full rounded-full touch-target-lg"
                 >
                   <BookOpen className="w-4 h-4 mr-1.5" />
                   내 책장에서 보기
                 </Button>
-                <div className="pt-3 mt-1 border-t border-border/40 space-y-2">
-                  <p className="text-xs text-muted-foreground">🔊 목소리로 읽어주기</p>
-                  <PersonaPicker selected={persona} onSelect={setPersona} />
-                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={handleDownloadPdf}
-                      disabled={isDownloadingPdf}
-                      className="w-full rounded-xl"
-                    >
-                      <Download className="w-4 h-4 mr-1.5" />
-                      {isDownloadingPdf ? "PDF 만드는 중…" : "PDF"}
-                    </Button>
-                    <ReadAloudPlayer
-                      storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
-                      pages={storyPages.map((p) => ({ number: p.number, content: p.content }))}
-                      persona={persona}
-                      onPageChange={(n) => flipBookRef.current?.pageFlip()?.turnToPage(n * 2 - 1)}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-            {/* Digital PDF 결제 — 미결제일 때만 */}
-            {!hasPaidDigital && (
-              <div className="bg-card rounded-xl border border-border/60 overflow-hidden">
-                <div className="flex items-center gap-4 p-5">
-                  <div className="w-20 h-20 rounded-xl bg-primary/10 border border-border/50 flex items-center justify-center flex-shrink-0">
-                    <FileText className="w-9 h-9 text-primary" aria-hidden />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-foreground text-base mb-1">
-                      디지털 동화책 PDF 받기
-                    </h3>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      표지와 {FREE_PREVIEW_PAGES}페이지를 미리 봤어요 · 전체 {STORYBOOK_PAGE_COUNT}페이지 그림 + PDF + 목소리로 읽어주기는 결제 후 완성돼요
-                    </p>
-                  </div>
-                </div>
-                <div className="px-5 pb-5 space-y-3">
-                  <PersonaPicker selected={persona} onSelect={setPersona} />
-                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                    <Button
-                      size="lg"
-                      onClick={() => setShowPayModal(true)}
-                      className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
-                    >
-                      <ShoppingBag className="w-4 h-4 mr-1.5" />
-                      결제하기
-                    </Button>
-                    <ReadAloudPlayer
-                      storyId={sessionStorage.getItem("dbStoryId") ?? "preview"}
-                      pages={storyPages.slice(0, FREE_PREVIEW_PAGES).map((p) => ({ number: p.number, content: p.content }))}
-                      persona={persona}
-                      onPageChange={(n) => flipBookRef.current?.pageFlip()?.turnToPage(n * 2 - 1)}
-                    />
-                  </div>
-                </div>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={handleDownloadPdf}
+                  disabled={isDownloadingPdf}
+                  className="w-full rounded-full"
+                >
+                  <Download className="w-4 h-4 mr-1.5" />
+                  {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
+                </Button>
               </div>
             )}
 
@@ -1276,13 +1482,14 @@ const PreviewStory = () => {
               <Button
                 variant="ghost"
                 onClick={() => navigate("/")}
-                className="text-muted-foreground hover:text-foreground"
+                className="text-muted-foreground hover:text-foreground rounded-full"
               >
                 <Plus className="w-4 h-4 mr-1.5" />
-                새 동화책 만들기
+                ✨ 새 이야기 만들기
               </Button>
             </div>
           </div>
+        </div>
       </main>
 
       {/* Edit Dialog */}
