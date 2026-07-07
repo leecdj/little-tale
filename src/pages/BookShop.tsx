@@ -152,7 +152,7 @@ const BookShop = () => {
                     onClick={() => handleStorySelect(story)}
                     className="bg-card rounded-xl border border-border/60  hover: transition-all overflow-hidden text-left active:scale-[0.98]"
                   >
-                    <div className="aspect-[3/4] relative">
+                    <div className="aspect-square relative">
                       {story.cover_image_url ? (
                         <img src={story.cover_image_url} alt={story.title} className="w-full h-full object-cover" />
                       ) : (

@@ -47,8 +47,8 @@ const FONT_STACK = "'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-se
 
 function coverHtml(title: string, imageDataUrl?: string): string {
   const img = imageDataUrl
-    ? `<img src="${imageDataUrl}" style="width:100%;height:62%;object-fit:cover;" />`
-    : `<div style="width:100%;height:62%;background:#f0ece4;"></div>`;
+    ? `<div style="width:100%;aspect-ratio:1/1;overflow:hidden;flex-shrink:0;"><img src="${imageDataUrl}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`
+    : `<div style="width:100%;aspect-ratio:1/1;background:#f0ece4;flex-shrink:0;"></div>`;
   return `<div style="width:100%;height:100%;display:flex;flex-direction:column;font-family:${FONT_STACK};background:#fff;">
     ${img}
     <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px;">
@@ -59,8 +59,8 @@ function coverHtml(title: string, imageDataUrl?: string): string {
 
 function pageHtml(page: PdfPage, imageDataUrl?: string): string {
   const img = imageDataUrl
-    ? `<img src="${imageDataUrl}" style="width:100%;height:64%;object-fit:cover;" />`
-    : `<div style="width:100%;height:64%;background:#f0ece4;"></div>`;
+    ? `<div style="width:100%;aspect-ratio:1/1;overflow:hidden;flex-shrink:0;"><img src="${imageDataUrl}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`
+    : `<div style="width:100%;aspect-ratio:1/1;background:#f0ece4;flex-shrink:0;"></div>`;
   return `<div style="width:100%;height:100%;display:flex;flex-direction:column;font-family:${FONT_STACK};background:#fff;">
     ${img}
     <div style="flex:1;padding:36px 44px;font-size:21px;line-height:1.7;color:#2b2b2b;white-space:pre-wrap;">${escapeHtml(page.content)}</div>
