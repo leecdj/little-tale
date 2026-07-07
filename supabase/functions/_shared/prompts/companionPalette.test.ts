@@ -279,10 +279,14 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
       assert.equal(arr.length, 2);
       for (const t of arr) assert.ok(t.length > 0);
     }
-    if (theme === "family") { // [판정#6] 여정 없는 이야기 = Q6·Q8도 에피소드 소유 필수
-      assert.equal(ep.mids?.length, 2);
-      for (const m of ep.mids!) { assert.match(m.question, /\?$/); assert.equal(m.options.length, 2); }
-      assert.equal(ep.climaxes?.length, 2);
+    // [연결어 최우선 — 전 저작 테마 공통 집행] Q6 질문은 과업/목적지 명시(mids 또는 midQuestions),
+    // 위기 도입은 원인 포함(분기별 crisisIntros 또는 세트 crisisIntro), 절정은 분기/목표 소유.
+    assert.ok(ep.mids || ep.midQuestions, `${theme}: Q6 소유 없음(mids/midQuestions)`);
+    if (ep.mids) for (const m of ep.mids) { assert.match(m.question, /\?$/); assert.equal(m.options.length, 2); }
+    assert.ok(ep.climaxes || p.climaxByGoal?.length === 4, `${theme}: 절정 소유 없음`);
+    for (const bi of [0, 1] as const) for (const which of [0, 1] as const) {
+      const covered = ep.crisisIntros?.[bi]?.[which] ?? p.challengeSets[ep.crisisPick[which]]?.crisisIntro;
+      assert.ok(covered, `${theme}: 위기 도입(원인) 미저작 — pick ${ep.crisisPick[which]}`);
     }
   }
   for (const g of p.goals) { assert.match(g.qFrag!, /까$/); assert.ok(g.result!.length > 0); }

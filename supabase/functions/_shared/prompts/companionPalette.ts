@@ -172,6 +172,10 @@ export type SeedEpisode = {
   ];
   /** Q8 절정 버블 — 분기별 (climaxByGoal은 시드 간 공유라 파티 대상 등 상황 인물을 못 담음). */
   climaxes?: [string, string];
+  /** [연결어 최우선] mids 없이 advance 풀을 쓸 때의 Q6 질문 — 목적지·과업을 명시 ("아기 별한테 어떻게 갈까?"). */
+  midQuestions?: [string, string];
+  /** [연결어 최우선] 위기 도입 버블 — [분기][위기1|2]. 원인 포함 필수 ("풍선을 달다가 그만, 팔꿈치가 탁!"). 없으면 세트 intro. */
+  crisisIntros?: [[string, string], [string, string]];
   echoes: [string, string];            // Q9 버블2 (상황 전체가 닫히는 여운)
   farewells: [string, string];         // Q10 되짚기 버블
 };
@@ -272,6 +276,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "누구야~? 하고 부르니까, 풀숲에서 꼬마 요정이 훌쩍이며 고개를 내밀었어!" } ],
         situation: "\"내 아기 별이 깜깜하게 꺼져 버렸어…\" 요정이 훌쩍이며 하늘 끝을 가리켰어.",
         crisisPick: [0, 1],
+        midQuestions: ["아기 별이 있는 하늘 끝까지, 어떻게 가 볼까?", "요정이랑 손잡고, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 꺼진 아기 별을 켜 주러 갈까, 먼저 우는 요정부터 웃게 해 줄까?",
         goalResults: [
           "좋아, 아기 별을 켜 주러 가자! 요정이 눈물을 닦고 길을 가리켰어.",
@@ -295,6 +300,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "팔랑팔랑~ 가 보니 아! 꼬마 요정이 훌쩍이며 앉아 있어!" } ],
         situation: "\"소원 꽃이 잠들어서 소원을 빌 수가 없어…\" 요정이 저기 꽃밭 끝, 잠든 소원 꽃을 가리켰어.",
         crisisPick: [1, 2],
+        midQuestions: ["요정이랑 손잡고, 어떻게 가 볼까?", "꽃밭 끝 소원 꽃한테, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 먼저 우는 요정을 웃게 해 줄까, 잠든 소원 꽃을 깨우러 갈까?",
         goalResults: [
           "좋아, 요정부터 웃게 해 주자! 요정 손을 꼭 잡고 함께 걷기로 했어.",
@@ -318,6 +324,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 가 보니 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" } ],
         situation: "문이 잠겨서 해님 빛이 못 들어온대. 그래서 문 앞 소원 꽃이 깜깜한 채 잠들어 버렸어…",
         crisisPick: [2, 3],
+        midQuestions: ["잠든 소원 꽃한테, 어떻게 가 볼까?", "반짝 문까지, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 도와주자! 잠든 소원 꽃을 깨우러 갈까, 꽁꽁 잠긴 문을 열어 줄까?",
         goalResults: [
           "좋아, 소원 꽃을 깨우러 가자! 꽃이 있는 쪽으로 함께 출발!",
@@ -341,6 +348,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 다가가 보니 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" } ],
         situation: "\"집 문이 잠겨서 못 들어가…\" 아기 별이 깜빡깜빡, 점점 빛을 잃어 가고 있어!",
         crisisPick: [0, 3],
+        midQuestions: ["언덕 위 반짝 문까지, 어떻게 가 볼까?", "아기 별을 안고, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 아기 별을 도와주자! 잠긴 문을 열어 줄까, 먼저 꺼진 아기 별을 켜 줄까?",
         goalResults: [
           "좋아, 문을 열어 주자! 아기 별을 폭 안고, 문이 있는 언덕으로 출발!",
@@ -385,7 +393,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.cs0.s1", display: "⭐ 별가루로 길을 밝히자!", value: "별가루를 뿌려서 반짝 길을 만들기", item: "별가루",
             result: "우리가 별가루를 뿌리니까 반짝! 안개 속에 빛나는 길이 생겼어!" } ] },
       { crisis: "바닥이 끈적한 젤리로 변함",
-        crisisIntro: "그런데 출렁! 바닥이 몽땅 말랑말랑 젤리로 변했어!",
+        crisisIntro: "한창 신나게 가는데 출렁! 바닥이 몽땅 말랑말랑 젤리로 변했어!",
         crisisQuestion: "으악, 발이 푹푹 빠져! 말랑말랑 젤리 바닥, 어떻게 건너가지?",
         solutions: [
           { id: "magic.cs1.s0", display: "🫧 커다란 비눗방울을 타자!", value: "커다란 비눗방울을 타고 둥둥 건너가기", item: "비눗방울 총",
@@ -393,7 +401,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.cs1.s1", display: "🍭 사탕 징검다리를 놓자!", value: "커다란 사탕을 놓아서 징검다리 만들기", item: "커다란 사탕",
             result: "우리가 커다란 사탕을 퐁퐁 놓으니까, 달콤한 징검다리가 생겼어!" } ] },
       { crisis: "물건들이 엄청 크게 커져 버림",
-        crisisIntro: "어어? 갑자기 물건들이 쑥쑥 커지고 있어! 조약돌이 바위만 해졌어!",
+        crisisIntro: "마법 숲이 장난을 치나 봐! 갑자기 물건들이 쑥쑥 커져서, 조약돌이 바위만 해졌어!",
         crisisQuestion: "우와앗, 다 커져 버렸어! 어떻게 다시 작게 만들지?",
         solutions: [
           { id: "magic.cs2.s0", display: "🪞 요술 거울로 비추자!", value: "요술 거울로 비춰서 다시 작게 만들기", item: "요술 거울",
@@ -401,7 +409,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.cs2.s1", display: "🪄 반대 주문을 외우자!", value: "반대 주문을 외워서 원래대로 되돌리기", item: "반대 주문",
             result: "우리가 반대 주문을 외우니까 뿅! 전부 원래 크기로 돌아왔어!" } ] },
       { crisis: "마법 열쇠가 하늘로 포르르 날아감",
-        crisisIntro: "앗, 저기! 마법 열쇠가 포르르 날개를 펴더니 하늘로 날아가 버려!",
+        crisisIntro: "문 앞에 거의 다 왔는데, 반짝 열쇠가 포르르! 날개를 펴고 하늘로 도망갔어!",
         crisisQuestion: "앗, 열쇠가 도망가! 어떻게 다시 붙잡지?",
         solutions: [
           { id: "magic.cs3.s0", display: "⭐ 별가루로 멈추자!", value: "별가루를 뿌려서 열쇠를 뚝 멈추기", item: "별가루",
@@ -498,6 +506,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         situation: "\"내 곰인형이 없어졌어…\" 하며 울고 있네… 앗, 근데 오늘은 할머니 깜짝 파티를 여는 날이야!",
         goalQuestion: "{이름:호격}, 우리 할머니 깜짝 파티부터 준비할까, 먼저 동생 곰인형을 찾아 줄까?",
         crisisPick: [0, 1],
+        crisisIntros: [
+          [ "그때 삐거덕! 현관문 열리는 소리가 났어. 벌써 누가 왔나 봐!",
+            "풍선을 달다가 그만, 팔꿈치가 탁! 쌓아 둔 장난감 탑이 기우뚱!" ],
+          [ "구석구석 찾는데 삐거덕! 현관문 소리가 났어. 깜짝 파티가 들키면 안 되는데!",
+            "소파 밑을 살피다가 그만, 발끝이 탁! 쌓아 둔 장난감 탑이 기우뚱!" ] ],
         goalResults: [
           "좋아, 깜짝 파티부터 준비하자! 동생도 눈물을 닦고 씩씩하게 고개를 끄덕였어.",
           "좋아, 곰인형부터 찾아 주자! 동생 손을 꼭 잡고 찾기 놀이 시작!" ],
@@ -535,6 +548,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         situation: "\"숨바꼭질하다가 인형들을 숨겼는데, 어디였는지 까먹었어!\" 곰인형은 꽁꽁 숨었고, 호랑이 인형은 높은 찬장 위에 있대!",
         goalQuestion: "{이름:호격}, 우리 같이 찾아 주자! 꽁꽁 숨은 곰인형부터 찾을까, 높은 곳 호랑이 인형부터 구할까?",
         crisisPick: [1, 3],
+        crisisIntros: [
+          [ "바구니를 뒤지다가 그만, 팔꿈치가 탁! 옆에 쌓아 둔 장난감 탑이 기우뚱!",
+            "그때 딸깍! 갑자기 불이 꺼져서 부엌이 깜깜해졌어!" ],
+          [ "의자를 옮기다가 그만, 발끝이 탁! 옆의 장난감 탑이 기우뚱!",
+            "그때 딸깍! 갑자기 불이 꺼져서 아무것도 안 보여!" ] ],
         goalResults: [
           "좋아, 곰인형부터 찾자! 동생이 마지막으로 논 곳을 가리켰어.",
           "좋아, 호랑이 인형부터 구하자! 저기 높은 찬장 위, 호랑이가 보여." ],
@@ -572,6 +590,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         situation: "그네 타고 놀다가 호랑이 인형이 휙 날아갔나 봐. 마침 마당에서 일하시는 엄마 간식 시간도 됐어!",
         goalQuestion: "{이름:호격}, 우리 뭐부터 할까? 나무에 걸린 호랑이부터 구해 줄까, 엄마께 간식부터 갖다드릴까?",
         crisisPick: [1, 2],
+        crisisIntros: [
+          [ "빗자루를 휘두르다가 그만, 툭! 마당에 쌓아 둔 장난감 탑을 건드렸어!",
+            "그때 앙! 동생이 호랑이 인형을 저도 안고 싶다고 울음을 터트렸어!" ],
+          [ "쟁반을 들고 가다가 그만, 발끝이 탁! 마당의 장난감 탑을 건드렸어!",
+            "그때 앙! 간식 냄새를 맡은 동생이 저도 달라고 울음을 터트렸어!" ] ],
         goalResults: [
           "좋아, 호랑이부터 구하자! 나무 아래로 가서 두 팔을 걷어붙였어.",
           "좋아, 간식부터 배달하자! 쟁반에 간식을 소복소복 담았어." ],
@@ -609,6 +632,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         situation: "일을 많이 해서 아빠가 지쳤나 봐. 우리가 아빠를 힘나게 해 주자!",
         goalQuestion: "{이름:호격}, 아빠를 어떻게 힘나게 할까? 맛있는 간식을 배달할까, 깜짝 응원 파티를 열까?",
         crisisPick: [3, 0],
+        crisisIntros: [
+          [ "부엌으로 가는데 딸깍! 불이 꺼져서 복도가 깜깜해졌어!",
+            "그때 삐거덕! 방문 열리는 소리! 아빠가 나오시나 봐. 들키면 안 돼!" ],
+          [ "조용조용 준비하는데 딸깍! 불이 꺼져서 방이 깜깜해졌어!",
+            "그때 삐거덕! 문 열리는 소리! 아빠가 나오시나 봐. 들키면 안 돼!" ] ],
         goalResults: [
           "좋아, 간식 배달 작전! 부엌으로 살금살금, 맛있는 걸 찾으러 갔어.",
           "좋아, 깜짝 응원 파티다! 아빠 몰래 조용조용 준비를 시작했어." ],
@@ -731,7 +759,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       S5: "놀이를 마친 우리는 처음 자리로 돌아왔어.",
     },
     climaxByGoal: [
-      "우리가 짜잔! 하고 외치니까 다들 깜짝! 그리고 와아, 웃음이 터졌어!",
+      "우리가 짜잔! 하고 외치니까 다들 와아, 박수를 쳐 줬어!",
       "우리가 구석을 살짝 들여다보니까 곰인형이 빼꼼! 드디어 찾았다!",
       "우리가 두 팔을 쭉 뻗으니까 호랑이 인형이 폭 안겼어! 구출 성공!",
       "우리가 간식 쟁반을 살며시 내미니까 냠냠! 세상에서 제일 맛있대!",

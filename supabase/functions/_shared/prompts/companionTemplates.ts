@@ -129,8 +129,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       const set = ep
         ? paletteV2For(theme).challengeSets[ep.crisisPick[which]] ?? challengeSetV2For(theme, gi, which)
         : challengeSetV2For(theme, gi, which);
-      const intro = crisisIntroFor(set);
-      // 저작 위기 중계가 있으면 범용 이음새("한 걸음 한 걸음…")는 군더더기 — 이야기가 스스로 잇는다.
+      // [연결어 최우선] 원인 포함 분기별 도입 > 세트 도입 > 범용 이음새
+      const intro = ep?.crisisIntros?.[bi]?.[which] ?? crisisIntroFor(set);
       if (intro) say.push(intro);
       else say.push(transitionFor(theme, which === 0 ? "S3" : "S4"));
       questionBubble = set.crisisQuestion;
@@ -142,6 +142,10 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       if (ep?.mids) { // [판정#6] Q6도 이야기 소유 — 여정 없는 이야기에 "가 볼까" 금지
         questionBubble = ep.mids[bi].question;
         pair = [toChoice(ep.mids[bi].options[0]), toChoice(ep.mids[bi].options[1])];
+      } else if (ep?.midQuestions) { // [연결어] 목적지 명시 질문 + 이동 풀 카드
+        const [A, B] = rotatedPairV2(poolFor(theme, "advance"), seed);
+        questionBubble = `${ep.midQuestions[bi]} ${qFragOf(A)}, ${qFragOf(B)}?`;
+        pair = [toChoice(A), toChoice(B)];
       } else {
         verbTurn("advance", (a, b) => `우리 어떻게 가 볼까? ${a}, ${b}?`);
       }
