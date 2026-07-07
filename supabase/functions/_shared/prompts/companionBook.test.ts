@@ -7,6 +7,9 @@ import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs } from "./compa
 import { subNameTokens, renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
+import {
+  episodeFor, epGoalIdx, goalIndexFromId, paletteV2For, challengeSetV2For,
+} from "./companionPalette.ts";
 
 test("subNameTokens: 호격 조사 + 일반 치환", () => {
   assert.equal(subNameTokens("{이름:호격}, {주인공}랑 놀자! {이름} 최고!", "민준", "별이"),
@@ -80,4 +83,36 @@ test("buildAuthoredBookOutputs: 결정론 + 이름 부재 폴백(주인공 이�
   );
   const noName = buildAuthoredBookOutputs({ theme: "nature", variationSeed: 2, allAnswers: a, heroName: "별이" });
   assert.ok(!JSON.stringify(noName).includes("{이름}"));
+});
+
+test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것과 동일 (48경로)", () => {
+  const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    const allAnswers = playAnswers(theme, seed, pick);
+    const book = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers, childName: "민준", heroName: "별이" });
+    const factPack = book.factPack as { conflictSeed: string; storySpine: { conflict: string; attempts: string[] } };
+
+    // 1) 해결책: 챗이 Q5/Q7에서 실제로 렌더링·기록한 선택값(이미 치환 완료) 그대로 사용 — 파생 로직 재사용 없음.
+    const chatSol1Value = allAnswers[4].answer; // Q5 (0-based idx 4)
+    const chatSol2Value = allAnswers[6].answer; // Q7 (0-based idx 6)
+    assert.deepEqual(factPack.storySpine.attempts, [chatSol1Value, chatSol2Value],
+      `${theme}/s${seed}/pick${pick}: storySpine.attempts != 챗 Q5/Q7 실제 선택값`);
+
+    // 2) 위기 텍스트: renderAuthoredTurn Q5/Q7과 동일한 규칙(episodeFor().crisisPick 우선)으로 재도출.
+    const state = deriveGameStateV2(allAnswers, theme, seed);
+    const ep = episodeFor(theme, seed);
+    const bi = epGoalIdx(theme, seed, state.goalId);
+    const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
+    const chatSet1 = ep
+      ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][0]] ?? challengeSetV2For(theme, gi, 0)
+      : challengeSetV2For(theme, gi, 0);
+    const chatSet2 = ep
+      ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][1]] ?? challengeSetV2For(theme, gi, 1)
+      : challengeSetV2For(theme, gi, 1);
+
+    assert.equal(factPack.conflictSeed, subNameTokens(chatSet1.crisis, "민준", "별이"),
+      `${theme}/s${seed}/pick${pick}: conflictSeed != 챗 위기1`);
+    assert.ok(factPack.storySpine.conflict.includes(subNameTokens(chatSet2.crisis, "민준", "별이")),
+      `${theme}/s${seed}/pick${pick}: storySpine.conflict에 챗 위기2 미포함`);
+  }
 });

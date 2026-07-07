@@ -79,7 +79,8 @@ export const PALETTES: Record<StoryTheme, ThemePalette> = {
     ],
   },
   nature: {
-    backgrounds: ["시냇가", "꽃밭", "큰 나무", "눈 언덕"],
+    // [2026-07-08 T5 리뷰] V2와 동기 — 시드3 책 메타 드리프트 수정
+    backgrounds: ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"],
     challengeSets: [
       { crisis: "갑자기 소나기가 쏟아짐",        solution: "커다란 나뭇잎 우산 쓰기",             item: "커다란 나뭇잎" },
       { crisis: "눈이 자꾸 부서짐",             solution: "털장갑 끼고 꾹꾹 뭉치기",              item: "털장갑"       },

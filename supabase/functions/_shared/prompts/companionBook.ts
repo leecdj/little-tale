@@ -178,44 +178,46 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
 
   // ── factPack — LLM 스키마(summary.ts)와 같은 키 구성. V2 필드 항상 채움. ──
   const factPack: Record<string, unknown> = {
-    protagonistGoal: goalOpt.value,
-    dream: goalOpt.value,
+    protagonistGoal: sub(goalOpt.value),
+    dream: sub(goalOpt.value),
     keyLocations: [state.background],
     keyCharacters: [
-      { name: hero, role: "other", trait: "용감하고 호기심 많은 주인공" },
-      { name: helperLabel, role: "helper", trait: helperOpt.value },
+      { name: hero, role: "other", trait: sub("용감하고 호기심 많은 주인공") },
+      { name: helperLabel, role: "helper", trait: sub(helperOpt.value) },
     ],
-    conflictSeed: set1.crisis,
-    childPreferences: { likes: [pickedValue(0), pickedValue(7)].filter(Boolean), dislikes: [] },
+    conflictSeed: sub(set1.crisis),
+    childPreferences: { likes: [pickedValue(0), pickedValue(7)].filter(Boolean).map(sub), dislikes: [] },
+    // ⚠️ sub() 금지 — 테스트 계약이 factPack.mustInclude를 deriveInjectedMustIncludeV2 원본 출력과 deepEqual 비교함
     mustInclude,
     ...(theme === "magic" ? { magicalRule: `${sol1.item}과 ${sol2.item}의 마법은 아이의 용기로 완성된다` } : {}),
     storySpine: {
-      goal: goalOpt.value,
+      goal: sub(goalOpt.value),
       setup: sub(ep?.situation ?? `${state.background}에서 모험이 시작된다`),
       incitingIncident: sub(ep?.sense ?? set1.crisis),
-      conflict: `${set1.crisis}. 그리고 ${set2.crisis}`,
-      attempts: [sol1.value, sol2.value],
+      conflict: sub(`${set1.crisis}. 그리고 ${set2.crisis}`),
+      attempts: [sol1.value, sol2.value].map(sub),
       climax: sub(ep?.climaxes?.[bi] ?? climaxLineFor(theme, gi)),
       payoff: sub(ep?.echoes?.[bi] ?? `${goalLabel} 목표가 이루어진다`),
       coda: sub(ep?.farewells?.[bi] ?? farewellLineFor(theme, gi)),
     },
     protagonistPersonality: "용감하고 다정하다 — 말보다 행동으로 보여준다",
+    // ⚠️ sub() 금지 — 위 mustInclude와 동일 계약(factPack.childElements도 원본 유지)
     childElements: mustInclude,
   };
 
   const storyAnalysis: StoryAnalysis = {
     locations: [state.background],
     protagonists: [hero],
-    sideCharacters: [helperLabel],
-    objects: [sol1.item, sol2.item],
-    actions: [pickedValue(0), goalOpt.value, pickedValue(5), pickedValue(7)].filter(Boolean),
+    sideCharacters: [helperLabel].map(sub),
+    objects: [sol1.item, sol2.item].map(sub),
+    actions: [pickedValue(0), goalOpt.value, pickedValue(5), pickedValue(7)].filter(Boolean).map(sub),
     emotions: ["excited", "joyful"] as StoryAnalysis["emotions"],
     primaryArousal: "high",
     primaryEnergyDirection: "outward",
     visualMetaphors: [],
     mustInclude,
-    dream: goalOpt.value,
-    conflictSeed: set1.crisis,
+    dream: sub(goalOpt.value),
+    conflictSeed: sub(set1.crisis),
   };
 
   return {
