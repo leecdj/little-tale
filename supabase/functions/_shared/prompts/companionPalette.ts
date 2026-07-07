@@ -163,6 +163,8 @@ export type ThemePaletteV2 = {
   celebrateActions?: AuthoredOption[];
   restActions?: AuthoredOption[];
   farewellActions?: AuthoredOption[];
+  /** [Q1 안1 — 초대] 버블2(모험/놀이/도전 초대 — 테마 레지스터 단어는 여기 저작) + 짧은 출발 질문. */
+  invite?: { bubble: string; question: string };
   transitions?: { S3: string; S4: string; S5: string };
   climaxByGoal?: string[];
   farewellByGoal?: string[];
@@ -218,15 +220,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "안녕 {이름}! 나는 {주인공:이야}! 여긴 반짝 연못이야 — 물방울이 통통 튀면서 반짝여!",
       "안녕 {이름}! 나는 {주인공:이야}! 여긴 하늘 사탕성이야 — 킁킁, 달콤한 냄새가 나!",
     ],
+    invite: {
+      bubble: "나 지금 막 신나는 마법 모험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
+      question: "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
+    },
     playActions: [
-      { id: "magic.play.0", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들까", display: "🪄 지팡이를 붕붕 흔들자!", value: "마법 지팡이를 붕붕 흔들기",
-        result: "우리가 지팡이를 붕붕 흔드니까 — 파앗! 반짝이는 별가루가 휘날렸어! 어, 저기… 뭔가 있는 것 같아!" },
-      { id: "magic.play.1", label: "발 쿵쿵", qFrag: "발을 쿵쿵 굴러 볼까", display: "👣 발을 쿵쿵 굴러 보자!", value: "발을 쿵쿵 구르기",
-        result: "우리가 발을 쿵쿵 구르니까 — 두둥! 땅에서 반짝 가루가 폴폴 피어올랐어! 어? 저기 뭔가 보여!" },
-      { id: "magic.play.2", label: "주문 흉내", qFrag: "수리수리 주문을 외워 볼까", display: "✨ 수리수리 주문을 외자!", value: "수리수리 주문을 외우기",
-        result: "우리가 수리수리 주문을 외우니까 — 팟! 공중에 작은 불꽃이 반짝했어! 어, 그런데 저기… 뭔가 있어!" },
-      { id: "magic.play.3", label: "빙글빙글", qFrag: "빙글빙글 돌아 볼까", display: "🌀 빙글빙글 돌아 보자!", value: "빙글빙글 돌기",
-        result: "우리가 빙글빙글 도니까 — 슝! 사방에서 별빛이 촤르르 쏟아졌어! 어? 저쪽에 뭔가 반짝여!" },
+      { id: "magic.play.0", label: "마법 문 열기", qFrag: "마법 문을 벌컥 열고 출발할까", display: "🚪 마법 문을 벌컥 열고 출발!", value: "마법 문을 벌컥 열고 출발하기",
+        result: "우리가 마법 문을 벌컥 여니까 — 반짝! 별가루 바람이 우리를 감쌌어! 어? 저기… 뭔가 있는 것 같아!" },
+      { id: "magic.play.1", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🌟 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
+        result: "셋, 둘, 하나 — 폴짝! 우리가 뛰어오르니까 발밑에 반짝반짝 길이 열렸어! 어? 저 앞에 뭔가 보여!" },
+      { id: "magic.play.2", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들며 출발할까", display: "🪄 지팡이 붕붕! 하고 출발!", value: "지팡이를 붕붕 흔들며 출발하기",
+        result: "우리가 지팡이를 붕붕 흔드니까 — 파앗! 별가루가 휘날리며 길이 열렸어! 어, 저기 뭔가 있어!" },
+      { id: "magic.play.3", label: "출발 주문", qFrag: "수리수리 출발 주문을 외칠까", display: "✨ 수리수리 얍! 주문 출발!", value: "수리수리 출발 주문을 외치기",
+        result: "우리가 수리수리 얍! 외치니까 — 팟! 신나는 출발 불꽃이 터졌어! 어? 저쪽에 뭔가 반짝여!" },
     ],
     explorePairs: [
       { a: { id: "magic.explore.0.a", noun: "빛나는 보석", display: "💎 빛나는 보석한테 뛰어가자!", value: "빛나는 보석한테 뛰어가기",
@@ -607,6 +613,14 @@ export function climaxLineFor(theme: string, goalIndex: number): string {
 export function farewellLineFor(theme: string, goalIndex: number): string {
   return paletteV2For(theme).farewellByGoal?.[goalIndex] ??
     "오늘 우리 모험 정말 최고였어. {이름}, 네 덕분이야. 정말 고마워!";
+}
+
+/** [Q1 초대] 테마별 초대 버블+출발 질문 — 미저작 테마는 테마 중립 폴백("모험" 단어 없음). */
+export function inviteFor(theme: string): { bubble: string; question: string } {
+  return paletteV2For(theme).invite ?? {
+    bubble: "오늘은 정말 신나는 하루가 될 것 같아! 너랑 같이라면 백배 더 신날 거야!",
+    question: "나랑 같이 해 줄래? 우리 어떻게 시작할까?",
+  };
 }
 
 /** [브릿지] Q3 목표쌍 등장 버블 — 질문의 대상이 질문 전에 장면에 나타난다 (Q5 위기 패턴의 일반화). */

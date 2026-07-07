@@ -7,7 +7,9 @@ test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
   const t = renderAuthoredTurn({ ...base, q: 1, state: {} });
   assert.match(t.say[0], /^안녕 민준!/);
   assert.match(t.say[0], /별이/);
-  assert.match(t.questionBubble, /^민준아! 우리 여기서 신나게 놀자! .+까, .+까\?$/);
+  assert.ok(t.say.length >= 2, "초대 버블(버블2) 필요");        // [안1] 인사 → 초대
+  assert.match(t.say[1], /같이/);
+  assert.match(t.questionBubble, /어떻게 출발할까\?$|어떻게 시작할까\?$/); // 짧은 출발 질문(경량)
   assert.equal(t.choices.length, 2);
   assert.match(t.choices[0].id, /^magic\.play\./);
 });
@@ -15,8 +17,8 @@ test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
 test("authored Q2 — 직전 result + 발견 시퀀스(이네/네 조사)", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
-  const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "마법 지팡이를 붕붕 흔들기" } });
-  assert.match(t.say[0], /지팡이를 붕붕 흔드니까/);
+  const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "마법 문을 벌컥 열고 출발하기" } });
+  assert.match(t.say[0], /마법 문을 벌컥 여니까/);
   assert.match(t.questionBubble, /^어, 뭐지\? .+네! .+도 있어! 우리 어디로 먼저 뛰어갈까\?$/);
   assert.match(t.choices[0].id, /^magic\.explore\./);
 });

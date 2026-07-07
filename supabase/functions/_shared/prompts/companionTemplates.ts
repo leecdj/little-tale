@@ -22,6 +22,7 @@ import {
   goalIndexFromId,
   goalIntroBubble,
   helperIntroBubble,
+  inviteFor,
 } from "./companionPalette.ts";
 
 export type RenderedChoice = { display: string; value: string; id: string };
@@ -74,9 +75,15 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   };
 
   switch (q) {
-    case 1:
-      verbTurn("play", (a, b) => `{이름:호격}! 우리 여기서 신나게 놀자! ${a}, ${b}?`);
+    case 1: {
+      // [안1 — 초대] 인사 → 초대 버블 → 짧은 출발 질문(경량 — 카드가 답을 담당). 레지스터 단어는 테마 저작.
+      const inv = inviteFor(theme);
+      say.push(inv.bubble);
+      const [A, B] = rotatedPairV2(poolFor(theme, "play"), seed);
+      questionBubble = inv.question;
+      pair = [toChoice(A), toChoice(B)];
       break;
+    }
     case 2: {
       const { a, b } = explorePairFor(theme, seed);
       questionBubble = `어, 뭐지? ${josa(a.noun, "이네/네")}! ${b.noun}도 있어! 우리 어디로 먼저 뛰어갈까?`;
