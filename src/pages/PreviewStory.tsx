@@ -370,7 +370,13 @@ const PreviewStory = () => {
     // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
     if (routeStoryId && routeStoryId !== 'current') {
       supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data }) => {
-        if (!data) return;
+        if (!data) {
+          // [2026-07-08 감사 수정] 삭제/잘못된 id로 재방문 시 아무 것도 세팅 안 하면 storyTitle이 빈 문자열로
+          // 남아 표지 제목이 비어 도달한다(점검③ 판정기준 3) — 책장으로 안내 + 빈 제목 방지.
+          toast({ title: "동화책을 찾을 수 없습니다", description: "삭제되었거나 잘못된 링크예요.", variant: "destructive" });
+          navigate("/my-library");
+          return;
+        }
         const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imagePrompt?: string | null; imageUrl?: string | null }> | null) || [];
         setStoryTitle((data.final_title as string | null) || (data.title as string | null) || '나만의 동화책');
         if (typeof data.cover_image_url === "string" && data.cover_image_url.length > 10) {
