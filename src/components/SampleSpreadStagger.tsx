@@ -29,7 +29,7 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
   const mid = Math.floor(order.length / 2);
 
   return (
-    <div className="relative hidden md:block h-[400px]" style={{ perspective: 1200 }}>
+    <div className="relative hidden md:block h-[480px]" style={{ perspective: 1200 }}>
       {order.map((imgIdx, pos) => {
         const rel = pos - mid;
         const isCenter = rel === 0;
@@ -39,12 +39,12 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
             type="button"
             onClick={() => rel !== 0 && move(rel)}
             className={cn(
-              "absolute left-1/2 top-[42%] w-[240px] rounded-2xl overflow-hidden border border-border/60 transition-all duration-500 ease-in-out",
+              "absolute left-1/2 top-[42%] w-[288px] rounded-2xl overflow-hidden border border-border/60 transition-all duration-500 ease-in-out",
               isCenter ? "shadow-xl cursor-default" : "shadow-md brightness-[0.97] hover:brightness-100 cursor-pointer",
             )}
             style={{
               zIndex: 20 - Math.abs(rel) * 2,
-              transform: `translate(-50%,-50%) translateX(${rel * 150}px) translateY(${isCenter ? -6 : Math.abs(rel) === 1 ? 14 : 26}px) rotate(${isCenter ? 0 : rel * 3}deg) scale(${isCenter ? 1 : 1 - Math.abs(rel) * 0.07})`,
+              transform: `translate(-50%,-50%) translateX(${rel * 180}px) translateY(${isCenter ? -7 : Math.abs(rel) === 1 ? 17 : 31}px) rotate(${isCenter ? 0 : rel * 3}deg) scale(${isCenter ? 1 : 1 - Math.abs(rel) * 0.07})`,
             }}
             aria-label={`동화책 샘플 ${imgIdx + 1}${isCenter ? " (가운데)" : " 로 이동"}`}
           >
@@ -70,7 +70,7 @@ const EmblaMobile = ({ images }: { images: string[] }) => {
     <div className="md:hidden overflow-hidden" ref={ref}>
       <div className="flex -ml-3">
         {images.map((src, i) => (
-          <div key={i} className="shrink-0 basis-[78%] min-w-0 pl-3">
+          <div key={i} className="shrink-0 basis-[94%] min-w-0 pl-3">
             <div className="rounded-2xl overflow-hidden border border-border/60 shadow-md">
               <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
             </div>
