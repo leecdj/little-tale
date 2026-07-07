@@ -1265,25 +1265,27 @@ const PreviewStory = () => {
                         </div>
                       )}
                     </div>
-                    {imageProgress.showBadge && imageProgress.badgeText && (
-                      <span className="shrink-0 text-[11px] font-semibold text-muted-foreground leading-snug">
-                        {imageProgress.badgeText}
-                      </span>
+                    {imageProgress.showUnlockCta ? (
+                      <Button
+                        variant="hero"
+                        className="shrink-0 h-9 px-3.5 sm:px-4 rounded-full text-[13px] sm:text-sm font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
+                        onClick={() => setShowPayModal(true)}
+                      >
+                        끝까지 읽어주기 · {PRICE_LABEL}
+                      </Button>
+                    ) : (
+                      imageProgress.showBadge &&
+                      imageProgress.badgeText && (
+                        <span className="shrink-0 text-[11px] font-semibold text-muted-foreground leading-snug">
+                          {imageProgress.badgeText}
+                        </span>
+                      )
                     )}
                   </div>
-                  {!hasPaidDigital && !imageProgress.showUnlockCta && (
+                  {!hasPaidDigital && (
                     <p className="text-xs text-center text-muted-foreground">
                       무료 미리보기 {FREE_PREVIEW_PAGES}장 · 🔒 {lockedPageCount}장 더
                     </p>
-                  )}
-                  {imageProgress.showUnlockCta && (
-                    <Button
-                      variant="hero"
-                      className="w-full h-12 rounded-full touch-target-lg text-base font-extrabold"
-                      onClick={() => setShowPayModal(true)}
-                    >
-                      끝까지 읽어주기 · {PRICE_LABEL}
-                    </Button>
                   )}
                 </div>
 
