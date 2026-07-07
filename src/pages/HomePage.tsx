@@ -228,7 +228,7 @@ const HomePage = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
             {[
               {
-                title: '창의력 & 상상력 발달',
+                title: '창의력 발달',
                 desc: '아이의 상상과 선택이 모여 세상에 하나뿐인 이야기가 만들어져요.',
                 tag: '창의력',
                 icon: (

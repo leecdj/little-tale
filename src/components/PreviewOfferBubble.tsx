@@ -1,9 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Mascot } from "@/components/ui/Mascot";
+import { cn } from "@/lib/utils";
 import { ImageIcon } from "lucide-react";
 
 export type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
+
+const AVATAR_BOX = "flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12";
+const MASCOT_SIZE = 48;
 
 export interface PreviewOfferBubbleProps {
   text: string;
@@ -14,6 +18,7 @@ export interface PreviewOfferBubbleProps {
   previewImageUrl?: string;
   previewStoryText?: string;
   aiName?: string;
+  aiImageUrl?: string;
   onGenerate?: () => void;
   onSkip?: () => void;
 }
@@ -27,11 +32,28 @@ export const PreviewOfferBubble = ({
   previewImageUrl,
   previewStoryText,
   aiName = "이야기 친구",
+  aiImageUrl,
   onGenerate,
   onSkip,
 }: PreviewOfferBubbleProps) => (
   <div className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start">
-    <Mascot size={40} tone="companion" />
+    {aiImageUrl ? (
+      <div
+        className={cn(
+          AVATAR_BOX,
+          "rounded-xl overflow-hidden border border-border/50 bg-white shadow-sm",
+        )}
+      >
+        <img
+          src={aiImageUrl}
+          alt={aiName}
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+      </div>
+    ) : (
+      <Mascot size={MASCOT_SIZE} tone="companion" />
+    )}
     <div className="flex flex-col gap-1 max-w-[min(100%,36rem)] sm:max-w-[75%]">
       <span className="text-xs font-medium px-1 text-muted-foreground">{aiName}</span>
       <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
@@ -64,11 +86,11 @@ export const PreviewOfferBubble = ({
 
         {phase === "done" && previewImageUrl && (
           <div className="mt-4 space-y-3">
-            <figure className="w-fit max-w-full">
+            <figure className="w-full">
               <img
                 src={previewImageUrl}
                 alt="이야기 미리보기 삽화"
-                className="block max-w-[min(100%,14rem)] w-auto h-auto rounded-xl border border-border/60"
+                className="block w-full aspect-[3/4] object-cover rounded-xl border border-border/60"
                 decoding="async"
               />
             </figure>
