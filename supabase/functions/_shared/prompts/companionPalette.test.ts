@@ -311,6 +311,31 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
 //    (미저작 테마도 실충돌 있음 — friendship '친구', nature '아기 새' — 해당 테마 저작 라운드에서 해소).
 const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship", "growth", "nature"]; // 테마 저작 완료 시 여기 추가
 
+// ── [북 연동 2026-07-08] magic 북 필드(요약·제목·도입·결말) 저작 완전성 + 루브릭 가드 ──
+
+test("[북 연동] magic 북 필드 저작 완전성 + 루브릭", () => {
+  const p = paletteV2For("magic");
+  assert.ok(p.episodes?.length === 4);
+  for (const [si, ep] of p.episodes!.entries()) {
+    assert.ok(ep.summaries && ep.titles && ep.bookIntro && ep.bookEnding, `magic s${si} 북 필드 누락`);
+    for (const bi of [0, 1] as const) {
+      const summary = ep.summaries![bi];
+      const titles = ep.titles![bi];
+      // K1: 아이 노출 문장에 대시 금지 / 금지어 0
+      for (const s of [summary, ...titles]) {
+        assert.ok(!s.includes("—") && !s.includes("–"), `magic s${si}/${bi} 대시: ${s}`);
+        for (const w of ["선택", "골라", "무서", "안도감"]) assert.ok(!s.includes(w), `magic s${si}/${bi} 금지어 ${w}`);
+      }
+      // 요약: ≤3문장, 선택 종속 내용(조력자 label) 금지
+      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 3, `magic s${si}/${bi} 요약 3문장 초과`);
+      for (const h of p.helpers) assert.ok(!summary.includes(h.label), `magic s${si}/${bi} 요약에 조력자 "${h.label}"`);
+      // 제목: 3개, 첫 어절 비중복, ≥1 무이름
+      assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `magic s${si}/${bi} 제목 첫어절 중복`);
+      assert.ok(titles.some((t) => !t.includes("{이름}")), `magic s${si}/${bi} 무이름 제목 없음`);
+    }
+  }
+});
+
 test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 테마)", () => {
   const stem = (t: string) => t.replace(/(이랑|랑|을|를|와|과|에서|의)$/u, "");
   // 수식어는 엔티티가 아님 — "아기 별"과 "아기 용"은 서로 다른 존재 (머리 명사만 비교)
