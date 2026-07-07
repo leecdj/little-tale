@@ -17,8 +17,8 @@ test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
 test("authored Q2 — 직전 result + 발견 시퀀스(이네/네 조사)", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
-  const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "마법 문을 벌컥 열고 출발하기" } });
-  assert.match(t.say[0], /마법 문을 벌컥 여니까/);
+  const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "셋 둘 하나 점프로 출발하기" } });
+  assert.match(t.say[0], /폴짝/);
   assert.match(t.questionBubble, /^어, 뭐지\? .+네! .+도 있어! 우리 어디로 먼저 뛰어갈까\?$/);
   assert.match(t.choices[0].id, /^magic\.explore\./);
 });
@@ -28,8 +28,8 @@ test("authored Q5 — 위기: result + transition + crisisIntro + 비명 질문"
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 5, state: { goalId: "magic.goal.0", lastOptionId: "magic.helper.0", lastChoice: "날개 달린 꼬마 요정이랑 함께 가기" } });
   assert.ok(t.say.length >= 2);
-  assert.match(t.say.join(" "), /치익|깜깜/);
-  assert.equal(t.questionBubble, "앗! 깜깜한데 어떻게 지팡이를 다시 켜지?");
+  assert.match(t.say.join(" "), /안개/);
+  assert.equal(t.questionBubble, "앗, 앞이 안 보여! 이 뽀얀 안개, 어떻게 지나가지?");
   assert.match(t.choices[0].id, /^magic\.cs0\./);
 });
 
@@ -46,7 +46,7 @@ test("authored Q8 — 감정 선언 + climaxByGoal 콜백", async () => {
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 8, state: { goalId: "magic.goal.0", lastOptionId: "magic.cs1.s0", lastChoice: "커다란 비눗방울을 타고 둥둥 건너가기" } });
   assert.match(t.questionBubble, /^우리가 해냈어! 민준 너 덕분이야!/);
-  assert.match(t.say.join(" "), /별빛/);                   // climaxByGoal[0] — 아이 행동이 목표를 닫는다 (판정#3: 과밀 제거)
+  assert.match(t.say.join(" "), /아기 별/);                 // climaxByGoal[0] — Q2 단서 엔티티가 절정에서 닫힘 (판정#4: 명사 예산)
 });
 
 test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토큰 치환", async () => {
