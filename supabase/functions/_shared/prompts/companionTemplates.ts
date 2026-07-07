@@ -23,6 +23,7 @@ import {
   goalIntroBubble,
   helperIntroBubble,
   inviteFor,
+  farewellSignalFor,
 } from "./companionPalette.ts";
 
 export type RenderedChoice = { display: string; value: string; id: string };
@@ -125,9 +126,10 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       say.push(transitionFor(theme, "S5"));
       verbTurn("rest", (a, b) => `휴우, 신나게 모험했더니 조금 졸려… ${a}, ${b}?`);
       break;
-    default: { // Q10 작별
+    default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
+      say.push(farewellSignalFor(theme));
       say.push(farewellLineFor(theme, gi));
-      questionBubble = "벌써 갈 시간이야? 너무 아쉽다! 헤어지기 전에 우리 뭘 할까?";
+      questionBubble = "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
     }

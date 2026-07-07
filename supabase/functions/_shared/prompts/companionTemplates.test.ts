@@ -57,7 +57,8 @@ test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토�
   assert.deepEqual(t1, t2);
   assert.match(t1.say.join(" "), /민준/);
   assert.ok(!JSON.stringify(t1).includes("{이름}") && !JSON.stringify(t1).includes("{주인공}"));
-  assert.equal(t1.questionBubble, "벌써 갈 시간이야? 너무 아쉽다! 헤어지기 전에 우리 뭘 할까?");
+  assert.equal(t1.questionBubble, "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?");
+  assert.ok(t1.say.length >= 3, "작별 신호 브릿지 필요");   // [D8] result → 신호 → 되짚기
 });
 
 test("authored 미저작 테마(adventure)도 전 턴 렌더 가능(폴백)", async () => {

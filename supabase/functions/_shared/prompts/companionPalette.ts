@@ -165,6 +165,8 @@ export type ThemePaletteV2 = {
   farewellActions?: AuthoredOption[];
   /** [Q1 안1 — 초대] 버블2(모험/놀이/도전 초대 — 테마 레지스터 단어는 여기 저작) + 짧은 출발 질문. */
   invite?: { bubble: string; question: string };
+  /** [Q10 브릿지] 작별 신호 — "갈 시간"이 허공에서 오지 않게, 세계가 먼저 저녁 신호를 보낸다. */
+  farewellSignal?: string;
   transitions?: { S3: string; S4: string; S5: string };
   climaxByGoal?: string[];
   farewellByGoal?: string[];
@@ -351,6 +353,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "소원 꽃이 기지개를 켜더니 — 활짝! 무지개빛으로 피어났어! 달콤한 향기가 팡팡 터졌어!",
       "철컥! 커다란 문이 스르르 열렸어! 문 너머에서 눈부신 빛이 쏟아져 나왔어!",
     ],
+    farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellByGoal: [
       "깜깜했던 하늘이 지금은 온통 반짝여. {이름}, 네가 켜 준 빛이야. 정말 고마워!",
       "저기 봐, 요정이 아직도 방글방글 웃고 있어. {이름} 덕분이야. 정말 고마워!",
@@ -621,6 +624,12 @@ export function inviteFor(theme: string): { bubble: string; question: string } {
     bubble: "오늘은 정말 신나는 하루가 될 것 같아! 너랑 같이라면 백배 더 신날 거야!",
     question: "나랑 같이 해 줄래? 우리 어떻게 시작할까?",
   };
+}
+
+/** [Q10 브릿지] 작별 신호 버블 — 미저작 테마는 중립 폴백. */
+export function farewellSignalFor(theme: string): string {
+  return paletteV2For(theme).farewellSignal ??
+    "어느새 하늘이 노을빛으로 물들었어. 이제 집에 갈 시간인가 봐…";
 }
 
 /** [브릿지] Q3 목표쌍 등장 버블 — 질문의 대상이 질문 전에 장면에 나타난다 (Q5 위기 패턴의 일반화). */
