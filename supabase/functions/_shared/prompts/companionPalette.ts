@@ -9,6 +9,7 @@
  */
 
 import type { StoryTheme } from "../types.ts";
+import { josa, endingToLkka, kiToNikka } from "../koreanJosa.ts";
 
 // ── 타입 ─────────────────────────────────────────────────────────────────────
 
@@ -138,10 +139,30 @@ export function challengeSetForBeat(
 
 // ── [장면 대본 재설계] 팔레트 v2 — 문형까지 사전 저작 (Tier 1). spec 2026-07-06 § ③ ──
 // 루브릭: ① 위기-해결 한 단위 ② 인과 한 문장 이해 ③ 직관적 반대 스키마 ④ 둘 다 성공.
-export type AuthoredOption = { id: string; label: string; display: string; value: string };
-export type AuthoredSolution = { id: string; display: string; value: string; item: string };
-export type ChallengeSetV2 = { crisis: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
-export type ThemePaletteV2 = { backgrounds: string[]; goals: AuthoredOption[]; helpers: AuthoredOption[]; challengeSets: ChallengeSetV2[] };
+// [완전저작 spec 2026-07-07 §①] 저작 필드 확장 — qFrag(질문 조각)·result(선택 결과문)·crisisIntro(위기 중계)
+//   + 신규 저작 풀(greetings·playActions·explorePairs·advance/celebrate/rest/farewellActions·transitions·climax/farewellByGoal).
+//   전부 옵셔널: 미저작 테마는 아래 접근자들의 결정론 폴백으로 동작한다 (LLM 폴백 아님 — 기계 변환).
+export type AuthoredOption = { id: string; label: string; display: string; value: string; qFrag?: string; result?: string };
+export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
+export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
+export type ExploreNoun = { id: string; noun: string; display: string; value: string; result?: string };
+export type ExplorePair = { a: ExploreNoun; b: ExploreNoun };
+export type ThemePaletteV2 = {
+  backgrounds: string[];
+  goals: AuthoredOption[];
+  helpers: AuthoredOption[];
+  challengeSets: ChallengeSetV2[];
+  greetings?: string[];
+  playActions?: AuthoredOption[];
+  explorePairs?: ExplorePair[];
+  advanceActions?: AuthoredOption[];
+  celebrateActions?: AuthoredOption[];
+  restActions?: AuthoredOption[];
+  farewellActions?: AuthoredOption[];
+  transitions?: { S3: string; S4: string; S5: string };
+  climaxByGoal?: string[];
+  farewellByGoal?: string[];
+};
 
 const g = (theme: string, i: number, label: string, display: string, value: string): AuthoredOption =>
   ({ id: `${theme}.goal.${i}`, label, display, value });
@@ -355,7 +376,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
 export function paletteV2For(theme: string): ThemePaletteV2 {
   return (PALETTES_V2 as Record<string, ThemePaletteV2>)[theme] ?? PALETTES_V2.adventure;
 }
-function rotatedPairV2(list: AuthoredOption[], seed: number): [AuthoredOption, AuthoredOption] {
+export function rotatedPairV2<T>(list: T[], seed: number): [T, T] {
   const n = list.length;
   const s = ((Math.trunc(seed) % n) + n) % n;
   return [list[s], list[(s + 1) % n]];
@@ -366,7 +387,129 @@ export function challengeSetV2For(theme: string, goalIndex: number, which: 0 | 1
   const sets = paletteV2For(theme).challengeSets;
   return sets[which === 0 ? goalIndex % 4 : (goalIndex + 1) % 4];
 }
-export function optionById(id: string): AuthoredOption | AuthoredSolution | undefined {
+// ── [완전저작 spec 2026-07-07 §①] 저작 접근자 — 저작 있으면 저작, 없으면 결정론 폴백 (null 반환 없음) ──
+
+export type PoolKind = "play" | "advance" | "celebrate" | "rest" | "farewell";
+
+/** 테마 공통 기계 풀 — 미저작 테마의 바닥. id는 poolFor가 `${theme}.${kind}.${i}`로 스탬프. */
+const GENERIC_VERBS: Record<PoolKind, Array<[emoji: string, ja: string]>> = {
+  play:      [["🌈", "신나게 둘러보자"], ["🙈", "숨바꼭질하자"], ["🐸", "폴짝폴짝 뛰어보자"], ["🎵", "신나는 노래를 부르자"]],
+  advance:   [["🤫", "살금살금 가 보자"], ["🐸", "폴짝폴짝 뛰어가자"], ["🏃", "씩씩하게 걸어가자"], ["🎵", "노래 부르며 가자"]],
+  celebrate: [["💃", "신나게 춤추자"], ["🙌", "만세 부르자"], ["🤝", "손잡고 빙글빙글 돌자"], ["🖐️", "하이파이브를 하자"]],
+  rest:      [["🪑", "잠깐 앉아서 쉬자"], ["☁️", "하늘을 올려다보자"], ["🌼", "손잡고 천천히 걷자"], ["😴", "기지개를 쭉 켜자"]],
+  farewell:  [["🌈", "또 만나자고 약속하자"], ["🤗", "꼬옥 안아 주자"]],
+};
+
+const POOL_FIELD: Record<PoolKind, keyof ThemePaletteV2> = {
+  play: "playActions", advance: "advanceActions", celebrate: "celebrateActions",
+  rest: "restActions", farewell: "farewellActions",
+};
+
+function mkGeneric(theme: string, kind: PoolKind, i: number): AuthoredOption {
+  const [emoji, ja] = GENERIC_VERBS[kind][i];
+  return {
+    id: `${theme}.${kind}.${i}`,
+    label: ja,
+    qFrag: endingToLkka(ja) ?? undefined,
+    display: `${emoji} ${ja}!`,
+    value: ja.replace(/자$/, "기"),
+  };
+}
+
+/** 질문 조각 — 저작 qFrag ?? value 결정론 변환 ?? label 폴백. */
+export function qFragOf(o: AuthoredOption): string {
+  return o.qFrag ?? endingToLkka(o.value) ?? `${o.label} 할까`;
+}
+
+/** 선택 결과문 — 저작 result ?? -기→-니까 인과 폴백 (구 tier-C "하니까" 비문의 수정판). */
+export function resultOf(o: { value: string; result?: string }): string {
+  if (o.result) return o.result;
+  const causal = kiToNikka(o.value) ?? `${o.value} 하니까`;
+  return `우리가 ${causal}, 이야기가 두근두근 나아갔어!`;
+}
+
+/** Q1 인사 버블 — 저작 greetings[seed] ?? 배경 기반 기계 인사. {이름}/{주인공}은 렌더러가 치환. */
+export function greetingFor(theme: string, seed: number): string {
+  const p = paletteV2For(theme);
+  const n = p.backgrounds.length;
+  const s = ((Math.trunc(seed) % n) + n) % n;
+  const authored = p.greetings?.[s];
+  if (authored) return authored;
+  return `안녕 {이름}! 나는 {주인공}이야! 여긴 ${josa(p.backgrounds[s], "이야/야")} — 오늘 여기서 신나는 모험을 하자!`;
+}
+
+/** Tier2 행동 풀 — 저작 풀 ?? GENERIC 스탬프. */
+export function poolFor(theme: string, kind: PoolKind): AuthoredOption[] {
+  const authored = paletteV2For(theme)[POOL_FIELD[kind]] as AuthoredOption[] | undefined;
+  if (authored?.length) return authored;
+  return GENERIC_VERBS[kind].map((_, i) => mkGeneric(theme, kind, i));
+}
+
+function mkExploreNoun(theme: string, seedIdx: number, which: "a" | "b", noun: string): ExploreNoun {
+  return {
+    id: `${theme}.explore.${seedIdx}.${which}`,
+    noun,
+    display: `👀 ${noun} 쪽으로 뛰어가자!`,
+    value: `${noun} 쪽으로 뛰어가기`,
+  };
+}
+
+/** Q2 발견 명사쌍 — 저작 explorePairs[seed] ?? 배경 로테이션 기계 생성. */
+export function explorePairFor(theme: string, seed: number): ExplorePair {
+  const p = paletteV2For(theme);
+  const n = p.backgrounds.length;
+  const s = ((Math.trunc(seed) % n) + n) % n;
+  const authored = p.explorePairs?.[s];
+  if (authored) return authored;
+  return {
+    a: mkExploreNoun(theme, s, "a", p.backgrounds[(s + 1) % n]),
+    b: mkExploreNoun(theme, s, "b", p.backgrounds[(s + 2) % n]),
+  };
+}
+
+/** 위기 중계 버블 — 저작만 (없으면 undefined → 렌더러가 생략). */
+export function crisisIntroFor(set: ChallengeSetV2): string | undefined {
+  return set.crisisIntro;
+}
+
+const GENERIC_TRANSITIONS: Record<"S3" | "S4" | "S5", string> = {
+  S3: "한 걸음 한 걸음, 목적지가 점점 가까워지고 있었어. 바로 그때!",
+  S4: "이제 거의 다 왔어! 마지막 고개를 넘는데 — 어라?",
+  S5: "모험을 마친 우리는 처음 만난 곳으로 돌아왔어.",
+};
+
+/** 장면 이음새 — 저작 transitions ?? 테마 공통 기본. */
+export function transitionFor(theme: string, sceneId: "S3" | "S4" | "S5"): string {
+  return paletteV2For(theme).transitions?.[sceneId] ?? GENERIC_TRANSITIONS[sceneId];
+}
+
+/** Q8 목표 달성 묘사 — 저작 climaxByGoal[gi] ?? 공통 축하문. */
+export function climaxLineFor(theme: string, goalIndex: number): string {
+  return paletteV2For(theme).climaxByGoal?.[goalIndex] ??
+    "드디어 해냈어! 온 세상이 반짝반짝 우리를 축하해 줬어!";
+}
+
+/** Q10 모험 되짚기 — 저작 farewellByGoal[gi] ?? 공통 감사문. */
+export function farewellLineFor(theme: string, goalIndex: number): string {
+  return paletteV2For(theme).farewellByGoal?.[goalIndex] ??
+    "오늘 우리 모험 정말 최고였어. {이름}, 네 덕분이야. 정말 고마워!";
+}
+
+/** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */
+export function optionById(id: string): AuthoredOption | AuthoredSolution | ExploreNoun | undefined {
+  const pool = /^([a-z]+)\.(play|advance|celebrate|rest|farewell)\.(\d)$/.exec(id);
+  if (pool) {
+    const [, theme, kind, i] = pool;
+    if (!(theme in PALETTES_V2)) return undefined;
+    return poolFor(theme, kind as PoolKind)[Number(i)];
+  }
+  const explore = /^([a-z]+)\.explore\.(\d)\.([ab])$/.exec(id);
+  if (explore) {
+    const [, theme, s, which] = explore;
+    if (!(theme in PALETTES_V2)) return undefined;
+    const pair = explorePairFor(theme, Number(s));
+    return which === "a" ? pair.a : pair.b;
+  }
   for (const p of Object.values(PALETTES_V2)) {
     for (const o of [...p.goals, ...p.helpers]) if (o.id === id) return o;
     for (const s of p.challengeSets) for (const so of s.solutions) if (so.id === id) return so;

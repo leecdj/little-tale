@@ -204,3 +204,51 @@ test("V2 접근자: 시드 로테이션·위기 페어링·id 조회", () => {
   assert.equal(goalIndexFromId("magic.goal.2"), 2);
   assert.equal(goalIndexFromId("nope"), undefined);
 });
+
+// ── [완전저작 spec 2026-07-07 §①] 저작 접근자 + 결정론 폴백 ──────────────────
+
+test("qFragOf — 저작 없으면 value에서 결정론 변환", async () => {
+  const { qFragOf } = await import("./companionPalette.ts");
+  const g = paletteV2For("adventure").goals[0]; // value "반짝이는 보물을 찾으러 가기"
+  assert.equal(qFragOf(g), "반짝이는 보물을 찾으러 갈까");
+});
+
+test("resultOf — 폴백은 -기→-니까 인과문 (비문 없음)", async () => {
+  const { resultOf } = await import("./companionPalette.ts");
+  const h = paletteV2For("magic").helpers[0]; // value "날개 달린 꼬마 요정이랑 함께 가기"
+  assert.match(resultOf({ value: h.value }), /함께 가니까/);
+  assert.doesNotMatch(resultOf({ value: h.value }), /가기 하니까/); // 구 tier-C 비문 재발 방지
+});
+
+test("poolFor — 미저작 테마는 GENERIC, 4개, id 스탬프", async () => {
+  const { poolFor, qFragOf } = await import("./companionPalette.ts");
+  const pool = poolFor("adventure", "play");
+  assert.equal(pool.length, 4);
+  assert.equal(pool[0].id, "adventure.play.0");
+  assert.match(pool[0].qFrag ?? qFragOf(pool[0]), /까$/);
+  assert.equal(poolFor("adventure", "farewell").length, 2);
+});
+
+test("explorePairFor — 미저작 테마는 배경 로테이션, a≠b", async () => {
+  const { explorePairFor } = await import("./companionPalette.ts");
+  const p = explorePairFor("adventure", 0);
+  assert.notEqual(p.a.noun, p.b.noun);
+  assert.equal(p.a.id, "adventure.explore.0.a");
+  assert.match(p.a.value, /기$/);
+});
+
+test("greetingFor/transitionFor/climaxLineFor/farewellLineFor — 항상 비어있지 않은 문자열", async () => {
+  const { greetingFor, transitionFor, climaxLineFor, farewellLineFor } = await import("./companionPalette.ts");
+  for (const f of [greetingFor("adventure", 0), transitionFor("adventure", "S3"), climaxLineFor("adventure", 0), farewellLineFor("adventure", 0)]) {
+    assert.ok(typeof f === "string" && f.length > 0);
+  }
+});
+
+test("optionById — 신규 풀 id 조회", async () => {
+  const { optionById: byId } = await import("./companionPalette.ts");
+  assert.ok(byId("adventure.play.0"));
+  assert.ok(byId("adventure.explore.0.a"));
+  assert.ok(byId("magic.goal.1"));   // 기존 경로 회귀 무
+  assert.ok(byId("magic.cs0.s1"));
+  assert.equal(byId("nope.play.9"), undefined);
+});
