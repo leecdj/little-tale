@@ -20,6 +20,8 @@ import {
   helperPairForSeed,
   challengeSetV2For,
   goalIndexFromId,
+  goalIntroBubble,
+  helperIntroBubble,
 } from "./companionPalette.ts";
 
 export type RenderedChoice = { display: string; value: string; id: string };
@@ -82,14 +84,16 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     }
     case 3: {
+      say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
       const [A, B] = goalPairForSeed(theme, seed);
       questionBubble = `{이름:호격}, 우리 ${qFragOf(A)}, ${qFragOf(B)}?`;
       pair = [toChoice(A), toChoice(B)];
       break;
     }
     case 4: {
+      say.push(helperIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
       const [A, B] = helperPairForSeed(theme, seed);
-      questionBubble = `${qFragOf(A)}, ${qFragOf(B)}?`;
+      questionBubble = `누구랑 같이 갈까? ${qFragOf(A)}, ${qFragOf(B)}?`;
       pair = [toChoice(A), toChoice(B)];
       break;
     }
@@ -108,7 +112,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     case 8:
       say.push(climaxLineFor(theme, gi));
-      verbTurn("celebrate", (a, b) => `우리가 해냈어! {이름} 너 덕분이야! 너무 행복해! ${a}, ${b}?`);
+      verbTurn("celebrate", (a, b) => `우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지? ${a}, ${b}?`);
       break;
     case 9:
       say.push(transitionFor(theme, "S5"));

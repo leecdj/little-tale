@@ -142,7 +142,11 @@ export function challengeSetForBeat(
 // [완전저작 spec 2026-07-07 §①] 저작 필드 확장 — qFrag(질문 조각)·result(선택 결과문)·crisisIntro(위기 중계)
 //   + 신규 저작 풀(greetings·playActions·explorePairs·advance/celebrate/rest/farewellActions·transitions·climax/farewellByGoal).
 //   전부 옵셔널: 미저작 테마는 아래 접근자들의 결정론 폴백으로 동작한다 (LLM 폴백 아님 — 기계 변환).
-export type AuthoredOption = { id: string; label: string; display: string; value: string; qFrag?: string; result?: string };
+export type AuthoredOption = {
+  id: string; label: string; display: string; value: string; qFrag?: string; result?: string;
+  /** [브릿지 2026-07-07 편집장 판정] 질문 전에 이 대상이 장면에 등장하는 한 절 ("하늘의 별빛이 깜깜하게 꺼져 있어"). goal·helper 전용. */
+  introFrag?: string;
+};
 export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
 export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
 export type ExploreNoun = { id: string; noun: string; display: string; value: string; result?: string };
@@ -243,23 +247,23 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
              result: "우리가 문고리를 잡으니까, 문고리가 따뜻하게 반짝 빛났어!" } },
     ],
     goals: [
-      { id: "magic.goal.0", label: "별빛 켜기", qFrag: "깜깜한 별빛을 반짝 켜 줄까", display: "✨ 꺼진 별빛을 다시 켜자!", value: "꺼진 별빛을 다시 켜기",
+      { id: "magic.goal.0", label: "별빛 켜기",  introFrag: "하늘의 별빛이 깜깜하게 꺼져 있어", qFrag: "깜깜한 별빛을 반짝 켜 줄까", display: "✨ 꺼진 별빛을 다시 켜자!", value: "꺼진 별빛을 다시 켜기",
         result: "좋아, 별빛을 켜러 가자! 우리가 나서니까 하늘이 두근두근 설레는 것 같아!" },
-      { id: "magic.goal.1", label: "요정 웃게 하기", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+      { id: "magic.goal.1", label: "요정 웃게 하기",  introFrag: "어디선가 훌쩍훌쩍 우는 소리가 들려", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
-      { id: "magic.goal.2", label: "소원 꽃 피우기", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
+      { id: "magic.goal.2", label: "소원 꽃 피우기",  introFrag: "잠든 소원 꽃이 꾸벅꾸벅 졸고 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },
-      { id: "magic.goal.3", label: "커다란 문 열기", qFrag: "꽁꽁 잠긴 커다란 문을 열어 볼까", display: "🚪 커다란 문을 열자!", value: "반짝이는 커다란 문을 열기",
+      { id: "magic.goal.3", label: "커다란 문 열기",  introFrag: "반짝이는 커다란 문이 꽁꽁 잠겨 있어", qFrag: "꽁꽁 잠긴 커다란 문을 열어 볼까", display: "🚪 커다란 문을 열자!", value: "반짝이는 커다란 문을 열기",
         result: "좋아, 커다란 문을 열러 가자! 우리가 다가가니까 문이 반짝반짝 두근거렸어!" },
     ],
     helpers: [
-      { id: "magic.helper.0", label: "꼬마 요정", qFrag: "꼬마 요정이랑 팔랑팔랑 날아갈까", display: "🧚 꼬마 요정이랑 같이 가자!", value: "날개 달린 꼬마 요정이랑 함께 가기",
+      { id: "magic.helper.0", label: "꼬마 요정",  introFrag: "꼬마 요정이 팔랑팔랑 날아왔어", qFrag: "꼬마 요정이랑 팔랑팔랑 날아갈까", display: "🧚 꼬마 요정이랑 같이 가자!", value: "날개 달린 꼬마 요정이랑 함께 가기",
         result: "꼬마 요정이 팔랑! 우리 어깨에 앉았어. 셋이 가니까 발걸음이 신난다!" },
-      { id: "magic.helper.1", label: "부엉이", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
+      { id: "magic.helper.1", label: "부엉이",  introFrag: "부엉이가 푸드덕 내려앉았어", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
         result: "부엉이가 푸드덕 날아와 앞장섰어! 부엉부엉 노래하니까 길이 즐거워!" },
-      { id: "magic.helper.2", label: "아기 별", qFrag: "아기 별이랑 반짝반짝 빛나며 갈까", display: "⭐ 아기 별이랑 같이 가자!", value: "반짝이는 아기 별이랑 함께 가기",
+      { id: "magic.helper.2", label: "아기 별",  introFrag: "아기 별이 포로롱 미끄러져 내려왔어", qFrag: "아기 별이랑 반짝반짝 빛나며 갈까", display: "⭐ 아기 별이랑 같이 가자!", value: "반짝이는 아기 별이랑 함께 가기",
         result: "아기 별이 포로롱 내려와 길을 밝혀 줬어! 반짝반짝, 길이 환해졌어!" },
-      { id: "magic.helper.3", label: "마법사 할머니", qFrag: "할머니 빗자루 타고 두둥실 날아갈까", display: "🔮 마법사 할머니랑 같이 가자!", value: "다정한 마법사 할머니랑 함께 가기",
+      { id: "magic.helper.3", label: "마법사 할머니",  introFrag: "마법사 할머니가 빗자루를 타고 슝 나타났어", qFrag: "할머니 빗자루 타고 두둥실 날아갈까", display: "🔮 마법사 할머니랑 같이 가자!", value: "다정한 마법사 할머니랑 함께 가기",
         result: "마법사 할머니가 빗자루를 태워 줬어! 두둥실~ 배가 간질간질해!" },
     ],
     challengeSets: [
@@ -603,6 +607,20 @@ export function climaxLineFor(theme: string, goalIndex: number): string {
 export function farewellLineFor(theme: string, goalIndex: number): string {
   return paletteV2For(theme).farewellByGoal?.[goalIndex] ??
     "오늘 우리 모험 정말 최고였어. {이름}, 네 덕분이야. 정말 고마워!";
+}
+
+/** [브릿지] Q3 목표쌍 등장 버블 — 질문의 대상이 질문 전에 장면에 나타난다 (Q5 위기 패턴의 일반화). */
+export function goalIntroBubble(theme: string, seed: number): string {
+  const [A, B] = rotatedPairV2(paletteV2For(theme).goals, seed);
+  if (A.introFrag && B.introFrag) return `그때 저기 봐! ${A.introFrag}! 그리고 ${B.introFrag}!`;
+  return "그때 우리 앞에 두 갈래 모험이 반짝 나타났어!";
+}
+
+/** [브릿지] Q4 조력자쌍 등장 버블. */
+export function helperIntroBubble(theme: string, seed: number): string {
+  const [A, B] = rotatedPairV2(paletteV2For(theme).helpers, seed);
+  if (A.introFrag && B.introFrag) return `바로 그때! ${A.introFrag}! ${B.introFrag}! 둘 다 우리랑 같이 가고 싶대!`;
+  return "바로 그때, 반가운 친구들이 나타났어! 둘 다 우리랑 같이 가고 싶대!";
 }
 
 /** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */
