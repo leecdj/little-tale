@@ -196,6 +196,13 @@ export type ThemePaletteV2 = {
   invite?: { bubble: string; question: string };
   /** [Q10 브릿지] 작별 신호 — "갈 시간"이 허공에서 오지 않게, 세계가 먼저 저녁 신호를 보낸다. */
   farewellSignal?: string;
+  /** [테마 목소리 2026-07-08] 코드 골격 문장의 테마 저작 — 테마 간 동일 문장 반복 제거. */
+  frames?: {
+    celebrateLead?: string;   // Q8 질문 리드 ("우리가 해냈어! …")
+    restLead?: string;        // Q9 질문 리드 ("휴우, …")
+    farewellQuestion?: string; // Q10 질문 전체
+    helperTail?: string;      // 조력자 등장 버블 꼬리 ("둘 다 …싶대!")
+  };
   transitions?: { S3: string; S4: string; S5: string };
   climaxByGoal?: string[];
   farewellByGoal?: string[];
@@ -431,6 +438,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.0", label: "약속", display: "🌈 또 탐험하자고 약속하자!", value: "또 탐험하자고 약속하기" },
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
+    frames: {
+      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 이 신나는 기분, 어떻게 터트릴까?",
+      restLead: "휴우, 씩씩하게 탐험했더니 다리가 쉬고 싶대…",
+      farewellQuestion: "벌써 돌아갈 시간이라니! 아쉽다, 마지막으로 우리 뭘 할까?",
+      helperTail: "둘 다 같이 탐험하고 싶대!",
+    },
     farewellSignal: "어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
     transitions: {
       S3: "그렇게 신나는 탐험이 이어지고 있었어. 바로 그때!",
@@ -669,6 +682,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 살살 쓰다듬으니까 소원 꽃이 활짝! 무지개빛으로 피어났어!",
       "우리가 손을 대니까 철컥! 커다란 문이 스르르 열렸어!",
     ],
+    frames: {
+      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 이 반짝이는 기쁨, 어떻게 하지?",
+      restLead: "휴우, 신나게 모험했더니 노곤노곤 졸려…",
+      farewellQuestion: "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
+      helperTail: "둘 다 우리랑 함께 가고 싶대!",
+    },
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellByGoal: [
       "저기 봐, 네가 켜 준 아기 별이 반짝반짝 인사해. 정말 고마워, {이름}!",
@@ -959,6 +978,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.farewell.0", label: "약속", display: "🌈 또 같이 놀자고 약속하자!", value: "또 같이 놀자고 약속하기" },
       { id: "family.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
+    frames: {
+      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 신나는 이 기분, 어떻게 할까?",
+      restLead: "히히, 실컷 놀았더니 포근포근 졸려…",
+      farewellQuestion: "벌써 헤어질 시간이야? 아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
+      helperTail: "둘 다 우리를 돕고 싶대!",
+    },
     farewellSignal: "어느새 창밖이 노을빛으로 물들었어. 부엌에서 고소한 저녁밥 냄새가 솔솔… 저녁 먹을 시간인가 봐.",
     transitions: {
       S3: "그렇게 신나는 놀이가 이어지고 있었어. 바로 그때!",
@@ -991,7 +1016,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     invite: {
       bubble: "나 지금 막 밖에서 신나게 놀려던 참이야! 너랑 같이 놀면 백배 더 재밌을 텐데!",
-      question: "나랑 같이 놀아 줄래? 우리 어떻게 시작할까?",
+      question: "너도 같이 놀래? 우리 뭐부터 할까?",
     },
     playActions: [
       { id: "friendship.play.0", label: "손잡고 출발", qFrag: "손잡고 하나 둘 셋 시작할까", display: "🖐️ 손잡고 하나, 둘, 셋!", value: "손잡고 하나 둘 셋 시작하기",
@@ -1004,44 +1029,44 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "만세! 하늘까지 팔을 쭉! 어? 저쪽에 무슨 일이 있나 봐." },
     ],
     episodes: [
-      { // 시드0 (놀이터) — "그네 다툼" (A=새 친구랑 손잡기 / B=토라진 친구 웃게 하기)
-        sense: "어? 미끄럼틀 뒤에서 누가 빼꼼, 우리를 보고 있어.",
+      { // 시드0 (놀이터) — "이사 온 아이" (A=새 친구랑 손잡기 / B=속상한 친구 웃게 하기 — 같은 아이, 두 가지 도움)
+        sense: "어? 미끄럼틀 뒤에서 누가 훌쩍훌쩍, 울고 있는 것 같아.",
         senseQuestion: "미끄럼틀 쪽으로 어떻게 가 볼까?",
         approaches: [
-          { id: "friendship.explore.0.a", display: "👋 손을 흔들며 가 보자!", value: "손을 흔들며 다가가 보기",
-            result: "손을 흔들며 다가가니까, 처음 보는 아이가 수줍게 서 있어! 그리고 그네 옆엔 친구가 입을 삐죽, 토라져 있네!" },
-          { id: "friendship.explore.0.b", display: "🤫 살금살금 가 보자!", value: "살금살금 다가가 보기",
-            result: "살금살금… 가 보니까, 처음 보는 아이가 수줍게 서 있어! 그리고 그네 옆엔 친구가 입을 삐죽, 토라져 있네!" } ],
-        situation: "그네를 서로 타고 싶어서 다퉜나 봐. 처음 보는 아이는 부끄러워서 숨고, 친구는 토라져 버렸대.",
-        goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 수줍은 새 친구한테 먼저 다가갈까, 아니면 토라진 친구를 먼저 웃게 해 줄까?",
+          { id: "friendship.explore.0.a", display: "🤫 살금살금 가 보자!", value: "살금살금 다가가 보기",
+            result: "살금살금… 가 보니까, 처음 보는 아이가 혼자 훌쩍이고 있어!" },
+          { id: "friendship.explore.0.b", display: "👋 왜 울어~? 하고 물어보자!", value: "왜 울어 하고 다정하게 물어보기",
+            result: "왜 울어~? 하고 물으니까, 처음 보는 아이가 훌쩍이며 고개를 들었어!" } ],
+        situation: "\"이사 와서… 아는 친구가 한 명도 없어.\" 라고 훌쩍이며 말했어.",
+        goalQuestion: "{이름:호격}, 우리 어떻게 해 줄까? 먼저 친구가 되어 줄까, 아니면 우선 신나게 웃게 해 줄까?",
         crisisPick: [0, 1],
-        midQuestions: ["새 친구랑 어떻게 인사해 볼까?", "토라진 친구를 어떻게 웃게 할까?"],
+        midQuestions: ["새 친구랑 어떻게 인사해 볼까?", "어떻게 웃게 해 줄까?"],
         mids: [
           { question: "새 친구랑 어떻게 인사해 볼까?", options: [
             { id: "friendship.ep0.mid0.a", display: "🍬 사탕을 살짝 건네자!", value: "사탕을 살짝 건네기",
-              result: "사탕을 건네니까 새 친구가 살짝 웃었어! 조금씩 가까워지고 있어!" },
+              result: "사탕을 건네니까 아이가 살짝 웃었어! 조금씩 가까워지고 있어!" },
             { id: "friendship.ep0.mid0.b", display: "👋 이름을 물어보자!", value: "이름을 다정하게 물어보기",
               result: "이름을 물어보니까 조그맣게 대답해 줬어! 조금씩 가까워지고 있어!" } ] },
-          { question: "토라진 친구를 어떻게 웃게 할까?", options: [
+          { question: "어떻게 웃게 해 줄까?", options: [
             { id: "friendship.ep0.mid1.a", display: "😜 웃긴 표정을 지어 보자!", value: "웃긴 표정을 지어 보이기",
-              result: "웃긴 표정을 지으니까 친구가 피식! 웃음이 새어 나왔어!" },
-            { id: "friendship.ep0.mid1.b", display: "🤗 꼭 안아 주자!", value: "꼭 안아 주기",
-              result: "꼭 안아 주니까 친구 마음이 사르르 풀리는 것 같아!" } ] } ],
+              result: "웃긴 표정을 지으니까 아이가 피식! 웃음이 새어 나왔어!" },
+            { id: "friendship.ep0.mid1.b", display: "🛝 미끄럼틀 같이 타자!", value: "미끄럼틀을 같이 타기",
+              result: "미끄럼틀을 슝! 같이 타니까 아이가 까르르 웃었어!" } ] } ],
         goalResults: [
-          "좋아, 새 친구한테 먼저 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!",
-          "좋아, 토라진 친구부터 웃게 해 주자! 어떤 웃음이 좋을까?" ],
+          "좋아, 친구가 되어 주자! 두근두근, 손을 내밀어 볼까?",
+          "좋아, 우선 웃게 해 주자! 눈물이 쏙 들어가게!" ],
         glimpses: [
-          "새 친구 얼굴이 조금씩 밝아지고 있어!",
-          "친구 입꼬리가 씰룩씰룩, 웃음이 나오려나 봐!" ],
+          "아이 얼굴이 조금씩 밝아지고 있어!",
+          "아이 입꼬리가 씰룩씰룩, 웃음이 나오려나 봐!" ],
         climaxes: [
-          "우리가 손을 내미니까 새 친구가 살며시 잡았어! 그리고 토라진 친구한테도 같이 놀자고 손을 내밀었어!",
-          "우리가 그네를 같이 타자고 하니까, 친구가 활짝 웃으며 새 친구한테도 손을 내밀었어!" ],
+          "우리가 손을 내미니까 아이가 살며시 잡았어! 이제 우리, 친구야!",
+          "아이가 까르르 웃더니, 먼저 우리 손을 꼭 잡았어! 이제 친구야!" ],
         echoes: [
-          "셋이 나란히 그네를 타니까 웃음소리가 하늘까지 올라가!",
-          "셋이 나란히 그네를 타니까 놀이터가 웃음으로 가득해!" ],
+          "둘이 나란히 그네를 타니까 웃음소리가 하늘까지 올라가!",
+          "새 친구랑 미끄럼틀을 슝슝! 놀이터가 웃음으로 가득해!" ],
         farewells: [
-          "오늘 정말 고마워, {이름}. 네 덕분에 친구가 둘이나 생겼어.",
-          "오늘 정말 고마워, {이름}. 네 덕분에 다 같이 친구가 됐어." ] },
+          "오늘 정말 고마워, {이름}. 네 덕분에 새 친구가 생겼어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 아이가 다시 웃었어." ] },
       { // 시드1 (나무 아지트) — "무너진 모래성" (A=토라진 친구 웃게 / B=모래성 쌓기)
         sense: "훌쩍… 아지트 쪽에서 작게 우는 소리가 들려.",
         senseQuestion: "아지트 쪽으로 어떻게 가 볼까?",
@@ -1245,6 +1270,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.farewell.0", label: "약속", display: "🌈 또 같이 놀자고 약속하자!", value: "또 같이 놀자고 약속하기" },
       { id: "friendship.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
+    frames: {
+      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 나눌까?",
+      restLead: "실컷 웃었더니 볼이 발그레, 조금 쉬고 싶다…",
+      farewellQuestion: "벌써 집에 갈 시간이야? 아쉽다! 헤어지기 전에 우리 뭘 할까?",
+      helperTail: "둘 다 같이 놀고 싶대!",
+    },
     farewellSignal: "어느새 하늘이 노을빛으로 물들었어. 친구들도 하나둘 손을 흔들며 집에 가… 우리도 갈 시간인가 봐.",
     transitions: {
       S3: "그렇게 신나는 시간이 이어지고 있었어. 바로 그때!",
@@ -1493,9 +1524,11 @@ export function goalIntroBubble(theme: string, seed: number): string {
 
 /** [브릿지] Q4 조력자쌍 등장 버블. */
 export function helperIntroBubble(theme: string, seed: number): string {
-  const [A, B] = rotatedPairV2(paletteV2For(theme).helpers, seed);
-  if (A.introFrag && B.introFrag) return `바로 그때! ${A.introFrag}! ${B.introFrag}! 둘 다 우리를 돕고 싶대!`;
-  return "바로 그때, 반가운 친구들이 나타났어! 둘 다 우리를 돕고 싶대!";
+  const p = paletteV2For(theme);
+  const [A, B] = rotatedPairV2(p.helpers, seed);
+  const tail = p.frames?.helperTail ?? "둘 다 우리를 돕고 싶대!";
+  if (A.introFrag && B.introFrag) return `바로 그때! ${A.introFrag}! ${B.introFrag}! ${tail}`;
+  return `바로 그때, 반가운 친구들이 나타났어! ${tail}`;
 }
 
 /** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */

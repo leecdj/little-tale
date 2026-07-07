@@ -150,18 +150,22 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         verbTurn("advance", (a, b) => `우리 어떻게 가 볼까? ${a}, ${b}?`);
       }
       break;
-    case 8:
+    case 8: {
       say.push(ep?.climaxes ? ep.climaxes[bi] : climaxLineFor(theme, gi));
-      verbTurn("celebrate", (a, b) => `우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지? ${a}, ${b}?`);
+      const lead = paletteV2For(theme).frames?.celebrateLead ?? "우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지?";
+      verbTurn("celebrate", (a, b) => `${lead} ${a}, ${b}?`);
       break;
-    case 9:
+    }
+    case 9: {
       say.push(ep ? ep.echoes[bi] : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
-      verbTurn("rest", (a, b) => `휴우, 신나게 놀았더니 조금 졸려… ${a}, ${b}?`);
+      const lead = paletteV2For(theme).frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
+      verbTurn("rest", (a, b) => `${lead} ${a}, ${b}?`);
       break;
+    }
     default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
       say.push(farewellSignalFor(theme));
       say.push(ep ? ep.farewells[bi] : farewellLineFor(theme, gi));
-      questionBubble = "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
+      questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
     }
