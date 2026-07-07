@@ -252,3 +252,37 @@ test("optionById — 신규 풀 id 조회", async () => {
   assert.ok(byId("magic.cs0.s1"));
   assert.equal(byId("nope.play.9"), undefined);
 });
+
+test("magic 테마 — 저작 완전성 루브릭", () => {
+  const p = paletteV2For("magic");
+  assert.equal(p.greetings?.length, 4);
+  for (const pool of [p.playActions, p.advanceActions, p.celebrateActions, p.restActions]) {
+    assert.equal(pool?.length, 4);
+    for (const o of pool!) {
+      assert.match(o.qFrag!, /까$/);
+      assert.ok(o.result!.length > 0 && o.result!.length <= 90, `result 길이: ${o.id}`);
+      assert.match(o.display, /^\p{Extended_Pictographic}/u);
+      assert.ok([...o.display.replace(/^\S+\s/, "")].length <= 18, `display 길이: ${o.id}`);
+      assert.match(o.value, /기$/);
+    }
+  }
+  assert.equal(p.farewellActions?.length, 2);
+  assert.equal(p.explorePairs?.length, 4);
+  for (const { a, b } of p.explorePairs!) for (const n of [a, b]) {
+    assert.ok(n.result!.length > 0);
+    assert.match(n.value, /기$/);
+  }
+  for (const g of p.goals) { assert.match(g.qFrag!, /까$/); assert.ok(g.result!.length > 0); }
+  for (const h of p.helpers) { assert.match(h.qFrag!, /까$/); assert.ok(h.result!.length > 0); }
+  for (const cs of p.challengeSets) {
+    assert.ok(cs.crisisIntro!.length > 0);
+    assert.match(cs.crisisQuestion, /(지|까)\?$/);
+    for (const s of cs.solutions) assert.ok(s.result!.length > 0);
+  }
+  assert.ok(p.transitions?.S3 && p.transitions?.S4 && p.transitions?.S5);
+  assert.equal(p.climaxByGoal?.length, 4);
+  assert.equal(p.farewellByGoal?.length, 4);
+  // 금지어 전수 (시스템 단어·공포·추상어)
+  const all = JSON.stringify(p);
+  for (const banned of ["선택", "골라", "무서", "안도감"]) assert.ok(!all.includes(banned), `금지어 "${banned}"`);
+});
