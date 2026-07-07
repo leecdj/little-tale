@@ -286,3 +286,20 @@ test("magic 테마 — 저작 완전성 루브릭", () => {
   const all = JSON.stringify(p);
   for (const banned of ["선택", "골라", "무서", "안도감"]) assert.ok(!all.includes(banned), `금지어 "${banned}"`);
 });
+
+// ── [편집장 판정 #3 2026-07-07] 풀 간 명사 배타성 — 같은 존재가 goal·helper에 동시 존재하면
+//    시드 조합에서 "우는 요정 + 꼬마 요정" 같은 세계 충돌이 난다. 저작 완료 테마에만 집행
+//    (미저작 테마도 실충돌 있음 — friendship '친구', nature '아기 새' — 해당 테마 저작 라운드에서 해소).
+const AUTHORED_THEMES = ["magic"]; // 테마 저작 완료 시 여기 추가
+
+test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 테마)", () => {
+  const stem = (t: string) => t.replace(/(이랑|랑|을|를|와|과|에서|의)$/u, "");
+  for (const theme of AUTHORED_THEMES) {
+    const p = paletteV2For(theme);
+    const nouns = (opts: Array<{ label: string }>) =>
+      new Set(opts.flatMap((o) => o.label.split(/\s+/).map(stem).filter((t) => t.length >= 2)));
+    const g = nouns(p.goals);
+    const collisions = [...nouns(p.helpers)].filter((x) => g.has(x));
+    assert.deepEqual(collisions, [], `${theme}: goal↔helper 명사 충돌 ${collisions}`);
+  }
+});

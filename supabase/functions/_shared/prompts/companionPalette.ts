@@ -248,7 +248,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { a: { id: "magic.explore.2.a", noun: "두근두근 상자", display: "🎁 두근두근 상자를 열어 보자!", value: "두근두근 상자를 열어 보기",
              result: "우리가 상자를 살짝 여니까 — 팡! 반짝 가루가 튀어나왔어!" },
         b: { id: "magic.explore.2.b", noun: "꼬마 무지개", display: "🌈 꼬마 무지개한테 뛰어가자!", value: "꼬마 무지개한테 뛰어가기",
-             result: "우리가 무지개한테 뛰어가니까, 무지개가 우리 머리 위에 살포시 걸렸어!" } },
+             result: "우리가 무지개한테 뛰어가니까, 무지개가 우리 머리 위에 짠! 하고 걸렸어!" } },
       { a: { id: "magic.explore.3.a", noun: "속닥이는 나무", display: "🌳 속닥이는 나무한테 가자!", value: "속닥이는 나무한테 뛰어가기",
              result: "우리가 나무에 귀를 대니까, 나무가 소곤소곤 비밀을 알려 줬어!" },
         b: { id: "magic.explore.3.b", noun: "반짝 문고리", display: "🚪 반짝 문고리를 잡아 보자!", value: "반짝 문고리를 잡아 보기",
@@ -257,7 +257,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       { id: "magic.goal.0", label: "별빛 켜기",  introFrag: "하늘의 별빛이 깜깜하게 꺼져 있어", qFrag: "깜깜한 별빛을 반짝 켜 줄까", display: "✨ 꺼진 별빛을 다시 켜자!", value: "꺼진 별빛을 다시 켜기",
         result: "좋아, 별빛을 켜러 가자! 우리가 나서니까 하늘이 두근두근 설레는 것 같아!" },
-      { id: "magic.goal.1", label: "요정 웃게 하기",  introFrag: "어디선가 훌쩍훌쩍 우는 소리가 들려", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+      { id: "magic.goal.1", label: "요정 웃게 하기",  introFrag: "훌쩍훌쩍… 어? 꼬마 요정이 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
       { id: "magic.goal.2", label: "소원 꽃 피우기",  introFrag: "잠든 소원 꽃이 꾸벅꾸벅 졸고 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },
@@ -265,8 +265,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 커다란 문을 열러 가자! 우리가 다가가니까 문이 반짝반짝 두근거렸어!" },
     ],
     helpers: [
-      { id: "magic.helper.0", label: "꼬마 요정",  introFrag: "꼬마 요정이 팔랑팔랑 날아왔어", qFrag: "꼬마 요정이랑 팔랑팔랑 날아갈까", display: "🧚 꼬마 요정이랑 같이 가자!", value: "날개 달린 꼬마 요정이랑 함께 가기",
-        result: "꼬마 요정이 팔랑! 우리 어깨에 앉았어. 셋이 가니까 발걸음이 신난다!" },
+      { id: "magic.helper.0", label: "아기 유니콘", introFrag: "아기 유니콘이 뚜벅뚜벅 걸어왔어", qFrag: "아기 유니콘 등에 타고 갈까", display: "🦄 아기 유니콘이랑 같이 가자!", value: "반짝이는 아기 유니콘이랑 함께 가기",
+        result: "아기 유니콘이 등을 내밀어 줬어! 폭신한 갈기를 꼭 잡으니까 두근두근 신난다!" },
       { id: "magic.helper.1", label: "부엉이",  introFrag: "부엉이가 푸드덕 내려앉았어", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
         result: "부엉이가 푸드덕 날아와 앞장섰어! 부엉부엉 노래하니까 길이 즐거워!" },
       { id: "magic.helper.2", label: "아기 별",  introFrag: "아기 별이 포로롱 미끄러져 내려왔어", qFrag: "아기 별이랑 반짝반짝 빛나며 갈까", display: "⭐ 아기 별이랑 같이 가자!", value: "반짝이는 아기 별이랑 함께 가기",
@@ -288,7 +288,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "으악, 발이 푹푹 빠져! 말랑말랑 젤리 바닥, 어떻게 건너가지?",
         solutions: [
           { id: "magic.cs1.s0", display: "🫧 커다란 비눗방울을 타자!", value: "커다란 비눗방울을 타고 둥둥 건너가기", item: "비눗방울 총",
-            result: "우리가 커다란 비눗방울을 타니까 — 둥둥! 젤리 바닥 위로 사뿐히 떠올랐어!" },
+            result: "우리가 커다란 비눗방울을 타니까 — 둥둥! 젤리 바닥을 폴짝 건넜어!" },
           { id: "magic.cs1.s1", display: "🍭 사탕 징검다리를 놓자!", value: "커다란 사탕을 놓아서 징검다리 만들기", item: "커다란 사탕",
             result: "우리가 커다란 사탕을 퐁퐁 놓으니까, 달콤한 징검다리가 생겼어!" } ] },
       { crisis: "물건들이 엄청 크게 커져 버림",
@@ -303,7 +303,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntro: "앗, 저기! 마법 열쇠가 포르르 날개를 펴더니 하늘로 날아가 버려!",
         crisisQuestion: "앗, 열쇠가 도망가! 어떻게 다시 붙잡지?",
         solutions: [
-          { id: "magic.cs3.s0", display: "⭐ 별가루로 멈추자!", value: "별가루를 뿌려서 열쇠를 살포시 멈추기", item: "별가루",
+          { id: "magic.cs3.s0", display: "⭐ 별가루로 멈추자!", value: "별가루를 뿌려서 열쇠를 뚝 멈추기", item: "별가루",
             result: "우리가 별가루를 뿌리니까 열쇠가 뚝! 멈췄어. 얼른 두 손으로 꽉 잡았어!" },
           { id: "magic.cs3.s1", display: "🫧 비눗방울로 감싸자!", value: "비눗방울로 열쇠를 폭 감싸서 데려오기", item: "비눗방울",
             result: "우리가 비눗방울을 뿅! 쏘니까 열쇠가 방울 안에 쏙 갇혔어. 이제 못 도망가!" } ] },
@@ -348,10 +348,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       S5: "모험을 마친 우리는 처음 만난 곳으로 돌아왔어.",
     },
     climaxByGoal: [
-      "마지막 별빛이 반짝! 온 하늘의 별이 다 켜졌어! 우리 지팡이도 신나서 반짝반짝 춤췄어!",
-      "꼬마 요정이 눈물을 쓱 닦더니 — 까르르! 활짝 웃었어! 요정 웃음소리에 온 숲이 반짝였어!",
-      "소원 꽃이 기지개를 켜더니 — 활짝! 무지개빛으로 피어났어! 달콤한 향기가 팡팡 터졌어!",
-      "철컥! 커다란 문이 스르르 열렸어! 문 너머에서 눈부신 빛이 쏟아져 나왔어!",
+      "드디어 도착! 우리가 하늘로 손을 뻗으니까 — 반짝! 꺼졌던 별빛이 다시 켜졌어!",
+      "우리가 다가가니까 꼬마 요정이 눈물을 쓱 닦았어. 그리고 — 까르르! 활짝 웃었어!",
+      "우리가 살살 쓰다듬으니까 소원 꽃이 — 활짝! 무지개빛으로 피어났어!",
+      "우리가 손을 대니까 — 철컥! 커다란 문이 스르르 열렸어!",
     ],
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellByGoal: [

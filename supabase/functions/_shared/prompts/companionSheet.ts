@@ -51,31 +51,34 @@ export function buildCompanionSheet(theme: string): string {
   L.push("- `crisisQuestion`: 물음표 종결 (감탄사 앞세우기 OK)");
   L.push("- 금지: 무서운 표현, \"선택/골라\" 같은 시스템 단어, \"안도감\" 같은 추상어");
   L.push("- **조사(을/를·이/가)·코드 반영·문법 검증은 신경 쓰지 마세요** — 전부 AI 몫");
-  L.push("- 검수 체크리스트: `docs/content/voice-bible.md` 맨 아래 8개 항목");
+  L.push("- 검수 체크리스트: `docs/content/voice-bible.md` 맨 아래 13개 항목");
   L.push("");
 
-  // ── 턴 시트: 시드 0 · A경로 예시 렌더 ──
-  L.push("## 턴 시트 — 실제 유저 화면 (시드 0 · 매번 A카드 선택 예시)");
-  L.push("");
-  L.push("아이=민준 · 주인공=별이. **다른 시드/선택이면 아래 팔레트의 다른 행이 같은 자리에 들어갑니다.**");
-  L.push("");
-  const answers: { question: string; answer: string; optionId?: string }[] = [];
-  const ROLE = ["인사놀이", "탐색(발견 시퀀스)", "목표 선택", "조력자", "위기 1", "전진", "위기 2(유머)", "절정 축하", "여운", "작별"];
-  for (let q = 1; q <= 10; q++) {
-    const last = answers[answers.length - 1];
-    const goal = answers.find((a) => a.optionId?.includes(".goal."));
-    const t = renderAuthoredTurn({
-      q, theme, seed: 0, childName: "민준", heroName: "별이",
-      state: { goalId: goal?.optionId, lastChoice: last?.answer, lastOptionId: last?.optionId },
-    });
-    L.push(`### Q${q} — ${ROLE[q - 1]}`);
+  // ── 턴 시트: 시드 0-3 × A경로 전부 렌더 — [편집장 판정 #3] 특정 조합만 보고 판정하는 함정 방지 ──
+  const ROLE = ["인사(초대)", "탐색(발견)", "목표 선택", "조력자", "위기 1", "전진", "위기 2(유머)", "절정 축하", "여운", "작별"];
+  for (let sd = 0; sd < 4; sd++) {
+    L.push(`## 턴 시트 — 시드 ${sd} (매번 A카드 선택 경로)`);
     L.push("");
-    t.say.forEach((s, i) => L.push(`- 버블${i + 1}: ${s}`));
-    L.push(`- **질문**: ${t.questionBubble}`);
-    L.push(`- 카드: \`${t.choices[0].display}\` / \`${t.choices[1].display}\``);
-    L.push("");
-    const c = t.choices[0];
-    answers.push({ question: t.questionBubble, answer: c.value, optionId: c.id });
+    L.push(sd === 0
+      ? "아이=민준 · 주인공=별이. B카드 선택 시의 문장은 아래 팔레트 표의 해당 행."
+      : "");
+    const answers: { question: string; answer: string; optionId?: string }[] = [];
+    for (let q = 1; q <= 10; q++) {
+      const last = answers[answers.length - 1];
+      const goal = answers.find((a) => a.optionId?.includes(".goal."));
+      const t = renderAuthoredTurn({
+        q, theme, seed: sd, childName: "민준", heroName: "별이",
+        state: { goalId: goal?.optionId, lastChoice: last?.answer, lastOptionId: last?.optionId },
+      });
+      L.push(`### [시드${sd}] Q${q} — ${ROLE[q - 1]}`);
+      L.push("");
+      t.say.forEach((b, i) => L.push(`- 버블${i + 1}: ${b}`));
+      L.push(`- **질문**: ${t.questionBubble}`);
+      L.push(`- 카드: \`${t.choices[0].display}\` / \`${t.choices[1].display}\``);
+      L.push("");
+      const c = t.choices[0];
+      answers.push({ question: t.questionBubble, answer: c.value, optionId: c.id });
+    }
   }
 
   // ── 팔레트 시트 (편집의 본체) ──

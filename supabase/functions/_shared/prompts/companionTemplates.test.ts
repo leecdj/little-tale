@@ -46,7 +46,7 @@ test("authored Q8 — 감정 선언 + climaxByGoal 콜백", async () => {
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 8, state: { goalId: "magic.goal.0", lastOptionId: "magic.cs1.s0", lastChoice: "커다란 비눗방울을 타고 둥둥 건너가기" } });
   assert.match(t.questionBubble, /^우리가 해냈어! 민준 너 덕분이야!/);
-  assert.match(t.say.join(" "), /지팡이/);
+  assert.match(t.say.join(" "), /별빛/);                   // climaxByGoal[0] — 아이 행동이 목표를 닫는다 (판정#3: 과밀 제거)
 });
 
 test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토큰 치환", async () => {
