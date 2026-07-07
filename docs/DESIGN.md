@@ -1,10 +1,9 @@
-# Little Tale — Design System (TARGET 스펙 · 확정)
+# Little Tale — Design System (확정 스펙 · as-is)
 
-> **목적.** 이 문서는 **확정된 2b 스토리북 방향**의 *목표(to-be)* 스펙이다.
-> Cursor / Claude Code가 이 문서를 유일한 기준으로 삼아 **`src/` 컴포넌트를 재스타일**한다.
+> **목적.** `src/` UI의 **단일 기준**. Cursor / Claude Code는 이 문서·토큰·프리미티브를 따른다.
+> **마지막 코드 동기화:** 2026-07-08 (`grep font-serif|font-display|font-sans`, `PreviewStory.tsx`, `index.css`).
 > **범위.** `src/` 코드만. `dist/`·`build/`·`node_modules/`는 건드리지 않는다.
-> **표기 규칙.** 각 항목은 변경 성격을 표기한다 — **[유지]** 기존 그대로 · **[교체]** 기존 값을 바꿈 · **[추가]** 신규.
-> **레퍼런스 목업(시각 기준).** `Little Tale - Landing (2b Storybook Spreads)` · `Little Tale - Character Flow (kid-friendly)` · `Little Tale - AI Chat (kid-friendly)` · `Little Tale - Flipbook Reading (kid-friendly)`. 값이 안 맞으면 목업된 쪽을 우선한다.
+> **표기 규칙.** **[유지]** · **[교체]** · **[추가]** · **[확정 as-is]** = 현재 출고 기준.
 
 ---
 
@@ -13,7 +12,7 @@
 1. **토큰 우선.** 색·라운딩·그림자·모션은 반드시 CSS 변수/Tailwind 토큰으로. 컴포넌트에 하드코딩 hex 금지. 색은 **전부 HSL 채널값**.
 2. **스타일링 방식 유지.** Tailwind v3 + shadcn/ui + `cva()` + `cn()`. CSS Modules / CSS-in-JS 도입 금지.
 3. **변경 최소 원칙.** [유지] 항목은 구조·API를 건드리지 않는다. [교체]/[추가]만 반영.
-4. **폰트는 반드시 이 문서대로 도입** (현재 코드에 커스텀 폰트 없음 → 추가 필요).
+4. **폰트는 §2의 3단계 스택만 사용** — 플립북·책 안은 전부 `font-sans` **[확정 as-is, 2026-07-08]**.
 5. **모션은 §6의 한 세트로 통일.** 기존 `animate-pop/float/celebrate`를 §6 규칙으로 재정의.
 6. **진행 표시는 §7.6 "별 트레일" 컴포넌트로 통일** (점 진행 표기).
 7. **기능적 이모지는 유지, 시스템 아이콘만 통일** (§9).
@@ -32,45 +31,38 @@
 
 ---
 
-## 2. 타이포그래피 **[교체]**
+## 2. 타이포그래피 **[확정 as-is · 2026-07-08]**
 
-> 현재 코드: 커스텀 폰트 없음(시스템 sans). **아래를 도입한다.**
-> ⚠️ **핵심: 앱 텍스트의 대부분이 한글이다.** Quicksand·Newsreader는 라틴(영문·숫자) 전용이라 한글을 커버하지 못한다 → **한글 전용 페이스를 폰트 스택에 함께** 넣어 글리프 폴백으로 한글도 예쁘게 렌더한다. 방향 = **둥글·친근**(확정, 2026-07-01). /_design에서 실제 한글 렌더로 최종 눈확인.
+> Google Fonts 로드 완료 (`index.html`). `tailwind.config.ts` `fontFamily` 배선 완료. `body` = `font-sans`.
+> ⚠️ **플립북 본문은 `font-serif`가 아님** — 앱 메인 UI와 동일하게 `font-sans`만 사용 (가독성·일관성 결정).
+
+### 3단계 폰트 역할 (코드 기준)
+
+| 클래스 | 스택 (라틴 / 한글) | 쓰는 곳 (파일:역할) |
+|---|---|---|
+| **`font-sans`** (기본) | Quicksand / Gowun Dodum | `body`, 채팅, 버튼, 입력, 캐릭터 카드, **PreviewStory 전 페이지**(표지·본문·뒷표지·`PAGE_SHELL`), `.drop-cap` |
+| **`font-serif`** | Newsreader / Gowun Batang | **랜딩 섹션 h2만** (`HomePage.tsx`), Footer 워드마크 (`Footer.tsx`). `/_design` 비교 섹션 제목 |
+| **`font-display`** | Quicksand 700 / Jua | 히어로 h1 (`HomePage.tsx`), 읽어주기 CTA (`ReadAloudPlayer.tsx`), 결제 모달 hero 버튼 (`PreviewStory.tsx`) |
+
+> **새 화면 규칙:** 제품 플로우(채팅·책·책장·결제) = `font-sans` 상속. 마케팅 섹션 대제목 = `font-serif`. 눈에 띄는 한 줄 헤드라인·아이 CTA = `font-display`. **플립북에 `font-serif` 추가 금지.**
 
 ### 폰트 패밀리 (라틴 + 한글 페어링)
-| 역할 | 라틴 | 한글 | 웨이트 | 용도 |
-|---|---|---|---|---|
-| **UI / 아이 대화 본문** (`font-sans`) | `Quicksand` | `Gowun Dodum` (고운돋움, 둥근 산세·가독성) | Quicksand 400·500·600·700 / Gowun Dodum 400 | 버튼, 라벨, 입력, 챗 버블 본문, 선택지, 내비 |
-| **이야기 글** (`font-serif`) | `Newsreader` | `Gowun Batang` (고운바탕, 부드러운 바탕체) | Newsreader 400·500(+it 500) / Gowun Batang 400·700 | 플립북 본문, 히어로·타이틀 제목, 완성 출판 헤드라인 |
-| **재미 제목/큰 CTA** (`font-display`) | `Quicksand` 700 | `Jua` (주아, 동글동글 귀여움) | — | 히어로 카피, 단계 타이틀, "이야기 시작하기!" 류 |
+| 역할 | 라틴 | 한글 | 웨이트 |
+|---|---|---|---|
+| **UI · 책 본문** (`font-sans`) | `Quicksand` | `Gowun Dodum` | 400–700 / 400 |
+| **랜딩 섹션 제목** (`font-serif`) | `Newsreader` | `Gowun Batang` | 400·500 / 400·700 |
+| **강조 헤드라인** (`font-display`) | `Quicksand` 700 | `Jua` | — |
 
-> 글리프 폴백 원리: 스택에 라틴 폰트를 앞, 한글 폰트를 뒤에 두면 브라우저가 **글자별로** — 영문/숫자는 라틴 폰트, 한글은 한글 폰트 — 자동 선택한다.
-
-### 도입 방법
-1. `index.html` `<head>`에 추가 (라틴 2 + 한글 3):
-   ```html
-   <link rel="preconnect" href="https://fonts.googleapis.com">
-   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,500&family=Quicksand:wght@400;500;600;700&family=Gowun+Dodum&family=Gowun+Batang:wght@400;700&family=Jua&display=swap" rel="stylesheet">
-   ```
-2. `tailwind.config.ts` → `theme.extend.fontFamily`:
-   ```ts
-   fontFamily: {
-     sans:    ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-     serif:   ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
-     display: ['Quicksand', 'Jua', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-   }
-   ```
-3. `body`는 기본 `font-sans`. 이야기 글엔 `font-serif`, 재미 제목·큰 CTA엔 `font-display` 적용.
-
-> **후보 확정 절차:** /_design 페이지가 위 조합(+ 대안: Gaegu 손글씨, Noto Sans KR/Nanum Myeongjo 깔끔)을 **실제 한글 문장으로 나란히** 렌더 → 폰에서 확인 → 최종 락. 폰트 교체 비용 = link 1줄 + config 1줄로 사실상 0.
+### 도입 (이미 적용됨)
+1. `index.html` — 5패밀리 `display=swap` 링크 ✅
+2. `tailwind.config.ts` — `sans` / `serif` / `display` ✅
+3. `src/index.css` — `body { font-sans }`, `.drop-cap` = Quicksand + Gowun Dodum (serif 아님) ✅
 
 ### 크기·굵기 관습
-- 히어로/섹션 제목: `font-serif` `font-medium`(500), `tracking-tight`. 크기는 clamp로 반응형.
-- 카드 제목(`CardTitle`): `font-serif` 500 또는 `text-2xl font-semibold` (컨텍스트에 맞게).
-- 이야기 본문(플립북): `font-serif` 400, `leading-relaxed`(≈1.7), 아이 가독성 위해 큰 사이즈(모바일 ≥17px, 데스크탑 ≥22px). 첫 글자 드롭캡은 `font-serif` 500 + coral.
-- 라벨: `font-sans` 800(선택 UI의 핵심 라벨은 굵게) / shadcn `Label`은 기존 500 유지 가능.
-- 버튼: `font-sans` 800 (아이 대상 CTA), 시스템 버튼은 600~700.
+- 히어로 h1: `font-display` `font-bold` `tracking-tight`.
+- 랜딩 섹션 h2: `font-serif` `font-semibold`.
+- 플립북 본문: `font-sans`, `text-[22px] sm:text-[25px]`, `leading-[1.85]`, `text-foreground/90`. 드롭캡: `.drop-cap` (sans 700, primary색).
+- 라벨·버튼: `font-sans` 600–800. 아이 CTA `variant="hero"` = `font-extrabold`.
 - 한글: 전역 `break-keep`, `antialiased` **[유지]**.
 
 ---
@@ -95,12 +87,16 @@
 ### 동화적 팔레트(장면색) **[유지]**
 `--lilac 265 45% 78%` · `--mint 155 35% 68%` · `--peach 18 85% 72%` · `--sky 205 65% 78%`
 → Tailwind의 `bg-lilac`/`bg-peach`/`from-sky` 등으로 노출 유지.
-
-### 목업에서 쓴 장면 키 색 팔레트 **[추가·선택]**
-목업은 위 토큰의 밝은 변형을 배경 그라데이션에 사용했다. 확정: 다음 두 색만 토큰화 추가(텍스트/보드 대비 확보용):
+### 장면·본문 보조 **[추가]**
 - `--paper: 40 50% 98%` (플립북 종이 화면)
 - `--ink: 28 30% 22%` (동화 본문용 따뜻한 먹색 — 순수 흑보다 다정)
 > 나머지 장면색은 기존 토큰 재사용. 새 hex 발명 금지.
+
+### PreviewStory 전용 **[추가 · 확정]**
+`src/index.css` `:root`:
+- `--hardcover` / `--hardcover-hi` — 하드커버 보드 테두리 톤
+- `--gold` — 보드 링
+- `--stage-top` / `--stage-bottom` — 무대 그라데이션 (현재 밝은 코랄·피치 톤과 정합)
 
 ---
 
@@ -152,7 +148,7 @@
 - **[조정]** 아이 대상 주요 CTA는 `font-extrabold`(800) + 컬러 그림자 + 큼직한 높이(h-12~14). 텍스트는 Quicksand.
 
 ### 7.2 Card **[유지]**
-`rounded-xl border-border/60 bg-card shadow-lg hover:shadow-xl transition-all duration-300`. Header/Title/Description/Content/Footer 구성 유지. 아이 대상 카드 제목은 `font-serif`.
+`rounded-xl border-border/60 bg-card shadow-lg hover:shadow-xl transition-all duration-300`. Header/Title/Description/Content/Footer 구성 유지. 아이 대상 카드 제목은 `font-sans` `font-semibold` (제품 플로우).
 
 ### 7.3 Input / Label **[유지]**
 Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 ring-primary/30 border-primary/50`. **[조정]** placeholder는 더 친근한 카피(예: "예: 별이 ⭐", "루비라면 어떻게 할까? 이야기해줘…").
@@ -187,12 +183,10 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 > 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일로 일관.
 
 ### 8.0 랜딩 (HomePage)
-레퍼런스: `Little Tale - Landing (2b Storybook Spreads)`.
-- *(코드)* **✅ 대부분 완료** — hero=카드·초록밴드·WaveDivider·SampleSpreadStagger·TestimonialsMarquee·Footer. 가치제안 inline SVG 4개 잔존.
-- **Hero** (데스크탑 `lg:grid-cols-[1fr,1.1fr]` / 모바일 세로 스택): 좌=카피(h1 `font-display`)+신뢰배지, 우/모바일하단=**실제 캐릭터 생성 카드**(BookCreationCard 1↔2 StoryDetailsCard). 별도 생성섹션·체크리스트 없음.
-- **구조**: Hero → 3걸음(초록 밴드) → **4 스프레드(`SampleSpreadStagger`)** → 왜 부모님들 → 후기(marquee) → FAQ → CTA 밴드 → Footer.
-- **초록톤**: `bg-secondary/15`.
-- **제목**: 섹션 h2 `font-serif`.
+- *(as-is 2026-07-08)* hero=카드·초록밴드·WaveDivider·`SampleSpreadStagger`(데스크탑 288px·1.2×)·`TestimonialsMarquee`·Footer.
+- **Hero**: h1 `font-display` + 신뢰배지 / 우측 `BookCreationCard`↔`StoryDetailsCard`.
+- **섹션 h2**: `font-serif` (How it works, 샘플, 가치제안, 후기, FAQ, CTA).
+- **후기 카드 표기**: `{childName} 작가` / `{age}세 · {relation}` — placeholder 10개, 수집 UI 없음.
 
 ### 8.1 캐릭터 만들기 — 3단계
 레퍼런스: `Little Tale - Character Flow (kid-friendly)`.
@@ -212,10 +206,14 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 읽어주기 · 타이핑 인디케이터.
 
 ### 8.3 플립북 읽기 — PreviewStory
-레퍼런스: `Little Tale - Flipbook Reading (kid-friendly)`.
-- *(코드)* **부분 ✅** — react-pageflip·font-serif·ReadAloudPlayer·PersonaPicker·PDF·inline 결제.
-- *(코드)* **미완** — paper/ink·IllustrationPlaceholder·ProgressStars·드롭캡·TTS 하이라이트·다크우드·완성 출판🎉·공유·작가귀속/부록.
-- 펼침 스프레드 · flip 전환 · 별 트레일 · 다크 배경 *(목표)*.
+- *(as-is 2026-07-08)*
+- **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.
+- **무대**: 밝은 코랄·피치 `storybook-pattern` + 하드커버 보드(`--hardcover`, `--gold` 링). 책등 장식선 없음.
+- **표지**: 삽화 원본 그대로(하단 어두운 wash 없음), 제목·저자 하단 정렬.
+- **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · N/2` ↔ 2/2 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 2장 · 🔒 N장 더`는 결제 전 항상.
+- **유료 후**: 같은 슬롯 `🎨 그림 완성 중 · N/20`.
+- **컨트롤**: ReadAloudPlayer(`font-display`) + PersonaPicker + 플립 내비. 모바일 하단 고정 바.
+- *(미완)* TTS 문장 하이라이트 · ProgressStars 쪽수 · IllustrationPlaceholder 통일.
 
 ---
 
@@ -237,20 +235,16 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 ---
 
-## 11. 마이그레이션 요약 (현재 → 목표)
+## 11. 마이그레이션 요약 (2026-07-08 현재)
 
-| 영역 | 현재(as-is) | 목표(to-be) | 성격 |
-|---|---|---|---|
-| 폰트 | 시스템 sans | Quicksand(UI) + Newsreader(이야기) | [교체] |
-| 색 토큰 | 코어+브랜드+동화 팔레트 | 유지 + `--paper`/`--ink` 추가 | [유지+추가] |
-| 라운딩/그림자 | rounded-xl, 얕은 그림자 | 유지 + 컬러 그림자 CTA | [유지] |
-| 모션 | wiggle/float/pop/celebrate 혼재 | pop/bob/shim/twinkle/spin/flip 통일 규칙 | [교체] |
-| 진행 표시 | 점(dot) | 별 트레일 컴포넌트 | [교체] |
-| 챗 UI | MessageCircle + 숫자 배지 | 마스코트 아바타 + 컬러 ChoiceButton | [교체] |
-| 로딩 | 도트+텍스트 | "마법의 시간"(shim+spin+twinkle) | [교체] |
-| 플립북 | — | 그림책 스프레드 + flip 전환 | [추가] |
-| 아이콘 | 직접 SVG + lucide 혼용 | lucide 단일 세트, 기능 이모지 유지 | [교체] |
-| 스타일링 방식 | Tailwind+shadcn+cva | 동일 | [유지] |
+| 영역 | as-is (출고) | 비고 |
+|---|---|---|
+| 폰트 | 3단계: sans(기본·**책 전부**) / serif(랜딩 h2) / display(히어로·강조 CTA) | 플립북 serif **폐기** |
+| 색 토큰 | 코어+동화+`paper`/`ink`+Preview `hardcover`/`gold`/`stage` | `index.css` |
+| 모션 | pop/bob/shim/twinkle/marquee + shadcn animate | §6 |
+| 진행 표시 | 캐릭터·채팅=ProgressStars / Preview=삽화 리본 바 | 별도 메타포 |
+| PreviewStory | sans 책·리본 CTA·인라인 결제·ReadAloud | §8.3 |
+| 후기 | 홈 placeholder만, 팝업·수집 UI 없음 | MVP |
 
 ---
 
