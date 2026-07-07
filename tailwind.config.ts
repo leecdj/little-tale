@@ -70,6 +70,15 @@ export default {
         },
         paper: "hsl(var(--paper))",
         ink: "hsl(var(--ink))",
+        hardcover: {
+          DEFAULT: "hsl(var(--hardcover))",
+          hi: "hsl(var(--hardcover-hi))",
+        },
+        gold: "hsl(var(--gold))",
+        stage: {
+          top: "hsl(var(--stage-top))",
+          bottom: "hsl(var(--stage-bottom))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",

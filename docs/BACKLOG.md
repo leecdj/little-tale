@@ -73,7 +73,8 @@
   - **ProgressStars** 미배선 (헤더 `Progress` 바 `:1736`)
   - 로딩 UI = spin+점 (`:1903`), shim "마법의 시간" 아님
   - `stageBackgrounds` orange/amber 잔존 (`:1540`)
-- [ ] **PreviewStory §8.3 잔여** — `bg-paper`/`text-ink`·IllustrationPlaceholder·ProgressStars 쪽수·드롭캡·TTS 문장 하이라이트·다크우드 배경·완성 출판🎉·공유 CTA·작가귀속/부록(three-pillar). react-pageflip·font-serif·ReadAloud·PDF는 ✅.
+- [ ] **PreviewStory §8.3 잔여** — ProgressStars 쪽수·공유 CTA·작가귀속/부록(three-pillar). (2026-07-07 ✅: 웜 무대·하드커버·리딩 리본·게이트 스프레드·팝오버 페르소나·드롭캡·페이지 단위 TTS 하이라이트·완성 축하·paper/ink PAGE_SHELL)
+- [ ] **TTS 문장 타임스탬프 → ReadAloud 문장 하이라이트 실동기 (phase 2)** — `generate-tts`가 `audioUrl`만 반환. Decision C defer. `[확인법]` `grep audioUrl supabase/functions/generate-tts` — 타임스탬프 필드 없음.
 - [ ] **캐릭터 2단계 UI** — `CharacterImageSelection`(그림체 캐러셀+shim) **컴포넌트 없음**. 초상은 Q&A 중 백그라운드 생성(의도적 defer).
 - [ ] **ChoiceButtons `hoveredIndex` dead state** — `ChoiceButtons.tsx:18` set만, read 0.
 - [ ] **IllustrationPlaceholder 라디얼 키** — hatch+장면색만 (§7.7).
