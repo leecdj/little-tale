@@ -12,7 +12,7 @@
 1. **토큰 우선.** 색·라운딩·그림자·모션은 반드시 CSS 변수/Tailwind 토큰으로. 컴포넌트에 하드코딩 hex 금지. 색은 **전부 HSL 채널값**.
 2. **스타일링 방식 유지.** Tailwind v3 + shadcn/ui + `cva()` + `cn()`. CSS Modules / CSS-in-JS 도입 금지.
 3. **변경 최소 원칙.** [유지] 항목은 구조·API를 건드리지 않는다. [교체]/[추가]만 반영.
-4. **폰트는 §2의 3단계 스택만 사용** — 플립북·책 안은 전부 `font-sans` **[확정 as-is, 2026-07-08]**.
+4. **폰트 = `font-sans` 단일** — 새 화면에 `font-serif`/`font-display` 추가 금지 **[확정 2026-07-08]**.
 5. **모션은 §6의 한 세트로 통일.** 기존 `animate-pop/float/celebrate`를 §6 규칙으로 재정의.
 6. **진행 표시는 §7.6 "별 트레일" 컴포넌트로 통일** (점 진행 표기).
 7. **기능적 이모지는 유지, 시스템 아이콘만 통일** (§9).
@@ -33,37 +33,25 @@
 
 ## 2. 타이포그래피 **[확정 as-is · 2026-07-08]**
 
-> Google Fonts 로드 완료 (`index.html`). `tailwind.config.ts` `fontFamily` 배선 완료. `body` = `font-sans`.
-> ⚠️ **플립북 본문은 `font-serif`가 아님** — 앱 메인 UI와 동일하게 `font-sans`만 사용 (가독성·일관성 결정).
+> **전역 `font-sans` 단일 스택** — Quicksand + Gowun Dodum. `font-serif` / `font-display` **앱 UI에서 사용 안 함**.
+> `tailwind.config.ts`에 serif·display 패밀리는 /_design 비교·레거시용으로만 남김.
 
-### 3단계 폰트 역할 (코드 기준)
-
-| 클래스 | 스택 (라틴 / 한글) | 쓰는 곳 (파일:역할) |
+### 단일 역할
+| 클래스 | 스택 | 용도 |
 |---|---|---|
-| **`font-sans`** (기본) | Quicksand / Gowun Dodum | `body`, 채팅, 버튼, 입력, 캐릭터 카드, **PreviewStory 전 페이지**(표지·본문·뒷표지·`PAGE_SHELL`), `.drop-cap` |
-| **`font-serif`** | Newsreader / Gowun Batang | **랜딩 섹션 h2만** (`HomePage.tsx`), Footer 워드마크 (`Footer.tsx`). `/_design` 비교 섹션 제목 |
-| **`font-display`** | Quicksand 700 / Jua | 히어로 h1 (`HomePage.tsx`), 읽어주기 CTA (`ReadAloudPlayer.tsx`), 결제 모달 hero 버튼 (`PreviewStory.tsx`) |
+| **`font-sans`** (기본) | Quicksand / Gowun Dodum | **전 화면** — body, 제목, 버튼, 채팅, 플립북, `.drop-cap` |
 
-> **새 화면 규칙:** 제품 플로우(채팅·책·책장·결제) = `font-sans` 상속. 마케팅 섹션 대제목 = `font-serif`. 눈에 띄는 한 줄 헤드라인·아이 CTA = `font-display`. **플립북에 `font-serif` 추가 금지.**
+### 도입 (적용됨)
+1. `index.html` — Google Fonts 링크 ✅
+2. `tailwind.config.ts` — `fontFamily.sans` ✅
+3. `body`, 모든 페이지 컴포넌트 — `font-sans` (명시 또는 상속) ✅
 
-### 폰트 패밀리 (라틴 + 한글 페어링)
-| 역할 | 라틴 | 한글 | 웨이트 |
-|---|---|---|---|
-| **UI · 책 본문** (`font-sans`) | `Quicksand` | `Gowun Dodum` | 400–700 / 400 |
-| **랜딩 섹션 제목** (`font-serif`) | `Newsreader` | `Gowun Batang` | 400·500 / 400·700 |
-| **강조 헤드라인** (`font-display`) | `Quicksand` 700 | `Jua` | — |
-
-### 도입 (이미 적용됨)
-1. `index.html` — 5패밀리 `display=swap` 링크 ✅
-2. `tailwind.config.ts` — `sans` / `serif` / `display` ✅
-3. `src/index.css` — `body { font-sans }`, `.drop-cap` = Quicksand + Gowun Dodum (serif 아님) ✅
-
-### 크기·굵기 관습
-- 히어로 h1: `font-display` `font-bold` `tracking-tight`.
-- 랜딩 섹션 h2: `font-serif` `font-semibold`.
-- 플립북 본문: `font-sans`, `text-[22px] sm:text-[25px]`, `leading-[1.85]`, `text-foreground/90`. 드롭캡: `.drop-cap` (sans 700, primary색).
-- 라벨·버튼: `font-sans` 600–800. 아이 CTA `variant="hero"` = `font-extrabold`.
-- 한글: 전역 `break-keep`, `antialiased` **[유지]**.
+### 크기·굵기로 위계 (폰트 패밀리 대신)
+- 히어로 h1: `font-sans font-bold tracking-tight`
+- 섹션 h2: `font-sans font-semibold`
+- 플립북 본문: `text-[22px] sm:text-[25px] leading-[1.85]`. 드롭캡: `.drop-cap` (sans 700, primary)
+- 강조 CTA: `variant="hero"` + `font-extrabold`
+- 한글: `break-keep`, `antialiased` **[유지]**
 
 ---
 
@@ -184,8 +172,8 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 ### 8.0 랜딩 (HomePage)
 - *(as-is 2026-07-08)* hero=카드·초록밴드·WaveDivider·`SampleSpreadStagger`(데스크탑 288px·1.2×)·`TestimonialsMarquee`·Footer.
-- **Hero**: h1 `font-display` + 신뢰배지 / 우측 `BookCreationCard`↔`StoryDetailsCard`.
-- **섹션 h2**: `font-serif` (How it works, 샘플, 가치제안, 후기, FAQ, CTA).
+- **Hero**: h1 `font-sans font-bold` + 신뢰배지 / 우측 `BookCreationCard`↔`StoryDetailsCard`.
+- **섹션 h2**: `font-sans font-semibold`.
 - **후기 카드 표기**: `{childName} 작가` / `{age}세 · {relation}` — placeholder 10개, 수집 UI 없음.
 
 ### 8.1 캐릭터 만들기 — 3단계
@@ -239,7 +227,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 | 영역 | as-is (출고) | 비고 |
 |---|---|---|
-| 폰트 | 3단계: sans(기본·**책 전부**) / serif(랜딩 h2) / display(히어로·강조 CTA) | 플립북 serif **폐기** |
+| 폰트 | **전역 `font-sans` 단일** | serif/display UI 미사용 |
 | 색 토큰 | 코어+동화+`paper`/`ink`+Preview `hardcover`/`gold`/`stage` | `index.css` |
 | 모션 | pop/bob/shim/twinkle/marquee + shadcn animate | §6 |
 | 진행 표시 | 캐릭터·채팅=ProgressStars / Preview=삽화 리본 바 | 별도 메타포 |

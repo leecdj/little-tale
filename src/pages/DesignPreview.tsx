@@ -32,12 +32,12 @@ const DesignPreview = () => {
   return (
     <div className="min-h-screen bg-background p-5 sm:p-8 space-y-10 max-w-3xl mx-auto">
       <header className="space-y-1">
-        <h1 className="font-display text-3xl text-primary">/_design 프리뷰</h1>
+        <h1 className="font-sans text-3xl text-primary">/_design 프리뷰</h1>
         <p className="text-muted-foreground text-sm">파운데이션 검증용 임시 페이지 (DESIGN.md 대조)</p>
       </header>
 
       <section className="space-y-4">
-        <h2 className="font-serif text-2xl">폰트 후보 (한글 실렌더 비교)</h2>
+        <h2 className="font-sans text-2xl">폰트 후보 (한글 실렌더 비교)</h2>
         {FONT_CANDIDATES.map((f) => (
           <Card key={f.name}><CardContent className="pt-5 space-y-2">
             <p className="text-xs text-muted-foreground">{f.name}</p>
@@ -48,7 +48,7 @@ const DesignPreview = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">색 토큰</h2>
+        <h2 className="font-sans text-2xl">색 토큰</h2>
         <div className="flex flex-wrap gap-2">
           {SWATCHES.map((c) => (
             <div key={c} className="text-center">
@@ -60,7 +60,7 @@ const DesignPreview = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">모션</h2>
+        <h2 className="font-sans text-2xl">모션</h2>
         <div className="flex flex-wrap gap-6">
           {MOTIONS.map((m) => (
             <div key={m} className="text-center space-y-1" style={{ perspective: 600 }}>
@@ -72,7 +72,7 @@ const DesignPreview = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">프리미티브</h2>
+        <h2 className="font-sans text-2xl">프리미티브</h2>
         <div className="flex flex-wrap gap-3">
           <Button variant="hero" size="lg">hero (primary→peach)</Button>
           <Button variant="cute" size="lg">cute (lilac→sky)</Button>
@@ -89,13 +89,13 @@ const DesignPreview = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">ChatBubble</h2>
+        <h2 className="font-sans text-2xl">ChatBubble</h2>
         <ChatBubble isAI message="안녕! 오늘은 어떤 이야기를 만들어 볼까?" />
         <ChatBubble message="용이 나오는 이야기!" characterName="지우" />
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-serif text-2xl">ChoiceButtons</h2>
+        <h2 className="font-sans text-2xl">ChoiceButtons</h2>
         <ChoiceButtons
           options={[
             { display: "신비한 동굴로 들어간다", value: "신비한 동굴로 들어간다" },

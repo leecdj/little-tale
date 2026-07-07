@@ -1538,7 +1538,7 @@ const PreviewStory = () => {
               size="lg"
               onClick={handleInlinePay}
               disabled={isPaying}
-              className="font-display"
+              className="font-sans"
             >
               {isPaying ? "결제 처리 중..." : `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
             </Button>

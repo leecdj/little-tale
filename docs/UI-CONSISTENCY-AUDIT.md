@@ -8,22 +8,18 @@
 | 영역 | 상태 |
 |------|------|
 | 디자인 시스템(토큰·폰트·모션·프리미티브) | ✅ **완료** |
-| 폰트 3단계 (sans / serif / display) | ✅ **확정** — §아래 표 |
+| 폰트 | ✅ **전역 font-sans 단일** |
 | 랜딩 HomePage | ✅ **완료** — 가치제안 inline SVG 4개만 잔존 |
 | 캐릭터 퍼널 BookCreation/StoryDetails | ✅ **완료** |
 | StoryStudio | 🟡 **부분** — ChoiceButtons·ProgressStars 미배선 |
 | PreviewStory | ✅ **핵심 완료** — sans 책·리본 CTA·보드; TTS 하이라이트 등 미완 |
 | v2 shop | ✅ **숨김** (`ENABLE_PHYSICAL_GOODS=false`) |
 
-### 폰트 배선 (2026-07-08 · grep 기준)
+### 폰트 (2026-07-08)
 
-| 클래스 | 어디 | 파일 |
-|--------|------|------|
-| **`font-sans`** (기본) | body, 채팅, 카드, **책 전부** | `index.css:87`, `PreviewStory` `PAGE_SHELL`·표지·뒷표지, `.drop-cap` |
-| **`font-serif`** | 랜딩 섹션 h2, Footer 워드마크 | `HomePage.tsx` h2×6, `Footer.tsx:35` |
-| **`font-display`** | 히어로 h1, 읽어주기, 결제 모달 CTA | `HomePage.tsx:95`, `ReadAloudPlayer.tsx:142`, `PreviewStory.tsx:1541` |
+**전역 `font-sans` (Quicksand + Gowun Dodum).** `rg font-serif|font-display src/` → 0건.
 
-> **오해 방지:** 플립북 본문은 `font-serif` **아님**. 책·앱 UI는 sans 통일이 맞음. serif는 **마케팅 섹션 제목**용만.
+> **모바일 PreviewStory:** 이미지·글 분리 플립 → **스프레드 1장(상단 그림+하단 글)** 개편 권장 — §PreviewStory 메모.
 
 ---
 
@@ -33,8 +29,8 @@
 
 | 항목 | 코드 |
 |------|------|
-| hero `font-display` | `:95` ✅ |
-| 섹션 h2 `font-serif` | `:163` 등 ✅ |
+| hero `font-sans font-bold` | `:95` ✅ |
+| 섹션 h2 `font-sans` | `:163` 등 ✅ |
 | SampleSpreadStagger 1.2× | `288px` desktop / `94%` mobile ✅ |
 | TestimonialsMarquee `{아이} 작가` / `{나이}세 · {관계}` | `TestimonialsMarquee.tsx` ✅ |
 | 후기 관계 비율 placeholder | 엄마5·아빠2·할머니2·할아버지1 ✅ |
@@ -62,6 +58,7 @@
 | ReadAloudPlayer + PersonaPicker | ✅ |
 | 표지 wash 제거·책등 줄 제거 | ✅ |
 | TTS 문장 하이라이트 | ❌ |
+| 모바일 스프레드(그림+글 한 장) | ❌ **권장 다음 스프린트** |
 | ProgressStars 쪽수 | ❌ |
 | `bg-paper`/`text-ink` 본문 적용 | ❌ (토큰만 존재) |
 
@@ -73,9 +70,8 @@ raw `<button>` 잔존, Login 카카오 `#FEE500` 등 — `docs/DESIGN.md` §12 �
 
 ## 문서 stale 주의
 
-- ~~PreviewStory font-serif~~ → **sans 확정** (2026-07-08)
-- ~~DESIGN.md 플립북=serif~~ → **DESIGN.md §2 동기화 완료**
-- 폰트 "통일 안 됨" → **제품 플로우는 sans 통일 + 마케팅 h2만 serif**가 정본
+- ~~PreviewStory font-serif~~ → **sans 확정**
+- ~~DESIGN.md 3단계 폰트~~ → **전역 sans 단일 (2026-07-08)**
 
 ---
 
