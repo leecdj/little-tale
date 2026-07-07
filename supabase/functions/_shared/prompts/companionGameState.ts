@@ -182,7 +182,11 @@ export function deriveInjectedMustInclude(
 // ── [장면 대본 재설계] V2 — optionId 기반 resolve. spec 2026-07-06 § ④ ──
 
 export type QaPair = { question: string; answer: string; optionId?: string };
-export type GameStateV2 = GameState & { goalId?: string; helperId?: string; solutionIds: string[] };
+export type GameStateV2 = GameState & {
+  goalId?: string; helperId?: string; solutionIds: string[];
+  /** [완전저작 §④] 직전 답의 optionId — 저작 result 조회용 (형식 무관, 존재하면). */
+  lastOptionId?: string;
+};
 
 export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, variationSeed = 0): GameStateV2 {
   // 레거시 파생을 바닥으로 깔고(배경 역파생·텍스트 매칭 폴백 포함) id가 있으면 덮어쓴다.
@@ -204,7 +208,9 @@ export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, vari
       if (solutionIds.length < 2) solutionIds.push(id);
     }
   }
-  return { ...base, goal, helper, goalId, helperId, solutionIds };
+  const lastOptionId =
+    String(previousAnswers[previousAnswers.length - 1]?.optionId ?? "") || undefined;
+  return { ...base, goal, helper, goalId, helperId, solutionIds, lastOptionId };
 }
 
 /** V2 mustInclude — 팔레트 ID 직조회(휴리스틱 제거). optionId 없는 레거시는 기존 함수로 위임. */

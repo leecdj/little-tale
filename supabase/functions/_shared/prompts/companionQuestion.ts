@@ -174,3 +174,15 @@ export function buildCompanionTurnGuideV2(input: {
   }
   return lines.join("\n");
 }
+
+// ── [완전저작 spec 2026-07-07 §⑥] COMPANION_LLM=on 전용 — 저작 버블 뒤 감정 양념 ──
+
+/** 저작 버블 조립 후 additive로 얹는 감정 한 마디 프롬프트. 저작 문장 변형 금지·실패 시 생략. */
+export function buildGarnishPrompts(i: {
+  heroName: string; childName: string; theme: string; recentBlock: string; lastResultBubble: string;
+}): { system: string; user: string } {
+  return {
+    system: `너는 이야기 속 주인공 '${i.heroName}' 1인칭이야. 방금 일어난 일에 대한 **감정 감탄 한 마디**(30자 이내, 반말, 물음표 금지, 의성어 1개, 3인칭 금지, 새 사건·인물·장소 발명 금지)를 JSON {"say": ["<한 마디>"]}로만 출력해.`,
+    user: `${i.recentBlock}\n\n${themeAnchor(i.theme)}\n방금 일어난 일: "${i.lastResultBubble}"\n아이 이름: ${i.childName}`,
+  };
+}
