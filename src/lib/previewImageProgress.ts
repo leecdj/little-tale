@@ -25,6 +25,8 @@ export type PreviewImageProgress = {
   isActive: boolean;
   showBadge: boolean;
   badgeText: string | null;
+  /** 무료 미리보기 삽화 2/2 완료 — hero 결제 버튼 표시 */
+  showUnlockCta: boolean;
 };
 
 function hasImageUrl(url: string | undefined): boolean {
@@ -64,14 +66,14 @@ export function computePreviewImageProgress(input: PreviewImageProgressInput): P
 
   let showBadge = false;
   let badgeText: string | null = null;
+  let showUnlockCta = false;
 
   if (isActive) {
     showBadge = true;
     badgeText = `🎨 그림 완성 중 · ${imagesDone}/${scopeMax}`;
   } else if (!hasPaidDigital && scopeComplete) {
-    // 무료 2/2 — "완성" 금지(전환 동기), 잠금 CTA만
-    showBadge = true;
-    badgeText = `🔒 나머지 ${totalPages - freePreviewPages}장 열기`;
+    // 무료 2/2 — pill 배지 대신 UI에서 hero 결제 버튼
+    showUnlockCta = true;
   } else if (hasPaidDigital && imagesDone < totalPages) {
     // 유료: 배치 종료·일부 실패 등 — 조용한 카운트 (완성 중 아님)
     showBadge = true;
@@ -86,5 +88,6 @@ export function computePreviewImageProgress(input: PreviewImageProgressInput): P
     isActive,
     showBadge,
     badgeText,
+    showUnlockCta,
   };
 }
