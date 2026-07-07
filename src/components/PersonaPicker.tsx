@@ -3,20 +3,63 @@ import { PERSONA_UI, type Persona } from "@/lib/voicePersonas";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-/** 읽어주기 음성 페르소나 — 팝오버 아바타 5종. locked=true면 티저(잠금·선택불가). */
+const PERSONA_ORDER: Persona[] = PERSONA_UI.map((p) => p.key);
+
+/** 읽어주기 음성 페르소나 — 팝오버(데스크톱) 또는 2칸 캐러셀(모바일). locked=true면 티저(잠금·선택불가). */
 export function PersonaPicker({
   selected,
   onSelect,
   locked = false,
   compact = false,
+  variant = "popover",
 }: {
   selected: Persona;
   onSelect: (p: Persona) => void;
   locked?: boolean;
-  /** 모바일 원형 트리거 */
+  /** 모바일 원형 트리거 (popover 전용) */
   compact?: boolean;
+  /** carousel: 왼쪽=선택, 오른쪽=다음 — 오른쪽 탭 시 순환 */
+  variant?: "popover" | "carousel";
 }) {
   const current = PERSONA_UI.find((p) => p.key === selected) ?? PERSONA_UI[0];
+
+  if (variant === "carousel") {
+    const currentIdx = PERSONA_ORDER.indexOf(selected);
+    const safeIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextKey = PERSONA_ORDER[(safeIdx + 1) % PERSONA_ORDER.length];
+    const next = PERSONA_UI.find((p) => p.key === nextKey) ?? PERSONA_UI[1];
+
+    return (
+      <div
+        className={cn(
+          "inline-flex items-center gap-1 rounded-full bg-card p-1 shadow-md shrink-0",
+          locked && "opacity-60",
+        )}
+        role="group"
+        aria-label="목소리 선택"
+      >
+        <div
+          className="inline-flex items-center gap-1 h-9 pl-2.5 pr-2 rounded-full bg-primary/10 text-primary"
+          aria-current="true"
+        >
+          <span className="text-base leading-none" aria-hidden>
+            {current.emoji}
+          </span>
+          <span className="text-[11px] font-semibold whitespace-nowrap">{current.label}</span>
+        </div>
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => onSelect(next.key)}
+          aria-label={`${next.label} 목소리로 바꾸기`}
+          className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-muted/80 text-base transition-all active:scale-[0.97] disabled:cursor-not-allowed"
+        >
+          <span aria-hidden>{next.emoji}</span>
+        </button>
+        {locked && <Lock className="w-3 h-3 text-muted-foreground mr-1" aria-hidden />}
+      </div>
+    );
+  }
 
   return (
     <Popover>

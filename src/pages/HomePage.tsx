@@ -161,7 +161,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
             <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
-              우리 아이가 이야기를 만드는 과정
+              우리 아이가 동화책을 만드는 과정
             </h2>
             <p className="text-sm text-muted-foreground/70">
               아이와 나눈 이야기가 한 권의 동화책이 돼요
@@ -308,9 +308,14 @@ const HomePage = () => {
       <WaveDivider fillClass="fill-secondary/15" />
       {/* ========== TESTIMONIALS (marquee) ========== */}
       <section className="py-12 sm:py-16 bg-secondary/15 overflow-hidden">
-        <h2 className="font-sans text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground px-4">
-          부모님 후기
-        </h2>
+        <div className="text-center mb-8 sm:mb-12 px-4">
+          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            부모님 후기
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            부모님들이 전해 주는 진짜 이야기예요
+          </p>
+        </div>
         <TestimonialsMarquee reviews={REVIEWS} />
       </section>
       <WaveDivider fillClass="fill-secondary/15" flip />
