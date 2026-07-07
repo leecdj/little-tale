@@ -1115,23 +1115,14 @@ const PreviewStory = () => {
         </div>
       </header>
 
-      {/* Story Preview — 웜 무대 */}
-      <main className="relative w-full max-w-[min(100%,1280px)] mx-auto">
+      {/* Story Preview — 홈과 동일 밝은 코랄·피치 톤 */}
+      <main className="relative w-full max-w-[min(100%,1280px)] mx-auto overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
         <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[340px]
-            bg-[radial-gradient(520px_300px_at_50%_-40px,hsl(45_90%_90%/.85),transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-primary/6 to-transparent"
           aria-hidden
         />
-        <div
-          className="relative px-[2.5vw] sm:px-4 py-6 sm:py-10
-            bg-[radial-gradient(120%_90%_at_50%_8%,hsl(var(--stage-top)),hsl(28_40%_82%)_62%,hsl(var(--stage-bottom)))]"
-        >
-          <div className="text-center mb-6 sm:mb-8">
-            <p className="text-sm sm:text-base text-muted-foreground font-serif">
-              {authorName} 작가의 이야기
-            </p>
-          </div>
-
+        <div className="relative px-[2.5vw] sm:px-4 py-6 sm:py-10">
           <div className="flex flex-col items-center w-full">
             <div
               className="relative mx-auto"
@@ -1145,12 +1136,12 @@ const PreviewStory = () => {
                 <>
                   <div
                     className="absolute -inset-x-4 -top-3.5 -bottom-5 rounded-2xl
-                      bg-gradient-to-br from-hardcover-hi to-hardcover
-                      shadow-[0_26px_54px_rgba(40,20,10,.4),inset_0_1px_0_rgba(255,255,255,.14)]"
+                      bg-gradient-to-br from-primary/25 to-peach/30
+                      shadow-[0_20px_40px_hsl(var(--primary)/.15),inset_0_1px_0_hsl(var(--primary-foreground)/.35)]"
                     aria-hidden
                   />
                   <div
-                    className="absolute -inset-x-2 -top-1.5 -bottom-2.5 rounded-xl border-[1.5px] border-gold/50"
+                    className="absolute -inset-x-2 -top-1.5 -bottom-2.5 rounded-xl border-[1.5px] border-gold/40"
                     aria-hidden
                   />
                   <div
@@ -1166,10 +1157,7 @@ const PreviewStory = () => {
                 </>
               )}
               <div
-                className="relative rounded-xl"
-                style={{
-                  filter: "drop-shadow(0 22px 40px rgba(0,0,0,0.18)) drop-shadow(0 8px 16px rgba(0,0,0,0.08))",
-                }}
+                className="relative rounded-xl drop-shadow-[0_16px_32px_hsl(var(--primary)/.12)] drop-shadow-[0_6px_12px_hsl(220_15%_20%/.06)]"
               >
               {/* 미리보기 async split: 첫 페이지 준비 전엔 요정 대기 화면 */}
               {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
@@ -1234,56 +1222,87 @@ const PreviewStory = () => {
             {storyPages.length > 0 && (
               <div
                 className={cn(
-                  "w-full max-w-lg mx-auto mt-6 space-y-3.5",
+                  "w-full max-w-lg mx-auto mt-10 sm:mt-14 space-y-5",
+                  !isMobile && "border-t border-border/20 pt-8",
                   isMobile && "fixed bottom-0 inset-x-0 z-20 px-4 pb-safe bg-card/95 backdrop-blur-xl border-t border-border/50 pt-3 safe-bottom",
                 )}
               >
-                {/* 리딩 리본 */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-3.5">
-                    <button
-                      type="button"
-                      className="relative h-2.5 flex-1 rounded-full bg-white/28 shadow-[inset_0_1px_3px_rgba(0,0,0,.18)] overflow-hidden text-left"
-                      onClick={() => !hasPaidDigital && setShowPayModal(true)}
-                      aria-label={!hasPaidDigital ? "나머지 페이지 열기" : "읽기 진행"}
-                    >
+                {/* 삽화 생성 중만 — 완료 문구는 숨김 */}
+                {imageGenStats.status === "running" && imageGenStats.total > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="relative h-2 w-full rounded-full bg-mint/20 overflow-hidden">
                       <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach reading-ribbon-fill shadow-[inset_0_1px_0_rgba(255,255,255,.5)]"
-                        style={{ width: `${ribbonPct}%` }}
+                        className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-mint to-sky transition-all"
+                        style={{
+                          width: `${
+                            Math.round(
+                              ((imageGenStats.succeeded + imageGenStats.failed) / imageGenStats.total) * 100,
+                            )
+                          }%`,
+                        }}
                       />
-                      {!hasPaidDigital && (
-                        <>
-                          <div
-                            className="absolute inset-y-0 rounded-r-full flex items-center justify-end pr-2.5
-                              bg-[repeating-linear-gradient(45deg,rgba(0,0,0,.12)_0_5px,rgba(0,0,0,.03)_5px_10px)]"
-                            style={{ left: `${lockZonePct}%`, right: 0 }}
-                          >
-                            <span className="text-[8.5px] font-bold text-ink/70 whitespace-nowrap">
-                              🔒 {lockedPageCount}장 더
-                            </span>
-                          </div>
-                          <div
-                            className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white shadow-md grid place-items-center text-[9px]"
-                            style={{ left: `${lockZonePct}%` }}
-                            aria-hidden
-                          >
-                            🔒
-                          </div>
-                        </>
+                    </div>
+                    <p className="text-[11px] text-center text-muted-foreground font-medium">
+                      🎨 그림 그리는 중{" "}
+                      <span className="text-foreground font-semibold">
+                        {imageGenStats.succeeded + imageGenStats.failed} / {imageGenStats.total}
+                      </span>
+                      {imageGenStats.failed > 0 && (
+                        <span className="text-muted-foreground"> · 건너뜀 {imageGenStats.failed}장</span>
                       )}
-                    </button>
-                    <span className="shrink-0 rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-ink/80 shadow-sm">
+                    </p>
+                  </div>
+                )}
+
+                {/* 리딩 리본 */}
+                <div className="space-y-2">
+                  <div className="flex items-end gap-3.5">
+                    <div className="relative flex-1 min-w-0 pt-2.5">
+                      <button
+                        type="button"
+                        className="relative block w-full h-3 rounded-full bg-primary/10 shadow-[inset_0_1px_2px_hsl(var(--primary)/.08)] text-left"
+                        onClick={() => !hasPaidDigital && setShowPayModal(true)}
+                        aria-label={!hasPaidDigital ? "나머지 페이지 열기" : "읽기 진행"}
+                      >
+                        <div className="absolute inset-0 rounded-full overflow-hidden">
+                          <div
+                            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach reading-ribbon-fill shadow-[inset_0_1px_0_hsl(var(--primary-foreground)/.35)]"
+                            style={{ width: `${ribbonPct}%` }}
+                          />
+                          {!hasPaidDigital && (
+                            <div
+                              className="absolute inset-y-0 rounded-r-full bg-lilac/15 border-l border-dashed border-primary/25"
+                              style={{ left: `${lockZonePct}%`, right: 0 }}
+                              aria-hidden
+                            />
+                          )}
+                        </div>
+                      </button>
+                      {!hasPaidDigital && (
+                        <div
+                          className="absolute top-0 -translate-x-1/2 z-10 w-6 h-6 rounded-full bg-card border border-primary/20 shadow-md grid place-items-center text-[10px] leading-none"
+                          style={{ left: `${lockZonePct}%` }}
+                          aria-hidden
+                        >
+                          🔒
+                        </div>
+                      )}
+                    </div>
+                    <span className="shrink-0 rounded-full bg-card px-3 py-1 text-xs font-bold text-foreground shadow-sm border border-border/40">
                       {currentPage === 0
                         ? "표지"
                         : currentPage >= totalBookPages - 1
                           ? `${STORYBOOK_PAGE_COUNT}`
                           : readStoryPage}
-                      <span className="opacity-50"> / {STORYBOOK_PAGE_COUNT}쪽</span>
+                      <span className="text-muted-foreground font-semibold"> / {STORYBOOK_PAGE_COUNT}쪽</span>
                     </span>
                   </div>
                   {!hasPaidDigital && (
-                    <p className="text-[11px] text-center text-ink/60 font-semibold">
-                      무료 미리보기 {FREE_PREVIEW_PAGES}장 · 나머지는 열어서 계속 읽어요
+                    <p className="text-[11px] text-center text-muted-foreground font-medium">
+                      무료 미리보기 {FREE_PREVIEW_PAGES}장 ·{" "}
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold shadow-sm border border-border/40">
+                        🔒 {lockedPageCount}장 더
+                      </span>
                     </p>
                   )}
                 </div>
@@ -1363,58 +1382,7 @@ const PreviewStory = () => {
               </div>
             )}
 
-            {isMobile && storyPages.length > 0 && <div className="h-36" aria-hidden />}
-
-            {/* 삽화 배치 진행 — mint/sky 톤 (읽기 리본과 분리) */}
-            {(imageGenStats.status === "running" || imageGenStats.status === "done") &&
-              imageGenStats.total > 0 && (
-                <div className="w-full max-w-md mx-auto mt-5 px-1 space-y-2">
-                  <div className="relative h-2.5 w-full rounded-full bg-white/28 shadow-[inset_0_1px_3px_rgba(0,0,0,.18)] overflow-hidden">
-                    <div
-                      className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-mint to-sky transition-all"
-                      style={{
-                        width: `${
-                          imageGenStats.total > 0
-                            ? Math.round(
-                                ((imageGenStats.succeeded + imageGenStats.failed) / imageGenStats.total) * 100,
-                              )
-                            : 0
-                        }%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-xs text-center text-muted-foreground">
-                    {imageGenStats.status === "running" ? (
-                      <>
-                        🎨 그림 그리는 중{" "}
-                        <span className="font-medium text-foreground">
-                          {imageGenStats.succeeded + imageGenStats.failed} / {imageGenStats.total}
-                        </span>
-                        {imageGenStats.failed > 0 && (
-                          <> · 건너뜀 {imageGenStats.failed}장</>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        🎨 그림 완료 ·{" "}
-                        <span className="font-medium text-foreground">{imageGenStats.succeeded}</span>/
-                        {imageGenStats.total}장
-                        {imageGenStats.failed > 0 && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            ({imageGenStats.failed}장 건너뜀)
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </p>
-                  {imageGenStats.status === "running" && hasPaidDigital && (
-                    <p className="text-[11px] text-center text-muted-foreground/70">
-                      완성되면 내 책장에 자동 저장돼요 — 잠시 기다려 주세요
-                    </p>
-                  )}
-                </div>
-              )}
+            {isMobile && storyPages.length > 0 && <div className="h-40" aria-hidden />}
 
             {/* Mobile hint */}
             {isMobile && (
