@@ -1968,6 +1968,7 @@ const StoryStudio = () => {
                         previewImageUrl={msg.previewImageUrl}
                         previewStoryText={msg.previewStoryText}
                         aiName={companion ? (character?.name || "이야기 친구") : "이야기 친구"}
+                        aiImageUrl={aiAvatarUrl}
                         onGenerate={msg.id ? () => void handlePreviewOfferGenerate(msg.id!) : undefined}
                         onSkip={msg.id ? () => handlePreviewOfferSkip(msg.id!) : undefined}
                       />
