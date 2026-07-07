@@ -162,11 +162,11 @@ test("JOKE_HINT: 6테마 모두 존재 + 옵션 4개 non-empty", () => {
 
 // ── [장면 대본 재설계] 팔레트 v2 — 타입·접근자 계약 ─────────────────────────
 
-test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4개, solutions 2개", () => {
+test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=목표당 2개), solutions 2개", () => {
   for (const [theme, p] of Object.entries(PALETTES_V2)) {
     assert.equal(p.goals.length, 4, theme);
     assert.equal(p.helpers.length, 4, theme);
-    assert.equal(p.challengeSets.length, 4, theme);
+    assert.ok(p.challengeSets.length === 4 || p.challengeSets.length === 8, theme);
     for (const s of p.challengeSets) {
       assert.equal(s.solutions.length, 2);
       assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);
@@ -180,7 +180,8 @@ test("V2: id 유일성 + 규칙", () => {
     p.helpers.forEach((h, i) => { assert.equal(h.id, `${theme}.helper.${i}`); ids.add(h.id); });
     p.challengeSets.forEach((s, i) => s.solutions.forEach((sol, j) => { assert.equal(sol.id, `${theme}.cs${i}.s${j}`); ids.add(sol.id); }));
   }
-  assert.equal(ids.size, 6 * (4 + 4 + 8));
+  const expected = Object.values(PALETTES_V2).reduce((n, p) => n + 4 + 4 + p.challengeSets.length * 2, 0);
+  assert.equal(ids.size, expected);
 });
 test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이모지 1+·label/item ≥2자 stem", () => {
   const stems = (s: string) => s.split(/\s+/).map((t) => t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, "")).filter((t) => t.length >= 2);
@@ -254,7 +255,7 @@ test("optionById — 신규 풀 id 조회", async () => {
 });
 
 test("저작 테마 — 저작 완전성 루브릭", () => {
-  for (const theme of ["magic", "family", "adventure", "friendship"]) {
+  for (const theme of ["magic", "family", "adventure", "friendship", "growth"]) {
   const p = paletteV2For(theme);
   assert.equal(p.greetings?.length, 4);
   for (const pool of [p.playActions, p.advanceActions, p.celebrateActions, p.restActions]) {
@@ -285,8 +286,8 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
     if (ep.mids) for (const m of ep.mids) { assert.match(m.question, /\?$/); assert.equal(m.options.length, 2); }
     assert.ok(ep.climaxes || p.climaxByGoal?.length === 4, `${theme}: 절정 소유 없음`);
     for (const bi of [0, 1] as const) for (const which of [0, 1] as const) {
-      const covered = ep.crisisIntros?.[bi]?.[which] ?? p.challengeSets[ep.crisisPick[which]]?.crisisIntro;
-      assert.ok(covered, `${theme}: 위기 도입(원인) 미저작 — pick ${ep.crisisPick[which]}`);
+      const covered = ep.crisisIntros?.[bi]?.[which] ?? p.challengeSets[ep.crisisPick[bi][which]]?.crisisIntro;
+      assert.ok(covered, `${theme}: 위기 도입(원인) 미저작 — pick ${ep.crisisPick[bi][which]}`);
     }
   }
   for (const g of p.goals) { assert.match(g.qFrag!, /까$/); assert.ok(g.result!.length > 0); }
@@ -308,7 +309,7 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
 // ── [편집장 판정 #3 2026-07-07] 풀 간 명사 배타성 — 같은 존재가 goal·helper에 동시 존재하면
 //    시드 조합에서 "우는 요정 + 꼬마 요정" 같은 세계 충돌이 난다. 저작 완료 테마에만 집행
 //    (미저작 테마도 실충돌 있음 — friendship '친구', nature '아기 새' — 해당 테마 저작 라운드에서 해소).
-const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship"]; // 테마 저작 완료 시 여기 추가
+const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship", "growth"]; // 테마 저작 완료 시 여기 추가
 
 test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 테마)", () => {
   const stem = (t: string) => t.replace(/(이랑|랑|을|를|와|과|에서|의)$/u, "");

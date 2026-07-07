@@ -127,7 +127,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       const which = q === 5 ? 0 : 1;
       // [스토리 우선] 위기도 이야기가 고른다 — 에피소드 crisisPick 우선, 없으면 목표 인덱스 페어링.
       const set = ep
-        ? paletteV2For(theme).challengeSets[ep.crisisPick[which]] ?? challengeSetV2For(theme, gi, which)
+        ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][which]] ?? challengeSetV2For(theme, gi, which)
         : challengeSetV2For(theme, gi, which);
       // [연결어 최우선] 원인 포함 분기별 도입 > 세트 도입 > 범용 이음새
       const intro = ep?.crisisIntros?.[bi]?.[which] ?? crisisIntroFor(set);

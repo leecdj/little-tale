@@ -159,9 +159,9 @@ export type SeedEpisode = {
   senseQuestion: string;               // Q2 질문 (접근 방식)
   approaches: [SeedApproach, SeedApproach];
   situation: string;                   // Q3 버블2: 상황 공개 (두 목표를 잇는 한 사건)
-  /** 이 이야기에 맞는 위기 2개 — challengeSets 인덱스 [위기1, 위기2]. 목표 인덱스 기계 페어링 대체
-   *  (예: 꽃 퀘스트에 "열쇠 날아감"이 나오는 어긋남 방지 — 위기도 이야기가 고른다). */
-  crisisPick: [number, number];
+  /** 이 이야기에 맞는 위기 — challengeSets 인덱스 [[A분기 위기1, 위기2], [B분기 위기1, 위기2]].
+   *  목표 인덱스 기계 페어링 대체. 도전형 테마(growth)는 위기가 목표 종속이라 분기별로 갈라진다. */
+  crisisPick: [[number, number], [number, number]];
   goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)
   goalResults: [string, string];       // Q4 버블1 (선택한 도움 방식의 결과 — 상황 문맥 포함)
   glimpses: [string, string];          // Q6 버블2 (다음 할 일이 눈에 들어오는 신호)
@@ -251,7 +251,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "괜찮니~? 하고 물으니까, 덤불에서 아기 토끼가 고개를 빼꼼 내밀었어!" } ],
         situation: "\"반짝이는 조약돌을 따라오다가… 집을 잃어버렸어.\" 라고 울고 있네… 저기 조약돌 길이 숲 속으로 이어져 있어!",
         goalQuestion: "{이름:호격}, 우리 어떻게 할까? 조약돌 길 끝에 있다는 보물을 찾으러 갈까, 먼저 아기 토끼네 집을 찾아 줄까?",
-        crisisPick: [0, 2],
+        crisisPick: [[0, 2], [0, 2]],
         midQuestions: ["반짝 조약돌 길을 따라, 어떻게 가 볼까?", "아기 토끼네 집을 찾아서, 어떻게 가 볼까?"],
         goalResults: [
           "좋아, 보물을 찾으러 가자! 조약돌 길을 따라가다 보면 토끼네 집도 찾을 수 있을 거야!",
@@ -278,7 +278,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 가 보니까 나뭇잎 배 위에서 아기 토끼가 훌쩍이고 있어!" } ],
         situation: "\"나뭇잎 배를 타고 놀다가 떠내려왔어… 우리 집은 무지개 폭포 옆이야.\" 라고 말하며, 토끼가 시냇물 위쪽을 가리켰어.",
         goalQuestion: "{이름:호격}, 우리 시냇물을 따라 올라가 보자! 아기 토끼를 업고 데려다줄까, 아니면 무지개 폭포를 찾으러 갈까?",
-        crisisPick: [0, 3],
+        crisisPick: [[0, 3], [0, 3]],
         midQuestions: ["아기 토끼를 업고 폭포까지, 어떻게 가 볼까?", "시냇물을 따라 폭포까지, 어떻게 가 볼까?"],
         goalResults: [
           "좋아, 아기 토끼를 업고 가자! 토끼가 등에 폭 안겼어.",
@@ -305,7 +305,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "폴짝! 쫓아가서 탁 잡으니까… 어? 그림이 그려진 지도 조각이야!" } ],
         situation: "무지개 폭포가 그려진 지도야! 그런데… 나머지 조각들이 바람에 저 멀리 날아가고 있어!",
         goalQuestion: "{이름:호격}, 우리 어떻게 할까? 이 조각만 들고 무지개 폭포를 찾아가 볼까, 날아간 지도 조각들을 먼저 모을까?",
-        crisisPick: [2, 3],
+        crisisPick: [[2, 3], [2, 3]],
         midQuestions: ["지도가 가리키는 언덕 너머로, 어떻게 가 볼까?", "날아간 조각들을 쫓아서, 어떻게 가 볼까?"],
         goalResults: [
           "좋아, 이 조각만 믿고 폭포를 찾아가 보자! 지도야, 부탁해!",
@@ -332,7 +332,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "야호~! 메아리가 울리니까, 동굴 벽에 붙은 오래된 종이가 눈에 띄었어!" } ],
         situation: "보물이 그려진 비밀 지도야! 그런데 조각이 몇 개 모자라… 나머지는 동굴 곳곳에 숨어 있나 봐.",
         goalQuestion: "{이름:호격}, 우리 어떻게 할까? 숨은 지도 조각들을 먼저 모을까, 있는 조각만 믿고 보물을 찾아가 볼까?",
-        crisisPick: [3, 0],
+        crisisPick: [[3, 0], [3, 0]],
         midQuestions: ["조각을 찾으며 동굴 깊은 곳으로, 어떻게 가 볼까?", "지도가 가리키는 곳으로, 어떻게 가 볼까?"],
         goalResults: [
           "좋아, 조각들을 모아 보자! 두근두근, 동굴 탐험 시작!",
@@ -492,7 +492,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.explore.0.b", display: "📣 누구야~? 하고 불러 보자!", value: "누구야 하고 크게 불러 보기",
             result: "누구야~? 하고 부르니까, 풀숲에서 꼬마 요정이 훌쩍이며 고개를 내밀었어!" } ],
         situation: "\"내 아기 별이 깜깜하게 꺼져 버렸어…\" 라고 말하며, 요정이 훌쩍훌쩍 하늘 끝을 가리켰어.",
-        crisisPick: [0, 1],
+        crisisPick: [[0, 1], [0, 1]],
         midQuestions: ["아기 별이 있는 하늘 끝까지, 어떻게 가 볼까?", "요정이랑 손잡고, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 꺼진 아기 별을 켜 주러 갈까, 먼저 우는 요정부터 웃게 해 줄까?",
         goalResults: [
@@ -516,7 +516,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.explore.1.b", display: "🦋 나비처럼 팔랑팔랑 가 보자!", value: "나비처럼 팔랑팔랑 가 보기",
             result: "팔랑팔랑~ 가 보니 아! 꼬마 요정이 훌쩍이며 앉아 있어!" } ],
         situation: "\"소원 꽃이 잠들어서 소원을 빌 수가 없어…\" 라고 말하며, 요정이 꽃밭 끝 잠든 소원 꽃을 가리켰어.",
-        crisisPick: [1, 2],
+        crisisPick: [[1, 2], [1, 2]],
         midQuestions: ["요정이랑 손잡고, 어떻게 가 볼까?", "꽃밭 끝 소원 꽃한테, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 먼저 우는 요정을 웃게 해 줄까, 잠든 소원 꽃을 깨우러 갈까?",
         goalResults: [
@@ -540,7 +540,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.explore.2.b", display: "🤫 살금살금 가 보자!", value: "살금살금 가 보기",
             result: "살금살금… 가 보니 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" } ],
         situation: "문이 잠겨서 해님 빛이 못 들어온대. 그래서 문 앞 소원 꽃이 깜깜한 채 잠들어 버렸어…",
-        crisisPick: [2, 3],
+        crisisPick: [[2, 3], [2, 3]],
         midQuestions: ["잠든 소원 꽃한테, 어떻게 가 볼까?", "반짝 문까지, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 도와주자! 잠든 소원 꽃을 깨우러 갈까, 꽁꽁 잠긴 문을 열어 줄까?",
         goalResults: [
@@ -564,7 +564,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.explore.3.b", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
             result: "살금살금… 다가가 보니 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" } ],
         situation: "\"집 문이 잠겨서 못 들어가…\" 라고 아기 별이 힘없이 말했어. 깜빡깜빡, 점점 빛을 잃어 가고 있어!",
-        crisisPick: [0, 3],
+        crisisPick: [[0, 3], [0, 3]],
         midQuestions: ["언덕 위 반짝 문까지, 어떻게 가 볼까?", "아기 별을 안고, 어떻게 가 볼까?"],
         goalQuestion: "{이름:호격}, 우리 아기 별을 도와주자! 잠긴 문을 열어 줄까, 먼저 꺼진 아기 별을 켜 줄까?",
         goalResults: [
@@ -725,7 +725,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "왜 울어~? 하고 다정하게 물으니까, 동생이 훌쩍이며 고개를 들었어!" } ],
         situation: "\"내 곰인형이 없어졌어…\" 하며 울고 있네… 앗, 근데 오늘은 할머니 깜짝 파티를 여는 날이야!",
         goalQuestion: "{이름:호격}, 우리 할머니 깜짝 파티부터 준비할까, 먼저 동생 곰인형을 찾아 줄까?",
-        crisisPick: [0, 1],
+        crisisPick: [[0, 1], [0, 1]],
         crisisIntros: [
           [ "앗, 그런데 삐거덕! 현관문 열리는 소리가 나. 누가 오나 봐!",
             "풍선을 달다가 그만, 팔꿈치가 탁! 쌓아 둔 장난감 탑이 기우뚱!" ],
@@ -767,7 +767,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 다가가니까 동생이 우리를 보고 울상을 지었어!" } ],
         situation: "\"숨바꼭질하다가 인형들을 숨겼는데, 어디였는지 까먹었어!\" 라고 울상이야. 곰인형은 꽁꽁 숨었고, 호랑이 인형은 높은 찬장 위에 있대!",
         goalQuestion: "{이름:호격}, 우리 같이 찾아 주자! 꽁꽁 숨은 곰인형부터 찾을까, 높은 곳 호랑이 인형부터 구할까?",
-        crisisPick: [1, 3],
+        crisisPick: [[1, 3], [1, 3]],
         crisisIntros: [
           [ "찾기 시작하자마자 그만, 발끝이 탁! 옆에 쌓아 둔 장난감 탑이 기우뚱!",
             "그때 딸깍! 갑자기 불이 꺼져서 부엌이 깜깜해졌어!" ],
@@ -809,7 +809,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 가 보니까 호랑이 인형이 나뭇가지에 대롱대롱 매달려 있어!" } ],
         situation: "그네 타고 놀다가 호랑이 인형이 휙 날아갔나 봐. 마침 마당에서 일하시는 엄마 간식 시간도 됐어!",
         goalQuestion: "{이름:호격}, 우리 뭐부터 할까? 나무에 걸린 호랑이부터 구해 줄까, 엄마께 간식부터 갖다드릴까?",
-        crisisPick: [1, 2],
+        crisisPick: [[1, 2], [1, 2]],
         crisisIntros: [
           [ "나무 아래로 달려가다가 그만, 툭! 마당에 쌓아 둔 장난감 탑을 건드렸어!",
             "그때 앙! 동생이 호랑이 인형을 저도 안고 싶다고 울음을 터트렸어!" ],
@@ -851,7 +851,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "똑똑! 노크하니까 아빠가 피곤한 얼굴로 살짝 웃어 보였어." } ],
         situation: "일을 많이 해서 아빠가 지쳤나 봐. 우리가 아빠를 힘나게 해 주자!",
         goalQuestion: "{이름:호격}, 아빠를 어떻게 힘나게 할까? 맛있는 간식을 배달할까, 깜짝 응원 파티를 열까?",
-        crisisPick: [3, 0],
+        crisisPick: [[3, 0], [3, 0]],
         crisisIntros: [
           [ "부엌으로 가는데 딸깍! 불이 꺼져서 복도가 깜깜해졌어!",
             "그때 삐거덕! 방문 열리는 소리! 아빠가 나오시나 봐. 들키면 안 돼!" ],
@@ -1030,7 +1030,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "왜 울어~? 하고 물으니까, 처음 보는 아이가 훌쩍이며 고개를 들었어!" } ],
         situation: "\"이사 와서… 아는 친구가 한 명도 없어.\" 라고 훌쩍이며 말했어.",
         goalQuestion: "{이름:호격}, 우리 어떻게 해 줄까? 먼저 친구가 되어 줄까, 아니면 우선 신나게 웃게 해 줄까?",
-        crisisPick: [0, 1],
+        crisisPick: [[0, 1], [0, 1]],
         midQuestions: ["새 친구랑 어떻게 인사해 볼까?", "어떻게 웃게 해 줄까?"],
         mids: [
           { question: "새 친구랑 어떻게 인사해 볼까?", options: [
@@ -1068,7 +1068,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 가 보니까, 친구가 무너진 모래성 앞에서 훌쩍이고 있어!" } ],
         situation: "\"아침 내내 쌓은 모래성이 폭삭 무너졌어…\" 라고 훌쩍이며 말했어.",
         goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 친구를 먼저 웃게 해 줄까, 아니면 모래성을 같이 다시 쌓을까?",
-        crisisPick: [1, 0],
+        crisisPick: [[1, 0], [1, 0]],
         midQuestions: ["친구를 어떻게 웃게 할까?", "어떤 모래성을 쌓을까?"],
         mids: [
           { question: "친구를 어떻게 웃게 할까?", options: [
@@ -1106,7 +1106,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "얘들아~ 하고 부르니까, 친구들이 지친 얼굴로 우리를 봤어!" } ],
         situation: "\"커다란 성을 만들고 싶은데… 힘도 들고 배도 고파.\" 라고 다들 축 처져서 말했어.",
         goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 모래성을 같이 쌓아 줄까, 아니면 간식을 나눠서 힘을 줄까?",
-        crisisPick: [2, 3],
+        crisisPick: [[2, 3], [2, 3]],
         midQuestions: ["성을 어떻게 쌓아 볼까?", "간식을 어떻게 나눠 볼까?"],
         mids: [
           { question: "성을 어떻게 쌓아 볼까?", options: [
@@ -1144,7 +1144,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "살금살금… 가 보니까, 아이가 혼자 시무룩 앉아 있어!" } ],
         situation: "\"소풍을 왔는데… 간식도 없고, 같이 놀 친구도 없어.\" 라고 조그맣게 말했어.",
         goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 간식을 나눠 줄까, 아니면 먼저 친구가 되어 줄까?",
-        crisisPick: [3, 0],
+        crisisPick: [[3, 0], [3, 0]],
         midQuestions: ["어떤 간식을 나눠 줄까?", "새 친구랑 뭐 하고 놀까?"],
         mids: [
           { question: "어떤 간식을 나눠 줄까?", options: [
@@ -1283,37 +1283,325 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "오늘 정말 고마워, {이름}. 네 덕분에 간식이 두 배로 맛있었어.",
     ],
   },
+  // [완전저작 2026-07-08] growth = 다섯 번째 저작 테마. 레지스터: 도전형 (설렘·떨림 → 연습 → 실수해도 괜찮아 → 해냄!).
+  // 서사 유형이 다름: 우는 캐릭터 없음 — 동기는 "나도 해내고 싶어", 위기는 실수·꺾임, 절정은 해내는 순간.
+  // 위기가 목표 종속(자전거≠노래)이라 challengeSets 8개(목표당 2개) + crisisPick 분기별.
   growth: {
     backgrounds: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
+    greetings: [
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 조용조용 도서관이야. 책이 가득가득, 책 냄새가 솔솔 나!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 작은 무대야. 반짝 조명이 비추는, 두근두근 설레는 곳이야!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 미술 교실이야. 알록달록 물감이랑 말랑말랑 찰흙이 가득해!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 자전거 동산이야. 씽씽, 시원한 바람이 불어!",
+    ],
+    invite: {
+      bubble: "나 오늘 뭔가 새로운 걸 해내고 싶은 날이야! 너랑 같이라면 용기가 백배 날 텐데!",
+      question: "나랑 같이 도전해 볼래? 우리 어떻게 시작할까?",
+    },
+    playActions: [
+      { id: "growth.play.0", label: "팔 걷기", qFrag: "팔을 걷어붙이고 시작할까", display: "💪 팔 걷어붙이고 시작!", value: "팔을 걷어붙이고 시작하기",
+        result: "팔을 걷어붙이니까 힘이 불끈! 어? 그런데 저기 뭔가 눈에 띄어." },
+      { id: "growth.play.1", label: "심호흡", qFrag: "크게 심호흡하고 시작할까", display: "🌬️ 크게 숨 쉬고 시작!", value: "크게 심호흡하고 시작하기",
+        result: "후우, 크게 숨을 쉬니까 마음이 차분해졌어. 어? 그런데 저기 뭔가 보여." },
+      { id: "growth.play.2", label: "파이팅", qFrag: "파이팅 하이파이브로 시작할까", display: "🖐️ 파이팅 하이파이브!", value: "파이팅 하이파이브로 시작하기",
+        result: "짝! 파이팅 하이파이브! 어? 그런데 저기 뭔가 눈에 띄어." },
+      { id: "growth.play.3", label: "제자리 점프", qFrag: "제자리 폴짝 뛰고 시작할까", display: "🐸 제자리 폴짝! 시작!", value: "제자리에서 폴짝 뛰고 시작하기",
+        result: "폴짝! 몸이 가벼워졌어. 어? 그런데 저기 뭔가 보여." },
+    ],
+    episodes: [
+      { // 시드0 (도서관) — "그림책 속 용감한 아이" (A=두발자전거 / B=노래)
+        sense: "어? 책꽂이에 반짝이는 그림책 한 권이 눈에 띄어.",
+        senseQuestion: "그 그림책, 어떻게 볼까?",
+        approaches: [
+          { id: "growth.explore.0.a", display: "🫳 살짝 꺼내서 펼쳐 보자!", value: "살짝 꺼내서 펼쳐 보기",
+            result: "살짝 꺼내 펼쳐 보니까… 용감한 아이가 도전하는 이야기야!" },
+          { id: "growth.explore.0.b", display: "🪑 자리에 앉아 차근차근 읽자!", value: "자리에 앉아 차근차근 읽기",
+            result: "차근차근 읽어 보니까… 용감한 아이가 도전하는 이야기야!" } ],
+        situation: "주인공이 넘어져도 다시 일어나서, 결국 해내는 이야기였어. 우리도 가슴이 두근두근… 뭔가 해내고 싶어!",
+        goalQuestion: "{이름:호격}, 우리 뭐에 도전해 볼까? 두발자전거 타기, 아니면 여러 사람 앞에서 노래 부르기?",
+        crisisPick: [[0, 1], [2, 3]],
+        midQuestions: ["자전거 연습, 어떻게 시작할까?", "노래 연습, 어떻게 시작할까?"],
+        mids: [
+          { question: "자전거 연습, 어떻게 시작할까?", options: [
+            { id: "growth.ep0.mid0.a", display: "🚲 균형 잡기부터 하자!", value: "균형 잡는 연습부터 하기",
+              result: "안장에 앉아 발로 콩콩, 균형을 잡으니까 조금씩 감이 와!" },
+            { id: "growth.ep0.mid0.b", display: "🐢 천천히 페달부터 밟자!", value: "페달을 천천히 밟는 연습하기",
+              result: "페달을 천천히 밟으니까 바퀴가 스르륵! 조금씩 나아가!" } ] },
+          { question: "노래 연습, 어떻게 시작할까?", options: [
+            { id: "growth.ep0.mid1.a", display: "🎵 도레미 목풀기부터!", value: "도레미로 목을 풀기",
+              result: "도레미파솔~ 목을 푸니까 목소리가 점점 커져!" },
+            { id: "growth.ep0.mid1.b", display: "🧸 인형 앞에서 불러 보자!", value: "인형 앞에서 먼저 불러 보기",
+              result: "인형 앞에서 부르니까 떨림이 사르르! 조금씩 자신이 생겨!" } ] } ],
+        goalResults: [
+          "좋아, 두발자전거에 도전! 동산으로 가는 길, 가슴이 콩닥콩닥!",
+          "좋아, 노래에 도전! 무대를 떠올리니 가슴이 콩닥콩닥!" ],
+        glimpses: [
+          "아까보다 훨씬 안 흔들려! 조금씩 늘고 있어!",
+          "목소리가 아까보다 훨씬 커졌어! 조금씩 늘고 있어!" ],
+        climaxes: [
+          "우리가 페달을 힘차게 밟으니까 씽! 두발자전거가 쭉 나아갔어! 해냈다!",
+          "우리가 크게 숨 쉬고 노래하니까 랄랄라! 끝까지 멋지게 불렀어! 박수가 쏟아졌어!" ],
+        echoes: [
+          "바람이 시원하게 지나가. 처음보다 백배 씩씩해진 기분이야!",
+          "두근거리던 심장이 이제 신나서 뛰어. 처음보다 백배 씩씩해진 기분이야!" ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 두발자전거를 해냈어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 노래를 끝까지 해냈어." ] },
+      { // 시드1 (작은 무대) — "다음 주 어린이 무대" (A=노래 / B=씨앗)
+        sense: "우와, 무대 위에서 누가 노래하고 있어. 반짝반짝 멋져!",
+        senseQuestion: "공연을 어떻게 볼까?",
+        approaches: [
+          { id: "growth.explore.1.a", display: "👏 맨 앞에서 손뼉 치며 보자!", value: "맨 앞에서 손뼉 치며 보기",
+            result: "맨 앞에서 손뼉 치며 보니까, 가슴이 두근두근 부풀었어!" },
+          { id: "growth.explore.1.b", display: "🤫 조용히 앉아서 보자!", value: "조용히 앉아서 보기",
+            result: "조용히 앉아 보니까, 가슴이 두근두근 부풀었어!" } ],
+        situation: "공연이 끝나고 알림판을 봤어. \"다음 주 어린이 무대, 신청하세요!\" 라고 쓰여 있네. 우리도 해내고 싶어!",
+        goalQuestion: "{이름:호격}, 우리 뭐에 도전해 볼까? 무대에서 노래 부르기, 아니면 무대를 꾸밀 꽃 키우기?",
+        crisisPick: [[2, 3], [4, 5]],
+        midQuestions: ["노래 연습, 어떻게 시작할까?", "씨앗을 어떻게 심어 볼까?"],
+        mids: [
+          { question: "노래 연습, 어떻게 시작할까?", options: [
+            { id: "growth.ep1.mid0.a", display: "🎶 좋아하는 노래부터 고르자!", value: "좋아하는 노래부터 고르기",
+              result: "신나는 노래로 골랐어! 벌써 흥얼흥얼 나와!" },
+            { id: "growth.ep1.mid0.b", display: "🪞 거울 보며 불러 보자!", value: "거울을 보며 씩씩하게 불러 보기",
+              result: "거울 속 나를 보며 부르니까 점점 씩씩해져!" } ] },
+          { question: "씨앗을 어떻게 심어 볼까?", options: [
+            { id: "growth.ep1.mid1.a", display: "🪴 화분에 포근하게 심자!", value: "화분에 포근하게 심기",
+              result: "화분에 쏙! 흙 이불을 포근하게 덮어 줬어!" },
+            { id: "growth.ep1.mid1.b", display: "🌞 햇빛 창가에 두자!", value: "햇빛 잘 드는 창가에 두기",
+              result: "햇빛 창가에 두니까 흙이 따끈따끈해졌어!" } ] } ],
+        goalResults: [
+          "좋아, 무대에서 노래 도전! 신청서에 이름을 또박또박 적었어.",
+          "좋아, 꽃 키우기 도전! 다음 무대를 우리 꽃으로 꾸며 주자!" ],
+        glimpses: [
+          "노래가 점점 입에 붙어! 조금씩 늘고 있어!",
+          "흙 속에서 씨앗이 꿈틀꿈틀, 준비하는 것 같아!" ],
+        climaxes: [
+          "우리가 무대에서 크게 노래하니까 랄랄라! 끝까지 멋지게 불렀어! 박수가 쏟아졌어!",
+          "어느 날 아침, 뾰족! 초록 새싹이 쏙 올라왔어! 해냈다!" ],
+        echoes: [
+          "무대 아래에서 다들 웃으며 손뼉을 쳐. 가슴이 뿌듯뿌듯!",
+          "새싹이 잎을 반짝! 곧 무대를 꾸밀 예쁜 꽃이 될 거야." ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 무대에서 노래를 해냈어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 씨앗이 싹을 틔웠어." ] },
+      { // 시드2 (미술 교실) — "우리 반 전시회" (A=씨앗 / B=찰흙)
+        sense: "어? 교실 벽에 알록달록 포스터가 붙어 있어.",
+        senseQuestion: "포스터를 어떻게 볼까?",
+        approaches: [
+          { id: "growth.explore.2.a", display: "🏃 다다다 가서 읽어 보자!", value: "다다다 가서 읽어 보기",
+            result: "다다다! 가서 읽어 보니까… \"다음 달 우리 반 전시회!\" 라고 쓰여 있어!" },
+          { id: "growth.explore.2.b", display: "🤓 차근차근 읽어 보자!", value: "차근차근 읽어 보기",
+            result: "차근차근 읽어 보니까… \"다음 달 우리 반 전시회!\" 라고 쓰여 있어!" } ],
+        situation: "전시회에 내 작품을 낼 수 있대! 우리도 멋진 걸 만들어 내고 싶어!",
+        goalQuestion: "{이름:호격}, 우리 뭐에 도전해 볼까? 씨앗을 틔워 꽃 화분 만들기, 아니면 찰흙으로 멋진 인형 만들기?",
+        crisisPick: [[4, 5], [6, 7]],
+        midQuestions: ["씨앗을 어떻게 심어 볼까?", "어떤 인형을 만들까?"],
+        mids: [
+          { question: "씨앗을 어떻게 심어 볼까?", options: [
+            { id: "growth.ep2.mid0.a", display: "🪴 화분에 포근하게 심자!", value: "화분에 포근하게 심기",
+              result: "화분에 쏙! 흙 이불을 포근하게 덮어 줬어!" },
+            { id: "growth.ep2.mid0.b", display: "🌞 햇빛 창가에 두자!", value: "햇빛 잘 드는 창가에 두기",
+              result: "햇빛 창가에 두니까 흙이 따끈따끈해졌어!" } ] },
+          { question: "어떤 인형을 만들까?", options: [
+            { id: "growth.ep2.mid1.a", display: "🐶 강아지 인형을 만들자!", value: "강아지 인형을 만들기",
+              result: "동글동글 빚으니까 강아지 모양이 나오고 있어!" },
+            { id: "growth.ep2.mid1.b", display: "🤖 로봇 인형을 만들자!", value: "로봇 인형을 만들기",
+              result: "네모네모 쌓으니까 로봇 모양이 나오고 있어!" } ] } ],
+        goalResults: [
+          "좋아, 꽃 화분에 도전! 제일 예쁜 씨앗을 골랐어.",
+          "좋아, 찰흙 인형에 도전! 말랑말랑 찰흙을 꺼냈어." ],
+        glimpses: [
+          "흙 속에서 씨앗이 꿈틀꿈틀, 준비하는 것 같아!",
+          "인형 모양이 점점 그럴듯해지고 있어!" ],
+        climaxes: [
+          "어느 날 아침, 뾰족! 초록 새싹이 쏙 올라왔어! 해냈다!",
+          "마지막 눈을 콕 붙이니까 짠! 세상에 하나뿐인 인형 완성!" ],
+        echoes: [
+          "전시회 날, 우리 화분 앞에 친구들이 모여서 우와 했어!",
+          "전시회 날, 우리 인형 앞에 친구들이 모여서 우와 했어!" ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 새싹이 올라왔어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 멋진 인형이 완성됐어." ] },
+      { // 시드3 (자전거 동산) — "씽씽 멋진 자전거" (A=찰흙 / B=두발자전거)
+        sense: "씽씽! 커다란 형이 두발자전거로 멋지게 지나갔어.",
+        senseQuestion: "우리도 저쪽으로 가 볼까?",
+        approaches: [
+          { id: "growth.explore.3.a", display: "🏃 신나게 달려가 보자!", value: "신나게 달려가 보기",
+            result: "신나게 달려가 보니까, 형이 씽씽 달리는 모습이 정말 멋져! 가슴이 두근두근!" },
+          { id: "growth.explore.3.b", display: "👀 벤치에 앉아 구경하자!", value: "벤치에 앉아 구경하기",
+            result: "벤치에 앉아 구경하니까, 씽씽 달리는 모습이 정말 멋져! 가슴이 두근두근!" } ],
+        situation: "우리도 뭔가 해내고 싶어졌어! 저 멋진 자전거처럼!",
+        goalQuestion: "{이름:호격}, 우리 뭐에 도전해 볼까? 찰흙으로 저 멋진 자전거 만들기, 아니면 진짜 두발자전거 타기?",
+        crisisPick: [[6, 7], [0, 1]],
+        midQuestions: ["자전거, 어디부터 만들까?", "자전거 연습, 어떻게 시작할까?"],
+        mids: [
+          { question: "자전거, 어디부터 만들까?", options: [
+            { id: "growth.ep3.mid0.a", display: "⭕ 동글동글 바퀴부터!", value: "동글동글 바퀴부터 만들기",
+              result: "바퀴 두 개가 동글동글 완성되고 있어!" },
+            { id: "growth.ep3.mid0.b", display: "🔧 길쭉길쭉 몸통부터!", value: "길쭉길쭉 몸통부터 만들기",
+              result: "몸통이 길쭉길쭉 모양을 갖춰 가고 있어!" } ] },
+          { question: "자전거 연습, 어떻게 시작할까?", options: [
+            { id: "growth.ep3.mid1.a", display: "🚲 균형 잡기부터 하자!", value: "균형 잡는 연습부터 하기",
+              result: "안장에 앉아 발로 콩콩, 균형을 잡으니까 조금씩 감이 와!" },
+            { id: "growth.ep3.mid1.b", display: "🐢 천천히 페달부터 밟자!", value: "페달을 천천히 밟는 연습하기",
+              result: "페달을 천천히 밟으니까 바퀴가 스르륵! 조금씩 나아가!" } ] } ],
+        goalResults: [
+          "좋아, 찰흙 자전거 만들기 도전! 바퀴부터 동글동글 빚어 보자!",
+          "좋아, 진짜 두발자전거 도전! 가슴이 콩닥콩닥!" ],
+        glimpses: [
+          "점점 진짜 자전거 모양이 되어 가고 있어!",
+          "아까보다 훨씬 안 흔들려! 조금씩 늘고 있어!" ],
+        climaxes: [
+          "마지막 바퀴를 콕 붙이니까 짠! 찰흙 자전거 완성! 진짜랑 똑같아!",
+          "우리가 페달을 힘차게 밟으니까 씽! 두발자전거가 쭉 나아갔어! 해냈다!" ],
+        echoes: [
+          "지나가던 형이 우리 찰흙 자전거를 보고 엄지를 척! 들어 줬어!",
+          "동산 바람이 시원해! 처음보다 백배 씩씩해진 기분이야!" ],
+        farewells: [
+          "오늘 정말 고마워, {이름}. 네 덕분에 찰흙 자전거가 완성됐어.",
+          "오늘 정말 고마워, {이름}. 네 덕분에 두발자전거를 해냈어." ] },
+    ],
     goals: [
-      g("growth", 0, "자전거 타기",     "🚲 자전거를 씩씩하게 타자!", "두발자전거를 씩씩하게 타기"),
-      g("growth", 1, "무대에서 노래하기", "🎤 무대에서 노래를 부르자!", "무대에서 신나게 노래 부르기"),
-      g("growth", 2, "씨앗 틔우기",     "🌱 씨앗을 틔우자!",         "작은 씨앗을 틔워서 키우기"),
-      g("growth", 3, "찰흙 인형 만들기", "🎨 찰흙 인형을 만들자!",    "멋진 찰흙 인형을 만들기"),
+      { id: "growth.goal.0", label: "두발자전거 타기", qFrag: "두발자전거 타기에 도전해 볼까", display: "🚲 두발자전거에 도전하자!", value: "두발자전거를 씩씩하게 타기",
+        result: "좋아, 두발자전거 도전! 가슴이 콩닥콩닥!" },
+      { id: "growth.goal.1", label: "무대에서 노래하기", qFrag: "여러 사람 앞에서 노래해 볼까", display: "🎤 노래에 도전하자!", value: "무대에서 신나게 노래 부르기",
+        result: "좋아, 노래 도전! 랄랄라, 목부터 풀어 볼까!" },
+      { id: "growth.goal.2", label: "씨앗 틔우기", qFrag: "씨앗 틔우기에 도전해 볼까", display: "🌱 씨앗 틔우기에 도전하자!", value: "작은 씨앗을 틔워서 키우기",
+        result: "좋아, 씨앗 틔우기 도전! 매일매일 돌봐 주자!" },
+      { id: "growth.goal.3", label: "찰흙 인형 만들기", qFrag: "찰흙 만들기에 도전해 볼까", display: "🎨 찰흙 만들기에 도전하자!", value: "멋진 찰흙 인형을 만들기",
+        result: "좋아, 찰흙 만들기 도전! 말랑말랑, 시작!" },
     ],
     helpers: [
-      h("growth", 0, "친구",        "🙂 친구랑 같이 하자!",      "응원해 주는 친구랑 함께 하기"),
-      h("growth", 1, "선생님",      "👩‍🏫 선생님이랑 같이 하자!", "다정한 선생님이랑 함께 하기"),
-      h("growth", 2, "단짝 짝꿍",   "👫 단짝 짝꿍이랑 같이 하자!", "단짝 짝꿍이랑 함께 하기"),
-      h("growth", 3, "든든한 형",   "💪 든든한 형이랑 같이 하자!", "든든한 형이랑 함께 하기"),
+      { id: "growth.helper.0", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🙂 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
+        result: "친구가 옆에서 파이팅! 외쳐 줬어. 용기가 두 배야!" },
+      { id: "growth.helper.1", label: "선생님", introFrag: "선생님이 방긋 웃으며 다가오셨어", qFrag: "다정한 선생님이랑 같이 할까", display: "👩‍🏫 선생님이랑 같이 하자!", value: "다정한 선생님이랑 함께 하기",
+        result: "선생님이 잘할 수 있다고 어깨를 토닥여 주셨어!" },
+      { id: "growth.helper.2", label: "단짝 짝꿍", introFrag: "단짝 짝꿍이 콩콩 뛰어왔어", qFrag: "단짝 짝꿍이랑 같이 할까", display: "👫 짝꿍이랑 같이 하자!", value: "단짝 짝꿍이랑 함께 하기",
+        result: "짝꿍이 손을 꼭 잡아 줬어. 마음이 든든해!" },
+      { id: "growth.helper.3", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "💪 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
+        result: "형이 먼저 시범을 보여 줬어. 우리도 할 수 있을 것 같아!" },
     ],
     challengeSets: [
-      { crisis: "자전거가 기우뚱기우뚱 흔들림", crisisQuestion: "어떻게 하면 씩씩하게 다시 탈 수 있을까?",
+      { crisis: "자전거가 기우뚱 넘어질 뻔함",
+        crisisIntro: "페달을 밟자마자 기우뚱! 어이쿠, 넘어질 뻔했어!",
+        crisisQuestion: "떨리는 마음, 어떻게 다잡지?",
         solutions: [
-          sol("growth", 0, 0, "⛑️ 헬멧 쓰고 다시 타자!",   "안전 헬멧을 꼭 쓰고 용기 내서 다시 타기", "안전 헬멧"),
-          sol("growth", 0, 1, "🛞 보조 바퀴를 달자!",      "보조 바퀴를 달고 천천히 연습하기",       "보조 바퀴") ] },
-      { crisis: "무대에서 목소리가 기어들어 감", crisisQuestion: "어떻게 하면 씩씩하게 노래할 수 있을까?",
+          { id: "growth.cs0.s0", display: "⛑️ 헬멧 고쳐 쓰고 다시 타자!", value: "안전 헬멧을 고쳐 쓰고 다시 타기", item: "안전 헬멧",
+            result: "헬멧을 꾹 눌러쓰니까 용기가 다시 생겼어! 실수해도 괜찮아!" },
+          { id: "growth.cs0.s1", display: "🛞 보조 바퀴로 먼저 연습하자!", value: "보조 바퀴를 달고 먼저 연습하기", item: "보조 바퀴",
+            result: "보조 바퀴랑 같이 차근차근! 흔들림이 훨씬 줄었어!" } ] },
+      { crisis: "물웅덩이를 밟아 흙탕물이 튐",
+        crisisIntro: "어이쿠, 첨벙! 물웅덩이를 밟아서 바지에 흙탕물이 잔뜩!",
+        crisisQuestion: "흙탕물 바지, 어떻게 하지?",
         solutions: [
-          sol("growth", 1, 0, "🎤 마이크 잡고 크게 부르자!", "마이크를 꼭 잡고 큰 소리로 노래하기",  "마이크"),
-          sol("growth", 1, 1, "🧸 곰인형을 보며 부르자!",    "제일 좋아하는 곰인형을 보면서 부르기", "곰인형") ] },
-      { crisis: "씨앗이 시들시들 목말라 보임", crisisQuestion: "어떻게 하면 씨앗을 살릴 수 있을까?",
+          { id: "growth.cs1.s0", display: "😆 하하 웃고 수건으로 닦자!", value: "하하 웃고 수건으로 쓱쓱 닦기", item: "수건",
+            result: "하하하! 웃고 쓱쓱 닦으니까 아무렇지 않아!" },
+          { id: "growth.cs1.s1", display: "🥾 장화로 갈아 신자!", value: "장화로 갈아 신고 다시 달리기", item: "장화",
+            result: "장화로 갈아 신으니까 첨벙첨벙, 오히려 신나!" } ] },
+      { crisis: "목소리가 기어들어 감",
+        crisisIntro: "입을 열었는데… 목소리가 모기만 하게 기어들어 가!",
+        crisisQuestion: "작아진 목소리, 어떻게 키우지?",
         solutions: [
-          sol("growth", 2, 0, "🐘 코끼리 물뿌리개로 주자!", "코끼리 물뿌리개로 물을 듬뿍 주기",     "코끼리 물뿌리개"),
-          sol("growth", 2, 1, "☀️ 햇빛 창가로 옮기자!",     "햇빛이 드는 창가로 화분을 옮겨 주기",  "화분") ] },
-      { crisis: "찰흙 인형 팔이 똑 하고 부러짐", crisisQuestion: "어떻게 하면 인형을 다시 만들 수 있을까?",
+          { id: "growth.cs2.s0", display: "🎤 마이크를 꼭 잡고 부르자!", value: "마이크를 꼭 잡고 부르기", item: "마이크",
+            result: "마이크를 꼭 잡으니까 목소리가 쩌렁쩌렁 커졌어!" },
+          { id: "growth.cs2.s1", display: "🧸 곰인형 보며 부르자!", value: "곰인형을 보면서 부르기", item: "곰인형",
+            result: "곰인형을 보며 부르니까 떨림이 사르르 풀렸어!" } ] },
+      { crisis: "가사가 갑자기 하얗게 날아감",
+        crisisIntro: "앗, 가사가 갑자기 하얗게! 다음이 뭐였더라?",
+        crisisQuestion: "잊어버린 가사, 어떻게 하지?",
         solutions: [
-          sol("growth", 3, 0, "🌈 색점토로 꾹꾹 붙이자!",   "알록달록 색점토로 꾹꾹 붙이기",       "색점토"),
-          sol("growth", 3, 1, "💧 물 묻혀 조물조물 고치자!", "손에 물을 묻혀서 조물조물 매만지기",  "물그릇") ] },
+          { id: "growth.cs3.s0", display: "📖 노래 수첩을 살짝 보자!", value: "노래 수첩을 살짝 보기", item: "노래 수첩",
+            result: "수첩을 슬쩍 보니까 아하! 다시 술술 나와!" },
+          { id: "growth.cs3.s1", display: "🙌 손뼉 치며 라라라로 넘기자!", value: "손뼉 치며 라라라로 신나게 넘기기", item: "손뼉",
+            result: "라라라~ 손뼉 치며 넘기니까 다들 따라 웃었어!" } ] },
+      { crisis: "새싹이 목말라 축 처짐",
+        crisisIntro: "어라? 새싹이 목말라서 축 처져 있어!",
+        crisisQuestion: "축 처진 새싹, 어떻게 살리지?",
+        solutions: [
+          { id: "growth.cs4.s0", display: "🐘 코끼리 물뿌리개로 주자!", value: "코끼리 물뿌리개로 물을 듬뿍 주기", item: "코끼리 물뿌리개",
+            result: "물을 듬뿍 주니까 새싹이 꼿꼿! 다시 살아났어!" },
+          { id: "growth.cs4.s1", display: "☀️ 햇빛 창가로 옮겨 주자!", value: "햇빛 드는 창가로 화분을 옮기기", item: "화분",
+            result: "햇빛 창가로 옮기니까 잎이 반짝! 기운을 차렸어!" } ] },
+      { crisis: "참새가 씨앗을 노림",
+        crisisIntro: "짹짹! 참새가 날아와서 씨앗을 콕콕 노리고 있어!",
+        crisisQuestion: "우리 씨앗, 어떻게 지키지?",
+        solutions: [
+          { id: "growth.cs5.s0", display: "🎡 바람개비를 꽂아 두자!", value: "바람개비를 꽂아 두기", item: "바람개비",
+            result: "바람개비가 뱅글뱅글! 참새가 포르르 물러났어!" },
+          { id: "growth.cs5.s1", display: "🥸 허수아비 인형을 세우자!", value: "허수아비 인형을 세우기", item: "허수아비 인형",
+            result: "허수아비를 세우니까 참새가 갸웃갸웃 저리 갔어!" } ] },
+      { crisis: "인형 팔이 똑 떨어짐",
+        crisisIntro: "어이쿠! 다 만든 팔이 똑, 떨어져 버렸어!",
+        crisisQuestion: "떨어진 팔, 어떻게 붙이지?",
+        solutions: [
+          { id: "growth.cs6.s0", display: "🌈 색점토로 꾹꾹 붙이자!", value: "알록달록 색점토로 꾹꾹 붙이기", item: "색점토",
+            result: "색점토로 꾹꾹! 오히려 알록달록 더 멋져졌어!" },
+          { id: "growth.cs6.s1", display: "💧 물 묻혀 조물조물 붙이자!", value: "물을 묻혀서 조물조물 붙이기", item: "물그릇",
+            result: "물을 살짝 묻혀 조물조물! 감쪽같이 붙었어!" } ] },
+      { crisis: "인형 코가 삐뚤어짐",
+        crisisIntro: "앗, 손이 미끌! 인형 코가 삐뚤빼뚤 웃기게 붙었어!",
+        crisisQuestion: "삐뚤어진 코, 어떻게 할까?",
+        solutions: [
+          { id: "growth.cs7.s0", display: "😆 웃긴 코도 멋져! 그대로 두자!", value: "웃긴 코를 그대로 두기", item: "웃긴 코",
+            result: "삐뚤 코 인형을 보니 다들 까르르! 세상에 하나뿐인 얼굴이야!" },
+          { id: "growth.cs7.s1", display: "🪞 거울 보며 살살 고치자!", value: "거울을 보면서 살살 고치기", item: "거울",
+            result: "거울을 보며 살살 고치니까 반듯해졌어!" } ] },
+    ],
+    advanceActions: [
+      { id: "growth.advance.0", label: "한 번 더", qFrag: "한 번 더 해 볼까", display: "🔁 한 번 더 해 보자!", value: "한 번 더 연습하기",
+        result: "한 번 더! 할 때마다 조금씩 늘고 있어!" },
+      { id: "growth.advance.1", label: "천천히", qFrag: "천천히 차근차근 해 볼까", display: "🐢 천천히 차근차근 하자!", value: "천천히 차근차근 하기",
+        result: "천천히 차근차근 하니까 점점 익숙해져!" },
+      { id: "growth.advance.2", label: "씩씩하게", qFrag: "씩씩하게 해 볼까", display: "💪 씩씩하게 해 보자!", value: "씩씩하게 해 보기",
+        result: "씩씩하게 하니까 실력이 쑥쑥 늘어!" },
+      { id: "growth.advance.3", label: "노래하며", qFrag: "콧노래 부르며 해 볼까", display: "🎵 콧노래 부르며 하자!", value: "콧노래를 부르며 하기",
+        result: "흥얼흥얼 즐겁게 하니까 어느새 척척이야!" },
+    ],
+    celebrateActions: [
+      { id: "growth.celebrate.0", label: "해냈다", qFrag: "해냈다 하고 외칠까", display: "📣 해냈다~ 하고 외치자!", value: "해냈다 하고 신나게 외치기",
+        result: "해냈다~! 목소리가 하늘까지 울려 퍼졌어!" },
+      { id: "growth.celebrate.1", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
+        result: "만세! 폴짝 뛰니까 기분이 하늘까지 올라갔어!" },
+      { id: "growth.celebrate.2", label: "어깨춤", qFrag: "으쓱으쓱 어깨춤을 출까", display: "💃 으쓱으쓱 어깨춤!", value: "으쓱으쓱 어깨춤 추기",
+        result: "으쓱으쓱! 어깨가 저절로 들썩들썩 춤을 춰!" },
+      { id: "growth.celebrate.3", label: "하이파이브", qFrag: "짝 하이파이브를 할까", display: "🖐️ 하이파이브를 하자!", value: "짝 소리 나게 하이파이브하기",
+        result: "짝! 하이파이브 소리가 시원하게 울렸어!" },
+    ],
+    restActions: [
+      { id: "growth.rest.0", label: "그늘에 쉬기", qFrag: "그늘에 앉아 쉴까", display: "🌳 그늘에 앉아 쉬자!", value: "그늘에 앉아 쉬기",
+        result: "그늘에 앉으니까 바람이 솔솔, 시원해…" },
+      { id: "growth.rest.1", label: "물 마시기", qFrag: "물 한 모금 마시고 쉴까", display: "💧 물 한 모금 마시자!", value: "물 한 모금 마시며 쉬기",
+        result: "꿀꺽꿀꺽, 시원한 물을 마시니까 힘이 다시 나…" },
+      { id: "growth.rest.2", label: "도란도란", qFrag: "곁에 앉아 도란도란 얘기할까", display: "🤗 곁에 앉아 도란도란!", value: "곁에 앉아 도란도란 이야기하기",
+        result: "오늘 이야기를 도란도란 나누니까 마음이 몽글몽글…" },
+      { id: "growth.rest.3", label: "천천히 걷기", qFrag: "손잡고 천천히 걸을까", display: "🌼 손잡고 천천히 걷자!", value: "손잡고 천천히 걷기",
+        result: "손잡고 천천히 걸으니까 뿌듯함이 잔잔하게 번져…" },
+    ],
+    farewellActions: [
+      { id: "growth.farewell.0", label: "다음 도전 약속", display: "🌈 다음 도전을 약속하자!", value: "다음 도전을 약속하기" },
+      { id: "growth.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
+    ],
+    farewellSignal: "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…",
+    frames: {
+      farewellQuestion: "오늘 우리 정말 멋졌어! 아쉽지만 갈 시간이야. 마지막으로 우리 뭘 할까?",
+    },
+    transitions: {
+      S3: "그렇게 신나게 연습하고 있었어. 바로 그때!",
+      S4: "이제 거의 다 됐어! 그런데, 어라?",
+      S5: "도전을 마친 우리는 처음 자리로 돌아왔어.",
+    },
+    climaxByGoal: [
+      "우리가 페달을 힘차게 밟으니까 씽! 두발자전거가 쭉 나아갔어! 해냈다!",
+      "우리가 크게 숨 쉬고 노래하니까 랄랄라! 끝까지 멋지게 불렀어!",
+      "어느 날 아침, 뾰족! 초록 새싹이 쏙 올라왔어! 해냈다!",
+      "마지막 눈을 콕 붙이니까 짠! 세상에 하나뿐인 인형 완성!",
+    ],
+    farewellByGoal: [
+      "오늘 정말 고마워, {이름}. 네 덕분에 두발자전거를 해냈어.",
+      "오늘 정말 고마워, {이름}. 네 덕분에 노래를 끝까지 해냈어.",
+      "오늘 정말 고마워, {이름}. 네 덕분에 씨앗이 싹을 틔웠어.",
+      "오늘 정말 고마워, {이름}. 네 덕분에 멋진 인형이 완성됐어.",
     ],
   },
   nature: {
