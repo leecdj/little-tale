@@ -1300,7 +1300,9 @@ const StoryStudio = () => {
         
         toast({
           title: `${totalQuestions}개 질문 완료!`,
-          description: "이야기 요약과 제목을 만들고 있어요...",
+          description: isCompanionChatEnabled()
+            ? "우리 이야기가 완성됐어! 제목을 골라 볼까?"
+            : "이야기 요약과 제목을 만들고 있어요...",
         });
 
         // [장면 대본] optionId round-trip: companion은 pendingAnswers(source/optionId 보존)를 chat-summary-titles로

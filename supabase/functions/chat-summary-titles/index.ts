@@ -18,7 +18,7 @@ import {
 } from "../_shared/validateRequestBody.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
-import { deriveInjectedMustIncludeV2 } from "../_shared/prompts/companionGameState.ts";
+import { buildAuthoredBookOutputs } from "../_shared/prompts/companionBook.ts";
 import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
@@ -58,11 +58,6 @@ serve(async (req) => {
     console.log("=== Enhanced Summary Generator v4.1 ===");
     console.log("Theme:", theme, "Language:", bookLanguage, "Level:", storyLevel);
     console.log("Answers count:", allAnswers.length);
-    
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) {
-      throw new Error("OPENAI_API_KEY is not configured");
-    }
 
     const spec = LEVEL_SPECS[storyLevel as WriterLevel] || LEVEL_SPECS.sprout;
 
@@ -86,15 +81,46 @@ serve(async (req) => {
       (theme as StoryTheme) || 'adventure'
     );
 
-    // D10 — companion 팔레트 mustInclude 주입 (story-questions와 동일 조건: COMPANION_CHAT && sprout).
-    // non-companion(flag OFF 또는 strong): override=undefined → analyzeStoryAnswers 기존 추출 byte-동일.
+    // [북 연동 spec 2026-07-08] companion(sprout) 완주 = 결정론 조립, LLM 0콜 (~0.5s — 요약 팝업 즉시).
+    // 레거시 no-optionId 세션도 내부 휴리스틱 파생으로 같은 경로 (LLM 폴백 없음). Strong/OFF는 아래 기존 경로.
     const companionNative = isCompanionChatEnabled() && storyLevel === "sprout";
-    // [변주시드] 1차 = Q1 질문 역파생(대화가 진실), 2차 백업 = 클라이언트 시드 (reviewer 지적 해소).
-    const mustIncludeOverride: string[] | undefined = companionNative
-      ? deriveInjectedMustIncludeV2(allAnswers, (theme as string) || "adventure", variationSeed ?? 0)
-      : undefined;
     if (companionNative) {
-      console.log("[D10] companionNative=true → mustIncludeOverride:", JSON.stringify(mustIncludeOverride));
+      const book = buildAuthoredBookOutputs({
+        theme: (theme as string) || "adventure",
+        variationSeed: variationSeed ?? 0,
+        allAnswers,
+        childName,
+        heroName: (character as MainCharacter | null)?.name,
+      });
+      const enrichedPages = enrichOutline20(
+        book.outline20 as Parameters<typeof enrichOutline20>[0],
+        book.storyAnalysis,
+      );
+      const outlineValidation = validateOutline20(
+        book.outline20 as Parameters<typeof validateOutline20>[0],
+        book.storyAnalysis,
+      );
+      console.log("[book-authored] deterministic outputs:", JSON.stringify({
+        titles: book.titleSuggestions,
+        mustIncludeCoverage: outlineValidation.mustIncludeCoverage.toFixed(2),
+      }));
+      return successResponse({
+        summary_ko: book.summary_ko,
+        factPack: book.factPack,
+        outline20: book.outline20,
+        titleSuggestions: book.titleSuggestions,
+        consistencyChecks: book.consistencyChecks,
+        storyBible,
+        storyAnalysis: book.storyAnalysis,
+        enrichedPages,
+        outlineValidation,
+        summary: book.summary_ko, // legacy alias — 기존 응답 계약 유지
+      });
+    }
+
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    if (!OPENAI_API_KEY) {
+      throw new Error("OPENAI_API_KEY is not configured");
     }
 
     // Sprint 2.1 — 사용자 답변 분석 (degraded mode on failure: tool call still runs)
@@ -107,7 +133,6 @@ serve(async (req) => {
         characterName: (character as MainCharacter).name,
         openaiApiKey: OPENAI_API_KEY,
         childName,
-        mustIncludeOverride,
       });
       console.log('storyAnalysis:', JSON.stringify({
         locationCount: storyAnalysis.locations.length,

@@ -17,7 +17,7 @@ import {
   type StorybookPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
-import { isStoryGenV2Enabled, isBeatEnrichEnabled } from "../_shared/featureFlags.ts";
+import { isStoryGenV2Enabled, isBeatEnrichEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import {
   generateStoryPagesBodySchema,
   jsonBadRequest,
@@ -122,6 +122,7 @@ serve(async (req) => {
     if (
       isBeatEnrichEnabled() &&
       storyLevel === "sprout" &&
+      !isCompanionChatEnabled() && // [북 연동 2026-07-08] 저작 아웃라인은 enrich 불필요 (beat=저작물)
       Array.isArray(effectiveOutline20) &&
       effectiveOutline20.length === STORYBOOK_TOTAL_PAGES
     ) {
