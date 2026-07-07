@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { buildCoverImagePrompt, buildPageImagePrompt } from "./image.ts";
+import type { ImageStoryBible } from "../types.ts";
+
+const minimalBible: ImageStoryBible = {
+  characterName: "루비",
+  traits: ["용감함"],
+  ability: "",
+  visualAnchor: {
+    description: "A girl with orange dress and bow",
+    signatureFeatures: ["orange bow", "orange dress"],
+    artStyle: "3D Pixar-style children's illustration",
+    selectedImageUrl: "https://example.com/portrait.png",
+  },
+  consistencyRules: ["Keep orange bow visible"],
+};
+
+const character = {
+  name: "루비",
+  description: "A brave girl",
+  personality: "curious",
+  dream: "",
+};
+
+test("buildPageImagePrompt: full-bleed 1:1 square layout contract", () => {
+  const prompt = buildPageImagePrompt(
+    character,
+    1,
+    "Ruby throws a balloon in a cozy living room.",
+    undefined,
+    minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.match(prompt, /1:1 square/i);
+  assert.match(prompt, /full-bleed/i);
+  assert.match(prompt, /no vignette/i);
+  assert.match(prompt, /Do NOT copy the portrait's plain white background/i);
+});
+
+test("buildCoverImagePrompt: full-bleed + no portrait white-background copy", () => {
+  const prompt = buildCoverImagePrompt(
+    character,
+    "adventure",
+    "루비의 모험",
+    "Ruby on a hill at sunset.",
+    minimalBible,
+    { attachedReferencePortrait: true },
+  );
+  assert.match(prompt, /full-bleed 1:1 square/i);
+  assert.match(prompt, /Do NOT copy the portrait's plain white background/i);
+});
+
+test("buildPageImagePrompt without bible: IMAGE_STYLE_TEMPLATE includes full-bleed", () => {
+  const prompt = buildPageImagePrompt(
+    character,
+    2,
+    "A forest path.",
+    undefined,
+    undefined,
+    { theme: "nature" },
+  );
+  assert.match(prompt, /full-bleed/i);
+  assert.match(prompt, /no vignette/i);
+});

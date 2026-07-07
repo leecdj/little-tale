@@ -12,8 +12,11 @@ import { buildPageLockSection } from "./pageLockSection.ts";
 const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
 Layout & safety (always):
 - Safe and appropriate for children ages 4-10
-- Full-frame clean illustration artwork (any title, UI, or watermark is added outside the image)
+- 1:1 square format — the scene MUST fill the entire canvas edge-to-edge; background extends to all four corners
+- Full-bleed children's storybook illustration (NOT a sticker, NOT a polaroid, NOT a portrait on white)
+- No vignette, no feathered fade to white, no oval mask, no empty white margins or corner padding
 - Consistent character design with the reference — same face, colors, outfit, proportions
+- Any title, UI, or watermark is added outside the image
 
 Scene style unity (CRITICAL):
 ${STYLE_KIT.sceneStyleUnity}
@@ -39,7 +42,7 @@ ${STYLE_KIT.sceneStyleUnity}
 
 Negative prompt constraints: ${STYLE_KIT.negative}
 - Safe and appropriate for children ages 4-10
-- Full-frame clean illustration artwork (any title, UI, or watermark is added outside the image)
+- 1:1 square full-bleed — scene fills entire canvas edge-to-edge; no vignette or white margins
 - Consistent character design throughout
 `.trim();
 
@@ -135,8 +138,10 @@ IMPORTANT:
  */
 const ATTACHED_PORTRAIT_REFERENCE = `
 REFERENCE PORTRAIT: The first image in this request is the official character portrait from character creation.
-Reproduce the SAME protagonist — face shape, eyes, body proportions, outfit, signature accessories, colors, and illustration medium (3D/anime/crayon style).
-Only adjust pose, expression, and background for this cover scene.
+Copy ONLY the character design — face, body, outfit, signature accessories, colors, illustration medium (3D/anime/crayon).
+Do NOT copy the portrait's plain white background, studio framing, or centered full-body pose layout.
+This output is a full-bleed 1:1 square story scene — environmental background must reach all four edges.
+Only adjust pose, expression, and scene/background for this cover moment.
 `.trim();
 
 export function buildCoverImagePrompt(
@@ -217,8 +222,10 @@ ${character.description}
   const referenceNote = options?.attachedReferencePortrait
     ? `
 REFERENCE PORTRAIT: The first image in this request is the official character portrait.
-Match this character exactly — face, body, outfit, signature item, colors, and art style.
-Only change pose, expression, and background for this story moment.
+Copy ONLY character design — face, body, outfit, signature item, colors, art style.
+Do NOT copy the portrait's plain white background, studio framing, or centered full-body layout.
+This page is a full-bleed 1:1 square illustration — scene background must fill all four edges.
+Only change pose, expression, and scene/background for this story moment.
 `
     : referenceImageUrl || storyBible?.visualAnchor?.selectedImageUrl
     ? `
