@@ -1012,8 +1012,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "손을 흔들며 다가가니까, 처음 보는 아이가 수줍게 서 있어! 그리고 그네 옆엔 친구가 입을 삐죽, 토라져 있네!" },
           { id: "friendship.explore.0.b", display: "🤫 살금살금 가 보자!", value: "살금살금 다가가 보기",
             result: "살금살금… 가 보니까, 처음 보는 아이가 수줍게 서 있어! 그리고 그네 옆엔 친구가 입을 삐죽, 토라져 있네!" } ],
-        situation: "그네를 서로 타고 싶어서 다퉜나 봐. 새로 온 아이는 부끄러워서 숨고, 친구는 토라져 버렸대.",
-        goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 숨은 새 친구한테 먼저 다가갈까, 아니면 토라진 친구를 먼저 웃게 해 줄까?",
+        situation: "그네를 서로 타고 싶어서 다퉜나 봐. 처음 보는 아이는 부끄러워서 숨고, 친구는 토라져 버렸대.",
+        goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 수줍은 새 친구한테 먼저 다가갈까, 아니면 토라진 친구를 먼저 웃게 해 줄까?",
         crisisPick: [0, 1],
         midQuestions: ["새 친구랑 어떻게 인사해 볼까?", "토라진 친구를 어떻게 웃게 할까?"],
         mids: [
@@ -1110,7 +1110,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "성이 점점 커다래지고 있어!",
           "친구들 눈이 반짝! 힘이 나나 봐!" ],
         climaxes: [
-          "우리가 꼭대기에 깃발을 콕 꽂으니까 완성! 다들 와아 환호했어!",
+          "우리가 마지막 꼭대기를 토닥토닥 다지니까 완성! 다들 와아 손뼉을 쳤어!",
           "간식을 나눠 먹은 친구들이 힘이 불끈! 다 같이 커다란 모래성을 완성했어!" ],
         echoes: [
           "다들 모래성 앞에 둘러앉아 간식을 나눠 먹으며 하하호호!",
@@ -1123,10 +1123,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "나무 아래로 어떻게 가 볼까?",
         approaches: [
           { id: "friendship.explore.3.a", display: "👋 안녕? 인사하며 가 보자!", value: "안녕 하고 인사하며 가 보기",
-            result: "안녕? 하고 인사하며 가 보니까, 아이가 혼자 시무룩 앉아 있어!" },
+            result: "안녕? 하고 인사하니까, 아이가 시무룩한 얼굴로 고개를 들었어!" },
           { id: "friendship.explore.3.b", display: "🤫 살금살금 가 보자!", value: "살금살금 가 보기",
             result: "살금살금… 가 보니까, 아이가 혼자 시무룩 앉아 있어!" } ],
-        situation: "\"소풍을 왔는데… 간식도 없고, 같이 놀 친구도 없어.\" 라고 시무룩하게 말했어.",
+        situation: "\"소풍을 왔는데… 간식도 없고, 같이 놀 친구도 없어.\" 라고 조그맣게 말했어.",
         goalQuestion: "{이름:호격}, 우리 어떻게 도와줄까? 간식을 나눠 줄까, 아니면 먼저 친구가 되어 줄까?",
         crisisPick: [3, 0],
         midQuestions: ["어떤 간식을 나눠 줄까?", "새 친구랑 뭐 하고 놀까?"],
@@ -1158,9 +1158,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "오늘 정말 고마워, {이름}. 네 덕분에 아이가 활짝 웃었어." ] },
     ],
     goals: [
-      { id: "friendship.goal.0", label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새로 온 친구랑 손잡고 놀기",
+      { id: "friendship.goal.0", label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
         result: "좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!" },
-      { id: "friendship.goal.1", label: "토라진 친구 웃게 하기", qFrag: "토라진 친구를 웃게 해 줄까", display: "😊 친구를 웃게 하자!", value: "토라진 친구를 웃게 하기",
+      { id: "friendship.goal.1", label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
         result: "좋아, 친구를 웃게 해 주자! 어떤 웃음이 좋을까?" },
       { id: "friendship.goal.2", label: "모래성 쌓기", qFrag: "커다란 모래성을 같이 쌓을까", display: "🏰 모래성을 쌓자!", value: "커다란 모래성을 함께 쌓기",
         result: "좋아, 모래성을 쌓자! 어떤 성이 될까, 신난다!" },
@@ -1179,7 +1179,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     challengeSets: [
       { crisis: "바람에 친구 모자가 날아가 나뭇가지에 걸림",
-        crisisIntro: "그때 바람이 휙! 친구 모자가 날아가서 높은 나뭇가지에 걸렸어!",
+        crisisIntro: "그때 바람이 휙! 옆에 있던 친구 모자가 날아가서 높은 나뭇가지에 걸렸어!",
         crisisQuestion: "나뭇가지에 걸린 모자, 어떻게 꺼내지?",
         solutions: [
           { id: "friendship.cs0.s0", display: "🐸 폴짝 뛰어서 잡자!", value: "폴짝 뛰어서 모자를 잡기", item: "모자",
@@ -1187,7 +1187,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "friendship.cs0.s1", display: "🌿 긴 나뭇가지로 내리자!", value: "긴 나뭇가지로 모자를 살살 내리기", item: "나뭇가지",
             result: "나뭇가지로 살살 미니까 모자가 톡! 떨어져서 받았어!" } ] },
       { crisis: "놀던 공이 가시 덤불 속으로 굴러 들어감",
-        crisisIntro: "어이쿠! 옆에서 놀던 공이 떼굴떼굴, 가시 덤불 속으로 쏙 들어가 버렸어!",
+        crisisIntro: "그때 공 하나가 떼굴떼굴 굴러오더니 가시 덤불 속으로 쏙! 공 주인 친구가 발을 동동 구르고 있어!",
         crisisQuestion: "덤불 속에 들어간 공, 어떻게 꺼내지?",
         solutions: [
           { id: "friendship.cs1.s0", display: "🧤 장갑 끼고 살살 꺼내자!", value: "장갑을 끼고 살살 꺼내기", item: "장갑",
@@ -1254,7 +1254,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     climaxByGoal: [
       "우리가 손을 내미니까 새 친구가 살며시 잡았어! 이제 우리, 친구야!",
       "우리가 웃는 얼굴을 보여 주니까 친구가 까르르! 활짝 웃었어!",
-      "우리가 꼭대기에 깃발을 콕 꽂으니까 모래성 완성! 다들 와아 환호했어!",
+      "우리가 마지막 꼭대기를 토닥토닥 다지니까 모래성 완성! 다들 와아 손뼉을 쳤어!",
       "우리가 간식을 내미니까 다들 냠냠! 웃음이 활짝 피었어!",
     ],
     farewellByGoal: [
