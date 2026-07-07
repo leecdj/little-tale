@@ -431,7 +431,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.0", label: "약속", display: "🌈 또 탐험하자고 약속하자!", value: "또 탐험하자고 약속하기" },
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
-    farewellSignal: "어느새 해님이 산 너머로 뉘엿뉘엿. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
+    farewellSignal: "어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
     transitions: {
       S3: "그렇게 신나는 탐험이 이어지고 있었어. 바로 그때!",
       S4: "이제 거의 다 왔어! 마지막 고개를 넘는데, 어라?",
