@@ -439,10 +439,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 이 신나는 기분, 어떻게 터트릴까?",
-      restLead: "휴우, 씩씩하게 탐험했더니 다리가 쉬고 싶대…",
       farewellQuestion: "벌써 돌아갈 시간이라니! 아쉽다, 마지막으로 우리 뭘 할까?",
-      helperTail: "둘 다 같이 탐험하고 싶대!",
     },
     farewellSignal: "어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
     transitions: {
@@ -683,10 +680,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 손을 대니까 철컥! 커다란 문이 스르르 열렸어!",
     ],
     frames: {
-      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 이 반짝이는 기쁨, 어떻게 하지?",
-      restLead: "휴우, 신나게 모험했더니 노곤노곤 졸려…",
       farewellQuestion: "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
-      helperTail: "둘 다 우리랑 함께 가고 싶대!",
     },
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellByGoal: [
@@ -979,10 +973,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 신나는 이 기분, 어떻게 할까?",
-      restLead: "히히, 실컷 놀았더니 포근포근 졸려…",
       farewellQuestion: "벌써 헤어질 시간이야? 아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
-      helperTail: "둘 다 우리를 돕고 싶대!",
     },
     farewellSignal: "어느새 창밖이 노을빛으로 물들었어. 부엌에서 고소한 저녁밥 냄새가 솔솔… 저녁 먹을 시간인가 봐.",
     transitions: {
@@ -1271,10 +1262,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 나눌까?",
-      restLead: "실컷 웃었더니 볼이 발그레, 조금 쉬고 싶다…",
       farewellQuestion: "벌써 집에 갈 시간이야? 아쉽다! 헤어지기 전에 우리 뭘 할까?",
-      helperTail: "둘 다 같이 놀고 싶대!",
     },
     farewellSignal: "어느새 하늘이 노을빛으로 물들었어. 친구들도 하나둘 손을 흔들며 집에 가… 우리도 갈 시간인가 봐.",
     transitions: {
