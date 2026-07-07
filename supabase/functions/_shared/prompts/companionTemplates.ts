@@ -31,6 +31,14 @@ import {
 
 export type RenderedChoice = { display: string; value: string; id: string };
 
+/** [북 연동 2026-07-08] {이름}/{주인공} 토큰 치환 — 챗 렌더러와 북 조립이 공유 (치환 규칙 단일 소스). */
+export function subNameTokens(s: string, childName: string, heroName: string): string {
+  return s.replace(/\{이름:호격\}/g, josa(childName, "아/야"))
+    .replace(/\{주인공:이야\}/g, josa(heroName, "이야/야"))
+    .replace(/\{이름\}/g, childName)
+    .replace(/\{주인공\}/g, heroName);
+}
+
 /** [잔존] 프론트 companionBranchFallback의 최후 안전망 문구 — export는 drift 가드 테스트용(원문 동기 검증). */
 export const VERB_FALLBACK: Record<string, [string, string]> = {
   인사놀이: ["신나게 둘러보자", "숨바꼭질하자"],
@@ -172,11 +180,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   }
 
   // {이름:호격}·{주인공:이야}는 받침 판정이 필요해 치환 시점에 josa 적용 (토큰에 josa 선적용 금지).
-  const sub = (s: string) =>
-    s.replace(/\{이름:호격\}/g, josa(childName, "아/야"))
-      .replace(/\{주인공:이야\}/g, josa(heroName, "이야/야"))
-      .replace(/\{이름\}/g, childName)
-      .replace(/\{주인공\}/g, heroName);
+  const sub = (s: string) => subNameTokens(s, childName, heroName);
   return {
     say: say.map(sub),
     questionBubble: sub(questionBubble),

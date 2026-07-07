@@ -178,6 +178,17 @@ export type SeedEpisode = {
   crisisIntros?: [[string, string], [string, string]];
   echoes: [string, string];            // Q9 버블2 (상황 전체가 닫히는 여운)
   farewells: [string, string];         // Q10 되짚기 버블
+  // ── [북 연동 spec 2026-07-08 §①] 완주 후 산출물 — 에피소드(시드×A/B branch) 소유 ──
+  /** 완주 요약 — Dialog 팝업 본문. branch별 2-3문장, 선택 종속 내용(조력자·해결 방식) 금지. {이름}·{주인공} 토큰 허용. */
+  summaries?: [string, string];
+  /** 제목 3개 × branch. 첫 어절 서로 비중복, ≥1개는 이름 토큰 없음, 대시 금지 [K1]. */
+  titles?: [[string, string, string], [string, string, string]];
+  /** 책 도입 비트(p1) — 무대·주인공 소개, 서술형 1-2문장. branch별. (LLM 입력 — 챗 구어체 아님) */
+  bookIntro?: [string, string];
+  /** 책 결말 비트(p20) — 하루의 닫힘. branch별 서술형. */
+  bookEnding?: [string, string];
+  /** 아웃라인 비트 지목수정 승격분 — 페이지번호(1-20) → branch별 비트. 조립 기본값 override. */
+  beatOverrides?: Partial<Record<number, [string, string]>>;
 };
 export type ThemePaletteV2 = {
   backgrounds: string[];
