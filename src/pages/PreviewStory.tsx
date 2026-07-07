@@ -1086,8 +1086,8 @@ const PreviewStory = () => {
                       key={`txt-${page.number}`}
                       page={page}
                       totalPages={storyPages.length}
-                      /* 텍스트 잠금은 미리보기 async split(flag ON)에서만 — OFF는 글 전부 무료(현행 유지) */
-                      isLocked={isPreviewAsyncFlowEnabled() && isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
+                      /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
+                      isLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                     />,
                   ])}
 
