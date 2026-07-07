@@ -92,7 +92,7 @@ const HomePage = () => {
                 <span>1,200+명의 아이가 동화책을 만들었어요</span>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
+              <h1 className="font-sans text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
                 <span
                   className="inline-block animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
@@ -160,8 +160,8 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground mb-2">
-              우리 아이가 이야기를 만드는 과정
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
+              우리 아이가 동화책을 만드는 과정
             </h2>
             <p className="text-sm text-muted-foreground/70">
               아이와 나눈 이야기가 한 권의 동화책이 돼요
@@ -206,7 +206,7 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
-            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
               아이들이 직접 만든 동화책이에요
             </h2>
             <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담긴 세상에 하나뿐인 이야기입니다.</p>
@@ -219,7 +219,7 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1248px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
-            <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
               왜 부모님들이 Little Tale을 선택할까요?
             </h2>
             <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
@@ -308,9 +308,14 @@ const HomePage = () => {
       <WaveDivider fillClass="fill-secondary/15" />
       {/* ========== TESTIMONIALS (marquee) ========== */}
       <section className="py-12 sm:py-16 bg-secondary/15 overflow-hidden">
-        <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground px-4">
-          부모님 후기
-        </h2>
+        <div className="text-center mb-8 sm:mb-12 px-4">
+          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            부모님 후기
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            부모님들이 전해 주는 진짜 이야기예요
+          </p>
+        </div>
         <TestimonialsMarquee reviews={REVIEWS} />
       </section>
       <WaveDivider fillClass="fill-secondary/15" flip />
@@ -318,7 +323,7 @@ const HomePage = () => {
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-2xl mx-auto">
-          <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
+          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {[
               { q: '어떤 연령대에 적합한가요?', a: '4~8세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
@@ -344,7 +349,7 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-14 sm:py-20 bg-secondary/15">
         <div className="max-w-xl mx-auto text-center">
 
-          <h2 className="font-serif text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
+          <h2 className="font-sans text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
             아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">

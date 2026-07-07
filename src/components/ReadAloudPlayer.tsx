@@ -139,7 +139,7 @@ export function ReadAloudPlayer({
         disabled={loading}
         className={cn(
           fullWidth ? "w-full" : "flex-1 min-w-0",
-          "font-display font-extrabold touch-target-lg",
+          "font-sans font-extrabold touch-target-lg",
           className,
         )}
       >

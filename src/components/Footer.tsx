@@ -32,7 +32,7 @@ export const Footer = () => {
   return (
     <footer className="bg-secondary-foreground px-5 py-10 text-xs text-secondary/80">
       <div className="mx-auto max-w-3xl space-y-3">
-        <p className="font-serif text-base font-semibold text-secondary">Little Tale</p>
+        <p className="font-sans text-base font-semibold text-secondary">Little Tale</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
           {rows.map(([label, value]) => (
             <div key={label} className="flex gap-2 leading-relaxed">
