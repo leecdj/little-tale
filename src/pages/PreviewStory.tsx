@@ -394,7 +394,7 @@ const PreviewStory = () => {
         setStoryPages(loaded);
         // ③ 결제상태 정합(one-way door): 미리보기 async flow ON에선 완성 = 결제완료(완성을 결제 후로 미룸)이므로
         // payment_status='paid'만 잠금해제. flag OFF에선 현행(완성책=해제) 유지 — OFF 플로우 회귀 방지.
-        setHasPaidDigital(isPreviewAsyncFlowEnabled() ? (data.payment_status as string) === 'paid' : true);
+        setHasPaidDigital((data.payment_status as string) === 'paid'); /* [2026-07-08 결말노출 수정] 재열람도 결제 상태로만 판정 — 플래그 무관 */
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
         // self-heal: 일시 실패로 imageUrl 없는데 prompt 있는 페이지만 재생성 (완성 페이지는 URL 로드, 재생성 X)
