@@ -21,10 +21,10 @@ export const REVIEWS: Review[] = [
   { text: "20분이 순삭이에요. 아이가 끝까지 집중하는 걸 처음 봤어요.", childName: "지호", age: 6, relation: "아빠", rating: 4.5 },
   { text: "첫 권 받고 바로 두 번째 만들었어요. 캐릭터를 아이가 정하는 게 핵심인 듯.", childName: "유나", age: 8, relation: "엄마", rating: 5 },
   { text: "할머니 생신 선물로 손주가 만든 동화책을 드렸더니 우셨어요.", childName: "민서", age: 7, relation: "엄마", rating: 5 },
-  { text: "영어 버전도 만들 수 있어서 자연스럽게 외국어를 배울 수 있어요.", childName: "시우", age: 6, relation: "아빠", rating: 4 },
+  { text: "영어 버전도 만들 수 있어서 자연스럽게 외국어를 배울 수 있어요.", childName: "시우", age: 6, relation: "할머니", rating: 4 },
   { text: "그림 톤이 장면마다 비슷해서 한 권의 책 같아요. 글 읽기 전에 그림부터 훑어보더라고요.", childName: "하늘", age: 5, relation: "엄마", rating: 4.5 },
-  { text: "AI가 만든다고 걱정했는데, 내용이 아이에게 딱 맞고 안전했어요.", childName: "다은", age: 7, relation: "엄마", rating: 4 },
-  { text: "아이가 '내가 작가야'라고 말할 때 그 표정이 최고예요.", childName: "준서", age: 8, relation: "아빠", rating: 5 },
+  { text: "AI가 만든다고 걱정했는데, 내용이 아이에게 딱 맞고 안전했어요.", childName: "다은", age: 7, relation: "할머니", rating: 4 },
+  { text: "아이가 '내가 작가야'라고 말할 때 그 표정이 최고예요.", childName: "준서", age: 8, relation: "할아버지", rating: 5 },
 ];
 
 const STAR = "w-3.5 h-3.5 text-mint";
