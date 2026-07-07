@@ -45,7 +45,7 @@ test("free: 1/2 active with running batch", () => {
   assert.equal(r.badgeText, "🎨 그림 완성 중 · 1/2");
 });
 
-test("free: 2/2 complete shows unlock badge not 완성", () => {
+test("free: 2/2 complete shows unlock CTA button not badge", () => {
   const r = computePreviewImageProgress({
     pages: pagesWithImages(2),
     hasPaidDigital: false,
@@ -54,8 +54,9 @@ test("free: 2/2 complete shows unlock badge not 완성", () => {
     imageGenBatchStatus: "done",
   });
   assert.equal(r.isActive, false);
-  assert.equal(r.showBadge, true);
-  assert.equal(r.badgeText, "🔒 나머지 18장 열기");
+  assert.equal(r.showBadge, false);
+  assert.equal(r.badgeText, null);
+  assert.equal(r.showUnlockCta, true);
 });
 
 test("paid: 5/20 bar and badge", () => {

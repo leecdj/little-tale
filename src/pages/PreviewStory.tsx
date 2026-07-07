@@ -55,7 +55,7 @@ function flipIndexToStoryPage(flipIndex: number, totalFlipPages: number): number
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
 const PAGE_SHELL =
-  "h-full relative overflow-hidden rounded-lg border border-black/[0.06] " +
+  "h-full relative overflow-hidden rounded-lg border border-black/[0.06] font-sans " +
   "bg-gradient-to-br from-paper via-white to-paper " +
   "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
 
@@ -80,10 +80,10 @@ const ImagePage = forwardRef<HTMLDivElement, {
             <div className="w-14 h-14 rounded-full bg-white/80 shadow-md grid place-items-center">
               <Lock className="w-7 h-7" aria-hidden />
             </div>
-            <p className="text-sm font-serif leading-snug break-keep">
+            <p className="text-sm leading-snug break-keep">
               이 장면도 곧 예쁜 그림이 돼요
             </p>
-            <p className="text-[11px] font-serif text-muted-foreground/50">
+            <p className="text-[11px] text-muted-foreground/50">
               전체 {STORYBOOK_PAGE_COUNT}장 중 {page.number}장째
             </p>
           </div>
@@ -104,7 +104,7 @@ const ImagePage = forwardRef<HTMLDivElement, {
               sceneColor="mint"
               className="w-full max-w-[14rem] shrink-0"
             />
-            <p className="text-sm font-serif text-muted-foreground leading-snug break-keep">
+            <p className="text-sm text-muted-foreground leading-snug break-keep">
               그림이 잠깐 쉬어가고 있어요
             </p>
             {onRetry && (
@@ -113,7 +113,7 @@ const ImagePage = forwardRef<HTMLDivElement, {
                 variant="outline"
                 size="sm"
                 onClick={onRetry}
-                className="rounded-full font-serif"
+                className="rounded-full"
               >
                 <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
                 다시 그리기
@@ -155,7 +155,7 @@ const TextPage = forwardRef<HTMLDivElement, {
       <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto relative">
         {isLocked ? (
           <div className="flex flex-col items-center gap-4 text-center max-w-sm mx-auto">
-            <h3 className="font-serif text-lg sm:text-xl text-ink break-keep leading-snug">
+            <h3 className="text-lg sm:text-xl text-ink break-keep leading-snug">
               {childName || "우리 아이"}의 이야기, 끝까지 읽어줄까요?
             </h3>
             <p className="text-sm text-muted-foreground break-keep leading-relaxed">
@@ -180,7 +180,7 @@ const TextPage = forwardRef<HTMLDivElement, {
         ) : (
           <p
             className={cn(
-              "text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 font-serif text-center break-keep transition-colors duration-300",
+              "text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 text-center break-keep transition-colors duration-300",
               isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
             )}
           >
@@ -190,7 +190,7 @@ const TextPage = forwardRef<HTMLDivElement, {
         )}
       </div>
       <div className="flex-shrink-0 text-center pb-4">
-        <span className="text-[11px] sm:text-xs text-muted-foreground/55 font-serif tracking-wide">
+        <span className="text-[11px] sm:text-xs text-muted-foreground/55 tracking-wide">
           {page.number} / {STORYBOOK_PAGE_COUNT}
         </span>
       </div>
@@ -294,20 +294,19 @@ function pickPreviewCoverUrl(storyData: { messages?: Array<{ previewImageUrl?: s
 // Cover page — Q3 미리보기 삽화(있으면) + 기존 따뜻한 표지 톤
 const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string }>(
   ({ title, author, coverImageUrl }, ref) => (
-    <div ref={ref} className="book-page h-full" data-density="hard">
+    <div ref={ref} className="book-page h-full font-sans" data-density="hard">
       <div
-        className="h-full flex flex-col items-center justify-center bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative rounded-lg border border-black/[0.06]
+        className="h-full flex flex-col items-center justify-end font-sans bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative rounded-lg border border-black/[0.06]
         shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)] overflow-hidden"
       >
         {coverImageUrl ? (
           <>
             <img src={coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pointer-events-none" />
-            <div className="relative text-center space-y-3 px-2 mt-auto w-full pb-2">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white font-serif leading-snug drop-shadow-md break-keep">
+            <div className="relative text-center space-y-2 px-4 mt-auto w-full pb-6">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground leading-snug break-keep drop-shadow-[0_1px_2px_hsl(var(--background)/.9)]">
                 {title}
               </h2>
-              <p className="text-sm text-white/85 font-serif">{author} 작가</p>
+              <p className="text-sm text-muted-foreground">{author} 작가</p>
             </div>
           </>
         ) : (
@@ -317,11 +316,11 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
           >
             <div>
               <div className="w-11 h-0.5 bg-gold mx-auto mb-5" />
-              <h2 className="font-serif text-2xl sm:text-3xl leading-[1.25] text-ink break-keep">
+              <h2 className="text-2xl sm:text-3xl font-bold leading-[1.25] text-foreground break-keep">
                 {title}
               </h2>
               <div className="w-11 h-0.5 bg-gold mx-auto my-5" />
-              <p className="font-serif text-sm text-muted-foreground">{author} 작가</p>
+              <p className="text-sm text-muted-foreground">{author} 작가</p>
             </div>
           </div>
         )}
@@ -334,9 +333,9 @@ CoverPage.displayName = "CoverPage";
 // Back cover — 시각 축하만 (CTA는 완성 섹션)
 const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
   ({ title, author }, ref) => (
-    <div ref={ref} className="book-page h-full" data-density="hard">
+    <div ref={ref} className="book-page h-full font-sans" data-density="hard">
       <div
-        className="h-full grid place-items-center rounded-lg overflow-hidden text-center text-white relative
+        className="h-full grid place-items-center rounded-lg overflow-hidden text-center text-white relative font-sans
           bg-gradient-to-br from-primary to-peach
           shadow-[0_16px_40px_hsl(var(--primary)/.34)]"
       >
@@ -359,11 +358,11 @@ const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
           <div className="w-[72px] h-[72px] mx-auto mb-4 rounded-full bg-white/20 grid place-items-center text-4xl animate-bob">
             🎉
           </div>
-          <p className="font-serif text-2xl mb-1.5">다 읽었어요!</p>
+          <p className="text-2xl font-bold mb-1.5">다 읽었어요!</p>
           <p className="text-sm font-semibold opacity-95 break-keep leading-relaxed">
             {author}의 첫 동화책이 완성됐어요.
           </p>
-          <p className="text-xs opacity-80 mt-3 font-serif">{title}</p>
+          <p className="text-xs opacity-80 mt-3">{title}</p>
         </div>
       </div>
     </div>
@@ -1153,16 +1152,6 @@ const PreviewStory = () => {
                     className="absolute -inset-x-2 -top-1.5 -bottom-2.5 rounded-xl border-[1.5px] border-gold/40"
                     aria-hidden
                   />
-                  <div
-                    className="absolute -left-1.5 inset-y-1.5 w-1.5 rounded-l
-                      bg-[repeating-linear-gradient(180deg,hsl(40_30%_90%)_0_2px,hsl(40_22%_82%)_2px_4px)]"
-                    aria-hidden
-                  />
-                  <div
-                    className="absolute -right-1.5 inset-y-1.5 w-1.5 rounded-r
-                      bg-[repeating-linear-gradient(180deg,hsl(40_30%_90%)_0_2px,hsl(40_22%_82%)_2px_4px)]"
-                    aria-hidden
-                  />
                 </>
               )}
               <div
@@ -1237,19 +1226,19 @@ const PreviewStory = () => {
                 )}
               >
                 {/* 삽화 완성 리본 — storyPages.imageUrl 기준 (읽기 쪽수와 분리) */}
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <div className="flex items-center gap-3.5">
                     <div className="relative flex-1 min-w-0">
-                      <button
-                        type="button"
-                        className="relative block w-full h-3 rounded-full bg-primary/10 shadow-[inset_0_1px_2px_hsl(var(--primary)/.08)] text-left"
-                        onClick={() => !hasPaidDigital && setShowPayModal(true)}
+                      <div
+                        className="relative block w-full h-3 rounded-full bg-primary/10 shadow-[inset_0_1px_2px_hsl(var(--primary)/.08)]"
+                        role="progressbar"
+                        aria-valuenow={imageProgress.imagesDone}
+                        aria-valuemin={0}
+                        aria-valuemax={imageProgress.badgeDenom}
                         aria-label={
-                          !hasPaidDigital
-                            ? "나머지 삽화 열기"
-                            : imageProgress.isActive
-                              ? "삽화 완성 진행"
-                              : "삽화 완성"
+                          imageProgress.isActive
+                            ? `삽화 완성 ${imageProgress.imagesDone}/${imageProgress.badgeDenom}`
+                            : "삽화 완성 진행"
                         }
                       >
                         <div className="absolute inset-0 rounded-full overflow-hidden">
@@ -1265,7 +1254,7 @@ const PreviewStory = () => {
                             />
                           )}
                         </div>
-                      </button>
+                      </div>
                       {!hasPaidDigital && (
                         <div
                           className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-card border border-primary/20 shadow-md grid place-items-center text-[10px] leading-none pointer-events-none"
@@ -1277,18 +1266,24 @@ const PreviewStory = () => {
                       )}
                     </div>
                     {imageProgress.showBadge && imageProgress.badgeText && (
-                      <span className="shrink-0 rounded-full bg-card px-3 py-1 text-[11px] font-semibold text-foreground shadow-sm border border-border/40 leading-snug max-w-[11rem] sm:max-w-none text-center">
+                      <span className="shrink-0 text-[11px] font-semibold text-muted-foreground leading-snug">
                         {imageProgress.badgeText}
                       </span>
                     )}
                   </div>
-                  {!hasPaidDigital && (
-                    <p className="text-[11px] text-center text-muted-foreground font-medium">
-                      무료 미리보기 {FREE_PREVIEW_PAGES}장 ·{" "}
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-card px-2 py-0.5 text-[10px] font-semibold shadow-sm border border-border/40">
-                        🔒 {lockedPageCount}장 더
-                      </span>
+                  {!hasPaidDigital && !imageProgress.showUnlockCta && (
+                    <p className="text-xs text-center text-muted-foreground">
+                      무료 미리보기 {FREE_PREVIEW_PAGES}장 · 🔒 {lockedPageCount}장 더
                     </p>
+                  )}
+                  {imageProgress.showUnlockCta && (
+                    <Button
+                      variant="hero"
+                      className="w-full h-12 rounded-full touch-target-lg text-base font-extrabold"
+                      onClick={() => setShowPayModal(true)}
+                    >
+                      끝까지 읽어주기 · {PRICE_LABEL}
+                    </Button>
                   )}
                 </div>
 
@@ -1381,7 +1376,7 @@ const PreviewStory = () => {
           <div className="mt-10 space-y-5">
             {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
-                <h3 className="font-serif font-medium text-foreground text-lg">
+                <h3 className="font-medium text-foreground text-lg">
                   다 읽었어요!
                 </h3>
                 <p className="text-sm text-muted-foreground break-keep">
