@@ -292,9 +292,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "앗, 열쇠가 도망가! 어떻게 다시 붙잡지?",
         solutions: [
           { id: "magic.cs3.s0", display: "⭐ 별가루로 멈추자!", value: "별가루를 뿌려서 열쇠를 살포시 멈추기", item: "별가루",
-            result: "우리가 별가루를 뿌리니까, 열쇠가 사뿐… 우리 손에 내려앉았어!" },
+            result: "우리가 별가루를 뿌리니까 열쇠가 뚝! 멈췄어. 얼른 두 손으로 꽉 잡았어!" },
           { id: "magic.cs3.s1", display: "🫧 비눗방울로 감싸자!", value: "비눗방울로 열쇠를 폭 감싸서 데려오기", item: "비눗방울",
-            result: "우리가 비눗방울로 폭 감싸니까, 열쇠가 방울 안에서 동동 돌아왔어!" } ] },
+            result: "우리가 비눗방울을 뿅! 쏘니까 열쇠가 방울 안에 쏙 갇혔어. 이제 못 도망가!" } ] },
     ],
     advanceActions: [
       { id: "magic.advance.0", label: "반짝이는 길", qFrag: "반짝이는 길을 따라갈까", display: "✨ 반짝이는 길을 따라가자!", value: "반짝이는 길을 따라가기",
