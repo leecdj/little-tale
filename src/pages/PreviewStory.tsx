@@ -369,7 +369,13 @@ const PreviewStory = () => {
 
     // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
     if (routeStoryId && routeStoryId !== 'current') {
-      supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data }) => {
+      supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
+        /* 일시 오류는 내쫓지 않는다 — not-found(진짜 삭제)만 리다이렉트 */
+        if (error) {
+          // 트랜지언트 쿼리 오류(네트워크 지연, RLS/세션 경쟁): 사용자를 도서관으로 내쫓지 않고 피드백만
+          toast({ title: "잠시 후 다시 시도해주세요", description: "동화책을 불러오지 못했어요", variant: "destructive" });
+          return;
+        }
         if (!data) {
           // [2026-07-08 감사 수정] 삭제/잘못된 id로 재방문 시 아무 것도 세팅 안 하면 storyTitle이 빈 문자열로
           // 남아 표지 제목이 비어 도달한다(점검③ 판정기준 3) — 책장으로 안내 + 빈 제목 방지.
