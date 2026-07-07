@@ -5,6 +5,7 @@
 import { josa, kiToNikka } from "../koreanJosa.ts";
 import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach } from "./companionPalette.ts";
 import {
+  paletteV2For,
   qFragOf,
   resultOf,
   greetingFor,
@@ -123,11 +124,15 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 5:
     case 7: {
-      const set = challengeSetV2For(theme, gi, q === 5 ? 0 : 1);
+      const which = q === 5 ? 0 : 1;
+      // [스토리 우선] 위기도 이야기가 고른다 — 에피소드 crisisPick 우선, 없으면 목표 인덱스 페어링.
+      const set = ep
+        ? paletteV2For(theme).challengeSets[ep.crisisPick[which]] ?? challengeSetV2For(theme, gi, which)
+        : challengeSetV2For(theme, gi, which);
       const intro = crisisIntroFor(set);
       // 저작 위기 중계가 있으면 범용 이음새("한 걸음 한 걸음…")는 군더더기 — 이야기가 스스로 잇는다.
       if (intro) say.push(intro);
-      else say.push(transitionFor(theme, q === 5 ? "S3" : "S4"));
+      else say.push(transitionFor(theme, which === 0 ? "S3" : "S4"));
       questionBubble = set.crisisQuestion;
       pair = [toChoice(set.solutions[0]), toChoice(set.solutions[1])];
       break;

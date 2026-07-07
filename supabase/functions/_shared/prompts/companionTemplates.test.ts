@@ -49,7 +49,7 @@ test("authored Q5 — 위기: result + transition + crisisIntro + 비명 질문"
   const t = renderAuthoredTurn({ ...base, q: 5, state: { goalId: "magic.goal.0", lastOptionId: "magic.helper.0", lastChoice: "날개 달린 꼬마 요정이랑 함께 가기" } });
   assert.ok(t.say.length >= 2);
   assert.match(t.say.join(" "), /안개/);
-  assert.equal(t.questionBubble, "앗, 앞이 안 보여! 이 뽀얀 안개, 어떻게 지나가지?");
+  assert.equal(t.questionBubble, "이 뽀얀 안개, 어떻게 지나가지?");
   assert.match(t.choices[0].id, /^magic\.cs0\./);
 });
 

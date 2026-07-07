@@ -159,6 +159,9 @@ export type SeedEpisode = {
   senseQuestion: string;               // Q2 질문 (접근 방식)
   approaches: [SeedApproach, SeedApproach];
   situation: string;                   // Q3 버블2: 상황 공개 (두 목표를 잇는 한 사건)
+  /** 이 이야기에 맞는 위기 2개 — challengeSets 인덱스 [위기1, 위기2]. 목표 인덱스 기계 페어링 대체
+   *  (예: 꽃 퀘스트에 "열쇠 날아감"이 나오는 어긋남 방지 — 위기도 이야기가 고른다). */
+  crisisPick: [number, number];
   goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)
   goalResults: [string, string];       // Q4 버블1 (선택한 도움 방식의 결과 — 상황 문맥 포함)
   glimpses: [string, string];          // Q6 버블2 (목적지/마음이 가까워지는 신호)
@@ -232,10 +235,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   magic: {
     backgrounds: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
     greetings: [
-      "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법 숲이야 — 쉿, 들려? 나무들이 반짝반짝 노래하고 있어!",
-      "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법사 탑이야 — 우와, 계단이 빙글빙글 하늘까지 이어져 있어!",
-      "안녕 {이름}! 나는 {주인공:이야}! 여긴 반짝 연못이야 — 물방울이 통통 튀면서 반짝여!",
-      "안녕 {이름}! 나는 {주인공:이야}! 여긴 하늘 사탕성이야 — 킁킁, 달콤한 냄새가 나!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법 숲이야. 쉿, 들려? 나무들이 반짝반짝 노래하고 있어!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법사 탑이야. 우와, 계단이 빙글빙글 하늘까지 이어져 있어!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 반짝 연못이야. 물방울이 통통 튀면서 반짝여!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 하늘 사탕성이야. 킁킁, 달콤한 냄새가 나!",
     ],
     invite: {
       bubble: "나 지금 막 신나는 마법 모험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
@@ -243,13 +246,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     },
     playActions: [
       { id: "magic.play.0", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🌟 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
-        result: "셋, 둘, 하나 — 폴짝! 우리가 함께 뛰어오르니까, 저 앞에서 뭔가 반짝인 것 같아!" },
+        result: "셋, 둘, 하나 폴짝! 우리가 함께 뛰어오르니까, 저 앞에서 뭔가 반짝인 것 같아!" },
       { id: "magic.play.1", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들며 출발할까", display: "🪄 지팡이 붕붕! 하고 출발!", value: "지팡이를 붕붕 흔들며 출발하기",
-        result: "우리가 지팡이를 붕붕 흔드니까 — 파앗! 별가루가 휘날렸어! 어? 저기 뭔가 보여!" },
+        result: "우리가 지팡이를 붕붕 흔드니까 파앗! 별가루가 휘날렸어! 어? 저기 뭔가 보여!" },
       { id: "magic.play.2", label: "출발 주문", qFrag: "수리수리 출발 주문을 외칠까", display: "✨ 수리수리 얍! 주문 출발!", value: "수리수리 출발 주문을 외치기",
-        result: "우리가 수리수리 얍! 외치니까 — 팟! 불꽃이 반짝! 어, 저기… 뭔가 있는 것 같아!" },
+        result: "우리가 수리수리 얍! 외치니까 팟! 불꽃이 반짝! 어, 저기… 뭔가 있는 것 같아!" },
       { id: "magic.play.3", label: "빙글빙글", qFrag: "빙글빙글 돌면서 출발할까", display: "🌀 빙글빙글 돌며 출발!", value: "빙글빙글 돌면서 출발하기",
-        result: "우리가 빙글빙글 도니까 어질어질 — 어? 저쪽에 뭔가 반짝여!" },
+        result: "우리가 빙글빙글 도니까 어질어질 어? 저쪽에 뭔가 반짝여!" },
     ],
     episodes: [
       { // 시드0 — "꺼진 아기 별" (요정의 별이 꺼졌다)
@@ -257,10 +260,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
         approaches: [
           { id: "magic.explore.0.a", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
-            result: "살금살금… 다가가 보니 — 아! 꼬마 요정이 울고 있어!" },
+            result: "살금살금… 다가가 보니 아! 꼬마 요정이 울고 있어!" },
           { id: "magic.explore.0.b", display: "📣 누구야~? 하고 불러 보자!", value: "누구야 하고 크게 불러 보기",
             result: "누구야~? 하고 부르니까, 풀숲에서 꼬마 요정이 훌쩍이며 고개를 내밀었어!" } ],
         situation: "\"내 아기 별이 깜깜하게 꺼져 버렸어…\" 요정이 훌쩍이며 하늘 끝을 가리켰어.",
+        crisisPick: [0, 1],
         goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 꺼진 아기 별을 켜 주러 갈까, 먼저 우는 요정부터 웃게 해 줄까?",
         goalResults: [
           "좋아, 아기 별을 켜 주러 가자! 요정이 눈물을 닦고 길을 가리켰어.",
@@ -270,7 +274,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "요정 얼굴이 조금씩 밝아지고 있어! 조금만 더 힘내자!" ],
         echoes: [
           "저 멀리서 요정도 폴짝폴짝 손을 흔들어. 하늘이 온통 반짝반짝해.",
-          "요정이 까르르 웃으니까 — 저 하늘 아기 별도 반짝 눈을 떴어!" ],
+          "요정이 까르르 웃으니까 저 하늘 아기 별도 반짝 눈을 떴어!" ],
         farewells: [
           "오늘 정말 고마워, {이름}. 네 덕분에 아기 별도, 요정도 다시 웃게 됐어.",
           "오늘 정말 고마워, {이름}. 네 덕분에 요정도, 아기 별도 다시 반짝이게 됐어." ] },
@@ -279,10 +283,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "향기 나는 쪽으로 어떻게 가 볼까?",
         approaches: [
           { id: "magic.explore.1.a", display: "🐾 발끝으로 콩콩 가 보자!", value: "발끝으로 콩콩 가 보기",
-            result: "콩콩… 가 보니 — 아! 꼬마 요정이 훌쩍이며 앉아 있어!" },
+            result: "콩콩… 가 보니 아! 꼬마 요정이 훌쩍이며 앉아 있어!" },
           { id: "magic.explore.1.b", display: "🦋 나비처럼 팔랑팔랑 가 보자!", value: "나비처럼 팔랑팔랑 가 보기",
-            result: "팔랑팔랑~ 가 보니 — 아! 꼬마 요정이 훌쩍이며 앉아 있어!" } ],
+            result: "팔랑팔랑~ 가 보니 아! 꼬마 요정이 훌쩍이며 앉아 있어!" } ],
         situation: "\"소원 꽃이 잠들어서 소원을 빌 수가 없어…\" 요정이 저기 꽃밭 끝, 잠든 소원 꽃을 가리켰어.",
+        crisisPick: [1, 2],
         goalQuestion: "{이름:호격}, 우리 요정을 도와주자! 먼저 우는 요정을 웃게 해 줄까, 잠든 소원 꽃을 깨우러 갈까?",
         goalResults: [
           "좋아, 요정부터 웃게 해 주자! 요정 손을 꼭 잡고 함께 걷기로 했어.",
@@ -291,7 +296,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "요정 얼굴이 조금씩 밝아지고 있어! 조금만 더 힘내자!",
           "저기 꽃밭 끝, 잠든 소원 꽃이 보여! 거의 다 왔어!" ],
         echoes: [
-          "요정이 까르르 웃으니까 — 잠들었던 소원 꽃도 활짝 눈을 떴어!",
+          "요정이 까르르 웃으니까 잠들었던 소원 꽃도 활짝 눈을 떴어!",
           "활짝 핀 꽃을 보고 요정도 방긋 웃었어. 달콤한 향기가 솔솔~" ],
         farewells: [
           "오늘 정말 고마워, {이름}. 네 덕분에 요정도, 소원 꽃도 활짝 웃게 됐어.",
@@ -301,10 +306,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
         approaches: [
           { id: "magic.explore.2.a", display: "🏃 다다다 뛰어가 보자!", value: "다다다 뛰어가 보기",
-            result: "다다다! 뛰어가 보니 — 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" },
+            result: "다다다! 뛰어가 보니 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" },
           { id: "magic.explore.2.b", display: "🤫 살금살금 가 보자!", value: "살금살금 가 보기",
-            result: "살금살금… 가 보니 — 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" } ],
+            result: "살금살금… 가 보니 저기 커다란 반짝 문이 꽁꽁 잠긴 채 덜컹거리고 있어!" } ],
         situation: "문이 잠겨서 해님 빛이 못 들어온대. 그래서 문 앞 소원 꽃이 깜깜한 채 잠들어 버렸어…",
+        crisisPick: [2, 3],
         goalQuestion: "{이름:호격}, 우리 도와주자! 잠든 소원 꽃을 깨우러 갈까, 꽁꽁 잠긴 문을 열어 줄까?",
         goalResults: [
           "좋아, 소원 꽃을 깨우러 가자! 꽃이 있는 쪽으로 함께 출발!",
@@ -313,8 +319,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "저기, 잠든 소원 꽃이 점점 가까워져! 거의 다 왔어!",
           "저기, 반짝 문이 점점 가까워져! 거의 다 왔어!" ],
         echoes: [
-          "꽃이 활짝 피며 반짝 가루를 뿜으니까 — 철컥! 잠겼던 문도 스르르 열렸어!",
-          "열린 문으로 해님 빛이 쏟아지니까 — 잠들었던 소원 꽃도 활짝 깨어났어!" ],
+          "꽃이 활짝 피며 반짝 가루를 뿜으니까 철컥! 잠겼던 문도 스르르 열렸어!",
+          "열린 문으로 해님 빛이 쏟아지니까 잠들었던 소원 꽃도 활짝 깨어났어!" ],
         farewells: [
           "오늘 정말 고마워, {이름}. 네 덕분에 소원 꽃도 피고, 반짝 문도 열렸어.",
           "오늘 정말 고마워, {이름}. 네 덕분에 반짝 문도 열리고, 소원 꽃도 깨어났어." ] },
@@ -323,10 +329,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "떨리는 빛 쪽으로 어떻게 가 볼까?",
         approaches: [
           { id: "magic.explore.3.a", display: "🏃 후다닥 달려가 보자!", value: "후다닥 달려가 보기",
-            result: "후다닥! 달려가 보니 — 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" },
+            result: "후다닥! 달려가 보니 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" },
           { id: "magic.explore.3.b", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
-            result: "살금살금… 다가가 보니 — 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" } ],
+            result: "살금살금… 다가가 보니 아기 별이 잠긴 문 앞에서 바들바들 떨고 있어!" } ],
         situation: "\"집 문이 잠겨서 못 들어가…\" 아기 별이 깜빡깜빡, 점점 빛을 잃어 가고 있어!",
+        crisisPick: [0, 3],
         goalQuestion: "{이름:호격}, 우리 아기 별을 도와주자! 잠긴 문을 열어 줄까, 먼저 꺼진 아기 별을 켜 줄까?",
         goalResults: [
           "좋아, 문을 열어 주자! 아기 별을 폭 안고, 문이 있는 언덕으로 출발!",
@@ -336,7 +343,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "품속 아기 별이 조금씩 따뜻해지고 있어! 조금만 더!" ],
         echoes: [
           "문이 활짝 열리자 아기 별이 반짝! 신나서 집으로 폴짝 들어갔어.",
-          "환하게 켜진 아기 별이 문에 다가가니까 — 철컥! 문도 스르르 열렸어." ],
+          "환하게 켜진 아기 별이 문에 다가가니까 철컥! 문도 스르르 열렸어." ],
         farewells: [
           "오늘 정말 고마워, {이름}. 네 덕분에 아기 별이 집으로 돌아갔어.",
           "오늘 정말 고마워, {이름}. 네 덕분에 아기 별이 다시 반짝이게 됐어." ] },
@@ -353,7 +360,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     helpers: [
       { id: "magic.helper.0", label: "아기 유니콘", introFrag: "아기 유니콘이 뚜벅뚜벅 걸어왔어", qFrag: "아기 유니콘 등에 타고 갈까", display: "🦄 아기 유니콘이랑 같이 가자!", value: "반짝이는 아기 유니콘이랑 함께 가기",
-        result: "아기 유니콘이 등을 내밀어 줬어! 폭신한 갈기를 꼭 잡으니까 두근두근 신난다!" },
+        result: "아기 유니콘이 등을 내밀어 줬어! 등을 꽉 잡으니까 두근두근 신난다!" },
       { id: "magic.helper.1", label: "부엉이",  introFrag: "부엉이가 푸드덕 내려앉았어", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
         result: "부엉이가 푸드덕 날아와 앞장섰어! 부엉부엉 노래하니까 길이 즐거워!" },
       { id: "magic.helper.2", label: "아기 용", introFrag: "아기 용이 포르르 날아왔어", qFrag: "아기 용이랑 하늘하늘 날아갈까", display: "🐲 아기 용이랑 같이 가자!", value: "귀여운 아기 용이랑 함께 가기",
@@ -363,19 +370,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     challengeSets: [
       { crisis: "뽀얀 구름 안개가 길을 막음",
-        crisisIntro: "가는 길인데 — 스르르! 뽀얀 구름 안개가 몰려와서 앞이 하나도 안 보여!",
-        crisisQuestion: "앗, 앞이 안 보여! 이 뽀얀 안개, 어떻게 지나가지?",
+        crisisIntro: "앗, 가는 길인데 스르르! 뽀얀 구름 안개가 몰려와서 앞이 하나도 안 보여!",
+        crisisQuestion: "이 뽀얀 안개, 어떻게 지나가지?",
         solutions: [
           { id: "magic.cs0.s0", display: "🪄 지팡이로 바람을 부르자!", value: "지팡이를 휘둘러서 바람을 부르기", item: "마법 지팡이",
-            result: "우리가 지팡이를 휘두르니까 — 휘잉! 바람이 안개를 후 불어 줬어! 네 덕분이야!" },
+            result: "우리가 지팡이를 휘두르니까 휘잉! 바람이 안개를 후 불어 줬어! 네 덕분이야!" },
           { id: "magic.cs0.s1", display: "⭐ 별가루로 길을 밝히자!", value: "별가루를 뿌려서 반짝 길을 만들기", item: "별가루",
-            result: "우리가 별가루를 뿌리니까 — 반짝! 안개 속에 빛나는 길이 생겼어!" } ] },
+            result: "우리가 별가루를 뿌리니까 반짝! 안개 속에 빛나는 길이 생겼어!" } ] },
       { crisis: "바닥이 끈적한 젤리로 변함",
-        crisisIntro: "그런데 — 출렁! 바닥이 몽땅 말랑말랑 젤리로 변했어! 발이 푹푹 빠져!",
+        crisisIntro: "그런데 출렁! 바닥이 몽땅 말랑말랑 젤리로 변했어!",
         crisisQuestion: "으악, 발이 푹푹 빠져! 말랑말랑 젤리 바닥, 어떻게 건너가지?",
         solutions: [
           { id: "magic.cs1.s0", display: "🫧 커다란 비눗방울을 타자!", value: "커다란 비눗방울을 타고 둥둥 건너가기", item: "비눗방울 총",
-            result: "우리가 커다란 비눗방울을 타니까 — 둥둥! 젤리 바닥을 폴짝 건넜어!" },
+            result: "커다란 비눗방울을 타니까 둥둥! 젤리 바닥을 폴짝 건넜어!" },
           { id: "magic.cs1.s1", display: "🍭 사탕 징검다리를 놓자!", value: "커다란 사탕을 놓아서 징검다리 만들기", item: "커다란 사탕",
             result: "우리가 커다란 사탕을 퐁퐁 놓으니까, 달콤한 징검다리가 생겼어!" } ] },
       { crisis: "물건들이 엄청 크게 커져 버림",
@@ -383,9 +390,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "우와앗, 다 커져 버렸어! 어떻게 다시 작게 만들지?",
         solutions: [
           { id: "magic.cs2.s0", display: "🪞 요술 거울로 비추자!", value: "요술 거울로 비춰서 다시 작게 만들기", item: "요술 거울",
-            result: "우리가 요술 거울로 비추니까 — 쓩! 물건들이 도로 작아졌어!" },
+            result: "우리가 요술 거울로 비추니까 쓩! 물건들이 도로 작아졌어!" },
           { id: "magic.cs2.s1", display: "🪄 반대 주문을 외우자!", value: "반대 주문을 외워서 원래대로 되돌리기", item: "반대 주문",
-            result: "우리가 반대 주문을 외우니까 — 뿅! 전부 원래 크기로 돌아왔어!" } ] },
+            result: "우리가 반대 주문을 외우니까 뿅! 전부 원래 크기로 돌아왔어!" } ] },
       { crisis: "마법 열쇠가 하늘로 포르르 날아감",
         crisisIntro: "앗, 저기! 마법 열쇠가 포르르 날개를 펴더니 하늘로 날아가 버려!",
         crisisQuestion: "앗, 열쇠가 도망가! 어떻게 다시 붙잡지?",
@@ -407,7 +414,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     celebrateActions: [
       { id: "magic.celebrate.0", label: "엉덩이 춤", qFrag: "엉덩이 춤을 출까", display: "🍑 엉덩이 춤을 추자!", value: "엉덩이 춤을 추기",
-        result: "우리가 엉덩이를 씰룩씰룩 흔드니까, 별들도 따라서 춤췄어! 킥킥!" },
+        result: "우리가 엉덩이를 씰룩씰룩 흔드니까, 별들도 따라서 춤췄어!" },
       { id: "magic.celebrate.1", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세! 폴짝 뛰어오르니까 별가루가 팡팡 터졌어!" },
       { id: "magic.celebrate.2", label: "빙글빙글", qFrag: "손잡고 빙글빙글 돌까", display: "🤝 손잡고 빙글빙글 돌자!", value: "손잡고 빙글빙글 돌기",
@@ -431,14 +438,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     transitions: {
       S3: "한 걸음 한 걸음, 목적지가 점점 가까워지고 있었어. 바로 그때!",
-      S4: "이제 거의 다 왔어! 마지막 고개를 넘는데 — 어라?",
+      S4: "이제 거의 다 왔어! 마지막 고개를 넘는데 어라?",
       S5: "모험을 마친 우리는 처음 만난 곳으로 돌아왔어.",
     },
     climaxByGoal: [
-      "드디어 도착! 우리가 아기 별을 살살 쓰다듬으니까 — 반짝! 다시 환하게 켜졌어!",
-      "우리가 웃긴 표정을 지어 보이니까 — 까르르! 요정이 눈물을 닦고 활짝 웃었어!",
-      "우리가 살살 쓰다듬으니까 소원 꽃이 — 활짝! 무지개빛으로 피어났어!",
-      "우리가 손을 대니까 — 철컥! 커다란 문이 스르르 열렸어!",
+      "드디어 도착! 우리가 아기 별을 살살 쓰다듬으니까 반짝! 다시 환하게 켜졌어!",
+      "우리가 웃긴 표정을 지어 보이니까 까르르! 요정이 눈물을 닦고 활짝 웃었어!",
+      "우리가 살살 쓰다듬으니까 소원 꽃이 활짝! 무지개빛으로 피어났어!",
+      "우리가 손을 대니까 철컥! 커다란 문이 스르르 열렸어!",
     ],
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellByGoal: [
@@ -645,7 +652,7 @@ export function greetingFor(theme: string, seed: number): string {
   const s = ((Math.trunc(seed) % n) + n) % n;
   const authored = p.greetings?.[s];
   if (authored) return authored;
-  return `안녕 {이름}! 나는 {주인공:이야}! 여긴 ${josa(p.backgrounds[s], "이야/야")} — 오늘 여기서 신나는 모험을 하자!`;
+  return `안녕 {이름}! 나는 {주인공:이야}! 여긴 ${josa(p.backgrounds[s], "이야/야")}. 오늘 여기서 신나는 모험을 하자!`;
 }
 
 /** Tier2 행동 풀 — 저작 풀 ?? GENERIC 스탬프. */
@@ -684,7 +691,7 @@ export function crisisIntroFor(set: ChallengeSetV2): string | undefined {
 
 const GENERIC_TRANSITIONS: Record<"S3" | "S4" | "S5", string> = {
   S3: "한 걸음 한 걸음, 목적지가 점점 가까워지고 있었어. 바로 그때!",
-  S4: "이제 거의 다 왔어! 마지막 고개를 넘는데 — 어라?",
+  S4: "이제 거의 다 왔어! 마지막 고개를 넘는데 어라?",
   S5: "모험을 마친 우리는 처음 만난 곳으로 돌아왔어.",
 };
 
@@ -737,7 +744,7 @@ export function farewellSignalFor(theme: string): string {
 /** [브릿지] Q3 목표쌍 등장 버블 — 질문의 대상이 질문 전에 장면에 나타난다 (Q5 위기 패턴의 일반화). */
 export function goalIntroBubble(theme: string, seed: number): string {
   const [A, B] = rotatedPairV2(paletteV2For(theme).goals, seed);
-  if (A.introFrag && B.introFrag) return `가까이서 보니 정말이야! ${A.introFrag}! 그리고 저쪽에는 — ${B.introFrag}!`;
+  if (A.introFrag && B.introFrag) return `가까이서 보니 정말이야! ${A.introFrag}! 그리고 저쪽에는 ${B.introFrag}!`;
   return "그때 우리 앞에 두 갈래 모험이 반짝 나타났어!";
 }
 
