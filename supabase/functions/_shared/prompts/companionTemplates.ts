@@ -138,11 +138,16 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     }
     case 6:
-      if (ep) say.push(ep.glimpses[bi]); // 목적지가 가까워지는 신호 (뜬금 "자, 출발!" 대체)
-      verbTurn("advance", (a, b) => `우리 어떻게 가 볼까? ${a}, ${b}?`);
+      if (ep) say.push(ep.glimpses[bi]); // 다음 할 일이 눈에 들어오는 신호
+      if (ep?.mids) { // [판정#6] Q6도 이야기 소유 — 여정 없는 이야기에 "가 볼까" 금지
+        questionBubble = ep.mids[bi].question;
+        pair = [toChoice(ep.mids[bi].options[0]), toChoice(ep.mids[bi].options[1])];
+      } else {
+        verbTurn("advance", (a, b) => `우리 어떻게 가 볼까? ${a}, ${b}?`);
+      }
       break;
     case 8:
-      say.push(climaxLineFor(theme, gi));
+      say.push(ep?.climaxes ? ep.climaxes[bi] : climaxLineFor(theme, gi));
       verbTurn("celebrate", (a, b) => `우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지? ${a}, ${b}?`);
       break;
     case 9:

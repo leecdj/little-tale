@@ -279,6 +279,11 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
       assert.equal(arr.length, 2);
       for (const t of arr) assert.ok(t.length > 0);
     }
+    if (theme === "family") { // [판정#6] 여정 없는 이야기 = Q6·Q8도 에피소드 소유 필수
+      assert.equal(ep.mids?.length, 2);
+      for (const m of ep.mids!) { assert.match(m.question, /\?$/); assert.equal(m.options.length, 2); }
+      assert.equal(ep.climaxes?.length, 2);
+    }
   }
   for (const g of p.goals) { assert.match(g.qFrag!, /까$/); assert.ok(g.result!.length > 0); }
   for (const h of p.helpers) { assert.match(h.qFrag!, /까$/); assert.ok(h.result!.length > 0); }

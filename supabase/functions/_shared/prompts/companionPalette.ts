@@ -164,7 +164,14 @@ export type SeedEpisode = {
   crisisPick: [number, number];
   goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)
   goalResults: [string, string];       // Q4 버블1 (선택한 도움 방식의 결과 — 상황 문맥 포함)
-  glimpses: [string, string];          // Q6 버블2 (목적지/마음이 가까워지는 신호)
+  glimpses: [string, string];          // Q6 버블2 (다음 할 일이 눈에 들어오는 신호)
+  /** Q6 질문·카드 — 이야기 소유 (여정 없는 이야기에 "어디로 가 볼까" 금지). 없으면 advance 풀 폴백. */
+  mids?: [
+    { question: string; options: [SeedApproach, SeedApproach] },
+    { question: string; options: [SeedApproach, SeedApproach] },
+  ];
+  /** Q8 절정 버블 — 분기별 (climaxByGoal은 시드 간 공유라 파티 대상 등 상황 인물을 못 담음). */
+  climaxes?: [string, string];
   echoes: [string, string];            // Q9 버블2 (상황 전체가 닫히는 여운)
   farewells: [string, string];         // Q10 되짚기 버블
 };
@@ -460,18 +467,18 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   family: {
     backgrounds: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
     greetings: [
-      "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 거실이야. 소파가 폭신폭신, 쿠션이 말랑말랑해!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 거실이야. 소파가 폭신폭신해!",
       "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 부엌이야. 킁킁, 고소한 냄새가 솔솔 나!",
       "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 마당이야. 그네가 삐걱삐걱 노래하고 있어!",
       "안녕 {이름}! 나는 {주인공:이야}! 여긴 포근한 침대 방이야. 이불이 구름처럼 몽실몽실해!",
     ],
     invite: {
-      bubble: "나 지금 막 집에서 제일 재미있는 놀이를 시작하려던 참이야! 너랑 같이 하면 백배 더 재밌을 텐데!",
+      bubble: "나 지금 막 집에서 재미있는 놀이를 시작하려던 참이야! 너랑 같이 하면 백배 더 재밌을 텐데!",
       question: "나랑 같이 놀아 줄래? 우리 어떻게 시작할까?",
     },
     playActions: [
       { id: "family.play.0", label: "손뼉 짝짝", qFrag: "손뼉을 짝짝 치며 시작할까", display: "👏 손뼉 짝짝! 치고 시작!", value: "손뼉을 짝짝 치며 시작하기",
-        result: "짝짝! 손뼉을 마주치니까 놀이 시작! 어? 그런데 무슨 소리가 들리는 것 같아." },
+        result: "짝짝! 함께 손뼉을 마주치며 놀이를 시작해 보자! 어? 그런데 무슨 소리가 들리는 것 같아." },
       { id: "family.play.1", label: "폴짝 점프", qFrag: "폴짝 뛰며 시작할까", display: "🐸 폴짝! 뛰며 시작!", value: "폴짝 뛰며 시작하기",
         result: "폴짝! 신나게 뛰어오르니까 놀이 시작! 어? 그런데 저쪽에서 무슨 소리가 나." },
       { id: "family.play.2", label: "하이파이브", qFrag: "셋 둘 하나 하이파이브로 시작할까", display: "🖐️ 셋, 둘, 하나! 하이파이브!", value: "셋 둘 하나 하이파이브로 시작하기",
@@ -481,22 +488,36 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     episodes: [
       { // 시드0 (거실) — "할머니 깜짝 파티" (A=깜짝 파티 / B=곰인형 찾기)
-        sense: "그런데… 훌쩍훌쩍. 소파 뒤에서 작게 우는 소리가 나.",
+        sense: "훌쩍훌쩍… 소파 뒤에서 작게 우는 소리가 나.",
         senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
         approaches: [
           { id: "family.explore.0.a", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
-            result: "살금살금… 소파 뒤를 보니까, 동생이 훌쩍이며 앉아 있어!" },
+            result: "살금살금… 소파 뒤를 보니까, 동생이 앉아 있어!" },
           { id: "family.explore.0.b", display: "📣 왜 울어~? 하고 물어보자!", value: "왜 울어 하고 다정하게 물어보기",
             result: "왜 울어~? 하고 다정하게 물으니까, 동생이 훌쩍이며 고개를 들었어!" } ],
-        situation: "\"내 곰인형이 없어졌어…\" 게다가 오늘은 할머니 깜짝 파티를 여는 날이야!",
-        goalQuestion: "{이름:호격}, 우리 도와주자! 할머니 깜짝 파티부터 준비할까, 먼저 동생 곰인형을 찾아 줄까?",
+        situation: "\"내 곰인형이 없어졌어…\" 하며 울고 있네… 앗, 근데 오늘은 할머니 깜짝 파티를 여는 날이야!",
+        goalQuestion: "{이름:호격}, 우리 할머니 깜짝 파티부터 준비할까, 먼저 동생 곰인형을 찾아 줄까?",
         crisisPick: [0, 1],
         goalResults: [
           "좋아, 깜짝 파티부터 준비하자! 동생도 눈물을 닦고 씩씩하게 고개를 끄덕였어.",
           "좋아, 곰인형부터 찾아 주자! 동생 손을 꼭 잡고 찾기 놀이 시작!" ],
         glimpses: [
-          "풍선도 달았고 고깔모자도 준비됐어! 파티 준비가 거의 다 됐어!",
-          "저기 구석에서 갈색 꼬리가 살짝 보여! 거의 다 찾았어!" ],
+          "좋아, 이제 본격적으로 파티 준비를 하자!",
+          "곰인형은 어디 숨었을까? 집 안 구석구석 찾아보자!" ],
+        mids: [
+          { question: "뭐부터 준비할까?", options: [
+            { id: "family.ep0.mid0.a", display: "🎈 풍선을 후후 불자!", value: "풍선을 후후 불기",
+              result: "후우후우! 알록달록 풍선이 커다래졌어! 점점 파티 같아져!" },
+            { id: "family.ep0.mid0.b", display: "🎉 고깔모자를 접자!", value: "고깔모자를 접기",
+              result: "쓱싹쓱싹! 뾰족 고깔모자 완성! 점점 파티 같아져!" } ] },
+          { question: "어디부터 찾아볼까?", options: [
+            { id: "family.ep0.mid1.a", display: "🛏️ 침대 밑을 들여다보자!", value: "침대 밑을 들여다보기",
+              result: "침대 밑에서 반짝, 뭔가 보이는 것 같아! 가까워졌어!" },
+            { id: "family.ep0.mid1.b", display: "🪟 커튼 뒤를 살펴보자!", value: "커튼 뒤를 살펴보기",
+              result: "커튼이 볼록볼록? 뭔가 숨어 있는 것 같아!" } ] } ],
+        climaxes: [
+          "딩동! 마침 할머니가 오셨어! 우리가 짜잔! 하고 외치니까 할머니가 깜짝, 그리고 활짝 웃으셨어!",
+          "우리가 구석을 살짝 들여다보니까 곰인형이 빼꼼! 드디어 찾았다! 동생이 와아 웃었어!" ],
         echoes: [
           "동생 품에는 어느새 곰인형이 안겨 있어. 다 같이 웃으니까 집이 더 포근해.",
           "곰인형을 꼭 안은 동생이 방긋방긋. 할머니 깜짝 파티도 신나게 열렸어!" ],
@@ -518,8 +539,22 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 곰인형부터 찾자! 동생이 마지막으로 논 곳을 가리켰어.",
           "좋아, 호랑이 인형부터 구하자! 저기 높은 찬장 위, 호랑이가 보여." ],
         glimpses: [
-          "여기저기 뒤지다 보니 갈색 발바닥이 살짝! 거의 다 찾았어!",
-          "찬장이 점점 가까워져. 호랑이 인형이 우리를 내려다보고 있어!" ],
+          "곰인형은 어디 숨었을까? 부엌 구석구석 찾아보자!",
+          "저기 높은 찬장 위, 호랑이가 우리를 내려다보고 있어!" ],
+        mids: [
+          { question: "어디부터 찾아볼까?", options: [
+            { id: "family.ep1.mid0.a", display: "🍳 싱크대 아래를 열어 보자!", value: "싱크대 아래를 열어 보기",
+              result: "끼익, 열어 보니까… 갈색 발바닥이 살짝! 가까워졌어!" },
+            { id: "family.ep1.mid0.b", display: "🧺 바구니 속을 뒤져 보자!", value: "바구니 속을 뒤져 보기",
+              result: "부스럭부스럭! 바구니 속에서 뭔가 만져지는 것 같아!" } ] },
+          { question: "높은 찬장까지 어떻게 올라가지?", options: [
+            { id: "family.ep1.mid1.a", display: "🪑 의자를 조심조심 놓자!", value: "의자를 조심조심 놓고 올라가기",
+              result: "의자를 딛고 올라서니까 호랑이가 코앞이야!" },
+            { id: "family.ep1.mid1.b", display: "🥄 긴 주걱으로 살살 밀자!", value: "긴 주걱으로 살살 밀기",
+              result: "주걱을 쭉 뻗으니까 호랑이가 조금씩 앞으로 나와!" } ] } ],
+        climaxes: [
+          "우리가 식탁보를 살짝 들추니까 곰인형이 빼꼼! 드디어 찾았다!",
+          "우리가 두 팔을 쭉 뻗으니까 호랑이 인형이 폭 안겼어! 구출 성공!" ],
         echoes: [
           "곰인형도 호랑이 인형도 제자리로! 동생이 인형 둘을 꼭 안고 방긋 웃었어.",
           "호랑이도 곰인형도 무사히 돌아왔어! 동생이 신나서 폴짝폴짝 뛰었어." ],
@@ -541,8 +576,22 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 호랑이부터 구하자! 나무 아래로 가서 두 팔을 걷어붙였어.",
           "좋아, 간식부터 배달하자! 쟁반에 간식을 소복소복 담았어." ],
         glimpses: [
-          "나뭇가지가 점점 가까워져. 호랑이야, 조금만 기다려!",
-          "저기 엄마가 보여! 간식 쟁반을 살살, 흘리지 않게 조심조심!" ],
+          "나뭇가지 위 호랑이가 보여. 호랑이야, 조금만 기다려!",
+          "부엌에 맛있는 게 잔뜩 있어. 엄마가 좋아하실 거야!" ],
+        mids: [
+          { question: "나무 위 호랑이를 어떻게 구할까?", options: [
+            { id: "family.ep2.mid0.a", display: "🧹 긴 빗자루로 살살 밀자!", value: "긴 빗자루로 살살 밀기",
+              result: "빗자루를 쭉 뻗으니까 호랑이가 흔들흔들, 조금씩 내려와!" },
+            { id: "family.ep2.mid0.b", display: "🫳 목말 타고 손을 뻗자!", value: "목말을 타고 손을 뻗기",
+              result: "목말을 타고 올라가니까 호랑이가 코앞이야!" } ] },
+          { question: "어떤 간식을 담아 갈까?", options: [
+            { id: "family.ep2.mid1.a", display: "🍪 고소한 쿠키를 담자!", value: "고소한 쿠키를 담기",
+              result: "쟁반에 쿠키가 소복소복! 고소한 냄새가 솔솔 나!" },
+            { id: "family.ep2.mid1.b", display: "🍓 달콤한 딸기를 담자!", value: "달콤한 딸기를 담기",
+              result: "쟁반에 딸기가 소복소복! 달콤한 냄새가 솔솔 나!" } ] } ],
+        climaxes: [
+          "우리가 두 팔을 쭉 뻗으니까 호랑이 인형이 폭 안겼어! 구출 성공!",
+          "우리가 간식 쟁반을 살며시 내미니까 엄마가 냠냠! 세상에서 제일 맛있대!" ],
         echoes: [
           "호랑이를 구하고 나니 엄마가 간식을 내오셨어. 다 같이 마당에서 냠냠!",
           "간식을 드신 엄마가 호랑이 인형도 내려 주셨어. 다 같이 마당에서 활짝!" ],
@@ -564,8 +613,22 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 간식 배달 작전! 부엌으로 살금살금, 맛있는 걸 찾으러 갔어.",
           "좋아, 깜짝 응원 파티다! 아빠 몰래 조용조용 준비를 시작했어." ],
         glimpses: [
-          "쟁반에 간식이 소복소복! 이제 아빠 방까지 조심조심 가면 돼!",
-          "풍선도 그림 카드도 준비 끝! 이제 아빠를 부르기만 하면 돼!" ],
+          "부엌에 맛있는 게 잔뜩 있어. 아빠가 뭘 좋아하실까?",
+          "좋아, 아빠 몰래 응원 파티를 준비하자!" ],
+        mids: [
+          { question: "어떤 간식을 준비할까?", options: [
+            { id: "family.ep3.mid0.a", display: "🍪 고소한 쿠키를 담자!", value: "고소한 쿠키를 담기",
+              result: "쟁반에 쿠키가 소복소복! 이제 아빠 방으로 조심조심!" },
+            { id: "family.ep3.mid0.b", display: "🍓 달콤한 딸기를 담자!", value: "달콤한 딸기를 담기",
+              result: "쟁반에 딸기가 소복소복! 이제 아빠 방으로 조심조심!" } ] },
+          { question: "뭐부터 준비할까?", options: [
+            { id: "family.ep3.mid1.a", display: "🎈 풍선을 후후 불자!", value: "풍선을 후후 불기",
+              result: "후우후우! 알록달록 풍선이 커다래졌어! 점점 파티 같아져!" },
+            { id: "family.ep3.mid1.b", display: "✏️ 응원 카드를 그리자!", value: "응원 카드를 그리기",
+              result: "쓱쓱싹싹! 아빠 힘내세요, 멋진 카드 완성!" } ] } ],
+        climaxes: [
+          "우리가 쟁반을 살며시 내미니까 아빠가 냠냠! 힘이 불끈 난대!",
+          "우리가 짜잔! 하고 외치니까 아빠가 깜짝! 그리고 활짝 웃었어. 피곤이 싹 달아났대!" ],
         echoes: [
           "간식을 드신 아빠가 우리를 꼭 안아 줬어. 방 안이 웃음으로 가득해.",
           "짜잔! 소리에 아빠가 활짝 웃었어. 피곤이 싹 달아났대!" ],
@@ -943,8 +1006,8 @@ export function goalIntroBubble(theme: string, seed: number): string {
 /** [브릿지] Q4 조력자쌍 등장 버블. */
 export function helperIntroBubble(theme: string, seed: number): string {
   const [A, B] = rotatedPairV2(paletteV2For(theme).helpers, seed);
-  if (A.introFrag && B.introFrag) return `바로 그때! ${A.introFrag}! ${B.introFrag}! 둘 다 우리랑 같이 가고 싶대!`;
-  return "바로 그때, 반가운 친구들이 나타났어! 둘 다 우리랑 같이 가고 싶대!";
+  if (A.introFrag && B.introFrag) return `바로 그때! ${A.introFrag}! ${B.introFrag}! 둘 다 우리를 돕고 싶대!`;
+  return "바로 그때, 반가운 친구들이 나타났어! 둘 다 우리를 돕고 싶대!";
 }
 
 /** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */
@@ -954,6 +1017,12 @@ export function optionById(id: string): AuthoredOption | AuthoredSolution | Expl
     const [, theme, kind, i] = pool;
     if (!(theme in PALETTES_V2)) return undefined;
     return poolFor(theme, kind as PoolKind)[Number(i)];
+  }
+  const mid = /^([a-z]+)\.ep(\d)\.mid([01])\.([ab])$/.exec(id);
+  if (mid) {
+    const [, theme, sd, branch, which] = mid;
+    const ep = episodeFor(theme, Number(sd));
+    return ep?.mids?.[Number(branch) as 0 | 1]?.options[which === "a" ? 0 : 1];
   }
   const explore = /^([a-z]+)\.explore\.(\d)\.([ab])$/.exec(id);
   if (explore) {
