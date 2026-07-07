@@ -39,6 +39,7 @@ import {
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
+import { computeSquareFlipDims } from "@/lib/flipbookDims";
 import type { Json } from "@/integrations/supabase/types";
 
 // react-pageflip 페이지는 forwardRef 필수.
@@ -48,7 +49,7 @@ const PAGE_SHELL =
   "bg-gradient-to-br from-amber-50 via-white to-amber-50 " +
   "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
 
-/** 왼쪽 페이지 — 3:4 삽화가 세로 페이지를 꽉 채움 (object-cover, 프레임=이미지 비율이라 크롭 0·edge 통일) */
+/** 왼쪽 페이지 — 1:1 삽화가 정사각 페이지를 꽉 채움 (object-cover) */
 const ImagePage = forwardRef<HTMLDivElement, {
   page: { number: number; imageUrl?: string; isGeneratingImage?: boolean };
   isLocked?: boolean;
@@ -57,7 +58,7 @@ const ImagePage = forwardRef<HTMLDivElement, {
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent pointer-events-none" />
-      {/* 페이지를 꽉 채움 — 3:4 이미지를 페이지 비율로 object-cover (상/하단 약간 크롭) */}
+      {/* 페이지를 꽉 채움 — 1:1 이미지를 정사각 페이지로 object-cover */}
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
           <div className="flex flex-col items-center justify-center gap-2.5 text-muted-foreground/70 px-4 text-center">
@@ -967,34 +968,19 @@ const PreviewStory = () => {
     })();
   }, [storyPages, hasPaidDigital]);
 
-  /** 펼침 너비 95vw·최대 1200px, 페이지 높이 ≥ 75vh (모바일은 한 장씩) */
+  /** 펼침 너비 95vw·최대 1200px, 정사각 페이지 (모바일은 한 장씩) */
   const [flipDims, setFlipDims] = useState(() => {
-    if (typeof window === "undefined") return { pageW: 400, pageH: 560 };
+    if (typeof window === "undefined") return { pageW: 400, pageH: 400 };
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const maxSpread = Math.min(Math.round(vw * 0.95), 1200);
-    const pageH = Math.max(Math.round(vh * 0.75), 440);
-    if (vw < 768) {
-      return { pageW: maxSpread, pageH };
-    }
-    const gutter = 8;
-    const pageW = Math.max(Math.round((maxSpread - gutter) / 2), 280);
-    return { pageW, pageH };
+    return computeSquareFlipDims(vw, vh, vw < 768);
   });
 
   useEffect(() => {
     const measure = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const maxSpread = Math.min(Math.round(vw * 0.95), 1200);
-      const pageH = Math.max(Math.round(vh * 0.75), 440);
-      if (isMobile) {
-        setFlipDims({ pageW: maxSpread, pageH });
-      } else {
-        const gutter = 8;
-        const pageW = Math.max(Math.round((maxSpread - gutter) / 2), 280);
-        setFlipDims({ pageW, pageH });
-      }
+      setFlipDims(computeSquareFlipDims(vw, vh, isMobile));
     };
     measure();
     window.addEventListener("resize", measure);

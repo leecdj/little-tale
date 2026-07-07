@@ -48,7 +48,7 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
             }}
             aria-label={`동화책 샘플 ${imgIdx + 1}${isCenter ? " (가운데)" : " 로 이동"}`}
           >
-            <img src={images[imgIdx]} alt={`동화책 샘플 ${imgIdx + 1}`} className="w-full aspect-[3/4] object-cover" loading="lazy" />
+            <img src={images[imgIdx]} alt={`동화책 샘플 ${imgIdx + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
           </button>
         );
       })}
@@ -72,7 +72,7 @@ const EmblaMobile = ({ images }: { images: string[] }) => {
         {images.map((src, i) => (
           <div key={i} className="shrink-0 basis-[78%] min-w-0 pl-3">
             <div className="rounded-2xl overflow-hidden border border-border/60 shadow-md">
-              <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-[3/4] object-cover" loading="lazy" />
+              <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
             </div>
           </div>
         ))}

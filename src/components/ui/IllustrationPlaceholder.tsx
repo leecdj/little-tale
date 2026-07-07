@@ -18,7 +18,7 @@ export const IllustrationPlaceholder = ({
   return (
     <div
       className={cn(
-        "relative w-full aspect-[3/4] rounded-2xl overflow-hidden border border-border/60",
+        "relative w-full aspect-square rounded-2xl overflow-hidden border border-border/60",
         sceneColorClass(sceneColor),
         className,
       )}
