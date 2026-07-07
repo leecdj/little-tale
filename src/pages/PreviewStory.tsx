@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims } from "@/lib/flipbookDims";
 import type { Json } from "@/integrations/supabase/types";
+import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { cn } from "@/lib/utils";
 
 const PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
@@ -1066,18 +1067,26 @@ const PreviewStory = () => {
     return () => window.removeEventListener("resize", measure);
   }, [isMobile]);
 
-  const bookWidth = flipDims.pageW;
-  const bookHeight = flipDims.pageH;
+  const DESKTOP_BOOK_SCALE = 1.2;
+  const bookWidth = isMobile ? flipDims.pageW : Math.round(flipDims.pageW * DESKTOP_BOOK_SCALE);
+  const bookHeight = isMobile ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
 
   const lastFreeFlipPage = FREE_PREVIEW_PAGES * 2;
   const showLockOnNext = !hasPaidDigital && currentPage === lastFreeFlipPage;
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages);
-  const ribbonPct =
-    readStoryPage > 0
-      ? (Math.min(readStoryPage, STORYBOOK_PAGE_COUNT) / STORYBOOK_PAGE_COUNT) * 100
-      : 0;
-  const lockZonePct = (FREE_PREVIEW_PAGES / STORYBOOK_PAGE_COUNT) * 100;
   const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
+
+  const imageProgress = useMemo(
+    () =>
+      computePreviewImageProgress({
+        pages: storyPages,
+        hasPaidDigital,
+        freePreviewPages: FREE_PREVIEW_PAGES,
+        totalPages: STORYBOOK_PAGE_COUNT,
+        imageGenBatchStatus: imageGenStats.status,
+      }),
+    [storyPages, hasPaidDigital, imageGenStats.status],
+  );
 
   const readAloudPages = useMemo(
     () =>
@@ -1128,7 +1137,7 @@ const PreviewStory = () => {
               className="relative mx-auto"
               style={{
                 width: isMobile ? bookWidth + 8 : bookWidth * 2 + 8,
-                maxWidth: "min(95vw, 1200px)",
+                maxWidth: "95vw",
               }}
             >
               {/* 하드커버 보드 */}
@@ -1218,61 +1227,40 @@ const PreviewStory = () => {
               </div>
             </div>
 
-            {/* 리딩 리본 + 읽기 컨트롤 클러스터 */}
+            {/* 삽화 완성 리본 + 읽기 컨트롤 클러스터 */}
             {storyPages.length > 0 && (
               <div
                 className={cn(
-                  "w-full max-w-lg mx-auto mt-10 sm:mt-14 space-y-5",
-                  !isMobile && "border-t border-border/20 pt-8",
+                  "w-full max-w-lg mx-auto mt-5 sm:mt-7 space-y-5",
+                  !isMobile && "border-t border-border/20 pt-4",
                   isMobile && "fixed bottom-0 inset-x-0 z-20 px-4 pb-safe bg-card/95 backdrop-blur-xl border-t border-border/50 pt-3 safe-bottom",
                 )}
               >
-                {/* 삽화 생성 중만 — 완료 문구는 숨김 */}
-                {imageGenStats.status === "running" && imageGenStats.total > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="relative h-2 w-full rounded-full bg-mint/20 overflow-hidden">
-                      <div
-                        className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-mint to-sky transition-all"
-                        style={{
-                          width: `${
-                            Math.round(
-                              ((imageGenStats.succeeded + imageGenStats.failed) / imageGenStats.total) * 100,
-                            )
-                          }%`,
-                        }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-center text-muted-foreground font-medium">
-                      🎨 그림 그리는 중{" "}
-                      <span className="text-foreground font-semibold">
-                        {imageGenStats.succeeded + imageGenStats.failed} / {imageGenStats.total}
-                      </span>
-                      {imageGenStats.failed > 0 && (
-                        <span className="text-muted-foreground"> · 건너뜀 {imageGenStats.failed}장</span>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {/* 리딩 리본 */}
+                {/* 삽화 완성 리본 — storyPages.imageUrl 기준 (읽기 쪽수와 분리) */}
                 <div className="space-y-2">
-                  <div className="flex items-end gap-3.5">
-                    <div className="relative flex-1 min-w-0 pt-2.5">
+                  <div className="flex items-center gap-3.5">
+                    <div className="relative flex-1 min-w-0">
                       <button
                         type="button"
                         className="relative block w-full h-3 rounded-full bg-primary/10 shadow-[inset_0_1px_2px_hsl(var(--primary)/.08)] text-left"
                         onClick={() => !hasPaidDigital && setShowPayModal(true)}
-                        aria-label={!hasPaidDigital ? "나머지 페이지 열기" : "읽기 진행"}
+                        aria-label={
+                          !hasPaidDigital
+                            ? "나머지 삽화 열기"
+                            : imageProgress.isActive
+                              ? "삽화 완성 진행"
+                              : "삽화 완성"
+                        }
                       >
                         <div className="absolute inset-0 rounded-full overflow-hidden">
                           <div
-                            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach reading-ribbon-fill shadow-[inset_0_1px_0_hsl(var(--primary-foreground)/.35)]"
-                            style={{ width: `${ribbonPct}%` }}
+                            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach transition-[width] duration-500 ease-out shadow-[inset_0_1px_0_hsl(var(--primary-foreground)/.35)]"
+                            style={{ width: `${imageProgress.barPct}%` }}
                           />
                           {!hasPaidDigital && (
                             <div
                               className="absolute inset-y-0 rounded-r-full bg-lilac/15 border-l border-dashed border-primary/25"
-                              style={{ left: `${lockZonePct}%`, right: 0 }}
+                              style={{ left: `${imageProgress.lockZonePct}%`, right: 0 }}
                               aria-hidden
                             />
                           )}
@@ -1280,22 +1268,19 @@ const PreviewStory = () => {
                       </button>
                       {!hasPaidDigital && (
                         <div
-                          className="absolute top-0 -translate-x-1/2 z-10 w-6 h-6 rounded-full bg-card border border-primary/20 shadow-md grid place-items-center text-[10px] leading-none"
-                          style={{ left: `${lockZonePct}%` }}
+                          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-card border border-primary/20 shadow-md grid place-items-center text-[10px] leading-none pointer-events-none"
+                          style={{ left: `${imageProgress.lockZonePct}%` }}
                           aria-hidden
                         >
                           🔒
                         </div>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-full bg-card px-3 py-1 text-xs font-bold text-foreground shadow-sm border border-border/40">
-                      {currentPage === 0
-                        ? "표지"
-                        : currentPage >= totalBookPages - 1
-                          ? `${STORYBOOK_PAGE_COUNT}`
-                          : readStoryPage}
-                      <span className="text-muted-foreground font-semibold"> / {STORYBOOK_PAGE_COUNT}쪽</span>
-                    </span>
+                    {imageProgress.showBadge && imageProgress.badgeText && (
+                      <span className="shrink-0 rounded-full bg-card px-3 py-1 text-[11px] font-semibold text-foreground shadow-sm border border-border/40 leading-snug max-w-[11rem] sm:max-w-none text-center">
+                        {imageProgress.badgeText}
+                      </span>
+                    )}
                   </div>
                   {!hasPaidDigital && (
                     <p className="text-[11px] text-center text-muted-foreground font-medium">
