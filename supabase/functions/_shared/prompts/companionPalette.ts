@@ -270,7 +270,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "adventure.explore.1.b", display: "🤫 살금살금 가 보자!", value: "살금살금 가 보기",
             result: "살금살금… 가 보니까 나뭇잎 배 위에서 아기 토끼가 훌쩍이고 있어!" } ],
         situation: "\"나뭇잎 배를 타고 놀다가 떠내려왔어… 우리 집은 무지개 폭포 옆이야.\" 라고 말하며, 토끼가 시냇물 위쪽을 가리켰어.",
-        goalQuestion: "{이름:호격}, 우리 시냇물을 따라 올라가 보자! 아기 토끼를 업고 데려다줄까, 토끼가 알려 주는 길로 무지개 폭포를 찾아가 볼까?",
+        goalQuestion: "{이름:호격}, 우리 시냇물을 따라 올라가 보자! 아기 토끼를 업고 데려다줄까, 아니면 무지개 폭포를 찾으러 갈까?",
         crisisPick: [0, 3],
         midQuestions: ["아기 토끼를 업고 폭포까지, 어떻게 가 볼까?", "시냇물을 따라 폭포까지, 어떻게 가 볼까?"],
         goalResults: [
@@ -356,7 +356,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     helpers: [
       { id: "adventure.helper.0", label: "강아지", introFrag: "강아지가 멍멍! 꼬리를 흔들며 달려왔어", qFrag: "씩씩한 강아지랑 같이 갈까", display: "🐶 강아지랑 같이 가자!", value: "씩씩한 강아지랑 함께 가기",
         result: "강아지가 앞장서서 킁킁! 길 냄새를 맡아 줬어. 든든하다!" },
-      { id: "adventure.helper.1", label: "파랑새", introFrag: "파랑새가 포르르 날아와 어깨에 앉았어", qFrag: "파랑새랑 하늘 길잡이 삼아 갈까", display: "🐦 파랑새랑 같이 가자!", value: "하늘을 나는 파랑새랑 함께 가기",
+      { id: "adventure.helper.1", label: "파랑새", introFrag: "파랑새가 포르르 날아와 어깨에 앉았어", qFrag: "하늘을 나는 파랑새랑 같이 갈까", display: "🐦 파랑새랑 같이 가자!", value: "하늘을 나는 파랑새랑 함께 가기",
         result: "파랑새가 포르르! 하늘에서 길을 알려 줬어!" },
       { id: "adventure.helper.2", label: "다람쥐", introFrag: "다람쥐가 포록 나무에서 내려왔어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
         result: "다람쥐가 폴짝폴짝 앞장섰어! 숲길은 자기가 다 안대!" },
@@ -392,8 +392,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntro: "어라? 커다란 바위 언덕이 길을 떡하니 막고 있어!",
         crisisQuestion: "이 바위 언덕, 어떻게 넘어가지?",
         solutions: [
-          { id: "adventure.cs3.s0", display: "🗺️ 지도에서 샛길을 찾자!", value: "보물 지도에서 돌아가는 샛길을 찾기", item: "보물 지도",
-            result: "지도를 살펴보니까 옆으로 빙 도는 샛길이 있었어! 찾았다!" },
+          { id: "adventure.cs3.s0", display: "🗺️ 지도에서 다른 길을 찾자!", value: "보물 지도에서 돌아가는 길을 찾기", item: "보물 지도",
+            result: "지도를 살펴보니까 옆으로 빙 돌아가는 길이 있었어! 찾았다!" },
           { id: "adventure.cs3.s1", display: "🪜 돌계단을 하나씩 오르자!", value: "돌계단을 하나씩 밟고 씩씩하게 오르기", item: "돌계단",
             result: "돌계단을 하나씩 영차영차! 씩씩하게 올라갔어!" } ] },
     ],
