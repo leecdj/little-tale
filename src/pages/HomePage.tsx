@@ -97,20 +97,20 @@ const HomePage = () => {
                   className="inline-block animate-fade-in motion-reduce:animate-none"
                   style={{ animationDelay: '0ms', animationFillMode: 'backwards' }}
                 >
-                  우리 아이가 직접 만드는
+                  동화를 읽는 아이에서,
                 </span>
                 <span
                   className="block mt-2 animate-fade-in motion-reduce:animate-none bg-gradient-to-r from-primary via-peach to-primary bg-clip-text text-transparent"
                   style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}
                 >
-                  세상에 하나뿐인 동화책
+                  동화를 만드는 아이로.
                 </span>
               </h1>
 
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                AI 친구와 대화하며 이야기를 완성하면
-                <br className="sm:hidden" />
-                {' '}<strong className="text-foreground">맞춤 삽화 PDF 동화책</strong>을 이메일로 받아요.
+                아이가 직접 이야기를 만들고, 선택하고, 완성합니다.
+                <br />
+                AI 친구와 함께 우리 아이만의 동화책을 만들어 보세요.
               </p>
 
               {/* Trust badges */}
@@ -121,7 +121,7 @@ const HomePage = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-secondary" />
-                  <span>약 30분 소요</span>
+                  <span>약 20분 소요</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Heart className="w-4 h-4 text-secondary" />
@@ -161,7 +161,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground mb-2">
-              3단계로 완성되는 특별한 동화책
+              우리 아이가 이야기를 만드는 과정
             </h2>
             <p className="text-sm text-muted-foreground/70">
               아이와 나눈 이야기가 한 권의 동화책이 돼요
@@ -174,9 +174,9 @@ const HomePage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
               {[
-                { num: '1', title: 'AI 친구와 대화해요', desc: '캐릭터와 테마를 선택하면 AI 친구가 이야기를 이어가요', meta: '약 20분' },
-                { num: '2', title: '삽화가 그려져요', desc: 'AI가 각 장면에 어울리는 아름다운 그림을 그려줘요', meta: '자동 생성' },
-                { num: '3', title: 'PDF로 받아요', desc: '완성된 동화책을 PDF 파일로 이메일에서 바로 받아볼 수 있어요', meta: '이메일 발송' },
+                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 20분' },
+                { num: '2', title: '동화책이 완성돼요', desc: '장면마다 아름다운 그림이 담긴 우리 아이만의 동화책이 완성돼요.', meta: '자동 생성' },
+                { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 동화책을 듣고, 5개 언어로 언제든 다시 즐길 수 있어요.', meta: '5개 언어 지원' },
               ].map((item, i, arr) => (
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
@@ -207,9 +207,9 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="font-serif text-xl sm:text-2xl font-semibold text-foreground mb-2">
-              완성되면 이런 동화가 돼요
+              아이들이 직접 만든 동화책이에요
             </h2>
-            <p className="text-sm text-muted-foreground">아이가 주인공인 한 권의 그림 동화책</p>
+            <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담긴 세상에 하나뿐인 이야기입니다.</p>
           </div>
           <SampleSpreadStagger images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4, storybookSample2]} />
         </div>
@@ -229,7 +229,7 @@ const HomePage = () => {
             {[
               {
                 title: '창의력 발달',
-                desc: '아이의 선택으로 이야기가 시작돼요. 스스로 상상하며 이야기를 완성해요.',
+                desc: '아이의 상상과 선택이 모여 세상에 하나뿐인 이야기가 만들어져요.',
                 tag: '창의력',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -242,7 +242,7 @@ const HomePage = () => {
               },
               {
                 title: '읽기 습관 형성',
-                desc: '내가 만든 이야기라 더 자주 읽어요. 읽다 보면 자연스럽게 다른 언어에 익숙해져요.',
+                desc: '내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
                 tag: '언어 발달',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -256,7 +256,7 @@ const HomePage = () => {
               },
               {
                 title: '특별한 가족 추억',
-                desc: '아이가 주인공인 세상에 하나뿐인 책. 평생 간직할 소중한 선물이 돼요.',
+                desc: '아이가 직접 만든 이야기가 오래도록 간직할 특별한 추억이 돼요.',
                 tag: '가족 경험',
                 icon: (
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -321,11 +321,11 @@ const HomePage = () => {
           <h2 className="font-serif text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {[
-              { q: '어떤 연령대에 적합한가요?', a: '5~9세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
-              { q: '부모가 함께해야 하나요?', a: '처음에는 함께 시작하시고, 익숙해지면 아이 혼자도 충분해요. 부모님은 완성된 이야기를 함께 읽으며 대화할 수 있어요.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '이야기 만들기는 약 30분이에요. 결제 후 PDF 링크는 이메일로 보내드려요.' },
-              { q: 'AI가 만드는 내용이 안전한가요?', a: '네, 아이에게 적합한 콘텐츠만 생성되도록 안전 필터가 적용되어 있습니다.' },
-              { q: '한 번 만들면 수정할 수 있나요?', a: '이야기 완성 전까지 언제든 수정 가능하고, 중간 저장도 지원합니다.' },
+              { q: '어떤 연령대에 적합한가요?', a: '4~8세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
+              { q: '부모가 함께해야 하나요?', a: '아이 혼자서도 즐길 수 있어요. AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 20분 정도 소요돼요.' },
+              { q: 'AI가 만드는 내용이 안전한가요?', a: '네. 아이 눈높이에 맞춘 안전한 콘텐츠만 생성되도록 설계되어 있어요.' },
+              { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '완성된 동화책은 언제든 내 책장에서 다시 읽을 수 있어요. 원하는 목소리를 선택해 읽거나 들을 수도 있습니다.' },
             ].map((faq, i) => (
               <details key={i} className="group bg-card rounded-xl border border-border/60 overflow-hidden">
                 <summary className="flex items-center justify-between gap-3 cursor-pointer list-none p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
@@ -345,7 +345,7 @@ const HomePage = () => {
         <div className="max-w-xl mx-auto text-center">
 
           <h2 className="font-serif text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
-            우리 아이 이야기가 동화책이 되는 순간
+            아이의 상상이 한 권의 동화책이 되는 순간
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
             무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
@@ -360,7 +360,7 @@ const HomePage = () => {
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
           <p className="text-xs text-muted-foreground mt-4">
-            ⏱️ 약 30분이면 완성 • 💳 결제는 나중에
+            ⏱️ 약 20분이면 완성 • 💳 결제는 나중에
           </p>
         </div>
       </section>
