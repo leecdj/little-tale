@@ -7,11 +7,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildCompanionSheet } from "./companionSheet.ts";
 
-test("magic 시트 == 팔레트 생성물 (편집분 미동기 시 실패)", () => {
-  const onDisk = readFileSync("docs/content/companion-script-magic.md", "utf8");
-  assert.equal(
-    onDisk,
-    buildCompanionSheet("magic"),
-    "시트와 팔레트가 어긋남 — 팔레트 반영 후 `node scripts/gen_companion_sheet.ts magic` 재실행",
-  );
-});
+for (const theme of ["magic", "family"]) {
+  test(`${theme} 시트 == 팔레트 생성물 (편집분 미동기 시 실패)`, () => {
+    const onDisk = readFileSync(`docs/content/companion-script-${theme}.md`, "utf8");
+    assert.equal(
+      onDisk,
+      buildCompanionSheet(theme),
+      `시트와 팔레트가 어긋남 — 팔레트 반영 후 \`node scripts/gen_companion_sheet.ts ${theme}\` 재실행`,
+    );
+  });
+}

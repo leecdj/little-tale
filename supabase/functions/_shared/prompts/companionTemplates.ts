@@ -147,7 +147,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     case 9:
       say.push(ep ? ep.echoes[bi] : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
-      verbTurn("rest", (a, b) => `휴우, 신나게 모험했더니 조금 졸려… ${a}, ${b}?`);
+      verbTurn("rest", (a, b) => `휴우, 신나게 놀았더니 조금 졸려… ${a}, ${b}?`);
       break;
     default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
       say.push(farewellSignalFor(theme));
