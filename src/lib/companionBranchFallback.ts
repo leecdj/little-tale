@@ -45,8 +45,9 @@ const verbCard = (text: string, emoji: "🌈" | "⭐"): ChoiceOption =>
   mk(`${emoji} ${text}!`, toVerbValue(text));
 
 /**
- * Tier2 role별 안전 기본 문구 — companionTemplates.ts `fallbackSlotsFor`의 VERB_FALLBACK과 원문 동일.
- * ⚠️ KEEP IN SYNC: 문구 변경 시 backend companionTemplates.ts도 함께 갱신.
+ * Tier2 role별 안전 기본 문구 — backend companionTemplates.ts의 export `VERB_FALLBACK`과 원문 동일 미러.
+ * ⚠️ KEEP IN SYNC: 문구 변경 시 backend companionTemplates.ts도 함께 갱신 —
+ *   drift는 companionBranchFallback.test.ts가 백엔드 export를 직접 import해 자동 검증(어긋나면 실패).
  * (탐색은 backend에서 noun-slot 전용이라 이 표에 없음 — 아래 별도 처리)
  */
 const VERB_FALLBACK: Record<string, [string, string]> = {

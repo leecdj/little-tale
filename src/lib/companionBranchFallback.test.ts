@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { companionFallbackChoices, ROLE_SRC } from "./companionBranchFallback.ts";
 import { SCENES_SPROUT } from "../../supabase/functions/_shared/prompts/companionBeats.ts";
+// drift 가드: 프론트 폴백의 Tier2 문구 미러가 백엔드 VERB_FALLBACK 원문과 어긋나면 여기서 실패한다.
+// (companionTemplates.ts → koreanJosa/companionPalette 체인은 순수 TS — Deno 전용 코드 없음)
+import { VERB_FALLBACK } from "../../supabase/functions/_shared/prompts/companionTemplates.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"] as const;
 
@@ -50,18 +53,19 @@ test("q5(위기해결)와 q7(유머위기해결)는 서로 다른 성격 (위로
   assert.ok(/장난|메롱|웃/.test(c7[0].value + c7[1].value), "유머위기해결에 유머 코드 없음");
 });
 
-test("q1(인사놀이)·q6(전진)·q8(절정축하)·q9(여운)·q10(작별): companionTemplates.ts VERB_FALLBACK과 원문 동일(자→기 변환)", () => {
-  const expected: Record<number, [string, string]> = {
-    1: ["신나게 둘러보기", "숨바꼭질하기"],
-    6: ["살금살금 가 보기", "폴짝폴짝 뛰어가기"],
-    8: ["신나게 춤추기", "만세 부르기"],
-    9: ["잠깐 앉아서 쉬기", "하늘을 올려다보기"],
-    10: ["또 만나자고 약속하기", "꼭 안아 주기"],
-  };
-  for (const [q, [va, vb]] of Object.entries(expected)) {
+// ── Tier2 문구 drift 가드: 백엔드 companionTemplates.ts VERB_FALLBACK 원문과 동기 ──
+
+test("q1(인사놀이)·q6(전진)·q8(절정축하)·q9(여운)·q10(작별): 백엔드 VERB_FALLBACK 원문과 동일(자→기 변환, drift 시 여기서 실패)", () => {
+  // display = "이모지 {원문}!", value = 원문의 "-자"→"-기" (companionTemplates.ts renderTier2Turn과 동일 규칙)
+  const toValue = (text: string) => text.replace(/자$/, "기");
+  const roleByQ: Record<number, string> = { 1: "인사놀이", 6: "전진", 8: "절정축하", 9: "여운", 10: "작별" };
+  for (const [q, role] of Object.entries(roleByQ)) {
+    const [va, vb] = VERB_FALLBACK[role];
     const [a, b] = companionFallbackChoices(Number(q), "adventure");
-    assert.equal(a.value, va, `q${q} optionA`);
-    assert.equal(b.value, vb, `q${q} optionB`);
+    assert.equal(a.value, toValue(va), `q${q}(${role}) optionA — 백엔드 VERB_FALLBACK과 어긋남`);
+    assert.equal(b.value, toValue(vb), `q${q}(${role}) optionB — 백엔드 VERB_FALLBACK과 어긋남`);
+    assert.ok(a.display.includes(va), `q${q}(${role}) optionA display에 원문 미포함`);
+    assert.ok(b.display.includes(vb), `q${q}(${role}) optionB display에 원문 미포함`);
   }
 });
 

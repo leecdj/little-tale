@@ -121,6 +121,15 @@ export function renderTier1Turn(
   };
 }
 
+/** Tier2 verb role별 폴백 문구 — export는 프론트 companionBranchFallback.test.ts drift 가드용(원문 동기 검증). */
+export const VERB_FALLBACK: Record<string, [string, string]> = {
+  인사놀이: ["신나게 둘러보자", "숨바꼭질하자"],
+  전진: ["살금살금 가 보자", "폴짝폴짝 뛰어가자"],
+  절정축하: ["신나게 춤추자", "만세 부르자"],
+  여운: ["잠깐 앉아서 쉬자", "하늘을 올려다보자"],
+  작별: ["또 만나자고 약속하자", "꼭 안아 주자"],
+};
+
 /** 슬롯 폴백(대본 소품·팔레트 기반) — LLM 슬롯 불량/부재 시에도 턴 렌더 항상 가능. */
 export function fallbackSlotsFor(
   role: TurnRole, theme: string, seed: number, sceneProps: string[],
@@ -133,13 +142,6 @@ export function fallbackSlotsFor(
   if (NOUN_ROLES.has(role)) {
     return { optionA: { text: nounA, emoji: "👀" }, optionB: { text: nounB, emoji: "✨" } };
   }
-  const VERB_FALLBACK: Record<string, [string, string]> = {
-    인사놀이: ["신나게 둘러보자", "숨바꼭질하자"],
-    전진: ["살금살금 가 보자", "폴짝폴짝 뛰어가자"],
-    절정축하: ["신나게 춤추자", "만세 부르자"],
-    여운: ["잠깐 앉아서 쉬자", "하늘을 올려다보자"],
-    작별: ["또 만나자고 약속하자", "꼭 안아 주자"],
-  };
   const [va, vb] = VERB_FALLBACK[role] ?? VERB_FALLBACK.전진;
   return { optionA: { text: va, emoji: "🌈" }, optionB: { text: vb, emoji: "⭐" } };
 }
