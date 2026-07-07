@@ -11,6 +11,7 @@ import {
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
+  buildRetryInstruction,
   extractKeywordsFromAnswer,
   validateGeneratedStoryQuestion,
   validateCompanionSayV2,

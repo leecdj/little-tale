@@ -47,8 +47,6 @@ export {
 export {
   renderCompanionRecent,
   // [장면 대본 재설계] V2 — say+slots 계약. 질문·선택지는 코드 렌더(companionTemplates).
-  buildCompanionSystemBaseV2,
-  buildCompanionTurnGuideV2,
 } from "./companionQuestion.ts";
 
 // Summary and title generation prompts
