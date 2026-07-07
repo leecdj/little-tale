@@ -1,7 +1,7 @@
 /**
  * companionPalette.ts — companion 6테마 팔레트(배경·challengeSets·힌트).
  * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ②
- * 소비처: deriveGameState(Task 3) · buildCompanionTurnGuide(Task 4) · mustInclude 주입(Task 7).
+ * 소비처: deriveGameState(legacy resume 폴백, Task 13 KEPT) · mustInclude 주입(Task 7) · V2 팔레트(PALETTES_V2).
  *
  * ⚠️ D10 stem 제약: background·challengeSet.item은 coreStems(beatEnricher.ts) 기준
  *   ≥2자 토큰 ≥1개 확보 필수. 단어가 1자 이하만 남는 경우 배경 명칭을 조정함.
@@ -88,7 +88,7 @@ export const PALETTES: Record<StoryTheme, ThemePalette> = {
   },
 };
 
-// ── GOAL_HINT / HELPER_HINT ───────────────────────────────────────────────────
+// ── GOAL_HINT (legacy resume 폴백 계약 — resolveGoalIndex/deriveGameState 소비) ───
 
 /** 테마별 목표 선택지 힌트 (같은 인덱스 challengeSet과 서사 궁합 — 위기1 시드). */
 export const GOAL_HINT: Record<StoryTheme, string> = {
@@ -108,16 +108,6 @@ export const JOKE_HINT: Record<StoryTheme, string> = {
   friendship: "웃긴 표정 대결하기 · 모래 두꺼비집에 뿡 소리 · 그네 타며 웃긴 노래 만들기 · 솜사탕 수염 붙이기",
   growth:     "마이크에 딸꾹질 노래 · 물뿌리개 모자 쓰기 · 색점토로 코주부 만들기 · 자전거 벨 띠링띠링 연주",
   nature:     "낙엽 더미에 풍덩 다이빙 · 개구리 폴짝 흉내 내기 · 눈밭에 엉덩이 도장 찍기 · 조개껍데기 나팔 불기",
-};
-
-/** 테마별 조력자 선택지 힌트. */
-export const HELPER_HINT: Record<StoryTheme, string> = {
-  adventure:  "강아지 · 파랑새 · 다람쥐 · 모험가 친구",
-  magic:      "꼬마 요정 · 부엉이 · 아기 별 · 마법사 할머니",
-  family:     "엄마 · 아빠 · 강아지 · 할머니",
-  friendship: "옆집 친구 · 강아지 · 새로 온 친구 · 동네 형",
-  growth:     "친구 · 선생님 · 단짝 짝꿍 · 든든한 형",
-  nature:     "다람쥐 · 호랑나비 · 아기 새 · 토끼",
 };
 
 // ── 공개 API ──────────────────────────────────────────────────────────────────

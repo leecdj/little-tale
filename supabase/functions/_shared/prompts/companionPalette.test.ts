@@ -8,7 +8,6 @@ import assert from "node:assert/strict";
 import {
   PALETTES,
   GOAL_HINT,
-  HELPER_HINT,
   paletteFor,
   challengeSetForBeat,
   JOKE_HINT,
@@ -44,13 +43,6 @@ test("GOAL_HINT에 6테마 모두 존재", () => {
   for (const theme of EXPECTED_THEMES) {
     assert.ok(theme in GOAL_HINT, `GOAL_HINT['${theme}'] 없음`);
     assert.ok(GOAL_HINT[theme].length > 0, `GOAL_HINT['${theme}'] 비어있음`);
-  }
-});
-
-test("HELPER_HINT에 6테마 모두 존재", () => {
-  for (const theme of EXPECTED_THEMES) {
-    assert.ok(theme in HELPER_HINT, `HELPER_HINT['${theme}'] 없음`);
-    assert.ok(HELPER_HINT[theme].length > 0, `HELPER_HINT['${theme}'] 비어있음`);
   }
 });
 
@@ -154,16 +146,6 @@ test("GOAL_HINT 각 테마 coreStems ≥1 토큰", () => {
     for (const part of parts) {
       if (part.length === 0) continue;
       assertStem(`GOAL_HINT.${theme}(${part})`, part);
-    }
-  }
-});
-
-test("HELPER_HINT 각 테마 coreStems ≥1 토큰", () => {
-  for (const theme of EXPECTED_THEMES) {
-    const parts = HELPER_HINT[theme].split("·").map((s) => s.trim());
-    for (const part of parts) {
-      if (part.length === 0) continue;
-      assertStem(`HELPER_HINT.${theme}(${part})`, part);
     }
   }
 });

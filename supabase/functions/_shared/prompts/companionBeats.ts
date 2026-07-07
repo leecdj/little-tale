@@ -1,7 +1,7 @@
 /**
  * companion 비트 스케줄 — Sprout(10문항) Pixar 아크 결정론 백본.
  * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ①
- * 소비처: deriveGameState · buildCompanionTurnGuide · story-questions(companionNative).
+ * 소비처: deriveGameState(legacy resume 폴백 계약 — Task 13 KEPT).
  */
 
 export type BeatSrc = "action" | "goal" | "helper" | "challenge" | "climax" | "close";
@@ -18,11 +18,6 @@ export const BEATS_SPROUT: Array<{ q: number; beat: string; src: BeatSrc }> = [
   { q: 9,  beat: "해소",   src: "action"    },
   { q: 10, beat: "마무리", src: "close"     }, // 따뜻하게 닫기
 ];
-
-/** 질문 번호(1-10)로 해당 비트를 반환한다. 범위 밖이면 BEATS_SPROUT[0](도입)으로 폴백. */
-export function beatFor(questionNumber: number): { q: number; beat: string; src: BeatSrc } {
-  return BEATS_SPROUT[questionNumber - 1] ?? BEATS_SPROUT[0];
-}
 
 // ── [장면 대본 재설계] 10턴 = 5장면 × 2턴 — spec 2026-07-06 § ② ──
 export type SceneId = "S1" | "S2" | "S3" | "S4" | "S5";

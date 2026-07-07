@@ -1,7 +1,7 @@
 /**
  * companionGameState.ts — companion 파생 상태 + mustInclude 주입.
  * spec: docs/superpowers/specs/2026-07-05-companion-choice-pixar-design.md § ③ D6 D10
- * 소비처: buildCompanionTurnGuide(Task 4) · chat-summary-titles mustInclude 주입(Task 7).
+ * 소비처: legacy resume 폴백(deriveGameState — Task 13 KEPT) · chat-summary-titles mustInclude 주입(Task 7) · deriveGameStateV2.
  *
  * 설계 원칙:
  *   D6 — goal/helper는 src='goal'/'helper' 비트의 q번호로 resolve (배열 위치 하드코딩 X).
