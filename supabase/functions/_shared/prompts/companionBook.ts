@@ -3,10 +3,31 @@
  * 챗과 같은 원칙: 모든 문장 = 팔레트 저작물. LLM 0콜. 미저작 필드는 결정론 기계 폴백(저작 라운드에서 대체).
  */
 import {
-  paletteV2For, episodeFor, goalPairForSeed,
-  type SeedEpisode,
+  paletteV2For, episodeFor, epGoalIdx, goalPairForSeed, helperPairForSeed,
+  challengeSetV2For, optionById, goalIndexFromId, inviteFor, transitionFor,
+  climaxLineFor, farewellLineFor, helperIntroBubble, farewellSignalFor,
+  type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
 } from "./companionPalette.ts";
+import { subNameTokens } from "./companionTemplates.ts";
+import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
+import { assignPageRoles } from "../pipeline/storyStructure.ts";
+import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { josa } from "../koreanJosa.ts";
+import type { StoryAnalysis } from "../pipelineTypes.ts";
+import type { ChatPhase } from "../types.ts";
+
+export type AuthoredBookInput = {
+  theme: string; variationSeed: number; allAnswers: QaPair[];
+  childName?: string; heroName?: string;
+};
+export type AuthoredBookOutputs = {
+  summary_ko: string;
+  titleSuggestions: [string, string, string];
+  outline20: Array<Record<string, unknown>>; // LLM tool 출력과 같은 row shape (하단 참조)
+  factPack: Record<string, unknown>;
+  consistencyChecks: { hasGoal: boolean; hasConflictSeed: boolean; hasMagicalRule: boolean; hasAbilityArc: boolean; allPhaseCovered: boolean };
+  storyAnalysis: StoryAnalysis;
+};
 
 /** 요약 — 에피소드 소유(spec §①). 미저작 폴백: 상황+목표 기계 조립(이름 토큰 없이 — josa 안전). */
 export function bookSummaryFor(theme: string, seed: number, bi: 0 | 1): string {
@@ -24,4 +45,188 @@ export function bookTitlesFor(theme: string, seed: number, bi: 0 | 1): [string, 
   if (ep?.titles) return ep.titles[bi];
   const g = goalPairForSeed(theme, seed)[bi];
   return [`{이름}의 ${g.label}`, `반짝반짝 ${g.label}`, `우리 함께 ${g.label}`];
+}
+
+const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 5 };
+/** 긴장 곡선 — 위기1 p9, 위기2 p13, 절정 p15(=assignPageRoles climax)와 정렬. */
+const TENSION: number[] = [2, 3, 3, 4, 5, 6, 6, 7, 8, 7, 7, 8, 9, 9, 10, 9, 8, 5, 3, 2];
+const EMOTIONS: string[] = [
+  "peaceful", "curious", "curious", "surprised", "determined", "excited", "joyful",
+  "worried", "worried", "brave", "excited", "worried", "brave", "determined",
+  "triumphant", "joyful", "proud", "content", "content", "peaceful",
+];
+
+export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
+  const theme = input.theme || "adventure";
+  const hero = (input.heroName ?? "").trim() || "우리 친구";
+  const child = (input.childName ?? "").trim() || hero; // 이름 부재 → 주인공 이름 (Global Constraints)
+  const state = deriveGameStateV2(input.allAnswers, theme, input.variationSeed);
+  const palette = paletteV2For(theme);
+
+  // 시드: 1차 = Q1 역파생된 background의 인덱스(대화가 진실), 2차 = 클라이언트 시드 (기존 관례).
+  const bgIdx = palette.backgrounds.indexOf(state.background);
+  const seed = bgIdx >= 0 ? bgIdx : ((Math.trunc(input.variationSeed) % 4) + 4) % 4;
+  const ep: SeedEpisode | undefined = episodeFor(theme, seed);
+  const bi = epGoalIdx(theme, seed, state.goalId);
+  const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
+
+  const goalOpt: AuthoredOption =
+    (state.goalId ? (optionById(state.goalId) as AuthoredOption | undefined) : undefined) ??
+    goalPairForSeed(theme, seed)[bi];
+  const helperOpt: AuthoredOption =
+    (state.helperId ? (optionById(state.helperId) as AuthoredOption | undefined) : undefined) ??
+    helperPairForSeed(theme, seed)[0];
+
+  // 위기 세트: 에피소드 crisisPick 우선 (renderAuthoredTurn Q5/Q7과 동일 규칙 — 챗과 책이 같은 위기).
+  const setFor = (which: 0 | 1): ChallengeSetV2 =>
+    (ep ? palette.challengeSets[ep.crisisPick[bi][which]] : undefined) ?? challengeSetV2For(theme, gi, which);
+  const set1 = setFor(0);
+  const set2 = setFor(1);
+  const solOf = (set: ChallengeSetV2, nth: number): AuthoredSolution => {
+    const id = state.solutionIds[nth];
+    return (id ? set.solutions.find((s) => s.id === id) : undefined) ?? set.solutions[0];
+  };
+  const sol1 = solOf(set1, 0);
+  const sol2 = solOf(set2, 1);
+
+  // 턴 i(0-based) 선택의 value/result — optionId 조회, 레거시(무id)는 답 텍스트.
+  const pickedValue = (i: number): string => {
+    const a = input.allAnswers[i];
+    if (!a) return "";
+    const opt = a.optionId ? (optionById(a.optionId) as { value?: string } | undefined) : undefined;
+    return (opt?.value ?? a.answer ?? "").trim();
+  };
+  const pickedResult = (i: number): string => {
+    const a = input.allAnswers[i];
+    const opt = a?.optionId ? (optionById(a.optionId) as { result?: string } | undefined) : undefined;
+    return (opt?.result ?? "").trim();
+  };
+
+  const mustInclude = deriveInjectedMustIncludeV2(input.allAnswers, theme, input.variationSeed);
+  const goalLabel = state.goal ?? goalOpt.label;
+  const helperLabel = state.helper ?? helperOpt.label;
+
+  // ── 아웃라인 비트 20행 — 스펙 §② 턴→페이지 맵 (getPageDistribution 정렬) ──
+  // beat는 LLM 장면 지시서(아이 비노출) — 저작 문장 + 팔레트 명사 조립. 대시 허용.
+  // mustInclude 커버리지 계약: background(p1)·goal(p5)·helper(p7)·item1(p10)·item2(p13)를 원문 그대로 포함.
+  const crisisIntro1 = ep?.crisisIntros?.[bi]?.[0] ?? set1.crisisIntro ?? set1.crisis;
+  const crisisIntro2 = ep?.crisisIntros?.[bi]?.[1] ?? set2.crisisIntro ?? set2.crisis;
+  const rawBeats: string[] = [
+    /* p1  */ ep?.bookIntro?.[bi] ?? `${state.background}. ${hero}와 {이름}의 신나는 하루가 시작된다`,
+    /* p2  */ `${inviteFor(theme).bubble} 함께 ${pickedValue(0) || "신나게 놀기"} — 웃음과 설렘`,
+    /* p3  */ `${ep?.sense ?? "저 앞에서 낯선 낌새가 느껴진다"} ${pickedValue(1)}`,
+    /* p4  */ `${ep?.situation ?? `${josa(goalLabel, "이/가")} 눈앞에 나타난다`} — 놀라움`,
+    /* p5  */ `${goalOpt.introFrag ?? `${josa(goalLabel, "이/가")} 우리를 기다린다`} 우리는 ${goalLabel}(${goalOpt.value})를 결심한다`,
+    /* p6  */ `${(ep?.goalResults?.[bi] ?? pickedResult(2)) || "목표를 향한 첫걸음"} — 각오와 두근거림`,
+    /* p7  */ `${helperIntroBubble(theme, seed)} ${helperLabel}(${helperOpt.value})와 함께 간다`,
+    /* p8  */ `${transitionFor(theme, "S3")} 공기가 살짝 달라진다 — 긴장 예고`,
+    /* p9  */ `${crisisIntro1} 첫 번째 위기: ${set1.crisis}`,
+    /* p10 */ `${josa(sol1.item, "을/를")} 써서 ${sol1.value} — ${(sol1.result ?? pickedResult(4)) || "휴, 해냈다!"}`,
+    /* p11 */ `${ep?.glimpses?.[bi] ?? "다음 할 일이 눈에 들어온다"} ${pickedValue(5)}`,
+    /* p12 */ `${transitionFor(theme, "S4")} — 다시 긴장이 차오른다`,
+    /* p13 */ `${crisisIntro2} 두 번째 위기: ${set2.crisis}. ${josa(sol2.item, "을/를")} 써서 ${sol2.value}`,
+    /* p14 */ `${(sol2.result ?? pickedResult(6)) || "위기를 넘었다!"} ${josa(goalLabel, "이/가")} 코앞이다 — 바로 그때!`,
+    /* p15 */ `${ep?.climaxes?.[bi] ?? climaxLineFor(theme, gi)}`,
+    /* p16 */ `해냈다는 기쁨이 터진다 — {이름} 덕분이야! ${pickedResult(7) || "함성과 웃음"}`,
+    /* p17 */ `축하 놀이: ${pickedValue(7) || "신나게 축하하기"} — 온몸으로 기뻐한다`,
+    /* p18 */ `${ep?.echoes?.[bi] ?? transitionFor(theme, "S5")} ${pickedValue(8)}`,
+    /* p19 */ `${ep?.farewells?.[bi] ?? farewellLineFor(theme, gi)}`,
+    /* p20 */ ep?.bookEnding?.[bi] ?? `${farewellSignalFor(theme)} ${pickedValue(9) || "따뜻한 작별 인사"} — 오늘의 모험을 안고 하루가 포근하게 닫힌다`,
+  ];
+  const beats = rawBeats.map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
+
+  const CAUSAL: string[] = [
+    "이야기의 시작",
+    "무대에 도착했기 때문",
+    "놀던 중 낯선 낌새를 느꼈기 때문",
+    "낌새를 따라가 상황을 마주했기 때문",
+    "상황을 보고 돕기로 마음먹었기 때문",
+    "목표를 결심했기 때문",
+    "혼자보다 함께가 든든하기 때문",
+    "길을 나섰기 때문",
+    "긴장이 현실이 됐기 때문",
+    "포기하지 않고 방법을 찾았기 때문",
+    "위기를 넘어 한 걸음 나아갔기 때문",
+    "목표에 가까워졌기 때문",
+    "마지막 고비가 남았기 때문",
+    "두 번째 위기도 이겨냈기 때문",
+    "아이의 행동이 목표를 닫았기 때문",
+    "목표가 이루어졌기 때문",
+    "기쁨을 나누고 싶기 때문",
+    "신나게 논 뒤의 여운 때문",
+    "오늘 하루를 되짚었기 때문",
+    "작별의 시간이 왔기 때문",
+  ];
+
+  const dist = getPageDistribution("strong");
+  const phaseOf = (page: number): ChatPhase =>
+    (Object.entries(dist).find(([, pages]) => pages.includes(page))?.[0] ?? "F") as ChatPhase;
+  const roles = assignPageRoles(20);
+  const sub = (s: string) => subNameTokens(s, child, hero);
+
+  const outline20 = beats.map((beat, i) => {
+    const page = i + 1;
+    const phase = phaseOf(page);
+    return {
+      page, phase, beat: sub(beat), emotion: EMOTIONS[i],
+      storyAct: ACT_BY_PHASE[phase], tensionLevel: TENSION[i],
+      visualMood: page <= 3 ? "setup" : page <= 13 ? "rising" : page <= 17 ? "climax" : "resolution",
+      nextPageHook: page % 2 === 0 && page < 20,
+      pageRole: roles[i], causalLink: CAUSAL[i],
+    };
+  });
+
+  // ── factPack — LLM 스키마(summary.ts)와 같은 키 구성. V2 필드 항상 채움. ──
+  const factPack: Record<string, unknown> = {
+    protagonistGoal: goalOpt.value,
+    dream: goalOpt.value,
+    keyLocations: [state.background],
+    keyCharacters: [
+      { name: hero, role: "other", trait: "용감하고 호기심 많은 주인공" },
+      { name: helperLabel, role: "helper", trait: helperOpt.value },
+    ],
+    conflictSeed: set1.crisis,
+    childPreferences: { likes: [pickedValue(0), pickedValue(7)].filter(Boolean), dislikes: [] },
+    mustInclude,
+    ...(theme === "magic" ? { magicalRule: `${sol1.item}과 ${sol2.item}의 마법은 아이의 용기로 완성된다` } : {}),
+    storySpine: {
+      goal: goalOpt.value,
+      setup: sub(ep?.situation ?? `${state.background}에서 모험이 시작된다`),
+      incitingIncident: sub(ep?.sense ?? set1.crisis),
+      conflict: `${set1.crisis}. 그리고 ${set2.crisis}`,
+      attempts: [sol1.value, sol2.value],
+      climax: sub(ep?.climaxes?.[bi] ?? climaxLineFor(theme, gi)),
+      payoff: sub(ep?.echoes?.[bi] ?? `${goalLabel} 목표가 이루어진다`),
+      coda: sub(ep?.farewells?.[bi] ?? farewellLineFor(theme, gi)),
+    },
+    protagonistPersonality: "용감하고 다정하다 — 말보다 행동으로 보여준다",
+    childElements: mustInclude,
+  };
+
+  const storyAnalysis: StoryAnalysis = {
+    locations: [state.background],
+    protagonists: [hero],
+    sideCharacters: [helperLabel],
+    objects: [sol1.item, sol2.item],
+    actions: [pickedValue(0), goalOpt.value, pickedValue(5), pickedValue(7)].filter(Boolean),
+    emotions: ["excited", "joyful"] as StoryAnalysis["emotions"],
+    primaryArousal: "high",
+    primaryEnergyDirection: "outward",
+    visualMetaphors: [],
+    mustInclude,
+    dream: goalOpt.value,
+    conflictSeed: set1.crisis,
+  };
+
+  return {
+    summary_ko: sub(bookSummaryFor(theme, seed, bi)),
+    titleSuggestions: bookTitlesFor(theme, seed, bi).map(sub) as [string, string, string],
+    outline20,
+    factPack,
+    consistencyChecks: {
+      hasGoal: true, hasConflictSeed: true,
+      hasMagicalRule: theme === "magic", hasAbilityArc: false, allPhaseCovered: true,
+    },
+    storyAnalysis,
+  };
 }
