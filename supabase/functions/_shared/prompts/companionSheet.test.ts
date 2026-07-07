@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildCompanionSheet } from "./companionSheet.ts";
 
-for (const theme of ["magic", "family", "adventure"]) {
+for (const theme of ["magic", "family", "adventure", "friendship"]) {
   test(`${theme} 시트 == 팔레트 생성물 (편집분 미동기 시 실패)`, () => {
     const onDisk = readFileSync(`docs/content/companion-script-${theme}.md`, "utf8");
     assert.equal(
