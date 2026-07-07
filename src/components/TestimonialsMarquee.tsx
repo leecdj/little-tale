@@ -20,7 +20,7 @@ export const REVIEWS: Review[] = [
   { text: "말이 늘었어요.", childName: "하은", age: 5, relation: "엄마", rating: 5 },
   { text: "20분인 줄 모르고 끝까지 봤어요. 평소엔 중간에 딴짓하는데, 자기 이야기라 그런지 눈이 반짝이더라고요.", childName: "지호", age: 6, relation: "아빠", rating: 4.5 },
   { text: "첫 권 받자마자 두 번째 만들었어요. 캐릭터 고르는 게 제일 재밌다고 하면서, 이번엔 누가 나올지 벌써 고민 중이에요.", childName: "유나", age: 8, relation: "엄마", rating: 5 },
-  { text: "할머니 생신에 손주 책 드렸는데 울으셨어요. 「우리 손주가 작가라네」 하시면서 매일 펼쳐 보시더라고요.", childName: "민서", age: 7, relation: "엄마", rating: 5 },
+  { text: "할머니 생신에 손주 책 드렸는데 울으셨어요. \"우리 손주가 작가라네\" 하시면서 매일 펼쳐 보시더라고요.", childName: "민서", age: 7, relation: "엄마", rating: 5 },
   { text: "영어로도 만들 수 있어서 좋아요. 손주가 만든 이야기를 영어로 들려주니까, 자연스럽게 외국어 듣게 돼요.", childName: "시우", age: 6, relation: "할머니", rating: 4 },
   { text: "그림 톤이 비슷해서 한 권 같아요.", childName: "하늘", age: 5, relation: "엄마", rating: 4.5 },
   { text: "AI라 걱정했는데, 내용이 아이한테 맞고 무섭지 않았어요. 손주가 만든 장면이라 더 안심이 됐어요.", childName: "다은", age: 7, relation: "할머니", rating: 4 },
