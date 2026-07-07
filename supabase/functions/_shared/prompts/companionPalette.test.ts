@@ -294,10 +294,12 @@ const AUTHORED_THEMES = ["magic"]; // 테마 저작 완료 시 여기 추가
 
 test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 테마)", () => {
   const stem = (t: string) => t.replace(/(이랑|랑|을|를|와|과|에서|의)$/u, "");
+  // 수식어는 엔티티가 아님 — "아기 별"과 "아기 용"은 서로 다른 존재 (머리 명사만 비교)
+  const MODIFIERS = new Set(["아기", "꼬마", "커다란", "작은", "반짝", "귀여운", "다정한", "씩씩한"]);
   for (const theme of AUTHORED_THEMES) {
     const p = paletteV2For(theme);
     const nouns = (opts: Array<{ label: string }>) =>
-      new Set(opts.flatMap((o) => o.label.split(/\s+/).map(stem).filter((t) => t.length >= 2)));
+      new Set(opts.flatMap((o) => o.label.split(/\s+/).map(stem).filter((t) => t.length >= 2 && !MODIFIERS.has(t))));
     const g = nouns(p.goals);
     const collisions = [...nouns(p.helpers)].filter((x) => g.has(x));
     assert.deepEqual(collisions, [], `${theme}: goal↔helper 명사 충돌 ${collisions}`);
