@@ -209,10 +209,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   magic: {
     backgrounds: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
     greetings: [
-      "안녕 {이름}! 나는 {주인공}이야! 여긴 마법 숲이야 — 쉿, 들려? 나무들이 반짝반짝 노래하고 있어!",
-      "안녕 {이름}! 나는 {주인공}이야! 여긴 마법사 탑이야 — 우와, 계단이 빙글빙글 하늘까지 이어져 있어!",
-      "안녕 {이름}! 나는 {주인공}이야! 여긴 반짝 연못이야 — 물방울이 통통 튀면서 반짝여!",
-      "안녕 {이름}! 나는 {주인공}이야! 여긴 하늘 사탕성이야 — 킁킁, 달콤한 냄새가 나!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법 숲이야 — 쉿, 들려? 나무들이 반짝반짝 노래하고 있어!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 마법사 탑이야 — 우와, 계단이 빙글빙글 하늘까지 이어져 있어!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 반짝 연못이야 — 물방울이 통통 튀면서 반짝여!",
+      "안녕 {이름}! 나는 {주인공:이야}! 여긴 하늘 사탕성이야 — 킁킁, 달콤한 냄새가 나!",
     ],
     playActions: [
       { id: "magic.play.0", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들까", display: "🪄 지팡이를 붕붕 흔들자!", value: "마법 지팡이를 붕붕 흔들기",
@@ -545,7 +545,7 @@ export function greetingFor(theme: string, seed: number): string {
   const s = ((Math.trunc(seed) % n) + n) % n;
   const authored = p.greetings?.[s];
   if (authored) return authored;
-  return `안녕 {이름}! 나는 {주인공}이야! 여긴 ${josa(p.backgrounds[s], "이야/야")} — 오늘 여기서 신나는 모험을 하자!`;
+  return `안녕 {이름}! 나는 {주인공:이야}! 여긴 ${josa(p.backgrounds[s], "이야/야")} — 오늘 여기서 신나는 모험을 하자!`;
 }
 
 /** Tier2 행동 풀 — 저작 풀 ?? GENERIC 스탬프. */

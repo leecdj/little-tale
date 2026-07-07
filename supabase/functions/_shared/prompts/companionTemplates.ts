@@ -122,9 +122,10 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
   }
 
-  // {이름:호격}은 받침 판정이 필요해 치환 시점에 josa 적용 (토큰에 josa 선적용 금지).
+  // {이름:호격}·{주인공:이야}는 받침 판정이 필요해 치환 시점에 josa 적용 (토큰에 josa 선적용 금지).
   const sub = (s: string) =>
     s.replace(/\{이름:호격\}/g, josa(childName, "아/야"))
+      .replace(/\{주인공:이야\}/g, josa(heroName, "이야/야"))
       .replace(/\{이름\}/g, childName)
       .replace(/\{주인공\}/g, heroName);
   return {
