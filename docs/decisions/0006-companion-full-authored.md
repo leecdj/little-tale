@@ -1,4 +1,4 @@
-# ADR-0005: companion 챗 완전 사전저작 전환 — 턴 LLM 강등(기본 OFF 양념)
+# ADR-0006: companion 챗 완전 사전저작 전환 — 턴 LLM 강등(기본 OFF 양념)
 
 - **상태**: accepted (2026-07-07)
 - **관련**: ADR-0002 (선택-기반 Pixar), ADR-0004 (동료 관계 모델), 스펙 `2026-07-07-companion-full-authored-design.md`

@@ -14,7 +14,7 @@
 
 ## 🟡 전환율 레버 (최우선 직결)
 
-- [~] **companion 완전 저작(full-authored) 라운드** ⭐ — 챗 턴 LLM 0콜 전환(ADR-0005). **구조 라운드 완료**(브랜치 `feat/companion-full-authored`: 팔레트 저작 필드·renderAuthoredTurn·플래너/폴백 스택 소멸·`COMPANION_LLM` 양념 플래그·전수 스냅샷 테스트·마법 파일럿 저작+시트). **남은 것**: ① 마법 시트 사용자 검수(`docs/content/companion-script-magic.md`, 기준=`voice-bible.md`) → 실플레이 ② 나머지 5테마 저작(테마당 시트 검수) ③ 머지·배포. `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
+- [~] **companion 완전 저작(full-authored) 라운드** ⭐ — 챗 턴 LLM 0콜 전환(ADR-0006). **구조 라운드 완료**(브랜치 `feat/companion-full-authored`: 팔레트 저작 필드·renderAuthoredTurn·플래너/폴백 스택 소멸·`COMPANION_LLM` 양념 플래그·전수 스냅샷 테스트·마법 파일럿 저작+시트). **남은 것**: ① 마법 시트 사용자 검수(`docs/content/companion-script-magic.md`, 기준=`voice-bible.md`) → 실플레이 ② 나머지 5테마 저작(테마당 시트 검수) ③ 머지·배포. `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
 - [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지. `[문서]` 미착수.
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후. (질문 읽어주기 TTS는 라이브.)
 
