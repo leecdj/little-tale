@@ -1435,7 +1435,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     frames: {
       farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
-      , helperTail: "둘 다 우리랑 친구가 되고 싶대!"
+      , helperTail: "둘 다 우리랑 같이 놀고 싶대!" // 시드2 모래성·시드3 간식은 협동 놀이 + s0 "친구"는 목표 인물과 충돌[I1] → "놀기"가 4시드 정합
       , helperLead: "누구랑 같이 할까?",
     },
     farewellSignal: "어느새 하늘이 노을빛으로 물들었어. 친구들도 하나둘 손을 흔들며 집에 가… 우리도 갈 시간인가 봐.",
