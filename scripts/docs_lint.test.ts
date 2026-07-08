@@ -6,7 +6,7 @@ import {
   checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
   checkKernelDocRefs,
 } from "./docs_lint.ts";
-import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences } from "./docs_lint.ts";
+import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences, collectAdrs } from "./docs_lint.ts";
 
 test("checkKernelSize: 300줄 초과 위반", () => {
   const over = Array.from({ length: 301 }, () => "x").join("\n");
@@ -112,4 +112,10 @@ test("checkKernelDocRefs: 백틱/베어-상대 docs 포인터 실존 검사", ()
   const v = checkKernelDocRefs(kernel, paths);
   assert.equal(v.length, 1);
   assert.equal(v[0].includes("docs/GONE.md"), true);
+});
+
+test("collectAdrs: decisions/NNNN-*.md frontmatter 수집", () => {
+  const adrs = collectAdrs("docs/decisions");
+  assert.equal(adrs.length >= 6, true);
+  assert.equal(adrs.every((a) => a.fm.adr), true);
 });

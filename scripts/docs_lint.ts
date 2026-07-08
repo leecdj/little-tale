@@ -136,6 +136,12 @@ export function checkDeletedDocRefs(
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
 
+export function collectAdrs(dir: string): { file: string; fm: Record<string, string> }[] {
+  return readdirSync(dir)
+    .filter((f) => /^\d{4}-.*\.md$/.test(f))
+    .map((f) => ({ file: f, fm: parseFrontmatter(readFileSync(`${dir}/${f}`, "utf8")) ?? {} }));
+}
+
 export function collectDocs(root: string): { path: string; content: string }[] {
   const out: { path: string; content: string }[] = [];
   const walk = (dir: string) => {
@@ -198,6 +204,11 @@ export function runLint(): string[] {
   violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
   violations.push(...checkRelativeLinks(linkDocs, paths));
   violations.push(...checkKernelDocRefs(stripCodeFences(kernel), paths)); // 펜스 코드블록 예시 경로 오탐 방지
+
+  const adrs = collectAdrs("docs/decisions");
+  const readme = readFileSync("docs/decisions/README.md", "utf8");
+  violations.push(...checkAdrIntegrity(adrs, readme));
+
   return violations;
 }
 
