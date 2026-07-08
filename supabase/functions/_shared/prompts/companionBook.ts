@@ -9,7 +9,7 @@
 import {
   paletteV2For, episodeFor, epGoalIdx, goalPairForSeed, helperPairForSeed,
   challengeSetV2For, optionById, goalIndexFromId, transitionFor,
-  climaxLineFor, helperIntroBubble, farewellSignalFor,
+  climaxLineFor, farewellSignalFor,
   type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
 } from "./companionPalette.ts";
 import { subNameTokens } from "./companionTemplates.ts";
@@ -44,7 +44,8 @@ function bookSafe(s: string | undefined): string {
   if (!t) return "";
   if (t.includes("{이름") || t.includes("네 덕분") || t.includes("네가 ")) return "";
   return t.replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
-    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도");
+    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
+    .replace(/우리 손/g, "{주인공} 손");
 }
 
 /** 비트 조각 결합 — 폐기된 조각(빈 문자열)을 건너뛰고 공백 join. */
@@ -137,23 +138,23 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const crisisIntro2 = bookSafe(ep?.crisisIntros?.[bi]?.[1] ?? set2.crisisIntro) || set2.crisis;
   const rawBeats: string[] = [
     /* p1  */ bookSafe(ep?.bookIntro?.[bi]) || `${state.background}. {주인공:이가} 설레는 마음으로 들어선다`,
-    /* p2  */ `{주인공:이가} 아침을 열며 신나게 논다(${pickedValue(0) || "신나게 놀기"}) — 웃음과 설렘`,
-    /* p3  */ joinBits(bookSafe(ep?.sense) || "저 앞에서 낯선 낌새가 느껴진다", `{주인공:이가} 알아차리고 살펴보러 간다(${pickedValue(1) || "살며시 다가가기"})`),
+    /* p2  */ `아직 아무 일도 모른 채, {주인공:이는} 신나게 논다(${pickedValue(0) || "신나게 놀기"}) — 웃음과 설렘`,
+    /* p3  */ joinBits("한창 놀던 그때.", bookSafe(ep?.sense) || "저 앞에서 낯선 낌새가 느껴진다", `{주인공:이가} 놀이를 멈추고 살펴보러 간다(${pickedValue(1) || "살며시 다가가기"})`),
     /* p4  */ `${bookSafe(ep?.situation) || `${josa(goalLabel, "이/가")} 눈앞에 나타난다`} — 놀라움`,
-    /* p5  */ `${bookSafe(goalOpt.introFrag) || `${josa(goalLabel, "이/가")} 도움을 기다린다`} {주인공:이는} ${goalLabel}(${goalOpt.value})를 결심한다`,
+    /* p5  */ joinBits(bookSafe(goalOpt.introFrag), `사정을 알게 된 {주인공:이는} ${goalLabel}(${goalOpt.value})를 결심한다`),
     /* p6  */ `${bookSafe(ep?.goalResults?.[bi]) || bookSafe(pickedResult(2)) || "{주인공:이가} 마음을 정하고 씩씩하게 나선다"} — 각오와 두근거림`,
-    /* p7  */ `${bookSafe(helperIntroBubble(theme, seed)) || `${josa(helperLabel, "이/가")} 나타난다`} ${josa(helperLabel, "과/와")} 함께 간다 (${helperOpt.value})`,
+    /* p7  */ `길을 나서자 ${bookSafe(helperOpt.introFrag) || `${josa(helperLabel, "이/가")} 곁에 와 준다`}. ${josa(helperLabel, "과/와")} 함께 간다 (${helperOpt.value})`,
     /* p8  */ `${bookSafe(transitionFor(theme, "S3")) || "길이 이어진다."} 공기가 살짝 달라진다 — 긴장 예고`,
     /* p9  */ joinBits(crisisIntro1, `첫 번째 위기: ${set1.crisis}`),
     /* p10 */ `${josa(sol1.item, "을/를")} 써서 ${sol1.value} — ${bookSafe(sol1.result) || bookSafe(pickedResult(4)) || "휴, 해냈다!"}`,
-    /* p11 */ joinBits(bookSafe(ep?.glimpses?.[bi]) || "다음 할 일이 눈에 들어온다", pickedValue(5)),
+    /* p11 */ joinBits("위기를 넘고 나니,", bookSafe(ep?.glimpses?.[bi]) || "다음 할 일이 눈에 들어온다", pickedValue(5)),
     /* p12 */ `${bookSafe(transitionFor(theme, "S4")) || "길이 다시 이어진다."} — 다시 긴장이 차오른다`,
     /* p13 */ joinBits(crisisIntro2, `두 번째 위기: ${set2.crisis}. ${josa(sol2.item, "을/를")} 써서 ${sol2.value}`),
-    /* p14 */ `${bookSafe(sol2.result) || bookSafe(pickedResult(6)) || "위기를 넘었다!"} ${josa(goalLabel, "이/가")} 코앞이다 — 바로 그때!`,
+    /* p14 */ `${bookSafe(sol2.result) || bookSafe(pickedResult(6)) || "위기를 넘었다!"} ${josa(goalLabel, "이/가")} 코앞이다!`,
     /* p15 */ bookSafe(ep?.climaxes?.[bi]) || bookSafe(climaxLineFor(theme, gi)) || `{주인공:이가} 마지막 힘을 내자 ${josa(goalLabel, "이/가")} 이루어진다`,
     /* p16 */ `해냈다는 기쁨이 터진다! ${bookSafe(pickedResult(7)) || "함성과 웃음"}`,
     /* p17 */ `축하 놀이: ${pickedValue(7) || "신나게 축하하기"} — 온몸으로 기뻐한다`,
-    /* p18 */ joinBits(bookSafe(ep?.echoes?.[bi]) || bookSafe(transitionFor(theme, "S5")) || "마음이 차분해진다.", pickedValue(8)),
+    /* p18 */ joinBits("실컷 기뻐한 뒤,", bookSafe(ep?.echoes?.[bi]) || bookSafe(transitionFor(theme, "S5")) || "마음이 차분해진다.", pickedValue(8)),
     /* p19 */ `{주인공:이는} 오늘 하루를 가만히 떠올린다. ${josa(goalLabel, "이/가")} 이루어진 기쁨이 마음에 반짝인다 — 뿌듯한 미소`,
     /* p20 */ bookSafe(ep?.bookEnding?.[bi]) || joinBits(bookSafe(farewellSignalFor(theme)) || "어느새 하늘이 저녁빛으로 물든다.", "{주인공:이는} 오늘을 가슴에 안고 포근하게 하루를 닫는다"),
   ];

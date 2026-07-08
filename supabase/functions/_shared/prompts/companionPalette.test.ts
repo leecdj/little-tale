@@ -330,8 +330,8 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
         assert.ok(!s.includes("—") && !s.includes("–"), `${bookTheme} s${si}/${bi} 대시: ${s}`);
         for (const w of ["선택", "골라", "무서", "안도감"]) assert.ok(!s.includes(w), `${bookTheme} s${si}/${bi} 금지어 ${w}`);
       }
-      // [편집장 정정 2026-07-08] 요약 = 4문장 내외(간투 포함 최대 5 세그먼트), 선택 종속 내용(조력자 label) 금지
-      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 5, `${bookTheme} s${si}/${bi} 요약 5세그먼트 초과`);
+      // [편집장 정정 2026-07-08 2차] 요약 = 직관 우선 — 수식 압축 대신 사건별 문장 분리 (4-5문장+그림책 마무리, 최대 6 세그먼트)
+      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 6, `${bookTheme} s${si}/${bi} 요약 6세그먼트 초과`);
       // 조력자 label 금지 = 선택 종속 노출 방지 — 단 에피소드 소유 인물(family 엄마/아빠/할머니 등
       // situation·goalQuestion·climaxes에 이미 등장)은 이야기의 실체라 허용.
       const epOwn = JSON.stringify([ep.situation, ep.goalQuestion, ep.goalResults, ep.climaxes, ep.echoes]);
