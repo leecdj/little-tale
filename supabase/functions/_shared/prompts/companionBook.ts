@@ -112,13 +112,13 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const crisisIntro1 = ep?.crisisIntros?.[bi]?.[0] ?? set1.crisisIntro ?? set1.crisis;
   const crisisIntro2 = ep?.crisisIntros?.[bi]?.[1] ?? set2.crisisIntro ?? set2.crisis;
   const rawBeats: string[] = [
-    /* p1  */ ep?.bookIntro?.[bi] ?? `${state.background}. ${hero}와 {이름}의 신나는 하루가 시작된다`,
+    /* p1  */ ep?.bookIntro?.[bi] ?? `${state.background}. ${josa(hero, "과/와")} {이름}의 신나는 하루가 시작된다`,
     /* p2  */ `${inviteFor(theme).bubble} 함께 ${pickedValue(0) || "신나게 놀기"} — 웃음과 설렘`,
     /* p3  */ `${ep?.sense ?? "저 앞에서 낯선 낌새가 느껴진다"} ${pickedValue(1)}`,
     /* p4  */ `${ep?.situation ?? `${josa(goalLabel, "이/가")} 눈앞에 나타난다`} — 놀라움`,
     /* p5  */ `${goalOpt.introFrag ?? `${josa(goalLabel, "이/가")} 우리를 기다린다`} 우리는 ${goalLabel}(${goalOpt.value})를 결심한다`,
     /* p6  */ `${(ep?.goalResults?.[bi] ?? pickedResult(2)) || "목표를 향한 첫걸음"} — 각오와 두근거림`,
-    /* p7  */ `${helperIntroBubble(theme, seed)} ${helperLabel}(${helperOpt.value})와 함께 간다`,
+    /* p7  */ `${helperIntroBubble(theme, seed)} ${josa(helperLabel, "과/와")} 함께 간다 (${helperOpt.value})`,
     /* p8  */ `${transitionFor(theme, "S3")} 공기가 살짝 달라진다 — 긴장 예고`,
     /* p9  */ `${crisisIntro1} 첫 번째 위기: ${set1.crisis}`,
     /* p10 */ `${josa(sol1.item, "을/를")} 써서 ${sol1.value} — ${(sol1.result ?? pickedResult(4)) || "휴, 해냈다!"}`,

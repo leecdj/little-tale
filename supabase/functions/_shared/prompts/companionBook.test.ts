@@ -90,6 +90,23 @@ test("buildAuthoredBookOutputs: 결정론 + 이름 부재 폴백(주인공 이�
   assert.ok(!JSON.stringify(noName).includes("{이름}"));
 });
 
+test("buildAuthoredBookOutputs: josa-safe fallback beats — batchim hero/helper names", () => {
+  const allAnswers = playAnswers("adventure", 0, 0);
+  const book = buildAuthoredBookOutputs({
+    theme: "adventure",
+    variationSeed: 0,
+    allAnswers,
+    childName: "민준",
+    heroName: "호랑", // batchim 이름
+  });
+  const beatsStr = (book.outline20 as Array<{ beat: string }>).map((r) => r.beat).join(" ");
+  // p1: "호랑와" is wrong, "호랑과" is correct
+  assert.ok(beatsStr.includes("호랑과"), "p1 beat에 batchim hero명(호랑) + 과 조사 필요");
+  assert.ok(!beatsStr.includes("호랑와"), "p1 beat에 호랑와 (incorrect) 미포함");
+  // p7: 재구성으로 ")와 " 패턴 제거
+  assert.ok(!beatsStr.includes(")와 "), "p7 restructure: )와 패턴 제거됨");
+});
+
 test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것과 동일 (48경로)", () => {
   const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
   for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
