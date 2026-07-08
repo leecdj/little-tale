@@ -146,7 +146,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const cq2 = bookSafe(set2.crisisQuestion);
   // [D9 북 적용] 여정형 어휘(길·나아간다·돌아가는 길)는 테마 중립 표현으로 — 집 안 이야기(family)에 이동 프레임 금지.
   const rawBeats: string[] = [
-    /* p1  */ `${bookSafe(ep?.bookIntro?.[bi]) || `${state.background}. {주인공:이가} 설레는 마음으로 들어선다`} (도입 — 무대와 주인공 소개 중심으로 3~4문장. 놀이 장면은 다음 페이지 몫)`,
+    /* p1  */ `${bookSafe(ep?.bookIntro?.[bi]) || `${state.background}. {주인공:이가} 설레는 마음으로 들어선다`} (도입 — 무대와 주인공 소개 중심으로 3~4문장. 주인공 수식은 밝고 신나는 성격만 — 슬픔이나 아쉬움이 담긴 과거 수식 절대 금지, 이야기의 문제는 아직 모른다. 놀이 장면은 다음 페이지 몫)`,
     /* p2  */ `{주인공:이는} 즐겁게 논다. (p1과 겹치는 문장 없이 — 구체적인 놀이 행동 하나를 새로 그릴 것, 다음 페이지의 발견과 대비되는 밝은 장면)`,
     /* p3  */ joinBits("한창 놀던 그때.", bookSafe(ep?.sense) || "저 앞에서 낯선 낌새가 느껴진다", `{주인공:이가} 놀이를 멈추고 다가가 살펴본다.`, pickedValue(1) && `(다가가는 방식: ${pickedValue(1)} — 자연스러운 문장으로)`),
     /* p4  */ `${bookSafe(ep?.situation) || `${josa(goalLabel, "이/가")} 눈앞에 나타난다`} {주인공:이는} 깜짝 놀란다 (인물의 대사는 자르지 말고 끝까지 살릴 것)`,
