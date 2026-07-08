@@ -337,7 +337,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         sense: "팔랑팔랑? 바람에 종이 조각 하나가 날아와 발밑에 뚝 떨어졌어.",
         senseQuestion: "이 종이 조각, 어떻게 해 볼까?",
         approaches: [
-          { id: "adventure.explore.2.a", display: "🫳 얼른 집어서 살펴보자!", value: "얼른 집어서 살펴보기",
+          { id: "adventure.explore.2.a", display: "🔍 얼른 집어서 살펴보자!", value: "얼른 집어서 살펴보기",
             result: "집어서 살펴보니까… 어? 그림이 그려진 지도 조각이야!" },
           { id: "adventure.explore.2.b", display: "🏃 팔랑이는 걸 쫓아가 보자!", value: "팔랑이는 조각을 쫓아가 보기",
             result: "폴짝! 쫓아가서 탁 잡으니까… 어? 그림이 그려진 지도 조각이야!" } ],
@@ -429,7 +429,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "파랑새가 포르르! 하늘에서 길을 알려 줬어!" },
       { id: "adventure.helper.2", label: "다람쥐", introFrag: "다람쥐가 포록 나무에서 내려왔어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
         result: "다람쥐가 폴짝폴짝 앞장섰어! 숲길은 자기가 다 안대!" },
-      { id: "adventure.helper.3", label: "모험가 친구", introFrag: "배낭을 멘 모험가 친구가 손을 흔들며 왔어", qFrag: "모험가 친구랑 같이 갈까", display: "🎒 모험가 친구랑 같이 가자!", value: "용감한 모험가 친구랑 함께 가기",
+      { id: "adventure.helper.3", label: "모험가 친구", introFrag: "배낭을 멘 모험가 친구가 손을 흔들며 왔어", qFrag: "모험가 친구랑 같이 갈까", display: "🤠 모험가 친구랑 같이 가자!", value: "용감한 모험가 친구랑 함께 가기",
         result: "모험가 친구가 배낭에서 물통을 꺼내 나눠 줬어. 함께라서 든든해!" },
     ],
     challengeSets: [
@@ -536,7 +536,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       question: "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
     },
     playActions: [
-      { id: "magic.play.0", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🌟 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
+      { id: "magic.play.0", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🚀 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
         result: "셋, 둘, 하나 폴짝! 우리가 함께 뛰어오르니까, 저 앞에서 뭔가 반짝인 것 같아!" },
       { id: "magic.play.1", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들며 출발할까", display: "🪄 지팡이 붕붕! 하고 출발!", value: "지팡이를 붕붕 흔들며 출발하기",
         result: "우리가 지팡이를 붕붕 흔드니까 파앗! 별가루가 휘날렸어! 어? 저기 뭔가 보여!" },
@@ -774,7 +774,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "우리가 손잡고 걸으니까, 온 세상이 따뜻하게 반짝였어…" },
       { id: "magic.rest.2", label: "곁에 앉기", qFrag: "친구 곁에 꼭 붙어 앉을까", display: "🤗 곁에 꼭 붙어 앉자!", value: "친구 곁에 꼭 붙어 앉기",
         result: "우리가 곁에 꼭 붙어 앉으니까, 마음이 몽글몽글 포근해…" },
-      { id: "magic.rest.3", label: "기지개", qFrag: "기지개를 쭉 켜 볼까", display: "😴 기지개를 쭉 켜자!", value: "기지개를 쭉 켜기",
+      { id: "magic.rest.3", label: "기지개", qFrag: "기지개를 쭉 켜 볼까", display: "🙆 기지개를 쭉 켜자!", value: "기지개를 쭉 켜기",
         result: "기지개를 쭈욱 켜니까, 몸이 노곤노곤 풀렸어…" },
     ],
     farewellActions: [
@@ -834,7 +834,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         approaches: [
           { id: "family.explore.0.a", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
             result: "살금살금… 소파 뒤를 보니까, 동생이 앉아 있어!" },
-          { id: "family.explore.0.b", display: "📣 왜 울어~? 하고 물어보자!", value: "왜 울어 하고 다정하게 물어보기",
+          { id: "family.explore.0.b", display: "👋 왜 울어~? 하고 물어보자!", value: "왜 울어 하고 다정하게 물어보기",
             result: "왜 울어~? 하고 다정하게 물으니까, 동생이 훌쩍이며 고개를 들었어!" } ],
         situation: "\"내 곰인형이 없어졌어…\" 하며 울고 있네… 앗, 근데 오늘은 할머니 깜짝 파티를 여는 날이야!",
         goalQuestion: "{이름:호격}, 우리 할머니 깜짝 파티부터 준비할까, 먼저 동생 곰인형을 찾아 줄까?",
@@ -854,7 +854,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "뭐부터 준비할까?", options: [
             { id: "family.ep0.mid0.a", display: "🎈 풍선을 후후 불자!", value: "풍선을 후후 불기",
               result: "후우후우! 알록달록 풍선이 커다래졌어! 점점 파티 같아져!" },
-            { id: "family.ep0.mid0.b", display: "🎉 고깔모자를 접자!", value: "고깔모자를 접기",
+            { id: "family.ep0.mid0.b", display: "🥳 고깔모자를 접자!", value: "고깔모자를 접기",
               result: "쓱싹쓱싹! 뾰족 고깔모자 완성! 점점 파티 같아져!" } ] },
           { question: "어디부터 찾아볼까?", options: [
             { id: "family.ep0.mid1.a", display: "🛏️ 침대 밑을 들여다보자!", value: "침대 밑을 들여다보기",
@@ -973,7 +973,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "나무 위 호랑이를 어떻게 구할까?", options: [
             { id: "family.ep2.mid0.a", display: "🧹 긴 빗자루로 살살 밀자!", value: "긴 빗자루로 살살 밀기",
               result: "빗자루를 쭉 뻗으니까 호랑이가 흔들흔들, 조금씩 내려와!" },
-            { id: "family.ep2.mid0.b", display: "🫳 목말 타고 손을 뻗자!", value: "목말을 타고 손을 뻗기",
+            { id: "family.ep2.mid0.b", display: "🙋 목말 타고 손을 뻗자!", value: "목말을 타고 손을 뻗기",
               result: "목말을 타고 올라가니까 호랑이가 코앞이야!" } ] },
           { question: "어떤 간식을 담아 갈까?", options: [
             { id: "family.ep2.mid1.a", display: "🍪 고소한 쿠키를 담자!", value: "고소한 쿠키를 담기",
@@ -1032,7 +1032,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "뭐부터 준비할까?", options: [
             { id: "family.ep3.mid1.a", display: "🎈 풍선을 후후 불자!", value: "풍선을 후후 불기",
               result: "후우후우! 알록달록 풍선이 커다래졌어! 점점 파티 같아져!" },
-            { id: "family.ep3.mid1.b", display: "✏️ 응원 카드를 그리자!", value: "응원 카드를 그리기",
+            { id: "family.ep3.mid1.b", display: "🖍️ 응원 카드를 그리자!", value: "응원 카드를 그리기",
               result: "쓱쓱싹싹! 아빠 힘내세요, 멋진 카드 완성!" } ] } ],
         climaxes: [
           "우리가 쟁반을 살며시 내미니까 아빠가 냠냠! 힘이 불끈 난대!",
@@ -1133,7 +1133,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     restActions: [
       { id: "family.rest.0", label: "소파에 기대기", qFrag: "소파에 폭 기대 볼까", display: "🛋️ 소파에 폭 기대자!", value: "소파에 폭 기대어 쉬기",
         result: "소파에 폭 기대니까 몸이 노곤노곤 풀렸어…" },
-      { id: "family.rest.1", label: "이불 속", qFrag: "이불 속에 쏙 들어가 볼까", display: "☁️ 이불 속에 쏙 들어가자!", value: "이불 속에 쏙 들어가 쉬기",
+      { id: "family.rest.1", label: "이불 속", qFrag: "이불 속에 쏙 들어가 볼까", display: "🛏️ 이불 속에 쏙 들어가자!", value: "이불 속에 쏙 들어가 쉬기",
         result: "이불 속에 쏙! 구름처럼 폭신폭신해…" },
       { id: "family.rest.2", label: "꼭 껴안기", qFrag: "꼭 껴안고 쉴까", display: "🤗 꼭 껴안고 쉬자!", value: "꼭 껴안고 쉬기",
         result: "꼭 껴안으니까 마음이 몽글몽글 따뜻해…" },
@@ -1182,7 +1182,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       question: "너도 같이 놀래? 우리 뭐부터 할까?",
     },
     playActions: [
-      { id: "friendship.play.0", label: "손잡고 출발", qFrag: "손잡고 하나 둘 셋 시작할까", display: "🖐️ 손잡고 하나, 둘, 셋!", value: "손잡고 하나 둘 셋 시작하기",
+      { id: "friendship.play.0", label: "손잡고 출발", qFrag: "손잡고 하나 둘 셋 시작할까", display: "🤝 손잡고 하나, 둘, 셋!", value: "손잡고 하나 둘 셋 시작하기",
         result: "하나, 둘, 셋! 손잡고 출발! 어? 저쪽에 무슨 일이 있나 봐." },
       { id: "friendship.play.1", label: "폴짝 점프", qFrag: "폴짝 뛰며 시작할까", display: "🐸 폴짝! 뛰며 시작!", value: "폴짝 뛰며 시작하기",
         result: "폴짝! 신나게 뛰며 시작! 어? 그런데 저쪽에 무슨 일이 있나 봐." },
@@ -1487,7 +1487,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         sense: "어? 책꽂이에 반짝이는 그림책 한 권이 눈에 띄어.",
         senseQuestion: "그 그림책, 어떻게 볼까?",
         approaches: [
-          { id: "growth.explore.0.a", display: "🫳 살짝 꺼내서 펼쳐 보자!", value: "살짝 꺼내서 펼쳐 보기",
+          { id: "growth.explore.0.a", display: "📖 살짝 꺼내서 펼쳐 보자!", value: "살짝 꺼내서 펼쳐 보기",
             result: "살짝 꺼내 펼쳐 보니까… 용감한 아이가 도전하는 이야기야!" },
           { id: "growth.explore.0.b", display: "🪑 자리에 앉아 차근차근 읽자!", value: "자리에 앉아 차근차근 읽기",
             result: "차근차근 읽어 보니까… 용감한 아이가 도전하는 이야기야!" } ],
@@ -1565,7 +1565,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         approaches: [
           { id: "growth.explore.2.a", display: "🏃 다다다 가서 읽어 보자!", value: "다다다 가서 읽어 보기",
             result: "다다다! 가서 읽어 보니까… \"다음 달 우리 반 전시회!\" 라고 쓰여 있어!" },
-          { id: "growth.explore.2.b", display: "🤓 차근차근 읽어 보자!", value: "차근차근 읽어 보기",
+          { id: "growth.explore.2.b", display: "🧐 차근차근 읽어 보자!", value: "차근차근 읽어 보기",
             result: "차근차근 읽어 보니까… \"다음 달 우리 반 전시회!\" 라고 쓰여 있어!" } ],
         situation: "전시회에 내 작품을 낼 수 있대! 우리도 멋진 걸 만들어 내고 싶어!",
         goalQuestion: "{이름:호격}, 우리 뭐에 도전해 볼까? 씨앗을 틔워 꽃 화분 만들기, 아니면 찰흙으로 멋진 인형 만들기?",
@@ -1647,13 +1647,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 찰흙 만들기 도전! 말랑말랑, 시작!" },
     ],
     helpers: [
-      { id: "growth.helper.0", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🙂 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
+      { id: "growth.helper.0", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🧒 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
         result: "친구가 옆에서 파이팅! 외쳐 줬어. 용기가 두 배야!" },
       { id: "growth.helper.1", label: "선생님", introFrag: "선생님이 방긋 웃으며 다가오셨어", qFrag: "다정한 선생님이랑 같이 할까", display: "👩‍🏫 선생님이랑 같이 하자!", value: "다정한 선생님이랑 함께 하기",
         result: "선생님이 잘할 수 있다고 어깨를 토닥여 주셨어!" },
       { id: "growth.helper.2", label: "단짝 짝꿍", introFrag: "단짝 짝꿍이 콩콩 뛰어왔어", qFrag: "단짝 짝꿍이랑 같이 할까", display: "👫 짝꿍이랑 같이 하자!", value: "단짝 짝꿍이랑 함께 하기",
         result: "짝꿍이 손을 꼭 잡아 줬어. 마음이 든든해!" },
-      { id: "growth.helper.3", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "💪 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
+      { id: "growth.helper.3", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "👦 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
         result: "형이 먼저 시범을 보여 줬어. 우리도 할 수 있을 것 같아!" },
     ],
     challengeSets: [
@@ -1687,7 +1687,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "growth.cs3.s0", display: "📖 노래 수첩을 살짝 보자!", value: "노래 수첩을 살짝 보기", item: "노래 수첩",
             result: "수첩을 슬쩍 보니까 아하! 다시 술술 나와!" },
-          { id: "growth.cs3.s1", display: "🙌 손뼉 치며 라라라로 넘기자!", value: "손뼉 치며 라라라로 신나게 넘기기", item: "손뼉",
+          { id: "growth.cs3.s1", display: "👏 손뼉 치며 라라라로 넘기자!", value: "손뼉 치며 라라라로 신나게 넘기기", item: "손뼉",
             result: "라라라~ 손뼉 치며 넘기니까 다들 따라 웃었어!" } ] },
       { crisis: "흙이 바싹 말라 있음",
         crisisIntro: "다음 날 가 보니… 어라? 흙이 바싹 말라서 씨앗이 목마르겠어!",
@@ -1701,7 +1701,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntro: "그때 짹짹! 참새가 날아와서 우리 씨앗 봉투를 콕콕 노리고 있어!",
         crisisQuestion: "우리 씨앗, 어떻게 지키지?",
         solutions: [
-          { id: "growth.cs5.s0", display: "🎡 바람개비를 꽂아 두자!", value: "바람개비를 꽂아 두기", item: "바람개비",
+          { id: "growth.cs5.s0", display: "🌀 바람개비를 꽂아 두자!", value: "바람개비를 꽂아 두기", item: "바람개비",
             result: "바람개비가 뱅글뱅글! 참새가 포르르 물러났어!" },
           { id: "growth.cs5.s1", display: "🥸 허수아비 인형을 세우자!", value: "허수아비 인형을 세우기", item: "허수아비 인형",
             result: "허수아비를 세우니까 참새가 갸웃갸웃 저리 갔어!" } ] },
@@ -1936,7 +1936,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { question: "어떤 잎부터 모을까?", options: [
             { id: "nature.ep3.mid0.a", display: "🍁 제일 빨간 잎부터 모으자!", value: "제일 빨간 잎부터 모으기",
               result: "빨간 잎이 한 장, 두 장… 소복이 모이고 있어!" },
-            { id: "nature.ep3.mid0.b", display: "💛 노란 잎이랑 번갈아 엮자!", value: "빨간 잎과 노란 잎을 번갈아 엮기",
+            { id: "nature.ep3.mid0.b", display: "🍂 노란 잎이랑 번갈아 엮자!", value: "빨간 잎과 노란 잎을 번갈아 엮기",
               result: "빨강, 노랑, 빨강, 노랑! 알록달록 무늬가 생기고 있어!" } ] },
           { question: "클로버 밭, 어떻게 찾아볼까?", options: [
             { id: "nature.ep3.mid1.a", display: "🧎 쪼그려 앉아 한 잎씩 세자!", value: "쪼그려 앉아 한 잎씩 세기",
@@ -1992,7 +1992,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntro: "시냇물을 건너야 하는데, 어라? 징검다리가 미끌미끌해!",
         crisisQuestion: "미끄러운 징검다리, 어떻게 건너지?",
         solutions: [
-          { id: "nature.cs1.s0", display: "🫲 손 꼭 잡고 한 칸씩 건너자!", value: "손을 꼭 잡고 한 칸씩 건너기", item: "맞잡은 손",
+          { id: "nature.cs1.s0", display: "🤝 손 꼭 잡고 한 칸씩 건너자!", value: "손을 꼭 잡고 한 칸씩 건너기", item: "맞잡은 손",
             result: "손을 꼭 잡고 한 칸, 두 칸… 무사히 건넜어!" },
           { id: "nature.cs1.s1", display: "🌿 나뭇가지 지팡이를 짚자!", value: "나뭇가지 지팡이를 짚고 건너기", item: "나뭇가지",
             result: "나뭇가지를 콕콕 짚으니까 하나도 안 미끄러워!" } ] },
@@ -2010,7 +2010,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "nature.cs3.s0", display: "🎒 가방을 우산처럼 쓰자!", value: "가방을 우산처럼 머리에 쓰기", item: "가방",
             result: "가방 우산 아래로 도토리가 톡톡, 북 치는 것 같아!" },
-          { id: "nature.cs3.s1", display: "🐿️ 도토리를 주워서 돌려주자!", value: "도토리를 주워서 돌려주기", item: "도토리",
+          { id: "nature.cs3.s1", display: "🌰 도토리를 주워서 돌려주자!", value: "도토리를 주워서 돌려주기", item: "도토리",
             result: "도토리를 주워 주니까 다람쥐가 씩 웃으며 고맙다고 꼬리를 흔들었어!" } ] },
     ],
     advanceActions: [

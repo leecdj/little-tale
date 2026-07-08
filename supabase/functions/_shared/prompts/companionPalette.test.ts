@@ -358,6 +358,11 @@ test("[K2] Q10 작별 — farewellQuestion에 '시간' 재언급 금지 (farewel
   }
 });
 
+test("이모지 호환성 denylist — 유니코드14 손 이모지(🫳·🫲) 금지 (전수검사 2026-07-08 승격; 🫧는 대안 부재로 의도적 허용)", () => {
+  const all = JSON.stringify(PALETTES_V2);
+  for (const banned of ["🫳", "🫲"]) assert.ok(!all.includes(banned), `denylist 이모지 ${banned} 재유입`);
+});
+
 test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 테마)", () => {
   const stem = (t: string) => t.replace(/(이랑|랑|을|를|와|과|에서|의)$/u, "");
   // 수식어는 엔티티가 아님 — "아기 별"과 "아기 용"은 서로 다른 존재 (머리 명사만 비교)

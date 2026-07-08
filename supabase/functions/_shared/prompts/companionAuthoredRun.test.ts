@@ -45,6 +45,15 @@ test("결정론: 같은 (테마,시드,경로) 두 번 = 동일 출력", () => {
   assert.deepEqual(playThrough("nature", 3, 1), playThrough("nature", 3, 1));
 });
 
+test("변별력: 모든 턴 카드쌍의 선두 이모지 비중복 (이모지 전수검사 2026-07-08 승격)", () => {
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    for (const [i, t] of playThrough(theme, seed, pick).entries()) {
+      const [a, b] = t.choices.map((c) => c.display.split(/\s+/)[0]);
+      assert.notEqual(a, b, `${theme}/s${seed}/${pick} q${i + 1} 카드쌍 이모지 중복: ${a}`);
+    }
+  }
+});
+
 test("변주: 시드가 다르면 Q1 인사·탐색 명사쌍이 달라진다 (magic 저작 로테이션)", () => {
   const s0 = playThrough("magic", 0, 0);
   const s1 = playThrough("magic", 1, 0);
