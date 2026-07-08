@@ -1,6 +1,14 @@
+---
+adr: 0003
+status: accepted
+date: 2026-07-05
+topic: dialogue
+supersedes:
+superseded-by:
+---
+
 # ADR-0003: companion 변주 시드 + Q1 역파생 배경 결정
 
-- **상태**: accepted (2026-07-05)
 - **관련**: ADR-0002 (companion 선택-기반 Pixar), spec 2026-07-05-companion-choice-pixar-design.md
 
 ## 맥락

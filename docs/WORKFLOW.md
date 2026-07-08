@@ -16,7 +16,7 @@
 | P4 지위 자기선언 | 각 문서 상단 배너 + **폴더 위치 = 상태 표식**. §3 |
 | P5 결정 불변·대체 | ADR(`docs/decisions/`), 불변·supersede 링크. §8 |
 | P6 종결 시 운명 확정 | Finish 단계 3-way. §6 |
-| P7 죽은 것 제거 | 은퇴 발판은 archive(v2) 또는 삭제 |
+| P7 죽은 것 제거 | 은퇴 발판은 archive/ 또는 삭제 |
 
 ---
 
@@ -40,7 +40,7 @@
 ### 폴더 = 상태 표식 (v1)
 v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/`에 있으면 살아있는 결정, `history/`에 있으면 이력. 별도 표식 파일 없이 위치로 판단한다.
 
-> ⚠️ **legacy 명시:** `docs/superpowers/specs·plans·research/`의 **기존 날짜 파일들은 이 운영체계 도입 前(pre-OS)에 쌓인 이력**이다. `archive/`로의 물리 이동은 v2로 유보됐다. **새 기능만 아래 생애 규약을 따른다.** 기존 파일을 현행 명세로 오독하지 말 것 — 날짜·`git log`로 판단.
+> ⚠️ **legacy → archive:** 병합 완료된 발판은 `docs/superpowers/archive/{specs,plans,research}/`로 옮겼다(Task 11). **`specs/`·`plans/`·`research/`에 남아있는 파일 = 현재/진행 중인 것만**이고, `archive/`에 있으면 병합 완료된 이력이다 — 폴더 = 상태 표식이 그대로 유지된다.
 
 ---
 
@@ -81,7 +81,7 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 
 | 이벤트 | 언제 | 처리 |
 |---|---|---|
-| **merge-bound** | PR 생성 시(AI가 same-diff) | ADR 필요시 존재 확인 · BACKLOG 갱신 · 발판을 이력 위치로(v2: archive 이동) · 대체된 결정 supersede 표시. **사람은 GitHub UI 머지만** |
+| **merge-bound** | PR 생성 시(AI가 same-diff) | ADR 필요시 존재 확인 · BACKLOG 갱신 · 발판을 archive/로 이동 · 대체된 결정 supersede 표시. **사람은 GitHub UI 머지만** |
 | **pause** | 세션 종료·기능 미완 | 발판 그대로 유지. 다음 세션이 브랜치명 → plan 체크박스로 재개 |
 | **abandon** | 브랜치 폐기 | 발판은 브랜치와 함께 소멸. 재사용할 결론이 나왔으면 **dead-end 한 줄**을 BACKLOG에 남긴다 |
 
@@ -105,7 +105,7 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 - ADR은 **진짜 one-way 결정만**(대부분 기능은 ADR 0). 형식·INDEX는 `docs/decisions/README.md`.
 - **retroactive seed 안 함** — going-forward만.
 
-> ⚠️ **결합(coupling):** v2에서 발판 `archive/` 이동을 실행하려면, **참조 grep으로 로드베어링 결정을 찾아 ADR로 먼저 옮기는 것이 선행조건**이다(안 하면 살아있는 결정이 archive에 매몰). 이 순서를 지키지 않고 archive 이동 금지.
+> ⚠️ **결합(coupling):** 발판을 `archive/`로 이동하기 전에, **참조 grep으로 로드베어링 결정을 찾아 ADR로 먼저 옮기는 것이 선행조건**이다(안 하면 살아있는 결정이 archive에 매몰). 이 순서를 지키지 않고 archive 이동 금지.
 
 ---
 

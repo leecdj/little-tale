@@ -1,10 +1,10 @@
 ---
 adr: 0001
-status: accepted
+status: superseded
 date: 2026-07-05
 topic: dialogue
 supersedes:
-superseded-by:
+superseded-by: 0002
 ---
 
 # ADR-0001: companion 대화를 단일 structured 콜로 — 선택은 힌트 버튼, 질문은 몰입형

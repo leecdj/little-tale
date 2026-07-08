@@ -11,13 +11,15 @@
 
 ## 살아있는 결정 (accepted · 주제별)
 
-_아직 없음. 첫 one-way 결정부터 여기 등재한다._
+### dialogue
+- [ADR-0002](0002-companion-choice-based-pixar.md) — 선택-기반 Pixar 전환
+- [ADR-0003](0003-companion-variation-seed-q1-derivation.md) — 변주 시드 + Q1 역파생 배경
+- [ADR-0004](0004-companion-companion-tone.md) — 동료(단짝) 관계 모델
+- [ADR-0006](0006-companion-full-authored.md) — 완전 사전저작 전환
 
-<!-- 등재 형식 예시:
-### pipeline
-- [ADR-0001](0001-slug.md) — 결정 제목
--->
+### images
+- [ADR-0005](0005-square-image-1x1.md) — 페이지·표지·미리보기 1:1 정사각 이미지
 
 ## 대체된 결정 (superseded)
 
-_없음._
+- [ADR-0001](0001-companion-single-structured-call.md) — 단일 structured 콜 → ADR-0002가 대체

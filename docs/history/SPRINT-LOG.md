@@ -96,12 +96,12 @@
 **전환** (⚠️핵심 funnel 발견: 미리보기 플립북은 **20p 텍스트 전부 무료 공개**, 잠긴건 이미지+PDF+책장. 결제가치=삽화+읽어주기):
 - **미리보기 2p 텍스트 품질** — `generate-preview-pages` 프롬프트에 산문가이드(show-don't-tell/대사/의성어/어미변주). 첫인상 역전 해소.
 - **페이월 욕구 카피 + 무료이미지 실패 복구** — PreviewStory 잠금카피("이 장면도 그림으로")+죽은🎨→"다시 그리기"(`fetchPageImageOnce` 재사용).
-- **Voice 읽어주기 V1** ⭐ — 완성책 페르소나 읽어주기(유료)+미리보기 샘플 티저. Typecast(Free), 5페르소나(할머니/할아버지/엄마/아빠/아이), 연속재생+책장 자동넘김(`turnToPage`)+페르소나 전환 재읽기+다음페이지 prefetch. 신규 `_shared/tts/`·엣지 `generate-tts`(Storage `story-tts` 캐싱)·`PersonaPicker`·`ReadAloudPlayer`. tempo 0.9×5. spec/plan: `docs/superpowers/{specs,plans}/2026-06-{29,30}-voice-readaloud-v1*`.
+- **Voice 읽어주기 V1** ⭐ — 완성책 페르소나 읽어주기(유료)+미리보기 샘플 티저. Typecast(Free), 5페르소나(할머니/할아버지/엄마/아빠/아이), 연속재생+책장 자동넘김(`turnToPage`)+페르소나 전환 재읽기+다음페이지 prefetch. 신규 `_shared/tts/`·엣지 `generate-tts`(Storage `story-tts` 캐싱)·`PersonaPicker`·`ReadAloudPlayer`. tempo 0.9×5. spec/plan: `docs/superpowers/archive/{specs,plans}/2026-06-{29,30}-voice-readaloud-v1*`.
 
 > 후속/파킹: V2(질문 음성읽기+STT, 지연의식·캐싱X) / full-book judge(C, 만족도단계) / R1 드리프트(StoryMemory semantic callback) / `generate-tts` Phase3D 하드닝(verify_jwt+결제검증). 판단 렌즈=4-6/6-8세 아동+부모+시중책 벤치마크. 메모리: `conversion-priority-decision`·`judge-from-user-perspective`·`storymemory-migration-progress`.
 
 ### ⏳ Phase 3B-2 / 3D (대기)
-- **3B-2**: 카카오 로그인(linkIdentity/OAuth) + 결제게이트 재설계 + 카카오 공유 — **카카오 비즈심사 대기** (플랜: `docs/superpowers/plans/2026-06-23-phase3b2-kakao-paywall.md`)
+- **3B-2**: 카카오 로그인(linkIdentity/OAuth) + 결제게이트 재설계 + 카카오 공유 — **카카오 비즈심사 대기** (플랜: `docs/superpowers/archive/plans/2026-06-23-phase3b2-kakao-paywall.md`)
 - **3D**: Toss 실결제 — 사업자 등록 후. + **법정 페이지**(개인정보처리방침·이용약관) 런칭 필수
 
 ---
@@ -126,7 +126,7 @@
 > **②-deep**: commitment registry(체호프의 총) — 아이가 만든 요소(mustInclude·인물·장소) 도입 + 갈등씨앗이 절정/해결(마지막 1/3)에서 회수 검사 → 미회수 시 repair 게이트 합류. 신규 `pipeline/commitmentRegistry.ts`. `generate-story-pages` 재배포 필요. 테스트 38/38.
 
 이전 기록:
-- 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/plans/`)
+- 2026-06-09 (Pillar ① 몰입 + Pillar ③-core 이미지 일관성 구현. ① = 칭찬 제거·감정도입어 제거·`hintSanitizer.ts`·`openerVariety.ts` (배포 완료). ③-core = `imageGenerationConfig.ts`(3:4 API 강제)·`pageLockSection.ts`(캐릭터 lock 주입)·참조 경고·긍정 프레이밍 (`generate-images` 배포 대기). 신규 모듈 4 + `node:test` 러너(vitest는 이 환경 hang). 설계: `docs/superpowers/archive/specs/2026-06-08-three-pillar-enforcement-design.md`. 플랜: `docs/superpowers/archive/plans/`)
 
 > **이전**: 2026-05-23 (전체 코드베이스 검증 + Tech Stack / Edge Functions / Pipeline / Intent / PortraitAppearance schema 정정)
 **다음 업데이트 예정**: Sprint 3.3 후속 검증 후 (감정 질문 0건 + 답변 narrative 변환 + 힌트 일치)

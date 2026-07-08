@@ -1,6 +1,6 @@
 ---
 adr: 0002
-status: proposed
+status: accepted
 date: 2026-07-05
 topic: dialogue
 supersedes: 0001

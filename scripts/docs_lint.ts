@@ -120,6 +120,33 @@ export function checkKernelDocRefs(kernel: string, existingPaths: Set<string>): 
   return out;
 }
 
+// 권위 문서 = 최상위 docs/*.md + docs/decisions/*.md (+ CLAUDE.md·README.md은 러너에서 별도 추가).
+// docs/superpowers/**는 ephemeral/이력이라 링크·폐지참조 검사 대상에서 제외(그 안의 참조는 "그때의 기록").
+export function isAuthoritativeDoc(path: string): boolean {
+  return !path.startsWith("docs/superpowers/");
+}
+
+// 권위 문서 산문/백틱 안의 docs/….md 경로참조 실존 검사(루트 기준). 마크다운 링크(./ ../)는 checkRelativeLinks 담당.
+// checkKernelDocRefs를 모든 권위 문서로 일반화 — 아카이브/이동 후 새 경로참조가 조용히 깨지지 않게. 펜스 코드블록 예시는 제외.
+export function checkDocPathRefs(
+  docs: { path: string; content: string }[], existingPaths: Set<string>,
+): string[] {
+  const out: string[] = [];
+  for (const d of docs) {
+    const seen = new Set<string>();
+    const RE = /docs\/[\w./-]+\.md/g;
+    const body = stripCodeFences(d.content);
+    let m: RegExpExecArray | null;
+    while ((m = RE.exec(body))) {
+      const p = m[0];
+      if (seen.has(p)) continue;
+      seen.add(p);
+      if (!existingPaths.has(p)) out.push(`${d.path} → 경로참조 대상 없음 ${p}`);
+    }
+  }
+  return out;
+}
+
 export function checkDeletedDocRefs(
   docs: { path: string; content: string }[], deletedNames: string[],
 ): string[] {
@@ -135,6 +162,12 @@ export function checkDeletedDocRefs(
 // ── CLI 러너 ──────────────────────────────────────────
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { execSync } from "node:child_process";
+
+export function collectAdrs(dir: string): { file: string; fm: Record<string, string> }[] {
+  return readdirSync(dir)
+    .filter((f) => /^\d{4}-.*\.md$/.test(f))
+    .map((f) => ({ file: f, fm: parseFrontmatter(readFileSync(`${dir}/${f}`, "utf8")) ?? {} }));
+}
 
 export function collectDocs(root: string): { path: string; content: string }[] {
   const out: { path: string; content: string }[] = [];
@@ -189,15 +222,26 @@ export function runLint(): string[] {
   const backlog = docs.find((d) => d.path.endsWith("BACKLOG.md"))?.content ?? "";
   const paths = new Set([...docs.map((d) => d.path), "CLAUDE.md", "README.md"]);
 
-  // 링크 검사는 펜스 코드블록 제거본으로(예시 링크 문법 오탐 방지)
-  const linkDocs = [...docs, { path: "CLAUDE.md", content: kernel }]
+  const authoritative = docs.filter((d) => isAuthoritativeDoc(d.path));
+  // 링크 검사: 권위 문서(+커널)만 source, 대상 해석은 전체 paths. 펜스 코드블록 제거.
+  const linkDocs = [...authoritative, { path: "CLAUDE.md", content: kernel }]
     .map((d) => ({ path: d.path, content: stripCodeFences(d.content) }));
 
   violations.push(...checkKernelSize(kernel));
   violations.push(...checkKernelNoStatus(kernel));
   violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
   violations.push(...checkRelativeLinks(linkDocs, paths));
-  violations.push(...checkKernelDocRefs(stripCodeFences(kernel), paths)); // 펜스 코드블록 예시 경로 오탐 방지
+  violations.push(...checkDocPathRefs(
+    [...authoritative, { path: "CLAUDE.md", content: kernel }], paths)); // 권위문서+커널 전수 — 펜스 코드블록 예시 경로 오탐 방지
+
+  const DELETED_DOCS = ["UI-CONSISTENCY-AUDIT.md"];
+  violations.push(...checkDeletedDocRefs(
+    [...authoritative, { path: "CLAUDE.md", content: kernel }], DELETED_DOCS));
+
+  const adrs = collectAdrs("docs/decisions");
+  const readme = readFileSync("docs/decisions/README.md", "utf8");
+  violations.push(...checkAdrIntegrity(adrs, readme));
+
   return violations;
 }
 
