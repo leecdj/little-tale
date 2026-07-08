@@ -143,20 +143,19 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const crisisIntro2 = bookSafe(ep?.crisisIntros?.[bi]?.[1] ?? set2.crisisIntro) || set2.crisis;
   const cq1 = bookSafe(set1.crisisQuestion);
   const cq2 = bookSafe(set2.crisisQuestion);
-  /** 챗 카드 value("살금살금 다가가 보기")의 첫 의태어만 추출 — 자연문 결합용. */
-  const manner = (s: string): string => (s.split(/\s+/)[0] ?? "").trim();
+  // [D9 북 적용] 여정형 어휘(길·나아간다·돌아가는 길)는 테마 중립 표현으로 — 집 안 이야기(family)에 이동 프레임 금지.
   const rawBeats: string[] = [
     /* p1  */ `${bookSafe(ep?.bookIntro?.[bi]) || `${state.background}. {주인공:이가} 설레는 마음으로 들어선다`} (도입 — 무대와 주인공 소개 중심으로 3~4문장. 놀이 장면은 다음 페이지 몫)`,
     /* p2  */ `{주인공:이는} 즐겁게 논다. (p1과 겹치는 문장 없이 — 구체적인 놀이 행동 하나를 새로 그릴 것, 다음 페이지의 발견과 대비되는 밝은 장면)`,
-    /* p3  */ joinBits("한창 놀던 그때.", bookSafe(ep?.sense) || "저 앞에서 낯선 낌새가 느껴진다", `{주인공:이가} 놀이를 멈추고 ${manner(pickedValue(1)) || "살며시"} 다가가 살펴본다`),
+    /* p3  */ joinBits("한창 놀던 그때.", bookSafe(ep?.sense) || "저 앞에서 낯선 낌새가 느껴진다", `{주인공:이가} 놀이를 멈추고 다가가 살펴본다.`, pickedValue(1) && `(다가가는 방식: ${pickedValue(1)} — 자연스러운 문장으로)`),
     /* p4  */ `${bookSafe(ep?.situation) || `${josa(goalLabel, "이/가")} 눈앞에 나타난다`} {주인공:이는} 깜짝 놀란다 (인물의 대사는 자르지 말고 끝까지 살릴 것)`,
-    /* p5  */ joinBits(bookSafe(goalOpt.introFrag) && `${bookSafe(goalOpt.introFrag)}.`, `그 모습을 본 {주인공:이는} ${goalOpt.value}로 마음먹는다.`, "(앞 장의 사정과 이어서 왜 도움이 되는지 한 문장 — 이 페이지는 대사 없이 서술만, 외침은 다음 페이지 몫)"),
+    /* p5  */ joinBits(bookSafe(goalOpt.introFrag) && `${bookSafe(goalOpt.introFrag)}.`, `그 모습을 본 {주인공:이는} ${goalOpt.value}로 마음먹는다.`, "(슬퍼하는 인물이 있다면 결심 전에 눈물을 닦아 주거나 \"울지 마, 내가 도와줄게\" 같은 위로 교감을 먼저 — 공감이 결심의 이유가 되게. 인물이 없으면 왜 이 결심이 도움이 되는지 한 문장. 큰 외침 대사는 다음 페이지 몫)"),
     /* p6  */ joinBits(`{주인공:이가} 큰 소리로 외친다.`, bookSafe(ep?.goalResults?.[bi]) || bookSafe(pickedResult(2)) || "마음을 정하고 씩씩하게 나선다.", "(외침은 따옴표 대사로)"),
-    /* p7  */ joinBits(`길을 나서자 ${bookSafe(helperOpt.introFrag) || `${josa(helperLabel, "이/가")} 다가온다`}.`, `함께 가자며 ${bookSafe(helperOpt.result) || `${josa(helperLabel, "이/가")} 앞장선다.`}`),
-    /* p8  */ joinBits(`${josa(helperLabel, "과/와")} 도란도란 이야기하며 씩씩하게 나아간다.`, bookSafe(transitionFor(theme, "S3")) || "길이 이어진다. 바로 그때!"),
+    /* p7  */ joinBits(`막 나서려는데 ${bookSafe(helperOpt.introFrag) || `${josa(helperLabel, "이/가")} 다가온다`}.`, `함께 가자며 ${bookSafe(helperOpt.result) || `${josa(helperLabel, "이/가")} 앞장선다.`}`),
+    /* p8  */ joinBits(`${josa(helperLabel, "과/와")} 도란도란 이야기꽃을 피우며 신이 난다.`, bookSafe(transitionFor(theme, "S3")) || "그렇게 즐거운 시간이 이어진다. 바로 그때!"),
     /* p9  */ joinBits(crisisIntro1, cq1 && `"${cq1}" 하고 {주인공:이가} 놀라 외친다(따옴표 대사로).`, `첫 번째 위기: ${set1.crisis}`),
-    /* p10 */ joinBits(`{주인공:이가} ${josa(sol1.item, "을/를")} 꺼냈다!`, bookSafe(sol1.result) || bookSafe(pickedResult(4)) || `${sol1.value}로 위기를 넘는다.`),
-    /* p11 */ joinBits("위기를 넘고 나니,", bookSafe(ep?.glimpses?.[bi]) || "다음 할 일이 눈에 들어온다", manner(pickedValue(5)) && `${manner(pickedValue(5))} 나아간다`, "(감탄 문장은 주인공이 외치는 따옴표 대사로, 나머지는 서술로)"),
+    /* p10 */ joinBits(`{주인공:이가} ${josa(sol1.item, "을/를")} 꺼냈다!`, bookSafe(sol1.result) || bookSafe(pickedResult(4)) || `${sol1.value}로 위기를 넘는다.`, `(위기를 넘긴 뒤 ${josa(helperLabel, "과/와")} "휴, 다행이야" 하고 안도를 나누는 교감 한 줄)`),
+    /* p11 */ joinBits("위기를 넘고 나니,", bookSafe(ep?.glimpses?.[bi]) || "다음 할 일이 눈에 들어온다", pickedValue(5) && `${pickedValue(5)}로 한다.`, "(감탄 문장은 주인공이 외치는 따옴표 대사로, 나머지는 서술로)"),
     /* p12 */ joinBits(crisisIntro2, `${josa(helperLabel, "이/가")} 깜짝 놀라 멈춘다.`, `두 번째 위기: ${set2.crisis}`, `(앞 장의 신나는 전진에서 "그런데 그때!" 하고 꺾이도록 이어 쓸 것)`),
     /* p13 */ joinBits(cq2 && `"${cq2}" 하고 {주인공:이가} 소리친다(따옴표 대사로).`, `{주인공:이가} 침착하게 ${josa(sol2.item, "을/를")} 꺼내 든다!`),
     /* p14 */ `${bookSafe(sol2.result) || bookSafe(pickedResult(6)) || `${josa(sol2.item, "이/가")} 위기를 해결한다!`} ${josa(goalLabel, "이/가")} 코앞이다!`,
@@ -164,7 +163,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     /* p16 */ joinBits(`"해냈다!" 하고 {주인공:이가} 외친다.`, bookSafe(pickedResult(7)) || "폴짝폴짝 뛰며 만세를 부른다."),
     /* p17 */ `${josa(helperLabel, "과/와")} 함께 축하 놀이(${pickedValue(7) || "신나게 축하하기"})를 한다. 모두가 어울려 웃는다`,
     /* p18 */ joinBits("실컷 기뻐한 뒤,", bookSafe(ep?.echoes?.[bi]) || bookSafe(transitionFor(theme, "S5")) || "마음이 차분해진다.", pickedValue(8) && `${pickedValue(8)}로 했다`),
-    /* p19 */ `집으로 돌아가는 길, {주인공:이는} 오늘 있었던 일을 하나씩 떠올린다. 마음이 뿌듯하게 차오른다`,
+    /* p19 */ `하루를 마무리하며, {주인공:이는} 오늘 있었던 일을 하나씩 떠올린다. 마음이 뿌듯하게 차오른다`,
     /* p20 */ bookSafe(ep?.bookEnding?.[bi]) || joinBits(bookSafe(farewellSignalFor(theme)) || "어느새 하늘이 저녁빛으로 물든다.", "{주인공:이는} 오늘을 가슴에 안고 포근하게 하루를 닫는다"),
   ];
   const beats = rawBeats.map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
