@@ -314,7 +314,7 @@ const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship", "growth",
 // ── [북 연동 2026-07-08] magic 북 필드(요약·제목·도입·결말) 저작 완전성 + 루브릭 가드 ──
 
 // 북 콘텐츠 저작 완료 테마 — 저작 라운드마다 추가 (미기재 테마는 조립 폴백으로 동작)
-const BOOK_AUTHORED_THEMES = ["magic", "adventure", "family"];
+const BOOK_AUTHORED_THEMES = ["magic", "adventure", "family", "friendship", "growth", "nature"];
 
 for (const bookTheme of BOOK_AUTHORED_THEMES)
 test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => {

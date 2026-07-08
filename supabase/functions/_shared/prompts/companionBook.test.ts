@@ -127,6 +127,29 @@ test("[북 세계 규칙] 아이는 책에 등장하지 않는다 — childName 
   }
 });
 
+test("[북 연동] 저작 bookIntro/bookEnding이 p1/p20 비트에 실제 반영 (bookSafe 오탐 가드, 48경로)", () => {
+  // 2026-07-08 발견: bookSafe "네가 " substring 오탐이 "그네가"를 폐기해 저작 도입이 폴백으로 떨어졌다.
+  // 존재(루브릭)만이 아니라 조립 결과에 실제 실리는지를 집행한다. beatOverrides가 p1/p20을 소유하면 그쪽이 우선.
+  const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    const ep = episodeFor(theme, seed);
+    if (!ep?.bookIntro || !ep?.bookEnding) continue;
+    const allAnswers = playAnswers(theme, seed, pick);
+    const state = deriveGameStateV2(allAnswers, theme, seed);
+    const bi = epGoalIdx(theme, seed, state.goalId);
+    const book = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers, childName: "민준", heroName: "별이" });
+    const beats = book.outline20 as Array<{ beat: string }>;
+    if (!ep.beatOverrides?.[1]) {
+      const intro = subNameTokens(ep.bookIntro[bi], "별이", "별이");
+      assert.ok(beats[0].beat.includes(intro), `${theme}/s${seed}/${pick} p1에 저작 도입 미반영: ${beats[0].beat}`);
+    }
+    if (!ep.beatOverrides?.[20]) {
+      const ending = subNameTokens(ep.bookEnding[bi], "별이", "별이");
+      assert.ok(beats[19].beat.includes(ending), `${theme}/s${seed}/${pick} p20에 저작 결말 미반영: ${beats[19].beat}`);
+    }
+  }
+});
+
 test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것과 동일 (48경로)", () => {
   const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
   for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {

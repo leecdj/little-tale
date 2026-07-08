@@ -42,7 +42,8 @@ export type AuthoredBookOutputs = {
 function bookSafe(s: string | undefined): string {
   const t = (s ?? "").trim();
   if (!t) return "";
-  if (t.includes("{이름") || t.includes("네 덕분") || t.includes("네가 ")) return "";
+  // "네가 " 아이 지칭은 어절 시작에서만 매치 — "그네가"(family s3·friendship s0 무대) 오탐 방지 (2026-07-08 발견).
+  if (t.includes("{이름") || t.includes("네 덕분") || /(^|[^가-힣])네가\s/.test(t)) return "";
   return t.replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
     .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
     .replace(/우리 손/g, "{주인공} 손");
