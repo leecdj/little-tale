@@ -117,3 +117,67 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 - **배포 순서(필수):** `supabase db push` → `supabase functions deploy generate-tts` → `GOOGLE_TTS_API_KEY` 시크릿 set. *(이 순서·시크릿 의무는 config.toml에 없다 — config엔 `verify_jwt`만 있음.)*
 - **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Google Cloud TTS) = **V2-A, main 머지됐으나 미배포**.
 - **후속:** STT(V2) · Phase3D `verify_jwt` + 결제검증 하드닝.
+
+---
+
+## 9. Pre-flight 체크리스트 + Git 작업 절차
+
+> 커널(`CLAUDE.md`)이 Task 2 트림에서 걷어낸 Pre-flight 체크리스트·Git Workflow(브랜치 네이밍·커밋 규약·절대 금지)를 여기로 흡수. Sprint 시절 용어는 현재 OS(§4 FULL/FAST, §5 Finish 3-way, §2 문서 생애)에 맞춰 갱신. main 절대 금지의 요약은 `CLAUDE.md` 절대 룰 #9 — 여기는 그 상세 절차.
+
+### 9.1 Pre-flight 체크리스트
+
+**작업 시작 전**
+- [ ] `docs/BACKLOG.md`로 현행 상태 확인 (커널이 아니라 여기가 현행 상태 단일 소스, §2)
+- [ ] `git status` 확인 (working tree clean)
+- [ ] main 최신화 — ⚠️ **`git checkout main`은 이 환경에서 hang한다**(`docs/DEV-LESSONS.md:85`). 대신:
+  ```bash
+  git branch -f main origin/main          # 로컬 main을 원격 최신으로 강제 이동 (checkout 없이 — hang 회피)
+  git symbolic-ref HEAD refs/heads/main   # HEAD를 main으로 전환 (checkout 대신)
+  git pull                                # 필요 시 추가 최신화
+  ```
+- [ ] 새 브랜치 따기: `git checkout -b [type]/[description]` (prefix는 §9.2)
+- [ ] 관련 코드 read + 진단 (수정 전)
+
+**작업 중**
+- [ ] Step별 분리 (한 commit = 한 논리적 단위)
+- [ ] 보너스 발견은 별도 브랜치 — 같은 브랜치에서 같이 안 고침 (§9.4)
+- [ ] `npm run typecheck` 통과 (각 step 후). `npm run build`는 이 환경에서 25분+로 느려 비실용적 — 타입 게이트는 typecheck로 대체.
+- [ ] `CLAUDE.md` 절대 룰 보호 영역 무수정 확인
+
+**완료 시 (Finish — §5 3-way 참고)**
+- [ ] `docs/BACKLOG.md` 갱신 ⭐ — 완료 항목 삭제/상태 갱신 (CLAUDE.md 자체를 sprint마다 갱신하던 구 룰은 폐기 — 커널은 얇게 유지가 P3, BACKLOG가 이 역할 인수)
+- [ ] commit 메시지 짧고 명확 (§9.3)
+- [ ] 사용자에게 보고: 변경 파일 리스트 · `git diff main` 요약 · 테스트 결과 · (Edge Function 수정 시) 배포 명령 안내 · main 머지 명령 안내 — **본인이 배포·머지 실행 금지**
+- [ ] 사용자 검수 → main 머지 → deploy
+
+**완료 후 (post-deploy)**
+- [ ] 실제 동작 검증 (풀이 1회 / curl / 앱)
+- [ ] 관련 로그 확인
+- [ ] 사용자 피드백 수집 → 다음 작업 조정
+
+### 9.2 브랜치 네이밍
+
+| Prefix | 용도 |
+|---|---|
+| `fix/` | 버그 수정 |
+| `feat/` | 새 기능 |
+| `chore/` | 사소한 정리, 문서, 설정 |
+| `refactor/` | 동작 변경 없는 리팩터 |
+| `docs/` | 문서 |
+
+### 9.3 커밋 메시지
+
+Conventional Commits 형식, 짧게:
+- `fix: phase F 질문 반복 차단`
+- `feat: storyAnalyzer for Q&A extraction`
+- `docs: BACKLOG 갱신`
+
+메시지 길이: title 한 줄(50-72자). body 생략 OK(`git log`로 변경 파일 확인 가능).
+
+### 9.4 절대 금지 (git) — `CLAUDE.md` 절대 룰 #9 상세
+
+- ❌ main 직접 커밋 (`.gitignore` 같은 트리비얼 예외 제외)
+- ❌ 본인이 main에 머지 (사용자 검수 후 직접 머지)
+- ❌ 브랜치에서 `supabase functions deploy` 실행 (배포는 main 머지 후)
+- ❌ 한 브랜치에 여러 버그/기능 섞기
+- **진행 중 다른 이슈 발견 시**: 브랜치 범위 밖 이슈는 "💡 보너스 발견"으로 보고만 하고, 같은 브랜치에서 같이 고치지 않는다.
