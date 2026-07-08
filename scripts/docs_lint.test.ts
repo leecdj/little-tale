@@ -1,0 +1,67 @@
+// scripts/docs_lint.test.ts
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  checkKernelSize, checkKernelNoStatus, checkBacklogMergedBranches,
+  checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
+} from "./docs_lint.ts";
+
+test("checkKernelSize: 300줄 초과 위반", () => {
+  const over = Array.from({ length: 301 }, () => "x").join("\n");
+  assert.equal(checkKernelSize(over).length, 1);
+  assert.equal(checkKernelSize("a\nb").length, 0);
+});
+
+test("checkKernelNoStatus: 상태 문구 위반 — 인용 예시·증거 날짜는 제외", () => {
+  assert.equal(checkKernelNoStatus("브랜치 feat/x 미머지").length >= 1, true);   // bare 상태어 → 위반
+  assert.equal(checkKernelNoStatus("현재 진행 중인 작업").length, 1);             // bare → 위반
+  assert.equal(checkKernelNoStatus('"미머지/진행 중" 같은 상태 문구는 금지').length, 0); // 따옴표 인용 예시 → 제외
+  assert.equal(checkKernelNoStatus("`진행 중` 금지").length, 0);                  // 백틱 인용 예시 → 제외
+  assert.equal(checkKernelNoStatus("2026-07-01 사고(typecheck)").length, 0);      // 날짜 단독 = 증거 인용 → 허용
+  assert.equal(checkKernelNoStatus("계약을 따른다").length, 0);
+});
+
+test("checkBacklogMergedBranches: 머지된 브랜치를 미머지로 표기하면 위반", () => {
+  const backlog = "- 잔여(머지 전) = `feat/companion-full-authored` 배포";
+  assert.equal(checkBacklogMergedBranches(backlog, ["feat/companion-full-authored"]).length, 1);
+  assert.equal(checkBacklogMergedBranches(backlog, ["feat/other"]).length, 0);
+  const clean = "- 머지 완료 `feat/companion-full-authored`";
+  assert.equal(checkBacklogMergedBranches(clean, ["feat/companion-full-authored"]).length, 0);
+});
+
+test("checkRelativeLinks: 없는 대상 링크 위반", () => {
+  const docs = [{ path: "docs/A.md", content: "see [x](./B.md)" }];
+  assert.equal(checkRelativeLinks(docs, new Set(["docs/A.md"])).length, 1);
+  assert.equal(checkRelativeLinks(docs, new Set(["docs/A.md", "docs/B.md"])).length, 0);
+});
+
+test("parseFrontmatter: YAML 헤더 파싱, 없으면 null", () => {
+  assert.equal(parseFrontmatter("no fm here"), null);
+  const fm = parseFrontmatter("---\nadr: 1\nstatus: accepted\n---\nbody");
+  assert.equal(fm?.status, "accepted");
+});
+
+test("checkAdrIntegrity: supersede 단방향·인덱스 누락 위반", () => {
+  const adrs = [
+    { file: "0001-x.md", fm: { adr: "1", status: "accepted", "superseded-by": "" } },
+    { file: "0002-y.md", fm: { adr: "2", status: "accepted", supersedes: "1" } },
+  ];
+  // 0002 supersedes 1 인데 0001 superseded-by 비어있음 → 위반 1
+  const readme = "[ADR-0001](0001-x.md) [ADR-0002](0002-y.md)";
+  assert.equal(checkAdrIntegrity(adrs, readme).length >= 1, true);
+});
+
+test("checkAdrIntegrity: 정상 체인·전수 등재 → 0", () => {
+  const adrs = [
+    { file: "0001-x.md", fm: { adr: "1", status: "superseded", "superseded-by": "2" } },
+    { file: "0002-y.md", fm: { adr: "2", status: "accepted", supersedes: "1" } },
+  ];
+  const readme = "[ADR-0001](0001-x.md) [ADR-0002](0002-y.md)";
+  assert.equal(checkAdrIntegrity(adrs, readme).length, 0);
+});
+
+test("checkDeletedDocRefs: 폐지 문서 참조 위반", () => {
+  const docs = [{ path: "docs/BACKLOG.md", content: "see UI-CONSISTENCY-AUDIT.md" }];
+  assert.equal(checkDeletedDocRefs(docs, ["UI-CONSISTENCY-AUDIT.md"]).length, 1);
+  assert.equal(checkDeletedDocRefs(docs, ["OTHER.md"]).length, 0);
+});
