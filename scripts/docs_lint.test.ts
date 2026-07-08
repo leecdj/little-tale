@@ -5,6 +5,7 @@ import {
   checkKernelSize, checkKernelNoStatus, checkBacklogMergedBranches,
   checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
 } from "./docs_lint.ts";
+import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences } from "./docs_lint.ts";
 
 test("checkKernelSize: 300줄 초과 위반", () => {
   const over = Array.from({ length: 301 }, () => "x").join("\n");
@@ -79,4 +80,21 @@ test("checkAdrIntegrity: 역방향 비대칭 검출", () => {
   ];
   const readme = "[ADR-0001](0001-x.md) [ADR-0002](0002-y.md)";
   assert.equal(checkAdrIntegrity(adrs, readme).length >= 1, true);
+});
+
+test("collectDocs: docs/*.md 경로·내용 수집", () => {
+  const docs = collectDocs("docs");
+  assert.equal(docs.some((d) => d.path.endsWith("PRINCIPLES.md")), true);
+  assert.equal(typeof docs[0].content, "string");
+});
+
+test("ACTIVE_CHECKS_PHASE1: 4개 (ADR·폐지참조 제외)", () => {
+  assert.equal(ACTIVE_CHECKS_PHASE1.length, 4);
+});
+
+test("stripCodeFences: 펜스 블록 안 예시 링크는 제거되어 링크검사에서 무시", () => {
+  const md = "real [a](./X.md)\n```\nexample [b](./B.md)\n```\ntail";
+  const stripped = stripCodeFences(md);
+  assert.equal(stripped.includes("./B.md"), false);   // 펜스 안 예시 링크 사라짐
+  assert.equal(stripped.includes("./X.md"), true);    // 펜스 밖 실제 링크 유지
 });

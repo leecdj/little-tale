@@ -114,3 +114,63 @@ export function checkDeletedDocRefs(
   }
   return out;
 }
+
+// ── CLI 러너 ──────────────────────────────────────────
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { execSync } from "node:child_process";
+
+export function collectDocs(root: string): { path: string; content: string }[] {
+  const out: { path: string; content: string }[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".md")) out.push({ path: p, content: readFileSync(p, "utf8") });
+    }
+  };
+  walk(root);
+  return out;
+}
+
+function mergedBranches(): string[] {
+  try {
+    return execSync("git branch --merged main", { encoding: "utf8" })
+      .split("\n").map((l) => l.replace(/^[*+ ]+/, "").trim()).filter(Boolean);
+  } catch {
+    return []; // git 정보 없으면 이 체크는 스킵(false negative 허용, false positive만 차단)
+  }
+}
+
+// 펜스 코드블록(``` … ```)을 제거 — 그 안의 예시 링크 문법([x](./B.md) 같은)은 실제 링크가 아니다.
+// 링크 검사 입력에만 적용(다른 체크는 원문 그대로).
+export function stripCodeFences(content: string): string {
+  return content.replace(/^```[\s\S]*?^```/gm, "");
+}
+
+// Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
+export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
+
+export function runLint(): string[] {
+  const violations: string[] = [];
+  const kernel = existsSync("CLAUDE.md") ? readFileSync("CLAUDE.md", "utf8") : "";
+  const docs = collectDocs("docs");
+  const backlog = docs.find((d) => d.path.endsWith("BACKLOG.md"))?.content ?? "";
+  const paths = new Set([...docs.map((d) => d.path), "CLAUDE.md", "README.md"]);
+
+  // 링크 검사는 펜스 코드블록 제거본으로(예시 링크 문법 오탐 방지)
+  const linkDocs = [...docs, { path: "CLAUDE.md", content: kernel }]
+    .map((d) => ({ path: d.path, content: stripCodeFences(d.content) }));
+
+  violations.push(...checkKernelSize(kernel));
+  violations.push(...checkKernelNoStatus(kernel));
+  violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
+  violations.push(...checkRelativeLinks(linkDocs, paths));
+  return violations;
+}
+
+// import 시 미실행: 직접 실행일 때만 (Node 24 ESM)
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const v = runLint();
+  if (v.length) { console.error("docs-lint 위반:\n" + v.map((s) => "  - " + s).join("\n")); process.exit(1); }
+  console.log("docs-lint OK");
+}

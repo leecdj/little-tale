@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -19,6 +21,8 @@ jobs:
         run: npm test
       - name: Typecheck (frontend)
         run: npm run typecheck
+      - name: docs-lint
+        run: npm run docs-lint
       # Lint은 기존 19개 레거시 에러(주로 any)가 있어 당장은 비차단.
       # pre-commit이 staged 파일의 새 lint 부채를 막음. 레거시 정리(Phase 4) 후 차단으로 승격.
       - name: Lint (non-blocking)

@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:watch": "node --test --watch",
+    "docs-lint": "node scripts/docs_lint.ts",
     "prepare": "husky"
   },
   "dependencies": {
