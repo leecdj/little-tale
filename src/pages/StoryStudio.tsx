@@ -33,7 +33,7 @@ import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, t
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadPreviewCover } from "@/lib/uploadStoryImage";
+import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
@@ -1707,6 +1707,36 @@ const StoryStudio = () => {
 
                 setShowTitleSelection(false);
                 setIsLoading(true);
+
+                // [절대룰 #8 보강 · 리뷰 후속] 시각앵커가 dataURL 폴백으로 남은 희귀 케이스(초상
+                // 업로드 실패)에서, 핸드오프 최후 단계가 앵커를 '제거'해 20페이지 캐릭터 일관성이
+                // 약화되는 대신 — 지금 Storage에 올려 https URL로 치환한다(정상 플로우와 동일 형태).
+                // 실패 시 dataURL 유지(기존 폴백: 텍스트 락 + pickPortraitUrlFromPayload).
+                const vbForAnchor = visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null;
+                const anchorDataUrl = vbForAnchor?.visualAnchor?.selectedImageUrl;
+                if (typeof anchorDataUrl === "string" && anchorDataUrl.startsWith("data:")) {
+                  try {
+                    const { data: anchorSession } = await supabase.auth.getSession();
+                    const anchorUid = anchorSession.session?.user?.id;
+                    if (anchorUid) {
+                      const up = await uploadAnchorImage(
+                        anchorDataUrl,
+                        anchorUid,
+                        dbStoryIdRef.current ?? portraitUuidRef.current,
+                      );
+                      if (up.ok) {
+                        visualAnchorBibleRef.current = {
+                          ...(vbForAnchor as Record<string, unknown>),
+                          visualAnchor: { ...vbForAnchor?.visualAnchor, selectedImageUrl: up.publicUrl },
+                        };
+                      } else {
+                        console.warn("[anchor] 시각앵커 업로드 실패 — dataURL 유지:", up);
+                      }
+                    }
+                  } catch (e) {
+                    console.warn("[anchor] 시각앵커 업로드 중 오류 — dataURL 유지:", e);
+                  }
+                }
 
                 // 미리보기 async split(flag ON): 텍스트 생성을 PreviewStory로 이관. 여기선 생성 바디(base)만
                 // 저장하고 즉시 이동 → PreviewStory가 첫N장 포그라운드 + 나머지 백그라운드 생성(요정 대기).

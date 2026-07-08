@@ -29,6 +29,19 @@ export async function uploadPreviewCover(
   return uploadDataUrlToStoryImages(dataUrl, `${userId}/${storyKey}/preview-cover.webp`);
 }
 
+/**
+ * 캐릭터 시각앵커(dataURL 폴백)를 업로드 → public URL.
+ * 절대룰 #8 보강: quota 압박 시 앵커를 '제거'하는 대신 URL로 치환해 20페이지
+ * 캐릭터 일관성 레퍼런스를 보존하기 위함. Path: {userId}/{storyKey}/anchor.webp.
+ */
+export async function uploadAnchorImage(
+  dataUrl: string,
+  userId: string,
+  storyKey: string,
+): Promise<UploadResult> {
+  return uploadDataUrlToStoryImages(dataUrl, `${userId}/${storyKey}/anchor.webp`);
+}
+
 /** 시도당 업로드 상한 — 소켓 정지 시 파이프라인 무한 대기 방지(리뷰 반영). supabase-js upload에는 자체 타임아웃이 없다. */
 const UPLOAD_ATTEMPT_TIMEOUT_MS = 20_000;
 
