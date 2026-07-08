@@ -32,6 +32,9 @@ import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
+import { supabase } from "@/integrations/supabase/client";
+import { uploadPreviewCover } from "@/lib/uploadStoryImage";
+import { writeStoryHandoff } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
@@ -766,10 +769,30 @@ const StoryStudio = () => {
     if (typeof url !== "string" || url.length < 10) {
       throw new Error("이미지 응답 형식이 올바르지 않아요");
     }
+
+    // [세션 quota 수정] generate-images는 base64 dataURL(~2.4M자)을 반환 — 그대로 messages/
+    // sessionStorage/DB에 실으면 5MB quota·row 폭증. 생성 즉시 Storage 업로드 → 짧은 public URL로 치환.
+    // 업로드 실패 시 dataURL 폴백(핸드오프 안전쓰기 writeStoryHandoff가 방어).
+    let finalImageUrl = url;
+    if (url.startsWith("data:")) {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const uid = sessionData.session?.user?.id;
+        if (uid) {
+          const storyKey = dbStoryIdRef.current ?? portraitUuidRef.current;
+          const up = await uploadPreviewCover(url, uid, storyKey);
+          if (up.ok) finalImageUrl = up.publicUrl;
+          else console.warn("[preview] 티저 표지 업로드 실패 — dataURL 폴백:", up);
+        }
+      } catch (e) {
+        console.warn("[preview] 티저 표지 업로드 중 오류 — dataURL 폴백:", e);
+      }
+    }
+
     onStage("완료!", 95);
     return {
       storyText: summaryStoryText || rawScene.slice(0, 800),
-      imageUrl: url,
+      imageUrl: finalImageUrl,
     };
   };
 
@@ -1681,29 +1704,43 @@ const StoryStudio = () => {
                 // 저장하고 즉시 이동 → PreviewStory가 첫N장 포그라운드 + 나머지 백그라운드 생성(요정 대기).
                 // ③ one-way door: 결제 전엔 dbCompleteStory 하지 않는다 — row는 in-progress 유지(미결제 노출 차단).
                 if (isPreviewAsyncFlowEnabled()) {
-                  sessionStorage.setItem('storyGenRequestBase', JSON.stringify({
-                    finalTitle, allAnswers: answers,
-                    character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
-                    theme: storyTheme, bookLanguage: storyLanguage || 'ko',
-                    storyLevel: storyLevel || 'sprout',
-                    childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
-                    factPack, outline20, storyBible,
-                  }));
-                  sessionStorage.setItem('storyCreationData', JSON.stringify({
-                    character, customCharacter, theme: storyTheme, language: storyLanguage,
-                    messages, currentQuestion, answers, factPack, outline20, storyBible, consistencyChecks,
-                    visualAnchorBible: visualAnchorBibleRef.current ?? null,
-                  }));
-                  if (character) {
-                    sessionStorage.setItem('selectedCharacter', JSON.stringify({
-                      id: character.id,
-                      name: character.name,
-                      authorName: customCharacter?.authorName?.trim() || character.authorName,
-                    }));
+                  // [세션 quota 수정 2026-07-08] setItem이 QuotaExceededError로 throw하면(티저 base64
+                  // ~2.4M자 이중 저장) navigate 미도달로 이동이 통째로 막혔다. writeStoryHandoff가
+                  // 무거운 필드를 단계 축소하며 기록하고, 이동은 기록 결과와 무관하게 진행한다.
+                  try {
+                    const handoff = writeStoryHandoff(
+                      sessionStorage,
+                      {
+                        finalTitle, allAnswers: answers,
+                        character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
+                        theme: storyTheme, bookLanguage: storyLanguage || 'ko',
+                        storyLevel: storyLevel || 'sprout',
+                        childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+                        factPack, outline20, storyBible,
+                      },
+                      {
+                        character, customCharacter, theme: storyTheme, language: storyLanguage,
+                        messages, currentQuestion, answers, factPack, outline20, storyBible, consistencyChecks,
+                        visualAnchorBible: visualAnchorBibleRef.current ?? null,
+                      },
+                    );
+                    if (handoff.dropped.length > 0) {
+                      console.warn("[handoff] 세션 용량 초과 — 축소 적용:", handoff.dropped);
+                    }
+                    if (character) {
+                      sessionStorage.setItem('selectedCharacter', JSON.stringify({
+                        id: character.id,
+                        name: character.name,
+                        authorName: customCharacter?.authorName?.trim() || character.authorName,
+                      }));
+                    }
+                    sessionStorage.removeItem('generatedStorybook'); // PreviewStory가 생성하도록(로드 X)
+                    if (dbStoryIdRef.current) sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
+                    else sessionStorage.removeItem('dbStoryId');
+                  } catch (e) {
+                    // 마지막 안전망 — 기록이 실패해도 이동은 막지 않는다(PreviewStory가 에러 상태로 안내).
+                    console.error("[handoff] 세션 기록 실패 — 이동은 계속:", e);
                   }
-                  sessionStorage.removeItem('generatedStorybook'); // PreviewStory가 생성하도록(로드 X)
-                  if (dbStoryIdRef.current) sessionStorage.setItem('dbStoryId', dbStoryIdRef.current);
-                  else sessionStorage.removeItem('dbStoryId');
                   setIsLoading(false);
                   navigate("/story-studio/preview");
                   return;
@@ -1756,11 +1793,15 @@ const StoryStudio = () => {
                   };
                   
                   sessionStorage.setItem('generatedStorybook', JSON.stringify(storybook));
-                  sessionStorage.setItem('storyCreationData', JSON.stringify({
+                  // [세션 quota 수정 2026-07-08] 레거시 경로도 동일 위험(messages에 티저 base64) — 안전 기록.
+                  const legacyHandoff = writeStoryHandoff(sessionStorage, null, {
                     character, customCharacter, theme: storyTheme, language: storyLanguage,
                     messages, currentQuestion, answers, factPack, outline20, storyBible, consistencyChecks,
                     visualAnchorBible: visualAnchorBibleRef.current ?? null,
-                  }));
+                  });
+                  if (legacyHandoff.dropped.length > 0) {
+                    console.warn("[handoff] 세션 용량 초과 — 축소 적용:", legacyHandoff.dropped);
+                  }
                   if (character) {
                     sessionStorage.setItem('selectedCharacter', JSON.stringify({
                       id: character.id,

@@ -13,6 +13,23 @@ export async function uploadStoryImage(
   storyId: string,
   pageNumber: number,
 ): Promise<UploadResult> {
+  return uploadDataUrlToStoryImages(dataUrl, `${userId}/${storyId}/page-${pageNumber}.webp`);
+}
+
+/**
+ * Q4 티저(미리보기 표지) dataURL을 같은 'story-images' 버킷에 업로드 → public URL.
+ * base64를 세션/localStorage/DB messages에 그대로 실으면 quota·row 폭증을 유발하므로
+ * 생성 즉시 URL로 치환하는 것이 목적. Path: {userId}/{storyKey}/preview-cover.webp.
+ */
+export async function uploadPreviewCover(
+  dataUrl: string,
+  userId: string,
+  storyKey: string,
+): Promise<UploadResult> {
+  return uploadDataUrlToStoryImages(dataUrl, `${userId}/${storyKey}/preview-cover.webp`);
+}
+
+async function uploadDataUrlToStoryImages(dataUrl: string, path: string): Promise<UploadResult> {
   if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
     return { ok: false, error: "Invalid dataURL" };
   }
@@ -24,7 +41,6 @@ export async function uploadStoryImage(
     return { ok: false, error: "Failed to parse dataURL" };
   }
 
-  const path = `${userId}/${storyId}/page-${pageNumber}.webp`;
   const contentType = blob.type || "image/webp";
 
   let lastError = "Unknown";
