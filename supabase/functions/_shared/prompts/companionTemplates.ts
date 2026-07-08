@@ -131,7 +131,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       if (ep) say[0] = ep.goalResults[bi]; // 목표 선택 결과 = 상황 문맥 포함 (부품 result 대체)
       say.push(helperIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
       const [A, B] = helperPairForSeed(theme, seed);
-      questionBubble = `누구랑 같이 갈까? ${qFragOf(A)}, ${qFragOf(B)}?`;
+      questionBubble = `${paletteV2For(theme).frames?.helperLead ?? "누구랑 같이 갈까?"} ${qFragOf(A)}, ${qFragOf(B)}?`;
       pair = [toChoice(A), toChoice(B)];
       break;
     }

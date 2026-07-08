@@ -213,7 +213,8 @@ export type ThemePaletteV2 = {
     celebrateLead?: string;   // Q8 질문 리드 ("우리가 해냈어! …")
     restLead?: string;        // Q9 질문 리드 ("휴우, …")
     farewellQuestion?: string; // Q10 질문 전체
-    helperTail?: string;      // 조력자 등장 버블 꼬리 ("둘 다 …싶대!")
+    helperTail?: string;      // 조력자 등장 버블 꼬리 ("둘 다 …싶대!") — 관계/도전 테마는 "친구 되고/응원하고"
+    helperLead?: string;      // Q4 질문 리드 — 여정 테마 "누구랑 같이 갈까?" / 관계·도전 "누구랑 같이 할까?"
   };
   transitions?: { S3: string; S4: string; S5: string };
   climaxByGoal?: string[];
@@ -500,7 +501,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      farewellQuestion: "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
+      farewellQuestion: "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
+      , helperTail: "둘 다 우리랑 같이 가고 싶대!",
     },
     farewellSignal: "어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
     transitions: {
@@ -1433,7 +1435,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     frames: {
       farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
-      , helperTail: "둘 다 우리랑 친구가 되고 싶대!",
+      , helperTail: "둘 다 우리랑 친구가 되고 싶대!"
+      , helperLead: "누구랑 같이 할까?",
     },
     farewellSignal: "어느새 하늘이 노을빛으로 물들었어. 친구들도 하나둘 손을 흔들며 집에 가… 우리도 갈 시간인가 봐.",
     transitions: {
@@ -1756,7 +1759,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     farewellSignal: "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…",
     frames: {
       farewellQuestion: "오늘 우리 정말 멋졌어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
-      , helperTail: "둘 다 우리를 응원하고 싶대!",
+      , helperTail: "둘 다 우리를 응원하고 싶대!"
+      , helperLead: "누구랑 같이 할까?",
     },
     transitions: {
       S3: "그렇게 신나게 연습하고 있었어. 바로 그때!",
@@ -1896,7 +1900,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               result: "숨죽이고 기다리니까 반짝… 반짝… 점점 가까이 와!" },
             { id: "nature.ep2.mid0.b", display: "🌼 달콤한 꽃 옆에서 기다리자!", value: "달콤한 꽃 옆에서 기다리기",
               result: "꽃향기 옆에서 기다리니까 반짝반짝 모여들기 시작해!" } ] },
-          { question: "왕관, 어떻게 만들까?", options: [
+          { question: "어떤 잎부터 모을까?", options: [
             { id: "nature.ep2.mid1.a", display: "🍁 제일 빨간 잎부터 모으자!", value: "제일 빨간 잎부터 모으기",
               result: "빨간 잎이 한 장, 두 장… 소복이 모이고 있어!" },
             { id: "nature.ep2.mid1.b", display: "⭐ 별 모양 잎만 모아 보자!", value: "별 모양 잎만 모아 보기",
@@ -1906,7 +1910,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 단풍잎 왕관을 만들자! 제일 예쁜 잎을 모아 보자!" ],
         glimpses: [
           "반딧불이들이 점점 가까이 와! 손 닿을 것 같아!",
-          "예쁜 잎이 소복소복! 왕관이 거의 다 됐어!" ],
+          "길가에 예쁜 단풍잎이 잔뜩 떨어져 있어! 왕관 만들 잎을 모아 보자!" ],
         climaxes: [
           "우리가 손끝을 가만히 내미니까, 반딧불이가 살짝 앉았어! 반짝반짝, 마법 같아!",
           "마지막 잎을 꽂으니까 짠! 알록달록 단풍 왕관 완성!" ],
@@ -1929,7 +1933,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisPick: [[0, 2], [0, 2]],
         midQuestions: ["왕관, 어떻게 만들까?", "클로버 밭, 어떻게 찾아볼까?"],
         mids: [
-          { question: "왕관, 어떻게 만들까?", options: [
+          { question: "어떤 잎부터 모을까?", options: [
             { id: "nature.ep3.mid0.a", display: "🍁 제일 빨간 잎부터 모으자!", value: "제일 빨간 잎부터 모으기",
               result: "빨간 잎이 한 장, 두 장… 소복이 모이고 있어!" },
             { id: "nature.ep3.mid0.b", display: "💛 노란 잎이랑 번갈아 엮자!", value: "빨간 잎과 노란 잎을 번갈아 엮기",
@@ -1943,7 +1947,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 단풍잎 왕관을 만들자! 제일 예쁜 잎을 모아 보자!",
           "좋아, 네잎클로버를 찾아보자! 행운아, 어디 있니?" ],
         glimpses: [
-          "예쁜 잎이 소복소복! 왕관이 거의 다 됐어!",
+          "길가에 예쁜 단풍잎이 잔뜩 떨어져 있어! 왕관 만들 잎을 모아 보자!",
           "클로버 잎들이 반짝반짝, 우리를 응원하는 것 같아!" ],
         climaxes: [
           "마지막 잎을 꽂으니까 짠! 알록달록 단풍 왕관 완성!",
@@ -2045,7 +2049,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     farewellSignal: "어느새 하늘이 주황빛으로 물들고, 새들도 집으로 돌아가네… 우리도 갈 시간인가 봐.",
     frames: {
-      farewellQuestion: "오늘 산책 정말 신기했어! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
+      farewellQuestion: "오늘 산책 정말 신기했어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
+      , helperTail: "둘 다 우리랑 같이 가고 싶대!",
     },
     transitions: {
       S3: "그렇게 천천히 걷고 있었어. 바로 그때!",
