@@ -199,7 +199,7 @@ const TextPage = forwardRef<HTMLDivElement, {
 });
 TextPage.displayName = "TextPage";
 
-/** 모바일 — 위 1:1 그림(고정 높이) + 아래 글(영역만 스크롤, 글자 크기 고정) */
+/** 모바일 — 위 1:1 그림 + 아래 글(스크롤). 드롭캡 없음(데스크톱 TextPage만 유지) */
 const SpreadPage = forwardRef<HTMLDivElement, {
   page: {
     number: number;
@@ -214,8 +214,7 @@ const SpreadPage = forwardRef<HTMLDivElement, {
   onPayClick?: () => void;
   onRetry?: () => void;
 }>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, childName, onPayClick, onRetry }, ref) => {
-  const firstChar = page.content.trim().charAt(0) || "";
-  const restContent = page.content.trim().slice(firstChar.length);
+  const bodyText = page.content.trim();
 
   if (isTextLocked) {
     return (
@@ -287,12 +286,11 @@ const SpreadPage = forwardRef<HTMLDivElement, {
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3">
             <p
               className={cn(
-                "text-[18px] leading-[1.8] text-foreground/90 text-center break-keep transition-colors duration-300",
+                "text-base leading-[1.75] text-foreground/90 text-center break-keep transition-colors duration-300",
                 isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
               )}
             >
-              {firstChar && <span className="drop-cap">{firstChar}</span>}
-              {restContent}
+              {bodyText}
             </p>
           </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
@@ -976,7 +974,16 @@ const PreviewStory = () => {
     setCurrentPage(e.data);
   }, []);
 
-  const goToPrev = () => flipBookRef.current?.pageFlip()?.flipPrev();
+  const goToPrev = useCallback(() => {
+    if (currentPage <= 0) return;
+    const target = currentPage - 1;
+    const pf = flipBookRef.current?.pageFlip();
+    if (!pf) return;
+    // portrait + hard cover에서 flipPrev() 무반응 → turnToPage로 이전 페이지
+    pf.turnToPage(target);
+    setCurrentPage(target);
+  }, [currentPage]);
+
   const goToNext = () => flipBookRef.current?.pageFlip()?.flipNext();
 
   // Total pages = cover + story pages + back cover
