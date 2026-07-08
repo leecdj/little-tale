@@ -40,3 +40,4 @@ dist-ssr
 # Supabase CLI cache
 .backups/
 supabase/.temp/
+docs/content/book-previews/
