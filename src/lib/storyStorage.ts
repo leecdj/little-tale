@@ -1,5 +1,6 @@
 import { Character } from './bookTypes';
 import type { BuiltInCharacter } from './characterModels';
+import { stripDataUrlPreviews } from './sessionHandoff';
 
 export interface SavedStory {
   id: string;
@@ -59,6 +60,11 @@ function sanitizeSavedStory(story: SavedStory): SavedStory {
     character: sanitizeCharacterForStorage(story.character),
     customCharacter: sanitizeCustomCharacterForStorage(story.customCharacter),
     storyBible: sanitizeStoryBibleForStorage(story.storyBible),
+    // (2026-07-08 리뷰) Q4 티저 업로드 실패 폴백 시 messages[].previewImageUrl에 base64(~2.4M자)가
+    // 남아 매 답변 자동저장마다 localStorage 5MB quota를 위협 — dataURL만 제거(https URL 보존).
+    messages: stripDataUrlPreviews(
+      (story.messages ?? []) as Array<{ text: string; isAI: boolean; previewImageUrl?: string }>,
+    ),
   };
 }
 

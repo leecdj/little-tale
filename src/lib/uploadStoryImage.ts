@@ -29,6 +29,18 @@ export async function uploadPreviewCover(
   return uploadDataUrlToStoryImages(dataUrl, `${userId}/${storyKey}/preview-cover.webp`);
 }
 
+/** 시도당 업로드 상한 — 소켓 정지 시 파이프라인 무한 대기 방지(리뷰 반영). supabase-js upload에는 자체 타임아웃이 없다. */
+const UPLOAD_ATTEMPT_TIMEOUT_MS = 20_000;
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`upload timeout after ${ms}ms`)), ms),
+    ),
+  ]);
+}
+
 async function uploadDataUrlToStoryImages(dataUrl: string, path: string): Promise<UploadResult> {
   if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:")) {
     return { ok: false, error: "Invalid dataURL" };
@@ -48,19 +60,24 @@ async function uploadDataUrlToStoryImages(dataUrl: string, path: string): Promis
     if (attempt > 0) {
       await new Promise((r) => setTimeout(r, 500 * Math.pow(2, attempt - 1)));
     }
-    const { error } = await supabase.storage
-      .from("story-images")
-      .upload(path, blob, { contentType, upsert: true });
+    try {
+      const { error } = await withTimeout(
+        supabase.storage.from("story-images").upload(path, blob, { contentType, upsert: true }),
+        UPLOAD_ATTEMPT_TIMEOUT_MS,
+      );
 
-    if (!error) {
-      const { data } = supabase.storage.from("story-images").getPublicUrl(path);
-      const publicUrl = data?.publicUrl;
-      if (typeof publicUrl === "string" && publicUrl.length > 0) {
-        return { ok: true, publicUrl };
+      if (!error) {
+        const { data } = supabase.storage.from("story-images").getPublicUrl(path);
+        const publicUrl = data?.publicUrl;
+        if (typeof publicUrl === "string" && publicUrl.length > 0) {
+          return { ok: true, publicUrl };
+        }
+        return { ok: false, error: "Upload succeeded but publicUrl missing" };
       }
-      return { ok: false, error: "Upload succeeded but publicUrl missing" };
+      lastError = error.message || String(error);
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
     }
-    lastError = error.message || String(error);
   }
 
   return { ok: false, error: `Upload failed after 3 retries: ${lastError}` };

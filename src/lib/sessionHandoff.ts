@@ -6,12 +6,14 @@
  * setItem throw → navigate 미도달 → 미리보기 이동이 통째로 막혔다.
  *
  * 원칙:
- *  1. 어떤 경우에도 throw하지 않는다 — 이동(navigate)은 기록 결과와 무관하게 진행돼야 한다.
+ *  1. 어떤 경우에도 throw하지 않는다 — 직렬화(JSON.stringify)·스토리지 접근 전부 가드.
  *  2. 용량 초과 시 무거운 필드를 단계적으로 떨어뜨린다(덜 중요한 것부터):
- *     ① messages의 dataURL 티저(표지는 previewCoverImageUrl 키가 1차 소스)
+ *     ① messages의 dataURL 티저(표지는 previewCoverImageUrl 키가 1차 소스) — 실제 있을 때만
  *     ② previewCoverImageUrl 폴백 키(표지 상실 감수)
  *     ③ visualAnchor의 dataURL(캐릭터 일관성 앵커 — 절대룰 #8, 최후에만)
  *  3. storyGenRequestBase(텍스트 생성 필수 바디)가 최우선 — 실패 시 표지를 비워서라도 기록.
+ *  4. 끝내 못 쓴 키는 removeItem으로 비운다 — 같은 탭 이전 스토리의 stale 값이 남아
+ *     PreviewStory가 엉뚱한(예전) 책을 조용히 재생성하는 사고 방지(리뷰 발견).
  *
  * 순수 로직(스토리지 주입) — node --test 대상.
  */
@@ -32,7 +34,15 @@ export function stripDataUrlPreviews<T extends { previewImageUrl?: string }>(
   messages: readonly T[],
 ): T[] {
   return messages.map((m) =>
-    isDataUrl(m.previewImageUrl) ? { ...m, previewImageUrl: undefined } : m,
+    isDataUrl(m?.previewImageUrl) ? { ...m, previewImageUrl: undefined } : m,
+  );
+}
+
+/** messages에 제거 대상(base64 previewImageUrl)이 실제로 존재하는가 */
+export function hasDataUrlPreview(messages: unknown): boolean {
+  return (
+    Array.isArray(messages) &&
+    messages.some((m) => isDataUrl((m as { previewImageUrl?: unknown } | null)?.previewImageUrl))
   );
 }
 
@@ -45,12 +55,37 @@ export function stripVisualAnchorDataUrl<T>(bible: T): T {
   return { ...b, visualAnchor: { ...va, selectedImageUrl: undefined } } as T;
 }
 
+/** never-throw 계약: 순환참조/BigInt 등 직렬화 실패는 null 반환 */
+function safeStringify(v: unknown): string | null {
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return null;
+  }
+}
+
 function trySet(storage: MinimalStorage, key: string, value: string): boolean {
   try {
     storage.setItem(key, value);
     return true;
   } catch {
     return false;
+  }
+}
+
+function safeGet(storage: MinimalStorage, key: string): string | null {
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeRemove(storage: MinimalStorage, key: string): void {
+  try {
+    storage.removeItem(key);
+  } catch {
+    /* removeItem은 실질적으로 throw하지 않지만 계약(원칙 1) 방어 */
   }
 }
 
@@ -65,6 +100,7 @@ function hasAnchorDataUrl(v: unknown): boolean {
 /**
  * storyGenRequestBase(있으면) + storyCreationData를 quota 안전하게 기록.
  * requestBase=null이면 레거시(flag OFF) 경로 — creationData만 기록.
+ * 끝내 기록 못한 키는 제거(stale 이전 스토리 값 방지) 후 dropped에 표기.
  */
 export function writeStoryHandoff(
   storage: MinimalStorage,
@@ -76,21 +112,28 @@ export function writeStoryHandoff(
   // 1) 필수 바디 우선 — 실패 시 표지 폴백을 비워 공간 확보 후 1회 재시도
   let wroteBase = false;
   if (requestBase) {
-    const baseJson = JSON.stringify(requestBase);
-    wroteBase = trySet(storage, "storyGenRequestBase", baseJson);
-    if (!wroteBase && storage.getItem("previewCoverImageUrl") != null) {
-      storage.removeItem("previewCoverImageUrl");
-      dropped.push("previewCoverImageUrl");
+    const baseJson = safeStringify(requestBase);
+    if (baseJson != null) {
       wroteBase = trySet(storage, "storyGenRequestBase", baseJson);
+      if (!wroteBase && safeGet(storage, "previewCoverImageUrl") != null) {
+        safeRemove(storage, "previewCoverImageUrl");
+        dropped.push("previewCoverImageUrl");
+        wroteBase = trySet(storage, "storyGenRequestBase", baseJson);
+      }
     }
-    if (!wroteBase) dropped.push("storyGenRequestBase");
+    if (!wroteBase) {
+      dropped.push("storyGenRequestBase");
+      safeRemove(storage, "storyGenRequestBase"); // 이전 스토리 stale 값 제거
+    }
   }
 
-  // 2) creationData — 단계적 축소
+  // 2) creationData — 단계적 축소. 직렬화 문자열은 내용이 바뀐 단계 이후에만 재계산(멀티MB 재직렬화 낭비 방지).
   let creation = creationData;
-  let wroteCreation = trySet(storage, "storyCreationData", JSON.stringify(creation));
+  let creationJson = safeStringify(creation);
+  let wroteCreation = creationJson != null && trySet(storage, "storyCreationData", creationJson);
 
-  if (!wroteCreation && Array.isArray(creation.messages)) {
+  // ① messages의 dataURL 티저 제거 — 실제로 있을 때만 (없으면 byte-동일 재시도 + 오진 라벨이 됨)
+  if (!wroteCreation && creationJson != null && hasDataUrlPreview(creation.messages)) {
     creation = {
       ...creation,
       messages: stripDataUrlPreviews(
@@ -98,17 +141,21 @@ export function writeStoryHandoff(
       ),
     };
     dropped.push("storyCreationData.messages.previewImageUrl(dataURL)");
-    wroteCreation = trySet(storage, "storyCreationData", JSON.stringify(creation));
+    creationJson = safeStringify(creation);
+    wroteCreation = creationJson != null && trySet(storage, "storyCreationData", creationJson);
   }
 
-  if (!wroteCreation && storage.getItem("previewCoverImageUrl") != null) {
-    storage.removeItem("previewCoverImageUrl");
+  // ② 표지 폴백 키 제거 — creation은 그대로이므로 직렬화 재사용
+  if (!wroteCreation && creationJson != null && safeGet(storage, "previewCoverImageUrl") != null) {
+    safeRemove(storage, "previewCoverImageUrl");
     dropped.push("previewCoverImageUrl");
-    wroteCreation = trySet(storage, "storyCreationData", JSON.stringify(creation));
+    wroteCreation = trySet(storage, "storyCreationData", creationJson);
   }
 
+  // ③ 최후: visualAnchor dataURL (캐릭터 일관성 앵커 — 절대룰 #8, 끝까지 지킨다)
   if (
     !wroteCreation &&
+    creationJson != null &&
     (hasAnchorDataUrl(creation.visualAnchorBible) || hasAnchorDataUrl(creation.storyBible))
   ) {
     creation = {
@@ -121,10 +168,14 @@ export function writeStoryHandoff(
         : {}),
     };
     dropped.push("visualAnchorBible.selectedImageUrl(dataURL)");
-    wroteCreation = trySet(storage, "storyCreationData", JSON.stringify(creation));
+    creationJson = safeStringify(creation);
+    wroteCreation = creationJson != null && trySet(storage, "storyCreationData", creationJson);
   }
 
-  if (!wroteCreation) dropped.push("storyCreationData");
+  if (!wroteCreation) {
+    dropped.push("storyCreationData");
+    safeRemove(storage, "storyCreationData"); // 이전 스토리 stale 값 제거
+  }
 
   return { wroteBase, wroteCreation, dropped };
 }

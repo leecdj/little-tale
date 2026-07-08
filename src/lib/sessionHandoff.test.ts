@@ -5,6 +5,7 @@ import {
   stripVisualAnchorDataUrl,
   writeStoryHandoff,
 } from "./sessionHandoff.ts";
+import * as handoffExports from "./sessionHandoff.ts";
 
 // [세션 quota 수정] 제목 클릭 핸들러의 sessionStorage 쓰기가 QuotaExceededError로 throw하면
 // navigate가 실행되지 않아 미리보기 페이지 이동이 통째로 막힌다(2026-07-08 진단).
@@ -25,7 +26,9 @@ class FakeStorage {
   }
   setItem(key: string, value: string): void {
     const existing = this.map.get(key);
-    const next = this.used - (existing ? key.length + existing.length : 0) + key.length + value.length;
+    // 리뷰 수정: falsy 체크는 빈 문자열 값에서 해제 공간을 과소계상 — undefined 비교로
+    const freed = existing === undefined ? 0 : key.length + existing.length;
+    const next = this.used - freed + key.length + value.length;
     if (next > this.budget) throw new Error("QuotaExceededError");
     this.map.set(key, value);
   }
@@ -150,4 +153,55 @@ test("requestBase=null(레거시 flag OFF 경로): creation만 기록", () => {
   assert.equal(storage.has("storyGenRequestBase"), false);
   assert.equal(r.wroteCreation, true);
   assert.deepEqual(r.dropped, []);
+});
+
+// ── 리뷰 반영 회귀 테스트 (2026-07-08 code-review) ──────────────────────────
+
+test("리뷰: 쓰기 실패한 키는 removeItem — 이전 스토리 stale 값이 남지 않는다", () => {
+  // 이전 스토리 A의 값이 자리를 차지한 상태에서 스토리 B의 쓰기가 전부 실패하는 상황
+  const storage = new FakeStorage(250);
+  // budget 안에서 선점(과거 스토리 A 흔적)
+  storage.setItem("storyGenRequestBase", JSON.stringify({ finalTitle: "A책" }));
+  storage.setItem("storyCreationData", JSON.stringify({ messages: [{ text: "A" }] }));
+  const bigBase = { ...baseFixture, outline20: "B".repeat(3_000) };
+  const r = writeStoryHandoff(storage, bigBase, creationFixture());
+  assert.equal(r.wroteBase, false);
+  assert.equal(r.wroteCreation, false);
+  // stale A 값이 제거돼야 PreviewStory가 예전 책을 조용히 재생성하지 않는다
+  assert.equal(storage.has("storyGenRequestBase"), false);
+  assert.equal(storage.has("storyCreationData"), false);
+});
+
+test("리뷰: messages에 dataURL이 없으면 strip 라벨을 찍지 않는다(오진 로그 방지)", () => {
+  const storage = new FakeStorage(200);
+  const noDataUrlCreation = {
+    messages: [{ text: "안녕!", isAI: true }, { text: "URL만", isAI: true, previewImageUrl: HTTPS_URL }],
+    answers: [{ question: "q".repeat(300), answer: "a" }],
+  };
+  const r = writeStoryHandoff(storage, null, noDataUrlCreation);
+  assert.equal(r.wroteCreation, false);
+  assert.equal(
+    r.dropped.includes("storyCreationData.messages.previewImageUrl(dataURL)"),
+    false,
+  );
+  assert.ok(r.dropped.includes("storyCreationData"));
+});
+
+test("리뷰: 순환 참조 등 직렬화 실패에도 throw하지 않는다(never-throw 계약)", () => {
+  const storage = new FakeStorage(1_000_000);
+  const circular: Record<string, unknown> = { finalTitle: "루프" };
+  circular.self = circular;
+  const r = writeStoryHandoff(storage, circular, circular);
+  assert.equal(r.wroteBase, false);
+  assert.equal(r.wroteCreation, false);
+  assert.ok(r.dropped.includes("storyGenRequestBase"));
+  assert.ok(r.dropped.includes("storyCreationData"));
+});
+
+test("리뷰: hasDataUrlPreview — dataURL 존재 판별", () => {
+  const { hasDataUrlPreview } = handoffExports;
+  assert.equal(hasDataUrlPreview(messagesFixture), true);
+  assert.equal(hasDataUrlPreview([{ text: "x" }, { previewImageUrl: HTTPS_URL }]), false);
+  assert.equal(hasDataUrlPreview(null), false);
+  assert.equal(hasDataUrlPreview("not-array"), false);
 });
