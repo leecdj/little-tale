@@ -40,7 +40,7 @@
 ### 폴더 = 상태 표식 (v1)
 v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/`에 있으면 살아있는 결정, `history/`에 있으면 이력. 별도 표식 파일 없이 위치로 판단한다.
 
-> ⚠️ **legacy → archive:** 병합 완료된 발판(`docs/superpowers/specs·plans·research/`)은 `docs/superpowers/archive/`로 옮긴다(실제 이동은 Task 11에서 수행). 이동 후에는 **`specs/`·`plans/`·`research/`에 남아있는 파일 = 현재/진행 중인 것만**이고, `archive/`에 있으면 병합 완료된 이력이다 — 폴더 = 상태 표식이 그대로 유지된다. 이동 전까지는 기존 pre-OS 날짜 파일을 현행 명세로 오독하지 말 것 — 날짜·`git log`로 판단.
+> ⚠️ **legacy → archive:** 병합 완료된 발판은 `docs/superpowers/archive/{specs,plans,research}/`로 옮겼다(Task 11). **`specs/`·`plans/`·`research/`에 남아있는 파일 = 현재/진행 중인 것만**이고, `archive/`에 있으면 병합 완료된 이력이다 — 폴더 = 상태 표식이 그대로 유지된다.
 
 ---
 

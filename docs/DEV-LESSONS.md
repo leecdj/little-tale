@@ -65,7 +65,7 @@
 ### W10. 품질 정체+편차↑면 "프롬프트 추가" 멈추고 instruction-noise 의심 (2026-07-03)
 - **무슨 일**: book-gen 품질이 정체(3.7→4.2→4.3, 편차 큼)할 때 프롬프트에 계속 지시를 덧붙임(C2 구체스파인·C3a few-shot). 진짜 병목은 "긴 프롬프트를 gpt-4o가 ~50%만 따름 = instruction noise" → 프롬프트 추가가 오히려 편차↑. 또 In-loop judge(폴리시 도구)를 생성기 ~70점일 때 제안 = 순서 오류(judge는 생성기 *천장 위*로 못 올림).
 - **왜 문제**: 지시를 더할수록 LLM이 우선순위를 잃어 불안정. 폴리시 게이트(재생성)는 생성기가 이미 좋을(80-90) 때만 유효.
-- **룰**: 품질 정체+편차↑면 프롬프트 추가를 멈추고 **프롬프트 비대·instruction-noise를 의심 → 압축/핵심원칙화 먼저.** 폴리시 게이트는 생성기 안정 후. 품질 벤치마크는 임의(구름빵)가 아니라 **우리 research 자료**(`docs/superpowers/research/`) 기준.
+- **룰**: 품질 정체+편차↑면 프롬프트 추가를 멈추고 **프롬프트 비대·instruction-noise를 의심 → 압축/핵심원칙화 먼저.** 폴리시 게이트는 생성기 안정 후. 품질 벤치마크는 임의(구름빵)가 아니라 **우리 research 자료**(`docs/superpowers/archive/research/`) 기준.
 
 ### W11. 런타임 상태(flag ON/OFF·배포)는 약한 신호로 단정 말고 결정적 증거로 확증 (2026-07-03)
 - **무슨 일**: "STORY_GEN_V2가 ON"을 세션 내내 behavioral 추정(프로브 childUse 8/9)으로 단정. 근데 그건 **프로브 스크립트 자체 regex**라 flag 증거가 아니었다(독립 에이전트 지적). 결국 chat-summary 응답의 **v2 전용 필드(storySpine·childElements·pageRole) 유무**로 ON 확정. (`supabase functions logs`는 CLI v2.75엔 없는 명령 → 대시보드 또는 응답 필드로 확인.)
