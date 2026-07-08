@@ -17,6 +17,11 @@ test("subNameTokens: 호격 조사 + 일반 치환", () => {
   assert.equal(subNameTokens("{이름:호격}!", "하나", "별이"), "하나야!");
 });
 
+test("subNameTokens: {주인공:과와}/{이름:이가} — 받침 유무 판정", () => {
+  assert.equal(subNameTokens("{주인공:과와} {이름:이가}", "민준", "별이"), "별이와 민준이가");
+  assert.equal(subNameTokens("{주인공:과와} {이름:이가}", "민준", "호랑"), "호랑과 민준이가");
+});
+
 test("bookSummaryFor: 미저작 테마도 비어있지 않은 결정론 문장 (금지 토큰 없음)", () => {
   for (let seed = 0; seed < 4; seed++) for (const bi of [0, 1] as const) {
     const s = bookSummaryFor("adventure", seed, bi);

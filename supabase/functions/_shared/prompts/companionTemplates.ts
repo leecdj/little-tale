@@ -35,6 +35,8 @@ export type RenderedChoice = { display: string; value: string; id: string };
 export function subNameTokens(s: string, childName: string, heroName: string): string {
   return s.replace(/\{이름:호격\}/g, josa(childName, "아/야"))
     .replace(/\{주인공:이야\}/g, josa(heroName, "이야/야"))
+    .replace(/\{이름:이가\}/g, josa(childName, "이가/가"))
+    .replace(/\{주인공:과와\}/g, josa(heroName, "과/와"))
     .replace(/\{이름\}/g, childName)
     .replace(/\{주인공\}/g, heroName);
 }
