@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   checkKernelSize, checkKernelNoStatus, checkBacklogMergedBranches,
   checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
-  checkKernelDocRefs, isAuthoritativeDoc, runLint,
+  checkKernelDocRefs, checkDocPathRefs, isAuthoritativeDoc, runLint,
 } from "./docs_lint.ts";
 import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences, collectAdrs } from "./docs_lint.ts";
 
@@ -119,6 +119,18 @@ test("checkKernelDocRefs: 백틱/베어-상대 docs 포인터 실존 검사", ()
   const v = checkKernelDocRefs(kernel, paths);
   assert.equal(v.length, 1);
   assert.equal(v[0].includes("docs/GONE.md"), true);
+});
+
+test("checkDocPathRefs: 권위문서 docs/….md 경로참조 실존검사, 펜스 예시 제외", () => {
+  const docs = [
+    { path: "docs/history/SPRINT-LOG.md", content: "see `docs/superpowers/archive/plans/x.md` and docs/GONE.md" },
+    { path: "docs/BACKLOG.md", content: "```\nexample docs/IN-FENCE.md\n```" },
+  ];
+  const paths = new Set(["docs/superpowers/archive/plans/x.md"]);
+  const v = checkDocPathRefs(docs, paths);
+  assert.equal(v.some((x) => x.includes("docs/GONE.md")), true);   // 실제 없는 참조 잡힘
+  assert.equal(v.some((x) => x.includes("IN-FENCE")), false);      // 펜스 안 예시 제외
+  assert.equal(v.some((x) => x.includes("archive/plans/x.md")), false); // 실존 통과
 });
 
 test("runLint: 폐지문서 UI-AUDIT 경로참조 권위문서에 0건", () => {

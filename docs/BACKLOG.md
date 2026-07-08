@@ -53,11 +53,11 @@
 - [ ] **프롬프트 몰입도 최적화** — 메모리 `post-kakao-roadmap`.
 - [ ] **UI 전면 개편** (디자인 시스템 + 에이전트). **지금 폴리시 과투자 금지.**
 
-## 📚 docs 운영체계 v2 (진행 중)
+## 📚 docs 운영체계 v2 (완료)
 
-- [x] **Phase 1 — 커널 Orchestrator 재편 + docs-lint 게이트** (브랜치 `chore/docs-os-v2-kernel`). 커널 693→211줄(라우팅 테이블·계약·절대룰만, 코드복제표 삭제), `docs/PRODUCT.md` 신설, BACKLOG/WORKFLOW가 상태·절차 인수, `git checkout main` hang 모순 해소. `scripts/docs_lint.ts` = CI+pre-commit 게이트(커널 크기·상태문구·머지 stale·라우팅 링크 실존). 첫 실측이 stale 3건 적발. `[확인법]` `npm run docs-lint`. **머지 대기.**
-- [ ] **Phase 2 — 지형 재편** (예정, 별도 브랜치): UI-CONSISTENCY-AUDIT 폐지→BACKLOG 흡수 · DESIGN as-is 주석 제거 · ADR frontmatter 단일화+체인/인덱스 복구 · docs-lint에 ADR·폐지참조 체크 활성화 · superpowers 발판 archive 이동. 설계/계획: `docs/superpowers/plans/2026-07-08-docs-os-v2.md`.
-  - Phase 2 carry-over(minor): checkKernelNoStatus 프록시 한계(size 상한이 실 backstop) · 제품 요지 커널/PRODUCT 병존(가격은 PRODUCT 단일화 완료).
+- [x] **Phase 1 — 커널 Orchestrator 재편 + docs-lint 게이트** (브랜치 `chore/docs-os-v2-kernel`). 커널 693→211줄(라우팅 테이블·계약·절대룰만, 코드복제표 삭제), `docs/PRODUCT.md` 신설, BACKLOG/WORKFLOW가 상태·절차 인수, `git checkout main` hang 모순 해소. `scripts/docs_lint.ts` = CI+pre-commit 게이트(커널 크기·상태문구·머지 stale·라우팅 링크 실존). 첫 실측이 stale 3건 적발. `[확인법]` `npm run docs-lint`. **머지 완료(main, PR#93).**
+- [x] **Phase 2 — 지형 재편** (브랜치 `chore/docs-os-v2-terrain`). ADR frontmatter 단일화+체인/인덱스 복구 · docs-lint에 ADR 정합·폐지참조·권위스코프 체크 활성화 · UI-CONSISTENCY-AUDIT 폐지→BACKLOG 흡수 · DESIGN as-is 주석 제거 · superpowers 발판 84개 archive 이동. **완료(브랜치 `chore/docs-os-v2-terrain`, 머지 대기)**. 설계/계획: `docs/superpowers/plans/2026-07-08-docs-os-v2.md`.
+  - Phase 2 carry-over(minor): checkKernelNoStatus 프록시 한계(size 상한이 실 backstop) · 제품 요지 커널/PRODUCT 병존(가격은 PRODUCT 단일화 완료) · checkDeletedDocRefs 하드코딩/substring — 권위문서가 폐지된 `UI-CONSISTENCY-AUDIT` 문서명을 확장자까지 붙여 이력으로 언급하면 오탐 가능(현재 무결함, 확장자 미표기 산문 규약으로 완화) · checkAdrIntegrity가 status↔supersede 정합 미검(예: status:superseded인데 superseded-by 빈 값) — 현재 6 ADR 정상, 검사 설계 한계.
 
 ## 🧹 cleanup / Known Bugs (런칭 후)
 

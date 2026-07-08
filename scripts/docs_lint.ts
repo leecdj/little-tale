@@ -126,6 +126,27 @@ export function isAuthoritativeDoc(path: string): boolean {
   return !path.startsWith("docs/superpowers/");
 }
 
+// 권위 문서 산문/백틱 안의 docs/….md 경로참조 실존 검사(루트 기준). 마크다운 링크(./ ../)는 checkRelativeLinks 담당.
+// checkKernelDocRefs를 모든 권위 문서로 일반화 — 아카이브/이동 후 새 경로참조가 조용히 깨지지 않게. 펜스 코드블록 예시는 제외.
+export function checkDocPathRefs(
+  docs: { path: string; content: string }[], existingPaths: Set<string>,
+): string[] {
+  const out: string[] = [];
+  for (const d of docs) {
+    const seen = new Set<string>();
+    const RE = /docs\/[\w./-]+\.md/g;
+    const body = stripCodeFences(d.content);
+    let m: RegExpExecArray | null;
+    while ((m = RE.exec(body))) {
+      const p = m[0];
+      if (seen.has(p)) continue;
+      seen.add(p);
+      if (!existingPaths.has(p)) out.push(`${d.path} → 경로참조 대상 없음 ${p}`);
+    }
+  }
+  return out;
+}
+
 export function checkDeletedDocRefs(
   docs: { path: string; content: string }[], deletedNames: string[],
 ): string[] {
@@ -210,7 +231,8 @@ export function runLint(): string[] {
   violations.push(...checkKernelNoStatus(kernel));
   violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
   violations.push(...checkRelativeLinks(linkDocs, paths));
-  violations.push(...checkKernelDocRefs(stripCodeFences(kernel), paths)); // 펜스 코드블록 예시 경로 오탐 방지
+  violations.push(...checkDocPathRefs(
+    [...authoritative, { path: "CLAUDE.md", content: kernel }], paths)); // 권위문서+커널 전수 — 펜스 코드블록 예시 경로 오탐 방지
 
   const DELETED_DOCS = ["UI-CONSISTENCY-AUDIT.md"];
   violations.push(...checkDeletedDocRefs(
