@@ -39,6 +39,7 @@ import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeSto
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
+import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
@@ -664,7 +665,10 @@ const StoryStudio = () => {
     const anchorBible = visualAnchorBibleRef.current ?? storyBible;
     const previewBiblePayload = slimStoryBibleForPreviewApi(anchorBible);
     const referenceImageUrl = getPreviewReferenceImageUrl();
-    const referenceImageDataUrl = pickCharacterPortraitDataUrl(anchorBible, customCharacter);
+    const rawReferenceImageDataUrl = pickCharacterPortraitDataUrl(anchorBible, customCharacter);
+    const referenceImageDataUrl = rawReferenceImageDataUrl
+      ? await downscaleDataUrl(rawReferenceImageDataUrl)
+      : rawReferenceImageDataUrl;
     const characterForPreview =
       toEdgeCharacterPayload(character, customCharacter) ?? {
         name: character.name,
