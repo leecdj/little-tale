@@ -326,12 +326,17 @@ test("[북 연동] magic 북 필드 저작 완전성 + 루브릭", () => {
         assert.ok(!s.includes("—") && !s.includes("–"), `magic s${si}/${bi} 대시: ${s}`);
         for (const w of ["선택", "골라", "무서", "안도감"]) assert.ok(!s.includes(w), `magic s${si}/${bi} 금지어 ${w}`);
       }
-      // 요약: ≤3문장, 선택 종속 내용(조력자 label) 금지
-      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 3, `magic s${si}/${bi} 요약 3문장 초과`);
+      // [편집장 정정 2026-07-08] 요약 = 4문장 내외(간투 포함 최대 5 세그먼트), 선택 종속 내용(조력자 label) 금지
+      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 5, `magic s${si}/${bi} 요약 5세그먼트 초과`);
       for (const h of p.helpers) assert.ok(!summary.includes(h.label), `magic s${si}/${bi} 요약에 조력자 "${h.label}"`);
-      // 제목: 3개, 첫 어절 비중복, ≥1 무이름
+      // [북 세계 규칙] 책 = 주인공 단독 — 북 필드 전체에 아이 이름 토큰·챗 공 돌리기 금지
+      for (const s of [summary, ...titles, ep.bookIntro![bi], ep.bookEnding![bi]]) {
+        assert.ok(!s.includes("{이름"), `magic s${si}/${bi} 북 필드에 아이 이름 토큰: ${s}`);
+        assert.ok(!s.includes("네 덕분"), `magic s${si}/${bi} 북 필드에 챗 공 돌리기: ${s}`);
+      }
+      // 제목: 3개, 첫 어절 비중복, ≥1개는 주인공 슬롯 없음
       assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `magic s${si}/${bi} 제목 첫어절 중복`);
-      assert.ok(titles.some((t) => !t.includes("{이름}")), `magic s${si}/${bi} 무이름 제목 없음`);
+      assert.ok(titles.some((t) => !t.includes("{주인공")), `magic s${si}/${bi} 무슬롯 제목 없음`);
     }
   }
 });

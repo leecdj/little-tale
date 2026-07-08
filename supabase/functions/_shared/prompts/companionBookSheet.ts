@@ -29,8 +29,9 @@ export function buildCompanionBookSheet(theme: string): string {
   L.push("");
   L.push("## 편집 규칙");
   L.push("");
-  L.push("- **요약**(팝업 본문): 2-3문장. 상황+목표+책이 됐다는 설렘. 조력자·해결 소품 언급 금지 (선택마다 달라지는 내용은 책 본문 몫)");
-  L.push("- **제목**: 경로당 3개 — 첫 단어가 서로 달라야 함, 1개는 이름 없는 제목. 대시(—) 금지");
+  L.push("- **책 = 주인공(캐릭터) 혼자의 모험** — 아이는 내용에 등장하지 않고 표지의 작가명으로만 (편집장 정정 2026-07-08)");
+  L.push("- **요약**(팝업 본문): 4문장 — 사건 → 주인공 출발 → 위기 되짚기(위기는 시드 고정이라 허용) → 절정+그림책. 조력자·해결 방식 언급 금지 (선택마다 달라지는 내용은 책 본문 몫)");
+  L.push("- **제목**: 경로당 3개 — 첫 단어가 서로 달라야 함, 1개는 주인공 이름 없는 제목. 아이 이름 금지, 대시(—) 금지");
   L.push("- **아웃라인 표**: 아이에게 안 보이는 LLM 장면 지시서 — 문장이 예뻐야 하는 게 아니라 **무슨 일이 그 페이지에서 일어나는지**가 맞아야 함. 고치면 해당 페이지만 승격(beatOverrides)");
   L.push("- `(조립)` 표기가 붙은 칸은 챗 저작 문장의 재사용 — 원본을 고치면 챗에도 반영됨 (지목 시 AI가 승격/원본 중 판단해 제안)");
   L.push("- 조사·문법·코드 반영은 전부 AI 몫");
@@ -42,7 +43,7 @@ export function buildCompanionBookSheet(theme: string): string {
       const ep = episodeFor(theme, sd);
       const allAnswers = playAnswers(theme, sd, pick);
       const book = buildAuthoredBookOutputs({ theme, variationSeed: sd, allAnswers, childName: "민준", heroName: "별이" });
-      L.push(`## 경로 시드${sd} · ${label} (아이=민준 · 주인공=별이 렌더)`);
+      L.push(`## 경로 시드${sd} · ${label} (주인공=별이 렌더 — 아이는 책에 등장하지 않음, 표지 작가명만)`);
       L.push("");
       L.push(`### 요약 (팝업) ${ep?.summaries ? "" : "(폴백 — 미저작)"}`);
       L.push("");

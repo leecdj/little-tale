@@ -22,6 +22,11 @@ test("subNameTokens: {주인공:과와}/{이름:이가} — 받침 유무 판정
   assert.equal(subNameTokens("{주인공:과와} {이름:이가}", "민준", "호랑"), "호랑과 민준이가");
 });
 
+test("subNameTokens: {주인공:이가}/{주인공:이는} — 주인공 주격·주제격 (받침 접미 '이')", () => {
+  assert.equal(subNameTokens("{주인공:이가} 웃는다. {주인공:이는} 달린다.", "민준", "별이"), "별이가 웃는다. 별이는 달린다.");
+  assert.equal(subNameTokens("{주인공:이가} 웃는다. {주인공:이는} 달린다.", "민준", "호랑"), "호랑이가 웃는다. 호랑이는 달린다.");
+});
+
 test("bookSummaryFor: 미저작 테마도 비어있지 않은 결정론 문장 (금지 토큰 없음)", () => {
   for (let seed = 0; seed < 4; seed++) for (const bi of [0, 1] as const) {
     const s = bookSummaryFor("adventure", seed, bi);
@@ -31,13 +36,15 @@ test("bookSummaryFor: 미저작 테마도 비어있지 않은 결정론 문장 (
   }
 });
 
-test("bookTitlesFor: 3개, 첫 어절 비중복, ≥1개는 이름 토큰 없음", () => {
+test("bookTitlesFor: 3개, 첫 어절 비중복, 아이 이름 토큰 0 + ≥1개는 주인공 슬롯 없음", () => {
   for (const theme of ["adventure", "magic"]) for (let seed = 0; seed < 4; seed++) for (const bi of [0, 1] as const) {
     const ts = bookTitlesFor(theme, seed, bi);
     assert.equal(ts.length, 3);
     const firsts = ts.map((t) => t.split(/\s+/)[0]);
     assert.equal(new Set(firsts).size, 3, `${theme}/s${seed}/${bi} 제목 첫 어절 중복: ${firsts}`);
-    assert.ok(ts.some((t) => !t.includes("{이름}")), `${theme}/s${seed}/${bi} 무이름 제목 없음`);
+    // [북 세계 규칙] 책 제목에 아이 이름 금지 — 주인공 슬롯만 허용
+    for (const t of ts) assert.ok(!t.includes("{이름"), `${theme}/s${seed}/${bi} 제목에 아이 이름 토큰: ${t}`);
+    assert.ok(ts.some((t) => !t.includes("{주인공")), `${theme}/s${seed}/${bi} 무슬롯 제목 없음`);
   }
 });
 
@@ -100,11 +107,24 @@ test("buildAuthoredBookOutputs: josa-safe fallback beats — batchim hero/helper
     heroName: "호랑", // batchim 이름
   });
   const beatsStr = (book.outline20 as Array<{ beat: string }>).map((r) => r.beat).join(" ");
-  // p1: "호랑와" is wrong, "호랑과" is correct
-  assert.ok(beatsStr.includes("호랑과"), "p1 beat에 batchim hero명(호랑) + 과 조사 필요");
-  assert.ok(!beatsStr.includes("호랑와"), "p1 beat에 호랑와 (incorrect) 미포함");
+  // p1 폴백 주어: "호랑이가"(접미 '이' 포함)가 맞고 "호랑가"/"호랑와"는 비문
+  assert.ok(beatsStr.includes("호랑이가"), "p1 beat에 batchim hero명(호랑) + 이가 조사 필요");
+  assert.ok(!beatsStr.includes("호랑가") && !beatsStr.includes("호랑와"), "batchim hero 비문 조사 미포함");
   // p7: 재구성으로 ")와 " 패턴 제거
   assert.ok(!beatsStr.includes(")와 "), "p7 restructure: )와 패턴 제거됨");
+});
+
+test("[북 세계 규칙] 아이는 책에 등장하지 않는다 — childName 유출 0 + 챗 장치 유입 0 (48경로)", () => {
+  const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    const allAnswers = playAnswers(theme, seed, pick);
+    const book = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers, childName: "민준", heroName: "별이" });
+    const dump = JSON.stringify(book);
+    assert.ok(!dump.includes("민준"), `${theme}/s${seed}/${pick}: 아이 이름이 책 산출물에 유출`);
+    assert.ok(!dump.includes("네 덕분"), `${theme}/s${seed}/${pick}: 챗 공 돌리기("네 덕분") 유입`);
+    const beats = (book.outline20 as Array<{ beat: string }>).map((r) => r.beat).join(" ");
+    assert.ok(!beats.includes("우리가") && !beats.includes("우리는"), `${theme}/s${seed}/${pick}: 챗 "우리" 주어 잔존`);
+  }
 });
 
 test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것과 동일 (48경로)", () => {
