@@ -199,7 +199,7 @@ const TextPage = forwardRef<HTMLDivElement, {
 });
 TextPage.displayName = "TextPage";
 
-/** 모바일 — 위 그림(고정) + 아래 글(영역만 스크롤, 글자 크기 고정) */
+/** 모바일 — 위 1:1 그림(고정 높이) + 아래 글(영역만 스크롤, 글자 크기 고정) */
 const SpreadPage = forwardRef<HTMLDivElement, {
   page: {
     number: number;
@@ -207,20 +207,54 @@ const SpreadPage = forwardRef<HTMLDivElement, {
     imageUrl?: string;
     isGeneratingImage?: boolean;
   };
+  imageSide: number;
   isImageLocked?: boolean;
   isTextLocked?: boolean;
   isReadAloudHighlight?: boolean;
   childName?: string;
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, childName, onPayClick, onRetry }, ref) => {
+}>(({ page, imageSide, isImageLocked, isTextLocked, isReadAloudHighlight, childName, onPayClick, onRetry }, ref) => {
   const firstChar = page.content.trim().charAt(0) || "";
   const restContent = page.content.trim().slice(firstChar.length);
+
+  if (isTextLocked) {
+    return (
+      <div ref={ref} className="book-page h-full">
+        <div className={`${PAGE_SHELL} flex flex-col h-full`}>
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-5 py-4 text-center">
+            <h3 className="text-base font-semibold text-ink break-keep leading-snug">
+              {childName || "우리 아이"}의 이야기, 끝까지 읽어줄까요?
+            </h3>
+            <p className="text-xs text-muted-foreground break-keep leading-relaxed max-w-sm">
+              지금 {FREE_PREVIEW_PAGES}장을 미리 읽었어요. 나머지 {STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES}장을 열면 그림과 읽어주기까지 모두 완성돼요.
+            </p>
+            <Button
+              variant="hero"
+              className="w-full max-w-xs h-11 rounded-full touch-target-lg text-sm"
+              onClick={onPayClick}
+            >
+              끝까지 읽어주기 · {PRICE_LABEL}
+            </Button>
+            <p className="text-[10px] font-semibold text-muted-foreground">한 번 결제로 평생 소장</p>
+          </div>
+          <div className="flex-shrink-0 text-center pb-2 pt-0.5">
+            <span className="text-[10px] text-muted-foreground/55 tracking-wide">
+              {page.number} / {STORYBOOK_PAGE_COUNT}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={ref} className="book-page h-full">
       <div className={`${PAGE_SHELL} flex flex-col h-full`}>
-        <div className="w-full aspect-square shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
+        <div
+          className="w-full shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12"
+          style={{ height: imageSide }}
+        >
           {isImageLocked ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground/70 px-4 text-center">
               <div className="w-12 h-12 rounded-full bg-white/80 shadow-md grid place-items-center">
@@ -255,34 +289,15 @@ const SpreadPage = forwardRef<HTMLDivElement, {
         </div>
         <div className="flex-1 min-h-0 flex flex-col border-t border-black/[0.06]">
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3">
-            {isTextLocked ? (
-              <div className="flex flex-col items-center gap-3 text-center max-w-sm mx-auto py-2">
-                <h3 className="text-base font-semibold text-ink break-keep leading-snug">
-                  {childName || "우리 아이"}의 이야기, 끝까지 읽어줄까요?
-                </h3>
-                <p className="text-xs text-muted-foreground break-keep leading-relaxed">
-                  지금 {FREE_PREVIEW_PAGES}장을 미리 읽었어요. 나머지 {STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES}장을 열면 그림과 읽어주기까지 모두 완성돼요.
-                </p>
-                <Button
-                  variant="hero"
-                  className="w-full h-11 rounded-full touch-target-lg text-sm"
-                  onClick={onPayClick}
-                >
-                  끝까지 읽어주기 · {PRICE_LABEL}
-                </Button>
-                <p className="text-[10px] font-semibold text-muted-foreground">한 번 결제로 평생 소장</p>
-              </div>
-            ) : (
-              <p
-                className={cn(
-                  "text-[18px] leading-[1.8] text-foreground/90 text-center break-keep transition-colors duration-300",
-                  isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
-                )}
-              >
-                {firstChar && <span className="drop-cap">{firstChar}</span>}
-                {restContent}
-              </p>
-            )}
+            <p
+              className={cn(
+                "text-[18px] leading-[1.8] text-foreground/90 text-center break-keep transition-colors duration-300",
+                isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
+              )}
+            >
+              {firstChar && <span className="drop-cap">{firstChar}</span>}
+              {restContent}
+            </p>
           </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">
@@ -1146,15 +1161,16 @@ const PreviewStory = () => {
 
   /** 펼침 너비 95vw·최대 1200px. 모바일은 spread(그림+글) 높이 산출 */
   const [flipDims, setFlipDims] = useState(() => {
-    if (typeof window === "undefined") return { pageW: 400, pageH: 400 };
+    if (typeof window === "undefined") return { pageW: 400, pageH: 400, imageSide: 400 };
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const mobile = vw < 768;
     if (mobile) {
-      const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh);
-      return { pageW: spreadW, pageH: spreadH };
+      const { spreadW, spreadH, imageSide } = computeMobileSpreadDims(vw, vh);
+      return { pageW: spreadW, pageH: spreadH, imageSide };
     }
-    return computeSquareFlipDims(vw, vh, false);
+    const sq = computeSquareFlipDims(vw, vh, false);
+    return { pageW: sq.pageW, pageH: sq.pageH, imageSide: sq.pageW };
   });
 
   useEffect(() => {
@@ -1162,10 +1178,11 @@ const PreviewStory = () => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       if (isMobile) {
-        const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh);
-        setFlipDims({ pageW: spreadW, pageH: spreadH });
+        const { spreadW, spreadH, imageSide } = computeMobileSpreadDims(vw, vh);
+        setFlipDims({ pageW: spreadW, pageH: spreadH, imageSide });
       } else {
-        setFlipDims(computeSquareFlipDims(vw, vh, false));
+        const sq = computeSquareFlipDims(vw, vh, false);
+        setFlipDims({ pageW: sq.pageW, pageH: sq.pageH, imageSide: sq.pageW });
       }
     };
     measure();
@@ -1237,7 +1254,7 @@ const PreviewStory = () => {
           className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-primary/6 to-transparent"
           aria-hidden
         />
-        <div className="relative px-[2.5vw] sm:px-4 py-6 sm:py-10">
+        <div className="relative px-[2.5vw] sm:px-4 py-3 sm:py-10">
           <div className="flex flex-col items-center w-full">
             <div
               className="relative mx-auto"
@@ -1290,11 +1307,11 @@ const PreviewStory = () => {
                   startZIndex={0}
                   autoSize={false}
                   maxShadowOpacity={0.45}
-                  useMouseEvents={true}
+                  useMouseEvents={!isMobile}
                   swipeDistance={28}
                   clickEventForward={true}
-                  showPageCorners={true}
-                  disableFlipByClick={false}
+                  showPageCorners={!isMobile}
+                  disableFlipByClick={isMobile}
                 >
                   {/* Cover */}
                   <CoverPage title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />
@@ -1305,6 +1322,7 @@ const PreviewStory = () => {
                         <SpreadPage
                           key={`spread-${page.number}`}
                           page={page}
+                          imageSide={flipDims.imageSide}
                           isImageLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
                           isTextLocked={
                             isPreviewAsyncFlowEnabled() &&
@@ -1341,6 +1359,20 @@ const PreviewStory = () => {
               )}
               </div>
             </div>
+
+            {/* 모바일: 책 바로 아래 ~1cm 간격으로 새 이야기 CTA만 */}
+            {isMobile && storyPages.length > 0 && (
+              <div className="w-full max-w-lg mx-auto mt-[1cm] flex justify-center">
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate("/")}
+                  className="text-muted-foreground hover:text-foreground rounded-full h-10 px-4 text-sm"
+                >
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  새 이야기 만들기
+                </Button>
+              </div>
+            )}
 
             {/* 삽화 완성 리본 + 읽기 컨트롤 클러스터 */}
             {storyPages.length > 0 && (
@@ -1544,17 +1576,11 @@ const PreviewStory = () => {
               </div>
             )}
 
-            {isMobile && storyPages.length > 0 && <div className="h-[7.5rem]" aria-hidden />}
-
-            {/* Mobile hint */}
-            {isMobile && (
-              <p className="text-xs text-muted-foreground/50 mt-2 animate-fade-in">
-                👆 좌우로 스와이프해서 넘겨보세요
-              </p>
-            )}
+            {isMobile && storyPages.length > 0 && <div className="h-[4.75rem]" aria-hidden />}
           </div>
 
-          {/* Completion Section — CTA는 여기 (BackCover는 시각만) */}
+          {/* Completion Section — 데스크탑 전용 (모바일은 책 아래 CTA만) */}
+          {!isMobile && (
           <div className="mt-10 space-y-5">
             {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
@@ -1619,6 +1645,7 @@ const PreviewStory = () => {
               </Button>
             </div>
           </div>
+          )}
         </div>
       </main>
 
@@ -1650,7 +1677,10 @@ const PreviewStory = () => {
 
       {/* Inline Payment Dialog (Model C — mock, Toss는 Phase 3D) */}
       <Dialog open={showPayModal} onOpenChange={(o) => { if (!isPaying) setShowPayModal(o); }}>
-        <DialogContent className="sm:max-w-[360px]">
+        <DialogContent
+          className="sm:max-w-[360px]"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           <DialogHeader>
             <DialogTitle>전체 동화책 받기</DialogTitle>
             <DialogDescription>

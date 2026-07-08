@@ -12,7 +12,7 @@ interface TopNavProps {
 
 export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
   const navigate = useNavigate();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, loading } = useAuth();
 
   const handleSignOut = async () => {
     await signOut();
@@ -39,16 +39,10 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
 
           {/* 우측: 계정(보조) + 메인 CTA */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {isLoggedIn ? (
+            {loading ? (
+              <div className="h-9 w-[7.5rem] sm:w-[10.5rem]" aria-hidden />
+            ) : isLoggedIn ? (
               <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => navigate('/my-library')}
-                  className="h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
-                >
-                  내 책장
-                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -57,25 +51,36 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 >
                   로그아웃
                 </Button>
+                {!hideNavButtons && (
+                  <Button
+                    size="sm"
+                    onClick={() => navigate('/my-library')}
+                    className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                  >
+                    <span className="text-sm font-semibold">내 책장</span>
+                  </Button>
+                )}
               </>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate('/login')}
-                className="h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
-              >
-                로그인
-              </Button>
-            )}
-            {!hideNavButtons && (
-              <Button
-                size="sm"
-                onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
-                className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-              >
-                <span className="text-sm font-semibold">동화책 만들기</span>
-              </Button>
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigate('/login')}
+                  className="h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
+                >
+                  로그인
+                </Button>
+                {!hideNavButtons && (
+                  <Button
+                    size="sm"
+                    onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
+                    className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                  >
+                    <span className="text-sm font-semibold">동화책 만들기</span>
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </div>

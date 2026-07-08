@@ -12,12 +12,14 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
+    // getSession = local storage (즉시). getUser = 서버 검증(느림) → TopNav 로그인 깜빡임 원인.
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setLoading(false);
       if (session?.user && !session.user.is_anonymous) {
         void ensureChildProfileForCurrentUser();
       }
