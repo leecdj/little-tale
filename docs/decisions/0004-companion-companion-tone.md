@@ -1,6 +1,14 @@
+---
+adr: 0004
+status: accepted
+date: 2026-07-05
+topic: dialogue
+supersedes:
+superseded-by:
+---
+
 # ADR-0004: companion 관계 모델 — 감독-주인공 → 동료(단짝) 대등
 
-- **상태**: accepted (2026-07-05)
 - **관련**: ADR-0002 (선택-기반 Pixar), 커밋 C 스펙 § static base
 
 ## 맥락
