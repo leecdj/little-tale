@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPortraitToStorage } from "@/lib/uploadPortrait";
-import type { Character } from "@/lib/bookTypes";
+import type { Character, PortraitAppearance } from "@/lib/bookTypes";
+import { parsePortraitResponse } from "@/lib/portraitResponse";
 export { pickRandomStyleIdx } from "@/lib/portraitStyle";
 
 async function buildHeaders(): Promise<Record<string, string>> {
@@ -22,24 +23,22 @@ function toCharacterPayload(c: Character) {
   };
 }
 
-/** 초상 1장 생성 → 업로드 → public URL. 실패 시 throw. */
+/** 초상 1장 생성 → 업로드 → public URL(+ Vision 외모 JSON). 실패 시 throw. */
 export async function generatePortrait(
   character: Character, characterUuid: string, styleIdx: number,
-): Promise<string> {
+): Promise<{ url: string; appearance?: PortraitAppearance }> {
   const headers = await buildHeaders();
   const { data, error } = await supabase.functions.invoke("generate-character-images", {
     headers,
     body: { variantIndex: styleIdx, character: toCharacterPayload(character) },
   });
   if (error) throw error;
-  const imageDataUrl: string | undefined =
-    (data?.image && typeof data.image === "string" ? data.image : undefined) ||
-    (Array.isArray(data?.images) ? data.images[styleIdx] : undefined);
+  const { imageDataUrl, appearance } = parsePortraitResponse(data, styleIdx);
   if (!imageDataUrl) throw new Error("Invalid response format");
   const { data: sessionData } = await supabase.auth.getSession();
   const userId = sessionData.session?.user?.id;
   if (!userId) throw new Error("세션 오류 — 페이지를 새로 고침해주세요");
   const uploadResult = await uploadPortraitToStorage(imageDataUrl, userId, characterUuid, styleIdx);
   if (!uploadResult.ok) throw new Error("Storage upload failed");
-  return uploadResult.publicUrl;
+  return { url: uploadResult.publicUrl, appearance };
 }

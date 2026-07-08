@@ -29,7 +29,7 @@ import { useState, useEffect, useRef } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
-import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, createStoryBible } from "@/lib/bookTypes";
+import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
@@ -333,14 +333,25 @@ const StoryStudio = () => {
   const portraitStyleIdxRef = useRef<number>(0);
   const portraitPromiseRef = useRef<Promise<string> | null>(null);
 
-  /** 초상 URL을 시각앵커·캐릭터에 전파(P0 일관성). */
-  const patchPortraitUrl = React.useCallback((url: string) => {
-    const vb = visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null;
-    if (vb?.visualAnchor) vb.visualAnchor.selectedImageUrl = url;
+  /** 초상 URL(+Vision 외모 JSON)을 시각앵커·캐릭터에 전파(P0 일관성. 텍스트 LOCK 관통 — appearance는 있을 때만 병합). */
+  const patchPortraitUrl = React.useCallback((url: string, appearance?: PortraitAppearance) => {
+    const vb = visualAnchorBibleRef.current as
+      { visualAnchor?: { selectedImageUrl?: string; appearance?: PortraitAppearance } } | null;
+    if (vb?.visualAnchor) {
+      vb.visualAnchor.selectedImageUrl = url;
+      if (appearance) vb.visualAnchor.appearance = appearance;
+    }
     setStoryBible((prev) => {
       const base = prev ?? (visualAnchorBibleRef.current as BookStoryBible | null);
       if (!base?.visualAnchor) return prev;
-      return { ...base, visualAnchor: { ...base.visualAnchor, selectedImageUrl: url } };
+      return {
+        ...base,
+        visualAnchor: {
+          ...base.visualAnchor,
+          selectedImageUrl: url,
+          ...(appearance ? { appearance } : {}),
+        },
+      };
     });
     if (customCharacter) customCharacter.avatarImageUrl = url; // 미리보기 참조 폴백 경로
   }, [customCharacter]);
@@ -378,7 +389,7 @@ const StoryStudio = () => {
     }
 
     portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
-      .then((url) => { patchPortraitUrl(url); return url; })
+      .then(({ url, appearance }) => { patchPortraitUrl(url, appearance); return url; })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCharacter]);
@@ -648,8 +659,8 @@ const StoryStudio = () => {
     }
     // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
     const styleIdx = portraitStyleIdxRef.current;
-    const url = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
-    patchPortraitUrl(url);
+    const { url, appearance } = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
+    patchPortraitUrl(url, appearance);
   }, [customCharacter, patchPortraitUrl]);
 
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
