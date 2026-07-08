@@ -313,30 +313,34 @@ const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship", "growth",
 
 // ── [북 연동 2026-07-08] magic 북 필드(요약·제목·도입·결말) 저작 완전성 + 루브릭 가드 ──
 
-test("[북 연동] magic 북 필드 저작 완전성 + 루브릭", () => {
-  const p = paletteV2For("magic");
+// 북 콘텐츠 저작 완료 테마 — 저작 라운드마다 추가 (미기재 테마는 조립 폴백으로 동작)
+const BOOK_AUTHORED_THEMES = ["magic", "adventure"];
+
+for (const bookTheme of BOOK_AUTHORED_THEMES)
+test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => {
+  const p = paletteV2For(bookTheme);
   assert.ok(p.episodes?.length === 4);
   for (const [si, ep] of p.episodes!.entries()) {
-    assert.ok(ep.summaries && ep.titles && ep.bookIntro && ep.bookEnding, `magic s${si} 북 필드 누락`);
+    assert.ok(ep.summaries && ep.titles && ep.bookIntro && ep.bookEnding, `${bookTheme} s${si} 북 필드 누락`);
     for (const bi of [0, 1] as const) {
       const summary = ep.summaries![bi];
       const titles = ep.titles![bi];
       // K1: 아이 노출 문장에 대시 금지 / 금지어 0
       for (const s of [summary, ...titles]) {
-        assert.ok(!s.includes("—") && !s.includes("–"), `magic s${si}/${bi} 대시: ${s}`);
-        for (const w of ["선택", "골라", "무서", "안도감"]) assert.ok(!s.includes(w), `magic s${si}/${bi} 금지어 ${w}`);
+        assert.ok(!s.includes("—") && !s.includes("–"), `${bookTheme} s${si}/${bi} 대시: ${s}`);
+        for (const w of ["선택", "골라", "무서", "안도감"]) assert.ok(!s.includes(w), `${bookTheme} s${si}/${bi} 금지어 ${w}`);
       }
       // [편집장 정정 2026-07-08] 요약 = 4문장 내외(간투 포함 최대 5 세그먼트), 선택 종속 내용(조력자 label) 금지
-      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 5, `magic s${si}/${bi} 요약 5세그먼트 초과`);
-      for (const h of p.helpers) assert.ok(!summary.includes(h.label), `magic s${si}/${bi} 요약에 조력자 "${h.label}"`);
+      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 5, `${bookTheme} s${si}/${bi} 요약 5세그먼트 초과`);
+      for (const h of p.helpers) assert.ok(!summary.includes(h.label), `${bookTheme} s${si}/${bi} 요약에 조력자 "${h.label}"`);
       // [북 세계 규칙] 책 = 주인공 단독 — 북 필드 전체에 아이 이름 토큰·챗 공 돌리기 금지
       for (const s of [summary, ...titles, ep.bookIntro![bi], ep.bookEnding![bi]]) {
-        assert.ok(!s.includes("{이름"), `magic s${si}/${bi} 북 필드에 아이 이름 토큰: ${s}`);
-        assert.ok(!s.includes("네 덕분"), `magic s${si}/${bi} 북 필드에 챗 공 돌리기: ${s}`);
+        assert.ok(!s.includes("{이름"), `${bookTheme} s${si}/${bi} 북 필드에 아이 이름 토큰: ${s}`);
+        assert.ok(!s.includes("네 덕분"), `${bookTheme} s${si}/${bi} 북 필드에 챗 공 돌리기: ${s}`);
       }
       // 제목: 3개, 첫 어절 비중복, ≥1개는 주인공 슬롯 없음
-      assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `magic s${si}/${bi} 제목 첫어절 중복`);
-      assert.ok(titles.some((t) => !t.includes("{주인공")), `magic s${si}/${bi} 무슬롯 제목 없음`);
+      assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `${bookTheme} s${si}/${bi} 제목 첫어절 중복`);
+      assert.ok(titles.some((t) => !t.includes("{주인공")), `${bookTheme} s${si}/${bi} 무슬롯 제목 없음`);
     }
   }
 });
