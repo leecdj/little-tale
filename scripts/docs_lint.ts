@@ -6,6 +6,7 @@ export function checkKernelSize(content: string, max = 300): string[] {
 
 // 상태(drift) 신호만 잡는다. 날짜 단독은 증거 인용이라 허용(절대룰/DoD가 사고 날짜 인용).
 // 인용된 예시 토큰(백틱·따옴표 안)은 금지어를 "명명"하는 것이라 제외 — 유지 룰이 자기 금지어를 예시로 들 수 있게.
+// 주의: 이 패턴은 알려진 상태 문구만 잡는다(프록시). 새 표현("배포 대기" 등)은 놓칠 수 있고, 재비대의 실질 backstop은 ≤300줄 크기 상한(checkKernelSize)이다.
 const STATUS_PATTERNS = [/미머지/, /진행 중/, /브랜치 (feat|fix|chore|refactor|docs)\//];
 function stripQuoted(line: string): string {
   return line.replace(/`[^`]*`/g, "").replace(/"[^"]*"/g, "").replace(/'[^']*'/g, "");
@@ -103,6 +104,22 @@ export function checkAdrIntegrity(
   return out;
 }
 
+// 커널의 라우팅 포인터(백틱 `docs/x.md` 스팬 + 마크다운 링크)는 항상 로드되는 핵심 —
+// Phase 2가 문서를 옮길 때 끊긴 포인터를 조용히 통과시키지 않도록 전수 검사. 커널은 repo 루트 기준.
+export function checkKernelDocRefs(kernel: string, existingPaths: Set<string>): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const RE = /docs\/[\w./-]+\.md/g;
+  let m: RegExpExecArray | null;
+  while ((m = RE.exec(kernel))) {
+    const p = m[0];
+    if (seen.has(p)) continue;
+    seen.add(p);
+    if (!existingPaths.has(p)) out.push(`CLAUDE.md → 라우팅/링크 대상 없음 ${p}`);
+  }
+  return out;
+}
+
 export function checkDeletedDocRefs(
   docs: { path: string; content: string }[], deletedNames: string[],
 ): string[] {
@@ -132,14 +149,27 @@ export function collectDocs(root: string): { path: string; content: string }[] {
   return out;
 }
 
+function resolveMainRef(): string | null {
+  for (const ref of ["main", "origin/main"]) {
+    try {
+      execSync(`git rev-parse --verify --quiet ${ref}`, { stdio: ["ignore", "pipe", "ignore"] });
+      return ref;
+    } catch { /* try next */ }
+  }
+  return null;
+}
+
+// 브랜치-머지 체크는 로컬 피처 브랜치가 존재하는 환경(로컬/pre-commit)에서 실효 —
+// CI PR(detached HEAD)엔 로컬 피처 브랜치가 없어 사실상 no-op. 그래서 pre-commit에서도 돌린다(.husky/pre-commit).
 function mergedBranches(): string[] {
+  const ref = resolveMainRef();
+  if (!ref) return [];
   try {
-    return execSync("git branch --merged main", { encoding: "utf8" })
+    return execSync(`git branch --merged ${ref}`, { encoding: "utf8" })
       .split("\n").map((l) => l.replace(/^[*+ ]+/, "").trim())
-      // "main"은 자기 자신에 항상 머지됨으로 나열됨 — 브랜치 상태 클레임 대상이 아니므로 후보에서 제외.
       .filter((b) => b && b !== "main");
   } catch {
-    return []; // git 정보 없으면 이 체크는 스킵(false negative 허용, false positive만 차단)
+    return [];
   }
 }
 
@@ -167,6 +197,7 @@ export function runLint(): string[] {
   violations.push(...checkKernelNoStatus(kernel));
   violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
   violations.push(...checkRelativeLinks(linkDocs, paths));
+  violations.push(...checkKernelDocRefs(kernel, paths));
   return violations;
 }
 

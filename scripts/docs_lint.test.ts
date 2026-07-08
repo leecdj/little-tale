@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   checkKernelSize, checkKernelNoStatus, checkBacklogMergedBranches,
   checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
+  checkKernelDocRefs,
 } from "./docs_lint.ts";
 import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences } from "./docs_lint.ts";
 
@@ -103,4 +104,12 @@ test("checkBacklogMergedBranches: 'main'이 후보에서 빠지면 'main 머지 
   // mergedBranches()가 main을 제외하므로, 실제 게이트엔 main이 후보로 안 들어온다.
   const line = "- 이 작업은 아직 main 머지 전 단계다.";
   assert.equal(checkBacklogMergedBranches(line, ["feat/x"]).length, 0);
+});
+
+test("checkKernelDocRefs: 백틱/베어-상대 docs 포인터 실존 검사", () => {
+  const kernel = "see `docs/BACKLOG.md` and [x](docs/WORKFLOW.md) and `docs/GONE.md`";
+  const paths = new Set(["docs/BACKLOG.md", "docs/WORKFLOW.md"]);
+  const v = checkKernelDocRefs(kernel, paths);
+  assert.equal(v.length, 1);
+  assert.equal(v[0].includes("docs/GONE.md"), true);
 });

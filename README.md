@@ -24,6 +24,7 @@ npm run typecheck  # 타입 게이트 (CI와 동일 = tsconfig.app.json)
 - [docs/PRINCIPLES.md](./docs/PRINCIPLES.md) — 개발 철학
 - [docs/WORKFLOW.md](./docs/WORKFLOW.md) — 작업 방식 · 배포 runbook
 - [docs/BACKLOG.md](./docs/BACKLOG.md) — 현행 상태 · 남은 일
+- [docs/PRODUCT.md](./docs/PRODUCT.md) — 제품 정의 · 타겟 · 가격 · 사업 (안정 컨텍스트)
 - [docs/DESIGN.md](./docs/DESIGN.md) — UI 규격
 - [docs/DEV-LESSONS.md](./docs/DEV-LESSONS.md) — 개발 교훈
 - [docs/decisions/](./docs/decisions/) — 결정 기록 (ADR)
