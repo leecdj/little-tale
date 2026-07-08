@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
+import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
 import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
@@ -584,25 +585,7 @@ const StoryStudio = () => {
     if (!bible || typeof bible !== "object") return undefined;
     const b = bible as Record<string, unknown>;
     const va = b.visualAnchor as Record<string, unknown> | undefined;
-    let selectedImageUrl: string | undefined;
-    if (va && typeof va.selectedImageUrl === "string") {
-      const u = va.selectedImageUrl.trim();
-      if (u.startsWith("data:")) selectedImageUrl = undefined;
-      else if (u.length > 2000) selectedImageUrl = u.slice(0, 2000);
-      else if (u.length > 0) selectedImageUrl = u;
-    }
-    const slimVa =
-      va && typeof va === "object"
-        ? {
-            description:
-              typeof va.description === "string" ? va.description.slice(0, 2000) : undefined,
-            signatureFeatures: Array.isArray(va.signatureFeatures)
-              ? va.signatureFeatures.slice(0, 15).map((x) => String(x).slice(0, 200))
-              : undefined,
-            artStyle: typeof va.artStyle === "string" ? va.artStyle.slice(0, 800) : undefined,
-            selectedImageUrl,
-          }
-        : undefined;
+    const slimVa = slimVisualAnchorForApi(va);
     return {
       characterName: typeof b.characterName === "string" ? b.characterName.slice(0, 120) : undefined,
       characterType: typeof b.characterType === "string" ? b.characterType.slice(0, 120) : undefined,
