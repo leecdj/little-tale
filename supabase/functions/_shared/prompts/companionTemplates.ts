@@ -178,7 +178,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
       say.push(farewellSignalFor(theme));
       say.push(ep ? ep.farewells[bi] : farewellLineFor(theme, gi));
-      questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
+      questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
     }

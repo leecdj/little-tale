@@ -500,7 +500,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      farewellQuestion: "벌써 돌아갈 시간이라니! 아쉽다, 마지막으로 우리 뭘 할까?",
+      farewellQuestion: "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
     },
     farewellSignal: "어느새 해님이 산 너머로 쏙 숨으려고 해. 하늘이 주황빛으로 물들었어… 집에 갈 시간인가 봐.",
     transitions: {
@@ -791,7 +791,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 손을 대니까 철컥! 커다란 문이 스르르 열렸어!",
     ],
     frames: {
-      farewellQuestion: "벌써 갈 시간이라니, 너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
+      farewellQuestion: "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
     },
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
     farewellByGoal: [
@@ -1143,7 +1143,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      farewellQuestion: "벌써 헤어질 시간이야? 아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
+      farewellQuestion: "아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
     },
     farewellSignal: "어느새 창밖이 노을빛으로 물들었어. 부엌에서 고소한 저녁밥 냄새가 솔솔… 저녁 먹을 시간인가 봐.",
     transitions: {
@@ -1432,7 +1432,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      farewellQuestion: "벌써 집에 갈 시간이야? 아쉽다! 헤어지기 전에 우리 뭘 할까?",
+      farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
+      , helperTail: "둘 다 우리랑 친구가 되고 싶대!",
     },
     farewellSignal: "어느새 하늘이 노을빛으로 물들었어. 친구들도 하나둘 손을 흔들며 집에 가… 우리도 갈 시간인가 봐.",
     transitions: {
@@ -1754,7 +1755,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     farewellSignal: "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…",
     frames: {
-      farewellQuestion: "오늘 우리 정말 멋졌어! 아쉽지만 갈 시간이야. 마지막으로 우리 뭘 할까?",
+      farewellQuestion: "오늘 우리 정말 멋졌어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
+      , helperTail: "둘 다 우리를 응원하고 싶대!",
     },
     transitions: {
       S3: "그렇게 신나게 연습하고 있었어. 바로 그때!",
@@ -2043,7 +2045,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     farewellSignal: "어느새 하늘이 주황빛으로 물들고, 새들도 집으로 돌아가네… 우리도 갈 시간인가 봐.",
     frames: {
-      farewellQuestion: "오늘 산책 정말 신기했어! 아쉽지만 갈 시간이야. 마지막으로 우리 뭘 할까?",
+      farewellQuestion: "오늘 산책 정말 신기했어! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
     },
     transitions: {
       S3: "그렇게 천천히 걷고 있었어. 바로 그때!",
