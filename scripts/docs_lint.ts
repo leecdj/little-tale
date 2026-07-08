@@ -26,7 +26,10 @@ export function checkBacklogMergedBranches(backlog: string, mergedBranches: stri
   backlog.split("\n").forEach((line, i) => {
     if (!/미머지|머지 전/.test(line)) return;
     for (const b of mergedBranches) {
-      if (line.includes("`" + b + "`") || line.includes(b)) {
+      // 브랜치명을 부분문자열이 아니라 온전한 토큰으로 매칭 — feat/companion이 feat/companion-full-authored에 오탐하지 않도록.
+      const esc = b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const tokenRe = new RegExp("(^|[^\\w/-])" + esc + "($|[^\\w/-])");
+      if (tokenRe.test(line)) {
         out.push(`BACKLOG:${i + 1} '${b}'는 main 머지됨인데 '미머지/머지 전'으로 표기`);
       }
     }
@@ -78,11 +81,18 @@ export function checkAdrIntegrity(
   const out: string[] = [];
   const byNum = new Map(adrs.map((a) => [a.fm.adr, a]));
   for (const a of adrs) {
-    // supersede 양방향
+    // supersede 양방향 — 정방향(supersedes→target.superseded-by)
     if (a.fm.supersedes) {
       const target = byNum.get(a.fm.supersedes);
       if (target && target.fm["superseded-by"] !== a.fm.adr) {
         out.push(`ADR-${a.fm.adr} supersedes ${a.fm.supersedes} 이나 ADR-${a.fm.supersedes}.superseded-by 불일치`);
+      }
+    }
+    // 역방향(superseded-by→successor.supersedes)
+    if (a.fm["superseded-by"]) {
+      const succ = byNum.get(a.fm["superseded-by"]);
+      if (succ && succ.fm.supersedes !== a.fm.adr) {
+        out.push(`ADR-${a.fm.adr} superseded-by ${a.fm["superseded-by"]} 이나 ADR-${a.fm["superseded-by"]}.supersedes 불일치`);
       }
     }
     // 인덱스 등재

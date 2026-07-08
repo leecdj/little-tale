@@ -65,3 +65,18 @@ test("checkDeletedDocRefs: 폐지 문서 참조 위반", () => {
   assert.equal(checkDeletedDocRefs(docs, ["UI-CONSISTENCY-AUDIT.md"]).length, 1);
   assert.equal(checkDeletedDocRefs(docs, ["OTHER.md"]).length, 0);
 });
+
+test("checkBacklogMergedBranches: 접두사 충돌 오탐 방지", () => {
+  const backlog = "- 잔여(머지 전) = `feat/companion-full-authored` 배포";
+  assert.equal(checkBacklogMergedBranches(backlog, ["feat/companion"]).length, 0);
+  assert.equal(checkBacklogMergedBranches(backlog, ["feat/companion-full-authored"]).length, 1);
+});
+
+test("checkAdrIntegrity: 역방향 비대칭 검출", () => {
+  const adrs = [
+    { file: "0001-x.md", fm: { adr: "1", status: "superseded", "superseded-by": "2" } },
+    { file: "0002-y.md", fm: { adr: "2", status: "accepted" } }, // supersedes 없음 → 역방향 위반
+  ];
+  const readme = "[ADR-0001](0001-x.md) [ADR-0002](0002-y.md)";
+  assert.equal(checkAdrIntegrity(adrs, readme).length >= 1, true);
+});
