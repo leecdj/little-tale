@@ -314,7 +314,7 @@ const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship", "growth",
 // ── [북 연동 2026-07-08] magic 북 필드(요약·제목·도입·결말) 저작 완전성 + 루브릭 가드 ──
 
 // 북 콘텐츠 저작 완료 테마 — 저작 라운드마다 추가 (미기재 테마는 조립 폴백으로 동작)
-const BOOK_AUTHORED_THEMES = ["magic", "adventure"];
+const BOOK_AUTHORED_THEMES = ["magic", "adventure", "family"];
 
 for (const bookTheme of BOOK_AUTHORED_THEMES)
 test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => {
@@ -332,7 +332,13 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
       }
       // [편집장 정정 2026-07-08] 요약 = 4문장 내외(간투 포함 최대 5 세그먼트), 선택 종속 내용(조력자 label) 금지
       assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 5, `${bookTheme} s${si}/${bi} 요약 5세그먼트 초과`);
-      for (const h of p.helpers) assert.ok(!summary.includes(h.label), `${bookTheme} s${si}/${bi} 요약에 조력자 "${h.label}"`);
+      // 조력자 label 금지 = 선택 종속 노출 방지 — 단 에피소드 소유 인물(family 엄마/아빠/할머니 등
+      // situation·goalQuestion·climaxes에 이미 등장)은 이야기의 실체라 허용.
+      const epOwn = JSON.stringify([ep.situation, ep.goalQuestion, ep.goalResults, ep.climaxes, ep.echoes]);
+      for (const h of p.helpers) {
+        if (epOwn.includes(h.label)) continue;
+        assert.ok(!summary.includes(h.label), `${bookTheme} s${si}/${bi} 요약에 조력자 "${h.label}"`);
+      }
       // [북 세계 규칙] 책 = 주인공 단독 — 북 필드 전체에 아이 이름 토큰·챗 공 돌리기 금지
       for (const s of [summary, ...titles, ep.bookIntro![bi], ep.bookEnding![bi]]) {
         assert.ok(!s.includes("{이름"), `${bookTheme} s${si}/${bi} 북 필드에 아이 이름 토큰: ${s}`);
