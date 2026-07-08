@@ -197,7 +197,7 @@ export function runLint(): string[] {
   violations.push(...checkKernelNoStatus(kernel));
   violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
   violations.push(...checkRelativeLinks(linkDocs, paths));
-  violations.push(...checkKernelDocRefs(kernel, paths));
+  violations.push(...checkKernelDocRefs(stripCodeFences(kernel), paths)); // 펜스 코드블록 예시 경로 오탐 방지
   return violations;
 }
 
