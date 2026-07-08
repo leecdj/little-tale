@@ -14,7 +14,7 @@
 
 ## 🟡 전환율 레버 (최우선 직결)
 
-- [~] **companion 완전 저작(full-authored) 라운드** ⭐ — 챗 턴 LLM 0콜 전환(ADR-0006). **구조 라운드 완료**(브랜치 `feat/companion-full-authored`: 팔레트 저작 필드·renderAuthoredTurn·플래너/폴백 스택 소멸·`COMPANION_LLM` 양념 플래그·전수 스냅샷 테스트·마법 파일럿 저작+시트). **6테마 저작 완료(2026-07-08, 시드 에피소드·테마 목소리·29규칙)**. **다음 = 북 파이프라인 연동 라운드** — 편집장 결정 3개 승인(2026-07-08): ① 요약=완전 사전저작(에피소드 소유, 팝업 즉시) ② 제목=경로별 3개 사전저작+아이 이름 슬롯(48경로×3, 시트 검수) ③ 책 20p=아웃라인 저작+산문 LLM(하이브리드 — 완전저작은 이름·외형 조합 폭발이라 기각). 점검 4: 이름·테마·시드 연동 감사 / 미리보기 결말 노출 버그 진단 / 제목→PreviewStory 전환 / 구 분석·아웃라인 LLM 경로 정리. 진행: 스펙(`2026-07-08-book-pipeline-integration-design.md`) → 검수 → 서브태스크. 잔여: friendship·growth·nature 시트 검수, 실플레이, 머지·배포. `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
+- [~] **companion 완전 저작(full-authored) 라운드** ⭐ — 챗 턴 LLM 0콜 전환(ADR-0006). **구조 라운드 완료**(브랜치 `feat/companion-full-authored`: 팔레트 저작 필드·renderAuthoredTurn·플래너/폴백 스택 소멸·`COMPANION_LLM` 양념 플래그·전수 스냅샷 테스트·마법 파일럿 저작+시트). **6테마 저작 완료(2026-07-08, 시드 에피소드·테마 목소리·29규칙)**. **북 연동 구조 라운드 완료(2026-07-08)**: 완주 산출물(요약·제목·아웃라인20·factPack·storyAnalysis)도 결정론 조립 전환 — `chat-summary-titles` companionNative 분기, 완주 후 LLM 3콜→0콜(산문만 LLM 유지), 요약 팝업 즉시. 마법 테마 북 콘텐츠 저작(요약8·제목24·도입8·결말8)+루브릭 가드, 북 시트 6종(`docs/content/companion-book-{theme}.md`)+byte-diff 가드+생성 스크립트, 48경로 전수 스냅샷+챗-북 위기 패리티 테스트, josa-aware 이름 토큰. 점검 4 완료: ② 미리보기 결말 노출 버그 수정(잠금 상시화+재열람 payment_status 판정+setPaid 결제기록) ① childName zod 편입+async 플로우 누락 수정 ③ 제목 체인 감사 클린(+삭제 id 재열람 UX 수정) ④ 구 LLM 경로 companion 우회(분석·요약 tool call·beat-enrich). **잔여(머지 전) = 북 시트 5테마 저작(현재 폴백)·챗 시트 3테마(friendship·growth·nature) 검수·실플레이·머지·배포(`chat-summary-titles`+`generate-story-pages`)**. `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
 - [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지. `[문서]` 미착수.
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후. (질문 읽어주기 TTS는 라이브.)
 
@@ -61,6 +61,7 @@
 - [ ] **`/_design` 임시 페이지 제거** — `DesignPreview.tsx` + App route. **DEV 가드만**(`import.meta.env.DEV`). `[확인법]` 파일 존재(2026-07-05).
 - [ ] **edge function `any` 4곳** — **보류**.
 - [ ] **미머지 브랜치 정리** — stale 브랜치.
+- [ ] **companion 북 연동 잔여 Minor** — StoryStudio 레거시 dbCompleteStory 결제 전 호출(의미론)·잠금 클라이언트-only(Phase3 서버강제)·authorName Input maxLength·22P02 문구·optionId 죽은 페이로드 제거. 상세: .superpowers/sdd/progress.md (2026-07-08)
 
 ### UI 잔여 (2026-07-05 코드 검증 — `feat/ui-improvements` 브랜치)
 
