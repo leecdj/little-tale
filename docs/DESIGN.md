@@ -1,7 +1,7 @@
-# Little Tale — Design System (확정 스펙 · as-is)
+# Little Tale — Design System (확정 스펙 · to-be)
 
 > **목적.** `src/` UI의 **단일 기준**. Cursor / Claude Code는 이 문서·토큰·프리미티브를 따른다.
-> **마지막 코드 동기화:** 2026-07-08 (`grep font-serif|font-display|font-sans`, `PreviewStory.tsx`, `index.css`).
+> **이 문서 = to-be 디자인 스펙.** 현재 구현이 스펙과 얼마나 일치하는지는 코드가 진실(P1) — 잔여 갭은 `docs/BACKLOG.md` §UI 잔여에서 추적한다.
 > **범위.** `src/` 코드만. `dist/`·`build/`·`node_modules/`는 건드리지 않는다.
 > **표기 규칙.** **[유지]** · **[교체]** · **[추가]** · **[확정 as-is]** = 현재 출고 기준.
 
@@ -166,42 +166,35 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 ## 8. 화면별 스펙 (전체 흐름)
 
-> **as-is (2026-07-05 코드):** 각 절 아래 *(코드)* = 현재 구현. *(목표)* = DESIGN to-be. 잔여 갭 상세 = `docs/BACKLOG.md` §UI 잔여.
+> 아래는 화면별 **to-be 스펙**만 기술한다. 현재 코드가 스펙과 어디까지 일치하는지·잔여 구현 갭은 `docs/BACKLOG.md` §UI 잔여에서 추적한다.
 
 > 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일로 일관.
 
 ### 8.0 랜딩 (HomePage)
-- *(as-is 2026-07-08)* hero=카드·초록밴드·WaveDivider·`SampleSpreadStagger`(데스크탑 288px·1.2×)·`TestimonialsMarquee`·Footer.
 - **Hero**: h1 `font-sans font-bold` + 신뢰배지 / 우측 `BookCreationCard`↔`StoryDetailsCard`.
 - **섹션 h2**: `font-sans font-semibold`.
 - **후기 카드 표기**: `{childName} 작가` / `{age}세 · {relation}` — placeholder 10개, 수집 UI 없음.
 
 ### 8.1 캐릭터 만들기 — 3단계
 레퍼런스: `Little Tale - Character Flow (kid-friendly)`.
-- *(코드)* **1·3단계 ✅** — SelectableTile·ProgressStars·Mascot (`BookCreationCard`, `StoryDetailsCard`).
-- *(코드)* **2단계 ❌ defer** — `CharacterImageSelection` UI 없음. 초상은 StoryStudio Q&A 중 백그라운드 생성.
 - **1단계** 주인공 만들기: 작가 이름 → 주인공 종류 → 주인공 이름.
-- **2단계** *(목표)* 그림체 고르기: shim+spin+twinkle + 캐러셀.
+- **2단계** 그림체 고르기: shim+spin+twinkle + 캐러셀.
 - **3단계** 이야기 설정: 레벨 · 테마 · 언어. CTA "✨ 이야기 시작하기!".
 
 ### 8.2 AI 대화 — StoryStudio
 레퍼런스: `Little Tale - AI Chat (kid-friendly)`.
-- *(코드)* **부분 ✅** — ChatBubble·Mascot·companion display/value·peach 힌트·TTS 토글·버블 reveal.
-- *(코드)* **미완** — preview-offer ChatBubble 통일 · ChoiceButtons 배선 · ProgressStars · shim 로딩.
-- *(코드)* **자유입력 제거됨** (companion 선택형 only, `:2004`) — § 목표 "자유 입력+🎤"와 불일치(제품 결정).
 - 마스코트 + "이야기 친구" 라벨.
-- 큰 컬러 ChoiceButton(§7.5) + *(목표)* 자유 입력.
+- 큰 컬러 ChoiceButton(§7.5) + 자유 입력.
 - 읽어주기 · 타이핑 인디케이터.
 
 ### 8.3 플립북 읽기 — PreviewStory
-- *(as-is 2026-07-08)*
 - **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.
 - **무대**: 밝은 코랄·피치 `storybook-pattern` + 하드커버 보드(`--hardcover`, `--gold` 링). 책등 장식선 없음.
 - **표지**: 삽화 원본 그대로(하단 어두운 wash 없음), 제목·저자 하단 정렬.
 - **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · N/2` ↔ 2/2 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 2장 · 🔒 N장 더`는 결제 전 항상.
 - **유료 후**: 같은 슬롯 `🎨 그림 완성 중 · N/20`.
 - **컨트롤**: ReadAloudPlayer(`font-display`) + PersonaPicker + 플립 내비. 모바일 하단 고정 바.
-- *(미완)* TTS 문장 하이라이트 · ProgressStars 쪽수 · IllustrationPlaceholder 통일.
+- TTS 문장 하이라이트·ProgressStars 쪽수·IllustrationPlaceholder(§7.7) 통일도 이 화면에 적용한다.
 
 ---
 
@@ -223,20 +216,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 ---
 
-## 11. 마이그레이션 요약 (2026-07-08 현재)
-
-| 영역 | as-is (출고) | 비고 |
-|---|---|---|
-| 폰트 | **전역 `font-sans` 단일** | serif/display UI 미사용 |
-| 색 토큰 | 코어+동화+`paper`/`ink`+Preview `hardcover`/`gold`/`stage` | `index.css` |
-| 모션 | pop/bob/shim/twinkle/marquee + shadcn animate | §6 |
-| 진행 표시 | 캐릭터·채팅=ProgressStars / Preview=삽화 리본 바 | 별도 메타포 |
-| PreviewStory | sans 책·리본 CTA·인라인 결제·ReadAloud | §8.3 |
-| 후기 | 홈 placeholder만, 팝업·수집 UI 없음 | MVP |
-
----
-
-## 12. 확인하지 않음 / 범위 밖
+## 11. 확인하지 않음 / 범위 밖
 - `.dark` 다크모드: 미정의(설정만 존재). 이번 버전 없음 → 라이트 토큰만.
 - `src/App.css`: Vite 스타터 잔재, 디자인 토큰 아님.
 - 브랜드 일러스트 토큰(기능 이모지 대체): 별도 과제.
