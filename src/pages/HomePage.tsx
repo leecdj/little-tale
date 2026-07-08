@@ -176,7 +176,7 @@ const HomePage = () => {
               {[
                 { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 20분' },
                 { num: '2', title: '동화책이 완성돼요', desc: '장면마다 아름다운 그림이 담긴 우리 아이만의 동화책이 완성돼요.', meta: '자동 생성' },
-                { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 동화책을 듣고, 5개 언어로 언제든 다시 즐길 수 있어요.', meta: '5개 언어 지원' },
+                { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 읽어 주고, 선택한 언어로 완성된 동화책을 즐길 수 있어요.', meta: '5개 언어 지원' },
               ].map((item, i, arr) => (
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
@@ -207,7 +207,7 @@ const HomePage = () => {
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-              아이들이 직접 만든 동화책이에요
+              아이들이 직접 만든 동화책
             </h2>
             <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담긴 세상에 하나뿐인 이야기입니다.</p>
           </div>
