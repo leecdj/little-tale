@@ -3,7 +3,6 @@
  */
 
 import type { ChatPhase, WriterLevel } from "./types.ts";
-import { normalizeVerbSlot, normalizeNounSlot } from "./prompts/companionTemplates.ts";
 
 const PRAISE_RE = /(멋진\s*답|잘했어|대단해|참\s*잘|훌륭해|최고야)/;
 const BLANK_RE = /_{2,}/;
@@ -452,23 +451,4 @@ export function validateCompanionSayV2(
     }
   }
   return { valid: issues.length === 0, issues };
-}
-
-export function parseSlots(
-  raw: unknown, kind: "noun" | "verb",
-): { optionA: { text: string; emoji: string }; optionB: { text: string; emoji: string } } | null {
-  if (!raw || typeof raw !== "object") return null;
-  const rec = raw as { optionA?: { text?: unknown; emoji?: unknown }; optionB?: { text?: unknown; emoji?: unknown } };
-  const norm = kind === "noun" ? normalizeNounSlot : normalizeVerbSlot;
-  const a = norm(String(rec.optionA?.text ?? ""));
-  const b = norm(String(rec.optionB?.text ?? ""));
-  if (!a || !b || a === b) return null;
-  const emoji = (v: unknown, fb: string) => {
-    const s = String(v ?? "").trim();
-    return /\p{Extended_Pictographic}/u.test(s) ? [...s][0] ?? fb : fb;
-  };
-  return {
-    optionA: { text: a, emoji: emoji(rec.optionA?.emoji, "🌟") },
-    optionB: { text: b, emoji: emoji(rec.optionB?.emoji, "✨") },
-  };
 }

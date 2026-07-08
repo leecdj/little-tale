@@ -14,7 +14,7 @@
 
 ## 🟡 전환율 레버 (최우선 직결)
 
-- [ ] **companion-native 롤아웃 결정** ⭐ — 선택형 스토리 게임 대화(PR#52 머지, **flag-gated `COMPANION_CHAT` Sprout-first**). 배선 완료(`companionFlag.ts`·`featureFlags.ts`·StoryStudio). 품질 하드닝 1~5 + 팔레트 + judge 7.64/10. **남은 것 = round5 머지 + 재배포 → flag ON.** Strong 설계(3택-only·Q4 미리보기·15비트) 후속. `[확인법]` `grep -rln companionFlag src/`.
+- [~] **companion 완전 저작(full-authored) 라운드** ⭐ — 챗 턴 LLM 0콜 전환(ADR-0006). **구조 라운드 완료**(브랜치 `feat/companion-full-authored`: 팔레트 저작 필드·renderAuthoredTurn·플래너/폴백 스택 소멸·`COMPANION_LLM` 양념 플래그·전수 스냅샷 테스트·마법 파일럿 저작+시트). **6테마 저작 완료(2026-07-08, 시드 에피소드·테마 목소리·29규칙)**. **북 연동 구조 라운드 완료(2026-07-08)**: 완주 산출물(요약·제목·아웃라인20·factPack·storyAnalysis)도 결정론 조립 전환 — `chat-summary-titles` companionNative 분기, 완주 후 LLM 3콜→0콜(산문만 LLM 유지), 요약 팝업 즉시. 마법 테마 북 콘텐츠 저작(요약8·제목24·도입8·결말8)+루브릭 가드, 북 시트 6종(`docs/content/companion-book-{theme}.md`)+byte-diff 가드+생성 스크립트, 48경로 전수 스냅샷+챗-북 위기 패리티 테스트, josa-aware 이름 토큰. **편집장 정정 반영(2026-07-08 2차)**: 책=주인공 단독 세계(아이는 표지 작가명만) — 요약 4문장·제목 시중문법 재저작·비트 시점 변환·챗 장치(호명/우리/네 덕분/작별) 유입 차단 `bookSafe`+가드(spec §0). 점검 4 완료: ② 미리보기 결말 노출 버그 수정(잠금 상시화+재열람 payment_status 판정+setPaid 결제기록) ① childName zod 편입+async 플로우 누락 수정 ③ 제목 체인 감사 클린(+삭제 id 재열람 UX 수정) ④ 구 LLM 경로 companion 우회(분석·요약 tool call·beat-enrich). **진행: 마법 북 시트 편집장 승인 · adventure/family 북 저작 완료 · 산문 검수 루프 완료(로컬 하네스 `scripts/gen_book_preview.ts`로 실제 gpt-4o 산문 11회전 — 마법·모험·가족 3테마 편집장 승인, 비트 인과 연결·발견 아크·대사 빈도 규칙·4-6세 어휘·beatOverrides 채널 확립, 65→80점)**. **2026-07-08 세션3 완료(편집장 일괄 승인): ① 카드 이모지 전수검사 19건 반영(교체 11+검토 8, 유니코드14 denylist·카드쌍 이모지 변별 가드 승격) ② 챗 시트 3종(friendship/growth/nature) 승인 종결 ③ 북 콘텐츠 6테마 저작 완료 — 3테마 추가(요약8·제목24·도입8·결말8), bookSafe "네가 " substring 오탐 수정(family s3 도입 폴백 복원)+저작 도입/결말 p1/p20 실반영 가드 신설 ④ 신규 3테마 산문 스팟체크(gpt-4o 실생성 75~77점, p1 결핍 전사 비트 지시 승격 — 예시 문구 앵커링 역효과 확인 후 무예시 재작성) ⑤ 연동 전수 검수(48경로 스냅샷·위기 패리티·북 세계 규칙·mustInclude 1.0·시트 12종 동기·523/523·typecheck 0·gpt- 14 불변)**. **잔여(머지 전) = 실플레이 · 머지·배포(`chat-summary-titles`+`generate-story-pages`)**. `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
 - [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지. `[문서]` 미착수.
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후. (질문 읽어주기 TTS는 라이브.)
 
@@ -61,6 +61,7 @@
 - [ ] **`/_design` 임시 페이지 제거** — `DesignPreview.tsx` + App route. **DEV 가드만**(`import.meta.env.DEV`). `[확인법]` 파일 존재(2026-07-05).
 - [ ] **edge function `any` 4곳** — **보류**.
 - [ ] **미머지 브랜치 정리** — stale 브랜치.
+- [ ] **companion 북 연동 잔여 Minor** — StoryStudio 레거시 dbCompleteStory 결제 전 호출(의미론)·잠금 클라이언트-only(Phase3 서버강제)·authorName Input maxLength·22P02 문구·optionId 죽은 페이로드 제거. 상세: .superpowers/sdd/progress.md (2026-07-08)
 
 ### UI 잔여 (2026-07-05 코드 검증 — `feat/ui-improvements` 브랜치)
 

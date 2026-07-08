@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.worktrees/
 dist
 dist-ssr
 *.local
@@ -39,3 +40,4 @@ dist-ssr
 # Supabase CLI cache
 .backups/
 supabase/.temp/
+docs/content/book-previews/

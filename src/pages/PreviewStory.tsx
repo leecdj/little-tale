@@ -25,7 +25,7 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { markInProgressPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { markInProgressPaid, setPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import {
   isPreviewAsyncFlowEnabled,
@@ -554,8 +554,20 @@ const PreviewStory = () => {
 
     // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
     if (routeStoryId && routeStoryId !== 'current') {
-      supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data }) => {
-        if (!data) return;
+      supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
+        /* 일시 오류는 내쫓지 않는다 — not-found(진짜 삭제)만 리다이렉트 */
+        if (error) {
+          // 트랜지언트 쿼리 오류(네트워크 지연, RLS/세션 경쟁): 사용자를 도서관으로 내쫓지 않고 피드백만
+          toast({ title: "잠시 후 다시 시도해주세요", description: "동화책을 불러오지 못했어요", variant: "destructive" });
+          return;
+        }
+        if (!data) {
+          // [2026-07-08 감사 수정] 삭제/잘못된 id로 재방문 시 아무 것도 세팅 안 하면 storyTitle이 빈 문자열로
+          // 남아 표지 제목이 비어 도달한다(점검③ 판정기준 3) — 책장으로 안내 + 빈 제목 방지.
+          toast({ title: "동화책을 찾을 수 없습니다", description: "삭제되었거나 잘못된 링크예요.", variant: "destructive" });
+          navigate("/my-library");
+          return;
+        }
         const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imagePrompt?: string | null; imageUrl?: string | null }> | null) || [];
         setStoryTitle((data.final_title as string | null) || (data.title as string | null) || '나만의 동화책');
         if (typeof data.cover_image_url === "string" && data.cover_image_url.length > 10) {
@@ -577,9 +589,10 @@ const PreviewStory = () => {
           isGeneratingImage: false,
         }));
         setStoryPages(loaded);
-        // ③ 결제상태 정합(one-way door): 미리보기 async flow ON에선 완성 = 결제완료(완성을 결제 후로 미룸)이므로
-        // payment_status='paid'만 잠금해제. flag OFF에선 현행(완성책=해제) 유지 — OFF 플로우 회귀 방지.
-        setHasPaidDigital(isPreviewAsyncFlowEnabled() ? (data.payment_status as string) === 'paid' : true);
+        // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
+        // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
+        // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
+        setHasPaidDigital((data.payment_status as string) === 'paid'); /* [2026-07-08 결말노출 수정] 재열람도 결제 상태로만 판정 — 플래그 무관 */
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
         // self-heal: 일시 실패로 imageUrl 없는데 prompt 있는 페이지만 재생성 (완성 페이지는 URL 로드, 재생성 X)
@@ -1075,8 +1088,15 @@ const PreviewStory = () => {
 
     await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
     sessionStorage.setItem("hasPaid", "true");
-    // 결제 표시(payment_status=paid)는 row가 아직 in-progress일 때 매칭돼야 하므로 완성표시보다 먼저.
-    await markInProgressPaid();
+    // 결제 표시(payment_status=paid). flag OFF 레거시 경로는 dbCompleteStory가 결제보다 먼저 실행돼
+    // row가 이미 status='completed'일 수 있으므로, dbStoryId가 있으면 id 기준(setPaid, 상태 무관)으로
+    // 확정 표시하고, 없을 때만 in-progress 필터 기반 markInProgressPaid로 폴백.
+    const paidStoryId = sessionStorage.getItem("dbStoryId");
+    if (paidStoryId) {
+      await setPaid(paidStoryId);
+    } else {
+      await markInProgressPaid();
+    }
     // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
     // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
     if (isPreviewAsyncFlowEnabled()) {
@@ -1348,10 +1368,8 @@ const PreviewStory = () => {
                           key={`spread-${page.number}`}
                           page={page}
                           isImageLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
-                          isTextLocked={
-                            isPreviewAsyncFlowEnabled() &&
-                            isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)
-                          }
+                          /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
+                          isTextLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                           isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                           childName={gateChildName}
                           onPayClick={() => setShowPayModal(true)}
@@ -1368,10 +1386,8 @@ const PreviewStory = () => {
                         <TextPage
                           key={`txt-${page.number}`}
                           page={page}
-                          isLocked={
-                            isPreviewAsyncFlowEnabled() &&
-                            isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)
-                          }
+                          /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
+                          isLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                           isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                           childName={gateChildName}
                           onPayClick={() => setShowPayModal(true)}

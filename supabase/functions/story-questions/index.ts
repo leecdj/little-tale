@@ -8,8 +8,6 @@ import {
   buildQuestionUserSupplements,
   buildCreativeQuestionGuide,
   renderCompanionRecent,
-  buildCompanionSystemBaseV2,
-  buildCompanionTurnGuideV2,
   type QuestionPromptContext,
 } from "../_shared/prompts/index.ts";
 import {
@@ -17,7 +15,6 @@ import {
   extractKeywordsFromAnswer,
   validateGeneratedStoryQuestion,
   validateCompanionSayV2,
-  parseSlots,
 } from "../_shared/storyQuestionValidation.ts";
 import { mapCompanionResponse } from "../_shared/companionResponse.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
@@ -26,30 +23,16 @@ import {
   buildDeterministicStoryMemory,
   renderStoryMemoryForPrompt,
 } from "../_shared/storyMemory.ts";
-import { isDialogueEnrichmentEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
+import {
+  isDialogueEnrichmentEnabled,
+  isCompanionChatEnabled,
+  isCompanionLlmEnabled,
+} from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
-import { turnFor } from "../_shared/prompts/companionBeats.ts";
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
-import {
-  paletteV2For,
-  goalPairForSeed,
-  helperPairForSeed,
-  challengeSetV2For,
-  goalIndexFromId,
-} from "../_shared/prompts/companionPalette.ts";
-import {
-  buildDefaultScenePlan,
-  validateScenePlan,
-  sceneForTurn,
-  buildPlannerSystemPrompt,
-  buildPlannerUserPrompt,
-} from "../_shared/prompts/companionScenePlan.ts";
-import {
-  renderTier1Turn,
-  renderTier2Turn,
-  fallbackSlotsFor,
-  type RenderedTurn,
-} from "../_shared/prompts/companionTemplates.ts";
+import { buildDefaultScenePlan } from "../_shared/prompts/companionScenePlan.ts";
+import { renderAuthoredTurn } from "../_shared/prompts/companionTemplates.ts";
+import { buildGarnishPrompts } from "../_shared/prompts/companionQuestion.ts";
 import {
   renderRecentAnswersForPrompt,
   buildRecallCausalityGuide,
@@ -140,126 +123,59 @@ serve(async (req) => {
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
 
-    // [장면 대본] planOnly: 세션 시작 1콜 — 플래너 실패해도 default plan으로 항상 200 (fail-open).
+    // [완전저작 §⑤] planOnly: 플래너 LLM 콜 소멸 — 순수 default plan 응답 (구버전 프론트 호환 유지).
     const planOnly = (parsedBody.data as { planOnly?: boolean }).planOnly === true;
     if (companionNative && planOnly) {
       const theme = storyTheme || "adventure";
-      const seed = variationSeed ?? 0;
-      const startBackground = paletteV2For(theme).backgrounds[((seed % 4) + 4) % 4];
-      let plan = buildDefaultScenePlan(theme, seed);
-      try {
-        const resp = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-          timeoutMs: 20_000,
-          body: JSON.stringify({
-            model: "gpt-4o",
-            messages: [
-              { role: "system", content: buildPlannerSystemPrompt() },
-              { role: "user", content: buildPlannerUserPrompt({ theme, seed, heroName: memChar.name ?? "주인공", heroType: memChar.type ?? "주인공", childName: childName ?? "친구", startBackground }) },
-            ],
-            temperature: 0.7,
-            max_completion_tokens: 700,
-            response_format: { type: "json_object" },
-          }),
-        });
-        if (resp.ok) {
-          const d = await resp.json();
-          const parsed = JSON.parse(d.choices?.[0]?.message?.content ?? "null");
-          const validated = validateScenePlan(parsed, theme, seed);
-          if (validated) plan = validated;
-          else console.log("[companion-fallback] tier=A reason=plan-validate-reject");
-        } else console.log("[companion-fallback] tier=A reason=planner-http", resp.status);
-      } catch (e) {
-        console.log("[companion-fallback] tier=A reason=planner-error", String(e).slice(0, 120));
-      }
-      return successResponse({ scenePlan: plan });
+      return successResponse({ scenePlan: buildDefaultScenePlan(theme, variationSeed ?? 0) });
     }
 
-    // [장면 대본] companion 턴 조립 — 코드-렌더 질문/선택지 + LLM say(+slots) + 완전 결정론 폴백.
+    // [완전저작 spec 2026-07-07] companion 턴 — 저작 팔레트 결정론 조립. 챗 턴 LLM 0콜
+    //   (COMPANION_LLM=on일 때만 additive 양념 1콜 — 실패 시 조용히 생략, 폴백 불필요).
     if (companionNative) {
       const theme = storyTheme || "adventure";
       const seed = variationSeed ?? 0;
-      const turn = turnFor(currentQuestionNumber);
-      const plan =
-        validateScenePlan((parsedBody.data as { scenePlan?: unknown }).scenePlan, theme, seed) ??
-        (() => { if ((parsedBody.data as { scenePlan?: unknown }).scenePlan) console.log("[companion-fallback] tier=A reason=turn-plan-invalid"); return buildDefaultScenePlan(theme, seed); })();
       const stateV2 = deriveGameStateV2(previousAnswers, theme, seed);
-      const scene = sceneForTurn(plan, currentQuestionNumber);
-      const gi = stateV2.goalId ? goalIndexFromId(stateV2.goalId) ?? 0 : 0;
-
-      // 렌더 재료(코드 결정론) — LLM 결과와 무관하게 항상 준비됨.
-      const rendered: RenderedTurn = turn.tier === 1
-        ? renderTier1Turn(turn.role, seed, turn.role === "목표선택"
-            ? { pair: goalPairForSeed(theme, seed) }
-            : turn.role === "조력자선택"
-              ? { pair: helperPairForSeed(theme, seed) }
-              : { set: challengeSetV2For(theme, gi, turn.role === "위기해결" ? 0 : 1) })
-        : renderTier2Turn(turn.role, currentQuestionNumber, seed,
-            fallbackSlotsFor(turn.role, theme, seed, scene.props))!;
-
-      // LLM 콜: say(+Tier2 slots)
-      const slotKind: "noun" | "verb" | null = turn.tier === 1 ? null : (turn.role === "탐색" ? "noun" : "verb");
-      const turnGuide = buildCompanionTurnGuideV2({
-        questionNumber: currentQuestionNumber, heroName: memChar.name ?? "주인공",
-        childName: childName ?? "", theme, plan, state: stateV2, variationSeed: seed,
+      const turn = renderAuthoredTurn({
+        q: currentQuestionNumber, theme, seed,
+        childName: childName ?? "친구", heroName: memChar.name ?? "주인공",
+        state: stateV2,
       });
-      const recent = renderCompanionRecent(previousAnswers, storyLevel);
-      const userContentBase = `${recent ? recent + "\n\n" : ""}${turnGuide}`;
-
-      let say: string[] | null = null;
-      let liveTurn: RenderedTurn = rendered;
-      let reasons: string[] = [];
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        totalAttempts = attempt;
+      let say = turn.say;
+      if (isCompanionLlmEnabled()) {
         try {
+          const { system, user } = buildGarnishPrompts({
+            heroName: memChar.name ?? "주인공", childName: childName ?? "친구", theme,
+            recentBlock: renderCompanionRecent(previousAnswers, storyLevel), lastResultBubble: say[0] ?? "",
+          });
           const tFetchStart = Date.now();
           const resp = await fetchWithRetry("https://api.openai.com/v1/chat/completions", {
             method: "POST",
             headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
-            timeoutMs: 30_000,
+            timeoutMs: 8_000,
             body: JSON.stringify({
               model: "gpt-4o",
-              messages: [
-                { role: "system", content: buildCompanionSystemBaseV2() },
-                { role: "user", content: attempt === 1 ? userContentBase : `${userContentBase}\n\n${buildRetryInstruction(reasons)}` },
-              ],
-              temperature: attempt === 1 ? 0.8 : 0.65,
-              max_completion_tokens: 300,
+              messages: [{ role: "system", content: system }, { role: "user", content: user }],
+              temperature: 0.8,
+              max_completion_tokens: 60,
               response_format: { type: "json_object" },
             }),
           });
           lastAttemptFetchMs = Date.now() - tFetchStart;
-          if (!resp.ok) { reasons = [`openai ${resp.status}`]; continue; }
-          const d = await resp.json();
-          const parsed = JSON.parse(d.choices?.[0]?.message?.content ?? "null") as { say?: unknown; slots?: unknown } | null;
-          const bubbles = Array.isArray(parsed?.say) ? parsed!.say.map(String).filter((x) => x.trim()) : [];
-          const v = validateCompanionSayV2(bubbles, memChar.name ?? "주인공", { lastAnswer });
-          if (!v.valid) { reasons = v.issues; console.warn("companion sayV2 invalid", v.issues); continue; }
-          say = bubbles;
-          if (slotKind) {
-            const slots = parseSlots(parsed?.slots, slotKind);           // [tier=B] 결정론 수리 포함
-            const re = slots ? renderTier2Turn(turn.role, currentQuestionNumber, seed, slots) : null;
-            if (re) liveTurn = re;
-            else console.log("[companion-fallback] tier=B reason=slot-fallback");
+          totalAttempts = 1;
+          if (resp.ok) {
+            const d = await resp.json();
+            const g = (JSON.parse(d.choices?.[0]?.message?.content ?? "null") as { say?: unknown[] } | null)?.say?.[0];
+            if (typeof g === "string" && validateCompanionSayV2([g], memChar.name ?? "주인공", { lastAnswer }).valid) {
+              say = [...say, g];
+            }
           }
-          break;
-        } catch (e) {
-          reasons = [String(e).slice(0, 120)];
-        }
+        } catch { /* additive 양념 — 실패 시 조용히 생략 */ }
       }
-      if (!say) {
-        // [tier=C] 완전 폴백 턴 — 대본+템플릿만으로 진행 보장.
-        console.log("[companion-fallback] tier=C reason=llm-turn-failed", reasons.join("|").slice(0, 160));
-        const open = stateV2.lastChoice
-          ? `우리가 ${stateV2.lastChoice.slice(0, 20)} 하니까, 이야기가 한 걸음 나아갔어!`
-          : `${scene.stage}에 우리가 함께 있어!`;
-        say = scene.transitionIn && currentQuestionNumber === scene.turns[0] ? [open, scene.transitionIn] : [open];
-      }
-      const sayBubbles = [...say, liveTurn.questionBubble];
-      const mapped = mapCompanionResponse(sayBubbles, liveTurn.choices, "direction");
+      const sayBubbles = [...say, turn.questionBubble];
+      const mapped = mapCompanionResponse(sayBubbles, turn.choices, "direction");
       console.log("Generated question:", mapped.question);
-      console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} attempts=${totalAttempts} last_openai_ms=${lastAttemptFetchMs} level=${storyLevel} qNum=${currentQuestionNumber}`);
+      console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);
       return successResponse(mapped);
     }
 

@@ -44,3 +44,12 @@ export function isBeatEnrichEnabled(env?: EnvLike): boolean {
 export function isCompanionChatEnabled(env?: EnvLike): boolean {
   return readFlag(env, "COMPANION_CHAT");
 }
+
+/**
+ * [완전저작 spec 2026-07-07 §⑥] companion 저작 버블 위 LLM 양념 버블(additive) 토글.
+ * OFF(기본) = 챗 턴 외부 콜 0 (완전 저작). ON = 저작 조립 후 감정 한 마디 버블 1개 추가 시도
+ * (실패·검증 불통과 시 조용히 생략 — 폴백 불필요). env COMPANION_LLM=on.
+ */
+export function isCompanionLlmEnabled(env?: EnvLike): boolean {
+  return readFlag(env, "COMPANION_LLM");
+}

@@ -426,3 +426,18 @@ test("V2: 자유입력 goal + optionId 위기 혼합 — 서로 다른 위기 �
   assert.equal(anchors.length, 2);
   assert.equal(new Set(anchors).size, 2);
 });
+
+// ── [완전저작 spec 2026-07-07 §④] lastOptionId ──────────────────────────────
+
+test("deriveGameStateV2 — lastOptionId는 마지막 답의 optionId (풀 종류 무관)", () => {
+  const s = deriveGameStateV2([
+    { question: "q1", answer: "a1", optionId: "magic.play.0" },
+    { question: "q2", answer: "a2", optionId: "magic.explore.0.a" },
+  ], "magic", 0);
+  assert.equal(s.lastOptionId, "magic.explore.0.a");
+});
+
+test("deriveGameStateV2 — optionId 없으면 lastOptionId undefined", () => {
+  const s = deriveGameStateV2([{ question: "q", answer: "a" }], "magic", 0);
+  assert.equal(s.lastOptionId, undefined);
+});

@@ -17,7 +17,7 @@ import {
   type StorybookPromptContext 
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
-import { isStoryGenV2Enabled, isBeatEnrichEnabled } from "../_shared/featureFlags.ts";
+import { isStoryGenV2Enabled, isBeatEnrichEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import {
   generateStoryPagesBodySchema,
   jsonBadRequest,
@@ -81,6 +81,7 @@ serve(async (req) => {
       finalTitle,
       allAnswers,
       storyLevel,
+      childName,
       outline20,
       factPack,
       storyBible,
@@ -90,9 +91,6 @@ serve(async (req) => {
       priorPages,
     } = parsedBody.data;
 
-    const childName = typeof (raw as Record<string, unknown>)?.childName === "string"
-      ? (raw as Record<string, unknown>).childName as string
-      : undefined;
     console.log("childName present:", !!childName);
 
     // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)
@@ -124,6 +122,7 @@ serve(async (req) => {
     if (
       isBeatEnrichEnabled() &&
       storyLevel === "sprout" &&
+      !isCompanionChatEnabled() && // [북 연동 2026-07-08] 저작 아웃라인은 enrich 불필요 (beat=저작물)
       Array.isArray(effectiveOutline20) &&
       effectiveOutline20.length === STORYBOOK_TOTAL_PAGES
     ) {

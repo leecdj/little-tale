@@ -2,7 +2,7 @@
 
 AI 기반 어린이 맞춤 동화책 서비스. 4-8세 아이가 AI와 대화하며 자기만의 20페이지 동화책을 공동 창작 (디지털 플립북 + PDF). 무료 미리보기 → 결제 → 완성 흐름.
 
-**현재 단계:** Pre-launch. Sprint 1+2 + Phase 0~3C **완료(main 머지)**. **2026-06-29~30: 대화 품질(창작질문·CROWD 감각발견·힌트·R2 산문) + 전환(미리보기 텍스트·페이월·이미지복구) + Voice 읽어주기 V1(Typecast, 전환레버) 라이브 배포·실측** (아래 Sprint 현황). 다음: 3B-2(카카오, 비즈심사 대기)·3D(Toss, 사업자 등록 후)·법정페이지. 우선=**전환율**(메모리 `conversion-priority-decision`). MVP = 디지털 only.
+**현재 단계:** Pre-launch. Sprint 1+2 + Phase 0~3C **완료(main 머지)**. **2026-06-29~30: 대화 품질(창작질문·CROWD 감각발견·힌트·R2 산문) + 전환(미리보기 텍스트·페이월·이미지복구) + Voice 읽어주기 V1(Typecast, 전환레버) 라이브 배포·실측** (아래 Sprint 현황). **2026-07-07: companion 챗 완전 사전저작 전환(ADR-0006) 구조 라운드 — 챗 턴 LLM 0콜, 모든 문장=팔레트 저작물 결정론 조립(`renderAuthoredTurn`), LLM은 `COMPANION_LLM` 플래그(기본 OFF) 양념으로 강등. 대본 시트=`docs/content/companion-script-{theme}.md`(가드 테스트 동기), 저작 기준=`docs/content/voice-bible.md`. 마법 파일럿 저작 완료, 5테마 시트 검수 진행 중(브랜치 `feat/companion-full-authored`, 미머지).** **2026-07-08: companion 완주 산출물(요약·제목·아웃라인·factPack)도 결정론 조립 전환 — 완주 후 LLM 0콜(산문만 LLM 유지), 북 시트=docs/content/companion-book-{theme}.md(마법 저작·5테마 폴백), 미리보기 결말노출·childName 배선 수정. 같은 브랜치 미머지.** 다음: 3B-2(카카오, 비즈심사 대기)·3D(Toss, 사업자 등록 후)·법정페이지. 우선=**전환율**(메모리 `conversion-priority-decision`). MVP = 디지털 only.
 
 > 🛠️ **로컬 dev 사고 방지**: AI 작업 중 반복된 환경 실수 + 방지 룰은 [`docs/DEV-LESSONS.md`](docs/DEV-LESSONS.md) 참조 (npm install+git reset 혼용 금지 → 꼬이면 `npm ci`, 좀비 vite 8080, curl 큰 .tsx 거짓 hang 등).
 

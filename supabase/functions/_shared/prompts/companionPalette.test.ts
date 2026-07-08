@@ -162,11 +162,11 @@ test("JOKE_HINT: 6테마 모두 존재 + 옵션 4개 non-empty", () => {
 
 // ── [장면 대본 재설계] 팔레트 v2 — 타입·접근자 계약 ─────────────────────────
 
-test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4개, solutions 2개", () => {
+test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=목표당 2개), solutions 2개", () => {
   for (const [theme, p] of Object.entries(PALETTES_V2)) {
     assert.equal(p.goals.length, 4, theme);
     assert.equal(p.helpers.length, 4, theme);
-    assert.equal(p.challengeSets.length, 4, theme);
+    assert.ok(p.challengeSets.length === 4 || p.challengeSets.length === 8, theme);
     for (const s of p.challengeSets) {
       assert.equal(s.solutions.length, 2);
       assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);
@@ -180,7 +180,8 @@ test("V2: id 유일성 + 규칙", () => {
     p.helpers.forEach((h, i) => { assert.equal(h.id, `${theme}.helper.${i}`); ids.add(h.id); });
     p.challengeSets.forEach((s, i) => s.solutions.forEach((sol, j) => { assert.equal(sol.id, `${theme}.cs${i}.s${j}`); ids.add(sol.id); }));
   }
-  assert.equal(ids.size, 6 * (4 + 4 + 8));
+  const expected = Object.values(PALETTES_V2).reduce((n, p) => n + 4 + 4 + p.challengeSets.length * 2, 0);
+  assert.equal(ids.size, expected);
 });
 test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이모지 1+·label/item ≥2자 stem", () => {
   const stems = (s: string) => s.split(/\s+/).map((t) => t.replace(/(이야|야|를|을|과|와|가|이|은|는|에게|에|도|해줘|줘)+$/u, "")).filter((t) => t.length >= 2);
@@ -203,4 +204,175 @@ test("V2 접근자: 시드 로테이션·위기 페어링·id 조회", () => {
   assert.equal(optionById("adventure.goal.0")?.label, paletteV2For("adventure").goals[0].label);
   assert.equal(goalIndexFromId("magic.goal.2"), 2);
   assert.equal(goalIndexFromId("nope"), undefined);
+});
+
+// ── [완전저작 spec 2026-07-07 §①] 저작 접근자 + 결정론 폴백 ──────────────────
+
+test("qFragOf — 저작 없으면 value에서 결정론 변환", async () => {
+  const { qFragOf } = await import("./companionPalette.ts");
+  const g = paletteV2For("adventure").goals[0]; // value "반짝이는 보물을 찾으러 가기"
+  assert.equal(qFragOf(g), "반짝이는 보물을 찾으러 갈까");
+});
+
+test("resultOf — 폴백은 -기→-니까 인과문 (비문 없음)", async () => {
+  const { resultOf } = await import("./companionPalette.ts");
+  const h = paletteV2For("magic").helpers[0]; // value "날개 달린 꼬마 요정이랑 함께 가기"
+  assert.match(resultOf({ value: h.value }), /함께 가니까/);
+  assert.doesNotMatch(resultOf({ value: h.value }), /가기 하니까/); // 구 tier-C 비문 재발 방지
+});
+
+test("poolFor — 미저작 테마는 GENERIC, 4개, id 스탬프", async () => {
+  const { poolFor, qFragOf } = await import("./companionPalette.ts");
+  const pool = poolFor("adventure", "play");
+  assert.equal(pool.length, 4);
+  assert.equal(pool[0].id, "adventure.play.0");
+  assert.match(pool[0].qFrag ?? qFragOf(pool[0]), /까$/);
+  assert.equal(poolFor("adventure", "farewell").length, 2);
+});
+
+test("explorePairFor — 미저작 테마는 배경 로테이션, a≠b", async () => {
+  const { explorePairFor } = await import("./companionPalette.ts");
+  const p = explorePairFor("adventure", 0);
+  assert.notEqual(p.a.noun, p.b.noun);
+  assert.equal(p.a.id, "adventure.explore.0.a");
+  assert.match(p.a.value, /기$/);
+});
+
+test("greetingFor/transitionFor/climaxLineFor/farewellLineFor — 항상 비어있지 않은 문자열", async () => {
+  const { greetingFor, transitionFor, climaxLineFor, farewellLineFor } = await import("./companionPalette.ts");
+  for (const f of [greetingFor("adventure", 0), transitionFor("adventure", "S3"), climaxLineFor("adventure", 0), farewellLineFor("adventure", 0)]) {
+    assert.ok(typeof f === "string" && f.length > 0);
+  }
+});
+
+test("optionById — 신규 풀 id 조회", async () => {
+  const { optionById: byId } = await import("./companionPalette.ts");
+  assert.ok(byId("adventure.play.0"));
+  assert.ok(byId("adventure.explore.0.a"));
+  assert.ok(byId("magic.goal.1"));   // 기존 경로 회귀 무
+  assert.ok(byId("magic.cs0.s1"));
+  assert.equal(byId("nope.play.9"), undefined);
+});
+
+test("저작 테마 — 저작 완전성 루브릭", () => {
+  for (const theme of ["magic", "family", "adventure", "friendship", "growth", "nature"]) {
+  const p = paletteV2For(theme);
+  assert.equal(p.greetings?.length, 4);
+  for (const pool of [p.playActions, p.advanceActions, p.celebrateActions, p.restActions]) {
+    assert.equal(pool?.length, 4);
+    for (const o of pool!) {
+      assert.match(o.qFrag!, /까$/);
+      assert.ok(o.result!.length > 0 && o.result!.length <= 90, `result 길이: ${o.id}`);
+      assert.match(o.display, /^\p{Extended_Pictographic}/u);
+      assert.ok([...o.display.replace(/^\S+\s/, "")].length <= 18, `display 길이: ${o.id}`);
+      assert.match(o.value, /기$/);
+    }
+  }
+  assert.equal(p.farewellActions?.length, 2);
+  // [스토리 우선] 에피소드 4편 — 각 필드 저작 완결
+  assert.equal(p.episodes?.length, 4);
+  for (const ep of p.episodes!) {
+    assert.ok(ep.sense.length > 0 && ep.situation.length > 0);
+    assert.match(ep.senseQuestion, /\?$/);
+    assert.match(ep.goalQuestion, /\?$/);
+    for (const a of ep.approaches) { assert.match(a.value, /기$/); assert.ok(a.result.length > 0); }
+    for (const arr of [ep.goalResults, ep.glimpses, ep.echoes, ep.farewells]) {
+      assert.equal(arr.length, 2);
+      for (const t of arr) assert.ok(t.length > 0);
+    }
+    // [연결어 최우선 — 전 저작 테마 공통 집행] Q6 질문은 과업/목적지 명시(mids 또는 midQuestions),
+    // 위기 도입은 원인 포함(분기별 crisisIntros 또는 세트 crisisIntro), 절정은 분기/목표 소유.
+    assert.ok(ep.mids || ep.midQuestions, `${theme}: Q6 소유 없음(mids/midQuestions)`);
+    if (ep.mids) for (const m of ep.mids) { assert.match(m.question, /\?$/); assert.equal(m.options.length, 2); }
+    assert.ok(ep.climaxes || p.climaxByGoal?.length === 4, `${theme}: 절정 소유 없음`);
+    for (const bi of [0, 1] as const) for (const which of [0, 1] as const) {
+      const covered = ep.crisisIntros?.[bi]?.[which] ?? p.challengeSets[ep.crisisPick[bi][which]]?.crisisIntro;
+      assert.ok(covered, `${theme}: 위기 도입(원인) 미저작 — pick ${ep.crisisPick[bi][which]}`);
+    }
+  }
+  for (const g of p.goals) { assert.match(g.qFrag!, /까$/); assert.ok(g.result!.length > 0); }
+  for (const h of p.helpers) { assert.match(h.qFrag!, /까$/); assert.ok(h.result!.length > 0); }
+  for (const cs of p.challengeSets) {
+    assert.ok(cs.crisisIntro!.length > 0);
+    assert.match(cs.crisisQuestion, /(지|까)\?$/);
+    for (const s of cs.solutions) assert.ok(s.result!.length > 0);
+  }
+  assert.ok(p.transitions?.S3 && p.transitions?.S4 && p.transitions?.S5);
+  assert.equal(p.climaxByGoal?.length, 4);
+  assert.equal(p.farewellByGoal?.length, 4);
+  // 금지어 전수 (시스템 단어·공포·추상어)
+  const all = JSON.stringify(p);
+  for (const banned of ["선택", "골라", "무서", "안도감"]) assert.ok(!all.includes(banned), `${theme} 금지어 "${banned}"`);
+  }
+});
+
+// ── [편집장 판정 #3 2026-07-07] 풀 간 명사 배타성 — 같은 존재가 goal·helper에 동시 존재하면
+//    시드 조합에서 "우는 요정 + 꼬마 요정" 같은 세계 충돌이 난다. 저작 완료 테마에만 집행
+//    (미저작 테마도 실충돌 있음 — friendship '친구', nature '아기 새' — 해당 테마 저작 라운드에서 해소).
+const AUTHORED_THEMES = ["magic", "family", "adventure", "friendship", "growth", "nature"]; // 테마 저작 완료 시 여기 추가
+
+// ── [북 연동 2026-07-08] magic 북 필드(요약·제목·도입·결말) 저작 완전성 + 루브릭 가드 ──
+
+// 북 콘텐츠 저작 완료 테마 — 저작 라운드마다 추가 (미기재 테마는 조립 폴백으로 동작)
+const BOOK_AUTHORED_THEMES = ["magic", "adventure", "family", "friendship", "growth", "nature"];
+
+for (const bookTheme of BOOK_AUTHORED_THEMES)
+test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => {
+  const p = paletteV2For(bookTheme);
+  assert.ok(p.episodes?.length === 4);
+  for (const [si, ep] of p.episodes!.entries()) {
+    assert.ok(ep.summaries && ep.titles && ep.bookIntro && ep.bookEnding, `${bookTheme} s${si} 북 필드 누락`);
+    for (const bi of [0, 1] as const) {
+      const summary = ep.summaries![bi];
+      const titles = ep.titles![bi];
+      // K1: 아이 노출 문장에 대시 금지 / 금지어 0
+      for (const s of [summary, ...titles]) {
+        assert.ok(!s.includes("—") && !s.includes("–"), `${bookTheme} s${si}/${bi} 대시: ${s}`);
+        for (const w of ["선택", "골라", "무서", "안도감"]) assert.ok(!s.includes(w), `${bookTheme} s${si}/${bi} 금지어 ${w}`);
+      }
+      // [편집장 정정 2026-07-08 2차] 요약 = 직관 우선 — 수식 압축 대신 사건별 문장 분리 (4-5문장+그림책 마무리, 최대 6 세그먼트)
+      assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 6, `${bookTheme} s${si}/${bi} 요약 6세그먼트 초과`);
+      // 조력자 label 금지 = 선택 종속 노출 방지 — 단 에피소드 소유 인물(family 엄마/아빠/할머니 등
+      // situation·goalQuestion·climaxes에 이미 등장)은 이야기의 실체라 허용.
+      const epOwn = JSON.stringify([ep.situation, ep.goalQuestion, ep.goalResults, ep.climaxes, ep.echoes]);
+      for (const h of p.helpers) {
+        if (epOwn.includes(h.label)) continue;
+        assert.ok(!summary.includes(h.label), `${bookTheme} s${si}/${bi} 요약에 조력자 "${h.label}"`);
+      }
+      // [북 세계 규칙] 책 = 주인공 단독 — 북 필드 전체에 아이 이름 토큰·챗 공 돌리기 금지
+      for (const s of [summary, ...titles, ep.bookIntro![bi], ep.bookEnding![bi]]) {
+        assert.ok(!s.includes("{이름"), `${bookTheme} s${si}/${bi} 북 필드에 아이 이름 토큰: ${s}`);
+        assert.ok(!s.includes("네 덕분"), `${bookTheme} s${si}/${bi} 북 필드에 챗 공 돌리기: ${s}`);
+      }
+      // 제목: 3개, 첫 어절 비중복, ≥1개는 주인공 슬롯 없음
+      assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `${bookTheme} s${si}/${bi} 제목 첫어절 중복`);
+      assert.ok(titles.some((t) => !t.includes("{주인공")), `${bookTheme} s${si}/${bi} 무슬롯 제목 없음`);
+    }
+  }
+});
+
+test("[K2] Q10 작별 — farewellQuestion에 '시간' 재언급 금지 (farewellSignal이 전담)", () => {
+  for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    const f = paletteV2For(theme).frames?.farewellQuestion;
+    if (f) assert.ok(!f.includes("시간"), `${theme} farewellQuestion에 시간 중복: ${f}`);
+  }
+});
+
+test("이모지 호환성 denylist — 유니코드14 손 이모지(🫳·🫲) 금지 (전수검사 2026-07-08 승격; 🫧는 대안 부재로 의도적 허용)", () => {
+  const all = JSON.stringify(PALETTES_V2);
+  for (const banned of ["🫳", "🫲"]) assert.ok(!all.includes(banned), `denylist 이모지 ${banned} 재유입`);
+});
+
+test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 테마)", () => {
+  const stem = (t: string) => t.replace(/(이랑|랑|을|를|와|과|에서|의)$/u, "");
+  // 수식어는 엔티티가 아님 — "아기 별"과 "아기 용"은 서로 다른 존재 (머리 명사만 비교)
+  const MODIFIERS = new Set(["아기", "꼬마", "커다란", "작은", "반짝", "귀여운", "다정한", "씩씩한"]);
+  for (const theme of AUTHORED_THEMES) {
+    const p = paletteV2For(theme);
+    const nouns = (opts: Array<{ label: string }>) =>
+      new Set(opts.flatMap((o) => o.label.split(/\s+/).map(stem).filter((t) => t.length >= 2 && !MODIFIERS.has(t))));
+    const g = nouns(p.goals);
+    const collisions = [...nouns(p.helpers)].filter((x) => g.has(x));
+    assert.deepEqual(collisions, [], `${theme}: goal↔helper 명사 충돌 ${collisions}`);
+  }
 });
