@@ -97,7 +97,7 @@
 - **랜딩 개편+리파인** — hero=카드·초록밴드·WaveDivider·SampleSpreadStagger·TestimonialsMarquee(mint별)·히어로 font-display·하단 hero CTA·Footer 진녹. ✅ (`HomePage.tsx`, `Footer.tsx`, `WaveDivider.tsx` 등)
 - **캐릭터 퍼널(1·3단계)** — SelectableTile 6곳·ProgressStars·Mascot (`BookCreationCard`, `StoryDetailsCard`). ✅
 - **StoryStudio polish(부분)** — preview Mascot+"이야기 친구"·peach 힌트·SelectableTile 제목·companion display/value·버블 reveal. ✅
-- **Footer 사업자정보+주소** — `Footer.tsx` (`[비공개 주소]`, `feat/ui-improvements` 브랜치). main 머지 전.
+- **Footer 사업자정보+주소** — `Footer.tsx` (`[비공개 주소]`). main 머지 완료(`feat/ui-improvements`, 89bd9ad). ✅
 - **v2 shop 숨김** — `ENABLE_PHYSICAL_GOODS=false` (`storyConstants.ts:42`), PreviewStory·MyLibrary CTA·App route 게이트. ✅
 - **showPraise(기계적 칭찬) 제거** — grep 0건. ✅
 
