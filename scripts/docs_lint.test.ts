@@ -98,3 +98,9 @@ test("stripCodeFences: 펜스 블록 안 예시 링크는 제거되어 링크검
   assert.equal(stripped.includes("./B.md"), false);   // 펜스 안 예시 링크 사라짐
   assert.equal(stripped.includes("./X.md"), true);    // 펜스 밖 실제 링크 유지
 });
+
+test("checkBacklogMergedBranches: 'main'이 후보에서 빠지면 'main 머지 전' 문장 오탐 없음", () => {
+  // mergedBranches()가 main을 제외하므로, 실제 게이트엔 main이 후보로 안 들어온다.
+  const line = "- 이 작업은 아직 main 머지 전 단계다.";
+  assert.equal(checkBacklogMergedBranches(line, ["feat/x"]).length, 0);
+});

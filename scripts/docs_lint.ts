@@ -135,7 +135,9 @@ export function collectDocs(root: string): { path: string; content: string }[] {
 function mergedBranches(): string[] {
   try {
     return execSync("git branch --merged main", { encoding: "utf8" })
-      .split("\n").map((l) => l.replace(/^[*+ ]+/, "").trim()).filter(Boolean);
+      .split("\n").map((l) => l.replace(/^[*+ ]+/, "").trim())
+      // "main"은 자기 자신에 항상 머지됨으로 나열됨 — 브랜치 상태 클레임 대상이 아니므로 후보에서 제외.
+      .filter((b) => b && b !== "main");
   } catch {
     return []; // git 정보 없으면 이 체크는 스킵(false negative 허용, false positive만 차단)
   }
