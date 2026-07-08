@@ -91,8 +91,10 @@
 - [ ] **ChoiceButtons `hoveredIndex` dead state** — `ChoiceButtons.tsx:18` set만, read 0.
 - [ ] **IllustrationPlaceholder 라디얼 키** — hatch+장면색만 (§7.7).
 - [ ] **ImageGenLoader** — halftone pulse; shim+spin+twinkle 아님.
-- [ ] **아이콘 §9·raw button 잔여** — HomePage 가치 SVG 4개, MyLibrary 탭 raw button, PreviewStory retry raw button, Login `#FEE500` 카카오 등. (`docs/UI-CONSISTENCY-AUDIT.md` 상세)
+- [ ] **아이콘 §9·raw button 잔여** — HomePage 가치 SVG 4개, MyLibrary 탭 raw button, PreviewStory retry raw button, Login `#FEE500` 카카오 등.
 - [ ] **Strong+companion OFF 자유입력** — StoryStudio Input **제거됨** (`:2004`). 제품 결정 이슈(UI 폴리시와 별도).
+- [ ] **PreviewStory 모바일 스프레드 개편** — 현재 이미지·글 분리 플립 UI. 스프레드 1장(상단 그림 + 하단 글)으로 개편 권장(다음 스프린트).
+- [ ] **PreviewStory 본문 `bg-paper`/`text-ink` 토큰 미적용** — `PAGE_SHELL`·표지엔 적용됐으나 본문 텍스트 요소는 토큰 미적용(하드코딩 유지). `[확인법]` `grep -n "bg-paper\|text-ink" src/pages/PreviewStory.tsx`.
 
 ---
 

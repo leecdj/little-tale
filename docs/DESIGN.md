@@ -166,7 +166,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 ## 8. 화면별 스펙 (전체 흐름)
 
-> **as-is (2026-07-05 코드):** 각 절 아래 *(코드)* = 현재 구현. *(목표)* = DESIGN to-be. 상세 = `docs/UI-CONSISTENCY-AUDIT.md`.
+> **as-is (2026-07-05 코드):** 각 절 아래 *(코드)* = 현재 구현. *(목표)* = DESIGN to-be. 잔여 갭 상세 = `docs/BACKLOG.md` §UI 잔여.
 
 > 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일로 일관.
 

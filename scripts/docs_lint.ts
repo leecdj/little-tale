@@ -120,6 +120,12 @@ export function checkKernelDocRefs(kernel: string, existingPaths: Set<string>): 
   return out;
 }
 
+// 권위 문서 = 최상위 docs/*.md + docs/decisions/*.md (+ CLAUDE.md·README.md은 러너에서 별도 추가).
+// docs/superpowers/**는 ephemeral/이력이라 링크·폐지참조 검사 대상에서 제외(그 안의 참조는 "그때의 기록").
+export function isAuthoritativeDoc(path: string): boolean {
+  return !path.startsWith("docs/superpowers/");
+}
+
 export function checkDeletedDocRefs(
   docs: { path: string; content: string }[], deletedNames: string[],
 ): string[] {
@@ -195,8 +201,9 @@ export function runLint(): string[] {
   const backlog = docs.find((d) => d.path.endsWith("BACKLOG.md"))?.content ?? "";
   const paths = new Set([...docs.map((d) => d.path), "CLAUDE.md", "README.md"]);
 
-  // 링크 검사는 펜스 코드블록 제거본으로(예시 링크 문법 오탐 방지)
-  const linkDocs = [...docs, { path: "CLAUDE.md", content: kernel }]
+  const authoritative = docs.filter((d) => isAuthoritativeDoc(d.path));
+  // 링크 검사: 권위 문서(+커널)만 source, 대상 해석은 전체 paths. 펜스 코드블록 제거.
+  const linkDocs = [...authoritative, { path: "CLAUDE.md", content: kernel }]
     .map((d) => ({ path: d.path, content: stripCodeFences(d.content) }));
 
   violations.push(...checkKernelSize(kernel));
@@ -204,6 +211,10 @@ export function runLint(): string[] {
   violations.push(...checkBacklogMergedBranches(backlog, mergedBranches()));
   violations.push(...checkRelativeLinks(linkDocs, paths));
   violations.push(...checkKernelDocRefs(stripCodeFences(kernel), paths)); // 펜스 코드블록 예시 경로 오탐 방지
+
+  const DELETED_DOCS = ["UI-CONSISTENCY-AUDIT.md"];
+  violations.push(...checkDeletedDocRefs(
+    [...authoritative, { path: "CLAUDE.md", content: kernel }], DELETED_DOCS));
 
   const adrs = collectAdrs("docs/decisions");
   const readme = readFileSync("docs/decisions/README.md", "utf8");

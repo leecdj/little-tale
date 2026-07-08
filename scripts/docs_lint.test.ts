@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   checkKernelSize, checkKernelNoStatus, checkBacklogMergedBranches,
   checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
-  checkKernelDocRefs,
+  checkKernelDocRefs, isAuthoritativeDoc, runLint,
 } from "./docs_lint.ts";
 import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences, collectAdrs } from "./docs_lint.ts";
 
@@ -62,6 +62,13 @@ test("checkAdrIntegrity: 정상 체인·전수 등재 → 0", () => {
   assert.equal(checkAdrIntegrity(adrs, readme).length, 0);
 });
 
+test("isAuthoritativeDoc: superpowers 이력은 제외, 최상위/decisions는 포함", () => {
+  assert.equal(isAuthoritativeDoc("docs/BACKLOG.md"), true);
+  assert.equal(isAuthoritativeDoc("docs/decisions/0001-x.md"), true);
+  assert.equal(isAuthoritativeDoc("docs/superpowers/specs/foo.md"), false);
+  assert.equal(isAuthoritativeDoc("docs/superpowers/archive/plans/bar.md"), false);
+});
+
 test("checkDeletedDocRefs: 폐지 문서 참조 위반", () => {
   const docs = [{ path: "docs/BACKLOG.md", content: "see UI-CONSISTENCY-AUDIT.md" }];
   assert.equal(checkDeletedDocRefs(docs, ["UI-CONSISTENCY-AUDIT.md"]).length, 1);
@@ -112,6 +119,10 @@ test("checkKernelDocRefs: 백틱/베어-상대 docs 포인터 실존 검사", ()
   const v = checkKernelDocRefs(kernel, paths);
   assert.equal(v.length, 1);
   assert.equal(v[0].includes("docs/GONE.md"), true);
+});
+
+test("runLint: 폐지문서 UI-AUDIT 경로참조 권위문서에 0건", () => {
+  assert.equal(runLint().filter((v) => v.includes("UI-CONSISTENCY-AUDIT")).length, 0);
 });
 
 test("collectAdrs: decisions/NNNN-*.md frontmatter 수집", () => {
