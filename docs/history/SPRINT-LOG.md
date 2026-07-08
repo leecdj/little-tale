@@ -104,6 +104,16 @@
 - **3B-2**: 카카오 로그인(linkIdentity/OAuth) + 결제게이트 재설계 + 카카오 공유 — **카카오 비즈심사 대기** (플랜: `docs/superpowers/archive/plans/2026-06-23-phase3b2-kakao-paywall.md`)
 - **3D**: Toss 실결제 — 사업자 등록 후. + **법정 페이지**(개인정보처리방침·이용약관) 런칭 필수
 
+### ✅ 2026-07 — companion 저작 + 전환 안정화 + docs OS v2 (완료, main 머지 — BACKLOG에서 이관)
+
+**companion 완전 저작(full-authored)** ⭐ (`abb281f`, ADR-0006) — 챗 턴 LLM 0콜 전환. 팔레트 저작 필드·`renderAuthoredTurn`(`companionTemplates.ts:81`)·플래너/폴백 스택 소멸·`COMPANION_LLM` 양념 플래그. 6테마 저작(시드 에피소드·테마 목소리·29규칙) + 북 연동(완주 산출물 결정론 조립 — 요약·제목·아웃라인·factPack·storyAnalysis, `chat-summary-titles` companionNative 분기, 완주 후 LLM 3콜→0콜, 산문만 LLM 유지, 요약 팝업 즉시). 책=주인공 단독 세계(`bookSafe` 가드) — 요약 4문장·제목 시중문법·비트 시점변환·챗 장치(호명/우리/작별) 유입 차단. 북 시트 6종(`docs/content/companion-book-{theme}.md`)+byte-diff 가드·생성 스크립트, 48경로 전수 스냅샷+챗-북 위기 패리티, 카드 이모지 전수검사(유니코드 denylist·카드쌍 변별 가드). 산문 검수 루프(로컬 하네스 `scripts/gen_book_preview.ts`로 gpt-4o 실생성 — 마법·모험·가족 편집장 승인 65→80, 신규 3테마 75~77, 비트 인과·발견 아크·대사 빈도·4-6세 어휘·beatOverrides 확립). 검증: `companionAuthoredRun.test.ts` 4/4 · 523/523 · typecheck 0 · gpt- 호출부 14 불변. **잔여**(→ BACKLOG): 실플레이 QA · Edge 배포(`chat-summary-titles`·`generate-story-pages`).
+
+**미리보기 이동 차단(세션 quota) 수정** ⭐ (브랜치 `fix/preview-session-quota`) — Q4 티저 base64(~2.4M자) 이중저장이 sessionStorage 5MB 초과 → 제목클릭 `setItem` throw → navigate 미도달(진단·재현). 수정: ① 티저 storage 업로드→https URL(`uploadPreviewCover`) ② 핸드오프 안전쓰기(`sessionHandoff.ts` — 단계 축소·실패 키 removeItem·never-throw) ③ 리뷰 반영(Q4 표지 setItem 가드·레거시 분기 navigate 보장·messages sanitize·업로드 20s 타임아웃). 테스트 13/13. **잔여**(→ BACKLOG): 프로덕션 E2E · Vercel env 정리 · 후속 cleanup 4건.
+
+**docs 운영체계 v2** (Phase 1 PR#93 + Phase 2 PR#94, `c515f5c`) — 커널 Orchestrator 재편(693→211줄, 라우팅 테이블·계약·절대룰만·코드복제표 삭제), `docs/PRODUCT.md` 신설, BACKLOG/WORKFLOW가 상태·절차 인수. `scripts/docs_lint.ts` = CI(`ci.yml`)+pre-commit 게이트(커널 크기·상태문구·ADR 정합·폐지참조·권위스코프·라우팅 링크 실존). Phase 2: ADR frontmatter 단일화+supersede 체인·인덱스 복구, UI-CONSISTENCY-AUDIT 폐지→BACKLOG 흡수, DESIGN as-is 주석 제거(코드가 진실), superpowers 발판 84개 archive 이동. 설계: `docs/superpowers/plans/2026-07-08-docs-os-v2.md`.
+
+**UI·프런트 (2026-07-05 검증분)** — UI 파운데이션(Fonts·paper/ink·모션·Button hero/cute·ProgressStars·Mascot·ChatBubble·ChoiceButtons·IllustrationPlaceholder·`/_design` DEV route) · 랜딩 개편+리파인(hero 카드·초록밴드·WaveDivider·Testimonials) · 캐릭터 퍼널 1·3단계 · StoryStudio polish(부분) · Footer 사업자정보+주소(`89bd9ad`) · v2 shop 숨김(`ENABLE_PHYSICAL_GOODS=false`) · showPraise 제거. 이후 StoryStudio에 ChoiceButtons(`:2093`)·ProgressStars(`:1930`) 배선, PreviewStory paper/ink PAGE_SHELL 토큰 적용.
+
 ---
 
 
