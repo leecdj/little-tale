@@ -36,6 +36,7 @@ import {
   toPriorPages,
   padWithLockedPlaceholders,
   mergePagesByNumber,
+  authoredPagesInRange,
   type PageRange,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
@@ -937,11 +938,11 @@ const PreviewStory = () => {
       const base = JSON.parse(rawBase) as Record<string, unknown>;
       const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitle || "나만의 동화책";
       const fg = storyPagesRef.current.filter((pg) => pg.number <= FREE_PREVIEW_PAGES);
-      const bg = await callGenerateStoryPages(
-        base,
-        backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT),
-        toPriorPages(fg),
-      );
+      const outline20 = Array.isArray((base as { outline20?: unknown }).outline20)
+        ? (base as { outline20: Array<{ page: number; beat?: string; storyText?: string }> }).outline20
+        : [];
+      const bg = authoredPagesInRange(outline20, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT))
+        ?? await callGenerateStoryPages(base, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT), toPriorPages(fg));
       if (!isMountedRef.current) return;
       const merged = mergePagesByNumber(fg, bg);
       setStoryPages(merged);
@@ -972,7 +973,11 @@ const PreviewStory = () => {
     // 1) 포그라운드: 무료 미리보기 N장 (되는대로 표시 + 이미지 생성) — 여기 실패면 대기화면이 error로 표시.
     try {
       setPreviewTextGen("foreground");
-      const fg = await callGenerateStoryPages(base, foregroundRange(FREE_PREVIEW_PAGES));
+      const outline20 = Array.isArray((base as { outline20?: unknown }).outline20)
+        ? (base as { outline20: Array<{ page: number; beat?: string; storyText?: string }> }).outline20
+        : [];
+      const fgAuthored = authoredPagesInRange(outline20, foregroundRange(FREE_PREVIEW_PAGES));
+      const fg = fgAuthored ?? await callGenerateStoryPages(base, foregroundRange(FREE_PREVIEW_PAGES));
       if (!isMountedRef.current) return;
       setStoryPages(fg);
       storyPagesRef.current = fg;
