@@ -41,3 +41,4 @@ dist-ssr
 .backups/
 supabase/.temp/
 docs/content/book-previews/
+docs/content/poc-side-char/

@@ -170,3 +170,125 @@ figcaption{font-size:12px;text-align:center;color:#555}
 ${sections}
 </body></html>`;
 }
+
+// ──────────────────────────────────────────────────────────────
+// 네트워크 계층 + 오케스트레이션 (GEMINI_API_KEY 필요; import 시 실행 안 됨)
+// ──────────────────────────────────────────────────────────────
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { getImageModelUrl, PAGE_MODEL_PRIMARY, CHARACTER_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
+import { buildStoryBible } from "../supabase/functions/_shared/prompts/index.ts";
+import type { WriterLevel } from "../supabase/functions/_shared/types.ts";
+
+const OUT_DIR = "docs/content/poc-side-char";
+
+export function loadGeminiKey(): string | null {
+  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
+  if (existsSync(".env")) {
+    for (const line of readFileSync(".env", "utf8").split("\n")) {
+      const m = line.match(/^GEMINI_API_KEY=["']?([^"'\n]+)["']?/);
+      if (m) return m[1];
+    }
+  }
+  return null;
+}
+
+async function generateImage(apiKey: string, model: string, body: unknown): Promise<string> {
+  const res = await fetch(getImageModelUrl(model as never), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`image ${model} HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json();
+  const part = data?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: { data?: string } }) => p?.inlineData?.data);
+  const b64 = part?.inlineData?.data as string | undefined;
+  if (!b64) throw new Error(`no image in response (${model})`);
+  return b64;
+}
+
+async function judgeArm(apiKey: string, helperLabel: string, imagesB64: string[]): Promise<DriftScore> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  const parts = [
+    ...imagesB64.map((data) => ({ inlineData: { mimeType: "image/png", data } })),
+    { text:
+      `이 이미지들은 한 그림책의 서로 다른 페이지에 등장하는 같은 사이드 캐릭터 "${helperLabel}"입니다. ` +
+      `페이지 간 외형이 얼마나 달라지는지(드리프트) 축별 0-5로 채점하세요. 0=모든 페이지에서 완전히 동일, 5=완전히 다른 인물. ` +
+      `signature = 시그니처 요소(반다나·눈 위 점·방울 등 고정 소품) 유지도. ` +
+      `JSON만 출력: {"hair":n,"face":n,"outfit":n,"signature":n}` },
+  ];
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json" } }),
+  });
+  if (!res.ok) throw new Error(`judge HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json();
+  const raw = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p?.text).filter(Boolean).join("") || "{}";
+  return parseJudgeScores(raw);
+}
+
+export async function runPoc(apiKey: string, seed = 0, passes = 3) {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const { book, helperLabel, heroName } = simulateFriendshipBook(seed);
+  const helperPages = findHelperPages(book.outline20, helperLabel);
+  if (helperPages.length === 0) throw new Error(`helper "${helperLabel}" 등장 페이지 0 — seed 변경 필요`);
+  console.log(`helper="${helperLabel}" pages=${helperPages.map((p) => p.page).join(",")} passes=${passes}`);
+
+  const main = makeMainCharacter(heroName);
+  const storyBible = buildStoryBible(main, "sprout" as WriterLevel, "friendship" as StoryTheme);
+  const helperSide = makeHelperSide(helperLabel);
+
+  // 주인공 초상 = 상수(1회 생성, 전 arm·패스 공유)
+  const mainPortrait = await generateImage(apiKey, CHARACTER_MODEL_PRIMARY, portraitBody(main.description ?? heroName));
+  writeFileSync(`${OUT_DIR}/_main_portrait.png`, Buffer.from(mainPortrait, "base64"));
+  const mainPart: InlineImagePart = { inlineData: { mimeType: "image/png", data: mainPortrait } };
+
+  const rows: SheetRow[] = [];
+  const judgeByArm: Record<"B" | "Bplus", DriftScore[]> = { B: [], Bplus: [] };
+
+  for (const arm of ["B", "Bplus"] as const) {
+    for (let pass = 1; pass <= passes; pass++) {
+      // B+: 매 패스 helper 초상 새로(재현성 측정)
+      const helperPart: InlineImagePart | null = arm === "Bplus"
+        ? { inlineData: { mimeType: "image/png", data: await generateImage(apiKey, CHARACTER_MODEL_PRIMARY, portraitBody(HELPER_APPEARANCE.fullDescription)) } }
+        : null;
+      if (helperPart) writeFileSync(`${OUT_DIR}/_helper_portrait_pass${pass}.png`, Buffer.from(helperPart.inlineData.data, "base64"));
+      const passImgs: string[] = [];
+      for (const { page, beat } of helperPages) {
+        const prompt = buildArmPagePrompt(main, storyBible, helperSide, page, beat, arm);
+        const refParts = helperPart ? [mainPart, helperPart] : [mainPart];
+        const img = await generateImage(apiKey, PAGE_MODEL_PRIMARY, buildImageRequestBody(prompt, refParts));
+        const file = `${arm}_pass${pass}_p${page}.png`;
+        writeFileSync(`${OUT_DIR}/${file}`, Buffer.from(img, "base64"));
+        rows.push({ arm, pass, page, file });
+        passImgs.push(img);
+        console.log(`  ✓ ${file}`);
+      }
+      judgeByArm[arm].push(await judgeArm(apiKey, helperLabel, passImgs));
+    }
+  }
+
+  writeFileSync(`${OUT_DIR}/index.html`, buildComparisonSheetHtml(rows, helperLabel));
+  const bOk = armIsConsistent(judgeByArm.B);
+  const bPlusOk = armIsConsistent(judgeByArm.Bplus);
+  console.log("\n" + JSON.stringify({
+    helperLabel, helperPages: helperPages.map((p) => p.page),
+    judgeByArm, bOk, bPlusOk,
+    decision: decideOutcome(bOk, bPlusOk),
+    sheet: `${OUT_DIR}/index.html`,
+  }, null, 2));
+}
+
+// ── 가드된 main (import 시 실행 안 됨) ──
+const invokedDirectly = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (invokedDirectly) {
+  const apiKey = loadGeminiKey();
+  if (!apiKey) {
+    console.error("GEMINI_API_KEY 없음 — .env에 `GEMINI_API_KEY=...` 추가 후 재실행.");
+    process.exit(1);
+  }
+  const seed = Number(process.argv[2] ?? "0");
+  const passes = Number(process.argv[3] ?? "3");
+  await runPoc(apiKey, seed, passes);
+}
