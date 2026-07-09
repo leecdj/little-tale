@@ -38,10 +38,10 @@ import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeStory as dbCompleteStory, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
-import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
+import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
-import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
+import { isPreviewAsyncFlowEnabled, authoredPagesInRange } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -1799,49 +1799,63 @@ const StoryStudio = () => {
                 toast({ title: "동화책 생성 중", description: "20페이지 동화책을 만들고 있어요..." });
 
                 try {
-                  const response = await fetchWithTimeout(
-                    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-story-pages`,
-                    {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+                  // 결정론 우선: 전체책(1..STORYBOOK_PAGE_COUNT)이 outline20에 전부 저작돼 있으면
+                  // LLM 호출 없이 로컬 조립. 하나라도 미저작이면 기존 generate-story-pages 폴백.
+                  const authored = authoredPagesInRange(outline20, { start: 1, end: STORYBOOK_PAGE_COUNT });
+                  let storybook: { title: string; pages: Array<{ pageNumber: number; content: string; imagePrompt?: string; sceneLabel?: string; phase?: string }>; coverMetadata?: unknown };
+                  if (authored) {
+                    storybook = {
+                      title: finalTitle,
+                      pages: authored.map((row) => ({
+                        pageNumber: row.number, content: row.content,
+                        imagePrompt: row.imagePrompt,
+                      })),
+                    };
+                  } else {
+                    const response = await fetchWithTimeout(
+                      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-story-pages`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+                        },
+                        body: JSON.stringify({
+                          finalTitle, allAnswers: answers,
+                          character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
+                          theme: storyTheme, bookLanguage: storyLanguage || 'ko',
+                          storyLevel: storyLevel || 'sprout',
+                          factPack, outline20, storyBible,
+                          childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+                        }),
                       },
-                      body: JSON.stringify({
-                        finalTitle, allAnswers: answers,
-                        character: character ? toEdgeCharacterPayload(character, customCharacter) : null,
-                        theme: storyTheme, bookLanguage: storyLanguage || 'ko',
-                        storyLevel: storyLevel || 'sprout',
-                        factPack, outline20, storyBible,
-                        childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
-                      }),
-                    },
-                    150_000 // 20p 생성 + ②-repair 재작성까지 충분히 (기존 60s는 짧아 AbortError)
-                  );
+                      150_000 // 20p 생성 + ②-repair 재작성까지 충분히 (기존 60s는 짧아 AbortError)
+                    );
 
-                  if (!response.ok) {
-                    if (response.status === 429) {
-                      toast({ title: "잠시만 기다려주세요", description: "요청이 너무 많습니다.", variant: "destructive" });
-                      return;
+                    if (!response.ok) {
+                      if (response.status === 429) {
+                        toast({ title: "잠시만 기다려주세요", description: "요청이 너무 많습니다.", variant: "destructive" });
+                        return;
+                      }
+                      if (response.status === 402) {
+                        toast({ title: "크레딧 부족", variant: "destructive" });
+                        return;
+                      }
+                      throw new Error("Failed to generate storybook");
                     }
-                    if (response.status === 402) {
-                      toast({ title: "크레딧 부족", variant: "destructive" });
-                      return;
-                    }
-                    throw new Error("Failed to generate storybook");
+
+                    const data = await response.json();
+                    storybook = {
+                      title: finalTitle,
+                      pages: data.pages?.map((page: { pageNumber: number; storyText: string; sceneDescription?: string; sceneLabel?: string; phase?: string }) => ({
+                        pageNumber: page.pageNumber, content: page.storyText,
+                        imagePrompt: page.sceneDescription,
+                        sceneLabel: page.sceneLabel, phase: page.phase,
+                      })) || [],
+                      coverMetadata: data.coverMetadata,
+                    };
                   }
 
-                  const data = await response.json();
-                  const storybook = {
-                    title: finalTitle,
-                    pages: data.pages?.map((page: { pageNumber: number; storyText: string; sceneDescription?: string; sceneLabel?: string; phase?: string }) => ({
-                      pageNumber: page.pageNumber, content: page.storyText,
-                      imagePrompt: page.sceneDescription,
-                      sceneLabel: page.sceneLabel, phase: page.phase,
-                    })) || [],
-                    coverMetadata: data.coverMetadata,
-                  };
-                  
                   // [세션 quota 수정 2026-07-08 + 리뷰 반영] 레거시 경로도 동일 위험(messages에 티저
                   // base64). 저장 실패(quota throw)가 outer catch로 새어 navigate를 막지 않도록
                   // 이 블록의 세션 쓰기는 전부 국소 try/catch로 감싼다 — 이동은 아래에서 무조건 진행.
