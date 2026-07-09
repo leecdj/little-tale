@@ -139,3 +139,34 @@ export function decideOutcome(bOk: boolean, bPlusOk: boolean): string {
   if (bPlusOk) return "B 드리프트, B+(참조초상) 일관 → B+ 채택(Tier-2 실제추출 검증 후).";
   return "B·B+ 둘 다 드리프트 → C(인터리브) 에스컬레이트 PoC 필요.";
 }
+
+export type SheetRow = { arm: "B" | "Bplus"; pass: number; page: number; file: string };
+
+export function buildComparisonSheetHtml(rows: SheetRow[], helperLabel: string): string {
+  const armName = (a: string) => (a === "Bplus" ? "Arm B+ (참조초상)" : "Arm B (텍스트만)");
+  const sections = (["B", "Bplus"] as const).map((arm) => {
+    const armRows = rows.filter((r) => r.arm === arm);
+    const passes = [...new Set(armRows.map((r) => r.pass))].sort((a, b) => a - b);
+    const passBlocks = passes.map((pass) => {
+      const cells = armRows.filter((r) => r.pass === pass).sort((a, b) => a.page - b.page)
+        .map((r) => `<figure><img src="./${r.file}" alt="${arm} pass${pass} p${r.page}" loading="lazy"><figcaption>p${r.page}</figcaption></figure>`)
+        .join("\n");
+      return `<h3>패스 ${pass}</h3>\n<div class="grid">${cells}</div>`;
+    }).join("\n");
+    return `<section><h2>${armName(arm)}</h2>${passBlocks}</section>`;
+  }).join("\n");
+
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>사이드 인물 일관성 PoC — ${helperLabel}</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;background:#fafafa;color:#111}
+h1{font-size:20px} h2{margin-top:32px;border-bottom:2px solid #ddd;padding-bottom:4px}
+.grid{display:flex;flex-wrap:wrap;gap:12px}
+figure{margin:0;width:180px} img{width:180px;height:180px;object-fit:cover;border:1px solid #ccc;border-radius:8px;background:#fff}
+figcaption{font-size:12px;text-align:center;color:#555}
+</style></head><body>
+<h1>사이드 인물 일관성 PoC — helper "${helperLabel}"</h1>
+<p>같은 helper가 페이지·패스 간 같은 인물로 보이는가? Arm B(텍스트만) vs Arm B+(참조초상). 육안이 1차 판정.</p>
+${sections}
+</body></html>`;
+}

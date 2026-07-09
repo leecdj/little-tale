@@ -5,6 +5,7 @@ import {
   HELPER_APPEARANCE, makeHelperSide, makeMainCharacter, buildArmPagePrompt,
   buildImageRequestBody, portraitBody,
   parseJudgeScores, armIsConsistent, decideOutcome,
+  buildComparisonSheetHtml,
 } from "./poc_side_char_consistency.ts";
 import { buildStoryBible } from "../supabase/functions/_shared/prompts/index.ts";
 
@@ -76,4 +77,18 @@ test("arm 일관성 + 결정 규칙", () => {
   assert.match(decideOutcome(true, false), /orphan 배선/);
   assert.match(decideOutcome(false, true), /B\+/);
   assert.match(decideOutcome(false, false), /C\(인터리브\)/);
+});
+
+test("비교 시트: arm별 헤더 + 행별 img 상대참조", () => {
+  const rows = [
+    { arm: "B" as const, pass: 1, page: 7, file: "B_pass1_p7.png" },
+    { arm: "B" as const, pass: 1, page: 8, file: "B_pass1_p8.png" },
+    { arm: "Bplus" as const, pass: 1, page: 7, file: "Bplus_pass1_p7.png" },
+  ];
+  const html = buildComparisonSheetHtml(rows, "강아지");
+  assert.ok(html.includes("강아지"), "helper 라벨 표기");
+  assert.ok(html.includes('src="./B_pass1_p7.png"'), "상대경로 img 참조");
+  const imgCount = (html.match(/<img /g) || []).length;
+  assert.equal(imgCount, 3, "행 수만큼 img");
+  assert.ok(/Arm B\b/.test(html) && /Arm B\+/.test(html), "두 arm 헤더");
 });
