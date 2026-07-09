@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { withCacheBust } from "./cacheBust";
 
 export type UploadResult = { ok: true; publicUrl: string } | { ok: false; error: string };
 
@@ -83,7 +84,9 @@ async function uploadDataUrlToStoryImages(dataUrl: string, path: string): Promis
         const { data } = supabase.storage.from("story-images").getPublicUrl(path);
         const publicUrl = data?.publicUrl;
         if (typeof publicUrl === "string" && publicUrl.length > 0) {
-          return { ok: true, publicUrl };
+          // 재사용 storyKey로 같은 경로에 upsert되면 URL이 동일 → 브라우저/CDN이 이전(덮어쓰기 전)
+          // 이미지를 서빙(새 캐릭터 티저에 지난 캐릭터 이미지). 업로드마다 버전을 붙여 방지.
+          return { ok: true, publicUrl: withCacheBust(publicUrl) };
         }
         return { ok: false, error: "Upload succeeded but publicUrl missing" };
       }
