@@ -12,6 +12,8 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 
 **순서 (모든 비자명 작업)**: **Diagnose → Plan → Impact Analysis → Implement → Verify.** 건너뛰지 않는다.
 
+**목표·성공기준 먼저 (0단계)**: 착수 전 **목표(무엇을·왜)** 와 **성공기준(검증·측정 가능한 완료 조건)** 을 한 줄로 못박는다 — Diagnose보다 먼저. 검증(DoD)은 이 성공기준 대비로 한다. 성공기준 없는 착수 = 드리프트·헛수고의 근원.
+
 **작업 방식 (OS)**: 비자명 작업은 시작 시 [`docs/WORKFLOW.md`](docs/WORKFLOW.md)를 참조해 **FULL/FAST lane을 판단**하고, one-way 결정은 **ADR**(`docs/decisions/`)로 남기며, 완료 시 **BACKLOG 갱신 + 종결 분류**(merge/pause/abandon)를 한다. 사용자가 매번 지시하지 않아도 이 흐름을 따른다.
 
 **객관성 (핵심 — 주관적 순응 방지)**:

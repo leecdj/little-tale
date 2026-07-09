@@ -1,5 +1,7 @@
 # 이미지 품질 + 다중 조연 일관성 설계
 
+> ⚠️ **정정·재배치 (2026-07-09):** 이 스펙은 상위 로드맵의 **Phase 2(Layer 1 · 일관성)** 세부다 → `2026-07-09-sprout-reliability-layered-roadmap.md` 먼저 참조. **정정:** 아래 "다중조연은 strong 경로 의존" 서술은 부정확 — sprout 저작 가족책(`companion-book-family.md`)도 동생·엄마·할머니 다중조연이 등장하므로 **다중조연 일관성은 sprout(고정캐스트)에도 필요**(오히려 캐스트가 고정이라 더 tractable). 또한 이 일관성 작업은 **Phase 1(책 신뢰성) 이후**에 의미가 있다(깨진 2장 책엔 무의미).
+
 > 작성 2026-07-09. 대상 = wonder-words-ai 20페이지 동화책 이미지 출력.
 > 선행 문서: `2026-07-09-side-character-consistency-poc-design.md`(B+ 채택 근거), BACKLOG 🟣.
 > 이 스펙은 **문제 정의 + 3 트랙 로드맵**이다. 각 트랙은 별도 implementation plan으로 실행한다.

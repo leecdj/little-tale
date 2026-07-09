@@ -127,6 +127,7 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 ### 9.1 Pre-flight 체크리스트
 
 **작업 시작 전**
+- [ ] **목표 + 성공기준 1줄 명시** (커널 계약 0단계 — 검증·측정 가능하게. 이걸 안 하면 드리프트/헛수고)
 - [ ] `docs/BACKLOG.md`로 현행 상태 확인 (커널이 아니라 여기가 현행 상태 단일 소스, §2)
 - [ ] `git status` 확인 (working tree clean)
 - [ ] main 최신화 — ⚠️ **`git checkout main`은 이 환경에서 hang한다**(`docs/DEV-LESSONS.md:85`). 대신:
