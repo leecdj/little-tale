@@ -109,6 +109,18 @@ function clampStyleVariantIndex(index: number | undefined): number {
   return Math.max(0, Math.min(CHARACTER_VISUAL_STYLE_VARIANTS.length - 1, i));
 }
 
+/** Vision API로 추출한 캐릭터 외모 (Sprint 1.3) */
+export interface PortraitAppearance {
+  hair: string;
+  eyes: string;
+  face: string;
+  build: string;
+  outfit: string;
+  accessories: string;
+  signature: string;
+  fullDescription: string;
+}
+
 /**
  * Story Bible - 캐릭터 일관성을 위한 앵커 시스템
  * 모든 페이지 이미지 생성 시 동일한 Visual Anchor를 참조
@@ -125,16 +137,7 @@ export interface StoryBible {
     signatureFeatures: string[];   // 매 페이지 반드시 포함될 특징
     artStyle: string;              // 일관된 화풍 설명
     /** Vision API로 추출한 외모 JSON (Sprint 1.3) */
-    appearance?: {
-      hair: string;
-      eyes: string;
-      face: string;
-      build: string;
-      outfit: string;
-      accessories: string;
-      signature: string;
-      fullDescription: string;
-    };
+    appearance?: PortraitAppearance;
   };
   
   // Behavioral Rules

@@ -27,6 +27,7 @@ import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
 import { markInProgressPaid, setPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
+import { downscaleDataUrl } from "@/lib/downscaleImage";
 import {
   isPreviewAsyncFlowEnabled,
   foregroundRange,
@@ -697,7 +698,10 @@ const PreviewStory = () => {
     const imageStoryBible = rawImageBible != null
       ? stripDataUrlFromVisualBibleClone(rawImageBible)
       : undefined;
-    const referenceImageDataUrl = pickPortraitDataUrlFromPayload(payload);
+    const rawReferenceImageDataUrl = pickPortraitDataUrlFromPayload(payload);
+    const referenceImageDataUrl = rawReferenceImageDataUrl
+      ? await downscaleDataUrl(rawReferenceImageDataUrl)
+      : rawReferenceImageDataUrl;
     const referenceImageUrl = pickPortraitUrlFromPayload(payload);
 
     const controller = new AbortController();

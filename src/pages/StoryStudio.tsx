@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
+import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
 import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
@@ -29,7 +30,7 @@ import { useState, useEffect, useRef } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
-import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, createStoryBible } from "@/lib/bookTypes";
+import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +40,7 @@ import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, completeSto
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
+import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isPreviewAsyncFlowEnabled } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
@@ -332,14 +334,25 @@ const StoryStudio = () => {
   const portraitStyleIdxRef = useRef<number>(0);
   const portraitPromiseRef = useRef<Promise<string> | null>(null);
 
-  /** 초상 URL을 시각앵커·캐릭터에 전파(P0 일관성). */
-  const patchPortraitUrl = React.useCallback((url: string) => {
-    const vb = visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null;
-    if (vb?.visualAnchor) vb.visualAnchor.selectedImageUrl = url;
+  /** 초상 URL(+Vision 외모 JSON)을 시각앵커·캐릭터에 전파(P0 일관성. 텍스트 LOCK 관통 — appearance는 있을 때만 병합). */
+  const patchPortraitUrl = React.useCallback((url: string, appearance?: PortraitAppearance) => {
+    const vb = visualAnchorBibleRef.current as
+      { visualAnchor?: { selectedImageUrl?: string; appearance?: PortraitAppearance } } | null;
+    if (vb?.visualAnchor) {
+      vb.visualAnchor.selectedImageUrl = url;
+      if (appearance) vb.visualAnchor.appearance = appearance;
+    }
     setStoryBible((prev) => {
       const base = prev ?? (visualAnchorBibleRef.current as BookStoryBible | null);
       if (!base?.visualAnchor) return prev;
-      return { ...base, visualAnchor: { ...base.visualAnchor, selectedImageUrl: url } };
+      return {
+        ...base,
+        visualAnchor: {
+          ...base.visualAnchor,
+          selectedImageUrl: url,
+          ...(appearance ? { appearance } : {}),
+        },
+      };
     });
     if (customCharacter) customCharacter.avatarImageUrl = url; // 미리보기 참조 폴백 경로
   }, [customCharacter]);
@@ -377,7 +390,7 @@ const StoryStudio = () => {
     }
 
     portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
-      .then((url) => { patchPortraitUrl(url); return url; })
+      .then(({ url, appearance }) => { patchPortraitUrl(url, appearance); return url; })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCharacter]);
@@ -572,25 +585,7 @@ const StoryStudio = () => {
     if (!bible || typeof bible !== "object") return undefined;
     const b = bible as Record<string, unknown>;
     const va = b.visualAnchor as Record<string, unknown> | undefined;
-    let selectedImageUrl: string | undefined;
-    if (va && typeof va.selectedImageUrl === "string") {
-      const u = va.selectedImageUrl.trim();
-      if (u.startsWith("data:")) selectedImageUrl = undefined;
-      else if (u.length > 2000) selectedImageUrl = u.slice(0, 2000);
-      else if (u.length > 0) selectedImageUrl = u;
-    }
-    const slimVa =
-      va && typeof va === "object"
-        ? {
-            description:
-              typeof va.description === "string" ? va.description.slice(0, 2000) : undefined,
-            signatureFeatures: Array.isArray(va.signatureFeatures)
-              ? va.signatureFeatures.slice(0, 15).map((x) => String(x).slice(0, 200))
-              : undefined,
-            artStyle: typeof va.artStyle === "string" ? va.artStyle.slice(0, 800) : undefined,
-            selectedImageUrl,
-          }
-        : undefined;
+    const slimVa = slimVisualAnchorForApi(va);
     return {
       characterName: typeof b.characterName === "string" ? b.characterName.slice(0, 120) : undefined,
       characterType: typeof b.characterType === "string" ? b.characterType.slice(0, 120) : undefined,
@@ -647,8 +642,8 @@ const StoryStudio = () => {
     }
     // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
     const styleIdx = portraitStyleIdxRef.current;
-    const url = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
-    patchPortraitUrl(url);
+    const { url, appearance } = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
+    patchPortraitUrl(url, appearance);
   }, [customCharacter, patchPortraitUrl]);
 
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
@@ -664,7 +659,10 @@ const StoryStudio = () => {
     const anchorBible = visualAnchorBibleRef.current ?? storyBible;
     const previewBiblePayload = slimStoryBibleForPreviewApi(anchorBible);
     const referenceImageUrl = getPreviewReferenceImageUrl();
-    const referenceImageDataUrl = pickCharacterPortraitDataUrl(anchorBible, customCharacter);
+    const rawReferenceImageDataUrl = pickCharacterPortraitDataUrl(anchorBible, customCharacter);
+    const referenceImageDataUrl = rawReferenceImageDataUrl
+      ? await downscaleDataUrl(rawReferenceImageDataUrl)
+      : rawReferenceImageDataUrl;
     const characterForPreview =
       toEdgeCharacterPayload(character, customCharacter) ?? {
         name: character.name,
