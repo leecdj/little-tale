@@ -193,18 +193,30 @@ export function loadGeminiKey(): string | null {
   return null;
 }
 
-async function generateImage(apiKey: string, model: string, body: unknown): Promise<string> {
-  const res = await fetch(getImageModelUrl(model as never), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`image ${model} HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  const part = data?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: { data?: string } }) => p?.inlineData?.data);
-  const b64 = part?.inlineData?.data as string | undefined;
-  if (!b64) throw new Error(`no image in response (${model})`);
-  return b64;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// 순차 one-shot이라 프론트 재시도가 없음 → transient 503/타임아웃이 전체 run을 날리지 않도록 가벼운 재시도.
+async function generateImage(apiKey: string, model: string, body: unknown, attempts = 3): Promise<string> {
+  let lastErr: unknown;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      const res = await fetch(getImageModelUrl(model as never), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`image ${model} HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      const data = await res.json();
+      const part = data?.candidates?.[0]?.content?.parts?.find((p: { inlineData?: { data?: string } }) => p?.inlineData?.data);
+      const b64 = part?.inlineData?.data as string | undefined;
+      if (!b64) throw new Error(`no image in response (${model})`);
+      return b64;
+    } catch (e) {
+      lastErr = e;
+      if (i < attempts) { console.warn(`  ↻ 재시도 ${i}/${attempts - 1}: ${(e as Error).message}`); await sleep(1500 * i); }
+    }
+  }
+  throw lastErr;
 }
 
 async function judgeArm(apiKey: string, helperLabel: string, imagesB64: string[]): Promise<DriftScore> {
