@@ -5,6 +5,8 @@ import {
   backgroundRange,
   isTextLocked,
   toPriorPages,
+  padWithLockedPlaceholders,
+  mergePagesByNumber,
 } from "./previewAsync.ts";
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
@@ -32,4 +34,32 @@ test("toPriorPages maps to {pageNumber, storyText} the edge fn expects", () => {
     { pageNumber: 1, storyText: "첫 장." },
     { pageNumber: 2, storyText: "둘째 장." },
   ]);
+});
+
+// freeze 방어: 백그라운드 실패로 2장만 있어도 결제 후크(잠금 페이지)가 항상 렌더되도록 total 길이로 패딩.
+test("padWithLockedPlaceholders: 빠진 페이지를 빈 잠금행으로 채워 total 길이 배열", () => {
+  const partial = [
+    { number: 1, content: "첫 장." },
+    { number: 2, content: "둘째 장." },
+  ];
+  const padded = padWithLockedPlaceholders(partial, 20);
+  assert.equal(padded.length, 20);
+  assert.deepEqual(padded[0], { number: 1, content: "첫 장." }); // 실제 페이지 보존
+  assert.deepEqual(padded[2], { number: 3, content: "" }); // 빠진 3장 = 빈 잠금 플레이스홀더
+  assert.equal(padded[19].number, 20);
+});
+
+test("padWithLockedPlaceholders: 이미 완성된 20장은 그대로(플레이스홀더 0)", () => {
+  const full = Array.from({ length: 20 }, (_, i) => ({ number: i + 1, content: `p${i + 1}` }));
+  const padded = padWithLockedPlaceholders(full, 20);
+  assert.equal(padded.length, 20);
+  assert.ok(padded.every((p) => p.content !== "")); // 빈 플레이스홀더 없음
+});
+
+test("mergePagesByNumber: 포그라운드+백그라운드를 번호 오름차순 dedup 병합", () => {
+  const fg = [{ number: 1, content: "a" }, { number: 2, content: "b" }];
+  const bg = [{ number: 3, content: "c" }, { number: 2, content: "b2" }]; // 2 중복
+  const merged = mergePagesByNumber(fg, bg);
+  assert.deepEqual(merged.map((p) => p.number), [1, 2, 3]); // 오름차순
+  assert.equal(merged.find((p) => p.number === 2)?.content, "b2"); // 뒤(bg) 우선
 });
