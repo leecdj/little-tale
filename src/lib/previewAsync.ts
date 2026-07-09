@@ -67,3 +67,12 @@ export function mergePagesByNumber<T extends { number: number }>(...groups: T[][
   for (const g of groups) for (const p of g ?? []) byNumber.set(p.number, p);
   return Array.from(byNumber.values()).sort((a, b) => a.number - b.number);
 }
+
+/** 결정론 페이지의 이미지 씬 — beat에서 괄호 연출지시·"…위기:" 메타라벨을 벗겨 깨끗한 씬만 남긴다. */
+export function sceneFromBeat(beat: string): string {
+  return (beat ?? "")
+    .replace(/\([^)]*\)/g, "")            // (연출지시) 제거
+    .replace(/(첫 번째|두 번째)\s*위기:.*$/g, "") // 메타라벨 이하 제거
+    .replace(/\s+/g, " ")
+    .trim();
+}

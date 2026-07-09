@@ -7,6 +7,7 @@ import {
   toPriorPages,
   padWithLockedPlaceholders,
   mergePagesByNumber,
+  sceneFromBeat,
 } from "./previewAsync.ts";
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
@@ -62,4 +63,22 @@ test("mergePagesByNumber: 포그라운드+백그라운드를 번호 오름차순
   const merged = mergePagesByNumber(fg, bg);
   assert.deepEqual(merged.map((p) => p.number), [1, 2, 3]); // 오름차순
   assert.equal(merged.find((p) => p.number === 2)?.content, "b2"); // 뒤(bg) 우선
+});
+
+test("sceneFromBeat: 괄호 연출지시 제거", () => {
+  assert.equal(
+    sceneFromBeat("별이가 커다란 풍선을 꺼냈어요! (위기를 넘긴 뒤 \"휴, 다행이야\")"),
+    "별이가 커다란 풍선을 꺼냈어요!",
+  );
+});
+
+test("sceneFromBeat: 메타라벨 제거", () => {
+  assert.equal(
+    sceneFromBeat("현관문 소리가 났어요. 첫 번째 위기: 누군가 현관문을 열고 들어옴"),
+    "현관문 소리가 났어요.",
+  );
+});
+
+test("sceneFromBeat: 깨끗한 문장은 그대로", () => {
+  assert.equal(sceneFromBeat("포근한 거실에 아침 햇살이 내려앉았어요."), "포근한 거실에 아침 햇살이 내려앉았어요.");
 });
