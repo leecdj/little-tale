@@ -1,5 +1,8 @@
 # sprout 신뢰성 4-레이어 로드맵 (마스터)
 
+> **🔄 새 세션 재개법 (이 대화 기억 없이 시작해도 됨)** — 프롬프트에 붙여넣기:
+> *"wonder-words-ai 이어서 하자. `docs/BACKLOG.md` 🧭 로드맵 + 이 스펙 + 메모리 `sprout-reliability-roadmap` 읽고 현 상태를 실측 확인(구조/문서로 '완료·작동' 단정 금지 — DEV-LESSONS W13). Phase 1(sprout 책 신뢰성+결정론)부터 이어가자. 착수 전 목표·성공기준 명시, 첫 스텝 = `generate-story-pages` LLM 재창작 기여 실측."*
+
 > 작성 2026-07-09. **이 세션 진단 기반 통합 로드맵.** BACKLOG 🧭 섹션이 이 문서를 가리킨다(세션 시작마다 로드 → anti-forget 앵커).
 > 성격: 여러 기능을 관통하는 전략 로드맵. 각 Phase는 실행 시 자체 spec/plan을 가진다.
 > 선행: `2026-07-09-image-quality-and-multiside-consistency-design.md`(Phase 2 세부), `2026-07-09-side-character-consistency-poc-design.md`(B+ 결정).
