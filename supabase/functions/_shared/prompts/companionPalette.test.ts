@@ -164,9 +164,10 @@ test("JOKE_HINT: 6테마 모두 존재 + 옵션 4개 non-empty", () => {
 
 test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=목표당 2개), solutions 2개", () => {
   for (const [theme, p] of Object.entries(PALETTES_V2)) {
-    assert.equal(p.goals.length, 4, theme);
+    // growth는 Option B(ADR-0007)로 배경-전용 목표쌍 8개(2/배경) + 위기 16개. 나머지 테마는 4목표·회전.
+    assert.equal(p.goals.length, theme === "growth" ? 8 : 4, theme);
     assert.equal(p.helpers.length, 4, theme);
-    assert.ok(p.challengeSets.length === 4 || p.challengeSets.length === 8, theme);
+    assert.ok(p.challengeSets.length >= 4 && p.challengeSets.length % 4 === 0, theme);
     for (const s of p.challengeSets) {
       assert.equal(s.solutions.length, 2);
       assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);
@@ -180,7 +181,7 @@ test("V2: id 유일성 + 규칙", () => {
     p.helpers.forEach((h, i) => { assert.equal(h.id, `${theme}.helper.${i}`); ids.add(h.id); });
     p.challengeSets.forEach((s, i) => s.solutions.forEach((sol, j) => { assert.equal(sol.id, `${theme}.cs${i}.s${j}`); ids.add(sol.id); }));
   }
-  const expected = Object.values(PALETTES_V2).reduce((n, p) => n + 4 + 4 + p.challengeSets.length * 2, 0);
+  const expected = Object.values(PALETTES_V2).reduce((n, p) => n + p.goals.length + p.helpers.length + p.challengeSets.length * 2, 0);
   assert.equal(ids.size, expected);
 });
 test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이모지 1+·label/item ≥2자 stem", () => {
@@ -298,8 +299,8 @@ test("저작 테마 — 저작 완전성 루브릭", () => {
     for (const s of cs.solutions) assert.ok(s.result!.length > 0);
   }
   assert.ok(p.transitions?.S3 && p.transitions?.S4 && p.transitions?.S5);
-  assert.equal(p.climaxByGoal?.length, 4);
-  assert.equal(p.farewellByGoal?.length, 4);
+  assert.equal(p.climaxByGoal?.length, theme === "growth" ? 8 : 4); // growth=8목표(ADR-0007)
+  assert.equal(p.farewellByGoal?.length, theme === "growth" ? 8 : 4);
   // 금지어 전수 (시스템 단어·공포·추상어)
   const all = JSON.stringify(p);
   for (const banned of ["선택", "골라", "무서", "안도감"]) assert.ok(!all.includes(banned), `${theme} 금지어 "${banned}"`);
