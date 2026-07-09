@@ -34,6 +34,8 @@ import {
   backgroundRange,
   isTextLocked,
   toPriorPages,
+  padWithLockedPlaceholders,
+  mergePagesByNumber,
   type PageRange,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
@@ -919,6 +921,41 @@ const PreviewStory = () => {
     [],
   );
 
+  /**
+   * 백그라운드(3..N) 텍스트 1회 생성 → 포그라운드와 병합·영속·done. 실패 시 throw(호출자가 재시도/에러표시).
+   * freeze 방어의 재사용 코어: async 최초 실행 · 사용자 재시도 · 결제 후 텍스트 복구가 모두 이걸 쓴다.
+   * base=sessionStorage, priorPages=현재 포그라운드(첫N장) — stale closure 없이 최신 ref로.
+   * ⚠️ single-flight: 동시 호출(예: 백그라운드 진행 중 결제 → 복구)이 겹치면 진행 중 promise를 공유한다.
+   *    중복 GPT-4o 콜(이중 과금) + 비결정 응답의 last-write 덮어쓰기(다른 텍스트로 영속)를 막는다.
+   */
+  const bgTextPromiseRef = useRef<Promise<void> | null>(null);
+  const runBackgroundText = useCallback((): Promise<void> => {
+    if (bgTextPromiseRef.current) return bgTextPromiseRef.current; // 진행 중이면 dedupe
+    const p = (async () => {
+      const rawBase = sessionStorage.getItem("storyGenRequestBase");
+      if (!rawBase) throw new Error("storyGenRequestBase 없음");
+      const base = JSON.parse(rawBase) as Record<string, unknown>;
+      const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitle || "나만의 동화책";
+      const fg = storyPagesRef.current.filter((pg) => pg.number <= FREE_PREVIEW_PAGES);
+      const bg = await callGenerateStoryPages(
+        base,
+        backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT),
+        toPriorPages(fg),
+      );
+      if (!isMountedRef.current) return;
+      const merged = mergePagesByNumber(fg, bg);
+      setStoryPages(merged);
+      storyPagesRef.current = merged;
+      setPreviewTextGen("done");
+      sessionStorage.setItem("generatedStorybook", JSON.stringify({
+        title: bookTitle,
+        pages: merged.map((pg) => ({ pageNumber: pg.number, content: pg.content, imagePrompt: pg.imagePrompt })),
+      }));
+    })().finally(() => { bgTextPromiseRef.current = null; });
+    bgTextPromiseRef.current = p;
+    return p;
+  }, [callGenerateStoryPages, storyTitle]);
+
   const generateTextPagesAsync = useCallback(async () => {
     const rawBase = sessionStorage.getItem("storyGenRequestBase");
     if (!rawBase) return;
@@ -932,8 +969,8 @@ const PreviewStory = () => {
     const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || "나만의 동화책";
     setStoryTitle(bookTitle);
 
+    // 1) 포그라운드: 무료 미리보기 N장 (되는대로 표시 + 이미지 생성) — 여기 실패면 대기화면이 error로 표시.
     try {
-      // 1) 포그라운드: 무료 미리보기 N장 (되는대로 표시 + 이미지 생성)
       setPreviewTextGen("foreground");
       const fg = await callGenerateStoryPages(base, foregroundRange(FREE_PREVIEW_PAGES));
       if (!isMountedRef.current) return;
@@ -945,31 +982,47 @@ const PreviewStory = () => {
         title: bookTitle,
         pages: fg.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
       }));
-
-      // 2) 백그라운드: 나머지 텍스트 (priorPages=첫N장 → 문체 연속). 이미지는 결제 시(비용).
-      setPreviewTextGen("background");
-      const bg = await callGenerateStoryPages(
-        base,
-        backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT),
-        toPriorPages(fg),
-      );
-      if (!isMountedRef.current) return;
-      const merged = [...fg, ...bg].sort((a, b) => a.number - b.number);
-      setStoryPages(merged);
-      storyPagesRef.current = merged;
-      setPreviewTextGen("done");
-      sessionStorage.setItem("generatedStorybook", JSON.stringify({
-        title: bookTitle,
-        pages: merged.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
-      }));
     } catch (e) {
-      console.error("[preview-async] 텍스트 생성 실패:", e);
-      if (isMountedRef.current && storyPagesRef.current.length === 0) {
+      console.error("[preview-async] 포그라운드 생성 실패:", e);
+      if (isMountedRef.current) {
         setPreviewTextGen("error");
         toast({ title: "동화책 생성에 실패했어요", description: "잠시 후 다시 시도해주세요.", variant: "destructive" });
       }
+      return;
     }
-  }, [callGenerateStoryPages, toast]);
+
+    // 2) 백그라운드: 나머지 텍스트. 저렴한 재시도 1회 후, 실패해도 **침묵하지 않는다**.
+    //   (과거 버그: catch가 length===0에서만 에러 → 첫2장 있으면 침묵 삼킴 → freeze. 이제 length 무관 error 노출.)
+    setPreviewTextGen("background");
+    try {
+      await runBackgroundText();
+    } catch (e1) {
+      console.warn("[preview-async] 백그라운드 1차 실패 — 재시도:", e1);
+      try {
+        if (!isMountedRef.current) return;
+        await runBackgroundText();
+      } catch (e2) {
+        console.error("[preview-async] 백그라운드 재시도 실패:", e2);
+        if (isMountedRef.current) setPreviewTextGen("error");
+      }
+    }
+  }, [callGenerateStoryPages, runBackgroundText, toast]);
+
+  /** 사용자 수동 재시도(에러 배너) — 백그라운드 텍스트만 다시. */
+  const retryBackgroundText = useCallback(async () => {
+    setPreviewTextGen("background");
+    try {
+      await runBackgroundText();
+      // 이미 결제한 유저가 배너로 복구한 경우, 새로 온 3장~ 페이지의 이미지도 생성(텍스트만 오고 그림 없는 상태 방지).
+      // (미결제 유저는 결제 시 생성되므로 여기서 안 만든다 — "이미지는 결제 시" 설계.)
+      if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true") {
+        void generateAllImages(storyPagesRef.current);
+      }
+    } catch (e) {
+      console.error("[preview-async] 수동 재시도 실패:", e);
+      if (isMountedRef.current) setPreviewTextGen("error");
+    }
+  }, [runBackgroundText]);
 
   const handleSaveChanges = () => {
     toast({ title: "저장 완료!", description: "제목과 작가명이 성공적으로 변경되었습니다." });
@@ -1006,11 +1059,23 @@ const PreviewStory = () => {
   // Total pages = cover + story pages + back cover
   // 데스크톱: 스토리 페이지당 그림+글 2장. 모바일 spread: 스토리 페이지당 1장.
   const mobileSpread = isMobile;
-  const totalBookPages = computeTotalFlipPages(storyPages.length, mobileSpread);
 
   const [hasPaidDigital, setHasPaidDigital] = useState(
     () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
   );
+
+  // freeze 방어: 텍스트가 미완(20장 미만)이면 **결제 여부와 무관하게** total 길이로 패딩한다.
+  //  (a) 미결제: 빠진 3장~ = 잠금 플레이스홀더 → 결제 후크(잠금 페이지)가 항상 렌더.
+  //  (b) 결제했는데 복구가 아직/실패: 책이 2장으로 붕괴하지 않도록 유지 → 플립 인덱스 desync·유료 유저 stranding 방지
+  //      (미완 유료 페이지는 잠금 해제된 빈 페이지로 뜨고, 위 에러 배너의 '다시 시도'로 복구). 완성(20장)이면 실제 페이지 그대로.
+  //  ⚠️ 플립 페이지 수·인덱스는 반드시 displayPages 기준(storyPages.length면 렌더된 페이지와 어긋남).
+  const displayPages = useMemo(
+    () => (storyPages.length >= STORYBOOK_PAGE_COUNT
+      ? storyPages
+      : padWithLockedPlaceholders(storyPages, STORYBOOK_PAGE_COUNT)),
+    [storyPages],
+  );
+  const totalBookPages = computeTotalFlipPages(displayPages.length, mobileSpread);
 
   useEffect(() => {
     // 단조(monotonic): 결제됨으로 올리기만 한다. 책장에서 연 완성책은 DB 로드가 hasPaidDigital=true로
@@ -1092,6 +1157,25 @@ const PreviewStory = () => {
 
     await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
     sessionStorage.setItem("hasPaid", "true");
+
+    // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
+    // (과거 버그: 결제 후 generateAllImages만 → 미완 유저는 결제해도 3장~ 텍스트가 영영 안 옴. 이미지뿐 아니라 텍스트도 복구.)
+    if (isPreviewAsyncFlowEnabled() && storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
+      // 저렴한 재시도 1회 — 단발 실패(이 버그의 원인인 150s 타임아웃)에도 유료 유저가 2장에 갇히지 않도록.
+      // 재시도까지 실패하면 침묵하지 않고 error 상태로 → 재시도 배너(유료도 표시)로 복구 경로 보장.
+      try {
+        await runBackgroundText();
+      } catch (e1) {
+        console.warn("[preview-async] 결제 후 텍스트 복구 1차 실패 — 재시도:", e1);
+        try {
+          await runBackgroundText();
+        } catch (e2) {
+          console.error("[preview-async] 결제 후 텍스트 복구 재시도 실패:", e2);
+          if (isMountedRef.current) setPreviewTextGen("error");
+          toast({ title: "뒷부분을 불러오지 못했어요", description: "‘다시 시도’를 눌러 주세요.", variant: "destructive" });
+        }
+      }
+    }
     // 결제 표시(payment_status=paid). flag OFF 레거시 경로는 dbCompleteStory가 결제보다 먼저 실행돼
     // row가 이미 status='completed'일 수 있으므로, dbStoryId가 있으면 id 기준(setPaid, 상태 무관)으로
     // 확정 표시하고, 없을 때만 in-progress 필터 기반 markInProgressPaid로 폴백.
@@ -1334,6 +1418,17 @@ const PreviewStory = () => {
               {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
                 <FairyWaiting childName={authorName} phase={previewTextGen === "background" ? "background" : previewTextGen === "error" ? "error" : "foreground"} />
               )}
+              {/* freeze 방어: 첫2장은 있는데 뒷이야기 생성이 실패한 경우 — 침묵하지 않고 에러+재시도를 노출한다.
+                  미결제(결제 후크 옆 재시도)·유료(결제 후 복구 실패 stranding 방지) 양쪽에 노출한다. */}
+              {previewTextGen === "error" && storyPages.length > 0 && storyPages.length < STORYBOOK_PAGE_COUNT && (
+                <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+                  <span className="text-muted-foreground">뒷이야기를 불러오지 못했어요. 다시 시도해 볼까요?</span>
+                  <Button size="sm" variant="outline" onClick={retryBackgroundText}>
+                    <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
+                    다시 시도
+                  </Button>
+                </div>
+              )}
               {storyPages.length > 0 && (
                 <HTMLFlipBook
                   ref={flipBookRef}
@@ -1367,7 +1462,7 @@ const PreviewStory = () => {
 
                   {/* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */}
                   {mobileSpread
-                    ? storyPages.map((page) => (
+                    ? displayPages.map((page) => (
                         <SpreadPage
                           key={`spread-${page.number}`}
                           page={page}
@@ -1380,7 +1475,7 @@ const PreviewStory = () => {
                           onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                         />
                       ))
-                    : storyPages.flatMap((page) => [
+                    : displayPages.flatMap((page) => [
                         <ImagePage
                           key={`img-${page.number}`}
                           page={page}

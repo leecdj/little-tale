@@ -42,3 +42,28 @@ export function toPriorPages(
 ): Array<{ pageNumber: number; storyText: string }> {
   return (pages ?? []).map((p) => ({ pageNumber: p.number, storyText: p.content }));
 }
+
+/**
+ * freeze 방어: 백그라운드 텍스트가 미완/실패로 일부만 있어도 **결제 후크(잠금 페이지)가 항상 렌더**되도록,
+ * 빠진 페이지 번호를 빈 잠금 플레이스홀더로 채워 total 길이 배열을 만든다.
+ * 실제 페이지는 그대로 두고 빠진 번호만 `{number, content:""}`. 잠금 UI는 content를 쓰지 않으므로 안전.
+ * ⚠️ 미결제(잠금) 렌더 전용 — 결제 후엔 실제 페이지만 렌더한다(플레이스홀더 노출 방지).
+ */
+export function padWithLockedPlaceholders<T extends { number: number; content: string }>(
+  pages: T[],
+  total: number,
+): T[] {
+  const byNumber = new Map((pages ?? []).map((p) => [p.number, p]));
+  const out: T[] = [];
+  for (let n = 1; n <= total; n++) {
+    out.push(byNumber.get(n) ?? ({ number: n, content: "" } as T));
+  }
+  return out;
+}
+
+/** fg+bg 페이지를 번호 기준 dedup·오름차순 병합 (중복 번호는 뒤(bg) 우선). */
+export function mergePagesByNumber<T extends { number: number }>(...groups: T[][]): T[] {
+  const byNumber = new Map<number, T>();
+  for (const g of groups) for (const p of g ?? []) byNumber.set(p.number, p);
+  return Array.from(byNumber.values()).sort((a, b) => a.number - b.number);
+}
