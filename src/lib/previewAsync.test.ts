@@ -8,6 +8,7 @@ import {
   padWithLockedPlaceholders,
   mergePagesByNumber,
   sceneFromBeat,
+  authoredPagesInRange,
 } from "./previewAsync.ts";
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
@@ -81,4 +82,27 @@ test("sceneFromBeat: 메타라벨 제거", () => {
 
 test("sceneFromBeat: 깨끗한 문장은 그대로", () => {
   assert.equal(sceneFromBeat("포근한 거실에 아침 햇살이 내려앉았어요."), "포근한 거실에 아침 햇살이 내려앉았어요.");
+});
+
+const rows = (pages: Array<{ page: number; storyText?: string; beat?: string }>) => pages;
+
+test("authoredPagesInRange: 범위 전부 저작 → StoryPageRow[]", () => {
+  const o = rows([
+    { page: 1, storyText: "첫 장이에요.", beat: "무대 (도입)" },
+    { page: 2, storyText: "둘째 장이에요.", beat: "놀이" },
+    { page: 3, storyText: "셋째 장이에요.", beat: "발견" },
+  ]);
+  const got = authoredPagesInRange(o, { start: 1, end: 2 });
+  assert.equal(got?.length, 2);
+  assert.deepEqual(got?.[0], { number: 1, content: "첫 장이에요.", imagePrompt: "무대", imageUrl: undefined, isGeneratingImage: false });
+});
+
+test("authoredPagesInRange: 범위 중 하나라도 미저작 → null", () => {
+  const o = rows([
+    { page: 1, storyText: "첫 장이에요." },
+    { page: 2, storyText: "" },       // 빈 문자열 = 미저작
+    { page: 3 },                       // storyText 없음
+  ]);
+  assert.equal(authoredPagesInRange(o, { start: 1, end: 2 }), null);
+  assert.equal(authoredPagesInRange(o, { start: 2, end: 3 }), null);
 });
