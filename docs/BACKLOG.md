@@ -14,7 +14,7 @@
 | Phase | 목표 | 성공기준(요약) | 상태 |
 |---|---|---|---|
 | **0 거버넌스** | 목표+성공기준 룰·교훈·문서 정합 | docs-lint 통과·룰 반영 | 진행 |
-| **1 · Layer0 — sprout 책 신뢰성+결정론** 🔴 | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 대기 |
+| **1 · Layer0 — sprout 책 신뢰성+결정론** 🔴 | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 1b 측정✅(개인화=0)→1a 착수 |
 | **2 · Layer1 — 일관성** | 20p 화풍 동일·글자 0·주인공+주요조연 외형 일관 | 글자≤1/20·화풍불일치≤2/20 | 대기(아래 🟣가 이 일부) |
 | **3 · Layer2 — strong 확장** | 6-8세 질문+책을 안정화 sprout 미러로 | 구조 동형·책 신뢰성 sprout 기준 통과 | 대기(sprout 견고 후) |
 
@@ -36,7 +36,7 @@
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후(defer). (질문 읽어주기 TTS는 라이브.)
 
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
-- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
+- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b). **[측정 2026-07-09] LLM 재창작 개인화 기여 = 0/60p(7권 실측) → Phase 1b 결정론화 정당화·근거는 스펙 §측정 결과.** `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts` · 실측 하네스 `scripts/gen_book_preview.ts`.
 - [ ] **미리보기 세션 quota 잔여** — 코어 머지 완료. 잔여 = 프로덕션 E2E · Vercel env 정리(VITE_SUPABASE_* 누락 주의). (후속 cleanup 4건은 🧹 참조.)
 
 ## 🟢 이야기 품질
