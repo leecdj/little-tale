@@ -4,6 +4,7 @@ import {
   simulateFriendshipBook, findHelperPages,
   HELPER_APPEARANCE, makeHelperSide, makeMainCharacter, buildArmPagePrompt,
   buildImageRequestBody, portraitBody,
+  parseJudgeScores, armIsConsistent, decideOutcome,
 } from "./poc_side_char_consistency.ts";
 import { buildStoryBible } from "../supabase/functions/_shared/prompts/index.ts";
 
@@ -55,4 +56,24 @@ test("요청 바디: 참조 파트 수가 arm 차이, 텍스트는 항상 마지
 
   const port = portraitBody("빨간 반다나 강아지");
   assert.equal((port.contents as Array<{ parts: unknown[] }>)[0].parts.length, 1, "초상은 텍스트만(참조 없음)");
+});
+
+test("judge 파싱: 순수 JSON·잡음 감싼 JSON·클램프", () => {
+  assert.deepEqual(parseJudgeScores('{"hair":1,"face":2,"outfit":0,"signature":1}'),
+    { hair: 1, face: 2, outfit: 0, signature: 1 });
+  assert.deepEqual(parseJudgeScores('설명...\n{"hair":9,"face":-3,"outfit":2,"signature":5}\n끝'),
+    { hair: 5, face: 0, outfit: 2, signature: 5 }); // 클램프 0..5
+  assert.deepEqual(parseJudgeScores("깨진값"), { hair: 0, face: 0, outfit: 0, signature: 0 });
+});
+
+test("arm 일관성 + 결정 규칙", () => {
+  const good = [{ hair: 1, face: 1, outfit: 1, signature: 0 }, { hair: 0, face: 1, outfit: 2, signature: 1 }];
+  const bad = [{ hair: 3, face: 4, outfit: 3, signature: 4 }];
+  assert.equal(armIsConsistent(good), true);
+  assert.equal(armIsConsistent(bad), false);
+  assert.equal(armIsConsistent([]), false);
+
+  assert.match(decideOutcome(true, false), /orphan 배선/);
+  assert.match(decideOutcome(false, true), /B\+/);
+  assert.match(decideOutcome(false, false), /C\(인터리브\)/);
 });

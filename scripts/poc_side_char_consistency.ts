@@ -112,3 +112,30 @@ export function portraitBody(description: string) {
     `soft 3D Pixar-style children's book illustration. ${description}. Clear, friendly, centered, no text.`;
   return buildImageRequestBody(prompt, []);
 }
+
+export type DriftScore = { hair: number; face: number; outfit: number; signature: number };
+
+export function parseJudgeScores(raw: string): DriftScore {
+  const clamp = (n: unknown) => Math.max(0, Math.min(5, Math.round(Number(n)) || 0));
+  let obj: Record<string, unknown> = {};
+  try {
+    obj = JSON.parse(raw);
+  } catch {
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) { try { obj = JSON.parse(m[0]); } catch { obj = {}; } }
+  }
+  return { hair: clamp(obj.hair), face: clamp(obj.face), outfit: clamp(obj.outfit), signature: clamp(obj.signature) };
+}
+
+export function armIsConsistent(scores: DriftScore[]): boolean {
+  if (scores.length === 0) return false;
+  const avg = scores.reduce((s, x) => s + (x.hair + x.face + x.outfit + x.signature) / 4, 0) / scores.length;
+  const sigMax = Math.max(...scores.map((x) => x.signature));
+  return avg <= 2 && sigMax <= 1;
+}
+
+export function decideOutcome(bOk: boolean, bPlusOk: boolean): string {
+  if (bOk) return "B(텍스트)만으로 helper 일관 → orphan 배선(Tier-2 실제추출 검증 후). C 불필요.";
+  if (bPlusOk) return "B 드리프트, B+(참조초상) 일관 → B+ 채택(Tier-2 실제추출 검증 후).";
+  return "B·B+ 둘 다 드리프트 → C(인터리브) 에스컬레이트 PoC 필요.";
+}
