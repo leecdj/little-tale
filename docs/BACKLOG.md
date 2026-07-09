@@ -32,7 +32,7 @@
 
 > **진단(2026-07-09): 주인공 일관성 두 구멍.** ① 초상(1024×1792)이 4.5MB 상한(인라인·원격 fetch 양쪽)에 걸려 참조 null → 상시 실패 가능. ② 프론트 글루가 Vision `appearance`를 버려 텍스트 LOCK 사멸. spec `docs/superpowers/specs/2026-07-09-main-character-lock-revival-design.md`.
 - [x] **텍스트 LOCK 관통 (구멍②) 완료** — `generatePortrait`가 appearance 반환 → `visualAnchor.appearance` 병합 → 프리뷰 slim 보존 → 배포된 `buildPageLockSection` 방출. 양경로(프리뷰·본책) 배선·테스트. **(PR `feat/image-char-lock-revival`)**
-- [ ] **참조 다운스케일 실 engage (구멍① 후속)** ⭐ — 다운스케일 helper(`downscaleImage.ts`)·전송부 적용은 됐으나 **mainline no-op**(최종리뷰 적발): 업로드 후 참조가 https URL로 가면 다운스케일 스킵 → 엣지가 풀해상도 remote-fetch → 여전히 4.5MB 상한. 실제로 닫으려면 A(업로드 前 다운스케일 — 표시 화질↓) 또는 B(축소 data-URL 참조 별도 전송 — 표시 풀해상도). `[확인법]` `grep -n 'startsWith("data:")' src/pages/StoryStudio.tsx` (참조는 data URL일 때만 다운스케일).
+- [x] **참조 다운스케일 (구멍①) — 조사 결과 non-issue** — 초상 실측 9장 max 1.24MB(4.5MB 초과 0/9) → https 참조 정상 첨부. 4장면 실생성으로 일관성 유지 확인(풀 참조 + prong-2 LOCK). "크기 초과→참조 드롭" 전제 거짓 → 다운스케일 미구현(revert). 진짜 비효율(엣지가 페이지마다 초상 재fetch+char-by-char base64)은 다운스케일 아닌 캐싱/효율 base64로 별도. 상세: `docs/superpowers/specs/2026-07-09-prong1-reference-downscale-before-upload-design.md`.
 - [ ] **사이드 인물 일관성 — B(상세텍스트) vs C(인터리브 단일세션) PoC 후 결정** — 텍스트만으론 페이지마다 드리프트. 여러장 참조/인터리브가 실제 되는지 실생성 비교 후 아키텍처 결정. (Gemini Storybook = C 방식 추정.)
 - [ ] **C3.3 사이드 orphan 정리** — `sideCharacterRegistry.ts` 호출부 0건. 사이드 PoC 결정 시 배선 or 삭제.
 - [ ] **C3.5 world 이미지 앵커** — 미배선(텍스트 world-building 블록만 존재).
