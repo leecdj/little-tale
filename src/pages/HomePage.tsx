@@ -25,7 +25,8 @@ const HomePage = () => {
   const [character, setCharacter] = useState<Character | null>(null);
   const [theme, setTheme] = useState('');
   const [language, setLanguage] = useState('ko');
-  const [level, setLevel] = useState('sprout');
+  /** UI에서 레벨 선택 제거 — 기본 sprout(4-6세). StoryStudio·API는 storyLevel || 'sprout' 폴백. */
+  const defaultStoryLevel = 'sprout';
 
   const scrollToCreation = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -65,9 +66,9 @@ const HomePage = () => {
   }, [step]);
 
   const handleStep1Complete = useCallback(() => setStep(2), []);
-  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string, finalLevel: string) => {
+  const handleStartStory = useCallback((finalTheme: string, finalLanguage: string) => {
     navigate('/story-studio/new', {
-      state: { character, theme: finalTheme, language: finalLanguage, level: finalLevel },
+      state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
     });
   }, [navigate, character]);
@@ -145,7 +146,6 @@ const HomePage = () => {
                   character={character}
                   theme={theme} setTheme={setTheme}
                   language={language} setLanguage={setLanguage}
-                  level={level} setLevel={setLevel}
                   onBack={handleBackToStep1}
                   onStartStory={handleStartStory}
                 />
@@ -326,7 +326,7 @@ const HomePage = () => {
           <h2 className="font-sans text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
             {[
-              { q: '어떤 연령대에 적합한가요?', a: '4~8세 아이들에게 가장 적합합니다. 연령에 따라 질문 난이도가 자동 조절돼요.' },
+              { q: '어떤 연령대에 적합한가요?', a: '4~8세 아이들에게 가장 적합합니다. AI 친구가 쉬운 말로 질문하고, 아이가 선택하며 이야기를 만들어요.' },
               { q: '부모가 함께해야 하나요?', a: '아이 혼자서도 즐길 수 있어요. AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
               { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 20분 정도 소요돼요.' },
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네. 아이 눈높이에 맞춘 안전한 콘텐츠만 생성되도록 설계되어 있어요.' },

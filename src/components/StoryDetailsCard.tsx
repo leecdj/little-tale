@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Character } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Globe, Star } from 'lucide-react';
+import { ArrowLeft, Globe } from 'lucide-react';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Mascot } from '@/components/ui/Mascot';
@@ -13,10 +13,8 @@ interface StoryDetailsCardProps {
   setTheme: (theme: string) => void;
   language: string;
   setLanguage: (language: string) => void;
-  level: string;
-  setLevel: (level: string) => void;
   onBack: () => void;
-  onStartStory: (finalTheme: string, finalLanguage: string, finalLevel: string) => void;
+  onStartStory: (finalTheme: string, finalLanguage: string) => void;
 }
 
 const THEMES = [
@@ -42,21 +40,17 @@ export const StoryDetailsCard = ({
   setTheme,
   language,
   setLanguage,
-  level,
-  setLevel,
   onBack,
   onStartStory,
 }: StoryDetailsCardProps) => {
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
-  const [localLevel, setLocalLevel] = useState(level || 'sprout');
 
   const handleSubmit = () => {
-    if (!localTheme || !localLanguage || !localLevel) return;
+    if (!localTheme || !localLanguage) return;
     setTheme(localTheme);
     setLanguage(localLanguage);
-    setLevel(localLevel);
-    onStartStory(localTheme, localLanguage, localLevel);
+    onStartStory(localTheme, localLanguage);
   };
 
   return (
@@ -74,38 +68,6 @@ export const StoryDetailsCard = ({
       </div>
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
-        {/* Story Level */}
-        <div className="space-y-2.5">
-          <Label className="text-sm font-semibold text-foreground">📚 이야기 레벨</Label>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { id: 'sprout', emoji: '🌱', name: '새싹', age: '4-6세', desc: '짧고 쉬운 문장 + 선택 버튼 중심' },
-              { id: 'strong', emoji: '🌟', name: '튼튼', age: '6-8세', desc: '조금 긴 문장 + 생각 질문 중심' },
-            ].map((lv) => (
-              <SelectableTile
-                key={lv.id}
-                selected={localLevel === lv.id}
-                onClick={() => setLocalLevel(lv.id)}
-              >
-                <div className="flex items-center gap-2.5 mb-1.5">
-                  <span className="text-2xl">{lv.emoji}</span>
-                  <div>
-                    <span className="font-bold text-foreground block text-sm">{lv.name}</span>
-                    <span className="text-[11px] text-primary font-medium">{lv.age}</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">{lv.desc}</p>
-                {localLevel === lv.id && (
-                  <Star className="absolute top-2.5 right-2.5 w-4 h-4 text-primary fill-primary" />
-                )}
-              </SelectableTile>
-            ))}
-          </div>
-
-        </div>
-
-        <div className="border-t border-border/50" />
-
         {/* Theme */}
         <div className="space-y-2.5">
           <Label className="text-sm font-semibold text-foreground">🎭 이야기 유형</Label>
@@ -129,8 +91,11 @@ export const StoryDetailsCard = ({
         {/* Language */}
         <div className="space-y-2.5">
           <Label className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-            <Globe className="w-4 h-4 text-primary" /> 책 언어
+            <Globe className="w-4 h-4 text-primary" /> 동화책 언어
           </Label>
+          <p className="text-xs text-muted-foreground">
+            질문은 한국어로 진행돼요. 완성된 동화책은 선택한 언어로 만들어져요.
+          </p>
           <div className="flex flex-wrap gap-2">
             {LANGUAGES.map((lang) => (
               <SelectableTile
@@ -154,7 +119,7 @@ export const StoryDetailsCard = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!localTheme || !localLanguage || !localLevel}
+            disabled={!localTheme || !localLanguage}
             size="lg"
             className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
           >
