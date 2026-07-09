@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { buildAuthoredBookOutputs } from "./companionBook.ts";
 
 const THEMES = ["adventure", "family", "friendship", "growth", "magic", "nature"];
-const lastSentence = (s: string) => s.trim().split(/(?<=[.!?])\s+/).pop() ?? "";
+// 존댓말 판정 대상 = 페이지의 마지막 "서술문". 두 경우엔 그 앞 서술문으로 판정한다:
+//  (1) 아이 대사(따옴표 반말, 예: "…찾자!")로 끝날 때 — 대사는 반말이 정상.
+//  (2) 짧은 체언 감탄(예: "이제 정말 준비 끝!")으로 끝날 때 — 시중 그림책 리듬 장치, 존댓말 서술은 그 앞에 있다.
+const JOND_END = /(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*$/;
+const narrationEnd = (s: string): string => {
+  const noQuote = s.trim().replace(/\s*["'“”「『][^"'“”」』]*["'”」』][.!?]*\s*$/, "").trim();
+  const parts = (noQuote || s.trim()).split(/(?<=[.!?])\s+/);
+  let i = parts.length - 1;
+  if (i > 0 && !JOND_END.test(parts[i].trim()) && /!$/.test(parts[i].trim())) i -= 1;
+  return parts[i] ?? "";
+};
 
 for (const theme of THEMES) {
   for (const seed of [0, 1, 2, 3]) {
@@ -13,13 +23,14 @@ for (const theme of THEMES) {
       const t = row.storyText;
       test(`[${theme} s${seed} p${row.page}] 누수 0`, () => {
         assert.ok(!t.includes("{"), "미치환 토큰");
+        assert.ok(!t.includes("%"), "미치환 슬롯 플레이스홀더(%HELPER%·%ITEM%)");
         assert.ok(!/\(/.test(t), "괄호 연출지시 유출");
         assert.ok(!/위기:/.test(t), "메타라벨 유출");
       });
       test(`[${theme} s${seed} p${row.page}] 존댓말 종결`, () => {
         // 존댓말 종결 = 해요체(요/죠, 어요·지요·예요 포함) 또는 하십시오체 낭독형(답니다·습니다·입니다·랍니다).
         // bare "니다"는 반말 "아니다"를 오통과시키므로 실제 종결형만 열거.
-        assert.ok(/(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*\s*$/.test(lastSentence(t)), `반말 종결: ${lastSentence(t)}`);
+        assert.ok(/(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*\s*$/.test(narrationEnd(t)), `반말 종결: ${narrationEnd(t)}`);
       });
     }
   }

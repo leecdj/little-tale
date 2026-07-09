@@ -13,7 +13,7 @@ import {
   type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
 } from "./companionPalette.ts";
 import { subNameTokens } from "./companionTemplates.ts";
-import { introProseFor, playProseFor } from "./companionBookProse.ts";
+import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookProse.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
@@ -179,6 +179,21 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const playP = playProseFor(theme, state.background);
   if (introP) rawProse[0] = introP;
   if (playP) rawProse[1] = playP;
+  // p3-20(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
+  //   %ITEM2_을%는 %ITEM2%보다 먼저 치환(부분일치 방지). 미저작 (seed,branch)=null → 해당 범위 폴백.
+  const body = bookBodyProseFor(theme, seed, bi);
+  if (body) {
+    const fillSlots = (s: string): string => s
+      .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
+      .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
+      .replaceAll("%ITEM1_을%", josa(sol1.item, "을/를"))
+      .replaceAll("%ITEM1%", sol1.item)
+      .replaceAll("%ITEM2_을%", josa(sol2.item, "을/를"))
+      .replaceAll("%ITEM2%", sol2.item);
+    for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
+      rawProse[2 + i] = fillSlots(body[i]);
+    }
+  }
 
   const CAUSAL: string[] = [
     "이야기의 시작",

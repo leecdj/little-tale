@@ -189,7 +189,11 @@ test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} �
   assert.ok(!p1.storyText.includes("{"), "미치환 토큰 없음");
   assert.ok(p1.storyText.includes("별이"), "{주인공} → 별이 치환");
   assert.ok(/(요|죠|지요|어요|예요)[.!?"']*\s*$/.test(p1.storyText.trim().split(/(?<=[.!?])\s+/).pop()!), "존댓말 종결");
-  // 아직 저작 안 한 페이지(예: 20)는 storyText 부재
+  // family 시드0은 p1–20 전부 저작(Task 7 본문) → p20도 존댓말 산문 방출·치환
   const p20 = out.outline20.find((o: any) => o.page === 20);
-  assert.equal(p20.storyText, undefined, "미저작 페이지는 storyText 부재");
+  assert.ok(p20.storyText && p20.storyText.includes("별이") && !p20.storyText.includes("{"), "family s0 p20 저작 방출");
+  // 아직 본문(p3–20) 미저작 테마(adventure)는 본문 페이지 storyText 부재 → 소비자 LLM 폴백 경로 유지
+  const adv = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers: [], heroName: "별이" });
+  const advP20 = adv.outline20.find((o: any) => o.page === 20);
+  assert.equal(advP20.storyText, undefined, "미저작 테마 본문 페이지는 storyText 부재");
 });
