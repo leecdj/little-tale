@@ -94,7 +94,7 @@ export const StoryDetailsCard = ({
             <Globe className="w-4 h-4 text-primary" /> 동화책 언어
           </Label>
           <p className="text-xs text-muted-foreground">
-            질문은 한국어로 진행돼요. 완성된 동화책은 선택한 언어로 만들어져요.
+            질문은 한국어로 진행돼요. 완성된 책은 선택한 언어로 만들어져요.
           </p>
           <div className="flex flex-wrap gap-2">
             {LANGUAGES.map((lang) => (

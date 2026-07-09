@@ -179,7 +179,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 레퍼런스: `Little Tale - Character Flow (kid-friendly)`.
 - **1단계** 주인공 만들기: 작가 이름 → 주인공 종류 → 주인공 이름.
 - **2단계** 그림체 고르기: shim+spin+twinkle + 캐러셀.
-- **3단계** 이야기 설정: 레벨 · 테마 · 언어. CTA "✨ 이야기 시작하기!".
+- **3단계** 이야기 설정(`StoryDetailsCard`): **이야기 유형** · **동화책 언어**(ko/en/ja/zh/es). 레벨 선택 UI 없음 — 런타임은 sprout 단일. 보조문: *질문은 한국어로 진행돼요. 완성된 책은 선택한 언어로 만들어져요.* CTA "이야기 시작! 🚀".
 
 ### 8.2 AI 대화 — StoryStudio
 레퍼런스: `Little Tale - AI Chat (kid-friendly)`.
@@ -203,7 +203,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 > 현재: 직접 그린 SVG 라인 아이콘 + lucide 혼용, 섹션마다 스트로크 제각각.
 - **시스템 아이콘은 lucide-react 단일 세트로 통일**: 스트로크 1.75~2px, 크기 20/24, 라운드 캡. 내비·컨트롤(뒤로가기, 저장, 스피커, 마이크, 재생, 타이핑 등)에 적용. **직접 그린 SVG 폐기.**
 - **별/스파클/체크/재생**: clip-path 별·유니코드 대신 lucide `Star`(fill 변형)·`Sparkles`·`Check`·`Play`로 교체.
-- **기능적 이모지는 유지**: 주인공 종류(🦁🐰…), 이야기 종류(🗺️🚀…), 레벨(🌱🌳)은 **선택 토큰**이라 장식이 아님 → 유지. 출판 브랜드 일러스트 토큰으로 교체(별도 과제).
+- **기능적 이모지는 유지**: 주인공 종류(🦁🐰…), 이야기 유형(🗺️✨…)은 **선택 토큰**이라 장식이 아님 → 유지. 출판 브랜드 일러스트 토큰으로 교체(별도 과제).
 
 ---
 
@@ -211,7 +211,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 터치 타깃 ≥44px(`.touch-target`), 주요 CTA 48px+.
 - 한글 `break-keep` 전역, `antialiased`, `.safe-bottom`.
 - **읽어주기(TTS)**: 모든 이야기 텍스트/AI 버블에 제공, 재생 중 문장 하이라이트.
-- 언어: `ko` / `en` 선택(3단계에서 선택). 카피는 아이 눈높이(존댓말·다정한 말투).
+- **동화책 언어**: 3단계에서 5개 언어(ko/en/ja/zh/es) 중 선택 → 완성 20페이지 본문·표지 텍스트 생성 언어. **질문·AI 대화는 한국어 고정.** 카피는 아이 눈높이(존댓말·다정한 말투).
 - 색상 대비: 본문 텍스트는 `--ink`/`--foreground`로 확실한 배경 위 대비 확보(장식 위 저대비 색상 텍스트 금지).
 
 ---
