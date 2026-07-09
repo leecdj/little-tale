@@ -17,22 +17,26 @@ for (const theme of THEMES) {
         assert.ok(!/위기:/.test(t), "메타라벨 유출");
       });
       test(`[${theme} s${seed} p${row.page}] 존댓말 종결`, () => {
-        // 존댓말 종결 = 해요체(요/죠) 또는 하십시오체(니다: 답니다·습니다·입니다). 그림책 낭독체 "~답니다" 허용.
-        assert.ok(/(요|죠|니다)[.!?"']*\s*$/.test(lastSentence(t)), `반말 종결: ${lastSentence(t)}`);
+        // 존댓말 종결 = 해요체(요/죠, 어요·지요·예요 포함) 또는 하십시오체 낭독형(답니다·습니다·입니다·랍니다).
+        // bare "니다"는 반말 "아니다"를 오통과시키므로 실제 종결형만 열거.
+        assert.ok(/(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*\s*$/.test(lastSentence(t)), `반말 종결: ${lastSentence(t)}`);
       });
     }
   }
 }
 
-// 크램핑 게이트 — p1/p2에 후속 소재(위기 item 명사) 유출 0
-test("p1·p2 크램핑 없음(위기 아이템 명사 미유출)", () => {
+// 크램핑 게이트 — p1/p2에 후속 소재(목표·조력자·위기 item 명사) 유출 0. 전 시드 검사.
+test("p1·p2 크램핑 없음(후속 소재 명사 미유출)", () => {
   for (const theme of THEMES) {
-    const out = buildAuthoredBookOutputs({ theme, variationSeed: 0, allAnswers: [], heroName: "별이" });
-    const p1 = (out.outline20 as any[]).find((o) => o.page === 1)?.storyText ?? "";
-    const p2 = (out.outline20 as any[]).find((o) => o.page === 2)?.storyText ?? "";
-    const later = (out.factPack as any).mustInclude.slice(2); // goal/helper/item 계열
-    for (const token of later) {
-      assert.ok(!p1.includes(token) && !p2.includes(token), `${theme} p1/p2에 후속 소재 "${token}" 유출`);
+    for (const seed of [0, 1, 2, 3]) {
+      const out = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers: [], heroName: "별이" });
+      const p1 = (out.outline20 as any[]).find((o) => o.page === 1)?.storyText ?? "";
+      const p2 = (out.outline20 as any[]).find((o) => o.page === 2)?.storyText ?? "";
+      // mustInclude[0]=background(p1 도입에 정당하게 등장) → slice(1)로 제외. 나머지(goal/helper/item)는 유출 금지.
+      const later = (out.factPack as any).mustInclude.slice(1);
+      for (const token of later) {
+        assert.ok(!p1.includes(token) && !p2.includes(token), `${theme} s${seed} p1/p2에 후속 소재 "${token}" 유출`);
+      }
     }
   }
 });
