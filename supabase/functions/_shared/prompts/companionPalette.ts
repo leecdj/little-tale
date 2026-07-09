@@ -194,6 +194,9 @@ export type SeedEpisode = {
 export type ThemePaletteV2 = {
   backgrounds: string[];
   goals: AuthoredOption[];
+  /** [연속성 2026-07-10] per-seed 전용 목표쌍 — 있으면 회전(rotatedPairV2) 대신 seed별로 이 쌍을 쓴다.
+   *  장소-고정 목표라 회전 시 배경과 어긋나는 테마(growth)용. goals[]에는 전 목표(8개)를 그대로 둔다. */
+  goalPairs?: [AuthoredOption, AuthoredOption][];
   helpers: AuthoredOption[];
   challengeSets: ChallengeSetV2[];
   greetings?: string[];
@@ -2228,7 +2231,14 @@ export function rotatedPairV2<T>(list: T[], seed: number): [T, T] {
   const s = ((Math.trunc(seed) % n) + n) % n;
   return [list[s], list[(s + 1) % n]];
 }
-export function goalPairForSeed(theme: string, seed: number) { return rotatedPairV2(paletteV2For(theme).goals, seed); }
+export function goalPairForSeed(theme: string, seed: number): [AuthoredOption, AuthoredOption] {
+  const p = paletteV2For(theme);
+  if (p.goalPairs && p.goalPairs.length) {
+    const n = p.goalPairs.length;
+    return p.goalPairs[((Math.trunc(seed) % n) + n) % n];
+  }
+  return rotatedPairV2(p.goals, seed);
+}
 export function helperPairForSeed(theme: string, seed: number) { return rotatedPairV2(paletteV2For(theme).helpers, seed); }
 export function challengeSetV2For(theme: string, goalIndex: number, which: 0 | 1): ChallengeSetV2 {
   const sets = paletteV2For(theme).challengeSets;
@@ -2361,7 +2371,7 @@ export function episodeFor(theme: string, seed: number): SeedEpisode | undefined
 /** 선택된 goal이 이 시드 goal쌍의 A(0)인지 B(1)인지 — 에피소드 분기 인덱스. */
 export function epGoalIdx(theme: string, seed: number, goalId: string | undefined): 0 | 1 {
   if (!goalId) return 0;
-  const [A] = rotatedPairV2(paletteV2For(theme).goals, seed);
+  const [A] = goalPairForSeed(theme, seed);
   return goalId === A.id ? 0 : 1;
 }
 
