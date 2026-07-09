@@ -181,3 +181,15 @@ test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것�
       `${theme}/s${seed}/pick${pick}: storySpine.conflict에 챗 위기2 미포함`);
   }
 });
+
+test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} 치환, 미저작은 부재", () => {
+  const out = buildAuthoredBookOutputs({ theme: "family", variationSeed: 0, allAnswers: [], heroName: "별이" });
+  const p1 = out.outline20.find((o: any) => o.page === 1);
+  assert.ok(p1.storyText && p1.storyText.length > 0, "p1 storyText 존재");
+  assert.ok(!p1.storyText.includes("{"), "미치환 토큰 없음");
+  assert.ok(p1.storyText.includes("별이"), "{주인공} → 별이 치환");
+  assert.ok(/(요|죠|지요|어요|예요)[.!?"']*\s*$/.test(p1.storyText.trim().split(/(?<=[.!?])\s+/).pop()!), "존댓말 종결");
+  // 아직 저작 안 한 페이지(예: 20)는 storyText 부재
+  const p20 = out.outline20.find((o: any) => o.page === 20);
+  assert.equal(p20.storyText, undefined, "미저작 페이지는 storyText 부재");
+});

@@ -169,6 +169,15 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   ];
   const beats = rawBeats.map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
 
+  // ── 결정론 최종 산문(storyText) — rawBeats 병렬. null=미저작(→소비자 LLM 폴백). ──
+  // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
+  // 인덱스 = page-1. sub()로 {주인공}·이름 치환은 방출 시 일괄 적용.
+  const rawProse: Array<string | null> = new Array(rawBeats.length).fill(null);
+  if (theme === "family") {
+    // [시드 저작] p1 도입 — 무대+주인공만(미래 플롯 유출 0). 배경 슬롯 유지.
+    rawProse[0] = `옛날 아주 먼 옛날, 밝고 씩씩한 {주인공:이가} 살고 있었어요. ${state.background}에 포근한 기운이 가득했지요. {주인공:이는} 설레는 마음으로 하루를 열었어요.`;
+  }
+
   const CAUSAL: string[] = [
     "이야기의 시작",
     "무대에 도착했기 때문",
@@ -208,6 +217,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       visualMood: page <= 3 ? "setup" : page <= 13 ? "rising" : page <= 17 ? "climax" : "resolution",
       nextPageHook: page % 2 === 0 && page < 20,
       pageRole: roles[i], causalLink: CAUSAL[i],
+      ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
     };
   });
 
