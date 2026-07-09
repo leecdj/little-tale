@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   simulateFriendshipBook, findHelperPages,
   HELPER_APPEARANCE, makeHelperSide, makeMainCharacter, buildArmPagePrompt,
+  buildImageRequestBody, portraitBody,
 } from "./poc_side_char_consistency.ts";
 import { buildStoryBible } from "../supabase/functions/_shared/prompts/index.ts";
 
@@ -35,4 +36,23 @@ test("arm 프롬프트: 두 arm 모두 helper 외형텍스트+scene 포함, B+�
   }
   assert.ok(/SECOND image/i.test(bplus), "B+는 두 번째 이미지 참조 노트 있어야");
   assert.ok(!/SECOND image/i.test(b), "B는 두 번째 이미지 노트 없어야");
+});
+
+test("요청 바디: 참조 파트 수가 arm 차이, 텍스트는 항상 마지막", () => {
+  const p1 = { inlineData: { mimeType: "image/png", data: "AAA" } };
+  const p2 = { inlineData: { mimeType: "image/png", data: "BBB" } };
+
+  const bBody = buildImageRequestBody("prompt-x", [p1]);            // Arm B: 참조 1
+  const bplusBody = buildImageRequestBody("prompt-x", [p1, p2]);    // Arm B+: 참조 2
+
+  const bParts = (bBody.contents as Array<{ parts: Array<Record<string, unknown>> }>)[0].parts;
+  const bplusParts = (bplusBody.contents as Array<{ parts: Array<Record<string, unknown>> }>)[0].parts;
+  assert.equal(bParts.length, 2, "B: 이미지1 + 텍스트1");
+  assert.equal(bplusParts.length, 3, "B+: 이미지2 + 텍스트1");
+  assert.equal(bParts.at(-1)!.text, "prompt-x", "텍스트 파트가 마지막");
+  assert.equal(bplusParts.at(-1)!.text, "prompt-x");
+  assert.ok(bBody.generationConfig, "generationConfig 존재");
+
+  const port = portraitBody("빨간 반다나 강아지");
+  assert.equal((port.contents as Array<{ parts: unknown[] }>)[0].parts.length, 1, "초상은 텍스트만(참조 없음)");
 });

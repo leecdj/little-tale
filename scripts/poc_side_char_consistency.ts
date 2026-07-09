@@ -94,3 +94,21 @@ export function buildArmPagePrompt(
     : "";
   return [base, "", helperBlock, helperRefNote].join("\n");
 }
+
+import { buildImageGenerationConfig } from "../supabase/functions/_shared/prompts/imageGenerationConfig.ts";
+
+export type InlineImagePart = { inlineData: { mimeType: string; data: string } };
+
+export function buildImageRequestBody(promptText: string, refParts: InlineImagePart[]) {
+  return {
+    contents: [{ role: "user", parts: [...refParts, { text: promptText }] }],
+    generationConfig: buildImageGenerationConfig("page"),
+  };
+}
+
+export function portraitBody(description: string) {
+  const prompt =
+    `Full-body character portrait, front-facing, plain solid white background, ` +
+    `soft 3D Pixar-style children's book illustration. ${description}. Clear, friendly, centered, no text.`;
+  return buildImageRequestBody(prompt, []);
+}
