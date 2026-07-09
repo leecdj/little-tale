@@ -13,6 +13,7 @@ import {
   type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
 } from "./companionPalette.ts";
 import { subNameTokens } from "./companionTemplates.ts";
+import { introProseFor, playProseFor } from "./companionBookProse.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
@@ -173,10 +174,11 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
   // 인덱스 = page-1. sub()로 {주인공}·이름 치환은 방출 시 일괄 적용.
   const rawProse: Array<string | null> = new Array(rawBeats.length).fill(null);
-  if (theme === "family") {
-    // [시드 저작] p1 도입 — 무대+주인공만(미래 플롯 유출 0). 배경 슬롯 유지.
-    rawProse[0] = `옛날 아주 먼 옛날, 밝고 씩씩한 {주인공:이가} 살고 있었어요. ${state.background}에 포근한 기운이 가득했지요. {주인공:이는} 설레는 마음으로 하루를 열었어요.`;
-  }
+  // p1(도입)·p2(놀이) 저작 — (theme, background)별 테이블. 미저작이면 null 유지(→ 소비자 LLM 폴백).
+  const introP = introProseFor(theme, state.background);
+  const playP = playProseFor(theme, state.background);
+  if (introP) rawProse[0] = introP;
+  if (playP) rawProse[1] = playP;
 
   const CAUSAL: string[] = [
     "이야기의 시작",
