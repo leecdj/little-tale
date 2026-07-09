@@ -41,7 +41,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | UI 만들기·바꾸기 | `docs/DESIGN.md` |
 | one-way 결정 확인·기록 | `docs/decisions/README.md` |
 | Edge Function 배포 절차 | `docs/WORKFLOW.md` §배포 runbook |
-| companion 챗·북 저작·검수 | `docs/content/voice-bible.md` + `docs/content/companion-*.md` |
+| companion 챗·북 저작·검수 (방법론·순서 먼저) | `docs/content/companion-authoring-playbook.md` + `voice-bible.md` + `companion-*.md` |
 | 제품 컨텍스트 (타겟·가격·사업·마케팅) | `docs/PRODUCT.md` |
 | 로컬 환경 사고 예방 | `docs/DEV-LESSONS.md` |
 | PM·진행 보고 형식 | `docs/AI-REPORTING.md` |
