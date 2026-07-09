@@ -7,11 +7,27 @@
 
 ---
 
+## 🧭 현재 이니셔티브 — sprout 신뢰성 로드맵 (Phase 0→3)
+
+> 이 세션 진단(2026-07-09) 기반 우선순위. 상세·근거·성공기준 = `docs/superpowers/specs/2026-07-09-sprout-reliability-layered-roadmap.md`. **컨텍스트가 날아가도 이 표 → 스펙으로 복원.**
+
+| Phase | 목표 | 성공기준(요약) | 상태 |
+|---|---|---|---|
+| **0 거버넌스** | 목표+성공기준 룰·교훈·문서 정합 | docs-lint 통과·룰 반영 | 진행 |
+| **1 · Layer0 — sprout 책 신뢰성+결정론** 🔴 | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 대기 |
+| **2 · Layer1 — 일관성** | 20p 화풍 동일·글자 0·주인공+주요조연 외형 일관 | 글자≤1/20·화풍불일치≤2/20 | 대기(아래 🟣가 이 일부) |
+| **3 · Layer2 — strong 확장** | 6-8세 질문+책을 안정화 sprout 미러로 | 구조 동형·책 신뢰성 sprout 기준 통과 | 대기(sprout 견고 후) |
+
+> ⚠️ 순서 근거: strong(P3)은 sprout를 미러 → sprout(P1)가 견고해야 시작. **P1이 진짜 1번.**
+
+---
+
 ## 🔴 런칭 차단 (돈 받으려면 필수)
 
 - [ ] **법정 페이지 + Footer 전역 배선** — 개인정보처리방침·이용약관 페이지 없으면 판매 불가. Footer(사업자정보)도 `HomePage`에만 배선 — StoryStudio·PreviewStory·Login 등엔 없음. **두 작업 한 덩어리·무의존·반나절**. `[확인법]` `ls src/pages/ | grep -iE "privacy|terms"` → 없음 · `grep -rln "<Footer" src/pages/` → HomePage만.
 - [ ] **Toss 실결제** (Phase 3D) — 현재 **mock**(`handleInlinePay` 4곳 전부 `PreviewStory.tsx`, Toss SDK 0). `[대기]` 사업자 등록증 발급. `[확인법]` `grep -in toss package.json` → 없음.
 - [ ] **TTS Phase3D 하드닝** — 책읽기(유료) TTS `verify_jwt=false` + 결제검증 0 → 유료 음성 무단호출 가능. `[확인법]` `grep -A1 generate-tts supabase/config.toml` → verify_jwt=false. (질문TTS 비용가드는 완료.)
+- [ ] **sprout 책 2장 freeze — 매출차단 (로드맵 Phase 1a)** — 프리뷰 async 플로우: 백그라운드 18장 생성이 프론트 150s 타임아웃(`PreviewStory.tsx:906`)인데 생성은 ~260s 필요 → 타임아웃 → catch(`:965-971`)가 `storyPagesRef.current.length===0`일 때만 에러 표시 → 이미 2장이라 **침묵 삼킴** → 3페이지 row 없어 CTA 카드 렌더 자체가 안 됨 → "다 읽었어요" BackCover → 결제해도 텍스트 복구 X(`handleInlinePay`는 이미지만). **Supabase 플랜과 무관**(프론트 150s가 백엔드 260s보다 먼저 끊음). `[확인법]` `PreviewStory.tsx:906,951-955,965-971`. 근본치료 = sprout 산문 결정론화(Phase 1b — 18장 LLM콜 소멸 → 트리거 제거).
 
 ## 🟡 전환율 레버 (최우선 직결)
 
@@ -20,7 +36,7 @@
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후(defer). (질문 읽어주기 TTS는 라이브.)
 
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
-- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). 잔여 = ① 실플레이 QA ② **Edge 배포**(`chat-summary-titles`·`generate-story-pages`) — 배포 전엔 LLM 절감이 프로덕션 미반영. `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
+- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
 - [ ] **미리보기 세션 quota 잔여** — 코어 머지 완료. 잔여 = 프로덕션 E2E · Vercel env 정리(VITE_SUPABASE_* 누락 주의). (후속 cleanup 4건은 🧹 참조.)
 
 ## 🟢 이야기 품질
@@ -33,7 +49,7 @@
 > **진단(2026-07-09): 주인공 일관성 두 구멍.** ① 초상(1024×1792)이 4.5MB 상한(인라인·원격 fetch 양쪽)에 걸려 참조 null → 상시 실패 가능. ② 프론트 글루가 Vision `appearance`를 버려 텍스트 LOCK 사멸. spec `docs/superpowers/specs/2026-07-09-main-character-lock-revival-design.md`.
 - [x] **텍스트 LOCK 관통 (구멍②) 완료** — `generatePortrait`가 appearance 반환 → `visualAnchor.appearance` 병합 → 프리뷰 slim 보존 → 배포된 `buildPageLockSection` 방출. 양경로(프리뷰·본책) 배선·테스트. **(PR `feat/image-char-lock-revival`)**
 - [x] **참조 다운스케일 (구멍①) — 조사 결과 non-issue** — 초상 실측 9장 max 1.24MB(4.5MB 초과 0/9) → https 참조 정상 첨부. 4장면 실생성으로 일관성 유지 확인(풀 참조 + prong-2 LOCK). "크기 초과→참조 드롭" 전제 거짓 → 다운스케일 미구현(revert). 진짜 비효율(엣지가 페이지마다 초상 재fetch+char-by-char base64)은 다운스케일 아닌 캐싱/효율 base64로 별도. 상세: `docs/superpowers/specs/2026-07-09-prong1-reference-downscale-before-upload-design.md`.
-- [ ] **사이드 인물 일관성 — B+(참조초상) 채택 [PoC 결정 2026-07-09]** — 실생성 육안 비교(friendship·helper=강아지·3패스): 순수 텍스트(B)는 페이지마다 **견종/얼굴 드리프트**(반다나 등 액세서리만 유지), 참조초상(B+, 주인공+사이드 2장 참조)은 **같은 개 유지** → **C(인터리브) 불필요**(병렬·stateless 구조 그대로 다중 참조 작동 실증). ⚠️ Vision judge는 액세서리만 보고 오판("B로 충분")했고 **육안이 뒤집음**(spec의 육안-1차 규칙이 잡음). 구현 잔여 = ① 사이드 외형 **추출**(현 `chat-summary-titles`는 이름만) ② 사이드 초상 1회 생성 ③ 페이지에 사이드 초상 첨부(요청 다중 파트 이미 지원) ④ orphan 텍스트블록·등장추적 배선. **출고 게이트: 손저작 아닌 실제 추출 입력으로 Tier-2 재검증 후 배선.** 하네스 `scripts/poc_side_char_consistency.ts`, 상세 `docs/superpowers/specs/2026-07-09-side-character-consistency-poc-design.md`.
+- [ ] **사이드 인물 일관성 — B+(참조초상) 채택 [PoC 결정 2026-07-09]** — 실생성 육안 비교(friendship·helper=강아지·3패스): 순수 텍스트(B)는 페이지마다 **견종/얼굴 드리프트**(반다나 등 액세서리만 유지), 참조초상(B+, 주인공+사이드 2장 참조)은 **같은 개 유지** → **C(인터리브) 불필요**(병렬·stateless 구조 그대로 다중 참조 작동 실증). ⚠️ Vision judge는 액세서리만 보고 오판("B로 충분")했고 **육안이 뒤집음**(spec의 육안-1차 규칙이 잡음). 구현 잔여 = ① 사이드 외형 **추출**(정정: strong 경로는 이미 추출 `summary.ts:349-378`; sprout companion 경로는 미추출 `companionBook.ts` — 경로별 갭. sprout 가족책은 저작상 동생·엄마·할머니 다중조연 등장) ② 사이드 초상 1회 생성 ③ 페이지에 사이드 초상 첨부(요청 다중 파트 이미 지원) ④ orphan 텍스트블록·등장추적 배선. **출고 게이트: 손저작 아닌 실제 추출 입력으로 Tier-2 재검증 후 배선.** 하네스 `scripts/poc_side_char_consistency.ts`, 상세 `docs/superpowers/specs/2026-07-09-side-character-consistency-poc-design.md`.
 - [ ] **C3.3 사이드 orphan → B+ 배선(삭제 아님)** — `sideCharacterRegistry.ts`(호출부 0건)의 `buildSideCharacterLockBlocks`·등장추적은 위 B+의 일부로 **배선**. 신규 코드 = 사이드 초상 생성/첨부.
 - [ ] **C3.5 world 이미지 앵커** — 미배선(텍스트 world-building 블록만 존재).
 
