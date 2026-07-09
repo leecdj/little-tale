@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs } from "./companionBook.ts";
+import { bookBodyProseFor } from "./companionBookProse.ts";
 import { subNameTokens, renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
@@ -182,18 +183,19 @@ test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것�
   }
 });
 
-test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} 치환, 미저작은 부재", () => {
+test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} 치환, 미등록 테마는 폴백", () => {
   const out = buildAuthoredBookOutputs({ theme: "family", variationSeed: 0, allAnswers: [], heroName: "별이" });
   const p1 = out.outline20.find((o: any) => o.page === 1);
   assert.ok(p1.storyText && p1.storyText.length > 0, "p1 storyText 존재");
   assert.ok(!p1.storyText.includes("{"), "미치환 토큰 없음");
   assert.ok(p1.storyText.includes("별이"), "{주인공} → 별이 치환");
   assert.ok(/(요|죠|지요|어요|예요)[.!?"']*\s*$/.test(p1.storyText.trim().split(/(?<=[.!?])\s+/).pop()!), "존댓말 종결");
-  // family 시드0은 p1–20 전부 저작(Task 7 본문) → p20도 존댓말 산문 방출·치환
+  // 시드0은 p1–20 전부 저작 → p20도 존댓말 산문 방출·치환 (family·adventure 공통)
   const p20 = out.outline20.find((o: any) => o.page === 20);
   assert.ok(p20.storyText && p20.storyText.includes("별이") && !p20.storyText.includes("{"), "family s0 p20 저작 방출");
-  // 아직 본문(p3–20) 미저작 테마(adventure)는 본문 페이지 storyText 부재 → 소비자 LLM 폴백 경로 유지
   const adv = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers: [], heroName: "별이" });
   const advP20 = adv.outline20.find((o: any) => o.page === 20);
-  assert.equal(advP20.storyText, undefined, "미저작 테마 본문 페이지는 storyText 부재");
+  assert.ok(advP20.storyText && advP20.storyText.includes("별이") && !advP20.storyText.includes("{"), "adventure s0 p20 저작 방출");
+  // 폴백 계약: BOOK_BODY 미등록 테마는 본문 null → 소비자 LLM 경로 유지 (sprout 6테마는 전부 등록됨)
+  assert.equal(bookBodyProseFor("__unauthored__", 0, 0), null, "미등록 테마 본문은 null 폴백");
 });
