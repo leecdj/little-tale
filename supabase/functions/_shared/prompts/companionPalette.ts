@@ -1094,8 +1094,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "family.cs1.s0", display: "🛏️ 포근한 담요로 받자!", value: "포근한 담요를 펼쳐서 폭 받기", item: "포근한 담요",
             result: "담요를 펼치니까 폭! 장난감들이 담요 위로 포옥 내려앉았어!" },
-          { id: "family.cs1.s1", display: "🧸 푹신한 곰인형으로 받치자!", value: "푹신한 곰인형으로 살짝 받치기", item: "곰인형",
-            result: "곰인형을 받쳐 주니까 폭신! 탑이 살살 기대어 멈췄어!" } ] },
+          { id: "family.cs1.s1", display: "🛋️ 폭신한 쿠션으로 받치자!", value: "폭신한 쿠션으로 살짝 받치기", item: "폭신 쿠션",
+            result: "쿠션을 받쳐 주니까 폭신! 탑이 살살 기대어 멈췄어!" } ] },
       { crisis: "동생이 앙 하고 울음을 터트림",
         crisisIntro: "그런데 앙! 동생이 갑자기 울음을 터트렸어!",
         crisisQuestion: "동생이 앙앙 울어! 어떻게 웃게 해 주지?",
