@@ -238,7 +238,7 @@ Only change the pose, expression, and background to match this scene.
   const styleBlock = useBible
     ? `${PAGE_ILLUSTRATION_SAFETY_BLOCK}
 
-RENDERING: Follow the "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above exactly (medium, line quality, shading, texture). Keep the same illustration technique as the character portrait (same medium, line quality, shading, texture).`
+RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SINGLE authority for the illustration medium. If the SCENE text mentions any other medium or technique (e.g. "watercolor", "hand-drawn"), ignore it and follow the ART STYLE block. Match its medium, line quality, shading, and texture exactly, keeping the same illustration technique as the character portrait.`
     : IMAGE_STYLE_TEMPLATE;
 
   const lockSection = buildPageLockSection(
