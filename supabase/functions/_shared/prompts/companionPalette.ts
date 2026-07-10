@@ -745,8 +745,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntro: "문 앞에 거의 다 왔는데, 반짝 열쇠가 포르르! 날개를 펴고 하늘로 도망갔어!",
         crisisQuestion: "앗, 열쇠가 도망가! 어떻게 다시 붙잡지?",
         solutions: [
-          { id: "magic.cs3.s0", display: "⭐ 별가루로 멈추자!", value: "별가루를 뿌려서 열쇠를 뚝 멈추기", item: "별가루",
-            result: "우리가 별가루를 뿌리니까 열쇠가 뚝! 멈췄어. 얼른 두 손으로 꽉 잡았어!" },
+          { id: "magic.cs3.s0", display: "🍬 끈끈이 사탕으로 붙잡자!", value: "끈끈이 사탕을 던져서 열쇠를 폭 붙잡기", item: "끈끈이 사탕",
+            result: "우리가 끈끈이 사탕을 톡 던지니까 열쇠가 폭 붙었어. 얼른 두 손으로 꽉 잡았어!" },
           { id: "magic.cs3.s1", display: "🫧 비눗방울로 감싸자!", value: "비눗방울로 열쇠를 폭 감싸서 데려오기", item: "비눗방울",
             result: "우리가 비눗방울을 뿅! 쏘니까 열쇠가 방울 안에 쏙 갇혔어. 이제 못 도망가!" } ] },
     ],
