@@ -88,3 +88,15 @@ test("buildPageImagePrompt(useBible): 표정을 감정에 맞춰 과감히 + 초
   assert.match(prompt, /EXPRESSION/);
   assert.match(prompt, /do NOT copy the neutral expression/i);
 });
+
+test("buildPageImagePrompt: 주인공 얼굴 가림 방지 가드", () => {
+  const prompt = buildPageImagePrompt(
+    character,
+    6,
+    "Ruby carries a rabbit on her back.",
+    undefined,
+    minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.match(prompt, /face must stay clearly visible/i);
+});

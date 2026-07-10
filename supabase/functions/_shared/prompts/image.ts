@@ -255,7 +255,7 @@ SCENE FOR THIS PAGE:
 ${pageSceneDescription}
 
 EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
-Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait.
+Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait. The main character's face must stay clearly visible and unobscured — never let side characters, props, or objects cover it.
 
 ${worldBlock}
 
