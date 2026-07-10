@@ -67,3 +67,30 @@ export function mergePagesByNumber<T extends { number: number }>(...groups: T[][
   for (const g of groups) for (const p of g ?? []) byNumber.set(p.number, p);
   return Array.from(byNumber.values()).sort((a, b) => a.number - b.number);
 }
+
+/** 결정론 페이지의 이미지 씬 — beat에서 괄호 연출지시·"…위기:" 메타라벨을 벗겨 깨끗한 씬만 남긴다. */
+export function sceneFromBeat(beat: string): string {
+  return (beat ?? "")
+    .replace(/\([^)]*\)/g, "")            // (연출지시) 제거
+    .replace(/(첫 번째|두 번째)\s*위기:.*$/g, "") // 메타라벨 이하 제거
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+interface OutlineRow { page: number; beat?: string; storyText?: string }
+
+/** 범위 전 페이지가 storyText를 가지면 결정론 StoryPageRow[] 반환, 아니면 null(LLM 폴백). */
+export function authoredPagesInRange(
+  outline20: OutlineRow[],
+  range: PageRange,
+): Array<{ number: number; content: string; imagePrompt?: string; imageUrl: undefined; isGeneratingImage: false }> | null {
+  const byPage = new Map((outline20 ?? []).map((r) => [r.page, r]));
+  const out = [];
+  for (let n = range.start; n <= range.end; n++) {
+    const r = byPage.get(n);
+    const text = (r?.storyText ?? "").trim();
+    if (!text) return null; // 하나라도 미저작 → 폴백
+    out.push({ number: n, content: text, imagePrompt: sceneFromBeat(r?.beat ?? "") || undefined, imageUrl: undefined as undefined, isGeneratingImage: false as const });
+  }
+  return out;
+}

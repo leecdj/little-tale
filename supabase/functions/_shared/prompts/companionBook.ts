@@ -13,6 +13,7 @@ import {
   type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
 } from "./companionPalette.ts";
 import { subNameTokens } from "./companionTemplates.ts";
+import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookProse.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
@@ -47,6 +48,31 @@ function bookSafe(s: string | undefined): string {
   return t.replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
     .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
     .replace(/우리 손/g, "{주인공} 손");
+}
+
+/** [아이템 행동 반영 — 2026-07-10] solution.result(챗 반말 결과문)를 북 존댓말 행동절로 변환.
+ *  근본: 저작 프로즈가 solution 행동을 박아두고 %ITEM%만 치환 → 아이가 고른 "해결 방법" 미반영.
+ *  beat 폴백은 이미 sol.result를 쓰므로 그 소스를 존댓말화해 %SOL_ACT% 슬롯으로 프로즈에 주입.
+ *  ① 챗이즘 문장 제거(네 덕분·{이름}·"네가~") ② 우리→주인공 ③ 반말 종결→존댓말(의성어는 어미 아님→미스). */
+function bookVoiceResult(raw: string | undefined): string {
+  const src = (raw ?? "").trim();
+  if (!src) return "";
+  const parts = src.split(/(?<=[!?.…])\s*/).filter(Boolean);
+  const kept = parts.filter((s) => !(s.includes("{이름") || s.includes("네 덕분") || /(^|[^가-힣])네가\s/.test(s)));
+  let t = kept.join(" ")
+    .replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
+    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
+    .replace(/우리 손/g, "{주인공} 손");
+  t = t
+    .replace(/([가-힣])았다([!.…])/g, "$1았어요$2")
+    .replace(/([가-힣])었다([!.…])/g, "$1었어요$2")
+    .replace(/이야([!.…])/g, "이에요$1")
+    .replace(/같아([!.…])/g, "같아요$1")
+    .replace(/도망가([!.…])/g, "도망가요$1")
+    .replace(/([가-힣])해([!.…])/g, "$1해요$2")
+    .replace(/([가-힣])워([!.…])/g, "$1워요$2")
+    .replace(/([가-힣])어([!.…])/g, "$1어요$2");
+  return t.trim();
 }
 
 /** 비트 조각 결합 — 폐기된 조각(빈 문자열)을 건너뛰고 공백 join. */
@@ -169,6 +195,34 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   ];
   const beats = rawBeats.map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
 
+  // ── 결정론 최종 산문(storyText) — rawBeats 병렬. null=미저작(→소비자 LLM 폴백). ──
+  // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
+  // 인덱스 = page-1. sub()로 {주인공}·이름 치환은 방출 시 일괄 적용.
+  const rawProse: Array<string | null> = new Array(rawBeats.length).fill(null);
+  // p1(도입)·p2(놀이) 저작 — (theme, background)별 테이블. 미저작이면 null 유지(→ 소비자 LLM 폴백).
+  const introP = introProseFor(theme, state.background);
+  const playP = playProseFor(theme, state.background);
+  if (introP) rawProse[0] = introP;
+  if (playP) rawProse[1] = playP;
+  // p3-20(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
+  //   %ITEM2_을%는 %ITEM2%보다 먼저 치환(부분일치 방지). 미저작 (seed,branch)=null → 해당 범위 폴백.
+  const body = bookBodyProseFor(theme, seed, bi);
+  if (body) {
+    const fillSlots = (s: string): string => s
+      .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
+      .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
+      .replaceAll("%ITEM1_을%", josa(sol1.item, "을/를"))
+      .replaceAll("%ITEM1%", sol1.item)
+      .replaceAll("%ITEM2_을%", josa(sol2.item, "을/를"))
+      .replaceAll("%ITEM2%", sol2.item)
+      // %SOL{n}_ACT% = 아이가 고른 solution의 행동절(존댓말). 미변환 시 value로 폴백(존댓말화).
+      .replaceAll("%SOL1_ACT%", bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`)
+      .replaceAll("%SOL2_ACT%", bookVoiceResult(sol2.result) || `${josa(sol2.item, "으로/로")} 위기를 넘겼어요!`);
+    for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
+      rawProse[2 + i] = fillSlots(body[i]);
+    }
+  }
+
   const CAUSAL: string[] = [
     "이야기의 시작",
     "무대에 도착했기 때문",
@@ -208,6 +262,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       visualMood: page <= 3 ? "setup" : page <= 13 ? "rising" : page <= 17 ? "climax" : "resolution",
       nextPageHook: page % 2 === 0 && page < 20,
       pageRole: roles[i], causalLink: CAUSAL[i],
+      ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
     };
   });
 

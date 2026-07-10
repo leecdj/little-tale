@@ -204,7 +204,7 @@ export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, vari
     } else if (/\.helper\.\d$/.test(id)) {
       helperId = id;
       helper = (optionById(id) as AuthoredOption | undefined)?.label ?? previousAnswers[i].answer;
-    } else if (/\.cs\d\.s[01]$/.test(id)) {
+    } else if (/\.cs\d+\.s[01]$/.test(id)) {
       if (solutionIds.length < 2) solutionIds.push(id);
     }
   }
