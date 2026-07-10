@@ -24,7 +24,7 @@ export const REVIEWS: Review[] = [
   { text: "영어로도 만들 수 있어서 좋아요. 손주가 만든 이야기를 영어로 들려주니까, 자연스럽게 외국어 듣게 돼요.", childName: "시우", age: 6, relation: "할머니", rating: 4 },
   { text: "그림 톤이 비슷해서 한 권 같아요.", childName: "하늘", age: 5, relation: "엄마", rating: 4.5 },
   { text: "AI라 걱정했는데, 내용이 아이한테 맞고 무섭지 않았어요. 손주가 만든 장면이라 더 안심이 됐어요.", childName: "다은", age: 7, relation: "할머니", rating: 4 },
-  { text: "「내가 작가야!」 할 때 표정이 제일 좋아요. 그 말만 들어도 값져요.", childName: "준서", age: 8, relation: "할아버지", rating: 5 },
+  { text: "\"내가 작가야!\" 할 때 표정이 제일 좋아요. 그 말만 들어도 값져요.", childName: "준서", age: 8, relation: "할아버지", rating: 5 },
 ];
 
 const STAR = "w-3.5 h-3.5 text-mint";

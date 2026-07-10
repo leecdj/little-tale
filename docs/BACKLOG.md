@@ -14,7 +14,7 @@
 | Phase | 목표 | 성공기준(요약) | 상태 |
 |---|---|---|---|
 | **0 거버넌스** | 목표+성공기준 룰·교훈·문서 정합 | docs-lint 통과·룰 반영 | 진행 |
-| **1 · Layer0 — sprout 책 신뢰성+결정론** 🔴 | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 대기 |
+| **1 · Layer0 — sprout 책 신뢰성+결정론** 🔴 | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 1b 측정✅(개인화=0)→1a 착수 |
 | **2 · Layer1 — 일관성** | 20p 화풍 동일·글자 0·주인공+주요조연 외형 일관 | 글자≤1/20·화풍불일치≤2/20 | 대기(아래 🟣가 이 일부) |
 | **3 · Layer2 — strong 확장** | 6-8세 질문+책을 안정화 sprout 미러로 | 구조 동형·책 신뢰성 sprout 기준 통과 | 대기(sprout 견고 후) |
 
@@ -38,6 +38,7 @@
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
 - [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b, 아래 항목). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
 - [ ] **sprout 결정론 북 배선 + 최종 검수 (Phase 1b 실배선)** ⭐ — **콘텐츠 완료**: 6테마 48권(4배경×A/B) 결정론 프로즈 전수 저작 + 아이 선택(목표·조력자·아이템·**해결 방법**) 반영 정합(불변식 D 조력자-중립·**E 아이템-행동 `%SOL_ACT%` 슬롯**)·friendship 신규 저작·계절/곰인형·magic시드3「별가루」 아이템충돌 정정 = **PR #107**(미머지, `feat/sprout-deterministic-prose`). **① 진단 정정(중요)**: "generate-story-pages를 결정론 배선" 처방은 **불필요(redundant)** — 프론트 `authoredPagesInRange`(previewAsync.ts:83)가 `storyText` 있으면 이미 GPT-4o 우회(fg/bg/StoryStudio 3곳). 48경로×20p storyText 실행검증 + `writeStoryHandoff` storyText 보존 + 테마선택지=저작6테마 → **freeze 코드상 해소**(friendship 미저작이 유일 원인, 저작으로 소멸). freeze 불변식 게이트로 잠금(`1555f8b`). ⚠️ 실런타임 최종확인 = 머지·배포 후 실플레이 QA. **② 5축 종단 감사 완료**: 배선·선택반영·결정론·이미지·무료유료 — 대시보드 https://claude.ai/code/artifact/79214cec-2bfc-4cf3-be40-39b47f46021b (6테마48권 https://claude.ai/code/artifact/1e0d4b04-52eb-4842-aa1e-d128a5b70966 · friendship https://claude.ai/code/artifact/d6218406-4b31-449d-9554-1e8d8f6150e8). **③ 최종검수용 플래그**: P1 서버측 결제강제(Toss/Phase 3D 전 필수) · P2 이미지 대사스트립(22.5%)·legacy테마 경계검증 · P3 자가치유 이미지 결제게이팅·%SOL_ACT% 존댓말 가드 · P4 폴리시(친구/아이 호칭·magic premise·p17 축하디테일·growth 상상안경·검수시트 beat렌더). `[확인법]` 대시보드 아티팩트.
+- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b). **[측정 2026-07-09] LLM 재창작 개인화 기여 = 0/60p(7권 실측) → Phase 1b 결정론화 정당화·근거는 스펙 §측정 결과.** `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts` · 실측 하네스 `scripts/gen_book_preview.ts`.
 - [ ] **미리보기 세션 quota 잔여** — 코어 머지 완료. 잔여 = 프로덕션 E2E · Vercel env 정리(VITE_SUPABASE_* 누락 주의). (후속 cleanup 4건은 🧹 참조.)
 
 ## 🟢 이야기 품질
