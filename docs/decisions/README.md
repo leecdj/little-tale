@@ -32,6 +32,9 @@
 ### privacy
 - [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 스토리 삭제 범위·정직성 계약 (q9 전역캐시 영구 금지 · fail-closed 대상계산 · RLS 0행을 성공으로 읽지 않기 · story-tts는 server 보류)
 
+### product
+- [ADR-0013](0013-single-sprout-level-for-all-ages.md) — 4~8세 전원 sprout 단일 레벨(sprout/strong 구분 폐지, strong은 백엔드 park)
+
 ## 대체된 결정 (superseded)
 
 - [ADR-0001](0001-companion-single-structured-call.md) — 단일 structured 콜 → ADR-0002가 대체
