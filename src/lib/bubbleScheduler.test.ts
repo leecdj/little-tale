@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shouldAdvance, createBubbleGate } from "./bubbleScheduler.ts";
+import { shouldAdvance, createBubbleGate, decideBubbleMode, remainingMinDisplayMs } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
 // ── shouldAdvance (순수) ─────────────────────────────────────────────────────
@@ -144,4 +144,24 @@ test("체인: 마지막 버블 종료 → onAllDone 정확히 1회", () => {
   gate2.receive("timerFired");
 
   assert.equal(doneCalls, 1);
+});
+
+// ── decideBubbleMode ────────────────────────────────────────────────────────
+
+test("decideBubbleMode: enabled+unlocked+url 전부 참 → audio", () => {
+  assert.equal(decideBubbleMode({ enabled: true, unlocked: true, audioUrlReady: true }), "audio");
+});
+
+test("decideBubbleMode: 하나라도 거짓 → textOnly (읽어주기 OFF/미언락/합성실패 모두 텍스트 진행)", () => {
+  assert.equal(decideBubbleMode({ enabled: false, unlocked: true, audioUrlReady: true }), "textOnly");
+  assert.equal(decideBubbleMode({ enabled: true, unlocked: false, audioUrlReady: true }), "textOnly");
+  assert.equal(decideBubbleMode({ enabled: true, unlocked: true, audioUrlReady: false }), "textOnly");
+});
+
+// ── remainingMinDisplayMs ──────────────────────────────────────────────────
+
+test("remainingMinDisplayMs: 최소 노출 보장 — 경과 0→1500, 700→800, 2000→0", () => {
+  assert.equal(remainingMinDisplayMs(0), 1500);
+  assert.equal(remainingMinDisplayMs(700), 800);
+  assert.equal(remainingMinDisplayMs(2000), 0);
 });
