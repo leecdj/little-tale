@@ -38,6 +38,13 @@ test("전수: 48경로 북 산출물 — 조립 무결", () => {
 
     // outline: 20행·빈 비트 0·토큰 잔존 0·커버리지 1.0
     assert.equal(book.outline20.length, 20, tag);
+    // freeze 불변식: 20페이지 전부 storyText 존재 → 프론트 authoredPagesInRange가 항상 단락(GPT-4o 0콜).
+    // 하나라도 미저작이면 authoredPagesInRange가 null 반환 → generate-story-pages(GPT-4o ~260s) 폴백 → 2장 freeze 재발.
+    const rows = book.outline20 as Array<{ page: number; storyText?: string }>;
+    for (let p = 1; p <= 20; p++) {
+      const st = (rows.find((r) => r.page === p)?.storyText ?? "").trim();
+      assert.ok(st.length > 0, `${tag} p${p} storyText 누락 → GPT-4o 폴백=freeze`);
+    }
     const beats = (book.outline20 as Array<{ beat: string }>).map((r) => r.beat);
     for (const b of beats) {
       assert.ok(b.trim().length > 0, `${tag} 빈 beat`);
