@@ -125,7 +125,9 @@ export function useBubbleSequencer({
         if (seqRef.current !== seq) return; // stale
 
         const isLast = idx === bubbles.length - 1;
+        let advancedThis = false;
         const gate = createBubbleGate(() => {
+          advancedThis = true;
           if (seqRef.current !== seq) return;
           if (isLast) {
             onAllDone();
@@ -170,6 +172,10 @@ export function useBubbleSequencer({
           };
           el.onerror = () => {
             if (seqRef.current !== seq) return;
+            if (revealedAt === 0 && !advancedThis) {
+              // 재생 시작 전 로드 실패 — 텍스트는 반드시 보여준다
+              onReveal(idx + 1);
+            }
             // 재생 중 오류 — 최소 노출 보장 후 진행 (0초 스침 방지)
             const t = setTimeout(
               () => gate.receive("audioErrored"),
