@@ -36,7 +36,7 @@ ${effectiveCharacterAnchor}
 {2-3 background elements}
 
 [STYLE - COPY EXACTLY]
-${STYLE_KIT.base}
+${STYLE_KIT.baseNeutral}
 
 Scene style unity (CRITICAL):
 ${STYLE_KIT.sceneStyleUnity}
