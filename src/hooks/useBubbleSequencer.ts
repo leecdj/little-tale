@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef } from "react";
 import { isAudioUnlocked } from "@/lib/audioUnlock";
-import { createBubbleGate } from "@/lib/bubbleScheduler";
+import {
+  createBubbleGate,
+  decideBubbleMode,
+  remainingMinDisplayMs,
+  REVEAL_AUDIO_WAIT_CAP_MS,
+  BUBBLE_FALLBACK_TIMER_MS,
+  BUBBLE_SAFETY_CAP_MS,
+} from "@/lib/bubbleScheduler";
 
 /**
  * useBubbleSequencer — companion sayBubbles 순차 재생 + reveal 훅
@@ -10,16 +17,13 @@ import { createBubbleGate } from "@/lib/bubbleScheduler";
  *
  *   playBubbles(["문장1","문장2","질문"]) 호출 시:
  *   1. N개 generate-tts 병렬 prefetch (한 번에 전부 시작, 네트워크 중간 stall 방지)
- *   2. 버블 0 reveal → 오디오 재생
- *      - onended OR 1.5s 타이머 (먼저 오는 것) → 버블 1 reveal → …
- *      - 오디오 오류/꺼짐/429 → 타이머만으로 reveal 진행 (체인 안 멈춤)
+ *   2. 버블 i: 오디오 준비(≤4s) 대기 → play() 성공과 동시에 reveal → onended 시 다음 버블
+ *      - 오디오 꺼짐/미언락/실패/상한 초과 → 텍스트만 reveal + 1.5s 페이스로 진행 (체인 안 멈춤)
  *   3. 마지막 버블 완료 → onAllDone() (choice 카드 pop 트리거)
  *
  * companion OFF / sayBubbles 없는 턴에는 이 훅을 호출하지 않는다.
  * (StoryStudio가 sayBubbles.length > 0일 때만 playBubbles 호출)
  */
-
-const BUBBLE_FALLBACK_TIMER_MS = 1500; // 버블별 폴백 타이머 (ms)
 
 interface UseBubbleSequencerProps {
   storyId: string;
@@ -117,62 +121,82 @@ export function useBubbleSequencer({
       // ── 2. 순차 reveal 체인 ─────────────────────────────────────────────────
       // 각 버블에 gate 생성 → gate 완료 시 다음 버블로
 
-      function revealBubble(idx: number): void {
+      function startBubble(idx: number): void {
         if (seqRef.current !== seq) return; // stale
 
-        // i번째 버블 reveal
-        onReveal(idx + 1); // count = 드러난 개수 (1-indexed)
-
         const isLast = idx === bubbles.length - 1;
-
-        // gate: audioEnded OR timerFired OR audioErrored 중 먼저 오는 것
         const gate = createBubbleGate(() => {
-          if (seqRef.current !== seq) return; // stale
+          if (seqRef.current !== seq) return;
           if (isLast) {
             onAllDone();
           } else {
-            revealBubble(idx + 1);
+            startBubble(idx + 1);
           }
         });
 
-        // 폴백 타이머 — 오디오가 꺼짐/실패/모바일 블록 시 보장
-        const timerId = setTimeout(() => {
-          gate.receive("timerFired");
-        }, BUBBLE_FALLBACK_TIMER_MS);
-        timerRefs.current[idx] = timerId;
+        // 텍스트 모드 — 오디오 없이 기존 페이스(1.5s)로 진행
+        const revealTextOnly = () => {
+          if (seqRef.current !== seq) return;
+          onReveal(idx + 1);
+          const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_FALLBACK_TIMER_MS);
+          timerRefs.current.push(t);
+        };
 
-        // 오디오 재생 (prefetch Promise 완료 시)
-        audioPrefetchPromises[idx]
-          .then((result) => {
-            if (seqRef.current !== seq) return; // stale — 버림
-            if (!result?.audioUrl || !isAudioUnlocked()) {
-              // 오디오 꺼짐 / prefetch 실패 → 타이머 폴백으로 진행 (이미 걸림)
-              return;
-            }
-            const el = new Audio();
-            audioRefs.current[idx] = el;
-            el.src = result.audioUrl;
-            el.onended = () => {
-              if (seqRef.current !== seq) return;
-              gate.receive("audioEnded");
-            };
-            el.onerror = () => {
-              if (seqRef.current !== seq) return;
-              gate.receive("audioErrored");
-            };
-            el.play().catch(() => {
-              if (seqRef.current !== seq) return;
-              gate.receive("audioErrored");
-            });
-          })
-          .catch(() => {
-            if (seqRef.current !== seq) return;
-            gate.receive("audioErrored");
+        // 오디오 준비 대기 상한 — 초과 시 텍스트 우선 (체인은 절대 안 멈춤)
+        const cap = new Promise<null>((resolve) => {
+          const t = setTimeout(() => resolve(null), REVEAL_AUDIO_WAIT_CAP_MS);
+          timerRefs.current.push(t);
+        });
+
+        void Promise.race([audioPrefetchPromises[idx], cap]).then((result) => {
+          if (seqRef.current !== seq) return;
+          const audioUrl = result && typeof result.audioUrl === "string" ? result.audioUrl : null;
+          const mode = decideBubbleMode({
+            enabled,
+            unlocked: isAudioUnlocked(),
+            audioUrlReady: audioUrl !== null,
           });
+          if (mode === "textOnly" || audioUrl === null) {
+            revealTextOnly();
+            return;
+          }
+
+          const el = new Audio();
+          audioRefs.current[idx] = el;
+          el.src = audioUrl;
+          let revealedAt = 0;
+          el.onended = () => {
+            if (seqRef.current === seq) gate.receive("audioEnded");
+          };
+          el.onerror = () => {
+            if (seqRef.current !== seq) return;
+            // 재생 중 오류 — 최소 노출 보장 후 진행 (0초 스침 방지)
+            const t = setTimeout(
+              () => gate.receive("audioErrored"),
+              remainingMinDisplayMs(revealedAt ? performance.now() - revealedAt : 0),
+            );
+            timerRefs.current.push(t);
+          };
+          el.play()
+            .then(() => {
+              if (seqRef.current !== seq) {
+                el.pause();
+                return;
+              }
+              revealedAt = performance.now();
+              onReveal(idx + 1); // 재생 시작과 동시에 텍스트 reveal
+              // onended 미도착 안전망 — 이 타이머만 남기고 1.5s 페이스는 걸지 않는다
+              const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_SAFETY_CAP_MS);
+              timerRefs.current.push(t);
+            })
+            .catch(() => {
+              if (seqRef.current === seq) revealTextOnly();
+            });
+        });
       }
 
-      // 첫 버블 reveal 시작
-      revealBubble(0);
+      // 첫 버블 시작 (reveal은 오디오 준비 후 — 그동안 StoryStudio 인라인 점 인디케이터가 유지됨)
+      startBubble(0);
     },
     [storyId, enabled, onAllDone, onReveal, cleanup]
   );
