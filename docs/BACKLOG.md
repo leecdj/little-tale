@@ -36,7 +36,8 @@
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후(defer). (질문 읽어주기 TTS는 라이브.)
 
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
-- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
+- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b, 아래 항목). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
+- [ ] **sprout 결정론 북 배선 + 최종 검수 (Phase 1b 실배선)** ⭐ — **콘텐츠 완료**: 6테마 48권(4배경×A/B) 결정론 프로즈 전수 저작 + 아이 선택(목표·조력자·아이템·**해결 방법**) 반영 정합(불변식 D 조력자-중립·**E 아이템-행동 `%SOL_ACT%` 슬롯**)·friendship 신규 저작·계절/곰인형 이름충돌 정정 = **PR #107**(미머지, `feat/sprout-deterministic-prose`). **잔여 ① 배선(핵심)**: `generate-story-pages`가 아직 GPT-4o 재창작(`index.ts:215`) → sprout는 `buildAuthoredBookOutputs`의 `storyText`를 소비해 **LLM콜 제거**해야 2장 freeze(🔴 Phase 1a) 근본치료. **② 편집장 최종 검수**: 6테마 48권 Artifact https://claude.ai/code/artifact/1e0d4b04-52eb-4842-aa1e-d128a5b70966 · friendship 초안 https://claude.ai/code/artifact/d6218406-4b31-449d-9554-1e8d8f6150e8 . **③ 폴리시**: friendship 도우는 아이 호칭 "친구"/"아이" 통일 · magic 마법사탑 탑꼭대기↔앞뜰 premise 모순 · 검수 시트가 `storyText` 아닌 beat 렌더(실배송 프로즈 검수 갭). `[확인법]` `grep -c 'model: "gpt-4o"' supabase/functions/generate-story-pages/index.ts` → 아직 >0.
 - [ ] **미리보기 세션 quota 잔여** — 코어 머지 완료. 잔여 = 프로덕션 E2E · Vercel env 정리(VITE_SUPABASE_* 누락 주의). (후속 cleanup 4건은 🧹 참조.)
 
 ## 🟢 이야기 품질
