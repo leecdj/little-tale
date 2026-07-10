@@ -75,3 +75,16 @@ test("buildPageImagePrompt(useBible): ART STYLE이 medium 단일 권위임을 �
   );
   assert.match(prompt, /SINGLE authority/i);
 });
+
+test("buildPageImagePrompt(useBible): 표정을 감정에 맞춰 과감히 + 초상 무표정 복사 금지", () => {
+  const prompt = buildPageImagePrompt(
+    character,
+    4,
+    "Ruby feels worried near the stream.",
+    undefined,
+    minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.match(prompt, /EXPRESSION/);
+  assert.match(prompt, /do NOT copy the neutral expression/i);
+});
