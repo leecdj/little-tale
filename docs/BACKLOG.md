@@ -3,6 +3,7 @@
 > **이 파일 = "남은 일"의 유일 소스.** 완료된 것은 여기서 삭제하고 git/`history/SPRINT-LOG.md`로 보낸다. finishing 단계에서 수동 갱신(자동 아님).
 > 각 항목의 **`[확인법]`** = 비개발자도 10초에 대조(믿지 말고 확인).
 > **마지막 전수검증: 2026-07-09** (코드 grep·파일 read 4-way 병렬 대조). 우선순위 렌즈 = **전환율**.
+> **2026-07-10 정합**: PR #107(sprout 결정론 북, `feat/sprout-deterministic-prose`) `origin/main` 머지 확인 → Phase 1(1a #103·1b #107) 코드 완료 반영, 완료 서사 슬림(git이 기록), 잔여만 유지. 머지가 만든 중복 항목 dedup.
 > **영속 문서는 untracked 파일(`.superpowers/sdd/`)을 참조하지 않는다 — 새 클론에 없다.**
 
 ---
@@ -14,7 +15,7 @@
 | Phase | 목표 | 성공기준(요약) | 상태 |
 |---|---|---|---|
 | **0 거버넌스** | 목표+성공기준 룰·교훈·문서 정합 | docs-lint 통과·룰 반영 | 진행 |
-| **1 · Layer0 — sprout 책 신뢰성+결정론** 🔴 | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 1b 측정✅(개인화=0)→1a 착수 |
+| **1 · Layer0 — sprout 책 신뢰성+결정론** | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 1a #103·1b #107 머지✅ (코드 완료) · 잔여=배포후 실플레이 QA |
 | **2 · Layer1 — 일관성** | 20p 화풍 동일·글자 0·주인공+주요조연 외형 일관 | 글자≤1/20·화풍불일치≤2/20 | 대기(아래 🟣가 이 일부) |
 | **3 · Layer2 — strong 확장** | 6-8세 질문+책을 안정화 sprout 미러로 | 구조 동형·책 신뢰성 sprout 기준 통과 | 대기(sprout 견고 후) |
 
@@ -27,7 +28,7 @@
 - [ ] **법정 페이지 + Footer 전역 배선** — 개인정보처리방침·이용약관 페이지 없으면 판매 불가. Footer(사업자정보)도 `HomePage`에만 배선 — StoryStudio·PreviewStory·Login 등엔 없음. **두 작업 한 덩어리·무의존·반나절**. `[확인법]` `ls src/pages/ | grep -iE "privacy|terms"` → 없음 · `grep -rln "<Footer" src/pages/` → HomePage만.
 - [ ] **Toss 실결제** (Phase 3D) — 현재 **mock**(`handleInlinePay` 4곳 전부 `PreviewStory.tsx`, Toss SDK 0). `[대기]` 사업자 등록증 발급. `[확인법]` `grep -in toss package.json` → 없음.
 - [ ] **TTS Phase3D 하드닝** — 책읽기(유료) TTS `verify_jwt=false` + 결제검증 0 → 유료 음성 무단호출 가능. `[확인법]` `grep -A1 generate-tts supabase/config.toml` → verify_jwt=false. (질문TTS 비용가드는 완료.)
-- [ ] **sprout 책 2장 freeze — 매출차단 (로드맵 Phase 1a)** — 프리뷰 async 플로우: 백그라운드 18장 생성이 프론트 150s 타임아웃(`PreviewStory.tsx:906`)인데 생성은 ~260s 필요 → 타임아웃 → catch(`:965-971`)가 `storyPagesRef.current.length===0`일 때만 에러 표시 → 이미 2장이라 **침묵 삼킴** → 3페이지 row 없어 CTA 카드 렌더 자체가 안 됨 → "다 읽었어요" BackCover → 결제해도 텍스트 복구 X(`handleInlinePay`는 이미지만). **Supabase 플랜과 무관**(프론트 150s가 백엔드 260s보다 먼저 끊음). `[확인법]` `PreviewStory.tsx:906,951-955,965-971`. **→ 코드상 해소(2026-07-10 감사)**: 프론트가 이미 `authoredPagesInRange`로 GPT-4o를 우회하며, freeze는 미저작 테마(friendship)만 GPT-4o로 빠져 발생했다. 6테마 전수 저작 완료로 48경로×20p storyText 항상 존재 → 단락 항상 성립 → GPT-4o 미도달. Phase 1b ⭐에서 실증·게이트화. 실런타임 확인은 배포후 실플레이.
+- [ ] **sprout 책 2장 freeze — 배포후 실런타임 검증만 잔여** — 코드상 해소·머지 완료(1a 지혈 PR #103 + 1b 결정론 저작 PR #107, `origin/main`). 근본원인은 미저작 테마(friendship)만 GPT-4o 백그라운드로 빠져 150s↔260s 타임아웃에 걸린 것 → 6테마 48경로×20p storyText 전수 저작으로 GPT-4o 미도달·freeze 트리거 소멸(프론트 `authoredPagesInRange`가 storyText 있으면 우회, 불변식 게이트 `1555f8b`로 잠금). **잔여 = 배포후 실플레이 QA**(완주→20장 100%·CTA 3장째·결제후 전달을 라이브에서 육안 확인). 실런타임 재현되면 매출차단으로 재승격. `[확인법]` `PreviewStory.tsx:906,951-955,965-971` + 배포 프리뷰 실완주.
 
 ## 🟡 전환율 레버 (최우선 직결)
 
@@ -36,9 +37,8 @@
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후(defer). (질문 읽어주기 TTS는 라이브.)
 
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
-- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b, 아래 항목). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts`.
-- [ ] **sprout 결정론 북 배선 + 최종 검수 (Phase 1b 실배선)** ⭐ — **콘텐츠 완료**: 6테마 48권(4배경×A/B) 결정론 프로즈 전수 저작 + 아이 선택(목표·조력자·아이템·**해결 방법**) 반영 정합(불변식 D 조력자-중립·**E 아이템-행동 `%SOL_ACT%` 슬롯**)·friendship 신규 저작·계절/곰인형·magic시드3「별가루」 아이템충돌 정정 = **PR #107**(미머지, `feat/sprout-deterministic-prose`). **① 진단 정정(중요)**: "generate-story-pages를 결정론 배선" 처방은 **불필요(redundant)** — 프론트 `authoredPagesInRange`(previewAsync.ts:83)가 `storyText` 있으면 이미 GPT-4o 우회(fg/bg/StoryStudio 3곳). 48경로×20p storyText 실행검증 + `writeStoryHandoff` storyText 보존 + 테마선택지=저작6테마 → **freeze 코드상 해소**(friendship 미저작이 유일 원인, 저작으로 소멸). freeze 불변식 게이트로 잠금(`1555f8b`). ⚠️ 실런타임 최종확인 = 머지·배포 후 실플레이 QA. **② 5축 종단 감사 완료**: 배선·선택반영·결정론·이미지·무료유료 — 대시보드 https://claude.ai/code/artifact/79214cec-2bfc-4cf3-be40-39b47f46021b (6테마48권 https://claude.ai/code/artifact/1e0d4b04-52eb-4842-aa1e-d128a5b70966 · friendship https://claude.ai/code/artifact/d6218406-4b31-449d-9554-1e8d8f6150e8). **③ 최종검수용 플래그**: P1 서버측 결제강제(Toss/Phase 3D 전 필수) · P2 이미지 대사스트립(22.5%)·legacy테마 경계검증 · P3 자가치유 이미지 결제게이팅·%SOL_ACT% 존댓말 가드 · P4 폴리시(친구/아이 호칭·magic premise·p17 축하디테일·growth 상상안경·검수시트 beat렌더). `[확인법]` 대시보드 아티팩트.
-- [ ] **companion 저작 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 잔여 = 실플레이 QA — ⚠️ 실측 결과 ① 책 2장 freeze(위 🔴 Phase 1a) ② 산문이 `companion-book-*.md`와 다름 = 설계상 LLM 재창작(`generate-story-pages` GPT-4o) → 결정론화 대상(Phase 1b). **[측정 2026-07-09] LLM 재창작 개인화 기여 = 0/60p(7권 실측) → Phase 1b 결정론화 정당화·근거는 스펙 §측정 결과.** `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts` · 실측 하네스 `scripts/gen_book_preview.ts`.
+- [ ] **sprout 결정론 북 — 최종 검수 플래그 잔여 (Phase 1b)** — **본체 머지 완료 = PR #107**(`origin/main` f42efca): 6테마 48권(4배경×A/B) 20p 결정론 프로즈 전수 저작 + 아이 선택(목표·조력자·아이템·해결방법) 반영(불변식 D 조력자-중립·E `%SOL_ACT%` 슬롯)·friendship 신규 저작·불변식 게이트(`1555f8b`)·5축 종단 감사(배선·선택반영·결정론·이미지·무료유료 전부 sound). 감사 대시보드 https://claude.ai/code/artifact/79214cec-2bfc-4cf3-be40-39b47f46021b (48권 https://claude.ai/code/artifact/1e0d4b04-52eb-4842-aa1e-d128a5b70966 · friendship https://claude.ai/code/artifact/d6218406-4b31-449d-9554-1e8d8f6150e8). **잔여 = 최종검수 플래그만**: P1 서버측 결제강제(Toss/Phase 3D 전 필수) · P2 이미지 대사스트립(22.5%)·legacy테마 경계검증 · P3 자가치유 이미지 결제게이팅·`%SOL_ACT%` 존댓말 가드 · P4 폴리시(친구/아이 호칭·magic premise·p17 축하디테일·growth 상상안경·검수시트 beat렌더). `[확인법]` 대시보드 아티팩트 + PR #107 diff.
+- [ ] **companion 저작 — 실플레이 QA 잔여** — 코어 머지 완료(`abb281f`). Edge 배포 **완료(2026-07-09, 편집장이 전 함수 deploy)**. 과거 실측 결함 ① 책 2장 freeze ② 산문이 `companion-book-*.md`와 다름(설계상 LLM 재창작)은 **둘 다 Phase 1b 결정론화(PR #107)로 해소** — 산문은 이제 저작본 그대로(GPT-4o 재창작 우회), 근거 = LLM 재창작 개인화 기여 0/60p 실측(스펙 §측정 결과). **잔여 = 배포후 실플레이 QA만**(위 🔴 freeze 검증과 동일 게이트). `[확인법]` `node --test supabase/functions/_shared/prompts/companionAuthoredRun.test.ts` · 실측 하네스 `scripts/gen_book_preview.ts`.
 - [ ] **미리보기 세션 quota 잔여** — 코어 머지 완료. 잔여 = 프로덕션 E2E · Vercel env 정리(VITE_SUPABASE_* 누락 주의). (후속 cleanup 4건은 🧹 참조.)
 
 ## 🟢 이야기 품질

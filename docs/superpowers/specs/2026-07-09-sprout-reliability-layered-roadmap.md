@@ -1,11 +1,18 @@
 # sprout 신뢰성 4-레이어 로드맵 (마스터)
 
 > **🔄 새 세션 재개법 (이 대화 기억 없이 시작해도 됨)** — 프롬프트에 붙여넣기:
-> *"wonder-words-ai 이어서 하자. `docs/BACKLOG.md` 🧭 로드맵 + 이 스펙 + 메모리 `sprout-reliability-roadmap` 읽고 현 상태를 실측 확인(구조/문서로 '완료·작동' 단정 금지 — DEV-LESSONS W13). Phase 1(sprout 책 신뢰성+결정론)부터 이어가자. 착수 전 목표·성공기준 명시, 첫 스텝 = `generate-story-pages` LLM 재창작 기여 실측."*
+> *"wonder-words-ai 이어서 하자. `docs/BACKLOG.md` 🧭 로드맵 + 이 스펙(§진행 상태) + 메모리 `sprout-reliability-roadmap` 읽고 현 상태를 실측 확인(구조/문서로 '완료·작동' 단정 금지 — DEV-LESSONS W13). Phase 1(결정론 북)은 PR #107 머지로 코드 완료 → 잔여는 배포후 실플레이 QA. 다음 착수 = Phase 2(일관성) 또는 남은 🔴 런칭 차단(법정 페이지·Toss 실결제). 착수 전 목표·성공기준 명시."*
 
 > 작성 2026-07-09. **이 세션 진단 기반 통합 로드맵.** BACKLOG 🧭 섹션이 이 문서를 가리킨다(세션 시작마다 로드 → anti-forget 앵커).
 > 성격: 여러 기능을 관통하는 전략 로드맵. 각 Phase는 실행 시 자체 spec/plan을 가진다.
 > 선행: `2026-07-09-image-quality-and-multiside-consistency-design.md`(Phase 2 세부), `2026-07-09-side-character-consistency-poc-design.md`(B+ 결정).
+
+## 진행 상태 (2026-07-10)
+
+- **Phase 0 거버넌스** — 반영 완료(커널 계약·WORKFLOW·DEV-LESSONS·BACKLOG 정합).
+- **Phase 1 · Layer 0** — **코드 완료·머지**: 1a 방어 핫픽스 = PR #103, 1b 결정론 = PR #107(`origin/main` f42efca). 6테마 48권×20p 결정론 프로즈 전수 저작 + 불변식 게이트(`1555f8b`) + 5축 종단 감사 sound. freeze 근본원인(미저작 테마만 GPT-4o 백그라운드 → 타임아웃)은 전수 저작으로 트리거 소멸. **잔여 = 배포후 실플레이 QA**(라이브에서 완주→20장·CTA 3장째·결제후 전달 육안 확인 — 구조/문서로 '완료' 단정 금지, DEV-LESSONS W13). 미해결이던 "1b 결정론 범위 확정"은 실측(개인화 기여 0/60p)으로 20장 전부 결정론화 확정·닫힘.
+- **Phase 2 · Layer 1(일관성)** — 대기(다음 착수 후보). 아래 세부 유지.
+- **Phase 3 · Layer 2(strong)** — 대기(sprout 견고 후).
 
 ## North-star
 
