@@ -52,6 +52,7 @@ import {
 } from "@/lib/previewFlipIndex";
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress } from "@/lib/previewImageProgress";
+import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { cn } from "@/lib/utils";
 
 const PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
@@ -73,13 +74,29 @@ const PAGE_SHELL_RIGHT =
 const ImagePage = forwardRef<HTMLDivElement, {
   page: { number: number; imageUrl?: string; isGeneratingImage?: boolean };
   isLocked?: boolean;
+  /** 잠금 페이지 왼쪽 = 캐릭터 초상(확정 설계 2026-07-11) — 없으면 기존 잠금 플레이스홀더 */
+  portraitUrl?: string;
+  characterName?: string;
   onRetry?: () => void;
-}>(({ page, isLocked, onRetry }, ref) => (
+}>(({ page, isLocked, portraitUrl, characterName, onRetry }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent pointer-events-none" />
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
+          portraitUrl ? (
+            <div className="relative w-full h-full">
+              <img
+                src={portraitUrl}
+                alt={characterName ? `${characterName} 초상` : "주인공 초상"}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background/85 to-transparent pointer-events-none" aria-hidden />
+              <span className="absolute bottom-3 left-1/2 -translate-x-1/2 text-xs font-semibold text-foreground bg-card/85 border border-border/60 rounded-full px-3 py-1 shadow-sm break-keep whitespace-nowrap">
+                {characterName?.trim() || "주인공"}
+              </span>
+            </div>
+          ) : (
           <div className="flex flex-col items-center justify-center gap-2.5 text-muted-foreground/70 px-4 text-center">
             <div className="w-14 h-14 rounded-full bg-white/80 shadow-md grid place-items-center">
               <Lock className="w-7 h-7" aria-hidden />
@@ -91,6 +108,7 @@ const ImagePage = forwardRef<HTMLDivElement, {
               전체 {STORYBOOK_PAGE_COUNT}장 중 {page.number}장째
             </p>
           </div>
+          )
         ) : page.isGeneratingImage ? (
           <div className="relative w-full h-full">
             <ImageGenLoader />
@@ -139,9 +157,10 @@ const TextPage = forwardRef<HTMLDivElement, {
   page: { number: number; content: string };
   isLocked?: boolean;
   isReadAloudHighlight?: boolean;
-  childName?: string;
+  authorName?: string;
+  storyTitle?: string;
   onPayClick?: () => void;
-}>(({ page, isLocked, isReadAloudHighlight, childName, onPayClick }, ref) => {
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, onPayClick }, ref) => {
   const firstChar = page.content.trim().charAt(0) || "";
   const restContent = page.content.trim().slice(firstChar.length);
 
@@ -158,28 +177,15 @@ const TextPage = forwardRef<HTMLDivElement, {
       />
       <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto relative">
         {isLocked ? (
-          <div className="flex flex-col items-center gap-4 text-center max-w-sm mx-auto">
-            <h3 className="text-lg sm:text-xl text-ink break-keep leading-snug">
-              {childName || "우리 아이"}의 이야기, 끝까지 읽어줄까요?
-            </h3>
-            <p className="text-sm text-muted-foreground break-keep leading-relaxed">
-              지금 {FREE_PREVIEW_PAGES}장을 미리 읽었어요. 나머지 {STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES}장을 열면 그림과 읽어주기까지 모두 완성돼요.
-            </p>
-            <ul className="text-left text-sm space-y-1.5 w-full text-foreground/85">
-              <li>✓ {STORYBOOK_PAGE_COUNT}장 완결 이야기와 삽화 전부</li>
-              <li>✓ 5가지 목소리로 읽어주기</li>
-              <li>✓ 내 책장에 저장 · 언제든 다시 읽기</li>
-            </ul>
-            <Button
-              variant="hero"
-              className="w-full h-12 rounded-full touch-target-lg"
-              onClick={onPayClick}
-            >
-              끝까지 읽어주기 · {PRICE_LABEL}
-            </Button>
-            <p className="text-[10.5px] font-semibold text-muted-foreground">
-              한 번 결제로 평생 소장
-            </p>
+          /* 결제 게이트(확정 설계 2026-07-11): 왼쪽 페이지=캐릭터 초상, 여기=말풍선+블러 티저+CTA */
+          <div className="w-full max-w-sm mx-auto">
+            <PaywallCtaPanel
+              authorName={authorName}
+              storyTitle={storyTitle}
+              freePages={FREE_PREVIEW_PAGES}
+              totalPages={STORYBOOK_PAGE_COUNT}
+              onPayClick={onPayClick}
+            />
           </div>
         ) : (
           <p
@@ -215,31 +221,34 @@ const SpreadPage = forwardRef<HTMLDivElement, {
   isImageLocked?: boolean;
   isTextLocked?: boolean;
   isReadAloudHighlight?: boolean;
-  childName?: string;
+  authorName?: string;
+  storyTitle?: string;
+  portraitUrl?: string;
+  characterName?: string;
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, childName, onPayClick, onRetry }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, onPayClick, onRetry }, ref) => {
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
     return (
       <div ref={ref} className="book-page h-full">
         <div className={`${PAGE_SHELL} flex flex-col h-full`}>
-          <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 px-5 py-4 text-center">
-            <h3 className="text-base font-semibold text-ink break-keep leading-snug">
-              {childName || "우리 아이"}의 이야기, 끝까지 읽어줄까요?
-            </h3>
-            <p className="text-xs text-muted-foreground break-keep leading-relaxed max-w-sm">
-              지금 {FREE_PREVIEW_PAGES}장을 미리 읽었어요. 나머지 {STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES}장을 열면 그림과 읽어주기까지 모두 완성돼요.
-            </p>
-            <Button
-              variant="hero"
-              className="w-full max-w-xs h-11 rounded-full touch-target-lg text-sm"
-              onClick={onPayClick}
-            >
-              끝까지 읽어주기 · {PRICE_LABEL}
-            </Button>
-            <p className="text-[10px] font-semibold text-muted-foreground">한 번 결제로 평생 소장</p>
+          {/* 결제 게이트(확정 설계 2026-07-11): 모바일 = 초상 아바타 + 말풍선 + 블러 티저 + CTA 한 페이지 */}
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-5 py-4 overflow-y-auto overscroll-contain">
+            <div className="w-full max-w-sm mx-auto">
+              <PaywallCtaPanel
+                authorName={authorName}
+                storyTitle={storyTitle}
+                freePages={FREE_PREVIEW_PAGES}
+                totalPages={STORYBOOK_PAGE_COUNT}
+                onPayClick={onPayClick}
+                portraitUrl={portraitUrl}
+                characterName={characterName}
+                showAvatar
+                compact
+              />
+            </div>
           </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">
@@ -523,6 +532,8 @@ const PreviewStory = () => {
     failed: number;
   }>({ status: "idle", total: 0, succeeded: 0, failed: 0 });
   const [characterName, setCharacterName] = useState("");
+  /** 결제 게이트용 캐릭터 초상(표시 전용) — resolvePaywallPortrait가 채움 */
+  const [paywallPortraitUrl, setPaywallPortraitUrl] = useState<string | undefined>();
   const [storyData, setStoryData] = useState<StoryCreationData | null>(null);
   /** 이미지 요청 시점에 React state(storyData)가 아직 비어 있을 수 있어, 파싱 직후 동기로 채움 */
   const storyPayloadRef = useRef<StoryCreationData | null>(null);
@@ -576,6 +587,22 @@ const PreviewStory = () => {
     storyPagesRef.current = storyPages;
   }, [storyPages]);
 
+  /** 결제 게이트 초상 소스 확정 — https URL이면 그대로, data URL이면 표시용 320px 축소
+      (HTMLFlipBook이 잠금 18페이지를 전부 DOM에 상주시키므로 원본 data URL 중복 렌더 방지) */
+  const resolvePaywallPortrait = useCallback((payload: StoryCreationData | null | undefined) => {
+    const p = payload as unknown as Record<string, unknown> | null | undefined;
+    const httpsUrl = pickPortraitUrlFromPayload(p);
+    if (httpsUrl) {
+      setPaywallPortraitUrl(httpsUrl);
+      return;
+    }
+    const dataUrl = pickPortraitDataUrlFromPayload(p);
+    if (!dataUrl) return;
+    void downscaleDataUrl(dataUrl, { maxDim: 320, quality: 0.8 }).then((u) => {
+      if (isMountedRef.current) setPaywallPortraitUrl(u);
+    });
+  }, []);
+
   useEffect(() => {
     window.scrollTo(0, 0);
 
@@ -608,6 +635,7 @@ const PreviewStory = () => {
           storyBible: data.story_bible,
           visualAnchorBible: data.story_bible,
         } as unknown as StoryCreationData;
+        resolvePaywallPortrait(storyPayloadRef.current);
         const loaded = dbPages.map((p) => ({
           number: p.pageNumber,
           content: p.content,
@@ -643,6 +671,7 @@ const PreviewStory = () => {
         storyPayloadRef.current = parsedStoryData;
         setStoryData(parsedStoryData);
         startHelperPortrait(parsedStoryData);
+        resolvePaywallPortrait(parsedStoryData);
       } catch (error) {
         console.error("Error loading story data:", error);
       }
@@ -1423,8 +1452,6 @@ const PreviewStory = () => {
     goToNext();
   };
 
-  const gateChildName = characterName || authorName;
-
   return (
     <div className="min-h-screen relative bg-background">
       {/* Header — simplified */}
@@ -1532,7 +1559,10 @@ const PreviewStory = () => {
                           /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
                           isTextLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                           isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
-                          childName={gateChildName}
+                          authorName={authorName}
+                          storyTitle={storyTitle}
+                          portraitUrl={paywallPortraitUrl}
+                          characterName={characterName}
                           onPayClick={() => setShowPayModal(true)}
                           onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                         />
@@ -1542,6 +1572,8 @@ const PreviewStory = () => {
                           key={`img-${page.number}`}
                           page={page}
                           isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
+                          portraitUrl={paywallPortraitUrl}
+                          characterName={characterName}
                           onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                         />,
                         <TextPage
@@ -1550,7 +1582,8 @@ const PreviewStory = () => {
                           /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
                           isLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                           isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
-                          childName={gateChildName}
+                          authorName={authorName}
+                          storyTitle={storyTitle}
                           onPayClick={() => setShowPayModal(true)}
                         />,
                       ])}
