@@ -64,6 +64,8 @@ interface Message {
   previewImageUrl?: string;
   /** companion-native: 질문을 나눠 보여줄 버블 (히스토리 유지용) */
   sayBubbles?: string[];
+  /** 티저 done 카드에서 "계속 이야기하기"를 이미 눌렀는지 (버튼 숨김용) */
+  previewContinued?: boolean;
 }
 
 function pickSayBubbles(raw: unknown): string[] | undefined {
@@ -985,7 +987,8 @@ const StoryStudio = () => {
         previewImageUrl: result.imageUrl,
         text: "여기까지 이야기를 한 장으로 그려봤어. 마음에 들면 계속 이야기해도 돼!",
       });
-      void flushPendingQ4AfterPreview();
+      // 자동 진행 제거(2026-07-11): done 즉시 Q4가 밀고 들어와 그림 감상 시간이 0초였음
+      // → "계속 이야기하기" 탭(onContinue)이 flushPendingQ4AfterPreview를 호출한다.
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       toast({ title: "삽화 미리보기 생성 실패", description: msg, variant: "destructive" });
@@ -2026,6 +2029,15 @@ const StoryStudio = () => {
                         aiImageUrl={aiAvatarUrl}
                         onGenerate={msg.id ? () => void handlePreviewOfferGenerate(msg.id!) : undefined}
                         onSkip={msg.id ? () => handlePreviewOfferSkip(msg.id!) : undefined}
+                        onContinue={
+                          msg.id && !msg.previewContinued
+                            ? () => {
+                                unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
+                                patchMessageById(msg.id!, { previewContinued: true });
+                                void flushPendingQ4AfterPreview();
+                              }
+                            : undefined
+                        }
                       />
                     );
                   }

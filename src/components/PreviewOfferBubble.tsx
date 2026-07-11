@@ -21,6 +21,8 @@ export interface PreviewOfferBubbleProps {
   aiImageUrl?: string;
   onGenerate?: () => void;
   onSkip?: () => void;
+  /** done 카드의 "계속 이야기하기" — 아이가 그림을 다 보고 직접 다음 질문으로 (자동 진행 X) */
+  onContinue?: () => void;
 }
 
 export const PreviewOfferBubble = ({
@@ -35,6 +37,7 @@ export const PreviewOfferBubble = ({
   aiImageUrl,
   onGenerate,
   onSkip,
+  onContinue,
 }: PreviewOfferBubbleProps) => (
   <div className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start">
     {aiImageUrl ? (
@@ -97,6 +100,11 @@ export const PreviewOfferBubble = ({
             {previewStoryText ? (
               <p className="text-sm leading-relaxed text-foreground/90">{previewStoryText}</p>
             ) : null}
+            {onContinue && (
+              <Button type="button" className="rounded-xl font-semibold w-full sm:w-auto" onClick={onContinue}>
+                그림 다 봤어! 계속 이야기하기 🚀
+              </Button>
+            )}
           </div>
         )}
       </div>
