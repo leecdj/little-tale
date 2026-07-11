@@ -1,0 +1,13 @@
+{
+  "judge": {
+    "provider": "gemini",
+    "model": "gemini-2.5-flash",
+    "api_key_env": "GEMINI_API_KEY",
+    "temperature": 0
+  },
+  "concurrency": 3,
+  "retries": 2,
+  "pages_expected": 20,
+  "a3_min_hero_mentions": 6,
+  "a5_sentence_band": [2, 6]
+}
