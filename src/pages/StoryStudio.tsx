@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
-import { ChoiceButtons } from "@/components/ChoiceButtons";
+import { ChoiceCards } from "@/components/ChoiceCards";
+import { useSfx } from "@/hooks/useSfx";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
@@ -437,6 +438,8 @@ const StoryStudio = () => {
   // TTS rate-limit 버킷용 세션 ID — 고정 "anon" fallback은 전 유저가 한 버킷을 공유해
   // 누적 한도 초과 시 모든 새 스토리의 읽어주기가 영구 429 (2026-07-11 무음 인시던트).
   const ttsSessionIdRef = useRef(`pre-${crypto.randomUUID()}`);
+
+  const sfx = useSfx();
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -1983,6 +1986,15 @@ const StoryStudio = () => {
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={sfx.toggleMuted}
+              aria-label={sfx.muted ? "효과음 켜기" : "효과음 끄기"}
+              className="h-9 w-9 p-0 rounded-xl"
+            >
+              {sfx.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </Button>
             {import.meta.env.DEV && answers.length >= 3 && (
               <Button
                 variant="ghost"
@@ -2139,9 +2151,11 @@ const StoryStudio = () => {
                           ? "어떻게 할까?"
                           : "이렇게 말해도 돼"}
                       </p>
-                      <ChoiceButtons
+                      <ChoiceCards
                         options={branchHintOptions}
+                        theme={storyTheme}
                         disabled={isLoading}
+                        playSfx={sfx.play}
                         onSelect={(option) =>
                           handleSendMessage(option.value, {
                             source: "hint",

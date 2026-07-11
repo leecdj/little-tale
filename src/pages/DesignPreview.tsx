@@ -6,7 +6,9 @@ import { ProgressStars } from "@/components/ui/ProgressStars";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ChatBubble } from "@/components/ChatBubble";
-import { ChoiceButtons } from "@/components/ChoiceButtons";
+import { ChoiceCards } from "@/components/ChoiceCards";
+import { GameGlyph } from "@/components/GameGlyph";
+import { GLYPH_NAMES } from "@/lib/gameGlyphs";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -95,16 +97,24 @@ const DesignPreview = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-sans text-2xl">ChoiceButtons</h2>
-        <ChoiceButtons
+        <h2 className="font-sans text-2xl">ChoiceCards</h2>
+        <ChoiceCards
+          theme="adventure"
           options={[
-            { display: "신비한 동굴로 들어간다", value: "신비한 동굴로 들어간다" },
-            { display: "반짝이는 강을 따라간다", value: "반짝이는 강을 따라간다" },
-            { display: "커다란 나무 위로 올라간다", value: "커다란 나무 위로 올라간다" },
+            { display: "🥾 신발 끈 꽉 묶고 출발!", value: "a", id: "adventure.play.0" }, // 에셋 없으면 compass 글리프 폴백, 라벨 이모지 strip
+            { display: "앞으로 가볼래!", value: "b" }, // id 없음 → 글리프 폴백
           ]}
           onSelect={() => {}}
-          selectedValue={null}
         />
+        <h2 className="font-sans text-2xl">GameGlyph</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          {GLYPH_NAMES.map((n) => (
+            <div key={n} className="flex flex-col items-center gap-1">
+              <GameGlyph name={n} className="h-8 w-8" />
+              <span className="text-[10px] text-muted-foreground">{n}</span>
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );
