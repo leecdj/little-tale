@@ -59,10 +59,13 @@ for (const theme of THEMES) {
         // 프로덕션(story-questions)과 동일하게 문장 단위 분할 — 해시 일치 필수
         const textsA = [...tA.say, tA.questionBubble].flatMap(splitBubbleSentences);
         const textsB = [...tB.say, tB.questionBubble].flatMap(splitBubbleSentences);
-        if (textsA.length !== textsB.length) { // 이름이 분할 경계를 바꾼 드문 케이스 — 보수적으로 전부 이름-포함 취급
-          nameBoundCount += textsA.length; nameBoundChars += textsA.join("").length; continue;
+        // 이름이 분할 경계를 바꾼 드문 케이스 — 이 턴 텍스트만 보수적으로 이름-포함 취급.
+        // (continue 금지: frontier 확장은 항상 실행돼야 이후 턴 커버리지가 안 빠짐 — 리뷰 지적)
+        const lengthMismatch = textsA.length !== textsB.length;
+        if (lengthMismatch) {
+          nameBoundCount += textsA.length; nameBoundChars += textsA.join("").length;
         }
-        for (let i = 0; i < textsA.length; i++) {
+        for (let i = 0; !lengthMismatch && i < textsA.length; i++) {
           const a = textsA[i]?.trim();
           if (!a) continue;
           if (a === textsB[i]?.trim()) {
