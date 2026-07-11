@@ -19,6 +19,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { normalizeTextForTts } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
+import { splitBubbleSentences } from "../supabase/functions/_shared/bubbleSplit.ts";
 
 const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
 const SEEDS = [0, 1, 2, 3];
@@ -55,8 +56,12 @@ for (const theme of THEMES) {
 
         const tA = renderAuthoredTurn({ q, theme, seed, ...NAMES_A, state });
         const tB = renderAuthoredTurn({ q, theme, seed, ...NAMES_B, state });
-        const textsA = [...tA.say, tA.questionBubble];
-        const textsB = [...tB.say, tB.questionBubble];
+        // 프로덕션(story-questions)과 동일하게 문장 단위 분할 — 해시 일치 필수
+        const textsA = [...tA.say, tA.questionBubble].flatMap(splitBubbleSentences);
+        const textsB = [...tB.say, tB.questionBubble].flatMap(splitBubbleSentences);
+        if (textsA.length !== textsB.length) { // 이름이 분할 경계를 바꾼 드문 케이스 — 보수적으로 전부 이름-포함 취급
+          nameBoundCount += textsA.length; nameBoundChars += textsA.join("").length; continue;
+        }
         for (let i = 0; i < textsA.length; i++) {
           const a = textsA[i]?.trim();
           if (!a) continue;
