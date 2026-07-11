@@ -5,6 +5,7 @@ import {
   buildPageImagePrompt 
 } from "../_shared/prompts/index.ts";
 import type { MainCharacter, ImageStoryBible } from "../_shared/types.ts";
+import type { HelperAnchor } from "../_shared/prompts/image.ts";
 import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
@@ -64,10 +65,18 @@ serve(async (req) => {
       visualAnchorBible,
       /** 책 전체 단일 세팅(배경) — 결정론 소스, 이미지 프롬프트 하드 앵커용 */
       setting,
+      /** [Track2 1b] helper(조연 1호) 앵커 + 참조초상 — optional, 미전달 시 현행 동작 */
+      helperAnchor,
+      helperReferenceImageUrl,
+      helperReferenceImageDataUrl,
     } = body;
 
     const imageStoryBible = visualAnchorBible ?? storyBible;
     const bookSetting = typeof setting === "string" && setting.trim() ? setting.trim() : undefined;
+    const safeHelperAnchor =
+      helperAnchor && typeof helperAnchor.name === "string" && helperAnchor.name.trim()
+        ? (helperAnchor as HelperAnchor)
+        : undefined;
 
     console.log(
       `Generating ${type} image`,
@@ -89,6 +98,16 @@ serve(async (req) => {
       storyBible: imageStoryBible,
     });
     const attachedPortrait = !!inlineRef;
+
+    // [Track2 1b] helper 참조초상 — 페이지 전용, 실패/미전달 시 null(현행 폴백).
+    const helperInlineRef =
+      type === "page" && (helperReferenceImageDataUrl || helperReferenceImageUrl)
+        ? await resolveReferenceImageInlinePart({
+            referenceImageDataUrl: helperReferenceImageDataUrl,
+            referenceImageUrl: helperReferenceImageUrl,
+            storyBible: undefined,
+          })
+        : null;
 
     if (type === "page" && !attachedPortrait) {
       console.warn(
@@ -125,7 +144,13 @@ serve(async (req) => {
         pageSceneDescription,
         typeof refUrlForText === "string" ? refUrlForText : undefined,
         imageStoryBible as ImageStoryBible | undefined,
-        { attachedReferencePortrait: attachedPortrait, theme: storyTheme, setting: bookSetting },
+        {
+          attachedReferencePortrait: attachedPortrait,
+          theme: storyTheme,
+          setting: bookSetting,
+          helperAnchor: safeHelperAnchor,
+          helperReferenceAttached: !!helperInlineRef,
+        },
       );
     } else {
       throw new Error("Invalid type. Must be 'cover' or 'page'");
@@ -136,6 +161,9 @@ serve(async (req) => {
     const userParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
     if (inlineRef) {
       userParts.push(inlineRef);
+    }
+    if (helperInlineRef) {
+      userParts.push(helperInlineRef); // 순서 고정: [주인공, helper, text]
     }
     userParts.push({ text: prompt });
 
