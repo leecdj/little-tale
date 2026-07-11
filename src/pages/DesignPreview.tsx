@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ProgressStars } from "@/components/ui/ProgressStars";
+import { StoryFragments } from "@/components/ui/StoryFragments";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ChatBubble } from "@/components/ChatBubble";
@@ -87,6 +88,7 @@ const DesignPreview = () => {
           <Mascot /> <span className="text-sm text-muted-foreground">이야기 친구</span>
         </div>
         <ProgressStars total={5} current={3} />
+        <StoryFragments currentQuestion={5} />
         <div className="w-40"><IllustrationPlaceholder label="page-3 · 숲속" sceneColor="mint" /></div>
       </section>
 

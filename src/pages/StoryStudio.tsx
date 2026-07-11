@@ -6,6 +6,7 @@ import { useSfx } from "@/hooks/useSfx";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
+import { StoryFragments } from "@/components/ui/StoryFragments";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import {
@@ -1983,19 +1984,27 @@ const StoryStudio = () => {
               <span className="text-base font-semibold text-foreground tabular-nums text-center">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
-              <Progress
-                value={questionProgressPercent}
-                className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
-                aria-label={`질문 ${currentQuestion}/${totalQuestions}`}
-              />
+              {isSproutLevel && isCompanionChatEnabled() ? (
+                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
+              ) : (
+                <Progress
+                  value={questionProgressPercent}
+                  className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
+                  aria-label={`질문 ${currentQuestion}/${totalQuestions}`}
+                />
+              )}
             </div>
             {/* 데스크탑: 질문 수만큼 별 (Sprout 10 / Strong 15) */}
             <div className="hidden sm:flex flex-col items-center gap-1 w-full max-w-md">
-              <ProgressStars
-                total={totalQuestions}
-                current={currentQuestion}
-                className="justify-center flex-wrap gap-1"
-              />
+              {isSproutLevel && isCompanionChatEnabled() ? (
+                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
+              ) : (
+                <ProgressStars
+                  total={totalQuestions}
+                  current={currentQuestion}
+                  className="justify-center flex-wrap gap-1"
+                />
+              )}
               <span className="text-[11px] text-muted-foreground tabular-nums">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
