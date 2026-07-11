@@ -17,6 +17,7 @@ import {
   validateCompanionSayV2,
 } from "../_shared/storyQuestionValidation.ts";
 import { mapCompanionResponse } from "../_shared/companionResponse.ts";
+import { splitBubbleSentences } from "../_shared/bubbleSplit.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
@@ -172,7 +173,8 @@ serve(async (req) => {
           }
         } catch { /* additive 양념 — 실패 시 조용히 생략 */ }
       }
-      const sayBubbles = [...say, turn.questionBubble];
+      // 버블당 1문장 (2026-07-11 청음: 다문장 버블은 TTS가 쉼 없이 이어 말함) — 저작 문구 무수정, 조립 시 분할
+      const sayBubbles = [...say, turn.questionBubble].flatMap(splitBubbleSentences);
       const mapped = mapCompanionResponse(sayBubbles, turn.choices, "direction");
       console.log("Generated question:", mapped.question);
       console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);
