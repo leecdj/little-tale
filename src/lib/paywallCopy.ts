@@ -4,7 +4,7 @@
  * (책 페이지엔 아이 미등장). 이 모듈은 결제 게이트 UI에서만 import한다.
  */
 
-/** resolveAuthorName(PreviewStory)의 미입력 폴백과 동일 값 — 어긋나면 호칭 가드가 무력화된다 */
+/** 작가명 미입력 폴백의 단일 소스 — PreviewStory(resolveAuthorName·초기 state)가 import해 사용 */
 export const FALLBACK_AUTHOR_NAME = "어린 작가";
 
 /** 말풍선 호칭: "{이름} 작가님". 이름이 없거나 폴백이면 "우리 작가님"("어린 작가 작가님" 방지). */

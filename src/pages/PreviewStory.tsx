@@ -3,7 +3,7 @@ import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder
 import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag } from "lucide-react";
-import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
+import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,9 +53,10 @@ import {
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
+import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
-const PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
+const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
@@ -402,7 +403,7 @@ function resolveAuthorName(
 ): string {
   const fromCustom = storyData?.customCharacter?.authorName?.trim();
   const fromStored = storedCharacter?.authorName?.trim();
-  return fromCustom || fromStored || "어린 작가";
+  return fromCustom || fromStored || FALLBACK_AUTHOR_NAME;
 }
 
 function pickPreviewCoverUrl(storyData: { messages?: Array<{ previewImageUrl?: string }> } | null): string | undefined {
@@ -521,7 +522,7 @@ const PreviewStory = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [storyTitle, setStoryTitle] = useState("");
-  const [authorName, setAuthorName] = useState("어린 작가");
+  const [authorName, setAuthorName] = useState(FALLBACK_AUTHOR_NAME);
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>();
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>([]);
   /** 삽화 배치 생성 진행 (병렬 풀 + 재시도) */
@@ -593,7 +594,12 @@ const PreviewStory = () => {
     const p = payload as unknown as Record<string, unknown> | null | undefined;
     const httpsUrl = pickPortraitUrlFromPayload(p);
     if (httpsUrl) {
-      setPaywallPortraitUrl(httpsUrl);
+      // 만료·삭제된 URL이 게이트에 깨진 이미지로 노출되지 않도록 프리로드 성공 시에만 채택
+      const probe = new Image();
+      probe.onload = () => {
+        if (isMountedRef.current) setPaywallPortraitUrl(httpsUrl);
+      };
+      probe.src = httpsUrl;
       return;
     }
     const dataUrl = pickPortraitDataUrlFromPayload(p);
@@ -636,6 +642,11 @@ const PreviewStory = () => {
           visualAnchorBible: data.story_bible,
         } as unknown as StoryCreationData;
         resolvePaywallPortrait(storyPayloadRef.current);
+        // 재열람 게이트 초상 캡션·alt 개인화 (character_data.name — toEdgeCharacterPayload가 저장)
+        const dbCharacterName = (data.character_data as { name?: string } | null)?.name;
+        if (typeof dbCharacterName === "string" && dbCharacterName.trim()) {
+          setCharacterName(dbCharacterName.trim());
+        }
         const loaded = dbPages.map((p) => ({
           number: p.pageNumber,
           content: p.content,

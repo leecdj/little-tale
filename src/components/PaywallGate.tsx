@@ -1,11 +1,9 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/ui/Mascot";
-import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
+import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { paywallAuthorLabel, paywallParentFrame, lockedPageNumbers } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
-
-const PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
 
 /** 장면색 로테이션(DESIGN §3 동화적 팔레트) — 썸네일 상단 가짜 삽화 타일 */
 const SCENE_TILES = [
@@ -124,7 +122,7 @@ export const PaywallCtaPanel = ({
       className={cn("w-full rounded-full touch-target-lg font-extrabold", compact ? "max-w-xs h-11 text-sm" : "h-12")}
       onClick={onPayClick}
     >
-      끝까지 읽어주기 · {PRICE_LABEL}
+      끝까지 읽어주기 · {DIGITAL_PRICE_LABEL}
     </Button>
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
       {paywallParentFrame(authorName)} · 그림·읽어주기·내 책장 저장 · 한 번 결제로 평생 소장

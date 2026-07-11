@@ -7,3 +7,6 @@ export const DIGITAL_STORY_PRODUCT = {
 };
 
 export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
+
+/** UI 공용 가격 라벨 — 결제 게이트·리본이 같은 표기를 쓰는 단일 소스 */
+export const DIGITAL_PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
