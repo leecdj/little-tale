@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { GLYPH_NAMES, GLYPH_GRADIENTS, themeGlyphName } from "./gameGlyphs.ts";
+
+test("GLYPH_GRADIENTS: 전 글리프 등재 + 허용 토큰만 (새 hex 금지)", () => {
+  const allowed = new Set(["--sky", "--lilac", "--peach", "--mint", "--primary"]);
+  for (const name of GLYPH_NAMES) {
+    const grad = GLYPH_GRADIENTS[name];
+    assert.ok(grad, `${name} 그라데이션 누락`);
+    assert.equal(grad.length, 2);
+    for (const tok of grad) assert.ok(allowed.has(tok), `${name}: ${tok} 비허용 토큰`);
+  }
+});
+
+test("themeGlyphName: 6테마 전수 매핑 + 미지/누락 폴백", () => {
+  assert.equal(themeGlyphName("adventure"), "compass");
+  assert.equal(themeGlyphName("magic"), "wand");
+  assert.equal(themeGlyphName("friendship"), "bond");
+  assert.equal(themeGlyphName("family"), "home");
+  assert.equal(themeGlyphName("growth"), "sprout");
+  assert.equal(themeGlyphName("nature"), "leaf");
+  assert.equal(themeGlyphName("unknown"), "sparkle");
+  assert.equal(themeGlyphName(undefined), "sparkle");
+});
