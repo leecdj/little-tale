@@ -4,6 +4,7 @@ import type { MainCharacter, WriterLevel } from "../_shared/types.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { buildWorldBuildingPromptBlock } from "../_shared/worldBuilding.ts";
 import { stripCompanionAddress } from "../_shared/companionChat.ts";
+import { deriveGameState } from "../_shared/prompts/companionGameState.ts";
 
 type PreviewSingle = {
   summaryStoryText: string;
@@ -203,8 +204,14 @@ Return only the JSON object.`;
       );
     }
 
+    // 결정론 세팅: Q1 역파생된 background (companion 완전저작과 동일 소스). 이미지 앵커용.
+    const setting = deriveGameState(
+      qas as Array<{ question: string; answer: string }>,
+      String(theme),
+    ).background;
+
     return new Response(
-      JSON.stringify(single),
+      JSON.stringify({ ...single, setting }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
