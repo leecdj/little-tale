@@ -691,6 +691,7 @@ const PreviewStory = () => {
   /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
   const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
     const payload = storyPayloadRef.current ?? storyData;
+    const bookSetting = payload?.factPack?.keyLocations?.[0];
     const anchor = payload?.visualAnchorBible;
     const summaryBible = payload?.storyBible;
     const rawImageBible = hasVisualAnchorDescription(anchor)
@@ -729,6 +730,7 @@ const PreviewStory = () => {
                 payload?.customCharacter,
               ) ?? payload?.character ?? undefined,
             theme: typeof payload?.theme === "string" ? payload.theme : "adventure",
+            ...(typeof bookSetting === "string" && bookSetting ? { setting: bookSetting } : {}),
             storyBible: imageStoryBible || undefined,
             visualAnchorBible: imageStoryBible || undefined,
             referenceImageDataUrl,
