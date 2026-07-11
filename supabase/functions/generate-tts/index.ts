@@ -10,6 +10,7 @@ import {
 import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
+import { emotionForText } from "../_shared/tts/emotionForText.ts";
 import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits } from "../_shared/tts/rateLimit.ts";
 
 const BUCKET = "story-tts";
@@ -47,7 +48,7 @@ serve(async (req) => {
     // 저작 결정론 텍스트(Sprout)는 유저 간 동일 → q2/{hash} 공유로 합성 비용이 코퍼스당 1회로 수렴.
     if (kind === "question") {
       const normQ = normalizeTextForTts(text);
-      const qKey = questionCacheKey(hashTextForCache(normQ)); // "q4/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
+      const qKey = questionCacheKey(hashTextForCache(normQ)); // "q5/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
       const [qDir, qFile] = qKey.split("/");
       const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
       if (qListed?.some((o) => o.name === qFile)) {
@@ -83,7 +84,8 @@ serve(async (req) => {
       const qAdapter = getTtsAdapter();
       let qBytes: Uint8Array;
       try {
-        qBytes = await qAdapter.synthesize(normQ, resolveVoice("child"));
+        // 감정 자동 매핑 — 버블(문장)별 상황 톤: sad>whisper>물음표(toneup)>happy (emotionForText)
+        qBytes = await qAdapter.synthesize(normQ, { ...resolveVoice("child"), emotion: emotionForText(normQ) });
       } catch (e) {
         if (e instanceof TtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
         throw e;

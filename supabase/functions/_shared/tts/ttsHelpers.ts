@@ -36,7 +36,7 @@ export function hashTextForCache(text: string): string {
  * 글로벌(스토리 무관): Sprout 저작 결정론 텍스트는 유저 간 동일 → 교차 유저 캐시 공유.
  * 버전 접두사 = 음성 정체성: 목소리(actorId/emotion 등)를 바꾸면 반드시 범프해야
  * 구 목소리 mp3가 캐시로 섞여 나오지 않는다.
- * q-(Google) → q2(Typecast 구 child) → q3(07-11 1차 교체) → q4(07-11 2차 교체 tc_699d27e0…). */
+ * q-(Google) → q2(Typecast 구 child) → q3(07-11 1차 교체) → q4(2차 교체) → q5(07-11 감정 자동매핑+tempo 1.0+3차 보이스 tc_6731b292…). */
 export function questionCacheKey(textHash: string): string {
-  return `q4/${textHash}.mp3`;
+  return `q5/${textHash}.mp3`;
 }
