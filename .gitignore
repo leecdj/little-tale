@@ -36,6 +36,7 @@ dist-ssr
 # Claude Code CLI — ignore local settings, but TRACK shared agents
 .claude/*
 !.claude/agents/
+!.claude/skills/
 
 # Supabase CLI cache
 .backups/

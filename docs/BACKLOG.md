@@ -86,4 +86,5 @@
 - [ ] **edge function `any` 14곳** (6파일). **보류**. `[확인법]` `grep -rn ": any\|as any" supabase/functions/`.
 - [ ] **companion 북 연동 잔여 Minor** — StoryStudio 레거시 dbCompleteStory 결제 전 호출(의미론) · 잠금 클라이언트-only(Phase3 서버강제) · authorName Input maxLength 무제한(`maxLength={100}`) · 22P02(불량 UUID)가 transient 문구+재시도 버튼 없음 · optionId 죽은 페이로드 제거.
 - [ ] **Strong+companion OFF 자유입력 제거됨** — `StoryStudio.tsx` chat Input 제거(선택지 카드가 유일 입력). **제품 결정 이슈**(UI 폴리시와 별도).
+- [ ] **읽어주기/미리보기 리뷰 잔여 (2026-07-11 비차단 묶음)** — ① 미리보기 '계속하기'(PR fix/preview-continue-tap): companion OFF 모드에서 answers 폴백이 `source/optionId` 추가 필드 포함(백엔드 무시 추정 — OFF 경로 라이브면 실측 1회) · flushPendingQ4/onContinue 회귀 자동테스트 없음(다음 수정 시 1개 추가) ② useBubbleSequencer.ts:16 JSDoc stale(`revealedCount` 표기) · `revealTextOnly`에 advancedThis 가드 대칭 · decideBubbleMode 테스트 조합 4/8 ③ Q1 선주문/본류 동시 캐시미스 시 중복 합성(씨딩 후 이름 버블만 잔존 — 무해) ④ 구 `q-*`/`q2/`/`q3/` 스토리지 잔재 + `GOOGLE_TTS_API_KEY` 운영 env 제거(코드 참조 0). `[확인법]` 각 리뷰 리포트 = 세션 기록, 코드 주석에 인시던트 날짜 표기.
 - [ ] **잔버그** — cross-turn 중복 힌트 dedup(client plumbing) · hint 후속(regex·hintType·maxChars, UI 버튼폭 확인 후) · hint-theme-v2 dead export·sprout 폴백 문장.
