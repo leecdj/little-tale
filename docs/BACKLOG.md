@@ -35,6 +35,10 @@
 - [ ] **미결제 완주 재개→결제 + 로그인 진행중 탭 DB 소스화** ⭐ — 한 덩어리. `MyLibrary.tsx` 진행중 탭이 localStorage(`getSavedStories`)만 소비 → ① 미결제 완주 이탈자가 재방문해도 미리보기→결제 직행 경로 없음(재방문 결제 회수 상실) ② 로그인 유저가 다른 기기 진행분 못 봄. **DB엔 이미 데이터 있음**(`storyPersistence.ts` `loadInProgress()` status='in-progress' — MyLibrary 미사용). 전환율 직결. `[확인법]` `MyLibrary.tsx:38-48` — DB 쿼리가 status='completed'만.
 - [ ] **로딩 속도 (3~4분 대기 단축)** — 완주 직전 이탈 방지. 미착수.
 - [ ] **STT (음성 답변)** — 4-6세 혼자 완주. Voice V2 다음 라운드, 유아 발음 인식률 검증 후(defer). (질문 읽어주기 TTS는 라이브.)
+- [ ] **페이월 잠금 가시화 — 잠긴 18p 블러 썸네일** ⭐ — 현재 잠긴 페이지가 안 보여 loss aversion 미작동. 사주앱 구조("총운 공개·애정운 잠금")와 동일 메커니즘 — Model C 완주자 전환 10~20% 근거. (2026-07-11 가격·전환 분석)
+- [ ] **페이월 개인화 + 낭독 티저** — **확정 설계(2026-07-11, 편집장)**: CTA 화면(3장째 lock)에서 **왼쪽 = 아이가 만든 캐릭터 초상, 오른쪽 = 그 캐릭터의 말풍선 "{이름} 작가님! 우리의 남은 여정을 함께 확인해요!"** — 캐릭터가 직접 작가로 호명·여정 프레임(구매→완성). 위 블러 썸네일과 한 화면에서 결합(초대+잠긴 여정 가시화 상호증폭). ⚠️ 경계: 이 문구는 UI/페이월 레이어 전용 — 북 세계 규칙상 책 본문 페이지엔 아이 미등장, 유입 금지. +표지 제목 노출·미리보기 1p 낭독 재생. 지불자=부모 프레임("아이의 첫 책, 9,900원"). 디자인 토큰 = DESIGN.md.
+- [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — `[대기]` Toss. 악용 가드 필수: 보상 트리거 = 친구의 **결제 완주**(가입·무료 아님), 자기추천·중복계정 dedupe. 성장 주 레버(가격 인하 아님 — PRODUCT.md 가격 결정).
+- [ ] **런칭프로모 6,900 기간한정 배선** — `[대기]` Toss. 만료 카운터 노출 필수(영구 저가 굳음 방지). 상시 얼리버드 4,900 폐기.
 
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
 - [ ] **sprout 결정론 북 — 최종 검수 플래그 잔여 (Phase 1b)** — **본체 머지 완료 = PR #107**(`origin/main` f42efca): 6테마 48권(4배경×A/B) 20p 결정론 프로즈 전수 저작 + 아이 선택(목표·조력자·아이템·해결방법) 반영(불변식 D 조력자-중립·E `%SOL_ACT%` 슬롯)·friendship 신규 저작·불변식 게이트(`1555f8b`)·5축 종단 감사(배선·선택반영·결정론·이미지·무료유료 전부 sound). 감사 대시보드 https://claude.ai/code/artifact/79214cec-2bfc-4cf3-be40-39b47f46021b (48권 https://claude.ai/code/artifact/1e0d4b04-52eb-4842-aa1e-d128a5b70966 · friendship https://claude.ai/code/artifact/d6218406-4b31-449d-9554-1e8d8f6150e8). **잔여 = 최종검수 플래그만**: P1 서버측 결제강제(Toss/Phase 3D 전 필수) · P2 이미지 대사스트립(22.5%)·legacy테마 경계검증 · P3 자가치유 이미지 결제게이팅·`%SOL_ACT%` 존댓말 가드 · P4 폴리시(친구/아이 호칭·magic premise·p17 축하디테일·growth 상상안경·검수시트 beat렌더). `[확인법]` 대시보드 아티팩트 + PR #107 diff.
@@ -52,9 +56,18 @@
 > **진단(2026-07-09): 주인공 일관성 두 구멍.** ① 초상(1024×1792)이 4.5MB 상한(인라인·원격 fetch 양쪽)에 걸려 참조 null → 상시 실패 가능. ② 프론트 글루가 Vision `appearance`를 버려 텍스트 LOCK 사멸. spec `docs/superpowers/specs/2026-07-09-main-character-lock-revival-design.md`.
 - [x] **텍스트 LOCK 관통 (구멍②) 완료** — `generatePortrait`가 appearance 반환 → `visualAnchor.appearance` 병합 → 프리뷰 slim 보존 → 배포된 `buildPageLockSection` 방출. 양경로(프리뷰·본책) 배선·테스트. **(PR `feat/image-char-lock-revival`)**
 - [x] **참조 다운스케일 (구멍①) — 조사 결과 non-issue** — 초상 실측 9장 max 1.24MB(4.5MB 초과 0/9) → https 참조 정상 첨부. 4장면 실생성으로 일관성 유지 확인(풀 참조 + prong-2 LOCK). "크기 초과→참조 드롭" 전제 거짓 → 다운스케일 미구현(revert). 진짜 비효율(엣지가 페이지마다 초상 재fetch+char-by-char base64)은 다운스케일 아닌 캐싱/효율 base64로 별도. 상세: `docs/superpowers/specs/2026-07-09-prong1-reference-downscale-before-upload-design.md`.
-- [ ] **사이드 인물 일관성 — B+(참조초상) 채택 [PoC 결정 2026-07-09]** — 실생성 육안 비교(friendship·helper=강아지·3패스): 순수 텍스트(B)는 페이지마다 **견종/얼굴 드리프트**(반다나 등 액세서리만 유지), 참조초상(B+, 주인공+사이드 2장 참조)은 **같은 개 유지** → **C(인터리브) 불필요**(병렬·stateless 구조 그대로 다중 참조 작동 실증). ⚠️ Vision judge는 액세서리만 보고 오판("B로 충분")했고 **육안이 뒤집음**(spec의 육안-1차 규칙이 잡음). 구현 잔여 = ① 사이드 외형 **추출**(정정: strong 경로는 이미 추출 `summary.ts:349-378`; sprout companion 경로는 미추출 `companionBook.ts` — 경로별 갭. sprout 가족책은 저작상 동생·엄마·할머니 다중조연 등장) ② 사이드 초상 1회 생성 ③ 페이지에 사이드 초상 첨부(요청 다중 파트 이미 지원) ④ orphan 텍스트블록·등장추적 배선. **출고 게이트: 손저작 아닌 실제 추출 입력으로 Tier-2 재검증 후 배선.** 하네스 `scripts/poc_side_char_consistency.ts`, 상세 `docs/superpowers/specs/2026-07-09-side-character-consistency-poc-design.md`.
+- [ ] **사이드 인물 일관성 — B+(참조초상) 채택 [PoC 결정 2026-07-09]** — 실생성 육안 비교(friendship·helper=강아지·3패스): 순수 텍스트(B)는 페이지마다 **견종/얼굴 드리프트**(반다나 등 액세서리만 유지), 참조초상(B+, 주인공+사이드 2장 참조)은 **같은 개 유지** → **C(인터리브) 불필요**(병렬·stateless 구조 그대로 다중 참조 작동 실증). ⚠️ Vision judge는 액세서리만 보고 오판("B로 충분")했고 **육안이 뒤집음**(spec의 육안-1차 규칙이 잡음). 구현 잔여 = ① 사이드 외형 **추출**(정정: strong 경로는 이미 추출 `summary.ts:349-378`; sprout companion 경로는 미추출 `companionBook.ts` — 경로별 갭. sprout 가족책은 저작상 동생·엄마·할머니 다중조연 등장) ② 사이드 초상 1회 생성 ③ 페이지에 사이드 초상 첨부(요청 다중 파트 이미 지원) ④ orphan 텍스트블록·등장추적 배선. **✅ 출고 게이트 통과(2026-07-11) — 실제 추출 입력 Tier-2 재검증 완료**: 진짜 `extractCharacterAppearance`가 동물에도 작동(fur→hair), 4장면 B vs B+ 렌더에서 텍스트-only는 미세형태(lop 귀→쫑긋)로 어긋나고 dual-ref가 참조 형태 3/4 복원. 캐비엇 = "업기/안기" 포즈에서 dual-ref 중복 아티팩트(→ 배선 시 프롬프트 "한 마리만" 가드). 선정 결정: 1호 = **helper**(결정론 `helperLabel`, 항상 존재·식별 공짜), helpee(우는 동생/토끼=goal 캐릭터)는 팔레트 캐릭터-goal 마킹 후 다음 증분. **다음 = Phase 1b 프로덕션 배선 스펙**(단수 데이터모델→helper threading, 절대룰 #8+보호구역 2곳). 하네스 `scripts/poc_side_char_consistency.ts`, 상세 `docs/superpowers/specs/2026-07-09-side-character-consistency-poc-design.md`.
 - [ ] **C3.3 사이드 orphan → B+ 배선(삭제 아님)** — `sideCharacterRegistry.ts`(호출부 0건)의 `buildSideCharacterLockBlocks`·등장추적은 위 B+의 일부로 **배선**. 신규 코드 = 사이드 초상 생성/첨부.
 - [ ] **C3.5 world 이미지 앵커** — 미배선(텍스트 world-building 블록만 존재).
+
+## 💰 원가 절감 (수익성 — 소형·직교, 런칭 전후 무방)
+
+> 재열람 비용은 이미 ~0(코드 검증 2026-07-11): TTS `storyId/page` 캐시·질문 글로벌 해시·이미지 `imageUrl` 있으면 스킵. 반복비용 아님 — 아래는 신규 생성·서빙 원가. 고정비(~6만/월)는 바닥, 손대지 말 것.
+
+- [ ] **이미지 PNG→WebP 변환** ⭐최대 레버 — 책당 30~40MB→4~6MB(5~10배). 스토리지·이그레스 동시 절감, 생성 시 1회 변환. `[확인법]` `uploadPortrait.ts:30` portrait-N.png.
+- [ ] **immutable 경로 + CDN max-age 3600→장기** — 현 1시간 제한 원인 = 재사용 경로 덮어쓰기(PR #97 캐시버스트 경위). 경로를 생성마다 새로 파면 장기 캐시로 재열람 이그레스를 CDN이 흡수.
+- [ ] **무료이탈 원가 270→~150원** — 미리보기 이미지 3장을 더 높은 인텐트 뒤로 지연 + 초상 스타일 선택 1종만 생성. 저가 프로모 성립 조건(손익분기 전환율 직결 — 가격 분석 2026-07-11).
+- [ ] **미전환 무료 자산 수명주기** — 미결제 세션의 초상·미리보기 N일 후 삭제(유료 책장은 영구 약속 유지). 누적 스토리지 증가 감시와 한 쌍.
 
 ## ⏸️ 외부 승인 대기 (손 못 댐)
 
