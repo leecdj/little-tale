@@ -2043,15 +2043,8 @@ const StoryStudio = () => {
                           />
                         ))}
                         {revealedBubbleCount < sayBubbles.length && (
-                          <div className="flex items-center justify-start py-2 gap-2.5 pl-14">
-                            <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
-                              <div className="flex gap-1.5">
-                                <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
-                                <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '150ms' }} />
-                                <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '300ms' }} />
-                              </div>
-                            </div>
-                          </div>
+                          /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
+                          <TypingIndicator className="py-2" />
                         )}
                       </div>
                     );

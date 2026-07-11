@@ -48,8 +48,10 @@ export function createBubbleGate(onAdvance: () => void): {
 
 // ── 동기화 v2 (2026-07-10 스펙): reveal = 오디오 재생 시작과 동시. 타이머는 진짜 폴백으로 강등. ──
 
-/** 오디오 준비(합성+URL) 대기 상한 — 초과 시 텍스트 우선(체인은 절대 안 멈춤) */
-export const REVEAL_AUDIO_WAIT_CAP_MS = 4000;
+/** 오디오 준비(합성+URL) 대기 상한 — 초과 시 텍스트 우선(체인은 절대 안 멈춤).
+ * 6500ms 근거(2026-07-11 실측): 콜드 캐시 Typecast 합성 4.5~5.5s — 구 4000은 첫 버블이
+ * 수백 ms 차이로 텍스트 모드로 빠짐. 대기 중엔 마스코트 인디케이터가 보임. */
+export const REVEAL_AUDIO_WAIT_CAP_MS = 6500;
 /** 오디오 없이 진행할 때의 버블 페이스 + 오류 시 최소 노출 시간 */
 export const BUBBLE_FALLBACK_TIMER_MS = 1500;
 /** 재생 시작 후 onended 미도착 안전망 (브라우저 stall 등) */
