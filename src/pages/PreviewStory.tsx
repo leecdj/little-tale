@@ -7,6 +7,7 @@ import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import HTMLFlipBook from "react-pageflip";
 import {
   Dialog,
@@ -525,6 +526,17 @@ const PreviewStory = () => {
   const [storyData, setStoryData] = useState<StoryCreationData | null>(null);
   /** 이미지 요청 시점에 React state(storyData)가 아직 비어 있을 수 있어, 파싱 직후 동기로 채움 */
   const storyPayloadRef = useRef<StoryCreationData | null>(null);
+  /** [Track2 1b] helper(조연 1호) 초상 — mount에 1회 병렬 시작, 등장 페이지만 await. 실패=null(현행 폴백). */
+  const helperPortraitRef = useRef<Promise<HelperPortrait | null> | null>(null);
+  const helperNameRef = useRef<string | null>(null);
+  const startHelperPortrait = (payload: StoryCreationData | null) => {
+    if (helperPortraitRef.current) return; // 1회만
+    const kc = payload?.factPack?.keyCharacters?.find((c) => c.role === "helper");
+    if (!kc?.name) return;
+    helperNameRef.current = kc.name;
+    const anchor = payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined;
+    helperPortraitRef.current = generateHelperPortrait(kc.name, kc.trait ?? "", anchor?.visualAnchor?.artStyle);
+  };
   /** 최신 storyPages 스냅샷 — async 결제 핸들러가 stale closure 대신 최신 imageUrl을 읽도록 */
   const storyPagesRef = useRef<StoryPageRow[]>([]);
   /** 이미지 생성 single-flight 가드 — 마운트 무료생성 vs 결제후 전체생성 동시실행(중복·진행률오염) 방지 */
@@ -619,6 +631,7 @@ const PreviewStory = () => {
         parsedStoryData = JSON.parse(storedStoryData);
         storyPayloadRef.current = parsedStoryData;
         setStoryData(parsedStoryData);
+        startHelperPortrait(parsedStoryData);
       } catch (error) {
         console.error("Error loading story data:", error);
       }
@@ -708,6 +721,13 @@ const PreviewStory = () => {
       : rawReferenceImageDataUrl;
     const referenceImageUrl = pickPortraitUrlFromPayload(payload);
 
+    // [Track2 1b] helper 등장 페이지만 helper 참조·앵커 전달 (판정 = sceneDescription 이름 포함)
+    const helperName = helperNameRef.current;
+    const pageNeedsHelper = !!helperName && imagePrompt.includes(helperName);
+    const helper = pageNeedsHelper && helperPortraitRef.current
+      ? await helperPortraitRef.current.catch(() => null)
+      : null;
+
     const controller = new AbortController();
     imageRequestControllersRef.current.push(controller);
     try {
@@ -731,6 +751,14 @@ const PreviewStory = () => {
               ) ?? payload?.character ?? undefined,
             theme: typeof payload?.theme === "string" ? payload.theme : "adventure",
             ...(typeof bookSetting === "string" && bookSetting ? { setting: bookSetting } : {}),
+            ...(helper && helperName
+              ? {
+                  helperAnchor: { name: helperName, appearance: helper.appearance },
+                  ...(helper.url.startsWith("data:")
+                    ? { helperReferenceImageDataUrl: helper.url }
+                    : { helperReferenceImageUrl: helper.url }),
+                }
+              : {}),
             storyBible: imageStoryBible || undefined,
             visualAnchorBible: imageStoryBible || undefined,
             referenceImageDataUrl,
