@@ -48,6 +48,7 @@
 ## 🟢 이야기 품질
 
 - [ ] **동화책 생성 v2 (`STORY_GEN_V2`) 잔여 병목** — 머지·라이브(judge ~4.2→4.3). 남은 병목 3: ① 측정 신뢰도 ② Writer 순응도 ③ conflict 구체성 검증기 갭. 상세 `docs/superpowers/plans/2026-07-03-*`. (v2 defer: B7·B8·tool schema v2 분기.)
+- [ ] **동화 코퍼스 평가 러너 (littletale-evals) — 케이스 확장 잔여** — 러너 머지됨(렌더→A체크→Gemini 채점→report, 서비스 결합 0). 잔여 = 케이스 작성(주은: 48권 전수/이름 변형), 채점자 신뢰도 대조(10케이스 80%), A5 밴드 정책(p13 1문장 발견), README TODO 5건. `[확인법]` `python3 littletale-evals/run_eval.py --label smoke`.
 - [ ] **TTS 문장 타임스탬프 → ReadAloud 하이라이트 실동기 (Voice V2)** — `generate-tts`가 `audioUrl`만 반환(타임스탬프 필드 없음). Decision C defer.
 
 ## 🟣 이미지 일관성 (진행 중 — `feat/image-char-lock-revival`, 절대룰 #8)

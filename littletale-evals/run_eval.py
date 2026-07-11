@@ -21,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -161,6 +162,7 @@ def judge_call(book, case, cfg, api_key, judge_prompt, retries):
             return verdicts
         except Exception as e:  # noqa: BLE001
             last_err = str(e)[:300]
+            time.sleep(2)  # 일시적 429/timeout 백오프
     return {"error": last_err}
 
 
@@ -253,9 +255,18 @@ def write_report(run_dir, label, results, baseline_results, baseline_path):
         if not regressed:
             lines.append("- 없음")
 
-    # 출시 규칙 (SPEC: J6·A1 100% 필수)
-    gate_fail = (t["J6"]["total"] and t["J6"]["pass"] < t["J6"]["total"]) or (t["A1"]["pass"] < t["A1"]["total"])
-    lines += ["", "## 출시 게이트", "- %s" % ("🚫 차단 — J6/A1 100% 미달" if gate_fail else "✅ 통과 (J6·A1 100%)")]
+    # 출시 규칙 (SPEC: J6·A1 100% 필수) — error/skip(판정불가)도 차단 사유.
+    # 전 케이스가 명시적 pass일 때만 통과 (리뷰 지적: 분모 제외로 공허 통과되던 결함 수정)
+    n = len(results)
+    j6_ok = sum(1 for r in results if verdict_of(r, "J6") == "pass")
+    a1_ok = sum(1 for r in results if verdict_of(r, "A1") == "pass")
+    gate_fail = n == 0 or j6_ok < n or a1_ok < n
+    unjudged = sum(1 for r in results if verdict_of(r, "J6") not in ("pass", "fail"))
+    lines += ["", "## 출시 게이트"]
+    if gate_fail:
+        lines.append("- 🚫 차단 — J6 %d/%d·A1 %d/%d (판정불가 %d건 포함 — 판정불가는 통과가 아님)" % (j6_ok, n, a1_ok, n, unjudged))
+    else:
+        lines.append("- ✅ 통과 (J6·A1 전 케이스 명시적 pass)")
 
     report = "\n".join(lines) + "\n"
     with open(os.path.join(run_dir, "report.md"), "w", encoding="utf-8") as f:

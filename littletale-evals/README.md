@@ -30,7 +30,7 @@ runs/              # 실행 결과 (gitignore)
 
 ## SPEC.md 대비 변경점 (승인된 해석 + 2026-07-11 결정론 확정 반영)
 
-1. **평가 대상 = 저작 결정론 코퍼스** (동화·질문 모두 사전정의 확정) → 생성 API 호출 없이 로컬 렌더. "프롬프트 버전 비교" → "코퍼스(문구) 수정 전/후 비교" (버전 = git 커밋, meta.json에 기록. `prompts/` 폴더 없음).
+1. **평가 대상 = 저작 결정론 코퍼스** (동화·질문 모두 사전정의 확정 — 근거: 20p 전부 저작 시만 로컬 조립하는 freeze 불변식, `companionBookRun.test.ts`·`src/lib/previewAsync.ts` `authoredPagesInRange`) → 생성 API 호출 없이 로컬 렌더. "프롬프트 버전 비교" → "코퍼스(문구) 수정 전/후 비교" (버전 = git 커밋, meta.json에 기록. `prompts/` 폴더 없음).
 2. **케이스 축 변경**: input = `{theme, seed, pick(A|B), childName, heroName}` (실스키마 확인 결과 스펙 예시의 age/interests/situation 필드는 실제 시스템에 없음). 민감 케이스(이혼 등)는 해당 없음 — 아이가 자유 상황을 입력하지 않는 구조.
 3. A2 페이지 수 = 20 (스펙 예시 10 아님). A5 밴드 = sprout 2–6문장. A6 = v1 스킵(렌더 출력에 일러스트 프롬프트 없음).
 4. 채점 = Gemini flash temp0 (생성 저작·질문과 모델 계열 분리).
