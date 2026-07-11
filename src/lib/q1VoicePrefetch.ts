@@ -1,0 +1,75 @@
+import type { Character } from "@/lib/bookTypes";
+import { isCompanionChatEnabled } from "@/lib/companionFlag";
+
+/**
+ * q1VoicePrefetch — "이야기 시작" 클릭 순간 Q1 턴의 버블 오디오를 미리 데운다.
+ *
+ * 원리: Sprout companion 턴은 결정론(LLM 0콜)이라 (테마, 시드, 레벨, 이름)이 정해지면
+ * Q1 텍스트가 확정된다. 여기서 미리 story-questions → generate-tts를 돌려두면
+ * StoryStudio가 뜰 때쯤 글로벌 캐시(questionCacheKey 버전 경로)가 데워져 첫 버블이 즉시 재생된다.
+ *
+ * ⚠️ 결정성 계약: 이 요청의 payload(특히 childName)는 StoryStudio generateFirstQuestion의
+ * Q1 요청과 반드시 같아야 한다 — 인사말 팔레트에 {이름} 토큰이 있어 childName이 다르면
+ * 텍스트·해시가 어긋나 첫 버블 프리페치가 무효가 된다 (2026-07-11 리뷰 지적).
+ *
+ * 안전성: 이것은 "재생 예약"이 아니라 "캐시 데우기" — 실제 재생은 항상 화면에
+ * 도착한 버블 텍스트의 해시로 조회하므로, 테마를 바꿔 다시 시작해도 잘못된
+ * 오디오가 나올 수 없다 (먼저 데운 것은 그 테마를 고를 다음 유저의 캐시 자산).
+ * 실패는 전부 조용히 무시 — 프리페치는 보너스, 본 흐름은 스스로 합성한다.
+ */
+export function prefetchQ1Voice(args: {
+  character: Character | null;
+  theme: string;
+  level: string;
+  variationSeed: number;
+}): void {
+  const { character, theme, level, variationSeed } = args;
+  // Sprout + companion ON만 결정론 — 아니면 story-questions가 LLM 경로로 빠져 gpt-4o 콜만 낭비
+  if (level !== "sprout" || !isCompanionChatEnabled()) return;
+  // 읽어주기를 꺼둔 사용자는 데울 필요 없음 (null = 기본값 ON)
+  try {
+    if (localStorage.getItem("lt_read_aloud") === "0") return;
+  } catch { /* ignore */ }
+  const base = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!base || !key) return;
+
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${key}`,
+  };
+  // rate-limit 버킷: 세션 고유 (공유 버킷 금지 — 2026-07-11 anon 인시던트 교훈)
+  const bucketId = `q1pre-${crypto.randomUUID()}`;
+
+  void (async () => {
+    try {
+      const res = await fetch(`${base}/functions/v1/story-questions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          previousAnswers: [],
+          currentQuestionNumber: 1,
+          totalQuestions: 10,
+          character: character ?? { name: "주인공" },
+          storyTheme: theme,
+          storyLevel: level,
+          childName: character?.authorName ?? undefined, // StoryStudio Q1 요청과 동일해야 함 (결정성 계약)
+          variationSeed,
+        }),
+      });
+      if (!res.ok) return;
+      const d = (await res.json()) as { sayBubbles?: unknown };
+      const bubbles = Array.isArray(d?.sayBubbles)
+        ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
+        : [];
+      // 순차 합성 — burst 완화 정책(PR #117)과 동일하게 한 번에 1건만
+      for (const text of bubbles) {
+        await fetch(`${base}/functions/v1/generate-tts`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ storyId: bucketId, kind: "question", persona: "child", text }),
+        }).catch(() => { /* ignore */ });
+      }
+    } catch { /* 프리페치 실패 무해 — 본 흐름이 스스로 합성 */ }
+  })();
+}

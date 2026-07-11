@@ -403,8 +403,12 @@ const StoryStudio = () => {
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
   /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션).
-   * 새 세션은 랜덤, 이어하기는 저장값 복원. 배경 일관성 자체는 백엔드 Q1 역파생이 보증. */
-  const [variationSeed, setVariationSeed] = useState<number>(() => Math.floor(Math.random() * 4));
+   * 새 세션은 홈 시작 클릭에서 확정한 시드(state) 우선 — Q1 오디오 선주문과 동일 시드 보장.
+   * state 없으면 랜덤, 이어하기는 저장값 복원. 배경 일관성 자체는 백엔드 Q1 역파생이 보증. */
+  const [variationSeed, setVariationSeed] = useState<number>(() => {
+    const s = (location.state as { variationSeed?: unknown } | null)?.variationSeed;
+    return typeof s === "number" && Number.isFinite(s) ? ((Math.floor(s) % 4) + 4) % 4 : Math.floor(Math.random() * 4);
+  });
   /** story-hints / companion 인라인 힌트. D2: {display,value}[] 형태 */
   const [branchHintOptions, setBranchHintOptions] = useState<ChoiceOption[]>([]);
   const [branchHintType, setBranchHintType] = useState<BranchHintType>("direction");
