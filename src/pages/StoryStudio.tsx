@@ -49,6 +49,8 @@ import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { MascotReaction } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
+import { SceneInterstitial } from "@/components/SceneInterstitial";
+import { completedSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -452,6 +454,9 @@ const StoryStudio = () => {
     const t = setTimeout(() => setReaction(null), reaction.durationMs);
     return () => clearTimeout(t);
   }, [reaction]);
+
+  // [게임화 1단계] 장면 경계 인터스티셜 (스펙 §3.4)
+  const [interstitialScene, setInterstitialScene] = useState<number | null>(null);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -2171,7 +2176,12 @@ const StoryStudio = () => {
                         playSfx={sfx.play}
                         onSelect={(option) => {
                           if (isSproutLevel && isCompanionChatEnabled()) {
-                            setReaction(pickReaction());
+                            if (postAnswerPresentation(currentQuestion) === "interstitial") {
+                              setInterstitialScene(completedSceneIndex(currentQuestion));
+                              sfx.play("scene-complete");
+                            } else {
+                              setReaction(pickReaction());
+                            }
                           }
                           handleSendMessage(option.value, {
                             source: "hint",
@@ -2240,6 +2250,16 @@ const StoryStudio = () => {
         </div>
       </div>
       {reaction && <MascotReaction reaction={reaction} imageUrl={character?.imageUrl} />}
+      {interstitialScene !== null && (
+        <SceneInterstitial
+          theme={storyTheme || "adventure"}
+          sceneIndex={interstitialScene}
+          onDone={() => {
+            sfx.play("fragment-collect");
+            setInterstitialScene(null);
+          }}
+        />
+      )}
     </div>
     </>
   );
