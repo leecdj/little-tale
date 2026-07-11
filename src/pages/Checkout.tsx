@@ -11,7 +11,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
-import { markInProgressPaid, setPaid } from "@/lib/storyPersistence";
+import { confirmPayment } from "@/lib/storyPersistence";
 
 const FormField = ({
   id, label, required, hint, error, children,
@@ -54,16 +54,10 @@ const Checkout = () => {
     setIsProcessing(true);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     sessionStorage.setItem("hasPaid", "true");
-    // Phase 2: 결제상태를 DB에도 내구 기록 (탭 닫아도 같은 브라우저면 유지 → 재방문 시 재결제 게이트 방지).
-    // dbStoryId가 있으면 id 기준(setPaid, status 무관)으로 확정 표시 — flag OFF 레거시 경로는
-    // dbCompleteStory가 결제보다 먼저 실행돼 row가 이미 status='completed'일 수 있어 in-progress
-    // 필터만으로는 no-op이 나기 때문. 없을 때만 in-progress 필터 기반 markInProgressPaid로 폴백.
+    // 결제상태를 서버측 confirm-payment(service role)로 내구 기록 — 클라 직접 UPDATE는 RLS REVOKE로 봉쇄됨.
+    // dbStoryId 있으면 그 row, 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
     const paidStoryId = sessionStorage.getItem("dbStoryId");
-    if (paidStoryId) {
-      await setPaid(paidStoryId);
-    } else {
-      await markInProgressPaid();
-    }
+    await confirmPayment(paidStoryId ?? undefined);
 
     toast({
       title: "주문 완료! 🎉",

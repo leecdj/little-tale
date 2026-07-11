@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/constants.ts";
+import { requiresPaidGate } from "../_shared/paymentGate.ts";
 import { 
   buildCoverImagePrompt,
   buildPageImagePrompt 
@@ -73,7 +75,43 @@ serve(async (req) => {
       helpeeAnchor,
       helpeeReferenceImageUrl,
       helpeeReferenceImageDataUrl,
+      /** 서버측 결제 게이트용 — 유료 페이지(3~) 이미지 요청 시 필수 */
+      storyId,
     } = body;
+
+    // ── 서버측 결제 게이트 (P1, fail-closed) ──
+    // 유료 페이지(pageNumber > FREE_PREVIEW_PAGES) 이미지는 storyId 필수 +
+    // stories.payment_status='paid' 확인. cover·무료 2p·초상 경로는 무검증(무료 퍼널 — 절대룰 #6).
+    if (requiresPaidGate(type, pageNumber)) {
+      const paidError = (msg: string) =>
+        new Response(
+          JSON.stringify({ error: msg }),
+          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      if (typeof storyId !== "string" || storyId.length < 8) {
+        return paidError("storyId required for paid page images");
+      }
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!supabaseUrl || !serviceKey) {
+        console.error("[generate-images] paid gate: service role env missing — fail closed");
+        return paidError("payment gate unavailable");
+      }
+      const admin = createClient(supabaseUrl, serviceKey);
+      const { data: story, error: gateErr } = await admin
+        .from("stories")
+        .select("payment_status")
+        .eq("id", storyId)
+        .maybeSingle();
+      if (gateErr) {
+        console.error("[generate-images] paid gate query failed — fail closed", gateErr);
+        return paidError("payment check failed");
+      }
+      if (!story || story.payment_status !== "paid") {
+        console.warn(`[generate-images] paid gate blocked page ${pageNumber} (story ${storyId} not paid)`);
+        return paidError("payment required");
+      }
+    }
 
     const imageStoryBible = visualAnchorBible ?? storyBible;
     const bookSetting = typeof setting === "string" && setting.trim() ? setting.trim() : undefined;
