@@ -27,6 +27,7 @@ import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
 import { markInProgressPaid, setPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { requestPayment, validatePaymentAccountForm } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import {
@@ -1199,12 +1200,22 @@ const PreviewStory = () => {
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   const { isAnonymous } = useAuth();
   const [showPayModal, setShowPayModal] = useState(false);
+  // 2단계 결제: 익명='account'(계정 생성)→'checkout'(결제 시트), 로그인은 'checkout'부터.
+  const [payStep, setPayStep] = useState<"account" | "checkout">("checkout");
   const [payEmail, setPayEmail] = useState("");
   const [payPassword, setPayPassword] = useState("");
   const [payPasswordConfirm, setPayPasswordConfirm] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
+  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+
+  /** 구매 CTA 진입점 — 익명은 계정 단계부터, 로그인은 결제 시트부터. */
+  const openPayModal = () => {
+    setPayEmailError("");
+    setPayStep(isAnonymous ? "account" : "checkout");
+    setShowPayModal(true);
+  };
 
   const handleDownloadPdf = async () => {
     setIsDownloadingPdf(true);
@@ -1219,32 +1230,22 @@ const PreviewStory = () => {
     }
   };
 
-  const handleInlinePay = async () => {
-    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payEmail.trim());
-    if (!emailOk) {
-      setPayEmailError("올바른 이메일 주소를 입력해주세요");
+  // 익명 유저 계정 생성(1단계) — 성공 시 결제 시트로 전환. 스토리 소유권 유지를 위해
+  // 새 세션 로그인이 아니라 upgradeToEmailAccount(updateUser)로 익명 user.id를 보존한다.
+  const handleAccountSubmit = async () => {
+    const v = validatePaymentAccountForm({
+      isAnonymous,
+      email: payEmail,
+      password: payPassword,
+      passwordConfirm: payPasswordConfirm,
+      agreedTerms,
+    });
+    if (!v.ok) {
+      setPayEmailError(v.error ?? "입력을 확인해주세요");
       return;
     }
-    // 익명(=가입) 시에만 비번/약관 검증. 이미 로그인 상태면 결제만.
-    if (isAnonymous) {
-      if (payPassword.length < 6) {
-        setPayEmailError("비밀번호는 6자 이상이어야 해요");
-        return;
-      }
-      if (payPassword !== payPasswordConfirm) {
-        setPayEmailError("비밀번호가 일치하지 않아요");
-        return;
-      }
-      if (!agreedTerms) {
-        setPayEmailError("약관에 동의해주세요");
-        return;
-      }
-    }
     setPayEmailError("");
-    setIsPaying(true);
-
-    // Model C: 익명일 때만 정식 계정으로 업그레이드 (이미 로그인 상태면 스킵 — updateUser가 이메일변경이 돼버림).
-    // 이메일 중복 등 실패 시 mock 결제 전에 빠져나감.
+    setIsCreatingAccount(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (user?.is_anonymous) {
       const up = await upgradeToEmailAccount(payEmail, payPassword);
@@ -1252,12 +1253,30 @@ const PreviewStory = () => {
         setPayEmailError(/already|registered|exists/i.test(up.error || "")
           ? "이미 가입된 이메일이에요. 로그인 후 결제해주세요."
           : (up.error || "가입에 실패했어요"));
-        setIsPaying(false);
+        setIsCreatingAccount(false);
         return;
       }
     }
+    setIsCreatingAccount(false);
+    setPayStep("checkout"); // 계정 준비 완료 → 결제 시트
+  };
 
-    await new Promise((r) => setTimeout(r, 1500)); // mock (Toss는 Phase 3D)
+  // 결제(2단계 / 로그인 유저는 유일 단계) — 게이트웨이는 payments.requestPayment 단일 진입점 경유.
+  const handlePayment = async () => {
+    setPayEmailError("");
+    setIsPaying(true);
+
+    const paidStoryIdForPayment = sessionStorage.getItem("dbStoryId");
+    const pay = await requestPayment({
+      storyId: paidStoryIdForPayment,
+      amount: DIGITAL_STORY_PRODUCT.price,
+      orderName: DIGITAL_STORY_PRODUCT.name,
+    });
+    if (!pay.ok) {
+      setPayEmailError(pay.error || "결제에 실패했어요. 잠시 후 다시 시도해주세요.");
+      setIsPaying(false);
+      return;
+    }
     sessionStorage.setItem("hasPaid", "true");
 
     // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
@@ -1457,7 +1476,7 @@ const PreviewStory = () => {
 
   const handleGoToNext = () => {
     if (!hasPaidDigital && currentPage === lastFreeFlipPage) {
-      setShowPayModal(true);
+      openPayModal();
       return;
     }
     goToNext();
@@ -1574,7 +1593,7 @@ const PreviewStory = () => {
                           storyTitle={storyTitle}
                           portraitUrl={paywallPortraitUrl}
                           characterName={characterName}
-                          onPayClick={() => setShowPayModal(true)}
+                          onPayClick={openPayModal}
                           onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                         />
                       ))
@@ -1595,7 +1614,7 @@ const PreviewStory = () => {
                           isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                           authorName={authorName}
                           storyTitle={storyTitle}
-                          onPayClick={() => setShowPayModal(true)}
+                          onPayClick={openPayModal}
                         />,
                       ])}
 
@@ -1739,7 +1758,7 @@ const PreviewStory = () => {
                       <Button
                         variant="hero"
                         className="shrink-0 h-9 px-3.5 sm:px-4 rounded-full text-[13px] sm:text-sm font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
-                        onClick={() => setShowPayModal(true)}
+                        onClick={openPayModal}
                       >
                         끝까지 읽어주기 · {PRICE_LABEL}
                       </Button>
@@ -1824,8 +1843,8 @@ const PreviewStory = () => {
             {isMobile && storyPages.length > 0 && <div className="h-[4.75rem]" aria-hidden />}
           </div>
 
-          {/* Completion Section — 데스크탑 전용 (모바일은 책 아래 CTA만) */}
-          {!isMobile && (
+          {/* Completion Section — 데스크탑/모바일 공통 (결제 완료 화면) */}
+          {(hasPaidDigital || !isMobile) && (
           <div className="mt-10 space-y-5">
             {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
@@ -1834,6 +1853,10 @@ const PreviewStory = () => {
                 </h3>
                 <p className="text-sm text-muted-foreground break-keep">
                   {authorName}의 첫 동화책이 완성됐어요. 전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
+                </p>
+                {/* 이미지가 아직 생성 중이어도 강제 이동 없음 — 책장에서 나중에 봐도 됨을 안내 */}
+                <p className="text-xs text-muted-foreground break-keep">
+                  그림은 계속 만들어지고 있어요. 지금 나가도 <strong>내 책장에서 나중에 봐도 돼요</strong>.
                 </p>
                 <Button
                   variant="hero"
@@ -1920,33 +1943,46 @@ const PreviewStory = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Inline Payment Dialog (Model C — mock, Toss는 Phase 3D) */}
-      <Dialog open={showPayModal} onOpenChange={(o) => { if (!isPaying) setShowPayModal(o); }}>
+      {/* Inline Payment Dialog (Model C) — 익명: 계정(step 1)→결제(step 2), 로그인: 결제만. 결제는 mock, Toss는 Phase 3D */}
+      <Dialog open={showPayModal} onOpenChange={(o) => { if (!isPaying && !isCreatingAccount) setShowPayModal(o); }}>
         <DialogContent
           className="sm:max-w-[360px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <DialogHeader>
-            <DialogTitle>전체 동화책 받기</DialogTitle>
-            <DialogDescription>
-              전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성하고, <strong>내 책장에 저장</strong>하기 위해 계정을 만들어요.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2 py-2">
-            <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(PDF 발송 + 로그인용)</span></Label>
-            <Input
-              id="pay-email"
-              type="email"
-              inputMode="email"
-              placeholder="example@email.com"
-              value={payEmail}
-              onChange={(e) => { setPayEmail(e.target.value); if (payEmailError) setPayEmailError(""); }}
-              className={payEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""}
-              maxLength={255}
-              autoComplete="email"
-            />
-            {isAnonymous && (
-              <>
+          {payStep === "account" ? (
+            /* ── STEP 1 · 계정 생성 (익명 전용) ── */
+            <>
+              <DialogHeader>
+                <DialogTitle>이 책을 책장에 저장하려면 3초면 돼요</DialogTitle>
+                <DialogDescription>
+                  {authorName}의 동화책을 <strong>내 책장에 안전하게 보관</strong>해요. 이메일로 로그인해서 언제든 다시 볼 수 있어요.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-2 py-2">
+                {/* 소셜 로그인 provider 배열 — 이메일만 활성. 카카오는 비즈심사 통과 후 배선(seam). */}
+                {([
+                  { id: "email", label: "이메일로 계속하기", enabled: true },
+                  // { id: "kakao", label: "카카오로 계속하기", enabled: false }, // TODO(kakao): 비즈심사 통과 후 supabase OAuth 배선
+                ] as const)
+                  .filter((p) => !p.enabled)
+                  .map((p) => (
+                    <Button key={p.id} variant="outline" size="lg" disabled className="rounded-full">
+                      {p.label} (준비 중)
+                    </Button>
+                  ))}
+
+                <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(로그인 + PDF 발송용)</span></Label>
+                <Input
+                  id="pay-email"
+                  type="email"
+                  inputMode="email"
+                  placeholder="example@email.com"
+                  value={payEmail}
+                  onChange={(e) => { setPayEmail(e.target.value); if (payEmailError) setPayEmailError(""); }}
+                  className={payEmailError ? "border-destructive focus-visible:ring-destructive/30" : ""}
+                  maxLength={255}
+                  autoComplete="email"
+                />
                 <Label htmlFor="pay-password" className="mt-1">비밀번호 <span className="text-xs text-muted-foreground">(6자 이상)</span></Label>
                 <Input
                   id="pay-password"
@@ -1974,30 +2010,62 @@ const PreviewStory = () => {
                   />
                   <span>이용약관 및 개인정보 처리방침에 동의합니다.</span>
                 </label>
-              </>
-            )}
-            {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
-            {isAnonymous && (
-              <button
-                onClick={() => navigate("/login")}
-                className="text-xs text-muted-foreground hover:text-foreground text-left mt-0.5"
-              >
-                이미 계정이 있으세요? 로그인 후 결제하기
-              </button>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isPaying}>취소</Button>
-            <Button
-              variant="hero"
-              size="lg"
-              onClick={handleInlinePay}
-              disabled={isPaying}
-              className="font-sans"
-            >
-              {isPaying ? "결제 처리 중..." : `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
-            </Button>
-          </DialogFooter>
+                {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
+                <button
+                  onClick={() => navigate("/login")}
+                  className="text-xs text-muted-foreground hover:text-foreground text-left mt-0.5"
+                >
+                  이미 계정이 있으세요? 로그인 후 결제하기
+                </button>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isCreatingAccount}>취소</Button>
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={handleAccountSubmit}
+                  disabled={isCreatingAccount}
+                  className="font-sans"
+                >
+                  {isCreatingAccount ? "계정 만드는 중..." : "다음"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            /* ── STEP 2 · 결제 시트 (로그인 유저는 이 단계만 — 이메일 재입력 없음) ── */
+            <>
+              <DialogHeader>
+                <DialogTitle>전체 동화책 받기</DialogTitle>
+                <DialogDescription>
+                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성하고 <strong>내 책장에 저장</strong>해요.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-2 py-3">
+                <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground text-sm truncate">{DIGITAL_STORY_PRODUCT.name}</p>
+                    <p className="text-xs text-muted-foreground">{DIGITAL_STORY_PRODUCT.description}</p>
+                  </div>
+                  <p className="font-bold text-foreground whitespace-nowrap ml-3">
+                    ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
+                  </p>
+                </div>
+                {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isPaying}>취소</Button>
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={handlePayment}
+                  disabled={isPaying}
+                  className="font-sans"
+                >
+                  {isPaying ? "결제 처리 중..." : `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
