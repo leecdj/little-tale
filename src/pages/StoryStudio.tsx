@@ -426,11 +426,9 @@ const StoryStudio = () => {
     storyLevel === 'strong' || storyLevel === '6-8' ? '6-8' : '4-6';
   const writerLevel: 'sprout' | 'strong' = ageGroup === '4-6' ? 'sprout' : 'strong';
 
-  const [readAloud, setReadAloud] = useState<boolean>(() => {
-    const saved = localStorage.getItem("lt_read_aloud");
-    return saved === null ? defaultReadAloud(writerLevel) : saved === "1";
-  });
-  useEffect(() => { localStorage.setItem("lt_read_aloud", readAloud ? "1" : "0"); }, [readAloud]);
+  // 세션 상태만 — 영구 저장 안 함. 과거엔 localStorage(lt_read_aloud)에 OFF가 영구 저장돼
+  // "새 스토리인데 음성이 안 나오는" 혼선 유발(2026-07-11) → 새 세션은 항상 레벨 기본값(Sprout=ON).
+  const [readAloud, setReadAloud] = useState<boolean>(() => defaultReadAloud(writerLevel));
 
   // TTS rate-limit 버킷용 세션 ID — 고정 "anon" fallback은 전 유저가 한 버킷을 공유해
   // 누적 한도 초과 시 모든 새 스토리의 읽어주기가 영구 429 (2026-07-11 무음 인시던트).
@@ -2150,7 +2148,21 @@ const StoryStudio = () => {
                   type="button"
                   variant="outline"
                   size="icon"
-                  onClick={() => { unlockAudioOnGesture(); setReadAloud((v) => !v); }}
+                  onClick={() => {
+                    unlockAudioOnGesture();
+                    const next = !readAloud;
+                    setReadAloud(next);
+                    if (!next) {
+                      // 즉시 중단: 재생 중 오디오 정지 + 남은 버블 텍스트 전부 공개 + 선택지 표시
+                      // (시퀀서 stop은 reveal 체인도 멈추므로 여기서 최종 상태로 점프)
+                      bubbleSequencer.stop();
+                      questionAudio.stop();
+                      if (sayBubbles.length > 0) {
+                        setRevealedBubbleCount(sayBubbles.length);
+                        setChoicesReady(true);
+                      }
+                    }
+                  }}
                   aria-pressed={readAloud}
                   aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
                   className={`h-11 w-11 shrink-0 rounded-xl border-border/70 ${

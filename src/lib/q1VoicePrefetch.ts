@@ -25,11 +25,8 @@ export function prefetchQ1Voice(args: {
 }): void {
   const { character, theme, level, variationSeed } = args;
   // Sprout + companion ON만 결정론 — 아니면 story-questions가 LLM 경로로 빠져 gpt-4o 콜만 낭비
+  // (읽어주기 토글은 세션 상태로 전환돼 여기선 판단 불가 — Sprout 새 세션은 항상 ON이라 무조건 데움)
   if (level !== "sprout" || !isCompanionChatEnabled()) return;
-  // 읽어주기를 꺼둔 사용자는 데울 필요 없음 (null = 기본값 ON)
-  try {
-    if (localStorage.getItem("lt_read_aloud") === "0") return;
-  } catch { /* ignore */ }
   const base = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return;
