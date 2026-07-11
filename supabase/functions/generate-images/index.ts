@@ -69,6 +69,10 @@ serve(async (req) => {
       helperAnchor,
       helperReferenceImageUrl,
       helperReferenceImageDataUrl,
+      /** [Track2 증분2] helpee — 3참조 측정 통과(2026-07-11), helper와 동시 첨부 허용 */
+      helpeeAnchor,
+      helpeeReferenceImageUrl,
+      helpeeReferenceImageDataUrl,
     } = body;
 
     const imageStoryBible = visualAnchorBible ?? storyBible;
@@ -76,6 +80,10 @@ serve(async (req) => {
     const safeHelperAnchor =
       helperAnchor && typeof helperAnchor.name === "string" && helperAnchor.name.trim()
         ? (helperAnchor as HelperAnchor)
+        : undefined;
+    const safeHelpeeAnchor =
+      helpeeAnchor && typeof helpeeAnchor.name === "string" && helpeeAnchor.name.trim()
+        ? (helpeeAnchor as HelperAnchor)
         : undefined;
 
     console.log(
@@ -105,6 +113,14 @@ serve(async (req) => {
         ? await resolveReferenceImageInlinePart({
             referenceImageDataUrl: helperReferenceImageDataUrl,
             referenceImageUrl: helperReferenceImageUrl,
+            storyBible: undefined,
+          })
+        : null;
+    const helpeeInlineRef =
+      type === "page" && (helpeeReferenceImageDataUrl || helpeeReferenceImageUrl)
+        ? await resolveReferenceImageInlinePart({
+            referenceImageDataUrl: helpeeReferenceImageDataUrl,
+            referenceImageUrl: helpeeReferenceImageUrl,
             storyBible: undefined,
           })
         : null;
@@ -150,6 +166,8 @@ serve(async (req) => {
           setting: bookSetting,
           helperAnchor: safeHelperAnchor,
           helperReferenceAttached: !!helperInlineRef,
+          helpeeAnchor: safeHelpeeAnchor,
+          helpeeReferenceAttached: !!helpeeInlineRef,
         },
       );
     } else {
@@ -163,7 +181,10 @@ serve(async (req) => {
       userParts.push(inlineRef);
     }
     if (helperInlineRef) {
-      userParts.push(helperInlineRef); // 순서 고정: [주인공, helper, text]
+      userParts.push(helperInlineRef);
+    }
+    if (helpeeInlineRef) {
+      userParts.push(helpeeInlineRef); // 순서 고정: [주인공, helper?, helpee?, text]
     }
     userParts.push({ text: prompt });
 
