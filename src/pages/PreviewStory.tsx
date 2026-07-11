@@ -1303,7 +1303,12 @@ const PreviewStory = () => {
     // dbStoryId 있으면 그 row, 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
     // (클라 직접 UPDATE는 RLS REVOKE로 봉쇄됨.)
     const paidStoryId = sessionStorage.getItem("dbStoryId");
-    await confirmPayment(paidStoryId ?? undefined);
+    const confirmed = await confirmPayment(paidStoryId ?? undefined);
+    // 레거시(no-dbStoryId) 결제: 서버가 마킹한 row id를 회수해 저장 — 이게 없으면 이후
+    // 유료 페이지 이미지 요청(storyId 필수)이 서버 게이트 402에 막혀 결제하고도 그림을 못 받는다.
+    if (!paidStoryId && confirmed.ok && confirmed.storyId) {
+      sessionStorage.setItem("dbStoryId", confirmed.storyId);
+    }
     // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
     // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
     if (isPreviewAsyncFlowEnabled()) {
