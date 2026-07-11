@@ -104,6 +104,8 @@
 
 ## 6. 모션 언어 **[교체 → 하나의 규칙으로 통일]**
 
+> **[승격 — 게임화 1단계]** StoryStudio 인터뷰 화면의 모션은 스프링 물리가 1급: `motion`(LazyMotion `domAnimation` strict + `m.*`만, 루트 `MotionConfig reducedMotion="user"`) + `canvas-confetti`(호출마다 `disableForReducedMotion`, 색=토큰 런타임 참조 `src/lib/confettiColors.ts`). 아래 CSS keyframes는 정적·주변 UI용 보조. 색 규율(토큰만·새 hex 금지)은 모든 수단에 동일.
+
 > 기존 `animate-wiggle/float/pop/celebrate`, config의 `bounce-gentle/float/fade-in/scale-in`을 **아래 세트로 재정의**한다. `tailwindcss-animate`는 유지.
 
 ### keyframes (config `theme.extend.keyframes` + `animation`)
@@ -147,20 +149,34 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 각 AI 버블 하단 **읽어주기** 컨트롤(🔊 아이콘 + "읽어줄게").
 - 타이핑 인디케이터: 점 3개 `translateY` 순차 전동(0/.2/.4s).
 
-### 7.5 ChoiceButton **[추가]** (선택형 분기)
-- 큰 좌측정렬 카드: `bg-card border-2 rounded-2xl p-3 shadow-md`, 좌측 컬러 아이콘 타일 + 라벨.
-- 테두리색 = 장면색(sky/sage/peach) 로테이션. 등장 시 `pop` stagger. hover/active 피드백.
-- 숫자 배지(1/2/3) 대신 **색·아이콘**으로 구분.
+### 7.5 ChoiceCards **[교체]** (그림 선택지 카드 — 게임화 1단계)
+`src/components/ChoiceCards.tsx` — 2열 그리드 카드. 카드 크롬은 CSS(이미지에 굽지 않음):
+- 바탕 `bg-card rounded-2xl shadow-lg border-2`, 일러스트 영역 정방형, 하단 라벨 띠.
+- 테마 톤(테두리·띠·타일) = 동화적 팔레트 고정 매핑: adventure=`sky` · magic=`lilac` · friendship/family=`peach` · growth/nature=`mint` (`src/lib/cardTone.ts`). 라벨 텍스트는 `text-foreground`(선두 이모지 strip).
+- 일러스트: `/assets/choice-cards/{optionId}.webp` → 없으면 테마 글리프 SVG(§7.11 GameGlyph) 대형 표시 — 절대 깨지지 않는 폴백(`src/lib/choiceCardArt.ts`). 이모지 시각 요소 금지.
+- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 3종 랜덤(피치 변주).
 
 ### 7.6 ProgressStars **[추가 → 진행 표시 통일]**
 > **점(dot) 진행은 전부 이 컴포넌트로 교체.**
 - 채워진 별(`fill=primary`) = 완료, 흐린 별(`primary/20~30`) = 예정, 사이 연결선. 현재 위치 별은 `drop-shadow(0 0 5px hsl(12 80% 60%/.8))`로 빛남.
 - clip-path 별(아이콘 세트 확정 전 임시): `polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)`. → 확정 시 lucide `Star`(fill) 변형으로 교체(§9).
-- 용도: 캐릭터 3단계(1·2·3), AI 대화(장면 진행), 플립북(쪽수). **하나의 메타포**.
+- 용도: 캐릭터 3단계(1·2·3), 플립북(쪽수). AI 대화(sprout·companion)는 §7.8 StoryFragments로 대체 — Strong/OFF 경로만 별 유지.
 
 ### 7.7 IllustrationPlaceholder **[추가]**
 실제 AI 코팅 교체 전 자리표시:
 `repeating-linear-gradient(45deg, rgba(0,0,0,.045) 0 7px, transparent 7px 14px)` + 장면색 배경 + 라디얼 키. 좌하단 monospace 라벨로 내용 명시. 실제 화면에선 생성 이미지로 대체.
+
+### 7.8 StoryFragments **[추가]** (이야기 조각 진행 — 게임화 1단계)
+`src/components/ui/StoryFragments.tsx` — 조각 5개(5장면) = §7.11 GameGlyph `piece`(토큰 그라데이션 SVG). done=스프링 오버슛으로 박힘(`m.span` scale 1.6→1), current=twinkle+drop-shadow 글로우, upcoming=`opacity-25 saturate-0`.
+
+### 7.9 SceneInterstitial **[추가]** (장면 경계 — 게임화 1단계)
+`src/components/SceneInterstitial.tsx` — 장면 완성(2문항)마다 풀스크린 1.8초, 탭 스킵. 배경 `--stage-top→--stage-bottom` 그라데이션 + `/assets/scenes/{theme}-{i}.webp`(없으면 그라데이션만). 입장 시 `canvas-confetti` 버스트(색=토큰 런타임 참조 `src/lib/confettiColors.ts`, `disableForReducedMotion`) + 메시지 카드 스프링 팝(stiffness 380) + 팡파레 SFX. 패턴명: **누적-성장(collect-and-grow)** — 사용자 행동 누적이 화면 성장으로 보이는 패턴 (컨페티=글리프 파티클 `src/lib/confettiShapes.ts`).
+
+### 7.10 MascotReaction **[추가]** (선택 직후 리액션 — 게임화 1단계)
+`src/components/MascotReaction.tsx` — 선택 직후 0.8~1.2초, 마스코트 초상 키프레임 트랙(점프 squash&stretch·빙글·하트·흔들기 랜덤, 제자리 복귀 불변식) + 글리프 파티클 솟구침. 텍스트 리액션 금지(다음 say[]가 받아줌). SFX·햅틱은 `useSfx`(localStorage `lt-sfx-muted`)를 따름.
+
+### 7.11 GameGlyph **[추가]** (게임 글리프 SVG 세트 — 이모지 대체)
+`src/components/GameGlyph.tsx` + `src/lib/gameGlyphs.ts` — 파티클(star/heart/sparkle/swirl)·진행 조각(piece)·테마 폴백(compass/wand/bond/home/sprout/leaf) 11종. 색은 토큰 그라데이션만(`hsl(var(--sky))` 등 — 새 hex 금지). **게임화 화면에서 이모지는 시각 요소로 사용 금지** — 선택지 display의 선두 이모지는 라벨에서 strip.
 
 ---
 
@@ -182,10 +198,11 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - **3단계** 이야기 설정(`StoryDetailsCard`): **이야기 유형** · **동화책 언어**(ko/en/ja/zh/es). 레벨 선택 UI 없음 — 런타임은 sprout 단일. 보조문: *질문은 한국어로 진행돼요. 완성된 책은 선택한 언어로 만들어져요.* CTA "이야기 시작! 🚀".
 
 ### 8.2 AI 대화 — StoryStudio
-레퍼런스: `Little Tale - AI Chat (kid-friendly)`.
-- 마스코트 + "이야기 친구" 라벨.
-- 큰 컬러 ChoiceButton(§7.5) + 자유 입력.
-- 읽어주기 · 타이핑 인디케이터.
+레퍼런스: `Little Tale - AI Chat (kid-friendly)` + 게임화 1단계 스펙(`docs/superpowers/specs/2026-07-11-interview-game-presentation-design.md`).
+- 마스코트 + "이야기 친구" 라벨. 읽어주기 · 타이핑 인디케이터.
+- 선택지 = 그림 카드 2열(§7.5 ChoiceCards) — 자유 입력 없음(D2). 이모지 시각 요소 금지(§7.11).
+- 선택 직후 마스코트 리액션(§7.10) + SFX(피치 변주)·햅틱, 장면 완성(2문항)마다 인터스티셜(§7.9, 컨페티).
+- 진행 = 이야기 조각 5개(§7.8, sprout·companion). 헤더에 효과음 음소거 토글(부모용).
 
 ### 8.3 플립북 읽기 — PreviewStory
 - **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.
