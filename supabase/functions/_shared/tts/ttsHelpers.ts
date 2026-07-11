@@ -10,10 +10,13 @@ export function ttsCacheKey(
   return `${storyId}/${seg}-${persona}.mp3`;
 }
 
-/** TTS 입력 정제 — 마크다운 강조·잉여공백 제거(본문·문장부호·의성어 가운뎃점 보존) */
+/** TTS 입력 정제 — 마크다운 강조·잉여공백 제거(본문·문장부호·의성어 가운뎃점 보존).
+ * 물결표(~/～)는 제거: Typecast가 "괜찮니~?" 류를 500으로 거부(2026-07-11 실측 — 실서비스 무음 원인).
+ * 화면 표시는 원문 그대로 — TTS 입력·캐시 해시만 정제본 기준. */
 export function normalizeTextForTts(text: string): string {
   return text
     .replace(/[*_`#>]/g, "")          // 마크다운 기호
+    .replace(/[~～]+/g, "")            // 물결표 — Typecast 합성 실패 유발
     .replace(/[ \t]+/g, " ")           // 중복 공백
     .replace(/\s+([,.!?])/g, "$1")     // 부호 앞 공백
     .trim();

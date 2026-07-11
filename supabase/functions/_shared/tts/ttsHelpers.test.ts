@@ -10,6 +10,9 @@ test("ttsCacheKey: 미리보기 샘플", () => {
 });
 test("normalizeTextForTts: 마크다운/잉여공백 제거, 본문·부호 보존", () => {
   assert.equal(normalizeTextForTts("  루비는 **반짝** 걸었어요.  "), "루비는 반짝 걸었어요.");
+  // 물결표 제거 — Typecast 500 유발 (2026-07-11 실측: "괜찮니~?" 거부, 제거 시 성공)
+  assert.equal(normalizeTextForTts("괜찮니~? 하고 물었어!"), "괜찮니? 하고 물었어!");
+  assert.equal(normalizeTextForTts("안녕～!"), "안녕!");
   assert.equal(normalizeTextForTts("딩동·라라라,  노래"), "딩동·라라라, 노래");
 });
 test("normalizeTextForTts: 부호 앞 공백 제거", () => {
