@@ -1,10 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChatBubble } from "@/components/ChatBubble";
-import { ChoiceButtons } from "@/components/ChoiceButtons";
+import { ChoiceCards } from "@/components/ChoiceCards";
+import { useSfx } from "@/hooks/useSfx";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
+import { StoryFragments } from "@/components/ui/StoryFragments";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import {
@@ -16,6 +18,8 @@ import {
   ImageIcon,
   Volume2,
   VolumeX,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
 import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
@@ -44,6 +48,10 @@ import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isPreviewAsyncFlowEnabled, authoredPagesInRange } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
+import { MascotReaction } from "@/components/MascotReaction";
+import { pickReaction, type Reaction } from "@/lib/mascotReaction";
+import { SceneInterstitial } from "@/components/SceneInterstitial";
+import { completedSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -437,6 +445,19 @@ const StoryStudio = () => {
   // TTS rate-limit 버킷용 세션 ID — 고정 "anon" fallback은 전 유저가 한 버킷을 공유해
   // 누적 한도 초과 시 모든 새 스토리의 읽어주기가 영구 429 (2026-07-11 무음 인시던트).
   const ttsSessionIdRef = useRef(`pre-${crypto.randomUUID()}`);
+
+  const sfx = useSfx();
+
+  // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3)
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  useEffect(() => {
+    if (!reaction) return;
+    const t = setTimeout(() => setReaction(null), reaction.durationMs);
+    return () => clearTimeout(t);
+  }, [reaction]);
+
+  // [게임화 1단계] 장면 경계 인터스티셜 (스펙 §3.4)
+  const [interstitialScene, setInterstitialScene] = useState<number | null>(null);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -1963,19 +1984,27 @@ const StoryStudio = () => {
               <span className="text-base font-semibold text-foreground tabular-nums text-center">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
-              <Progress
-                value={questionProgressPercent}
-                className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
-                aria-label={`질문 ${currentQuestion}/${totalQuestions}`}
-              />
+              {isSproutLevel && isCompanionChatEnabled() ? (
+                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
+              ) : (
+                <Progress
+                  value={questionProgressPercent}
+                  className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
+                  aria-label={`질문 ${currentQuestion}/${totalQuestions}`}
+                />
+              )}
             </div>
             {/* 데스크탑: 질문 수만큼 별 (Sprout 10 / Strong 15) */}
             <div className="hidden sm:flex flex-col items-center gap-1 w-full max-w-md">
-              <ProgressStars
-                total={totalQuestions}
-                current={currentQuestion}
-                className="justify-center flex-wrap gap-1"
-              />
+              {isSproutLevel && isCompanionChatEnabled() ? (
+                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
+              ) : (
+                <ProgressStars
+                  total={totalQuestions}
+                  current={currentQuestion}
+                  className="justify-center flex-wrap gap-1"
+                />
+              )}
               <span className="text-[11px] text-muted-foreground tabular-nums">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
@@ -1983,6 +2012,16 @@ const StoryStudio = () => {
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={sfx.toggleMuted}
+              aria-label={sfx.muted ? "효과음 켜기" : "효과음 끄기"}
+              aria-pressed={!sfx.muted}
+              className={`h-9 w-9 p-0 rounded-xl ${sfx.muted ? "text-muted-foreground" : "text-primary bg-primary/5"}`}
+            >
+              {sfx.muted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+            </Button>
             {import.meta.env.DEV && answers.length >= 3 && (
               <Button
                 variant="ghost"
@@ -2139,15 +2178,25 @@ const StoryStudio = () => {
                           ? "어떻게 할까?"
                           : "이렇게 말해도 돼"}
                       </p>
-                      <ChoiceButtons
+                      <ChoiceCards
                         options={branchHintOptions}
+                        theme={storyTheme}
                         disabled={isLoading}
-                        onSelect={(option) =>
+                        playSfx={sfx.play}
+                        onSelect={(option) => {
+                          if (isSproutLevel && isCompanionChatEnabled()) {
+                            if (postAnswerPresentation(currentQuestion) === "interstitial") {
+                              setInterstitialScene(completedSceneIndex(currentQuestion));
+                              sfx.play("scene-complete");
+                            } else {
+                              setReaction(pickReaction());
+                            }
+                          }
                           handleSendMessage(option.value, {
                             source: "hint",
                             displayLabel: option.display,
-                          })
-                        }
+                          });
+                        }}
                       />
                     </div>
                   ) : null}
@@ -2209,6 +2258,17 @@ const StoryStudio = () => {
           </div>
         </div>
       </div>
+      {reaction && <MascotReaction reaction={reaction} imageUrl={character?.imageUrl} />}
+      {interstitialScene !== null && (
+        <SceneInterstitial
+          theme={storyTheme || "adventure"}
+          sceneIndex={interstitialScene}
+          onDone={() => {
+            sfx.play("fragment-collect");
+            setInterstitialScene(null);
+          }}
+        />
+      )}
     </div>
     </>
   );

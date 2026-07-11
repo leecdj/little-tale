@@ -1,0 +1,55 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  SFX_VARIANTS,
+  pickSfxSrc,
+  pickPlaybackRate,
+  vibrateForCue,
+  readSfxMuted,
+  writeSfxMuted,
+} from "./sfxCore.ts";
+
+test("SFX_VARIANTS: card-select는 3종(스펙 §3.2), 나머지 큐는 1종 이상", () => {
+  assert.equal(SFX_VARIANTS["card-select"].length, 3);
+  for (const paths of Object.values(SFX_VARIANTS)) {
+    assert.ok(paths.length >= 1);
+    for (const p of paths) assert.match(p, /^\/sfx\/[a-z0-9-]+\.mp3$/);
+  }
+});
+
+test("pickSfxSrc: rand로 변형 선택 — 경계값 안전", () => {
+  assert.equal(pickSfxSrc("card-select", () => 0), SFX_VARIANTS["card-select"][0]);
+  assert.equal(pickSfxSrc("card-select", () => 0.999), SFX_VARIANTS["card-select"][2]);
+  assert.equal(pickSfxSrc("scene-complete", () => 0.5), SFX_VARIANTS["scene-complete"][0]);
+});
+
+test("pickPlaybackRate: 0.92~1.08 범위 — 피치 변주", () => {
+  assert.equal(pickPlaybackRate(() => 0), 0.92);
+  assert.equal(pickPlaybackRate(() => 1), 1.08);
+  assert.equal(pickPlaybackRate(() => 0.5), 1);
+});
+
+test("vibrateForCue: 탭 계열은 짧게(≤20ms), vibrate 부재(iOS)·예외 무해", () => {
+  const calls: Array<number | number[]> = [];
+  vibrateForCue("card-select", { vibrate: (p) => (calls.push(p), true) });
+  assert.ok(typeof calls[0] === "number" && calls[0] <= 20);
+  vibrateForCue("scene-complete", { vibrate: (p) => (calls.push(p), true) });
+  assert.ok(Array.isArray(calls[1])); // 팡파레는 패턴
+  vibrateForCue("card-select", {}); // iOS — vibrate 없음, throw 금지
+  vibrateForCue("card-select", { vibrate: () => { throw new Error("blocked"); } }); // 권한 차단도 무해
+});
+
+test("mute: 저장·복원 round-trip + 저장소 예외 무해(폴백 false)", () => {
+  const mem = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+  };
+  assert.equal(readSfxMuted(storage), false); // 기본값
+  writeSfxMuted(storage, true);
+  assert.equal(readSfxMuted(storage), true);
+  writeSfxMuted(storage, false);
+  assert.equal(readSfxMuted(storage), false);
+  const broken = { getItem: () => { throw new Error("private mode"); } };
+  assert.equal(readSfxMuted(broken), false);
+});

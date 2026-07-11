@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  completedSceneIndex,
+  postAnswerPresentation,
+  sceneBgSrc,
+  fragmentMessage,
+} from "./sceneProgress.ts";
+
+test("completedSceneIndex: 짝수 질문(2턴=장면 완성)만 1~5", () => {
+  assert.equal(completedSceneIndex(2), 1);
+  assert.equal(completedSceneIndex(4), 2);
+  assert.equal(completedSceneIndex(10), 5);
+  assert.equal(completedSceneIndex(1), null);
+  assert.equal(completedSceneIndex(3), null);
+  assert.equal(completedSceneIndex(0), null);
+  assert.equal(completedSceneIndex(12), null); // 10문항 밖 방어
+});
+
+test("postAnswerPresentation: 장면 완성=인터스티셜, 그 외=리액션", () => {
+  assert.equal(postAnswerPresentation(2), "interstitial");
+  assert.equal(postAnswerPresentation(3), "reaction");
+});
+
+test("sceneBgSrc: 스펙 §5 파일 규약 {theme}-{sceneIndex}.webp", () => {
+  assert.equal(sceneBgSrc("adventure", 3), "/assets/scenes/adventure-3.webp");
+  assert.equal(sceneBgSrc("", 1), "/assets/scenes/adventure-1.webp"); // 테마 누락 방어
+});
+
+test("fragmentMessage: 한국어 서수", () => {
+  assert.equal(fragmentMessage(1), "첫 번째 이야기 조각을 모았어!");
+  assert.equal(fragmentMessage(5), "다섯 번째 이야기 조각을 모았어!");
+});
