@@ -159,6 +159,23 @@ test("buildPageImagePrompt: helperAnchor 없으면 사이드 블록 없음(회�
   assert.doesNotMatch(prompt, /second attached image/i);
 });
 
+test("buildPageImagePrompt: helpee — helper 참조와 동시면 THIRD, 단독이면 SECOND ordinal", () => {
+  const both = buildPageImagePrompt(
+    character, 16, "hero with both sides.", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure",
+      helperAnchor: { name: "강아지" }, helperReferenceAttached: true,
+      helpeeAnchor: { name: "아기 토끼" }, helpeeReferenceAttached: true },
+  );
+  assert.match(both, /THIRD IMAGE\).*아기 토끼/s);
+  assert.match(both, /SECOND IMAGE\).*강아지/s);
+  const alone = buildPageImagePrompt(
+    character, 5, "hero with helpee only.", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure",
+      helpeeAnchor: { name: "아기 토끼" }, helpeeReferenceAttached: true },
+  );
+  assert.match(alone, /SECOND IMAGE\).*아기 토끼/s);
+});
+
 test("buildPageImagePrompt: helperAnchor appearance 없이도(참조만) 노트+이름 락 방출", () => {
   const prompt = buildPageImagePrompt(
     character, 7, "scene", undefined, minimalBible,

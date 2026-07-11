@@ -157,7 +157,12 @@ export type HelperAnchor = { name: string; appearance?: PortraitAppearance };
 /** [Track2 1b] helper(조연 1호) 락 블록 + 2번째 참조 노트. 미전달 시 "" (현행 폴백).
  *  orphan sideCharacterRegistry 배선(수정 없이 소비 — 절대룰 #7). EXACTLY ONE 가드 =
  *  Tier-2 실측 캐비엇(업기/안기 포즈 중복 아티팩트) 대응. */
-export function buildHelperBlock(helperAnchor?: HelperAnchor, referenceAttached?: boolean): string {
+export function buildHelperBlock(
+  helperAnchor?: HelperAnchor,
+  referenceAttached?: boolean,
+  /** 첨부 순번 라벨 — helper="second"(기본), helpee는 helper 첨부 여부에 따라 "second"/"third". */
+  ordinal: "second" | "third" = "second",
+): string {
   if (!helperAnchor?.name) return "";
   const lock = helperAnchor.appearance
     ? buildSideCharacterLockBlocks([
@@ -165,7 +170,7 @@ export function buildHelperBlock(helperAnchor?: HelperAnchor, referenceAttached?
       ])
     : `## 👥 SIDE CHARACTER (DO NOT CHANGE)\n${helperAnchor.name}: keep the exact same design (colors, face, proportions) on every page.`;
   const refNote = referenceAttached
-    ? `\nREFERENCE (SECOND IMAGE): The second attached image is the official portrait of the side character ${helperAnchor.name}. Copy its exact design — colors, face, ear/body shape, proportions, accessories — IDENTICAL on every page; only pose/expression may change. Render EXACTLY ONE ${helperAnchor.name} in the scene — never duplicate it, even in carrying/hugging poses.`
+    ? `\nREFERENCE (${ordinal.toUpperCase()} IMAGE): The ${ordinal} attached image is the official portrait of the side character ${helperAnchor.name}. Copy its exact design — colors, face, ear/body shape, proportions, accessories — IDENTICAL on every page; only pose/expression may change. Render EXACTLY ONE ${helperAnchor.name} in the scene — never duplicate it, even in carrying/hugging poses.`
     : "";
   return `${lock}${refNote}`;
 }
@@ -253,6 +258,9 @@ export function buildPageImagePrompt(
     setting?: string;
     helperAnchor?: HelperAnchor;
     helperReferenceAttached?: boolean;
+    /** [Track2 증분2] helpee(도움받는 인물) — 3참조 측정(2026-07-11) 통과로 helper와 동시 첨부 허용. */
+    helpeeAnchor?: HelperAnchor;
+    helpeeReferenceAttached?: boolean;
   },
 ): string {
   const worldBlock = buildWorldBuildingPromptBlock(character, options?.theme ?? "adventure");
@@ -296,6 +304,12 @@ RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SING
 
   const settingBlock = buildSettingAnchorBlock(options?.setting);
   const helperBlock = buildHelperBlock(options?.helperAnchor, options?.helperReferenceAttached);
+  // helpee 순번: helper 참조가 붙었으면 third, 아니면 second (첨부 순서 [주인공, helper?, helpee?, text])
+  const helpeeBlock = buildHelperBlock(
+    options?.helpeeAnchor,
+    options?.helpeeReferenceAttached,
+    options?.helperReferenceAttached ? "third" : "second",
+  );
 
   return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
 
@@ -309,7 +323,7 @@ ${pageSceneDescription}
 EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
 Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait. The main character's face must stay clearly visible and unobscured — never let side characters, props, or objects cover it.
 
-${helperBlock ? helperBlock + "\n\n" : ""}${worldBlock}
+${helperBlock ? helperBlock + "\n\n" : ""}${helpeeBlock ? helpeeBlock + "\n\n" : ""}${worldBlock}
 
 ${styleBlock}
 
