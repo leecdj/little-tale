@@ -62,9 +62,12 @@ serve(async (req) => {
       referenceImageDataUrl,
       /** 요약용 storyBible과 별도 — 시각 앵커(visualAnchor·초상) 전용 */
       visualAnchorBible,
+      /** 책 전체 단일 세팅(배경) — 결정론 소스, 이미지 프롬프트 하드 앵커용 */
+      setting,
     } = body;
 
     const imageStoryBible = visualAnchorBible ?? storyBible;
+    const bookSetting = typeof setting === "string" && setting.trim() ? setting.trim() : undefined;
 
     console.log(
       `Generating ${type} image`,
@@ -106,7 +109,7 @@ serve(async (req) => {
         finalTitle,
         coverSceneDescription,
         imageStoryBible as ImageStoryBible | undefined,
-        { attachedReferencePortrait: attachedPortrait },
+        { attachedReferencePortrait: attachedPortrait, setting: bookSetting },
       );
     } else if (type === "page") {
       if (!pageNumber || !pageSceneDescription) {
@@ -122,7 +125,7 @@ serve(async (req) => {
         pageSceneDescription,
         typeof refUrlForText === "string" ? refUrlForText : undefined,
         imageStoryBible as ImageStoryBible | undefined,
-        { attachedReferencePortrait: attachedPortrait, theme: storyTheme },
+        { attachedReferencePortrait: attachedPortrait, theme: storyTheme, setting: bookSetting },
       );
     } else {
       throw new Error("Invalid type. Must be 'cover' or 'page'");

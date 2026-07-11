@@ -718,6 +718,11 @@ const StoryStudio = () => {
         : "";
     if (!rawScene) throw new Error("프리뷰 데이터가 비어 있어요");
 
+    const previewSetting =
+      typeof previewData?.setting === "string" && previewData.setting.trim()
+        ? previewData.setting.trim()
+        : undefined;
+
     const pageSceneDescription = `Single full-bleed children's storybook illustration. Exactly ONE protagonist (the Story Bible hero). No duplicate copies of the main character. No triptych, split panels, or repeated hero figures.\n\n${rawScene}`.slice(
       0,
       12_000,
@@ -744,6 +749,7 @@ const StoryStudio = () => {
               dream: character.dream,
             },
           theme: storyTheme || "adventure",
+          ...(previewSetting ? { setting: previewSetting } : {}),
           referenceImageUrl,
           referenceImageDataUrl,
           storyBible: previewBiblePayload,

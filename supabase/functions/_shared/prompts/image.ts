@@ -123,10 +123,31 @@ ${rules.map((rule: string, i: number) => `${i + 1}. ${rule}`).join("\n")}
 
 IMPORTANT:
 - The character must look IDENTICAL on every page
-- Only change: pose, expression, and scene/background
+- Only change: pose, expression, framing, and action within the fixed setting (never relocate the setting itself)
 - NEVER change: face shape, body proportions, colors, clothing style
 ================================
 `.trim();
+}
+
+/**
+ * 배경 세팅 하드 앵커 (2026-07-11 Track1). 책의 단일 세팅을 최종 이미지 프롬프트의
+ * SINGLE authority로 주입 — gpt-4o sceneDescription이 장소를 텔레포트해도 무시.
+ * 세계는 고정, 프레이밍·서브장소·행동은 자유(화풍 authority 패턴과 동일).
+ * setting 없으면 "" 반환(현행 동작 유지 — 안전 폴백).
+ */
+export function buildSettingAnchorBlock(setting?: string): string {
+  const s = (setting ?? "").trim();
+  if (!s) return "";
+  return `
+================================
+SETTING — SINGLE AUTHORITY (same across all 20 pages)
+================================
+This whole book takes place in: ${s}
+This is the SINGLE authority for WHERE this page happens. If the SCENE text names a
+different place, IGNORE it and keep THIS setting. Only the framing, sub-location within
+this setting, camera angle, and action change page to page — never relocate to an
+unrelated place.
+================================`.trim();
 }
 
 // ============================================================
@@ -141,7 +162,7 @@ REFERENCE PORTRAIT: The first image in this request is the official character po
 Copy ONLY the character design — face, body, outfit, signature accessories, colors, illustration medium (3D/anime/crayon).
 Do NOT copy the portrait's plain white background, studio framing, or centered full-body pose layout.
 This output is a full-bleed 1:1 square story scene — environmental background must reach all four edges.
-Only adjust pose, expression, and scene/background for this cover moment.
+Only adjust pose, expression, framing, and action within the setting for this cover moment.
 `.trim();
 
 export function buildCoverImagePrompt(
@@ -150,7 +171,7 @@ export function buildCoverImagePrompt(
   finalTitle: string,
   coverSceneDescription: string,
   storyBible?: ImageStoryBible,
-  options?: { attachedReferencePortrait?: boolean },
+  options?: { attachedReferencePortrait?: boolean; setting?: string },
 ): string {
   const themeDesc = THEME_CONFIG[theme]?.en || 'adventure';
   const worldBlock = buildWorldBuildingPromptBlock(character, theme);
@@ -170,6 +191,8 @@ Personality: ${character.personality}
 
   const attachedNote = options?.attachedReferencePortrait ? `\n${ATTACHED_PORTRAIT_REFERENCE}\n` : "";
 
+  const settingBlock = buildSettingAnchorBlock(options?.setting);
+
   const coverStyleBlock = useBible
     ? `${PAGE_ILLUSTRATION_SAFETY_BLOCK}
 
@@ -183,7 +206,7 @@ ${attachedNote}
 THEME: ${themeDesc}
 TITLE: "${finalTitle}" (render pure illustration; the title text is placed separately, kept out of the artwork)
 
-SCENE: ${coverSceneDescription}
+${settingBlock ? settingBlock + "\n\n" : ""}SCENE: ${coverSceneDescription}
 
 ${worldBlock}
 
@@ -204,7 +227,7 @@ export function buildPageImagePrompt(
   pageSceneDescription: string,
   referenceImageUrl?: string,
   storyBible?: ImageStoryBible,
-  options?: { attachedReferencePortrait?: boolean; theme?: StoryTheme },
+  options?: { attachedReferencePortrait?: boolean; theme?: StoryTheme; setting?: string },
 ): string {
   const worldBlock = buildWorldBuildingPromptBlock(character, options?.theme ?? "adventure");
   const useBible = storyBibleReadyForImagePrompt(storyBible);
@@ -225,13 +248,13 @@ REFERENCE PORTRAIT: The first image in this request is the official character po
 Copy ONLY character design — face, body, outfit, signature item, colors, art style.
 Do NOT copy the portrait's plain white background, studio framing, or centered full-body layout.
 This page is a full-bleed 1:1 square illustration — scene background must fill all four edges.
-Only change pose, expression, and scene/background for this story moment.
+Only change pose, expression, framing, and action within the story's setting for this moment.
 `
     : referenceImageUrl || storyBible?.visualAnchor?.selectedImageUrl
     ? `
 REFERENCE: Use the character design from the reference/cover image.
 Keep the same face, colors, features, and overall appearance.
-Only change the pose, expression, and background to match this scene.
+Only change the pose, expression, and framing to match this scene (keep the same setting).
 `
     : '';
 
@@ -245,13 +268,15 @@ RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SING
     storyBible as { visualAnchor?: { appearance?: Record<string, string> }; characterName?: string } | undefined,
   );
 
+  const settingBlock = buildSettingAnchorBlock(options?.setting);
+
   return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
 
 ${characterBlock}
 ${lockSection ? "\n" + lockSection + "\n" : ""}
 ${referenceNote}
 
-SCENE FOR THIS PAGE:
+${settingBlock ? settingBlock + "\n\n" : ""}SCENE FOR THIS PAGE:
 ${pageSceneDescription}
 
 EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
@@ -264,7 +289,7 @@ ${styleBlock}
 ${consistencyBlock}
 
 CRITICAL: The main character must look IDENTICAL to all other pages.
-Same colors, same features, same design. Only the pose, expression, and scene should change.`;
+Same colors, same features, same design. Only the pose, expression, framing, and action should change (same setting).`;
 }
 
 /**
