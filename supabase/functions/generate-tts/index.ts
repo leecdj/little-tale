@@ -9,7 +9,6 @@ import {
 } from "../_shared/validateRequestBody.ts";
 import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
-import { synthesizeQuestion, QuestionTtsNotConfiguredError } from "../_shared/tts/questionVoice.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits } from "../_shared/tts/rateLimit.ts";
 
@@ -44,12 +43,13 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // ── 질문 읽어주기(저가 제공자, 고정 child 음성, 텍스트 해시 캐시) ──
+    // ── 질문 읽어주기(Typecast child 고정, 글로벌 텍스트 해시 캐시) ──
+    // 저작 결정론 텍스트(Sprout)는 유저 간 동일 → q2/{hash} 공유로 합성 비용이 코퍼스당 1회로 수렴.
     if (kind === "question") {
       const normQ = normalizeTextForTts(text);
-      const qKey = questionCacheKey(storyId, hashTextForCache(normQ));
-      const qFile = qKey.split("/")[1];
-      const { data: qListed } = await supabase.storage.from(BUCKET).list(storyId, { search: qFile });
+      const qKey = questionCacheKey(hashTextForCache(normQ)); // "q2/{hash}.mp3"
+      const [qDir, qFile] = qKey.split("/");
+      const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
       if (qListed?.some((o) => o.name === qFile)) {
         const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(qKey);
         return successResponse({ audioUrl: pub.publicUrl, cached: true });
@@ -80,11 +80,12 @@ serve(async (req) => {
         console.warn("[generate-tts] rate-limit check threw, fail-open:", e instanceof Error ? e.message : e);
       }
 
+      const qAdapter = getTtsAdapter();
       let qBytes: Uint8Array;
       try {
-        qBytes = await synthesizeQuestion(normQ, Deno.env.get("GOOGLE_TTS_API_KEY") ?? "");
+        qBytes = await qAdapter.synthesize(normQ, resolveVoice("child"));
       } catch (e) {
-        if (e instanceof QuestionTtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
+        if (e instanceof TtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
         throw e;
       }
       const { error: qUp } = await supabase.storage.from(BUCKET).upload(qKey, qBytes, {

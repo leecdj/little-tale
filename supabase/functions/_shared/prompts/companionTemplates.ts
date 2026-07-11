@@ -2,6 +2,7 @@
  * companionTemplates.ts — 저작 턴 렌더러 (모든 문장 = 사전 저작물의 결정론 조립).
  * spec 2026-07-06 § ③ → [완전저작 spec 2026-07-07 §③] LLM 슬롯·Tier 렌더러 소멸, renderAuthoredTurn이 대체.
  */
+// 📢 문구 수정 시: 읽어주기 오디오는 텍스트 해시 캐시(generate-tts q2 글로벌)라 자동 재합성 — 별도 작업 불필요.
 import { josa, kiToNikka } from "../koreanJosa.ts";
 import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach } from "./companionPalette.ts";
 import {

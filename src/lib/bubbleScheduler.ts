@@ -45,3 +45,31 @@ export function createBubbleGate(onAdvance: () => void): {
 
   return { receive };
 }
+
+// ── 동기화 v2 (2026-07-10 스펙): reveal = 오디오 재생 시작과 동시. 타이머는 진짜 폴백으로 강등. ──
+
+/** 오디오 준비(합성+URL) 대기 상한 — 초과 시 텍스트 우선(체인은 절대 안 멈춤) */
+export const REVEAL_AUDIO_WAIT_CAP_MS = 4000;
+/** 오디오 없이 진행할 때의 버블 페이스 + 오류 시 최소 노출 시간 */
+export const BUBBLE_FALLBACK_TIMER_MS = 1500;
+/** 재생 시작 후 onended 미도착 안전망 (브라우저 stall 등) */
+export const BUBBLE_SAFETY_CAP_MS = 30000;
+
+export type BubbleMode = "audio" | "textOnly";
+
+/** 이 버블을 오디오와 함께 시작할지, 텍스트만으로 진행할지 (순수). */
+export function decideBubbleMode(opts: {
+  enabled: boolean;
+  unlocked: boolean;
+  audioUrlReady: boolean;
+}): BubbleMode {
+  return opts.enabled && opts.unlocked && opts.audioUrlReady ? "audio" : "textOnly";
+}
+
+/** 재생 중 오류 시 남은 최소 노출 시간 — 버블이 0초 만에 스치는 것 방지 (순수). */
+export function remainingMinDisplayMs(
+  elapsedSinceRevealMs: number,
+  minDisplayMs: number = BUBBLE_FALLBACK_TIMER_MS,
+): number {
+  return Math.max(0, minDisplayMs - elapsedSinceRevealMs);
+}

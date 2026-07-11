@@ -29,7 +29,9 @@ export function hashTextForCache(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** 질문 음성 캐시 경로 — story-tts/{storyId}/q-{textHash}.mp3 (고정 질문 음성, persona 차원 없음). */
-export function questionCacheKey(storyId: string, textHash: string): string {
-  return `${storyId}/q-${textHash}.mp3`;
+/** 질문 음성 캐시 경로 — story-tts/q2/{textHash}.mp3.
+ * 글로벌(스토리 무관): Sprout 저작 결정론 텍스트는 유저 간 동일 → 교차 유저 캐시 공유.
+ * q2 = Typecast child 음성 버전 (구 q-{hash} = Google 음성과 분리 — 혼입 방지). */
+export function questionCacheKey(textHash: string): string {
+  return `q2/${textHash}.mp3`;
 }
