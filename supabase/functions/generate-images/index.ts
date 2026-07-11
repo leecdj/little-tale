@@ -9,6 +9,7 @@ import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
 import { buildImageGenerationConfig } from "../_shared/prompts/imageGenerationConfig.ts";
+import { cropToFullBleed } from "../_shared/imageFullBleedCrop.ts";
 import {
   getImageModelUrl,
   PAGE_MODEL_PRIMARY,
@@ -185,8 +186,10 @@ serve(async (req) => {
         throw new Error("No image generated");
       }
 
+      // full-bleed 보장: Gemini가 프롬프트를 무시하고 그린 테두리/매트/둥근모서리를 결정론 크롭으로 제거
+      const fullBleedB64 = await cropToFullBleed(b64);
       console.log(`Image generated successfully with ${model}`);
-      return `data:${mime};base64,${b64}`;
+      return `data:image/png;base64,${fullBleedB64}`;
     };
 
     let imageUrl: string;

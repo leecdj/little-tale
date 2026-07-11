@@ -11,3 +11,8 @@ test("STYLE_KIT.baseNeutral: medium(재질) 단어 없음, 무드/팔레트는 �
 test("STYLE_KIT.base: 폴백용 medium 유지(회귀 방지)", () => {
   assert.match(STYLE_KIT.base, /watercolor/i);
 });
+
+test("STYLE_KIT.negative: 둥근 border/프레임 금지 추가(full-bleed)", () => {
+  assert.match(STYLE_KIT.negative, /rounded corner border/i);
+  assert.match(STYLE_KIT.negative, /no matte border/i);
+});
