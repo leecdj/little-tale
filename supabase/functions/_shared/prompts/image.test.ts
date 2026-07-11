@@ -63,3 +63,15 @@ test("buildPageImagePrompt without bible: IMAGE_STYLE_TEMPLATE includes full-ble
   assert.match(prompt, /full-bleed/i);
   assert.match(prompt, /no vignette/i);
 });
+
+test("buildPageImagePrompt(useBible): ART STYLE이 medium 단일 권위임을 명시(SCENE의 타 medium 무시)", () => {
+  const prompt = buildPageImagePrompt(
+    character,
+    3,
+    "Ruby in a soft watercolor meadow.",
+    undefined,
+    minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.match(prompt, /SINGLE authority/i);
+});

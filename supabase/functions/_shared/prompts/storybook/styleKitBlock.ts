@@ -16,7 +16,7 @@ export function buildStyleKitBlock(): string {
 ${'═'.repeat(60)}
 
 \`\`\`
-${STYLE_KIT.base}
+${STYLE_KIT.baseNeutral}
 
 Palette: ${STYLE_KIT.palette}
 Lighting: ${STYLE_KIT.lighting}

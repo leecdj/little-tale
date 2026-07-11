@@ -440,6 +440,11 @@ export const THEME_CONFIG: Record<StoryTheme, ThemeConfig> = {
 
 const CORE_STYLE = `Children's book illustration, soft watercolor, hand-drawn quality, rounded edges, warm pastels (lilac, mint, peach, sky blue), gentle lighting, safe and whimsical mood, age-appropriate for 4-10 years.`;
 
+// medium(재질) 제거판 — gpt-4o가 sceneDescription에 복사할 스타일.
+// 렌더 artStyle(선택 3-스타일)이 medium 단일소스가 되도록 "soft watercolor, hand-drawn quality"를 뺀다
+// (2026-07-10 화풍 마감 측정: sceneDescription medium ↔ artStyle 충돌이 페이지별 마감 드리프트 근본).
+const CORE_STYLE_NEUTRAL = `Children's book illustration, rounded edges, warm pastels (lilac, mint, peach, sky blue), gentle lighting, safe and whimsical mood, age-appropriate for 4-10 years.`;
+
 const NEGATIVE_PROMPT = `no blood, no weapons, no horror, no scary elements, no violence, no realistic photo, no text overlay, no watermark, no adult content, no dark shadows, no threatening poses, no crying, no injury, no vignette, no feathered white border, no empty white margins, no polaroid frame, no sticker on white background`;
 
 /** 단일 삽화 내 캐릭터·배경·소품 화풍 통일 (generate-images 등) */
@@ -451,6 +456,7 @@ export const IMAGE_SCENE_STYLE_UNITY = `Art style must be consistent throughout 
 
 export const STYLE_KIT = {
   base: CORE_STYLE,
+  baseNeutral: CORE_STYLE_NEUTRAL,
   palette: 'pastel palette: lilac #E6E6FA, mint #98FF98, peach #FFCBA4, sky blue #87CEEB, soft yellow #FFFACD',
   lighting: 'soft natural lighting, golden hour warmth',
   composition: 'full-bleed 1:1 square composition, character as clear focal point, environmental background reaches all four edges',
