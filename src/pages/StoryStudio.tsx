@@ -401,6 +401,8 @@ const StoryStudio = () => {
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   /** Q3 답 후 미리보기만 보여주고, 선택 뒤 story-questions(Q4) 호출에 쓸 컨텍스트 */
   const pendingQ4AfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
+  /** flushPendingQ4AfterPreview 진행 중 가드 — 더블탭 이중 fetch 방지 */
+  const flushingQ4Ref = useRef(false);
   const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
@@ -808,15 +810,25 @@ const StoryStudio = () => {
     };
   };
 
-  const flushPendingQ4AfterPreview = React.useCallback(async () => {
-    const ctx = pendingQ4AfterPreviewRef.current;
-    if (!ctx) return;
+  /** Q4 보류 해제 — 성공 여부 반환 (onContinue가 성공 시에만 버튼을 숨긴다).
+   * ctx 소스 2단: ① ref(세션 내 캐시) ② answers 상태 재구성 — 이어하기/새로고침 재진입 시
+   * ref가 소실돼 "계속하기" 버튼이 무반응이 되는 고아 상태 방지 (2026-07-11 리뷰 지적). */
+  const flushPendingQ4AfterPreview = React.useCallback(async (): Promise<boolean> => {
+    if (flushingQ4Ref.current) return false; // 더블탭 이중 fetch 가드
+    const q4AlreadyDelivered = messages.some((m) => m.id === `ai-q-${PREVIEW_AFTER_QUESTION}`);
+    const ctx =
+      pendingQ4AfterPreviewRef.current ??
+      (!q4AlreadyDelivered && answers.length >= PREVIEW_AFTER_QUESTION - 1
+        ? answers.slice(0, PREVIEW_AFTER_QUESTION - 1)
+        : null);
+    if (!ctx) return q4AlreadyDelivered; // 이미 Q4가 있으면 "성공"으로 간주해 버튼만 정리
     pendingQ4AfterPreviewRef.current = null;
     if (!character) {
       pendingQ4AfterPreviewRef.current = ctx;
-      return;
+      return false;
     }
 
+    flushingQ4Ref.current = true;
     const nextQuestion = PREVIEW_AFTER_QUESTION;
     setIsLoading(true);
     // Sprint 3.3 진단 — Q4 story-questions latency
@@ -876,7 +888,7 @@ const StoryStudio = () => {
             variant: "destructive",
           });
         }
-        return;
+        return false;
       }
 
       const data = await response.json();
@@ -890,6 +902,7 @@ const StoryStudio = () => {
       prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.log(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
+      return true;
     } catch (error) {
       pendingQ4AfterPreviewRef.current = ctx;
       console.error("flushPendingQ4AfterPreview:", error);
@@ -898,7 +911,9 @@ const StoryStudio = () => {
         description: error instanceof Error ? error.message : "네트워크를 확인해주세요.",
         variant: "destructive",
       });
+      return false;
     } finally {
+      flushingQ4Ref.current = false;
       setIsLoading(false);
     }
   }, [
@@ -911,6 +926,8 @@ const StoryStudio = () => {
     prefetchBranchHints,
     stripChoiceLines,
     variationSeed,
+    messages,
+    answers,
   ]);
 
   const patchMessageById = (id: string, patch: Partial<Message>) => {
@@ -2033,8 +2050,11 @@ const StoryStudio = () => {
                           msg.id && !msg.previewContinued
                             ? () => {
                                 unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
-                                patchMessageById(msg.id!, { previewContinued: true });
-                                void flushPendingQ4AfterPreview();
+                                const continuedId = msg.id!;
+                                // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
+                                void flushPendingQ4AfterPreview().then((ok) => {
+                                  if (ok) patchMessageById(continuedId, { previewContinued: true });
+                                });
                               }
                             : undefined
                         }
