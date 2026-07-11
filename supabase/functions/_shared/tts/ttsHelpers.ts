@@ -32,7 +32,7 @@ export function hashTextForCache(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** 질문 음성 캐시 경로 — story-tts/q4/{textHash}.mp3.
+/** 질문 음성 캐시 경로 — story-tts/q5/{textHash}.mp3.
  * 글로벌(스토리 무관): Sprout 저작 결정론 텍스트는 유저 간 동일 → 교차 유저 캐시 공유.
  * 버전 접두사 = 음성 정체성: 목소리(actorId/emotion 등)를 바꾸면 반드시 범프해야
  * 구 목소리 mp3가 캐시로 섞여 나오지 않는다.
