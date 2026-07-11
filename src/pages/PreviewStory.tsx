@@ -1279,6 +1279,24 @@ const PreviewStory = () => {
       setIsPaying(false);
       return;
     }
+
+    // 결제 표시(payment_status=paid) — 서버측 confirm-payment(service role)가 유일 경로.
+    // dbStoryId 있으면 그 row, 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
+    // ⚠️ 서버 confirm이 성공하기 전엔 클라를 "결제됨"으로 올리지 않는다 — 먼저 올리면 confirm 실패 시
+    // 유저는 "결제 완료"를 보는데 유료 이미지가 전부 서버 게이트 402로 막히는 침묵 고장이 된다.
+    // (TODO Toss: 실결제 붙이면 requestPayment 성공 = 과금 완료라 여기 실패는 환불/재승인 플로우 필요.)
+    let confirmed = await confirmPayment(paidStoryIdForPayment ?? undefined);
+    if (!confirmed.ok) confirmed = await confirmPayment(paidStoryIdForPayment ?? undefined); // 일시 오류 재시도 1회
+    if (!confirmed.ok) {
+      setPayEmailError("결제 확인에 실패했어요. 잠시 후 '결제하기'를 다시 눌러주세요.");
+      setIsPaying(false);
+      return; // 모달 유지 — hasPaid 미설정으로 서버·클라 상태 일관(양쪽 다 미결제)
+    }
+    // 레거시(no-dbStoryId) 결제: 서버가 마킹한 row id를 회수해 저장 — 이게 없으면 이후
+    // 유료 페이지 이미지 요청(storyId 필수)이 서버 게이트 402에 막혀 결제하고도 그림을 못 받는다.
+    if (!paidStoryIdForPayment && confirmed.storyId) {
+      sessionStorage.setItem("dbStoryId", confirmed.storyId);
+    }
     sessionStorage.setItem("hasPaid", "true");
 
     // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
@@ -1298,16 +1316,6 @@ const PreviewStory = () => {
           toast({ title: "뒷부분을 불러오지 못했어요", description: "‘다시 시도’를 눌러 주세요.", variant: "destructive" });
         }
       }
-    }
-    // 결제 표시(payment_status=paid) — 서버측 confirm-payment(service role)가 유일 경로.
-    // dbStoryId 있으면 그 row, 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
-    // (클라 직접 UPDATE는 RLS REVOKE로 봉쇄됨.)
-    const paidStoryId = sessionStorage.getItem("dbStoryId");
-    const confirmed = await confirmPayment(paidStoryId ?? undefined);
-    // 레거시(no-dbStoryId) 결제: 서버가 마킹한 row id를 회수해 저장 — 이게 없으면 이후
-    // 유료 페이지 이미지 요청(storyId 필수)이 서버 게이트 402에 막혀 결제하고도 그림을 못 받는다.
-    if (!paidStoryId && confirmed.ok && confirmed.storyId) {
-      sessionStorage.setItem("dbStoryId", confirmed.storyId);
     }
     // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
     // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
