@@ -47,6 +47,8 @@ import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isPreviewAsyncFlowEnabled, authoredPagesInRange } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
+import { MascotReaction } from "@/components/MascotReaction";
+import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -442,6 +444,14 @@ const StoryStudio = () => {
   const ttsSessionIdRef = useRef(`pre-${crypto.randomUUID()}`);
 
   const sfx = useSfx();
+
+  // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3)
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  useEffect(() => {
+    if (!reaction) return;
+    const t = setTimeout(() => setReaction(null), reaction.durationMs);
+    return () => clearTimeout(t);
+  }, [reaction]);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -2159,12 +2169,15 @@ const StoryStudio = () => {
                         theme={storyTheme}
                         disabled={isLoading}
                         playSfx={sfx.play}
-                        onSelect={(option) =>
+                        onSelect={(option) => {
+                          if (isSproutLevel && isCompanionChatEnabled()) {
+                            setReaction(pickReaction());
+                          }
                           handleSendMessage(option.value, {
                             source: "hint",
                             displayLabel: option.display,
-                          })
-                        }
+                          });
+                        }}
                       />
                     </div>
                   ) : null}
@@ -2226,6 +2239,7 @@ const StoryStudio = () => {
           </div>
         </div>
       </div>
+      {reaction && <MascotReaction reaction={reaction} imageUrl={character?.imageUrl} />}
     </div>
     </>
   );
