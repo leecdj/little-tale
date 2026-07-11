@@ -100,3 +100,39 @@ test("buildPageImagePrompt: 주인공 얼굴 가림 방지 가드", () => {
   );
   assert.match(prompt, /face must stay clearly visible/i);
 });
+
+test("buildPageImagePrompt: setting 전달 시 SETTING 단일권위 앵커 주입", () => {
+  const prompt = buildPageImagePrompt(
+    character, 4, "Ruby at a busy playground.", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure", setting: "숲속 시냇물" },
+  );
+  assert.match(prompt, /SETTING — SINGLE AUTHORITY/);
+  assert.match(prompt, /숲속 시냇물/);
+  assert.match(prompt, /IGNORE it and keep THIS setting/i);
+});
+
+test("buildPageImagePrompt: setting 없으면 SETTING 블록 없음(회귀)", () => {
+  const prompt = buildPageImagePrompt(
+    character, 4, "Ruby scene.", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.doesNotMatch(prompt, /SETTING — SINGLE AUTHORITY/);
+});
+
+test("buildPageImagePrompt: consistency 블록이 세팅 relocate 금지로 정정됨", () => {
+  const prompt = buildPageImagePrompt(
+    character, 1, "scene", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.match(prompt, /within the fixed setting/i);
+  assert.doesNotMatch(prompt, /Only change: pose, expression, and scene\/background/);
+});
+
+test("buildCoverImagePrompt: setting 전달 시 앵커 주입", () => {
+  const prompt = buildCoverImagePrompt(
+    character, "adventure", "루비", "Ruby on a hill.", minimalBible,
+    { attachedReferencePortrait: true, setting: "숲속 시냇물" },
+  );
+  assert.match(prompt, /SETTING — SINGLE AUTHORITY/);
+  assert.match(prompt, /숲속 시냇물/);
+});
