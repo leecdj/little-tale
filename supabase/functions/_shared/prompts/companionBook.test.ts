@@ -214,3 +214,14 @@ test("[증분2] 캐릭터형 goal은 keyCharacters에 helpee 방출, 사물 goal
   const kc0 = (noHelpee.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
   assert.ok(!kc0.some((c) => c.role === "helpee"), "사물 goal은 helpee 없음");
 });
+
+test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)", () => {
+  const out = buildAuthoredBookOutputs({
+    theme: "friendship", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "속상한 친구 웃게 하기", optionId: "friendship.goal.1" }],
+  });
+  const kc = (out.factPack as { keyCharacters: Array<{ name: string; role: string; appearancePages?: number[] }> }).keyCharacters;
+  const h = kc.find((c) => c.role === "helpee");
+  assert.ok(h && h.name === "속상한 친구", "friendship goal.1 → helpee");
+  assert.deepEqual(h!.appearancePages, [4, 5, 15, 16, 17, 18], "저작 등장 페이지 힌트");
+});

@@ -271,6 +271,8 @@ export interface FactPack {
     name: string;
     role: string;
     trait: string;
+    /** [Track2 증분2] 이름 범용 테마(friendship) 등장 페이지 힌트 — 사이드 참조 첨부 판정 보조 */
+    appearancePages?: number[];
     relationship?: string;
     appearance?: {
       hair?: string;
