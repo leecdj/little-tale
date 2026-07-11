@@ -5,18 +5,18 @@
  */
 import { useId } from "react";
 import type { ReactNode } from "react";
-import { GLYPH_GRADIENTS, type GlyphName } from "@/lib/gameGlyphs";
+import { GLYPH_GRADIENTS, GLYPH_PATHS, type GlyphName } from "@/lib/gameGlyphs";
 
 const SHAPES: Record<GlyphName, (g: string) => ReactNode> = {
   star: (g) => (
     <path
-      d="M12 2.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"
+      d={GLYPH_PATHS.star}
       fill={g} stroke={g} strokeWidth="1.5" strokeLinejoin="round"
     />
   ),
   heart: (g) => (
     <path
-      d="M12 20.5S3.5 15 3.5 8.9C3.5 5.9 5.9 4 8.2 4c1.6 0 3 .8 3.8 2.1C12.8 4.8 14.2 4 15.8 4c2.3 0 4.7 1.9 4.7 4.9C20.5 15 12 20.5 12 20.5z"
+      d={GLYPH_PATHS.heart}
       fill={g}
     />
   ),
@@ -30,7 +30,7 @@ const SHAPES: Record<GlyphName, (g: string) => ReactNode> = {
     />
   ),
   piece: (g) => (
-    <path d="M6 3h12a1.5 1.5 0 0 1 1.5 1.5V21l-7.5-4-7.5 4V4.5A1.5 1.5 0 0 1 6 3z" fill={g} />
+    <path d={GLYPH_PATHS.piece} fill={g} />
   ),
   compass: (g) => (
     <>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GLYPH_NAMES, GLYPH_GRADIENTS, themeGlyphName } from "./gameGlyphs.ts";
+import { GLYPH_NAMES, GLYPH_GRADIENTS, GLYPH_PATHS, themeGlyphName } from "./gameGlyphs.ts";
 
 test("GLYPH_GRADIENTS: 전 글리프 등재 + 허용 토큰만 (새 hex 금지)", () => {
   const allowed = new Set(["--sky", "--lilac", "--peach", "--mint", "--primary"]);
@@ -9,6 +9,14 @@ test("GLYPH_GRADIENTS: 전 글리프 등재 + 허용 토큰만 (새 hex 금지)"
     assert.ok(grad, `${name} 그라데이션 누락`);
     assert.equal(grad.length, 2);
     for (const tok of grad) assert.ok(allowed.has(tok), `${name}: ${tok} 비허용 토큰`);
+  }
+});
+
+test("GLYPH_PATHS: 컨페티 공유 path — 3종, 유효 SVG path 형태", () => {
+  const keys = Object.keys(GLYPH_PATHS);
+  assert.deepEqual(keys.sort(), ["heart", "piece", "star"]);
+  for (const d of Object.values(GLYPH_PATHS)) {
+    assert.ok(d.startsWith("M") && d.length > 10, "path는 M으로 시작");
   }
 });
 

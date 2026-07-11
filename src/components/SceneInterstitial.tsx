@@ -9,6 +9,7 @@ import { m } from "motion/react";
 import confetti from "canvas-confetti";
 import { sceneBgSrc, fragmentMessage } from "@/lib/sceneProgress";
 import { confettiColors } from "@/lib/confettiColors";
+import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import { GameGlyph } from "@/components/GameGlyph";
 
 interface SceneInterstitialProps {
@@ -34,6 +35,8 @@ export const SceneInterstitial = ({
         startVelocity: 38,
         origin: { y: 0.55 },
         colors: confettiColors(),
+        shapes: glyphConfettiShapes(),
+        scalar: 1.4,
         disableForReducedMotion: true,
       });
     } catch {
