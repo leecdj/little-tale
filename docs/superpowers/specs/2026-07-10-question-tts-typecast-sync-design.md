@@ -99,5 +99,5 @@ Sprout 텍스트가 결정론이므로 가능해진 옵션. **A(본 스펙: 응�
 
 - bubbleScheduler 확장 로직 node:test (신호 조합: ended/errored/timer/cap, 최소노출, 안전망)
 - `npm run typecheck` + `npm test`
-- 실검증: 로컬에서 Sprout 플로우 1턴 — (a) 네트워크 탭에서 `q2-` 경로 확인, (b) 버블 겹침 없음, (c) 질문 종료 후 선택지 pop, (d) 읽어주기 OFF 시 타이머 완주
+- 실검증: 로컬에서 Sprout 플로우 1턴 — (a) 네트워크 탭에서 `q2/` 경로 확인, (b) 버블 겹침 없음, (c) 질문 종료 후 선택지 pop, (d) 읽어주기 OFF 시 타이머 완주
 - 배포: main 머지 후 `supabase functions deploy generate-tts`
