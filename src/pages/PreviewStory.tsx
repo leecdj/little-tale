@@ -803,6 +803,8 @@ const PreviewStory = () => {
           body: JSON.stringify({
             type: "page",
             pageNumber,
+            // 서버측 결제 게이트용 — 유료 페이지(3~)는 storyId로 paid 확인(재열람 self-heal 경로도 동일 dbStoryId).
+            storyId: sessionStorage.getItem("dbStoryId") ?? undefined,
             pageSceneDescription: imagePrompt,
             character:
               toEdgeCharacterPayload(

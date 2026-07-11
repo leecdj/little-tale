@@ -26,7 +26,7 @@
 ## 🔴 런칭 차단 (돈 받으려면 필수)
 
 - [ ] **법정 페이지 + Footer 전역 배선** — 개인정보처리방침·이용약관 페이지 없으면 판매 불가. Footer(사업자정보)도 `HomePage`에만 배선 — StoryStudio·PreviewStory·Login 등엔 없음. **두 작업 한 덩어리·무의존·반나절**. `[확인법]` `ls src/pages/ | grep -iE "privacy|terms"` → 없음 · `grep -rln "<Footer" src/pages/` → HomePage만.
-- [ ] **Toss 실결제** (Phase 3D) — 현재 **mock**(`handleInlinePay` 4곳 전부 `PreviewStory.tsx`, Toss SDK 0). `[대기]` 사업자 등록증 발급. `[확인법]` `grep -in toss package.json` → 없음.
+- [ ] **Toss 실결제** (Phase 3D) — **사전 준비 완료(브랜치 `feat/payment-prep-toss`)**: 결제 게이트웨이 추상화(`src/lib/payments.ts` `requestPayment` 단일 진입점, `VITE_TOSS_CLIENT_KEY`·`loadTossPayments` seam) · 확정 플로우(익명=계정→결제 2단계, 로그인=결제만) · 서버측 승인 유일화(`confirm-payment` Edge, service role, `TOSS_SECRET_KEY`→`/v1/payments/confirm` 스텁) · 서버측 결제강제 P1(`generate-images` 유료 페이지 402 fail-closed + RLS `REVOKE UPDATE(payment_status)`). **"키만 꽂으면" 되는 구조.** `[대기]` 사업자 등록증·Toss 심사→키 발급. `[잔여 구멍]` mock 단계는 confirm-payment가 소유권만 검증(결제 실검증 X) → 진짜 강제는 `TOSS_SECRET_KEY` 주입 시 완성. `[확인법]` `grep -in toss package.json` → 아직 SDK 미설치(seam만).
 - [ ] **TTS Phase3D 하드닝** — 책읽기(유료) TTS `verify_jwt=false` + 결제검증 0 → 유료 음성 무단호출 가능. `[확인법]` `grep -A1 generate-tts supabase/config.toml` → verify_jwt=false. (질문TTS 비용가드는 완료.)
 - [ ] **sprout 책 2장 freeze — 배포후 실런타임 검증만 잔여** — 코드상 해소·머지 완료(1a 지혈 PR #103 + 1b 결정론 저작 PR #107, `origin/main`). 근본원인은 미저작 테마(friendship)만 GPT-4o 백그라운드로 빠져 150s↔260s 타임아웃에 걸린 것 → 6테마 48경로×20p storyText 전수 저작으로 GPT-4o 미도달·freeze 트리거 소멸(프론트 `authoredPagesInRange`가 storyText 있으면 우회, 불변식 게이트 `1555f8b`로 잠금). **잔여 = 배포후 실플레이 QA**(완주→20장 100%·CTA 3장째·결제후 전달을 라이브에서 육안 확인). 실런타임 재현되면 매출차단으로 재승격. `[확인법]` `PreviewStory.tsx:906,951-955,965-971` + 배포 프리뷰 실완주.
 
