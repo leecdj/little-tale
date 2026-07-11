@@ -136,3 +136,35 @@ test("buildCoverImagePrompt: setting 전달 시 앵커 주입", () => {
   assert.match(prompt, /SETTING — SINGLE AUTHORITY/);
   assert.match(prompt, /숲속 시냇물/);
 });
+
+test("buildPageImagePrompt: helperAnchor+참조 → 사이드 락블록+2번째 이미지 노트+단일개체 가드", () => {
+  const prompt = buildPageImagePrompt(
+    character, 7, "별이 meets 아기토끼 by the stream.", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure",
+      helperAnchor: { name: "아기토끼", appearance: { hair: "creamy beige fur", eyes: "blue", face: "round", build: "chubby", outfit: "green scarf", accessories: "yellow flower", signature: "lop ears", fullDescription: "a lop-eared cream baby rabbit" } },
+      helperReferenceAttached: true },
+  );
+  assert.match(prompt, /SIDE CHARACTERS \(DO NOT CHANGE\)/);
+  assert.match(prompt, /아기토끼/);
+  assert.match(prompt, /second attached image/i);
+  assert.match(prompt, /EXACTLY ONE/);
+});
+
+test("buildPageImagePrompt: helperAnchor 없으면 사이드 블록 없음(회귀)", () => {
+  const prompt = buildPageImagePrompt(
+    character, 7, "별이 walks alone.", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure" },
+  );
+  assert.doesNotMatch(prompt, /SIDE CHARACTERS \(DO NOT CHANGE\)/);
+  assert.doesNotMatch(prompt, /second attached image/i);
+});
+
+test("buildPageImagePrompt: helperAnchor appearance 없이도(참조만) 노트+이름 락 방출", () => {
+  const prompt = buildPageImagePrompt(
+    character, 7, "scene", undefined, minimalBible,
+    { attachedReferencePortrait: true, theme: "adventure",
+      helperAnchor: { name: "아기토끼" }, helperReferenceAttached: true },
+  );
+  assert.match(prompt, /second attached image/i);
+  assert.match(prompt, /아기토끼/);
+});

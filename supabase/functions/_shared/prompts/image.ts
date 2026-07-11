@@ -7,6 +7,8 @@ import { STYLE_KIT, THEME_CONFIG } from "../constants.ts";
 import type { MainCharacter, StoryTheme, ImageStoryBible } from "../types.ts";
 import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
 import { buildPageLockSection } from "./pageLockSection.ts";
+import { createSideCharacter, buildSideCharacterLockBlocks } from "../pipeline/sideCharacterRegistry.ts";
+import type { PortraitAppearance } from "../pipelineTypes.ts";
 
 /** Story Bible이 있을 때는 워터컬러 STYLE_KIT과 캐릭터 화풍(3D/애니/크레용)이 충돌하지 않게 안전·구도만 유지 */
 const PAGE_ILLUSTRATION_SAFETY_BLOCK = `
@@ -150,6 +152,24 @@ unrelated place.
 ================================`.trim();
 }
 
+export type HelperAnchor = { name: string; appearance?: PortraitAppearance };
+
+/** [Track2 1b] helper(조연 1호) 락 블록 + 2번째 참조 노트. 미전달 시 "" (현행 폴백).
+ *  orphan sideCharacterRegistry 배선(수정 없이 소비 — 절대룰 #7). EXACTLY ONE 가드 =
+ *  Tier-2 실측 캐비엇(업기/안기 포즈 중복 아티팩트) 대응. */
+export function buildHelperBlock(helperAnchor?: HelperAnchor, referenceAttached?: boolean): string {
+  if (!helperAnchor?.name) return "";
+  const lock = helperAnchor.appearance
+    ? buildSideCharacterLockBlocks([
+        createSideCharacter({ name: helperAnchor.name, role: "friend", relationship: "동행 조력자", appearance: helperAnchor.appearance }),
+      ])
+    : `## 👥 SIDE CHARACTER (DO NOT CHANGE)\n${helperAnchor.name}: keep the exact same design (colors, face, proportions) on every page.`;
+  const refNote = referenceAttached
+    ? `\nREFERENCE (SECOND IMAGE): The second attached image is the official portrait of the side character ${helperAnchor.name}. Copy its exact design — colors, face, ear/body shape, proportions, accessories — IDENTICAL on every page; only pose/expression may change. Render EXACTLY ONE ${helperAnchor.name} in the scene — never duplicate it, even in carrying/hugging poses.`
+    : "";
+  return `${lock}${refNote}`;
+}
+
 // ============================================================
 // 커버 & 페이지 이미지 프롬프트
 // ============================================================
@@ -227,7 +247,13 @@ export function buildPageImagePrompt(
   pageSceneDescription: string,
   referenceImageUrl?: string,
   storyBible?: ImageStoryBible,
-  options?: { attachedReferencePortrait?: boolean; theme?: StoryTheme; setting?: string },
+  options?: {
+    attachedReferencePortrait?: boolean;
+    theme?: StoryTheme;
+    setting?: string;
+    helperAnchor?: HelperAnchor;
+    helperReferenceAttached?: boolean;
+  },
 ): string {
   const worldBlock = buildWorldBuildingPromptBlock(character, options?.theme ?? "adventure");
   const useBible = storyBibleReadyForImagePrompt(storyBible);
@@ -269,6 +295,7 @@ RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SING
   );
 
   const settingBlock = buildSettingAnchorBlock(options?.setting);
+  const helperBlock = buildHelperBlock(options?.helperAnchor, options?.helperReferenceAttached);
 
   return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
 
@@ -282,7 +309,7 @@ ${pageSceneDescription}
 EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
 Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait. The main character's face must stay clearly visible and unobscured — never let side characters, props, or objects cover it.
 
-${worldBlock}
+${helperBlock ? helperBlock + "\n\n" : ""}${worldBlock}
 
 ${styleBlock}
 
