@@ -114,8 +114,8 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 > 코드·config에 없는 배포 순서·주의사항. `supabase functions deploy <name>`은 기본, 아래는 함수별 추가 절차.
 
 ### generate-tts
-- **배포 순서(필수):** `supabase db push` → `supabase functions deploy generate-tts` → `GOOGLE_TTS_API_KEY` 시크릿 set. *(이 순서·시크릿 의무는 config.toml에 없다 — config엔 `verify_jwt`만 있음.)*
-- **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Google Cloud TTS) = **V2-A, main 머지됐으나 미배포**.
+- **배포 순서(필수):** `supabase db push` → `supabase functions deploy generate-tts` → `TYPECAST_API_KEY` 시크릿 set(question 음성도 Typecast로 통일). *(이 순서·시크릿 의무는 config.toml에 없다 — config엔 `verify_jwt`만 있음.)*
+- **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Typecast) = **V2-A, main 머지됨 · 본 브랜치 배포 대기**.
 - **후속:** STT(V2) · Phase3D `verify_jwt` + 결제검증 하드닝.
 
 ---

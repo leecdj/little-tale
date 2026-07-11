@@ -1,6 +1,6 @@
 # 질문 읽어주기 Typecast 전환 + 버블 순차 동기화 — 설계
 
-날짜: 2026-07-10 · 브랜치: `feat/question-tts-typecast` · 상태: 사용자 승인 대기
+날짜: 2026-07-10 · 브랜치: `feat/question-tts-typecast` · 상태: 승인됨 · 구현 = 본 브랜치 (plan `docs/superpowers/plans/2026-07-10-question-tts-typecast-sync.md`)
 
 ## 1. 배경 / As-is
 
