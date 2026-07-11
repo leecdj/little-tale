@@ -225,3 +225,17 @@ test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)"
   assert.ok(h && h.name === "속상한 친구", "friendship goal.1 → helpee");
   assert.deepEqual(h!.appearancePages, [4, 5, 15, 16, 17, 18], "저작 등장 페이지 힌트");
 });
+
+test("[증분2 결론] growth 8개 goal 전부 자기성취형 — helpee 없음(구조/위로 대상 캐릭터 부재)", () => {
+  // growth 저작 산문(GROWTH_S0~S3_A/B, companionBookProse.ts)엔 주인공·helper·item만 등장 —
+  // adventure(아기 토끼)·family(곰인형)·friendship(속상한 친구)류의 "도움이 필요한 제3의 캐릭터"가 없다.
+  // 8개 goal 전부 자기성취형 활동(책 읽기~씽씽 멀리 가기)이라 helpee 마킹 대상이 애초에 없음을 고정.
+  for (let i = 0; i <= 7; i++) {
+    const out = buildAuthoredBookOutputs({
+      theme: "growth", variationSeed: 0, heroName: "별이",
+      allAnswers: [{ question: "q", answer: "x", optionId: `growth.goal.${i}` }],
+    });
+    const kc = (out.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
+    assert.ok(!kc.some((c) => c.role === "helpee"), `growth.goal.${i} → helpee 없어야 함(자기성취형 서사)`);
+  }
+});
