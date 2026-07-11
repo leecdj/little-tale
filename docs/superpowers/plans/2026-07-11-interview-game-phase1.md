@@ -1640,6 +1640,7 @@ export const StoryFragments = ({ currentQuestion, className }: StoryFragmentsPro
       {states.map((state, i) => (
         <m.span
           key={i}
+          initial={false}
           animate={state === "done" ? { scale: [1.6, 1], rotate: [8, 0] } : { scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 500, damping: 18 }}
           className={cn(
