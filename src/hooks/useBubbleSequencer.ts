@@ -8,6 +8,7 @@ import {
   BUBBLE_FALLBACK_TIMER_MS,
   BUBBLE_SAFETY_CAP_MS,
 } from "@/lib/bubbleScheduler";
+import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
 /**
  * useBubbleSequencer — companion sayBubbles 순차 재생 + reveal 훅
@@ -16,7 +17,9 @@ import {
  *   const { playBubbles, stop, revealedCount } = useBubbleSequencer({ storyId, enabled, onAllDone });
  *
  *   playBubbles(["문장1","문장2","질문"]) 호출 시:
- *   1. N개 generate-tts 병렬 prefetch (한 번에 전부 시작, 네트워크 중간 stall 방지)
+ *   1. generate-tts 순차 prefetch — 버블 i 재생(또는 텍스트 노출) 시작 시 버블 i+1 합성 시작.
+ *      (동시 다발 합성 burst가 Typecast 무료계정 이상행동 감지를 유발 — 2026-07-11 403 인시던트.
+ *       연속 실패 시 ttsCircuit이 세션 내 추가 시도를 차단.)
  *   2. 버블 i: 오디오 준비(≤4s) 대기 → play() 성공과 동시에 reveal → onended 시 다음 버블
  *      - 오디오 꺼짐/미언락/실패/상한 초과 → 텍스트만 reveal + 1.5s 페이스로 진행 (체인 안 멈춤)
  *   3. 마지막 버블 완료 → onAllDone() (choice 카드 pop 트리거)
@@ -87,17 +90,23 @@ export function useBubbleSequencer({
       const base = import.meta.env.VITE_SUPABASE_URL;
       const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-      // ── 1. 병렬 prefetch: 모든 버블 오디오를 동시에 fetch 시작 ──────────────
-      // Promise가 resolve되기 전에 시퀀서가 이미 해당 버블을 건너뛸 수 있으므로
-      // Promise 배열로 관리하되 각 버블 gate에서 개별 활용
+      // ── 1. 순차 prefetch: 한 번에 합성 1건만 (burst 완화) ─────────────────────
+      // 버블 i의 재생/노출이 시작될 때 버블 i+1 합성을 시작 — 재생 시간(수 초)이
+      // 다음 합성 레이턴시를 덮는다. startPrefetch는 멱등(중복 호출 무해).
       type AudioResult = { audioUrl: string } | null;
 
-      const audioPrefetchPromises: Promise<AudioResult>[] = bubbles.map(
-        (text) => {
-          if (!enabled || !base || !key || !text.trim()) {
-            return Promise.resolve(null);
-          }
-          return fetch(`${base}/functions/v1/generate-tts`, {
+      const audioPrefetchPromises: (Promise<AudioResult> | null)[] = bubbles.map(() => null);
+
+      function startPrefetch(idx: number): Promise<AudioResult> {
+        if (idx >= bubbles.length) return Promise.resolve(null);
+        const existing = audioPrefetchPromises[idx];
+        if (existing) return existing;
+        const text = bubbles[idx];
+        let p: Promise<AudioResult>;
+        if (!enabled || !base || !key || !text.trim() || isTtsCircuitOpen()) {
+          p = Promise.resolve(null);
+        } else {
+          p = fetch(`${base}/functions/v1/generate-tts`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -111,12 +120,21 @@ export function useBubbleSequencer({
             }),
           })
             .then((res) => {
-              if (!res.ok) return null;
+              if (!res.ok) {
+                recordTtsFailure(res.status); // 429 즉시·연속 실패 시 세션 내 시도 중단
+                return null;
+              }
+              recordTtsSuccess();
               return res.json() as Promise<AudioResult>;
             })
-            .catch(() => null); // 조용히 무시 — 타이머 폴백
+            .catch(() => {
+              recordTtsFailure(0); // 네트워크 예외 — 조용히 무시, 타이머 폴백
+              return null;
+            });
         }
-      );
+        audioPrefetchPromises[idx] = p;
+        return p;
+      }
 
       // ── 2. 순차 reveal 체인 ─────────────────────────────────────────────────
       // 각 버블에 gate 생성 → gate 완료 시 다음 버블로
@@ -139,6 +157,7 @@ export function useBubbleSequencer({
         // 텍스트 모드 — 오디오 없이 기존 페이스(1.5s)로 진행
         const revealTextOnly = () => {
           if (seqRef.current !== seq) return;
+          void startPrefetch(idx + 1); // 다음 버블 합성 시작 (1.5s 노출이 레이턴시를 덮음)
           onReveal(idx + 1);
           const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_FALLBACK_TIMER_MS);
           timerRefs.current.push(t);
@@ -150,7 +169,7 @@ export function useBubbleSequencer({
           timerRefs.current.push(t);
         });
 
-        void Promise.race([audioPrefetchPromises[idx], cap]).then((result) => {
+        void Promise.race([startPrefetch(idx), cap]).then((result) => {
           if (seqRef.current !== seq) return;
           const audioUrl = result && typeof result.audioUrl === "string" ? result.audioUrl : null;
           const mode = decideBubbleMode({
@@ -190,6 +209,7 @@ export function useBubbleSequencer({
                 return;
               }
               revealedAt = performance.now();
+              void startPrefetch(idx + 1); // 다음 버블 합성 시작 (재생 시간이 레이턴시를 덮음)
               onReveal(idx + 1); // 재생 시작과 동시에 텍스트 reveal
               // onended 미도착 안전망 — 이 타이머만 남기고 1.5s 페이스는 걸지 않는다
               const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_SAFETY_CAP_MS);

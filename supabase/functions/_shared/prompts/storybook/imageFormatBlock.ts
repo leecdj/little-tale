@@ -6,7 +6,10 @@
  * 동작 100% 동일 보장
  */
 
-import { STYLE_KIT } from "../../constants.ts";
+import { STYLE_KIT, EMOTION_GUIDE } from "../../constants.ts";
+
+// 감정→표정 가이드 한 줄 (gpt-4o가 [EMOTION+EXPRESSION]을 생생·과장되게 쓰도록). EMOTION_GUIDE 부활(2026-07-10 표정 mild/AI풍 교정).
+const EXPRESSION_GUIDE_LINE = Object.entries(EMOTION_GUIDE).map(([e, d]) => `${e}=${d}`).join("; ");
 
 export function buildImageFormatBlock(input: { effectiveCharacterAnchor: string }): string {
   const { effectiveCharacterAnchor } = input;
@@ -20,8 +23,8 @@ Every sceneDescription MUST follow this EXACT structure:
 [CHARACTER - COPY EXACTLY FROM ANCHOR]
 ${effectiveCharacterAnchor}
 
-[EMOTION]
-{emotion from outline: peaceful/curious/excited/etc}
+[EMOTION + EXPRESSION]
+{emotion from outline}. Then describe a VIVID, clearly-readable facial expression AND body language for this emotion — moderately exaggerated for a picture book, never neutral or subtle. Expression guide: ${EXPRESSION_GUIDE_LINE}
 
 [SCENE]
 {what character is doing, location}
