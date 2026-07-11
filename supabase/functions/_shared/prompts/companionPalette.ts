@@ -148,7 +148,9 @@ export type AuthoredOption = {
   /** [브릿지 2026-07-07 편집장 판정] 질문 전에 이 대상이 장면에 등장하는 한 절 ("하늘의 별빛이 깜깜하게 꺼져 있어"). goal·helper 전용. */
   introFrag?: string;
   /** [Track2 증분2 2026-07-11] 캐릭터형 goal의 도움받는 인물(helpee) — 참조초상 일관성 대상. 사물/장소 goal은 없음. */
-  helpee?: { name: string; trait: string };
+  helpee?: { name: string; trait: string;
+    /** 이름이 범용("친구")이라 sceneDescription 포함 판정이 오탐인 테마용 — 저작 비트 구조상 등장 페이지 힌트. */
+    pages?: number[] };
 };
 export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
 export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
@@ -1400,9 +1402,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "새 친구와 손잡고 언덕을 내려오는 발걸음이 폴짝폴짝 가볍다. 함께 웃던 소리가 꿈속까지 따라온다" ] },
     ],
     goals: [
-      { id: "friendship.goal.0", label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
+      { id: "friendship.goal.0", helpee: { name: "새 친구", trait: "수줍지만 다정한 새 친구 아이", pages: [4, 5, 15, 16, 17, 18] }, label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
         result: "좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!" },
-      { id: "friendship.goal.1", label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
+      { id: "friendship.goal.1", helpee: { name: "속상한 친구", trait: "속상해서 훌쩍이는 친구 아이", pages: [4, 5, 15, 16, 17, 18] }, label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
         result: "좋아, 친구를 웃게 해 주자! 어떤 웃음이 좋을까?" },
       { id: "friendship.goal.2", label: "모래성 쌓기", qFrag: "커다란 모래성을 같이 쌓을까", display: "🏰 모래성을 쌓자!", value: "커다란 모래성을 함께 쌓기",
         result: "좋아, 모래성을 쌓자! 어떤 성이 될까, 신난다!" },

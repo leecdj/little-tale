@@ -531,6 +531,7 @@ const PreviewStory = () => {
   const helperNameRef = useRef<string | null>(null);
   const helpeePortraitRef = useRef<Promise<HelperPortrait | null> | null>(null);
   const helpeeNameRef = useRef<string | null>(null);
+  const helpeePagesRef = useRef<number[] | null>(null);
   const startHelperPortrait = (payload: StoryCreationData | null) => {
     if (helperPortraitRef.current || helpeePortraitRef.current) return; // 1회만
     const anchor = payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined;
@@ -543,6 +544,7 @@ const PreviewStory = () => {
     const helpee = payload?.factPack?.keyCharacters?.find((c) => c.role === "helpee");
     if (helpee?.name) {
       helpeeNameRef.current = helpee.name;
+      helpeePagesRef.current = helpee.appearancePages ?? null;
       helpeePortraitRef.current = generateHelperPortrait(helpee.name, helpee.trait ?? "", artStyle);
     }
   };
@@ -737,7 +739,10 @@ const PreviewStory = () => {
       ? await helperPortraitRef.current.catch(() => null)
       : null;
     const helpeeName = helpeeNameRef.current;
-    const pageNeedsHelpee = !!helpeeName && imagePrompt.includes(helpeeName);
+    // 판정 = 이름 포함 OR 저작 페이지 힌트 (friendship처럼 이름이 범용이라 포함 판정이 오탐인 테마)
+    const pageNeedsHelpee =
+      !!helpeeName &&
+      (imagePrompt.includes(helpeeName) || (helpeePagesRef.current?.includes(pageNumber) ?? false));
     const helpee = pageNeedsHelpee && helpeePortraitRef.current
       ? await helpeePortraitRef.current.catch(() => null)
       : null;
