@@ -428,14 +428,18 @@ const StoryStudio = () => {
   });
   useEffect(() => { localStorage.setItem("lt_read_aloud", readAloud ? "1" : "0"); }, [readAloud]);
 
+  // TTS rate-limit 버킷용 세션 ID — 고정 "anon" fallback은 전 유저가 한 버킷을 공유해
+  // 누적 한도 초과 시 모든 새 스토리의 읽어주기가 영구 429 (2026-07-11 무음 인시던트).
+  const ttsSessionIdRef = useRef(`pre-${crypto.randomUUID()}`);
+
   const questionAudio = useQuestionAudio({
-    storyId: currentStoryId ?? "anon",
+    storyId: currentStoryId ?? ttsSessionIdRef.current,
     enabled: readAloud,
   });
 
   // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
   const bubbleSequencer = useBubbleSequencer({
-    storyId: currentStoryId ?? "anon",
+    storyId: currentStoryId ?? ttsSessionIdRef.current,
     enabled: readAloud,
     onAllDone: () => {
       setChoicesReady(true);

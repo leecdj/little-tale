@@ -27,7 +27,7 @@ test("isRateLimited: 한도 이하 통과 / 초과 차단(post-increment)", () =
 });
 
 test("resolveLimits: 기본값 + env override", () => {
-  assert.deepEqual(resolveLimits(() => undefined), { global: 20000, ip: 60, story: 40 });
+  assert.deepEqual(resolveLimits(() => undefined), { global: 20000, ip: 60, story: 200 });
   const get = (k: string) => ({ TTS_Q_GLOBAL_DAILY_MAX: "5", TTS_Q_IP_WINDOW_MAX: "2", TTS_Q_STORY_MAX: "3" } as Record<string, string>)[k];
   assert.deepEqual(resolveLimits(get), { global: 5, ip: 2, story: 3 });
 });
