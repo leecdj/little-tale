@@ -27,7 +27,9 @@ export function isRateLimited(c: Counts, l: Limits): boolean {
   return c.global > l.global || c.ip > l.ip || c.story > l.story;
 }
 
-/** env getter로 한도 해석(기본 20000/60/40). */
+/** env getter로 한도 해석(기본 20000/60/200).
+ * story 기본 200 근거(2026-07-11): 버블 3개 체제에서 세션당 캐시 미스 최대 ~45(Strong 15문항×3)
+ * — 구 40은 단일 질문 시대 값이라 정상 사용도 걸렸음(story:anon 429 인시던트). */
 export function resolveLimits(get: (k: string) => string | undefined): Limits {
   const num = (k: string, dflt: number) => {
     const v = Number(get(k));
@@ -36,6 +38,6 @@ export function resolveLimits(get: (k: string) => string | undefined): Limits {
   return {
     global: num("TTS_Q_GLOBAL_DAILY_MAX", 20000),
     ip: num("TTS_Q_IP_WINDOW_MAX", 60),
-    story: num("TTS_Q_STORY_MAX", 40),
+    story: num("TTS_Q_STORY_MAX", 200),
   };
 }
