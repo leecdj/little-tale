@@ -1,5 +1,5 @@
 /**
- * seed_tts_corpus.ts — 질문/버블 TTS 글로벌 캐시(q3) 사전 씨딩.
+ * seed_tts_corpus.ts — 질문/버블 TTS 글로벌 캐시(questionCacheKey 현행 버전) 사전 씨딩.
  *
  * 원리: Sprout companion 턴은 저작 결정론(LLM 0콜) — 전 테마×시드×상태분기의 버블/질문
  * 텍스트를 열거할 수 있다. 이름 미포함 문장(유저 간 동일 = 글로벌 캐시 공유 가능)만 골라

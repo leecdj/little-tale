@@ -1,11 +1,16 @@
 import type { Character } from "@/lib/bookTypes";
+import { isCompanionChatEnabled } from "@/lib/companionFlag";
 
 /**
  * q1VoicePrefetch — "이야기 시작" 클릭 순간 Q1 턴의 버블 오디오를 미리 데운다.
  *
- * 원리: Sprout companion 턴은 결정론(LLM 0콜)이라 (테마, 시드, 레벨)이 정해지면
+ * 원리: Sprout companion 턴은 결정론(LLM 0콜)이라 (테마, 시드, 레벨, 이름)이 정해지면
  * Q1 텍스트가 확정된다. 여기서 미리 story-questions → generate-tts를 돌려두면
- * StoryStudio가 뜰 때쯤 글로벌 캐시(q3/{textHash})가 데워져 첫 버블이 즉시 재생된다.
+ * StoryStudio가 뜰 때쯤 글로벌 캐시(questionCacheKey 버전 경로)가 데워져 첫 버블이 즉시 재생된다.
+ *
+ * ⚠️ 결정성 계약: 이 요청의 payload(특히 childName)는 StoryStudio generateFirstQuestion의
+ * Q1 요청과 반드시 같아야 한다 — 인사말 팔레트에 {이름} 토큰이 있어 childName이 다르면
+ * 텍스트·해시가 어긋나 첫 버블 프리페치가 무효가 된다 (2026-07-11 리뷰 지적).
  *
  * 안전성: 이것은 "재생 예약"이 아니라 "캐시 데우기" — 실제 재생은 항상 화면에
  * 도착한 버블 텍스트의 해시로 조회하므로, 테마를 바꿔 다시 시작해도 잘못된
@@ -19,8 +24,8 @@ export function prefetchQ1Voice(args: {
   variationSeed: number;
 }): void {
   const { character, theme, level, variationSeed } = args;
-  // Sprout companion 경로만 결정론 — Strong은 LLM 생성이라 선호출이 비용/부정확
-  if (level !== "sprout") return;
+  // Sprout + companion ON만 결정론 — 아니면 story-questions가 LLM 경로로 빠져 gpt-4o 콜만 낭비
+  if (level !== "sprout" || !isCompanionChatEnabled()) return;
   // 읽어주기를 꺼둔 사용자는 데울 필요 없음 (null = 기본값 ON)
   try {
     if (localStorage.getItem("lt_read_aloud") === "0") return;
@@ -48,6 +53,7 @@ export function prefetchQ1Voice(args: {
           character: character ?? { name: "주인공" },
           storyTheme: theme,
           storyLevel: level,
+          childName: character?.authorName ?? undefined, // StoryStudio Q1 요청과 동일해야 함 (결정성 계약)
           variationSeed,
         }),
       });
