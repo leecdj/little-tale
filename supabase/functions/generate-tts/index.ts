@@ -47,7 +47,7 @@ serve(async (req) => {
     // 저작 결정론 텍스트(Sprout)는 유저 간 동일 → q2/{hash} 공유로 합성 비용이 코퍼스당 1회로 수렴.
     if (kind === "question") {
       const normQ = normalizeTextForTts(text);
-      const qKey = questionCacheKey(hashTextForCache(normQ)); // "q3/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
+      const qKey = questionCacheKey(hashTextForCache(normQ)); // "q4/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
       const [qDir, qFile] = qKey.split("/");
       const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
       if (qListed?.some((o) => o.name === qFile)) {
