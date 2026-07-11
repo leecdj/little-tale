@@ -147,6 +147,8 @@ export type AuthoredOption = {
   id: string; label: string; display: string; value: string; qFrag?: string; result?: string;
   /** [브릿지 2026-07-07 편집장 판정] 질문 전에 이 대상이 장면에 등장하는 한 절 ("하늘의 별빛이 깜깜하게 꺼져 있어"). goal·helper 전용. */
   introFrag?: string;
+  /** [Track2 증분2 2026-07-11] 캐릭터형 goal의 도움받는 인물(helpee) — 참조초상 일관성 대상. 사물/장소 goal은 없음. */
+  helpee?: { name: string; trait: string };
 };
 export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
 export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
@@ -418,7 +420,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       { id: "adventure.goal.0", label: "보물 찾기", qFrag: "반짝이는 보물을 찾으러 갈까", display: "💎 반짝이는 보물을 찾자!", value: "반짝이는 보물을 찾으러 가기",
         result: "좋아, 보물을 찾으러 가자! 가슴이 두근두근!" },
-      { id: "adventure.goal.1", label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
+      { id: "adventure.goal.1", helpee: { name: "아기 토끼", trait: "길 잃은 겁 많은 크림색 아기 토끼" }, label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
         result: "좋아, 아기 토끼를 도와주자! 걱정 마, 우리가 있잖아!" },
       { id: "adventure.goal.2", label: "무지개 폭포", qFrag: "무지개 폭포를 찾아가 볼까", display: "🌈 무지개 폭포를 찾아가자!", value: "무지개 폭포를 찾아가기",
         result: "좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근!" },
@@ -697,11 +699,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "다시 환해진 아기 별이 집 앞에서 반짝반짝 손을 흔든다. 품에 남은 따끈한 온기와 함께 스르르 잠드는 밤이다" ] },
     ],
     goals: [
-      { id: "magic.goal.0", label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
+      { id: "magic.goal.0", helpee: { name: "아기 별", trait: "깜깜하게 꺼진 채 떨고 있는 아기 별" }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
-      { id: "magic.goal.1", label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "훌쩍훌쩍 우는 꼬마 요정" }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
-      { id: "magic.goal.2", label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
+      { id: "magic.goal.2", helpee: { name: "소원 꽃", trait: "꾸벅꾸벅 잠든 소원 꽃" }, label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },
       { id: "magic.goal.3", label: "커다란 문 열기",  introFrag: "반짝 문이 꽁꽁 잠겨 있어", qFrag: "꽁꽁 잠긴 커다란 문을 열어 볼까", display: "🚪 커다란 문을 열자!", value: "반짝이는 커다란 문을 열기",
         result: "좋아, 커다란 문을 열러 가자! 우리가 다가가니까 문이 반짝반짝 두근거렸어!" },
@@ -1062,9 +1064,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       { id: "family.goal.0", label: "깜짝 파티", qFrag: "몰래 깜짝 파티를 열까", display: "🎉 깜짝 파티를 열자!", value: "가족 몰래 깜짝 파티를 열기",
         result: "좋아, 깜짝 파티를 준비하자! 두근두근, 벌써 신난다!" },
-      { id: "family.goal.1", label: "곰인형 찾기", qFrag: "꽁꽁 숨은 곰인형을 찾을까", display: "🧸 숨은 곰인형을 찾자!", value: "숨어 버린 곰인형을 찾기",
+      { id: "family.goal.1", helpee: { name: "곰인형", trait: "숨어 버린 폭신한 곰인형" }, label: "곰인형 찾기", qFrag: "꽁꽁 숨은 곰인형을 찾을까", display: "🧸 숨은 곰인형을 찾자!", value: "숨어 버린 곰인형을 찾기",
         result: "좋아, 곰인형을 찾자! 찾기 놀이 시작!" },
-      { id: "family.goal.2", label: "호랑이 인형 구출", qFrag: "호랑이 인형을 구해 줄까", display: "🐯 호랑이 인형을 구하자!", value: "높은 곳에 갇힌 호랑이 인형을 구하기",
+      { id: "family.goal.2", helpee: { name: "호랑이 인형", trait: "높은 곳에 갇힌 줄무늬 호랑이 인형" }, label: "호랑이 인형 구출", qFrag: "호랑이 인형을 구해 줄까", display: "🐯 호랑이 인형을 구하자!", value: "높은 곳에 갇힌 호랑이 인형을 구하기",
         result: "좋아, 호랑이 인형을 구하러 가자! 조금만 기다려, 호랑이야!" },
       { id: "family.goal.3", label: "간식 배달", qFrag: "맛있는 간식을 배달할까", display: "🍪 간식을 배달하자!", value: "가족에게 맛있는 간식을 배달하기",
         result: "좋아, 간식 배달 출동! 냠냠, 생각만 해도 맛있다!" },

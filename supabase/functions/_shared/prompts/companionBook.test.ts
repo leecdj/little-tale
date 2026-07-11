@@ -199,3 +199,18 @@ test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} �
   // 폴백 계약: BOOK_BODY 미등록 테마는 본문 null → 소비자 LLM 경로 유지 (sprout 6테마는 전부 등록됨)
   assert.equal(bookBodyProseFor("__unauthored__", 0, 0), null, "미등록 테마 본문은 null 폴백");
 });
+
+test("[증분2] 캐릭터형 goal은 keyCharacters에 helpee 방출, 사물 goal은 미방출", () => {
+  const withHelpee = buildAuthoredBookOutputs({
+    theme: "adventure", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "아기 토끼 구출", optionId: "adventure.goal.1" }],
+  });
+  const kc1 = (withHelpee.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
+  assert.ok(kc1.some((c) => c.role === "helpee" && c.name === "아기 토끼"), "goal.1 → helpee 아기 토끼");
+  const noHelpee = buildAuthoredBookOutputs({
+    theme: "adventure", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "보물 찾기", optionId: "adventure.goal.0" }],
+  });
+  const kc0 = (noHelpee.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
+  assert.ok(!kc0.some((c) => c.role === "helpee"), "사물 goal은 helpee 없음");
+});
