@@ -971,8 +971,13 @@ test("REACTIONS: 3~4종(스펙 §3.3), duration 0.8~1.2초, 트랙은 제자리 
     assert.ok(tracks.length >= 1, `${r.name} 트랙 존재`);
     for (const [prop, frames] of tracks) {
       assert.ok(Array.isArray(frames) && frames.length >= 3, `${r.name}.${prop} 키프레임 3+`);
-      // 제자리 리액션 불변식: 시작값 == 끝값 (레이아웃 안 흔듦, 잔여 트랜스폼 0)
-      assert.equal(frames[0], frames[frames.length - 1], `${r.name}.${prop} 복귀`);
+      // 제자리 리액션 불변식: 시작≡끝 (rotate는 mod 360 — 잔여 트랜스폼 0, 레이아웃 안 흔듦)
+      const first = frames[0];
+      const last = frames[frames.length - 1];
+      const ok = prop === "rotate"
+        ? ((last - first) % 360 + 360) % 360 === 0
+        : first === last;
+      assert.ok(ok, `${r.name}.${prop} 복귀`);
     }
     assert.ok(r.particles.length >= 2);
     for (const p of r.particles) {
@@ -1000,7 +1005,7 @@ Expected: FAIL — `Cannot find module … mascotReaction.ts`
 /**
  * [게임화 1단계] 선택 직후 마스코트 리액션 — 스펙 §3.3
  * 선택 → 다음 질문 도착 전 0.8~1.2초. m.img 키프레임 트랙(스프링 물리 세대).
- * 불변식: 모든 트랙 시작==끝 (제자리 복귀 — 레이아웃 안 흔듦).
+ * 불변식: 모든 트랙 시작≡끝 (rotate는 mod 360 — 잔여 트랜스폼 없음, 레이아웃 안 흔듦).
  * 텍스트 리액션 추가 금지 — 다음 say[]가 선택을 받아줌 (대화 계약 보존).
  * 파티클은 GameGlyph SVG 이름 — 이모지 금지 (스펙 §2 2026-07-12).
  */
