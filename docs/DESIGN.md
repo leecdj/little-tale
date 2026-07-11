@@ -184,7 +184,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 > 아래는 화면별 **to-be 스펙**만 기술한다. 현재 코드가 스펙과 어디까지 일치하는지·잔여 구현 갭은 `docs/BACKLOG.md` §UI 잔여에서 추적한다.
 
-> 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일로 일관.
+> 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일(캐릭터·플립북) / §7.8 이야기 조각(AI 대화 sprout·companion)으로 표시.
 
 ### 8.0 랜딩 (HomePage)
 - **Hero**: h1 `font-sans font-bold` + 신뢰배지 / 우측 `BookCreationCard`↔`StoryDetailsCard`.
