@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { Character } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
@@ -67,6 +68,8 @@ const HomePage = () => {
 
   const handleStep1Complete = useCallback(() => setStep(2), []);
   const handleStartStory = useCallback((finalTheme: string, finalLanguage: string) => {
+    // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
+    unlockAudioOnGesture();
     navigate('/story-studio/new', {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성

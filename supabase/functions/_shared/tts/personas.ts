@@ -28,7 +28,7 @@ export const PERSONA_VOICE: Record<Persona, VoiceConfig> = {
   grandpa: { actorId: "tc_60ad08c829e878c3c7d73965", emotion: "toneup", tempo: 0.9, pitch: 0, volume: 100 },
   mom:     { actorId: "tc_68ddea1e462b169ddd20b74d", emotion: "happy",  tempo: 0.9, pitch: 0, volume: 100 },
   dad:     { actorId: "tc_686dc43ebd6351e06ee64d74", emotion: "normal", tempo: 0.9, pitch: 0, volume: 100 },
-  child:   { actorId: "tc_69c1f8e4f8842d80fbe7fa4f", emotion: "happy",  tempo: 0.9, pitch: 1, volume: 100 },
+  child:   { actorId: "tc_699d27ef573c4c4d91aa411d", emotion: "happy",  tempo: 0.9, pitch: 1, volume: 100 }, // 2026-07-11 사용자 교체(질문·책 공용). emotion/tempo/pitch는 기존값 유지 — 귀로 재조정 여지
 };
 
 export function isPersona(v: unknown): v is Persona {
