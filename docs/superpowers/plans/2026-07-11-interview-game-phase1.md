@@ -848,7 +848,7 @@ import { ChoiceCards } from "@/components/ChoiceCards";
 import { useSfx } from "@/hooks/useSfx";
 ```
 
-lucide import 줄에 `Volume2, VolumeX` 추가.
+lucide import 줄에 `Bell, BellOff` 추가 (Volume2/VolumeX는 기존 TTS 토글 전용 — 채널별 아이콘 분리).
 
 (b) 컴포넌트 본문, `const questionAudio = useQuestionAudio({…})` 위에 훅 추가:
 
@@ -881,9 +881,10 @@ const sfx = useSfx();
   size="sm"
   onClick={sfx.toggleMuted}
   aria-label={sfx.muted ? "효과음 켜기" : "효과음 끄기"}
-  className="h-9 w-9 p-0 rounded-xl"
+  aria-pressed={!sfx.muted}
+  className={`h-9 w-9 p-0 rounded-xl ${sfx.muted ? "text-muted-foreground" : "text-primary bg-primary/5"}`}
 >
-  {sfx.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+  {sfx.muted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
 </Button>
 ```
 
