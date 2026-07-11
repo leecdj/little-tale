@@ -1,0 +1,37 @@
+/**
+ * 결제 게이트 순수 로직 — Edge 함수(confirm-payment·generate-images)가 공유.
+ * IO 없음 → node --test로 단위 검증 가능(회귀 방지).
+ */
+
+/**
+ * ⚠️ 클라 `src/lib/storyConstants.ts`의 FREE_PREVIEW_PAGES=2와 값 일치해야 함.
+ * 무료로 삽화를 노출하는 본문 페이지 수(표지 = 페이지 이미지 겸용). 이 수 이하 = 무료 퍼널(무검증).
+ */
+export const FREE_PREVIEW_PAGES = 2;
+
+/**
+ * 이 이미지 요청이 서버측 결제 확인을 필요로 하는가.
+ * - cover / 초상은 type!=='page' → 항상 무료(false).
+ * - page 중 무료 미리보기 구간(pageNumber <= freePreviewPages)은 무료(false).
+ * - 그 외 유료 페이지(pageNumber > freePreviewPages)만 게이트(true).
+ * 절대룰 #6(무료/유료 양쪽) — 무료 퍼널은 절대 막지 않는다.
+ */
+export function requiresPaidGate(
+  type: unknown,
+  pageNumber: unknown,
+  freePreviewPages: number = FREE_PREVIEW_PAGES,
+): boolean {
+  if (type !== "page") return false;
+  const n = typeof pageNumber === "number" ? pageNumber : Number(pageNumber);
+  if (!Number.isFinite(n)) return false; // 페이지 번호 불명 = 게이트 판정 불가 → 무료 경로로 취급(초상 등)
+  return n > freePreviewPages;
+}
+
+/**
+ * Toss 실검증을 건너뛰고 mock 승인할지 여부.
+ * TOSS_SECRET_KEY가 없으면(현 단계) mock 승인 — 클라 주장(소유권)만 믿는다.
+ * ⚠️ 진짜 결제 강제는 TOSS_SECRET_KEY 주입 + /v1/payments/confirm 활성화 시 완성된다.
+ */
+export function shouldMockApprove(tossSecretKey: string | undefined | null): boolean {
+  return !tossSecretKey || tossSecretKey.trim().length === 0;
+}

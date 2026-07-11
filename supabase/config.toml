@@ -18,6 +18,10 @@ verify_jwt = false
 [functions.generate-images]
 verify_jwt = false
 
+# 결제 승인 유일 진입점 — 유저 JWT 필수(게이트웨이 차원 강제). 함수 내부에서 소유권도 재검증.
+[functions.confirm-payment]
+verify_jwt = true
+
 [functions.generate-page-image]
 verify_jwt = false
 

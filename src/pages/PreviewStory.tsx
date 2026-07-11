@@ -26,7 +26,7 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { markInProgressPaid, setPaid, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { confirmPayment, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
 import { requestPayment, validatePaymentAccountForm } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
@@ -1297,15 +1297,11 @@ const PreviewStory = () => {
         }
       }
     }
-    // 결제 표시(payment_status=paid). flag OFF 레거시 경로는 dbCompleteStory가 결제보다 먼저 실행돼
-    // row가 이미 status='completed'일 수 있으므로, dbStoryId가 있으면 id 기준(setPaid, 상태 무관)으로
-    // 확정 표시하고, 없을 때만 in-progress 필터 기반 markInProgressPaid로 폴백.
+    // 결제 표시(payment_status=paid) — 서버측 confirm-payment(service role)가 유일 경로.
+    // dbStoryId 있으면 그 row, 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
+    // (클라 직접 UPDATE는 RLS REVOKE로 봉쇄됨.)
     const paidStoryId = sessionStorage.getItem("dbStoryId");
-    if (paidStoryId) {
-      await setPaid(paidStoryId);
-    } else {
-      await markInProgressPaid();
-    }
+    await confirmPayment(paidStoryId ?? undefined);
     // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
     // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
     if (isPreviewAsyncFlowEnabled()) {

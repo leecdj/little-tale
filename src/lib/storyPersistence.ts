@@ -79,8 +79,26 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
 }
 
 /**
+ * 결제 승인 — 서버측 confirm-payment Edge(service role)로 payment_status='paid' 마킹.
+ * 클라이언트는 더 이상 stories.payment_status를 직접 UPDATE하지 않는다(RLS로 봉쇄됨).
+ * storyId 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
+ *
+ * ⚠️ mock 단계: confirm-payment는 소유권만 검증하고 결제 실검증은 Toss 키 주입 시 완성된다.
+ */
+export async function confirmPayment(
+  storyId?: string,
+  toss?: { paymentKey: string; orderId: string; amount: number },
+): Promise<boolean> {
+  const { data, error } = await supabase.functions.invoke('confirm-payment', {
+    body: { storyId: storyId ?? undefined, ...(toss ?? {}) },
+  });
+  if (error) { console.error('confirmPayment failed', error); return false; }
+  return !!(data as { ok?: boolean } | null)?.ok;
+}
+
+/**
+ * @deprecated confirmPayment()로 대체됨(서버측 강제). 직접 UPDATE는 RLS REVOKE로 막혀 있어 실패한다.
  * 현재 익명 프로필의 진행중 동화를 결제완료로 표시 (storyId 없이 Checkout에서 호출).
- * 기존 in-progress row만 update — 없으면 no-op(insert 안 함). Phase 3에서 서버측 강제 추가.
  */
 export async function markInProgressPaid(): Promise<boolean> {
   const pid = profileId();
@@ -94,7 +112,10 @@ export async function markInProgressPaid(): Promise<boolean> {
   return true;
 }
 
-/** 결제 완료 표시 (내구성 — Phase 3에서 서버측 강제 추가). 성공 여부 반환(critical). */
+/**
+ * @deprecated confirmPayment()로 대체됨(서버측 강제). 직접 UPDATE는 RLS REVOKE로 막혀 있어 실패한다.
+ * 결제 완료 표시. 성공 여부 반환(critical).
+ */
 export async function setPaid(storyId: string): Promise<boolean> {
   const { error } = await supabase
     .from('stories')
