@@ -115,7 +115,7 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 
 ### generate-tts
 - **배포 순서(필수):** `supabase db push` → `supabase functions deploy generate-tts` → `TYPECAST_API_KEY` 시크릿 set(question 음성도 Typecast로 통일). *(이 순서·시크릿 의무는 config.toml에 없다 — config엔 `verify_jwt`만 있음.)*
-- **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Typecast) = **V2-A, main 머지됨 · 본 브랜치 배포 대기**.
+- **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Typecast) = **V2-A, 구현 = 본 브랜치 · main 머지·배포 대기**.
 - **후속:** STT(V2) · Phase3D `verify_jwt` + 결제검증 하드닝.
 
 ---
