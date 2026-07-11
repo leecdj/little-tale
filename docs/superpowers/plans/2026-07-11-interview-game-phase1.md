@@ -1454,6 +1454,85 @@ git commit -m "feat(studio): 장면 경계 인터스티셜 — 컨페티 버스�
 
 ---
 
+### Task 6.5: 글리프 컨페티 — `shapeFromPath` (2026-07-12 lane 판정 채택)
+
+**Files:**
+- Modify: `src/lib/gameGlyphs.ts` (path 문자열 단일소스화), `src/components/GameGlyph.tsx` (같은 상수 소비)
+- Create: `src/lib/confettiShapes.ts`
+- Modify: `src/components/SceneInterstitial.tsx` (confetti 호출에 `shapes`)
+- Test: `src/lib/gameGlyphs.test.ts` 확장
+
+**Interfaces:**
+- Produces: `GLYPH_PATHS: { star, heart, piece }` (SVG path d 문자열 — GameGlyph와 컨페티가 공유하는 단일소스), `glyphConfettiShapes(): confetti.Shape[] | undefined` (모듈 레벨 1회 캐시, 미지원 환경 try/catch → undefined = canvas-confetti 기본 shape 폴백)
+
+- [ ] **Step 1: gameGlyphs.ts에 path 단일소스 추가 + 테스트**
+
+`src/lib/gameGlyphs.ts`에 추가 (star/heart/piece의 d 문자열은 GameGlyph.tsx SHAPES의 것을 그대로 이동):
+
+```ts
+/** 컨페티 파티클로도 쓰는 글리프 path 단일소스 — GameGlyph.tsx SHAPES와 공유 */
+export const GLYPH_PATHS = {
+  star: "M12 2.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z",
+  heart:
+    "M12 20.5S3.5 15 3.5 8.9C3.5 5.9 5.9 4 8.2 4c1.6 0 3 .8 3.8 2.1C12.8 4.8 14.2 4 15.8 4c2.3 0 4.7 1.9 4.7 4.9C20.5 15 12 20.5 12 20.5z",
+  piece: "M6 3h12a1.5 1.5 0 0 1 1.5 1.5V21l-7.5-4-7.5 4V4.5A1.5 1.5 0 0 1 6 3z",
+} as const;
+```
+
+`src/components/GameGlyph.tsx`: star/heart/piece의 `<path d="...">`를 `<path d={GLYPH_PATHS.star} ...>` 형태로 교체(import 추가) — 시각 결과 무변경.
+
+`src/lib/gameGlyphs.test.ts`에 테스트 추가:
+
+```ts
+test("GLYPH_PATHS: 컨페티 공유 path — 3종, 유효 SVG path 형태", () => {
+  const keys = Object.keys(GLYPH_PATHS);
+  assert.deepEqual(keys.sort(), ["heart", "piece", "star"]);
+  for (const d of Object.values(GLYPH_PATHS)) {
+    assert.ok(d.startsWith("M") && d.length > 10, "path는 M으로 시작");
+  }
+});
+```
+
+- [ ] **Step 2: confettiShapes.ts**
+
+```ts
+/**
+ * [게임화 1단계] 글리프 컨페티 — 기본 사각 조각 대신 별·하트·이야기조각이 터진다 (lane 판정 2026-07-12)
+ * shapeFromPath는 Path2D 의존 — 미지원(구형 브라우저/테스트 환경) try/catch → undefined = 기본 shape 폴백.
+ * 모듈 레벨 1회 캐시 (호출마다 Path2D 생성 방지).
+ */
+import confetti from "canvas-confetti";
+import { GLYPH_PATHS } from "./gameGlyphs";
+
+let cached: confetti.Shape[] | null | undefined;
+
+export function glyphConfettiShapes(): confetti.Shape[] | undefined {
+  if (cached !== undefined) return cached ?? undefined;
+  try {
+    cached = Object.values(GLYPH_PATHS).map((path) => confetti.shapeFromPath({ path }));
+  } catch {
+    cached = null; // 미지원 → 기본 shape
+  }
+  return cached ?? undefined;
+}
+```
+
+- [ ] **Step 3: SceneInterstitial 호출에 shapes 추가**
+
+confetti 호출 객체에 `shapes: glyphConfettiShapes(),` 한 줄 추가 (import 포함). `colors`·`disableForReducedMotion` 유지. `scalar: 1.4`도 추가 — path 파티클은 기본 크기가 작게 렌더되므로 한 단계 키움.
+
+- [ ] **Step 4: Verify + Commit**
+
+Run: `node --test src/lib/gameGlyphs.test.ts && npm run typecheck && npm run build && npm test`
+Expected: 전부 PASS (confettiShapes는 DOM 의존이라 node 테스트 없음 — typecheck+build 게이트)
+
+```bash
+git add -A
+git commit -m "feat(studio): 글리프 컨페티 — 별·하트·이야기조각 파티클 (shapeFromPath, 기본 shape 폴백)"
+```
+
+---
+
 ### Task 7: 진행 표시 — 이야기 조각 5개 (`StoryFragments`)
 
 **Files:**
