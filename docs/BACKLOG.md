@@ -52,6 +52,11 @@
 
 ## 🟣 이미지 일관성 (진행 중 — `feat/image-char-lock-revival`, 절대룰 #8)
 
+- [ ] **⭐ 실플레이 QA 발견 3건 (2026-07-11, 편집장 육안 — 프로덕션 friendship 1권)** — 이미지 스택 전체 머지·배포 후 첫 라이브 검증에서 발견. 착수 시 **측정 먼저**(하네스 재사용: `scripts/poc_side_char_consistency.ts`·`measure_render_baseline.ts`), 픽스는 별도 브랜치.
+  - **① friendship 친구(helpee) 일관성 실패 — 페이지마다 계속 바뀜.** 3참조 배선(#124/#126)이 라이브에서 효과 없음. 용의선상(검증 순서대로): ⓐ friendship은 이름이 범용("친구")이라 `pages` 힌트 판정인데 실제 등장 페이지와 힌트(`[4,5,15,16,17,18]`) 불일치 → 힌트 밖 페이지는 참조 미첨부 ⓑ helpee 초상 생성 실패가 조용히 null 폴백(`generateHelperPortrait` 실패=현행 폴백 설계) → 전 페이지 텍스트-only ⓒ 참조는 붙는데 격한 포즈 드리프트(PoC 알려진 캐비엇의 확대). `[확인법]` 브라우저 Network에서 generate-images 요청 body에 `helpeeReferenceImage*` 포함 여부 + helper-portrait 생성 요청 성공 여부.
+  - **② 하얀 엣지(테두리 여백)** — 일부 페이지에서 이미지 가장자리 흰 띠. full-bleed 크롭 가드(`imageFullBleedCrop.ts`, PR #115~#116)가 못 잡는 케이스 존재. `[확인법]` 재현 이미지 원본 vs 크롭 후 픽셀 검사(가드의 감지 임계 미달 흰띠인지, 크롭 미적용 경로인지).
+  - **③ 그림 속 말풍선·한국어 글자 오염** — 기존 P2 "이미지 대사스트립(22.5%)"의 라이브 재확인. **편집장 가설: sceneDescription에 따옴표 대사가 남아 들어가 모델이 말풍선/글자를 그림** → 이미지 프롬프트로 가는 장면 텍스트에서 인용 대사를 전부 서술형 문장으로 변환(strip이 아니라 rewrite)하는 방향. `[확인법]` `grep -n "따옴표\|dialogue\|stripDialogue" supabase/functions/_shared/prompts/image.ts` + 오염 페이지의 실제 sceneDescription에 따옴표 존재 대조.
+
 > **진단(2026-07-09): 주인공 일관성 두 구멍.** ① 초상(1024×1792)이 4.5MB 상한(인라인·원격 fetch 양쪽)에 걸려 참조 null → 상시 실패 가능. ② 프론트 글루가 Vision `appearance`를 버려 텍스트 LOCK 사멸. spec `docs/superpowers/specs/2026-07-09-main-character-lock-revival-design.md`.
 - [x] **텍스트 LOCK 관통 (구멍②) 완료** — `generatePortrait`가 appearance 반환 → `visualAnchor.appearance` 병합 → 프리뷰 slim 보존 → 배포된 `buildPageLockSection` 방출. 양경로(프리뷰·본책) 배선·테스트. **(PR `feat/image-char-lock-revival`)**
 - [x] **참조 다운스케일 (구멍①) — 조사 결과 non-issue** — 초상 실측 9장 max 1.24MB(4.5MB 초과 0/9) → https 참조 정상 첨부. 4장면 실생성으로 일관성 유지 확인(풀 참조 + prong-2 LOCK). "크기 초과→참조 드롭" 전제 거짓 → 다운스케일 미구현(revert). 진짜 비효율(엣지가 페이지마다 초상 재fetch+char-by-char base64)은 다운스케일 아닌 캐싱/효율 base64로 별도. 상세: `docs/superpowers/specs/2026-07-09-prong1-reference-downscale-before-upload-design.md`.
