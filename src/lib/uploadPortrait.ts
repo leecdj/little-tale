@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { encodeImageForUpload } from "@/lib/imageEncode";
 
 export type UploadPortraitResult =
   | { ok: true; publicUrl: string }
@@ -6,10 +7,12 @@ export type UploadPortraitResult =
 
 /**
  * Step 2 캐릭터 portrait dataURL을 'character-portraits' 버킷에 업로드.
+ * 업로드 직전 WebP로 재인코딩(quality~0.82, 미지원 브라우저는 PNG 폴백 — imageEncode.ts) —
+ * 원가 절감(BACKLOG 💰 이미지 PNG→WebP). 확장자는 실제 인코딩 결과를 따른다.
  * 자동 retry 3회 (지수 백오프 500ms / 1000ms).
  * upsert=true — 같은 path 재업로드 허용.
  *
- * Path: ${userId}/${characterUuid}/portrait-${variantIdx}.png
+ * Path: ${userId}/${characterUuid}/portrait-${variantIdx}.${ext} (ext = webp 또는 png 폴백)
  * Bucket: 'character-portraits' (public read, RLS: own folder write)
  */
 export async function uploadPortraitToStorage(
@@ -22,13 +25,14 @@ export async function uploadPortraitToStorage(
     return { ok: false, error: "Invalid dataURL format" };
   }
 
-  const blob = await dataUrlToBlob(dataUrl);
-  if (!blob) {
-    return { ok: false, error: "Failed to parse dataURL" };
+  let encoded: Awaited<ReturnType<typeof encodeImageForUpload>>;
+  try {
+    encoded = await encodeImageForUpload(dataUrl);
+  } catch {
+    return { ok: false, error: "Failed to parse/encode dataURL" };
   }
 
-  const path = `${userId}/${characterUuid}/portrait-${variantIdx}.png`;
-  const contentType = blob.type || "image/png";
+  const path = `${userId}/${characterUuid}/portrait-${variantIdx}.${encoded.ext}`;
 
   let lastError = "Unknown";
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -38,8 +42,8 @@ export async function uploadPortraitToStorage(
 
     const { error: uploadError } = await supabase.storage
       .from("character-portraits")
-      .upload(path, blob, {
-        contentType,
+      .upload(path, encoded.blob, {
+        contentType: encoded.contentType,
         upsert: true,
       });
 
@@ -58,13 +62,4 @@ export async function uploadPortraitToStorage(
   }
 
   return { ok: false, error: `Upload failed after 3 retries: ${lastError}` };
-}
-
-async function dataUrlToBlob(dataUrl: string): Promise<Blob | null> {
-  try {
-    const res = await fetch(dataUrl);
-    return await res.blob();
-  } catch {
-    return null;
-  }
 }
