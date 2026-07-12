@@ -1,8 +1,9 @@
 /**
- * [게임화 1단계] 장면 경계 인터스티셜 — 스펙 §3.4
- * 장면 완성 시 풀스크린 1.8초(스펙 1.5~2초), 탭 즉시 스킵.
+ * [게임화 1단계·2단계] 장면 경계 인터스티셜 — 스펙 §3.4
+ * 피날레(sceneIndex 5) 완성 시 풀스크린 2.6초: 조각 5개가 중앙 수렴 → book 글리프 스프링 탄생
+ *   → 컨페티 더블 버스트. 탭 즉시 스킵. 끝나면 아래 깔린 제목 선택 다이얼로그가 드러남.
  * 배경 = --stage-top/bottom 그라데이션 + 장면 이미지(없으면 그라데이션만 — 폴백 성립).
- * 입장 시 컨페티 버스트(토큰 색) + 메시지 카드 스프링 팝. 장식은 글리프 SVG (이모지 금지).
+ * 장식은 글리프 SVG (이모지 금지).
  */
 import { useEffect, useState } from "react";
 import { m } from "motion/react";
@@ -19,31 +20,39 @@ interface SceneInterstitialProps {
   durationMs?: number;
 }
 
+const burstConfetti = () => {
+  try {
+    confetti({
+      particleCount: 90,
+      spread: 75,
+      startVelocity: 38,
+      origin: { y: 0.55 },
+      colors: confettiColors(),
+      shapes: glyphConfettiShapes(),
+      scalar: 1.4,
+      disableForReducedMotion: true,
+    });
+  } catch {
+    /* 파티클은 가산점 */
+  }
+};
+
 export const SceneInterstitial = ({
   theme,
   sceneIndex,
   onDone,
-  durationMs = 1800,
+  durationMs = 2600,
 }: SceneInterstitialProps) => {
   const [bgFailed, setBgFailed] = useState(false);
 
   useEffect(() => {
-    try {
-      confetti({
-        particleCount: 90,
-        spread: 75,
-        startVelocity: 38,
-        origin: { y: 0.55 },
-        colors: confettiColors(),
-        shapes: glyphConfettiShapes(),
-        scalar: 1.4,
-        disableForReducedMotion: true,
-      });
-    } catch {
-      /* 파티클은 가산점 */
-    }
+    burstConfetti();
+    const t2 = setTimeout(burstConfetti, 1200); // 책 탄생 시점 두 번째 버스트
     const t = setTimeout(onDone, durationMs);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(t2);
+    };
     // onDone은 마운트 시점 값으로 고정 — 재무장 방지
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -67,6 +76,28 @@ export const SceneInterstitial = ({
           onError={() => setBgFailed(true)}
         />
       )}
+      {/* 조각→책 탄생 — 조각 5개가 흩어진 위치에서 중앙 수렴 후 book 스프링 탄생 */}
+      <div className="relative h-28 w-28" aria-hidden>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <m.span
+            key={i}
+            initial={{ x: (i - 2) * 44, y: i % 2 === 0 ? -52 : 40, opacity: 0, scale: 0.6 }}
+            animate={{ x: 0, y: 0, opacity: [0, 1, 1, 0], scale: [0.6, 1, 1, 0.5] }}
+            transition={{ duration: 1.1, delay: i * 0.08, ease: "easeInOut" }}
+            className="absolute inset-0 m-auto h-7 w-7"
+          >
+            <GameGlyph name="piece" className="h-full w-full" />
+          </m.span>
+        ))}
+        <m.span
+          initial={{ scale: 0, rotate: -12 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 14, delay: 1.15 }}
+          className="absolute inset-0 m-auto h-24 w-24"
+        >
+          <GameGlyph name="book" className="h-full w-full drop-shadow-lg" />
+        </m.span>
+      </div>
       <m.span
         initial={{ scale: 0.5, y: 30 }}
         animate={{ scale: 1, y: 0 }}
@@ -74,7 +105,7 @@ export const SceneInterstitial = ({
         className="relative flex items-center gap-2.5 rounded-2xl bg-card/90 px-6 py-4 text-xl font-bold text-foreground shadow-lg"
       >
         <GameGlyph name="piece" className="h-7 w-7" />
-        {fragmentMessage(sceneIndex)}
+        {sceneIndex === 5 ? "다섯 조각이 모여 책이 태어나요!" : fragmentMessage(sceneIndex)}
       </m.span>
       <span className="relative text-sm text-foreground/70">탭하면 계속</span>
     </m.button>

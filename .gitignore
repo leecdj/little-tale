@@ -43,3 +43,7 @@ dist-ssr
 supabase/.temp/
 docs/content/book-previews/
 docs/content/poc-side-char/
+
+# Vercel / Deno
+.vercel/
+deno.lock

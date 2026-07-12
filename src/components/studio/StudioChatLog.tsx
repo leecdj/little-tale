@@ -1,0 +1,132 @@
+/**
+ * [게임화 2단계] 채팅 로그 렌더 — StoryStudio Messages 영역 무변경 추출 (선행 리팩터)
+ * Strong/companion-OFF 상시 사용. 무대 모드(sprout+companion)는 StudioStage/StageBubbles가 이 자리를 대체.
+ * ⚠️ 이 파일의 JSX는 추출 시점의 StoryStudio와 byte-동일이 계약 — 스타일 개선 금지.
+ */
+import type { RefObject } from "react";
+import { ChatBubble } from "@/components/ChatBubble";
+import { TypingIndicator } from "@/components/ui/TypingIndicator";
+import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { isCompanionChatEnabled } from "@/lib/companionFlag";
+import type { BuiltInCharacter } from "@/lib/characterModels";
+import type { Character } from "@/lib/bookTypes";
+// 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
+import type { Message } from "@/pages/StoryStudio";
+
+interface StudioChatLogProps {
+  messages: Message[];
+  sayBubbles: string[];
+  revealedBubbleCount: number;
+  character: BuiltInCharacter | null;
+  customCharacter: Character | undefined;
+  isLoading: boolean;
+  messagesEndRef: RefObject<HTMLDivElement>;
+  onPreviewGenerate: (id: string) => void;
+  onPreviewSkip: (id: string) => void;
+  onPreviewContinue: (id: string) => void;
+}
+
+export const StudioChatLog = (props: StudioChatLogProps) => {
+  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter,
+    isLoading, messagesEndRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+  return (
+    <div className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
+      <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
+        {(() => {
+          // D7: 마지막 AI 메시지의 인덱스를 미리 구해둠 (버블 reveal용)
+          const companion = isCompanionChatEnabled();
+          let lastAiIdx = -1;
+          for (let i = messages.length - 1; i >= 0; i--) {
+            if (messages[i].isAI && messages[i].block !== "preview-offer") {
+              lastAiIdx = i;
+              break;
+            }
+          }
+          // companion ON + sayBubbles 있을 때 마지막 AI 메시지를 버블 reveal로 표시
+          const showBubbleRevealForIdx = (idx: number) =>
+            companion && sayBubbles.length > 0 && idx === lastAiIdx;
+
+          const aiAvatarUrl = companion ? character?.imageUrl : undefined;
+          const aiDisplayName = character?.name || "이야기 친구";
+
+          return messages.map((msg, idx) => {
+            if (msg.block === "preview-offer") {
+              const phase = msg.previewPhase ?? "choice";
+              return (
+                <PreviewOfferBubble
+                  key={msg.id ?? `preview-${idx}`}
+                  text={msg.text}
+                  phase={phase}
+                  messageId={msg.id}
+                  previewProgress={msg.previewProgress}
+                  previewProgressLabel={msg.previewProgressLabel}
+                  previewImageUrl={msg.previewImageUrl}
+                  previewStoryText={msg.previewStoryText}
+                  aiName={companion ? (character?.name || "이야기 친구") : "이야기 친구"}
+                  aiImageUrl={aiAvatarUrl}
+                  onGenerate={msg.id ? () => onPreviewGenerate(msg.id!) : undefined}
+                  onSkip={msg.id ? () => onPreviewSkip(msg.id!) : undefined}
+                  onContinue={msg.id && !msg.previewContinued ? () => onPreviewContinue(msg.id!) : undefined}
+                />
+              );
+            }
+
+            // D7: companion ON + sayBubbles + 마지막 AI 메시지 → 버블별 순차 reveal
+            if (msg.isAI && showBubbleRevealForIdx(idx)) {
+              const visibleBubbles = sayBubbles.slice(0, revealedBubbleCount);
+              return (
+                <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
+                  {visibleBubbles.map((bubble, bIdx) => (
+                    <ChatBubble
+                      key={`${msg.id ?? idx}-bubble-${bIdx}`}
+                      message={bubble}
+                      isAI
+                      aiName={aiDisplayName}
+                      aiImageUrl={aiAvatarUrl}
+                    />
+                  ))}
+                  {revealedBubbleCount < sayBubbles.length && (
+                    /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
+                    <TypingIndicator className="py-2" />
+                  )}
+                </div>
+              );
+            }
+
+            // 답변 후: sayBubbles를 메시지에 저장해 3개 버블 히스토리 유지
+            if (msg.isAI && msg.sayBubbles && msg.sayBubbles.length > 0) {
+              return (
+                <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
+                  {msg.sayBubbles.map((bubble, bIdx) => (
+                    <ChatBubble
+                      key={`${msg.id ?? idx}-bubble-${bIdx}`}
+                      message={bubble}
+                      isAI
+                      aiName={aiDisplayName}
+                      aiImageUrl={aiAvatarUrl}
+                    />
+                  ))}
+                </div>
+              );
+            }
+
+            return (
+              <ChatBubble
+                key={msg.id ?? idx}
+                message={msg.text}
+                isAI={msg.isAI}
+                aiName={companion ? aiDisplayName : undefined}
+                aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
+                characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
+                characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
+              />
+            );
+          });
+        })()}
+
+        {isLoading && <TypingIndicator />}
+        <div ref={messagesEndRef} />
+      </div>
+    </div>
+  );
+};

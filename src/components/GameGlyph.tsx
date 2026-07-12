@@ -32,6 +32,13 @@ const SHAPES: Record<GlyphName, (g: string) => ReactNode> = {
   piece: (g) => (
     <path d={GLYPH_PATHS.piece} fill={g} />
   ),
+  book: (g) => (
+    <>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11a1.5 1.5 0 0 1 1.5 1.5V20A1.5 1.5 0 0 0 11 18.5H4z" fill={g} opacity=".72" />
+      <path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13a1.5 1.5 0 0 0-1.5 1.5V20a1.5 1.5 0 0 1 1.5-1.5H20z" fill={g} />
+      <path d="M12 5.5V20" stroke="hsl(var(--card))" strokeWidth="1.2" />
+    </>
+  ),
   compass: (g) => (
     <>
       <circle cx="12" cy="12" r="9" fill="none" stroke={g} strokeWidth="2" />
