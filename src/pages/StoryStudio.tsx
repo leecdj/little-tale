@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { useSfx } from "@/hooks/useSfx";
+import { useBgm } from "@/hooks/useBgm";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { StoryFragments } from "@/components/ui/StoryFragments";
@@ -524,6 +525,15 @@ const StoryStudio = () => {
   // [게임화 2단계] 무대 모드 — sprout+companion 한정 (스펙 §4)
   const isStageMode = isSproutLevel && isCompanionChatEnabled();
   const stageSceneIdx = currentSceneIndex(currentQuestion);
+
+  // [게임화 2단계] 앰비언트 BGM — 무대 모드 한정, 버블 내레이션 중 덕킹 (스펙 §4)
+  useBgm({
+    enabled: isStageMode,
+    theme: storyTheme || "adventure",
+    question: currentQuestion,
+    ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
+    muted: sfx.muted,
+  });
 
   // [게임화 2단계] 장면 넘김 플립 SFX — 장면 인덱스 변화 시 1회 (초기 마운트 제외)
   // 복원(이어하기·결제 복귀) 시 시각 플립 1회는 의도(책 펴기) — SFX만 ref 동기화로 억제
