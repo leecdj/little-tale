@@ -452,6 +452,8 @@ useEffect(() => {
 }, [stageSceneIdx, isStageMode]);
 ```
 
+- 복원 경로(결제 복귀·이어하기)의 setCurrentQuestion 직후 prevSceneRef 동기화 필수 — 하이드레이션 플립 SFX 오발화 방지 (리뷰 발견 2026-07-12)
+
 - [ ] **Step 3: Verify + Commit**
 
 Run: `npm run typecheck && npm test && npm run build`

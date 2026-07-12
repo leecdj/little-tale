@@ -291,7 +291,10 @@ const StoryStudio = () => {
         try {
           const data = JSON.parse(saved);
           if (data.messages) setMessages(data.messages);
-          if (data.currentQuestion) setCurrentQuestion(data.currentQuestion);
+          if (data.currentQuestion) {
+            setCurrentQuestion(data.currentQuestion);
+            prevSceneRef.current = currentSceneIndex(data.currentQuestion); // 복원 하이드레이션 — 플립 오발화 방지
+          }
           if (data.answers) setAnswers(data.answers);
           if (data.storyBible) setStoryBible(data.storyBible);
           setIsLoading(false);
@@ -338,6 +341,8 @@ const StoryStudio = () => {
   const creatingDbRef = useRef(false);
   // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
   const didResumeRef = useRef(false);
+  // [게임화 2단계] 플립 SFX 가드 — 복원 경로(결제 복귀·이어하기)는 setCurrentQuestion 직후 이 ref도 동기화 (하이드레이션 점프 ≠ 장면 전환)
+  const prevSceneRef = useRef(currentSceneIndex(currentQuestion));
 
   // Task 2: 백그라운드 초상 생성용 refs
   const portraitUuidRef = useRef<string>(crypto.randomUUID());
@@ -521,7 +526,7 @@ const StoryStudio = () => {
   const stageSceneIdx = currentSceneIndex(currentQuestion);
 
   // [게임화 2단계] 장면 넘김 플립 SFX — 장면 인덱스 변화 시 1회 (초기 마운트 제외)
-  const prevSceneRef = useRef(stageSceneIdx);
+  // 복원(이어하기·결제 복귀) 시 시각 플립 1회는 의도(책 펴기) — SFX만 ref 동기화로 억제
   useEffect(() => {
     if (!isStageMode) return;
     if (prevSceneRef.current !== stageSceneIdx) {
@@ -1285,7 +1290,10 @@ const StoryStudio = () => {
     if (resume && !didResumeRef.current) {
       didResumeRef.current = true;
       if (resume.messages?.length) setMessages(resume.messages);
-      if (resume.currentQuestion) setCurrentQuestion(resume.currentQuestion);
+      if (resume.currentQuestion) {
+        setCurrentQuestion(resume.currentQuestion);
+        prevSceneRef.current = currentSceneIndex(resume.currentQuestion); // 복원 하이드레이션 — 플립 오발화 방지
+      }
       if (resume.answers?.length) setAnswers(resume.answers);
       if (typeof resume.variationSeed === "number") setVariationSeed(((resume.variationSeed % 4) + 4) % 4);
       // 이어하기 복원: storyBible(selectedImageUrl 포함)을 ref+state에 복원 → 초상 재생성 방지
