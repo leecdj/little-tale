@@ -14,6 +14,11 @@ export function postAnswerPresentation(answeredQuestion: number): "reaction" | "
   return completedSceneIndex(answeredQuestion) === 5 ? "interstitial" : "reaction";
 }
 
+/** 진행 중 장면(1~5) — 무대 배경·플립 키. completedSceneIndex(완성 판정)와 별개. */
+export function currentSceneIndex(question: number): number {
+  return Math.min(5, Math.max(1, Math.ceil(question / 2)));
+}
+
 /** 스펙 §5 파일 규약: /assets/scenes/{theme}-{sceneIndex}.webp */
 export function sceneBgSrc(theme: string, sceneIndex: number): string {
   return `/assets/scenes/${theme || "adventure"}-${sceneIndex}.webp`;
