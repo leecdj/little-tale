@@ -2004,9 +2004,9 @@ const StoryStudio = () => {
       <Dialog open={showSaveLoginDialog} onOpenChange={setShowSaveLoginDialog}>
         <DialogContent className="max-w-md mx-4 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">이 기기에는 저장해뒀어요</DialogTitle>
+            <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
-              로그인하면 다른 기기에서도 이어서 만들 수 있어요. 지금까지 만든 이야기는 안전하게 보관 중이에요.
+              브라우저 기록이 지워지거나 기기를 바꾸면 만든 이야기가 사라질 수 있어요. 로그인하면 계정에 영구 보관되고, 어디서든 이어서 만들 수 있어요.
             </DialogDescription>
           </DialogHeader>
 
@@ -2016,14 +2016,15 @@ const StoryStudio = () => {
               size="lg"
               className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
             >
-              로그인하고 안전하게 저장
+              로그인하고 안전하게 보관하기
             </Button>
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => setShowSaveLoginDialog(false)}
-              className="w-full"
+              className="w-full text-muted-foreground"
             >
-              계속 만들기
+              나중에 할게요
             </Button>
           </DialogFooter>
         </DialogContent>
