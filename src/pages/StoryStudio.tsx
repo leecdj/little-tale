@@ -18,8 +18,7 @@ import {
   ImageIcon,
   Volume2,
   VolumeX,
-  Bell,
-  BellOff,
+  Music,
 } from "lucide-react";
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
 import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
@@ -2050,11 +2049,11 @@ const StoryStudio = () => {
               variant="ghost"
               size="sm"
               onClick={sfx.toggleMuted}
-              aria-label={sfx.muted ? "효과음 켜기" : "효과음 끄기"}
+              aria-label={sfx.muted ? "소리 켜기 (배경음악·효과음)" : "소리 끄기 (배경음악·효과음)"}
               aria-pressed={!sfx.muted}
-              className={`h-9 w-9 p-0 rounded-xl ${sfx.muted ? "text-muted-foreground" : "text-primary bg-primary/5"}`}
+              className={`h-9 w-9 p-0 rounded-xl ${sfx.muted ? "text-muted-foreground opacity-40" : "text-primary bg-primary/5"}`}
             >
-              {sfx.muted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+              <Music className="w-4 h-4" />
             </Button>
             {import.meta.env.DEV && answers.length >= 3 && (
               <Button
