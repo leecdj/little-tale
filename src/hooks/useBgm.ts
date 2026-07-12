@@ -28,11 +28,14 @@ export function useBgm({ enabled, theme, question, ducked, muted }: UseBgmOption
     audio.volume = 0;
     audioRef.current = audio;
 
-    const tryPlay = () => audio.play().catch(() => {
-      // autoplay 거부 — 다음 사용자 제스처에서 1회 재시도
-      const retry = () => { void audio.play().catch(() => {}); };
-      document.addEventListener("pointerdown", retry, { once: true });
-    });
+    // autoplay 거부 — 다음 사용자 제스처에서 1회 재시도 (unmount 후 stale play 방지: disposed 가드)
+    const retry = () => {
+      if (!disposed) void audio.play().catch(() => {});
+    };
+    const tryPlay = () =>
+      audio.play().catch(() => {
+        document.addEventListener("pointerdown", retry, { once: true });
+      });
     void tryPlay();
 
     const fade = window.setInterval(() => {
@@ -45,6 +48,7 @@ export function useBgm({ enabled, theme, question, ducked, muted }: UseBgmOption
     return () => {
       disposed = true;
       window.clearInterval(fade);
+      document.removeEventListener("pointerdown", retry); // once:true 미발화 케이스 방어
       audio.pause();
       audio.src = "";
       audioRef.current = null;
