@@ -13,7 +13,8 @@ export type SfxCue =
 
 export const SFX_VARIANTS: Record<SfxCue, string[]> = {
   "card-appear": ["/sfx/card-appear.mp3"],
-  "card-select": ["/sfx/card-select-1.mp3", "/sfx/card-select-2.mp3", "/sfx/card-select-3.mp3"],
+  // 단일음 고정 — 사용자 확정 2026-07-12(랜덤 변주 폐기). card-select-2/3.mp3는 디스크에 유지(추후 교체용).
+  "card-select": ["/sfx/card-select-1.mp3"],
   "scene-complete": ["/sfx/scene-complete.mp3"],
   "fragment-collect": ["/sfx/fragment-collect.mp3"],
   "page-flip": ["/sfx/page-flip.mp3"],

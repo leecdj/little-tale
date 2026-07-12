@@ -9,8 +9,8 @@ import {
   writeSfxMuted,
 } from "./sfxCore.ts";
 
-test("SFX_VARIANTS: card-select는 3종(스펙 §3.2), 나머지 큐는 1종 이상", () => {
-  assert.equal(SFX_VARIANTS["card-select"].length, 3);
+test("SFX_VARIANTS: card-select는 단일음 고정(사용자 확정 2026-07-12), 나머지 큐도 1종 이상", () => {
+  assert.equal(SFX_VARIANTS["card-select"].length, 1);
   for (const paths of Object.values(SFX_VARIANTS)) {
     assert.ok(paths.length >= 1);
     for (const p of paths) assert.match(p, /^\/sfx\/[a-z0-9-]+\.mp3$/);
@@ -19,7 +19,7 @@ test("SFX_VARIANTS: card-select는 3종(스펙 §3.2), 나머지 큐는 1종 이
 
 test("pickSfxSrc: rand로 변형 선택 — 경계값 안전", () => {
   assert.equal(pickSfxSrc("card-select", () => 0), SFX_VARIANTS["card-select"][0]);
-  assert.equal(pickSfxSrc("card-select", () => 0.999), SFX_VARIANTS["card-select"][2]);
+  assert.equal(pickSfxSrc("card-select", () => 0.999), SFX_VARIANTS["card-select"][0]);
   assert.equal(pickSfxSrc("scene-complete", () => 0.5), SFX_VARIANTS["scene-complete"][0]);
 });
 
