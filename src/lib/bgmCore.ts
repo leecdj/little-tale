@@ -10,19 +10,15 @@ export function bgmSrc(theme?: string): string {
   return `/bgm/${t}.mp3`;
 }
 
-/** q≤8=30% → q9=10% → q10=0 (종반 차분화 — 스펙 §4) */
-export function bgmVolumeForQuestion(q: number): number {
-  if (q >= 10) return 0;
-  if (q === 9) return 0.1;
-  return 0.3;
-}
+/** 상시 일관 볼륨(사용자 확정 2026-07-12 — 진행 페이드 폐기) */
+export const BGM_BASE_VOLUME = 0.3;
 
 /** TTS 내레이션(버블 reveal) 중 추가 감쇠 */
 export const BGM_DUCK_FACTOR = 0.35;
 
-export function targetBgmVolume(q: number, ducked: boolean, muted: boolean): number {
+export function targetBgmVolume(ducked: boolean, muted: boolean): number {
   if (muted) return 0;
-  return bgmVolumeForQuestion(q) * (ducked ? BGM_DUCK_FACTOR : 1);
+  return BGM_BASE_VOLUME * (ducked ? BGM_DUCK_FACTOR : 1);
 }
 
 /** 페이드 한 틱 — target으로 step만큼 이동, 오버슛 없이 수렴 */

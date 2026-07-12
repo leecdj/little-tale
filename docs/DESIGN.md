@@ -178,11 +178,8 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 ### 7.11 GameGlyph **[추가]** (게임 글리프 SVG 세트 — 이모지 대체)
 `src/components/GameGlyph.tsx` + `src/lib/gameGlyphs.ts` — 파티클(star/heart/sparkle/swirl)·진행 조각(piece)·피날레 책(book)·테마 폴백(compass/wand/bond/home/sprout/leaf) 12종. 색은 토큰 그라데이션만(`hsl(var(--sky))` 등 — 새 hex 금지). **게임화 화면에서 이모지는 시각 요소로 사용 금지** — 선택지 display의 선두 이모지는 라벨에서 strip.
 
-### 7.12 StudioStage **[추가]** (장면 무대 — 게임화 2단계)
-`src/components/studio/StudioStage.tsx` — sprout·companion 한정 무대 패널. `--stage-top→bottom` 그라데이션 + `/assets/scenes/{theme}-{i}.webp` opacity 0.18(없으면 그라데이션만). 주인공 초상 숨쉬기 idle(`m` 3.2s 루프 — reducedMotion 자동). 장면 전환 = 패널 내 rotateY 스프링 턴 + `page-flip` SFX. 풀스크린 금지.
-
-### 7.13 StageBubbles **[추가]** (diegetic 말풍선 — 게임화 2단계)
-`src/components/studio/StageBubbles.tsx` — 현재 턴만(히스토리 없음): say[] reveal → SpeechBubble(`rounded-[20px_20px_20px_6px] bg-card border shadow-md`) 스프링 등장. preview-offer(Q4 티저)는 무대 모드에서도 렌더(결제 경로). Strong/OFF = StudioChatLog(기존 채팅 로그) 유지.
+### 7.12 StageBackdrop **[교체]** (채팅방 테마 배경 — 게임화 2단계 피벗)
+`src/components/studio/StageBackdrop.tsx` — sprout·companion 한정 풀스크린 배경 레이어(`/assets/scenes/{theme}-{i}.webp` opacity 0.16, 장면 전환 크로스페이드 0.9s + `page-flip` SFX, 없으면 기존 그라데이션). 채팅 UI는 StudioChatLog 그대로 — 분할 무대는 2026-07-12 사용자 판정으로 기각.
 
 ---
 
@@ -209,7 +206,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 선택지 = 그림 카드 2열(§7.5 ChoiceCards) — 자유 입력 없음(D2). 이모지 시각 요소 금지(§7.11).
 - 선택 직후 마스코트 리액션(§7.10) + SFX(피치 변주)·햅틱, 장면 완성(2문항)마다 인터스티셜(§7.9, 컨페티).
 - 진행 = 이야기 조각 5개(§7.8, sprout·companion). 헤더에 효과음 음소거 토글(부모용).
-- 무대 모드(sprout·companion): 좌/상단 장면 무대(§7.12) + 현재 턴 말풍선(§7.13) + 앰비언트 BGM(테마 6루프, q8→9→10 페이드, 버블 낭독 중 덕킹, 음소거 연동). Strong/OFF = 기존 채팅 로그(StudioChatLog).
+- 무대 모드(sprout·companion): 채팅 UI 유지 + 풀스크린 테마 배경(§7.12) + 앰비언트 BGM(테마 6루프, 상시 일관 볼륨, 낭독 중 덕킹, 음소거 연동). Strong/OFF = 배경·BGM 없음.
 
 ### 8.3 플립북 읽기 — PreviewStory
 - **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.

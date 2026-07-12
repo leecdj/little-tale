@@ -1,6 +1,6 @@
 /**
  * [게임화 2단계] 채팅 로그 렌더 — StoryStudio Messages 영역 무변경 추출 (선행 리팩터)
- * Strong/companion-OFF 상시 사용. 무대 모드(sprout+companion)는 StudioStage/StageBubbles가 이 자리를 대체.
+ * 모든 모드 상시 사용. 무대 모드(sprout+companion)는 채팅 UI 그대로 + 풀스크린 테마 배경(StageBackdrop) — 2026-07-12 피벗.
  * ⚠️ 이 파일의 JSX는 추출 시점의 StoryStudio와 byte-동일이 계약 — 스타일 개선 금지.
  */
 import type { RefObject } from "react";
