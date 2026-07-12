@@ -2006,7 +2006,7 @@ const StoryStudio = () => {
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
-              브라우저 기록이 지워지거나 기기를 바꾸면 만든 이야기가 사라질 수 있어요. 로그인하면 계정에 영구 보관되고, 어디서든 이어서 만들 수 있어요.
+              기록이 지워지면 이야기가 사라질 수 있어요. 로그인하면 영구 보관돼요.
             </DialogDescription>
           </DialogHeader>
 
