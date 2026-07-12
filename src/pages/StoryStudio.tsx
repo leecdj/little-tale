@@ -8,8 +8,7 @@ import { ProgressStars } from "@/components/ui/ProgressStars";
 import { StoryFragments } from "@/components/ui/StoryFragments";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
-import { StudioStage } from "@/components/studio/StudioStage";
-import { StageBubbles } from "@/components/studio/StageBubbles";
+import { StageBackdrop } from "@/components/studio/StageBackdrop";
 import {
   ArrowLeft,
   Save,
@@ -1999,7 +1998,9 @@ const StoryStudio = () => {
         </DialogContent>
       </Dialog>
 
-      <div className={`h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
+      <div className={`relative h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
+      {/* [게임화 2단계-피벗] 채팅방 풀스크린 테마 배경 — 채팅 UI는 그대로, 방의 벽지만 장면 이미지로 */}
+      {isStageMode && <StageBackdrop theme={storyTheme || "adventure"} sceneIndex={stageSceneIdx} />}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
@@ -2082,57 +2083,25 @@ const StoryStudio = () => {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden relative">
         <div className="flex-1 flex flex-col">
-          {/* Messages — [게임화 2단계] sprout+companion은 무대 모드, 그 외(Strong/OFF)는 StudioChatLog 그대로 */}
-          {isStageMode ? (
-            <div className="flex-1 flex flex-col sm:flex-row overflow-hidden gap-2 p-2 sm:p-3">
-              <div className="h-[38%] sm:h-auto sm:w-[44%] shrink-0">
-                <StudioStage
-                  theme={storyTheme || "adventure"}
-                  sceneIndex={stageSceneIdx}
-                  portraitUrl={character?.imageUrl || undefined}
-                  characterName={character?.name}
-                />
-              </div>
-              <div className="flex-1 min-h-0">
-                <StageBubbles
-                  messages={messages}
-                  sayBubbles={sayBubbles}
-                  revealedBubbleCount={revealedBubbleCount}
-                  isLoading={isLoading}
-                  aiName={character?.name || "이야기 친구"}
-                  aiImageUrl={character?.imageUrl}
-                  onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
-                  onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
-                  onPreviewContinue={(id) => {
-                    unlockAudioOnGesture();
-                    // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
-                    void flushPendingQ4AfterPreview().then((ok) => {
-                      if (ok) patchMessageById(id, { previewContinued: true });
-                    });
-                  }}
-                />
-              </div>
-            </div>
-          ) : (
-            <StudioChatLog
-              messages={messages}
-              sayBubbles={sayBubbles}
-              revealedBubbleCount={revealedBubbleCount}
-              character={character}
-              customCharacter={customCharacter}
-              isLoading={isLoading}
-              messagesEndRef={messagesEndRef}
-              onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
-              onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
-              onPreviewContinue={(id) => {
-                unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
-                // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
-                void flushPendingQ4AfterPreview().then((ok) => {
-                  if (ok) patchMessageById(id, { previewContinued: true });
-                });
-              }}
-            />
-          )}
+          {/* Messages — [게임화 2단계-피벗] 모든 모드 StudioChatLog. 무대 모드는 채팅 UI 유지 + 풀스크린 테마 배경(StageBackdrop) */}
+          <StudioChatLog
+            messages={messages}
+            sayBubbles={sayBubbles}
+            revealedBubbleCount={revealedBubbleCount}
+            character={character}
+            customCharacter={customCharacter}
+            isLoading={isLoading}
+            messagesEndRef={messagesEndRef}
+            onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
+            onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
+            onPreviewContinue={(id) => {
+              unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
+              // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
+              void flushPendingQ4AfterPreview().then((ok) => {
+                if (ok) patchMessageById(id, { previewContinued: true });
+              });
+            }}
+          />
 
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
