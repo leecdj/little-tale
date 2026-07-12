@@ -32,11 +32,12 @@ export function hashTextForCache(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** 질문 음성 캐시 경로 — story-tts/q6/{textHash}.mp3.
+/** 질문 음성 캐시 경로 — story-tts/q7/{textHash}.mp3.
  * 글로벌(스토리 무관): Sprout 저작 결정론 텍스트는 유저 간 동일 → 교차 유저 캐시 공유.
  * 버전 접두사 = 음성 정체성: 목소리(actorId/emotion 등)를 바꾸면 반드시 범프해야
  * 구 목소리 mp3가 캐시로 섞여 나오지 않는다.
- * q-(Google) → q2(Typecast 구 child) → q3(07-11 1차 교체) → q4(2차 교체) → q5(감정매핑) → q6(07-11 버블 문장분할+tempo 0.9 재확정). */
+ * q-(Google) → q2(Typecast 구 child) → q3(1차 교체) → q4(2차 교체) → q5(감정매핑) → q6(버블 문장분할+tempo 0.9)
+ * → q7(2026-07-13 4차 교체+tempo 1.0, 5개 후보 A/B 청음 확정 — ⚠️ 씨딩 보류, 아직 최적 아님 판단). */
 export function questionCacheKey(textHash: string): string {
-  return `q6/${textHash}.mp3`;
+  return `q7/${textHash}.mp3`;
 }

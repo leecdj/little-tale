@@ -34,6 +34,6 @@ test("hashTextForCache: 다른 입력=다른 해시 + 8자 16진", () => {
   assert.match(a, /^[0-9a-f]{8}$/);
 });
 
-test("questionCacheKey: 글로벌 q6/{hash}.mp3 (스토리 무관 — 유저 간 공유, 음성 교체 시 버전 범프)", () => {
-  assert.equal(questionCacheKey("deadbeef"), "q6/deadbeef.mp3");
+test("questionCacheKey: 글로벌 q7/{hash}.mp3 (스토리 무관 — 유저 간 공유, 음성 교체 시 버전 범프)", () => {
+  assert.equal(questionCacheKey("deadbeef"), "q7/deadbeef.mp3");
 });
