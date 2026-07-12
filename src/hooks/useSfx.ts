@@ -21,7 +21,8 @@ export function useSfx() {
     try {
       const audio = new Audio(pickSfxSrc(cue));
       audio.volume = 0.55;
-      audio.playbackRate = pickPlaybackRate();
+      // card-select는 단일음 고정(사용자 확정 2026-07-12) — 피치 변주 없이 매번 동일하게 재생.
+      audio.playbackRate = cue === "card-select" ? 1 : pickPlaybackRate();
       void audio.play().catch(() => {});
     } catch {
       /* 소리는 가산점 — 실패해도 시각 리액션만으로 경험 성립 */
