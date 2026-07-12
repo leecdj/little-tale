@@ -2190,6 +2190,9 @@ const StoryStudio = () => {
                               sfx.play("scene-complete");
                             } else {
                               setReaction(pickReaction());
+                              if (completedSceneIndex(currentQuestion) !== null) {
+                                window.setTimeout(() => sfx.play("fragment-collect"), 200); // 중간 장면 완성 — 풀스크린 없이 수집음만
+                              }
                             }
                           }
                           handleSendMessage(option.value, {

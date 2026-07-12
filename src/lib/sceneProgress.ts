@@ -9,9 +9,9 @@ export function completedSceneIndex(answeredQuestion: number): number | null {
   return answeredQuestion / 2;
 }
 
-/** 장면 완성 시 리액션 대신 인터스티셜 — 연출 중첩(리액션+인터스티셜 3초) 방지 */
+/** 풀스크린 인터스티셜은 피날레(5번째 장면)만 — 중간 장면은 리액션+수집음 (실플레이 피드백 2026-07-12) */
 export function postAnswerPresentation(answeredQuestion: number): "reaction" | "interstitial" {
-  return completedSceneIndex(answeredQuestion) !== null ? "interstitial" : "reaction";
+  return completedSceneIndex(answeredQuestion) === 5 ? "interstitial" : "reaction";
 }
 
 /** 스펙 §5 파일 규약: /assets/scenes/{theme}-{sceneIndex}.webp */
