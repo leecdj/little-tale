@@ -26,9 +26,9 @@
 | 배치 파일 | 원본 (팩 / 파일) | 길이 |
 |---|---|---|
 | `card-appear.mp3` | Interface Sounds / `open_001.ogg` | 0.15s |
-| `card-select-1.mp3` | Interface Sounds / `click_001.ogg` | 0.10s |
-| `card-select-2.mp3` | Interface Sounds / `confirmation_001.ogg` | 0.29s |
-| `card-select-3.mp3` | Interface Sounds / `select_003.ogg` | 0.38s |
+| `card-select-1.mp3` | Interface Sounds / `drop_001.ogg` | 0.11s |
+| `card-select-2.mp3` | Interface Sounds / `drop_002.ogg` | 0.19s |
+| `card-select-3.mp3` | Interface Sounds / `drop_004.ogg` | 0.29s |
 | `scene-complete.mp3` | Music Jingles / `jingles_STEEL04.ogg` | 0.91s |
 | `fragment-collect.mp3` | Music Jingles / `jingles_PIZZI00.ogg` | 0.49s |
 | `page-flip.mp3` | Interface Sounds / `scroll_001.ogg` | 1.00s |
