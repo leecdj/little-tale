@@ -28,7 +28,7 @@ ffmpeg -y -ss <offset> -i <src> -t 25 \
 ```
 
 - **루프 이음새**: 시작/끝 0.3초 페이드로 클릭·DC 경계 제거(`audio.loop=true` 반복 재생 대비).
-- **볼륨 정규화**: `loudnorm I=-23 LUFS`로 6트랙 일관화(한 트랙만 크게 들리는 것 방지). 측정 mean_volume 범위 -23.6 ~ -27.6 dB.
+- **볼륨 정규화**: `loudnorm I=-16 (2026-07-12 재조정 — I=-23은 볼륨 30% 곱 후 비가청 수준이라 상향) LUFS`로 6트랙 일관화(한 트랙만 크게 들리는 것 방지). 측정 mean_volume 범위 -23.6 ~ -27.6 dB.
 - **포맷**: mono 96kbps MP3. 각 ≈ 300KB(≤400KB), 총 ≈ 1.8MB(≤2MB).
 - **추출 오프셋(초)**: adventure=90, nature=90, magic=24, friendship=40, family=50, growth=40.
 
