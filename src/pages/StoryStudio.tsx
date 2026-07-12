@@ -1,14 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { useSfx } from "@/hooks/useSfx";
-import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { StoryFragments } from "@/components/ui/StoryFragments";
-import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { SelectableTile } from "@/components/ui/SelectableTile";
+import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import {
   ArrowLeft,
   Save,
@@ -57,7 +55,7 @@ import { Label } from "@/components/ui/label";
 
 type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
 
-interface Message {
+export interface Message {
   id?: string;
   text: string;
   isAI: boolean;
@@ -2049,115 +2047,23 @@ const StoryStudio = () => {
       <div className="flex-1 flex overflow-hidden relative">
         <div className="flex-1 flex flex-col">
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
-            <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
-              {(() => {
-                // D7: 마지막 AI 메시지의 인덱스를 미리 구해둠 (버블 reveal용)
-                const companion = isCompanionChatEnabled();
-                let lastAiIdx = -1;
-                for (let i = messages.length - 1; i >= 0; i--) {
-                  if (messages[i].isAI && messages[i].block !== "preview-offer") {
-                    lastAiIdx = i;
-                    break;
-                  }
-                }
-                // companion ON + sayBubbles 있을 때 마지막 AI 메시지를 버블 reveal로 표시
-                const showBubbleRevealForIdx = (idx: number) =>
-                  companion && sayBubbles.length > 0 && idx === lastAiIdx;
-
-                const aiAvatarUrl = companion ? character?.imageUrl : undefined;
-                const aiDisplayName = character?.name || "이야기 친구";
-
-                return messages.map((msg, idx) => {
-                  if (msg.block === "preview-offer") {
-                    const phase = msg.previewPhase ?? "choice";
-                    return (
-                      <PreviewOfferBubble
-                        key={msg.id ?? `preview-${idx}`}
-                        text={msg.text}
-                        phase={phase}
-                        messageId={msg.id}
-                        previewProgress={msg.previewProgress}
-                        previewProgressLabel={msg.previewProgressLabel}
-                        previewImageUrl={msg.previewImageUrl}
-                        previewStoryText={msg.previewStoryText}
-                        aiName={companion ? (character?.name || "이야기 친구") : "이야기 친구"}
-                        aiImageUrl={aiAvatarUrl}
-                        onGenerate={msg.id ? () => void handlePreviewOfferGenerate(msg.id!) : undefined}
-                        onSkip={msg.id ? () => handlePreviewOfferSkip(msg.id!) : undefined}
-                        onContinue={
-                          msg.id && !msg.previewContinued
-                            ? () => {
-                                unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
-                                const continuedId = msg.id!;
-                                // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
-                                void flushPendingQ4AfterPreview().then((ok) => {
-                                  if (ok) patchMessageById(continuedId, { previewContinued: true });
-                                });
-                              }
-                            : undefined
-                        }
-                      />
-                    );
-                  }
-
-                  // D7: companion ON + sayBubbles + 마지막 AI 메시지 → 버블별 순차 reveal
-                  if (msg.isAI && showBubbleRevealForIdx(idx)) {
-                    const visibleBubbles = sayBubbles.slice(0, revealedBubbleCount);
-                    return (
-                      <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
-                        {visibleBubbles.map((bubble, bIdx) => (
-                          <ChatBubble
-                            key={`${msg.id ?? idx}-bubble-${bIdx}`}
-                            message={bubble}
-                            isAI
-                            aiName={aiDisplayName}
-                            aiImageUrl={aiAvatarUrl}
-                          />
-                        ))}
-                        {revealedBubbleCount < sayBubbles.length && (
-                          /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
-                          <TypingIndicator className="py-2" />
-                        )}
-                      </div>
-                    );
-                  }
-
-                  // 답변 후: sayBubbles를 메시지에 저장해 3개 버블 히스토리 유지
-                  if (msg.isAI && msg.sayBubbles && msg.sayBubbles.length > 0) {
-                    return (
-                      <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
-                        {msg.sayBubbles.map((bubble, bIdx) => (
-                          <ChatBubble
-                            key={`${msg.id ?? idx}-bubble-${bIdx}`}
-                            message={bubble}
-                            isAI
-                            aiName={aiDisplayName}
-                            aiImageUrl={aiAvatarUrl}
-                          />
-                        ))}
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <ChatBubble
-                      key={msg.id ?? idx}
-                      message={msg.text}
-                      isAI={msg.isAI}
-                      aiName={companion ? aiDisplayName : undefined}
-                      aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
-                      characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
-                      characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
-                    />
-                  );
-                });
-              })()}
-              
-              {isLoading && <TypingIndicator />}
-              <div ref={messagesEndRef} />
-            </div>
-          </div>
+          <StudioChatLog
+            messages={messages}
+            sayBubbles={sayBubbles}
+            revealedBubbleCount={revealedBubbleCount}
+            character={character}
+            customCharacter={customCharacter}
+            isLoading={isLoading}
+            messagesEndRef={messagesEndRef}
+            onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
+            onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
+            onPreviewContinue={(id) => {
+              unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
+              void flushPendingQ4AfterPreview().then((ok) => {
+                if (ok) patchMessageById(id, { previewContinued: true });
+              });
+            }}
+          />
 
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
