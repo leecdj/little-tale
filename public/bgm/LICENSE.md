@@ -4,7 +4,7 @@
 
 > **2026-07-12 2차 큐레이션 — 밝은 인스트루멘털로 전면 교체.** 1차 잔잔한 앰비언트·필드 레코딩(새·물·패드) 6종을 사용자 판정("다 별로 — 아이들이 좋아할 밝은 음악이어야")에 따라 폐기하고, 밝고 경쾌한 **무가사 인스트루멘털**(칩튠·오르골·벨·플럭)로 전면 교체. 스펙 §4 가드레일 개정판(commit b7df15a: "밝고 경쾌한 무가사 인스트루멘털, 가사·보컬만 금지") 준수. 6종 모두 가사·보컬 없음.
 >
-> **2026-07-12 사용자 확정 후속 조정 (2건)**: ① **nature는 물소리 유지** — 2차 밝은 인스트루멘털 대신 1차 큐레이션의 시냇물 필드 레코딩(`park_ambience_river.wav`)으로 복원. 2차 전면 교체의 **예외**로 확정. ② **friendship은 대안 풀로 스왑** — 본선 We Are Prophet 대신 대안 풀의 Bouncy Hamster Dancing으로 교체.
+> **2026-07-12 사용자 확정 후속 조정 (2건)**: ① **nature=새소리** — 2차 밝은 인스트루멘털 대신 1차 큐레이션의 새소리 필드 레코딩(`park_ambience_birds.wav`, 1차에서는 adventure 슬롯)으로 교체. 2차 전면 교체의 **예외**로 확정. ② **friendship은 대안 풀로 스왑** — 본선 We Are Prophet 대신 대안 풀의 Bouncy Hamster Dancing으로 교체.
 
 경로 계약: `bgmCore.ts` `BGM_THEMES` → `/bgm/{theme}.mp3`. 파일명 정확 일치 필수.
 
@@ -17,9 +17,9 @@
 | `friendship.mp3` | Bouncy Hamster Dancing (Menu Music) — `friendship-alt.mp3` | cynicmusic | https://opengameart.org/content/bouncy-hamster-dancing-menu-music | 페이지 라이선스 배지 "CC0" | "ridiculously infectious" 통통 튀는 명랑 → 친구와 신나게 노는 friendship (사용자 확정: 대안 풀 스왑) |
 | `family.mp3` | Happy Lullaby (song17) — `song17.mp3` | cynicmusic (The Cynic Project) | https://opengameart.org/content/happy-lullaby-song17 | 페이지 배지 "CC0 (Public Domain)" | 벨·아르페지오, 밝고 포근 → 따뜻 family |
 | `growth.mp3` | Flowerbed Fields [Loop] — `flowerbed_fields.ogg` | Zane Little Music | https://opengameart.org/content/flowerbed-fields-loop | 페이지 라이선스 배지 "CC0" | 밝고 귀여운 상승감 칩튠 → 밝은 상승감 growth |
-| `nature.mp3` | Park ambiences — `park_ambience_river.wav` (낮은 단차 위로 흐르는 시냇물·새·개구리) | Thimras | https://opengameart.org/content/park-ambiences | 페이지 라이선스 배지 "CC0 (public domain zero 1.0)" | 시냇물 필드 레코딩 → 물소리 nature (사용자 확정: nature는 물소리 유지 — 2차 큐레이션 예외) |
+| `nature.mp3` | Park ambiences — `park_ambience_birds.wav` (비 오기 전 새소리·나무) | Thimras | https://opengameart.org/content/park-ambiences | 페이지 라이선스 배지 "CC0 (public domain zero 1.0)" | 새소리(짹짹) 필드 레코딩 → nature (사용자 확정 2026-07-12: nature=새소리 — 2차 큐레이션 예외) |
 
-원곡 6종 모두 서로 다른 트랙(작곡가 cynicmusic 2건 중복 — family·friendship — 스펙 "같은 작곡가는 허용" 범위). 가사·보컬 없음. `nature.mp3`(Park ambiences)는 Thimras 단일 CC0 — 사용자 확정 후속 조정으로 1차 큐레이션 트랙을 복원한 것(2026-07-12). 나머지 5종도 단일 CC0.
+원곡 6종 모두 서로 다른 트랙(작곡가 cynicmusic 2건 중복 — family·friendship — 스펙 "같은 작곡가는 허용" 범위). 가사·보컬 없음. `nature.mp3`(Park ambiences 새소리)는 Thimras 단일 CC0 — 사용자 확정 후속 조정으로 1차 큐레이션 트랙(당시 adventure 슬롯)을 nature로 가져온 것(2026-07-12). 나머지 5종도 단일 CC0.
 
 ## 가공 방법 (전 트랙 공통)
 
@@ -35,7 +35,7 @@ ffmpeg -y -ss <offset> -i <src> -t 30 \
 - **볼륨 정규화**: `loudnorm I=-16 LUFS`로 6트랙 일관화. 측정 Integrated Loudness 범위 -16.4 ~ -17.8 LUFS(ebur128). 칩튠(adventure·friendship)은 크레스트 팩터가 낮아 샘플 피크가 0 dBFS에 근접하나, 앱 재생이 `BGM_BASE_VOLUME=0.3`(+낭독 덕킹)로 크게 감쇠하므로 출력 클리핑 없음.
 - **포맷**: mono 96kbps MP3. 각 ≈ 360KB(≤450KB), 총 ≈ 2.1MB(≤2.5MB).
 - **추출 오프셋(초)**: adventure=8, family=4, growth=12, magic=8. (전 트랙 t=30)
-- **예외 — `nature.mp3`**: 위 2차 규격이 아니라 **1차 큐레이션 가공본을 그대로 복원**(offset=90, t=25, loudnorm I=-16 — commit `d6fa9e8`). mean_volume 실측 -17.6dB.
+- **예외 — `nature.mp3`**: 위 2차 규격이 아니라 **1차 큐레이션 가공본(당시 adventure 슬롯 새소리 트랙)을 그대로 가져옴**(offset=90, t=25, loudnorm I=-16 — commit `d6fa9e8`). mean_volume 실측 -15.9dB.
 - **예외 — `friendship.mp3`**: 2차 본선(We Are Prophet) 대신 **대안 풀 가공본을 그대로 승격**(세션 scratchpad `bgm-alt/friendship-alt.mp3`, 동일 30초·mono 96k·loudnorm 규격). mean_volume 실측 -15.4dB.
 
 ## 원본 소스 파일 (재현용, 리포에는 미포함)
@@ -44,7 +44,7 @@ ffmpeg -y -ss <offset> -i <src> -t 30 \
 - `song17.mp3` — https://opengameart.org/sites/default/files/song17.mp3
 - `flowerbed_fields.ogg` — https://opengameart.org/sites/default/files/flowerbed_fields.ogg
 - `4_music_box_tracks_ogg.zip` (→ `musicbox4_happy_polka.ogg`) — https://opengameart.org/content/4-music-box-tracks
-- `park_ambience_river.wav` — https://opengameart.org/sites/default/files/ (nature 복원 소스, 1차 큐레이션)
+- `park_ambience_birds.wav` — https://opengameart.org/content/park-ambiences (nature 소스, 1차 큐레이션)
 - Bouncy Hamster Dancing (Menu Music) — https://opengameart.org/content/bouncy-hamster-dancing-menu-music (friendship 대안 풀 소스, 가공본은 세션 scratchpad `bgm-alt/friendship-alt.mp3`)
 
 ## 검수 유의 (미완 항목)
