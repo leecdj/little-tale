@@ -26,6 +26,7 @@ import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
 import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
+import { fallbackSpeechText } from "@/lib/ttsFallbackGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
@@ -505,12 +506,18 @@ const StoryStudio = () => {
 
   const lastSpokenRef = useRef<string>("");
   useEffect(() => {
-    // companion ON + sayBubbles 있으면 버블 시퀀서가 TTS 담당 → 기존 질문 TTS 스킵
-    if (!readAloud) return;
-    if (isCompanionChatEnabled() && sayBubbles.length > 0) return;
+    // 순수 게이트가 발화 판정을 담당(ttsFallbackGate). 핵심 불변식: 버블 시퀀서가 낭독한
+    // (sayBubbles 보유) 메시지는 폴백이 재발화하지 않는다 — 티저 삽입으로 sayBubbles가
+    // 비워져 가드가 해제돼도 이전 질문이 다시 낭독되지 않도록.
     const last = getLastStoryQuestionMessage(messages);
-    const text = last?.text?.trim();
-    if (!text || text === lastSpokenRef.current) return;
+    const text = fallbackSpeechText({
+      readAloud,
+      companionOn: isCompanionChatEnabled(),
+      sayBubblesActive: sayBubbles.length > 0,
+      lastMessage: last,
+      lastSpoken: lastSpokenRef.current,
+    });
+    if (!text) return;
     lastSpokenRef.current = text;
     void questionAudio.playQuestion(text, /* auto */ true);
     // playQuestion is stable via useCallback; readAloud (===enabled) is already a dep — omitting questionAudio avoids re-fire
