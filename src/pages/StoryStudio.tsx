@@ -34,6 +34,7 @@ import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
@@ -266,7 +267,8 @@ async function resolveBranchChoices(
 const StoryStudio = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+  const { isLoggedIn } = useAuth();
+
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const characterId = searchParams.get('character');
@@ -326,6 +328,7 @@ const StoryStudio = () => {
   /** [장면 대본] optionId?: 선택된 카드가 팔레트 id를 가졌으면(branchHintOptions.id) 보존 — 서버 deriveGameStateV2가 소비. */
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint"; optionId?: string }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
+  const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(false);
   const [storySummary, setStorySummary] = useState('');
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
   const [selectedTitle, setSelectedTitle] = useState('');
@@ -2051,6 +2054,36 @@ const StoryStudio = () => {
         </DialogContent>
       </Dialog>
 
+      {/* 익명 유저 저장 시 로그인 유도 — 진행분은 이미 자동저장돼 있어 로그인 후 이어짐 */}
+      <Dialog open={showSaveLoginDialog} onOpenChange={setShowSaveLoginDialog}>
+        <DialogContent className="max-w-md mx-4 rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
+            <DialogDescription className="text-sm mt-2 leading-relaxed">
+              기록이 지워지면 이야기가 사라질 수 있어요. 로그인하면 영구 보관돼요.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button
+              onClick={() => navigate("/login")}
+              size="lg"
+              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+            >
+              로그인하고 안전하게 보관하기
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowSaveLoginDialog(false)}
+              className="w-full text-muted-foreground"
+            >
+              나중에 할게요
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <div className={`relative h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
       {/* [게임화 2단계-피벗] 채팅방 풀스크린 테마 배경 — 채팅 UI는 그대로, 방의 벽지만 장면 이미지로 */}
       {isStageMode && <StageBackdrop theme={storyTheme || "adventure"} sceneIndex={stageSceneIdx} />}
@@ -2124,7 +2157,15 @@ const StoryStudio = () => {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => { saveProgress(); void saveProgressToDb(); }}
+              onClick={() => {
+                saveProgress();
+                void saveProgressToDb();
+                if (isLoggedIn) {
+                  toast({ title: "저장했어요", description: "책장의 '만들던 이야기'에서 언제든 이어져요" });
+                } else {
+                  setShowSaveLoginDialog(true);
+                }
+              }}
               className="h-9 w-9 p-0 rounded-xl"
             >
               <Save className="w-4 h-4" />
