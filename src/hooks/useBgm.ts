@@ -1,7 +1,7 @@
 /**
  * [게임화 2단계] 앰비언트 BGM — 스펙 §4 가드레일 4개 구현체
  * ①앰비언트 전용(에셋 큐레이션이 담보) ②TTS 훅 무수정 — ducked는 파생 상태로 주입
- * ③페이드(bgmVolumeForQuestion)+부모 음소거 연동 ④테마 6루프. BGM 없이도 경험 성립(전 실패 무해).
+ * ③상시 일관 볼륨+음소거 연동 ④테마 6루프. BGM 없이도 경험 성립(전 실패 무해).
  */
 import { useEffect, useRef } from "react";
 import { bgmSrc, targetBgmVolume, stepToward } from "@/lib/bgmCore";
@@ -9,16 +9,15 @@ import { bgmSrc, targetBgmVolume, stepToward } from "@/lib/bgmCore";
 interface UseBgmOptions {
   enabled: boolean; // 무대 모드에서만
   theme?: string;
-  question: number;
   ducked: boolean;
   muted: boolean;
 }
 
-export function useBgm({ enabled, theme, question, ducked, muted }: UseBgmOptions): void {
+export function useBgm({ enabled, theme, ducked, muted }: UseBgmOptions): void {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const targetRef = useRef(0);
 
-  targetRef.current = enabled ? targetBgmVolume(question, ducked, muted) : 0;
+  targetRef.current = enabled ? targetBgmVolume(ducked, muted) : 0;
 
   useEffect(() => {
     if (!enabled) return;

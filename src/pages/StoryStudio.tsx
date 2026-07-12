@@ -529,7 +529,6 @@ const StoryStudio = () => {
   useBgm({
     enabled: isStageMode,
     theme: storyTheme || "adventure",
-    question: currentQuestion,
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
   });

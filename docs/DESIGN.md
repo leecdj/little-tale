@@ -206,7 +206,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 선택지 = 그림 카드 2열(§7.5 ChoiceCards) — 자유 입력 없음(D2). 이모지 시각 요소 금지(§7.11).
 - 선택 직후 마스코트 리액션(§7.10) + SFX(피치 변주)·햅틱, 장면 완성(2문항)마다 인터스티셜(§7.9, 컨페티).
 - 진행 = 이야기 조각 5개(§7.8, sprout·companion). 헤더에 효과음 음소거 토글(부모용).
-- 무대 모드(sprout·companion): 채팅 UI 유지 + 풀스크린 테마 배경(§7.12) + 앰비언트 BGM(테마 6루프, q8→9→10 페이드, 낭독 중 덕킹, 음소거 연동). Strong/OFF = 배경·BGM 없음.
+- 무대 모드(sprout·companion): 채팅 UI 유지 + 풀스크린 테마 배경(§7.12) + 앰비언트 BGM(테마 6루프, 상시 일관 볼륨, 낭독 중 덕킹, 음소거 연동). Strong/OFF = 배경·BGM 없음.
 
 ### 8.3 플립북 읽기 — PreviewStory
 - **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.
