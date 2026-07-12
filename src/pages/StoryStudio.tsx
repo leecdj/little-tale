@@ -27,6 +27,7 @@ import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { fallbackSpeechText } from "@/lib/ttsFallbackGate";
+import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
@@ -470,12 +471,37 @@ const StoryStudio = () => {
     enabled: readAloud,
   });
 
+  // [버그②] 마무리 멘트 낭독 완료 전 제목 팝업 방지 — 낭독·요약 이중 게이트.
+  // companion: 마무리 멘트를 버블 경로로 승격 → 시퀀서 onAllDone이 낭독 완료를 알린다.
+  // OFF: 낭독은 questionAudio 폴백이라 시퀀서 신호가 없음 → 낭독 게이트를 미리 열어 기존
+  //   (요약 완료 즉시 팝업) 동작을 그대로 보존.
+  const finaleNarrationDoneRef = useRef(false);
+  const finaleSummaryDoneRef = useRef(false);
+  const finalePendingRef = useRef(false); // q10 finale 플로우에서만 활성
+  const maybeOpenTitleDialog = () => {
+    if (
+      shouldOpenTitleDialog({
+        pending: finalePendingRef.current,
+        narrationDone: finaleNarrationDoneRef.current,
+        summaryDone: finaleSummaryDoneRef.current,
+      })
+    ) {
+      finalePendingRef.current = false;
+      setShowTitleSelection(true);
+    }
+  };
+
   // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
   const bubbleSequencer = useBubbleSequencer({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
     enabled: readAloud,
     onAllDone: () => {
       setChoicesReady(true);
+      // finale 플로우일 때만: 마무리 멘트 낭독 완료 신호 (다른 버블 완료는 스코프 밖).
+      if (finalePendingRef.current) {
+        finaleNarrationDoneRef.current = true;
+        maybeOpenTitleDialog();
+      }
     },
     onReveal: (count) => {
       setRevealedBubbleCount(count);
@@ -1408,15 +1434,33 @@ const StoryStudio = () => {
           : character
           ? `${character.name}와 함께한 모험이 따뜻하게 마무리됐어. 이제 우리 이야기를 예쁜 동화책으로 정리해볼게.`
           : "우리의 모험이 따뜻하게 마무리됐어. 이제 이야기를 예쁜 동화책으로 정리해볼게.";
-        
+
+        // [버그②] 제목 팝업을 마무리 멘트 낭독 완료 후로 — 낭독·요약 이중 게이트 활성화.
+        const finaleBubbleMode = isCompanionChatEnabled();
+        finalePendingRef.current = true;
+        finaleSummaryDoneRef.current = false;
+        // companion: 시퀀서 onAllDone이 낭독 완료를 알림. OFF: 시퀀서 신호가 없으므로 낭독
+        //   게이트를 미리 열어 기존(요약 완료 즉시 팝업) 동작 보존.
+        finaleNarrationDoneRef.current = !finaleBubbleMode;
+
         setMessages((prev) => [
           ...prev,
           {
             text: finalWrapUpText,
             isAI: true,
+            // companion: 버블 경로로 승격 → 시퀀서가 유일 낭독자(폴백 게이트가 중복 발화 차단).
+            ...(finaleBubbleMode ? { sayBubbles: [finalWrapUpText] } : {}),
           },
         ]);
-        
+        if (finaleBubbleMode) {
+          setSayBubbles([finalWrapUpText]);
+          // 안전망: 낭독 신호가 어떤 이유로든 안 오면 20s 후 낭독 완료로 간주(멱등 — cleanup 불필요).
+          window.setTimeout(() => {
+            finaleNarrationDoneRef.current = true;
+            maybeOpenTitleDialog();
+          }, 20000);
+        }
+
         toast({
           title: `${totalQuestions}개 질문 완료!`,
           description: isCompanionChatEnabled()
@@ -1478,7 +1522,9 @@ const StoryStudio = () => {
             console.log('=== Story Consistency Checks ===', summaryData.consistencyChecks);
           }
           
-          setShowTitleSelection(true);
+          // [버그②] 요약 완료 신호 — 낭독도 완료됐을 때만 maybeOpenTitleDialog가 팝업을 연다.
+          finaleSummaryDoneRef.current = true;
+          maybeOpenTitleDialog();
           // companion: pendingAnswers preserves the `source` field (needed for companion API payload).
           // OFF (non-companion): use allAnswers (buildStoryQuestionPairsForApi result) — byte-identical to pre-Task-6.
           setAnswers(isCompanionChatEnabled() ? pendingAnswers : allAnswers);
@@ -1489,7 +1535,9 @@ const StoryStudio = () => {
             description: "제목을 직접 입력해주세요.",
             variant: "destructive",
           });
-          setShowTitleSelection(true);
+          // [버그②] 요약 실패 폴백도 동일 게이트를 통과 — 낭독 완료 후 팝업.
+          finaleSummaryDoneRef.current = true;
+          maybeOpenTitleDialog();
         } finally {
           setIsLoading(false);
         }
