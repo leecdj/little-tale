@@ -2086,7 +2086,7 @@ const StoryStudio = () => {
 
       <div className={`relative h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
       {/* [게임화 2단계-피벗] 채팅방 풀스크린 테마 배경 — 채팅 UI는 그대로, 방의 벽지만 장면 이미지로 */}
-      {isStageMode && <StageBackdrop theme={storyTheme || "adventure"} sceneIndex={stageSceneIdx} />}
+      {isStageMode && <StageBackdrop theme={storyTheme || "adventure"} />}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
