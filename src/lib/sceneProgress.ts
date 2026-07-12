@@ -19,9 +19,9 @@ export function currentSceneIndex(question: number): number {
   return Math.min(5, Math.max(1, Math.ceil(question / 2)));
 }
 
-/** 스펙 §5 파일 규약: /assets/scenes/{theme}-{sceneIndex}.webp */
-export function sceneBgSrc(theme: string, sceneIndex: number): string {
-  return `/assets/scenes/${theme || "adventure"}-${sceneIndex}.webp`;
+/** 테마 단위 배경 벽지: /assets/scenes/{theme}.webp (테마당 1장 — 씬별 진화 폐기, 2026-07-13 사용자 확정) */
+export function sceneBgSrc(theme: string): string {
+  return `/assets/scenes/${theme || "adventure"}.webp`;
 }
 
 const ORDINALS = ["첫", "두", "세", "네", "다섯"] as const;

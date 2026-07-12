@@ -34,9 +34,10 @@ test("postAnswerPresentation: 풀스크린은 피날레(q10)만 — 중간 장�
   assert.equal(postAnswerPresentation(3), "reaction");
 });
 
-test("sceneBgSrc: 스펙 §5 파일 규약 {theme}-{sceneIndex}.webp", () => {
-  assert.equal(sceneBgSrc("adventure", 3), "/assets/scenes/adventure-3.webp");
-  assert.equal(sceneBgSrc("", 1), "/assets/scenes/adventure-1.webp"); // 테마 누락 방어
+test("sceneBgSrc: 테마 단위 파일 규약 {theme}.webp", () => {
+  assert.equal(sceneBgSrc("adventure"), "/assets/scenes/adventure.webp");
+  assert.equal(sceneBgSrc("nature"), "/assets/scenes/nature.webp");
+  assert.equal(sceneBgSrc(""), "/assets/scenes/adventure.webp"); // 테마 누락 방어
 });
 
 test("fragmentMessage: 한국어 서수", () => {

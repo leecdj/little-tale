@@ -70,7 +70,7 @@ export const SceneInterstitial = ({
     >
       {!bgFailed && (
         <img
-          src={sceneBgSrc(theme, sceneIndex)}
+          src={sceneBgSrc(theme)}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
           onError={() => setBgFailed(true)}
