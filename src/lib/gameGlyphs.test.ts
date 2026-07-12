@@ -2,6 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GLYPH_NAMES, GLYPH_GRADIENTS, GLYPH_PATHS, themeGlyphName } from "./gameGlyphs.ts";
 
+test("GLYPH_NAMES: book 포함 12종 (피날레 책 탄생 글리프)", () => {
+  assert.equal(GLYPH_NAMES.length, 12);
+  assert.ok(GLYPH_NAMES.includes("book"), "book 글리프 누락");
+  assert.ok(GLYPH_GRADIENTS.book, "book 그라데이션 누락");
+});
+
 test("GLYPH_GRADIENTS: 전 글리프 등재 + 허용 토큰만 (새 hex 금지)", () => {
   const allowed = new Set(["--sky", "--lilac", "--peach", "--mint", "--primary"]);
   for (const name of GLYPH_NAMES) {

@@ -6,10 +6,11 @@
 export type GlyphName =
   | "star" | "heart" | "sparkle" | "swirl" // 리액션 파티클
   | "piece" // 이야기 조각 (진행 표시)
+  | "book" // 완성된 책 (피날레 탄생 연출)
   | "compass" | "wand" | "bond" | "home" | "sprout" | "leaf"; // 테마 폴백 아이콘
 
 export const GLYPH_NAMES: GlyphName[] = [
-  "star", "heart", "sparkle", "swirl", "piece",
+  "star", "heart", "sparkle", "swirl", "piece", "book",
   "compass", "wand", "bond", "home", "sprout", "leaf",
 ];
 
@@ -28,6 +29,7 @@ export const GLYPH_GRADIENTS: Record<GlyphName, [string, string]> = {
   sparkle: ["--sky", "--lilac"],
   swirl: ["--lilac", "--sky"],
   piece: ["--primary", "--peach"],
+  book: ["--primary", "--peach"],
   compass: ["--sky", "--lilac"],
   wand: ["--lilac", "--sky"],
   bond: ["--peach", "--primary"],
