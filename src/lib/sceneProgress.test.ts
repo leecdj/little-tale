@@ -17,8 +17,10 @@ test("completedSceneIndex: 짝수 질문(2턴=장면 완성)만 1~5", () => {
   assert.equal(completedSceneIndex(12), null); // 10문항 밖 방어
 });
 
-test("postAnswerPresentation: 장면 완성=인터스티셜, 그 외=리액션", () => {
-  assert.equal(postAnswerPresentation(2), "interstitial");
+test("postAnswerPresentation: 풀스크린은 피날레(q10)만 — 중간 장면 완성·홀수 전부 리액션", () => {
+  assert.equal(postAnswerPresentation(10), "interstitial");
+  assert.equal(postAnswerPresentation(2), "reaction");
+  assert.equal(postAnswerPresentation(4), "reaction");
   assert.equal(postAnswerPresentation(3), "reaction");
 });
 
