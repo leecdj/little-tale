@@ -2227,10 +2227,8 @@ const StoryStudio = () => {
                               setInterstitialScene(completedSceneIndex(currentQuestion));
                               sfx.play("scene-complete");
                             } else {
+                              // 중간 장면 완성은 시각(리액션+헤더 조각)만 — 수집음 제거 (사용자 확정 2026-07-12)
                               setReaction(pickReaction());
-                              if (completedSceneIndex(currentQuestion) !== null) {
-                                window.setTimeout(() => sfx.play("fragment-collect"), 200); // 중간 장면 완성 — 풀스크린 없이 수집음만
-                              }
                             }
                           }
                           handleSendMessage(option.value, {
@@ -2305,7 +2303,6 @@ const StoryStudio = () => {
           theme={storyTheme || "adventure"}
           sceneIndex={interstitialScene}
           onDone={() => {
-            sfx.play("fragment-collect");
             setInterstitialScene(null);
           }}
         />
