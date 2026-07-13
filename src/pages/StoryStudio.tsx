@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { useSfx } from "@/hooks/useSfx";
 import { useBgm } from "@/hooks/useBgm";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { StoryFragments } from "@/components/ui/StoryFragments";
@@ -555,6 +556,7 @@ const StoryStudio = () => {
 
   // [게임화 2단계] 무대 모드 — sprout+companion 한정 (스펙 §4)
   const isStageMode = isSproutLevel && isCompanionChatEnabled();
+  const isMobile = useIsMobile();
 
   // [게임화 2단계] 앰비언트 BGM — 무대 모드 한정, 버블 내레이션 중 덕킹 (스펙 §4)
   useBgm({
@@ -562,6 +564,7 @@ const StoryStudio = () => {
     theme: storyTheme || "adventure",
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
+    isMobile,
   });
 
   const stripChoiceLines = (text: string): string =>

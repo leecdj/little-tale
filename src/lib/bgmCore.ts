@@ -12,13 +12,16 @@ export function bgmSrc(theme?: string): string {
 
 /** 상시 일관 볼륨(사용자 확정 2026-07-12 — 진행 페이드 폐기) */
 export const BGM_BASE_VOLUME = 0.3;
+/** 모바일 스피커가 더 크게 들린다는 사용자 확정(2026-07-14) — 어림값, 실기기로 조정 가능 */
+export const BGM_BASE_VOLUME_MOBILE = 0.18;
 
 /** TTS 내레이션(버블 reveal) 중 추가 감쇠 */
 export const BGM_DUCK_FACTOR = 0.35;
 
-export function targetBgmVolume(ducked: boolean, muted: boolean): number {
+export function targetBgmVolume(ducked: boolean, muted: boolean, isMobile = false): number {
   if (muted) return 0;
-  return BGM_BASE_VOLUME * (ducked ? BGM_DUCK_FACTOR : 1);
+  const base = isMobile ? BGM_BASE_VOLUME_MOBILE : BGM_BASE_VOLUME;
+  return base * (ducked ? BGM_DUCK_FACTOR : 1);
 }
 
 /** 페이드 한 틱 — target으로 step만큼 이동, 오버슛 없이 수렴 */
