@@ -233,17 +233,40 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
   // 인덱스 = page-1. sub()로 {주인공}·이름 치환은 방출 시 일괄 적용.
   const rawProse: Array<string | null> = new Array(rawBeats.length).fill(null);
+  // [선택 반영 2026-07-13] 아이가 고른 카드의 행동을 책 본문에 주입. bookFrag(저작) > result 존댓말변환 > value.
+  //   턴(0-based): Q1 출발=0 · Q2 접근=1 · Q5 걸림돌=4 · Q6 전진=5 · Q8 축하=7.
+  const actOf = (turn: number, kind: RegExp, fallback: string): string => {
+    const a = input.allAnswers[turn];
+    // [가드 2026-07-13] 턴 위치만 믿지 않는다 — 부분 answers·재개로 답이 밀리면 엉뚱한 풀의 카드가
+    //   슬롯에 박힌다(테스트가 goal 카드를 Q1 자리에서 잡아냄). id가 기대한 풀이 아니면 폴백.
+    const id = a?.optionId ?? "";
+    if (!kind.test(id)) return fallback;
+    const opt = optionById(id) as AuthoredOption | undefined;
+    if (opt?.bookFrag) return opt.bookFrag;
+    // [폴백 안전화 2026-07-13] 챗 result는 다음 턴을 끄는 훅("어? 그런데 어디서 소리가 들려")을 달고 있다.
+    //   그대로 책에 넣으면 챗이즘이 샌다(파일럿에서 실측) → 훅 문장을 떨어내고 남은 절만 쓴다.
+    const raw = bookVoiceResult(opt?.result);
+    const kept = raw.split(/(?<=[!?.…])\s*/).filter((x) => !/^어[?!]|무슨 소리|소리가 들려|소리가 나/.test(x));
+    return (kept.join(" ").trim() || fallback).replace(/\.$/, "");
+  };
+  const fillChoiceSlots = (s: string): string => s
+    .replaceAll("%PLAY_ACT%", actOf(0, /\.play\.\d$/, "신나게 놀았어요"))
+    .replaceAll("%APPROACH_ACT%", actOf(1, /\.explore\./, "살금살금 다가가 보았어요"))
+    .replaceAll("%OBSTACLE_ACT%", actOf(4, /\.obstacle\.[ab]$/, "씩씩하게 지나갔어요"))
+    .replaceAll("%MID_ACT%", actOf(5, /\.mid\d\.[ab]$/, "차근차근 나아갔어요"))
+    .replaceAll("%CELEBRATE_ACT%", actOf(7, /\.celebrate\.\d$/, "폴짝폴짝 뛰며 기뻐했어요"));
+
   // p1(도입)·p2(놀이) 저작 — (theme, background)별 테이블. 미저작이면 null 유지(→ 소비자 LLM 폴백).
   const introP = introProseFor(theme, state.background);
   const playP = playProseFor(theme, state.background);
   if (introP) rawProse[0] = introP;
-  if (playP) rawProse[1] = playP;
+  if (playP) rawProse[1] = fillChoiceSlots(playP);
   // p3-20(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
   //   %ITEM2_을%는 %ITEM2%보다 먼저 치환(부분일치 방지). 미저작 (seed,branch)=null → 해당 범위 폴백.
   // [골든템플릿 v2] v2 프로즈는 1위기 맵으로 재저작됨(%SOL1_ACT% 단일). %ITEM2%/%SOL2_ACT%는 sol2=sol1이라 미사용이어도 무해.
   const body = bookBodyProseFor(theme, seed, bi);
   if (body) {
-    const fillSlots = (s: string): string => s
+    const fillSlots = (s: string): string => fillChoiceSlots(s)
       .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
       .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
       .replaceAll("%ITEM1_을%", josa(sol1.item, "을/를"))
