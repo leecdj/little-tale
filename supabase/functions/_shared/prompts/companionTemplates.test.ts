@@ -63,10 +63,10 @@ test("authored Q7 — 단일 큰 위기(v2, 동료활약) + 위기 질문", asyn
 });
 
 test("authored 레거시(optionId 없음) — 비문 없는 -니까 변환", async () => {
-  // [골든템플릿 v2] magic s0는 v2 이관(Q6 에코 오버라이드) → -니까 변환은 옛 템플릿 테마(family)로 검증.
+  // [골든템플릿 v2] magic·family s0는 v2 이관(Q6 에코 오버라이드) → -니까 변환은 옛 템플릿 테마(nature)로 검증.
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
-  const base = { theme: "family", seed: 0, childName: "민준", heroName: "별이" };
-  const t = renderAuthoredTurn({ ...base, q: 6, state: { lastChoice: "동생이랑 함께 가기" } });
+  const base = { theme: "nature", seed: 0, childName: "민준", heroName: "별이" };
+  const t = renderAuthoredTurn({ ...base, q: 6, state: { lastChoice: "친구랑 함께 가기" } });
   assert.match(t.say[0], /함께 가니까/);
   assert.doesNotMatch(t.say[0], /가기 하니까/);
 });
