@@ -17,6 +17,7 @@ import {
   challengeSetV2For,
   optionById,
   goalIndexFromId,
+  rotatedPairV2,
 } from "./companionPalette.ts";
 import type { ChallengeSet } from "./companionPalette.ts";
 
@@ -164,8 +165,11 @@ test("JOKE_HINT: 6테마 모두 존재 + 옵션 4개 non-empty", () => {
 
 test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=목표당 2개), solutions 2개", () => {
   for (const [theme, p] of Object.entries(PALETTES_V2)) {
-    // growth는 Option B(ADR-0007)로 배경-전용 목표쌍 8개(2/배경) + 위기 16개. 나머지 테마는 4목표·회전.
-    assert.equal(p.goals.length, theme === "growth" ? 8 : 4, theme);
+    // growth는 Option B(ADR-0007)로 배경-전용 목표쌍 8개(2/배경) + 위기 16개.
+    // [골든템플릿 v2 2026-07-13] adventure도 워크북이 시드별 전용 목표를 쓴다(s2 연·s3 수정방/반짝돌)
+    //   → GOAL_PAIR_INDEX로 시드↔목표쌍을 명시. 목표 수 계약을 "4 이상"으로 완화(회전 전제 폐기).
+    const EXPECT: Record<string, number> = { growth: 8, adventure: 7 };
+    assert.equal(p.goals.length, EXPECT[theme] ?? 4, theme);
     assert.equal(p.helpers.length, 4, theme);
     // [골든템플릿 v2] 새 템플릿은 per-(seed,path) 위기(crisisSingle)를 추가하므로 4의 배수 계약 완화 — 최소 4개만 강제.
     assert.ok(p.challengeSets.length >= 4, theme);
@@ -199,9 +203,14 @@ test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이�
   }
 });
 test("V2 접근자: 시드 로테이션·위기 페어링·id 조회", () => {
+  // [골든템플릿 v2] adventure는 GOAL_PAIR_INDEX로 시드별 목표쌍을 명시(회전 아님) — s3 = 수정방·반짝돌.
   const [a, b] = goalPairForSeed("adventure", 3);
-  assert.equal(a.id, "adventure.goal.3");
-  assert.equal(b.id, "adventure.goal.0"); // wrap
+  assert.equal(a.id, "adventure.goal.5");
+  assert.equal(b.id, "adventure.goal.6");
+  // 회전(폴백) 계약은 아직 index가 없는 테마로 검증
+  const [m0, m1] = goalPairForSeed("magic", 3);
+  assert.equal(m0.id, "magic.goal.3");
+  assert.equal(m1.id, "magic.goal.0"); // wrap
   assert.equal(challengeSetV2For("adventure", 1, 1), paletteV2For("adventure").challengeSets[2]);
   assert.equal(optionById("adventure.goal.0")?.label, paletteV2For("adventure").goals[0].label);
   assert.equal(goalIndexFromId("magic.goal.2"), 2);
@@ -376,5 +385,30 @@ test("풀 간 명사 배타성 — goal·helper 핵심 명사 비중복 (저작 
     const g = nouns(p.goals);
     const collisions = [...nouns(p.helpers)].filter((x) => g.has(x));
     assert.deepEqual(collisions, [], `${theme}: goal↔helper 명사 충돌 ${collisions}`);
+  }
+});
+
+// [선택 반영 2026-07-13] 책 슬롯에 들어가는 카드는 bookFrag(존댓말 행동절)를 반드시 가진다.
+//   없으면 챗 result가 폴백으로 들어가 "어? 그런데 어디서 소리가 들려" 같은 챗 훅이 책에 샌다(파일럿 실측).
+test("v2 시드 — 책 슬롯 카드(출발·접근·걸림돌·전진·축하)는 bookFrag 저작 필수", () => {
+  for (const theme of Object.keys(PALETTES_V2)) {
+    const p = PALETTES_V2[theme as keyof typeof PALETTES_V2] as any;
+    for (const seed of [0, 1, 2, 3]) {
+      const ep = p.episodes?.[seed];
+      if (!ep?.obstaclePlay) continue;          // v2 시드만 대상
+      const slotted = [
+        ...rotatedPairV2(p.playActions, seed),
+        ...(ep.approaches ?? []),
+        ...ep.obstaclePlay.options,
+        ...(ep.mids ?? []).flatMap((m: any) => m.options),
+        ...rotatedPairV2(p.celebrateActions, seed),
+      ];
+      for (const o of slotted) {
+        // 파일럿(adventure s0)부터 적용 — 나머지 테마는 슬롯 저작 라운드에서 채운다.
+        if (theme !== "adventure" || seed !== 0) continue;
+        assert.ok(typeof o.bookFrag === "string" && o.bookFrag.length >= 4, `${o.id} bookFrag 누락`);
+        assert.ok(/(요|죠|답니다)[.!?"']*$/.test(o.bookFrag), `${o.id} bookFrag 존댓말 아님: ${o.bookFrag}`);
+      }
+    }
   }
 });
