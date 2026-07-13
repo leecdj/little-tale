@@ -138,8 +138,24 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 5:
     case 7: {
+      // [골든템플릿 v2] obstaclePlay 존재 = 새 템플릿. Q5=걸림돌·놀이(도구 없음), Q7=단일 큰 위기(동료활약).
+      if (ep?.obstaclePlay && q === 5) {
+        say.push(ep.obstaclePlay.bubble);
+        questionBubble = ep.obstaclePlay.question;
+        pair = [toChoice(ep.obstaclePlay.options[0]), toChoice(ep.obstaclePlay.options[1])];
+        break;
+      }
+      if (ep?.obstaclePlay && q === 7) {
+        // 위기 = 분기별 단일 세트(crisisSingle). 그 2솔루션 = 동료A/B 활약. 도입은 세트 자체가 소유.
+        const set = paletteV2For(theme).challengeSets[ep.crisisSingle?.[bi] ?? 0]
+          ?? challengeSetV2For(theme, gi, 1);
+        say.push(crisisIntroFor(set) ?? transitionFor(theme, "S4"));
+        questionBubble = set.crisisQuestion;
+        pair = [toChoice(set.solutions[0]), toChoice(set.solutions[1])];
+        break;
+      }
+      // [옛 2위기] Q5=위기1 / Q7=위기2 — 에피소드 crisisPick 우선, 없으면 목표 인덱스 페어링.
       const which = q === 5 ? 0 : 1;
-      // [스토리 우선] 위기도 이야기가 고른다 — 에피소드 crisisPick 우선, 없으면 목표 인덱스 페어링.
       const set = ep
         ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][which]] ?? challengeSetV2For(theme, gi, which)
         : challengeSetV2For(theme, gi, which);

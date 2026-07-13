@@ -6,14 +6,15 @@
 `companionPalette.ts`(챗) + `companionBook.ts`/`companionBookProse.ts`(결정론 20p 책)에 반영한다.
 매 턴 선택(목표·동료·해결=착지)이 20p 책까지 결정론으로 전파되게 한다.
 
-**성공기준 (측정 가능):**
-1. adventure 8경로(4시드×2목표) 챗이 워크북 골든템플릿(Q1~Q10)대로 렌더된다 — `renderAuthoredTurn` 출력 = 워크북 셀.
-2. adventure 완주 시 20p 책이 **1위기 구조**(놀이→복선→위기→착지→절정→회수)로 조립되고, 목표 A/B·동료 A/B·해결(착지) A/B가 책에 반영된다.
-3. `npm run typecheck` 클린 + `companion*.test.ts` 통과.
-4. adventure 양 경로(A/B) 렌더 육안 검증 — 목표 일관성(고른 목표를 끝까지) + 회수(반대목표 되갚음).
-5. 나머지 5테마는 **동일 구조 재사용**, 콘텐츠만 이관(구조 재작업 0).
+**성공기준 (측정 가능) — 전체 DoD:**
+1. **구조 일치** — adventure 8경로(4시드×2목표) 챗이 워크북 골든템플릿(Q1~Q10)대로 렌더. `renderAuthoredTurn` 출력 = 워크북 셀.
+2. **선택 전파** — adventure 완주 20p 책이 **1위기 구조**(놀이→복선→위기→착지→절정→회수)로 조립, 목표 A/B·동료 A/B·해결(착지) A/B가 책에 반영.
+3. **끊김 없음(연결성)** — 어떤 카드를 골라도 다음 버블이 그 선택을 받고 공용 보틀넥에서 합류(branch-and-bottleneck). 책은 페이지 간 인과(CAUSAL)·감정/긴장 곡선 연속. **고른 목표를 끝까지** + 회수(반대목표 되갚음).
+4. **20p 프로즈 퀄리티** — adventure 프로즈가 **사전 정의 루브릭 통과**: `docs/content/voice-bible.md` 시트 검수 체크리스트(13항) + `companionBookProse.ts` R1~R7(편집장 확정) + `companion-authoring-playbook.md` 5대 안티패턴 0건 + 대원칙 **상황가시성**.
+5. **게이트** — `npm run typecheck` 클린 + `companion*.test.ts` 통과 + adventure 양경로 렌더 육안.
+6. **확장성** — 나머지 5테마 동일 구조 재사용(구조 재작업 0), 콘텐츠만 이관.
 
-**비목표(deferred):** 콘텐츠 문구 완성도·연결성 폴리싱(xlsx 편집 라운드), `apply_workbook.ts` 자동 스크립트.
+**비목표(deferred):** 5테마 프로즈 재저작(adventure로 파이프라인·퀄리티 증명 후), `apply_workbook.ts` 자동 스크립트.
 
 ## 배경 — 왜 구조 변경인가 (증거)
 
@@ -128,15 +129,37 @@ p20 작별+훅(Q10)           ep.bookEnding[bi] / farewellSignal
 ID_MAP 시트(id→역할·시드·범위·라벨·메아리)가 라우팅 키. 반영은 테마 단위. adventure는 신중 수동(스크립트 보조 가능),
 검증 후 5테마 반복. `apply_workbook.ts` 자동화는 deferred.
 
-## 구현 순서 (adventure 레퍼런스)
+## 구현 순서 (adventure 레퍼런스) — 스텝별 목표·성공기준
 
-1. `SeedEpisode` v3 타입 델타 + `obstaclePlay` 추가 (타입만, 컴파일 유지).
-2. `renderAuthoredTurn` 새 switch (Q5 놀이·Q7 단일위기·Q8 착지).
-3. adventure `PALETTES_V2` 콘텐츠 이관(워크북 8경로) — goals/helpers/obstaclePlay/challengeSets/episodes.
-4. `companionBook.ts` 20p 페이지맵 + 슬롯 재배선(1위기).
-5. `companionBookProse.ts` adventure 8배열 새 맵 정렬(초기엔 beat 폴백 허용, 프로즈는 폴리싱 라운드).
-6. 검증: typecheck + companion 테스트 + adventure 양경로 렌더 육안(`gen_companion_sheet.ts`/`gen_companion_book_sheet.ts`).
-7. OK → magic/family/friendship/growth/nature 콘텐츠 이관(구조 재사용).
+각 스텝은 착수 전 목표·성공기준을 못박고, 성공기준 대비로만 완료 처리한다(증거 없이 "완료" 금지).
+
+**Step 1 — `SeedEpisode` v3 타입 델타** ✅ 완료(`613c273`)
+- 목표: 새 필드(`obstaclePlay`·`crisisSingle`)를 옵셔널로 추가, 6테마 하위호환.
+- 성공기준: 타입만 추가·기존 필드 무변경 · `companion*.test.ts` 통과(60/60) · 5테마 무손상.
+
+**Step 2 — `renderAuthoredTurn` 새 switch** ✅ 완료
+- 목표: `ep.obstaclePlay` 존재 시 새 템플릿 분기(Q5 놀이·Q7 단일위기), 없으면 옛 경로.
+- 성공기준: Q5·Q7만 변경 · 옛 5테마 렌더 불변 · companion 테스트 통과(25/25).
+
+**Step 3 — adventure `PALETTES_V2` 콘텐츠 이관 (s0 샘플 먼저)**
+- 목표: 워크북 adventure 8경로 → palette(goals/helpers/obstaclePlay/challengeSets/episodes). **s0 1경로 먼저 렌더 확인 후 7경로 일괄.**
+- 성공기준: `renderAuthoredTurn(adventure, s0, Q1~Q10)` 출력 = 워크북 셀 문안 일치(구조 일치) · 에코(E/M)가 직전 카드 선택을 받음(끊김 없음) · voice-bible 체크리스트 위반 0.
+
+**Step 4 — `companionBook.ts` 20p 페이지맵 + 슬롯 재배선(1위기)**
+- 목표: 페이지맵을 v2 1위기(놀이→복선→위기→착지→절정→회수)로, 슬롯(`%SOL_ACT%`=착지, 회수)을 `pickedResult`/`solutionIds`로 채움.
+- 성공기준: adventure 완주 20p가 beat로 조립·에러 0 · 목표/동료/착지 A/B가 페이지에 반영 · `companionBook.test.ts` 통과(계약 갱신 포함).
+
+**Step 5 — `companionBookProse.ts` adventure 8배열 새 맵 저작 (퀄리티 게이트)**
+- 목표: adventure 8배열을 v2 20p 맵으로 **저작**, 완전 결정론 + 사전 정의 퀄리티.
+- 성공기준(DoD §4): voice-bible 13항 + R1~R7 + 5안티패턴 0 + 상황가시성 · 페이지 간 인과 연속(끊김 없음) · 렌더 육안 편집장(사용자) 승인.
+
+**Step 6 — 검증**
+- 목표: adventure 양경로(A/B) 챗+책 end-to-end.
+- 성공기준: typecheck 클린 · 전체 test pass · `gen_companion_sheet.ts`/`gen_companion_book_sheet.ts` 시트 육안 = DoD §1~4 충족.
+
+**Step 7 — 5테마 확장**
+- 목표: magic/family/friendship/growth/nature 콘텐츠 이관(구조 재사용).
+- 성공기준: 테마별 Step 3~6 반복, 구조 코드 변경 0.
 
 ## 영향도 (공유 코드)
 
