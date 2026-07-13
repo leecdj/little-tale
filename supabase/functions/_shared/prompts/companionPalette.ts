@@ -273,32 +273,51 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     episodes: [
       { // 시드0 (산책길) — "반짝 조약돌 길" (A=보물 찾기 / B=아기 토끼 구출)
-        sense: "낑낑… 덤불 쪽에서 작은 울음소리가 들려.",
-        senseQuestion: "소리 나는 쪽으로 어떻게 가 볼까?",
+        // [골든템플릿 v2 2026-07-13] 워크북 최종 내용으로 이관. obstaclePlay(Q5)·crisisSingle(Q7)·mids(Q6) 신규.
+        sense: "낑낑… 풀숲에서 울음소리가 들려! 저기 길 끝엔 무언가 반짝여!",
+        senseQuestion: "풀숲을 어떻게 살펴볼까?",
         approaches: [
-          { id: "adventure.explore.0.a", display: "🤫 살금살금 다가가 보자!", value: "살금살금 다가가 보기",
-            result: "살금살금… 덤불을 살짝 여니까, 아기 토끼가 앉아 있어!" },
-          { id: "adventure.explore.0.b", display: "📣 괜찮니~? 하고 물어보자!", value: "괜찮니 하고 다정하게 물어보기",
-            result: "괜찮니~? 하고 물으니까, 덤불에서 아기 토끼가 고개를 빼꼼 내밀었어!" } ],
-        situation: "\"반짝이는 조약돌을 따라오다가… 집을 잃어버렸어.\" 라고 울고 있네… 그런데 저기 길 끝에서 뭔가 반짝반짝 빛나고 있어!",
-        goalQuestion: "{이름:호격}, 우리 어떻게 할까? 길 끝에 반짝이는 보물을 찾으러 갈까, 먼저 아기 토끼네 집을 찾아 줄까?",
-        crisisPick: [[0, 2], [0, 2]],
-        midQuestions: ["반짝 조약돌 길을 따라, 어떻게 가 볼까?", "아기 토끼네 집을 찾아서, 어떻게 가 볼까?"],
+          { id: "adventure.explore.0.a", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
+            result: "살금살금… 풀숲을 여니까 아기 토끼가 있어!" },
+          { id: "adventure.explore.0.b", display: "📣 괜찮니~? 물어보자!", value: "괜찮니 하고 물어보기",
+            result: "괜찮니~? 물으니까 아기 토끼가 빼꼼 고개를 내밀었어!" } ],
+        situation: "\"집을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 빛나는 게 점점 더 커져! 보물인가 봐!",
+        goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
+        crisisPick: [[0, 2], [0, 2]], // [옛 폴백] 미사용 — v2는 crisisSingle
+        crisisSingle: [4, 5], // v2 Q7 단일 위기: A=곰 낮잠(cs4) / B=소나기 개울(cs5)
         goalResults: [
-          "좋아, 보물을 찾으러 가자! 조약돌 길을 따라가다 보면 토끼네 집도 찾을 수 있을 거야!",
-          "좋아, 아기 토끼네 집부터 찾아 주자! 토끼가 눈물을 닦고 우리 손을 꼭 잡았어." ],
+          "좋아, 보물 찾으러 출발! 토끼네 집도 보이면 알려 주자.",
+          "좋아, 걱정 마! 우리가 집 찾아 줄게. 토끼가 등에 폭 안겼어." ],
+        // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 에코는 경로별(B경로 토끼 반응)
+        obstaclePlay: {
+          bubble: "푹! 발이 낙엽 더미에 쏙 빠졌어! 간지러워서 깔깔 웃음이 나!",
+          question: "자, 어떻게 나올까?",
+          options: [
+            { id: "adventure.ep0.obstacle.a", display: "🐸 폴짝 뛰어나오자!", value: "폴짝 뛰어나오기", result: "폴짝! 개구리처럼 뛰어나왔어!" },
+            { id: "adventure.ep0.obstacle.b", display: "🌀 데굴데굴 굴러 나오자!", value: "데굴데굴 굴러 나오기", result: "데굴데굴~ 낙엽을 굴러 쏙 빠져나왔어!" } ],
+          echoes: [
+            ["폴짝! 개구리처럼 뛰어나왔어!", "데굴데굴~ 낙엽을 굴러 쏙 빠져나왔어!"],
+            ["폴짝! 뛰어나오니 토끼가 처음으로 씨익 웃었어!", "데굴데굴~ 굴러 나오니 토끼가 까르르 웃음을 터뜨렸어!"] ] },
+        // Q6 전진+복선 — 카드가 경로별이라 mids 사용 (id: adventure.ep0.mid{branch}.{a|b})
+        mids: [
+          { question: "두근두근… 어떻게 가 볼까?", options: [
+            { id: "adventure.ep0.mid0.a", display: "🐾 발소리 죽여 가자!", value: "발소리 죽여 가기", result: "사뿐사뿐… 드디어 그 빛 바로 앞이야!" },
+            { id: "adventure.ep0.mid0.b", display: "🤝 손 꼭 잡고 가자!", value: "손 꼭 잡고 가기", result: "손을 꼭 잡고 가니 어느새 그 빛 바로 앞이야!" } ] },
+          { question: "비가 오기 전에 어떻게 갈까?", options: [
+            { id: "adventure.ep0.mid1.a", display: "🏃 후다닥 달려가자!", value: "후다닥 달려가기", result: "후다닥! 조약돌 길을 씽씽 달렸어!" },
+            { id: "adventure.ep0.mid1.b", display: "☂️ 잎사귀 우산 쓰고 가자!", value: "잎사귀 우산 쓰고 가기", result: "잎사귀 우산을 쓰고 조약돌 길을 종종 걸었어!" } ] } ],
         glimpses: [
-          "저기 조약돌이 점점 커다랗게 반짝여! 보물이 가까운가 봐!",
-          "아기 토끼가 킁킁, 아는 냄새가 난대! 집이 가까워지고 있어!" ],
+          "그 빛이 점점 커지고 있어! 어? 커다란 그림자가 휙 지나갔어.",
+          "찾았다, 조약돌 길! 집까지 안내해 줄 거야. 그런데 하늘에서 우르릉 소리가 나!" ],
         climaxes: [
-          "조약돌 길 끝, 커다란 나무 구멍에 우리가 손을 쏙 넣으니까 반짝! 보물 상자를 찾았다!",
-          "우리가 덤불 뒤 토끼 굴을 찾아 주니까, 아기 토끼가 폴짝! 가족 품에 안겼어!" ],
+          "두구두구… 나무 구멍에 손을 쏙 넣었어! 반짝, 보물 상자를 찾았다!!",
+          "\"엄마~!\" 클로버 지붕 집에서 토끼 가족이 우르르 나왔어! 꼬옥 안아 줬어." ],
         echoes: [
-          "돌아오는 길, 아기 토끼네 집도 찾아 줬어. 토끼 가족이 폴짝폴짝 손을 흔들어!",
-          "토끼 가족이 고맙다며 반짝 조약돌을 한가득 줬어. 보물이 따로 없네!" ],
+          "상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! \"우리 집 찾았어!\" 손을 흔들었어.",
+          "토끼 엄마가 꽃반지를 선물해 줬어! 아까 그 반짝임은 아침 이슬 맺힌 거미줄이었어. 보석처럼 반짝여!" ],
         farewells: [
-          "오늘 정말 고마워, {이름}. 네 덕분에 보물도 찾고 아기 토끼도 집에 갔어.",
-          "오늘 정말 고마워, {이름}. 네 덕분에 아기 토끼가 가족을 만났어." ],
+          "어? 왕관 안쪽에 글씨가 보여! '다음 보물은 시냇가에…' 가슴이 두근두근 뛰어!",
+          "토끼가 귓속말했어. \"시냇가 무지개 폭포에 비밀이 숨어 있어…\" 가슴이 두근두근 뛰어!" ],
         // [북 연동 2026-07-08] 완주 산출물 저작 — 북 세계 규칙(주인공 단독, spec §0). 검수: companion-book-adventure.md
         summaries: [
           "길 잃은 아기 토끼 뒤로, 산책길 끝에서 무언가 반짝이고 있었어. {주인공:이는} 반짝 조약돌 길을 따라 보물을 찾아 나섰지. 진흙 구덩이도, 따가운 가시덤불도 씩씩하게 지나갔어. 나무 구멍 속에서 반짝이는 보물 상자를 찾았어! 돌아오는 길엔 아기 토끼네 집도 찾아 줬지. 오늘의 모험이 그대로 그림책이 됐어.",
@@ -483,6 +502,23 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "지도를 살펴보니까 옆으로 빙 돌아가는 길이 있었어! 찾았다!" },
           { id: "adventure.cs3.s1", display: "🪜 돌계단을 하나씩 오르자!", value: "돌계단을 하나씩 밟고 씩씩하게 오르기", item: "돌계단",
             result: "돌계단을 하나씩 영차영차! 씩씩하게 올라갔어!" } ] },
+      // [골든템플릿 v2] Q7 단일 위기 — 동료활약 솔루션(강아지/파랑새). cs4=s0A 곰 / cs5=s0B 소나기.
+      { crisis: "보물 나무 앞에서 커다란 곰이 낮잠을 잠",
+        crisisIntro: "드르렁~ 쿨쿨! 보물 나무 앞에서 커다란 곰이 낮잠 중이야! 깨우면 큰일 나!",
+        crisisQuestion: "곰을 깨우지 않고 어떻게 지나가지?",
+        solutions: [
+          { id: "adventure.cs4.s0", display: "🐶 강아지랑 몰래 가자!", value: "강아지랑 몰래 지나가기", item: "이끼 길",
+            result: "킁킁! 강아지가 폭신한 이끼 길을 찾았어! 사뿐사뿐 통과했어!" },
+          { id: "adventure.cs4.s1", display: "🐦 파랑새랑 위로 넘자!", value: "파랑새랑 위로 넘기", item: "하늘 길",
+            result: "파랑새가 포르르~ 우리를 태우고 곰 위로 사뿐 넘어갔어!" } ] },
+      { crisis: "소나기로 불어난 개울이 길을 막음",
+        crisisIntro: "쏴아아! 소나기에 개울물이 콸콸 불어났어! 토끼네 집은 개울 건너편이야!",
+        crisisQuestion: "물을 어떻게 건너지?",
+        solutions: [
+          { id: "adventure.cs5.s0", display: "🐶 강아지랑 다리 찾자!", value: "강아지랑 통나무 다리 찾기", item: "통나무 다리",
+            result: "킁킁! 강아지가 통나무 다리를 찾았어! 영차영차, 건넜다!" },
+          { id: "adventure.cs5.s1", display: "🐦 파랑새한테 부탁하자!", value: "파랑새한테 부탁하기", item: "하늘 길",
+            result: "파랑새가 포르르~ 우리를 태우고 개울 건너편에 사뿐 내려 줬어!" } ] },
     ],
     advanceActions: [
       { id: "adventure.advance.0", label: "살금살금", qFrag: "살금살금 걸어가 볼까", display: "🤫 살금살금 걸어가자!", value: "살금살금 걸어가기",
@@ -3095,6 +3131,12 @@ export function optionById(id: string): AuthoredOption | AuthoredSolution | Expl
     const [, theme, sd, branch, which] = mid;
     const ep = episodeFor(theme, Number(sd));
     return ep?.mids?.[Number(branch) as 0 | 1]?.options[which === "a" ? 0 : 1];
+  }
+  // [골든템플릿 v2] Q5 걸림돌·놀이 옵션 — theme.ep{seed}.obstacle.{a|b}
+  const obstacle = /^([a-z]+)\.ep(\d)\.obstacle\.([ab])$/.exec(id);
+  if (obstacle) {
+    const [, theme, sd, which] = obstacle;
+    return episodeFor(theme, Number(sd))?.obstaclePlay?.options[which === "a" ? 0 : 1];
   }
   const explore = /^([a-z]+)\.explore\.(\d)\.([ab])$/.exec(id);
   if (explore) {

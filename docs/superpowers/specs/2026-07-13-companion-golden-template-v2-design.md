@@ -143,13 +143,18 @@ ID_MAP 시트(id→역할·시드·범위·라벨·메아리)가 라우팅 키. 
 - 목표: `ep.obstaclePlay` 존재 시 새 템플릿 분기(Q5 놀이·Q7 단일위기), 없으면 옛 경로.
 - 성공기준: Q5·Q7만 변경 · 옛 5테마 렌더 불변 · companion 테스트 통과(25/25).
 
-**Step 3 — adventure `PALETTES_V2` 콘텐츠 이관 (s0 샘플 먼저)**
-- 목표: 워크북 adventure 8경로 → palette(goals/helpers/obstaclePlay/challengeSets/episodes). **s0 1경로 먼저 렌더 확인 후 7경로 일괄.**
-- 성공기준: `renderAuthoredTurn(adventure, s0, Q1~Q10)` 출력 = 워크북 셀 문안 일치(구조 일치) · 에코(E/M)가 직전 카드 선택을 받음(끊김 없음) · voice-bible 체크리스트 위반 0.
+**⚠️ Step 3·4 커플링 (2026-07-13 렌더 검증에서 발견):** 챗↔북 패리티 테스트(`챗-북 위기 패리티 48경로`)가
+챗을 새 위기(crisisSingle)로 바꾸고 책을 안 바꾸면 실패 → **테마별로 챗+책을 함께 이관**해야 커밋 가능(green).
+챗 s0 렌더는 검증 완료(양경로·에코 수정 작동, 워킹트리 WIP). 아래 3·4는 한 웨이브로 처리.
 
-**Step 4 — `companionBook.ts` 20p 페이지맵 + 슬롯 재배선(1위기)**
-- 목표: 페이지맵을 v2 1위기(놀이→복선→위기→착지→절정→회수)로, 슬롯(`%SOL_ACT%`=착지, 회수)을 `pickedResult`/`solutionIds`로 채움.
-- 성공기준: adventure 완주 20p가 beat로 조립·에러 0 · 목표/동료/착지 A/B가 페이지에 반영 · `companionBook.test.ts` 통과(계약 갱신 포함).
+**Step 3 — adventure `PALETTES_V2` 콘텐츠 이관 (s0 샘플 렌더 ✅ 검증)**
+- 목표: 워크북 adventure 8경로 → palette(goals/helpers/obstaclePlay/challengeSets/episodes). **s0 렌더 확인 후 7경로 일괄.**
+- 성공기준: `renderAuthoredTurn(adventure, s0, Q1~Q10)` 출력 = 워크북 셀 일치(✅) · 에코 경로별 연결(✅) · voice-bible 위반 0.
+- 잔여: goalPairs(정확한 목표 카드 문안)·Q8 celebrate 경로별(천만에요) — s1~3 이관과 함께.
+
+**Step 4 — `companionBook.ts` 20p 페이지맵 + 슬롯 재배선(1위기) [step 3과 커플링]**
+- 목표: 책 위기 로직을 `crisisSingle` 우선으로(챗과 동일 위기), 페이지맵 v2 1위기(놀이→복선→위기→착지→절정→회수), 슬롯(`%SOL_ACT%`=착지, 회수)을 `pickedResult`/`solutionIds`로.
+- 성공기준: `챗-북 위기 패리티`·`mustInclude 커버리지`·`sets 계약`(신 구조 반영) 통과 · adventure 완주 20p 조립 에러 0 · 목표/동료/착지 A/B 페이지 반영.
 
 **Step 5 — `companionBookProse.ts` adventure 8배열 새 맵 저작 (퀄리티 게이트)**
 - 목표: adventure 8배열을 v2 20p 맵으로 **저작**, 완전 결정론 + 사전 정의 퀄리티.
