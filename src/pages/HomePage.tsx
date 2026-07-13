@@ -90,7 +90,7 @@ const HomePage = () => {
         {/* Subtle background pattern */}
         <div className="absolute inset-0 storybook-pattern pointer-events-none" />
         
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 lg:py-20">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-12 pb-10 sm:pb-16 lg:pb-20">
           <div className="grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start">
             {/* Text — always first */}
             <div className="space-y-6 sm:space-y-7 lg:pt-8">
