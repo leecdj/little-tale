@@ -53,7 +53,7 @@ import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { MascotReaction } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
-import { completedSceneIndex, postAnswerPresentation, currentSceneIndex } from "@/lib/sceneProgress";
+import { completedSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -296,7 +296,6 @@ const StoryStudio = () => {
           if (data.messages) setMessages(data.messages);
           if (data.currentQuestion) {
             setCurrentQuestion(data.currentQuestion);
-            prevSceneRef.current = currentSceneIndex(data.currentQuestion); // 복원 하이드레이션 — 플립 오발화 방지
           }
           if (data.answers) setAnswers(data.answers);
           if (data.storyBible) setStoryBible(data.storyBible);
@@ -345,8 +344,6 @@ const StoryStudio = () => {
   const creatingDbRef = useRef(false);
   // Phase 2: MyLibrary '이어하기'로 들어온 진행중 동화 복원을 1회만 수행
   const didResumeRef = useRef(false);
-  // [게임화 2단계] 플립 SFX 가드 — 복원 경로(결제 복귀·이어하기)는 setCurrentQuestion 직후 이 ref도 동기화 (하이드레이션 점프 ≠ 장면 전환)
-  const prevSceneRef = useRef(currentSceneIndex(currentQuestion));
 
   // Task 2: 백그라운드 초상 생성용 refs
   const portraitUuidRef = useRef<string>(crypto.randomUUID());
@@ -558,7 +555,6 @@ const StoryStudio = () => {
 
   // [게임화 2단계] 무대 모드 — sprout+companion 한정 (스펙 §4)
   const isStageMode = isSproutLevel && isCompanionChatEnabled();
-  const stageSceneIdx = currentSceneIndex(currentQuestion);
 
   // [게임화 2단계] 앰비언트 BGM — 무대 모드 한정, 버블 내레이션 중 덕킹 (스펙 §4)
   useBgm({
@@ -567,18 +563,6 @@ const StoryStudio = () => {
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
   });
-
-  // [게임화 2단계] 장면 넘김 플립 SFX — 장면 인덱스 변화 시 1회 (초기 마운트 제외)
-  // 복원(이어하기·결제 복귀) 시 시각 플립 1회는 의도(책 펴기) — SFX만 ref 동기화로 억제
-  useEffect(() => {
-    if (!isStageMode) return;
-    if (prevSceneRef.current !== stageSceneIdx) {
-      prevSceneRef.current = stageSceneIdx;
-      sfx.play("page-flip");
-    }
-    // sfx.play는 useCallback([])로 안정 — ref 가드로 장면 변화에만 발화
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stageSceneIdx, isStageMode]);
 
   const stripChoiceLines = (text: string): string =>
     text
@@ -1335,7 +1319,6 @@ const StoryStudio = () => {
       if (resume.messages?.length) setMessages(resume.messages);
       if (resume.currentQuestion) {
         setCurrentQuestion(resume.currentQuestion);
-        prevSceneRef.current = currentSceneIndex(resume.currentQuestion); // 복원 하이드레이션 — 플립 오발화 방지
       }
       if (resume.answers?.length) setAnswers(resume.answers);
       if (typeof resume.variationSeed === "number") setVariationSeed(((resume.variationSeed % 4) + 4) % 4);

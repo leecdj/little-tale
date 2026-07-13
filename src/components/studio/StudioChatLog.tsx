@@ -118,7 +118,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
-                characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
+                characterImageUrl={msg.isAI ? undefined : (companion ? customCharacter?.avatarImageUrl : character?.imageUrl)}
               />
             );
           });

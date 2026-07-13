@@ -8,8 +8,7 @@ export type SfxCue =
   | "card-appear"
   | "card-select"
   | "scene-complete"
-  | "fragment-collect"
-  | "page-flip"; // 2단계 책장 넘김용 예약 큐
+  | "fragment-collect";
 
 export const SFX_VARIANTS: Record<SfxCue, string[]> = {
   "card-appear": ["/sfx/card-appear.mp3"],
@@ -17,7 +16,6 @@ export const SFX_VARIANTS: Record<SfxCue, string[]> = {
   "card-select": ["/sfx/card-select-1.mp3"],
   "scene-complete": ["/sfx/scene-complete.mp3"],
   "fragment-collect": ["/sfx/fragment-collect.mp3"],
-  "page-flip": ["/sfx/page-flip.mp3"],
 };
 
 export function pickSfxSrc(cue: SfxCue, rand: () => number = Math.random): string {
