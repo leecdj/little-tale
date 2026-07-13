@@ -33,7 +33,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             <img
               src={logo}
               alt="Little Tale"
-              className="w-8 h-8 rounded-xl object-cover shadow-sm group-hover:shadow-md transition-shadow"
+              className="w-8 h-8 rounded-xl object-cover border-2 border-primary/30 shadow-sm group-hover:shadow-md transition-shadow"
             />
             <span className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
               Little Tale
