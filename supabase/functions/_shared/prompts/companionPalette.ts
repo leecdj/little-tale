@@ -157,7 +157,13 @@ export type AuthoredOption = {
     pages?: number[] };
 };
 export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
-export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: [AuthoredSolution, AuthoredSolution] };
+/** solutions 계약:
+ *  - 2개 = 레거시(옛 2위기 템플릿) — 카드 2장을 그대로 노출. 동료와 무관한 도구/방법.
+ *  - 4개 = [동료 커플링 fix 2026-07-13] **동료별 레이아웃** `[A.m0, B.m0, A.m1, B.m1]`.
+ *    Q7 카드쌍 = Q4에서 고른 동료의 방법 2개(= solutionsForHelper). 안 고른 동료는 등장하지 않는다.
+ *    ⚠️ 인터리브 순서인 이유 = 기존 `cs{i}.s0`(동료A)·`cs{i}.s1`(동료B) id를 보존하려고
+ *    (진행 중 세션의 optionId·저장된 답이 깨지지 않게). 새로 추가되는 두 번째 방법이 s2/s3. */
+export type ChallengeSetV2 = { crisis: string; crisisIntro?: string; crisisQuestion: string; solutions: AuthoredSolution[] };
 export type ExploreNoun = { id: string; noun: string; display: string; value: string; result?: string };
 export type ExplorePair = { a: ExploreNoun; b: ExploreNoun };
 /** [스토리 우선 저작 2026-07-07 편집장 승인] 시드 = 한 편의 이야기. 두 목표는 별개 퀘스트가 아니라
@@ -1521,7 +1527,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "케이크 초를 켜니까 방이 몽글몽글 밝아졌어!" },
           { id: "family.cs3.s1", display: "⭐ 야광별 스티커를 따라가자!", value: "야광별 스티커를 따라 천천히 걸어가기", item: "야광별 스티커",
             result: "야광별이 반짝반짝! 별빛 길을 따라 무사히 걸어갔어!" } ] },
-      // [골든템플릿 v2] Q7 단일 위기 — 동료활약 솔루션(엄마/아빠). cs4=s0A 풍선 / cs5=s0B 곰인형 낌.
+      // [골든템플릿 v2] Q7 단일 위기 — 동료활약. cs4=s0A 풍선 / cs5=s0B 곰인형 낌.
+      // [동료 커플링 fix 2026-07-13] solutions 4개 = 동료별 [엄마.m0, 아빠.m0, 엄마.m1, 아빠.m1].
+      //   Q7 카드쌍 = 고른 동료의 방법 2개. s0/s1 id는 보존(진행 중 세션 안전), 두 번째 방법이 s2/s3.
       { crisis: "풍선이 삐이익 소리를 내며 날아가 버림",
         crisisIntro: "재빨리 준비물을 숨기고 숨을 죽였는데, 그만 풍선이 삐이익~ 소리를 내며 날아가 버렸어!",
         crisisQuestion: "풍선을 어떻게 잡지?",
@@ -1529,7 +1537,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs4.s0", display: "🤫 엄마랑 살금 잡자!", value: "엄마랑 살금살금 잡기", item: "풍선",
             result: "살금살금! 엄마랑 풍선을 폭 잡았어. 댕댕이는 눈치도 못 챘지 뭐야!" },
           { id: "family.cs4.s1", display: "🙌 아빠 목말 타자!", value: "아빠 목말 타기", item: "목말",
-            result: "아빠 목말을 타고 손을 쭉! 풍선을 탁 잡았어!" } ] },
+            result: "아빠 목말을 타고 손을 쭉! 풍선을 탁 잡았어!" },
+          { id: "family.cs4.s2", display: "🧺 엄마랑 바구니로 덮자!", value: "엄마랑 바구니로 덮기", item: "바구니",
+            result: "살며시! 엄마랑 바구니를 덮어 풍선을 폭 가뒀어. 댕댕이는 눈치도 못 챘지 뭐야!" },
+          { id: "family.cs4.s3", display: "🎣 아빠랑 긴 막대로 걸자!", value: "아빠랑 긴 막대로 걸기", item: "긴 막대",
+            result: "쭈욱! 아빠가 긴 막대를 뻗어 풍선 끈을 톡 걸었어. 조용조용, 성공이야!" } ] },
       { crisis: "곰인형이 소파 다리에 단단히 걸림",
         crisisIntro: "쭉 뻗어 꺼내 보려는데, 앗! 곰인형이 소파 다리에 단단히 걸렸어! 살살 당겨도 꿈쩍 안 해!",
         crisisQuestion: "어떻게 꺼내지?",
@@ -1537,9 +1549,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs5.s0", display: "🛋️ 엄마랑 소파 들자!", value: "엄마랑 소파 들기", item: "소파",
             result: "영차! 엄마랑 소파를 살짝 들었어. 쏙~ 곰인형이 나왔다!" },
           { id: "family.cs5.s1", display: "🧸 아빠랑 쏙 밀자!", value: "아빠랑 쏙 밀기", item: "곰인형",
-            result: "영차! 아빠랑 곰인형을 쏙 밀어냈어. \"나왔다!\" 아빠가 활짝 웃었어." } ] },
+            result: "영차! 아빠랑 곰인형을 쏙 밀어냈어. \"나왔다!\" 아빠가 활짝 웃었어." },
+          { id: "family.cs5.s2", display: "🧹 엄마랑 빗자루로 밀자!", value: "엄마랑 빗자루로 밀기", item: "빗자루",
+            result: "쓱쓱! 엄마랑 빗자루를 살살 밀어 넣으니 곰인형이 쏙 빠져나왔어!" },
+          { id: "family.cs5.s3", display: "💪 아빠랑 쿠션 빼내자!", value: "아빠랑 쿠션 빼내기", item: "쿠션",
+            result: "영차! 아빠랑 쿠션을 쑥 빼내니 틈이 넓어졌어. 쏙~ 곰인형이 나왔다!" } ] },
       // [골든템플릿 v2] 시드1 단일 위기 — 동료활약(아빠/강아지 = helperPairForSeed(1)). cs6=s1A 오븐 타이머 / cs7=s1B 떨어지는 인형.
       //   해결은 '수단'만 — 목표 달성(쿠키 완성·인형 구조)은 절정(climaxes)이 소유한다.
+      // [동료 커플링 fix] solutions 4개 = 동료별 [아빠.m0, 강아지.m0, 아빠.m1, 강아지.m1].
       { crisis: "오븐 타이머가 사라져 시간을 잴 수 없음",
         crisisIntro: "오븐 속 쿠키가 타 버릴지도 몰라! 그런데 시간을 잴 방법이 하나도 없어!",
         crisisQuestion: "어떻게 시간을 재지?",
@@ -1547,7 +1564,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs6.s0", display: "🎵 아빠랑 노래로 세자!", value: "아빠랑 노래를 부르며 시간 세기", item: "노래",
             result: "랄랄라~ 아빠랑 노래를 세 번 부르니 딩동, 오븐이 울렸어! 완벽한 타이밍이야!" },
           { id: "family.cs6.s1", display: "🐶 강아지랑 왈왈 세자!", value: "강아지랑 왈왈 소리로 시간 세기", item: "오븐",
-            result: "왈! 왈! 강아지가 오븐 앞에서 딱 세 번 소리치니 딩동! 완벽한 타이밍이야!" } ] },
+            result: "왈! 왈! 강아지가 오븐 앞에서 딱 세 번 소리치니 딩동! 완벽한 타이밍이야!" },
+          { id: "family.cs6.s2", display: "👏 아빠랑 손뼉으로 세자!", value: "아빠랑 손뼉을 치며 시간 세기", item: "손뼉",
+            result: "짝짝짝! 아빠랑 손뼉을 백 번 치니 딩동, 오븐이 울렸어! 완벽한 타이밍이야!" },
+          { id: "family.cs6.s3", display: "🐾 강아지랑 발소리로 세자!", value: "강아지랑 발소리로 시간 세기", item: "발소리",
+            result: "타닥타닥! 강아지랑 나란히 발을 구르며 발소리를 백 번 세니 딩동! 완벽한 타이밍이야!" } ] },
       { crisis: "호랑이 인형이 냉장고 위에서 휙 떨어짐",
         crisisIntro: "그 순간 냉장고 문이 스르륵 열리며 호랑이 인형이 휙 떨어졌어! 잡을 시간이 없어!",
         crisisQuestion: "떨어지는 호랑이 인형, 어떻게 잡지?",
@@ -1555,7 +1576,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs7.s0", display: "🙌 아빠랑 번쩍 받자!", value: "아빠랑 두 팔을 뻗어 번쩍 받기", item: "호랑이 인형",
             result: "번쩍! 아빠랑 두 팔을 쭉 뻗어 호랑이 인형을 폭 받아 냈어! 하나도 안 다쳤어!" },
           { id: "family.cs7.s1", display: "🛏️ 강아지랑 이불 깔자!", value: "강아지랑 이불을 깔아 받기", item: "이불",
-            result: "휘리릭! 강아지랑 이불을 쫙 끌어와 깔았어. 폭신~ 호랑이 인형이 사뿐 내려앉았어!" } ] },
+            result: "휘리릭! 강아지랑 이불을 쫙 끌어와 깔았어. 폭신~ 호랑이 인형이 사뿐 내려앉았어!" },
+          { id: "family.cs7.s2", display: "🧤 아빠랑 앞치마 펼치자!", value: "아빠랑 앞치마를 펼쳐 받기", item: "앞치마",
+            result: "촥! 아빠랑 앞치마를 활짝 펼쳐 호랑이 인형을 폭 받아 냈어! 하나도 안 다쳤어!" },
+          { id: "family.cs7.s3", display: "🐾 강아지랑 방석 밀자!", value: "강아지랑 방석을 밀어다 받기", item: "방석",
+            result: "휘리릭! 강아지랑 폭신한 방석을 밀어다 놓았어. 폭신~ 호랑이 인형이 사뿐 내려앉았어!" } ] },
     ],
     advanceActions: [
       { id: "family.advance.0", label: "살금살금", qFrag: "살금살금 걸어가 볼까", display: "🤫 살금살금 걸어가자!", value: "살금살금 걸어가기",
@@ -3387,6 +3412,21 @@ export function goalPairForSeed(theme: string, seed: number): [AuthoredOption, A
   return rotatedPairV2(p.goals, seed);
 }
 export function helperPairForSeed(theme: string, seed: number) { return rotatedPairV2(paletteV2For(theme).helpers, seed); }
+/** [동료 커플링 fix 2026-07-13] Q4에서 고른 동료의 인덱스(0=카드A / 1=카드B). 미선택·자유입력은 0. */
+export function epHelperIdx(theme: string, seed: number, helperId: string | undefined): 0 | 1 {
+  if (!helperId) return 0;
+  const [A] = helperPairForSeed(theme, seed);
+  return helperId === A.id ? 0 : 1;
+}
+/** [동료 커플링 fix 2026-07-13] Q7 카드쌍 = **고른 동료의 방법 2개**.
+ *  근본: 위기세트가 동료A/동료B의 활약을 각각 한 장씩 담고 있어 Q4에서 안 고른 동료가 해결에 끼어들었다
+ *  (엄마 골랐는데 "아빠 목말", 부엉이 골랐는데 "아기 용 입김"). 체호프의 총 = 고른 총이 발사돼야 한다.
+ *  동료별 레이아웃(4개)이면 고른 동료의 [m0, m1]을, 레거시(2개)면 기존 쌍을 그대로 준다. */
+export function solutionsForHelper(set: ChallengeSetV2, hi: 0 | 1): [AuthoredSolution, AuthoredSolution] {
+  const s = set.solutions;
+  if (s.length >= 4) return [s[hi], s[hi + 2]];
+  return [s[0], s[1]];
+}
 export function challengeSetV2For(theme: string, goalIndex: number, which: 0 | 1): ChallengeSetV2 {
   const sets = paletteV2For(theme).challengeSets;
   return sets[which === 0 ? goalIndex % 4 : (goalIndex + 1) % 4];

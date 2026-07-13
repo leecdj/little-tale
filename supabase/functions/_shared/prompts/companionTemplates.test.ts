@@ -99,3 +99,43 @@ test("authored 미저작 테마(adventure)도 전 턴 렌더 가능(폴백)", as
     assert.ok(t.questionBubble.length > 0 && t.choices[0].display !== t.choices[1].display, `q${q}`);
   }
 });
+
+// [동료 커플링 fix 2026-07-13] 회귀 게이트 — 근본: v2 위기세트가 동료A/동료B의 활약을 한 장씩 담아
+//   Q4에서 안 고른 동료가 Q7 해결에 끼어들었다(엄마 골랐는데 "아빠 목말", 부엉이 골랐는데 "아기 용 입김").
+//   체호프의 총 = 고른 총이 발사돼야 한다. 동료별 레이아웃(solutions 4개) 이관 시드는 이 게이트를 탄다.
+test("[동료 커플링] v2 Q7 카드 = 고른 동료의 방법만 — 안 고른 동료는 등장 금지", async () => {
+  const { renderAuthoredTurn } = await import("./companionTemplates.ts");
+  const { deriveGameStateV2 } = await import("./companionGameState.ts");
+  const { paletteV2For, episodeFor, helperPairForSeed, goalPairForSeed } = await import("./companionPalette.ts");
+  const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+  let covered = 0;
+  for (const theme of THEMES) {
+    for (let seed = 0; seed < 4; seed++) {
+      const ep = episodeFor(theme, seed);
+      if (!ep?.obstaclePlay || !ep.crisisSingle) continue;                  // v2 시드만
+      const sets = paletteV2For(theme).challengeSets;
+      if (sets[ep.crisisSingle[0]].solutions.length < 4) continue;          // 동료별 미이관 테마는 스킵
+      const helpers = helperPairForSeed(theme, seed);
+      const goals = goalPairForSeed(theme, seed);
+      for (const bi of [0, 1] as const) for (const hi of [0, 1] as const) {
+        const answers = [
+          { question: "", answer: goals[bi].value, optionId: goals[bi].id },
+          { question: "", answer: helpers[hi].value, optionId: helpers[hi].id },
+        ];
+        const state = deriveGameStateV2(answers, theme, seed);
+        const t = renderAuthoredTurn({ q: 7, theme, seed, childName: "민준", heroName: "별이", state });
+        const other = helpers[1 - hi].label;
+        const mine = helpers[hi].id;
+        for (const c of t.choices) {
+          const tag = `${theme}/s${seed}/목표${bi}/동료=${helpers[hi].label}`;
+          assert.ok(!c.display.includes(other), `${tag}: 안 고른 동료 "${other}"가 카드에 등장 — ${c.display}`);
+          assert.ok(!c.value.includes(other), `${tag}: 안 고른 동료 "${other}"가 value에 등장 — ${c.value}`);
+        }
+        assert.notEqual(t.choices[0].id, t.choices[1].id, "두 카드가 같음");
+        assert.ok(mine.length > 0);
+        covered++;
+      }
+    }
+  }
+  assert.ok(covered > 0, "커버된 v2 시드 0 — 게이트가 헛돌고 있다");
+});

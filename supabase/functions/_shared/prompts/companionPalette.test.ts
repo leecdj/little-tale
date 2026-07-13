@@ -175,7 +175,8 @@ test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=
     // [골든템플릿 v2] 새 템플릿은 per-(seed,path) 위기(crisisSingle)를 추가하므로 4의 배수 계약 완화 — 최소 4개만 강제.
     assert.ok(p.challengeSets.length >= 4, theme);
     for (const s of p.challengeSets) {
-      assert.equal(s.solutions.length, 2);
+      // [동료 커플링 fix 2026-07-13] 2 = 레거시(공용 카드쌍) · 4 = 동료별 [A.m0, B.m0, A.m1, B.m1].
+      assert.ok(s.solutions.length === 2 || s.solutions.length === 4, `${theme} solutions=${s.solutions.length} (2|4)`);
       assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);
     }
   }
@@ -187,7 +188,9 @@ test("V2: id 유일성 + 규칙", () => {
     p.helpers.forEach((h, i) => { assert.equal(h.id, `${theme}.helper.${i}`); ids.add(h.id); });
     p.challengeSets.forEach((s, i) => s.solutions.forEach((sol, j) => { assert.equal(sol.id, `${theme}.cs${i}.s${j}`); ids.add(sol.id); }));
   }
-  const expected = Object.values(PALETTES_V2).reduce((n, p) => n + p.goals.length + p.helpers.length + p.challengeSets.length * 2, 0);
+  // [동료 커플링 fix 2026-07-13] 세트당 솔루션이 2(레거시) 또는 4(동료별)라 실제 개수를 합산한다.
+  const expected = Object.values(PALETTES_V2).reduce(
+    (n, p) => n + p.goals.length + p.helpers.length + p.challengeSets.reduce((m, s) => m + s.solutions.length, 0), 0);
   assert.equal(ids.size, expected);
 });
 test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이모지 1+·label/item ≥2자 stem", () => {

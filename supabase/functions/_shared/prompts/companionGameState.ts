@@ -206,7 +206,10 @@ export function deriveGameStateV2(previousAnswers: QaPair[], theme: string, vari
     } else if (/\.helper\.\d$/.test(id)) {
       helperId = id;
       helper = (optionById(id) as AuthoredOption | undefined)?.label ?? previousAnswers[i].answer;
-    } else if (/\.cs\d+\.s[01]$/.test(id)) {
+    } else if (/\.cs\d+\.s\d$/.test(id)) {
+      // [동료 커플링 fix 2026-07-13] 예전엔 `s[01]`만 인식했다 — 동료별 위기세트가 s2/s3(각 동료의
+      //   두 번째 방법)를 쓰므로 그 카드를 고르면 solutionId가 조용히 버려져 **아이의 Q7 선택이 책에서
+      //   무시**되고(폴백=동료의 첫 방법) mustInclude 아이템도 빠졌다. 한 자리 s\d 전체를 받는다.
       if (solutionIds.length < 2) solutionIds.push(id);
     }
   }

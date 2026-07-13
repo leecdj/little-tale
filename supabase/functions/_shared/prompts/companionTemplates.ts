@@ -28,6 +28,8 @@ import {
   farewellSignalFor,
   episodeFor,
   epGoalIdx,
+  epHelperIdx,
+  solutionsForHelper,
 } from "./companionPalette.ts";
 
 export type RenderedChoice = { display: string; value: string; id: string };
@@ -60,7 +62,8 @@ export const VERB_FALLBACK: Record<string, [string, string]> = {
 export type AuthoredTurnInput = {
   q: number; theme: string; seed: number;
   childName: string; heroName: string;
-  state: { goalId?: string; lastChoice?: string; lastOptionId?: string };
+  // helperId = [동료 커플링 fix 2026-07-13] Q7 카드쌍을 고른 동료의 방법으로 좁히는 데 필요.
+  state: { goalId?: string; helperId?: string; lastChoice?: string; lastOptionId?: string };
 };
 export type AuthoredTurn = { say: string[]; questionBubble: string; choices: [RenderedChoice, RenderedChoice] };
 
@@ -146,12 +149,16 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         break;
       }
       if (ep?.obstaclePlay && q === 7) {
-        // 위기 = 분기별 단일 세트(crisisSingle). 그 2솔루션 = 동료A/B 활약. 도입은 세트 자체가 소유.
+        // 위기 = 분기별 단일 세트(crisisSingle). 도입은 세트 자체가 소유.
+        // [동료 커플링 fix 2026-07-13] 카드쌍 = **Q4에서 고른 동료의 방법 2개**(solutionsForHelper).
+        //   예전엔 solutions[0]/[1] = 동료A/동료B라 안 고른 동료가 위기 해결에 끼어들었다.
         const set = paletteV2For(theme).challengeSets[ep.crisisSingle?.[bi] ?? 0]
           ?? challengeSetV2For(theme, gi, 1);
+        const hi = epHelperIdx(theme, seed, state.helperId);
+        const [solA, solB] = solutionsForHelper(set, hi);
         say.push(crisisIntroFor(set) ?? transitionFor(theme, "S4"));
         questionBubble = set.crisisQuestion;
-        pair = [toChoice(set.solutions[0]), toChoice(set.solutions[1])];
+        pair = [toChoice(solA), toChoice(solB)];
         break;
       }
       // [옛 2위기] Q5=위기1 / Q7=위기2 — 에피소드 crisisPick 우선, 없으면 목표 인덱스 페어링.
