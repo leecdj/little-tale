@@ -164,17 +164,19 @@ test("챗-북 위기 패리티: 책의 위기·해결이 챗이 실제 쓴 것�
     assert.deepEqual(factPack.storySpine.attempts, [chatSol1Value, chatSol2Value],
       `${theme}/s${seed}/pick${pick}: storySpine.attempts != 챗 Q5/Q7 실제 선택값`);
 
-    // 2) 위기 텍스트: renderAuthoredTurn Q5/Q7과 동일한 규칙(episodeFor().crisisPick 우선)으로 재도출.
+    // 2) 위기 텍스트: renderAuthoredTurn Q5/Q7과 동일한 규칙으로 재도출.
+    //    [골든템플릿 v2] obstaclePlay 존재 = 위기 1개(crisisSingle) → 위기1=위기2=단일 위기. 옛 템플릿은 crisisPick 2개.
     const state = deriveGameStateV2(allAnswers, theme, seed);
     const ep = episodeFor(theme, seed);
     const bi = epGoalIdx(theme, seed, state.goalId);
     const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
+    const isV2 = !!ep?.obstaclePlay;
     const chatSet1 = ep
-      ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][0]] ?? challengeSetV2For(theme, gi, 0)
+      ? paletteV2For(theme).challengeSets[isV2 ? (ep.crisisSingle?.[bi] ?? 0) : ep.crisisPick[bi][0]] ?? challengeSetV2For(theme, gi, isV2 ? 1 : 0)
       : challengeSetV2For(theme, gi, 0);
-    const chatSet2 = ep
+    const chatSet2 = isV2 ? chatSet1 : (ep
       ? paletteV2For(theme).challengeSets[ep.crisisPick[bi][1]] ?? challengeSetV2For(theme, gi, 1)
-      : challengeSetV2For(theme, gi, 1);
+      : challengeSetV2For(theme, gi, 1));
 
     assert.equal(factPack.conflictSeed, subNameTokens(chatSet1.crisis, "민준", "별이"),
       `${theme}/s${seed}/pick${pick}: conflictSeed != 챗 위기1`);
@@ -193,9 +195,10 @@ test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} �
   // 시드0은 p1–20 전부 저작 → p20도 존댓말 산문 방출·치환 (family·adventure 공통)
   const p20 = out.outline20.find((o: any) => o.page === 20);
   assert.ok(p20.storyText && p20.storyText.includes("별이") && !p20.storyText.includes("{"), "family s0 p20 저작 방출");
+  // [골든템플릿 v2] adventure s0는 v2 이관 — p1/p2(도입·놀이) 프로즈는 유지, 본문(p3-20)은 step5 재저작 대기(현재 beats).
   const adv = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers: [], heroName: "별이" });
-  const advP20 = adv.outline20.find((o: any) => o.page === 20);
-  assert.ok(advP20.storyText && advP20.storyText.includes("별이") && !advP20.storyText.includes("{"), "adventure s0 p20 저작 방출");
+  const advP1 = adv.outline20.find((o: any) => o.page === 1);
+  assert.ok(advP1.storyText && advP1.storyText.includes("별이") && !advP1.storyText.includes("{"), "adventure s0 p1 도입 프로즈 방출(v2)");
   // 폴백 계약: BOOK_BODY 미등록 테마는 본문 null → 소비자 LLM 경로 유지 (sprout 6테마는 전부 등록됨)
   assert.equal(bookBodyProseFor("__unauthored__", 0, 0), null, "미등록 테마 본문은 null 폴백");
 });

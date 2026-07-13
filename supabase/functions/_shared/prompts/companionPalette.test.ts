@@ -167,7 +167,8 @@ test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=
     // growth는 Option B(ADR-0007)로 배경-전용 목표쌍 8개(2/배경) + 위기 16개. 나머지 테마는 4목표·회전.
     assert.equal(p.goals.length, theme === "growth" ? 8 : 4, theme);
     assert.equal(p.helpers.length, 4, theme);
-    assert.ok(p.challengeSets.length >= 4 && p.challengeSets.length % 4 === 0, theme);
+    // [골든템플릿 v2] 새 템플릿은 per-(seed,path) 위기(crisisSingle)를 추가하므로 4의 배수 계약 완화 — 최소 4개만 강제.
+    assert.ok(p.challengeSets.length >= 4, theme);
     for (const s of p.challengeSets) {
       assert.equal(s.solutions.length, 2);
       assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);

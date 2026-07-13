@@ -44,6 +44,10 @@ for (const theme of THEMES) {
           assert.ok(/(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*\s*$/.test(narrationEnd(t)), `반말 종결: ${narrationEnd(t)}`);
         });
         // 편집장 검수 패턴(2026-07-10) — 재발 방지 게이트.
+        test(`[${theme} s${seed}${br} p${row.page}] 따옴표 짝 (대사 깨짐 가드)`, () => {
+          // [2026-07-13] bookVoiceResult가 문장 분해 후 재조립하며 solution.result의 따옴표 대사를 쪼갠 사고.
+          assert.equal((t.match(/"/g) ?? []).length % 2, 0, `따옴표 홀수(대사 깨짐): ${t}`);
+        });
         test(`[${theme} s${seed}${br} p${row.page}] 검수 패턴`, () => {
           assert.ok(!/코앞이었/.test(t), "즉시성 '코앞'은 현재형(코앞이에요)이어야 함");
           assert.ok(!t.includes("이제 든든"), "군더더기 '이제 든든' — '든든했어요'로");

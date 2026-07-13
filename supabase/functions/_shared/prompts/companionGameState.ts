@@ -16,6 +16,8 @@ import {
   optionById,
   goalIndexFromId,
   challengeSetV2For,
+  episodeFor,
+  paletteV2For,
 } from "./companionPalette.ts";
 import type { AuthoredOption, AuthoredSolution } from "./companionPalette.ts";
 
@@ -221,6 +223,13 @@ export function deriveInjectedMustIncludeV2(previousAnswers: QaPair[], theme: st
   const items = s.solutionIds
     .map((id) => (optionById(id) as AuthoredSolution | undefined)?.item)
     .filter((x): x is string => Boolean(x));
+  // [골든템플릿 v2] 새 템플릿(obstaclePlay 존재)은 위기 1개 — solutionIds 아이템만, 2개 보충 안 함.
+  const seedV2 = paletteV2For(theme).backgrounds.indexOf(s.background);
+  if (episodeFor(theme, seedV2 >= 0 ? seedV2 : 0)?.obstaclePlay) {
+    const cands = [s.background, s.goal, s.helper, ...items].filter((x): x is string => Boolean(x));
+    const seenV2 = new Set<string>();
+    return cands.filter((c) => (seenV2.has(c) ? false : (seenV2.add(c), true)));
+  }
   // 위기 미도달분은 결정론 페어링으로 보충(부분 게임 OK — 기존 동작 계승)
   // goal 인덱스: id 우선, 없으면 레거시 텍스트 매칭(resolveGoalIndex)으로 — 자유입력 goal 세션의 위기 페어링 정합.
   const gi = s.goalId ? goalIndexFromId(s.goalId) ?? 0 : resolveGoalIndex(s.goal, theme);

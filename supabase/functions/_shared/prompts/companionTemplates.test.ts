@@ -21,7 +21,7 @@ test("authored Q2 — 낌새 버블 + 접근 방식 선택 (정체 공개 없음
   assert.match(t.say[0], /폴짝/);                             // 직전 출발 result
   assert.match(t.say[1], /훌쩍훌쩍/);                          // 낌새 (소리만 — 정체는 Q3)
   assert.ok(!t.say.join(" ").includes("요정"), "Q2에서 정체 공개 금지");
-  assert.equal(t.questionBubble, "소리 나는 쪽으로 어떻게 가 볼까?");
+  assert.equal(t.questionBubble, "어떻게 살펴볼까?");
   assert.match(t.choices[0].id, /^magic\.explore\./);
 });
 
@@ -30,33 +30,44 @@ test("authored Q3 — 접근 결과(발견) + 상황 공개 + 상황형 질문",
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 3, state: { lastOptionId: "magic.explore.0.a", lastChoice: "살금살금 다가가 보기" } });
   assert.match(t.say[0], /요정이 울고 있어/);                  // 접근 result = 발견 순간
-  assert.match(t.say[1], /아기 별이 깜깜하게 꺼져/);            // 상황 = 두 목표를 잇는 사건
-  assert.match(t.questionBubble, /^민준아, 우리 요정을 도와주자!/);
+  assert.match(t.say[1], /아기 별이 하늘에서 떨어졌/);          // 상황 = 두 목표를 잇는 사건
+  assert.match(t.questionBubble, /^민준아, 어떤 마법 모험을 떠날까?/);
 });
 
 test("authored 에피소드 B분기 — goal 선택에 따라 Q4·Q9·Q10 문장이 갈린다", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const q4b = renderAuthoredTurn({ ...base, q: 4, state: { goalId: "magic.goal.1", lastOptionId: "magic.goal.1", lastChoice: "우는 꼬마 요정을 웃게 하기" } });
-  assert.match(q4b.say[0], /요정부터 웃게/);                    // ep.goalResults[1]
+  assert.match(q4b.say[0], /요정을 웃게 해 주자/);              // ep.goalResults[1]
   const q9b = renderAuthoredTurn({ ...base, q: 9, state: { goalId: "magic.goal.1", lastOptionId: "magic.celebrate.0", lastChoice: "엉덩이 춤을 추기" } });
-  assert.match(q9b.say[1], /아기 별도 반짝 눈을 떴어/);         // ep.echoes[1] — B경로도 별이 닫힘 (수렴)
+  assert.match(q9b.say[1], /아기 별도 반짝/);                   // ep.echoes[1] — B경로도 별이 닫힘 (수렴)
 });
 
-test("authored Q5 — 위기: result + transition + crisisIntro + 비명 질문", async () => {
+test("authored Q5 — 걸림돌·놀이(v2): 도구 없는 놀이 버블 + 선택", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
-  const t = renderAuthoredTurn({ ...base, q: 5, state: { goalId: "magic.goal.0", lastOptionId: "magic.helper.0", lastChoice: "날개 달린 꼬마 요정이랑 함께 가기" } });
-  assert.ok(t.say.length >= 2);
-  assert.match(t.say.join(" "), /안개/);
-  assert.equal(t.questionBubble, "이 뽀얀 안개, 어떻게 지나가지?");
-  assert.match(t.choices[0].id, /^magic\.cs0\./);
+  const t = renderAuthoredTurn({ ...base, q: 5, state: { goalId: "magic.goal.0", lastOptionId: "magic.helper.0", lastChoice: "반짝이는 아기 유니콘이랑 함께 가기" } });
+  assert.ok(t.say.length >= 1);
+  assert.match(t.say.join(" "), /점프 버섯|버섯/);
+  // [Q5 재프레임 2026-07-13] 놀이는 '더 놀자' 샛길이 아니라 목표로 가는 길목 장애물 통과여야 한다(편집장 피드백).
+  assert.equal(t.questionBubble, "버섯밭을 어떻게 지나갈까?");
+  assert.match(t.choices[0].id, /^magic\.ep0\.obstacle\./);
+});
+
+test("authored Q7 — 단일 큰 위기(v2, 동료활약) + 위기 질문", async () => {
+  const { renderAuthoredTurn } = await import("./companionTemplates.ts");
+  const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
+  const t = renderAuthoredTurn({ ...base, q: 7, state: { goalId: "magic.goal.0", lastOptionId: "magic.ep0.mid0.a", lastChoice: "후다닥 서두르기" } });
+  assert.match(t.say.join(" "), /하늘이 너무 높|날아오르지 못/);
+  assert.equal(t.questionBubble, "어떻게 별을 하늘로 보내지?");
+  assert.match(t.choices[0].id, /^magic\.cs4\./);
 });
 
 test("authored 레거시(optionId 없음) — 비문 없는 -니까 변환", async () => {
+  // [골든템플릿 v2] 6테마 s0가 모두 v2 이관(Q6 에코 오버라이드) → -니까 변환은 아직 옛 템플릿인 시드(nature s1)로 검증.
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
-  const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
-  const t = renderAuthoredTurn({ ...base, q: 6, state: { lastChoice: "날개 달린 꼬마 요정이랑 함께 가기" } });
+  const base = { theme: "nature", seed: 1, childName: "민준", heroName: "별이" };
+  const t = renderAuthoredTurn({ ...base, q: 6, state: { lastChoice: "친구랑 함께 가기" } });
   assert.match(t.say[0], /함께 가니까/);
   assert.doesNotMatch(t.say[0], /가기 하니까/);
 });
@@ -75,8 +86,8 @@ test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토�
   const input = { ...base, q: 10, state: { goalId: "magic.goal.1", lastOptionId: "magic.rest.0", lastChoice: "별빛 아래 누워 쉬기" } };
   const t1 = renderAuthoredTurn(input), t2 = renderAuthoredTurn(input);
   assert.deepEqual(t1, t2);
-  assert.match(t1.say.join(" "), /민준/);
-  assert.ok(!JSON.stringify(t1).includes("{이름}") && !JSON.stringify(t1).includes("{주인공}"));
+  assert.match(t1.say.join(" "), /소원 꽃 비밀/);            // ep.farewells[1](v2 훅) 렌더 — v2 작별은 아이 이름 없는 캐릭터 훅
+  assert.ok(!JSON.stringify(t1).includes("{이름}") && !JSON.stringify(t1).includes("{주인공}")); // 미해결 토큰 0 = 치환 안전
   assert.equal(t1.questionBubble, "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"); // [K2 2026-07-08] 시간 재언급 제거 — farewellSignal 전담
   assert.ok(t1.say.length >= 3, "작별 신호 브릿지 필요");   // [D8] result → 신호 → 되짚기
 });

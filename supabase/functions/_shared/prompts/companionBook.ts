@@ -64,6 +64,13 @@ function bookVoiceResult(raw: string | undefined): string {
     .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
     .replace(/우리 손/g, "{주인공} 손");
   t = t
+    // [2026-07-13] ㅆ받침 과거형 전반(-왔다·-넜다·-랐다·-았다·-었다…) → 존댓말. 육안 검수에서 "나왔다!"·"건넜다!" 잔재 발견.
+    .replace(/([가-힣])다([!.…?])/g, (m, ch: string, punc: string) => {
+      const code = ch.charCodeAt(0) - 0xac00;
+      const jong = code >= 0 && code < 11172 ? code % 28 : -1;
+      return jong === 20 ? `${ch}어요${punc}` : m; // 20 = ㅆ 받침
+    })
+    .replace(/뭐야([!.…?])/g, "뭐예요$1")
     .replace(/([가-힣])았다([!.…])/g, "$1았어요$2")
     .replace(/([가-힣])었다([!.…])/g, "$1었어요$2")
     .replace(/이야([!.…])/g, "이에요$1")
@@ -127,16 +134,20 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     helperPairForSeed(theme, seed)[0];
 
   // 위기 세트: 에피소드 crisisPick 우선 (renderAuthoredTurn Q5/Q7과 동일 규칙 — 챗과 책이 같은 위기).
+  // [골든템플릿 v2] obstaclePlay 존재 = 새 템플릿 = 위기 1개(crisisSingle). set2/sol2 = set1/sol1(하위 참조 안전).
+  const isV2 = !!ep?.obstaclePlay;
   const setFor = (which: 0 | 1): ChallengeSetV2 =>
     (ep ? palette.challengeSets[ep.crisisPick[bi][which]] : undefined) ?? challengeSetV2For(theme, gi, which);
-  const set1 = setFor(0);
-  const set2 = setFor(1);
+  const set1 = isV2
+    ? (palette.challengeSets[ep!.crisisSingle?.[bi] ?? 0] ?? challengeSetV2For(theme, gi, 1))
+    : setFor(0);
+  const set2 = isV2 ? set1 : setFor(1);
   const solOf = (set: ChallengeSetV2, nth: number): AuthoredSolution => {
     const id = state.solutionIds[nth];
     return (id ? set.solutions.find((s) => s.id === id) : undefined) ?? set.solutions[0];
   };
   const sol1 = solOf(set1, 0);
-  const sol2 = solOf(set2, 1);
+  const sol2 = isV2 ? sol1 : solOf(set2, 1);
 
   // 턴 i(0-based) 선택의 value/result — optionId 조회, 레거시(무id)는 답 텍스트.
   const pickedValue = (i: number): string => {
@@ -193,7 +204,30 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     /* p19 */ `하루를 마무리하며, {주인공:이는} 오늘 있었던 일을 하나씩 떠올린다. 마음이 뿌듯하게 차오른다`,
     /* p20 */ joinBits(bookSafe(ep?.bookEnding?.[bi]) || joinBits(bookSafe(farewellSignalFor(theme)) || "어느새 하늘이 저녁빛으로 물든다.", "{주인공:이는} 오늘을 가슴에 안고 포근하게 하루를 닫는다"), `("잘 자" 같은 짧은 잘 자 인사 한마디는 대사로 허용 — 그 외는 조용한 서술로)`),
   ];
-  const beats = rawBeats.map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
+  // [골든템플릿 v2] 1위기 20p 맵 (놀이→복선→위기→착지→절정→회수). 마무리 압축(결심+외침·해냈다+축하 병합, 절정 p16).
+  const v2Beats: string[] = [
+    /* p1  도입 */ `${bookSafe(ep?.bookIntro?.[bi]) || `${state.background}. {주인공:이가} 설레는 마음으로 들어선다`} (도입 — 무대와 주인공 소개 3~4문장. 밝고 신나는 성격만, 이야기의 문제는 아직 모른다. 놀이는 다음 페이지)`,
+    /* p2  놀이 */ `{주인공:이는} 즐겁게 논다. (구체적인 놀이 행동 하나, 다음 페이지의 발견과 대비되는 밝은 장면)`,
+    /* p3  낌새 */ joinBits("한창 놀던 그때.", bookSafe(ep?.sense) || "저 앞에서 낯선 낌새가 느껴진다", "{주인공:이가} 놀이를 멈추고 다가가 살펴본다.", pickedValue(1) && `(다가가는 방식: ${pickedValue(1)})`),
+    /* p4  상황공개 */ `${bookSafe(ep?.situation) || `${josa(goalLabel, "이/가")} 눈앞에 나타난다`} {주인공:이는} 깜짝 놀란다 (인물의 대사는 끝까지 살릴 것)`,
+    /* p5  결심+외침 */ joinBits(bookSafe(goalOpt.introFrag) && `${bookSafe(goalOpt.introFrag)}.`, `그 모습을 본 {주인공:이는} ${goalOpt.value}로 마음먹고 큰 소리로 외친다.`, bookSafe(ep?.goalResults?.[bi]) || `"내가 꼭 도와줄게!"`, "(결심의 외침은 따옴표 대사로)"),
+    /* p6  조력자등장 */ joinBits(`막 나서려는데 ${bookSafe(helperOpt.introFrag) || `${josa(helperLabel, "이/가")} 다가온다`}.`, `함께 가자며 ${bookSafe(helperOpt.result) || `${josa(helperLabel, "이/가")} 앞장선다.`}`),
+    /* p7  동행출발 */ joinBits(`${josa(helperLabel, "과/와")} 도란도란 이야기하며 신이 나 길을 나선다.`, bookSafe(transitionFor(theme, "S3")) || "즐거운 발걸음이 이어진다."),
+    /* p8  걸림돌·놀이 */ joinBits(bookSafe(ep?.obstaclePlay?.bubble) || "가는 길에 작은 장난이 벌어진다", pickedValue(4) && `${pickedValue(4)}로 까르르 웃는다.`, "(도구 없이 웃음 한 박자 — 다음 위기와 밝게 대비)"),
+    /* p9  전진 */ joinBits("웃음을 뒤로하고 {주인공:이는} 다시 씩씩하게 나아간다.", pickedValue(5) && `${pickedValue(5)}.`),
+    /* p10 복선 */ `${bookSafe(ep?.glimpses?.[bi]) || "그런데 저 앞에 뭔가 심상치 않다"} (다음 위기를 예고하는 신호 — 긴장이 살짝 올라간다)`,
+    /* p11 위기도입 */ joinBits("그런데 그때!", crisisIntro1, `${josa(helperLabel, "이/가")} 깜짝 놀라 멈춘다.`),
+    /* p12 위기외침 */ joinBits(cq1 && `"${cq1}" 하고 {주인공:이가} 놀라 외친다(따옴표 대사로).`, `가슴이 쿵쾅쿵쾅! 하지만 {주인공:이는} 포기하지 않는다.`),
+    /* p13 착지(동료활약) */ joinBits(`{주인공:이가} ${josa(helperLabel, "과/와")} 힘을 합쳤다!`, bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`, `(위기를 넘긴 뒤 "휴, 다행이야" 하고 마음을 쓸어내리는 짧은 대사 한 줄 — "안도" 같은 어른 단어 금지)`),
+    /* p14 위기넘김 */ `위기를 넘기고 나니 ${josa(goalLabel, "이/가")} 코앞이다! {주인공:이는} 두 눈이 반짝인다`,
+    /* p15 절정직전 */ `{주인공:이가} 마지막 힘을 그러모은다. (절정 직전 — 숨을 한 번 고르고 크게 도약하는 한 박자)`,
+    /* p16 절정 */ `${bookSafe(ep?.climaxes?.[bi]) || bookSafe(climaxLineFor(theme, gi)) || `{주인공:이가} 해내자 ${josa(goalLabel, "이/가")} 이루어진다`} (절정 — 3~4문장으로 풍성하게)`,
+    /* p17 해냈다+축하 */ joinBits(`"해냈다!" 하고 {주인공:이가} 외친다.`, bookSafe(pickedResult(7)) || "폴짝폴짝 뛰며 만세를 부른다.", `${josa(helperLabel, "과/와")} 얼싸안고 함께 기뻐한다.`),
+    /* p18 회수 */ joinBits("기쁨이 가라앉을 즈음,", bookSafe(ep?.echoes?.[bi]) || "미처 챙기지 못한 다른 일도 뜻밖에 잘 풀린다", "(반대 목표가 뜻밖에 되갚아지는 따뜻한 장면)"),
+    /* p19 되짚기+고마움 */ joinBits("하루를 마무리하며 {주인공:이는} 오늘 있었던 일을 하나씩 떠올린다.", `${helperLabel}에게 "정말 고마워!" 하고 인사한다.`, "마음이 뿌듯하게 차오른다"),
+    /* p20 작별+훅 */ joinBits(bookSafe(ep?.bookEnding?.[bi]) || joinBits(bookSafe(farewellSignalFor(theme)) || "어느새 하늘이 저녁빛으로 물든다.", "{주인공:이는} 오늘을 가슴에 안고 포근하게 하루를 닫는다"), `("잘 자" 같은 짧은 인사 한마디는 대사로 허용)`),
+  ];
+  const beats = (isV2 ? v2Beats : rawBeats).map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
 
   // ── 결정론 최종 산문(storyText) — rawBeats 병렬. null=미저작(→소비자 LLM 폴백). ──
   // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
@@ -206,6 +240,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   if (playP) rawProse[1] = playP;
   // p3-20(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
   //   %ITEM2_을%는 %ITEM2%보다 먼저 치환(부분일치 방지). 미저작 (seed,branch)=null → 해당 범위 폴백.
+  // [골든템플릿 v2] v2 프로즈는 1위기 맵으로 재저작됨(%SOL1_ACT% 단일). %ITEM2%/%SOL2_ACT%는 sol2=sol1이라 미사용이어도 무해.
   const body = bookBodyProseFor(theme, seed, bi);
   if (body) {
     const fillSlots = (s: string): string => s
@@ -292,8 +327,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       goal: sub(goalOpt.value),
       setup: sub(bookSafe(ep?.situation) || `${state.background}에서 모험이 시작된다`),
       incitingIncident: sub(bookSafe(ep?.sense) || set1.crisis),
-      conflict: sub(`${set1.crisis}. 그리고 ${set2.crisis}`),
-      attempts: [sol1.value, sol2.value].map((v) => sub(bookSafe(v) || v)),
+      conflict: sub(isV2 ? set1.crisis : `${set1.crisis}. 그리고 ${set2.crisis}`),
+      attempts: (isV2 ? [pickedValue(4), pickedValue(6)] : [sol1.value, sol2.value]).map((v) => sub(bookSafe(v) || v)),
       climax: sub(bookSafe(ep?.climaxes?.[bi]) || bookSafe(climaxLineFor(theme, gi)) || `${josa(goalLabel, "이/가")} 이루어지는 순간`),
       payoff: sub(bookSafe(ep?.echoes?.[bi]) || `${goalLabel} 목표가 이루어진다`),
       coda: sub(bookSafe(ep?.bookEnding?.[bi]) || "하루가 포근하게 닫힌다"),

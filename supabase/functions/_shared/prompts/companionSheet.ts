@@ -6,6 +6,7 @@
  */
 import {
   paletteV2For,
+  episodeFor,
   qFragOf,
   resultOf,
   poolFor,
@@ -55,8 +56,12 @@ export function buildCompanionSheet(theme: string): string {
   L.push("");
 
   // ── 턴 시트: 시드 0-3 × A경로 전부 렌더 — [편집장 판정 #3] 특정 조합만 보고 판정하는 함정 방지 ──
-  const ROLE = ["인사(초대)", "탐색(발견)", "목표 선택", "조력자", "위기 1", "전진", "위기 2(유머)", "절정 축하", "여운", "작별"];
+  // [골든템플릿 v2 2026-07-13] 시드마다 템플릿이 다르다 — 라벨이 틀리면 검수자가 비트의 '역할'을 오인한다.
+  //   (실제 사고: v2 Q5는 '걸림돌·놀이'인데 시트가 "위기 1"로 표기 → 놀이 비트가 위기인 줄 알고 검수를 통과했다.)
+  const ROLE_V1 = ["인사(초대)", "탐색(발견)", "목표 선택", "조력자", "위기 1", "전진", "위기 2(유머)", "절정 축하", "여운", "작별"];
+  const ROLE_V2 = ["초대", "사건의 씨앗", "목표 선택★분기", "동료★체호프의 총", "걸림돌(놀이)", "전진+복선", "큰 위기★동료 활약", "절정(목표 달성)", "보상+회수", "작별+훅"];
   for (let sd = 0; sd < 4; sd++) {
+    const ROLE = episodeFor(theme, sd)?.obstaclePlay ? ROLE_V2 : ROLE_V1;
     for (const goalPick of [0, 1] as const) {
       const label = goalPick === 0 ? "A" : "B";
       L.push(`## 턴 시트 — 시드 ${sd} · ${label}경로 (Q3에서 ${label}, 나머지 A카드)`);
