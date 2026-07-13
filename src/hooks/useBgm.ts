@@ -11,13 +11,14 @@ interface UseBgmOptions {
   theme?: string;
   ducked: boolean;
   muted: boolean;
+  isMobile?: boolean; // 모바일 스피커가 더 크게 들려 기본 볼륨을 낮춤(2026-07-14)
 }
 
-export function useBgm({ enabled, theme, ducked, muted }: UseBgmOptions): void {
+export function useBgm({ enabled, theme, ducked, muted, isMobile = false }: UseBgmOptions): void {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const targetRef = useRef(0);
 
-  targetRef.current = enabled ? targetBgmVolume(ducked, muted) : 0;
+  targetRef.current = enabled ? targetBgmVolume(ducked, muted, isMobile) : 0;
 
   useEffect(() => {
     if (!enabled) return;
@@ -41,6 +42,15 @@ export function useBgm({ enabled, theme, ducked, muted }: UseBgmOptions): void {
       if (disposed) return;
       try {
         audio.volume = stepToward(audio.volume, targetRef.current, 0.02);
+        // iOS Safari는 <audio>.volume 세터를 사실상 무시(하드웨어 볼륨만 따름) — 음소거(target 0)일
+        // 땐 pause()로 확실히 무음화. 해제 시 재생 재시도(실패하면 다음 탭 제스처에서 재시도).
+        if (targetRef.current <= 0) {
+          if (!audio.paused) audio.pause();
+        } else if (audio.paused) {
+          audio.play().catch(() => {
+            document.addEventListener("pointerdown", retry, { once: true });
+          });
+        }
       } catch { /* BGM은 가산점 */ }
     }, 200);
 
