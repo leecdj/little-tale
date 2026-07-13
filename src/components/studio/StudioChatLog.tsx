@@ -21,6 +21,8 @@ interface StudioChatLogProps {
   customCharacter: Character | undefined;
   isLoading: boolean;
   messagesEndRef: RefObject<HTMLDivElement>;
+  /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
+  containerRef: RefObject<HTMLDivElement>;
   onPreviewGenerate: (id: string) => void;
   onPreviewSkip: (id: string) => void;
   onPreviewContinue: (id: string) => void;
@@ -28,13 +30,15 @@ interface StudioChatLogProps {
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter,
-    isLoading, messagesEndRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+    isLoading, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+  const companion = isCompanionChatEnabled();
+  // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
+  const aiAvatarUrl = companion ? character?.imageUrl : undefined;
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
+    <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
       <div className="max-w-2xl mx-auto space-y-4 sm:space-y-5">
         {(() => {
           // D7: 마지막 AI 메시지의 인덱스를 미리 구해둠 (버블 reveal용)
-          const companion = isCompanionChatEnabled();
           let lastAiIdx = -1;
           for (let i = messages.length - 1; i >= 0; i--) {
             if (messages[i].isAI && messages[i].block !== "preview-offer") {
@@ -46,7 +50,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           const showBubbleRevealForIdx = (idx: number) =>
             companion && sayBubbles.length > 0 && idx === lastAiIdx;
 
-          const aiAvatarUrl = companion ? character?.imageUrl : undefined;
           const aiDisplayName = character?.name || "이야기 친구";
 
           return messages.map((msg, idx) => {
@@ -87,7 +90,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   ))}
                   {revealedBubbleCount < sayBubbles.length && (
                     /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
-                    <TypingIndicator className="py-2" />
+                    <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} />
                   )}
                 </div>
               );
@@ -118,13 +121,13 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
-                characterImageUrl={msg.isAI ? undefined : (companion ? customCharacter?.avatarImageUrl : character?.imageUrl)}
+                characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
               />
             );
           });
         })()}
 
-        {isLoading && <TypingIndicator />}
+        {isLoading && <TypingIndicator avatarUrl={aiAvatarUrl} />}
         <div ref={messagesEndRef} />
       </div>
     </div>

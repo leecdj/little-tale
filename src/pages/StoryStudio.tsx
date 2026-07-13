@@ -1366,6 +1366,9 @@ const StoryStudio = () => {
     unlockAudioOnGesture();
     const textToSend = message;
     if (!textToSend.trim()) return;
+    // 선택지 카드는 항상 화면 하단 고정이라 위로 스크롤해 읽던 중에도 탭 가능 —
+    // 답변하면 "다음이 궁금하다"는 의도로 보고 자동 스크롤을 강제 재개
+    isNearBottomRef.current = true;
 
     // 미리보기 카드가 맨 아래면 짝수 인덱스 규칙이 깨짐 → 실제 질문 버블만 사용
     const lastStoryQuestion = getLastStoryQuestionMessage(messages);
@@ -1668,9 +1671,26 @@ const StoryStudio = () => {
     !showTitleSelection &&
     currentQuestion <= totalQuestions;
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  // 사용자가 바닥 근처에 있을 때만 자동 스크롤 — 위로 스크롤해 다시 읽는 중이면 강제로 안 내림
+  // (2026-07-14: 진행 중 대화가 계속 스크롤을 바닥으로 끌어내려 위 내용을 못 읽던 문제)
+  const isNearBottomRef = useRef(true);
 
-  /** 새 메시지·버블 reveal·로딩·선택지 등 DOM 높이 변화 후 맨 아래로 */
+  useEffect(() => {
+    const el = chatContainerRef.current;
+    if (!el) return;
+    const NEAR_BOTTOM_PX = 120;
+    const onScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = el;
+      isNearBottomRef.current = scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_PX;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+
+  /** 새 메시지·버블 reveal·로딩·선택지 등 DOM 높이 변화 후 맨 아래로 (바닥 근처일 때만) */
   const scrollToBottom = React.useCallback(() => {
+    if (!isNearBottomRef.current) return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -2186,6 +2206,7 @@ const StoryStudio = () => {
             customCharacter={customCharacter}
             isLoading={isLoading}
             messagesEndRef={messagesEndRef}
+            containerRef={chatContainerRef}
             onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
             onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
             onPreviewContinue={(id) => {

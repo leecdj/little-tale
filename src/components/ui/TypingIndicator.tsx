@@ -4,12 +4,23 @@ import { cn } from "@/lib/utils";
 interface TypingIndicatorProps {
   className?: string;
   mascotSize?: number;
+  /** 캐릭터 초상 생성 완료 시 — 있으면 초록 마스코트 대신 이 이미지를 보여줌 */
+  avatarUrl?: string;
 }
 
-/** AI 응답 대기 — Mascot bob + 말풍선 점 3개 */
-export const TypingIndicator = ({ className, mascotSize = 36 }: TypingIndicatorProps) => (
+/** AI 응답 대기 — 캐릭터 초상 있으면 그걸, 없으면 Mascot bob + 말풍선 점 3개 */
+export const TypingIndicator = ({ className, mascotSize = 36, avatarUrl }: TypingIndicatorProps) => (
   <div className={cn("flex items-center justify-start py-4 gap-2.5", className)}>
-    <Mascot size={mascotSize} tone="companion" />
+    {avatarUrl ? (
+      <img
+        src={avatarUrl}
+        alt=""
+        className="rounded-xl object-cover shrink-0 border border-border/50 bg-white shadow-sm"
+        style={{ width: mascotSize, height: mascotSize }}
+      />
+    ) : (
+      <Mascot size={mascotSize} tone="companion" />
+    )}
     <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
       <div className="flex gap-1.5" aria-label="입력 중">
         <div
