@@ -57,7 +57,9 @@ function bookSafe(s: string | undefined): string {
 function bookVoiceResult(raw: string | undefined): string {
   const src = (raw ?? "").trim();
   if (!src) return "";
-  const parts = src.split(/(?<=[!?.…])\s*/).filter(Boolean);
+  // [2026-07-13] 문장 분해는 **공백이 뒤따를 때만** — 안 그러면 대사 안의 느낌표에서 쪼개져
+  //   `"까꿍!" 하고` 가 `"까꿍! " 하고`(닫는 따옴표 앞 공백)로 깨진다(magic s1 실측).
+  const parts = src.split(/(?<=[!?.…])(?=\s)/).map((x) => x.trim()).filter(Boolean);
   const kept = parts.filter((s) => !(s.includes("{이름") || s.includes("네 덕분") || /(^|[^가-힣])네가\s/.test(s)));
   let t = kept.join(" ")
     .replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
