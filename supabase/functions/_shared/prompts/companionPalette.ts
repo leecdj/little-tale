@@ -170,7 +170,12 @@ export type SeedEpisode = {
   crisisPick: [[number, number], [number, number]];
   // ── [골든템플릿 v2 마이그레이션 2026-07-13] 새 필드 = 옵셔널(하위호환). 존재 시 새 템플릿, 없으면 옛 2위기. ──
   /** Q5 걸림돌·놀이 — 도구 없는 웃음 한 박자. 시드당 1개(경로 공유, README 레버3). 존재 = 새 템플릿 신호. */
-  obstaclePlay?: { bubble: string; question: string; options: [SeedApproach, SeedApproach] };
+  obstaclePlay?: {
+    bubble: string; question: string; options: [SeedApproach, SeedApproach];
+    /** [경로별 에코] Q6 say[0] — 공유 놀이 카드라도 에코가 목표 분기별로 다를 때. [branch bi][card 0|1].
+     *  없으면 options[].result 폴백(resultBubble). 공유 카드 유지(에셋 절약) + 경로별 연결성 확보. */
+    echoes?: [[string, string], [string, string]];
+  };
   /** Q7 큰 위기(단일) — challengeSets 인덱스 분기별 [A, B]. 그 세트의 2솔루션 = 동료A활약/동료B활약. */
   crisisSingle?: [number, number];
   goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)

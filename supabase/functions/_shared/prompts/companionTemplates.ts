@@ -168,6 +168,12 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     }
     case 6:
+      // [골든템플릿 v2] 공유 놀이(Q5) 뒤 에코가 목표 분기별로 다를 때 — say[0](resultBubble 기본)을 경로별로 교체.
+      //   직전 답(state.lastOptionId) = obstaclePlay 카드 → card 인덱스 판정. 없으면 카드A(0) 안전 폴백.
+      if (ep?.obstaclePlay?.echoes) {
+        const cardIdx = state.lastOptionId === ep.obstaclePlay.options[1].id ? 1 : 0;
+        say[0] = ep.obstaclePlay.echoes[bi][cardIdx];
+      }
       if (ep) say.push(ep.glimpses[bi]); // 다음 할 일이 눈에 들어오는 신호
       if (ep?.mids) { // [판정#6] Q6도 이야기 소유 — 여정 없는 이야기에 "가 볼까" 금지
         questionBubble = ep.mids[bi].question;

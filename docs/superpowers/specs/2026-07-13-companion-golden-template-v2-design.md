@@ -51,8 +51,10 @@
 
 - **변경** `crisisPick: [[number,number],[number,number]]`(2위기) → `crisisPick: [number, number]`
   (분기 bi → `challengeSets` 단일 인덱스). `crisisIntros: [[a1,a2],[b1,b2]]` → `crisisIntros?: [string, string]`(분기별 1개).
-- **추가** `obstaclePlay: { bubble: string; question: string; options: [SeedApproach, SeedApproach] }`
+- **추가** `obstaclePlay: { bubble; question; options: [SeedApproach, SeedApproach]; echoes?: [[a,b],[a,b]] }`
   — Q5 걸림돌·놀이. **시드당 1개(경로 공유)** — README 레버3. 도구/아이템 없음.
+  `echoes[branch][card]` = Q6 say[0] 경로별 에코 — 공유 놀이 카드라도 목표 분기별 에코가 다를 때(예: B경로 토끼 반응).
+  공유 카드 유지(에셋 절약) + 경로별 완전 연결성. 없으면 `options[].result` 폴백. **경로 특정성은 이걸로 손실 0.**
 - **의미 이동** `glimpses` = Q6 **복선**(전진 후 다음 위기 예고). `echoes` = Q9 **보상+반대목표 회수**(문안에 회수 포함).
 - **착지 = 새 필드 없음.** Q7 크위기 = `challengeSets[crisisPick[bi]]`, 그 2솔루션 = 동료A활약/동료B활약.
   아이가 고른 솔루션의 `result` = 착지(Q8 버블1). 절정 = `climaxes[bi]`.
