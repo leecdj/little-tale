@@ -76,28 +76,30 @@ per-(seed,path) 크위기 솔루션은 `challengeSets` 확장으로 수용(테�
 | 9 | resultBubble | ep.echoes[bi] (보상+회수) | restLead / rest |
 | 10 | farewellSignal | ep.farewells[bi] | farewellQuestion / farewell |
 
-## 책 — 20p 페이지맵 (1위기)
+## 책 — 20p 페이지맵 (1위기, 마무리 압축본)
+
+중복 병합(결심+외침 · 해냈다+축하)으로 여유 페이지를 위기 빌드업에 투입, 절정을 p16으로 늦춰 마무리를 4개 뚜렷한 비트로.
 
 ```
 p1  도입(무대+주인공)      INTRO_PROSE[theme][bg]
 p2  놀이(Q1)               PLAY_PROSE[theme][bg]
 p3  낌새(Q2)               ep.sense
 p4  상황공개(Q3)           ep.situation
-p5  목표 결심(Q3)          goalOpt.introFrag + value
-p6  결심 외침              ep.goalResults[bi]
-p7  조력자 등장(Q4)        helperOpt.introFrag
-p8  동행                   transition
-p9  걸림돌·놀이(Q5)        ep.obstaclePlay (bookSafe)
-p10 전진(Q6)               advance
-p11 복선(Q6)               ep.glimpses[bi]
-p12 위기 도입(Q7)          ep.crisisIntros[bi] ?? set.crisis
-p13 위기 외침(Q7)          set.crisisQuestion (따옴표 대사)
-p14 착지(Q7 해결=동료활약)  %ITEM% + %SOL_ACT%  ← 고른 solution.result
-p15 절정(Q8)               ep.climaxes[bi]
-p16 해냈다                 pickedResult(celebrate)
-p17 축하                   helper 함께
+p5  목표 결심+외침(Q3)      goalOpt.introFrag + value + ep.goalResults[bi]  ← 병합
+p6  조력자 등장(Q4)        helperOpt.introFrag
+p7  동행 출발              transition
+p8  걸림돌·놀이(Q5)        ep.obstaclePlay (bookSafe) — 웃음 한 박자
+p9  전진(Q6)               advance
+p10 복선(Q6)               ep.glimpses[bi]
+p11 위기 도입(Q7)          ep.crisisIntros?[bi] ?? set.crisis
+p12 위기 외침(Q7)          set.crisisQuestion (따옴표 대사)
+p13 착지(Q7 해결=동료활약)  %ITEM% + %SOL_ACT%  ← 고른 solution.result
+p14 위기 넘김·목표 코앞     결정론 이음새
+p15 절정 직전(마지막 힘)    빌드업
+p16 절정(달성!)            ep.climaxes[bi]
+p17 해냈다+만세(승리+축하)  pickedResult(celebrate)  ← 병합
 p18 회수(반대목표)         ep.echoes[bi] 의 회수절
-p19 되짚기                 결정론
+p19 되짚기+고마움          결정론 + helper 고마움
 p20 작별+훅(Q10)           ep.bookEnding[bi] / farewellSignal
 ```
 

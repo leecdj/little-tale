@@ -165,11 +165,17 @@ export type SeedEpisode = {
   approaches: [SeedApproach, SeedApproach];
   situation: string;                   // Q3 버블2: 상황 공개 (두 목표를 잇는 한 사건)
   /** 이 이야기에 맞는 위기 — challengeSets 인덱스 [[A분기 위기1, 위기2], [B분기 위기1, 위기2]].
-   *  목표 인덱스 기계 페어링 대체. 도전형 테마(growth)는 위기가 목표 종속이라 분기별로 갈라진다. */
+   *  목표 인덱스 기계 페어링 대체. 도전형 테마(growth)는 위기가 목표 종속이라 분기별로 갈라진다.
+   *  [골든템플릿 v2] 새 템플릿(1위기)은 crisisSingle을 쓴다 — crisisPick은 옛 2위기 폴백용으로 유지. */
   crisisPick: [[number, number], [number, number]];
+  // ── [골든템플릿 v2 마이그레이션 2026-07-13] 새 필드 = 옵셔널(하위호환). 존재 시 새 템플릿, 없으면 옛 2위기. ──
+  /** Q5 걸림돌·놀이 — 도구 없는 웃음 한 박자. 시드당 1개(경로 공유, README 레버3). 존재 = 새 템플릿 신호. */
+  obstaclePlay?: { bubble: string; question: string; options: [SeedApproach, SeedApproach] };
+  /** Q7 큰 위기(단일) — challengeSets 인덱스 분기별 [A, B]. 그 세트의 2솔루션 = 동료A활약/동료B활약. */
+  crisisSingle?: [number, number];
   goalQuestion: string;                // Q3 질문 전체 ({이름:호격} 토큰 허용)
   goalResults: [string, string];       // Q4 버블1 (선택한 도움 방식의 결과 — 상황 문맥 포함)
-  glimpses: [string, string];          // Q6 버블2 (다음 할 일이 눈에 들어오는 신호)
+  glimpses: [string, string];          // Q6 버블2 (v2: 복선 — 전진 후 다음 위기 예고)
   /** Q6 질문·카드 — 이야기 소유 (여정 없는 이야기에 "어디로 가 볼까" 금지). 없으면 advance 풀 폴백. */
   mids?: [
     { question: string; options: [SeedApproach, SeedApproach] },
@@ -181,7 +187,7 @@ export type SeedEpisode = {
   midQuestions?: [string, string];
   /** [연결어 최우선] 위기 도입 버블 — [분기][위기1|2]. 원인 포함 필수 ("풍선을 달다가 그만, 팔꿈치가 탁!"). 없으면 세트 intro. */
   crisisIntros?: [[string, string], [string, string]];
-  echoes: [string, string];            // Q9 버블2 (상황 전체가 닫히는 여운)
+  echoes: [string, string];            // Q9 버블2 (v2: 보상 + 반대목표 회수 — 안 고른 목표를 되갚음)
   farewells: [string, string];         // Q10 되짚기 버블
   // ── [북 연동 spec 2026-07-08 §①] 완주 후 산출물 — 에피소드(시드×A/B branch) 소유 ──
   /** 완주 요약 — Dialog 팝업 본문. branch별 2-3문장, 선택 종속 내용(조력자·해결 방식) 금지. {이름}·{주인공} 토큰 허용. */
