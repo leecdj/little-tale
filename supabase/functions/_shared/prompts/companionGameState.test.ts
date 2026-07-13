@@ -414,15 +414,15 @@ test("V2: 크로스-테마 optionId 무시 — 다른 테마 label이 mustInclud
   assert.ok(!mi.includes("소원 꽃 피우기"));
 });
 test("V2: 자유입력 goal + optionId 위기 혼합 — 서로 다른 위기 앵커 2개 보장", () => {
-  // [골든템플릿 v2] adventure는 v2 이관됨(위기 1개) → 2앵커 보충 로직은 옛 템플릿 테마로 검증(magic).
-  const A = PALETTES_V2.magic;
+  // [골든템플릿 v2] adventure·magic은 v2 이관됨(위기 1개) → 2앵커 보충 로직은 옛 템플릿 테마로 검증(family).
+  const A = PALETTES_V2.family;
   const allItems = A.challengeSets.flatMap((cs) => cs.solutions.map((so) => so.item));
   const answers = [
-    { question: "q1", answer: "숲에서 놀자" }, { question: "q2", answer: "탐험하기" },
-    { question: "q3", answer: "그냥 놀고 싶어" }, { question: "q4", answer: "혼자 갈래" },
-    { question: A.challengeSets[1].crisisQuestion, answer: A.challengeSets[1].solutions[0].value, optionId: "magic.cs1.s0" },
+    { question: "q1", answer: "집에서 놀자" }, { question: "q2", answer: "놀기" },
+    { question: "q3", answer: "그냥 놀고 싶어" }, { question: "q4", answer: "혼자 할래" },
+    { question: A.challengeSets[1].crisisQuestion, answer: A.challengeSets[1].solutions[0].value, optionId: "family.cs1.s0" },
   ];
-  const mi = deriveInjectedMustIncludeV2(answers, "magic", 0);
+  const mi = deriveInjectedMustIncludeV2(answers, "family", 0);
   const anchors = mi.filter((x) => allItems.includes(x));
   assert.equal(anchors.length, 2);
   assert.equal(new Set(anchors).size, 2);
