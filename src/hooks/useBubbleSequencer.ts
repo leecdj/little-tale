@@ -4,8 +4,8 @@ import {
   createBubbleGate,
   decideBubbleMode,
   remainingMinDisplayMs,
+  textOnlyDisplayMs,
   REVEAL_AUDIO_WAIT_CAP_MS,
-  BUBBLE_FALLBACK_TIMER_MS,
   BUBBLE_SAFETY_CAP_MS,
 } from "@/lib/bubbleScheduler";
 import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
@@ -154,12 +154,13 @@ export function useBubbleSequencer({
           }
         });
 
-        // 텍스트 모드 — 오디오 없이 기존 페이스(1.5s)로 진행
+        // 텍스트 모드 — 오디오 없이 글자수 비례 페이스로 진행(짧은 버블은 기존 1.5s 그대로)
         const revealTextOnly = () => {
           if (seqRef.current !== seq) return;
-          void startPrefetch(idx + 1); // 다음 버블 합성 시작 (1.5s 노출이 레이턴시를 덮음)
+          const displayMs = textOnlyDisplayMs(bubbles[idx]);
+          void startPrefetch(idx + 1); // 다음 버블 합성 시작 (노출 시간이 레이턴시를 덮음)
           onReveal(idx + 1);
-          const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_FALLBACK_TIMER_MS);
+          const t = setTimeout(() => gate.receive("timerFired"), displayMs);
           timerRefs.current.push(t);
         };
 

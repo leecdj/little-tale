@@ -1013,6 +1013,20 @@ const StoryStudio = () => {
       previewProgressLabel: undefined,
     });
     void flushPendingQ4AfterPreview();
+    // [표지 보장] 삽화 미리보기를 스킵해도 그 결과 이미지가 책 표지로 쓰이므로,
+    // 화면엔 안 보여주고 백그라운드로만 생성해 표지 공백을 막는다.
+    const qa = previewEligibleAnswersRef.current;
+    if (qa && qa.length >= 3) {
+      runPreviewSamplePipeline(qa, () => {})
+        .then((result) => {
+          try {
+            sessionStorage.setItem("previewCoverImageUrl", result.imageUrl);
+          } catch (e) {
+            console.warn("[preview] 표지 백그라운드 생성 저장 실패(quota):", e);
+          }
+        })
+        .catch((e) => console.warn("[preview] 표지 백그라운드 생성 실패:", e));
+    }
   };
 
   const handlePreviewOfferGenerate = async (messageId: string) => {

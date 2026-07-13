@@ -1159,7 +1159,15 @@ const PreviewStory = () => {
     setCurrentPage(target);
   }, [currentPage]);
 
-  const goToNext = () => flipBookRef.current?.pageFlip()?.flipNext();
+  const goToNext = useCallback(() => {
+    const pf = flipBookRef.current?.pageFlip();
+    if (!pf) return;
+    pf.flipNext();
+    // goToPrev와 대칭 동기화 — flipNext()는 onFlip 콜백에만 의존해서 뒤로갔다 다시
+    // 앞으로갈 때 currentPage가 실제 페이지와 어긋나 CTA 게이트(handleGoToNext)가
+    // 다시는 안 맞는 버그가 있었음. 낙관적 갱신 후 onFlip이 도착하면 실제값으로 보정.
+    setCurrentPage((p) => p + 1);
+  }, []);
 
   // Total pages = cover + story pages + back cover
   // 데스크톱: 스토리 페이지당 그림+글 2장. 모바일 spread: 스토리 페이지당 1장.
