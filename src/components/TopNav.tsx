@@ -1,9 +1,10 @@
-import { BookOpen, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
+import logo from '@/assets/logo.png';
 
 interface TopNavProps {
   onNavigate: (section: string) => void;
@@ -29,9 +30,11 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
             className="flex items-center gap-2 group touch-target"
           >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-peach flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow">
-              <BookOpen className="w-4.5 h-4.5 text-primary-foreground" />
-            </div>
+            <img
+              src={logo}
+              alt="Little Tale"
+              className="w-8 h-8 rounded-xl object-cover shadow-sm group-hover:shadow-md transition-shadow"
+            />
             <span className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
               Little Tale
             </span>
