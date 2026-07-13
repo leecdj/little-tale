@@ -1206,7 +1206,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs4.s1", display: "🙌 아빠 목말 타자!", value: "아빠 목말 타기", item: "목말",
             result: "아빠 목말을 타고 손을 쭉! 풍선을 탁 잡았어!" } ] },
       { crisis: "곰인형이 소파 다리에 단단히 걸림",
-        crisisIntro: "막대를 쭉 뻗는데, 앗! 곰인형이 소파 다리에 단단히 걸렸어! 살살 당겨도 꿈쩍 안 해!",
+        crisisIntro: "쭉 뻗어 꺼내 보려는데, 앗! 곰인형이 소파 다리에 단단히 걸렸어! 살살 당겨도 꿈쩍 안 해!",
         crisisQuestion: "어떻게 꺼내지?",
         solutions: [
           { id: "family.cs5.s0", display: "🛋️ 엄마랑 소파 들자!", value: "엄마랑 소파 들기", item: "소파",
@@ -1316,7 +1316,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 친구를 웃게 해 주자! 어떻게 웃겨 줄까?" ],
         // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 모래성 폭삭. 에코는 목표별
         obstaclePlay: {
-          bubble: "친구에게 가려는데, 커다란 시소가 쿵! 하고 앞을 딱 가로막았어! 넘어가려니 흔들흔들 아슬아슬해!",
+          bubble: "친구에게 가려는데, 커다란 시소가 앞을 딱 가로막고 있어! 넘어가려니 한쪽이 쿵, 흔들흔들 아슬아슬해!",
           question: "시소를 어떻게 지나갈까?",
           options: [
             { id: "friendship.ep0.obstacle.a", display: "🤸 시소 밑으로 기어가자!", value: "시소 밑으로 기어가기", result: "납작 엎드려 시소 밑으로 쏙! 머리가 헝클어져서 깔깔 웃었어." },
@@ -1568,9 +1568,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "진짜 이유를 어떻게 알아낼까?",
         solutions: [
           { id: "friendship.cs4.s0", display: "🐶 강아지랑 토닥토닥!", value: "강아지랑 토닥토닥 곁에 있어 주기", item: "무릎",
-            result: "강아지가 친구 무릎에 폭 안기니, 친구가 마음을 스르르 열었어. \"사실은 그네를 못 타서 속상했어.\"" },
+            result: "강아지가 친구 무릎에 폭 안기니, 친구가 마음을 스르르 열었어! 사실은 그네를 못 타서 속상했다고 털어놓았어." },
           { id: "friendship.cs4.s1", display: "🐱 고양이랑 꼭 안아 주자!", value: "고양이랑 꼭 안아 주기", item: "속마음",
-            result: "고양이가 골골골 노래하며 친구 손을 핥으니, 친구가 살짝 웃으며 속마음을 말했어. \"사실은 그네를 못 타서 속상했어.\"" } ] },
+            result: "고양이가 골골골 노래하며 친구 손을 핥으니, 친구가 살짝 웃으며 속마음을 말했어! 그네를 못 타서 속상했다고 털어놓았어." } ] },
       { crisis: "정글짐 중간에서 친구 발이 미끄러짐",
         crisisIntro: "한 칸씩 건너는데~ 정글짐 중간에서 친구 발이 미끄러졌어! 얼른 붙잡지 않으면 큰일이야!",
         crisisQuestion: "어떻게 붙잡아 주지?",

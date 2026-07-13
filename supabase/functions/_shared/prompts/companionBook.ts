@@ -64,6 +64,13 @@ function bookVoiceResult(raw: string | undefined): string {
     .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
     .replace(/우리 손/g, "{주인공} 손");
   t = t
+    // [2026-07-13] ㅆ받침 과거형 전반(-왔다·-넜다·-랐다·-았다·-었다…) → 존댓말. 육안 검수에서 "나왔다!"·"건넜다!" 잔재 발견.
+    .replace(/([가-힣])다([!.…?])/g, (m, ch: string, punc: string) => {
+      const code = ch.charCodeAt(0) - 0xac00;
+      const jong = code >= 0 && code < 11172 ? code % 28 : -1;
+      return jong === 20 ? `${ch}어요${punc}` : m; // 20 = ㅆ 받침
+    })
+    .replace(/뭐야([!.…?])/g, "뭐예요$1")
     .replace(/([가-힣])았다([!.…])/g, "$1았어요$2")
     .replace(/([가-힣])었다([!.…])/g, "$1었어요$2")
     .replace(/이야([!.…])/g, "이에요$1")
