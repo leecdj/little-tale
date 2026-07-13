@@ -48,8 +48,9 @@ test("authored Q5 — 걸림돌·놀이(v2): 도구 없는 놀이 버블 + 선�
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 5, state: { goalId: "magic.goal.0", lastOptionId: "magic.helper.0", lastChoice: "반짝이는 아기 유니콘이랑 함께 가기" } });
   assert.ok(t.say.length >= 1);
-  assert.match(t.say.join(" "), /점프 버섯|통통/);
-  assert.equal(t.questionBubble, "통통 버섯이랑 어떻게 놀까?");
+  assert.match(t.say.join(" "), /점프 버섯|버섯/);
+  // [Q5 재프레임 2026-07-13] 놀이는 '더 놀자' 샛길이 아니라 목표로 가는 길목 장애물 통과여야 한다(편집장 피드백).
+  assert.equal(t.questionBubble, "버섯밭을 어떻게 지나갈까?");
   assert.match(t.choices[0].id, /^magic\.ep0\.obstacle\./);
 });
 
