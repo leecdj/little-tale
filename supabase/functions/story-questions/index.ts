@@ -17,7 +17,7 @@ import {
   validateCompanionSayV2,
 } from "../_shared/storyQuestionValidation.ts";
 import { mapCompanionResponse } from "../_shared/companionResponse.ts";
-import { splitBubbleSentences } from "../_shared/bubbleSplit.ts";
+import { splitIntoBalancedPair } from "../_shared/bubbleSplit.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
@@ -173,8 +173,13 @@ serve(async (req) => {
           }
         } catch { /* additive 양념 — 실패 시 조용히 생략 */ }
       }
-      // 버블당 1문장 (2026-07-11 청음: 다문장 버블은 TTS가 쉼 없이 이어 말함) — 저작 문구 무수정, 조립 시 분할
-      const sayBubbles = [...say, turn.questionBubble].flatMap(splitBubbleSentences);
+      // [2026-07-13 확정] 버블1(say[0])·질문은 통짜, say 마지막 요소만 최대 2조각으로 분할
+      // (3문장 이상이면 2+1). Q10(작별)은 예외 — 전부 통짜(마지막 요소도 분할 안 함).
+      const sayBubbles = isLastQuestion
+        ? [...say, turn.questionBubble]
+        : say.length <= 1
+          ? [...say, turn.questionBubble]
+          : [...say.slice(0, -1), ...splitIntoBalancedPair(say[say.length - 1]), turn.questionBubble];
       const mapped = mapCompanionResponse(sayBubbles, turn.choices, "direction");
       console.log("Generated question:", mapped.question);
       console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);

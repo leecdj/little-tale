@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shouldAdvance, createBubbleGate, decideBubbleMode, remainingMinDisplayMs } from "./bubbleScheduler.ts";
+import {
+  shouldAdvance,
+  createBubbleGate,
+  decideBubbleMode,
+  remainingMinDisplayMs,
+  textOnlyDisplayMs,
+} from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
 // ── shouldAdvance (순수) ─────────────────────────────────────────────────────
@@ -164,4 +170,20 @@ test("remainingMinDisplayMs: 최소 노출 보장 — 경과 0→1500, 700→800
   assert.equal(remainingMinDisplayMs(0), 1500);
   assert.equal(remainingMinDisplayMs(700), 800);
   assert.equal(remainingMinDisplayMs(2000), 0);
+});
+
+// ── textOnlyDisplayMs (2026-07-13, ④ 버블 통합 companion 픽스) ─────────────
+
+test("textOnlyDisplayMs: 짧은 버블은 기존 최소 1500ms 그대로", () => {
+  assert.equal(textOnlyDisplayMs("우리 어떻게 출발할까?"), 1500);
+});
+
+test("textOnlyDisplayMs: 긴 버블은 글자수 비례로 늘어남", () => {
+  const long = "안녕 지호! 나는 토토야! 여긴 숲속 산책길이야. 새들이 짹짹, 나뭇잎이 사락사락 노래해!";
+  assert.equal(textOnlyDisplayMs(long), Math.min(5000, long.length * 90));
+});
+
+test("textOnlyDisplayMs: 아주 긴 버블도 5000ms 상한", () => {
+  const veryLong = "가".repeat(200);
+  assert.equal(textOnlyDisplayMs(veryLong), 5000);
 });
