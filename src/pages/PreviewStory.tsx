@@ -920,6 +920,9 @@ const PreviewStory = () => {
     let failed = 0;
 
     const processNext = async () => {
+      // [진단 2026-07-14] processNext 진입 시점 isMountedRef 확인 — 트리거는 정상인데
+      // 다운스트림에서 조용히 멈추는 문제라 while 진입 여부부터 확인.
+      console.log("[preview-img-diag] processNext start", { isMounted: isMountedRef.current, nextIndex, targetsLen: targets.length });
       while (isMountedRef.current) {
         const i = nextIndex++;
         if (i >= targets.length) break;
@@ -928,13 +931,17 @@ const PreviewStory = () => {
         const { number: pageNumber, imagePrompt } = page;
         if (!imagePrompt) continue;
 
+        console.log(`[preview-img-diag] page ${pageNumber} generation starting`, { imagePromptLen: imagePrompt.length });
         setStoryPages((prev) =>
           prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
         );
 
         let ok = false;
         for (let attempt = 0; attempt <= IMAGE_GEN_MAX_RETRIES; attempt++) {
-          if (!isMountedRef.current) return;
+          if (!isMountedRef.current) {
+            console.log(`[preview-img-diag] page ${pageNumber} bailed — isMountedRef false at attempt ${attempt}`);
+            return;
+          }
           if (attempt > 0) {
             await new Promise((r) => setTimeout(r, IMAGE_RETRY_DELAY_MS * 2 ** (attempt - 1)));
           }
@@ -973,9 +980,11 @@ const PreviewStory = () => {
       }
     };
 
+    console.log("[preview-img-diag] spawning workers", { concurrency: IMAGE_GEN_CONCURRENCY, isMounted: isMountedRef.current });
     await Promise.all(
       Array.from({ length: IMAGE_GEN_CONCURRENCY }, () => processNext()),
     );
+    console.log("[preview-img-diag] all workers done", { succeeded, failed, isMounted: isMountedRef.current });
 
     if (!isMountedRef.current) { genInFlightRef.current = false; return; }
 
