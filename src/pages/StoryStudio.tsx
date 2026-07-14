@@ -41,6 +41,7 @@ import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, t
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
 import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY } from "@/lib/storyResume";
+import { shouldGuardStudioExit } from "@/lib/studioExitGuard";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
@@ -330,6 +331,8 @@ const StoryStudio = () => {
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint"; optionId?: string }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
   const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(false);
+  /** [이탈 가드] 답변≥1에서 뒤로가기 오탭 시 확인 — 4-6세 오탭=세션 소실 방지 (studioExitGuard.ts) */
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [storySummary, setStorySummary] = useState('');
   const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
   const [selectedTitle, setSelectedTitle] = useState('');
@@ -2106,6 +2109,41 @@ const StoryStudio = () => {
         </DialogContent>
       </Dialog>
 
+      {/* [이탈 가드] 진행 중 뒤로가기 확인 — 진행분은 자동저장돼 있어 나가도 이어하기 가능 */}
+      <Dialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
+        <DialogContent className="max-w-md mx-4 rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">잠깐, 이야기를 멈출까요?</DialogTitle>
+            <DialogDescription className="text-sm mt-2 leading-relaxed">
+              지금까지 만든 이야기는 저장돼 있어요. 책장의 &lsquo;만들던 이야기&rsquo;에서 언제든 이어서 만들 수 있어요.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button
+              onClick={() => setShowExitConfirm(false)}
+              size="lg"
+              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+            >
+              계속 만들기
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                saveProgress();
+                void saveProgressToDb();
+                setShowExitConfirm(false);
+                navigate(-1);
+              }}
+              className="w-full text-muted-foreground"
+            >
+              저장하고 나가기
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* 익명 유저 저장 시 로그인 유도 — 진행분은 이미 자동저장돼 있어 로그인 후 이어짐 */}
       <Dialog open={showSaveLoginDialog} onOpenChange={setShowSaveLoginDialog}>
         <DialogContent className="max-w-md mx-4 rounded-2xl">
@@ -2145,7 +2183,13 @@ const StoryStudio = () => {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate(-1)}
+            onClick={() => {
+              if (shouldGuardStudioExit(answers.length)) {
+                setShowExitConfirm(true);
+              } else {
+                navigate(-1);
+              }
+            }}
             className="h-9 w-9 p-0 rounded-xl flex-shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
