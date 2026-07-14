@@ -413,8 +413,10 @@ test("V2: 크로스-테마 optionId 무시 — 다른 테마 label이 mustInclud
   const mi = deriveInjectedMustIncludeV2(answers, "adventure", 0);
   assert.ok(!mi.includes("소원 꽃 피우기"));
 });
-test("V2: 자유입력 goal + optionId 위기 혼합 — 서로 다른 위기 앵커 2개 보장", () => {
-  // [골든템플릿 v2] s0·일부 시드가 v2 이관됨(위기 1개) → 2앵커 보충 로직은 아직 옛 템플릿인 시드(nature s3)로 검증.
+test("V2: 자유입력 goal + optionId 위기 혼합 — v2(위기 1개)는 앵커 보충 없이 1개만", () => {
+  // [골든템플릿 v2 2026-07-14] 6테마 전 시드가 v2 이관 완료(obstaclePlay 보유) → 2앵커 보충 분기(companionGameState.ts:236-249)는
+  //   현재 데이터로는 도달 불가(episodeFor가 항상 obstaclePlay 있는 에피소드를 반환). v2 단일위기 분기(같은 파일 229-235)가
+  //   실제 실행되는 경로이므로 그 계약(1개만, 보충 없음)을 검증한다.
   const A = PALETTES_V2.nature;
   const allItems = A.challengeSets.flatMap((cs) => cs.solutions.map((so) => so.item));
   const answers = [
@@ -424,8 +426,8 @@ test("V2: 자유입력 goal + optionId 위기 혼합 — 서로 다른 위기 �
   ];
   const mi = deriveInjectedMustIncludeV2(answers, "nature", 3);
   const anchors = mi.filter((x) => allItems.includes(x));
-  assert.equal(anchors.length, 2);
-  assert.equal(new Set(anchors).size, 2);
+  assert.equal(anchors.length, 1);
+  assert.equal(new Set(anchors).size, 1);
 });
 
 // ── [완전저작 spec 2026-07-07 §④] lastOptionId ──────────────────────────────
