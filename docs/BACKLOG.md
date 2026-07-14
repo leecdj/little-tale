@@ -91,6 +91,8 @@
 
 ## 🧹 cleanup / Known Bugs (런칭 후)
 
+- [ ] **companion 책 choice-consistency 전수 감사 (growth 등 미확인 테마)** — 2026-07-15 감사(PR #176 계기)가 friendship 돗자리 버그를 잡고 고쳤으나, **6테마 96개 crisisSingle 중 ~12개만 결과-타입 이질성 대조**(전수 아님). 위험 패턴 = "동료별로 해결책 결과 종류가 갈리는"(오리=물체회수/강아지=경로추적류) 위기에서 위기해결 이후 고정 프로즈(p14~p16·p19)가 특정 결과를 가정. growth 및 나머지 crisisSingle 미대조. `[확인법]` 각 crisisSingle의 4해결책 result 타입 대조 + 해당 goal p14~p19 고정문장 렌더(하네스 `scratchpad/verify_choice_consistency.mjs` 패턴).
+- [ ] **choice-consistency 자동 게이트 부재** — companion(sprout) 로컬조립 경로(`authoredPagesInRange`)가 `generate-story-pages` postProcessor 검증(`v2Validators.ts` 등)을 **전혀 안 거침** → 위 클래스 버그를 잡는 테스트 0건(`companionBookProse.test.ts` grep 확인). 후보: 각 goal×해결책 조합으로 책 렌더 후 "위기해결 이후 페이지가 안 고른 해결책의 오브젝트명을 언급하지 않음"을 검사하는 게이트.
 - [ ] **미머지 브랜치 정리** — merged-but-undeleted 110+개, 미머지 stale ~20개. `[확인법]` `git branch --merged main | wc -l`.
 - [ ] **책장 in-progress 중복 생성 레이스 (R8)** — in-progress UNIQUE 제약 없음(TOCTOU). `[확인법]` `grep -rin UNIQUE supabase/migrations/` → 0건.
 - [ ] **세션 quota 후속 cleanup 4건** — visualAnchor strip 3중복 통합(`sessionHandoff.stripVisualAnchorDataUrl` 공용화, `StoryStudio.tsx` 수제 `startsWith("data:")` 3곳) · uploadPortrait 재시도 `uploadStoryImage` 코어와 공용화 · 티저 업로드 백그라운드화(`StoryStudio.tsx:783` 동기 blocking) · generate-images가 URL 직접 반환(현재 base64 data URL, edge 배포 필요).
