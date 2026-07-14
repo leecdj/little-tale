@@ -39,7 +39,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
-import { saveStory, updateSavedStory, SavedStory } from "@/lib/storyStorage";
+import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
+import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY } from "@/lib/storyResume";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
@@ -381,15 +382,28 @@ const StoryStudio = () => {
     }
   }, [location.state]);
 
+  // [자동복원] 같은 내비게이션 엔트리(location.key)의 새로고침인지 렌더 시점에 1회 판정.
+  // effect 실행 순서상 초상 생성 effect가 mount 복원 effect보다 먼저 돌기 때문에,
+  // 두 effect가 이 공유 판정을 봐야 "복원될 세션인데 초상을 재생성"하는 레이스가 안 생긴다.
+  const autoResumeStoryRef = React.useRef<SavedStory | null | undefined>(undefined);
+  if (autoResumeStoryRef.current === undefined) {
+    const autoResumeId = resolveAutoResumeStoryId(
+      location.key,
+      sessionStorage.getItem(AUTO_RESUME_MARKER_KEY),
+    );
+    const saved = autoResumeId ? getSavedStories().find((s) => s.id === autoResumeId) : undefined;
+    autoResumeStoryRef.current = saved?.messages?.length ? saved : null;
+  }
+
   // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
   // 초상 생성엔 원본 Character(customCharacter)를 쓴다 — character는 BuiltInCharacter라
   // type·signatureItem이 없어 초상 payload가 비어버린다. (built-in 프리셋은 customCharacter 없음 → 스킵)
   useEffect(() => {
     const c = customCharacter;
     if (!c) return;
-    // resume/결제복귀 세션은 이미 초상이 있음(복원됨) → 재생성 금지
+    // resume/결제복귀/새로고침 자동복원 세션은 이미 초상이 있음(복원됨) → 재생성 금지
     // (effect 순서상 ref가 아직 null이라 existing 가드만으론 못 막음)
-    if (location.state?.resumeStory || location.state?.hasPaid) return;
+    if (location.state?.resumeStory || location.state?.hasPaid || autoResumeStoryRef.current) return;
     // 이미 초상 있으면(이어하기/재방문) 재생성 금지
     const existing = (visualAnchorBibleRef.current as { visualAnchor?: { selectedImageUrl?: string } } | null)
       ?.visualAnchor?.selectedImageUrl;
@@ -1327,32 +1341,44 @@ const StoryStudio = () => {
     }
   };
 
+  /** 이어하기·새로고침 공용 복원 — Q1 재생성 없이 대화·앵커·결제상태 복원 */
+  const restoreFromSavedStory = (resume: SavedStory) => {
+    if (resume.messages?.length) setMessages(resume.messages);
+    if (resume.currentQuestion) {
+      setCurrentQuestion(resume.currentQuestion);
+    }
+    if (resume.answers?.length) setAnswers(resume.answers);
+    if (typeof resume.variationSeed === "number") setVariationSeed(((resume.variationSeed % 4) + 4) % 4);
+    // 이어하기 복원: storyBible(selectedImageUrl 포함)을 ref+state에 복원 → 초상 재생성 방지
+    if (resume.storyBible) {
+      visualAnchorBibleRef.current = resume.storyBible;
+      setStoryBible(resume.storyBible as unknown as BookStoryBible);
+    }
+    setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
+    setIsLoading(false);
+    // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
+    void loadInProgress().then((r) => {
+      if (r?.payment_status === 'paid') {
+        setHasPaid(true);
+        sessionStorage.setItem('hasPaid', 'true');
+      }
+    });
+  };
+
   React.useEffect(() => {
     if (location.state?.hasPaid) return;
     // Phase 2: MyLibrary '이어하기'로 진행중 동화를 들고 들어오면 Q1 새로 만들지 말고 대화 복원
     const resume = location.state?.resumeStory as SavedStory | undefined;
     if (resume && !didResumeRef.current) {
       didResumeRef.current = true;
-      if (resume.messages?.length) setMessages(resume.messages);
-      if (resume.currentQuestion) {
-        setCurrentQuestion(resume.currentQuestion);
-      }
-      if (resume.answers?.length) setAnswers(resume.answers);
-      if (typeof resume.variationSeed === "number") setVariationSeed(((resume.variationSeed % 4) + 4) % 4);
-      // 이어하기 복원: storyBible(selectedImageUrl 포함)을 ref+state에 복원 → 초상 재생성 방지
-      if (resume.storyBible) {
-        visualAnchorBibleRef.current = resume.storyBible;
-        setStoryBible(resume.storyBible as unknown as BookStoryBible);
-      }
-      setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
-      setIsLoading(false);
-      // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
-      void loadInProgress().then((r) => {
-        if (r?.payment_status === 'paid') {
-          setHasPaid(true);
-          sessionStorage.setItem('hasPaid', 'true');
-        }
-      });
+      restoreFromSavedStory(resume);
+      return;
+    }
+    // [자동복원] 같은 내비게이션 엔트리(location.key)의 새로고침이면 localStorage에서 이어서 복원.
+    // 판정은 렌더 시점 1회(autoResumeStoryRef) — 초상 생성 effect 가드와 공유 (storyResume.ts)
+    if (autoResumeStoryRef.current && !didResumeRef.current) {
+      didResumeRef.current = true;
+      restoreFromSavedStory(autoResumeStoryRef.current);
       return;
     }
     generateFirstQuestion();
@@ -1718,9 +1744,10 @@ const StoryStudio = () => {
 
     try {
       const currentStoryBible = (visualAnchorBibleRef.current ?? storyBible ?? undefined) as Record<string, unknown> | undefined;
-      if (currentStoryId) {
+      let savedId = currentStoryId;
+      if (savedId) {
         // Update existing story
-        updateSavedStory(currentStoryId, {
+        updateSavedStory(savedId, {
           messages,
           currentQuestion,
           answers,
@@ -1729,7 +1756,7 @@ const StoryStudio = () => {
         });
       } else {
         // Create new saved story
-        const id = saveStory({
+        savedId = saveStory({
           character,
           customCharacter,
           storyTitle,
@@ -1741,8 +1768,13 @@ const StoryStudio = () => {
           storyBible: currentStoryBible,
           variationSeed,
         });
-        setCurrentStoryId(id);
+        setCurrentStoryId(savedId);
       }
+      // [자동복원] 새로고침 복원 마커 — 같은 내비게이션 엔트리에서만 유효 (storyResume.ts 판정)
+      sessionStorage.setItem(
+        AUTO_RESUME_MARKER_KEY,
+        JSON.stringify({ locationKey: location.key, storyId: savedId }),
+      );
     } catch (error) {
       console.error('Failed to save story:', error);
     }
