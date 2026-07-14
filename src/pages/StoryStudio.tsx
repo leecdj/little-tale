@@ -42,6 +42,7 @@ import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
 import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY } from "@/lib/storyResume";
 import { shouldGuardStudioExit } from "@/lib/studioExitGuard";
+import { RETRY_BUBBLE_TEXT, retrySayBubbles } from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
@@ -68,8 +69,8 @@ export interface Message {
   isAI: boolean;
   /** [R6] 사용자 메시지의 API/book-gen용 순수 value (버블 표시는 text=display). 없으면 text 사용. */
   apiText?: string;
-  /** 4번째 질문 직후 채팅 안 미리보기 카드 */
-  block?: "preview-offer";
+  /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내(답변 기록에서 제외) */
+  block?: "preview-offer" | "retry-notice";
   previewPhase?: PreviewOfferPhase;
   previewProgress?: number;
   previewProgressLabel?: string;
@@ -97,11 +98,12 @@ function buildAiQuestionMessage(id: string, text: string, sayBubblesRaw?: unknow
   };
 }
 
-/** 짝수 인덱스=AI 가정은 미리보기 등 연속 AI 메시지에서 깨짐 → 순회로 Q/A만 추출 */
+/** 짝수 인덱스=AI 가정은 미리보기 등 연속 AI 메시지에서 깨짐 → 순회로 Q/A만 추출.
+ *  block 있는 메시지(미리보기 카드·재시도 안내)는 질문이 아님 — 답변 기록의 question 오염 방지. */
 function getLastStoryQuestionMessage(msgs: Message[]): Message | null {
   for (let i = msgs.length - 1; i >= 0; i--) {
     const m = msgs[i];
-    if (m.isAI && m.block !== "preview-offer") return m;
+    if (m.isAI && !m.block) return m;
   }
   return null;
 }
@@ -1430,6 +1432,8 @@ const StoryStudio = () => {
       : { text: textToSend, isAI: false };
     setMessages((prev) => [...prev, userMessage]);
     branchHintsRequestGenRef.current += 1;
+    // [S7] 에러 시 카드 복구용 — 복구 없으면 에러 후 탭할 게 없는 막다른 골목(선택지가 유일한 입력 수단)
+    const optionsBeforeSend = branchHintOptions;
     setBranchHintOptions([]);
     setBranchHintsFetching(false);
     setIsLoading(true);
@@ -1439,6 +1443,26 @@ const StoryStudio = () => {
       if (didRecordAnswer) {
         setAnswers((prev) => prev.slice(0, -1));
       }
+    };
+
+    /** [S7] 에러의 아이 채널 — 조용한 소멸 대신 컴패니언이 재시도를 청하고 카드를 되살린다.
+     *  (어른 토스트는 부모 채널로 별도 유지. retry-notice는 답변 기록에서 제외됨.) */
+    const recoverTurnInWorld = () => {
+      rollbackLastUserTurn();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-retry-q${currentQuestion}-${Date.now()}`,
+          text: RETRY_BUBBLE_TEXT,
+          isAI: true,
+          sayBubbles: retrySayBubbles(),
+          block: "retry-notice" as const,
+        },
+      ]);
+      // 시퀀서는 메시지 필드가 아니라 전역 sayBubbles state로 구동 — finale 패턴과 동일 페어링
+      // (이거 없으면 버블이 무음·즉시 노출로 떨어져 "조용한 소멸"이 재현됨. 리뷰 지적)
+      setSayBubbles(retrySayBubbles());
+      setBranchHintOptions(optionsBeforeSend);
     };
 
     try {
@@ -1633,7 +1657,7 @@ const StoryStudio = () => {
             description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
             variant: "destructive",
           });
-          rollbackLastUserTurn();
+          recoverTurnInWorld();
           return;
         }
         
@@ -1644,7 +1668,7 @@ const StoryStudio = () => {
             variant: "destructive",
             duration: 7000,
           });
-          rollbackLastUserTurn();
+          recoverTurnInWorld();
           return;
         }
         
@@ -1683,7 +1707,7 @@ const StoryStudio = () => {
         ),
         variant: "destructive",
       });
-      rollbackLastUserTurn();
+      recoverTurnInWorld();
     } finally {
       setIsLoading(false);
     }
