@@ -21,6 +21,9 @@
 ### images
 - [ADR-0005](0005-square-image-1x1.md) — 페이지·표지·미리보기 1:1 정사각 이미지
 
+### stage-ui
+- [ADR-0008](0008-scene-backdrop-mood-evolution.md) — 무대 배경 씬별 분위기 진화 (테마당 1장 재오픈)
+
 ## 대체된 결정 (superseded)
 
 - [ADR-0001](0001-companion-single-structured-call.md) — 단일 structured 콜 → ADR-0002가 대체

@@ -5,6 +5,9 @@ import {
   currentSceneIndex,
   postAnswerPresentation,
   sceneBgSrc,
+  sceneBgSrcForScene,
+  nextSceneBgSrc,
+  pickBackdropSrc,
   fragmentMessage,
 } from "./sceneProgress.ts";
 
@@ -38,6 +41,31 @@ test("sceneBgSrc: 테마 단위 파일 규약 {theme}.webp", () => {
   assert.equal(sceneBgSrc("adventure"), "/assets/scenes/adventure.webp");
   assert.equal(sceneBgSrc("nature"), "/assets/scenes/nature.webp");
   assert.equal(sceneBgSrc(""), "/assets/scenes/adventure.webp"); // 테마 누락 방어
+});
+
+test("sceneBgSrcForScene: 씬별 파일 규약 {theme}-{sceneIndex}.webp + 범위 클램프", () => {
+  assert.equal(sceneBgSrcForScene("adventure", 1), "/assets/scenes/adventure-1.webp");
+  assert.equal(sceneBgSrcForScene("nature", 5), "/assets/scenes/nature-5.webp");
+  assert.equal(sceneBgSrcForScene("", 3), "/assets/scenes/adventure-3.webp"); // 테마 누락 방어
+  assert.equal(sceneBgSrcForScene("magic", 0), "/assets/scenes/magic-1.webp"); // 하한 클램프
+  assert.equal(sceneBgSrcForScene("magic", 9), "/assets/scenes/magic-5.webp"); // 상한 클램프
+});
+
+test("nextSceneBgSrc: 다음 씬 프리로드 경로 — 마지막 씬(5)이면 null", () => {
+  assert.equal(nextSceneBgSrc("adventure", 1), "/assets/scenes/adventure-2.webp");
+  assert.equal(nextSceneBgSrc("nature", 4), "/assets/scenes/nature-5.webp");
+  assert.equal(nextSceneBgSrc("nature", 5), null);
+});
+
+test("pickBackdropSrc: 씬 파일은 로드 검증 후에만 승격 — 미검증(초기·미제작)이면 테마 1장 = 현행 동작 보존", () => {
+  // 씬 에셋 0장(현재 배포 상태): 초기 렌더부터 테마 1장 — 404 플래시·지연 페이드 없음
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-1.webp", "/assets/scenes/nature.webp", false, false), "/assets/scenes/nature.webp");
+  // 씬 파일 로드 확인됨 → 씬으로 승격 (크로스페이드는 이 시점에만)
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-2.webp", "/assets/scenes/nature.webp", true, false), "/assets/scenes/nature-2.webp");
+  // 씬 미검증 + 테마도 실패 → null (루트 그라데이션)
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-1.webp", "/assets/scenes/nature.webp", false, true), null);
+  // 씬 검증됐으면 테마 실패와 무관하게 씬
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-3.webp", "/assets/scenes/nature.webp", true, true), "/assets/scenes/nature-3.webp");
 });
 
 test("fragmentMessage: 한국어 서수", () => {
