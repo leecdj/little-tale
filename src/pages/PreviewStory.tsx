@@ -705,6 +705,13 @@ const PreviewStory = () => {
       pickPreviewCoverUrl(parsedStoryData as { messages?: Array<{ previewImageUrl?: string }> } | null);
     if (coverFromSession) setCoverImageUrl(coverFromSession);
     
+    // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 어느 분기가 타는지부터 확인
+    console.log("[preview-img-diag] mount branch check", {
+      asyncFlowFlag: isPreviewAsyncFlowEnabled(),
+      hasStoredStorybook: !!storedStorybook,
+      hasStoryGenRequestBase: !!sessionStorage.getItem("storyGenRequestBase"),
+      dbStoryId: sessionStorage.getItem("dbStoryId"),
+    });
     // 미리보기 async split(flag ON): StoryStudio가 미리 생성한 책(generatedStorybook)이 없고
     // 생성 바디(storyGenRequestBase)만 넘긴 경우 → 여기서 첫N장 포그라운드 + 나머지 백그라운드 생성.
     if (isPreviewAsyncFlowEnabled() && !storedStorybook && sessionStorage.getItem("storyGenRequestBase")) {
@@ -889,6 +896,13 @@ const PreviewStory = () => {
 
   const generateAllImages = async (pages: StoryPageRow[]) => {
     const targets = pages.filter((p) => p.imagePrompt && !p.imageUrl);
+    // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 원인 후보 3개(빈 prompt·
+    // 레이스·storyId 누락) 전부 반례가 있어 확정 못함. 재현 시 콘솔에서 원인 특정.
+    console.log("[preview-img-diag] generateAllImages called", {
+      inputPages: pages.map((p) => ({ number: p.number, hasPrompt: !!p.imagePrompt, hasUrl: !!p.imageUrl })),
+      targetsCount: targets.length,
+      genInFlight: genInFlightRef.current,
+    });
     if (targets.length === 0) return;
     // single-flight: 이미 생성 풀이 도는 중이면 끝난 뒤 최신 스냅샷으로 한 번 더 (중복/진행률오염 방지)
     if (genInFlightRef.current) { genPendingRef.current = true; return; }

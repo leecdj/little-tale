@@ -76,11 +76,12 @@ export function remainingMinDisplayMs(
   return Math.max(0, minDisplayMs - elapsedSinceRevealMs);
 }
 
-/** 텍스트 전용 모드(읽어주기 OFF) 버블 노출 시간 — 글자수 비례, 어림값(2026-07-13).
+/** 텍스트 전용 모드(읽어주기 OFF) 버블 노출 시간 — 글자수 비례, 어림값(2026-07-13, 2026-07-14 재조정).
  *  ④ 버블 통합(짧게 안 쪼개기)으로 긴 버블이 생기면서 고정 1.5초로는 못 읽고 넘어가는
- *  문제 방지. 짧은 버블은 기존 1.5초 그대로, 긴 버블만 늘어남. */
-const TEXT_ONLY_MS_PER_CHAR = 90;
-const TEXT_ONLY_MAX_MS = 5000;
+ *  문제 방지. 짧은 버블은 기존 1.5초 그대로, 긴 버블만 늘어남. 사용자 실사용 피드백으로
+ *  90ms/5000ms → 130ms/6500ms 상향(여전히 어림값 — 더 느리게 느껴지면 추가 조정).*/
+const TEXT_ONLY_MS_PER_CHAR = 130;
+const TEXT_ONLY_MAX_MS = 6500;
 
 export function textOnlyDisplayMs(text: string): number {
   return Math.min(TEXT_ONLY_MAX_MS, Math.max(BUBBLE_FALLBACK_TIMER_MS, text.length * TEXT_ONLY_MS_PER_CHAR));
