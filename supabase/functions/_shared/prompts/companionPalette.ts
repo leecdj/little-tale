@@ -1169,7 +1169,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "뒤뚱뒤뚱! 아기 용이 힘센 꼬리를 휘잉 휘둘러 먹구름을 사르르 흩어 놓았어!" } ] },
       // [골든템플릿 v2] 시드2 단일 위기 — 동료활약(아기 용/마법사 할머니 = helperPairForSeed(2)). 해결은 '수단'만.
       { crisis: "연잎이 연못 한가운데라 닿을 수 없음",
-        crisisIntro: "앗, 큰일이야! 연잎이 연못 한가운데야! 헤엄치기엔 너무 깊고, 꽃은 점점 시들어 가!",
+        crisisIntro: "연잎이 연못 한가운데야! 헤엄치기엔 너무 깊고, 꽃은 점점 시들어 가!",
         crisisQuestion: "연못 한가운데까지 어떻게 가지?",
         solutions: [
           { id: "magic.cs8.s0", display: "🐲 용 등 타고 날아가자!", value: "아기 용 등을 타고 날아가기", item: "날개",
