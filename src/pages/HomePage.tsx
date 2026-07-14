@@ -93,7 +93,7 @@ const HomePage = () => {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-12 pb-10 sm:pb-16 lg:pb-20">
           <div className="grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start">
             {/* Text — always first */}
-            <div className="space-y-6 sm:space-y-7 lg:pt-8">
+            <div className="space-y-6 sm:space-y-7 lg:pt-8 lg:mt-[10cm]">
               {/* Social proof badge */}
               <div className="inline-flex items-center gap-2 bg-primary/8 text-primary rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium">
                 <Star className="w-3.5 h-3.5 fill-current" />
