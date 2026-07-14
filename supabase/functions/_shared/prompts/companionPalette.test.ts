@@ -169,7 +169,7 @@ test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=
     // [골든템플릿 v2 2026-07-13] adventure도 워크북이 시드별 전용 목표를 쓴다(s2 연·s3 수정방/반짝돌)
     //   → GOAL_PAIR_INDEX로 시드↔목표쌍을 명시. 목표 수 계약을 "4 이상"으로 완화(회전 전제 폐기).
     // family도 시드1이 워크북 전용 목표(별 쿠키)를 써서 goal.4 추가 → GOAL_PAIR_INDEX로 시드↔목표쌍 명시.
-    const EXPECT: Record<string, number> = { growth: 8, adventure: 7, family: 8, friendship: 8 };
+    const EXPECT: Record<string, number> = { growth: 8, adventure: 7, family: 8, friendship: 8, nature: 5 };
     assert.equal(p.goals.length, EXPECT[theme] ?? 4, theme);
     assert.equal(p.helpers.length, 4, theme);
     // [골든템플릿 v2] 새 템플릿은 per-(seed,path) 위기(crisisSingle)를 추가하므로 4의 배수 계약 완화 — 최소 4개만 강제.
