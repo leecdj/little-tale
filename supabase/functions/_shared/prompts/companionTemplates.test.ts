@@ -64,10 +64,12 @@ test("authored Q7 — 단일 큰 위기(v2, 동료활약) + 위기 질문", asyn
 });
 
 test("authored 레거시(optionId 없음) — 비문 없는 -니까 변환", async () => {
-  // [골든템플릿 v2] 6테마 s0가 모두 v2 이관(Q6 에코 오버라이드) → -니까 변환은 아직 옛 템플릿인 시드(nature s1)로 검증.
+  // [골든템플릿 v2 2026-07-14] 6테마 전 시드가 v2 이관 완료 — Q6은 이제 모든 테마에서 ep.obstaclePlay.echoes가
+  //   say[0]을 오버라이드하므로 순수 resultBubble() 폴백 경로 검증에는 부적합. Q2는 say[0]을 건드리지 않는
+  //   유일한 authored 분기라 -니까 변환 폴백을 그대로 노출한다.
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
-  const base = { theme: "nature", seed: 1, childName: "민준", heroName: "별이" };
-  const t = renderAuthoredTurn({ ...base, q: 6, state: { lastChoice: "친구랑 함께 가기" } });
+  const base = { theme: "nature", seed: 3, childName: "민준", heroName: "별이" };
+  const t = renderAuthoredTurn({ ...base, q: 2, state: { lastChoice: "친구랑 함께 가기" } });
   assert.match(t.say[0], /함께 가니까/);
   assert.doesNotMatch(t.say[0], /가기 하니까/);
 });
