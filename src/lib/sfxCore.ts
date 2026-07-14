@@ -12,7 +12,8 @@ export type SfxCue =
 
 export const SFX_VARIANTS: Record<SfxCue, string[]> = {
   "card-appear": ["/sfx/card-appear.mp3"],
-  // 단일음 고정 — 사용자 확정 2026-07-12(랜덤 변주 폐기). card-select-2/3.mp3는 디스크에 유지(추후 교체용).
+  // 샘플 단일 유지 — 사용자 확정 2026-07-12(샘플 로테이션 폐기), card-select-2/3.mp3는 디스크 보관(추후 교체용).
+  // 피치 변주는 2026-07-14 재개(playbackRateForCue) — 샘플과 피치는 별개 결정.
   "card-select": ["/sfx/card-select-1.mp3"],
   "scene-complete": ["/sfx/scene-complete.mp3"],
   "fragment-collect": ["/sfx/fragment-collect.mp3"],
@@ -26,6 +27,15 @@ export function pickSfxSrc(cue: SfxCue, rand: () => number = Math.random): strin
 /** 피치 변주 0.92~1.08 — 같은 파일도 매번 다르게 들리게 (에셋 추가 없는 변형) */
 export function pickPlaybackRate(rand: () => number = Math.random): number {
   return 0.92 + rand() * 0.16;
+}
+
+/**
+ * 큐별 피치 정책 — card-select 피치 고정(2026-07-12)을 부분 재오픈(사용자 확정 2026-07-14):
+ * 단일음 10회 반복 습관화 방지. 샘플은 여전히 card-select-1 하나(로테이션 없음).
+ * 3종 샘플 로테이션은 실플레이에서 피치만으로 부족할 때 재론 (몰입 스프린트 S6).
+ */
+export function playbackRateForCue(_cue: SfxCue, rand: () => number = Math.random): number {
+  return pickPlaybackRate(rand);
 }
 
 /** 큐별 햅틱 — 탭 계열은 한 틱, 완성 계열은 짧은 패턴. 미지원(iOS)·차단 무해 통과. */

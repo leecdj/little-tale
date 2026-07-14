@@ -4,6 +4,7 @@ import {
   SFX_VARIANTS,
   pickSfxSrc,
   pickPlaybackRate,
+  playbackRateForCue,
   vibrateForCue,
   readSfxMuted,
   writeSfxMuted,
@@ -27,6 +28,13 @@ test("pickPlaybackRate: 0.92~1.08 범위 — 피치 변주", () => {
   assert.equal(pickPlaybackRate(() => 0), 0.92);
   assert.equal(pickPlaybackRate(() => 1), 1.08);
   assert.equal(pickPlaybackRate(() => 0.5), 1);
+});
+
+test("playbackRateForCue: card-select도 피치 변주 재개(사용자 확정 2026-07-14) — 전 큐 0.92~1.08, 샘플은 여전히 단일", () => {
+  assert.equal(playbackRateForCue("card-select", () => 0), 0.92);
+  assert.equal(playbackRateForCue("card-select", () => 1), 1.08);
+  assert.equal(playbackRateForCue("scene-complete", () => 0.5), 1);
+  assert.equal(playbackRateForCue("card-appear", () => 0), 0.92);
 });
 
 test("vibrateForCue: 탭 계열은 짧게(≤20ms), vibrate 부재(iOS)·예외 무해", () => {
