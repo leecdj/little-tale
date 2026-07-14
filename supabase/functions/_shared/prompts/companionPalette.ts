@@ -318,7 +318,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             ["폴짝! 뛰어나오니 토끼가 처음으로 씨익 웃었어!", "데굴데굴~ 굴러 나오니 토끼가 까르르 웃음을 터뜨렸어!"] ] },
         // Q6 전진+복선 — 카드가 경로별이라 mids 사용 (id: adventure.ep0.mid{branch}.{a|b})
         mids: [
-          { question: "두근두근… 어떻게 가 볼까?", options: [
+          { question: "저 그림자… 살금살금, 빛 쪽으로 어떻게 다가갈까?", options: [
             { id: "adventure.ep0.mid0.a", display: "🐾 발소리 죽여 가자!", value: "발소리 죽여 가기",
               bookFrag: "발소리를 죽이고 사뿐사뿐 걸었어요", result: "사뿐사뿐… 드디어 그 빛 바로 앞이야!" },
             { id: "adventure.ep0.mid0.b", display: "🤝 손 꼭 잡고 가자!", value: "손 꼭 잡고 가기",
@@ -757,6 +757,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "adventure.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
+      celebrateLead: "우아! 우리가 해냈어! {이름} 너 덕분이야! 이 두근두근 마음, 어떻게 하지?",
+      restLead: "아직도 가슴이 콩닥콩닥해! 우리 잠깐 숨 고르자…",
       farewellQuestion: "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
       , helperTail: "둘 다 우리랑 같이 가고 싶대!",
     },
@@ -1264,6 +1266,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       "우리가 손을 대니까 철컥! 커다란 문이 스르르 열렸어!",
     ],
     frames: {
+      celebrateLead: "우리가 해냈어, 진짜 마법처럼! {이름} 너 덕분이야! 이 반짝반짝 마음, 어떻게 하지?",
+      restLead: "손끝이 아직 찌릿찌릿해! 우리 잠깐 쉬어 가자…",
       farewellQuestion: "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
     },
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
@@ -1773,6 +1777,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
+      celebrateLead: "우리가 해냈어! 꼬옥 안아 주고 싶어! {이름} 너 덕분이야! 이 포근포근 마음, 어떻게 하지?",
+      restLead: "마음이 몽글몽글 따뜻해! 우리 잠깐 쉬어 가자…",
       farewellQuestion: "아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
     },
     farewellSignal: "어느새 창밖이 노을빛으로 물들었어. 부엌에서 고소한 저녁밥 냄새가 솔솔… 저녁 먹을 시간인가 봐.",
@@ -2294,6 +2300,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
+      celebrateLead: "우리가 해냈어! 웃음이 저절로 나와! {이름} 너 덕분이야! 이 따뜻한 마음, 어떻게 하지?",
+      restLead: "자꾸자꾸 웃음이 나와! 우리 잠깐 쉬어 가자…",
       farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
       , helperTail: "둘 다 우리랑 같이 놀고 싶대!" // 시드2 모래성·시드3 간식은 협동 놀이 + s0 "친구"는 목표 인물과 충돌[I1] → "놀기"가 4시드 정합
       , helperLead: "누구랑 같이 할까?",
@@ -3351,6 +3359,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     farewellSignal: "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…",
     frames: {
+      celebrateLead: "우리가 해냈어! 키가 쑥 자란 기분이야! {이름} 너 덕분이야! 이 뿌듯한 마음, 어떻게 하지?",
+      restLead: "가슴이 콩콩, 아직 뿌듯해! 우리 잠깐 숨 고르자…",
       farewellQuestion: "오늘 우리 정말 멋졌어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
       , helperTail: "둘 다 우리를 응원하고 싶대!"
       , helperLead: "누구랑 같이 할까?",
@@ -3851,6 +3861,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     farewellSignal: "어느새 하늘이 주황빛으로 물들고, 새들도 집으로 돌아가네… 우리도 갈 시간인가 봐.",
     frames: {
+      celebrateLead: "우리가 해냈어! 나뭇잎도 팔랑팔랑 기뻐해! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지?",
+      restLead: "바람이 솔솔 시원해! 우리 잠깐 쉬어 가자…",
       farewellQuestion: "오늘 산책 정말 신기했어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
       , helperTail: "둘 다 우리랑 같이 가고 싶대!",
     },
