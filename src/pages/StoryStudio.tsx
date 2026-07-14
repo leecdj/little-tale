@@ -57,7 +57,7 @@ import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { MascotReaction } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
-import { completedSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
+import { completedSceneIndex, currentSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -2200,7 +2200,12 @@ const StoryStudio = () => {
 
       <div className={`relative h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
       {/* [게임화 2단계-피벗] 채팅방 풀스크린 테마 배경 — 채팅 UI는 그대로, 방의 벽지만 장면 이미지로 */}
-      {isStageMode && <StageBackdrop theme={storyTheme || "adventure"} />}
+      {isStageMode && (
+        <StageBackdrop
+          theme={storyTheme || "adventure"}
+          sceneIndex={currentSceneIndex(currentQuestion)}
+        />
+      )}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
