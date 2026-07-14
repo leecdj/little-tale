@@ -72,3 +72,36 @@ test("변주: 다른 시드·다른 branch = 다른 요약", () => {
   assert.notEqual(s0.summary_ko, s1.summary_ko);
   assert.notEqual(s0.summary_ko, b1.summary_ko);
 });
+
+// [동료 커플링 fix 2026-07-13] 회귀 게이트 — 아이가 고른 **Q7 카드B**(동료의 두 번째 방법 = cs*.s2/s3)가
+//   책 본문에 실제로 반영되는가. 근본: deriveGameStateV2가 solutionId를 `s[01]`로만 인식해 s2/s3를
+//   조용히 버렸고 → 책이 폴백(동료의 첫 방법)을 쓰면서 아이의 선택이 사라졌다(테스트는 늘 카드A만 골라 못 잡음).
+test("전수: Q7 카드B(동료별 두 번째 방법) 선택이 책에 반영된다", async () => {
+  const { paletteV2For, episodeFor, goalPairForSeed, helperPairForSeed, solutionsForHelper } =
+    await import("./companionPalette.ts");
+  let covered = 0;
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) {
+    const ep = episodeFor(theme, seed);
+    if (!ep?.obstaclePlay || !ep.crisisSingle) continue;
+    const sets = paletteV2For(theme).challengeSets;
+    if (sets[ep.crisisSingle[0]].solutions.length < 4) continue;   // 동료별 미이관 테마 스킵
+    for (const bi of [0, 1] as const) for (const hi of [0, 1] as const) {
+      const goals = goalPairForSeed(theme, seed), helpers = helperPairForSeed(theme, seed);
+      const set = sets[ep.crisisSingle[bi]];
+      const solB = solutionsForHelper(set, hi)[1];                 // 카드B = 그 동료의 두 번째 방법
+      const allAnswers: QaPair[] = [
+        { question: "", answer: goals[bi].value, optionId: goals[bi].id },
+        { question: "", answer: helpers[hi].value, optionId: helpers[hi].id },
+        { question: "", answer: solB.value, optionId: solB.id },
+      ];
+      const book = buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers, childName: "민준", heroName: "별이" });
+      const tag = `${theme}/s${seed}/목표${bi}/동료=${helpers[hi].label}`;
+      const p13 = (book.outline20 as Array<{ page: number; storyText?: string }>).find((r) => r.page === 13)?.storyText ?? "";
+      assert.ok(p13.includes(solB.item), `${tag}: 고른 Q7 카드B의 소품 "${solB.item}"이 p13에 없음 → 선택 무시됨: ${p13}`);
+      const must = deriveInjectedMustIncludeV2(allAnswers, theme, seed);
+      assert.ok(must.includes(solB.item), `${tag}: mustInclude에 "${solB.item}" 누락`);
+      covered++;
+    }
+  }
+  assert.ok(covered > 0, "커버된 v2 시드 0 — 게이트가 헛돌고 있다");
+});

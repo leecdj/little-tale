@@ -168,13 +168,15 @@ test("V2: 6테마 구조 계약 — goals/helpers 4개, sets 4의 배수(growth=
     // growth는 Option B(ADR-0007)로 배경-전용 목표쌍 8개(2/배경) + 위기 16개.
     // [골든템플릿 v2 2026-07-13] adventure도 워크북이 시드별 전용 목표를 쓴다(s2 연·s3 수정방/반짝돌)
     //   → GOAL_PAIR_INDEX로 시드↔목표쌍을 명시. 목표 수 계약을 "4 이상"으로 완화(회전 전제 폐기).
-    const EXPECT: Record<string, number> = { growth: 8, adventure: 7 };
+    // family도 시드1이 워크북 전용 목표(별 쿠키)를 써서 goal.4 추가 → GOAL_PAIR_INDEX로 시드↔목표쌍 명시.
+    const EXPECT: Record<string, number> = { growth: 8, adventure: 7, family: 8 };
     assert.equal(p.goals.length, EXPECT[theme] ?? 4, theme);
     assert.equal(p.helpers.length, 4, theme);
     // [골든템플릿 v2] 새 템플릿은 per-(seed,path) 위기(crisisSingle)를 추가하므로 4의 배수 계약 완화 — 최소 4개만 강제.
     assert.ok(p.challengeSets.length >= 4, theme);
     for (const s of p.challengeSets) {
-      assert.equal(s.solutions.length, 2);
+      // [동료 커플링 fix 2026-07-13] 2 = 레거시(공용 카드쌍) · 4 = 동료별 [A.m0, B.m0, A.m1, B.m1].
+      assert.ok(s.solutions.length === 2 || s.solutions.length === 4, `${theme} solutions=${s.solutions.length} (2|4)`);
       assert.ok(/[?？]$/.test(s.crisisQuestion.trim()), `${theme} crisisQuestion 물음표`);
     }
   }
@@ -186,7 +188,9 @@ test("V2: id 유일성 + 규칙", () => {
     p.helpers.forEach((h, i) => { assert.equal(h.id, `${theme}.helper.${i}`); ids.add(h.id); });
     p.challengeSets.forEach((s, i) => s.solutions.forEach((sol, j) => { assert.equal(sol.id, `${theme}.cs${i}.s${j}`); ids.add(sol.id); }));
   }
-  const expected = Object.values(PALETTES_V2).reduce((n, p) => n + p.goals.length + p.helpers.length + p.challengeSets.length * 2, 0);
+  // [동료 커플링 fix 2026-07-13] 세트당 솔루션이 2(레거시) 또는 4(동료별)라 실제 개수를 합산한다.
+  const expected = Object.values(PALETTES_V2).reduce(
+    (n, p) => n + p.goals.length + p.helpers.length + p.challengeSets.reduce((m, s) => m + s.solutions.length, 0), 0);
   assert.equal(ids.size, expected);
 });
 test("V2: 루브릭 불변식 — value는 '기' 종결 행동구·display 이모지 1+·label/item ≥2자 stem", () => {

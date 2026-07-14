@@ -7,7 +7,7 @@
  * 몰입 장치라 챗 전용이며, 아이의 "선택"만 주인공의 "행동"으로 넘어온다 (공동 저자의 실체).
  */
 import {
-  paletteV2For, episodeFor, epGoalIdx, goalPairForSeed, helperPairForSeed,
+  paletteV2For, episodeFor, epGoalIdx, epHelperIdx, solutionsForHelper, goalPairForSeed, helperPairForSeed,
   challengeSetV2For, optionById, goalIndexFromId, transitionFor,
   climaxLineFor, farewellSignalFor,
   type SeedEpisode, type AuthoredOption, type AuthoredSolution, type ChallengeSetV2,
@@ -144,9 +144,12 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     ? (palette.challengeSets[ep!.crisisSingle?.[bi] ?? 0] ?? challengeSetV2For(theme, gi, 1))
     : setFor(0);
   const set2 = isV2 ? set1 : setFor(1);
+  // [동료 커플링 fix 2026-07-13] 폴백도 동료-정합이어야 한다 — 답이 없으면 **고른 동료의 첫 방법**으로.
+  //   (예전엔 무조건 solutions[0] = 동료A의 방법 → 동료B를 고른 부분 게임에서 안 고른 동료가 튀어나왔다.)
+  const hi = epHelperIdx(theme, seed, state.helperId);
   const solOf = (set: ChallengeSetV2, nth: number): AuthoredSolution => {
     const id = state.solutionIds[nth];
-    return (id ? set.solutions.find((s) => s.id === id) : undefined) ?? set.solutions[0];
+    return (id ? set.solutions.find((s) => s.id === id) : undefined) ?? solutionsForHelper(set, hi)[0];
   };
   const sol1 = solOf(set1, 0);
   const sol2 = isV2 ? sol1 : solOf(set2, 1);
