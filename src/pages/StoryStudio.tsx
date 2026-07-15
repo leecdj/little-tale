@@ -220,7 +220,7 @@ async function fetchStoryBranchChoices(
       25_000,
     );
     const tFirstByte = performance.now();
-    console.log(`[FE story-hints Q${currentQuestionNumber}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
+    console.info(`[FE story-hints Q${currentQuestionNumber}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
     if (!res.ok) return fallback();
     const data = await res.json();
     // story-hints returns string[] in hintsList; toChoiceOptions normalizes it
@@ -231,7 +231,7 @@ async function fetchStoryBranchChoices(
     const ht: BranchHintType = data.hintType === "answer" ? "answer" : "direction";
     // Only succeed if we got 2 valid choices (not DEFAULT fallback from empty input)
     if (rawList.length >= 2) {
-      console.log(`[FE story-hints Q${currentQuestionNumber}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
+      console.info(`[FE story-hints Q${currentQuestionNumber}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
       return { hintsList: normalized, hintType: ht };
     }
   } catch (e) {
@@ -949,7 +949,7 @@ const StoryStudio = () => {
         45_000,
       );
       const tFirstByte = performance.now();
-      console.log(`[FE story-questions Q${nextQuestion}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
+      console.info(`[FE story-questions Q${nextQuestion}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
 
       if (!response.ok) {
         pendingQ4AfterPreviewRef.current = ctx;
@@ -994,7 +994,7 @@ const StoryStudio = () => {
       setCurrentQuestion(4);
       prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
-      console.log(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
+      console.info(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
       return true;
     } catch (error) {
       pendingQ4AfterPreviewRef.current = ctx;
@@ -1579,7 +1579,7 @@ const StoryStudio = () => {
           
           // Log consistency checks for debugging (dev only)
           if (import.meta.env.DEV && summaryData.consistencyChecks) {
-            console.log('=== Story Consistency Checks ===', summaryData.consistencyChecks);
+            console.info('=== Story Consistency Checks ===', summaryData.consistencyChecks);
           }
           
           // [버그②] 요약 완료 신호 — 낭독도 완료됐을 때만 maybeOpenTitleDialog가 팝업을 연다.

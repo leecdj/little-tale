@@ -23,4 +23,13 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // 프런트 한정: raw console.log = 디버그 잔재로 간주해 차단.
+    // 의도적 계측·진단은 console.info/warn/error로 명시한다.
+    // (supabase/functions는 console 로깅이 정당한 운영 수단이라 제외)
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-console": ["error", { allow: ["info", "warn", "error"] }],
+    },
+  },
 );
