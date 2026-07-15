@@ -10,6 +10,7 @@ import {
   qFragOf,
   resultOf,
   greetingFor,
+  greetingChatFor,
   poolFor,
   explorePairFor,
   crisisIntroFor,
@@ -86,7 +87,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   const gi = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
   const ep = episodeFor(theme, seed);            // [스토리 우선] 시드 = 한 편의 이야기
   const bi = epGoalIdx(theme, seed, state.goalId); // 에피소드 A/B 분기
-  const say: string[] = [q === 1 ? greetingFor(theme, seed) : resultBubble(state)];
+  const say: string[] = [q === 1 ? (greetingChatFor(theme, seed) ?? greetingFor(theme, seed)) : resultBubble(state)];
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
 
@@ -102,7 +103,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 1: {
       // [안1 — 초대] 인사 → 초대 버블 → 짧은 출발 질문(경량 — 카드가 답을 담당). 레지스터 단어는 테마 저작.
       const inv = inviteFor(theme);
-      say.push(inv.bubble);
+      say.push(paletteV2For(theme).inviteChat ?? inv.bubble);
       const [A, B] = rotatedPairV2(poolFor(theme, "play"), seed);
       questionBubble = inv.question;
       pair = [toChoice(A), toChoice(B)];
@@ -110,7 +111,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 2: {
       if (ep) { // 낌새 → 접근 방식 선택 (정체 공개는 Q3에서)
-        say.push(ep.sense);
+        say.push(ep.senseChat ?? ep.sense);
         questionBubble = ep.senseQuestion;
         pair = [toChoice(ep.approaches[0]), toChoice(ep.approaches[1])];
         break;
@@ -133,7 +134,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     }
     case 4: {
-      if (ep) say[0] = ep.goalResults[bi]; // 목표 선택 결과 = 상황 문맥 포함 (부품 result 대체)
+      if (ep) say[0] = ep.goalResultsChat?.[bi] ?? ep.goalResults[bi]; // 목표 선택 결과 = 상황 문맥 포함 (부품 result 대체)
       // [간결 계약 2026-07-15] 후보 상세(introFrag·qFrag)는 카드 몫 — 단 동료★체호프의 총 셋업(둘 다
       //   나를 원한다)은 1문장 압축으로 유지 (완전 삭제 = 관계적 지분 손실, immersion judge 판정).
       const [A, B] = helperPairForSeed(theme, seed);
@@ -147,7 +148,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 7: {
       // [골든템플릿 v2] obstaclePlay 존재 = 새 템플릿. Q5=걸림돌·놀이(도구 없음), Q7=단일 큰 위기(동료활약).
       if (ep?.obstaclePlay && q === 5) {
-        say.push(ep.obstaclePlay.bubble);
+        say.push(ep.obstaclePlay.bubbleChat ?? ep.obstaclePlay.bubble);
         questionBubble = ep.obstaclePlay.question;
         pair = [toChoice(ep.obstaclePlay.options[0]), toChoice(ep.obstaclePlay.options[1])];
         break;
@@ -160,7 +161,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
           ?? challengeSetV2For(theme, gi, 1);
         const hi = epHelperIdx(theme, seed, state.helperId);
         const [solA, solB] = solutionsForHelper(set, hi);
-        say.push(crisisIntroFor(set) ?? transitionFor(theme, "S4"));
+        say.push(set.crisisIntroChat ?? crisisIntroFor(set) ?? transitionFor(theme, "S4"));
         questionBubble = set.crisisQuestion;
         pair = [toChoice(solA), toChoice(solB)];
         break;
@@ -212,8 +213,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       break;
     }
     default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
-      say.push(farewellSignalFor(theme));
-      say.push(ep ? ep.farewells[bi] : farewellLineFor(theme, gi));
+      say.push(paletteV2For(theme).farewellSignalChat ?? farewellSignalFor(theme));
+      say.push(ep ? (ep.farewellsChat?.[bi] ?? ep.farewells[bi]) : farewellLineFor(theme, gi));
       questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
