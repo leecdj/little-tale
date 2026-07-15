@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { m } from "motion/react";
 import confetti from "canvas-confetti";
-import { sceneBgSrc, sceneBgSrcForScene, fragmentMessage } from "@/lib/sceneProgress";
+import { sceneBgSrc, sceneBgSrcForScene, sceneBgSrcForSceneWide, fragmentMessage } from "@/lib/sceneProgress";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -43,7 +43,14 @@ export const SceneInterstitial = ({
   onDone,
   durationMs = 2600,
 }: SceneInterstitialProps) => {
-  const [bgFailed, setBgFailed] = useState(false);
+  // 로드 실패 기록 — 씬(모바일)·wide(데스크탑)·테마를 독립 추적해 <source>/<img>가 각각 폴백.
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const themeSrc = sceneBgSrc(theme);
+  const sceneSrc = sceneBgSrcForScene(theme, sceneIndex);
+  const wideSceneSrc = sceneBgSrcForSceneWide(theme, sceneIndex);
+  const portraitSrc = !failed[sceneSrc] ? sceneSrc : !failed[themeSrc] ? themeSrc : null;
+  const wideSrc = !failed[wideSceneSrc] ? wideSceneSrc : !failed[themeSrc] ? themeSrc : null;
+  const imgSrc = portraitSrc ?? wideSrc; // portrait 다 실패해도 데스크탑 wide로 배경 유지
 
   useEffect(() => {
     burstConfetti();
@@ -68,20 +75,23 @@ export const SceneInterstitial = ({
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4"
       style={{ background: "linear-gradient(180deg, hsl(var(--stage-top)), hsl(var(--stage-bottom)))" }}
     >
-      {/* [S5c] 피날레는 씬5(노을/결말) 배경으로 — 무대 진행과 이어짐. 씬5 없으면 테마 1장, 그것도 없으면 그라데이션. */}
-      {!bgFailed && (
-        <img
-          src={sceneBgSrcForScene(theme, sceneIndex)}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-          onError={(e) => {
-            // 씬별 파일 없으면 테마 1장으로 한 번 폴백, 그마저 실패하면 그라데이션
-            const img = e.currentTarget;
-            const themeSrc = sceneBgSrc(theme);
-            if (img.src.endsWith(themeSrc)) setBgFailed(true);
-            else img.src = themeSrc;
-          }}
-        />
+      {/* [S5c] 피날레는 씬5(노을/결말) 배경 — 무대 진행과 이어짐. 데스크탑은 가로(-wide) 서빙(<picture>).
+              폴백: 실패한 변형을 currentSrc로 판별해 state로 <source>/<img> src를 교체(씬→테마→그라데이션).
+              img.src만 재대입하면 매치되는 <source>가 계속 이겨 폴백이 안 됨(picture gotcha) — 그래서 state 구동. */}
+      {imgSrc && (
+        <picture>
+          {wideSrc && <source media="(min-width: 768px)" srcSet={wideSrc} />}
+          <img
+            src={imgSrc}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            onError={(e) => {
+              const cur = e.currentTarget.currentSrc || e.currentTarget.src;
+              const bad = [wideSceneSrc, sceneSrc, themeSrc].find((s) => cur.endsWith(s));
+              if (bad) setFailed((f) => ({ ...f, [bad]: true }));
+            }}
+          />
+        </picture>
       )}
       {/* 조각→책 탄생 — 조각 5개가 흩어진 위치에서 중앙 수렴 후 book 스프링 탄생 */}
       <div className="relative h-28 w-28" aria-hidden>
