@@ -204,6 +204,13 @@ export type SeedEpisode = {
   /** [연결어 최우선] 위기 도입 버블 — [분기][위기1|2]. 원인 포함 필수 ("풍선을 달다가 그만, 팔꿈치가 탁!"). 없으면 세트 intro. */
   crisisIntros?: [[string, string], [string, string]];
   echoes: [string, string];            // Q9 버블2 (v2: 보상 + 반대목표 회수 — 안 고른 목표를 되갚음)
+  // ── [간결 계약 2026-07-15] 챗 전용 오버라이드 — 북(companionBook)은 원문 필드를 계속 사용(북 불변). ──
+  //    용도: 인접 턴이 거의 문자 그대로 재진술하는 중복 문장만 뺀 챗 버전 (전수 판정 16건, PR #201).
+  //    분기형은 [A, B] 중 정의된 쪽만 오버라이드(undefined = 원문 사용). ⚠️ 워크북/codegen 반영 필요.
+  situationChat?: string;              // Q3 버블2 챗 버전
+  glimpseChat?: [string?, string?];    // Q6 버블2 챗 버전
+  climaxChat?: [string?, string?];     // Q8 버블2 챗 버전
+  echoChat?: [string?, string?];       // Q9 버블2 챗 버전
   farewells: [string, string];         // Q10 되짚기 버블
   // ── [북 연동 spec 2026-07-08 §①] 완주 후 산출물 — 에피소드(시드×A/B branch) 소유 ──
   /** 완주 요약 — Dialog 팝업 본문. branch별 2-3문장, 선택 종속 내용(조력자·해결 방식) 금지. {이름}·{주인공} 토큰 허용. */
@@ -468,6 +475,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "찾았다, 두 번째 조각! 이제 마지막 하나만 찾으면 돼! 그런데 바람이 휘이잉~ 세져.",
           "빨간 연이 보여! 그런데 휘이잉~ 연이 나무 쪽으로 끌려가!" ],
+        glimpseChat: ["찾았다, 두 번째 조각! 이제 마지막 하나만 찾으면 돼!", undefined], // 꼬리 = Q7 "휘잉!" 재진술
         climaxes: [
           "착착착~ 지도가 완성됐어! 별 표시 바위 아래에서… 반짝, 황금 열쇠다!!",
           "팔랑~ 연이 다시 하늘로 날아올랐어! \"내 연이 돌아왔어!!\" 다 같이 높이높이 날렸어!" ],
@@ -876,6 +884,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "\"왜 울어?\" 하고 다정하게 물었어요",
             result: "왜 울어~? 물으니 요정이 훌쩍 눈물을 닦았어." } ],
         situation: "\"소원 꽃이 쿨쿨 자서… 내 소원을 못 빌어.\" 요정이 훌쩍였어. 창턱의 소원 꽃은 아직 새근새근 잠들어 있어.",
+        situationChat: "\"소원 꽃이 쿨쿨 자서… 내 소원을 못 빌어.\" 요정이 훌쩍였어.", // 끝문장 = sense 재진술 → 챗 생략
         goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용
         crisisSingle: [6, 7], // bi0=딸꾹질 반짝가루(cs6) / bi1=먹구름(cs7)
@@ -910,9 +919,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "그런데 갑자기 요정이 슬퍼서 딸꾹질을 시작했어! 딸꾹! 딸꾹!",
           "꽃잎이 아주 살짝 들썩였어. 그런데 창밖 해가 구름에 가려지고 있어…" ],
+        glimpseChat: [undefined, "꽃잎이 아주 살짝 들썩였어."], // 꼬리 = Q7 "먹구름이 해를 꽁꽁 가렸어!" 재진술
         climaxes: [
           "딸꾹~ 뚝! 요정이 눈을 동그랗게 뜨더니 까르르 웃었어! 탑 안에 웃음소리가 가득 찼어!",
           "햇살이 쫙 들어오자 소원 꽃이 활짝 피었어! 달콤한 향기가 노래처럼 퍼졌어!" ],
+        climaxChat: [undefined, "햇살이 쫙 들어오자 소원 꽃이 활짝 피었어!"], // 향기 = Q9 echo가 소유
         echoes: [
           "요정 웃음소리에 창턱의 소원 꽃도 기지개를 쭉 켜고 활짝 피었어! 요정이 첫 소원을 빌었어!",
           "활짝 핀 꽃이 첫 소원을 들어줬어! 달콤한 향기에 요정도 방긋~ 눈물이 쏙 들어갔어!" ],
@@ -1313,6 +1324,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.explore.0.b", bookFrag: "달력을 코앞까지 당겨 자세히 들여다보았어요", display: "📅 달력을 자세히 보자!", value: "달력을 자세히 보기",
             result: "달력을 자세히 보니… 오늘이 댕댕이 생일이야!" } ],
         situation: "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어. 소파 밑엔 곰인형이 꽉 끼었고, 마침 오늘은 강아지 댕댕이 생일이야!",
+        situationChat: "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어.", // 끝문장 = 인용문·sense 재진술 → 챗 생략
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=풍선 날아감(cs4) / B=곰인형 소파 다리 낌(cs5)
@@ -1340,6 +1352,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "풍선이랑 색종이를 꺼냈어! 그런데 댕댕이 발소리가 저벅저벅 다가와!",
           "소파 밑이 너무 깜깜해! 손전등을 비추니~ 곰인형이 저 끝에 꽉 끼어 있어." ],
+        glimpseChat: ["풍선이랑 색종이를 꺼냈어!", undefined], // 꼬리 = Q6 질문 "댕댕이가 오고 있어!" 재진술
         climaxes: [
           "\"생일 축하해!!\" 짠~ 다 같이 나타났어! 댕댕이 꼬리가 붕붕 흔들렸어!",
           "\"찾았다!!\" 먼지 폭폭 털어 주니 곰인형이 다시 뽀송뽀송! 꼬옥 안아 줬어." ],
@@ -1481,6 +1494,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "손가락으로 무당벌레를 살짝 뒤집어 줬어! 파닥파닥, 날개를 활짝 펴더니 훨훨 날아올랐어! 마당 가득 반짝 점무늬가 춤을 췄어!",
           "끼익~ 대문이 열리고 옆집 할아버지가 나오셨어! \"고맙구나~\" 간식 바구니를 받아 들고 활짝 웃으셨어!" ],
+        climaxChat: ["손가락으로 무당벌레를 살짝 뒤집어 줬어! 파닥파닥, 날개를 활짝 펴더니 훨훨 날아올랐어!", undefined], // 점무늬 = Q9 echo가 소유
         echoes: [
           "무당벌레가 고맙다고 반짝 점무늬를 보여 줬어! 그때 텃밭 옆에 빈 바구니가 놓여 있었어. 옆집 간식 배달도 어느새 끝나 있었지 뭐야!",
           "할아버지가 답례로 사탕을 쥐여 주셨어! 돌아오는 길, 아까 그 무당벌레도 훨훨 날아올라 배웅해 줬어." ],
@@ -1554,6 +1568,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "별빛이 이불 위로 살포시 내려앉았어! 그때 베개 밑 별 조각도 덩달아 은은히 빛났어. 무슨 비밀이 적혀 있는 걸까?",
           "별 조각을 창가에 살짝 올려 뒀어. 그러자 창밖 별들이 다 같이 반짝반짝 화답했어! 빌지 않은 소원까지 들어준 것만 같았어." ],
+        echoChat: ["베개 밑 별 조각도 덩달아 은은히 빛났어! 무슨 비밀이 적혀 있는 걸까?", undefined], // 첫문장 = Q8 절정 재진술 → 챗 생략. 순수 트림 아님: "그때" 연결어는 선행문과 함께 삭제(재저작 — ADR-0010 원칙②)
         farewells: [
           "별님이 속삭였어. \"내일은 거실에서 또 만나자~\" 두근두근, 스르르 잠이 밀려왔어.",
           "별빛이 속삭였어. \"내일은 거실에서 만나자~\" 두근두근, 스르르 잠이 밀려왔어." ],
@@ -1838,6 +1853,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "friendship.explore.0.b", bookFrag: "혼자 흔들리는 그네를 가만히 살펴보았어요", display: "🎡 흔들리는 그네를 보자!", value: "흔들리는 그네를 보기",
             result: "그네는 텅 빈 채 끼익끼익. 옆에서 훌쩍훌쩍, 우는 친구가 보여!" } ],
         situation: "\"다들 나랑 안 놀아 줘…\" 친구가 작게 말했어. 저만치 그네는 텅 빈 채 끼익끼익 흔들려.",
+        situationChat: "\"다들 나랑 안 놀아 줘…\" 친구가 작게 말했어.", // 끝문장 = sense 재진술 → 챗 생략
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [5, 4], // v2 Q7 단일 위기: bi0=정글짐 미끄러짐(cs5) / bi1=더 시무룩→속마음(cs4)
@@ -1968,6 +1984,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "저쪽 간식 바구니 쪽으로 가 보았어요",
             result: "간식 바구니 옆에서 그 친구가 고개를 푹 숙이고 있어." } ],
         situation: "\"나는 맨날 마지막이야…\" 그 친구가 고개를 숙인 채 작게 말했어. 저쪽엔 간식 바구니도 놓여 있어.",
+        situationChat: "\"나는 맨날 마지막이야…\" 그 친구가 고개를 숙인 채 작게 말했어.", // 끝문장 = sense와 문자 그대로 중복 → 챗 생략
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [8, 9], // v2 Q7 단일 위기: bi0=친구가 굳어 실망(cs8) / bi1=간식 하나 모자람(cs9)
@@ -2005,6 +2022,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "친구가 용기를 내 공을 뻥 찼어! 다음 패스는 대성공이었지! \"나이스!!\" 팀 전체가 함께 소리쳤어! 맨날 마지막에 남던 친구가 이제 어엿한 우리 팀이 됐어!",
           "간식이 모두에게 골고루 돌아갔어! 마지막 친구도 활짝 웃으며 냠냠 맛있게 먹었지! 이제 아무도 빠짐없이 나눠 가진 거야." ],
+        climaxChat: [ // 두 분기 다 끝문장 = Q9 echo가 재진술 → 챗 생략
+          "친구가 용기를 내 공을 뻥 찼어! 다음 패스는 대성공이었지! \"나이스!!\" 팀 전체가 함께 소리쳤어!",
+          "간식이 모두에게 골고루 돌아갔어! 마지막 친구도 활짝 웃으며 냠냠 맛있게 먹었지!" ],
         echoes: [
           "친구가 활짝 웃으며 하이파이브를 했어! 맨날 마지막이던 친구가 이제 매일 우리 팀에 같이 껴 주기로 약속했지.",
           "모두가 고맙다고 인사했어! 그중 한 명은 팀에서 자꾸 마지막이던 그 친구였지. 이번엔 간식도 웃음도 골고루 나눠 가졌어." ],
@@ -3427,6 +3447,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.explore.0.b", bookFrag: "둥지가 걸린 나무를 올려다보았어요", display: "🐣 둥지 나무로!", value: "둥지 나무로 가 보기",
             result: "나무 위 둥지가 아슬아슬 자꾸 기울어져." } ],
         situation: "풀숲엔 네잎클로버가 꼭꼭 숨었고, 나무 위 둥지는 아슬아슬 기울어져. 풀숲도 나무 위도 살펴볼 게 가득한 하루야!",
+        situationChat: "풀숲도 나무 위도 살펴볼 게 가득한 하루야!", // 첫문장 = sense 재진술 → 챗 생략
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=빽빽한 풀숲(cs4) / B=바람에 기우는 둥지(cs5)
@@ -3513,9 +3534,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "소원 꽃을 찾았어! 그런데 꽃잎이 꼭 다물려 좀처럼 열리지 않아.",
           "빛이 점점 가까워져! 그런데 아직 환해서 반딧불이가 자꾸 숨어 버려." ],
+        glimpseChat: [undefined, "빛이 점점 가까워져!"], // 꼬리 = Q7 "반딧불이가 부끄러운지 자꾸 숨어 버려!" 재진술
         climaxes: [
           "드디어 소원 꽃이 활짝 피었어! 스르르, 달콤한 향기가 온 꽃밭에 퍼졌지!",
           "반딧불이가 하나둘 다가와 반짝반짝 빛났어! 주위가 온통 노란 별빛 같았지!" ],
+        climaxChat: ["드디어 소원 꽃이 활짝 피었어!", undefined], // 향기 = Q9 echo가 소유
         echoes: [
           "꽃이 첫 소원을 살며시 들어줬어! 달콤한 향기를 따라 반딧불이도 하나둘 모여들어 반짝였지.",
           "반딧불이 불빛이 손등에 살포시 내려앉았어! 저 멀리 소원 꽃도 향기를 풍기며 활짝 피어났지." ],
@@ -3575,6 +3598,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "짜잔! 알록달록 단풍잎 왕관이 완성됐어! 머리에 폭 쓰니 숲의 주인공이 된 기분이야!",
           "엄마 부엉이 소리를 따라가니~ 드디어 엄마를 만났어! 아기 부엉이가 폴짝 안겼어!" ],
+        climaxChat: ["짜잔! 알록달록 단풍잎 왕관이 완성됐어!", undefined], // "쓰니 숲의 주인공" = Q9 echo가 문자 그대로 재진술
         echoes: [
           "왕관을 쓰니 진짜 숲의 주인공 같아! 나무 구멍 속 꼬물이도 빼꼼 쳐다봐.",
           "엄마 부엉이가 도토리 두 알을 선물했어! 옆엔 예쁜 단풍잎 왕관 재료도 수북했어." ],

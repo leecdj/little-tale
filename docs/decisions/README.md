@@ -17,6 +17,7 @@
 - [ADR-0004](0004-companion-companion-tone.md) — 동료(단짝) 관계 모델
 - [ADR-0006](0006-companion-full-authored.md) — 완전 사전저작 전환
 - [ADR-0007](0007-growth-per-background-goal-pairs.md) — growth 배경별 전용 목표쌍(회전 폐지)
+- [ADR-0010](0010-companion-chat-only-override.md) — 챗 전용 텍스트 오버라이드(`*Chat` 필드, 챗≠북 이원 렌더 · 북 불변)
 
 ### images
 - [ADR-0005](0005-square-image-1x1.md) — 페이지·표지·미리보기 1:1 정사각 이미지

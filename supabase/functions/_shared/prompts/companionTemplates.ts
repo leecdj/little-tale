@@ -122,8 +122,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 3: {
       const [A, B] = goalPairForSeed(theme, seed);
-      if (ep) { // 상황 공개 — 두 목표는 한 사건을 돕는 두 방식
-        say.push(ep.situation);
+      if (ep) { // 상황 공개 — 두 목표는 한 사건을 돕는 두 방식 (챗은 *Chat 오버라이드 우선 — 간결 계약)
+        say.push(ep.situationChat ?? ep.situation);
         questionBubble = ep.goalQuestion;
       } else {
         say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
@@ -185,7 +185,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         const cardIdx = state.lastOptionId === ep.obstaclePlay.options[1].id ? 1 : 0;
         say[0] = ep.obstaclePlay.echoes[bi][cardIdx];
       }
-      if (ep) say.push(ep.glimpses[bi]); // 다음 할 일이 눈에 들어오는 신호
+      if (ep) say.push(ep.glimpseChat?.[bi] ?? ep.glimpses[bi]); // 다음 할 일이 눈에 들어오는 신호
       if (ep?.mids) { // [판정#6] Q6도 이야기 소유 — 여정 없는 이야기에 "가 볼까" 금지
         questionBubble = ep.mids[bi].question;
         pair = [toChoice(ep.mids[bi].options[0]), toChoice(ep.mids[bi].options[1])];
@@ -198,14 +198,14 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       }
       break;
     case 8: {
-      say.push(ep?.climaxes ? ep.climaxes[bi] : climaxLineFor(theme, gi));
+      say.push(ep?.climaxes ? (ep.climaxChat?.[bi] ?? ep.climaxes[bi]) : climaxLineFor(theme, gi));
       // celebrateLead는 전 테마 "어떻게 하지?" 의문 종결 — 단독으로 질문 버블 성립.
       const lead = paletteV2For(theme).frames?.celebrateLead ?? "우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지?";
       verbTurn("celebrate", lead);
       break;
     }
     case 9: {
-      say.push(ep ? ep.echoes[bi] : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
+      say.push(ep ? (ep.echoChat?.[bi] ?? ep.echoes[bi]) : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
       // restLead는 전 테마 "…" 비의문 종결 — 고정 질문 꼬리로 의문 종결(/\?$/ 불변식) 보장.
       const lead = paletteV2For(theme).frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
       verbTurn("rest", `${lead} 뭐 하면서 쉴까?`);
