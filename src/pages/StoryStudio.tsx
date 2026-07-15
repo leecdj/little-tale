@@ -478,7 +478,9 @@ const StoryStudio = () => {
   const [reaction, setReaction] = useState<{ r: Reaction; sceneIndex: number | null } | null>(null);
   useEffect(() => {
     if (!reaction) return;
-    const t = setTimeout(() => setReaction(null), reaction.r.durationMs);
+    // [S5b] 장면 완성(짝수) 리액션은 조각 fly-to(느린 상승)가 끝날 때까지 더 오래 유지.
+    const hold = reaction.r.durationMs + (reaction.sceneIndex != null ? 1100 : 0);
+    const t = setTimeout(() => setReaction(null), hold);
     return () => clearTimeout(t);
   }, [reaction]);
 
