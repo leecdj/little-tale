@@ -65,19 +65,20 @@ export const MascotReaction = ({ reaction, imageUrl, sceneIndex }: MascotReactio
           </m.span>
         ))}
 
-        {/* [S5b] 조각 fly-to — 캐릭터에서 조각이 튀어나와 헤더(위)로 쏘아 올라감. 헤더 조각이 이어서 채워짐. */}
+        {/* [S5b] 조각 fly-to — 캐릭터에서 조각이 크게 팡 튀어나와 헤더(위)로 천천히 쏘아 올라감.
+                크고(48×40)·느리고(1.7s)·강한 글로우 = 빵빠레 중에도 확실히 눈에 띄게. 헤더 조각이 이어서 채워짐. */}
         {isSceneComplete && (
           <m.span
-            initial={{ opacity: 0, x: 0, y: 0, scale: 0.4 }}
+            initial={{ opacity: 0, x: 0, y: 0, scale: 0.3 }}
             animate={{
-              opacity: [0, 1, 1, 0],
-              // 캐릭터 앞에서 팡 → 위(헤더)로 곡선 상승하며 작아짐
-              y: [0, -26, -flyRise * 0.5, -flyRise],
-              x: [0, 4, 10, 16],
-              scale: [0.4, 1.5, 1, 0.7],
+              opacity: [0, 1, 1, 1, 0],
+              // 캐릭터 앞에서 크게 팡 → 위(헤더)로 곡선 상승
+              y: [0, -30, -flyRise * 0.5, -flyRise * 0.9, -flyRise],
+              x: [0, 6, 12, 18, 22],
+              scale: [0.3, 1.9, 1.4, 1.1, 0.85],
             }}
-            transition={{ duration: sec, ease: [0.4, 0, 0.2, 1], times: [0, 0.18, 0.7, 1] }}
-            className="absolute left-1/2 top-2 h-6 w-5 -translate-x-1/2 [filter:drop-shadow(0_0_6px_hsl(12_80%_60%/0.7))]"
+            transition={{ duration: 1.7, ease: [0.34, 0.02, 0.2, 1], times: [0, 0.14, 0.5, 0.82, 1] }}
+            className="absolute left-1/2 top-1 h-12 w-10 -translate-x-1/2 [filter:drop-shadow(0_0_12px_hsl(12_85%_58%/0.95))]"
           >
             <GameGlyph name="piece" className="h-full w-full" />
           </m.span>
