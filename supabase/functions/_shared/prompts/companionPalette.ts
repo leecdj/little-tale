@@ -902,7 +902,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               bookFrag: "숨을 죽이고 살며시 다가갔어요", result: "살며시 다가가는데~" },
             { id: "magic.ep1.mid0.b", display: "🎵 노래로 기쁘게 하자!", value: "노래로 기쁘게 하기",
               bookFrag: "즐거운 노래를 흥얼흥얼 불러 주었어요", result: "즐거운 노래를 흥얼흥얼 불러 주는데~" } ] },
-          { question: "꽃은 뭘 기다리는 걸까?", options: [
+          { question: "꽃한테 뭘 해 줘야 할까?", options: [
             { id: "magic.ep1.mid1.a", display: "💧 물을 주자!", value: "물을 주기",
               bookFrag: "물을 쪼르르 주었어요", result: "물을 쪼르르 주었어. 그래도 꽃은 쿨쿨 자고 있어." },
             { id: "magic.ep1.mid1.b", display: "🎵 아침 노래 부르자!", value: "아침 노래 부르기",
@@ -1245,7 +1245,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "별빛 아래 누우니까, 포근한 이불을 덮은 것 같아…" },
       { id: "magic.rest.1", label: "손잡고 걷기", qFrag: "손잡고 천천히 걸을까", display: "🌼 손잡고 천천히 걷자!", value: "손잡고 천천히 걷기",
         result: "우리가 손잡고 걸으니까, 온 세상이 따뜻하게 반짝였어…" },
-      { id: "magic.rest.2", label: "곁에 앉기", qFrag: "친구 곁에 꼭 붙어 앉을까", display: "🤗 곁에 꼭 붙어 앉자!", value: "친구 곁에 꼭 붙어 앉기",
+      { id: "magic.rest.2", label: "곁에 앉기", qFrag: "곁에 꼭 붙어 앉을까", display: "🤗 곁에 꼭 붙어 앉자!", value: "곁에 꼭 붙어 앉기",
         result: "우리가 곁에 꼭 붙어 앉으니까, 마음이 몽글몽글 포근해…" },
       { id: "magic.rest.3", label: "기지개", qFrag: "기지개를 쭉 켜 볼까", display: "🙆 기지개를 쭉 켜자!", value: "기지개를 쭉 켜기",
         result: "기지개를 쭈욱 켜니까, 몸이 노곤노곤 풀렸어…" },
@@ -2290,7 +2290,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "잔디에 벌러덩! 구름이 뭉게뭉게 흘러가…" },
       { id: "friendship.rest.1", label: "나무 그늘", qFrag: "나무 그늘에 앉아 쉴까", display: "🌳 나무 그늘에 앉아 쉬자!", value: "나무 그늘에 앉아 쉬기",
         result: "나무 그늘에 앉으니까 바람이 솔솔, 시원해…" },
-      { id: "friendship.rest.2", label: "곁에 앉기", qFrag: "친구들 곁에 꼭 붙어 앉을까", display: "🤗 곁에 꼭 붙어 앉자!", value: "곁에 꼭 붙어 앉아 쉬기",
+      { id: "friendship.rest.2", label: "곁에 앉기", qFrag: "곁에 꼭 붙어 앉을까", display: "🤗 곁에 꼭 붙어 앉자!", value: "곁에 꼭 붙어 앉아 쉬기",
         result: "곁에 꼭 붙어 앉으니까 마음이 몽글몽글 따뜻해…" },
       { id: "friendship.rest.3", label: "손잡고 걷기", qFrag: "손잡고 천천히 걸을까", display: "🌼 손잡고 천천히 걷자!", value: "손잡고 천천히 걷기",
         result: "손잡고 천천히 걸으니까 웃음이 잔잔하게 번져…" },
