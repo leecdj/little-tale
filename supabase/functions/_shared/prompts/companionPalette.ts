@@ -213,7 +213,7 @@ export type SeedEpisode = {
   // ── [간결 계약 2026-07-15 · ADR-0010] 챗 전용 오버라이드 — 북(companionBook)은 원문 필드를 계속 사용(북 불변). ──
   //    용도: 핵심 사건만 남긴 초간결 챗 재저작(원문 어휘 재사용, 새 이미지 금지 — 버블 다이어트).
   //    분기형은 [A, B] 중 정의된 쪽만 오버라이드(undefined = 원문 사용). ⚠️ 워크북/codegen 반영 필요.
-  //    스킵 정책: 원문이 공백 제외 ~30자 이하면 이미 목표 충족 → 오버라이드 생략(무저작 = 버그 아님).
+  //    스킵 정책: 원문이 공백 제외 ≈30자(지향치 — 하드컷은 래칫 가드 40자) 이하면 목표 충족 → 오버라이드 생략(무저작 = 버그 아님).
   //    길이 래칫 가드: companionAuthoredRun.test.ts "간결 계약: 버블 길이".
   senseChat?: string;                  // Q2 버블2 챗 버전
   situationChat?: string;              // Q3 버블2 챗 버전
@@ -3777,6 +3777,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.explore.2.b", bookFrag: "발밑에 쌓인 단풍잎을 조심조심 들여다보았어요", display: "🍁 단풍잎을 모아 보자!", value: "단풍잎을 모아 보기",
             result: "알록달록 단풍잎이 발밑에 폭신폭신 쌓여 있어!" } ],
         situation: "발밑의 단풍잎도, 나무 구멍 속 꼬물이도~ 큰 나무 아래엔 놀거리가 가득해!",
+        situationChat: "발밑의 단풍잎도, 나무 구멍 속 꼬물이도~ 놀거리가 가득해!",
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[8, 9], [8, 9]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [8, 9], // v2 Q7 단일 위기: bi0=흩어진 단풍잎(cs8) / bi1=겁먹은 아기 부엉이(cs9)
