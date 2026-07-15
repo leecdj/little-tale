@@ -6,6 +6,7 @@ import {
   postAnswerPresentation,
   sceneBgSrc,
   sceneBgSrcForScene,
+  sceneBgSrcForSceneWide,
   nextSceneBgSrc,
   pickBackdropSrc,
   fragmentMessage,
@@ -49,6 +50,14 @@ test("sceneBgSrcForScene: 씬별 파일 규약 {theme}-{sceneIndex}.webp + 범�
   assert.equal(sceneBgSrcForScene("", 3), "/assets/scenes/adventure-3.webp"); // 테마 누락 방어
   assert.equal(sceneBgSrcForScene("magic", 0), "/assets/scenes/magic-1.webp"); // 하한 클램프
   assert.equal(sceneBgSrcForScene("magic", 9), "/assets/scenes/magic-5.webp"); // 상한 클램프
+});
+
+test("sceneBgSrcForSceneWide: 데스크탑 가로 변형 {theme}-{n}-wide.webp + 범위 클램프", () => {
+  assert.equal(sceneBgSrcForSceneWide("adventure", 1), "/assets/scenes/adventure-1-wide.webp");
+  assert.equal(sceneBgSrcForSceneWide("nature", 5), "/assets/scenes/nature-5-wide.webp");
+  assert.equal(sceneBgSrcForSceneWide("", 3), "/assets/scenes/adventure-3-wide.webp"); // 테마 누락 방어
+  assert.equal(sceneBgSrcForSceneWide("magic", 0), "/assets/scenes/magic-1-wide.webp"); // 하한 클램프
+  assert.equal(sceneBgSrcForSceneWide("magic", 9), "/assets/scenes/magic-5-wide.webp"); // 상한 클램프
 });
 
 test("nextSceneBgSrc: 다음 씬 프리로드 경로 — 마지막 씬(5)이면 null", () => {

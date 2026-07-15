@@ -23,6 +23,7 @@
 
 ### stage-ui
 - [ADR-0008](0008-scene-backdrop-mood-evolution.md) — 무대 배경 씬별 분위기 진화 (테마당 1장 재오픈)
+- [ADR-0009](0009-scene-backdrop-responsive-scene-first.md) — 무대 배경 반응형(화면별) 서빙 + 씬-우선 (ADR-0008 구현 정제; §4 검증-후-승격→씬-우선)
 
 ## 대체된 결정 (superseded)
 

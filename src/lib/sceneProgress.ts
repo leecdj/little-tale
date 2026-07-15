@@ -34,6 +34,16 @@ export function sceneBgSrcForScene(theme: string, sceneIndex: number): string {
   return `/assets/scenes/${theme || "adventure"}-${clamped}.webp`;
 }
 
+/**
+ * 씬별 배경 — 데스크탑(가로 16:9) 변형: /assets/scenes/{theme}-{sceneIndex}-wide.webp.
+ * 기본 {theme}-{n}.webp는 모바일(세로 3:4). StageBackdrop의 <picture>가 화면폭으로 서빙.
+ * 한 장으론 모바일·데스크탑 세로/가로 요구가 정반대라 둘 다 최대 선명 불가 → 화면별 에셋 분리.
+ */
+export function sceneBgSrcForSceneWide(theme: string, sceneIndex: number): string {
+  const clamped = Math.min(5, Math.max(1, sceneIndex));
+  return `/assets/scenes/${theme || "adventure"}-${clamped}-wide.webp`;
+}
+
 /** 다음 씬 배경 프리로드 경로 — 전환 순간 팝/공백 방지용. 마지막 씬이면 null. */
 export function nextSceneBgSrc(theme: string, sceneIndex: number): string | null {
   if (sceneIndex >= 5) return null;
@@ -44,7 +54,7 @@ export function nextSceneBgSrc(theme: string, sceneIndex: number): string | null
  * 배경 src 선택 — **씬-우선**(에셋 배포 완료 후 정책, 2026-07-15).
  * 씬 파일이 로드 실패가 아니면 곧장 씬을 쓴다 → 초기 렌더에서 옛 테마 1장을 먼저 보였다가
  * 씬으로 크로스페이드하는 "테마-플래시"가 사라진다(사용자 발견). 씬 실패 시에만 테마 1장,
- * 테마마저 실패면 null(루트 그라데이션). (이전 검증-후-승격은 씬 에셋 0장 시절의 과도기 정책.)
+ * 테마마저 실패면 null(루트 그라데이션).
  */
 export function pickBackdropSrc(
   sceneSrc: string,
