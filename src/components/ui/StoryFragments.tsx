@@ -28,6 +28,8 @@ export const StoryFragments = ({ currentQuestion, className }: StoryFragmentsPro
       {states.map((state, i) => (
         <m.span
           key={i}
+          // MascotReaction fly-to가 이 슬롯의 실제 화면 좌표를 측정해 조각을 '박는' 대상 (data-story-fragment=0~4)
+          data-story-fragment={i}
           initial={false}
           animate={state === "done" ? { scale: [1.6, 1], rotate: [8, 0] } : { scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 500, damping: 18 }}

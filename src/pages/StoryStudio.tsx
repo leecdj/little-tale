@@ -54,7 +54,7 @@ import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isPreviewAsyncFlowEnabled, authoredPagesInRange } from "@/lib/previewAsync";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
-import { MascotReaction } from "@/components/MascotReaction";
+import { MascotReaction, FLY_DURATION_MS } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { completedSceneIndex, currentSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
@@ -479,7 +479,11 @@ const StoryStudio = () => {
   useEffect(() => {
     if (!reaction) return;
     // [S5b] 장면 완성(짝수) 리액션은 조각 fly-to(느린 상승)가 끝날 때까지 더 오래 유지.
-    const hold = reaction.r.durationMs + (reaction.sceneIndex != null ? 1100 : 0);
+    // 장면 완성이면 fly-to(FLY_DURATION_MS)가 슬롯에 도착·박힐 때까지 확보(+300 버퍼). 홀수는 리액션 길이만.
+    const hold =
+      reaction.sceneIndex != null
+        ? Math.max(reaction.r.durationMs, FLY_DURATION_MS + 300)
+        : reaction.r.durationMs;
     const t = setTimeout(() => setReaction(null), hold);
     return () => clearTimeout(t);
   }, [reaction]);

@@ -17,3 +17,12 @@ export function fragmentStates(currentQuestion: number): FragmentState[] {
     return "upcoming";
   });
 }
+
+/**
+ * 방금 완성한 장면(sceneIndex 1~5)이 채우는 조각의 **0-기반 슬롯 인덱스**.
+ * fly-to 조각이 헤더 트래커의 어느 슬롯에 '박히는지'의 대상 = sceneIndex-1 (0~4로 클램프).
+ * MascotReaction이 이 인덱스로 `[data-story-fragment]` 슬롯을 찾아 실제 화면 좌표를 측정한다.
+ */
+export function fragmentTargetIndex(sceneIndex: number): number {
+  return Math.min(TOTAL_FRAGMENTS - 1, Math.max(0, sceneIndex - 1));
+}
