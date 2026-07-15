@@ -474,11 +474,11 @@ const StoryStudio = () => {
 
   const sfx = useSfx();
 
-  // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3)
-  const [reaction, setReaction] = useState<Reaction | null>(null);
+  // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3) + [S5b] 짝수 질문이면 sceneIndex(조각 fly-to·강도 경사)
+  const [reaction, setReaction] = useState<{ r: Reaction; sceneIndex: number | null } | null>(null);
   useEffect(() => {
     if (!reaction) return;
-    const t = setTimeout(() => setReaction(null), reaction.durationMs);
+    const t = setTimeout(() => setReaction(null), reaction.r.durationMs);
     return () => clearTimeout(t);
   }, [reaction]);
 
@@ -2354,7 +2354,9 @@ const StoryStudio = () => {
                               sfx.play("scene-complete");
                             } else {
                               // 중간 장면 완성은 시각(리액션+헤더 조각)만 — 수집음 제거 (사용자 확정 2026-07-12)
-                              setReaction(pickReaction());
+                              // [S5b] 짝수 질문 = 장면 완성 → sceneIndex(1~4) 전달로 강도 경사 + 조각 fly-to.
+                              //   홀수 질문은 completedSceneIndex=null → 일반 리액션(강도 경사·fly-to 없음).
+                              setReaction({ r: pickReaction(), sceneIndex: completedSceneIndex(currentQuestion) });
                             }
                           }
                           handleSendMessage(option.value, {
@@ -2423,7 +2425,9 @@ const StoryStudio = () => {
           </div>
         </div>
       </div>
-      {reaction && <MascotReaction reaction={reaction} imageUrl={character?.imageUrl} />}
+      {reaction && (
+        <MascotReaction reaction={reaction.r} imageUrl={character?.imageUrl} sceneIndex={reaction.sceneIndex} />
+      )}
       {interstitialScene !== null && (
         <SceneInterstitial
           theme={storyTheme || "adventure"}
