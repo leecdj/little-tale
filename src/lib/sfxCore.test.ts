@@ -24,6 +24,14 @@ test("pickSfxSrc: rand로 변형 선택 — 경계값 안전", () => {
   assert.equal(pickSfxSrc("scene-complete", () => 0.5), SFX_VARIANTS["scene-complete"][0]);
 });
 
+test("fragment-embed: 조각이 트래커에 박히는 순간 재생하는 '반짝' 큐 — 경로·짧은 햅틱", () => {
+  // 예전에 제거한 fragment-collect와 별개의 새 큐 (사용자 선택: 마법 3음 상승).
+  assert.equal(pickSfxSrc("fragment-embed", () => 0), "/sfx/fragment-embed.mp3");
+  const calls: Array<number | number[]> = [];
+  vibrateForCue("fragment-embed", { vibrate: (p) => (calls.push(p), true) });
+  assert.ok(typeof calls[0] === "number" && calls[0] <= 20); // 박힘 = 한 틱, 짧게
+});
+
 test("pickPlaybackRate: 0.92~1.08 범위 — 피치 변주", () => {
   assert.equal(pickPlaybackRate(() => 0), 0.92);
   assert.equal(pickPlaybackRate(() => 1), 1.08);

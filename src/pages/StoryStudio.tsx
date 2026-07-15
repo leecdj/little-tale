@@ -2432,8 +2432,8 @@ const StoryStudio = () => {
           reaction={reaction.r}
           imageUrl={character?.imageUrl}
           sceneIndex={reaction.sceneIndex}
-          // 조각이 헤더 트래커에 박히는 순간 수집음 — fly-to 종료와 동기(무작위 타이밍 아님).
-          onFlyComplete={() => sfx.play("fragment-collect")}
+          // 조각이 헤더 트래커에 박히는 순간 '반짝'음 — fly-to 종료와 동기(무작위 타이밍 아님).
+          onFlyComplete={() => sfx.play("fragment-embed")}
         />
       )}
       {interstitialScene !== null && (
