@@ -17,7 +17,6 @@ import {
   validateCompanionSayV2,
 } from "../_shared/storyQuestionValidation.ts";
 import { mapCompanionResponse } from "../_shared/companionResponse.ts";
-import { splitIntoBalancedPair } from "../_shared/bubbleSplit.ts";
 import { detectAnswerEndingType } from "../_shared/answerAnalysis.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import {
@@ -173,13 +172,11 @@ serve(async (req) => {
           }
         } catch { /* additive 양념 — 실패 시 조용히 생략 */ }
       }
-      // [2026-07-13 확정] 버블1(say[0])·질문은 통짜, say 마지막 요소만 최대 2조각으로 분할
-      // (3문장 이상이면 2+1). Q10(작별)은 예외 — 전부 통짜(마지막 요소도 분할 안 함).
-      const sayBubbles = isLastQuestion
-        ? [...say, turn.questionBubble]
-        : say.length <= 1
-          ? [...say, turn.questionBubble]
-          : [...say.slice(0, -1), ...splitIntoBalancedPair(say[say.length - 1]), turn.questionBubble];
+      // [간결 확정 2026-07-15] 전 버블 통짜(분할 없음) — 턴당 버블 = say(1~2) + 질문 = 2~3개(Q10=4).
+      //   구 2026-07-13 절충(say 마지막만 2조각 분할)은 버블 수 축소 목표로 폐지 — 되돌리려면
+      //   splitIntoBalancedPair(bubbleSplit.ts, 모듈 잔존)를 이 자리에서 다시 감싸면 된다.
+      //   ⚠️ COMPANION_LLM(garnish) ON이면 say에 +1버블 — 상한 가드는 flag OFF 조립 기준.
+      const sayBubbles = [...say, turn.questionBubble];
       const mapped = mapCompanionResponse(sayBubbles, turn.choices, "direction");
       console.log("Generated question:", mapped.question);
       console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);
