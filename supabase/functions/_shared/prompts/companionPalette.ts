@@ -3743,7 +3743,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "다람쥐가 타다닥 나무줄기를 타고 올라, 아기 새를 폭 안아 둥지에 올려 줬어!" },
           { id: "nature.cs5.s1", display: "🦋 호랑나비랑 부르자!", value: "호랑나비랑 엄마 새 부르기", item: "엄마 새",
             result: "호랑나비가 팔랑팔랑 날아가 엄마 새를 데려왔어. 엄마가 아기 새를 포근히 감쌌어!" },
-          { id: "nature.cs5.s2", display: "🪵 다람쥐랑 나뭇가지 받치자!", value: "다람쥐랑 나뭇가지로 받치기", item: "나뭇가지",
+          // display에서 조사 '로'가 빠져 도구(나뭇가지)가 목적어로 읽혔음 — 받치는 대상은 둥지다 (2026-07-15 사용자 지적)
+          { id: "nature.cs5.s2", display: "🪵 다람쥐랑 나뭇가지로 받치자!", value: "다람쥐랑 나뭇가지로 둥지 받치기", item: "나뭇가지",
             result: "타다닥! 다람쥐가 튼튼한 나뭇가지를 물어다 둥지 아래를 단단히 받쳐 줬어!" },
           { id: "nature.cs5.s3", display: "🍃 호랑나비랑 바람 막자!", value: "호랑나비랑 날개로 바람 막기", item: "날개 그늘",
             result: "호랑나비가 커다란 날개를 활짝 펴 날개 그늘로 바람을 막아 줬어! 둥지가 다시 잠잠해졌어!" } ] },
@@ -3793,7 +3794,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "nature.cs9.s0", display: "🐸 개구리랑 웃겨 주자!", value: "개구리랑 우스꽝스럽게 뛰어 웃겨 주기", item: "웃음",
             result: "개구리가 우스꽝스럽게 폴짝폴짝 뛰며 재주를 넘자, 아기 부엉이가 웃음을 터뜨렸어!" },
-          { id: "nature.cs9.s1", display: "🐇 토끼랑 등에 태우자!", value: "토끼랑 폭신한 등에 태워 주기", item: "폭신한 등",
+          // '랑'은 공동 행위자에만 쓴다 — 여기서 토끼는 탈것이라 "토끼 등에"가 맞다 (magic.cs4.s1 선례, 2026-07-15 사용자 지적)
+          { id: "nature.cs9.s1", display: "🐇 토끼 등에 태우자!", value: "토끼 폭신한 등에 태워 주기", item: "폭신한 등",
             result: "토끼가 폭신한 등에 아기 부엉이를 태우고 살살 걸으니, 아기 부엉이가 마음을 놓았어!" },
           { id: "nature.cs9.s2", display: "🎵 개구리랑 노래해 주자!", value: "개구리랑 다정한 노래 불러 주기", item: "노래",
             result: "개구리가 개굴개굴 다정한 노래를 불러 주니, 아기 부엉이가 눈물을 닦고 방긋 웃었어!" },
@@ -3806,7 +3808,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "nature.cs10.s0", display: "🐇 토끼랑 낙엽 파헤치자!", value: "토끼랑 낙엽을 파헤치기", item: "낙엽",
             result: "토끼가 앞발로 낙엽을 슥슥 파헤쳐 고슴도치를 꺼내 줬어!" },
-          { id: "nature.cs10.s1", display: "🐿️ 다람쥐랑 낙엽 감싸자!", value: "다람쥐랑 낙엽으로 가시를 감싸기", item: "낙엽",
+          // display에서 조사 '으로'가 빠져 도구(낙엽)가 목적어로 읽혔음 — 감싸는 대상은 가시다 (2026-07-15 사용자 지적)
+          { id: "nature.cs10.s1", display: "🐿️ 다람쥐랑 낙엽으로 가시 감싸자!", value: "다람쥐랑 낙엽으로 가시를 감싸기", item: "낙엽",
             result: "다람쥐가 낙엽으로 가시를 폭 감싸 살살 들어냈어!" },
           { id: "nature.cs10.s2", display: "🦶 토끼랑 낙엽 밀어내자!", value: "토끼랑 뒷발로 낙엽 밀어내기", item: "낙엽",
             result: "토끼가 뒷발로 낙엽을 슥슥 밀어내 고슴도치를 살며시 꺼내 줬어!" },
@@ -3820,7 +3823,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "토끼랑 폴짝! 낙엽 웅덩이를 훌쩍 뛰어넘어 나무에 닿았어!" },
           { id: "nature.cs11.s1", display: "🐿️ 다람쥐랑 다리 놓자!", value: "다람쥐랑 나뭇가지 다리 놓기", item: "나뭇가지",
             result: "다람쥐가 튼튼한 나뭇가지를 척척 놓아 무사히 건넜어!" },
-          { id: "nature.cs11.s2", display: "🤗 토끼랑 등에 업히자!", value: "토끼랑 등에 업혀서 건너기", item: "폭신한 등",
+          // '랑'은 공동 행위자에만 쓴다 — "토끼랑 업히자"는 둘 다 업힌다는 뜻이 된다 (2026-07-15 사용자 지적)
+          { id: "nature.cs11.s2", display: "🤗 토끼 등에 업히자!", value: "토끼 등에 업혀서 건너기", item: "폭신한 등",
             result: "토끼의 폭신한 등에 업혀서 낙엽 웅덩이를 사뿐사뿐 건넜어!" },
           { id: "nature.cs11.s3", display: "🪢 다람쥐랑 줄타기하자!", value: "다람쥐랑 덩굴 줄을 타고 건너기", item: "덩굴 줄",
             result: "다람쥐가 덩굴 줄을 척 걸어 줘서 대롱대롱 잘도 건넜어!" } ] },
