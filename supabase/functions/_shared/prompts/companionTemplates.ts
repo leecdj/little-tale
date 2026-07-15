@@ -23,7 +23,6 @@ import {
   challengeSetV2For,
   goalIndexFromId,
   goalIntroBubble,
-  helperIntroBubble,
   inviteFor,
   farewellSignalFor,
   episodeFor,
@@ -91,9 +90,11 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
   let questionBubble = "";
   let pair: [RenderedChoice, RenderedChoice];
 
-  const verbTurn = (kind: "play" | "advance" | "celebrate" | "rest", skeleton: (qA: string, qB: string) => string) => {
+  // [간결 계약 2026-07-15] 질문 버블은 카드(qFrag) 내용을 반복하지 않는다 — 카드가 답을 담당
+  //   (중복 낭독 = 아이 과부하. companionAuthoredRun.test.ts 간결 가드가 강제).
+  const verbTurn = (kind: "play" | "advance" | "celebrate" | "rest", question: string) => {
     const [A, B] = rotatedPairV2(poolFor(theme, kind), seed);
-    questionBubble = skeleton(qFragOf(A), qFragOf(B));
+    questionBubble = question;
     pair = [toChoice(A), toChoice(B)];
   };
 
@@ -133,9 +134,12 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 4: {
       if (ep) say[0] = ep.goalResults[bi]; // 목표 선택 결과 = 상황 문맥 포함 (부품 result 대체)
-      say.push(helperIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
+      // [간결 계약 2026-07-15] 후보 상세(introFrag·qFrag)는 카드 몫 — 단 동료★체호프의 총 셋업(둘 다
+      //   나를 원한다)은 1문장 압축으로 유지 (완전 삭제 = 관계적 지분 손실, immersion judge 판정).
       const [A, B] = helperPairForSeed(theme, seed);
-      questionBubble = `${paletteV2For(theme).frames?.helperLead ?? "누구랑 같이 갈까?"} ${qFragOf(A)}, ${qFragOf(B)}?`;
+      const tail = paletteV2For(theme).frames?.helperTail ?? "둘 다 우리를 돕고 싶대!";
+      say.push(`바로 그때, ${josa(A.label, "과/와")} ${josa(B.label, "이가/가")} 다가왔어! ${tail}`);
+      questionBubble = paletteV2For(theme).frames?.helperLead ?? "누구랑 같이 갈까?";
       pair = [toChoice(A), toChoice(B)];
       break;
     }
@@ -190,19 +194,21 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         questionBubble = `${ep.midQuestions[bi]} ${qFragOf(A)}, ${qFragOf(B)}?`;
         pair = [toChoice(A), toChoice(B)];
       } else {
-        verbTurn("advance", (a, b) => `우리 어떻게 가 볼까? ${a}, ${b}?`);
+        verbTurn("advance", "우리 어떻게 가 볼까?");
       }
       break;
     case 8: {
       say.push(ep?.climaxes ? ep.climaxes[bi] : climaxLineFor(theme, gi));
+      // celebrateLead는 전 테마 "어떻게 하지?" 의문 종결 — 단독으로 질문 버블 성립.
       const lead = paletteV2For(theme).frames?.celebrateLead ?? "우리가 해냈어! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지?";
-      verbTurn("celebrate", (a, b) => `${lead} ${a}, ${b}?`);
+      verbTurn("celebrate", lead);
       break;
     }
     case 9: {
       say.push(ep ? ep.echoes[bi] : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
+      // restLead는 전 테마 "…" 비의문 종결 — 고정 질문 꼬리로 의문 종결(/\?$/ 불변식) 보장.
       const lead = paletteV2For(theme).frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
-      verbTurn("rest", (a, b) => `${lead} ${a}, ${b}?`);
+      verbTurn("rest", `${lead} 뭐 하면서 쉴까?`);
       break;
     }
     default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문

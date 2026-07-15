@@ -4,8 +4,9 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { renderAuthoredTurn, type AuthoredTurn } from "./companionTemplates.ts";
+import { renderAuthoredTurn, subNameTokens, type AuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
+import { optionById, qFragOf, type AuthoredOption } from "./companionPalette.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
 const BANNED = ["선택", "골라", "무서", "안도감", "{이름}", "{주인공}", "undefined", "null"];
@@ -59,4 +60,33 @@ test("변주: 시드가 다르면 Q1 인사·탐색 명사쌍이 달라진다 (m
   const s1 = playThrough("magic", 1, 0);
   assert.notEqual(s0[0].say[0], s1[0].say[0]);
   assert.notEqual(s0[1].choices[0].display, s1[1].choices[0].display);
+});
+
+// [간결 계약 2026-07-15] 조립(story-questions, garnish OFF) = say 통짜 + 질문 → 버블 수 = say.length + 1.
+//   ⚠️ COMPANION_LLM(garnish) ON이면 런타임 +1버블 — 이 가드의 상한은 flag OFF 기준.
+test("간결 계약: 턴당 버블 ≤3 (Q10 ≤4) — 조립 = say + 질문 통짜, garnish OFF 기준", () => {
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    for (const [i, t] of playThrough(theme, seed, pick).entries()) {
+      const q = i + 1;
+      const bubbles = t.say.length + 1; // + questionBubble (index.ts 조립과 동일 산식)
+      const max = q === 10 ? 4 : 3; // Q10 작별(신호+되짚기+훅)만 예외 — 사용자 확정
+      assert.ok(bubbles <= max, `${theme}/s${seed}/${pick} q${q} 버블 ${bubbles}개 > ${max}`);
+    }
+  }
+});
+
+test("간결 계약: 질문 버블이 두 카드의 qFrag를 동시에 반복하지 않는다", () => {
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    for (const [i, t] of playThrough(theme, seed, pick).entries()) {
+      const frags = t.choices.map((c) => {
+        const o = optionById(c.id);
+        return o ? subNameTokens(qFragOf(o as AuthoredOption), "민준", "별이") : "";
+      });
+      if (!frags[0] || !frags[1]) continue; // 역조회 실패 카드는 판정 불가 — 건너뜀
+      assert.ok(
+        !(t.questionBubble.includes(frags[0]) && t.questionBubble.includes(frags[1])),
+        `${theme}/s${seed}/${pick} q${i + 1} 질문이 두 카드 내용을 반복: ${t.questionBubble}`,
+      );
+    }
+  }
 });
