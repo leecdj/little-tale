@@ -706,7 +706,7 @@ const PreviewStory = () => {
     if (coverFromSession) setCoverImageUrl(coverFromSession);
     
     // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 어느 분기가 타는지부터 확인
-    console.log("[preview-img-diag] mount branch check", {
+    console.info("[preview-img-diag] mount branch check", {
       asyncFlowFlag: isPreviewAsyncFlowEnabled(),
       hasStoredStorybook: !!storedStorybook,
       hasStoryGenRequestBase: !!sessionStorage.getItem("storyGenRequestBase"),
@@ -898,7 +898,7 @@ const PreviewStory = () => {
     const targets = pages.filter((p) => p.imagePrompt && !p.imageUrl);
     // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 원인 후보 3개(빈 prompt·
     // 레이스·storyId 누락) 전부 반례가 있어 확정 못함. 재현 시 콘솔에서 원인 특정.
-    console.log("[preview-img-diag] generateAllImages called", {
+    console.info("[preview-img-diag] generateAllImages called", {
       inputPages: pages.map((p) => ({ number: p.number, hasPrompt: !!p.imagePrompt, hasUrl: !!p.imageUrl })),
       targetsCount: targets.length,
       genInFlight: genInFlightRef.current,
@@ -922,7 +922,7 @@ const PreviewStory = () => {
     const processNext = async () => {
       // [진단 2026-07-14] processNext 진입 시점 isMountedRef 확인 — 트리거는 정상인데
       // 다운스트림에서 조용히 멈추는 문제라 while 진입 여부부터 확인.
-      console.log("[preview-img-diag] processNext start", { isMounted: isMountedRef.current, nextIndex, targetsLen: targets.length });
+      console.info("[preview-img-diag] processNext start", { isMounted: isMountedRef.current, nextIndex, targetsLen: targets.length });
       while (isMountedRef.current) {
         const i = nextIndex++;
         if (i >= targets.length) break;
@@ -931,7 +931,7 @@ const PreviewStory = () => {
         const { number: pageNumber, imagePrompt } = page;
         if (!imagePrompt) continue;
 
-        console.log(`[preview-img-diag] page ${pageNumber} generation starting`, { imagePromptLen: imagePrompt.length });
+        console.info(`[preview-img-diag] page ${pageNumber} generation starting`, { imagePromptLen: imagePrompt.length });
         setStoryPages((prev) =>
           prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
         );
@@ -939,7 +939,7 @@ const PreviewStory = () => {
         let ok = false;
         for (let attempt = 0; attempt <= IMAGE_GEN_MAX_RETRIES; attempt++) {
           if (!isMountedRef.current) {
-            console.log(`[preview-img-diag] page ${pageNumber} bailed — isMountedRef false at attempt ${attempt}`);
+            console.info(`[preview-img-diag] page ${pageNumber} bailed — isMountedRef false at attempt ${attempt}`);
             return;
           }
           if (attempt > 0) {
@@ -980,11 +980,11 @@ const PreviewStory = () => {
       }
     };
 
-    console.log("[preview-img-diag] spawning workers", { concurrency: IMAGE_GEN_CONCURRENCY, isMounted: isMountedRef.current });
+    console.info("[preview-img-diag] spawning workers", { concurrency: IMAGE_GEN_CONCURRENCY, isMounted: isMountedRef.current });
     await Promise.all(
       Array.from({ length: IMAGE_GEN_CONCURRENCY }, () => processNext()),
     );
-    console.log("[preview-img-diag] all workers done", { succeeded, failed, isMounted: isMountedRef.current });
+    console.info("[preview-img-diag] all workers done", { succeeded, failed, isMounted: isMountedRef.current });
 
     if (!isMountedRef.current) { genInFlightRef.current = false; return; }
 
