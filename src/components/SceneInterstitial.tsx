@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { m } from "motion/react";
 import confetti from "canvas-confetti";
-import { sceneBgSrc, fragmentMessage } from "@/lib/sceneProgress";
+import { sceneBgSrc, sceneBgSrcForScene, fragmentMessage } from "@/lib/sceneProgress";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -68,12 +68,19 @@ export const SceneInterstitial = ({
       className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4"
       style={{ background: "linear-gradient(180deg, hsl(var(--stage-top)), hsl(var(--stage-bottom)))" }}
     >
+      {/* [S5c] 피날레는 씬5(노을/결말) 배경으로 — 무대 진행과 이어짐. 씬5 없으면 테마 1장, 그것도 없으면 그라데이션. */}
       {!bgFailed && (
         <img
-          src={sceneBgSrc(theme)}
+          src={sceneBgSrcForScene(theme, sceneIndex)}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
-          onError={() => setBgFailed(true)}
+          onError={(e) => {
+            // 씬별 파일 없으면 테마 1장으로 한 번 폴백, 그마저 실패하면 그라데이션
+            const img = e.currentTarget;
+            const themeSrc = sceneBgSrc(theme);
+            if (img.src.endsWith(themeSrc)) setBgFailed(true);
+            else img.src = themeSrc;
+          }}
         />
       )}
       {/* 조각→책 탄생 — 조각 5개가 흩어진 위치에서 중앙 수렴 후 book 스프링 탄생 */}
