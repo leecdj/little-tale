@@ -28,7 +28,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
           {/* Logo */}
           <button
             onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
-            className="flex items-center gap-2 group touch-target"
+            className="flex items-center gap-2 group touch-target transition-transform duration-200 hover:scale-105"
           >
             <img
               src={logo}
