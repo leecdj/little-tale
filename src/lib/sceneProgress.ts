@@ -41,18 +41,18 @@ export function nextSceneBgSrc(theme: string, sceneIndex: number): string | null
 }
 
 /**
- * 배경 src 선택 — 씬 파일은 **로드 검증 후에만** 승격 (검증-후-업그레이드).
- * 미검증 상태(초기 렌더·에셋 미제작·프리로드 미완)는 항상 테마 1장 → 씬 에셋 0장인
- * 배포 상태에서 기존 동작(즉시 표시)과 byte-동일하게 유지된다. 404를 <img>에 먼저
- * 물렸다가 폴백하는 "실패 댄스"(플래시·지연 페이드)가 구조적으로 불가능. (리뷰 반영)
+ * 배경 src 선택 — **씬-우선**(에셋 배포 완료 후 정책, 2026-07-15).
+ * 씬 파일이 로드 실패가 아니면 곧장 씬을 쓴다 → 초기 렌더에서 옛 테마 1장을 먼저 보였다가
+ * 씬으로 크로스페이드하는 "테마-플래시"가 사라진다(사용자 발견). 씬 실패 시에만 테마 1장,
+ * 테마마저 실패면 null(루트 그라데이션). (이전 검증-후-승격은 씬 에셋 0장 시절의 과도기 정책.)
  */
 export function pickBackdropSrc(
   sceneSrc: string,
   themeSrc: string,
-  sceneVerified: boolean,
+  sceneFailed: boolean,
   themeFailed: boolean,
 ): string | null {
-  if (sceneVerified) return sceneSrc;
+  if (!sceneFailed) return sceneSrc;
   return themeFailed ? null : themeSrc;
 }
 

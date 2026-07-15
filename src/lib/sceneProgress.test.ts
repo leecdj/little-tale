@@ -57,15 +57,13 @@ test("nextSceneBgSrc: 다음 씬 프리로드 경로 — 마지막 씬(5)이면 
   assert.equal(nextSceneBgSrc("nature", 5), null);
 });
 
-test("pickBackdropSrc: 씬 파일은 로드 검증 후에만 승격 — 미검증(초기·미제작)이면 테마 1장 = 현행 동작 보존", () => {
-  // 씬 에셋 0장(현재 배포 상태): 초기 렌더부터 테마 1장 — 404 플래시·지연 페이드 없음
-  assert.equal(pickBackdropSrc("/assets/scenes/nature-1.webp", "/assets/scenes/nature.webp", false, false), "/assets/scenes/nature.webp");
-  // 씬 파일 로드 확인됨 → 씬으로 승격 (크로스페이드는 이 시점에만)
-  assert.equal(pickBackdropSrc("/assets/scenes/nature-2.webp", "/assets/scenes/nature.webp", true, false), "/assets/scenes/nature-2.webp");
-  // 씬 미검증 + 테마도 실패 → null (루트 그라데이션)
-  assert.equal(pickBackdropSrc("/assets/scenes/nature-1.webp", "/assets/scenes/nature.webp", false, true), null);
-  // 씬 검증됐으면 테마 실패와 무관하게 씬
-  assert.equal(pickBackdropSrc("/assets/scenes/nature-3.webp", "/assets/scenes/nature.webp", true, true), "/assets/scenes/nature-3.webp");
+test("pickBackdropSrc: 씬-우선 — 씬 파일이 실패 아니면 바로 씬 (초기 테마-플래시 제거, 에셋 배포 완료 전제)", () => {
+  // 씬 파일 정상 → 초기부터 바로 씬 (옛 테마 1장을 거치지 않음 = flash 없음)
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-1.webp", "/assets/scenes/nature.webp", false, false), "/assets/scenes/nature-1.webp");
+  // 씬 파일 로드 실패 → 테마 1장으로 폴백
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-2.webp", "/assets/scenes/nature.webp", true, false), "/assets/scenes/nature.webp");
+  // 씬·테마 둘 다 실패 → null (루트 그라데이션)
+  assert.equal(pickBackdropSrc("/assets/scenes/nature-1.webp", "/assets/scenes/nature.webp", true, true), null);
 });
 
 test("fragmentMessage: 한국어 서수", () => {
