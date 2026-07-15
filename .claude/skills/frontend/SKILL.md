@@ -1,9 +1,9 @@
 ---
-name: verify-frontend-change
+name: frontend
 description: Use when a frontend/UI change (component, style, layout, animation, interaction) is about to be reported as done, committed, or included in a PR — especially "simple" one-line CSS/Tailwind/JSX edits. UI 변경을 "완료"로 보고하기 직전, 커밋/PR 직전에 사용.
 ---
 
-# Verify Frontend Change — 브라우저 증거 없이 "완료" 금지
+# Frontend — 브라우저 증거 없이 "완료" 금지
 
 ## Overview
 
