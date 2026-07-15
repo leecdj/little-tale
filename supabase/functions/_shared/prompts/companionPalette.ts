@@ -213,6 +213,8 @@ export type SeedEpisode = {
   // ── [간결 계약 2026-07-15 · ADR-0010] 챗 전용 오버라이드 — 북(companionBook)은 원문 필드를 계속 사용(북 불변). ──
   //    용도: 핵심 사건만 남긴 초간결 챗 재저작(원문 어휘 재사용, 새 이미지 금지 — 버블 다이어트).
   //    분기형은 [A, B] 중 정의된 쪽만 오버라이드(undefined = 원문 사용). ⚠️ 워크북/codegen 반영 필요.
+  //    스킵 정책: 원문이 공백 제외 ~30자 이하면 이미 목표 충족 → 오버라이드 생략(무저작 = 버그 아님).
+  //    길이 래칫 가드: companionAuthoredRun.test.ts "간결 계약: 버블 길이".
   senseChat?: string;                  // Q2 버블2 챗 버전
   situationChat?: string;              // Q3 버블2 챗 버전
   goalResultsChat?: [string?, string?]; // Q4 버블1 챗 버전
@@ -2760,6 +2762,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 찰흙 인형 만들기에 도전! 찰흙을 조물조물 주무르니 가슴이 콩닥콩닥!",
           "좋아, 그림 그리기에 도전! 붓을 쥐고 도화지를 마주하니 가슴이 콩닥콩닥!"
         ],
+        goalResultsChat: ["좋아, 찰흙 인형 만들기에 도전! 가슴이 콩닥콩닥!", "좋아, 그림 그리기에 도전! 가슴이 콩닥콩닥!"],
         "mids": [
           {
             "question": "팔다리를 어떻게 붙일까?",
@@ -2888,6 +2891,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "좋아, 두발자전거 타기에 도전! 동산 언덕길을 바라보니 가슴이 콩닥콩닥!",
           "좋아, 언덕 끝까지 가기에 도전! 저 멀리 우뚝 솟은 꼭대기를 바라보니 가슴이 콩닥콩닥!"
         ],
+        goalResultsChat: ["좋아, 두발자전거 타기에 도전! 가슴이 콩닥콩닥!", "좋아, 언덕 끝까지 가기에 도전! 가슴이 콩닥콩닥!"],
         "glimpses": [
           "페달을 밟는 게 조금씩 익숙해졌어! 그런데 뒤를 잡아 주던 손을 슬쩍 놓으면 몸이 휘청 흔들려.",
           "씽씽 잘 나가고 있어! 그런데 언덕이 점점 가팔라져서 다리가 후들후들 떨려."

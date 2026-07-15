@@ -139,7 +139,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       //   나를 원한다)은 1문장 압축으로 유지 (완전 삭제 = 관계적 지분 손실, immersion judge 판정).
       const [A, B] = helperPairForSeed(theme, seed);
       const tail = paletteV2For(theme).frames?.helperTail ?? "둘 다 우리를 돕고 싶대!";
-      say.push(`바로 그때, ${josa(A.label, "과/와")} ${josa(B.label, "이가/가")} 다가왔어! ${tail}`);
+      say.push(`바로 그때, ${josa(A.label, "과/와")} ${josa(B.label, "이/가")} 다가왔어! ${tail}`);
       questionBubble = paletteV2For(theme).frames?.helperLead ?? "누구랑 같이 갈까?";
       pair = [toChoice(A), toChoice(B)];
       break;
