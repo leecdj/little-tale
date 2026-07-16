@@ -36,13 +36,3 @@ export function splitBubbleSentences(text: string): string[] {
   return out.length > 0 ? out : [t];
 }
 
-/**
- * 문장 분할 후 정확히 2묶음으로 합친다 — 3문장이면 2+1(앞쪽에 더 배분).
- * 1~2문장은 그대로 통과. 사용자 확정(2026-07-13): 균형은 앞쪽 우선.
- */
-export function splitIntoBalancedPair(text: string): string[] {
-  const sentences = splitBubbleSentences(text);
-  if (sentences.length <= 2) return sentences;
-  const mid = Math.ceil(sentences.length / 2);
-  return [sentences.slice(0, mid).join(" "), sentences.slice(mid).join(" ")];
-}

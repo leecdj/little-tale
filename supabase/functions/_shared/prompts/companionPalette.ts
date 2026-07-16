@@ -4323,15 +4323,6 @@ export function goalIntroBubble(theme: string, seed: number): string {
   return "그때 우리 앞에 두 갈래 모험이 반짝 나타났어!";
 }
 
-/** [브릿지] Q4 조력자쌍 등장 버블. */
-export function helperIntroBubble(theme: string, seed: number): string {
-  const p = paletteV2For(theme);
-  const [A, B] = rotatedPairV2(p.helpers, seed);
-  const tail = p.frames?.helperTail ?? "둘 다 우리를 돕고 싶대!";
-  if (A.introFrag && B.introFrag) return `바로 그때! ${A.introFrag}! ${B.introFrag}! ${tail}`;
-  return `바로 그때, 반가운 친구들이 나타났어! ${tail}`;
-}
-
 /** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */
 export function optionById(id: string): AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | undefined {
   const pool = /^([a-z]+)\.(play|advance|celebrate|rest|farewell)\.(\d)$/.exec(id);

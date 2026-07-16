@@ -173,8 +173,8 @@ serve(async (req) => {
         } catch { /* additive 양념 — 실패 시 조용히 생략 */ }
       }
       // [간결 확정 2026-07-15] 전 버블 통짜(분할 없음) — 턴당 버블 = say(1~2) + 질문 = 2~3개(Q10=4).
-      //   구 2026-07-13 절충(say 마지막만 2조각 분할)은 버블 수 축소 목표로 폐지 — 되돌리려면
-      //   splitIntoBalancedPair(bubbleSplit.ts, 모듈 잔존)를 이 자리에서 다시 감싸면 된다.
+      //   구 2026-07-13 절충(say 마지막만 2조각 분할)은 버블 수 축소 목표로 폐지 — 통짜가 TTS 튜플
+      //   캐시 계약(ADR-0011)까지 굳어져 분할 복원 가능성 소멸, splitIntoBalancedPair는 삭제됨(2026-07-17).
       //   ⚠️ COMPANION_LLM(garnish) ON이면 say에 +1버블 — 상한 가드는 flag OFF 조립 기준.
       const sayBubbles = [...say, turn.questionBubble];
       const mapped = mapCompanionResponse(sayBubbles, turn.choices, "direction");
