@@ -206,9 +206,11 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 9: {
       say.push(ep ? (ep.echoChat?.[bi] ?? ep.echoes[bi]) : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
-      // restLead는 전 테마 "…" 비의문 종결 — 고정 질문 꼬리로 의문 종결(/\?$/ 불변식) 보장.
-      const lead = paletteV2For(theme).frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
-      verbTurn("rest", `${lead} 뭐 하면서 쉴까?`);
+      // restLead는 전 테마 "…" 비의문 종결 — 질문 꼬리로 의문 종결(/\?$/ 불변식) 보장.
+      // [Q9 다양화 2026-07-17] 꼬리는 테마 저작(frames.restTail) — 전 경로 획일 해소.
+      const frames = paletteV2For(theme).frames;
+      const lead = frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
+      verbTurn("rest", `${lead} ${frames?.restTail ?? "뭐 하면서 쉴까?"}`);
       break;
     }
     default: { // Q10 작별 — 작별 신호(세계의 저녁) → 질문
