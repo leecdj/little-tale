@@ -1,13 +1,24 @@
 import type { Persona } from "./personas.ts";
 
-/** 캐시 경로 — story-tts/{storyId}/{page|preview}-{persona}.mp3 */
+/** 페르소나별 음성 정체성 버전(페이지 캐시) — 목소리(actorId/tempo/pitch)를 바꾸면 해당 페르소나만 범프.
+ * questionCacheKey의 q{N}과 동일 원칙: 범프 없이는 이미 캐시된 페이지가 구 목소리를 영구 서빙한다.
+ * 빈 문자열 = 교체 이력 없음(기존 키 유지). */
+const PAGE_VOICE_VER: Record<Persona, string> = {
+  grandma: "",
+  grandpa: "",
+  mom: "",
+  dad: "",
+  child: "-v2", // 2026-07-16 5차 교체(q8과 동일 음성)
+};
+
+/** 캐시 경로 — story-tts/{storyId}/{page|preview}-{persona}{ver}.mp3 */
 export function ttsCacheKey(
   storyId: string,
   pageNumber: number | "preview",
   persona: Persona,
 ): string {
   const seg = pageNumber === "preview" ? "preview" : String(pageNumber);
-  return `${storyId}/${seg}-${persona}.mp3`;
+  return `${storyId}/${seg}-${persona}${PAGE_VOICE_VER[persona]}.mp3`;
 }
 
 /** TTS 입력 정제 — 마크다운 강조·잉여공백 제거(본문·문장부호·의성어 가운뎃점 보존).
@@ -32,12 +43,12 @@ export function hashTextForCache(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** 질문 음성 캐시 경로 — story-tts/q7/{textHash}.mp3.
+/** 질문 음성 캐시 경로 — story-tts/q8/{textHash}.mp3.
  * 글로벌(스토리 무관): Sprout 저작 결정론 텍스트는 유저 간 동일 → 교차 유저 캐시 공유.
  * 버전 접두사 = 음성 정체성: 목소리(actorId/emotion 등)를 바꾸면 반드시 범프해야
  * 구 목소리 mp3가 캐시로 섞여 나오지 않는다.
  * q-(Google) → q2(Typecast 구 child) → q3(1차 교체) → q4(2차 교체) → q5(감정매핑) → q6(버블 문장분할+tempo 0.9)
- * → q7(2026-07-13 4차 교체+tempo 1.0, 5개 후보 A/B 청음 확정 — ⚠️ 씨딩 보류, 아직 최적 아님 판단). */
+ * → q7(2026-07-13 4차 교체+tempo 1.0) → q8(2026-07-16 5차 교체+pitch 0, 6후보 청음 확정 — 씨딩은 이 버전에서). */
 export function questionCacheKey(textHash: string): string {
-  return `q7/${textHash}.mp3`;
+  return `q8/${textHash}.mp3`;
 }
