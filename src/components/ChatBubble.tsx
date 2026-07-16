@@ -34,7 +34,7 @@ const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label
   return (
     <div
       className={cn(
-        "w-36 sm:w-40 self-end overflow-hidden rounded-2xl border-2 bg-card shadow-lg",
+        "w-36 sm:w-52 self-end overflow-hidden rounded-2xl border-2 bg-card shadow-lg",
         tone.border,
       )}
     >
@@ -106,8 +106,8 @@ export const ChatBubble = ({
         {displayName && (
           <span
             className={cn(
-              "text-xs font-medium px-1",
-              isAI ? "text-muted-foreground" : "text-muted-foreground text-right",
+              "text-xs font-medium px-1 text-foreground",
+              !isAI && "text-right",
             )}
           >
             {displayName}
