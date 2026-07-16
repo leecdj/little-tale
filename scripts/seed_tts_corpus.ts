@@ -10,6 +10,7 @@
  *   node scripts/seed_tts_corpus.ts            # 열거만 — 문장 수·글자 수(=크레딧) 리포트
  *   node scripts/seed_tts_corpus.ts --run      # 실제 씨딩 (generate-tts 순차 호출, IP 한도 페이싱)
  *   node scripts/seed_tts_corpus.ts --run --fast  # 페이싱 축소(자체 IP 한도 상향 후에만)
+ *   node scripts/seed_tts_corpus.ts --run --limit 3  # 배포 직후 엔드투엔드 스모크(소액)
  * 필요 env(.env): VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
  *
  * ⚠️ --run은 Typecast 크레딧을 실제로 소모한다(1크레딧=1글자). 열거 리포트로 규모 확인 후 실행.
@@ -19,7 +20,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { normalizeTextForTts } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
-import { splitBubbleSentences } from "../supabase/functions/_shared/bubbleSplit.ts";
+import { synthPlanForBubble } from "../supabase/functions/_shared/tts/emotionForText.ts";
 
 const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
 const SEEDS = [0, 1, 2, 3];
@@ -37,7 +38,10 @@ if (existsSync(".env")) {
 }
 
 // ── 열거: 상태 dedupe BFS (턴 출력은 (q, theme, seed, state, 이름)으로 결정) ──
-const nameFree = new Map<string, string>(); // normalized → 원문 (dedupe)
+// 씨딩 단위 = (prev, text, next) 튜플 — 합성정책 v2(smart)는 문맥이 소리·캐시 해시를 바꾼다.
+// 이름이 본문 또는 (smart일 때) 문맥에 들어가면 렌더링이 유저별 → 씨딩 제외(첫 유저가 1회 대납).
+type SeedItem = { text: string; prev?: string; next?: string; mode: "smart" | "preset" };
+const nameFree = new Map<string, SeedItem>(); // 캐시 해시 동등 키(모드별) → 원문 튜플
 let nameBoundCount = 0;
 let nameBoundChars = 0;
 
@@ -56,10 +60,11 @@ for (const theme of THEMES) {
 
         const tA = renderAuthoredTurn({ q, theme, seed, ...NAMES_A, state });
         const tB = renderAuthoredTurn({ q, theme, seed, ...NAMES_B, state });
-        // 프로덕션(story-questions)과 동일하게 문장 단위 분할 — 해시 일치 필수
-        const textsA = [...tA.say, tA.questionBubble].flatMap(splitBubbleSentences);
-        const textsB = [...tB.say, tB.questionBubble].flatMap(splitBubbleSentences);
-        // 이름이 분할 경계를 바꾼 드문 케이스 — 이 턴 텍스트만 보수적으로 이름-포함 취급.
+        // ⚠️ 프로덕션(story-questions)과 동일하게 **버블 통짜** — 해시 일치 필수.
+        // e980cbe(2026-07-15)에서 런타임 문장 분할이 폐지됨: sayBubbles가 그대로 generate-tts의
+        // text가 되므로 여기서 splitBubbleSentences를 쓰면 씨딩 캐시가 전부 미스가 된다 (2026-07-16 리뷰 적발).
+        const textsA = [...tA.say, tA.questionBubble];
+        const textsB = [...tB.say, tB.questionBubble];
         // (continue 금지: frontier 확장은 항상 실행돼야 이후 턴 커버리지가 안 빠짐 — 리뷰 지적)
         const lengthMismatch = textsA.length !== textsB.length;
         if (lengthMismatch) {
@@ -68,8 +73,22 @@ for (const theme of THEMES) {
         for (let i = 0; !lengthMismatch && i < textsA.length; i++) {
           const a = textsA[i]?.trim();
           if (!a) continue;
-          if (a === textsB[i]?.trim()) {
-            nameFree.set(normalizeTextForTts(a), a);
+          const prevA = textsA[i - 1]?.trim() ?? "";
+          const nextA = textsA[i + 1]?.trim() ?? "";
+          // 서버(generate-tts)와 동일 정책·동일 정규화로 모드 판정 — 해시 일치 필수
+          const plan = synthPlanForBubble(
+            normalizeTextForTts(a), normalizeTextForTts(prevA), normalizeTextForTts(nextA),
+          );
+          const textMatch = a === textsB[i]?.trim();
+          const ctxMatch = prevA === (textsB[i - 1]?.trim() ?? "") && nextA === (textsB[i + 1]?.trim() ?? "");
+          const shareable = plan.mode === "smart" ? textMatch && ctxMatch : textMatch;
+          if (shareable) {
+            const dedupeKey = plan.mode === "smart"
+              ? `${normalizeTextForTts(prevA)}\x1f${normalizeTextForTts(a)}\x1f${normalizeTextForTts(nextA)}`
+              : normalizeTextForTts(a);
+            if (!nameFree.has(dedupeKey)) {
+              nameFree.set(dedupeKey, { text: a, prev: prevA || undefined, next: nextA || undefined, mode: plan.mode });
+            }
           } else {
             nameBoundCount++;
             nameBoundChars += a.length;
@@ -85,14 +104,16 @@ for (const theme of THEMES) {
   }
 }
 
-const texts = [...nameFree.values()];
-const totalChars = texts.reduce((s, t) => s + t.length, 0);
-console.log(`이름 미포함(씨딩 대상): ${texts.length}문장, ${totalChars.toLocaleString()}자(≈크레딧)`);
+const items = [...nameFree.values()];
+const totalChars = items.reduce((s, it) => s + it.text.length, 0);
+const smartCount = items.filter((it) => it.mode === "smart").length;
+console.log(`이름 미포함(씨딩 대상): ${items.length}건(문맥 튜플 dedupe, smart ${smartCount}·preset ${items.length - smartCount}), ${totalChars.toLocaleString()}자`);
+console.log(`  (크레딧은 본문 기준 추정 — smart의 prev/next가 크레딧에 포함되는지 미확인: 첫 --run에서 잔량 대조)`);
 console.log(`이름 포함(유저별 합성, 씨딩 제외): ${nameBoundCount}건 관측(중복 포함), ~${nameBoundChars.toLocaleString()}자`);
 
 if (!process.argv.includes("--run")) {
   console.log("\n[dry] --run 을 붙이면 실제 씨딩. 샘플 5문장:");
-  for (const t of texts.slice(0, 5)) console.log("  ·", t.slice(0, 60));
+  for (const it of items.slice(0, 5)) console.log("  ·", it.text.slice(0, 60));
   process.exit(0);
 }
 
@@ -104,14 +125,22 @@ const PACE_MS = process.argv.includes("--fast") ? 1500 : 12_000;
 const STORY_BUCKET_SIZE = 150; // story 한도(200) 여유
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// --limit N: 앞 N건만 실행 — 배포 직후 엔드투엔드 스모크용 (--run --limit 3 권장, 크레딧 소액)
+const limitArg = process.argv.indexOf("--limit");
+const runItems = limitArg >= 0 ? items.slice(0, Math.max(0, Number(process.argv[limitArg + 1]) || 0)) : items;
+if (runItems.length < items.length) console.log(`--limit: ${runItems.length}/${items.length}건만 실행`);
+
 let ok = 0, cached = 0, fail = 0;
-for (let i = 0; i < texts.length; i++) {
+for (let i = 0; i < runItems.length; i++) {
   const storyId = `seed-corpus-${Math.floor(i / STORY_BUCKET_SIZE)}`;
   try {
     const res = await fetch(`${base}/functions/v1/generate-tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ storyId, kind: "question", persona: "child", text: texts[i] }),
+      body: JSON.stringify({
+        storyId, kind: "question", persona: "child",
+        text: runItems[i].text, prevText: runItems[i].prev, nextText: runItems[i].next,
+      }),
     });
     if (res.status === 429) {
       console.log(`[${i}] 429 — 11분 대기 후 재개`);
@@ -124,8 +153,8 @@ for (let i = 0; i < texts.length; i++) {
   } catch (e) {
     fail++; console.log(`[${i}] ERR ${String(e).slice(0, 80)}`);
   }
-  if (i % 25 === 0) console.log(`진행 ${i + 1}/${texts.length} (합성 ${ok} · 캐시히트 ${cached} · 실패 ${fail})`);
+  if (i % 25 === 0) console.log(`진행 ${i + 1}/${runItems.length} (합성 ${ok} · 캐시히트 ${cached} · 실패 ${fail})`);
   // 캐시 히트는 rate limit 미집계 → 페이싱 불필요하지만 판별 전이므로 보수적으로 일괄 대기
   await sleep(PACE_MS);
 }
-console.log(`\n완료: 합성 ${ok} · 캐시히트 ${cached} · 실패 ${fail} / 총 ${texts.length}`);
+console.log(`\n완료: 합성 ${ok} · 캐시히트 ${cached} · 실패 ${fail} / 총 ${runItems.length}`);

@@ -59,12 +59,20 @@ export function prefetchQ1Voice(args: {
       const bubbles = Array.isArray(d?.sayBubbles)
         ? d.sayBubbles.filter((b): b is string => typeof b === "string" && b.trim().length > 0)
         : [];
-      // 순차 합성 — burst 완화 정책(PR #117)과 동일하게 한 번에 1건만
-      for (const text of bubbles) {
+      // 순차 합성 — burst 완화 정책(PR #117)과 동일하게 한 번에 1건만.
+      // prevText/nextText는 useBubbleSequencer의 본 재생과 동일해야 캐시 해시가 일치한다 (결정성 계약).
+      for (let i = 0; i < bubbles.length; i++) {
         await fetch(`${base}/functions/v1/generate-tts`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ storyId: bucketId, kind: "question", persona: "child", text }),
+          body: JSON.stringify({
+            storyId: bucketId,
+            kind: "question",
+            persona: "child",
+            text: bubbles[i],
+            prevText: bubbles[i - 1],
+            nextText: bubbles[i + 1],
+          }),
         }).catch(() => { /* ignore */ });
       }
     } catch { /* 프리페치 실패 무해 — 본 흐름이 스스로 합성 */ }

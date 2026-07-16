@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { isAudioUnlocked } from "@/lib/audioUnlock";
 import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
-/** 현재 질문 텍스트를 generate-tts(kind:question, child) 로 재생. seq 토큰으로 stale 취소. */
+/** 현재 질문 텍스트를 generate-tts(kind:question, child) 로 재생. seq 토큰으로 stale 취소.
+ * 문맥(prevText/nextText) 미전달 — 이 훅은 버블 시퀀서가 없는 폴백/단건 경로라 턴 문맥이 없고,
+ * 서버는 문맥 없으면 preset으로 합성한다(의도된 폴백. smart 캐시와 해시가 달라 별도 항목). */
 export function useQuestionAudio({ storyId, enabled }: { storyId: string; enabled: boolean }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const seqRef = useRef(0);

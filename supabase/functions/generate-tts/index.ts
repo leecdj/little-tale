@@ -8,9 +8,9 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
-import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
+import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
-import { emotionForText } from "../_shared/tts/emotionForText.ts";
+import { synthPlanForBubble } from "../_shared/tts/emotionForText.ts";
 import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits } from "../_shared/tts/rateLimit.ts";
 
 const BUCKET = "story-tts";
@@ -36,7 +36,7 @@ serve(async (req) => {
 
     const parsed = generateTtsBodySchema.safeParse(raw);
     if (!parsed.success) return responseFromZodError(parsed.error);
-    const { storyId, pageNumber, persona, text, kind } = parsed.data;
+    const { storyId, pageNumber, persona, text, kind, prevText, nextText } = parsed.data;
     if (kind === "page" && !isPersona(persona)) return errorResponse("invalid persona", 400);
 
     const supabase = createClient(
@@ -48,7 +48,15 @@ serve(async (req) => {
     // 저작 결정론 텍스트(Sprout)는 유저 간 동일 → q2/{hash} 공유로 합성 비용이 코퍼스당 1회로 수렴.
     if (kind === "question") {
       const normQ = normalizeTextForTts(text);
-      const qKey = questionCacheKey(hashTextForCache(normQ)); // "q{N}/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
+      const normPrev = normalizeTextForTts(prevText ?? "");
+      const normNext = normalizeTextForTts(nextText ?? "");
+      // 합성 정책 v2 (2026-07-16 청음 확정): whisper=preset+강도 · 그 외 문맥 있으면 smart.
+      // smart는 문맥이 소리를 바꾸므로 캐시 해시도 (prev,text,next) 튜플 기준 — 프런트/씨더와 결정성 계약.
+      const plan = synthPlanForBubble(normQ, normPrev, normNext);
+      const qHash = plan.mode === "smart"
+        ? hashBubbleWithContext(normQ, normPrev, normNext)
+        : hashTextForCache(normQ);
+      const qKey = questionCacheKey(qHash); // "q{N}/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
       const [qDir, qFile] = qKey.split("/");
       const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
       if (qListed?.some((o) => o.name === qFile)) {
@@ -84,8 +92,18 @@ serve(async (req) => {
       const qAdapter = getTtsAdapter();
       let qBytes: Uint8Array;
       try {
-        // 감정 자동 매핑 — 버블(문장)별 상황 톤: sad>whisper>물음표(toneup)>happy (emotionForText)
-        qBytes = await qAdapter.synthesize(normQ, { ...resolveVoice("child"), emotion: emotionForText(normQ) });
+        // preset과 smart는 discriminated union — promptOverride가 voice 기본 감정을 대체
+        const promptOverride = plan.mode === "smart"
+          ? {
+            emotion_type: "smart",
+            ...(plan.previousText ? { previous_text: plan.previousText } : {}),
+            ...(plan.nextText ? { next_text: plan.nextText } : {}),
+          }
+          : {
+            emotion_preset: plan.emotion,
+            ...(plan.intensity !== undefined ? { emotion_intensity: plan.intensity } : {}),
+          };
+        qBytes = await qAdapter.synthesize(normQ, resolveVoice("child"), promptOverride);
       } catch (e) {
         if (e instanceof TtsNotConfiguredError) return errorResponse("TTS_NOT_CONFIGURED", 501);
         throw e;

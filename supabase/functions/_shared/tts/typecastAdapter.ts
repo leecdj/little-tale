@@ -10,7 +10,7 @@ const LANG = "kor";       // ISO 639-3 한국어
 export function typecastAdapter(apiKey: string): TtsAdapter {
   return {
     name: "typecast",
-    async synthesize(text: string, voice: VoiceConfig): Promise<Uint8Array> {
+    async synthesize(text: string, voice: VoiceConfig, promptOverride?: Record<string, unknown>): Promise<Uint8Array> {
       const body: Record<string, unknown> = {
         voice_id: voice.actorId,
         text,
@@ -23,9 +23,11 @@ export function typecastAdapter(apiKey: string): TtsAdapter {
           volume: voice.volume,
         },
       };
-      // 명시 프리셋 모드: prompt.emotion_preset (ssfm-v30: normal|happy|sad|angry|whisper|toneup|tonedown).
-      // 비어있으면 생략(모델 기본). ⚠️ 첫 배포 테스트에서 prompt 필드 거부 시 docs 확인 후 1줄 조정.
-      if (voice.emotion) body.prompt = { emotion_preset: voice.emotion };
+      // promptOverride(문장별 연출: smart 문맥 / emotion_intensity)가 있으면 그대로,
+      // 없으면 기존 프리셋 모드: prompt.emotion_preset (ssfm-v30: normal|happy|sad|angry|whisper|toneup|tonedown).
+      // preset과 smart는 discriminated union — 동시 전송 금지.
+      const prompt = promptOverride ?? (voice.emotion ? { emotion_preset: voice.emotion } : undefined);
+      if (prompt) body.prompt = prompt;
 
       const res = await fetch(ENDPOINT, {
         method: "POST",

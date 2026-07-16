@@ -22,3 +22,28 @@ export function emotionForText(text: string): string {
   if (ENDS_QUESTION.test(t)) return "toneup";
   return "happy";
 }
+
+// ── 합성 정책 v2 (2026-07-16 3방식 청음 확정: 현행 preset vs 강도 vs smart) ──
+// 판정: smart(앞뒤 문맥 자동 연기)가 전반 우세, 단 whisper 신호 문장은 smart가 속삭임을
+// 못 삶아 preset whisper + 강도가 확연히 우위 → 하이브리드.
+
+export const WHISPER_INTENSITY = 1.3;
+
+export type SynthPlan =
+  | { mode: "preset"; emotion: string; intensity?: number }
+  | { mode: "smart"; previousText?: string; nextText?: string };
+
+/** 버블 → 합성 계획. 결정론(같은 입력=같은 계획) — 캐시 해시가 이 모드를 따른다.
+ * whisper 신호 = preset whisper+강도 · 그 외 문맥 있으면 smart · 문맥 없으면 기존 preset 매핑. */
+export function synthPlanForBubble(
+  text: string,
+  previousText?: string,
+  nextText?: string,
+): SynthPlan {
+  const emotion = emotionForText(text);
+  if (emotion === "whisper") return { mode: "preset", emotion, intensity: WHISPER_INTENSITY };
+  const prev = previousText?.trim() || undefined;
+  const next = nextText?.trim() || undefined;
+  if (prev || next) return { mode: "smart", previousText: prev, nextText: next };
+  return { mode: "preset", emotion };
+}
