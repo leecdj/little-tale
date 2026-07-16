@@ -26,32 +26,32 @@ test("normalizeTextForTts: 빈 입력 안전", () => {
   assert.equal(normalizeTextForTts("   "), "");
 });
 
-test("hashTextForCache: 결정론(같은 입력=같은 해시)", () => {
-  assert.equal(hashTextForCache("어디로 갈까?"), hashTextForCache("어디로 갈까?"));
+test("hashTextForCache: 결정론(같은 입력=같은 해시)", async () => {
+  assert.equal(await hashTextForCache("어디로 갈까?"), await hashTextForCache("어디로 갈까?"));
 });
 
-test("hashTextForCache: 다른 입력=다른 해시 + 8자 16진", () => {
-  const a = hashTextForCache("어디로 갈까?");
-  const b = hashTextForCache("무슨 소리가 들렸어?");
+test("hashTextForCache: 다른 입력=다른 해시 + 16자 16진(SHA-256 prefix 64-bit)", async () => {
+  const a = await hashTextForCache("어디로 갈까?");
+  const b = await hashTextForCache("무슨 소리가 들렸어?");
   assert.notEqual(a, b);
-  assert.match(a, /^[0-9a-f]{8}$/);
+  assert.match(a, /^[0-9a-f]{16}$/);
 });
 
 test("questionCacheKey: 글로벌 q9/{hash}.mp3 (스토리 무관 — 유저 간 공유, 음성/정책 교체 시 버전 범프)", () => {
-  assert.equal(questionCacheKey("deadbeef"), "q9/deadbeef.mp3");
+  assert.equal(questionCacheKey("deadbeef00000000"), "q9/deadbeef00000000.mp3");
 });
 
-test("hashBubbleWithContext: 결정론 + 문맥이 다르면 다른 해시 (smart 렌더링은 문맥 의존)", () => {
-  const a = hashBubbleWithContext("나랑 갈래?", "안녕!", "출발하자.");
-  assert.equal(a, hashBubbleWithContext("나랑 갈래?", "안녕!", "출발하자."));
-  assert.notEqual(a, hashBubbleWithContext("나랑 갈래?", "다른 앞문장.", "출발하자."));
-  assert.notEqual(a, hashTextForCache("나랑 갈래?")); // 문맥-무 해시(프리셋 경로)와 구분
-  assert.match(a, /^[0-9a-f]{8}$/);
+test("hashBubbleWithContext: 결정론 + 문맥이 다르면 다른 해시 (smart 렌더링은 문맥 의존)", async () => {
+  const a = await hashBubbleWithContext("나랑 갈래?", "안녕!", "출발하자.");
+  assert.equal(a, await hashBubbleWithContext("나랑 갈래?", "안녕!", "출발하자."));
+  assert.notEqual(a, await hashBubbleWithContext("나랑 갈래?", "다른 앞문장.", "출발하자."));
+  assert.notEqual(a, await hashTextForCache("나랑 갈래?")); // 문맥-무 해시(프리셋 경로)와 구분
+  assert.match(a, /^[0-9a-f]{16}$/);
 });
 
-test("hashBubbleWithContext: 경계 모호성 없음 — 문맥/본문 경계가 밀려도 다른 해시", () => {
+test("hashBubbleWithContext: 경계 모호성 없음 — 문맥/본문 경계가 밀려도 다른 해시", async () => {
   assert.notEqual(
-    hashBubbleWithContext("나랑", "안녕", ""),
-    hashBubbleWithContext("", "안녕나랑", ""),
+    await hashBubbleWithContext("나랑", "안녕", ""),
+    await hashBubbleWithContext("", "안녕나랑", ""),
   );
 });
