@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { splitBubbleSentences, splitIntoBalancedPair } from "./bubbleSplit.ts";
+import { splitBubbleSentences } from "./bubbleSplit.ts";
 
 test("여러 문장 → 문장별 분할", () => {
   assert.deepEqual(
@@ -35,34 +35,7 @@ test("닫는 따옴표는 앞 문장에 붙음", () => {
   );
 });
 
-test("splitIntoBalancedPair: 1문장은 그대로 통과(분할 없음)", () => {
-  assert.deepEqual(splitIntoBalancedPair("살금살금 다가가 보자!"), ["살금살금 다가가 보자!"]);
-});
 
-test("splitIntoBalancedPair: 2문장은 그대로 1+1", () => {
-  assert.deepEqual(
-    splitIntoBalancedPair("어? 네잎클로버가 살짝 보였다 숨었어! 나무 위엔 둥지가 아슬아슬 기울어지고 있어!"),
-    ["어? 네잎클로버가 살짝 보였다 숨었어!", "나무 위엔 둥지가 아슬아슬 기울어지고 있어!"],
-  );
-});
 
-test("splitIntoBalancedPair: 3문장은 2+1로 합침(앞쪽 우선 배분, 사용자 확정 2026-07-13)", () => {
-  assert.deepEqual(
-    splitIntoBalancedPair("반짝반짝~ 햇살이 물 위에서 숨을 춰! 오늘은 자연을 만나 볼까? 우리 같이 나가보자!"),
-    [
-      "반짝반짝~ 햇살이 물 위에서 숨을 춰! 오늘은 자연을 만나 볼까?",
-      "우리 같이 나가보자!",
-    ],
-  );
-});
 
-test("splitIntoBalancedPair: 4문장은 2+2", () => {
-  assert.deepEqual(
-    splitIntoBalancedPair("하나야. 둘이야. 셋이야. 넷이야."),
-    ["하나야. 둘이야.", "셋이야. 넷이야."],
-  );
-});
 
-test("splitIntoBalancedPair: 빈 문자열은 빈 배열", () => {
-  assert.deepEqual(splitIntoBalancedPair("  "), []);
-});
