@@ -333,7 +333,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 에코는 경로별(B경로 토끼 반응)
         obstaclePlay: {
           bubble: "푹! 발이 낙엽 더미에 쏙 빠졌어! 간지러워서 깔깔 웃음이 나!",
-          bubbleChat: "푹! 발이 낙엽 더미에 쏙 빠졌어! 간지러워서 깔깔 웃음이 나!",
+          bubbleChat: "앗, 그런데! 발이 낙엽 더미에 푹 빠졌어! 간지러워서 깔깔 웃음이 나!",
           question: "자, 어떻게 나올까?",
           options: [
             { id: "adventure.ep0.obstacle.a", display: "🐸 폴짝 뛰어나오자!", value: "폴짝 뛰어나오기",
@@ -406,7 +406,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "물고기랑 놀아 줄까"(샛길)였다 → 길목 장애물로 재프레임(Q5 불변식).
         obstaclePlay: {
           bubble: "푸슛! 장난꾸러기 물고기가 물을 뿜었어! 물보라 때문에 앞이 안 보여, 이 물길을 지나가야 하는데!",
-          bubbleChat: "푸슛! 물고기가 물을 뿜어 물보라가 가득해! 앞이 안 보여!",
+          bubbleChat: "앗, 그런데! 푸슛! 물고기가 물을 뿜어 물보라가 가득해! 앞이 안 보여!",
           question: "물보라를 어떻게 지나갈까?",
           options: [
             { id: "adventure.ep1.obstacle.a", display: "💦 물장구로 맞받아치자!", value: "물장구로 맞받아치기",
@@ -480,7 +480,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 민들레 홀씨가 앞을 가림(길목 장애물). 워크북 문안 유지(이미 통과형).
         obstaclePlay: {
           bubble: "후~! 민들레 홀씨가 새하얗게 몰려와 앞을 가려! 코에 붙어 간지러워, 에취!!",
-          bubbleChat: "후~! 민들레 홀씨가 앞을 가려! 코가 간지러워, 에취!!",
+          bubbleChat: "앗, 그런데! 민들레 씨가 앞을 가려! 코가 간지러워, 에취!!",
           question: "하얀 홀씨, 어떻게 지나갈까?",
           options: [
             { id: "adventure.ep2.obstacle.a", display: "🌬️ 후~ 불며 달리자!", value: "후 불며 달리기",
@@ -680,7 +680,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "포르르~ 파랑새가 나지막이 자장가를 불러 주자 곰이 더 깊이 쿨쿨 잠들었어! 사뿐사뿐 통과했어!" } ] },
       { crisis: "소나기로 불어난 개울이 길을 막음",
         crisisIntro: "쏴아아! 소나기에 개울물이 콸콸 불어났어! 토끼네 집은 개울 건너편이야!",
-        crisisIntroChat: "쏴아아! 개울물이 콸콸 불어났어! 토끼네 집은 건너편인데!",
+        crisisIntroChat: "그런데 그때! 쏴아아! 개울물이 콸콸 불어났어! 토끼네 집은 건너편인데!",
         crisisQuestion: "물을 어떻게 건너지?",
         solutions: [
           { id: "adventure.cs5.s0", display: "🐶 강아지랑 다리 찾자!", value: "강아지랑 통나무 다리 찾기", item: "통나무 다리",
@@ -708,6 +708,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "타다닥! 다람쥐가 미끄러운 이끼를 콩콩 걷어내 발 디딜 자리를 만들어 줬어!" } ] },
       { crisis: "안개가 자욱해 폭포 방향을 잃음",
         crisisIntro: "뭉게뭉게~ 안개가 자욱해! 폭포가 어느 쪽인지 하나도 모르겠어!",
+        crisisIntroChat: "그런데 뭉게뭉게~ 안개가 자욱해! 폭포가 어느 쪽인지 하나도 모르겠어!",
         crisisQuestion: "어떻게 방향을 찾지?",
         solutions: [
           { id: "adventure.cs7.s0", display: "🐦 하늘에서 찾아보자!", value: "파랑새랑 하늘에서 길 찾기", item: "하늘 길",
@@ -721,7 +722,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       // [골든템플릿 v2] 시드2 단일 위기 — 동료활약(다람쥐/모험가 친구 = helperPairForSeed(2)).
       { crisis: "마지막 지도 조각이 나무 꼭대기 까치 둥지에 박힘",
         crisisIntro: "휘잉! 마지막 조각이 나무 꼭대기 까치 둥지에 콕 박혔어! 너무 높아서 손이 안 닿아!",
-        crisisIntroChat: "휘잉! 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아!",
+        crisisIntroChat: "그런데 그때! 휘잉! 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아!",
         crisisQuestion: "저 높은 둥지에서 어떻게 가져오지?",
         solutions: [
           { id: "adventure.cs8.s0", display: "🐿️ 슝슝 타고 오르자!", value: "다람쥐랑 나무를 슝슝 오르기", item: "나무줄기",
@@ -734,7 +735,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "척척! 모험가 친구가 접이식 사다리를 쭉 펴 나무에 걸었어! 조심조심 올라가 조각을 쏙 꺼냈어!" } ] },
       { crisis: "연줄이 가시나무에 칭칭 감김",
         crisisIntro: "아앗! 연줄이 가시나무에 칭칭 감겼어! 바람에 찢어질 것 같아!",
-        crisisIntroChat: "연줄이 가시나무에 칭칭 감겼어! 찢어질 것 같아!",
+        crisisIntroChat: "그런데 그때! 연줄이 가시나무에 칭칭 감겼어! 찢어질 것 같아!",
         crisisQuestion: "따가운 가시나무에서 어떻게 구하지?",
         solutions: [
           { id: "adventure.cs9.s0", display: "🐿️ 매듭을 살살 풀자!", value: "다람쥐랑 매듭 살살 풀기", item: "매듭",
@@ -748,7 +749,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       // [골든템플릿 v2] 시드3 단일 위기 — 동료활약(모험가 친구/강아지 = helperPairForSeed(3)). 해결은 '수단'만.
       { crisis: "랜턴이 꺼져 동굴이 깜깜해짐",
         crisisIntro: "픽~! 랜턴이 꺼졌어! 사방이 깜깜깜, 아무것도 안 보여!",
-        crisisIntroChat: "픽! 랜턴이 꺼졌어! 사방이 깜깜해!",
+        crisisIntroChat: "그런데 그때! 픽! 랜턴이 꺼졌어! 사방이 깜깜해!",
         crisisQuestion: "깜깜한 동굴, 어떻게 나아가지?",
         solutions: [
           { id: "adventure.cs10.s0", display: "🤠 모험가랑 불 밝히자!", value: "모험가 친구랑 등불 켜기", item: "등불",
@@ -761,7 +762,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "강아지가 꼬리를 살랑 내밀어 줬어! 꼬리를 꼭 잡고 한 발씩, 깜깜한 동굴을 척척 나아갔어!" } ] },
       { crisis: "반짝돌이 깊은 웅덩이 바닥에 빠짐",
         crisisIntro: "퐁당! 반짝돌이 깊은 웅덩이 바닥에 있어! 손이 안 닿아!",
-        crisisIntroChat: "반짝돌이 깊은 웅덩이 바닥에! 손이 안 닿아!",
+        crisisIntroChat: "그런데 반짝돌이 깊은 웅덩이 바닥에 있어! 손이 안 닿아!",
         crisisQuestion: "차가운 물속에서 어떻게 꺼내지?",
         solutions: [
           { id: "adventure.cs11.s0", display: "🎣 낚싯대로 낚아 올리자!", value: "모험가 친구랑 낚싯대로 낚기", item: "낚싯대",
@@ -950,7 +951,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "한 번 더 타자"(샛길) → 미끄럼 계단을 '내려가야 갈 수 있는 길'로 재프레임.
         obstaclePlay: {
           bubble: "우르릉! 계단이 갑자기 미끄럼틀로 변했어! 이 미끄럼을 타고 내려가야 저 아래로 갈 수 있어!",
-          bubbleChat: "우르릉! 계단이 갑자기 미끄럼틀로 변했어!",
+          bubbleChat: "앗, 그런데! 우르릉! 계단이 미끄럼틀로 변했어!",
           question: "미끄럼 계단, 어떻게 내려갈까?",
           options: [
             { id: "magic.ep1.obstacle.a", display: "🛝 씽~ 미끄러져 내려가자!", value: "씽 미끄러져 내려가기",
@@ -1023,7 +1024,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 무지개 방울이 앞을 가림(길목 장애물).
         obstaclePlay: {
           bubble: "통통! 물방울을 만지니 뿅! 무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어!",
-          bubbleChat: "뿅! 무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어!",
+          bubbleChat: "앗, 그런데! 뿅! 무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어!",
           question: "무지개 방울, 어떻게 지나갈까?",
           options: [
             { id: "magic.ep2.obstacle.a", display: "💦 뿅뿅 터뜨리며 가자!", value: "방울을 뿅뿅 터뜨리며 가기",
@@ -1096,7 +1097,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 젤리 바닥이 통통 튀어 나아갈 수 없음(길목 장애물).
         obstaclePlay: {
           bubble: "뿌잉뿌잉! 바닥이 온통 젤리라 걸을 때마다 통통 튕겨 나가! 앞으로 나아갈 수가 없어!",
-          bubbleChat: "뿌잉뿌잉! 바닥이 온통 젤리라 걸을 때마다 통통 튕겨!",
+          bubbleChat: "앗, 그런데! 바닥이 온통 젤리라 걸을 때마다 통통 튕겨!",
           question: "젤리 길, 어떻게 지나갈까?",
           options: [
             { id: "magic.ep3.obstacle.a", display: "🍮 푹신 점프로 건너자!", value: "푹신 점프로 건너기",
@@ -1481,7 +1482,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "밀가루 눈, 어떻게 놀까"(샛길) → 밀가루 눈밭을 '건너야 갈 수 있는 길목'으로 재프레임.
         obstaclePlay: {
           bubble: "펑! 밀가루 봉투가 터지며 하얀 눈이 소복소복 내렸어! 부엌 바닥이 온통 밀가루 눈밭이라 앞이 안 보여!",
-          bubbleChat: "펑! 밀가루 봉투가 터졌어! 바닥이 온통 밀가루 눈밭이야!",
+          bubbleChat: "앗, 그런데! 펑! 밀가루 봉투가 터졌어! 바닥이 온통 밀가루 눈밭이야!",
           question: "밀가루 눈밭, 어떻게 건너갈까?",
           options: [
             { id: "family.ep1.obstacle.a", display: "❄️ 발자국 콩콩 찍으며 건너자!", value: "발자국을 콩콩 찍으며 건너기",
@@ -1555,7 +1556,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "물방울 샤워, 한 번 더 할까"(샛길) → 물줄기를 '지나가야 할 길목'으로 재프레임.
         obstaclePlay: {
           bubble: "촤아! 스프링클러가 물을 뿜기 시작했어! 물줄기가 텃밭 길을 가로막아서 지나갈 수가 없어!",
-          bubbleChat: "촤아! 스프링클러 물줄기가 길을 가로막았어!",
+          bubbleChat: "앗, 그런데! 촤아! 스프링클러 물줄기가 길을 가로막았어!",
           question: "물줄기, 어떻게 지나갈까?",
           options: [
             { id: "family.ep2.obstacle.a", display: "💦 물방울 맞으며 뛰어가자!", value: "물방울을 맞으며 뛰어가기",
@@ -1632,7 +1633,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "베개 싸움, 한 판 더 할까"(샛길) → 깃털 눈보라를 '헤쳐 가야 할 길목'으로 재프레임.
         obstaclePlay: {
           bubble: "퍽퍽! 베개가 터지며 깃털이 눈처럼 흩날렸어! 방 안이 온통 깃털 눈보라라 앞이 하나도 안 보여!",
-          bubbleChat: "퍽퍽! 베개가 터져서 깃털 때문에 앞이 안 보여!",
+          bubbleChat: "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안 보여!",
           question: "깃털 눈보라, 어떻게 지나갈까?",
           options: [
             { id: "family.ep3.obstacle.a", display: "🪶 깃털을 후 불며 가자!", value: "깃털을 후 불며 지나가기",
@@ -1973,7 +1974,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 모래성 폭삭. 에코는 목표별
         obstaclePlay: {
           bubble: "친구에게 가려는데, 커다란 시소가 앞을 딱 가로막고 있어! 넘어가려니 한쪽이 쿵, 흔들흔들 아슬아슬해!",
-          bubbleChat: "커다란 시소가 앞을 딱 가로막았어! 넘어가려니 흔들흔들 아슬아슬해!",
+          bubbleChat: "앗, 그런데! 커다란 시소가 앞을 딱 가로막았어! 넘어가려니 흔들흔들 아슬아슬해!",
           question: "시소를 어떻게 지나갈까?",
           options: [
             { id: "friendship.ep0.obstacle.a", bookFrag: "납작 엎드려 시소 밑으로 쏙 기어갔어요", display: "🤸 시소 밑으로 기어가자!", value: "시소 밑으로 기어가기", result: "납작 엎드려 시소 밑으로 쏙! 머리가 헝클어져서 깔깔 웃었어." },
@@ -2041,7 +2042,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 다람쥐 가족이 길목을 막음(샛길 아님 — 친해져야 지나감). 웃음은 친해지는 과정 안에.
         obstaclePlay: {
           bubble: "사르륵, 나뭇잎 커튼을 젖히자 다람쥐 가족이 오도카니 앉아 길을 콕 막고 있어! 우리를 보고 깜짝, 후다닥 흩어졌다 다시 모였어. 깔깔 웃음이 났지만, 얘들이랑 친해져야 지나갈 수 있겠어!",
-          bubbleChat: "사르륵! 다람쥐 가족이 길을 콕 막고 있어! 친해져야 지나가겠는걸!",
+          bubbleChat: "앗, 그런데! 다람쥐 가족이 길을 막고 있어! 친해져야 지나갈 수 있겠는걸!",
           question: "다람쥐 가족이랑 어떻게 친해질까?",
           options: [
             { id: "friendship.ep1.obstacle.a", display: "👋 손 흔들어 인사하자!", value: "손을 흔들어 인사하기",
@@ -2115,7 +2116,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "물벼락, 어떻게 놀까"(샛길) → 잔디밭을 가로막은 물줄기를 '지나가야 할 길목'으로 재프레임.
         obstaclePlay: {
           bubble: "잔디밭을 가로지르는데 스프링클러가 촤아~ 물줄기를 쏟아 앞을 막았어! 지나가려면 이 물벼락을 통과해야 해!",
-          bubbleChat: "촤아~ 스프링클러 물줄기가 앞을 막았어!",
+          bubbleChat: "앗, 그런데! 촤아~ 스프링클러 물줄기가 앞을 막았어!",
           question: "물줄기, 어떻게 지나갈까?",
           options: [
             { id: "friendship.ep2.obstacle.a", display: "💦 물줄기 사이로 뛰자!", value: "물줄기 사이로 뛰어 지나가기",
@@ -2188,7 +2189,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북 "날아가는 돗자리"를 '지나가려면 잡아야 할 길목'으로 재프레임(샛길 아님).
         obstaclePlay: {
           bubble: "그때 바람이 휭! 돗자리가 두둥실 떠올라 저만치 날아갔어! 저 돗자리를 잡아야 앞으로 갈 수 있어!",
-          bubbleChat: "바람이 휭! 돗자리가 두둥실 떠올라 날아갔어!",
+          bubbleChat: "앗, 그런데! 바람이 휭! 돗자리가 두둥실 떠올라 날아갔어!",
           question: "날아가는 돗자리, 어떻게 잡을까?",
           options: [
             { id: "friendship.ep3.obstacle.a", display: "🏃 뛰어가서 잡자!", value: "뛰어가서 돗자리를 잡기",
@@ -2615,7 +2616,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         "crisisSingle": [18, 19],
         "obstaclePlay": {
           "bubble": "그런데 무대로 오르는 길목을 긴 커튼 자락이 스르륵 내려와 막았어! 이 커튼을 지나야 무대 한가운데로 갈 수 있어!",
-          bubbleChat: "긴 커튼이 스르륵 길을 막았어! 여길 지나가야 무대로 갈 수 있어!",
+          bubbleChat: "앗, 그런데! 긴 커튼이 스르륵 길을 막았어! 여길 지나가야 무대로 갈 수 있어!",
           "question": "커튼, 어떻게 지나갈까?",
           "options": [
             { "id": "growth.ep1.obstacle.a", "display": "🤸 재주넘기로 폴짝 넘자!", "value": "재주넘기로 커튼을 폴짝 넘기", "bookFrag": "재주넘기로 커튼 자락을 폴짝 넘었어요", "result": "재주넘기로 폴짝! 커튼 자락을 훌쩍 넘었어. 데구르르 굴렀지만 안 아파서 깔깔 웃었어!" },
@@ -2726,7 +2727,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         "crisisSingle": [20, 21],
         "obstaclePlay": {
           "bubble": "그런데 책상으로 가는 길에 알록달록 물감이 바닥에 주르륵 쏟아져 웅덩이를 만들었어! 이 물감 웅덩이를 건너야 자리에 갈 수 있어!",
-          bubbleChat: "물감이 주르륵 쏟아져 웅덩이가 됐어! 이 웅덩이를 건너야 자리로 갈 수 있어!",
+          bubbleChat: "앗, 그런데! 물감이 주르륵 쏟아져 웅덩이가 됐어! 이 웅덩이를 건너야 자리로 갈 수 있어!",
           "question": "물감 웅덩이, 어떻게 건널까?",
           "options": [
             { "id": "growth.ep2.obstacle.a", "display": "🖐️ 손도장 콩콩 찍으며 건너자!", "value": "손도장을 콩콩 찍으며 건너기", "bookFrag": "손도장을 콩콩 찍으며 물감 웅덩이를 건넜어요", "result": "손도장 콩콩! 알록달록 손바닥을 찍으며 건넜어. 물감이 뿅뿅 묻어 깔깔 웃음이 났어!" },
@@ -2838,7 +2839,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         "crisisSingle": [22, 23],
         "obstaclePlay": {
           "bubble": "그런데 자전거 길 한가운데에 울퉁불퉁 자갈밭이 나타났어! 이 자갈밭을 지나야 언덕으로 갈 수 있어!",
-          bubbleChat: "울퉁불퉁 자갈밭이 나타났어! 이 자갈밭을 지나야 언덕으로 갈 수 있어!",
+          bubbleChat: "앗, 그런데! 울퉁불퉁 자갈밭이 나타났어! 이 자갈밭을 지나야 언덕으로 갈 수 있어!",
           "question": "울퉁불퉁 자갈밭, 어떻게 지나갈까?",
           "options": [
             { "id": "growth.ep3.obstacle.a", "display": "🚲 지그재그로 요리조리 피하자!", "value": "지그재그로 자갈밭을 피해 가기", "bookFrag": "지그재그로 요리조리 자갈밭을 피해 갔어요", "result": "지그재그로 요리조리! 자갈밭을 삐뚤삐뚤 피해 갔어. 덜덜덜 흔들려도 깔깔 웃음이 났어!" },
