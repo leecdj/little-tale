@@ -505,6 +505,9 @@ const StoryStudio = () => {
   const finaleNarrationDoneRef = useRef(false);
   const finaleSummaryDoneRef = useRef(false);
   const finalePendingRef = useRef(false); // q10 finale 플로우에서만 활성
+  /** [편집장 2026-07-17] 피날레 풀스크린이 떠 있는 동안 마무리 멘트를 보류 — 연출 뒤에 말하기(순서 보장). */
+  const interstitialOpenRef = useRef(false);
+  const pendingFinaleRef = useRef<(() => void) | null>(null);
   const maybeOpenTitleDialog = () => {
     if (
       shouldOpenTitleDialog({
@@ -1035,13 +1038,9 @@ const StoryStudio = () => {
 
   const handlePreviewOfferSkip = (messageId: string) => {
     setHasShownPreviewSample(true);
-    patchMessageById(messageId, {
-      previewPhase: "skipped",
-      block: undefined,
-      text: isCompanionChatEnabled() ? "좋아! 계속 가보자!" : "알겠어! 그럼 이야기 계속 이어갈게.",
-      previewProgress: undefined,
-      previewProgressLabel: undefined,
-    });
+    // [편집장 2026-07-17] 거절 응답 버블("좋아! 계속 가보자!") 미노출 — 제안 카드를 조용히 거두고
+    //   바로 다음 질문으로 (거절에 리액션을 달면 한 턴이 낭비된다).
+    setMessages((prev) => prev.filter((m) => m.id !== messageId));
     void flushPendingQ4AfterPreview();
     // [표지 보장] 삽화 미리보기를 스킵해도 그 결과 이미지가 책 표지로 쓰이므로,
     // 화면엔 안 보여주고 백그라운드로만 생성해 표지 공백을 막는다.
@@ -1513,6 +1512,10 @@ const StoryStudio = () => {
         //   게이트를 미리 열어 기존(요약 완료 즉시 팝업) 동작 보존.
         finaleNarrationDoneRef.current = !finaleBubbleMode;
 
+        // [편집장 2026-07-17] 마무리 멘트는 피날레 풀스크린(다섯 조각→책)이 닫힌 **뒤에** —
+        //   연출 밑에서 낭독이 새는 순서 역전 방지. 인터스티셜이 없으면(OFF/Strong) 즉시 실행.
+        //   게이트 플래그(finalePendingRef 등)는 위에서 이미 무장 — 요약이 먼저 끝나도 다이얼로그 안 열림.
+        const revealFinale = () => {
         setMessages((prev) => [
           ...prev,
           {
@@ -1530,6 +1533,9 @@ const StoryStudio = () => {
             maybeOpenTitleDialog();
           }, 20000);
         }
+        };
+        if (interstitialOpenRef.current) pendingFinaleRef.current = revealFinale;
+        else revealFinale();
 
         toast({
           title: `${totalQuestions}개 질문 완료!`,
@@ -2364,6 +2370,7 @@ const StoryStudio = () => {
                           if (isSproutLevel && isCompanionChatEnabled()) {
                             if (postAnswerPresentation(currentQuestion) === "interstitial") {
                               setInterstitialScene(completedSceneIndex(currentQuestion));
+                              interstitialOpenRef.current = true;
                               sfx.play("scene-complete");
                             } else {
                               // 중간 장면 완성은 시각(리액션+헤더 조각)만 — 수집음 제거 (사용자 확정 2026-07-12)
@@ -2453,6 +2460,10 @@ const StoryStudio = () => {
           sceneIndex={interstitialScene}
           onDone={() => {
             setInterstitialScene(null);
+            interstitialOpenRef.current = false;
+            // 풀스크린이 닫힌 뒤에야 보류된 마무리 멘트를 말한다 (탭 스킵·자동 닫힘 공통).
+            pendingFinaleRef.current?.();
+            pendingFinaleRef.current = null;
           }}
         />
       )}
