@@ -33,19 +33,18 @@ export function normalizeTextForTts(text: string): string {
     .trim();
 }
 
-/** 캐시용 결정론 해시(FNV-1a 32bit → 8자 16진). 충돌 허용 수준(캐시 키 용도). */
-export function hashTextForCache(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(16).padStart(8, "0");
+/** 캐시용 결정론 해시 — SHA-256 앞 8바이트(16자 16진 = 64-bit).
+ * 구 FNV-1a 32-bit에서 확장(2026-07-16, BACKLOG ⑥): 글로벌 네임스페이스에 유저별 이름 문장이
+ * 무한 누적되므로 32-bit는 수십만 항목대에서 충돌(다른 문장이 같은 키 → 엉뚱한 오디오 무음 오작동)이
+ * 사실상 확실해진다. 64-bit는 같은 규모에서 확률 ~0. q9 첫 배포 전에 교체해 버전 범프 불필요. */
+export async function hashTextForCache(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest).subarray(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** smart 합성은 앞뒤 문맥이 소리를 바꾼다 — (prev, text, next) 튜플 해시.
  * 구분자 \x1f(unit separator)로 문장 경계 모호성 방지. preset 경로는 hashTextForCache(text)만 사용. */
-export function hashBubbleWithContext(normText: string, normPrev: string, normNext: string): string {
+export function hashBubbleWithContext(normText: string, normPrev: string, normNext: string): Promise<string> {
   return hashTextForCache(`${normPrev}\x1f${normText}\x1f${normNext}`);
 }
 

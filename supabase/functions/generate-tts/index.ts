@@ -54,8 +54,8 @@ serve(async (req) => {
       // smart는 문맥이 소리를 바꾸므로 캐시 해시도 (prev,text,next) 튜플 기준 — 프런트/씨더와 결정성 계약.
       const plan = synthPlanForBubble(normQ, normPrev, normNext);
       const qHash = plan.mode === "smart"
-        ? hashBubbleWithContext(normQ, normPrev, normNext)
-        : hashTextForCache(normQ);
+        ? await hashBubbleWithContext(normQ, normPrev, normNext)
+        : await hashTextForCache(normQ);
       const qKey = questionCacheKey(qHash); // "q{N}/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
       const [qDir, qFile] = qKey.split("/");
       const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
