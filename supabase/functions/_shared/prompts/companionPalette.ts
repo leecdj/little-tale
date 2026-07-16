@@ -1851,7 +1851,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "드르륵! 엄마랑 창문을 활짝 여니 밤바람이 훅 불어 구름을 멀리 밀어냈어!" } ] },
       { crisis: "글씨가 흐릿한데 눈까지 스르르 감김",
         crisisIntro: "여전히 흐릿흐릿 잘 안 보여! 눈이 스르르 감기려고 해. 잠들기 전에 꼭 읽고 싶은데!",
-        crisisIntroChat: "여전히 흐릿흐릿! 눈이 스르르 감기려고 해!",
+        crisisIntroChat: "여전히 글씨가 흐릿흐릿, 잘 안 보여!",
         crisisQuestion: "어떻게 끝까지 읽어 낼까?",
         solutions: [
           { id: "family.cs11.s0", display: "📖 할머니랑 번갈아 읽자!", value: "할머니랑 한 줄씩 번갈아 읽기", item: "글자",
@@ -3826,7 +3826,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         obstaclePlay: {
           bubble: "앗, 발밑이 폭신! 낙엽 더미에 풍덩 빠졌어! 사르륵 파묻혀 깔깔 웃음이 났어!",
           bubbleChat: "앗, 발이 낙엽 더미에 푹 빠졌어!",
-          question: "낙엽 더미, 한 번 더 빠져 볼까?",
+          question: "푹신푹신 낙엽 더미, 뭐 하고 놀까?",
           options: [
             { id: "nature.ep3.obstacle.a", bookFrag: "낙엽 더미에 풍덩 한 번 더 빠졌어요", display: "🍂 한 번 더 풍덩!", value: "낙엽 더미에 한 번 더 풍덩 빠지기", result: "낙엽 더미에 한 번 더 풍덩! 낙엽 향기가 솔솔 났어." },
             { id: "nature.ep3.obstacle.b", bookFrag: "낙엽을 하늘로 신나게 던졌어요", display: "🌬️ 낙엽을 하늘로 던지자!", value: "낙엽을 하늘로 휙 던지기", result: "낙엽을 하늘로 휙 던지니 우수수 쏟아졌어." } ],
