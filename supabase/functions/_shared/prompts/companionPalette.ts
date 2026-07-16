@@ -1397,7 +1397,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 스토리 개정(할머니 깜짝파티→댕댕이 생일)+1위기 구조 이관.
         sense: "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝! 둘 다 궁금해!",
         senseChat: "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝여!",
-        senseQuestion: "곰인형이랑 별 스티커, 뭘 먼저 볼까?",
+        senseQuestion: "뭘 먼저 볼까?",
         approaches: [
           { id: "family.explore.0.a", bookFrag: "소파 밑 곰인형을 살짝 당겨 보았어요", display: "🧸 곰인형을 당겨 보자!", value: "곰인형을 당겨 보기",
             result: "곰인형을 당겨 보니… 안쪽에 꽉 껴서 꼼짝 못 해!" },
@@ -2693,7 +2693,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       {
         "sense": "어? 미술 교실 선반에 말랑말랑한 찰흙이랑 알록달록 물감 통이 나란히 놓여 있어.",
         senseChat: "어? 선반에 말랑말랑 찰흙이랑 알록달록 물감이 나란히 놓여 있어!",
-        "senseQuestion": "그 찰흙이랑 물감, 어떻게 살펴볼까?",
+        "senseQuestion": "어떻게 살펴볼까?",
         "approaches": [
           {
             "id": "growth.explore.2.a",
