@@ -69,6 +69,8 @@ export interface Message {
   isAI: boolean;
   /** [R6] 사용자 메시지의 API/book-gen용 순수 value (버블 표시는 text=display). 없으면 text 사용. */
   apiText?: string;
+  /** 힌트 카드 선택으로 만든 답변 — 채팅에서 카드(사진+글귀)로 렌더. id 없으면 테마 글리프 폴백 */
+  hintCard?: { id?: string };
   /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내(답변 기록에서 제외) */
   block?: "preview-offer" | "retry-notice";
   previewPhase?: PreviewOfferPhase;
@@ -1432,10 +1434,14 @@ const StoryStudio = () => {
     setChoicesReady(true);
 
     // Add user message — [R6] 버블엔 아이가 탭한 카드 문구(display), API/book-gen엔 value(apiText).
+    // 힌트 카드 선택이면 hintCard 마킹 → 채팅에 카드(사진+글귀) 그대로 렌더 (id 없으면 글리프 폴백)
+    const hintCard: Message["hintCard"] = opts?.source === "hint"
+      ? (pickedOptionId ? { id: pickedOptionId } : {})
+      : undefined;
     const displayLabel = opts?.displayLabel?.trim();
     const userMessage: Message = displayLabel && displayLabel !== textToSend
-      ? { text: displayLabel, apiText: textToSend, isAI: false }
-      : { text: textToSend, isAI: false };
+      ? { text: displayLabel, apiText: textToSend, isAI: false, ...(hintCard ? { hintCard } : {}) }
+      : { text: textToSend, isAI: false, ...(hintCard ? { hintCard } : {}) };
     setMessages((prev) => [...prev, userMessage]);
     branchHintsRequestGenRef.current += 1;
     // [S7] 에러 시 카드 복구용 — 복구 없으면 에러 후 탭할 게 없는 막다른 골목(선택지가 유일한 입력 수단)
@@ -2315,6 +2321,7 @@ const StoryStudio = () => {
             revealedBubbleCount={revealedBubbleCount}
             character={character}
             customCharacter={customCharacter}
+            theme={storyTheme}
             isLoading={isLoading}
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}

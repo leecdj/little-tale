@@ -96,6 +96,9 @@ const DesignPreview = () => {
         <h2 className="font-sans text-2xl">ChatBubble</h2>
         <ChatBubble isAI message="안녕! 오늘은 어떤 이야기를 만들어 볼까?" />
         <ChatBubble message="용이 나오는 이야기!" characterName="지우" />
+        {/* 힌트 카드 답변 — 카드(사진+글귀) 그대로. id 없으면 글리프 폴백 */}
+        <ChatBubble message="🥾 신발 끈 꽉 묶고 출발!" characterName="지우" hintCard={{ id: "adventure.advance.0" }} theme="adventure" />
+        <ChatBubble message="앞으로 가볼래!" characterName="지우" hintCard={{}} theme="magic" />
       </section>
 
       <section className="space-y-3">

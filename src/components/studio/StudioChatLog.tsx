@@ -1,7 +1,7 @@
 /**
- * [게임화 2단계] 채팅 로그 렌더 — StoryStudio Messages 영역 무변경 추출 (선행 리팩터)
+ * [게임화 2단계] 채팅 로그 렌더 — StoryStudio Messages 영역에서 추출.
  * 모든 모드 상시 사용. 무대 모드(sprout+companion)는 채팅 UI 그대로 + 풀스크린 테마 배경(StageBackdrop) — 2026-07-12 피벗.
- * ⚠️ 이 파일의 JSX는 추출 시점의 StoryStudio와 byte-동일이 계약 — 스타일 개선 금지.
+ * (추출 당시의 "byte-동일 계약"은 그 리팩터 커밋 전용 게이트였음 — 이후 기능 변경 허용)
  */
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
@@ -19,6 +19,8 @@ interface StudioChatLogProps {
   revealedBubbleCount: number;
   character: BuiltInCharacter | null;
   customCharacter: Character | undefined;
+  /** 힌트 카드 답변 버블의 카드 톤·글리프 폴백용 스토리 테마 */
+  theme?: string;
   isLoading: boolean;
   messagesEndRef: RefObject<HTMLDivElement>;
   /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
@@ -29,7 +31,7 @@ interface StudioChatLogProps {
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
-  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter,
+  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme,
     isLoading, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
@@ -122,6 +124,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
+                hintCard={msg.isAI ? undefined : msg.hintCard}
+                theme={theme}
               />
             );
           });
