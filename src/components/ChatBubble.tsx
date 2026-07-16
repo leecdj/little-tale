@@ -1,5 +1,10 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Mascot } from "@/components/ui/Mascot";
+import { choiceCardArt, stripLeadingEmoji } from "@/lib/choiceCardArt";
+import { cardTone } from "@/lib/cardTone";
+import { themeGlyphName } from "@/lib/gameGlyphs";
+import { GameGlyph } from "@/components/GameGlyph";
 
 /** ChatBubble 아바타 — 기본 대비 ~1.2× */
 const AVATAR_BOX = "flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12";
@@ -13,7 +18,49 @@ interface ChatBubbleProps {
   characterImageUrl?: string;
   aiName?: string;
   aiImageUrl?: string;
+  /** 힌트 카드로 답한 사용자 메시지 — 텍스트 버블 대신 선택한 카드(사진+글귀)를 그대로 렌더 */
+  hintCard?: { id?: string };
+  /** 카드 크롬 톤·글리프 폴백용 스토리 테마 (hintCard 렌더에만 사용) */
+  theme?: string;
 }
+
+/** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
+const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label: string }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const tone = cardTone(theme);
+  const art = choiceCardArt({ id });
+  const showImage = art.kind === "image" && !imgFailed;
+
+  return (
+    <div
+      className={cn(
+        "w-36 sm:w-40 self-end overflow-hidden rounded-2xl border-2 bg-card shadow-lg",
+        tone.border,
+      )}
+    >
+      <span className={cn("relative flex aspect-square w-full items-center justify-center", tone.tile)}>
+        {showImage ? (
+          <img
+            src={art.src}
+            alt=""
+            className="h-full w-full object-cover"
+            onError={() => setImgFailed(true)}
+          />
+        ) : (
+          <GameGlyph name={themeGlyphName(theme)} className="h-12 w-12 drop-shadow-sm" />
+        )}
+      </span>
+      <span
+        className={cn(
+          "block w-full px-2.5 py-2 text-[13px] sm:text-sm font-semibold leading-snug break-keep text-foreground",
+          tone.band,
+        )}
+      >
+        {stripLeadingEmoji(label)}
+      </span>
+    </div>
+  );
+};
 
 export const ChatBubble = ({
   message,
@@ -23,6 +70,8 @@ export const ChatBubble = ({
   characterImageUrl,
   aiName,
   aiImageUrl,
+  hintCard,
+  theme,
 }: ChatBubbleProps) => {
   const displayName = isAI ? (aiName ?? "이야기 친구") : characterName;
 
@@ -65,16 +114,20 @@ export const ChatBubble = ({
           </span>
         )}
 
-        <div
-          className={cn(
-            "px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-all",
-            isAI
-              ? "bg-card text-card-foreground rounded-[18px_18px_18px_5px] border border-border/60"
-              : "bg-primary text-primary-foreground rounded-[20px_20px_6px_20px] shadow-[0_4px_12px_hsl(12_80%_60%/.25)]",
-          )}
-        >
-          <p className="text-[15px] sm:text-base leading-relaxed break-keep">{message}</p>
-        </div>
+        {!isAI && hintCard ? (
+          <HintCardBody id={hintCard.id} theme={theme} label={message} />
+        ) : (
+          <div
+            className={cn(
+              "px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-all",
+              isAI
+                ? "bg-card text-card-foreground rounded-[18px_18px_18px_5px] border border-border/60"
+                : "bg-primary text-primary-foreground rounded-[20px_20px_6px_20px] shadow-[0_4px_12px_hsl(12_80%_60%/.25)]",
+            )}
+          >
+            <p className="text-[15px] sm:text-base leading-relaxed break-keep">{message}</p>
+          </div>
+        )}
       </div>
 
       {!isAI &&
