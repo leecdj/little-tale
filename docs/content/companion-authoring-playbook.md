@@ -133,6 +133,7 @@ sprout에서 순서를 몰라 겪은 재작업을 strong에서 **선반영**한�
 - [ ] **저작 = seed당 1에이전트 청크**(64k), **양분기 게이트**, **검수 패턴 어서션** 처음부터.
 - [ ] 세계관·조력자·상황인물 일관성(불변식 C).
 - [ ] **조력자 유형 중립 저작**(불변식 D) — 처음부터 `%HELPER%`에 종속 행동 금지. (sprout는 2026-07-10 5테마 30문자열 사후 중립화 발생. growth Option B 재저작 시 함께 흡수할 것.)
+- [ ] **챗 전용 오버라이드(`*Chat`) 보존** (ADR-0010) — 워크북→팔레트 재생성 시 `*Chat` 열(~280건: greetings·invite·sense·situation·obstacle bubble·goalResults·glimpse·climax·echo·crisisIntro·farewellSignal의 챗 버전)을 반드시 함께 운반할 것. 누락하면 가드(`companionChatOverrides.test.ts` 동기+래칫)가 CI에서 FAIL — 복구는 `docs/content/companion-chat-overrides.json`(생성물: `node scripts/gen_chat_overrides_snapshot.ts`)의 key대로 재주입. 챗 카피 편집 원칙은 `.claude/skills/companion-copy-review`(P1~P14).
 - [ ] 완료 후 **broad 연속성 감사 1회**(§5 6대 안티패턴, **helper 양쪽 렌더 포함**) → 재저작 → 편집장 최종 검수.
 
 ---
