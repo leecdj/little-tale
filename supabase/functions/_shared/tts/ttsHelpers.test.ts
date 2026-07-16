@@ -2,11 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, questionCacheKey } from "./ttsHelpers.ts";
 
-test("ttsCacheKey: 페이지", () => {
+test("ttsCacheKey: 페이지 (교체 이력 없는 페르소나 = 기존 키 유지)", () => {
   assert.equal(ttsCacheKey("s1", 3, "grandma"), "s1/3-grandma.mp3");
 });
+test("ttsCacheKey: 음성 교체된 페르소나는 버전 세그먼트로 구 캐시 우회", () => {
+  assert.equal(ttsCacheKey("s1", 3, "child"), "s1/3-child-v2.mp3");
+});
 test("ttsCacheKey: 미리보기 샘플", () => {
-  assert.equal(ttsCacheKey("s1", "preview", "child"), "s1/preview-child.mp3");
+  assert.equal(ttsCacheKey("s1", "preview", "child"), "s1/preview-child-v2.mp3");
 });
 test("normalizeTextForTts: 마크다운/잉여공백 제거, 본문·부호 보존", () => {
   assert.equal(normalizeTextForTts("  루비는 **반짝** 걸었어요.  "), "루비는 반짝 걸었어요.");
@@ -34,6 +37,6 @@ test("hashTextForCache: 다른 입력=다른 해시 + 8자 16진", () => {
   assert.match(a, /^[0-9a-f]{8}$/);
 });
 
-test("questionCacheKey: 글로벌 q7/{hash}.mp3 (스토리 무관 — 유저 간 공유, 음성 교체 시 버전 범프)", () => {
-  assert.equal(questionCacheKey("deadbeef"), "q7/deadbeef.mp3");
+test("questionCacheKey: 글로벌 q8/{hash}.mp3 (스토리 무관 — 유저 간 공유, 음성 교체 시 버전 범프)", () => {
+  assert.equal(questionCacheKey("deadbeef"), "q8/deadbeef.mp3");
 });
