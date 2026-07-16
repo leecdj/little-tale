@@ -1582,7 +1582,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "무당벌레를 찾았어! 그런데 잎사귀가 자꾸 흔들려서 다가가기 힘들어.",
           "바구니를 들고 옆집에 도착했어! 그런데 대문이 너무 높아서 초인종에 손이 안 닿아!" ],
-        glimpseChat: ["무당벌레를 찾았어! 그런데 잎사귀가 자꾸 흔들려서 다가가기 힘들어!", "옆집에 도착! 그런데 대문이 높아서 초인종에 손이 안 닿아!"],
+        glimpseChat: ["무당벌레를 찾았어! 그런데 잎사귀가 자꾸 흔들려서 무당벌레가 떨어질 것 같아!", "옆집에 도착! 그런데 대문이 높아서 초인종에 손이 안 닿아!"],
         climaxes: [
           "손가락으로 무당벌레를 살짝 뒤집어 줬어! 파닥파닥, 날개를 활짝 펴더니 훨훨 날아올랐어! 마당 가득 반짝 점무늬가 춤을 췄어!",
           "끼익~ 대문이 열리고 옆집 할아버지가 나오셨어! \"고맙구나~\" 간식 바구니를 받아 들고 활짝 웃으셨어!" ],
@@ -2396,7 +2396,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       //   목표 달성(새를 안전하게 감쌈·주인을 찾음)은 절정(climaxes)이 소유한다.
       { crisis: "새가 놀라 언덕 아래로 데굴데굴 굴러 도망감",
         crisisIntro: "그런데 새가 화들짝 놀라 언덕 아래로 데굴데굴 굴러 도망갔어! 얼른 뒤쫓지 않으면 놓쳐 버려!",
-        crisisIntroChat: "새가 화들짝! 언덕 아래로 데굴데굴 도망갔어!",
+        crisisIntroChat: "새가 화들짝 놀라며 언덕 아래로 데굴데굴 도망갔어!",
         crisisQuestion: "굴러가는 새, 어떻게 뒤쫓지?",
         solutions: [
           { id: "friendship.cs10.s0", display: "🦆 오리랑 앞을 막자!", value: "아기 오리랑 길목을 막기", item: "길목",
@@ -2711,7 +2711,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           }
         ],
         "situation": "찰흙도 조물조물, 물감도 알록달록… 뭐든 될 수 있을 것 같아. 우리도 근사한 걸 만들어 내고 싶어!",
-        situationChat: "찰흙도 물감도 뭐든 될 수 있을 것 같아. 근사한 걸 만들고 싶어!",
+        situationChat: "찰흙을 쓰든 물감을 쓰든, 뭐든 근사한 걸 만들고 싶어!",
         "goalQuestion": "{이름:호격}, 우리 뭐에 도전해 볼까?",
         "crisisPick": [
           [
@@ -2823,7 +2823,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           }
         ],
         "situation": "두발자전거를 타고 씽씽 멀리 달리는 모습을 보니까, 우리도 가슴이 두근두근… 뭔가 해내고 싶어!",
-        situationChat: "씽씽 달리는 두발자전거도, 저 높은 언덕 꼭대기도 멋져 보여! 우리도 해내고 싶어!", // 두 목표 셋업(P5 나열 제거 보완, judge 2026-07-16)
+        situationChat: "씽씽 달리는 두발자전거도, 저 높은 언덕 꼭대기도 멋져 보여! 뭔가 해내고 싶어!", // 두 목표 셋업(P5 나열 제거 보완, judge 2026-07-16)
         "goalQuestion": "{이름:호격}, 우리 뭐에 도전해 볼까?",
         "crisisPick": [
           [
@@ -2879,7 +2879,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "\"혼자서 탔다!\" 페달을 씽씽 밟으며 혼자서 쭉~ 두발자전거를 탔어! 바퀴가 신나게 굴러갔지!",
           "\"꼭대기다!\" 드디어 언덕 꼭대기에 도착했어! 눈 아래로 온 동네가 쫙 펼쳐졌지!"
         ],
-        climaxChat: ["\"혼자서 탔다!\" 페달을 씽씽, 바퀴가 신나게 굴러갔어!", "\"꼭대기다!\" 눈 아래로 온 동네가 쫙 펼쳐졌어!"],
+        climaxChat: ["\"혼자서 탔다!\" 페달을 씽씽 밟으니 바퀴가 신나게 굴러갔어!", "\"꼭대기다!\" 눈 아래로 온 동네가 쫙 펼쳐졌어!"],
         "echoes": [
           "자전거 벨이 딸랑딸랑 신나게 울렸어! 저 멀리 언덕에선 다른 친구들이 꼭대기까지 씽씽 페달을 밟아 오르고 있어!",
           "꼭대기에서 외친 메아리가 온 동네에 울려 퍼졌어! 저 아래 길에선 다른 친구가 두발자전거를 타고 씽씽 달리고 있어!"
@@ -3491,7 +3491,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       //   동료는 '응원·눈길·구호·노래' 등 곁에서 돕는 방식만 — Q7은 '이제 혼자'라 물리적으로 잡아 주지 않는다.
       { crisis: "뒤를 잡아 주던 손이 떨어져 혼자 휘청거림",
         crisisIntro: "그런데 뒤를 잡아 주던 손이 스르르 떨어졌어! 이제 혼자야! 심장이 콩닥, 자전거가 휘청휘청 흔들려!",
-        crisisIntroChat: "잡아 주던 손이 스르르… 이제 혼자야! 자전거가 휘청휘청!",
+        crisisIntroChat: "잡아 주던 손이 스르르 떨어졌어… 이제 혼자야! 자전거가 휘청휘청!",
         crisisQuestion: "어떻게 중심을 잡지?",
         solutions: [
           { id: "growth.cs22.s0", display: "👦 형 응원 듣고 타자!", value: "형 응원 들으며 타기", item: "응원",
@@ -3634,7 +3634,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 돌다리 물장구. 에코는 목표별
         obstaclePlay: {
           bubble: "앗, 가는 길에 진흙탕이 질퍽질퍽! 발을 뗄 때마다 뽁! 뽁! 소리가 나서 웃음이 나!",
-          bubbleChat: "앗, 진흙탕이 질퍽질퍽해! 발을 뗄 때마다 뽁! 뽁! 웃음이 나!",
+          bubbleChat: "앗, 진흙탕이 질퍽질퍽해! 발을 뗄 때마다 뽁뽁 소리가 나!",
           question: "진흙탕을 어떻게 지나갈까?",
           options: [
             { id: "nature.ep0.obstacle.a", bookFrag: "신발을 벗고 뽁뽁 진흙탕을 걸었어요", display: "🦶 맨발로 뽁뽁 걸어가자!", value: "맨발로 뽁뽁 걸어가기", result: "신발을 벗고 뽁! 뽁! 발가락 사이로 진흙이 삐죽, 간지러워서 깔깔 웃었어!" },
@@ -3724,7 +3724,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "꽃이 첫 소원을 살며시 들어줬어! 달콤한 향기를 따라 반딧불이도 하나둘 모여들어 반짝였지.",
           "반딧불이 불빛이 손등에 살포시 내려앉았어! 저 멀리 소원 꽃도 향기를 풍기며 활짝 피어났지." ],
-        echoChat: ["꽃이 첫 소원을 들어줬어! 향기를 따라 반딧불이도 반짝 모여들었지.", "반딧불이 불빛이 손등에 살포시! 소원 꽃도 활짝 피어났지."],
+        echoChat: ["꽃이 첫 소원을 들어줬어! 향기를 따라 반딧불이도 반짝 모여들었지.", "반딧불이가 손등에 살포시 내려앉았어! 소원 꽃도 활짝 피어났지."],
         farewells: [
           "꽃씨 하나가 손에 톡 떨어졌어. \"큰 나무 아래에 심어 줘~\" 하고 속삭이는 것 같아!",
           "반딧불이가 앞장서 팔랑 날아갔어. \"큰 나무 아래로 데려다줄게~\" 하고 반짝이는 것 같아!" ],
@@ -3762,8 +3762,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 워크북 "낙엽 침대 한 번 더 뛰기"(놀이 반복)를 그대로 살림.
         obstaclePlay: {
           bubble: "앗, 발밑이 폭! 낙엽 더미에 풍덩 빠졌어! 폭신폭신 낙엽 침대에서 뒹굴뒹굴, 웃음이 났어!",
-          bubbleChat: "앗, 발밑이 폭! 낙엽 더미에 풍덩 빠졌어! 뒹굴뒹굴 웃음이 났어!",
-          question: "낙엽 침대, 한 번 더 놀아 볼까?",
+          bubbleChat: "앗, 발이 낙엽 더미에 폭 빠졌어!",
+          question: "폭신한 낙엽 더미에서 놀아 볼까?",
           options: [
             { id: "nature.ep2.obstacle.a", bookFrag: "낙엽 침대에 풍덩 한 번 더 뛰어들었어요", display: "🍂 한 번 더 폴짝!", value: "낙엽 침대에 한 번 더 풍덩 뛰어들기", result: "낙엽을 한 번 더 콩콩! 발밑이 바스락바스락 소리 났어." },
             { id: "nature.ep2.obstacle.b", bookFrag: "낙엽을 훌훌 신나게 흩날렸어요", display: "🌪️ 낙엽을 흩날려 보자!", value: "낙엽을 훌훌 흩날려 보기", result: "낙엽을 훌훌 흩날리니 오색 잎이 팔랑팔랑 춤췄어." } ],
@@ -3825,7 +3825,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 워크북 "낙엽 더미 한 번 더 빠지기"(놀이 반복)를 그대로 살림.
         obstaclePlay: {
           bubble: "앗, 발밑이 폭신! 낙엽 더미에 풍덩 빠졌어! 사르륵 파묻혀 깔깔 웃음이 났어!",
-          bubbleChat: "앗, 발밑이 폭신! 낙엽 더미에 풍덩 빠졌어! 깔깔 웃음이 났어!",
+          bubbleChat: "앗, 발이 낙엽 더미에 푹 빠졌어!",
           question: "낙엽 더미, 한 번 더 빠져 볼까?",
           options: [
             { id: "nature.ep3.obstacle.a", bookFrag: "낙엽 더미에 풍덩 한 번 더 빠졌어요", display: "🍂 한 번 더 풍덩!", value: "낙엽 더미에 한 번 더 풍덩 빠지기", result: "낙엽 더미에 한 번 더 풍덩! 낙엽 향기가 솔솔 났어." },
@@ -4005,7 +4005,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "토끼가 복슬복슬한 꼬리로 살랑살랑 잎을 쓸어 한데 모아 줬어!" } ] },
       { crisis: "아기 부엉이가 엄마를 잃고 겁먹어 훌쩍임",
         crisisIntro: "부스스! 아기 부엉이가 잔뜩 겁먹은 채 웅크리고 있어! 엄마를 잃어버려 훌쩍훌쩍 울고 있어!",
-        crisisIntroChat: "부스스! 아기 부엉이가 엄마를 잃어버려 훌쩍훌쩍 울고 있어!",
+        crisisIntroChat: "아기 부엉이가 엄마를 잃어버려 훌쩍훌쩍 울고 있어!",
         crisisQuestion: "아기 부엉이를 어떻게 도와줄까?",
         solutions: [
           { id: "nature.cs9.s0", display: "🐸 개구리랑 웃겨 주자!", value: "개구리랑 우스꽝스럽게 뛰어 웃겨 주기", item: "웃음",
