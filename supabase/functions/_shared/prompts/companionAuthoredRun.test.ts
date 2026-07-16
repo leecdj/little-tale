@@ -88,8 +88,9 @@ test("간결 계약: 버블 길이 래칫 — 공백 제외 40자 초과(중복 
       }
     }
   }
-  // 기준선 5 = 전부 선택 결과문(result, say[0]) — 다이어트 범위 밖(choice→consequence 인과 엔진 보존).
-  const BASELINE = 5;
+  // 기준선 8 = 선택 결과문 5(다이어트 범위 밖 — 인과 엔진 보존) + 사용자 검수 복원·저작 3
+  //   (2026-07-16: 스토리 연속성 > 간결 — 정보절 잘린 압축은 원문 롤백 결정).
+  const BASELINE = 8;
   if (over.size) console.warn(`[간결 래칫] 40자 초과 버블 ${over.size}건:\n- ${[...over].join("\n- ")}`);
   assert.ok(over.size <= BASELINE, `40자 초과 버블 ${over.size}건 > 기준선 ${BASELINE}`);
 });

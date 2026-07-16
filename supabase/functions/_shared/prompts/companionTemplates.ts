@@ -16,7 +16,6 @@ import {
   crisisIntroFor,
   transitionFor,
   climaxLineFor,
-  farewellLineFor,
   rotatedPairV2,
   optionById,
   goalPairForSeed,
@@ -212,9 +211,10 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       verbTurn("rest", `${lead} 뭐 하면서 쉴까?`);
       break;
     }
-    default: { // Q10 작별 — [D8] 작별 신호(세계의 저녁) → 되짚기·고마움 → 질문
+    default: { // Q10 작별 — 작별 신호(세계의 저녁) → 질문
+      // [사용자 검수 2026-07-16] 되짚기·다음-테마 훅 버블(farewells)은 챗에서 삭제 — 짧아도
+      //   이야기에 필요 없는 예고로 판정(전 테마 일괄). 팔레트 farewells 원문은 보존(되돌리기 용이).
       say.push(paletteV2For(theme).farewellSignalChat ?? farewellSignalFor(theme));
-      say.push(ep ? (ep.farewellsChat?.[bi] ?? ep.farewells[bi]) : farewellLineFor(theme, gi));
       questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
