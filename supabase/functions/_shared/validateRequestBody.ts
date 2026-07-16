@@ -133,6 +133,9 @@ export const generateTtsBodySchema = z
     persona: z.enum(["grandma", "grandpa", "mom", "dad", "child"]),
     text: z.string().min(1).max(2000),
     kind: z.enum(["page", "question"]).default("page"),
+    // question kind 전용 — 같은 턴의 앞/뒤 버블 (smart 문맥 연기 + 문맥 포함 캐시 해시)
+    prevText: z.string().max(2000).optional(),
+    nextText: z.string().max(2000).optional(),
   })
   .strip();
 

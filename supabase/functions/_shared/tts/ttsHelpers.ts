@@ -43,12 +43,19 @@ export function hashTextForCache(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** 질문 음성 캐시 경로 — story-tts/q8/{textHash}.mp3.
+/** smart 합성은 앞뒤 문맥이 소리를 바꾼다 — (prev, text, next) 튜플 해시.
+ * 구분자 \x1f(unit separator)로 문장 경계 모호성 방지. preset 경로는 hashTextForCache(text)만 사용. */
+export function hashBubbleWithContext(normText: string, normPrev: string, normNext: string): string {
+  return hashTextForCache(`${normPrev}\x1f${normText}\x1f${normNext}`);
+}
+
+/** 질문 음성 캐시 경로 — story-tts/q9/{hash}.mp3.
  * 글로벌(스토리 무관): Sprout 저작 결정론 텍스트는 유저 간 동일 → 교차 유저 캐시 공유.
- * 버전 접두사 = 음성 정체성: 목소리(actorId/emotion 등)를 바꾸면 반드시 범프해야
+ * 버전 접두사 = 음성 정체성: 목소리(actorId/emotion 등)나 합성 정책을 바꾸면 반드시 범프해야
  * 구 목소리 mp3가 캐시로 섞여 나오지 않는다.
  * q-(Google) → q2(Typecast 구 child) → q3(1차 교체) → q4(2차 교체) → q5(감정매핑) → q6(버블 문장분할+tempo 0.9)
- * → q7(2026-07-13 4차 교체+tempo 1.0) → q8(2026-07-16 5차 교체+pitch 0, 6후보 청음 확정 — 씨딩은 이 버전에서). */
+ * → q7(2026-07-13 4차 교체+tempo 1.0) → q8(2026-07-16 5차 교체+pitch 0, 6후보 청음 확정)
+ * → q9(2026-07-16 합성정책 v2: smart 문맥 하이브리드 — 씨딩은 이 버전에서). */
 export function questionCacheKey(textHash: string): string {
-  return `q8/${textHash}.mp3`;
+  return `q9/${textHash}.mp3`;
 }

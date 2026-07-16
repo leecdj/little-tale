@@ -117,6 +117,9 @@ export function useBubbleSequencer({
               kind: "question",
               persona: "child",
               text,
+              // 같은 턴의 앞/뒤 버블 — 서버 smart 연기 + 문맥 포함 캐시 해시 (씨더와 결정성 계약)
+              prevText: bubbles[idx - 1],
+              nextText: bubbles[idx + 1],
             }),
           })
             .then((res) => {
