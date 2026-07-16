@@ -123,6 +123,10 @@ const key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
 if (!base || !key) { console.error(".env에 VITE_SUPABASE_URL/VITE_SUPABASE_PUBLISHABLE_KEY 필요"); process.exit(1); }
 const PACE_MS = process.argv.includes("--fast") ? 1500 : 12_000;
 const STORY_BUCKET_SIZE = 150; // story 한도(200) 여유
+// story 버킷은 누적·무리셋 — 고정 이름(seed-corpus-N)은 과거 실행 카운트가 남아 영구 429가 된다
+// (2026-07-17 실측: 7/11 중단된 씨딩의 seed-corpus-0 잔여 카운트로 첫 요청부터 429.
+//  q1VoicePrefetch의 세션별 UUID 버킷과 같은 교훈 — 실행마다 고유 접두사).
+const RUN_ID = crypto.randomUUID().slice(0, 8);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // --limit N: 앞 N건만 실행 — 배포 직후 엔드투엔드 스모크용 (--run --limit 3 권장, 크레딧 소액)
@@ -132,7 +136,7 @@ if (runItems.length < items.length) console.log(`--limit: ${runItems.length}/${i
 
 let ok = 0, cached = 0, fail = 0;
 for (let i = 0; i < runItems.length; i++) {
-  const storyId = `seed-corpus-${Math.floor(i / STORY_BUCKET_SIZE)}`;
+  const storyId = `seed-${RUN_ID}-${Math.floor(i / STORY_BUCKET_SIZE)}`;
   try {
     const res = await fetch(`${base}/functions/v1/generate-tts`, {
       method: "POST",
