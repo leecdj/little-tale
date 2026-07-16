@@ -58,7 +58,7 @@ export const PreviewOfferBubble = ({
       <Mascot size={MASCOT_SIZE} tone="companion" />
     )}
     <div className="flex flex-col gap-1 max-w-[min(100%,28rem)] sm:max-w-[min(75%,28rem)]">
-      <span className="text-xs font-medium px-1 text-muted-foreground">{aiName}</span>
+      <span className="text-xs font-medium px-1 text-foreground">{aiName}</span>
       <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
         <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">{text}</p>
 
