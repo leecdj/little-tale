@@ -264,6 +264,7 @@ export type ThemePaletteV2 = {
   frames?: {
     celebrateLead?: string;   // Q8 질문 리드 ("우리가 해냈어! …")
     restLead?: string;        // Q9 질문 리드 ("휴우, …")
+    restTail?: string;        // [Q9 다양화 2026-07-17] 질문 꼬리 — 미저작 시 "뭐 하면서 쉴까?" (챗 전용)
     farewellQuestion?: string; // Q10 질문 전체
     helperTail?: string;      // 조력자 등장 버블 꼬리 ("둘 다 …싶대!") — 관계/도전 테마는 "친구 되고/응원하고"
     helperLead?: string;      // Q4 질문 리드 — 여정 테마 "누구랑 같이 갈까?" / 관계·도전 "누구랑 같이 할까?"
@@ -814,6 +815,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     frames: {
       celebrateLead: "우아! 우리가 해냈어! {이름} 너 덕분이야! 이 두근두근 마음, 어떻게 하지?",
       restLead: "아직도 가슴이 콩닥콩닥해! 우리 잠깐 숨 고르자…",
+      restTail: "어떻게 쉬어 갈까?",
       farewellQuestion: "아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
       , helperTail: "둘 다 우리랑 같이 가고 싶대!",
     },
@@ -1356,6 +1358,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     frames: {
       celebrateLead: "우리가 해냈어, 진짜 마법처럼! {이름} 너 덕분이야! 이 반짝반짝 마음, 어떻게 하지?",
       restLead: "손끝이 아직 찌릿찌릿해! 우리 잠깐 쉬어 가자…",
+      restTail: "뭐 하면서 쉬면 좋을까?",
       farewellQuestion: "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?",
     },
     farewellSignal: "어느새 달님이 방긋 떠올랐어. 별들이 졸린 듯 깜빡깜빡… 이제 집에 갈 시간인가 봐.",
@@ -1901,6 +1904,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     frames: {
       celebrateLead: "우리가 해냈어! 꼬옥 안아 주고 싶어! {이름} 너 덕분이야! 이 포근포근 마음, 어떻게 하지?",
       restLead: "마음이 몽글몽글 따뜻해! 우리 잠깐 쉬어 가자…",
+      restTail: "우리 뭐 하고 쉴까?",
       farewellQuestion: "아쉽다! 마지막으로 우리 뭐 하고 인사할까?",
     },
     farewellSignal: "어느새 창밖이 노을빛으로 물들었어. 부엌에서 고소한 저녁밥 냄새가 솔솔… 저녁 먹을 시간인가 봐.",
@@ -2459,6 +2463,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     frames: {
       celebrateLead: "우리가 해냈어! 웃음이 저절로 나와! {이름} 너 덕분이야! 이 따뜻한 마음, 어떻게 하지?",
       restLead: "자꾸자꾸 웃음이 나와! 우리 잠깐 쉬어 가자…",
+      restTail: "같이 뭐 하면서 쉴까?",
       farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
       , helperTail: "둘 다 우리랑 같이 놀고 싶대!" // 시드2 모래성·시드3 간식은 협동 놀이 + s0 "친구"는 목표 인물과 충돌[I1] → "놀기"가 4시드 정합
       , helperLead: "누구랑 같이 할까?",
@@ -3556,6 +3561,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     frames: {
       celebrateLead: "우리가 해냈어! 키가 쑥 자란 기분이야! {이름} 너 덕분이야! 이 뿌듯한 마음, 어떻게 하지?",
       restLead: "가슴이 콩콩, 아직 뿌듯해! 우리 잠깐 숨 고르자…",
+      restTail: "어떻게 쉬면 좋을까?",
       farewellQuestion: "오늘 우리 정말 멋졌어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
       , helperTail: "둘 다 우리를 응원하고 싶대!"
       , helperLead: "누구랑 같이 할까?",
@@ -4088,6 +4094,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     frames: {
       celebrateLead: "우리가 해냈어! 나뭇잎도 팔랑팔랑 기뻐해! {이름} 너 덕분이야! 이 기쁜 마음, 어떻게 하지?",
       restLead: "바람이 솔솔 시원해! 우리 잠깐 쉬어 가자…",
+      restTail: "뭐 하면서 쉬다 갈까?",
       farewellQuestion: "오늘 산책 정말 신기했어! 헤어지기 전에, 마지막으로 우리 뭘 할까?"
       , helperTail: "둘 다 우리랑 같이 가고 싶대!",
     },
