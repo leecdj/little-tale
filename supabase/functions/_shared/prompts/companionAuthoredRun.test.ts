@@ -75,6 +75,26 @@ test("간결 계약: 턴당 버블 ≤3 (Q10 ≤4) — 조립 = say + 질문 통
   }
 });
 
+// [간결 계약 · ADR-0010] 길이 래칫 — 버블 수 가드(위)가 못 보는 "실제로 짧은가"를 잡는다
+//   (2026-07-15 reviewer 지적: 개수 가드만으로는 goalResultsChat 0건 누락이 CI를 통과했음).
+//   기준선 = 다이어트 완료 시점 실측(잔존분은 인용 대사 코어 — 의도적 유지). 새 저작이 걸리면
+//   문장을 줄이거나, 인용 코어라 정당하면 기준선을 근거 주석과 함께 갱신.
+test("간결 계약: 버블 길이 래칫 — 공백 제외 40자 초과(중복 제거) ≤ 기준선", () => {
+  const over = new Set<string>();
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    for (const t of playThrough(theme, seed, pick)) {
+      for (const b of [...t.say, t.questionBubble]) {
+        if (b.replace(/\s/g, "").length > 40) over.add(b);
+      }
+    }
+  }
+  // 기준선 8 = 선택 결과문 5(다이어트 범위 밖 — 인과 엔진 보존) + 사용자 검수 복원·저작 3
+  //   (2026-07-16: 스토리 연속성 > 간결 — 정보절 잘린 압축은 원문 롤백 결정).
+  const BASELINE = 8;
+  if (over.size) console.warn(`[간결 래칫] 40자 초과 버블 ${over.size}건:\n- ${[...over].join("\n- ")}`);
+  assert.ok(over.size <= BASELINE, `40자 초과 버블 ${over.size}건 > 기준선 ${BASELINE}`);
+});
+
 test("간결 계약: 질문 버블이 두 카드의 qFrag를 동시에 반복하지 않는다", () => {
   for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
     for (const [i, t] of playThrough(theme, seed, pick).entries()) {

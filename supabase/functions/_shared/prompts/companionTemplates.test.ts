@@ -89,10 +89,12 @@ test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토�
   const input = { ...base, q: 10, state: { goalId: "magic.goal.1", lastOptionId: "magic.rest.0", lastChoice: "별빛 아래 누워 쉬기" } };
   const t1 = renderAuthoredTurn(input), t2 = renderAuthoredTurn(input);
   assert.deepEqual(t1, t2);
-  assert.match(t1.say.join(" "), /소원 꽃 비밀/);            // ep.farewells[1](v2 훅) 렌더 — v2 작별은 아이 이름 없는 캐릭터 훅
+  // [사용자 검수 2026-07-16] 되짚기·훅 버블(farewells) 챗 삭제 — Q10 = result → 작별 신호 → 질문.
+  assert.ok(!t1.say.join(" ").includes("소원 꽃 비밀"), "훅 버블은 챗에서 미노출");
+  assert.match(t1.say.join(" "), /달님|집에 갈 시간/);       // farewellSignal(세계의 저녁)은 유지
   assert.ok(!JSON.stringify(t1).includes("{이름}") && !JSON.stringify(t1).includes("{주인공}")); // 미해결 토큰 0 = 치환 안전
   assert.equal(t1.questionBubble, "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"); // [K2 2026-07-08] 시간 재언급 제거 — farewellSignal 전담
-  assert.ok(t1.say.length >= 3, "작별 신호 브릿지 필요");   // [D8] result → 신호 → 되짚기
+  assert.equal(t1.say.length, 2, "Q10 = result + 작별 신호 (되짚기·훅 버블 삭제)");
 });
 
 test("authored 미저작 테마(adventure)도 전 턴 렌더 가능(폴백)", async () => {
