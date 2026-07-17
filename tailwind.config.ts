@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      screens: {
+        // 가로 폰(짧은 뷰포트) 전용 — 태블릿 가로(높이>520)·데스크탑 짧은 창(pointer: fine)은 제외
+        short: { raw: "(orientation: landscape) and (max-height: 520px) and (pointer: coarse)" },
+      },
       fontFamily: {
         sans: ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         serif: ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
@@ -86,6 +90,11 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        "rotate-hint": {
+          "0%, 15%": { transform: "rotate(0deg)" },
+          "45%, 70%": { transform: "rotate(-90deg)" },
+          "100%": { transform: "rotate(0deg)" },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -160,6 +169,7 @@ export default {
         },
       },
       animation: {
+        "rotate-hint": "rotate-hint 2.4s ease-in-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "bounce-gentle": "bounce-gentle 2s ease-in-out infinite",

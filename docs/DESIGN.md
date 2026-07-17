@@ -183,6 +183,9 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 ### 7.12 StageBackdrop **[교체]** (채팅방 테마 배경 — 게임화 2단계 피벗)
 `src/components/studio/StageBackdrop.tsx` — sprout·companion 한정 풀스크린 배경 레이어(`/assets/scenes/{theme}-{i}.webp` opacity 0.16, 장면 전환 크로스페이드 0.9s + `page-flip` SFX, 없으면 기존 그라데이션). 채팅 UI는 StudioChatLog 그대로 — 분할 무대는 2026-07-12 사용자 판정으로 기각.
 
+### 7.13 RotateHintOverlay **[추가]** (모바일 가로모드 유도 — 비차단)
+`src/components/RotateHintOverlay.tsx` — 세로 폰 진입 시 "폰을 옆으로 눕히면 더 크게 볼 수 있어요!" 반투명 레이어(`bg-foreground/60 backdrop-blur-sm`) + 폰 회전 글리프(`rotate-hint` keyframe, `motion-reduce:animate-none`). 노출 = 세로 & 폭<768 & 높이≥768(돌리면 가로폭 ≥768이 되는 기기만 — 소형 폰은 가로 미최적이라 유도 안 함). 해제 = 탭 아무 곳/"이대로 볼래요"/회전 감지 → sessionStorage `lt-rotate-hint-dismissed`, 세션 1회. 장착 = StoryStudio·PreviewStory.
+
 ---
 
 ## 8. 화면별 스펙 (전체 흐름)
@@ -206,6 +209,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 레퍼런스: `Little Tale - AI Chat (kid-friendly)` + 게임화 1단계 스펙(`docs/superpowers/specs/2026-07-11-interview-game-presentation-design.md`).
 - 마스코트 + "이야기 친구" 라벨. 읽어주기 · 타이핑 인디케이터.
 - 칼럼 폭: 헤더 `max-w-3xl lg:max-w-4xl` · 채팅 로그/선택 영역 `max-w-2xl lg:max-w-4xl` — 데스크탑 좌우 여백 축소.
+- 가로 폰(`short` 스크린 = landscape & max-height 520 & pointer coarse, `tailwind.config.ts` — 데스크탑 짧은 창 제외): 힌트 카드 가로형 컴팩트(`short:flex-row`, 이미지 `short:w-24`) + 헤더/로그/입력 간격 축소(`short:py-1/2`) + 회전 유도 §7.13.
 - 선택지 = 그림 카드 2열(§7.5 ChoiceCards) — 자유 입력 없음(D2). 이모지 시각 요소 금지(§7.11).
 - 선택 직후 마스코트 리액션(§7.10) + SFX(피치 변주)·햅틱, 장면 완성(2문항)마다 인터스티셜(§7.9, 컨페티).
 - 진행 = 이야기 조각 5개(§7.8, sprout·companion). 헤더에 효과음 음소거 토글(부모용).
@@ -218,6 +222,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · N/2` ↔ 2/2 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 2장 · 🔒 N장 더`는 결제 전 항상.
 - **유료 후**: 같은 슬롯 `🎨 그림 완성 중 · N/20`.
 - **컨트롤**: ReadAloudPlayer(`font-display`) + PersonaPicker + 플립 내비. 모바일 하단 고정 바.
+- **가로 폰**: `computeSquareFlipDims`가 vh<520에서 1.2 스케일(`DESKTOP_BOOK_SCALE` 공유)·헤더 포함 세로 캡 적용 — 책이 뷰포트를 넘지 않음. 가로폭<768 소형 폰은 기존 모바일 스프레드 유지(유도 대상 아님). 회전 유도 §7.13.
 - TTS 문장 하이라이트·ProgressStars 쪽수·IllustrationPlaceholder(§7.7) 통일도 이 화면에 적용한다.
 
 ---

@@ -27,6 +27,9 @@ export function computeMobileSpreadDims(
   return { spreadW, spreadH };
 }
 
+/** 데스크탑 경로 책 확대 배율 — PreviewStory 렌더와 아래 세로 캡 계산이 공유 */
+export const DESKTOP_BOOK_SCALE = 1.2;
+
 /** react-pageflip 단면 크기 — 1:1 정사각 (Option A: spread 좌그림/우글 유지) */
 export function computeSquareFlipDims(
   vw: number,
@@ -45,8 +48,13 @@ export function computeSquareFlipDims(
   }
 
   const halfSpread = Math.round((maxSpread - gutter) / 2);
-  const vhCap = Math.max(Math.round(vh * 0.75), 440);
+  // 가로 폰(짧은 뷰포트): 헤더+여백(~100px)과 1.2 스케일까지 감안해 세로에 맞춤.
+  // 기존 440 floor·minSide 280은 vh<520에서 화면보다 큰 책을 만들던 원인
+  const shortViewport = vh < 520;
+  const vhCap = shortViewport
+    ? Math.floor((vh - 100) / DESKTOP_BOOK_SCALE)
+    : Math.max(Math.round(vh * 0.75), 440);
   const side = Math.min(halfSpread, vhCap, maxSide);
-  const clamped = Math.max(side, minSide);
+  const clamped = Math.max(side, shortViewport ? 180 : minSide);
   return { pageW: clamped, pageH: clamped };
 }
