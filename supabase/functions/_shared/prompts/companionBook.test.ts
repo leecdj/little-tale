@@ -226,7 +226,8 @@ test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)"
   const kc = (out.factPack as { keyCharacters: Array<{ name: string; role: string; appearancePages?: number[] }> }).keyCharacters;
   const h = kc.find((c) => c.role === "helpee");
   assert.ok(h && h.name === "속상한 친구", "friendship goal.1 → helpee");
-  assert.deepEqual(h!.appearancePages, [4, 5, 15, 16, 17, 18], "저작 등장 페이지 힌트");
+  // v2 beat 실등장 기준(발견 p3~4·결심 p5·위기 p10~13·절정 p14~18·엔딩 p20) — 위기 구간 미커버가 라이브 드리프트 원인이었다.
+  assert.deepEqual(h!.appearancePages, [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], "저작 등장 페이지 힌트(v2 실등장)");
 });
 
 test("[증분2 결론] growth 8개 goal 전부 자기성취형 — helpee 없음(구조/위로 대상 캐릭터 부재)", () => {

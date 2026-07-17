@@ -2245,9 +2245,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "주인을 찾은 돗자리에 둘러앉아 도란도란 도시락을 나눈다. 배도 마음도 든든한 채 언덕을 내려오는 저녁이다" ] },
     ],
     goals: [
-      { id: "friendship.goal.0", helpee: { name: "새 친구", trait: "수줍지만 다정한 새 친구 아이", pages: [4, 5, 15, 16, 17, 18] }, label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
+      // [helpee pages 2026-07-17] v2 20p 페이지맵의 beat 실등장 기준(발견 p3~4·결심 p5·위기 p10~13·절정 p14~18·엔딩 p20).
+      //   beat가 helpee를 범용 "친구"로 지칭해 이름포함 판정이 p5·p14만 잡음 → 이 힌트가 등장판정의 주 소스.
+      //   구 값 [4,5,15,16,17,18]은 옛 템플릿 기준이라 위기 구간 미커버(라이브 helpee 드리프트 근본원인).
+      { id: "friendship.goal.0", helpee: { name: "새 친구", trait: "수줍지만 다정한 새 친구 아이", pages: [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20] }, label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
         result: "좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!" },
-      { id: "friendship.goal.1", helpee: { name: "속상한 친구", trait: "속상해서 훌쩍이는 친구 아이", pages: [4, 5, 15, 16, 17, 18] }, label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
+      { id: "friendship.goal.1", helpee: { name: "속상한 친구", trait: "속상해서 훌쩍이는 친구 아이", pages: [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20] }, label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
         result: "좋아, 친구를 웃게 해 주자! 어떤 웃음이 좋을까?" },
       { id: "friendship.goal.2", label: "모래성 쌓기", qFrag: "커다란 모래성을 같이 쌓을까", display: "🏰 모래성을 쌓자!", value: "커다란 모래성을 함께 쌓기",
         result: "좋아, 모래성을 쌓자! 어떤 성이 될까, 신난다!" },
