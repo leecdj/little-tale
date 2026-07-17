@@ -140,12 +140,12 @@ const ChoiceCard = ({
       whileHover={anySelected ? undefined : { y: -3, scale: 1.05 }}
       whileTap={{ scale: 0.92, rotate: index % 2 === 0 ? -1.5 : 1.5 }}
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-2xl border-2 bg-card shadow-lg text-left touch-target",
+        "relative flex flex-col short:flex-row overflow-hidden rounded-2xl border-2 bg-card shadow-lg text-left touch-target",
         isSelected ? "z-10 border-primary ring-2 ring-primary/20 shadow-xl" : tone.border,
         disabled && "cursor-not-allowed",
       )}
     >
-      <span className={cn("relative flex aspect-square w-full items-center justify-center", tone.tile)}>
+      <span className={cn("relative flex aspect-square w-full short:w-24 short:shrink-0 items-center justify-center", tone.tile)}>
         {showImage ? (
           <img
             src={art.src}

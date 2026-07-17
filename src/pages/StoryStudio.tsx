@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
+import { RotateHintOverlay } from "@/components/RotateHintOverlay";
 import { useSfx } from "@/hooks/useSfx";
 import { useBgm } from "@/hooks/useBgm";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -2232,6 +2233,7 @@ const StoryStudio = () => {
       </Dialog>
 
       <div className={`relative h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
+      <RotateHintOverlay />
       {/* [게임화 2단계-피벗] 채팅방 풀스크린 테마 배경 — 채팅 UI는 그대로, 방의 벽지만 장면 이미지로 */}
       {isStageMode && (
         <StageBackdrop
@@ -2241,7 +2243,7 @@ const StoryStudio = () => {
       )}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
-        <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 short:py-1 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
             size="sm"
@@ -2360,10 +2362,10 @@ const StoryStudio = () => {
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
           <div className="border-t border-border/50 bg-card/95 backdrop-blur-sm safe-bottom">
-            <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3">
+            <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3 short:py-2">
               {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
               {showBranchHintBulb && branchHintsOpen && choicesReady && (
-                <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="mb-3 short:mb-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {branchHintsFetching && branchHintOptions.length < 2 ? (
                     <div className="col-span-full rounded-2xl border border-border/60 bg-muted/30 px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin shrink-0" />

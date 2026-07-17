@@ -44,7 +44,8 @@ import {
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
-import { computeSquareFlipDims, computeMobileSpreadDims } from "@/lib/flipbookDims";
+import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
+import { RotateHintOverlay } from "@/components/RotateHintOverlay";
 import {
   computeLastFreeFlipIndex,
   computeTotalFlipPages,
@@ -1486,7 +1487,6 @@ const PreviewStory = () => {
     };
   }, [isMobile]);
 
-  const DESKTOP_BOOK_SCALE = 1.2;
   const bookWidth = isMobile ? flipDims.pageW : Math.round(flipDims.pageW * DESKTOP_BOOK_SCALE);
   const bookHeight = isMobile ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
 
@@ -1526,6 +1526,7 @@ const PreviewStory = () => {
 
   return (
     <div className="min-h-screen relative bg-background">
+      <RotateHintOverlay />
       {/* Header — simplified */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">

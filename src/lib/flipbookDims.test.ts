@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeMobileSpreadDims, computeSquareFlipDims } from "./flipbookDims.ts";
+import { computeMobileSpreadDims, computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "./flipbookDims.ts";
 
 test("mobile spread: image zone is square (spreadW), text gets remainder", () => {
   const { spreadW, spreadH } = computeMobileSpreadDims(390, 844);
@@ -30,4 +30,25 @@ test("computeSquareFlipDims: mobile yields square", () => {
 test("computeSquareFlipDims: SSR fallback dimensions are square", () => {
   const { pageW, pageH } = computeSquareFlipDims(400, 400, true);
   assert.equal(pageW, pageH);
+});
+
+test("computeSquareFlipDims: 가로 폰(844×390) — 1.2 스케일 포함 세로에 맞음", () => {
+  const { pageW, pageH } = computeSquareFlipDims(844, 390, false);
+  assert.equal(pageW, pageH);
+  assert.ok(pageH * DESKTOP_BOOK_SCALE + 100 <= 390 + 1, `scaled ${pageH * DESKTOP_BOOK_SCALE} + header 100 must fit 390`);
+  // 두 페이지 스프레드 가로도 뷰포트 안
+  assert.ok(pageW * DESKTOP_BOOK_SCALE * 2 + 8 <= 844);
+});
+
+test("computeSquareFlipDims: 아주 짧은 가로(640×320) — 최소 180 floor, 오버플로 최소화", () => {
+  const { pageW } = computeSquareFlipDims(640, 320, false);
+  assert.ok(pageW >= 180);
+  assert.ok(pageW * DESKTOP_BOOK_SCALE + 100 <= 340, "320 뷰포트에서 과도한 오버플로 금지");
+});
+
+test("computeSquareFlipDims: 일반 데스크탑(vh>=520)은 기존 440 floor 동작 유지", () => {
+  const before = computeSquareFlipDims(1200, 900, false);
+  assert.equal(before.pageW, Math.min(Math.round((Math.min(1200 * 0.95, 1200) - 8) / 2), Math.max(Math.round(900 * 0.75), 440), 480));
+  const shortEdge = computeSquareFlipDims(1200, 520, false);
+  assert.equal(shortEdge.pageW, Math.min(566, 440, 480), "vh=520 경계는 기존 floor 경로");
 });

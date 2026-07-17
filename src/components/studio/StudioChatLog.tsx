@@ -37,7 +37,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
   return (
-    <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 scroll-smooth">
+    <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth">
       <div className="max-w-2xl lg:max-w-4xl mx-auto space-y-4 sm:space-y-5">
         {(() => {
           // D7: 마지막 AI 메시지의 인덱스를 미리 구해둠 (버블 reveal용)
