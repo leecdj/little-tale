@@ -77,20 +77,37 @@ export function sceneFromBeat(beat: string): string {
     .trim();
 }
 
-interface OutlineRow { page: number; beat?: string; storyText?: string }
+/** _shared/prompts/companionSceneSpec.ts SceneSpec의 프론트 미러(구조 동일 — 소스는 _shared가 진실) */
+export type SceneSpecLite = {
+  version: 1;
+  cast: Array<{ ref: "hero" | "helper" | "helpee"; name: string; expression: string; action?: string }>;
+  action: string;
+  place?: string;
+  crowd: "none" | "distant-few";
+  emotion: string;
+};
+
+interface OutlineRow { page: number; beat?: string; storyText?: string; sceneSpec?: SceneSpecLite }
 
 /** 범위 전 페이지가 storyText를 가지면 결정론 StoryPageRow[] 반환, 아니면 null(LLM 폴백). */
 export function authoredPagesInRange(
   outline20: OutlineRow[],
   range: PageRange,
-): Array<{ number: number; content: string; imagePrompt?: string; imageUrl: undefined; isGeneratingImage: false }> | null {
+): Array<{ number: number; content: string; imagePrompt?: string; sceneSpec?: SceneSpecLite; imageUrl: undefined; isGeneratingImage: false }> | null {
   const byPage = new Map((outline20 ?? []).map((r) => [r.page, r]));
   const out = [];
   for (let n = range.start; n <= range.end; n++) {
     const r = byPage.get(n);
     const text = (r?.storyText ?? "").trim();
     if (!text) return null; // 하나라도 미저작 → 폴백
-    out.push({ number: n, content: text, imagePrompt: sceneFromBeat(r?.beat ?? "") || undefined, imageUrl: undefined as undefined, isGeneratingImage: false as const });
+    out.push({
+      number: n,
+      content: text,
+      imagePrompt: sceneFromBeat(r?.beat ?? "") || undefined,
+      sceneSpec: r?.sceneSpec,
+      imageUrl: undefined as undefined,
+      isGeneratingImage: false as const,
+    });
   }
   return out;
 }

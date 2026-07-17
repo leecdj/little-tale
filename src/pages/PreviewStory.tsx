@@ -40,6 +40,7 @@ import {
   mergePagesByNumber,
   authoredPagesInRange,
   type PageRange,
+  type SceneSpecLite,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { useAuth } from "@/hooks/useAuth";
@@ -546,6 +547,8 @@ const PreviewStory = () => {
   const helpeePortraitRef = useRef<Promise<HelperPortrait | null> | null>(null);
   const helpeeNameRef = useRef<string | null>(null);
   const helpeePagesRef = useRef<number[] | null>(null);
+  /** [SceneSpec] 페이지별 구조화 장면 — authored 경로에서 채움. 등장판정·요청 body의 단일 소스. */
+  const sceneSpecsRef = useRef<Map<number, SceneSpecLite>>(new Map());
   const startHelperPortrait = (payload: StoryCreationData | null) => {
     if (helperPortraitRef.current || helpeePortraitRef.current) return; // 1회만
     const anchor = payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined;
@@ -781,17 +784,23 @@ const PreviewStory = () => {
       : rawReferenceImageDataUrl;
     const referenceImageUrl = pickPortraitUrlFromPayload(payload);
 
+    // [SceneSpec] cast가 있으면 등장판정 단일 소스, 없으면 현행(이름 포함 OR pages 힌트) 폴백
+    const spec = sceneSpecsRef.current.get(pageNumber);
+    const castRefs = spec?.cast?.map((c) => c.ref) ?? null;
     // [Track2 1b·증분2] 사이드 등장 페이지만 참조·앵커 전달 (판정 = sceneDescription 이름 포함)
     const helperName = helperNameRef.current;
-    const pageNeedsHelper = !!helperName && imagePrompt.includes(helperName);
+    const pageNeedsHelper = castRefs
+      ? castRefs.includes("helper")
+      : !!helperName && imagePrompt.includes(helperName);
     const helper = pageNeedsHelper && helperPortraitRef.current
       ? await helperPortraitRef.current.catch(() => null)
       : null;
     const helpeeName = helpeeNameRef.current;
     // 판정 = 이름 포함 OR 저작 페이지 힌트 (friendship처럼 이름이 범용이라 포함 판정이 오탐인 테마)
-    const pageNeedsHelpee =
-      !!helpeeName &&
-      (imagePrompt.includes(helpeeName) || (helpeePagesRef.current?.includes(pageNumber) ?? false));
+    const pageNeedsHelpee = castRefs
+      ? castRefs.includes("helpee")
+      : !!helpeeName &&
+        (imagePrompt.includes(helpeeName) || (helpeePagesRef.current?.includes(pageNumber) ?? false));
     const helpee = pageNeedsHelpee && helpeePortraitRef.current
       ? await helpeePortraitRef.current.catch(() => null)
       : null;
@@ -841,6 +850,7 @@ const PreviewStory = () => {
             visualAnchorBible: imageStoryBible || undefined,
             referenceImageDataUrl,
             referenceImageUrl,
+            ...(spec ? { sceneSpec: spec } : {}),
           }),
         },
       );
@@ -1065,9 +1075,12 @@ const PreviewStory = () => {
       const outline20 = Array.isArray((base as { outline20?: unknown }).outline20)
         ? (base as { outline20: Array<{ page: number; beat?: string; storyText?: string }> }).outline20
         : [];
-      const bg = authoredPagesInRange(outline20, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT))
+      const bgAuthored = authoredPagesInRange(outline20, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT));
+      const bg = bgAuthored
         ?? await callGenerateStoryPages(base, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT), toPriorPages(fg));
       if (!isMountedRef.current) return;
+      // [SceneSpec] authored 경로에서만 채움 — LLM 폴백 경로는 sceneSpec 없음(현행 등장판정 폴백으로 자연히 처리)
+      if (bgAuthored) for (const r of bgAuthored) if ((r as { sceneSpec?: SceneSpecLite }).sceneSpec) sceneSpecsRef.current.set(r.number, (r as { sceneSpec?: SceneSpecLite }).sceneSpec!);
       const merged = mergePagesByNumber(fg, bg);
       setStoryPages(merged);
       storyPagesRef.current = merged;
@@ -1103,6 +1116,8 @@ const PreviewStory = () => {
       const fgAuthored = authoredPagesInRange(outline20, foregroundRange(FREE_PREVIEW_PAGES));
       const fg = fgAuthored ?? await callGenerateStoryPages(base, foregroundRange(FREE_PREVIEW_PAGES));
       if (!isMountedRef.current) return;
+      // [SceneSpec] authored 경로에서만 채움 — LLM 폴백 경로는 sceneSpec 없음(현행 등장판정 폴백으로 자연히 처리)
+      if (fgAuthored) for (const r of fgAuthored) if ((r as { sceneSpec?: SceneSpecLite }).sceneSpec) sceneSpecsRef.current.set(r.number, (r as { sceneSpec?: SceneSpecLite }).sceneSpec!);
       setStoryPages(fg);
       storyPagesRef.current = fg;
       void generateAllImages(fg); // 무료 2장 이미지
