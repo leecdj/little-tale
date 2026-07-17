@@ -2402,7 +2402,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { crisis: "새가 놀라 언덕 아래로 데굴데굴 굴러 도망감",
         crisisIntro: "그런데 새가 화들짝 놀라 언덕 아래로 데굴데굴 굴러 도망갔어! 얼른 뒤쫓지 않으면 놓쳐 버려!",
         crisisIntroChat: "새가 화들짝 놀라며 언덕 아래로 데굴데굴 도망갔어!",
-        crisisQuestion: "굴러가는 새, 어떻게 뒤쫓지?",
+        // [2026-07-17 인과 검수] "뒤쫓지?" → "붙잡지?" — 해법 4개가 전부 '앞에서 막기/받기'라 질문 동사 정합 (편집장 확정)
+        crisisQuestion: "굴러가는 새, 어떻게 붙잡지?",
         solutions: [
           { id: "friendship.cs10.s0", display: "🦆 오리랑 앞을 막자!", value: "아기 오리랑 길목을 막기", item: "길목",
             result: "아기 오리가 뒤뚱뒤뚱 달려가 길목을 딱 막아서니, 굴러오던 새가 폭 멈췄어!" },
