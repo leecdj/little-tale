@@ -114,6 +114,12 @@
 
 **UI·프런트 (2026-07-05 검증분)** — UI 파운데이션(Fonts·paper/ink·모션·Button hero/cute·ProgressStars·Mascot·ChatBubble·ChoiceButtons·IllustrationPlaceholder·`/_design` DEV route) · 랜딩 개편+리파인(hero 카드·초록밴드·WaveDivider·Testimonials) · 캐릭터 퍼널 1·3단계 · StoryStudio polish(부분) · Footer 사업자정보+주소(`89bd9ad`) · v2 shop 숨김(`ENABLE_PHYSICAL_GOODS=false`) · showPraise 제거. 이후 StoryStudio에 ChoiceButtons(`:2093`)·ProgressStars(`:1930`) 배선, PreviewStory paper/ink PAGE_SHELL 토큰 적용.
 
+### ✅ 2026-07 중순 — 골든템플릿 v2 codegen 완결 + 책 조연 배선 (완료, main 머지 — BACKLOG에서 이관)
+
+**companion 골든템플릿 v2 마이그레이션(=codegen) 완결 (2026-07-16)** — 워크북 v1.6-final → 챗(팔레트 `obstaclePlay`·`crisisSingle`·`mids`)+북(`companionBook.ts` isV2 1위기 20p 페이지맵)+프로즈(1위기 재저작)를 6테마×4시드 전량 **원자적 이관**(freeze 불변식: 20p 전부 storyText 필수), main 머지: 6테마 s0 PR#152 · 선택→책 슬롯+adventure/magic s1~3 #153 · family #159 · friendship #160 · growth #161 · nature #168(`97ed1ca` "6테마 전량 완료"). `apply_workbook.ts` 자동화 = defer(YAGNI — 워크북 재편집 라운드 생기면 팔레트→워크북 역동기화 + `*Chat` 열(ADR-0010) 반영 필수).
+
+**책 조연(helper·helpee) B+ 프로덕션 배선 (2026-07-11 머지·배포)** — helper 2번째 참조+락블록(#122, orphan `sideCharacterRegistry.ts` 배선) · helpee 3참조(#124/#126). 초상 1회 생성(`helperPortrait.ts`, `generate-character-images` 재사용)+Vision 외형 추출+등장 페이지 판정(이름포함 OR `appearancePages`). 잔여 = BACKLOG 🟣⭐ 실플레이 QA 3건(helpee 드리프트·하얀 엣지·글자 오염).
+
 ---
 
 
