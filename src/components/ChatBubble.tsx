@@ -52,7 +52,7 @@ const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label
       </span>
       <span
         className={cn(
-          "block w-full px-2.5 py-2 text-[13px] sm:text-sm font-semibold leading-snug break-keep text-foreground",
+          "block w-full px-2.5 py-2 text-center text-[15px] sm:text-base font-semibold leading-snug break-keep text-foreground",
           tone.band,
         )}
       >
@@ -106,7 +106,7 @@ export const ChatBubble = ({
         {displayName && (
           <span
             className={cn(
-              "text-xs font-medium px-1 text-foreground",
+              "text-sm font-medium px-1 text-foreground",
               !isAI && "text-right",
             )}
           >
@@ -125,7 +125,7 @@ export const ChatBubble = ({
                 : "bg-primary text-primary-foreground rounded-[20px_20px_6px_20px] shadow-[0_4px_12px_hsl(12_80%_60%/.25)]",
             )}
           >
-            <p className="text-[15px] sm:text-base leading-relaxed break-keep">{message}</p>
+            <p className="text-[18px] sm:text-[20px] leading-relaxed break-keep font-medium">{message}</p>
           </div>
         )}
       </div>

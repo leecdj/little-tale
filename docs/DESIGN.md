@@ -50,6 +50,7 @@
 - 히어로 h1: `font-sans font-bold tracking-tight`
 - 섹션 h2: `font-sans font-semibold`
 - 플립북 본문: `text-[22px] sm:text-[25px] leading-[1.85]`. 드롭캡: `.drop-cap` (sans 700, primary)
+- 채팅 본문(ChatBubble): `text-[18px] sm:text-[20px]` + `font-medium` — 아동 가독 스케일(그림책 16–24pt 권장 연구 근거). 선택 카드 라벨: `text-[16px] sm:text-lg`
 - 강조 CTA: `variant="hero"` + `font-extrabold`
 - 한글: `break-keep`, `antialiased` **[유지]**
 
@@ -144,17 +145,18 @@
 Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 ring-primary/30 border-primary/50`. **[조정]** placeholder는 더 친근한 카피(예: "예: 별이 ⭐", "루비라면 어떻게 할까? 이야기해줘…").
 
 ### 7.4 ChatBubble **[추가]** (AI 대화 화면)
-- AI 버블: `bg-card border border-border rounded-[18px_18px_18px_5px] p-3.5 shadow-sm`. 상단에 마스코트 아바타 + "이야기 친구" 라벨. 본문 Quicksand 500.
+- AI 버블: `bg-card border border-border rounded-[18px_18px_18px_5px] p-3.5 shadow-sm`. 상단에 마스코트 아바타 + "이야기 친구" 라벨. 본문 Quicksand 500, `text-[18px] sm:text-[20px]`(아동 가독 스케일).
 - 사용자 버블: `bg-primary text-white rounded-[20px_20px_6px_20px]`, 우측 정렬, 컬러 그림자.
 - 각 AI 버블 하단 **읽어주기** 컨트롤(🔊 아이콘 + "읽어줄게").
+- 히스토리 미니 카드(힌트 답변, `HintCardBody`): ChoiceCard 동일 크롬, 라벨 `text-[15px] sm:text-base` 중앙 정렬.
 - 타이핑 인디케이터: 점 3개 `translateY` 순차 전동(0/.2/.4s).
 
 ### 7.5 ChoiceCards **[교체]** (그림 선택지 카드 — 게임화 1단계)
 `src/components/ChoiceCards.tsx` — 2열 그리드 카드. 카드 크롬은 CSS(이미지에 굽지 않음):
 - 바탕 `bg-card rounded-2xl shadow-lg border-2`, 일러스트 영역 정방형, 하단 라벨 띠.
-- 테마 톤(테두리·띠·타일) = 동화적 팔레트 고정 매핑: adventure=`sky` · magic=`lilac` · friendship/family=`peach` · growth/nature=`mint` (`src/lib/cardTone.ts`). 라벨 텍스트는 `text-foreground`(선두 이모지 strip).
+- 테마 톤(테두리·띠·타일) = 동화적 팔레트 고정 매핑: adventure=`sky` · magic=`lilac` · friendship/family=`peach` · growth/nature=`mint` (`src/lib/cardTone.ts`). 라벨 텍스트는 `text-foreground`(선두 이모지 strip), `text-[16px] sm:text-lg` 가로·세로 완전 중앙 정렬.
 - 일러스트: `/assets/choice-cards/{optionId}.webp` → 없으면 테마 글리프 SVG(§7.11 GameGlyph) 대형 표시 — 절대 깨지지 않는 폴백(`src/lib/choiceCardArt.ts`). 이모지 시각 요소 금지.
-- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 단일음 고정.
+- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 단일음 고정, 데스크탑 hover = `scale 1.05`. 선택 직후 = 선택 카드 스프링 확대(scale 1.12·z-10) + 비선택 카드 dim(opacity .35) — 확대가 페인트되도록 onSelect(답변 전송)는 300ms 지연.
 
 ### 7.6 ProgressStars **[추가 → 진행 표시 통일]**
 > **점(dot) 진행은 전부 이 컴포넌트로 교체.**
@@ -203,6 +205,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 ### 8.2 AI 대화 — StoryStudio
 레퍼런스: `Little Tale - AI Chat (kid-friendly)` + 게임화 1단계 스펙(`docs/superpowers/specs/2026-07-11-interview-game-presentation-design.md`).
 - 마스코트 + "이야기 친구" 라벨. 읽어주기 · 타이핑 인디케이터.
+- 칼럼 폭: 헤더 `max-w-3xl lg:max-w-4xl` · 채팅 로그/선택 영역 `max-w-2xl lg:max-w-4xl` — 데스크탑 좌우 여백 축소.
 - 선택지 = 그림 카드 2열(§7.5 ChoiceCards) — 자유 입력 없음(D2). 이모지 시각 요소 금지(§7.11).
 - 선택 직후 마스코트 리액션(§7.10) + SFX(피치 변주)·햅틱, 장면 완성(2문항)마다 인터스티셜(§7.9, 컨페티).
 - 진행 = 이야기 조각 5개(§7.8, sprout·companion). 헤더에 효과음 음소거 토글(부모용).

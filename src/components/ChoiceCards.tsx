@@ -15,6 +15,9 @@ import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 import type { SfxCue } from "@/lib/sfxCore";
 
+/** 선택 확대(1.12) 피드백이 보이는 시간 — 이후 onSelect(답변 전송) 실행 */
+const PICK_FEEDBACK_MS = 300;
+
 interface ChoiceCardsProps {
   options: ChoiceOption[];
   onSelect: (option: ChoiceOption) => void;
@@ -35,17 +38,40 @@ export const ChoiceCards = ({
   playSfx,
 }: ChoiceCardsProps) => {
   const tone = cardTone(theme);
+  // 탭 직후 확대 피드백용 — 부모가 selectedValue를 안 넘겨도 동작
+  const [pickedValue, setPickedValue] = useState<string | null>(null);
+  // 이중 탭 가드 — 같은 프레임 연속 탭은 state 반영 전이라 ref로 차단
+  const pickedRef = useRef(false);
+  const pickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const optionsKey = options.map((o) => o.value).join("|");
+
+  // 옵션 세트가 바뀌면 이전 선택 피드백 해제 (+ 이전 세트의 pending 전송 타이머 취소 — stale onSelect 방지)
+  useEffect(() => {
+    setPickedValue(null);
+    pickedRef.current = false;
+    if (pickTimerRef.current) {
+      clearTimeout(pickTimerRef.current);
+      pickTimerRef.current = null;
+    }
+  }, [optionsKey]);
+
+  useEffect(() => {
+    return () => {
+      if (pickTimerRef.current) clearTimeout(pickTimerRef.current);
+    };
+  }, []);
 
   // 등장 SFX — 같은 옵션 세트에 1회만
   const appearKeyRef = useRef("");
   useEffect(() => {
-    const key = options.map((o) => o.value).join("|");
-    if (options.length < 2 || key === appearKeyRef.current) return;
-    appearKeyRef.current = key;
+    if (options.length < 2 || optionsKey === appearKeyRef.current) return;
+    appearKeyRef.current = optionsKey;
     playSfx?.("card-appear");
     // playSfx는 useCallback로 안정 — options 변화에만 반응
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [options]);
+  }, [optionsKey]);
+
+  const activeValue = pickedValue ?? selectedValue;
 
   return (
     <div className="grid grid-cols-2 gap-2.5">
@@ -57,10 +83,16 @@ export const ChoiceCards = ({
           theme={theme}
           index={index}
           disabled={disabled}
-          isSelected={selectedValue === option.value}
+          isSelected={activeValue === option.value}
+          anySelected={activeValue != null}
           onPick={() => {
+            if (pickedRef.current) return;
+            pickedRef.current = true;
+            setPickedValue(option.value);
             playSfx?.("card-select");
-            onSelect(option);
+            // 부모(handleSendMessage)가 같은 배치에서 그리드를 언마운트하면 확대+dim이
+            // 한 프레임도 페인트되지 않음 → 전송을 한 박자 지연해 피드백을 먼저 보여준다
+            pickTimerRef.current = setTimeout(() => onSelect(option), PICK_FEEDBACK_MS);
           }}
         />
       ))}
@@ -75,6 +107,7 @@ const ChoiceCard = ({
   index,
   disabled,
   isSelected,
+  anySelected,
   onPick,
 }: {
   option: ChoiceOption;
@@ -83,9 +116,12 @@ const ChoiceCard = ({
   index: number;
   disabled: boolean;
   isSelected: boolean;
+  anySelected: boolean;
   onPick: () => void;
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  // 등장 stagger는 첫 등장에만 — 이후 선택 확대 피드백엔 delay 없이 즉시 반응
+  const [entered, setEntered] = useState(false);
   const art = choiceCardArt(option);
   const showImage = art.kind === "image" && !imgFailed;
 
@@ -94,14 +130,19 @@ const ChoiceCard = ({
       disabled={disabled}
       onClick={onPick}
       initial={{ opacity: 0, scale: 0.7, y: 24 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 420, damping: 22, delay: index * 0.07 }}
-      whileHover={{ y: -3 }}
+      animate={{
+        opacity: anySelected && !isSelected ? 0.35 : disabled && !isSelected ? 0.5 : 1,
+        scale: isSelected ? 1.12 : anySelected ? 0.95 : 1,
+        y: 0,
+      }}
+      transition={{ type: "spring", stiffness: 420, damping: 22, delay: entered ? 0 : index * 0.07 }}
+      onAnimationComplete={() => setEntered(true)}
+      whileHover={anySelected ? undefined : { y: -3, scale: 1.05 }}
       whileTap={{ scale: 0.92, rotate: index % 2 === 0 ? -1.5 : 1.5 }}
       className={cn(
         "relative flex flex-col overflow-hidden rounded-2xl border-2 bg-card shadow-lg text-left touch-target",
-        isSelected ? "border-primary ring-2 ring-primary/20" : tone.border,
-        disabled && "opacity-50 cursor-not-allowed",
+        isSelected ? "z-10 border-primary ring-2 ring-primary/20 shadow-xl" : tone.border,
+        disabled && "cursor-not-allowed",
       )}
     >
       <span className={cn("relative flex aspect-square w-full items-center justify-center", tone.tile)}>
@@ -123,7 +164,7 @@ const ChoiceCard = ({
       </span>
       <span
         className={cn(
-          "flex-1 w-full px-2.5 py-2 text-[13px] sm:text-sm font-semibold leading-snug break-keep text-foreground",
+          "flex flex-1 w-full items-center justify-center px-2.5 py-2 text-center text-[16px] sm:text-lg font-semibold leading-snug break-keep text-foreground",
           tone.band,
         )}
       >
