@@ -17,6 +17,7 @@ import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookPr
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
+import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
 import { josa } from "../koreanJosa.ts";
 import type { StoryAnalysis } from "../pipelineTypes.ts";
 import type { ChatPhase } from "../types.ts";
@@ -326,6 +327,20 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       nextPageHook: page % 2 === 0 && page < 20,
       pageRole: roles[i], causalLink: CAUSAL[i],
       ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
+      // [SceneSpec 2026-07-17] 이미지 경로 전용 구조화 장면 — beat(산문·검수용)와 병렬. v2만.
+      ...(isV2
+        ? {
+            sceneSpec: buildSceneSpecForPage(page, {
+              beat: sub(beat),
+              emotion: EMOTIONS[i],
+              background: state.background,
+              heroName: hero,
+              helperName: helperLabel,
+              helpeeName: goalOpt.helpee?.name,
+              helpeePages: goalOpt.helpee?.pages,
+            }),
+          }
+        : {}),
     };
   });
 

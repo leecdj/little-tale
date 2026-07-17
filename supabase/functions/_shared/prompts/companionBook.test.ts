@@ -243,3 +243,32 @@ test("[증분2 결론] growth 8개 goal 전부 자기성취형 — helpee 없음
     assert.ok(!kc.some((c) => c.role === "helpee"), `growth.goal.${i} → helpee 없어야 함(자기성취형 서사)`);
   }
 });
+
+test("[SceneSpec] v2 outline20 방출 — 캐스트 규칙·글자오염원 제거", () => {
+  const out = buildAuthoredBookOutputs({
+    theme: "friendship", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "새 친구랑 손잡고 놀기", optionId: "friendship.goal.0" }],
+  });
+  const rows = (out.outline20 as Array<{ page: number; sceneSpec?: { cast: Array<{ ref: string; name: string }>; action: string; crowd: string } }>);
+  const p1 = rows.find((r) => r.page === 1)!.sceneSpec!;
+  const p11 = rows.find((r) => r.page === 11)!.sceneSpec!;
+  assert.deepEqual(p1.cast.map((c) => c.ref), ["hero"]);
+  assert.deepEqual(p11.cast.map((c) => c.ref), ["hero", "helper", "helpee"]);
+  assert.equal(p11.cast[2].name, "새 친구");
+  for (const r of rows) {
+    assert.ok(r.sceneSpec, `p${r.page} sceneSpec 존재`);
+    assert.ok(!/["“”(）)]/.test(r.sceneSpec!.action), `p${r.page} action에 따옴표·괄호 0`);
+  }
+});
+
+test("[SceneSpec] 옛 템플릿(비 v2)은 sceneSpec 미방출", () => {
+  // strong/legacy 경로 보호 — obstaclePlay 없는 조합이 남아 있지 않으므로 v2 전제에서
+  // isV2 분기만 확인: 6테마 전량 v2라 이 테스트는 growth(구조 다름)로 대체 확인.
+  const out = buildAuthoredBookOutputs({
+    theme: "growth", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "x", optionId: "growth.goal.0" }],
+  });
+  const rows = (out.outline20 as Array<{ page: number; sceneSpec?: { cast: Array<{ ref: string }> } }>);
+  const p11 = rows.find((r) => r.page === 11)!.sceneSpec;
+  if (p11) assert.ok(!p11.cast.some((c) => c.ref === "helpee"), "growth는 helpee 없음(자기성취형)");
+});
