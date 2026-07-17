@@ -2241,7 +2241,7 @@ const StoryStudio = () => {
       )}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
-        <div className="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
           <Button
             variant="ghost"
             size="sm"
@@ -2360,7 +2360,7 @@ const StoryStudio = () => {
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
           <div className="border-t border-border/50 bg-card/95 backdrop-blur-sm safe-bottom">
-            <div className="max-w-2xl mx-auto px-4 py-3">
+            <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3">
               {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
               {showBranchHintBulb && branchHintsOpen && choicesReady && (
                 <div className="mb-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -2371,7 +2371,7 @@ const StoryStudio = () => {
                     </div>
                   ) : branchHintOptions.length === 2 ? (
                     <div className="col-span-full space-y-2">
-                      <p className="text-xs font-semibold text-secondary-foreground px-0.5">
+                      <p className="text-base font-semibold text-secondary-foreground px-0.5">
                         {branchHintType === "direction"
                           ? "어떻게 할까?"
                           : "이렇게 말해도 돼"}

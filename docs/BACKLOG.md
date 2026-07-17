@@ -90,6 +90,7 @@
 - [ ] **프롬프트 몰입도 최적화** — 메모리 `post-kakao-roadmap`.
 - [ ] **UI 전면 개편** (디자인 시스템 + 에이전트). **지금 폴리시 과투자 금지.** 아래 세부 UI 폴리시 잔여는 이 개편에서 일괄 처리 — 개별 착수 금지.
   - 세부 잔여(참고): PreviewStory 모바일 스프레드 1장 개편 · 아이콘/raw button(HomePage SVG·MyLibrary 탭·Login 카카오) · IllustrationPlaceholder 라디얼 · ImageGenLoader halftone · StoryStudio preview-offer ChatBubble 미통일·로딩 UI·stageBackgrounds orange 잔존(2026-07-05 기준, 재확인 필요) · PreviewStory 쪽수/공유 CTA/작가귀속.
+  - 아동 가독성 스케일업(사용자 지시 2026-07-17): **PR1 완료** — 채팅 18/20px·카드 라벨 16/18px 중앙정렬·선택 확대 피드백(전송 300ms 지연)·데스크탑 칼럼 lg 896px(DESIGN.md §2·7.4·7.5·8.2 동기). 잔여 = ②모바일 가로모드 유도 오버레이 ③가로 레이아웃 최적화 — 순서는 ③ 검토 후 ②(깨진 가로로 유도 금지).
 
 ## 🧹 cleanup / Known Bugs (런칭 후)
 
