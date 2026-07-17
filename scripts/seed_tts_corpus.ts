@@ -134,11 +134,27 @@ const limitArg = process.argv.indexOf("--limit");
 const runItems = limitArg >= 0 ? items.slice(0, Math.max(0, Number(process.argv[limitArg + 1]) || 0)) : items;
 if (runItems.length < items.length) console.log(`--limit: ${runItems.length}/${items.length}건만 실행`);
 
+// 유휴 keep-alive 소켓 재사용 실패("fetch failed") 대응 — 12s 페이싱 사이 LB가 연결을 끊어
+// 간헐 ECONNRESET류 발생(2026-07-17 실측: 1차 패스 실패 643건, 단발 재시도는 즉시 성공).
+// 3s 대기 후 최대 2회 재시도 — 새 시도는 새 소켓을 잡아 회복된다.
+async function fetchWithRetry(input: string, init: RequestInit): Promise<Response> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await fetch(input, init);
+    } catch (e) {
+      lastErr = e;
+      if (attempt < 2) await sleep(3000);
+    }
+  }
+  throw lastErr;
+}
+
 let ok = 0, cached = 0, fail = 0;
 for (let i = 0; i < runItems.length; i++) {
   const storyId = `seed-${RUN_ID}-${Math.floor(i / STORY_BUCKET_SIZE)}`;
   try {
-    const res = await fetch(`${base}/functions/v1/generate-tts`, {
+    const res = await fetchWithRetry(`${base}/functions/v1/generate-tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
