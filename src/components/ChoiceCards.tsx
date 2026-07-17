@@ -15,7 +15,7 @@ import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 import type { SfxCue } from "@/lib/sfxCore";
 
-/** 선택 확대(1.12) 피드백이 보이는 시간 — 이후 onSelect(답변 전송) 실행 */
+/** 선택 확대(1.25) 피드백이 보이는 시간 — 이후 onSelect(답변 전송) 실행 */
 const PICK_FEEDBACK_MS = 300;
 
 interface ChoiceCardsProps {
@@ -131,8 +131,8 @@ const ChoiceCard = ({
       onClick={onPick}
       initial={{ opacity: 0, scale: 0.7, y: 24 }}
       animate={{
-        opacity: anySelected && !isSelected ? 0.35 : disabled && !isSelected ? 0.5 : 1,
-        scale: isSelected ? 1.12 : anySelected ? 0.95 : 1,
+        opacity: anySelected && !isSelected ? 0.3 : disabled && !isSelected ? 0.5 : 1,
+        scale: isSelected ? 1.25 : anySelected ? 0.9 : 1,
         y: 0,
       }}
       transition={{ type: "spring", stiffness: 420, damping: 22, delay: entered ? 0 : index * 0.07 }}
