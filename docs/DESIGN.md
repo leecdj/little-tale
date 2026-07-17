@@ -156,7 +156,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 바탕 `bg-card rounded-2xl shadow-lg border-2`, 일러스트 영역 정방형, 하단 라벨 띠.
 - 테마 톤(테두리·띠·타일) = 동화적 팔레트 고정 매핑: adventure=`sky` · magic=`lilac` · friendship/family=`peach` · growth/nature=`mint` (`src/lib/cardTone.ts`). 라벨 텍스트는 `text-foreground`(선두 이모지 strip), `text-[16px] sm:text-lg` 가로·세로 완전 중앙 정렬.
 - 일러스트: `/assets/choice-cards/{optionId}.webp` → 없으면 테마 글리프 SVG(§7.11 GameGlyph) 대형 표시 — 절대 깨지지 않는 폴백(`src/lib/choiceCardArt.ts`). 이모지 시각 요소 금지.
-- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 단일음 고정, 데스크탑 hover = `scale 1.05`. 선택 직후 = 선택 카드 스프링 확대(scale 1.12·z-10) + 비선택 카드 dim(opacity .35) — 확대가 페인트되도록 onSelect(답변 전송)는 300ms 지연.
+- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 단일음 고정, 데스크탑 hover = `scale 1.05`. 선택 직후 = 선택 카드 스프링 확대(scale 1.25·z-10) + 비선택 카드 축소·dim(scale .9·opacity .3) — 확대가 페인트되도록 onSelect(답변 전송)는 300ms 지연.
 
 ### 7.6 ProgressStars **[추가 → 진행 표시 통일]**
 > **점(dot) 진행은 전부 이 컴포넌트로 교체.**
