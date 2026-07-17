@@ -2331,7 +2331,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { crisis: "정글짐 중간에서 친구 발이 미끄러짐",
         crisisIntro: "한 칸씩 건너는데~ 정글짐 중간에서 친구 발이 미끄러졌어! 얼른 붙잡지 않으면 큰일이야!",
         crisisIntroChat: "앗, 정글짐 중간에서 친구 발이 미끄러졌어!",
-        crisisQuestion: "어떻게 붙잡아 주지?",
+        crisisQuestion: "어떻게 구해 주지?",
         solutions: [
           { id: "friendship.cs5.s0", display: "🐶 강아지랑 끌어올리자!", value: "강아지랑 영차 끌어올리기", item: "손목",
             result: "강아지랑 영차! 친구 손목을 꼭 잡고 위로 쑥 끌어올렸어!" },
