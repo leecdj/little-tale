@@ -112,7 +112,7 @@ const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4
 const TENSION: number[] = [2, 2, 3, 5, 5, 4, 4, 3, 4, 6, 8, 9, 6, 5, 7, 10, 5, 3, 2, 2];
 const EMOTIONS: string[] = [
   "peaceful", "joyful", "curious", "surprised", "determined", "joyful", "excited",
-  "joyful", "brave", "worried", "surprised", "worried", "brave", "excited",
+  "joyful", "brave", "worried", "surprised", "worried", "relieved", "excited",
   "determined", "triumphant", "joyful", "content", "proud", "peaceful",
 ];
 

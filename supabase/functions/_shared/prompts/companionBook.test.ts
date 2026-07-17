@@ -296,6 +296,8 @@ test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, �
   // 위기 구간(p11-12)이 직전 전진 구간(p9)보다 긴장 높다
   assert.ok(TENSION_FOR_TEST[10] > TENSION_FOR_TEST[8]);
   assert.ok(TENSION_FOR_TEST[11] > TENSION_FOR_TEST[8]);
+  // p13 착지 = 휴, 다행이야 감정(beat의 "휴, 다행이야" 지시와 정렬)
+  assert.equal(EMOTIONS_FOR_TEST[12], "relieved");
   // 길이 불변
   assert.equal(EMOTIONS_FOR_TEST.length, 20);
   assert.equal(TENSION_FOR_TEST.length, 20);
