@@ -4,9 +4,20 @@
  * beat(산문·검수용)와 병렬 방출 — 이미지 경로만 이걸 소비. import 0(순수 함수).
  */
 
-export type SceneCastRef = "hero" | "helper" | "helpee";
+// 단일 소스: 이 리터럴 배열에서 런타임 Set(검증용)과 유니온 타입(컴파일러 강제)을 둘 다 파생시킨다 —
+// 새 ref/crowd 추가 시 여기 한 곳만 고치면 타입과 검증기가 함께 갱신된다(손복제 드리프트 방지).
+const CAST_REF_VALUES = ["hero", "helper", "helpee"] as const;
+export type SceneCastRef = (typeof CAST_REF_VALUES)[number];
+/** isValidSceneCastMember의 ref 화이트리스트 — CAST_REF_VALUES에서 파생 */
+export const SCENE_CAST_REFS: ReadonlySet<SceneCastRef> = new Set(CAST_REF_VALUES);
+
 export type SceneCastMember = { ref: SceneCastRef; name: string; expression: string; action?: string };
-export type SceneCrowd = "none" | "distant-few";
+
+const CROWD_VALUES = ["none", "distant-few"] as const;
+export type SceneCrowd = (typeof CROWD_VALUES)[number];
+/** isValidSceneSpec의 crowd 화이트리스트 — CROWD_VALUES에서 파생 */
+export const SCENE_CROWDS: ReadonlySet<SceneCrowd> = new Set(CROWD_VALUES);
+
 export type SceneSpec = {
   version: 1;
   /** 등장인물 단일 소스 — 여기 없으면 그리지 않는다 */
@@ -18,6 +29,46 @@ export type SceneSpec = {
   /** 페이지 무드 = companionBook EMOTIONS[i] */
   emotion: string;
 };
+
+// ── wire-boundary 검증: generate-images/index.ts가 브라우저 제공 JSON(sceneSpec)을
+//    이 프롬프트 파이프라인에 들여보내기 전에 형태를 강제하는 게이트. All-or-nothing:
+//    하나라도 어기면 false → 호출측(index.ts의 safeSceneSpec)이 undefined로 폴백해
+//    기존 산문 "SCENE FOR THIS PAGE" 경로를 탄다(현행 sceneSpec 미전달 요청과 동일 취급).
+//    개별 cast 멤버를 고쳐서 통과시키지 않는다 — 부분 수리된 cast는 책의 실제 내용과
+//    어긋나며, 이는 산문 폴백보다 더 나쁘다.
+/** cast 멤버 하나가 SceneCastMember 형태를 만족하는지. name은 공백만으로는 유효하지 않다
+ *  (trim 후 길이 검사 — "  " 같은 공백뿐인 이름이 프롬프트에 그대로 삽입되는 것을 막는다). */
+export function isValidSceneCastMember(member: unknown): boolean {
+  if (!member || typeof member !== "object") return false;
+  const m = member as { ref?: unknown; name?: unknown; expression?: unknown; action?: unknown };
+  return (
+    typeof m.ref === "string" && SCENE_CAST_REFS.has(m.ref as SceneCastRef) &&
+    typeof m.name === "string" && m.name.trim().length > 0 &&
+    typeof m.expression === "string" &&
+    (m.action === undefined || typeof m.action === "string")
+  );
+}
+
+/** sceneSpec(브라우저 제공, unknown) 전체가 SceneSpec 형태를 만족하는지. */
+export function isValidSceneSpec(input: unknown): boolean {
+  if (!input || typeof input !== "object") return false;
+  const s = input as {
+    version?: unknown;
+    cast?: unknown;
+    action?: unknown;
+    place?: unknown;
+    crowd?: unknown;
+    emotion?: unknown;
+  };
+  return (
+    s.version === 1 &&
+    Array.isArray(s.cast) && s.cast.length > 0 && s.cast.every(isValidSceneCastMember) &&
+    typeof s.action === "string" &&
+    (s.place === undefined || typeof s.place === "string") &&
+    typeof s.crowd === "string" && SCENE_CROWDS.has(s.crowd as SceneCrowd) &&
+    typeof s.emotion === "string"
+  );
+}
 
 /** 인용부호(글자 오염원)·연출지시 괄호·메타라벨 제거. 내용은 유지. */
 export function sceneSafe(text: string): string {

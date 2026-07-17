@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sceneSafe, buildSceneSpecForPage } from "./companionSceneSpec.ts";
+import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec } from "./companionSceneSpec.ts";
 
 test("sceneSafe: 인용부호·연출지시 괄호·메타라벨 제거, 내용 유지", () => {
   assert.equal(
@@ -79,4 +79,181 @@ test("buildSceneSpecForPage: helpee 없는 goal → helpee 행 없음, helpeePag
 test("buildSceneSpecForPage: p17 축하만 distant-few", () => {
   const p17 = buildSceneSpecForPage(17, { beat: "b", emotion: "proud", background: "놀이터", heroName: "별이" });
   assert.equal(p17.crowd, "distant-few");
+});
+
+// ────────────────────────────────────────────────────────────────────────────
+// isValidSceneSpec — wire-boundary 검증 (전신: generate-images/index.sceneSpecGuard.test.ts).
+// index.ts가 top-level serve() + https:// import 때문에 Node에서 통째로 import 불가능해서
+// 소스 텍스트를 마커로 잘라내 임시파일에 써서 동적 import하는 우회를 썼었다. 검증기가
+// 이 순수 모듈로 이사한 뒤로는 그 우회가 불필요해져 여기로 케이스를 그대로 옮긴다.
+// 마이그레이션 시 케이스 하나도 잃지 않도록 원본 15개 test() 블록의 모든 assert를 보존하고,
+// Finding 1(공백뿐인 name 통과 버그)의 회귀 테스트 두 개(빈 문자열·공백뿐)와
+// "여분 필드 허용" 케이스를 추가했다 — 전체 인벤토리는 task-4-report.md 참조.
+// ────────────────────────────────────────────────────────────────────────────
+
+// 필드 하나만 깨뜨려 isValidSceneSpec에 넣는 테스트들의 공통 베이스 — 그 자체는 항상 유효해야
+// "override한 필드 하나"만 실패 원인임이 보장된다(여러 위반이 섞여 어떤 게 걸렸는지 불명확해지는 것 방지).
+const wellFormedScene = {
+  version: 1,
+  cast: [
+    { ref: "hero", name: "나무", expression: "joyful" },
+    { ref: "helper", name: "곰돌이", expression: "cheerful", action: "손을 흔든다" },
+  ],
+  action: "숲 속을 함께 걷는다",
+  place: "이끼 낀 오솔길",
+  crowd: "none",
+  emotion: "joyful",
+};
+
+test("isValidSceneSpec sanity: 공통 베이스(wellFormedScene) 자체는 항상 유효하다 — 아래 override 테스트들의 전제", () => {
+  assert.equal(isValidSceneSpec(wellFormedScene), true);
+});
+
+test("isValidSceneSpec happy path: 정상 SceneSpec은 그대로 통과한다", () => {
+  const validSpec = {
+    version: 1,
+    cast: [
+      { ref: "hero", name: "나무", expression: "joyful" },
+      { ref: "helper", name: "곰돌이", expression: "cheerful", action: "손을 흔든다" },
+    ],
+    action: "숲 속을 함께 걷는다",
+    place: "이끼 낀 오솔길",
+    crowd: "none",
+    emotion: "joyful",
+  };
+  assert.equal(isValidSceneSpec(validSpec), true);
+});
+
+test("isValidSceneSpec happy path: place 없이도, distant-few crowd도 통과한다", () => {
+  assert.equal(
+    isValidSceneSpec({
+      version: 1,
+      cast: [{ ref: "hero", name: "나무", expression: "brave" }],
+      action: "언덕을 오른다",
+      crowd: "distant-few",
+      emotion: "brave",
+    }),
+    true,
+  );
+});
+
+test("isValidSceneSpec 리뷰에서 실측된 오염 케이스: cast 멤버 name 누락 → 거부", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "hero", expression: "joyful" }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec 리뷰에서 실측된 오염 케이스: cast 멤버 name이 숫자(123) → 거부", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "sidekick", name: 123, expression: "cheerful" }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec 리뷰에서 실측된 오염 케이스: cast 멤버 expression이 null → 거부", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "hero", name: "나무", expression: null }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec: cast 멤버 action이 문자열이 아니면 거부 (선택 필드지만 있으면 string이어야 함)", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "hero", name: "나무", expression: "joyful", action: 42 }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec: 실제 SceneCastRef가 아닌 ref(예: 'sidekick') → 거부", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "sidekick", name: "곰돌이", expression: "cheerful" }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec 리뷰에서 실측된 오염 케이스: cast: [] (빈 캐스트) → 거부 — '0인분 그려라' 방지", () => {
+  assert.equal(
+    isValidSceneSpec({ ...wellFormedScene, cast: [] }),
+    false,
+  );
+});
+
+test("isValidSceneSpec: 실제 SceneCrowd가 아닌 값(예: 'many') → 거부", () => {
+  assert.equal(
+    isValidSceneSpec({ ...wellFormedScene, crowd: "many" }),
+    false,
+  );
+});
+
+test("isValidSceneSpec: version이 1이 아니면(미래 shape 포함) 조용히 통과시키지 않는다", () => {
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, version: 2 }), false);
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, version: "1" }), false);
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, version: undefined }), false);
+});
+
+test("isValidSceneSpec: 최상위 action/emotion이 문자열이 아니면 거부", () => {
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, action: 123 }), false);
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, emotion: null }), false);
+});
+
+test("isValidSceneSpec: place가 있는데 문자열이 아니면 거부", () => {
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, place: 42 }), false);
+});
+
+test("isValidSceneSpec: 최상위가 배열/null/문자열/undefined이면 거부 (object 아님)", () => {
+  assert.equal(isValidSceneSpec(null), false);
+  assert.equal(isValidSceneSpec(undefined), false);
+  assert.equal(isValidSceneSpec([]), false);
+  assert.equal(isValidSceneSpec("sceneSpec"), false);
+  assert.equal(isValidSceneSpec(42), false);
+});
+
+test("isValidSceneSpec: cast가 배열이 아니면 거부", () => {
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, cast: "hero" }), false);
+  assert.equal(isValidSceneSpec({ ...wellFormedScene, cast: { ref: "hero" } }), false);
+});
+
+// ── 신규 커버리지 (이번 변경분) ──
+
+test("isValidSceneSpec Finding 1 회귀: cast 멤버 name이 빈 문자열('') → 거부", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "hero", name: "", expression: "joyful" }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec Finding 1 회귀: cast 멤버 name이 공백뿐('  ') → 거부 (수정 전엔 length>0만 봐서 통과했던 케이스)", () => {
+  assert.equal(
+    isValidSceneSpec({
+      ...wellFormedScene,
+      cast: [{ ref: "hero", name: "  ", expression: "joyful" }],
+    }),
+    false,
+  );
+});
+
+test("isValidSceneSpec: 스펙에 없는 여분 필드는 허용(관대) — 타입에 정의된 필드만 형태 검사", () => {
+  assert.equal(
+    isValidSceneSpec({ ...wellFormedScene, extraTopLevelField: "not in the type" }),
+    true,
+  );
 });
