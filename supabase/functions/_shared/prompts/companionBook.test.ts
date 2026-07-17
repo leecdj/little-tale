@@ -272,3 +272,31 @@ test("[SceneSpec] 옛 템플릿(비 v2)은 sceneSpec 미방출", () => {
   const p11 = rows.find((r) => r.page === 11)!.sceneSpec;
   if (p11) assert.ok(!p11.cast.some((c) => c.ref === "helpee"), "growth는 helpee 없음(자기성취형)");
 });
+
+test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, 위기·절정에서 긴장 최고", () => {
+  // EMOTIONS/TENSION은 export되지 않은 모듈 지역 상수 — 실제 소비 경로(outline20[i].emotion/tensionLevel)에서
+  // 배열을 재구성해 검증한다(진짜 계약 지점: companionBook.ts:324 → outlineBlock.ts:35 산문 무드 칼럼,
+  // companionBook.ts:335 → sceneSpec.emotion → 주인공 표정).
+  const allAnswers = playAnswers("adventure", 0, 0);
+  const book = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers, heroName: "별이" });
+  const rows = book.outline20 as Array<{ emotion: string; tensionLevel: number }>;
+  const EMOTIONS_FOR_TEST = rows.map((r) => r.emotion);
+  const TENSION_FOR_TEST = rows.map((r) => r.tensionLevel);
+
+  // p8 걸림돌·놀이 = 까르르 웃는 장면 → 부정 감정 금지
+  assert.ok(!["worried", "scared", "sad"].includes(EMOTIONS_FOR_TEST[7]), "p8 놀이 장면에 부정 감정 금지");
+  // p11 위기도입("그런데 그때!" 깜짝 멈춤) → 놀람 계열
+  assert.equal(EMOTIONS_FOR_TEST[10], "surprised");
+  // p16 절정 = 긴장 최고점 (단독 최대)
+  assert.equal(Math.max(...TENSION_FOR_TEST), TENSION_FOR_TEST[15]);
+  assert.equal(TENSION_FOR_TEST.filter((t) => t === TENSION_FOR_TEST[15]).length, 1, "절정이 단독 최고점");
+  // p15 절정직전 < p16 절정 (한 장 이르게 터지지 않는다 — 이번 회귀의 핵심)
+  assert.ok(TENSION_FOR_TEST[14] < TENSION_FOR_TEST[15]);
+  assert.notEqual(EMOTIONS_FOR_TEST[14], "triumphant");
+  // 위기 구간(p11-12)이 직전 전진 구간(p9)보다 긴장 높다
+  assert.ok(TENSION_FOR_TEST[10] > TENSION_FOR_TEST[8]);
+  assert.ok(TENSION_FOR_TEST[11] > TENSION_FOR_TEST[8]);
+  // 길이 불변
+  assert.equal(EMOTIONS_FOR_TEST.length, 20);
+  assert.equal(TENSION_FOR_TEST.length, 20);
+});

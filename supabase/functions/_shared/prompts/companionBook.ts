@@ -108,12 +108,12 @@ export function bookTitlesFor(theme: string, seed: number, bi: 0 | 1): [string, 
 }
 
 const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 5 };
-/** 긴장 곡선 — 위기1 p9, 위기2 p13, 절정 p15(=assignPageRoles climax)와 정렬. */
-const TENSION: number[] = [2, 3, 3, 4, 5, 6, 6, 7, 8, 7, 7, 8, 9, 9, 10, 9, 8, 5, 3, 2];
+/** 긴장 곡선 — [골든템플릿 v2 재보정 2026-07-17] 위기도입 p11·위기외침 p12·절정 p16(v2Beats 맵)과 정렬. 옛 rawBeats(위기 p9/p13·절정 p15) 기준이던 것을 교정. */
+const TENSION: number[] = [2, 2, 3, 5, 5, 4, 4, 3, 4, 6, 8, 9, 6, 5, 7, 10, 5, 3, 2, 2];
 const EMOTIONS: string[] = [
-  "peaceful", "curious", "curious", "surprised", "determined", "excited", "joyful",
-  "worried", "worried", "brave", "excited", "worried", "brave", "determined",
-  "triumphant", "joyful", "proud", "content", "content", "peaceful",
+  "peaceful", "joyful", "curious", "surprised", "determined", "joyful", "excited",
+  "joyful", "brave", "worried", "surprised", "worried", "brave", "excited",
+  "determined", "triumphant", "joyful", "content", "proud", "peaceful",
 ];
 
 export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
