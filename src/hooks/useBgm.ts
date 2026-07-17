@@ -55,31 +55,31 @@ export function useBgm({ enabled, theme, ducked, muted, isMobile = false }: UseB
       else audio.volume = v;
     };
 
-    // autoplay 거부 — 다음 사용자 제스처에서 1회 재시도. AudioContext 도 제스처 전엔 suspended.
-    const start = () => {
+    // autoplay 거부 — play 실패 시마다 다음 사용자 제스처에서 재시도를 재무장(재생+컨텍스트 재개).
+    // 뮤트→언뮤트 사이클에서도 self-heal 하려면 최초 1회가 아니라 '매 재생 시도'가 재무장해야 한다.
+    const attempt = () => {
       if (disposed) return;
       if (ctx && ctx.state === "suspended") void ctx.resume().catch(() => {});
-      void audio.play().catch(() => {});
-    };
-    const retry = () => start();
-    const tryPlay = () => {
-      if (ctx && ctx.state === "suspended") void ctx.resume().catch(() => {});
       audio.play().catch(() => {
-        document.addEventListener("pointerdown", retry, { once: true });
+        document.addEventListener("pointerdown", retry, { once: true }); // 동일 참조 → 중복 등록 안 됨
       });
     };
-    void tryPlay();
+    const retry = () => attempt();
+    void attempt();
 
     const fade = window.setInterval(() => {
       if (disposed) return;
       try {
         setVol(stepToward(getVol(), targetRef.current, 0.02));
         // 음소거(target 0) 시 재생 중단으로 리소스 절약(gain=0 로도 무음이지만 pause 가 디코딩·배터리에
-        // 유리). 해제 시 재생·컨텍스트 재개.
+        // 유리). 그 외엔 재생·컨텍스트 재개를 audio.paused 여부와 독립적으로 보장 — play 는 성공했는데
+        // ctx 만 suspended 로 남는 케이스에도 소리가 나도록.
         if (targetRef.current <= 0) {
           if (!audio.paused) audio.pause();
         } else if (audio.paused) {
-          start();
+          attempt();
+        } else if (ctx && ctx.state === "suspended") {
+          void ctx.resume().catch(() => {});
         }
       } catch { /* BGM은 가산점 */ }
     }, 200);
