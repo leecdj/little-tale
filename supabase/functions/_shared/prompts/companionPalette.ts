@@ -1973,7 +1973,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [5, 4], // v2 Q7 단일 위기: bi0=정글짐 미끄러짐(cs5) / bi1=더 시무룩→속마음(cs4)
         goalResults: [
-          "좋아, 친구랑 손잡고 같이 해 보자! 용기를 내 보자!",
+          "좋아, 우리가 먼저 다가가서 손을 잡아 주자!",
           "좋아, 친구를 웃게 해 주자! 어떻게 웃겨 줄까?" ],
         // Q5 걸림돌·놀이 (시드 공유, 도구 없음) — 모래성 폭삭. 에코는 목표별
         obstaclePlay: {
@@ -2337,8 +2337,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "강아지랑 영차! 친구 손목을 꼭 잡고 위로 쑥 끌어올렸어!" },
           { id: "friendship.cs5.s1", display: "🐱 고양이랑 받쳐 주자!", value: "고양이랑 폭 받쳐 주기", item: "품속",
             result: "고양이랑 폭 받쳐 주니, 친구가 우리 품속으로 사뿐 내려왔어!" },
-          { id: "friendship.cs5.s2", display: "🪜 강아지랑 발판 만들자!", value: "강아지랑 발판 만들어 주기", item: "발판",
-            result: "강아지가 몸을 낮춰 폭신한 발판이 되어 줬어! 친구가 발을 디디고 안전하게 내려왔어!" },
+          { id: "friendship.cs5.s2", display: "🏖️ 강아지랑 모래 쿠션 쌓자!", value: "강아지랑 모래 쿠션 쌓아 주기", item: "모래 쿠션",
+            result: "강아지가 앞발로 소복소복, 푹신한 모래 쿠션을 만들어 줬어! 친구가 폭신하게 내려왔어!" },
           { id: "friendship.cs5.s3", display: "🤝 고양이랑 손을 붙들자!", value: "고양이랑 친구 손 붙들기", item: "앞발",
             result: "고양이가 앞발을 쭉 뻗어 친구 손을 꼭 붙들었어! 친구가 다시 균형을 잡았어!" } ] },
       // [골든템플릿 v2] 시드1 단일 위기 — 동료활약(아기 고양이/참새 = helperPairForSeed(1)). cs6=s1A 파도 / cs7=s1B 나무 위.
