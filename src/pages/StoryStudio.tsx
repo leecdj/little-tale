@@ -520,6 +520,9 @@ const StoryStudio = () => {
       setShowTitleSelection(true);
     }
   };
+  // [편집장 2026-07-17] 마무리 멘트 낭독 중 화면 탭 = 낭독 스킵 → 제목 팝업 즉시.
+  // 낭독 동안만 투명 풀스크린 탭 레이어가 뜬다 (다이얼로그/연출 z-50 아래라 간섭 없음).
+  const [finaleSkippable, setFinaleSkippable] = useState(false);
 
   // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
   const bubbleSequencer = useBubbleSequencer({
@@ -530,6 +533,7 @@ const StoryStudio = () => {
       // finale 플로우일 때만: 마무리 멘트 낭독 완료 신호 (다른 버블 완료는 스코프 밖).
       if (finalePendingRef.current) {
         finaleNarrationDoneRef.current = true;
+        setFinaleSkippable(false);
         maybeOpenTitleDialog();
       }
     },
@@ -537,6 +541,14 @@ const StoryStudio = () => {
       setRevealedBubbleCount(count);
     },
   });
+
+  const skipFinaleNarration = () => {
+    bubbleSequencer.stop();
+    setRevealedBubbleCount(1); // 오디오 준비 대기 중 탭이어도 멘트 텍스트는 보여 준다
+    finaleNarrationDoneRef.current = true;
+    setFinaleSkippable(false);
+    maybeOpenTitleDialog(); // 요약이 아직이면 게이트가 유지 — 요약 도착 시 열림(이중 게이트 불변)
+  };
 
   // D7: sayBubbles가 새로 바뀌면 시퀀서 시작 (companion ON이고 버블 있을 때)
   const prevSayBubblesRef = useRef<string[]>([]);
@@ -1527,11 +1539,14 @@ const StoryStudio = () => {
         ]);
         if (finaleBubbleMode) {
           setSayBubbles([finalWrapUpText]);
-          // 안전망: 낭독 신호가 어떤 이유로든 안 오면 20s 후 낭독 완료로 간주(멱등 — cleanup 불필요).
+          setFinaleSkippable(true); // 낭독 동안 탭 스킵 레이어 활성
+          // 안전망: 낭독 신호가 어떤 이유로든 안 오면 8s 후 낭독 완료로 간주(멱등 — cleanup 불필요).
+          // 구 20s는 TTS 실패 세션에서 "안 닫히는 화면"처럼 느껴짐 (편집장 2026-07-17).
           window.setTimeout(() => {
             finaleNarrationDoneRef.current = true;
+            setFinaleSkippable(false);
             maybeOpenTitleDialog();
-          }, 20000);
+          }, 8000);
         }
         };
         if (interstitialOpenRef.current) pendingFinaleRef.current = revealFinale;
@@ -2453,6 +2468,18 @@ const StoryStudio = () => {
           // 조각이 헤더 트래커에 박히는 순간 '반짝'음 — fly-to 종료와 동기(무작위 타이밍 아님).
           onFlyComplete={() => sfx.play("fragment-embed")}
         />
+      )}
+      {finaleSkippable && (
+        <button
+          type="button"
+          onClick={skipFinaleNarration}
+          aria-label="낭독 건너뛰고 제목 고르기"
+          className="fixed inset-0 z-40 flex items-end justify-center bg-transparent pb-10"
+        >
+          <span className="rounded-full bg-card/85 px-4 py-2 text-sm text-foreground/70 shadow-md">
+            탭하면 계속
+          </span>
+        </button>
       )}
       {interstitialScene !== null && (
         <SceneInterstitial
