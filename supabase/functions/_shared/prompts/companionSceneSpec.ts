@@ -21,12 +21,20 @@ export type SceneSpec = {
 
 /** 인용부호(글자 오염원)·연출지시 괄호·메타라벨 제거. 내용은 유지. */
 export function sceneSafe(text: string): string {
-  return (text ?? "")
-    .replace(/\([^)]*\)/g, "")
-    .replace(/(첫 번째|두 번째)\s*위기:.*$/g, "")
-    .replace(/["""„‟]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  let s = text ?? "";
+  // 연출지시 괄호 — 안쪽부터 반복 제거해 중첩을 해소한 뒤, 닫히지 않은 괄호는 끝까지 제거.
+  // (반드시 위기라벨 제거보다 먼저: 괄호 안에 !?. 가 섞여 있으면 아래 문장경계 매칭이 오작동한다)
+  let prev: string;
+  do {
+    prev = s;
+    s = s.replace(/\([^()]*\)/g, "");
+  } while (s !== prev);
+  s = s.replace(/\([^)]*$/g, "");
+  // 위기 메타라벨 — 문장 경계까지만 제거(라벨 뒤 서사는 보존)
+  s = s.replace(/(첫|두) 번째\s*위기:[^.!?]*[.!?]?/g, "");
+  // 인용부호(글자 오염원) — 스트레이트 " 및 커브드 “ ” „ ‟ 전부
+  s = s.replace(/["“”„‟]/g, "");
+  return s.replace(/\s+/g, " ").trim();
 }
 
 // ── v2 20p 캐스트 프리셋 (스펙 §설계2 — helpee 열은 PR#234 실등장 대조표와 일치) ──
