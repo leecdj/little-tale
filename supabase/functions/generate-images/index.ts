@@ -44,6 +44,46 @@ function toSafeMainCharacter(character: unknown): MainCharacter {
   };
 }
 
+// [SceneSpec] wire-boundary guard — validates untrusted browser JSON before it reaches the image prompt.
+// Canonical shape: supabase/functions/_shared/prompts/companionSceneSpec.ts (SceneSpec / SceneCastMember /
+// SceneCastRef / SceneCrowd). All-or-nothing: any violation → false, so safeSceneSpec below falls back to
+// the pre-existing prose "SCENE FOR THIS PAGE" path — exactly what a request without a sceneSpec gets today.
+// Never repair/filter individual cast members: a partially-fixed cast disagrees with what the book actually
+// contains, which is worse than falling back to prose.
+const SCENE_CAST_REFS = new Set(["hero", "helper", "helpee"]);
+const SCENE_CROWDS = new Set(["none", "distant-few"]);
+
+function isValidSceneCastMember(member: unknown): boolean {
+  if (!member || typeof member !== "object") return false;
+  const m = member as { ref?: unknown; name?: unknown; expression?: unknown; action?: unknown };
+  return (
+    typeof m.ref === "string" && SCENE_CAST_REFS.has(m.ref) &&
+    typeof m.name === "string" && m.name.length > 0 &&
+    typeof m.expression === "string" &&
+    (m.action === undefined || typeof m.action === "string")
+  );
+}
+
+function isValidSceneSpec(input: unknown): boolean {
+  if (!input || typeof input !== "object") return false;
+  const s = input as {
+    version?: unknown;
+    cast?: unknown;
+    action?: unknown;
+    place?: unknown;
+    crowd?: unknown;
+    emotion?: unknown;
+  };
+  return (
+    s.version === 1 &&
+    Array.isArray(s.cast) && s.cast.length > 0 && s.cast.every(isValidSceneCastMember) &&
+    typeof s.action === "string" &&
+    (s.place === undefined || typeof s.place === "string") &&
+    typeof s.crowd === "string" && SCENE_CROWDS.has(s.crowd) &&
+    typeof s.emotion === "string"
+  );
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -125,12 +165,10 @@ serve(async (req) => {
       helpeeAnchor && typeof helpeeAnchor.name === "string" && helpeeAnchor.name.trim()
         ? (helpeeAnchor as HelperAnchor)
         : undefined;
-    // [SceneSpec] 형태 검증 — malformed/구형 body(cast 배열 아님·action 없음)는 조용히 무시하고 산문 폴백 유지.
-    const safeSceneSpec =
-      sceneSpec && Array.isArray((sceneSpec as { cast?: unknown }).cast) &&
-      typeof (sceneSpec as { action?: unknown }).action === "string"
-        ? (sceneSpec as SceneSpecForPrompt)
-        : undefined;
+    // [SceneSpec] 형태 검증 — isValidSceneSpec 실패 시 undefined(=현행 산문 SCENE FOR THIS PAGE 폴백).
+    const safeSceneSpec = isValidSceneSpec(sceneSpec)
+      ? (sceneSpec as SceneSpecForPrompt)
+      : undefined;
 
     console.log(
       `Generating ${type} image`,
