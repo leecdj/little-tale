@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
+import { seedFromSearch } from '@/lib/qaSeed';
 import { Character } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
@@ -72,7 +73,8 @@ const HomePage = () => {
     // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
     unlockAudioOnGesture();
     // 시드를 클릭 시점에 확정해 state로 전달 — Q1 텍스트가 여기서 결정되므로 오디오 선주문 가능
-    const variationSeed = Math.floor(Math.random() * 4);
+    // [QA] URL ?seed=0..3이면 고정(시드별 재현), 없으면 기존 랜덤
+    const variationSeed = seedFromSearch(window.location.search) ?? Math.floor(Math.random() * 4);
     prefetchQ1Voice({ character, theme: finalTheme, level: defaultStoryLevel, variationSeed });
     navigate('/story-studio/new', {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
