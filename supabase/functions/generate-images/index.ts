@@ -7,7 +7,7 @@ import {
   buildPageImagePrompt 
 } from "../_shared/prompts/index.ts";
 import type { MainCharacter, ImageStoryBible } from "../_shared/types.ts";
-import type { HelperAnchor } from "../_shared/prompts/image.ts";
+import type { HelperAnchor, SceneSpecForPrompt } from "../_shared/prompts/image.ts";
 import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
@@ -75,6 +75,8 @@ serve(async (req) => {
       helpeeAnchor,
       helpeeReferenceImageUrl,
       helpeeReferenceImageDataUrl,
+      /** [SceneSpec] 페이지별 구조화 장면 — optional, 미전달/구형 클라이언트 시 현행(산문) 폴백 */
+      sceneSpec,
       /** 서버측 결제 게이트용 — 유료 페이지(3~) 이미지 요청 시 필수 */
       storyId,
     } = body;
@@ -122,6 +124,12 @@ serve(async (req) => {
     const safeHelpeeAnchor =
       helpeeAnchor && typeof helpeeAnchor.name === "string" && helpeeAnchor.name.trim()
         ? (helpeeAnchor as HelperAnchor)
+        : undefined;
+    // [SceneSpec] 형태 검증 — malformed/구형 body(cast 배열 아님·action 없음)는 조용히 무시하고 산문 폴백 유지.
+    const safeSceneSpec =
+      sceneSpec && Array.isArray((sceneSpec as { cast?: unknown }).cast) &&
+      typeof (sceneSpec as { action?: unknown }).action === "string"
+        ? (sceneSpec as SceneSpecForPrompt)
         : undefined;
 
     console.log(
@@ -206,6 +214,7 @@ serve(async (req) => {
           helperReferenceAttached: !!helperInlineRef,
           helpeeAnchor: safeHelpeeAnchor,
           helpeeReferenceAttached: !!helpeeInlineRef,
+          sceneSpec: safeSceneSpec,
         },
       );
     } else {
