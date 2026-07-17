@@ -185,3 +185,27 @@ test("buildPageImagePrompt: helperAnchor appearance 없이도(참조만) 노트+
   assert.match(prompt, /second attached image/i);
   assert.match(prompt, /아기토끼/);
 });
+
+test("buildPageImagePrompt: NO_TEXT_BLOCK은 sceneSpec 유무와 무관하게 항상 방출(전역 가드)", () => {
+  const withoutSpec = buildPageImagePrompt(character, 3, "장면", undefined, undefined, {});
+  assert.ok(withoutSpec.includes("NO TEXT IN IMAGE"), "spec 없어도 방출");
+});
+
+test("buildPageImagePrompt: sceneSpec → CAST MANIFEST 대체 + 산문 SCENE 미방출", () => {
+  const spec = {
+    cast: [
+      { ref: "hero", name: "별이", expression: "worried" },
+      { ref: "helper", name: "강아지", expression: "surprised" },
+      { ref: "helpee", name: "새 친구", expression: "scared", action: "정글짐에서 발이 미끄러진다" },
+    ],
+    action: "친구의 발이 미끄러지고 별이가 손을 뻗는다",
+    place: "놀이터", crowd: "none", emotion: "excited",
+  };
+  const p = buildPageImagePrompt(character, 11, "이 산문은 나오면 안 됨", undefined, undefined, {
+    sceneSpec: spec, helperReferenceAttached: true, helpeeReferenceAttached: true,
+  });
+  assert.ok(p.includes("EXACTLY 3 CHARACTERS"), "캐스트 수 명시");
+  assert.ok(p.includes("새 친구"), "helpee 등재");
+  assert.ok(p.includes("BACKGROUND CROWD: NONE"), "군중 기본 무인");
+  assert.ok(!p.includes("이 산문은 나오면 안 됨"), "beat 산문 미방출");
+});
