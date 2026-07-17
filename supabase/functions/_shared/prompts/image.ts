@@ -196,19 +196,30 @@ export type SceneSpecForPrompt = {
   emotion: string;
 };
 
-/** CAST MANIFEST — 등장인물 단일 소스. 참조 순번은 첨부 순서 [주인공, helper?, helpee?]와 동기. */
+/** CAST MANIFEST — 등장인물 단일 소스. 참조 순번은 실제 첨부 순서를 따른다 — [hero, helper, helpee] 중
+ *  첨부된 것만 순서대로 FIRST/SECOND/THIRD를 받는다(미첨부 슬롯은 순번을 소비하지 않음). */
 export function buildSceneBlock(
   spec: SceneSpecForPrompt,
-  refs?: { helperAttached?: boolean; helpeeAttached?: boolean },
+  refs?: { heroAttached?: boolean; helperAttached?: boolean; helpeeAttached?: boolean },
 ): string {
-  const helpeeOrdinal = refs?.helpeeAttached ? (refs?.helperAttached ? "THIRD" : "SECOND") : "";
+  const ORDINAL_WORDS = ["FIRST", "SECOND", "THIRD"] as const;
+  const attachmentSequence: Array<["hero" | "helper" | "helpee", boolean | undefined]> = [
+    ["hero", refs?.heroAttached],
+    ["helper", refs?.helperAttached],
+    ["helpee", refs?.helpeeAttached],
+  ];
+  const ordinalByRef = new Map<string, string>();
+  let nextOrdinalIndex = 0;
+  for (const [ref, attached] of attachmentSequence) {
+    if (attached) {
+      ordinalByRef.set(ref, ORDINAL_WORDS[nextOrdinalIndex]);
+      nextOrdinalIndex++;
+    }
+  }
   const lines = spec.cast.map((c, i) => {
-    const refNote =
-      c.ref === "hero"
-        ? "main character — matches the FIRST attached reference portrait"
-        : c.ref === "helper"
-          ? `side character${refs?.helperAttached ? " — matches the SECOND attached reference portrait" : ""}`
-          : `side character${helpeeOrdinal ? ` — matches the ${helpeeOrdinal} attached reference portrait` : ""}`;
+    const kind = c.ref === "hero" ? "main character" : "side character";
+    const ordinal = ordinalByRef.get(c.ref);
+    const refNote = ordinal ? `${kind} — matches the ${ordinal} attached reference portrait` : kind;
     return `${i + 1}. ${c.name} (${refNote}) — expression: ${c.expression}${c.action ? ` — ${c.action}` : ""}`;
   });
   const crowdLine =
@@ -217,7 +228,7 @@ export function buildSceneBlock(
       : "BACKGROUND CROWD: NONE — the background contains no other characters, animals, or people at all.";
   return `
 ================================
-SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length > 1 ? "S" : ""} (STRICT)
+SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "S" : ""} (STRICT)
 ================================
 This scene contains EXACTLY the characters listed below and NO ONE else.
 Do NOT invent or add any other character, animal, or person.
@@ -371,10 +382,11 @@ RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SING
   );
 
   const sceneSection = options?.sceneSpec
-    ? buildSceneBlock(options.sceneSpec, {
+    ? `${settingBlock ? settingBlock + "\n\n" : ""}${buildSceneBlock(options.sceneSpec, {
+        heroAttached: options?.attachedReferencePortrait,
         helperAttached: options?.helperReferenceAttached,
         helpeeAttached: options?.helpeeReferenceAttached,
-      })
+      })}`
     : `${settingBlock ? settingBlock + "\n\n" : ""}SCENE FOR THIS PAGE:
 ${pageSceneDescription}
 

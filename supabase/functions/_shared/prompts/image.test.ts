@@ -209,3 +209,63 @@ test("buildPageImagePrompt: sceneSpec → CAST MANIFEST 대체 + 산문 SCENE �
   assert.ok(p.includes("BACKGROUND CROWD: NONE"), "군중 기본 무인");
   assert.ok(!p.includes("이 산문은 나오면 안 됨"), "beat 산문 미방출");
 });
+
+test("buildPageImagePrompt: sceneSpec와 setting 동시 전달 → SETTING 블록도 함께 방출(회귀 — 사라지면 안 됨)", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "curious" }],
+    action: "별이가 마을을 둘러본다",
+    crowd: "none",
+    emotion: "curious",
+  };
+  const p = buildPageImagePrompt(character, 5, "이 산문은 나오면 안 됨", undefined, undefined, {
+    sceneSpec: spec,
+    setting: "마법의 숲 속 작은 마을",
+  });
+  assert.match(p, /SETTING — SINGLE AUTHORITY/, "sceneSpec 경로에서도 SETTING 단일권위 블록이 있어야 함");
+  assert.match(p, /마법의 숲 속 작은 마을/, "setting 텍스트 본문 포함");
+  assert.ok(p.includes("EXACTLY 1 CHARACTER"), "캐스트 블록도 여전히 방출");
+});
+
+test("buildSceneBlock: hero 참조 미첨부 시 hero도 helper/helpee처럼 bare로 강등(첨부 안 된 초상을 있다고 주장 금지)", () => {
+  const spec = {
+    cast: [
+      { ref: "hero", name: "별이", expression: "worried" },
+      { ref: "helper", name: "강아지", expression: "calm" },
+    ],
+    action: "별이가 강아지 옆에 앉아있다",
+    crowd: "none",
+    emotion: "calm",
+  };
+  const p = buildPageImagePrompt(character, 8, "산문 미방출", undefined, undefined, {
+    sceneSpec: spec,
+    // attachedReferencePortrait 미전달 → hero 미첨부. helper는 첨부됨.
+    helperReferenceAttached: true,
+  });
+  assert.doesNotMatch(
+    p,
+    /main character — matches the \w+ attached reference portrait/,
+    "hero 미첨부인데 attached 주장하면 안 됨",
+  );
+  assert.match(p, /별이 \(main character\)/, "hero는 bare 'main character'로 강등");
+});
+
+test("buildSceneBlock: hero 미첨부 + helper 첨부 → helper가 실제 FIRST 첨부 이미지(순번은 실제 첨부 순서를 따름)", () => {
+  const spec = {
+    cast: [
+      { ref: "hero", name: "별이", expression: "worried" },
+      { ref: "helper", name: "강아지", expression: "calm" },
+    ],
+    action: "별이가 강아지 옆에 앉아있다",
+    crowd: "none",
+    emotion: "calm",
+  };
+  const p = buildPageImagePrompt(character, 9, "산문 미방출", undefined, undefined, {
+    sceneSpec: spec,
+    helperReferenceAttached: true, // hero는 미첨부, helper만 첨부 → helper가 첨부 순서상 FIRST
+  });
+  assert.match(
+    p,
+    /강아지 \(side character — matches the FIRST attached reference portrait\)/,
+    "hero가 없으면 helper가 실제 첨부 순서상 FIRST여야 함(SECOND로 하드코딩 금지)",
+  );
+});
