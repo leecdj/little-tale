@@ -20,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { toEdgeCharacterPayload, type StoryCreationData } from "@/lib/bookTypes";
+import { toEdgeCharacterPayload, worldMetaFromPreset, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -560,9 +560,15 @@ const PreviewStory = () => {
     }
     const helpee = payload?.factPack?.keyCharacters?.find((c) => c.role === "helpee");
     if (helpee?.name) {
+      // [traitByWorld] 주인공 세계관(동물/사람)에 맞는 정체 선택 — 없으면 기존 trait 폴백.
+      // customCharacter가 실제 type/characterType을 갖는 필드다(character는 BuiltInCharacter라 이 필드가 없음).
+      const custom = payload?.customCharacter;
+      const worldType = custom?.characterType ?? (custom?.type ? worldMetaFromPreset(custom.type).characterType : undefined);
+      const world: "human" | "animal" = worldType === "human" ? "human" : "animal";
+      const helpeeTrait = helpee.traitByWorld?.[world] ?? helpee.trait ?? "";
       helpeeNameRef.current = helpee.name;
       helpeePagesRef.current = helpee.appearancePages ?? null;
-      helpeePortraitRef.current = generateHelperPortrait(helpee.name, helpee.trait ?? "", artStyle);
+      helpeePortraitRef.current = generateHelperPortrait(helpee.name, helpeeTrait, artStyle);
     }
   };
   /** 최신 storyPages 스냅샷 — async 결제 핸들러가 stale closure 대신 최신 imageUrl을 읽도록 */

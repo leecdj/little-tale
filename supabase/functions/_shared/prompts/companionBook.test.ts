@@ -230,6 +230,17 @@ test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)"
   assert.deepEqual(h!.appearancePages, [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], "저작 등장 페이지 힌트(v2 실등장)");
 });
 
+test("[traitByWorld] friendship helpee — keyCharacters에 2벌 패스스루", () => {
+  const out = buildAuthoredBookOutputs({
+    theme: "friendship", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "새 친구랑 손잡고 놀기", optionId: "friendship.goal.0" }],
+  });
+  const kc = (out.factPack as { keyCharacters: Array<{ role: string; traitByWorld?: { animal: string; human: string } }> }).keyCharacters;
+  const h = kc.find((c) => c.role === "helpee")!;
+  assert.ok(h.traitByWorld?.animal.includes("토끼"));
+  assert.ok(h.traitByWorld?.human.includes("또래"));
+});
+
 test("[증분2 결론] growth 8개 goal 전부 자기성취형 — helpee 없음(구조/위로 대상 캐릭터 부재)", () => {
   // growth 저작 산문(GROWTH_S0~S3_A/B, companionBookProse.ts)엔 주인공·helper·item만 등장 —
   // adventure(아기 토끼)·family(곰인형)·friendship(속상한 친구)류의 "도움이 필요한 제3의 캐릭터"가 없다.

@@ -358,6 +358,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
             name: goalOpt.helpee.name, role: "helpee", trait: sub(goalOpt.helpee.trait),
             // 이름 범용 테마(friendship)용 등장 페이지 힌트 — 프론트 판정 = 이름 포함 OR 이 힌트
             ...(goalOpt.helpee.pages ? { appearancePages: goalOpt.helpee.pages } : {}),
+            // [traitByWorld 2026-07-18] 세계관 조건부 정체(스펙 D1) — 프론트가 주인공 world로 animal/human 벌 선택.
+            ...(goalOpt.helpee.traitByWorld ? { traitByWorld: goalOpt.helpee.traitByWorld } : {}),
           }]
         : []),
     ],
