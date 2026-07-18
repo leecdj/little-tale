@@ -1,7 +1,14 @@
 name: Deploy reminder
 
-# main에 push될 때, 변경된 Edge Function을 감지해 "배포 필요" 목록을 Job Summary에 출력.
+# main에 push될 때, 변경된 Edge Function / DB 마이그레이션을 감지해
+# "배포 필요" 목록을 Job Summary에 출력.
 # (자동 배포는 하지 않음 — CLAUDE.md 절대룰: 배포는 사람이 검수 후 직접.)
+#
+# ⚠️ 마이그레이션 감시를 추가한 이유(2026-07-18 실사고):
+#   Storage 열거 노출을 막는 마이그레이션(20260718000000)을 main에 머지했으나
+#   CI도 이 워크플로도 supabase/migrations/ 를 보지 않아 아무 신호가 없었고,
+#   "머지했으니 닫혔다"고 오인한 채 노출이 그대로 유지됐다. 재측정으로 발견.
+#   머지 ≠ 적용이다. 마이그레이션은 사람이 반드시 별도로 적용해야 한다.
 
 on:
   push:
@@ -14,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: List changed edge functions
+      - name: List changed edge functions and migrations
         env:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
@@ -26,6 +33,7 @@ jobs:
             | sed -E 's#supabase/functions/##; s#/.*##' \
             | grep -v '^_shared$' | sort -u)
           SHARED=$(git diff --name-only "$BEFORE" "$AFTER" -- 'supabase/functions/_shared/' | head -1)
+          MIGRATIONS=$(git diff --name-only --diff-filter=A "$BEFORE" "$AFTER" -- 'supabase/migrations/')
 
           {
             echo "## 🚀 Edge Function 배포 리마인더"
@@ -44,5 +52,21 @@ jobs:
             fi
             if [ -z "$DEPLOYABLE" ] && [ -z "$SHARED" ]; then
               echo "Edge function 변경 없음(또는 삭제만) — 배포 불필요."
+            fi
+
+            if [ -n "$MIGRATIONS" ]; then
+              echo ""
+              echo "## 🗄️ DB 마이그레이션 — **머지 ≠ 적용**"
+              echo ""
+              echo "신규 마이그레이션이 들어왔다. CI는 이걸 실행하지 않는다 — **사람이 적용해야 한다.**"
+              echo ""
+              for m in $MIGRATIONS; do echo "- \`$m\`"; done
+              echo ""
+              echo "적용 절차:"
+              echo "1. **적용 전** 정책/스키마 드리프트 확인 — 리포와 프로덕션이 항상 같다고 가정하지 말 것"
+              echo "   (2026-07-18 실측: 리포에만 있고 프로덕션엔 없는 정책이 실제로 발견됨)"
+              echo "2. \`supabase db push\` (또는 대시보드 SQL Editor)"
+              echo "3. **적용 직후** 마이그레이션 파일 주석의 검증 절차를 연속 실행"
+              echo "4. 실패 시 롤백 — 되돌리는 SQL을 미리 준비해두었는지 확인"
             fi
           } >> "$GITHUB_STEP_SUMMARY"

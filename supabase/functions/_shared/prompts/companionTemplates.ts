@@ -78,6 +78,19 @@ function resultBubble(state: AuthoredTurnInput["state"]): string {
   return `우리가 ${causal}, 이야기가 한 걸음 나아갔어!`;
 }
 
+/** [폴백 · 테스트 가능] Q9 여운 질문 — ep.closing 미저작 시드의 안전망.
+ *  restLead는 "…" 비의문 종결이라 꼬리로 의문 종결(/\?$/ 불변식)을 보장한다. */
+export function framesRestQuestion(theme: string): string {
+  const frames = paletteV2For(theme).frames;
+  const lead = frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
+  return `${lead} ${frames?.restTail ?? "뭐 하면서 쉴까?"}`;
+}
+
+/** [폴백 · 테스트 가능] Q10 작별 질문 — ep.closing 미저작 시드의 안전망. */
+export function framesFarewellQuestion(theme: string): string {
+  return paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
+}
+
 const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | FarewellOption): RenderedChoice =>
   ({ display: o.display, value: o.value, id: o.id });
 
@@ -213,11 +226,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         pair = [toChoice(ep.closing.rest[bi].options[0]), toChoice(ep.closing.rest[bi].options[1])];
         break;
       }
-      // restLead는 전 테마 "…" 비의문 종결 — 질문 꼬리로 의문 종결(/\?$/ 불변식) 보장.
-      // [Q9 다양화 2026-07-17] 꼬리는 테마 저작(frames.restTail) — 전 경로 획일 해소.
-      const frames = paletteV2For(theme).frames;
-      const lead = frames?.restLead ?? "휴우, 신나게 놀았더니 조금 졸려…";
-      verbTurn("rest", `${lead} ${frames?.restTail ?? "뭐 하면서 쉴까?"}`);
+      verbTurn("rest", framesRestQuestion(theme));
       break;
     }
     default: { // Q10 작별 — 작별 신호(세계의 저녁) → 질문
@@ -230,7 +239,7 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
         pair = [toChoice(ep.closing.farewell[bi].options[0]), toChoice(ep.closing.farewell[bi].options[1])];
         break;
       }
-      questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
+      questionBubble = framesFarewellQuestion(theme);
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
     }

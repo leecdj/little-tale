@@ -416,3 +416,27 @@ test("v2 시드 — 책 슬롯 카드(출발·접근·걸림돌·전진·축하)
     }
   }
 });
+
+// [토큰 누수 가드 2026-07-18] 아이 화면에 "{주인공:이를}" 같은 미치환 토큰이 그대로 노출된 사고에서 승격.
+//   근본: 팔레트가 subNameTokens 미지원 토큰을 쓰면 조용히 원문이 출력된다(에러 없음 = 발견 지연).
+//   growth 4시드 summaries 8건이 {주인공:이를}(미지원) 사용 → 완주 요약 팝업에 토큰 노출.
+test("아이 노출 필드에 미치환 토큰 0 — subNameTokens 미지원 토큰 사용 금지", async () => {
+  const { subNameTokens } = await import("./companionTemplates.ts");
+  const { episodeFor, paletteV2For } = await import("./companionPalette.ts");
+  const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+  const leaks: string[] = [];
+  for (const theme of THEMES) {
+    const p = paletteV2For(theme) as unknown as Record<string, unknown>;
+    // 팔레트 최상위 + 에피소드 전 필드를 통째로 직렬화해 치환 후 남은 중괄호 토큰을 찾는다.
+    const blobs: Array<[string, string]> = [[`${theme}.palette`, JSON.stringify(p)]];
+    for (const sd of [0, 1, 2, 3]) {
+      const ep = episodeFor(theme, sd);
+      if (ep) blobs.push([`${theme}.ep${sd}`, JSON.stringify(ep)]);
+    }
+    for (const [where, blob] of blobs) {
+      const left = subNameTokens(blob, "민준", "별이").match(/\{[^}]{1,20}\}/g);
+      if (left) leaks.push(`${where}: ${[...new Set(left)].join(", ")}`);
+    }
+  }
+  assert.deepEqual(leaks, [], `미치환 토큰 노출:\n${leaks.join("\n")}`);
+});

@@ -548,7 +548,6 @@ const PreviewStory = () => {
   const helperNameRef = useRef<string | null>(null);
   const helpeePortraitRef = useRef<Promise<HelperPortrait | null> | null>(null);
   const helpeeNameRef = useRef<string | null>(null);
-  const helpeePagesRef = useRef<number[] | null>(null);
   /** [SceneSpec] 페이지별 구조화 장면 — authored 경로에서 채움. 등장판정·요청 body의 단일 소스. */
   const sceneSpecsRef = useRef<Map<number, SceneSpecLite>>(new Map());
   const startHelperPortrait = (payload: StoryCreationData | null) => {
@@ -575,7 +574,6 @@ const PreviewStory = () => {
       const world: "human" | "animal" = worldType === "human" ? "human" : "animal";
       const helpeeTrait = helpee.traitByWorld?.[world] ?? helpee.trait ?? "";
       helpeeNameRef.current = helpee.name;
-      helpeePagesRef.current = helpee.appearancePages ?? null;
       helpeePortraitRef.current = generateHelperPortrait(helpee.name, helpeeTrait, artStyle);
     }
   };
@@ -810,11 +808,13 @@ const PreviewStory = () => {
       ? await helperPortraitRef.current.catch(() => null)
       : null;
     const helpeeName = helpeeNameRef.current;
-    // 판정 = 이름 포함 OR 저작 페이지 힌트 (friendship처럼 이름이 범용이라 포함 판정이 오탐인 테마)
+    // [Step7② 2026-07-18] pages 힌트 폴백 제거 — **저작 경로엔 cast가 항상 있어 죽은 가지**였다
+    //   (companionSceneSpec.test.ts 전수 가드가 6테마×시드×A/B 전 조합 sceneSpec 방출을 고정).
+    //   폴백이 실제로 도는 곳은 LLM 생성 책뿐인데, 그 경로는 appearancePages를 만들지 않아
+    //   (summary.ts 스키마에 없음) 이 항은 항상 false였다. 이름 포함 판정만 남긴다.
     const pageNeedsHelpee = castRefs
       ? castRefs.includes("helpee")
-      : !!helpeeName &&
-        (imagePrompt.includes(helpeeName) || (helpeePagesRef.current?.includes(pageNumber) ?? false));
+      : !!helpeeName && imagePrompt.includes(helpeeName);
     const helpee = pageNeedsHelpee && helpeePortraitRef.current
       ? await helpeePortraitRef.current.catch(() => null)
       : null;
