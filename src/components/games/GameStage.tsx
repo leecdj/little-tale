@@ -12,7 +12,7 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import { RunnerGame } from "./RunnerGame";
+import { PopGame } from "./PopGame";
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
 
@@ -49,7 +49,6 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
-
   const handleClear = useCallback(() => setPhase("clear"), []);
   const handleSkip = useCallback(() => setPhase("outro"), []);
 
@@ -70,6 +69,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
     setPhase("intro");
   };
 
+
   return (
     <div className="flex h-full w-full flex-col bg-[hsl(var(--background))]">
       {/* ① 예고 — 마스코트가 왜 지금 이걸 하는지 말한다 (서사 2층) */}
@@ -86,7 +86,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
             onClick={() => setPhase("play")}
             className="min-h-[56px] rounded-full bg-[hsl(var(--primary))] px-10 py-4 text-xl font-bold text-[hsl(var(--primary-foreground))] shadow-lg"
           >
-            폴짝 뛰어넘기!
+            터뜨리러 가자!
           </button>
         </m.div>
       )}
@@ -100,7 +100,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
           transition={{ duration: 0.5 }}
           className="relative flex-1"
         >
-          <RunnerGame onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
+          <PopGame onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
 
           {/* ⑥ 클리어 — 슬로모션 오버레이 */}
           {phase === "clear" && (

@@ -16,13 +16,12 @@ import { GameStage } from "@/components/games/GameStage";
  *   "콰아아! 무지개 폭포다! 그런데 폭포 뒤로 가는 바위가 미끌미끌해!"
  * 따라서 게임은 "폭포 찾아가기"가 아니라 "미끄러운 바위 넘기"를 수행한다.
  */
-const INTRO = "콰아아! 폭포 뒤로 가는 바위가 미끌미끌해! 폴짝폴짝 뛰어넘어 가 보자!";
-const OUTRO = "휘유— 마지막 바위까지 폴짝! 폭포 뒤에 반짝이는 길이 나타났어.";
+const INTRO = "우아— 마법 방울이 잔뜩 떠올랐어! 톡톡 터뜨려서 무지개 폭포로 가는 길을 열어 보자!";
+const OUTRO = "펑! 펑! 방울이 다 터지자 반짝이는 길이 스르르 나타났어!";
 
 /**
- * 주인공 스프라이트 = 선택지(힌트) 카드 아트. 카드에 아이 메인 캐릭터가 그려져 있어
- * 챗에서 보던 그 아이가 그대로 달린다 — 새 에셋 0.
- * 실제 배선 시에는 아이가 만든 캐릭터(`character.imageUrl`)로 대체된다.
+ * 주인공 스프라이트. 실제 배선 시엔 아이가 만든 캐릭터(`character.imageUrl`,
+ * 순백 배경으로 생성됨 — generate-character-images/index.ts:176)로 대체된다.
  */
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 

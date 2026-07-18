@@ -1,0 +1,188 @@
+/**
+ * [게임 프로토타입] 게임 전용 BGM — WebAudio 프로시저럴 작곡
+ * 스펙: docs/superpowers/specs/2026-07-18-story-game-prototype.md
+ *
+ * ## 왜 mp3가 아니라 합성인가
+ * 챗 BGM 6종은 이미 있고 전부 CC0다(`public/bgm/`). 하지만 게임에는 mp3가 못 하는 게 필요하다:
+ * **콤보가 오를수록 레이어가 쌓이는** 음악. 잘하고 있다는 걸 귀로 알려준다.
+ * 에셋 0 · 라이선스 0 · 큐레이션 라운드 0 (지난번 BGM 1차는 전량 폐기로 한 바퀴 돌았다).
+ *
+ * ## 구성
+ * BPM 120, C major, I-vi-IV-V (C-Am-F-G) — 아동곡에서 가장 흔한 밝은 진행.
+ * 레이어 3겹이 콤보에 따라 켜진다:
+ *   L0 베이스+코드 패드 (항상)  ·  L1 아르페지오 (콤보 2+)  ·  L2 멜로디 벨 (콤보 5+)
+ *
+ * ## 타이밍
+ * setTimeout으로 음을 재생하면 지터가 생긴다 → **lookahead 스케줄러**로
+ * AudioContext 시계에 미리 예약한다(WebAudio 표준 패턴).
+ */
+
+/**
+ * 음악 마스터 볼륨.
+ * 0.13 → 0.26 ("너무 작아") → 0.39 ("1.5배 더 크게") — 전부 사용자 청취 판정(2026-07-18).
+ * ⚠️ 0.39는 SFX(gameAudio 0.32)를 넘는다. 사용자가 귀로 정한 값이라 그대로 따르되,
+ *    동시 발음 합(베이스+패드3+아르페지오+멜로디 ≈ 1.37배)이 클리핑에 근접하므로
+ *    아래 컴프레서로 천장을 잡는다. 컴프레서가 없으면 콤보 최고조에서 소리가 깨진다.
+ * ⚠️ 상수는 여기 하나뿐이어야 한다. ensure()와 setGameMusicMuted() 양쪽이 이 값을 쓴다.
+ */
+const MASTER_GAIN = 0.39;
+
+const BPM = 120;
+const BEAT = 60 / BPM; // 0.5s
+const BAR = BEAT * 4;
+/** 이만큼 앞의 음까지 미리 예약한다(초) */
+const LOOKAHEAD_S = 0.25;
+/** 스케줄러 호출 주기(ms) */
+const TICK_MS = 60;
+
+/** C major — I vi IV V. 각 마디의 [베이스, 3화음] */
+const PROGRESSION: Array<{ bass: number; triad: number[] }> = [
+  { bass: 130.81, triad: [261.63, 329.63, 392.0] }, // C : C-E-G
+  { bass: 110.0, triad: [261.63, 329.63, 440.0] }, // Am: A-C-E
+  { bass: 174.61, triad: [261.63, 349.23, 440.0] }, // F : F-A-C
+  { bass: 196.0, triad: [293.66, 392.0, 493.88] }, // G : G-B-D
+];
+
+/** 멜로디 — C 장5음계. 마디마다 4음, null은 쉼 */
+const MELODY: Array<Array<number | null>> = [
+  [523.25, null, 659.25, 587.33],
+  [440.0, null, 523.25, null],
+  [392.0, 440.0, 523.25, null], // F코드 위 G = add9. 5음계를 지켜 어떤 코드에서도 불협이 없다
+  [587.33, 523.25, 493.88, null],
+];
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let timer: number | null = null;
+let nextNoteTime = 0;
+let step = 0; // 8분음표 단위 (마디당 8)
+let intensity = 0; // 0~1, 콤보에서 온다
+let muted = false;
+
+function ensure(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (!ctx) {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return null;
+      ctx = new Ctor();
+      master = ctx.createGain();
+      master.gain.value = MASTER_GAIN;
+      // 리미터 — 여러 성부가 동시에 울릴 때 합이 1을 넘어 깨지는 것을 막는다
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.18;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
+    }
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+type Voice = { freq: number; at: number; dur: number; type: OscillatorType; gain: number; detune?: number };
+
+function play({ freq, at, dur, type, gain, detune = 0 }: Voice): void {
+  const c = ctx;
+  if (!c || !master || muted) return;
+  try {
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    osc.detune.value = detune;
+    // 부드러운 어택·릴리즈 — 딱딱한 클릭음은 아이 귀에 거슬린다
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(gain, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(at);
+    osc.stop(at + dur + 0.02);
+  } catch {
+    /* 음악은 가산점 — 실패해도 게임은 간다 */
+  }
+}
+
+/** 한 스텝(8분음표) 분량을 예약한다 */
+function scheduleStep(at: number): void {
+  const bar = Math.floor(step / 8) % PROGRESSION.length;
+  const inBar = step % 8;
+  const chord = PROGRESSION[bar];
+
+  // ── L0: 베이스 — 마디 1박·3박
+  if (inBar === 0 || inBar === 4) {
+    play({ freq: chord.bass, at, dur: BEAT * 0.9, type: "triangle", gain: 0.5 });
+  }
+  // ── L0: 코드 패드 — 마디 첫 박에 길게
+  if (inBar === 0) {
+    for (const f of chord.triad) {
+      play({ freq: f / 2, at, dur: BAR * 0.92, type: "sine", gain: 0.16 });
+    }
+  }
+
+  // ── L1: 아르페지오 (콤보가 붙으면 켜진다)
+  if (intensity >= 0.25) {
+    const f = chord.triad[inBar % chord.triad.length];
+    play({ freq: f, at, dur: BEAT * 0.42, type: "square", gain: 0.115 * Math.min(1, intensity * 1.6) });
+  }
+
+  // ── L2: 멜로디 벨 (콤보가 높을 때만)
+  if (intensity >= 0.6 && inBar % 2 === 0) {
+    const note = MELODY[bar][inBar / 2];
+    if (note !== null) {
+      play({ freq: note, at, dur: BEAT * 0.8, type: "triangle", gain: 0.22 });
+      play({ freq: note * 2, at, dur: BEAT * 0.5, type: "sine", gain: 0.05, detune: 4 });
+    }
+  }
+}
+
+function scheduler(): void {
+  const c = ctx;
+  if (!c) return;
+  while (nextNoteTime < c.currentTime + LOOKAHEAD_S) {
+    scheduleStep(nextNoteTime);
+    nextNoteTime += BEAT / 2; // 8분음표
+    step += 1;
+  }
+}
+
+/** 게임 진입 시 호출 — 사용자 제스처 이후여야 autoplay 정책을 통과한다 */
+export function startGameMusic(): void {
+  const c = ensure();
+  if (!c || timer !== null) return;
+  if (c.state === "suspended") void c.resume().catch(() => {});
+  step = 0;
+  intensity = 0;
+  nextNoteTime = c.currentTime + 0.08;
+  timer = window.setInterval(scheduler, TICK_MS);
+}
+
+export function stopGameMusic(): void {
+  if (timer !== null) {
+    window.clearInterval(timer);
+    timer = null;
+  }
+}
+
+/**
+ * 콤보를 음악 강도로 반영한다.
+ * 0 → 베이스만 / 0.25+ → 아르페지오 / 0.6+ → 멜로디.
+ * 즉시 끊지 않고 서서히 내려 음악이 뚝 끊기지 않게 한다.
+ */
+export function setMusicIntensity(next: number): void {
+  const clamped = Math.max(0, Math.min(1, next));
+  intensity = clamped > intensity ? clamped : intensity * 0.9 + clamped * 0.1;
+}
+
+export function setGameMusicMuted(next: boolean): void {
+  muted = next;
+  if (master) master.gain.value = next ? 0 : MASTER_GAIN;
+}
+
+/** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
+export const __music = { BPM, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN };
