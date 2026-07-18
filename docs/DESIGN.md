@@ -183,8 +183,12 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 ### 7.12 StageBackdrop **[교체]** (채팅방 테마 배경 — 게임화 2단계 피벗)
 `src/components/studio/StageBackdrop.tsx` — sprout·companion 한정 풀스크린 배경 레이어(`/assets/scenes/{theme}-{i}.webp` opacity 0.16, 장면 전환 크로스페이드 0.9s + `page-flip` SFX, 없으면 기존 그라데이션). 채팅 UI는 StudioChatLog 그대로 — 분할 무대는 2026-07-12 사용자 판정으로 기각.
 
-### 7.13 RotateHintOverlay **[추가]** (모바일 가로모드 유도 — 비차단)
-`src/components/RotateHintOverlay.tsx` — 세로 폰 진입 시 "폰을 옆으로 눕히면 더 크게 볼 수 있어요!" 반투명 레이어(`bg-foreground/60 backdrop-blur-sm`) + 폰 회전 글리프(`rotate-hint` keyframe, `motion-reduce:animate-none`). 노출 = 세로 & 폭<768 & 높이≥768(돌리면 가로폭 ≥768이 되는 기기만 — 소형 폰은 가로 미최적이라 유도 안 함). 해제 = 탭 아무 곳/"이대로 볼래요"/회전 감지 → sessionStorage `lt-rotate-hint-dismissed`, 세션 1회. 장착 = StoryStudio·PreviewStory.
+### 7.13 RotateHintOverlay **[교체 · 2026-07-18]** (동화책 전용 가로 유도 — 비차단)
+> **적용 범위 축소**: 채팅(StoryStudio)에서 제거, **동화책(PreviewStory)에만** 유지 — 채팅은 세로가 몰입감이 낫다는 사용자 결정.
+> **노출 조건 수정**: `min-height: 768px` 게이트 제거(→ `pointer: coarse`). iOS Safari는 주소창·탭바가 레이아웃 뷰포트를 깎아 iPhone 14 Pro Max 세로(실효 745px)조차 768 미만이라 **오버레이가 전혀 안 떴다**(실사용 리포트 + 745px 재현 확인).
+> **가로 읽기 계약**: 가로 폰은 **스크롤 0** — 헤더는 `short:absolute`로 띄워 높이 0, 완료 섹션 `short:hidden`, 책은 `SHORT_CHROME_PX`(190) 예산으로 역산. 회전 시 `HTMLFlipBook`은 `key`로 remount(아래 §8.3).
+
+`src/components/RotateHintOverlay.tsx` — 세로 폰 진입 시 "폰을 옆으로 눕히면 동화책이 커져요!" 반투명 레이어(`bg-foreground/60 backdrop-blur-sm`) + 폰 회전 글리프(`rotate-hint` keyframe, `motion-reduce:animate-none`). 노출 = `(orientation: portrait) and (max-width: 767px) and (pointer: coarse)`. 해제 = 탭 아무 곳/"이대로 볼래요"/회전 감지 → sessionStorage `lt-rotate-hint-dismissed`, 세션 1회. 장착 = **PreviewStory 전용**.
 
 ---
 
@@ -222,7 +226,12 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · N/2` ↔ 2/2 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 2장 · 🔒 N장 더`는 결제 전 항상.
 - **유료 후**: 같은 슬롯 `🎨 그림 완성 중 · N/20`.
 - **컨트롤**: ReadAloudPlayer(`font-display`) + PersonaPicker + 플립 내비. 모바일 하단 고정 바.
-- **가로 폰**: `computeSquareFlipDims`가 vh<520에서 1.2 스케일(`DESKTOP_BOOK_SCALE` 공유)·헤더 포함 세로 캡 적용 — 책이 뷰포트를 넘지 않음. 가로폭<768 소형 폰은 기존 모바일 스프레드 유지(유도 대상 아님). 회전 유도 §7.13.
+- **가로 폰 (읽기 모드) [확정 · 2026-07-18]**: 계약 = **스크롤 0으로 책+읽어주기가 한 화면**.
+  - 치수: `computeSquareFlipDims`(폭≥768)는 vh<520에서 `(vh − SHORT_CHROME_PX 190) / DESKTOP_BOOK_SCALE`로 역산. 폭<768 소형 폰은 `computeMobileSpreadDims`가 `short` 예산(헤더 0·하단바 84·여백 16)으로 계산 — 하단바 56 과소계상이 책 상단을 12px 잘랐던 것 수정.
+  - 크롬: 헤더 `short:absolute`(흐름 높이 0, 아이콘만 떠 있음)·제목 숨김, 완료 섹션 `short:hidden`, 컨트롤 간격 `short:mt-2/space-y-2/pt-2`.
+  - **회전 remount [필수]**: `mobileSpread` 전환은 자식 구성을 통째로 바꿔 react-pageflip의 직접 DOM 조작이 React와 충돌 → `removeChild`/`insertBefore` NotFoundError로 **뷰어가 백지**가 됐다(기존 버그, origin/main 재현). `<HTMLFlipBook key={mobileSpread ? "spread" : "double"}>`로 remount하고 `startPage`로 읽던 위치를 잇는다.
+  - 모바일 "새 이야기 만들기" CTA는 제거(세로·가로 공통) — 읽기 화면을 비운다.
+  - 실측: 932×430·844×390·667×375 모두 scrollHeight = 뷰포트, 읽어주기 노출. 회전 유도 §7.13.
 - TTS 문장 하이라이트·ProgressStars 쪽수·IllustrationPlaceholder(§7.7) 통일도 이 화면에 적용한다.
 
 ---

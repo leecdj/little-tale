@@ -46,6 +46,17 @@ test("computeSquareFlipDims: 아주 짧은 가로(640×320) — 최소 180 floor
   assert.ok(pageW * DESKTOP_BOOK_SCALE + 100 <= 340, "320 뷰포트에서 과도한 오버플로 금지");
 });
 
+test("computeMobileSpreadDims: 소형 폰 가로(667×375) — 스프레드가 화면 밖으로 안 나감", () => {
+  const { spreadW, spreadH } = computeMobileSpreadDims(667, 375);
+  assert.ok(spreadH <= 375, `spreadH ${spreadH} must fit vh 375`);
+  assert.ok(spreadW >= 180, "너무 작아지지도 않음");
+});
+
+test("computeMobileSpreadDims: 세로(390×844) 기존 동작 불변", () => {
+  const { spreadH } = computeMobileSpreadDims(390, 844);
+  assert.equal(spreadH, 844 - 56 - 108 - 40, "세로는 기존 크롬 예산 그대로");
+});
+
 test("computeSquareFlipDims: 일반 데스크탑(vh>=520)은 기존 440 floor 동작 유지", () => {
   const before = computeSquareFlipDims(1200, 900, false);
   assert.equal(before.pageW, Math.min(Math.round((Math.min(1200 * 0.95, 1200) - 8) / 2), Math.max(Math.round(900 * 0.75), 440), 480));

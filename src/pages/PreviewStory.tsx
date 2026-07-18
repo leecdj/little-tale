@@ -1169,6 +1169,9 @@ const PreviewStory = () => {
   };
 
 
+  /** 회전 remount 시 이어볼 위치 — 모드 무관 좌표인 "스토리 페이지"로 보관 (갱신은 아래 effect) */
+  const lastStoryPageRef = useRef(0);
+
   const handleFlip = useCallback((e: { data: number }) => {
     setCurrentPage(e.data);
   }, []);
@@ -1495,6 +1498,19 @@ const PreviewStory = () => {
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
   const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
 
+  // 읽던 위치를 모드 무관 좌표로 보관. deps에 mobileSpread를 넣지 않는 게 핵심 —
+  // 회전(모드 전환) 렌더에서는 갱신하지 않아야 "회전 직전" 위치가 남는다.
+  useEffect(() => {
+    lastStoryPageRef.current = readStoryPage;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage]);
+
+  // 모드가 바뀌는 순간에만 재계산 → remount 후 그 위치부터 이어 읽기
+  const remountStartPage = useMemo(
+    () => Math.max(0, storyPageToFlipIndex(lastStoryPageRef.current, mobileSpread)),
+    [mobileSpread],
+  );
+
   const imageProgress = useMemo(
     () =>
       computePreviewImageProgress({
@@ -1527,15 +1543,17 @@ const PreviewStory = () => {
   return (
     <div className="min-h-screen relative bg-background">
       <RotateHintOverlay />
-      {/* Header — simplified */}
-      <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl">
+      {/* Header — simplified.
+          가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
+          흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
+      <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 sticky top-0 z-10 short:absolute short:inset-x-0 short:bg-transparent short:backdrop-blur-none short:border-0 short:z-20 short:pointer-events-none">
+        <div className="max-w-4xl mx-auto px-4 h-14 short:h-10 flex items-center justify-between">
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-base font-bold text-foreground">{storyTitle}</h1>
+          <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
           <div className="flex items-center gap-1.5">
-            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl" onClick={() => setIsEditDialogOpen(true)}>
+            <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
           </div>
@@ -1549,7 +1567,7 @@ const PreviewStory = () => {
           className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-primary/6 to-transparent"
           aria-hidden
         />
-        <div className="relative px-[2.5vw] sm:px-4 py-3 sm:py-10">
+        <div className="relative px-[2.5vw] sm:px-4 py-3 sm:py-10 short:py-2">
           <div className="flex flex-col items-center w-full">
             <div
               className="relative mx-auto"
@@ -1593,6 +1611,12 @@ const PreviewStory = () => {
               )}
               {storyPages.length > 0 && (
                 <HTMLFlipBook
+                  /* [회전 크래시 수정 2026-07-18] 세로↔가로 회전은 mobileSpread를 뒤집어
+                     자식 구성(SpreadPage ↔ ImagePage/TextPage)을 통째로 교체한다. react-pageflip은
+                     DOM을 직접 조작해 React 재조정과 충돌 → removeChild/insertBefore NotFoundError로
+                     뷰어가 백지가 됐다(origin/main 재현 확인). key로 깨끗이 remount하고,
+                     startPage로 읽던 위치를 이어준다. */
+                  key={mobileSpread ? "spread" : "double"}
                   ref={flipBookRef}
                   width={bookWidth}
                   height={bookHeight}
@@ -1606,7 +1630,7 @@ const PreviewStory = () => {
                   onFlip={handleFlip}
                   className="rounded-xl"
                   style={{}}
-                  startPage={0}
+                  startPage={remountStartPage}
                   drawShadow={true}
                   flippingTime={780}
                   usePortrait={isMobile}
@@ -1667,26 +1691,16 @@ const PreviewStory = () => {
               </div>
             </div>
 
-            {/* 모바일: 책 바로 아래 ~1cm 간격으로 새 이야기 CTA만 */}
-            {isMobile && storyPages.length > 0 && (
-              <div className="w-full max-w-lg mx-auto mt-[1cm] flex justify-center">
-                <Button
-                  variant="ghost"
-                  onClick={() => navigate("/")}
-                  className="text-muted-foreground hover:text-foreground rounded-full h-10 px-4 text-sm"
-                >
-                  <Plus className="w-4 h-4 mr-1.5" />
-                  새 이야기 만들기
-                </Button>
-              </div>
-            )}
+            {/* 모바일 "새 이야기 만들기" CTA 제거(2026-07-18 사용자 결정) — 세로·가로 모두 불필요.
+                읽는 화면을 깨끗하게 두고, 새 이야기는 홈/책장에서 시작한다. */}
 
             {/* 삽화 완성 리본 + 읽기 컨트롤 클러스터 */}
             {storyPages.length > 0 && (
               <div
                 className={cn(
                   "w-full max-w-lg mx-auto",
-                  !isMobile && "mt-5 sm:mt-7 space-y-5 border-t border-border/20 pt-4",
+                  // 가로 폰(short)은 스크롤 0이 요구사항 — 간격을 최소로 접는다
+                  !isMobile && "mt-5 sm:mt-7 space-y-5 border-t border-border/20 pt-4 short:mt-2 short:space-y-2 short:pt-2",
                   isMobile && "fixed bottom-0 inset-x-0 z-20 px-3 pb-safe bg-card/95 backdrop-blur-xl border-t border-border/50 pt-2.5 safe-bottom space-y-2",
                 )}
               >
@@ -1887,8 +1901,10 @@ const PreviewStory = () => {
           </div>
 
           {/* Completion Section — 데스크탑/모바일 공통 (결제 완료 화면) */}
+          {/* short(가로 폰)에서는 숨김 — 읽기 화면은 스크롤 0으로 책+읽어주기만 남긴다.
+              가로 폰은 폭이 넓어 !isMobile로 잡히므로 이 가드가 없으면 완료 섹션이 끼어든다. */}
           {(hasPaidDigital || !isMobile) && (
-          <div className="mt-10 space-y-5">
+          <div className="mt-10 space-y-5 short:hidden">
             {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
                 <h3 className="font-medium text-foreground text-lg">
