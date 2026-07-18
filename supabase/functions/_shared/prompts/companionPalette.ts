@@ -1064,7 +1064,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           ],
           farewell: [
             { question: "아기 별한테 어떻게 인사할까?", options: [
-              { id: "magic.ep0.bye0.a", display: "✨ 별가루 묻은 손을 흔들자!", value: "별가루 묻은 손 흔들기" },
+              { id: "magic.ep0.bye0.a", display: "✨ 반짝이는 손을 흔들자!", value: "반짝이는 손 흔들기" },
               { id: "magic.ep0.bye0.b", display: "🌟 하늘에 대고 뽀뽀를 보내자!", value: "하늘에 대고 뽀뽀 보내기" } ] },
             { question: "요정한테 어떻게 인사할까?", options: [
               { id: "magic.ep0.bye1.a", display: "🧚 손가락 하이파이브 하자!", value: "손가락 하이파이브 하기" },
@@ -1162,7 +1162,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           ],
           farewell: [
             { question: "첫 소원을 빈 요정한테 어떻게 인사할까?", options: [
-              { id: "magic.ep1.bye0.a", display: "🌸 소원 꽃 한 송이 건네주자!", value: "소원 꽃 한 송이 건네주기" },
+              { id: "magic.ep1.bye0.a", display: "✋ 손바닥에 앉혀 인사하자!", value: "손바닥에 앉혀 인사하기" },
               { id: "magic.ep1.bye0.b", display: "🧚 손가락 걸고 약속하자!", value: "손가락 걸고 약속하기" } ] },
             { question: "눈물 그친 요정한테 어떻게 인사할까?", options: [
               { id: "magic.ep1.bye1.a", display: "🤗 폭 안아 주고 가자!", value: "폭 안아 주고 가기" },
@@ -1356,7 +1356,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { question: "젤리곰한테 어떻게 인사할까?", options: [
               { id: "magic.ep3.bye0.a", display: "🐻 말랑한 손을 꼬옥 잡자!", value: "젤리곰 손 꼬옥 잡기" },
               { id: "magic.ep3.bye0.b", display: "👋 성문 앞에서 손 흔들자!", value: "성문 앞에서 손 흔들기" } ] },
-            { question: "하늘로 돌아가는 아기 별한테 어떻게 인사할까?", options: [
+            { question: "성을 환히 밝힌 아기 별한테 어떻게 인사할까?", options: [
               { id: "magic.ep3.bye1.a", display: "🌟 별 도장을 들어 보이자!", value: "별 도장 들어 보이기" },
               { id: "magic.ep3.bye1.b", display: "👐 두 손 흔들며 인사하자!", value: "두 손 흔들며 인사하기" } ] },
           ],
