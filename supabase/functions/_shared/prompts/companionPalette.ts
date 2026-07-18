@@ -1048,6 +1048,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "아기 별이 고마워서 별가루를 솔솔 뿌렸어. 그 별빛에 요정도 까르르 웃었어!",
           "요정이 마법 가루를 선물해 줬어! 요정 웃음소리에 아기 별도 반짝~ 하늘로 슝 날아올랐어!" ],
         echoChat: ["아기 별이 고마워서 별가루를 솔솔 뿌렸어! 요정도 까르르 웃었어!", "요정이 마법 가루를 선물해 줬어! 아기 별도 반짝~ 하늘로 슝 날아올랐어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
+        closing: {
+          rest: [
+            { question: "별가루, 어떻게 해 볼까?", options: [
+              { id: "magic.ep0.rest0.a", display: "✨ 손바닥에 받아 보자!", value: "별가루 손바닥에 받기",
+                result: "손바닥에 소복소복! 손이 반짝반짝 빛났어." },
+              { id: "magic.ep0.rest0.b", display: "🌬️ 후~ 하고 불어 보자!", value: "별가루 후 불어 보기",
+                result: "후~! 별가루가 반딧불이처럼 흩어졌어." } ] },
+            { question: "마법 가루, 어떻게 해 볼까?", options: [
+              { id: "magic.ep0.rest1.a", display: "🎒 주머니에 살짝 넣어 두자!", value: "마법 가루 주머니에 넣기",
+                result: "주머니에 살짝! 주머니가 반짝반짝 빛나." },
+              { id: "magic.ep0.rest1.b", display: "🌬️ 한 줌 뿌려 보자!", value: "마법 가루 한 줌 뿌리기",
+                result: "솔솔 뿌리니 발밑에 작은 별이 피어났어!" } ] },
+          ],
+          farewell: [
+            { question: "아기 별한테 어떻게 인사할까?", options: [
+              { id: "magic.ep0.bye0.a", display: "✨ 별가루 묻은 손을 흔들자!", value: "별가루 묻은 손 흔들기" },
+              { id: "magic.ep0.bye0.b", display: "🌟 하늘에 대고 뽀뽀를 보내자!", value: "하늘에 대고 뽀뽀 보내기" } ] },
+            { question: "요정한테 어떻게 인사할까?", options: [
+              { id: "magic.ep0.bye1.a", display: "🧚 손가락 하이파이브 하자!", value: "손가락 하이파이브 하기" },
+              { id: "magic.ep0.bye1.b", display: "🤗 요정을 두 손에 모아 안자!", value: "요정을 두 손에 모아 안기" } ] },
+          ],
+        },
         farewells: [
           "아기 별이 하늘에서 깜빡깜빡 신호를 보냈어. \"마법사 탑에 놀러 와~\" 하고 손짓했어!",
           "요정이 귓속말했어. \"탑 꼭대기 소원 꽃 비밀, 알려 줄까?\" 정말 궁금해!" ],
@@ -1123,6 +1146,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "요정 웃음소리에 창턱의 소원 꽃도 기지개를 쭉 켜고 활짝 피었어! 요정이 첫 소원을 빌었어!",
           "활짝 핀 꽃이 첫 소원을 들어줬어! 달콤한 향기에 요정도 방긋~ 눈물이 쏙 들어갔어!" ],
         echoChat: ["요정 웃음소리에 소원 꽃도 활짝 피었어! 요정이 첫 소원을 빌었어!", "활짝 핀 꽃이 첫 소원을 들어줬어! 요정도 방긋~ 눈물이 쏙 들어갔어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
+        closing: {
+          rest: [
+            { question: "소원 꽃한테 어떻게 소원을 빌까?", options: [
+              { id: "magic.ep1.rest0.a", display: "🙏 두 손 모으고 빌자!", value: "두 손 모으고 소원 빌기",
+                result: "두 손을 꼭! 꽃잎이 살랑살랑 흔들렸어." },
+              { id: "magic.ep1.rest0.b", display: "🌸 꽃잎에 대고 속삭이자!", value: "꽃잎에 대고 속삭이기",
+                result: "소곤소곤! 꽃잎이 부르르 떨렸어." } ] },
+            { question: "소원 꽃, 어떻게 해 볼까?", options: [
+              { id: "magic.ep1.rest1.a", display: "🌸 꽃잎을 살살 만져 보자!", value: "꽃잎 살살 만져 보기",
+                result: "보들보들! 꽃잎이 아주 부드러워." },
+              { id: "magic.ep1.rest1.b", display: "💧 물을 한 모금 주자!", value: "소원 꽃에 물 주기",
+                result: "쪼르르! 꽃이 고개를 번쩍 들었어." } ] },
+          ],
+          farewell: [
+            { question: "첫 소원을 빈 요정한테 어떻게 인사할까?", options: [
+              { id: "magic.ep1.bye0.a", display: "🌸 소원 꽃 한 송이 건네주자!", value: "소원 꽃 한 송이 건네주기" },
+              { id: "magic.ep1.bye0.b", display: "🧚 손가락 걸고 약속하자!", value: "손가락 걸고 약속하기" } ] },
+            { question: "눈물 그친 요정한테 어떻게 인사할까?", options: [
+              { id: "magic.ep1.bye1.a", display: "🤗 폭 안아 주고 가자!", value: "폭 안아 주고 가기" },
+              { id: "magic.ep1.bye1.b", display: "👋 웃으며 손 흔들자!", value: "웃으며 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "요정이 창밖을 가리키며 말했어. \"반짝이는 연못에도 비밀이 있어~\" 정말 가 보고 싶어!",
           "꽃씨 하나가 손에 톡 떨어지며 속삭였어. \"반짝이는 연못에 심어 줘~\" 다음 모험 예고인가 봐!" ],
@@ -1196,6 +1242,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "꽃향기가 연못에 가득 퍼졌어. 그 향기에 이끼 낀 문틈이 스르르 열리며 빛이 새어 나와!",
           "문 안 선반에 소원 꽃 씨앗이 반짝 빛났어! 문지기 물방울들이 고맙다고 배웅해 줬어." ],
         echoChat: ["꽃향기가 퍼지자 이끼 낀 문틈이 스르르 열렸어!", "문 안에 소원 꽃 씨앗이 반짝 빛났어! 물방울들이 고맙다고 배웅해 줬어."],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
+        closing: {
+          rest: [
+            { question: "열린 문틈, 어떻게 해 볼까?", options: [
+              { id: "magic.ep2.rest0.a", display: "👂 문틈에 귀를 대 보자!", value: "문틈에 귀 대 보기",
+                result: "쫑긋! 안에서 졸졸 물소리가 들려." },
+              { id: "magic.ep2.rest0.b", display: "👐 활짝 밀어 열자!", value: "문을 활짝 밀어 열기",
+                result: "끼이익~ 문이 활짝! 시원한 바람이 훅 들어왔어." } ] },
+            { question: "소원 꽃 씨앗, 어떻게 해 볼까?", options: [
+              { id: "magic.ep2.rest1.a", display: "👀 가까이 들여다보자!", value: "씨앗 가까이 들여다보기",
+                result: "가까이 보니 씨앗 속에서 작은 빛이 콩닥콩닥!" },
+              { id: "magic.ep2.rest1.b", display: "🌱 연못가에 콕 심어 주자!", value: "씨앗을 연못가에 심기",
+                result: "콕! 흙을 도닥도닥 덮어 줬어." } ] },
+          ],
+          farewell: [
+            { question: "소원 꽃한테 어떻게 인사할까?", options: [
+              { id: "magic.ep2.bye0.a", display: "🌸 꽃잎을 살살 쓰다듬자!", value: "꽃잎 살살 쓰다듬기" },
+              { id: "magic.ep2.bye0.b", display: "👋 문 앞에서 손 흔들자!", value: "문 앞에서 손 흔들기" } ] },
+            { question: "물방울들한테 어떻게 인사할까?", options: [
+              { id: "magic.ep2.bye1.a", display: "💧 물을 톡톡 튀기며 인사하자!", value: "물 톡톡 튀기며 인사하기" },
+              { id: "magic.ep2.bye1.b", display: "👋 연못가에서 손 흔들자!", value: "연못가에서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "문틈의 빛이 반짝여. 저 문 너머엔 하늘 사탕성이 있을까? 정말 궁금해!",
           "무지개 미끄럼틀 끝에 달콤한 사탕성이 보여! 다음 모험 예고인가 봐, 정말 신나!" ],
@@ -1269,6 +1338,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "젤리곰이 고맙다고 목마를 태워 꼭대기까지 데려다줬어! 사탕 빛이 닿자 꺼진 아기 별도 반짝 빛났어!",
           "아기 별이 고마워서 손등에 별 도장을 콕 찍어 줬어! 그 빛이 닿자 꽁꽁 잠긴 성문도 스르르 열렸어!" ],
         echoChat: ["젤리곰이 목마를 태워 줬어! 꺼진 아기 별도 반짝 빛났어!", undefined], // B = 원문 복원(사용자 검수 2026-07-16)
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
+        closing: {
+          rest: [
+            { question: "젤리곰 목마 위에서 뭘 해 볼까?", options: [
+              { id: "magic.ep3.rest0.a", display: "🙌 두 팔을 번쩍 들자!", value: "목마 위에서 두 팔 번쩍 들기",
+                result: "번쩍! 구름이 손끝에 닿을 것 같아." },
+              { id: "magic.ep3.rest0.b", display: "👀 성 아래를 내려다보자!", value: "성 아래 내려다보기",
+                result: "우아~ 사탕 지붕들이 알록달록 반짝여!" } ] },
+            { question: "손등의 별 도장, 어떻게 해 볼까?", options: [
+              { id: "magic.ep3.rest1.a", display: "✋ 손등을 볼에 대 보자!", value: "손등을 볼에 대 보기",
+                result: "따끈따끈! 볼이 간질간질 웃음이 났어." },
+              { id: "magic.ep3.rest1.b", display: "🌟 어두운 데서 비춰 보자!", value: "어두운 데서 별 도장 비춰 보기",
+                result: "깜깜한 데서 별 도장이 더 또렷하게 반짝!" } ] },
+          ],
+          farewell: [
+            { question: "젤리곰한테 어떻게 인사할까?", options: [
+              { id: "magic.ep3.bye0.a", display: "🐻 말랑한 손을 꼬옥 잡자!", value: "젤리곰 손 꼬옥 잡기" },
+              { id: "magic.ep3.bye0.b", display: "👋 성문 앞에서 손 흔들자!", value: "성문 앞에서 손 흔들기" } ] },
+            { question: "하늘로 돌아가는 아기 별한테 어떻게 인사할까?", options: [
+              { id: "magic.ep3.bye1.a", display: "🌟 별 도장을 들어 보이자!", value: "별 도장 들어 보이기" },
+              { id: "magic.ep3.bye1.b", display: "👐 두 손 흔들며 인사하자!", value: "두 손 흔들며 인사하기" } ] },
+          ],
+        },
         farewells: [
           "아기 별이 하늘에서 깜빡깜빡 빛났어. \"마법 숲에서 또 만나~\" 하고 인사했어!",
           "아기 별이 깜빡깜빡 속삭였어. \"마법 숲 친구들에게 안부 전해 줘~\" 마음이 따뜻해졌어!" ],
