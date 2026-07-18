@@ -80,6 +80,17 @@ export const ASSETS = {
   puddle: sprite("a shallow oval puddle of water seen from a low side angle, with a bright highlight on its surface, wide and flat"),
   star: sprite("a plump five-pointed star with softly rounded corners, glowing warm yellow, the brightest and most inviting object in the scene, clearly something a child would want to collect"),
   "bg-mid": layer("gentle rolling hills with a few simple round trees, seen from far away as a background scenery band for a side-scrolling game."),
+  "bg-far": layer("a row of distant soft mountains under a wide calm sky, very pale and hazy, as the farthest background band for a side-scrolling game."),
+  cloud: sprite("a single plump fluffy cloud, soft and rounded, pale cream white"),
+  // 갈림길 메커닉 — 아이가 위/아래 중 하나를 골라 통과하는 아치문
+  gate: sprite("a friendly rounded stone archway gate that a child could run through, wide open in the middle with nothing inside the opening, decorated with a few small flowers on top"),
+  // 지면 타일 — 좌우로 반복해 깔린다
+  "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
+${CRAYON}
+${PALETTE}
+Render it in strict orthographic side elevation, flat 2D with zero perspective. Light it evenly with flat ambient light.
+The left edge and the right edge should match so the strip can repeat side by side seamlessly.
+The strip is empty ground only, filling the entire frame edge to edge.`,
 };
 
 async function generate(key) {
@@ -102,7 +113,8 @@ async function generate(key) {
   const b64 = inline?.inlineData?.data || inline?.inline_data?.data;
   if (!b64) throw new Error(`${key}: 이미지 파트 없음 — ${JSON.stringify(json).slice(0, 200)}`);
   mkdirSync(OUT_DIR, { recursive: true });
-  const path = resolve(OUT_DIR, `${key}.png`  // webp 변환은 cwebp로 후처리 (4MB → 144KB));
+  // 생성은 PNG. 커밋 전 cwebp로 변환한다 (4MB → 144KB)
+  const path = resolve(OUT_DIR, `${key}.png`);
   writeFileSync(path, Buffer.from(b64, "base64"));
   return { key, path, kb: Math.round(Buffer.from(b64, "base64").length / 1024), ms: Date.now() - t0 };
 }
