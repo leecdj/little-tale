@@ -351,7 +351,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     keyLocations: [state.background],
     keyCharacters: [
       { name: hero, role: "other", trait: sub("용감하고 호기심 많은 주인공") },
-      { name: helperLabel, role: "helper", trait: sub(helperOpt.value) },
+      // [helper 세계관 2026-07-18] humanForm은 프론트 초상 생성이 주인공 종을 실어 보내는 데 쓴다
+      //   (사람 호칭 조력자가 동물 세계에서 사람으로 그려지던 결함). 없으면 필드 자체를 안 싣는다.
+      { name: helperLabel, role: "helper", trait: sub(helperOpt.value),
+        ...(helperOpt.humanForm ? { humanForm: helperOpt.humanForm } : {}) },
       // [Track2 증분2] 캐릭터형 goal의 도움받는 인물(helpee) — 팔레트 마킹 goal만 방출(사물 goal은 없음).
       ...(goalOpt.helpee
         ? [{
