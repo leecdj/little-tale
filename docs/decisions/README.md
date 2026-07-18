@@ -29,6 +29,9 @@
 ### voice
 - [ADR-0011](0011-tts-synthesis-policy-v2-smart-hybrid.md) — 질문 TTS 합성정책 v2 (smart 문맥 하이브리드 · (prev,text,next) 튜플 캐시 계약 · 씨딩 단위=버블 통짜)
 
+### privacy
+- [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 스토리 삭제 범위·정직성 계약 (q9 전역캐시 영구 금지 · fail-closed 대상계산 · RLS 0행을 성공으로 읽지 않기 · story-tts는 server 보류)
+
 ## 대체된 결정 (superseded)
 
 - [ADR-0001](0001-companion-single-structured-call.md) — 단일 structured 콜 → ADR-0002가 대체

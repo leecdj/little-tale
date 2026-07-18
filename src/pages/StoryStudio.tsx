@@ -332,6 +332,12 @@ const StoryStudio = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
+  /**
+   * `currentStoryId`의 ref 미러.
+   * `saveProgressToDb`는 async 클로저라 state를 읽으면 낡은 값을 볼 수 있다.
+   * 로컬 기록 ↔ DB row 매핑 보정이 이 값에 의존하므로 ref로 동기 추적한다.
+   */
+  const currentStoryIdRef = useRef<string | null>(null);
   /** [장면 대본] optionId?: 선택된 카드가 팔레트 id를 가졌으면(branchHintOptions.id) 보존 — 서버 deriveGameStateV2가 소비. */
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint"; optionId?: string }>>([]);
   const [showTitleSelection, setShowTitleSelection] = useState(false);
@@ -1380,6 +1386,7 @@ const StoryStudio = () => {
       setStoryBible(resume.storyBible as unknown as BookStoryBible);
     }
     setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
+    currentStoryIdRef.current = resume.id; // 매핑 보정이 읽는 ref 동기화
     setIsLoading(false);
     // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
     void loadInProgress().then((r) => {
@@ -1807,7 +1814,9 @@ const StoryStudio = () => {
 
     try {
       const currentStoryBible = (visualAnchorBibleRef.current ?? storyBible ?? undefined) as Record<string, unknown> | undefined;
-      let savedId = currentStoryId;
+      // ref 우선 — state는 같은 틱 안의 연속 저장에서 낡을 수 있고,
+      // 그 경우 같은 이야기가 로컬에 중복 생성된다.
+      let savedId = currentStoryIdRef.current ?? currentStoryId;
       if (savedId) {
         // Update existing story
         updateSavedStory(savedId, {
@@ -1836,6 +1845,7 @@ const StoryStudio = () => {
           ...(dbStoryIdRef.current ? { dbStoryId: dbStoryIdRef.current } : {}),
         });
         setCurrentStoryId(savedId);
+        currentStoryIdRef.current = savedId; // 매핑 보정이 읽는 ref 동기화
       }
       // [자동복원] 새로고침 복원 마커 — 같은 내비게이션 엔트리에서만 유효 (storyResume.ts 판정)
       sessionStorage.setItem(
@@ -1873,6 +1883,24 @@ const StoryStudio = () => {
       }
     }
     if (dbStoryIdRef.current) {
+      // [매핑 보정] 로컬 기록 ↔ DB row 연결.
+      //
+      // 호출부는 `saveProgress(); void saveProgressToDb();` 순이라 로컬 저장은
+      // 항상 dbStoryId가 채워지기 **전에** 실행된다(이 함수가 유일한 대입처).
+      // 그래서 첫 자동저장엔 매핑이 없고, 첫 답변 직후 이탈하면 아이 이름이 든
+      // messages JSONB를 사용자가 영영 못 지운다.
+      //
+      // 순서를 뒤집지 않고 여기서 사후 보정한다 — 로컬 저장이 네트워크를
+      // 기다리게 만들면 복원력(오프라인·느린 회선)이 깨지기 때문.
+      const localId = currentStoryIdRef.current;
+      if (localId) {
+        try {
+          updateSavedStory(localId, { dbStoryId: dbStoryIdRef.current });
+        } catch (e) {
+          // 로컬 기록이 이미 지워졌을 수 있다 — DB 저장을 막지 않는다.
+          console.warn('[save] dbStoryId 매핑 보정 실패:', e);
+        }
+      }
       await dbSaveProgress(dbStoryIdRef.current, buildProgressPayload());
     }
   };

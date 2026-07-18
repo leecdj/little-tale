@@ -1,0 +1,63 @@
+---
+adr: 0012
+status: accepted
+date: 2026-07-18
+topic: privacy
+supersedes:
+superseded-by:
+---
+
+# ADR-0012: 스토리 삭제의 범위와 정직성 계약
+
+## Context
+
+`MyLibrary`의 삭제 버튼이 `deleteSavedStory`(localStorage 배열 필터)만 호출하면서 **"삭제되었습니다" 토스트를 띄우고 있었다.** DB `stories` row와 Storage 객체는 그대로 남았다. 리포 전체에서 `.delete()` 0건 · `storage.remove()` 0건 · 회원 탈퇴 0건 · 자동 만료 0건이었다(2026-07-18 전수 확인). 게다가 **'완성됨' 탭에는 삭제 수단이 아예 없어**, 결제한 책을 지울 방법이 없었다.
+
+이는 법정 문서 이전에 **사용자에게 사실과 다른 상태를 보여주는 버그**이고, 동시에 개인정보처리방침에 *"이용자는 언제든 삭제할 수 있습니다"* 를 쓸 수 있느냐의 전제였다(설계 `2026-07-18-legal-pages-and-storage-access-design.md` §6 대조표).
+
+삭제는 되돌릴 수 없고, 잘못 지우면 **다른 이용자의 자산까지 파괴**할 수 있다 — `story-tts/q9/`는 전역 텍스트해시 TTS 캐시로 전 유저가 공유하며, 한 명의 삭제가 씨딩 코퍼스 1,372건을 파괴한다.
+
+## Decision
+
+**1. 삭제 대상 계산을 I/O에서 분리하고 테스트로 잠근다.**
+`buildStoryDeletionPlan`(`src/lib/storyDeletionPlan.ts`)은 순수 함수다. 불변식:
+- 🚫 `story-tts/q9/`(및 구 `q2/`·`q3/`·`q-*`)는 **어떤 경로로도 대상에 들어가지 않는다**
+- 정보가 불완전하면 대상을 비운다(**fail-closed**) — 불완전한 프리픽스로 지우느니 안 지운다
+- id는 `^[A-Za-z0-9-]+$`만 통과(경로 조작 차단)
+
+**2. 삭제 범위 (이번 라운드)**
+
+| 대상 | 처리 | 근거 |
+|---|---|---|
+| `stories` row | 삭제 | 참조 FK 0건 → CASCADE 영향 없음. 아이 이름이 든 `messages` JSONB의 실체 |
+| `story-images/{userId}/{storyId}/` | 삭제 (클라) | 소유자 범위 SELECT·DELETE 정책 존재 |
+| `story-tts/{storyId}/` | **보류(server)** | `storage.objects` 정책 0건이라 브라우저가 list·delete 불가. 경로에 userId가 없어 소유자 범위 정책도 못 만든다 → service_role 엣지 몫 |
+| `story-tts/q9/` | 🚫 **영구 금지** | 전역 공유 자산 |
+| `character-portraits/**` | 범위 밖 | `{userId}/{characterUuid}/`라 storyId 매핑이 없어 열거 불가 |
+
+**3. 정직성 계약 — 조용한 성공 표시를 금지한다.**
+- DB 삭제는 `.select('id')`로 **반환 행을 실측**한다. Supabase는 RLS가 행을 걸러내면 `error=null` + 0행을 주므로, 에러 부재를 성공으로 읽으면 안 된다(`src/lib/auth.ts`에 이미 기록된 함정).
+- Storage 목록은 **소진할 때까지 페이지네이션**한다. 업로드 경로가 `uploadId`로 매번 새로 생겨(PR#97 캐시버스트 경위) 한 폴더가 한 페이지를 넘을 수 있다.
+- **실패하면 목록에서 제거하지 않는다** — 제거하면 사용자가 재시도할 유일한 핸들을 잃는다.
+- **UI는 실제로 지우는 것만 약속한다** — 확인 다이얼로그가 읽어주기 음성은 나중에 정리됨을 명시한다.
+
+**4. 로컬 기록 ↔ DB row 매핑(`SavedStory.dbStoryId`)은 사후 보정한다.**
+호출부가 `saveProgress(); void saveProgressToDb();` 순이고 dbStoryId를 채우는 건 후자뿐이라 첫 저장엔 매핑이 없다. **순서를 뒤집지 않고** `saveProgressToDb`가 id 확보 후 `updateSavedStory`로 보정한다 — 로컬 저장이 네트워크를 기다리면 오프라인·저속 회선에서 복원력이 깨지기 때문.
+
+## Consequences
+
+**좋음**
+- 삭제가 실제로 지운다. 처리방침의 삭제 문구를 쓸 수 있는 전제가 성립한다.
+- q9 오삭제는 3중 방어(정규식·`isSafeToDelete`·서버 정책 0건)로 차단되고 테스트로 잠겼다.
+- 실패가 사용자에게 보인다.
+
+**받아들인 비용**
+- `story-tts/{storyId}/` 음성은 **당분간 남는다.** UI가 이를 명시하므로 거짓말은 아니지만, 완전 파기는 아니다. 처리방침에도 *"일부 생성 자산은 즉시 파기되지 않을 수 있음"* 으로 기재한다.
+- `character-portraits` 고아, 그리고 DB 행 생성이 실패한 경우의 `{userId}/{portraitUuid}/` 잔여물은 어떤 삭제 루틴으로도 도달 불가 → **GC 배치가 필요**하다(별건).
+- 매핑 사후 보정의 자동 테스트가 없다 — `storyStorage.ts`가 확장자 없는 상대 import를 써서 `node --test`로 로드되지 않는다. 검증은 typecheck·reviewer·수동에 의존한다.
+
+## Alternatives considered
+
+- **버킷을 private로 전환하고 서명 URL 사용** — 근본적이지만 URL이 5개 저장소에 영속돼 있고 엣지 참조 fetch가 silent-null이라 절대룰 #8 무증상 열화 위험이 있다. 별도 설계로 분리(설계 문서 §4 B2).
+- **삭제를 전부 service_role 엣지로** — story-tts까지 한 번에 지울 수 있으나 엣지 신설·인증 설계가 필요해 이번 범위를 넘는다. `deferredToServer` 반환값이 그 소비부의 접점으로 남는다.
+- **`saveProgress`/`saveProgressToDb` 순서 뒤집기** — 매핑은 즉시 붙지만 로컬 저장이 네트워크에 묶여 복원력이 떨어진다. 기각.

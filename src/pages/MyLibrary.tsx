@@ -350,7 +350,13 @@ const MyLibrary = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl">
                           <DropdownMenuItem
-                            onClick={() => setPendingDelete({ title: book.title, dbStoryId: book.id })}
+                            onClick={() => setPendingDelete({
+                              title: book.title,
+                              dbStoryId: book.id,
+                              // 대응하는 로컬 기록도 같이 지운다 — 안 지우면
+                              // 진행중 탭에 삭제된 row를 가리키는 유령 항목이 남는다.
+                              localStoryId: stories.find((s) => s.dbStoryId === book.id)?.id,
+                            })}
                             className="text-destructive focus:text-destructive gap-2"
                           >
                             <Trash2 className="w-4 h-4" />
