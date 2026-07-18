@@ -1,0 +1,115 @@
+/**
+ * [게임 프로토타입] 게임 아트 에셋 생성 — Gemini
+ * 스펙: docs/superpowers/specs/2026-07-18-story-game-prototype.md
+ *
+ * 왜 이 스크립트인가: 게임 아트를 개발자가 SVG로 손코딩하니 "프로그래머 아트"가 나왔다.
+ * 이 프로젝트엔 이미 이미지 생성 파이프라인이 있으므로 캐릭터와 같은 화풍으로 에셋을 뽑는다.
+ *
+ * ⚠️ Gemini는 알파 채널을 못 만든다. `transparent background`를 요청하면 체크무늬를
+ *    "그림으로" 그려버린다. → 크로마키 그린(#00FF00) 배경 + 후처리 컷아웃이 정답.
+ *    근거: https://transparify.app/blog/gemini-transparent-background
+ *
+ * 화풍 = C안(손질감 크레용). 사용자 확정 2026-07-18.
+ * 근거: characterImageStyles.ts:14-17의 3번 변주(Crayon pastel)와 재질이 일치하는 유일한 방향.
+ *
+ * 사용법: node scripts/gen_game_assets.mjs [에셋키...]  (인자 없으면 검증 배치 4개)
+ */
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, "..");
+const OUT_DIR = resolve(ROOT, "public/assets/game");
+
+// .env는 gitignore 대상 — 절대 커밋 금지(절대룰 #4)
+const env = Object.fromEntries(
+  readFileSync(resolve(ROOT, ".env"), "utf8")
+    .split("\n")
+    .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
+    // 값에 감싼 따옴표가 있으면 벗긴다 — 안 벗기면 API가 400(invalid key)을 낸다
+    .map((l) => [
+      l.slice(0, l.indexOf("=")).trim(),
+      l.slice(l.indexOf("=") + 1).trim().replace(/^["']|["']$/g, ""),
+    ]),
+);
+const API_KEY = env.GEMINI_API_KEY;
+if (!API_KEY) throw new Error("GEMINI_API_KEY 없음");
+
+// 코드베이스 주석 근거: preview 모델은 503·45s 타임아웃 잦아 stable GA를 쓴다 (imageModels.ts:25-28)
+const MODEL = "gemini-2.5-flash-image";
+
+/** 스프라이트 공통 — 크로마키 컷아웃 조건. 세트 전체에 verbatim 고정한다 */
+const CHROMAKEY = `
+CRITICAL BACKGROUND REQUIREMENTS:
+1. BACKGROUND: Solid, flat, uniform chromakey green. Use EXACTLY hex color #00FF00 (RGB 0, 255, 0). The entire background must be this single pure green with NO variation, NO gradients, NO shadows, NO lighting effects.
+2. WHITE OUTLINE: The subject must have a clean white outline 3 pixels wide separating it from the green background.
+3. NO GREEN ON SUBJECT: The subject itself must not contain any green color.
+4. SHARP EDGES: crisp, well-defined edges, no soft or blurry boundaries.
+5. The subject floats free with nothing beneath it - no ground plane, no pedestal, no contact shadow.`.trim();
+
+/** C안 화풍 — 캐릭터 3번 변주(characterImageStyles.ts:14-17)와 같은 언어를 verbatim 재사용 */
+const CRAYON = `Draw it as a hand-drawn wax crayon children's book illustration with visible soft grain strokes and slightly uneven hand-made edges. Use bold simplified shapes with thick rounded outlines.`;
+
+/** 팔레트 락 — 우리 디자인 토큰(peach/mint/sky/lilac/paper/ink)에 맞춘다.
+ *  첫 생성물이 남색·갈색으로 나와 제품 톤과 어긋났다(2026-07-18 검증). 세트 전체에 verbatim 고정. */
+const PALETTE = `Use only this warm children's palette: soft coral, warm peach, buttery cream, sage mint green, gentle sky blue, and soft lilac. Colors stay light and warm, never navy, never dark brown, never neon. One dominant accent color per object.`;
+
+const ORTHO = `Render it in strict orthographic side view, flat 2D framing with zero perspective distortion, camera perfectly perpendicular to the subject. Light it evenly from all directions with completely flat ambient light; the crayon grain provides all the texture, so no rendered shading, no gradient falloff, and no cast shadow. Keep the silhouette legible when the image is reduced to 128 pixels wide.`;
+
+const sprite = (subject) =>
+  `Create a children's book style game asset of ${subject} for a side-scrolling runner game.
+${CRAYON}
+${PALETTE}
+${ORTHO}
+Square 1:1 framing with the subject filling 80 percent of the frame.
+
+${CHROMAKEY}`;
+
+const layer = (what) =>
+  `Create a wide panoramic illustration of ${what}
+${CRAYON}
+${PALETTE}
+Keep it visually quiet with only a few large simple shapes and generous empty space between them. Keep every color light and pale so that anything placed on top of this image stands out as the darkest element.
+Light everything evenly with flat ambient light.
+The left edge and the right edge should match so the image can repeat side by side seamlessly.
+The image is empty scenery only.`;
+
+export const ASSETS = {
+  rock: sprite("a single rounded boulder that a child could jump over, dark and heavy in value so it reads clearly as an obstacle, with soft sage green moss patches on top"),
+  puddle: sprite("a shallow oval puddle of water seen from a low side angle, with a bright highlight on its surface, wide and flat"),
+  star: sprite("a plump five-pointed star with softly rounded corners, glowing warm yellow, the brightest and most inviting object in the scene, clearly something a child would want to collect"),
+  "bg-mid": layer("gentle rolling hills with a few simple round trees, seen from far away as a background scenery band for a side-scrolling game."),
+};
+
+async function generate(key) {
+  const prompt = ASSETS[key];
+  if (!prompt) throw new Error(`알 수 없는 에셋: ${key}`);
+  const t0 = Date.now();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      // 이미지 출력 모드 명시 — 없으면 모델이 출력모드를 헷갈려 hang (generate-character-images/index.ts:224)
+      generationConfig: { responseModalities: ["IMAGE"] },
+    }),
+  });
+  if (!res.ok) throw new Error(`${key}: HTTP ${res.status} ${(await res.text()).slice(0, 180)}`);
+  const json = await res.json();
+  const parts = json?.candidates?.[0]?.content?.parts ?? [];
+  const inline = parts.find((p) => p?.inlineData?.data || p?.inline_data?.data);
+  const b64 = inline?.inlineData?.data || inline?.inline_data?.data;
+  if (!b64) throw new Error(`${key}: 이미지 파트 없음 — ${JSON.stringify(json).slice(0, 200)}`);
+  mkdirSync(OUT_DIR, { recursive: true });
+  const path = resolve(OUT_DIR, `${key}.png`  // webp 변환은 cwebp로 후처리 (4MB → 144KB));
+  writeFileSync(path, Buffer.from(b64, "base64"));
+  return { key, path, kb: Math.round(Buffer.from(b64, "base64").length / 1024), ms: Date.now() - t0 };
+}
+
+const keys = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(ASSETS);
+const results = await Promise.allSettled(keys.map(generate));
+for (const r of results) {
+  if (r.status === "fulfilled") console.log(`✅ ${r.value.key}  ${r.value.kb}KB  ${r.value.ms}ms`);
+  else console.log(`❌ ${r.reason.message}`);
+}
