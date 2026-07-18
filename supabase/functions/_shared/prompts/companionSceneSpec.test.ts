@@ -257,3 +257,51 @@ test("isValidSceneSpec: 스펙에 없는 여분 필드는 허용(관대) — 타
     true,
   );
 });
+
+// ── 파일럿 육안 게이트(2026-07-18 friendship s0 40장)에서 확인된 결함의 회귀 가드 ──
+
+test("sceneSafe: 의성어 제거 — 무생물 소리가 그림 속 글자로 새는 경로 차단", () => {
+  // 실측 유출 3건이 전부 이 문장형에서 나왔다(A권 p3/p4 · B권 p18).
+  assert.equal(
+    sceneSafe("저만치 그네는 텅 빈 채 끼익끼익 흔들려."),
+    "저만치 그네는 텅 빈 채 흔들려.",
+  );
+  assert.equal(sceneSafe("강아지가 멍멍! 달려왔어."), "강아지가 달려왔어.");
+  // 의태어(시각 정보)는 유지 — 지우면 그림이 빈약해진다.
+  assert.equal(
+    sceneSafe("별이가 폴짝폴짝 뛰고 눈이 반짝반짝 빛나."),
+    "별이가 폴짝폴짝 뛰고 눈이 반짝반짝 빛나.",
+  );
+  // 정상 어휘가 반복형이라는 이유로 잘려나가지 않는다.
+  assert.equal(sceneSafe("씩씩하게 천천히 걸었다."), "씩씩하게 천천히 걸었다.");
+});
+
+test("buildSceneSpecForPage: 주체 잠금 — 첫 위기(p11)는 helpee에게 사건이 걸린다", () => {
+  const opts = {
+    beat: "정글짐 중간에서 친구 발이 미끄러졌어!",
+    emotion: "surprised",
+    background: "놀이터",
+    heroName: "별이",
+    helperName: "강아지",
+    helpeeName: "새 친구",
+  };
+  const p11 = buildSceneSpecForPage(11, opts);
+  const helpee = p11.cast.find((c) => c.ref === "helpee");
+  const hero = p11.cast.find((c) => c.ref === "hero");
+  assert.ok(helpee?.action, "p11 helpee에 주체 잠금이 실려야 한다");
+  assert.equal(hero?.action, undefined, "주인공에는 잠금을 달지 않는다(사건 주체가 아님)");
+
+  // 다른 페이지는 잠금 없음 — 프롬프트 무변경(회귀 0)
+  const p13 = buildSceneSpecForPage(13, opts);
+  assert.ok(p13.cast.every((c) => c.action === undefined), "잠금 대상 아닌 페이지는 action 없음");
+});
+
+test("buildSceneSpecForPage: 주체 잠금은 그 멤버가 실제 cast에 있을 때만 단다", () => {
+  // helpee 없는 책(helpeeName 미지정)이면 p11에도 잠금이 생기지 않아야 한다.
+  const spec = buildSceneSpecForPage(11, {
+    beat: "위기가 닥쳤다.", emotion: "surprised", background: "놀이터",
+    heroName: "별이", helperName: "강아지",
+  });
+  assert.ok(spec.cast.every((c) => c.action === undefined));
+  assert.ok(isValidSceneSpec(spec));
+});
