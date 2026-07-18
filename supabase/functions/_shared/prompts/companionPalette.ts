@@ -180,6 +180,9 @@ export type ExplorePair = { a: ExploreNoun; b: ExploreNoun };
  * 하나의 상황(situation)을 돕는 두 방식 — A/B 인덱스는 그 시드의 goal쌍 [goals[s], goals[s+1]] 순서. */
 /** bookFrag = 책 본문에 삽입되는 존댓말 짧은 행동절 (AuthoredOption.bookFrag와 동일 계약). */
 export type SeedApproach = { id: string; display: string; value: string; result: string; bookFrag?: string };
+/** Q10 작별 카드 — SeedApproach와 같되 result가 옵셔널(마지막 턴이라 결과 버블이 없다). */
+export type FarewellOption = Omit<SeedApproach, "result"> & { result?: string };
+
 export type SeedEpisode = {
   sense: string;                       // Q2 버블2: 낌새 (정체 공개 전)
   senseQuestion: string;               // Q2 질문 (접근 방식)
@@ -216,6 +219,23 @@ export type SeedEpisode = {
   /** [연결어 최우선] 위기 도입 버블 — [분기][위기1|2]. 원인 포함 필수 ("풍선을 달다가 그만, 팔꿈치가 탁!"). 없으면 세트 intro. */
   crisisIntros?: [[string, string], [string, string]];
   echoes: [string, string];            // Q9 버블2 (v2: 보상 + 반대목표 회수 — 안 고른 목표를 되갚음)
+  /** [에필로그 소유 2026-07-18] Q9 여운·Q10 작별 질문·카드 — 이야기 소유. 없으면 frames 프레임 폴백(현행 유지).
+   *  배경: echoes 버블이 매 경로 보상 사물(도토리 왕관·꽃반지·무지개 구슬…)을 등장시키는데 프레임 질문
+   *  ("어떻게 쉬어 갈까?")이 그걸 안 받아 전부 죽은 명사가 됐다(보이스바이블 J2 위반) + 전 시드 동일 문구.
+   *  계약: Q9 질문·카드 = 그 턴 버블의 보상 사물을 받는다(새 사물 0 — J3). Q10 = 그 엔티티와 작별(J2).
+   *  ⚠️ Q10 카드는 Q9에서 무엇을 골랐든 성립해야 한다(카드쌍은 분기당 1쌍뿐 — 선택 종속 문구 금지).
+   *  ⚠️ Q10 options의 result는 챗·북 어디에도 안 쓰인다(마지막 턴 뒤엔 고정 마무리 버블) — 저작 불필요. */
+  closing?: {
+    rest: [
+      { question: string; options: [SeedApproach, SeedApproach] },
+      { question: string; options: [SeedApproach, SeedApproach] },
+    ];
+    /** Q10 카드 — result는 마지막 턴이라 소비처가 없어 옵셔널(저작 불필요). */
+    farewell: [
+      { question: string; options: [FarewellOption, FarewellOption] },
+      { question: string; options: [FarewellOption, FarewellOption] },
+    ];
+  };
   // ── [간결 계약 2026-07-15 · ADR-0010] 챗 전용 오버라이드 — 북(companionBook)은 원문 필드를 계속 사용(북 불변). ──
   //    용도: 핵심 사건만 남긴 초간결 챗 재저작(원문 어휘 재사용, 새 이미지 금지 — 버블 다이어트).
   //    분기형은 [A, B] 중 정의된 쪽만 오버라이드(undefined = 원문 사용). ⚠️ 워크북/codegen 반영 필요.
@@ -374,6 +394,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! \"우리 집 찾았어!\" 손을 흔들었어.",
           "토끼 엄마가 꽃반지를 선물해 줬어! 아까 그 반짝임은 아침 이슬 맺힌 거미줄이었어. 보석처럼 반짝여!" ],
         echoChat: ["상자에서 도토리 왕관이 나왔어! 토끼도 \"우리 집 찾았어!\"라며 폴짝!", "토끼 엄마가 꽃반지를 선물해 줬어! 아까 그 반짝임은 이슬 거미줄이었대!"],
+        // [에필로그 소유] Q9 = echo 보상(왕관·꽃반지)을 질문이 받는다 · Q10 = 토끼와 작별. 동료는 아이 선택이라 카드에 명시 금지.
+        closing: {
+          rest: [
+            { question: "도토리 왕관, 누구한테 씌워 줄까?", options: [
+              { id: "adventure.ep0.rest0.a", display: "🐰 토끼한테 씌워 주자!", value: "토끼한테 왕관 씌워 주기",
+                result: "토끼 머리에 살짝! 폴짝폴짝 뛰면서 자랑했어." },
+              { id: "adventure.ep0.rest0.b", display: "👑 우리도 한 번 써 보자!", value: "우리도 왕관 써 보기",
+                result: "우리도 머리에 얹어 봤어! 웃음이 빵 터졌어!" } ] },
+            { question: "꽃반지, 어떻게 해 볼까?", options: [
+              { id: "adventure.ep0.rest1.a", display: "💍 손가락에 쏙 껴 보자!", value: "꽃반지 손가락에 껴 보기",
+                result: "손가락에 쏙! 꽃잎이 살랑살랑 흔들렸어." },
+              { id: "adventure.ep0.rest1.b", display: "🌸 향기를 킁킁 맡아 보자!", value: "꽃반지 향기 맡아 보기",
+                result: "킁킁! 달콤한 꽃 향기가 코끝에 가득 찼어." } ] },
+          ],
+          farewell: [
+            { question: "토끼가 집에 들어가기 전에, 어떻게 인사할까?", options: [
+              { id: "adventure.ep0.bye0.a", display: "🐰 코를 콩! 맞대자!", value: "코를 콩 맞대고 인사하기" },
+              { id: "adventure.ep0.bye0.b", display: "👋 손 흔들며 잘 가라고 하자!", value: "손 흔들며 잘 가라고 인사하기" } ] },
+            { question: "토끼 가족한테 어떻게 인사하고 갈까?", options: [
+              { id: "adventure.ep0.bye1.a", display: "💍 꽃반지 흔들며 인사하자!", value: "꽃반지 흔들며 인사하기" },
+              { id: "adventure.ep0.bye1.b", display: "🤗 다 같이 꼬옥 안아 주자!", value: "다 같이 꼬옥 안아 주기" } ] },
+          ],
+        },
         farewells: [
           "어? 왕관 안쪽에 글씨가 보여! '다음 보물은 시냇가에…' 가슴이 두근두근 뛰어!",
           "토끼가 귓속말했어. \"시냇가 무지개 폭포에 비밀이 숨어 있어…\" 가슴이 두근두근 뛰어!" ],
@@ -448,7 +491,30 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "해님이 쨍 비쳤어! 폭포에 무지개가 떴어. 물보라 사이로 무언가 반짝, 저게 무지개 구슬인가 봐!",
           "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어! 토끼도 바로 옆 자기 집으로 쏙 들어갔어!" ],
-        echoChat: ["폭포에 무지개가 떴어! 물보라 사이 반짝… 무지개 구슬인가 봐!", "구슬을 비추니 사방에 무지개가 쫙! 토끼도 자기 집을 찾았어!"],
+        echoChat: ["폭포에 무지개가 떴어! 물방울 사이로 반짝… 무지개 구슬인가 봐!", "구슬을 비추니 사방에 무지개가 쫙! 토끼도 자기 집을 찾았어!"],
+        // [에필로그 소유] Q9 = 무지개·구슬을 받는다 · Q10 = 토끼(가족)와 작별.
+        closing: {
+          rest: [
+            { question: "폭포 앞에서 뭘 해 볼까?", options: [
+              { id: "adventure.ep1.rest0.a", display: "🌈 손가락으로 무지개를 따라 그리자!", value: "손가락으로 무지개 따라 그리기",
+                result: "손가락으로 쭉! 무지개 모양을 그대로 따라 그렸어." },
+              { id: "adventure.ep1.rest0.b", display: "💦 폭포 물에 손을 담그자!", value: "폭포 물에 손 담가 보기",
+                result: "손끝이 시원해! 물방울이 반짝반짝 튀었어." } ] },
+            { question: "무지개 구슬, 어떻게 해 볼까?", options: [
+              { id: "adventure.ep1.rest1.a", display: "👀 구슬 안을 들여다보자!", value: "구슬 안 들여다보기",
+                result: "안을 들여다보니 작은 무지개가 빙글빙글 돌아!" },
+              { id: "adventure.ep1.rest1.b", display: "🐰 토끼한테도 비춰 주자!", value: "토끼한테 구슬 비춰 주기",
+                result: "토끼 털이 무지개색으로 반짝! 폴짝폴짝 뛰며 좋아했어." } ] },
+          ],
+          farewell: [
+            { question: "토끼 가족이 배웅 나왔어. 어떻게 인사할까?", options: [
+              { id: "adventure.ep1.bye0.a", display: "🌈 무지개 보며 손 흔들자!", value: "무지개 보며 손 흔들기" },
+              { id: "adventure.ep1.bye0.b", display: "🤗 하나씩 꼬옥 안아 주자!", value: "하나씩 꼬옥 안아 주기" } ] },
+            { question: "토끼도 이제 집으로 갈 시간이야. 어떻게 인사할까?", options: [
+              { id: "adventure.ep1.bye1.a", display: "🌈 무지개 한 번 더 만들자!", value: "무지개 한 번 더 만들어 주기" },
+              { id: "adventure.ep1.bye1.b", display: "👋 물가에서 손 흔들자!", value: "물가에서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "토끼가 나뭇잎 배를 선물해 줬어! \"초록 언덕 개울까지 갈 수 있어~\" 하고 웃었어.",
           "어? 구슬 속에 초록 언덕이 비쳐! 다음 모험 장소인가 봐, 가슴이 두근두근 뛰어!" ],
@@ -522,6 +588,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "열쇠가 햇빛에 반짝반짝 빛나! 내려오는 길, 토끼 연도 나뭇가지에서 찾아 돌려주니 폴짝폴짝 좋아해!",
           "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 하고 건네줬어." ],
         echoChat: ["황금 열쇠가 반짝반짝! 토끼 연도 찾아 주니 폴짝폴짝 좋아해!", "연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 건네줬어."],
+        // [에필로그 소유] Q9 = 황금 열쇠·지도 조각을 받는다 · Q10 = 토끼와 작별(연 = 이 시드 소재).
+        closing: {
+          rest: [
+            { question: "황금 열쇠, 어떻게 해 볼까?", options: [
+              { id: "adventure.ep2.rest0.a", display: "🔑 두 손으로 꼭 쥐어 보자!", value: "열쇠를 두 손으로 쥐어 보기",
+                result: "두 손에 꼭! 놓칠까 봐 손에 힘이 들어갔어." },
+              { id: "adventure.ep2.rest0.b", display: "☀️ 햇빛에 비춰 보자!", value: "열쇠를 햇빛에 비춰 보기",
+                result: "햇빛에 비추니 열쇠가 눈이 부시게 반짝!" } ] },
+            { question: "지도 조각, 어떻게 해 볼까?", options: [
+              { id: "adventure.ep2.rest1.a", display: "🗺️ 무슨 그림인지 펼쳐 보자!", value: "지도 조각 펼쳐 보기",
+                result: "펼쳐 보니 꼬불꼬불 길이 그려져 있어! 보물 지도인가 봐." },
+              { id: "adventure.ep2.rest1.b", display: "🎒 주머니에 쏙 넣어 두자!", value: "지도 조각 주머니에 넣기",
+                result: "주머니에 쏙! 다음에 꺼내 볼 생각에 두근두근해." } ] },
+          ],
+          farewell: [
+            { question: "토끼랑 헤어질 시간이야. 어떻게 인사할까?", options: [
+              { id: "adventure.ep2.bye0.a", display: "👋 언덕 아래까지 바래다주자!", value: "언덕 아래까지 바래다주기" },
+              { id: "adventure.ep2.bye0.b", display: "🐰 앞발을 잡고 흔들자!", value: "앞발 잡고 흔들기" } ] },
+            { question: "연을 안은 토끼한테 어떻게 인사할까?", options: [
+              { id: "adventure.ep2.bye1.a", display: "🪁 연 날리는 걸 보고 가자!", value: "연 날리는 걸 보고 가기" },
+              { id: "adventure.ep2.bye1.b", display: "👋 언덕 위에서 손 흔들자!", value: "언덕 위에서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "이 열쇠는 어디 문을 열까? 지도 뒷면에 동굴 그림이 있어! 가슴이 두근두근 뛰어!",
           "지도 조각 뒷면에 동굴 그림이 있어! 다음 모험 예고인가 봐, 가슴이 두근두근 뛰어!" ],
@@ -595,6 +684,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "수정 하나가 톡, 선물처럼 떨어졌어! 저기 바닥엔 토끼 반짝돌도 반짝반짝 빛나! 토끼가 폴짝폴짝 뛰어!",
           "토끼가 반짝돌 조각을 나눠 주며 \"우정의 빛이야!\" 하고 웃었어. 그 빛에 저 안쪽 수정 방도 반짝반짝 빛나!" ],
         echoChat: ["수정 하나가 톡 떨어졌어! 토끼 반짝돌도 찾았어!", "토끼가 고맙다며 반짝돌 조각을 하나 나눠 줬어!"],
+        // [에필로그 소유] Q9 = 수정·반짝돌 조각을 받는다 · Q10 = 토끼와 작별(깜깜 동굴 = 빛으로 인사).
+        closing: {
+          rest: [
+            { question: "떨어진 수정, 어떻게 해 볼까?", options: [
+              { id: "adventure.ep3.rest0.a", display: "💎 손바닥에 올려 보자!", value: "수정을 손바닥에 올려 보기",
+                result: "손바닥 위에서 반짝! 안에 작은 별이 든 것 같아." },
+              { id: "adventure.ep3.rest0.b", display: "🌑 어두운 쪽을 비춰 보자!", value: "수정으로 어두운 쪽 비춰 보기",
+                result: "어두운 구석까지 환하게 밝아졌어!" } ] },
+            { question: "반짝돌 조각, 어떻게 해 볼까?", options: [
+              { id: "adventure.ep3.rest1.a", display: "✨ 주머니에 살짝 넣어 두자!", value: "반짝돌 주머니에 넣기",
+                result: "주머니에서 반짝반짝! 별주머니가 됐어." },
+              { id: "adventure.ep3.rest1.b", display: "🌟 머리 위로 높이 들자!", value: "반짝돌 높이 들어 보기",
+                result: "높이 드니까 천장 별빛이랑 같이 반짝였어!" } ] },
+          ],
+          farewell: [
+            { question: "동굴을 나가기 전에, 어떻게 인사할까?", options: [
+              { id: "adventure.ep3.bye0.a", display: "💎 수정으로 길을 비춰 주자!", value: "수정으로 길 비춰 주기" },
+              { id: "adventure.ep3.bye0.b", display: "🤗 꼬옥 안고 인사하자!", value: "꼬옥 안고 인사하기" } ] },
+            { question: "반짝반짝 밝아진 동굴에서 어떻게 인사할까?", options: [
+              { id: "adventure.ep3.bye1.a", display: "✨ 반짝돌 흔들며 인사하자!", value: "반짝돌 흔들며 인사하기" },
+              { id: "adventure.ep3.bye1.b", display: "👋 동굴 앞까지 배웅하자!", value: "동굴 앞까지 배웅하기" } ] },
+          ],
+        },
         farewells: [
           "수정을 비추니 무지개 글씨가 떠올라! '다음 열쇠는 숲속에…' 가슴이 두근두근 뛰어!",
           "반짝돌 조각이 콩닥콩닥 빛나! \"숲속 산책길도 환히 비춰 줄게~\" 토끼가 속삭였어." ],
@@ -4365,7 +4477,7 @@ export function goalIntroBubble(theme: string, seed: number): string {
 }
 
 /** id → 저작 옵션 역조회 — 기존(goal/helper/cs) + 신규 풀(play류·explore) 전부. id 파싱형. */
-export function optionById(id: string): AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | undefined {
+export function optionById(id: string): AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | FarewellOption | undefined {
   const pool = /^([a-z]+)\.(play|advance|celebrate|rest|farewell)\.(\d)$/.exec(id);
   if (pool) {
     const [, theme, kind, i] = pool;
@@ -4383,6 +4495,14 @@ export function optionById(id: string): AuthoredOption | AuthoredSolution | Expl
   if (obstacle) {
     const [, theme, sd, which] = obstacle;
     return episodeFor(theme, Number(sd))?.obstaclePlay?.options[which === "a" ? 0 : 1];
+  }
+  // [에필로그 소유 2026-07-18] Q9 여운·Q10 작별 옵션 — theme.ep{seed}.{rest|bye}{branch}.{a|b}
+  const closing = /^([a-z]+)\.ep(\d)\.(rest|bye)([01])\.([ab])$/.exec(id);
+  if (closing) {
+    const [, theme, sd, slot, branch, which] = closing;
+    const c = episodeFor(theme, Number(sd))?.closing;
+    const turn = slot === "rest" ? c?.rest[Number(branch) as 0 | 1] : c?.farewell[Number(branch) as 0 | 1];
+    return turn?.options[which === "a" ? 0 : 1];
   }
   const explore = /^([a-z]+)\.explore\.(\d)\.([ab])$/.exec(id);
   if (explore) {
