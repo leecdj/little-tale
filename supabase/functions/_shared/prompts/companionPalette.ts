@@ -3015,12 +3015,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "보들보들! 내가 만든 게 진짜 맞구나." } ] },
           ],
           farewell: [
-            { question: "오늘 도전은 여기까지야. 어떻게 마무리할까?", options: [
-              { id: "growth.ep0.bye0.a", display: "🙌 스스로 하이파이브 하자!", value: "스스로 하이파이브 하기" },
-              { id: "growth.ep0.bye0.b", display: "📚 내일 또 오자고 다짐하자!", value: "내일 또 오자고 다짐하기" } ] },
-            { question: "책을 두고 가야 해. 어떻게 마무리할까?", options: [
-              { id: "growth.ep0.bye1.a", display: "📖 책등을 톡톡 두드리자!", value: "책등 톡톡 두드리기" },
-              { id: "growth.ep0.bye1.b", display: "🙌 두 팔 번쩍 만세 하자!", value: "두 팔 번쩍 만세 하기" } ] },
+            { question: "읽은 책, 어떻게 두고 갈까?", options: [
+              { id: "growth.ep0.bye0.a", display: "📚 다음 친구가 읽게 제자리에 꽂자!", value: "다음 친구가 읽게 제자리에 꽂기" },
+              { id: "growth.ep0.bye0.b", display: "📖 표지가 보이게 세워 두자!", value: "표지가 보이게 세워 두기" } ] },
+            { question: "내가 만든 책, 어떻게 두고 갈까?", options: [
+              { id: "growth.ep0.bye1.a", display: "📖 다음 친구가 읽게 펼쳐 두자!", value: "다음 친구가 읽게 펼쳐 두기" },
+              { id: "growth.ep0.bye1.b", display: "🖐️ 책한테 손 흔들고 가자!", value: "책한테 손 흔들고 가기" } ] },
           ],
         },
         farewells: [
@@ -3135,12 +3135,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "꾸벅! 관객들이 브라보 하고 외쳤어." } ] },
           ],
           farewell: [
-            { question: "무대에서 내려가기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep1.bye0.a", display: "👋 관객들한테 손 흔들자!", value: "관객들한테 손 흔들기" },
-              { id: "growth.ep1.bye0.b", display: "🙌 두 손 번쩍 들고 인사하자!", value: "두 손 번쩍 들고 인사하기" } ] },
-            { question: "무대 조명이 꺼지기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep1.bye1.a", display: "👋 무대 가운데서 손 흔들자!", value: "무대 가운데서 손 흔들기" },
-              { id: "growth.ep1.bye1.b", display: "🤗 스스로 잘했다고 안아 주자!", value: "스스로 잘했다고 안아 주기" } ] },
+            { question: "무대를 다음 사람한테 어떻게 넘겨줄까?", options: [
+              { id: "growth.ep1.bye0.a", display: "🎭 가운데 자리를 비워 주자!", value: "무대 가운데 자리 비워 주기" },
+              { id: "growth.ep1.bye0.b", display: "👋 관객들한테 손 흔들고 내려가자!", value: "관객들한테 손 흔들고 내려가기" } ] },
+            { question: "조명이 꺼지기 전에, 뭘 하고 갈까?", options: [
+              { id: "growth.ep1.bye1.a", display: "✨ 조명을 한 번 올려다보자!", value: "조명 한 번 올려다보기" },
+              { id: "growth.ep1.bye1.b", display: "🙇 무대에 꾸벅 인사하고 내려가자!", value: "무대에 꾸벅 인사하고 내려가기" } ] },
           ],
         },
         "farewells": [
@@ -3270,12 +3270,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "나란히 보니 교실이 미술관 같아!" } ] },
           ],
           farewell: [
-            { question: "인형을 두고 가야 해. 어떻게 마무리할까?", options: [
-              { id: "growth.ep2.bye0.a", display: "🖐️ 인형한테 손 흔들자!", value: "인형한테 손 흔들기" },
-              { id: "growth.ep2.bye0.b", display: "🙌 스스로 잘했다고 하이파이브 하자!", value: "스스로 잘했다고 하이파이브 하기" } ] },
-            { question: "교실을 나가기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep2.bye1.a", display: "👋 내 그림한테 손 흔들자!", value: "내 그림한테 손 흔들기" },
-              { id: "growth.ep2.bye1.b", display: "😊 잘했다고 스스로 칭찬하자!", value: "잘했다고 스스로 칭찬하기" } ] },
+            { question: "다음에 올 친구를 위해 뭘 해 둘까?", options: [
+              { id: "growth.ep2.bye0.a", display: "🧸 선반 옆자리를 비워 두자!", value: "선반 옆자리 비워 두기" },
+              { id: "growth.ep2.bye0.b", display: "🖐️ 인형한테 손 흔들고 가자!", value: "인형한테 손 흔들고 가기" } ] },
+            { question: "벽에 걸린 내 그림, 어떻게 두고 갈까?", options: [
+              { id: "growth.ep2.bye1.a", display: "🖼️ 삐뚤어진 데를 똑바로 맞추자!", value: "그림 똑바로 맞추기" },
+              { id: "growth.ep2.bye1.b", display: "👀 마지막으로 한 번 더 보고 가자!", value: "마지막으로 한 번 더 보고 가기" } ] },
           ],
         },
         "farewells": [
@@ -3405,12 +3405,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "해냈다~! 메아리도 같이 기뻐했어." } ] },
           ],
           farewell: [
-            { question: "자전거를 세워 두고 가야 해. 어떻게 마무리할까?", options: [
-              { id: "growth.ep3.bye0.a", display: "🚲 손잡이를 톡톡 두드리자!", value: "손잡이 톡톡 두드리기" },
-              { id: "growth.ep3.bye0.b", display: "🙌 혼자 해냈다고 만세 하자!", value: "혼자 해냈다고 만세 하기" } ] },
-            { question: "언덕을 내려가기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep3.bye1.a", display: "👋 동네를 향해 손 흔들자!", value: "동네를 향해 손 흔들기" },
-              { id: "growth.ep3.bye1.b", display: "🌄 꼭대기 풍경을 한 번 더 보자!", value: "꼭대기 풍경 한 번 더 보기" } ] },
+            { question: "탄 자전거, 어떻게 두고 갈까?", options: [
+              { id: "growth.ep3.bye0.a", display: "🚲 다음 친구가 타게 세워 두자!", value: "다음 친구가 타게 세워 두기" },
+              { id: "growth.ep3.bye0.b", display: "✋ 손잡이를 톡톡 두드리고 가자!", value: "손잡이 톡톡 두드리고 가기" } ] },
+            { question: "내려가기 전에, 마지막으로 뭘 할까?", options: [
+              { id: "growth.ep3.bye1.a", display: "📣 다음에 또 오겠다고 외치자!", value: "다음에 또 오겠다고 외치기" },
+              { id: "growth.ep3.bye1.b", display: "🌄 꼭대기 풍경을 눈에 담고 가자!", value: "꼭대기 풍경 눈에 담고 가기" } ] },
           ],
         },
         "farewells": [
