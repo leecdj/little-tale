@@ -228,12 +228,13 @@ export function buildSceneBlock(
   const crowdLine =
     spec.crowd === "distant-few"
       ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
-      : `BACKGROUND CROWD: NONE — ABSOLUTELY NO other characters anywhere in the frame.
-The setting is EMPTY except for the cast listed above. This emptiness is INTENTIONAL and required
-by the story — do NOT populate it to make the place look busy or lively.
-This includes: no background children, no other animals, no bystanders, no silhouettes,
-no blurred figures, no distant shapes, no faces in windows, no figures on play equipment.
-If the location would normally be crowded, draw it deserted anyway.`;
+      : `BACKGROUND CROWD: NONE — beyond the SCENE CAST listed above, NO additional characters anywhere.
+"Additional" means anyone NOT on that numbered list. Every character ON the list must still be drawn.
+The setting is otherwise EMPTY. This emptiness is INTENTIONAL and required by the story —
+do NOT populate it to make the place look busy or lively.
+This excludes: background children, other animals, bystanders, silhouettes, blurred figures,
+distant shapes, faces in windows, figures on play equipment.
+If the location would normally be crowded, draw it deserted apart from the listed cast.`;
   // 주체 잠금 안내 — cast에 action이 실린 페이지에서만 방출(없으면 프롬프트 무변경 = 회귀 0).
   const subjectLock = spec.cast.some((c) => c.action)
     ? `\nSUBJECT LOCK: perform the action assignments exactly as written on the cast lines above.
@@ -245,6 +246,7 @@ SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "
 ================================
 This scene contains EXACTLY the characters listed below and NO ONE else.
 Do NOT invent or add any other character, animal, or person.
+Equally: do NOT omit anyone on this list — every numbered character MUST be visible in the frame.
 ${lines.join("\n")}${subjectLock}
 ${crowdLine}
 

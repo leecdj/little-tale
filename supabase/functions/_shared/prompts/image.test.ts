@@ -313,6 +313,10 @@ test("buildSceneBlock: crowd=none은 배경 인물 유형을 열거해 금지한
     { name: "별이", description: "a bunny" } as never, 5, "", undefined, minimalBible,
     { attachedReferencePortrait: true, sceneSpec: spec as never },
   );
-  assert.match(p, /no background children/, "배경 아이 금지 명시");
-  assert.match(p, /draw it deserted anyway/, "붐비는 장소라도 비워 그리라는 지시");
+  assert.match(p, /background children/, "배경 아이 금지 명시");
+  assert.match(p, /deserted apart from the listed cast/, "붐비는 장소라도 캐스트만 남기고 비우라는 지시");
+  // [2026-07-18 재렌더] crowd 강화 후 cast 부재 2/40 발생 → 배제 범위를 캐스트 밖으로 한정하고
+  //   "빠뜨리지도 말라"는 양성 지시를 함께 건다(금지만 강하면 모델이 캐스트까지 지운다).
+  assert.match(p, /Every character ON the list must still be drawn/, "캐스트 보존 명시");
+  assert.match(p, /do NOT omit anyone on this list/, "누락 금지 양성 지시");
 });
