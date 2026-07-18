@@ -24,7 +24,7 @@ const OUTRO = "휘유— 마지막 바위까지 폴짝! 폭포 뒤에 반짝이�
  * 챗에서 보던 그 아이가 그대로 달린다 — 새 에셋 0.
  * 실제 배선 시에는 아이가 만든 캐릭터(`character.imageUrl`)로 대체된다.
  */
-const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.0.webp";
+const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
 const GameDemo = () => {
   return (

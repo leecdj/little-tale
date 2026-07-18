@@ -30,9 +30,9 @@ const VIEW_AHEAD = 22;
 /** 주인공이 서 있는 가로 위치(%) */
 const PLAYER_X = 24;
 /** 지면 높이(화면%) */
-const GROUND_H = 26;
+const GROUND_H = 31;
 /** 스프라이트 높이(화면%) */
-const SPRITE_H = 17;
+const SPRITE_H = 21;
 const TRAIL_LEN = 4;
 
 type RunnerGameProps = {
@@ -338,14 +338,14 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
       }}
     >
       <div className="absolute inset-0" style={{ transform: `translate3d(${shakeX}px, ${shakeY}px, 0) rotate(${shakeRot}deg)` }}>
-        <ParallaxBand shift={(progress * 0.45) % 50} className="top-[7%] h-[17%]"><Clouds /></ParallaxBand>
-        <ParallaxBand shift={(progress * 0.9) % 50} className="bottom-[25%] h-[34%]"><FarMountains /></ParallaxBand>
-        <ParallaxBand shift={(progress * 2.2) % 50} className="bottom-[25%] h-[23%]"><MidHills /></ParallaxBand>
+        <ParallaxBand shift={(progress * 0.45) % 50} className="top-[9%] h-[15%]"><Clouds /></ParallaxBand>
+        <ParallaxBand shift={(progress * 0.9) % 50} className="bottom-[31%] h-[28%]"><FarMountains /></ParallaxBand>
+        <ParallaxBand shift={(progress * 2.2) % 50} className="bottom-[31%] h-[18%]"><MidHills /></ParallaxBand>
 
         {/* 지면 */}
         <div className="absolute inset-x-0 bottom-0 z-[5] bg-[hsl(var(--mint))]" style={{ height: `${GROUND_H}%` }} />
         <div className="absolute inset-x-0 z-[6] h-[3px] bg-[hsl(var(--mint-foreground)/0.45)]" style={{ bottom: `${GROUND_H}%` }} />
-        <ParallaxBand shift={(progress * 7.5) % 50} className="z-[6] h-[13%]"><GroundDetail /></ParallaxBand>
+        <ParallaxBand shift={(progress * 7.5) % 50} className="bottom-[8%] z-[6] h-[20%]"><GroundDetail /></ParallaxBand>
 
         {fast && !reduced && (
           <div className="pointer-events-none absolute inset-x-0 z-[7]" style={{ bottom: `${GROUND_H + 6}%` }}>
@@ -380,8 +380,8 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
               className="absolute z-[9] h-[8%] w-[8%] drop-shadow"
               style={{
                 left: `${xFor(s.pos)}%`,
-                bottom: `calc(${GROUND_H}% + ${s.h}% + ${SPRITE_H / 2}%)`,
-                transform: `translateX(-50%) rotate(${reduced ? 0 : Math.sin(elapsedMs / 400 + s.pos) * 14}deg)`,
+                bottom: `calc(${GROUND_H}% + ${s.h}% + ${SPRITE_H * 0.45}%)`,
+                transform: `translate(-50%, 50%) rotate(${reduced ? 0 : Math.sin(elapsedMs / 400 + s.pos) * 14}deg)`,
               }}
             >
               <StarShape />
