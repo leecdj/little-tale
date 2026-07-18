@@ -34,7 +34,8 @@ const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label
   return (
     <div
       className={cn(
-        "w-36 sm:w-52 self-end overflow-hidden rounded-2xl border-2 bg-card shadow-lg",
+        // 선택 결과 카드는 아이가 "내가 고른 것"을 확인하는 대상 — 기존 w-36/w-52 대비 +20%
+        "w-[173px] sm:w-[250px] self-end overflow-hidden rounded-2xl border-2 bg-card shadow-lg",
         tone.border,
       )}
     >
