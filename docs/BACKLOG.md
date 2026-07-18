@@ -3,7 +3,8 @@
 > **이 파일 = "남은 일"의 유일 소스.** 완료된 것은 여기서 삭제하고 git/`history/SPRINT-LOG.md`로 보낸다. finishing 단계에서 수동 갱신(자동 아님).
 > 각 항목의 **`[확인법]`** = 비개발자도 10초에 대조(믿지 말고 확인).
 > **마지막 전수검증: 2026-07-18** (코드 grep·git 4-way 병렬 대조, `origin/main` 기준). 우선순위 렌즈 = **전환율**.
-> **2026-07-18 정합**: 직전 전수검증(07-09) 이후 main에 499커밋 → **완료 14건 삭제 · 폐기 전제 3건 삭제 · 서술 오류 5건 교정 · 🟣 섹션 들여쓰기 복구 · 분산된 "실플레이 QA 잔여" 6건을 🔴 단일 게이트로 통합.**
+> **2026-07-18 정합**: 직전 전수검증(07-09) 이후 main에 499커밋 → **완료 14건 삭제 · 폐기 전제 4건 삭제 · 서술 오류 5건 교정 · 🟣 섹션 들여쓰기 복구 · 분산된 "실플레이 QA 잔여" 6건을 🔴 단일 게이트로 통합.**
+> ⚠️ **판정 근거는 코드 체인까지 따라간다** — 이번에 "async 경로 책 품질 미검증"이 백로그 서술을 검증 없이 승계한 유령 항목으로 드러났다(🧹 async flag 항목 참조). 항목을 승계할 때 전제가 아직 성립하는지 확인할 것.
 > **영속 문서는 untracked 파일(`.superpowers/sdd/`)을 참조하지 않는다 — 새 클론에 없다.**
 
 ---
@@ -53,7 +54,6 @@
 ### 머지 후속 (코어 완료 — 배포·검증만 잔여)
 - [ ] **sprout 결정론 북 — 최종 검수 플래그 P2~P4 (Phase 1b)** — 본체 머지 완료 = PR #107(6테마 48권 20p 결정론 프로즈 전수 저작 + 아이 선택 반영 · 불변식 게이트 `1555f8b` · 5축 종단 감사). **P1 서버측 결제강제는 완료**(`_shared/paymentGate.ts`, 🔴 Toss 항목 참조). **잔여 = P2 이미지 대사스트립·legacy테마 경계검증 · P3 자가치유 이미지 결제게이팅·`%SOL_ACT%` 존댓말 가드 · P4 폴리시**(친구/아이 호칭·magic premise·p17 축하디테일·growth 상상안경·검수시트 beat렌더). 감사 대시보드 https://claude.ai/code/artifact/79214cec-2bfc-4cf3-be40-39b47f46021b
 - [ ] **미리보기 세션 quota 잔여** — 코어 머지 완료. 잔여 = 프로덕션 E2E · Vercel env 정리(VITE_SUPABASE_* 누락 주의). (후속 cleanup 3건은 🧹 참조.)
-- [ ] **PreviewStory 옛 경로(flag OFF) 잠복버그 — 제거 또는 flag 영구화** — 첫2장 이미지 자동생성 실패는 **옛 경로(`VITE_PREVIEW_ASYNC_FLOW` OFF)의 버그**였고, Vercel에서 flag가 ON으로 켜져 새 경로(`generateTextPagesAsync`)로 전환되며 **라이브 해소**(실측 `asyncFlowFlag:true … succeeded:2, failed:0`). "여러 번 생성"도 옛 경로 항상실패의 재시도폭풍이라 자연소멸. **잔여 = flag를 되끄면 재발** → 옛 경로 제거 또는 flag 영구화. `[확인법]` `src/lib/previewAsync.ts:21` 분기 + 소비처 5곳(`PreviewStory.tsx:726,733,1368,1386`·`StoryStudio.tsx:1996`).
 - [ ] **질문 TTS Typecast — 운영 실측 잔여** — 코어 = PR #112(질문/버블 Typecast child 통일 + `q2/{hash}` 글로벌 캐시 + 버블 reveal-오디오 동기화). 보이스 확정 = q9(`tc_632a759503f3cb7b9c8a717b`, tempo 1.0·pitch 0) + **합성정책 v2**(기본=smart 문맥 연기, whisper 신호만 preset+강도 1.3 / 캐시 해시는 (prev,text,next) 튜플). 페이지 읽어주기 캐시도 child만 `-v2` 세그먼트 추가. **코퍼스 씨딩 완료(2026-07-18)** — 전수 검증 `캐시히트 1372/1372`(100% 커버·재합성 0).
   - **잔여**: ① 배포 후 실플레이에서 Typecast 음성·`q2/` 경로·겹침 0 확인(🔴 QA와 함께) ② 첫 버블 대기 실측(거슬리면 spec §4.4 B 다음턴 선합성 레버) ③ Typecast 비용 대시보드 실측 ④ `COMPANION_LLM` 운영값 확인 ⑤ 구 `q-*`/`q2/`/`q3/` 스토리지 잔재 + 구 `*-child.mp3` orphan 정리(🧹와 함께)
   - **원가 확정(2026-07-18 실측 — ADR-0011 미확인 해소)**: smart의 `previous_text`/`next_text`도 **과금 대상**(대시보드 99,335 vs 본문만 41,616 / 문맥 포함 93,142). ⇒ **유저 완주 1회 ≈ 474크레딧 상한**(30버블 중 24건은 씨딩 캐시로 0원, 이름 포함 6건만 합성 — 이 6건도 동일 (아이이름,주인공이름,경로) 조합이면 다음 유저도 0원) → **월 200k 플랜 ≈ 420회 완주**(이번 달 잔여 ~210회). 월 400권 이상 판매 시 플랜 상향, 권당 원가 기여 ~45원으로 마진 영향은 미미.
@@ -61,7 +61,6 @@
 
 ## 🟢 이야기 품질
 
-- [ ] **⚠️ async 프리뷰 경로 책 품질 미검증 (flag ON 라이브 리스크)** — `VITE_PREVIEW_ASYNC_FLOW`가 Vercel에서 **ON으로 켜져 라이브**. 이미지 자동생성은 정상이나, 메모리 `preview-async-2page-flow`상 flag ON엔 **책 품질 게이트(N=4 평균≥5.4 judge)** 도 선행조건이었는데 통과 여부 **미확정**(코드로 확인 불가·judge 필요). async 경로 = 첫2장 포그라운드 + 18장 백그라운드 텍스트라 과거 품질 스윙(beat-enrich fail-open, 3.6↔6.1↔4.0) 이력 있음(fail-open은 수정 배포됨). **flag를 켠 주체가 이 게이트를 확인했는지 먼저 확인**, 미검증이면 async 실책 N=4 채점. `[확인법]` `book-gen-judge`로 async 경로 실생성 책 4권 채점 평균 ≥5.4.
 - [ ] **동화 코퍼스 평가 러너 (littletale-evals) — 케이스 확장 잔여** — 러너 머지됨(렌더→A체크→Gemini 채점→report, 서비스 결합 0). **잔여 규모 실측: 케이스 3건 / 목표 48권 전수** — 사실상 미착수. 그 외 채점자 신뢰도 대조(10케이스 80%), A5 밴드 정책(p13 1문장 발견), README 미체크 5건. `[확인법]` `wc -l littletale-evals/evals/cases.jsonl` → 3 · `python3 littletale-evals/run_eval.py --label smoke`.
 - [ ] **동화책 생성 v2 (`STORY_GEN_V2`) 잔여 병목** — 남은 병목 3: ① 측정 신뢰도 ② Writer 순응도 ③ conflict 구체성 검증기 갭. 상세 `docs/superpowers/plans/2026-07-03-*`. (v2 defer: B7·B8·tool schema v2 분기.) ⚠️ flag 기본값은 **OFF**(`_shared/featureFlags.ts:28`) — 라이브 ON 여부는 코드로 확인 불가, 응답 필드로만(`docs/DEV-LESSONS.md:71`).
 - [ ] **TTS 문장 타임스탬프 → ReadAloud 하이라이트 실동기 (Voice V2)** — `generate-tts`가 `audioUrl`만 반환(타임스탬프 필드 0건). Decision C defer.
@@ -103,6 +102,8 @@
 - [ ] **companion 책 choice-consistency 전수 감사 (growth 등 미확인 테마)** — 2026-07-15 감사(PR #176 계기)가 friendship 돗자리 버그를 잡고 고쳤으나, **6테마 96개 crisisSingle 중 ~12개만 결과-타입 이질성 대조**(전수 아님). 위험 패턴 = "동료별로 해결책 결과 종류가 갈리는"(오리=물체회수/강아지=경로추적류) 위기에서 위기해결 이후 고정 프로즈(p14~p16·p19)가 특정 결과를 가정. `[확인법]` 각 crisisSingle의 4해결책 result 타입 대조 + 해당 goal p14~p19 고정문장 렌더.
 - [ ] **choice-consistency 자동 게이트 부재** — companion(sprout) 로컬조립 경로(`authoredPagesInRange`)가 `generate-story-pages` postProcessor 검증(`v2Validators.ts` 등)을 **전혀 안 거침** → 위 클래스 버그를 잡는 테스트 0건. 후보: 각 goal×해결책 조합으로 책 렌더 후 "위기해결 이후 페이지가 안 고른 해결책의 오브젝트명을 언급하지 않음"을 검사하는 게이트.
 - [ ] **async 프리뷰 후속 3건 (비차단)** — ① **이미지 재시도 중복제거(dedup)**: `generateAllImages` 3층 재시도(페이지별 4회 + 8/16초 지연 pass×2 + 수동 '다시 그리기' `retryPageImage`)가 서로 "이미 생성 중"을 확인 안 해 진짜 Gemini 503 시 **같은 페이지 동시 중복생성** 가능. 가드 = `retryPageImage`에 `isGeneratingImage` 무시 + `generateAllImages` 타겟에서 생성중 제외. `PreviewStory.tsx:894-913`. ② **page2 imagePrompt 11자**: authored 템플릿 page2 장면설명이 짧아 그림 품질 저하 소지(page1=56자). ③ **childName 누수가드 wiring 회귀테스트 부재**: base에 childName 포함(가드 활성)을 지키는 테스트 0건 — `stripCompanionAddress` 유닛만 있고 handoff base 리팩터 시 조용히 깨질 수 있음. (④ 이미지 응답 6MB는 💰 WebP로 해소됨.)
+- [ ] **`VITE_PREVIEW_ASYNC_FLOW` 영구화 + 옛 경로(OFF 분기) 제거** — 실제 제품 경로는 **sprout + companion ON + async ON 하나뿐**이고 전 유저가 이 경로만 탄다. OFF 분기는 **아무도 안 밟는 죽은 경로인데 알려진 이미지 자동생성 버그를 품고 있어**, Vercel env를 되끄는 실수 하나면 100% 유저가 깨진다(영향 100% × 확률 낮음). 지울 것 = `src/lib/previewAsync.ts:18` `isPreviewAsyncFlowEnabled` + 소비처 5곳(`PreviewStory.tsx:726,733,1368,1386`·`StoryStudio.tsx:1999`).
+  - ⚠️ **"async 경로 책 품질 미검증(judge N=4)"은 삭제됨 — 전제 소멸.** sprout 산문은 48경로 전수 저작본이고 CI 게이트(`1555f8b`)가 20p 전부 `storyText` 존재를 강제 → `authoredPagesInRange`가 null을 못 내므로 `PreviewStory.tsx:1094`의 `bgAuthored ?? callGenerateStoryPages(...)`에서 **GPT-4o 폴백이 실행되지 않는다**(게이트 커밋 문구: "GPT-4o 0콜"). 백그라운드 18장 = LLM 생성이 아니라 저작본 로컬 조립. **잴 LLM 산문이 없으므로 judge 채점 불필요** — 산문 품질은 저작본 검수가 담당. 이 경로를 품질 리스크로 재등재하지 말 것.
 - [ ] **미머지 브랜치 정리** — **실측 2026-07-18: merged-but-undeleted 234개, 미머지 stale 23개.** `[확인법]` `git branch -r --merged origin/main | wc -l`.
 - [ ] **책장 in-progress 중복 생성 레이스 (R8)** — in-progress UNIQUE 제약 없음(TOCTOU). `[확인법]` `grep -rin UNIQUE supabase/migrations/` → 0건.
 - [ ] **세션 quota 후속 cleanup 3건** — `StoryStudio.tsx` 수제 `startsWith("data:")` 5곳을 `sessionHandoff.stripVisualAnchorDataUrl`(:50, 이미 공용화됨)로 통합 · uploadPortrait 재시도 `uploadStoryImage` 코어와 공용화 · 티저 업로드 백그라운드화(`StoryStudio.tsx:783` 동기 blocking). (generate-images URL 직접 반환은 별건.)
