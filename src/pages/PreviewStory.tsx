@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag } from "lucide-react";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
@@ -517,6 +517,8 @@ const PreviewStory = () => {
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
   const [currentPage, setCurrentPage] = useState(0);
+  /** 읽기 몰입 — 모바일(세로·가로)에서 하단 컨트롤을 접어 책을 키운다 (2026-07-18 사용자 요청) */
+  const [controlsHidden, setControlsHidden] = useState(false);
   // 읽어주기: 페르소나(연속재생·페이지 인덱스는 ReadAloudPlayer가 내부 관리, onPageChange로 책장 넘김)
   const [persona, setPersona] = useState<Persona>("grandma");
   const [readAloudPlaying, setReadAloudPlaying] = useState(false);
@@ -1457,10 +1459,16 @@ const PreviewStory = () => {
   });
 
   useEffect(() => {
+    // 컨트롤을 숨기면 그만큼 예산이 남아 책이 커진다 (읽기 몰입 모드)
+    const hiddenChromePx = 44; // 토글 버튼 + 최소 여백만
     const measureMobile = (vw: number, vh: number, force = false) => {
       const widthChanged = Math.abs(vw - mobileFlipVwRef.current) >= 40;
       if (!force && mobileFlipDimsRef.current && !widthChanged) return;
-      const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh);
+      const { spreadW, spreadH } = computeMobileSpreadDims(
+        vw,
+        vh,
+        controlsHidden ? { bottomBarPx: hiddenChromePx } : undefined,
+      );
       const next = { pageW: spreadW, pageH: spreadH };
       mobileFlipDimsRef.current = next;
       mobileFlipVwRef.current = vw;
@@ -1475,7 +1483,9 @@ const PreviewStory = () => {
       } else {
         mobileFlipDimsRef.current = null;
         mobileFlipVwRef.current = 0;
-        setFlipDims(computeSquareFlipDims(vw, vh, false));
+        setFlipDims(
+          computeSquareFlipDims(vw, vh, false, controlsHidden ? { shortChromePx: hiddenChromePx } : undefined),
+        );
       }
     };
 
@@ -1488,7 +1498,7 @@ const PreviewStory = () => {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("orientationchange", onOrientation);
     };
-  }, [isMobile]);
+  }, [isMobile, controlsHidden]);
 
   const bookWidth = isMobile ? flipDims.pageW : Math.round(flipDims.pageW * DESKTOP_BOOK_SCALE);
   const bookHeight = isMobile ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
@@ -1505,10 +1515,11 @@ const PreviewStory = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
 
-  // 모드가 바뀌는 순간에만 재계산 → remount 후 그 위치부터 이어 읽기
+  // remount(모드 전환·컨트롤 토글) 순간에만 재계산 → 그 위치부터 이어 읽기.
+  // react-pageflip은 init 시점 치수만 쓰므로 크기를 바꾸려면 remount가 필수다.
   const remountStartPage = useMemo(
     () => Math.max(0, storyPageToFlipIndex(lastStoryPageRef.current, mobileSpread)),
-    [mobileSpread],
+    [mobileSpread, controlsHidden],
   );
 
   const imageProgress = useMemo(
@@ -1616,7 +1627,7 @@ const PreviewStory = () => {
                      DOM을 직접 조작해 React 재조정과 충돌 → removeChild/insertBefore NotFoundError로
                      뷰어가 백지가 됐다(origin/main 재현 확인). key로 깨끗이 remount하고,
                      startPage로 읽던 위치를 이어준다. */
-                  key={mobileSpread ? "spread" : "double"}
+                  key={`${mobileSpread ? "spread" : "double"}-${controlsHidden ? "clean" : "full"}`}
                   ref={flipBookRef}
                   width={bookWidth}
                   height={bookHeight}
@@ -1694,6 +1705,20 @@ const PreviewStory = () => {
             {/* 모바일 "새 이야기 만들기" CTA 제거(2026-07-18 사용자 결정) — 세로·가로 모두 불필요.
                 읽는 화면을 깨끗하게 두고, 새 이야기는 홈/책장에서 시작한다. */}
 
+            {/* 읽기 몰입 — 숨김 상태에서만 떠 있는 복귀 버튼.
+                보이는 상태의 토글은 컨트롤 행 안(같은 라인)에 둬서 세로 공간을 안 먹는다. */}
+            {storyPages.length > 0 && controlsHidden && (
+              <button
+                type="button"
+                onClick={() => setControlsHidden(false)}
+                aria-pressed
+                className="hidden max-md:inline-flex short:inline-flex fixed bottom-3 right-3 z-30 h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold shadow-[0_4px_12px_hsl(var(--primary)/.35)] backdrop-blur-sm active:scale-[0.97] transition-all duration-150 touch-target bg-primary/90 text-primary-foreground"
+              >
+                <Minimize2 className="w-4 h-4 shrink-0" aria-hidden />
+                도구 보기
+              </button>
+            )}
+
             {/* 삽화 완성 리본 + 읽기 컨트롤 클러스터 */}
             {storyPages.length > 0 && (
               <div
@@ -1702,6 +1727,8 @@ const PreviewStory = () => {
                   // 가로 폰(short)은 스크롤 0이 요구사항 — 간격을 최소로 접는다
                   !isMobile && "mt-5 sm:mt-7 space-y-5 border-t border-border/20 pt-4 short:mt-2 short:space-y-2 short:pt-2",
                   isMobile && "fixed bottom-0 inset-x-0 z-20 px-3 pb-safe bg-card/95 backdrop-blur-xl border-t border-border/50 pt-2.5 safe-bottom space-y-2",
+                  // 숨김 모드 — 책을 키우기 위해 컨트롤을 접는다
+                  controlsHidden && "hidden",
                 )}
               >
                 {isMobile ? (
@@ -1767,6 +1794,16 @@ const PreviewStory = () => {
                           </span>
                         )}
                       </Button>
+                      {/* 같은 라인 — 별도 줄을 안 만들어 책 높이를 뺏지 않는다 */}
+                      <button
+                        type="button"
+                        onClick={() => setControlsHidden(true)}
+                        aria-pressed={false}
+                        aria-label="읽기 도구 숨기고 크게 보기"
+                        className="shrink-0 h-11 w-11 rounded-full bg-card shadow-md border border-border/50 grid place-items-center text-foreground active:scale-[0.97] transition-all duration-150 touch-target"
+                      >
+                        <Maximize2 className="w-5 h-5" aria-hidden />
+                      </button>
                     </div>
                   </>
                 ) : (
@@ -1891,6 +1928,15 @@ const PreviewStory = () => {
                       </span>
                     )}
                   </Button>
+                  {/* 가로 폰 전용 — 같은 라인에 둬서 별도 줄을 안 만든다 (데스크탑은 미노출) */}
+                  <button
+                    type="button"
+                    onClick={() => setControlsHidden(true)}
+                    aria-label="읽기 도구 숨기고 크게 보기"
+                    className="hidden short:grid shrink-0 h-11 w-11 rounded-full bg-card shadow-md border border-border/50 place-items-center text-foreground active:scale-[0.97] transition-all duration-150 touch-target"
+                  >
+                    <Maximize2 className="w-5 h-5" aria-hidden />
+                  </button>
                 </div>
                   </>
                 )}

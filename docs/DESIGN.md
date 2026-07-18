@@ -231,6 +231,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
   - 크롬: 헤더 `short:absolute`(흐름 높이 0, 아이콘만 떠 있음)·제목 숨김, 완료 섹션 `short:hidden`, 컨트롤 간격 `short:mt-2/space-y-2/pt-2`.
   - **회전 remount [필수]**: `mobileSpread` 전환은 자식 구성을 통째로 바꿔 react-pageflip의 직접 DOM 조작이 React와 충돌 → `removeChild`/`insertBefore` NotFoundError로 **뷰어가 백지**가 됐다(기존 버그, origin/main 재현). `<HTMLFlipBook key={mobileSpread ? "spread" : "double"}>`로 remount하고 `startPage`로 읽던 위치를 잇는다.
   - 모바일 "새 이야기 만들기" CTA는 제거(세로·가로 공통) — 읽기 화면을 비운다.
+  - **읽기 몰입 토글 [확정 · 2026-07-18]**: 모바일(세로·가로)에서 하단 읽기 도구를 접어 책을 키운다. 보이는 상태의 토글(`Maximize2`)은 **컨트롤 행 안 같은 라인**에 둬 별도 줄을 안 만들고, 숨긴 상태에서는 `도구 보기` pill이 우하단에 뜬다. 치수는 크롬 예산을 `44px`로 낮춰 역산 — react-pageflip은 init 시점 치수만 쓰므로 `key`에 토글 상태를 포함해 remount(위치는 `startPage`로 유지). 실측: 가로 264→385(+60%), 세로 541→605(+12%).
   - 실측: 932×430·844×390·667×375 모두 scrollHeight = 뷰포트, 읽어주기 노출. 회전 유도 §7.13.
 - TTS 문장 하이라이트·ProgressStars 쪽수·IllustrationPlaceholder(§7.7) 통일도 이 화면에 적용한다.
 

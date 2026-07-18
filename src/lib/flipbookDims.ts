@@ -43,13 +43,14 @@ export const DESKTOP_BOOK_SCALE = 1.2;
  * 상단 여백 + 하단 상태줄(무료 미리보기 안내) + 읽어주기 클러스터 + 여백.
  * 실측(932×430)으로 잡은 값 — 이보다 작으면 스크롤이 생긴다.
  */
-export const SHORT_CHROME_PX = 190;
+export const SHORT_CHROME_PX = 165;
 
 /** react-pageflip 단면 크기 — 1:1 정사각 (Option A: spread 좌그림/우글 유지) */
 export function computeSquareFlipDims(
   vw: number,
   vh: number,
   isMobile: boolean,
+  opts?: { shortChromePx?: number },
 ): { pageW: number; pageH: number } {
   const maxSpread = Math.min(Math.round(vw * 0.95), 1200);
   const gutter = 8;
@@ -67,8 +68,10 @@ export function computeSquareFlipDims(
   // 하단 크롬(상태줄+읽어주기 클러스터+여백 ≈ SHORT_CHROME_PX)을 빼고 1.2 스케일까지 역산한다.
   // 기존 440 floor·minSide 280은 vh<520에서 화면보다 큰 책을 만들던 원인
   const shortViewport = vh < 520;
+  // 컨트롤을 숨기면(읽기 몰입) 예산이 줄어 책이 커진다 — 호출부가 값을 넘긴다
+  const shortChrome = opts?.shortChromePx ?? SHORT_CHROME_PX;
   const vhCap = shortViewport
-    ? Math.floor((vh - SHORT_CHROME_PX) / DESKTOP_BOOK_SCALE)
+    ? Math.floor((vh - shortChrome) / DESKTOP_BOOK_SCALE)
     : Math.max(Math.round(vh * 0.75), 440);
   const side = Math.min(halfSpread, vhCap, maxSide);
   const clamped = Math.max(side, shortViewport ? 180 : minSide);
