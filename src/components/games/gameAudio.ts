@@ -1,0 +1,141 @@
+/**
+ * [게임 프로토타입] 프로시저럴 사운드 — WebAudio 신디사이저
+ * 스펙: docs/superpowers/specs/2026-07-18-story-game-prototype.md §3.3
+ *
+ * mp3 에셋 0개. 오실레이터로 즉석 합성한다.
+ * 이유: 게임 SFX는 5큐 × 변주가 필요한데 에셋을 기다리면 "소리 없이 판정"하게 된다.
+ *   4-8세에게 무음 게임은 미완성으로 느껴진다(Sago Mini 설계 원칙: 모든 인터랙션이 소리로 반응).
+ * 기존 `sfxCore.ts`(mp3 레지스트리)는 챗 전용 — 게임은 합성이라 별도 모듈로 둔다.
+ *
+ * 브라우저 autoplay 정책: AudioContext는 사용자 제스처 이후에만 resume된다.
+ * 게임 진입 자체가 탭이므로 unlock()을 그 시점에 부른다. 실패는 전부 무음 통과(소리는 가산점).
+ */
+
+let ctx: AudioContext | null = null;
+let master: GainNode | null = null;
+let muted = false;
+
+function ensure(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  try {
+    if (!ctx) {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return null;
+      ctx = new Ctor();
+      master = ctx.createGain();
+      master.gain.value = 0.32;
+      master.connect(ctx.destination);
+    }
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+/** 사용자 제스처 시점에 호출 — autoplay 정책상 여기서만 resume이 먹는다 */
+export function unlockGameAudio(): void {
+  const c = ensure();
+  if (c && c.state === "suspended") void c.resume().catch(() => {});
+}
+
+export function setGameAudioMuted(next: boolean): void {
+  muted = next;
+  if (master) master.gain.value = next ? 0 : 0.32;
+}
+
+export function isGameAudioMuted(): boolean {
+  return muted;
+}
+
+type ToneOpts = {
+  /** 시작 주파수(Hz) */
+  from: number;
+  /** 끝 주파수(Hz). 생략하면 from 유지 */
+  to?: number;
+  durMs: number;
+  type?: OscillatorType;
+  /** 0~1 */
+  gain?: number;
+  delayMs?: number;
+};
+
+function tone({ from, to, durMs, type = "sine", gain = 0.6, delayMs = 0 }: ToneOpts): void {
+  const c = ensure();
+  if (!c || !master || muted) return;
+  try {
+    const t0 = c.currentTime + delayMs / 1000;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, t0);
+    if (to !== undefined) osc.frequency.exponentialRampToValueAtTime(Math.max(1, to), t0 + durMs / 1000);
+    // 어린이용 — 어택은 짧게, 릴리즈는 부드럽게(딱딱한 클릭음 회피)
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + durMs / 1000);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t0);
+    osc.stop(t0 + durMs / 1000 + 0.02);
+  } catch {
+    /* 소리는 가산점 — 실패해도 게임은 간다 */
+  }
+}
+
+/** 짧은 노이즈 버스트 — 착지·충돌의 '툭' */
+function noise(durMs: number, gain = 0.35, lowpassHz = 1200): void {
+  const c = ensure();
+  if (!c || !master || muted) return;
+  try {
+    const frames = Math.floor((c.sampleRate * durMs) / 1000);
+    const buf = c.createBuffer(1, frames, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < frames; i++) {
+      // 뒤로 갈수록 감쇠 — 자연스러운 임팩트
+      data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 2;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = lowpassHz;
+    const g = c.createGain();
+    g.gain.value = gain;
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(master);
+    src.start();
+  } catch {
+    /* 무음 통과 */
+  }
+}
+
+/** 점프 — 위로 솟는 스윕 */
+export function sfxJump(): void {
+  tone({ from: 320, to: 720, durMs: 170, type: "triangle", gain: 0.5 });
+}
+
+/** 착지 — 낮은 툭 + 짧은 노이즈 */
+export function sfxLand(): void {
+  tone({ from: 180, to: 110, durMs: 110, type: "sine", gain: 0.42 });
+  noise(90, 0.22, 900);
+}
+
+/** 별 획득 — 밝은 3음 상승 아르페지오 */
+export function sfxStar(): void {
+  tone({ from: 880, durMs: 90, type: "triangle", gain: 0.4 });
+  tone({ from: 1174, durMs: 90, type: "triangle", gain: 0.38, delayMs: 70 });
+  tone({ from: 1568, durMs: 150, type: "triangle", gain: 0.36, delayMs: 140 });
+}
+
+/** 충돌 — 하강 톤. 벌이 아니라 "앗!"에 가깝게 짧고 부드럽게 */
+export function sfxHit(): void {
+  tone({ from: 420, to: 170, durMs: 220, type: "sawtooth", gain: 0.28 });
+  noise(140, 0.18, 700);
+}
+
+/** 클리어 — 5음 팡파레 */
+export function sfxClear(): void {
+  const notes = [523, 659, 784, 1047, 1319];
+  notes.forEach((f, i) => tone({ from: f, durMs: i === notes.length - 1 ? 420 : 130, type: "triangle", gain: 0.42, delayMs: i * 105 }));
+}

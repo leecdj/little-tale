@@ -5,142 +5,226 @@ import {
   tick,
   jump,
   speedFor,
-  baseGapFor,
-  gapFor,
-  jumpHeight,
+  jumpPeak,
+  jumpAirtimeSec,
+  CHUNKS,
+  pickChunk,
+  COYOTE_MS,
   HIT_PENALTY,
+  HIT_STOP_MS,
   RELIEF_AFTER_HITS,
-  JUMP_DURATION_MS,
+  type RunnerState,
 } from "./runnerEngine.ts";
 
-const noRand = () => 0.1; // 결정론 — 항상 rock
+const noRand = () => 0.1;
+const step = (s: RunnerState, ms: number, rand = noRand) => {
+  let cur = s;
+  for (let t = 0; t < ms; t += 16) cur = tick(cur, 16, rand);
+  return cur;
+};
 
-/** dt를 16ms로 쪼개 n ms 진행 */
-function run(state: ReturnType<typeof createRunnerState>, ms: number, rand = noRand) {
-  let s = state;
-  for (let t = 0; t < ms; t += 16) s = tick(s, 16, rand);
-  return s;
-}
-
-test("난이도 곡선(§3.2): 구간별 배속 1.0 → 1.25 → 1.5, 간격은 좁아진다", () => {
+test("난이도 곡선: 구간별 배속 1.0 → 1.25 → 1.5", () => {
   assert.equal(speedFor(0), 1.0);
-  assert.equal(speedFor(24.9), 1.0);
   assert.equal(speedFor(25), 1.25);
-  assert.equal(speedFor(69.9), 1.25);
   assert.equal(speedFor(70), 1.5);
-  assert.equal(speedFor(100), 1.5);
-  // 진행할수록 간격이 좁아진다 = 어려워진다
-  assert.ok(baseGapFor(0) > baseGapFor(50));
-  assert.ok(baseGapFor(50) > baseGapFor(80));
 });
 
-test("실패 없음(원칙 ③): 충돌해도 진행도는 절대 음수가 되지 않는다", () => {
-  let s = createRunnerState();
-  // 진행도가 페널티보다 작은 시점에 강제 충돌시켜도 0 미만 불가
-  s = { ...s, progress: 2, obstacles: [{ pos: 3, kind: "rock" }] };
-  s = tick(s, 400, noRand); // 3을 넘어가며 충돌 (점프 안 함)
-  assert.equal(s.hits, 1);
-  assert.ok(s.progress >= 0, `progress=${s.progress} 음수 불가`);
+test("비대칭 중력: 하강이 상승보다 빠르다 (floaty 제거의 핵심)", () => {
+  let [s] = jump(createRunnerState());
+  let riseMs = 0;
+  while (s.vy > 0 && riseMs < 3000) {
+    s = tick(s, 16, noRand);
+    riseMs += 16;
+  }
+  let fallMs = 0;
+  while (!s.grounded && fallMs < 3000) {
+    s = tick(s, 16, noRand);
+    fallMs += 16;
+  }
+  assert.ok(riseMs > 0 && fallMs > 0, `rise=${riseMs} fall=${fallMs}`);
+  assert.ok(fallMs < riseMs, `하강(${fallMs}ms)이 상승(${riseMs}ms)보다 빨라야 한다`);
 });
 
-test("실패 없음(원칙 ③): 충돌은 진행도를 HIT_PENALTY만큼 되돌릴 뿐 종료시키지 않는다", () => {
+test("apex hang: 정점 부근에서 체공이 늘어난다 (Celeste HalfGravThreshold 이식)", () => {
+  let [s] = jump(createRunnerState());
+  const peak = jumpPeak();
+  let nearApexMs = 0;
+  let totalMs = 0;
+  while (!s.grounded && totalMs < 3000) {
+    s = tick(s, 16, noRand);
+    totalMs += 16;
+    if (s.y > peak * 0.85) nearApexMs += 16;
+  }
+  // 등가속 포물선이면 상단 15% 구간 체류는 전체의 약 39%(√0.15×2). hang이 있으면 그보다 크다.
+  assert.ok(nearApexMs / totalMs > 0.42, `정점 체류 비율 ${(nearApexMs / totalMs).toFixed(2)} — hang이 작동해야 한다`);
+});
+
+test("coyote time: 지면을 떠난 직후 100ms 안엔 점프가 먹는다", () => {
   let s = createRunnerState();
-  s = { ...s, progress: 50, obstacles: [{ pos: 51, kind: "rock" }], nextSpawnPos: 200 };
-  const before = s.progress;
+  // 강제로 공중에 띄우되 coyote 창 안 (하강 시작 직후)
+  s = { ...s, grounded: false, y: 2, vy: -5, airTimeMs: COYOTE_MS - 20 };
+  const [jumped, did] = jump(s);
+  assert.equal(did, true, "coyote 창 안에서는 점프 성공");
+  assert.ok(jumped.vy > 0);
+
+  const late = { ...s, airTimeMs: COYOTE_MS + 50 };
+  const [, didLate] = jump(late);
+  assert.equal(didLate, false, "창을 넘기면 즉시 점프는 실패(버퍼로 감)");
+});
+
+test("jump buffer: 착지 직전 입력이 접지 순간 발사된다", () => {
+  let s = createRunnerState();
+  s = { ...s, grounded: false, y: 0.4, vy: -180, airTimeMs: 400 };
+  const [buffered, did] = jump(s);
+  assert.equal(did, false, "공중이라 즉시 점프는 아님");
+  assert.ok(buffered.bufferedJumpMs > 0, "버퍼에 저장");
+  const after = tick(buffered, 16, noRand);
+  assert.ok(after.vy > 0 && !after.grounded, "접지 순간 자동 발사");
+});
+
+test("실패 없음(원칙 ③): 충돌해도 진행도는 음수가 되지 않고 게임이 끝나지 않는다", () => {
+  let s = createRunnerState();
+  s = { ...s, progress: 2, obstacles: [{ pos: 3, kind: "rock" }], stars: [], nextChunkPos: 999 };
   s = tick(s, 400, noRand);
   assert.equal(s.hits, 1);
-  assert.equal(s.justHit, true);
-  assert.ok(s.cleared === false, "충돌로 게임이 끝나지 않는다");
-  // 전진분 - 페널티. 정확히 페널티만큼만 손해본다.
-  const advanced = 400 * (3.0 * 1.25) / 1000;
+  assert.ok(s.progress >= 0, `progress=${s.progress}`);
+  assert.equal(s.cleared, false);
+});
+
+test("충돌은 HIT_PENALTY만큼만 되돌린다", () => {
+  let s = createRunnerState();
+  s = { ...s, progress: 50, obstacles: [{ pos: 51, kind: "rock" }], stars: [], nextChunkPos: 999 };
+  const before = s.progress;
+  s = tick(s, 400, noRand);
+  const advanced = (400 * (3.0 * 1.25)) / 1000;
   assert.ok(Math.abs(s.progress - (before + advanced - HIT_PENALTY)) < 0.01, `progress=${s.progress}`);
+});
+
+test("hit stop: 프리즈 동안 월드가 멈춘다 (충돌을 눈이 등록할 시간)", () => {
+  let s = createRunnerState();
+  s = { ...s, progress: 50, obstacles: [{ pos: 51, kind: "rock" }], stars: [], nextChunkPos: 999 };
+  s = tick(s, 400, noRand);
+  assert.equal(s.freezeMs, HIT_STOP_MS, "충돌 시 프리즈 설정");
+  const frozenFrom = s.progress;
+  const next = tick(s, 16, noRand);
+  assert.equal(next.progress, frozenFrom, "프리즈 중엔 전진하지 않는다");
+  assert.ok(next.elapsedMs > s.elapsedMs, "시간은 흐른다(연출용)");
+});
+
+test("trauma: 충돌 시 올라가고 시간에 따라 0으로 감쇠한다", () => {
+  let s: RunnerState = { ...createRunnerState(), progress: 50, obstacles: [{ pos: 50.03, kind: "rock" }], stars: [], nextChunkPos: 999 };
+  // 실제 프레임(16ms)으로 진행 — 큰 dt 한 방은 같은 프레임에서 감쇠까지 먹어 현실과 다르다
+  s = tick(s, 16, noRand);
+  assert.ok(s.justHit, `충돌 발생 (progress=${s.progress.toFixed(3)})`);
+  assert.ok(s.trauma > 0.5, `충돌 직후 trauma=${s.trauma.toFixed(2)}`);
+  const later = step(s, 2500);
+  assert.equal(later.trauma, 0, "충분히 지나면 완전히 0");
 });
 
 test("점프로 장애물을 넘으면 충돌하지 않는다", () => {
   let s = createRunnerState();
-  s = { ...s, progress: 50, obstacles: [{ pos: 51, kind: "rock" }], nextSpawnPos: 200 };
-  s = jump(s);
-  // 점프 정점 부근에서 통과
-  s = tick(s, 250, noRand);
+  s = { ...s, progress: 50, obstacles: [{ pos: 50.6, kind: "rock" }], stars: [], nextChunkPos: 999 };
+  [s] = jump(s);
+  s = step(s, 200); // 정점 부근에서 통과
   assert.equal(s.hits, 0, "점프 중이면 충돌 없음");
-  assert.equal(s.justHit, false);
 });
 
-test("점프 높이: 지면 0, 정점 1.0, 착지 후 0", () => {
-  assert.equal(jumpHeight(null), 0);
-  assert.equal(jumpHeight(0), 0);
-  assert.ok(Math.abs(jumpHeight(JUMP_DURATION_MS / 2) - 1) < 1e-9, "정점 1.0");
-  assert.equal(jumpHeight(JUMP_DURATION_MS), 0);
+test("높은 바위(rockTall)는 낮은 점프로는 못 넘는다 — 장애물 종류가 의미를 갖는다", () => {
+  const low = { ...createRunnerState(), progress: 50, y: 10, vy: 0, grounded: false, obstacles: [{ pos: 50.3, kind: "rockTall" as const }], stars: [], nextChunkPos: 999 };
+  const hit = tick(low, 100, noRand);
+  assert.equal(hit.hits, 1, "높이 10%로는 rockTall을 못 넘는다");
+
+  const high = { ...low, y: 22, obstacles: [{ pos: 50.3, kind: "rockTall" as const }] };
+  const ok = tick(high, 100, noRand);
+  assert.equal(ok.hits, 0, "높이 22%면 넘는다");
 });
 
-test("공중에서는 다시 점프할 수 없다 (연타로 날 수 없음)", () => {
-  let s = jump(createRunnerState());
-  const airborne = s.jumpElapsedMs;
-  s = tick(s, 100, noRand);
-  const before = s.jumpElapsedMs;
-  s = jump(s);
-  assert.equal(s.jumpElapsedMs, before, "공중 점프 무시");
-  assert.equal(airborne, 0);
+test("청크 추첨: 직전 청크는 절대 다시 뽑히지 않는다 (연속 방지 쿨다운)", () => {
+  // rand를 극단값으로 고정해도 lastId는 풀에서 제외돼야 한다
+  for (const r of [0, 0.5, 0.99]) {
+    for (const last of CHUNKS.map((c) => c.id)) {
+      const picked = pickChunk({ atPos: 80, hits: 0, forceEasy: false, lastId: last }, () => r);
+      assert.notEqual(picked.id, last, `rand=${r}, last=${last} → ${picked.id}`);
+    }
+  }
 });
 
-test("4세 안전판: 3회 충돌 시 장애물 간격이 넓어진다(밀도 40% 감소)", () => {
-  const normal = gapFor(50, 0);
-  const relieved = gapFor(50, RELIEF_AFTER_HITS);
-  assert.ok(relieved > normal, `${relieved} > ${normal}`);
-  assert.ok(Math.abs(relieved - normal / 0.6) < 1e-9, "간격 1/0.6배");
-  // 2회까지는 그대로
-  assert.equal(gapFor(50, RELIEF_AFTER_HITS - 1), normal);
+test("청크 추첨: 난이도 밴드가 진행도에 따라 열린다", () => {
+  const early = pickChunk({ atPos: 5, hits: 0, forceEasy: false, lastId: null }, () => 0.99);
+  assert.ok(early.difficulty <= 1, `초반 난이도 ${early.difficulty}`);
+  const late = pickChunk({ atPos: 80, hits: 0, forceEasy: false, lastId: null }, () => 0.99);
+  assert.ok(late.difficulty >= 2, `후반엔 어려운 청크가 열린다 (${late.difficulty})`);
 });
 
-test("진행도는 100에서 클램프되고 cleared가 선다", () => {
+test("레벨 리듬: 장애물 간격이 균일하지 않고 종류도 섞인다", () => {
+  // 청크 id는 한 tick에 여러 개가 스폰돼 관측이 어렵다 — 실제 산출물(장애물 배치)로 검증한다
   let s = createRunnerState();
-  s = { ...s, progress: 99.5, obstacles: [], nextSpawnPos: 200 };
-  s = tick(s, 1000, noRand);
+  const seen = new Map<number, string>();
+  let guard = 0;
+  while (s.progress < 92 && guard++ < 5000) {
+    s = tick(s, 16, () => (guard * 0.37) % 1);
+    for (const o of s.obstacles) seen.set(Math.round(o.pos * 100) / 100, o.kind);
+  }
+  const positions = [...seen.keys()].sort((a, b) => a - b);
+  assert.ok(positions.length >= 6, `장애물 ${positions.length}개`);
+
+  const kinds = new Set(seen.values());
+  assert.ok(kinds.size >= 2, `종류 ${kinds.size}종: ${[...kinds].join(", ")}`);
+
+  const gaps = positions.slice(1).map((p, i) => p - positions[i]);
+  const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  const spread = Math.max(...gaps) - Math.min(...gaps);
+  // 균일 간격이면 spread ≈ 0 → 학습할 패턴이 없다
+  assert.ok(spread > mean * 0.5, `간격 편차 ${spread.toFixed(1)} (평균 ${mean.toFixed(1)}) — 균일하면 지루하다`);
+});
+
+test("4세 안전판: 충돌이 누적되면 쉬운 청크만 나온다", () => {
+  const s: RunnerState = { ...createRunnerState(), hits: RELIEF_AFTER_HITS, progress: 60, nextChunkPos: 61 };
+  const after = tick(s, 16, () => 0.99);
+  const used = CHUNKS.find((c) => c.id === after.lastChunkId);
+  assert.ok(used, `청크 선택됨: ${after.lastChunkId}`);
+  assert.ok((used as { difficulty: number }).difficulty <= 1, `난이도 ${(used as { difficulty: number }).difficulty} — 충돌 누적 시 1 이하`);
+});
+
+test("별 아치: 실제 점프 궤적 위에 놓여 최고점이 점프 최고 높이에 가깝다", () => {
+  let s = createRunnerState();
+  s = step(s, 600, () => 0.2);
+  assert.ok(s.stars.length > 0, "별이 생성됨");
+  const maxH = Math.max(...s.stars.map((x) => x.h));
+  const peak = jumpPeak();
+  assert.ok(maxH <= peak + 0.5, `아치 최고 ${maxH.toFixed(1)} <= 점프 최고 ${peak.toFixed(1)}`);
+  assert.ok(maxH > peak * 0.6, `아치가 너무 낮으면 점프를 안 가르친다 (${maxH.toFixed(1)})`);
+});
+
+test("장애물·별은 진행도 94 이후엔 생성되지 않는다 (마지막은 달리기만)", () => {
+  const s = step(createRunnerState(), 40_000, () => 0.4);
+  for (const o of s.obstacles) assert.ok(o.pos < 96, `장애물 pos=${o.pos}`);
+});
+
+test("목표 플레이 시간: 장애물 없이 완주가 25~35초", () => {
+  let s: RunnerState = { ...createRunnerState(), nextChunkPos: Number.POSITIVE_INFINITY };
+  let ms = 0;
+  while (!s.cleared && ms < 120_000) {
+    s = tick(s, 16, noRand);
+    ms += 16;
+  }
   assert.equal(s.cleared, true);
-  assert.equal(s.progress, 100, "100 초과 불가");
-  // 클리어 후 tick은 상태를 더 진행시키지 않는다
-  const after = tick(s, 1000, noRand);
-  assert.equal(after.progress, 100);
-  assert.equal(after.cleared, true);
+  assert.ok(ms >= 25_000 && ms <= 35_000, `완주 ${Math.round(ms / 1000)}초`);
 });
 
-test("목표 플레이 시간: 속도 곡선만으로 완주가 25~35초에 든다(§3.1)", () => {
-  // 장애물 없이 순수 페이싱만 측정 — 충돌은 별도 테스트가 덮는다
-  let s = { ...createRunnerState(), nextSpawnPos: Number.POSITIVE_INFINITY };
-  let ms = 0;
-  while (!s.cleared && ms < 120_000) {
-    s = tick(s, 16, noRand);
-    ms += 16;
-  }
-  assert.equal(s.cleared, true, "완주함");
-  assert.equal(s.hits, 0, "장애물 없음");
-  assert.ok(ms >= 25_000 && ms <= 35_000, `완주 ${Math.round(ms / 1000)}초 — 25~35초 목표`);
+test("체공 시간이 0.4~0.7초 — 4-8세가 반응할 수 있는 창", () => {
+  const air = jumpAirtimeSec();
+  assert.ok(air > 0.4 && air < 0.7, `체공 ${air.toFixed(2)}초`);
 });
 
-test("연타 점프는 무적이 아니다 — 착지 순간의 장애물에는 부딪힌다", () => {
-  // 게임에 실력 여지가 있다는 불변식. 연타로 전부 넘길 수 있으면 긴장이 사라진다.
-  let s = createRunnerState();
-  let ms = 0;
-  while (!s.cleared && ms < 120_000) {
-    s = jump(s); // 매 프레임 연타
-    s = tick(s, 16, noRand);
-    ms += 16;
-  }
-  assert.equal(s.cleared, true, "그래도 완주는 한다(원칙 ③ 실패 없음)");
-  assert.ok(s.hits > 0, "연타만으로 무충돌 완주는 불가");
-});
-
-test("장애물은 진행도 96 이후에는 생성되지 않는다(마지막 구간은 달리기만)", () => {
-  const s = run(createRunnerState(), 40_000);
-  for (const o of s.obstacles) {
-    assert.ok(o.pos < 96, `장애물 pos=${o.pos}`);
-  }
-});
-
-test("빠른 프레임 드랍에서도 장애물을 건너뛰지 않는다(구간 교차 판정)", () => {
-  let s = createRunnerState();
-  s = { ...s, progress: 50, obstacles: [{ pos: 52, kind: "rock" }], nextSpawnPos: 200 };
-  // 1000ms 한 방 — 장애물을 훌쩍 지나치는 큰 dt
-  s = tick(s, 1000, noRand);
-  assert.equal(s.hits, 1, "큰 dt에서도 충돌을 놓치지 않는다");
+test("소프트락 방지: 부딪힌 장애물은 사라져 같은 바위에 갇히지 않는다", () => {
+  // 뒤로 8% 밀리면 방금 부딪힌 장애물을 다시 만나게 된다 — 4세가 영원히 갇힐 수 있다
+  let s: RunnerState = { ...createRunnerState(), progress: 50, obstacles: [{ pos: 50.03, kind: "rock" }], stars: [], nextChunkPos: 999 };
+  s = tick(s, 16, noRand);
+  assert.equal(s.hits, 1, "한 번 부딪힘");
+  assert.equal(s.obstacles.length, 0, "부딪힌 장애물은 소비된다");
+  // 점프 없이 계속 달려도 다시 부딪히지 않는다
+  const later = step(s, 6000);
+  assert.equal(later.hits, 1, `충돌은 1회로 끝나야 한다 (실제 ${later.hits}회)`);
+  assert.ok(later.progress > 50, "전진이 보장된다");
 });

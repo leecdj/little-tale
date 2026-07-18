@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
 import confetti from "canvas-confetti";
+import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
@@ -55,6 +56,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
   useEffect(() => {
     if (phase !== "clear") return;
     burst();
+    sfxClear();
     const t = window.setTimeout(() => setPhase("outro"), CLEAR_HOLD_MS);
     return () => window.clearTimeout(t);
   }, [phase]);

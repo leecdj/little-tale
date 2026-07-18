@@ -2,214 +2,350 @@
  * [게임 프로토타입] 원탭 러너 — 순수 게임 로직
  * 스펙: docs/superpowers/specs/2026-07-18-story-game-prototype.md §3
  *
- * 설계 원칙 3개 (리서치 근거 §1):
- *   ① 주인공 행동과 일치 — 위기 "미끄러운 바위 넘기"를 아이가 직접 수행
- *   ② 탭만 — 화면 전체가 타겟 (NN/g 어린이 2cm 규칙 초과 충족)
- *   ③ 실패 없음 — 부딪히면 뒤로 밀릴 뿐, Game Over·점수·타이머·목숨 전부 없음
+ * 설계 원칙 3개 (리서치 §1):
+ *   ① 주인공 행동과 일치 · ② 탭만 · ③ 실패 없음(Game Over·점수·타이머 없음)
+ *
+ * ## 점프 물리 — Celeste 실측 파라미터를 이식
+ * 초안은 대칭 포물선이라 "떴다 수직으로 떨어진다"는 느낌이었다. 실제 플랫포머는 비대칭이다:
+ *   - 하강 중력 > 상승 중력 (floaty 제거의 단일 최대 레버)
+ *   - **apex hang**: |수직속도| < 임계면 중력 ½ — Celeste `HalfGravThreshold = 40`
+ *   - **coyote time** 0.1s (`JumpGraceTime`), **jump buffer** 0.1s
+ *   근거: https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs
+ *        https://maddythorson.medium.com/celeste-forgiveness-31e4a40399f1
+ *
+ * ## 레벨 리듬 — 균일 간격을 청크 패턴으로
+ * 균일 간격이 지루한 이유는 **학습할 패턴이 없어서**다. 청크 라이브러리에서 난이도 밴드로
+ * 추첨하고, 같은 청크 연속을 막고, **충돌 직후엔 쉬운 청크를 보장**한다(재시도가 이길 만하게).
+ *   근거: https://valdemird.com/blog/game-feel-on-the-web/
+ * 별은 실제 점프 궤적을 적분한 **아치**로 깐다 — "여기서 뛰어"를 말없이 가르친다.
+ *   근거: https://ontimeworkeres.com/collecting-coins-in-endless-runner-games-a-guide/
+ *
+ * ## 임팩트
+ * **hit stop**(33~100ms 프리즈)이 "부딪혔다" 감각의 본체다 — 흔들림보다 이게 먼저.
+ * 화면 흔들림은 **trauma² 곡선**(선형 아님)이라야 큰 타격만 크게 흔들린다.
+ *   근거: https://critpoints.net/2017/05/17/hitstophitfreezehitlaghitpausehitshit/
+ *        Squirrel Eiserloh, GDC 2016 "Juicing Your Cameras With Math"
  *
  * React 의존 0 — 프레임 루프는 RunnerGame이 rAF로 돌리고 여기는 순수 함수만 둔다.
- * 연출 트리거(justHit/justLanded/justCollected/shakeMs)도 여기서 계산해 렌더가 판단하지 않게 한다.
  */
 
-/** 진행도 %/초 — 기본 속도. 구간 배속과 곱해진다. */
+/** 진행도 %/초 — 기본 전진 속도. 구간 배속과 곱해진다 */
 const BASE_RATE = 3.0;
 
-/** 충돌 1회당 잃는 진행도(%). 잃지만 실패하지 않는다. */
+/** 점프 초기 상승 속도 (화면% / 초) */
+const JUMP_V0 = 221;
+/** 상승 중력 (화면% / 초²) */
+const GRAVITY_UP = 790;
+/** 하강 중력 — 상승보다 크다. floaty 제거의 핵심 */
+const GRAVITY_DOWN = 1100;
+/** |수직속도|가 이보다 작으면 중력 ½ (apex hang) — Celeste HalfGravThreshold 이식 */
+const HANG_THRESHOLD = 45;
+/** apex 중력 배수 */
+const HANG_FACTOR = 0.5;
+
+/** 지면을 떠난 뒤에도 이 시간 안엔 점프가 먹는다 (Celeste JumpGraceTime = 0.1s) */
+export const COYOTE_MS = 100;
+/** 착지 전 이 시간 안의 입력은 저장했다 접지 순간 발사 */
+export const JUMP_BUFFER_MS = 100;
+
+/** 충돌 1회당 잃는 진행도(%) */
 export const HIT_PENALTY = 8;
-
-/** 이 횟수만큼 부딪히면 장애물 밀도를 낮춘다 — 4세 안전판 */
+/** 이 횟수만큼 부딪히면 쉬운 청크만 나온다 — 4세 안전판 */
 export const RELIEF_AFTER_HITS = 3;
+/** 충돌 프리즈(ms) — 눈이 충돌을 등록할 시간. 아동용이라 격투게임(150~217ms)보다 짧게 */
+export const HIT_STOP_MS = 70;
+/** 충돌 시 더해지는 trauma */
+const HIT_TRAUMA = 0.62;
+/** trauma 감쇠 계수 */
+const TRAUMA_DECAY = 2.6;
 
-/** 밀도 40% 감소 = 간격 1/0.6배 */
-const RELIEF_GAP_MULTIPLIER = 1 / 0.6;
+/** 장애물을 넘었다고 인정하는 최소 높이(화면%) */
+const CLEAR_HEIGHT = 9;
+/** 별에 닿는 판정 반경(화면%) */
+const STAR_REACH = 9;
 
-/** 점프 1회의 체공 시간(ms) — 이 동안 장애물 위를 지난다 */
-export const JUMP_DURATION_MS = 620;
-
-/** 점프 중 이 높이(0~1) 이상이면 장애물을 넘은 것으로 판정 */
-const CLEAR_HEIGHT = 0.35;
-
-/** 충돌 시 화면 흔들림 지속(ms) */
-export const SHAKE_MS = 320;
-
-/** 별은 점프 정점 부근에서만 닿는다 — 점프할 이유를 만든다 */
-const STAR_MIN_HEIGHT = 0.45;
-
-export type Obstacle = {
-  /** 진행도 축 위의 위치(%) */
-  pos: number;
-  kind: "rock" | "puddle";
-};
-
-/** 수집 별 — 맞히면 기분이 좋고, 놓쳐도 아무 손해가 없다(원칙 ③) */
-export type Star = { pos: number };
+export type ObstacleKind = "rock" | "puddle" | "rockTall";
+export type Obstacle = { pos: number; kind: ObstacleKind };
+/** 수집 별 — h는 지면 위 높이(화면%) */
+export type Star = { pos: number; h: number };
 
 export type RunnerState = {
-  /** 0~100. 100이면 클리어 */
   progress: number;
-  /** 누적 충돌 횟수 */
   hits: number;
-  /** 점프 시작 후 경과(ms). null이면 지면 */
-  jumpElapsedMs: number | null;
+  /** 지면 위 높이(화면%) */
+  y: number;
+  /** 수직 속도(화면%/초) */
+  vy: number;
+  /** 접지 여부 */
+  grounded: boolean;
+  /** 지면을 떠난 뒤 경과(ms) — coyote 판정 */
+  airTimeMs: number;
+  /** 버퍼된 점프 입력의 남은 유효시간(ms) */
+  bufferedJumpMs: number;
   obstacles: Obstacle[];
   stars: Star[];
   starsCollected: number;
-  /** 다음 장애물을 놓을 진행도 위치 */
-  nextSpawnPos: number;
+  /** 다음 청크를 놓을 위치 */
+  nextChunkPos: number;
+  /** 직전에 쓴 청크 id — 연속 방지 */
+  lastChunkId: string | null;
+  /** 다음 청크는 쉬운 것을 보장 (충돌 직후) */
+  forceEasyNext: boolean;
   cleared: boolean;
-  /** 게임 시작 후 누적(ms) — 달리기 사이클 위상에 쓴다 */
   elapsedMs: number;
-  /** 이번 tick에 충돌했는지 — 연출 트리거 */
+  /** 남은 hit stop(ms) — 이 동안 월드가 멈춘다 */
+  freezeMs: number;
+  /** 0~1. 화면 흔들림 강도는 trauma² */
+  trauma: number;
   justHit: boolean;
-  /** 이번 tick에 착지했는지 — 먼지 파티클 트리거 */
   justLanded: boolean;
-  /** 이번 tick에 먹은 별 개수 — 팝 연출 트리거 */
   justCollected: number;
-  /** 남은 화면 흔들림(ms) */
-  shakeMs: number;
 };
 
-/**
- * 난이도 자체 상승 곡선 (스펙 §3.2).
- * 연령 분기가 없으므로(4~8세 단일 경험) 분기 대신 곡선으로 4세와 8세를 함께 만족시킨다.
- * 4세는 도입 구간에서 성취감, 8세는 절정 구간에서 긴장감.
- */
+/** 난이도 곡선 — 구간별 전진 배속 */
 export function speedFor(progress: number): number {
   if (progress < 25) return 1.0;
   if (progress < 70) return 1.25;
   return 1.5;
 }
 
-/** 구간별 장애물 간격(진행도 %) — 좁을수록 어렵다 */
-export function baseGapFor(progress: number): number {
-  if (progress < 25) return 14;
-  if (progress < 70) return 10;
-  return 7;
+/** 점프 1회가 커버하는 체공 시간(초) — 별 아치 길이 계산에 쓴다 */
+export function jumpAirtimeSec(): number {
+  const tUp = JUMP_V0 / GRAVITY_UP;
+  const peak = (JUMP_V0 * JUMP_V0) / (2 * GRAVITY_UP);
+  const tDown = Math.sqrt((2 * peak) / GRAVITY_DOWN);
+  return tUp + tDown;
 }
 
-/** 충돌 누적에 따른 실제 간격 — RELIEF_AFTER_HITS 이상이면 넓어진다 */
-export function gapFor(progress: number, hits: number): number {
-  const base = baseGapFor(progress);
-  return hits >= RELIEF_AFTER_HITS ? base * RELIEF_GAP_MULTIPLIER : base;
+/** 점프 최고 높이(화면%) */
+export function jumpPeak(): number {
+  return (JUMP_V0 * JUMP_V0) / (2 * GRAVITY_UP);
 }
 
-/** 점프 높이 0~1 (포물선). 지면이면 0 */
-export function jumpHeight(jumpElapsedMs: number | null): number {
-  if (jumpElapsedMs === null) return 0;
-  const t = jumpElapsedMs / JUMP_DURATION_MS;
-  if (t <= 0 || t >= 1) return 0;
-  return 4 * t * (1 - t); // 정점 1.0 at t=0.5
+// ─────────────────────────────────────────────────────────────
+// 청크 라이브러리 — 균일 간격 대신 "학습 가능한 패턴"
+// difficulty: 0=휴식 1=쉬움 2=보통 3=어려움
+// items: 청크 시작점 기준 상대 위치
+// length: 이 청크가 차지하는 진행도 폭
+// ─────────────────────────────────────────────────────────────
+type Chunk = {
+  id: string;
+  difficulty: number;
+  length: number;
+  items: Array<{ dx: number; kind: ObstacleKind }>;
+  /** 아치를 깔 장애물 인덱스들 (해당 장애물 앞에서 점프하도록 유도) */
+  arcsAt: number[];
+};
+
+export const CHUNKS: Chunk[] = [
+  { id: "breather", difficulty: 0, length: 11, items: [], arcsAt: [] },
+  { id: "single-rock", difficulty: 1, length: 13, items: [{ dx: 0, kind: "rock" }], arcsAt: [0] },
+  { id: "single-puddle", difficulty: 1, length: 13, items: [{ dx: 0, kind: "puddle" }], arcsAt: [0] },
+  { id: "pair-wide", difficulty: 2, length: 20, items: [{ dx: 0, kind: "rock" }, { dx: 10, kind: "puddle" }], arcsAt: [0, 1] },
+  { id: "tall-solo", difficulty: 2, length: 15, items: [{ dx: 0, kind: "rockTall" }], arcsAt: [0] },
+  { id: "pair-tight", difficulty: 3, length: 17, items: [{ dx: 0, kind: "rock" }, { dx: 6.5, kind: "rock" }], arcsAt: [0] },
+  { id: "trio", difficulty: 3, length: 26, items: [{ dx: 0, kind: "puddle" }, { dx: 8, kind: "rock" }, { dx: 16, kind: "rockTall" }], arcsAt: [0, 2] },
+];
+
+/** 진행도에 따라 열리는 난이도 상한 — 지수적으로 조여지되 수렴한다 */
+function difficultyCap(progress: number): number {
+  if (progress < 18) return 1;
+  if (progress < 45) return 2;
+  return 3;
 }
 
 /**
- * 스쿼시&스트레치 배율 — 점프 상승엔 늘고, 정점엔 평평하고, 착지 직후엔 눌린다.
- * 캐릭터가 "살아 있다"고 느끼게 하는 가장 값싼 장치.
+ * 난이도 밴드 안에서 추첨하되 직전 청크는 제외한다(연속 방지 쿨다운).
+ * `lastId`를 인자로 받는 이유: 한 tick에서 여러 청크를 스폰할 때 state의 값은 낡아 있다.
  */
-export function squashStretch(jumpElapsedMs: number | null, sinceLandMs: number): { sx: number; sy: number } {
-  if (jumpElapsedMs !== null) {
-    const t = jumpElapsedMs / JUMP_DURATION_MS;
-    // 상승(0~0.4) 늘어남 → 정점 평상 → 하강(0.6~1) 다시 늘어남
-    const stretch = t < 0.4 ? 1 - t / 0.4 : t > 0.6 ? (t - 0.6) / 0.4 : 0;
-    return { sx: 1 - 0.16 * stretch, sy: 1 + 0.22 * stretch };
+export function pickChunk(
+  opts: { atPos: number; hits: number; forceEasy: boolean; lastId: string | null },
+  rand: () => number,
+): Chunk {
+  const cap = opts.forceEasy || opts.hits >= RELIEF_AFTER_HITS ? 1 : difficultyCap(opts.atPos);
+  const pool = CHUNKS.filter((c) => c.difficulty <= cap && c.id !== opts.lastId);
+  const usable = pool.length ? pool : CHUNKS.filter((c) => c.difficulty <= cap);
+  return usable[Math.min(usable.length - 1, Math.floor(rand() * usable.length))];
+}
+
+/**
+ * 별 아치 — 실제 점프 궤적을 적분해 그 위에 별을 얹는다.
+ * 물리와 리워드가 자동으로 정합되므로 "별을 따라가면 장애물을 넘는다"가 성립한다.
+ */
+function starArc(takeoffPos: number, rate: number): Star[] {
+  const air = jumpAirtimeSec();
+  const span = rate * air;
+  const out: Star[] = [];
+  const n = 5;
+  for (let i = 1; i <= n; i++) {
+    const f = i / (n + 1);
+    const t = f * air;
+    // 상승/하강 중력이 다르므로 구간을 나눠 적분
+    const tUp = JUMP_V0 / GRAVITY_UP;
+    const h =
+      t <= tUp
+        ? JUMP_V0 * t - 0.5 * GRAVITY_UP * t * t
+        : jumpPeak() - 0.5 * GRAVITY_DOWN * (t - tUp) * (t - tUp);
+    out.push({ pos: takeoffPos + f * span, h: Math.max(4, h) });
   }
-  // 착지 후 180ms 동안 눌렸다 복원
-  if (sinceLandMs < 180) {
-    const k = 1 - sinceLandMs / 180;
-    return { sx: 1 + 0.3 * k, sy: 1 - 0.28 * k };
-  }
-  return { sx: 1, sy: 1 };
+  return out;
 }
 
 export function createRunnerState(): RunnerState {
   return {
     progress: 0,
     hits: 0,
-    jumpElapsedMs: null,
+    y: 0,
+    vy: 0,
+    grounded: true,
+    airTimeMs: 0,
+    bufferedJumpMs: 0,
     obstacles: [],
     stars: [],
     starsCollected: 0,
-    nextSpawnPos: baseGapFor(0),
+    nextChunkPos: 12,
+    lastChunkId: null,
+    forceEasyNext: false,
     cleared: false,
     elapsedMs: 0,
+    freezeMs: 0,
+    trauma: 0,
     justHit: false,
     justLanded: false,
     justCollected: 0,
-    shakeMs: 0,
   };
 }
 
-/** 탭 = 점프. 공중에서는 무시(연타로 날 수 없음) */
-export function jump(state: RunnerState): RunnerState {
-  if (state.jumpElapsedMs !== null || state.cleared) return state;
-  return { ...state, jumpElapsedMs: 0 };
+/**
+ * 탭 = 점프. 접지 중이거나 coyote 창 안이면 즉시 발사, 아니면 버퍼에 저장.
+ * @returns [다음 상태, 이번에 실제로 점프했는지]
+ */
+export function jump(state: RunnerState): [RunnerState, boolean] {
+  if (state.cleared) return [state, false];
+  const canJump = state.grounded || state.airTimeMs <= COYOTE_MS;
+  if (canJump && state.vy <= 0) {
+    return [{ ...state, y: Math.max(state.y, 0.1), vy: JUMP_V0, grounded: false, airTimeMs: 0, bufferedJumpMs: 0 }, true];
+  }
+  return [{ ...state, bufferedJumpMs: JUMP_BUFFER_MS }, false];
 }
 
-/**
- * 한 프레임 진행.
- * @param dtMs 경과 시간(ms)
- * @param rand 장애물 종류 추첨 — 테스트에서 고정 가능
- */
 export function tick(state: RunnerState, dtMs: number, rand: () => number = Math.random): RunnerState {
+  const decayTrauma = (t: number) => Math.max(0, t - t * t * TRAUMA_DECAY * (dtMs / 1000) - 0.15 * (dtMs / 1000));
+
   if (state.cleared) {
-    return { ...state, justHit: false, justLanded: false, justCollected: 0, shakeMs: Math.max(0, state.shakeMs - dtMs) };
+    return { ...state, justHit: false, justLanded: false, justCollected: 0, trauma: decayTrauma(state.trauma) };
   }
 
+  // hit stop — 월드가 멈춘다. 흔들림과 시간만 흐른다.
+  if (state.freezeMs > 0) {
+    return {
+      ...state,
+      freezeMs: Math.max(0, state.freezeMs - dtMs),
+      elapsedMs: state.elapsedMs + dtMs,
+      trauma: decayTrauma(state.trauma),
+      justHit: false,
+      justLanded: false,
+      justCollected: 0,
+    };
+  }
+
+  const dt = dtMs / 1000;
   const prevProgress = state.progress;
-  const advance = (BASE_RATE * speedFor(prevProgress) * dtMs) / 1000;
-  let progress = prevProgress + advance;
+  const rate = BASE_RATE * speedFor(prevProgress);
+  let progress = prevProgress + rate * dt;
 
-  // 점프 진행 — 이번 프레임에 착지했으면 먼지 파티클 트리거
-  let jumpElapsedMs: number | null = state.jumpElapsedMs === null ? null : state.jumpElapsedMs + dtMs;
+  // ── 수직 물리 (비대칭 중력 + apex hang)
+  let { y, vy, grounded, airTimeMs, bufferedJumpMs } = state;
   let justLanded = false;
-  if (jumpElapsedMs !== null && jumpElapsedMs >= JUMP_DURATION_MS) {
-    jumpElapsedMs = null;
-    justLanded = true;
+  if (!grounded) {
+    const base = vy > 0 ? GRAVITY_UP : GRAVITY_DOWN;
+    const g = Math.abs(vy) < HANG_THRESHOLD ? base * HANG_FACTOR : base;
+    vy -= g * dt;
+    y += vy * dt;
+    airTimeMs += dtMs;
+    if (y <= 0) {
+      y = 0;
+      vy = 0;
+      grounded = true;
+      airTimeMs = 0;
+      justLanded = true;
+    }
+  }
+  bufferedJumpMs = Math.max(0, bufferedJumpMs - dtMs);
+  // 버퍼된 입력을 접지 순간 발사
+  if (grounded && bufferedJumpMs > 0) {
+    y = 0.1;
+    vy = JUMP_V0;
+    grounded = false;
+    airTimeMs = 0;
+    bufferedJumpMs = 0;
   }
 
-  /** 진행도 p를 지나는 순간의 점프 높이 — 프레임 끝이 아니라 통과 시점으로 판정 */
-  const heightAtCrossing = (p: number) =>
-    jumpHeight(
-      state.jumpElapsedMs === null
-        ? null
-        : state.jumpElapsedMs + (dtMs * (p - prevProgress)) / Math.max(advance, 1e-6),
-    );
+  /** 진행도 p를 지나는 순간의 높이 — 프레임 끝이 아니라 통과 시점으로 판정 */
+  const advance = progress - prevProgress;
+  const heightAt = (p: number) => {
+    const f = advance > 1e-6 ? (p - prevProgress) / advance : 1;
+    return state.y + (y - state.y) * Math.min(1, Math.max(0, f));
+  };
 
-  // 장애물 — 구간 교차로 검사해 프레임 드랍에서도 놓치지 않는다
-  let hits = state.hits;
+  // ── 장애물
+  let { hits, forceEasyNext } = state;
+  // 감쇠를 먼저 적용한 뒤 이번 충돌분을 더한다 — 같은 프레임에서 방금 넣은 trauma가 깎이지 않게
+  let trauma = decayTrauma(state.trauma);
   let justHit = false;
-  let shakeMs = Math.max(0, state.shakeMs - dtMs);
-  const crossedObstacle = state.obstacles.find((o) => o.pos > prevProgress && o.pos <= progress);
-  if (crossedObstacle && heightAtCrossing(crossedObstacle.pos) < CLEAR_HEIGHT) {
-    hits += 1;
-    justHit = true;
-    shakeMs = SHAKE_MS;
-    // ③ 실패 없음 — 뒤로 밀릴 뿐. 절대 음수가 되지 않는다.
-    progress = Math.max(0, progress - HIT_PENALTY);
+  let freezeMs = 0;
+  const crossed = state.obstacles.find((o) => o.pos > prevProgress && o.pos <= progress);
+  /** 부딪힌 장애물은 소비된다 — 아래 필터에서 이 위치를 제외하기 위해 기억해 둔다 */
+  let consumedPos: number | null = null;
+  if (crossed) {
+    const need = crossed.kind === "rockTall" ? CLEAR_HEIGHT * 1.7 : CLEAR_HEIGHT;
+    if (heightAt(crossed.pos) < need) {
+      hits += 1;
+      justHit = true;
+      freezeMs = HIT_STOP_MS;
+      trauma = Math.min(1, trauma + HIT_TRAUMA);
+      forceEasyNext = true;
+      // ③ 실패 없음 — 뒤로 밀릴 뿐. 절대 음수가 되지 않는다.
+      progress = Math.max(0, progress - HIT_PENALTY);
+      // ⚠️ 부딪힌 장애물은 없앤다. 안 그러면 뒤로 밀린 아이가 같은 바위를 다시 만나
+      //    영원히 갇힌다(소프트락). "비틀거리며 지나갔다"로 해석한다.
+      consumedPos = crossed.pos;
+    }
   }
 
-  // 별 — 점프 정점 부근에서만 닿는다. 놓쳐도 손해 0.
-  let starsCollected = state.starsCollected;
+  // ── 별
+  let { starsCollected } = state;
   let justCollected = 0;
-  const remainingStars: Star[] = [];
+  const stars: Star[] = [];
   for (const s of state.stars) {
-    const crossed = s.pos > prevProgress && s.pos <= progress;
-    if (crossed && heightAtCrossing(s.pos) >= STAR_MIN_HEIGHT) {
+    const passed = s.pos > prevProgress && s.pos <= progress;
+    if (passed && Math.abs(heightAt(s.pos) - s.h) <= STAR_REACH) {
       starsCollected += 1;
       justCollected += 1;
       continue;
     }
-    if (s.pos > progress) remainingStars.push(s);
+    if (s.pos > progress) stars.push(s);
   }
 
-  const obstacles = state.obstacles.filter((o) => o.pos > progress);
+  const obstacles = state.obstacles.filter((o) => o.pos > progress && o.pos !== consumedPos);
 
-  // 생성 — 장애물 사이 중간에 별을 하나씩 띄운다(점프할 이유)
-  let nextSpawnPos = state.nextSpawnPos;
-  while (nextSpawnPos < progress + 60 && nextSpawnPos < 96) {
-    obstacles.push({ pos: nextSpawnPos, kind: rand() < 0.5 ? "rock" : "puddle" });
-    const gap = gapFor(nextSpawnPos, hits);
-    remainingStars.push({ pos: nextSpawnPos + gap / 2 });
-    nextSpawnPos += gap;
+  // ── 청크 스폰
+  let { nextChunkPos, lastChunkId } = state;
+  let guard = 0;
+  while (nextChunkPos < progress + 70 && nextChunkPos < 94 && guard++ < 12) {
+    // lastChunkId를 루프 변수로 넘긴다 — state 값은 이 루프 안에서 낡는다
+    const chunk = pickChunk({ atPos: nextChunkPos, hits, forceEasy: forceEasyNext, lastId: lastChunkId }, rand);
+    for (const it of chunk.items) obstacles.push({ pos: nextChunkPos + it.dx, kind: it.kind });
+    for (const idx of chunk.arcsAt) {
+      const target = chunk.items[idx];
+      if (!target) continue;
+      // 장애물보다 앞서 이륙해야 정점에서 넘는다 — 체공 절반만큼 앞
+      const takeoff = nextChunkPos + target.dx - (rate * jumpAirtimeSec()) / 2;
+      if (takeoff > progress) stars.push(...starArc(takeoff, rate));
+    }
+    lastChunkId = chunk.id;
+    if (chunk.difficulty <= 1) forceEasyNext = false;
+    nextChunkPos += chunk.length;
   }
 
   const cleared = progress >= 100;
@@ -217,16 +353,23 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
   return {
     progress: Math.min(100, progress),
     hits,
-    jumpElapsedMs,
+    y,
+    vy,
+    grounded,
+    airTimeMs,
+    bufferedJumpMs,
     obstacles,
-    stars: remainingStars,
+    stars,
     starsCollected,
-    nextSpawnPos,
+    nextChunkPos,
+    lastChunkId,
+    forceEasyNext,
     cleared,
     elapsedMs: state.elapsedMs + dtMs,
+    freezeMs,
+    trauma,
     justHit,
     justLanded,
     justCollected,
-    shakeMs,
   };
 }
