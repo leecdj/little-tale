@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 
 test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
@@ -101,12 +102,24 @@ test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토�
   assert.equal(t1.say.length, 2, "Q10 = result + 작별 신호 (되짚기·훅 버블 삭제)");
 });
 
-test("authored 에필로그 미저작 테마(family)도 전 턴 렌더 가능(frames 폴백)", async () => {
+test("6테마 전부 Q1~Q10 렌더 가능 + ep.closing 미저작 시드는 frames 폴백", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   for (let q = 1; q <= 10; q++) {
-    const t = renderAuthoredTurn({ theme: "family", seed: 2, childName: "지은", heroName: "루비", q, state: { goalId: "family.goal.2", lastOptionId: q > 1 ? "family.goal.2" : undefined, lastChoice: "간식을 나눠 주기" } });
-    assert.ok(t.questionBubble.length > 0 && t.choices[0].display !== t.choices[1].display, `q${q}`);
+    for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+      const t = renderAuthoredTurn({ theme, seed: 2, childName: "지은", heroName: "루비", q, state: { goalId: `${theme}.goal.2`, lastOptionId: q > 1 ? `${theme}.goal.2` : undefined, lastChoice: "간식을 나눠 주기" } });
+      assert.ok(t.questionBubble.length > 0 && t.choices[0].display !== t.choices[1].display, `${theme} q${q}`);
+      assert.match(t.questionBubble, /\?$/, `${theme} q${q} 의문 종결`);
+    }
   }
+});
+
+test("ep.closing 폴백 계약 — 렌더러가 frames.restLead/farewellQuestion 경로를 유지한다", async () => {
+  // 6테마 모두 closing을 저작해 실렌더로는 폴백에 도달할 수 없다. 폴백은 미래에 추가될
+  // 테마·시드의 안전망이므로, 경로가 삭제되지 않았는지 소스로 확인한다(죽은 줄 알고 지우는 사고 방지).
+  const src = await readFile(new URL("./companionTemplates.ts", import.meta.url), "utf8");
+  assert.match(src, /frames\?\.restLead/, "Q9 frames 폴백 유지");
+  assert.match(src, /frames\?\.farewellQuestion/, "Q10 frames 폴백 유지");
+  assert.match(src, /ep\?\.closing/, "ep.closing 우선 분기 유지");
 });
 
 // [동료 커플링 fix 2026-07-13] 회귀 게이트 — 근본: v2 위기세트가 동료A/동료B의 활약을 한 장씩 담아

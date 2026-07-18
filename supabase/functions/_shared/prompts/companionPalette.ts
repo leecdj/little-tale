@@ -1677,6 +1677,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "촛불을 후 불어 껐어! 그때 소파 밑에서 곰인형이 쏙 나왔어. \"여기 있었네!\" 반갑게 웃었어.",
           "곰인형을 소파에 앉히니 딱 어울려! 그때 댕댕이가 생일 모자를 쓰고 나타났어. 다 같이 노래를 불러 줬어!" ],
         echoChat: ["촛불을 후 불어 껐어! 그때 소파 밑에서 곰인형도 쏙 나왔어!", "곰인형을 소파에 앉히니 너무 귀여워! 그때 댕댕이도 생일 모자를 쓰고 나타났어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 밤 인사 (집 이야기라 작별이 아니라 잘 자 인사)
+        closing: {
+          rest: [
+            { question: "쏙 나온 곰인형, 어떻게 해 줄까?", options: [
+              { id: "family.ep0.rest0.a", display: "🧸 먼지를 폭폭 털어 주자!", value: "곰인형 먼지 털어 주기",
+                result: "폭폭! 곰인형이 다시 보송보송해졌어." },
+              { id: "family.ep0.rest0.b", display: "🎂 파티 자리에 앉혀 주자!", value: "곰인형을 파티 자리에 앉히기",
+                result: "의자에 폭! 곰인형도 파티 손님이 됐어." } ] },
+            { question: "곰인형이랑 뭘 해 볼까?", options: [
+              { id: "family.ep0.rest1.a", display: "🎉 다 같이 생일 노래를 부르자!", value: "다 같이 생일 노래 부르기",
+                result: "생일 축하합니다~ 온 집에 노래가 울렸어!" },
+              { id: "family.ep0.rest1.b", display: "🧸 곰인형 손을 잡고 흔들자!", value: "곰인형 손 잡고 흔들기",
+                result: "곰인형 손이 살랑살랑! 같이 춤추는 것 같아." } ] },
+          ],
+          farewell: [
+            { question: "곰인형이랑 어떻게 밤 인사할까?", options: [
+              { id: "family.ep0.bye0.a", display: "🧸 꼬옥 안고 잘 자라고 하자!", value: "꼬옥 안고 잘 자라고 하기" },
+              { id: "family.ep0.bye0.b", display: "🛋️ 소파에 나란히 눕혀 주자!", value: "소파에 나란히 눕혀 주기" } ] },
+            { question: "파티가 끝났어. 곰인형이랑 어떻게 인사할까?", options: [
+              { id: "family.ep0.bye1.a", display: "🧸 이마를 콩 맞대고 인사하자!", value: "이마를 콩 맞대고 인사하기" },
+              { id: "family.ep0.bye1.b", display: "👐 두 손을 마주 잡고 인사하자!", value: "두 손 마주 잡고 인사하기" } ] },
+          ],
+        },
         farewells: [
           "댕댕이가 꼬리로 하이파이브를 했어! \"내일은 부엌에서 또 놀자~\" 두근두근, 벌써 내일이 기다려져!",
           "곰인형이 폭신한 손을 흔들며 배웅했어. \"내일은 부엌에 놀러 갈까~\" 두근두근, 마음이 설렜어!" ],
@@ -1751,6 +1774,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "쿠키에 별 설탕을 콕콕 뿌렸어! 그때 냉장고 위 호랑이 인형이 쏙 미끄러져 내려왔지 뭐야. \"너도 쿠키가 궁금했구나!\" 반갑게 안아 줬어.",
           "호랑이 인형에게 고소한 냄새를 살짝 맡게 해 줬어! 그때 오븐에서 딩동~ 몰래 구워지던 별 쿠키가 접시에 한가득 나왔어!" ],
         echoChat: ["쿠키에 별 설탕을 콕콕 뿌렸어! 그때 냉장고 위 호랑이 인형이 쏙 미끄러져 내려왔길래 안아 줬어!", "호랑이 인형에게 냄새를 맡게 해 줬어! 그때 오븐에서 딩동~ 별 쿠키도 한가득 완성됐어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 밤 인사 (집 이야기라 작별이 아니라 잘 자 인사)
+        closing: {
+          rest: [
+            { question: "노릇노릇한 별 쿠키, 어떻게 해 볼까?", options: [
+              { id: "family.ep1.rest0.a", display: "👃 냄새를 킁킁 맡아 보자!", value: "별 쿠키 냄새 맡아 보기",
+                result: "킁킁! 고소한 냄새가 코끝에 가득해." },
+              { id: "family.ep1.rest0.b", display: "🍪 한 입 아삭 베어 물자!", value: "별 쿠키 한 입 베어 물기",
+                result: "아삭! 입안에서 달콤한 별맛이 퍼졌어." } ] },
+            { question: "딩동~ 완성된 별 쿠키, 어떻게 해 볼까?", options: [
+              { id: "family.ep1.rest1.a", display: "🍪 접시에 예쁘게 담자!", value: "별 쿠키 접시에 담기",
+                result: "차곡차곡! 별들이 접시에 모였어." },
+              { id: "family.ep1.rest1.b", display: "🐯 호랑이 인형한테 먼저 보여 주자!", value: "호랑이 인형한테 쿠키 보여 주기",
+                result: "짠! 호랑이 인형 눈이 반짝하는 것 같았어." } ] },
+          ],
+          farewell: [
+            { question: "호랑이 인형이랑 어떻게 밤 인사할까?", options: [
+              { id: "family.ep1.bye0.a", display: "🍪 쿠키를 하나 나눠 주자!", value: "쿠키 하나 나눠 주기" },
+              { id: "family.ep1.bye0.b", display: "🤗 품에 안고 잘 자라고 하자!", value: "품에 안고 잘 자라고 하기" } ] },
+            { question: "의자에 앉은 호랑이 인형한테 어떻게 인사할까?", options: [
+              { id: "family.ep1.bye1.a", display: "🐯 앞발을 살랑살랑 흔들어 주자!", value: "앞발 살랑살랑 흔들어 주기" },
+              { id: "family.ep1.bye1.b", display: "👋 잘 자라고 손을 흔들자!", value: "잘 자라고 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "쿠키 하나를 예쁘게 포장했어. \"이건 마당에 계신 할머니께 갖다드릴까~\" 두근두근, 벌써 내일이 기다려져!",
           "호랑이 인형이 손을 흔들며 \"다음엔 마당에도 놀러 가고 싶어~\" 하고 말했어. 두근두근, 마음이 설렜어!" ],
@@ -1826,6 +1872,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "무당벌레가 고맙다고 반짝 점무늬를 보여 줬어! 그때 텃밭 옆에 빈 바구니가 놓여 있었어. 옆집 간식 배달도 어느새 끝나 있었지 뭐야!",
           "할아버지가 답례로 사탕을 쥐여 주셨어! 돌아오는 길, 아까 그 무당벌레도 훨훨 날아올라 배웅해 줬어." ],
         echoChat: ["무당벌레가 반짝 점무늬로 인사했어! 간식 배달도 어느새 끝났어!", "할아버지가 사탕을 쥐여 주셨어! 무당벌레도 훨훨 배웅해 줬어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 밤 인사 (집 이야기라 작별이 아니라 잘 자 인사)
+        closing: {
+          rest: [
+            { question: "훨훨 나는 무당벌레, 어떻게 해 볼까?", options: [
+              { id: "family.ep2.rest0.a", display: "👀 어디로 가는지 눈으로 따라가자!", value: "무당벌레 눈으로 따라가기",
+                result: "훨훨~ 담장 너머로 사라질 때까지 봤어." },
+              { id: "family.ep2.rest0.b", display: "👐 손을 뻗어 앉혀 보자!", value: "손 뻗어 무당벌레 앉혀 보기",
+                result: "살짝! 손끝에 앉았다가 다시 포르르 날아갔어." } ] },
+            { question: "할아버지가 주신 사탕, 어떻게 할까?", options: [
+              { id: "family.ep2.rest1.a", display: "🍬 주머니에 쏙 넣어 두자!", value: "사탕 주머니에 넣기",
+                result: "주머니에 쏙! 달콤한 냄새가 솔솔 나." },
+              { id: "family.ep2.rest1.b", display: "😋 지금 바로 입에 쏙 넣자!", value: "사탕 바로 입에 넣기",
+                result: "쏙! 입안이 새콤달콤해졌어." } ] },
+          ],
+          farewell: [
+            { question: "무당벌레한테 어떻게 인사할까?", options: [
+              { id: "family.ep2.bye0.a", display: "🐞 또 놀러 오라고 말해 주자!", value: "또 놀러 오라고 말하기" },
+              { id: "family.ep2.bye0.b", display: "👋 잘 가라고 크게 손 흔들자!", value: "잘 가라고 크게 손 흔들기" } ] },
+            { question: "할아버지한테 어떻게 인사할까?", options: [
+              { id: "family.ep2.bye1.a", display: "🙇 허리 굽혀 꾸벅 인사하자!", value: "허리 굽혀 꾸벅 인사하기" },
+              { id: "family.ep2.bye1.b", display: "👋 대문 앞에서 손 흔들자!", value: "대문 앞에서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "무당벌레가 침대 방 창문 쪽으로 훨훨 날아갔어! \"저기서 또 만나~\" 두근두근, 마음이 설렜어!",
           "사탕 봉지에 폭신한 그림이 그려져 있었어! \"포근한 침대에서 만나자~\" 두근두근, 마음이 설렜어!" ],
@@ -1902,6 +1971,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "별빛이 이불 위로 살포시 내려앉았어! 그때 베개 밑 별 조각도 덩달아 은은히 빛났어. 무슨 비밀이 적혀 있는 걸까?",
           "별 조각을 창가에 살짝 올려 뒀어. 그러자 창밖 별들이 다 같이 반짝반짝 화답했어! 빌지 않은 소원까지 들어준 것만 같았어." ],
         echoChat: ["베개 밑 별 조각도 덩달아 은은히 빛났어! 무슨 비밀이 적혀 있는 걸까?", "별 조각을 창가에 올려 두니 창밖 별들이 반짝반짝 화답했어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 밤 인사 (집 이야기라 작별이 아니라 잘 자 인사)
+        closing: {
+          rest: [
+            { question: "베개 밑 별 조각, 어떻게 해 볼까?", options: [
+              { id: "family.ep3.rest0.a", display: "✨ 손에 쥐고 가만히 있어 보자!", value: "별 조각 손에 쥐고 있어 보기",
+                result: "손안이 따끈따끈! 잠이 솔솔 왔어." },
+              { id: "family.ep3.rest0.b", display: "👀 무슨 글자가 있나 살펴보자!", value: "별 조각 글자 살펴보기",
+                result: "가만 보니 반짝이는 글자가 조그맣게 적혀 있어!" } ] },
+            { question: "창가의 별 조각, 어떻게 해 볼까?", options: [
+              { id: "family.ep3.rest1.a", display: "👀 창밖 별들이랑 나란히 보자!", value: "창밖 별들이랑 나란히 보기",
+                result: "나란히 반짝반짝! 별 조각도 신이 난 것 같아." },
+              { id: "family.ep3.rest1.b", display: "✨ 손으로 살살 닦아 주자!", value: "별 조각 살살 닦아 주기",
+                result: "쓱쓱! 별 조각이 더 맑게 빛났어." } ] },
+          ],
+          farewell: [
+            { question: "별님한테 어떻게 밤 인사할까?", options: [
+              { id: "family.ep3.bye0.a", display: "🌟 창밖 별님한테 손 흔들자!", value: "창밖 별님한테 손 흔들기" },
+              { id: "family.ep3.bye0.b", display: "😴 눈 감고 잘 자라고 속삭이자!", value: "눈 감고 잘 자라고 속삭이기" } ] },
+            { question: "창가의 별 조각한테 어떻게 밤 인사할까?", options: [
+              { id: "family.ep3.bye1.a", display: "🌙 창밖 별들한테도 손 흔들자!", value: "창밖 별들한테도 손 흔들기" },
+              { id: "family.ep3.bye1.b", display: "🛏️ 이불을 폭 덮고 누워 인사하자!", value: "이불 덮고 누워 인사하기" } ] },
+          ],
+        },
         farewells: [
           "별님이 속삭였어. \"내일은 거실에서 또 만나자~\" 두근두근, 스르르 잠이 밀려왔어.",
           "별빛이 속삭였어. \"내일은 거실에서 만나자~\" 두근두근, 스르르 잠이 밀려왔어." ],
@@ -2240,6 +2332,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "친구가 자랑스럽게 웃었어! 이제 텅 비었던 그네도 같이 씽씽 타러 갔어.",
           "친구가 활짝 웃으며 먼저 손을 잡아 줬어! 그네도 이제 신나게 끼익끼익 함께 흔들려." ],
         echoChat: ["친구가 자랑스럽게 웃었어! 텅 비었던 그네도 같이 타러 갔어!", "친구가 활짝 웃으며 먼저 손을 잡아 줬어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "그네, 어떻게 같이 탈까?", options: [
+              { id: "friendship.ep0.rest0.a", display: "🤝 나란히 앉아 타자!", value: "나란히 앉아 그네 타기",
+                result: "나란히 앉으니 그네가 사이좋게 흔들려!" },
+              { id: "friendship.ep0.rest0.b", display: "💨 서로 밀어 주며 타자!", value: "서로 밀어 주며 그네 타기",
+                result: "서로 밀어 주니 하늘까지 붕붕!" } ] },
+            { question: "잡은 손, 어떻게 해 볼까?", options: [
+              { id: "friendship.ep0.rest1.a", display: "🙌 높이 들고 만세 하자!", value: "잡은 손 높이 들고 만세 하기",
+                result: "만세! 두 손이 하늘로 쭉 올라갔어." },
+              { id: "friendship.ep0.rest1.b", display: "🚶 손잡고 놀이터를 한 바퀴 돌자!", value: "손잡고 놀이터 한 바퀴 돌기",
+                result: "한 바퀴 빙~ 발걸음이 척척 맞았어." } ] },
+          ],
+          farewell: [
+            { question: "친구랑 어떻게 인사할까?", options: [
+              { id: "friendship.ep0.bye0.a", display: "🤝 내일 또 보자고 약속하자!", value: "내일 또 보자고 약속하기" },
+              { id: "friendship.ep0.bye0.b", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" } ] },
+            { question: "손잡은 친구랑 어떻게 인사할까?", options: [
+              { id: "friendship.ep0.bye1.a", display: "🤙 손가락 걸고 약속하자!", value: "손가락 걸고 약속하기" },
+              { id: "friendship.ep0.bye1.b", display: "👋 웃으며 손 흔들자!", value: "웃으며 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "친구가 손가락을 걸며 약속했어. \"나무 아지트에서 만나자!\" 가슴이 두근두근 뛰었어!",
           "친구가 손을 흔들며 물었어. \"나무 아지트에도 놀러 올래?\" 가슴이 두근두근 설렜어!" ],
@@ -2315,6 +2430,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "깃발엔 \"다음 친구를 기다려요\"라고 적혀 있었어! 텅 비어 있던 셋째 자리가 꼭 우리를 기다린 것 같았어. 마음이 몽글몽글 따뜻해졌어.",
           "낙서 옆에 조개껍데기 하나를 더 나란히 놓았어. 이제 세 개가 딱 맞았지! 아지트가 한결 북적북적 즐거워졌어." ],
         echoChat: ["깃발엔 \"다음 친구를 기다려요\"! 마음이 몽글몽글 따뜻해졌어.", "낙서 옆에 조개껍데기를 나란히 놓았어! 이제 세 개가 딱 맞아!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "깃발, 어떻게 세워 둘까?", options: [
+              { id: "friendship.ep1.rest0.a", display: "🚩 성 꼭대기에 꾹 꽂자!", value: "깃발 성 꼭대기에 꽂기",
+                result: "꾹! 깃발이 바람에 펄럭펄럭." },
+              { id: "friendship.ep1.rest0.b", display: "🏖️ 모래 위에 비스듬히 꽂자!", value: "깃발 모래 위에 비스듬히 꽂기",
+                result: "나란히 꽂으니 성이 더 근사해 보여!" } ] },
+            { question: "나란한 조개껍데기 세 개, 어떻게 해 볼까?", options: [
+              { id: "friendship.ep1.rest1.a", display: "✋ 하나씩 만져 보자!", value: "조개껍데기 하나씩 만져 보기",
+                result: "만질 때마다 느낌이 달라! 다 다른 조개야." },
+              { id: "friendship.ep1.rest1.b", display: "🐚 귀에 대고 소리를 들어 보자!", value: "조개껍데기 귀에 대고 소리 듣기",
+                result: "쏴아~ 바닷소리가 들리는 것 같아!" } ] },
+          ],
+          farewell: [
+            { question: "모래성 앞에서 친구랑 어떻게 인사할까?", options: [
+              { id: "friendship.ep1.bye0.a", display: "🚩 깃발을 흔들며 인사하자!", value: "깃발 흔들며 인사하기" },
+              { id: "friendship.ep1.bye0.b", display: "🤗 어깨동무하고 인사하자!", value: "어깨동무하고 인사하기" } ] },
+            { question: "세 친구가 어떻게 인사할까?", options: [
+              { id: "friendship.ep1.bye1.a", display: "🤝 셋이 손을 모아 겹치자!", value: "셋이 손 모아 겹치기" },
+              { id: "friendship.ep1.bye1.b", display: "👋 다 같이 손 흔들자!", value: "다 같이 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "조개껍데기 하나를 주머니에 쏙 넣었어. \"잔디 운동장에도 놀러 갈까~\" 두근두근, 마음이 설렜어!",
           "새 친구가 손을 흔들며 말했어. \"잔디 운동장에서 또 만나자~\" 두근두근, 마음이 설렜어!" ],
@@ -2389,6 +2527,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "친구가 활짝 웃으며 하이파이브를 했어! 맨날 마지막이던 친구가 이제 매일 우리 팀에 같이 껴 주기로 약속했지.",
           "모두가 고맙다고 인사했어! 그중 한 명은 팀에서 자꾸 마지막이던 그 친구였지. 이번엔 간식도 웃음도 골고루 나눠 가졌어." ],
         echoChat: ["친구가 활짝 웃으며 하이파이브! 이제 매일 같은 팀이야!", "모두가 고맙다고 인사했어! 웃음도 골고루 나눠 가졌어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "같은 팀이 됐어! 뭘 해 볼까?", options: [
+              { id: "friendship.ep2.rest0.a", display: "⚽ 공을 한 번 더 차 보자!", value: "공 한 번 더 차 보기",
+                result: "뻥! 공이 하늘 높이 날아갔어." },
+              { id: "friendship.ep2.rest0.b", display: "🙌 팀 구호를 외쳐 보자!", value: "팀 구호 외치기",
+                result: "우리가 최고! 목소리가 운동장에 쫙 퍼졌어." } ] },
+            { question: "고맙다는 인사를 받았어. 뭐라고 답할까?", options: [
+              { id: "friendship.ep2.rest1.a", display: "😊 같이 먹으니 더 맛있다고 하자!", value: "같이 먹으니 더 맛있다고 말하기",
+                result: "그 말에 다들 까르르 웃었어!" },
+              { id: "friendship.ep2.rest1.b", display: "🙌 다 같이 잘 먹었다고 외치자!", value: "다 같이 잘 먹었다고 외치기",
+                result: "잘 먹었습니다! 운동장이 쩌렁쩌렁했어." } ] },
+          ],
+          farewell: [
+            { question: "같은 팀 친구랑 어떻게 인사할까?", options: [
+              { id: "friendship.ep2.bye0.a", display: "🖐️ 하이파이브를 한 번 더 하자!", value: "하이파이브 한 번 더 하기" },
+              { id: "friendship.ep2.bye0.b", display: "👋 내일 운동장에서 보자고 하자!", value: "내일 운동장에서 보자고 하기" } ] },
+            { question: "친구들이랑 어떻게 인사할까?", options: [
+              { id: "friendship.ep2.bye1.a", display: "🤝 한 명씩 손을 잡아 주자!", value: "한 명씩 손 잡아 주기" },
+              { id: "friendship.ep2.bye1.b", display: "🙌 다 같이 만세 하고 헤어지자!", value: "다 같이 만세 하고 헤어지기" } ] },
+          ],
+        },
         farewells: [
           "친구가 사탕 하나를 건네며 말했어. \"소풍 언덕에도 같이 가자!\" 두근두근, 마음이 설렜어!",
           "친구가 손을 흔들며 말했어. \"소풍 언덕에서 만나자!\" 두근두근, 마음이 설렜어!" ],
@@ -2462,6 +2623,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "그때 빈 돗자리 주인이 마침 돌아왔어! 알고 보니 새를 돌보는 수의사 선생님이었지. 다친 새를 살펴보더니 \"금방 다시 날 수 있겠어!\" 하고 웃었어.",
           "돗자리 주인이 고맙다며 도시락을 나눠 줬어! 다친 새 이야기도 도란도란 들려주었지. 이제 다 같이 그 새를 돌봐 주기로 했어." ],
         echoChat: ["빈 돗자리 주인이 돌아왔어! 새를 돌보는 수의사 선생님이었어!", "주인이 도시락을 나눠 줬어! 다 같이 새를 돌봐 주기로 했어."],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "수의사 선생님한테 새를 어떻게 건넬까?", options: [
+              { id: "friendship.ep3.rest0.a", display: "🐦 두 손으로 조심조심 건네자!", value: "두 손으로 조심조심 건네기",
+                result: "조심조심! 새가 얌전히 손에 안겼어." },
+              { id: "friendship.ep3.rest0.b", display: "🧺 바구니째 살며시 드리자!", value: "바구니째 살며시 드리기",
+                result: "살며시! 새가 바구니 안에서 짹짹 인사했어." } ] },
+            { question: "나눠 준 도시락, 어떻게 먹을까?", options: [
+              { id: "friendship.ep3.rest1.a", display: "🍱 돗자리에 둘러앉아 먹자!", value: "돗자리에 둘러앉아 먹기",
+                result: "둘러앉으니 도시락이 더 맛있어!" },
+              { id: "friendship.ep3.rest1.b", display: "🥢 한 입씩 서로 먹여 주자!", value: "한 입씩 서로 먹여 주기",
+                result: "아~! 서로 먹여 주니 까르르 웃음이 났어." } ] },
+          ],
+          farewell: [
+            { question: "수의사 선생님한테 어떻게 인사할까?", options: [
+              { id: "friendship.ep3.bye0.a", display: "🙇 꾸벅 인사하고 새를 부탁하자!", value: "꾸벅 인사하고 새를 부탁하기" },
+              { id: "friendship.ep3.bye0.b", display: "👋 새한테도 손 흔들자!", value: "새한테도 손 흔들기" } ] },
+            { question: "돗자리 친구랑 어떻게 인사할까?", options: [
+              { id: "friendship.ep3.bye1.a", display: "🤝 새를 잘 부탁한다고 손 잡자!", value: "새를 잘 부탁한다고 손 잡기" },
+              { id: "friendship.ep3.bye1.b", display: "👋 돗자리에서 손 흔들자!", value: "돗자리에서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "수의사 선생님이 손을 흔들며 말했어. \"고마워! 놀이터에도 놀러 오렴~\" 두근두근, 마음이 설렜어!",
           "친구가 손가락을 걸며 말했어. \"우리, 놀이터에서 또 만나자~\" 두근두근, 마음이 설렜어!" ],
@@ -2816,6 +3000,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "선생님이 반짝이는 스티커를 붙여 주셨어! 옆 책상에선 다른 친구가 빈 공책에 자기만의 이야기를 쓱쓱 써 내려가고 있어!",
           "선생님이 맨 앞자리에 책을 꽂아 주셨어! 옆자리 친구는 두꺼운 책을 마지막 장까지 넘기며 읽고 있어!" ],
         echoChat: ["선생님이 반짝이는 스티커를 붙여 주셨어!", "선생님이 맨 앞자리에 내 책을 꽂아 주셨어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        closing: {
+          rest: [
+            { question: "받은 스티커, 어디에 붙일까?", options: [
+              { id: "growth.ep0.rest0.a", display: "📖 책 표지에 콕 붙이자!", value: "스티커를 책 표지에 붙이기",
+                result: "콕! 표지가 반짝반짝해졌어." },
+              { id: "growth.ep0.rest0.b", display: "✋ 손등에 콕 붙이자!", value: "스티커를 손등에 붙이기",
+                result: "손등에서 반짝! 볼 때마다 뿌듯해." } ] },
+            { question: "맨 앞에 꽂힌 내 책, 어떻게 해 볼까?", options: [
+              { id: "growth.ep0.rest1.a", display: "👀 한 발짝 물러나 바라보자!", value: "한 발짝 물러나 바라보기",
+                result: "우아~ 진짜 책방에 있는 책 같아!" },
+              { id: "growth.ep0.rest1.b", display: "✋ 표지를 살살 쓰다듬자!", value: "책 표지 살살 쓰다듬기",
+                result: "보들보들! 내가 만든 게 진짜 맞구나." } ] },
+          ],
+          farewell: [
+            { question: "오늘 도전은 여기까지야. 어떻게 마무리할까?", options: [
+              { id: "growth.ep0.bye0.a", display: "🙌 스스로 하이파이브 하자!", value: "스스로 하이파이브 하기" },
+              { id: "growth.ep0.bye0.b", display: "📚 내일 또 오자고 다짐하자!", value: "내일 또 오자고 다짐하기" } ] },
+            { question: "책을 두고 가야 해. 어떻게 마무리할까?", options: [
+              { id: "growth.ep0.bye1.a", display: "📖 책등을 톡톡 두드리자!", value: "책등 톡톡 두드리기" },
+              { id: "growth.ep0.bye1.b", display: "🙌 두 팔 번쩍 만세 하자!", value: "두 팔 번쩍 만세 하기" } ] },
+          ],
+        },
         farewells: [
           "책 마지막 페이지에 그림이 반짝였어! \"다음엔 무대에서 만나자~\" 부르는 것 같아 두근거려!",
           "표지 뒷면에 낙서가 보였어! \"다음 이야기는 무대에서~\" 하는 글씨에 두근거려!" ],
@@ -2913,6 +3120,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "무대 아래 관객들이 우레 같은 박수를 보내 줬어! 저 앞 무대에선 다른 친구가 마이크를 잡고 노래를 뽐내고 있어!"
         ],
         echoChat: ["관객들이 우레 같은 박수를 보내 줬어!", "관객들이 우레 같은 박수를 보내 줬어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        closing: {
+          rest: [
+            { question: "쏟아지는 박수, 어떻게 받을까?", options: [
+              { id: "growth.ep1.rest0.a", display: "🙇 허리 굽혀 꾸벅 인사하자!", value: "허리 굽혀 꾸벅 인사하기",
+                result: "꾸벅! 박수가 더 커졌어." },
+              { id: "growth.ep1.rest0.b", display: "🙌 두 팔 활짝 들고 웃자!", value: "두 팔 활짝 들고 웃기",
+                result: "활짝! 무대가 환하게 밝아진 것 같아." } ] },
+            { question: "춤이 끝났어! 박수에 어떻게 답할까?", options: [
+              { id: "growth.ep1.rest1.a", display: "💃 마지막 포즈를 한 번 더 하자!", value: "마지막 포즈 한 번 더 하기",
+                result: "짠! 박수가 두 배로 커졌어." },
+              { id: "growth.ep1.rest1.b", display: "🙇 두 손 모아 꾸벅 인사하자!", value: "두 손 모아 꾸벅 인사하기",
+                result: "꾸벅! 관객들이 브라보 하고 외쳤어." } ] },
+          ],
+          farewell: [
+            { question: "무대에서 내려가기 전에, 어떻게 마무리할까?", options: [
+              { id: "growth.ep1.bye0.a", display: "👋 관객들한테 손 흔들자!", value: "관객들한테 손 흔들기" },
+              { id: "growth.ep1.bye0.b", display: "🙌 두 손 번쩍 들고 인사하자!", value: "두 손 번쩍 들고 인사하기" } ] },
+            { question: "무대 조명이 꺼지기 전에, 어떻게 마무리할까?", options: [
+              { id: "growth.ep1.bye1.a", display: "👋 무대 가운데서 손 흔들자!", value: "무대 가운데서 손 흔들기" },
+              { id: "growth.ep1.bye1.b", display: "🤗 스스로 잘했다고 안아 주자!", value: "스스로 잘했다고 안아 주기" } ] },
+          ],
+        },
         "farewells": [
           "무대 옆 마이크가 반짝 빛났어! \"미술 교실에서도 노래해 줄래?\" 하고 부르는 것 같아 두근거려!",
           "무대 조명이 깜빡깜빡 빛났어! \"미술 교실에서도 춤춰 줄래?\" 하고 부르는 것 같아 두근거려!"
@@ -3025,6 +3255,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "완성한 그림이 교실 벽에 나란히 걸렸어! 저 옆 책상에선 다른 친구가 말랑한 찰흙으로 인형을 조물조물 빚고 있어!"
         ],
         echoChat: ["내 인형이 선반 맨 앞에 자랑스럽게 놓였어!", "내 그림이 교실 벽에 나란히 걸렸어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        closing: {
+          rest: [
+            { question: "선반 위 내 인형, 어떻게 해 볼까?", options: [
+              { id: "growth.ep2.rest0.a", display: "👀 요리조리 돌려 보자!", value: "인형을 요리조리 돌려 보기",
+                result: "돌려 보니 뒷모습도 참 귀여워!" },
+              { id: "growth.ep2.rest0.b", display: "👐 두 손으로 자리를 고쳐 주자!", value: "두 손으로 인형 자리 고쳐 주기",
+                result: "살짝! 인형이 딱 정면을 보게 됐어." } ] },
+            { question: "벽에 걸린 내 그림, 어떻게 해 볼까?", options: [
+              { id: "growth.ep2.rest1.a", display: "👀 멀리서 한 번 바라보자!", value: "멀리서 그림 바라보기",
+                result: "멀리서 보니 색이 더 알록달록해!" },
+              { id: "growth.ep2.rest1.b", display: "👉 친구 그림이랑 나란히 보자!", value: "친구 그림이랑 나란히 보기",
+                result: "나란히 보니 교실이 미술관 같아!" } ] },
+          ],
+          farewell: [
+            { question: "인형을 두고 가야 해. 어떻게 마무리할까?", options: [
+              { id: "growth.ep2.bye0.a", display: "🖐️ 인형한테 손 흔들자!", value: "인형한테 손 흔들기" },
+              { id: "growth.ep2.bye0.b", display: "🙌 스스로 잘했다고 하이파이브 하자!", value: "스스로 잘했다고 하이파이브 하기" } ] },
+            { question: "교실을 나가기 전에, 어떻게 마무리할까?", options: [
+              { id: "growth.ep2.bye1.a", display: "👋 내 그림한테 손 흔들자!", value: "내 그림한테 손 흔들기" },
+              { id: "growth.ep2.bye1.b", display: "😊 잘했다고 스스로 칭찬하자!", value: "잘했다고 스스로 칭찬하기" } ] },
+          ],
+        },
         "farewells": [
           "인형이 손을 흔드는 것 같았어! \"자전거 동산에서도 만나자~\" 하고 부르는 것 같아 두근거려!",
           "그림 속 구름이 두둥실 떠올랐어! \"자전거 동산에서도 그려 줄래?\" 하고 부르는 것 같아 두근거려!"
@@ -3137,6 +3390,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "꼭대기에서 외친 메아리가 온 동네에 울려 퍼졌어! 저 아래 길에선 다른 친구가 두발자전거를 타고 씽씽 달리고 있어!"
         ],
         echoChat: ["자전거 벨이 딸랑딸랑 신나게 울렸어!", "꼭대기에서 외친 메아리가 온 동네에 울려 퍼졌어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        closing: {
+          rest: [
+            { question: "딸랑딸랑 벨, 어떻게 울려 볼까?", options: [
+              { id: "growth.ep3.rest0.a", display: "🔔 한 번 더 딸랑 울리자!", value: "벨 한 번 더 울리기",
+                result: "딸랑! 소리가 동산에 퍼졌어." },
+              { id: "growth.ep3.rest0.b", display: "🚲 페달을 밟으며 울리자!", value: "페달 밟으며 벨 울리기",
+                result: "딸랑딸랑! 바퀴랑 벨이 같이 노래했어." } ] },
+            { question: "메아리, 뭐라고 한 번 더 외칠까?", options: [
+              { id: "growth.ep3.rest1.a", display: "📣 내 이름을 크게 외치자!", value: "내 이름 크게 외치기",
+                result: "메아리가 내 이름을 따라 불러 줬어!" },
+              { id: "growth.ep3.rest1.b", display: "🙌 해냈다고 두 팔 들고 외치자!", value: "해냈다고 두 팔 들고 외치기",
+                result: "해냈다~! 메아리도 같이 기뻐했어." } ] },
+          ],
+          farewell: [
+            { question: "자전거를 세워 두고 가야 해. 어떻게 마무리할까?", options: [
+              { id: "growth.ep3.bye0.a", display: "🚲 손잡이를 톡톡 두드리자!", value: "손잡이 톡톡 두드리기" },
+              { id: "growth.ep3.bye0.b", display: "🙌 혼자 해냈다고 만세 하자!", value: "혼자 해냈다고 만세 하기" } ] },
+            { question: "언덕을 내려가기 전에, 어떻게 마무리할까?", options: [
+              { id: "growth.ep3.bye1.a", display: "👋 동네를 향해 손 흔들자!", value: "동네를 향해 손 흔들기" },
+              { id: "growth.ep3.bye1.b", display: "🌄 꼭대기 풍경을 한 번 더 보자!", value: "꼭대기 풍경 한 번 더 보기" } ] },
+          ],
+        },
         "farewells": [
           "자전거 바퀴가 반짝 빛났어! \"도서관에도 타고 가 볼까~\" 하는 생각에 두근거려!",
           "저 멀리 도서관 지붕이 보였어! \"다음엔 저기까지 가 볼까~\" 하는 생각에 두근거려!"
@@ -3916,6 +4192,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "네잎클로버를 손에 꼭 쥐니 행운이 반짝! 저기 나무 위 둥지에서도 아기 새가 빼꼼, 반갑게 인사했어!",
           "어미 새가 깃털 하나를 선물해 줬어! 풀숲을 보니 네잎클로버도 반짝 고개를 내밀었어!" ],
         echoChat: ["네잎클로버를 꼭 쥐니 행운이 반짝! 둥지 속 아기 새도 빼꼼 인사했어!", "어미 새가 깃털 하나를 선물해 줬어! 네잎클로버도 반짝 고개를 내밀었어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "꼭 쥔 네잎클로버, 어떻게 할까?", options: [
+              { id: "nature.ep0.rest0.a", display: "🎒 주머니에 살짝 넣어 두자!", value: "네잎클로버 주머니에 넣기",
+                result: "주머니에 살짝! 행운을 데리고 가는 기분이야." },
+              { id: "nature.ep0.rest0.b", display: "🍀 아기 새한테 보여 주자!", value: "아기 새한테 네잎클로버 보여 주기",
+                result: "빼꼼! 아기 새가 잎을 콕콕 쪼아 봤어." } ] },
+            { question: "선물받은 깃털, 어떻게 해 볼까?", options: [
+              { id: "nature.ep0.rest1.a", display: "🪶 볼에 살살 대 보자!", value: "깃털을 볼에 대 보기",
+                result: "간질간질! 웃음이 절로 났어." },
+              { id: "nature.ep0.rest1.b", display: "👀 햇빛에 비춰 보자!", value: "깃털을 햇빛에 비춰 보기",
+                result: "비추니 깃털에 무지개색이 어른거려!" } ] },
+          ],
+          farewell: [
+            { question: "아기 새한테 어떻게 인사할까?", options: [
+              { id: "nature.ep0.bye0.a", display: "🐦 손가락으로 살살 쓰다듬자!", value: "손가락으로 살살 쓰다듬기" },
+              { id: "nature.ep0.bye0.b", display: "👋 둥지 아래서 손 흔들자!", value: "둥지 아래서 손 흔들기" } ] },
+            { question: "어미 새한테 어떻게 인사할까?", options: [
+              { id: "nature.ep0.bye1.a", display: "🪶 깃털을 흔들며 인사하자!", value: "깃털 흔들며 인사하기" },
+              { id: "nature.ep0.bye1.b", display: "👋 나뭇가지 아래서 손 흔들자!", value: "나뭇가지 아래서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "클로버 잎에 이슬이 또르르 맺혔어. \"꽃밭에도 놀러 갈까~\" 소곤소곤, 마음이 두근거려!",
           "깃털이 바람에 팔랑 날렸어. \"꽃밭으로 데려다줄게~\" 소곤소곤, 마음이 두근거려!" ],
@@ -3980,6 +4279,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "꽃이 첫 소원을 살며시 들어줬어! 달콤한 향기를 따라 반딧불이도 하나둘 모여들어 반짝였지.",
           "반딧불이 불빛이 손등에 살포시 내려앉았어! 저 멀리 소원 꽃도 향기를 풍기며 활짝 피어났지." ],
         echoChat: ["꽃이 첫 소원을 들어줬어! 향기를 따라 반딧불이도 반짝 모여들었지.", "반딧불이가 손등에 살포시 내려앉았어! 소원 꽃도 활짝 피어났지."],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "모여든 반딧불이, 어떻게 해 볼까?", options: [
+              { id: "nature.ep1.rest0.a", display: "👐 두 손을 살며시 펴 보자!", value: "두 손 살며시 펴 보기",
+                result: "살며시! 반딧불이가 손 위에서 반짝였어." },
+              { id: "nature.ep1.rest0.b", display: "👀 가만히 앉아 구경하자!", value: "가만히 앉아 구경하기",
+                result: "가만히 있으니 온 꽃밭이 반짝반짝!" } ] },
+            { question: "손등의 반딧불이, 어떻게 해 볼까?", options: [
+              { id: "nature.ep1.rest1.a", display: "😶 숨을 죽이고 가만히 있자!", value: "숨 죽이고 가만히 있기",
+                result: "가만히! 반딧불이가 더 오래 머물렀어." },
+              { id: "nature.ep1.rest1.b", display: "👐 살살 들어 꽃 위에 놓아 주자!", value: "살살 들어 꽃 위에 놓아 주기",
+                result: "살살! 반딧불이가 꽃잎 위에서 반짝였어." } ] },
+          ],
+          farewell: [
+            { question: "활짝 핀 소원 꽃한테 어떻게 인사할까?", options: [
+              { id: "nature.ep1.bye0.a", display: "🌸 고맙다고 소곤소곤 말하자!", value: "고맙다고 소곤소곤 말하기" },
+              { id: "nature.ep1.bye0.b", display: "👋 꽃밭을 나서며 손 흔들자!", value: "꽃밭을 나서며 손 흔들기" } ] },
+            { question: "반딧불이한테 어떻게 인사할까?", options: [
+              { id: "nature.ep1.bye1.a", display: "✨ 손등을 살짝 들어 보내 주자!", value: "손등을 살짝 들어 보내 주기" },
+              { id: "nature.ep1.bye1.b", display: "👋 반짝일 때까지 손 흔들자!", value: "반짝일 때까지 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "꽃씨 하나가 손에 톡 떨어졌어. \"큰 나무 아래에 심어 줘~\" 하고 속삭이는 것 같아!",
           "반딧불이가 앞장서 팔랑 날아갔어. \"큰 나무 아래로 데려다줄게~\" 하고 반짝이는 것 같아!" ],
@@ -4044,6 +4366,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "왕관을 쓰니 진짜 숲의 주인공 같아! 나무 구멍 속 꼬물이도 빼꼼 쳐다봐.",
           "엄마 부엉이가 도토리 두 알을 선물했어! 옆엔 예쁜 단풍잎 왕관 재료도 수북했어." ],
         echoChat: ["왕관을 쓰니 진짜 숲의 주인공 같아! 꼬물이도 빼꼼 쳐다봐.", "엄마 부엉이가 도토리 두 알을 선물했어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "쓴 단풍잎 왕관, 어떻게 해 볼까?", options: [
+              { id: "nature.ep2.rest0.a", display: "👑 한 바퀴 빙 돌아 보자!", value: "왕관 쓰고 한 바퀴 돌기",
+                result: "빙~ 단풍잎이 팔랑팔랑 흔들렸어." },
+              { id: "nature.ep2.rest0.b", display: "🐛 꼬물이한테도 씌워 주자!", value: "꼬물이한테 잎 씌워 주기",
+                result: "살짝! 꼬물이 머리에 잎 하나가 얹혔어." } ] },
+            { question: "선물받은 도토리 두 알, 어떻게 할까?", options: [
+              { id: "nature.ep2.rest1.a", display: "🎒 주머니에 하나씩 넣자!", value: "도토리 주머니에 하나씩 넣기",
+                result: "쏙쏙! 주머니에서 도토리가 달그락거려." },
+              { id: "nature.ep2.rest1.b", display: "🌰 손바닥에 굴려 보자!", value: "도토리 손바닥에 굴려 보기",
+                result: "데굴데굴! 도토리가 손바닥을 간질였어." } ] },
+          ],
+          farewell: [
+            { question: "꼬물이한테 어떻게 인사할까?", options: [
+              { id: "nature.ep2.bye0.a", display: "🐛 손가락으로 살살 인사하자!", value: "손가락으로 살살 인사하기" },
+              { id: "nature.ep2.bye0.b", display: "👋 나무 아래서 손 흔들자!", value: "나무 아래서 손 흔들기" } ] },
+            { question: "부엉이 가족한테 어떻게 인사할까?", options: [
+              { id: "nature.ep2.bye1.a", display: "🌰 도토리를 들어 보이며 인사하자!", value: "도토리 들어 보이며 인사하기" },
+              { id: "nature.ep2.bye1.b", display: "👋 나무 구멍 앞에서 손 흔들자!", value: "나무 구멍 앞에서 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "왕관 잎 하나가 팔랑 날아갔어. \"단풍 언덕에서도 씌워 줄게~\" 하고 속삭이는 것 같아!",
           "도토리가 주머니 속에서 달그락 소리 났어. \"단풍 언덕에도 도토리가 있을까~\" 하고 속삭이는 것 같아!" ],
@@ -4106,6 +4451,29 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "고슴도치가 고맙다고 도토리 하나를 줬어! 저 멀리 황금빛 나무도 더 반짝여 보였어.",
           "황금빛 잎 하나가 손에 살포시 내려앉았어! 낙엽 더미에서도 작은 친구가 손을 흔들었어." ],
         echoChat: ["고슴도치가 고맙다고 도토리를 줬어! 황금빛 나무도 더 반짝였어.", "황금빛 잎 하나가 손에 살포시 내려앉았어!"],
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
+        closing: {
+          rest: [
+            { question: "안심한 고슴도치, 어떻게 해 줄까?", options: [
+              { id: "nature.ep3.rest0.a", display: "🍂 낙엽을 치워 길을 내주자!", value: "낙엽 치워 길 내주기",
+                result: "사각사각! 고슴도치가 편하게 걸어갔어." },
+              { id: "nature.ep3.rest0.b", display: "🌰 도토리를 나란히 놓아 주자!", value: "도토리 나란히 놓아 주기",
+                result: "톡톡! 고슴도치가 도토리를 챙겨 갔어." } ] },
+            { question: "손에 앉은 황금빛 잎, 어떻게 해 볼까?", options: [
+              { id: "nature.ep3.rest1.a", display: "☀️ 햇빛에 비춰 보자!", value: "황금빛 잎 햇빛에 비춰 보기",
+                result: "비추니 잎맥까지 금빛으로 반짝!" },
+              { id: "nature.ep3.rest1.b", display: "✋ 손바닥에 올려 두고 보자!", value: "황금빛 잎 손바닥에 올려 두기",
+                result: "손바닥 위에서 잎이 살랑살랑 흔들려." } ] },
+          ],
+          farewell: [
+            { question: "고슴도치한테 어떻게 인사할까?", options: [
+              { id: "nature.ep3.bye0.a", display: "🌰 도토리를 흔들며 인사하자!", value: "도토리 흔들며 인사하기" },
+              { id: "nature.ep3.bye0.b", display: "👋 낙엽 위에서 손 흔들자!", value: "낙엽 위에서 손 흔들기" } ] },
+            { question: "황금빛 나무한테 어떻게 인사할까?", options: [
+              { id: "nature.ep3.bye1.a", display: "🌳 나무 기둥을 톡톡 두드리자!", value: "나무 기둥 톡톡 두드리기" },
+              { id: "nature.ep3.bye1.b", display: "👋 언덕을 내려가며 손 흔들자!", value: "언덕을 내려가며 손 흔들기" } ] },
+          ],
+        },
         farewells: [
           "도토리를 주머니에 쏙 넣었어. \"시냇가에도 놀러 갈까~\" 하고 속삭이는 것 같아!",
           "황금 잎이 반짝반짝 빛났어. \"시냇가 물 위에도 비춰 볼까~\" 하고 속삭이는 것 같아!" ],
