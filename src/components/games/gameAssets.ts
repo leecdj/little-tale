@@ -9,13 +9,15 @@
 import { useEffect, useState } from "react";
 import { cutoutSprite } from "./spriteCutout";
 
+/**
+ * 런타임에 컷아웃해 쓰는 스프라이트.
+ * ⚠️ 여기 등록된 것만 로드된다 — 안 쓰는 에셋을 남기면 매 진입마다 헛되이 컷아웃한다.
+ * 러너 폐기로 rock/puddle/gate/star는 뺐다(파일은 `public/assets/game/`에 보존 —
+ * 받기 게임에서 장애물로 재사용할 여지가 있고 용량이 작다).
+ */
 export const GAME_ASSET_SRC = {
-  rock: "/assets/game/rock.webp",
-  puddle: "/assets/game/puddle.webp",
-  star: "/assets/game/star.webp",
-  gate: "/assets/game/gate.webp",
   cloud: "/assets/game/cloud.webp",
-  // 터뜨리기(Pop) 게임 목표물
+  // 터뜨리기(Pop) 목표물
   bubble: "/assets/game/bubble.webp",
   orb: "/assets/game/orb.webp",
   petal: "/assets/game/petal.webp",
