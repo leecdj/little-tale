@@ -94,7 +94,7 @@ test("authoredPagesInRange: 범위 전부 저작 → StoryPageRow[]", () => {
   ]);
   const got = authoredPagesInRange(o, { start: 1, end: 2 });
   assert.equal(got?.length, 2);
-  assert.deepEqual(got?.[0], { number: 1, content: "첫 장이에요.", imagePrompt: "무대", imageUrl: undefined, isGeneratingImage: false });
+  assert.deepEqual(got?.[0], { number: 1, content: "첫 장이에요.", imagePrompt: "무대", sceneSpec: undefined, imageUrl: undefined, isGeneratingImage: false });
 });
 
 test("authoredPagesInRange: 범위 중 하나라도 미저작 → null", () => {
@@ -105,4 +105,13 @@ test("authoredPagesInRange: 범위 중 하나라도 미저작 → null", () => {
   ]);
   assert.equal(authoredPagesInRange(o, { start: 1, end: 2 }), null);
   assert.equal(authoredPagesInRange(o, { start: 2, end: 3 }), null);
+});
+
+test("authoredPagesInRange: sceneSpec 패스스루", () => {
+  const outline = Array.from({ length: 3 }, (_, i) => ({
+    page: i + 1, beat: `b${i + 1}`, storyText: `t${i + 1}`,
+    sceneSpec: { version: 1, cast: [{ ref: "hero", name: "별이", expression: "peaceful" }], action: `a${i + 1}`, crowd: "none", emotion: "peaceful" },
+  }));
+  const rows = authoredPagesInRange(outline as never, { start: 1, end: 3 })!;
+  assert.equal((rows[0] as { sceneSpec?: { action: string } }).sceneSpec?.action, "a1");
 });

@@ -175,6 +175,74 @@ export function buildHelperBlock(
   return `${lock}${refNote}`;
 }
 
+// ── [SceneSpec 2026-07-17] 구조화 장면 렌더러 (spec: 2026-07-17-scene-spec-image-pipeline-design.md) ──
+
+/** 글자·말풍선 전면 금지 — 유일한 전역 가드(스펙 D3 예외 항목). */
+export const NO_TEXT_BLOCK = `
+================================
+NO TEXT IN IMAGE (ABSOLUTE)
+================================
+Render ZERO text of any kind: no letters, no words, no Korean or English characters,
+no speech bubbles, no thought bubbles, no signs, no labels, no sound-effect typography, no title.
+All dialogue, sounds, and shouts are conveyed through facial expression, gesture, and pose ONLY —
+never as written words in the artwork.
+================================`.trim();
+
+export type SceneSpecForPrompt = {
+  cast: Array<{ ref: string; name: string; expression: string; action?: string }>;
+  action: string;
+  place?: string;
+  crowd: string;
+  emotion: string;
+};
+
+/** CAST MANIFEST — 등장인물 단일 소스. 참조 순번은 실제 첨부 순서를 따른다 — [hero, helper, helpee] 중
+ *  첨부된 것만 순서대로 FIRST/SECOND/THIRD를 받는다(미첨부 슬롯은 순번을 소비하지 않음). */
+export function buildSceneBlock(
+  spec: SceneSpecForPrompt,
+  refs?: { heroAttached?: boolean; helperAttached?: boolean; helpeeAttached?: boolean },
+): string {
+  const ORDINAL_WORDS = ["FIRST", "SECOND", "THIRD"] as const;
+  const attachmentSequence: Array<["hero" | "helper" | "helpee", boolean | undefined]> = [
+    ["hero", refs?.heroAttached],
+    ["helper", refs?.helperAttached],
+    ["helpee", refs?.helpeeAttached],
+  ];
+  const ordinalByRef = new Map<string, string>();
+  let nextOrdinalIndex = 0;
+  for (const [ref, attached] of attachmentSequence) {
+    if (attached) {
+      ordinalByRef.set(ref, ORDINAL_WORDS[nextOrdinalIndex]);
+      nextOrdinalIndex++;
+    }
+  }
+  const lines = spec.cast.map((c, i) => {
+    const kind = c.ref === "hero" ? "main character" : "side character";
+    const ordinal = ordinalByRef.get(c.ref);
+    const refNote = ordinal ? `${kind} — matches the ${ordinal} attached reference portrait` : kind;
+    return `${i + 1}. ${c.name} (${refNote}) — expression: ${c.expression}${c.action ? ` — ${c.action}` : ""}`;
+  });
+  const crowdLine =
+    spec.crowd === "distant-few"
+      ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
+      : "BACKGROUND CROWD: NONE — the background contains no other characters, animals, or people at all.";
+  return `
+================================
+SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "S" : ""} (STRICT)
+================================
+This scene contains EXACTLY the characters listed below and NO ONE else.
+Do NOT invent or add any other character, animal, or person.
+${lines.join("\n")}
+${crowdLine}
+
+SCENE ACTION: ${spec.action}
+${spec.place ? `PLACE: ${spec.place}` : ""}
+PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
+(picture-book exaggeration, never a neutral face). The main character's face must stay
+clearly visible and unobscured.
+================================`.trim();
+}
+
 // ============================================================
 // 커버 & 페이지 이미지 프롬프트
 // ============================================================
@@ -261,6 +329,8 @@ export function buildPageImagePrompt(
     /** [Track2 증분2] helpee(도움받는 인물) — 3참조 측정(2026-07-11) 통과로 helper와 동시 첨부 허용. */
     helpeeAnchor?: HelperAnchor;
     helpeeReferenceAttached?: boolean;
+    /** [SceneSpec] 구조화 장면 — 있으면 SCENE 산문·제네릭 EXPRESSION을 대체 */
+    sceneSpec?: SceneSpecForPrompt;
   },
 ): string {
   const worldBlock = buildWorldBuildingPromptBlock(character, options?.theme ?? "adventure");
@@ -311,19 +381,29 @@ RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SING
     options?.helperReferenceAttached ? "third" : "second",
   );
 
+  const sceneSection = options?.sceneSpec
+    ? `${settingBlock ? settingBlock + "\n\n" : ""}${buildSceneBlock(options.sceneSpec, {
+        heroAttached: options?.attachedReferencePortrait,
+        helperAttached: options?.helperReferenceAttached,
+        helpeeAttached: options?.helpeeReferenceAttached,
+      })}`
+    : `${settingBlock ? settingBlock + "\n\n" : ""}SCENE FOR THIS PAGE:
+${pageSceneDescription}
+
+EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
+Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait. The main character's face must stay clearly visible and unobscured — never let side characters, props, or objects cover it.`;
+
   return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
 
 ${characterBlock}
 ${lockSection ? "\n" + lockSection + "\n" : ""}
 ${referenceNote}
 
-${settingBlock ? settingBlock + "\n\n" : ""}SCENE FOR THIS PAGE:
-${pageSceneDescription}
-
-EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
-Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait. The main character's face must stay clearly visible and unobscured — never let side characters, props, or objects cover it.
+${sceneSection}
 
 ${helperBlock ? helperBlock + "\n\n" : ""}${helpeeBlock ? helpeeBlock + "\n\n" : ""}${worldBlock}
+
+${NO_TEXT_BLOCK}
 
 ${styleBlock}
 

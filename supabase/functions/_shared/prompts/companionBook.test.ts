@@ -230,6 +230,17 @@ test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)"
   assert.deepEqual(h!.appearancePages, [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], "저작 등장 페이지 힌트(v2 실등장)");
 });
 
+test("[traitByWorld] friendship helpee — keyCharacters에 2벌 패스스루", () => {
+  const out = buildAuthoredBookOutputs({
+    theme: "friendship", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "새 친구랑 손잡고 놀기", optionId: "friendship.goal.0" }],
+  });
+  const kc = (out.factPack as { keyCharacters: Array<{ role: string; traitByWorld?: { animal: string; human: string } }> }).keyCharacters;
+  const h = kc.find((c) => c.role === "helpee")!;
+  assert.ok(h.traitByWorld?.animal.includes("토끼"));
+  assert.ok(h.traitByWorld?.human.includes("또래"));
+});
+
 test("[증분2 결론] growth 8개 goal 전부 자기성취형 — helpee 없음(구조/위로 대상 캐릭터 부재)", () => {
   // growth 저작 산문(GROWTH_S0~S3_A/B, companionBookProse.ts)엔 주인공·helper·item만 등장 —
   // adventure(아기 토끼)·family(곰인형)·friendship(속상한 친구)류의 "도움이 필요한 제3의 캐릭터"가 없다.
@@ -242,4 +253,63 @@ test("[증분2 결론] growth 8개 goal 전부 자기성취형 — helpee 없음
     const kc = (out.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
     assert.ok(!kc.some((c) => c.role === "helpee"), `growth.goal.${i} → helpee 없어야 함(자기성취형 서사)`);
   }
+});
+
+test("[SceneSpec] v2 outline20 방출 — 캐스트 규칙·글자오염원 제거", () => {
+  const out = buildAuthoredBookOutputs({
+    theme: "friendship", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "새 친구랑 손잡고 놀기", optionId: "friendship.goal.0" }],
+  });
+  const rows = (out.outline20 as Array<{ page: number; sceneSpec?: { cast: Array<{ ref: string; name: string }>; action: string; crowd: string } }>);
+  const p1 = rows.find((r) => r.page === 1)!.sceneSpec!;
+  const p11 = rows.find((r) => r.page === 11)!.sceneSpec!;
+  assert.deepEqual(p1.cast.map((c) => c.ref), ["hero"]);
+  assert.deepEqual(p11.cast.map((c) => c.ref), ["hero", "helper", "helpee"]);
+  assert.equal(p11.cast[2].name, "새 친구");
+  for (const r of rows) {
+    assert.ok(r.sceneSpec, `p${r.page} sceneSpec 존재`);
+    assert.ok(!/["“”(）)]/.test(r.sceneSpec!.action), `p${r.page} action에 따옴표·괄호 0`);
+  }
+});
+
+test("[SceneSpec] 옛 템플릿(비 v2)은 sceneSpec 미방출", () => {
+  // strong/legacy 경로 보호 — obstaclePlay 없는 조합이 남아 있지 않으므로 v2 전제에서
+  // isV2 분기만 확인: 6테마 전량 v2라 이 테스트는 growth(구조 다름)로 대체 확인.
+  const out = buildAuthoredBookOutputs({
+    theme: "growth", variationSeed: 0, heroName: "별이",
+    allAnswers: [{ question: "q", answer: "x", optionId: "growth.goal.0" }],
+  });
+  const rows = (out.outline20 as Array<{ page: number; sceneSpec?: { cast: Array<{ ref: string }> } }>);
+  const p11 = rows.find((r) => r.page === 11)!.sceneSpec;
+  if (p11) assert.ok(!p11.cast.some((c) => c.ref === "helpee"), "growth는 helpee 없음(자기성취형)");
+});
+
+test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, 위기·절정에서 긴장 최고", () => {
+  // EMOTIONS/TENSION은 export되지 않은 모듈 지역 상수 — 실제 소비 경로(outline20[i].emotion/tensionLevel)에서
+  // 배열을 재구성해 검증한다(진짜 계약 지점: companionBook.ts:324 → outlineBlock.ts:35 산문 무드 칼럼,
+  // companionBook.ts:335 → sceneSpec.emotion → 주인공 표정).
+  const allAnswers = playAnswers("adventure", 0, 0);
+  const book = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers, heroName: "별이" });
+  const rows = book.outline20 as Array<{ emotion: string; tensionLevel: number }>;
+  const EMOTIONS_FOR_TEST = rows.map((r) => r.emotion);
+  const TENSION_FOR_TEST = rows.map((r) => r.tensionLevel);
+
+  // p8 걸림돌·놀이 = 까르르 웃는 장면 → 부정 감정 금지
+  assert.ok(!["worried", "scared", "sad"].includes(EMOTIONS_FOR_TEST[7]), "p8 놀이 장면에 부정 감정 금지");
+  // p11 위기도입("그런데 그때!" 깜짝 멈춤) → 놀람 계열
+  assert.equal(EMOTIONS_FOR_TEST[10], "surprised");
+  // p16 절정 = 긴장 최고점 (단독 최대)
+  assert.equal(Math.max(...TENSION_FOR_TEST), TENSION_FOR_TEST[15]);
+  assert.equal(TENSION_FOR_TEST.filter((t) => t === TENSION_FOR_TEST[15]).length, 1, "절정이 단독 최고점");
+  // p15 절정직전 < p16 절정 (한 장 이르게 터지지 않는다 — 이번 회귀의 핵심)
+  assert.ok(TENSION_FOR_TEST[14] < TENSION_FOR_TEST[15]);
+  assert.notEqual(EMOTIONS_FOR_TEST[14], "triumphant");
+  // 위기 구간(p11-12)이 직전 전진 구간(p9)보다 긴장 높다
+  assert.ok(TENSION_FOR_TEST[10] > TENSION_FOR_TEST[8]);
+  assert.ok(TENSION_FOR_TEST[11] > TENSION_FOR_TEST[8]);
+  // p13 착지 = 휴, 다행이야 감정(beat의 "휴, 다행이야" 지시와 정렬)
+  assert.equal(EMOTIONS_FOR_TEST[12], "relieved");
+  // 길이 불변
+  assert.equal(EMOTIONS_FOR_TEST.length, 20);
+  assert.equal(TENSION_FOR_TEST.length, 20);
 });

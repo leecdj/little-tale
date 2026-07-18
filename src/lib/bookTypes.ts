@@ -273,6 +273,8 @@ export interface FactPack {
     trait: string;
     /** [Track2 증분2] 이름 범용 테마(friendship) 등장 페이지 힌트 — 사이드 참조 첨부 판정 보조 */
     appearancePages?: number[];
+    /** [traitByWorld 2026-07-18] 세계관 조건부 정체(스펙 D1) — 주인공이 동물이면 animal, 사람이면 human 벌. trait는 폴백. */
+    traitByWorld?: { animal: string; human: string };
     relationship?: string;
     appearance?: {
       hair?: string;

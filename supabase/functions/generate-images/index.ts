@@ -7,7 +7,7 @@ import {
   buildPageImagePrompt 
 } from "../_shared/prompts/index.ts";
 import type { MainCharacter, ImageStoryBible } from "../_shared/types.ts";
-import type { HelperAnchor } from "../_shared/prompts/image.ts";
+import type { HelperAnchor, SceneSpecForPrompt } from "../_shared/prompts/image.ts";
 import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
@@ -18,6 +18,7 @@ import {
   PAGE_MODEL_PRIMARY,
   FALLBACK_MODEL,
 } from "../_shared/imageModels.ts";
+import { isValidSceneSpec } from "../_shared/prompts/companionSceneSpec.ts";
 
 function toSafeMainCharacter(character: unknown): MainCharacter {
   const c = character as MainCharacter | undefined;
@@ -75,6 +76,8 @@ serve(async (req) => {
       helpeeAnchor,
       helpeeReferenceImageUrl,
       helpeeReferenceImageDataUrl,
+      /** [SceneSpec] 페이지별 구조화 장면 — optional, 미전달/구형 클라이언트 시 현행(산문) 폴백 */
+      sceneSpec,
       /** 서버측 결제 게이트용 — 유료 페이지(3~) 이미지 요청 시 필수 */
       storyId,
     } = body;
@@ -123,6 +126,11 @@ serve(async (req) => {
       helpeeAnchor && typeof helpeeAnchor.name === "string" && helpeeAnchor.name.trim()
         ? (helpeeAnchor as HelperAnchor)
         : undefined;
+    // [SceneSpec] 형태 검증(all-or-nothing 게이트·rationale은 isValidSceneSpec 정의부 참조) —
+    // 실패 시 undefined(=현행 산문 SCENE FOR THIS PAGE 폴백).
+    const safeSceneSpec = isValidSceneSpec(sceneSpec)
+      ? (sceneSpec as SceneSpecForPrompt)
+      : undefined;
 
     console.log(
       `Generating ${type} image`,
@@ -206,6 +214,7 @@ serve(async (req) => {
           helperReferenceAttached: !!helperInlineRef,
           helpeeAnchor: safeHelpeeAnchor,
           helpeeReferenceAttached: !!helpeeInlineRef,
+          sceneSpec: safeSceneSpec,
         },
       );
     } else {

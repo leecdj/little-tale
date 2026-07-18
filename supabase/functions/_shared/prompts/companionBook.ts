@@ -17,6 +17,7 @@ import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookPr
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
+import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
 import { josa } from "../koreanJosa.ts";
 import type { StoryAnalysis } from "../pipelineTypes.ts";
 import type { ChatPhase } from "../types.ts";
@@ -107,12 +108,12 @@ export function bookTitlesFor(theme: string, seed: number, bi: 0 | 1): [string, 
 }
 
 const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 5 };
-/** 긴장 곡선 — 위기1 p9, 위기2 p13, 절정 p15(=assignPageRoles climax)와 정렬. */
-const TENSION: number[] = [2, 3, 3, 4, 5, 6, 6, 7, 8, 7, 7, 8, 9, 9, 10, 9, 8, 5, 3, 2];
+/** 긴장 곡선 — [골든템플릿 v2 재보정 2026-07-17] 위기도입 p11·위기외침 p12·절정 p16(v2Beats 맵)과 정렬. 옛 rawBeats(위기 p9/p13·절정 p15) 기준이던 것을 교정. */
+const TENSION: number[] = [2, 2, 3, 5, 5, 4, 4, 3, 4, 6, 8, 9, 6, 5, 7, 10, 5, 3, 2, 2];
 const EMOTIONS: string[] = [
-  "peaceful", "curious", "curious", "surprised", "determined", "excited", "joyful",
-  "worried", "worried", "brave", "excited", "worried", "brave", "determined",
-  "triumphant", "joyful", "proud", "content", "content", "peaceful",
+  "peaceful", "joyful", "curious", "surprised", "determined", "joyful", "excited",
+  "joyful", "brave", "worried", "surprised", "worried", "relieved", "excited",
+  "determined", "triumphant", "joyful", "content", "proud", "peaceful",
 ];
 
 export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
@@ -326,6 +327,20 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       nextPageHook: page % 2 === 0 && page < 20,
       pageRole: roles[i], causalLink: CAUSAL[i],
       ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
+      // [SceneSpec 2026-07-17] 이미지 경로 전용 구조화 장면 — beat(산문·검수용)와 병렬. v2만.
+      ...(isV2
+        ? {
+            sceneSpec: buildSceneSpecForPage(page, {
+              beat: sub(beat),
+              emotion: EMOTIONS[i],
+              background: state.background,
+              heroName: hero,
+              helperName: helperLabel,
+              helpeeName: goalOpt.helpee?.name,
+              helpeePages: goalOpt.helpee?.pages,
+            }),
+          }
+        : {}),
     };
   });
 
@@ -343,6 +358,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
             name: goalOpt.helpee.name, role: "helpee", trait: sub(goalOpt.helpee.trait),
             // 이름 범용 테마(friendship)용 등장 페이지 힌트 — 프론트 판정 = 이름 포함 OR 이 힌트
             ...(goalOpt.helpee.pages ? { appearancePages: goalOpt.helpee.pages } : {}),
+            // [traitByWorld 2026-07-18] 세계관 조건부 정체(스펙 D1) — 프론트가 주인공 world로 animal/human 벌 선택.
+            ...(goalOpt.helpee.traitByWorld ? { traitByWorld: goalOpt.helpee.traitByWorld } : {}),
           }]
         : []),
     ],
