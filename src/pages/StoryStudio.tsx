@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
-import { RotateHintOverlay } from "@/components/RotateHintOverlay";
 import { useSfx } from "@/hooks/useSfx";
 import { useBgm } from "@/hooks/useBgm";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -2233,7 +2232,6 @@ const StoryStudio = () => {
       </Dialog>
 
       <div className={`relative h-[100dvh] flex flex-col bg-gradient-to-br transition-all duration-1000 ${stageBackgrounds[stage]} break-keep`}>
-      <RotateHintOverlay />
       {/* [게임화 2단계-피벗] 채팅방 풀스크린 테마 배경 — 채팅 UI는 그대로, 방의 벽지만 장면 이미지로 */}
       {isStageMode && (
         <StageBackdrop

@@ -1,12 +1,17 @@
 /**
- * 모바일 세로 진입 시 가로모드 유도 오버레이 (비차단 — 세로도 정식 지원).
- * 노출 조건: 세로 + 폰 폭(<768) + 세로 높이 ≥768 — 즉 "돌리면 가로 폭 ≥768"이 되는 기기만.
- * (가로 폭 <768 소형 폰은 가로 레이아웃이 미최적이라 유도하지 않음 — flipbookDims 모바일 경로 참조)
+ * 동화책 뷰어(PreviewStory) 전용 — 세로 진입 시 가로 읽기 유도 (비차단, 세로도 정식 지원).
+ * 채팅방(StoryStudio)에는 쓰지 않는다: 2026-07-18 사용자 결정 — 채팅은 세로가 몰입감이 낫다.
+ *
+ * 노출 조건: 세로 + 폰 폭(<768) + 터치 기기.
+ * ⚠️ 과거 `min-height: 768px` 게이트가 있었으나 iOS Safari는 주소창·탭바가 레이아웃 뷰포트를
+ * 깎아 iPhone 14 Pro Max 세로조차 768 미만으로 잡혀 오버레이가 전혀 안 떴다(2026-07-18 실사용 리포트).
+ * 가로 레이아웃은 이제 소형 폰까지 대응하므로(flipbookDims) 높이 게이트를 제거한다.
+ *
  * 해제: 탭(아무 곳) / 회전 감지 — 이후 세션 내 재노출 없음(sessionStorage).
  */
 import { useEffect, useState } from "react";
 
-const MEDIA_QUERY = "(orientation: portrait) and (max-width: 767px) and (min-height: 768px)";
+const MEDIA_QUERY = "(orientation: portrait) and (max-width: 767px) and (pointer: coarse)";
 const DISMISS_KEY = "lt-rotate-hint-dismissed";
 
 // 락다운 인앱 브라우저 등에서 sessionStorage 접근이 throw해도 화면(결제 퍼널)을 죽이지 않는다
@@ -80,7 +85,7 @@ export const RotateHintOverlay = () => {
       </svg>
       <p className="px-8 text-center text-xl font-bold leading-relaxed break-keep text-primary-foreground">
         폰을 옆으로 눕히면
-        <br />더 크게 볼 수 있어요!
+        <br />동화책이 커져요!
       </p>
       <button
         onClick={dismiss}
