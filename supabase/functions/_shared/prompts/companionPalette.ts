@@ -401,7 +401,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "adventure.ep0.rest0.a", display: "🐰 토끼한테 씌워 주자!", value: "토끼한테 왕관 씌워 주기",
                 result: "토끼 머리에 살짝! 폴짝폴짝 뛰면서 자랑했어." },
               { id: "adventure.ep0.rest0.b", display: "👑 우리도 한 번 써 보자!", value: "우리도 왕관 써 보기",
-                result: "우리도 하나씩 써 봤어! 웃음이 빵 터졌어!" } ] },
+                result: "우리도 머리에 얹어 봤어! 웃음이 빵 터졌어!" } ] },
             { question: "꽃반지, 어떻게 해 볼까?", options: [
               { id: "adventure.ep0.rest1.a", display: "💍 손가락에 쏙 껴 보자!", value: "꽃반지 손가락에 껴 보기",
                 result: "손가락에 쏙! 꽃잎이 살랑살랑 흔들렸어." },
@@ -495,19 +495,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [에필로그 소유] Q9 = 무지개·구슬을 받는다 · Q10 = 토끼(가족)와 작별.
         closing: {
           rest: [
-            { question: "무지개 아래에서 뭘 해 볼까?", options: [
-              { id: "adventure.ep1.rest0.a", display: "🌈 무지개 아래로 폴짝 뛰자!", value: "무지개 아래로 뛰어 들어가기",
-                result: "폴짝! 팔이 알록달록 무지개색이 됐어!" },
+            { question: "폭포 앞에서 뭘 해 볼까?", options: [
+              { id: "adventure.ep1.rest0.a", display: "🌈 손가락으로 무지개를 따라 그리자!", value: "손가락으로 무지개 따라 그리기",
+                result: "손가락으로 쭉! 무지개 모양을 그대로 따라 그렸어." },
               { id: "adventure.ep1.rest0.b", display: "💦 폭포 물에 손을 담그자!", value: "폭포 물에 손 담가 보기",
                 result: "손끝이 시원해! 물방울이 반짝반짝 튀었어." } ] },
             { question: "무지개 구슬, 어떻게 해 볼까?", options: [
-              { id: "adventure.ep1.rest1.a", display: "🔮 하늘 위로 높이 비춰 보자!", value: "구슬을 하늘에 비춰 보기",
-                result: "하늘에 비추니 구름까지 알록달록 물들었어!" },
+              { id: "adventure.ep1.rest1.a", display: "👀 구슬 안을 들여다보자!", value: "구슬 안 들여다보기",
+                result: "안을 들여다보니 작은 무지개가 빙글빙글 돌아!" },
               { id: "adventure.ep1.rest1.b", display: "🐰 토끼한테도 비춰 주자!", value: "토끼한테 구슬 비춰 주기",
                 result: "토끼 털이 무지개색으로 반짝! 폴짝폴짝 뛰며 좋아했어." } ] },
           ],
           farewell: [
-            { question: "폭포 앞이야. 토끼 가족한테 어떻게 인사할까?", options: [
+            { question: "토끼 가족이 배웅 나왔어. 어떻게 인사할까?", options: [
               { id: "adventure.ep1.bye0.a", display: "🌈 무지개 보며 손 흔들자!", value: "무지개 보며 손 흔들기" },
               { id: "adventure.ep1.bye0.b", display: "🤗 하나씩 꼬옥 안아 주자!", value: "하나씩 꼬옥 안아 주기" } ] },
             { question: "토끼도 이제 집으로 갈 시간이야. 어떻게 인사할까?", options: [
@@ -592,19 +592,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         closing: {
           rest: [
             { question: "황금 열쇠, 어떻게 해 볼까?", options: [
-              { id: "adventure.ep2.rest0.a", display: "🔑 목에 걸고 다녀 보자!", value: "열쇠를 목에 걸어 보기",
-                result: "목에 거니까 가슴팍에서 찰랑찰랑 흔들려!" },
+              { id: "adventure.ep2.rest0.a", display: "🔑 두 손으로 꼭 쥐어 보자!", value: "열쇠를 두 손으로 쥐어 보기",
+                result: "두 손에 꼭! 놓칠까 봐 손에 힘이 들어갔어." },
               { id: "adventure.ep2.rest0.b", display: "☀️ 햇빛에 비춰 보자!", value: "열쇠를 햇빛에 비춰 보기",
-                result: "햇빛에 비추니 언덕이 온통 반짝반짝!" } ] },
+                result: "햇빛에 비추니 열쇠가 눈이 부시게 반짝!" } ] },
             { question: "지도 조각, 어떻게 해 볼까?", options: [
-              { id: "adventure.ep2.rest1.a", display: "🗺️ 조각을 착 맞춰 보자!", value: "지도 조각 맞춰 보기",
-                result: "착! 조각이 딱 맞았어. 지도에 길이 쭉 이어졌어!" },
+              { id: "adventure.ep2.rest1.a", display: "🗺️ 무슨 그림인지 펼쳐 보자!", value: "지도 조각 펼쳐 보기",
+                result: "펼쳐 보니 꼬불꼬불 길이 그려져 있어! 보물 지도인가 봐." },
               { id: "adventure.ep2.rest1.b", display: "🎒 주머니에 쏙 넣어 두자!", value: "지도 조각 주머니에 넣기",
                 result: "주머니에 쏙! 다음에 꺼내 볼 생각에 두근두근해." } ] },
           ],
           farewell: [
-            { question: "언덕을 내려가기 전에, 어떻게 인사할까?", options: [
-              { id: "adventure.ep2.bye0.a", display: "🔑 열쇠를 반짝 보여 주자!", value: "열쇠를 반짝 보여 주기" },
+            { question: "토끼랑 헤어질 시간이야. 어떻게 인사할까?", options: [
+              { id: "adventure.ep2.bye0.a", display: "👋 언덕 아래까지 바래다주자!", value: "언덕 아래까지 바래다주기" },
               { id: "adventure.ep2.bye0.b", display: "🐰 앞발을 잡고 흔들자!", value: "앞발 잡고 흔들기" } ] },
             { question: "연을 안은 토끼한테 어떻게 인사할까?", options: [
               { id: "adventure.ep2.bye1.a", display: "🪁 연 날리는 걸 보고 가자!", value: "연 날리는 걸 보고 가기" },
@@ -690,13 +690,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { question: "떨어진 수정, 어떻게 해 볼까?", options: [
               { id: "adventure.ep3.rest0.a", display: "💎 손바닥에 올려 보자!", value: "수정을 손바닥에 올려 보기",
                 result: "손바닥 위에서 반짝! 안에 작은 별이 든 것 같아." },
-              { id: "adventure.ep3.rest0.b", display: "🔦 어두운 쪽을 비춰 보자!", value: "수정으로 어두운 쪽 비춰 보기",
-                result: "어두운 쪽을 비추니 벽이 온통 반짝반짝!" } ] },
+              { id: "adventure.ep3.rest0.b", display: "🌑 어두운 쪽을 비춰 보자!", value: "수정으로 어두운 쪽 비춰 보기",
+                result: "어두운 구석까지 환하게 밝아졌어!" } ] },
             { question: "반짝돌 조각, 어떻게 해 볼까?", options: [
               { id: "adventure.ep3.rest1.a", display: "✨ 주머니에 살짝 넣어 두자!", value: "반짝돌 주머니에 넣기",
                 result: "주머니에서 반짝반짝! 별주머니가 됐어." },
               { id: "adventure.ep3.rest1.b", display: "🌟 머리 위로 높이 들자!", value: "반짝돌 높이 들어 보기",
-                result: "높이 드니까 동굴 천장이 별밤처럼 반짝였어!" } ] },
+                result: "높이 드니까 천장 별빛이랑 같이 반짝였어!" } ] },
           ],
           farewell: [
             { question: "동굴을 나가기 전에, 어떻게 인사할까?", options: [
