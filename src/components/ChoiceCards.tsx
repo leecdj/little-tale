@@ -74,7 +74,8 @@ export const ChoiceCards = ({
   const activeValue = pickedValue ?? selectedValue;
 
   return (
-    <div className="grid grid-cols-2 gap-2.5">
+    // 데스크탑(lg)은 칼럼 896px에서 카드가 과대 — 폭 80%로 눌러 탭 타깃을 적정화
+    <div className="grid grid-cols-2 gap-2.5 lg:max-w-[80%] lg:mx-auto">
       {options.map((option, index) => (
         <ChoiceCard
           key={`${option.value}-${index}`}

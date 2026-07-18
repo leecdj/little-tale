@@ -148,11 +148,11 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - AI 버블: `bg-card border border-border rounded-[18px_18px_18px_5px] p-3.5 shadow-sm`. 상단에 마스코트 아바타 + "이야기 친구" 라벨. 본문 Quicksand 500, `text-[18px] sm:text-[20px]`(아동 가독 스케일).
 - 사용자 버블: `bg-primary text-white rounded-[20px_20px_6px_20px]`, 우측 정렬, 컬러 그림자.
 - 각 AI 버블 하단 **읽어주기** 컨트롤(🔊 아이콘 + "읽어줄게").
-- 히스토리 미니 카드(힌트 답변, `HintCardBody`): ChoiceCard 동일 크롬, 라벨 `text-[15px] sm:text-base` 중앙 정렬.
+- 히스토리 미니 카드(힌트 답변, `HintCardBody`): ChoiceCard 동일 크롬, 라벨 `text-[15px] sm:text-base` 중앙 정렬. 폭 `w-[173px] sm:w-[250px]` — 아이가 "내가 고른 것"을 확인하는 대상이라 선택지 버튼보다 우선(2026-07-18 +20%).
 - 타이핑 인디케이터: 점 3개 `translateY` 순차 전동(0/.2/.4s).
 
 ### 7.5 ChoiceCards **[교체]** (그림 선택지 카드 — 게임화 1단계)
-`src/components/ChoiceCards.tsx` — 2열 그리드 카드. 카드 크롬은 CSS(이미지에 굽지 않음):
+`src/components/ChoiceCards.tsx` — 2열 그리드 카드. 데스크탑은 `lg:max-w-[80%] lg:mx-auto`로 폭 80%(카드 427→341px) — 칼럼 확대(§8.2) 후 탭 타깃이 과대해진 것 보정. 모바일은 100% 유지. 카드 크롬은 CSS(이미지에 굽지 않음):
 - 바탕 `bg-card rounded-2xl shadow-lg border-2`, 일러스트 영역 정방형, 하단 라벨 띠.
 - 테마 톤(테두리·띠·타일) = 동화적 팔레트 고정 매핑: adventure=`sky` · magic=`lilac` · friendship/family=`peach` · growth/nature=`mint` (`src/lib/cardTone.ts`). 라벨 텍스트는 `text-foreground`(선두 이모지 strip), `text-[16px] sm:text-lg` 가로·세로 완전 중앙 정렬.
 - 일러스트: `/assets/choice-cards/{optionId}.webp` → 없으면 테마 글리프 SVG(§7.11 GameGlyph) 대형 표시 — 절대 깨지지 않는 폴백(`src/lib/choiceCardArt.ts`). 이모지 시각 요소 금지.
