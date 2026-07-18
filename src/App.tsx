@@ -20,6 +20,7 @@ import MyLibrary from "./pages/MyLibrary";
 import Login from "./pages/Login";
 import ResetPassword from "./pages/ResetPassword";
 import DesignPreview from "./pages/DesignPreview";
+import GameDemo from "./pages/GameDemo";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -54,6 +55,10 @@ const App = () => (
               {ENABLE_PHYSICAL_GOODS && <Route path="/book-shop" element={<BookShop />} />}
               {ENABLE_PHYSICAL_GOODS && <Route path="/goods-shop" element={<GoodsShop />} />}
               {import.meta.env.DEV && <Route path="/_design" element={<DesignPreview />} />}
+              {/* [게임 프로토타입] 정성 판정용 — 어디서도 링크되지 않는 URL.
+                  DEV 게이트를 두지 않는 이유: 아이와 실기기(프리뷰 배포)에서 열어봐야 답이 나온다.
+                  스펙 docs/superpowers/specs/2026-07-18-story-game-prototype.md */}
+              <Route path="/game-demo" element={<GameDemo />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
