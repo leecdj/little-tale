@@ -153,6 +153,7 @@ async function fetchWithRetry(input: string, init: RequestInit): Promise<Respons
 let ok = 0, cached = 0, fail = 0;
 for (let i = 0; i < runItems.length; i++) {
   const storyId = `seed-${RUN_ID}-${Math.floor(i / STORY_BUCKET_SIZE)}`;
+  let wasCached = false;
   try {
     const res = await fetchWithRetry(`${base}/functions/v1/generate-tts`, {
       method: "POST",
@@ -168,13 +169,14 @@ for (let i = 0; i < runItems.length; i++) {
       i--; continue;
     }
     const d = (await res.json().catch(() => null)) as { cached?: boolean } | null;
-    if (res.ok) { d?.cached ? cached++ : ok++; }
+    if (res.ok) { if (d?.cached) { cached++; wasCached = true; } else ok++; }
     else { fail++; console.log(`[${i}] HTTP ${res.status}`); }
   } catch (e) {
     fail++; console.log(`[${i}] ERR ${String(e).slice(0, 80)}`);
   }
   if (i % 25 === 0) console.log(`진행 ${i + 1}/${runItems.length} (합성 ${ok} · 캐시히트 ${cached} · 실패 ${fail})`);
-  // 캐시 히트는 rate limit 미집계 → 페이싱 불필요하지만 판별 전이므로 보수적으로 일괄 대기
-  await sleep(PACE_MS);
+  // 캐시 히트는 rate limit 미집계(generate-tts가 카운터 증가 전에 반환) → 페이싱 불필요.
+  // 재개 실행에서 이미 씨딩된 구간을 12s씩 기다리던 낭비 제거(2026-07-18: ~700건 = 2.3시간).
+  await sleep(wasCached ? 150 : PACE_MS);
 }
 console.log(`\n완료: 합성 ${ok} · 캐시히트 ${cached} · 실패 ${fail} / 총 ${runItems.length}`);
