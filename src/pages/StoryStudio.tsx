@@ -1816,6 +1816,8 @@ const StoryStudio = () => {
           answers,
           storyBible: currentStoryBible,
           variationSeed,
+          // 로컬 기록 ↔ DB row 매핑. 없으면 삭제 시 DB의 아이 이름이 남는다.
+          ...(dbStoryIdRef.current ? { dbStoryId: dbStoryIdRef.current } : {}),
         });
       } else {
         // Create new saved story
@@ -1830,6 +1832,8 @@ const StoryStudio = () => {
           answers,
           storyBible: currentStoryBible,
           variationSeed,
+          // 로컬 기록 ↔ DB row 매핑. 없으면 삭제 시 DB의 아이 이름이 남는다.
+          ...(dbStoryIdRef.current ? { dbStoryId: dbStoryIdRef.current } : {}),
         });
         setCurrentStoryId(savedId);
       }

@@ -178,3 +178,112 @@ export async function loadInProgress(): Promise<InProgressRow | null> {
     row,
   };
 }
+
+/**
+ * 스토리 완전 삭제 — DB row + 소유 스토리지 객체.
+ *
+ * ⚠️ 이 함수 이전의 삭제(`deleteSavedStory`)는 **localStorage만** 지우면서
+ *    "삭제되었습니다" 토스트를 띄웠다. DB row와 Storage 객체는 그대로 남아
+ *    사용자에게 사실과 다른 상태를 보여줬다(2026-07-18 발견).
+ *
+ * 삭제 대상 계산은 `buildStoryDeletionPlan`(순수 함수, 테스트로 잠김)이 담당한다.
+ * 특히 전역 공유 TTS 캐시(`story-tts/q9/`)는 계획에 절대 포함되지 않는다 —
+ * 한 유저의 삭제가 전 유저의 씨딩 코퍼스를 파괴하는 것을 막기 위함.
+ *
+ * @returns 부분 실패를 호출부가 알 수 있도록 결과를 상세히 반환한다.
+ *          (조용한 성공 표시가 이 버그의 원인이었으므로 침묵하지 않는다.)
+ */
+export interface DeleteStoryResult {
+  dbRowDeleted: boolean;
+  /** 실제로 지운 스토리지 객체 수(클라이언트 실행분). */
+  storageObjectsDeleted: number;
+  /** service_role 엣지가 처리해야 해서 이번에 못 지운 대상(예: story-tts). */
+  deferredToServer: string[];
+  errors: string[];
+}
+
+export async function deleteStoryEverywhere(input: {
+  dbStoryId?: string | null;
+  userId?: string | null;
+}): Promise<DeleteStoryResult> {
+  const { buildStoryDeletionPlan, isSafeToDelete } = await import('./storyDeletionPlan');
+  const plan = buildStoryDeletionPlan(input);
+  const result: DeleteStoryResult = {
+    dbRowDeleted: false,
+    storageObjectsDeleted: 0,
+    deferredToServer: [],
+    errors: [],
+  };
+
+  // 계획 단계에서 빠진 것을 조용히 넘기지 않는다.
+  // userId가 없으면 story-images 프리픽스가 불완전해 계획에서 제외되는데(fail-closed),
+  // 이걸 침묵하면 "그림은 안 지워졌는데 삭제됨"이라고 말하게 된다.
+  if (plan.dbStoryId && !input.userId) {
+    result.errors.push('로그인 정보를 확인할 수 없어 그림 파일을 지우지 못했습니다.');
+  }
+
+  // 1) 스토리지 먼저 — DB row를 먼저 지우면 실패 시 경로를 다시 찾을 방법이 없다.
+  for (const target of plan.storage) {
+    if (!isSafeToDelete(target)) {
+      result.errors.push(`안전검사 실패로 건너뜀: ${target.bucket}/${target.prefix}`);
+      continue;
+    }
+    if (target.executor === 'server') {
+      // story-tts는 storage.objects 정책이 0건이라 브라우저에서 list/delete 불가.
+      result.deferredToServer.push(`${target.bucket}/${target.prefix}`);
+      continue;
+    }
+    try {
+      const dir = target.prefix.replace(/\/$/, '');
+      // ⚠️ 페이지네이션 필수 — 업로드 경로가 매번 uploadId를 새로 달아
+      //    재사용되지 않으므로(uploadStoryImage.ts, PR#97 캐시버스트 경위)
+      //    재생성·재시도가 쌓이면 한 스토리 폴더가 수백 개가 될 수 있다.
+      //    한 페이지만 지우고 "완료"라고 보고하면 이 수정의 취지가 무너진다.
+      const PAGE = 100;
+      let offset = 0;
+      for (;;) {
+        const { data: listed, error: listErr } = await supabase.storage
+          .from(target.bucket)
+          .list(dir, { limit: PAGE, offset });
+        if (listErr) { result.errors.push(`목록 조회 실패(${target.bucket}): ${listErr.message}`); break; }
+        const batch = listed ?? [];
+        const paths = batch.filter((o) => o.name).map((o) => `${dir}/${o.name}`);
+        if (paths.length > 0) {
+          const { error: rmErr } = await supabase.storage.from(target.bucket).remove(paths);
+          if (rmErr) { result.errors.push(`삭제 실패(${target.bucket}): ${rmErr.message}`); break; }
+          result.storageObjectsDeleted += paths.length;
+        }
+        if (batch.length < PAGE) break; // 마지막 페이지
+        // 지운 만큼 앞이 당겨지므로 offset은 올리지 않는다(같은 창을 다시 읽는다).
+        // 다만 remove 실패로 남는 항목이 있으면 무한루프가 되므로 방어한다.
+        if (paths.length === 0) { offset += PAGE; }
+      }
+    } catch (e) {
+      result.errors.push(`스토리지 삭제 예외(${target.bucket}): ${String(e)}`);
+    }
+  }
+
+  // 2) DB row — RLS DELETE 정책이 소유자만 허용한다(20251116143812).
+  //
+  // ⚠️ **반환 행으로 실측한다.** Supabase는 RLS가 행을 걸러내면 error=null +
+  //    0행을 준다 — 에러가 없다고 지워진 게 아니다. 이 코드베이스에 이미
+  //    같은 함정이 기록돼 있다(auth.ts: "에러 없이 0행 = silent no-op").
+  //    error만 보고 성공 처리하면 세션 만료 시 아무것도 안 지우고 "삭제됨"을
+  //    띄우게 되어, 이 수정이 고치려던 바로 그 거짓말이 재발한다.
+  if (plan.dbStoryId) {
+    const { data, error } = await supabase
+      .from('stories')
+      .delete()
+      .eq('id', plan.dbStoryId)
+      .select('id');
+    if (error) {
+      result.errors.push(`DB 삭제 실패: ${error.message}`);
+    } else if (!data || data.length === 0) {
+      result.errors.push('DB 삭제가 0행 — 권한이 없거나 이미 삭제된 항목입니다.');
+    } else {
+      result.dbRowDeleted = true;
+    }
+  }
+
+  return result;
+}
