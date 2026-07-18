@@ -15,6 +15,10 @@ export const GAME_ASSET_SRC = {
   star: "/assets/game/star.webp",
   gate: "/assets/game/gate.webp",
   cloud: "/assets/game/cloud.webp",
+  // 터뜨리기(Pop) 게임 목표물
+  bubble: "/assets/game/bubble.webp",
+  orb: "/assets/game/orb.webp",
+  petal: "/assets/game/petal.webp",
 } as const;
 
 /**

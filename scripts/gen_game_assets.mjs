@@ -84,6 +84,10 @@ export const ASSETS = {
   cloud: sprite("a single plump fluffy cloud, soft and rounded, pale cream white"),
   // 갈림길 메커닉 — 아이가 위/아래 중 하나를 골라 통과하는 아치문
   gate: sprite("a friendly rounded stone archway gate that a child could run through, wide open in the middle with nothing inside the opening, decorated with a few small flowers on top"),
+  // ── 터뜨리기(Pop) 게임 ──
+  bubble: sprite("a single round soap bubble with a soft rainbow sheen and a bright white highlight, light and floaty, clearly something a child would want to pop"),
+  orb: sprite("a single glowing round magic orb with a warm golden core and a soft halo, plump and inviting"),
+  petal: sprite("a single plump flower blossom seen from the front, soft rounded petals, cheerful and light"),
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}
