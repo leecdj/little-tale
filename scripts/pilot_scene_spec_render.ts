@@ -206,7 +206,7 @@ try {
 } catch (e) { console.warn(`[appearance] 실패(초상-only 진행): ${(e as Error).message}`); }
 
 // ── helper / helpee 초상 (PreviewStory.startHelperPortrait 미러 — traitByWorld 선택 포함) ──
-type KeyChar = { name: string; role?: string; trait?: string; traitByWorld?: Record<string, string>; appearancePages?: number[]; humanForm?: "kin" | "peer" };
+type KeyChar = { name: string; role?: string; trait?: string; traitByWorld?: Record<string, string>; humanForm?: "kin" | "peer" };
 const keyChars = (book.factPack as { keyCharacters?: KeyChar[] }).keyCharacters ?? [];
 const helperChar = keyChars.find((c) => c.role === "helper");
 const helpeeChar = keyChars.find((c) => c.role === "helpee");
@@ -255,7 +255,8 @@ async function renderPage(p: { pageNumber: number; sceneDescription?: string }):
     : !!helperChar?.name && scene.includes(helperChar.name);
   const needHelpee = castRefs
     ? castRefs.includes("helpee")
-    : !!helpeeChar?.name && (scene.includes(helpeeChar.name) || (helpeeChar.appearancePages?.includes(p.pageNumber) ?? false));
+    // [Step7② 2026-07-18] 프로덕션 미러 — pages 힌트 폴백 제거, cast 없으면 이름 포함 판정만.
+    : !!helpeeChar?.name && scene.includes(helpeeChar.name);
 
   const prompt = buildPageImagePrompt(character, p.pageNumber, scene, undefined, storyBible as never, {
     attachedReferencePortrait: true,

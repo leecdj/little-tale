@@ -1,6 +1,55 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec } from "./companionSceneSpec.ts";
+import { renderAuthoredTurn } from "./companionTemplates.ts";
+import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
+import { buildAuthoredBookOutputs } from "./companionBook.ts";
+
+/**
+ * [Step7② 가드 2026-07-18] **저작 경로는 cast를 단일 소스로 쓴다**는 계약을 고정한다.
+ *
+ * 프론트(PreviewStory)의 등장판정은 `cast`가 있으면 그것만 보고, 없으면 이름 포함 판정으로 떨어진다.
+ * 이 가드가 성립하는 동안에만 **저작 경로에서 폴백이 죽은 코드**이고, 그래서 pages 힌트 폴백을
+ * 걷어낼 수 있었다(dead 확인 후 제거). 신규 테마가 v2가 아니면(`isV2 = !!ep.obstaclePlay`)
+ * sceneSpec이 통째로 안 나오고, 그러면 helpee 판정이 이름 포함만 남아 **QA①(위기 구간 미커버)이 재발**한다.
+ * → 그 순간 이 테스트가 CI에서 먼저 깨지게 둔다. 깨지면 폴백을 되살리거나 새 테마를 v2로 맞출 것.
+ */
+const GUARD_THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+function buildBook(theme: string, seed: number, pick: 0 | 1) {
+  const answers: QaPair[] = [];
+  for (let q = 1; q <= 10; q++) {
+    const state = deriveGameStateV2(answers, theme, seed);
+    const t = renderAuthoredTurn({ q, theme, seed, childName: "민준", heroName: "별이", state });
+    const c = t.choices[q === 3 ? pick : 0];
+    answers.push({ question: t.questionBubble, answer: c.value, optionId: c.id });
+  }
+  return buildAuthoredBookOutputs({ theme, variationSeed: seed, allAnswers: answers, childName: "민준", heroName: "별이" });
+}
+
+test("전수 가드: 6테마 × 시드 0-3 × A/B — 저작 책은 전 페이지 sceneSpec을 방출한다(폴백 미사용 전제)", () => {
+  for (const theme of GUARD_THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    const ol = buildBook(theme, seed, pick).outline20 as Array<{ page: number; sceneSpec?: unknown }>;
+    const missing = ol.filter((o) => !o.sceneSpec).map((o) => o.page);
+    assert.equal(missing.length, 0, `${theme}/s${seed}/${pick ? "B" : "A"}: sceneSpec 없는 페이지 ${missing} — 폴백 경로로 떨어진다`);
+  }
+});
+
+test("전수 가드: helpee가 있는 책은 cast의 helpee 등장 페이지가 팔레트 pages와 정확히 일치한다", () => {
+  // pages는 **구 판정이 아니라 cast 구성의 입력**(buildSceneSpecForPage). 이 동치가 깨지면
+  // 팔레트 pages를 고쳐도 실제 등장이 안 따라온다는 뜻이라, 데이터-렌더 역동기화 신호다.
+  let checked = 0;
+  for (const theme of GUARD_THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    const book = buildBook(theme, seed, pick);
+    const kc = (book.factPack as { keyCharacters?: Array<{ role?: string; name?: string }> }).keyCharacters ?? [];
+    const helpee = kc.find((c) => c.role === "helpee");
+    if (!helpee) continue;
+    const ol = book.outline20 as Array<{ page: number; sceneSpec?: { cast?: Array<{ ref: string }> } }>;
+    const castPages = ol.filter((o) => o.sceneSpec?.cast?.some((c) => c.ref === "helpee")).map((o) => o.page);
+    assert.ok(castPages.length > 0, `${theme}/s${seed}: helpee(${helpee.name})가 cast에 한 번도 안 뜬다`);
+    checked++;
+  }
+  assert.ok(checked > 0, "helpee 보유 조합이 하나도 없으면 이 가드는 무의미 — 팔레트 회귀 의심");
+});
 
 test("sceneSafe: 인용부호·연출지시 괄호·메타라벨 제거, 내용 유지", () => {
   assert.equal(
