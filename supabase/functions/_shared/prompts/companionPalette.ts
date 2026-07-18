@@ -614,18 +614,25 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       { id: "adventure.goal.0", label: "보물 찾기", qFrag: "반짝이는 보물을 찾으러 갈까", display: "💎 반짝이는 보물을 찾자!", value: "반짝이는 보물을 찾으러 가기",
         result: "좋아, 보물을 찾으러 가자! 가슴이 두근두근!" },
-      { id: "adventure.goal.1", helpee: { name: "아기 토끼", trait: "길 잃은 겁 많은 크림색 아기 토끼" }, label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
+      // [trait 정화 2026-07-18] helpee.trait은 **초상 프롬프트 전용**이다(소비처: PreviewStory.tsx `generateHelperPortrait`
+      //   + pilot_scene_spec_render.ts. outlineBlock의 factPack 섹션은 appearance만 읽고 trait은 안 쓴다).
+      //   따라서 여기 감정·상태·상황어를 넣으면 그 표정으로 초상이 굳고, 참조가 붙는 전 페이지를 덮는다
+      //   (friendship 실측 인과 — eaba39e). 정체(종·색·체형·소지품)만 쓴다. 상황은 beat/prose가 담당.
+      //   adventure의 아기 토끼는 goal.1/4/6이 같은 이름이므로 외형도 동일하게 둔다.
+      //   ⚠️ 육안 검수 실측: "긴 귀"만 쓰면 초상은 lop(접힌 귀)·페이지는 선 귀로 갈린다. 형태를 못 박는다.
+      //   접힌 귀로 고정한 이유는 하나 더 있다 — animal world의 주인공이 토끼일 때 helpee와 실루엣이 겹친다(선 귀 vs 접힌 귀로 구분).
+      { id: "adventure.goal.1", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 아래로 살짝 접힌 긴 귀(lop ear)에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
         result: "좋아, 아기 토끼를 도와주자! 걱정 마, 우리가 있잖아!" },
       { id: "adventure.goal.2", label: "무지개 폭포", qFrag: "무지개 폭포를 찾아가 볼까", display: "🌈 무지개 폭포를 찾아가자!", value: "무지개 폭포를 찾아가기",
         result: "좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근!" },
       { id: "adventure.goal.3", label: "지도 조각 모으기", qFrag: "지도 조각을 모아 볼까", display: "🗺️ 지도 조각을 모으자!", value: "찢어진 지도 조각을 모아 붙이기",
         result: "좋아, 지도 조각을 모으자! 탐험가처럼 척척!" },
       // [골든템플릿 v2] 워크북 s2·s3 목표 — GOAL_PAIR_INDEX가 시드별로 짝지어 준다.
-      { id: "adventure.goal.4", helpee: { name: "아기 토끼", trait: "연을 놓쳐 훌쩍이는 아기 토끼" }, label: "연 되찾기", qFrag: "바람에 날아간 연을 잡아 줄까", display: "🪁 연을 잡아 주자!", value: "바람에 날아간 빨간 연을 되찾아 주기",
+      { id: "adventure.goal.4", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 아래로 살짝 접힌 긴 귀(lop ear)에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "연 되찾기", qFrag: "바람에 날아간 연을 잡아 줄까", display: "🪁 연을 잡아 주자!", value: "바람에 날아간 빨간 연을 되찾아 주기",
         result: "좋아, 연아 기다려~! 토끼가 우리 손을 꼭 잡았어." },
       { id: "adventure.goal.5", label: "수정 방 찾기", qFrag: "반짝이는 수정 방을 찾아볼까", display: "💎 수정 방을 찾자!", value: "동굴 속 반짝이는 수정 방을 찾아내기",
         result: "좋아, 벽 그림을 따라 수정 방으로! 가슴이 두근두근!" },
-      { id: "adventure.goal.6", helpee: { name: "아기 토끼", trait: "반짝돌을 잃어버려 울먹이는 아기 토끼" }, label: "반짝돌 찾기", qFrag: "굴러가 버린 반짝돌을 찾아 줄까", display: "✨ 반짝돌을 찾아 주자!", value: "데굴데굴 굴러간 반짝돌을 찾아 주기",
+      { id: "adventure.goal.6", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 아래로 살짝 접힌 긴 귀(lop ear)에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "반짝돌 찾기", qFrag: "굴러가 버린 반짝돌을 찾아 줄까", display: "✨ 반짝돌을 찾아 주자!", value: "데굴데굴 굴러간 반짝돌을 찾아 주기",
         result: "좋아, 반짝돌을 찾아 주자! 조금만 기다려!" },
     ],
     helpers: [
@@ -1157,11 +1164,15 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "다시 켜진 아기 별이 온 성을 환히 비춘다. 손등의 별 도장을 품고 잠드는 밤이다" ] },
     ],
     goals: [
-      { id: "magic.goal.0", helpee: { name: "아기 별", trait: "깜깜하게 꺼진 채 떨고 있는 아기 별" }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
+      // [trait 정화 2026-07-18] adventure.goal.1 주석 참조 — trait은 초상 전용이라 정체만 쓴다.
+      //   "꺼진 채 떨고 있는"·"훌쩍훌쩍 우는" 같은 상태어는 introFrag/qFrag/value가 계속 담당한다(챗 문구는 무변경).
+      //   ⚠️ 육안 검수 실측: 눈썹을 안 쓰면 모델이 임의로 넣고 그게 처진 눈썹 = 약한 슬픔 신호가 된다. "눈썹 없이"를 명시한다.
+      { id: "magic.goal.0", helpee: { name: "아기 별", trait: "손바닥만 한 노란 별 — 다섯 뾰족한 꼭짓점, 통통한 몸에 작은 팔다리, 눈썹 없이 크고 동그란 눈" }, label: "아기 별 켜기", introFrag: "아기 별이 깜깜하게 꺼진 채 떨고 있어", qFrag: "꺼진 아기 별을 반짝 켜 줄까", display: "⭐ 꺼진 아기 별을 켜 주자!", value: "꺼진 아기 별을 다시 켜 주기",
         result: "좋아, 아기 별을 켜 주러 가자! 우리가 나서니까 아기 별이 깜빡깜빡 기대하는 것 같아!" },
-      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "훌쩍훌쩍 우는 꼬마 요정" }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
+      //   ⚠️ 육안 검수 실측: "은빛 머리"는 silver hair = **노인 신호**로 그려진다(눈썹까지 회색). 아이 조연에겐 금지.
+      { id: "magic.goal.1", helpee: { name: "꼬마 요정", trait: "손가락만 한 꼬마 요정 — 연분홍 단발머리, 연보라 원피스, 등에 반투명 나비 날개, 크고 동그란 눈" }, label: "요정 웃게 하기",  introFrag: "꼬마 요정이 훌쩍훌쩍 울고 있어", qFrag: "훌쩍훌쩍 우는 요정을 웃게 해 줄까", display: "🧚 우는 요정을 웃게 하자!", value: "우는 꼬마 요정을 웃게 하기",
         result: "좋아, 요정을 웃게 해 주자! 우리가 마음먹으니까 어디선가 훌쩍이는 소리가 가까워졌어!" },
-      { id: "magic.goal.2", helpee: { name: "소원 꽃", trait: "꾸벅꾸벅 잠든 소원 꽃" }, label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
+      { id: "magic.goal.2", helpee: { name: "소원 꽃", trait: "주먹만 한 분홍 꽃 — 겹겹이 둥근 꽃잎, 연둣빛 줄기와 잎 두 장, 꽃 한가운데 작고 동그란 얼굴" }, label: "소원 꽃 피우기",  introFrag: "소원 꽃이 꾸벅꾸벅 잠들어 있어", qFrag: "잠자는 소원 꽃을 활짝 깨워 줄까", display: "🌸 소원 꽃을 피우자!", value: "소원 꽃을 활짝 피우기",
         result: "좋아, 소원 꽃을 깨우러 가자! 우리가 걸음을 떼니까 달콤한 꽃향기가 살랑 불어왔어!" },
       { id: "magic.goal.3", label: "커다란 문 열기",  introFrag: "반짝 문이 꽁꽁 잠겨 있어", qFrag: "꽁꽁 잠긴 커다란 문을 열어 볼까", display: "🚪 커다란 문을 열자!", value: "반짝이는 커다란 문을 열기",
         result: "좋아, 커다란 문을 열러 가자! 우리가 다가가니까 문이 반짝반짝 두근거렸어!" },
@@ -1696,16 +1707,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       { id: "family.goal.0", label: "깜짝 파티", qFrag: "몰래 깜짝 파티를 열까", display: "🎉 깜짝 파티를 열자!", value: "가족 몰래 깜짝 파티를 열기",
         result: "좋아, 깜짝 파티를 준비하자! 두근두근, 벌써 신난다!" },
-      { id: "family.goal.1", helpee: { name: "곰인형", trait: "폭신한 곰인형" }, label: "곰인형 구하기", qFrag: "곰인형을 구해 줄까", display: "🧸 곰인형을 구해 주자!", value: "곰인형을 구해 주기",
+      // [trait 정화 2026-07-18] adventure.goal.1 주석 참조 — trait은 초상 전용이라 정체만 쓴다.
+      //   인형 helpee는 눈을 "까만 단추"로 고정한다(봉제 인형의 정체 표지 — 살아 있는 눈으로 그려지면 종이 흔들린다).
+      { id: "family.goal.1", helpee: { name: "곰인형", trait: "폭신한 갈색 곰인형 — 둥근 귀, 크림색 주둥이와 발바닥, 목에 빨간 리본, 까만 단추 눈" }, label: "곰인형 구하기", qFrag: "곰인형을 구해 줄까", display: "🧸 곰인형을 구해 주자!", value: "곰인형을 구해 주기",
         result: "좋아, 곰인형을 구해 주자! 조금만 기다려, 곰인형아!" },
-      { id: "family.goal.2", helpee: { name: "호랑이 인형", trait: "높은 곳에 갇힌 줄무늬 호랑이 인형" }, label: "호랑이 인형 구출", qFrag: "호랑이 인형을 구해 줄까", display: "🐯 호랑이 인형을 구하자!", value: "높은 곳에 갇힌 호랑이 인형을 구하기",
+      { id: "family.goal.2", helpee: { name: "호랑이 인형", trait: "줄무늬 호랑이 인형 — 주황 바탕에 까만 줄무늬, 크림색 배와 볼, 통통한 몸, 까만 단추 눈" }, label: "호랑이 인형 구출", qFrag: "호랑이 인형을 구해 줄까", display: "🐯 호랑이 인형을 구하자!", value: "높은 곳에 갇힌 호랑이 인형을 구하기",
         result: "좋아, 호랑이 인형을 구하러 가자! 조금만 기다려, 호랑이야!" },
       { id: "family.goal.3", label: "간식 배달", qFrag: "맛있는 간식을 배달할까", display: "🍪 간식을 배달하자!", value: "가족에게 맛있는 간식을 배달하기",
         result: "좋아, 간식 배달 출동! 냠냠, 생각만 해도 맛있다!" },
       // [골든템플릿 v2 2026-07-13] 시드1·2 전용 목표 — 회전으로는 안 나오는 조합이라 GOAL_PAIR_INDEX로 지정.
       { id: "family.goal.4", label: "별 쿠키 굽기", qFrag: "별 모양 쿠키를 구워 볼까", display: "🍪 별 쿠키를 굽자!", value: "별 모양 쿠키를 굽기",
         result: "좋아, 별 쿠키를 굽자! 고소한 냄새가 솔솔 날 거야!" },
-      { id: "family.goal.5", helpee: { name: "무당벌레", trait: "뒤집힌 채 버둥거리는 빨간 점무늬 무당벌레" }, label: "무당벌레 구하기", qFrag: "뒤집힌 무당벌레를 도와줄까", display: "🐞 무당벌레를 구해 주자!", value: "뒤집힌 무당벌레를 구해 주기",
+      //   ⚠️ 육안 검수 실측: 다리를 안 쓰면 몸통만으로 굳는다. 이 helpee의 장면이 "뒤집혀 버둥거리는" 것이라 다리가 정체에 필요.
+      { id: "family.goal.5", helpee: { name: "무당벌레", trait: "빨간 등껍질에 까만 점 일곱 개인 무당벌레 — 까만 머리와 짧은 더듬이, 여섯 개의 짧은 다리, 반들반들 둥근 등, 크고 동그란 눈" }, label: "무당벌레 구하기", qFrag: "뒤집힌 무당벌레를 도와줄까", display: "🐞 무당벌레를 구해 주자!", value: "뒤집힌 무당벌레를 구해 주기",
         result: "좋아, 무당벌레를 도와주자! 조금만 기다려, 무당벌레야!" },
       // ⚠️ 마스코트가 "별이"라 라벨·문구에 리터럴 "별이" 금지 (별님·별 하나·별 조각으로).
       { id: "family.goal.6", label: "별님 소원 빌기", qFrag: "별님에게 소원을 빌어 볼까", display: "✨ 별에게 소원 빌자!", value: "별님에게 소원을 빌기",
@@ -2254,12 +2268,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       // [helpee pages 2026-07-17] v2 20p 페이지맵의 beat 실등장 기준(발견 p3~4·결심 p5·위기 p10~13·절정 p14~18·엔딩 p20).
       //   beat가 helpee를 범용 "친구"로 지칭해 이름포함 판정이 p5·p14만 잡음 → 이 힌트가 등장판정의 주 소스.
       //   구 값 [4,5,15,16,17,18]은 옛 템플릿 기준이라 위기 구간 미커버(라이브 helpee 드리프트 근본원인).
-      { id: "friendship.goal.0", helpee: { name: "새 친구", trait: "수줍지만 다정한 새 친구 아이",
+      // [trait 정화 2026-07-18] friendship은 traitByWorld가 항상 이겨 trait이 실행되지 않는 폴백이지만,
+      //   같은 결함(감정어 → 초상 고정)이 데이터에 남아 있으면 world가 늘거나 폴백을 타는 순간 재발한다. 함께 중립화.
+      { id: "friendship.goal.0", helpee: { name: "새 친구", trait: "주인공과 같은 또래의 친구 — 크고 동그란 눈",
           traitByWorld: { animal: "하늘색 아기 토끼 — 크림색 배와 발, 왼쪽 귀만 살짝 접힘, 목에 노란 손수건, 크고 동그란 눈",
                           human: "주인공과 같은 키의 또래 아이 — 밤색 단발머리, 노란 티셔츠에 하늘색 멜빵바지, 크고 동그란 눈" },
           pages: [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20] }, label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
         result: "좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!" },
-      { id: "friendship.goal.1", helpee: { name: "속상한 친구", trait: "속상해서 훌쩍이는 친구 아이",
+      { id: "friendship.goal.1", helpee: { name: "속상한 친구", trait: "주인공과 같은 또래의 친구 — 크고 동그란 눈",
           traitByWorld: { animal: "연갈색 아기 다람쥐 — 크림색 배, 복슬복슬 큰 꼬리, 빨간 스카프, 크고 동그란 눈",
                           human: "주인공과 같은 키의 또래 아이 — 까만 양갈래 머리, 초록 원피스, 크고 동그란 눈" },
           pages: [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20] }, label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
