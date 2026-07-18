@@ -93,14 +93,18 @@ test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토�
   assert.ok(!t1.say.join(" ").includes("소원 꽃 비밀"), "훅 버블은 챗에서 미노출");
   assert.match(t1.say.join(" "), /달님|집에 갈 시간/);       // farewellSignal(세계의 저녁)은 유지
   assert.ok(!JSON.stringify(t1).includes("{이름}") && !JSON.stringify(t1).includes("{주인공}")); // 미해결 토큰 0 = 치환 안전
-  assert.equal(t1.questionBubble, "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?"); // [K2 2026-07-08] 시간 재언급 제거 — farewellSignal 전담
+  // [에필로그 소유 2026-07-18] Q10 질문·카드는 ep.closing(시드·분기별) 소유로 이관 — 전 테마 고정 문구 폐기.
+  //   계약: 이야기의 그 대상과 인사한다(J2 "작별 = 그 엔티티가 인사") + 의문 종결 불변식 유지.
+  assert.match(t1.questionBubble, /\?$/, "Q10 질문은 의문 종결");
+  assert.match(t1.questionBubble, /인사/, "Q10 = 작별 인사 화행 (L7: 질문 행위 = 카드 행위)");
+  assert.notEqual(t1.questionBubble, "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?", "프레임 폴백이 아니라 에피소드 소유");
   assert.equal(t1.say.length, 2, "Q10 = result + 작별 신호 (되짚기·훅 버블 삭제)");
 });
 
-test("authored 미저작 테마(adventure)도 전 턴 렌더 가능(폴백)", async () => {
+test("authored 에필로그 미저작 테마(family)도 전 턴 렌더 가능(frames 폴백)", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   for (let q = 1; q <= 10; q++) {
-    const t = renderAuthoredTurn({ theme: "adventure", seed: 2, childName: "지은", heroName: "루비", q, state: { goalId: "adventure.goal.2", lastOptionId: q > 1 ? "adventure.goal.2" : undefined, lastChoice: "무지개 폭포를 찾아가기" } });
+    const t = renderAuthoredTurn({ theme: "family", seed: 2, childName: "지은", heroName: "루비", q, state: { goalId: "family.goal.2", lastOptionId: q > 1 ? "family.goal.2" : undefined, lastChoice: "간식을 나눠 주기" } });
     assert.ok(t.questionBubble.length > 0 && t.choices[0].display !== t.choices[1].display, `q${q}`);
   }
 });
