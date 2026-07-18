@@ -28,6 +28,7 @@ import { buildImageGenerationConfig } from "../supabase/functions/_shared/prompt
 import { extractCharacterAppearance } from "../supabase/functions/_shared/pipeline/characterLock.ts";
 import { getImageModelUrl, PAGE_MODEL_PRIMARY, CHARACTER_MODEL_PRIMARY } from "../supabase/functions/_shared/imageModels.ts";
 import type { SceneSpec } from "../supabase/functions/_shared/prompts/companionSceneSpec.ts";
+import { buildHelperPortraitDescription } from "../src/lib/helperPortraitPrompt.ts";
 import type { MainCharacter, WriterLevel, StoryTheme, BookLanguage, FactPack } from "../supabase/functions/_shared/types.ts";
 
 // ── env 로드 ──
@@ -205,7 +206,7 @@ try {
 } catch (e) { console.warn(`[appearance] 실패(초상-only 진행): ${(e as Error).message}`); }
 
 // ── helper / helpee 초상 (PreviewStory.startHelperPortrait 미러 — traitByWorld 선택 포함) ──
-type KeyChar = { name: string; role?: string; trait?: string; traitByWorld?: Record<string, string>; appearancePages?: number[] };
+type KeyChar = { name: string; role?: string; trait?: string; traitByWorld?: Record<string, string>; appearancePages?: number[]; humanForm?: "kin" | "peer" };
 const keyChars = (book.factPack as { keyCharacters?: KeyChar[] }).keyCharacters ?? [];
 const helperChar = keyChars.find((c) => c.role === "helper");
 const helpeeChar = keyChars.find((c) => c.role === "helpee");
@@ -213,9 +214,13 @@ const helpeeTrait = helpeeChar?.traitByWorld?.[world] ?? helpeeChar?.trait ?? ""
 console.log(`[cast] helper=${helperChar?.name ?? "-"} · helpee=${helpeeChar?.name ?? "-"}`);
 console.log(`[traitByWorld/${world}] ${helpeeTrait || "(미저작 — trait 폴백)"}`);
 
-async function sidePortrait(name: string, trait: string, file: string) {
-  // helperPortrait.ts와 동일 문구(표정 중립 포함) — 프로덕션 미러
-  const desc = `동화 속 조력자 캐릭터: ${name} — ${trait}. 주인공이 아닌 귀여운 동행 캐릭터로, 전신·정면·흰 배경. 표정은 감정이 드러나지 않는 편안한 중립 표정으로 그린다(이름이나 설명에 감정이 담겨 있어도 슬픔·울음·화남을 얼굴에 넣지 말 것) — 이 그림은 외형 참조용이며 표정은 페이지마다 따로 지정된다.`;
+async function sidePortrait(name: string, trait: string, file: string, humanForm?: "kin" | "peer") {
+  // 프로덕션(helperPortrait.ts)과 **같은 순수 함수**를 부른다 — 문구 복제로 인한 미러 드리프트 제거.
+  const desc = buildHelperPortraitDescription(name, trait, {
+    world: world === "human" ? "human" : "animal",
+    heroSpeciesKo: world === "human" ? "어린이" : "토끼", // CHILD_DESC와 동기
+    humanForm,
+  });
   const b64 = await genPortrait(desc, file);
   let appearance: unknown;
   try { appearance = await extractCharacterAppearance(`data:image/png;base64,${b64}`, name, GEMINI_API_KEY!); }
@@ -223,7 +228,7 @@ async function sidePortrait(name: string, trait: string, file: string) {
   return { b64, appearance };
 }
 console.log(`[portrait] 조연…`);
-const helper = helperChar?.name ? await sidePortrait(helperChar.name, helperChar.trait ?? "", "_portrait_helper.png") : null;
+const helper = helperChar?.name ? await sidePortrait(helperChar.name, helperChar.trait ?? "", "_portrait_helper.png", helperChar.humanForm) : null;
 const helpee = helpeeChar?.name ? await sidePortrait(helpeeChar.name, helpeeTrait, "_portrait_helpee.png") : null;
 
 const heroPart = { inlineData: { mimeType: "image/png", data: portraitB64 } };

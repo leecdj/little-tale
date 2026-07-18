@@ -555,17 +555,23 @@ const PreviewStory = () => {
     if (helperPortraitRef.current || helpeePortraitRef.current) return; // 1회만
     const anchor = payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined;
     const artStyle = anchor?.visualAnchor?.artStyle;
+    // [주인공 세계관] helper·helpee가 공유한다 — customCharacter가 실제 type/characterType을 갖는
+    // 필드다(character는 BuiltInCharacter라 이 필드가 없음).
+    const custom = payload?.customCharacter;
+    const worldType = custom?.characterType ?? (custom?.type ? worldMetaFromPreset(custom.type).characterType : undefined);
+    // [helper 세계관 2026-07-18] 주인공 종 — kin 조력자를 "주인공과 같은 X"로 그리는 데 쓴다.
+    const heroSpeciesKo = custom?.speciesKo ?? (custom?.type ? worldMetaFromPreset(custom.type).speciesKo : undefined);
     const helper = payload?.factPack?.keyCharacters?.find((c) => c.role === "helper");
     if (helper?.name) {
       helperNameRef.current = helper.name;
-      helperPortraitRef.current = generateHelperPortrait(helper.name, helper.trait ?? "", artStyle);
+      // 사람 호칭 조력자(엄마·선생님)가 동물 세계에서 사람으로 그려지던 결함 차단 — humanForm 없으면 문구 무변경.
+      helperPortraitRef.current = generateHelperPortrait(helper.name, helper.trait ?? "", artStyle, {
+        world: worldType, heroSpeciesKo, humanForm: helper.humanForm,
+      });
     }
     const helpee = payload?.factPack?.keyCharacters?.find((c) => c.role === "helpee");
     if (helpee?.name) {
       // [traitByWorld] 주인공 세계관(동물/사람)에 맞는 정체 선택 — 없으면 기존 trait 폴백.
-      // customCharacter가 실제 type/characterType을 갖는 필드다(character는 BuiltInCharacter라 이 필드가 없음).
-      const custom = payload?.customCharacter;
-      const worldType = custom?.characterType ?? (custom?.type ? worldMetaFromPreset(custom.type).characterType : undefined);
       const world: "human" | "animal" = worldType === "human" ? "human" : "animal";
       const helpeeTrait = helpee.traitByWorld?.[world] ?? helpee.trait ?? "";
       helpeeNameRef.current = helpee.name;

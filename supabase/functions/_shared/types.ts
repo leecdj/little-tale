@@ -193,6 +193,8 @@ export interface FactPack {
     name: string;
     role: 'helper' | 'friend' | 'family' | 'magical' | 'obstacle' | 'mentor' | 'animal' | 'magic' | 'other' | string;
     trait: string;
+    /** [helper 세계관 2026-07-18] 사람 형상 전제 조력자 — kin=주인공과 같은 종(가족), peer=같은 세계면 됨. */
+    humanForm?: 'kin' | 'peer';
     relationship?: string;           // Sprint 1.4 — 사이드 캐릭터 외형 lock
     appearance?: {
       hair?: string;

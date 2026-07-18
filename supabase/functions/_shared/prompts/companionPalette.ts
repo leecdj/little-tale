@@ -161,6 +161,16 @@ export type AuthoredOption = {
      *  그 표정으로 고정돼 전 페이지에서 같은 얼굴이 나온다(파일럿 실측 2026-07-18: goal.1의
      *  "눈물이 그렁그렁한 눈" → B권 p13·14·15가 relieved/excited/determined인데 helpee가 계속 침울). */
     traitByWorld?: { animal: string; human: string } };
+  /**
+   * [helper 세계관 2026-07-18] **사람 형상을 전제한 조력자** 표시(helper 전용).
+   * 주인공은 사용자가 런타임에 고른다(토끼·곰·요정…). 그때 "엄마"를 사람으로 그리면 세계관이 깨진다
+   * (실측: family animal world에서 helper 엄마가 사람으로 렌더 — 원인은 페이지가 아니라 **초상**).
+   * - "kin"  = 가족 → **주인공과 같은 종**으로 그린다(토끼 주인공 → 토끼 엄마).
+   * - "peer" = 가족 아님 → 종은 자유, 단 같은 세계의 존재(토끼 마을에 사람 선생님은 없다).
+   * ⚠️ helpee의 `traitByWorld`로는 이 문제를 못 푼다 — 고정 문자열이라 주인공 종을 따라갈 수 없다.
+   * 동물 조력자(강아지·파랑새 등)는 어느 세계에서도 그대로여서 표시하지 않는다.
+   */
+  humanForm?: "kin" | "peer";
 };
 export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
 /** solutions 계약:
@@ -635,7 +645,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "파랑새가 포르르! 하늘에서 길을 알려 줬어!" },
       { id: "adventure.helper.2", label: "다람쥐", introFrag: "다람쥐가 포록 나무에서 내려왔어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
         result: "다람쥐가 폴짝폴짝 앞장섰어! 숲길은 자기가 다 안대!" },
-      { id: "adventure.helper.3", label: "모험가 친구", introFrag: "배낭을 멘 모험가 친구가 손을 흔들며 왔어", qFrag: "모험가 친구랑 같이 갈까", display: "🤠 모험가 친구랑 같이 가자!", value: "용감한 모험가 친구랑 함께 가기",
+      { id: "adventure.helper.3", humanForm: "peer", label: "모험가 친구", introFrag: "배낭을 멘 모험가 친구가 손을 흔들며 왔어", qFrag: "모험가 친구랑 같이 갈까", display: "🤠 모험가 친구랑 같이 가자!", value: "용감한 모험가 친구랑 함께 가기",
         result: "모험가 친구가 배낭에서 물통을 꺼내 나눠 줬어. 함께라서 든든해!" },
     ],
     challengeSets: [
@@ -1173,7 +1183,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "부엉이가 푸드덕 날아와 앞장섰어! 부엉부엉 노래하니까 길이 즐거워!" },
       { id: "magic.helper.2", label: "아기 용", introFrag: "아기 용이 포르르 날아왔어", qFrag: "아기 용이랑 하늘하늘 날아갈까", display: "🐲 아기 용이랑 같이 가자!", value: "귀여운 아기 용이랑 함께 가기",
         result: "아기 용이 신나서 꼬리를 살랑살랑! 함께 가니까 마음이 든든해!" },
-      { id: "magic.helper.3", label: "마법사 할머니",  introFrag: "마법사 할머니가 빗자루를 타고 슝 나타났어", qFrag: "할머니 빗자루 타고 두둥실 날아갈까", display: "🔮 마법사 할머니랑 같이 가자!", value: "다정한 마법사 할머니랑 함께 가기",
+      { id: "magic.helper.3", humanForm: "peer", label: "마법사 할머니",  introFrag: "마법사 할머니가 빗자루를 타고 슝 나타났어", qFrag: "할머니 빗자루 타고 두둥실 날아갈까", display: "🔮 마법사 할머니랑 같이 가자!", value: "다정한 마법사 할머니랑 함께 가기",
         result: "마법사 할머니가 빗자루를 태워 줬어! 두둥실~ 배가 간질간질해!" },
     ],
     challengeSets: [
@@ -1714,13 +1724,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 별 조각의 비밀을 찾아보자! 무슨 이야기일까?" },
     ],
     helpers: [
-      { id: "family.helper.0", label: "엄마", introFrag: "엄마가 빼꼼 고개를 내밀었어", qFrag: "엄마랑 손잡고 같이 할까", display: "👩 엄마랑 같이 하자!", value: "다정한 엄마랑 함께 하기",
+      { id: "family.helper.0", humanForm: "kin", label: "엄마", introFrag: "엄마가 빼꼼 고개를 내밀었어", qFrag: "엄마랑 손잡고 같이 할까", display: "👩 엄마랑 같이 하자!", value: "다정한 엄마랑 함께 하기",
         result: "엄마가 우리 머리를 쓰다듬어 줬어. 든든한 우리 편이 생겼다!" },
-      { id: "family.helper.1", label: "아빠", introFrag: "아빠가 성큼성큼 다가왔어", qFrag: "아빠 목말을 타고 같이 할까", display: "👨 아빠랑 같이 하자!", value: "든든한 아빠랑 함께 하기",
+      { id: "family.helper.1", humanForm: "kin", label: "아빠", introFrag: "아빠가 성큼성큼 다가왔어", qFrag: "아빠 목말을 타고 같이 할까", display: "👨 아빠랑 같이 하자!", value: "든든한 아빠랑 함께 하기",
         result: "아빠가 목말을 태워 줬어! 우와, 온 집이 다 보여!" },
       { id: "family.helper.2", label: "강아지", introFrag: "강아지가 꼬리를 살랑살랑 흔들며 달려왔어", qFrag: "강아지랑 같이 갈까", display: "🐶 강아지랑 같이 하자!", value: "귀여운 강아지랑 함께 하기",
         result: "강아지가 신나서 빙글빙글! 든든한 친구가 생겼다!" },
-      { id: "family.helper.3", label: "할머니", introFrag: "할머니가 방긋 웃으며 오셨어", qFrag: "할머니랑 도란도란 같이 할까", display: "👵 할머니랑 같이 하자!", value: "포근한 할머니랑 함께 하기",
+      { id: "family.helper.3", humanForm: "kin", label: "할머니", introFrag: "할머니가 방긋 웃으며 오셨어", qFrag: "할머니랑 도란도란 같이 할까", display: "👵 할머니랑 같이 하자!", value: "포근한 할머니랑 함께 하기",
         result: "할머니가 우리 손을 꼭 잡아 주셨어. 마음이 포근포근해!" },
     ],
     challengeSets: [
@@ -3078,13 +3088,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       ]
     ],
     helpers: [
-      { id: "growth.helper.0", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🧒 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
+      { id: "growth.helper.0", humanForm: "peer", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🧒 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
         result: "친구가 옆에서 파이팅! 외쳐 줬어. 용기가 두 배야!" },
-      { id: "growth.helper.1", label: "선생님", introFrag: "선생님이 방긋 웃으며 다가오셨어", qFrag: "다정한 선생님이랑 같이 할까", display: "👩‍🏫 선생님이랑 같이 하자!", value: "다정한 선생님이랑 함께 하기",
+      { id: "growth.helper.1", humanForm: "peer", label: "선생님", introFrag: "선생님이 방긋 웃으며 다가오셨어", qFrag: "다정한 선생님이랑 같이 할까", display: "👩‍🏫 선생님이랑 같이 하자!", value: "다정한 선생님이랑 함께 하기",
         result: "선생님이 잘할 수 있다고 어깨를 토닥여 주셨어!" },
-      { id: "growth.helper.2", label: "단짝 짝꿍", introFrag: "단짝 짝꿍이 콩콩 뛰어왔어", qFrag: "단짝 짝꿍이랑 같이 할까", display: "👫 짝꿍이랑 같이 하자!", value: "단짝 짝꿍이랑 함께 하기",
+      { id: "growth.helper.2", humanForm: "peer", label: "단짝 짝꿍", introFrag: "단짝 짝꿍이 콩콩 뛰어왔어", qFrag: "단짝 짝꿍이랑 같이 할까", display: "👫 짝꿍이랑 같이 하자!", value: "단짝 짝꿍이랑 함께 하기",
         result: "짝꿍이 손을 꼭 잡아 줬어. 마음이 든든해!" },
-      { id: "growth.helper.3", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "👦 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
+      { id: "growth.helper.3", humanForm: "peer", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "👦 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
         result: "형이 먼저 시범을 보여 줬어. 우리도 할 수 있을 것 같아!" },
     ],
     challengeSets: [
