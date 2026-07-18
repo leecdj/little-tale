@@ -1,6 +1,5 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 
 test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
@@ -113,13 +112,20 @@ test("6테마 전부 Q1~Q10 렌더 가능 + ep.closing 미저작 시드는 frame
   }
 });
 
-test("ep.closing 폴백 계약 — 렌더러가 frames.restLead/farewellQuestion 경로를 유지한다", async () => {
-  // 6테마 모두 closing을 저작해 실렌더로는 폴백에 도달할 수 없다. 폴백은 미래에 추가될
-  // 테마·시드의 안전망이므로, 경로가 삭제되지 않았는지 소스로 확인한다(죽은 줄 알고 지우는 사고 방지).
-  const src = await readFile(new URL("./companionTemplates.ts", import.meta.url), "utf8");
-  assert.match(src, /frames\?\.restLead/, "Q9 frames 폴백 유지");
-  assert.match(src, /frames\?\.farewellQuestion/, "Q10 frames 폴백 유지");
-  assert.match(src, /ep\?\.closing/, "ep.closing 우선 분기 유지");
+test("ep.closing 폴백 — frames 경로가 6테마 전부에서 유효한 질문을 만든다", async () => {
+  // 6테마 전부 closing을 저작해 실렌더로는 폴백에 도달할 수 없다(주입 seam 없음).
+  // 폴백은 미래에 추가될 테마·시드의 안전망이므로 로직을 순수 함수로 빼서 직접 검증한다.
+  // (문자열 존재만 보는 프록시 테스트는 "동작한다"를 증명하지 못한다 — reviewer 지적 반영.)
+  const { framesRestQuestion, framesFarewellQuestion } = await import("./companionTemplates.ts");
+  for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    const rest = framesRestQuestion(theme), bye = framesFarewellQuestion(theme);
+    assert.match(rest, /\?$/, `${theme} Q9 폴백 의문 종결`);
+    assert.match(bye, /\?$/, `${theme} Q10 폴백 의문 종결`);
+    assert.ok(rest.length > 8 && bye.length > 8, `${theme} 폴백 문구 비어있지 않음`);
+  }
+  // 미지 테마도 크래시 없이 중립 폴백 (신규 테마 추가 시 안전망)
+  assert.match(framesRestQuestion("__unknown__"), /\?$/);
+  assert.match(framesFarewellQuestion("__unknown__"), /\?$/);
 });
 
 // [동료 커플링 fix 2026-07-13] 회귀 게이트 — 근본: v2 위기세트가 동료A/동료B의 활약을 한 장씩 담아
