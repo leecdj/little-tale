@@ -41,9 +41,9 @@ test("멜로디에 쉼이 있다 — 쉼 없는 멜로디는 4-8세에게 피로
   assert.ok(rests >= 3, `쉼 ${rests}개`);
 });
 
-test("음악은 SFX보다 조용하다 — 터지는 소리가 음악에 묻히면 안 된다", () => {
-  // gameAudio의 SFX 마스터는 0.32
-  assert.ok(__music.MASTER_GAIN < 0.32, `음악 ${__music.MASTER_GAIN} < SFX 0.32`);
-  // 너무 작아도 안 된다(2026-07-18 "너무 작아" 판정으로 0.13에서 올림)
+test("음악 볼륨은 사용자 청취 판정값이되 클리핑 한계 안에 있다", () => {
+  // 0.13 → 0.26("너무 작아") → 0.39("1.5배 더") — 전부 사용자 판정(2026-07-18).
   assert.ok(__music.MASTER_GAIN >= 0.2, `음악 ${__music.MASTER_GAIN} — 들릴 만큼은 커야 한다`);
+  // 동시 발음 합이 약 1.37배라 0.5를 넘으면 리미터로도 못 잡는다
+  assert.ok(__music.MASTER_GAIN <= 0.5, `음악 ${__music.MASTER_GAIN} — 0.5 초과는 클리핑`);
 });

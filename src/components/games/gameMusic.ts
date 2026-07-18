@@ -18,11 +18,14 @@
  */
 
 /**
- * 음악 마스터 볼륨. 0.13으로 시작했더니 "너무 작다"는 판정(2026-07-18) → 2배로.
- * SFX(gameAudio 0.32)보다는 낮게 유지한다 — 터지는 소리가 음악에 묻히면 안 된다.
+ * 음악 마스터 볼륨.
+ * 0.13 → 0.26 ("너무 작아") → 0.39 ("1.5배 더 크게") — 전부 사용자 청취 판정(2026-07-18).
+ * ⚠️ 0.39는 SFX(gameAudio 0.32)를 넘는다. 사용자가 귀로 정한 값이라 그대로 따르되,
+ *    동시 발음 합(베이스+패드3+아르페지오+멜로디 ≈ 1.37배)이 클리핑에 근접하므로
+ *    아래 컴프레서로 천장을 잡는다. 컴프레서가 없으면 콤보 최고조에서 소리가 깨진다.
  * ⚠️ 상수는 여기 하나뿐이어야 한다. ensure()와 setGameMusicMuted() 양쪽이 이 값을 쓴다.
  */
-const MASTER_GAIN = 0.26;
+const MASTER_GAIN = 0.39;
 
 const BPM = 120;
 const BEAT = 60 / BPM; // 0.5s
@@ -65,7 +68,15 @@ function ensure(): AudioContext | null {
       ctx = new Ctor();
       master = ctx.createGain();
       master.gain.value = MASTER_GAIN;
-      master.connect(ctx.destination);
+      // 리미터 — 여러 성부가 동시에 울릴 때 합이 1을 넘어 깨지는 것을 막는다
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.18;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
     }
     return ctx;
   } catch {
