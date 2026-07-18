@@ -301,7 +301,7 @@
   },
   {
     "key": "family.ep2.echoChat[1]",
-    "value": "할아버지가 사탕을 쥐여 주셨어! 무당벌레도 훨훨 배웅해 줬어!"
+    "value": "할아버지가 사탕을 쥐여 주셨어! 무당벌레도 배웅해 줬어!"
   },
   {
     "key": "family.ep2.glimpseChat[0]",
@@ -333,7 +333,7 @@
   },
   {
     "key": "family.ep3.echoChat[0]",
-    "value": "베개 밑 별 조각도 덩달아 은은히 빛났어! 무슨 비밀이 적혀 있는 걸까?"
+    "value": "베개 밑 별 조각도 덩달아 은은히 빛났어!"
   },
   {
     "key": "family.ep3.echoChat[1]",
@@ -425,7 +425,7 @@
   },
   {
     "key": "friendship.ep0.echoChat[0]",
-    "value": "친구가 자랑스럽게 웃었어! 텅 비었던 그네도 같이 타러 갔어!"
+    "value": "친구가 자랑스럽게 웃었어! 텅 비었던 그네를 같이 타러 가보자!"
   },
   {
     "key": "friendship.ep0.echoChat[1]",
@@ -497,11 +497,11 @@
   },
   {
     "key": "friendship.ep2.echoChat[0]",
-    "value": "친구가 활짝 웃으며 하이파이브! 이제 매일 같은 팀이야!"
+    "value": "친구가 활짝 웃으며 하이파이브!"
   },
   {
     "key": "friendship.ep2.echoChat[1]",
-    "value": "모두가 고맙다고 인사했어! 웃음도 골고루 나눠 가졌어!"
+    "value": "모두가 고맙다고 인사했어!"
   },
   {
     "key": "friendship.ep2.glimpseChat[0]",
@@ -537,7 +537,7 @@
   },
   {
     "key": "friendship.ep3.echoChat[1]",
-    "value": "주인이 도시락을 나눠 줬어! 다 같이 새를 돌봐 주기로 했어."
+    "value": "주인이 도시락을 나눠 줬어!"
   },
   {
     "key": "friendship.ep3.glimpseChat[0]",
@@ -865,7 +865,7 @@
   },
   {
     "key": "magic.ep1.echoChat[0]",
-    "value": "요정 웃음소리에 소원 꽃도 활짝 피었어! 요정이 첫 소원을 빌었어!"
+    "value": "요정 웃음소리에 소원 꽃도 활짝 피었어!"
   },
   {
     "key": "magic.ep1.echoChat[1]",
@@ -905,7 +905,7 @@
   },
   {
     "key": "magic.ep2.echoChat[1]",
-    "value": "문 안에 소원 꽃 씨앗이 반짝 빛났어! 물방울들이 고맙다고 배웅해 줬어."
+    "value": "문 안에 소원 꽃 씨앗이 반짝 빛났어!"
   },
   {
     "key": "magic.ep2.glimpseChat[0]",
@@ -1005,7 +1005,7 @@
   },
   {
     "key": "nature.ep0.echoChat[1]",
-    "value": "어미 새가 깃털 하나를 선물해 줬어! 네잎클로버도 반짝 고개를 내밀었어!"
+    "value": "어미 새가 깃털 하나를 선물해 줬어!"
   },
   {
     "key": "nature.ep0.glimpseChat[1]",
