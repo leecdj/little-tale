@@ -4,7 +4,7 @@
  */
 // 📢 문구 수정 시: 읽어주기 오디오는 텍스트 해시 캐시(generate-tts q2 글로벌)라 자동 재합성 — 별도 작업 불필요.
 import { josa, kiToNikka } from "../koreanJosa.ts";
-import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach } from "./companionPalette.ts";
+import type { AuthoredOption, AuthoredSolution, ExploreNoun, SeedApproach, FarewellOption } from "./companionPalette.ts";
 import {
   paletteV2For,
   qFragOf,
@@ -78,7 +78,7 @@ function resultBubble(state: AuthoredTurnInput["state"]): string {
   return `우리가 ${causal}, 이야기가 한 걸음 나아갔어!`;
 }
 
-const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach): RenderedChoice =>
+const toChoice = (o: AuthoredOption | AuthoredSolution | ExploreNoun | SeedApproach | FarewellOption): RenderedChoice =>
   ({ display: o.display, value: o.value, id: o.id });
 
 export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
@@ -206,6 +206,13 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     }
     case 9: {
       say.push(ep ? (ep.echoChat?.[bi] ?? ep.echoes[bi]) : transitionFor(theme, "S5")); // 상황 전체가 닫히는 여운
+      // [에필로그 소유 2026-07-18] 질문·카드가 방금 버블에 나온 보상 사물을 받는다 — 죽은 명사(J2) 해소.
+      //   미저작 시드는 아래 프레임 폴백(현행 문구 그대로)이라 부분 저작 상태에서도 안 깨진다.
+      if (ep?.closing) {
+        questionBubble = ep.closing.rest[bi].question;
+        pair = [toChoice(ep.closing.rest[bi].options[0]), toChoice(ep.closing.rest[bi].options[1])];
+        break;
+      }
       // restLead는 전 테마 "…" 비의문 종결 — 질문 꼬리로 의문 종결(/\?$/ 불변식) 보장.
       // [Q9 다양화 2026-07-17] 꼬리는 테마 저작(frames.restTail) — 전 경로 획일 해소.
       const frames = paletteV2For(theme).frames;
@@ -217,6 +224,12 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
       // [사용자 검수 2026-07-16] 되짚기·다음-테마 훅 버블(farewells)은 챗에서 삭제 — 짧아도
       //   이야기에 필요 없는 예고로 판정(전 테마 일괄). 팔레트 farewells 원문은 보존(되돌리기 용이).
       say.push(paletteV2For(theme).farewellSignalChat ?? farewellSignalFor(theme));
+      // [에필로그 소유 2026-07-18] 작별 = 이야기의 그 엔티티와 하는 인사(J2) — 범용 몸동작 2장 폴백을 대체.
+      if (ep?.closing) {
+        questionBubble = ep.closing.farewell[bi].question;
+        pair = [toChoice(ep.closing.farewell[bi].options[0]), toChoice(ep.closing.farewell[bi].options[1])];
+        break;
+      }
       questionBubble = paletteV2For(theme).frames?.farewellQuestion ?? "너무 아쉽다! 헤어지기 전에, 마지막으로 우리 뭘 할까?";
       const pool = poolFor(theme, "farewell");
       pair = [toChoice(pool[0]), toChoice(pool[1])];
