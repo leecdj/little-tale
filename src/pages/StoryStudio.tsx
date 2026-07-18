@@ -24,6 +24,7 @@ import {
 import { toChoiceOptions, type ChoiceOption } from "@/lib/choiceOptions";
 import { slimVisualAnchorForApi } from "@/lib/slimVisualAnchor";
 import { companionFallbackChoices } from "@/lib/companionBranchFallback";
+import { companionWrapUpText } from "@/lib/companionWrapUp";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { fallbackSpeechText } from "@/lib/ttsFallbackGate";
@@ -1510,8 +1511,10 @@ const StoryStudio = () => {
         // [R5-D] 캐릭터가 자기 이름을 3인칭으로 부르던 버그("별이랑 우리 모험 최고였어") →
         //   아이(작가) 이름으로 호명 + 동료 대등 톤 ("너와 함께한").
         const wrapChildName = customCharacter?.authorName?.trim();
+        // [테마 정합 2026-07-18] 전 테마가 "모험"이라 말하던 하드코딩 제거 — family(집)·growth(도전)에
+        //   어긋났다. 아이가 챗에서 보는 진짜 마지막 문장이라 테마별로 갈린다 (companionWrapUp.ts).
         const finalWrapUpText = isCompanionChatEnabled()
-          ? `${wrapChildName ? wrapChildName + ", " : ""}너와 함께한 모험 최고였어! 이제 우리 이야기를 멋진 그림책으로 만들자!`
+          ? companionWrapUpText(storyTheme, wrapChildName)
           : character
           ? `${character.name}와 함께한 모험이 따뜻하게 마무리됐어. 이제 우리 이야기를 예쁜 동화책으로 정리해볼게.`
           : "우리의 모험이 따뜻하게 마무리됐어. 이제 이야기를 예쁜 동화책으로 정리해볼게.";
