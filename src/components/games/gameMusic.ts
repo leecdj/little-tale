@@ -17,6 +17,13 @@
  * AudioContext 시계에 미리 예약한다(WebAudio 표준 패턴).
  */
 
+/**
+ * 음악 마스터 볼륨. 0.13으로 시작했더니 "너무 작다"는 판정(2026-07-18) → 2배로.
+ * SFX(gameAudio 0.32)보다는 낮게 유지한다 — 터지는 소리가 음악에 묻히면 안 된다.
+ * ⚠️ 상수는 여기 하나뿐이어야 한다. ensure()와 setGameMusicMuted() 양쪽이 이 값을 쓴다.
+ */
+const MASTER_GAIN = 0.26;
+
 const BPM = 120;
 const BEAT = 60 / BPM; // 0.5s
 const BAR = BEAT * 4;
@@ -57,8 +64,7 @@ function ensure(): AudioContext | null {
       if (!Ctor) return null;
       ctx = new Ctor();
       master = ctx.createGain();
-      // SFX(0.32)보다 낮게 — 음악은 배경이지 주인공이 아니다
-      master.gain.value = 0.13;
+      master.gain.value = MASTER_GAIN;
       master.connect(ctx.destination);
     }
     return ctx;
@@ -104,21 +110,21 @@ function scheduleStep(at: number): void {
   // ── L0: 코드 패드 — 마디 첫 박에 길게
   if (inBar === 0) {
     for (const f of chord.triad) {
-      play({ freq: f / 2, at, dur: BAR * 0.92, type: "sine", gain: 0.12 });
+      play({ freq: f / 2, at, dur: BAR * 0.92, type: "sine", gain: 0.16 });
     }
   }
 
   // ── L1: 아르페지오 (콤보가 붙으면 켜진다)
   if (intensity >= 0.25) {
     const f = chord.triad[inBar % chord.triad.length];
-    play({ freq: f, at, dur: BEAT * 0.42, type: "square", gain: 0.075 * Math.min(1, intensity * 1.6) });
+    play({ freq: f, at, dur: BEAT * 0.42, type: "square", gain: 0.115 * Math.min(1, intensity * 1.6) });
   }
 
   // ── L2: 멜로디 벨 (콤보가 높을 때만)
   if (intensity >= 0.6 && inBar % 2 === 0) {
     const note = MELODY[bar][inBar / 2];
     if (note !== null) {
-      play({ freq: note, at, dur: BEAT * 0.8, type: "triangle", gain: 0.16 });
+      play({ freq: note, at, dur: BEAT * 0.8, type: "triangle", gain: 0.22 });
       play({ freq: note * 2, at, dur: BEAT * 0.5, type: "sine", gain: 0.05, detune: 4 });
     }
   }
@@ -164,8 +170,8 @@ export function setMusicIntensity(next: number): void {
 
 export function setGameMusicMuted(next: boolean): void {
   muted = next;
-  if (master) master.gain.value = next ? 0 : 0.13;
+  if (master) master.gain.value = next ? 0 : MASTER_GAIN;
 }
 
 /** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
-export const __music = { BPM, BEAT, BAR, PROGRESSION, MELODY };
+export const __music = { BPM, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN };

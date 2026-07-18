@@ -40,3 +40,10 @@ test("멜로디에 쉼이 있다 — 쉼 없는 멜로디는 4-8세에게 피로
   const rests = __music.MELODY.flat().filter((n) => n === null).length;
   assert.ok(rests >= 3, `쉼 ${rests}개`);
 });
+
+test("음악은 SFX보다 조용하다 — 터지는 소리가 음악에 묻히면 안 된다", () => {
+  // gameAudio의 SFX 마스터는 0.32
+  assert.ok(__music.MASTER_GAIN < 0.32, `음악 ${__music.MASTER_GAIN} < SFX 0.32`);
+  // 너무 작아도 안 된다(2026-07-18 "너무 작아" 판정으로 0.13에서 올림)
+  assert.ok(__music.MASTER_GAIN >= 0.2, `음악 ${__music.MASTER_GAIN} — 들릴 만큼은 커야 한다`);
+});
