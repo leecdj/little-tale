@@ -13,6 +13,9 @@ import {
   HIT_PENALTY,
   HIT_STOP_MS,
   RELIEF_AFTER_HITS,
+  FORK_POS,
+  UPPER_LANE_Y,
+  type ForkChoices,
   type RunnerState,
 } from "./runnerEngine.ts";
 
@@ -166,7 +169,8 @@ test("레벨 리듬: 장애물 간격이 균일하지 않고 종류도 섞인다
     for (const o of s.obstacles) seen.set(Math.round(o.pos * 100) / 100, o.kind);
   }
   const positions = [...seen.keys()].sort((a, b) => a - b);
-  assert.ok(positions.length >= 6, `장애물 ${positions.length}개`);
+  // 갈림길 앞 16% 구간을 비우면서 스폰 상한이 94 → FORK_POS-16으로 줄었다(의도된 변화)
+  assert.ok(positions.length >= 4, `장애물 ${positions.length}개`);
 
   const kinds = new Set(seen.values());
   assert.ok(kinds.size >= 2, `종류 ${kinds.size}종: ${[...kinds].join(", ")}`);
@@ -227,4 +231,76 @@ test("소프트락 방지: 부딪힌 장애물은 사라져 같은 바위에 갇
   const later = step(s, 6000);
   assert.equal(later.hits, 1, `충돌은 1회로 끝나야 한다 (실제 ${later.hits}회)`);
   assert.ok(later.progress > 50, "전진이 보장된다");
+});
+
+// ─────────────────────────────────────────────────────────────
+// 갈림길 — 아이의 선택이 게임 안으로 들어오는 지점
+// ─────────────────────────────────────────────────────────────
+const FORK: ForkChoices = {
+  upper: { id: "adventure.goal.0", label: "성으로" },
+  lower: { id: "adventure.goal.1", label: "숲으로" },
+};
+
+/** 갈림길 직전까지 달려간 상태 */
+function atFork(): RunnerState {
+  return { ...createRunnerState(), progress: FORK_POS - 0.05, obstacles: [], stars: [], nextChunkPos: 9999 };
+}
+
+test("갈림길: 가만히 있으면 아랫길을 고른다", () => {
+  const s = tick(atFork(), 16, noRand, FORK);
+  assert.equal(s.justChose, true);
+  assert.equal(s.chosenId, FORK.lower.id);
+  assert.equal(s.groundY, 0, "아랫길이면 지면 그대로");
+});
+
+test("갈림길: 탭해서 떠 있으면 윗길을 고르고 발판이 올라간다", () => {
+  let s = atFork();
+  [s] = jump(s);
+  // 점프 정점 부근까지 올린 뒤 갈림길 통과
+  s = { ...s, y: UPPER_LANE_Y + 6, vy: 10 };
+  s = tick(s, 16, noRand, FORK);
+  assert.equal(s.justChose, true);
+  assert.equal(s.chosenId, FORK.upper.id);
+  assert.equal(s.groundY, UPPER_LANE_Y, "윗길이면 발판이 올라간다");
+});
+
+test("갈림길: 윗길 선택 후 착지 기준이 윗길 지면이 된다 (밑으로 안 떨어진다)", () => {
+  let s = atFork();
+  [s] = jump(s);
+  s = { ...s, y: UPPER_LANE_Y + 6, vy: -50 };
+  s = tick(s, 16, noRand, FORK);
+  assert.equal(s.groundY, UPPER_LANE_Y);
+  // 충분히 시간이 지나도 UPPER_LANE_Y 아래로 내려가지 않는다
+  let later = s;
+  for (let i = 0; i < 60; i++) later = tick(later, 16, noRand, FORK);
+  assert.ok(later.y >= UPPER_LANE_Y - 0.01, `y=${later.y} — 윗길 아래로 떨어지면 안 된다`);
+});
+
+test("갈림길: 한 번 고르면 다시 바뀌지 않는다", () => {
+  let s = tick(atFork(), 16, noRand, FORK);
+  const first = s.chosenId;
+  for (let i = 0; i < 30; i++) s = tick(s, 16, noRand, FORK);
+  assert.equal(s.chosenId, first, "선택은 확정되면 불변");
+  assert.equal(s.justChose, false, "트리거는 1프레임만");
+});
+
+test("갈림길: 선택지를 안 주면 아무것도 안 고른다 (기존 러너 모드 보존)", () => {
+  const s = tick(atFork(), 16, noRand, null);
+  assert.equal(s.chosenId, null);
+  assert.equal(s.justChose, false);
+});
+
+test("갈림길 앞뒤에는 장애물이 없다 — 선택에 집중시킨다", () => {
+  let s = createRunnerState();
+  let guard = 0;
+  const near: number[] = [];
+  while (s.progress < 96 && guard++ < 5000) {
+    s = tick(s, 16, () => (guard * 0.37) % 1, FORK);
+    for (const o of s.obstacles) if (o.pos > FORK_POS - 16) near.push(o.pos);
+  }
+  assert.equal(near.length, 0, `갈림길 부근 장애물 ${near.length}개: ${near.slice(0, 3).join(", ")}`);
+});
+
+test("윗길 높이는 점프로 닿을 수 있다", () => {
+  assert.ok(UPPER_LANE_Y < jumpPeak() - 5, `윗길 ${UPPER_LANE_Y} < 점프 최고 ${jumpPeak().toFixed(1)} — 여유 있게 닿아야 한다`);
 });

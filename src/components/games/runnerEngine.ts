@@ -64,6 +64,17 @@ const CLEAR_HEIGHT = 9;
 /** 별에 닿는 판정 반경(화면%) */
 const STAR_REACH = 9;
 
+/**
+ * 갈림길 — 아이의 선택이 게임 안으로 들어오는 지점.
+ * 기존 러너에서 아이는 "조작자"였지 "저자"가 아니었다(선택이 게임에 없었다).
+ * 탭하면 윗길, 가만히 있으면 아랫길 — 조작 학습 비용 0으로 선택을 만든다.
+ */
+export const FORK_POS = 82;
+/** 윗길 지면 높이(화면%) — 점프 최고점(약 31%)보다 충분히 낮아 닿을 수 있어야 한다 */
+export const UPPER_LANE_Y = 17;
+/** 갈림길 통과 시 이 높이 이상이면 윗길로 판정 */
+const FORK_CHOOSE_HEIGHT = 11;
+
 export type ObstacleKind = "rock" | "puddle" | "rockTall";
 export type Obstacle = { pos: number; kind: ObstacleKind };
 /** 수집 별 — h는 지면 위 높이(화면%) */
@@ -100,7 +111,16 @@ export type RunnerState = {
   justHit: boolean;
   justLanded: boolean;
   justCollected: number;
+  /** 갈림길에서 아이가 고른 선택 id. null이면 아직 안 고름 */
+  chosenId: string | null;
+  /** 현재 발이 닿는 지면 높이(화면%) — 윗길을 고르면 UPPER_LANE_Y로 올라간다 */
+  groundY: number;
+  /** 이번 tick에 갈림길을 통과했는지 — 연출 트리거 */
+  justChose: boolean;
 };
+
+/** 갈림길 선택지 — 챗의 선택지 두 장을 그대로 받는다 */
+export type ForkChoices = { upper: { id: string; label: string }; lower: { id: string; label: string } };
 
 /** 난이도 곡선 — 구간별 전진 배속 */
 export function speedFor(progress: number): number {
@@ -137,20 +157,27 @@ type Chunk = {
   arcsAt: number[];
 };
 
+// ⚠️ length가 서로 다르게 유지되어야 한다. 같은 난이도 청크의 length가 같으면
+//    무엇을 뽑아도 간격이 동일해져 "학습할 패턴"이 사라진다(2026-07-18 테스트가 잡음).
 export const CHUNKS: Chunk[] = [
-  { id: "breather", difficulty: 0, length: 11, items: [], arcsAt: [] },
-  { id: "single-rock", difficulty: 1, length: 13, items: [{ dx: 0, kind: "rock" }], arcsAt: [0] },
-  { id: "single-puddle", difficulty: 1, length: 13, items: [{ dx: 0, kind: "puddle" }], arcsAt: [0] },
+  { id: "breather", difficulty: 0, length: 9, items: [], arcsAt: [] },
+  { id: "single-rock", difficulty: 1, length: 12, items: [{ dx: 0, kind: "rock" }], arcsAt: [0] },
+  { id: "single-puddle", difficulty: 1, length: 18, items: [{ dx: 0, kind: "puddle" }], arcsAt: [0] },
   { id: "pair-wide", difficulty: 2, length: 20, items: [{ dx: 0, kind: "rock" }, { dx: 10, kind: "puddle" }], arcsAt: [0, 1] },
   { id: "tall-solo", difficulty: 2, length: 15, items: [{ dx: 0, kind: "rockTall" }], arcsAt: [0] },
   { id: "pair-tight", difficulty: 3, length: 17, items: [{ dx: 0, kind: "rock" }, { dx: 6.5, kind: "rock" }], arcsAt: [0] },
   { id: "trio", difficulty: 3, length: 26, items: [{ dx: 0, kind: "puddle" }, { dx: 8, kind: "rock" }, { dx: 16, kind: "rockTall" }], arcsAt: [0, 2] },
 ];
 
-/** 진행도에 따라 열리는 난이도 상한 — 지수적으로 조여지되 수렴한다 */
+/**
+ * 진행도에 따라 열리는 난이도 상한 — 지수적으로 조여지되 수렴한다.
+ * 밴드는 **장애물 구간**(12 ~ FORK_POS-16 = 66) 기준으로 나눈다.
+ * 갈림길 도입으로 구간이 94 → 66으로 짧아졌는데 밴드가 옛 기준이면
+ * 쉬운 청크만 나와 간격이 균일해진다(= 학습할 패턴이 사라진다).
+ */
 function difficultyCap(progress: number): number {
-  if (progress < 18) return 1;
-  if (progress < 45) return 2;
+  if (progress < 22) return 1;
+  if (progress < 40) return 2;
   return 3;
 }
 
@@ -213,6 +240,9 @@ export function createRunnerState(): RunnerState {
     justHit: false,
     justLanded: false,
     justCollected: 0,
+    chosenId: null,
+    groundY: 0,
+    justChose: false,
   };
 }
 
@@ -224,16 +254,21 @@ export function jump(state: RunnerState): [RunnerState, boolean] {
   if (state.cleared) return [state, false];
   const canJump = state.grounded || state.airTimeMs <= COYOTE_MS;
   if (canJump && state.vy <= 0) {
-    return [{ ...state, y: Math.max(state.y, 0.1), vy: JUMP_V0, grounded: false, airTimeMs: 0, bufferedJumpMs: 0 }, true];
+    return [{ ...state, y: Math.max(state.y, state.groundY + 0.1), vy: JUMP_V0, grounded: false, airTimeMs: 0, bufferedJumpMs: 0 }, true];
   }
   return [{ ...state, bufferedJumpMs: JUMP_BUFFER_MS }, false];
 }
 
-export function tick(state: RunnerState, dtMs: number, rand: () => number = Math.random): RunnerState {
+export function tick(
+  state: RunnerState,
+  dtMs: number,
+  rand: () => number = Math.random,
+  forkChoices: ForkChoices | null = null,
+): RunnerState {
   const decayTrauma = (t: number) => Math.max(0, t - t * t * TRAUMA_DECAY * (dtMs / 1000) - 0.15 * (dtMs / 1000));
 
   if (state.cleared) {
-    return { ...state, justHit: false, justLanded: false, justCollected: 0, trauma: decayTrauma(state.trauma) };
+    return { ...state, justHit: false, justLanded: false, justCollected: 0, justChose: false, trauma: decayTrauma(state.trauma) };
   }
 
   // hit stop — 월드가 멈춘다. 흔들림과 시간만 흐른다.
@@ -246,6 +281,7 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
       justHit: false,
       justLanded: false,
       justCollected: 0,
+      justChose: false,
     };
   }
 
@@ -255,7 +291,7 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
   let progress = prevProgress + rate * dt;
 
   // ── 수직 물리 (비대칭 중력 + apex hang)
-  let { y, vy, grounded, airTimeMs, bufferedJumpMs } = state;
+  let { y, vy, grounded, airTimeMs, bufferedJumpMs, groundY } = state;
   let justLanded = false;
   if (!grounded) {
     const base = vy > 0 ? GRAVITY_UP : GRAVITY_DOWN;
@@ -263,8 +299,9 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
     vy -= g * dt;
     y += vy * dt;
     airTimeMs += dtMs;
-    if (y <= 0) {
-      y = 0;
+    // 착지 기준은 0이 아니라 현재 지면(groundY) — 윗길을 고르면 발판이 올라간다
+    if (y <= groundY) {
+      y = groundY;
       vy = 0;
       grounded = true;
       airTimeMs = 0;
@@ -274,7 +311,7 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
   bufferedJumpMs = Math.max(0, bufferedJumpMs - dtMs);
   // 버퍼된 입력을 접지 순간 발사
   if (grounded && bufferedJumpMs > 0) {
-    y = 0.1;
+    y = groundY + 0.1;
     vy = JUMP_V0;
     grounded = false;
     airTimeMs = 0;
@@ -287,6 +324,8 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
     const f = advance > 1e-6 ? (p - prevProgress) / advance : 1;
     return state.y + (y - state.y) * Math.min(1, Math.max(0, f));
   };
+  /** 지면 대비 상대 높이 — 장애물은 발밑 기준으로 판정해야 한다 */
+  const relHeightAt = (p: number) => heightAt(p) - state.groundY;
 
   // ── 장애물
   let { hits, forceEasyNext } = state;
@@ -299,7 +338,7 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
   let consumedPos: number | null = null;
   if (crossed) {
     const need = crossed.kind === "rockTall" ? CLEAR_HEIGHT * 1.7 : CLEAR_HEIGHT;
-    if (heightAt(crossed.pos) < need) {
+    if (relHeightAt(crossed.pos) < need) {
       hits += 1;
       justHit = true;
       freezeMs = HIT_STOP_MS;
@@ -313,13 +352,30 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
     }
   }
 
+  // ── 갈림길: 아이의 선택이 게임 안으로 들어오는 지점
+  let { chosenId } = state;
+  let justChose = false;
+  if (chosenId === null && forkChoices && prevProgress < FORK_POS && progress >= FORK_POS) {
+    // 탭해서 떠 있으면 윗길, 그대로 달리면 아랫길. 둘 다 "정답" — 실패 없음(원칙 ③)
+    const goesUpper = relHeightAt(FORK_POS) >= FORK_CHOOSE_HEIGHT;
+    chosenId = goesUpper ? forkChoices.upper.id : forkChoices.lower.id;
+    justChose = true;
+    if (goesUpper) {
+      // 윗길을 골랐으면 발판이 올라간다 — 고른 길 위를 계속 달린다
+      groundY = UPPER_LANE_Y;
+      if (grounded) {
+        y = UPPER_LANE_Y;
+      }
+    }
+  }
+
   // ── 별
   let { starsCollected } = state;
   let justCollected = 0;
   const stars: Star[] = [];
   for (const s of state.stars) {
     const passed = s.pos > prevProgress && s.pos <= progress;
-    if (passed && Math.abs(heightAt(s.pos) - s.h) <= STAR_REACH) {
+    if (passed && Math.abs(relHeightAt(s.pos) - s.h) <= STAR_REACH) {
       starsCollected += 1;
       justCollected += 1;
       continue;
@@ -332,7 +388,7 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
   // ── 청크 스폰
   let { nextChunkPos, lastChunkId } = state;
   let guard = 0;
-  while (nextChunkPos < progress + 70 && nextChunkPos < 94 && guard++ < 12) {
+  while (nextChunkPos < progress + 70 && nextChunkPos < FORK_POS - 16 && guard++ < 12) {
     // lastChunkId를 루프 변수로 넘긴다 — state 값은 이 루프 안에서 낡는다
     const chunk = pickChunk({ atPos: nextChunkPos, hits, forceEasy: forceEasyNext, lastId: lastChunkId }, rand);
     for (const it of chunk.items) obstacles.push({ pos: nextChunkPos + it.dx, kind: it.kind });
@@ -371,5 +427,8 @@ export function tick(state: RunnerState, dtMs: number, rand: () => number = Math
     justHit,
     justLanded,
     justCollected,
+    chosenId,
+    groundY,
+    justChose,
   };
 }

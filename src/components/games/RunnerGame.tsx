@@ -21,7 +21,18 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Mascot } from "@/components/ui/Mascot";
-import { createRunnerState, tick, jump, jumpPeak, speedFor, type RunnerState } from "./runnerEngine";
+import {
+  createRunnerState,
+  tick,
+  jump,
+  jumpPeak,
+  speedFor,
+  FORK_POS,
+  UPPER_LANE_Y,
+  type RunnerState,
+  type ForkChoices,
+} from "./runnerEngine";
+import { useGameSprites, useGameBackgrounds } from "./gameAssets";
 import { unlockGameAudio, sfxJump, sfxLand, sfxStar, sfxHit } from "./gameAudio";
 import { cutoutSprite } from "./spriteCutout";
 
@@ -35,19 +46,43 @@ const GROUND_H = 31;
 const SPRITE_H = 21;
 const TRAIL_LEN = 4;
 
+/** 갈림길 선택지 — 챗의 선택지 카드를 그대로 받는다 */
+export type ForkOption = { id: string; label: string; imageSrc?: string };
+
 type RunnerGameProps = {
-  onClear: () => void;
+  onClear: (chosenId: string | null) => void;
   onSkip: () => void;
   characterSrc?: string;
+  /** 갈림길 선택지. 없으면 기존 러너 모드(선택 없음) */
+  fork?: { upper: ForkOption; lower: ForkOption };
 };
 
-const ParallaxBand = ({ shift, className, children }: { shift: number; className?: string; children: React.ReactNode }) => (
-  <div className={`pointer-events-none absolute inset-x-0 ${className ?? ""}`}>
+const ParallaxBand = ({
+  shift,
+  className,
+  heightPct,
+  children,
+}: {
+  shift: number;
+  className?: string;
+  /** Tailwind 임의값은 런타임 보간이 안 되므로 동적 높이는 인라인으로 */
+  heightPct?: number;
+  children: React.ReactNode;
+}) => (
+  <div
+    className={`pointer-events-none absolute inset-x-0 ${className ?? ""}`}
+    style={heightPct !== undefined ? { height: `${heightPct}%` } : undefined}
+  >
     <div className="flex w-[200%]" style={{ transform: `translate3d(${-shift}%, 0, 0)` }}>
       <div className="w-1/2 shrink-0">{children}</div>
       <div className="w-1/2 shrink-0">{children}</div>
     </div>
   </div>
+);
+
+/** 밴드 한 칸을 꽉 채우는 생성 에셋 이미지 */
+const BandImg = ({ src, className }: { src: string; className?: string }) => (
+  <img src={src} alt="" draggable={false} className={`block h-full w-full ${className ?? ""}`} style={{ objectFit: "fill" }} />
 );
 
 const Clouds = () => (
@@ -166,7 +201,7 @@ type Debris = { id: number; dx: number; dy: number; rot: number };
 type Flyer = { id: number };
 type TrailNode = { y: number; rot: number };
 
-export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGameProps) => {
+export const RunnerGame = memo(({ onClear, onSkip, characterSrc, fork }: RunnerGameProps) => {
   const reduced = useReducedMotion();
   const stateRef = useRef<RunnerState>(createRunnerState());
   const rafRef = useRef<number | null>(null);
@@ -183,6 +218,11 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
   const [debris, setDebris] = useState<Debris[]>([]);
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [sprite, setSprite] = useState<{ src: string; aspect: number } | null>(null);
+  const art = useGameSprites();
+  const bg = useGameBackgrounds();
+  // 루프 안에서 최신 값을 읽되 재구독은 피한다
+  const forkRef = useRef<ForkChoices | null>(null);
+  forkRef.current = fork ? { upper: { id: fork.upper.id, label: fork.upper.label }, lower: { id: fork.lower.id, label: fork.lower.label } } : null;
 
   // 배경 제거는 1회 전처리 — 런타임 매 프레임이 아니다
   useEffect(() => {
@@ -216,7 +256,7 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
       lastTsRef.current = ts;
       const dt = last === null ? 16 : Math.min(50, ts - last);
 
-      const next = tick(stateRef.current, dt);
+      const next = tick(stateRef.current, dt, Math.random, forkRef.current);
       stateRef.current = next;
       setSnapshot(next);
 
@@ -254,7 +294,7 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
       if (next.cleared) {
         if (!clearedRef.current) {
           clearedRef.current = true;
-          onClear();
+          onClear(next.chosenId);
         }
         return;
       }
@@ -338,14 +378,44 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
       }}
     >
       <div className="absolute inset-0" style={{ transform: `translate3d(${shakeX}px, ${shakeY}px, 0) rotate(${shakeRot}deg)` }}>
-        <ParallaxBand shift={(progress * 0.45) % 50} className="top-[9%] h-[15%]"><Clouds /></ParallaxBand>
-        <ParallaxBand shift={(progress * 0.9) % 50} className="bottom-[31%] h-[28%]"><FarMountains /></ParallaxBand>
-        <ParallaxBand shift={(progress * 2.2) % 50} className="bottom-[31%] h-[18%]"><MidHills /></ParallaxBand>
+        {/* 패럴랙스 — 먼 것일수록 느리게. 전부 생성 에셋(크레용 화풍) */}
+        {art.cloud &&
+          [0, 1, 2].map((i) => (
+            <img
+              key={`cloud-${i}`}
+              src={art.cloud!.src}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute z-[2] opacity-85"
+              style={{
+                height: `${7 + i * 1.6}%`,
+                top: `${8 + i * 6}%`,
+                left: `${100 - ((progress * 0.45 + i * 43) % 145)}%`,
+              }}
+            />
+          ))}
+        {bg.far && (
+          <ParallaxBand shift={(progress * 0.9) % 50} className="bottom-[31%] opacity-75" heightPct={17}>
+            <BandImg src={bg.far.src} />
+          </ParallaxBand>
+        )}
+        {bg.mid && (
+          <ParallaxBand shift={(progress * 2.2) % 50} className="bottom-[31%]" heightPct={13}>
+            <BandImg src={bg.mid.src} />
+          </ParallaxBand>
+        )}
 
         {/* 지면 */}
+        {/* 지면 — 생성 타일을 좌우로 반복 */}
         <div className="absolute inset-x-0 bottom-0 z-[5] bg-[hsl(var(--mint))]" style={{ height: `${GROUND_H}%` }} />
-        <div className="absolute inset-x-0 z-[6] h-[3px] bg-[hsl(var(--mint-foreground)/0.45)]" style={{ bottom: `${GROUND_H}%` }} />
-        <ParallaxBand shift={(progress * 7.5) % 50} className="bottom-[8%] z-[6] h-[20%]"><GroundDetail /></ParallaxBand>
+        {bg.ground && (
+          // 타일은 지면 윗면에 얇게 얹는다 — 지면 전체 높이로 늘리면 풀이 거대해진다
+          <div className="pointer-events-none absolute inset-x-0 z-[6]" style={{ bottom: `calc(${GROUND_H}% - 13%)`, height: "13%" }}>
+            <ParallaxBand shift={(progress * 7.5) % 50} heightPct={100}>
+              <BandImg src={bg.ground.src} />
+            </ParallaxBand>
+          </div>
+        )}
 
         {fast && !reduced && (
           <div className="pointer-events-none absolute inset-x-0 z-[7]" style={{ bottom: `${GROUND_H + 6}%` }}>
@@ -371,6 +441,62 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
           </div>
         )}
 
+        {/* ── 갈림길: 아이의 선택이 게임 안으로 들어오는 지점 ──
+             탭해서 윗문으로 뛰어오르거나, 그대로 달려 아랫문을 지난다. 둘 다 정답이다. */}
+        {fork && (
+          <>
+            {/* 윗길 발판 — 갈림길부터 끝까지 이어진다 */}
+            <div
+              className="absolute z-[7] rounded-l-3xl bg-[hsl(var(--mint))] shadow-md"
+              style={{
+                left: `${xFor(FORK_POS - 3)}%`,
+                bottom: `calc(${GROUND_H}% + ${UPPER_LANE_Y}% - 14px)`,
+                width: `${Math.max(0, 100 - xFor(FORK_POS - 3)) + 10}%`,
+                height: "14px",
+              }}
+            />
+            {([
+              { opt: fork.upper, laneY: UPPER_LANE_Y },
+              { opt: fork.lower, laneY: 0 },
+            ] as const).map(({ opt, laneY }) => {
+              const picked = snapshot.chosenId === opt.id;
+              const rejected = snapshot.chosenId !== null && !picked;
+              return (
+                <div
+                  key={opt.id}
+                  className="absolute z-[9] flex flex-col items-center transition-opacity duration-300"
+                  style={{
+                    left: `${xFor(FORK_POS)}%`,
+                    bottom: `calc(${GROUND_H}% + ${laneY}%)`,
+                    width: "30%",
+                    transform: "translateX(-50%)",
+                    opacity: rejected ? 0.3 : 1,
+                  }}
+                >
+                  {/* 선택지 그림이 아치 안에 들어간다 — 무엇을 고르는지 글자 없이 보인다 */}
+                  <div className="relative w-full" style={{ aspectRatio: "1 / 1" }}>
+                    {art.gate && <img src={art.gate.src} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain" />}
+                    {opt.imageSrc && (
+                      <img
+                        src={opt.imageSrc}
+                        alt=""
+                        draggable={false}
+                        className="absolute left-1/2 top-[46%] h-[46%] w-[46%] -translate-x-1/2 rounded-full object-cover"
+                      />
+                    )}
+                    {picked && (
+                      <span className="absolute inset-0 animate-ping rounded-full bg-[hsl(var(--peach)/0.35)]" />
+                    )}
+                  </div>
+                  <span className="mt-1 rounded-full bg-[hsl(var(--paper)/0.92)] px-3 py-1 text-sm font-bold text-[hsl(var(--ink))] shadow">
+                    {opt.label}
+                  </span>
+                </div>
+              );
+            })}
+          </>
+        )}
+
         {/* 별 — 실제 점프 궤적 아치 위에 놓인다 */}
         {snapshot.stars
           .filter((s) => s.pos - progress <= VIEW_AHEAD && s.pos > progress - 2)
@@ -384,7 +510,7 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
                 transform: `translate(-50%, 50%) rotate(${reduced ? 0 : Math.sin(elapsedMs / 400 + s.pos) * 14}deg)`,
               }}
             >
-              <StarShape />
+              {art.star ? <img src={art.star.src} alt="" draggable={false} className="h-full w-full object-contain" /> : <StarShape />}
             </div>
           ))}
 
@@ -402,7 +528,13 @@ export const RunnerGame = memo(({ onClear, onSkip, characterSrc }: RunnerGamePro
                 height: o.kind === "puddle" ? "8%" : o.kind === "rockTall" ? "27%" : "18%",
               }}
             >
-              {o.kind === "puddle" ? <Puddle phase={elapsedMs / 320 + o.pos} /> : <Rock tall={o.kind === "rockTall"} />}
+              {o.kind === "puddle" ? (
+                art.puddle ? <img src={art.puddle.src} alt="" draggable={false} className="h-full w-full object-contain" /> : <Puddle phase={elapsedMs / 320 + o.pos} />
+              ) : art.rock ? (
+                <img src={art.rock.src} alt="" draggable={false} className="h-full w-full object-contain object-bottom" />
+              ) : (
+                <Rock tall={o.kind === "rockTall"} />
+              )}
             </div>
           ))}
 

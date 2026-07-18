@@ -12,15 +12,17 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import { RunnerGame } from "./RunnerGame";
+import { RunnerGame, type ForkOption } from "./RunnerGame";
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
 
 type GameStageProps = {
   /** 2층 — 진입 서사 이유 (§5) */
   intro: string;
-  /** 3층 — 복귀 결과 접합 (§5) */
-  outro: string;
+  /** 3층 — 복귀 결과 접합 (§5). 선택 id별로 다른 문장을 준다 */
+  outro: Record<string, string> | string;
+  /** 갈림길 선택지 — 아이가 몸으로 달려가 고르고, 그 선택이 이야기에 반영된다 */
+  fork?: { upper: ForkOption; lower: ForkOption };
   /** 아이 캐릭터 스티커(선택지 카드 아트) — 주인공 스프라이트 */
   characterSrc?: string;
   onFinish?: () => void;
@@ -45,12 +47,16 @@ const burst = () => {
   }
 };
 
-export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStageProps) => {
+export const GameStage = ({ intro, outro, fork, characterSrc, onFinish }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
+  const [chosenId, setChosenId] = useState<string | null>(null);
 
-  const handleClear = useCallback(() => setPhase("clear"), []);
+  const handleClear = useCallback((chosen: string | null) => {
+    setChosenId(chosen);
+    setPhase("clear");
+  }, []);
   const handleSkip = useCallback(() => setPhase("outro"), []);
 
   useEffect(() => {
@@ -67,8 +73,13 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
 
   const replay = () => {
     setRunKey((k) => k + 1);
+    setChosenId(null);
     setPhase("intro");
   };
+
+  // 아이가 고른 길에 맞는 결과 문장 — 선택이 이야기로 이어진다
+  const outroText =
+    typeof outro === "string" ? outro : (chosenId && outro[chosenId]) || Object.values(outro)[0] || "";
 
   return (
     <div className="flex h-full w-full flex-col bg-[hsl(var(--background))]">
@@ -100,7 +111,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
           transition={{ duration: 0.5 }}
           className="relative flex-1"
         >
-          <RunnerGame onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
+          <RunnerGame onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} fork={fork} />
 
           {/* ⑥ 클리어 — 슬로모션 오버레이 */}
           {phase === "clear" && (
@@ -130,7 +141,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
           transition={{ duration: 0.4 }}
           className="flex flex-1 flex-col items-center justify-center gap-8 px-5"
         >
-          <ChatBubble message={outro} isAI aiName="이야기 친구" />
+          <ChatBubble message={outroText} isAI aiName="이야기 친구" />
           <button
             type="button"
             onClick={replay}
