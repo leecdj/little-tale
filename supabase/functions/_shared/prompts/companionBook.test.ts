@@ -218,7 +218,10 @@ test("[증분2] 캐릭터형 goal은 keyCharacters에 helpee 방출, 사물 goal
   assert.ok(!kc0.some((c) => c.role === "helpee"), "사물 goal은 helpee 없음");
 });
 
-test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)", () => {
+test("[증분2→Step7②] friendship helpee 등장 페이지 — 전달 경로가 pages 힌트에서 cast로 이전됐다", () => {
+  // 계약 자체는 그대로다: v2 beat 실등장(발견 p3~4·결심 p5·위기 p10~13·절정 p14~18·엔딩 p20).
+  // **위기 구간 미커버가 라이브 helpee 드리프트의 근본원인**이었으므로 이 배열은 계속 지킨다.
+  // 바뀐 것은 프론트로 가는 통로뿐 — factPack.appearancePages(죽은 폴백용)를 걷고 sceneSpec.cast가 단일 소스다.
   const out = buildAuthoredBookOutputs({
     theme: "friendship", variationSeed: 0, heroName: "별이",
     allAnswers: [{ question: "q", answer: "속상한 친구 웃게 하기", optionId: "friendship.goal.1" }],
@@ -226,8 +229,10 @@ test("[증분2] friendship helpee — pages 힌트 방출(이름 범용 테마)"
   const kc = (out.factPack as { keyCharacters: Array<{ name: string; role: string; appearancePages?: number[] }> }).keyCharacters;
   const h = kc.find((c) => c.role === "helpee");
   assert.ok(h && h.name === "속상한 친구", "friendship goal.1 → helpee");
-  // v2 beat 실등장 기준(발견 p3~4·결심 p5·위기 p10~13·절정 p14~18·엔딩 p20) — 위기 구간 미커버가 라이브 드리프트 원인이었다.
-  assert.deepEqual(h!.appearancePages, [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], "저작 등장 페이지 힌트(v2 실등장)");
+  assert.equal(h!.appearancePages, undefined, "죽은 폴백 통로는 더 이상 방출하지 않는다");
+  const ol = out.outline20 as Array<{ page: number; sceneSpec?: { cast?: Array<{ ref: string }> } }>;
+  const castPages = ol.filter((o) => o.sceneSpec?.cast?.some((c) => c.ref === "helpee")).map((o) => o.page);
+  assert.deepEqual(castPages, [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], "cast 기준 실등장(v2)");
 });
 
 test("[traitByWorld] friendship helpee — keyCharacters에 2벌 패스스루", () => {
