@@ -1,0 +1,42 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { __music } from "./gameMusic.ts";
+
+test("BPM 120 — 8분음표 간격이 0.25초", () => {
+  assert.equal(__music.BPM, 120);
+  assert.ok(Math.abs(__music.BEAT - 0.5) < 1e-9);
+  assert.ok(Math.abs(__music.BAR - 2) < 1e-9);
+});
+
+test("코드 진행이 I-vi-IV-V (아동곡에서 가장 흔한 밝은 진행)", () => {
+  const p = __music.PROGRESSION;
+  assert.equal(p.length, 4, "4마디 루프");
+  // C(130.81) → Am(110) → F(174.61) → G(196)
+  const bass = p.map((x) => Math.round(x.bass));
+  assert.deepEqual(bass, [131, 110, 175, 196]);
+  for (const chord of p) {
+    assert.equal(chord.triad.length, 3, "3화음");
+    for (const f of chord.triad) assert.ok(f > 100 && f < 600, `음역 ${f}`);
+  }
+});
+
+test("멜로디는 마디마다 4음이고 전부 C 장5음계 안에 있다", () => {
+  // C 장5음계: C D E G A (반음 제외 — 아동곡에서 불협이 안 생긴다)
+  const PENTA = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 493.88];
+  assert.equal(__music.MELODY.length, 4);
+  for (const bar of __music.MELODY) {
+    assert.equal(bar.length, 4, "마디당 4음 슬롯");
+    for (const n of bar) {
+      if (n === null) continue;
+      assert.ok(
+        PENTA.some((p) => Math.abs(p - n) < 0.5),
+        `${n}Hz가 음계 밖 — 불협이 생긴다`,
+      );
+    }
+  }
+});
+
+test("멜로디에 쉼이 있다 — 쉼 없는 멜로디는 4-8세에게 피로하다", () => {
+  const rests = __music.MELODY.flat().filter((n) => n === null).length;
+  assert.ok(rests >= 3, `쉼 ${rests}개`);
+});

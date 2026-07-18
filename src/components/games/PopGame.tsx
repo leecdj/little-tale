@@ -27,6 +27,7 @@ import {
   type BubbleKind,
 } from "./popEngine";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
+import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 
@@ -63,7 +64,10 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
   const bg = useGameBackgrounds();
 
   useEffect(() => {
+    // 게임 진입은 사용자 탭 이후 — autoplay 정책상 여기서 unlock·start가 먹는다
     unlockGameAudio();
+    startGameMusic();
+    return stopGameMusic;
   }, []);
 
   useEffect(() => {
@@ -115,6 +119,8 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
       const next = tick(stateRef.current, dt);
       stateRef.current = next;
       setSnapshot(next);
+      // 콤보가 오를수록 음악 레이어가 쌓인다 — 잘하고 있다는 걸 귀로 알려준다
+      setMusicIntensity(next.combo / COMBO_MAX);
 
       if (next.cleared && !clearedRef.current) {
         clearedRef.current = true;
