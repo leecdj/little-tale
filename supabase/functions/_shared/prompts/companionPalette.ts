@@ -156,6 +156,10 @@ export type AuthoredOption = {
     /** 이름이 범용("친구")이라 sceneDescription 포함 판정이 오탐인 테마용 — 저작 비트 구조상 등장 페이지 힌트. */
     pages?: number[];
     /** 세계관 조건부 정체(스펙 D1) — 주인공이 동물이면 animal, 사람이면 human 벌 선택. trait는 폴백. */
+    /** [불변식] traitByWorld = **정체(불변 외형)만** — 종·색·체형·소지품. 표정·감정어 금지.
+     *  표정은 페이지별 `sceneSpec.cast[].expression`이 담당한다. 정체에 감정을 섞으면 참조 초상이
+     *  그 표정으로 고정돼 전 페이지에서 같은 얼굴이 나온다(파일럿 실측 2026-07-18: goal.1의
+     *  "눈물이 그렁그렁한 눈" → B권 p13·14·15가 relieved/excited/determined인데 helpee가 계속 침울). */
     traitByWorld?: { animal: string; human: string } };
 };
 export type AuthoredSolution = { id: string; display: string; value: string; item: string; result?: string };
@@ -2251,13 +2255,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       //   beat가 helpee를 범용 "친구"로 지칭해 이름포함 판정이 p5·p14만 잡음 → 이 힌트가 등장판정의 주 소스.
       //   구 값 [4,5,15,16,17,18]은 옛 템플릿 기준이라 위기 구간 미커버(라이브 helpee 드리프트 근본원인).
       { id: "friendship.goal.0", helpee: { name: "새 친구", trait: "수줍지만 다정한 새 친구 아이",
-          traitByWorld: { animal: "하늘색 아기 토끼 — 크림색 배와 발, 왼쪽 귀만 살짝 접힘, 목에 노란 손수건, 수줍은 큰 눈",
-                          human: "주인공과 같은 키의 또래 아이 — 밤색 단발머리, 노란 티셔츠에 하늘색 멜빵바지, 수줍은 미소" },
+          traitByWorld: { animal: "하늘색 아기 토끼 — 크림색 배와 발, 왼쪽 귀만 살짝 접힘, 목에 노란 손수건, 크고 동그란 눈",
+                          human: "주인공과 같은 키의 또래 아이 — 밤색 단발머리, 노란 티셔츠에 하늘색 멜빵바지, 크고 동그란 눈" },
           pages: [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20] }, label: "새 친구랑 손잡기", qFrag: "새 친구한테 먼저 다가가 볼까", display: "🤝 새 친구랑 손을 잡자!", value: "새 친구랑 손잡고 놀기",
         result: "좋아, 새 친구한테 다가가 보자! 두근두근, 떨리지만 우리가 함께잖아!" },
       { id: "friendship.goal.1", helpee: { name: "속상한 친구", trait: "속상해서 훌쩍이는 친구 아이",
-          traitByWorld: { animal: "연갈색 아기 다람쥐 — 크림색 배, 복슬복슬 큰 꼬리, 빨간 스카프, 눈물이 그렁그렁한 큰 눈",
-                          human: "주인공과 같은 키의 또래 아이 — 까만 양갈래 머리, 초록 원피스, 눈물이 그렁그렁한 눈" },
+          traitByWorld: { animal: "연갈색 아기 다람쥐 — 크림색 배, 복슬복슬 큰 꼬리, 빨간 스카프, 크고 동그란 눈",
+                          human: "주인공과 같은 키의 또래 아이 — 까만 양갈래 머리, 초록 원피스, 크고 동그란 눈" },
           pages: [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20] }, label: "속상한 친구 웃게 하기", qFrag: "속상한 친구를 웃게 해 줄까", display: "😊 속상한 친구를 웃게 하자!", value: "속상한 친구를 웃게 하기",
         result: "좋아, 친구를 웃게 해 주자! 어떤 웃음이 좋을까?" },
       { id: "friendship.goal.2", label: "모래성 쌓기", qFrag: "커다란 모래성을 같이 쌓을까", display: "🏰 모래성을 쌓자!", value: "커다란 모래성을 함께 쌓기",

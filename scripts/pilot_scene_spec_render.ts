@@ -98,9 +98,14 @@ if (process.argv.includes("--dry")) {
 }
 
 // 주인공 외형 — world에 맞춰 선택(traitByWorld 검증의 전제: 주인공 세계관)
+// ⚠️ 텍스트 앵커는 **셀 수 있는 부위(귀·꼬리·뿔)의 형태를 단정하지 않는다.**
+//   초상 Vision 추출(visualAnchor.appearance)이 같은 부위를 다르게 서술하면, 양쪽 다
+//   "Maintain EXACT appearance"로 걸려 모델이 **고르지 않고 더한다** → 귀 4개.
+//   파일럿 실측(2026-07-18 A권): 텍스트 "long rounded ears" vs 추출 "long, floppy ears" → 귀 2쌍.
+//   사람은 머리카락이 셀 수 있는 부위가 아니라 이 충돌이 안 생긴다(B권 20장 무결).
 const CHILD_DESC = world === "human"
   ? "A child named 별이, 5-6 years old, soft medium-length dark hair, bright curious brown eyes, comfortable casual clothes in warm colors, cute build."
-  : "A cute young bunny character named 별이, soft cream fur, long rounded ears, bright curious brown eyes, wearing a warm-colored little jacket, chubby rounded proportions.";
+  : "A cute young bunny character named 별이, soft cream fur, bright curious brown eyes, wearing a warm-colored little jacket, chubby rounded proportions.";
 const character: MainCharacter = {
   id: "pilot", name: heroName, personality: "다정하고 용감한",
   characterType: world === "human" ? "human" : "animal", description: CHILD_DESC,
@@ -153,7 +158,7 @@ const storyBible = {
     selectedImageUrl: "",
     signatureFeatures: world === "human"
       ? ["5-6세 어린이", "짙은 중간길이 머리·밝은 갈색 눈", "따뜻한 색 편안한 캐주얼 옷"]
-      : ["어린 토끼", "크림색 털·길고 둥근 귀", "따뜻한 색 작은 재킷"],
+      : ["어린 토끼", "크림색 털·밝은 갈색 눈", "따뜻한 색 작은 재킷"], // 귀 형태 명시 안 함 — 위 CHILD_DESC 주석 참조
     artStyle: STYLE_VARIANTS[styleIdx],
     appearance: undefined as unknown,
   },

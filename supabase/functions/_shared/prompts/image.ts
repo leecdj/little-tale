@@ -222,17 +222,30 @@ export function buildSceneBlock(
     const refNote = ordinal ? `${kind} — matches the ${ordinal} attached reference portrait` : kind;
     return `${i + 1}. ${c.name} (${refNote}) — expression: ${c.expression}${c.action ? ` — ${c.action}` : ""}`;
   });
+  // [파일럿 2026-07-18] crowd=none 위반 4건(A권 p5는 배경에 동물 5마리) — 한 줄 금지로는 약했다.
+  // 놀이터·교실 같은 장소 단어가 "붐비는 배경"이라는 시각적 상투를 강하게 부르므로,
+  // 텅 빈 배경이 **의도**임을 명시하고 위반 예시를 열거해 못 박는다(NO_TEXT 블록과 같은 강도).
   const crowdLine =
     spec.crowd === "distant-few"
       ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
-      : "BACKGROUND CROWD: NONE — the background contains no other characters, animals, or people at all.";
+      : `BACKGROUND CROWD: NONE — ABSOLUTELY NO other characters anywhere in the frame.
+The setting is EMPTY except for the cast listed above. This emptiness is INTENTIONAL and required
+by the story — do NOT populate it to make the place look busy or lively.
+This includes: no background children, no other animals, no bystanders, no silhouettes,
+no blurred figures, no distant shapes, no faces in windows, no figures on play equipment.
+If the location would normally be crowded, draw it deserted anyway.`;
+  // 주체 잠금 안내 — cast에 action이 실린 페이지에서만 방출(없으면 프롬프트 무변경 = 회귀 0).
+  const subjectLock = spec.cast.some((c) => c.action)
+    ? `\nSUBJECT LOCK: perform the action assignments exactly as written on the cast lines above.
+Never transfer another character's action, mishap, or predicament to the main character.`
+    : "";
   return `
 ================================
 SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "S" : ""} (STRICT)
 ================================
 This scene contains EXACTLY the characters listed below and NO ONE else.
 Do NOT invent or add any other character, animal, or person.
-${lines.join("\n")}
+${lines.join("\n")}${subjectLock}
 ${crowdLine}
 
 SCENE ACTION: ${spec.action}

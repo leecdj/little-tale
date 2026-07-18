@@ -70,7 +70,19 @@ export function isValidSceneSpec(input: unknown): boolean {
   );
 }
 
-/** 인용부호(글자 오염원)·연출지시 괄호·메타라벨 제거. 내용은 유지. */
+// 순수 의성어(소리) — 그림에 그릴 대상이 없어 모델이 **글자로 써버린다**.
+// 파일럿 실측(2026-07-18, friendship s0 40장): 글자 오염 3건이 전부 "끼익끼익"(그네 소리)에서 나왔다
+//   — A권 p3 "Squeak" · A권 p4 "kii-eek, ki-eek" · B권 p18 "squeak~squeek".
+// 같은 p3에 있던 "훌쩍훌쩍"(우는 소리)은 유출되지 않았다: 얼굴로 표현되는 소리는 글자가 되지 않고,
+//   무생물(그네)에 붙은 소리만 글자가 된다. 그래서 의태어(반짝반짝·살금살금·폴짝폴짝 = 시각 정보)는
+//   유지한다 — 지우면 그림이 되레 빈약해진다. 산문(storyText)은 이 함수를 타지 않으므로 낭독 호흡은 무영향.
+const SOUND_WORDS = [
+  "끼익끼익", "끼익", "삐걱삐걱", "삐걱", "멍멍", "야옹", "짹짹", "댕댕",
+  "킁킁", "쿨쿨", "짝짝", "냠냠", "쨍그랑", "우당탕", "빵빵",
+] as const;
+const SOUND_WORD_RE = new RegExp(`(${SOUND_WORDS.join("|")})[!?~,.]*\\s*`, "g");
+
+/** 인용부호(글자 오염원)·연출지시 괄호·메타라벨·의성어 제거. 내용은 유지. */
 export function sceneSafe(text: string): string {
   let s = text ?? "";
   // 연출지시 괄호 — 안쪽부터 반복 제거해 중첩을 해소한 뒤, 닫히지 않은 괄호는 끝까지 제거.
@@ -85,6 +97,8 @@ export function sceneSafe(text: string): string {
   s = s.replace(/(첫|두) 번째\s*위기:[^.!?]*[.!?]?/g, "");
   // 인용부호(글자 오염원) — 스트레이트 " 및 커브드 “ ” „ ‟ 전부
   s = s.replace(/["“”„‟]/g, "");
+  // 의성어(글자 오염원) — 뒤따르는 문장부호까지 함께 제거
+  s = s.replace(SOUND_WORD_RE, "");
   return s.replace(/\s+/g, " ").trim();
 }
 
@@ -100,6 +114,18 @@ const HELPEE_EXPRESSION_BY_PAGE: Record<number, string> = {
   18: "joyful", 20: "peaceful",
 };
 const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = { 11: "surprised", 12: "worried", 13: "determined" };
+
+// ── 주체 잠금(SUBJECT LOCK) — 주객전도 방지 ──
+// 문제: SCENE ACTION은 산문이라 행위 주체가 문법으로만 표시된다. 주인공은 참조 초상이 붙어 가장
+//   강하게 앵커링돼 있어, 모델이 남의 행동을 주인공에게 옮겨 그린다.
+//   파일럿 실측(2026-07-18 A권 p11): beat는 "친구 발이 미끄러졌어"인데 **주인공이** 미끄러지는 그림.
+// 해법: 그 페이지 사건의 주체가 주인공이 아닌 경우, 해당 cast 멤버에 명시 action을 실어
+//   "이 사건은 이 인물에게 일어난다 + 주인공에게 옮기지 말 것"을 못 박는다(사전 명시 > 사후 재롤).
+// 페이지 번호는 골든템플릿 v2 페이지맵 기준(p11 = 첫 위기 = helpee에게 사건 발생) — 내용이 아니라
+//   **역할 구조**만 고정하므로 테마가 달라도 성립한다.
+const SUBJECT_BY_PAGE: Partial<Record<number, SceneCastRef>> = { 11: "helpee" };
+const SUBJECT_LOCK_NOTE =
+  "the events in SCENE ACTION happen to THIS character (NOT to the main character)";
 
 export function buildSceneSpecForPage(page: number, opts: {
   beat: string;
@@ -118,6 +144,12 @@ export function buildSceneSpecForPage(page: number, opts: {
   const helpeePages = opts.helpeePages?.length ? opts.helpeePages : HELPEE_PAGES_DEFAULT;
   if (opts.helpeeName && helpeePages.includes(page)) {
     cast.push({ ref: "helpee", name: opts.helpeeName, expression: HELPEE_EXPRESSION_BY_PAGE[page] ?? opts.emotion });
+  }
+  // 주체 잠금 — 사건의 주체가 주인공이 아닌 페이지에서만, 그 멤버가 실제 cast에 있을 때만 단다.
+  const subject = SUBJECT_BY_PAGE[page];
+  if (subject && subject !== "hero") {
+    const member = cast.find((c) => c.ref === subject);
+    if (member) member.action = SUBJECT_LOCK_NOTE;
   }
   return {
     version: 1,
