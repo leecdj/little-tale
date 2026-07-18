@@ -214,7 +214,8 @@ console.log(`[cast] helper=${helperChar?.name ?? "-"} · helpee=${helpeeChar?.na
 console.log(`[traitByWorld/${world}] ${helpeeTrait || "(미저작 — trait 폴백)"}`);
 
 async function sidePortrait(name: string, trait: string, file: string) {
-  const desc = `동화 속 조력자 캐릭터: ${name} — ${trait}. 주인공이 아닌 귀여운 동행 캐릭터로, 전신·정면·흰 배경.`;
+  // helperPortrait.ts와 동일 문구(표정 중립 포함) — 프로덕션 미러
+  const desc = `동화 속 조력자 캐릭터: ${name} — ${trait}. 주인공이 아닌 귀여운 동행 캐릭터로, 전신·정면·흰 배경. 표정은 감정이 드러나지 않는 편안한 중립 표정으로 그린다(이름이나 설명에 감정이 담겨 있어도 슬픔·울음·화남을 얼굴에 넣지 말 것) — 이 그림은 외형 참조용이며 표정은 페이지마다 따로 지정된다.`;
   const b64 = await genPortrait(desc, file);
   let appearance: unknown;
   try { appearance = await extractCharacterAppearance(`data:image/png;base64,${b64}`, name, GEMINI_API_KEY!); }
