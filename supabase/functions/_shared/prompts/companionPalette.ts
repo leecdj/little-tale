@@ -3021,8 +3021,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { question: "읽은 책, 어떻게 두고 갈까?", options: [
               { id: "growth.ep0.bye0.a", display: "📚 다음 친구가 읽게 제자리에 꽂자!", value: "다음 친구가 읽게 제자리에 꽂기" },
               { id: "growth.ep0.bye0.b", display: "📖 표지가 보이게 세워 두자!", value: "표지가 보이게 세워 두기" } ] },
-            { question: "내가 만든 책, 어떻게 두고 갈까?", options: [
-              { id: "growth.ep0.bye1.a", display: "📖 다음 친구가 읽게 펼쳐 두자!", value: "다음 친구가 읽게 펼쳐 두기" },
+            { question: "내 책은 이제 책장에 꽂혔어. 뭘 하고 갈까?", options: [
+              { id: "growth.ep0.bye1.a", display: "📖 제목이 잘 보이게 돌려 두자!", value: "제목 잘 보이게 돌려 두기" },
               { id: "growth.ep0.bye1.b", display: "🖐️ 책한테 손 흔들고 가자!", value: "책한테 손 흔들고 가기" } ] },
           ],
         },
@@ -3282,7 +3282,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { question: "다음에 올 친구를 위해 뭘 해 둘까?", options: [
               { id: "growth.ep2.bye0.a", display: "👐 남은 찰흙을 뭉쳐 두자!", value: "남은 찰흙 뭉쳐 두기" },
               { id: "growth.ep2.bye0.b", display: "🧸 인형 옆에 자리를 만들어 두자!", value: "인형 옆에 자리 만들어 두기" } ] },
-            { question: "벽에 걸린 내 그림, 어떻게 두고 갈까?", options: [
+            { question: "그림은 벽에 그대로 걸려 있어. 뭘 하고 갈까?", options: [
               { id: "growth.ep2.bye1.a", display: "🖼️ 다음 친구 그림 자리도 비우자!", value: "다음 친구 그림 자리 비워 두기" },
               { id: "growth.ep2.bye1.b", display: "👀 마지막으로 한 번 더 보고 가자!", value: "마지막으로 한 번 더 보고 가기" } ] },
           ],
