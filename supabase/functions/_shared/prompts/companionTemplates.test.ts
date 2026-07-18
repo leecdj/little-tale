@@ -101,12 +101,31 @@ test("authored Q10 — farewellByGoal + 고정 열린 질문 + 결정론 + 토�
   assert.equal(t1.say.length, 2, "Q10 = result + 작별 신호 (되짚기·훅 버블 삭제)");
 });
 
-test("authored 에필로그 미저작 테마(family)도 전 턴 렌더 가능(frames 폴백)", async () => {
+test("6테마 전부 Q1~Q10 렌더 가능 + ep.closing 미저작 시드는 frames 폴백", async () => {
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   for (let q = 1; q <= 10; q++) {
-    const t = renderAuthoredTurn({ theme: "family", seed: 2, childName: "지은", heroName: "루비", q, state: { goalId: "family.goal.2", lastOptionId: q > 1 ? "family.goal.2" : undefined, lastChoice: "간식을 나눠 주기" } });
-    assert.ok(t.questionBubble.length > 0 && t.choices[0].display !== t.choices[1].display, `q${q}`);
+    for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+      const t = renderAuthoredTurn({ theme, seed: 2, childName: "지은", heroName: "루비", q, state: { goalId: `${theme}.goal.2`, lastOptionId: q > 1 ? `${theme}.goal.2` : undefined, lastChoice: "간식을 나눠 주기" } });
+      assert.ok(t.questionBubble.length > 0 && t.choices[0].display !== t.choices[1].display, `${theme} q${q}`);
+      assert.match(t.questionBubble, /\?$/, `${theme} q${q} 의문 종결`);
+    }
   }
+});
+
+test("ep.closing 폴백 — frames 경로가 6테마 전부에서 유효한 질문을 만든다", async () => {
+  // 6테마 전부 closing을 저작해 실렌더로는 폴백에 도달할 수 없다(주입 seam 없음).
+  // 폴백은 미래에 추가될 테마·시드의 안전망이므로 로직을 순수 함수로 빼서 직접 검증한다.
+  // (문자열 존재만 보는 프록시 테스트는 "동작한다"를 증명하지 못한다 — reviewer 지적 반영.)
+  const { framesRestQuestion, framesFarewellQuestion } = await import("./companionTemplates.ts");
+  for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
+    const rest = framesRestQuestion(theme), bye = framesFarewellQuestion(theme);
+    assert.match(rest, /\?$/, `${theme} Q9 폴백 의문 종결`);
+    assert.match(bye, /\?$/, `${theme} Q10 폴백 의문 종결`);
+    assert.ok(rest.length > 8 && bye.length > 8, `${theme} 폴백 문구 비어있지 않음`);
+  }
+  // 미지 테마도 크래시 없이 중립 폴백 (신규 테마 추가 시 안전망)
+  assert.match(framesRestQuestion("__unknown__"), /\?$/);
+  assert.match(framesFarewellQuestion("__unknown__"), /\?$/);
 });
 
 // [동료 커플링 fix 2026-07-13] 회귀 게이트 — 근본: v2 위기세트가 동료A/동료B의 활약을 한 장씩 담아
