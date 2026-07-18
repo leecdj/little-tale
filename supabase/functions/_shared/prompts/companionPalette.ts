@@ -3000,7 +3000,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "선생님이 반짝이는 스티커를 붙여 주셨어! 옆 책상에선 다른 친구가 빈 공책에 자기만의 이야기를 쓱쓱 써 내려가고 있어!",
           "선생님이 맨 앞자리에 책을 꽂아 주셨어! 옆자리 친구는 두꺼운 책을 마지막 장까지 넘기며 읽고 있어!" ],
         echoChat: ["선생님이 반짝이는 스티커를 붙여 주셨어!", "선생님이 맨 앞자리에 내 책을 꽂아 주셨어!"],
-        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 내가 해낸 자리·만든 것을 **다음 사람에게 남기고 가기**.
+        //   growth는 helpee가 없어 인사할 대상이 없다. 처음엔 "스스로 하이파이브" 류 자기 위로로 닫았으나 밋밋했고(편집장 판정),
+        //   이 테마의 감동은 "혼자 뿌듯"이 아니라 "내가 만든 게 남는다"라 판단해 방향을 틀었다(2026-07-18).
+        //   예외: 시드3B(언덕 꼭대기)는 남길 물건이 없어 일반 마무리로 둔다.
         closing: {
           rest: [
             { question: "받은 스티커, 어디에 붙일까?", options: [
@@ -3015,12 +3018,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "보들보들! 내가 만든 게 진짜 맞구나." } ] },
           ],
           farewell: [
-            { question: "오늘 도전은 여기까지야. 어떻게 마무리할까?", options: [
-              { id: "growth.ep0.bye0.a", display: "🙌 스스로 하이파이브 하자!", value: "스스로 하이파이브 하기" },
-              { id: "growth.ep0.bye0.b", display: "📚 내일 또 오자고 다짐하자!", value: "내일 또 오자고 다짐하기" } ] },
-            { question: "책을 두고 가야 해. 어떻게 마무리할까?", options: [
-              { id: "growth.ep0.bye1.a", display: "📖 책등을 톡톡 두드리자!", value: "책등 톡톡 두드리기" },
-              { id: "growth.ep0.bye1.b", display: "🙌 두 팔 번쩍 만세 하자!", value: "두 팔 번쩍 만세 하기" } ] },
+            { question: "읽은 책, 어떻게 두고 갈까?", options: [
+              { id: "growth.ep0.bye0.a", display: "📚 다음 친구가 읽게 제자리에 꽂자!", value: "다음 친구가 읽게 제자리에 꽂기" },
+              { id: "growth.ep0.bye0.b", display: "📖 표지가 보이게 세워 두자!", value: "표지가 보이게 세워 두기" } ] },
+            { question: "내 책은 이제 책장에 꽂혔어. 뭘 하고 갈까?", options: [
+              { id: "growth.ep0.bye1.a", display: "📖 제목이 잘 보이게 돌려 두자!", value: "제목 잘 보이게 돌려 두기" },
+              { id: "growth.ep0.bye1.b", display: "🖐️ 책한테 손 흔들고 가자!", value: "책한테 손 흔들고 가기" } ] },
           ],
         },
         farewells: [
@@ -3120,7 +3123,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "무대 아래 관객들이 우레 같은 박수를 보내 줬어! 저 앞 무대에선 다른 친구가 마이크를 잡고 노래를 뽐내고 있어!"
         ],
         echoChat: ["관객들이 우레 같은 박수를 보내 줬어!", "관객들이 우레 같은 박수를 보내 줬어!"],
-        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 내가 해낸 자리·만든 것을 **다음 사람에게 남기고 가기**.
+        //   growth는 helpee가 없어 인사할 대상이 없다. 처음엔 "스스로 하이파이브" 류 자기 위로로 닫았으나 밋밋했고(편집장 판정),
+        //   이 테마의 감동은 "혼자 뿌듯"이 아니라 "내가 만든 게 남는다"라 판단해 방향을 틀었다(2026-07-18).
+        //   예외: 시드3B(언덕 꼭대기)는 남길 물건이 없어 일반 마무리로 둔다.
         closing: {
           rest: [
             { question: "쏟아지는 박수, 어떻게 받을까?", options: [
@@ -3135,12 +3141,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "꾸벅! 관객들이 브라보 하고 외쳤어." } ] },
           ],
           farewell: [
-            { question: "무대에서 내려가기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep1.bye0.a", display: "👋 관객들한테 손 흔들자!", value: "관객들한테 손 흔들기" },
-              { id: "growth.ep1.bye0.b", display: "🙌 두 손 번쩍 들고 인사하자!", value: "두 손 번쩍 들고 인사하기" } ] },
-            { question: "무대 조명이 꺼지기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep1.bye1.a", display: "👋 무대 가운데서 손 흔들자!", value: "무대 가운데서 손 흔들기" },
-              { id: "growth.ep1.bye1.b", display: "🤗 스스로 잘했다고 안아 주자!", value: "스스로 잘했다고 안아 주기" } ] },
+            { question: "무대를 다음 사람한테 어떻게 넘겨줄까?", options: [
+              { id: "growth.ep1.bye0.a", display: "🎭 가운데 자리를 비워 주자!", value: "무대 가운데 자리 비워 주기" },
+              { id: "growth.ep1.bye0.b", display: "👋 관객들한테 손 흔들고 내려가자!", value: "관객들한테 손 흔들고 내려가기" } ] },
+            { question: "조명이 꺼지기 전에, 뭘 하고 갈까?", options: [
+              { id: "growth.ep1.bye1.a", display: "✨ 조명을 한 번 올려다보자!", value: "조명 한 번 올려다보기" },
+              { id: "growth.ep1.bye1.b", display: "🙇 무대에 꾸벅 인사하고 내려가자!", value: "무대에 꾸벅 인사하고 내려가기" } ] },
           ],
         },
         "farewells": [
@@ -3255,7 +3261,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "완성한 그림이 교실 벽에 나란히 걸렸어! 저 옆 책상에선 다른 친구가 말랑한 찰흙으로 인형을 조물조물 빚고 있어!"
         ],
         echoChat: ["내 인형이 선반 맨 앞에 자랑스럽게 놓였어!", "내 그림이 교실 벽에 나란히 걸렸어!"],
-        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 내가 해낸 자리·만든 것을 **다음 사람에게 남기고 가기**.
+        //   growth는 helpee가 없어 인사할 대상이 없다. 처음엔 "스스로 하이파이브" 류 자기 위로로 닫았으나 밋밋했고(편집장 판정),
+        //   이 테마의 감동은 "혼자 뿌듯"이 아니라 "내가 만든 게 남는다"라 판단해 방향을 틀었다(2026-07-18).
+        //   예외: 시드3B(언덕 꼭대기)는 남길 물건이 없어 일반 마무리로 둔다.
         closing: {
           rest: [
             { question: "선반 위 내 인형, 어떻게 해 볼까?", options: [
@@ -3270,12 +3279,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "나란히 보니 교실이 미술관 같아!" } ] },
           ],
           farewell: [
-            { question: "인형을 두고 가야 해. 어떻게 마무리할까?", options: [
-              { id: "growth.ep2.bye0.a", display: "🖐️ 인형한테 손 흔들자!", value: "인형한테 손 흔들기" },
-              { id: "growth.ep2.bye0.b", display: "🙌 스스로 잘했다고 하이파이브 하자!", value: "스스로 잘했다고 하이파이브 하기" } ] },
-            { question: "교실을 나가기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep2.bye1.a", display: "👋 내 그림한테 손 흔들자!", value: "내 그림한테 손 흔들기" },
-              { id: "growth.ep2.bye1.b", display: "😊 잘했다고 스스로 칭찬하자!", value: "잘했다고 스스로 칭찬하기" } ] },
+            { question: "다음에 올 친구를 위해 뭘 해 둘까?", options: [
+              { id: "growth.ep2.bye0.a", display: "👐 남은 찰흙을 뭉쳐 두자!", value: "남은 찰흙 뭉쳐 두기" },
+              { id: "growth.ep2.bye0.b", display: "🧸 인형 옆에 자리를 만들어 두자!", value: "인형 옆에 자리 만들어 두기" } ] },
+            { question: "그림은 벽에 그대로 걸려 있어. 뭘 하고 갈까?", options: [
+              { id: "growth.ep2.bye1.a", display: "🖼️ 다음 친구 그림 자리도 비우자!", value: "다음 친구 그림 자리 비워 두기" },
+              { id: "growth.ep2.bye1.b", display: "👀 마지막으로 한 번 더 보고 가자!", value: "마지막으로 한 번 더 보고 가기" } ] },
           ],
         },
         "farewells": [
@@ -3390,7 +3399,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "꼭대기에서 외친 메아리가 온 동네에 울려 퍼졌어! 저 아래 길에선 다른 친구가 두발자전거를 타고 씽씽 달리고 있어!"
         ],
         echoChat: ["자전거 벨이 딸랑딸랑 신나게 울렸어!", "꼭대기에서 외친 메아리가 온 동네에 울려 퍼졌어!"],
-        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 마무리 (growth는 helpee 없는 자기성취형이라 인사 대신 스스로 닫는다)
+        // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 내가 해낸 자리·만든 것을 **다음 사람에게 남기고 가기**.
+        //   growth는 helpee가 없어 인사할 대상이 없다. 처음엔 "스스로 하이파이브" 류 자기 위로로 닫았으나 밋밋했고(편집장 판정),
+        //   이 테마의 감동은 "혼자 뿌듯"이 아니라 "내가 만든 게 남는다"라 판단해 방향을 틀었다(2026-07-18).
+        //   예외: 시드3B(언덕 꼭대기)는 남길 물건이 없어 일반 마무리로 둔다.
         closing: {
           rest: [
             { question: "딸랑딸랑 벨, 어떻게 울려 볼까?", options: [
@@ -3405,12 +3417,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "해냈다~! 메아리도 같이 기뻐했어." } ] },
           ],
           farewell: [
-            { question: "자전거를 세워 두고 가야 해. 어떻게 마무리할까?", options: [
-              { id: "growth.ep3.bye0.a", display: "🚲 손잡이를 톡톡 두드리자!", value: "손잡이 톡톡 두드리기" },
-              { id: "growth.ep3.bye0.b", display: "🙌 혼자 해냈다고 만세 하자!", value: "혼자 해냈다고 만세 하기" } ] },
-            { question: "언덕을 내려가기 전에, 어떻게 마무리할까?", options: [
-              { id: "growth.ep3.bye1.a", display: "👋 동네를 향해 손 흔들자!", value: "동네를 향해 손 흔들기" },
-              { id: "growth.ep3.bye1.b", display: "🌄 꼭대기 풍경을 한 번 더 보자!", value: "꼭대기 풍경 한 번 더 보기" } ] },
+            { question: "탄 자전거, 어떻게 두고 갈까?", options: [
+              { id: "growth.ep3.bye0.a", display: "🚲 다음 친구가 타게 세워 두자!", value: "다음 친구가 타게 세워 두기" },
+              { id: "growth.ep3.bye0.b", display: "✋ 손잡이를 톡톡 두드리고 가자!", value: "손잡이 톡톡 두드리고 가기" } ] },
+            { question: "내려가기 전에, 마지막으로 뭘 할까?", options: [
+              { id: "growth.ep3.bye1.a", display: "📣 다음에 또 오겠다고 외치자!", value: "다음에 또 오겠다고 외치기" },
+              { id: "growth.ep3.bye1.b", display: "🌄 꼭대기 풍경을 눈에 담고 가자!", value: "꼭대기 풍경 눈에 담고 가기" } ] },
           ],
         },
         "farewells": [
