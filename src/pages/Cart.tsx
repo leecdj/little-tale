@@ -165,12 +165,17 @@ const Cart = () => {
                 </span>
               </div>
             </div>
-            <Button 
-              className="w-full h-14 text-lg font-bold shadow-lg" 
-              size="lg" 
-              onClick={() => navigate("/checkout")}
+            {/* 🚧 실물상품 결제 seam — v2에서 채운다.
+                구 `/checkout`은 이메일만 받는 **디지털 전용** 체크아웃이라 실물엔 쓸 수 없었고,
+                동의 게이트·환불 고지 없이 결제를 마킹해 삭제했다. 실물 결제는 배송지·POD 배선이
+                필요해 어차피 새로 짜야 한다(절대룰 #1 — MVP 단계에선 그 코드를 만들지 않는다).
+                디지털 동화책의 결제는 PreviewStory 인라인 결제(Model C)가 유일 경로다. */}
+            <Button
+              className="w-full h-14 text-lg font-bold shadow-lg"
+              size="lg"
+              disabled
             >
-              결제하기 ({items.length}개)
+              결제 준비 중 ({items.length}개)
             </Button>
           </CardContent>
         </Card>

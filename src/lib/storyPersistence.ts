@@ -99,21 +99,6 @@ export async function confirmPayment(
   return { ok: !!d?.ok, storyId: typeof d?.storyId === 'string' ? d.storyId : undefined };
 }
 
-/**
- * @deprecated confirmPayment()로 대체됨(서버측 강제). 직접 UPDATE는 RLS REVOKE로 막혀 있어 실패한다.
- * 현재 익명 프로필의 진행중 동화를 결제완료로 표시 (storyId 없이 Checkout에서 호출).
- */
-export async function markInProgressPaid(): Promise<boolean> {
-  const pid = profileId();
-  if (!pid) return false;
-  const { error } = await supabase
-    .from('stories')
-    .update({ payment_status: 'paid', last_saved_at: new Date().toISOString() })
-    .eq('child_profile_id', pid)
-    .eq('status', 'in-progress');
-  if (error) { console.error('markInProgressPaid failed', error); return false; }
-  return true;
-}
 
 /**
  * @deprecated confirmPayment()로 대체됨(서버측 강제). 직접 UPDATE는 RLS REVOKE로 막혀 있어 실패한다.
