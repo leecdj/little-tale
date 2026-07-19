@@ -219,12 +219,13 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   }
 
   return (
-    /* ⚠️ 월드 폭을 제한한다. 데스크탑(1440px)에서 폭이 높이의 1.6배가 되면
-          세로 기준으로 잡은 주인공·장애물이 상대적으로 작아져 "멀리서 보는 게임"이 된다
-          (실측 2026-07-20: 1440px에서 주인공 94px). 게임 타이밍은 %라 영향 없고
-          보이는 밀도만 모바일에 맞춰진다. 이 제품은 모바일 우선이다. */
+    /* 화면을 꽉 채운다. ⚠️ 초안은 max-w-540px로 폭을 제한했다 — "데스크탑에서 캐릭터가
+          작아 보인다"는 걱정 때문이었으나, 터뜨리기(PopGame)가 폭 제한 없이도 멀쩡한 것으로
+          반증됐다(사용자 지적 2026-07-20: "달리기 게임만 배경이 안 찬다"). 폭을 제한하면
+          데스크탑에서 양옆에 크림색 여백이 생겨 두 게임이 따로 논다. 배경이 꽉 차면 되고,
+          캐릭터는 HERO_X=22%에 고정이라 폭이 넓어져도 자리가 자연스럽다. 타이밍은 %라 무영향. */
     <div
-      className="mx-auto flex h-full w-full max-w-[540px] select-none flex-col overflow-hidden"
+      className="flex h-full w-full select-none flex-col overflow-hidden"
       style={{ transform: shakeK > 0 ? `translate3d(${shakeX}px, ${shakeY}px, 0)` : undefined }}
     >
       {/* ── 게임 월드 ──
