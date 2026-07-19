@@ -26,7 +26,10 @@ export function renderPath(theme: string, seed: number, branch: 0 | 1): Path {
   const state: { goalId?: string; helperId?: string; lastChoice?: string; lastOptionId?: string } = {};
   const turns: Turn[] = [];
   for (let q = 1; q <= 10; q++) {
-    const t = renderAuthoredTurn({ q, theme, seed, childName: "별이", heroName: "별이", state });
+    // ⚠️ 아이 이름({이름})과 주인공 이름({주인공})은 **반드시 서로 달라야** 한다.
+    //   같게 두면 Q1이 "안녕 별이! 나는 별이야!"로 렌더돼 judge 4명이 전부 이걸 최상위 버그로
+    //   오인했다(2026-07-20). 프로덕션 시트(companionBookSheet.ts)와 같은 값을 쓴다.
+    const t = renderAuthoredTurn({ q, theme, seed, childName: "민준", heroName: "별이", state });
     const cards = t.choices.map((c: any) => ({ id: c.id, display: c.display }));
     const picked = cards[branch] ?? cards[0];
     turns.push({ q, say: t.say, question: t.questionBubble, cards, picked });

@@ -81,6 +81,11 @@ function lintPath(p: Path): Finding[] {
       if (h !== "neutral" && h !== "both" && y !== "neutral" && y !== "both" && h !== y)
         f.push({ where: at(t.q), rule: "P15 감각", detail: `훅=${h} → 버블=${y}`, text: t.say[0], hard: true });
     }
+    // [P18 배경 모순 — 기계 검사 포기, 2026-07-20 실측]
+    //   "이 시드 배경 아닌 배경어가 나오면 모순"으로 짜 봤으나:
+    //     · 오탐 — "마법"(마법 테마 전반)·"나무"(어디에나 있음) 같은 일반 명사를 배경어로 오인
+    //     · 미검출 — 정작 진짜 버그("깜깜 동굴"인데 "숲에 울려 퍼졌어")는 키가 1글자라 걸러짐
+    //   배경어와 일반 명사를 가르는 건 사전이 아니라 장면 지식이다 → judge·편집장 몫.
     // P17 — 같은 턴 두 카드가 사실상 같은 문구
     const norm = (x: string) => x.replace(/^[^\p{L}\p{N}]+/u, "").replace(/[!?.…]+$/, "").trim();
     if (t.cards.length === 2 && norm(t.cards[0].display) === norm(t.cards[1].display))

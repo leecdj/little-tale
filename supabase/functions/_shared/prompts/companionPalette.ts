@@ -932,7 +932,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         bookFrag: "씰룩씰룩 엉덩이 춤을 추었어요",
         result: "씰룩씰룩 엉덩이 춤! 웃음이 빵 터졌어!" },
       { id: "adventure.celebrate.3", bookFrag: "짝, 소리 나게 하이파이브를 했어요", label: "하이파이브", qFrag: "짝 하이파이브를 할까", display: "🖐️ 하이파이브를 하자!", value: "짝 소리 나게 하이파이브하기",
-        result: "짝! 하이파이브 소리가 숲에 울려 퍼졌어!" },
+        result: "짝! 하이파이브 소리가 시원하게 울려 퍼졌어!" },
     ],
     restActions: [
       { id: "adventure.rest.0", label: "나무 그늘", qFrag: "나무 그늘에 앉아 쉴까", display: "🌳 나무 그늘에 앉아 쉬자!", value: "나무 그늘에 앉아 쉬기",
