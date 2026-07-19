@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { MotionProvider } from "@/components/MotionProvider";
@@ -20,8 +21,14 @@ import ResetPassword from "./pages/ResetPassword";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Terms from "./pages/Terms";
 import DesignPreview from "./pages/DesignPreview";
-import GameDemo from "./pages/GameDemo";
 import NotFound from "./pages/NotFound";
+
+/**
+ * 게임 데모는 **어디서도 링크되지 않는 정성 판정용 라우트**다.
+ * 정적 임포트면 게임 코드가 전 사용자의 메인 번들에 들어간다 —
+ * 실제로 `registry.ts`의 lazy를 무력화하고 있었다(vite 경고, 2026-07-19).
+ */
+const GameDemo = lazy(() => import("./pages/GameDemo"));
 
 const queryClient = new QueryClient();
 
@@ -62,7 +69,14 @@ const App = () => (
               {/* [게임 프로토타입] 정성 판정용 — 어디서도 링크되지 않는 URL.
                   DEV 게이트를 두지 않는 이유: 아이와 실기기(프리뷰 배포)에서 열어봐야 답이 나온다.
                   스펙 docs/superpowers/specs/2026-07-18-story-game-prototype.md */}
-              <Route path="/game-demo" element={<GameDemo />} />
+              <Route
+                path="/game-demo"
+                element={
+                  <Suspense fallback={null}>
+                    <GameDemo />
+                  </Suspense>
+                }
+              />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

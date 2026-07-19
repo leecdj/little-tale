@@ -1,0 +1,31 @@
+/**
+ * [게임 배선] GameId → 컴포넌트 레지스트리
+ * 스펙: docs/superpowers/specs/2026-07-19-game-story-mapping.md §8.3
+ *
+ * ## 왜 필요한가
+ * `slot.game`은 **orphan 필드였다** — 슬롯 테이블에 저장은 되는데 호출부가
+ * `game={PopGame}`으로 하드코딩이라 아무도 읽지 않았다(design-reviewer 2026-07-19).
+ * 게임이 2종이 되는 순간 배선 없이는 두 번째가 못 붙는다.
+ *
+ * ## 왜 lazy인가
+ * 게임은 **슬롯이 있는 조합에서만, 이야기당 1회** 뜬다. 정적 임포트면 게임이 없는
+ * 조합의 아이도 전 게임 코드를 받는다(현행 `StoryStudio.tsx`가 그랬다).
+ * 게임이 늘수록 손해가 커지므로 청크를 분리한다.
+ *
+ * ⚠️ 로드 실패는 `GameErrorBoundary`가 받는다 — 게임을 건너뛰고 이야기는 계속된다.
+ */
+import { lazy, type ComponentType } from "react";
+import type { GameId } from "@/lib/gameSlots";
+import type { GameComponentProps } from "./GameStage";
+
+/**
+ * ⚠️ 여기 키는 `GameId`와 **정확히 일치**해야 한다.
+ * `Record<GameId, ...>`이므로 게임을 추가하면서 등록을 빠뜨리면 typecheck가 잡는다.
+ */
+export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
+  pop: lazy(() => import("./PopGame").then((m) => ({ default: m.PopGame }))),
+};
+
+export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
+  return GAME_REGISTRY[id];
+}

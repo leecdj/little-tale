@@ -5,7 +5,7 @@
  * 데모 단계에서는 챗 연결(①②⑦⑧)을 정적으로 모사한다 — 정성 판정에 필요한 건
  * "게임이 이야기 사이에 끼었을 때의 체감"이고, 실제 챗 배선은 판정 통과 후로 미룬다(§2).
  */
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
 import confetti from "canvas-confetti";
 import { sfxClear } from "./gameAudio";
@@ -39,6 +39,13 @@ type GameStageProps = {
    */
   game: React.ComponentType<GameComponentProps>;
   /**
+   * 진입 화면의 시작 버튼 문구.
+   * ⚠️ 초안은 **"터뜨리러 가자!"로 하드코딩**돼 있었다 — 셸에 특정 게임의 동사가 새어
+   *    있었다는 뜻이고, 2종째에서 "터뜨리러"가 뜬금없이 나온다(프레임 과적합).
+   *    기본값은 게임 무관하게 두고, 특정 게임·조합에서만 덮어쓴다.
+   */
+  playLabel?: string;
+  /**
    * 아이가 결과(outro)를 읽고 **"계속"을 탭한** 시점에 호출된다.
    * ⚠️ outro **진입** 시점이 아니다 — outro는 종료 신호가 아니라 3층 복귀 서사를 말하는
    *    실제 화면이고, 진입 즉시 닫으면 아이가 그걸 못 본다(타이밍 계약 D7).
@@ -65,7 +72,8 @@ const burst = () => {
   }
 };
 
-export const GameStage = ({ intro, outro, characterSrc, game: Game, onContinue }: GameStageProps) => {
+export const GameStage = ({ intro, outro, characterSrc, game: Game,
+  playLabel, onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
@@ -102,7 +110,7 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game, onContinue }
             onClick={() => setPhase("play")}
             className="min-h-[56px] rounded-full bg-[hsl(var(--primary))] px-10 py-4 text-xl font-bold text-[hsl(var(--primary-foreground))] shadow-lg"
           >
-            터뜨리러 가자!
+            {playLabel ?? "좋아, 해보자!"}
           </button>
         </m.div>
       )}
@@ -116,7 +124,17 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game, onContinue }
           transition={{ duration: 0.5 }}
           className="relative flex-1"
         >
-          <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
+          {/* 게임은 lazy 청크다(registry.ts) — 로드 중 빈 화면이 아니라 대기 문구를 준다.
+              로드 실패는 GameErrorBoundary가 받아 이야기를 계속시킨다. */}
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center">
+                <p className="text-lg font-bold text-[hsl(var(--ink-soft))]">준비 중…</p>
+              </div>
+            }
+          >
+            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
+          </Suspense>
 
           {/* ⑥ 클리어 — 슬로모션 오버레이 */}
           {phase === "clear" && (
