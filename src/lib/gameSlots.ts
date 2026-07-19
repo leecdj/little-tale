@@ -69,3 +69,10 @@ export function gameSlotFor(theme: string | undefined, seed: number | undefined,
   if (!slot || slot.afterQuestion !== question) return null;
   return slot;
 }
+
+/**
+ * 게임 배선 flag. 기본 OFF — OFF면 슬롯 조회 자체를 안 해 현행 경로와 동작이 같다.
+ * `companionFlag.ts`와 같은 형식(on/true/1).
+ */
+export const isStoryGameEnabled = (): boolean =>
+  ["on", "true", "1"].includes(String(import.meta.env.VITE_STORY_GAME ?? "").trim().toLowerCase());

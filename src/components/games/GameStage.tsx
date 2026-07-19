@@ -12,9 +12,19 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import { PopGame } from "./PopGame";
+
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
+
+/**
+ * 게임 컴포넌트가 지켜야 할 계약. 어떤 게임이든 이것만 지키면 무대에 올라간다.
+ * ⚠️ 최소로 유지한다 — 2종째를 만들 때 실제로 필요한 것만 넓힌다(프레임 감사 권고).
+ */
+export type GameComponentProps = {
+  onClear: () => void;
+  onSkip: () => void;
+  characterSrc?: string;
+};
 
 type GameStageProps = {
   /** 2층 — 진입 서사 이유 (§5) */
@@ -23,7 +33,17 @@ type GameStageProps = {
   outro: string;
   /** 아이 캐릭터 스티커(선택지 카드 아트) — 주인공 스프라이트 */
   characterSrc?: string;
-  onFinish?: () => void;
+  /**
+   * 올릴 게임. 초안은 PopGame을 하드코딩해 게임을 바꾸려면 셸을 수정해야 했다
+   * (프레임 감사 2026-07-19) → 주입으로 일반화.
+   */
+  game: React.ComponentType<GameComponentProps>;
+  /**
+   * 아이가 결과(outro)를 읽고 **"계속"을 탭한** 시점에 호출된다.
+   * ⚠️ outro **진입** 시점이 아니다 — outro는 종료 신호가 아니라 3층 복귀 서사를 말하는
+   *    실제 화면이고, 진입 즉시 닫으면 아이가 그걸 못 본다(타이밍 계약 D7).
+   */
+  onContinue?: () => void;
 };
 
 const CLEAR_HOLD_MS = 2000;
@@ -45,7 +65,7 @@ const burst = () => {
   }
 };
 
-export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStageProps) => {
+export const GameStage = ({ intro, outro, characterSrc, game: Game, onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
@@ -59,10 +79,6 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
     const t = window.setTimeout(() => setPhase("outro"), CLEAR_HOLD_MS);
     return () => window.clearTimeout(t);
   }, [phase]);
-
-  useEffect(() => {
-    if (phase === "outro") onFinish?.();
-  }, [phase, onFinish]);
 
   const replay = () => {
     setRunKey((k) => k + 1);
@@ -100,7 +116,7 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
           transition={{ duration: 0.5 }}
           className="relative flex-1"
         >
-          <PopGame onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
+          <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
 
           {/* ⑥ 클리어 — 슬로모션 오버레이 */}
           {phase === "clear" && (
@@ -131,13 +147,25 @@ export const GameStage = ({ intro, outro, characterSrc, onFinish }: GameStagePro
           className="flex flex-1 flex-col items-center justify-center gap-8 px-5"
         >
           <ChatBubble message={outro} isAI aiName="이야기 친구" />
-          <button
-            type="button"
-            onClick={replay}
-            className="min-h-[56px] rounded-full bg-[hsl(var(--secondary))] px-10 py-4 text-xl font-bold text-[hsl(var(--secondary-foreground))] shadow-lg"
-          >
-            다시 하기
-          </button>
+          <div className="flex flex-col items-center gap-3">
+            {/* 계속 — 아이가 이야기로 돌아가는 유일한 경로. 없으면 갇힌다(D7) */}
+            {onContinue && (
+              <button
+                type="button"
+                onClick={onContinue}
+                className="min-h-[56px] rounded-full bg-[hsl(var(--primary))] px-10 py-4 text-xl font-bold text-[hsl(var(--primary-foreground))] shadow-lg"
+              >
+                이야기 계속하기
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={replay}
+              className="min-h-[52px] rounded-full bg-[hsl(var(--secondary))] px-8 py-3 text-lg font-bold text-[hsl(var(--secondary-foreground))] shadow"
+            >
+              다시 하기
+            </button>
+          </div>
         </m.div>
       )}
     </div>
