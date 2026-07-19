@@ -16,8 +16,13 @@
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
 
-/** 지금은 터뜨리기 1종. 게임이 늘면 여기에 추가된다 */
-export type GameId = "pop";
+/**
+ * 게임 종류. 늘리면 `registry.ts`의 `GAME_REGISTRY`가 `Record<GameId,...>`라
+ * 등록 누락을 typecheck가 잡는다.
+ * - `pop`   터뜨리기 — 탭 계열(장애물을 치운다). T1 24조합 중 10
+ * - `dodge` 피하기   — 이동 계열(장애물을 넘거나 숙인다). T1 24조합 중 9
+ */
+export type GameId = "pop" | "dodge";
 
 export type GameSlot = {
   /**

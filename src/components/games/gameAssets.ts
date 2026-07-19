@@ -12,8 +12,8 @@ import { cutoutSprite } from "./spriteCutout";
 /**
  * 런타임에 컷아웃해 쓰는 스프라이트.
  * ⚠️ 여기 등록된 것만 로드된다 — 안 쓰는 에셋을 남기면 매 진입마다 헛되이 컷아웃한다.
- * 러너 폐기로 rock/puddle/gate/star는 뺐다(파일은 `public/assets/game/`에 보존 —
- * 받기 게임에서 장애물로 재사용할 여지가 있고 용량이 작다).
+ * 러너 폐기로 rock/puddle/gate/star를 뺐었다(파일은 보존). rock은 피하기 게임의
+ * 낮은 장애물로 되살렸다 — 나머지 3개는 아직 소비부가 없다.
  */
 export const GAME_ASSET_SRC = {
   cloud: "/assets/game/cloud.webp",
@@ -22,6 +22,9 @@ export const GAME_ASSET_SRC = {
   orb: "/assets/game/orb.webp",
   petal: "/assets/game/petal.webp",
   bomb: "/assets/game/bomb.webp",
+  // 피하기(Dodge) 장애물 — 러너 폐기 때 목록에서 뺐던 것을 되살렸다.
+  // 파일을 지우지 않아뒀던 판단이 맞았다("legacy 발견 시 플래그만", 작업 원칙 5).
+  rock: "/assets/game/rock.webp",
 } as const;
 
 /**
