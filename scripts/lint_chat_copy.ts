@@ -19,8 +19,23 @@
 import { PALETTES_V2 } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { allPaths, type Path } from "./render_chat_paths.ts";
 
-/** 편집장이 실제로 반려한 낱말 — 계약(하드). 반려될 때마다 여기 추가한다. */
+/**
+ * 금지 낱말 — 계약(하드). 출처는 둘뿐이고, 내가 임의로 추가하지 않는다:
+ *   ① `docs/content/voice-bible.md` I3 (●●● 우선순위) — 문서에 있는데 코드가 강제하지 않아
+ *      "살포시" 9곳·"샛길" 9곳이 살아 있었다(2026-07-20 judge 적발). 문서↔코드 간극을 여기서 잇는다.
+ *   ② 편집장이 실제로 반려한 낱말 — 반려될 때마다 추가한다.
+ */
 const DENY: Array<[RegExp, string]> = [
+  // ① voice-bible I3 — 문어체 부사·명사 금지, 몸으로 아는 말로
+  [/사뿐히/, "사뿐히 (voice-bible I3)"],
+  [/살포시/, "살포시 (voice-bible I3) → 살짝·가만히"],
+  [/뉘엿뉘엿/, "뉘엿뉘엿 (voice-bible I3)"],
+  [/길잡이/, "길잡이 (voice-bible I3)"],
+  [/샛길/, "샛길 (voice-bible I3) → 작은 길"],
+  [/맴돌/, "맴돌다 (voice-bible I3)"],
+  [/머쓱/, "머쓱 (voice-bible I3)"],
+  [/다급/, "다급 (voice-bible I3)"],
+  // ② 편집장 반려 이력
   [/술렁이|술렁여|술렁였/, "술렁이다 (2026-07-20 반려 — 4-6세 어휘 아님)"],
   [/일렁이|일렁여|일렁였/, "일렁이다 (2026-07-20 반려 — 4-6세 어휘 아님)"],
   [/창턱/, "창턱 (2026-07-16 반려 → 창문 앞)"],
@@ -86,6 +101,23 @@ function lintPath(p: Path): Finding[] {
     //     · 오탐 — "마법"(마법 테마 전반)·"나무"(어디에나 있음) 같은 일반 명사를 배경어로 오인
     //     · 미검출 — 정작 진짜 버그("깜깜 동굴"인데 "숲에 울려 퍼졌어")는 키가 1글자라 걸러짐
     //   배경어와 일반 명사를 가르는 건 사전이 아니라 장면 지식이다 → judge·편집장 몫.
+    // P19 — 작별 대상의 선행사(P7의 기계 검사판). Q10 질문이 "X한테 인사할까?"라고 물으면
+    //   X는 그 경로의 챗에 **이미 등장한 존재**여야 한다. 안 그러면 아이는 "쟤가 누구지?"가 된다.
+    //   실제 원인은 두 갈래이고 둘 다 이 검사에 걸린다(2026-07-20 judge 4명 교차 확인):
+    //     ① echoChat 축약이 뒤에서 참조할 정보절을 잘라냄 (P3 위반의 지연 발현)
+    //     ② 엔딩 슬롯이 아이가 고르지 않은 분기의 캐릭터를 끌어옴
+    if (t.q === 10) {
+      const m = t.question.match(/([가-힣]{2,10}(?:\s[가-힣]{2,10})?)(?:한테|에게)/);
+      if (m) {
+        const who = m[1].replace(/^(우는|웃는|첫|저|그|이)\s*/, "");
+        const before = p.turns.slice(0, 9).flatMap((x) => [...x.say, x.question, ...x.cards.map((c) => c.display)]).join(" ");
+        // 2글자 이상 겹치면 등장한 것으로 본다(조사·수식 변형 흡수).
+        const seenIt = who.length >= 2 && [...Array(who.length - 1)].some((_, k) => before.includes(who.slice(k, k + 2)));
+        if (!seenIt)
+          f.push({ where: at(10), rule: "P19 작별 대상 미등장", detail: `"${who}"가 Q1~Q9 챗에 없음`, text: t.question, hard: true });
+      }
+    }
+
     // P17 — 같은 턴 두 카드가 사실상 같은 문구
     const norm = (x: string) => x.replace(/^[^\p{L}\p{N}]+/u, "").replace(/[!?.…]+$/, "").trim();
     if (t.cards.length === 2 && norm(t.cards[0].display) === norm(t.cards[1].display))
