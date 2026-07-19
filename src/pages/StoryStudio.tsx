@@ -54,6 +54,7 @@ import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
 import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
+import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
@@ -449,6 +450,17 @@ const StoryStudio = () => {
 
   /** 4번째 질문 직후 미리보기에 쓸 Q&A 스냅샷 (답 3개) */
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
+  /**
+   * [Q3 미리보기 선생성 2026-07-20] 오퍼가 뜨는 순간 착수해 사용자가 읽는 시간 뒤에 숨긴다.
+   * generate·skip 두 경로가 이 하나를 재사용(dedup) — 생성은 어차피 무조건 일어나므로 비용 0.
+   * key = 착수 시점 qa의 지문(동일 입력이면 재사용, 달라지면 새로).
+   */
+  const previewSamplePrefetchRef = useRef<{
+    key: string;
+    promise: Promise<{ storyText: string; imageUrl: string }>;
+    /** 파이프라인이 진행하며 갱신하는 실제 단계 — 대기 표시가 진짜 라벨을 읽는다. */
+    stage: { label: string; progress: number };
+  } | null>(null);
   /** Q3 답 후 미리보기만 보여주고, 선택 뒤 story-questions(Q4) 호출에 쓸 컨텍스트 */
   const pendingQ4AfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   /** flushPendingQ4AfterPreview 진행 중 가드 — 더블탭 이중 fetch 방지 */
@@ -1124,26 +1136,60 @@ const StoryStudio = () => {
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   };
 
+  /**
+   * [Q3 미리보기 선생성] qa로 파이프라인을 착수(또는 진행 중이면 재사용)하고 프라미스를 돌려준다.
+   * 오퍼 표시 시점에 부르면 사용자가 읽는 시간이 생성 시간을 흡수한다. generate·skip 둘 다 이걸 쓴다.
+   * onStage는 **첫 착수에만** 연결된다(프라미스는 하나) — 재사용 호출은 진행 상황을 못 받으므로,
+   * 소비처는 "완료면 즉시, 아니면 대기 표시"로 처리한다.
+   */
+  const ensurePreviewSample = (
+    qa: Array<{ question: string; answer: string }>,
+  ): Promise<{ storyText: string; imageUrl: string }> => {
+    const key = previewSampleKey(qa);
+    const cached = previewSamplePrefetchRef.current;
+    if (canReusePreviewSample(cached?.key ?? null, qa)) return cached!.promise; // 진행 중/완료분 재사용
+    // 실제 단계를 stage에 기록 — 나중에 탭한 소비처가 진짜 라벨을 읽는다(합성 크롤만 보이지 않게).
+    const stage = { label: "", progress: 0 };
+    const promise = runPreviewSamplePipeline(qa, (label, progress) => {
+      stage.label = label;
+      stage.progress = progress;
+    });
+    previewSamplePrefetchRef.current = { key, promise, stage };
+    // 표지 폴백은 어느 경로로 만들어졌든 저장(스킵·생성 공통) — 실패해도 티저/책 진행엔 무해.
+    promise
+      .then((result) => {
+        try { sessionStorage.setItem("previewCoverImageUrl", result.imageUrl); }
+        catch (e) { console.warn("[preview] 표지 저장 실패(quota):", e); }
+      })
+      .catch((e) => console.warn("[preview] 미리보기 선생성 실패:", e));
+    return promise;
+  };
+
   const handlePreviewOfferSkip = (messageId: string) => {
     setHasShownPreviewSample(true);
     // [편집장 2026-07-17] 거절 응답 버블("좋아! 계속 가보자!") 미노출 — 제안 카드를 조용히 거두고
     //   바로 다음 질문으로 (거절에 리액션을 달면 한 턴이 낭비된다).
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
     void flushPendingQ4AfterPreview();
-    // [표지 보장] 삽화 미리보기를 스킵해도 그 결과 이미지가 책 표지로 쓰이므로,
-    // 화면엔 안 보여주고 백그라운드로만 생성해 표지 공백을 막는다.
+    // [표지 보장] 삽화 미리보기를 스킵해도 그 결과 이미지가 책 표지로 쓰인다.
+    //   오퍼 표시 때 이미 착수됐으면 그 프라미스를 재사용(중복 생성 X).
     const qa = previewEligibleAnswersRef.current;
-    if (qa && qa.length >= 3) {
-      runPreviewSamplePipeline(qa, () => {})
-        .then((result) => {
-          try {
-            sessionStorage.setItem("previewCoverImageUrl", result.imageUrl);
-          } catch (e) {
-            console.warn("[preview] 표지 백그라운드 생성 저장 실패(quota):", e);
-          }
-        })
-        .catch((e) => console.warn("[preview] 표지 백그라운드 생성 실패:", e));
-    }
+    if (qa && qa.length >= 3) void ensurePreviewSample(qa);
+  };
+
+  /** 미리보기 결과를 카드에 확정 표시 (성공 경로 공통). */
+  const finishPreviewCard = (messageId: string, result: { storyText: string; imageUrl: string }) => {
+    setHasShownPreviewSample(true);
+    patchMessageById(messageId, {
+      previewPhase: "done",
+      previewProgress: 100,
+      previewProgressLabel: "완료",
+      previewStoryText: result.storyText,
+      previewImageUrl: result.imageUrl,
+      text: "여기까지 이야기를 한 장으로 그려봤어. 마음에 들면 계속 이야기해도 돼!",
+    });
+    // 자동 진행 제거(2026-07-11): done 즉시 Q4가 밀고 들어와 그림 감상 시간이 0초였음
+    // → "계속 이야기하기" 탭(onContinue)이 flushPendingQ4AfterPreview를 호출한다.
   };
 
   const handlePreviewOfferGenerate = async (messageId: string) => {
@@ -1156,66 +1202,54 @@ const StoryStudio = () => {
       });
       return;
     }
+
+    // [Q3 선생성] 오퍼 표시 때 착수된 프라미스를 재사용(없으면 지금 착수 = 폴백).
+    const promise = ensurePreviewSample(qa);
+
+    // 이미 완성돼 있으면 진행바를 아예 안 띄우고 즉시 결과로 — best case.
+    // (resolved 프라미스의 .then은 마이크로태스크라 setTimeout(0) 매크로태스크보다 먼저 실행된다.)
+    const ready = await Promise.race([
+      promise.then((r) => r, () => null),
+      new Promise<undefined>((res) => setTimeout(() => res(undefined), 0)),
+    ]);
+    if (ready) { finishPreviewCard(messageId, ready); return; }
+
+    // 진행 중 — 남은 시간만 대기 표시. **라벨은 파이프라인의 실제 단계**("이야기를 모으는 중"/
+    //   "그림을 그리고 있어")를 읽어 정직하게. 진행률(%)은 이미지 콜이 스트리밍이 아니라 실제 신호가
+    //   없으므로 안심용 크롤(상한 90 — 100%를 앞질러 주장하지 않게).
+    const liveLabel = () => previewSamplePrefetchRef.current?.stage.label || "그림 그리는 중이에요…";
     patchMessageById(messageId, {
       previewPhase: "generating",
-      previewProgress: 10,
-      previewProgressLabel: "잠깐만!",
+      previewProgress: 20,
+      previewProgressLabel: liveLabel(),
     });
-
-    let crawl = 55;
-    let progressIv: number | undefined;
-
-    const startCrawl = () => {
-      if (progressIv !== undefined) return;
-      progressIv = window.setInterval(() => {
-        crawl = Math.min(crawl + 1, 88);
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === messageId && m.previewPhase === "generating"
-              ? { ...m, previewProgress: Math.round(crawl) }
-              : m,
-          ),
-        );
-      }, 700);
-    };
+    let crawl = 20;
+    const progressIv = window.setInterval(() => {
+      crawl = Math.min(crawl + 2, 90);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId && m.previewPhase === "generating"
+            ? { ...m, previewProgress: Math.round(crawl), previewProgressLabel: liveLabel() }
+            : m,
+        ),
+      );
+    }, 700);
 
     try {
-      const result = await runPreviewSamplePipeline(qa, (label, progress) => {
-        crawl = progress;
-        if (progress >= 55) startCrawl();
-        patchMessageById(messageId, {
-          previewProgressLabel: label,
-          previewProgress: progress,
-        });
-      });
-      setHasShownPreviewSample(true);
-      // (리뷰 반영) 업로드 실패 폴백(dataURL ~2.4M자) 시 이 setItem이 quota throw → 아래 catch가
-      // 성공한 티저를 '생성 실패'로 버리는 사고 방지 — 표지 폴백 저장은 실패해도 티저 표시는 계속.
-      try {
-        sessionStorage.setItem("previewCoverImageUrl", result.imageUrl);
-      } catch (e) {
-        console.warn("[preview] 표지 폴백 저장 실패(quota) — 티저 표시는 계속:", e);
-      }
-      patchMessageById(messageId, {
-        previewPhase: "done",
-        previewProgress: 100,
-        previewProgressLabel: "완료",
-        previewStoryText: result.storyText,
-        previewImageUrl: result.imageUrl,
-        text: "여기까지 이야기를 한 장으로 그려봤어. 마음에 들면 계속 이야기해도 돼!",
-      });
-      // 자동 진행 제거(2026-07-11): done 즉시 Q4가 밀고 들어와 그림 감상 시간이 0초였음
-      // → "계속 이야기하기" 탭(onContinue)이 flushPendingQ4AfterPreview를 호출한다.
+      const result = await promise;
+      finishPreviewCard(messageId, result);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       toast({ title: "삽화 미리보기 생성 실패", description: msg, variant: "destructive" });
+      // 실패한 프라미스는 캐시에서 비워, 재시도 시 새로 생성되게 한다.
+      previewSamplePrefetchRef.current = null;
       patchMessageById(messageId, {
         previewPhase: "choice",
         previewProgress: 0,
         previewProgressLabel: undefined,
       });
     } finally {
-      if (progressIv !== undefined) window.clearInterval(progressIv);
+      window.clearInterval(progressIv);
     }
   };
 
@@ -1293,6 +1327,9 @@ const StoryStudio = () => {
             : null;
         previewEligibleAnswersRef.current = previewQaOk;
         const previewOfferId = previewQaOk ? `preview-offer-${Date.now()}` : null;
+        // [Q3 선생성] 오퍼가 뜨는 순간 착수 — 사용자가 Q3 응답+오퍼를 읽는 시간이 생성(~23초)을 흡수한다.
+        //   generate·skip 둘 다 이 프라미스를 재사용하므로 추가 비용 0(생성은 어차피 무조건 일어난다).
+        if (previewQaOk) void ensurePreviewSample(previewQaOk);
 
         setMessages((prev) => {
           const nextMsgs: Message[] = [
@@ -1748,7 +1785,11 @@ const StoryStudio = () => {
 
       if (!hasPaid && nextQuestion === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample) {
         pendingQ4AfterPreviewRef.current = previousAnswers;
-        previewEligibleAnswersRef.current = previousAnswers.slice(0, 3);
+        const previewQa = previousAnswers.slice(0, 3);
+        previewEligibleAnswersRef.current = previewQa;
+        // [Q3 선생성] 오퍼가 뜨는 순간 착수 — 사용자가 Q3 응답+오퍼를 읽는 시간이 생성(~23초)을 흡수한다.
+        //   generate·skip 둘 다 이 프라미스를 재사용하므로 추가 비용 0(생성은 어차피 무조건 일어난다).
+        if (previewQa.length >= 3) void ensurePreviewSample(previewQa);
         const previewOfferId = `preview-offer-${Date.now()}`;
         setMessages((prev) => [
           ...prev,

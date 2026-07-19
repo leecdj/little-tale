@@ -21,6 +21,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # scripts/edge_deps.ts를 node가 직접 실행한다(타입 스트리핑) — ci.yml과 같은 버전으로 고정.
+      # 없으면 스크립트가 실패해 배포 목록이 조용히 비어버린다(= "배포할 것 없음"으로 오독).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: List changed edge functions and migrations
         env:
           BEFORE: ${{ github.event.before }}
@@ -48,7 +53,25 @@ jobs:
             fi
             if [ -n "$SHARED" ]; then
               echo ""
-              echo "⚠️ \`_shared/\` 변경됨 — 이를 import하는 **모든 함수 재배포** 필요."
+              echo "⚠️ \`_shared/\` 변경됨 — 아래 함수들이 **전이적으로** 이 파일에 의존한다."
+              echo ""
+              CHANGED_SHARED=$(git diff --name-only "$BEFORE" "$AFTER" -- 'supabase/functions/_shared/')
+              # 직접 import만 보면 간접 소비 함수를 놓친다(2026-07-20 실사고) → 전이 closure로 계산
+              if DEPS=$(node scripts/edge_deps.ts $CHANGED_SHARED 2>&1) && [ -n "$DEPS" ]; then
+                echo "$DEPS" | while read -r f; do
+                  [ -n "$f" ] && echo "- \`supabase functions deploy $f\`"
+                done
+              else
+                # 조용히 빈 목록을 내면 "배포할 것 없음"으로 오독된다 — 실패를 드러낸다.
+                echo "🔴 **의존성 계산 실패 — 수동 확인 필요.** \`_shared\`를 import하는 함수를 직접 찾을 것:"
+                echo '```'
+                echo "node scripts/edge_deps.ts $CHANGED_SHARED"
+                echo '```'
+                echo "출력: \`$DEPS\`"
+              fi
+              echo ""
+              echo "**하나라도 빼면 두 함수가 서로 다른 코드를 돈다** — 조용히 갈리는 종류라 증상이 늦게 나온다."
+              echo "배포 후에는 반드시 **동작으로 실측**할 것(배포 로그·타임스탬프는 증거가 아니다 — 절대룰 #3)."
             fi
             if [ -z "$DEPLOYABLE" ] && [ -z "$SHARED" ]; then
               echo "Edge function 변경 없음(또는 삭제만) — 배포 불필요."

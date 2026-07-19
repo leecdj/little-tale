@@ -43,7 +43,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | Edge Function 배포 절차 | `docs/WORKFLOW.md` §배포 runbook |
 | companion 챗·북 저작·검수 (방법론·순서 먼저) | `docs/content/companion-authoring-playbook.md` + `voice-bible.md` + `companion-*.md` |
 | 제품 컨텍스트 (타겟·가격·사업·마케팅) | `docs/PRODUCT.md` |
-| 로컬 환경 사고 예방 | `docs/DEV-LESSONS.md` |
+| **반복 실수 예방** — 로컬 환경 · **배포** · AI 협업 | `docs/DEV-LESSONS.md` |
 | PM·진행 보고 형식 | `docs/AI-REPORTING.md` |
 | 개발 철학(왜) | `docs/PRINCIPLES.md` |
 | **코드 구조·현재 동작·상수값** | 문서 아님 — `ls`/`grep`/코드가 진실 |
@@ -73,6 +73,9 @@ grep -rEn "['\"]gpt-" supabase/functions/
 ```bash
 supabase functions deploy <function-name>
 ```
+- **`_shared/` 를 고쳤으면 그걸 쓰는 함수를 *전부*** — 직접 import만 보면 간접 소비를 놓친다. 목록은 `node scripts/edge_deps.ts <변경파일…>`(전이 의존 계산). 반쪽 배포 = 두 함수가 다른 코드를 도는 상태.
+- **배포 실행 ≠ 반영. 배포 후 동작으로 실측**(curl 등)한다 — CLI 성공·타임스탬프는 증거가 아니다. 실제로 성공 리턴 뒤에도 옛 코드가 돌아 프로덕션이 깨진 적이 있다.
+- 왜/사고 경위: [`docs/DEV-LESSONS.md`](docs/DEV-LESSONS.md) D1·D2
 
 ### 4. `.env` 절대 git 추가 금지
 이미 한 번 사고 났음. `.gitignore` 확인하고 commit 전 staged 파일 점검.

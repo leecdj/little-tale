@@ -19,13 +19,13 @@ export type PreviewImageProgressInput = {
 export type PreviewImageProgress = {
   imagesDone: number;
   badgeDenom: number;
-  /** 항상 totalPages(20) 스케일 — 무료는 최대 free/total (예: 10%) */
+  /** 항상 totalPages(20) 스케일 — 무료는 최대 freePreviewPages/totalPages (예: 4/20 = 20%) */
   barPct: number;
   lockZonePct: number;
   isActive: boolean;
   showBadge: boolean;
   badgeText: string | null;
-  /** 무료 미리보기 삽화 2/2 완료 — hero 결제 버튼 표시 */
+  /** 무료 미리보기 삽화 전부(=freePreviewPages) 완료 — hero 결제 버튼 표시 */
   showUnlockCta: boolean;
 };
 
@@ -35,7 +35,8 @@ function hasImageUrl(url: string | undefined): boolean {
 
 /**
  * 삽화 완성 리본 derive — flip 인덱스·imageGenStats.succeeded 대신 storyPages.imageUrl 기준.
- * 무료: 배지 분모 freePreviewPages(2), 바는 20 스케일. 유료: 분모·바 모두 totalPages(20).
+ * 무료: 배지 분모 freePreviewPages, 바는 totalPages 스케일. 유료: 분모·바 모두 totalPages.
+ * (실제값은 storyConstants.ts가 진실 — 여기 숫자를 복제하지 않는다.)
  */
 export function computePreviewImageProgress(input: PreviewImageProgressInput): PreviewImageProgress {
   const {
@@ -72,7 +73,7 @@ export function computePreviewImageProgress(input: PreviewImageProgressInput): P
     showBadge = true;
     badgeText = `🎨 그림 완성 중 · ${imagesDone}/${scopeMax}`;
   } else if (!hasPaidDigital && scopeComplete) {
-    // 무료 2/2 — pill 배지 대신 UI에서 hero 결제 버튼
+    // 무료 미리보기 전부 완성 — pill 배지 대신 UI에서 hero 결제 버튼
     showUnlockCta = true;
   } else if (hasPaidDigital && imagesDone < totalPages) {
     // 유료: 배치 종료·일부 실패 등 — 조용한 카운트 (완성 중 아님)
