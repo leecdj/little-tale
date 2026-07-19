@@ -991,13 +991,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   inviteChat: "막 신나는 마법 모험을 떠나려던 참이야! 같이 가면 백배 더 신날 텐데!",
     playActions: [
       { id: "magic.play.0", bookFrag: "셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🚀 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
-        result: "셋, 둘, 하나 폴짝! 우리가 함께 뛰어오르니까, 저 앞에서 마법이 술렁여!" },
+        result: "셋, 둘, 하나 폴짝! 우리가 함께 뛰어오르니까, 저 앞에서 마법이 시작되나 봐!" },
       { id: "magic.play.1", bookFrag: "지팡이를 붕붕 흔들자 별가루가 휘날렸어요", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들며 출발할까", display: "🪄 지팡이 붕붕! 하고 출발!", value: "지팡이를 붕붕 흔들며 출발하기",
         result: "우리가 지팡이를 붕붕 흔드니까 파앗! 별가루가 휘날렸어! 어? 저 너머에서 무슨 소리가 나!" },
       { id: "magic.play.2", bookFrag: "수리수리 얍 주문을 외치자 불꽃이 반짝 피어올랐어요", label: "출발 주문", qFrag: "수리수리 출발 주문을 외칠까", display: "✨ 수리수리 얍! 주문 출발!", value: "수리수리 출발 주문을 외치기",
         result: "우리가 수리수리 얍! 외치니까 팟! 불꽃이 반짝! 어, 저기… 뭔가 있는 것 같아!" },
       { id: "magic.play.3", bookFrag: "빙글빙글 돌면서 신나게 놀았어요", label: "빙글빙글", qFrag: "빙글빙글 돌면서 출발할까", display: "🌀 빙글빙글 돌며 출발!", value: "빙글빙글 돌면서 출발하기",
-        result: "우리가 빙글빙글 도니까 어질어질 어? 저쪽 공기가 마법처럼 일렁여!" },
+        result: "우리가 빙글빙글 도니까 어질어질 어? 저쪽에 뭔가 숨어 있나 봐!" },
     ],
     episodes: [
       { // 시드0 (마법 숲) — "꺼진 아기 별" (A=아기 별 켜기 / B=우는 요정 웃게 하기)
@@ -2277,7 +2277,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.play.1", bookFrag: "폴짝폴짝 뛰어오르며 신나게 놀았어요", label: "폴짝 점프", qFrag: "폴짝 뛰며 시작할까", display: "🐸 폴짝! 뛰며 시작!", value: "폴짝 뛰며 시작하기",
         result: "폴짝! 신나게 뛰며 시작! 어? 그런데 저쪽 친구들이 좀 이상해." },
       { id: "friendship.play.2", bookFrag: "빙글빙글 돌면서 신나게 놀았어요", label: "빙글빙글", qFrag: "빙글빙글 돌며 시작할까", display: "🌀 빙글빙글 돌며 시작!", value: "빙글빙글 돌며 시작하기",
-        result: "빙글빙글~ 어지러워서 까르르! 어? 그런데 저쪽만 웃음소리가 안 나." },
+        result: "빙글빙글~ 어지러워서 까르르! 어? 그런데 저쪽만 조용해." },
       { id: "friendship.play.3", bookFrag: "만세 하고 두 팔을 번쩍 들며 신나게 놀았어요", label: "만세 시작", qFrag: "만세 하고 시작할까", display: "🙌 만세! 하고 시작!", value: "만세 하고 시작하기",
         result: "만세! 하늘까지 팔을 쭉! 어? 그런데 저기 친구들이 모여 있어." },
     ],
