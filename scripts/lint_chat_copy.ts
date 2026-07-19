@@ -1,0 +1,113 @@
+/**
+ * lint_chat_copy.ts — companion 챗 카피 전수 린터. 48경로 × Q1~Q10을 실제 렌더해
+ * 기계로 판정 가능한 원칙(P1·P6·P9·P14·P16·P17)을 **한 번에** 점검한다.
+ * 사용: npx tsx scripts/lint_chat_copy.ts [theme|all]
+ *
+ * [왜 "한 번에"인가 2026-07-20]
+ * 한 원칙만 보고 고치면 다른 원칙이 깨진다. 실제로 P15(감각 일치)를 고치다 P17(훅 중복)을
+ * 깼고, 장르 어휘를 되살리다 P6(쉬운 어휘)을 깼다. 그래서 항목마다 전 원칙을 동시에 본다.
+ *
+ * [계약 vs 프록시 — 게이트 등급이 다르다]
+ *   계약(존재=목표): DENY 어휘(편집장이 실제로 반려한 낱말), "어?" 중복, 같은 턴 훅 중복
+ *     → 하드 실패로 다뤄도 게이밍 여지가 없다.
+ *   프록시(존재≠품질): 한자어·추상어 패턴 추정, 문장 길이
+ *     → 리포트만. 게이트로 만들면 어휘 회피로 통과한다(Goodhart).
+ *
+ * [기계가 못 보는 것 — 정직하게 남긴다]
+ *   비문("저쪽만 웃음소리가 안 나"), 이야기 연속성, 재미. 이건 judge와 편집장 몫이다.
+ */
+import { PALETTES_V2 } from "../supabase/functions/_shared/prompts/companionPalette.ts";
+import { allPaths, type Path } from "./render_chat_paths.ts";
+
+/** 편집장이 실제로 반려한 낱말 — 계약(하드). 반려될 때마다 여기 추가한다. */
+const DENY: Array<[RegExp, string]> = [
+  [/술렁이|술렁여|술렁였/, "술렁이다 (2026-07-20 반려 — 4-6세 어휘 아님)"],
+  [/일렁이|일렁여|일렁였/, "일렁이다 (2026-07-20 반려 — 4-6세 어휘 아님)"],
+  [/창턱/, "창턱 (2026-07-16 반려 → 창문 앞)"],
+];
+/** 어려울 가능성이 높은 패턴 — 프록시(리포트만). 오탐은 ALLOW로 뺀다. */
+const HARD_HINT: Array<[RegExp, string]> = [
+  [/[가-힣]{2}하게도|불구하고|~함으로써|에 의해/, "문어체"],
+  [/안도|절망|고뇌|심상치|기색|여념|미묘|모종/, "추상 어휘"],
+];
+const ALLOW = /반짝|폴짝|살금|빙글|쫑긋|까르르/;
+
+type Finding = { where: string; rule: string; detail: string; text: string; hard: boolean };
+
+/**
+ * [P1·P9는 이 린터에서 빼기로 했다 — 2026-07-20 실측 근거]
+ * "서술어 없이 끝난 문장"을 어휘 규칙으로 잡으려 두 번 시도했다.
+ *   1차(넓게): 오탐 427종 — 카드 라벨·정상 문장까지 전부 걸림.
+ *   2차(좁게): 오탐 238종 — "울음소리가 들려!"의 "들려"를 서술어 아님으로 오판.
+ * 한국어 2음절 서술어가 너무 흔해 형태소 분석 없이는 정밀도가 안 나온다.
+ * **시끄러운 프록시는 없느니만 못하다** — 린터를 무시하게 만들기 때문이다.
+ * → P1·P9는 judge와 편집장 몫으로 남긴다. 이 린터는 정밀한 것만 본다.
+ */
+
+const sentences = (s: string) => s.split(/(?<=[!?.…])\s*/).filter((x) => x.trim());
+const tail = (s: string) => { const p = sentences(s); return p[p.length - 1] ?? s; };
+const AUDIO = /소리|들려|들리|울음|훌쩍|낑낑|부스럭|속닥|노랫|조용/;
+const VISUAL = /보여|보이|눈에 띄|반짝|빛나|깜빡|삐죽|꿈틀|움직여|숨었|기울어|놓여|매달려|닫혀|버둥/;
+const mod = (s: string) => { const a = AUDIO.test(s), v = VISUAL.test(s);
+  return a && v ? "both" : a ? "audio" : v ? "visual" : "neutral"; };
+
+function lintPath(p: Path): Finding[] {
+  const f: Finding[] = [];
+  const at = (q: number) => `${p.theme}/시드${p.seed}${p.branch ? "B" : "A"}/Q${q}`;
+
+  p.turns.forEach((t, i) => {
+    const texts = [...t.say, t.question, ...t.cards.map((c) => c.display)];
+    for (const text of texts) {
+      for (const [re, why] of DENY) if (re.test(text))
+        f.push({ where: at(t.q), rule: "P6 어휘", detail: why, text, hard: true });
+      for (const [re, why] of HARD_HINT) if (re.test(text) && !ALLOW.test(text))
+        f.push({ where: at(t.q), rule: "P6 어휘(추정)", detail: why, text, hard: false });
+    }
+    // P16 — 버블 사이 "어?" 중복 / P14 — 전환어 중복
+    for (let k = 1; k < t.say.length; k++) {
+      if (/어[?!]/.test(t.say[k - 1]) && /^어[?!]/.test(t.say[k]))
+        f.push({ where: at(t.q), rule: "P16 어? 중복", detail: "직전 버블이 이미 어?로 전환", text: t.say[k], hard: true });
+      if (/그런데|근데/.test(tail(t.say[k - 1])) && /^(그런데|근데)/.test(t.say[k]))
+        f.push({ where: at(t.q), rule: "P14 전환어 중복", detail: "직전이 이미 전환어", text: t.say[k], hard: true });
+    }
+    // P15 — 턴 경계의 감각 일치. ⚠️ **모든 경계에 적용하면 오탐이다**(2026-07-20 실측):
+    //   대부분의 경계는 "훅→발견"이 아니라 "선택→결과"라 감각이 달라도 정상이다.
+    //     예) Q5 "앞이 안 보여!"(시각) → Q6 "첨벙첨벙! 물장구 소리에…"(청각) = 아이 선택의 결과. 정상.
+    //   계약이 걸리는 건 직전 버블이 **정체를 감춘 채 약속만 던진** 경우뿐이다("어? 저쪽에 뭔가 ~").
+    const prev = p.turns[i - 1];
+    const promise = prev && /어[?!]|뭔가|무슨|저쪽|저 앞|저기/.test(tail(prev.say[prev.say.length - 1]));
+    if (prev && promise) {
+      const h = mod(tail(prev.say[prev.say.length - 1])), y = mod(t.say[0]);
+      if (h !== "neutral" && h !== "both" && y !== "neutral" && y !== "both" && h !== y)
+        f.push({ where: at(t.q), rule: "P15 감각", detail: `훅=${h} → 버블=${y}`, text: t.say[0], hard: true });
+    }
+    // P17 — 같은 턴 두 카드가 사실상 같은 문구
+    const norm = (x: string) => x.replace(/^[^\p{L}\p{N}]+/u, "").replace(/[!?.…]+$/, "").trim();
+    if (t.cards.length === 2 && norm(t.cards[0].display) === norm(t.cards[1].display))
+      f.push({ where: at(t.q), rule: "P17 카드 중복", detail: "두 선택지가 같은 문구", text: t.cards[0].display, hard: true });
+  });
+  return f;
+}
+
+const arg = process.argv[2] ?? "all";
+const themes = arg === "all" ? Object.keys(PALETTES_V2) : [arg];
+const paths = allPaths(themes);
+const all = paths.flatMap(lintPath);
+// 같은 문장이 여러 경로에 나오므로 (rule, text) 기준으로 접는다.
+const seen = new Map<string, Finding & { n: number }>();
+for (const x of all) {
+  const k = `${x.rule}|${x.text}`;
+  const hit = seen.get(k);
+  if (hit) hit.n++; else seen.set(k, { ...x, n: 1 });
+}
+const rows = [...seen.values()].sort((a, b) => Number(b.hard) - Number(a.hard) || b.n - a.n);
+const hard = rows.filter((r) => r.hard);
+
+console.log(`\n경로 ${paths.length} · 턴 ${paths.length * 10} · 턴 경계 ${paths.length * 9}\n`);
+for (const grp of [["🚨 계약 위반 (고쳐야 함)", hard], ["⚠️ 프록시 경고 (사람이 판단)", rows.filter((r) => !r.hard)]] as const) {
+  console.log(`\n${grp[0]} — ${grp[1].length}종`);
+  for (const r of grp[1].slice(0, 40))
+    console.log(`  [${r.rule}] ${r.detail}  ×${r.n}경로  (${r.where} 외)\n     "${r.text}"`);
+  if (grp[1].length > 40) console.log(`  … 외 ${grp[1].length - 40}종`);
+}
+console.log(`\n합계 — 계약 위반 ${hard.length}종 / 프록시 경고 ${rows.length - hard.length}종`);

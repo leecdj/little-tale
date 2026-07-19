@@ -36,7 +36,7 @@ function mismatch(h: ReturnType<typeof modality>, p: ReturnType<typeof modality>
 
 const arg = process.argv[2] ?? "all";
 const themes = arg === "all" ? Object.keys(PALETTES_V2) : [arg];
-let badSense = 0, badEh = 0;
+let badSense = 0, badEh = 0, badDup = 0;
 
 for (const theme of themes) {
   const p = paletteV2For(theme) as any;
@@ -63,5 +63,15 @@ for (const theme of themes) {
     if (bad.length) console.log(`      ❌ 감각 불일치 시드 ${bad.join(",")} (P15)`);
     if (ehSeeds.length) console.log(`      ❌ "어?" 중복 시드 ${ehSeeds.join(",")} (P16)`);
   }
+
+  // [P17 2026-07-20] 같은 턴에 뜨는 두 카드의 훅이 같으면 아이의 선택이 다음 문장을 못 바꾼다.
+  //   감각 일치(P15)만 보면 중립어로 수렴하다 이 함정에 빠진다 — 실제로 빠졌다(몰입 심판 실측).
+  console.log("  [같은 턴 두 카드의 훅 — 서로 달라야 한다]");
+  senses.forEach((_: string, i: number) => {
+    const pair = rotatedPairV2(p.playActions, i) as any[];
+    const t0 = hookTail(String(pair[0]?.result ?? "")), t1 = hookTail(String(pair[1]?.result ?? ""));
+    const norm = (x: string) => x.replace(/^(그런데|근데)\s*/, "").replace(/[!?.…]+$/, "").trim();
+    if (norm(t0) === norm(t1)) { badDup++; console.log(`    ❌ 시드${i} 훅 중복 (P17): "${t0}" ≡ "${t1}"`); }
+  });
 }
-console.log(`\n합계 — 감각 불일치 ${badSense}경로 · "어?" 중복 ${badEh}경로`);
+console.log(`\n합계 — 감각 불일치 ${badSense}경로 · "어?" 중복 ${badEh}경로 · 같은턴 훅 중복 ${badDup}시드`);
