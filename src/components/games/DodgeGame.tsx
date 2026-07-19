@@ -31,9 +31,12 @@ import {
   HERO_H_PCT,
   ROCK_H_PCT,
   DUCK_SCALE_Y,
+  COMBO_MAX,
   type DodgeState,
 } from "./dodgeEngine";
-import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxClear } from "./gameAudio";
+import { traumaShake, traumaDecay } from "./juiceMath";
+import { BurstFx, type Burst } from "./BurstFx";
+import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -69,6 +72,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const wasAirborneRef = useRef(false);
   const hitAtRef = useRef(-9999);
   const landedAtRef = useRef(-9999);
+  const flashAtRef = useRef(-9999);
+  const burstIdRef = useRef(0);
+
+  const [bursts, setBursts] = useState<Burst[]>([]);
 
   const [snapshot, setSnapshot] = useState<DodgeState>(stateRef.current);
   const [hero, setHero] = useState<LoadedSprite | null>(null);
@@ -125,6 +132,19 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
       }
       wasAirborneRef.current = isAirborne(next);
 
+      // 성공 — 장애물을 통과한 순간 무언가 터진다(루브릭 C). 콤보가 높을수록 화려하다.
+      if (next.cleared > prev.cleared) {
+        flashAtRef.current = next.t;
+        const id = ++burstIdRef.current;
+        // 방금 주인공을 지난 장애물 자리에서 터진다
+        setBursts((prevB) => [
+          ...prevB.slice(-4),
+          { id, xPct: HERO_X, yPct: FLOOR_H + HERO_H_PCT * 0.5, combo: next.combo },
+        ]);
+        // 콤보에 따라 피치가 오른다 — "쌓인다"는 느낌
+        sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
+      }
+
       if (next.hits > prev.hits) {
         hitAtRef.current = next.t;
         sfxHit();
@@ -154,11 +174,15 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const { t, y, cleared, obstacles, scroll } = snapshot;
   const ducking = isDucking(snapshot);
 
-  // 피격 흔들림 — trauma² (선형이면 작은 충격도 크게 흔들려 산만하다)
+  // 피격 흔들림 — 공용 trauma 모델(juiceMath). 제곱 감쇠는 함수 안에서 처리된다.
   const sinceHit = t - hitAtRef.current;
-  const shakeK = !reduced && sinceHit < 380 ? (1 - sinceHit / 380) ** 2 : 0;
-  const shakeX = shakeK > 0 ? Math.sin(t / 15) * 15 * shakeK : 0;
-  const shakeY = shakeK > 0 ? Math.cos(t / 11) * 10 * shakeK : 0;
+  const trauma = reduced ? 0 : traumaDecay(sinceHit, 380);
+  const { x: shakeX, y: shakeY } = traumaShake(trauma, t, 15);
+  const shakeK = trauma; // 아래 컨테이너 transform 조건에 재사용
+
+  // 성공 플래시 — 통과 순간 화면이 살짝 밝아진다(루브릭 C, 세 번째 동시 신호)
+  const sinceFlash = t - flashAtRef.current;
+  const flash = !reduced && sinceFlash < 180 ? (1 - sinceFlash / 180) * 0.14 : 0;
 
   // 착지 먼지
   const sinceLand = t - landedAtRef.current;
@@ -198,6 +222,18 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
         className="hidden"
         aria-hidden
       />
+
+      {/* 성공 플래시 — 통과 순간 화면이 살짝 밝아진다(C, 세 번째 동시 신호) */}
+      {flash > 0 && (
+        <div
+          data-fx="flash"
+          className="pointer-events-none absolute inset-0 z-20 bg-[hsl(var(--paper))]"
+          style={{ opacity: flash }}
+        />
+      )}
+
+      {/* 터짐 — 파티클 + 확산 링. data-fx를 달아 하네스가 센다(S2) */}
+      <BurstFx bursts={reduced ? [] : bursts} />
 
       {/* ── 진행 표시: 통과한 장애물 12칸 ── */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">

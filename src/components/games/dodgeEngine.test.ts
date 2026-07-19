@@ -14,6 +14,8 @@ import {
   HERO_X,
   JUMP_CLEAR_Y,
   DUCK_MS,
+  HIT_STOP_MS,
+  COMBO_MAX,
   DUCK_GAP,
   HERO_H_PCT,
   ROCK_H_PCT,
@@ -33,6 +35,55 @@ function withObstacleAtHero(kind: "low" | "high"): DodgeState {
   const s = createDodgeState();
   return { ...s, obstacles: [{ id: 99, x: HERO_X, kind, resolved: false }] };
 }
+
+test("피격 시 히트스톱이 켜지고 월드가 잠깐 멎는다 — 충격의 무게(C)", () => {
+  // 부딪히면 hitStopAt이 현재 t로 세팅되고, 다음 프레임 tick의 dt가 0이 된다.
+  const hit = tick(withObstacleAtHero("low"), 16.67);
+  assert.equal(hit.hits, 1);
+  assert.ok(hit.hitStopAt >= 0, "피격인데 히트스톱이 안 켜졌다");
+
+  // 히트스톱 동안엔 장애물이 안 움직인다(월드 정지)
+  const before = hit.obstacles[0]?.x;
+  const during = tick(hit, 16.67);
+  const after = during.obstacles[0]?.x;
+  if (before !== undefined && after !== undefined) {
+    assert.ok(Math.abs(after - before) < 0.01, `히트스톱 중 장애물이 ${(after - before).toFixed(2)} 움직였다`);
+  }
+});
+
+test("히트스톱은 HIT_STOP_MS 뒤 풀린다 — 영영 멎으면 안 된다", () => {
+  const hit = tick(withObstacleAtHero("low"), 16.67);
+  // 정지시간을 넘겨 진행시키면 다시 흐른다
+  let s = hit;
+  for (let e = 0; e < HIT_STOP_MS + 40; e += 16.67) s = tick(s, 16.67);
+  const before = s.obstacles[0]?.x ?? 0;
+  const moved = tick(s, 16.67).obstacles[0]?.x ?? 0;
+  assert.ok(before - moved > 0.1, "히트스톱이 안 풀렸다 — 월드가 계속 멎어 있다");
+});
+
+test("연속 통과가 콤보를 쌓고 피격이 끊는다", () => {
+  // 낮은 장애물을 점프로 두 번 통과
+  let s: DodgeState = { ...createDodgeState(), obstacles: [{ id: 1, x: HERO_X, kind: "low", resolved: false }], y: JUMP_CLEAR_Y + 2 };
+  s = tick(s, 16.67);
+  assert.equal(s.combo, 1);
+  s = { ...s, obstacles: [{ id: 2, x: HERO_X, kind: "low" as const, resolved: false }], y: JUMP_CLEAR_Y + 2 };
+  s = tick(s, 16.67);
+  assert.equal(s.combo, 2, "연속 통과인데 콤보가 안 쌓였다");
+
+  // 이제 부딪히면 0
+  s = { ...s, obstacles: [{ id: 3, x: HERO_X, kind: "low" as const, resolved: false }], y: 0 };
+  s = tick(s, 16.67);
+  assert.equal(s.combo, 0, "피격인데 콤보가 안 끊겼다");
+});
+
+test("콤보는 COMBO_MAX에서 멈춘다", () => {
+  let s: DodgeState = createDodgeState();
+  for (let i = 0; i < COMBO_MAX + 5; i++) {
+    s = { ...s, obstacles: [{ id: 100 + i, x: HERO_X, kind: "low" as const, resolved: false }], y: JUMP_CLEAR_Y + 2 };
+    s = tick(s, 16.67);
+  }
+  assert.equal(s.combo, COMBO_MAX, `콤보가 ${s.combo}까지 올라 상한을 넘었다`);
+});
 
 test("점프는 JUMP_CLEAR_Y를 넘긴다 — 안 그러면 낮은 장애물을 영원히 못 넘는다", () => {
   let s = jump(createDodgeState());

@@ -94,7 +94,18 @@ async function connectCdp(port) {
   const send = (method, params = {}) =>
     new Promise((resolve) => {
       const id = ++nextId;
-      pending.set(id, resolve);
+      // ⚠️ 타임아웃 필수 — CDP 연결이 죽으면 응답이 영영 안 와 하네스가 행이 된다
+      //    (2026-07-20 166s 행). 죽은 호출은 null로 흘려보내 다음 단계로 넘어간다.
+      const timer = setTimeout(() => {
+        if (pending.has(id)) {
+          pending.delete(id);
+          resolve({ result: { result: { value: null } } });
+        }
+      }, 8000);
+      pending.set(id, (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      });
       ws.send(JSON.stringify({ id, method, params }));
     });
 

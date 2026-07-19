@@ -122,10 +122,11 @@ export function sfxLand(): void {
 }
 
 /** 별 획득 — 밝은 3음 상승 아르페지오 */
-export function sfxStar(): void {
-  tone({ from: 880, durMs: 90, type: "triangle", gain: 0.4 });
-  tone({ from: 1174, durMs: 90, type: "triangle", gain: 0.38, delayMs: 70 });
-  tone({ from: 1568, durMs: 150, type: "triangle", gain: 0.36, delayMs: 140 });
+export function sfxStar(pitch = 1): void {
+  // pitch>1이면 콤보가 쌓일수록 높은 소리 — "쌓인다"는 느낌(기본 1 = 기존 동작).
+  tone({ from: 880 * pitch, durMs: 90, type: "triangle", gain: 0.4 });
+  tone({ from: 1174 * pitch, durMs: 90, type: "triangle", gain: 0.38, delayMs: 70 });
+  tone({ from: 1568 * pitch, durMs: 150, type: "triangle", gain: 0.36, delayMs: 140 });
 }
 
 /** 충돌 — 하강 톤. 벌이 아니라 "앗!"에 가깝게 짧고 부드럽게 */
