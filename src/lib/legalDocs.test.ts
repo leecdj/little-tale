@@ -10,11 +10,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "fs";
-import { join, dirname } from "path";
+import { readFileSync, readdirSync } from "fs";
+import { join, dirname, relative } from "path";
 import { fileURLToPath } from "url";
 
-const pagesDir = join(dirname(fileURLToPath(import.meta.url)), "..", "pages");
+const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pagesDir = join(srcDir, "pages");
 const privacy = readFileSync(join(pagesDir, "PrivacyPolicy.tsx"), "utf8");
 const terms = readFileSync(join(pagesDir, "Terms.tsx"), "utf8");
 
@@ -134,4 +135,57 @@ test("/privacy · /terms 라우트가 App에 등록돼 있다", () => {
   const app = readFileSync(join(pagesDir, "..", "App.tsx"), "utf8");
   assert.match(app, /path="\/privacy"/);
   assert.match(app, /path="\/terms"/);
+});
+
+// ── 🔴 L3 가드 — 수집 최소성이 깨지는 순간 CI가 막는다 ─────────────────────
+//
+// 왜 이게 테스트인가: 우리는 만 14세 미만 **법정대리인 동의 흐름을 만들지 않기로** 판단했다
+// (설계 §7-A L3 · §8). 그 판단의 **유일한 근거는 "수집이 아이 이름 하나뿐"이라는 최소성**이다.
+// 사진·음성·나이를 받기 시작하면 그 근거가 무너지고 L3를 반드시 재검토해야 한다.
+//
+// 문제는 이게 "할 일"이 아니라 **조건부 트리거**라는 것이다. 백로그에 적어두면
+// 사진 업로드를 추가하는 사람이 그때 백로그를 읽을 이유가 없다. 그래서
+// **조건이 충족되는 바로 그 순간 실패하는** 가드로 만든다.
+//
+// 동시에 처리방침 제2조("사진·영상·음성을 수집하지 않습니다" · "나이·생년월일을
+// 수집하지 않습니다")도 같은 순간 **거짓이 된다** — 이 가드는 그 문장의 보증이기도 하다.
+
+/** src/ 전체 소스. 법정 문서 본문과 이 테스트는 제외 — 거기엔 '사진'·'생년월일'이 설명으로 등장한다. */
+const scanSources = (): Array<[string, string]> => {
+  const skip = ["pages/PrivacyPolicy.tsx", "pages/Terms.tsx", "lib/legalDocs.test.ts"];
+  return readdirSync(srcDir, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.(ts|tsx)$/.test(f))
+    .map((f) => relative(srcDir, join(srcDir, f)))
+    .filter((rel) => !skip.some((s) => rel.endsWith(s)))
+    .map((rel) => [rel, readFileSync(join(srcDir, rel), "utf8")] as [string, string]);
+};
+
+/** 패턴에 걸린 파일:줄 목록 — 실패 메시지에 위치를 그대로 실어준다. */
+const findHits = (pattern: RegExp): string[] => {
+  const hits: string[] = [];
+  for (const [rel, src] of scanSources()) {
+    src.split("\n").forEach((line, i) => {
+      if (pattern.test(line)) hits.push(`${rel}:${i + 1}  ${line.trim().slice(0, 90)}`);
+    });
+  }
+  return hits;
+};
+
+const L3 = "→ 설계 §7-A L3 재검토 필수(만 14세 미만 법정대리인 동의) + 처리방침 제2조가 거짓이 된다.";
+
+test("🔴 L3: 사진·파일 업로드 수단이 없다", () => {
+  const hits = findHits(/type=["']file["']|accept=["']image|capture=["']/);
+  assert.deepEqual(hits, [], `사진/파일 입력이 생겼다.\n${hits.join("\n")}\n${L3}`);
+});
+
+test("🔴 L3: 음성 수집(마이크·녹음·STT) 수단이 없다", () => {
+  // ⚠️ 재생(new Audio·TTS)은 수집이 아니므로 제외. **캡처 API만** 본다.
+  // BACKLOG의 v2 항목 "질문 음성읽기 STT"가 여기 걸리도록 SpeechRecognition을 포함한다.
+  const hits = findHits(/getUserMedia|MediaRecorder|SpeechRecognition/);
+  assert.deepEqual(hits, [], `음성 수집 수단이 생겼다.\n${hits.join("\n")}\n${L3}`);
+});
+
+test("🔴 L3: 나이·생년월일 입력 수단이 없다", () => {
+  const hits = findHits(/type=["']date["']|birthDate|birthday|생년월일/);
+  assert.deepEqual(hits, [], `나이/생년월일 입력이 생겼다.\n${hits.join("\n")}\n${L3}`);
 });
