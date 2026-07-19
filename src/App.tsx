@@ -19,6 +19,8 @@ import GoodsShop from "./pages/GoodsShop";
 import MyLibrary from "./pages/MyLibrary";
 import Login from "./pages/Login";
 import ResetPassword from "./pages/ResetPassword";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import Terms from "./pages/Terms";
 import DesignPreview from "./pages/DesignPreview";
 import GameDemo from "./pages/GameDemo";
 import NotFound from "./pages/NotFound";
@@ -45,6 +47,8 @@ const App = () => (
               <Route path="/my-library" element={<MyLibrary />} />
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="/cart" element={<Cart />} />
               <Route path="/story-studio/:id?" element={<StoryStudio />} />
               <Route path="/story-studio/preview" element={<PreviewStory />} />

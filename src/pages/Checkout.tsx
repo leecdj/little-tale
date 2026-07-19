@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { DIGITAL_STORY_PRODUCT } from "@/lib/checkoutProduct";
 import { confirmPayment } from "@/lib/storyPersistence";
+import { Footer } from "@/components/Footer";
 
 const FormField = ({
   id, label, required, hint, error, children,
@@ -171,6 +172,12 @@ const Checkout = () => {
           </p>
         </div>
       </div>
+
+      <Footer />
+
+      {/* fixed 결제 바(위 z-40, 약 88px)가 문서 최하단을 덮는다. 이 스페이서가 없으면
+          가려지는 대상이 하필 Footer의 약관·처리방침 링크다 — 이 PR이 노출하려는 바로 그것. */}
+      <div className="h-24" aria-hidden />
     </div>
   );
 };

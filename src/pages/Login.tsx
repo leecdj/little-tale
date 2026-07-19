@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Mail } from "lucide-react";
 import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
+import { Footer } from "@/components/Footer";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -127,6 +128,8 @@ const Login = () => {
           </Button>
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 };

@@ -1,0 +1,92 @@
+/**
+ * 법정 페이지(약관·처리방침) 공통 껍데기 — 뒤로가기 · 제목 · 시행일 · Footer.
+ *
+ * 본문은 정적 마크업이다. CMS·MDX 도입 안 함(YAGNI — 문서 2개, 개정 빈도 연 단위).
+ * 스타일은 docs/DESIGN.md 토큰만 사용한다(하드코딩 hex/폰트 금지).
+ */
+import { type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Footer } from "@/components/Footer";
+import { LEGAL_EFFECTIVE_DATE } from "@/lib/legalVersion";
+
+interface LegalLayoutProps {
+  title: string;
+  children: ReactNode;
+}
+
+export const LegalLayout = ({ title, children }: LegalLayoutProps) => {
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-screen bg-background font-sans antialiased">
+      <div className="mx-auto max-w-3xl px-5 py-8 sm:py-12">
+        <button
+          onClick={() => navigate(-1)}
+          className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          돌아가기
+        </button>
+
+        <h1 className="text-2xl font-bold tracking-tight text-foreground break-keep sm:text-3xl">
+          {title}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">시행일: {LEGAL_EFFECTIVE_DATE}</p>
+
+        <div className="mt-8 space-y-8 text-[15px] leading-[1.8] text-foreground/90 break-keep">
+          {children}
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+};
+
+/** 조문 한 개 — 제목 + 본문. */
+export const LegalSection = ({ heading, children }: { heading: string; children: ReactNode }) => (
+  <section className="space-y-3">
+    <h2 className="text-lg font-semibold text-foreground break-keep">{heading}</h2>
+    {children}
+  </section>
+);
+
+/** 불릿 목록 — 조문 안에서 항목을 나열할 때. */
+export const LegalList = ({ items }: { items: ReactNode[] }) => (
+  <ul className="ml-1 space-y-1.5">
+    {items.map((item, i) => (
+      <li key={i} className="flex gap-2">
+        <span aria-hidden className="mt-[0.6em] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
+        <span>{item}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+/** 표 — 수집 항목·국외이전처럼 열이 있는 사실을 담을 때. */
+export const LegalTable = ({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) => (
+  <div className="overflow-x-auto rounded-xl border border-border/60">
+    <table className="w-full border-collapse text-left text-sm">
+      <thead>
+        <tr className="bg-muted/60">
+          {headers.map((h) => (
+            <th key={h} className="whitespace-nowrap px-3 py-2.5 font-semibold text-foreground">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, i) => (
+          <tr key={i} className="border-t border-border/60 align-top">
+            {row.map((cell, j) => (
+              <td key={j} className="px-3 py-2.5 text-foreground/85">
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);

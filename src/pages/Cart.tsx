@@ -4,6 +4,7 @@ import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { toast } from "sonner";
+import { Footer } from "@/components/Footer";
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -21,13 +22,18 @@ const Cart = () => {
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-lilac/10 via-background to-mint/10 flex items-center justify-center p-4">
-        <Card className="p-12 text-center max-w-md">
-          <ShoppingBag className="w-20 h-20 mx-auto mb-4 text-muted-foreground/50" />
-          <h2 className="text-2xl font-bold mb-2">장바구니가 비어있어요</h2>
-          <p className="text-muted-foreground mb-6">마음에 드는 상품을 담아보세요</p>
-          <Button onClick={() => navigate("/")} size="lg">쇼핑 계속하기</Button>
-        </Card>
+      // Footer를 문서 흐름에 두기 위해 세로 스택 — 빈 상태 카드는 flex-1 안에서 중앙 정렬한다.
+      <div className="min-h-screen bg-gradient-to-br from-lilac/10 via-background to-mint/10 flex flex-col">
+        <div className="flex flex-1 items-center justify-center p-4">
+          <Card className="p-12 text-center max-w-md">
+            <ShoppingBag className="w-20 h-20 mx-auto mb-4 text-muted-foreground/50" />
+            <h2 className="text-2xl font-bold mb-2">장바구니가 비어있어요</h2>
+            <p className="text-muted-foreground mb-6">마음에 드는 상품을 담아보세요</p>
+            <Button onClick={() => navigate("/")} size="lg">쇼핑 계속하기</Button>
+          </Card>
+        </div>
+
+        <Footer />
       </div>
     );
   }
@@ -169,6 +175,8 @@ const Cart = () => {
           </CardContent>
         </Card>
       </div>
+
+      <Footer />
     </div>
   );
 };
