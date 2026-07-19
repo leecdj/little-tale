@@ -61,7 +61,7 @@ import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
 import { PopGame } from "@/components/games/PopGame";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
-import { gameSlotFor, isStoryGameEnabled, type GameSlot } from "@/lib/gameSlots";
+import { gameSlotFor, type GameSlot } from "@/lib/gameSlots";
 import { completedSceneIndex, currentSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -2468,7 +2468,8 @@ const StoryStudio = () => {
                           //    ⚠️ handleSendMessage·setReaction을 **부르지 않는다** — 게임 중
                           //    앱 상태를 정지시켜 TTS 중첩·조각 선행·autosave 오염을 원천 차단한다.
                           //    (타이밍 계약 v3 §1)
-                          if (isSproutLevel && isCompanionChatEnabled() && isStoryGameEnabled()) {
+                          //    게이트는 GAME_SLOTS 테이블 하나뿐이다 — 비우면 게임이 안 뜬다.
+                          if (isSproutLevel && isCompanionChatEnabled()) {
                             const slot = gameSlotFor(storyTheme, variationSeed, currentQuestion);
                             // pendingGameAnswerRef 가드 = 이중 탭 방어(D9). 게임 턴엔 isLoading 인터록이 없다.
                             if (slot && pendingGameAnswerRef.current === null) {
