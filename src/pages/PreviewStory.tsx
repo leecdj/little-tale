@@ -31,7 +31,6 @@ import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import {
-  isPreviewAsyncFlowEnabled,
   foregroundRange,
   backgroundRange,
   isTextLocked,
@@ -725,14 +724,14 @@ const PreviewStory = () => {
     
     // [진단 2026-07-14] 1,2페이지 이미지 자동생성 미작동 리포트 — 어느 분기가 타는지부터 확인
     console.info("[preview-img-diag] mount branch check", {
-      asyncFlowFlag: isPreviewAsyncFlowEnabled(),
       hasStoredStorybook: !!storedStorybook,
       hasStoryGenRequestBase: !!sessionStorage.getItem("storyGenRequestBase"),
       dbStoryId: sessionStorage.getItem("dbStoryId"),
     });
-    // 미리보기 async split(flag ON): StoryStudio가 미리 생성한 책(generatedStorybook)이 없고
-    // 생성 바디(storyGenRequestBase)만 넘긴 경우 → 여기서 첫N장 포그라운드 + 나머지 백그라운드 생성.
-    if (isPreviewAsyncFlowEnabled() && !storedStorybook && sessionStorage.getItem("storyGenRequestBase")) {
+    // 신규 생성: StoryStudio가 미리 생성한 책(generatedStorybook)이 없고 생성 바디
+    // (storyGenRequestBase)만 넘긴 경우 → 여기서 첫N장 포그라운드 + 나머지 백그라운드 생성.
+    // (storedStorybook이 있는 경우 = 완성 후 재열람 → 아래 블록에서 로드만.)
+    if (!storedStorybook && sessionStorage.getItem("storyGenRequestBase")) {
       if (!textGenStartedRef.current) {
         textGenStartedRef.current = true;
         void generateTextPagesAsync();
@@ -1413,7 +1412,7 @@ const PreviewStory = () => {
 
     // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
     // (과거 버그: 결제 후 generateAllImages만 → 미완 유저는 결제해도 3장~ 텍스트가 영영 안 옴. 이미지뿐 아니라 텍스트도 복구.)
-    if (isPreviewAsyncFlowEnabled() && storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
+    if (storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
       // 저렴한 재시도 1회 — 단발 실패(이 버그의 원인인 150s 타임아웃)에도 유료 유저가 2장에 갇히지 않도록.
       // 재시도까지 실패하면 침묵하지 않고 error 상태로 → 재시도 배너(유료도 표시)로 복구 경로 보장.
       try {
@@ -1429,19 +1428,17 @@ const PreviewStory = () => {
         }
       }
     }
-    // ③ one-way door: 미리보기 async flow에선 완성표시(status=completed)를 결제 후로 미룬다.
-    // → 미결제 2장 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
-    if (isPreviewAsyncFlowEnabled()) {
-      const dbStoryId = sessionStorage.getItem("dbStoryId");
-      if (dbStoryId) {
-        const pagesForDb = storyPagesRef.current.map((p) => ({
-          pageNumber: p.number,
-          content: p.content,
-          imagePrompt: p.imagePrompt ?? null,
-          imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
-        }));
-        await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
-      }
+    // ③ one-way door: 완성표시(status=completed)는 결제 후로 미룬다.
+    // → 미결제 무료 미리보기 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
+    const dbStoryId = sessionStorage.getItem("dbStoryId");
+    if (dbStoryId) {
+      const pagesForDb = storyPagesRef.current.map((p) => ({
+        pageNumber: p.number,
+        content: p.content,
+        imagePrompt: p.imagePrompt ?? null,
+        imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
+      }));
+      await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
     }
     setHasPaidDigital(true);
     setIsPaying(false);

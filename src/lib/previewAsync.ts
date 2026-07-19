@@ -1,24 +1,18 @@
 /**
- * previewAsync.ts — 미리보기 async 2+18 split 순수 헬퍼 + 기능 flag.
+ * previewAsync.ts — 미리보기 async split(무료 N장 + 나머지) 순수 헬퍼.
  *
  * 흐름(spec 2026-07-03-preview-async-2page-flow):
  *   제목 선택 → PreviewStory에서 첫 N장(무료 미리보기) 포그라운드 생성 → 나머지 텍스트 백그라운드 생성
  *   → 결제 시 텍스트 즉시 해제 + 이미지 생성.
  *
- * ⚠️ flag(VITE_PREVIEW_ASYNC_FLOW)가 생성위치·트리거·pageRange·텍스트잠금 전부를 감싼다.
- *    OFF=현 플로우(StoryStudio가 20장 일괄 생성 후 navigate)로 복귀. spec §7.
+ * 이 흐름은 유일 경로다 — 구 flag(VITE_PREVIEW_ASYNC_FLOW)와 OFF 분기는 제거됐다.
+ * 런칭 전이라 롤백 대상 유저가 없어 flag의 목적이 없었고, OFF 분기가 죽은 채로
+ * 알려진 버그를 품고 있어 QA 신뢰도만 떨어뜨렸다.
  */
 
 export interface PageRange {
   start: number;
   end: number;
-}
-
-/** 기능 flag. env VITE_PREVIEW_ASYNC_FLOW='on'에서만 새 플로우. 미설정/기타=OFF(현 플로우). */
-export function isPreviewAsyncFlowEnabled(): boolean {
-  // node --test 등 Vite 밖 환경에선 import.meta.env가 없다 → 안전하게 false.
-  const env = (import.meta as { env?: Record<string, string | undefined> }).env;
-  return env?.VITE_PREVIEW_ASYNC_FLOW === "on";
 }
 
 /** 포그라운드(무료 미리보기) 범위 = 1..freePreviewPages. */
