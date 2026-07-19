@@ -20,7 +20,13 @@ import { postAnswerPresentation } from "./sceneProgress.ts";
 export type GameId = "pop";
 
 export type GameSlot = {
-  /** 이 질문에 답한 직후 게임이 뜬다. Q2·Q6·Q8만 유효(§가드) */
+  /**
+   * 이 질문에 답한 직후 게임이 뜬다.
+   * 금지 구간은 Q4(티저)·Q10(인터스티셜) 둘뿐 — `isSlotAllowedAt` 참조.
+   * ⚠️ 초안 주석의 "Q2·Q6·Q8만 유효"는 **미검증 가정이었다**(2026-07-19 정정).
+   *    실제 위기 비트는 **Q5·Q7**이고 코드는 이미 둘 다 허용한다.
+   *    근거: `companionBeats.ts:9-20`, spec `2026-07-19-game-story-mapping.md` §1
+   */
   afterQuestion: number;
   game: GameId;
   /** 2층 — 진입 서사 이유. 아이가 "왜 지금 이걸 하는지" 알게 한다 */
