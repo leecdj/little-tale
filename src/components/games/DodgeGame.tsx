@@ -31,9 +31,13 @@ import {
   HERO_H_PCT,
   ROCK_H_PCT,
   DUCK_SCALE_Y,
+  COMBO_MAX,
+  JUMP_V0,
   type DodgeState,
 } from "./dodgeEngine";
-import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxClear } from "./gameAudio";
+import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
+import { BurstFx, type Burst } from "./BurstFx";
+import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -69,6 +73,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const wasAirborneRef = useRef(false);
   const hitAtRef = useRef(-9999);
   const landedAtRef = useRef(-9999);
+  const flashAtRef = useRef(-9999);
+  const burstIdRef = useRef(0);
+
+  const [bursts, setBursts] = useState<Burst[]>([]);
 
   const [snapshot, setSnapshot] = useState<DodgeState>(stateRef.current);
   const [hero, setHero] = useState<LoadedSprite | null>(null);
@@ -93,12 +101,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
     };
   }, [characterSrc]);
 
-  // 입력 — 엔진이 공중/지상 판정을 하므로 여기선 소리만 얹는다
+  // 입력 — 엔진이 공중/지상·버퍼를 판정한다. 공중에서도 호출해야 버퍼가 기록된다.
+  // 소리는 실제 이륙 순간에만 rAF 루프가 낸다(버퍼 발동 이륙도 포함하기 위해).
   const doJump = useCallback(() => {
-    const s = stateRef.current;
-    if (isAirborne(s)) return;
-    stateRef.current = jump(s);
-    sfxJump();
+    stateRef.current = jump(stateRef.current);
   }, []);
 
   const doDuck = useCallback(() => {
@@ -118,12 +124,29 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
       const next = tick(prev, dt);
       stateRef.current = next;
 
+      // 이륙 — 직접 점프든 버퍼 발동이든 지면→공중 전환에서 소리를 낸다
+      if (!wasAirborneRef.current && isAirborne(next)) {
+        sfxJump();
+      }
       // 착지 — 정지 이미지라도 먼지와 소리가 있으면 "닿았다"고 느껴진다
       if (wasAirborneRef.current && !isAirborne(next)) {
         landedAtRef.current = next.t;
         sfxLand();
       }
       wasAirborneRef.current = isAirborne(next);
+
+      // 성공 — 장애물을 통과한 순간 무언가 터진다(루브릭 C). 콤보가 높을수록 화려하다.
+      if (next.cleared > prev.cleared) {
+        flashAtRef.current = next.t;
+        const id = ++burstIdRef.current;
+        // 방금 주인공을 지난 장애물 자리에서 터진다
+        setBursts((prevB) => [
+          ...prevB.slice(-4),
+          { id, xPct: HERO_X, yPct: FLOOR_H + HERO_H_PCT * 0.5, combo: next.combo },
+        ]);
+        // 콤보에 따라 피치가 오른다 — "쌓인다"는 느낌
+        sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
+      }
 
       if (next.hits > prev.hits) {
         hitAtRef.current = next.t;
@@ -154,11 +177,15 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const { t, y, cleared, obstacles, scroll } = snapshot;
   const ducking = isDucking(snapshot);
 
-  // 피격 흔들림 — trauma² (선형이면 작은 충격도 크게 흔들려 산만하다)
+  // 피격 흔들림 — 공용 trauma 모델(juiceMath). 제곱 감쇠는 함수 안에서 처리된다.
   const sinceHit = t - hitAtRef.current;
-  const shakeK = !reduced && sinceHit < 380 ? (1 - sinceHit / 380) ** 2 : 0;
-  const shakeX = shakeK > 0 ? Math.sin(t / 15) * 15 * shakeK : 0;
-  const shakeY = shakeK > 0 ? Math.cos(t / 11) * 10 * shakeK : 0;
+  const trauma = reduced ? 0 : traumaDecay(sinceHit, 380);
+  const { x: shakeX, y: shakeY } = traumaShake(trauma, t, 15);
+  const shakeK = trauma; // 아래 컨테이너 transform 조건에 재사용
+
+  // 성공 플래시 — 통과 순간 화면이 살짝 밝아진다(루브릭 C, 세 번째 동시 신호)
+  const sinceFlash = t - flashAtRef.current;
+  const flash = !reduced && sinceFlash < 180 ? (1 - sinceFlash / 180) * 0.14 : 0;
 
   // 착지 먼지
   const sinceLand = t - landedAtRef.current;
@@ -169,6 +196,27 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
 
   // 점프 중 살짝 앞으로 기울기 — 정지 이미지에 "움직인다"는 인상을 준다
   const tilt = reduced ? 0 : Math.max(-14, Math.min(14, -snapshot.vy * 0.12));
+
+  // ── B 생명감 (juiceMath) ──
+  const airborne = isAirborne(snapshot);
+  const grounded = !airborne && !ducking;
+  // idle bob — 가만히 서 있어도 숨 쉰다. translateY로 넣어야 하네스 M1이 감지한다.
+  const bobPx = grounded && !reduced ? idleBob(t, 3, 1000) : 0;
+  // 스쿼시·스트레치 — 공중=속도 기반, 착지 직후=충격, 숙이기=고정, 그 외=1
+  let sx = 1;
+  let sy = 1;
+  if (ducking) {
+    sx = 1.15;
+    sy = DUCK_SCALE_Y;
+  } else if (airborne && !reduced) {
+    const q = squashStretch(snapshot.vy, JUMP_V0, 0.14);
+    sx = q.scaleX;
+    sy = q.scaleY;
+  } else if (sinceLand < 180 && !reduced) {
+    const q = landSquash(sinceLand, 180, 0.16);
+    sx = q.scaleX;
+    sy = q.scaleY;
+  }
 
   return (
     /* ⚠️ 월드 폭을 제한한다. 데스크탑(1440px)에서 폭이 높이의 1.6배가 되면
@@ -184,6 +232,33 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
              버튼이 바닥 밴드와 낮은 장애물(바위)을 통째로 가려 아이가 뭘 피하는지 못 봤다
              (브라우저 검증 2026-07-19). 월드와 조작은 형제 레이어여야 한다. */}
       <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-[hsl(var(--sky))] via-[hsl(var(--accent)/0.5)] to-[hsl(var(--peach)/0.4)]">
+      {/* ── 계측 프로브 ──
+          화면에 아무것도 그리지 않는다. `scripts/game_feel_capture.mjs`가
+          "성공한 순간"·"부딪힌 순간"을 알아내는 유일한 통로다.
+          ⚠️ 이게 없으면 하네스는 rAF 루프 안의 사건을 밖에서 볼 수 없다.
+             DOM 계측이 게임 play 단계의 표준 검증 수단이다
+             (`2026-07-19-game-verification-standard.md` §1ⓔ). */}
+      <span
+        data-game-probe="dodge"
+        data-cleared={cleared}
+        data-hits={snapshot.hits}
+        data-t={Math.round(t)}
+        className="hidden"
+        aria-hidden
+      />
+
+      {/* 성공 플래시 — 통과 순간 화면이 살짝 밝아진다(C, 세 번째 동시 신호) */}
+      {flash > 0 && (
+        <div
+          data-fx="flash"
+          className="pointer-events-none absolute inset-0 z-20 bg-[hsl(var(--paper))]"
+          style={{ opacity: flash }}
+        />
+      )}
+
+      {/* 터짐 — 파티클 + 확산 링. data-fx를 달아 하네스가 센다(S2) */}
+      <BurstFx bursts={reduced ? [] : bursts} />
+
       {/* ── 진행 표시: 통과한 장애물 12칸 ── */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
         {Array.from({ length: DODGE_TARGET }, (_, i) => (
@@ -318,9 +393,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
           bottom: `${FLOOR_H + y}%`,
           // ⚠️ 높이 기준. 폭 기준이면 데스크탑에서 아치의 3.85배가 된다
           height: `${HERO_H_PCT}%`,
-          transform: `translateX(-50%) rotate(${tilt}deg) scaleY(${ducking ? DUCK_SCALE_Y : 1}) scaleX(${ducking ? 1.15 : 1})`,
+          // idle·스쿼시·숙이기·기울기를 한 transform으로. ⚠️ transition을 두지 않는다 —
+          // idle 연속 운동이 transition에 걸리면 뭉개지고, 없애면 조작도 더 즉각적이다(A축 이득).
+          transform: `translateX(-50%) translateY(${-bobPx}px) rotate(${tilt}deg) scaleX(${sx}) scaleY(${sy})`,
           transformOrigin: "bottom center",
-          transition: reduced ? undefined : "transform 90ms ease-out",
           // 피격 — 탈색(brightness)은 캐릭터를 유령처럼 만든다. 붉게 번쩍이고 살짝 투명해진다
           filter: sinceHit < 220 ? "sepia(0.7) saturate(3) hue-rotate(-25deg)" : undefined,
           opacity: sinceHit < 220 && Math.floor(sinceHit / 55) % 2 === 0 ? 0.55 : 1,

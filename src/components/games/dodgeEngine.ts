@@ -19,6 +19,8 @@
  * 터뜨리기에서 반증됐던 "카드 = 조작" 모델이 여기서는 성립한다.
  */
 
+import { hitStopRemaining } from "./juiceMath.ts";
+
 /** 통과해야 할 장애물 수. 터뜨리기(POP_TARGET)와 맞춰 진행 표시를 공유한다 */
 export const DODGE_TARGET = 12;
 
@@ -73,6 +75,26 @@ export const DUCK_MS = 620;
 export const HIT_COOLDOWN_MS = 700;
 
 /**
+ * 입력 버퍼(ms) — 착지 직전에 누른 점프를 기억했다가 착지 순간 발동한다.
+ * "눌렀는데 씹혔다"를 없앤다(루브릭 A). 100ms = Celeste·Mario 관행.
+ * ⚠️ 코요테 타임은 넣지 않는다 — 이 게임엔 발판 이탈이 없어(늘 지면 또는 점프) 의미가 없다.
+ */
+export const JUMP_BUFFER_MS = 100;
+
+/**
+ * 히트스톱(ms) — 부딪힌 순간 월드를 멈춰 충격의 무게를 만든다(루브릭 C).
+ * 60ms = 문헌 33~100ms의 중간. 렌더는 계속되므로 흔들림·플래시는 보인다.
+ */
+export const HIT_STOP_MS = 70;
+
+/**
+ * 콤보 상한 — 연속 통과 수. 소리 피치·이펙트 강도를 여기까지 키운다.
+ * ⚠️ Pop은 시간 윈도우로 콤보를 재지만 피하기는 장애물 간격이 정해져 있어 무의미하다.
+ *    그래서 "연속 통과"로 정의한다(계획서 가정 12). 한 번 부딪히면 0으로 끊긴다.
+ */
+export const COMBO_MAX = 8;
+
+/**
  * 부딪혀도 **진행이 줄지 않는다**. 4~8세에게 되돌아가기는 좌절이다.
  * 대신 그 장애물을 못 넘은 것으로 치고(통과 카운트 없음) 다시 온다.
  * ⚠️ 터뜨리기의 폭탄(-3)과 다른 정책인 이유: 거기선 "누르면 안 되는 것을 눌렀다"라
@@ -105,6 +127,12 @@ export type DodgeState = {
   duckUntil: number;
   /** 무적 종료 시각(ms) */
   invulnUntil: number;
+  /** 히트스톱 시작 시각(ms). t - hitStopAt < HIT_STOP_MS면 월드가 멎는다 */
+  hitStopAt: number;
+  /** 연속 통과 수. 피격 시 0으로 끊긴다 */
+  combo: number;
+  /** 공중에서 누른 점프의 시각(ms). 착지 시 t - 이 값 <= JUMP_BUFFER_MS면 발동 */
+  jumpBufferedAt: number;
   nextSpawnX: number;
   nextId: number;
   /** 배경 스크롤 누적(%) — 렌더가 parallax에 쓴다 */
@@ -121,6 +149,9 @@ export function createDodgeState(): DodgeState {
     vy: 0,
     duckUntil: -1,
     invulnUntil: -1,
+    hitStopAt: -9999,
+    combo: 0,
+    jumpBufferedAt: -9999,
     nextSpawnX: 105,
     nextId: 1,
     scroll: 0,
@@ -155,8 +186,9 @@ export function isAirborne(s: DodgeState): boolean {
  * 숙이는 중에도 점프로 취소 가능 — 잘못 눌렀을 때 만회할 길을 준다.
  */
 export function jump(s: DodgeState): DodgeState {
-  if (isAirborne(s)) return s;
-  return { ...s, y: 0.02, vy: JUMP_V0, duckUntil: -1 };
+  // 공중이면 입력을 버리지 않고 **기록**한다 — 착지 순간 tick이 꺼내 발동한다.
+  if (isAirborne(s)) return { ...s, jumpBufferedAt: s.t };
+  return { ...s, y: 0.02, vy: JUMP_V0, duckUntil: -1, jumpBufferedAt: -9999 };
 }
 
 /** 숙이기. 공중에서는 안 먹는다 */
@@ -175,14 +207,21 @@ export function avoids(s: DodgeState, kind: ObstacleKind): boolean {
  * @param dtMs 프레임 간격(ms). 탭 전환 등으로 튀는 값은 호출부가 clamp한다.
  */
 export function tick(s: DodgeState, dtMs: number): DodgeState {
-  const dt = dtMs / 1000;
-  const { speed, gap } = difficultyAt(s.cleared);
   const t = s.t + dtMs;
+
+  // 히트스톱 — 시간은 흐르되(감쇠·연출 타이머용) 월드 이동은 0으로 얼린다.
+  // 렌더는 계속 도므로 흔들림·플래시는 보인다(juiceMath 주석과 같은 원칙).
+  const frozen = hitStopRemaining(t - s.hitStopAt, HIT_STOP_MS) > 0;
+  const dt = frozen ? 0 : dtMs / 1000;
+
+  const { speed, gap } = difficultyAt(s.cleared);
 
   // --- 주인공 수직 운동(비대칭 중력 + 정점 체공) ---
   let y = s.y;
   let vy = s.vy;
-  if (y > 0 || vy > 0) {
+  let jumpBufferedAt = s.jumpBufferedAt;
+  const wasMoving = s.y > 0 || s.vy > 0;
+  if (wasMoving) {
     const g = vy > 0 ? GRAV_UP : GRAV_DOWN;
     const apex = Math.abs(vy) < APEX_V ? 0.5 : 1; // 정점 근처만 반중력
     vy -= g * apex * dt;
@@ -190,13 +229,21 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     if (y <= 0) {
       y = 0;
       vy = 0;
+      // 착지 프레임 — 버퍼에 점프가 남아 있으면 곧바로 다시 뛴다(루브릭 A 입력 버퍼)
+      if (t - jumpBufferedAt <= JUMP_BUFFER_MS) {
+        y = 0.02;
+        vy = JUMP_V0;
+        jumpBufferedAt = -9999;
+      }
     }
   }
 
   // --- 장애물 이동 + 통과/충돌 판정 ---
   let cleared = s.cleared;
   let hits = s.hits;
+  let combo = s.combo;
   let invulnUntil = s.invulnUntil;
+  let hitStopAt = s.hitStopAt;
   const next: Obstacle[] = [];
   const mid = { t, y, duckUntil: s.duckUntil } as DodgeState;
 
@@ -208,10 +255,13 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
       if (avoids(mid, o.kind)) {
         resolved = true;
         cleared += 1;
+        combo = Math.min(COMBO_MAX, combo + 1);
       } else if (t >= invulnUntil) {
         resolved = true;
         hits += 1;
+        combo = 0; // 피격은 콤보를 끊는다
         invulnUntil = t + HIT_COOLDOWN_MS;
+        hitStopAt = t; // 월드를 멈춘다
       }
     }
     if (x > -20) next.push({ ...o, x, resolved });
@@ -237,7 +287,10 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     obstacles: next,
     cleared,
     hits,
+    combo,
+    jumpBufferedAt,
     invulnUntil,
+    hitStopAt,
     nextSpawnX,
     nextId,
     scroll: s.scroll + speed * dt,
