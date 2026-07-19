@@ -75,6 +75,13 @@ export const DUCK_MS = 620;
 export const HIT_COOLDOWN_MS = 700;
 
 /**
+ * 입력 버퍼(ms) — 착지 직전에 누른 점프를 기억했다가 착지 순간 발동한다.
+ * "눌렀는데 씹혔다"를 없앤다(루브릭 A). 100ms = Celeste·Mario 관행.
+ * ⚠️ 코요테 타임은 넣지 않는다 — 이 게임엔 발판 이탈이 없어(늘 지면 또는 점프) 의미가 없다.
+ */
+export const JUMP_BUFFER_MS = 100;
+
+/**
  * 히트스톱(ms) — 부딪힌 순간 월드를 멈춰 충격의 무게를 만든다(루브릭 C).
  * 60ms = 문헌 33~100ms의 중간. 렌더는 계속되므로 흔들림·플래시는 보인다.
  */
@@ -124,6 +131,8 @@ export type DodgeState = {
   hitStopAt: number;
   /** 연속 통과 수. 피격 시 0으로 끊긴다 */
   combo: number;
+  /** 공중에서 누른 점프의 시각(ms). 착지 시 t - 이 값 <= JUMP_BUFFER_MS면 발동 */
+  jumpBufferedAt: number;
   nextSpawnX: number;
   nextId: number;
   /** 배경 스크롤 누적(%) — 렌더가 parallax에 쓴다 */
@@ -142,6 +151,7 @@ export function createDodgeState(): DodgeState {
     invulnUntil: -1,
     hitStopAt: -9999,
     combo: 0,
+    jumpBufferedAt: -9999,
     nextSpawnX: 105,
     nextId: 1,
     scroll: 0,
@@ -176,8 +186,9 @@ export function isAirborne(s: DodgeState): boolean {
  * 숙이는 중에도 점프로 취소 가능 — 잘못 눌렀을 때 만회할 길을 준다.
  */
 export function jump(s: DodgeState): DodgeState {
-  if (isAirborne(s)) return s;
-  return { ...s, y: 0.02, vy: JUMP_V0, duckUntil: -1 };
+  // 공중이면 입력을 버리지 않고 **기록**한다 — 착지 순간 tick이 꺼내 발동한다.
+  if (isAirborne(s)) return { ...s, jumpBufferedAt: s.t };
+  return { ...s, y: 0.02, vy: JUMP_V0, duckUntil: -1, jumpBufferedAt: -9999 };
 }
 
 /** 숙이기. 공중에서는 안 먹는다 */
@@ -208,7 +219,9 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   // --- 주인공 수직 운동(비대칭 중력 + 정점 체공) ---
   let y = s.y;
   let vy = s.vy;
-  if (y > 0 || vy > 0) {
+  let jumpBufferedAt = s.jumpBufferedAt;
+  const wasMoving = s.y > 0 || s.vy > 0;
+  if (wasMoving) {
     const g = vy > 0 ? GRAV_UP : GRAV_DOWN;
     const apex = Math.abs(vy) < APEX_V ? 0.5 : 1; // 정점 근처만 반중력
     vy -= g * apex * dt;
@@ -216,6 +229,12 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     if (y <= 0) {
       y = 0;
       vy = 0;
+      // 착지 프레임 — 버퍼에 점프가 남아 있으면 곧바로 다시 뛴다(루브릭 A 입력 버퍼)
+      if (t - jumpBufferedAt <= JUMP_BUFFER_MS) {
+        y = 0.02;
+        vy = JUMP_V0;
+        jumpBufferedAt = -9999;
+      }
     }
   }
 
@@ -269,6 +288,7 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     cleared,
     hits,
     combo,
+    jumpBufferedAt,
     invulnUntil,
     hitStopAt,
     nextSpawnX,

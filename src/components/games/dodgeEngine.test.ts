@@ -16,6 +16,8 @@ import {
   DUCK_MS,
   HIT_STOP_MS,
   COMBO_MAX,
+  JUMP_BUFFER_MS,
+  JUMP_V0,
   DUCK_GAP,
   HERO_H_PCT,
   ROCK_H_PCT,
@@ -124,6 +126,54 @@ test("하강이 상승보다 빠르다 — 비대칭 중력(체감 무게)", () 
     down += 16.67;
   }
   assert.ok(down < up, `상승 ${Math.round(up)}ms · 하강 ${Math.round(down)}ms — 하강이 더 빨라야 한다`);
+});
+
+test("공중 점프는 2단 점프가 아니라 버퍼에 기록된다 — 착지 순간 발동(입력 버퍼, 루브릭 A)", () => {
+  const air = run(jump(createDodgeState()), 200);
+  assert.ok(isAirborne(air));
+  // 공중 점프는 지금 당장 vy를 안 바꾼다(2단 점프 금지)…
+  const buffered = jump(air);
+  assert.equal(buffered.vy, air.vy, "2단 점프가 됐다");
+  // …대신 버퍼에 기록된다
+  assert.ok(buffered.jumpBufferedAt >= 0, "공중 점프가 버퍼에 안 남았다");
+  // 공중에서 숙이기는 여전히 안 먹는다
+  assert.equal(duck(air).duckUntil, air.duckUntil, "공중에서 숙여졌다");
+});
+
+test("착지 직전(<=100ms)에 누른 점프는 착지 순간 발동한다 — 씹히지 않는다", () => {
+  // 점프 → 거의 착지할 때까지 진행
+  let s = jump(createDodgeState());
+  while (s.y > 3 || s.vy > 0) s = tick(s, 16.67); // 하강 중 낮은 높이까지
+  // 착지 직전에 점프를 누른다(공중이라 버퍼에 기록)
+  s = jump(s);
+  assert.ok(s.jumpBufferedAt >= 0);
+  // 착지시킨다
+  let launched = false;
+  for (let i = 0; i < 30; i++) {
+    const before = s.y;
+    s = tick(s, 16.67);
+    // 땅에 닿았다가 다시 떠오르면 버퍼가 발동한 것
+    if (before <= 0.05 && s.y > 0.05 && s.vy > 0) { launched = true; break; }
+    if (s.y > 5) { launched = true; break; } // 이미 다시 떠올랐다
+  }
+  assert.ok(launched, "착지 직전 점프가 씹혔다 — 버퍼가 발동 안 함");
+});
+
+test("착지보다 한참 전(버퍼 만료)에 누른 점프는 발동하지 않는다 — 무한 바운스 방지", () => {
+  // 점프 정점 부근(착지까지 아직 멀다)에서 점프를 누른다
+  let s = jump(createDodgeState());
+  while (s.vy > 0) s = tick(s, 16.67); // 정점까지 상승 완료
+  s = jump(s); // 여기서 버퍼 기록 — 착지까지 아직 오래 남았다
+  const bufAt = s.jumpBufferedAt;
+  // 착지시킨다(JUMP_BUFFER_MS보다 훨씬 오래 걸린다)
+  let s2 = s;
+  while (s2.y > 0.05) s2 = tick(s2, 16.67);
+  const landAt = s2.t;
+  // 버퍼가 만료됐다면 착지 후 다시 안 뜬다
+  const after = tick(s2, 16.67);
+  if (landAt - bufAt > JUMP_BUFFER_MS) {
+    assert.ok(after.y < 0.05, "만료된 버퍼가 발동해 무한 바운스가 된다");
+  }
 });
 
 test("공중에서는 점프도 숙이기도 안 먹는다 — 규칙이 하나여야 한다(2단 점프 없음)", () => {

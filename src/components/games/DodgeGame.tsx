@@ -101,12 +101,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
     };
   }, [characterSrc]);
 
-  // 입력 — 엔진이 공중/지상 판정을 하므로 여기선 소리만 얹는다
+  // 입력 — 엔진이 공중/지상·버퍼를 판정한다. 공중에서도 호출해야 버퍼가 기록된다.
+  // 소리는 실제 이륙 순간에만 rAF 루프가 낸다(버퍼 발동 이륙도 포함하기 위해).
   const doJump = useCallback(() => {
-    const s = stateRef.current;
-    if (isAirborne(s)) return;
-    stateRef.current = jump(s);
-    sfxJump();
+    stateRef.current = jump(stateRef.current);
   }, []);
 
   const doDuck = useCallback(() => {
@@ -126,6 +124,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
       const next = tick(prev, dt);
       stateRef.current = next;
 
+      // 이륙 — 직접 점프든 버퍼 발동이든 지면→공중 전환에서 소리를 낸다
+      if (!wasAirborneRef.current && isAirborne(next)) {
+        sfxJump();
+      }
       // 착지 — 정지 이미지라도 먼지와 소리가 있으면 "닿았다"고 느껴진다
       if (wasAirborneRef.current && !isAirborne(next)) {
         landedAtRef.current = next.t;
