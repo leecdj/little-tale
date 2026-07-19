@@ -33,7 +33,7 @@ import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -58,6 +58,10 @@ import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
 import { MascotReaction, FLY_DURATION_MS } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
+import { GameStage } from "@/components/games/GameStage";
+import { PopGame } from "@/components/games/PopGame";
+import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
+import { gameSlotFor, isStoryGameEnabled, type GameSlot } from "@/lib/gameSlots";
 import { completedSceneIndex, currentSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -499,6 +503,21 @@ const StoryStudio = () => {
 
   // [게임화 1단계] 장면 경계 인터스티셜 (스펙 §3.4)
   const [interstitialScene, setInterstitialScene] = useState<number | null>(null);
+  /**
+   * [게임 배선] 열려 있는 게임 슬롯. null이면 게임 없음.
+   * 게임은 **답변 확정 전** 원자적 이벤트다 — 열려 있는 동안 handleSendMessage를 부르지 않아
+   * currentQuestion·messages·answers가 전부 불변이고, 그래서 TTS·조각·autosave가 안 흔들린다.
+   * (타이밍 계약 v3 §1)
+   */
+  const [gameSlot, setGameSlot] = useState<GameSlot | null>(null);
+  /** 게임 종료 후 확정할 답변. 1회성 — flush하면 null로 비운다(계약 D8 재발화 방어) */
+  const pendingGameAnswerRef = useRef<{ value: string; display: string; question: number } | null>(null);
+  /**
+   * 최신 handleSendMessage를 담는다.
+   * finishGame은 identity를 고정해야 하는데(D8), 빈 deps는 첫 렌더 클로저를 가둔다.
+   * ref 경유로 "안정된 identity + 최신 상태" 둘 다 얻는다.
+   */
+  const handleSendMessageRef = useRef<((message: string, opts?: { source?: "hint"; displayLabel?: string }) => void) | null>(null);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -609,7 +628,8 @@ const StoryStudio = () => {
 
   // [게임화 2단계] 앰비언트 BGM — 무대 모드 한정, 버블 내레이션 중 덕킹 (스펙 §4)
   useBgm({
-    enabled: isStageMode,
+    // 게임은 자체 BGM(gameMusic)을 갖는다 — 무대 BGM을 안 끄면 2중 재생된다(계약 D2)
+    enabled: isStageMode && gameSlot === null,
     theme: storyTheme || "adventure",
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
@@ -1417,6 +1437,31 @@ const StoryStudio = () => {
   }, [location.state?.hasPaid]);
 
   // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
+
+  /**
+   * [게임 배선] 게임 종료 — 아이가 결과(outro)를 읽고 "계속"을 탭한 시점.
+   * 여기서 비로소 **답변이 확정되고** 다음 질문 fetch가 시작된다.
+   *
+   * ⚠️ useCallback으로 identity를 고정한다 — 인라인 화살표로 넘기면 GameStage effect가
+   *    부모 리렌더마다 재발화하고, handleSendMessage가 부모를 리렌더시키므로
+   *    자기 자신을 다시 트리거하는 되먹임이 생긴다(계약 D8).
+   */
+  const finishGame = useCallback(() => {
+    const pending = pendingGameAnswerRef.current;
+    // 1회성 가드 — 재발화해도 두 번 확정되지 않는다(D8)
+    if (!pending) return;
+    pendingGameAnswerRef.current = null;
+    setGameSlot(null);
+    // 조각 fly-to는 여기서 1회. 게임 중에 부르면 이미 채워진 슬롯에 날아간다(계약 W1)
+    setReaction({ r: pickReaction(), sceneIndex: completedSceneIndex(pending.question) });
+    // ⚠️ ref로 최신 함수를 부른다. deps에 넣으면 finishGame identity가 매 렌더 바뀌어
+    //    D8 재발화 방어가 무너지고, 빈 deps로 두면 **첫 렌더의 클로저**가 갇혀
+    //    stale currentQuestion으로 다음 질문을 계산한다(2026-07-19 브라우저 검증에서
+    //    질문이 6 → 2로 되돌아가는 버그로 드러남). ref가 두 요구를 동시에 만족한다.
+    void handleSendMessageRef.current?.(pending.value, { source: "hint", displayLabel: pending.display });
+  }, []);
+
+  // ⚠️ 아래 정의 직후 handleSendMessageRef에 대입한다 — finishGame이 최신 클로저를 부르게 한다
   const handleSendMessage = async (
     message: string,
     opts?: { source?: "hint"; /** [R6] 채팅 버블에 보일 카드 display (API엔 message=value가 흐름) */ displayLabel?: string },
@@ -1755,6 +1800,8 @@ const StoryStudio = () => {
       setIsLoading(false);
     }
   };
+  // 매 렌더 최신 클로저로 갱신 — finishGame(identity 고정)이 이 ref를 통해 최신 상태를 본다
+  handleSendMessageRef.current = handleSendMessage;
 
   const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
   const isPreviewGenerating = messages.some(
@@ -2414,9 +2461,26 @@ const StoryStudio = () => {
                       <ChoiceCards
                         options={branchHintOptions}
                         theme={storyTheme}
-                        disabled={isLoading}
+                        disabled={isLoading || gameSlot !== null}
                         playSfx={sfx.play}
                         onSelect={(option) => {
+                          // ── [게임 배선] 슬롯이 있으면 게임을 먼저 띄운다.
+                          //    ⚠️ handleSendMessage·setReaction을 **부르지 않는다** — 게임 중
+                          //    앱 상태를 정지시켜 TTS 중첩·조각 선행·autosave 오염을 원천 차단한다.
+                          //    (타이밍 계약 v3 §1)
+                          if (isSproutLevel && isCompanionChatEnabled() && isStoryGameEnabled()) {
+                            const slot = gameSlotFor(storyTheme, variationSeed, currentQuestion);
+                            // pendingGameAnswerRef 가드 = 이중 탭 방어(D9). 게임 턴엔 isLoading 인터록이 없다.
+                            if (slot && pendingGameAnswerRef.current === null) {
+                              pendingGameAnswerRef.current = {
+                                value: option.value,
+                                display: option.display,
+                                question: currentQuestion,
+                              };
+                              setGameSlot(slot);
+                              return;
+                            }
+                          }
                           if (isSproutLevel && isCompanionChatEnabled()) {
                             if (postAnswerPresentation(currentQuestion) === "interstitial") {
                               setInterstitialScene(completedSceneIndex(currentQuestion));
@@ -2515,6 +2579,25 @@ const StoryStudio = () => {
             탭하면 계속
           </span>
         </button>
+      )}
+      {/* ── [게임 배선] 게임 오버레이 ──
+           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 헤더 조각 트래커가
+           DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
+           MascotReaction 루트가 z-40이고 조각 연출은 게임 종료 후이니 충돌 없다.
+           ⚠️ exit 애니메이션을 쓰지 않는다 — outro로 남은 채 리렌더가 계속되면
+              D8의 1회성 가드가 뚫릴 수 있다. */}
+      {gameSlot !== null && (
+        <div className="fixed inset-0 z-50">
+          <GameErrorBoundary onError={finishGame}>
+            <GameStage
+              intro={gameSlot.intro}
+              outro={gameSlot.outro}
+              game={PopGame}
+              characterSrc={character?.imageUrl}
+              onContinue={finishGame}
+            />
+          </GameErrorBoundary>
+        </div>
       )}
       {interstitialScene !== null && (
         <SceneInterstitial

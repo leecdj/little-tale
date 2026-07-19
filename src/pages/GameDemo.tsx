@@ -9,6 +9,7 @@
  * 판정 항목은 스펙 §11 참조.
  */
 import { GameStage } from "@/components/games/GameStage";
+import { PopGame } from "@/components/games/PopGame";
 
 /**
  * 서사 3층 (§5) — 매핑 대상은 goal이 아니라 crisis.
@@ -28,7 +29,7 @@ const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 const GameDemo = () => {
   return (
     <div className="fixed inset-0 overflow-hidden">
-      <GameStage intro={INTRO} outro={OUTRO} characterSrc={DEMO_CHARACTER_SRC} />
+      <GameStage intro={INTRO} outro={OUTRO} game={PopGame} characterSrc={DEMO_CHARACTER_SRC} />
     </div>
   );
 };
