@@ -9,7 +9,12 @@ import { TopNav } from '@/components/TopNav';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
+import { deleteStoryEverywhere } from '@/lib/storyPersistence';
 import { supabase } from '@/integrations/supabase/client';
+import {
+  Dialog, DialogContent, DialogHeader,
+  DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog';
 import { GUIDED_STORY_QUESTION_COUNT, ENABLE_PHYSICAL_GOODS } from '@/lib/storyConstants';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -56,10 +61,64 @@ const MyLibrary = () => {
     }
   };
 
-  const handleDelete = (id: string) => {
-    deleteSavedStory(id);
-    setStories(prev => prev.filter(s => s.id !== id));
-    toast({ title: '삭제되었습니다' });
+  /**
+   * 삭제 확인 대상. 되돌릴 수 없는 작업이라 반드시 확인을 거친다.
+   * - `localStoryId`: 진행중(localStorage) 기록
+   * - `dbStoryId`: DB stories row (완성책은 항상 있고, 진행중은 매핑이 있을 때만)
+   */
+  const [pendingDelete, setPendingDelete] = useState<
+    { title: string; localStoryId?: string; dbStoryId?: string } | null
+  >(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      const result = await deleteStoryEverywhere({
+        dbStoryId: pendingDelete.dbStoryId,
+        userId: user?.id ?? null,
+      });
+
+      // 조용한 성공 표시가 이 버그의 원인이었다 — 실패하면 목록에서 지우지 않는다.
+      // 목록에서 지워버리면 사용자가 재시도할 유일한 핸들을 잃는다.
+      // 서버 몫으로 미룬 대상(story-tts 음성)은 실패가 아니지만, 운영 중 잔여량을
+      // 알 수 있어야 하므로 항상 로깅한다.
+      if (result.deferredToServer.length > 0) {
+        console.info('[delete] 서버 정리 대기:', result.deferredToServer);
+      }
+      if (result.errors.length > 0) {
+        console.error('[delete] 실패/부분 실패', {
+          errors: result.errors,
+          dbRowDeleted: result.dbRowDeleted,
+          storageObjectsDeleted: result.storageObjectsDeleted,
+          deferredToServer: result.deferredToServer,
+        });
+        toast({
+          title: '삭제하지 못했어요',
+          description: '다시 시도해 주세요. 계속 안 되면 문의해 주세요.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // 성공했을 때만 목록에서 제거
+      if (pendingDelete.localStoryId) {
+        deleteSavedStory(pendingDelete.localStoryId);
+        setStories((prev) => prev.filter((s) => s.id !== pendingDelete.localStoryId));
+      }
+      if (pendingDelete.dbStoryId) {
+        setCompletedStorybooks((prev) => prev.filter((b) => b.id !== pendingDelete.dbStoryId));
+      }
+      toast({ title: '삭제되었습니다' });
+    } catch (e) {
+      console.error('[delete] 실패', e);
+      toast({ title: '삭제하지 못했어요', description: '잠시 후 다시 시도해 주세요.', variant: 'destructive' });
+    } finally {
+      setIsDeleting(false);
+      setPendingDelete(null);
+    }
   };
 
   const handleContinue = (story: SavedStory) => {
@@ -218,7 +277,15 @@ const MyLibrary = () => {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl">
                           <DropdownMenuItem
-                            onClick={() => handleDelete(story.id)}
+                            onClick={() => setPendingDelete({
+                              title: story.storyTitle || '이야기',
+                              localStoryId: story.id,
+                              // ⚠️ dbStoryId를 **일부러 넘기지 않는다** (ADR-0012 개정).
+                              // getOrCreateInProgressStory가 프로필의 최신 in-progress
+                              // row를 무조건 재사용해, 여러 로컬 기록이 같은 row를
+                              // 가리킬 수 있다. 그 상태로 DB row를 지우면 다른 이야기의
+                              // 내용·그림이 함께 소멸한다. 진행중은 로컬 기록만 지운다.
+                            })}
                             className="text-destructive focus:text-destructive gap-2"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -287,6 +354,30 @@ const MyLibrary = () => {
                         <span className="hidden sm:inline">주문하기</span>
                       </Button>
                       )}
+                      {/* 완성책 삭제 — 이 탭엔 삭제 수단이 아예 없었다(2026-07-18 신설).
+                          이용자가 자신의 저작물을 지울 수 있어야 처리방침 문구가 참이 된다. */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl">
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl">
+                          <DropdownMenuItem
+                            onClick={() => setPendingDelete({
+                              title: book.title,
+                              dbStoryId: book.id,
+                              // 대응하는 로컬 기록도 같이 지운다 — 안 지우면
+                              // 진행중 탭에 삭제된 row를 가리키는 유령 항목이 남는다.
+                              localStoryId: stories.find((s) => s.dbStoryId === book.id)?.id,
+                            })}
+                            className="text-destructive focus:text-destructive gap-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            삭제
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 </div>
@@ -295,6 +386,43 @@ const MyLibrary = () => {
           </div>
         )}
       </div>
+
+      {/* 삭제 확인 — 되돌릴 수 없으므로 반드시 거친다 */}
+      <Dialog open={!!pendingDelete} onOpenChange={(open) => { if (!open && !isDeleting) setPendingDelete(null); }}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>정말 삭제할까요?</DialogTitle>
+            <DialogDescription>
+              <span className="font-semibold text-foreground">{pendingDelete?.title}</span>
+              {/* 실제로 지우는 범위만 약속한다 — 진행중(로컬 전용)과 완성책(완전 삭제)이 다르다. */}
+              {pendingDelete?.dbStoryId ? (
+                <>
+                  {' '}이야기와 그림이 지워져요. <strong>되돌릴 수 없어요.</strong>
+                  {/* 읽어주기 음성(story-tts)은 클라 권한으로 못 지운다 */}
+                  <span className="mt-2 block text-xs text-muted-foreground">
+                    읽어주기 음성 파일은 바로 지워지지 않고 나중에 정리돼요.
+                  </span>
+                </>
+              ) : (
+                <>
+                  {' '}기록이 <strong>이 기기에서만</strong> 지워져요. <strong>되돌릴 수 없어요.</strong>
+                  <span className="mt-2 block text-xs text-muted-foreground">
+                    만들던 이야기는 계정에 남아 있다가, 다음 이야기를 시작하면 대체돼요.
+                  </span>
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDelete(null)} disabled={isDeleting}>
+              취소
+            </Button>
+            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={isDeleting}>
+              {isDeleting ? '삭제 중…' : '삭제'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -17,6 +17,17 @@ export interface SavedStory {
   storyBible?: Record<string, unknown>;
   /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션). 이어하기 복원용. */
   variationSeed?: number;
+  /**
+   * 대응하는 DB `stories.id`(UUID).
+   *
+   * `SavedStory.id`는 `story_<ts>_<rand>` 로컬 전용 문자열이라 DB row를 찾아갈 수
+   * 없었고, 그래서 진행중 항목을 삭제해도 **아이 이름이 담긴 `messages` JSONB가
+   * DB에 남았다**(2026-07-18 발견). 이 필드가 그 매핑을 만든다.
+   *
+   * 이 필드가 없는 기존 기록은 로컬 기록만 삭제된다(fail-closed — 매핑이 불확실한
+   * 상태로 DB row를 추측 삭제하지 않는다).
+   */
+  dbStoryId?: string;
 }
 
 const STORAGE_KEY = 'magicmo_saved_stories';
