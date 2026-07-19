@@ -61,3 +61,14 @@ test("키 형식은 theme.seed", () => {
     assert.match(key, /^[a-z]+\.[0-3]$/, `키 형식 위반: ${key}`);
   }
 });
+
+test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임이 안 뜬다", () => {
+  // flag(VITE_STORY_GAME)를 제거했다(2026-07-19). 중복 게이트였고 검증 조합만 2배로 만들었다.
+  // 이제 "게임을 끄는 법"은 테이블을 비우는 것 하나다 — 그게 유일한 진실이어야 한다.
+  const keys = Object.keys(GAME_SLOTS);
+  assert.ok(keys.length > 0, "지금은 최소 1조합이 있어야 한다");
+  // 테이블에 없는 조합은 어떤 질문에서도 null
+  for (const q of [2, 6, 8]) {
+    assert.equal(gameSlotFor("nature", 3, q), null, `없는 조합인데 Q${q}에서 슬롯이 나왔다`);
+  }
+});

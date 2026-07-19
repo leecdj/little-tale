@@ -44,6 +44,11 @@ export function isSlotAllowedAt(question: number): boolean {
 }
 
 /**
+ * ⚠️ **이 테이블이 게임의 유일한 게이트다.** 비우면 게임은 어디서도 뜨지 않는다.
+ * 초안엔 `VITE_STORY_GAME` flag도 있었으나 제거했다(2026-07-19) — 런칭 전이라 "프로덕션에서
+ * 껐다 켜기"라는 flag 본래 목적이 없고, 테이블과 **중복 게이트**였다. 실제 비용도 치렀다:
+ * 검증 조합이 2배(companion × game)가 되면서 "프로덕션 조합 미검증" 갭이 생겼다.
+ *
  * key = `${theme}.${seed}`
  * T2는 **1조합만** 채운다 — 계약이 맞는지 검증하는 게 목적이고,
  * 24조합 전량 저작은 T5a다(게임이 여러 종이 된 뒤에 해야 매핑이 의미를 갖는다).
@@ -69,10 +74,3 @@ export function gameSlotFor(theme: string | undefined, seed: number | undefined,
   if (!slot || slot.afterQuestion !== question) return null;
   return slot;
 }
-
-/**
- * 게임 배선 flag. 기본 OFF — OFF면 슬롯 조회 자체를 안 해 현행 경로와 동작이 같다.
- * `companionFlag.ts`와 같은 형식(on/true/1).
- */
-export const isStoryGameEnabled = (): boolean =>
-  ["on", "true", "1"].includes(String(import.meta.env.VITE_STORY_GAME ?? "").trim().toLowerCase());
