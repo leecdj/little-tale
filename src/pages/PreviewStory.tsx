@@ -1109,13 +1109,25 @@ const PreviewStory = () => {
       if (!isMountedRef.current) return;
       // [SceneSpec] authored 경로에서만 채움 — LLM 폴백 경로는 sceneSpec 없음(현행 등장판정 폴백으로 자연히 처리)
       if (bgAuthored) for (const r of bgAuthored) if ((r as { sceneSpec?: SceneSpecLite }).sceneSpec) sceneSpecsRef.current.set(r.number, (r as { sceneSpec?: SceneSpecLite }).sceneSpec!);
-      const merged = mergePagesByNumber(fg, bg);
-      setStoryPages(merged);
-      storyPagesRef.current = merged;
+      // ⚠️ 라이브 state(prev)에 백그라운드만 병합한다 — 스냅샷 fg는 storyPagesRef에서 읽은
+      //   것인데, generateAllImages는 isGeneratingImage:true를 **state에만** 세팅(:974)하고
+      //   ref는 fetch 성공 후(:994)에야 갱신한다. 그래서 stale fg로 병합하면 생성 중 페이지의
+      //   isGeneratingImage:true가 지워져 로더 대신 "다시 그리기"가 뜬다(companion 저작은
+      //   백그라운드가 즉시 끝나 이 덮어쓰기가 생성 내내 지속). generateAllImages(:990)와 같은
+      //   함수형 업데이트 패턴으로 라이브 플래그를 보존한다 — 함수형 업데이트는 큐 순서로
+      //   체이닝되므로 배치·지연 타이밍과 무관하게 prev가 974/990의 라이브 상태를 담는다.
+      //   fg=1~FREE_PREVIEW_PAGES, bg=(FREE+1)~STORYBOOK_PAGE_COUNT라 번호 겹침 없음.
+      setStoryPages((prev) => {
+        const live = mergePagesByNumber(prev, bg);
+        storyPagesRef.current = live;
+        return live;
+      });
       setPreviewTextGen("done");
+      // sessionStorage 스냅샷은 content·imagePrompt만 쓴다(imageUrl·플래그 무관) → 스냅샷 fg로 충분.
+      const mergedForStore = mergePagesByNumber(fg, bg);
       sessionStorage.setItem("generatedStorybook", JSON.stringify({
         title: bookTitle,
-        pages: merged.map((pg) => ({ pageNumber: pg.number, content: pg.content, imagePrompt: pg.imagePrompt })),
+        pages: mergedForStore.map((pg) => ({ pageNumber: pg.number, content: pg.content, imagePrompt: pg.imagePrompt })),
       }));
     })().finally(() => { bgTextPromiseRef.current = null; });
     bgTextPromiseRef.current = p;

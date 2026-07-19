@@ -66,6 +66,31 @@ test("mergePagesByNumber: 포그라운드+백그라운드를 번호 오름차순
   assert.equal(merged.find((p) => p.number === 2)?.content, "b2"); // 뒤(bg) 우선
 });
 
+/**
+ * 🔒 회귀 가드 — 백그라운드 텍스트 병합이 포그라운드의 **라이브 이미지 상태**(isGeneratingImage·
+ * imageUrl)를 보존해야 한다. runBackgroundText가 이 병합을 **라이브 state(prev)를 base**로
+ * 부르는 이유다(PreviewStory.tsx). base를 stale 스냅샷으로 두면 생성 중 페이지의
+ * isGeneratingImage:true가 지워져 로더 대신 "다시 그리기"가 뜬다(2026-07-20 실사고, = S2 원인).
+ * ⚠️ 이 가드는 "라이브를 base로 준다"는 전제 하의 병합 결과만 검증한다 — 컴포넌트가 실제로
+ *    라이브를 넘기는지는 이 레포의 test 인프라(RTL 부재)로는 못 잡으니, 소비처 주석으로 방어.
+ */
+test("mergePagesByNumber: 라이브 포그라운드(생성중/완성) 상태를 백그라운드 병합이 보존", () => {
+  const liveFg = [
+    { number: 1, content: "p1", imageUrl: "https://x/1.png", isGeneratingImage: false },
+    { number: 2, content: "p2", isGeneratingImage: true }, // 생성 중
+  ];
+  const bg = [
+    { number: 3, content: "p3", isGeneratingImage: false },
+    { number: 4, content: "p4", isGeneratingImage: false },
+  ];
+  const merged = mergePagesByNumber(liveFg, bg);
+  const p1 = merged.find((p) => p.number === 1) as { imageUrl?: string };
+  const p2 = merged.find((p) => p.number === 2) as { isGeneratingImage?: boolean };
+  assert.equal(p1.imageUrl, "https://x/1.png", "완성된 포그라운드 imageUrl이 지워짐");
+  assert.equal(p2.isGeneratingImage, true, "생성 중 포그라운드 플래그가 지워짐 → '다시 그리기' 오표시");
+  assert.deepEqual(merged.map((p) => p.number), [1, 2, 3, 4]);
+});
+
 test("sceneFromBeat: 괄호 연출지시 제거", () => {
   assert.equal(
     sceneFromBeat("별이가 커다란 풍선을 꺼냈어요! (위기를 넘긴 뒤 \"휴, 다행이야\")"),
