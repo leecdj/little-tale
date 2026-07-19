@@ -88,6 +88,9 @@ export const ASSETS = {
   bubble: sprite("a single round soap bubble with a soft rainbow sheen and a bright white highlight, light and floaty, clearly something a child would want to pop"),
   orb: sprite("a single glowing round magic orb with a warm golden core and a soft halo, plump and inviting"),
   petal: sprite("a single plump flower blossom seen from the front, soft rounded petals, cheerful and light"),
+  // 폭탄 — 누르면 안 되는 것. 무섭지 않되 "만지면 안 되겠다"가 즉시 읽혀야 한다.
+  // 뾰족한 형태 = 위험 신호(셰이프 랭귀지). 다른 목표물과 색·형태 모두 대비시킨다.
+  bomb: sprite("a round dark storm cloud with a grumpy frowning face and small sharp zigzag lightning bolts around it, in cool grey and deep purple tones that stand apart from the warm palette. The image contains the cloud only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}

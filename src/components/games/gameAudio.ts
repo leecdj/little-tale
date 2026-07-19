@@ -134,6 +134,12 @@ export function sfxHit(): void {
   noise(140, 0.18, 700);
 }
 
+/** 폭탄 — 낮게 떨어지는 톤. 벌주는 소리가 아니라 "앗!"에 가깝게 짧고 부드럽게 */
+export function sfxBomb(): void {
+  tone({ from: 300, to: 90, durMs: 300, type: "sawtooth", gain: 0.3 });
+  noise(200, 0.22, 520);
+}
+
 /** 클리어 — 5음 팡파레 */
 export function sfxClear(): void {
   const notes = [523, 659, 784, 1047, 1319];

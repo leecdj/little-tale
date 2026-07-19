@@ -9,6 +9,8 @@ import {
   BUBBLE_R,
   COMBO_WINDOW_MS,
   COMBO_MAX,
+  BOMB_PENALTY,
+  difficultyAt,
   type PopState,
 } from "./popEngine.ts";
 
@@ -122,4 +124,72 @@ test("터치 타겟이 충분히 크다 — 390px 화면에서 지름 2cm(약 76
   // NN/g: 어린이 터치 타겟은 2cm × 2cm 이상
   const diameterPx = (BUBBLE_R * 2 * 0.85 * 390) / 100; // 최소 scale 0.85 기준
   assert.ok(diameterPx >= 76, `최소 지름 ${diameterPx.toFixed(0)}px — 2cm(76px) 이상이어야 한다`);
+});
+
+// ─────────────────────────────────────────────────────────────
+// 폭탄 + 난이도 곡선 (T1.5 — "너무 쉽다" 판정 2026-07-19)
+// ─────────────────────────────────────────────────────────────
+
+test("난이도 곡선: 진행할수록 빨라지고 많아지고 폭탄이 늘어난다", () => {
+  const early = difficultyAt(0);
+  const mid = difficultyAt(Math.floor(POP_TARGET * 0.5));
+  const late = difficultyAt(POP_TARGET - 1);
+
+  assert.ok(early.speed < mid.speed && mid.speed < late.speed, "속도 상승");
+  assert.ok(early.onScreen <= mid.onScreen && mid.onScreen <= late.onScreen, "개수 증가");
+  assert.equal(early.bombRate, 0, "도입 구간엔 폭탄이 없다 — 4세가 규칙을 먼저 배운다");
+  assert.ok(mid.bombRate > 0 && late.bombRate > mid.bombRate, "폭탄 비율 상승");
+  assert.ok(early.scale >= late.scale, "크기 축소");
+});
+
+test("도입 구간에는 폭탄이 안 나온다 — 규칙을 배우기 전에 벌하지 않는다", () => {
+  const s = step(createPopState(), 3000, () => 0.001); // rand 최소 = 폭탄 확률 최대
+  assert.equal(s.bubbles.some((b) => b.kind === "bomb"), false, "초반 폭탄 0");
+});
+
+test("후반에는 폭탄이 나온다", () => {
+  let s: PopState = { ...createPopState(), popped: POP_TARGET - 2 };
+  s = step(s, 1500, () => 0.001);
+  assert.ok(s.bubbles.some((b) => b.kind === "bomb"), "후반 폭탄 생성");
+});
+
+test("폭탄을 누르면 진행도가 BOMB_PENALTY만큼 줄고 콤보가 끊긴다", () => {
+  let s: PopState = { ...createPopState(), popped: 8, combo: 5 };
+  s = { ...s, bubbles: [{ id: 1, x: 50, y: 50, vy: 10, wobble: 0, phase: 0, kind: "bomb", scale: 1 }] };
+  const after = popAt(s, 50, 50);
+  assert.equal(after.popped, 8 - BOMB_PENALTY);
+  assert.equal(after.combo, 0, "콤보 끊김");
+  assert.equal(after.bombHits, 1);
+  assert.ok(after.justBombed, "연출 트리거");
+});
+
+test("실패 없음(원칙 ③): 폭탄을 눌러도 진행도가 음수가 되지 않고 게임이 안 끝난다", () => {
+  let s: PopState = { ...createPopState(), popped: 1 };
+  s = { ...s, bubbles: [{ id: 1, x: 50, y: 50, vy: 10, wobble: 0, phase: 0, kind: "bomb", scale: 1 }] };
+  const after = popAt(s, 50, 50);
+  assert.equal(after.popped, 0, "0에서 멈춘다 — '처음부터 다시'가 아니다");
+  assert.equal(after.cleared, false);
+});
+
+test("폭탄은 클리어를 유발하지 않는다", () => {
+  let s: PopState = { ...createPopState(), popped: POP_TARGET - 1 };
+  s = { ...s, bubbles: [{ id: 1, x: 50, y: 50, vy: 10, wobble: 0, phase: 0, kind: "bomb", scale: 1 }] };
+  const after = popAt(s, 50, 50);
+  assert.equal(after.cleared, false);
+  assert.equal(after.popped, POP_TARGET - 1 - BOMB_PENALTY);
+});
+
+test("폭탄은 축소하지 않는다 — 작아지면 오인 클릭이 억울해진다", () => {
+  let s: PopState = { ...createPopState(), popped: POP_TARGET - 1 };
+  s = step(s, 2000, () => 0.001);
+  const bomb = s.bubbles.find((b) => b.kind === "bomb");
+  const good = s.bubbles.find((b) => b.kind !== "bomb");
+  if (bomb && good) assert.ok(bomb.scale >= good.scale, `폭탄 ${bomb.scale} >= 일반 ${good.scale}`);
+});
+
+test("bombHits는 누적된다 — tick이 리셋하면 안 된다", () => {
+  let s: PopState = { ...createPopState(), popped: 8, bombHits: 2 };
+  s = tick(s, 16, noRand);
+  assert.equal(s.bombHits, 2, "tick이 누적값을 지우면 안 된다");
+  assert.equal(s.justBombed, null, "justBombed는 1프레임 트리거라 소거된다");
 });

@@ -26,8 +26,8 @@ import {
   type PopState,
   type BubbleKind,
 } from "./popEngine";
-import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
-import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
+import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
+import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 
@@ -54,6 +54,7 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
   const boxRef = useRef<HTMLDivElement | null>(null);
   const burstIdRef = useRef(0);
   const poppedAtRef = useRef(-9999);
+  const bombedAtRef = useRef(-9999);
 
   const [snapshot, setSnapshot] = useState<PopState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -93,7 +94,13 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
       const before = stateRef.current.popped;
       const next = popAt(stateRef.current, px, py);
       stateRef.current = next;
-      if (next.popped > before) {
+      if (next.justBombed) {
+        // 되돌아가되 잃지 않는다 — 화면이 흔들리고 낮은 소리가 나지만 게임은 계속된다
+        bombedAtRef.current = next.elapsedMs;
+        sfxBomb();
+        stateRef.current = { ...next, justBombed: null };
+        setSnapshot(stateRef.current);
+      } else if (next.popped > before) {
         poppedAtRef.current = next.elapsedMs;
         // 콤보가 오를수록 소리가 높아진다 — 잘하고 있다는 신호
         sfxStar();
@@ -121,6 +128,8 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
       setSnapshot(next);
       // 콤보가 오를수록 음악 레이어가 쌓인다 — 잘하고 있다는 걸 귀로 알려준다
       setMusicIntensity(next.combo / COMBO_MAX);
+      // 진행할수록 템포가 오른다 — 후반 긴박감을 음악이 만든다
+      setMusicTempo(next.popped / POP_TARGET);
 
       if (next.cleared && !clearedRef.current) {
         clearedRef.current = true;
@@ -142,6 +151,11 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
   const heroSquash = !reduced && sincePop < 320 ? 1 + Math.sin((sincePop / 320) * Math.PI) * 0.1 : 1;
   // 콤보가 높을수록 화면이 살짝 밝아진다
   const flash = !reduced && sincePop < 160 ? (1 - sincePop / 160) * (0.1 + combo * 0.025) : 0;
+  // 폭탄 화면 흔들림 — trauma² 곡선(선형이면 작은 것도 크게 흔들려 산만하다)
+  const sinceBomb = elapsedMs - bombedAtRef.current;
+  const shakeK = !reduced && sinceBomb < 420 ? (1 - sinceBomb / 420) ** 2 : 0;
+  const shakeX = shakeK > 0 ? Math.sin(elapsedMs / 16) * 16 * shakeK : 0;
+  const shakeY = shakeK > 0 ? Math.cos(elapsedMs / 11) * 11 * shakeK : 0;
 
   const kindSrc = (k: BubbleKind) => art[k]?.src;
 
@@ -153,6 +167,7 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
       role="button"
       tabIndex={0}
       aria-label="방울을 눌러 터뜨리기"
+      style={{ transform: shakeK > 0 ? `translate3d(${shakeX}px, ${shakeY}px, 0)` : undefined }}
     >
       {/* 배경 — 멀리 있는 언덕이 아래를 받쳐준다 */}
       {bg.mid && (
