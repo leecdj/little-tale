@@ -12,8 +12,8 @@ import { cutoutSprite } from "./spriteCutout";
 /**
  * 런타임에 컷아웃해 쓰는 스프라이트.
  * ⚠️ 여기 등록된 것만 로드된다 — 안 쓰는 에셋을 남기면 매 진입마다 헛되이 컷아웃한다.
- * 러너 폐기로 rock/puddle/gate/star는 뺐다(파일은 `public/assets/game/`에 보존 —
- * 받기 게임에서 장애물로 재사용할 여지가 있고 용량이 작다).
+ * 러너 폐기로 rock/puddle/gate/star를 뺐었다(파일은 보존). rock은 피하기 게임의
+ * 낮은 장애물로 되살렸다 — 나머지 3개는 아직 소비부가 없다.
  */
 export const GAME_ASSET_SRC = {
   cloud: "/assets/game/cloud.webp",
@@ -22,6 +22,9 @@ export const GAME_ASSET_SRC = {
   orb: "/assets/game/orb.webp",
   petal: "/assets/game/petal.webp",
   bomb: "/assets/game/bomb.webp",
+  // 피하기(Dodge) 장애물 — 러너 폐기 때 목록에서 뺐던 것을 되살렸다.
+  // 파일을 지우지 않아뒀던 판단이 맞았다("legacy 발견 시 플래그만", 작업 원칙 5).
+  rock: "/assets/game/rock.webp",
 } as const;
 
 /**
@@ -42,13 +45,22 @@ export type LoadedSprite = { src: string; aspect: number };
 /**
  * 스프라이트 에셋을 컷아웃해 로드한다.
  * 실패해도 원본 src를 돌려주므로 게임은 계속된다(소리·연출과 같은 원칙: 가산점이지 의존 아님).
+ *
+ * ## `keys`를 받는 이유 (F2 — 프레임 감사 2026-07-19)
+ * 초안은 전역 목록을 통째로 컷아웃했다. 게임이 1종일 땐 5장이라 무시할 만했지만,
+ * 게임이 늘면 **매 진입마다 안 쓰는 게임의 에셋까지** flood fill한다.
+ * 게임이 자기가 쓸 키만 넘긴다.
+ *
+ * ⚠️ `keys`는 **참조 안정적**이어야 한다 — 컴포넌트 밖 상수로 두거나 `useMemo`.
+ *    인라인 배열을 넘기면 매 렌더마다 effect가 다시 돌아 컷아웃을 반복한다.
  */
-export function useGameSprites(): Partial<Record<GameSpriteKey, LoadedSprite>> {
+export function useGameSprites(
+  keys: readonly GameSpriteKey[],
+): Partial<Record<GameSpriteKey, LoadedSprite>> {
   const [sprites, setSprites] = useState<Partial<Record<GameSpriteKey, LoadedSprite>>>({});
 
   useEffect(() => {
     let alive = true;
-    const keys = Object.keys(GAME_ASSET_SRC) as GameSpriteKey[];
     void Promise.all(
       keys.map(async (k) => {
         const r = await cutoutSprite(GAME_ASSET_SRC[k]);
@@ -60,12 +72,16 @@ export function useGameSprites(): Partial<Record<GameSpriteKey, LoadedSprite>> {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [keys]);
 
   return sprites;
 }
 
-/** 배경 밴드 — 여백을 트림하고 실제 종횡비를 돌려준다 */
+/**
+ * 배경 밴드 — 여백을 트림하고 실제 종횡비를 돌려준다.
+ * 스프라이트와 달리 **하늘·언덕·지면 3장은 어느 게임에도 쓰인다**(프레임 감사에서 진짜
+ * 프레임으로 분류). 그래서 게임별로 나누지 않는다.
+ */
 export function useGameBackgrounds(): Partial<Record<GameBgKey, LoadedSprite>> {
   const [bgs, setBgs] = useState<Partial<Record<GameBgKey, LoadedSprite>>>({});
 

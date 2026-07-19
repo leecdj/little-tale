@@ -28,11 +28,18 @@ import {
 } from "./popEngine";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
-import { useGameSprites, useGameBackgrounds, type LoadedSprite } from "./gameAssets";
+import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 
 /** 캐릭터가 서 있는 바닥 높이(화면%) */
 const FLOOR_H = 16;
+
+/**
+ * 이 게임이 쓰는 스프라이트만 로드한다(F2).
+ * ⚠️ **모듈 상수여야 한다** — 인라인 배열을 `useGameSprites`에 넘기면 매 렌더마다
+ *    참조가 바뀌어 effect가 다시 돌고 컷아웃을 반복한다.
+ */
+const POP_SPRITES = ["cloud", "bubble", "orb", "petal", "bomb"] as const satisfies readonly GameSpriteKey[];
 
 type PopGameProps = {
   onClear: () => void;
@@ -61,7 +68,7 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
   const [tapped, setTapped] = useState(false);
   const [hero, setHero] = useState<LoadedSprite | null>(null);
 
-  const art = useGameSprites();
+  const art = useGameSprites(POP_SPRITES);
   const bg = useGameBackgrounds();
 
   useEffect(() => {

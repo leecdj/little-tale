@@ -1,0 +1,329 @@
+/**
+ * [게임 프로토타입] 피하기(Dodge) — 렌더 + 입력
+ * 로직은 `dodgeEngine.ts`(순수). 여기는 rAF 루프와 연출만.
+ *
+ * ## 폐기된 러너와 무엇이 다른가 (`2026-07-18-story-game-prototype.md` §6)
+ * | | 폐기된 러너 | 이 게임 |
+ * |---|---|---|
+ * | 주인공 | 달리는 척 → **정지 이미지라 얼어 보였다** | **제자리에서 반응만** — 정지 이미지가 자연스럽다 |
+ * | 수집물 | 별(서사 무관, "뜬금없다") | 없음 — 장애물 통과가 곧 목표 |
+ * | 아트 | SVG 손코딩 | 생성 파이프라인 에셋 |
+ * | 카드 연결 | 없음 | **카드가 곧 조작**(점프/숙이기) |
+ *
+ * ## 왜 화면 탭이 아니라 버튼 2개인가
+ * 조작이 두 가지(점프·숙이기)라 화면을 상하로 나눠 탭받으면 4~6세가 경계를 못 읽는다.
+ * NN/g 아동 UX: 만 9세 미만은 드래그·영역 구분이 어렵고 터치 타깃은 2cm(≈76px) 이상.
+ * → **명시적 큰 버튼 2개.** 무엇을 누를지가 화면에 그대로 쓰여 있다.
+ */
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import {
+  createDodgeState,
+  tick,
+  jump,
+  duck,
+  isDucking,
+  isAirborne,
+  isCleared,
+  DODGE_TARGET,
+  HERO_X,
+  type DodgeState,
+} from "./dodgeEngine";
+import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxClear } from "./gameAudio";
+import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
+import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite } from "./gameAssets";
+import { cutoutSprite } from "./spriteCutout";
+
+/** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
+const FLOOR_H = 16;
+
+/** 이 게임이 쓰는 스프라이트만 로드한다(F2). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
+const DODGE_SPRITES = ["cloud", "rock"] as const satisfies readonly GameSpriteKey[];
+
+type DodgeGameProps = {
+  onClear: () => void;
+  onSkip: () => void;
+  characterSrc?: string;
+};
+
+export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps) => {
+  const reduced = useReducedMotion();
+  const stateRef = useRef<DodgeState>(createDodgeState());
+  const rafRef = useRef<number | null>(null);
+  const lastTsRef = useRef<number | null>(null);
+  const clearedRef = useRef(false);
+  const wasAirborneRef = useRef(false);
+  const hitAtRef = useRef(-9999);
+  const landedAtRef = useRef(-9999);
+
+  const [snapshot, setSnapshot] = useState<DodgeState>(stateRef.current);
+  const [hero, setHero] = useState<LoadedSprite | null>(null);
+
+  const art = useGameSprites(DODGE_SPRITES);
+  const bg = useGameBackgrounds();
+
+  useEffect(() => {
+    unlockGameAudio();
+    startGameMusic();
+    return stopGameMusic;
+  }, []);
+
+  useEffect(() => {
+    if (!characterSrc) return;
+    let alive = true;
+    void cutoutSprite(characterSrc).then((r) => {
+      if (alive) setHero({ src: r.src, aspect: r.aspect });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [characterSrc]);
+
+  // 입력 — 엔진이 공중/지상 판정을 하므로 여기선 소리만 얹는다
+  const doJump = useCallback(() => {
+    const s = stateRef.current;
+    if (isAirborne(s)) return;
+    stateRef.current = jump(s);
+    sfxJump();
+  }, []);
+
+  const doDuck = useCallback(() => {
+    const s = stateRef.current;
+    if (isAirborne(s)) return;
+    stateRef.current = duck(s);
+  }, []);
+
+  useEffect(() => {
+    const loop = (ts: number) => {
+      const last = lastTsRef.current;
+      lastTsRef.current = ts;
+      // 탭 전환·스크롤로 dt가 튀면 장애물이 순간이동해 억울한 피격이 난다 → clamp
+      const dt = last === null ? 16.67 : Math.min(48, ts - last);
+
+      const prev = stateRef.current;
+      const next = tick(prev, dt);
+      stateRef.current = next;
+
+      // 착지 — 정지 이미지라도 먼지와 소리가 있으면 "닿았다"고 느껴진다
+      if (wasAirborneRef.current && !isAirborne(next)) {
+        landedAtRef.current = next.t;
+        sfxLand();
+      }
+      wasAirborneRef.current = isAirborne(next);
+
+      if (next.hits > prev.hits) {
+        hitAtRef.current = next.t;
+        sfxHit();
+      }
+
+      // 음악은 진행도에 반응한다 — 후반이 급해진다
+      const f = next.cleared / DODGE_TARGET;
+      setMusicIntensity(Math.min(1, f));
+      setMusicTempo(1 + f * 0.3);
+
+      setSnapshot(next);
+
+      if (!clearedRef.current && isCleared(next)) {
+        clearedRef.current = true;
+        sfxClear();
+        onClear();
+        return;
+      }
+      rafRef.current = requestAnimationFrame(loop);
+    };
+    rafRef.current = requestAnimationFrame(loop);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, [onClear]);
+
+  const { t, y, cleared, obstacles, scroll } = snapshot;
+  const ducking = isDucking(snapshot);
+
+  // 피격 흔들림 — trauma² (선형이면 작은 충격도 크게 흔들려 산만하다)
+  const sinceHit = t - hitAtRef.current;
+  const shakeK = !reduced && sinceHit < 380 ? (1 - sinceHit / 380) ** 2 : 0;
+  const shakeX = shakeK > 0 ? Math.sin(t / 15) * 15 * shakeK : 0;
+  const shakeY = shakeK > 0 ? Math.cos(t / 11) * 10 * shakeK : 0;
+
+  // 착지 먼지
+  const sinceLand = t - landedAtRef.current;
+  const dustK = !reduced && sinceLand < 320 ? 1 - sinceLand / 320 : 0;
+
+  // 점프 중 살짝 앞으로 기울기 — 정지 이미지에 "움직인다"는 인상을 준다
+  const tilt = reduced ? 0 : Math.max(-14, Math.min(14, -snapshot.vy * 0.12));
+
+  return (
+    <div
+      className="flex h-full w-full select-none flex-col overflow-hidden"
+      style={{ transform: shakeK > 0 ? `translate3d(${shakeX}px, ${shakeY}px, 0)` : undefined }}
+    >
+      {/* ── 게임 월드 ──
+          ⚠️ 조작 버튼과 **겹치지 않는다.** 초안은 버튼을 월드 위에 absolute로 올렸는데
+             버튼이 바닥 밴드와 낮은 장애물(바위)을 통째로 가려 아이가 뭘 피하는지 못 봤다
+             (브라우저 검증 2026-07-19). 월드와 조작은 형제 레이어여야 한다. */}
+      <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-[hsl(var(--sky))] via-[hsl(var(--accent)/0.5)] to-[hsl(var(--peach)/0.4)]">
+      {/* ── 진행 표시: 통과한 장애물 12칸 ── */}
+      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
+        {Array.from({ length: DODGE_TARGET }, (_, i) => (
+          <span
+            key={i}
+            className={`h-4 w-4 rounded-full border-2 border-[hsl(var(--paper))] transition-colors ${
+              i < cleared ? "bg-[hsl(var(--peach))]" : "bg-[hsl(var(--paper)/0.35)]"
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* ── 배경 parallax — 주인공은 제자리, 세계가 흐른다 ──
+          ⚠️ **장식용 구름을 두지 않는다.** 초안은 배경에도 구름을 뿌렸는데
+             높은 장애물이 같은 `cloud` 에셋이라 아이가 **피할 것과 배경을 구분 못 했다**
+             (브라우저 검증 2026-07-19). 화면의 구름은 전부 "피해야 할 것"이어야 한다.
+             하늘 장식은 먼 언덕(bg.far)이 대신한다. */}
+      {/* ⚠️ 배경 밴드는 **repeat-x**로 깐다. `cutoutSprite`가 여백을 트림해 원본보다 좁아져
+             있어서, `<img width:200% objectFit:fill>`로 늘리면 한 조각만 깔리고
+             **잘린 사각형 경계**가 보인다(브라우저 검증 2026-07-19). 바닥 타일도 같은 이유. */}
+      {bg.far && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-35"
+          style={{
+            height: `${FLOOR_H + 26}%`,
+            backgroundImage: `url(${bg.far.src})`,
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "auto 100%",
+            backgroundPositionX: `${-((scroll * 0.14) % 100)}%`,
+          }}
+        />
+      )}
+      {bg.mid && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"
+          style={{
+            height: `${FLOOR_H + 12}%`,
+            backgroundImage: `url(${bg.mid.src})`,
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "auto 100%",
+            backgroundPositionX: `${-((scroll * 0.35) % 100)}%`,
+          }}
+        />
+      )}
+
+      {/* ── 장애물 ── */}
+      {obstacles.map((o) => {
+        const low = o.kind === "low";
+        const src = low ? art.rock?.src : art.cloud?.src;
+        return (
+          <div
+            key={o.id}
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${o.x}%`,
+              // 낮은 것은 바닥에, 높은 것은 숙여야 지나갈 높이에 떠 있다
+              bottom: low ? `${FLOOR_H}%` : `${FLOOR_H + 13}%`,
+              width: low ? "16%" : "22%",
+              transform: "translateX(-50%)",
+              opacity: o.resolved ? 0.4 : 1,
+              // 높은 장애물은 배경과 헷갈리지 않게 진하게 — 프로토타입 임시 처리.
+              // TODO(주은 확인): 판정 통과 시 전용 에셋(낮은 덤불·매달린 가지)을 생성한다.
+              filter: low
+                ? "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))"
+                : "saturate(1.7) hue-rotate(-18deg) drop-shadow(0 4px 0 hsl(var(--ink) / 0.3)) drop-shadow(0 6px 10px hsl(var(--ink) / 0.25))",
+            }}
+          >
+            {src ? (
+              <img src={src} alt="" draggable={false} className="h-auto w-full" />
+            ) : (
+              <div className={`w-full ${low ? "aspect-square rounded-xl" : "aspect-[2/1] rounded-full"} bg-[hsl(var(--ink)/0.35)]`} />
+            )}
+          </div>
+        );
+      })}
+
+      {/* ── 바닥 ── */}
+      <div className="absolute inset-x-0 bottom-0 z-0 bg-[hsl(var(--mint))]" style={{ height: `${FLOOR_H}%` }}>
+        {bg.ground && (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage: `url(${bg.ground.src})`,
+              backgroundRepeat: "repeat-x",
+              backgroundSize: "auto 100%",
+              backgroundPositionX: `${-(scroll % 100)}%`,
+            }}
+          />
+        )}
+      </div>
+
+      {/* ── 주인공: 제자리. 점프=translateY, 숙이기=scaleY. 프레임 애니메이션 없음 ── */}
+      <div
+        className="pointer-events-none absolute z-10"
+        style={{
+          left: `${HERO_X}%`,
+          bottom: `${FLOOR_H + y}%`,
+          width: "17%",
+          transform: `translateX(-50%) rotate(${tilt}deg) scaleY(${ducking ? 0.55 : 1}) scaleX(${ducking ? 1.15 : 1})`,
+          transformOrigin: "bottom center",
+          transition: reduced ? undefined : "transform 90ms ease-out",
+          // 피격 — 탈색(brightness)은 캐릭터를 유령처럼 만든다. 붉게 번쩍이고 살짝 투명해진다
+          filter: sinceHit < 220 ? "sepia(0.7) saturate(3) hue-rotate(-25deg)" : undefined,
+          opacity: sinceHit < 220 && Math.floor(sinceHit / 55) % 2 === 0 ? 0.55 : 1,
+        }}
+      >
+        {hero ? (
+          <img src={hero.src} alt="" draggable={false} className="h-auto w-full" />
+        ) : (
+          <div className="aspect-[3/4] w-full rounded-2xl bg-[hsl(var(--peach))]" />
+        )}
+      </div>
+
+      {/* 착지 먼지 */}
+      {dustK > 0 && (
+        <div
+          className="pointer-events-none absolute z-10"
+          style={{ left: `${HERO_X}%`, bottom: `${FLOOR_H}%`, transform: "translateX(-50%)" }}
+        >
+          {[-1, 0, 1].map((d) => (
+            <span
+              key={d}
+              className="absolute block h-2 w-2 rounded-full bg-[hsl(var(--paper))]"
+              style={{
+                opacity: dustK * 0.9,
+                transform: `translate(${d * 26 * (1 - dustK)}px, ${-8 * (1 - dustK)}px) scale(${0.6 + (1 - dustK)})`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측 */}
+      <button
+        type="button"
+        onPointerDown={onSkip}
+        className="absolute right-3 top-10 z-30 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
+      >
+        건너뛰기 ⏭
+      </button>
+      </div>
+
+      {/* ── 조작 밴드: 월드 아래 별도 영역 (NN/g 터치 타깃 76px+) ── */}
+      <div className="z-30 flex shrink-0 items-stretch justify-center gap-3 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
+        <button
+          type="button"
+          onPointerDown={doDuck}
+          className="min-h-[88px] flex-1 rounded-3xl bg-[hsl(var(--secondary))] py-4 text-2xl font-extrabold text-[hsl(var(--secondary-foreground))] shadow-lg active:scale-95"
+        >
+          🙇 숙이기
+        </button>
+        <button
+          type="button"
+          onPointerDown={doJump}
+          className="min-h-[88px] flex-1 rounded-3xl bg-[hsl(var(--primary))] py-4 text-2xl font-extrabold text-[hsl(var(--primary-foreground))] shadow-lg active:scale-95"
+        >
+          🦘 점프
+        </button>
+      </div>
+    </div>
+  );
+});
+
+DodgeGame.displayName = "DodgeGame";

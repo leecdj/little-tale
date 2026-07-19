@@ -58,7 +58,7 @@ import { MascotReaction, FLY_DURATION_MS } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
-import { PopGame } from "@/components/games/PopGame";
+import { gameComponentFor } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, type GameSlot } from "@/lib/gameSlots";
 import { completedSceneIndex, currentSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
@@ -2484,7 +2484,8 @@ const StoryStudio = () => {
             <GameStage
               intro={gameSlot.intro}
               outro={gameSlot.outro}
-              game={PopGame}
+              playLabel={gameSlot.playLabel}
+              game={gameComponentFor(gameSlot.game)}
               characterSrc={character?.imageUrl}
               onContinue={finishGame}
             />
