@@ -32,6 +32,8 @@ import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.t
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
 import { buildDefaultScenePlan } from "../_shared/prompts/companionScenePlan.ts";
 import { renderAuthoredTurn } from "../_shared/prompts/companionTemplates.ts";
+import { deriveCompanionCast } from "../_shared/prompts/companionCast.ts";
+import { BEATS_SPROUT } from "../_shared/prompts/companionBeats.ts";
 import { buildGarnishPrompts } from "../_shared/prompts/companionQuestion.ts";
 import {
   renderRecentAnswersForPrompt,
@@ -178,9 +180,21 @@ serve(async (req) => {
       //   ⚠️ COMPANION_LLM(garnish) ON이면 say에 +1버블 — 상한 가드는 flag OFF 조립 기준.
       const sayBubbles = [...say, turn.questionBubble];
       const mapped = mapCompanionResponse(sayBubbles, turn.choices, "direction");
+      // [초상 선생성 2026-07-20] 조연 정체를 프론트에 실어 보낸다 — 프론트가 채팅 중 조연 초상을
+      //   미리 그려두면 미리보기에서 이미지 2번 직렬(초상→페이지)이 사라진다.
+      //   설계: docs/superpowers/specs/2026-07-20-preview-latency-design.md §4-A
+      //   ⚠️ 조력자 비트가 **답변된 뒤에만** 싣는다 — 그 전엔 팔레트 기본값으로 폴백되어
+      //      아이가 실제로 고를 조연과 다른 인물을 미리 그릴 수 있다.
+      //   ⚠️ heroName에 `?? "주인공"` 같은 폴백을 붙이지 말 것 — chat-summary-titles가
+      //      character?.name을 그대로 넘기므로, 폴백이 다르면 trait의 이름 치환이 갈린다.
+      const helperBeatQ = BEATS_SPROUT.find((b) => b.src === "helper")?.q ?? 4;
+      const cast = previousAnswers.length >= helperBeatQ
+        ? deriveCompanionCast(theme, previousAnswers, seed, memChar.name)
+        : undefined;
       console.log("Generated question:", mapped.question);
       console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);
-      return successResponse(mapped);
+      // 순수 추가 필드 — 구 프론트는 무시하고, 신 프론트는 없으면 현행대로 동작한다(배포 순서 무관).
+      return successResponse(cast ? { ...mapped, cast } : mapped);
     }
 
     // Build prompt context
