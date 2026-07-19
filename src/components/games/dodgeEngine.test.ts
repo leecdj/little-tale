@@ -14,6 +14,10 @@ import {
   HERO_X,
   JUMP_CLEAR_Y,
   DUCK_MS,
+  DUCK_GAP,
+  HERO_W_PCT,
+  HERO_ASPECT_H_OVER_W,
+  DUCK_SCALE_Y,
   type DodgeState,
 } from "./dodgeEngine.ts";
 
@@ -158,4 +162,36 @@ test("배경 스크롤은 계속 증가한다 — parallax 입력", () => {
   const a = run(createDodgeState(), 500);
   const b = run(a, 500);
   assert.ok(b.scroll > a.scroll);
+});
+
+/**
+ * ⚠️ 이 게임에서 가장 자주 깨진 계약이다(2026-07-19에 두 번).
+ * 로직은 "높은 장애물 = 숙여야 통과"인데, 화면의 개구부가 서 있는 주인공보다 크면
+ * 아이 눈에는 "서서도 지나갈 수 있는데 맞았다"가 된다. 화면이 거짓말하면 안 된다.
+ *
+ * 세로 %는 월드 높이 기준, 가로 %는 월드 폭 기준이라 단위가 다르다.
+ * 모바일 세로(390×~730 월드)를 기준으로 환산해 비교한다.
+ */
+const WORLD_W = 390;
+const WORLD_H = 730;
+const heroStandPct = ((HERO_W_PCT / 100) * WORLD_W * HERO_ASPECT_H_OVER_W * 100) / WORLD_H;
+const heroDuckPct = heroStandPct * DUCK_SCALE_Y;
+
+test("서 있는 주인공은 아치 개구부보다 크다 — 서면 확실히 막힌다", () => {
+  assert.ok(
+    heroStandPct > DUCK_GAP,
+    `서기 ${heroStandPct.toFixed(1)}% ≤ 개구부 ${DUCK_GAP}% — 서서도 지나갈 것처럼 보인다`,
+  );
+});
+
+test("숙인 주인공은 아치 개구부보다 작다 — 숙이면 확실히 들어간다", () => {
+  assert.ok(
+    heroDuckPct < DUCK_GAP,
+    `숙임 ${heroDuckPct.toFixed(1)}% ≥ 개구부 ${DUCK_GAP}% — 숙여도 안 들어가 보인다`,
+  );
+});
+
+test("서기와 숙임 사이에 충분한 여유가 있다 — 경계가 애매하면 아이가 규칙을 못 배운다", () => {
+  const 여유 = Math.min(heroStandPct - DUCK_GAP, DUCK_GAP - heroDuckPct);
+  assert.ok(여유 >= 1.5, `가장 좁은 여유가 ${여유.toFixed(1)}%p — 눈으로 구분이 안 된다`);
 });

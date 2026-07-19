@@ -27,6 +27,7 @@ import {
   isCleared,
   DODGE_TARGET,
   HERO_X,
+  DUCK_GAP,
   type DodgeState,
 } from "./dodgeEngine";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxClear } from "./gameAudio";
@@ -37,8 +38,18 @@ import { cutoutSprite } from "./spriteCutout";
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
 const FLOOR_H = 16;
 
+/**
+ * 아치 전체 높이(바닥 기준 화면 %).
+ * `gate.webp`는 컷아웃 후 개구부가 전체 높이의 **약 76%**다(원본 1024px 기준
+ * 아치 190~830 / 개구부 345~830). 그래서 `DUCK_GAP / 0.76`이어야 개구부 상단이
+ * 숙이기 통과 높이와 맞는다.
+ * ⚠️ 초안은 48%로 잘못 재서 개구부가 주인공 키보다 커졌고, **서 있어도 지나갈 것처럼
+ *    보이는데 규칙상 피격**이라는 거짓말이 됐다.
+ */
+const GATE_H = Math.round(DUCK_GAP / 0.76);
+
 /** 이 게임이 쓰는 스프라이트만 로드한다(F2). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
-const DODGE_SPRITES = ["cloud", "rock"] as const satisfies readonly GameSpriteKey[];
+const DODGE_SPRITES = ["rock", "gate"] as const satisfies readonly GameSpriteKey[];
 
 type DodgeGameProps = {
   onClear: () => void;
@@ -150,6 +161,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const sinceLand = t - landedAtRef.current;
   const dustK = !reduced && sinceLand < 320 ? 1 - sinceLand / 320 : 0;
 
+  // 피격 넉백 — 뒤로 밀렸다 되돌아온다
+  const knockback = sinceHit < 300 ? Math.sin((sinceHit / 300) * Math.PI) * 4.5 : 0;
+
   // 점프 중 살짝 앞으로 기울기 — 정지 이미지에 "움직인다"는 인상을 준다
   const tilt = reduced ? 0 : Math.max(-14, Math.min(14, -snapshot.vy * 0.12));
 
@@ -208,32 +222,65 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
         />
       )}
 
-      {/* ── 장애물 ── */}
+      {/* ── 장애물 ──
+          ⚠️ **높은 장애물은 위쪽 통로를 끝까지 막는다.** 초안은 구름 한 덩이만 띄웠는데
+             그 위가 텅 비어 아이가 "점프로 넘을 수 있다"고 읽었다. 규칙상 그건 피격이므로
+             **화면이 거짓말을 한 것**이다(주은 판정 2026-07-19).
+             천장까지 이어 붙여 "숙여야만 지나간다"가 눈에 보이게 한다.
+          ⚠️ z는 주인공보다 **위**다. 같은 z면 DOM 순서상 주인공이 얹혀 뚫고 가는 것처럼
+             보인다. 장애물이 앞에 있어야 "뒤로 지나간다"는 깊이감이 생긴다. */}
       {obstacles.map((o) => {
-        const low = o.kind === "low";
-        const src = low ? art.rock?.src : art.cloud?.src;
+        const dim = o.resolved ? 0.4 : 1;
+        if (o.kind === "low") {
+          return (
+            <div
+              key={o.id}
+              data-obstacle="low"
+              data-x={o.x.toFixed(1)}
+              className="pointer-events-none absolute z-20"
+              style={{
+                left: `${o.x}%`,
+                bottom: `${FLOOR_H}%`,
+                width: "16%",
+                transform: "translateX(-50%)",
+                opacity: dim,
+                filter: "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))",
+              }}
+            >
+              {art.rock ? (
+                <img src={art.rock.src} alt="" draggable={false} className="h-auto w-full" />
+              ) : (
+                <div className="aspect-square w-full rounded-xl bg-[hsl(var(--ink)/0.35)]" />
+              )}
+            </div>
+          );
+        }
+        // 높은 장애물 — 낮은 꽃 아치. **숙여야 지나가는 문**으로 한눈에 읽힌다.
+        // ⚠️ 초안은 구름을 천장까지 세로로 쌓았는데 "구름 기둥"으로 보여
+        //    피할 것이 아니라 장식 벽으로 읽혔다(주은 판정 2026-07-19).
+        //    아치는 통로가 그림 안에 있어서 "여기로 지나가되 낮다"가 자명하다.
+        // 높이 GATE_H는 아치 개구부 상단이 DUCK_GAP에 오도록 잡았다
+        // (원본 이미지에서 개구부가 전체 높이의 약 48%).
         return (
           <div
             key={o.id}
-            className="pointer-events-none absolute z-10"
+            data-obstacle="high"
+            data-x={o.x.toFixed(1)}
+            className="pointer-events-none absolute z-20 flex justify-center"
             style={{
               left: `${o.x}%`,
-              // 낮은 것은 바닥에, 높은 것은 숙여야 지나갈 높이에 떠 있다
-              bottom: low ? `${FLOOR_H}%` : `${FLOOR_H + 13}%`,
-              width: low ? "16%" : "22%",
+              bottom: `${FLOOR_H}%`,
+              height: `${GATE_H}%`,
+              width: "40%",
               transform: "translateX(-50%)",
-              opacity: o.resolved ? 0.4 : 1,
-              // 높은 장애물은 배경과 헷갈리지 않게 진하게 — 프로토타입 임시 처리.
-              // TODO(주은 확인): 판정 통과 시 전용 에셋(낮은 덤불·매달린 가지)을 생성한다.
-              filter: low
-                ? "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))"
-                : "saturate(1.7) hue-rotate(-18deg) drop-shadow(0 4px 0 hsl(var(--ink) / 0.3)) drop-shadow(0 6px 10px hsl(var(--ink) / 0.25))",
+              opacity: dim,
+              filter: "drop-shadow(0 4px 8px hsl(var(--ink) / 0.25))",
             }}
           >
-            {src ? (
-              <img src={src} alt="" draggable={false} className="h-auto w-full" />
+            {art.gate ? (
+              <img src={art.gate.src} alt="" draggable={false} className="h-full w-auto" />
             ) : (
-              <div className={`w-full ${low ? "aspect-square rounded-xl" : "aspect-[2/1] rounded-full"} bg-[hsl(var(--ink)/0.35)]`} />
+              <div className="h-full w-full rounded-t-full border-[10px] border-b-0 border-[hsl(var(--ink)/0.35)]" />
             )}
           </div>
         );
@@ -256,9 +303,11 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
 
       {/* ── 주인공: 제자리. 점프=translateY, 숙이기=scaleY. 프레임 애니메이션 없음 ── */}
       <div
+        data-hero={ducking ? "duck" : isAirborne(snapshot) ? "air" : "stand"}
         className="pointer-events-none absolute z-10"
         style={{
-          left: `${HERO_X}%`,
+          // 피격 시 뒤로 밀렸다 돌아온다 — 부딪혔다는 게 눈에 보여야 한다
+          left: `${HERO_X - knockback}%`,
           bottom: `${FLOOR_H + y}%`,
           width: "17%",
           transform: `translateX(-50%) rotate(${tilt}deg) scaleY(${ducking ? 0.55 : 1}) scaleX(${ducking ? 1.15 : 1})`,
@@ -280,7 +329,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
       {dustK > 0 && (
         <div
           className="pointer-events-none absolute z-10"
-          style={{ left: `${HERO_X}%`, bottom: `${FLOOR_H}%`, transform: "translateX(-50%)" }}
+          style={{ left: `${HERO_X - knockback}%`, bottom: `${FLOOR_H}%`, transform: "translateX(-50%)" }}
         >
           {[-1, 0, 1].map((d) => (
             <span
