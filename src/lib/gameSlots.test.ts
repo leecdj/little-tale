@@ -28,8 +28,11 @@ test("Q4는 금지 — 미리보기 티저 경계", () => {
   assert.equal(isSlotAllowedAt(4), false);
 });
 
-test("허용 구간은 Q2·Q6·Q8", () => {
-  for (const q of [2, 6, 8]) assert.equal(isSlotAllowedAt(q), true, `Q${q}`);
+test("금지는 Q4·Q10 둘뿐 — 위기 비트 Q5·Q7도 허용된다", () => {
+  // 초안은 "Q2·Q6·Q8만 유효"라 적었으나 미검증 가정이었다(2026-07-19 정정).
+  // 실제 위기 비트는 Q5(obstaclePlay)·Q7(crisisSingle)이고 코드는 이미 허용한다.
+  // spec: docs/superpowers/specs/2026-07-19-game-story-mapping.md §1
+  for (const q of [2, 5, 6, 7, 8]) assert.equal(isSlotAllowedAt(q), true, `Q${q}`);
 });
 
 test("금지 구간에 슬롯을 저작해도 코드가 막는다 — 문서 규칙이 아니라 가드다", () => {
