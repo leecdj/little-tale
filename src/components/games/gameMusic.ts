@@ -27,9 +27,18 @@
  */
 const MASTER_GAIN = 0.39;
 
+/**
+ * 기본 템포. 진행도에 따라 BPM_MAX까지 올라간다 —
+ * "지금은 좀 calm하다"는 판정(2026-07-19)에 대한 처방. 후반부 긴박감을 음악이 만든다.
+ */
 const BPM = 120;
+const BPM_MAX = 156;
+/** 현재 템포 배율 (1.0 ~ BPM_MAX/BPM). setMusicTempo로 조절 */
+let tempoScale = 1;
 const BEAT = 60 / BPM; // 0.5s
 const BAR = BEAT * 4;
+/** 현재 박 길이 — 템포가 오르면 짧아진다 */
+const beatNow = () => BEAT / tempoScale;
 /** 이만큼 앞의 음까지 미리 예약한다(초) */
 const LOOKAHEAD_S = 0.25;
 /** 스케줄러 호출 주기(ms) */
@@ -146,7 +155,7 @@ function scheduler(): void {
   if (!c) return;
   while (nextNoteTime < c.currentTime + LOOKAHEAD_S) {
     scheduleStep(nextNoteTime);
-    nextNoteTime += BEAT / 2; // 8분음표
+    nextNoteTime += beatNow() / 2; // 8분음표
     step += 1;
   }
 }
@@ -158,6 +167,7 @@ export function startGameMusic(): void {
   if (c.state === "suspended") void c.resume().catch(() => {});
   step = 0;
   intensity = 0;
+  tempoScale = 1;
   nextNoteTime = c.currentTime + 0.08;
   timer = window.setInterval(scheduler, TICK_MS);
 }
@@ -174,6 +184,15 @@ export function stopGameMusic(): void {
  * 0 → 베이스만 / 0.25+ → 아르페지오 / 0.6+ → 멜로디.
  * 즉시 끊지 않고 서서히 내려 음악이 뚝 끊기지 않게 한다.
  */
+/**
+ * 진행도(0~1)를 템포로 반영한다. 후반으로 갈수록 빨라진다.
+ * 이미 예약된 음은 그대로 울리고 다음 스텝부터 새 템포가 적용된다(끊김 없음).
+ */
+export function setMusicTempo(progress01: number): void {
+  const f = Math.max(0, Math.min(1, progress01));
+  tempoScale = 1 + f * (BPM_MAX / BPM - 1);
+}
+
 export function setMusicIntensity(next: number): void {
   const clamped = Math.max(0, Math.min(1, next));
   intensity = clamped > intensity ? clamped : intensity * 0.9 + clamped * 0.1;
@@ -185,4 +204,4 @@ export function setGameMusicMuted(next: boolean): void {
 }
 
 /** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
-export const __music = { BPM, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN };
+export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo };

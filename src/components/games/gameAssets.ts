@@ -21,6 +21,7 @@ export const GAME_ASSET_SRC = {
   bubble: "/assets/game/bubble.webp",
   orb: "/assets/game/orb.webp",
   petal: "/assets/game/petal.webp",
+  bomb: "/assets/game/bomb.webp",
 } as const;
 
 /**

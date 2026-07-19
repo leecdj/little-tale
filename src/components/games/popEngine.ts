@@ -23,12 +23,17 @@ export const POP_TARGET = 12;
  */
 export const BUBBLE_R = 12;
 
-/** 위로 떠오르는 속도(화면 높이 %/초) */
+/** 위로 떠오르는 기본 속도(화면 높이 %/초). 난이도 곡선과 곱해진다 */
 const RISE_MIN = 9;
 const RISE_MAX = 15;
 
-/** 화면에 동시에 떠 있는 목표 개수 */
-const ON_SCREEN = 5;
+/**
+ * 폭탄을 누르면 잃는 개수.
+ * ⚠️ "처음부터 다시"는 채택하지 않았다 — 30초 게임에서 25초에 누르면 25초가 날아가고,
+ * 그건 4세에게 좌절이다. Toca Boca·Endless Alphabet이 의도적으로 피한 영역이다.
+ * 되돌아가되 **잃지는 않는다** — 러너의 HIT_PENALTY와 같은 패턴.
+ */
+export const BOMB_PENALTY = 3;
 
 /** 이 시간 안에 다시 터뜨리면 콤보가 이어진다 */
 export const COMBO_WINDOW_MS = 1100;
@@ -36,7 +41,8 @@ export const COMBO_WINDOW_MS = 1100;
 /** 콤보 상한 — 소리 피치와 파티클 양이 여기까지만 커진다 */
 export const COMBO_MAX = 8;
 
-export type BubbleKind = "bubble" | "orb" | "petal";
+/** bomb은 누르면 안 되는 것 — "판단"을 만든다 */
+export type BubbleKind = "bubble" | "orb" | "petal" | "bomb";
 
 export type Bubble = {
   id: number;
@@ -68,9 +74,31 @@ export type PopState = {
   nextId: number;
   /** 이번 tick에 터진 방울들 — 파티클 연출 트리거 */
   justPopped: Array<{ x: number; y: number; kind: BubbleKind; combo: number }>;
+  /** 폭탄을 누른 횟수 */
+  bombHits: number;
+  /** 이번 입력에서 폭탄을 눌렀는지 — 흔들림·소리 트리거 */
+  justBombed: { x: number; y: number } | null;
 };
 
-const KINDS: BubbleKind[] = ["bubble", "orb", "petal"];
+const GOOD_KINDS: BubbleKind[] = ["bubble", "orb", "petal"];
+
+/**
+ * 난이도 자동 상승 곡선.
+ * 연령 분기가 없으므로(4~8세 단일 경험) 분기 대신 곡선으로 양쪽을 만족시킨다 —
+ * 4세는 도입에서 성취감, 8세는 절정에서 긴장감.
+ * 로블록스 세대 기준으로 초안이 "너무 쉽다"는 판정을 받아 도입했다(2026-07-19).
+ */
+export function difficultyAt(popped: number): {
+  speed: number;
+  onScreen: number;
+  bombRate: number;
+  scale: number;
+} {
+  const f = Math.min(1, popped / POP_TARGET);
+  if (f < 0.33) return { speed: 1.0, onScreen: 5, bombRate: 0, scale: 1.0 };
+  if (f < 0.66) return { speed: 1.3, onScreen: 6, bombRate: 0.16, scale: 0.92 };
+  return { speed: 1.65, onScreen: 7, bombRate: 0.26, scale: 0.84 };
+}
 
 export function createPopState(): PopState {
   return {
@@ -82,20 +110,25 @@ export function createPopState(): PopState {
     cleared: false,
     nextId: 1,
     justPopped: [],
+    bombHits: 0,
+    justBombed: null,
   };
 }
 
 function spawn(state: PopState, rand: () => number): Bubble {
+  const d = difficultyAt(state.popped);
+  const isBomb = rand() < d.bombRate;
   return {
     id: state.nextId,
     // 가장자리에 딱 붙지 않게 — 손가락이 화면 밖으로 나가지 않도록
     x: BUBBLE_R + rand() * (100 - BUBBLE_R * 2),
     y: -BUBBLE_R,
-    vy: RISE_MIN + rand() * (RISE_MAX - RISE_MIN),
+    vy: (RISE_MIN + rand() * (RISE_MAX - RISE_MIN)) * d.speed,
     wobble: 1.5 + rand() * 3.5,
     phase: rand() * Math.PI * 2,
-    kind: KINDS[Math.min(KINDS.length - 1, Math.floor(rand() * KINDS.length))],
-    scale: 0.85 + rand() * 0.35,
+    kind: isBomb ? "bomb" : GOOD_KINDS[Math.min(GOOD_KINDS.length - 1, Math.floor(rand() * GOOD_KINDS.length))],
+    // 폭탄은 축소하지 않는다 — 작아지면 오인 클릭이 늘어 억울해진다
+    scale: (0.85 + rand() * 0.35) * (isBomb ? 1 : d.scale),
   };
 }
 
@@ -127,18 +160,35 @@ export function popAt(state: PopState, px: number, py: number): PopState {
   if (bestIdx < 0) return state;
 
   const hit = state.bubbles[bestIdx];
+  const rest = state.bubbles.filter((_, i) => i !== bestIdx);
+  const hx = bubbleX(hit, state.elapsedMs);
+
+  // ── 폭탄: 되돌아가되 잃지 않는다. 절대 음수가 되지 않고 게임도 안 끝난다(원칙 ③)
+  if (hit.kind === "bomb") {
+    return {
+      ...state,
+      bubbles: rest,
+      popped: Math.max(0, state.popped - BOMB_PENALTY),
+      combo: 0,
+      bombHits: state.bombHits + 1,
+      justBombed: { x: hx, y: hit.y },
+      justPopped: [],
+    };
+  }
+
   const inCombo = state.elapsedMs - state.lastPopAt <= COMBO_WINDOW_MS;
   const combo = Math.min(COMBO_MAX, inCombo ? state.combo + 1 : 1);
   const popped = state.popped + 1;
 
   return {
     ...state,
-    bubbles: state.bubbles.filter((_, i) => i !== bestIdx),
+    bubbles: rest,
     popped,
     combo,
     lastPopAt: state.elapsedMs,
     cleared: popped >= POP_TARGET,
-    justPopped: [...state.justPopped, { x: bubbleX(hit, state.elapsedMs), y: hit.y, kind: hit.kind, combo }],
+    justBombed: null,
+    justPopped: [...state.justPopped, { x: hx, y: hit.y, kind: hit.kind, combo }],
   };
 }
 
@@ -161,7 +211,7 @@ export function tick(state: PopState, dtMs: number, rand: () => number = Math.ra
   // 화면에 늘 일정 수가 떠 있게 채운다
   let nextId = state.nextId;
   const next = { ...state, nextId };
-  while (bubbles.length < ON_SCREEN) {
+  while (bubbles.length < difficultyAt(state.popped).onScreen) {
     const b = spawn({ ...next, nextId }, rand);
     bubbles.push(b);
     nextId += 1;
@@ -174,5 +224,7 @@ export function tick(state: PopState, dtMs: number, rand: () => number = Math.ra
     elapsedMs,
     combo,
     justPopped: [],
+    // bombHits는 누적값이라 여기서 리셋하면 안 된다. justBombed만 1프레임 트리거.
+    justBombed: null,
   };
 }
