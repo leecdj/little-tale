@@ -1,0 +1,196 @@
+/**
+ * gen_workbook.ts — 팔레트 → 편집용 엑셀 워크북.
+ * 사용: node scripts/gen_workbook.ts [theme=adventure] [출력경로]
+ *
+ * 팔레트가 단일 진실 · 워크북은 생성물. 사용자가 노란/주황 칸만 고치고
+ * `node scripts/apply_workbook.ts <파일>` 로 되돌려 넣는다.
+ */
+import ExcelJS from "exceljs";
+import { buildRows, isBookShared, type Cell, type Row } from "./workbook_map.ts";
+import { PALETTES_V2 } from "./workbook_palette_bridge.ts";
+
+// ── 챗 필드 ↔ 책 원문 필드 대응 (ADR-0010) ──────────────────────────────────
+// 불규칙 복수형이라 표로 명시한다 (glimpseChat↔glimpses, echoChat↔echoes …).
+const CHAT_TO_BOOK: Array<[RegExp, string]> = [
+  [/\.senseChat$/, ".sense"],
+  [/\.situationChatByExplore\[\d\]$/, ".situation"],
+  [/\.situationChat$/, ".situation"],
+  [/\.goalResultsChat\[(\d)\]$/, ".goalResults[$1]"],
+  [/\.glimpseChat\[(\d)\]$/, ".glimpses[$1]"],
+  [/\.climaxChat\[(\d)\]$/, ".climaxes[$1]"],
+  [/\.echoChat\[(\d)\]$/, ".echoes[$1]"],
+  [/\.bubbleChat$/, ".bubble"],
+  [/\.crisisIntroChat$/, ".crisisIntro"],
+  [/\.greetingsChat\[(\d)\]$/, ".greetings[$1]"],
+  [/\.inviteChat$/, ".invite.bubble"],
+  [/\.farewellSignalChat$/, ".farewellSignal"],
+];
+
+/** 이 챗 필드에 대응하는 책 원문 필드 경로 (없으면 undefined). */
+export function bookCounterpartRef(ref: string): string | undefined {
+  for (const [re, rep] of CHAT_TO_BOOK) {
+    if (re.test(ref)) {
+      // inviteChat은 형제가 아니라 invite.bubble — 접두(테마)만 남기고 교체.
+      if (rep === ".invite.bubble" || rep === ".farewellSignal") return ref.replace(re, rep);
+      return ref.replace(re, rep);
+    }
+  }
+  return undefined;
+}
+
+/** 구조 경로로 팔레트 값을 읽는다. */
+export function readByPath(path: string): string | undefined {
+  const parts = path.split(/\.|\[(\d+)\]/).filter((s) => s !== undefined && s !== "");
+  let cur: unknown = PALETTES_V2 as unknown;
+  for (const p of parts) {
+    if (cur === null || typeof cur !== "object") return undefined;
+    cur = (cur as Record<string, unknown>)[p];
+  }
+  return typeof cur === "string" ? cur : undefined;
+}
+
+// ── 스타일 ──────────────────────────────────────────────────────────────────
+const FILL = (argb: string): ExcelJS.FillPattern => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
+const YELLOW = FILL("FFFFF2CC");   // 🟡 챗 전용 — 고쳐도 책 불변
+const ORANGE = FILL("FFFAD4B4");   // 🟠 챗·책 공용 — 고치면 책도 바뀐다
+const GRAY = FILL("FFF0F0F0");     // ⬜ 읽기전용
+const BOOKCOL = FILL("FFEAF1F8");  // 📖 책 원문 참고
+const HEAD = FILL("FF44546A");
+const THIN: ExcelJS.Border = { style: "thin", color: { argb: "FFBFBFBF" } };
+const GREEN_EDGE: ExcelJS.Border = { style: "medium", color: { argb: "FF3C8C40" } };
+
+const COLUMNS = [
+  { header: "행키", key: "key", width: 20 },
+  { header: "시드", key: "seed", width: 6 },
+  { header: "경로", key: "branch", width: 6 },
+  { header: "Q", key: "q", width: 4 },
+  { header: "역할", key: "role", width: 18 },
+  { header: "버블1", key: "bubble1", width: 42 },
+  { header: "📖 버블1 (책 원문)", key: "bubble1_book", width: 42 },
+  { header: "버블2", key: "bubble2", width: 42 },
+  { header: "📖 버블2 (책 원문)", key: "bubble2_book", width: 42 },
+  { header: "질문", key: "question", width: 34 },
+  { header: "카드A", key: "cardA", width: 26 },
+  { header: "카드B", key: "cardB", width: 26 },
+  { header: "메모", key: "note", width: 40 },
+];
+const EDITABLE_KEYS = new Set(["bubble1", "bubble2", "question", "cardA", "cardB"]);
+
+function cellOf(row: Row, slot: string): Cell | undefined {
+  return row.cells.find((c) => c.slot === slot);
+}
+
+export async function buildWorkbook(theme: string, outPath: string): Promise<{ rows: number; editable: number }> {
+  const rows = buildRows(theme);
+
+  // 같은 필드를 여러 행이 공유하는지 — 연두 테두리(1곳 수정 → 전 경로 전파) 표시용.
+  const refCount = new Map<string, number>();
+  for (const r of rows) for (const c of r.cells) if (c.ref) refCount.set(c.ref, (refCount.get(c.ref) ?? 0) + 1);
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "gen_workbook.ts";
+
+  // ── README ──
+  const readme = wb.addWorksheet("README");
+  readme.columns = [{ width: 22 }, { width: 110 }];
+  const lines: Array<[string, string]> = [
+    ["이 파일", `companion 챗 편집 워크북 — 테마 ${theme} (4시드 × A/B경로 × Q1~Q10 = 80행)`],
+    ["", ""],
+    ["🟡 노랑", "챗 전용. 마음껏 고치세요 — 동화책 20페이지는 바뀌지 않습니다."],
+    ["🟠 주황", "챗과 동화책이 같은 문장을 씁니다. 고치면 책도 함께 바뀝니다(의도한 거면 OK)."],
+    ["⬜ 회색", "읽기 전용. 여러 문장이 자동 조립된 칸이라 여기서는 못 고칩니다(메모에 어디서 고치는지 적어둠)."],
+    ["🟩 초록 테두리", "다른 행과 같은 문장을 공유합니다. 한 곳만 고치면 나머지도 같이 바뀝니다(다르게 고치면 오류로 잡힙니다)."],
+    ["📖 책 원문 열", "참고용. 같은 장면을 동화책은 이렇게 씁니다. 이 열은 고칠 수 없습니다."],
+    ["", ""],
+    ["고칠 때 규칙", "① 행을 추가·삭제·정렬하지 마세요(행키가 짝을 찾는 열쇠입니다)"],
+    ["", "② {이름}·{주인공} 같은 중괄호 토큰은 지우지 마세요 — 아이 이름이 들어가는 자리입니다"],
+    ["", "③ 카드 문구는 이모지 1개 + 18자 이내가 기준입니다"],
+    ["", "④ 질문 칸은 물음표로 끝나야 합니다"],
+    ["", "⑤ 조사(을/를·이/가)·맞춤법 자동결합은 신경 쓰지 마세요 — 코드가 처리합니다"],
+    ["", ""],
+    ["다 고친 뒤", `AI에게 파일을 주고 "반영해줘"라고 하면 됩니다 (node scripts/apply_workbook.ts <파일>)`],
+    ["", "반영 시 자동 검사: 행키 일치 · 공유 문장 충돌 · 토큰 보존 · 책 불변 · 전체 테스트"],
+  ];
+  lines.forEach(([a, b]) => readme.addRow([a, b]));
+  readme.getRow(1).font = { bold: true, size: 13 };
+  readme.eachRow((r) => { r.getCell(2).alignment = { wrapText: true, vertical: "top" }; });
+
+  // ── 턴 시트 ──
+  const ws = wb.addWorksheet(theme, { views: [{ state: "frozen", xSplit: 5, ySplit: 1 }] });
+  ws.columns = COLUMNS.map((c) => ({ header: c.header, key: c.key, width: c.width }));
+  const head = ws.getRow(1);
+  head.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  head.fill = HEAD;
+  head.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+  head.height = 28;
+
+  let editable = 0;
+  for (const row of rows) {
+    const notes: string[] = [];
+    const get = (slot: string) => cellOf(row, slot);
+    const bookOf = (slot: string): string => {
+      const c = get(slot);
+      if (!c?.ref) return "";
+      if (isBookShared(c.ref)) return "⚠️ 챗과 같은 문장을 책도 사용";
+      const bref = bookCounterpartRef(c.ref);
+      if (!bref) return "— (챗 전용)";
+      return readByPath(bref) ?? "— (책 원문 없음)";
+    };
+
+    const xl = ws.addRow({
+      key: row.key, seed: row.seed, branch: row.branch, q: row.q, role: row.role,
+      bubble1: get("bubble1")?.raw ?? "", bubble1_book: bookOf("bubble1"),
+      bubble2: get("bubble2")?.raw ?? "", bubble2_book: bookOf("bubble2"),
+      question: get("question")?.raw ?? "",
+      cardA: get("cardA")?.raw ?? "", cardB: get("cardB")?.raw ?? "",
+      note: "",
+    });
+    xl.alignment = { wrapText: true, vertical: "top" };
+
+    COLUMNS.forEach((col, i) => {
+      const xc = xl.getCell(i + 1);
+      xc.border = { top: THIN, left: THIN, bottom: THIN, right: THIN };
+      if (!EDITABLE_KEYS.has(col.key)) {
+        xc.protection = { locked: true };
+        if (col.key.endsWith("_book")) xc.fill = BOOKCOL;
+        else if (col.key !== "note") xc.fill = GRAY;
+        return;
+      }
+      const c = get(col.key)!;
+      if (c.grade === "ro") {
+        xc.fill = GRAY;
+        xc.protection = { locked: true };
+        if (c.note) notes.push(`${col.header}: ${c.note}`);
+        return;
+      }
+      xc.fill = c.grade === "editBook" ? ORANGE : YELLOW;
+      xc.protection = { locked: false };
+      editable++;
+      const n = c.ref ? refCount.get(c.ref) ?? 1 : 1;
+      if (n > 1) {
+        xc.border = { ...xc.border, left: GREEN_EDGE, right: GREEN_EDGE };
+        notes.push(`${col.header}: 🟩 ${n}곳 공유`);
+      }
+      if (c.note) notes.push(`${col.header}: ${c.note}`);
+    });
+    xl.getCell(COLUMNS.length).value = notes.join(" · ");
+    xl.getCell(COLUMNS.length).protection = { locked: true };
+    xl.getCell(COLUMNS.length).fill = GRAY;
+  }
+
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNS.length } };
+  // 시트 보호 — 잠금 해제한 노랑/주황 칸만 편집 가능. 비밀번호 없음(해제 자유, 실수 방지용).
+  await ws.protect("", { selectLockedCells: true, selectUnlockedCells: true, autoFilter: true });
+
+  await wb.xlsx.writeFile(outPath);
+  return { rows: rows.length, editable };
+}
+
+const theme = process.argv[2] ?? "adventure";
+const out = process.argv[3] ?? `companion-workbook-${theme}.xlsx`;
+if (!(theme in PALETTES_V2)) {
+  console.error(`알 수 없는 테마: ${theme} (가능: ${Object.keys(PALETTES_V2).join(", ")})`);
+  process.exit(1);
+}
+const stat = await buildWorkbook(theme, out);
+console.log(`${out} written — ${stat.rows}행 · 편집 가능 ${stat.editable}칸`);
