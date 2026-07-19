@@ -18,9 +18,9 @@
 | **0 거버넌스** | 목표+성공기준 룰·교훈·문서 정합 | docs-lint 통과·룰 반영 | 진행 |
 | **1 · Layer0 — sprout 책 신뢰성+결정론** | 완주 시 항상 표지+미리보기2+CTA+(결제)18장, book-md대로, freeze 0 | 완주 20장 100%·CTA 3장째·결제후 전달 | 코드 완료(#103·#107) · **잔여 = 아래 🔴 실플레이 QA 게이트** |
 | **2 · Layer1 — 일관성** | 20p 화풍 동일·글자 0·주인공+주요조연 외형 일관 | 글자≤1/20·화풍불일치≤2/20 | 진행 — SceneSpec Step1~7 머지(#249·#253·#260), 잔여=아래 🟣 |
-| **3 · Layer2 — strong 확장** | 6-8세 질문+책을 안정화 sprout 미러로 | 구조 동형·책 신뢰성 sprout 기준 통과 | 대기(sprout 견고 후) |
+| **3 · Layer2 — strong 확장** | 6-8세 질문+책(안정화 sprout 미러) | 구조 동형·책 신뢰성 sprout 기준 통과 | ⏸️ **park** — ADR-0013(레벨 구분 폐지·4~8세 sprout 단일). 재개 시 새 ADR |
 
-> ⚠️ 순서 근거: strong(P3)은 sprout를 미러 → sprout(P1)가 견고해야 시작. **P1이 진짜 1번.**
+> ⚠️ 순서 근거: **P1(sprout 견고화)이 진짜 1번.** **P3(strong)은 ADR-0013으로 park**(제품이 sprout 단일 → strong은 백엔드 코드 잔재·UI 비노출). 활성 로드맵 = P0·P1(코드 완료)·**P2(진행 중)**.
 
 ---
 
@@ -78,6 +78,8 @@
 
 ## 🟢 이야기 품질
 
+- [ ] **[Phase 2 이후] 질문 전수 정리 → 일괄 문법 교정** (2026-07-10 결정) — 모든 테마의 모든 질문을 테마별 **의사결정 트리**(Q1 → 선택별 Q2 갈래 → Q3 갈래…, 나올 수 있는 전 경로)로 파일(엑셀 등) 산출 → 사용자가 전체 문법·표현 잔손질. **착수 전 실측**: 질문이 어디까지 결정론(저작 스크립트 `companion-script-*.md` + 로테이션 매트릭스 `PHASE_INTENT_BY_THEME`)인지 vs LLM 생성인지 확인해야 트리 추출 범위가 정해짐.
+- [ ] **[Phase 2 이후] 동화책 20p 심화 + quality agent** (2026-07-10 결정) — 위 "sprout 결정론 북 최종 검수 플래그"에 더해: 책이 채팅 전 내용·선택지를 담되 **채팅 순서대로 끼워넣기가 아니라 전체 흐름 재배치 + 부수 내용 보강**으로 시중 동화책 수준으로 꽉 채움. 사용자 권당 수작업 + **동화책 quality agent** 구축. 결정론 저작 구조(ADR-0006) 위에서 진행.
 - [ ] **동화 코퍼스 평가 러너 (littletale-evals) — 케이스 확장 잔여** — 러너 머지됨(렌더→A체크→Gemini 채점→report, 서비스 결합 0). **잔여 규모 실측: 케이스 3건 / 목표 48권 전수** — 사실상 미착수. 그 외 채점자 신뢰도 대조(10케이스 80%), A5 밴드 정책(p13 1문장 발견), README 미체크 5건. `[확인법]` `wc -l littletale-evals/evals/cases.jsonl` → 3 · `python3 littletale-evals/run_eval.py --label smoke`.
 - [ ] **동화책 생성 v2 (`STORY_GEN_V2`) 잔여 병목** — 남은 병목 3: ① 측정 신뢰도 ② Writer 순응도 ③ conflict 구체성 검증기 갭. 상세 `docs/superpowers/plans/2026-07-03-*`. (v2 defer: B7·B8·tool schema v2 분기.) ⚠️ flag 기본값은 **OFF**(`_shared/featureFlags.ts:28`) — 라이브 ON 여부는 코드로 확인 불가, 응답 필드로만(`docs/DEV-LESSONS.md:71`).
 - [ ] **TTS 문장 타임스탬프 → ReadAloud 하이라이트 실동기 (Voice V2)** — `generate-tts`가 `audioUrl`만 반환(타임스탬프 필드 0건). Decision C defer.
