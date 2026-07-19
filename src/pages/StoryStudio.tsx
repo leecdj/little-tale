@@ -512,6 +512,12 @@ const StoryStudio = () => {
   const [gameSlot, setGameSlot] = useState<GameSlot | null>(null);
   /** 게임 종료 후 확정할 답변. 1회성 — flush하면 null로 비운다(계약 D8 재발화 방어) */
   const pendingGameAnswerRef = useRef<{ value: string; display: string; question: number } | null>(null);
+  /**
+   * 최신 handleSendMessage를 담는다.
+   * finishGame은 identity를 고정해야 하는데(D8), 빈 deps는 첫 렌더 클로저를 가둔다.
+   * ref 경유로 "안정된 identity + 최신 상태" 둘 다 얻는다.
+   */
+  const handleSendMessageRef = useRef<((message: string, opts?: { source?: "hint"; displayLabel?: string }) => void) | null>(null);
 
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -1448,12 +1454,14 @@ const StoryStudio = () => {
     setGameSlot(null);
     // 조각 fly-to는 여기서 1회. 게임 중에 부르면 이미 채워진 슬롯에 날아간다(계약 W1)
     setReaction({ r: pickReaction(), sceneIndex: completedSceneIndex(pending.question) });
-    void handleSendMessage(pending.value, { source: "hint", displayLabel: pending.display });
-    // handleSendMessage는 매 렌더 새로 만들어지지만 pending 가드가 중복 확정을 막으므로
-    // deps에서 제외한다(넣으면 finishGame identity가 매 렌더 바뀌어 D8 방어가 무너진다).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // ⚠️ ref로 최신 함수를 부른다. deps에 넣으면 finishGame identity가 매 렌더 바뀌어
+    //    D8 재발화 방어가 무너지고, 빈 deps로 두면 **첫 렌더의 클로저**가 갇혀
+    //    stale currentQuestion으로 다음 질문을 계산한다(2026-07-19 브라우저 검증에서
+    //    질문이 6 → 2로 되돌아가는 버그로 드러남). ref가 두 요구를 동시에 만족한다.
+    void handleSendMessageRef.current?.(pending.value, { source: "hint", displayLabel: pending.display });
   }, []);
 
+  // ⚠️ 아래 정의 직후 handleSendMessageRef에 대입한다 — finishGame이 최신 클로저를 부르게 한다
   const handleSendMessage = async (
     message: string,
     opts?: { source?: "hint"; /** [R6] 채팅 버블에 보일 카드 display (API엔 message=value가 흐름) */ displayLabel?: string },
@@ -1792,6 +1800,8 @@ const StoryStudio = () => {
       setIsLoading(false);
     }
   };
+  // 매 렌더 최신 클로저로 갱신 — finishGame(identity 고정)이 이 ref를 통해 최신 상태를 본다
+  handleSendMessageRef.current = handleSendMessage;
 
   const questionProgressPercent = Math.round((currentQuestion / totalQuestions) * 100);
   const isPreviewGenerating = messages.some(
