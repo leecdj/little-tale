@@ -49,7 +49,11 @@ import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
-import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION } from "@/lib/storyConstants";
+import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
+import { worldMetaFromPreset } from "@/lib/bookTypes";
+import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
+import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
+import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
@@ -656,6 +660,52 @@ const StoryStudio = () => {
    * [SR-5] toChoiceOptions 내부에서 isBadChoiceValue 필터 → 2개 미달이면 DEFAULT 폴백.
    * [SR-6] hintType 없으면 "direction" 폴백.
    */
+  /**
+   * [초상 선생성 2026-07-20] story-questions 응답의 조연 정체(cast)로 조연 초상을 미리 그린다.
+   * 미리보기(PreviewStory)가 같은 입력이면 그대로 재사용해, 초상→페이지 직렬 대기를 없앤다.
+   *
+   * ⚠️ 입력(artStyle·world·heroSpeciesKo·humanForm)은 PreviewStory가 계산하는 것과
+   *    **정확히 같은 방식**이어야 한다 — 다르면 재사용되지 않고(입력 불일치 검사) 무의미해진다.
+   *    PreviewStory 쪽 대응 코드: `startHelperPortrait`.
+   * cast가 없으면(구 edge 배포 / 조력자 미확정) 아무 일도 안 한다 → 현행 동작.
+   */
+  const startPortraitPrefetch = (cast: unknown) => {
+    const c = cast as { helper?: PortraitInputs & { humanForm?: string }; helpee?: PortraitInputs } | undefined;
+    if (!c?.helper && !c?.helpee) return;
+    const anchor = visualAnchorBibleRef.current as { visualAnchor?: { artStyle?: string } } | null;
+    const artStyle = anchor?.visualAnchor?.artStyle;
+    const world = customCharacter?.characterType
+      ?? (customCharacter?.type ? worldMetaFromPreset(customCharacter.type).characterType : undefined);
+    const heroSpeciesKo = customCharacter?.speciesKo
+      ?? (customCharacter?.type ? worldMetaFromPreset(customCharacter.type).speciesKo : undefined);
+
+    // helper — 세계관 컨텍스트를 함께 넘긴다(PreviewStory와 동일).
+    if (c.helper?.name) {
+      const inputs: PortraitInputs = {
+        name: c.helper.name, trait: c.helper.trait ?? "", artStyle, world, heroSpeciesKo,
+        humanForm: c.helper.humanForm,
+      };
+      prefetchPortrait<HelperPortrait>("helper", inputs, (i) =>
+        generateHelperPortrait(i.name, i.trait, i.artStyle, {
+          world: i.world,
+          heroSpeciesKo: i.heroSpeciesKo,
+          humanForm: i.humanForm,
+        } as HelperWorldContext),
+      );
+    }
+    // helpee — ⚠️ PreviewStory는 traitByWorld를 주인공 세계관으로 해석하고 **world 컨텍스트를
+    //   넘기지 않는다**. 여기서 다르게 부르면 다른 초상이 나와 재사용이 무의미해진다.
+    if (c.helpee?.name) {
+      const w: "human" | "animal" = world === "human" ? "human" : "animal";
+      const helpeeTrait = (c.helpee as { traitByWorld?: Record<string, string> }).traitByWorld?.[w]
+        ?? c.helpee.trait ?? "";
+      const inputs: PortraitInputs = { name: c.helpee.name, trait: helpeeTrait, artStyle };
+      prefetchPortrait<HelperPortrait>("helpee", inputs, (i) =>
+        generateHelperPortrait(i.name, i.trait, i.artStyle),
+      );
+    }
+  };
+
   const prefetchBranchHints = (
     questionPlain: string,
     previousAnswersForCtx: Array<{ question: string; answer: string }>,
@@ -1784,6 +1834,10 @@ const StoryStudio = () => {
       ]);
       setCurrentQuestion(nextQuestion);
       prefetchBranchHints(displayText, previousAnswers, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
+      // [초상 선생성 2026-07-20] 조연 초상을 채팅 중에 미리 그려둔다 — 미리보기에서
+      //   초상→페이지 이미지 2번 직렬 대기(~18초)를 없앤다. 설계 §4-A.
+      //   data.cast가 없으면(구 edge 배포) 아무 일도 안 하고 현행대로 동작한다 → 배포 순서 무관.
+      if (nextQuestion >= PORTRAIT_PREFETCH_AFTER_QUESTION) startPortraitPrefetch(data.cast);
     } catch (error) {
       console.error("Error generating question:", error);
       toast({

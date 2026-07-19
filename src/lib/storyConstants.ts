@@ -35,6 +35,18 @@ export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1; // Q4 경계에�
 export const FREE_PREVIEW_PAGES = 4;
 
 /**
+ * 조연 초상 **선생성**을 착수하는 질문 번호.
+ * 미리보기에서 조연 등장 페이지는 조연 초상을 기다리므로 이미지 생성이 2번 직렬이 된다(~36초).
+ * 채팅 중 미리 그려두면 미리보기 진입 시 이미 준비돼 전부 동시 출발한다.
+ *
+ * 왜 하필 8인가 — 리드타임 vs 비용의 절충:
+ *   더 이르면(조력자 확정 Q4) 리드타임은 길지만 **중도 이탈자 몫까지** 초상을 생성한다.
+ *   Q8(절정)까지 온 사용자는 대부분 완주하므로 낭비가 적고, 남은 2문항이면 ~18초 생성에 충분하다.
+ * 설계: `docs/superpowers/specs/2026-07-20-preview-latency-design.md` §4-A
+ */
+export const PORTRAIT_PREFETCH_AFTER_QUESTION = 8;
+
+/**
  * v2 게이트: 실물책(BookShop)·굿즈(GoodsShop) 노출 여부.
  * MVP = 디지털 only (절대룰 #1) → false. 진입점(굿즈/주문 CTA)과 라우트가 이 플래그로 조건부 렌더.
  * v2 오픈 시 true 하나로 전부 복구 (페이지·라우트는 삭제 안 함, 숨김만).

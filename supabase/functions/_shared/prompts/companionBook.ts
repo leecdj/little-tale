@@ -15,6 +15,7 @@ import {
 import { subNameTokens } from "./companionTemplates.ts";
 import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookProse.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
+import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
@@ -316,6 +317,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const roles = assignPageRoles(20);
   // [북 세계 규칙] childName 미사용 — 잔존 {이름} 토큰은 방어적으로 주인공으로 치환 (가드가 아이 이름 유출 0을 강제).
   const sub = (s: string) => subNameTokens(s, hero, hero);
+  // 조연 정체 — story-questions(초상 선생성)와 **같은 함수**로 파생한다. companionCast.ts 주석 참조.
+  const cast = deriveCompanionCast(theme, input.allAnswers, input.variationSeed, input.heroName);
 
   const outline20 = beats.map((beat, i) => {
     const page = i + 1;
@@ -349,20 +352,14 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     protagonistGoal: sub(goalOpt.value),
     dream: sub(goalOpt.value),
     keyLocations: [state.background],
+    // [단일 소스 2026-07-20] helper·helpee 파생은 companionCast.ts에만 둔다 —
+    //   story-questions가 초상 선생성용으로 같은 값을 필요로 하는데, 두 곳이 각자
+    //   계산하면 미리 그린 조연이 책의 조연과 달라진다(절대룰 #8).
+    //   humanForm/traitByWorld는 프론트 초상 생성이 주인공 종·세계관을 싣는 데 쓴다.
     keyCharacters: [
       { name: hero, role: "other", trait: sub("용감하고 호기심 많은 주인공") },
-      // [helper 세계관 2026-07-18] humanForm은 프론트 초상 생성이 주인공 종을 실어 보내는 데 쓴다
-      //   (사람 호칭 조력자가 동물 세계에서 사람으로 그려지던 결함). 없으면 필드 자체를 안 싣는다.
-      { name: helperLabel, role: "helper", trait: sub(helperOpt.value),
-        ...(helperOpt.humanForm ? { humanForm: helperOpt.humanForm } : {}) },
-      // [Track2 증분2] 캐릭터형 goal의 도움받는 인물(helpee) — 팔레트 마킹 goal만 방출(사물 goal은 없음).
-      ...(goalOpt.helpee
-        ? [{
-            name: goalOpt.helpee.name, role: "helpee", trait: sub(goalOpt.helpee.trait),
-            // [traitByWorld 2026-07-18] 세계관 조건부 정체(스펙 D1) — 프론트가 주인공 world로 animal/human 벌 선택.
-            ...(goalOpt.helpee.traitByWorld ? { traitByWorld: goalOpt.helpee.traitByWorld } : {}),
-          }]
-        : []),
+      ...(cast.helper ? [cast.helper] : []),
+      ...(cast.helpee ? [cast.helpee] : []),
     ],
     conflictSeed: sub(set1.crisis),
     childPreferences: { likes: [pickedValue(0), pickedValue(7)].filter(Boolean).map(sub), dislikes: [] },

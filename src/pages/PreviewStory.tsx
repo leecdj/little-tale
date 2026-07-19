@@ -8,6 +8,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
+import { takePrefetchedPortrait, type PortraitInputs } from "@/lib/portraitPrefetch";
 import HTMLFlipBook from "react-pageflip";
 import {
   Dialog,
@@ -565,9 +566,17 @@ const PreviewStory = () => {
     if (helper?.name) {
       helperNameRef.current = helper.name;
       // 사람 호칭 조력자(엄마·선생님)가 동물 세계에서 사람으로 그려지던 결함 차단 — humanForm 없으면 문구 무변경.
-      helperPortraitRef.current = generateHelperPortrait(helper.name, helper.trait ?? "", artStyle, {
+      // [초상 선생성 2026-07-20] 채팅 중(Q8) 미리 그려둔 게 있고 **입력이 정확히 일치**하면 재사용한다.
+      //   없거나 어긋나면 여기서 직접 생성 = 현행 동작. 설계 §4-A.
+      const helperInputs: PortraitInputs = {
+        name: helper.name, trait: helper.trait ?? "", artStyle,
         world: worldType, heroSpeciesKo, humanForm: helper.humanForm,
-      });
+      };
+      helperPortraitRef.current =
+        takePrefetchedPortrait<HelperPortrait>("helper", helperInputs)
+        ?? generateHelperPortrait(helper.name, helper.trait ?? "", artStyle, {
+          world: worldType, heroSpeciesKo, humanForm: helper.humanForm,
+        });
     }
     const helpee = payload?.factPack?.keyCharacters?.find((c) => c.role === "helpee");
     if (helpee?.name) {
@@ -575,7 +584,11 @@ const PreviewStory = () => {
       const world: "human" | "animal" = worldType === "human" ? "human" : "animal";
       const helpeeTrait = helpee.traitByWorld?.[world] ?? helpee.trait ?? "";
       helpeeNameRef.current = helpee.name;
-      helpeePortraitRef.current = generateHelperPortrait(helpee.name, helpeeTrait, artStyle);
+      // [초상 선생성] helpee는 world 컨텍스트를 넘기지 않는다 — StoryStudio 선생성도 동일해야 재사용된다.
+      const helpeeInputs: PortraitInputs = { name: helpee.name, trait: helpeeTrait, artStyle };
+      helpeePortraitRef.current =
+        takePrefetchedPortrait<HelperPortrait>("helpee", helpeeInputs)
+        ?? generateHelperPortrait(helpee.name, helpeeTrait, artStyle);
     }
   };
   /** 최신 storyPages 스냅샷 — async 결제 핸들러가 stale closure 대신 최신 imageUrl을 읽도록 */
