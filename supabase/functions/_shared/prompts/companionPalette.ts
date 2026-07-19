@@ -720,7 +720,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           ],
           farewell: [
             { question: "동굴을 나가기 전에, 어떻게 인사할까?", options: [
-              { id: "adventure.ep3.bye0.a", display: "💎 수정으로 길을 비춰 주자!", value: "수정으로 길 비춰 주기" },
+              { id: "adventure.ep3.bye0.a", display: "💎 수정을 들어 반짝 인사하자!", value: "수정을 들어 반짝 인사하기" },
               { id: "adventure.ep3.bye0.b", display: "🤗 꼬옥 안고 인사하자!", value: "꼬옥 안고 인사하기" } ] },
             { question: "반짝반짝 밝아진 동굴에서 어떻게 인사할까?", options: [
               { id: "adventure.ep3.bye1.a", display: "✨ 반짝돌 흔들며 인사하자!", value: "반짝돌 흔들며 인사하기" },
