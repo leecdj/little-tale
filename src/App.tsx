@@ -9,11 +9,9 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
-import Cart from "./pages/Cart";
 import StoryStudio from "./pages/StoryStudio";
 import PreviewStory from "./pages/PreviewStory";
-import Checkout from "./pages/Checkout";
-import OrderTracking from "./pages/OrderTracking";
+import Cart from "./pages/Cart";
 import BookShop from "./pages/BookShop";
 import GoodsShop from "./pages/GoodsShop";
 import MyLibrary from "./pages/MyLibrary";
@@ -49,13 +47,15 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<Terms />} />
-              <Route path="/cart" element={<Cart />} />
               <Route path="/story-studio/:id?" element={<StoryStudio />} />
               <Route path="/story-studio/preview" element={<PreviewStory />} />
               <Route path="/preview/:id" element={<PreviewStory />} />
-              <Route path="/checkout" element={<Checkout />} />
-              <Route path="/order-tracking" element={<OrderTracking />} />
-              {/* v2(실물책·굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 — 오픈 시 flip */}
+              {/* v2(실물책·굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 — 오픈 시 flip.
+                  ⚠️ /cart도 이 게이트 안에 있어야 한다 — 장바구니는 실물상품 전용 경로다.
+                  디지털 동화책의 유일한 판매 경로는 PreviewStory 인라인 결제(Model C)이며,
+                  과거 /cart→/checkout 체인은 라우트만 항상 등록돼 있어 URL 직접 입력으로 살아 있었다.
+                  그 /checkout이 동의 게이트·환불 고지 없이 결제를 마킹해 삭제했다. */}
+              {ENABLE_PHYSICAL_GOODS && <Route path="/cart" element={<Cart />} />}
               {ENABLE_PHYSICAL_GOODS && <Route path="/book-shop" element={<BookShop />} />}
               {ENABLE_PHYSICAL_GOODS && <Route path="/goods-shop" element={<GoodsShop />} />}
               {import.meta.env.DEV && <Route path="/_design" element={<DesignPreview />} />}
