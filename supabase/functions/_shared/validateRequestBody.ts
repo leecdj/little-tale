@@ -110,8 +110,8 @@ export const generateStoryPagesBodySchema = z
       })
       .refine((r) => r.start <= r.end, { message: "pageRange.start must be <= end" })
       .optional(),
-    // 앞서 확정된 원고(첫2장) — 18장 배치의 문체 앵커 + 합본 20장 commitment 문맥.
-    // 무료 미리보기 몇 장(현 2장)만 앵커로 실으므로 상한은 작게 — payload 가드 의미 유지.
+    // 앞서 확정된 원고(무료 미리보기 구간) — 나머지 배치의 문체 앵커 + 합본 20장 commitment 문맥.
+    // 무료 미리보기 장수(FREE_PREVIEW_PAGES)만큼만 앵커로 실으므로 상한은 작게 — payload 가드 의미 유지.
     priorPages: z
       .array(
         z.object({

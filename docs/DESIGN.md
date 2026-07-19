@@ -223,7 +223,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.
 - **무대**: 밝은 코랄·피치 `storybook-pattern` + 하드커버 보드(`--hardcover`, `--gold` 링). 책등 장식선 없음.
 - **표지**: 삽화 원본 그대로(하단 어두운 wash 없음), 제목·저자 하단 정렬.
-- **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · N/2` ↔ 2/2 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 2장 · 🔒 N장 더`는 결제 전 항상.
+- **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · n/F` ↔ 전부 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 F장 · 🔒 N장 더`는 결제 전 항상. (F = `FREE_PREVIEW_PAGES`, 실제값은 코드가 진실 — 여기 숫자를 복제하지 않는다.)
 - **유료 후**: 같은 슬롯 `🎨 그림 완성 중 · N/20`.
 - **컨트롤**: ReadAloudPlayer(`font-display`) + PersonaPicker + 플립 내비. 모바일 하단 고정 바.
 - **가로 폰 (읽기 모드) [확정 · 2026-07-18]**: 계약 = **스크롤 0으로 책+읽어주기가 한 화면**.

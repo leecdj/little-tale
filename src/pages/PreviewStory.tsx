@@ -751,7 +751,7 @@ const PreviewStory = () => {
           isGeneratingImage: false
         }));
         setStoryPages(pages);
-        // Model C (Phase 3A): 무료 미리보기 페이지(표지+2p)만 즉시 생성. 나머지는 결제 후(handleInlinePay).
+        // Model C (Phase 3A): 무료 미리보기 구간(표지 + FREE_PREVIEW_PAGES장)만 즉시 생성. 나머지는 결제 후.
         const hasPaidNow = sessionStorage.getItem("hasPaid") === "true";
         const initialTargets = hasPaidNow ? pages : pages.slice(0, FREE_PREVIEW_PAGES);
         generateAllImages(initialTargets);

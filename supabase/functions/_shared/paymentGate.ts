@@ -4,10 +4,14 @@
  */
 
 /**
- * ⚠️ 클라 `src/lib/storyConstants.ts`의 FREE_PREVIEW_PAGES=2와 값 일치해야 함.
+ * ⚠️ 클라 `src/lib/storyConstants.ts`의 FREE_PREVIEW_PAGES와 값 일치해야 함.
  * 무료로 삽화를 노출하는 본문 페이지 수(표지 = 페이지 이미지 겸용). 이 수 이하 = 무료 퍼널(무검증).
+ *
+ * ⚠️ 값을 올릴 때 배포 순서 주의 — 이 파일(서버)을 **프론트보다 먼저** 배포할 것.
+ * 프론트가 더 큰 값인데 서버가 옛 값이면 그 구간 이미지가 402로 막혀 무료 퍼널이 깨진다
+ * (반대 순서는 서버가 더 관대할 뿐이라 무해).
  */
-export const FREE_PREVIEW_PAGES = 2;
+export const FREE_PREVIEW_PAGES = 4;
 
 /**
  * 이 이미지 요청이 서버측 결제 확인을 필요로 하는가.
