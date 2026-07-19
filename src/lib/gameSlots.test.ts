@@ -85,6 +85,14 @@ test("키 형식은 theme.seed", () => {
   }
 });
 
+test("friendship.0은 dodge — 두 게임이 슬롯 테이블에 공존한다(T5b-4 스킨)", () => {
+  const slot = gameSlotFor("friendship", 0, 5);
+  assert.ok(slot, "friendship.0 Q5에 슬롯이 없다");
+  assert.equal(slot.game, "dodge", "friendship.0이 dodge가 아니다");
+  // magic.2는 pop 그대로 — 한 테이블에 pop·dodge가 공존
+  assert.equal(gameSlotFor("magic", 2, 5)?.game, "pop");
+});
+
 test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임이 안 뜬다", () => {
   // flag(VITE_STORY_GAME)를 제거했다(2026-07-19). 중복 게이트였고 검증 조합만 2배로 만들었다.
   // 이제 "게임을 끄는 법"은 테이블을 비우는 것 하나다 — 그게 유일한 진실이어야 한다.
