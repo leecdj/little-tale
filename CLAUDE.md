@@ -109,7 +109,7 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 
 ### MVP 범위 (변경 금지)
 - 디지털 북 only (플립북 뷰어 + PDF 다운로드). 실물책은 **v2**.
-- Freemium = **Model C**: 질문 전부 무료 → 미리보기 티저 → 무료 미리보기(표지+2p) → 인라인 결제 → 전체 책 + 책장 저장. 게이트 상수(`PREVIEW_AFTER_QUESTION` 등) 실제값은 `src/lib/storyConstants.ts`가 진실.
+- Freemium = **Model C**: 질문 전부 무료 → 미리보기 티저 → 무료 미리보기(표지 + 앞부분 N페이지) → 인라인 결제 → 전체 책 + 책장 저장. 게이트 상수(`FREE_PREVIEW_PAGES`·`PREVIEW_AFTER_QUESTION` 등) 실제값은 `src/lib/storyConstants.ts`가 진실 — 여기 숫자를 복제하지 않는다.
 
 ---
 

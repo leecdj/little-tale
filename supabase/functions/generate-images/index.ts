@@ -84,7 +84,7 @@ serve(async (req) => {
 
     // ── 서버측 결제 게이트 (P1, fail-closed) ──
     // 유료 페이지(pageNumber > FREE_PREVIEW_PAGES) 이미지는 storyId 필수 +
-    // stories.payment_status='paid' 확인. cover·무료 2p·초상 경로는 무검증(무료 퍼널 — 절대룰 #6).
+    // stories.payment_status='paid' 확인. cover·무료 미리보기 구간·초상 경로는 무검증(무료 퍼널 — 절대룰 #6).
     if (requiresPaidGate(type, pageNumber)) {
       const paidError = (msg: string) =>
         new Response(

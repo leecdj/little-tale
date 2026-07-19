@@ -32,7 +32,7 @@ export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1; // Q4 경계에�
  * 이 수만큼 PreviewStory에서 즉시 생성, 나머지는 결제 후 생성.
  * 비용: 무료 N장 ≈ $0.025~0.05 × N / 유저 (전환 투자).
  */
-export const FREE_PREVIEW_PAGES = 2;
+export const FREE_PREVIEW_PAGES = 4;
 
 /**
  * v2 게이트: 실물책(BookShop)·굿즈(GoodsShop) 노출 여부.
