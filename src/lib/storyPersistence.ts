@@ -240,7 +240,9 @@ export async function deleteStoryEverywhere(input: {
       //    재생성·재시도가 쌓이면 한 스토리 폴더가 수백 개가 될 수 있다.
       //    한 페이지만 지우고 "완료"라고 보고하면 이 수정의 취지가 무너진다.
       const PAGE = 100;
+      const MAX_PAGES = 200; // 정직한 상한 — 무한루프보다 "남았을 수 있음" 보고가 낫다
       let offset = 0;
+      let guard = 0;
       for (;;) {
         const { data: listed, error: listErr } = await supabase.storage
           .from(target.bucket)
@@ -249,14 +251,28 @@ export async function deleteStoryEverywhere(input: {
         const batch = listed ?? [];
         const paths = batch.filter((o) => o.name).map((o) => `${dir}/${o.name}`);
         if (paths.length > 0) {
-          const { error: rmErr } = await supabase.storage.from(target.bucket).remove(paths);
+          const { data: removed, error: rmErr } = await supabase.storage
+            .from(target.bucket)
+            .remove(paths);
           if (rmErr) { result.errors.push(`삭제 실패(${target.bucket}): ${rmErr.message}`); break; }
-          result.storageObjectsDeleted += paths.length;
+          // ⚠️ 요청 수가 아니라 **실제 삭제된 수**를 센다.
+          //    DB 쪽에서 고친 "요청≠실행" 함정의 스토리지판이다.
+          const actual = removed?.length ?? 0;
+          result.storageObjectsDeleted += actual;
+          if (actual < paths.length) {
+            result.errors.push(
+              `일부 파일이 지워지지 않음(${target.bucket}): 요청 ${paths.length} / 삭제 ${actual}`,
+            );
+            break;
+          }
         }
         if (batch.length < PAGE) break; // 마지막 페이지
         // 지운 만큼 앞이 당겨지므로 offset은 올리지 않는다(같은 창을 다시 읽는다).
-        // 다만 remove 실패로 남는 항목이 있으면 무한루프가 되므로 방어한다.
-        if (paths.length === 0) { offset += PAGE; }
+        if (paths.length === 0) offset += PAGE; // 이름 없는 엔트리만 있던 창 — 전진
+        if (++guard > MAX_PAGES) {
+          result.errors.push(`삭제 반복 상한 도달(${target.bucket}) — 남은 파일이 있을 수 있습니다.`);
+          break;
+        }
       }
     } catch (e) {
       result.errors.push(`스토리지 삭제 예외(${target.bucket}): ${String(e)}`);
@@ -279,7 +295,22 @@ export async function deleteStoryEverywhere(input: {
     if (error) {
       result.errors.push(`DB 삭제 실패: ${error.message}`);
     } else if (!data || data.length === 0) {
-      result.errors.push('DB 삭제가 0행 — 권한이 없거나 이미 삭제된 항목입니다.');
+      // 0행은 두 가지다: ① 이미 지워짐(멱등 — 성공으로 봐야 함)
+      //                  ② RLS가 막음(진짜 실패)
+      // 재조회로 구분한다. 목록 자체가 같은 RLS로 걸러지므로, 목록에 보였다면
+      // 우리에게 보이는 행이다 ⇒ 지금 안 보이면 실제로 사라진 것.
+      // (이 구분이 없으면 스토리지만 실패한 재시도에서 "0행"이 영구 에러가 되어
+      //  사용자가 목록에서 항목을 영영 못 지운다.)
+      const { data: still } = await supabase
+        .from('stories')
+        .select('id')
+        .eq('id', plan.dbStoryId)
+        .maybeSingle();
+      if (still) {
+        result.errors.push('DB 삭제가 0행 — 권한이 없어 지우지 못했습니다.');
+      } else {
+        result.dbRowDeleted = true; // 이미 없음 = 멱등 성공
+      }
     } else {
       result.dbRowDeleted = true;
     }

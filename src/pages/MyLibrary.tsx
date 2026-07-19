@@ -83,8 +83,18 @@ const MyLibrary = () => {
 
       // 조용한 성공 표시가 이 버그의 원인이었다 — 실패하면 목록에서 지우지 않는다.
       // 목록에서 지워버리면 사용자가 재시도할 유일한 핸들을 잃는다.
+      // 서버 몫으로 미룬 대상(story-tts 음성)은 실패가 아니지만, 운영 중 잔여량을
+      // 알 수 있어야 하므로 항상 로깅한다.
+      if (result.deferredToServer.length > 0) {
+        console.info('[delete] 서버 정리 대기:', result.deferredToServer);
+      }
       if (result.errors.length > 0) {
-        console.error('[delete] 실패/부분 실패', result);
+        console.error('[delete] 실패/부분 실패', {
+          errors: result.errors,
+          dbRowDeleted: result.dbRowDeleted,
+          storageObjectsDeleted: result.storageObjectsDeleted,
+          deferredToServer: result.deferredToServer,
+        });
         toast({
           title: '삭제하지 못했어요',
           description: '다시 시도해 주세요. 계속 안 되면 문의해 주세요.',
@@ -270,7 +280,11 @@ const MyLibrary = () => {
                             onClick={() => setPendingDelete({
                               title: story.storyTitle || '이야기',
                               localStoryId: story.id,
-                              dbStoryId: story.dbStoryId,
+                              // ⚠️ dbStoryId를 **일부러 넘기지 않는다** (ADR-0012 개정).
+                              // getOrCreateInProgressStory가 프로필의 최신 in-progress
+                              // row를 무조건 재사용해, 여러 로컬 기록이 같은 row를
+                              // 가리킬 수 있다. 그 상태로 DB row를 지우면 다른 이야기의
+                              // 내용·그림이 함께 소멸한다. 진행중은 로컬 기록만 지운다.
                             })}
                             className="text-destructive focus:text-destructive gap-2"
                           >
@@ -380,12 +394,23 @@ const MyLibrary = () => {
             <DialogTitle>정말 삭제할까요?</DialogTitle>
             <DialogDescription>
               <span className="font-semibold text-foreground">{pendingDelete?.title}</span>
-              {' '}이야기와 그림이 지워져요. <strong>되돌릴 수 없어요.</strong>
-              {/* 읽어주기 음성(story-tts)은 클라이언트 권한으로 지울 수 없다 —
-                  UI가 사실보다 넓게 약속하지 않도록 명시한다. */}
-              <span className="mt-2 block text-xs text-muted-foreground">
-                읽어주기 음성 파일은 바로 지워지지 않고 나중에 정리돼요.
-              </span>
+              {/* 실제로 지우는 범위만 약속한다 — 진행중(로컬 전용)과 완성책(완전 삭제)이 다르다. */}
+              {pendingDelete?.dbStoryId ? (
+                <>
+                  {' '}이야기와 그림이 지워져요. <strong>되돌릴 수 없어요.</strong>
+                  {/* 읽어주기 음성(story-tts)은 클라 권한으로 못 지운다 */}
+                  <span className="mt-2 block text-xs text-muted-foreground">
+                    읽어주기 음성 파일은 바로 지워지지 않고 나중에 정리돼요.
+                  </span>
+                </>
+              ) : (
+                <>
+                  {' '}기록이 <strong>이 기기에서만</strong> 지워져요. <strong>되돌릴 수 없어요.</strong>
+                  <span className="mt-2 block text-xs text-muted-foreground">
+                    만들던 이야기는 계정에 남아 있다가, 다음 이야기를 시작하면 대체돼요.
+                  </span>
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
