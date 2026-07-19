@@ -28,6 +28,9 @@ import {
   DODGE_TARGET,
   HERO_X,
   DUCK_GAP,
+  HERO_H_PCT,
+  ROCK_H_PCT,
+  DUCK_SCALE_Y,
   type DodgeState,
 } from "./dodgeEngine";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxClear } from "./gameAudio";
@@ -36,7 +39,7 @@ import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSpri
 import { cutoutSprite } from "./spriteCutout";
 
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
-const FLOOR_H = 16;
+const FLOOR_H = 20;
 
 /**
  * 아치 전체 높이(바닥 기준 화면 %).
@@ -168,8 +171,12 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const tilt = reduced ? 0 : Math.max(-14, Math.min(14, -snapshot.vy * 0.12));
 
   return (
+    /* ⚠️ 월드 폭을 제한한다. 데스크탑(1440px)에서 폭이 높이의 1.6배가 되면
+          세로 기준으로 잡은 주인공·장애물이 상대적으로 작아져 "멀리서 보는 게임"이 된다
+          (실측 2026-07-20: 1440px에서 주인공 94px). 게임 타이밍은 %라 영향 없고
+          보이는 밀도만 모바일에 맞춰진다. 이 제품은 모바일 우선이다. */
     <div
-      className="flex h-full w-full select-none flex-col overflow-hidden"
+      className="mx-auto flex h-full w-full max-w-[540px] select-none flex-col overflow-hidden"
       style={{ transform: shakeK > 0 ? `translate3d(${shakeX}px, ${shakeY}px, 0)` : undefined }}
     >
       {/* ── 게임 월드 ──
@@ -177,6 +184,21 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
              버튼이 바닥 밴드와 낮은 장애물(바위)을 통째로 가려 아이가 뭘 피하는지 못 봤다
              (브라우저 검증 2026-07-19). 월드와 조작은 형제 레이어여야 한다. */}
       <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-[hsl(var(--sky))] via-[hsl(var(--accent)/0.5)] to-[hsl(var(--peach)/0.4)]">
+      {/* ── 계측 프로브 ──
+          화면에 아무것도 그리지 않는다. `scripts/game_feel_capture.mjs`가
+          "성공한 순간"·"부딪힌 순간"을 알아내는 유일한 통로다.
+          ⚠️ 이게 없으면 하네스는 rAF 루프 안의 사건을 밖에서 볼 수 없다.
+             DOM 계측이 게임 play 단계의 표준 검증 수단이다
+             (`2026-07-19-game-verification-standard.md` §1ⓔ). */}
+      <span
+        data-game-probe="dodge"
+        data-cleared={cleared}
+        data-hits={snapshot.hits}
+        data-t={Math.round(t)}
+        className="hidden"
+        aria-hidden
+      />
+
       {/* ── 진행 표시: 통과한 장애물 12칸 ── */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
         {Array.from({ length: DODGE_TARGET }, (_, i) => (
@@ -241,16 +263,17 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
               style={{
                 left: `${o.x}%`,
                 bottom: `${FLOOR_H}%`,
-                width: "16%",
+                // ⚠️ 높이 기준. 폭 기준으로 잡으면 데스크탑에서 부푼다(engine 주석 참조)
+                height: `${ROCK_H_PCT}%`,
                 transform: "translateX(-50%)",
                 opacity: dim,
                 filter: "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))",
               }}
             >
               {art.rock ? (
-                <img src={art.rock.src} alt="" draggable={false} className="h-auto w-full" />
+                <img src={art.rock.src} alt="" draggable={false} className="h-full w-auto" />
               ) : (
-                <div className="aspect-square w-full rounded-xl bg-[hsl(var(--ink)/0.35)]" />
+                <div className="aspect-square h-full rounded-xl bg-[hsl(var(--ink)/0.35)]" />
               )}
             </div>
           );
@@ -271,7 +294,6 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
               left: `${o.x}%`,
               bottom: `${FLOOR_H}%`,
               height: `${GATE_H}%`,
-              width: "40%",
               transform: "translateX(-50%)",
               opacity: dim,
               filter: "drop-shadow(0 4px 8px hsl(var(--ink) / 0.25))",
@@ -309,8 +331,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
           // 피격 시 뒤로 밀렸다 돌아온다 — 부딪혔다는 게 눈에 보여야 한다
           left: `${HERO_X - knockback}%`,
           bottom: `${FLOOR_H + y}%`,
-          width: "17%",
-          transform: `translateX(-50%) rotate(${tilt}deg) scaleY(${ducking ? 0.55 : 1}) scaleX(${ducking ? 1.15 : 1})`,
+          // ⚠️ 높이 기준. 폭 기준이면 데스크탑에서 아치의 3.85배가 된다
+          height: `${HERO_H_PCT}%`,
+          transform: `translateX(-50%) rotate(${tilt}deg) scaleY(${ducking ? DUCK_SCALE_Y : 1}) scaleX(${ducking ? 1.15 : 1})`,
           transformOrigin: "bottom center",
           transition: reduced ? undefined : "transform 90ms ease-out",
           // 피격 — 탈색(brightness)은 캐릭터를 유령처럼 만든다. 붉게 번쩍이고 살짝 투명해진다
@@ -319,9 +342,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
         }}
       >
         {hero ? (
-          <img src={hero.src} alt="" draggable={false} className="h-auto w-full" />
+          <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
         ) : (
-          <div className="aspect-[3/4] w-full rounded-2xl bg-[hsl(var(--peach))]" />
+          <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
         )}
       </div>
 

@@ -15,8 +15,8 @@ import {
   JUMP_CLEAR_Y,
   DUCK_MS,
   DUCK_GAP,
-  HERO_W_PCT,
-  HERO_ASPECT_H_OVER_W,
+  HERO_H_PCT,
+  ROCK_H_PCT,
   DUCK_SCALE_Y,
   type DodgeState,
 } from "./dodgeEngine.ts";
@@ -165,33 +165,41 @@ test("배경 스크롤은 계속 증가한다 — parallax 입력", () => {
 });
 
 /**
- * ⚠️ 이 게임에서 가장 자주 깨진 계약이다(2026-07-19에 두 번).
+ * ⚠️ 이 게임에서 가장 자주 깨진 계약이다(2026-07-19에 두 번, 07-20에 한 번 더).
  * 로직은 "높은 장애물 = 숙여야 통과"인데, 화면의 개구부가 서 있는 주인공보다 크면
  * 아이 눈에는 "서서도 지나갈 수 있는데 맞았다"가 된다. 화면이 거짓말하면 안 된다.
  *
- * 세로 %는 월드 높이 기준, 가로 %는 월드 폭 기준이라 단위가 다르다.
- * 모바일 세로(390×~730 월드)를 기준으로 환산해 비교한다.
+ * 07-20 사고: 주인공만 **폭 %**로 잡혀 있어 데스크탑(1440×900)에서 아치의 3.85배가 됐고,
+ * 숙여도 개구부에 안 들어갔다. 그래서 세로 치수를 전부 월드 높이 %로 통일했고,
+ * 이제 이 계약은 **뷰포트와 무관**하다 — 아래 비교에 화면 크기가 등장하지 않는 게 핵심이다.
  */
-const WORLD_W = 390;
-const WORLD_H = 730;
-const heroStandPct = ((HERO_W_PCT / 100) * WORLD_W * HERO_ASPECT_H_OVER_W * 100) / WORLD_H;
-const heroDuckPct = heroStandPct * DUCK_SCALE_Y;
+const heroStand = HERO_H_PCT;
+const heroDuck = HERO_H_PCT * DUCK_SCALE_Y;
 
 test("서 있는 주인공은 아치 개구부보다 크다 — 서면 확실히 막힌다", () => {
-  assert.ok(
-    heroStandPct > DUCK_GAP,
-    `서기 ${heroStandPct.toFixed(1)}% ≤ 개구부 ${DUCK_GAP}% — 서서도 지나갈 것처럼 보인다`,
-  );
+  assert.ok(heroStand > DUCK_GAP, `서기 ${heroStand}% ≤ 개구부 ${DUCK_GAP}% — 서서도 지나갈 것처럼 보인다`);
 });
 
 test("숙인 주인공은 아치 개구부보다 작다 — 숙이면 확실히 들어간다", () => {
-  assert.ok(
-    heroDuckPct < DUCK_GAP,
-    `숙임 ${heroDuckPct.toFixed(1)}% ≥ 개구부 ${DUCK_GAP}% — 숙여도 안 들어가 보인다`,
-  );
+  assert.ok(heroDuck < DUCK_GAP, `숙임 ${heroDuck.toFixed(1)}% ≥ 개구부 ${DUCK_GAP}% — 숙여도 안 들어가 보인다`);
 });
 
 test("서기와 숙임 사이에 충분한 여유가 있다 — 경계가 애매하면 아이가 규칙을 못 배운다", () => {
-  const 여유 = Math.min(heroStandPct - DUCK_GAP, DUCK_GAP - heroDuckPct);
+  const 여유 = Math.min(heroStand - DUCK_GAP, DUCK_GAP - heroDuck);
   assert.ok(여유 >= 1.5, `가장 좁은 여유가 ${여유.toFixed(1)}%p — 눈으로 구분이 안 된다`);
+});
+
+test("점프는 바위를 확실히 넘는다 — 통과선이 바위보다 높아야 한다", () => {
+  assert.ok(
+    JUMP_CLEAR_Y > ROCK_H_PCT,
+    `통과선 ${JUMP_CLEAR_Y}% ≤ 바위 ${ROCK_H_PCT}% — 넘었는데 발이 걸린 것처럼 보인다`,
+  );
+});
+
+test("세로 치수는 전부 월드 높이 기준이다 — 폭 기준을 섞으면 뷰포트마다 깨진다", () => {
+  // 07-20 사고의 재발 방지. 이 테스트는 값이 아니라 **단위 규약**을 지킨다.
+  // 세로 상수들이 한 자릿수~십몇 % 대역에 모여 있으면 같은 기준을 쓰고 있다는 신호다.
+  for (const [name, v] of Object.entries({ HERO_H_PCT, ROCK_H_PCT, DUCK_GAP, JUMP_CLEAR_Y })) {
+    assert.ok(v > 0 && v < 40, `${name}=${v} — 월드 높이 %로 보기엔 값이 이상하다`);
+  }
 });
