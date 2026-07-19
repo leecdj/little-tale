@@ -252,6 +252,10 @@ export type SeedEpisode = {
   //    스킵 정책: 원문이 공백 제외 ≈30자(지향치 — 하드컷은 래칫 가드 40자) 이하면 목표 충족 → 오버라이드 생략(무저작 = 버그 아님).
   //    길이 래칫 가드: companionAuthoredRun.test.ts "간결 계약: 버블 길이".
   senseChat?: string;                  // Q2 버블2 챗 버전
+  /** Q10 작별 신호 — 시드별 override. 미저작이면 테마 공통을 쓴다.
+   *  [2026-07-20] 시드마다 시각(낮/밤)이 달라 테마 공통 문장이 시간을 거꾸로 돌리는 경우가 있다:
+   *  가족 시드3은 Q1부터 밤 침대방이고 질문도 "밤 인사할까?"인데 공통 문장이 "창밖이 노을빛으로"였다. */
+  farewellSignalChat?: string;
   situationChat?: string;              // Q3 버블2 챗 버전
   goalResultsChat?: [string?, string?]; // Q4 버블1 챗 버전
   glimpseChat?: [string?, string?];    // Q6 버블2 챗 버전
@@ -1918,6 +1922,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         //    항상 "별님"·"별 하나가"·"별빛이"·"별들이"·"별 조각이"로 쓴다 (워크북 Q10 "별이 속삭였어"가 이 함정이었다).
         sense: "어? 베개 밑에서 뭔가 반짝 빛나! 창밖엔 별들이 유난히 초롱초롱해.",
         senseChat: "베개 밑에서 뭔가 반짝 빛나! 창밖 별들도 초롱초롱해!",
+        farewellSignalChat: "창밖 별들이 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.3.a", display: "🔍 베개 밑을 보자!", value: "베개 밑을 살펴보기",

@@ -344,6 +344,10 @@
     "value": "별 조각을 창가에 올려 두니 창밖 별들이 반짝반짝 화답했어!"
   },
   {
+    "key": "family.ep3.farewellSignalChat",
+    "value": "창밖 별들이 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐."
+  },
+  {
     "key": "family.ep3.glimpseChat[0]",
     "value": "하늘을 올려다봤어. 그런데 제일 밝은 별이 구름 뒤에 쏙 숨어 버렸어!"
   },
