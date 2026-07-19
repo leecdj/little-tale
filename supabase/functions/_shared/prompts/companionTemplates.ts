@@ -136,7 +136,9 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 3: {
       const [A, B] = goalPairForSeed(theme, seed);
       if (ep) { // 상황 공개 — 두 목표는 한 사건을 돕는 두 방식 (챗은 *Chat 오버라이드 우선 — 간결 계약)
-        say.push(ep.situationChat ?? ep.situation);
+        // [분기별 Q3 버블2 2026-07-20] 버블1이 이미 말한 쪽을 되풀이하지 않도록 탐색 선택으로 가른다.
+        const ei = /\.explore\.\d\.b$/.test(state.lastOptionId ?? "") ? 1 : 0;
+        say.push(ep.situationChatByExplore?.[ei] ?? ep.situationChat ?? ep.situation);
         questionBubble = ep.goalQuestion;
       } else {
         say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장

@@ -257,6 +257,11 @@ export type SeedEpisode = {
    *  가족 시드3은 Q1부터 밤 침대방이고 질문도 "밤 인사할까?"인데 공통 문장이 "창밖이 노을빛으로"였다. */
   farewellSignalChat?: string;
   situationChat?: string;              // Q3 버블2 챗 버전
+  /** Q3 버블2 — Q2 탐색 선택(a/b)별 override. 미저작이면 situationChat을 쓴다.
+   *  [2026-07-20] Q3 버블2는 두 목표를 다 소개해야 하는데, 버블1이 이미 한쪽을 말한 뒤라
+   *  한 문장으로 두 분기를 덮으면 고른 쪽이 중복되고 안 고른 쪽은 선행사가 없어진다
+   *  (우정 시드3B: "주인이 안 보여" 중복 + 선행사 없는 "이 새"). 그 시드만 나눠 저작. */
+  situationChatByExplore?: [string, string];
   goalResultsChat?: [string?, string?]; // Q4 버블1 챗 버전
   glimpseChat?: [string?, string?];    // Q6 버블2 챗 버전
   climaxChat?: [string?, string?];     // Q8 버블2 챗 버전
@@ -2586,6 +2591,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "빈 돗자리엔 도시락만 덩그러니, 주인이 안 보여!" } ],
         situation: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 저쪽 빈 돗자리엔 도시락만 덩그러니 놓여 있고, 주인이 안 보여!",
         situationChat: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 빈 돗자리 주인도 안 보여!",
+        situationChatByExplore: ["그런데 저기 빈 돗자리엔 주인도 안 보여!", "저쪽 친구들은 날개를 다친 새를 걱정하고 있어!"],
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=새가 굴러 도망(cs10) / bi1=이름표 날아감(cs11)
