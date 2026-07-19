@@ -5,16 +5,18 @@
  * 목적은 단 하나 — "아이가 재미있어하는가"를 판정하는 것.
  * 챗 배선은 하지 않는다: 판정 결과와 무관하고, 배선은 슬롯 테이블이 담당한다.
  *
- * ## `?game=` 으로 종류를 고른다 (T5b-3)
- * 이동 계열(피하기)이 탭 계열(터뜨리기)과 **한 게임으로 묶이는지**가 안 C의 전제다.
- * 두 개를 나란히 놓고 아이 반응을 비교해야 답이 나오므로 라우트 하나에서 둘 다 연다.
- *   /game-demo            터뜨리기(기본)
- *   /game-demo?game=dodge 피하기
+ * ## 두 가지 모드
+ * - `?game=pop|dodge` — 게임 종류를 데모 카피로 연다(재미 판정용).
+ *     /game-demo · /game-demo?game=dodge
+ * - `?slot=theme.seed` — **실제 슬롯을 그대로** 연다(저작 검수용, T5b-4·T5a-4).
+ *     gameSlotFor가 고른 컴포넌트 + 슬롯의 intro/outro/playLabel을 실제 경로처럼 렌더한다.
+ *     /game-demo?slot=friendship.0  → dodge + 시소 카피
+ *     /game-demo?slot=magic.2       → pop + 방울 카피
  */
 import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor } from "@/components/games/registry";
-import type { GameId } from "@/lib/gameSlots";
+import { GAME_SLOTS, type GameId, type GameSlot } from "@/lib/gameSlots";
 
 /**
  * 서사 3층 — 매핑 대상은 goal이 아니라 crisis.
@@ -45,38 +47,58 @@ const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
 const isGameId = (v: string | null): v is GameId => v === "pop" || v === "dodge";
 
+type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
+
 const GameDemo = () => {
   const [params, setParams] = useSearchParams();
+
+  // ── slot 모드: 실제 저작 슬롯을 그대로 검수 ──
+  const slotKey = params.get("slot");
+  const slot: GameSlot | undefined = slotKey ? GAME_SLOTS[slotKey] : undefined;
+
+  // ── game 모드: 데모 카피 ──
   const raw = params.get("game");
   const id: GameId = isGameId(raw) ? raw : "pop";
-  const demo = DEMOS[id];
+
+  const scene: Scene = slot
+    ? { intro: slot.intro, outro: slot.outro, playLabel: slot.playLabel, game: slot.game }
+    : { ...DEMOS[id], game: id };
 
   return (
     <div className="fixed inset-0 overflow-hidden">
-      {/* 게임 전환 — 판정용이라 눈에 띄되 게임을 가리지 않게 상단 왼쪽에 둔다 */}
-      <div className="absolute bottom-1 left-2 z-[60] flex gap-1.5">
-        {(Object.keys(DEMOS) as GameId[]).map((g) => (
-          <button
-            key={g}
-            type="button"
-            onClick={() => setParams(g === "pop" ? {} : { game: g })}
-            className={`rounded-full px-3 py-1.5 text-xs font-bold shadow ${
-              g === id
-                ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
-                : "bg-[hsl(var(--paper)/0.85)] text-[hsl(var(--ink-soft))]"
-            }`}
-          >
-            {DEMOS[g].label}
-          </button>
-        ))}
-      </div>
+      {/* slot 모드가 아닐 때만 게임 전환 칩을 보인다 — 판정용이라 게임을 안 가리게 하단 왼쪽 */}
+      {!slot && (
+        <div className="absolute bottom-1 left-2 z-[60] flex gap-1.5">
+          {(Object.keys(DEMOS) as GameId[]).map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setParams(g === "pop" ? {} : { game: g })}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold shadow ${
+                g === id
+                  ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
+                  : "bg-[hsl(var(--paper)/0.85)] text-[hsl(var(--ink-soft))]"
+              }`}
+            >
+              {DEMOS[g].label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* slot 모드일 때 어떤 조합을 보는지 표시(검수 편의) */}
+      {slot && (
+        <div className="absolute bottom-1 left-2 z-[60] rounded-full bg-[hsl(var(--paper)/0.85)] px-3 py-1.5 text-xs font-bold text-[hsl(var(--ink-soft))] shadow">
+          slot: {slotKey} → {slot.game}
+        </div>
+      )}
 
       <GameStage
-        key={id}
-        intro={demo.intro}
-        outro={demo.outro}
-        playLabel={demo.playLabel}
-        game={gameComponentFor(id)}
+        key={slotKey ?? id}
+        intro={scene.intro}
+        outro={scene.outro}
+        playLabel={scene.playLabel}
+        game={gameComponentFor(scene.game)}
         characterSrc={DEMO_CHARACTER_SRC}
       />
     </div>
