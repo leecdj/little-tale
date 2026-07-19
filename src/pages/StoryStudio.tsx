@@ -2484,6 +2484,7 @@ const StoryStudio = () => {
             <GameStage
               intro={gameSlot.intro}
               outro={gameSlot.outro}
+              playLabel={gameSlot.playLabel}
               game={gameComponentFor(gameSlot.game)}
               characterSrc={character?.imageUrl}
               onContinue={finishGame}

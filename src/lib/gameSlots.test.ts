@@ -4,19 +4,39 @@ import { gameSlotFor, isSlotAllowedAt, GAME_SLOTS } from "./gameSlots.ts";
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 
 test("슬롯이 없는 조합은 null — 호출부가 현행 경로를 탄다", () => {
-  assert.equal(gameSlotFor("magic", 3, 6), null);
-  assert.equal(gameSlotFor("adventure", 3, 6), null, "같은 테마라도 다른 시드면 없다");
+  assert.equal(gameSlotFor("adventure", 0, 5), null);
+  assert.equal(gameSlotFor("magic", 3, 5), null, "같은 테마라도 다른 시드면 없다");
 });
 
 test("슬롯이 있어도 지정한 질문이 아니면 null", () => {
-  assert.ok(gameSlotFor("adventure", 0, 6), "지정 질문에서는 나온다");
-  assert.equal(gameSlotFor("adventure", 0, 2), null, "다른 질문에서는 안 나온다");
-  assert.equal(gameSlotFor("adventure", 0, 8), null);
+  assert.ok(gameSlotFor("magic", 2, 5), "지정 질문에서는 나온다");
+  assert.equal(gameSlotFor("magic", 2, 2), null, "다른 질문에서는 안 나온다");
+  assert.equal(gameSlotFor("magic", 2, 7), null);
 });
 
 test("theme·seed가 없으면 null — 복원 경로에서 값이 빌 수 있다", () => {
-  assert.equal(gameSlotFor(undefined, 0, 6), null);
-  assert.equal(gameSlotFor("adventure", undefined, 6), null);
+  assert.equal(gameSlotFor(undefined, 2, 5), null);
+  assert.equal(gameSlotFor("magic", undefined, 5), null);
+});
+
+test("저작된 슬롯은 위기 비트(Q5·Q7)에만 있다 — T5a 역산 규칙", () => {
+  // Q2=낌새 / Q6=상승 / Q8=성공 축하라 "막힌 것을 뚫는" 게임과 안 맞는다.
+  // 초안의 adventure.0@Q6은 대사가 방울과 무관해 서사 접합이 없었다(spec §1③).
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    assert.ok([5, 7].includes(slot.afterQuestion), `${key}가 위기 비트가 아닌 Q${slot.afterQuestion}에 있다`);
+  }
+});
+
+test("outro는 이야기를 서술하지 않는다 — 에코와 이중 내레이션 방지(§8.2)", () => {
+  // Q5 뒤 다음 턴 첫 버블은 이미 카드별 에코로 교체된다
+  // (companionTemplates.ts:196-199). outro가 또 서술하면 같은 장면을 두 번 듣는다.
+  // 완벽한 판정은 불가하나, 서사 진행을 뜻하는 표현은 기계로 잡는다.
+  const 서사표현 = ["길이 열", "길이 환", "갈 수 있", "앞이 환", "걸었어", "나아갔", "도착"];
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    for (const bad of 서사표현) {
+      assert.ok(!slot.outro.includes(bad), `${key} outro가 이야기를 서술한다("${bad}") — 에코의 몫이다`);
+    }
+  }
 });
 
 test("Q10은 금지 — 인터스티셜(피날레 풀스크린)과 동시 개방", () => {
