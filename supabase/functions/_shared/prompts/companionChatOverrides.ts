@@ -22,7 +22,9 @@ export function collectChatOverrides(): ChatOverrideEntry[] {
     put(`${t}.farewellSignalChat`, p.farewellSignalChat);
     (p.episodes as Record<string, unknown>[] | undefined)?.forEach((ep, s) => {
       put(`${t}.ep${s}.senseChat`, ep.senseChat);
+      put(`${t}.ep${s}.farewellSignalChat`, ep.farewellSignalChat);
       put(`${t}.ep${s}.situationChat`, ep.situationChat);
+      for (const ei of [0, 1]) put(`${t}.ep${s}.situationChatByExplore[${ei}]`, (ep.situationChatByExplore as (string | undefined)[] | undefined)?.[ei]);
       put(`${t}.ep${s}.obstaclePlay.bubbleChat`, (ep.obstaclePlay as Record<string, unknown> | undefined)?.bubbleChat);
       for (const bi of [0, 1]) {
         for (const f of ["goalResultsChat", "glimpseChat", "climaxChat", "echoChat"]) {

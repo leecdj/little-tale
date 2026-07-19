@@ -136,7 +136,9 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     case 3: {
       const [A, B] = goalPairForSeed(theme, seed);
       if (ep) { // 상황 공개 — 두 목표는 한 사건을 돕는 두 방식 (챗은 *Chat 오버라이드 우선 — 간결 계약)
-        say.push(ep.situationChat ?? ep.situation);
+        // [분기별 Q3 버블2 2026-07-20] 버블1이 이미 말한 쪽을 되풀이하지 않도록 탐색 선택으로 가른다.
+        const ei = /\.explore\.\d\.b$/.test(state.lastOptionId ?? "") ? 1 : 0;
+        say.push(ep.situationChatByExplore?.[ei] ?? ep.situationChat ?? ep.situation);
         questionBubble = ep.goalQuestion;
       } else {
         say.push(goalIntroBubble(theme, seed)); // [브릿지] 질문 대상 선등장
@@ -232,7 +234,8 @@ export function renderAuthoredTurn(input: AuthoredTurnInput): AuthoredTurn {
     default: { // Q10 작별 — 작별 신호(세계의 저녁) → 질문
       // [사용자 검수 2026-07-16] 되짚기·다음-테마 훅 버블(farewells)은 챗에서 삭제 — 짧아도
       //   이야기에 필요 없는 예고로 판정(전 테마 일괄). 팔레트 farewells 원문은 보존(되돌리기 용이).
-      say.push(paletteV2For(theme).farewellSignalChat ?? farewellSignalFor(theme));
+      // [시드별 작별 2026-07-20] 시드마다 시각이 달라 테마 공통이 시간을 거꾸로 돌릴 수 있다 → 시드 우선.
+      say.push(ep?.farewellSignalChat ?? paletteV2For(theme).farewellSignalChat ?? farewellSignalFor(theme));
       // [에필로그 소유 2026-07-18] 작별 = 이야기의 그 엔티티와 하는 인사(J2) — 범용 몸동작 2장 폴백을 대체.
       if (ep?.closing) {
         questionBubble = ep.closing.farewell[bi].question;

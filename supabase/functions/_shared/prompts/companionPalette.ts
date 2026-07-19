@@ -252,7 +252,16 @@ export type SeedEpisode = {
   //    스킵 정책: 원문이 공백 제외 ≈30자(지향치 — 하드컷은 래칫 가드 40자) 이하면 목표 충족 → 오버라이드 생략(무저작 = 버그 아님).
   //    길이 래칫 가드: companionAuthoredRun.test.ts "간결 계약: 버블 길이".
   senseChat?: string;                  // Q2 버블2 챗 버전
+  /** Q10 작별 신호 — 시드별 override. 미저작이면 테마 공통을 쓴다.
+   *  [2026-07-20] 시드마다 시각(낮/밤)이 달라 테마 공통 문장이 시간을 거꾸로 돌리는 경우가 있다:
+   *  가족 시드3은 Q1부터 밤 침대방이고 질문도 "밤 인사할까?"인데 공통 문장이 "창밖이 노을빛으로"였다. */
+  farewellSignalChat?: string;
   situationChat?: string;              // Q3 버블2 챗 버전
+  /** Q3 버블2 — Q2 탐색 선택(a/b)별 override. 미저작이면 situationChat을 쓴다.
+   *  [2026-07-20] Q3 버블2는 두 목표를 다 소개해야 하는데, 버블1이 이미 한쪽을 말한 뒤라
+   *  한 문장으로 두 분기를 덮으면 고른 쪽이 중복되고 안 고른 쪽은 선행사가 없어진다
+   *  (우정 시드3B: "주인이 안 보여" 중복 + 선행사 없는 "이 새"). 그 시드만 나눠 저작. */
+  situationChatByExplore?: [string, string];
   goalResultsChat?: [string?, string?]; // Q4 버블1 챗 버전
   glimpseChat?: [string?, string?];    // Q6 버블2 챗 버전
   climaxChat?: [string?, string?];     // Q8 버블2 챗 버전
@@ -711,7 +720,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           ],
           farewell: [
             { question: "동굴을 나가기 전에, 어떻게 인사할까?", options: [
-              { id: "adventure.ep3.bye0.a", display: "💎 수정으로 길을 비춰 주자!", value: "수정으로 길 비춰 주기" },
+              { id: "adventure.ep3.bye0.a", display: "💎 수정을 들어 반짝 인사하자!", value: "수정을 들어 반짝 인사하기" },
               { id: "adventure.ep3.bye0.b", display: "🤗 꼬옥 안고 인사하자!", value: "꼬옥 안고 인사하기" } ] },
             { question: "반짝반짝 밝아진 동굴에서 어떻게 인사할까?", options: [
               { id: "adventure.ep3.bye1.a", display: "✨ 반짝돌 흔들며 인사하자!", value: "반짝돌 흔들며 인사하기" },
@@ -1918,6 +1927,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         //    항상 "별님"·"별 하나가"·"별빛이"·"별들이"·"별 조각이"로 쓴다 (워크북 Q10 "별이 속삭였어"가 이 함정이었다).
         sense: "어? 베개 밑에서 뭔가 반짝 빛나! 창밖엔 별들이 유난히 초롱초롱해.",
         senseChat: "베개 밑에서 뭔가 반짝 빛나! 창밖 별들도 초롱초롱해!",
+        farewellSignalChat: "창밖 별들이 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.3.a", display: "🔍 베개 밑을 보자!", value: "베개 밑을 살펴보기",
@@ -2581,6 +2591,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "빈 돗자리엔 도시락만 덩그러니, 주인이 안 보여!" } ],
         situation: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 저쪽 빈 돗자리엔 도시락만 덩그러니 놓여 있고, 주인이 안 보여!",
         situationChat: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 빈 돗자리 주인도 안 보여!",
+        situationChatByExplore: ["그런데 저기 빈 돗자리엔 주인도 안 보여!", "저쪽 친구들은 날개를 다친 새를 걱정하고 있어!"],
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=새가 굴러 도망(cs10) / bi1=이름표 날아감(cs11)
@@ -3121,8 +3132,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         ],
         climaxChat: ["\"끝까지 다 불렀다!\" 짝짝짝, 박수가 무대를 가득 채웠어!", "\"마지막 턴까지 완벽했어!\" 짝짝짝, 박수가 쏟아졌어!"],
         "echoes": [
-          "무대 아래 관객들이 우레 같은 박수를 보내 줬어! 저 옆 무대에선 다른 친구가 빙글빙글 신나게 춤을 추고 있어!",
-          "무대 아래 관객들이 우레 같은 박수를 보내 줬어! 저 앞 무대에선 다른 친구가 마이크를 잡고 노래를 뽐내고 있어!"
+          "무대 아래 관객들이 우렁찬 박수를 보내 줬어! 저 옆 무대에선 다른 친구가 빙글빙글 신나게 춤을 추고 있어!",
+          "무대 아래 관객들이 우렁찬 박수를 보내 줬어! 저 앞 무대에선 다른 친구가 마이크를 잡고 노래를 뽐내고 있어!"
         ],
         echoChat: ["관객들이 우렁찬 박수를 보내 줬어!", "관객들이 우렁찬 박수를 보내 줬어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 내가 해낸 자리·만든 것을 **다음 사람에게 남기고 가기**.

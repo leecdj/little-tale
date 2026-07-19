@@ -344,6 +344,10 @@
     "value": "별 조각을 창가에 올려 두니 창밖 별들이 반짝반짝 화답했어!"
   },
   {
+    "key": "family.ep3.farewellSignalChat",
+    "value": "창밖 별들이 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐."
+  },
+  {
     "key": "family.ep3.glimpseChat[0]",
     "value": "하늘을 올려다봤어. 그런데 제일 밝은 별이 구름 뒤에 쏙 숨어 버렸어!"
   },
@@ -562,6 +566,14 @@
   {
     "key": "friendship.ep3.situationChat",
     "value": "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 빈 돗자리 주인도 안 보여!"
+  },
+  {
+    "key": "friendship.ep3.situationChatByExplore[0]",
+    "value": "그런데 저기 빈 돗자리엔 주인도 안 보여!"
+  },
+  {
+    "key": "friendship.ep3.situationChatByExplore[1]",
+    "value": "저쪽 친구들은 날개를 다친 새를 걱정하고 있어!"
   },
   {
     "key": "friendship.farewellSignalChat",
