@@ -32,9 +32,10 @@ import {
   ROCK_H_PCT,
   DUCK_SCALE_Y,
   COMBO_MAX,
+  JUMP_V0,
   type DodgeState,
 } from "./dodgeEngine";
-import { traumaShake, traumaDecay } from "./juiceMath";
+import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -193,6 +194,27 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
 
   // 점프 중 살짝 앞으로 기울기 — 정지 이미지에 "움직인다"는 인상을 준다
   const tilt = reduced ? 0 : Math.max(-14, Math.min(14, -snapshot.vy * 0.12));
+
+  // ── B 생명감 (juiceMath) ──
+  const airborne = isAirborne(snapshot);
+  const grounded = !airborne && !ducking;
+  // idle bob — 가만히 서 있어도 숨 쉰다. translateY로 넣어야 하네스 M1이 감지한다.
+  const bobPx = grounded && !reduced ? idleBob(t, 3, 1000) : 0;
+  // 스쿼시·스트레치 — 공중=속도 기반, 착지 직후=충격, 숙이기=고정, 그 외=1
+  let sx = 1;
+  let sy = 1;
+  if (ducking) {
+    sx = 1.15;
+    sy = DUCK_SCALE_Y;
+  } else if (airborne && !reduced) {
+    const q = squashStretch(snapshot.vy, JUMP_V0, 0.14);
+    sx = q.scaleX;
+    sy = q.scaleY;
+  } else if (sinceLand < 180 && !reduced) {
+    const q = landSquash(sinceLand, 180, 0.16);
+    sx = q.scaleX;
+    sy = q.scaleY;
+  }
 
   return (
     /* ⚠️ 월드 폭을 제한한다. 데스크탑(1440px)에서 폭이 높이의 1.6배가 되면
@@ -369,9 +391,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
           bottom: `${FLOOR_H + y}%`,
           // ⚠️ 높이 기준. 폭 기준이면 데스크탑에서 아치의 3.85배가 된다
           height: `${HERO_H_PCT}%`,
-          transform: `translateX(-50%) rotate(${tilt}deg) scaleY(${ducking ? DUCK_SCALE_Y : 1}) scaleX(${ducking ? 1.15 : 1})`,
+          // idle·스쿼시·숙이기·기울기를 한 transform으로. ⚠️ transition을 두지 않는다 —
+          // idle 연속 운동이 transition에 걸리면 뭉개지고, 없애면 조작도 더 즉각적이다(A축 이득).
+          transform: `translateX(-50%) translateY(${-bobPx}px) rotate(${tilt}deg) scaleX(${sx}) scaleY(${sy})`,
           transformOrigin: "bottom center",
-          transition: reduced ? undefined : "transform 90ms ease-out",
           // 피격 — 탈색(brightness)은 캐릭터를 유령처럼 만든다. 붉게 번쩍이고 살짝 투명해진다
           filter: sinceHit < 220 ? "sepia(0.7) saturate(3) hue-rotate(-25deg)" : undefined,
           opacity: sinceHit < 220 && Math.floor(sinceHit / 55) % 2 === 0 ? 0.55 : 1,
