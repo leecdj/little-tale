@@ -37,7 +37,8 @@ description: companion 챗 카피(버블·질문) 저작/수정/검수 시 사�
 0. **훅·연결 카피를 건드리기 전** `npx tsx scripts/check_hook_payoff.ts all`로 대조 표를 뽑는다. 감각 분류는 어휘 휴리스틱(프록시)이라 **판정은 사람이** 한다 — 게이트로 만들면 어휘 회피로 통과한다(Goodhart).
 1. 대상 문장을 **항목별로 하나씩** P1~P17 체크 (일괄 치환 금지, 실패 항목은 MISS 보고).
 2. 수정 후: 시트 재생성(`node scripts/gen_companion_sheet.ts {테마}` — `all` 인자를 받지 않는다, 테마별 실행) → `npm test`(간결 가드 3종: 버블≤3·질문⊅카드·길이 래칫) → 북 시트 diff 0 확인 (result 원문을 고친 경우만 북 diff 발생 — 사유 보고).
-   - ⚠️ **책 유입 경로 확인**: 카드에 `bookFrag`가 없으면 책이 챗 `result`를 폴백으로 쓴다(`companionBook.ts` `actOf`). `result`를 고치기 전 `bookFrag` 유무를 보고, 없으면 **먼저 bookFrag를 저작**한 뒤 고친다 (2026-07-20 실측 — 10장이 반말·훅째 책 본문에 새고 있었다).
+   - ⚠️ **책 유입 경로 확인**: 카드에 `bookFrag`가 없으면 책이 챗 `result`를 폴백으로 쓴다(`companionBook.ts` `actOf`). `result`를 고치기 전 `bookFrag` 유무를 확인한다.
+   - 🚨 **검증은 반드시 "도달 가능한 조합"으로** (2026-07-20 자책 사례): 나는 `variationSeed:0`을 고정한 채 `play.2` 카드를 골라 렌더해 "책이 깨져 있다"고 결론냈는데, **`play.2`는 시드0에 노출되지 않는다** — 실제로는 일어날 수 없는 조합이었다. 카드×시드를 임의로 조합하지 말고 `rotatedPairV2(pool, seed)`가 실제로 내주는 짝만 쓴다. 나아가 `%PLAY_ACT%` 같은 슬롯은 **그 배경의 산문에 토큰이 있을 때만** 카드를 읽으므로(`companionBookProse.ts`), 토큰 유무까지 확인해야 "책에 영향 있음/없음"을 말할 수 있다. 재현 스크립트: `scripts/check_hook_payoff.ts` 옆에 둔 도달성 점검 패턴.
 3. 독립 검수: dialogue-immersion-judge(연속성 채점) 1개를 **순차로** 실행.
 4. 사람 검수용 산출물: 항목별 [원문 → 최종안 + 적용 원칙] 표 (artifact) — 최종 판단은 편집장.
 
