@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { Footer } from "@/components/Footer";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -88,6 +89,8 @@ const ResetPassword = () => {
           </div>
         )}
       </div>
+
+      <Footer />
     </div>
   );
 };

@@ -26,6 +26,7 @@ import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Footer } from '@/components/Footer';
 
 const MyLibrary = () => {
   const navigate = useNavigate();
@@ -423,6 +424,8 @@ const MyLibrary = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Footer />
     </div>
   );
 };

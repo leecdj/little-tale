@@ -7,7 +7,13 @@
  *    - 값 채운 뒤 배포(Vercel)되면 그 URL로 카카오 재심사 넣으면 됩니다.
  */
 
-const BUSINESS_INFO = {
+import { Link } from "react-router-dom";
+
+/**
+ * 사업자 정보 단일 소스 — Footer와 법정 페이지(약관·처리방침)가 함께 읽는다.
+ * 개인정보 보호책임자·문의처를 법정 페이지에 다시 적으면 값이 갈라지므로 여기서만 관리한다.
+ */
+export const BUSINESS_INFO = {
   companyName: "리필(Refeel)",
   representative: "이주은",
   registrationNumber: "694-01-04225",
@@ -41,6 +47,21 @@ export const Footer = () => {
             </div>
           ))}
         </dl>
+        {/* 법정 문서 링크 — 전자상거래법상 약관·처리방침은 이용자가 쉽게 찾을 수 있어야 한다.
+            Footer가 전역이므로 이 링크가 전 정보성 페이지의 접근 경로가 된다. */}
+        <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
+          <Link to="/terms" className="text-secondary/90 underline underline-offset-2 hover:text-secondary">
+            이용약관
+          </Link>
+          <span aria-hidden className="text-secondary/30">|</span>
+          <Link
+            to="/privacy"
+            className="font-semibold text-secondary underline underline-offset-2 hover:text-secondary"
+          >
+            개인정보 처리방침
+          </Link>
+        </nav>
+
         <p className="pt-2 text-secondary/50">
           © {new Date().getFullYear()} Little Tale. All rights reserved.
         </p>

@@ -27,7 +27,7 @@ import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
 import { confirmPayment, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
-import { requestPayment, validatePaymentAccountForm } from "@/lib/payments";
+import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import {
@@ -43,6 +43,8 @@ import {
   type SceneSpecLite,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
+import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
+import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
@@ -1275,12 +1277,27 @@ const PreviewStory = () => {
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  /**
+   * 이 결제에서 약관 동의를 받아야 하는가.
+   * 기본 true(fail-closed) — 조회가 끝나기 전이나 실패했을 때 동의를 건너뛰면
+   * 동의 없는 결제가 생긴다. 반대 비용은 이미 동의한 유저의 체크 한 번뿐이다.
+   */
+  const [requiresConsent, setRequiresConsent] = useState(true);
 
   /** 구매 CTA 진입점 — 익명은 계정 단계부터, 로그인은 결제 시트부터. */
   const openPayModal = () => {
     setPayEmailError("");
     setPayStep(isAnonymous ? "account" : "checkout");
     setShowPayModal(true);
+
+    // 익명은 계정이 지금 생기므로 항상 신규 동의 대상.
+    // 로그인 유저만 이력을 조회해 이미 동의했으면 체크박스를 생략한다(재동의 강요 = 전환율 손실).
+    if (isAnonymous) {
+      setRequiresConsent(true);
+      return;
+    }
+    setRequiresConsent(true); // 조회 완료 전까지 fail-closed
+    void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
   };
 
   const handleDownloadPdf = async () => {
@@ -1305,6 +1322,7 @@ const PreviewStory = () => {
       password: payPassword,
       passwordConfirm: payPasswordConfirm,
       agreedTerms,
+      requiresConsent,
     });
     if (!v.ok) {
       setPayEmailError(v.error ?? "입력을 확인해주세요");
@@ -1323,6 +1341,16 @@ const PreviewStory = () => {
         return;
       }
     }
+
+    // 동의 이력 기록 — **계정이 실제로 생긴 뒤**에만 남긴다(설계 §3-4).
+    // 폼 검증 통과 시점에 기록하면 업그레이드가 실패했을 때 존재하지 않는 계정의 동의가 남는다.
+    // 기록 실패는 결제를 막지 않는다 — 유저는 실제로 동의했고, 장부 문제로 구매를 되돌릴 순 없다.
+    if (requiresConsent) {
+      const rec = await recordTermsAgreement();
+      if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(결제는 계속):", rec.error);
+      else setRequiresConsent(false); // 기록 성공 → 결제 시트에서 다시 묻지 않는다
+    }
+
     setIsCreatingAccount(false);
     setPayStep("checkout"); // 계정 준비 완료 → 결제 시트
   };
@@ -1330,7 +1358,27 @@ const PreviewStory = () => {
   // 결제(2단계 / 로그인 유저는 유일 단계) — 게이트웨이는 payments.requestPayment 단일 진입점 경유.
   const handlePayment = async () => {
     setPayEmailError("");
+
+    // 🔴 동의 게이트 — 로그인 유저는 계정 만들기 단계를 건너뛰므로 이 경로가 **유일한** 관문이다.
+    // 과거엔 이 검사가 없어 로그인 유저가 동의 없이 결제했다(설계 §1-5 결함 3).
+    const consent = validateTermsConsent({ agreedTerms, requiresConsent });
+    if (!consent.ok) {
+      setPayEmailError(consent.error ?? "약관에 동의해주세요");
+      return;
+    }
+
+    // ⚠️ 중복 제출 가드는 **첫 await보다 앞**에 둔다. 아래 동의 기록이 네트워크 왕복이라,
+    // 이 줄이 그 뒤로 가면 왕복하는 동안 결제 버튼이 살아 있어 더블클릭에 이중 결제가 난다
+    // (mock 단계에선 무해하지만 Toss 실결제가 붙는 순간 실제 이중 과금이 된다).
     setIsPaying(true);
+
+    // 계정은 이미 존재하므로(로그인 상태) 유령 기록 위험이 없다 — 동의한 그 시점에 남긴다.
+    // 결제 성공 여부와 무관하다: 동의는 결제의 결과가 아니라 결제의 전제다.
+    if (requiresConsent) {
+      const rec = await recordTermsAgreement();
+      if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(결제는 계속):", rec.error);
+      else setRequiresConsent(false);
+    }
 
     const paidStoryIdForPayment = sessionStorage.getItem("dbStoryId");
     const pay = await requestPayment({
@@ -2133,15 +2181,12 @@ const PreviewStory = () => {
                   autoComplete="new-password"
                   className="mt-1.5"
                 />
-                <label className="flex items-start gap-2 mt-2 text-xs text-muted-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
+                {requiresConsent && (
+                  <TermsAgreementCheckbox
                     checked={agreedTerms}
-                    onChange={(e) => { setAgreedTerms(e.target.checked); if (payEmailError) setPayEmailError(""); }}
-                    className="mt-0.5"
+                    onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
                   />
-                  <span>이용약관 및 개인정보 처리방침에 동의합니다.</span>
-                </label>
+                )}
                 {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
                 <button
                   onClick={() => navigate("/login")}
@@ -2182,6 +2227,19 @@ const PreviewStory = () => {
                     ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
                   </p>
                 </div>
+
+                {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
+                <RefundNotice />
+
+                {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
+                    이미 현재 버전에 동의한 유저에게는 표시하지 않는다(재동의 강요 방지). */}
+                {requiresConsent && (
+                  <TermsAgreementCheckbox
+                    checked={agreedTerms}
+                    onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
+                  />
+                )}
+
                 {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
               </div>
               <DialogFooter>

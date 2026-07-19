@@ -35,7 +35,9 @@
 - 데이터 수집: 결제 후 PDF 페이지 3문항 인앱 만족도 서베이만.
 
 ## 사업자
-- 신청 완료(2026-05). 다음: 등록증 발급 → Toss Payments 신청 → 통신판매업 신고.
+- 사업자등록·통신판매업 신고 **완료** — 등록번호는 `src/components/Footer.tsx` `BUSINESS_INFO`가 진실.
+- 법정 페이지: `/terms`(이용약관) · `/privacy`(개인정보 처리방침) — 전 정보성 페이지 Footer에서 접근.
+- 다음: Toss Payments 실결제 배선(현재 mock).
 
 ## v2 (수요 검증 후 — MVP 단계 작업 금지)
 - Snaps 실물책 풀필먼트 · 인스타 릴스 자동화 · 베타 UGC 시스템.

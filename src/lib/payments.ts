@@ -60,8 +60,32 @@ export async function requestPayment(_req: PaymentRequest): Promise<PaymentResul
   return { ok: true };
 }
 
-export interface PaymentAccountFormInput {
-  /** 익명(=회원가입 필요) 여부 — false면 로그인 유저(이메일/비번 검증 스킵) */
+export interface TermsConsentInput {
+  /** 체크박스 상태 */
+  agreedTerms: boolean;
+  /**
+   * 이 결제에서 약관 동의가 필요한가.
+   * 이미 **현재 버전**(LEGAL_VERSION)에 동의한 이력이 있는 유저만 false —
+   * 판정은 `hasAgreedToCurrentTerms()`(profiles.terms_agreed_at/terms_version)가 한다.
+   */
+  requiresConsent: boolean;
+}
+
+/**
+ * 약관 동의 게이트 — 결제 경로 **전부**가 통과해야 하는 단일 관문.
+ *
+ * 익명 유저(계정 만들기 단계)와 로그인 유저(결제 시트)가 서로 다른 화면을 쓰기 때문에
+ * 검사를 각 화면에 흩어놓으면 한쪽이 조용히 빠진다 — 실제로 그렇게 빠져 있었다(설계 §1-5 결함 3).
+ * 그래서 판단은 여기 한 곳에 두고 양쪽이 이 함수를 호출한다.
+ */
+export function validateTermsConsent(input: TermsConsentInput): { ok: boolean; error?: string } {
+  if (!input.requiresConsent) return { ok: true };
+  if (!input.agreedTerms) return { ok: false, error: "약관에 동의해주세요" };
+  return { ok: true };
+}
+
+export interface PaymentAccountFormInput extends Partial<TermsConsentInput> {
+  /** 익명(=회원가입 필요) 여부 — false면 비밀번호 검증을 건너뛴다(계정에 이미 비번 존재) */
   isAnonymous: boolean;
   email: string;
   password: string;
@@ -70,20 +94,29 @@ export interface PaymentAccountFormInput {
 }
 
 /**
- * 계정 생성 폼 순수 검증. 익명일 때만 비번/약관 검증(로그인 유저는 이메일만).
- * UI에 의존하지 않아 단위 테스트 가능(플로우 분기 회귀 방지).
+ * 계정 생성 폼 순수 검증. UI에 의존하지 않아 단위 테스트 가능(플로우 분기 회귀 방지).
+ *
+ * ⚠️ 검사 순서가 계약이다 — **약관 동의는 `isAnonymous` 분기보다 앞에서** 판정한다.
+ * 과거엔 `if (!input.isAnonymous) return { ok: true }`가 약관 검사보다 먼저 있어서
+ * 로그인 유저가 동의 절차를 통째로 건너뛰고 결제할 수 있었다(설계 §1-5 결함 3).
+ * 비밀번호 검증만 익명 전용이다 — 그건 로그인 유저에게 물을 이유가 없는 값이라서다.
  */
 export function validatePaymentAccountForm(
   input: PaymentAccountFormInput,
 ): { ok: boolean; error?: string } {
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim());
   if (!emailOk) return { ok: false, error: "올바른 이메일 주소를 입력해주세요" };
-  // 로그인 유저는 이메일 검증만(계정에 이미 비번 존재) — 이 폼은 anon 전용이지만 방어적으로 분기.
-  if (!input.isAnonymous) return { ok: true };
-  if (input.password.length < 6) return { ok: false, error: "비밀번호는 6자 이상이어야 해요" };
-  if (input.password !== input.passwordConfirm) {
-    return { ok: false, error: "비밀번호가 일치하지 않아요" };
+
+  if (input.isAnonymous) {
+    if (input.password.length < 6) return { ok: false, error: "비밀번호는 6자 이상이어야 해요" };
+    if (input.password !== input.passwordConfirm) {
+      return { ok: false, error: "비밀번호가 일치하지 않아요" };
+    }
   }
-  if (!input.agreedTerms) return { ok: false, error: "약관에 동의해주세요" };
-  return { ok: true };
+
+  // 익명은 항상 신규 동의 대상(계정이 지금 생긴다) — requiresConsent 미지정 시 true로 본다.
+  return validateTermsConsent({
+    agreedTerms: input.agreedTerms,
+    requiresConsent: input.requiresConsent ?? true,
+  });
 }
