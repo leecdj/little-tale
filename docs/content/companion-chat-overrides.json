@@ -92,6 +92,10 @@
     "value": "앗, 그런데! 푸슛! 물고기가 물을 뿜어 물보라가 가득해! 앞이 안 보여!"
   },
   {
+    "key": "adventure.ep1.senseChat",
+    "value": "나뭇잎 배를 탄 아기 토끼가 훌쩍훌쩍 울며 떠내려와!"
+  },
+  {
     "key": "adventure.ep1.situationChat",
     "value": "\"우리 집은 폭포 옆인데 길을 잃었어. 거기 무지개 구슬도 있어!\" 토끼가 훌쩍였어."
   },
@@ -249,7 +253,7 @@
   },
   {
     "key": "family.ep0.senseChat",
-    "value": "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝여!"
+    "value": "소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝여!"
   },
   {
     "key": "family.ep0.situationChat",
@@ -317,7 +321,7 @@
   },
   {
     "key": "family.ep2.senseChat",
-    "value": "어? 무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저기선 할머니가 부르는 소리도 들려!"
+    "value": "무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저기선 할머니가 부르는 소리도 들려!"
   },
   {
     "key": "family.ep2.situationChat",
@@ -353,7 +357,7 @@
   },
   {
     "key": "family.ep3.senseChat",
-    "value": "어? 베개 밑에서 뭔가 반짝 빛나! 창밖 별들도 초롱초롱해!"
+    "value": "베개 밑에서 뭔가 반짝 빛나! 창밖 별들도 초롱초롱해!"
   },
   {
     "key": "family.ep3.situationChat",
@@ -445,7 +449,7 @@
   },
   {
     "key": "friendship.ep0.senseChat",
-    "value": "어? 모래밭에 친구가 혼자 훌쩍훌쩍 울고 있어! 그네는 텅 비었네."
+    "value": "모래밭에 친구가 혼자 훌쩍훌쩍 울고 있어! 그네는 텅 비었네."
   },
   {
     "key": "friendship.ep0.situationChat",
@@ -481,7 +485,7 @@
   },
   {
     "key": "friendship.ep1.senseChat",
-    "value": "어? 나무판자에 \"우리 셋이 만든 곳\" 낙서가! 근데 왜 나랑 너뿐이지…"
+    "value": "나무판자에 \"우리 셋이 만든 곳\" 낙서가! 근데 왜 나랑 너뿐이지…"
   },
   {
     "key": "friendship.ep1.situationChat",
@@ -517,7 +521,7 @@
   },
   {
     "key": "friendship.ep2.senseChat",
-    "value": "어? 팀을 나누는데 한 친구가 자꾸 마지막에 남아."
+    "value": "팀을 나누는데 한 친구가 자꾸 마지막에 남아."
   },
   {
     "key": "friendship.ep2.situationChat",
@@ -553,7 +557,7 @@
   },
   {
     "key": "friendship.ep3.senseChat",
-    "value": "어? 친구들이 모여 뭔가를 걱정스레 보고 있어. 옆엔 빈 돗자리도 덩그러니 놓여 있어."
+    "value": "친구들이 모여 뭔가를 걱정스레 보고 있어. 옆엔 빈 돗자리도 덩그러니 놓여 있어."
   },
   {
     "key": "friendship.ep3.situationChat",
@@ -645,7 +649,7 @@
   },
   {
     "key": "growth.ep0.senseChat",
-    "value": "어? 두꺼운 책 한 권이 눈에 딱 들어와! 옆엔 빈 공책도 펼쳐져 있어."
+    "value": "두꺼운 책 한 권이 눈에 딱 들어와! 옆엔 빈 공책도 펼쳐져 있어."
   },
   {
     "key": "growth.ep0.situationChat",
@@ -725,7 +729,7 @@
   },
   {
     "key": "growth.ep2.senseChat",
-    "value": "어? 선반에 말랑말랑 찰흙이랑 알록달록 물감이 나란히 놓여 있어!"
+    "value": "선반에 말랑말랑 찰흙이랑 알록달록 물감이 나란히 놓여 있어!"
   },
   {
     "key": "growth.ep2.situationChat",
@@ -769,7 +773,7 @@
   },
   {
     "key": "growth.ep3.senseChat",
-    "value": "어? 언덕 위로 두발자전거가 씽씽 지나가는 게 보여!"
+    "value": "언덕 위로 두발자전거가 씽씽 지나가는 게 보여!"
   },
   {
     "key": "growth.ep3.situationChat",
@@ -849,7 +853,7 @@
   },
   {
     "key": "magic.ep0.senseChat",
-    "value": "어? 노래하던 나무들이 조용해졌어. 근데 어디선가 훌쩍훌쩍 우는 소리가 들려!"
+    "value": "노래하던 나무들이 조용해졌어. 근데 어디선가 훌쩍훌쩍 우는 소리가 들려!"
   },
   {
     "key": "magic.ep0.situationChat",
@@ -949,7 +953,7 @@
   },
   {
     "key": "magic.ep3.senseChat",
-    "value": "어? 성문이 꽁꽁 닫혀 있어. 성 꼭대기에 별 장식도 꺼져 있네…"
+    "value": "성문이 꽁꽁 닫혀 있어. 성 꼭대기에 별 장식도 꺼져 있네…"
   },
   {
     "key": "magic.ep3.situationChat",
@@ -1017,7 +1021,7 @@
   },
   {
     "key": "nature.ep0.senseChat",
-    "value": "어? 네잎클로버가 보였다 숨었어! 나무 위 둥지도 아슬아슬 기울어져!"
+    "value": "네잎클로버가 보였다 숨었어! 나무 위 둥지도 아슬아슬 기울어져!"
   },
   {
     "key": "nature.ep0.situationChat",
@@ -1045,7 +1049,7 @@
   },
   {
     "key": "nature.ep1.senseChat",
-    "value": "어? 꽃송이 하나가 유난히 반짝여! 풀숲에선 뭔가 깜빡깜빡 빛이 나."
+    "value": "꽃송이 하나가 유난히 반짝여! 풀숲에선 뭔가 깜빡깜빡 빛이 나."
   },
   {
     "key": "nature.ep2.climaxChat[0]",
@@ -1069,7 +1073,7 @@
   },
   {
     "key": "nature.ep2.senseChat",
-    "value": "어? 나무 구멍에서 부스럭 소리가! 낙엽 더미엔 단풍잎도 수북해."
+    "value": "나무 구멍에서 부스럭 소리가! 낙엽 더미엔 단풍잎도 수북해."
   },
   {
     "key": "nature.ep2.situationChat",
@@ -1089,7 +1093,7 @@
   },
   {
     "key": "nature.ep3.senseChat",
-    "value": "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 위엔 반짝이는 나무도 보여."
+    "value": "낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 위엔 반짝이는 나무도 보여."
   },
   {
     "key": "nature.farewellSignalChat",

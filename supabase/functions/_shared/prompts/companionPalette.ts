@@ -447,6 +447,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final 이관. ⚠️ 워크북 A/B는 goals 회전과 반대 →
         //   bi=0(goals[1] 아기 토끼) = 워크북 B(집 데려다주기·안개 위기) · bi=1(goals[2] 폭포) = 워크북 A(구슬·미끌 바위).
         sense: "어? 나뭇잎 배를 탄 아기 토끼가 훌쩍훌쩍 울며 떠내려와!",
+        senseChat: "나뭇잎 배를 탄 아기 토끼가 훌쩍훌쩍 울며 떠내려와!",
         senseQuestion: "나뭇잎 배, 어떻게 하지?",
         approaches: [
           { id: "adventure.explore.1.a", display: "🙌 손을 뻗어 잡자!", value: "손을 뻗어 잡기",
@@ -990,19 +991,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   inviteChat: "막 신나는 마법 모험을 떠나려던 참이야! 같이 가면 백배 더 신날 텐데!",
     playActions: [
       { id: "magic.play.0", bookFrag: "셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🚀 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
-        result: "셋, 둘, 하나 폴짝! 우리가 함께 뛰어오르니까, 저 앞에서 뭔가 반짝인 것 같아!" },
+        result: "셋, 둘, 하나 폴짝! 우리가 함께 뛰어오르니까, 저 앞에 무슨 일이 있나 봐!" },
       { id: "magic.play.1", bookFrag: "지팡이를 붕붕 흔들자 별가루가 휘날렸어요", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들며 출발할까", display: "🪄 지팡이 붕붕! 하고 출발!", value: "지팡이를 붕붕 흔들며 출발하기",
-        result: "우리가 지팡이를 붕붕 흔드니까 파앗! 별가루가 휘날렸어! 어? 저기 뭔가 보여!" },
+        result: "우리가 지팡이를 붕붕 흔드니까 파앗! 별가루가 휘날렸어! 어? 저기서 무슨 소리가 나!" },
       { id: "magic.play.2", bookFrag: "수리수리 얍 주문을 외치자 불꽃이 반짝 피어올랐어요", label: "출발 주문", qFrag: "수리수리 출발 주문을 외칠까", display: "✨ 수리수리 얍! 주문 출발!", value: "수리수리 출발 주문을 외치기",
         result: "우리가 수리수리 얍! 외치니까 팟! 불꽃이 반짝! 어, 저기… 뭔가 있는 것 같아!" },
       { id: "magic.play.3", bookFrag: "빙글빙글 돌면서 신나게 놀았어요", label: "빙글빙글", qFrag: "빙글빙글 돌면서 출발할까", display: "🌀 빙글빙글 돌며 출발!", value: "빙글빙글 돌면서 출발하기",
-        result: "우리가 빙글빙글 도니까 어질어질 어? 저쪽에 뭔가 반짝여!" },
+        result: "우리가 빙글빙글 도니까 어질어질 어? 저쪽에 무슨 일이 있나 봐!" },
     ],
     episodes: [
       { // 시드0 (마법 숲) — "꺼진 아기 별" (A=아기 별 켜기 / B=우는 요정 웃게 하기)
         // [골든템플릿 v2 2026-07-13] 워크북 최종 내용으로 이관. obstaclePlay(Q5)·crisisSingle(Q7)·mids(Q6) 신규.
         sense: "어? 노래하던 나무들이 갑자기 조용해졌어. 어디선가 훌쩍훌쩍 우는 소리가 들려!",
-        senseChat: "어? 노래하던 나무들이 조용해졌어. 근데 어디선가 훌쩍훌쩍 우는 소리가 들려!",
+        senseChat: "노래하던 나무들이 조용해졌어. 근데 어디선가 훌쩍훌쩍 우는 소리가 들려!",
         senseQuestion: "어떻게 살펴볼까?",
         approaches: [
           { id: "magic.explore.0.a", bookFrag: "발끝을 세우고 살금살금 다가갔어요", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
@@ -1283,7 +1284,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드3 (하늘 사탕성) — "잠긴 성문과 꺼진 아기 별" (bi0=커다란 문 열기 / bi1=아기 별 켜기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final 이관. 회전(goal.3·goal.0)이 워크북 A/B와 일치.
         sense: "어? 성문이 꽁꽁 닫혀 있어. 성 꼭대기 별 장식도 깜깜하게 꺼져 있네…",
-        senseChat: "어? 성문이 꽁꽁 닫혀 있어. 성 꼭대기에 별 장식도 꺼져 있네…",
+        senseChat: "성문이 꽁꽁 닫혀 있어. 성 꼭대기에 별 장식도 꺼져 있네…",
         senseQuestion: "어떻게 살펴볼까?",
         approaches: [
           { id: "magic.explore.3.a", display: "🚪 성문을 콩콩 두드리자!", value: "성문을 콩콩 두드리기",
@@ -1619,19 +1620,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   inviteChat: "막 재미있는 놀이를 시작하려던 참이야! 같이 하면 백배 더 재밌을 텐데!",
     playActions: [
       { id: "family.play.0", bookFrag: "손뼉을 짝짝 마주치며 신나게 놀았어요", label: "손뼉 짝짝", qFrag: "손뼉을 짝짝 치며 시작할까", display: "👏 손뼉 짝짝! 치고 시작!", value: "손뼉을 짝짝 치며 시작하기",
-        result: "짝짝! 함께 손뼉을 마주치며 놀이를 시작해 보자! 어? 그런데 무슨 소리가 들리는 것 같아." },
+        result: "짝짝! 함께 손뼉을 마주치며 놀이를 시작해 보자! 어? 그런데 저기 뭔가 눈에 띄어." },
       { id: "family.play.1", bookFrag: "폴짝폴짝 뛰어오르며 신나게 놀았어요", label: "폴짝 점프", qFrag: "폴짝 뛰며 시작할까", display: "🐸 폴짝! 뛰며 시작!", value: "폴짝 뛰며 시작하기",
-        result: "폴짝! 신나게 뛰어오르니까 놀이 시작! 어? 그런데 저쪽에서 무슨 소리가 나." },
+        result: "폴짝! 신나게 뛰어오르니까 놀이 시작! 어? 그런데 저쪽에서 무언가 보여." },
       { id: "family.play.2", bookFrag: "셋, 둘, 하나 하이파이브를 짝 마주치며 신나게 놀았어요", label: "하이파이브", qFrag: "셋 둘 하나 하이파이브로 시작할까", display: "🖐️ 셋, 둘, 하나! 하이파이브!", value: "셋 둘 하나 하이파이브로 시작하기",
-        result: "짝! 하이파이브 소리가 울리니까 놀이 시작! 어? 그런데 어디서 무슨 소리가 들려." },
+        result: "짝! 하이파이브 소리가 울리니까 놀이 시작! 어? 그런데 저기 뭔가 반짝 눈에 들어와." },
       { id: "family.play.3", bookFrag: "발끝으로 살금살금 걸으며 신나게 놀았어요", label: "살금살금", qFrag: "발끝으로 살금살금 시작할까", display: "🤫 발끝으로 살금살금 시작!", value: "발끝으로 살금살금 시작하기",
-        result: "살금살금… 발끝으로 걷다 보니까, 어? 어디서 무슨 소리가 들리는 것 같아." },
+        result: "살금살금… 발끝으로 걷다 보니까, 어? 저쪽에 뭔가 보이는 것 같아." },
     ],
     episodes: [
       { // 시드0 (거실) — "댕댕이 생일과 낀 곰인형" (A=강아지 생일파티 / B=곰인형 꺼내기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 스토리 개정(할머니 깜짝파티→댕댕이 생일)+1위기 구조 이관.
         sense: "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝! 둘 다 궁금해!",
-        senseChat: "어? 소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝여!",
+        senseChat: "소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝여!",
         senseQuestion: "뭘 먼저 볼까?",
         approaches: [
           { id: "family.explore.0.a", bookFrag: "소파 밑 곰인형을 살짝 당겨 보았어요", display: "🧸 곰인형을 당겨 보자!", value: "곰인형을 당겨 보기",
@@ -1816,7 +1817,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-14] 워크북 v1.6-final로 스토리 개정(나무 위 호랑이 인형 → 무당벌레)
         //   + 1위기 구조 이관. 목표쌍 = GOAL_PAIR_INDEX.family[2]=[5,3] (회전으로는 안 나오는 조합).
         sense: "어? 무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저쪽에선 할머니가 부르는 소리도 들려.",
-        senseChat: "어? 무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저기선 할머니가 부르는 소리도 들려!",
+        senseChat: "무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저기선 할머니가 부르는 소리도 들려!",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.2.a", display: "🐞 무당벌레를 살펴보자!", value: "무당벌레를 살펴보기",
@@ -1916,7 +1917,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // ⚠️ 마스코트 heroName이 "별이"라 소재 '별'과 이름이 충돌한다 → 리터럴 "별이" 금지.
         //    항상 "별님"·"별 하나가"·"별빛이"·"별들이"·"별 조각이"로 쓴다 (워크북 Q10 "별이 속삭였어"가 이 함정이었다).
         sense: "어? 베개 밑에서 뭔가 반짝 빛나! 창밖엔 별들이 유난히 초롱초롱해.",
-        senseChat: "어? 베개 밑에서 뭔가 반짝 빛나! 창밖 별들도 초롱초롱해!",
+        senseChat: "베개 밑에서 뭔가 반짝 빛나! 창밖 별들도 초롱초롱해!",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.3.a", display: "🔍 베개 밑을 보자!", value: "베개 밑을 살펴보기",
@@ -2286,7 +2287,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         //   (goalPairForSeed(seed0) = [goals[0] 손잡기, goals[1] 웃게하기]) → 분기 인덱스 기준으로 매핑:
         //   bi=0(손잡기) = 워크북 B경로(정글짐) · bi=1(웃게하기) = 워크북 A경로(속마음→그네).
         sense: "어? 모래밭에 친구가 혼자 앉아 훌쩍훌쩍 울고 있어! 저만치 그네는 혼자 끼익끼익 흔들려.",
-        senseChat: "어? 모래밭에 친구가 혼자 훌쩍훌쩍 울고 있어! 그네는 텅 비었네.",
+        senseChat: "모래밭에 친구가 혼자 훌쩍훌쩍 울고 있어! 그네는 텅 비었네.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "friendship.explore.0.a", bookFrag: "우는 친구 쪽으로 곧장 다가갔어요", display: "🤝 친구에게 가 보자!", value: "친구에게 가 보기",
@@ -2375,7 +2376,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-14] 워크북 v1.6-final로 스토리 개정(무너진 모래성: 친구 웃게/쌓기 → 셋의 아지트)
         //   + 1위기 구조 이관. 목표쌍 = GOAL_PAIR_INDEX.friendship[1]=[2,4] (회전으로는 안 나오는 조합).
         sense: "어? 나무판자에 낙서가 보여! \"우리 셋이 만든 곳\"이라고 적혀 있어. 근데 왜 셋인데 나랑 너뿐이지?",
-        senseChat: "어? 나무판자에 \"우리 셋이 만든 곳\" 낙서가! 근데 왜 나랑 너뿐이지…",
+        senseChat: "나무판자에 \"우리 셋이 만든 곳\" 낙서가! 근데 왜 나랑 너뿐이지…",
         senseQuestion: "뭘 먼저 알아볼까?",
         approaches: [
           { id: "friendship.explore.1.a", display: "📝 낙서를 자세히 읽자!", value: "낙서를 자세히 읽기",
@@ -2472,7 +2473,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-14] 워크북 v1.6-final로 스토리 개정(지친 친구들: 모래성/간식 → 소외된 친구 끼워 주기)
         //   + 1위기 구조 이관. 목표쌍 = GOAL_PAIR_INDEX.friendship[2]=[5,3] (회전으로는 안 나오는 조합).
         sense: "어? 팀을 나누는데 한 친구가 자꾸 마지막에 남아. 저쪽엔 간식 바구니도 놓여 있어.",
-        senseChat: "어? 팀을 나누는데 한 친구가 자꾸 마지막에 남아.",
+        senseChat: "팀을 나누는데 한 친구가 자꾸 마지막에 남아.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "friendship.explore.2.a", display: "🙋 그 친구에게 가 보자!", value: "그 친구에게 가 보기",
@@ -2568,7 +2569,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드3 (소풍 언덕) — [골든템플릿 v2 2026-07-14] 워크북 v1.6-final 이관. A=다친 새 도와주기 / B=돗자리 주인 찾기.
         //   목표쌍 = GOAL_PAIR_INDEX.friendship[3]=[6,7]. Q7 단일 위기 = crisisSingle:[10,11].
         sense: "어? 친구들이 옹기종기 모여 뭔가를 걱정스레 보고 있어. 그 옆엔 주인 없는 빈 돗자리도 덩그러니 있어.",
-        senseChat: "어? 친구들이 모여 뭔가를 걱정스레 보고 있어. 옆엔 빈 돗자리도 덩그러니 놓여 있어.",
+        senseChat: "친구들이 모여 뭔가를 걱정스레 보고 있어. 옆엔 빈 돗자리도 덩그러니 놓여 있어.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "friendship.explore.3.a", display: "👀 친구들 쪽을 보자!", value: "친구들 쪽을 살펴보기",
@@ -2954,7 +2955,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드0 (도서관) — "혼자 힘으로 해내는 도전" (A=책 완독 / B=나만의 이야기 만들기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 이관. growth는 자기성취형(helpee 없음) — 도우는 대상이 아니라 '해내는 나'.
         sense: "어? 두꺼운 책 한 권이 눈에 딱 들어와! 옆 책상엔 빈 공책도 펼쳐져 있어.",
-        senseChat: "어? 두꺼운 책 한 권이 눈에 딱 들어와! 옆엔 빈 공책도 펼쳐져 있어.",
+        senseChat: "두꺼운 책 한 권이 눈에 딱 들어와! 옆엔 빈 공책도 펼쳐져 있어.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "growth.explore.0.a", bookFrag: "두꺼운 책을 살며시 펼쳐 보았어요", display: "📖 두꺼운 책을 펼쳐 보자!", value: "두꺼운 책을 펼쳐 보기",
@@ -3180,7 +3181,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       },
       {
         "sense": "어? 미술 교실 선반에 말랑말랑한 찰흙이랑 알록달록 물감 통이 나란히 놓여 있어.",
-        senseChat: "어? 선반에 말랑말랑 찰흙이랑 알록달록 물감이 나란히 놓여 있어!",
+        senseChat: "선반에 말랑말랑 찰흙이랑 알록달록 물감이 나란히 놓여 있어!",
         "senseQuestion": "어떻게 살펴볼까?",
         "approaches": [
           {
@@ -3318,7 +3319,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       },
       {
         "sense": "어? 자전거 동산 언덕 위로 두발자전거가 씽씽 지나가는 게 보여.",
-        senseChat: "어? 언덕 위로 두발자전거가 씽씽 지나가는 게 보여!",
+        senseChat: "언덕 위로 두발자전거가 씽씽 지나가는 게 보여!",
         "senseQuestion": "저 두발자전거, 어떻게 살펴볼까?",
         "approaches": [
           {
@@ -4147,19 +4148,19 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   inviteChat: "막 자연 산책을 나가려던 참이야! 같이 가면 백배 더 신기할 텐데!",
     playActions: [
       { id: "nature.play.0", bookFrag: "귀를 쫑긋 세우고 물소리를 들으며 놀았어요", label: "귀 쫑긋", qFrag: "귀를 쫑긋 세우고 출발할까", display: "👂 귀를 쫑긋! 세우고 출발!", value: "귀를 쫑긋 세우고 출발하기",
-        result: "귀를 쫑긋! 세상 소리가 크게 들려. 어? 저쪽에서 무슨 소리가 나." },
+        result: "귀를 쫑긋! 세상 소리가 크게 들려. 어? 그런데 저쪽에 뭔가 보여." },
       { id: "nature.play.1", bookFrag: "킁킁 풀 내음을 맡으며 신나게 놀았어요", label: "킁킁 냄새", qFrag: "킁킁 냄새 맡으며 출발할까", display: "👃 킁킁! 냄새 맡으며 출발!", value: "킁킁 냄새를 맡으며 출발하기",
-        result: "킁킁, 풀 내음이 향긋해! 어? 그런데 저쪽에서 무슨 소리가 들려." },
+        result: "킁킁, 풀 내음이 향긋해! 어? 그런데 저쪽에 뭔가 보여." },
       { id: "nature.play.2", bookFrag: "살금살금 조용히 걸으며 신나게 놀았어요", label: "살금살금", qFrag: "살금살금 출발할까", display: "🤫 살금살금 출발!", value: "살금살금 조용히 출발하기",
         result: "살금살금… 조용히 걸으니까, 어? 저쪽에 뭔가 있는 것 같아." },
       { id: "nature.play.3", bookFrag: "기지개를 쭉 켜고 신나게 놀았어요", label: "기지개", qFrag: "기지개를 쭉 켜고 출발할까", display: "🙆 기지개 쭉! 켜고 출발!", value: "기지개를 쭉 켜고 출발하기",
-        result: "기지개를 쭈욱! 몸이 가벼워졌어. 어? 저쪽에 뭔가 보이는 것 같아." },
+        result: "기지개를 쭈욱! 몸이 가벼워졌어. 어? 저쪽에 뭔가 있는 것 같아." },
     ],
     episodes: [
       { // 시드0 (시냇가) — "숨은 네잎클로버와 기우는 둥지" (A=네잎클로버 / B=둥지 살펴 주기)
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 이관. 레지스터: 감각 관찰(고요한 경이 — "모험" 금지).
         sense: "어? 네잎클로버가 살짝 보였다 숨었어! 나무 위엔 둥지가 아슬아슬 기울어지고 있어!",
-        senseChat: "어? 네잎클로버가 보였다 숨었어! 나무 위 둥지도 아슬아슬 기울어져!",
+        senseChat: "네잎클로버가 보였다 숨었어! 나무 위 둥지도 아슬아슬 기울어져!",
         senseQuestion: "먼저 어디부터 가 볼까?",
         approaches: [
           { id: "nature.explore.0.a", bookFrag: "클로버 풀숲 쪽으로 성큼 다가갔어요", display: "🍀 클로버 풀숲으로!", value: "클로버 풀숲으로 가 보기",
@@ -4246,7 +4247,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { // 시드1 (꽃밭) — [골든템플릿 v2 2026-07-14] 워크북 v1.6-final 이관. bi0=소원 꽃 깨우기 / bi1=반딧불이 만나기.
         //   목표쌍 = GOAL_PAIR_INDEX.nature[1]=[4,2](소원꽃=goal.4·반딧불이=goal.2). Q7 단일 위기 = crisisSingle:[6,7]. 레지스터: 고요한 경이.
         sense: "어? 꽃송이 하나가 유난히 반짝여! 저쪽 풀숲에선 뭔가 깜빡깜빡 빛이 나.",
-        senseChat: "어? 꽃송이 하나가 유난히 반짝여! 풀숲에선 뭔가 깜빡깜빡 빛이 나.",
+        senseChat: "꽃송이 하나가 유난히 반짝여! 풀숲에선 뭔가 깜빡깜빡 빛이 나.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "nature.explore.1.a", bookFrag: "유난히 반짝이는 꽃송이를 살며시 들여다보았어요", display: "🌸 반짝이는 꽃을 보자!", value: "반짝이는 꽃을 살펴보기",
@@ -4333,7 +4334,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         //   ⚠️ 워크북 원문 "다람쥐"=nature.helper.0과 goal↔helper 충돌 → 청설모 개명(2026-07-14) → 4-6세 친숙도로 아기 부엉이 재개명(2026-07-15, 나무구멍 둥지 정합·nature 충돌 0).
         //   목표쌍 = GOAL_PAIR_INDEX.nature[2]=[3,5](왕관=goal.3·부엉이=goal.5 신설). Q7 단일 위기 = crisisSingle:[8,9]. 레지스터: 고요한 경이.
         sense: "어? 나무 구멍 속에서 뭔가 부스럭 소리가 나! 낙엽 더미엔 알록달록 단풍잎도 수북해.",
-        senseChat: "어? 나무 구멍에서 부스럭 소리가! 낙엽 더미엔 단풍잎도 수북해.",
+        senseChat: "나무 구멍에서 부스럭 소리가! 낙엽 더미엔 단풍잎도 수북해.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "nature.explore.2.a", bookFrag: "나무 구멍 속을 살며시 들여다보았어요", display: "🕳️ 나무 구멍을 살펴보자!", value: "나무 구멍 속을 살펴보기",
@@ -4420,7 +4421,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         //   목표쌍 = GOAL_PAIR_INDEX.nature[3]=[6,7](고슴도치=goal.6·황금빛 나무=goal.7, 둘 다 신설). Q7 단일 위기 = crisisSingle:[10,11]. 레지스터: 고요한 경이.
         //   farewell 훅이 시드0(시냇가)로 돌아가 6테마 사이클을 닫는다 — nature는 s3이 마지막 시드.
         sense: "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 꼭대기엔 반짝이는 나무도 보여.",
-        senseChat: "어? 낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 위엔 반짝이는 나무도 보여.",
+        senseChat: "낙엽 더미 속에서 뭔가 꿈틀 움직여! 언덕 위엔 반짝이는 나무도 보여.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "nature.explore.3.a", bookFrag: "낙엽 더미 속을 가만히 들여다보았어요", display: "🍁 낙엽 더미를 살펴보자!", value: "낙엽 더미를 살펴보기",
