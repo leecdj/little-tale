@@ -12,12 +12,10 @@
 import ExcelJS from "exceljs";
 import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
-import { buildRows, isBookShared, type Cell } from "./workbook_map.ts";
+import { buildRows, isBookShared, EDITABLE_SLOTS, COL_OF as COL, type Cell } from "./workbook_map.ts";
 
 const PALETTE = "supabase/functions/_shared/prompts/companionPalette.ts";
-const EDITABLE_SLOTS = ["bubble1", "bubble2", "question", "cardA", "cardB"] as const;
-/** 시트 열 순서 — gen_workbook.ts의 COLUMNS와 반드시 같아야 한다. */
-const COL = { key: 1, bubble1: 6, bubble2: 8, question: 10, cardA: 11, cardB: 12 } as const;
+
 
 type Edit = { ref: string; from: string; to: string; where: string[]; bookShared: boolean };
 

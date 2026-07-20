@@ -23,6 +23,7 @@ export {
   greetingFor,
   farewellSignalFor,
   goalIndexFromId,
+  resultOf,
 } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 
 export { renderAuthoredTurn, subNameTokens, framesRestQuestion } from "../supabase/functions/_shared/prompts/companionTemplates.ts";

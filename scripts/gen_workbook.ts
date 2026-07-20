@@ -6,8 +6,10 @@
  * `node scripts/apply_workbook.ts <파일>` 로 되돌려 넣는다.
  */
 import ExcelJS from "exceljs";
-import { buildRows, isBookShared, type Cell, type Row } from "./workbook_map.ts";
+import { buildRows, isBookShared, WORKBOOK_COLUMNS as COLUMNS, EDITABLE_SLOTS, COL_OF, type Cell, type Row } from "./workbook_map.ts";
 import { PALETTES_V2 } from "./workbook_palette_bridge.ts";
+
+const EDITABLE_KEYS = new Set<string>(EDITABLE_SLOTS);
 
 // ── 챗 필드 ↔ 책 원문 필드 대응 (ADR-0010) ──────────────────────────────────
 // 불규칙 복수형이라 표로 명시한다 (glimpseChat↔glimpses, echoChat↔echoes …).
@@ -60,31 +62,11 @@ const HEAD = FILL("FF44546A");
 const THIN: ExcelJS.Border = { style: "thin", color: { argb: "FFBFBFBF" } };
 const GREEN_EDGE: ExcelJS.Border = { style: "medium", color: { argb: "FF3C8C40" } };
 
-const COLUMNS = [
-  { header: "행키", key: "key", width: 20 },
-  { header: "시드", key: "seed", width: 6 },
-  { header: "경로", key: "branch", width: 6 },
-  { header: "Q", key: "q", width: 4 },
-  { header: "역할", key: "role", width: 18 },
-  { header: "버블1", key: "bubble1", width: 42 },
-  { header: "📖 버블1 (책 원문)", key: "bubble1_book", width: 42 },
-  { header: "버블2", key: "bubble2", width: 42 },
-  { header: "📖 버블2 (책 원문)", key: "bubble2_book", width: 42 },
-  { header: "질문", key: "question", width: 34 },
-  { header: "카드A", key: "cardA", width: 26 },
-  { header: "카드B", key: "cardB", width: 26 },
-  { header: "메모", key: "note", width: 40 },
-];
-const EDITABLE_KEYS = new Set(["bubble1", "bubble2", "question", "cardA", "cardB"]);
 
 function cellOf(row: Row, slot: string): Cell | undefined {
   return row.cells.find((c) => c.slot === slot);
 }
 
-/** 슬롯 → 엑셀 열 번호. */
-const COL_OF: Record<string, number> = Object.fromEntries(
-  COLUMNS.map((c, i) => [c.key, i + 1]),
-);
 /** 열 번호 → 엑셀 열 문자 (A, B, … M). */
 const colLetter = (n: number): string => String.fromCharCode(64 + n);
 
@@ -111,7 +93,7 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
   const readme = wb.addWorksheet("README");
   readme.columns = [{ width: 22 }, { width: 110 }];
   const lines: Array<[string, string]> = [
-    ["이 파일", `companion 챗 편집 워크북 — 테마 ${theme} (4시드 × A/B경로 × Q1~Q10 = 80행)`],
+    ["이 파일", `companion 챗 편집 워크북 — 테마 ${theme} (4시드 × 목표A/B × 동료a/b × Q1~Q10 = 160행)`],
     ["", ""],
     ["🟡 노랑", "챗 전용. 마음껏 고치세요 — 동화책 20페이지는 바뀌지 않습니다."],
     ["🟠 주황", "챗과 동화책이 같은 문장을 씁니다. 고치면 책도 함께 바뀝니다(의도한 거면 OK)."],
@@ -134,7 +116,7 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
   readme.eachRow((r) => { r.getCell(2).alignment = { wrapText: true, vertical: "top" }; });
 
   // ── 턴 시트 ──
-  const ws = wb.addWorksheet(theme, { views: [{ state: "frozen", xSplit: 5, ySplit: 1 }] });
+  const ws = wb.addWorksheet(theme, { views: [{ state: "frozen", xSplit: 6, ySplit: 1 }] });
   ws.columns = COLUMNS.map((c) => ({ header: c.header, key: c.key, width: c.width }));
   const head = ws.getRow(1);
   head.font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -157,11 +139,12 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
     };
 
     const xl = ws.addRow({
-      key: row.key, seed: row.seed, branch: row.branch, q: row.q, role: row.role,
+      key: row.key, seed: row.seed, branch: row.branch, helper: row.helper, q: row.q, role: row.role,
       bubble1: get("bubble1")?.raw ?? "", bubble1_book: bookOf("bubble1"),
       bubble2: get("bubble2")?.raw ?? "", bubble2_book: bookOf("bubble2"),
       question: get("question")?.raw ?? "",
-      cardA: get("cardA")?.raw ?? "", cardB: get("cardB")?.raw ?? "",
+      cardA: get("cardA")?.raw ?? "", cardAResult: get("cardAResult")?.raw ?? "",
+      cardB: get("cardB")?.raw ?? "", cardBResult: get("cardBResult")?.raw ?? "",
       note: "",
     });
     xl.alignment = { wrapText: true, vertical: "top" };
