@@ -12,12 +12,10 @@
 import ExcelJS from "exceljs";
 import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
-import { buildRows, isBookShared, type Cell } from "./workbook_map.ts";
+import { buildRows, isBookShared, EDITABLE_SLOTS, COL_OF as COL, type Cell } from "./workbook_map.ts";
 
 const PALETTE = "supabase/functions/_shared/prompts/companionPalette.ts";
-const EDITABLE_SLOTS = ["bubble1", "bubble2", "question", "cardA", "cardB"] as const;
-/** 시트 열 순서 — gen_workbook.ts의 COLUMNS와 반드시 같아야 한다. */
-const COL = { key: 1, bubble1: 6, bubble2: 8, question: 10, cardA: 11, cardB: 12 } as const;
+
 
 type Edit = { ref: string; from: string; to: string; where: string[]; bookShared: boolean };
 
@@ -97,6 +95,23 @@ function literalFor(node: ts.StringLiteralLike, value: string): string {
 
 const tokensOf = (s: string): string[] => [...(s.match(/\{[^}]+\}/g) ?? [])].sort();
 
+/**
+ * 셀의 텍스트. 엑셀 셀 값은 문자열만이 아니다:
+ *  - 자동연결 칸 = `{ formula, result }` → **대표칸이 진실**이므로 편집분으로 세지 않는다(null 반환).
+ *  - 서식 붙여넣기 = `{ richText: [...] }` → 조각을 이어 붙인다.
+ * 이 처리를 빠뜨리면 수식 칸이 "[object Object]"로 읽혀 전 칸이 수정된 것처럼 보인다.
+ */
+function cellText(v: ExcelJS.CellValue): string | null {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "object") {
+    if ("formula" in v || "sharedFormula" in v) return null;   // 자동연결 — 대표칸이 담당
+    if ("richText" in v) return (v.richText as Array<{ text: string }>).map((t) => t.text).join("");
+    if ("text" in v) return String((v as { text: unknown }).text);
+  }
+  return String(v);
+}
+
 function validate(edits: Edit[], slotOf: Map<string, string>): string[] {
   const errs: string[] = [];
   for (const e of edits) {
@@ -151,7 +166,8 @@ sheet.eachRow((xlRow, i) => {
   for (const slot of EDITABLE_SLOTS) {
     const cell: Cell | undefined = row.cells.find((c) => c.slot === slot);
     if (!cell) continue;
-    const raw = String(xlRow.getCell(COL[slot]).value ?? "");
+    const raw = cellText(xlRow.getCell(COL[slot]).value);
+    if (raw === null) continue;                 // 자동연결(수식) 칸 — 대표칸에서 이미 읽었다
     if (cell.grade === "ro") {
       if (raw !== cell.raw) skipped.push(`${key} ${slot}(읽기전용)`);
       continue;

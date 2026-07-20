@@ -17,16 +17,11 @@ import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
 
 /**
- * 게임 종류. 늘리면 `registry.ts`의 `GAME_REGISTRY`가 `Record<GameId,...>`라
- * 등록 누락을 typecheck가 잡는다.
- * - `pop`   터뜨리기 — 탭 계열(장애물을 치운다). T1 24조합 중 10
- * - `dodge` 피하기   — 이동 계열(장애물을 넘거나 숙인다). T1 24조합 중 9
- */
-/**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
- * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). pop을 마법으로 대체
+ * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). game-design 스킬로 제작
  * - `dodge`   피하기   — 점프/숙이기(Q5)
- * ⚠️ `pop`(터뜨리기)은 sparkle이 대체 — sparkle 검증·머지 후 제거 예정(지금은 dead)
+ * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
+ * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
 export type GameId = "sparkle" | "dodge";
 
@@ -84,9 +79,10 @@ export function isSlotAllowedAt(question: number): boolean {
  *
  * key = `${theme}.${seed}`
  *
- * ## 저작 규칙 (T5a 역산 결과 — spec `2026-07-19-game-story-mapping.md`)
- * 1. **위기 비트에 놓는다** — Q5(`obstaclePlay`) 또는 Q7(`crisisSingle`).
- *    Q2는 낌새, Q6은 상승, Q8은 성공 축하라 "막힌 것을 뚫는" 게임과 안 맞는다.
+ * ## 저작 규칙 (T5a 역산 + 비트별 배치 리서치 — spec `2026-07-20-game-8-roster.md` §7)
+ * 1. **게임을 비트의 성격에 맞춰 놓는다** — 액션(pop·dodge)은 위기1(Q5)·위기2(Q7),
+ *    리듬은 상승(Q6). ⚠️ 게임은 몰입 뒤 Q5+에 놓는다(game-design 스킬). Q2는 너무 이르고,
+ *    관찰 게임이 재미없어 폐기됐다. Q8(성공 축하)·Q4(티저)·Q10만 게임 금지.
  * 2. **저작 대사가 이미 그 행동을 말하는 조합**을 고른다. 게임에 맞춰 대사를 고치지 않는다.
  * 3. `outro`는 게임 결과만 — 이야기 서술은 에코가 한다(`GameSlot.outro` 주석).
  */
@@ -131,7 +127,8 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       '"시소를 타고 폴짝 넘자(점프)"다. 시소는 넘거나 밑으로 지나가는 장애물이라 ' +
       "피하기의 점프/숙이기와 정확히 일치 — 대사를 고치지 않고 붙는다.",
   },
-};
+
+  };
 
 /**
  * 이 테마·시드·질문에 게임이 있으면 슬롯을 돌려준다.
