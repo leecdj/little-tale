@@ -19,11 +19,19 @@ test("theme·seed가 없으면 null — 복원 경로에서 값이 빌 수 있�
   assert.equal(gameSlotFor("magic", undefined, 5), null);
 });
 
-test("저작된 슬롯은 위기 비트(Q5·Q7)에만 있다 — T5a 역산 규칙", () => {
-  // Q2=낌새 / Q6=상승 / Q8=성공 축하라 "막힌 것을 뚫는" 게임과 안 맞는다.
-  // 초안의 adventure.0@Q6은 대사가 방울과 무관해 서사 접합이 없었다(spec §1③).
+test("저작된 슬롯은 비트 성격에 맞는 곳에 있다 — 액션=Q5·Q7, 관찰=Q2", () => {
+  // 리서치 §7 배치 규칙: 게임을 질문 비트의 성격에 맞춰 놓는다.
+  //   pop·dodge(액션) → Q5·Q7 / find(관찰) → Q2 / (리듬) → Q6.
+  // ⚠️ 초안 규칙은 "Q5·Q7에만"이었으나 비트별 배치 리서치로 확장됐다.
+  // Q4(티저)·Q8(성공 축하)·Q10(인터스티셜)만 게임 자리가 아니다.
+  const beatByGame: Record<string, number[]> = { pop: [5, 7], dodge: [5, 7], find: [2] };
   for (const [key, slot] of Object.entries(GAME_SLOTS)) {
-    assert.ok([5, 7].includes(slot.afterQuestion), `${key}가 위기 비트가 아닌 Q${slot.afterQuestion}에 있다`);
+    const allowed = beatByGame[slot.game] ?? [2, 5, 6, 7];
+    assert.ok(
+      allowed.includes(slot.afterQuestion),
+      `${key}(${slot.game})가 어울리지 않는 Q${slot.afterQuestion}에 있다 — 허용 ${allowed}`,
+    );
+    assert.notEqual(slot.afterQuestion, 8, `${key}가 Q8(성공 축하)에 있다`);
   }
 });
 
@@ -91,6 +99,16 @@ test("friendship.0은 dodge — 두 게임이 슬롯 테이블에 공존한다(T
   assert.equal(slot.game, "dodge", "friendship.0이 dodge가 아니다");
   // magic.2는 pop 그대로 — 한 테이블에 pop·dodge가 공존
   assert.equal(gameSlotFor("magic", 2, 5)?.game, "pop");
+});
+
+test("nature.0은 find @ Q2 — 관찰 게임이 낌새 비트에 놓인다(G5, 로스터 §7)", () => {
+  // find는 위기(Q5)가 아니라 낌새(Q2)에 산다. 게임을 비트 성격에 맞춰 배치.
+  const slot = gameSlotFor("nature", 0, 2);
+  assert.ok(slot, "nature.0 Q2에 슬롯이 없다");
+  assert.equal(slot.game, "find");
+  assert.equal(slot.afterQuestion, 2, "find가 Q2가 아니다");
+  // Q5엔 없다(find는 Q2 전용 배치)
+  assert.equal(gameSlotFor("nature", 0, 5), null);
 });
 
 test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임이 안 뜬다", () => {
