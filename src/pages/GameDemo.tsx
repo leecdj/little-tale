@@ -37,6 +37,12 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
     outro: "휘잉! 전부 지나쳤어! 하나도 안 부딪혔네?",
     playLabel: "지나가 보자!",
   },
+  find: {
+    label: "살펴보기 (관찰)",
+    intro: "어? 반짝이는 게 여기저기 숨었다 나왔다 해! 잘 보고 있다가 톡 찾아 보자!",
+    outro: "우아, 반짝이는 걸 다 찾았어! 눈이 반짝반짝하네!",
+    playLabel: "찾아 보자!",
+  },
 };
 
 /**
@@ -45,7 +51,7 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
  */
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
-const isGameId = (v: string | null): v is GameId => v === "pop" || v === "dodge";
+const isGameId = (v: string | null): v is GameId => v === "pop" || v === "dodge" || v === "find";
 
 type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
 

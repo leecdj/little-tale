@@ -25,6 +25,7 @@ import type { GameComponentProps } from "./GameStage";
 export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
   pop: lazy(() => import("./PopGame").then((m) => ({ default: m.PopGame }))),
   dodge: lazy(() => import("./DodgeGame").then((m) => ({ default: m.DodgeGame }))),
+  find: lazy(() => import("./FindGame").then((m) => ({ default: m.FindGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
