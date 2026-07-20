@@ -54,6 +54,7 @@ const FILL = (argb: string): ExcelJS.FillPattern => ({ type: "pattern", pattern:
 const YELLOW = FILL("FFFFF2CC");   // 🟡 챗 전용 — 고쳐도 책 불변
 const ORANGE = FILL("FFFAD4B4");   // 🟠 챗·책 공용 — 고치면 책도 바뀐다
 const GRAY = FILL("FFF0F0F0");     // ⬜ 읽기전용
+const LINKED = FILL("FFE2F0D9");   // 🟢 자동연결 — 대표칸을 따라간다(수식)
 const BOOKCOL = FILL("FFEAF1F8");  // 📖 책 원문 참고
 const HEAD = FILL("FF44546A");
 const THIN: ExcelJS.Border = { style: "thin", color: { argb: "FFBFBFBF" } };
@@ -80,12 +81,28 @@ function cellOf(row: Row, slot: string): Cell | undefined {
   return row.cells.find((c) => c.slot === slot);
 }
 
-export async function buildWorkbook(theme: string, outPath: string): Promise<{ rows: number; editable: number }> {
+/** 슬롯 → 엑셀 열 번호. */
+const COL_OF: Record<string, number> = Object.fromEntries(
+  COLUMNS.map((c, i) => [c.key, i + 1]),
+);
+/** 열 번호 → 엑셀 열 문자 (A, B, … M). */
+const colLetter = (n: number): string => String.fromCharCode(64 + n);
+
+export async function buildWorkbook(theme: string, outPath: string): Promise<{ rows: number; editable: number; linked: number }> {
   const rows = buildRows(theme);
 
-  // 같은 필드를 여러 행이 공유하는지 — 연두 테두리(1곳 수정 → 전 경로 전파) 표시용.
+  // 같은 필드를 여러 행이 공유하는지 — 대표칸 1곳만 편집 가능하게 하고 나머지는 수식으로 잇는다.
   const refCount = new Map<string, number>();
   for (const r of rows) for (const c of r.cells) if (c.ref) refCount.set(c.ref, (refCount.get(c.ref) ?? 0) + 1);
+
+  // 각 ref의 **대표칸**(첫 등장 위치) — 나머지 행은 여기를 =수식으로 가리킨다.
+  const master = new Map<string, { row: number; col: number; key: string }>();
+  rows.forEach((r, i) => {
+    for (const c of r.cells) {
+      if (!c.ref || c.grade === "ro" || master.has(c.ref)) continue;
+      master.set(c.ref, { row: i + 2, col: COL_OF[c.slot], key: r.key });
+    }
+  });
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "gen_workbook.ts";
@@ -99,7 +116,8 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
     ["🟡 노랑", "챗 전용. 마음껏 고치세요 — 동화책 20페이지는 바뀌지 않습니다."],
     ["🟠 주황", "챗과 동화책이 같은 문장을 씁니다. 고치면 책도 함께 바뀝니다(의도한 거면 OK)."],
     ["⬜ 회색", "읽기 전용. 여러 문장이 자동 조립된 칸이라 여기서는 못 고칩니다(메모에 어디서 고치는지 적어둠)."],
-    ["🟩 초록 테두리", "다른 행과 같은 문장을 공유합니다. 한 곳만 고치면 나머지도 같이 바뀝니다(다르게 고치면 오류로 잡힙니다)."],
+    ["🟢 연두", "자동연결 칸. 대표칸을 그대로 따라갑니다(수식) — 대표칸을 고치면 여기가 즉시 같이 바뀝니다."],
+    ["★대표칸", "같은 문장이 여러 곳에 쓰일 때 **고칠 수 있는 단 한 곳**. 메모에 몇 곳이 따라오는지 적혀 있습니다."],
     ["📖 책 원문 열", "참고용. 같은 장면을 동화책은 이렇게 씁니다. 이 열은 고칠 수 없습니다."],
     ["", ""],
     ["고칠 때 규칙", "① 행을 추가·삭제·정렬하지 마세요(행키가 짝을 찾는 열쇠입니다)"],
@@ -124,8 +142,9 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
   head.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
   head.height = 28;
 
-  let editable = 0;
-  for (const row of rows) {
+  let editable = 0, linked = 0;
+  rows.forEach((row, rowIdx) => {
+    const excelRow = rowIdx + 2;
     const notes: string[] = [];
     const get = (slot: string) => cellOf(row, slot);
     const bookOf = (slot: string): string => {
@@ -163,27 +182,43 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
         if (c.note) notes.push(`${col.header}: ${c.note}`);
         return;
       }
+      const n = c.ref ? refCount.get(c.ref) ?? 1 : 1;
+      const m = c.ref ? master.get(c.ref) : undefined;
+      const isFollower = !!m && !(m.row === excelRow && m.col === i + 1);
+
+      if (isFollower) {
+        // 🟢 자동연결 — 대표칸을 가리키는 수식. 여기 직접 입력하면 링크가 끊기므로 잠근다.
+        xc.value = { formula: `${colLetter(m!.col)}${m!.row}`, result: c.raw };
+        xc.fill = LINKED;
+        xc.protection = { locked: true };
+        xc.border = { ...xc.border, left: GREEN_EDGE, right: GREEN_EDGE };
+        notes.push(`${col.header}: 🟢 자동연결 ← ${m!.key}`);
+        linked++;
+        return;
+      }
+
       xc.fill = c.grade === "editBook" ? ORANGE : YELLOW;
       xc.protection = { locked: false };
       editable++;
-      const n = c.ref ? refCount.get(c.ref) ?? 1 : 1;
       if (n > 1) {
         xc.border = { ...xc.border, left: GREEN_EDGE, right: GREEN_EDGE };
-        notes.push(`${col.header}: 🟩 ${n}곳 공유`);
+        notes.push(`${col.header}: ★대표칸 — 고치면 ${n - 1}곳이 따라 바뀐다`);
       }
       if (c.note) notes.push(`${col.header}: ${c.note}`);
     });
     xl.getCell(COLUMNS.length).value = notes.join(" · ");
     xl.getCell(COLUMNS.length).protection = { locked: true };
     xl.getCell(COLUMNS.length).fill = GRAY;
-  }
+  });
 
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNS.length } };
+  // 수식(자동연결) 칸이 파일을 열자마자 계산되게 — 엑셀이 캐시 결과를 믿고 넘어가지 않도록.
+  wb.calcProperties.fullCalcOnLoad = true;
   // 시트 보호 — 잠금 해제한 노랑/주황 칸만 편집 가능. 비밀번호 없음(해제 자유, 실수 방지용).
   await ws.protect("", { selectLockedCells: true, selectUnlockedCells: true, autoFilter: true });
 
   await wb.xlsx.writeFile(outPath);
-  return { rows: rows.length, editable };
+  return { rows: rows.length, editable, linked };
 }
 
 const theme = process.argv[2] ?? "adventure";
@@ -193,4 +228,4 @@ if (!(theme in PALETTES_V2)) {
   process.exit(1);
 }
 const stat = await buildWorkbook(theme, out);
-console.log(`${out} written — ${stat.rows}행 · 편집 가능 ${stat.editable}칸`);
+console.log(`${out} written — ${stat.rows}행 · 편집 ${stat.editable}칸 · 자동연결 ${stat.linked}칸`);
