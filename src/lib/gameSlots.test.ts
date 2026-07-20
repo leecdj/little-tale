@@ -21,10 +21,10 @@ test("theme·seed가 없으면 null — 복원 경로에서 값이 빌 수 있�
 
 test("저작된 슬롯은 비트 성격에 맞는 곳에 있다 — 액션=Q5·Q7, 관찰=Q2", () => {
   // 리서치 §7 배치 규칙: 게임을 질문 비트의 성격에 맞춰 놓는다.
-  //   pop·dodge(액션) → Q5·Q7 / find(관찰) → Q2 / (리듬) → Q6.
+  //   sparkle·dodge(액션) → Q5·Q7 / (리듬) → Q6. find(관찰/Q2)는 폐기.
   // ⚠️ 초안 규칙은 "Q5·Q7에만"이었으나 비트별 배치 리서치로 확장됐다.
   // Q4(티저)·Q8(성공 축하)·Q10(인터스티셜)만 게임 자리가 아니다.
-  const beatByGame: Record<string, number[]> = { pop: [5, 7], dodge: [5, 7], find: [2] };
+  const beatByGame: Record<string, number[]> = { sparkle: [5, 7], dodge: [5, 7] };
   for (const [key, slot] of Object.entries(GAME_SLOTS)) {
     const allowed = beatByGame[slot.game] ?? [2, 5, 6, 7];
     assert.ok(
@@ -66,7 +66,7 @@ test("금지는 Q4·Q10 둘뿐 — 위기 비트 Q5·Q7도 허용된다", () => 
 test("금지 구간에 슬롯을 저작해도 코드가 막는다 — 문서 규칙이 아니라 가드다", () => {
   // 24조합을 사람이 저작할 때 Q4·Q10이 들어가면 조용히 깨진다.
   // 그래서 규칙을 코드로 승격했다.
-  const forbidden = { afterQuestion: 10, game: "pop" as const, intro: "", outro: "", reason: "" };
+  const forbidden = { afterQuestion: 10, game: "sparkle" as const, intro: "", outro: "", reason: "" };
   const slots: Record<string, typeof forbidden> = { "test.0": forbidden };
   // gameSlotFor는 테이블을 직접 받지 않으므로 가드 함수로 검증
   assert.equal(isSlotAllowedAt(slots["test.0"].afterQuestion), false);
@@ -93,23 +93,14 @@ test("키 형식은 theme.seed", () => {
   }
 });
 
-test("friendship.0은 dodge — 두 게임이 슬롯 테이블에 공존한다(T5b-4 스킨)", () => {
+test("friendship.0=dodge, magic.2=sparkle — 두 게임이 슬롯 테이블에 공존", () => {
   const slot = gameSlotFor("friendship", 0, 5);
   assert.ok(slot, "friendship.0 Q5에 슬롯이 없다");
   assert.equal(slot.game, "dodge", "friendship.0이 dodge가 아니다");
-  // magic.2는 pop 그대로 — 한 테이블에 pop·dodge가 공존
-  assert.equal(gameSlotFor("magic", 2, 5)?.game, "pop");
+  // magic.2는 sparkle(반짝이 팡, pop 대체) — 한 테이블에 sparkle·dodge가 공존
+  assert.equal(gameSlotFor("magic", 2, 5)?.game, "sparkle");
 });
 
-test("nature.0은 find @ Q2 — 관찰 게임이 낌새 비트에 놓인다(G5, 로스터 §7)", () => {
-  // find는 위기(Q5)가 아니라 낌새(Q2)에 산다. 게임을 비트 성격에 맞춰 배치.
-  const slot = gameSlotFor("nature", 0, 2);
-  assert.ok(slot, "nature.0 Q2에 슬롯이 없다");
-  assert.equal(slot.game, "find");
-  assert.equal(slot.afterQuestion, 2, "find가 Q2가 아니다");
-  // Q5엔 없다(find는 Q2 전용 배치)
-  assert.equal(gameSlotFor("nature", 0, 5), null);
-});
 
 test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임이 안 뜬다", () => {
   // flag(VITE_STORY_GAME)를 제거했다(2026-07-19). 중복 게이트였고 검증 조합만 2배로 만들었다.

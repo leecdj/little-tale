@@ -1,0 +1,180 @@
+/**
+ * [게임 G-sparkle] 반짝이 팡 — 순수 로직. React 없음.
+ * 스킬: .claude/skills/game-design (감정=마법 / 조작=터치 / 보상=반짝이 폭발 / 피날레=무지개)
+ * 슬롯: magic.2 Q5 — pop을 마법 버전으로 대체(대사 "무지개 방울... 터뜨리며 가자").
+ *
+ * ## pop과 무엇이 다른가
+ * pop은 방울이 **아래→위로 흐르고** 시간 지나면 사라진다(놓치면 손해). 반짝이 팡은
+ * 반짝이가 **사방으로 통통 튀어다니고**(벽 반사), 사라지지 않는다 — 위협·실패 없는 놀이터.
+ * 톡 터뜨리면 펑, 연속하면 화면 전체가 화려해지고, 다 터뜨리면 무지개(세상 변화).
+ *
+ * ## 결정성
+ * `Math.random` 없음(테스트·resume 안전). 초기 위치·속도는 id 기반 결정적 값.
+ */
+
+/** 터뜨려야 할 반짝이 수 */
+export const SPARKLE_TARGET = 12;
+
+/** 동시에 화면을 튀어다니는 반짝이 수. 진행할수록 는다(1→2→3층) */
+export const ON_SCREEN_BASE = 6;
+
+/** 반짝이 반지름(화면 폭 %) — 탭 히트 판정. 4~8세라 넉넉하게 */
+export const SPARKLE_R = 9;
+
+/** 콤보 유지 창(ms). 이 안에 또 터뜨리면 콤보가 쌓인다 */
+export const COMBO_WINDOW_MS = 1200;
+
+/** 콤보 상한 */
+export const COMBO_MAX = 10;
+
+/** 기본 속도(%/s). 통통 튀는 느낌 */
+const SPEED_BASE = 26;
+/** 진행 끝의 속도 배수 — 후반이 살짝 빠르다(가벼운 챌린지) */
+const SPEED_MAX_MUL = 1.7;
+
+/** 벽 안쪽 여백(%) — 반짝이가 가장자리에 끼지 않게 */
+const MARGIN = 8;
+
+export type Sparkle = {
+  id: number;
+  /** 화면 %, 좌하단 기준 */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  popped: boolean;
+  /** 회전·깜빡임 위상 — 렌더 연출용 */
+  phase: number;
+};
+
+export type SparkleState = {
+  t: number;
+  sparkles: Sparkle[];
+  /** 터뜨린 수 */
+  popped: number;
+  combo: number;
+  lastPopT: number;
+  nextId: number;
+  /** 이번 tick에 새로 터진 것 — 렌더가 연출로 소비하고 비운다 */
+  justPopped: { x: number; y: number; combo: number }[];
+};
+
+/** 진행도에 따른 속도·동시개수 */
+export function difficultyAt(popped: number) {
+  const f = Math.min(1, popped / SPARKLE_TARGET);
+  const speedMul = 1 + (SPEED_MAX_MUL - 1) * f;
+  const onScreen = ON_SCREEN_BASE + (f < 0.5 ? 0 : 1); // 6 → 7
+  return { speedMul, onScreen };
+}
+
+/**
+ * id 기반 결정적 초기 반짝이 — 화면 중앙 근처에서 방사형으로 흩어진다.
+ * (Math.random 없이도 서로 다른 방향·위치로 퍼지게 한다)
+ */
+function makeSparkle(id: number, t: number, speedMul: number): Sparkle {
+  // 황금각으로 방향을 흩어 고르게 퍼진다
+  const ang = (id * 2.399963) % (Math.PI * 2);
+  const spd = SPEED_BASE * speedMul * (0.85 + ((id * 7) % 5) * 0.06);
+  // 시작 위치도 id로 살짝 흩는다(중앙 40~60%)
+  const x = 42 + ((id * 13) % 17);
+  const y = 40 + ((id * 29) % 20);
+  return {
+    id,
+    x,
+    y,
+    vx: Math.cos(ang) * spd,
+    vy: Math.sin(ang) * spd,
+    popped: false,
+    phase: (id * 1.7) % (Math.PI * 2),
+  };
+}
+
+export function createSparkleState(): SparkleState {
+  const { speedMul, onScreen } = difficultyAt(0);
+  const sparkles: Sparkle[] = [];
+  for (let i = 1; i <= onScreen; i++) sparkles.push(makeSparkle(i, 0, speedMul));
+  return { t: 0, sparkles, popped: 0, combo: 0, lastPopT: -9999, nextId: onScreen + 1, justPopped: [] };
+}
+
+/** 화면 좌표(%)에서 가장 가까운 안 터진 반짝이의 id. 없으면 null */
+export function sparkleAt(s: SparkleState, x: number, y: number): number | null {
+  let best: number | null = null;
+  let bestD = SPARKLE_R * SPARKLE_R;
+  for (const sp of s.sparkles) {
+    if (sp.popped) continue;
+    const dx = sp.x - x;
+    const dy = sp.y - y;
+    const d = dx * dx + dy * dy;
+    if (d <= bestD) {
+      bestD = d;
+      best = sp.id;
+    }
+  }
+  return best;
+}
+
+/**
+ * 화면을 톡 눌렀다. 그 자리에 반짝이가 있으면 터뜨린다.
+ * - 빈 곳: 아무 일 없음(페널티 없음). 콤보는 유지된다 — 놀이터라 헛탭도 벌하지 않는다.
+ * - 반짝이: 터짐 + 콤보(창 안이면 +1, 아니면 1로 리셋).
+ */
+export function popAt(s: SparkleState, x: number, y: number): SparkleState {
+  const id = sparkleAt(s, x, y);
+  if (id === null) return s;
+
+  const inWindow = s.t - s.lastPopT <= COMBO_WINDOW_MS;
+  const combo = inWindow ? Math.min(COMBO_MAX, s.combo + 1) : 1;
+  const sparkles = s.sparkles.map((sp) => (sp.id === id ? { ...sp, popped: true } : sp));
+  const hit = s.sparkles.find((sp) => sp.id === id)!;
+
+  return {
+    ...s,
+    sparkles,
+    popped: s.popped + 1,
+    combo,
+    lastPopT: s.t,
+    justPopped: [...s.justPopped, { x: hit.x, y: hit.y, combo }],
+  };
+}
+
+/**
+ * 한 프레임 전진 — 반짝이가 움직이고 벽에 튄다. 안 터진 게 부족하면 새로 낸다.
+ * @param dtMs 프레임 간격(ms)
+ */
+export function tick(s: SparkleState, dtMs: number): SparkleState {
+  const dt = dtMs / 1000;
+  const t = s.t + dtMs;
+  const { speedMul, onScreen } = difficultyAt(s.popped);
+
+  // 콤보 창이 지나면 끊긴다
+  let combo = s.combo;
+  if (combo > 0 && t - s.lastPopT > COMBO_WINDOW_MS) combo = 0;
+
+  const sparkles: Sparkle[] = [];
+  for (const sp of s.sparkles) {
+    if (sp.popped) continue; // 터진 건 다음 프레임에 사라진다(연출은 렌더가 justPopped로)
+    let { x, y, vx, vy } = sp;
+    x += vx * dt;
+    y += vy * dt;
+    // 벽 반사 — 안쪽 여백에서 튕긴다
+    if (x < MARGIN) { x = MARGIN; vx = Math.abs(vx); }
+    else if (x > 100 - MARGIN) { x = 100 - MARGIN; vx = -Math.abs(vx); }
+    if (y < MARGIN) { y = MARGIN; vy = Math.abs(vy); }
+    else if (y > 100 - MARGIN) { y = 100 - MARGIN; vy = -Math.abs(vy); }
+    sparkles.push({ ...sp, x, y, vx, vy });
+  }
+
+  // 아직 터뜨릴 게 남았는데 화면이 비면 새 반짝이를 낸다
+  let nextId = s.nextId;
+  const remaining = SPARKLE_TARGET - s.popped; // 앞으로 터뜨려야 할 총량
+  while (sparkles.length < Math.min(onScreen, remaining)) {
+    sparkles.push(makeSparkle(nextId, t, speedMul));
+    nextId += 1;
+  }
+
+  return { ...s, t, sparkles, combo, nextId, justPopped: [] };
+}
+
+export function isCleared(s: SparkleState): boolean {
+  return s.popped >= SPARKLE_TARGET;
+}

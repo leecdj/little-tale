@@ -17,13 +17,13 @@ import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
 
 /**
- * 게임 종류. 늘리면 `registry.ts`의 `GAME_REGISTRY`가 `Record<GameId,...>`라
- * 등록 누락을 typecheck가 잡는다.
- * - `pop`   터뜨리기 — 탭 계열, 위기1(Q5)
- * - `dodge` 피하기   — 이동 계열, 위기1(Q5)
- * - `find`  살펴보기 — 관찰, 낌새(Q2). 위협 없는 탐색 게임(로스터 §7)
+ * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
+ * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). game-design 스킬로 제작
+ * - `dodge`   피하기   — 점프/숙이기(Q5)
+ * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
+ * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
-export type GameId = "pop" | "dodge" | "find";
+export type GameId = "sparkle" | "dodge";
 
 export type GameSlot = {
   /**
@@ -81,8 +81,8 @@ export function isSlotAllowedAt(question: number): boolean {
  *
  * ## 저작 규칙 (T5a 역산 + 비트별 배치 리서치 — spec `2026-07-20-game-8-roster.md` §7)
  * 1. **게임을 비트의 성격에 맞춰 놓는다** — 액션(pop·dodge)은 위기1(Q5)·위기2(Q7),
- *    **관찰(find)은 낌새(Q2)**, 리듬은 상승(Q6). ⚠️ 초안은 "Q2는 안 맞는다"였으나
- *    **틀렸다** — Q2는 관찰 게임의 자연 서식지다(22/24 조합이 "먼저 뭘 살펴볼까"). Q8만 비운다.
+ *    리듬은 상승(Q6). ⚠️ 게임은 몰입 뒤 Q5+에 놓는다(game-design 스킬). Q2는 너무 이르고,
+ *    관찰 게임이 재미없어 폐기됐다. Q8(성공 축하)·Q4(티저)·Q10만 게임 금지.
  * 2. **저작 대사가 이미 그 행동을 말하는 조합**을 고른다. 게임에 맞춰 대사를 고치지 않는다.
  * 3. `outro`는 게임 결과만 — 이야기 서술은 에코가 한다(`GameSlot.outro` 주석).
  */
@@ -95,15 +95,15 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
    */
   "magic.2": {
     afterQuestion: 5,
-    game: "pop",
-    intro: "자— 무지개 방울을 하나도 남기지 말고 톡톡 터뜨려 보자!",
+    game: "sparkle",
+    intro: "우아— 무지개 반짝이가 잔뜩 떠올랐어! 통통 튀는 반짝이를 톡톡 터뜨려 보자!",
     // 게임 결과만. "길이 열렸다" 같은 이야기 서술은 에코가 한다(§8.2)
-    outro: "우아, 방울을 전부 터뜨렸어! 대단한걸?",
-    playLabel: "터뜨리러 가자!",
+    outro: "펑! 펑! 반짝이를 다 터뜨리자 무지개가 스르르 떠올랐어!",
+    playLabel: "톡톡 터뜨리자!",
     reason:
-      "Q5는 위기1(obstaclePlay)이고, magic.explore.2.b의 저작 대사가 이미 " +
+      "Q5 위기1이고 magic.explore.2.b 대사가 " +
       '"무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어" + 카드A "뿅뿅 터뜨리며 가자"다. ' +
-      "게임을 만들 필요도 대사를 고칠 필요도 없는 유일한 조합 — 역산이 찾아낸 자리다.",
+      "반짝이 팡(통통 튀는 반짝이를 톡 → 무지개)이 이 순간의 마법 버전 — pop을 대체(game-design 스킬).",
   },
 
   /**
@@ -128,27 +128,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       "피하기의 점프/숙이기와 정확히 일치 — 대사를 고치지 않고 붙는다.",
   },
 
-  /**
-   * 시냇가 — 네잎클로버가 "보였다 숨었어". **살펴보기(find)의 첫 조합**(G5).
-   * ⚠️ 게임을 **Q2(낌새)**에 놓는다 — 위기가 아니라 관찰이다(로스터 §7 배치 규칙).
-   *    "보였다 숨었어"가 peek 메커니즘과 정확히 일치 — find 게임을 부른 자리.
-   * ⚠️ 프로토타입은 CSS 은신처+반짝(테마 아트 없음). 조합별 클로버·둥지 아트는 에셋
-   *    오버라이드(로스터 §2)에서.
-   */
-  "nature.0": {
-    afterQuestion: 2,
-    game: "find",
-    intro: "어? 반짝이는 게 여기저기 숨었다 나왔다 해! 잘 보고 있다가 톡 찾아 보자!",
-    // 게임 결과만. 이야기 진행은 다음 턴이 맡는다
-    outro: "우아, 반짝이는 걸 다 찾았어! 눈이 반짝반짝하네!",
-    playLabel: "찾아 보자!",
-    reason:
-      "Q2 낌새이고 nature.explore.0의 저작 대사가 " +
-      '"네잎클로버가 보였다 숨었어! 먼저 어디부터 가 볼까?"다. "보였다 숨었어"가 ' +
-      "find의 peek(잠깐 보였다 숨는 목표물) 메커니즘과 정확히 일치 — " +
-      "관찰 게임을 Q2에 놓은 첫 실증(로스터 §7 배치 규칙).",
-  },
-};
+  };
 
 /**
  * 이 테마·시드·질문에 게임이 있으면 슬롯을 돌려준다.

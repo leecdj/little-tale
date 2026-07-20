@@ -1,0 +1,143 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  createSparkleState,
+  tick,
+  popAt,
+  sparkleAt,
+  isCleared,
+  difficultyAt,
+  SPARKLE_TARGET,
+  SPARKLE_R,
+  COMBO_WINDOW_MS,
+  COMBO_MAX,
+  ON_SCREEN_BASE,
+  type SparkleState,
+} from "./sparkleEngine.ts";
+
+function run(s: SparkleState, ms: number, step = 16.67): SparkleState {
+  let out = s;
+  for (let e = 0; e < ms; e += step) out = tick(out, step);
+  return out;
+}
+
+/** 지금 안 터진 첫 반짝이의 좌표 */
+function firstSparkleXY(s: SparkleState): { x: number; y: number } {
+  const sp = s.sparkles.find((x) => !x.popped)!;
+  return { x: sp.x, y: sp.y };
+}
+
+test("시작하면 반짝이가 여러 개 화면에 있다 — 첫 3초 '와'", () => {
+  const s = createSparkleState();
+  const alive = s.sparkles.filter((x) => !x.popped).length;
+  assert.ok(alive >= 3, `시작 반짝이 ${alive}개 — 너무 적다`);
+});
+
+test("반짝이 자리를 톡 누르면 터진다(popped·combo 증가)", () => {
+  const s = createSparkleState();
+  const { x, y } = firstSparkleXY(s);
+  const after = popAt(s, x, y);
+  assert.equal(after.popped, 1);
+  assert.equal(after.combo, 1);
+  assert.equal(after.justPopped.length, 1, "터짐 연출 신호가 없다");
+});
+
+test("빈 곳을 눌러도 페널티 없음 — 놀이터라 헛탭을 벌하지 않는다", () => {
+  const s = createSparkleState();
+  // 모든 반짝이에서 먼 자리(음수 좌표)를 누른다
+  const after = popAt(s, -50, -50);
+  assert.equal(after.popped, 0);
+  assert.equal(after.combo, s.combo, "헛탭이 콤보를 건드렸다");
+});
+
+test("콤보 창 안에 연속으로 터뜨리면 콤보가 쌓인다", () => {
+  let s = createSparkleState();
+  s = popAt(s, firstSparkleXY(s).x, firstSparkleXY(s).y);
+  assert.equal(s.combo, 1);
+  // 창 안(짧게 진행) 후 또 터뜨림
+  s = run(s, 200);
+  const { x, y } = firstSparkleXY(s);
+  s = popAt(s, x, y);
+  assert.equal(s.combo, 2, "창 안 연속인데 콤보가 안 쌓였다");
+});
+
+test("콤보 창을 넘기면 콤보가 끊긴다", () => {
+  let s = createSparkleState();
+  s = popAt(s, firstSparkleXY(s).x, firstSparkleXY(s).y);
+  assert.equal(s.combo, 1);
+  s = run(s, COMBO_WINDOW_MS + 200); // 창 초과
+  assert.equal(s.combo, 0, "창을 넘겼는데 콤보가 안 끊겼다");
+});
+
+test("콤보는 COMBO_MAX에서 멈춘다", () => {
+  let s = createSparkleState();
+  for (let i = 0; i < COMBO_MAX + 5; i++) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (!sp) { s = run(s, 60); continue; }
+    s = popAt(s, sp.x, sp.y);
+    s = run(s, 60); // 창 안 유지
+  }
+  assert.ok(s.combo <= COMBO_MAX, `콤보 ${s.combo}이 상한을 넘었다`);
+});
+
+test("반짝이는 벽에서 튕긴다 — 화면 밖으로 안 나간다", () => {
+  const s = run(createSparkleState(), 4000);
+  for (const sp of s.sparkles) {
+    assert.ok(sp.x >= 0 && sp.x <= 100, `x=${sp.x} 화면 밖`);
+    assert.ok(sp.y >= 0 && sp.y <= 100, `y=${sp.y} 화면 밖`);
+  }
+});
+
+test("반짝이는 실제로 움직인다 — 얼어 있지 않다", () => {
+  const a = createSparkleState();
+  const b = run(a, 500);
+  const sa = a.sparkles[0];
+  const sb = b.sparkles.find((x) => x.id === sa.id);
+  if (sb) {
+    const moved = Math.abs(sb.x - sa.x) + Math.abs(sb.y - sa.y);
+    assert.ok(moved > 1, "반짝이가 안 움직였다");
+  }
+});
+
+test("난이도: 진행할수록 빨라지고 동시개수가 는다", () => {
+  const easy = difficultyAt(0);
+  const hard = difficultyAt(SPARKLE_TARGET);
+  assert.ok(hard.speedMul > easy.speedMul, "후반에 안 빨라졌다");
+  assert.ok(hard.onScreen >= easy.onScreen, "후반에 동시개수가 줄었다");
+});
+
+test("화면이 비면 새 반짝이를 낸다 — 다 터뜨릴 때까지", () => {
+  let s = createSparkleState();
+  // 첫 반짝이들을 다 터뜨린 뒤에도 남은 목표가 있으면 재보충
+  const initial = s.sparkles.length;
+  for (let i = 0; i < initial; i++) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (sp) s = popAt(s, sp.x, sp.y);
+  }
+  s = run(s, 200);
+  const alive = s.sparkles.filter((x) => !x.popped).length;
+  assert.ok(alive > 0, "아직 터뜨릴 게 남았는데 화면이 비었다");
+});
+
+test("SPARKLE_TARGET을 채우면 클리어 — 그 뒤엔 새로 안 낸다", () => {
+  let s = createSparkleState();
+  let guard = 0;
+  while (!isCleared(s) && guard < 2000) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (sp) s = popAt(s, sp.x, sp.y);
+    else s = run(s, 30);
+    guard++;
+  }
+  assert.ok(isCleared(s), "클리어까지 못 갔다");
+  assert.equal(s.popped, SPARKLE_TARGET, `popped ${s.popped} — 목표 초과`);
+  // 클리어 후 tick해도 새 반짝이 안 생김
+  const after = run(s, 300);
+  assert.equal(after.sparkles.filter((x) => !x.popped).length, 0, "클리어 후에도 반짝이가 나온다");
+});
+
+test("sparkleAt: 반지름 밖은 안 잡힌다", () => {
+  const s = createSparkleState();
+  const sp = s.sparkles[0];
+  assert.equal(sparkleAt(s, sp.x, sp.y), sp.id, "바로 위인데 안 잡혔다");
+  assert.equal(sparkleAt(s, sp.x + SPARKLE_R * 3, sp.y + SPARKLE_R * 3), null, "멀리 있는데 잡혔다");
+});
