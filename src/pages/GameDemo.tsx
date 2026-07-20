@@ -25,11 +25,11 @@ import { GAME_SLOTS, type GameId, type GameSlot } from "@/lib/gameSlots";
  *    (에코와 이중 내레이션. `GameSlot.outro` 주석 참조).
  */
 const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; label: string }> = {
-  pop: {
-    label: "터뜨리기 (탭 계열)",
-    intro: "우아— 마법 방울이 잔뜩 떠올랐어! 톡톡 터뜨려서 길을 열어 보자!",
-    outro: "펑! 펑! 방울이 다 터지자 반짝이는 길이 스르르 나타났어!",
-    playLabel: "터뜨리러 가자!",
+  sparkle: {
+    label: "반짝이 팡 (마법)",
+    intro: "우아— 무지개 반짝이가 잔뜩 떠올랐어! 통통 튀는 반짝이를 톡톡 터뜨려 보자!",
+    outro: "펑! 펑! 반짝이를 다 터뜨리자 무지개가 스르르 떠올랐어!",
+    playLabel: "톡톡 터뜨리자!",
   },
   dodge: {
     label: "피하기 (이동 계열)",
@@ -45,7 +45,7 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
  */
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
-const isGameId = (v: string | null): v is GameId => v === "pop" || v === "dodge";
+const isGameId = (v: string | null): v is GameId => v === "sparkle" || v === "dodge";
 
 type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
 
@@ -58,7 +58,7 @@ const GameDemo = () => {
 
   // ── game 모드: 데모 카피 ──
   const raw = params.get("game");
-  const id: GameId = isGameId(raw) ? raw : "pop";
+  const id: GameId = isGameId(raw) ? raw : "sparkle";
 
   const scene: Scene = slot
     ? { intro: slot.intro, outro: slot.outro, playLabel: slot.playLabel, game: slot.game }
@@ -73,7 +73,7 @@ const GameDemo = () => {
             <button
               key={g}
               type="button"
-              onClick={() => setParams(g === "pop" ? {} : { game: g })}
+              onClick={() => setParams(g === "sparkle" ? {} : { game: g })}
               className={`rounded-full px-3 py-1.5 text-xs font-bold shadow ${
                 g === id
                   ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"

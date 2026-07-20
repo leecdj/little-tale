@@ -58,7 +58,7 @@ test("금지는 Q4·Q10 둘뿐 — 위기 비트 Q5·Q7도 허용된다", () => 
 test("금지 구간에 슬롯을 저작해도 코드가 막는다 — 문서 규칙이 아니라 가드다", () => {
   // 24조합을 사람이 저작할 때 Q4·Q10이 들어가면 조용히 깨진다.
   // 그래서 규칙을 코드로 승격했다.
-  const forbidden = { afterQuestion: 10, game: "pop" as const, intro: "", outro: "", reason: "" };
+  const forbidden = { afterQuestion: 10, game: "sparkle" as const, intro: "", outro: "", reason: "" };
   const slots: Record<string, typeof forbidden> = { "test.0": forbidden };
   // gameSlotFor는 테이블을 직접 받지 않으므로 가드 함수로 검증
   assert.equal(isSlotAllowedAt(slots["test.0"].afterQuestion), false);
@@ -85,12 +85,12 @@ test("키 형식은 theme.seed", () => {
   }
 });
 
-test("friendship.0은 dodge — 두 게임이 슬롯 테이블에 공존한다(T5b-4 스킨)", () => {
+test("friendship.0=dodge, magic.2=sparkle — 두 게임이 슬롯 테이블에 공존", () => {
   const slot = gameSlotFor("friendship", 0, 5);
   assert.ok(slot, "friendship.0 Q5에 슬롯이 없다");
   assert.equal(slot.game, "dodge", "friendship.0이 dodge가 아니다");
-  // magic.2는 pop 그대로 — 한 테이블에 pop·dodge가 공존
-  assert.equal(gameSlotFor("magic", 2, 5)?.game, "pop");
+  // magic.2는 sparkle(반짝이 팡, pop 대체) — 한 테이블에 sparkle·dodge가 공존
+  assert.equal(gameSlotFor("magic", 2, 5)?.game, "sparkle");
 });
 
 test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임이 안 뜬다", () => {

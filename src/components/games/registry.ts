@@ -23,7 +23,7 @@ import type { GameComponentProps } from "./GameStage";
  * `Record<GameId, ...>`이므로 게임을 추가하면서 등록을 빠뜨리면 typecheck가 잡는다.
  */
 export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
-  pop: lazy(() => import("./PopGame").then((m) => ({ default: m.PopGame }))),
+  sparkle: lazy(() => import("./SparkleGame").then((m) => ({ default: m.SparkleGame }))),
   dodge: lazy(() => import("./DodgeGame").then((m) => ({ default: m.DodgeGame }))),
 };
 

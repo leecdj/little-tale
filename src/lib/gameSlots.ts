@@ -22,7 +22,13 @@ import { postAnswerPresentation } from "./sceneProgress.ts";
  * - `pop`   터뜨리기 — 탭 계열(장애물을 치운다). T1 24조합 중 10
  * - `dodge` 피하기   — 이동 계열(장애물을 넘거나 숙인다). T1 24조합 중 9
  */
-export type GameId = "pop" | "dodge";
+/**
+ * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
+ * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). pop을 마법으로 대체
+ * - `dodge`   피하기   — 점프/숙이기(Q5)
+ * ⚠️ `pop`(터뜨리기)은 sparkle이 대체 — sparkle 검증·머지 후 제거 예정(지금은 dead)
+ */
+export type GameId = "sparkle" | "dodge";
 
 export type GameSlot = {
   /**
@@ -93,15 +99,15 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
    */
   "magic.2": {
     afterQuestion: 5,
-    game: "pop",
-    intro: "자— 무지개 방울을 하나도 남기지 말고 톡톡 터뜨려 보자!",
+    game: "sparkle",
+    intro: "우아— 무지개 반짝이가 잔뜩 떠올랐어! 통통 튀는 반짝이를 톡톡 터뜨려 보자!",
     // 게임 결과만. "길이 열렸다" 같은 이야기 서술은 에코가 한다(§8.2)
-    outro: "우아, 방울을 전부 터뜨렸어! 대단한걸?",
-    playLabel: "터뜨리러 가자!",
+    outro: "펑! 펑! 반짝이를 다 터뜨리자 무지개가 스르르 떠올랐어!",
+    playLabel: "톡톡 터뜨리자!",
     reason:
-      "Q5는 위기1(obstaclePlay)이고, magic.explore.2.b의 저작 대사가 이미 " +
+      "Q5 위기1이고 magic.explore.2.b 대사가 " +
       '"무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어" + 카드A "뿅뿅 터뜨리며 가자"다. ' +
-      "게임을 만들 필요도 대사를 고칠 필요도 없는 유일한 조합 — 역산이 찾아낸 자리다.",
+      "반짝이 팡(통통 튀는 반짝이를 톡 → 무지개)이 이 순간의 마법 버전 — pop을 대체(game-design 스킬).",
   },
 
   /**
