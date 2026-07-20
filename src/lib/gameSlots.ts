@@ -96,9 +96,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "magic.2": {
     afterQuestion: 5,
     game: "sparkle",
-    intro: "우아— 무지개 반짝이가 잔뜩 떠올랐어! 통통 튀는 반짝이를 톡톡 터뜨려 보자!",
+    intro: "우아— 무지개 방울이 잔뜩 떠올랐어! 통통 튀는 방울을 톡톡 터뜨려 보자!",
     // 게임 결과만. "길이 열렸다" 같은 이야기 서술은 에코가 한다(§8.2)
-    outro: "펑! 펑! 반짝이를 다 터뜨리자 무지개가 스르르 떠올랐어!",
+    outro: "펑! 펑! 방울을 다 터뜨리자 무지개가 스르르 떠올랐어!",
     playLabel: "톡톡 터뜨리자!",
     reason:
       "Q5 위기1이고 magic.explore.2.b 대사가 " +
