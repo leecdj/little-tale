@@ -132,10 +132,16 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       role="button"
       tabIndex={0}
       aria-label="반짝이를 톡 눌러 터뜨리기"
-      className="relative h-full w-full select-none overflow-hidden bg-gradient-to-b from-[hsl(var(--ink)/0.85)] via-[hsl(var(--primary)/0.45)] to-[hsl(var(--accent)/0.4)]"
+      className="relative h-full w-full select-none overflow-hidden"
+      style={{ background: "linear-gradient(to bottom, hsl(250 55% 10%) 0%, hsl(258 50% 18%) 42%, hsl(272 45% 26%) 78%, hsl(285 42% 32%) 100%)" }}
     >
       {/* 계측 프로브 — 하네스가 "터뜨린 순간"을 읽는 통로(M2) */}
       <span data-game-probe="sparkle" data-popped={popped} data-combo={snapshot.combo} data-t={Math.round(t)} className="hidden" aria-hidden />
+
+      {/* 밤하늘 성운 — 은은한 보라/파랑 빛 웅덩이(깊이감) */}
+      <div className="pointer-events-none absolute inset-0 z-0" style={{ background: "radial-gradient(60% 40% at 25% 30%, hsl(280 60% 45% / 0.35), transparent 70%), radial-gradient(50% 35% at 80% 55%, hsl(210 70% 50% / 0.3), transparent 70%)" }} />
+      {/* 달 — 부드럽게 빛난다 */}
+      <div className="pointer-events-none absolute right-[14%] top-[10%] z-0 h-14 w-14 rounded-full" style={{ background: "radial-gradient(circle at 38% 35%, hsl(48 60% 96%), hsl(45 45% 82%) 70%, hsl(40 35% 72%))", boxShadow: "0 0 34px hsl(48 80% 88% / 0.65), 0 0 70px hsl(48 70% 80% / 0.35)" }} />
 
       {/* 진행 표시: 터뜨린 반짝이 칸 */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
@@ -168,27 +174,49 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       {/* 성공 플래시 */}
       {flash > 0 && <div data-fx="flash" className="pointer-events-none absolute inset-0 z-10 bg-[hsl(var(--paper))]" style={{ opacity: flash }} />}
 
-      {/* ── 통통 튀는 반짝이 ── */}
+      {/* ── 통통 튀는 무지개 방울 ── (이모지 아님 — 빛나는 CSS 방울 + 반짝 glint) */}
       {sparkles.map((sp) => {
         if (sp.popped) return null;
         const size = SPARKLE_R * 2;
-        const spin = reduced ? 0 : Math.sin(t / 500 + sp.phase) * 18;
-        const twinkle = reduced ? 1 : 0.85 + 0.15 * Math.sin(t / 260 + sp.phase);
+        const hue = (sp.id * 47) % 360; // 방울마다 무지갯빛
+        const twinkle = reduced ? 1 : 0.9 + 0.1 * Math.sin(t / 260 + sp.phase);
+        const glint = reduced ? 0 : Math.sin(t / 480 + sp.phase) * 28;
         return (
           <span
             key={sp.id}
             data-sparkle={sp.id}
-            className="pointer-events-none absolute z-10 flex items-center justify-center"
+            className="pointer-events-none absolute z-10"
             style={{
               left: `${sp.x}%`,
               bottom: `${sp.y}%`,
               width: `${size}%`,
               aspectRatio: "1",
-              transform: `translate(-50%, 50%) rotate(${spin}deg) scale(${twinkle})`,
-              filter: "drop-shadow(0 0 8px hsl(var(--peach)/0.8))",
+              transform: `translate(-50%, 50%) scale(${twinkle})`,
             }}
           >
-            <span className="text-[2.2rem] leading-none">✨</span>
+            {/* 방울 본체 — 무지갯빛 유리구슬 */}
+            <span
+              className="absolute inset-0 rounded-full"
+              style={{
+                background: `radial-gradient(circle at 34% 30%, hsl(0 0% 100% / 0.95) 0%, hsl(${hue} 90% 72% / 0.5) 46%, hsl(${hue} 85% 60% / 0.12) 100%)`,
+                boxShadow: `0 0 16px hsl(${hue} 90% 70% / 0.75), inset 0 -5px 9px hsl(${hue} 80% 52% / 0.4), inset 3px 3px 7px hsl(0 0% 100% / 0.55)`,
+              }}
+            />
+            {/* 반짝 glint — 4갈래 별빛 */}
+            {!reduced && (
+              <span
+                className="absolute"
+                style={{
+                  left: "16%",
+                  top: "12%",
+                  width: "36%",
+                  height: "36%",
+                  background: "hsl(0 0% 100% / 0.92)",
+                  clipPath: "polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%)",
+                  transform: `rotate(${glint}deg)`,
+                }}
+              />
+            )}
           </span>
         );
       })}
@@ -196,18 +224,23 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       {/* 터짐 연출 — 톡 하면 펑 */}
       <BurstFx bursts={reduced ? [] : bursts} />
 
-      {/* ── 무지개 피날레 — 다 터뜨리면 세상이 화사해진다 ── */}
+      {/* ── 무지개 피날레 — 진짜 무지개 아치가 떠오른다(세상 변화) ── */}
       {cleared && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
           <div
-            className="h-[70%] w-[140%] rounded-t-full opacity-0"
+            data-fx="rainbow"
+            className="absolute left-1/2 bottom-[6%]"
             style={{
+              width: "175%",
+              aspectRatio: "2 / 1",
+              transform: "translateX(-50%)",
               background:
-                "linear-gradient(to top, transparent 55%, hsl(0 80% 75%) 58%, hsl(35 85% 75%) 63%, hsl(55 85% 78%) 68%, hsl(140 55% 75%) 73%, hsl(200 70% 78%) 78%, hsl(265 60% 80%) 83%, transparent 86%)",
-              animation: reduced ? undefined : "sparkleRainbow 1.4s ease-out forwards",
+                "radial-gradient(circle at 50% 100%, transparent 0 44%, hsl(275 65% 72%) 44% 47%, hsl(235 72% 70%) 47% 50%, hsl(205 82% 67%) 50% 53%, hsl(140 58% 63%) 53% 56%, hsl(52 92% 67%) 56% 59%, hsl(28 92% 63%) 59% 62%, hsl(2 82% 64%) 62% 65%, transparent 65%)",
+              filter: "drop-shadow(0 0 20px hsl(45 90% 78% / 0.5))",
+              animation: reduced ? undefined : "sparkleRainbow 1.5s ease-out forwards",
             }}
           />
-          <style>{`@keyframes sparkleRainbow { 0% { opacity: 0; transform: translateY(30%) scale(0.7); } 100% { opacity: 0.9; transform: translateY(0) scale(1); } }`}</style>
+          <style>{`@keyframes sparkleRainbow { 0% { opacity: 0; transform: translateX(-50%) translateY(24%) scale(0.85); } 100% { opacity: 0.95; transform: translateX(-50%) translateY(0) scale(1); } }`}</style>
         </div>
       )}
 
