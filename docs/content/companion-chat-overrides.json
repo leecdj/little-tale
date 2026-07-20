@@ -9,15 +9,15 @@
   },
   {
     "key": "adventure.cs4.crisisIntroChat",
-    "value": "드르렁~ 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 바스락 낙엽까지 잔뜩, 깨우면 큰일 나!"
+    "value": "커다란 그림자는 곰이었나 봐. 드르렁~ 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩. 밟으면 곰이 깰지도 몰라!"
   },
   {
     "key": "adventure.cs5.crisisIntroChat",
-    "value": "그런데 그때! 쏴아아! 개울물이 콸콸 불어났어! 토끼네 집은 건너편인데!"
+    "value": "그런데 그때 쏴아아! 개울물이 콸콸 불어났어! 토끼네 집은 건너편인데!"
   },
   {
     "key": "adventure.cs6.crisisIntroChat",
-    "value": "무지개 폭포다! 그런데 뒤로 가는 바위가 미끌미끌해!"
+    "value": "무지개 폭포다! 어? 그런데 바로 앞 바위가 미끌미끌해!"
   },
   {
     "key": "adventure.cs7.crisisIntroChat",
@@ -37,27 +37,27 @@
   },
   {
     "key": "adventure.ep0.climaxChat[1]",
-    "value": "\"엄마~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!"
+    "value": "\"엄마~나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!"
   },
   {
     "key": "adventure.ep0.echoChat[0]",
-    "value": "상자에서 도토리 왕관이 나왔어! 토끼도 \"우리 집 찾았어!\"라며 폴짝!"
+    "value": "상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!"
   },
   {
     "key": "adventure.ep0.echoChat[1]",
-    "value": "토끼 엄마가 꽃반지를 선물해 줬어! 아까 그 반짝임은 이슬 거미줄이었대!"
+    "value": "토끼 엄마가 꽃반지를 선물해 줬어!"
   },
   {
     "key": "adventure.ep0.glimpseChat[0]",
-    "value": "빛이 점점 커져! 어? 커다란 그림자가 휙 지나갔어!"
+    "value": "빛이 점점 커지고 있어! 어? 그런데 방금 커다란 그림자가 휙 지나갔어!"
   },
   {
     "key": "adventure.ep0.glimpseChat[1]",
-    "value": "찾았다, 조약돌 길! 그런데 하늘에서 우르릉 소리가 나!"
+    "value": "찾았다, 토끼 발자국! 그런데 하늘에서 우르릉 소리가 나!"
   },
   {
     "key": "adventure.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 발이 낙엽 더미에 푹 빠졌어! 간지러워서 깔깔 웃음이 나!"
+    "value": "앗, 그런데 발이 낙엽 더미에 푹 빠졌어! 간지러워서 깔깔 웃음이 나!"
   },
   {
     "key": "adventure.ep0.situationChat",
@@ -65,15 +65,15 @@
   },
   {
     "key": "adventure.ep1.climaxChat[0]",
-    "value": "폭포 옆 집에서 \"우리 아가~!\" 토끼 가족이 달려 나왔어!"
+    "value": "무지개 폭포 옆 집에서 \"우리 아가~!\" 토끼 가족이 달려 나왔어!"
   },
   {
     "key": "adventure.ep1.climaxChat[1]",
-    "value": "폭포 커튼을 지나니… 무지개 구슬이 반짝반짝 빛나고 있어!"
+    "value": "무지개 폭포로 다가가니… 무지개 구슬이 반짝반짝 빛나고 있어!"
   },
   {
     "key": "adventure.ep1.echoChat[0]",
-    "value": "폭포에 무지개가 떴어! 물방울 사이로 반짝… 무지개 구슬인가 봐!"
+    "value": "폭포에 무지개가 떴어! 너무 이쁘다!"
   },
   {
     "key": "adventure.ep1.echoChat[1]",
@@ -81,7 +81,7 @@
   },
   {
     "key": "adventure.ep1.glimpseChat[0]",
-    "value": "폭포 소리가 들려! 그런데 하얀 안개가 스르르 내려와…"
+    "value": "폭포 소리가 들려! 그런데 하얀 안개도 스르르 내려와…"
   },
   {
     "key": "adventure.ep1.glimpseChat[1]",
@@ -97,11 +97,11 @@
   },
   {
     "key": "adventure.ep1.situationChat",
-    "value": "\"우리 집은 폭포 옆인데 길을 잃었어. 거기 무지개 구슬도 있어!\" 토끼가 훌쩍였어."
+    "value": "\"우리 집은 무지개 폭포 옆인데 길을 잃었어…\" 토끼가 훌쩍였어."
   },
   {
     "key": "adventure.ep2.climaxChat[0]",
-    "value": "지도 완성! 별 표시 바위 아래에… 반짝, 황금 열쇠다!!"
+    "value": "지도 완성! 지도에 적힌대로 별 표시 바위 아래를 가보니… 반짝, 황금 열쇠다!!"
   },
   {
     "key": "adventure.ep2.climaxChat[1]",
@@ -133,7 +133,7 @@
   },
   {
     "key": "adventure.ep2.situationChat",
-    "value": "\"바람이 내 연을 데려갔어…\" 토끼가 울어. 지도 조각도 바람에 날아가고 있어!"
+    "value": "\"바람이 내 연을 데려갔어…\" 토끼가 하늘을 가리켰어."
   },
   {
     "key": "adventure.ep3.climaxChat[0]",
@@ -189,7 +189,7 @@
   },
   {
     "key": "adventure.inviteChat",
-    "value": "막 숲속 탐험을 떠나려던 참이야! 같이 가면 백배 더 신날 텐데!"
+    "value": "막 숲속 탐험을 떠나려던 참이야. 같이 가면 더 신날 텐데!"
   },
   {
     "key": "family.cs10.crisisIntroChat",
