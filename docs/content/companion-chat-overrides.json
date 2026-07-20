@@ -5,11 +5,11 @@
   },
   {
     "key": "adventure.cs11.crisisIntroChat",
-    "value": "그런데 반짝돌이 깊은 웅덩이 바닥에 있어! 손이 안 닿아!"
+    "value": "반짝돌이 웅덩이 바닥에 있네. 손이 안 닿아!"
   },
   {
     "key": "adventure.cs4.crisisIntroChat",
-    "value": "커다란 그림자는 곰이었나 봐. 드르렁~ 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩. 밟으면 곰이 깰지도 몰라!"
+    "value": "드르렁~ 빛나는 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩. 밟으면 곰이 깰지도 몰라!"
   },
   {
     "key": "adventure.cs5.crisisIntroChat",
@@ -25,7 +25,7 @@
   },
   {
     "key": "adventure.cs8.crisisIntroChat",
-    "value": "그런데 그때! 휘잉! 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아!"
+    "value": "그런데 그때! 휘잉 마지막 조각이 까치 둥지에 콕! 너무 높아 손이 안 닿아!"
   },
   {
     "key": "adventure.cs9.crisisIntroChat",
@@ -49,11 +49,11 @@
   },
   {
     "key": "adventure.ep0.glimpseChat[0]",
-    "value": "빛이 점점 커지고 있어! 어? 그런데 방금 커다란 그림자가 휙 지나갔어!"
+    "value": "빛이 점점 가까워지고 있어! 어? 그런데 커다란 그림자가 보여."
   },
   {
     "key": "adventure.ep0.glimpseChat[1]",
-    "value": "찾았다, 토끼 발자국! 그런데 하늘에서 우르릉 소리가 나!"
+    "value": "길에서 토끼 발자국을 찾았어! 그런데 하늘에서 우르릉 소리가 나!"
   },
   {
     "key": "adventure.ep0.obstaclePlay.bubbleChat",
@@ -77,7 +77,7 @@
   },
   {
     "key": "adventure.ep1.echoChat[1]",
-    "value": "구슬을 비추니 사방에 무지개가 쫙! 토끼도 자기 집을 찾았어!"
+    "value": "구슬을 비추니 사방에 무지개가 쫙!"
   },
   {
     "key": "adventure.ep1.glimpseChat[0]",
@@ -101,7 +101,7 @@
   },
   {
     "key": "adventure.ep2.climaxChat[0]",
-    "value": "지도 완성! 지도에 적힌대로 별 표시 바위 아래를 가보니… 반짝, 황금 열쇠다!!"
+    "value": "지도 완성! 지도에 적힌대로 바위 아래를 가보니… 반짝, 황금 열쇠다!!"
   },
   {
     "key": "adventure.ep2.climaxChat[1]",
@@ -109,11 +109,11 @@
   },
   {
     "key": "adventure.ep2.echoChat[0]",
-    "value": "황금 열쇠가 반짝반짝! 토끼도 폴짝폴짝 좋아해!"
+    "value": "황금 열쇠가 반짝반짝거려! 너무 이쁘다."
   },
   {
     "key": "adventure.ep2.echoChat[1]",
-    "value": "연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 건네줬어."
+    "value": "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 건네줬어."
   },
   {
     "key": "adventure.ep2.glimpseChat[0]",
@@ -125,7 +125,7 @@
   },
   {
     "key": "adventure.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 민들레 씨가 앞을 가려! 코가 간지러워, 에취!!"
+    "value": "앗, 그런데 민들레 씨가 앞을 가려! 코가 간지러워, 에취!!"
   },
   {
     "key": "adventure.ep2.senseChat",
@@ -133,7 +133,7 @@
   },
   {
     "key": "adventure.ep2.situationChat",
-    "value": "\"바람이 내 연을 데려갔어…\" 토끼가 하늘을 가리켰어."
+    "value": "토끼는 \"바람이 내 연을 데려갔어…\"  하늘을 가리키고 있어."
   },
   {
     "key": "adventure.ep3.climaxChat[0]",
@@ -141,7 +141,7 @@
   },
   {
     "key": "adventure.ep3.echoChat[0]",
-    "value": "수정 하나가 톡 떨어졌어! 토끼 반짝돌도 찾았어!"
+    "value": "수정 하나가 톡 떨어졌어! 너무 이쁘다."
   },
   {
     "key": "adventure.ep3.echoChat[1]",
@@ -153,19 +153,19 @@
   },
   {
     "key": "adventure.ep3.glimpseChat[1]",
-    "value": "반짝반짝… 바닥에 빛 가루 자국이 있어!"
+    "value": "반짝반짝… 바닥에 반짝돌 가루가 있어! 어디선가 첨벙, 물소리도 들려!"
   },
   {
     "key": "adventure.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 동굴이 두 갈래야! 큰 길일수록 메아리가 길게 울린대!"
+    "value": "앗, 동굴이 두 갈래야 어디로 가야할지 모르겠어."
   },
   {
     "key": "adventure.ep3.senseChat",
-    "value": "안쪽에서 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!"
+    "value": "저기 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!"
   },
   {
     "key": "adventure.ep3.situationChat",
-    "value": "\"내 반짝돌이 굴러가 버렸어…\" 토끼가 울먹여. 벽에는 수정 방 그림이 있어!"
+    "value": "\"내 반짝돌이 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!"
   },
   {
     "key": "adventure.farewellSignalChat",
