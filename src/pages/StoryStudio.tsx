@@ -66,7 +66,7 @@ import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, type GameSlot } from "@/lib/gameSlots";
-import { completedSceneIndex, currentSceneIndex, postAnswerPresentation } from "@/lib/sceneProgress";
+import { completedSceneIndex, currentSceneIndex, postAnswerPresentation, sceneIndexForSeed } from "@/lib/sceneProgress";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -2304,7 +2304,11 @@ const StoryStudio = () => {
       {isStageMode && (
         <StageBackdrop
           theme={storyTheme || "adventure"}
-          sceneIndex={currentSceneIndex(currentQuestion)}
+          // [Stage 0] 배경을 이야기 장소에 고정 — 시드 매칭 씬(4테마)이 있으면 그것, 없으면 기존 질문-순환 폴백.
+          sceneIndex={
+            sceneIndexForSeed(storyTheme || "adventure", variationSeed) ??
+            currentSceneIndex(currentQuestion)
+          }
         />
       )}
       {/* Header — compact, clear progress */}

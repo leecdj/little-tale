@@ -10,6 +10,7 @@ import {
   nextSceneBgSrc,
   pickBackdropSrc,
   fragmentMessage,
+  sceneIndexForSeed,
 } from "./sceneProgress.ts";
 
 test("completedSceneIndex: 짝수 질문(2턴=장면 완성)만 1~5", () => {
@@ -78,4 +79,34 @@ test("pickBackdropSrc: 씬-우선 — 씬 파일이 실패 아니면 바로 씬 
 test("fragmentMessage: 한국어 서수", () => {
   assert.equal(fragmentMessage(1), "첫 번째 이야기 조각을 모았어!");
   assert.equal(fragmentMessage(5), "다섯 번째 이야기 조각을 모았어!");
+});
+
+test("sceneIndexForSeed: 4테마는 시드→매칭 씬(육안 감사), 나머지는 null(순환 폴백)", () => {
+  // 감사 결과 룩업 — seed 0·1·2·3 순서
+  assert.equal(sceneIndexForSeed("magic", 0), 5);
+  assert.equal(sceneIndexForSeed("magic", 1), 3);
+  assert.equal(sceneIndexForSeed("magic", 2), 2);
+  assert.equal(sceneIndexForSeed("magic", 3), 4);
+  assert.equal(sceneIndexForSeed("family", 0), 2);
+  assert.equal(sceneIndexForSeed("family", 1), 3);
+  assert.equal(sceneIndexForSeed("family", 2), 4);
+  assert.equal(sceneIndexForSeed("family", 3), 5);
+  assert.equal(sceneIndexForSeed("friendship", 0), 1);
+  assert.equal(sceneIndexForSeed("friendship", 3), 4);
+  assert.equal(sceneIndexForSeed("nature", 0), 1);
+  assert.equal(sceneIndexForSeed("nature", 3), 4);
+});
+
+test("sceneIndexForSeed: 미매핑 테마는 null — adventure(결손 seed2)·growth(전량 결손)·미지·빈값", () => {
+  // adventure/growth는 시드 장소가 다 갖춰지지 않아 Stage 0 제외 → 기존 순환 유지
+  assert.equal(sceneIndexForSeed("adventure", 0), null);
+  assert.equal(sceneIndexForSeed("growth", 0), null);
+  assert.equal(sceneIndexForSeed("unknown", 0), null);
+  assert.equal(sceneIndexForSeed("", 0), null);
+});
+
+test("sceneIndexForSeed: 시드 정규화 — 범위 밖도 ((s%4)+4)%4로 4개 안에 매핑", () => {
+  assert.equal(sceneIndexForSeed("family", 4), sceneIndexForSeed("family", 0)); // 4→0
+  assert.equal(sceneIndexForSeed("family", 7), sceneIndexForSeed("family", 3)); // 7→3
+  assert.equal(sceneIndexForSeed("family", -1), sceneIndexForSeed("family", 3)); // -1→3
 });

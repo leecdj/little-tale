@@ -19,6 +19,28 @@ export function currentSceneIndex(question: number): number {
   return Math.min(5, Math.max(1, Math.ceil(question / 2)));
 }
 
+/**
+ * [Stage 0 · 시드 매칭 배경] 시드 → 매칭 씬 인덱스 룩업 (6테마 씬 육안 감사, 2026-07-20).
+ * 대부분 테마의 씬2~5가 이미 팔레트 4개 시드 장소를 그리고 있다 — 그래서 질문-순환(모든 장소를 훑음) 대신
+ * 시드로 고정하면 배경이 그 이야기의 실제 장소와 어긋나지 않는다. 4개 시드 장소가 전부 갖춰진 4테마만 매핑;
+ * adventure(초록언덕 결손)·growth(전량 결손)는 null → 호출부가 currentSceneIndex 순환으로 폴백(무변경).
+ * 결손 보강·막(act)별 진행은 후속(Stage 1/2). 균일 공식이 아니라 감사 기반 룩업이다.
+ */
+const SEED_SCENE_MAP: Record<string, readonly [number, number, number, number]> = {
+  magic: [5, 3, 2, 4],
+  family: [2, 3, 4, 5],
+  friendship: [1, 2, 3, 4],
+  nature: [1, 2, 3, 4],
+};
+
+/** theme + variationSeed(0~3, 범위 밖은 ((s%4)+4)%4로 정규화) → 매칭 씬(1~5). 미매핑 테마는 null. */
+export function sceneIndexForSeed(theme: string, variationSeed: number): number | null {
+  const map = SEED_SCENE_MAP[theme];
+  if (!map) return null;
+  const idx = ((Math.trunc(variationSeed) % 4) + 4) % 4;
+  return map[idx];
+}
+
 /** 테마 단위 배경 벽지: /assets/scenes/{theme}.webp — 씬별 파일이 없을 때의 폴백 (ADR-0008) */
 export function sceneBgSrc(theme: string): string {
   return `/assets/scenes/${theme || "adventure"}.webp`;
