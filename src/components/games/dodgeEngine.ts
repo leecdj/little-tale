@@ -250,13 +250,20 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   for (const o of s.obstacles) {
     const x = o.x - speed * dt;
     let resolved = o.resolved;
-    if (!resolved && Math.abs(x - HERO_X) <= HIT_HALF_W) {
-      // 히어로 밴드 안 — 이번 프레임에 판정한다
-      if (avoids(mid, o.kind)) {
+    // ⚠️ 관대한 판정: 장애물이 히어로에 겹쳐 있는 **전체 구간 중 아무 프레임**에서라도
+    //    회피하면 통과. 회피 못 한 채 히어로를 **완전히 지나가면** 그때 실패.
+    //    (초안은 밴드 진입 첫 프레임에만 판정해 성공 창이 1프레임뿐이었다 — "잘 뛰었는데
+    //     실패"의 원인. 2026-07-20 사용자 리포트.)
+    const inBand = Math.abs(x - HERO_X) <= HIT_HALF_W;
+    const passedHero = x < HERO_X - HIT_HALF_W;
+    if (!resolved) {
+      if (inBand && avoids(mid, o.kind)) {
+        // 겹친 어느 순간에 회피 성공 → 통과
         resolved = true;
         cleared += 1;
         combo = Math.min(COMBO_MAX, combo + 1);
-      } else if (t >= invulnUntil) {
+      } else if (passedHero && t >= invulnUntil) {
+        // 회피 못 한 채 완전히 지나감 → 실패
         resolved = true;
         hits += 1;
         combo = 0; // 피격은 콤보를 끊는다

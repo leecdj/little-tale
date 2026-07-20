@@ -38,9 +38,16 @@ function withObstacleAtHero(kind: "low" | "high"): DodgeState {
   return { ...s, obstacles: [{ id: 99, x: HERO_X, kind, resolved: false }] };
 }
 
+/** 회피하지 않은 채 장애물이 주인공을 완전히 지나가게 해 피격을 만든다(관대한 판정) */
+function passWithoutAvoiding(kind: "low" | "high"): DodgeState {
+  let s = withObstacleAtHero(kind);
+  for (let i = 0; i < 60 && s.hits === 0; i++) s = tick(s, 16.67);
+  return s;
+}
+
 test("피격 시 히트스톱이 켜지고 월드가 잠깐 멎는다 — 충격의 무게(C)", () => {
   // 부딪히면 hitStopAt이 현재 t로 세팅되고, 다음 프레임 tick의 dt가 0이 된다.
-  const hit = tick(withObstacleAtHero("low"), 16.67);
+  const hit = passWithoutAvoiding("low");
   assert.equal(hit.hits, 1);
   assert.ok(hit.hitStopAt >= 0, "피격인데 히트스톱이 안 켜졌다");
 
@@ -72,9 +79,9 @@ test("연속 통과가 콤보를 쌓고 피격이 끊는다", () => {
   s = tick(s, 16.67);
   assert.equal(s.combo, 2, "연속 통과인데 콤보가 안 쌓였다");
 
-  // 이제 부딪히면 0
+  // 이제 부딪히면 0 — 회피 안 한 채 완전히 지나가게 한다
   s = { ...s, obstacles: [{ id: 3, x: HERO_X, kind: "low" as const, resolved: false }], y: 0 };
-  s = tick(s, 16.67);
+  for (let i = 0; i < 60 && s.hits === 0; i++) s = tick(s, 16.67);
   assert.equal(s.combo, 0, "피격인데 콤보가 안 끊겼다");
 });
 
@@ -85,6 +92,22 @@ test("콤보는 COMBO_MAX에서 멈춘다", () => {
     s = tick(s, 16.67);
   }
   assert.equal(s.combo, COMBO_MAX, `콤보가 ${s.combo}까지 올라 상한을 넘었다`);
+});
+
+test("관대한 판정: 겹친 구간 중 한 프레임이라도 회피하면 통과 — '잘 뛰었는데 실패' 방지", () => {
+  // 장애물이 히어로 밴드를 지나는 동안, 아이가 그 사이 어느 순간에 점프 정점에 있으면 통과.
+  // (밴드 진입 첫 프레임에 딱 맞출 필요가 없다 — 그게 옛 버그였다.)
+  // 장애물을 앞쪽(다가오는 중)에 둔다 — 실제론 미리 보고 뛴다
+  let s: DodgeState = { ...createDodgeState(), obstacles: [{ id: 99, x: HERO_X + 24, kind: "low", resolved: false }] };
+  s = jump(s); // 다가오는 걸 보고 미리 점프
+  let cleared = false;
+  for (let i = 0; i < 90; i++) {
+    s = tick(s, 16.67);
+    if (s.cleared > 0) { cleared = true; break; }
+    if (s.hits > 0) break;
+  }
+  assert.ok(cleared, "겹친 구간에 점프했는데 통과로 안 쳐줬다");
+  assert.equal(s.hits, 0, "잘 뛰었는데 피격됐다");
 });
 
 test("점프는 JUMP_CLEAR_Y를 넘긴다 — 안 그러면 낮은 장애물을 영원히 못 넘는다", () => {
@@ -216,7 +239,7 @@ test("피하면 통과 카운트가 오른다", () => {
 });
 
 test("못 피하면 부딪히되 진행은 줄지 않는다 — 4~8세 좌절 방지", () => {
-  const s = tick(withObstacleAtHero("low"), 16.67);
+  const s = passWithoutAvoiding("low");
   assert.equal(s.hits, 1);
   assert.equal(s.cleared, 0, "부딪혔다고 진행이 깎이면 안 된다");
 });
