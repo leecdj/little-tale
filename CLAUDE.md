@@ -39,6 +39,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | 남은 일·현황 파악 (세션 시작 기본) | `docs/BACKLOG.md` |
 | 비자명 작업 시작 (FULL/FAST lane·종결 분류) | `docs/WORKFLOW.md` |
 | UI 만들기·바꾸기 | `docs/DESIGN.md` |
+| **미니게임 설계·제작·리디자인** (감정 먼저 — "게임 만들어줘" 금지, 안전한 미니게임 금지) | **`game-design` 스킬** |
 | one-way 결정 확인·기록 | `docs/decisions/README.md` |
 | Edge Function 배포 절차 | `docs/WORKFLOW.md` §배포 runbook |
 | companion 챗·북 저작·검수 (방법론·순서 먼저) | `docs/content/companion-authoring-playbook.md` + `voice-bible.md` + `companion-*.md` |
