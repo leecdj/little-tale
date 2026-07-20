@@ -31,11 +31,43 @@ import {
   farewellSignalFor,
   goalIndexFromId,
   explorePairFor,
+  resultOf,
   framesRestQuestionRef,
   renderAuthoredTurn,
 } from "./workbook_palette_bridge.ts";
 
-export type SlotKind = "bubble1" | "bubble2" | "question" | "cardA" | "cardB";
+export type SlotKind = "bubble1" | "bubble2" | "question" | "cardA" | "cardAResult" | "cardB" | "cardBResult";
+
+/**
+ * 워크북 열 정의 — **gen(쓰기)과 apply(읽기)의 단일 소스**.
+ * 예전엔 두 파일에 열 번호를 따로 적어둬서, 열이 늘면 apply가 엉뚱한 칸을 읽을 수 있었다.
+ */
+export const WORKBOOK_COLUMNS: Array<{ header: string; key: string; width: number }> = [
+  { header: "행키", key: "key", width: 20 },
+  { header: "시드", key: "seed", width: 6 },
+  { header: "목표", key: "branch", width: 6 },
+  { header: "동료", key: "helper", width: 6 },
+  { header: "Q", key: "q", width: 4 },
+  { header: "역할", key: "role", width: 18 },
+  { header: "버블1", key: "bubble1", width: 42 },
+  { header: "📖 버블1 (책 원문)", key: "bubble1_book", width: 42 },
+  { header: "버블2", key: "bubble2", width: 42 },
+  { header: "📖 버블2 (책 원문)", key: "bubble2_book", width: 42 },
+  { header: "질문", key: "question", width: 34 },
+  { header: "카드A", key: "cardA", width: 24 },
+  { header: "→ 카드A 고르면 다음 말", key: "cardAResult", width: 38 },
+  { header: "카드B", key: "cardB", width: 24 },
+  { header: "→ 카드B 고르면 다음 말", key: "cardBResult", width: 38 },
+  { header: "메모", key: "note", width: 40 },
+];
+
+/** 편집 가능한 슬롯(= 셀 잠금 해제 대상). */
+export const EDITABLE_SLOTS: SlotKind[] = ["bubble1", "bubble2", "question", "cardA", "cardAResult", "cardB", "cardBResult"];
+
+/** 슬롯 → 엑셀 열 번호(1-based). */
+export const COL_OF: Record<string, number> = Object.fromEntries(
+  WORKBOOK_COLUMNS.map((c, i) => [c.key, i + 1]),
+);
 
 /** 셀 편집 등급. */
 export type CellGrade =
@@ -55,10 +87,13 @@ export type Cell = {
 };
 
 export type Row = {
-  key: string;          // `${theme}.s${seed}${A|B}.q${n}`
+  key: string;          // `${theme}.s${seed}${A|B}${a|b}.q${n}` — 시드·목표분기·동료분기
   theme: string;
   seed: number;
-  branch: "A" | "B";
+  branch: "A" | "B";    // Q3 목표 선택
+  /** Q4 동료 선택. Q7 위기 카드가 **고른 동료의 방법 2개**로 좁혀지므로(solutionsForHelper)
+   *  이 축이 없으면 동료b를 골랐을 때 나오는 카드·결과가 워크북에 아예 안 나온다(96건 누락). */
+  helper: "a" | "b";
   q: number;
   role: string;
   cells: Cell[];
@@ -152,9 +187,23 @@ function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: 
   const push = (slot: SlotKind, raw: string, ref: string | undefined, note?: string) =>
     cells.push({ slot, raw, ...grade(ref, note) });
 
+  /**
+   * 카드 2장 + **각 카드를 골랐을 때 다음 턴에 나오는 문장**(option.result).
+   * result를 카드 옆에 두는 이유: 워크북은 매 턴 카드A만 따라가는 시뮬레이션이라,
+   * 카드B의 result는 어느 행의 버블1로도 나타나지 않아 전체의 67%(483건)가 편집 화면에서
+   * 통째로 빠져 있었다(2026-07-20 사용자 지적 → 실측). 카드 옆이면 분기와 무관하게 100% 노출된다.
+   */
   const cardCells = (a: object | undefined, b: object | undefined, ra?: string, rb?: string) => {
-    push("cardA", (a as { display: string })?.display ?? "", ra ?? refOf(a, "display"));
-    push("cardB", (b as { display: string })?.display ?? "", rb ?? refOf(b, "display"));
+    const one = (o: object | undefined, card: SlotKind, res: SlotKind, refOverride?: string) => {
+      push(card, (o as { display?: string })?.display ?? "", refOverride ?? refOf(o, "display"));
+      const authored = (o as { result?: string } | undefined)?.result;
+      // 미저작이면 팔레트에 고칠 대상이 없다 → 읽기전용으로, 다만 실제 나올 문장(기계 변환)을 보여준다.
+      const shown = authored ?? (o ? resultOf(o as { value: string; result?: string }) : "");
+      push(res, shown, authored ? refOf(o!, "result") : undefined,
+        authored ? undefined : "저작 없음 — 선택 문구에서 기계 변환(-기→-니까)된 문장");
+    };
+    one(a, "cardA", "cardAResult", ra);
+    one(b, "cardB", "cardBResult", rb);
   };
 
   // ── 버블1 (say[0]) ──
@@ -367,13 +416,19 @@ function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: 
   return cells;
 }
 
-/** 테마 전 경로(4시드 × A/B) × Q1~10 = 80행. 선택 진행은 companionSheet.ts와 동일 규칙. */
+/**
+ * 테마 전 경로(4시드 × 목표A/B × 동료a/b) × Q1~10 = **160행**.
+ * 동료 축을 넣은 이유: Q7 카드가 Q4에서 고른 동료의 방법으로 좁혀져, 동료a만 따라가면
+ * 동료b 경로의 카드·결과가 편집 화면에 아예 안 나온다. 중복되는 Q1~Q6은 자동연결(수식)로
+ * 묶이므로 **행은 늘어도 편집할 칸은 거의 안 는다**.
+ */
 export function buildRows(theme: string): Row[] {
   const rows: Row[] = [];
   for (let seed = 0; seed < 4; seed++) {
     const roles = episodeFor(theme, seed)?.obstaclePlay ? ROLE_V2 : ROLE_V1;
-    for (const goalPick of [0, 1] as const) {
+    for (const goalPick of [0, 1] as const) for (const helperPick of [0, 1] as const) {
       const branch = goalPick === 0 ? "A" : "B";
+      const helper = helperPick === 0 ? "a" : "b";
       const state: State = {};
       for (let q = 1; q <= 10; q++) {
         const bi = epGoalIdx(theme, seed, state.goalId);
@@ -381,9 +436,9 @@ export function buildRows(theme: string): Row[] {
         // ro(조립문·기계 폴백) 셀은 원문 필드가 없으므로 **렌더 결과**를 그대로 보여준다.
         // 편집 셀(edit/editBook)의 raw는 팔레트 원문 그대로 — 가드 테스트가 sub(raw)==렌더를 검증.
         backfillRendered(cells, { q, theme, seed, state });
-        rows.push({ key: `${theme}.s${seed}${branch}.q${q}`, theme, seed, branch, q, role: roles[q - 1], cells });
-        // 다음 턴 상태 — Q3만 분기 선택, 나머지는 카드A(companionSheet.ts와 동일 관례).
-        const chosen = chosenOptionId(cells, q === 3 ? goalPick : 0);
+        rows.push({ key: `${theme}.s${seed}${branch}${helper}.q${q}`, theme, seed, branch, helper, q, role: roles[q - 1], cells });
+        // 다음 턴 상태 — Q3=목표 분기, Q4=동료 분기, 나머지는 카드A.
+        const chosen = chosenOptionId(cells, q === 3 ? goalPick : q === 4 ? helperPick : 0);
         if (chosen) {
           state.lastOptionId = chosen;
           if (q === 3) state.goalId = chosen;
@@ -415,6 +470,8 @@ function backfillRendered(cells: Cell[], input: { q: number; theme: string; seed
   const r = renderedSlots(input);
   for (const c of cells) {
     if (c.grade !== "ro") continue;
+    // 카드 결과 칸은 **이 턴**의 렌더 출력이 아니다(다음 턴 버블1로 나타난다) — 이미 채워둔 값을 지키자.
+    if (c.slot === "cardAResult" || c.slot === "cardBResult") continue;
     c.raw = r[c.slot] ?? "";
     if (!c.raw && c.slot === "bubble2") c.note = "이 턴엔 버블2가 없다";
   }
