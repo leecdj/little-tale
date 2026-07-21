@@ -65,7 +65,7 @@ import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
-import { gameSlotFor, type GameSlot } from "@/lib/gameSlots";
+import { gameSlotFor, resolveGameSlot, type GameSlot } from "@/lib/gameSlots";
 import { completedSceneIndex, currentSceneIndex, postAnswerPresentation, sceneKeyForActSeed } from "@/lib/sceneProgress";
 import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -293,7 +293,10 @@ const StoryStudio = () => {
   // Get character from location state (custom) or builtInCharacters
   const customCharacter = location.state?.character as Character | undefined;
   const storyTitle = location.state?.title as string | undefined;
-  const storyTheme = location.state?.theme as string | undefined;
+  const storyTheme =
+    // [§11.4 dev 시드 오버라이드] 짝: seed 오버라이드(variationSeed 초기화 주석 참조)와 함께 쓴다
+    (import.meta.env.DEV ? searchParams.get("theme") ?? undefined : undefined) ??
+    (location.state?.theme as string | undefined);
   const storyLanguage = location.state?.language as string | undefined;
   const storyLevel = location.state?.level as string | undefined;
   
@@ -473,6 +476,13 @@ const StoryStudio = () => {
    * 새 세션은 홈 시작 클릭에서 확정한 시드(state) 우선 — Q1 오디오 선주문과 동일 시드 보장.
    * state 없으면 랜덤, 이어하기는 저장값 복원. 배경 일관성 자체는 백엔드 Q1 역파생이 보증. */
   const [variationSeed, setVariationSeed] = useState<number>(() => {
+    // [§11.4 dev 시드 오버라이드] 인스토리 E2E용 — 프로덕션 빌드에선 죽은 가지(import.meta.env.DEV).
+    // GameDemo `?slot=`은 격리 렌더라 variant 배선(onSelect→cardIdx→resolve)을 검증 못 한다 —
+    // 실챗 파이프라인을 태우려면 시드를 고정할 수단이 필요하다. 예: /create-story?theme=magic&seed=2
+    if (import.meta.env.DEV) {
+      const q = new URLSearchParams(window.location.search).get("seed");
+      if (q !== null && /^\d$/.test(q)) return Number(q) % 4;
+    }
     const s = (location.state as { variationSeed?: unknown } | null)?.variationSeed;
     return typeof s === "number" && Number.isFinite(s) ? ((Math.floor(s) % 4) + 4) % 4 : Math.floor(Math.random() * 4);
   });
@@ -2466,12 +2476,22 @@ const StoryStudio = () => {
                             const slot = gameSlotFor(storyTheme, variationSeed, currentQuestion);
                             // pendingGameAnswerRef 가드 = 이중 탭 방어(D9). 게임 턴엔 isLoading 인터록이 없다.
                             if (slot && pendingGameAnswerRef.current === null) {
+                              // [§11.2 카드 변형] cardIdx = 표시 중 카드쌍에서의 위치(0=A, 1=B).
+                              //  - 팔레트 출처(id 보유)일 때만 variant 적용 — Q5 폴백 카드(id 없음)는
+                              //    텍스트가 슬롯과 무관하므로 기본 카피로 낸다(§11.4 회귀 0).
+                              //  - ⚠️ 암묵 계약: 백엔드 obstaclePlay pair는 위치 고정·비회전
+                              //    (companionTemplates.ts branchHintPair — options[0], options[1] 순서 보존).
+                              //    회전을 도입하면 이 인덱스가 카드와 어긋난다.
+                              const idx = option.id
+                                ? branchHintOptions.findIndex((o) => o.value === option.value)
+                                : -1;
+                              const cardIdx = idx === 0 || idx === 1 ? (idx as 0 | 1) : null;
                               pendingGameAnswerRef.current = {
                                 value: option.value,
                                 display: option.display,
                                 question: currentQuestion,
                               };
-                              setGameSlot(slot);
+                              setGameSlot(resolveGameSlot(slot, cardIdx));
                               return;
                             }
                           }
@@ -2587,6 +2607,7 @@ const StoryStudio = () => {
               intro={gameSlot.intro}
               outro={gameSlot.outro}
               playLabel={gameSlot.playLabel}
+              variantParams={gameSlot.variantParams}
               game={gameComponentFor(gameSlot.game)}
               characterSrc={character?.imageUrl}
               obstacleArt={gameSlot.obstacleArt}

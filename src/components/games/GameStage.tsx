@@ -12,7 +12,7 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import type { ObstacleArt, LureArt } from "./gameAssets";
+import type { ObstacleArt, LureArt, GameVariantParams } from "./gameAssets";
 
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
@@ -29,6 +29,8 @@ export type GameComponentProps = {
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택). lure만 소비 */
   lureArt?: LureArt;
+  /** 카드 변형의 연출 파라미터(§11.2, 선택). 렌더 층 전용 — 소비하는 게임만 읽는다 */
+  variantParams?: GameVariantParams;
 };
 
 type GameStageProps = {
@@ -54,6 +56,8 @@ type GameStageProps = {
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택) — 게임 컴포넌트로 전달된다 */
   lureArt?: LureArt;
+  /** 카드 변형의 연출 파라미터(§11.2, 선택) — 게임 컴포넌트로 전달된다 */
+  variantParams?: GameVariantParams;
   /**
    * 클리어 톤(로스터 §9.6 결정 ②). 기본 `celebrate`(confetti 폭발).
    * `gentle`이면 confetti를 생략하고 잔잔하게 — 유대·달래기 게임(lure·G4)의 톤을 지킨다.
@@ -88,7 +92,7 @@ const burst = () => {
 };
 
 export const GameStage = ({ intro, outro, characterSrc, game: Game,
-  playLabel, obstacleArt, lureArt, clearTone = "celebrate", onContinue }: GameStageProps) => {
+  playLabel, obstacleArt, lureArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
@@ -150,7 +154,7 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game,
               </div>
             }
           >
-            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} />
+            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} variantParams={variantParams} />
           </Suspense>
 
           {/* ⑥ 클리어 — 오버레이. gentle이면 게임의 잔잔한 피날레가 비치도록 옅게·부드럽게 */}
