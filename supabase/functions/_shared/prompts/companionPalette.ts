@@ -623,7 +623,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "주머니에 쏙! 다음에 꺼내 볼 생각에 두근두근해." } ] },
           ],
           farewell: [
-            { question: "토끼 연도 찾았어! 우리 어떻게 인사할까?", options: [
+            // [연속성 2026-07-21] 챗 지도조각 경로엔 연 회수 비트가 없어 "토끼 연도 찾았어!"가 허위 선언이었다
+            //   (그 문구는 책 echo 원문에만 존재). 카드 2장이 토끼 인사이므로 배웅 한 구절로 재소환만 한다.
+            { question: "토끼가 배웅 나왔어! 우리 어떻게 인사할까?", options: [
               { id: "adventure.ep2.bye0.a", display: "👋 언덕 아래까지 바래다주자!", value: "언덕 아래까지 바래다주기" },
               { id: "adventure.ep2.bye0.b", display: "🐰 앞발을 잡고 흔들자!", value: "앞발 잡고 흔들기" } ] },
             { question: "토끼랑 어떻게 헤어질까?", options: [
