@@ -28,8 +28,8 @@ export const GAME_ASSET_SRC = {
   // 낮은 꽃 아치 — 숙여야 지나갈 수 있는 높은 장애물
   gate: "/assets/game/gate.webp",
   // friendship.0 시소 스킨 — 대사 "커다란 시소가 앞을 가로막아"(로스터 §8). 슬롯 obstacleArt 오버라이드로만 로드.
-  seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소(low 대체)
-  seesawHigh: "/assets/game/seesaw-high.webp", // 숙여서 지나가는, 판이 위로 들린 시소(high 대체)
+  // ⚠️ 시소는 자연 어포던스가 점프뿐이라 friendship.0은 점프 전용(jumpOnly, §10.1) — seesaw-high(숙이기)는 제거됨.
+  seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -68,7 +68,7 @@ export type LoadedSprite = { src: string; aspect: number };
  *   `GATE_H = DUCK_GAP / highOpening`이라, 스프라이트의 판이 숙이기 통과선에 오도록 시각 정렬한다
  *   (collision은 이진이라 이 값은 "거짓말처럼 보이지 않게" 하는 **시각 정렬용**).
  */
-export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpening?: number };
+export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpening?: number; jumpOnly?: boolean };
 
 /**
  * 유인(lure) 게임의 슬롯별 아트 — 대상(유인할 생명체)과 먹이(놓는 것). 대사 명사와 일치(로스터 §2·§8·§9.6).

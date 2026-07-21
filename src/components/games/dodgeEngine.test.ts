@@ -327,3 +327,24 @@ test("세로 치수는 전부 월드 높이 기준이다 — 폭 기준을 섞�
     assert.ok(v > 0 && v < 40, `${name}=${v} — 월드 높이 %로 보기엔 값이 이상하다`);
   }
 });
+
+test("jumpOnly — 숙이기(high) 장애물을 절대 안 낸다 (시소 스킨, §10.1)", () => {
+  let s = createDodgeState({ jumpOnly: true });
+  const seen = new Set<string>();
+  for (let i = 0; i < 800; i++) {
+    s = tick(s, 16.67);
+    for (const o of s.obstacles) seen.add(o.kind);
+  }
+  assert.ok(seen.has("low"), "low 장애물이 안 나왔다");
+  assert.ok(!seen.has("high"), "jumpOnly인데 high가 나왔다");
+});
+
+test("기본(jumpOnly 아님)은 low·high 둘 다 낸다 (회귀)", () => {
+  let s = createDodgeState();
+  const seen = new Set<string>();
+  for (let i = 0; i < 800; i++) {
+    s = tick(s, 16.67);
+    for (const o of s.obstacles) seen.add(o.kind);
+  }
+  assert.ok(seen.has("low") && seen.has("high"), "기본인데 low/high 둘 다 안 나왔다");
+});
