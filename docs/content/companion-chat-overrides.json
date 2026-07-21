@@ -1,7 +1,7 @@
 [
   {
     "key": "adventure.cs10.crisisIntroChat",
-    "value": "그런데 그때! 픽! 랜턴이 꺼졌어! 사방이 깜깜해!"
+    "value": "그런데 그때 픽! 랜턴이 꺼졌어! 사방이 깜깜해!"
   },
   {
     "key": "adventure.cs11.crisisIntroChat",
@@ -13,7 +13,7 @@
   },
   {
     "key": "adventure.cs5.crisisIntroChat",
-    "value": "그런데 그때 쏴아아! 개울물이 콸콸 불어났어! 토끼네 집은 건너편인데!"
+    "value": "그런데 그때 쏴아아! 계곡물이 콸콸 불어났어! 토끼네 집은 건너편인데!"
   },
   {
     "key": "adventure.cs6.crisisIntroChat",
@@ -21,7 +21,7 @@
   },
   {
     "key": "adventure.cs7.crisisIntroChat",
-    "value": "그런데 뭉게뭉게~ 안개가 자욱해! 폭포가 어느 쪽인지 하나도 모르겠어!"
+    "value": "뭉게뭉게~ 안개가 여전히 자욱해! 폭포가 어느 쪽인지 하나도 모르겠어!"
   },
   {
     "key": "adventure.cs8.crisisIntroChat",
@@ -29,11 +29,11 @@
   },
   {
     "key": "adventure.cs9.crisisIntroChat",
-    "value": "그런데 그때! 연줄이 가시나무에 칭칭 감겼어! 찢어질 것 같아!"
+    "value": "그런데 그때! 연이 가시나무에 칭칭 감겼어! 찢어질 것 같아!"
   },
   {
     "key": "adventure.ep0.climaxChat[0]",
-    "value": "나무 구멍에 손을 쏙 넣었어… 반짝, 보물 상자를 찾았다!!"
+    "value": "나무 구멍에 손을 쏙 넣었어… 반짝, 보물 상자를 찾았다!"
   },
   {
     "key": "adventure.ep0.climaxChat[1]",
@@ -61,11 +61,11 @@
   },
   {
     "key": "adventure.ep0.situationChat",
-    "value": "\"집을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 반짝이는 건 보물인가 봐!"
+    "value": "\"집가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!"
   },
   {
     "key": "adventure.ep1.climaxChat[0]",
-    "value": "무지개 폭포 옆 집에서 \"우리 아가~!\" 토끼 가족이 달려 나왔어!"
+    "value": "찾았다! 폭포 옆에서 \"우리 아가~!\" 하며 토끼 가족이 달려 나왔어!"
   },
   {
     "key": "adventure.ep1.climaxChat[1]",
@@ -81,15 +81,15 @@
   },
   {
     "key": "adventure.ep1.glimpseChat[0]",
-    "value": "폭포 소리가 들려! 그런데 하얀 안개도 스르르 내려와…"
+    "value": "어? 저기서 폭포 소리가 들려! 그런데 하얀 안개도 스르르 내려와…"
   },
   {
     "key": "adventure.ep1.glimpseChat[1]",
-    "value": "물빛이 일곱 빛깔로 변해 가! 콰르릉… 폭포 소리도 커져!"
+    "value": "어? 물빛이 일곱 빛깔로 변해 가! 콰르릉… 폭포 소리도 커져!"
   },
   {
     "key": "adventure.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 푸슛! 물고기가 물을 뿜어 물보라가 가득해! 앞이 안 보여!"
+    "value": "앗, 그런데 푸슛! 장난꾸러기 물고기들이 물을 뿜으며 장난쳐! 앞이 안 보여!"
   },
   {
     "key": "adventure.ep1.senseChat",
@@ -105,7 +105,7 @@
   },
   {
     "key": "adventure.ep2.climaxChat[1]",
-    "value": "토끼가 \"내 연이 돌아왔어!!\" 하고 환호했어! 팔랑~ 연이 다시 하늘 높이 날아올랐어!"
+    "value": "토끼가 \"내 연이 돌아왔어!!\" 하고 기뻐했어! 팔랑~ 연이 다시 하늘 높이 날아올랐어!"
   },
   {
     "key": "adventure.ep2.echoChat[0]",
@@ -121,7 +121,7 @@
   },
   {
     "key": "adventure.ep2.glimpseChat[1]",
-    "value": "빨간 연이 보여! 그런데 나무 쪽으로 끌려가!"
+    "value": "어? 빨간 연이 보여! 그런데 나무 쪽으로 끌려가고 있어!"
   },
   {
     "key": "adventure.ep2.obstaclePlay.bubbleChat",
@@ -133,11 +133,11 @@
   },
   {
     "key": "adventure.ep2.situationChat",
-    "value": "토끼는 \"바람이 내 연을 데려갔어…\"  하늘을 가리키고 있어."
+    "value": "토끼가 \"바람이 내 연을 데려갔어…\" 라며 하늘을 가리켰어."
   },
   {
     "key": "adventure.ep3.climaxChat[0]",
-    "value": "모퉁이를 도니… 수정 방이다! 별빛 궁전 같아!"
+    "value": "다시 걷다보니…저기 수정 방이다! 별빛 궁전 같아!"
   },
   {
     "key": "adventure.ep3.echoChat[0]",
@@ -149,7 +149,7 @@
   },
   {
     "key": "adventure.ep3.glimpseChat[0]",
-    "value": "저 앞에 빛이 보여! 그런데 랜턴이 깜빡깜빡… 이상해."
+    "value": "어? 저 앞에 빛이 보여! 그런데 랜턴이 깜빡깜빡… 이상해."
   },
   {
     "key": "adventure.ep3.glimpseChat[1]",
@@ -165,7 +165,7 @@
   },
   {
     "key": "adventure.ep3.situationChat",
-    "value": "\"내 반짝돌이 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!"
+    "value": "\"내 반짝돌이 동굴 안에 굴러가 버렸어…\" 토끼가 울먹여. 동굴 벽에는 수정 방 그림이 있어!"
   },
   {
     "key": "adventure.farewellSignalChat",
