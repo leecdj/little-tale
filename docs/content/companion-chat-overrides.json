@@ -233,7 +233,7 @@
   },
   {
     "key": "family.ep0.echoChat[0]",
-    "value": "촛불을 후 불어 껐어! 그때 소파 밑에서 곰인형도 쏙 나왔어!"
+    "value": "촛불을 후 불어 껐어! 그때 파티 소리에 신났는지 곰인형도 소파 밑에서 쏙 나왔어!"
   },
   {
     "key": "family.ep0.echoChat[1]",
@@ -273,7 +273,7 @@
   },
   {
     "key": "family.ep1.echoChat[1]",
-    "value": "호랑이 인형에게 냄새를 맡게 해 줬어!"
+    "value": "폭신한 의자에 앉은 호랑이 인형이 이제야 안심한 듯 폭 기댔어!"
   },
   {
     "key": "family.ep1.glimpseChat[0]",
@@ -305,7 +305,7 @@
   },
   {
     "key": "family.ep2.echoChat[1]",
-    "value": "할아버지가 사탕을 쥐여 주셨어! 무당벌레도 배웅해 줬어!"
+    "value": "할아버지가 사탕을 쥐여 주셨어!"
   },
   {
     "key": "family.ep2.glimpseChat[0]",
@@ -853,11 +853,11 @@
   },
   {
     "key": "magic.ep0.echoChat[1]",
-    "value": "요정이 마법 가루를 선물해 줬어! 아기 별도 반짝~ 하늘로 슝 날아올랐어!"
+    "value": "요정이 마법 가루를 선물해 줬어! 요정 웃음에 기운 난 아기 별도 반짝~ 하늘로 슝 날아올랐어!"
   },
   {
     "key": "magic.ep0.glimpseChat[1]",
-    "value": "요정 눈물이 뚝뚝 흐르자… 숲이 점점 잿빛으로 변해 가!"
+    "value": "요정 눈물이 다시 뚝뚝 흐르자… 숲이 점점 잿빛으로 변해 가!"
   },
   {
     "key": "magic.ep0.obstaclePlay.bubbleChat",
@@ -885,7 +885,7 @@
   },
   {
     "key": "magic.ep1.echoChat[1]",
-    "value": "활짝 핀 꽃이 첫 소원을 들어줬어! 요정도 방긋~ 눈물이 쏙 들어갔어!"
+    "value": "활짝 핀 꽃한테 요정이 첫 소원을 빌었어! 방긋~ 눈물이 쏙 들어갔어!"
   },
   {
     "key": "magic.ep1.glimpseChat[0]",
@@ -949,11 +949,11 @@
   },
   {
     "key": "magic.ep3.echoChat[0]",
-    "value": "젤리곰이 목마를 태워 줬어! 꺼진 아기 별도 반짝 빛났어!"
+    "value": "젤리곰이 목마를 태워 줬어! 신나는 웃음소리에 꺼졌던 아기 별도 반짝 빛났어!"
   },
   {
     "key": "magic.ep3.glimpseChat[0]",
-    "value": "문틈에서 달콤한 냄새가 솔솔. 그런데 안에서 꼬르륵 소리가 들려!"
+    "value": "달콤한 냄새가 아까보다 더 진해! 그런데 안에서 꼬르륵 소리가 들려!"
   },
   {
     "key": "magic.ep3.glimpseChat[1]",
@@ -1045,11 +1045,11 @@
   },
   {
     "key": "nature.ep1.echoChat[0]",
-    "value": "꽃이 첫 소원을 들어줬어! 향기를 따라 반딧불이도 반짝 모여들었지."
+    "value": "활짝 핀 꽃한테 얼른 첫 소원을 빌었어! 향기를 따라 반딧불이도 반짝 모여들었지."
   },
   {
     "key": "nature.ep1.echoChat[1]",
-    "value": "반딧불이가 손등에 살짝 내려앉았어! 소원 꽃도 활짝 피어났지."
+    "value": "반딧불이가 손등에 살짝 내려앉았어! 그 반짝임에 소원 꽃도 활짝 피어났지."
   },
   {
     "key": "nature.ep1.glimpseChat[1]",
