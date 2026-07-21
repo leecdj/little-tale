@@ -25,6 +25,7 @@
 ### stage-ui
 - [ADR-0008](0008-scene-backdrop-mood-evolution.md) — 무대 배경 씬별 분위기 진화 (테마당 1장 재오픈)
 - [ADR-0009](0009-scene-backdrop-responsive-scene-first.md) — 무대 배경 반응형(화면별) 서빙 + 씬-우선 (ADR-0008 구현 정제; §4 검증-후-승격→씬-우선)
+- [ADR-0014](0014-goal-reflected-backdrop.md) — 선택 반영 배경(아이가 고른 목표를 배경에; 프런트 GOAL_PAIR 미러+드리프트가드·자산게이트·seed×goal×act 4축) (ADR-0008·0009 확장)
 
 ### voice
 - [ADR-0011](0011-tts-synthesis-policy-v2-smart-hybrid.md) — 질문 TTS 합성정책 v2 (smart 문맥 하이브리드 · (prev,text,next) 튜플 캐시 계약 · 씨딩 단위=버블 통짜)

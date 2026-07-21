@@ -1,0 +1,86 @@
+/**
+ * [선택 반영 배경] 아이가 Q3에 고른 **목표**가 배경으로 보이게 하는 프런트 배선.
+ * 설계: 2026-07-21 "선택 반영 배경 — 시스템 설계안 (A 풀)". gameSlots.ts 미러+가드 선례.
+ *
+ * ## 4축과 이 파일의 몫
+ * 배경 = theme × seed(에피소드) × goal(아이가 Q3에 고름) × act(진행 3막). seed와 goal은 **다른 축**이다
+ * (gameSlots.ts:8-10 — `family.goal.2`의 2는 goal 인덱스지 seed가 아니다). 이 파일은 프런트가
+ * "어느 목표 분기(0/1)를 아이가 골랐나"를 **결정론적으로** 알아 배경 키를 만드는 일만 한다.
+ *
+ * ## 왜 프런트 미러인가 (D1)
+ * 백엔드 `resolveGoalIndex`는 프런트에 없다. 엣지 배포 0·기존 gameSlots 선례를 따라 **프런트 미러
+ * 테이블(GOAL_PAIR) + 가드 테스트**로 백엔드 `GOAL_PAIR_INDEX`와의 드리프트를 CI에서 막는다(SC4/R1).
+ *
+ * ## 절대 안 깨진다 (SC3)
+ * goal 미정(Q3 전)·자유입력·리줌으로 optionId 소실·미매핑 시드 → 전부 base 씬으로 폴백. 최악이어도
+ * "그 장소 배경"은 나온다(Stage 0 수준). 옵트인(SEEDS_WITH_GOAL_BG) 안 한 시드는 null → 호출부가
+ * 기존 sceneKeyForActSeed 경로를 그대로 탄다(R5 하위호환).
+ */
+import { sceneIndexForSeed, actForQuestion } from "./sceneProgress.ts";
+
+type Answer = { question: string; answer: string; source?: string; optionId?: string };
+
+/**
+ * 목표쌍 미러 — key=`${theme}.${seed}`, 값=[g0 optionId, g1 optionId].
+ * ⚠️ 백엔드 `GOAL_PAIR_INDEX`(companionPalette.ts)의 미러다. 불일치는 SC4 드리프트 가드가 CI에서 잡는다.
+ * family.1 = 백엔드 GOAL_PAIR_INDEX.family[1]=[4,2] → goal.4(별 쿠키=g0)·goal.2(호랑이 인형=g1).
+ */
+export const GOAL_PAIR: Readonly<Record<string, readonly [string, string]>> = {
+  "family.1": ["family.goal.4", "family.goal.2"],
+};
+
+/**
+ * 목표별 배경 자산이 **저작·배포된** 시드만. 여기 있는 시드만 목표 배경(`s{seed}-g{branch}-a{act}`)을
+ * 쓰고, 나머지는 bgKeyFor가 null → 기존 경로(무변경). GOAL_PAIR는 매핑 정보(미러), 이 Set은 자산 게이트 —
+ * 롤아웃 중 둘이 잠시 벌어질 수 있어 분리한다(자산 결손 시 미배포 시드를 안 켠다). Phase 2에서 자산이
+ * 붙는 대로 확장. 일관성(이 Set ⊆ GOAL_PAIR 키)은 가드 테스트가 강제한다.
+ */
+export const SEEDS_WITH_GOAL_BG: ReadonlySet<string> = new Set<string>(["family.1"]);
+
+/** seed 정규화 — sceneIndexForSeed·백엔드 GOAL_PAIR_INDEX와 동일하게 ((s%4)+4)%4로 0-3에 매핑. */
+function normSeed(seed: number): number {
+  return ((Math.trunc(seed) % 4) + 4) % 4;
+}
+
+/** seed의 도입 씬 키(문자열) — 없으면 null(미매핑 테마). base = sceneIndexForSeed. */
+function baseSceneKey(theme: string, seed: number): string | null {
+  const base = sceneIndexForSeed(theme, seed);
+  return base == null ? null : String(base);
+}
+
+/**
+ * 아이가 고른 목표 optionId를 이 시드의 목표쌍과 대조 → 분기 0|1, 판정 불가면 null.
+ * answers 어디에 있든(질문 인덱스에 의존 안 함) 목표쌍 id와 일치하는 optionId 하나를 찾는다.
+ */
+export function goalBranch(theme: string, seed: number, answers: Answer[]): 0 | 1 | null {
+  const pair = GOAL_PAIR[`${theme}.${normSeed(seed)}`];
+  if (!pair) return null;
+  for (const a of answers) {
+    if (a.optionId === pair[0]) return 0;
+    if (a.optionId === pair[1]) return 1;
+  }
+  return null;
+}
+
+/**
+ * 이 theme·seed·질문에서 보여줄 배경 씬 키(sceneBgSrcForScene에 그대로 넣는 문자열), 또는 null.
+ * - 옵트인 안 한 시드 → null (호출부가 sceneKeyForActSeed ?? currentSceneIndex 기존 경로).
+ * - act1(도입) → base 씬(목표-중립, D2). family.1은 옛 시간대 변형(`3-a1`)이 아니라 base(`3`)로 덮는다.
+ * - act2/act3 → 고른 목표면 `s{seed}-g{branch}-a{act}`, 판정 불가면 base(SC3 폴백).
+ */
+export function bgKeyFor(
+  theme: string,
+  seed: number,
+  answers: Answer[],
+  question: number,
+): string | null {
+  const s = normSeed(seed);
+  if (!SEEDS_WITH_GOAL_BG.has(`${theme}.${s}`)) return null;
+  const base = baseSceneKey(theme, s);
+  if (base == null) return null; // 미매핑 방어 (실무상 옵트인 시드는 매핑돼 있음)
+  const act = actForQuestion(question);
+  if (act === 1) return base; // 도입 = base 재사용 (목표 미정)
+  const branch = goalBranch(theme, s, answers);
+  if (branch === null) return base; // SC3: 판정 불가 = 안전 폴백
+  return `s${s}-g${branch}-a${act}`;
+}

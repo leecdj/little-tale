@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bgKeyFor, goalBranch, GOAL_PAIR, SEEDS_WITH_GOAL_BG } from "./backgroundSlots.ts";
+// SC4 드리프트 가드용 — 백엔드 목표쌍의 진실. (companionBranchFallback.test.ts와 동일한 크로스-바운더리 import 선례)
+import { goalPairForSeed } from "../../supabase/functions/_shared/prompts/companionPalette.ts";
+
+type Answer = { question: string; answer: string; source?: "hint"; optionId?: string };
+
+/** Q3(목표 비트)에서 optionId를 고른 answers 배열 — Q1·Q2·Q3(goal) */
+const withGoal = (optionId: string): Answer[] => [
+  { question: "Q1", answer: "a1" },
+  { question: "Q2", answer: "a2" },
+  { question: "어떤 목표로 할까?", answer: "골랐어", source: "hint", optionId },
+];
+
+test("act1(도입)은 목표-중립 — Q1~3은 base 씬(family-3) 재사용, 옛 시간대 변형(3-a1) 아님", () => {
+  // family.1 base = sceneIndexForSeed(family,1)=3 → "3" (family-3.webp). D2: 도입은 목표와 무관.
+  assert.equal(bgKeyFor("family", 1, [], 1), "3");
+  assert.equal(bgKeyFor("family", 1, [], 2), "3");
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.4"), 3), "3", "Q3(목표 고르는 중)도 도입=base");
+});
+
+test("act2 — 아이가 Q3에 고른 목표가 배경으로: 쿠키=g0, 호랑이=g1 (SC1)", () => {
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.4"), 4), "s1-g0-a2"); // 별 쿠키
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.4"), 7), "s1-g0-a2"); // act2 끝(Q7)까지
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.2"), 5), "s1-g1-a2"); // 호랑이 인형
+});
+
+test("act3(절정)도 그 목표의 절정 장면 — Q8~10 (SC1)", () => {
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.4"), 8), "s1-g0-a3");
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.2"), 10), "s1-g1-a3");
+});
+
+test("SC3 폴백 — 목표 판정 불가는 base로, 절대 안 깨진다", () => {
+  // ① 리줌으로 optionId 소실(레거시 역파생)
+  assert.equal(bgKeyFor("family", 1, [{ question: "q", answer: "별 쿠키를 굽기" }], 4), "3");
+  // ② 목표 자리에 목표쌍이 아닌 optionId(자유입력/다른 비트)
+  assert.equal(bgKeyFor("family", 1, [{ question: "q", answer: "a", optionId: "family.helper.0" }], 5), "3");
+  // ③ Q3 전(빈 answers)에 어쩌다 act2 질문
+  assert.equal(bgKeyFor("family", 1, [], 6), "3");
+  // ④ 쌍에 없는 목표(family.1 쌍은 [4,2]) — goal.0은 이 시드 쌍 아님
+  assert.equal(bgKeyFor("family", 1, withGoal("family.goal.0"), 8), "3");
+});
+
+test("옵트인 안 한 시드는 null — 기존 sceneKeyForActSeed 경로 그대로(R5 하위호환)", () => {
+  assert.equal(bgKeyFor("family", 0, withGoal("family.goal.0"), 4), null, "family.0은 아직 목표배경 자산 없음");
+  assert.equal(bgKeyFor("magic", 2, withGoal("magic.goal.2"), 4), null);
+  assert.equal(bgKeyFor("adventure", 1, [], 4), null);
+});
+
+test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
+  assert.equal(goalBranch("family", 1, withGoal("family.goal.4")), 0);
+  assert.equal(goalBranch("family", 1, withGoal("family.goal.2")), 1);
+  assert.equal(goalBranch("family", 1, withGoal("family.goal.0")), null, "쌍에 없는 목표");
+  assert.equal(goalBranch("family", 1, []), null, "미선택");
+  assert.equal(goalBranch("family", 0, withGoal("family.goal.0")), null, "미매핑 시드");
+});
+
+test("시드 정규화 — 범위 밖 seed도 ((s%4)+4)%4로 매핑(sceneIndexForSeed·GOAL_PAIR_INDEX와 대칭)", () => {
+  // variationSeed는 현재 항상 0-3이지만, bgKeyFor가 다른 호출부에서 비정규 seed로 재사용돼도
+  // 조용히 "옵트인 안 함"으로 새지 않도록 방어. 5→1(=family.1), 키도 정규화된 s1.
+  assert.equal(goalBranch("family", 5, withGoal("family.goal.4")), 0, "seed 5→1");
+  assert.equal(bgKeyFor("family", 5, withGoal("family.goal.4"), 4), "s1-g0-a2", "seed 5→1, 키도 s1");
+  assert.equal(bgKeyFor("family", -3, withGoal("family.goal.2"), 8), "s1-g1-a3", "seed -3→1");
+});
+
+test("SC4 드리프트 가드 — 프런트 GOAL_PAIR가 백엔드 goalPairForSeed와 0 드리프트", () => {
+  const keys = Object.keys(GOAL_PAIR);
+  assert.ok(keys.length > 0, "최소 1시드는 매핑돼 있어야 한다");
+  for (const [key, pair] of Object.entries(GOAL_PAIR)) {
+    const [theme, seedStr] = key.split(".");
+    const seed = Number(seedStr);
+    const [bA, bB] = goalPairForSeed(theme, seed);
+    assert.equal(pair[0], bA.id, `${key} g0가 백엔드와 불일치 (백엔드=${bA.id})`);
+    assert.equal(pair[1], bB.id, `${key} g1이 백엔드와 불일치 (백엔드=${bB.id})`);
+  }
+});
+
+test("일관성 가드 — SEEDS_WITH_GOAL_BG의 모든 시드는 GOAL_PAIR에 정의돼 있다", () => {
+  for (const key of SEEDS_WITH_GOAL_BG) {
+    assert.ok(GOAL_PAIR[key], `${key}가 SEEDS_WITH_GOAL_BG엔 있는데 GOAL_PAIR엔 없다 — branch 판정 불가`);
+  }
+});
+
+test("키 형식 = theme.seed (0~3)", () => {
+  for (const key of Object.keys(GOAL_PAIR)) {
+    assert.match(key, /^[a-z]+\.[0-3]$/, `키 형식 위반: ${key}`);
+  }
+  for (const key of SEEDS_WITH_GOAL_BG) {
+    assert.match(key, /^[a-z]+\.[0-3]$/, `키 형식 위반: ${key}`);
+  }
+});
