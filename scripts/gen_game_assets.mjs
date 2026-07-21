@@ -94,6 +94,10 @@ ${ORTHO}
 Composition: the striped seesaw plank is tilted steeply and raised so that it spans across the TOP QUARTER of the frame as a single overhead beam, propped up on a small triangular pivot at one end. The ENTIRE lower three quarters of the frame must be left completely empty — a wide clear open gap with nothing in it, so a child can crouch and pass under the raised plank. Cheerful coral and sky-blue stripes; the raised plank is dark enough in value to read clearly as one overhead obstacle. The seesaw is the only object.
 
 ${CHROMAKEY}`,
+  // ── 유인(lure) G3 대상 — friendship.1 "다람쥐 가족" 대사(§8.4). 아이가 도토리로 유인해 친해진다 ──
+  squirrel: sprite("a small cute baby squirrel sitting upright, seen from the front-side, with big shy curious eyes, a big soft fluffy curled-up tail behind it, tiny paws held together at its chest, a round friendly adorable shape, warm reddish-brown and cream fur, gentle and a little timid like a shy little forest friend a child would want to befriend"),
+  // 반짝이는 도토리 — 아이가 놓아 다람쥐를 유인하는 먹이
+  acorn: sprite("a single plump shiny acorn with a little textured cap on top, warm golden-brown, with a soft bright highlight so it looks glowing and inviting, clearly something small and precious a child would place down as a treat"),
   // ── 터뜨리기(Pop) 게임 ──
   bubble: sprite("a single round soap bubble with a soft rainbow sheen and a bright white highlight, light and floaty, clearly something a child would want to pop"),
   orb: sprite("a single glowing round magic orb with a warm golden core and a soft halo, plump and inviting"),

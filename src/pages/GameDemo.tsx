@@ -15,7 +15,7 @@
  */
 import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
-import { gameComponentFor } from "@/components/games/registry";
+import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GAME_SLOTS, type GameId, type GameSlot } from "@/lib/gameSlots";
 
 /**
@@ -37,6 +37,12 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
     outro: "휘잉! 전부 지나쳤어! 하나도 안 부딪혔네?",
     playLabel: "지나가 보자!",
   },
+  lure: {
+    label: "유인 (다람쥐)",
+    intro: "앗, 다람쥐 가족이 길을 콕 막고 있어! 도토리를 살살 놓아서 친구가 되어 보자!",
+    outro: "톡톡! 도토리를 놓자 다람쥐들이 쪼르르 다가와 친구가 됐어!",
+    playLabel: "도토리를 놓아 주자!",
+  },
 };
 
 /**
@@ -45,7 +51,7 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
  */
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
-const isGameId = (v: string | null): v is GameId => v === "sparkle" || v === "dodge";
+const isGameId = (v: string | null): v is GameId => v === "sparkle" || v === "dodge" || v === "lure";
 
 type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
 
@@ -101,6 +107,8 @@ const GameDemo = () => {
         game={gameComponentFor(scene.game)}
         characterSrc={DEMO_CHARACTER_SRC}
         obstacleArt={slot?.obstacleArt}
+        lureArt={slot?.lureArt}
+        clearTone={GAME_CLEAR_TONE[scene.game]}
       />
     </div>
   );

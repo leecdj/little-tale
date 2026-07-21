@@ -30,6 +30,9 @@ export const GAME_ASSET_SRC = {
   // friendship.0 시소 스킨 — 대사 "커다란 시소가 앞을 가로막아"(로스터 §8). 슬롯 obstacleArt 오버라이드로만 로드.
   seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소(low 대체)
   seesawHigh: "/assets/game/seesaw-high.webp", // 숙여서 지나가는, 판이 위로 들린 시소(high 대체)
+  // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
+  squirrel: "/assets/game/squirrel.webp",
+  acorn: "/assets/game/acorn.webp",
 } as const;
 
 /**
@@ -65,6 +68,13 @@ export type LoadedSprite = { src: string; aspect: number };
  *   (collision은 이진이라 이 값은 "거짓말처럼 보이지 않게" 하는 **시각 정렬용**).
  */
 export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpening?: number };
+
+/**
+ * 유인(lure) 게임의 슬롯별 아트 — 대상(유인할 생명체)과 먹이(놓는 것). 대사 명사와 일치(로스터 §2·§8·§9.6).
+ * obstacleArt(dodge 전용)와 **별도 필드**로 둔다 — 라이브 dodge를 안 건드리고 대상 아트 채널을 더한다(additive).
+ * 다른 유인 슬롯은 다른 생명체/먹이를 지정한다(예: 새·빵조각).
+ */
+export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
 
 /**
  * 게임 장애물 스프라이트의 컷아웃 삭제 상한 — 카드 초상 기본값(0.86)보다 높다.

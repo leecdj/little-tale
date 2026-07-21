@@ -12,7 +12,7 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import type { ObstacleArt } from "./gameAssets";
+import type { ObstacleArt, LureArt } from "./gameAssets";
 
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
@@ -27,6 +27,8 @@ export type GameComponentProps = {
   characterSrc?: string;
   /** 조합별 장애물 아트 오버라이드(선택). dodge만 소비 — 없으면 게임 기본 스프라이트 */
   obstacleArt?: ObstacleArt;
+  /** 유인 게임의 대상·먹이 아트(선택). lure만 소비 */
+  lureArt?: LureArt;
 };
 
 type GameStageProps = {
@@ -50,6 +52,14 @@ type GameStageProps = {
   playLabel?: string;
   /** 조합별 장애물 아트 오버라이드(선택) — 게임 컴포넌트로 전달된다 */
   obstacleArt?: ObstacleArt;
+  /** 유인 게임의 대상·먹이 아트(선택) — 게임 컴포넌트로 전달된다 */
+  lureArt?: LureArt;
+  /**
+   * 클리어 톤(로스터 §9.6 결정 ②). 기본 `celebrate`(confetti 폭발).
+   * `gentle`이면 confetti를 생략하고 잔잔하게 — 유대·달래기 게임(lure·G4)의 톤을 지킨다.
+   * 값은 `registry.ts`의 `GAME_CLEAR_TONE`이 게임별로 정한다.
+   */
+  clearTone?: "celebrate" | "gentle";
   /**
    * 아이가 결과(outro)를 읽고 **"계속"을 탭한** 시점에 호출된다.
    * ⚠️ outro **진입** 시점이 아니다 — outro는 종료 신호가 아니라 3층 복귀 서사를 말하는
@@ -78,20 +88,22 @@ const burst = () => {
 };
 
 export const GameStage = ({ intro, outro, characterSrc, game: Game,
-  playLabel, obstacleArt, onContinue }: GameStageProps) => {
+  playLabel, obstacleArt, lureArt, clearTone = "celebrate", onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
+  const gentle = clearTone === "gentle";
   const handleClear = useCallback(() => setPhase("clear"), []);
   const handleSkip = useCallback(() => setPhase("outro"), []);
 
   useEffect(() => {
     if (phase !== "clear") return;
-    burst();
+    // 잔잔한 게임(유대·달래기)은 confetti를 생략 — 톤을 지킨다(§9.6 ②). sfxClear는 부드러운 차임이라 유지.
+    if (!gentle) burst();
     sfxClear();
     const t = window.setTimeout(() => setPhase("outro"), CLEAR_HOLD_MS);
     return () => window.clearTimeout(t);
-  }, [phase]);
+  }, [phase, gentle]);
 
   const replay = () => {
     setRunKey((k) => k + 1);
@@ -138,23 +150,25 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game,
               </div>
             }
           >
-            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} />
+            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} />
           </Suspense>
 
-          {/* ⑥ 클리어 — 슬로모션 오버레이 */}
+          {/* ⑥ 클리어 — 오버레이. gentle이면 게임의 잔잔한 피날레가 비치도록 옅게·부드럽게 */}
           {phase === "clear" && (
             <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="absolute inset-0 z-40 flex items-center justify-center bg-[hsl(var(--paper) / 0.75)]"
+              className={`absolute inset-0 z-40 flex items-center justify-center ${
+                gentle ? "bg-[hsl(var(--paper) / 0.35)]" : "bg-[hsl(var(--paper) / 0.75)]"
+              }`}
             >
               <m.p
-                initial={reduced ? false : { scale: 0.6 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 220, damping: 14 }}
+                initial={reduced ? false : gentle ? { opacity: 0, scale: 0.94 } : { scale: 0.6 }}
+                animate={gentle ? { opacity: 1, scale: 1 } : { scale: 1 }}
+                transition={gentle ? { duration: 0.5, ease: "easeOut" } : { type: "spring", stiffness: 220, damping: 14 }}
                 className="text-4xl font-extrabold text-[hsl(var(--ink))]"
               >
-                해냈다!
+                {gentle ? "다 친구가 됐어! 💛" : "해냈다!"}
               </m.p>
             </m.div>
           )}
