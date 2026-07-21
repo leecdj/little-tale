@@ -15,16 +15,17 @@
  */
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
  * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). game-design 스킬로 제작
  * - `dodge`   피하기   — 점프/숙이기(Q5)
+ * - `lure`    유인      — 도토리를 놓아 수줍은 다람쥐를 친구로(friendship.1 Q5). 첫 비-액션 게임(로스터 §9)
  * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
-export type GameId = "sparkle" | "dodge";
+export type GameId = "sparkle" | "dodge" | "lure";
 
 export type GameSlot = {
   /**
@@ -62,6 +63,11 @@ export type GameSlot = {
    * dodge만 소비 — sparkle 등 장애물 없는 게임은 무시한다.
    */
   obstacleArt?: ObstacleArt;
+  /**
+   * 유인(lure) 게임의 슬롯별 대상·먹이 아트(선택). 대사 명사와 일치(§9.6 결정).
+   * lure만 소비 — 다른 게임은 무시한다. obstacleArt와 별도 필드(dodge 무접촉·additive).
+   */
+  lureArt?: LureArt;
   /** 저작 근거 — 검수용. 런타임 미사용 */
   reason: string;
 };
@@ -137,6 +143,27 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       '"커다란 시소가 앞을 딱 가로막았어" + 카드 "시소 밑으로 기어가자(숙이기)"·' +
       '"시소를 타고 폴짝 넘자(점프)"다. 시소는 넘거나 밑으로 지나가는 장애물이라 ' +
       "피하기의 점프/숙이기와 정확히 일치 — 대사를 고치지 않고 붙는다.",
+  },
+
+  /**
+   * 나무 아지트 — 다람쥐 가족이 길을 막는다. **유인(lure)의 첫 슬롯**(G3, 첫 비-액션 게임).
+   * 대사가 이미 "친해져야 지나갈 수 있겠어" + 카드 "도토리를 놓아 주자"라 유인 게임이 그대로 붙는다(§8·§9).
+   * 대상 아트는 lureArt로 슬롯이 지정(§9.6 결정 ① — 대사 명사 "다람쥐"와 일치). 톤=gentle(registry).
+   */
+  "friendship.1": {
+    afterQuestion: 5,
+    game: "lure",
+    intro: "앗, 다람쥐 가족이 길을 콕 막고 있어! 도토리를 살살 놓아서 친구가 되어 보자!",
+    // 게임 결과만. "친구랑 함께 갔어" 같은 이야기 서술은 에코가 한다(§8.2)
+    outro: "톡톡! 도토리를 놓자 다람쥐들이 쪼르르 다가와 친구가 됐어!",
+    playLabel: "도토리를 놓아 주자!",
+    // 대사 "다람쥐 가족" + 카드 "도토리를 놓아 주자"에 맞춘 대상·먹이 아트(§9.6 결정 ①)
+    lureArt: { target: "squirrel", food: "acorn" },
+    reason:
+      "Q5 걸림돌이고 friendship.ep1.obstacle 대사가 " +
+      '"다람쥐 가족이 오도카니 앉아 길을 콕 막고 있어… 친해져야 지나갈 수 있겠어!" + ' +
+      '카드 "도토리를 놓아 주자"다. 유인(도토리를 놓아 수줍은 다람쥐를 친구로)이 이 순간의 게임 버전 — ' +
+      "첫 비-액션 게임(로스터 §9). 대사를 고치지 않고 붙는다.",
   },
 
   };

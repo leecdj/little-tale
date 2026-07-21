@@ -63,7 +63,7 @@ import { MascotReaction, FLY_DURATION_MS } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
-import { gameComponentFor } from "@/components/games/registry";
+import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, type GameSlot } from "@/lib/gameSlots";
 import { completedSceneIndex, currentSceneIndex, postAnswerPresentation, sceneKeyForActSeed } from "@/lib/sceneProgress";
@@ -2590,6 +2590,8 @@ const StoryStudio = () => {
               game={gameComponentFor(gameSlot.game)}
               characterSrc={character?.imageUrl}
               obstacleArt={gameSlot.obstacleArt}
+              lureArt={gameSlot.lureArt}
+              clearTone={GAME_CLEAR_TONE[gameSlot.game]}
               onContinue={finishGame}
             />
           </GameErrorBoundary>

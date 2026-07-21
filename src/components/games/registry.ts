@@ -25,8 +25,20 @@ import type { GameComponentProps } from "./GameStage";
 export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
   sparkle: lazy(() => import("./SparkleGame").then((m) => ({ default: m.SparkleGame }))),
   dodge: lazy(() => import("./DodgeGame").then((m) => ({ default: m.DodgeGame }))),
+  lure: lazy(() => import("./LureGame").then((m) => ({ default: m.LureGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
   return GAME_REGISTRY[id];
 }
+
+/**
+ * 게임별 클리어 톤 — 셸의 축하 연출을 게임 성격에 맞춘다(로스터 §9.6 결정 ②).
+ * `celebrate` = confetti 폭발(액션·성취). `gentle` = 잔잔(유대·달래기 — confetti가 톤 파괴).
+ * ⚠️ `Record<GameId>`라 게임 추가 시 톤 지정 누락을 typecheck가 잡는다.
+ */
+export const GAME_CLEAR_TONE: Record<GameId, "celebrate" | "gentle"> = {
+  sparkle: "celebrate",
+  dodge: "celebrate",
+  lure: "gentle",
+};
