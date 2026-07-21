@@ -124,4 +124,122 @@ export const SHOT_SPEC = {
       },
     },
   },
+
+  // magic — 목표쌍은 로테이션(GOAL_PAIR_INDEX 미등재). 전 씬 실외/와이드라 act2는 강앵커(EXTREME 클로즈업) 필수.
+  //   helpee 정체(아기 별·꼬마 요정·소원 꽃)는 팔레트 trait 그대로. 요정은 '손가락만 한 sprite'로 작게(프로타고니스트 X).
+  "magic.0": {
+    ref: "magic-5",                          // 마법 황혼 숲
+    world: "an enchanted twilight forest — a winding stone stepping-path, tall trees with teal, purple and green glowing foliage and drifting firefly sparkles, colourful spotted toadstool mushrooms, little flowers, a smiling crescent moon and stars in a dusk gradient sky, soft magical wisps, a dreamy purple-teal-peach palette",
+    goals: {
+      "0": {
+        name: "아기 별 켜기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a mossy rock by the path, the forest reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a little baby star (a palm-sized yellow five-pointed star with a chubby body, tiny arms and legs, big round eyes) LARGE and front-and-center, its glow gone dim and dull looking a little sad, a few tiny sparkles gathering to help relight it — a gentle 'let's light you up again!' rescue-in-progress (NO people, just the little star)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the mossy rock, shallow depth of field (background softly blurred)",
+          subject: "the baby star (yellow five-pointed star, chubby body, tiny arms and legs, big round eyes) front-and-center now glowing bright and warm and beaming happily, a burst of golden sparkles around it — a joyful relit payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "요정 웃게 하기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a big glowing mushroom cap, the forest reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a tiny finger-sized fairy sprite (light-pink bob hair, a light-purple dress, translucent butterfly wings, big round eyes) LARGE in frame sitting on the mushroom cap looking teary and a little sad, a couple of cheerful sparkles floating up to comfort her — a gentle 'let's make you smile!' moment (NO people, just the tiny fairy sprite)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the glowing mushroom cap, shallow depth of field (background softly blurred)",
+          subject: "the tiny finger-sized fairy sprite (light-pink bob hair, light-purple dress, translucent butterfly wings, big round eyes) front-and-center now beaming with a big happy smile, wings sparkling, a swirl of joyful glitter around her — a happy cheered-up payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "magic.1": {
+    ref: "magic-3",                          // 떠 있는 마법 탑
+    world: "a magical floating wizard tower — a lavender conical-roofed stone tower drifting above soft rolling hills, encircled by a glowing teal magic ring, a large floating cyan crystal nearby, glowing teal-spotted mushrooms, a stone path, a smiling sun peeking from a cloud, drifting sparkles and swirls, a warm peach-and-lavender dusk palette",
+    goals: {
+      "0": {
+        name: "요정 웃게 하기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the tower's little stone window ledge, the hills reduced to a soft peach blur (very shallow depth of field)",
+          subject: "a tiny finger-sized fairy sprite (light-pink bob hair, a light-purple dress, translucent butterfly wings, big round eyes) LARGE in frame perched on the ledge looking teary and downcast, a few gentle sparkles drifting up to cheer her — a 'let's make you smile!' moment (NO people, just the tiny fairy sprite)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the window ledge, shallow depth of field (background softly blurred)",
+          subject: "the tiny finger-sized fairy sprite (light-pink bob hair, light-purple dress, translucent butterfly wings, big round eyes) front-and-center beaming with a big happy smile, wings sparkling, joyful glitter swirling — a happy payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "소원 꽃 피우기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a mossy stone at the tower's base, the hills reduced to a soft peach blur (very shallow depth of field)",
+          subject: "a wish flower (a fist-sized pink flower with layered round petals, a light-green stem with two leaves, a small round face in its centre) LARGE and front-and-center, its petals still closed and drooping shyly, gentle magic sparkles coaxing it to open — a 'let's help you bloom!' moment (NO people, just the flower)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the mossy stone, shallow depth of field (background softly blurred)",
+          subject: "the wish flower (pink layered petals, a light-green stem with two leaves, a small happy round face in its centre) front-and-center now fully bloomed and beaming, a soft burst of sparkles — a joyful bloomed payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "magic.2": {
+    ref: "magic-2",                          // 반짝이는 연못 초원
+    world: "a sparkling magical pond meadow — a clear blue pond dotted with drifting glowing orbs, soft green rolling hills, glowing teal-spotted mushrooms, little flowers, a gentle dirt path down to the water, a smiling sun in fluffy pastel clouds, a bright cheerful pastel palette",
+    goals: {
+      "0": {
+        name: "소원 꽃 피우기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the grassy pond edge, the meadow reduced to a soft pastel blur (very shallow depth of field)",
+          subject: "a wish flower (a fist-sized pink flower with layered round petals, a light-green stem with two leaves, a small round face in its centre) LARGE and front-and-center, its petals still closed and drooping shyly, gentle sparkles coaxing it to open — a 'let's help you bloom!' moment (NO people, just the flower)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the pond edge, shallow depth of field (background softly blurred)",
+          subject: "the wish flower (pink layered petals, a light-green stem with two leaves, a small happy round face) front-and-center now fully bloomed and beaming, a soft burst of sparkles mirrored in the water — a joyful bloomed payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "커다란 문 열기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot filling the frame with a big magical door standing in the meadow, the hills reduced to a soft pastel blur (very shallow depth of field)",
+          subject: "a big sparkling magical door LARGE and front-and-center, ornate and glowing softly, a shiny keyhole and a little golden key floating up toward it, wisps of magic curling around the frame — a 'let's open it!' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the doorway, shallow depth of field (background softly blurred)",
+          subject: "the big magical door front-and-center now swung open, a warm glowing burst of magical light and sparkles spilling out through the doorway — a wondrous 'door opened!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "magic.3": {
+    ref: "magic-4",                          // 떠 있는 사탕 성
+    world: "a whimsical floating candy castle — a cream-and-frosting castle on a fluffy cloud island trimmed with candy canes and gumdrops and a swirl of cream on top, drifting above green rolling hills with a rainbow candy-dot path and little flowers, a smiling sun, a warm golden-cream sky, a sweet candyland palette",
+    goals: {
+      "0": {
+        name: "커다란 문 열기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot filling the frame with the candy castle's big front door, the sky and hills reduced to a soft cream blur (very shallow depth of field)",
+          subject: "the castle's big sparkling candy door LARGE and front-and-center, framed with candy canes and icing, a shiny keyhole and a little golden key floating toward it, magic wisps around it — a 'let's open it!' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the doorway, shallow depth of field (background softly blurred)",
+          subject: "the big candy door front-and-center now swung open, a warm glowing burst of magical light and sparkles spilling out — a wondrous 'door opened!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "아기 별 켜기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a fluffy edge of the cloud island, the candy castle reduced to a soft cream blur (very shallow depth of field)",
+          subject: "a little baby star (a palm-sized yellow five-pointed star with a chubby body, tiny arms and legs, big round eyes) LARGE and front-and-center, its glow gone dim and dull looking a little sad, a few tiny sparkles gathering to help relight it — a 'let's light you up again!' moment (NO people, just the little star)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the cloud, shallow depth of field (background softly blurred)",
+          subject: "the baby star (yellow five-pointed star, chubby body, tiny arms and legs, big round eyes) front-and-center now glowing bright and warm and beaming happily, a burst of golden sparkles around it — a joyful relit payoff (NO people)",
+        },
+      },
+    },
+  },
 };
