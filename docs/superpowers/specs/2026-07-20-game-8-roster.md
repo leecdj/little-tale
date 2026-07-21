@@ -101,7 +101,7 @@ G3의 렌더를 다시 짜야 한다(가장 비싼 시점). 그래서 감사가 
 
 ```
 P0  프레임 감사 (8종 전량, 종이)      ← 최대 리스크 선해소. 코드 0
-P0  에셋 오버라이드 + friendship.0 시소 ← "이상해" 실증 해소   ✅ 구현(PR #332 · 머지 대기)
+P0  에셋 오버라이드 + friendship.0 시소 ← "이상해" 실증 해소   ✅ 라이브(PR #332 머지)
 P1  G3 달래기-유인  (프레임 반증 1순위 — 첫 비-장애물 게임)
 P1  G5 길찾기 (8지점)
 P2  G4 달래기-마음열기 · G6 버티기 · G7 물체다루기 · G8 복구수집
@@ -260,3 +260,91 @@ Q6는 목표 A/B(`mids[bi]`)로 갈려 한 조합이 **분기마다 다른 게�
 - growth s1-3 Q5 obstacle 명사 미추출 — Q6 게임 서식지(§7.2)라 우선순위 낮음. 슬롯 저작 시 확인.
 - **관찰**: 같은 장애물 명사가 여러 조합에 반복(스프링클러 물줄기 ×3, 민들레 홀씨 ×3, 낙엽 더미 ×4)
   → §2 조합별 테마 에셋을 클러스터로 줄일 여지(저작 단계 최적화).
+
+---
+
+## 9. 프레임 감사 — GameStage가 G3~G8을 호스트하는가 (S3, 2026-07-21, 종이·코드 0)
+
+§1이 예고한 감사. **목표**: 6종 신규(G3~G8)를 만들기 전에 현재 프레임이 이들을 무변경으로
+호스트하는지·어디서 깨지는지·7종 축소 여부를 종이에서 판정한다. **성공기준**: G3~G8 각 프레임-적합
+판정 + 프레임 사전확장 필요여부 결정 + 7vs8 판정 + design-reviewer 위험목록 통과.
+
+### 9.1 프레임 표면 실측 (무엇이 실제로 있는가)
+
+| 자산 | 실측 | 성격 |
+|---|---|---|
+| GameStage 셸 | `GameStage.tsx:23` `{onClear,onSkip,characterSrc?,obstacleArt?}` + `:29` `{intro,outro,playLabel?,onContinue}`. clear 시 confetti(`:63`)·ChatBubble intro/outro·`CLEAR_HOLD_MS`(`:61`) | **게임 무관** — 사각형 렌더러를 담는 껍데기 |
+| juiceMath | `juiceMath.ts:34~136` traumaShake·idleBob·squashStretch·landSquash·hitStop | **캐릭터/충격 juice** — 캐릭터 있는 게임(dodge)만 씀. sparkle 미사용 |
+| BurstFx | `BurstFx.tsx:22,40` 지점 파티클 폭발 | 재사용 메뉴(터짐/축하) |
+| gameAudio | `gameAudio.ts:114~145` sfx Jump·Land·Star·Hit·Bomb·Clear | **액션 어휘** |
+| gameMusic | `gameMusic.ts:191~207` setMusicTempo/Intensity + `__music`에 **beatNow·BEAT·BAR 노출** | 진행연동 음악 + **박자 접근(G6 리듬 프리미티브 이미 존재)** |
+| 하네스 | `game_feel_capture.mjs` M1 생명감(`data-hero` 이동 `:223`)·M2 성공(장애물 통과 `:247`)·M3 히트스톱(부딪힘 `:278`)·M4 입력버퍼(점프 `:311`) | **M2·M3·M4 = 장애물/충돌/점프 전용. M1 = data-hero 가정.** |
+
+핵심: 셸·유틸은 **메뉴이지 요구가 아니다.** 각 게임은 자기 결정적 엔진 + 렌더를 들고 온다(sparkle·dodge 실증).
+셸은 캐릭터·충돌·카메라를 강제하지 않는다.
+
+### 9.2 G3~G8 × 프레임 적합 판정
+
+| 게임 | 모델 | 셸 계약 | 유틸 재사용 | 새 프리미티브 | 판정 |
+|---|---|---|---|---|---|
+| G3 유인 | 대상(동물) 상태 + 먹이 놓기(탭 배치) | ✅ onClear=신뢰 참 | idleBob(대상)·BurstFx(반응) | 놓기(tap-place) — 게임내 | **호스트 O** |
+| G4 마음열기 | 대상 감정게이지 + 위로 행동 선택 | ✅ onClear=게이지 참 | idleBob·BurstFx | 게이지 UI — 게임내 · soothe sfx 추가 | **호스트 O** |
+| G5 길찾기 | 드러내기/빛 잇기/미로 | ✅ onClear=경로 완성 | BurstFx | reveal-mask/path — 게임내 | **호스트 O** |
+| G6 리듬/균형 | 박자 동기 탭 | ✅ | **gameMusic beatNow 이미 있음** · BurstFx | (거의 없음) | **호스트 O(음악 박자 접근 유리)** |
+| G7 물체다루기 | 낙하물 받기/빼내기/조준 | ✅ | landSquash·squash(받기 피드백)·BurstFx | catch-zone — 게임내 | **호스트 O** |
+| G8 복구/수집 | 조각 쌓기/흩어진 것 모으기 | ✅ | BurstFx | place/collect — 게임내 | **호스트 O** |
+
+위 "호스트 O"는 **인터랙션/라이프사이클** 호스팅이다(셸은 사각형에 엔진+렌더를 담고 카메라·좌표계·충돌을
+강제 안 함 — G3 접근-대상 모델은 엔진 안에 산다, §4 하향 **확인됨**). **그러나 "인터랙션 호스트"를
+"계약 무변경 전부"로 일반화하면 안 된다** — 아래 §9.3이 계약 갭 3개를 드러낸다(design-reviewer 2026-07-21).
+
+### 9.3 진짜 갭 (프레임이 못 담는 것 — design-reviewer 검증)
+
+1. **[심각] G3·G4 대상(target) 아트 전달 채널이 계약에 없다.** 셸의 아트 채널은 둘뿐 —
+   `characterSrc`(=아이 히어로 `character?.imageUrl`, `StoryStudio.tsx:2588`)와 `obstacleArt`
+   (=**dodge 특화** `{low,high,highOpening}`, 값은 `GameSpriteKey` 닫힌 집합, `gameAssets.ts:67`).
+   G3 대상=동물(§8.4 friendship.1 "다람쥐 가족")·G4 대상=우는 요정은 **히어로도 dodge 장애물도 아니다.**
+   그런데 **§2(머지된 P0)** 가 "아트는 대사 명사와 일치"(시소인데 바위 불충분)를 강제하므로 G3 대상은
+   **슬롯별 아트**여야 한다(제네릭 동물로 두면 "젤리곰인데 다람쥐" = §2 자기위반). 슬롯별 아트 채널은
+   현재 `obstacleArt` 하나뿐 → G3는 (a) `obstacleArt` 의미 오버로드("dodge만 소비" 주석 위반) 또는
+   (b) `GameSlot`+`GameStageProps`+`GameComponentProps`에 새 필드 = **라이브 dodge(friendship.0)를
+   건드리는 공유 계약 변경.** ⚠️ `obstacleArt` 자체가 S2(며칠 전, §2/§8)에서 dodge 아트-명사 일치용으로
+   **방금 넓힌 계약**이다 — G3 대상 아트는 같은 요구(아트=대사 명사)를 다른 역할(대상)로 재현하는데
+   dodge 특화 모양이 못 담는다. **채널 타입 모양을 G3 착수 전에 못박아야** "3번째서 dodge 계약 갈아엎기"를 피한다.
+2. **[심각] CLEAR 페이즈가 축하 톤을 셸에 하드코딩 — 게임이 opt-out 못 한다.** `handleClear`→phase
+   `"clear"`→무조건 `burst()`(confetti 110)+`sfxClear()`+"해냈다!" 오버레이+`CLEAR_HOLD_MS` 2000
+   (`GameStage.tsx:88-94,145-160`). G4 마음열기(우는 대상 달래기=tender)에 confetti+"해냈다!"는 톤 파괴.
+   `playLabel` 하드코딩을 "프레임 과적합"으로 잡았듯(§`GameStage.tsx:44`) CLEAR 톤은 그 **안 잡힌 버전**.
+   sparkle은 이미 1600ms 지연 후 onClear를 불러 자기 피날레+셸 confetti **이중 축하**가 됨(`SparkleGame.tsx:113`) = 기존 톤 부채.
+3. **[정정] G6 리듬의 "gameMusic 박자 접근 이미 존재"는 과장이었다.** 런타임 박자 시계(`nextNoteTime`/`step`)는
+   모듈 private이고 `__music`은 "**테스트용**"(`gameMusic.ts:207`), 노출하는 `beatNow`도 박 *길이*지 *다음
+   온셋 위상*이 아니다. 런타임 노브는 `setMusicTempo`/`setMusicIntensity`뿐 → G6는 `gameMusic.ts`에 새
+   beat-phase export 필요 = **sparkle/dodge 공용 모듈 변경**(가산·저위험이나 "무변경"은 아님).
+
+**여전히 낮은 갭**: 오디오 sfx 액션 어휘(soothe/chime **가산**, 게임별 저위험) · 렌더 프리미티브
+(놓기·게이지·드러내기·받기존)는 **YAGNI defer 유효**(렌더는 rule-of-three로 발견에 맡김). ⚠️ 단
+**아트 배관 타입**(#1)은 YAGNI 예외 — 이미 N=2(dodge 라이브)라 G3에서 N=3이면 위 [심각]이 터진다.
+**[정보]** `GameDemo.tsx:48` `isGameId` 손문자열 가드는 새 GameId를 조용히 sparkle로 폴백(데모 전용, 판정도구 함정).
+
+### 9.4 7종 vs 8종 판정
+프레임은 G3·G4를 **둘 다 호스트**(인터랙션 기준). G3 유인이 배치 제일 얇지만(§7.4) 빌드 가능 → 7vs8은
+**배치/제품 판정이지 프레임 판정이 아니다.** **결정: G3를 가장 먼저**(프레임+비액션 축+대상아트 채널의
+반증 1순위). G3 아이 판정 약하거나 배치 얇으면 **G4로 통합 7종.** 7vs8은 G3 플레이테스트로 **defer**.
+
+### 9.5 결론 — G3 착수 전 못박을 계약 갈림 3개
+프레임은 인터랙션/라이프사이클은 8종을 호스트하나, **"발견에 맡기면 라이브(dodge/sparkle) 계약을
+뒤늦게 건드리는 최악 시점"** 이 되는 결정 3개를 G3 전에 못박는다(§9.6 열린 결정):
+1. **대상-아트 채널 모양** — obstacleArt 오버로드 vs 새 필드 vs 새 채널(§9.3-1).
+2. **CLEAR 톤 게임별 override** — 셸에 억제 prop vs sparkle식 우회(§9.3-2).
+3. **하네스 비액션 축 + §3 "4축 통과" 게이트 재정의** — 없으면 G3 완료 판정 기준 공백(§9.3, §9.6-3).
+- 순서: **위 3 결정 → G3 유인(반증) → 게이트 → G5 → G4·G6·G7·G8**(§3 P1·P2 유지).
+- 프레임 밖 위험: G3~G8이 실제로 **재미있는지**는 아이 판정 전까지 가설(§6). 킬스위치(§5) 유효.
+
+### 9.6 열린 결정 (사용자 판단 — G3 착수 전)
+1. **G3/G4 대상 아트: 슬롯별(다람쥐/요정, §2 준수) vs 게임당 제네릭(§2 위반·"시소인데 바위" 재발)?**
+   이 결정이 obstacleArt 오버로드 / 새 필드 / 새 채널을 정한다. (추천: 슬롯별 — §2가 이미 머지된 계약. 채널은
+   `obstacleArt`를 `slotArt`로 일반화하거나 별도 `targetArt` 필드. dodge 소비부 회귀 검증 필수.)
+2. **CLEAR 축하 톤을 G4 전에 게임별 override로 열까, sparkle식 우회(게임이 자기 피날레 먼저 → onClear 지연)로 갈까?**
+   (추천: 셸에 `suppressClearBurst?`/`clearTone?` prop — 우회는 이미 이중축하 부채를 낳음.)
+3. **비액션 하네스 축 정의가 G3 착수보다 먼저인가?** 축 없으면 G3 "완료" 판정 기준이 공백.
+   (추천: G3 인터랙션 스케치와 **동시** 정의 — 축이 곧 성공기준이므로 코드보다 먼저 한 줄로 못박기.)
