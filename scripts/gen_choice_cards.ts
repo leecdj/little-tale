@@ -1,0 +1,87 @@
+/**
+ * gen_choice_cards.ts — 힌트(선택지) 카드 아트 재생성 파이프라인.
+ *
+ * 왜: 팔레트 라벨을 바꾸면 미리 구운 카드 이미지(public/assets/choice-cards/{id}.webp)와
+ *    어긋난다. 이 스크립트는 **바뀐 카드만 id로 재생성**한다.
+ * 화풍 일관성: 새로 그리지 않고 **현재 같은 id의 webp를 참조로 첨부**(Gemini 멀티모달)해
+ *    화풍·주인공·배경을 유지하고 "무엇을 하는 장면인가"만 바꾼다 (poc B+ 참조 패턴).
+ * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 육안 승인 후 교체(로드맵 원칙4).
+ *
+ * 사용: node scripts/gen_choice_cards.ts [id ...]   (인자 없으면 TARGETS 전부)
+ *       GEMINI_API_KEY 필요(.env — 메인 repo 또는 워크트리 상위).
+ */
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, "..");
+const CARDS = resolve(ROOT, "public/assets/choice-cards");
+
+// .env — 워크트리엔 없을 수 있어 메인 repo(../../.env)까지 탐색
+const ENV_PATH = [resolve(ROOT, ".env"), resolve(ROOT, "../../.env")].find(existsSync);
+if (!ENV_PATH) throw new Error(".env를 찾지 못함 (repo 루트 또는 ../../)");
+const env = Object.fromEntries(
+  readFileSync(ENV_PATH, "utf8").split("\n")
+    .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
+    .map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "")]),
+);
+const API_KEY = env.GEMINI_API_KEY;
+if (!API_KEY) throw new Error(`GEMINI_API_KEY 없음 (${ENV_PATH})`);
+const MODEL = "gemini-2.5-flash-image";
+
+// 기존 823장 화풍 역설계 — 부드러운 카툰·파스텔·흰 스티커 테두리·1:1
+const STYLE =
+  `Soft rounded children's-book cartoon illustration with thick clean rounded outlines and flat gentle cel shading. ` +
+  `Warm pastel palette. The subject sits on a soft pastel gradient background (light sky blue toward the top, soft ` +
+  `green grass toward the bottom) with one small fluffy white cloud in the upper right, and has a clean thin white ` +
+  `sticker outline around the whole subject like a die-cut sticker. Square 1:1 framing, subject in the lower center. ` +
+  `Cheerful, cozy, for ages 4-8. Absolutely no text, no letters, no words, no captions anywhere in the image.`;
+
+// 재생성 대상: id → 새 장면 영어 설명 (참조 = 현재 같은 id의 webp)
+const TARGETS: Record<string, string> = {
+  "family.ep1.rest1.a":
+    "the same red-haired child in a yellow hooded top gently draping a soft cozy blanket over a small orange tiger plush doll that sits on a cushioned chair; caring and warm",
+  "family.ep1.rest1.b":
+    "the same red-haired child in a yellow hooded top kneeling and gently examining a small orange tiger plush doll, gently turning it to check that it is not hurt; caring, attentive expression",
+  "adventure.cs6.s2":
+    "the same red-haired child in a yellow raincoat and red rubber boots gliding and flying joyfully through the air together with a small blue bird, above mossy stepping stones beside a waterfall",
+};
+
+async function gen(id: string, subject: string): Promise<string> {
+  const refPath = resolve(CARDS, `${id}.webp`);
+  if (!existsSync(refPath)) throw new Error(`참조 없음: ${id}.webp`);
+  const refB64 = readFileSync(refPath).toString("base64");
+  const prompt =
+    `${STYLE}\n\nUse the attached reference image as the exact guide for art style, character design, and setting. ` +
+    `Keep the same child character and the same background/setting. Change only what is happening to: ${subject}.`;
+  const t0 = Date.now();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/webp", data: refB64 } }, { text: prompt }] }],
+      generationConfig: { responseModalities: ["IMAGE"] },
+    }),
+  });
+  if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 180)}`);
+  const json = await res.json();
+  const parts = json?.candidates?.[0]?.content?.parts ?? [];
+  const inline = parts.find((p: { inlineData?: { data?: string }; inline_data?: { data?: string } }) => p?.inlineData?.data || p?.inline_data?.data);
+  const b64 = inline?.inlineData?.data || inline?.inline_data?.data;
+  if (!b64) throw new Error(`${id}: 이미지 파트 없음 — ${JSON.stringify(json).slice(0, 200)}`);
+  const png = resolve(CARDS, `${id}.new.png`);
+  writeFileSync(png, Buffer.from(b64, "base64"));
+  const outWebp = resolve(CARDS, `${id}.new.webp`);
+  execSync(`cwebp -quiet -q 82 "${png}" -o "${outWebp}"`);
+  execSync(`rm -f "${png}"`);
+  return `${Math.round(Buffer.from(b64, "base64").length / 1024)}KB ${Date.now() - t0}ms`;
+}
+
+const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(TARGETS);
+for (const id of ids) {
+  if (!TARGETS[id]) { console.log(`❌ ${id}: TARGETS에 설명 없음`); continue; }
+  try { console.log(`✅ ${id}.new.webp  (${await gen(id, TARGETS[id])})`); }
+  catch (e) { console.log(`❌ ${id}: ${(e as Error).message}`); }
+}
