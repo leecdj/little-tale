@@ -36,3 +36,5 @@ adventure 팔레트를 직접 읽고, **Q9의 옵션A/B 정의**를 확인해서
 어느 쪽이 빠를까?
 ## 20:23 | fix/adventure-q10-farewell-copy
 PR#346: Fixed adventure s2A Q10 farewell copy (removed false 'found kite' announce); established TTS+image immersion audit methodology; created 6-theme narrative auditor (adventure complete, 5 themes queued for audit→apply).
+## 22:14 | 
+Q1~Q10 전수 검수 완료(챗 64종 + 구조 3건 교정); PR #309 머지 배포 후 라이브 5/5 검증·브라우저 직접 테스트(Q1~Q2 예외 0).
