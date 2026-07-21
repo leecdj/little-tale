@@ -78,6 +78,14 @@ export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpeni
 export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
 
 /**
+ * 카드 변형(variant)의 연출 파라미터 — 로스터 spec §11.2. **렌더 층 전용**: 엔진은 이 값을 모른다
+ * (엔진 분기 오염 금지). 타입을 여기(leaf)에 두는 이유 = gameSlots ↔ 게임 컴포넌트 순환 import 차단(§11.2).
+ * - `sparkleStyle`: 방울을 없애는 연출 — `burst`(뿅 터뜨리기, 기본) | `blow`(후~ 바람에 날려 보내기).
+ *   magic.2 카드 B "후~ 크게 불며 가자"가 소비. 엔진 popAt은 동일하고 톡의 결과 그림만 다르다.
+ */
+export type GameVariantParams = { sparkleStyle?: "burst" | "blow" };
+
+/**
  * 게임 장애물 스프라이트의 컷아웃 삭제 상한 — 카드 초상 기본값(0.86)보다 높다.
  * 얇은 장애물(시소 판 등)은 배경 green이 정당하게 90%+라 기본 가드에 오판 실패한다
  * (2026-07-21 시소 94% 실측). 캐릭터 초상은 `cutoutSprite` 기본값을 그대로 쓴다.

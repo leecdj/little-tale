@@ -15,7 +15,7 @@
  */
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -68,9 +68,55 @@ export type GameSlot = {
    * lure만 소비 — 다른 게임은 무시한다. obstacleArt와 별도 필드(dodge 무접촉·additive).
    */
   lureArt?: LureArt;
+  /**
+   * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
+   * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 카피·스킨·연출 파라미터만 바꾼다.
+   * **엔진 분기 오염 금지** — 조작은 1개 유지, 판타지·연출·카피만 카드를 따른다.
+   * 빈 객체 `{}` = 기본 카피 그대로(기본 카피가 이미 그 카드 편일 때).
+   * ⚠️ 없으면 현행 단일 카피(하위호환). 적용은 `resolveGameSlot`이 한다 — 폴백 카드
+   *    (팔레트 id 없음)는 cardIdx가 null이라 자동으로 기본 카피(§11.4 회귀 0).
+   */
+  variants?: [GameSlotVariant, GameSlotVariant];
+  /**
+   * 연출 파라미터(렌더 층 전용) — 보통 `resolveGameSlot`이 variant에서 채워 넣는 **출력 필드**.
+   * GameStage → 게임 컴포넌트로 흘러간다. 엔진은 모른다.
+   */
+  variantParams?: GameVariantParams;
   /** 저작 근거 — 검수용. 런타임 미사용 */
   reason: string;
 };
+
+/** 카드 한 장에 대한 변형 — 모두 선택. 없는 필드는 기본 슬롯 값을 쓴다(§11.2 계약) */
+export type GameSlotVariant = {
+  intro?: string;
+  outro?: string;
+  playLabel?: string;
+  /** 스킨 채널 — 카드의 명사에 맞는 아트로 갈아끼운다(예: 도토리→꽃잎) */
+  obstacleArt?: ObstacleArt;
+  lureArt?: LureArt;
+  /** 연출 파라미터 — 렌더 층 전용(gameAssets.ts 주석 참조) */
+  params?: GameVariantParams;
+};
+
+/**
+ * 슬롯에 카드 변형을 적용해 **평평한 GameSlot**으로 돌려준다 — 소비부(GameStage 렌더)는
+ * variant의 존재를 모른 채 기존 필드만 읽는다(§11.2 "gameSlotFor 시그니처 불변" 결정).
+ * @param cardIdx 아이가 고른 카드의 위치(0=A, 1=B). **팔레트 출처가 아닐 때는 null** —
+ *   Q5 폴백 카드(id 없음)는 텍스트가 슬롯과 무관하므로 variant를 태우지 않는다(§11.4).
+ */
+export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot {
+  const v = cardIdx === null ? undefined : slot.variants?.[cardIdx];
+  if (!v) return slot;
+  return {
+    ...slot,
+    intro: v.intro ?? slot.intro,
+    outro: v.outro ?? slot.outro,
+    playLabel: v.playLabel ?? slot.playLabel,
+    obstacleArt: v.obstacleArt ?? slot.obstacleArt,
+    lureArt: v.lureArt ?? slot.lureArt,
+    variantParams: v.params ?? slot.variantParams,
+  };
+}
 
 /**
  * 슬롯을 둘 수 없는 질문.
@@ -114,6 +160,17 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     // 게임 결과만. "길이 열렸다" 같은 이야기 서술은 에코가 한다(§8.2)
     outro: "펑! 펑! 방울을 다 터뜨리자 무지개가 스르르 떠올랐어!",
     playLabel: "톡톡 터뜨리자!",
+    // 카드 변형(§11.2): A "뿅뿅 터뜨리며 가자" = 기본 카피 그대로 / B "후~ 크게 불며 가자" =
+    // 같은 톡인데 방울이 터지지 않고 바람에 둥실 날아간다(blow FX — 렌더 층만, popAt 동일).
+    variants: [
+      {},
+      {
+        intro: "우아— 무지개 방울이 잔뜩 떠올랐어! 방울을 톡 건드려서 후~ 바람에 날려 보내자!",
+        outro: "후우~! 방울을 몽땅 날려 보내자 무지개가 스르르 떠올랐어!",
+        playLabel: "후~ 불어 날리자!",
+        params: { sparkleStyle: "blow" },
+      },
+    ],
     reason:
       "Q5 위기1이고 magic.explore.2.b 대사가 " +
       '"무지개 방울이 잔뜩 부풀어 앞을 가려 버렸어" + 카드A "뿅뿅 터뜨리며 가자"다. ' +
@@ -140,11 +197,21 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     playLabel: "폴짝 뛰어넘자!",
     // 시소는 점프 어포던스만 또렷하다 → jumpOnly. low만 시소 스킨(seesaw-low).
     obstacleArt: { low: "seesawLow", jumpOnly: true },
+    // 카드 변형(§11.2): A "달려가 슝 뛰어넘자"(재저작 — 옛 "밑으로 기어가자"는 jumpOnly와 모순,
+    // §11.2 재저작 예외) / B "시소를 타고 폴짝 넘자" = 기본 카피 그대로. 둘 다 점프 동사 — 조작 불변.
+    variants: [
+      {
+        intro: "앗, 놀이터에 커다란 시소가 앞을 막았네! 다다다 달려가서 슝— 뛰어넘어 보자!",
+        outro: "슝! 힘껏 달려서 시소를 다 뛰어넘었어! 하나도 안 부딪혔네?",
+        playLabel: "달려서 뛰어넘자!",
+      },
+      {},
+    ],
     reason:
       "Q5 위기1이고 friendship.explore.0.b 대사가 " +
-      '"커다란 시소가 앞을 딱 가로막았어" + 카드 "시소를 타고 폴짝 넘자(점프)"다. ' +
-      "시소는 넘는 장애물이라 피하기의 점프와 일치. 숙이기(밑으로 기어가자)는 시각적으로 안 읽혀 " +
-      "jumpOnly로 뺐다(§10.1) — 대사 명사는 고치지 않고 점프 카드에 붙는다.",
+      '"커다란 시소가 앞을 딱 가로막았어" + 카드 A"달려가 슝 뛰어넘자"/B"시소를 타고 폴짝 넘자"다. ' +
+      "시소는 넘는 장애물이라 피하기의 점프와 일치. 옛 카드 A(밑으로 기어가자)는 시각적으로 안 읽혀 " +
+      "재저작했다(§10.1 jumpOnly + §11.2 재저작 예외) — 두 카드 모두 점프 동사로 정합.",
   },
 
   /**
@@ -161,11 +228,24 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     playLabel: "도토리를 놓아 주자!",
     // 대사 "다람쥐 가족" + 카드 "도토리를 놓아 주자"에 맞춘 대상·먹이 아트(§9.6 결정 ①)
     lureArt: { target: "squirrel", food: "acorn" },
+    // 카드 변형(§11.2): A "꽃잎을 살짝 놓아 주자"(재저작 — 옛 "손 흔들어 인사"는 놓기 메커닉과 모순,
+    // §11.2 재저작 예외. petal 스프라이트는 옛 pop 목표물 재활용) / B "도토리" = 기본 그대로.
+    // 둘 다 "놓기" 동사 — 조작 불변, 먹이 스킨만 갈린다.
+    variants: [
+      {
+        intro: "앗, 다람쥐 가족이 길을 콕 막고 있어! 고운 꽃잎을 살짝 놓아서 친구가 되어 보자!",
+        outro: "톡톡! 꽃잎을 놓자 다람쥐들이 쪼르르 다가와 킁킁— 친구가 됐어!",
+        playLabel: "꽃잎을 놓아 주자!",
+        lureArt: { target: "squirrel", food: "petal" },
+      },
+      {},
+    ],
     reason:
       "Q5 걸림돌이고 friendship.ep1.obstacle 대사가 " +
       '"다람쥐 가족이 오도카니 앉아 길을 콕 막고 있어… 친해져야 지나갈 수 있겠어!" + ' +
-      '카드 "도토리를 놓아 주자"다. 유인(도토리를 놓아 수줍은 다람쥐를 친구로)이 이 순간의 게임 버전 — ' +
-      "첫 비-액션 게임(로스터 §9). 대사를 고치지 않고 붙는다.",
+      '카드 A"꽃잎을 살짝 놓아 주자"/B"도토리를 놓아 주자"다. 유인(놓아서 다람쥐를 친구로)이 ' +
+      "이 순간의 게임 버전 — 첫 비-액션 게임(로스터 §9). 옛 카드 A(손 흔들어 인사)는 놓기 메커닉과 " +
+      "모순이라 재저작했다(§11.2 재저작 예외) — 두 카드 모두 놓기 동사로 정합.",
   },
 
   };

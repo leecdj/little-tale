@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gameSlotFor, isSlotAllowedAt, GAME_SLOTS } from "./gameSlots.ts";
+import { gameSlotFor, isSlotAllowedAt, resolveGameSlot, GAME_SLOTS } from "./gameSlots.ts";
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 
 test("슬롯이 없는 조합은 null — 호출부가 현행 경로를 탄다", () => {
@@ -101,6 +101,67 @@ test("friendship.0=dodge, magic.2=sparkle — 두 게임이 슬롯 테이블에 
   assert.equal(gameSlotFor("magic", 2, 5)?.game, "sparkle");
 });
 
+
+// ── §11.2 카드 변형 ──────────────────────────────────────────────
+
+test("resolveGameSlot: cardIdx=null(폴백 카드)이면 기본 카피 그대로 — §11.4 회귀 0", () => {
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    const r = resolveGameSlot(slot, null);
+    assert.equal(r.intro, slot.intro, `${key}: 폴백에서 intro가 변형됐다`);
+    assert.equal(r.outro, slot.outro, `${key}: 폴백에서 outro가 변형됐다`);
+    assert.equal(r.variantParams, slot.variantParams, `${key}: 폴백에서 params가 변형됐다`);
+  }
+});
+
+test("resolveGameSlot: 빈 변형({})은 기본 카피와 동일 — 기본 카피가 그 카드 편일 때", () => {
+  const slot = GAME_SLOTS["magic.2"];
+  const a = resolveGameSlot(slot, 0); // A "뿅뿅 터뜨리며" = 기본
+  assert.equal(a.intro, slot.intro);
+  assert.equal(a.playLabel, slot.playLabel);
+  assert.equal(a.variantParams, undefined, "A는 burst 기본 — params 없음");
+});
+
+test("resolveGameSlot: magic.2 카드B = blow 변형(§11.2 유일한 순수 variant)", () => {
+  const b = resolveGameSlot(GAME_SLOTS["magic.2"], 1);
+  assert.equal(b.variantParams?.sparkleStyle, "blow");
+  assert.ok(b.intro.includes("후") || b.intro.includes("바람"), "B intro가 '후~ 불기' 판타지가 아니다");
+  assert.ok(b.playLabel && b.playLabel !== GAME_SLOTS["magic.2"].playLabel, "B playLabel이 카드를 안 따른다");
+  assert.equal(b.game, "sparkle", "변형은 게임 종을 못 바꾼다 — 엔진 분기 오염 금지");
+});
+
+test("resolveGameSlot: friendship.1 카드A = 꽃잎 스킨(재저작), B = 도토리 기본", () => {
+  const slot = GAME_SLOTS["friendship.1"];
+  const a = resolveGameSlot(slot, 0);
+  assert.equal(a.lureArt?.food, "petal", "A는 꽃잎을 놓는다(카드 재저작 §11.2)");
+  assert.equal(a.lureArt?.target, "squirrel", "대상은 그대로 다람쥐");
+  const b = resolveGameSlot(slot, 1);
+  assert.equal(b.lureArt?.food, "acorn", "B는 기본 도토리");
+});
+
+test("variants 계약: 있으면 정확히 [A, B] 2개 — cardIdx 인덱스 가정(§11.2)", () => {
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    if (!slot.variants) continue;
+    assert.equal(slot.variants.length, 2, `${key} variants가 2개가 아니다`);
+  }
+});
+
+test("라이브 3슬롯 전부 variants 저작 — P0 성공기준(6경로)", () => {
+  for (const key of ["magic.2", "friendship.0", "friendship.1"]) {
+    assert.ok(GAME_SLOTS[key]?.variants, `${key}에 variants가 없다 — P0 6경로 미완`);
+  }
+});
+
+test("변형 outro도 이야기를 서술하지 않는다 — 에코와 이중 내레이션 방지(§8.2·§11.2)", () => {
+  const 서사표현 = ["길이 열", "길이 환", "갈 수 있", "앞이 환", "걸었어", "나아갔", "도착"];
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    for (const [i, v] of (slot.variants ?? []).entries()) {
+      if (!v.outro) continue;
+      for (const bad of 서사표현) {
+        assert.ok(!v.outro.includes(bad), `${key} 변형[${i}] outro가 이야기를 서술한다("${bad}")`);
+      }
+    }
+  }
+});
 
 test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임이 안 뜬다", () => {
   // flag(VITE_STORY_GAME)를 제거했다(2026-07-19). 중복 게이트였고 검증 조합만 2배로 만들었다.
