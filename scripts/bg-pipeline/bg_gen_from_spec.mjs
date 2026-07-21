@@ -1,4 +1,4 @@
-/** 샷 스펙 → 배경 생성 파이프라인. 사용: node bg_gen_from_spec.mjs <theme.seed> <mobile|desktop|both>
+/** 샷 스펙 → 배경 생성 파이프라인. 사용: node bg_gen_from_spec.mjs <theme.seed> <mobile|desktop|both> [goal(0|1)] [act(a2|a3)]
  * [Phase 0 결정 2026-07-21] 데스크탑도 flash(16:9). Nano Banana Pro는 화풍 드리프트(1/2 렌더가 flat→outlined,
  *   push-in 샷 무시)라 폐기 — flash가 참조 화풍(painterly)·샷을 일관되게 따른다(설계 D4). flash 16:9=1344×768이라
  *   배치 후 2× 업스케일 필요: `sips --resampleWidth 2688 p-*-d.png --out up.png && cwebp -q 82 up.png -o {name}-wide.webp`.
@@ -14,10 +14,10 @@ const key = () => { for (const l of readFileSync(ENV, "utf8").split("\n")) { con
 const STYLE_BASE = `Children's picture-book BACKGROUND illustration for a kids app (ages 4-8).
 Use the SAME flat art style, gentle pastel palette and cozy WORLD as the attached reference image.
 CRITICAL: do NOT copy the reference's wide symmetric framing — use the NEW SHOT (camera) described below so this looks like a genuinely different picture.
-NO people, NO human figures, NO faces; small toy/plush props described in SUBJECT are allowed. NO text, NO letters.
+Do NOT show faces or front-facing people. If — and ONLY if — the SUBJECT explicitly asks for children, show them ONLY from BEHIND (backs of heads, no face visible at all); otherwise show NO people. Small toy/plush/creature props described in SUBJECT are allowed. NO text, NO letters.
 Full bleed edge-to-edge, calm and readable behind chat UI.`;
 
-const [specKey, which = "both"] = process.argv.slice(2);
+const [specKey, which = "both", onlyGoal, onlyAct] = process.argv.slice(2);
 const spec = SHOT_SPEC[specKey];
 if (!spec) { console.error("no spec for", specKey); process.exit(1); }
 const [theme, seed] = specKey.split(".");
@@ -39,7 +39,9 @@ async function one(model, aspect, refFile, prompt, out) {
 }
 
 for (const [g, goal] of Object.entries(spec.goals)) {
+  if (onlyGoal !== undefined && g !== onlyGoal) continue;
   for (const act of ["a2", "a3"]) {
+    if (onlyAct && act !== onlyAct) continue;
     const s = goal[act];
     const prompt = `${STYLE_BASE}\n\nWORLD: ${spec.world}\nSHOT: ${s.shot}\nSUBJECT: ${s.subject}`;
     const base = `p-${theme}-s${seed}-g${g}-${act}`;
