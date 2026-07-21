@@ -333,7 +333,9 @@ function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: 
     }
     case 7: {
       if (ep?.obstaclePlay) {
-        const set = p.challengeSets[ep.crisisSingle?.[bi] ?? 0] ?? challengeSetV2For(theme, 0, 1);
+        // gi = 렌더러와 동일 규칙(companionTemplates.ts:174) — 하드코딩 0이면 목표B 경로에서 어긋난다.
+        const gi7 = state.goalId ? goalIndexFromId(state.goalId) ?? 0 : 0;
+        const set = p.challengeSets[ep.crisisSingle?.[bi] ?? 0] ?? challengeSetV2For(theme, gi7, 1);
         const hi = epHelperIdx(theme, seed, state.helperId);
         const [solA, solB] = solutionsForHelper(set, hi);
         const r = pick(
@@ -518,3 +520,18 @@ function chosenOptionId(cells: Cell[], idx: 0 | 1): string | undefined {
 const OBJ_BY_PATH: Map<string, object> = new Map(
   [...PATH_INDEX].map(([obj, path]) => [path, obj] as const),
 );
+
+/**
+ * 각 ref의 **대표칸**(첫 등장 편집칸) — gen(수식 대상)과 apply(추종칸 변조 감지)의 단일 소스.
+ * 예전엔 gen만 내부에서 계산해, apply가 "자동연결 칸을 직접 고쳤다"를 알 방법이 없었다.
+ */
+export function masterPositions(theme: string): Map<string, { rowKey: string; slot: SlotKind; rowIndex: number }> {
+  const m = new Map<string, { rowKey: string; slot: SlotKind; rowIndex: number }>();
+  buildRows(theme).forEach((r, i) => {
+    for (const c of r.cells) {
+      if (!c.ref || c.grade === "ro" || m.has(c.ref)) continue;
+      m.set(c.ref, { rowKey: r.key, slot: c.slot, rowIndex: i });
+    }
+  });
+  return m;
+}
