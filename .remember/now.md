@@ -1,38 +1,4 @@
 
-질문의 본질부터 정리하겠다. **두 가지를 확인해야 한다:**
+## 00:02 | fix/chat-continuity-sweep
 
-1. **adventure Q9 카드 선택 → Q10 질문/버블이 정말 분기하나?** (사용자 설명만으로는 "비밀조각 vs 토끼 연" 목표 분기가 Q10에 영향을 주는지 불명확)
-2. **다른 턴에서도 이런 "카드 선택 → 다음 턴 분기" 경우가 있나?**
-
-그리고 **Q9 카드B 경로가 엑셀에 안 보이는 이유**도 명확히 해야 한다.
-
-현재 워크북 구조상 **항상 카드A만 따라가므로**:
-- Q9에서 카드A 고르는 경로만 시뮬됨
-- Q9 카드B → Q10은 팔레트엔 있어도 워크북 행으로는 표현 안 됨 (Q3/Q5 결과칸 추가해도 마찬가지 — 그 결과가 **다음 턴 다른 경로**로 갈 수 있기 때문)
-
-**이 문제를 해결하려면:**
-
-**옵션 A**: 각 카드 선택을 완전히 시뮬 (행 4배 = 카드A/B × 목표A/B)  
-→ 선택 조합마다 완전한 경로 보임. 하지만 행이 지금 160 → 640으로 폭발.
-
-**옵션 B**: 분기하는 특정 턴만 2행 (카드A 경로, 카드B 경로)  
-→ Q9→Q10 분기만 있다면, Q10만 2행으로 (또는 Q9-Q10을 하나로 묶어 처리).
-
-**옵션 C**: 지금대로 유지, 편집 시 "이 칸은 B경로에만 해당"을 노트로 표시  
-→ 최소 변화, 하지만 불완전.
-
-사용자 결정 전에 먼저:
-- **adventure에서 Q9 카드 선택이 정말 Q10을 분기시키나?**  
-- **다른 5테마에서도 이런 경우가 있나?**  
-
-이 두 개를 정확히 파악하고 보고해야 한다. 그래야 "해결책은" 을 줄 수 있다.
-
-지금 경우 `npm test` 녹색(4846/4846)이고 adventure 워크북도 왕복 고정점인데, 이건 **내 시뮬이 "카드A만"이라고 해도 테스트가 그걸 커버하지 않기** 때문이다(테스트도 카드A 경로만 검증). 즉 카드B 경로의 버그는 지금 가드에서 안 걸린다.
-
-**당신이 찾아야 할 게 정확히 이 부분이다** — "내가 엑셀 편집하면 카드B를 고르는 경로도 제대로 되나?" 가 현재 보장되지 않는다.
-
-adventure 팔레트를 직접 읽고, **Q9의 옵션A/B 정의**를 확인해서 Q10과 연결을 정확히 파악하겠다. 혹은 당신이 지금 가진 adventure 파일에서 Q9-Q10 행을 전부 보여주면 거기서 역산할 수도 있다.
-
-어느 쪽이 빠를까?
-## 20:23 | fix/adventure-q10-farewell-copy
-PR#346: Fixed adventure s2A Q10 farewell copy (removed false 'found kite' announce); established TTS+image immersion audit methodology; created 6-theme narrative auditor (adventure complete, 5 themes queued for audit→apply).
+Companion chat workbook roundtrip matured: gen/apply tools + AST validation proven safe (960 turns ≡, special chars lossless). Fixed 7 code bugs (farewellSignal, orphan coverage, deploy reminder, tamper warning). Audited all 6 themes' rendered narratives for TTS+image immersion: found 13 discontinuities + 2 agency-breaking edits (P18 unchosen-goal drop rule). Applied fixes → PR #350 ready to merge. Open: adventure hints text/image gap, family entity reuse (아빠 duplicate).

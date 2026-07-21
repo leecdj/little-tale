@@ -46,6 +46,16 @@ export const GOAL_PAIR: Readonly<Record<string, readonly [string, string]>> = {
   "nature.1": ["nature.goal.4", "nature.goal.2"], // g0 소원 꽃 깨우기, g1 반딧불이
   "nature.2": ["nature.goal.3", "nature.goal.5"], // g0 단풍잎 왕관, g1 아기 부엉이
   "nature.3": ["nature.goal.6", "nature.goal.7"], // g0 고슴도치, g1 황금빛 나무
+  // adventure — 백엔드 GOAL_PAIR_INDEX.adventure=[[0,1],[1,2],[3,4],[5,6]] 미러 (s0·s1이 goal.1 공유 = 체호프 연쇄).
+  "adventure.0": ["adventure.goal.0", "adventure.goal.1"], // g0 보물 찾기, g1 아기 토끼 구출
+  "adventure.1": ["adventure.goal.1", "adventure.goal.2"], // g0 토끼 집 데려다주기, g1 무지개 폭포
+  "adventure.2": ["adventure.goal.3", "adventure.goal.4"], // g0 지도 조각 모으기, g1 연 되찾기
+  "adventure.3": ["adventure.goal.5", "adventure.goal.6"], // g0 수정 방 찾기, g1 반짝돌 찾기
+  // growth — GOAL_PAIR_INDEX 미등재, goalPairs(시드순 [0,1]·[2,3]·[4,5]·[6,7]) 미러. 자기성취형 = 사물·흔적으로 표현.
+  "growth.0": ["growth.goal.0", "growth.goal.1"], // g0 책 읽기, g1 이야기 만들기
+  "growth.1": ["growth.goal.2", "growth.goal.3"], // g0 노래하기, g1 춤추기
+  "growth.2": ["growth.goal.4", "growth.goal.5"], // g0 찰흙 인형, g1 그림 그리기
+  "growth.3": ["growth.goal.6", "growth.goal.7"], // g0 두발자전거, g1 언덕 끝까지
 };
 
 /**
@@ -58,7 +68,9 @@ export const SEEDS_WITH_GOAL_BG: ReadonlySet<string> = new Set<string>([
   "family.0", "family.1", "family.2", "family.3", // family 테마 전 시드 목표 배경 배포됨
   "magic.0", "magic.1", "magic.2", "magic.3", // magic 테마 전 시드
   "friendship.0", "friendship.1", "friendship.2", "friendship.3", // friendship 테마 전 시드
-  "nature.0", "nature.1", "nature.2", "nature.3", // nature 테마 전 시드 — 4테마×4시드 전량 완성
+  "nature.0", "nature.1", "nature.2", "nature.3", // nature 테마 전 시드
+  "adventure.0", "adventure.1", "adventure.2", "adventure.3", // adventure — base 씬 결손 해소 후 저작(2026-07-21)
+  "growth.0", "growth.1", "growth.2", "growth.3", // growth — 6테마×4시드 전량 완성
 ]);
 
 /** seed 정규화 — sceneIndexForSeed·백엔드 GOAL_PAIR_INDEX와 동일하게 ((s%4)+4)%4로 0-3에 매핑. */

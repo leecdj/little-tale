@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import {
   completedSceneIndex,
   currentSceneIndex,
@@ -83,7 +84,7 @@ test("fragmentMessage: 한국어 서수", () => {
   assert.equal(fragmentMessage(5), "다섯 번째 이야기 조각을 모았어!");
 });
 
-test("sceneIndexForSeed: 4테마는 시드→매칭 씬(육안 감사), 나머지는 null(순환 폴백)", () => {
+test("sceneIndexForSeed: 6테마 전량 시드→매칭 씬(육안 감사 + 결손 저작), 미지 테마는 null(순환 폴백)", () => {
   // 감사 결과 룩업 — seed 0·1·2·3 순서
   assert.equal(sceneIndexForSeed("magic", 0), 5);
   assert.equal(sceneIndexForSeed("magic", 1), 3);
@@ -97,14 +98,40 @@ test("sceneIndexForSeed: 4테마는 시드→매칭 씬(육안 감사), 나머�
   assert.equal(sceneIndexForSeed("friendship", 3), 4);
   assert.equal(sceneIndexForSeed("nature", 0), 1);
   assert.equal(sceneIndexForSeed("nature", 3), 4);
+  // 결손 저작분(2026-07-21) — adventure 초록언덕=씬6, growth 전 시드=씬6~9 (bg_base_scenes.mjs 콘티)
+  assert.equal(sceneIndexForSeed("adventure", 0), 1); // 산책길
+  assert.equal(sceneIndexForSeed("adventure", 1), 5); // 시냇가
+  assert.equal(sceneIndexForSeed("adventure", 2), 6); // 초록 언덕 (신규)
+  assert.equal(sceneIndexForSeed("adventure", 3), 3); // 깜깜 동굴
+  assert.equal(sceneIndexForSeed("growth", 0), 6); // 도서관
+  assert.equal(sceneIndexForSeed("growth", 1), 7); // 작은 무대
+  assert.equal(sceneIndexForSeed("growth", 2), 8); // 미술 교실
+  assert.equal(sceneIndexForSeed("growth", 3), 9); // 자전거 동산
 });
 
-test("sceneIndexForSeed: 미매핑 테마는 null — adventure(결손 seed2)·growth(전량 결손)·미지·빈값", () => {
-  // adventure/growth는 시드 장소가 다 갖춰지지 않아 Stage 0 제외 → 기존 순환 유지
-  assert.equal(sceneIndexForSeed("adventure", 0), null);
-  assert.equal(sceneIndexForSeed("growth", 0), null);
+test("sceneIndexForSeed: 미지·빈 테마는 null(순환 폴백)", () => {
   assert.equal(sceneIndexForSeed("unknown", 0), null);
   assert.equal(sceneIndexForSeed("", 0), null);
+});
+
+test("SEED_SCENE_MAP 씬 6+는 시드 경로(문자열 키)로만 나온다 — 숫자 클램프(1~5)와 충돌하지 않음", () => {
+  // 씬 6+ 파일은 질문-순환(currentSceneIndex ≤5, 숫자 → 클램프) 밖. 시드 경로는 문자열 키라 클램프를 우회한다.
+  assert.equal(sceneKeyForActSeed("growth", 3, 1), "9"); // 문자열 "9" — sceneBgSrcForScene에 그대로
+  assert.equal(sceneBgSrcForScene("growth", "9"), "/assets/scenes/growth-9.webp"); // 문자열 = 무클램프
+  assert.equal(sceneBgSrcForScene("growth", 9), "/assets/scenes/growth-5.webp"); // 숫자 = 클램프(기존 동작 보존)
+});
+
+test("SEED_SCENE_MAP이 가리키는 씬 에셋은 전부 실존한다(모바일+wide) — 매핑·배포 드리프트 가드", () => {
+  // 음성 대조 실패 모드: 매핑만 넣고 webp 배포를 빼먹으면 배경이 테마 1장 폴백으로 조용히 퇴행한다.
+  for (const theme of ["adventure", "magic", "family", "friendship", "nature", "growth"]) {
+    for (const seed of [0, 1, 2, 3]) {
+      const n = sceneIndexForSeed(theme, seed);
+      assert.notEqual(n, null, `${theme}.${seed} 미매핑`);
+      for (const f of [`public/assets/scenes/${theme}-${n}.webp`, `public/assets/scenes/${theme}-${n}-wide.webp`]) {
+        assert.ok(existsSync(f), `${f} 없음 — 매핑은 있는데 에셋 미배포`);
+      }
+    }
+  }
 });
 
 test("sceneIndexForSeed: 시드 정규화 — 범위 밖도 ((s%4)+4)%4로 4개 안에 매핑", () => {
@@ -140,9 +167,10 @@ test("sceneKeyForActSeed: 미저작(=전체) 씬은 base 그대로(무변경) �
   assert.equal(sceneKeyForActSeed("magic", 0, 8), "5");
 });
 
-test("sceneKeyForActSeed: 미매핑 테마는 null(호출부가 currentSceneIndex 폴백)", () => {
-  assert.equal(sceneKeyForActSeed("adventure", 0, 1), null);
-  assert.equal(sceneKeyForActSeed("growth", 0, 8), null);
+test("sceneKeyForActSeed: 미매핑(미지) 테마는 null(호출부가 currentSceneIndex 폴백), 결손 저작된 테마는 base 키", () => {
+  assert.equal(sceneKeyForActSeed("adventure", 0, 1), "1"); // 결손 보강 후 매핑됨
+  assert.equal(sceneKeyForActSeed("growth", 0, 8), "6"); // 도서관 — 전 막 base 고정
+  assert.equal(sceneKeyForActSeed("unknown", 0, 1), null);
   assert.equal(sceneKeyForActSeed("", 0, 1), null);
 });
 

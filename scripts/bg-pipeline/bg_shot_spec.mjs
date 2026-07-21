@@ -456,6 +456,243 @@ export const SHOT_SPEC = {
     },
   },
 
+  // adventure — 목표쌍 = 백엔드 GOAL_PAIR_INDEX.adventure [[0,1],[1,2],[3,4],[5,6]]. 전 씬 실외라 act2 강앵커.
+  //   아기 토끼 helpee(goal.1/4/6)는 팔레트 trait 그대로(크림색·쫑긋 세운 긴 귀·하늘색 스카프 — 사용자 확정 2026-07-22, 정체성=세운 귀).
+  //   ⚠️ 지도 조각은 글자 리스크 → 백지 양피지 + 별 표식만. ⚠️ 동굴(s3)은 어둠 금지 — 수정 발광으로 전체를 밝게.
+  "adventure.0": {
+    ref: "adventure-1",                      // 숲 산책길 (도입 씬 = 스타일/세계 참조)
+    world: "a sunny forest walking path — a winding sandy trail through leafy green woods, a wooden signpost, soft blue mountains and a smiling sun on the horizon, a few autumn-orange trees, wildflowers, warm golden light",
+    goals: {
+      "0": {
+        name: "보물 찾기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot low on the sandy trail, the forest reduced to a soft green blur (very shallow depth of field)",
+          subject: "a trail of little sparkling pebbles glittering along the path LARGE in frame, leading toward a small wooden treasure chest half-hidden behind a bush at the path's bend, its lid still closed with a soft golden glow seeping out — an exciting 'the treasure is near!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the treasure chest on the trail, shallow depth of field",
+          subject: "the small wooden treasure chest front-and-center now wide open, glowing warmly and brimming with colourful gems and a couple of gold coins that are completely PLAIN smooth discs — NO symbols, NO letters, NO numbers, NO markings stamped on any coin, a big burst of golden sparkles — a joyful 'we found it!' payoff (NO people; NO text, NO letters on anything)",
+        },
+      },
+      "1": {
+        name: "아기 토끼 구출",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot at the grassy edge of the trail, the forest reduced to a soft blur (very shallow depth of field)",
+          subject: "a small cream baby rabbit (white belly and paws, its two long ears standing UP tall and straight above its head (light-pink inside) — upright pointy bunny ears, both ears pointing UP, a sky-blue scarf around its neck, big round eyes) LARGE and front-and-center sitting in the tall grass looking a little lost and teary, drawn in the SAME simple flat picture-book style as the reference (flat shapes, soft flat colours — NO airbrushed realism, NO glossy 3D shading), a few gentle sparkles gathering to comfort it — a caring 'we'll help you!' rescue-in-progress (NO people, just the little rabbit)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the sunny trail, shallow depth of field",
+          subject: "IMPORTANT: the rabbit has two long ears standing UP tall and straight above its head — upright pointy bunny ears pointing UP, never drooping. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center now perked up and beaming, doing a happy little hop with a burst of warm sparkles around it — a relieved 'all safe!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "adventure.1": {
+    ref: "adventure-5",                      // 시냇가 (도입 씬 = 스타일/세계 참조)
+    world: "a gentle woodland stream valley — a winding pale-blue stream between soft green flowery banks, scattered leafy trees, rolling hills, a smiling sun, warm golden afternoon light",
+    goals: {
+      "0": {
+        name: "토끼 집 데려다주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the stream bank, the valley reduced to a soft blur (very shallow depth of field)",
+          subject: "a small cream baby rabbit (white belly and paws, its two long ears standing UP tall and straight above its head (light-pink inside) — upright pointy bunny ears, both ears pointing UP, a sky-blue scarf, big round eyes) LARGE in frame standing on the bank looking hopefully up the path, where a tiny cozy burrow-house with a round wooden door glows warmly a little way ahead — a gentle 'let's take you home!' journey-in-progress (NO people, just the rabbit and its little house)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the burrow-house by the stream, shallow depth of field",
+          subject: "IMPORTANT: the rabbit has two long ears standing UP tall and straight above its head — upright pointy bunny ears pointing UP, never drooping. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center standing happily at the round door of its cozy burrow-house, warm light spilling from the doorway, a burst of cozy sparkles — a warm 'home at last!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "무지개 폭포",
+        a2: {
+          shot: "a PUSH-IN three-quarter shot up the stream toward a waterfall, the banks reduced to a soft blur (shallow depth of field)",
+          subject: "a small sparkling waterfall ahead with a soft RAINBOW arcing through its mist, the pale-blue stream leading toward it and a few glittering droplets in the air — a wondrous 'there it is, let's go!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot at the foot of the rainbow waterfall, shallow depth of field",
+          subject: "the rainbow waterfall front-and-center in full shimmer, and on a mossy stone at its foot a few round glassy rainbow marbles glowing softly in a little cluster of sparkles — a magical 'rainbow marbles!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "adventure.2": {
+    ref: "adventure-6",                      // 초록 언덕 (오늘 저작한 도입 씬 = 스타일/세계 참조)
+    world: "breezy bright-green rolling grassy hills — a soft winding dirt path climbing the biggest hill, gentle wind swirl-lines and drifting leaves, wildflower patches and round bushes, a smiling sun peeking from fluffy clouds, fresh cheerful light",
+    goals: {
+      "0": {
+        name: "지도 조각 모으기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot low on the grassy hillside, the hills reduced to a soft blur (very shallow depth of field)",
+          subject: "three torn pieces of plain cream parchment paper — completely BLANK, with soft torn edges and NO writing, NO letters, NO symbols on them — fluttering on the breeze, one caught on a little bush, gentle wind swirls carrying them — a busy 'catch the map pieces!' chase-in-progress (NO people; strictly NO text anywhere)",
+        },
+        a3: {
+          shot: "a TIGHT close shot looking slightly DOWN at a flat mossy stone on the hilltop, shallow depth of field",
+          subject: "the parchment pieces now joined into one little map resting on the stone, showing ONLY a simple dotted trail line and a small red STAR sticker at its end (no letters, no numbers, no X, nothing written), held at one corner by a pretty pebble, a soft burst of sparkles — a proud 'the map is whole!' payoff (NO people; strictly NO text)",
+        },
+      },
+      "1": {
+        name: "연 되찾기",
+        a2: {
+          shot: "a LOW upward close angle looking UP into a tall tree at the hill's edge, the sky softly blurred behind",
+          subject: "a bright red diamond kite with a long wavy tail tangled in the high branches, its ribbons fluttering in the wind; below at the trunk a small cream baby rabbit (its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) gazing up at it hopefully — a 'we'll get your kite back!' rescue-in-progress (NO people, just the rabbit and the kite)",
+        },
+        a3: {
+          shot: "a PUSH-IN three-quarter shot on the breezy hilltop, shallow depth of field",
+          subject: "the red diamond kite flying HIGH and free again with its long rainbow-ribbon tail dancing in the wind, and below on the grass the cream baby rabbit (both long ears standing UP tall and straight above its head, sky-blue scarf) doing a joyful little hop, a burst of happy sparkles — a triumphant 'the kite is back!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "adventure.3": {
+    ref: "adventure-3",                      // 깜깜 동굴 입구 (도입 씬 = 스타일/세계 참조) — ⚠️ 어둠 금지, 수정 발광으로 밝게
+    world: "a cozy cave mouth among amber evening hills — a round pebble-stone path leading to the cave opening between big smooth rocks, snowy peaks behind, golden bushes, soft purple-amber dusk light",
+    goals: {
+      "0": {
+        name: "수정 방 찾기",
+        a2: {
+          shot: "a PUSH-IN close shot just inside the cave opening, the entrance rocks softly blurred at the frame edges",
+          subject: "the cave passage glowing WARM and BRIGHT with clusters of pastel crystals — pink, teal and lavender — sprouting from the walls and lighting everything in a soft cheerful glow, a trail of little sparkles leading deeper toward an even brighter glow ahead — an exciting 'the crystal room is close!' moment. IMPORTANT: bright and softly lit EVERYWHERE — NO dark areas, NO deep shadows, NO black; the crystal glow fills the whole picture like daylight (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot inside the round crystal chamber, shallow depth of field",
+          subject: "a wondrous round crystal chamber front-and-center — big glowing pastel crystals of pink, teal and gold rising from the floor and walls, the whole room shining warm and BRIGHT like a lantern, a big burst of sparkles — a breathtaking 'we found the crystal room!' payoff. IMPORTANT: bright everywhere, NO dark corners, NO deep shadows (NO people)",
+        },
+      },
+      "1": {
+        name: "반짝돌 찾기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot low on the pebble path at the cave mouth, the rocks reduced to a soft blur (very shallow depth of field)",
+          subject: "a faint glittering trail winding between the round pebbles where a runaway sparkle-stone rolled away, and following it a small cream baby rabbit (white belly, its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) sniffing along the trail — a curious 'where did it roll?' search-in-progress, everything softly bright in the warm dusk light (NO people, just the rabbit)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on a flat rock by the cave mouth, shallow depth of field",
+          subject: "the cream baby rabbit (both long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) front-and-center happily nuzzling its found sparkle-stone — a small round pebble glowing softly like a little star — with a burst of warm sparkles around them — a sweet 'found it!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  // growth — 자기성취형(helpee 없음, 사람 금지 유지): 목표를 사물·흔적으로 표현. 목표쌍 = goalPairs 시드순.
+  //   실내 3씬(도서관·무대·미술실)은 base가 이미 근경이라 PUSH-IN 위주. ⚠️ 책·공책·캔버스 전부 글자 금지(그림만).
+  "growth.0": {
+    ref: "growth-6",                         // 도서관 (오늘 저작한 도입 씬)
+    world: "a cozy children's library indoors — warm wooden bookshelves full of colourful plain books (no writing anywhere), an arched window with soft golden light, a mint-green round rug with plump cushions, a low round table, a floor lamp and a little potted plant, gentle mint-and-cream pastel palette",
+    goals: {
+      "0": {
+        name: "책 읽기",
+        a2: {
+          shot: "a PUSH-IN close shot on the reading nook — the low table and cushion corner (the wide room mostly out of frame), shallow depth of field",
+          subject: "a big storybook lying OPEN mid-read on the cushion, its pages showing only colourful picture illustrations (strictly no letters), a pretty ribbon bookmark draped over one page, a small proud pile of two already-finished closed books beside it, the warm lamp glow — a cozy 'reading, page by page!' challenge-in-progress (NO people; NO text on any page or cover)",
+        },
+        a3: {
+          shot: "a TIGHT close shot looking slightly DOWN at the low table, shallow depth of field",
+          subject: "the storybook now CLOSED on top of a neat little stack of finished books front-and-center, the ribbon bookmark resting on it, a burst of golden star-sparkles rising above the stack — a proud 'read it all!' payoff (NO people; NO text on any cover)",
+        },
+      },
+      "1": {
+        name: "이야기 만들기",
+        a2: {
+          shot: "a PUSH-IN close shot on the low round table by the window, shallow depth of field",
+          subject: "a plain notebook lying open with completely BLANK cream pages, colourful crayons scattered ready around it, and a soft swirl of imagination-sparkles — tiny stars, a little cloud, a tiny crescent moon — floating up from the pages — a dreamy 'my story is beginning!' moment (NO people; strictly NO letters, NO words anywhere)",
+        },
+        a3: {
+          shot: "a TIGHT close shot looking slightly DOWN at the notebook on the table, shallow depth of field",
+          subject: "the notebook front-and-center now filled with a joyful child-style crayon DRAWING — a smiling sun over a green hill and a little house, pure picture with NO writing — crayons resting beside it and a burst of proud sparkles — a happy 'my own story!' payoff (NO people; strictly NO letters or numbers)",
+        },
+      },
+    },
+  },
+
+  "growth.1": {
+    ref: "growth-7",                         // 작은 무대 (오늘 저작한 도입 씬)
+    world: "a small cozy indoor stage — soft rose-pink curtains tied open, a warm round spotlight on the wooden stage floor, a string of pastel star garlands above, a tiny microphone stand, flat floor cushions for the audience below, warm honey light",
+    goals: {
+      "0": {
+        name: "노래하기",
+        a2: {
+          shot: "a PUSH-IN close shot on the microphone in the warm spotlight, the curtains softly blurred at the edges",
+          subject: "the little microphone glowing in the round spotlight, a gentle stream of pastel music notes floating up from it into the warm light, the star garland twinkling above — a heart-fluttering 'the song is starting!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a slightly WIDER shot of the little stage, shallow depth of field",
+          subject: "the stage in full celebration — a big swirl of pastel music notes rising into the air, colourful confetti drifting down through the spotlight, the star garlands shining bright — a joyful 'what a wonderful song!' payoff (NO people; NO text)",
+        },
+      },
+      "1": {
+        name: "춤추기",
+        a2: {
+          shot: "a PUSH-IN close shot looking slightly DOWN at the spotlit stage floor, shallow depth of field",
+          subject: "the warm spotlight on the wooden stage floor with a playful trail of small glowing star-shaped footprints curving across it, two colourful ribbon streamers swirling gently in the air above (the microphone stand moved aside at the edge) — a twirling 'the dance has begun!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a slightly WIDER shot of the little stage, shallow depth of field",
+          subject: "the stage in full celebration — big joyful ribbon swirls looping through the air, confetti and star-sparkles raining down through the spotlight, the star garland glowing — a delighted 'what a dance!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
+
+  "growth.2": {
+    ref: "growth-8",                         // 미술 교실 (오늘 저작한 도입 씬)
+    world: "a bright cheerful art classroom indoors — arched windows with soft daylight, a wooden easel, a low craft table with paint pots and brushes and pale clay, colourful plain aprons on wall hooks, a round rug, warm pastel palette",
+    goals: {
+      "0": {
+        name: "찰흙 인형 만들기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP shot on the craft table top, the classroom reduced to a soft blur (very shallow depth of field)",
+          subject: "an UNFINISHED clay teddy bear on the wooden board LARGE in frame — ONLY a smooth round ball body and a smaller ball head stacked on it, NOTHING else attached: NO arms, NO legs, NO ears yet; two separate small clay balls lie NEXT to it on the board waiting to become its arms, a wooden modelling stick nearby, soft clay crumbs — a hands-busy 'still making it!' moment (NO people; CRITICAL: the bear is INCOMPLETE — body and head only, no limbs on the figure)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the craft table, shallow depth of field",
+          subject: "the finished little clay teddy bear standing proudly front-and-center on the wooden board — round body, head, both arms and legs attached, a tiny clay heart held in its paws — with a burst of proud sparkles around it — a beaming 'I made it myself!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "그림 그리기",
+        a2: {
+          shot: "a PUSH-IN close shot on the wooden easel by the window, shallow depth of field",
+          subject: "the easel's canvas now holding a light pencil sketch — a simple outline of a smiling sun above a hill, still uncoloured — with a loaded paintbrush resting on the easel tray and open paint pots below, a couple of paint drips on the tray — a focused 'the painting has started!' moment (NO people; NO letters, picture only)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the finished canvas on the easel, shallow depth of field",
+          subject: "the canvas front-and-center now a bright finished child-style painting — a big smiling sun over a green hill with little flowers, bold happy colours (pure picture, strictly NO letters) — the brush resting proudly on the tray, a burst of colourful sparkles — a glowing 'my masterpiece!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "growth.3": {
+    ref: "growth-9",                         // 자전거 동산 (오늘 저작한 도입 씬)
+    world: "a gentle grassy practice hill in a park — a smooth curving light dirt path rolling up the green slope toward a tiny pennant flag at the hilltop, tulips and little flowers, round bushes, a smiling sun and fluffy clouds, fresh encouraging morning light",
+    goals: {
+      "0": {
+        name: "두발자전거 타기",
+        a2: {
+          shot: "a LOW close shot beside the dirt path partway up the hill, the meadow reduced to a soft blur (shallow depth of field)",
+          subject: "the small cheerful red bicycle rolling gently along the path on its own TWO wheels (no rider — NO people), a colourful streamer fluttering from its handlebar and a few soft speed-swirls behind it, while the two little detached training wheels lie in the grass back at the path's start — a wobbly-but-brave 'riding on two wheels!' moment (NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot AT the sunny hilltop itself — the camera stands ON the hilltop, the lower meadow far below is out of frame",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE: the reference shows a bicycle waiting at the BOTTOM of the path — here it has ALREADY RIDDEN UP, so the bottom of the path is completely EMPTY (no bicycle, nothing there). Draw exactly ONE little red bicycle in the whole picture, parked proudly at the very TOP of the hill right BESIDE the pennant flag pole (bicycle and flag touching-close, both large in frame together), handlebar streamer dancing, a big burst of golden sparkles — a triumphant 'I can ride!' payoff (NO people; NO text on the flag; count the bicycles: exactly one)",
+        },
+      },
+      "1": {
+        name: "언덕 끝까지 오르기",
+        a2: {
+          shot: "a PUSH-IN three-quarter shot up the climbing path, the lower meadow reduced to a soft blur (shallow depth of field)",
+          subject: "the curving dirt path rising ahead toward the hilltop where the tiny pennant flag waves, a gentle trail of encouraging sparkles floating along the path like stepping lights, a water bottle resting on a flat stone at the path's edge — a determined 'almost to the top!' climb-in-progress (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot at the very hilltop by the pennant flag, shallow depth of field",
+          subject: "the little pennant flag LARGE in frame waving proudly at the hilltop with the wide soft view of hills and tulip patches rolling away below, a big burst of golden sparkles around the flagpole — a breathless happy 'made it to the top!' payoff (NO people; NO text on the flag)",
+        },
+      },
+    },
+  },
+
   "nature.3": {
     ref: "nature-4",                         // 가을 언덕
     world: "an autumn hills countryside — rolling golden hills with a gentle winding path, warm autumn trees in orange, red and gold, a soft rising sun, fluffy clouds, fallen leaves scattered on the path, little flowers, a warm golden-autumn palette",

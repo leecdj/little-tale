@@ -755,18 +755,18 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       //   adventure의 아기 토끼는 goal.1/4/6이 같은 이름이므로 외형도 동일하게 둔다.
       //   ⚠️ 육안 검수 실측: "긴 귀"만 쓰면 초상은 lop(접힌 귀)·페이지는 선 귀로 갈린다. 형태를 못 박는다.
       //   접힌 귀로 고정한 이유는 하나 더 있다 — animal world의 주인공이 토끼일 때 helpee와 실루엣이 겹친다(선 귀 vs 접힌 귀로 구분).
-      { id: "adventure.goal.1", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 아래로 살짝 접힌 긴 귀(lop ear)에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
+      { id: "adventure.goal.1", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
         result: "좋아, 아기 토끼를 도와주자! 걱정 마, 우리가 있잖아!" },
       { id: "adventure.goal.2", label: "무지개 폭포", qFrag: "무지개 폭포를 찾아가 볼까", display: "🌈 무지개 폭포를 찾아가자!", value: "무지개 폭포를 찾아가기",
         result: "좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근!" },
       { id: "adventure.goal.3", label: "지도 조각 모으기", qFrag: "지도 조각을 모아 볼까", display: "🗺️ 지도 조각을 모으자!", value: "찢어진 지도 조각을 모아 붙이기",
         result: "좋아, 지도 조각을 모으자! 탐험가처럼 척척!" },
       // [골든템플릿 v2] 워크북 s2·s3 목표 — GOAL_PAIR_INDEX가 시드별로 짝지어 준다.
-      { id: "adventure.goal.4", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 아래로 살짝 접힌 긴 귀(lop ear)에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "연 되찾기", qFrag: "바람에 날아간 연을 잡아 줄까", display: "🪁 연을 잡아 주자!", value: "바람에 날아간 빨간 연을 되찾아 주기",
+      { id: "adventure.goal.4", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "연 되찾기", qFrag: "바람에 날아간 연을 잡아 줄까", display: "🪁 연을 잡아 주자!", value: "바람에 날아간 빨간 연을 되찾아 주기",
         result: "좋아, 연아 기다려~! 토끼가 우리 손을 꼭 잡았어." },
       { id: "adventure.goal.5", label: "수정 방 찾기", qFrag: "반짝이는 수정 방을 찾아볼까", display: "💎 수정 방을 찾자!", value: "동굴 속 반짝이는 수정 방을 찾아내기",
         result: "좋아, 벽 그림을 따라 수정 방으로! 가슴이 두근두근!" },
-      { id: "adventure.goal.6", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 아래로 살짝 접힌 긴 귀(lop ear)에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "반짝돌 찾기", qFrag: "굴러가 버린 반짝돌을 찾아 줄까", display: "✨ 반짝돌을 찾아 주자!", value: "데굴데굴 굴러간 반짝돌을 찾아 주기",
+      { id: "adventure.goal.6", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "반짝돌 찾기", qFrag: "굴러가 버린 반짝돌을 찾아 줄까", display: "✨ 반짝돌을 찾아 주자!", value: "데굴데굴 굴러간 반짝돌을 찾아 주기",
         result: "좋아, 반짝돌을 찾아 주자! 조금만 기다려!" },
     ],
     helpers: [
