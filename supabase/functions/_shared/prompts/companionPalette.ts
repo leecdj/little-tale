@@ -1159,15 +1159,16 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "요정 웃음소리에 창턱의 소원 꽃도 기지개를 쭉 켜고 활짝 피었어! 요정이 첫 소원을 빌었어!",
           "활짝 핀 꽃이 첫 소원을 들어줬어! 달콤한 향기에 요정도 방긋~ 눈물이 쏙 들어갔어!" ],
         // [연속성 2026-07-21] B: 챗엔 소원 비는 장면이 없는데 "들어줬어"가 선행 — 요정이 비는 비트를 보여준다(Q3 "내 소원을 못 빌어" 회수).
-        echoChat: ["요정 웃음소리에 소원 꽃도 활짝 피었어! 소원을 빌어보자!", "활짝 핀 꽃한테 요정이 첫 소원을 빌었어! 눈물도 쏙 들어갔어!"],
+        // [엄격분리 2026-07-22] A(요정웃기): Q9를 요정 놀이로 — 소원 꽃(다른 목표)은 s1B 소유. B는 그대로(꽃 목표).
+        echoChat: ["요정이 데굴데굴 구르며 까르르! 온 탑에 웃음소리가 가득 찼어!", "활짝 핀 꽃한테 요정이 첫 소원을 빌었어! 눈물도 쏙 들어갔어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
         closing: {
           rest: [
-            { question: "소원 꽃한테 어떻게 소원을 빌까?", options: [
-              { id: "magic.ep1.rest0.a", display: "🙏 두 손 모으고 빌자!", value: "두 손 모으고 소원 빌기",
-                result: "두 손을 꼭! 모으고  소원을 비니 꽃잎이 살랑살랑 흔들렸어." },
-              { id: "magic.ep1.rest0.b", display: "🌸 꽃잎에 대고 속삭이자!", value: "꽃잎에 대고 속삭이기",
-                result: "소곤소곤! 소원을 비니 꽃잎이 살랑살랑 흔들렸어." } ] },
+            { question: "실컷 웃은 꼬마 요정, 뭘 하고 놀까?", options: [
+              { id: "magic.ep1.rest0.a", display: "🎵 요정이랑 노래하자!", value: "요정이랑 노래하기",
+                result: "랄랄라~ 요정이 신나서 빙글빙글 돌았어!" },
+              { id: "magic.ep1.rest0.b", display: "✨ 반짝이는 날개를 구경하자!", value: "요정 날개 구경하기",
+                result: "요정이 날개를 팔랑! 반짝 가루가 폴폴 날렸어." } ] },
             { question: "소원 꽃이랑 뭘 해 볼까?", options: [
               { id: "magic.ep1.rest1.a", display: "🌸 꽃잎을 살살 만져 보자!", value: "꽃잎 살살 만져 보기",
                 result: "보들보들! 꽃잎이 아주 부드러워." },
@@ -1255,25 +1256,26 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "꽃향기가 연못에 가득 퍼졌어. 그 향기에 이끼 낀 문틈이 스르르 열리며 빛이 새어 나와!",
           "문 안 선반에 소원 꽃 씨앗이 반짝 빛났어! 문지기 물방울들이 고맙다고 배웅해 줬어." ],
-        echoChat: ["꽃향기가 퍼지자 이끼 낀 문틈이 스르르 열렸어!", "웃음소리에 소원 꽃 씨앗이 반짝 빛났어!"],
+        // [엄격분리 2026-07-22] A(소원꽃): Q9=꽃 보상(문 제거) / B(문열기): Q9=문 너머 미끄럼틀(꽃씨앗 제거).
+        echoChat: ["활짝 핀 소원 꽃이 고맙다고 향긋한 꽃가루를 폴폴 날려 줬어!", "활짝 열린 문 너머로 무지개 미끄럼틀이 반짝! 문지기 물방울들이 폴짝폴짝 좋아했어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
         closing: {
           rest: [
-            { question: "열린 문틈에서 뭘 해 볼까?", options: [
-              { id: "magic.ep2.rest0.a", display: "👂 문틈에 귀를 대 보자!", value: "문틈에 귀 대 보기",
-                result: "쫑긋! 안에서 졸졸 물소리가 들려." },
-              { id: "magic.ep2.rest0.b", display: "👐 활짝 밀어 열자!", value: "문을 활짝 밀어 열기",
-                result: "끼이익~ 문을 활짝 열었더니 시원한 바람이 훅 들어왔어." } ] },
-            { question: "소원 꽃 씨앗, 어떻게 해 볼까?", options: [
-              { id: "magic.ep2.rest1.a", display: "👀 가까이 들여다보자!", value: "씨앗 가까이 들여다보기",
-                result: "가까이 보니 씨앗 속에서 작은 빛이 콩닥콩닥!" },
-              { id: "magic.ep2.rest1.b", display: "🌱 연못가에 콕 심어 주자!", value: "씨앗을 연못가에 심기",
-                result: "콕! 흙을 도닥도닥 덮어 줬어." } ] },
+            { question: "활짝 핀 소원 꽃, 어떻게 해 볼까?", options: [
+              { id: "magic.ep2.rest0.a", display: "👃 향기를 킁킁 맡아 보자!", value: "소원 꽃 향기 맡기",
+                result: "킁킁~ 달콤한 꽃향기가 코끝에 가득해!" },
+              { id: "magic.ep2.rest0.b", display: "💧 이슬을 한 방울 더 주자!", value: "소원 꽃에 이슬 주기",
+                result: "톡! 이슬을 주니 꽃이 더 싱그럽게 반짝였어." } ] },
+            { question: "문 너머 무지개 미끄럼틀, 어떻게 해 볼까?", options: [
+              { id: "magic.ep2.rest1.a", display: "👀 미끄럼틀 끝을 올려다보자!", value: "무지개 미끄럼틀 올려다보기",
+                result: "저 끝에 달콤한 사탕성이 반짝반짝 보여!" },
+              { id: "magic.ep2.rest1.b", display: "✨ 미끄럼틀을 살짝 만져 보자!", value: "무지개 미끄럼틀 만지기",
+                result: "만지니 손끝이 무지개색으로 반짝!" } ] },
           ],
           farewell: [
             { question: "소원 꽃한테 어떻게 인사할까?", options: [
               { id: "magic.ep2.bye0.a", display: "🌸 꽃잎을 살살 쓰다듬자!", value: "꽃잎 살살 쓰다듬기" },
-              { id: "magic.ep2.bye0.b", display: "👋 문 앞에서 손 흔들자!", value: "문 앞에서 손 흔들기" } ] },
+              { id: "magic.ep2.bye0.b", display: "👋 연못가에서 손 흔들자!", value: "연못가에서 손 흔들기" } ] },
             { question: "물방울들한테 어떻게 인사할까?", options: [
               { id: "magic.ep2.bye1.a", display: "💧 물을 톡톡 튀기며 인사하자!", value: "물 톡톡 튀기며 인사하기" },
               { id: "magic.ep2.bye1.b", display: "👋 연못가에서 손 흔들자!", value: "연못가에서 손 흔들기" } ] },
