@@ -557,8 +557,9 @@ export const SHOT_SPEC = {
           subject: "the cave passage glowing WARM and BRIGHT with clusters of pastel crystals — pink, teal and lavender — sprouting from the walls and lighting everything in a soft cheerful glow, a trail of little sparkles leading deeper toward an even brighter glow ahead — an exciting 'the crystal room is close!' moment. IMPORTANT: bright and softly lit EVERYWHERE — NO dark areas, NO deep shadows, NO black; the crystal glow fills the whole picture like daylight (NO people)",
         },
         a3: {
-          shot: "a TIGHT close shot inside the round crystal chamber, shallow depth of field",
-          subject: "a wondrous round crystal chamber front-and-center — big glowing pastel crystals of pink, teal and gold rising from the floor and walls, the whole room shining warm and BRIGHT like a lantern, a big burst of sparkles — a breathtaking 'we found the crystal room!' payoff. IMPORTANT: bright everywhere, NO dark corners, NO deep shadows (NO people)",
+          // act2(입구에서 통로를 들여다봄)와 대비 → 방 안에서 천장을 올려다보는 앵글.
+          shot: "a dramatic UPWARD shot from INSIDE the round crystal chamber, the camera tilted UP toward the crystal ceiling — a very different angle from the tunnel-perspective act2",
+          subject: "the inside of the round crystal chamber seen looking UP — towering pastel crystals (pink, teal, gold) rising all around the frame edges and arching toward a bright glowing point overhead where they nearly meet like a dome, the whole room shining warm and BRIGHT like a lantern, a big burst of sparkles raining gently down from above — a breathtaking 'we're right inside the crystal room!' payoff. IMPORTANT: bright everywhere, NO dark corners, NO deep shadows (NO people)",
         },
       },
       "1": {
@@ -617,8 +618,9 @@ export const SHOT_SPEC = {
           subject: "the little microphone glowing in the round spotlight, a gentle stream of pastel music notes floating up from it into the warm light, the star garland twinkling above — a heart-fluttering 'the song is starting!' moment (NO people; NO text)",
         },
         a3: {
-          shot: "a slightly WIDER shot of the little stage, shallow depth of field",
-          subject: "the stage in full celebration — a big swirl of pastel music notes rising into the air, colourful confetti drifting down through the spotlight, the star garlands shining bright — a joyful 'what a wonderful song!' payoff (NO people; NO text)",
+          // act2(정면에서 마이크 클로즈업)와 대비 → 무대를 옆 45도에서 비스듬히 보는 3/4 측면 앵글.
+          shot: "a dynamic 3/4 SIDE angle looking ACROSS the stage from the wings — the camera is off to one side so the curtains, the spotlight beam and the microphone are all seen at a diagonal, clearly NOT the head-on front view of act2",
+          subject: "the little stage seen from a diagonal side angle — one rose-pink curtain sweeping across the foreground, the slanted cone of warm spotlight cutting through the frame, the microphone stand off-centre, and a big joyful swirl of pastel music notes, confetti and star-sparkles spiralling up through the beam — a delighted 'what a wonderful song!' payoff from a fresh side angle (NO people; NO text)",
         },
       },
       "1": {
@@ -675,8 +677,9 @@ export const SHOT_SPEC = {
           subject: "the small cheerful red bicycle rolling gently along the path on its own TWO wheels (no rider — NO people), a colourful streamer fluttering from its handlebar and a few soft speed-swirls behind it, while the two little detached training wheels lie in the grass back at the path's start — a wobbly-but-brave 'riding on two wheels!' moment (NO text)",
         },
         a3: {
-          shot: "a TIGHT close shot AT the sunny hilltop itself — the camera stands ON the hilltop, the lower meadow far below is out of frame",
-          subject: "THIS PICTURE OVERRIDES THE REFERENCE: the reference shows a bicycle waiting at the BOTTOM of the path — here it has ALREADY RIDDEN UP, so the bottom of the path is completely EMPTY (no bicycle, nothing there). Draw exactly ONE little red bicycle in the whole picture, parked proudly at the very TOP of the hill right BESIDE the pennant flag pole (bicycle and flag touching-close, both large in frame together), handlebar streamer dancing, a big burst of golden sparkles — a triumphant 'I can ride!' payoff (NO people; NO text on the flag; count the bicycles: exactly one)",
+          // act2(측면 프로필로 굴러가는 자전거)와 대비 → 정면 히어로 앵글로 자전거를 트로피처럼.
+          shot: "a low FRONT-ON hero shot looking straight at the FRONT of the parked red bicycle at the hilltop — handlebars and front wheel facing the camera, a clearly different angle from the side-profile act2 — a radiant sunburst behind it",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE: the reference shows a bicycle waiting at the BOTTOM of the path — here it has ALREADY RIDDEN UP, so the bottom of the path is completely EMPTY (nothing there). Draw exactly ONE little red bicycle seen FROM THE FRONT, parked proudly on its kickstand at the very TOP of the hill with the pennant flag standing right behind it, handlebar streamer dancing, a big radiant golden sunburst and sparkles framing it — a triumphant 'I can ride!' payoff (NO people; NO text on the flag; count the bicycles: exactly one)",
         },
       },
       "1": {
@@ -686,8 +689,9 @@ export const SHOT_SPEC = {
           subject: "the curving dirt path rising ahead toward the hilltop where the tiny pennant flag waves, a gentle trail of encouraging sparkles floating along the path like stepping lights, a water bottle resting on a flat stone at the path's edge — a determined 'almost to the top!' climb-in-progress (NO people; NO text)",
         },
         a3: {
-          shot: "a TIGHT close shot at the very hilltop by the pennant flag, shallow depth of field",
-          subject: "the little pennant flag LARGE in frame waving proudly at the hilltop with the wide soft view of hills and tulip patches rolling away below, a big burst of golden sparkles around the flagpole — a breathless happy 'made it to the top!' payoff (NO people; NO text on the flag)",
+          // act2(길을 올려다봄)와 대비 → 정상에서 계곡을 내려다보는 반대 앵글(파노라마 보상 뷰).
+          shot: "a high summit-viewpoint shot from the very TOP just behind the pennant flag, looking OUT and slightly DOWN over a wide valley far below — the reverse of the looking-up climb in act2",
+          subject: "the little pennant flag LARGE in the near corner of the frame at the summit, and beyond and below it a vast sweeping panorama of soft rolling green hills, tulip patches and the tiny winding path far down below — clearly the rewarding VIEW after reaching the very top — golden sparkles drifting, a breathless happy 'made it to the top of the world!' payoff (exactly one pennant flag; NO people; NO text on the flag)",
         },
       },
     },
