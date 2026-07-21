@@ -43,11 +43,10 @@ test("SC3 폴백 — 목표 판정 불가는 base로, 절대 안 깨진다", () 
 });
 
 test("옵트인 안 한 시드는 null — 기존 sceneKeyForActSeed 경로 그대로(R5 하위호환)", () => {
-  // 미매핑 테마(adventure·growth = SEED_SCENE_MAP 없음)는 목표 배경 대상이 아니라 항상 null.
-  // (family·magic 등은 시드가 채워지면 옵트인되므로 여기 예시로 쓰면 배치마다 깨진다 — 영구 미대상만 사용.)
-  assert.equal(bgKeyFor("adventure", 1, [], 4), null);
-  assert.equal(bgKeyFor("growth", 0, [], 4), null);
-  assert.equal(bgKeyFor("adventure", 2, withGoal("adventure.goal.2"), 8), null, "미매핑은 목표 있어도 null");
+  // 6테마 전량 옵트인 완료(2026-07-21) — 이제 영구 미대상은 미지 테마뿐. 옵트인 게이트 동작 자체는 유지 검증.
+  assert.equal(bgKeyFor("unknown", 1, [], 4), null);
+  assert.equal(bgKeyFor("", 0, [], 4), null);
+  assert.equal(bgKeyFor("unknown", 2, withGoal("adventure.goal.2"), 8), null, "미지 테마는 목표 있어도 null");
 });
 
 test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
@@ -55,7 +54,11 @@ test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
   assert.equal(goalBranch("family", 1, withGoal("family.goal.2")), 1);
   assert.equal(goalBranch("family", 1, withGoal("family.goal.0")), null, "쌍에 없는 목표");
   assert.equal(goalBranch("family", 1, []), null, "미선택");
-  assert.equal(goalBranch("adventure", 0, withGoal("adventure.goal.0")), null, "미매핑 시드(GOAL_PAIR 없음)");
+  assert.equal(goalBranch("unknown", 0, withGoal("adventure.goal.0")), null, "미매핑 테마(GOAL_PAIR 없음)");
+  // adventure s0·s1은 goal.1(아기 토끼)을 공유(체호프 연쇄) — 시드에 따라 분기 인덱스가 다르다.
+  assert.equal(goalBranch("adventure", 0, withGoal("adventure.goal.1")), 1, "s0에선 토끼=g1");
+  assert.equal(goalBranch("adventure", 1, withGoal("adventure.goal.1")), 0, "s1에선 토끼=g0");
+  assert.equal(goalBranch("growth", 3, withGoal("growth.goal.7")), 1, "언덕 끝까지=g1");
 });
 
 test("family 전 시드(0~3) 목표별 키 — 배포된 자산 파일명과 매칭", () => {
