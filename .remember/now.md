@@ -34,3 +34,5 @@
 adventure 팔레트를 직접 읽고, **Q9의 옵션A/B 정의**를 확인해서 Q10과 연결을 정확히 파악하겠다. 혹은 당신이 지금 가진 adventure 파일에서 Q9-Q10 행을 전부 보여주면 거기서 역산할 수도 있다.
 
 어느 쪽이 빠를까?
+## 20:23 | fix/adventure-q10-farewell-copy
+PR#346: Fixed adventure s2A Q10 farewell copy (removed false 'found kite' announce); established TTS+image immersion audit methodology; created 6-theme narrative auditor (adventure complete, 5 themes queued for audit→apply).
