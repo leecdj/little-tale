@@ -12,7 +12,7 @@
 import ExcelJS from "exceljs";
 import ts from "typescript";
 import { readFileSync, writeFileSync } from "node:fs";
-import { buildRows, isBookShared, EDITABLE_SLOTS, COL_OF as COL, type Cell } from "./workbook_map.ts";
+import { buildRows, isBookShared, masterPositions, EDITABLE_SLOTS, COL_OF as COL, type Cell } from "./workbook_map.ts";
 
 const PALETTE = "supabase/functions/_shared/prompts/companionPalette.ts";
 
@@ -146,10 +146,15 @@ const sheetKeys: string[] = [];
 sheet.eachRow((r, i) => { if (i > 1) sheetKeys.push(String(r.getCell(COL.key).value ?? "").trim()); });
 const missing = [...byKey.keys()].filter((k) => !sheetKeys.includes(k));
 const extra = sheetKeys.filter((k) => !byKey.has(k));
-if (missing.length || extra.length) {
-  console.error("❌ 행이 바뀌었다 (행 추가·삭제·행키 수정 금지)");
+// 중복 삽입(같은 행키가 2번) 검출 — .includes/.has는 개수를 안 세므로 별도 확인.
+const seenKey = new Map<string, number>();
+for (const k of sheetKeys) seenKey.set(k, (seenKey.get(k) ?? 0) + 1);
+const dups = [...seenKey].filter(([, n]) => n > 1).map(([k]) => k);
+if (missing.length || extra.length || dups.length) {
+  console.error("❌ 행이 바뀌었다 (행 추가·삭제·복제·행키 수정 금지)");
   if (missing.length) console.error(`   없어진 행: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ` 외 ${missing.length - 5}` : ""}`);
   if (extra.length) console.error(`   모르는 행: ${extra.slice(0, 5).join(", ")}${extra.length > 5 ? ` 외 ${extra.length - 5}` : ""}`);
+  if (dups.length) console.error(`   중복된 행: ${dups.slice(0, 5).join(", ")}${dups.length > 5 ? ` 외 ${dups.length - 5}` : ""}`);
   process.exit(1);
 }
 
@@ -193,6 +198,18 @@ if (conflicts.length) {
 
 const edits = [...byRef.values()];
 if (!edits.length) { console.log("변경 없음."); process.exit(0); }
+
+// 자동연결(🟢) 칸을 보호 해제하고 직접 고친 경우 경고 — 대표칸이 안 바뀌고 추종칸만 바뀌면
+// 그 편집은 공유 ref 전체(다른 분기 행)에 전파된다. 사용자는 "이 한 줄만"이라 오해할 수 있다.
+const masters = masterPositions(theme);
+for (const e of edits) {
+  const m = masters.get(e.ref);
+  if (!m) continue;
+  const masterPos = `${m.rowKey} ${m.slot}`;
+  if (!e.where.includes(masterPos) && e.where.length >= 1) {
+    console.warn(`⚠️ 자동연결 칸을 직접 고쳤습니다: ${e.where[0]} — 이 문장은 대표칸(${masterPos})을 공유하는 모든 행에 함께 적용됩니다.`);
+  }
+}
 
 const errs = validate(edits, slotOf);
 if (errs.length) {
@@ -244,3 +261,14 @@ if (bookHits.length) {
 }
 console.log(`  node scripts/gen_companion_sheet.ts ${theme}         # 대본 시트 재생성`);
 console.log(`  node scripts/gen_workbook.ts ${theme} <파일>          # 워크북 재생성(왕복 확인)`);
+
+// ⚠️ 절대룰 #3: 팔레트는 Edge Function 번들에 들어간다 — 로컬 수정만으론 프로덕션 반영 안 됨.
+//    배포는 main 머지 후(절대룰 #9). 여기선 '무엇을 배포해야 하는지'만 알린다.
+console.log("\n🚀 프로덕션 반영 — 이 브랜치를 main에 머지한 뒤, 아래를 배포해야 카피가 실제로 바뀝니다:");
+console.log("  node scripts/edge_deps.ts supabase/functions/_shared/prompts/companionPalette.ts   # 배포 대상 전수 확인");
+console.log("  supabase functions deploy story-questions            # 챗 (항상 필요)");
+if (bookHits.length) {
+  console.log("  supabase functions deploy generate-preview-pages     # 미리보기 책 (🟠 편집이 책도 바꿈)");
+  console.log("  supabase functions deploy chat-summary-titles        # 완주 요약·제목 (🟠 편집이 책도 바꿈)");
+}
+console.log("  (배포 후 실제 앱/curl로 반영 실측 — CLI 성공은 증거가 아님)");
