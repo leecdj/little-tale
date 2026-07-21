@@ -102,6 +102,22 @@ test("친구가 된 다람쥐는 모임 자리로 이동한다", () => {
   assert.ok(moved > 1, "친구가 모임 자리로 안 움직였다");
 });
 
+test("콤보 — 창 안에 연속으로 친구가 되면 콤보가 쌓인다", () => {
+  let s = createLureState();
+  s = befriendOne(s); // 첫 친구 → combo 1
+  assert.equal(s.combo, 1);
+  s = befriendOne(s); // 곧바로 둘째(창 안) → combo 2
+  assert.equal(s.combo, 2, "창 안 연쇄인데 콤보가 안 쌓였다");
+});
+
+test("콤보 창을 넘기면 콤보가 끊긴다(벌 아님 — 진행은 유지)", () => {
+  let s = befriendOne(createLureState());
+  assert.equal(s.combo, 1);
+  s = run(s, 2000); // 창 초과
+  assert.equal(s.combo, 0, "창을 넘겼는데 콤보가 안 끊겼다");
+  assert.equal(s.befriended, 1, "콤보가 끊겼다고 친구가 사라지면 안 된다");
+});
+
 test("다람쥐는 화면 안에 있다", () => {
   const s = run(createLureState(), 100);
   for (const sq of s.squirrels) {

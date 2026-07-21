@@ -111,6 +111,11 @@ ${CHROMAKEY}`,
 ${CRAYON}
 Deep indigo-to-soft-purple gradient sky, darker at the very top and a slightly warmer lighter purple toward the bottom. A large soft glowing pale-cream round moon in the upper area with a gentle warm halo of light around it. Scattered small twinkling white and pale-yellow stars all across the sky. A few very soft translucent nebula glows in gentle lilac and dusty blue for depth. Calm, warm, cozy and enchanting — a soothing bedtime night sky, never scary.
 No ground, no horizon line, no characters, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with sky only.`,
+  // ── 유인(lure) 배경 — 따뜻한 숲 빈터(풀프레임, 크로마키 없음). CSS 그라데이션 대체(§10.2) ──
+  "forest-clearing": `Create a dreamy children's book illustration of a warm cozy forest clearing in golden late-afternoon light, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Soft rounded leafy green bushes and a couple of gentle tree trunks framing the left and right edges, a warm mossy grassy forest floor across the lower part, and warm golden dappled sunlight filtering down from soft leaves above. A few tiny soft glowing fireflies float gently in the air. Faded soft trees in the far background give depth. Warm, safe, inviting and enchanting — a cozy little forest home where shy woodland friends would live, never dark or scary. Keep the middle area soft and open so small characters placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the forest scene only.`,
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}
