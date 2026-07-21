@@ -6,7 +6,7 @@
  * `node scripts/apply_workbook.ts <파일>` 로 되돌려 넣는다.
  */
 import ExcelJS from "exceljs";
-import { buildRows, isBookShared, WORKBOOK_COLUMNS as COLUMNS, EDITABLE_SLOTS, COL_OF, type Cell, type Row } from "./workbook_map.ts";
+import { buildRows, isBookShared, masterPositions, WORKBOOK_COLUMNS as COLUMNS, EDITABLE_SLOTS, COL_OF, type Cell, type Row } from "./workbook_map.ts";
 import { PALETTES_V2 } from "./workbook_palette_bridge.ts";
 
 const EDITABLE_KEYS = new Set<string>(EDITABLE_SLOTS);
@@ -77,14 +77,9 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
   const refCount = new Map<string, number>();
   for (const r of rows) for (const c of r.cells) if (c.ref) refCount.set(c.ref, (refCount.get(c.ref) ?? 0) + 1);
 
-  // 각 ref의 **대표칸**(첫 등장 위치) — 나머지 행은 여기를 =수식으로 가리킨다.
+  // 각 ref의 **대표칸**(첫 등장 위치) — 나머지 행은 여기를 =수식으로 가리킨다. (apply와 공유 소스)
   const master = new Map<string, { row: number; col: number; key: string }>();
-  rows.forEach((r, i) => {
-    for (const c of r.cells) {
-      if (!c.ref || c.grade === "ro" || master.has(c.ref)) continue;
-      master.set(c.ref, { row: i + 2, col: COL_OF[c.slot], key: r.key });
-    }
-  });
+  for (const [ref, m] of masterPositions(theme)) master.set(ref, { row: m.rowIndex + 2, col: COL_OF[m.slot], key: m.rowKey });
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "gen_workbook.ts";
