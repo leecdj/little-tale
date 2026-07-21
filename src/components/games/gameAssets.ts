@@ -40,6 +40,16 @@ export const GAME_BG_SRC = {
   ground: "/assets/game/ground-tile.webp",
 } as const;
 
+/**
+ * 풀프레임 배경 — 화면 전체를 덮는 단일 배경 이미지. 컷아웃/트림을 태우지 않는다.
+ * dodge의 가로 밴드(GAME_BG_SRC)는 정사각 생성물이라 위아래 여백을 flood-fill로 트림해야
+ * 하지만, 이건 생성 후 흰 테두리를 crop해 여백이 없다(sips 중앙 크롭). CSS background-image로
+ * 통째로 cover 한다 — sparkle(반짝이 팡) 밤하늘.
+ */
+export const GAME_FULLBG_SRC = {
+  skyNight: "/assets/game/sky-night.webp",
+} as const;
+
 export type GameBgKey = keyof typeof GAME_BG_SRC;
 export type GameSpriteKey = keyof typeof GAME_ASSET_SRC;
 export type LoadedSprite = { src: string; aspect: number };

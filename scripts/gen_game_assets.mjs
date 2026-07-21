@@ -91,6 +91,12 @@ export const ASSETS = {
   // 폭탄 — 누르면 안 되는 것. 무섭지 않되 "만지면 안 되겠다"가 즉시 읽혀야 한다.
   // 뾰족한 형태 = 위험 신호(셰이프 랭귀지). 다른 목표물과 색·형태 모두 대비시킨다.
   bomb: sprite("a round dark storm cloud with a grumpy frowning face and small sharp zigzag lightning bolts around it, in cool grey and deep purple tones that stand apart from the warm palette. The image contains the cloud only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
+  // ── 반짝이 팡(sparkle) 배경 — 진짜 밤하늘 이미지(풀프레임, 크로마키 없음) ──
+  // 배경이라 팔레트 락(navy 금지)을 안 쓴다 — 밤하늘은 본래 깊은 남보라.
+  "sky-night": `Create a dreamy children's book illustration of a magical night sky, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Deep indigo-to-soft-purple gradient sky, darker at the very top and a slightly warmer lighter purple toward the bottom. A large soft glowing pale-cream round moon in the upper area with a gentle warm halo of light around it. Scattered small twinkling white and pale-yellow stars all across the sky. A few very soft translucent nebula glows in gentle lilac and dusty blue for depth. Calm, warm, cozy and enchanting — a soothing bedtime night sky, never scary.
+No ground, no horizon line, no characters, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with sky only.`,
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}
