@@ -242,4 +242,123 @@ export const SHOT_SPEC = {
       },
     },
   },
+
+  // friendship — 목표 다수가 '사람 친구'라 배경 NO-people 유지 위해 상징·사물로 표현(사용자 확정).
+  //   손잡기=두 그네+하트 / 친구 웃게=응원 선물 / 세번째 친구=기다리는 셋째 컵 / 팀=공+여분 조끼 /
+  //   다친 새=작은 새(동물이라 묘사 OK) / 돗자리 주인=잃어버린 물건 되돌려주기. 전 씬 실외라 act2 강앵커.
+  "friendship.0": {
+    ref: "friendship-1",                     // 놀이터
+    world: "a sunny playground — a blue-railed yellow slide, a swing set with two little swings, a soft dirt path, green trees and bushes, cheerful little flowers, a smiling sun in a fluffy cloud, a bright cheerful daytime palette",
+    goals: {
+      "0": {
+        name: "새 친구랑 손잡기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the two playground swings side by side, the rest of the playground reduced to a soft blur (very shallow depth of field)",
+          subject: "the two little swings hanging right next to each other and gently swaying together, a warm glowing heart of sparkles floating between them — a symbol of two new friends about to be together (NO people, just the swings and the heart)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the two swings, shallow depth of field",
+          subject: "the two swings side by side tied together with a little friendship ribbon, a bright happy burst of heart-sparkles between them — a warm 'new friends!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "속상한 친구 웃게 하기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on a swing seat, the playground reduced to a soft blur (very shallow depth of field)",
+          subject: "a cheer-up gift resting on the swing seat — a small posy of bright flowers, a little balloon and a folded card with a heart — gathered to make a sad friend smile (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the swing seat, shallow depth of field",
+          subject: "the cheer-up gift front-and-center — posy, balloon and heart-card now tied with a cheerful ribbon, a burst of happy sparkles — a warm 'all better, smile!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
+
+  "friendship.1": {
+    ref: "friendship-2",                     // 트리하우스 소풍 마당
+    world: "a cheerful treehouse picnic yard — a big leafy tree with a little peaked-roof treehouse and a rope ladder, a swing hanging from a branch, a checkered picnic blanket with a basket and a book, party bunting strung above, little flowers, a smiling sun, a bright daytime palette",
+    goals: {
+      "0": {
+        name: "모래성 쌓기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a little sandbox in the yard, the yard reduced to a soft blur (very shallow depth of field)",
+          subject: "a half-built sandcastle in a sandbox LARGE and front-and-center, with a bucket, a little spade, some sand-moulds and a couple of shells — a busy 'building it together' sand-play in progress (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the sandbox, shallow depth of field",
+          subject: "a finished sandcastle with little towers and a tiny flag front-and-center, shells and a bucket beside it, a burst of cheerful sparkles — a proud 'we built it!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "세 번째 친구 찾기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the picnic blanket, the yard reduced to a soft blur (very shallow depth of field)",
+          subject: "two little cups of juice set out side by side on the checkered blanket and a third empty cup placed beside them with a welcoming sparkle above it — waiting for a third friend to join (NO people, just the cups)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the picnic blanket, shallow depth of field",
+          subject: "three little cups of juice now set out together in a happy row on the blanket, a burst of cheerful sparkles — a warm 'three friends now!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "friendship.2": {
+    ref: "friendship-3",                     // 해질녘 축구장
+    world: "a friendly soccer field at golden dusk — a white goal net with a black-and-white soccer ball, a grassy field, party bunting, soft bushes and little flowers, a smiling sun setting, a warm dusk palette",
+    goals: {
+      "0": {
+        name: "팀에 껴 주기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the soccer ball in front of the goal, the field reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a black-and-white soccer ball front-and-center with a bright team bib laid out beside it as if saved for a new teammate — a welcoming 'come join the team!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the ball, shallow depth of field",
+          subject: "the soccer ball front-and-center now with the team bib and a couple of little pennant flags, a cheerful burst of sparkles — a warm 'you're on the team!' payoff (NO people; NO text)",
+        },
+      },
+      "1": {
+        name: "간식 나누기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a snack tray at the field's edge, the field reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a snack tray LARGE and front-and-center with snacks laid out to share — orange slices, a couple of round cookies and two little cups — a friendly 'let's share!' spread (NO people; NO text, NO labels)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the snack tray, shallow depth of field",
+          subject: "the shared snacks front-and-center neatly split into two happy portions, a burst of cheerful sparkles — a warm 'shared it!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
+
+  "friendship.3": {
+    ref: "friendship-4",                     // 가을 소풍 초원
+    world: "a cozy autumn picnic meadow — a big orange autumn tree, a checkered picnic blanket with a basket, a small lily-pad pond, party bunting, little flowers, a smiling sun, rolling hills, a warm golden-autumn palette",
+    goals: {
+      "0": {
+        name: "다친 새 도와주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the grass under the tree, the meadow reduced to a soft golden blur (very shallow depth of field)",
+          subject: "a little round songbird (a small plump bird with soft brown-and-cream feathers, a tiny orange beak, big round eyes) LARGE and front-and-center sitting on the grass with one wing drooping a little looking hurt, a soft leaf and a few gentle sparkles gathering to help it — a gentle 'let's help you!' rescue-in-progress (NO people, just the little bird)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the grass, shallow depth of field",
+          subject: "the little songbird (soft brown-and-cream feathers, tiny orange beak, big round eyes) front-and-center now perked up and happy with both wings spread ready to fly, a burst of cheerful sparkles — a joyful 'all better!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "돗자리 주인 찾기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the picnic blanket, the meadow reduced to a soft golden blur (very shallow depth of field)",
+          subject: "the checkered picnic blanket with a little lost sun-hat and a small wooden toy left on it, a gentle trail of sparkles curling up from them — a curious 'whose is this? let's find them!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the blanket, shallow depth of field",
+          subject: "the little sun-hat and wooden toy front-and-center now tied with a friendly ribbon ready to return to their owner, a warm burst of sparkles — a happy 'found the owner!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
 };
