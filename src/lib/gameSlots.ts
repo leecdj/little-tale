@@ -15,6 +15,7 @@
  */
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
+import type { ObstacleArt } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -55,6 +56,12 @@ export type GameSlot = {
    * 조합의 카드 동사를 그대로 쓰면 아이가 뭘 할지 바로 안다.
    */
   playLabel?: string;
+  /**
+   * 이 슬롯의 장애물 아트 오버라이드(선택). 없으면 게임 기본 스프라이트.
+   * "시소인데 바위" 같은 대사-아트 불일치를 슬롯별로 해소한다(로스터 spec §2·§8).
+   * dodge만 소비 — sparkle 등 장애물 없는 게임은 무시한다.
+   */
+  obstacleArt?: ObstacleArt;
   /** 저작 근거 — 검수용. 런타임 미사용 */
   reason: string;
 };
@@ -111,8 +118,8 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
    * ⚠️ 새 게임을 안 만든다 — magic.2가 pop을 쓰듯, 같은 dodge 컴포넌트에 카피만 바꿔 붙였다.
    *    이게 "게임 1종 + 스킨"의 실증이다(spec §9.5). 성공하면 이동 계열 9조합이 dodge 1종으로
    *    덮여 안 C(4종)가 성립한다.
-   * ⚠️ 에셋(rock·arch)은 지금 magic/adventure와 공유다 — 이야기당 게임 1회라 아이는 비교
-   *    못 하고, 테마별 전용 장애물 아트는 런칭 후 폴리시다(과투자 금지). reason 참조.
+   * ⚠️ 초안은 rock·gate(바위·꽃 아치)를 공유해 "시소인데 바위"로 보였다(사용자 판정 2026-07-20).
+   *    S2에서 obstacleArt로 시소 스킨을 붙여 대사 명사와 아트를 일치시켰다(로스터 §2·§8).
    */
   "friendship.0": {
     afterQuestion: 5,
@@ -121,6 +128,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     // 게임 결과만. "친구에게 갔어" 같은 이야기 서술은 에코가 한다(§8.2)
     outro: "휘잉! 시소를 요리조리 다 지나쳤어! 하나도 안 부딪혔네?",
     playLabel: "지나가 보자!",
+    // 대사 "커다란 시소가 앞을 가로막아" + 카드 "밑으로 기어가자(숙이기)"·"타고 폴짝 넘자(점프)"에
+    // 맞춘 시소 스킨. highOpening=0.55 = seesaw-high 판이 상단에 있어 개구부가 아래 ~55%(브라우저 정렬).
+    obstacleArt: { low: "seesawLow", high: "seesawHigh", highOpening: 0.55 },
     reason:
       "Q5 위기1이고 friendship.explore.0.b의 저작 대사가 " +
       '"커다란 시소가 앞을 딱 가로막았어" + 카드 "시소 밑으로 기어가자(숙이기)"·' +

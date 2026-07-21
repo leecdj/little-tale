@@ -26,7 +26,12 @@
 const TOLERANCE = 26;
 /** 시드(모서리) 색에서 이만큼 벗어나면 배경이 아니다 — 그라데이션 추적의 폭주를 막는 안전벨트 */
 const SEED_MAX_DRIFT = 96;
-/** 이 비율 이상 지워지면 캐릭터까지 먹은 것으로 보고 실패 처리 */
+/**
+ * 이 비율 이상 지워지면 캐릭터까지 먹은 것으로 보고 실패 처리(기본값).
+ * ⚠️ 이 가드는 **카드 캐릭터 초상**(프레임을 꽉 채움) 기준이다. 얇은 게임 장애물
+ *    (시소 판 등)은 배경 green이 정당하게 90%+라 이 값을 넘겨 **오판으로 실패**한다
+ *    (2026-07-21 시소 94% 실측). 그래서 호출부가 스프라이트별로 덮을 수 있게 인자화했다.
+ */
 const MAX_REMOVED_RATIO = 0.86;
 /** 경계 소프트닝 폭(px) — 계단현상 완화 */
 const FEATHER = 2;
@@ -52,7 +57,7 @@ function colorDist(d: Uint8ClampedArray, a: number, b: number): number {
  * 네 모서리에서 시드해 배경을 지운다.
  * 그라데이션 배경을 따라가야 하므로 **시드 색이 아니라 직전 픽셀 색과 비교**한다.
  */
-function removeBackground(ctx: CanvasRenderingContext2D, w: number, h: number): boolean {
+function removeBackground(ctx: CanvasRenderingContext2D, w: number, h: number, maxRemoved: number): boolean {
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
   const visited = new Uint8Array(w * h);
@@ -100,7 +105,7 @@ function removeBackground(ctx: CanvasRenderingContext2D, w: number, h: number): 
   // 너무 많이 지워졌으면 캐릭터까지 먹은 것 — 원본을 보존하고 실패를 알린다
   let removed = 0;
   for (let p = 0; p < w * h; p++) if (visited[p]) removed++;
-  if (removed / (w * h) > MAX_REMOVED_RATIO) return false;
+  if (removed / (w * h) > maxRemoved) return false;
 
   // 알파 0 처리 + 경계 페더링 — 지워진 픽셀에 인접한 남은 픽셀의 알파를 낮춘다
   for (let p = 0; p < w * h; p++) if (visited[p]) d[p * 4 + 3] = 0;
@@ -147,8 +152,9 @@ function opaqueBounds(ctx: CanvasRenderingContext2D, w: number, h: number) {
  * 캐릭터 이미지에서 배경을 제거한 알파 스프라이트를 만든다.
  * 실패(CORS·미지원·전부 지워짐)하면 원본 src를 그대로 돌려준다 — 게임은 계속된다.
  */
-export function cutoutSprite(src: string): Promise<CutoutResult> {
-  const hit = cache.get(src);
+export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO): Promise<CutoutResult> {
+  const key = `${src}|${maxRemoved}`;
+  const hit = cache.get(key);
   if (hit) return hit;
 
   const task = new Promise<CutoutResult>((resolve) => {
@@ -170,7 +176,7 @@ export function cutoutSprite(src: string): Promise<CutoutResult> {
         if (!ctx) return resolve(fallback);
         ctx.drawImage(img, 0, 0, w, h);
 
-        if (!removeBackground(ctx, w, h)) return resolve(fallback);
+        if (!removeBackground(ctx, w, h, maxRemoved)) return resolve(fallback);
         const b = opaqueBounds(ctx, w, h);
         // 캐릭터가 통째로 지워졌거나 거의 안 지워졌으면 실패로 본다
         if (!b || b.w < w * 0.15 || b.h < h * 0.15 || (b.w > w * 0.98 && b.h > h * 0.98)) {
@@ -192,6 +198,6 @@ export function cutoutSprite(src: string): Promise<CutoutResult> {
     img.src = src;
   });
 
-  cache.set(src, task);
+  cache.set(key, task);
   return task;
 }

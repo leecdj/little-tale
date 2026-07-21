@@ -15,7 +15,7 @@
  * NN/g 아동 UX: 만 9세 미만은 드래그·영역 구분이 어렵고 터치 타깃은 2cm(≈76px) 이상.
  * → **명시적 큰 버튼 2개.** 무엇을 누를지가 화면에 그대로 쓰여 있다.
  */
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import {
   createDodgeState,
@@ -39,32 +39,31 @@ import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./
 import { BurstFx, type Burst } from "./BurstFx";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
-import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite } from "./gameAssets";
+import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
 const FLOOR_H = 20;
 
 /**
- * 아치 전체 높이(바닥 기준 화면 %).
- * `gate.webp`는 컷아웃 후 개구부가 전체 높이의 **약 76%**다(원본 1024px 기준
- * 아치 190~830 / 개구부 345~830). 그래서 `DUCK_GAP / 0.76`이어야 개구부 상단이
- * 숙이기 통과 높이와 맞는다.
+ * high 장애물(아치·시소)의 기본 개구부 비율 — 스프라이트 아래에서부터 비어 있는 몫.
+ * `gate.webp`는 컷아웃 후 개구부가 전체 높이의 **약 76%**다(원본 1024px 아치 190~830 /
+ * 개구부 345~830). `GATE_H = DUCK_GAP / 개구부`여야 개구부 상단이 숙이기 통과 높이와 맞는다.
+ * 슬롯이 다른 스프라이트를 쓰면 `obstacleArt.highOpening`으로 덮는다(시소는 판 위치가 달라 ~0.55).
  * ⚠️ 초안은 48%로 잘못 재서 개구부가 주인공 키보다 커졌고, **서 있어도 지나갈 것처럼
  *    보이는데 규칙상 피격**이라는 거짓말이 됐다.
  */
-const GATE_H = Math.round(DUCK_GAP / 0.76);
-
-/** 이 게임이 쓰는 스프라이트만 로드한다(F2). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
-const DODGE_SPRITES = ["rock", "gate"] as const satisfies readonly GameSpriteKey[];
+const DEFAULT_HIGH_OPENING = 0.76;
 
 type DodgeGameProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
+  /** 조합별 장애물 아트 오버라이드(선택). 없으면 rock(low)·gate(high) 기본 */
+  obstacleArt?: ObstacleArt;
 };
 
-export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps) => {
+export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: DodgeGameProps) => {
   const reduced = useReducedMotion();
   const stateRef = useRef<DodgeState>(createDodgeState());
   const rafRef = useRef<number | null>(null);
@@ -81,7 +80,15 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
   const [snapshot, setSnapshot] = useState<DodgeState>(stateRef.current);
   const [hero, setHero] = useState<LoadedSprite | null>(null);
 
-  const art = useGameSprites(DODGE_SPRITES);
+  // 슬롯 오버라이드 → 스프라이트 키. ⚠️ useMemo로 배열 ref를 고정(인라인이면 매 렌더 재컷아웃)
+  const lowKey = obstacleArt?.low ?? "rock";
+  const highKey = obstacleArt?.high ?? "gate";
+  const spriteKeys = useMemo<GameSpriteKey[]>(() => [lowKey, highKey], [lowKey, highKey]);
+  const art = useGameSprites(spriteKeys);
+  const lowSprite = art[lowKey];
+  const highSprite = art[highKey];
+  // high 스프라이트 높이 — 개구부 상단이 숙이기 통과선에 오도록(시소는 highOpening으로 조정)
+  const gateH = Math.round(DUCK_GAP / (obstacleArt?.highOpening ?? DEFAULT_HIGH_OPENING));
   const bg = useGameBackgrounds();
 
   useEffect(() => {
@@ -331,8 +338,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
                 filter: "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))",
               }}
             >
-              {art.rock ? (
-                <img src={art.rock.src} alt="" draggable={false} className="h-full w-auto" />
+              {lowSprite ? (
+                <img src={lowSprite.src} alt="" draggable={false} className="h-full w-auto" />
               ) : (
                 <div className="aspect-square h-full rounded-xl bg-[hsl(var(--ink)/0.35)]" />
               )}
@@ -354,14 +361,14 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc }: DodgeGameProps
             style={{
               left: `${o.x}%`,
               bottom: `${FLOOR_H}%`,
-              height: `${GATE_H}%`,
+              height: `${gateH}%`,
               transform: "translateX(-50%)",
               opacity: dim,
               filter: "drop-shadow(0 4px 8px hsl(var(--ink) / 0.25))",
             }}
           >
-            {art.gate ? (
-              <img src={art.gate.src} alt="" draggable={false} className="h-full w-auto" />
+            {highSprite ? (
+              <img src={highSprite.src} alt="" draggable={false} className="h-full w-auto" />
             ) : (
               <div className="h-full w-full rounded-t-full border-[10px] border-b-0 border-[hsl(var(--ink)/0.35)]" />
             )}

@@ -100,6 +100,7 @@ const GameDemo = () => {
         playLabel={scene.playLabel}
         game={gameComponentFor(scene.game)}
         characterSrc={DEMO_CHARACTER_SRC}
+        obstacleArt={slot?.obstacleArt}
       />
     </div>
   );

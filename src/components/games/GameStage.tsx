@@ -12,6 +12,7 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
+import type { ObstacleArt } from "./gameAssets";
 
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
@@ -24,6 +25,8 @@ export type GameComponentProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
+  /** 조합별 장애물 아트 오버라이드(선택). dodge만 소비 — 없으면 게임 기본 스프라이트 */
+  obstacleArt?: ObstacleArt;
 };
 
 type GameStageProps = {
@@ -45,6 +48,8 @@ type GameStageProps = {
    *    기본값은 게임 무관하게 두고, 특정 게임·조합에서만 덮어쓴다.
    */
   playLabel?: string;
+  /** 조합별 장애물 아트 오버라이드(선택) — 게임 컴포넌트로 전달된다 */
+  obstacleArt?: ObstacleArt;
   /**
    * 아이가 결과(outro)를 읽고 **"계속"을 탭한** 시점에 호출된다.
    * ⚠️ outro **진입** 시점이 아니다 — outro는 종료 신호가 아니라 3층 복귀 서사를 말하는
@@ -73,7 +78,7 @@ const burst = () => {
 };
 
 export const GameStage = ({ intro, outro, characterSrc, game: Game,
-  playLabel, onContinue }: GameStageProps) => {
+  playLabel, obstacleArt, onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
@@ -133,7 +138,7 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game,
               </div>
             }
           >
-            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} />
+            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} />
           </Suspense>
 
           {/* ⑥ 클리어 — 슬로모션 오버레이 */}
