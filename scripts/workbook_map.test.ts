@@ -137,6 +137,25 @@ test("[불변식] 모든 행이 7칸을 갖는다 (버블1·버블2·질문·카
   }
 });
 
+test("탐색 분기 문장(situationChatByExplore) orphan 감시 — 새로 늘면 실패", () => {
+  // [독립 감사 HIGH-1 2026-07-21] 워크북은 Q2에서 항상 카드A만 따라가서, situationChatByExplore[1]
+  // (Q2 카드B를 골랐을 때 Q3에 나오는 문장)은 편집 화면에 안 뜬다. 런타임엔 도달 가능(아이가 카드B 선택).
+  // 지금은 friendship s3의 1건뿐 — 노출 방식은 사용자 결정 대기. 그 사이 **새 orphan이 생기면 여기서 잡는다.**
+  const shown = new Set<string>();
+  for (const theme of THEMES) for (const row of buildRows(theme)) for (const c of row.cells) shown.add(c.raw);
+  const orphans: string[] = [];
+  for (const theme of THEMES) {
+    const eps = (PALETTES_V2 as Record<string, { episodes?: Array<{ situationChatByExplore?: string[] }> }>)[theme].episodes ?? [];
+    eps.forEach((ep, i) => {
+      const alt = ep.situationChatByExplore?.[1];
+      if (alt && !shown.has(alt)) orphans.push(`${theme}.episodes[${i}].situationChatByExplore[1]`);
+    });
+  }
+  // 알려진 1건(friendship s3)만 허용. 늘면 새 orphan이 생긴 것 → 노출 로직을 손봐야 한다.
+  assert.deepEqual(orphans, ["friendship.episodes[3].situationChatByExplore[1]"],
+    `situationChatByExplore orphan 목록이 바뀌었다: ${JSON.stringify(orphans)}`);
+});
+
 test("저작된 챗 문장이 워크북에서 하나도 빠지지 않는다 (커버리지 가드)", () => {
   // 2026-07-20 실사용 중 발각: 워크북이 매 턴 카드A만 따라가는 시뮬레이션이라 카드B의 result가
   // 어느 칸에도 안 나왔다 → 저작된 result 723개 중 483개(67%)가 편집 화면에서 통째로 누락.
