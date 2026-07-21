@@ -193,7 +193,7 @@
   },
   {
     "key": "family.cs10.crisisIntroChat",
-    "value": "구름이 꼼짝을 안 해! 소원 빌 시간이 얼마 없어!"
+    "value": "별이 꼼짝을 안 해! 소원 빌 시간이 얼마 없어!"
   },
   {
     "key": "family.cs11.crisisIntroChat",
@@ -201,11 +201,11 @@
   },
   {
     "key": "family.cs4.crisisIntroChat",
-    "value": "앗, 그만 풍선이 삐이익~ 날아가 버렸어!"
+    "value": "앗, 근데 그만 풍선이 삐이익~ 날아가 버렸어!"
   },
   {
     "key": "family.cs5.crisisIntroChat",
-    "value": "앗! 곰인형이 소파 다리에 걸렸어! 당겨도 꿈쩍 안 해!"
+    "value": "곰인형이 소파 다리에 걸렸어! 당겨도 꿈쩍 안 해!"
   },
   {
     "key": "family.cs6.crisisIntroChat",
@@ -213,7 +213,7 @@
   },
   {
     "key": "family.cs7.crisisIntroChat",
-    "value": "그 순간 호랑이 인형이 휙 떨어졌어!"
+    "value": "호랑이 인형이 휙 떨어지고 있어!"
   },
   {
     "key": "family.cs8.crisisIntroChat",
@@ -221,11 +221,11 @@
   },
   {
     "key": "family.cs9.crisisIntroChat",
-    "value": "쿠키 냄새를 맡은 옆집 바둑이가 컹컹! 대문으로 달려 나왔어!"
+    "value": "그떼 쿠키 냄새를 맡은 옆집 바둑이가 대문으로 달려 나왔어!"
   },
   {
     "key": "family.ep0.climaxChat[0]",
-    "value": "\"생일 축하해!!\" 짠~ 댕댕이 꼬리가 붕붕 흔들렸어!"
+    "value": "드디어 피티 준비 끝! \"생일 축하해!!\" 짜짠~ 댕댕이가 기쁜가봐. 꼬리를 붕붕 흔들어!"
   },
   {
     "key": "family.ep0.climaxChat[1]",
@@ -233,7 +233,7 @@
   },
   {
     "key": "family.ep0.echoChat[0]",
-    "value": "촛불을 후 불어 껐어! 그때 파티 소리에 신났는지 곰인형도 소파 밑에서 쏙 나왔어!"
+    "value": "촛불도 후 불어 껐어! 그러다 갑자기 댕댕이가 소파 밑으로 쏙! 잠시 뒤 곰인형을 물고 나왔어!"
   },
   {
     "key": "family.ep0.echoChat[1]",
@@ -241,7 +241,7 @@
   },
   {
     "key": "family.ep0.glimpseChat[0]",
-    "value": "풍선이랑 색종이를 꺼냈어!"
+    "value": "풍선이랑 색종이를 꺼냈어! 풍선을 후 불고 하트를 접자."
   },
   {
     "key": "family.ep0.glimpseChat[1]",
@@ -249,19 +249,19 @@
   },
   {
     "key": "family.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 양말 때문에 마루가 너무 미끄러워! 쿵 소리가 나면 댕댕이가 깨 버려!"
+    "value": "앗, 양말 때문에 거실이 너무 미끄러워! 쿵 소리가 나면 댕댕이가 깨 버려!"
   },
   {
     "key": "family.ep0.senseChat",
-    "value": "소파 밑엔 곰인형 발이 삐죽, 달력엔 빨간 별 스티커가 반짝여!"
+    "value": "소파 밑엔 곰인형 발이 삐죽 나와 있고, 달력엔 빨간 별 스티커가 반짝여!"
   },
   {
     "key": "family.ep0.situationChat",
-    "value": "\"강아지 댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어."
+    "value": "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어."
   },
   {
     "key": "family.ep1.climaxChat[0]",
-    "value": "오븐을 여니~ 별 쿠키가 노릇노릇 반짝반짝 구워졌어!"
+    "value": "오븐을 여니~ 별 쿠키가 노릇노릇하게 구워졌어!"
   },
   {
     "key": "family.ep1.climaxChat[1]",
@@ -269,15 +269,15 @@
   },
   {
     "key": "family.ep1.echoChat[0]",
-    "value": "쿠키에 별 설탕을 콕콕 뿌렸어! 그때 냉장고 위 호랑이 인형이 쏙 미끄러져 내려왔길래 안아 줬어!"
+    "value": "쿠키에 별 설탕을 콕콕 뿌렸어!"
   },
   {
     "key": "family.ep1.echoChat[1]",
-    "value": "폭신한 의자에 앉은 호랑이 인형이 이제야 안심한 듯 폭 기댔어!"
+    "value": "호랑이 인형이 이제야 안심한 듯 폭 누어있어."
   },
   {
     "key": "family.ep1.glimpseChat[0]",
-    "value": "반죽을 꾹꾹 눌렀어! 그런데 오븐 타이머가 안 보여…"
+    "value": "반죽을 꾹꾹 눌려서 완성했어! 그런데 오븐 타이머가 안 보여…"
   },
   {
     "key": "family.ep1.glimpseChat[1]",
@@ -285,23 +285,23 @@
   },
   {
     "key": "family.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 펑! 밀가루 봉투가 터졌어! 바닥이 온통 밀가루 눈밭이야!"
+    "value": "부엌을 걷다 펑! 밀가루 봉투가 터졌어! 바닥이 온통 밀가루 눈밭이야!"
   },
   {
     "key": "family.ep1.senseChat",
-    "value": "냉장고 위에 호랑이 인형이 대롱대롱 매달려 있어! 선반엔 쿠키 틀도 반짝여!"
+    "value": "냉장고 위에 호랑이 인형이 떨어질꺼같아! 선반엔 쿠키 틀도 반짝여!"
   },
   {
     "key": "family.ep2.climaxChat[0]",
-    "value": "무당벌레를 살짝 뒤집어 줬어! 파닥파닥, 훨훨 날아올랐어!"
+    "value": "무당벌레를 살짝 뒤집어 주니 훨훨 날아올랐어!"
   },
   {
     "key": "family.ep2.climaxChat[1]",
-    "value": "끼익~ 대문이 열리고 할아버지가 \"고맙구나~\" 활짝 웃으셨어!"
+    "value": "끼익~ 대문이 열리고 옆집 할아버지가 \"고맙구나~\"하며 활짝 웃으셨어!"
   },
   {
     "key": "family.ep2.echoChat[0]",
-    "value": "무당벌레가 반짝 점무늬로 인사했어!"
+    "value": "무당벌레가 엉덩이를 흔들며 인사했어!"
   },
   {
     "key": "family.ep2.echoChat[1]",
@@ -321,11 +321,11 @@
   },
   {
     "key": "family.ep2.senseChat",
-    "value": "무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저기선 할머니가 부르는 소리도 들려!"
+    "value": "무당벌레가 잎 위에서 몸부림치고 있어. 저 멀리에선 할아버지가 우리를 부르고 있어!"
   },
   {
     "key": "family.ep2.situationChat",
-    "value": "\"옆집에 간식 좀 갖다드릴래?\" 할머니가 물으셨어. 무당벌레도 도움이 필요해!"
+    "value": "무당벌레가 도움이 필요해보여! 그런데 할아버지가 \"옆집에 간식 좀 갖다드릴래?\"라고 물으셨어."
   },
   {
     "key": "family.ep3.climaxChat[0]",
@@ -341,11 +341,11 @@
   },
   {
     "key": "family.ep3.echoChat[1]",
-    "value": "별 조각을 창가에 올려 두니 창밖 별들이 반짝반짝 화답했어!"
+    "value": "별 조각을 창가에 올려 두니 창밖 별들이 반짝반짝하며 화답했어!"
   },
   {
     "key": "family.ep3.farewellSignalChat",
-    "value": "창밖 별들이 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐."
+    "value": "창밖 별들은 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐."
   },
   {
     "key": "family.ep3.glimpseChat[0]",
@@ -357,7 +357,7 @@
   },
   {
     "key": "family.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안 보여!"
+    "value": "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안보여!"
   },
   {
     "key": "family.ep3.senseChat",
@@ -365,11 +365,11 @@
   },
   {
     "key": "family.ep3.situationChat",
-    "value": "\"별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. 베개 밑 별 조각도 할 말이 있나 봐!"
+    "value": "별 조각이 할 말이 있는 것 처럼 보여! 그때 \"창밖 별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. "
   },
   {
     "key": "family.farewellSignalChat",
-    "value": "어느새 창밖이 노을빛으로 물들었어… 고소한 저녁밥 냄새가 솔솔 나."
+    "value": "어느새 창밖이 노을빛으로 물들었어… 고소한 밥 냄새가 솔솔 나. 저녁먹으러 가야겠어."
   },
   {
     "key": "family.greetingsChat[0]",
