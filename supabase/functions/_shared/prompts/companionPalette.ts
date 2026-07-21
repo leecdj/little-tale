@@ -823,7 +823,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "adventure.cs4.s2", display: "🍂 강아지랑 낙엽 치우자!", value: "강아지랑 낙엽 치우기", item: "낙엽",
             result: "킁킁! 강아지가 바스락거리는 낙엽을 코로 살살 밀어 치웠어! 소리 없이 사뿐사뿐 통과했어!" },
           { id: "adventure.cs4.s3", display: "🎵 파랑새랑 자장가 부르자!", value: "파랑새랑 자장가 부르기", item: "자장가",
-            result: "포르르~ 파랑새가 나지막이 자장가를 불러 주자 곰이 더 깊이 쿨쿨 잠들었어! 사뿐사뿐 통과했어!" } ] },
+            result: "포르르~ 파랑새가 자장가를 불러 주자 곰이 더 깊이 쿨쿨 잠들었어! 사뿐사뿐 통과했어!" } ] },
       { crisis: "소나기로 불어난 개울이 길을 막음",
         crisisIntro: "쏴아아! 소나기에 개울물이 콸콸 불어났어! 토끼네 집은 개울 건너편이야!",
         crisisIntroChat: "그런데 그때 쏴아아! 개울물이 콸콸 불어났어! 토끼네 집은 건너편인데!",
