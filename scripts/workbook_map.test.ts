@@ -163,10 +163,11 @@ test("저작된 챗 문장이 워크북에서 하나도 빠지지 않는다 (커
 
   const dead = [...authored].filter((r) => !reachable.has(r));
   assert.ok(authored.size > 700, `result 필드가 ${authored.size}개뿐 — 수집 로직 확인 필요`);
-  // 128 = 2026-07-20 실측(미사용 challengeSets 72 · advance/rest 풀 48 · 미사용 goals 8).
-  //   mids/closing이 저작되면서 advance·rest 풀이 대체됐고, 일부 위기 세트·목표는 어느 시드도 안 쓴다.
-  //   런칭 후 cleanup 대상(작업원칙 5: 발견만 플래그). 늘면 새 죽은 저작이 생겼다는 뜻이다.
-  assert.ok(dead.length <= 128, `도달 불가(죽은) 저작 문장이 ${dead.length}건으로 늘었다 (기준 128)`);
+  // 219 = 2026-07-20 실측. 내역: challengeSets.solutions 72(미사용 세트) · obstaclePlay.options 48 ·
+  //   goals 43 + goalPairs 8(다음 버블이 goalResults라 카드 result는 챗 미노출) · advance 24 · rest 24.
+  //   전부 챗에 안 나오고 책에서도 폴백일 뿐인 값 — 런칭 후 cleanup 대상(작업원칙 5: 발견만 플래그).
+  //   늘면 새 죽은 저작이 생겼다는 뜻이다.
+  assert.ok(dead.length <= 219, `도달 불가(죽은) 저작 문장이 ${dead.length}건으로 늘었다 (기준 219)`);
 });
 
 /** 아이가 어떤 선택을 하든 실제로 나올 수 있는 result 필드 전수 — 렌더러의 선택지 산출 규칙 그대로. */
@@ -187,11 +188,12 @@ function reachableResultRefs(): Set<string> {
     for (let sd = 0; sd < 4; sd++) {
       const ep = episodeFor(theme, sd);
       rotatedPairV2(poolFor(theme, "play"), sd).forEach(mark);
-      goalPairForSeed(theme, sd).forEach(mark);
       rotatedPairV2(p.helpers, sd).forEach(mark);
       rotatedPairV2(poolFor(theme, "celebrate"), sd).forEach(mark);
       ep?.approaches.forEach(mark);
-      ep?.obstaclePlay?.options.forEach(mark);
+      // ⚠️ goal 카드·obstaclePlay 카드의 result는 **다음 챗 버블이 아니다**(Q4=goalResults, Q6=echoes가
+      //    대체). 책 폴백으로만 쓰이는 거의 죽은 값이라 워크북에서 뺐다(2026-07-20) → reachable 아님.
+      //    goalPairForSeed(...).forEach(mark) · ep.obstaclePlay.options.forEach(mark) 를 의도적으로 제거.
       for (const bi of [0, 1] as const) {
         if (ep?.mids) ep.mids[bi].options.forEach(mark);
         else rotatedPairV2(poolFor(theme, "advance"), sd).forEach(mark);
@@ -217,12 +219,11 @@ test("카드 결과 칸 == 그 카드를 고른 다음 턴의 버블1 (A·B 양�
         for (let q = 1; q <= 10; q++) {
           const rowKey = `${theme}.s${seed}${goalPick ? "B" : "A"}${helperPick ? "b" : "a"}.q${q}`;
           const row = rowsOf.find((r) => r.key === rowKey)!;
-          // Q4(goalResults)·Q6(obstaclePlay.echoes)는 버블1을 따로 덮어써서 result가 안 보인다 → 제외.
-          const nextOverrides = q + 1 === 4 || (q + 1 === 6);
+          // Q3·Q5는 결과 칸을 goalResults/echoes로 덮어썼으므로(도구 수정 2026-07-20) 이제 여기도 대조 통과해야 한다.
           for (const [card, res] of [["cardA", "cardAResult"], ["cardB", "cardBResult"]] as const) {
             const rc = row.cells.find((c) => c.slot === res)!;
             const cc = row.cells.find((c) => c.slot === card)!;
-            if (!cc.ref || q === 10 || nextOverrides) continue;
+            if (!cc.ref || q === 10) continue;
             const optId = objByPath(cc.ref.replace(/\.display$/, ""))?.id;
             if (!optId) continue;
             const nextState = { ...state, lastOptionId: optId };

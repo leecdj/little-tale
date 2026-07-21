@@ -177,6 +177,9 @@ function pick(
 
 type State = { goalId?: string; helperId?: string; lastOptionId?: string };
 
+/** 카드 결과 칸을 카드 자신의 result가 아닌 다른 필드로 덮어쓸 때 쓴다(Q3·Q5). */
+type ResOverride = { raw: string; ref?: string; note?: string };
+
 /** 한 턴의 5칸. renderAuthoredTurn switch와 1:1 대응 (거울 구현 — 가드 테스트가 동기 검증). */
 function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: State): Cell[] {
   const p = paletteV2For(theme);
@@ -193,17 +196,24 @@ function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: 
    * 카드B의 result는 어느 행의 버블1로도 나타나지 않아 전체의 67%(483건)가 편집 화면에서
    * 통째로 빠져 있었다(2026-07-20 사용자 지적 → 실측). 카드 옆이면 분기와 무관하게 100% 노출된다.
    */
-  const cardCells = (a: object | undefined, b: object | undefined, ra?: string, rb?: string) => {
-    const one = (o: object | undefined, card: SlotKind, res: SlotKind, refOverride?: string) => {
-      push(card, (o as { display?: string })?.display ?? "", refOverride ?? refOf(o, "display"));
+  /**
+   * ⚠️ Q3·Q5는 다음 버블이 카드 자신의 `result`가 **아니다**.
+   *   Q4 첫 버블 = goalResults, Q6 첫 버블 = obstaclePlay.echoes (companionTemplates.ts:151·201).
+   *   카드의 result는 그 두 턴에선 챗에 안 나오고 책에서도 폴백일 뿐이라, 결과 칸이 option.result를
+   *   보이면 "다음 말"이 거짓이 된다(2026-07-20 사용자 발견, 6테마 328칸). → 해당 턴은 resOv로 실제 필드를 준다.
+   */
+  const cardCells = (a: object | undefined, b: object | undefined, resA?: ResOverride, resB?: ResOverride) => {
+    const one = (o: object | undefined, card: SlotKind, res: SlotKind, ov?: ResOverride) => {
+      push(card, (o as { display?: string })?.display ?? "", refOf(o, "display"));
+      if (ov) { push(res, ov.raw, ov.ref, ov.note); return; }
       const authored = (o as { result?: string } | undefined)?.result;
       // 미저작이면 팔레트에 고칠 대상이 없다 → 읽기전용으로, 다만 실제 나올 문장(기계 변환)을 보여준다.
       const shown = authored ?? (o ? resultOf(o as { value: string; result?: string }) : "");
       push(res, shown, authored ? refOf(o!, "result") : undefined,
         authored ? undefined : "저작 없음 — 선택 문구에서 기계 변환(-기→-니까)된 문장");
     };
-    one(a, "cardA", "cardAResult", ra);
-    one(b, "cardB", "cardBResult", rb);
+    one(a, "cardA", "cardAResult", resA);
+    one(b, "cardB", "cardBResult", resB);
   };
 
   // ── 버블1 (say[0]) ──
@@ -276,7 +286,15 @@ function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: 
       );
       push("bubble2", r.raw, r.ref);
       push("question", ep.goalQuestion, refOf(ep, "goalQuestion"));
-      cardCells(A, B);
+      // 결과 칸 = 이 목표를 고르면 Q4 첫 버블로 나올 값(goalResults). 카드 A=분기0 · B=분기1.
+      const goalResOv = (ci: 0 | 1): ResOverride => {
+        const r2 = pick(
+          [{ v: ep.goalResultsChat?.[ci], ref: refOf(ep, `goalResultsChat[${ci}]`) },
+           { v: ep.goalResults?.[ci], ref: refOf(ep, `goalResults[${ci}]`) }], "",
+        );
+        return { raw: r2.raw, ref: r2.ref, note: "이 선택 → Q4 첫 버블(goalResults). 카드 자신 result는 챗 미노출이라 숨김." };
+      };
+      cardCells(A, B, goalResOv(0), goalResOv(1));
       break;
     }
     case 4: {
@@ -297,7 +315,17 @@ function cellsForTurn(theme: string, seed: number, q: number, bi: 0 | 1, state: 
         );
         push("bubble2", r.raw, r.ref);
         push("question", op.question, refOf(op, "question"));
-        cardCells(op.options[0], op.options[1]);
+        if (op.echoes) {
+          // 결과 칸 = Q6 첫 버블(echoes[분기][카드]). 카드 result는 이 턴에선 챗에 안 나온다.
+          const echoOv = (ci: 0 | 1): ResOverride => ({
+            raw: op.echoes![bi][ci],
+            ref: refOf(op, `echoes[${bi}][${ci}]`),
+            note: "이 선택 → Q6 첫 버블(echoes). 카드 자신 result는 챗 미노출이라 숨김.",
+          });
+          cardCells(op.options[0], op.options[1], echoOv(0), echoOv(1));
+        } else {
+          cardCells(op.options[0], op.options[1]); // echoes 없으면 Q6가 option.result 사용 → 그대로
+        }
         break;
       }
       crisisTurn(0);
