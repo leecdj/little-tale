@@ -47,3 +47,7 @@ docs/content/poc-side-char/
 # Vercel / Deno
 .vercel/
 deno.lock
+
+# remember 스킬 세션 상태 — 로컬 전용(SessionStart 훅이 로컬에서 읽음).
+# git 추적 시 브랜치마다 자동커밋이 갈라져 .remember/* 머지 충돌을 반복 유발(PR #354 사례).
+.remember/
