@@ -243,9 +243,9 @@ export const SHOT_SPEC = {
     },
   },
 
-  // friendship — 목표 다수가 '사람 친구'라 배경 NO-people 유지 위해 상징·사물로 표현(사용자 확정).
-  //   손잡기=두 그네+하트 / 친구 웃게=응원 선물 / 세번째 친구=기다리는 셋째 컵 / 팀=공+여분 조끼 /
-  //   다친 새=작은 새(동물이라 묘사 OK) / 돗자리 주인=잃어버린 물건 되돌려주기. 전 씬 실외라 act2 강앵커.
+  // friendship — 사람이 꼭 필요한 목표는 순수 뒷모습(얼굴 0)으로 직접 표현(사용자 확정, 손잡기에서 검증).
+  //   뒷모습 5종 = 손잡기·친구 웃게·세번째 친구·팀 껴주기·간식 나누기 /
+  //   사물·동물 유지 = 모래성·다친 새·돗자리 주인. 전 씬 실외라 act2 강앵커.
   "friendship.0": {
     ref: "friendship-1",                     // 놀이터
     world: "a sunny playground — a blue-railed yellow slide, a swing set with two little swings, a soft dirt path, green trees and bushes, cheerful little flowers, a smiling sun in a fluffy cloud, a bright cheerful daytime palette",
@@ -264,13 +264,14 @@ export const SHOT_SPEC = {
       },
       "1": {
         name: "속상한 친구 웃게 하기",
+        // 사람이 꼭 필요한 목표 → 뒷모습만(얼굴 없음). 속상함은 표정이 아니라 자세(풀죽은 어깨·숙인 고개)로.
         a2: {
-          shot: "a TIGHT PUSH-IN close shot on a swing seat, the playground reduced to a soft blur (very shallow depth of field)",
-          subject: "a cheer-up gift resting on the swing seat — a small posy of bright flowers, a little balloon and a folded card with a heart — gathered to make a sad friend smile (NO people; NO text)",
+          shot: "a PUSH-IN medium-close shot low behind the swing set, the playground reduced to a soft blur (shallow depth of field)",
+          subject: "exactly TWO small children and no other people anywhere, seen ONLY from behind (backs of their heads and shoulders, no faces at all) — the camera is directly BEHIND both children and BOTH face away toward the slide in the distance: one sits slumped on a swing with head bowed and shoulders drooping looking sad (we see only the back of the seated child through the swing ropes — the swing faces AWAY from the camera), the other stands close beside the swing holding out a small posy of bright flowers and a little balloon at arm's length to cheer them up — a caring 'don't be sad, I'm here' moment (both children the same small size, shown from behind only, never a face, never a profile; NO text)",
         },
         a3: {
-          shot: "a TIGHT close shot on the swing seat, shallow depth of field",
-          subject: "the cheer-up gift front-and-center — posy, balloon and heart-card now tied with a cheerful ribbon, a burst of happy sparkles — a warm 'all better, smile!' payoff (NO people; NO text)",
+          shot: "a PUSH-IN medium shot low directly behind the wooden swing set, its A-frame posts near the left and right edges of the frame, the playground reduced to a soft blur (shallow depth of field)",
+          subject: "exactly TWO small children and no other people anywhere, seen from behind (backs of heads and shoulders, no faces) sitting side by side on the two swings that BOTH hang from the same top bar of this one swing-set frame (no swing floats anywhere else in the picture), heads up and swinging gently together, the little balloon tied to a swing chain and a bright burst of happy sparkles above them — a warm 'smiling again, together!' payoff (children from behind only, never a face; NO text)",
         },
       },
     },
@@ -293,13 +294,14 @@ export const SHOT_SPEC = {
       },
       "1": {
         name: "세 번째 친구 찾기",
+        // 뒷모습만. 카메라를 다가가는 셋째 '뒤'에 두면 세 아이 전원이 등을 보인 채 합류 서사가 읽힘.
         a2: {
-          shot: "a TIGHT PUSH-IN close shot on the picnic blanket, the yard reduced to a soft blur (very shallow depth of field)",
-          subject: "two little cups of juice set out side by side on the checkered blanket and a third empty cup placed beside them with a welcoming sparkle above it — waiting for a third friend to join (NO people, just the cups)",
+          shot: "a PUSH-IN medium shot low behind a little child walking toward the picnic blanket, the yard reduced to a soft blur (shallow depth of field)",
+          subject: "a third small child nearest the camera seen ONLY from behind (back of head and shoulders, no face at all) walking in toward the checkered picnic blanket ahead, where two other small children sit side by side also seen only from behind, one raising an arm high in a happy welcoming wave, a gentle trail of welcoming sparkles curling toward the blanket — a warm 'come join us!' moment (all children the same small size, shown from behind only, never a face)",
         },
         a3: {
-          shot: "a TIGHT close shot on the picnic blanket, shallow depth of field",
-          subject: "three little cups of juice now set out together in a happy row on the blanket, a burst of cheerful sparkles — a warm 'three friends now!' payoff (NO people)",
+          shot: "a cozy shot from behind the picnic blanket, shallow depth of field",
+          subject: "three small children seen from behind (backs of heads and shoulders, no faces) now sitting together in a happy row on the checkered picnic blanket looking off toward the treehouse, a bright burst of cheerful sparkles above them — a warm three-friends-together payoff (children from behind only, never a face; draw NO text, NO letters, NO words anywhere in the picture)",
         },
       },
     },
@@ -311,24 +313,26 @@ export const SHOT_SPEC = {
     goals: {
       "0": {
         name: "팀에 껴 주기",
+        // 뒷모습만. 합류하는 아이를 카메라 앞에 두고, 노는 아이들이 조끼를 들어 부르는 구도.
         a2: {
-          shot: "a TIGHT PUSH-IN close shot on the soccer ball in front of the goal, the field reduced to a soft dusk blur (very shallow depth of field)",
-          subject: "a black-and-white soccer ball front-and-center with a bright team bib laid out beside it as if saved for a new teammate — a welcoming 'come join the team!' moment (NO people; NO text)",
+          shot: "a PUSH-IN medium shot low behind a little child at the edge of the field, the dusk field reduced to a soft blur (shallow depth of field)",
+          subject: "a small child nearest the camera seen ONLY from behind (back of head and shoulders, no face at all) standing a little shyly at the field's edge, while ahead two other small children also seen only from behind play with the black-and-white soccer ball near the goal, one of them holding the spare bright team bib up high and waving it as an invitation — a welcoming 'come join the team!' moment (all children the same small size, shown from behind only, never a face; NO text, NO numbers on the bib)",
         },
         a3: {
-          shot: "a TIGHT close shot on the ball, shallow depth of field",
-          subject: "the soccer ball front-and-center now with the team bib and a couple of little pennant flags, a cheerful burst of sparkles — a warm 'you're on the team!' payoff (NO people; NO text)",
+          shot: "a cozy shot from behind the three little children in front of the goal, shallow depth of field",
+          subject: "three small children seen from behind (backs of heads and shoulders, no faces) now standing together in a happy row facing the goal, the child in the MIDDLE clearly WEARING the bright yellow team bib over their shirt (the bib is ON the middle child's back, plainly visible), the soccer ball resting on the grass ahead of them, a cheerful burst of sparkles above — a warm 'you're on the team!' payoff (children from behind only, never a face; NO text, NO numbers on the bib)",
         },
       },
       "1": {
         name: "간식 나누기",
+        // 뒷모습만. 나눔은 두 아이 사이 트레이 + 건네는 팔 동작으로.
         a2: {
-          shot: "an EXTREME CLOSE-UP macro shot on a snack tray at the field's edge, the field reduced to a soft dusk blur (very shallow depth of field)",
-          subject: "a snack tray LARGE and front-and-center with snacks laid out to share — orange slices, a couple of round cookies and two little cups — a friendly 'let's share!' spread (NO people; NO text, NO labels)",
+          shot: "a PUSH-IN medium-close shot low behind two little children sitting on the grass at the field's edge, the dusk field reduced to a soft blur (shallow depth of field)",
+          subject: "two small children seen ONLY from behind (backs of their heads and shoulders, no faces at all) sitting side by side on the grass, a small snack tray between them with orange slices, a couple of round cookies and two little cups, one child reaching an arm across to pass a snack to the other — a friendly 'let's share!' moment (both children the same small size, shown from behind only, never a face; NO text, NO labels)",
         },
         a3: {
-          shot: "a TIGHT close shot on the snack tray, shallow depth of field",
-          subject: "the shared snacks front-and-center neatly split into two happy portions, a burst of cheerful sparkles — a warm 'shared it!' payoff (NO people; NO text)",
+          shot: "a cozy shot from behind the two children on the grass, shallow depth of field",
+          subject: "the two small children seen from behind (backs of heads and shoulders, no faces) sitting close together, heads leaning gently toward each other, each holding their little share of the snack, a warm burst of cheerful sparkles above them — a happy snack-shared payoff (children from behind only, never a face; draw NO text, NO letters, NO words anywhere in the picture)",
         },
       },
     },
