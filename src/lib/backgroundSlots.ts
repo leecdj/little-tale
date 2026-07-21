@@ -31,6 +31,21 @@ export const GOAL_PAIR: Readonly<Record<string, readonly [string, string]>> = {
   "family.1": ["family.goal.4", "family.goal.2"], // g0 별 쿠키, g1 호랑이 인형
   "family.2": ["family.goal.5", "family.goal.3"], // g0 무당벌레 구하기, g1 간식 배달
   "family.3": ["family.goal.6", "family.goal.7"], // g0 별님 소원, g1 별 조각 비밀
+  // magic — GOAL_PAIR_INDEX 미등재(로테이션) → goalPairForSeed 실측 미러 (드리프트 가드가 강제).
+  "magic.0": ["magic.goal.0", "magic.goal.1"], // g0 아기 별, g1 요정
+  "magic.1": ["magic.goal.1", "magic.goal.2"], // g0 요정, g1 소원 꽃
+  "magic.2": ["magic.goal.2", "magic.goal.3"], // g0 소원 꽃, g1 커다란 문
+  "magic.3": ["magic.goal.3", "magic.goal.0"], // g0 커다란 문, g1 아기 별
+  // friendship — 백엔드 GOAL_PAIR_INDEX.friendship=[[0,1],[2,4],[5,3],[6,7]] 미러. 배경은 사람 친구를 상징·사물로.
+  "friendship.0": ["friendship.goal.0", "friendship.goal.1"], // g0 손잡기, g1 친구 웃게
+  "friendship.1": ["friendship.goal.2", "friendship.goal.4"], // g0 모래성, g1 세 번째 친구
+  "friendship.2": ["friendship.goal.5", "friendship.goal.3"], // g0 팀에 껴 주기, g1 간식 나누기
+  "friendship.3": ["friendship.goal.6", "friendship.goal.7"], // g0 다친 새, g1 돗자리 주인
+  // nature — 백엔드 GOAL_PAIR_INDEX.nature=[[0,1],[4,2],[3,5],[6,7]] 미러. 목표 전부 동물·식물·사물.
+  "nature.0": ["nature.goal.0", "nature.goal.1"], // g0 네잎클로버, g1 아기 새 둥지
+  "nature.1": ["nature.goal.4", "nature.goal.2"], // g0 소원 꽃 깨우기, g1 반딧불이
+  "nature.2": ["nature.goal.3", "nature.goal.5"], // g0 단풍잎 왕관, g1 아기 부엉이
+  "nature.3": ["nature.goal.6", "nature.goal.7"], // g0 고슴도치, g1 황금빛 나무
 };
 
 /**
@@ -41,6 +56,9 @@ export const GOAL_PAIR: Readonly<Record<string, readonly [string, string]>> = {
  */
 export const SEEDS_WITH_GOAL_BG: ReadonlySet<string> = new Set<string>([
   "family.0", "family.1", "family.2", "family.3", // family 테마 전 시드 목표 배경 배포됨
+  "magic.0", "magic.1", "magic.2", "magic.3", // magic 테마 전 시드
+  "friendship.0", "friendship.1", "friendship.2", "friendship.3", // friendship 테마 전 시드
+  "nature.0", "nature.1", "nature.2", "nature.3", // nature 테마 전 시드 — 4테마×4시드 전량 완성
 ]);
 
 /** seed 정규화 — sceneIndexForSeed·백엔드 GOAL_PAIR_INDEX와 동일하게 ((s%4)+4)%4로 0-3에 매핑. */

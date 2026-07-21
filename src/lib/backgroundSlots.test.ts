@@ -43,10 +43,11 @@ test("SC3 폴백 — 목표 판정 불가는 base로, 절대 안 깨진다", () 
 });
 
 test("옵트인 안 한 시드는 null — 기존 sceneKeyForActSeed 경로 그대로(R5 하위호환)", () => {
-  // family 0~3은 이제 전부 옵트인 — 아직 목표배경 없는 다른 테마 시드로 검증.
-  assert.equal(bgKeyFor("magic", 2, withGoal("magic.goal.2"), 4), null);
-  assert.equal(bgKeyFor("nature", 1, [], 4), null);
-  assert.equal(bgKeyFor("adventure", 1, [], 4), null, "미매핑 테마");
+  // 미매핑 테마(adventure·growth = SEED_SCENE_MAP 없음)는 목표 배경 대상이 아니라 항상 null.
+  // (family·magic 등은 시드가 채워지면 옵트인되므로 여기 예시로 쓰면 배치마다 깨진다 — 영구 미대상만 사용.)
+  assert.equal(bgKeyFor("adventure", 1, [], 4), null);
+  assert.equal(bgKeyFor("growth", 0, [], 4), null);
+  assert.equal(bgKeyFor("adventure", 2, withGoal("adventure.goal.2"), 8), null, "미매핑은 목표 있어도 null");
 });
 
 test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
@@ -54,7 +55,7 @@ test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
   assert.equal(goalBranch("family", 1, withGoal("family.goal.2")), 1);
   assert.equal(goalBranch("family", 1, withGoal("family.goal.0")), null, "쌍에 없는 목표");
   assert.equal(goalBranch("family", 1, []), null, "미선택");
-  assert.equal(goalBranch("magic", 0, withGoal("magic.goal.0")), null, "미매핑 시드(GOAL_PAIR 없음)");
+  assert.equal(goalBranch("adventure", 0, withGoal("adventure.goal.0")), null, "미매핑 시드(GOAL_PAIR 없음)");
 });
 
 test("family 전 시드(0~3) 목표별 키 — 배포된 자산 파일명과 매칭", () => {

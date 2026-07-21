@@ -124,4 +124,359 @@ export const SHOT_SPEC = {
       },
     },
   },
+
+  // magic — 목표쌍은 로테이션(GOAL_PAIR_INDEX 미등재). 전 씬 실외/와이드라 act2는 강앵커(EXTREME 클로즈업) 필수.
+  //   helpee 정체(아기 별·꼬마 요정·소원 꽃)는 팔레트 trait 그대로. 요정은 '손가락만 한 sprite'로 작게(프로타고니스트 X).
+  "magic.0": {
+    ref: "magic-5",                          // 마법 황혼 숲
+    world: "an enchanted twilight forest — a winding stone stepping-path, tall trees with teal, purple and green glowing foliage and drifting firefly sparkles, colourful spotted toadstool mushrooms, little flowers, a smiling crescent moon and stars in a dusk gradient sky, soft magical wisps, a dreamy purple-teal-peach palette",
+    goals: {
+      "0": {
+        name: "아기 별 켜기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a mossy rock by the path, the forest reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a little baby star (a palm-sized yellow five-pointed star with a chubby body, tiny arms and legs, big round eyes) LARGE and front-and-center, its glow gone dim and dull looking a little sad, a few tiny sparkles gathering to help relight it — a gentle 'let's light you up again!' rescue-in-progress (NO people, just the little star)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the mossy rock, shallow depth of field (background softly blurred)",
+          subject: "the baby star (yellow five-pointed star, chubby body, tiny arms and legs, big round eyes) front-and-center now glowing bright and warm and beaming happily, a burst of golden sparkles around it — a joyful relit payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "요정 웃게 하기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a big glowing mushroom cap, the forest reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a tiny finger-sized fairy sprite (light-pink bob hair, a light-purple dress, translucent butterfly wings, big round eyes) LARGE in frame sitting on the mushroom cap looking teary and a little sad, a couple of cheerful sparkles floating up to comfort her — a gentle 'let's make you smile!' moment (NO people, just the tiny fairy sprite)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the glowing mushroom cap, shallow depth of field (background softly blurred)",
+          subject: "the tiny finger-sized fairy sprite (light-pink bob hair, light-purple dress, translucent butterfly wings, big round eyes) front-and-center now beaming with a big happy smile, wings sparkling, a swirl of joyful glitter around her — a happy cheered-up payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "magic.1": {
+    ref: "magic-3",                          // 떠 있는 마법 탑
+    world: "a magical floating wizard tower — a lavender conical-roofed stone tower drifting above soft rolling hills, encircled by a glowing teal magic ring, a large floating cyan crystal nearby, glowing teal-spotted mushrooms, a stone path, a smiling sun peeking from a cloud, drifting sparkles and swirls, a warm peach-and-lavender dusk palette",
+    goals: {
+      "0": {
+        name: "요정 웃게 하기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the tower's little stone window ledge, the hills reduced to a soft peach blur (very shallow depth of field)",
+          subject: "a tiny finger-sized fairy sprite (light-pink bob hair, a light-purple dress, translucent butterfly wings, big round eyes) LARGE in frame perched on the ledge looking teary and downcast, a few gentle sparkles drifting up to cheer her — a 'let's make you smile!' moment (NO people, just the tiny fairy sprite)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the window ledge, shallow depth of field (background softly blurred)",
+          subject: "the tiny finger-sized fairy sprite (light-pink bob hair, light-purple dress, translucent butterfly wings, big round eyes) front-and-center beaming with a big happy smile, wings sparkling, joyful glitter swirling — a happy payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "소원 꽃 피우기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a mossy stone at the tower's base, the hills reduced to a soft peach blur (very shallow depth of field)",
+          subject: "a wish flower (a fist-sized pink flower with layered round petals, a light-green stem with two leaves, a small round face in its centre) LARGE and front-and-center, its petals still closed and drooping shyly, gentle magic sparkles coaxing it to open — a 'let's help you bloom!' moment (NO people, just the flower)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the mossy stone, shallow depth of field (background softly blurred)",
+          subject: "the wish flower (pink layered petals, a light-green stem with two leaves, a small happy round face in its centre) front-and-center now fully bloomed and beaming, a soft burst of sparkles — a joyful bloomed payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "magic.2": {
+    ref: "magic-2",                          // 반짝이는 연못 초원
+    world: "a sparkling magical pond meadow — a clear blue pond dotted with drifting glowing orbs, soft green rolling hills, glowing teal-spotted mushrooms, little flowers, a gentle dirt path down to the water, a smiling sun in fluffy pastel clouds, a bright cheerful pastel palette",
+    goals: {
+      "0": {
+        name: "소원 꽃 피우기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the grassy pond edge, the meadow reduced to a soft pastel blur (very shallow depth of field)",
+          subject: "a wish flower (a fist-sized pink flower with layered round petals, a light-green stem with two leaves, a small round face in its centre) LARGE and front-and-center, its petals still closed and drooping shyly, gentle sparkles coaxing it to open — a 'let's help you bloom!' moment (NO people, just the flower)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the pond edge, shallow depth of field (background softly blurred)",
+          subject: "the wish flower (pink layered petals, a light-green stem with two leaves, a small happy round face) front-and-center now fully bloomed and beaming, a soft burst of sparkles mirrored in the water — a joyful bloomed payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "커다란 문 열기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot filling the frame with a big magical door standing in the meadow, the hills reduced to a soft pastel blur (very shallow depth of field)",
+          subject: "a big sparkling magical door LARGE and front-and-center, ornate and glowing softly, a shiny keyhole and a little golden key floating up toward it, wisps of magic curling around the frame — a 'let's open it!' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the doorway, shallow depth of field (background softly blurred)",
+          subject: "the big magical door front-and-center now swung open, a warm glowing burst of magical light and sparkles spilling out through the doorway — a wondrous 'door opened!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "magic.3": {
+    ref: "magic-4",                          // 떠 있는 사탕 성
+    world: "a whimsical floating candy castle — a cream-and-frosting castle on a fluffy cloud island trimmed with candy canes and gumdrops and a swirl of cream on top, drifting above green rolling hills with a rainbow candy-dot path and little flowers, a smiling sun, a warm golden-cream sky, a sweet candyland palette",
+    goals: {
+      "0": {
+        name: "커다란 문 열기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot filling the frame with the candy castle's big front door, the sky and hills reduced to a soft cream blur (very shallow depth of field)",
+          subject: "the castle's big sparkling candy door LARGE and front-and-center, framed with candy canes and icing, a shiny keyhole and a little golden key floating toward it, magic wisps around it — a 'let's open it!' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the doorway, shallow depth of field (background softly blurred)",
+          subject: "the big candy door front-and-center now swung open, a warm glowing burst of magical light and sparkles spilling out — a wondrous 'door opened!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "아기 별 켜기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a fluffy edge of the cloud island, the candy castle reduced to a soft cream blur (very shallow depth of field)",
+          subject: "a little baby star (a palm-sized yellow five-pointed star with a chubby body, tiny arms and legs, big round eyes) LARGE and front-and-center, its glow gone dim and dull looking a little sad, a few tiny sparkles gathering to help relight it — a 'let's light you up again!' moment (NO people, just the little star)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the cloud, shallow depth of field (background softly blurred)",
+          subject: "the baby star (yellow five-pointed star, chubby body, tiny arms and legs, big round eyes) front-and-center now glowing bright and warm and beaming happily, a burst of golden sparkles around it — a joyful relit payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  // friendship — 목표 다수가 '사람 친구'라 배경 NO-people 유지 위해 상징·사물로 표현(사용자 확정).
+  //   손잡기=두 그네+하트 / 친구 웃게=응원 선물 / 세번째 친구=기다리는 셋째 컵 / 팀=공+여분 조끼 /
+  //   다친 새=작은 새(동물이라 묘사 OK) / 돗자리 주인=잃어버린 물건 되돌려주기. 전 씬 실외라 act2 강앵커.
+  "friendship.0": {
+    ref: "friendship-1",                     // 놀이터
+    world: "a sunny playground — a blue-railed yellow slide, a swing set with two little swings, a soft dirt path, green trees and bushes, cheerful little flowers, a smiling sun in a fluffy cloud, a bright cheerful daytime palette",
+    goals: {
+      "0": {
+        name: "새 친구랑 손잡기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the two playground swings side by side, the rest of the playground reduced to a soft blur (very shallow depth of field)",
+          subject: "the two little swings hanging right next to each other and gently swaying together, a warm glowing heart of sparkles floating between them — a symbol of two new friends about to be together (NO people, just the swings and the heart)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the two swings, shallow depth of field",
+          subject: "the two swings side by side tied together with a little friendship ribbon, a bright happy burst of heart-sparkles between them — a warm 'new friends!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "속상한 친구 웃게 하기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on a swing seat, the playground reduced to a soft blur (very shallow depth of field)",
+          subject: "a cheer-up gift resting on the swing seat — a small posy of bright flowers, a little balloon and a folded card with a heart — gathered to make a sad friend smile (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the swing seat, shallow depth of field",
+          subject: "the cheer-up gift front-and-center — posy, balloon and heart-card now tied with a cheerful ribbon, a burst of happy sparkles — a warm 'all better, smile!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
+
+  "friendship.1": {
+    ref: "friendship-2",                     // 트리하우스 소풍 마당
+    world: "a cheerful treehouse picnic yard — a big leafy tree with a little peaked-roof treehouse and a rope ladder, a swing hanging from a branch, a checkered picnic blanket with a basket and a book, party bunting strung above, little flowers, a smiling sun, a bright daytime palette",
+    goals: {
+      "0": {
+        name: "모래성 쌓기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a little sandbox in the yard, the yard reduced to a soft blur (very shallow depth of field)",
+          subject: "a half-built sandcastle in a sandbox LARGE and front-and-center, with a bucket, a little spade, some sand-moulds and a couple of shells — a busy 'building it together' sand-play in progress (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the sandbox, shallow depth of field",
+          subject: "a finished sandcastle with little towers and a tiny flag front-and-center, shells and a bucket beside it, a burst of cheerful sparkles — a proud 'we built it!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "세 번째 친구 찾기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the picnic blanket, the yard reduced to a soft blur (very shallow depth of field)",
+          subject: "two little cups of juice set out side by side on the checkered blanket and a third empty cup placed beside them with a welcoming sparkle above it — waiting for a third friend to join (NO people, just the cups)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the picnic blanket, shallow depth of field",
+          subject: "three little cups of juice now set out together in a happy row on the blanket, a burst of cheerful sparkles — a warm 'three friends now!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "friendship.2": {
+    ref: "friendship-3",                     // 해질녘 축구장
+    world: "a friendly soccer field at golden dusk — a white goal net with a black-and-white soccer ball, a grassy field, party bunting, soft bushes and little flowers, a smiling sun setting, a warm dusk palette",
+    goals: {
+      "0": {
+        name: "팀에 껴 주기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the soccer ball in front of the goal, the field reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a black-and-white soccer ball front-and-center with a bright team bib laid out beside it as if saved for a new teammate — a welcoming 'come join the team!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the ball, shallow depth of field",
+          subject: "the soccer ball front-and-center now with the team bib and a couple of little pennant flags, a cheerful burst of sparkles — a warm 'you're on the team!' payoff (NO people; NO text)",
+        },
+      },
+      "1": {
+        name: "간식 나누기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a snack tray at the field's edge, the field reduced to a soft dusk blur (very shallow depth of field)",
+          subject: "a snack tray LARGE and front-and-center with snacks laid out to share — orange slices, a couple of round cookies and two little cups — a friendly 'let's share!' spread (NO people; NO text, NO labels)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the snack tray, shallow depth of field",
+          subject: "the shared snacks front-and-center neatly split into two happy portions, a burst of cheerful sparkles — a warm 'shared it!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
+
+  "friendship.3": {
+    ref: "friendship-4",                     // 가을 소풍 초원
+    world: "a cozy autumn picnic meadow — a big orange autumn tree, a checkered picnic blanket with a basket, a small lily-pad pond, party bunting, little flowers, a smiling sun, rolling hills, a warm golden-autumn palette",
+    goals: {
+      "0": {
+        name: "다친 새 도와주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the grass under the tree, the meadow reduced to a soft golden blur (very shallow depth of field)",
+          subject: "a little round songbird (a small plump bird with soft brown-and-cream feathers, a tiny orange beak, big round eyes) LARGE and front-and-center sitting on the grass with one wing drooping a little looking hurt, a soft leaf and a few gentle sparkles gathering to help it — a gentle 'let's help you!' rescue-in-progress (NO people, just the little bird)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the grass, shallow depth of field",
+          subject: "the little songbird (soft brown-and-cream feathers, tiny orange beak, big round eyes) front-and-center now perked up and happy with both wings spread ready to fly, a burst of cheerful sparkles — a joyful 'all better!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "돗자리 주인 찾기",
+        a2: {
+          shot: "a TIGHT PUSH-IN close shot on the picnic blanket, the meadow reduced to a soft golden blur (very shallow depth of field)",
+          subject: "the checkered picnic blanket with a little lost sun-hat and a small wooden toy left on it, a gentle trail of sparkles curling up from them — a curious 'whose is this? let's find them!' moment (NO people; NO text)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the blanket, shallow depth of field",
+          subject: "the little sun-hat and wooden toy front-and-center now tied with a friendly ribbon ready to return to their owner, a warm burst of sparkles — a happy 'found the owner!' payoff (NO people; NO text)",
+        },
+      },
+    },
+  },
+
+  // nature — 목표가 전부 동물·식물·사물(사람 문제 없음). helpee 팔레트 trait 없어 generic-cute로.
+  //   전 씬 실외라 act2 강앵커. tree hollow(부엉이)·leaf pile(고슴도치)는 base 씬 요소 활용.
+  "nature.0": {
+    ref: "nature-1",                         // 숲속 시냇가
+    world: "a sunny woodland stream — a gentle winding blue stream, big leafy green trees, a smiling sun, fluffy clouds, colourful wildflowers, fluttering butterflies, soft green hills, a bright cheerful daytime palette",
+    goals: {
+      "0": {
+        name: "네잎클로버 찾기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a patch of clover by the stream, the woodland reduced to a soft blur (very shallow depth of field)",
+          subject: "a lucky bright-green four-leaf clover LARGE and front-and-center standing out among ordinary three-leaf clovers, a soft sparkle highlighting it — a 'found the lucky one!' discovery-in-progress (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the clover patch, shallow depth of field",
+          subject: "the four-leaf clover front-and-center now glowing with a warm lucky sparkle, a little burst of sparkles around it — a joyful 'lucky clover!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "아기 새 둥지 찾아주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a mossy branch, the forest reduced to a soft blur (very shallow depth of field)",
+          subject: "a tiny fluffy baby bird (soft downy feathers, a tiny orange beak, big round eyes) LARGE and front-and-center looking a little lost, a small woven twig nest resting nearby ready for it — a gentle 'let's find your nest!' rescue-in-progress (NO people, just the little bird and the nest)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the branch, shallow depth of field",
+          subject: "the fluffy baby bird front-and-center now cozy and happy settled in its woven twig nest, a burst of cheerful sparkles — a warm 'home at last!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "nature.1": {
+    ref: "nature-2",                         // 꽃 초원
+    world: "a sunny wildflower meadow — a gentle winding dirt path, rolling green hills dotted with colourful wildflowers, leafy trees, fluttering butterflies, a smiling sun, fluffy clouds, a bright cheerful daytime palette",
+    goals: {
+      "0": {
+        name: "소원 꽃 깨우기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a flower in the meadow, the meadow reduced to a soft blur (very shallow depth of field)",
+          subject: "a sleepy wish flower (a soft pastel-pink bud with a little closed sleeping face, a green stem and two leaves) LARGE and front-and-center still curled up asleep, gentle warm sparkles drifting down to wake it — a gentle 'time to wake up!' moment (NO people, just the flower)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the flower, shallow depth of field",
+          subject: "the wish flower front-and-center now fully open and awake with a bright happy little face, petals spread, a burst of warm sparkles — a joyful 'good morning!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "반딧불이 만나기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on tall grass at soft golden dusk, the meadow reduced to a warm blur (very shallow depth of field)",
+          subject: "a couple of glowing fireflies (tiny round bugs with soft glowing golden tails) front-and-center drifting among the grass with a warm bokeh glow — a gentle 'meeting the fireflies' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the grass at dusk, shallow depth of field",
+          subject: "several fireflies front-and-center glowing warmly together in a little cluster of golden light and sparkles — a magical 'fireflies!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "nature.2": {
+    ref: "nature-3",                         // 연못 + 나무 구멍
+    world: "a serene pond glade — a big old tree with a round hollow in its trunk, a calm pond with lily pads and water-lilies, cattail reeds, a smiling sun, soft clouds, little flowers, warm golden-hour light",
+    goals: {
+      "0": {
+        name: "단풍잎 왕관 만들기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the grassy pond bank, the pond reduced to a soft blur (very shallow depth of field)",
+          subject: "a half-made crown woven from colourful maple leaves (red, orange, gold) LARGE and front-and-center with a few loose leaves and a little vine beside it — a busy 'weaving a leaf crown' in progress (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the bank, shallow depth of field",
+          subject: "a finished colourful maple-leaf crown front-and-center resting on a mossy stone, a burst of warm sparkles — a proud 'a crown of leaves!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "아기 부엉이 도와주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the round tree hollow, the glade reduced to a soft blur (very shallow depth of field)",
+          subject: "a little baby owl (a small round fluffy owl with big round eyes, tiny ear-tufts, soft speckled feathers) LARGE and front-and-center peeking out from the round tree hollow looking a little unsure, a gentle sparkle inviting it — a 'let's help you, little owl!' moment (NO people, just the owl in the hollow)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the tree hollow, shallow depth of field",
+          subject: "the fluffy baby owl front-and-center now perched happily at the edge of its cozy hollow, bright-eyed and content, a burst of warm sparkles — a happy 'safe and sound!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "nature.3": {
+    ref: "nature-4",                         // 가을 언덕
+    world: "an autumn hills countryside — rolling golden hills with a gentle winding path, warm autumn trees in orange, red and gold, a soft rising sun, fluffy clouds, fallen leaves scattered on the path, little flowers, a warm golden-autumn palette",
+    goals: {
+      "0": {
+        name: "고슴도치 구하기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a pile of autumn leaves, the hills reduced to a soft golden blur (very shallow depth of field)",
+          subject: "a little hedgehog (a small round hedgehog with soft brown quills, a tiny pointed face, a little black nose and big round eyes) LARGE and front-and-center peeking out from a cozy pile of red and gold leaves looking a bit shy, a gentle sparkle beside it — a 'there you are, let's help you!' rescue-in-progress (NO people, just the hedgehog in the leaves)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the leaf pile, shallow depth of field",
+          subject: "the little hedgehog front-and-center now out and happy sitting on the autumn leaves, bright-eyed and content, a burst of warm sparkles — a joyful 'safe!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "황금빛 나무 찾아가기",
+        a2: {
+          shot: "a PUSH-IN three-quarter shot on a single glowing GOLDEN tree standing among the autumn hills, the rest reduced to a soft golden blur (shallow depth of field)",
+          subject: "a magical golden-leaved tree glowing warmly front-and-center, its golden leaves shimmering and a soft trail of golden sparkles drifting from it, the winding path leading toward it — a wondrous 'let's go to the golden tree!' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT cozy shot at the foot of the golden tree, shallow depth of field",
+          subject: "the glowing golden tree front-and-center in full radiant shimmer, a warm burst of golden light and drifting golden leaves and sparkles — a magical 'we made it!' payoff (NO people)",
+        },
+      },
+    },
+  },
 };
