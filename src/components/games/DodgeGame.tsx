@@ -65,7 +65,8 @@ type DodgeGameProps = {
 
 export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: DodgeGameProps) => {
   const reduced = useReducedMotion();
-  const stateRef = useRef<DodgeState>(createDodgeState());
+  // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
+  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly }));
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -447,14 +448,17 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
       </div>
 
       {/* ── 조작 밴드: 월드 아래 별도 영역 (NN/g 터치 타깃 76px+) ── */}
+      {/* jumpOnly(시소 스킨)면 숙이기 장애물이 없으니 숙이기 버튼을 숨기고 점프만 크게 둔다(§10.1) */}
       <div className="z-30 flex shrink-0 items-stretch justify-center gap-3 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
-        <button
-          type="button"
-          onPointerDown={doDuck}
-          className="min-h-[88px] flex-1 rounded-3xl bg-[hsl(var(--secondary))] py-4 text-2xl font-extrabold text-[hsl(var(--secondary-foreground))] shadow-lg active:scale-95"
-        >
-          🙇 숙이기
-        </button>
+        {!obstacleArt?.jumpOnly && (
+          <button
+            type="button"
+            onPointerDown={doDuck}
+            className="min-h-[88px] flex-1 rounded-3xl bg-[hsl(var(--secondary))] py-4 text-2xl font-extrabold text-[hsl(var(--secondary-foreground))] shadow-lg active:scale-95"
+          >
+            🙇 숙이기
+          </button>
+        )}
         <button
           type="button"
           onPointerDown={doJump}

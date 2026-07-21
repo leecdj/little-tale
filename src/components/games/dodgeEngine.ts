@@ -137,9 +137,14 @@ export type DodgeState = {
   nextId: number;
   /** 배경 스크롤 누적(%) — 렌더가 parallax에 쓴다 */
   scroll: number;
+  /**
+   * 점프 전용(숙이기 장애물 없음). 시소처럼 **자연 어포던스가 점프뿐**인 스킨용(로스터 §10.1).
+   * "시소 밑으로 숙이기"는 시각적으로 안 읽혀(중앙 피벗이 막음) 폐기 — 넘는 것만 낸다.
+   */
+  jumpOnly: boolean;
 };
 
-export function createDodgeState(): DodgeState {
+export function createDodgeState(opts?: { jumpOnly?: boolean }): DodgeState {
   return {
     t: 0,
     obstacles: [],
@@ -155,6 +160,7 @@ export function createDodgeState(): DodgeState {
     nextSpawnX: 105,
     nextId: 1,
     scroll: 0,
+    jumpOnly: opts?.jumpOnly ?? false,
   };
 }
 
@@ -280,7 +286,7 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   if (nextSpawnX <= 105) {
     // 종류는 id 기반 결정적 교대 — Math.random을 쓰지 않아 테스트가 가능하다.
     // 2개마다 종류를 바꿔 "같은 조작만 반복"을 피한다.
-    const kind: ObstacleKind = Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
+    const kind: ObstacleKind = s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
     next.push({ id: nextId, x: 105, kind, resolved: false });
     nextId += 1;
     nextSpawnX = 105 + gap;

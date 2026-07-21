@@ -85,15 +85,9 @@ export const ASSETS = {
   // 갈림길 메커닉 — 아이가 위/아래 중 하나를 골라 통과하는 아치문
   gate: sprite("a friendly rounded stone archway gate that a child could run through, wide open in the middle with nothing inside the opening, decorated with a few small flowers on top"),
   // ── 피하기(dodge) friendship.0 시소 스킨 — 대사 "커다란 시소가 앞을 가로막아"(§8) ──
-  // low = 뛰어넘는 낮은 시소 · high = 숙여서 지나가는, 판이 위로 들린 시소(개구부 아래 ¾).
+  // 점프 전용(jumpOnly, §10.1): 시소는 넘는 것만 자연스러워 low 하나만. (seesaw-high=숙이기 폐기 —
+  // 중앙 피벗이 duck 경로를 막아 시각적으로 안 읽혔다, 사용자 판정 2026-07-21.)
   "seesaw-low": sprite("a small playground seesaw teeter-totter seen in strict flat side view, its striped plank resting low and nearly level on a small triangular pivot in the middle, with a small rounded seat at each end, low and compact enough for a child to hop over, painted in cheerful coral and sky-blue, dark enough in value to read clearly as one solid low obstacle silhouette"),
-  "seesaw-high": `Create a children's book style game asset of a playground seesaw teeter-totter for a side-scrolling runner game, drawn so a child can clearly duck underneath it.
-${CRAYON}
-${PALETTE}
-${ORTHO}
-Composition: the striped seesaw plank is tilted steeply and raised so that it spans across the TOP QUARTER of the frame as a single overhead beam, propped up on a small triangular pivot at one end. The ENTIRE lower three quarters of the frame must be left completely empty — a wide clear open gap with nothing in it, so a child can crouch and pass under the raised plank. Cheerful coral and sky-blue stripes; the raised plank is dark enough in value to read clearly as one overhead obstacle. The seesaw is the only object.
-
-${CHROMAKEY}`,
   // ── 유인(lure) G3 대상 — friendship.1 "다람쥐 가족" 대사(§8.4). 아이가 도토리로 유인해 친해진다 ──
   squirrel: sprite("a small cute baby squirrel sitting upright, seen from the front-side, with big shy curious eyes, a big soft fluffy curled-up tail behind it, tiny paws held together at its chest, a round friendly adorable shape, warm reddish-brown and cream fur, gentle and a little timid like a shy little forest friend a child would want to befriend"),
   // 반짝이는 도토리 — 아이가 놓아 다람쥐를 유인하는 먹이
