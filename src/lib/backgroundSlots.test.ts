@@ -43,9 +43,10 @@ test("SC3 폴백 — 목표 판정 불가는 base로, 절대 안 깨진다", () 
 });
 
 test("옵트인 안 한 시드는 null — 기존 sceneKeyForActSeed 경로 그대로(R5 하위호환)", () => {
-  assert.equal(bgKeyFor("family", 0, withGoal("family.goal.0"), 4), null, "family.0은 아직 목표배경 자산 없음");
+  // family 0~3은 이제 전부 옵트인 — 아직 목표배경 없는 다른 테마 시드로 검증.
   assert.equal(bgKeyFor("magic", 2, withGoal("magic.goal.2"), 4), null);
-  assert.equal(bgKeyFor("adventure", 1, [], 4), null);
+  assert.equal(bgKeyFor("nature", 1, [], 4), null);
+  assert.equal(bgKeyFor("adventure", 1, [], 4), null, "미매핑 테마");
 });
 
 test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
@@ -53,7 +54,16 @@ test("goalBranch: 목표 optionId ↔ 목표쌍 대조 → 0|1|null", () => {
   assert.equal(goalBranch("family", 1, withGoal("family.goal.2")), 1);
   assert.equal(goalBranch("family", 1, withGoal("family.goal.0")), null, "쌍에 없는 목표");
   assert.equal(goalBranch("family", 1, []), null, "미선택");
-  assert.equal(goalBranch("family", 0, withGoal("family.goal.0")), null, "미매핑 시드");
+  assert.equal(goalBranch("magic", 0, withGoal("magic.goal.0")), null, "미매핑 시드(GOAL_PAIR 없음)");
+});
+
+test("family 전 시드(0~3) 목표별 키 — 배포된 자산 파일명과 매칭", () => {
+  assert.equal(bgKeyFor("family", 0, withGoal("family.goal.0"), 4), "s0-g0-a2"); // 깜짝 파티
+  assert.equal(bgKeyFor("family", 0, withGoal("family.goal.1"), 8), "s0-g1-a3"); // 곰인형
+  assert.equal(bgKeyFor("family", 2, withGoal("family.goal.5"), 5), "s2-g0-a2"); // 무당벌레
+  assert.equal(bgKeyFor("family", 2, withGoal("family.goal.3"), 10), "s2-g1-a3"); // 간식 배달
+  assert.equal(bgKeyFor("family", 3, withGoal("family.goal.6"), 4), "s3-g0-a2"); // 별님 소원
+  assert.equal(bgKeyFor("family", 3, withGoal("family.goal.7"), 8), "s3-g1-a3"); // 별 조각 비밀
 });
 
 test("시드 정규화 — 범위 밖 seed도 ((s%4)+4)%4로 매핑(sceneIndexForSeed·GOAL_PAIR_INDEX와 대칭)", () => {
