@@ -457,7 +457,7 @@ export const SHOT_SPEC = {
   },
 
   // adventure — 목표쌍 = 백엔드 GOAL_PAIR_INDEX.adventure [[0,1],[1,2],[3,4],[5,6]]. 전 씬 실외라 act2 강앵커.
-  //   아기 토끼 helpee(goal.1/4/6)는 팔레트 trait 그대로(크림색·lop ear·하늘색 스카프 — 부위를 세면 셀수록 드리프트가 준다).
+  //   아기 토끼 helpee(goal.1/4/6)는 팔레트 trait 그대로(크림색·쫑긋 세운 긴 귀·하늘색 스카프 — 사용자 확정 2026-07-22, 정체성=세운 귀).
   //   ⚠️ 지도 조각은 글자 리스크 → 백지 양피지 + 별 표식만. ⚠️ 동굴(s3)은 어둠 금지 — 수정 발광으로 전체를 밝게.
   "adventure.0": {
     ref: "adventure-1",                      // 숲 산책길 (도입 씬 = 스타일/세계 참조)
@@ -478,11 +478,11 @@ export const SHOT_SPEC = {
         name: "아기 토끼 구출",
         a2: {
           shot: "an EXTREME CLOSE-UP macro shot at the grassy edge of the trail, the forest reduced to a soft blur (very shallow depth of field)",
-          subject: "a small cream baby rabbit (white belly and paws, its two long ears hanging DOWN flat along the sides of its head like a lop rabbit (light-pink inside) — the ears NEVER stand up, NO upright ears, a sky-blue scarf around its neck, big round eyes) LARGE and front-and-center sitting in the tall grass looking a little lost and teary, drawn in the SAME simple flat picture-book style as the reference (flat shapes, soft flat colours — NO airbrushed realism, NO glossy 3D shading), a few gentle sparkles gathering to comfort it — a caring 'we'll help you!' rescue-in-progress (NO people, just the little rabbit)",
+          subject: "a small cream baby rabbit (white belly and paws, its two long ears standing UP tall and straight above its head (light-pink inside) — upright pointy bunny ears, both ears pointing UP, a sky-blue scarf around its neck, big round eyes) LARGE and front-and-center sitting in the tall grass looking a little lost and teary, drawn in the SAME simple flat picture-book style as the reference (flat shapes, soft flat colours — NO airbrushed realism, NO glossy 3D shading), a few gentle sparkles gathering to comfort it — a caring 'we'll help you!' rescue-in-progress (NO people, just the little rabbit)",
         },
         a3: {
           shot: "a TIGHT close shot on the sunny trail, shallow depth of field",
-          subject: "IMPORTANT: the rabbit is a LOP-EARED rabbit — both long ears are soft floppy flaps that DROOP straight DOWN the sides of its head with the tips hanging below its chin, even while hopping; there are NO upright ears anywhere in this picture. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center now perked up and beaming, doing a happy little hop with a burst of warm sparkles around it — a relieved 'all safe!' payoff (NO people)",
+          subject: "IMPORTANT: the rabbit has two long ears standing UP tall and straight above its head — upright pointy bunny ears pointing UP, never drooping. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center now perked up and beaming, doing a happy little hop with a burst of warm sparkles around it — a relieved 'all safe!' payoff (NO people)",
         },
       },
     },
@@ -496,11 +496,11 @@ export const SHOT_SPEC = {
         name: "토끼 집 데려다주기",
         a2: {
           shot: "an EXTREME CLOSE-UP macro shot on the stream bank, the valley reduced to a soft blur (very shallow depth of field)",
-          subject: "a small cream baby rabbit (white belly and paws, its two long ears hanging DOWN flat along the sides of its head like a lop rabbit (light-pink inside) — the ears NEVER stand up, NO upright ears, a sky-blue scarf, big round eyes) LARGE in frame standing on the bank looking hopefully up the path, where a tiny cozy burrow-house with a round wooden door glows warmly a little way ahead — a gentle 'let's take you home!' journey-in-progress (NO people, just the rabbit and its little house)",
+          subject: "a small cream baby rabbit (white belly and paws, its two long ears standing UP tall and straight above its head (light-pink inside) — upright pointy bunny ears, both ears pointing UP, a sky-blue scarf, big round eyes) LARGE in frame standing on the bank looking hopefully up the path, where a tiny cozy burrow-house with a round wooden door glows warmly a little way ahead — a gentle 'let's take you home!' journey-in-progress (NO people, just the rabbit and its little house)",
         },
         a3: {
           shot: "a TIGHT close shot on the burrow-house by the stream, shallow depth of field",
-          subject: "IMPORTANT: the rabbit is a LOP-EARED rabbit — both long ears are soft floppy flaps that DROOP straight DOWN the sides of its head with the tips hanging below its chin; there are NO upright ears anywhere in this picture. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center standing happily at the round door of its cozy burrow-house, warm light spilling from the doorway, a burst of cozy sparkles — a warm 'home at last!' payoff (NO people)",
+          subject: "IMPORTANT: the rabbit has two long ears standing UP tall and straight above its head — upright pointy bunny ears pointing UP, never drooping. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center standing happily at the round door of its cozy burrow-house, warm light spilling from the doorway, a burst of cozy sparkles — a warm 'home at last!' payoff (NO people)",
         },
       },
       "1": {
@@ -536,11 +536,11 @@ export const SHOT_SPEC = {
         name: "연 되찾기",
         a2: {
           shot: "a LOW upward close angle looking UP into a tall tree at the hill's edge, the sky softly blurred behind",
-          subject: "a bright red diamond kite with a long wavy tail tangled in the high branches, its ribbons fluttering in the wind; below at the trunk a small cream baby rabbit (its two long ears hanging DOWN flat along the sides of its head — NEVER standing up, sky-blue scarf, big round eyes) gazing up at it hopefully — a 'we'll get your kite back!' rescue-in-progress (NO people, just the rabbit and the kite)",
+          subject: "a bright red diamond kite with a long wavy tail tangled in the high branches, its ribbons fluttering in the wind; below at the trunk a small cream baby rabbit (its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) gazing up at it hopefully — a 'we'll get your kite back!' rescue-in-progress (NO people, just the rabbit and the kite)",
         },
         a3: {
           shot: "a PUSH-IN three-quarter shot on the breezy hilltop, shallow depth of field",
-          subject: "the red diamond kite flying HIGH and free again with its long rainbow-ribbon tail dancing in the wind, and below on the grass the cream baby rabbit (both long ears hanging DOWN flat against its head — NEVER standing up, sky-blue scarf) doing a joyful little hop, a burst of happy sparkles — a triumphant 'the kite is back!' payoff (NO people)",
+          subject: "the red diamond kite flying HIGH and free again with its long rainbow-ribbon tail dancing in the wind, and below on the grass the cream baby rabbit (both long ears standing UP tall and straight above its head, sky-blue scarf) doing a joyful little hop, a burst of happy sparkles — a triumphant 'the kite is back!' payoff (NO people)",
         },
       },
     },
@@ -565,11 +565,11 @@ export const SHOT_SPEC = {
         name: "반짝돌 찾기",
         a2: {
           shot: "an EXTREME CLOSE-UP macro shot low on the pebble path at the cave mouth, the rocks reduced to a soft blur (very shallow depth of field)",
-          subject: "a faint glittering trail winding between the round pebbles where a runaway sparkle-stone rolled away, and following it a small cream baby rabbit (white belly, its two long ears hanging DOWN flat along the sides of its head — the ears NEVER stand up, sky-blue scarf, big round eyes) sniffing along the trail — a curious 'where did it roll?' search-in-progress, everything softly bright in the warm dusk light (NO people, just the rabbit)",
+          subject: "a faint glittering trail winding between the round pebbles where a runaway sparkle-stone rolled away, and following it a small cream baby rabbit (white belly, its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) sniffing along the trail — a curious 'where did it roll?' search-in-progress, everything softly bright in the warm dusk light (NO people, just the rabbit)",
         },
         a3: {
           shot: "a TIGHT close shot on a flat rock by the cave mouth, shallow depth of field",
-          subject: "the cream baby rabbit (both long ears hanging DOWN flat against its head — NEVER standing up, sky-blue scarf, big round eyes) front-and-center happily nuzzling its found sparkle-stone — a small round pebble glowing softly like a little star — with a burst of warm sparkles around them — a sweet 'found it!' payoff (NO people)",
+          subject: "the cream baby rabbit (both long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) front-and-center happily nuzzling its found sparkle-stone — a small round pebble glowing softly like a little star — with a burst of warm sparkles around them — a sweet 'found it!' payoff (NO people)",
         },
       },
     },
