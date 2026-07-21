@@ -252,13 +252,14 @@ export const SHOT_SPEC = {
     goals: {
       "0": {
         name: "새 친구랑 손잡기",
+        // 사람이 꼭 필요한 목표 → 뒷모습만(얼굴 없음, 사용자 확정). 배경 NO-face 유지하며 '손잡기'를 직접 표현.
         a2: {
-          shot: "a TIGHT PUSH-IN close shot on the two playground swings side by side, the rest of the playground reduced to a soft blur (very shallow depth of field)",
-          subject: "the two little swings hanging right next to each other and gently swaying together, a warm glowing heart of sparkles floating between them — a symbol of two new friends about to be together (NO people, just the swings and the heart)",
+          shot: "a PUSH-IN medium-close shot low behind two little children on the playground, the rest reduced to a soft blur (shallow depth of field)",
+          subject: "two small children seen ONLY from behind (backs of their heads and shoulders, no faces at all) standing close together and just reaching out toward each other's hands, warm sparkles drifting between them — a shy 'making a new friend' moment (children shown from behind only, never a face)",
         },
         a3: {
-          shot: "a TIGHT close shot on the two swings, shallow depth of field",
-          subject: "the two swings side by side tied together with a little friendship ribbon, a bright happy burst of heart-sparkles between them — a warm 'new friends!' payoff (NO people)",
+          shot: "a cozy shot from behind two little children on the playground, shallow depth of field",
+          subject: "the two small children seen from behind (backs of heads and shoulders, no faces) now holding hands together and looking off toward the sunny playground, a bright warm burst of heart-sparkles above them — a happy 'new friends, hand in hand!' payoff (children from behind only, never a face)",
         },
       },
       "1": {

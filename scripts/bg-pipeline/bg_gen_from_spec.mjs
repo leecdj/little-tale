@@ -14,7 +14,7 @@ const key = () => { for (const l of readFileSync(ENV, "utf8").split("\n")) { con
 const STYLE_BASE = `Children's picture-book BACKGROUND illustration for a kids app (ages 4-8).
 Use the SAME flat art style, gentle pastel palette and cozy WORLD as the attached reference image.
 CRITICAL: do NOT copy the reference's wide symmetric framing — use the NEW SHOT (camera) described below so this looks like a genuinely different picture.
-NO people, NO human figures, NO faces; small toy/plush props described in SUBJECT are allowed. NO text, NO letters.
+Do NOT show faces or front-facing people. If — and ONLY if — the SUBJECT explicitly asks for children, show them ONLY from BEHIND (backs of heads, no face visible at all); otherwise show NO people. Small toy/plush/creature props described in SUBJECT are allowed. NO text, NO letters.
 Full bleed edge-to-edge, calm and readable behind chat UI.`;
 
 const [specKey, which = "both"] = process.argv.slice(2);
