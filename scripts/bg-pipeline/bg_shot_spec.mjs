@@ -361,4 +361,122 @@ export const SHOT_SPEC = {
       },
     },
   },
+
+  // nature — 목표가 전부 동물·식물·사물(사람 문제 없음). helpee 팔레트 trait 없어 generic-cute로.
+  //   전 씬 실외라 act2 강앵커. tree hollow(부엉이)·leaf pile(고슴도치)는 base 씬 요소 활용.
+  "nature.0": {
+    ref: "nature-1",                         // 숲속 시냇가
+    world: "a sunny woodland stream — a gentle winding blue stream, big leafy green trees, a smiling sun, fluffy clouds, colourful wildflowers, fluttering butterflies, soft green hills, a bright cheerful daytime palette",
+    goals: {
+      "0": {
+        name: "네잎클로버 찾기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a patch of clover by the stream, the woodland reduced to a soft blur (very shallow depth of field)",
+          subject: "a lucky bright-green four-leaf clover LARGE and front-and-center standing out among ordinary three-leaf clovers, a soft sparkle highlighting it — a 'found the lucky one!' discovery-in-progress (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the clover patch, shallow depth of field",
+          subject: "the four-leaf clover front-and-center now glowing with a warm lucky sparkle, a little burst of sparkles around it — a joyful 'lucky clover!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "아기 새 둥지 찾아주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a mossy branch, the forest reduced to a soft blur (very shallow depth of field)",
+          subject: "a tiny fluffy baby bird (soft downy feathers, a tiny orange beak, big round eyes) LARGE and front-and-center looking a little lost, a small woven twig nest resting nearby ready for it — a gentle 'let's find your nest!' rescue-in-progress (NO people, just the little bird and the nest)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the branch, shallow depth of field",
+          subject: "the fluffy baby bird front-and-center now cozy and happy settled in its woven twig nest, a burst of cheerful sparkles — a warm 'home at last!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "nature.1": {
+    ref: "nature-2",                         // 꽃 초원
+    world: "a sunny wildflower meadow — a gentle winding dirt path, rolling green hills dotted with colourful wildflowers, leafy trees, fluttering butterflies, a smiling sun, fluffy clouds, a bright cheerful daytime palette",
+    goals: {
+      "0": {
+        name: "소원 꽃 깨우기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a flower in the meadow, the meadow reduced to a soft blur (very shallow depth of field)",
+          subject: "a sleepy wish flower (a soft pastel-pink bud with a little closed sleeping face, a green stem and two leaves) LARGE and front-and-center still curled up asleep, gentle warm sparkles drifting down to wake it — a gentle 'time to wake up!' moment (NO people, just the flower)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the flower, shallow depth of field",
+          subject: "the wish flower front-and-center now fully open and awake with a bright happy little face, petals spread, a burst of warm sparkles — a joyful 'good morning!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "반딧불이 만나기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on tall grass at soft golden dusk, the meadow reduced to a warm blur (very shallow depth of field)",
+          subject: "a couple of glowing fireflies (tiny round bugs with soft glowing golden tails) front-and-center drifting among the grass with a warm bokeh glow — a gentle 'meeting the fireflies' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the grass at dusk, shallow depth of field",
+          subject: "several fireflies front-and-center glowing warmly together in a little cluster of golden light and sparkles — a magical 'fireflies!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "nature.2": {
+    ref: "nature-3",                         // 연못 + 나무 구멍
+    world: "a serene pond glade — a big old tree with a round hollow in its trunk, a calm pond with lily pads and water-lilies, cattail reeds, a smiling sun, soft clouds, little flowers, warm golden-hour light",
+    goals: {
+      "0": {
+        name: "단풍잎 왕관 만들기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the grassy pond bank, the pond reduced to a soft blur (very shallow depth of field)",
+          subject: "a half-made crown woven from colourful maple leaves (red, orange, gold) LARGE and front-and-center with a few loose leaves and a little vine beside it — a busy 'weaving a leaf crown' in progress (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the bank, shallow depth of field",
+          subject: "a finished colourful maple-leaf crown front-and-center resting on a mossy stone, a burst of warm sparkles — a proud 'a crown of leaves!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "아기 부엉이 도와주기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on the round tree hollow, the glade reduced to a soft blur (very shallow depth of field)",
+          subject: "a little baby owl (a small round fluffy owl with big round eyes, tiny ear-tufts, soft speckled feathers) LARGE and front-and-center peeking out from the round tree hollow looking a little unsure, a gentle sparkle inviting it — a 'let's help you, little owl!' moment (NO people, just the owl in the hollow)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the tree hollow, shallow depth of field",
+          subject: "the fluffy baby owl front-and-center now perched happily at the edge of its cozy hollow, bright-eyed and content, a burst of warm sparkles — a happy 'safe and sound!' payoff (NO people)",
+        },
+      },
+    },
+  },
+
+  "nature.3": {
+    ref: "nature-4",                         // 가을 언덕
+    world: "an autumn hills countryside — rolling golden hills with a gentle winding path, warm autumn trees in orange, red and gold, a soft rising sun, fluffy clouds, fallen leaves scattered on the path, little flowers, a warm golden-autumn palette",
+    goals: {
+      "0": {
+        name: "고슴도치 구하기",
+        a2: {
+          shot: "an EXTREME CLOSE-UP macro shot on a pile of autumn leaves, the hills reduced to a soft golden blur (very shallow depth of field)",
+          subject: "a little hedgehog (a small round hedgehog with soft brown quills, a tiny pointed face, a little black nose and big round eyes) LARGE and front-and-center peeking out from a cozy pile of red and gold leaves looking a bit shy, a gentle sparkle beside it — a 'there you are, let's help you!' rescue-in-progress (NO people, just the hedgehog in the leaves)",
+        },
+        a3: {
+          shot: "a TIGHT close shot on the leaf pile, shallow depth of field",
+          subject: "the little hedgehog front-and-center now out and happy sitting on the autumn leaves, bright-eyed and content, a burst of warm sparkles — a joyful 'safe!' payoff (NO people)",
+        },
+      },
+      "1": {
+        name: "황금빛 나무 찾아가기",
+        a2: {
+          shot: "a PUSH-IN three-quarter shot on a single glowing GOLDEN tree standing among the autumn hills, the rest reduced to a soft golden blur (shallow depth of field)",
+          subject: "a magical golden-leaved tree glowing warmly front-and-center, its golden leaves shimmering and a soft trail of golden sparkles drifting from it, the winding path leading toward it — a wondrous 'let's go to the golden tree!' moment (NO people)",
+        },
+        a3: {
+          shot: "a TIGHT cozy shot at the foot of the golden tree, shallow depth of field",
+          subject: "the glowing golden tree front-and-center in full radiant shimmer, a warm burst of golden light and drifting golden leaves and sparkles — a magical 'we made it!' payoff (NO people)",
+        },
+      },
+    },
+  },
 };
