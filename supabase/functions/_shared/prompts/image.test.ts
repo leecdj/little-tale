@@ -141,7 +141,7 @@ test("buildPageImagePrompt: helperAnchor+참조 → 사이드 락블록+2번째 
   const prompt = buildPageImagePrompt(
     character, 7, "별이 meets 아기토끼 by the stream.", undefined, minimalBible,
     { attachedReferencePortrait: true, theme: "adventure",
-      helperAnchor: { name: "아기토끼", appearance: { hair: "creamy beige fur", eyes: "blue", face: "round", build: "chubby", outfit: "green scarf", accessories: "yellow flower", signature: "lop ears", fullDescription: "a lop-eared cream baby rabbit" } },
+      helperAnchor: { name: "아기토끼", appearance: { hair: "creamy beige fur", eyes: "blue", face: "round", build: "chubby", outfit: "green scarf", accessories: "yellow flower", signature: "upright ears", fullDescription: "an upright-eared cream baby rabbit" } },
       helperReferenceAttached: true },
   );
   assert.match(prompt, /SIDE CHARACTERS \(DO NOT CHANGE\)/);
