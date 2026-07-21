@@ -26,7 +26,11 @@ type Answer = { question: string; answer: string; source?: string; optionId?: st
  * family.1 = 백엔드 GOAL_PAIR_INDEX.family[1]=[4,2] → goal.4(별 쿠키=g0)·goal.2(호랑이 인형=g1).
  */
 export const GOAL_PAIR: Readonly<Record<string, readonly [string, string]>> = {
-  "family.1": ["family.goal.4", "family.goal.2"],
+  // family — 백엔드 GOAL_PAIR_INDEX.family=[[0,1],[4,2],[5,3],[6,7]] 미러 (SC4 드리프트 가드가 강제).
+  "family.0": ["family.goal.0", "family.goal.1"], // g0 깜짝 파티, g1 곰인형 구하기
+  "family.1": ["family.goal.4", "family.goal.2"], // g0 별 쿠키, g1 호랑이 인형
+  "family.2": ["family.goal.5", "family.goal.3"], // g0 무당벌레 구하기, g1 간식 배달
+  "family.3": ["family.goal.6", "family.goal.7"], // g0 별님 소원, g1 별 조각 비밀
 };
 
 /**
@@ -35,7 +39,9 @@ export const GOAL_PAIR: Readonly<Record<string, readonly [string, string]>> = {
  * 롤아웃 중 둘이 잠시 벌어질 수 있어 분리한다(자산 결손 시 미배포 시드를 안 켠다). Phase 2에서 자산이
  * 붙는 대로 확장. 일관성(이 Set ⊆ GOAL_PAIR 키)은 가드 테스트가 강제한다.
  */
-export const SEEDS_WITH_GOAL_BG: ReadonlySet<string> = new Set<string>(["family.1"]);
+export const SEEDS_WITH_GOAL_BG: ReadonlySet<string> = new Set<string>([
+  "family.0", "family.1", "family.2", "family.3", // family 테마 전 시드 목표 배경 배포됨
+]);
 
 /** seed 정규화 — sceneIndexForSeed·백엔드 GOAL_PAIR_INDEX와 동일하게 ((s%4)+4)%4로 0-3에 매핑. */
 function normSeed(seed: number): number {
