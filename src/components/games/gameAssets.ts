@@ -54,6 +54,7 @@ export const GAME_BG_SRC = {
  */
 export const GAME_FULLBG_SRC = {
   skyNight: "/assets/game/sky-night.webp",
+  forest: "/assets/game/forest-clearing.webp", // 유인(lure) 따뜻한 숲 빈터
 } as const;
 
 export type GameBgKey = keyof typeof GAME_BG_SRC;

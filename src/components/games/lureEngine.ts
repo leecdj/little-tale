@@ -32,6 +32,9 @@ const GATHER_Y = 16;
 /** 모임 자리로 미끄러지는 속도(%/s) */
 const GATHER_SPEED = 22;
 
+/** 콤보 창(ms) — 이 안에 다음 친구가 생기면 연쇄(하트↑·연출↑). 벌 없음(놀이터) */
+export const COMBO_WINDOW_MS = 1600;
+
 export type SquirrelPhase = "hidden" | "approaching" | "eating" | "befriended";
 
 export type Squirrel = {
@@ -60,6 +63,10 @@ export type LureState = {
   acorns: Acorn[];
   /** 친구가 된 수 */
   befriended: number;
+  /** 콤보(창 안 연쇄 친구) — 연출 강도 */
+  combo: number;
+  /** 마지막 친구가 된 시각(ms) — 콤보 창 판정 */
+  lastFedT: number;
   nextAcornId: number;
   /** 이번 tick에 새로 먹은 자리 — 렌더가 하트 연출로 소비하고 비운다 */
   justFed: { x: number; y: number }[];
@@ -89,7 +96,7 @@ function makeSquirrel(id: number): Squirrel {
 export function createLureState(): LureState {
   const squirrels: Squirrel[] = [];
   for (let i = 1; i <= LURE_TARGET; i++) squirrels.push(makeSquirrel(i));
-  return { t: 0, squirrels, acorns: [], befriended: 0, nextAcornId: 1, justFed: [] };
+  return { t: 0, squirrels, acorns: [], befriended: 0, combo: 0, lastFedT: -9999, nextAcornId: 1, justFed: [] };
 }
 
 /** 아직 안 온(수줍은) 다람쥐 중 (x,y)에 가장 가까운 것. 없으면 null */
@@ -141,6 +148,10 @@ export function tick(s: LureState, dtMs: number): LureState {
   const justFed: { x: number; y: number }[] = [];
   let befriended = s.befriended;
   let acorns = s.acorns;
+  let combo = s.combo;
+  let lastFedT = s.lastFedT;
+  // 콤보 창이 지나면 끊긴다(벌 없음 — 연출만 약해진다)
+  if (combo > 0 && t - lastFedT > COMBO_WINDOW_MS) combo = 0;
 
   const squirrels = s.squirrels.map((sq) => {
     if (sq.phase === "hidden") {
@@ -161,6 +172,9 @@ export function tick(s: LureState, dtMs: number): LureState {
       const phaseT = sq.phaseT + dtMs;
       if (phaseT >= EAT_MS) {
         befriended += 1;
+        // 콤보: 직전 친구 후 창 안이면 연쇄 +1, 아니면 1로 시작
+        combo = lastFedT > -9999 && t - lastFedT <= COMBO_WINDOW_MS ? combo + 1 : 1;
+        lastFedT = t;
         return { ...sq, phase: "befriended" as const, phaseT: 0 };
       }
       return { ...sq, phaseT };
@@ -170,7 +184,7 @@ export function tick(s: LureState, dtMs: number): LureState {
     return { ...sq, x: mv.x, y: mv.y };
   });
 
-  return { ...s, t, squirrels, acorns, befriended, justFed };
+  return { ...s, t, squirrels, acorns, befriended, combo, lastFedT, justFed };
 }
 
 export function isCleared(s: LureState): boolean {

@@ -28,7 +28,7 @@ import {
   type LureState,
 } from "./lureEngine";
 import { idleBob } from "./juiceMath";
-import { useGameSprites, type GameSpriteKey, type LureArt } from "./gameAssets";
+import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type LureArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
 
@@ -58,7 +58,7 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   const boxRef = useRef<HTMLDivElement | null>(null);
 
   const [snapshot, setSnapshot] = useState<LureState>(stateRef.current);
-  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number; combo: number }[]>([]);
   const [cleared, setCleared] = useState(false);
 
   const targetKey = lureArt?.target ?? "squirrel";
@@ -100,10 +100,10 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
 
       // 먹는 순간 하트 연출 + 부드러운 소리
       if (next.justFed.length > 0) {
-        const born = next.justFed.map((f, i) => ({ id: heartSeq + i, x: f.x, y: f.y }));
+        const born = next.justFed.map((f, i) => ({ id: heartSeq + i, x: f.x, y: f.y, combo: next.combo }));
         heartSeq += born.length;
         setHearts((h) => [...h.slice(-6), ...born]);
-        sfxStar(1.15);
+        sfxStar(1.05 + Math.min(6, next.combo) * 0.1); // 연쇄일수록 소리가 올라간다
       }
 
       setMusicIntensity(progress01(next));
@@ -125,9 +125,11 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
     };
   }, [onClear]);
 
-  const { t, squirrels, acorns, befriended } = snapshot;
+  const { t, squirrels, acorns, befriended, combo } = snapshot;
   const approaching = squirrels.filter((s) => s.phase === "approaching").length;
   const sqSize = 15; // 다람쥐 크기(화면 폭 %)
+  // 세상 변화 — 친구가 될수록 바닥에 따뜻한 우정 빛이 하나씩 켜진다(결정적 위치)
+  const warmth = befriended / LURE_TARGET;
 
   return (
     <div
@@ -137,13 +139,46 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
       tabIndex={0}
       aria-label="도토리를 놓아 다람쥐와 친해지기"
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ background: "linear-gradient(to bottom, hsl(120 30% 55%) 0%, hsl(110 32% 48%) 40%, hsl(90 38% 42%) 72%, hsl(70 42% 38%) 100%)" }}
+      style={{ backgroundColor: "hsl(80 35% 60%)" }}
     >
-      {/* 프로브 — 비액션 축(대상 반응성·유대 진전) */}
-      <span data-game-probe="lure" data-befriended={befriended} data-approaching={approaching} data-t={Math.round(t)} className="hidden" aria-hidden />
+      {/* 진짜 숲 빈터 일러스트 — Gemini 생성(나무·덤불·바닥·반딧불). inset -5%로 크레용 가장자리를 화면 밖으로(§10.2) */}
+      <div
+        className="pointer-events-none absolute inset-[-5%] z-0 bg-cover bg-center"
+        style={{ backgroundImage: `url(${GAME_FULLBG_SRC.forest})` }}
+        aria-hidden
+      />
+      {/* 세상 변화 — 친구가 될수록 숲이 따뜻하게 빛난다(바닥에서 번지는 금빛) */}
+      <div
+        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-700"
+        style={{ background: "radial-gradient(75% 45% at 50% 88%, hsl(45 90% 70% / 0.55), transparent 70%)", opacity: warmth }}
+        aria-hidden
+      />
 
-      {/* 숲 캐노피 그림자 + 빛 웅덩이(깊이감) */}
-      <div className="pointer-events-none absolute inset-0 z-0" style={{ background: "radial-gradient(70% 45% at 50% 8%, hsl(90 40% 30% / 0.45), transparent 70%), radial-gradient(55% 35% at 50% 100%, hsl(45 55% 60% / 0.35), transparent 70%)" }} />
+      {/* 프로브 — 비액션 축(대상 반응성·유대 진전) */}
+      <span data-game-probe="lure" data-befriended={befriended} data-approaching={approaching} data-t={Math.round(t)} data-combo={combo} className="hidden" aria-hidden />
+
+      {/* 바닥 우정 빛 — 친구 수만큼 따뜻한 빛이 켜진다(결정적 위치) */}
+      {!reduced &&
+        Array.from({ length: befriended }, (_, i) => {
+          const lx = 24 + (i * 52) / Math.max(1, LURE_TARGET - 1);
+          const ly = 12 + ((i * 7) % 6);
+          return (
+            <span
+              key={`fl-${i}`}
+              data-fx="friend-light"
+              className="pointer-events-none absolute z-10 rounded-full"
+              style={{
+                left: `${lx}%`,
+                bottom: `${ly}%`,
+                width: "14px",
+                height: "14px",
+                background: "radial-gradient(circle, hsl(48 95% 80%), hsl(42 90% 62% / 0.2) 70%, transparent)",
+                transform: "translate(-50%, 50%)",
+                opacity: 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t / 500 + i)),
+              }}
+            />
+          );
+        })}
 
       {/* 진행 표시: 친구가 된 다람쥐 칸 */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
@@ -228,18 +263,48 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
           <span
             key={h.id}
             data-fx="heart"
-            className="pointer-events-none absolute z-30 text-2xl"
-            style={{ left: `${h.x}%`, bottom: `${h.y}%`, transform: "translate(-50%, 0)", animation: "lureHeart 1s ease-out forwards" }}
+            className="pointer-events-none absolute z-30"
+            style={{
+              left: `${h.x}%`,
+              bottom: `${h.y}%`,
+              fontSize: `${1.5 + Math.min(6, h.combo) * 0.18}rem`, // 연쇄일수록 하트가 커진다
+              transform: "translate(-50%, 0)",
+              animation: "lureHeart 1s ease-out forwards",
+            }}
           >
             💛
           </span>
         ))}
       <style>{`@keyframes lureHeart { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -40px) scale(1.1); } }`}</style>
 
-      {/* 피날레 — 다 친구가 됐어(잔잔). 셸 clearTone=gentle이라 confetti 없음 */}
+      {/* 피날레 — 숲이 따뜻하게 빛나며 반딧불이 떠오른다(세상 변화). 셸 clearTone=gentle이라 confetti 없음 */}
       {cleared && (
-        <div data-fx="gathered" className="pointer-events-none absolute inset-x-0 bottom-[22%] z-20 text-center text-lg font-bold text-[hsl(var(--paper))]" style={{ textShadow: "0 2px 8px hsl(90 40% 15% / 0.6)" }}>
-          다람쥐 가족이 다 모였어!
+        <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {/* 금빛 온기가 번진다 */}
+          <div
+            className="absolute inset-0"
+            style={{ background: "radial-gradient(80% 55% at 50% 80%, hsl(45 92% 72% / 0.45), transparent 72%)", animation: reduced ? undefined : "lureGlow 1.6s ease-out forwards" }}
+          />
+          {/* 반딧불이 떠오른다 */}
+          {!reduced &&
+            Array.from({ length: 12 }, (_, i) => (
+              <span
+                key={`rise-${i}`}
+                className="absolute rounded-full bg-[hsl(48 95% 82%)]"
+                style={{
+                  left: `${10 + (i * 80) / 11}%`,
+                  bottom: "10%",
+                  width: `${4 + (i % 3) * 2}px`,
+                  height: `${4 + (i % 3) * 2}px`,
+                  animation: `lureRise ${1.4 + (i % 4) * 0.25}s ease-out ${(i % 5) * 0.12}s forwards`,
+                }}
+              />
+            ))}
+          <div data-fx="gathered" className="absolute inset-x-0 bottom-[24%] text-center text-xl font-extrabold text-[hsl(var(--paper))]" style={{ textShadow: "0 2px 10px hsl(90 45% 15% / 0.7)" }}>
+            다람쥐 가족이 다 친구가 됐어! 💛
+          </div>
+          <style>{`@keyframes lureGlow { 0% { opacity: 0; } 100% { opacity: 1; } }
+            @keyframes lureRise { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-260px) scale(1.1); } }`}</style>
         </div>
       )}
 
