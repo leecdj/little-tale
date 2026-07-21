@@ -86,6 +86,20 @@
 - [ ] **TTS 문장 타임스탬프 → ReadAloud 하이라이트 실동기 (Voice V2)** — `generate-tts`가 `audioUrl`만 반환(타임스탬프 필드 0건). Decision C defer.
 - [ ] **채팅 배경 상황연동 (Stage 0 머지 대기 · Stage 1/2 후속)** — 라이브 배경이 질문 진행에 따라 씬 1→5를 순환해 이야기의 실제 장소(시드로 고정)와 어긋나던 것을, 시드 매칭 씬으로 고정해 몰입↑. **Stage 0 구현·독립검수 완료, 브랜치 `feat/stage0-seed-matched-backdrop` 머지 대기**(magic/family/friendship/nature 4테마; adventure·growth는 순환 폴백·무변경). 설계·6테마 감사(19/24 재활용)·프롬프트·비용·모델스플릿 전부 = 아티팩트 https://claude.ai/code/artifact/6f507e51-8b49-4405-9bad-fbf11913aff5 . **잔여**: ① 구 세션 resume에 `variationSeed` 없으면 랜덤 시드로 고정될 수 있음(pre-launch 무영향·신규 결함 아님) ② Stage 1 = family 1시드 3막(act1/act3) 생성해 "전환이 몰입↑" 검증 ③ Stage 2 = 결손 5시드(adventure 초록언덕 + growth 4) + 전 시드 act1/act3 생성(모바일 BANANA / 데스크탑 Nano Banana Pro, 3:4+16:9). ⚠️ 씬별(+wide) 생성 스크립트가 레포에 없음 — Stage 2 전 (재)확보. `[확인법]` `grep -n sceneIndexForSeed src/lib/sceneProgress.ts`.
 
+## 🎮 게임 8종 로스터 (런칭 전, 비차단 — 킬스위치 §5)
+
+> 상세·순서·근거 = `docs/superpowers/specs/2026-07-20-game-8-roster.md`. 사용자 결정 "8종 다 안전하게"(2026-07-20).
+> ⚠️ **비차단** — 로스터 §5 킬스위치: 완주율 시그널이 게임무관이면 이 투자는 재평가 대상.
+
+- [ ] **게임 8종 로스터 — 2/8 유형 라이브, S1~S5 순차** — 유형 = 탭·이동·유인·마음열기·길찾기·버티기·다루기·복구(로스터 §0).
+  - ✅ **라이브 2**: 탭=sparkle(magic.2 — PR #325·#328·#330 밤하늘 에셋) · 이동=dodge(friendship.0 — PR #327 충돌 수정). 게임필 하네스·game-design 스킬·§7 비트배치 리서치 완료.
+  - ✅ **S1 카피 매핑(T5a-4)**: "카피=대사 명사" 규칙 + 24조합 obstacle 대사 인덱스 + 라이브 2슬롯 정합 실증 = 로스터 **§8**.
+  - [ ] **S2 에셋 오버라이드 + friendship.0 시소 아트** — "시소인데 바위" 해소(로스터 §2). `GameSlot` 에셋 오버라이드 키 + gen 파이프라인. ⚠️ GameSlot=공유IF → 영향도 먼저.
+  - [ ] **S3 프레임 감사(8종 종이·코드 0)** — GameStage가 G3~G8 무변경 호스트하는지 + 7종 축소 판정(로스터 §1·§3). G3 직전 필수.
+  - [ ] **S4 G3 달래기-유인 → G5 길찾기** · **S5 G4·G6·G7·G8** — 종별 하네스 4축 + 아이 판정 게이트.
+  - [ ] **P3 21조합 슬롯 저작 + 조합별 테마 에셋** — §8 인덱스 소비. 8종·프레임 확정 후.
+  - `[확인법]` `grep -cE 'game: "' src/lib/gameSlots.ts` → 라이브 슬롯 수(현재 2) · `src/components/games/registry.ts` GameId 등록 수.
+
 ## 🟣 이미지 일관성 (SceneSpec Step1~7 라이브 — 잔여 = 아래 4건, 절대룰 #8)
 
 > **재추적 금지(결론 난 것)**: 주인공 텍스트 LOCK 관통 완료 · 참조 다운스케일은 non-issue(초상 실측 max 1.24MB, 4.5MB 초과 0/9) · 사이드 B+ 배선 라이브(helper #122 · helpee #124/#126) · helper 세계관 불일치(동물 세계의 "엄마") 해소(`4caa9fa` humanForm kin/peer) · helpee `traitByWorld` 6테마 확산은 **확산 대상 실측 0건으로 폐기**(`5c37aac` — growth=helpee 없음, nature=프로즈 직접지칭, 나머지는 구조상 2벌 불필요. friendship 2건이 최종 상태).

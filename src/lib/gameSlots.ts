@@ -84,6 +84,7 @@ export function isSlotAllowedAt(question: number): boolean {
  *    리듬은 상승(Q6). ⚠️ 게임은 몰입 뒤 Q5+에 놓는다(game-design 스킬). Q2는 너무 이르고,
  *    관찰 게임이 재미없어 폐기됐다. Q8(성공 축하)·Q4(티저)·Q10만 게임 금지.
  * 2. **저작 대사가 이미 그 행동을 말하는 조합**을 고른다. 게임에 맞춰 대사를 고치지 않는다.
+ *    → 24조합 실제 장애물 대사 명사 인덱스 + 라이브 슬롯 카피 실증 = 로스터 spec **§8**.
  * 3. `outro`는 게임 결과만 — 이야기 서술은 에코가 한다(`GameSlot.outro` 주석).
  */
 export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
