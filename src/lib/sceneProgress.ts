@@ -41,6 +41,43 @@ export function sceneIndexForSeed(theme: string, variationSeed: number): number 
   return map[idx];
 }
 
+/**
+ * [Stage 1 · 3막 진행] 질문 → 3막(1~3). 전환점 Q1/Q4/Q8 (비트: 도입 / 목표 정해진 뒤 / 절정).
+ * act2가 기존 씬(감사 매칭)이고, act1(도입)·act3(절정)은 같은 장소의 다른 순간.
+ */
+export function actForQuestion(question: number): 1 | 2 | 3 {
+  if (question <= 3) return 1;
+  if (question <= 7) return 2;
+  return 3;
+}
+
+/**
+ * 3막 시간대 변형(`-a{act}`)이 저작된 `{theme}-{scene}` 집합. **현재 비어 있음.**
+ * family-3의 시간대 변형(`family-3-a1/a3`)은 자산이 저작된 적 없고, "선택 반영 배경"(2026-07-21)이
+ * 축을 시간대→목표로 바꿔 폐기했다 — family.1은 backgroundSlots.ts의 goal 배경(`s1-g{0,1}-a{2,3}`)이
+ * 담당한다. 문자열 키 메커니즘(sceneBgSrcForScene·actForQuestion)만 승계했다. 미래에 순수 시간대
+ * 변형을 저작하면 여기 등록하면 다시 켜진다.
+ */
+const SCENES_WITH_ACTS = new Set<string>();
+
+/**
+ * seed-매칭 씬의 3막 "씬 키"(sceneBgSrcForScene에 그대로 넣는 문자열):
+ * - act2 또는 act 미저작 씬 → base 숫자 문자열(예: "3") = 기존 씬 재사용
+ * - act 저작 씬의 act1/act3 → `{base}-a{act}`(예: "3-a1")
+ * - 미매핑 테마(adventure/growth) → null → 호출부가 currentSceneIndex 순환으로 폴백
+ */
+export function sceneKeyForActSeed(
+  theme: string,
+  variationSeed: number,
+  question: number,
+): string | null {
+  const base = sceneIndexForSeed(theme, variationSeed);
+  if (base == null) return null;
+  const act = actForQuestion(question);
+  if (act === 2 || !SCENES_WITH_ACTS.has(`${theme}-${base}`)) return String(base);
+  return `${base}-a${act}`;
+}
+
 /** 테마 단위 배경 벽지: /assets/scenes/{theme}.webp — 씬별 파일이 없을 때의 폴백 (ADR-0008) */
 export function sceneBgSrc(theme: string): string {
   return `/assets/scenes/${theme || "adventure"}.webp`;
@@ -51,9 +88,10 @@ export function sceneBgSrc(theme: string): string {
  * 원칙: 장소·사물 묘사가 아니라 같은 테마 세계의 **분위기 진행**(아침→출발→어스름→절정→노을)만 —
  * 시드·선택에 따라 이야기 장소가 달라도 어긋나지 않는다. 파일 없으면 StageBackdrop이 테마 1장으로 폴백.
  */
-export function sceneBgSrcForScene(theme: string, sceneIndex: number): string {
-  const clamped = Math.min(5, Math.max(1, sceneIndex));
-  return `/assets/scenes/${theme || "adventure"}-${clamped}.webp`;
+export function sceneBgSrcForScene(theme: string, scene: number | string): string {
+  // 숫자면 1~5 클램프(기존 동작), 문자열 키(예: "3-a1")면 그대로 — Stage 1 3막 변형.
+  const key = typeof scene === "number" ? Math.min(5, Math.max(1, scene)) : scene;
+  return `/assets/scenes/${theme || "adventure"}-${key}.webp`;
 }
 
 /**
@@ -61,9 +99,9 @@ export function sceneBgSrcForScene(theme: string, sceneIndex: number): string {
  * 기본 {theme}-{n}.webp는 모바일(세로 3:4). StageBackdrop의 <picture>가 화면폭으로 서빙.
  * 한 장으론 모바일·데스크탑 세로/가로 요구가 정반대라 둘 다 최대 선명 불가 → 화면별 에셋 분리.
  */
-export function sceneBgSrcForSceneWide(theme: string, sceneIndex: number): string {
-  const clamped = Math.min(5, Math.max(1, sceneIndex));
-  return `/assets/scenes/${theme || "adventure"}-${clamped}-wide.webp`;
+export function sceneBgSrcForSceneWide(theme: string, scene: number | string): string {
+  const key = typeof scene === "number" ? Math.min(5, Math.max(1, scene)) : scene;
+  return `/assets/scenes/${theme || "adventure"}-${key}-wide.webp`;
 }
 
 /** 다음 씬 배경 프리로드 경로 — 전환 순간 팝/공백 방지용. 마지막 씬이면 null. */

@@ -7,7 +7,8 @@
  * (요구 비율 정반대) — <picture>로 화면폭별 서빙: 기본 {theme}-{n}.webp=모바일 세로(3:4·864×1184),
  * (min-width:768px) {theme}-{n}-wide.webp=데스크탑 가로(16:9·1344×768).
  * 씬-우선: 씬 파일을 곧장 표시(옛 테마 1장 플래시 없음), 로드 실패 시에만 테마 1장→그라데이션.
- * src 선택은 pickBackdropSrc(순수·테스트됨), 현재·다음 씬을 프리로드해 전환을 부드럽게.
+ * src 선택은 pickBackdropSrc(순수·테스트됨). 씬은 시드 고정 또는 막/목표 전환이라 순차적이지 않아
+ * 다음 씬 프리로드는 제거했고, 현재 씬(모바일·데스크탑 변형)만 프리로드해 로드 실패를 조기 감지한다.
  */
 import { useEffect, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
@@ -20,8 +21,12 @@ import {
 
 interface StageBackdropProps {
   theme: string;
-  /** 표시할 장면(1~5) — 시드 매칭 씬(sceneIndexForSeed) 또는 폴백 currentSceneIndex(currentQuestion) */
-  sceneIndex: number;
+  /**
+   * 표시할 장면 — 숫자(1~5, 클램프) 또는 씬 키 문자열(목표 배경 예: "s1-g0-a2"). 호출부가
+   * bgKeyFor(목표 배경) ?? sceneKeyForActSeed(시드 씬) ?? currentSceneIndex(폴백)로 결정.
+   * 파일명 = {theme}-{scene}(-wide).webp.
+   */
+  scene: number | string;
 }
 
 /** 씬 전환 디졸브 — 벽지는 벽지로: 줌·팬 없이 opacity만 (과자극 경계) */
@@ -29,28 +34,26 @@ const CROSSFADE_S = 3.2;
 /** 데스크탑 판정 폭 — 이 이상이면 가로(-wide) 변형 서빙 */
 const DESKTOP_MEDIA = "(min-width: 768px)";
 
-export const StageBackdrop = ({ theme, sceneIndex }: StageBackdropProps) => {
+export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
   /** 로드 실패 확정(프로브·img onError) — 재시도 안 함 */
   const [failed, setFailed] = useState<Record<string, boolean>>({});
 
-  // 현재+다음 씬을 프리로드(모바일·데스크탑 변형 둘 다) — 전환 부드럽게 + 실패 조기 감지 후 폴백
+  // 현재 씬을 프리로드(모바일·데스크탑 변형 둘 다) — 실패 조기 감지 후 폴백.
+  // (씬은 시드로 고정 또는 3막 전환이라 순차 +1 프리로드는 불필요 — 제거)
   useEffect(() => {
-    const idxs = sceneIndex >= 5 ? [sceneIndex] : [sceneIndex, sceneIndex + 1];
-    for (const i of idxs) {
-      for (const cand of [sceneBgSrcForScene(theme, i), sceneBgSrcForSceneWide(theme, i)]) {
-        if (failed[cand]) continue;
-        const img = new Image();
-        img.onerror = () => setFailed((f) => ({ ...f, [cand]: true }));
-        img.src = cand;
-      }
+    for (const cand of [sceneBgSrcForScene(theme, scene), sceneBgSrcForSceneWide(theme, scene)]) {
+      if (failed[cand]) continue;
+      const img = new Image();
+      img.onerror = () => setFailed((f) => ({ ...f, [cand]: true }));
+      img.src = cand;
     }
     // failed는 결과 기록일 뿐 재프로브 트리거 아님 (무한루프 방지)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, sceneIndex]);
+  }, [theme, scene]);
 
   const themeSrc = sceneBgSrc(theme);
-  const sceneSrc = sceneBgSrcForScene(theme, sceneIndex);
-  const wideSceneSrc = sceneBgSrcForSceneWide(theme, sceneIndex);
+  const sceneSrc = sceneBgSrcForScene(theme, scene);
+  const wideSceneSrc = sceneBgSrcForSceneWide(theme, scene);
   const themeFailed = !!failed[themeSrc];
   const portraitSrc = pickBackdropSrc(sceneSrc, themeSrc, !!failed[sceneSrc], themeFailed);
   const wideSrc = pickBackdropSrc(wideSceneSrc, themeSrc, !!failed[wideSceneSrc], themeFailed);

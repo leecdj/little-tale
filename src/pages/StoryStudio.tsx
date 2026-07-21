@@ -66,7 +66,8 @@ import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, type GameSlot } from "@/lib/gameSlots";
-import { completedSceneIndex, currentSceneIndex, postAnswerPresentation, sceneIndexForSeed } from "@/lib/sceneProgress";
+import { completedSceneIndex, currentSceneIndex, postAnswerPresentation, sceneKeyForActSeed } from "@/lib/sceneProgress";
+import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 
@@ -2304,9 +2305,11 @@ const StoryStudio = () => {
       {isStageMode && (
         <StageBackdrop
           theme={storyTheme || "adventure"}
-          // [Stage 0] 배경을 이야기 장소에 고정 — 시드 매칭 씬(4테마)이 있으면 그것, 없으면 기존 질문-순환 폴백.
-          sceneIndex={
-            sceneIndexForSeed(storyTheme || "adventure", variationSeed) ??
+          // [선택 반영 배경] 아이가 Q3에 고른 목표 → 3막(Q1/Q4/Q8) 배경. 옵트인 시드만 목표 배경,
+          //   아니면 기존 sceneKeyForActSeed(3막 시드 씬) ?? currentSceneIndex(질문-순환) 폴백(R5 하위호환).
+          scene={
+            bgKeyFor(storyTheme || "adventure", variationSeed, answers, currentQuestion) ??
+            sceneKeyForActSeed(storyTheme || "adventure", variationSeed, currentQuestion) ??
             currentSceneIndex(currentQuestion)
           }
         />

@@ -11,6 +11,8 @@ import {
   pickBackdropSrc,
   fragmentMessage,
   sceneIndexForSeed,
+  actForQuestion,
+  sceneKeyForActSeed,
 } from "./sceneProgress.ts";
 
 test("completedSceneIndex: 짝수 질문(2턴=장면 완성)만 1~5", () => {
@@ -109,4 +111,54 @@ test("sceneIndexForSeed: 시드 정규화 — 범위 밖도 ((s%4)+4)%4로 4개 
   assert.equal(sceneIndexForSeed("family", 4), sceneIndexForSeed("family", 0)); // 4→0
   assert.equal(sceneIndexForSeed("family", 7), sceneIndexForSeed("family", 3)); // 7→3
   assert.equal(sceneIndexForSeed("family", -1), sceneIndexForSeed("family", 3)); // -1→3
+});
+
+test("actForQuestion: 3막 전환점 Q1/Q4/Q8 — Q1~3=1, Q4~7=2, Q8~10=3", () => {
+  assert.equal(actForQuestion(1), 1);
+  assert.equal(actForQuestion(3), 1);
+  assert.equal(actForQuestion(4), 2);
+  assert.equal(actForQuestion(7), 2);
+  assert.equal(actForQuestion(8), 3);
+  assert.equal(actForQuestion(10), 3);
+});
+
+test("sceneKeyForActSeed: 시간대 변형 폐기(SCENES_WITH_ACTS 비움) — 이제 항상 base 씬", () => {
+  // family-3 시간대 변형(3-a1/a3)은 "선택 반영 배경"이 축을 목표로 바꾸며 폐기 —
+  // family.1은 backgroundSlots.ts의 goal 배경(StoryStudio에서 bgKeyFor가 선점)이 담당한다.
+  // sceneKeyForActSeed는 이제 seed-매칭 base 씬만 반환(비옵트인 시드의 폴백 경로).
+  for (const q of [1, 3, 4, 7, 8, 10]) {
+    assert.equal(sceneKeyForActSeed("family", 1, q), "3", `family seed1 Q${q}`);
+  }
+});
+
+test("sceneKeyForActSeed: 미저작(=전체) 씬은 base 그대로(무변경) — Stage 0 정적 유지", () => {
+  // family seed0 = 씬2(거실) → 항상 base "2"
+  assert.equal(sceneKeyForActSeed("family", 0, 1), "2");
+  assert.equal(sceneKeyForActSeed("family", 0, 8), "2");
+  // magic seed0 = 씬5 → 항상 "5"
+  assert.equal(sceneKeyForActSeed("magic", 0, 1), "5");
+  assert.equal(sceneKeyForActSeed("magic", 0, 8), "5");
+});
+
+test("sceneKeyForActSeed: 미매핑 테마는 null(호출부가 currentSceneIndex 폴백)", () => {
+  assert.equal(sceneKeyForActSeed("adventure", 0, 1), null);
+  assert.equal(sceneKeyForActSeed("growth", 0, 8), null);
+  assert.equal(sceneKeyForActSeed("", 0, 1), null);
+});
+
+test("sceneKeyForActSeed: 시드 정규화 반영 — family seed5(→1) = base 3", () => {
+  assert.equal(sceneKeyForActSeed("family", 5, 1), "3");
+});
+
+test("sceneBgSrcForScene: 문자열 키(goal 배경 등)는 클램프 없이 그대로, 숫자는 기존대로 클램프", () => {
+  // 실사용 문자열 키 = backgroundSlots.ts의 goal 배경 키(s{seed}-g{branch}-a{act}).
+  assert.equal(sceneBgSrcForScene("family", "s1-g0-a2"), "/assets/scenes/family-s1-g0-a2.webp");
+  assert.equal(sceneBgSrcForScene("family", "s1-g1-a3"), "/assets/scenes/family-s1-g1-a3.webp");
+  assert.equal(sceneBgSrcForScene("family", 3), "/assets/scenes/family-3.webp"); // 숫자 호환
+  assert.equal(sceneBgSrcForScene("magic", 9), "/assets/scenes/magic-5.webp"); // 숫자 클램프 유지
+});
+
+test("sceneBgSrcForSceneWide: 문자열 키(goal 배경) 데스크탑 -wide", () => {
+  assert.equal(sceneBgSrcForSceneWide("family", "s1-g0-a2"), "/assets/scenes/family-s1-g0-a2-wide.webp");
+  assert.equal(sceneBgSrcForSceneWide("family", 3), "/assets/scenes/family-3-wide.webp"); // 숫자 호환
 });
