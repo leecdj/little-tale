@@ -2586,6 +2586,7 @@ const StoryStudio = () => {
               playLabel={gameSlot.playLabel}
               game={gameComponentFor(gameSlot.game)}
               characterSrc={character?.imageUrl}
+              obstacleArt={gameSlot.obstacleArt}
               onContinue={finishGame}
             />
           </GameErrorBoundary>

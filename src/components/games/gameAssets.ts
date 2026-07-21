@@ -27,6 +27,9 @@ export const GAME_ASSET_SRC = {
   rock: "/assets/game/rock.webp",
   // 낮은 꽃 아치 — 숙여야 지나갈 수 있는 높은 장애물
   gate: "/assets/game/gate.webp",
+  // friendship.0 시소 스킨 — 대사 "커다란 시소가 앞을 가로막아"(로스터 §8). 슬롯 obstacleArt 오버라이드로만 로드.
+  seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소(low 대체)
+  seesawHigh: "/assets/game/seesaw-high.webp", // 숙여서 지나가는, 판이 위로 들린 시소(high 대체)
 } as const;
 
 /**
@@ -55,6 +58,22 @@ export type GameSpriteKey = keyof typeof GAME_ASSET_SRC;
 export type LoadedSprite = { src: string; aspect: number };
 
 /**
+ * 조합별 장애물 아트 오버라이드 — 슬롯이 자기 이야기의 명사에 맞는 스프라이트를 지정한다
+ * (로스터 spec §2 "에셋 테마"). dodge가 소비: 없으면 기본 rock(low)·gate(high).
+ * - `highOpening`: high 스프라이트의 개구부(아래에서부터 비어 있는) 비율. gate는 0.76.
+ *   `GATE_H = DUCK_GAP / highOpening`이라, 스프라이트의 판이 숙이기 통과선에 오도록 시각 정렬한다
+ *   (collision은 이진이라 이 값은 "거짓말처럼 보이지 않게" 하는 **시각 정렬용**).
+ */
+export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpening?: number };
+
+/**
+ * 게임 장애물 스프라이트의 컷아웃 삭제 상한 — 카드 초상 기본값(0.86)보다 높다.
+ * 얇은 장애물(시소 판 등)은 배경 green이 정당하게 90%+라 기본 가드에 오판 실패한다
+ * (2026-07-21 시소 94% 실측). 캐릭터 초상은 `cutoutSprite` 기본값을 그대로 쓴다.
+ */
+const GAME_SPRITE_MAX_REMOVED = 0.97;
+
+/**
  * 스프라이트 에셋을 컷아웃해 로드한다.
  * 실패해도 원본 src를 돌려주므로 게임은 계속된다(소리·연출과 같은 원칙: 가산점이지 의존 아님).
  *
@@ -75,7 +94,7 @@ export function useGameSprites(
     let alive = true;
     void Promise.all(
       keys.map(async (k) => {
-        const r = await cutoutSprite(GAME_ASSET_SRC[k]);
+        const r = await cutoutSprite(GAME_ASSET_SRC[k], GAME_SPRITE_MAX_REMOVED);
         return [k, { src: r.src, aspect: r.aspect }] as const;
       }),
     ).then((entries) => {

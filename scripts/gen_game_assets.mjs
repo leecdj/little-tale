@@ -84,6 +84,16 @@ export const ASSETS = {
   cloud: sprite("a single plump fluffy cloud, soft and rounded, pale cream white"),
   // 갈림길 메커닉 — 아이가 위/아래 중 하나를 골라 통과하는 아치문
   gate: sprite("a friendly rounded stone archway gate that a child could run through, wide open in the middle with nothing inside the opening, decorated with a few small flowers on top"),
+  // ── 피하기(dodge) friendship.0 시소 스킨 — 대사 "커다란 시소가 앞을 가로막아"(§8) ──
+  // low = 뛰어넘는 낮은 시소 · high = 숙여서 지나가는, 판이 위로 들린 시소(개구부 아래 ¾).
+  "seesaw-low": sprite("a small playground seesaw teeter-totter seen in strict flat side view, its striped plank resting low and nearly level on a small triangular pivot in the middle, with a small rounded seat at each end, low and compact enough for a child to hop over, painted in cheerful coral and sky-blue, dark enough in value to read clearly as one solid low obstacle silhouette"),
+  "seesaw-high": `Create a children's book style game asset of a playground seesaw teeter-totter for a side-scrolling runner game, drawn so a child can clearly duck underneath it.
+${CRAYON}
+${PALETTE}
+${ORTHO}
+Composition: the striped seesaw plank is tilted steeply and raised so that it spans across the TOP QUARTER of the frame as a single overhead beam, propped up on a small triangular pivot at one end. The ENTIRE lower three quarters of the frame must be left completely empty — a wide clear open gap with nothing in it, so a child can crouch and pass under the raised plank. Cheerful coral and sky-blue stripes; the raised plank is dark enough in value to read clearly as one overhead obstacle. The seesaw is the only object.
+
+${CHROMAKEY}`,
   // ── 터뜨리기(Pop) 게임 ──
   bubble: sprite("a single round soap bubble with a soft rainbow sheen and a bright white highlight, light and floaty, clearly something a child would want to pop"),
   orb: sprite("a single glowing round magic orb with a warm golden core and a soft halo, plump and inviting"),
