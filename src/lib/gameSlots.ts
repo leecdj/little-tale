@@ -21,7 +21,7 @@ import type { ObstacleArt, LureArt } from "../components/games/gameAssets.ts";
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
  * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). game-design 스킬로 제작
  * - `dodge`   피하기   — 점프/숙이기(Q5)
- * - `lure`    유인      — 도토리를 놓아 수줍은 다람쥐를 친구로(friendship.1 Q7). 첫 비-액션 게임(로스터 §9)
+ * - `lure`    유인      — 도토리를 놓아 수줍은 다람쥐를 친구로(friendship.1 Q5). 첫 비-액션 게임(로스터 §9)
  * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
