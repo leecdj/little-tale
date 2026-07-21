@@ -21,6 +21,12 @@ export const ON_SCREEN_BASE = 6;
 /** 반짝이 반지름(화면 폭 %) — 탭 히트 판정. 4~8세라 넉넉하게 */
 export const SPARKLE_R = 9;
 
+/**
+ * 먹구름 반지름(화면 폭 %) — 탭 히트 판정. 방울(9)보다 살짝 작게(8) 둬서 "실수로 근처를 눌러도
+ * 잘 안 걸리게" 한다(§10.4 벌 없는 챌린지 — 만지면 콤보만 리셋, 실패·목숨 없음).
+ */
+export const CLOUD_R = 8;
+
 /** 콤보 유지 창(ms). 이 안에 또 터뜨리면 콤보가 쌓인다 */
 export const COMBO_WINDOW_MS = 1200;
 
@@ -47,9 +53,17 @@ export type Sparkle = {
   phase: number;
 };
 
+/**
+ * 먹구름 — 만지면 안 되는 것(§10.4). 방울처럼 통통 튀지만 목표에 안 세고, 톡 누르면 콤보만 리셋된다.
+ * 뾰족·어두운 셰이프로 "만지면 안 되겠다"가 즉시 읽혀야 한다(shape language, game-design 스킬).
+ */
+export type Cloud = { id: number; x: number; y: number; vx: number; vy: number; phase: number };
+
 export type SparkleState = {
   t: number;
   sparkles: Sparkle[];
+  /** 만지면 안 되는 먹구름들(§10.4) */
+  clouds: Cloud[];
   /** 터뜨린 수 */
   popped: number;
   combo: number;
@@ -57,14 +71,17 @@ export type SparkleState = {
   nextId: number;
   /** 이번 tick에 새로 터진 것 — 렌더가 연출로 소비하고 비운다 */
   justPopped: { x: number; y: number; combo: number }[];
+  /** 이번 입력에 먹구름을 눌러 콤보가 끊긴 자리 — 렌더가 뿅 연출로 소비 */
+  justZapped: { x: number; y: number }[];
 };
 
-/** 진행도에 따른 속도·동시개수 */
+/** 진행도에 따른 속도·동시개수·먹구름 수 */
 export function difficultyAt(popped: number) {
   const f = Math.min(1, popped / SPARKLE_TARGET);
   const speedMul = 1 + (SPEED_MAX_MUL - 1) * f;
   const onScreen = ON_SCREEN_BASE + (f < 0.5 ? 0 : 1); // 6 → 7
-  return { speedMul, onScreen };
+  const cloudCount = f < 0.5 ? 1 : 2; // 후반에 먹구름 1→2 (가벼운 챌린지)
+  return { speedMul, onScreen, cloudCount };
 }
 
 /**
@@ -89,11 +106,22 @@ function makeSparkle(id: number, t: number, speedMul: number): Sparkle {
   };
 }
 
+/** id 기반 결정적 먹구름 — 방울보다 약간 느리게(읽고 피할 시간). 최대 2개라 id 1·2 고정 */
+function makeCloud(id: number, speedMul: number): Cloud {
+  const ang = (id * 1.9 + 2) % (Math.PI * 2);
+  const spd = SPEED_BASE * speedMul * 0.78; // 방울보다 느리게
+  const x = 30 + ((id * 27) % 40);
+  const y = 55 + ((id * 17) % 28);
+  return { id, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, phase: (id * 2.1) % (Math.PI * 2) };
+}
+
 export function createSparkleState(): SparkleState {
-  const { speedMul, onScreen } = difficultyAt(0);
+  const { speedMul, onScreen, cloudCount } = difficultyAt(0);
   const sparkles: Sparkle[] = [];
   for (let i = 1; i <= onScreen; i++) sparkles.push(makeSparkle(i, 0, speedMul));
-  return { t: 0, sparkles, popped: 0, combo: 0, lastPopT: -9999, nextId: onScreen + 1, justPopped: [] };
+  const clouds: Cloud[] = [];
+  for (let i = 1; i <= cloudCount; i++) clouds.push(makeCloud(i, speedMul));
+  return { t: 0, sparkles, clouds, popped: 0, combo: 0, lastPopT: -9999, nextId: onScreen + 1, justPopped: [], justZapped: [] };
 }
 
 /** 화면 좌표(%)에서 가장 가까운 안 터진 반짝이의 id. 없으면 null */
@@ -113,19 +141,62 @@ export function sparkleAt(s: SparkleState, x: number, y: number): number | null 
   return best;
 }
 
+/** 화면 좌표(%)에서 가장 가까운 먹구름의 id. 없으면 null */
+export function cloudAt(s: SparkleState, x: number, y: number): number | null {
+  let best: number | null = null;
+  let bestD = CLOUD_R * CLOUD_R;
+  for (const c of s.clouds) {
+    const dx = c.x - x;
+    const dy = c.y - y;
+    const d = dx * dx + dy * dy;
+    if (d <= bestD) {
+      bestD = d;
+      best = c.id;
+    }
+  }
+  return best;
+}
+
 /**
- * 화면을 톡 눌렀다. 그 자리에 반짝이가 있으면 터뜨린다.
- * - 빈 곳: 아무 일 없음(페널티 없음). 콤보는 유지된다 — 놀이터라 헛탭도 벌하지 않는다.
+ * 화면을 톡 눌렀다.
+ * - 빈 곳: 아무 일 없음(페널티 없음). 콤보 유지 — 놀이터라 헛탭도 벌하지 않는다.
  * - 반짝이: 터짐 + 콤보(창 안이면 +1, 아니면 1로 리셋).
+ * - **먹구름**(§10.4): 콤보만 0으로 리셋 + 뿅(justZapped). 목숨·실패·터뜨림 카운트 없음(벌 없는 챌린지).
+ * - 반짝이·먹구름 둘 다 잡히면 **더 가까운 것**이 이긴다(공정).
  */
 export function popAt(s: SparkleState, x: number, y: number): SparkleState {
-  const id = sparkleAt(s, x, y);
-  if (id === null) return s;
+  // 가장 가까운 반짝이·먹구름과 그 거리(제곱)
+  let spId: number | null = null;
+  let spD = SPARKLE_R * SPARKLE_R;
+  for (const sp of s.sparkles) {
+    if (sp.popped) continue;
+    const d = (sp.x - x) ** 2 + (sp.y - y) ** 2;
+    if (d <= spD) {
+      spD = d;
+      spId = sp.id;
+    }
+  }
+  let clId: number | null = null;
+  let clD = CLOUD_R * CLOUD_R;
+  for (const c of s.clouds) {
+    const d = (c.x - x) ** 2 + (c.y - y) ** 2;
+    if (d <= clD) {
+      clD = d;
+      clId = c.id;
+    }
+  }
+
+  // 먹구름이 잡혔고, 방울이 없거나 먹구름이 더 가까우면 → 콤보 리셋(벌은 이게 전부)
+  if (clId !== null && (spId === null || clD < spD)) {
+    const cloud = s.clouds.find((c) => c.id === clId)!;
+    return { ...s, combo: 0, justZapped: [...s.justZapped, { x: cloud.x, y: cloud.y }] };
+  }
+  if (spId === null) return s; // 빈 곳 — 페널티 없음
 
   const inWindow = s.t - s.lastPopT <= COMBO_WINDOW_MS;
   const combo = inWindow ? Math.min(COMBO_MAX, s.combo + 1) : 1;
-  const sparkles = s.sparkles.map((sp) => (sp.id === id ? { ...sp, popped: true } : sp));
-  const hit = s.sparkles.find((sp) => sp.id === id)!;
+  const sparkles = s.sparkles.map((sp) => (sp.id === spId ? { ...sp, popped: true } : sp));
+  const hit = s.sparkles.find((sp) => sp.id === spId)!;
 
   return {
     ...s,
@@ -144,11 +215,24 @@ export function popAt(s: SparkleState, x: number, y: number): SparkleState {
 export function tick(s: SparkleState, dtMs: number): SparkleState {
   const dt = dtMs / 1000;
   const t = s.t + dtMs;
-  const { speedMul, onScreen } = difficultyAt(s.popped);
+  const { speedMul, onScreen, cloudCount } = difficultyAt(s.popped);
 
   // 콤보 창이 지나면 끊긴다
   let combo = s.combo;
   if (combo > 0 && t - s.lastPopT > COMBO_WINDOW_MS) combo = 0;
+
+  // 먹구름 이동(벽 반사) — 방울과 같은 물리. 후반에 1→2로 는다(안 사라진다)
+  const clouds: Cloud[] = s.clouds.map((c) => {
+    let { x, y, vx, vy } = c;
+    x += vx * dt;
+    y += vy * dt;
+    if (x < MARGIN) { x = MARGIN; vx = Math.abs(vx); }
+    else if (x > 100 - MARGIN) { x = 100 - MARGIN; vx = -Math.abs(vx); }
+    if (y < MARGIN) { y = MARGIN; vy = Math.abs(vy); }
+    else if (y > 100 - MARGIN) { y = 100 - MARGIN; vy = -Math.abs(vy); }
+    return { ...c, x, y, vx, vy };
+  });
+  while (clouds.length < cloudCount) clouds.push(makeCloud(clouds.length + 1, speedMul));
 
   const sparkles: Sparkle[] = [];
   for (const sp of s.sparkles) {
@@ -172,7 +256,7 @@ export function tick(s: SparkleState, dtMs: number): SparkleState {
     nextId += 1;
   }
 
-  return { ...s, t, sparkles, combo, nextId, justPopped: [] };
+  return { ...s, t, sparkles, clouds, combo, nextId, justPopped: [], justZapped: [] };
 }
 
 export function isCleared(s: SparkleState): boolean {
