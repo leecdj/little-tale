@@ -4,7 +4,7 @@
  * 스킬: .claude/skills/game-design
  *
  * ## 이전 게임과 무엇이 다른가 (게임마다 달라야 함 — 스킬)
- * - 배경: 낮 하늘(pop·dodge) → **어스름/밤** — 반짝이가 빛나게
+ * - 배경: 낮 하늘(pop·dodge) → **진짜 밤하늘 일러스트 에셋**(Gemini 생성, 실제 달) — 반짝이가 빛나게
  * - 움직임: 흐름/스크롤 → **사방으로 통통 튐**(물리 반사)
  * - 캐릭터: 있음 → **없음**. 세상을 직접 손가락으로 만진다
  * - 피날레: 없음 → **무지개 생성**(세상이 화사해진다)
@@ -25,6 +25,7 @@ import {
   type SparkleState,
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { GAME_FULLBG_SRC } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
@@ -133,15 +134,18 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       tabIndex={0}
       aria-label="반짝이를 톡 눌러 터뜨리기"
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ background: "linear-gradient(to bottom, hsl(250 55% 10%) 0%, hsl(258 50% 18%) 42%, hsl(272 45% 26%) 78%, hsl(285 42% 32%) 100%)" }}
+      style={{ backgroundColor: "hsl(260 42% 18%)" }}
     >
+      {/* 진짜 밤하늘 일러스트 — Gemini 생성 에셋(실제 달·별·구름). 로딩 전엔 위 배경색.
+          inset -4%로 살짝 넘치게 깔아 크레용 가장자리 깃털을 화면 밖으로 밀어낸다(어느 종횡비든 흰줄 0). */}
+      <div
+        className="pointer-events-none absolute inset-[-4%] z-0 bg-cover bg-center"
+        style={{ backgroundImage: `url(${GAME_FULLBG_SRC.skyNight})` }}
+        aria-hidden
+      />
+
       {/* 계측 프로브 — 하네스가 "터뜨린 순간"을 읽는 통로(M2) */}
       <span data-game-probe="sparkle" data-popped={popped} data-combo={snapshot.combo} data-t={Math.round(t)} className="hidden" aria-hidden />
-
-      {/* 밤하늘 성운 — 은은한 보라/파랑 빛 웅덩이(깊이감) */}
-      <div className="pointer-events-none absolute inset-0 z-0" style={{ background: "radial-gradient(60% 40% at 25% 30%, hsl(280 60% 45% / 0.35), transparent 70%), radial-gradient(50% 35% at 80% 55%, hsl(210 70% 50% / 0.3), transparent 70%)" }} />
-      {/* 달 — 부드럽게 빛난다 */}
-      <div className="pointer-events-none absolute right-[14%] top-[10%] z-0 h-14 w-14 rounded-full" style={{ background: "radial-gradient(circle at 38% 35%, hsl(48 60% 96%), hsl(45 45% 82%) 70%, hsl(40 35% 72%))", boxShadow: "0 0 34px hsl(48 80% 88% / 0.65), 0 0 70px hsl(48 70% 80% / 0.35)" }} />
 
       {/* 진행 표시: 터뜨린 반짝이 칸 */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
