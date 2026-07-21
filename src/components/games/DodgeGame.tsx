@@ -84,7 +84,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
   // 슬롯 오버라이드 → 스프라이트 키. ⚠️ useMemo로 배열 ref를 고정(인라인이면 매 렌더 재컷아웃)
   const lowKey = obstacleArt?.low ?? "rock";
   const highKey = obstacleArt?.high ?? "gate";
-  const spriteKeys = useMemo<GameSpriteKey[]>(() => [lowKey, highKey], [lowKey, highKey]);
+  const jumpOnly = obstacleArt?.jumpOnly ?? false;
+  // jumpOnly면 high 장애물을 안 내므로 high 스프라이트를 로드·컷아웃하지 않는다(F2 — 쓸 키만 넘긴다)
+  const spriteKeys = useMemo<GameSpriteKey[]>(() => (jumpOnly ? [lowKey] : [lowKey, highKey]), [lowKey, highKey, jumpOnly]);
   const art = useGameSprites(spriteKeys);
   const lowSprite = art[lowKey];
   const highSprite = art[highKey];
