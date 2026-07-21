@@ -21,12 +21,13 @@ import {
   isCleared,
   SPARKLE_TARGET,
   SPARKLE_R,
+  CLOUD_R,
   COMBO_MAX,
   type SparkleState,
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
-import { GAME_FULLBG_SRC } from "./gameAssets";
-import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
+import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey } from "./gameAssets";
+import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
 type SparkleGameProps = {
@@ -43,6 +44,9 @@ const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
   s: 4 + ((i * 3) % 4), // 크기(px)
 }));
 
+/** 먹구름 스프라이트(§10.4). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
+const CLOUD_SPRITES = ["bomb"] as const satisfies readonly GameSpriteKey[];
+
 export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
   const reduced = useReducedMotion();
   const stateRef = useRef<SparkleState>(createSparkleState());
@@ -52,6 +56,10 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const burstIdRef = useRef(0);
   const popAtRef = useRef(-9999);
+  const zapAtRef = useRef(-9999); // 먹구름 눌린 시각 — 흔들림·플래시 연출
+
+  const cloudArt = useGameSprites(CLOUD_SPRITES);
+  const cloudSprite = cloudArt.bomb;
 
   const [snapshot, setSnapshot] = useState<SparkleState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -70,10 +78,10 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
     const px = ((e.clientX - box.left) / box.width) * 100;
     const py = ((box.bottom - e.clientY) / box.height) * 100;
 
-    const before = stateRef.current.popped;
-    const next = popAt(stateRef.current, px, py);
+    const before = stateRef.current;
+    const next = popAt(before, px, py);
     stateRef.current = next;
-    if (next.popped > before) {
+    if (next.popped > before.popped) {
       popAtRef.current = next.t;
       const born = next.justPopped.map((p, i) => ({
         id: burstIdRef.current + i,
@@ -86,6 +94,12 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
       // justPopped는 연출로 소비했으니 비운다
       stateRef.current = { ...next, justPopped: [] };
+      setSnapshot(stateRef.current);
+    } else if (next.justZapped.length > 0) {
+      // 먹구름을 눌렀다 — 콤보만 끊기고(벌 없음), 살짝 흔들림 + 뿅 + 낮은 소리로 "만지면 안 돼"를 알린다
+      zapAtRef.current = next.t;
+      sfxBomb();
+      stateRef.current = { ...next, justZapped: [] };
       setSnapshot(stateRef.current);
     }
   }, []);
@@ -121,10 +135,14 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
     };
   }, [onClear]);
 
-  const { t, popped, sparkles } = snapshot;
+  const { t, popped, sparkles, clouds } = snapshot;
   // 톡 직후 화면이 살짝 밝아진다(콤보 신호)
   const sincePop = t - popAtRef.current;
   const flash = !reduced && sincePop < 140 ? (1 - sincePop / 140) * 0.16 : 0;
+  // 먹구름 눌림 직후 — 살짝 흔들리고 어두운 플래시(벌 아니라 "앗" 신호)
+  const sinceZap = t - zapAtRef.current;
+  const zapK = !reduced && sinceZap < 300 ? 1 - sinceZap / 300 : 0;
+  const shakeX = zapK > 0 ? Math.sin(sinceZap / 18) * zapK * 6 : 0;
 
   return (
     <div
@@ -134,7 +152,7 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       tabIndex={0}
       aria-label="반짝이를 톡 눌러 터뜨리기"
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ backgroundColor: "hsl(260 42% 18%)" }}
+      style={{ backgroundColor: "hsl(260 42% 18%)", transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
     >
       {/* 진짜 밤하늘 일러스트 — Gemini 생성 에셋(실제 달·별·구름). 로딩 전엔 위 배경색.
           inset -4%로 살짝 넘치게 깔아 크레용 가장자리 깃털을 화면 밖으로 밀어낸다(어느 종횡비든 흰줄 0). */}
@@ -177,6 +195,36 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
 
       {/* 성공 플래시 */}
       {flash > 0 && <div data-fx="flash" className="pointer-events-none absolute inset-0 z-10 bg-[hsl(var(--paper))]" style={{ opacity: flash }} />}
+
+      {/* 먹구름 눌림 플래시 — 어둑한 "앗"(벌 아님) */}
+      {zapK > 0 && <div data-fx="zap" className="pointer-events-none absolute inset-0 z-10 bg-[hsl(260 40% 10%)]" style={{ opacity: zapK * 0.28 }} />}
+
+      {/* ── 먹구름 ── 만지면 안 되는 것(§10.4). 뾰족·어두운 셰이프로 방울과 대비 */}
+      {clouds.map((c) => {
+        const size = CLOUD_R * 2;
+        const wobble = reduced ? 0 : Math.sin(t / 300 + c.phase) * 4;
+        return (
+          <span
+            key={`cl-${c.id}`}
+            data-cloud={c.id}
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${c.x}%`,
+              bottom: `${c.y}%`,
+              width: `${size}%`,
+              aspectRatio: "1",
+              transform: `translate(-50%, 50%) rotate(${wobble}deg)`,
+              filter: "drop-shadow(0 0 10px hsl(270 60% 30% / 0.7))",
+            }}
+          >
+            {cloudSprite ? (
+              <img src={cloudSprite.src} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <span className="absolute inset-0 rounded-2xl bg-[hsl(265 30% 32%)]" style={{ clipPath: "polygon(50% 0, 62% 30%, 100% 42%, 70% 62%, 78% 100%, 50% 78%, 22% 100%, 30% 62%, 0 42%, 38% 30%)" }} />
+            )}
+          </span>
+        );
+      })}
 
       {/* ── 통통 튀는 무지개 방울 ── (이모지 아님 — 빛나는 CSS 방울 + 반짝 glint) */}
       {sparkles.map((sp) => {

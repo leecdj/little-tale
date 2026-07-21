@@ -5,10 +5,12 @@ import {
   tick,
   popAt,
   sparkleAt,
+  cloudAt,
   isCleared,
   difficultyAt,
   SPARKLE_TARGET,
   SPARKLE_R,
+  CLOUD_R,
   COMBO_WINDOW_MS,
   COMBO_MAX,
   ON_SCREEN_BASE,
@@ -140,4 +142,48 @@ test("sparkleAt: 반지름 밖은 안 잡힌다", () => {
   const sp = s.sparkles[0];
   assert.equal(sparkleAt(s, sp.x, sp.y), sp.id, "바로 위인데 안 잡혔다");
   assert.equal(sparkleAt(s, sp.x + SPARKLE_R * 3, sp.y + SPARKLE_R * 3), null, "멀리 있는데 잡혔다");
+});
+
+test("시작하면 먹구름이 있다 — 만지면 안 되는 것(§10.4)", () => {
+  const s = createSparkleState();
+  assert.ok(s.clouds.length >= 1, "먹구름이 없다");
+});
+
+test("cloudAt: 먹구름 위는 잡히고 먼 곳은 안 잡힌다", () => {
+  const s = createSparkleState();
+  const c = s.clouds[0];
+  assert.equal(cloudAt(s, c.x, c.y), c.id, "바로 위인데 안 잡혔다");
+  assert.equal(cloudAt(s, c.x + CLOUD_R * 3, c.y + CLOUD_R * 3), null, "멀리 있는데 잡혔다");
+});
+
+test("먹구름을 누르면 콤보만 리셋 — 목숨·실패·카운트 없음(벌 없는 챌린지)", () => {
+  let s = createSparkleState();
+  // 콤보를 쌓는다
+  s = popAt(s, firstSparkleXY(s).x, firstSparkleXY(s).y);
+  s = run(s, 120);
+  s = popAt(s, firstSparkleXY(s).x, firstSparkleXY(s).y);
+  assert.ok(s.combo >= 2, "콤보가 안 쌓였다");
+  const poppedBefore = s.popped;
+  // 먹구름을 누른다(정중앙)
+  const cloud = s.clouds[0];
+  const after = popAt(s, cloud.x, cloud.y);
+  assert.equal(after.combo, 0, "먹구름을 눌렀는데 콤보가 안 끊겼다");
+  assert.equal(after.popped, poppedBefore, "먹구름이 목표 카운트에 셌다");
+  assert.equal(after.justZapped.length, 1, "뿅 연출 신호가 없다");
+});
+
+test("먹구름은 움직이고 화면 안에 있다 — 통통 튄다", () => {
+  const a = createSparkleState();
+  const b = run(a, 500);
+  for (const c of b.clouds) {
+    assert.ok(c.x >= 0 && c.x <= 100 && c.y >= 0 && c.y <= 100, `먹구름 (${c.x},${c.y}) 화면 밖`);
+  }
+  const c0 = a.clouds[0];
+  const c1 = b.clouds.find((c) => c.id === c0.id)!;
+  assert.ok(Math.abs(c1.x - c0.x) + Math.abs(c1.y - c0.y) > 1, "먹구름이 안 움직였다");
+});
+
+test("난이도: 후반에 먹구름이 1→2로 는다", () => {
+  assert.equal(difficultyAt(0).cloudCount, 1);
+  assert.equal(difficultyAt(SPARKLE_TARGET).cloudCount, 2);
 });
