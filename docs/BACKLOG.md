@@ -84,6 +84,7 @@
 - [ ] **동화 코퍼스 평가 러너 (littletale-evals) — 케이스 확장 잔여** — 러너 머지됨(렌더→A체크→Gemini 채점→report, 서비스 결합 0). **잔여 규모 실측: 케이스 3건 / 목표 48권 전수** — 사실상 미착수. 그 외 채점자 신뢰도 대조(10케이스 80%), A5 밴드 정책(p13 1문장 발견), README 미체크 5건. `[확인법]` `wc -l littletale-evals/evals/cases.jsonl` → 3 · `python3 littletale-evals/run_eval.py --label smoke`.
 - [ ] **동화책 생성 v2 (`STORY_GEN_V2`) 잔여 병목** — 남은 병목 3: ① 측정 신뢰도 ② Writer 순응도 ③ conflict 구체성 검증기 갭. 상세 `docs/superpowers/plans/2026-07-03-*`. (v2 defer: B7·B8·tool schema v2 분기.) ⚠️ flag 기본값은 **OFF**(`_shared/featureFlags.ts:28`) — 라이브 ON 여부는 코드로 확인 불가, 응답 필드로만(`docs/DEV-LESSONS.md:71`).
 - [ ] **TTS 문장 타임스탬프 → ReadAloud 하이라이트 실동기 (Voice V2)** — `generate-tts`가 `audioUrl`만 반환(타임스탬프 필드 0건). Decision C defer.
+- [ ] **채팅 배경 상황연동 (Stage 0 머지 대기 · Stage 1/2 후속)** — 라이브 배경이 질문 진행에 따라 씬 1→5를 순환해 이야기의 실제 장소(시드로 고정)와 어긋나던 것을, 시드 매칭 씬으로 고정해 몰입↑. **Stage 0 구현·독립검수 완료, 브랜치 `feat/stage0-seed-matched-backdrop` 머지 대기**(magic/family/friendship/nature 4테마; adventure·growth는 순환 폴백·무변경). 설계·6테마 감사(19/24 재활용)·프롬프트·비용·모델스플릿 전부 = 아티팩트 https://claude.ai/code/artifact/6f507e51-8b49-4405-9bad-fbf11913aff5 . **잔여**: ① 구 세션 resume에 `variationSeed` 없으면 랜덤 시드로 고정될 수 있음(pre-launch 무영향·신규 결함 아님) ② Stage 1 = family 1시드 3막(act1/act3) 생성해 "전환이 몰입↑" 검증 ③ Stage 2 = 결손 5시드(adventure 초록언덕 + growth 4) + 전 시드 act1/act3 생성(모바일 BANANA / 데스크탑 Nano Banana Pro, 3:4+16:9). ⚠️ 씬별(+wide) 생성 스크립트가 레포에 없음 — Stage 2 전 (재)확보. `[확인법]` `grep -n sceneIndexForSeed src/lib/sceneProgress.ts`.
 
 ## 🟣 이미지 일관성 (SceneSpec Step1~7 라이브 — 잔여 = 아래 4건, 절대룰 #8)
 

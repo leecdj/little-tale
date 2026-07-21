@@ -20,7 +20,7 @@ import {
 
 interface StageBackdropProps {
   theme: string;
-  /** 진행 중 장면(1~5) — currentSceneIndex(currentQuestion) */
+  /** 표시할 장면(1~5) — 시드 매칭 씬(sceneIndexForSeed) 또는 폴백 currentSceneIndex(currentQuestion) */
   sceneIndex: number;
 }
 
