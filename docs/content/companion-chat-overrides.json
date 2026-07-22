@@ -1001,43 +1001,43 @@
   },
   {
     "key": "nature.cs10.crisisIntroChat",
-    "value": "고슴도치가 낙엽에 폭 파묻혀 꼼짝 못 해! 살살 꺼내야 해!"
+    "value": "고슴도치가 잎 속에 폭 파묻혀 꼼짝 못 하고 있었어!"
   },
   {
     "key": "nature.cs11.crisisIntroChat",
-    "value": "낙엽 웅덩이가 푹푹 꺼져! 나무까지 갈 수가 없어!"
+    "value": "웅덩이가 푹푹 꺼져! 다리가 자꾸 무너진다 으악~"
   },
   {
     "key": "nature.cs4.crisisIntroChat",
-    "value": "풀숲이 너무 빽빽해! 길을 잃어버릴 것 같아!"
+    "value": "풀숲이 너무 빽빽해! 어느 쪽으로 가야 할지 모르겠어!"
   },
   {
     "key": "nature.cs5.crisisIntroChat",
-    "value": "바람이 휘잉! 둥지가 훅 기울어 아기 새가 미끄러질 뻔했어!"
+    "value": "휘이잉! 바람이 세게 불자 둥지가 또 흔들렸어! 아기 새가 떨어질 것 같아!"
   },
   {
     "key": "nature.cs9.crisisIntroChat",
-    "value": "아기 부엉이가 엄마를 잃어버려 훌쩍훌쩍 울고 있어!"
+    "value": "아기 부엉이가 엄마를 잃어버려 훌쩍훌쩍 울고 있었어!"
   },
   {
     "key": "nature.ep0.echoChat[0]",
-    "value": "네잎클로버를 꼭 쥐니 행운이 반짝! 손안에서 초록빛이 반짝반짝 빛났어!"
+    "value": "네잎클로버를 꼭 쥐니 행운이 생기려나봐! 손안에서 초록빛이 반짝반짝 빛났어!"
   },
   {
     "key": "nature.ep0.echoChat[1]",
-    "value": "어미 새가 깃털 하나를 선물해 줬어!"
+    "value": "어미 새가 고맙다며 반짝이는 깃털 하나를 선물해 줬어!"
   },
   {
     "key": "nature.ep0.glimpseChat[1]",
-    "value": "둥지 속 아기 새들이 삐약삐약 울고, 둥지도 자꾸 기울어져!"
+    "value": "자세히 보니 둥지가 한쪽으로 기울어 금방이라도 떨어질 것 같아! 아기 새들이 삐약삐약 울고 있어."
   },
   {
     "key": "nature.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 진흙탕이 질퍽질퍽해! 발을 뗄 때마다 뽁뽁 소리가 나!"
+    "value": "앗, 그런데 진흙탕이 질퍽질퍽해! 발을 뗄 때마다 푹푹 소리가 나!"
   },
   {
     "key": "nature.ep0.senseChat",
-    "value": "네잎클로버가 보였다 숨었어! 나무 위 둥지도 아슬아슬 기울어져!"
+    "value": "네잎클로버가 보였다 숨었어! 나무 위 둥지도 아슬아슬 기울어지고 있어!"
   },
   {
     "key": "nature.ep0.situationChat",
@@ -1049,23 +1049,23 @@
   },
   {
     "key": "nature.ep1.echoChat[0]",
-    "value": "활짝 핀 꽃한테 얼른 첫 소원을 빌었어! 꽃이 고맙다고 향긋한 향기를 폴폴 풍겼어!"
+    "value": "활짝 핀 소원 꽃이 방긋 웃으며 향긋한 향기를 폴폴 풍겼어!"
   },
   {
     "key": "nature.ep1.echoChat[1]",
-    "value": "반딧불이가 손등에 살짝 내려앉았어! 작은 불빛이 손끝에서 깜빡깜빡 빛났어!"
+    "value": "반딧불이가 손등에 살짝 내려앉았어! 작은 불빛이 손끝에서 깜빡깜빡 빛나."
   },
   {
     "key": "nature.ep1.glimpseChat[1]",
-    "value": "빛이 점점 가까워져!"
+    "value": "반짝! 빛을 따라가 보니 잎사귀 뒤에 반딧불이가 있어! 그런데 부끄러운지 숨어 버렸어."
   },
   {
     "key": "nature.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 하얀 민들레 홀씨가 앞을 온통 막았어!"
+    "value": "앗 그런데 하얀 민들레 홀씨가 우리 앞을 온통 막았어! 아무것도 보이지 않아!"
   },
   {
     "key": "nature.ep1.senseChat",
-    "value": "꽃송이 하나가 유난히 반짝여! 풀숲에선 뭔가 깜빡깜빡 빛이 나."
+    "value": "꽃송이 하나가 희미하게 반짝이고 있어. 풀숲에선 작은 불빛도 깜빡깜빡 보여!"
   },
   {
     "key": "nature.ep2.climaxChat[0]",
@@ -1073,39 +1073,39 @@
   },
   {
     "key": "nature.ep2.climaxChat[1]",
-    "value": "엄마 부엉이를 찾았어! 아기 부엉이가 폴짝 안겼어!"
+    "value": "그때 어디선가 \"부우!\" 엄마 부엉이가 날아왔어! 아기 부엉이가 폴짝 안기며 활짝 웃었어!"
   },
   {
     "key": "nature.ep2.echoChat[0]",
-    "value": "왕관을 쓰니 진짜 숲의 주인공 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!"
+    "value": "왕관을 쓰니 숲의 주인공이 된거 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!"
   },
   {
     "key": "nature.ep2.echoChat[1]",
-    "value": "엄마 부엉이가 도토리 두 알을 선물했어!"
+    "value": "엄마 부엉이가 도토리 두 알을 선물해 줬어!"
   },
   {
     "key": "nature.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 발이 낙엽 더미에 폭 빠졌어!"
+    "value": "앗, 그때 발이 낙엽 더미에 폭 빠졌어!"
   },
   {
     "key": "nature.ep2.senseChat",
-    "value": "나무 구멍에서 부스럭 소리가! 낙엽 더미엔 단풍잎도 수북해."
+    "value": "나무 구멍에서 부스럭 소리가 나! 낙엽 더미엔 단풍잎도 수북해."
   },
   {
     "key": "nature.ep2.situationChat",
-    "value": "발밑의 단풍잎도, 나무 구멍 속 꼬물이도~ 놀거리가 가득해!"
+    "value": "붉은 단풍잎도, 나무 구멍 속 꼬물이도~ 놀거리가 가득해!"
   },
   {
     "key": "nature.ep3.echoChat[0]",
-    "value": "고슴도치가 고맙다고 도토리를 줬어! 뾰족뾰족 등을 활짝 펴며 방긋 웃었어!"
+    "value": "고슴도치가 고맙다며 도토리를 선물로 줬어!"
   },
   {
     "key": "nature.ep3.echoChat[1]",
-    "value": "황금빛 잎 하나가 손에 살짝 내려앉았어!"
+    "value": "그때 황금빛 나무가 반짝! 빛나더니 황금빛 잎 하나가 우리 손 위로 사르르 내려왔어."
   },
   {
     "key": "nature.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 발이 낙엽 더미에 푹 빠졌어!"
+    "value": "사각사각! 갈색 낙옆들이 산처럼 수북하게 쌓여 있었어."
   },
   {
     "key": "nature.ep3.senseChat",
@@ -1133,6 +1133,6 @@
   },
   {
     "key": "nature.inviteChat",
-    "value": "막 자연 산책을 나가려던 참이야! 같이 가면 백배 더 신기할 텐데!"
+    "value": "막 산책을 나가려던 참이야! 같이 가면 백배 더 신기할 텐데!"
   }
 ]

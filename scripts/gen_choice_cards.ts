@@ -66,6 +66,11 @@ const TARGETS: Record<string, string> = {
   "nature.ep1.rest0.b": "the same child gently touching the soft petals of a big glowing wish-flower with a fingertip, in a colorful flower field",
   "nature.ep2.rest0.b": "the same child cheerfully placing a little maple-leaf crown onto a small cute squirrel friend, in a cozy autumn forest with fallen leaves",
   "nature.ep2.bye0.a": "the same child cheerfully making a pinky-promise gesture with one hand raised, smiling, in a cozy autumn forest with fallen leaves",
+  // nature 사용자 검수 라운드 — 힌트 재저작 (2026-07-22)
+  "nature.cs5.s1": "the same child wearing a yellow raincoat and red rain boots, reaching and climbing upward with arms up to follow a small orange monarch butterfly toward a tilted twig nest with two worried baby birds on a branch above; keep a soft pastel gradient background (not a detailed forest) with the white die-cut sticker outline",
+  "nature.ep1.obstacle.b": "the same child wearing a yellow raincoat and red rain boots, tumbling and rolling playfully through a meadow full of fluffy white dandelion puffs, white fluff scattering all around, laughing with joy",
+  "nature.ep3.rest0.a": "the same child holding a shiny brown acorn up to one ear and listening with wide-eyed wonder and a delighted smile, in a cozy autumn forest with fallen leaves",
+  "nature.ep3.rest0.b": "the same child gently cupping a shiny brown acorn in both hands, looking down at it with a warm happy smile, in a cozy autumn forest with fallen leaves",
 };
 
 async function gen(id: string, subject: string): Promise<string> {
