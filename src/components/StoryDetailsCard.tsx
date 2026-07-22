@@ -17,13 +17,17 @@ interface StoryDetailsCardProps {
   onStartStory: (finalTheme: string, finalLanguage: string) => void;
 }
 
+/**
+ * 테마 타일 대표 이미지 = 그 테마 q1 배경(시드별 base 씬) 중 1장 (2026-07-22 사용자 확정).
+ * 선정 기준: 작은 타일에서 즉독되는 오브젝트 + 6장 팔레트 상호 분리(보라산·핑크성·주황실내·초록놀이터·블루연못·로즈무대).
+ */
 const THEMES = [
-  { value: 'adventure', label: '모험', emoji: '🗺️', description: '새로운 곳을 탐험해요' },
-  { value: 'magic', label: '마법', emoji: '✨', description: '신비한 마법의 세계' },
-  { value: 'friendship', label: '우정', emoji: '🤝', description: '친구와 함께하는 이야기' },
-  { value: 'family', label: '가족', emoji: '🏠', description: '가족의 따뜻한 사랑' },
-  { value: 'growth', label: '성장', emoji: '🌱', description: '어려움을 극복해요' },
-  { value: 'nature', label: '자연', emoji: '🌿', description: '자연과 동물 친구들' },
+  { value: 'adventure', label: '모험', image: '/assets/scenes/adventure-3.webp', description: '새로운 곳을 탐험해요' },
+  { value: 'magic', label: '마법', image: '/assets/scenes/magic-4.webp', description: '신비한 마법의 세계' },
+  { value: 'friendship', label: '우정', image: '/assets/scenes/friendship-1.webp', description: '친구와 함께하는 이야기' },
+  { value: 'family', label: '가족', image: '/assets/scenes/family-3.webp', description: '가족의 따뜻한 사랑' },
+  { value: 'growth', label: '성장', image: '/assets/scenes/growth-7.webp', description: '어려움을 극복해요' },
+  { value: 'nature', label: '자연', image: '/assets/scenes/nature-3.webp', description: '자연과 동물 친구들' },
 ];
 
 const LANGUAGES = [
@@ -70,7 +74,7 @@ export const StoryDetailsCard = ({
       <div className="px-5 sm:px-6 pb-6 space-y-5">
         {/* Theme */}
         <div className="space-y-2.5">
-          <Label className="text-sm font-semibold text-foreground">🎭 이야기 유형</Label>
+          <Label className="text-sm font-semibold text-foreground">이야기 유형</Label>
           <div className="grid grid-cols-3 gap-2">
             {THEMES.map((t, index) => (
               <SelectableTile
@@ -78,7 +82,7 @@ export const StoryDetailsCard = ({
                 layout="grid"
                 selected={localTheme === t.value}
                 onClick={() => setLocalTheme(t.value)}
-                emoji={t.emoji}
+                imageSrc={t.image}
                 label={t.label}
                 style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
               />
