@@ -35,8 +35,6 @@ export const GAME_ASSET_SRC = {
   // sparkle 위험물 스킨(R6) — 테마별 "만지면 안 되는 것"(기본 bomb=먹구름은 밤하늘 전용)
   pufferfish: "/assets/game/pufferfish.webp", // 물보라(adventure.1) — 가시 복어
   bee: "/assets/game/bee.webp", // 홀씨밭(adventure.2) — 뿡뿡 벌
-  // sparkle 피날레 스킨(R6b) — 물살 클리어 축하(물속에 무지개는 부정합, 사용자 판정 2026-07-22)
-  fish: "/assets/game/fish.webp", // 폴짝 뛰어오르는 장난꾸러기 물고기
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -74,14 +72,14 @@ export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
  * look은 CSS 렌더 팔레트만 바꾼다(엔진 무관): spray=물방울(파랑·청록), fluff=홀씨(크림·솜털).
  * hazard(R6) = "만지면 안 되는 것" 스프라이트 — 테마 정합(밤하늘=먹구름, 물=복어, 홀씨밭=벌).
  * 엔진의 Cloud 상태·판정은 그대로고 그림만 갈린다(사용자 판정 2026-07-22 "천둥은 물과 안 맞아").
- * finale(R6b) = 클리어 "세상 변화" 연출 — 기본 rainbow(무지개 아치). 물속엔 무지개가 부정합이라
- * 물살 슬롯은 fish(물고기들이 신나서 폴짝 — 스토리 원인·에코와 정합)를 쓴다.
+ * finale(R6c) = 클리어 "세상 변화" 연출 — 기본 rainbow(무지개 아치). 물속엔 무지개가 부정합이라
+ * 물살 슬롯은 splash(물보라 아치+물방울 축포 — 무지개와 같은 배경 연출 문법의 물 버전, 순수 CSS).
  */
 export type SparkleArt = {
   look?: "spray" | "fluff";
   bg?: GameFullBgKey;
   hazard?: GameSpriteKey;
-  finale?: "rainbow" | "fish";
+  finale?: "rainbow" | "splash";
 };
 
 export type GameBgKey = keyof typeof GAME_BG_SRC;
