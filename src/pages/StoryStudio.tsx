@@ -32,6 +32,7 @@ import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
+import { ChatSoundNotice } from "@/components/ChatSoundNotice";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback } from "react";
 import * as React from "react";
@@ -2088,6 +2089,8 @@ const StoryStudio = () => {
 
   return (
     <>
+      {/* 채팅 진입 1회 — "소리가 나와요" 안내 + 오디오 언락(닫기 탭이 첫 질문 TTS 자동재생을 살린다) */}
+      <ChatSoundNotice />
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
