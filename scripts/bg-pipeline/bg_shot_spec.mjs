@@ -107,8 +107,9 @@ export const SHOT_SPEC = {
           subject: "the smiling crescent moon and bright stars filling the round window, a few extra-bright wish-stars twinkling and soft sparkles drifting in from the glass — a hushed 'making a wish' moment (NO people)",
         },
         a3: {
-          shot: "a TIGHT cozy shot on the windowsill, shallow depth of field (background softly blurred)",
-          subject: "a single bright glowing wish-star resting in a little cloud of sparkles front-and-center, warm dreamy light, the smiling crescent moon softly blurred behind — a gentle wish-granted payoff",
+          // act2(방 안에서 창을 올려다봄)·도입(방 와이드)과 대비 → 창을 넘어 밤하늘로 나가는 클로즈업(방을 완전히 벗어남).
+          shot: "looking OUT THROUGH the round window into the open night sky — the bedroom left behind, out of frame entirely — a dreamy wide starfield",
+          subject: "a big bright shooting wish-star streaking across the night sky front-and-center, its wish-light and a trail of tiny stars and sparkles pouring back toward the viewer, the smiling crescent moon glowing nearby — a magical wish-granted payoff (NO people; NO text)",
         },
       },
       "1": {
@@ -616,24 +617,27 @@ export const SHOT_SPEC = {
       "0": {
         name: "노래하기",
         a2: {
-          shot: "a PUSH-IN close shot on the microphone in the warm spotlight, the curtains softly blurred at the edges",
-          subject: "the little microphone glowing in the round spotlight, a gentle stream of pastel music notes floating up from it into the warm light, the star garland twinkling above — a heart-fluttering 'the song is starting!' moment (NO people; NO text)",
+          // 거리 사다리(사용자 확정 2026-07-23): 도입 wide → a2 EXTREME 매크로. 각도 아닌 거리로 차별화 + 강한 override.
+          shot: "an EXTREME CLOSE-UP macro shot FILLING the frame with just the microphone head in the warm spotlight — the wide stage, BOTH curtains and the audience cushions are ALL out of frame (very shallow depth of field, soft dark blur behind)",
+          subject: "THIS IS A TIGHT MACRO, NOT THE WIDE STAGE: the little microphone glowing warm and LARGE in the frame, a gentle stream of pastel music notes floating up from it, a few star-sparkles — an intimate 'the song is starting!' moment. Do NOT show the full symmetric stage or both curtains (NO people; NO text)",
         },
         a3: {
-          // act2(정면에서 마이크 클로즈업)와 대비 → 무대를 옆 45도에서 비스듬히 보는 3/4 측면 앵글.
-          shot: "a dynamic 3/4 SIDE angle looking ACROSS the stage from the wings — the camera is off to one side so the curtains, the spotlight beam and the microphone are all seen at a diagonal, clearly NOT the head-on front view of act2",
-          subject: "the little stage seen from a diagonal side angle — one rose-pink curtain sweeping across the foreground, the slanted cone of warm spotlight cutting through the frame, the microphone stand off-centre, and a big joyful swirl of pastel music notes, confetti and star-sparkles spiralling up through the beam — a delighted 'what a wonderful song!' payoff from a fresh side angle (NO people; NO text)",
+          // act2(마이크 매크로)·도입(무대 전경 wide)과 대비 → MEDIUM 거리(둘 다와 다른 거리). 각도 회전 폐기(flash 2R 거부).
+          shot: "a MEDIUM shot of the spotlit performance spot, framed noticeably CLOSER than the wide intro — the microphone stand mid-frame with only ONE curtain edge at the side, clearly tighter than the full-stage intro (this is NOT the wide symmetric stage, and NOT a macro either)",
+          subject: "confetti, ribbons and star-sparkles raining down through the warm spotlight beam around the microphone, the star garland glowing above — a joyful 'what a wonderful song!' payoff at medium distance. IMPORTANT: do NOT pull back to the full wide stage of the intro (NO people; NO text)",
         },
       },
       "1": {
         name: "춤추기",
         a2: {
-          shot: "a PUSH-IN close shot looking slightly DOWN at the spotlit stage floor, shallow depth of field",
-          subject: "the warm spotlight on the wooden stage floor with a playful trail of small glowing star-shaped footprints curving across it, two colourful ribbon streamers swirling gently in the air above (the microphone stand moved aside at the edge) — a twirling 'the dance has begun!' moment (NO people; NO text)",
+          // 거리 사다리: 도입 wide → a2 바닥 클로즈(탑다운). 무대 전경을 프레임 밖으로 밀어내는 override.
+          shot: "a CLOSE shot looking straight DOWN at the spotlit stage floor, FILLING the frame with the floor — the wide stage, curtains and audience are out of frame (shallow depth of field)",
+          subject: "THIS IS A TIGHT FLOOR CLOSE, NOT THE WIDE STAGE: the warm circular spotlight on the wooden floor with a playful trail of small glowing star-shaped footprints curving across it, two colourful ribbon streamers — a twirling 'the dance has begun!' moment. Do NOT show the full symmetric stage or both curtains (NO people; NO text)",
         },
         a3: {
-          shot: "a slightly WIDER shot of the little stage, shallow depth of field",
-          subject: "the stage in full celebration — big joyful ribbon swirls looping through the air, confetti and star-sparkles raining down through the spotlight, the star garland glowing — a delighted 'what a dance!' payoff (NO people; NO text)",
+          // act2(바닥 탑다운 클로즈)·도입(무대 전경 wide)과 대비 → MEDIUM 거리. 각도 회전 폐기(flash 2R 거부).
+          shot: "a MEDIUM shot of the spotlit stage centre framed noticeably CLOSER than the wide intro — only ONE curtain edge at the side, clearly tighter than the full-stage intro (this is NOT the wide symmetric stage, and NOT the top-down floor of act2)",
+          subject: "big joyful ribbon swirls, confetti and star-sparkles spiralling down through the warm spotlight beam, the star garland glowing above — a delighted 'what a dance!' payoff at medium distance. IMPORTANT: do NOT pull back to the full wide stage of the intro (NO people; NO text)",
         },
       },
     },
