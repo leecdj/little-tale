@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Mascot } from "@/components/ui/Mascot";
+import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import { choiceCardArt, stripLeadingEmoji } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
-
-/** ChatBubble 아바타 — 기본 대비 ~1.2× */
-const AVATAR_BOX = "flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12";
-const MASCOT_SIZE = 48;
 
 interface ChatBubbleProps {
   message: string;
@@ -18,6 +14,8 @@ interface ChatBubbleProps {
   characterImageUrl?: string;
   aiName?: string;
   aiImageUrl?: string;
+  /** 작가(아이) 얼굴 아바타 URL — companion 모드 사용자 메시지에서 핑크 마스코트 대신 얼굴 표시 */
+  authorFaceUrl?: string;
   /** 힌트 카드로 답한 사용자 메시지 — 텍스트 버블 대신 선택한 카드(사진+글귀)를 그대로 렌더 */
   hintCard?: { id?: string };
   /** 카드 크롬 톤·글리프 폴백용 스토리 테마 (hintCard 렌더에만 사용) */
@@ -71,6 +69,7 @@ export const ChatBubble = ({
   characterImageUrl,
   aiName,
   aiImageUrl,
+  authorFaceUrl,
   hintCard,
   theme,
 }: ChatBubbleProps) => {
@@ -84,24 +83,9 @@ export const ChatBubble = ({
         className,
       )}
     >
-      {isAI &&
-        (aiImageUrl ? (
-          <div
-            className={cn(
-              AVATAR_BOX,
-              "rounded-xl overflow-hidden border border-border/50 bg-white shadow-sm",
-            )}
-          >
-            <img
-              src={aiImageUrl}
-              alt={aiName || "이야기 친구"}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
-          </div>
-        ) : (
-          <Mascot size={MASCOT_SIZE} tone="companion" />
-        ))}
+      {isAI && (
+        <AvatarPortrait imageUrl={aiImageUrl} alt={aiName || "이야기 친구"} fallbackTone="companion" />
+      )}
 
       <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
         {displayName && (
@@ -133,21 +117,15 @@ export const ChatBubble = ({
 
       {!isAI &&
         (characterImageUrl ? (
-          <div
-            className={cn(
-              AVATAR_BOX,
-              "rounded-xl overflow-hidden border border-border/50 bg-white shadow-sm",
-            )}
-          >
-            <img
-              src={characterImageUrl}
-              alt={characterName || "캐릭터"}
-              className="w-full h-full object-cover"
-              loading="lazy"
-            />
-          </div>
+          <AvatarPortrait imageUrl={characterImageUrl} alt={characterName || "캐릭터"} />
         ) : (
-          <Mascot size={MASCOT_SIZE} tone="warm" />
+          /* 작가(아이) 아바타 — 얼굴 이미지 있으면 줌 없이(이미 얼굴), 없으면 코랄 마스코트 폴백 */
+          <AvatarPortrait
+            imageUrl={authorFaceUrl}
+            alt={characterName || "작가"}
+            zoom={false}
+            fallbackTone="warm"
+          />
         ))}
     </div>
   );

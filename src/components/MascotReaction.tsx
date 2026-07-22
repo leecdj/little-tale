@@ -81,8 +81,10 @@ export const MascotReaction = ({ reaction, imageUrl, sceneIndex, onFlyComplete }
             animate={reaction.anim}
             transition={{ duration: sec, ease: "easeInOut" }}
             style={{ scale: intensity }}
-            /* relative z-10 — 조각이 이 그림 '뒤에서' 나오도록(조각은 z-auto) */
-            className="relative z-10 h-20 w-20 rounded-full border-2 border-card object-cover shadow-lg"
+            /* relative z-10 — 조각이 이 그림 '뒤에서' 나오도록(조각은 z-auto).
+               object-contain + bg-card = 3:4 커스텀 캐릭터도 전신 다 보이게(원 안 빈틈은 카드색으로 채움).
+               크기 80→104px(×1.3). 1:1 빌트인은 fit 변화 없음 — 3:4에서만 잘림 해소. */
+            className="relative z-10 h-[104px] w-[104px] rounded-full border-2 border-card bg-card object-contain shadow-lg"
           />
         )}
         {particles.map((p, i) => (

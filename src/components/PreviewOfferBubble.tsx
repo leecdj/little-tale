@@ -1,13 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Mascot } from "@/components/ui/Mascot";
-import { cn } from "@/lib/utils";
+import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import { ImageIcon } from "lucide-react";
 
 export type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
-
-const AVATAR_BOX = "flex-shrink-0 w-11 h-11 sm:w-12 sm:h-12";
-const MASCOT_SIZE = 48;
 
 export interface PreviewOfferBubbleProps {
   text: string;
@@ -40,23 +36,7 @@ export const PreviewOfferBubble = ({
   onContinue,
 }: PreviewOfferBubbleProps) => (
   <div className="flex gap-2.5 sm:gap-3 animate-fade-in justify-start">
-    {aiImageUrl ? (
-      <div
-        className={cn(
-          AVATAR_BOX,
-          "rounded-xl overflow-hidden border border-border/50 bg-white shadow-sm",
-        )}
-      >
-        <img
-          src={aiImageUrl}
-          alt={aiName}
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
-      </div>
-    ) : (
-      <Mascot size={MASCOT_SIZE} tone="companion" />
-    )}
+    <AvatarPortrait imageUrl={aiImageUrl} alt={aiName} fallbackTone="companion" />
     <div className="flex flex-col gap-1 max-w-[min(100%,28rem)] sm:max-w-[min(75%,28rem)]">
       <span className="text-xs font-medium px-1 text-foreground">{aiName}</span>
       <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">

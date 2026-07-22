@@ -14,6 +14,9 @@ import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
 import type { Message } from "@/pages/StoryStudio";
 
+/** companion 모드 작가(아이) 아바타 = 힌트 메인 캐릭터 얼굴 (핑크 마스코트 대체) */
+const AUTHOR_FACE_URL = "/characters/author-face.webp";
+
 interface StudioChatLogProps {
   messages: Message[];
   sayBubbles: string[];
@@ -129,6 +132,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 isAI={msg.isAI}
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
+                authorFaceUrl={!msg.isAI && companion ? AUTHOR_FACE_URL : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
                 hintCard={msg.isAI ? undefined : msg.hintCard}
