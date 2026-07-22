@@ -126,6 +126,8 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
   // ── 반짝이 팡 위험물 스킨(R6, 사용자 판정 2026-07-22 "천둥은 물·언덕과 안 맞아") ──
   // 물보라의 "만지면 안 되는 것" — 가시 복어(뾰족=경고 셰이프, 무섭지 않게)
   pufferfish: sprite("a round plump puffed-up pufferfish with short soft triangular spikes all over, a grumpy pouty little face with puffed cheeks, in teal and dusty blue tones that stand apart from the warm palette. The image contains the pufferfish only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
+  // 물살 피날레(R6b) — 클리어 때 폴짝 뛰어오르는 장난꾸러기 물고기(무지개 대체, 스토리 원인과 정합)
+  fish: sprite("a small cheerful playful fish leaping joyfully in a lively arc, plump rounded body in warm coral and soft teal, big happy smiling eyes, tiny fins spread wide, a few small water droplets flying off its tail, clearly celebrating. The image contains the fish only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
   // 홀씨밭의 "만지면 안 되는 것" — 뿡뿡 벌. ⚠️ 경고색은 팔레트 락 예외(bomb 선례) —
   // 앞서 락이 이겨 산호색 줄무늬 풍선으로 나옴(벌로 안 읽힘, 2026-07-22) → 색을 명시 강제.
   bee: sprite("a plump round grumpy bumblebee. IMPORTANT COLOR EXCEPTION: its body MUST have bold BLACK and BRIGHT YELLOW warning stripes (this specific object ignores the soft palette rule), two small translucent round wings on top, a tiny pointed dark stinger at the back, a small frowning face, little zigzag buzz lines around it. The image contains the bee only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
