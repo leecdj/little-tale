@@ -28,6 +28,8 @@ export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = 
   lure: lazy(() => import("./LureGame").then((m) => ({ default: m.LureGame }))),
   rhythm: lazy(() => import("./RhythmGame").then((m) => ({ default: m.RhythmGame }))),
   echo: lazy(() => import("./EchoGame").then((m) => ({ default: m.EchoGame }))),
+  catch: lazy(() => import("./CatchGame").then((m) => ({ default: m.CatchGame }))),
+  leaf: lazy(() => import("./LeafGame").then((m) => ({ default: m.LeafGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
@@ -45,4 +47,6 @@ export const GAME_CLEAR_TONE: Record<GameId, "celebrate" | "gentle"> = {
   lure: "gentle",
   rhythm: "celebrate", // 박자 완주 = 축제(음계 상승의 끝)
   echo: "celebrate", // 어둠을 밝혀 길 완성 = 동굴 전체가 환해지는 축제
+  catch: "celebrate", // 소풍 물건을 다 잡아 상 차림 = 완성의 축제
+  leaf: "celebrate", // 낙엽 산을 쌓아 풍덩 = 오색 잎 축제
 };

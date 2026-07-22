@@ -15,7 +15,7 @@
  */
 import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, GameVariantParams } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -25,10 +25,14 @@ import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, GameVariantP
  * - `rhythm`  리듬/스텝 — 발판이 박자에 맞춰 도착한 순간 톡, 폴짝+음계 상승(ST-C·G6). 첫 청각 주인공 게임
  * - `echo`    메아리 길찾기 — 깜깜 동굴을 톡 눌러 빛 파동을 퍼뜨려 발광석을 순서대로 이어 길을 밝힌다
  *             (adventure.3 Q5·G5·ST-D). 첫 발견형(어둠이 주인공). game-design 스킬로 제작.
+ * - `catch`   소풍 잡기 — 바람에 떠오르는 소풍 물건을 톡 잡아 하단 돗자리에 모은다(friendship.3 Q5·
+ *             G7·ST-D). 리서치 검증(관대·느린 상승·무벌 escape). game-design 스킬로 제작.
+ * - `leaf`    낙엽 모으기 — 낙엽을 **쓸어(스와이프)** 중앙 더미로 모아 산을 쌓고 풍덩(nature.2·3 Q5·
+ *             G8·ST-E). **로스터 유일 비-탭 제스처**. 리서치 검증(정적 트랩 회피·바람 돌풍 스테이크).
  * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
-export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo";
+export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo" | "catch" | "leaf";
 
 export type GameSlot = {
   /**
@@ -87,6 +91,14 @@ export type GameSlot = {
    */
   echoArt?: EchoArt;
   /**
+   * 소풍 잡기(catch)의 슬롯별 스킨(선택, ST-D) — 배경·물건들. catch만 소비. additive.
+   */
+  catchArt?: CatchArt;
+  /**
+   * 낙엽 모으기(leaf)의 슬롯별 스킨(선택, ST-E) — 배경·낙엽들. leaf만 소비. additive.
+   */
+  leafArt?: LeafArt;
+  /**
    * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
    * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 카피·스킨·연출 파라미터만 바꾼다.
    * **엔진 분기 오염 금지** — 조작은 1개 유지, 판타지·연출·카피만 카드를 따른다.
@@ -114,6 +126,8 @@ export type GameSlotVariant = {
   lureArt?: LureArt;
   rhythmArt?: RhythmArt;
   echoArt?: EchoArt;
+  catchArt?: CatchArt;
+  leafArt?: LeafArt;
   /** 연출 파라미터 — 렌더 층 전용(gameAssets.ts 주석 참조) */
   params?: GameVariantParams;
 };
@@ -136,6 +150,8 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
     lureArt: v.lureArt ?? slot.lureArt,
     rhythmArt: v.rhythmArt ?? slot.rhythmArt,
     echoArt: v.echoArt ?? slot.echoArt,
+    catchArt: v.catchArt ?? slot.catchArt,
+    leafArt: v.leafArt ?? slot.leafArt,
     variantParams: v.params ?? slot.variantParams,
   };
 }
@@ -489,6 +505,34 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   },
 
   /**
+   * 소풍 언덕 — 바람에 날아간 소풍(ST-D G7 신규 엔진 catch, 배정표 #16). catch + 소풍 물건·언덕 스킨.
+   * Q5 위기1 · friendship.ep3 "바람이 휭! 돗자리가 두둥실 날아갔어! 잡아야 앞으로 가!" + 카드
+   * A"🏃 뛰어가서 잡자"/B"🍱 도시락으로 눌러 놓자"(friendship.ep3.obstacle) — 탭=톡 잡기로 매핑.
+   * 리서치 검증(2026-07-23): 관대 판정·느린 상승·무벌 escape. 서사 브리지 = 돗자리+소풍 물건이
+   * 다 날아올랐고, 톡 잡아 돗자리에 다시 차린다(피날레=소풍상 완성).
+   */
+  "friendship.3": {
+    afterQuestion: 5,
+    game: "catch",
+    intro: "앗, 바람이 휭! 돗자리랑 소풍 물건이 몽땅 두둥실 떠올랐어! 톡 눌러 잡아서 돗자리에 다시 차리자!",
+    outro: "톡톡! 날아가던 소풍 물건을 하나도 안 놓치고 다 잡아서 돗자리에 소풍상을 예쁘게 차렸어!",
+    playLabel: "톡 잡아서 차리자!",
+    catchArt: { bg: "picnicHill", items: ["sandwich", "picnicApple", "juiceCup"] },
+    variants: [
+      {},
+      {
+        intro: "앗, 바람이 휭! 돗자리랑 소풍 물건이 몽땅 두둥실 떠올랐어! 톡 눌러 잡아서 도시락처럼 돗자리에 꾹 눌러 차리자!",
+        outro: "톡톡! 날아가던 물건을 다 잡아 돗자리에 꾹꾹 눌러 차렸어! 바람에도 얌전해졌어!",
+        playLabel: "톡 잡아 눌러 놓자!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · friendship.ep3 "바람에 돗자리가 날아감(잡아야 앞으로)" + 카드 A"🏃 뛰어가서 잡자"/' +
+      'B"🍱 도시락으로 눌러 놓자"(friendship.ep3.obstacle) — 탭=톡 잡기로 자연 매핑(B=잡아서 눌러 ' +
+      "놓기 카피). 신규 엔진 catchEngine(떠오르는 물건 톡 잡기, 리서치 검증 튜닝). 온보딩 내장(§13.4).",
+  },
+
+  /**
    * 잔디 운동장 — 스프링클러 물줄기(ST-B 배치3 #15, A.6). family.2와 같은 스킨 클러스터(재사용).
    */
   "friendship.2": {
@@ -667,6 +711,59 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       'Q5 위기1 · nature.ep1.obstacle 대사 "홀씨 구름" + 카드 A"후~ 불어서 헤치자"(blow)/' +
       'B"홀씨 톡톡 터뜨리며 가자"(재저작, A.2 — 옛 "데굴데굴"은 이동이라 모순). ' +
       "adventure.2 홀씨 클러스터 전체 재사용 — 신규 에셋 0.",
+  },
+
+  /**
+   * 큰 나무 낙엽 — 낙엽 놀이(ST-E G8 신규 엔진 leaf, 배정표 A.4). leaf(쓸기) + 오색 낙엽·단풍 언덕 스킨.
+   * Q5 위기1 · nature.ep2 낙엽 놀이("낙엽 침대에 풍덩 / 낙엽을 훌훌 흩날려") + 카드 A"🍂 폴짝 뛰어
+   * 나오자"/B"🌪️ 낙엽을 헤치고 나오자"(nature.ep2.obstacle). 리서치 검증(2026-07-23): 쓸기가 잎을
+   * 흩날리며 동시에 더미로 모아 카드B(분산 동사)를 봉합. 로스터 유일 비-탭 제스처.
+   */
+  "nature.2": {
+    afterQuestion: 5,
+    game: "leaf",
+    intro: "우수수— 큰 나무에서 단풍잎이 잔뜩 흩날려! 손가락으로 쓱쓱 쓸어서 가운데로 낙엽 산을 쌓고 풍덩 뛰어들자!",
+    outro: "쓱쓱! 오색 단풍잎을 몽땅 모아 커다란 낙엽 산에 풍덩 뛰어들었어!",
+    playLabel: "쓱쓱 쓸어 모으자!",
+    leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
+    variants: [
+      {},
+      {
+        intro: "우수수— 큰 나무에서 단풍잎이 잔뜩 흩날려! 손가락으로 쓱쓱 쓸어 오색 잎을 훌훌 흩날리며 낙엽 산을 쌓자!",
+        outro: "쓱쓱! 오색 단풍잎을 훌훌 흩날리며 몽땅 모아 커다란 낙엽 산을 쌓았어!",
+        playLabel: "훌훌 쓸어 모으자!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 폴짝 뛰어 나오자"/B"🌪️ 낙엽을 헤치고 나오자"' +
+      "(nature.ep2.obstacle) — 쓸기가 잎을 흩날리며 동시에 모아 카드B 봉합(리서치 2026-07-23). " +
+      "신규 엔진 leafEngine(쓸어 모으기·바람 돌풍 스테이크). 온보딩 내장(§13.4).",
+  },
+
+  /**
+   * 단풍 언덕 낙엽 — 낙엽 놀이(ST-E G8, 배정표 A.4). leaf 재사용(nature.2와 같은 스킨).
+   * Q5 위기1 · nature.ep3 낙엽 놀이("낙엽 더미에 풍덩 / 잎을 하늘로 날려") + 카드 A"🍂 한 번 풍덩
+   * 들어가 보자"/B"🌬️ 잎을 하늘로 날려 보자"(nature.ep3.obstacle). 쓸기가 잎을 날리며 모아 봉합.
+   */
+  "nature.3": {
+    afterQuestion: 5,
+    game: "leaf",
+    intro: "우수수— 단풍 언덕에 오색 낙엽이 산더미로 흩날려! 손가락으로 쓱쓱 쓸어 낙엽 산을 크게 쌓고 풍덩 빠져 보자!",
+    outro: "쓱쓱! 오색 단풍잎을 몽땅 모아 커다란 낙엽 산에 풍덩 빠졌어!",
+    playLabel: "쓱쓱 쓸어 모으자!",
+    leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
+    variants: [
+      {},
+      {
+        intro: "우수수— 단풍 언덕에 오색 낙엽이 산더미로 흩날려! 쓱쓱 쓸어 모아 잎을 하늘로 휙휙 날리며 낙엽 산을 쌓자!",
+        outro: "쓱쓱! 오색 잎을 하늘로 휙휙 날리며 몽땅 모아 커다란 낙엽 산을 쌓았어!",
+        playLabel: "휙휙 쓸어 모으자!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · nature.ep3 낙엽 놀이 + 카드 A"🍂 한 번 풍덩 들어가 보자"/B"🌬️ 잎을 하늘로 날려 ' +
+      '보자"(nature.ep3.obstacle) — 쓸기가 잎을 날리며 모아 카드B 봉합. leafEngine 재사용(nature.2 ' +
+      "스킨). 온보딩 내장(§13.4).",
   },
 
   /**

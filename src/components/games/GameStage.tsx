@@ -12,7 +12,7 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, GameVariantParams } from "./gameAssets";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, GameVariantParams } from "./gameAssets";
 
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
@@ -35,6 +35,10 @@ export type GameComponentProps = {
   rhythmArt?: RhythmArt;
   /** 메아리 길찾기의 배경·발광석·바위 스킨(선택, ST-D). echo만 소비 */
   echoArt?: EchoArt;
+  /** 소풍 잡기의 배경·물건 스킨(선택, ST-D). catch만 소비 */
+  catchArt?: CatchArt;
+  /** 낙엽 모으기의 배경·낙엽 스킨(선택, ST-E). leaf만 소비 */
+  leafArt?: LeafArt;
   /** 카드 변형의 연출 파라미터(§11.2, 선택). 렌더 층 전용 — 소비하는 게임만 읽는다 */
   variantParams?: GameVariantParams;
 };
@@ -68,6 +72,10 @@ type GameStageProps = {
   rhythmArt?: RhythmArt;
   /** 메아리 길찾기의 스킨(선택, ST-D) — 게임 컴포넌트로 전달된다 */
   echoArt?: EchoArt;
+  /** 소풍 잡기의 스킨(선택, ST-D) — 게임 컴포넌트로 전달된다 */
+  catchArt?: CatchArt;
+  /** 낙엽 모으기의 스킨(선택, ST-E) — 게임 컴포넌트로 전달된다 */
+  leafArt?: LeafArt;
   /** 카드 변형의 연출 파라미터(§11.2, 선택) — 게임 컴포넌트로 전달된다 */
   variantParams?: GameVariantParams;
   /**
@@ -104,7 +112,7 @@ const burst = () => {
 };
 
 export const GameStage = ({ intro, outro, characterSrc, game: Game,
-  playLabel, obstacleArt, lureArt, sparkleArt, rhythmArt, echoArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
+  playLabel, obstacleArt, lureArt, sparkleArt, rhythmArt, echoArt, catchArt, leafArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
@@ -166,7 +174,7 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game,
               </div>
             }
           >
-            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} variantParams={variantParams} />
+            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} variantParams={variantParams} />
           </Suspense>
 
           {/* ⑥ 클리어 — 오버레이. gentle이면 게임의 잔잔한 피날레가 비치도록 옅게·부드럽게 */}

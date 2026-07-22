@@ -1,0 +1,261 @@
+/**
+ * [게임 G7-catch] 소풍 잡기 — 렌더 + 입력. 로직은 `catchEngine.ts`(순수).
+ * 스킬: .claude/skills/game-design · 리서치 검증(2026-07-23): 관대 판정·느린 상승·무벌 escape.
+ *
+ * ## 이전 게임과 무엇이 다른가 (게임마다 달라야 함 — 스킬)
+ * - 조작: 바람에 위로 떠오르는 소풍 물건을 톡 **잡아** 하단 돗자리에 모은다. sparkle(벽반사·불사·
+ *   조준팡)과 달리 **상승 escape + 하단 축적존 + 소풍상 피날레**로 벌린다.
+ * - 카메라·색감: 밝은 소풍 언덕(초록·하늘) — 어둠 동굴(echo)·밤하늘(sparkle)과 정반대 톤.
+ */
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
+import {
+  createCatchState,
+  tick,
+  tapAt,
+  isCleared,
+  progress01,
+  CATCH_TARGET,
+  COMBO_MAX,
+  type CatchState,
+} from "./catchEngine";
+import { BurstFx, type Burst } from "./BurstFx";
+import { ComboBadge } from "./ComboBadge";
+import { GameTapHint } from "./GameTapHint";
+import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type CatchArt } from "./gameAssets";
+import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
+import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
+
+type CatchGameProps = {
+  onClear: () => void;
+  onSkip: () => void;
+  characterSrc?: string;
+  /** 슬롯 스킨(ST-D) — 배경·물건 스프라이트들. 없으면 소풍 언덕·기본 물건 */
+  catchArt?: CatchArt;
+};
+
+/** 첫 물건 AI 시연 길이(ms) — 손이 그 물건을 가리키다 톡. 이 뒤부터 아이가 직접(ST-O §13.4) */
+const DEMO_MS = 1100;
+
+/** 종류(kind)별 기본 물건 스프라이트 — 슬롯이 catchArt.items로 덮는다 */
+const DEFAULT_ITEMS: GameSpriteKey[] = ["sandwich", "picnicApple", "juiceCup"];
+
+export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) => {
+  const reduced = useReducedMotion();
+  const stateRef = useRef<CatchState>(createCatchState());
+  const rafRef = useRef<number | null>(null);
+  const lastTsRef = useRef<number | null>(null);
+  const clearedRef = useRef(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const burstIdRef = useRef(0);
+  const escapeAtRef = useRef(-9999);
+  const autoDemoedRef = useRef(false); // 첫 물건 AI 시연 완료(영구)
+
+  const [snapshot, setSnapshot] = useState<CatchState>(stateRef.current);
+  const [bursts, setBursts] = useState<Burst[]>([]);
+  const [cleared, setCleared] = useState(false);
+
+  const itemKeys = catchArt?.items ?? DEFAULT_ITEMS;
+  const spriteKeys = useRef<GameSpriteKey[]>(itemKeys).current;
+  const art = useGameSprites(spriteKeys);
+  const bgSrc = GAME_FULLBG_SRC[catchArt?.bg ?? "picnicHill"];
+
+  useEffect(() => {
+    unlockGameAudio();
+    startGameMusic();
+    return stopGameMusic;
+  }, []);
+
+  const applyTap = useCallback((px: number, py: number) => {
+    const before = stateRef.current;
+    const next = tapAt(before, px, py);
+    stateRef.current = next;
+    if (next.justCaught.length > before.justCaught.length) {
+      const p = next.justCaught[next.justCaught.length - 1];
+      const id = ++burstIdRef.current;
+      setBursts((b) => [...b.slice(-5), { id, xPct: p.x, yPct: p.y, combo: p.combo }]);
+      // 음계 상승 — 콤보가 쌓일수록 피치가 올라간다(경쾌한 잡기 소리)
+      sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.07);
+      stateRef.current = { ...next, justCaught: [] };
+    }
+    setSnapshot(stateRef.current);
+  }, []);
+
+  const handleTap = useCallback(
+    (e: React.PointerEvent) => {
+      if (clearedRef.current) return;
+      if (!autoDemoedRef.current) return; // 첫 물건은 AI 시연이 맡는다
+      const box = boxRef.current?.getBoundingClientRect();
+      if (!box) return;
+      const px = ((e.clientX - box.left) / box.width) * 100;
+      const py = ((box.bottom - e.clientY) / box.height) * 100;
+      applyTap(px, py);
+    },
+    [applyTap],
+  );
+
+  useEffect(() => {
+    const loop = (ts: number) => {
+      const last = lastTsRef.current;
+      lastTsRef.current = ts;
+      const dt = last === null ? 16.67 : Math.min(48, ts - last);
+      const prev = stateRef.current;
+      stateRef.current = tick(prev, dt);
+      let next = stateRef.current;
+
+      if (next.justEscaped.length > 0) {
+        escapeAtRef.current = next.t;
+        sfxBomb(); // 부드러운 "앗" — 벌 아님, 다시 온다
+      }
+
+      // 첫 물건 AI 자동 시연(§13.4) — DEMO_MS에 손이 톡 → 첫 물건이 돗자리로. 아이가 "톡=잡기"를 배운다.
+      if (!autoDemoedRef.current && next.caught === 0 && next.t >= DEMO_MS) {
+        const tgt = next.items[0];
+        if (tgt) applyTap(tgt.x, tgt.y);
+        autoDemoedRef.current = true;
+        next = stateRef.current;
+      }
+
+      const f = progress01(next);
+      setMusicIntensity(f);
+      setMusicTempo(1 + f * 0.25);
+      setSnapshot(next);
+
+      if (!clearedRef.current && isCleared(next)) {
+        clearedRef.current = true;
+        sfxClear();
+        setCleared(true); // 소풍상 완성 피날레
+        window.setTimeout(() => onClear(), 1600);
+        return;
+      }
+      rafRef.current = requestAnimationFrame(loop);
+    };
+    rafRef.current = requestAnimationFrame(loop);
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, [onClear, applyTap]);
+
+  const { t, caught, combo, items } = snapshot;
+  const litFrac = progress01(snapshot);
+  const sinceEscape = t - escapeAtRef.current;
+  const escapeK = !reduced && sinceEscape < 260 ? 1 - sinceEscape / 260 : 0;
+  // 온보딩 손 — 시연 중 첫 물건을 검지로 가리키다 톡(완료 후 사라짐)
+  const demoTarget = !autoDemoedRef.current ? items[0] : null;
+  const demoPhase = Math.min(1, t / DEMO_MS);
+  const spriteFor = (kind: number) => art[itemKeys[kind % itemKeys.length]];
+
+  return (
+    <div
+      ref={boxRef}
+      onPointerDown={handleTap}
+      role="button"
+      tabIndex={0}
+      aria-label="바람에 떠오르는 소풍 물건을 톡 눌러 잡기"
+      className="relative h-full w-full select-none overflow-hidden"
+      style={{ backgroundColor: "hsl(95 45% 72%)", touchAction: "manipulation" }}
+    >
+      {/* 배경 — 소풍 언덕(vivid). inset -4%로 크레용 가장자리를 화면 밖으로 */}
+      <div className="pointer-events-none absolute inset-[-4%] z-0 bg-cover bg-center" style={{ backgroundImage: `url(${bgSrc})` }} aria-hidden />
+
+      {/* 계측 프로브 — 하네스가 "잡은 순간"을 읽는 통로 */}
+      <span data-game-probe="catch" data-caught={caught} data-combo={combo} data-t={Math.round(t)} className="hidden" aria-hidden />
+
+      {/* 진행 표시: 잡은 물건 칸 */}
+      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-wrap justify-center gap-1.5 px-4">
+        {Array.from({ length: CATCH_TARGET }, (_, i) => (
+          <span
+            key={i}
+            className={`h-4 w-4 rounded-full border-2 border-[hsl(var(--paper)/0.7)] transition-colors ${
+              i < caught ? "bg-[hsl(var(--peach))]" : "bg-[hsl(var(--paper)/0.25)]"
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* 연속 성공 배지 */}
+      <ComboBadge combo={combo} />
+
+      {/* ── 하단 돗자리 축적존 — 잡을수록 소풍상이 차려진다(세상 변화) ── */}
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[8]"
+        style={{ height: "20%", background: "linear-gradient(hsl(8 55% 62% / 0), hsl(8 60% 55% / 0.55))" }}
+        aria-hidden
+      >
+        {/* 돗자리에 놓인 물건 — 잡은 수만큼(결정적 위치) */}
+        {Array.from({ length: caught }, (_, i) => {
+          const sp = spriteFor(i);
+          const lx = 12 + (i * 76) / Math.max(1, CATCH_TARGET - 1);
+          return (
+            <span
+              key={`set-${i}`}
+              className="absolute"
+              style={{ left: `${lx}%`, bottom: "16%", width: "9%", aspectRatio: "1", transform: "translateX(-50%)" }}
+            >
+              {sp ? <img src={sp.src} alt="" draggable={false} className="h-full w-full object-contain" /> : null}
+            </span>
+          );
+        })}
+      </div>
+
+      {/* ── 떠오르는 소풍 물건들(탭 타깃) ── */}
+      {items.map((it) => {
+        const sp = spriteFor(it.kind);
+        return (
+          <span
+            key={`item-${it.id}`}
+            data-item={it.id}
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${it.x}%`,
+              bottom: `${it.y}%`,
+              width: "16%",
+              aspectRatio: "1",
+              transform: `translate(-50%, 50%) rotate(${reduced ? 0 : Math.sin(it.phase) * 10}deg)`,
+              filter: "drop-shadow(0 4px 8px hsl(95 40% 30% / 0.35))",
+            }}
+          >
+            {sp ? (
+              <img src={sp.src} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <span className="block h-full w-full rounded-2xl bg-[hsl(var(--peach))]" />
+            )}
+          </span>
+        );
+      })}
+
+      {/* 잡기 반짝 — BurstFx(톡 지점 폭발) */}
+      <BurstFx bursts={reduced ? [] : bursts} />
+
+      {/* 놓침 "앗" — 상단에서 살짝 어둑(벌 아님, 다시 온다) */}
+      {escapeK > 0 && (
+        <div
+          data-fx="escape"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[9]"
+          style={{ height: "24%", background: "linear-gradient(hsl(210 30% 40% / 0.22), transparent)", opacity: escapeK }}
+          aria-hidden
+        />
+      )}
+
+      {/* 건너뛰기 — 갇히지 않을 출구 */}
+      <button
+        type="button"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onSkip();
+        }}
+        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
+      >
+        건너뛰기 ⏭
+      </button>
+
+      {/* 온보딩 손(§13.4) — 첫 물건 시연 동안 그 물건을 검지로 가리키다 톡(2번째부턴 X) */}
+      {demoTarget && <GameTapHint xPct={demoTarget.x} yPct={demoTarget.y} phase={demoPhase} reduced={reduced} />}
+
+      {/* 피날레 — 소풍상 완성(세상 변화는 셸 clear가 이어받는다) */}
+      {cleared && <div data-fx="catch-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(48_90%_82%/0.28)]" />}
+    </div>
+  );
+});
+
+CatchGame.displayName = "CatchGame";

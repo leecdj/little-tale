@@ -51,6 +51,12 @@ export const GAME_ASSET_SRC = {
   paintBlob: "/assets/game/paint-blob.webp", // growth.2 미술 물감 — 콩콩 찍는 무지개 물감 방울 발판(ST-C)
   leafStep: "/assets/game/leaf-step.webp", // nature.0 시냇가 진흙 — 밟고 건너는 넓적 나뭇잎 징검다리(ST-C)
   glowCrystal: "/assets/game/glow-crystal.webp", // echo G5 — 어둠 속 이어 밝히는 발광석(ST-D)
+  sandwich: "/assets/game/sandwich.webp", // catch G7 — 바람에 떠오르는 소풍 샌드위치(ST-D)
+  picnicApple: "/assets/game/picnic-apple.webp", // catch G7 — 소풍 사과(ST-D)
+  juiceCup: "/assets/game/juice-cup.webp", // catch G7 — 소풍 주스컵(ST-D)
+  leafRed: "/assets/game/leaf-red.webp", // leaf G8 — 쓸어 모으는 단풍(빨강, ST-E)
+  leafOrange: "/assets/game/leaf-orange.webp", // leaf G8 — 단풍(주황, ST-E)
+  leafGold: "/assets/game/leaf-gold.webp", // leaf G8 — 단풍(노랑, ST-E)
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -85,6 +91,8 @@ export const GAME_FULLBG_SRC = {
   artRoomPaint: "/assets/game/art-room-paint.webp", // rhythm growth.2 물감 웅덩이 미술 교실(ST-C)
   creekMud: "/assets/game/creek-mud.webp", // rhythm nature.0 시냇가 진흙탕(ST-C)
   caveDark: "/assets/game/cave-dark.webp", // echo G5 adventure.3 깜깜 동굴(ST-D)
+  picnicHill: "/assets/game/picnic-hill.webp", // catch G7 friendship.3 소풍 언덕(ST-D)
+  autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.2·3 단풍 언덕(ST-E)
 } as const;
 
 export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
@@ -136,6 +144,18 @@ export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
  * 라이브 게임을 안 건드리는 additive 채널(rhythmArt·sparkleArt 선례). 없으면 깜깜 동굴·수정·바위.
  */
 export type EchoArt = { bg?: GameFullBgKey; stone?: GameSpriteKey; decoy?: GameSpriteKey };
+
+/**
+ * 소풍 잡기(catch, G7) 슬롯별 아트 — 배경·떠오르는 물건 스프라이트들(kind 순). additive 채널.
+ * 없으면 소풍 언덕 + 샌드위치·사과·주스컵.
+ */
+export type CatchArt = { bg?: GameFullBgKey; items?: GameSpriteKey[] };
+
+/**
+ * 낙엽 모으기(leaf, G8) 슬롯별 아트 — 배경·낙엽 스프라이트들(kind 순). additive 채널.
+ * 없으면 단풍 언덕 + 오색 단풍(빨강·주황·노랑).
+ */
+export type LeafArt = { bg?: GameFullBgKey; leaves?: GameSpriteKey[] };
 
 /**
  * 카드 변형(variant)의 연출 파라미터 — 로스터 spec §11.2. **렌더 층 전용**: 엔진은 이 값을 모른다

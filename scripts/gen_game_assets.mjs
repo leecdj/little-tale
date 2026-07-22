@@ -202,6 +202,26 @@ Deep midnight indigo and dark violet cave walls made of soft rounded rock forms 
 IMPORTANT: the cave must be EMPTY — do NOT draw any glowing gems, crystals, jewels, colorful stones, sparkles, or bright lights anywhere in the scene. Only dark rock walls and dark water.
 No characters, no creatures, and absolutely no text or letters anywhere. The dark cave must FILL and bleed completely off all four edges — a FULL-BLEED background with NO white border, NO frame, NO rounded corners, NO margin, NO vignette. The cave touches every edge of the image.`,
 
+  // ── ST-D G7 소풍 잡기(catch) friendship.3 — 소풍 언덕 + 떠오르는 소풍 물건들 ──
+  // 대사 friendship.ep3 "바람이 휭! 돗자리가 날아갔어! 잡아야 앞으로 가!".
+  "sandwich": sprite("a single cute triangle sandwich with soft fluffy bread and a peek of colorful filling (lettuce, tomato, cheese) between the slices, warm cream and cheerful colors with a soft highlight, a plump rounded child-friendly shape, clearly a yummy picnic sandwich a child would want to catch"),
+  "picnic-apple": sprite("a single plump round red apple with a small brown stem and one little green leaf on top, glossy cheerful red with a soft bright highlight, a rounded happy child-friendly shape, clearly a yummy picnic fruit a child would want to catch"),
+  "juice-cup": sprite("a single cheerful juice cup with a bendy striped straw poking out the top, filled with bright orange juice, a rounded child-friendly cup shape with a soft highlight and a plain front, clearly a yummy picnic drink a child would want to catch (no writing or label on it)"),
+  "picnic-hill": `Create a vivid children's book illustration of a sunny grassy picnic hill on a breezy day, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated fresh-green rolling grassy hilltop across the lower part with a few small daisies, a bright clear blue sky filling the upper part with soft fluffy white clouds drifting, warm golden sunlight, and one or two cheerful butterflies fluttering in the breeze. A gentle sense of wind — grass leaning, a few leaves and petals adrift. Strong cheerful contrast — vivid green grass against bright blue sky — sunny, breezy and joyful, never dull. Keep the lower area soft and open (grassy) so a picnic blanket and game objects placed on top stand out.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the picnic hill scene only.`,
+
+  // ── ST-E G8 낙엽 모으기(leaf) nature.2·3 — 단풍 언덕 + 오색 낙엽 3종 ──
+  // 대사 nature.ep2·ep3 낙엽 놀이. 조작=쓸기(스와이프).
+  "leaf-red": sprite("a single plump rounded autumn maple leaf in cheerful warm red with soft vein lines and a short little stem, a bright soft highlight, a rounded child-friendly shape, clearly a pretty fallen leaf a child would sweep up"),
+  "leaf-orange": sprite("a single plump rounded autumn maple leaf in cheerful warm orange with soft vein lines and a short little stem, a bright soft highlight, a rounded child-friendly shape, clearly a pretty fallen leaf a child would sweep up"),
+  "leaf-gold": sprite("a single plump rounded autumn leaf in cheerful golden yellow with soft vein lines and a short little stem, a bright soft highlight, a rounded child-friendly shape, clearly a pretty fallen leaf a child would sweep up"),
+  "autumn-hill": `Create a vivid children's book illustration of a warm cozy autumn hill covered in drifting colorful leaves, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated warm autumn scene — a rolling hilltop with soft golden-brown grass, a couple of big rounded trees in glorious red, orange and gold foliage framing the sides, many colorful maple leaves drifting and swirling down through a soft warm amber sky, warm late-afternoon golden light, a cozy breezy feeling. Strong cheerful autumn contrast — deep reds and oranges against warm gold — snug, breezy and joyful, never dull or gloomy. Keep the lower middle area soft and open (grassy) so a growing leaf pile and game objects placed on top stand out.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the autumn hill scene only.`,
+
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}

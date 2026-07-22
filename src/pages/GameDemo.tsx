@@ -58,6 +58,18 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
     outro: "반짝! 반짝! 빛나는 돌을 다 이어서 동굴이 환하게 밝아졌어!",
     playLabel: "메아리로 길 밝히자!",
   },
+  catch: {
+    label: "소풍 잡기 (소풍 언덕)",
+    intro: "앗, 바람에 소풍 물건이 몽땅 떠올랐어! 톡 눌러 잡아서 돗자리에 다시 차리자!",
+    outro: "톡톡! 날아가던 물건을 다 잡아 소풍상을 차렸어!",
+    playLabel: "톡 잡아서 차리자!",
+  },
+  leaf: {
+    label: "낙엽 모으기 (단풍 언덕)",
+    intro: "우수수— 단풍잎이 잔뜩 흩날려! 손가락으로 쓱쓱 쓸어서 가운데로 낙엽 산을 쌓아 보자!",
+    outro: "쓱쓱! 오색 단풍잎을 다 모아 커다란 낙엽 산을 쌓았어!",
+    playLabel: "쓱쓱 쓸어 모으자!",
+  },
 };
 
 /**
@@ -67,7 +79,7 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
 const isGameId = (v: string | null): v is GameId =>
-  v === "sparkle" || v === "dodge" || v === "lure" || v === "rhythm" || v === "echo";
+  v === "sparkle" || v === "dodge" || v === "lure" || v === "rhythm" || v === "echo" || v === "catch" || v === "leaf";
 
 type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
 
@@ -131,6 +143,8 @@ const GameDemo = () => {
         sparkleArt={slot?.sparkleArt}
         rhythmArt={slot?.rhythmArt}
         echoArt={slot?.echoArt}
+        catchArt={slot?.catchArt}
+        leafArt={slot?.leafArt}
         variantParams={slot?.variantParams}
         clearTone={GAME_CLEAR_TONE[scene.game]}
       />

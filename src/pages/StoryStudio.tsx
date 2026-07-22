@@ -2622,6 +2622,8 @@ const StoryStudio = () => {
               sparkleArt={gameSlot.sparkleArt}
               rhythmArt={gameSlot.rhythmArt}
               echoArt={gameSlot.echoArt}
+              catchArt={gameSlot.catchArt}
+              leafArt={gameSlot.leafArt}
               variantParams={gameSlot.variantParams}
               game={gameComponentFor(gameSlot.game)}
               characterSrc={character?.imageUrl}
