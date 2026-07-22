@@ -116,11 +116,25 @@ export function progress01(s: RhythmState): number {
   return Math.min(1, s.steps / RHYTHM_TARGET);
 }
 
-/** 다음 정점까지의 위상(0=한 주기 전 … 1=지금이 정점). 렌더의 비트 링·발판 접근에 쓴다 */
+/**
+ * 다음 정점까지의 위상(0=출발 … 1=지금이 정점). 렌더의 발판 접근에 쓴다.
+ * ⚠️ 첫 비트는 주기가 아니라 **리드타임 전체(0→첫 정점)에 걸쳐 연속 진행**한다 —
+ *    v1은 마지막 한 주기만 움직여서 처음 1.8초간 발판이 멀리 정지했고, 그 사이 탭이
+ *    전부 미스라 "점프가 안 된다"로 읽혔다(사용자 라이브 판정 2026-07-22). 판정 로직
+ *    (nextBeatAt/tapAt)은 불변 — 렌더 파생만 바꾼다.
+ */
 export function beatPhase(s: RhythmState): number {
-  const period = beatMsAt(s.steps);
   const due = nextBeatAt(s);
-  const remain = due - s.t;
-  if (remain <= 0) return 1;
-  return Math.max(0, 1 - remain / period);
+  const start = s.lastBeatAt ?? 0;
+  const span = due - start;
+  if (s.t >= due) return 1;
+  return Math.max(0, Math.min(1, (s.t - start) / span));
+}
+
+/**
+ * 지금 탭하면 성공인가 — 판정(tapAt)과 같은 식. 렌더가 "지금!" 신호(발판 금빛)에 쓴다.
+ * 신호와 판정이 한 식을 공유해야 "빛나는데 미스"가 구조적으로 불가능하다.
+ */
+export function inHitWindow(s: RhythmState): boolean {
+  return Math.abs(s.t - nextBeatAt(s)) <= HIT_WINDOW_MS;
 }
