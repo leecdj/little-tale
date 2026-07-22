@@ -27,7 +27,7 @@ import {
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
-import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type GameVariantParams } from "./gameAssets";
+import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type GameVariantParams, type SparkleArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
@@ -35,12 +35,25 @@ type SparkleGameProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
-  /** 카드 변형(§11.2) — `sparkleStyle: "blow"`면 톡의 결과가 터짐이 아니라 바람에 날아감(렌더만) */
+  /** 슬롯별 스킨(ST-B) — 목표물 룩(spray/fluff)·배경. 없으면 무지개 방울·밤하늘 */
+  sparkleArt?: SparkleArt;
+  /** 카드 변형(§11.2) — sparkleStyle: blow(멀리 날림)/waft(살랑 흩어짐). 렌더만 */
   variantParams?: GameVariantParams;
 };
 
-/** blow 변형의 날아가는 방울 — 톡 지점에서 태어나 바람에 실려 화면 밖으로 */
+/** blow/waft 변형의 날아가는 방울 — 톡 지점에서 태어나 실려 나간다 */
 type FlyAway = { id: number; x: number; y: number; drift: number };
+
+/**
+ * 룩별 목표물 색 팔레트(렌더만 — 엔진 무관). 대사 명사와 일치(배정표 A.1):
+ * 기본=무지개 방울(밤하늘 위) / spray=물방울(파랑·청록, 시냇가 낮) / fluff=홀씨(크림 솜털, 언덕 낮).
+ * 낮 배경은 밝아서 fluff엔 그림자를 진하게 줘 대비를 지킨다.
+ */
+const LOOKS = {
+  default: { hue: (id: number) => (id * 47) % 360, sat: 90, lite: 72, bgColor: "hsl(260 42% 18%)", shadow: 0.75 },
+  spray: { hue: (id: number) => 185 + ((id * 17) % 45), sat: 85, lite: 62, bgColor: "hsl(200 45% 80%)", shadow: 0.8 },
+  fluff: { hue: (_id: number) => 45, sat: 35, lite: 88, bgColor: "hsl(95 35% 82%)", shadow: 0.9 },
+} as const;
 
 /** 배경에서 조용히 깜빡이는 별(살아있는 세상 — 매 2초 변화) */
 const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
@@ -53,10 +66,14 @@ const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
 /** 먹구름 스프라이트(§10.4). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
 const CLOUD_SPRITES = ["bomb"] as const satisfies readonly GameSpriteKey[];
 
-export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGameProps) => {
+export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }: SparkleGameProps) => {
   const reduced = useReducedMotion();
-  // 카드 B "후~ 크게 불며 가자" 변형(§11.2). 엔진(popAt)은 동일 — 톡의 결과 그림·소리만 다르다.
-  const blow = variantParams?.sparkleStyle === "blow";
+  // 카드 변형(§11.2). 엔진(popAt)은 동일 — 톡의 결과 그림·소리만 다르다.
+  // blow=멀리 날림(magic.2-B) · waft=나비처럼 살랑(adventure.2-B) · burst=기본 팡.
+  const fxStyle = variantParams?.sparkleStyle ?? "burst";
+  const flies = fxStyle !== "burst"; // blow·waft는 BurstFx 대신 FlyAway 렌더
+  const look = LOOKS[sparkleArt?.look ?? "default"];
+  const bgSrc = GAME_FULLBG_SRC[sparkleArt?.bg ?? "skyNight"];
   const stateRef = useRef<SparkleState>(createSparkleState());
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
@@ -92,8 +109,8 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
     stateRef.current = next;
     if (next.popped > before.popped) {
       popAtRef.current = next.t;
-      if (blow) {
-        // blow 변형: 터지지 않고 **바람에 실려 날아간다** — 부드럽고 낮은 소리(후~)
+      if (flies) {
+        // blow/waft 변형: 터지지 않고 실려 나간다 — 부드럽고 낮은 소리
         const born = next.justPopped.map((p, i) => ({
           id: burstIdRef.current + i,
           x: p.x,
@@ -102,7 +119,7 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
         }));
         burstIdRef.current += born.length;
         setFlyAways((f) => [...f.slice(-5), ...born]);
-        sfxStar(0.72 + Math.min(COMBO_MAX, next.combo) * 0.05);
+        sfxStar((fxStyle === "waft" ? 0.85 : 0.72) + Math.min(COMBO_MAX, next.combo) * 0.05);
       } else {
         const born = next.justPopped.map((p, i) => ({
           id: burstIdRef.current + i,
@@ -124,7 +141,7 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
       stateRef.current = { ...next, justZapped: [] };
       setSnapshot(stateRef.current);
     }
-  }, [blow]);
+  }, [flies, fxStyle]);
 
   useEffect(() => {
     const loop = (ts: number) => {
@@ -172,15 +189,15 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
       onPointerDown={handleTap}
       role="button"
       tabIndex={0}
-      aria-label={blow ? "방울을 톡 눌러 바람에 날려 보내기" : "반짝이를 톡 눌러 터뜨리기"}
+      aria-label={fxStyle === "burst" ? "반짝이를 톡 눌러 터뜨리기" : "방울을 톡 눌러 날려 보내기"}
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ backgroundColor: "hsl(260 42% 18%)", transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
+      style={{ backgroundColor: look.bgColor, transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
     >
-      {/* 진짜 밤하늘 일러스트 — Gemini 생성 에셋(실제 달·별·구름). 로딩 전엔 위 배경색.
+      {/* 배경 일러스트 — 슬롯 스킨(sparkleArt.bg, 기본 밤하늘). 로딩 전엔 위 배경색.
           inset -4%로 살짝 넘치게 깔아 크레용 가장자리 깃털을 화면 밖으로 밀어낸다(어느 종횡비든 흰줄 0). */}
       <div
         className="pointer-events-none absolute inset-[-4%] z-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${GAME_FULLBG_SRC.skyNight})` }}
+        style={{ backgroundImage: `url(${bgSrc})` }}
         aria-hidden
       />
 
@@ -251,11 +268,11 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
         );
       })}
 
-      {/* ── 통통 튀는 무지개 방울 ── (이모지 아님 — 빛나는 CSS 방울 + 반짝 glint) */}
+      {/* ── 통통 튀는 목표물 ── (이모지 아님 — 룩별 CSS 구슬 + 반짝 glint. 룩=슬롯 스킨, 배정표 A.1) */}
       {sparkles.map((sp) => {
         if (sp.popped) return null;
         const size = SPARKLE_R * 2;
-        const hue = (sp.id * 47) % 360; // 방울마다 무지갯빛
+        const hue = look.hue(sp.id);
         const twinkle = reduced ? 1 : 0.9 + 0.1 * Math.sin(t / 260 + sp.phase);
         const glint = reduced ? 0 : Math.sin(t / 480 + sp.phase) * 28;
         return (
@@ -269,14 +286,16 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
               width: `${size}%`,
               aspectRatio: "1",
               transform: `translate(-50%, 50%) scale(${twinkle})`,
+              // 낮 배경(spray·fluff)에서도 또렷하게 — 룩별 그림자 강도
+              filter: `drop-shadow(0 2px 6px hsl(${hue} 40% 25% / ${look.shadow - 0.55}))`,
             }}
           >
-            {/* 방울 본체 — 무지갯빛 유리구슬 */}
+            {/* 목표물 본체 — 룩별 유리구슬/물방울/솜털 */}
             <span
               className="absolute inset-0 rounded-full"
               style={{
-                background: `radial-gradient(circle at 34% 30%, hsl(0 0% 100% / 0.95) 0%, hsl(${hue} 90% 72% / 0.5) 46%, hsl(${hue} 85% 60% / 0.12) 100%)`,
-                boxShadow: `0 0 16px hsl(${hue} 90% 70% / 0.75), inset 0 -5px 9px hsl(${hue} 80% 52% / 0.4), inset 3px 3px 7px hsl(0 0% 100% / 0.55)`,
+                background: `radial-gradient(circle at 34% 30%, hsl(0 0% 100% / 0.95) 0%, hsl(${hue} ${look.sat}% ${look.lite}% / 0.55) 46%, hsl(${hue} ${Math.max(20, look.sat - 5)}% ${look.lite - 12}% / 0.16) 100%)`,
+                boxShadow: `0 0 16px hsl(${hue} ${look.sat}% ${Math.min(92, look.lite + 2)}% / ${look.shadow}), inset 0 -5px 9px hsl(${hue} ${Math.max(20, look.sat - 10)}% ${look.lite - 20}% / 0.4), inset 3px 3px 7px hsl(0 0% 100% / 0.55)`,
               }}
             />
             {/* 반짝 glint — 4갈래 별빛 */}
@@ -301,15 +320,15 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
       {/* 터짐 연출 — 톡 하면 펑 (blow 변형은 아래 flyaway가 대신한다) */}
       <BurstFx bursts={reduced ? [] : bursts} />
 
-      {/* ── blow 변형: 방울이 바람에 실려 둥실 날아간다(§11.2 — 카드 B "후~ 크게 불며") ── */}
-      {blow &&
+      {/* ── blow/waft 변형: 목표물이 실려 나간다(§11.2) — blow=멀리 날아감, waft=나비처럼 살랑 ── */}
+      {flies &&
         !reduced &&
         flyAways.map((f) => {
-          const hue = (f.id * 47) % 360;
+          const hue = look.hue(f.id);
           return (
             <span
               key={`fly-${f.id}`}
-              data-fx="blow"
+              data-fx={fxStyle}
               className="pointer-events-none absolute z-20"
               style={{
                 left: `${f.x}%`,
@@ -317,30 +336,41 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
                 width: `${SPARKLE_R * 2}%`,
                 aspectRatio: "1",
                 transform: "translate(-50%, 50%)",
-                // 950ms + scale 1→0.16: "작아지며 진짜 멀리 날아간다" 원근감(R3 사용자 판정)
-                animation: `sparkleBlowUp 950ms ease-out forwards`,
+                // blow: 950ms 원근 축소(R3) / waft: 1200ms 살랑 지그재그(나비 — 느리고 부드럽게)
+                animation: fxStyle === "waft" ? `sparkleWaft 1200ms ease-in-out forwards` : `sparkleBlowUp 950ms ease-out forwards`,
                 // 좌우 흩날림은 CSS 변수로 — 결정적(-1·0·1)
                 ["--blow-dx" as string]: `${20 + f.drift * 16}vw`,
+                ["--waft-dx" as string]: `${(f.drift === 0 ? 1 : f.drift) * 9}vw`,
               }}
             >
               <span
                 className="absolute inset-0 rounded-full"
                 style={{
-                  background: `radial-gradient(circle at 34% 30%, hsl(0 0% 100% / 0.9) 0%, hsl(${hue} 90% 72% / 0.45) 46%, hsl(${hue} 85% 60% / 0.1) 100%)`,
-                  boxShadow: `0 0 14px hsl(${hue} 90% 70% / 0.6)`,
+                  background: `radial-gradient(circle at 34% 30%, hsl(0 0% 100% / 0.9) 0%, hsl(${hue} ${look.sat}% ${look.lite}% / 0.5) 46%, hsl(${hue} ${Math.max(20, look.sat - 5)}% ${look.lite - 12}% / 0.12) 100%)`,
+                  boxShadow: `0 0 14px hsl(${hue} ${look.sat}% ${Math.min(92, look.lite + 2)}% / 0.6)`,
                 }}
               />
-              {/* 바람 줄기 — 방울 뒤로 스치는 흰 결 */}
-              <span className="absolute left-[-42%] top-[38%] h-[3px] w-[46%] rounded-full bg-[hsl(0_0%_100%/0.55)]" />
-              <span className="absolute left-[-30%] top-[58%] h-[2px] w-[34%] rounded-full bg-[hsl(0_0%_100%/0.4)]" />
+              {/* 바람 줄기 — 뒤로 스치는 흰 결(waft는 잔잔해서 생략) */}
+              {fxStyle === "blow" && (
+                <>
+                  <span className="absolute left-[-42%] top-[38%] h-[3px] w-[46%] rounded-full bg-[hsl(0_0%_100%/0.55)]" />
+                  <span className="absolute left-[-30%] top-[58%] h-[2px] w-[34%] rounded-full bg-[hsl(0_0%_100%/0.4)]" />
+                </>
+              )}
             </span>
           );
         })}
-      {blow && (
+      {flies && (
         <style>{`@keyframes sparkleBlowUp {
           0%   { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
           55%  { opacity: 0.95; translate: calc(var(--blow-dx, 20vw) * 0.45) -26vh; scale: 0.55; rotate: 8deg; }
           100% { opacity: 0; translate: var(--blow-dx, 20vw) -58vh; scale: 0.16; rotate: 16deg; }
+        }
+        @keyframes sparkleWaft {
+          0%   { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+          30%  { translate: var(--waft-dx, 9vw) -9vh; rotate: -7deg; }
+          60%  { opacity: 0.85; translate: calc(var(--waft-dx, 9vw) * -0.6) -19vh; rotate: 7deg; scale: 0.7; }
+          100% { opacity: 0; translate: var(--waft-dx, 9vw) -30vh; scale: 0.45; rotate: -5deg; }
         }`}</style>
       )}
 

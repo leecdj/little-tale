@@ -15,7 +15,7 @@
  */
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt, GameVariantParams } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, SparkleArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -68,6 +68,11 @@ export type GameSlot = {
    * lure만 소비 — 다른 게임은 무시한다. obstacleArt와 별도 필드(dodge 무접촉·additive).
    */
   lureArt?: LureArt;
+  /**
+   * 반짝이 팡(sparkle)의 슬롯별 스킨(선택, ST-B) — 목표물 룩·배경. 대사 명사와 일치(배정표 A.1).
+   * sparkle만 소비 — 없으면 현행(무지개 방울·밤하늘). obstacleArt·lureArt와 같은 additive 채널.
+   */
+  sparkleArt?: SparkleArt;
   /**
    * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
    * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 카피·스킨·연출 파라미터만 바꾼다.
@@ -147,6 +152,82 @@ export function isSlotAllowedAt(question: number): boolean {
  * 3. `outro`는 게임 결과만 — 이야기 서술은 에코가 한다(`GameSlot.outro` 주석).
  */
 export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
+  /**
+   * 산책길 — 낙엽 더미에 폭 빠졌다(ST-B 배정표 #1). dodge 점프 전용 + 낙엽 스킨.
+   * 카드 B "데굴데굴 굴러 나오자"는 **이동 연출 변형**(dodgeLocomotion=roll — 점프 조작 불변,
+   * 장애물 사이를 구르며 전진). ⚠️ A.0-5 프로토 게이트 — 아이 판정 실패 시 카드 재저작 후퇴.
+   */
+  "adventure.0": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "앗, 푹신한 낙엽 더미에 폭 빠졌어! 낙엽 더미를 폴짝폴짝 뛰어넘으며 나가 보자!",
+    outro: "폴짝폴짝! 낙엽 더미를 다 뛰어넘었어! 간지럼도 이겨 냈네?",
+    playLabel: "폴짝 뛰어나가자!",
+    obstacleArt: { low: "leafPile", jumpOnly: true },
+    variants: [
+      {},
+      {
+        intro: "앗, 푹신한 낙엽 더미에 폭 빠졌어! 데굴데굴 구르면서 낙엽 사이를 빠져나가 보자!",
+        outro: "데굴데굴! 낙엽 더미를 요리조리 다 지나쳤어! 간지럼도 이겨 냈네?",
+        playLabel: "데굴데굴 굴러가자!",
+        params: { dodgeLocomotion: "roll" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · adventure.ep0.obstacle 대사 "낙엽 더미에 폭 빠졌어… 어떻게 나오지?" + ' +
+      '카드 A"폴짝 뛰어나오자"/B"데굴데굴 굴러 나오자"(배정표 #1). 시소 선례로 jumpOnly, ' +
+      "구르기는 이동 연출 변형(A.0-5 — 조작 불변).",
+  },
+
+  /**
+   * 시냇가 — 물고기 물보라가 앞을 가린다(ST-B 배정표 #2). sparkle 물방울 스킨 + 시냇가 낮 배경.
+   * 카드 B는 재저작("메롱 빠져나가기"→"물방울 팡팡" — §11.2 재저작 예외, 배정표 A.2).
+   */
+  "adventure.1": {
+    afterQuestion: 5,
+    game: "sparkle",
+    intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물장구 팡팡, 물방울을 맞받아치며 가자!",
+    outro: "첨벙첨벙! 물방울을 몽땅 터뜨렸어! 물고기들도 신났네?",
+    playLabel: "물장구 팡팡!",
+    sparkleArt: { look: "spray", bg: "streamDay" },
+    variants: [
+      {},
+      {
+        intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물방울을 팡팡 튀기면서 지나가 보자!",
+        outro: "팡팡! 물방울을 신나게 다 튀겼어! 물고기들도 신났네?",
+        playLabel: "물방울 팡팡!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · adventure.ep1.obstacle 대사 "물보라 때문에 앞이 안 보여" + 카드 A"물장구로 ' +
+      '맞받아치자"/B"물방울 팡팡 튀기며 가자"(재저작, 배정표 A.2). 탭=물방울 팡이 이 순간의 게임 버전.',
+  },
+
+  /**
+   * 초록 언덕 — 민들레 홀씨가 앞을 가린다(ST-B 배정표 #3). sparkle 홀씨 스킨 + 언덕 낮 배경.
+   * A=blow(후~ 불기, magic.2-B 변형 재사용) / B=waft(나비처럼 살랑 — 새 FX, 렌더만).
+   */
+  "adventure.2": {
+    afterQuestion: 5,
+    game: "sparkle",
+    intro: "에취! 민들레 홀씨가 잔뜩 날아와 앞을 가렸어! 후~ 불어 날리면서 달려가 보자!",
+    outro: "후우~! 홀씨를 몽땅 날려 보냈어! 에취도 뚝 그쳤네?",
+    playLabel: "후~ 불어 날리자!",
+    sparkleArt: { look: "fluff", bg: "meadowDay" },
+    variants: [
+      { params: { sparkleStyle: "blow" } },
+      {
+        intro: "에취! 민들레 홀씨가 잔뜩 날아와 앞을 가렸어! 나비처럼 살랑살랑, 홀씨를 흩날리며 가자!",
+        outro: "살랑살랑~ 홀씨가 나비처럼 예쁘게 흩어졌어!",
+        playLabel: "살랑살랑 지나가자!",
+        params: { sparkleStyle: "waft" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · adventure.ep2.obstacle 대사 "하얀 홀씨(에취)" + 카드 A"후~ 불며 달리자"/' +
+      'B"나비처럼 살랑 가자"(배정표 #3). A=blow 재사용, B=waft 젠틀 FX — 둘 다 탭 조작 불변.',
+  },
+
   /**
    * 반짝 연못 — 무지개 방울이 앞을 가린다.
    * ⚠️ 초안은 `adventure.0 @ Q6`이었으나 **서사 접합이 없었다** — 그 자리 대사는

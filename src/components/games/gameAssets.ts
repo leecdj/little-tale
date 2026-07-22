@@ -30,6 +30,8 @@ export const GAME_ASSET_SRC = {
   // friendship.0 시소 스킨 — 대사 "커다란 시소가 앞을 가로막아"(로스터 §8). 슬롯 obstacleArt 오버라이드로만 로드.
   // ⚠️ 시소는 자연 어포던스가 점프뿐이라 friendship.0은 점프 전용(jumpOnly, §10.1) — seesaw-high(숙이기)는 제거됨.
   seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소
+  // adventure.0 낙엽 더미 스킨(ST-B 배정표 #1) — 점프 전용
+  leafPile: "/assets/game/leaf-pile.webp",
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -55,7 +57,18 @@ export const GAME_BG_SRC = {
 export const GAME_FULLBG_SRC = {
   skyNight: "/assets/game/sky-night.webp",
   forest: "/assets/game/forest-clearing.webp", // 유인(lure) 따뜻한 숲 빈터
+  streamDay: "/assets/game/stream-day.webp", // sparkle adventure.1 물보라(ST-B)
+  meadowDay: "/assets/game/meadow-day.webp", // sparkle adventure.2 홀씨(ST-B)
 } as const;
+
+export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
+
+/**
+ * 반짝이 팡(sparkle)의 슬롯별 스킨(ST-B, 배정표 A.1) — 대사 명사에 맞는 목표물 룩과 배경.
+ * obstacleArt(dodge)·lureArt(lure)와 같은 원리의 **additive 채널** — 없으면 현행(무지개 방울·밤하늘).
+ * look은 CSS 렌더 팔레트만 바꾼다(엔진 무관): spray=물방울(파랑·청록), fluff=홀씨(크림·솜털).
+ */
+export type SparkleArt = { look?: "spray" | "fluff"; bg?: GameFullBgKey };
 
 export type GameBgKey = keyof typeof GAME_BG_SRC;
 export type GameSpriteKey = keyof typeof GAME_ASSET_SRC;
@@ -80,10 +93,15 @@ export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
 /**
  * 카드 변형(variant)의 연출 파라미터 — 로스터 spec §11.2. **렌더 층 전용**: 엔진은 이 값을 모른다
  * (엔진 분기 오염 금지). 타입을 여기(leaf)에 두는 이유 = gameSlots ↔ 게임 컴포넌트 순환 import 차단(§11.2).
- * - `sparkleStyle`: 방울을 없애는 연출 — `burst`(뿅 터뜨리기, 기본) | `blow`(후~ 바람에 날려 보내기).
- *   magic.2 카드 B "후~ 크게 불며 가자"가 소비. 엔진 popAt은 동일하고 톡의 결과 그림만 다르다.
+ * - `sparkleStyle`: 목표물을 없애는 연출 — `burst`(뿅, 기본) | `blow`(후~ 멀리 날림) |
+ *   `waft`(나비처럼 살랑 흩어짐 — adventure.2 카드 B). 엔진 popAt 동일, 톡의 결과 그림만 다르다.
+ * - `dodgeLocomotion`: 주인공 이동 연출 — `roll`(장애물 사이를 데굴데굴 구르며 전진, 점프 조작 불변).
+ *   "데굴데굴/빙글" 카드 3건(배정표 A.0-5)이 소비. ⚠️ ST-B 프로토 게이트 — 실패 시 카드 재저작 후퇴.
  */
-export type GameVariantParams = { sparkleStyle?: "burst" | "blow" };
+export type GameVariantParams = {
+  sparkleStyle?: "burst" | "blow" | "waft";
+  dodgeLocomotion?: "roll";
+};
 
 /**
  * 게임 장애물 스프라이트의 컷아웃 삭제 상한 — 카드 초상 기본값(0.86)보다 높다.

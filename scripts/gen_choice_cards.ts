@@ -40,6 +40,8 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // ST-B 배정표 A.2 재저작 (2026-07-22) — "메롱 빠져나가기"→"물방울 팡팡 튀기기"(게임 동사 정합)
+  "adventure.ep1.obstacle.b": "the same red-haired child in a yellow raincoat and red boots joyfully splashing bright blue water droplets up with both hands beside a sparkling stream, round water drops bursting in the air around like playful pops, one or two cute fish peeking from the water; energetic and delighted, NOT sticking out tongue",
   "family.ep1.rest1.a": "the same red-haired child in a yellow hooded top gently draping a soft cozy blanket over a small orange tiger plush doll on a cushioned chair; caring and warm",
   "family.ep1.rest1.b": "the same red-haired child in a yellow hooded top kneeling and gently examining a small orange tiger plush doll, turning it to check it is not hurt; caring expression",
   "adventure.cs6.s2": "the same red-haired child in a yellow raincoat and red boots gliding and flying joyfully through the air with a small blue bird, above mossy stepping stones beside a waterfall",

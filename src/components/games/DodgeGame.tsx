@@ -40,7 +40,7 @@ import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
-import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt } from "./gameAssets";
+import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
@@ -62,10 +62,15 @@ type DodgeGameProps = {
   characterSrc?: string;
   /** 조합별 장애물 아트 오버라이드(선택). 없으면 rock(low)·gate(high) 기본 */
   obstacleArt?: ObstacleArt;
+  /** 카드 변형(§11.2) — dodgeLocomotion: "roll"이면 지상 이동이 데굴데굴 구르기 연출(조작 불변) */
+  variantParams?: GameVariantParams;
 };
 
-export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: DodgeGameProps) => {
+export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, variantParams }: DodgeGameProps) => {
   const reduced = useReducedMotion();
+  // "데굴데굴" 카드 변형(배정표 A.0-5) — 렌더 층 전용: 지상에서 몸이 구르며 전진하는 연출.
+  // 점프 조작·충돌 판정은 완전히 불변. 공중·숙이기·피격 중엔 바로 선다(읽기 우선).
+  const roll = variantParams?.dodgeLocomotion === "roll";
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
   const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly }));
   const rafRef = useRef<number | null>(null);
@@ -213,6 +218,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
   const grounded = !airborne && !ducking;
   // idle bob — 가만히 서 있어도 숨 쉰다. translateY로 넣어야 하네스 M1이 감지한다.
   const bobPx = grounded && !reduced ? idleBob(t, 3, 1000) : 0;
+  // roll 변형(A.0-5) — 지상·비피격에서만 몸이 데굴 회전(800ms/바퀴). 공중·숙임·피격은 바로 선다.
+  const rollDeg = roll && grounded && !reduced && sinceHit >= 220 ? Math.round((t / 2.222) % 360) : 0;
   // 스쿼시·스트레치 — 공중=속도 기반, 착지 직후=충격, 숙이기=고정, 그 외=1
   let sx = 1;
   let sy = 1;
@@ -398,6 +405,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
       {/* ── 주인공: 제자리. 점프=translateY, 숙이기=scaleY. 프레임 애니메이션 없음 ── */}
       <div
         data-hero={ducking ? "duck" : isAirborne(snapshot) ? "air" : "stand"}
+        data-locomotion={roll ? "roll" : "run"}
         className="pointer-events-none absolute z-10"
         style={{
           // 피격 시 뒤로 밀렸다 돌아온다 — 부딪혔다는 게 눈에 보여야 한다
@@ -407,8 +415,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
           height: `${HERO_H_PCT}%`,
           // idle·스쿼시·숙이기·기울기를 한 transform으로. ⚠️ transition을 두지 않는다 —
           // idle 연속 운동이 transition에 걸리면 뭉개지고, 없애면 조작도 더 즉각적이다(A축 이득).
-          transform: `translateX(-50%) translateY(${-bobPx}px) rotate(${tilt}deg) scaleX(${sx}) scaleY(${sy})`,
-          transformOrigin: "bottom center",
+          // roll 변형(A.0-5): 지상에서만 몸이 데굴 회전(중심축) — 점프하면 바로 서서 읽기를 지킨다.
+          transform: `translateX(-50%) translateY(${-bobPx}px) rotate(${tilt + rollDeg}deg) scaleX(${sx}) scaleY(${sy})`,
+          transformOrigin: rollDeg !== 0 ? "center" : "bottom center",
           // 피격 — 탈색(brightness)은 캐릭터를 유령처럼 만든다. 붉게 번쩍이고 살짝 투명해진다
           filter: sinceHit < 220 ? "sepia(0.7) saturate(3) hue-rotate(-25deg)" : undefined,
           opacity: sinceHit < 220 && Math.floor(sinceHit / 55) % 2 === 0 ? 0.55 : 1,

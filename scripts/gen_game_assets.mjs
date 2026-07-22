@@ -110,6 +110,19 @@ No ground, no horizon line, no characters, no creatures, and absolutely no text 
 ${CRAYON}
 Soft rounded leafy green bushes and a couple of gentle tree trunks framing the left and right edges, a warm mossy grassy forest floor across the lower part, and warm golden dappled sunlight filtering down from soft leaves above. A few tiny soft glowing fireflies float gently in the air. Faded soft trees in the far background give depth. Warm, safe, inviting and enchanting — a cozy little forest home where shy woodland friends would live, never dark or scary. Keep the middle area soft and open so small characters placed on top stand out.
 No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the forest scene only.`,
+  // ── ST-B adventure 배치(배정표 #1·2·3) ──
+  // 피하기 adventure.0 — 낙엽 더미 low 장애물(점프 전용). 대사 "낙엽 더미에 폭 빠졌어"(§8.4)
+  "leaf-pile": sprite("a plump rounded pile of fallen autumn leaves, warm golden-orange and soft coral leaf shapes stacked into one low mound a child could hop over, a few single leaves fluttering just above it, dark enough in value to read clearly as one solid low obstacle silhouette"),
+  // 반짝이 팡 adventure.1 배경 — 밝은 시냇가 낮(풀프레임, 크로마키 없음)
+  "stream-day": `Create a dreamy children's book illustration of a bright cheerful stream bank on a sunny day, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Soft gentle sky-blue sky in the upper half, a sparkling pale-blue stream with round smooth pebbles across the lower part, a few soft green reeds and grass tufts framing the left and right edges, tiny white sparkles of light on the water. Calm, fresh and playful — a happy little creek where playful fish would splash, never dark. Keep the middle area soft and open so bright droplets placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the scene only.`,
+  // 반짝이 팡 adventure.2 배경 — 초록 언덕 낮(풀프레임, 크로마키 없음)
+  "meadow-day": `Create a dreamy children's book illustration of a soft green hill meadow on a warm sunny day, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Gentle sage-green rolling hill across the lower part with a few simple dandelion stems and tiny wildflowers, a wide calm pale-blue sky above with one soft cream cloud, warm buttery sunlight. Airy, light and breezy — a happy hill where dandelion seeds would float by, never dark. Keep the middle area soft and open so white fluffy seeds placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the scene only.`,
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}

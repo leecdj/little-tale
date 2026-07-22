@@ -4,8 +4,10 @@ import { gameSlotFor, isSlotAllowedAt, resolveGameSlot, GAME_SLOTS } from "./gam
 import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
 
 test("슬롯이 없는 조합은 null — 호출부가 현행 경로를 탄다", () => {
-  assert.equal(gameSlotFor("adventure", 0, 5), null);
-  assert.equal(gameSlotFor("magic", 3, 5), null, "같은 테마라도 다른 시드면 없다");
+  // ⚠️ P3가 24/24를 채우는 중 — 실존 (theme,seed)를 "빈 조합" 예시로 쓰면 저작될 때마다 깨진다.
+  //    미스 경로는 미지 테마·범위 밖 시드로 검증한다(영원히 빈 케이스).
+  assert.equal(gameSlotFor("unknown-theme", 0, 5), null);
+  assert.equal(gameSlotFor("magic", 9, 5), null, "범위 밖 시드는 없다");
 });
 
 test("슬롯이 있어도 지정한 질문이 아니면 null", () => {
