@@ -127,6 +127,15 @@
   - 진행률을 보고하기 전 **소비자가 무엇을 요구하는지**부터 본다(앱이 id로 찾으면 id로 세고, 생성 계획이면 유니크 이미지로 센다). 둘이 다르면 **둘 다** 보고한다.
   - 에셋 사이즈·해상도는 **모든 뷰포트의 최악 조건**으로 정한다(폰 3x·데스크탑 2x 각각 계산 → 큰 쪽). 컨테이너 `max-w-*`를 실제로 읽는다.
 
+### W20. 브랜치를 symbolic-ref로 오갈 때 워크트리·인덱스·origin ref가 stale → 회귀 혼입·이중 복구 (2026-07-22)
+- **무슨 일**: 한 세션에서 두 번 사고. (a) **이중 복구**: #382·#384 머지 직후 마지막 커밋이 안 보여 "머지 레이스 누락"으로 판단하고 **즉시 cherry-pick 복구 브랜치(#387)**를 팠다. 그런데 원저자(사용자)도 같은 걸 원본 브랜치 재PR(#390/#391)로 복구 중이었다 → **중복 PR·충돌**(#391 DIRTY). (b) **회귀 혼입**: `git symbolic-ref`로 브랜치를 여러 번 오가는 동안 인덱스에 **이전 작업 잔재**(👇→SVG손 되돌리는 #393 회귀분 등 3파일)가 staged로 남았고, 의도한 2파일만 `git add`했는데 `git commit`이 **이미 staged된 전부**를 담아 회귀가 커밋됐다. 게다가 로컬 `origin/main` ref가 stale이라 diff에 안 건드린 파일까지 섞여 나왔다. amend+파일복원+rebase로 정리(프로덕션 유출 0).
+- **왜 문제**: `symbolic-ref`는 HEAD 포인터만 바꾸고 **워크트리·인덱스는 그대로** 둔다 → 직전 브랜치의 변경이 조용히 따라온다. `git commit`은 `git add`한 것뿐 아니라 **이미 staged된 전부**를 커밋한다. fetch를 안 하면 `origin/main`이 며칠 전 상태라 base·diff·"누락" 판단이 전부 틀어진다. ("머지≠적용"과 "범위초과=데이터손실"의 결합 — 반복 실패 패턴 재발.)
+- **룰**:
+  - **누락으로 의심되면 복구 브랜치부터 파지 말고 ① `git fetch` 후 실제 origin/main을 확인하고 ② 원저자(사용자)와 조율**한다. 원저자가 살아 있는 1인 레포에선 나와 사용자가 동시 복구하면 이중 작업이 된다.
+  - **브랜치 착수 전 3종 청결**: `git fetch` → 새 브랜치를 **최신 origin/main**에서 → **워크트리를 그 base에 정합**(symbolic-ref만 하지 말고 `git checkout origin/main`으로 detached 정합 후 `git switch -c`). `git status`로 tracked 변경 0 확인 후 시작.
+  - **커밋 전 `git commit` 대신 의도 파일만 담겼는지 확인**: `git status`(staged 목록) → 커밋 후 `git show HEAD --stat`이 **의도한 파일 수와 정확히 일치**하는지 즉시 검증. 초과분 있으면 amend로 제거.
+  - 커밋 전 `git diff origin/main HEAD --stat`이 **의도한 파일만**인지 본다. 안 건드린 파일이 섞이면 base가 stale이니 `git rebase origin/main`.
+
 ---
 
 ## 🚀 배포 (Edge Function)
