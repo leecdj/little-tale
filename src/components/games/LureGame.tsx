@@ -345,9 +345,9 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
                 }}
               />
             ))}
-          <div data-fx="gathered" className="absolute inset-x-0 bottom-[24%] text-center text-xl font-extrabold text-[hsl(var(--paper))]" style={{ textShadow: "0 2px 10px hsl(90 45% 15% / 0.7)" }}>
-            다람쥐 가족이 다 친구가 됐어! 💛
-          </div>
+          {/* ⚠️ 문구 없음(R4) — 셸 clear 오버레이("다 모여서 친구가 됐어! 해냈어!")가 유일한 성공 문구.
+              여기 문구를 또 넣으면 아이가 같은 말을 두 번 듣는다(사용자 판정 2026-07-22 중복 사고).
+              모임 여정 동안은 연출(온기·반딧불)만 — 말은 마지막에 한 번. */}
           <style>{`@keyframes lureGlow { 0% { opacity: 0; } 100% { opacity: 1; } }
             @keyframes lureRise { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-260px) scale(1.1); } }`}</style>
         </div>
