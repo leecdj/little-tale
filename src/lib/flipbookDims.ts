@@ -10,7 +10,7 @@ export function computeMobileSpreadDims(
   opts?: { headerPx?: number; bottomBarPx?: number; mainPaddingPx?: number },
 ): MobileSpreadLayout {
   // 가로 폰(짧은 뷰포트): 헤더는 떠 있고(§7.13 short) 여백도 접히므로 크롬 예산을 줄인다.
-  // 이 보정 없이는 minSpreadH(400) floor가 vh(예: 375)를 넘겨 책이 화면 밖으로 나갔다.
+  // 정상 뷰포트는 spreadH = availableH(직접), 짧은 뷰포트는 고정값으로 clamp — 책이 화면 밖 나가는 것 방지.
   const shortViewport = vh < 520;
   const headerPx = opts?.headerPx ?? (shortViewport ? 0 : 56);
   // 모바일 경로는 하단 컨트롤이 fixed 바(읽어줄게+페르소나) — 실측 ~84px, 56은 과소 계상이라
