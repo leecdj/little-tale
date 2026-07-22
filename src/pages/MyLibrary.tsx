@@ -16,6 +16,7 @@ import {
   DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import { GUIDED_STORY_QUESTION_COUNT, ENABLE_PHYSICAL_GOODS } from '@/lib/storyConstants';
+import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
@@ -123,6 +124,9 @@ const MyLibrary = () => {
   };
 
   const handleContinue = (story: SavedStory) => {
+    // 클릭 제스처에서 오디오 언락 — HomePage.handleStartStory와 동일 패턴(SPA라 플래그가
+    // 라우트 전환을 넘어 유지). 없으면 재개 첫 질문이 무음(첫 제스처 전 자동재생 차단).
+    unlockAudioOnGesture();
     navigate('/story-studio/new', {
       state: {
         character: story.customCharacter || story.character,
