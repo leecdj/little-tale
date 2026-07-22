@@ -52,6 +52,7 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
   const clearedRef = useRef(false);
   const stepAtRef = useRef(-9999); // 성공 순간 — 폴짝·음표 연출
   const missAtRef = useRef(-9999); // 미스 순간 — "앗" 연출
+  const autoTapDoneRef = useRef(false); // 첫 발판 자동성공 플래그 (정점에 한 번만)
 
   const [snapshot, setSnapshot] = useState<RhythmState>(stateRef.current);
   const [cleared, setCleared] = useState(false);
@@ -83,7 +84,7 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
 
   const handleTap = useCallback(() => {
     const before = stateRef.current;
-    if (clearedRef.current) return;
+    if (clearedRef.current || before.steps === 0) return; // 첫 발판은 아이 탭 무시 (AI 자동성공)
     const next = tapAt(before);
     stateRef.current = next;
     if (next.justStepped.length > 0) {
@@ -105,7 +106,27 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
       lastTsRef.current = ts;
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
       stateRef.current = tick(stateRef.current, dt);
-      const next = stateRef.current;
+      let next = stateRef.current;
+
+      // 첫 발판 자동성공 — 정점 도착 직전(phase>0.95)에 한 번만 실행
+      const period = next.lastBeatAt === null ? 900 * 3 : 900; // 대략의 주기 추정
+      const due = next.lastBeatAt === null ? 900 * 3 : next.lastBeatAt + 900;
+      const phase = next.t >= due ? 1 : Math.max(0, Math.min(1, (next.t - (next.lastBeatAt ?? 0)) / period));
+      if (next.steps === 0 && phase > 0.95 && !autoTapDoneRef.current && !clearedRef.current) {
+        next = tapAt(next);
+        autoTapDoneRef.current = true;
+        stateRef.current = next;
+        if (next.justStepped.length > 0) {
+          stepAtRef.current = next.t;
+          sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.08);
+          stateRef.current = { ...next, justStepped: [] };
+        }
+      }
+
+      // 첫 발판을 성공하면 플래그 리셋
+      if (next.steps >= 1) {
+        autoTapDoneRef.current = false;
+      }
 
       setMusicIntensity(progress01(next));
       setMusicTempo(progress01(next));
@@ -264,6 +285,22 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
           <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
         )}
       </div>
+
+      {/* 첫 발판 손가락 — "이렇게 하는 거야" 시각적 가이드 (텍스트 없음) */}
+      {steps === 0 && (
+        <div
+          className="pointer-events-none absolute z-20 select-none text-5xl"
+          style={{
+            left: `${HERO_X + 5}%`,
+            bottom: `${FLOOR_H + 18}%`,
+            opacity: phase < 0.7 ? Math.min(1, phase / 0.7) : phase > 0.95 ? Math.max(0, (1 - phase) * 20) : 1,
+            transform: `translateX(-50%) scale(${phase > 0.95 ? 0.7 : 1}) rotate(${phase > 0.92 ? -15 : 0}deg)`,
+            transition: phase > 0.92 ? "none" : "opacity 80ms, transform 80ms",
+          }}
+        >
+          👇
+        </div>
+      )}
 
       {/* 성공 음표 팡 */}
       {hopK > 0 && (
