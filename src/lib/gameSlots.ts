@@ -13,7 +13,7 @@
  * 관심사 분리(팔레트=대사 저작 / 슬롯=인터랙션 배치)이고, 팔레트는 4,000줄 파일이라
  * 다른 세션이 저작 중일 때 충돌한다. 나중에 합치고 싶으면 그때 합칠 수 있다(one-way 아님).
  */
-import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
+import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
 import type { ObstacleArt, LureArt, SparkleArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
@@ -126,12 +126,13 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
 /**
  * 슬롯을 둘 수 없는 질문.
  * - Q10: 인터스티셜(피날레 풀스크린)과 동시 개방 (`sceneProgress.ts` — completedSceneIndex===5)
- * - Q4: 미리보기 티저 경계 (`PREVIEW_AFTER_QUESTION`)
+ * - Q4: 미리보기 티저 **오퍼 턴** — Q4에 답한 직후 오퍼 카드가 뜨고 Q5가 보류된다
+ *   (`PREVIEW_OFFER_AFTER_QUESTION`은 "요청 경계" 번호라 답한 질문 번호로는 -1).
  * 문서 규칙이 아니라 **코드 가드**다 — 24조합을 사람이 저작할 때 조용히 깨지는 걸 막는다.
  */
 export function isSlotAllowedAt(question: number): boolean {
   if (postAnswerPresentation(question) === "interstitial") return false;
-  if (question === PREVIEW_AFTER_QUESTION) return false;
+  if (question === PREVIEW_OFFER_AFTER_QUESTION - 1) return false;
   return true;
 }
 

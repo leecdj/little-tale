@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gameSlotFor, isSlotAllowedAt, resolveGameSlot, GAME_SLOTS } from "./gameSlots.ts";
-import { PREVIEW_AFTER_QUESTION } from "./storyConstants.ts";
+import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 
 test("슬롯이 없는 조합은 null — 호출부가 현행 경로를 탄다", () => {
   // ⚠️ P3가 24/24를 채우는 중 — 실존 (theme,seed)를 "빈 조합" 예시로 쓰면 저작될 때마다 깨진다.
@@ -53,8 +53,9 @@ test("Q10은 금지 — 인터스티셜(피날레 풀스크린)과 동시 개방
   assert.equal(isSlotAllowedAt(10), false);
 });
 
-test("Q4는 금지 — 미리보기 티저 경계", () => {
-  assert.equal(PREVIEW_AFTER_QUESTION, 4, "전제: 티저는 Q4");
+test("Q4는 금지 — 티저 오퍼 턴(Q4에 답한 직후 오퍼 카드가 뜬다)", () => {
+  assert.equal(PREVIEW_OFFER_AFTER_QUESTION, 5, "전제: 오퍼는 Q4에 답한 직후(=Q5 요청 경계)");
+  assert.equal(isSlotAllowedAt(PREVIEW_OFFER_AFTER_QUESTION - 1), false);
   assert.equal(isSlotAllowedAt(4), false);
 });
 

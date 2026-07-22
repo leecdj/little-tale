@@ -50,7 +50,7 @@ import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
-import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
+import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PREVIEW_OFFER_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
@@ -453,10 +453,11 @@ const StoryStudio = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCharacter]);
 
-  /** 4번째 질문 직후 미리보기에 쓸 Q&A 스냅샷 (답 3개) */
+  /** 티저 오퍼(Q4 답 직후)에 쓸 Q&A 스냅샷 (답 3개 — 내용은 항상 Q1~Q3) */
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   /**
-   * [Q3 미리보기 선생성 2026-07-20] 오퍼가 뜨는 순간 착수해 사용자가 읽는 시간 뒤에 숨긴다.
+   * [티저 선생성 2026-07-20 → 타이밍 이동 2026-07-22] Q3에 답한 직후 착수하고, 오퍼는 Q4 답변
+   * 후에 띄운다 — Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해 오퍼 탭 시 즉시 공개된다.
    * generate·skip 두 경로가 이 하나를 재사용(dedup) — 생성은 어차피 무조건 일어나므로 비용 0.
    * key = 착수 시점 qa의 지문(동일 입력이면 재사용, 달라지면 새로).
    */
@@ -466,10 +467,10 @@ const StoryStudio = () => {
     /** 파이프라인이 진행하며 갱신하는 실제 단계 — 대기 표시가 진짜 라벨을 읽는다. */
     stage: { label: string; progress: number };
   } | null>(null);
-  /** Q3 답 후 미리보기만 보여주고, 선택 뒤 story-questions(Q4) 호출에 쓸 컨텍스트 */
-  const pendingQ4AfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
-  /** flushPendingQ4AfterPreview 진행 중 가드 — 더블탭 이중 fetch 방지 */
-  const flushingQ4Ref = useRef(false);
+  /** Q4 답 후 오퍼만 보여주고, 선택 뒤 story-questions(Q5) 호출에 쓸 컨텍스트 */
+  const pendingQuestionAfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
+  /** flushPendingQuestionAfterPreview 진행 중 가드 — 더블탭 이중 fetch 방지 */
+  const flushingPendingQuestionRef = useRef(false);
   const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
@@ -1024,26 +1025,26 @@ const StoryStudio = () => {
     };
   };
 
-  /** Q4 보류 해제 — 성공 여부 반환 (onContinue가 성공 시에만 버튼을 숨긴다).
+  /** 오퍼 뒤 보류된 다음 질문(Q5) 해제 — 성공 여부 반환 (onContinue가 성공 시에만 버튼을 숨긴다).
    * ctx 소스 2단: ① ref(세션 내 캐시) ② answers 상태 재구성 — 이어하기/새로고침 재진입 시
    * ref가 소실돼 "계속하기" 버튼이 무반응이 되는 고아 상태 방지 (2026-07-11 리뷰 지적). */
-  const flushPendingQ4AfterPreview = React.useCallback(async (): Promise<boolean> => {
-    if (flushingQ4Ref.current) return false; // 더블탭 이중 fetch 가드
-    const q4AlreadyDelivered = messages.some((m) => m.id === `ai-q-${PREVIEW_AFTER_QUESTION}`);
+  const flushPendingQuestionAfterPreview = React.useCallback(async (): Promise<boolean> => {
+    if (flushingPendingQuestionRef.current) return false; // 더블탭 이중 fetch 가드
+    const nextAlreadyDelivered = messages.some((m) => m.id === `ai-q-${PREVIEW_OFFER_AFTER_QUESTION}`);
     const ctx =
-      pendingQ4AfterPreviewRef.current ??
-      (!q4AlreadyDelivered && answers.length >= PREVIEW_AFTER_QUESTION - 1
-        ? answers.slice(0, PREVIEW_AFTER_QUESTION - 1)
+      pendingQuestionAfterPreviewRef.current ??
+      (!nextAlreadyDelivered && answers.length >= PREVIEW_OFFER_AFTER_QUESTION - 1
+        ? answers.slice(0, PREVIEW_OFFER_AFTER_QUESTION - 1)
         : null);
-    if (!ctx) return q4AlreadyDelivered; // 이미 Q4가 있으면 "성공"으로 간주해 버튼만 정리
-    pendingQ4AfterPreviewRef.current = null;
+    if (!ctx) return nextAlreadyDelivered; // 이미 Q5가 있으면 "성공"으로 간주해 버튼만 정리
+    pendingQuestionAfterPreviewRef.current = null;
     if (!character) {
-      pendingQ4AfterPreviewRef.current = ctx;
+      pendingQuestionAfterPreviewRef.current = ctx;
       return false;
     }
 
-    flushingQ4Ref.current = true;
-    const nextQuestion = PREVIEW_AFTER_QUESTION;
+    flushingPendingQuestionRef.current = true;
+    const nextQuestion = PREVIEW_OFFER_AFTER_QUESTION;
     setIsLoading(true);
     // Sprint 3.3 진단 — Q4 story-questions latency
     const tStart = performance.now();
@@ -1073,7 +1074,7 @@ const StoryStudio = () => {
       console.info(`[FE story-questions Q${nextQuestion}] TTFB=${(tFirstByte - tStart).toFixed(0)}ms`);
 
       if (!response.ok) {
-        pendingQ4AfterPreviewRef.current = ctx;
+        pendingQuestionAfterPreviewRef.current = ctx;
         if (response.status === 429) {
           toast({
             title: "잠시만 기다려주세요",
@@ -1112,14 +1113,14 @@ const StoryStudio = () => {
         ...prev,
         buildAiQuestionMessage(`ai-q-${nextQuestion}`, displayText, data.sayBubbles),
       ]);
-      setCurrentQuestion(4);
+      setCurrentQuestion(nextQuestion);
       prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.info(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
       return true;
     } catch (error) {
-      pendingQ4AfterPreviewRef.current = ctx;
-      console.error("flushPendingQ4AfterPreview:", error);
+      pendingQuestionAfterPreviewRef.current = ctx;
+      console.error("flushPendingQuestionAfterPreview:", error);
       toast({
         title: "연결 오류",
         description: error instanceof Error ? error.message : "네트워크를 확인해주세요.",
@@ -1127,7 +1128,7 @@ const StoryStudio = () => {
       });
       return false;
     } finally {
-      flushingQ4Ref.current = false;
+      flushingPendingQuestionRef.current = false;
       setIsLoading(false);
     }
   }, [
@@ -1149,8 +1150,9 @@ const StoryStudio = () => {
   };
 
   /**
-   * [Q3 미리보기 선생성] qa로 파이프라인을 착수(또는 진행 중이면 재사용)하고 프라미스를 돌려준다.
-   * 오퍼 표시 시점에 부르면 사용자가 읽는 시간이 생성 시간을 흡수한다. generate·skip 둘 다 이걸 쓴다.
+   * [티저 선생성] qa로 파이프라인을 착수(또는 진행 중이면 재사용)하고 프라미스를 돌려준다.
+   * Q3에 답한 직후 부르면 Q4를 읽고 답하는 시간이 생성 시간을 흡수한다(오퍼는 Q4 답변 후).
+   * generate·skip 둘 다 이걸 쓴다.
    * onStage는 **첫 착수에만** 연결된다(프라미스는 하나) — 재사용 호출은 진행 상황을 못 받으므로,
    * 소비처는 "완료면 즉시, 아니면 대기 표시"로 처리한다.
    */
@@ -1182,9 +1184,9 @@ const StoryStudio = () => {
     // [편집장 2026-07-17] 거절 응답 버블("좋아! 계속 가보자!") 미노출 — 제안 카드를 조용히 거두고
     //   바로 다음 질문으로 (거절에 리액션을 달면 한 턴이 낭비된다).
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
-    void flushPendingQ4AfterPreview();
+    void flushPendingQuestionAfterPreview();
     // [표지 보장] 삽화 미리보기를 스킵해도 그 결과 이미지가 책 표지로 쓰인다.
-    //   오퍼 표시 때 이미 착수됐으면 그 프라미스를 재사용(중복 생성 X).
+    //   Q3 답 직후(프리페치 경계) 이미 착수됐으면 그 프라미스를 재사용(중복 생성 X).
     const qa = previewEligibleAnswersRef.current;
     if (qa && qa.length >= 3) void ensurePreviewSample(qa);
   };
@@ -1200,8 +1202,8 @@ const StoryStudio = () => {
       previewImageUrl: result.imageUrl,
       text: "여기까지 이야기를 한 장으로 그려봤어. 마음에 들면 계속 이야기해도 돼!",
     });
-    // 자동 진행 제거(2026-07-11): done 즉시 Q4가 밀고 들어와 그림 감상 시간이 0초였음
-    // → "계속 이야기하기" 탭(onContinue)이 flushPendingQ4AfterPreview를 호출한다.
+    // 자동 진행 제거(2026-07-11): done 즉시 다음 질문이 밀고 들어와 그림 감상 시간이 0초였음
+    // → "계속 이야기하기" 탭(onContinue)이 flushPendingQuestionAfterPreview를 호출한다.
   };
 
   const handlePreviewOfferGenerate = async (messageId: string) => {
@@ -1215,7 +1217,7 @@ const StoryStudio = () => {
       return;
     }
 
-    // [Q3 선생성] 오퍼 표시 때 착수된 프라미스를 재사용(없으면 지금 착수 = 폴백).
+    // [티저 선생성] Q3 답 직후(프리페치 경계) 착수된 프라미스를 재사용(없으면 지금 착수 = 폴백).
     const promise = ensurePreviewSample(qa);
 
     // 이미 완성돼 있으면 진행바를 아예 안 띄우고 즉시 결과로 — best case.
@@ -1331,16 +1333,20 @@ const StoryStudio = () => {
         const questionTextForDisplay = isLastQuestionTurn
           ? (isCompanionChatEnabled() ? displayText : `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`)
           : displayText;
+        // [티저 프리페치] Q4 전달 경계로 복귀한 세션 — 오퍼는 아직(Q4 답변 후), 생성만 미리 착수.
+        //   dedup(previewSampleKey)이라 이미 착수됐으면 재사용, 추가 비용 0.
+        if (!hasPaid && nextQ === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample && previousAnswers.length >= 3) {
+          void ensurePreviewSample(previousAnswers.slice(0, 3));
+        }
+        // [티저 오퍼] Q5 전달 경계로 복귀한 세션 — 이 경로는 보류 없이 질문과 오퍼를 함께 싣는다(기존 형태 유지).
         const shouldOfferInlinePreview =
-          !hasPaid && nextQ === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample;
+          !hasPaid && nextQ === PREVIEW_OFFER_AFTER_QUESTION && !hasShownPreviewSample;
         const previewQaOk =
           shouldOfferInlinePreview && previousAnswers.length >= 3
             ? previousAnswers.slice(0, 3)
             : null;
         previewEligibleAnswersRef.current = previewQaOk;
         const previewOfferId = previewQaOk ? `preview-offer-${Date.now()}` : null;
-        // [Q3 선생성] 오퍼가 뜨는 순간 착수 — 사용자가 Q3 응답+오퍼를 읽는 시간이 생성(~23초)을 흡수한다.
-        //   generate·skip 둘 다 이 프라미스를 재사용하므로 추가 비용 0(생성은 어차피 무조건 일어난다).
         if (previewQaOk) void ensurePreviewSample(previewQaOk);
 
         setMessages((prev) => {
@@ -1795,12 +1801,22 @@ const StoryStudio = () => {
         ? pendingAnswers
         : buildStoryQuestionPairsForApi(messages, didRecordAnswer ? textToSend : null);
 
-      if (!hasPaid && nextQuestion === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample) {
-        pendingQ4AfterPreviewRef.current = previousAnswers;
+      // [티저 프리페치 — 오퍼보다 한 턴 먼저] Q3에 답한 직후 Q1~Q3로 생성만 착수하고 Q4는 정상 전달.
+      //   아이가 Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해, 오퍼(아래 경계) 탭 시 즉시 공개된다.
+      //   generate·skip 모두 이 프라미스를 재사용(previewSampleKey dedup)하므로 추가 비용 0
+      //   (생성은 어차피 무조건 일어난다). 설계: specs/2026-07-22-preview-teaser-timing-and-scenespec-design.md §1
+      if (!hasPaid && nextQuestion === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample && previousAnswers.length >= 3) {
+        void ensurePreviewSample(previousAnswers.slice(0, 3));
+      }
+
+      // [티저 오퍼] Q4에 답한 직후 — 다음 질문(Q5)을 보류하고 오퍼 카드를 띄운다.
+      //   그림 감상 시간 확보를 위한 보류 패턴(2026-07-11 결정)은 유지, 위치만 한 턴 뒤로.
+      //   내용은 여전히 Q1~Q3(프리페치와 같은 지문) — Q4 답변은 티저에 안 들어간다(사용자 확정 2026-07-22).
+      if (!hasPaid && nextQuestion === PREVIEW_OFFER_AFTER_QUESTION && !hasShownPreviewSample) {
+        pendingQuestionAfterPreviewRef.current = previousAnswers;
         const previewQa = previousAnswers.slice(0, 3);
         previewEligibleAnswersRef.current = previewQa;
-        // [Q3 선생성] 오퍼가 뜨는 순간 착수 — 사용자가 Q3 응답+오퍼를 읽는 시간이 생성(~23초)을 흡수한다.
-        //   generate·skip 둘 다 이 프라미스를 재사용하므로 추가 비용 0(생성은 어차피 무조건 일어난다).
+        // 프리페치 누락 방어(이어하기/새로고침 재진입 등) — 이미 착수됐으면 dedup으로 재사용.
         if (previewQa.length >= 3) void ensurePreviewSample(previewQa);
         const previewOfferId = `preview-offer-${Date.now()}`;
         setMessages((prev) => [
@@ -2438,9 +2454,9 @@ const StoryStudio = () => {
             onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
             onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
             onPreviewContinue={(id) => {
-              unlockAudioOnGesture(); // 탭 제스처 — Q4 버블 자동재생 보장
+              unlockAudioOnGesture(); // 탭 제스처 — 다음 질문(Q5) 버블 자동재생 보장
               // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
-              void flushPendingQ4AfterPreview().then((ok) => {
+              void flushPendingQuestionAfterPreview().then((ok) => {
                 if (ok) patchMessageById(id, { previewContinued: true });
               });
             }}
