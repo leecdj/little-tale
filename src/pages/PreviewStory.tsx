@@ -1648,7 +1648,7 @@ const PreviewStory = () => {
   };
 
   return (
-    <div className="min-h-screen relative bg-background">
+    <div className={cn("relative bg-background", isMobile ? "h-[100dvh] overflow-hidden" : "min-h-screen")}>
       {/* 가로 읽기 유도 오버레이 제거(2026-07-22 사용자 결정): 가로 전환 시 모바일 브라우저
           크롬(주소창 등)이 드러나 "우리 제품만 안 보이는" 지저분한 화면으로 유도돼 역효과.
           웹페이지가 브라우저 UI를 못 지우고 iOS Safari는 임의 요소 Fullscreen 미지원이라 싼 개선책 없음.
