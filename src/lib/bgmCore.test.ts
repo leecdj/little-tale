@@ -4,9 +4,11 @@ import {
   bgmSrc,
   targetBgmVolume,
   stepToward,
+  loopStep,
   BGM_DUCK_FACTOR,
   BGM_BASE_VOLUME,
   BGM_BASE_VOLUME_MOBILE,
+  BGM_LOOP_CROSSFADE_S,
 } from "./bgmCore.ts";
 
 test("bgmSrc: 테마 경로 + 미지/누락 폴백", () => {
@@ -34,4 +36,11 @@ test("stepToward: 수렴 클램프 (오버슛 없음)", () => {
   assert.equal(stepToward(0.01, 0, 0.02), 0);
   assert.equal(stepToward(0.28, 0.3, 0.02), 0.3);
   assert.equal(stepToward(0.3, 0.3, 0.02), 0.3);
+});
+
+test("loopStep: 다음 시작 간격 = 길이 − 오버랩 (오버랩≥길이 클램프)", () => {
+  assert.ok(Math.abs(loopStep(30, BGM_LOOP_CROSSFADE_S) - 29.7) < 1e-9); // 30초 트랙
+  assert.ok(Math.abs(loopStep(25, BGM_LOOP_CROSSFADE_S) - 24.7) < 1e-9); // nature(25초)
+  assert.equal(loopStep(0.2, 0.3), 0.01); // 오버랩이 길이보다 큰 비정상 입력 → 클램프
+  assert.equal(BGM_LOOP_CROSSFADE_S, 0.3); // 에셋 afade 규격과 동기
 });

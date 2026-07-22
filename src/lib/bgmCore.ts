@@ -30,3 +30,20 @@ export function stepToward(current: number, target: number, step: number): numbe
   // IEEE754 잔차 제거(0.3-0.02=0.2799…) — 200ms 틱 누적 드리프트 방지 + 십진 수렴 보장
   return Math.round((current + Math.sign(target - current) * step) * 1e4) / 1e4;
 }
+
+/**
+ * 루프 크로스페이드 오버랩(초). 에셋에 구워진 afade in/out 길이(0.3s — `public/bgm/LICENSE.md`
+ * 가공 규격)와 정확히 일치시킨다. 끝 0.3s(선형 페이드아웃 1→0)를 다음 재생의 시작 0.3s
+ * (선형 페이드인 0→1)에 겹치면 합이 상수(≈1)가 되어, 예전 `audio.loop=true`가 만들던
+ * 루프 경계의 볼륨 딥(무음까지 떨어졌다 올라옴)이 사라진다. mp3 인코더 패딩 갭(~23ms)도
+ * AudioBuffer 재생(샘플 정확)이라 함께 사라진다. 재생 구현은 useBgm.
+ */
+export const BGM_LOOP_CROSSFADE_S = 0.3;
+
+/**
+ * 다음 재생을 시작할 간격(초) = 트랙 길이 − 크로스페이드 오버랩.
+ * 오버랩이 길이 이상인 비정상 입력은 최소값으로 클램프(무한 루프 방지).
+ */
+export function loopStep(durationS: number, crossfadeS: number): number {
+  return Math.max(0.01, durationS - crossfadeS);
+}

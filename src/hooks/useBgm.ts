@@ -3,12 +3,23 @@
  * ①앰비언트 전용(에셋 큐레이션이 담보) ②TTS 훅 무수정 — ducked는 파생 상태로 주입
  * ③상시 일관 볼륨+음소거 연동 ④테마 6루프. BGM 없이도 경험 성립(전 실패 무해).
  *
+ * ## 루프 이음매 (2026-07-23) — "끊기는 기분" 제거
+ * 예전엔 `new Audio()`+`audio.loop=true`로 하드 루프했다. mp3는 브라우저에서 gapless로
+ * 안 돌고(인코더 패딩 ~23ms 갭), 게다가 에셋에 구워진 afade in/out 0.3s(LICENSE.md 규격)가
+ * 겹치질 않고 순차로 재생돼 매 루프마다 **무음까지 떨어지는 ~0.6s 볼륨 딥**이 생겼다.
+ * → 이제 mp3를 AudioBuffer로 디코드해 **0.3s 크로스페이드 오버랩**으로 재생한다:
+ *   끝 0.3s(페이드아웃)를 다음 재생의 시작 0.3s(페이드인)에 겹쳐 선형 페이드 합이 상수가 되고
+ *   (딥 제거), 샘플 정확 재생이라 패딩 갭도 없다. 오버랩·간격 계산은 bgmCore(순수).
+ *   룩어헤드 스케줄러 패턴은 gameMusic.ts와 동일(WebAudio 표준).
+ *
+ * ## 볼륨/오토플레이
  * 볼륨 제어는 Web Audio GainNode 경유 — iOS Safari는 <audio>.volume 세터를 무시하지만
- * (하드웨어 볼륨만 따름) GainNode.gain은 존중한다(2026-07-18). AudioContext 미지원/실패 시
- * audio.volume 폴백. 페이드·덕킹·음소거 계산은 bgmCore(순수) 그대로 재사용.
+ * (하드웨어 볼륨만 따름) GainNode.gain은 존중한다(2026-07-18). iOS는 제스처 전까지 컨텍스트가
+ * suspended라 소리가 안 나므로 pointerdown마다 resume을 재시도한다. AudioContext 미지원
+ * (구형 브라우저)일 때만 예전 MediaElement 하드루프로 폴백한다(갭 잔존하나 재생은 됨).
  */
 import { useEffect, useRef } from "react";
-import { bgmSrc, targetBgmVolume, stepToward } from "@/lib/bgmCore";
+import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep } from "@/lib/bgmCore";
 
 interface UseBgmOptions {
   enabled: boolean; // 무대 모드에서만
@@ -18,6 +29,15 @@ interface UseBgmOptions {
   isMobile?: boolean; // 모바일 스피커가 더 크게 들려 기본 볼륨을 낮춤(2026-07-14)
 }
 
+/** 앞으로 이만큼(초) 안에 시작할 재생을 미리 예약한다 — 30초 루프엔 넉넉 */
+const LOOKAHEAD_S = 1.0;
+/** 스케줄러 호출 주기(ms) */
+const SCHED_TICK_MS = 250;
+/** 볼륨 페이드 틱(ms) — 기존과 동일 */
+const FADE_TICK_MS = 200;
+/** 페이드 한 틱 이동량 */
+const FADE_STEP = 0.02;
+
 export function useBgm({ enabled, theme, ducked, muted, isMobile = false }: UseBgmOptions): void {
   const targetRef = useRef(0);
 
@@ -26,71 +46,141 @@ export function useBgm({ enabled, theme, ducked, muted, isMobile = false }: UseB
   useEffect(() => {
     if (!enabled) return;
     let disposed = false;
-    const audio = new Audio(bgmSrc(theme));
-    audio.loop = true;
+    const src = bgmSrc(theme);
 
-    // Web Audio 경로 구성 — 실패 시 gain=null 로 audio.volume 폴백.
     const AC =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    let ctx: AudioContext | null = null;
-    let gain: GainNode | null = null;
-    if (AC) {
-      try {
-        ctx = new AC();
-        gain = ctx.createGain();
-        gain.gain.value = 0;
-        // MediaElementSource 연결 후 오디오 출력은 그래프로만 나감 — gain 이 볼륨을 지배.
-        ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
-      } catch {
-        ctx = null;
-        gain = null;
-      }
-    }
-    if (!gain) audio.volume = 0; // 폴백: 예전처럼 audio.volume 으로 페이드(데스크톱/안드로이드는 유효)
 
-    const getVol = () => (gain ? gain.gain.value : audio.volume);
-    const setVol = (v: number) => {
-      if (gain) gain.gain.value = v;
-      else audio.volume = v;
-    };
-
-    // autoplay 거부 — play 실패 시마다 다음 사용자 제스처에서 재시도를 재무장(재생+컨텍스트 재개).
-    // 뮤트→언뮤트 사이클에서도 self-heal 하려면 최초 1회가 아니라 '매 재생 시도'가 재무장해야 한다.
-    const attempt = () => {
-      if (disposed) return;
-      if (ctx && ctx.state === "suspended") void ctx.resume().catch(() => {});
-      audio.play().catch(() => {
-        document.addEventListener("pointerdown", retry, { once: true }); // 동일 참조 → 중복 등록 안 됨
-      });
-    };
-    const retry = () => attempt();
-    void attempt();
-
-    const fade = window.setInterval(() => {
-      if (disposed) return;
-      try {
-        setVol(stepToward(getVol(), targetRef.current, 0.02));
-        // 음소거(target 0) 시 재생 중단으로 리소스 절약(gain=0 로도 무음이지만 pause 가 디코딩·배터리에
-        // 유리). 그 외엔 재생·컨텍스트 재개를 audio.paused 여부와 독립적으로 보장 — play 는 성공했는데
-        // ctx 만 suspended 로 남는 케이스에도 소리가 나도록.
+    // ── 폴백: AudioContext 미지원 구형 브라우저 — 예전처럼 MediaElement 하드루프.
+    // 루프 이음매 갭은 남지만 BGM은 가산점이라 재생만 되면 된다.
+    if (!AC) {
+      const audio = new Audio(src);
+      audio.loop = true;
+      audio.volume = 0;
+      const attemptEl = () => {
+        if (disposed) return;
+        audio.play().catch(() => {
+          document.addEventListener("pointerdown", retryEl, { once: true });
+        });
+      };
+      const retryEl = () => attemptEl();
+      void attemptEl();
+      const fadeEl = window.setInterval(() => {
+        if (disposed) return;
+        audio.volume = stepToward(audio.volume, targetRef.current, FADE_STEP);
         if (targetRef.current <= 0) {
           if (!audio.paused) audio.pause();
         } else if (audio.paused) {
-          attempt();
-        } else if (ctx && ctx.state === "suspended") {
-          void ctx.resume().catch(() => {});
+          attemptEl();
         }
-      } catch { /* BGM은 가산점 */ }
-    }, 200);
+      }, FADE_TICK_MS);
+      return () => {
+        disposed = true;
+        window.clearInterval(fadeEl);
+        document.removeEventListener("pointerdown", retryEl);
+        audio.pause();
+        audio.src = "";
+      };
+    }
+
+    // ── 기본 경로: Web Audio 크로스페이드 루프.
+    let ctx: AudioContext;
+    let master: GainNode;
+    try {
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0; // 페이드 인은 아래 fade 인터벌이 담당
+      master.connect(ctx.destination);
+    } catch {
+      return; // 컨텍스트 생성 실패 — BGM 없이 진행(무해)
+    }
+    const audioCtx = ctx;
+
+    let buffer: AudioBuffer | null = null;
+    let nextStart = 0; // 다음 재생을 시작할 컨텍스트 시각(초)
+    const live = new Set<AudioBufferSourceNode>();
+
+    // 룩어헤드 스케줄러: 앞으로 LOOKAHEAD_S 안에 시작할 재생을 하나씩 예약.
+    // 각 재생은 트랙을 통째로 틀고, (길이 − 오버랩)마다 다음 재생이 시작돼 끝/시작이 0.3s 겹친다.
+    const scheduleTick = () => {
+      if (disposed || !buffer) return;
+      const stepS = loopStep(buffer.duration, BGM_LOOP_CROSSFADE_S);
+      while (nextStart < audioCtx.currentTime + LOOKAHEAD_S) {
+        const node = audioCtx.createBufferSource();
+        node.buffer = buffer;
+        node.connect(master);
+        node.onended = () => {
+          try {
+            node.disconnect();
+          } catch {
+            /* 이미 정리됨 */
+          }
+          live.delete(node);
+        };
+        try {
+          node.start(nextStart);
+          live.add(node);
+        } catch {
+          /* start 실패(예: 컨텍스트 닫힘) — BGM은 가산점 */
+        }
+        nextStart += stepS;
+      }
+    };
+
+    // iOS/autoplay: 컨텍스트가 suspended면 소리가 안 난다 → 즉시 + 제스처마다 resume 재시도.
+    const tryResume = () => {
+      if (disposed) return;
+      if (audioCtx.state === "suspended") void audioCtx.resume().catch(() => {});
+    };
+    tryResume();
+    document.addEventListener("pointerdown", tryResume);
+
+    // mp3 → AudioBuffer 디코드(1회). 디코드 후 첫 재생 예약.
+    void fetch(src)
+      .then((r) => r.arrayBuffer())
+      .then((ab) => audioCtx.decodeAudioData(ab))
+      .then((buf) => {
+        if (disposed) return;
+        buffer = buf;
+        nextStart = audioCtx.currentTime + 0.1; // 살짝 앞에서 시작
+        scheduleTick();
+      })
+      .catch(() => {
+        /* fetch/decode 실패 — BGM 없이 진행(무해) */
+      });
+
+    const sched = window.setInterval(scheduleTick, SCHED_TICK_MS);
+
+    // 볼륨 페이드 + 자가 치유(suspended면 재개). 음소거(target 0)는 gain 0으로 충분 —
+    // MediaElement와 달리 버퍼는 이미 디코드돼 있어 재생 중 디코딩 배터리 비용이 없다(pause 불필요).
+    const fade = window.setInterval(() => {
+      if (disposed) return;
+      try {
+        master.gain.value = stepToward(master.gain.value, targetRef.current, FADE_STEP);
+        if (targetRef.current > 0 && audioCtx.state === "suspended") {
+          void audioCtx.resume().catch(() => {});
+        }
+      } catch {
+        /* BGM은 가산점 */
+      }
+    }, FADE_TICK_MS);
 
     return () => {
       disposed = true;
+      window.clearInterval(sched);
       window.clearInterval(fade);
-      document.removeEventListener("pointerdown", retry); // once:true 미발화 케이스 방어
-      audio.pause();
-      audio.src = "";
-      if (ctx) void ctx.close().catch(() => {});
+      document.removeEventListener("pointerdown", tryResume);
+      for (const node of live) {
+        try {
+          node.stop();
+          node.disconnect();
+        } catch {
+          /* 이미 끝남 */
+        }
+      }
+      live.clear();
+      void audioCtx.close().catch(() => {});
     };
     // 테마·enabled 변경 시에만 오디오 재생성 — 볼륨 요인은 targetRef로 반영
   }, [enabled, theme]);
