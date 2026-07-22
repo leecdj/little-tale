@@ -113,16 +113,22 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
   // ── ST-B adventure 배치(배정표 #1·2·3) ──
   // 피하기 adventure.0 — 낙엽 더미 low 장애물(점프 전용). 대사 "낙엽 더미에 폭 빠졌어"(§8.4)
   "leaf-pile": sprite("a plump rounded pile of fallen autumn leaves, warm golden-orange and soft coral leaf shapes stacked into one low mound a child could hop over, a few single leaves fluttering just above it, dark enough in value to read clearly as one solid low obstacle silhouette"),
-  // 반짝이 팡 adventure.1 배경 — 밝은 시냇가 낮(풀프레임, 크로마키 없음)
-  "stream-day": `Create a dreamy children's book illustration of a bright cheerful stream bank on a sunny day, in a tall vertical portrait format taller than it is wide.
+  // 반짝이 팡 adventure.1 배경 — 물살 한가운데(vivid v2, 사용자 판정 2026-07-22 "너무 옅어")
+  "stream-day": `Create a vivid children's book illustration of being right in the middle of a lively splashing stream, in a tall vertical portrait format taller than it is wide.
 ${CRAYON}
-Soft gentle sky-blue sky in the upper half, a sparkling pale-blue stream with round smooth pebbles across the lower part, a few soft green reeds and grass tufts framing the left and right edges, tiny white sparkles of light on the water. Calm, fresh and playful — a happy little creek where playful fish would splash, never dark. Keep the middle area soft and open so bright droplets placed on top stand out.
-No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the scene only.`,
-  // 반짝이 팡 adventure.2 배경 — 초록 언덕 낮(풀프레임, 크로마키 없음)
-  "meadow-day": `Create a dreamy children's book illustration of a soft green hill meadow on a warm sunny day, in a tall vertical portrait format taller than it is wide.
+Rich saturated turquoise and deep sky-blue water fills most of the frame with swirling current lines, big playful arcs of splashing water, white foam crests and round droplets flying through the air. A few smooth colorful pebbles glow beneath the surface near the bottom. Strong joyful color contrast — deep blues against bright white splashes — while staying warm and friendly, never dark or murky. Keep the very middle area slightly calmer so bright droplets placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the water scene only.`,
+  // 반짝이 팡 adventure.2 배경 — 민들레 홀씨밭(vivid v2)
+  "meadow-day": `Create a vivid children's book illustration of a lush dandelion meadow on a bright sunny day, in a tall vertical portrait format taller than it is wide.
 ${CRAYON}
-Gentle sage-green rolling hill across the lower part with a few simple dandelion stems and tiny wildflowers, a wide calm pale-blue sky above with one soft cream cloud, warm buttery sunlight. Airy, light and breezy — a happy hill where dandelion seeds would float by, never dark. Keep the middle area soft and open so white fluffy seeds placed on top stand out.
-No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the scene only.`,
+Rich saturated fresh-green rolling meadow covering the lower two thirds, densely dotted with many white fluffy dandelion puffs on slender stems and a few bright yellow dandelions, loose white seeds drifting up into a deep clear blue sky with warm golden sunlight. Strong cheerful color contrast — deep greens and vivid blue sky against bright white puffs — airy and breezy, never dull or pale. Keep the upper middle area open so white fluffy seeds placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the meadow scene only.`,
+  // ── 반짝이 팡 위험물 스킨(R6, 사용자 판정 2026-07-22 "천둥은 물·언덕과 안 맞아") ──
+  // 물보라의 "만지면 안 되는 것" — 가시 복어(뾰족=경고 셰이프, 무섭지 않게)
+  pufferfish: sprite("a round plump puffed-up pufferfish with short soft triangular spikes all over, a grumpy pouty little face with puffed cheeks, in teal and dusty blue tones that stand apart from the warm palette. The image contains the pufferfish only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
+  // 홀씨밭의 "만지면 안 되는 것" — 뿡뿡 벌. ⚠️ 경고색은 팔레트 락 예외(bomb 선례) —
+  // 앞서 락이 이겨 산호색 줄무늬 풍선으로 나옴(벌로 안 읽힘, 2026-07-22) → 색을 명시 강제.
+  bee: sprite("a plump round grumpy bumblebee. IMPORTANT COLOR EXCEPTION: its body MUST have bold BLACK and BRIGHT YELLOW warning stripes (this specific object ignores the soft palette rule), two small translucent round wings on top, a tiny pointed dark stinger at the back, a small frowning face, little zigzag buzz lines around it. The image contains the bee only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}

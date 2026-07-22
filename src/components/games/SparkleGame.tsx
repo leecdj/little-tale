@@ -12,7 +12,7 @@
  * ## 재사용
  * `BurstFx`(톡=폭발), `GameStage` 셸. juiceMath는 캐릭터가 없어 idle 불필요.
  */
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import {
   createSparkleState,
@@ -63,8 +63,8 @@ const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
   s: 4 + ((i * 3) % 4), // 크기(px)
 }));
 
-/** 먹구름 스프라이트(§10.4). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
-const CLOUD_SPRITES = ["bomb"] as const satisfies readonly GameSpriteKey[];
+// 위험물 스프라이트는 슬롯 스킨(sparkleArt.hazard)이 정한다 — 기본 bomb(먹구름, 밤하늘 전용).
+// R6: 물보라=복어·홀씨밭=벌(사용자 판정 — "천둥은 물·언덕과 안 맞아"). 키 배열은 useMemo로 고정.
 
 export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }: SparkleGameProps) => {
   const reduced = useReducedMotion();
@@ -83,8 +83,10 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
   const popAtRef = useRef(-9999);
   const zapAtRef = useRef(-9999); // 먹구름 눌린 시각 — 흔들림·플래시 연출
 
-  const cloudArt = useGameSprites(CLOUD_SPRITES);
-  const cloudSprite = cloudArt.bomb;
+  const hazardKey = sparkleArt?.hazard ?? "bomb";
+  const hazardKeys = useMemo<GameSpriteKey[]>(() => [hazardKey], [hazardKey]);
+  const cloudArt = useGameSprites(hazardKeys);
+  const cloudSprite = cloudArt[hazardKey];
 
   const [snapshot, setSnapshot] = useState<SparkleState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);

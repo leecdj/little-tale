@@ -189,7 +189,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물장구 팡팡, 물방울을 맞받아치며 가자!",
     outro: "첨벙첨벙! 물방울을 몽땅 터뜨렸어! 물고기들도 신났네?",
     playLabel: "물장구 팡팡!",
-    sparkleArt: { look: "spray", bg: "streamDay" },
+    sparkleArt: { look: "spray", bg: "streamDay", hazard: "pufferfish" },
     variants: [
       {},
       {
@@ -213,7 +213,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "에취! 민들레 홀씨가 잔뜩 날아와 앞을 가렸어! 후~ 불어 날리면서 달려가 보자!",
     outro: "후우~! 홀씨를 몽땅 날려 보냈어! 에취도 뚝 그쳤네?",
     playLabel: "후~ 불어 날리자!",
-    sparkleArt: { look: "fluff", bg: "meadowDay" },
+    sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {

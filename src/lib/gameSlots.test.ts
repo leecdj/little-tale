@@ -175,3 +175,26 @@ test("게이트는 슬롯 테이블 하나뿐 — 테이블을 비우면 게임�
     assert.equal(gameSlotFor("nature", 3, q), null, `없는 조합인데 Q${q}에서 슬롯이 나왔다`);
   }
 });
+
+// ── ST-B 배치1 슬롯 변형 resolve (reviewer 권고 — 라이브 3슬롯 선례와 동일한 전용 검증) ──
+
+test("adventure.0 카드B = 구르기 이동 연출 변형(조작 불변) — A.0-5", () => {
+  const slot = GAME_SLOTS["adventure.0"];
+  assert.equal(slot.game, "dodge");
+  assert.equal(slot.obstacleArt?.jumpOnly, true, "낙엽 더미는 점프 전용(시소 선례)");
+  const b = resolveGameSlot(slot, 1);
+  assert.equal(b.variantParams?.dodgeLocomotion, "roll", "카드B인데 구르기 연출이 아니다");
+  const a = resolveGameSlot(slot, 0);
+  assert.equal(a.variantParams, undefined, "카드A는 기본 이동");
+});
+
+test("adventure.1·2 스킨 채널 — 룩·배경·위험물이 슬롯 층에서 그대로 통과한다(R6)", () => {
+  const a1 = resolveGameSlot(GAME_SLOTS["adventure.1"], 1);
+  assert.equal(a1.sparkleArt?.look, "spray");
+  assert.equal(a1.sparkleArt?.bg, "streamDay");
+  assert.equal(a1.sparkleArt?.hazard, "pufferfish", "물보라 위험물은 복어(천둥 아님 — R6)");
+  const a2 = resolveGameSlot(GAME_SLOTS["adventure.2"], 0);
+  assert.equal(a2.sparkleArt?.hazard, "bee", "홀씨밭 위험물은 벌(R6)");
+  assert.equal(a2.variantParams?.sparkleStyle, "blow", "adventure.2 카드A는 blow");
+  assert.equal(resolveGameSlot(GAME_SLOTS["adventure.2"], 1).variantParams?.sparkleStyle, "waft", "카드B는 waft");
+});
