@@ -1,5 +1,6 @@
 /**
- * previewSamplePrefetch.ts — Q3 미리보기 선생성의 **재사용 판정** 순수 로직.
+ * previewSamplePrefetch.ts — 티저 미리보기 선생성(Q3 답 직후 착수, 오퍼는 Q4 답변 후)의
+ * **재사용 판정** 순수 로직.
  *
  * 컴포넌트(StoryStudio) 안의 `ensurePreviewSample`이 이 판정을 쓴다. 판정만 분리한 이유:
  * "같은 입력이면 중복 생성하지 않는다"(비용 0 불변식)를 supabase 없이 테스트하기 위함.

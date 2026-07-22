@@ -21,11 +21,25 @@ export const STORYBOOK_PAGE_COUNT = 20;
 
 /**
  * ⚠️ Model C(Phase 3A~): 질문은 전부 무료 — 이 상수는 **질문 결제게이트로 미사용**.
- *    결제는 PreviewStory(미리보기 후)에서. 아래 PREVIEW_AFTER_QUESTION(Q4 티저)만 유효.
+ *    결제는 PreviewStory(미리보기 후)에서. 아래 PREVIEW_* 두 경계만 유효.
  *    (구 의미: 무료 질문 한도. 호환 위해 상수/가드는 보존.)
  */
 export const FREE_QUESTION_LIMIT = 5;
-export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1; // Q4 경계에서 채팅 내 미리보기 티저
+
+/**
+ * 티저 **내용/프리페치 경계**: Q3에 답한 직후(=Q4 요청 시점) Q1~Q3 답변으로 생성을 착수한다.
+ * 티저 내용은 항상 앞 3개 답변(`previewSampleKey`)이므로 이보다 이른 착수는 불가능하다.
+ */
+export const PREVIEW_AFTER_QUESTION = FREE_QUESTION_LIMIT - 1;
+
+/**
+ * 티저 **오퍼 표시 경계**: Q4에 답한 직후(=Q5 요청 시점) 오퍼 카드를 띄우고 Q5를 보류한다.
+ * 프리페치(위)와 한 턴 벌린 이유 — 아이가 Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해
+ * 오퍼 탭 시 즉시 공개된다. 같은 턴에 띄우면 흡수 시간이 "카드 읽는 몇 초"뿐이라 진행바를 그대로 본다.
+ * (설계: docs/superpowers/specs/2026-07-22-preview-teaser-timing-and-scenespec-design.md §1)
+ * ⚠️ 이 턴(Q4에 답한 직후)은 `gameSlots.isSlotAllowedAt`가 게임 금지 구간으로 보호한다.
+ */
+export const PREVIEW_OFFER_AFTER_QUESTION = PREVIEW_AFTER_QUESTION + 1;
 
 /**
  * Model C: 무료로 일러스트를 노출하는 본문 페이지 수 (표지 = 1페이지 이미지 겸용).
