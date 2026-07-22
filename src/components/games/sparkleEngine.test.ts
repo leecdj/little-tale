@@ -209,3 +209,22 @@ test("먹구름은 처음부터 끝까지 3개 — 사용자 확정(2026-07-21, 
   assert.equal(difficultyAt(0).cloudCount, 3, "시작부터 3개여야 한다");
   assert.equal(difficultyAt(SPARKLE_TARGET).cloudCount, 3, "후반에도 3개 유지");
 });
+
+test("칸이 깎인 뒤에도 방울 재스폰이 정상 — remaining 재계산 회귀(R3 스테이크)", () => {
+  // 방울을 몇 개 터뜨려 popped를 쌓은 뒤 먹구름으로 1 깎고, 이후 tick에서
+  // 화면 방울 수가 회복되는지(스폰 루프가 음수·정지 없이 도는지) 본다.
+  let s = createSparkleState();
+  for (let i = 0; i < 3; i++) {
+    const sp = s.sparkles.find((x) => !x.popped)!;
+    s = popAt(s, sp.x, sp.y);
+    s = run(s, 100);
+  }
+  assert.equal(s.popped, 3);
+  const cloud = s.clouds[0];
+  s = popAt(s, cloud.x, cloud.y); // 칸 -1 → popped 2
+  assert.equal(s.popped, 2);
+  s = run(s, 1000);
+  const alive = s.sparkles.filter((x) => !x.popped).length;
+  assert.ok(alive >= 5, `칸 깎임 후 방울이 ${alive}개뿐 — 재스폰이 멈췄다`);
+  assert.ok(s.popped >= 0 && Number.isInteger(s.popped), "popped가 음수/비정수");
+});
