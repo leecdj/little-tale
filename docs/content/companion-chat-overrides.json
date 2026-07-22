@@ -817,11 +817,11 @@
   },
   {
     "key": "magic.cs10.crisisIntroChat",
-    "value": "쿵! 젤리곰이 배가 고파 심술이 났어! 문을 딱 막고 안 비켜!"
+    "value": "젤리곰이 배가 고파 심술이 나있어! 문을 딱 막고 안 비켜!"
   },
   {
     "key": "magic.cs11.crisisIntroChat",
-    "value": "사탕 벽이 미끌미끌해 오를 수가 없어! 별은 저 꼭대기인데!"
+    "value": "사탕 벽이 미끌미끌해 오를 수가 없어! 별은 저 꼭대기에 있는데!"
   },
   {
     "key": "magic.cs4.crisisIntroChat",
@@ -945,15 +945,19 @@
   },
   {
     "key": "magic.ep3.climaxChat[0]",
-    "value": "젤리곰이 맛있게 냠냠! 방긋 웃었어! 어? 성문이 활짝 열렸어!"
+    "value": "젤리곰이 냠냠 먹으며 길을 활짝 비켜 줬어! 드디어 문이 활짝 열렸어!"
   },
   {
     "key": "magic.ep3.echoChat[0]",
-    "value": "젤리곰이 목마를 태워 줬어! 신나는 웃음소리에 꺼졌던 아기 별도 반짝 빛났어!"
+    "value": "신나는 웃음소리에 꺼졌던 아기 별도 반짝 빛났어! 배부른 젤리곰이 목마도 태워 줬어!"
+  },
+  {
+    "key": "magic.ep3.echoChat[1]",
+    "value": "아기 별이 고마워서 손등에 별 도장을 콕 찍어 줬어! 그 순간 꽁꽁 잠겼던 성문도 스르르 열렸어!"
   },
   {
     "key": "magic.ep3.glimpseChat[0]",
-    "value": "달콤한 냄새가 아까보다 더 진해! 그런데 안에서 꼬르륵 소리가 들려!"
+    "value": "문앞에서 달콤한 냄새가 진하게 나! 그런데 안에서 꼬르륵 소리도 들려!"
   },
   {
     "key": "magic.ep3.glimpseChat[1]",
@@ -965,11 +969,11 @@
   },
   {
     "key": "magic.ep3.senseChat",
-    "value": "성문이 꽁꽁 닫혀 있어. 성 꼭대기에 별 장식도 꺼져 있네…"
+    "value": "어? 저기 사탕성 문이 꽁꽁 닫혀 있어. 성 꼭대기에는 아기 별이 꺼져 있네…"
   },
   {
     "key": "magic.ep3.situationChat",
-    "value": "\"빛이 꺼져서… 성문이 안 열려.\" 불 꺼진 아기 별이 훌쩍였어."
+    "value": "그때 \"빛이 꺼져서… 성문이 안 열려.\" 불 꺼진 아기 별이 훌쩍였어."
   },
   {
     "key": "magic.farewellSignalChat",
