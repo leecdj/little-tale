@@ -23,6 +23,7 @@ import {
   type RhythmState,
 } from "./rhythmEngine";
 import { ComboBadge } from "./ComboBadge";
+import { GameTapHint } from "./GameTapHint";
 import { idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type RhythmArt, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -286,21 +287,9 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
         )}
       </div>
 
-      {/* 첫 발판 손가락 — "이렇게 하는 거야" 시각적 가이드 (텍스트 없음) */}
-      {steps === 0 && (
-        <div
-          className="pointer-events-none absolute z-20 select-none text-5xl"
-          style={{
-            left: `${HERO_X + 5}%`,
-            bottom: `${FLOOR_H + 18}%`,
-            opacity: phase < 0.7 ? Math.min(1, phase / 0.7) : phase > 0.95 ? Math.max(0, (1 - phase) * 20) : 1,
-            transform: `translateX(-50%) scale(${phase > 0.95 ? 0.7 : 1}) rotate(${phase > 0.92 ? -15 : 0}deg)`,
-            transition: phase > 0.92 ? "none" : "opacity 80ms, transform 80ms",
-          }}
-        >
-          👇
-        </div>
-      )}
+      {/* 첫 발판 온보딩 — AI가 시연할 때 손이 다가오는 발판을 검지로 가리키다 톡(2번째부턴 X).
+          yPct는 발판 바로 위 = 캐릭터 얼굴 안 가리고 "이 버섯을 눌러"가 읽힌다 */}
+      {steps === 0 && <GameTapHint xPct={pads[0].x} yPct={FLOOR_H + 1} phase={phase} reduced={reduced} />}
 
       {/* 성공 음표 팡 */}
       {hopK > 0 && (
