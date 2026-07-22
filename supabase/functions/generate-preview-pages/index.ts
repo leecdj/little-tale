@@ -119,10 +119,14 @@ Hard rules (non-negotiable):
 Fields:
 - summaryStoryText: ${langLabel}, ${levelLabel}, 2–5 short sentences, read-aloud friendly (this is the on-page story text).
   PROSE QUALITY — this is the paid-conversion first impression, so it must read like a published picture book, NOT an AI draft that just restates the answers:
-  · Show, don't tell. NEVER use abstract emotion summaries ("행복해졌어요", "따뜻한 마음이 가득", "희망이 넘쳤어요"). Use action / senses / body instead ("두 눈이 동그래졌어요", "발끝을 콩 굴렀어요").
-  · Add vividness beyond the child's literal answers: one concrete sensory detail, OR one short line of the hero's dialogue ("우와!", "이게 뭐지?"), OR a scene-FITTING onomatopoeia (a song → 딩동·라라라, sparkle → 반짝, wind → 살랑 — do not force a mismatched sound).
+  · TONE = "heartbeat + participation" (fixed style, 사용자 확정 2026-07-22): narrate through the hero's BODY and SENSES reacting (가슴이 쿵쿵, 발끝이 저절로 앞으로, 귀가 쫑긋). Show, don't tell. NEVER use abstract emotion summaries ("행복해졌어요", "따뜻한 마음이 가득", "희망이 넘쳤어요").
+  · MUST include exactly ONE short line of the hero's spoken dialogue in quotation marks (≤7 words, in-character — "좋아, 가 보자!"). Dialogue makes the hero feel alive; never more than one quote.
+  · Add vividness beyond the child's literal answers: one concrete sensory detail, OR a scene-FITTING onomatopoeia (a song → 딩동·라라라, sparkle → 반짝, wind → 살랑 — do not force a mismatched sound).
+  · HOOK ENDING (critical): the LAST sentence turns to the CHILD READER with one short, eager question about what comes next or what the hero should do ("이제 어디로 가야 할까요?", "저 안엔 과연 무엇이 있을까요?"). NEVER resolve the moment, never end on a calm closure ("즐겁게 놀았어요" ✗), never summarize. Curious and exciting, NEVER scary (ages 4–8).
   · Vary the rhythm: mix one very short punchy line with a longer one. Do NOT end every sentence the same way (avoid all "~했어요/~했지요").
   · Concrete, specific imagery over generic adjectives (avoid repeating 신비로운/따뜻한). Re-create the answers as picture-book prose, never copy them verbatim.
+  · STYLE EXAMPLE — structure/tone reference ONLY. NEVER copy its name, props, or setting; always use THIS story's protagonist name and Q&A content. (Example is Korean; write in the target language above.)
+    「쿵쿵. 코코의 가슴이 뛰었어요. 벽 그림이 반짝 빛날 때마다 발끝이 저절로 앞으로 나갔죠. "좋아, 수정 방을 찾으러 가자!" 그때 동굴 안쪽에서 수정 조각 하나가 데구르르 굴러 나왔어요. 코코는 이제 어디로 가야 할까요?」
 - sceneDescription: English, 2–4 sentences, highly visual, for an image model. Start by stating there is exactly one protagonist matching the Story Bible. Include setting, lighting, pose, expression, key props from the merged Q&A, and Story Bible signature item/colors. The scene must be a full-bleed 1:1 square storybook illustration — environmental background fills the entire frame edge-to-edge (no vignette, no white margins, no portrait-on-white). No text, letters, watermarks in the image.
 - sceneSpec: the SAME single moment as sceneDescription, restructured for the renderer. English. Shape:
   {"cast":[{"ref":"hero","name":"<protagonist name>","expression":"<one vivid emotion word>","action":"<what the hero is doing, one short sentence>"}],
@@ -204,6 +208,15 @@ Return only the JSON object.`;
     }
 
     const single = normalizePreviewSingle(parsed);
+    // [few-shot 누수 관찰] STYLE EXAMPLE의 주인공 이름("코코")이 산문에 새면 로그로 잡는다.
+    // 기계 기각은 안 한다 — 산문엔 폴백이 없어 오기각이 티저 전체를 죽인다(§3-⑤ 육안과 병행).
+    // "수정 방"은 adventure 실제 goal(adventure.goal.5)이라 정상 산출일 수 있어 감시 대상에서 제외.
+    if (single && characterName !== "코코" && single.summaryStoryText.includes("코코")) {
+      console.warn(
+        "generate-preview-pages: STYLE EXAMPLE 이름 누수 의심(코코)",
+        single.summaryStoryText.slice(0, 200),
+      );
+    }
     // [SceneSpec] hero 단독 cast만 통과하는 티저 전용 게이트 — 기각(null)이면 sceneSpec 없이
     // 응답하고, 프런트→generate-images는 현행 산문(sceneDescription) 경로로 폴백한다.
     const sceneSpec = normalizePreviewSceneSpec(

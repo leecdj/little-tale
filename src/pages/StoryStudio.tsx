@@ -57,6 +57,7 @@ import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
 import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
 import type { SceneSpecLite } from "@/lib/previewAsync";
+import { buildPreviewOfferText } from "@/lib/previewOfferCopy";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
@@ -1294,7 +1295,7 @@ const StoryStudio = () => {
       ...prev,
       {
         id,
-        text: "지금까지 만든 이야기를 그림 한 장으로 미리 볼까?",
+        text: buildPreviewOfferText(answers[PREVIEW_AFTER_QUESTION - 1]?.answer),
         isAI: true,
         block: "preview-offer",
         previewPhase: "choice",
@@ -1372,7 +1373,8 @@ const StoryStudio = () => {
           if (previewOfferId) {
             nextMsgs.push({
               id: previewOfferId,
-              text: "지금까지 만든 이야기를 그림 한 장으로 미리 볼까?",
+              // [카피 개인화] Q4=조력자 답변 반영 — 이미지 입력은 Q1~Q3 그대로.
+              text: buildPreviewOfferText(previousAnswers[PREVIEW_AFTER_QUESTION - 1]?.answer),
               isAI: true,
               block: "preview-offer",
               previewPhase: "choice",
@@ -1830,11 +1832,13 @@ const StoryStudio = () => {
         // 프리페치 누락 방어(이어하기/새로고침 재진입 등) — 이미 착수됐으면 dedup으로 재사용.
         if (previewQa.length >= 3) void ensurePreviewSample(previewQa);
         const previewOfferId = `preview-offer-${Date.now()}`;
+        // [카피 개인화] Q4=조력자 답변(pendingAnswers 4번째)을 문구에만 반영 — 이미지 입력은 Q1~Q3 그대로.
+        const q4Answer = previousAnswers[PREVIEW_AFTER_QUESTION - 1]?.answer;
         setMessages((prev) => [
           ...prev,
           {
             id: previewOfferId,
-            text: "지금까지 만든 이야기를 그림 한 장으로 미리 볼까?",
+            text: buildPreviewOfferText(q4Answer),
             isAI: true,
             block: "preview-offer",
             previewPhase: "choice",
