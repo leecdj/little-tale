@@ -4233,15 +4233,16 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "네잎클로버를 손에 꼭 쥐니 행운이 반짝! 저기 나무 위 둥지에서도 아기 새가 빼꼼, 반갑게 인사했어!",
           "어미 새가 깃털 하나를 선물해 줬어! 풀숲을 보니 네잎클로버도 반짝 고개를 내밀었어!" ],
-        echoChat: ["네잎클로버를 꼭 쥐니 행운이 반짝! 둥지 속 아기 새도 빼꼼 인사했어!", "어미 새가 깃털 하나를 선물해 줬어!"],
+        // [엄격분리 2026-07-22] A(클로버): 아기 새(다른 목표)는 s0B 소유 — 클로버 중심 + 동료 작별.
+        echoChat: ["네잎클로버를 꼭 쥐니 행운이 반짝! 손안에서 초록빛이 반짝반짝 빛났어!", "어미 새가 깃털 하나를 선물해 줬어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
             { question: "꼭 쥔 네잎클로버, 어떻게 할까?", options: [
               { id: "nature.ep0.rest0.a", display: "🎒 주머니에 살짝 넣어 두자!", value: "네잎클로버 주머니에 넣기",
                 result: "주머니에 살짝! 행운을 데리고 가는 기분이야." },
-              { id: "nature.ep0.rest0.b", display: "🍀 아기 새한테 보여 주자!", value: "아기 새한테 네잎클로버 보여 주기",
-                result: "빼꼼! 아기 새가 잎을 콕콕 쪼아 봤어." } ] },
+              { id: "nature.ep0.rest0.b", display: "✨ 두 손으로 꼭 감싸 보자!", value: "네잎클로버 두 손에 감싸기",
+                result: "두 손 안에서 행운이 포근하게 반짝였어!" } ] },
             { question: "이 깃털로 무엇을 해 볼까?", options: [
               { id: "nature.ep0.rest1.a", display: "🪶 볼에 살살 대 보자!", value: "깃털을 볼에 대 보기",
                 result: "간질간질! 웃음이 절로 났어." },
@@ -4249,9 +4250,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "비추니 깃털에 무지개색이 어른거려!" } ] },
           ],
           farewell: [
-            { question: "아기 새한테 어떻게 인사할까?", options: [
-              { id: "nature.ep0.bye0.a", display: "🐦 손가락으로 살살 쓰다듬자!", value: "손가락으로 살살 쓰다듬기" },
-              { id: "nature.ep0.bye0.b", display: "👋 둥지 아래서 손 흔들자!", value: "둥지 아래서 손 흔들기" } ] },
+            { question: "함께 온 숲 친구랑 어떻게 인사할까?", options: [
+              { id: "nature.ep0.bye0.a", display: "🤝 다음에 또 만나자 약속하자!", value: "다음에 또 만나자 약속하기" },
+              { id: "nature.ep0.bye0.b", display: "👋 손 흔들며 잘 가 인사하자!", value: "손 흔들며 잘 가 인사하기" } ] },
             { question: "어미 새한테 어떻게 인사할까?", options: [
               { id: "nature.ep0.bye1.a", display: "🪶 깃털을 흔들며 인사하자!", value: "깃털 흔들며 인사하기" },
               { id: "nature.ep0.bye1.b", display: "👋 나뭇가지 아래서 손 흔들자!", value: "나뭇가지 아래서 손 흔들기" } ] },
@@ -4321,15 +4322,16 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "꽃이 첫 소원을 살며시 들어줬어! 달콤한 향기를 따라 반딧불이도 하나둘 모여들어 반짝였지.",
           "반딧불이 불빛이 손등에 살포시 내려앉았어! 저 멀리 소원 꽃도 향기를 풍기며 활짝 피어났지." ],
         // [연속성 2026-07-21] A: 소원 비는 장면 없이 "들어줬어" 선행 → 비는 비트를 보여준다. B: 꽃이 피어난 인과("그 반짝임에") 보강.
-        echoChat: ["활짝 핀 꽃한테 얼른 첫 소원을 빌었어! 향기를 따라 반딧불이도 반짝 모여들었지.", "반딧불이가 손등에 살짝 내려앉았어! 그 반짝임에 소원 꽃도 활짝 피어났지."],
+        // [엄격분리 2026-07-22] A(소원꽃): 반딧불이(다른 목표) 제거 / B(반딧불이): 소원꽃 언급 제거.
+        echoChat: ["활짝 핀 꽃한테 얼른 첫 소원을 빌었어! 꽃이 고맙다고 향긋한 향기를 폴폴 풍겼어!", "반딧불이가 손등에 살짝 내려앉았어! 작은 불빛이 손끝에서 깜빡깜빡 빛났어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
-            { question: "반딧불이를 어떻게 맞아 줄까?", options: [
-              { id: "nature.ep1.rest0.a", display: "👐 두 손을 살며시 펴 보자!", value: "두 손 살며시 펴 보기",
-                result: "반딧불이가 손 위에 앉아서 반짝였어." },
-              { id: "nature.ep1.rest0.b", display: "👀 가만히 앉아 구경하자!", value: "가만히 앉아 구경하기",
-                result: "반딧불이 덕분에 온 꽃밭이 반짝반짝해!" } ] },
+            { question: "활짝 핀 소원 꽃, 어떻게 해 볼까?", options: [
+              { id: "nature.ep1.rest0.a", display: "👃 향기를 킁킁 맡아 보자!", value: "소원 꽃 향기 맡기",
+                result: "킁킁~ 달콤한 꽃향기가 코끝에 가득해!" },
+              { id: "nature.ep1.rest0.b", display: "🌸 꽃잎을 살살 만져 보자!", value: "소원 꽃잎 만지기",
+                result: "보들보들! 꽃잎이 살랑살랑 흔들렸어." } ] },
             { question: "손등의 반딧불이, 어떻게 해 볼까?", options: [
               { id: "nature.ep1.rest1.a", display: "😶 숨을 죽이고 가만히 있자!", value: "숨 죽이고 가만히 있기",
                 result: "가만히 있으니 반딧불이가 더 오래 머물렀어." },
@@ -4408,15 +4410,16 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "왕관을 쓰니 진짜 숲의 주인공 같아! 나무 구멍 속 꼬물이도 빼꼼 쳐다봐.",
           "엄마 부엉이가 도토리 두 알을 선물했어! 옆엔 예쁜 단풍잎 왕관 재료도 수북했어." ],
-        echoChat: ["왕관을 쓰니 진짜 숲의 주인공 같아! 꼬물이도 빼꼼 쳐다봐.", "엄마 부엉이가 도토리 두 알을 선물했어!"],
+        // [엄격분리 2026-07-22] A(왕관): 꼬물이(다른 목표)는 s2B 소유 — 왕관 중심 + 동료 작별.
+        echoChat: ["왕관을 쓰니 진짜 숲의 주인공 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!", "엄마 부엉이가 도토리 두 알을 선물했어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
             { question: "단풍잎 왕관 쓰고 무엇을 해볼까?", options: [
               { id: "nature.ep2.rest0.a", display: "👑 한 바퀴 빙 돌아 보자!", value: "왕관 쓰고 한 바퀴 돌기",
                 result: "빙~ 단풍잎이 팔랑팔랑 흔들렸어." },
-              { id: "nature.ep2.rest0.b", display: "🐛 꼬물이한테도 씌워 주자!", value: "꼬물이한테 잎 씌워 주기",
-                result: "짠! 꼬물이도 숲의 주인공이 됐어!" } ] },
+              { id: "nature.ep2.rest0.b", display: "🍁 친구한테도 씌워 주자!", value: "친구한테 단풍잎 왕관 씌워 주기",
+                result: "짠! 함께 온 친구도 숲의 주인공이 됐어!" } ] },
             { question: "선물받은 도토리 두 알, 어떻게 할까?", options: [
               { id: "nature.ep2.rest1.a", display: "🎒 주머니에 하나씩 넣자!", value: "도토리 주머니에 하나씩 넣기",
                 result: "쏙쏙! 주머니에서 도토리가 달그락거려." },
@@ -4424,8 +4427,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "데굴데굴! 도토리가 손바닥을 간질였어." } ] },
           ],
           farewell: [
-            { question: "꼬물이한테 어떻게 인사할까?", options: [
-              { id: "nature.ep2.bye0.a", display: "🐛 손가락으로 살살 인사하자!", value: "손가락으로 살살 인사하기" },
+            { question: "함께 온 숲 친구랑 어떻게 인사할까?", options: [
+              { id: "nature.ep2.bye0.a", display: "🤝 다음에 또 만나자 약속하자!", value: "다음에 또 만나자 약속하기" },
               { id: "nature.ep2.bye0.b", display: "👋 나무 아래서 손 흔들자!", value: "나무 아래서 손 흔들기" } ] },
             { question: "부엉이 가족한테 어떻게 인사할까?", options: [
               { id: "nature.ep2.bye1.a", display: "🌰 도토리를 들어 보이며 인사하자!", value: "도토리 들어 보이며 인사하기" },
@@ -4493,7 +4496,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "고슴도치가 고맙다고 도토리 하나를 줬어! 저 멀리 황금빛 나무도 더 반짝여 보였어.",
           "황금빛 잎 하나가 손에 살짝 내려앉았어! 낙엽 더미에서도 작은 친구가 손을 흔들었어." ],
-        echoChat: ["고슴도치가 고맙다고 도토리를 줬어! 황금빛 나무도 더 반짝였어.", "황금빛 잎 하나가 손에 살짝 내려앉았어!"],
+        // [엄격분리 2026-07-22] A(낙엽): 황금빛 나무(다른 목표) 언급 제거.
+        echoChat: ["고슴도치가 고맙다고 도토리를 줬어! 뾰족뾰족 등을 활짝 펴며 방긋 웃었어!", "황금빛 잎 하나가 손에 살짝 내려앉았어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
