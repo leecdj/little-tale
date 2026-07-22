@@ -29,6 +29,7 @@ import {
   type LureState,
 } from "./lureEngine";
 import { idleBob } from "./juiceMath";
+import { GameTapHint } from "./GameTapHint";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type LureArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
@@ -39,6 +40,12 @@ type LureGameProps = {
   characterSrc?: string;
   lureArt?: LureArt;
 };
+
+/** 첫 도토리 AI 시연(§13.4) — 손이 이 자리를 가리키다 톡 → 도토리 놓임 → 다람쥐가 다가온다.
+ *  다람쥐 홈(y 62~84%)보다 아래라 다가오는 여정이 보인다. 이 뒤부터 아이가 직접 */
+const DEMO_MS = 1000;
+const DEMO_X = 45;
+const DEMO_Y = 38;
 
 /** 배경에서 조용히 떠다니는 반딧불/빛가루(살아있는 세상) */
 const MOTES = Array.from({ length: 10 }, (_, i) => ({
@@ -58,6 +65,7 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   const clearedRef = useRef(false);
   const gatheredRef = useRef(false); // 전원 모임 확인 후에만 종료(R3-1)
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const autoDemoedRef = useRef(false); // 첫 도토리 AI 시연 완료(영구) — 이후 아이 차례
 
   const [snapshot, setSnapshot] = useState<LureState>(stateRef.current);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number; combo: number }[]>([]);
@@ -77,6 +85,7 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   }, []);
 
   const handleTap = useCallback((e: React.PointerEvent) => {
+    if (!autoDemoedRef.current) return; // 첫 도토리는 AI 시연이 맡는다 — 그 전 아이 탭 무시(2번째부터 직접)
     const box = boxRef.current?.getBoundingClientRect();
     if (!box) return;
     const px = ((e.clientX - box.left) / box.width) * 100;
@@ -97,8 +106,17 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
 
       const prev = stateRef.current;
-      const next = tick(prev, dt);
+      let next = tick(prev, dt);
       stateRef.current = next;
+
+      // 첫 도토리 AI 자동 시연(§13.4) — DEMO_MS에 손이 톡 → 도토리 놓임 → 다람쥐가 다가온다.
+      // 아이가 "톡=먹이 놓기"를 배운다(2번째부터 직접). 놀이터라 위치 어디든 유효.
+      if (!autoDemoedRef.current && next.t >= DEMO_MS) {
+        next = dropAcorn(next, DEMO_X, DEMO_Y);
+        stateRef.current = next;
+        sfxStar(0.9);
+        autoDemoedRef.current = true;
+      }
 
       // 먹는 순간 하트 연출 + 부드러운 소리
       if (next.justFed.length > 0) {
@@ -132,6 +150,9 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   }, [onClear]);
 
   const { t, squirrels, acorns, befriended, combo } = snapshot;
+  // 온보딩 손(§13.4) — 시연 동안 도토리 놓을 자리를 검지로 가리키다 톡. 완료 후 사라진다.
+  const showTapHint = !autoDemoedRef.current;
+  const demoPhase = Math.min(1, t / DEMO_MS);
   const approaching = squirrels.filter((s) => s.phase === "approaching").length;
   const sqSize = 15; // 다람쥐 크기(화면 폭 %)
   // 세상 변화 — 친구가 될수록 바닥에 따뜻한 우정 빛이 하나씩 켜진다(결정적 위치)
@@ -364,6 +385,9 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
       >
         건너뛰기 ⏭
       </button>
+
+      {/* 온보딩 손(§13.4) — 첫 도토리 시연 동안 놓을 자리를 검지로 가리키다 톡(2번째부턴 X) */}
+      {showTapHint && <GameTapHint xPct={DEMO_X} yPct={DEMO_Y} phase={demoPhase} reduced={reduced} />}
     </div>
   );
 });
