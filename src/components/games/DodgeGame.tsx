@@ -38,6 +38,7 @@ import {
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
+import { GameTapHint } from "./GameTapHint";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams } from "./gameAssets";
@@ -84,6 +85,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const landedAtRef = useRef(-9999);
   const flashAtRef = useRef(-9999);
   const burstIdRef = useRef(0);
+  const autoDemoedRef = useRef(false); // 첫 장애물 AI 자동 시연(jumpOnly) — 1회만
 
   const [bursts, setBursts] = useState<Burst[]>([]);
 
@@ -132,6 +134,16 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
     stateRef.current = duck(s);
   }, []);
 
+  // jumpOnly 슬롯 — 화면 아무 데나 탭 = 폴짝(액션 버튼 없이 깔끔·탭 타깃 문제 원천 제거).
+  // ⚠️ 게이트는 **첫 시연 완료 여부(autoDemoedRef)**로 판단한다 — cleared===0으로 판단하면
+  //    아이가 한 번 맞아 cleared가 0으로 떨어졌을 때 게이트가 재잠겨 이후 탭이 전부 먹통이 되는
+  //    데드락이 난다(E2E 실측: hits 17·cleared 0). 시연 점프가 발동한 뒤부터는 항상 아이 차례.
+  const handleWorldTap = useCallback(() => {
+    if (clearedRef.current) return;
+    if (!autoDemoedRef.current) return; // 첫 장애물 시연이 발동하기 전만 무시
+    doJump();
+  }, [doJump]);
+
   useEffect(() => {
     const loop = (ts: number) => {
       const last = lastTsRef.current;
@@ -140,8 +152,19 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
 
       const prev = stateRef.current;
-      const next = tick(prev, dt);
+      let next = tick(prev, dt);
       stateRef.current = next;
+
+      // 첫 장애물 AI 자동 시연(jumpOnly) — 아이가 "탭=폴짝"을 몸으로 배운다(2번째부터 직접).
+      // 트리거: 첫 미해결 장애물이 x<=48(점프 리드 충분)·지면일 때 1회. 관대한 판정이라 확실히 통과.
+      if (jumpOnly && !clearedRef.current && next.cleared === 0 && !autoDemoedRef.current) {
+        const first = next.obstacles.find((o) => !o.resolved);
+        if (first && first.x <= 48 && next.y <= 0.01) {
+          next = jump(next);
+          stateRef.current = next;
+          autoDemoedRef.current = true;
+        }
+      }
 
       // 이륙 — 직접 점프든 버퍼 발동이든 지면→공중 전환에서 소리를 낸다
       if (!wasAirborneRef.current && isAirborne(next)) {
@@ -195,6 +218,14 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
 
   const { t, y, cleared, obstacles, scroll } = snapshot;
   const ducking = isDucking(snapshot);
+
+  // 온보딩 손(jumpOnly만) — 첫 장애물이 다가오는 동안만 "탭=폴짝"을 손으로 시연. 트리거(x=48)에서
+  // press가 완성되며 AI 자동 점프와 동기. ⚠️ **시연 완료(autoDemoedRef) 후엔 안 뜬다** —
+  // cleared===0으로만 판단하면 나중에 맞아 cleared가 0이 됐을 때 손이 다시 뜬다. rAF가 매 프레임
+  // setSnapshot하므로 ref 값 변화가 다음 렌더에 반영된다.
+  const firstUnresolved = obstacles.find((o) => !o.resolved);
+  const hintPhase = firstUnresolved ? Math.max(0, Math.min(1, (105 - firstUnresolved.x) / (105 - 48))) : 0;
+  const showTapHint = jumpOnly && !autoDemoedRef.current && !!firstUnresolved;
 
   // 피격 흔들림 — 공용 trauma 모델(juiceMath). 제곱 감쇠는 함수 안에서 처리된다.
   const sinceHit = t - hitAtRef.current;
@@ -257,7 +288,14 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
           ⚠️ 조작 버튼과 **겹치지 않는다.** 초안은 버튼을 월드 위에 absolute로 올렸는데
              버튼이 바닥 밴드와 낮은 장애물(바위)을 통째로 가려 아이가 뭘 피하는지 못 봤다
              (브라우저 검증 2026-07-19). 월드와 조작은 형제 레이어여야 한다. */}
-      <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-[hsl(var(--sky))] via-[hsl(var(--accent)/0.5)] to-[hsl(var(--peach)/0.4)]">
+      <div
+        className="relative flex-1 overflow-hidden bg-gradient-to-b from-[hsl(var(--sky))] via-[hsl(var(--accent)/0.5)] to-[hsl(var(--peach)/0.4)]"
+        onPointerDown={jumpOnly ? handleWorldTap : undefined}
+        role={jumpOnly ? "button" : undefined}
+        tabIndex={jumpOnly ? 0 : undefined}
+        aria-label={jumpOnly ? "화면을 톡 눌러 폴짝 뛰어넘기" : undefined}
+        style={jumpOnly ? { touchAction: "manipulation" } : undefined}
+      >
       {/* ── 계측 프로브 ──
           화면에 아무것도 그리지 않는다. `scripts/game_feel_capture.mjs`가
           "성공한 순간"·"부딪힌 순간"을 알아내는 유일한 통로다.
@@ -269,6 +307,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         data-cleared={cleared}
         data-hits={snapshot.hits}
         data-t={Math.round(t)}
+        data-firstx={firstUnresolved ? Math.round(firstUnresolved.x) : ""}
         className="hidden"
         aria-hidden
       />
@@ -513,22 +552,31 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       {/* 연속 성공 배지(R3) — 피격이 콤보를 끊으니 "이어가고 싶은" 동기가 보인다 */}
       <ComboBadge combo={snapshot.combo} />
 
-      {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측 */}
+      {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측.
+          ⚠️ stopPropagation: jumpOnly 월드가 탭-애니웨어라 skip 탭이 점프로 새지 않게 */}
       <button
         type="button"
-        onPointerDown={onSkip}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onSkip();
+        }}
         className="absolute right-3 top-10 z-30 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
       >
         건너뛰기 ⏭
       </button>
+
+      {/* 온보딩 손(jumpOnly) — 첫 장애물 시연 동안 "톡=폴짝"을 검지로 보여준다(2번째부턴 X) */}
+      {showTapHint && <GameTapHint xPct={HERO_X} yPct={FLOOR_H + HERO_H_PCT + 3} phase={hintPhase} reduced={reduced} />}
       </div>
 
-      {/* ── 조작: 원형 썸 버튼(R3 리디자인) ──
-          벤치마킹: 아동 게임 관행은 화면폭 바(길쭉한 직사각형)가 아니라 **아이콘-우선 원형 썸 버튼**
-          (Pok Pok·Toca류 — 장난감처럼 "누르고 싶게"). 96px 원 = 물리 ≥2cm(NN/g 아동 타깃, 스킬 v2 수치)
-          충족 + 길쭉한 바보다 "여길 누른다"가 명확하다. jumpOnly(시소)면 점프 하나만 가운데(§10.1). */}
-      <div className="z-30 flex shrink-0 items-center justify-center gap-8 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
-        {!obstacleArt?.jumpOnly && (
+      {/* ── 조작 ──
+          jumpOnly(단일 동작)면 **버튼 없이 화면 아무 데나 탭 = 폴짝** + 첫 장애물 AI 시연(손 힌트) —
+          rhythm과 통일된 온보딩, 화면이 깔끔하다(사용자 확정 2026-07-22, ST-O §13.4).
+          dual(점프+숙이기, 현 growth.0 1슬롯)만 큰 버튼 2개 유지 — 조작이 둘이라 탭-애니웨어로는
+          못 가린다(4~6세는 상하 탭 영역 경계를 못 읽는다, NN/g 아동 UX §13.4·상단 주석).
+          버튼: 아이콘-우선 원형 썸(Pok Pok·Toca류), 96px = 물리 ≥2cm(NN/g 타깃). */}
+      {!jumpOnly && (
+        <div className="z-30 flex shrink-0 items-center justify-center gap-8 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
           <button
             type="button"
             onPointerDown={doDuck}
@@ -538,17 +586,17 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
             <span className="text-3xl leading-none">🙇</span>
             <span className="mt-1 text-sm font-extrabold">숙이기</span>
           </button>
-        )}
-        <button
-          type="button"
-          onPointerDown={doJump}
-          aria-label="점프"
-          className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
-        >
-          <span className="text-3xl leading-none">🦘</span>
-          <span className="mt-1 text-sm font-extrabold">점프</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onPointerDown={doJump}
+            aria-label="점프"
+            className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
+          >
+            <span className="text-3xl leading-none">🦘</span>
+            <span className="mt-1 text-sm font-extrabold">점프</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 });
