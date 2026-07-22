@@ -419,6 +419,45 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
         </div>
       )}
 
+      {/* ── 별빛 피날레(starglow, A.5 #12) — 밤 침실: 금빛 별무리 아치가 떠오르고 작은 별이 솟는다 ── */}
+      {cleared && finale === "starglow" && (
+        <div data-fx="starglow-finale" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+          <div
+            className="absolute left-1/2 bottom-[4%]"
+            style={{
+              width: "180%",
+              aspectRatio: "2 / 1",
+              transform: "translateX(-50%)",
+              background:
+                "radial-gradient(circle at 50% 100%, transparent 0 34%, hsl(48 100% 88% / 0.95) 34% 40%, hsl(42 100% 70% / 0.9) 40% 46%, hsl(268 80% 78% / 0.8) 46% 52%, hsl(48 95% 90% / 0.6) 52% 58%, transparent 58%)",
+              filter: "drop-shadow(0 0 34px hsl(46 100% 80% / 0.9))",
+              animation: reduced ? undefined : "splashArch 1.4s ease-out forwards",
+            }}
+          />
+          {!reduced &&
+            Array.from({ length: 10 }, (_, i) => (
+              <span
+                key={`st-${i}`}
+                className="absolute"
+                style={{
+                  left: `${10 + (i * 80) / 9}%`,
+                  bottom: "3%",
+                  width: `${10 + (i % 3) * 4}px`,
+                  height: `${10 + (i % 3) * 4}px`,
+                  background: "hsl(48 100% 82%)",
+                  clipPath: "polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)",
+                  filter: "drop-shadow(0 0 6px hsl(48 100% 75% / 0.9))",
+                  animation: `splashRise ${1.2 + (i % 4) * 0.22}s ease-out ${(i % 5) * 0.12}s forwards`,
+                }}
+              />
+            ))}
+          <style>{`
+            @keyframes splashArch { 0% { opacity: 0; transform: translateX(-50%) translateY(28%) scale(0.82); } 100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+            @keyframes splashRise { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 18% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46vh) scale(1.15); } }
+          `}</style>
+        </div>
+      )}
+
       {/* ── 무지개 피날레(기본) — 진짜 무지개 아치가 떠오른다(세상 변화) ── */}
       {cleared && finale === "rainbow" && (
         <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">

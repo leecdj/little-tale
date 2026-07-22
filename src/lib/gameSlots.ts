@@ -180,6 +180,109 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   },
 
   /**
+   * 마법사 탑 — 계단이 미끄럼틀로 변신(ST-B 배치2 #6, A.5). dodge jumpOnly + 마법 책더미 스킨.
+   * 두 카드 모두 "미끄러져 내려가기" — slide 이동 연출(기울기+모션라인, 조작 불변). ⚠️아트 리스크
+   * 프로토(배정표 #6) — B는 반짝 궤적으로 차별("손 번쩍 슝"의 속도감. 정지 이미지라 포즈 변경 불가).
+   */
+  "magic.1": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "우와, 계단이 씽— 미끄럼틀로 변신했어! 미끄러져 내려가면서 둥둥 뜬 마법 책을 폴짝 넘어 보자!",
+    outro: "씽—! 마법 책을 하나도 안 부딪히고 다 뛰어넘었어!",
+    playLabel: "씽~ 미끄러지자!",
+    obstacleArt: { low: "spellbookPile", jumpOnly: true },
+    variants: [
+      { params: { dodgeLocomotion: "slide" } },
+      {
+        intro: "우와, 계단이 씽— 미끄럼틀로 변신했어! 손을 번쩍 들고 슝— 내려가면서 마법 책을 폴짝 넘어 보자!",
+        outro: "슝—! 손 번쩍 들고도 마법 책을 다 뛰어넘었어! 정말 용감했어!",
+        playLabel: "손 번쩍, 슝!",
+        params: { dodgeLocomotion: "slide", dodgeTrail: "spark" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · magic.ep1.obstacle 대사 "계단→미끄럼틀" + 카드 A"씽~ 미끄러져 내려가자"/' +
+      'B"손 번쩍 들고 슝 내려가자"(배정표 #6). 둘 다 미끄럼 — slide 연출 공통, B는 반짝 궤적.',
+  },
+
+  /**
+   * 하늘 사탕성 — 젤리 길이 통통(ST-B 배치2 #8, A.5). dodge jumpOnly + 젤리 언덕 스킨.
+   * B "데굴데굴 굴러가자" = roll 이동 연출 재사용(#1과 동일 변형 층).
+   */
+  "magic.3": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "우와, 젤리 길이 통통 출렁거려! 푹신 점프로 젤리 언덕을 폴짝폴짝 건너가 보자!",
+    outro: "통통! 젤리 언덕을 다 뛰어넘었어! 엉덩이가 푹신푹신했지?",
+    playLabel: "푹신 점프!",
+    obstacleArt: { low: "jellyMound", jumpOnly: true },
+    variants: [
+      {},
+      {
+        intro: "우와, 젤리 길이 통통 출렁거려! 데굴데굴 구르면서 젤리 언덕 사이를 지나가 보자!",
+        outro: "데굴데굴! 젤리 언덕을 요리조리 다 지나쳤어! 통통 튕겼지?",
+        playLabel: "데굴데굴 굴러가자!",
+        params: { dodgeLocomotion: "roll" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · magic.ep3.obstacle 대사 "젤리 길" + 카드 A"푹신 점프로 건너자"/' +
+      'B"데굴데굴 굴러가자"(배정표 #8). 시소 선례 jumpOnly + roll 연출 재사용(A.0-5).',
+  },
+
+  /**
+   * 마당 그네 — 스프링클러 물줄기(ST-B 배치2 #11, A.5). dodge jumpOnly + 물줄기 아치 스킨.
+   * B "무지개 사이로 빠져나가자" = 무지개 궤적 연출(카드의 판타지를 주인공 궤적으로).
+   */
+  "family.2": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "치익— 스프링클러 물줄기가 마당을 가로막았어! 물방울 사이로 폴짝폴짝 뛰어가 보자!",
+    outro: "촥촥! 물줄기를 다 뛰어넘었어! 물방울이 시원했지?",
+    playLabel: "폴짝 뛰어가자!",
+    obstacleArt: { low: "waterJet", jumpOnly: true },
+    variants: [
+      {},
+      {
+        intro: "치익— 스프링클러 물줄기가 마당을 가로막았어! 반짝 무지개 사이로 쏙쏙 빠져나가 보자!",
+        outro: "쏙쏙! 무지개 사이로 다 빠져나갔어! 반짝반짝했지?",
+        playLabel: "무지개 사이로 쏙!",
+        params: { dodgeTrail: "rainbow" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · family.ep2.obstacle 대사 "물줄기 가로막음" + 카드 A"물방울 맞으며 뛰어가자"/' +
+      'B"무지개 사이로 빠져나가자"(배정표 #11). 물줄기 아치=점프 전용, B는 무지개 궤적 연출.',
+  },
+
+  /**
+   * 포근한 침대방 — 베개 깃털 눈보라(ST-B 배치2 #12, A.5). sparkle fluff 룩 + 밤 침실 배경 +
+   * 위험물=알람시계(밤에 울리면 안 돼) + 피날레=별빛 아치(밤 침실에 무지개 부정합 — R6c 교훈 선적용).
+   * 카드 B는 재저작("이불 돌돌"→"살살 쓸어내기" — 배정표 A.2).
+   */
+  "family.3": {
+    afterQuestion: 5,
+    game: "sparkle",
+    intro: "퍽! 베개가 터져서 깃털 눈보라가 몰아쳐! 깃털을 후~ 불어 날리면서 지나가 보자!",
+    outro: "후우~! 깃털을 몽땅 날려 보냈어! 방이 다시 포근포근해졌네?",
+    playLabel: "후~ 불어 날리자!",
+    sparkleArt: { look: "fluff", bg: "bedroomNight", hazard: "alarmClock", finale: "starglow" },
+    variants: [
+      { params: { sparkleStyle: "blow" } },
+      {
+        intro: "퍽! 베개가 터져서 깃털 눈보라가 몰아쳐! 깃털을 살살 쓸어내면서 지나가 보자!",
+        outro: "샤르르~ 깃털이 사르르 내려앉았어! 포근포근!",
+        playLabel: "살살 쓸어내자!",
+        params: { sparkleStyle: "waft" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · family.ep3.obstacle 대사 "깃털 눈보라" + 카드 A"깃털을 후 불며 가자"(blow)/' +
+      'B"깃털 살살 쓸어내며 가자"(재저작, 배정표 A.2 — 옛 "이불 돌돌"은 이동이라 모순). ' +
+      "위험물=알람시계·피날레=별빛(A.5 스킨 4요소 정합).",
+  },
+
+  /**
    * 시냇가 — 물고기 물보라가 앞을 가린다(ST-B 배정표 #2). sparkle 물방울 스킨 + 시냇가 낮 배경.
    * 카드 B는 재저작("메롱 빠져나가기"→"물방울 팡팡" — §11.2 재저작 예외, 배정표 A.2).
    */

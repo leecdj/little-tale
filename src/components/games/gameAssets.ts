@@ -32,9 +32,14 @@ export const GAME_ASSET_SRC = {
   seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소
   // adventure.0 낙엽 더미 스킨(ST-B 배정표 #1) — 점프 전용
   leafPile: "/assets/game/leaf-pile.webp",
+  // ST-B 배치2 dodge 장애물 스킨(A.5)
+  jellyMound: "/assets/game/jelly-mound.webp", // magic.3 사탕성 — 젤리 언덕
+  waterJet: "/assets/game/water-jet.webp", // family.2 마당 — 스프링클러 물줄기 아치
+  spellbookPile: "/assets/game/spellbook-pile.webp", // magic.1 탑 — 떠다니는 마법 책더미
   // sparkle 위험물 스킨(R6) — 테마별 "만지면 안 되는 것"(기본 bomb=먹구름은 밤하늘 전용)
   pufferfish: "/assets/game/pufferfish.webp", // 물보라(adventure.1) — 가시 복어
   bee: "/assets/game/bee.webp", // 홀씨밭(adventure.2) — 뿡뿡 벌
+  alarmClock: "/assets/game/alarm-clock.webp", // 침대방(family.3) — 밤에 울리면 안 되는 알람시계
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -62,6 +67,7 @@ export const GAME_FULLBG_SRC = {
   forest: "/assets/game/forest-clearing.webp", // 유인(lure) 따뜻한 숲 빈터
   streamDay: "/assets/game/stream-day.webp", // sparkle adventure.1 물보라(ST-B)
   meadowDay: "/assets/game/meadow-day.webp", // sparkle adventure.2 홀씨(ST-B)
+  bedroomNight: "/assets/game/bedroom-night.webp", // sparkle family.3 침대방 깃털(ST-B 배치2)
 } as const;
 
 export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
@@ -79,7 +85,7 @@ export type SparkleArt = {
   look?: "spray" | "fluff";
   bg?: GameFullBgKey;
   hazard?: GameSpriteKey;
-  finale?: "rainbow" | "splash";
+  finale?: "rainbow" | "splash" | "starglow";
 };
 
 export type GameBgKey = keyof typeof GAME_BG_SRC;
@@ -112,7 +118,10 @@ export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
  */
 export type GameVariantParams = {
   sparkleStyle?: "burst" | "blow" | "waft";
-  dodgeLocomotion?: "roll";
+  /** dodge 이동 연출 — roll(데굴 구르기)·slide(미끄럼 자세: 기울기+모션라인). 조작 불변 */
+  dodgeLocomotion?: "roll" | "slide";
+  /** dodge 주인공 궤적 연출 — rainbow(무지개 사이로)·spark(반짝 슝). 렌더만 */
+  dodgeTrail?: "rainbow" | "spark";
 };
 
 /**

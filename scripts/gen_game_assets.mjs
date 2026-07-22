@@ -123,6 +123,20 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
 ${CRAYON}
 Rich saturated fresh-green rolling meadow covering the lower two thirds, densely dotted with many white fluffy dandelion puffs on slender stems and a few bright yellow dandelions, loose white seeds drifting up into a deep clear blue sky with warm golden sunlight. Strong cheerful color contrast — deep greens and vivid blue sky against bright white puffs — airy and breezy, never dull or pale. Keep the upper middle area open so white fluffy seeds placed on top stand out.
 No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the meadow scene only.`,
+  // ── ST-B 배치2 (A.5 스킨 4요소 표) ──
+  // magic.3 사탕성 — 젤리 언덕(점프 전용 low 장애물, 통통 출렁)
+  "jelly-mound": sprite("a plump wobbly translucent jelly mound like a giant gumdrop, glossy candy pink and soft lilac with a bright jiggly highlight, low and rounded so a child could hop over it, a few tiny candy sprinkles on top, dark enough in value to read as one solid low obstacle silhouette"),
+  // family.2 마당 — 스프링클러 물줄기 아치(점프 전용 low 장애물)
+  "water-jet": sprite("a low arching jet of water from a garden sprinkler, a smooth curved fountain arc of bright sky-blue water with white foam crest and round droplets flying off, low and compact so a child could hop over it, clearly one solid low obstacle silhouette"),
+  // magic.1 마법사 탑 — 떠다니는 마법 책더미(점프 전용 low 장애물)
+  "spellbook-pile": sprite("a short stack of three thick magical spellbooks in coral, lilac and sky-blue covers with tiny star decorations, slightly tilted and floating with small sparkles around it, low and compact so a child could hop over it, dark enough in value to read as one solid low obstacle silhouette"),
+  // family.3 침대방 위험물 — 알람시계(밤에 울리면 안 돼 — 테마 금기. 경고 요소=빨간 벨)
+  "alarm-clock": sprite("a round grumpy old-fashioned alarm clock with two coral-red bells on top, a small frowning face on its dial with no numbers, tiny zigzag ring lines around the bells, in coral red and warm grey tones. The image contains the clock only — it is a wordless picture with no letters, no numbers, no writing, and no caption anywhere in the frame"),
+  // family.3 침대방 배경 — 포근한 밤 침실(vivid — 옅으면 반려, R6 교훈)
+  "bedroom-night": `Create a vivid children's book illustration of a cozy bedroom at night, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich deep indigo-blue night wall filling most of the frame with a large warm glowing window showing a starry sky and crescent moon on the upper side, soft golden lamplight glow from a corner, the top edge of a cozy bed with a puffy warm-peach blanket across the very bottom, a few floating white feathers catching the light. Strong cozy contrast — deep blues against warm golden light — snug and dreamy, never scary. Keep the middle area soft and open so white fluffy feathers placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the bedroom scene only.`,
   // ── 반짝이 팡 위험물 스킨(R6, 사용자 판정 2026-07-22 "천둥은 물·언덕과 안 맞아") ──
   // 물보라의 "만지면 안 되는 것" — 가시 복어(뾰족=경고 셰이프, 무섭지 않게)
   pufferfish: sprite("a round plump puffed-up pufferfish with short soft triangular spikes all over, a grumpy pouty little face with puffed cheeks, in teal and dusty blue tones that stand apart from the warm palette. The image contains the pufferfish only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),

@@ -205,3 +205,26 @@ test("adventure.1 피날레 = 물보라 아치(무지개는 물속 부정합 —
   assert.equal(GAME_SLOTS["magic.2"].sparkleArt?.finale, undefined);
   assert.equal(GAME_SLOTS["adventure.2"].sparkleArt?.finale, undefined);
 });
+
+test("ST-B 배치2 스킨 4요소·변형 resolve (A.5)", () => {
+  // magic.1 — slide 공통, B는 spark 궤적
+  const m1a = resolveGameSlot(GAME_SLOTS["magic.1"], 0);
+  const m1b = resolveGameSlot(GAME_SLOTS["magic.1"], 1);
+  assert.equal(m1a.variantParams?.dodgeLocomotion, "slide");
+  assert.equal(m1b.variantParams?.dodgeLocomotion, "slide");
+  assert.equal(m1b.variantParams?.dodgeTrail, "spark");
+  assert.equal(m1a.obstacleArt?.low, "spellbookPile");
+  // magic.3 — B는 roll 재사용
+  assert.equal(resolveGameSlot(GAME_SLOTS["magic.3"], 1).variantParams?.dodgeLocomotion, "roll");
+  assert.equal(GAME_SLOTS["magic.3"].obstacleArt?.low, "jellyMound");
+  // family.2 — B는 rainbow 궤적(카드 "무지개 사이로")
+  assert.equal(resolveGameSlot(GAME_SLOTS["family.2"], 1).variantParams?.dodgeTrail, "rainbow");
+  assert.equal(GAME_SLOTS["family.2"].obstacleArt?.low, "waterJet");
+  // family.3 — 4요소 정합: 알람시계 위험물·별빛 피날레·밤 침실(무지개 부정합 선차단 — R6c 교훈)
+  const f3 = GAME_SLOTS["family.3"];
+  assert.equal(f3.sparkleArt?.hazard, "alarmClock");
+  assert.equal(f3.sparkleArt?.finale, "starglow");
+  assert.equal(f3.sparkleArt?.bg, "bedroomNight");
+  assert.equal(resolveGameSlot(f3, 0).variantParams?.sparkleStyle, "blow");
+  assert.equal(resolveGameSlot(f3, 1).variantParams?.sparkleStyle, "waft");
+});
