@@ -189,7 +189,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물장구 팡팡, 물방울을 맞받아치며 가자!",
     outro: "첨벙첨벙! 물방울을 몽땅 터뜨렸어! 물고기들도 신났네?",
     playLabel: "물장구 팡팡!",
-    sparkleArt: { look: "spray", bg: "streamDay", hazard: "pufferfish", finale: "fish" },
+    sparkleArt: { look: "spray", bg: "streamDay", hazard: "pufferfish", finale: "splash" },
     variants: [
       {},
       {

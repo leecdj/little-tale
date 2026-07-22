@@ -84,16 +84,11 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
   const zapAtRef = useRef(-9999); // 먹구름 눌린 시각 — 흔들림·플래시 연출
 
   const hazardKey = sparkleArt?.hazard ?? "bomb";
-  // 피날레 스킨(R6b) — 물살은 무지개 대신 물고기 폴짝(물속에 무지개 부정합, 사용자 판정)
+  // 피날레 스킨(R6c) — 물살은 무지개 대신 물보라 아치+물방울 축포(순수 CSS — 스프라이트 불필요)
   const finale = sparkleArt?.finale ?? "rainbow";
-  // F2: 쓸 키만 컷아웃 — fish는 피날레가 fish일 때만 로드
-  const spriteKeys = useMemo<GameSpriteKey[]>(
-    () => (finale === "fish" ? [hazardKey, "fish"] : [hazardKey]),
-    [hazardKey, finale],
-  );
-  const art = useGameSprites(spriteKeys);
+  const hazardKeys = useMemo<GameSpriteKey[]>(() => [hazardKey], [hazardKey]);
+  const art = useGameSprites(hazardKeys);
   const cloudSprite = art[hazardKey];
-  const fishSprite = art.fish;
 
   const [snapshot, setSnapshot] = useState<SparkleState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -383,39 +378,44 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
         }`}</style>
       )}
 
-      {/* ── 물고기 피날레(R6b) — 물살 클리어: 물고기들이 신나서 폴짝폴짝(스토리 원인과 정합) ── */}
-      {cleared && finale === "fish" && (
-        <div data-fx="fish-finale" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={`fish-${i}`}
-              className="absolute"
-              style={{
-                left: `${20 + i * 26}%`,
-                bottom: "-14%",
-                width: "17%",
-                aspectRatio: "1",
-                animation: reduced ? undefined : `fishLeap 1.25s ease-in-out ${i * 0.22}s infinite`,
-              }}
-            >
-              {fishSprite && (
-                <img
-                  src={fishSprite.src}
-                  alt=""
-                  draggable={false}
-                  className="h-full w-full object-contain"
-                  style={{ transform: i === 1 ? "scaleX(-1)" : undefined, filter: "drop-shadow(0 3px 8px hsl(200 60% 25% / 0.4))" }}
-                />
-              )}
-            </span>
-          ))}
-          <style>{`@keyframes fishLeap {
-            0%   { transform: translateY(0) rotate(-16deg); opacity: 0; }
-            12%  { opacity: 1; }
-            50%  { transform: translateY(-54vh) rotate(6deg); opacity: 1; }
-            88%  { opacity: 1; }
-            100% { transform: translateY(0) rotate(22deg); opacity: 0; }
-          }`}</style>
+      {/* ── 물보라 피날레(R6c) — 무지개와 같은 "배경 세상 변화" 문법의 물 버전(사용자 판정):
+             반짝이는 물보라 아치가 떠오르고 물방울 축포가 솟는다. 스프라이트 없음 — 순수 CSS 배경 연출 ── */}
+      {cleared && finale === "splash" && (
+        <div data-fx="splash-finale" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+          {/* 물보라 아치 — rainbow 아치와 같은 위치·스케일 문법 */}
+          <div
+            className="absolute left-1/2 bottom-[4%]"
+            style={{
+              width: "180%",
+              aspectRatio: "2 / 1",
+              transform: "translateX(-50%)",
+              background:
+                "radial-gradient(circle at 50% 100%, transparent 0 34%, hsl(0 0% 100% / 0.98) 34% 40%, hsl(196 95% 82% / 0.95) 40% 46%, hsl(205 100% 62% / 0.9) 46% 52%, hsl(0 0% 100% / 0.85) 52% 57%, hsl(200 90% 88% / 0.5) 57% 62%, transparent 62%)",
+              filter: "drop-shadow(0 0 34px hsl(200 100% 85% / 0.9))",
+              animation: reduced ? undefined : "splashArch 1.4s ease-out forwards",
+            }}
+          />
+          {/* 물방울 축포 — 결정적 위치·타이밍으로 솟아오른다 */}
+          {!reduced &&
+            Array.from({ length: 14 }, (_, i) => (
+              <span
+                key={`sp-${i}`}
+                className="absolute"
+                style={{
+                  left: `${8 + (i * 84) / 13}%`,
+                  bottom: "2%",
+                  width: `${6 + (i % 3) * 3}px`,
+                  height: `${9 + (i % 3) * 4}px`,
+                  background: "linear-gradient(180deg, hsl(0 0% 100% / 0.95), hsl(200 88% 70% / 0.85))",
+                  borderRadius: "50% 50% 62% 62%",
+                  animation: `splashRise ${1.1 + (i % 4) * 0.2}s ease-out ${(i % 5) * 0.1}s forwards`,
+                }}
+              />
+            ))}
+          <style>{`
+            @keyframes splashArch { 0% { opacity: 0; transform: translateX(-50%) translateY(28%) scale(0.82); } 100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+            @keyframes splashRise { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 18% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46vh) scale(1.15); } }
+          `}</style>
         </div>
       )}
 
