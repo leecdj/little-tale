@@ -1807,7 +1807,7 @@ const PreviewStory = () => {
             {/* 읽기 몰입(크게 보기) — 하단 바를 숨기는 대신, 책 위에 떠 있는 반투명 미니 컨트롤을 남긴다.
                 이전/다음(넘김) + 작게보기(복귀). 작은 크기라 책을 거의 안 가린다. 모바일·가로(short) 공통. */}
             {storyPages.length > 0 && controlsHidden && (
-              <div className="hidden max-md:flex short:flex fixed bottom-3 left-1/2 -translate-x-1/2 z-30 items-center gap-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/50 shadow-lg px-2 py-1.5">
+              <div className="flex md:hidden short:flex fixed bottom-3 left-1/2 -translate-x-1/2 z-30 items-center gap-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/50 shadow-lg px-2 py-1.5">
                 <button
                   type="button"
                   onClick={goToPrev}
