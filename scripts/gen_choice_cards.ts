@@ -47,6 +47,14 @@ const TARGETS: Record<string, string> = {
     "the same red-haired child in a yellow hooded top kneeling and gently examining a small orange tiger plush doll, gently turning it to check that it is not hurt; caring, attentive expression",
   "adventure.cs6.s2":
     "the same red-haired child in a yellow raincoat and red rubber boots gliding and flying joyfully through the air together with a small blue bird, above mossy stepping stones beside a waterfall",
+  // nature 엄격분리 재저작 (2026-07-22)
+  "nature.ep0.rest0.b": "the same child cupping a shiny green four-leaf clover gently in both hands, looking down at it with a warm happy smile, in a bright stream/forest setting",
+  "nature.ep0.bye0.a": "the same child cheerfully making a pinky-promise gesture with one hand raised, smiling, in a bright stream/forest setting",
+  "nature.ep0.bye0.b": "the same child cheerfully waving goodbye with one hand raised high, in a bright stream/forest setting",
+  "nature.ep1.rest0.a": "the same child happily sniffing a big glowing wish-flower in a colorful flower field; eyes closed, delighted",
+  "nature.ep1.rest0.b": "the same child gently touching the soft petals of a big glowing wish-flower with a fingertip, in a colorful flower field",
+  "nature.ep2.rest0.b": "the same child cheerfully placing a little maple-leaf crown onto a small cute squirrel friend, in a cozy autumn forest with fallen leaves",
+  "nature.ep2.bye0.a": "the same child cheerfully making a pinky-promise gesture with one hand raised, smiling, in a cozy autumn forest with fallen leaves",
 };
 
 async function gen(id: string, subject: string): Promise<string> {
