@@ -15,7 +15,7 @@
  */
 import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, GameVariantParams } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -23,10 +23,12 @@ import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, GameVariantParams } f
  * - `dodge`   피하기   — 점프/숙이기(Q5)
  * - `lure`    유인      — 도토리를 놓아 수줍은 다람쥐를 친구로(friendship.1 Q5). 첫 비-액션 게임(로스터 §9)
  * - `rhythm`  리듬/스텝 — 발판이 박자에 맞춰 도착한 순간 톡, 폴짝+음계 상승(ST-C·G6). 첫 청각 주인공 게임
+ * - `echo`    메아리 길찾기 — 깜깜 동굴을 톡 눌러 빛 파동을 퍼뜨려 발광석을 순서대로 이어 길을 밝힌다
+ *             (adventure.3 Q5·G5·ST-D). 첫 발견형(어둠이 주인공). game-design 스킬로 제작.
  * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
-export type GameId = "sparkle" | "dodge" | "lure" | "rhythm";
+export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo";
 
 export type GameSlot = {
   /**
@@ -80,6 +82,11 @@ export type GameSlot = {
    */
   rhythmArt?: RhythmArt;
   /**
+   * 메아리 길찾기(echo)의 슬롯별 스킨(선택, ST-D) — 배경(어둠)·발광석·바위. echo만 소비.
+   * 없으면 기본(깜깜 동굴·수정·바위). 다른 채널과 같은 additive 원리.
+   */
+  echoArt?: EchoArt;
+  /**
    * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
    * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 카피·스킨·연출 파라미터만 바꾼다.
    * **엔진 분기 오염 금지** — 조작은 1개 유지, 판타지·연출·카피만 카드를 따른다.
@@ -106,6 +113,7 @@ export type GameSlotVariant = {
   obstacleArt?: ObstacleArt;
   lureArt?: LureArt;
   rhythmArt?: RhythmArt;
+  echoArt?: EchoArt;
   /** 연출 파라미터 — 렌더 층 전용(gameAssets.ts 주석 참조) */
   params?: GameVariantParams;
 };
@@ -127,6 +135,7 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
     obstacleArt: v.obstacleArt ?? slot.obstacleArt,
     lureArt: v.lureArt ?? slot.lureArt,
     rhythmArt: v.rhythmArt ?? slot.rhythmArt,
+    echoArt: v.echoArt ?? slot.echoArt,
     variantParams: v.params ?? slot.variantParams,
   };
 }
@@ -268,6 +277,60 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   },
 
   /**
+   * 거실 살금 — 미끄러운 마루(ST-C 리듬/스텝, A.1 #9). rhythm + 방석 발판·거실 밤 스킨.
+   * Q5 위기1 · family.ep0 "미끄러운 마루(댕댕이 깨움) 살금살금 건너기" + 카드 A"양말 벗고 맨발로
+   * 콩콩"/B"펭귄처럼 뒤꿈치로 쫑쫑"(family.ep0.obstacle) — 둘 다 박자 맞춰 발 딛기 = 리듬 정합.
+   * 배경의 자는 강아지 = 크라이시스 정합(깨우면 안 됨 → 소리 없이 박자 타며 건넌다).
+   */
+  "family.0": {
+    afterQuestion: 5,
+    game: "rhythm",
+    intro: "앗, 마루가 삐거덕 미끄러워! 강아지가 쌔근쌔근 자고 있어. 방석이 앞에 온 순간 톡— 눌러서 소리 없이 살금살금 건너가자!",
+    outro: "살금… 살금… 박자에 딱딱 맞춰 방석을 밟고 강아지도 안 깨우고 다 건넜어!",
+    playLabel: "살금살금 건너가자!",
+    rhythmArt: { pad: "cushionPad", bg: "livingRoomNight" },
+    variants: [
+      {},
+      {
+        intro: "앗, 마루가 삐거덕 미끄러워! 방석에 딱 맞춰 뒤꿈치로 콩콩— 펭귄처럼 쫑쫑 소리 없이 건너가자!",
+        outro: "콩콩! 콩콩! 펭귄처럼 박자 타며 방석을 밟고 마루를 다 건넜어!",
+        playLabel: "펭귄처럼 쫑쫑!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · family.ep0 미끄러운 마루(살금살금 건너기) + 카드 A"🧦 양말 벗고 맨발로 콩콩"/' +
+      'B"🐧 펭귄처럼 뒤꿈치로 쫑쫑"(family.ep0.obstacle) — 둘 다 박자 맞춰 발 딛기 = 리듬 정합. ' +
+      "스킨: 방석 발판+거실 밤(자는 강아지=크라이시스 정합). 온보딩은 리듬 엔진 자동 상속(§13.4).",
+  },
+
+  /**
+   * 부엌 밀가루 — 밀가루 눈밭(ST-C 리듬/스텝, A.1 #10). rhythm + 밀가루 더미 발판·밀가루 부엌 스킨.
+   * Q5 위기1 · family.ep1 "밀가루 봉투가 펑! 부엌이 온통 밀가루 눈밭이라 앞이 안 보여" + 카드
+   * A"발자국 콩콩 찍으며 건너자"/B"밀가루 유령처럼 걷자"(family.ep1.obstacle) — 둘 다 박자 맞춰
+   * 발 딛기 = 리듬 정합.
+   */
+  "family.1": {
+    afterQuestion: 5,
+    game: "rhythm",
+    intro: "펑! 밀가루 봉투가 터져서 부엌이 온통 하얀 눈밭이야! 발자국 자리가 앞에 온 순간 톡— 콩콩 찍으며 밀가루 눈밭을 건너가자!",
+    outro: "콩! 콩! 발자국을 딱딱 박자에 맞춰 찍으며 밀가루 눈밭을 다 건넜어!",
+    playLabel: "콩콩 찍으며 가자!",
+    rhythmArt: { pad: "flourMound", bg: "kitchenFlour" },
+    variants: [
+      {},
+      {
+        intro: "펑! 밀가루 봉투가 터져서 부엌이 하얀 눈밭이야! 발자국 자리에 딱 맞춰 우우— 밀가루 유령처럼 팔 휘저으며 건너가자!",
+        outro: "우우~ 우우~ 밀가루 유령처럼 박자 타며 팔 휘저으며 눈밭을 다 건넜어!",
+        playLabel: "밀가루 유령처럼!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · family.ep1 "밀가루 봉투 펑, 부엌이 밀가루 눈밭 앞이 안 보임" + 카드 A"❄️ 발자국 ' +
+      '콩콩 찍으며 건너자"/B"👻 밀가루 유령처럼 걷자"(family.ep1.obstacle) — 둘 다 박자 맞춰 발 딛기 = ' +
+      "리듬 정합. 스킨: 밀가루 더미 발판+밀가루 눈밭 부엌. 온보딩 리듬 엔진 자동 상속(§13.4).",
+  },
+
+  /**
    * 마당 그네 — 스프링클러 물줄기(ST-B 배치2 #11, A.5). dodge jumpOnly + 물줄기 아치 스킨.
    * B "무지개 사이로 빠져나가자" = 무지개 궤적 연출(카드의 판타지를 주인공 궤적으로).
    */
@@ -366,6 +429,33 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     reason:
       'Q5 위기1 · adventure.ep2.obstacle 대사 "하얀 홀씨(에취)" + 카드 A"후~ 불며 달리자"/' +
       'B"나비처럼 살랑 가자"(배정표 #3). A=blow 재사용, B=waft 젠틀 FX — 둘 다 탭 조작 불변.',
+  },
+
+  /**
+   * 깜깜 동굴 — 메아리로 길 밝히기(ST-D G5 신규 엔진 echo, 배정표 A.1). echo + 발광석·바위·동굴 스킨.
+   * Q5 위기1 · adventure.ep3 "동굴이 깜깜해 길이 안 보임 → 사랑해~/랄랄라~ 외치니 메아리가 큰 길을
+   * 알려 줬어" + 카드 A"📣 사랑해~ 외치자"/B"🎵 랄랄라~ 노래하자"(adventure.ep3.obstacle) — 둘 다
+   * 소리(메아리)로 어둠 속 길을 밝히기 = echo 정합. 첫 발견형 게임(어둠이 주인공).
+   */
+  "adventure.3": {
+    afterQuestion: 5,
+    game: "echo",
+    intro: "앗, 동굴이 깜깜해서 길이 안 보여! 깜깜한 곳을 톡 누르면 메아리가 퍼지고 빛나는 돌이 반짝— 빛나는 돌을 톡톡 이어서 길을 밝히자!",
+    outro: "반짝! 반짝! 메아리로 빛나는 돌을 다 이어서 동굴이 환하게 밝아졌어! 출구가 보여!",
+    playLabel: "메아리로 길 밝히자!",
+    echoArt: { bg: "caveDark", stone: "glowCrystal", decoy: "rock" },
+    variants: [
+      {},
+      {
+        intro: "앗, 동굴이 깜깜해서 길이 안 보여! 랄랄라~ 톡 누르면 메아리가 노래처럼 퍼지고 빛나는 돌이 반짝— 톡톡 이어서 길을 밝히자!",
+        outro: "랄랄라~ 메아리가 노래하며 빛나는 돌을 다 이어서 동굴이 환해졌어! 출구가 보여!",
+        playLabel: "랄랄라 메아리로!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · adventure.ep3 "깜깜 동굴, 사랑해~/랄랄라~ 외치니 메아리가 큰 길을 알려 줬어" + ' +
+      '카드 A"📣 사랑해~ 외치자"/B"🎵 랄랄라~ 노래하자"(adventure.ep3.obstacle) — 둘 다 소리(메아리)로 ' +
+      "어둠 속 길 밝히기 = echo 정합. 신규 엔진 echoEngine(어둠 톡→빛 파동→발광석 잇기). 온보딩 내장(§13.4).",
   },
 
   /**
@@ -477,6 +567,33 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   },
 
   /**
+   * 미술 물감 — 물감 웅덩이(ST-C 리듬/스텝, A.1 #21). rhythm + 물감 방울 발판·미술 교실 스킨.
+   * Q5 위기1 · growth.ep2 "물감 웅덩이가 앞을 막아 → 손도장/발도장 콩콩 찍으며 건너기" + 카드
+   * A"손도장 콩콩 찍으며 건너자"/B"발도장 콩콩 찍으며 건너자"(growth.ep2.obstacle) — 둘 다 박자
+   * 맞춰 도장 찍기 = 리듬 정합.
+   */
+  "growth.2": {
+    afterQuestion: 5,
+    game: "rhythm",
+    intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 물감 자리가 앞에 온 순간 톡— 손도장 콩콩 찍으며 물감 웅덩이를 건너가자!",
+    outro: "콩! 콩! 알록달록 손도장을 딱딱 박자에 맞춰 찍으며 물감 웅덩이를 다 건넜어!",
+    playLabel: "손도장 콩콩!",
+    rhythmArt: { pad: "paintBlob", bg: "artRoomPaint" },
+    variants: [
+      {},
+      {
+        intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 물감 자리에 딱 맞춰 발도장 콩콩— 알록달록 발자국 찍으며 건너가자!",
+        outro: "콩! 콩! 알록달록 발도장을 박자에 맞춰 찍으며 물감 웅덩이를 다 건넜어!",
+        playLabel: "발도장 콩콩!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · growth.ep2 물감 웅덩이(도장 찍으며 건너기) + 카드 A"🖐️ 손도장 콩콩 찍으며 ' +
+      '건너자"/B"👣 발도장 콩콩 찍으며 건너자"(growth.ep2.obstacle) — 둘 다 박자 맞춰 도장 찍기 = ' +
+      "리듬 정합. 스킨: 무지개 물감 방울 발판+미술 교실(바닥 손·발도장). 온보딩 리듬 엔진 상속(§13.4).",
+  },
+
+  /**
    * 자전거 동산 — 울퉁불퉁 자갈밭(ST-B 배치3 #20, A.6). dodge jumpOnly + 자갈 무더기 스킨.
    */
   "growth.3": {
@@ -497,6 +614,33 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     reason:
       'Q5 위기1 · growth.ep3.obstacle 대사 "울퉁불퉁 자갈밭" + 카드 A"지그재그로 요리조리 피하자"/' +
       'B"천천히 콩콩 넘어가자"(배정표 #20). 둘 다 점프 통과 — 카피만 갈린다.',
+  },
+
+  /**
+   * 시냇가 진흙 — 진흙탕 징검다리(ST-C 리듬/스텝, A.1 #19). rhythm + 넓적 나뭇잎 발판·시냇가 스킨.
+   * Q5 위기1 · nature.ep0 "진흙탕이 질퍽질퍽 → 맨발로 뽁뽁/넓적 나뭇잎 징검다리 밟으며 건너기" +
+   * 카드 A"맨발로 뽁뽁 걸어가자"/B"나뭇잎을 밟으며 가자"(nature.ep0.obstacle) — 둘 다 박자 맞춰
+   * 발 딛기 = 리듬 정합. 발판=밟고 건너는 넓적 나뭇잎(양 카드 공통 스텝 타깃).
+   */
+  "nature.0": {
+    afterQuestion: 5,
+    game: "rhythm",
+    intro: "앗, 시냇가 진흙탕이 질퍽질퍽 앞을 막았어! 넓적 나뭇잎이 앞에 온 순간 톡— 신발 벗고 뽁뽁 밟으며 건너가자!",
+    outro: "뽁! 뽁! 나뭇잎을 딱딱 박자에 맞춰 밟으며 진흙탕을 다 건넜어!",
+    playLabel: "뽁뽁 밟으며 가자!",
+    rhythmArt: { pad: "leafStep", bg: "creekMud" },
+    variants: [
+      {},
+      {
+        intro: "앗, 시냇가 진흙탕이 질퍽질퍽! 넓적 나뭇잎이 앞에 온 순간 톡— 징검다리처럼 사뿐사뿐 밟으며 건너가자!",
+        outro: "사뿐! 사뿐! 나뭇잎을 징검다리처럼 박자 타며 밟고 진흙탕을 다 건넜어!",
+        playLabel: "징검다리 사뿐사뿐!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · nature.ep0 진흙탕(맨발 뽁뽁/나뭇잎 징검다리 밟으며 건너기) + 카드 A"🦶 맨발로 ' +
+      '뽁뽁 걸어가자"/B"🌿 나뭇잎을 밟으며 가자"(nature.ep0.obstacle) — 둘 다 박자 맞춰 발 딛기 = ' +
+      "리듬 정합. 스킨: 넓적 나뭇잎 발판+시냇가 진흙탕(연잎 징검다리). 온보딩 리듬 엔진 상속(§13.4).",
   },
 
   /**

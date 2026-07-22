@@ -46,6 +46,11 @@ export const GAME_ASSET_SRC = {
   alarmClock: "/assets/game/alarm-clock.webp", // 침대방(family.3) — 밤에 울리면 안 되는 알람시계
   // G6 리듬/스텝 발판 스킨(ST-C, A.1 #5·9·10·19·21)
   mushroomPad: "/assets/game/mushroom-pad.webp", // magic.0 마법 숲 — 통통 점프 버섯
+  cushionPad: "/assets/game/cushion-pad.webp", // family.0 거실 살금 — 조용히 딛는 방석 발판(ST-C)
+  flourMound: "/assets/game/flour-mound.webp", // family.1 부엌 밀가루 — 콩콩 딛는 밀가루 더미 발판(ST-C)
+  paintBlob: "/assets/game/paint-blob.webp", // growth.2 미술 물감 — 콩콩 찍는 무지개 물감 방울 발판(ST-C)
+  leafStep: "/assets/game/leaf-step.webp", // nature.0 시냇가 진흙 — 밟고 건너는 넓적 나뭇잎 징검다리(ST-C)
+  glowCrystal: "/assets/game/glow-crystal.webp", // echo G5 — 어둠 속 이어 밝히는 발광석(ST-D)
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -75,6 +80,11 @@ export const GAME_FULLBG_SRC = {
   meadowDay: "/assets/game/meadow-day.webp", // sparkle adventure.2 홀씨(ST-B)
   bedroomNight: "/assets/game/bedroom-night.webp", // sparkle family.3 침대방 깃털(ST-B 배치2)
   magicForest: "/assets/game/magic-forest.webp", // rhythm magic.0 마법 숲(ST-C)
+  livingRoomNight: "/assets/game/living-room-night.webp", // rhythm family.0 거실 밤 살금(ST-C)
+  kitchenFlour: "/assets/game/kitchen-flour.webp", // rhythm family.1 밀가루 눈밭 부엌(ST-C)
+  artRoomPaint: "/assets/game/art-room-paint.webp", // rhythm growth.2 물감 웅덩이 미술 교실(ST-C)
+  creekMud: "/assets/game/creek-mud.webp", // rhythm nature.0 시냇가 진흙탕(ST-C)
+  caveDark: "/assets/game/cave-dark.webp", // echo G5 adventure.3 깜깜 동굴(ST-D)
 } as const;
 
 export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
@@ -120,6 +130,12 @@ export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpeni
  * 다른 유인 슬롯은 다른 생명체/먹이를 지정한다(예: 새·빵조각).
  */
 export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
+
+/**
+ * 메아리 길찾기(echo, G5) 슬롯별 아트 — 배경(어둠)·발광석(이어 밝힐 것)·바위(만지면 안 되는 것).
+ * 라이브 게임을 안 건드리는 additive 채널(rhythmArt·sparkleArt 선례). 없으면 깜깜 동굴·수정·바위.
+ */
+export type EchoArt = { bg?: GameFullBgKey; stone?: GameSpriteKey; decoy?: GameSpriteKey };
 
 /**
  * 카드 변형(variant)의 연출 파라미터 — 로스터 spec §11.2. **렌더 층 전용**: 엔진은 이 값을 모른다

@@ -160,6 +160,48 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
 ${CRAYON}
 Rich deep teal and violet forest filling the frame with big rounded glowing-edged trees on the left and right, soft luminous fireflies and tiny golden star sparkles floating through the air, a few oversized glowing mushrooms tucked near the bottom corners, and warm turquoise light glowing from deep between the trees. Strong magical contrast — deep teal shadows against warm golden and turquoise glows — enchanting and wonder-filled, never dark or scary. Keep the lower middle area soft and open so game objects placed on top stand out.
 No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the forest scene only.`,
+  // ── ST-C 리듬/스텝 잔여 4스킨 (family.0·family.1·growth.2·nature.0) ──
+  // family.0 거실 살금 — 마루 발판(살금 밟는 자리) + 거실 밤 배경. 대사 family.ep0 "미끄러운 마루
+  // (댕댕이 깨움) 살금살금 건너기". 발판=조용히 딛는 방석. 배경에 자는 강아지(깨우면 안 됨=서사).
+  "cushion-pad": sprite("a single plump soft floor cushion seen in strict flat side view, with a wide FLAT padded top like a little step pad so it clearly reads as a quiet spot to step onto, in cozy warm coral and cream fabric with a small round button in the center and a tiny tassel at each corner, soft and squishy and inviting like a hushed spot a child would tiptoe onto"),
+  "living-room-night": `Create a vivid children's book illustration of a cozy living room late at night, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich deep indigo-blue night room with a big soft rounded sofa along one side, a warm golden glow from a small corner lamp, a large window on the upper side showing a starry night sky and a crescent moon, a soft patterned rug on the wooden floor across the lower part, and one tiny puppy curled up fast asleep and cozy in a corner. Strong cozy contrast — deep blues against warm golden lamplight — snug, hushed and dreamy like a quiet midnight tiptoe adventure, never scary. Keep the lower middle area soft and open so game objects placed on top stand out.
+No people, no awake characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin of any kind. Fill the entire frame edge to edge with the living room scene only.`,
+
+  // family.1 부엌 밀가루 — 밀가루 더미 발판 + 밀가루 눈밭 부엌. 대사 family.ep1 "밀가루 봉투가
+  // 펑! 부엌이 밀가루 눈밭, 앞이 안 보여 → 발자국 콩콩/밀가루 유령처럼 건너기".
+  "flour-mound": sprite("a plump rounded mound of soft powdery flour with a wide FLAT gently-dusted top like a little step pad so it clearly reads as a spot to step onto, in cream and pure snowy white with the softest pale-blue shadow underneath, a tiny puff of flour dust floating just above it, soft and pillowy and inviting like a fresh snowy footstep spot a child would hop onto"),
+  "kitchen-flour": `Create a vivid children's book illustration of a cozy kitchen blanketed all over with spilled flour like fresh snow, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+A warm cheerful kitchen with soft rounded honey-wood cupboards and a counter, everything gently covered in powdery white flour like a snowy morning, a tipped-over paper flour sack on one side with a soft mound of flour spilling out, gentle clouds of flour dust drifting and puffing in the warm air, warm golden light from a window. Strong cozy contrast — warm honey wood and golden light against snowy white flour — playful, giggly and dreamy like a flour-snow day, never messy or scary. Keep the lower middle area soft and open so game objects placed on top stand out.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the kitchen scene only.`,
+
+  // growth.2 미술 물감 — 물감 방울 발판 + 미술 교실 배경. 대사 growth.ep2 "물감 웅덩이 →
+  // 손도장/발도장 콩콩 찍으며 건너기". 발판=찍고 딛는 알록달록 물감 방울.
+  "paint-blob": sprite("a single plump glossy blob of colorful paint like a little splat with a wide FLAT top to step and stamp onto, swirled in cheerful rainbow colors of coral, sunny yellow, sky-blue and mint with a bright wet highlight, a couple of tiny paint droplets around it, glossy and inviting like a fresh paint spot a child would stamp a handprint onto"),
+  "art-room-paint": `Create a vivid children's book illustration of a cheerful sunny art classroom with colorful paint spilled across the floor, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+A bright warm art room with a couple of wooden easels holding cheerful child paintings, a low table with open jars of rainbow paint and brushes in a cup, big playful puddles and splashes of rainbow paint in coral, sunny yellow, sky-blue, mint green and lilac pooled and splattered across the wooden floor, a few colorful handprints and footprints already stamped around, warm golden light from a big window. Strong cheerful color contrast — warm wood and sunlight against vivid rainbow paint — playful, giggly and creative, never messy or scary. Keep the lower middle area soft and open so game objects placed on top stand out.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the art room scene only.`,
+
+  // nature.0 시냇가 진흙 — 넓적 나뭇잎 징검다리 발판 + 시냇가 진흙탕 배경. 대사 nature.ep0
+  // "진흙탕 질퍽 → 맨발로 뽁뢱/넓적 나뭇잎 징검다리 밟으며 건너기". 발판=밟고 건너는 나뭇잎.
+  "leaf-step": sprite("a single wide flat round leaf like a big lily pad seen from a slight top angle, with a FLAT top clearly meant to step onto like a stepping stone, in fresh cheerful green with soft vein lines and a bright dewy highlight, a couple of tiny water droplets resting on it, sturdy and inviting like a stepping-stone leaf a child would hop across on"),
+  "creek-mud": `Create a vivid children's book illustration of a sunny creek bank with soft squishy mud, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+A cheerful little stream of clear sparkling turquoise water winding across, with warm chocolate-brown squishy mud along the banks dotted with a few smooth pebbles and green reeds, fresh green grass and leafy plants framing the edges, a couple of big flat green leaves resting on the mud like natural stepping stones, warm golden sunlight and one or two tiny dragonflies. Strong cheerful contrast — warm brown mud and green plants against sparkling blue water — playful, squishy and inviting like a giggly muddy-creek adventure, never dirty or scary. Keep the lower middle area soft and open so game objects placed on top stand out.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the creek scene only.`,
+
+  // ── ST-D G5 메아리 길찾기(echo) adventure.3 — 발광석 + 깜깜 동굴. 바위(decoy)는 기존 rock 재사용 ──
+  // 대사 adventure.ep3 "깜깜 동굴, 사랑해~/랄랄라~ 외치니 메아리가 큰 길을 알려 줬어".
+  "glow-crystal": sprite("a single upright rounded crystal gem with a few soft clean facets, luminous warm-golden and soft amber with a bright glowing inner light and a gentle halo, a couple of tiny sparkles floating around it, a rounded child-friendly shape, clearly a magical glowing light-stone a child would want to light up in the dark"),
+  "cave-dark": `Create a children's book illustration of the inside of a dark EMPTY magical cave at night, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Deep midnight indigo and dark violet cave walls made of soft rounded rock forms with a few gentle hanging stalactites at the top, and a still dark reflective pool of water across the bottom. Keep the whole scene VERY DARK, dim and mostly empty so that bright objects added on top later stand out vividly against the darkness. A faint hint of soft teal light glows far in the distance through a small cave opening. Mysterious, cozy and dreamy — a gentle dreamy bedtime cave, never frightening.
+IMPORTANT: the cave must be EMPTY — do NOT draw any glowing gems, crystals, jewels, colorful stones, sparkles, or bright lights anywhere in the scene. Only dark rock walls and dark water.
+No characters, no creatures, and absolutely no text or letters anywhere. The dark cave must FILL and bleed completely off all four edges — a FULL-BLEED background with NO white border, NO frame, NO rounded corners, NO margin, NO vignette. The cave touches every edge of the image.`,
+
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}
