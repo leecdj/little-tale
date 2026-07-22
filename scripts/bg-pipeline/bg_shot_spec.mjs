@@ -563,14 +563,16 @@ export const SHOT_SPEC = {
         },
       },
       "1": {
+        // 몰입 불변식: s3의 act2/act3 콘티는 전부 동굴 '안' — cave mouth(밖)·dusk 콘티 금지(입구는 도입 씬 몫).
         name: "반짝돌 찾기",
         a2: {
-          shot: "an EXTREME CLOSE-UP macro shot low on the pebble path at the cave mouth, the rocks reduced to a soft blur (very shallow depth of field)",
-          subject: "a faint glittering trail winding between the round pebbles where a runaway sparkle-stone rolled away, and following it a small cream baby rabbit (white belly, its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) sniffing along the trail — a curious 'where did it roll?' search-in-progress, everything softly bright in the warm dusk light (NO people, just the rabbit)",
+          shot: "an EXTREME CLOSE-UP macro shot low on the smooth stone floor INSIDE the cave passage, the glowing walls reduced to a soft blur (very shallow depth of field)",
+          subject: "a faint glittering trail winding across the smooth cave floor where a runaway sparkle-stone rolled deeper inside, and following it a small cream baby rabbit (white belly, its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) sniffing along the trail, clusters of pastel crystals — pink, teal and lavender — glowing warmly on the passage walls around them — a curious 'where did it roll?' search-in-progress. IMPORTANT: bright and softly lit EVERYWHERE — NO dark areas, NO deep shadows, NO black; the crystal glow fills the whole picture like daylight (NO people, just the rabbit)",
         },
         a3: {
-          shot: "a TIGHT close shot on a flat rock by the cave mouth, shallow depth of field",
-          subject: "the cream baby rabbit (both long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) front-and-center happily nuzzling its found sparkle-stone — a small round pebble glowing softly like a little star — with a burst of warm sparkles around them — a sweet 'found it!' payoff (NO people)",
+          // 1롤 실패 모드 봉쇄: ①와이드가 아치 너머 바깥 하늘을 그림 → 출구·하늘 금지 명시 ②모바일 벽이 회색 gloom → a2와 같은 'like daylight' 강도로.
+          shot: "a TIGHT close shot on a flat glowing rock deep INSIDE the crystal cave, warm glowing cave walls and pastel crystals filling the ENTIRE background — NO cave opening, NO sky, NO outside world visible anywhere (shallow depth of field)",
+          subject: "IMPORTANT: the rabbit has two long ears standing UP tall and straight above its head — upright pointy bunny ears pointing UP, never drooping. The cream baby rabbit (sky-blue scarf, big round eyes) front-and-center happily nuzzling its found sparkle-stone — a small round pebble glowing softly like a little star — on the flat rock, pastel crystals (pink, teal and lavender) shining warm and BRIGHT all around, a burst of warm sparkles — a sweet 'found it!' payoff. IMPORTANT: bright and softly lit EVERYWHERE — NO dark areas, NO deep shadows, NO black, NO grey gloom; the warm crystal glow fills the whole picture like daylight (NO people)",
         },
       },
     },
