@@ -833,7 +833,7 @@
   },
   {
     "key": "magic.cs6.crisisIntroChat",
-    "value": "딸꾹! 할 때마다 반짝 가루가 펑펑! 탑 안이 뒤죽박죽이야!"
+    "value": "딸꾹! 할 때마다 반짝 가루가 펑펑! 터져서 탑 안이 뒤죽박죽이야!"
   },
   {
     "key": "magic.cs7.crisisIntroChat",
@@ -841,7 +841,7 @@
   },
   {
     "key": "magic.ep0.climaxChat[0]",
-    "value": "아기 별이 반짝! 슝~ 하늘로 날아올랐어!"
+    "value": "아기 별이 슝~ 하늘로 날아올랐어!"
   },
   {
     "key": "magic.ep0.climaxChat[1]",
@@ -857,7 +857,7 @@
   },
   {
     "key": "magic.ep0.glimpseChat[1]",
-    "value": "요정 눈물이 다시 뚝뚝 흐르자… 숲이 점점 잿빛으로 변해 가!"
+    "value": "앗, 그런데 요정이 다시 슬픈가봐! 숲을 잿빛으로 만들고 있어!"
   },
   {
     "key": "magic.ep0.obstaclePlay.bubbleChat",
@@ -865,11 +865,11 @@
   },
   {
     "key": "magic.ep0.senseChat",
-    "value": "노래하던 나무들이 조용해졌어. 근데 어디선가 훌쩍훌쩍 우는 소리가 들려!"
+    "value": "어? 갑자기 노래하던 나무들이 조용해졌어. 근데 어디선가 훌쩍훌쩍 우는 소리가 들려!"
   },
   {
     "key": "magic.ep0.situationChat",
-    "value": "\"아기 별이 하늘에서 떨어졌어… 다시 못 올려 줬어.\" 요정이 훌쩍였어."
+    "value": "\"아기 별이 하늘에서 떨어졌는데… 다시 못 올려 줬어.\" 요정이 훌쩍였어."
   },
   {
     "key": "magic.ep1.climaxChat[0]",
@@ -881,15 +881,15 @@
   },
   {
     "key": "magic.ep1.echoChat[0]",
-    "value": "요정 웃음소리에 소원 꽃도 활짝 피었어!"
+    "value": "요정이 데굴데굴 구르며 까르르! 온 탑에 웃음소리가 가득 찼어!"
   },
   {
     "key": "magic.ep1.echoChat[1]",
-    "value": "활짝 핀 꽃한테 요정이 첫 소원을 빌었어! 방긋~ 눈물이 쏙 들어갔어!"
+    "value": "활짝 핀 꽃한테 요정이 첫 소원을 빌었어! 눈물도 쏙 들어갔어!"
   },
   {
     "key": "magic.ep1.glimpseChat[0]",
-    "value": "그런데 요정이 슬퍼서 딸꾹질을 시작했어! 딸꾹! 딸꾹!"
+    "value": "어, 그런데 요정이 다시 슬픈가봐. 울면서 딸꾹질을 시작했어! 딸꾹! 딸꾹!"
   },
   {
     "key": "magic.ep1.glimpseChat[1]",
@@ -897,11 +897,11 @@
   },
   {
     "key": "magic.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 우르릉! 계단이 미끄럼틀로 변했어!"
+    "value": "앗, 그런데 갑자기 계단이 미끄럼틀로 변했어!"
   },
   {
     "key": "magic.ep1.senseChat",
-    "value": "창문 앞엔 소원 꽃이 쿨쿨 자고 있고, 계단에선 꼬마 요정이 훌쩍훌쩍 울고 있어!"
+    "value": "어? 근데 저기 창문 앞에 소원 꽃이 쿨쿨 자고 있고, 계단에선 꼬마 요정이 훌쩍훌쩍 울고 있어!"
   },
   {
     "key": "magic.ep1.situationChat",
@@ -909,27 +909,27 @@
   },
   {
     "key": "magic.ep2.climaxChat[0]",
-    "value": "이슬 한 방울을 톡 떨어뜨리자 소원 꽃이 활짝 피었어!"
+    "value": "톡! 이슬 한 방울을 떨어뜨리자 소원 꽃이 활짝 피었어!"
   },
   {
     "key": "magic.ep2.climaxChat[1]",
-    "value": "끼이익~ 문이 활짝 열렸어! 사탕성까지 무지개 미끄럼틀이 쭉 이어져!"
+    "value": "끼이익~ 문이 활짝 열렸어! 어? 무지개 다리가 보여! 너무 이쁘다."
   },
   {
     "key": "magic.ep2.echoChat[0]",
-    "value": "꽃향기가 퍼지자 이끼 낀 문틈이 스르르 열렸어!"
+    "value": "활짝 핀 소원 꽃이 고맙다고 향긋한 꽃가루를 폴폴 날려 줬어!"
   },
   {
     "key": "magic.ep2.echoChat[1]",
-    "value": "문 안에 소원 꽃 씨앗이 반짝 빛났어!"
+    "value": "활짝 열린 문 너머로 무지개 미끄럼틀이 반짝! 문지기 물방울들이 폴짝폴짝 좋아했어!"
   },
   {
     "key": "magic.ep2.glimpseChat[0]",
-    "value": "소원 꽃이 보여! 그런데 꽃이 시들시들해!"
+    "value": "저기 소원 꽃이 보여! 그런데 점점 더 시들시들해 지고 있어."
   },
   {
     "key": "magic.ep2.glimpseChat[1]",
-    "value": "문이 이끼로 꽉 닫혀 있어! 그런데 안에서 쿵쿵~ 누가 두드리나 봐!"
+    "value": "문이 이끼로 꽉 닫혀 있어! 그런데 안에서 쿵쿵 소리가나. 누가 두드리나 봐!"
   },
   {
     "key": "magic.ep2.obstaclePlay.bubbleChat",
@@ -937,11 +937,11 @@
   },
   {
     "key": "magic.ep2.senseChat",
-    "value": "물방울들이 속닥속닥 알려줬어. \"연잎 위 소원 꽃이 안 일어나~\" 그런데 저기 문에서 무슨 소리가 나!"
+    "value": "그때 물방울들이 \"연잎 위 소원 꽃이 안 일어나~\"라며 속닥였어. 그런데 저기 문에서는 무슨 소리가 나!"
   },
   {
     "key": "magic.ep2.situationChat",
-    "value": "연잎 위 소원 꽃은 새근새근 자고 있고, 커다란 문 뒤에선 쿵쿵 누가 두드려!"
+    "value": "소원 꽃이 새근새근 자고 있는 거 같아. 어, 그런데 커다란 문 뒤에서 쿵쿵 누가 계속 두드려!"
   },
   {
     "key": "magic.ep3.climaxChat[0]",

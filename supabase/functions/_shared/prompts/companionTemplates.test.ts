@@ -59,7 +59,7 @@ test("authored Q7 — 단일 큰 위기(v2, 동료활약) + 위기 질문", asyn
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 7, state: { goalId: "magic.goal.0", lastOptionId: "magic.ep0.mid0.a", lastChoice: "후다닥 서두르기" } });
   assert.match(t.say.join(" "), /하늘이 너무 높|날아오르지 못/);
-  assert.equal(t.questionBubble, "어떻게 별을 하늘로 보내지?");
+  assert.equal(t.questionBubble, "어떻게 아기 별을 하늘로 보내지?");
   assert.match(t.choices[0].id, /^magic\.cs4\./);
 });
 

@@ -31,22 +31,26 @@ const API_KEY = env.GEMINI_API_KEY;
 if (!API_KEY) throw new Error(`GEMINI_API_KEY 없음 (${ENV_PATH})`);
 const MODEL = "gemini-2.5-flash-image";
 
-// 기존 823장 화풍 역설계 — 부드러운 카툰·파스텔·흰 스티커 테두리·1:1
+// 기존 823장 화풍 역설계 — 부드러운 카툰·파스텔·흰 스티커 테두리·1:1 (배경은 참조 이미지가 앵커).
 const STYLE =
   `Soft rounded children's-book cartoon illustration with thick clean rounded outlines and flat gentle cel shading. ` +
-  `Warm pastel palette. The subject sits on a soft pastel gradient background (light sky blue toward the top, soft ` +
-  `green grass toward the bottom) with one small fluffy white cloud in the upper right, and has a clean thin white ` +
-  `sticker outline around the whole subject like a die-cut sticker. Square 1:1 framing, subject in the lower center. ` +
-  `Cheerful, cozy, for ages 4-8. Absolutely no text, no letters, no words, no captions anywhere in the image.`;
+  `Warm pastel palette. The subject sits on a soft pastel gradient background with one small fluffy white cloud in the upper right, ` +
+  `and has a clean thin white sticker outline around the whole subject like a die-cut sticker. Square 1:1 framing, subject in the ` +
+  `lower center. Cheerful, cozy, for ages 4-8. Absolutely no text, no letters, no words, no captions anywhere in the image.`;
 
-// 재생성 대상: id → 새 장면 영어 설명 (참조 = 현재 같은 id의 webp)
+// 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
-  "family.ep1.rest1.a":
-    "the same red-haired child in a yellow hooded top gently draping a soft cozy blanket over a small orange tiger plush doll that sits on a cushioned chair; caring and warm",
-  "family.ep1.rest1.b":
-    "the same red-haired child in a yellow hooded top kneeling and gently examining a small orange tiger plush doll, gently turning it to check that it is not hurt; caring, attentive expression",
-  "adventure.cs6.s2":
-    "the same red-haired child in a yellow raincoat and red rubber boots gliding and flying joyfully through the air together with a small blue bird, above mossy stepping stones beside a waterfall",
+  "family.ep1.rest1.a": "the same red-haired child in a yellow hooded top gently draping a soft cozy blanket over a small orange tiger plush doll on a cushioned chair; caring and warm",
+  "family.ep1.rest1.b": "the same red-haired child in a yellow hooded top kneeling and gently examining a small orange tiger plush doll, turning it to check it is not hurt; caring expression",
+  "adventure.cs6.s2": "the same red-haired child in a yellow raincoat and red boots gliding and flying joyfully through the air with a small blue bird, above mossy stepping stones beside a waterfall",
+  // magic 엄격분리 재저작 (2026-07-22)
+  "magic.ep1.rest0.a": "the same child singing together with a tiny cute fairy inside a cozy magic tower room; both joyful, a few soft music notes and sparkles floating",
+  "magic.ep1.rest0.b": "the same child leaning in with wide-eyed wonder to admire a tiny cute fairy's sparkling translucent wings; soft fairy dust floating around",
+  "magic.ep2.rest0.a": "the same child happily sniffing a big bloomed glowing wish-flower resting on a lily pad by a sparkly magic pond; eyes closed, delighted",
+  "magic.ep2.rest0.b": "the same child gently dripping a single shiny dew drop from a fingertip onto a big bloomed glowing wish-flower on a lily pad by a magic pond",
+  "magic.ep2.rest1.a": "the same child looking up with wonder at a rainbow slide arcing up toward a sweet candy castle in the sky, standing near a sparkly magic pond",
+  "magic.ep2.rest1.b": "the same child gently touching a shiny rainbow slide with a fingertip, fingertips sparkling with rainbow colors, near a magic pond",
+  "magic.ep2.bye0.b": "the same child waving goodbye cheerfully by a sparkly magic pond with lily pads",
   // nature 엄격분리 재저작 (2026-07-22)
   "nature.ep0.rest0.b": "the same child cupping a shiny green four-leaf clover gently in both hands, looking down at it with a warm happy smile, in a bright stream/forest setting",
   "nature.ep0.bye0.a": "the same child cheerfully making a pinky-promise gesture with one hand raised, smiling, in a bright stream/forest setting",
@@ -62,8 +66,8 @@ async function gen(id: string, subject: string): Promise<string> {
   if (!existsSync(refPath)) throw new Error(`참조 없음: ${id}.webp`);
   const refB64 = readFileSync(refPath).toString("base64");
   const prompt =
-    `${STYLE}\n\nUse the attached reference image as the exact guide for art style, character design, and setting. ` +
-    `Keep the same child character and the same background/setting. Change only what is happening to: ${subject}.`;
+    `${STYLE}\n\nUse the attached reference image as the guide for art style and the child character design. ` +
+    `Keep the same child character. Change the scene to: ${subject}.`;
   const t0 = Date.now();
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
