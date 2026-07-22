@@ -26,6 +26,7 @@ export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = 
   sparkle: lazy(() => import("./SparkleGame").then((m) => ({ default: m.SparkleGame }))),
   dodge: lazy(() => import("./DodgeGame").then((m) => ({ default: m.DodgeGame }))),
   lure: lazy(() => import("./LureGame").then((m) => ({ default: m.LureGame }))),
+  rhythm: lazy(() => import("./RhythmGame").then((m) => ({ default: m.RhythmGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
@@ -41,4 +42,5 @@ export const GAME_CLEAR_TONE: Record<GameId, "celebrate" | "gentle"> = {
   sparkle: "celebrate",
   dodge: "celebrate",
   lure: "gentle",
+  rhythm: "celebrate", // 박자 완주 = 축제(음계 상승의 끝)
 };

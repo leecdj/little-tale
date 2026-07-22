@@ -1,0 +1,126 @@
+/**
+ * [게임 G6-rhythm] 리듬/스텝 — 순수 로직. React 없음.
+ * 스킬: .claude/skills/game-design (감정=박자 타는 신남 / 조작=정점에 톡 / 보상=폴짝+음계 상승 /
+ * 성취=콤보 축제 / 세상변화=발판 길 완성). 배정표 A.1 #5·9·10·19·21이 스킨으로 소비.
+ *
+ * ## 계약 (배정표 A.0-3 — 반증 확정)
+ * **"박자 창 안 탭 = 한 동작"** 하나뿐이다. 동작의 그림(점프·걸음·도장)은 렌더 스킨이 그린다 —
+ * 음정·정숙 같은 부가 축을 엔진에 넣으면 §11.2 엔진 분기 오염(ST-C 게이트 항목).
+ *
+ * ## 판정 설계 (4~8세)
+ * - 발판이 박자에 맞춰 캐릭터 앞에 도착한다. 탭은 **화면 아무 데나** — 조준이 없어
+ *   터치 타깃 크기 문제가 원천에서 사라진다(스킬 v2 수치 기준의 상위 해법).
+ * - 창은 관대하게(±HIT_WINDOW_MS): 비트 주기 900ms에 창 440ms(49%). 후반에도 67% 유지.
+ * - **미스(창 밖 탭) = 칸 -1(바닥 0) + 콤보 끊김** — 스테이크≠벌(ADR-0015).
+ * - **안 누르면 페널티 없음** — 그 비트는 조용히 지나가고(콤보만 끊김) 발판은 다시 온다(기다림 허용).
+ *
+ * ## 결정성
+ * Math.random/Date.now 없음. 비트 스케줄은 lastBeatAt + 주기에서 파생.
+ */
+
+/** 완성해야 할 스텝 수(다른 게임 TARGET과 같은 진행 문법) */
+export const RHYTHM_TARGET = 10;
+
+/** 비트 주기(ms) — 후반에 살짝 빨라진다(beatMsAt) */
+export const BEAT_MS_BASE = 900;
+/** 후반 최소 주기 — 반응 여유를 지킨다 */
+export const BEAT_MS_MIN = 660;
+
+/** 판정 창 반폭(ms) — 정점 앞뒤로 이만큼 안이면 성공. 4~8세라 아주 관대하게 */
+export const HIT_WINDOW_MS = 220;
+
+/** 콤보 상한 — 소리 피치·연출 강도를 여기까지 키운다 */
+export const COMBO_MAX = 10;
+
+/** 첫 비트까지의 리드타임(비트 수) — 아이가 리듬을 눈으로 먼저 본다(무언어 온보딩) */
+export const PAD_LEAD_BEATS = 3;
+
+export type RhythmState = {
+  /** 경과 ms */
+  t: number;
+  /** 완성한 스텝 수(진행 칸) */
+  steps: number;
+  combo: number;
+  misses: number;
+  /** 판정을 마친(성공 또는 지나간) 마지막 비트의 정점 시각. null=아직 첫 비트 전 */
+  lastBeatAt: number | null;
+  /** 이번 탭에 성공한 스텝 — 렌더가 폴짝 연출로 소비하고 비운다 */
+  justStepped: { combo: number }[];
+  /** 이번 탭이 미스였던 순간 — 렌더가 "앗" 연출로 소비 */
+  justMissed: { t: number }[];
+};
+
+export function createRhythmState(): RhythmState {
+  return { t: 0, steps: 0, combo: 0, misses: 0, lastBeatAt: null, justStepped: [], justMissed: [] };
+}
+
+/** 진행도에 따른 비트 주기 — 스텝이 쌓일수록 살짝 빨라진다 */
+export function beatMsAt(steps: number): number {
+  const f = Math.min(1, steps / RHYTHM_TARGET);
+  return Math.round(BEAT_MS_BASE - (BEAT_MS_BASE - BEAT_MS_MIN) * f);
+}
+
+/** 다음 판정 비트의 정점 시각(ms) — 렌더·판정이 공유하는 유일한 스케줄 함수 */
+export function nextBeatAt(s: RhythmState): number {
+  const period = beatMsAt(s.steps);
+  return s.lastBeatAt === null ? period * PAD_LEAD_BEATS : s.lastBeatAt + period;
+}
+
+/**
+ * 한 프레임 전진 — 정점+창 반폭이 지나도록 탭이 없었으면 그 비트는 조용히 지나간다
+ * (벌 없음 — 콤보만 끊김).
+ */
+export function tick(s: RhythmState, dtMs: number): RhythmState {
+  const t = s.t + dtMs;
+  const due = nextBeatAt(s);
+  if (t > due + HIT_WINDOW_MS) {
+    return { ...s, t, lastBeatAt: due, combo: 0 };
+  }
+  return { ...s, t };
+}
+
+/**
+ * 화면 탭 — 다음 비트 정점과의 거리로 판정.
+ * 창 안: 스텝 +1(콤보 +1), 비트 소비. 창 밖: 미스 — 칸 -1(바닥 0)·콤보 0. 비트는 안 소비
+ * (같은 발판에 재도전 가능 — 놓쳐도 길이 끊기지 않는다).
+ */
+export function tapAt(s: RhythmState): RhythmState {
+  const due = nextBeatAt(s);
+  const dist = Math.abs(s.t - due);
+
+  if (dist <= HIT_WINDOW_MS) {
+    const combo = Math.min(COMBO_MAX, s.combo + 1);
+    return {
+      ...s,
+      steps: s.steps + 1,
+      combo,
+      lastBeatAt: due,
+      justStepped: [...s.justStepped, { combo }],
+    };
+  }
+  return {
+    ...s,
+    steps: Math.max(0, s.steps - 1),
+    combo: 0,
+    misses: s.misses + 1,
+    justMissed: [...s.justMissed, { t: s.t }],
+  };
+}
+
+export function isCleared(s: RhythmState): boolean {
+  return s.steps >= RHYTHM_TARGET;
+}
+
+/** 진행도(0~1) — 음악 강도용 */
+export function progress01(s: RhythmState): number {
+  return Math.min(1, s.steps / RHYTHM_TARGET);
+}
+
+/** 다음 정점까지의 위상(0=한 주기 전 … 1=지금이 정점). 렌더의 비트 링·발판 접근에 쓴다 */
+export function beatPhase(s: RhythmState): number {
+  const period = beatMsAt(s.steps);
+  const due = nextBeatAt(s);
+  const remain = due - s.t;
+  if (remain <= 0) return 1;
+  return Math.max(0, 1 - remain / period);
+}

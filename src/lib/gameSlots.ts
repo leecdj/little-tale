@@ -15,17 +15,18 @@
  */
 import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt, SparkleArt, GameVariantParams } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
  * - `sparkle` 반짝이 팡 — 통통 튀는 반짝이를 톡, 무지개 피날레(magic.2 Q5). game-design 스킬로 제작
  * - `dodge`   피하기   — 점프/숙이기(Q5)
  * - `lure`    유인      — 도토리를 놓아 수줍은 다람쥐를 친구로(friendship.1 Q5). 첫 비-액션 게임(로스터 §9)
+ * - `rhythm`  리듬/스텝 — 발판이 박자에 맞춰 도착한 순간 톡, 폴짝+음계 상승(ST-C·G6). 첫 청각 주인공 게임
  * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
-export type GameId = "sparkle" | "dodge" | "lure";
+export type GameId = "sparkle" | "dodge" | "lure" | "rhythm";
 
 export type GameSlot = {
   /**
@@ -74,6 +75,11 @@ export type GameSlot = {
    */
   sparkleArt?: SparkleArt;
   /**
+   * 리듬/스텝(rhythm)의 슬롯별 발판·배경 스킨(선택, ST-C). 대사 명사와 일치(축 0).
+   * rhythm만 소비 — 없으면 기본(버섯·마법 숲). 다른 채널과 같은 additive 원리.
+   */
+  rhythmArt?: RhythmArt;
+  /**
    * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
    * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 카피·스킨·연출 파라미터만 바꾼다.
    * **엔진 분기 오염 금지** — 조작은 1개 유지, 판타지·연출·카피만 카드를 따른다.
@@ -99,6 +105,7 @@ export type GameSlotVariant = {
   /** 스킨 채널 — 카드의 명사에 맞는 아트로 갈아끼운다(예: 도토리→꽃잎) */
   obstacleArt?: ObstacleArt;
   lureArt?: LureArt;
+  rhythmArt?: RhythmArt;
   /** 연출 파라미터 — 렌더 층 전용(gameAssets.ts 주석 참조) */
   params?: GameVariantParams;
 };
@@ -119,6 +126,7 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
     playLabel: v.playLabel ?? slot.playLabel,
     obstacleArt: v.obstacleArt ?? slot.obstacleArt,
     lureArt: v.lureArt ?? slot.lureArt,
+    rhythmArt: v.rhythmArt ?? slot.rhythmArt,
     variantParams: v.params ?? slot.variantParams,
   };
 }
@@ -178,6 +186,34 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       'Q5 위기1 · adventure.ep0.obstacle 대사 "낙엽 더미에 폭 빠졌어… 어떻게 나오지?" + ' +
       '카드 A"폴짝 뛰어나오자"/B"데굴데굴 굴러 나오자"(배정표 #1). 시소 선례로 jumpOnly, ' +
       "구르기는 이동 연출 변형(A.0-5 — 조작 불변).",
+  },
+
+  /**
+   * 마법 숲 — 점프 버섯이 잔뜩(ST-C 배정표 #5). **rhythm(G6) 1호 슬롯** — 신규 종.
+   * 대사가 "밟을 때마다 뿅뿅 튀어 올라"라 박자 게임과 정확히 맞는 유일 조합(A.1).
+   * 축 0 표: 목표물=점프 버섯 발판 / 위험물=없음(미스는 타이밍 판정 자체 — 창 밖 탭=칸 -1) /
+   * 피날레=버섯길 완주+셸 celebrate / 배경=마법 숲 저녁(아기 별 스토리 톤).
+   * 카드 A 폴짝 건너뛰기 / B 박자에 맞춰 사뿐사뿐 — 같은 조작(정점 탭), 카피만 변형(§11.2).
+   * ⚠️ 신규 종 아이 판정 게이트(§13) — 실패 시 이 슬롯은 dodge 스킨으로 후퇴.
+   */
+  "magic.0": {
+    afterQuestion: 5,
+    game: "rhythm",
+    intro: "앗, 점프 버섯이 잔뜩! 버섯이 폴짝 앞에 온 순간 톡— 눌러서 징검다리처럼 건너뛰자!",
+    outro: "뿅! 뿅! 박자에 딱딱 맞춰 버섯을 다 건너뛰었어!",
+    playLabel: "폴짝폴짝 건너뛰자!",
+    rhythmArt: { pad: "mushroomPad", bg: "magicForest" },
+    variants: [
+      {},
+      {
+        intro: "앗, 점프 버섯이 잔뜩! 통통 튀는 박자에 맞춰 톡톡— 눌러서 사뿐사뿐 지나가자!",
+        outro: "통통통! 튀는 박자에 딱딱 맞춰 사뿐사뿐 다 지나갔어!",
+        playLabel: "통통 박자 타자!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · magic.ep0.obstacle 대사 "점프 버섯이 뿅뿅 튀어 올라" + 카드 A"🐸 폴짝폴짝 건너뛰자!"/' +
+      'B"🎵 통통 박자에 맞춰 가자!"(배정표 #5). 에코가 이야기(아기 별·요정 반응)를 잇는다 — outro는 게임 결과만.',
   },
 
   /**

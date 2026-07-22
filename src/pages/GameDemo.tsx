@@ -46,6 +46,12 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
     outro: "톡톡! 도토리를 놓자 다람쥐들이 쪼르르 다가와 친구가 됐어!",
     playLabel: "도토리를 놓아 주자!",
   },
+  rhythm: {
+    label: "리듬 (버섯 징검다리)",
+    intro: "앗, 점프 버섯이 잔뜩! 버섯이 폴짝 앞에 온 순간 톡— 눌러서 건너뛰자!",
+    outro: "뿅! 뿅! 박자에 딱딱 맞춰 버섯을 다 건너뛰었어!",
+    playLabel: "폴짝폴짝 건너뛰자!",
+  },
 };
 
 /**
@@ -54,7 +60,8 @@ const DEMOS: Record<GameId, { intro: string; outro: string; playLabel: string; l
  */
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
-const isGameId = (v: string | null): v is GameId => v === "sparkle" || v === "dodge" || v === "lure";
+const isGameId = (v: string | null): v is GameId =>
+  v === "sparkle" || v === "dodge" || v === "lure" || v === "rhythm";
 
 type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
 
@@ -116,6 +123,7 @@ const GameDemo = () => {
         obstacleArt={slot?.obstacleArt}
         lureArt={slot?.lureArt}
         sparkleArt={slot?.sparkleArt}
+        rhythmArt={slot?.rhythmArt}
         variantParams={slot?.variantParams}
         clearTone={GAME_CLEAR_TONE[scene.game]}
       />
