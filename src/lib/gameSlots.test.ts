@@ -198,3 +198,10 @@ test("adventure.1·2 스킨 채널 — 룩·배경·위험물이 슬롯 층에�
   assert.equal(a2.variantParams?.sparkleStyle, "blow", "adventure.2 카드A는 blow");
   assert.equal(resolveGameSlot(GAME_SLOTS["adventure.2"], 1).variantParams?.sparkleStyle, "waft", "카드B는 waft");
 });
+
+test("adventure.1 피날레 = 물고기(무지개는 물속 부정합 — R6b)", () => {
+  assert.equal(GAME_SLOTS["adventure.1"].sparkleArt?.finale, "fish");
+  // 다른 sparkle 슬롯은 기본(무지개) — finale 미지정
+  assert.equal(GAME_SLOTS["magic.2"].sparkleArt?.finale, undefined);
+  assert.equal(GAME_SLOTS["adventure.2"].sparkleArt?.finale, undefined);
+});

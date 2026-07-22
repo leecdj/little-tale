@@ -84,9 +84,16 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
   const zapAtRef = useRef(-9999); // 먹구름 눌린 시각 — 흔들림·플래시 연출
 
   const hazardKey = sparkleArt?.hazard ?? "bomb";
-  const hazardKeys = useMemo<GameSpriteKey[]>(() => [hazardKey], [hazardKey]);
-  const cloudArt = useGameSprites(hazardKeys);
-  const cloudSprite = cloudArt[hazardKey];
+  // 피날레 스킨(R6b) — 물살은 무지개 대신 물고기 폴짝(물속에 무지개 부정합, 사용자 판정)
+  const finale = sparkleArt?.finale ?? "rainbow";
+  // F2: 쓸 키만 컷아웃 — fish는 피날레가 fish일 때만 로드
+  const spriteKeys = useMemo<GameSpriteKey[]>(
+    () => (finale === "fish" ? [hazardKey, "fish"] : [hazardKey]),
+    [hazardKey, finale],
+  );
+  const art = useGameSprites(spriteKeys);
+  const cloudSprite = art[hazardKey];
+  const fishSprite = art.fish;
 
   const [snapshot, setSnapshot] = useState<SparkleState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -376,8 +383,44 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
         }`}</style>
       )}
 
-      {/* ── 무지개 피날레 — 진짜 무지개 아치가 떠오른다(세상 변화) ── */}
-      {cleared && (
+      {/* ── 물고기 피날레(R6b) — 물살 클리어: 물고기들이 신나서 폴짝폴짝(스토리 원인과 정합) ── */}
+      {cleared && finale === "fish" && (
+        <div data-fx="fish-finale" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
+          {[0, 1, 2].map((i) => (
+            <span
+              key={`fish-${i}`}
+              className="absolute"
+              style={{
+                left: `${20 + i * 26}%`,
+                bottom: "-14%",
+                width: "17%",
+                aspectRatio: "1",
+                animation: reduced ? undefined : `fishLeap 1.25s ease-in-out ${i * 0.22}s infinite`,
+              }}
+            >
+              {fishSprite && (
+                <img
+                  src={fishSprite.src}
+                  alt=""
+                  draggable={false}
+                  className="h-full w-full object-contain"
+                  style={{ transform: i === 1 ? "scaleX(-1)" : undefined, filter: "drop-shadow(0 3px 8px hsl(200 60% 25% / 0.4))" }}
+                />
+              )}
+            </span>
+          ))}
+          <style>{`@keyframes fishLeap {
+            0%   { transform: translateY(0) rotate(-16deg); opacity: 0; }
+            12%  { opacity: 1; }
+            50%  { transform: translateY(-54vh) rotate(6deg); opacity: 1; }
+            88%  { opacity: 1; }
+            100% { transform: translateY(0) rotate(22deg); opacity: 0; }
+          }`}</style>
+        </div>
+      )}
+
+      {/* ── 무지개 피날레(기본) — 진짜 무지개 아치가 떠오른다(세상 변화) ── */}
+      {cleared && finale === "rainbow" && (
         <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
           <div
             data-fx="rainbow"
