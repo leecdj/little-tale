@@ -417,9 +417,11 @@ function pickPreviewCoverUrl(storyData: { messages?: Array<{ previewImageUrl?: s
 }
 
 // Cover page — Q3 미리보기 삽화(있으면) + 기존 따뜻한 표지 톤
+// data-density 미지정(=soft) — 표지도 본문 페이지처럼 넘어가게. hard면 세로모드에서 표지 코너가
+// isPointOnCorners를 통과 못 해 넘김이 뻣뻣해진다(넘김 애니메이션 자체는 disableFlipByClick={false}가 보장).
 const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string }>(
   ({ title, author, coverImageUrl }, ref) => (
-    <div ref={ref} className="book-page h-full font-sans" data-density="hard">
+    <div ref={ref} className="book-page h-full font-sans">
       <div
         className="h-full flex flex-col items-center justify-end font-sans bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative rounded-lg border border-black/[0.06]
         shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)] overflow-hidden"
@@ -455,10 +457,10 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
 );
 CoverPage.displayName = "CoverPage";
 
-// Back cover — 시각 축하만 (CTA는 완성 섹션)
+// Back cover — 시각 축하만 (CTA는 완성 섹션). data-density 미지정 이유는 CoverPage 주석 참조.
 const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
   ({ title, author }, ref) => (
-    <div ref={ref} className="book-page h-full font-sans" data-density="hard">
+    <div ref={ref} className="book-page h-full font-sans">
       <div
         className="h-full grid place-items-center rounded-lg overflow-hidden text-center text-white relative font-sans
           bg-gradient-to-br from-primary to-peach
@@ -1236,8 +1238,9 @@ const PreviewStory = () => {
     const target = currentPage - 1;
     const pf = flipBookRef.current?.pageFlip();
     if (!pf) return;
-    // portrait + hard cover에서 flipPrev() 무반응 → turnToPage로 이전 페이지
-    pf.turnToPage(target);
+    // 이전도 넘김 애니메이션(goToNext와 대칭). 예전엔 turnToPage로 즉시 점프였음.
+    // flipPrev() 동작에는 HTMLFlipBook disableFlipByClick={false}가 필요(그 prop 주석 참조).
+    pf.flipPrev();
     setCurrentPage(target);
   }, [currentPage]);
 
@@ -1756,7 +1759,10 @@ const PreviewStory = () => {
                   swipeDistance={28}
                   clickEventForward={true}
                   showPageCorners={!isMobile}
-                  disableFlipByClick={isMobile}
+                  /* false여야 이전 버튼(flipPrev)·표지 넘김이 애니메이션한다. true면 세로모드에서
+                     flipPrev의 좌측 코너가 isPointOnCorners를 통과 못 해 무반응(→ 예전엔 이전이 즉시 점프였음).
+                     모바일은 useMouseEvents=false라 탭/스와이프 핸들러 자체가 없어 탭 오작동 위험은 없다. */
+                  disableFlipByClick={false}
                 >
                   {/* Cover */}
                   <CoverPage title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />
