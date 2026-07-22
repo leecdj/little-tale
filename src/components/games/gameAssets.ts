@@ -32,6 +32,9 @@ export const GAME_ASSET_SRC = {
   seesawLow: "/assets/game/seesaw-low.webp", // 뛰어넘는 낮은 시소
   // adventure.0 낙엽 더미 스킨(ST-B 배정표 #1) — 점프 전용
   leafPile: "/assets/game/leaf-pile.webp",
+  // sparkle 위험물 스킨(R6) — 테마별 "만지면 안 되는 것"(기본 bomb=먹구름은 밤하늘 전용)
+  pufferfish: "/assets/game/pufferfish.webp", // 물보라(adventure.1) — 가시 복어
+  bee: "/assets/game/bee.webp", // 홀씨밭(adventure.2) — 뿡뿡 벌
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -67,8 +70,10 @@ export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
  * 반짝이 팡(sparkle)의 슬롯별 스킨(ST-B, 배정표 A.1) — 대사 명사에 맞는 목표물 룩과 배경.
  * obstacleArt(dodge)·lureArt(lure)와 같은 원리의 **additive 채널** — 없으면 현행(무지개 방울·밤하늘).
  * look은 CSS 렌더 팔레트만 바꾼다(엔진 무관): spray=물방울(파랑·청록), fluff=홀씨(크림·솜털).
+ * hazard(R6) = "만지면 안 되는 것" 스프라이트 — 테마 정합(밤하늘=먹구름, 물=복어, 홀씨밭=벌).
+ * 엔진의 Cloud 상태·판정은 그대로고 그림만 갈린다(사용자 판정 2026-07-22 "천둥은 물과 안 맞아").
  */
-export type SparkleArt = { look?: "spray" | "fluff"; bg?: GameFullBgKey };
+export type SparkleArt = { look?: "spray" | "fluff"; bg?: GameFullBgKey; hazard?: GameSpriteKey };
 
 export type GameBgKey = keyof typeof GAME_BG_SRC;
 export type GameSpriteKey = keyof typeof GAME_ASSET_SRC;
