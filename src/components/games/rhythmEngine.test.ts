@@ -6,6 +6,7 @@ import {
   tapAt,
   nextBeatAt,
   beatPhase,
+  inHitWindow,
   beatMsAt,
   isCleared,
   RHYTHM_TARGET,
@@ -25,7 +26,7 @@ function run(s: RhythmState, ms: number, step = 16.67): RhythmState {
 /** 다음 정점 시각까지 진행한 뒤 정확히 탭 — 성공 경로 헬퍼 */
 function stepOnce(s: RhythmState): RhythmState {
   const due = nextBeatAt(s);
-  let out = run(s, Math.max(0, due - s.t - 8));
+  const out = run(s, Math.max(0, due - s.t - 8));
   return tapAt(out);
 }
 
@@ -86,13 +87,32 @@ test("후반에 비트가 살짝 빨라지되 창/주기 비율이 관대하게 
   assert.ok((HIT_WINDOW_MS * 2) / BEAT_MS_MIN >= 0.6, "후반 판정 창이 너무 좁다");
 });
 
-test("beatPhase는 정점에서 1로 수렴한다 — 렌더 비트 링의 공유 스케줄", () => {
+test("beatPhase는 정점에서 1로 수렴한다 — 렌더 발판 접근의 공유 스케줄", () => {
   const s = createRhythmState();
   const due = nextBeatAt(s);
   const nearPeak = run(s, due - 10);
   assert.ok(beatPhase(nearPeak) > 0.95, `정점 직전 위상 ${beatPhase(nearPeak)}`);
-  const early = run(createRhythmState(), due - beatMsAt(0) + 50);
-  assert.ok(beatPhase(early) < 0.2, `주기 초입 위상 ${beatPhase(early)}`);
+  // 두 번째 비트부터는 주기 초입 위상이 낮다(직전 정점에서 출발)
+  let hit = stepOnce(createRhythmState());
+  hit = run(hit, 50);
+  assert.ok(beatPhase(hit) < 0.2, `주기 초입 위상 ${beatPhase(hit)}`);
+});
+
+test("첫 비트도 발판이 정지 없이 연속 접근한다 — 처음 탭 유도 구간에 죽은 화면 금지", () => {
+  const s = createRhythmState();
+  const third = run(s, (BEAT_MS_BASE * PAD_LEAD_BEATS) / 3);
+  const p = beatPhase(third);
+  assert.ok(p > 0.25 && p < 0.45, `리드 1/3 지점 위상 ${p} — 초반 정지(0 고정)면 실패`);
+});
+
+test("inHitWindow는 tapAt 성공 판정과 같은 식 — 빛나는데 미스가 불가능", () => {
+  const s = createRhythmState();
+  const due = nextBeatAt(s);
+  const inside = run(s, due - HIT_WINDOW_MS + 40);
+  assert.ok(inHitWindow(inside), "창 안인데 신호가 꺼져 있다");
+  assert.equal(tapAt(inside).steps, 1, "신호 켜진 순간의 탭이 미스다");
+  const outside = run(createRhythmState(), due - HIT_WINDOW_MS - 120);
+  assert.ok(!inHitWindow(outside), "창 밖인데 신호가 켜져 있다");
 });
 
 test("결정성 — 같은 입력 시퀀스면 같은 상태", () => {

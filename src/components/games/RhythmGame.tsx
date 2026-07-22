@@ -15,6 +15,7 @@ import {
   tick,
   tapAt,
   beatPhase,
+  inHitWindow,
   isCleared,
   progress01,
   RHYTHM_TARGET,
@@ -127,17 +128,23 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
 
   const { t, steps, combo } = snapshot;
   const phase = beatPhase(snapshot);
+  const tappable = inHitWindow(snapshot);
   const sinceStep = t - stepAtRef.current;
   const sinceMiss = t - missAtRef.current;
 
   // 성공 직후 폴짝 — 300ms 포물선(스킬: 0.1초 안 첫 반응)
   const hopK = !reduced && sinceStep < 320 ? Math.sin((sinceStep / 320) * Math.PI) : 0;
   const hopPx = hopK * 46;
-  // 미스 — 살짝 흔들 + 어둑 플래시(벌 아님, "앗")
+  /**
+   * 미스 — 제자리 "헛폴짝" + 살짝 흔들. ⚠️ 어둑 플래시만으로는 아무 일도 없는 것처럼
+   * 보였다("점프 자체가 안 돼", 사용자 라이브 판정 2026-07-22). **모든 탭은 몸으로
+   * 보여야 한다** — 성공=큰 폴짝, 미스=작은 헛폴짝(벌 아님, "아직!").
+   */
   const missK = !reduced && sinceMiss < 280 ? 1 - sinceMiss / 280 : 0;
+  const missHopPx = missK > 0 ? Math.sin((sinceMiss / 280) * Math.PI) * 16 : 0;
   const shakeX = missK > 0 ? Math.sin(sinceMiss / 16) * missK * 5 : 0;
-  // 정점 임박 글로우 — 착지 지점이 비트에 맞춰 숨쉰다(무언어 타이밍 힌트)
-  const zoneGlow = 0.25 + phase * 0.55;
+  // 착지 지점 글로우 — 판정 창 안이면 확 밝아진다("지금!"). 신호 식은 판정과 동일(inHitWindow)
+  const zoneGlow = tappable ? 0.85 : 0.2 + phase * 0.3;
   const bob = reduced ? 0 : idleBob(t, 2.5, 900);
 
   // 다가오는 발판 3개 — 비트 간격만큼 등간격으로 접근, 판정 발판(i=0)이 정점에 HERO_X 도착(결정적)
@@ -154,13 +161,26 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
       tabIndex={0}
       aria-label="발판이 앞에 온 순간 톡 눌러 폴짝 건너기"
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ backgroundColor: "hsl(150 30% 24%)", transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
+      style={{
+        backgroundColor: "hsl(150 30% 24%)",
+        // 리듬 = 빠른 연타 — 더블탭 줌·제스처가 탭을 삼키지 않게
+        touchAction: "manipulation",
+        transform: shakeX ? `translateX(${shakeX}px)` : undefined,
+      }}
     >
       {/* 배경 — 슬롯 스킨(vivid, 축 0) */}
       <div className="pointer-events-none absolute inset-[-4%] z-0 bg-cover bg-center" style={{ backgroundImage: `url(${bgSrc})` }} aria-hidden />
 
       {/* 프로브 */}
-      <span data-game-probe="rhythm" data-steps={steps} data-combo={combo} data-phase={phase.toFixed(2)} className="hidden" aria-hidden />
+      <span
+        data-game-probe="rhythm"
+        data-steps={steps}
+        data-combo={combo}
+        data-phase={phase.toFixed(2)}
+        data-window={tappable ? "1" : "0"}
+        className="hidden"
+        aria-hidden
+      />
 
       {/* 진행 칸 — 스텝(미스 시 -1이 보인다 = 스테이크 가시화) */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
@@ -194,19 +214,27 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
       />
 
       {/* ── 다가오는 발판들 — 접근 자체가 타이밍 큐 ── */}
-      {pads.map(({ i, x }) => (
+      {pads.map(({ i, x }) => {
+        // 판정 발판이 창 안이면 금빛 + 살짝 커진다 — "버섯이 빛날 때 톡"(무언어 신호,
+        // 식은 판정과 동일한 inHitWindow라 빛나는데 미스가 구조적으로 불가능)
+        const glowing = i === 0 && tappable;
+        return (
         <span
           key={`pad-${i}-${snapshot.lastBeatAt ?? "first"}`}
           data-pad={i}
+          data-glow={glowing ? "1" : "0"}
           className="pointer-events-none absolute z-10"
           style={{
             left: `${x}%`,
             bottom: `${FLOOR_H - 2}%`,
             width: "22%",
             aspectRatio: "1.6",
-            transform: "translateX(-50%)",
+            transform: `translateX(-50%) scale(${glowing && !reduced ? 1.12 : 1})`,
             opacity: i === 0 ? 1 : 0.75 - i * 0.2,
-            filter: "drop-shadow(0 4px 8px hsl(150 40% 12% / 0.4))",
+            filter: glowing
+              ? "drop-shadow(0 0 14px hsl(48 95% 62% / 0.95)) drop-shadow(0 0 30px hsl(48 95% 70% / 0.6)) brightness(1.15)"
+              : "drop-shadow(0 4px 8px hsl(150 40% 12% / 0.4))",
+            transition: "filter 120ms, transform 120ms",
           }}
         >
           {padSprite ? (
@@ -215,17 +243,18 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
             <span className="block h-full w-full rounded-[50%] bg-[hsl(var(--peach))]" />
           )}
         </span>
-      ))}
+        );
+      })}
 
       {/* ── 주인공 — 성공마다 폴짝(포물선), 평소엔 콩콩 숨쉼 ── */}
       <div
-        data-hero={hopK > 0 ? "hop" : "stand"}
+        data-hero={hopK > 0 ? "hop" : missK > 0 ? "stumble" : "stand"}
         className="pointer-events-none absolute z-20"
         style={{
           left: `${HERO_X}%`,
           bottom: `${FLOOR_H + 1}%`,
           height: "20%",
-          transform: `translateX(-50%) translateY(${-(bob + hopPx)}px) rotate(${hopK * 8}deg)`,
+          transform: `translateX(-50%) translateY(${-(bob + hopPx + missHopPx)}px) rotate(${hopK * 8 - missK * 6}deg)`,
           transformOrigin: "bottom center",
         }}
       >
