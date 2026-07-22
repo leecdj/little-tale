@@ -1804,18 +1804,40 @@ const PreviewStory = () => {
             {/* 모바일 "새 이야기 만들기" CTA 제거(2026-07-18 사용자 결정) — 세로·가로 모두 불필요.
                 읽는 화면을 깨끗하게 두고, 새 이야기는 홈/책장에서 시작한다. */}
 
-            {/* 읽기 몰입 — 숨김 상태에서만 떠 있는 복귀 버튼.
-                보이는 상태의 토글은 컨트롤 행 안(같은 라인)에 둬서 세로 공간을 안 먹는다. */}
+            {/* 읽기 몰입(크게 보기) — 하단 바를 숨기는 대신, 책 위에 떠 있는 반투명 미니 컨트롤을 남긴다.
+                이전/다음(넘김) + 작게보기(복귀). 작은 크기라 책을 거의 안 가린다. 모바일·가로(short) 공통. */}
             {storyPages.length > 0 && controlsHidden && (
-              <button
-                type="button"
-                onClick={() => setControlsHidden(false)}
-                aria-pressed
-                className="hidden max-md:inline-flex short:inline-flex fixed bottom-3 right-3 z-30 h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold shadow-[0_4px_12px_hsl(var(--primary)/.35)] backdrop-blur-sm active:scale-[0.97] transition-all duration-150 touch-target bg-primary/90 text-primary-foreground"
-              >
-                <Minimize2 className="w-4 h-4 shrink-0" aria-hidden />
-                도구 보기
-              </button>
+              <div className="hidden max-md:flex short:flex fixed bottom-3 left-1/2 -translate-x-1/2 z-30 items-center gap-1.5 rounded-full bg-card/80 backdrop-blur-md border border-border/50 shadow-lg px-2 py-1.5">
+                <button
+                  type="button"
+                  onClick={goToPrev}
+                  disabled={currentPage === 0}
+                  aria-label="이전 페이지"
+                  className="grid place-items-center h-9 w-9 rounded-full text-foreground disabled:opacity-30 active:scale-95 transition touch-target"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setControlsHidden(false)}
+                  aria-label="읽기 도구 보기 (작게 보기)"
+                  className="grid place-items-center h-9 w-9 rounded-full bg-primary/90 text-primary-foreground active:scale-95 transition touch-target"
+                >
+                  <Minimize2 className="w-4 h-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoToNext}
+                  disabled={currentPage >= totalBookPages - 1}
+                  aria-label="다음 페이지"
+                  className="relative grid place-items-center h-9 w-9 rounded-full text-foreground disabled:opacity-30 active:scale-95 transition touch-target"
+                >
+                  <ChevronRight className="w-4 h-4" aria-hidden />
+                  {showLockOnNext && (
+                    <span className="absolute -top-0.5 -right-0.5 text-[9px]" aria-hidden>🔒</span>
+                  )}
+                </button>
+              </div>
             )}
 
             {/* 삽화 완성 리본 + 읽기 컨트롤 클러스터 */}
