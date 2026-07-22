@@ -12,11 +12,14 @@
  *     gameSlotFor가 고른 컴포넌트 + 슬롯의 intro/outro/playLabel을 실제 경로처럼 렌더한다.
  *     /game-demo?slot=friendship.0  → dodge + 시소 카피
  *     /game-demo?slot=magic.2       → pop + 방울 카피
+ * - `&card=0|1` — slot 모드에서 **카드 변형(§11.2)까지** 적용해 검수한다.
+ *     /game-demo?slot=magic.2&card=1 → 후~ 불어 날리기(blow) 변형
+ *     ⚠️ 이건 변형 **렌더** 검수다 — onSelect→cardIdx 배선은 인스토리 E2E로만 검증된다(§11.4).
  */
 import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
-import { GAME_SLOTS, type GameId, type GameSlot } from "@/lib/gameSlots";
+import { GAME_SLOTS, resolveGameSlot, type GameId, type GameSlot } from "@/lib/gameSlots";
 
 /**
  * 서사 3층 — 매핑 대상은 goal이 아니라 crisis.
@@ -58,9 +61,12 @@ type Scene = { intro: string; outro: string; playLabel?: string; game: GameId };
 const GameDemo = () => {
   const [params, setParams] = useSearchParams();
 
-  // ── slot 모드: 실제 저작 슬롯을 그대로 검수 ──
+  // ── slot 모드: 실제 저작 슬롯을 그대로 검수 (card=0|1이면 §11.2 변형 적용) ──
   const slotKey = params.get("slot");
-  const slot: GameSlot | undefined = slotKey ? GAME_SLOTS[slotKey] : undefined;
+  const cardParam = params.get("card");
+  const cardIdx: 0 | 1 | null = cardParam === "0" ? 0 : cardParam === "1" ? 1 : null;
+  const baseSlot: GameSlot | undefined = slotKey ? GAME_SLOTS[slotKey] : undefined;
+  const slot = baseSlot ? resolveGameSlot(baseSlot, cardIdx) : undefined;
 
   // ── game 모드: 데모 카피 ──
   const raw = params.get("game");
@@ -95,12 +101,13 @@ const GameDemo = () => {
       {/* slot 모드일 때 어떤 조합을 보는지 표시(검수 편의) */}
       {slot && (
         <div className="absolute bottom-1 left-2 z-[60] rounded-full bg-[hsl(var(--paper)/0.85)] px-3 py-1.5 text-xs font-bold text-[hsl(var(--ink-soft))] shadow">
-          slot: {slotKey} → {slot.game}
+          slot: {slotKey}
+          {cardIdx !== null ? ` card${cardIdx === 0 ? "A" : "B"}` : ""} → {slot.game}
         </div>
       )}
 
       <GameStage
-        key={slotKey ?? id}
+        key={`${slotKey ?? id}-${cardIdx ?? "base"}`}
         intro={scene.intro}
         outro={scene.outro}
         playLabel={scene.playLabel}
@@ -108,6 +115,7 @@ const GameDemo = () => {
         characterSrc={DEMO_CHARACTER_SRC}
         obstacleArt={slot?.obstacleArt}
         lureArt={slot?.lureArt}
+        variantParams={slot?.variantParams}
         clearTone={GAME_CLEAR_TONE[scene.game]}
       />
     </div>

@@ -137,7 +137,7 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
       onPointerDown={handleTap}
       role="button"
       tabIndex={0}
-      aria-label="도토리를 놓아 다람쥐와 친해지기"
+      aria-label="먹이를 놓아 다람쥐와 친해지기"
       className="relative h-full w-full select-none overflow-hidden"
       style={{ backgroundColor: "hsl(80 35% 60%)" }}
     >
@@ -207,6 +207,45 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
             }}
           />
         ))}
+
+      {/* ── 고스트 힌트: 첫 놓기 전까지 "여기를 톡" 어포던스(§10 잔여 → P0 흡수) ──
+          무언어 온보딩(스킬 v2 — Toca Boca·Pok Pok 검증): 글자 대신 반투명 먹이 + 퍼지는 링이
+          "톡하면 먹이가 놓인다"를 보여준다. 첫 도토리를 놓는 순간 사라진다. */}
+      {acorns.length === 0 && !cleared && (
+        <span
+          data-fx="ghost-hint"
+          className="pointer-events-none absolute z-10"
+          style={{ left: "50%", bottom: "30%", width: "9%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
+        >
+          {/* 퍼지는 탭 링 */}
+          {!reduced && (
+            <>
+              <span className="absolute inset-[-55%] rounded-full border-2 border-[hsl(45_90%_80%/0.75)]" style={{ animation: "lureHintRing 1.6s ease-out infinite" }} />
+              <span className="absolute inset-[-55%] rounded-full border-2 border-[hsl(45_90%_80%/0.5)]" style={{ animation: "lureHintRing 1.6s ease-out 0.8s infinite" }} />
+            </>
+          )}
+          {/* 반투명 먹이 — 놓일 모습 예고 */}
+          {foodSprite ? (
+            <img
+              src={foodSprite.src}
+              alt=""
+              draggable={false}
+              className="h-full w-full object-contain"
+              style={{
+                opacity: 0.55,
+                filter: "drop-shadow(0 0 8px hsl(45 90% 70% / 0.8))",
+                animation: reduced ? undefined : "lureHintPulse 1.6s ease-in-out infinite",
+              }}
+            />
+          ) : (
+            <span className="block h-full w-full rounded-full bg-[hsl(35_70%_55%/0.5)]" />
+          )}
+          <style>{`
+            @keyframes lureHintRing { 0% { opacity: 0.8; scale: 0.55; } 100% { opacity: 0; scale: 1.25; } }
+            @keyframes lureHintPulse { 0%, 100% { scale: 1; } 50% { scale: 1.14; } }
+          `}</style>
+        </span>
+      )}
 
       {/* ── 놓인 도토리 ── */}
       {acorns.map((a) =>

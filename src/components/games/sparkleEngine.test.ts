@@ -183,7 +183,7 @@ test("먹구름은 움직이고 화면 안에 있다 — 통통 튄다", () => {
   assert.ok(Math.abs(c1.x - c0.x) + Math.abs(c1.y - c0.y) > 1, "먹구름이 안 움직였다");
 });
 
-test("난이도: 후반에 먹구름이 1→2로 는다", () => {
-  assert.equal(difficultyAt(0).cloudCount, 1);
-  assert.equal(difficultyAt(SPARKLE_TARGET).cloudCount, 2);
+test("먹구름은 처음부터 끝까지 3개 — 사용자 확정(2026-07-21, 1→2 점증 폐기)", () => {
+  assert.equal(difficultyAt(0).cloudCount, 3, "시작부터 3개여야 한다");
+  assert.equal(difficultyAt(SPARKLE_TARGET).cloudCount, 3, "후반에도 3개 유지");
 });

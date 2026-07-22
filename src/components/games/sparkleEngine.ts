@@ -80,7 +80,9 @@ export function difficultyAt(popped: number) {
   const f = Math.min(1, popped / SPARKLE_TARGET);
   const speedMul = 1 + (SPEED_MAX_MUL - 1) * f;
   const onScreen = ON_SCREEN_BASE + (f < 0.5 ? 0 : 1); // 6 → 7
-  const cloudCount = f < 0.5 ? 1 : 2; // 후반에 먹구름 1→2 (가벼운 챌린지)
+  // 먹구름은 처음부터 3개(사용자 확정 2026-07-21 — 1→2 점증은 초반이 밋밋했다).
+  // "무엇을 톡할지 읽기" 챌린지는 상수 3으로 충분하고, 벌 없음(콤보 리셋만)은 그대로.
+  const cloudCount = 3;
   return { speedMul, onScreen, cloudCount };
 }
 

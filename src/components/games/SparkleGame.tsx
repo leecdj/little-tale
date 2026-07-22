@@ -26,7 +26,7 @@ import {
   type SparkleState,
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
-import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey } from "./gameAssets";
+import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type GameVariantParams } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
@@ -34,7 +34,12 @@ type SparkleGameProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
+  /** 카드 변형(§11.2) — `sparkleStyle: "blow"`면 톡의 결과가 터짐이 아니라 바람에 날아감(렌더만) */
+  variantParams?: GameVariantParams;
 };
+
+/** blow 변형의 날아가는 방울 — 톡 지점에서 태어나 바람에 실려 화면 밖으로 */
+type FlyAway = { id: number; x: number; y: number; drift: number };
 
 /** 배경에서 조용히 깜빡이는 별(살아있는 세상 — 매 2초 변화) */
 const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
@@ -47,8 +52,10 @@ const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
 /** 먹구름 스프라이트(§10.4). ⚠️ 모듈 상수 — 인라인 배열이면 매 렌더 재컷아웃 */
 const CLOUD_SPRITES = ["bomb"] as const satisfies readonly GameSpriteKey[];
 
-export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
+export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGameProps) => {
   const reduced = useReducedMotion();
+  // 카드 B "후~ 크게 불며 가자" 변형(§11.2). 엔진(popAt)은 동일 — 톡의 결과 그림·소리만 다르다.
+  const blow = variantParams?.sparkleStyle === "blow";
   const stateRef = useRef<SparkleState>(createSparkleState());
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
@@ -63,6 +70,7 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
 
   const [snapshot, setSnapshot] = useState<SparkleState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
+  const [flyAways, setFlyAways] = useState<FlyAway[]>([]);
   const [cleared, setCleared] = useState(false);
 
   useEffect(() => {
@@ -83,15 +91,28 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
     stateRef.current = next;
     if (next.popped > before.popped) {
       popAtRef.current = next.t;
-      const born = next.justPopped.map((p, i) => ({
-        id: burstIdRef.current + i,
-        xPct: p.x,
-        yPct: p.y,
-        combo: p.combo,
-      }));
-      burstIdRef.current += born.length;
-      setBursts((b) => [...b.slice(-5), ...born]);
-      sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
+      if (blow) {
+        // blow 변형: 터지지 않고 **바람에 실려 날아간다** — 부드럽고 낮은 소리(후~)
+        const born = next.justPopped.map((p, i) => ({
+          id: burstIdRef.current + i,
+          x: p.x,
+          y: p.y,
+          drift: ((burstIdRef.current + i) % 3) - 1, // -1·0·1 — 결정적 좌우 흩날림
+        }));
+        burstIdRef.current += born.length;
+        setFlyAways((f) => [...f.slice(-5), ...born]);
+        sfxStar(0.72 + Math.min(COMBO_MAX, next.combo) * 0.05);
+      } else {
+        const born = next.justPopped.map((p, i) => ({
+          id: burstIdRef.current + i,
+          xPct: p.x,
+          yPct: p.y,
+          combo: p.combo,
+        }));
+        burstIdRef.current += born.length;
+        setBursts((b) => [...b.slice(-5), ...born]);
+        sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
+      }
       // justPopped는 연출로 소비했으니 비운다
       stateRef.current = { ...next, justPopped: [] };
       setSnapshot(stateRef.current);
@@ -102,7 +123,7 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       stateRef.current = { ...next, justZapped: [] };
       setSnapshot(stateRef.current);
     }
-  }, []);
+  }, [blow]);
 
   useEffect(() => {
     const loop = (ts: number) => {
@@ -150,7 +171,7 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
       onPointerDown={handleTap}
       role="button"
       tabIndex={0}
-      aria-label="반짝이를 톡 눌러 터뜨리기"
+      aria-label={blow ? "방울을 톡 눌러 바람에 날려 보내기" : "반짝이를 톡 눌러 터뜨리기"}
       className="relative h-full w-full select-none overflow-hidden"
       style={{ backgroundColor: "hsl(260 42% 18%)", transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
     >
@@ -273,8 +294,50 @@ export const SparkleGame = memo(({ onClear, onSkip }: SparkleGameProps) => {
         );
       })}
 
-      {/* 터짐 연출 — 톡 하면 펑 */}
+      {/* 터짐 연출 — 톡 하면 펑 (blow 변형은 아래 flyaway가 대신한다) */}
       <BurstFx bursts={reduced ? [] : bursts} />
+
+      {/* ── blow 변형: 방울이 바람에 실려 둥실 날아간다(§11.2 — 카드 B "후~ 크게 불며") ── */}
+      {blow &&
+        !reduced &&
+        flyAways.map((f) => {
+          const hue = (f.id * 47) % 360;
+          return (
+            <span
+              key={`fly-${f.id}`}
+              data-fx="blow"
+              className="pointer-events-none absolute z-20"
+              style={{
+                left: `${f.x}%`,
+                bottom: `${f.y}%`,
+                width: `${SPARKLE_R * 2}%`,
+                aspectRatio: "1",
+                transform: "translate(-50%, 50%)",
+                animation: `sparkleBlowUp 780ms ease-out forwards`,
+                // 좌우 흩날림은 CSS 변수로 — 결정적(-1·0·1)
+                ["--blow-dx" as string]: `${18 + f.drift * 14}vw`,
+              }}
+            >
+              <span
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background: `radial-gradient(circle at 34% 30%, hsl(0 0% 100% / 0.9) 0%, hsl(${hue} 90% 72% / 0.45) 46%, hsl(${hue} 85% 60% / 0.1) 100%)`,
+                  boxShadow: `0 0 14px hsl(${hue} 90% 70% / 0.6)`,
+                }}
+              />
+              {/* 바람 줄기 — 방울 뒤로 스치는 흰 결 */}
+              <span className="absolute left-[-42%] top-[38%] h-[3px] w-[46%] rounded-full bg-[hsl(0_0%_100%/0.55)]" />
+              <span className="absolute left-[-30%] top-[58%] h-[2px] w-[34%] rounded-full bg-[hsl(0_0%_100%/0.4)]" />
+            </span>
+          );
+        })}
+      {blow && (
+        <style>{`@keyframes sparkleBlowUp {
+          0%   { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+          60%  { opacity: 0.9; }
+          100% { opacity: 0; translate: var(--blow-dx, 18vw) -34vh; scale: 0.72; rotate: 14deg; }
+        }`}</style>
+      )}
 
       {/* ── 무지개 피날레 — 진짜 무지개 아치가 떠오른다(세상 변화) ── */}
       {cleared && (

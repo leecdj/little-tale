@@ -4,7 +4,7 @@
  * 왜: 팔레트 라벨을 바꾸면 미리 구운 카드 이미지(public/assets/choice-cards/{id}.webp)와
  *    어긋난다. 이 스크립트는 **바뀐 카드만 id로 재생성**한다.
  * 화풍 일관성: 새로 그리지 않고 **현재 같은 id의 webp를 참조로 첨부**(Gemini 멀티모달)해
- *    화풍·주인공·배경을 유지하고 "무엇을 하는가"만 바꾼다 (poc B+ 참조 패턴).
+ *    화풍·주인공·배경을 유지하고 "무엇을 하는 장면인가"만 바꾼다 (poc B+ 참조 패턴).
  * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 육안 승인 후 교체(로드맵 원칙4).
  *
  * 사용: node scripts/gen_choice_cards.ts [id ...]   (인자 없으면 TARGETS 전부)
@@ -19,6 +19,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const CARDS = resolve(ROOT, "public/assets/choice-cards");
 
+// .env — 워크트리엔 없을 수 있어 메인 repo(../../.env)까지 탐색
 const ENV_PATH = [resolve(ROOT, ".env"), resolve(ROOT, "../../.env")].find(existsSync);
 if (!ENV_PATH) throw new Error(".env를 찾지 못함 (repo 루트 또는 ../../)");
 const env = Object.fromEntries(
@@ -30,6 +31,7 @@ const API_KEY = env.GEMINI_API_KEY;
 if (!API_KEY) throw new Error(`GEMINI_API_KEY 없음 (${ENV_PATH})`);
 const MODEL = "gemini-2.5-flash-image";
 
+// 기존 823장 화풍 역설계 — 부드러운 카툰·파스텔·흰 스티커 테두리·1:1 (배경은 참조 이미지가 앵커).
 const STYLE =
   `Soft rounded children's-book cartoon illustration with thick clean rounded outlines and flat gentle cel shading. ` +
   `Warm pastel palette. The subject sits on a soft pastel gradient background with one small fluffy white cloud in the upper right, ` +
@@ -49,6 +51,14 @@ const TARGETS: Record<string, string> = {
   "magic.ep2.rest1.a": "the same child looking up with wonder at a rainbow slide arcing up toward a sweet candy castle in the sky, standing near a sparkly magic pond",
   "magic.ep2.rest1.b": "the same child gently touching a shiny rainbow slide with a fingertip, fingertips sparkling with rainbow colors, near a magic pond",
   "magic.ep2.bye0.b": "the same child waving goodbye cheerfully by a sparkly magic pond with lily pads",
+  // nature 엄격분리 재저작 (2026-07-22)
+  "nature.ep0.rest0.b": "the same child cupping a shiny green four-leaf clover gently in both hands, looking down at it with a warm happy smile, in a bright stream/forest setting",
+  "nature.ep0.bye0.a": "the same child cheerfully making a pinky-promise gesture with one hand raised, smiling, in a bright stream/forest setting",
+  "nature.ep0.bye0.b": "the same child cheerfully waving goodbye with one hand raised high, in a bright stream/forest setting",
+  "nature.ep1.rest0.a": "the same child happily sniffing a big glowing wish-flower in a colorful flower field; eyes closed, delighted",
+  "nature.ep1.rest0.b": "the same child gently touching the soft petals of a big glowing wish-flower with a fingertip, in a colorful flower field",
+  "nature.ep2.rest0.b": "the same child cheerfully placing a little maple-leaf crown onto a small cute squirrel friend, in a cozy autumn forest with fallen leaves",
+  "nature.ep2.bye0.a": "the same child cheerfully making a pinky-promise gesture with one hand raised, smiling, in a cozy autumn forest with fallen leaves",
 };
 
 async function gen(id: string, subject: string): Promise<string> {
