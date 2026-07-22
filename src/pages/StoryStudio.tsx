@@ -576,10 +576,6 @@ const StoryStudio = () => {
       setShowTitleSelection(true);
     }
   };
-  // [편집장 2026-07-17] 마무리 멘트 낭독 중 화면 탭 = 낭독 스킵 → 제목 팝업 즉시.
-  // 낭독 동안만 투명 풀스크린 탭 레이어가 뜬다 (다이얼로그/연출 z-50 아래라 간섭 없음).
-  const [finaleSkippable, setFinaleSkippable] = useState(false);
-
   // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
   const bubbleSequencer = useBubbleSequencer({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -589,7 +585,6 @@ const StoryStudio = () => {
       // finale 플로우일 때만: 마무리 멘트 낭독 완료 신호 (다른 버블 완료는 스코프 밖).
       if (finalePendingRef.current) {
         finaleNarrationDoneRef.current = true;
-        setFinaleSkippable(false);
         maybeOpenTitleDialog();
       }
     },
@@ -597,14 +592,6 @@ const StoryStudio = () => {
       setRevealedBubbleCount(count);
     },
   });
-
-  const skipFinaleNarration = () => {
-    bubbleSequencer.stop();
-    setRevealedBubbleCount(1); // 오디오 준비 대기 중 탭이어도 멘트 텍스트는 보여 준다
-    finaleNarrationDoneRef.current = true;
-    setFinaleSkippable(false);
-    maybeOpenTitleDialog(); // 요약이 아직이면 게이트가 유지 — 요약 도착 시 열림(이중 게이트 불변)
-  };
 
   // D7: sayBubbles가 새로 바뀌면 시퀀서 시작 (companion ON이고 버블 있을 때)
   const prevSayBubblesRef = useRef<string[]>([]);
@@ -1711,12 +1698,10 @@ const StoryStudio = () => {
         ]);
         if (finaleBubbleMode) {
           setSayBubbles([finalWrapUpText]);
-          setFinaleSkippable(true); // 낭독 동안 탭 스킵 레이어 활성
           // 안전망: 낭독 신호가 어떤 이유로든 안 오면 8s 후 낭독 완료로 간주(멱등 — cleanup 불필요).
           // 구 20s는 TTS 실패 세션에서 "안 닫히는 화면"처럼 느껴짐 (편집장 2026-07-17).
           window.setTimeout(() => {
             finaleNarrationDoneRef.current = true;
-            setFinaleSkippable(false);
             maybeOpenTitleDialog();
           }, 8000);
         }
@@ -1724,12 +1709,16 @@ const StoryStudio = () => {
         if (interstitialOpenRef.current) pendingFinaleRef.current = revealFinale;
         else revealFinale();
 
-        toast({
-          title: `${totalQuestions}개 질문 완료!`,
-          description: isCompanionChatEnabled()
-            ? "우리 이야기가 완성됐어! 제목을 골라 볼까?"
-            : "이야기 요약과 제목을 만들고 있어요...",
-        });
+        // 와이드 화면(인터스티셜)이 완성을 축하하는 경로에선 토스트 생략 — 그 위에 겹쳐 뜨던
+        //   "완료" 팝업 제거(2026-07-22). 인터스티셜이 없는 경로는 이 토스트가 유일한 "요약 중"
+        //   피드백이라 유지. 조건은 인터스티셜 발생 게이트(isSproutLevel && companion, 아래 onSelect
+        //   :2497/:2520)와 정확히 동일해야 한다 — 안 그러면 strong+companion에서 피드백 0건(절대룰 #5).
+        if (!(isSproutLevel && isCompanionChatEnabled())) {
+          toast({
+            title: `${totalQuestions}개 질문 완료!`,
+            description: "이야기 요약과 제목을 만들고 있어요...",
+          });
+        }
 
         // [장면 대본] optionId round-trip: companion은 pendingAnswers(source/optionId 보존)를 chat-summary-titles로
         // 그대로 전달 — messages 역파생(buildStoryQuestionPairsForApi)은 optionId를 가질 수 없어 서버 V2
@@ -2616,18 +2605,6 @@ const StoryStudio = () => {
           // 조각이 헤더 트래커에 박히는 순간 '반짝'음 — fly-to 종료와 동기(무작위 타이밍 아님).
           onFlyComplete={() => sfx.play("fragment-embed")}
         />
-      )}
-      {finaleSkippable && (
-        <button
-          type="button"
-          onClick={skipFinaleNarration}
-          aria-label="낭독 건너뛰고 제목 고르기"
-          className="fixed inset-0 z-40 flex items-end justify-center bg-transparent pb-10"
-        >
-          <span className="rounded-full bg-card/85 px-4 py-2 text-sm text-foreground/70 shadow-md">
-            탭하면 계속
-          </span>
-        </button>
       )}
       {/* ── [게임 배선] 게임 오버레이 ──
            형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 헤더 조각 트래커가

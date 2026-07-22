@@ -8,6 +8,7 @@ import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
+import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
@@ -36,19 +37,25 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
+
+  // D7: 마지막 AI 메시지의 인덱스 (preview-offer 제외) — 버블 reveal 대상.
+  let lastAiIdx = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].isAI && messages[i].block !== "preview-offer") {
+      lastAiIdx = i;
+      break;
+    }
+  }
+  // 버블 시퀀서가 마지막 AI 메시지를 순차 공개 중인지 = reveal 대기 인디케이터(#1)가 뜨는 조건.
+  // 이게 true면 하단 전역 로딩 인디케이터(#2)를 숨겨 "..." 이중 표시를 막는다(피날레 겹침 버그).
+  const bubbleRevealActive =
+    companion && lastAiIdx >= 0 && sayBubbles.length > 0 && revealedBubbleCount < sayBubbles.length;
+
   return (
     <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth">
       <div className="max-w-2xl lg:max-w-4xl mx-auto space-y-4 sm:space-y-5">
         {(() => {
-          // D7: 마지막 AI 메시지의 인덱스를 미리 구해둠 (버블 reveal용)
-          let lastAiIdx = -1;
-          for (let i = messages.length - 1; i >= 0; i--) {
-            if (messages[i].isAI && messages[i].block !== "preview-offer") {
-              lastAiIdx = i;
-              break;
-            }
-          }
-          // companion ON + sayBubbles 있을 때 마지막 AI 메시지를 버블 reveal로 표시
+          // companion ON + sayBubbles 있을 때 마지막 AI 메시지를 버블 reveal로 표시 (lastAiIdx는 위에서 계산)
           const showBubbleRevealForIdx = (idx: number) =>
             companion && sayBubbles.length > 0 && idx === lastAiIdx;
 
@@ -131,7 +138,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           });
         })()}
 
-        {isLoading && <TypingIndicator avatarUrl={aiAvatarUrl} />}
+        {shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) && (
+          <TypingIndicator avatarUrl={aiAvatarUrl} />
+        )}
         <div ref={messagesEndRef} />
       </div>
     </div>
