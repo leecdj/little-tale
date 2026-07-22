@@ -156,9 +156,9 @@ test("cloudAt: 먹구름 위는 잡히고 먼 곳은 안 잡힌다", () => {
   assert.equal(cloudAt(s, c.x + CLOUD_R * 3, c.y + CLOUD_R * 3), null, "멀리 있는데 잡혔다");
 });
 
-test("먹구름을 누르면 콤보만 리셋 — 목숨·실패·카운트 없음(벌 없는 챌린지)", () => {
+test("먹구름을 누르면 진행 칸 -1 + 콤보 리셋 — 스테이크(R3, 사용자 판정 2026-07-22)", () => {
   let s = createSparkleState();
-  // 콤보를 쌓는다
+  // 콤보·진행을 쌓는다
   s = popAt(s, firstSparkleXY(s).x, firstSparkleXY(s).y);
   s = run(s, 120);
   s = popAt(s, firstSparkleXY(s).x, firstSparkleXY(s).y);
@@ -168,8 +168,30 @@ test("먹구름을 누르면 콤보만 리셋 — 목숨·실패·카운트 없�
   const cloud = s.clouds[0];
   const after = popAt(s, cloud.x, cloud.y);
   assert.equal(after.combo, 0, "먹구름을 눌렀는데 콤보가 안 끊겼다");
-  assert.equal(after.popped, poppedBefore, "먹구름이 목표 카운트에 셌다");
+  assert.equal(after.popped, poppedBefore - 1, "먹구름 탭인데 칸이 안 깎였다(스테이크)");
   assert.equal(after.justZapped.length, 1, "뿅 연출 신호가 없다");
+});
+
+test("칸 0에서 먹구름을 눌러도 음수로 안 내려간다 — 바닥 0(스테이크≠벌)", () => {
+  const s = createSparkleState();
+  const cloud = s.clouds[0];
+  const after = popAt(s, cloud.x, cloud.y);
+  assert.equal(after.popped, 0, "바닥은 0이어야 한다");
+  assert.equal(after.justZapped.length, 1);
+});
+
+test("먹구름은 가장 가까운 방울 쪽으로 휜다 — 추적 조향(R3 난이도)", () => {
+  // 오래 돌리면 먹구름-방울 평균 거리가 무추적 물리보다 줄어야 한다.
+  // 결정적 검증: 먹구름 속도 벡터가 시간이 지나며 방울 방향 성분을 얻는지 본다.
+  let s = createSparkleState();
+  const c0 = s.clouds[0];
+  s = run(s, 1200);
+  const c1 = s.clouds.find((c) => c.id === c0.id)!;
+  // 방향이 초기 등속 직선과 달라졌어야 한다(조향 증거) — 벽 반사만으로는 속도 크기가 안 변한다
+  const sp0 = Math.hypot(c0.vx, c0.vy);
+  const sp1 = Math.hypot(c1.vx, c1.vy);
+  const turned = Math.abs(sp1 - sp0) > 0.5 || Math.sign(c1.vx) !== Math.sign(c0.vx) || Math.sign(c1.vy) !== Math.sign(c0.vy);
+  assert.ok(turned, "1.2초가 지나도 먹구름 속도가 그대로 — 추적 조향이 안 붙었다");
 });
 
 test("먹구름은 움직이고 화면 안에 있다 — 통통 튄다", () => {

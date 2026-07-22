@@ -29,8 +29,10 @@ const EAT_MS = 350;
 /** 친구가 된 다람쥐가 모이는 자리(화면 %, 좌하단 기준) */
 const GATHER_X = 50;
 const GATHER_Y = 16;
-/** 모임 자리로 미끄러지는 속도(%/s) */
-const GATHER_SPEED = 22;
+/** 모임 자리로 미끄러지는 속도(%/s). 22→30: 마지막 다람쥐의 모임 여정이 너무 길지 않게(R3-1) */
+const GATHER_SPEED = 30;
+/** 모임 도착 판정 반경(%) — 이 안이면 "모였다" (R3-1 피날레 완결) */
+export const GATHER_R = 8;
 
 /** 콤보 창(ms) — 이 안에 다음 친구가 생기면 연쇄(하트↑·연출↑). 벌 없음(놀이터) */
 export const COMBO_WINDOW_MS = 1600;
@@ -189,6 +191,18 @@ export function tick(s: LureState, dtMs: number): LureState {
 
 export function isCleared(s: LureState): boolean {
   return s.befriended >= LURE_TARGET;
+}
+
+/**
+ * 전원이 모임 자리에 도착했는가 — **종료 조건**(R3-1, 사용자 판정 2026-07-22).
+ * ⚠️ 클리어 조건(isCleared: 마지막이 먹은 순간) ≠ 종료 조건(모두 모인 것을 눈으로 확인).
+ * 마지막 다람쥐가 모이기 전에 끝나던 버그의 수정 — 렌더는 이게 참이 된 뒤에만 onClear를 예약한다.
+ */
+export function allGathered(s: LureState): boolean {
+  if (s.befriended < LURE_TARGET) return false;
+  return s.squirrels.every(
+    (sq) => sq.phase === "befriended" && Math.hypot(sq.x - GATHER_X, sq.y - GATHER_Y) <= GATHER_R,
+  );
 }
 
 /** 진행도(0~1) — 음악 강도·연출용 */

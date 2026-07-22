@@ -6,6 +6,7 @@ import {
   dropAcorn,
   nearestHidden,
   isCleared,
+  allGathered,
   progress01,
   LURE_TARGET,
   type LureState,
@@ -131,4 +132,19 @@ test("결정성 — 같은 입력이면 같은 상태", () => {
   const b = befriendOne(createLureState());
   assert.deepEqual(a.squirrels, b.squirrels);
   assert.equal(a.befriended, b.befriended);
+});
+
+test("클리어 순간엔 아직 전원이 안 모였다 — 클리어 조건 ≠ 종료 조건(R3-1)", () => {
+  let s = createLureState();
+  for (let i = 0; i < LURE_TARGET; i++) s = befriendOne(s);
+  assert.ok(isCleared(s), "전원 친구인데 클리어가 아니다");
+  // 마지막 다람쥐는 먹은 자리에서 이제 막 모임 자리로 출발 — 이 시점에 종료하면 잘린다(실제 사고)
+  assert.equal(allGathered(s), false, "먹은 직후인데 벌써 '다 모였다'로 판정되면 조기 종료가 재발한다");
+});
+
+test("클리어 후 계속 tick하면 전원이 모임 자리에 도착한다 — allGathered(R3-1 종료 조건)", () => {
+  let s = createLureState();
+  for (let i = 0; i < LURE_TARGET; i++) s = befriendOne(s);
+  s = run(s, 6000); // 모임 슬라이드(GATHER_SPEED 30%/s) 충분히
+  assert.ok(allGathered(s), "6초를 줘도 전원이 모임 자리에 못 모였다");
 });

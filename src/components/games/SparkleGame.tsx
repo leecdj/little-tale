@@ -26,6 +26,7 @@ import {
   type SparkleState,
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type GameVariantParams } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -217,6 +218,9 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
       {/* 성공 플래시 */}
       {flash > 0 && <div data-fx="flash" className="pointer-events-none absolute inset-0 z-10 bg-[hsl(var(--paper))]" style={{ opacity: flash }} />}
 
+      {/* 연속 성공 배지(R3) */}
+      <ComboBadge combo={snapshot.combo} />
+
       {/* 먹구름 눌림 플래시 — 어둑한 "앗"(벌 아님) */}
       {zapK > 0 && <div data-fx="zap" className="pointer-events-none absolute inset-0 z-10 bg-[hsl(260 40% 10%)]" style={{ opacity: zapK * 0.28 }} />}
 
@@ -313,9 +317,10 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
                 width: `${SPARKLE_R * 2}%`,
                 aspectRatio: "1",
                 transform: "translate(-50%, 50%)",
-                animation: `sparkleBlowUp 780ms ease-out forwards`,
+                // 950ms + scale 1→0.16: "작아지며 진짜 멀리 날아간다" 원근감(R3 사용자 판정)
+                animation: `sparkleBlowUp 950ms ease-out forwards`,
                 // 좌우 흩날림은 CSS 변수로 — 결정적(-1·0·1)
-                ["--blow-dx" as string]: `${18 + f.drift * 14}vw`,
+                ["--blow-dx" as string]: `${20 + f.drift * 16}vw`,
               }}
             >
               <span
@@ -334,8 +339,8 @@ export const SparkleGame = memo(({ onClear, onSkip, variantParams }: SparkleGame
       {blow && (
         <style>{`@keyframes sparkleBlowUp {
           0%   { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
-          60%  { opacity: 0.9; }
-          100% { opacity: 0; translate: var(--blow-dx, 18vw) -34vh; scale: 0.72; rotate: 14deg; }
+          55%  { opacity: 0.95; translate: calc(var(--blow-dx, 20vw) * 0.45) -26vh; scale: 0.55; rotate: 8deg; }
+          100% { opacity: 0; translate: var(--blow-dx, 20vw) -58vh; scale: 0.16; rotate: 16deg; }
         }`}</style>
       )}
 

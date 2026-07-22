@@ -37,6 +37,7 @@ import {
 } from "./dodgeEngine";
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
+import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt } from "./gameAssets";
@@ -439,6 +440,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
         </div>
       )}
 
+      {/* 연속 성공 배지(R3) — 피격이 콤보를 끊으니 "이어가고 싶은" 동기가 보인다 */}
+      <ComboBadge combo={snapshot.combo} />
+
       {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측 */}
       <button
         type="button"
@@ -449,24 +453,30 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt }: D
       </button>
       </div>
 
-      {/* ── 조작 밴드: 월드 아래 별도 영역 (NN/g 터치 타깃 76px+) ── */}
-      {/* jumpOnly(시소 스킨)면 숙이기 장애물이 없으니 숙이기 버튼을 숨기고 점프만 크게 둔다(§10.1) */}
-      <div className="z-30 flex shrink-0 items-stretch justify-center gap-3 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
+      {/* ── 조작: 원형 썸 버튼(R3 리디자인) ──
+          벤치마킹: 아동 게임 관행은 화면폭 바(길쭉한 직사각형)가 아니라 **아이콘-우선 원형 썸 버튼**
+          (Pok Pok·Toca류 — 장난감처럼 "누르고 싶게"). 96px 원 = 물리 ≥2cm(NN/g 아동 타깃, 스킬 v2 수치)
+          충족 + 길쭉한 바보다 "여길 누른다"가 명확하다. jumpOnly(시소)면 점프 하나만 가운데(§10.1). */}
+      <div className="z-30 flex shrink-0 items-center justify-center gap-8 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
         {!obstacleArt?.jumpOnly && (
           <button
             type="button"
             onPointerDown={doDuck}
-            className="min-h-[88px] flex-1 rounded-3xl bg-[hsl(var(--secondary))] py-4 text-2xl font-extrabold text-[hsl(var(--secondary-foreground))] shadow-lg active:scale-95"
+            aria-label="숙이기"
+            className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] shadow-lg ring-4 ring-[hsl(var(--secondary)/0.3)] transition-transform active:scale-90"
           >
-            🙇 숙이기
+            <span className="text-3xl leading-none">🙇</span>
+            <span className="mt-1 text-sm font-extrabold">숙이기</span>
           </button>
         )}
         <button
           type="button"
           onPointerDown={doJump}
-          className="min-h-[88px] flex-1 rounded-3xl bg-[hsl(var(--primary))] py-4 text-2xl font-extrabold text-[hsl(var(--primary-foreground))] shadow-lg active:scale-95"
+          aria-label="점프"
+          className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
         >
-          🦘 점프
+          <span className="text-3xl leading-none">🦘</span>
+          <span className="mt-1 text-sm font-extrabold">점프</span>
         </button>
       </div>
     </div>

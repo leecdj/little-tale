@@ -37,6 +37,9 @@ export const COMBO_MAX = 10;
 const SPEED_BASE = 26;
 /** 진행 끝의 속도 배수 — 후반이 살짝 빠르다(가벼운 챌린지) */
 const SPEED_MAX_MUL = 1.7;
+/** 먹구름의 방울 추적 가속(%/s²) — 방울 사이로 파고들어 오탭 리스크를 만든다(R3 난이도↑).
+ *  탄도가 부드럽게 휘는 정도로만 — 급선회하면 4~8세가 "읽고 피할" 시간이 없다 */
+const CLOUD_PURSUIT = 26;
 
 /** 벽 안쪽 여백(%) — 반짝이가 가장자리에 끼지 않게 */
 const MARGIN = 8;
@@ -188,10 +191,17 @@ export function popAt(s: SparkleState, x: number, y: number): SparkleState {
     }
   }
 
-  // 먹구름이 잡혔고, 방울이 없거나 먹구름이 더 가까우면 → 콤보 리셋(벌은 이게 전부)
+  // 먹구름이 잡혔고, 방울이 없거나 먹구름이 더 가까우면 → 진행 칸 -1(바닥 0) + 콤보 리셋.
+  // R3(사용자 판정 2026-07-22): 잘못 눌러도 칸이 안 깎이니 너무 쉬웠다 — 스테이크 부여.
+  // 게임오버·초기화는 없다(스테이크≠벌 — dodgeEngine.HIT_PENALTY 주석과 같은 원칙).
   if (clId !== null && (spId === null || clD < spD)) {
     const cloud = s.clouds.find((c) => c.id === clId)!;
-    return { ...s, combo: 0, justZapped: [...s.justZapped, { x: cloud.x, y: cloud.y }] };
+    return {
+      ...s,
+      popped: Math.max(0, s.popped - 1),
+      combo: 0,
+      justZapped: [...s.justZapped, { x: cloud.x, y: cloud.y }],
+    };
   }
   if (spId === null) return s; // 빈 곳 — 페널티 없음
 
@@ -223,9 +233,26 @@ export function tick(s: SparkleState, dtMs: number): SparkleState {
   let combo = s.combo;
   if (combo > 0 && t - s.lastPopT > COMBO_WINDOW_MS) combo = 0;
 
-  // 먹구름 이동(벽 반사) — 방울과 같은 물리. 후반에 1→2로 는다(안 사라진다)
+  // 먹구름 이동(벽 반사) + **방울 추적**(R3, 사용자 판정 2026-07-22: 먹구름이 방울 사이로
+  // 파고들어야 "무엇을 톡할지 읽기"가 진짜 챌린지가 된다 — 너무 쉬움 해소).
+  // 가장 가까운 방울 쪽으로 완만히 조향(가속 한정·최고속 clamp) — 결정적(Math.random 없음).
+  const alive = s.sparkles.filter((sp) => !sp.popped);
+  const cloudMax = SPEED_BASE * speedMul * 0.85; // 0.78→0.85: 읽을 시간은 남기되 더 섞이게
   const clouds: Cloud[] = s.clouds.map((c) => {
     let { x, y, vx, vy } = c;
+    let nearest: Sparkle | null = null;
+    let nd = Infinity;
+    for (const sp of alive) {
+      const d = (sp.x - x) ** 2 + (sp.y - y) ** 2;
+      if (d < nd) { nd = d; nearest = sp; }
+    }
+    if (nearest) {
+      const dist = Math.sqrt(nd) || 1;
+      vx += ((nearest.x - x) / dist) * CLOUD_PURSUIT * dt;
+      vy += ((nearest.y - y) / dist) * CLOUD_PURSUIT * dt;
+      const spd = Math.hypot(vx, vy);
+      if (spd > cloudMax) { vx = (vx / spd) * cloudMax; vy = (vy / spd) * cloudMax; }
+    }
     x += vx * dt;
     y += vy * dt;
     if (x < MARGIN) { x = MARGIN; vx = Math.abs(vx); }

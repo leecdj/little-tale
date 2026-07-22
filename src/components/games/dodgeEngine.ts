@@ -100,12 +100,13 @@ export const HIT_STOP_MS = 70;
 export const COMBO_MAX = 8;
 
 /**
- * 부딪혀도 **진행이 줄지 않는다**. 4~8세에게 되돌아가기는 좌절이다.
- * 대신 그 장애물을 못 넘은 것으로 치고(통과 카운트 없음) 다시 온다.
- * ⚠️ 터뜨리기의 폭탄(-3)과 다른 정책인 이유: 거기선 "누르면 안 되는 것을 눌렀다"라
- *    아이 잘못이 명확하지만, 여기선 타이밍이라 억울함이 크다.
+ * 피격 시 진행 칸이 **1 깎인다** (R3, 사용자 판정 2026-07-22: "깎이지 않으니 잘하고 싶다는
+ * 의지가 안 생긴다" — 실플레이 확정).
+ * ⚠️ 이건 **스테이크지 벌이 아니다** — 스킬의 "벌 없음" 원칙과의 경계:
+ *    깎여도 바닥은 0(음수·게임오버·초기화·조롱 없음), 같은 장애물로 다시 얻을 수 있다.
+ *    보이는 대가가 있어야 성공이 의미를 갖는다(RITEC 유능감). 옛 판단(0 고정)은 대체됨.
  */
-export const HIT_PENALTY = 0;
+export const HIT_PENALTY = 1;
 
 export type ObstacleKind = "low" | "high";
 
@@ -274,9 +275,10 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
         cleared += 1;
         combo = Math.min(COMBO_MAX, combo + 1);
       } else if (passedHero && t >= invulnUntil) {
-        // 회피 못 한 채 완전히 지나감 → 실패
+        // 회피 못 한 채 완전히 지나감 → 실패. 진행 칸 -1(바닥 0 — 스테이크, HIT_PENALTY 주석)
         resolved = true;
         hits += 1;
+        cleared = Math.max(0, cleared - HIT_PENALTY);
         combo = 0; // 피격은 콤보를 끊는다
         invulnUntil = t + HIT_COOLDOWN_MS;
         hitStopAt = t; // 월드를 멈춘다
