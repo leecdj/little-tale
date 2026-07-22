@@ -40,6 +40,9 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // ST-B 배치3 재저작 (2026-07-22) — 게임 동사 정합
+  "growth.ep0.obstacle.b": "the same red-haired child in a yellow hooded top caught mid-hop, both feet off the floor, quietly bouncing PAST a tall library book cart full of colorful books, BOTH HANDS held up in the air away from the cart and clearly NOT touching or pushing it, small motion lines under the feet, inside a cozy library with bookshelves; quiet sneaky-fun mood",
+  "nature.ep1.obstacle.b": "the same red-haired child in a yellow raincoat joyfully tapping and popping fluffy white dandelion seed puffs floating all around in a green flower meadow, tiny white wisps bursting from a popped puff at the fingertip; light airy delight, NOT rolling on the ground",
   // ST-B 배치2 재저작 (2026-07-22) — "이불 돌돌"→"깃털 살살 쓸어내기"(게임 동사 정합)
   "family.ep3.obstacle.b": "the same red-haired child in a yellow hooded top gently sweeping soft white feathers aside with both open hands in a cozy bedroom at night, many fluffy white feathers floating around like snow, a warm bed in the background; gentle sleepy-cozy mood, NOT rolled in a blanket",
   // ST-B 배정표 A.2 재저작 (2026-07-22) — "메롱 빠져나가기"→"물방울 팡팡 튀기기"(게임 동사 정합)

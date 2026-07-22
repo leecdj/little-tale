@@ -137,6 +137,15 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
 ${CRAYON}
 Rich deep indigo-blue night wall filling most of the frame with a large warm glowing window showing a starry sky and crescent moon on the upper side, soft golden lamplight glow from a corner, the top edge of a cozy bed with a puffy warm-peach blanket across the very bottom, a few floating white feathers catching the light. Strong cozy contrast — deep blues against warm golden light — snug and dreamy, never scary. Keep the middle area soft and open so white fluffy feathers placed on top stand out.
 No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the bedroom scene only.`,
+  // ── ST-B 배치3 (A.6) ──
+  // growth.0 도서관 — 책수레(high 장애물: 숙여서 밑으로 통과. 바퀴·다리로 하단이 뚫려 있어야 함)
+  // ⚠️ 선반은 책으로 꽉 채운다 — 책 사이 틈에 크로마키 초록이 갇히면 컷아웃(모서리 flood fill)이
+  //    못 지워 초록 상자로 렌더된다(2026-07-22 실측). 뚫린 곳은 다리 사이 하단뿐이어야 한다.
+  "book-cart": sprite("a tall library book cart trolley seen in strict flat side view. The UPPER 60 PERCENT is two shelves COMPLETELY PACKED edge-to-edge with colorful books of FULL shelf height — every book is tall enough to touch the shelf board above it, so there is zero air gap above the books, no gaps between books, no backing panel visible. The LOWER 40 PERCENT is ONLY two thin wooden legs with small wheels at the far left and far right — between the legs there is NOTHING, no panel, no board, no shelf: the flat chromakey green background must show through that whole under-cart area down to the bottom of the cart. Dark enough in value to read clearly as an obstacle silhouette"),
+  // growth.1 무대 — 커튼 자락 더미(low 장애물: 뛰어넘기)
+  "curtain-fold": sprite("a low soft pile of rich coral-red velvet stage curtain fabric pooled on the floor in gentle rounded folds with a golden tassel rope lying on top, low and compact so a child could hop over it, dark enough in value to read clearly as one solid low obstacle silhouette"),
+  // growth.3 자전거 동산 — 자갈 무더기(low 장애물: 뛰어넘기)
+  "pebble-cluster": sprite("a small cluster of smooth rounded pebbles and one bigger bumpy rock piled together, warm grey and dusty coral tones with soft highlights, low and compact so a child could hop over it, dark enough in value to read clearly as one solid low obstacle silhouette"),
   // ── 반짝이 팡 위험물 스킨(R6, 사용자 판정 2026-07-22 "천둥은 물·언덕과 안 맞아") ──
   // 물보라의 "만지면 안 되는 것" — 가시 복어(뾰족=경고 셰이프, 무섭지 않게)
   pufferfish: sprite("a round plump puffed-up pufferfish with short soft triangular spikes all over, a grumpy pouty little face with puffed cheeks, in teal and dusty blue tones that stand apart from the warm palette. The image contains the pufferfish only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
