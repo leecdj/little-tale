@@ -52,6 +52,7 @@ import {
   computeLastFreeFlipIndex,
   computeTotalFlipPages,
   flipIndexToStoryPage,
+  shouldOpenPaywallOnNext,
   storyPageToFlipIndex,
 } from "@/lib/previewFlipIndex";
 import type { Json } from "@/integrations/supabase/types";
@@ -514,7 +515,7 @@ const PreviewStory = () => {
   const { toast } = useToast();
   const isMobile = useIsMobile();
   // react-pageflip has incomplete type definitions — minimal interface for the methods we use
-  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void; turnToPage: (page: number) => void } } | null>(null);
+  const flipBookRef = useRef<{ pageFlip: () => { flipPrev: () => void; flipNext: () => void; turnToPage: (page: number) => void; getCurrentPageIndex: () => number } } | null>(null);
   const isMountedRef = useRef(true);
   const imageRequestControllersRef = useRef<AbortController[]>([]);
 
@@ -1600,7 +1601,8 @@ const PreviewStory = () => {
   const bookHeight = isMobile ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
 
   const lastFreeFlipPage = computeLastFreeFlipIndex(FREE_PREVIEW_PAGES, mobileSpread);
-  const showLockOnNext = !hasPaidDigital && currentPage === lastFreeFlipPage;
+  // 🔒 힌트 — '다음'이 결제 유도(모달)를 열 때만. 정책상 CTA 페이지(lastFreeFlipPage 초과)에서 발화.
+  const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital);
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
   const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
 
@@ -1640,7 +1642,10 @@ const PreviewStory = () => {
   );
 
   const handleGoToNext = () => {
-    if (!hasPaidDigital && currentPage === lastFreeFlipPage) {
+    // 게이트 판정은 엔진의 실측 페이지(getCurrentPageIndex)로 — 낙관적 미러 currentPage는
+    // 연타·왕복 시 desync돼 게이트가 엉뚱한 페이지에서 발화하던 버그의 원인이었다.
+    const actualPage = flipBookRef.current?.pageFlip()?.getCurrentPageIndex() ?? currentPage;
+    if (shouldOpenPaywallOnNext(actualPage, lastFreeFlipPage, hasPaidDigital)) {
       openPayModal();
       return;
     }
