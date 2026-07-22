@@ -48,7 +48,6 @@ import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent"
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
-import { RotateHintOverlay } from "@/components/RotateHintOverlay";
 import {
   computeLastFreeFlipIndex,
   computeTotalFlipPages,
@@ -1650,7 +1649,10 @@ const PreviewStory = () => {
 
   return (
     <div className="min-h-screen relative bg-background">
-      <RotateHintOverlay />
+      {/* 가로 읽기 유도 오버레이 제거(2026-07-22 사용자 결정): 가로 전환 시 모바일 브라우저
+          크롬(주소창 등)이 드러나 "우리 제품만 안 보이는" 지저분한 화면으로 유도돼 역효과.
+          웹페이지가 브라우저 UI를 못 지우고 iOS Safari는 임의 요소 Fullscreen 미지원이라 싼 개선책 없음.
+          컴포넌트(RotateHintOverlay.tsx)는 보존 — 복원하려면 import + <RotateHintOverlay /> 한 줄. */}
       {/* Header — simplified.
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
