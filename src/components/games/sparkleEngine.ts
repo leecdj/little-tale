@@ -236,7 +236,15 @@ export function tick(s: SparkleState, dtMs: number): SparkleState {
   // 먹구름 이동(벽 반사) + **방울 추적**(R3, 사용자 판정 2026-07-22: 먹구름이 방울 사이로
   // 파고들어야 "무엇을 톡할지 읽기"가 진짜 챌린지가 된다 — 너무 쉬움 해소).
   // 가장 가까운 방울 쪽으로 완만히 조향(가속 한정·최고속 clamp) — 결정적(Math.random 없음).
+  //
+  // R4(사용자 판정 2026-07-22) — 추적의 자충수 2개 방지:
+  // ① **끝판 교착**: 남은 방울 ≤2면 추적을 끈다. 안 끄면 먹구름 3개가 마지막 방울에 몰려 겹치고,
+  //    "실패해야 새 방울이 생기는" 역설로 클리어 불가가 된다(실플레이 확정). 연출로도 맞다 —
+  //    거의 다 터뜨리면 먹구름이 힘을 잃는다.
+  // ② **캠핑 방지**: 방울과 겹침 거리(반지름 합) 안에서는 조향을 멈춰 관성으로 스쳐 지나간다 —
+  //    파고들되 방울 위에 눌러앉지 않는다.
   const alive = s.sparkles.filter((sp) => !sp.popped);
+  const pursuitOn = alive.length > 2;
   const cloudMax = SPEED_BASE * speedMul * 0.85; // 0.78→0.85: 읽을 시간은 남기되 더 섞이게
   const clouds: Cloud[] = s.clouds.map((c) => {
     let { x, y, vx, vy } = c;
@@ -246,8 +254,8 @@ export function tick(s: SparkleState, dtMs: number): SparkleState {
       const d = (sp.x - x) ** 2 + (sp.y - y) ** 2;
       if (d < nd) { nd = d; nearest = sp; }
     }
-    if (nearest) {
-      const dist = Math.sqrt(nd) || 1;
+    const dist = nearest ? Math.sqrt(nd) || 1 : Infinity;
+    if (nearest && pursuitOn && dist > SPARKLE_R + CLOUD_R) {
       vx += ((nearest.x - x) / dist) * CLOUD_PURSUIT * dt;
       vy += ((nearest.y - y) / dist) * CLOUD_PURSUIT * dt;
       const spd = Math.hypot(vx, vy);

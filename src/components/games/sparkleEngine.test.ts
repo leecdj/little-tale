@@ -181,17 +181,19 @@ test("칸 0에서 먹구름을 눌러도 음수로 안 내려간다 — 바닥 0
 });
 
 test("먹구름은 가장 가까운 방울 쪽으로 휜다 — 추적 조향(R3 난이도)", () => {
-  // 오래 돌리면 먹구름-방울 평균 거리가 무추적 물리보다 줄어야 한다.
-  // 결정적 검증: 먹구름 속도 벡터가 시간이 지나며 방울 방향 성분을 얻는지 본다.
+  // 결정적 구성: 방울 3개를 위쪽(y=80)에 모으고 먹구름을 아래(50,20)에서 수평 이동시킨다.
+  // 조향이 있으면 vy가 방울 쪽(+y) 성분을 얻는다. (거리 60 — R4 근접 컷오프와 간섭 없음)
   let s = createSparkleState();
-  const c0 = s.clouds[0];
-  s = run(s, 1200);
-  const c1 = s.clouds.find((c) => c.id === c0.id)!;
-  // 방향이 초기 등속 직선과 달라졌어야 한다(조향 증거) — 벽 반사만으로는 속도 크기가 안 변한다
-  const sp0 = Math.hypot(c0.vx, c0.vy);
-  const sp1 = Math.hypot(c1.vx, c1.vy);
-  const turned = Math.abs(sp1 - sp0) > 0.5 || Math.sign(c1.vx) !== Math.sign(c0.vx) || Math.sign(c1.vy) !== Math.sign(c0.vy);
-  assert.ok(turned, "1.2초가 지나도 먹구름 속도가 그대로 — 추적 조향이 안 붙었다");
+  const keep = s.sparkles.slice(0, 3).map((x) => x.id);
+  s = {
+    ...s,
+    sparkles: s.sparkles.map((sp, i) =>
+      keep.includes(sp.id) ? { ...sp, x: 48 + i * 2, y: 80, vx: 0, vy: 0 } : { ...sp, popped: true },
+    ),
+    clouds: [{ ...s.clouds[0], x: 50, y: 20, vx: 15, vy: 0 }],
+  };
+  const after = run(s, 600);
+  assert.ok(after.clouds[0].vy > 2, `조향 후 vy=${after.clouds[0].vy.toFixed(2)} — 방울 쪽(+y)으로 안 휘었다`);
 });
 
 test("먹구름은 움직이고 화면 안에 있다 — 통통 튄다", () => {
@@ -227,4 +229,29 @@ test("칸이 깎인 뒤에도 방울 재스폰이 정상 — remaining 재계산
   const alive = s.sparkles.filter((x) => !x.popped).length;
   assert.ok(alive >= 5, `칸 깎임 후 방울이 ${alive}개뿐 — 재스폰이 멈췄다`);
   assert.ok(s.popped >= 0 && Number.isInteger(s.popped), "popped가 음수/비정수");
+});
+
+test("끝판(남은 방울 ≤2)에는 추적이 꺼진다 — 교착 방지(R4)", () => {
+  // 마지막 방울에 먹구름 3개가 몰려 겹치면 "실패해야 새 방울이 생기는" 역설로 클리어 불가(실플레이).
+  let s = createSparkleState();
+  // 2개만 남기고 popped 처리(칸 카운트와 무관 — alive 수만 만든다)
+  const aliveIds = s.sparkles.filter((x) => !x.popped).slice(0, 2).map((x) => x.id);
+  s = { ...s, sparkles: s.sparkles.map((sp) => (aliveIds.includes(sp.id) ? sp : { ...sp, popped: true })), popped: SPARKLE_TARGET - 2 };
+  const speeds0 = s.clouds.map((c) => Math.hypot(c.vx, c.vy));
+  const after = run(s, 800);
+  after.clouds.forEach((c, i) => {
+    const spd = Math.hypot(c.vx, c.vy);
+    assert.ok(Math.abs(spd - speeds0[i]) < 1e-6, `끝판인데 먹구름 ${c.id} 속도가 변했다(${speeds0[i].toFixed(2)}→${spd.toFixed(2)}) — 추적이 안 꺼짐`);
+  });
+});
+
+test("방울에 겹칠 만큼 가까우면 조향을 멈춘다 — 캠핑 방지(R4)", () => {
+  let s = createSparkleState();
+  const sp = s.sparkles.find((x) => !x.popped)!;
+  // 먹구름을 방울 바로 옆(반지름 합 이내)에 붙인다
+  s = { ...s, clouds: [{ ...s.clouds[0], x: sp.x + 2, y: sp.y }] };
+  const spd0 = Math.hypot(s.clouds[0].vx, s.clouds[0].vy);
+  const after = tick(s, 16.67);
+  const spd1 = Math.hypot(after.clouds[0].vx, after.clouds[0].vy);
+  assert.ok(Math.abs(spd1 - spd0) < 1e-6, `겹침 거리인데 가속했다(${spd0.toFixed(3)}→${spd1.toFixed(3)}) — 방울 위에 눌러앉는다`);
 });

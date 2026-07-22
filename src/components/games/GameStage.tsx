@@ -172,7 +172,9 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game,
                 transition={gentle ? { duration: 0.5, ease: "easeOut" } : { type: "spring", stiffness: 220, damping: 14 }}
                 className="text-4xl font-extrabold text-[hsl(var(--ink))]"
               >
-                {gentle ? "다 친구가 됐어! 💛" : "해냈다!"}
+                {/* gentle: 게임 내부 문구를 없앴으므로(R4 중복 해소) 여기가 유일한 성공 문구 —
+                    "모였다"+"해냈다"를 한 번에 */}
+                {gentle ? "다 모여서 친구가 됐어! 해냈어! 💛" : "해냈다!"}
               </m.p>
             </m.div>
           )}
