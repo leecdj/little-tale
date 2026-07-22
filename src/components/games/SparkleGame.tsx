@@ -27,6 +27,7 @@ import {
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
+import { GameTapHint } from "./GameTapHint";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type GameVariantParams, type SparkleArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -55,6 +56,9 @@ const LOOKS = {
   fluff: { hue: (_id: number) => 45, sat: 35, lite: 88, bgColor: "hsl(95 35% 82%)", shadow: 0.9 },
 } as const;
 
+/** 첫 방울 AI 시연 길이(ms) — 손이 그 방울을 따라가다 톡. 이 뒤부터 아이가 직접(ST-O §13.4) */
+const DEMO_MS = 1000;
+
 /** 배경에서 조용히 깜빡이는 별(살아있는 세상 — 매 2초 변화) */
 const BG_STARS = Array.from({ length: 14 }, (_, i) => ({
   x: (i * 37) % 100,
@@ -82,6 +86,8 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
   const burstIdRef = useRef(0);
   const popAtRef = useRef(-9999);
   const zapAtRef = useRef(-9999); // 먹구름 눌린 시각 — 흔들림·플래시 연출
+  const autoDemoedRef = useRef(false); // 첫 방울 AI 시연 완료(영구) — 이후 아이 차례
+  const demoTargetIdRef = useRef<number | null>(null); // 시연 손이 가리킬 방울 id
 
   const hazardKey = sparkleArt?.hazard ?? "bomb";
   // 피날레 스킨(R6c) — 물살은 무지개 대신 물보라 아치+물방울 축포(순수 CSS — 스프라이트 불필요)
@@ -101,17 +107,10 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
     return stopGameMusic;
   }, []);
 
-  const handleTap = useCallback((e: React.PointerEvent) => {
-    const box = boxRef.current?.getBoundingClientRect();
-    if (!box) return;
-    // 화면 좌표 → 게임 좌표(%). y는 아래가 0
-    const px = ((e.clientX - box.left) / box.width) * 100;
-    const py = ((box.bottom - e.clientY) / box.height) * 100;
-
-    const before = stateRef.current;
-    const next = popAt(before, px, py);
-    stateRef.current = next;
-    if (next.popped > before.popped) {
+  // 방울을 터뜨린 순간의 연출(팡/실려나감 + 소리). 아이 탭과 AI 시연이 공유한다.
+  // justPopped를 비운 상태를 돌려준다.
+  const emitPop = useCallback(
+    (next: SparkleState) => {
       popAtRef.current = next.t;
       if (flies) {
         // blow/waft 변형: 터지지 않고 실려 나간다 — 부드럽고 낮은 소리
@@ -135,17 +134,36 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
         setBursts((b) => [...b.slice(-5), ...born]);
         sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
       }
-      // justPopped는 연출로 소비했으니 비운다
-      stateRef.current = { ...next, justPopped: [] };
-      setSnapshot(stateRef.current);
-    } else if (next.justZapped.length > 0) {
-      // 먹구름을 눌렀다 — 콤보만 끊기고(벌 없음), 살짝 흔들림 + 뿅 + 낮은 소리로 "만지면 안 돼"를 알린다
-      zapAtRef.current = next.t;
-      sfxBomb();
-      stateRef.current = { ...next, justZapped: [] };
-      setSnapshot(stateRef.current);
-    }
-  }, [flies, fxStyle]);
+      return { ...next, justPopped: [] };
+    },
+    [flies, fxStyle],
+  );
+
+  const handleTap = useCallback(
+    (e: React.PointerEvent) => {
+      if (!autoDemoedRef.current) return; // 첫 방울은 AI 시연이 맡는다 — 그 전 아이 탭 무시(2번째부터 직접)
+      const box = boxRef.current?.getBoundingClientRect();
+      if (!box) return;
+      // 화면 좌표 → 게임 좌표(%). y는 아래가 0
+      const px = ((e.clientX - box.left) / box.width) * 100;
+      const py = ((box.bottom - e.clientY) / box.height) * 100;
+
+      const before = stateRef.current;
+      const next = popAt(before, px, py);
+      stateRef.current = next;
+      if (next.popped > before.popped) {
+        stateRef.current = emitPop(next);
+        setSnapshot(stateRef.current);
+      } else if (next.justZapped.length > 0) {
+        // 먹구름을 눌렀다 — 콤보만 끊기고(벌 없음), 살짝 흔들림 + 뿅 + 낮은 소리로 "만지면 안 돼"를 알린다
+        zapAtRef.current = next.t;
+        sfxBomb();
+        stateRef.current = { ...next, justZapped: [] };
+        setSnapshot(stateRef.current);
+      }
+    },
+    [emitPop],
+  );
 
   useEffect(() => {
     const loop = (ts: number) => {
@@ -154,7 +172,24 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
 
       stateRef.current = tick(stateRef.current, dt);
-      const next = stateRef.current;
+      let next = stateRef.current;
+
+      // 첫 방울 AI 자동 시연(§13.4) — 손이 한 방울을 따라가다 DEMO_MS에 톡. 아이가 "톡=팡"을 몸으로
+      // 배운다(2번째부터 직접). 타깃 방울 위치에 정확히 popAt → 관대한 판정 안에서 확실히 터진다.
+      if (!autoDemoedRef.current && next.popped === 0) {
+        if (demoTargetIdRef.current == null) {
+          const firstAlive = next.sparkles.find((sp) => !sp.popped);
+          if (firstAlive) demoTargetIdRef.current = firstAlive.id;
+        }
+        if (next.t >= DEMO_MS && demoTargetIdRef.current != null) {
+          const tgt = next.sparkles.find((sp) => sp.id === demoTargetIdRef.current && !sp.popped);
+          if (tgt) {
+            next = emitPop(popAt(next, tgt.x, tgt.y));
+            stateRef.current = next;
+          }
+          autoDemoedRef.current = true; // 타깃이 사라진 엣지라도 시연 종료 → 아이 차례
+        }
+      }
 
       const f = next.popped / SPARKLE_TARGET;
       setMusicIntensity(Math.min(1, f));
@@ -179,6 +214,9 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
   }, [onClear]);
 
   const { t, popped, sparkles, clouds } = snapshot;
+  // 온보딩 손(§13.4) — 시연 중 타깃 방울을 따라가며 "톡=팡"을 검지로 보여준다. 시연 완료 후 사라진다.
+  const demoTarget = !autoDemoedRef.current ? sparkles.find((sp) => sp.id === demoTargetIdRef.current && !sp.popped) : undefined;
+  const demoPhase = Math.min(1, t / DEMO_MS);
   // 톡 직후 화면이 살짝 밝아진다(콤보 신호)
   const sincePop = t - popAtRef.current;
   const flash = !reduced && sincePop < 140 ? (1 - sincePop / 140) * 0.16 : 0;
@@ -489,6 +527,9 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       >
         건너뛰기 ⏭
       </button>
+
+      {/* 온보딩 손(§13.4) — 첫 방울 시연 동안 타깃 방울을 검지로 따라가다 톡(2번째부턴 X) */}
+      {demoTarget && <GameTapHint xPct={demoTarget.x} yPct={demoTarget.y} phase={demoPhase} reduced={reduced} />}
     </div>
   );
 });
