@@ -152,6 +152,14 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
   // 홀씨밭의 "만지면 안 되는 것" — 뿡뿡 벌. ⚠️ 경고색은 팔레트 락 예외(bomb 선례) —
   // 앞서 락이 이겨 산호색 줄무늬 풍선으로 나옴(벌로 안 읽힘, 2026-07-22) → 색을 명시 강제.
   bee: sprite("a plump round grumpy bumblebee. IMPORTANT COLOR EXCEPTION: its body MUST have bold BLACK and BRIGHT YELLOW warning stripes (this specific object ignores the soft palette rule), two small translucent round wings on top, a tiny pointed dark stinger at the back, a small frowning face, little zigzag buzz lines around it. The image contains the bee only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
+  // ── ST-C 리듬/스텝(G6) magic.0 — 점프 버섯 발판 + 마법 숲 배경 ──
+  // 발판 스프라이트 — 위가 평평한 넓은 버섯 갓(착지면이 읽혀야 한다). 대사 "점프 버섯"(§8.4)
+  "mushroom-pad": sprite("a single plump magical bouncy mushroom seen in strict flat side view, with a wide springy cap that is nearly FLAT on top like a trampoline pad so it clearly reads as something to land on, the cap in cheerful coral with soft cream polka dots, a short sturdy cream stem, a few tiny sparkles floating just above the flat top, bouncy and inviting like a jump pad a child would want to hop onto"),
+  // magic.0 배경 — 마법 숲 저녁(vivid — 옅으면 반려, R6 교훈). 아기 별 스토리 톤(반딧불·별빛)
+  "magic-forest": `Create a vivid children's book illustration of an enchanted magical forest at dusk, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich deep teal and violet forest filling the frame with big rounded glowing-edged trees on the left and right, soft luminous fireflies and tiny golden star sparkles floating through the air, a few oversized glowing mushrooms tucked near the bottom corners, and warm turquoise light glowing from deep between the trees. Strong magical contrast — deep teal shadows against warm golden and turquoise glows — enchanting and wonder-filled, never dark or scary. Keep the lower middle area soft and open so game objects placed on top stand out.
+No characters, no animals, no creatures, and absolutely no text or letters anywhere. Fill the entire frame edge to edge with the forest scene only.`,
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}

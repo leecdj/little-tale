@@ -44,6 +44,8 @@ export const GAME_ASSET_SRC = {
   pufferfish: "/assets/game/pufferfish.webp", // 물보라(adventure.1) — 가시 복어
   bee: "/assets/game/bee.webp", // 홀씨밭(adventure.2) — 뿡뿡 벌
   alarmClock: "/assets/game/alarm-clock.webp", // 침대방(family.3) — 밤에 울리면 안 되는 알람시계
+  // G6 리듬/스텝 발판 스킨(ST-C, A.1 #5·9·10·19·21)
+  mushroomPad: "/assets/game/mushroom-pad.webp", // magic.0 마법 숲 — 통통 점프 버섯
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
@@ -72,6 +74,7 @@ export const GAME_FULLBG_SRC = {
   streamDay: "/assets/game/stream-day.webp", // sparkle adventure.1 물보라(ST-B)
   meadowDay: "/assets/game/meadow-day.webp", // sparkle adventure.2 홀씨(ST-B)
   bedroomNight: "/assets/game/bedroom-night.webp", // sparkle family.3 침대방 깃털(ST-B 배치2)
+  magicForest: "/assets/game/magic-forest.webp", // rhythm magic.0 마법 숲(ST-C)
 } as const;
 
 export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
@@ -91,6 +94,12 @@ export type SparkleArt = {
   hazard?: GameSpriteKey;
   finale?: "rainbow" | "splash" | "starglow";
 };
+
+/**
+ * 리듬/스텝(G6)의 슬롯별 스킨(ST-C) — 발판(비트에 맞춰 도착하는 것)과 배경. 대사 명사와 일치(축 0).
+ * 다른 채널과 같은 additive 원리 — 없으면 기본(버섯·마법 숲). rhythm만 소비.
+ */
+export type RhythmArt = { pad?: GameSpriteKey; bg?: GameFullBgKey };
 
 export type GameBgKey = keyof typeof GAME_BG_SRC;
 export type GameSpriteKey = keyof typeof GAME_ASSET_SRC;
