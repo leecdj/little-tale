@@ -68,9 +68,12 @@ type DodgeGameProps = {
 
 export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, variantParams }: DodgeGameProps) => {
   const reduced = useReducedMotion();
-  // "데굴데굴" 카드 변형(배정표 A.0-5) — 렌더 층 전용: 지상에서 몸이 구르며 전진하는 연출.
-  // 점프 조작·충돌 판정은 완전히 불변. 공중·숙이기·피격 중엔 바로 선다(읽기 우선).
+  // 이동 연출 변형(배정표 A.0-5·A.5) — 렌더 층 전용. 점프 조작·충돌 판정은 완전히 불변.
+  // roll=데굴 구르기(지상 회전) · slide=미끄럼 자세(기울기+모션라인 — 정지 이미지라 포즈 대신 연출).
   const roll = variantParams?.dodgeLocomotion === "roll";
+  const slide = variantParams?.dodgeLocomotion === "slide";
+  // 궤적 연출 — rainbow(무지개 사이로)·spark(반짝 슝). 주인공 뒤로 흐르는 빛띠(렌더만)
+  const trail = variantParams?.dodgeTrail;
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
   const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly }));
   const rafRef = useRef<number | null>(null);
@@ -220,6 +223,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const bobPx = grounded && !reduced ? idleBob(t, 3, 1000) : 0;
   // roll 변형(A.0-5) — 지상·비피격에서만 몸이 데굴 회전(800ms/바퀴). 공중·숙임·피격은 바로 선다.
   const rollDeg = roll && grounded && !reduced && sinceHit >= 220 ? Math.round((t / 2.222) % 360) : 0;
+  // slide 변형(A.5 #6) — 지상에서 몸이 살짝 뒤로 기운 미끄럼 자세(고정 기울기, 점프하면 바로 선다)
+  const slideDeg = slide && grounded && !reduced ? -12 : 0;
   // 스쿼시·스트레치 — 공중=속도 기반, 착지 직후=충격, 숙이기=고정, 그 외=1
   let sx = 1;
   let sy = 1;
@@ -405,7 +410,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       {/* ── 주인공: 제자리. 점프=translateY, 숙이기=scaleY. 프레임 애니메이션 없음 ── */}
       <div
         data-hero={ducking ? "duck" : isAirborne(snapshot) ? "air" : "stand"}
-        data-locomotion={roll ? "roll" : "run"}
+        data-locomotion={roll ? "roll" : slide ? "slide" : "run"}
         className="pointer-events-none absolute z-10"
         style={{
           // 피격 시 뒤로 밀렸다 돌아온다 — 부딪혔다는 게 눈에 보여야 한다
@@ -416,7 +421,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
           // idle·스쿼시·숙이기·기울기를 한 transform으로. ⚠️ transition을 두지 않는다 —
           // idle 연속 운동이 transition에 걸리면 뭉개지고, 없애면 조작도 더 즉각적이다(A축 이득).
           // roll 변형(A.0-5): 지상에서만 몸이 데굴 회전(중심축) — 점프하면 바로 서서 읽기를 지킨다.
-          transform: `translateX(-50%) translateY(${-bobPx}px) rotate(${tilt + rollDeg}deg) scaleX(${sx}) scaleY(${sy})`,
+          transform: `translateX(-50%) translateY(${-bobPx}px) rotate(${tilt + rollDeg + slideDeg}deg) scaleX(${sx}) scaleY(${sy})`,
           transformOrigin: rollDeg !== 0 ? "center" : "bottom center",
           // 피격 — 탈색(brightness)은 캐릭터를 유령처럼 만든다. 붉게 번쩍이고 살짝 투명해진다
           filter: sinceHit < 220 ? "sepia(0.7) saturate(3) hue-rotate(-25deg)" : undefined,
@@ -429,6 +434,51 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
           <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
         )}
       </div>
+
+      {/* 궤적·미끄럼 연출(A.5) — 주인공 뒤로 흐르는 빛띠/모션라인. 렌더만, 판정 무관 */}
+      {(trail || slide) && !reduced && (
+        <div
+          data-fx={trail ? `trail-${trail}` : "slide-lines"}
+          className="pointer-events-none absolute z-[9]"
+          style={{ left: `${HERO_X - knockback}%`, bottom: `${FLOOR_H + y + 4}%`, transform: "translateX(-100%)" }}
+        >
+          {trail === "rainbow" && (
+            <div
+              className="h-3 w-24 rounded-full opacity-70"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, hsl(2 82% 64%), hsl(28 92% 63%), hsl(52 92% 67%), hsl(140 58% 63%), hsl(205 82% 67%), hsl(275 65% 72%))",
+                filter: "blur(1.5px)",
+              }}
+            />
+          )}
+          {trail === "spark" && (
+            <div className="relative h-6 w-24">
+              {[0, 1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className="absolute rounded-full bg-[hsl(48_95%_80%)]"
+                  style={{
+                    right: `${i * 22}%`,
+                    top: `${(i % 2) * 60}%`,
+                    width: `${8 - i}px`,
+                    height: `${8 - i}px`,
+                    opacity: 0.9 - i * 0.18,
+                    boxShadow: "0 0 8px hsl(48 95% 75% / 0.9)",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {!trail && slide && (
+            <div className="flex flex-col gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="h-[3px] rounded-full bg-[hsl(0_0%_100%/0.5)]" style={{ width: `${52 - i * 14}px`, marginLeft: `${i * 10}px` }} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 착지 먼지 */}
       {dustK > 0 && (
