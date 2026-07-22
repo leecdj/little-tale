@@ -38,9 +38,10 @@ function withObstacleAtHero(kind: "low" | "high"): DodgeState {
   return { ...s, obstacles: [{ id: 99, x: HERO_X, kind, resolved: false }] };
 }
 
-/** 회피하지 않은 채 장애물이 주인공을 완전히 지나가게 해 피격을 만든다(관대한 판정) */
-function passWithoutAvoiding(kind: "low" | "high"): DodgeState {
-  let s = withObstacleAtHero(kind);
+/** 회피하지 않은 채 장애물이 주인공을 완전히 지나가게 해 피격을 만든다(관대한 판정).
+ *  base로 시작 상태를 덮을 수 있다(예: cleared를 미리 쌓아 페널티 검증 — R3) */
+function passWithoutAvoiding(kind: "low" | "high", base?: Partial<DodgeState>): DodgeState {
+  let s = { ...withObstacleAtHero(kind), ...base };
   for (let i = 0; i < 60 && s.hits === 0; i++) s = tick(s, 16.67);
   return s;
 }
@@ -238,10 +239,19 @@ test("피하면 통과 카운트가 오른다", () => {
   assert.equal(s.hits, 0);
 });
 
-test("못 피하면 부딪히되 진행은 줄지 않는다 — 4~8세 좌절 방지", () => {
+test("못 피하면 진행 칸이 1 깎인다 — 스테이크(R3, 사용자 판정 2026-07-22)", () => {
+  // 먼저 1칸 얻은 상태에서 피격 → 1칸 깎여 0. 게임오버·초기화는 없다(스테이크≠벌).
+  const one = tick({ ...withObstacleAtHero("low"), y: JUMP_CLEAR_Y + 2 }, 16.67);
+  assert.equal(one.cleared, 1);
+  const hit = passWithoutAvoiding("low", { cleared: 1 });
+  assert.equal(hit.hits, 1);
+  assert.equal(hit.cleared, 0, "피격인데 칸이 안 깎였다");
+});
+
+test("칸이 0일 때 부딪혀도 음수로 안 내려간다 — 바닥 0(스테이크≠벌)", () => {
   const s = passWithoutAvoiding("low");
   assert.equal(s.hits, 1);
-  assert.equal(s.cleared, 0, "부딪혔다고 진행이 깎이면 안 된다");
+  assert.equal(s.cleared, 0, "바닥은 0이어야 한다");
 });
 
 test("한 장애물에 연속으로 맞지 않는다 — 무적 시간", () => {

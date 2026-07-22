@@ -22,6 +22,7 @@ import {
   tick,
   dropAcorn,
   isCleared,
+  allGathered,
   progress01,
   LURE_TARGET,
   SQUIRREL_R,
@@ -55,6 +56,7 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
+  const gatheredRef = useRef(false); // 전원 모임 확인 후에만 종료(R3-1)
   const boxRef = useRef<HTMLDivElement | null>(null);
 
   const [snapshot, setSnapshot] = useState<LureState>(stateRef.current);
@@ -113,9 +115,13 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
         clearedRef.current = true;
         sfxClear();
         setCleared(true);
-        // 다람쥐들이 모인 걸 잠깐 보여준 뒤 이야기로(잔잔)
-        window.setTimeout(() => onClear(), 1700);
-        return;
+        // ⚠️ 여기서 루프를 멈추지 않는다(R3-1) — 멈추면 마지막 다람쥐가 이동 중에 얼어붙는다.
+        //    클리어 연출은 켜되, 종료는 아래 allGathered가 참이 된 뒤에만.
+      }
+      if (clearedRef.current && !gatheredRef.current && allGathered(next)) {
+        gatheredRef.current = true;
+        // 전원 모임 확인 — "다 모였네!"를 눈으로 확인할 홀드 후 이야기로(피날레 완결, R3-1)
+        window.setTimeout(() => onClear(), 1400);
       }
       rafRef.current = requestAnimationFrame(loop);
     };
