@@ -394,15 +394,17 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     afterQuestion: 5,
     game: "dodge",
     intro: "앗, 커다란 책수레가 길을 떡 막았어! 수레 밑으로 살금살금 기어서, 책더미는 폴짝 넘어서 가자!",
-    outro: "쏙쏙! 수레 밑을 다 지나갔어! 소리도 안 냈네?",
+    outro: "쏙쏙, 폴짝! 수레도 책더미도 다 지나갔어! 소리도 안 냈네?",
     playLabel: "살금살금 기어가자!",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
     obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4 },
+    // ⚠️ 풀 dodge(점프+숙이기)라 두 카드 모두 카피가 양쪽 동작을 안내해야 한다(reviewer 2026-07-22 —
+    //    카드=유일 동작 관행이 처음 안 맞는 슬롯).
     variants: [
       {},
       {
-        intro: "앗, 커다란 책수레가 길을 떡 막았어! 수레 옆으로 폴짝폴짝, 조용히 지나가 보자!",
-        outro: "폴짝! 소리 없이 다 지나갔어! 사서 선생님도 몰랐을걸?",
+        intro: "앗, 커다란 책수레가 길을 떡 막았어! 책더미는 폴짝 넘고, 수레가 오면 쏙 숙여서 조용히 지나가 보자!",
+        outro: "폴짝, 쏙! 책더미도 수레도 다 지나갔어! 사서 선생님도 몰랐을걸?",
         playLabel: "폴짝 지나가자!",
       },
     ],
