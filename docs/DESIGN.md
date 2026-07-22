@@ -156,7 +156,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 바탕 `bg-card rounded-2xl shadow-lg border-2`, 일러스트 영역 정방형, 하단 라벨 띠.
 - 테마 톤(테두리·띠·타일) = 동화적 팔레트 고정 매핑: adventure=`sky` · magic=`lilac` · friendship/family=`peach` · growth/nature=`mint` (`src/lib/cardTone.ts`). 라벨 텍스트는 `text-foreground`(선두 이모지 strip), `text-[16px] sm:text-lg` 가로·세로 완전 중앙 정렬.
 - 일러스트: `/assets/choice-cards/{optionId}.webp` → 없으면 테마 글리프 SVG(§7.11 GameGlyph) 대형 표시 — 절대 깨지지 않는 폴백(`src/lib/choiceCardArt.ts`). 이모지 시각 요소 금지.
-- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 단일음 고정, 데스크탑 hover = `scale 1.05`. 선택 직후 = 선택 카드 스프링 확대(scale 1.25·z-10) + 비선택 카드 축소·dim(scale .9·opacity .3) — 확대가 페인트되도록 onSelect(답변 전송)는 300ms 지연.
+- 등장 = 스프링 오버슛(`m.button`, stiffness 420) + stagger 70ms + 등장 SFX, 탭 = 스프링 스쿼시 `whileTap scale .92` + 선택 SFX 단일음 고정, 데스크탑 hover = `scale 1.05`. 선택 직후 = 선택 카드 스프링 확대(**scale 1.1**·z-10) + 비선택 카드 축소·dim(scale .9·opacity .3) — 확대가 페인트되도록 onSelect(답변 전송)는 300ms 지연. ⚠️ 구 스펙 1.25는 360px 뷰포트에서 우측 gutter를 뚫어(카드폭 159×1.25 = +20px) 폐기 — §10 오버플로 룰의 실증 사례(2026-07-22).
 
 ### 7.6 ProgressStars **[추가 → 진행 표시 통일]**
 > **점(dot) 진행은 전부 이 컴포넌트로 교체.**
@@ -252,6 +252,10 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - **읽어주기(TTS)**: 모든 이야기 텍스트/AI 버블에 제공, 재생 중 문장 하이라이트.
 - **동화책 언어**: 3단계에서 5개 언어(ko/en/ja/zh/es) 중 선택 → 완성 20페이지 본문·표지 텍스트 생성 언어. **질문·AI 대화는 한국어 고정.** 카피는 아이 눈높이(존댓말·다정한 말투).
 - 색상 대비: 본문 텍스트는 `--ink`/`--foreground`로 확실한 배경 위 대비 확보(장식 위 저대비 색상 텍스트 금지).
+- **모바일 가로 오버플로 금지 (2026-07-22 신설 — 실증: 힌트카드 확대·저장/로그인 팝업 우측 침범)**:
+  - **팝업/다이얼로그/오버레이**는 뷰포트 폭 clamp가 베이스 책임 — `ui/dialog.tsx`가 `w-[calc(100%-2rem)]`로 좌우 16px gutter를 보장한다. **소비처에서 `w-full`·`mx-*`로 재정의 금지** — fixed+translate 중심 배치에서 margin은 폭을 줄이지 않고 중심을 밀어 한쪽이 뷰포트를 뚫는다.
+  - **transform 확대 연출**(scale·translate)은 레이아웃 밖이라 overflow 계산에 안 잡힌다 — 확대분이 컨테이너 여백(gutter)을 넘지 않는지 **최소 뷰포트 320px 기준으로 계산해 주석에 남길 것**, 또는 `overflow-hidden` 부모 안에서만.
+  - 새 고정폭(`w-[NNNpx]`)·`sm:max-w-*`(모바일 미적용) 컴포넌트는 360px에서 넘치지 않는지 확인 후 도입.
 
 ---
 

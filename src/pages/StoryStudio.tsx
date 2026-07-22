@@ -2126,7 +2126,7 @@ const StoryStudio = () => {
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
-        <DialogContent className="max-w-md mx-4 rounded-2xl">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">우리가 만든 이야기 📖</DialogTitle>
             {storySummary && (
@@ -2282,7 +2282,7 @@ const StoryStudio = () => {
 
       {/* [이탈 가드] 진행 중 뒤로가기 확인 — 진행분은 자동저장돼 있어 나가도 이어하기 가능 */}
       <Dialog open={showExitConfirm} onOpenChange={setShowExitConfirm}>
-        <DialogContent className="max-w-md mx-4 rounded-2xl">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">잠깐, 이야기를 멈출까요?</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
@@ -2317,7 +2317,7 @@ const StoryStudio = () => {
 
       {/* 익명 유저 저장 시 로그인 유도 — 진행분은 이미 자동저장돼 있어 로그인 후 이어짐 */}
       <Dialog open={showSaveLoginDialog} onOpenChange={setShowSaveLoginDialog}>
-        <DialogContent className="max-w-md mx-4 rounded-2xl">
+        <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">

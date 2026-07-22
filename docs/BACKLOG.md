@@ -133,6 +133,7 @@
 - [ ] **UI 전면 개편** (디자인 시스템 + 에이전트). **지금 폴리시 과투자 금지.** 아래 세부 UI 폴리시 잔여는 이 개편에서 일괄 처리 — 개별 착수 금지.
   - 세부 잔여(참고): PreviewStory 모바일 스프레드 1장 개편 · 아이콘/raw button(HomePage SVG·MyLibrary 탭·Login 카카오) · IllustrationPlaceholder 라디얼 · ImageGenLoader halftone · StoryStudio preview-offer ChatBubble 미통일·로딩 UI·stageBackgrounds orange 잔존(2026-07-05 기준, 재확인 필요) · PreviewStory 쪽수/공유 CTA/작가귀속.
   - 아동 가독성 스케일업: ①②③ 전부 완료(#237 · `computeSquareFlipDims` · `RotateHintOverlay`). 잔여 = 가로폭<768 소형 폰 가로 스프레드 미최적(유도 안 하므로 비차단). iOS 실기기 확인은 🔴 QA ⑥.
+  - **모바일 가로 오버플로 스윕(2026-07-22, `fix/mobile-overflow-sweep`)**: 확정 2건 수정 — 힌트카드 확대 1.25→1.1(360px 우측 클립·데스크톱 과대, 사용자 실증) + Dialog 베이스 `w-[calc(100%-2rem)]` clamp(저장/로그인·제목·이탈가드 `w-full`+`mx-4` 침범 해소, 소비처 6곳 전수). 재발 방지 룰 = DESIGN.md §10 신설. **잔여 낮음 의심 2**(전수 스캔): ①`ChatSoundNotice` pill 360px에서 여유 ≈6px(폰트 렌더 따라 초과 가능) ②`PersonaPicker` Popover `w-80` 앵커 위치 따라 우측 근접(Radix 충돌회피가 보통 흡수) — 재현 시에만 착수.
 
 ## 🧹 cleanup / Known Bugs (런칭 후)
 

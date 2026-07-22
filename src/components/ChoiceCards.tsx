@@ -15,8 +15,16 @@ import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 import type { SfxCue } from "@/lib/sfxCore";
 
-/** 선택 확대(1.25) 피드백이 보이는 시간 — 이후 onSelect(답변 전송) 실행 */
+/** 선택 확대 피드백이 보이는 시간 — 이후 onSelect(답변 전송) 실행 */
 const PICK_FEEDBACK_MS = 300;
+
+/**
+ * 선택 카드 확대 배율. 1.25는 과대였다(사용자 판정 2026-07-22 — 데스크톱 포함):
+ * 360px 뷰포트에서 카드폭 159px×1.25 = 좌우 +20px 확장 → 우측 gutter(16px)를 뚫고
+ * 뷰포트까지 초과해 상위 overflow-hidden에 잘렸다. 1.1은 최소 뷰포트(320px)에서도
+ * 확장 +8px < gutter 16px라 클리핑 0. 선택 강조는 ring·체크배지·나머지 카드 dim이 분담한다.
+ */
+const PICK_SCALE = 1.1;
 
 interface ChoiceCardsProps {
   options: ChoiceOption[];
@@ -133,7 +141,7 @@ const ChoiceCard = ({
       initial={{ opacity: 0, scale: 0.7, y: 24 }}
       animate={{
         opacity: anySelected && !isSelected ? 0.3 : disabled && !isSelected ? 0.5 : 1,
-        scale: isSelected ? 1.25 : anySelected ? 0.9 : 1,
+        scale: isSelected ? PICK_SCALE : anySelected ? 0.9 : 1,
         y: 0,
       }}
       transition={{ type: "spring", stiffness: 420, damping: 22, delay: entered ? 0 : index * 0.07 }}
