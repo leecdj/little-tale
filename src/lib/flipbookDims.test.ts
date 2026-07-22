@@ -63,3 +63,18 @@ test("computeSquareFlipDims: 일반 데스크탑(vh>=520)은 기존 440 floor �
   const shortEdge = computeSquareFlipDims(1200, 520, false);
   assert.equal(shortEdge.pageW, Math.min(566, 440, 480), "vh=520 경계는 기존 floor 경로");
 });
+
+test("computeMobileSpreadDims: 작은 세로 폰(375×568) — spreadH가 가용 높이를 안 넘김(스크롤/클립 방지)", () => {
+  const vw = 375, vh = 568;
+  const { spreadH } = computeMobileSpreadDims(vw, vh);
+  // 정상 뷰포트 기본 크롬: headerPx 56 + bottomBarPx 108 + mainPaddingPx 40
+  const availableH = vh - 56 - 108 - 40; // 364
+  assert.ok(spreadH <= availableH, `spreadH(${spreadH}) > availableH(${availableH})`);
+});
+
+test("computeMobileSpreadDims: 큰 세로 폰(390×844) — 여전히 가용 높이를 채움(잘리지도 남지도 않음)", () => {
+  const vw = 390, vh = 844;
+  const { spreadH } = computeMobileSpreadDims(vw, vh);
+  const availableH = vh - 56 - 108 - 40; // 640
+  assert.strictEqual(spreadH, availableH);
+});

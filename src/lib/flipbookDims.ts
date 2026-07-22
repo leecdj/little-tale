@@ -21,7 +21,6 @@ export function computeMobileSpreadDims(
   const maxW = 480;
   const minW = shortViewport ? 180 : 280;
   const availableH = vh - headerPx - bottomBarPx - mainPaddingPx;
-  const minSpreadH = minW + minTextH;
 
   let spreadW = Math.max(Math.min(Math.round(vw * 0.95), maxW), minW);
   if (spreadW + minTextH > availableH) {
@@ -29,9 +28,10 @@ export function computeMobileSpreadDims(
   }
 
   // 짧은 뷰포트에서는 화면 밖으로 나가지 않도록 가용 높이를 상한으로 유지
+  // 정상 뷰포트 = 가용 높이 그대로: 뷰포트 밖으로 안 나가고(스크롤/클립 방지), 남기지도 않음(꽉 채움)
   const spreadH = shortViewport
     ? Math.max(Math.min(availableH, vh), minW)
-    : Math.max(availableH, minSpreadH);
+    : availableH;
   return { spreadW, spreadH };
 }
 
