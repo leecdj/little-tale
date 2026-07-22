@@ -223,8 +223,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const bobPx = grounded && !reduced ? idleBob(t, 3, 1000) : 0;
   // roll 변형(A.0-5) — 지상·비피격에서만 몸이 데굴 회전(800ms/바퀴). 공중·숙임·피격은 바로 선다.
   const rollDeg = roll && grounded && !reduced && sinceHit >= 220 ? Math.round((t / 2.222) % 360) : 0;
-  // slide 변형(A.5 #6) — 지상에서 몸이 살짝 뒤로 기운 미끄럼 자세(고정 기울기, 점프하면 바로 선다)
-  const slideDeg = slide && grounded && !reduced ? -12 : 0;
+  // slide 변형(A.5 #6) — ⚠️ 프로토 1차(상시 -12° 기울기)는 사용자 판정 "어지럽다"로 기각(2026-07-22):
+  // 몸은 내리막인데 땅·배경은 평평한 시각 부조화 + 점프마다 0↔-12° 튐이 원인. 재설계 =
+  // 기울기 0, 속도감은 모션라인만(아래 slide-lines). 자세는 바꾸지 않는다.
+  const slideDeg = 0;
   // 스쿼시·스트레치 — 공중=속도 기반, 착지 직후=충격, 숙이기=고정, 그 외=1
   let sx = 1;
   let sy = 1;
@@ -471,9 +473,18 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
             </div>
           )}
           {!trail && slide && (
+            // 미끄럼 속도감은 이 라인들만 담당(기울기 기각 — 위 slideDeg 주석). 살짝 물결치게.
             <div className="flex flex-col gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className="h-[3px] rounded-full bg-[hsl(0_0%_100%/0.5)]" style={{ width: `${52 - i * 14}px`, marginLeft: `${i * 10}px` }} />
+              {[0, 1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className="h-[3px] rounded-full bg-[hsl(0_0%_100%/0.55)]"
+                  style={{
+                    width: `${58 - i * 12}px`,
+                    marginLeft: `${i * 9 + (reduced ? 0 : Math.sin(t / 160 + i) * 4)}px`,
+                    opacity: 0.65 - i * 0.12,
+                  }}
+                />
               ))}
             </div>
           )}
