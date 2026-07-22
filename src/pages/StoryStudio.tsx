@@ -56,6 +56,7 @@ import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrai
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
 import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
+import type { SceneSpecLite } from "@/lib/previewAsync";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
@@ -948,6 +949,15 @@ const StoryStudio = () => {
         ? previewData.setting.trim()
         : undefined;
 
+    // [SceneSpec] 서버(hero 단독 게이트 통과분)의 구조화 장면 — 본편 페이지와 동일하게
+    // generate-images에 전달하면 SCENE 산문 대신 CAST MANIFEST/SUBJECT LOCK/CROWD 블록이 실린다.
+    // generate-images가 isValidSceneSpec(all-or-nothing)으로 재검증 — 기각 시 아래 산문
+    // pageSceneDescription 경로로 폴백하므로, 금지규칙 접두는 그 폴백용으로 유지한다.
+    const previewSceneSpec =
+      previewData?.sceneSpec && typeof previewData.sceneSpec === "object"
+        ? (previewData.sceneSpec as SceneSpecLite)
+        : undefined;
+
     const pageSceneDescription = `Single full-bleed children's storybook illustration. Exactly ONE protagonist (the Story Bible hero). No duplicate copies of the main character. No triptych, split panels, or repeated hero figures.\n\n${rawScene}`.slice(
       0,
       12_000,
@@ -975,6 +985,7 @@ const StoryStudio = () => {
             },
           theme: storyTheme || "adventure",
           ...(previewSetting ? { setting: previewSetting } : {}),
+          ...(previewSceneSpec ? { sceneSpec: previewSceneSpec } : {}),
           referenceImageUrl,
           referenceImageDataUrl,
           storyBible: previewBiblePayload,
