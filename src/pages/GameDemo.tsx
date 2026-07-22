@@ -115,6 +115,7 @@ const GameDemo = () => {
         characterSrc={DEMO_CHARACTER_SRC}
         obstacleArt={slot?.obstacleArt}
         lureArt={slot?.lureArt}
+        sparkleArt={slot?.sparkleArt}
         variantParams={slot?.variantParams}
         clearTone={GAME_CLEAR_TONE[scene.game]}
       />

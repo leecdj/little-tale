@@ -255,3 +255,27 @@ test("방울에 겹칠 만큼 가까우면 조향을 멈춘다 — 캠핑 방지
   const spd1 = Math.hypot(after.clouds[0].vx, after.clouds[0].vy);
   assert.ok(Math.abs(spd1 - spd0) < 1e-6, `겹침 거리인데 가속했다(${spd0.toFixed(3)}→${spd1.toFixed(3)}) — 방울 위에 눌러앉는다`);
 });
+
+test("끝판 오탭으로 추적이 재점화돼도 클리어에 도달한다 — 재점화 안전 여백 고정(R5)", () => {
+  // R4 리뷰 지적: 끝판(추적 OFF)에서 먹구름 오탭 → popped -1 → 방울 3개로 재보충 → 추적 재점화.
+  // 이 순환이 교착으로 돌아가지 않音을 회귀로 고정한다(임계값·스테이크 튜닝이 깨면 여기서 잡힘).
+  let s = createSparkleState();
+  let guard = 0;
+  while (s.popped < SPARKLE_TARGET - 2 && guard++ < 3000) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (sp) s = popAt(s, sp.x, sp.y);
+    else s = run(s, 30);
+  }
+  assert.equal(s.popped, SPARKLE_TARGET - 2, "끝판 진입 실패");
+  const cloud = s.clouds[0];
+  s = popAt(s, cloud.x, cloud.y); // 오탭 — 칸 -1, 재보충, 추적 재점화
+  assert.equal(s.popped, SPARKLE_TARGET - 3);
+  s = run(s, 300);
+  guard = 0;
+  while (!isCleared(s) && guard++ < 3000) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (sp) s = popAt(s, sp.x, sp.y);
+    else s = run(s, 30);
+  }
+  assert.ok(isCleared(s), "재점화 후 클리어 불가 — 끝판 교착 재발");
+});

@@ -12,7 +12,7 @@ import { sfxClear } from "./gameAudio";
 import { ChatBubble } from "@/components/ChatBubble";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import type { ObstacleArt, LureArt, GameVariantParams } from "./gameAssets";
+import type { ObstacleArt, LureArt, SparkleArt, GameVariantParams } from "./gameAssets";
 
 
 export type GameStagePhase = "intro" | "play" | "clear" | "outro";
@@ -29,6 +29,8 @@ export type GameComponentProps = {
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택). lure만 소비 */
   lureArt?: LureArt;
+  /** 반짝이 팡의 스킨(선택, ST-B). sparkle만 소비 */
+  sparkleArt?: SparkleArt;
   /** 카드 변형의 연출 파라미터(§11.2, 선택). 렌더 층 전용 — 소비하는 게임만 읽는다 */
   variantParams?: GameVariantParams;
 };
@@ -56,6 +58,8 @@ type GameStageProps = {
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택) — 게임 컴포넌트로 전달된다 */
   lureArt?: LureArt;
+  /** 반짝이 팡의 스킨(선택, ST-B) — 게임 컴포넌트로 전달된다 */
+  sparkleArt?: SparkleArt;
   /** 카드 변형의 연출 파라미터(§11.2, 선택) — 게임 컴포넌트로 전달된다 */
   variantParams?: GameVariantParams;
   /**
@@ -92,7 +96,7 @@ const burst = () => {
 };
 
 export const GameStage = ({ intro, outro, characterSrc, game: Game,
-  playLabel, obstacleArt, lureArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
+  playLabel, obstacleArt, lureArt, sparkleArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("intro");
   const [runKey, setRunKey] = useState(0);
@@ -154,7 +158,7 @@ export const GameStage = ({ intro, outro, characterSrc, game: Game,
               </div>
             }
           >
-            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} variantParams={variantParams} />
+            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} variantParams={variantParams} />
           </Suspense>
 
           {/* ⑥ 클리어 — 오버레이. gentle이면 게임의 잔잔한 피날레가 비치도록 옅게·부드럽게 */}
