@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { cutoutSprite } from "./spriteCutout";
+import type { DodgePattern } from "./dodgeEngine";
 
 /**
  * 런타임에 컷아웃해 쓰는 스프라이트.
@@ -130,7 +131,18 @@ export type LoadedSprite = { src: string; aspect: number };
  *   `GATE_H = DUCK_GAP / highOpening`이라, 스프라이트의 판이 숙이기 통과선에 오도록 시각 정렬한다
  *   (collision은 이진이라 이 값은 "거짓말처럼 보이지 않게" 하는 **시각 정렬용**).
  */
-export type ObstacleArt = { low?: GameSpriteKey; high?: GameSpriteKey; highOpening?: number; jumpOnly?: boolean };
+export type ObstacleArt = {
+  low?: GameSpriteKey;
+  high?: GameSpriteKey;
+  highOpening?: number;
+  jumpOnly?: boolean;
+  /**
+   * [ST-G G-1] 장애물 리듬 프리셋(슬롯별 체감 차별화, spec §13.3). jumpOnly와 나란히 여기 두는 이유 =
+   * 둘 다 `createDodgeState` **생성 opt**로 엔진에 넘어가는 dodge 전용 값(엔진 분기 아님·간격 데이터).
+   * `GameVariantParams`(렌더 전용)와 분리 — 이 값은 엔진이 소비한다.
+   */
+  dodgePattern?: DodgePattern;
+};
 
 /**
  * 유인(lure) 게임의 슬롯별 아트 — 대상(유인할 생명체)과 먹이(놓는 것). 대사 명사와 일치(로스터 §2·§8·§9.6).

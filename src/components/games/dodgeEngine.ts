@@ -110,6 +110,32 @@ export const HIT_PENALTY = 1;
 
 export type ObstacleKind = "low" | "high";
 
+/**
+ * [ST-G G-1] 장애물 리듬 프리셋 — 같은 엔진·다른 슬롯의 "또 이거야" 제거(spec §13.3).
+ * **엔진 분기가 아니라 스폰 간격 배수만 바꾸는 데이터 층**(반응시간=속도 기준이라 불변, 회복만 달라짐).
+ * - even: 현행 일정 간격(차분·예측 가능).
+ * - cluster: 2개 붙었다 쉬고 반복(짧은gap↔긴gap 교대) — "두 번 폴짝" 통통 리듬. 평균 배수 ≈1.0(페이싱 보존).
+ * - sprint: 앞 1/3 여유 → 막판 간격 좁힘 — 마지막 질주감(클라이맥스). 반응창 불변이라 회복만 촉박.
+ */
+export type DodgePattern = "even" | "cluster" | "sprint";
+
+/**
+ * 프리셋별 다음 스폰까지 간격 배수. spawnId·진행도로 결정적(Math.random 없음).
+ * @param spawnId 방금 낸 장애물 id(짝짓기 판정)
+ * @param cleared 통과 수(sprint 진행도)
+ */
+export function patternGapMul(pattern: DodgePattern, spawnId: number, cleared: number): number {
+  if (pattern === "cluster") {
+    // 홀수 뒤=짧게(짝을 이룸) / 짝수 뒤=길게(쉼). (0.62+1.42)/2≈1.02 → 총 개수·페이싱 보존
+    return spawnId % 2 === 1 ? 0.62 : 1.42;
+  }
+  if (pattern === "sprint") {
+    // 앞 60% 여유 → 막판 40% 촉박. 개수는 고정(DODGE_TARGET)이라 "어디서 몰리나"만 바뀜
+    return cleared / DODGE_TARGET < 0.6 ? 1.18 : 0.72;
+  }
+  return 1;
+}
+
 export type Obstacle = {
   id: number;
   /** 화면 폭 % — 오른쪽(105)에서 왼쪽으로 흐른다 */
@@ -148,9 +174,11 @@ export type DodgeState = {
    * "시소 밑으로 숙이기"는 시각적으로 안 읽혀(중앙 피벗이 막음) 폐기 — 넘는 것만 낸다.
    */
   jumpOnly: boolean;
+  /** [ST-G G-1] 장애물 리듬 프리셋(슬롯별 체감 차별화). 스폰 간격 배수만 바꾼다 — 판정 불변. */
+  pattern: DodgePattern;
 };
 
-export function createDodgeState(opts?: { jumpOnly?: boolean }): DodgeState {
+export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePattern }): DodgeState {
   return {
     t: 0,
     obstacles: [],
@@ -167,6 +195,7 @@ export function createDodgeState(opts?: { jumpOnly?: boolean }): DodgeState {
     nextId: 1,
     scroll: 0,
     jumpOnly: opts?.jumpOnly ?? false,
+    pattern: opts?.pattern ?? "even",
   };
 }
 
@@ -294,9 +323,11 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     // 종류는 id 기반 결정적 교대 — Math.random을 쓰지 않아 테스트가 가능하다.
     // 2개마다 종류를 바꿔 "같은 조작만 반복"을 피한다.
     const kind: ObstacleKind = s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
-    next.push({ id: nextId, x: 105, kind, resolved: false });
+    const spawnId = nextId;
+    next.push({ id: spawnId, x: 105, kind, resolved: false });
     nextId += 1;
-    nextSpawnX = 105 + gap;
+    // [ST-G G-1] 프리셋별 간격 배수(even=1). 반응창은 speed 기반이라 불변, 회복 간격만 달라진다.
+    nextSpawnX = 105 + gap * patternGapMul(s.pattern, spawnId, s.cleared);
   }
 
   return {

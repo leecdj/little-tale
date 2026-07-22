@@ -10,6 +10,7 @@ import {
   isAirborne,
   isCleared,
   difficultyAt,
+  patternGapMul,
   DODGE_TARGET,
   HERO_X,
   JUMP_CLEAR_Y,
@@ -357,4 +358,82 @@ test("기본(jumpOnly 아님)은 low·high 둘 다 낸다 (회귀)", () => {
     for (const o of s.obstacles) seen.add(o.kind);
   }
   assert.ok(seen.has("low") && seen.has("high"), "기본인데 low/high 둘 다 안 나왔다");
+});
+
+// ─────────────────────────── [ST-G G-1] 장애물 리듬 프리셋 ───────────────────────────
+
+/**
+ * 오토플레이 봇 — 접근 low 장애물이 있으면 **매 프레임 탭**(연타하는 아이 모델).
+ * 땅이면 즉시 점프, 공중이면 버퍼(JUMP_BUFFER)로 착지 순간 재점프 → 짝(클러스터)도 넘는다.
+ */
+function autoPlay(s0: DodgeState, maxMs = 90000, step = 16.67): DodgeState {
+  let s = s0;
+  for (let e = 0; e < maxMs && !isCleared(s); e += step) {
+    const threat = s.obstacles.find(
+      (o) => !o.resolved && o.kind === "low" && o.x > HERO_X - 2 && o.x < HERO_X + 26,
+    );
+    if (threat) s = jump(s);
+    s = tick(s, step);
+  }
+  return s;
+}
+
+/** 스폰 간격들(연속 장애물 x 차이)을 모은다 */
+function spawnGaps(pattern: "even" | "cluster" | "sprint", frames = 1400): number[] {
+  let s = createDodgeState({ jumpOnly: true, pattern });
+  const xsAtSpawn: number[] = [];
+  let lastId = 0;
+  for (let i = 0; i < frames; i++) {
+    s = tick(s, 16.67);
+    for (const o of s.obstacles) {
+      if (o.id > lastId && Math.abs(o.x - 105) < 6) {
+        lastId = o.id;
+        xsAtSpawn.push(s.t); // 스폰 시각(t)로 간격을 본다
+      }
+    }
+  }
+  const gaps: number[] = [];
+  for (let i = 1; i < xsAtSpawn.length; i++) gaps.push(xsAtSpawn[i] - xsAtSpawn[i - 1]);
+  return gaps;
+}
+
+test("기본 pattern은 even (회귀 — 배수 1)", () => {
+  assert.equal(createDodgeState().pattern, "even");
+  assert.equal(createDodgeState({ jumpOnly: true }).pattern, "even");
+  assert.equal(patternGapMul("even", 1, 0), 1);
+  assert.equal(patternGapMul("even", 2, 5), 1);
+});
+
+test("cluster — 홀수 뒤 짧고 짝수 뒤 길다(짝짓기), 평균 배수 ≈1(페이싱 보존)", () => {
+  assert.ok(patternGapMul("cluster", 1, 0) < 1, "홀수 뒤가 안 짧다");
+  assert.ok(patternGapMul("cluster", 2, 0) > 1, "짝수 뒤가 안 길다");
+  const avg = (patternGapMul("cluster", 1, 0) + patternGapMul("cluster", 2, 0)) / 2;
+  assert.ok(Math.abs(avg - 1) < 0.1, `평균 배수가 1에서 멀다: ${avg}`);
+});
+
+test("sprint — 막판(진행 60%+)에 간격이 좁아진다", () => {
+  assert.ok(patternGapMul("sprint", 1, 0) > 1, "초반이 여유롭지 않다");
+  assert.ok(patternGapMul("sprint", 1, DODGE_TARGET) < 1, "막판이 촉박하지 않다");
+  assert.ok(
+    patternGapMul("sprint", 1, DODGE_TARGET) < patternGapMul("sprint", 1, 0),
+    "막판이 초반보다 안 좁다",
+  );
+});
+
+test("cluster는 실제로 간격이 들쭉날쭉(even보다 분산 큼)", () => {
+  const evenGaps = spawnGaps("even");
+  const clusterGaps = spawnGaps("cluster");
+  const variance = (a: number[]) => {
+    const m = a.reduce((x, y) => x + y, 0) / a.length;
+    return a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length;
+  };
+  assert.ok(clusterGaps.length >= 4 && evenGaps.length >= 4, "간격 표본 부족");
+  assert.ok(variance(clusterGaps) > variance(evenGaps) * 3, "cluster가 even만큼 균일하다(차별 실패)");
+});
+
+test("세 프리셋 전부 완주 가능(끝판 자충수 없음 — 5축 #2)", () => {
+  for (const pattern of ["even", "cluster", "sprint"] as const) {
+    const cleared = autoPlay(createDodgeState({ jumpOnly: true, pattern }));
+    assert.ok(isCleared(cleared), `${pattern} 프리셋이 완주 불가(끝판 클리어 실패)`);
+  }
 });

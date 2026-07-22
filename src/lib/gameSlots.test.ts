@@ -250,3 +250,30 @@ test("ST-B 배치3 스킨·변형 resolve (A.6)", () => {
   assert.equal(resolveGameSlot(n1, 0).variantParams?.sparkleStyle, "blow");
   assert.equal(resolveGameSlot(n1, 1).variantParams, undefined, "B는 burst 기본");
 });
+
+test("[ST-G G-1] dodge 9슬롯 리듬 프리셋 배정 — 3-3-3, 동일 스킨 차별화", () => {
+  const expected: Record<string, "even" | "cluster" | "sprint"> = {
+    "adventure.0": "even", "family.2": "even", "growth.0": "even",
+    "magic.3": "cluster", "growth.1": "cluster", "friendship.0": "cluster",
+    "magic.1": "sprint", "friendship.2": "sprint", "growth.3": "sprint",
+  };
+  const counts = { even: 0, cluster: 0, sprint: 0 };
+  for (const [key, pat] of Object.entries(expected)) {
+    const slot = GAME_SLOTS[key];
+    assert.equal(slot.game, "dodge", `${key}가 dodge가 아니다`);
+    assert.equal(slot.obstacleArt?.dodgePattern, pat, `${key} 프리셋 불일치`);
+    counts[pat]++;
+  }
+  assert.deepEqual(counts, { even: 3, cluster: 3, sprint: 3 }, "3-3-3 분포가 아니다");
+  // 동일 물줄기(waterJet) 스킨을 다른 리듬으로 차별화 — ST-G의 핵심 목적
+  assert.equal(GAME_SLOTS["family.2"].obstacleArt?.low, "waterJet");
+  assert.equal(GAME_SLOTS["friendship.2"].obstacleArt?.low, "waterJet");
+  assert.notEqual(
+    GAME_SLOTS["family.2"].obstacleArt?.dodgePattern,
+    GAME_SLOTS["friendship.2"].obstacleArt?.dodgePattern,
+    "같은 물줄기 스킨인데 리듬까지 같으면 '또 이거야'가 안 풀린다",
+  );
+  // 리듬 프리셋이 스킨 채널(variant)에 안 새는지 — resolveGameSlot 통과 후에도 유지
+  assert.equal(resolveGameSlot(GAME_SLOTS["magic.3"], 1).obstacleArt?.dodgePattern, "cluster",
+    "variant 통과 후 프리셋 유실");
+});

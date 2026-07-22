@@ -197,7 +197,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "앗, 푹신한 낙엽 더미에 폭 빠졌어! 낙엽 더미를 폴짝폴짝 뛰어넘으며 나가 보자!",
     outro: "폴짝폴짝! 낙엽 더미를 다 뛰어넘었어! 간지럼도 이겨 냈네?",
     playLabel: "폴짝 뛰어나가자!",
-    obstacleArt: { low: "leafPile", jumpOnly: true },
+    obstacleArt: { low: "leafPile", jumpOnly: true, dodgePattern: "even" },
     variants: [
       {},
       {
@@ -252,7 +252,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "우와, 계단이 씽— 미끄럼틀로 변신했어! 미끄러져 내려가면서 둥둥 뜬 마법 책을 폴짝 넘어 보자!",
     outro: "씽—! 마법 책을 하나도 안 부딪히고 다 뛰어넘었어!",
     playLabel: "씽~ 미끄러지자!",
-    obstacleArt: { low: "spellbookPile", jumpOnly: true },
+    obstacleArt: { low: "spellbookPile", jumpOnly: true, dodgePattern: "sprint" },
     variants: [
       { params: { dodgeLocomotion: "slide" } },
       {
@@ -277,7 +277,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "우와, 젤리 길이 통통 출렁거려! 푹신 점프로 젤리 언덕을 폴짝폴짝 건너가 보자!",
     outro: "통통! 젤리 언덕을 다 뛰어넘었어! 엉덩이가 푹신푹신했지?",
     playLabel: "푹신 점프!",
-    obstacleArt: { low: "jellyMound", jumpOnly: true },
+    obstacleArt: { low: "jellyMound", jumpOnly: true, dodgePattern: "cluster" },
     variants: [
       {},
       {
@@ -356,7 +356,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "치익— 스프링클러 물줄기가 마당을 가로막았어! 물방울 사이로 폴짝폴짝 뛰어가 보자!",
     outro: "촥촥! 물줄기를 다 뛰어넘었어! 물방울이 시원했지?",
     playLabel: "폴짝 뛰어가자!",
-    obstacleArt: { low: "waterJet", jumpOnly: true },
+    obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "even" },
     variants: [
       {},
       {
@@ -541,7 +541,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "치익— 잔디밭 스프링클러가 물줄기를 쏘아 올려 길을 막았어! 물줄기 사이로 폴짝폴짝 뛰어 보자!",
     outro: "촥촥! 물줄기를 다 뛰어넘었어! 잔디 냄새가 시원했지?",
     playLabel: "폴짝 뛰자!",
-    obstacleArt: { low: "waterJet", jumpOnly: true },
+    obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "sprint" },
     variants: [
       {},
       {
@@ -568,7 +568,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "쏙쏙, 폴짝! 수레도 책더미도 다 지나갔어! 소리도 안 냈네?",
     playLabel: "살금살금 기어가자!",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
-    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4 },
+    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even" },
     // ⚠️ 풀 dodge(점프+숙이기)라 두 카드 모두 카피가 양쪽 동작을 안내해야 한다(reviewer 2026-07-22 —
     //    카드=유일 동작 관행이 처음 안 맞는 슬롯).
     variants: [
@@ -595,7 +595,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "어라, 무대 커튼 자락이 앞을 가렸어! 재주넘기로 폴짝폴짝 넘어가 보자!",
     outro: "폴짝! 커튼 자락을 멋지게 다 뛰어넘었어!",
     playLabel: "재주넘기 폴짝!",
-    obstacleArt: { low: "curtainFold", jumpOnly: true },
+    obstacleArt: { low: "curtainFold", jumpOnly: true, dodgePattern: "cluster" },
     variants: [
       {},
       {
@@ -646,7 +646,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "덜컹덜컹! 울퉁불퉁 자갈밭이 나타났어! 요리조리 폴짝, 자갈 무더기를 피해서 가 보자!",
     outro: "요리조리! 자갈을 하나도 안 밟고 다 지나갔어!",
     playLabel: "요리조리 피하자!",
-    obstacleArt: { low: "pebbleCluster", jumpOnly: true },
+    obstacleArt: { low: "pebbleCluster", jumpOnly: true, dodgePattern: "sprint" },
     variants: [
       {},
       {
@@ -785,7 +785,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "휘잉! 시소를 요리조리 다 뛰어넘었어! 하나도 안 부딪혔네?",
     playLabel: "폴짝 뛰어넘자!",
     // 시소는 점프 어포던스만 또렷하다 → jumpOnly. low만 시소 스킨(seesaw-low).
-    obstacleArt: { low: "seesawLow", jumpOnly: true },
+    obstacleArt: { low: "seesawLow", jumpOnly: true, dodgePattern: "cluster" },
     // 카드 변형(§11.2): A "달려가 슝 뛰어넘자"(재저작 — 옛 "밑으로 기어가자"는 jumpOnly와 모순,
     // §11.2 재저작 예외) / B "시소를 타고 폴짝 넘자" = 기본 카피 그대로. 둘 다 점프 동사 — 조작 불변.
     variants: [
