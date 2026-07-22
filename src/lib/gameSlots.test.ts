@@ -228,3 +228,24 @@ test("ST-B 배치2 스킨 4요소·변형 resolve (A.5)", () => {
   assert.equal(resolveGameSlot(f3, 0).variantParams?.sparkleStyle, "blow");
   assert.equal(resolveGameSlot(f3, 1).variantParams?.sparkleStyle, "waft");
 });
+
+test("ST-B 배치3 스킨·변형 resolve (A.6)", () => {
+  // friendship.2 — family.2 클러스터 재사용(waterJet·rainbow 궤적)
+  assert.equal(GAME_SLOTS["friendship.2"].obstacleArt?.low, "waterJet");
+  assert.equal(resolveGameSlot(GAME_SLOTS["friendship.2"], 1).variantParams?.dodgeTrail, "rainbow");
+  // growth.0 — 첫 풀 dodge: 수레(high, 숙이기)+책더미(low), jumpOnly 아님
+  const g0 = GAME_SLOTS["growth.0"];
+  assert.equal(g0.obstacleArt?.high, "bookCart");
+  assert.equal(g0.obstacleArt?.jumpOnly, undefined, "growth.0은 점프+숙이기 온전");
+  assert.ok((g0.obstacleArt?.highOpening ?? 0) > 0, "수레 개구부 시각 정렬값 필요");
+  // growth.1 — 커튼 + B roll / growth.3 — 자갈, 카피만 변형
+  assert.equal(resolveGameSlot(GAME_SLOTS["growth.1"], 1).variantParams?.dodgeLocomotion, "roll");
+  assert.equal(GAME_SLOTS["growth.3"].obstacleArt?.low, "pebbleCluster");
+  assert.equal(resolveGameSlot(GAME_SLOTS["growth.3"], 1).variantParams, undefined, "growth.3 B는 카피만");
+  // nature.1 — adventure.2 홀씨 클러스터 전체 재사용 + A blow/B burst
+  const n1 = GAME_SLOTS["nature.1"];
+  assert.equal(n1.sparkleArt?.hazard, "bee");
+  assert.equal(n1.sparkleArt?.finale, undefined, "꽃밭 하늘 — 무지개 기본 유지(A.6 정합)");
+  assert.equal(resolveGameSlot(n1, 0).variantParams?.sparkleStyle, "blow");
+  assert.equal(resolveGameSlot(n1, 1).variantParams, undefined, "B는 burst 기본");
+});

@@ -36,6 +36,10 @@ export const GAME_ASSET_SRC = {
   jellyMound: "/assets/game/jelly-mound.webp", // magic.3 사탕성 — 젤리 언덕
   waterJet: "/assets/game/water-jet.webp", // family.2 마당 — 스프링클러 물줄기 아치
   spellbookPile: "/assets/game/spellbook-pile.webp", // magic.1 탑 — 떠다니는 마법 책더미
+  // ST-B 배치3 dodge 장애물 스킨(A.6)
+  bookCart: "/assets/game/book-cart.webp", // growth.0 도서관 — 책수레(high, 밑으로 기어가기)
+  curtainFold: "/assets/game/curtain-fold.webp", // growth.1 무대 — 커튼 자락(low)
+  pebbleCluster: "/assets/game/pebble-cluster.webp", // growth.3 자전거 동산 — 자갈 무더기(low)
   // sparkle 위험물 스킨(R6) — 테마별 "만지면 안 되는 것"(기본 bomb=먹구름은 밤하늘 전용)
   pufferfish: "/assets/game/pufferfish.webp", // 물보라(adventure.1) — 가시 복어
   bee: "/assets/game/bee.webp", // 홀씨밭(adventure.2) — 뿡뿡 벌

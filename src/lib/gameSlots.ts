@@ -362,6 +362,131 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   },
 
   /**
+   * 잔디 운동장 — 스프링클러 물줄기(ST-B 배치3 #15, A.6). family.2와 같은 스킨 클러스터(재사용).
+   */
+  "friendship.2": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "치익— 잔디밭 스프링클러가 물줄기를 쏘아 올려 길을 막았어! 물줄기 사이로 폴짝폴짝 뛰어 보자!",
+    outro: "촥촥! 물줄기를 다 뛰어넘었어! 잔디 냄새가 시원했지?",
+    playLabel: "폴짝 뛰자!",
+    obstacleArt: { low: "waterJet", jumpOnly: true },
+    variants: [
+      {},
+      {
+        intro: "치익— 잔디밭 스프링클러가 물줄기를 쏘아 올려 길을 막았어! 반짝 무지개 사이로 쏙쏙 빠져나가 보자!",
+        outro: "쏙쏙! 무지개 사이로 다 빠져나갔어! 눈부셨지?",
+        playLabel: "무지개 사이로 쏙!",
+        params: { dodgeTrail: "rainbow" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · friendship.ep2.obstacle 대사 "물줄기 가로막음" + 카드 A"물줄기 사이로 뛰자"/' +
+      'B"무지개 사이로 빠지자"(배정표 #15). family.2와 동일 계열 — waterJet·무지개 궤적 재사용.',
+  },
+
+  /**
+   * 도서관 — 책수레가 길목을 막았다(ST-B 배치3 #17, A.6). **첫 풀 dodge**(점프+숙이기 모두):
+   * 수레 밑은 시소와 달리 자연 개구부(바퀴·다리)라 숙이기 어포던스가 성립(배정표 #17).
+   * 카드 B는 재저작("살살 밀어 옮기기"→"옆으로 폴짝" — A.2). 정숙 테마(도서관).
+   */
+  "growth.0": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "앗, 커다란 책수레가 길을 떡 막았어! 수레 밑으로 살금살금 기어서, 책더미는 폴짝 넘어서 가자!",
+    outro: "쏙쏙! 수레 밑을 다 지나갔어! 소리도 안 냈네?",
+    playLabel: "살금살금 기어가자!",
+    // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
+    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4 },
+    variants: [
+      {},
+      {
+        intro: "앗, 커다란 책수레가 길을 떡 막았어! 수레 옆으로 폴짝폴짝, 조용히 지나가 보자!",
+        outro: "폴짝! 소리 없이 다 지나갔어! 사서 선생님도 몰랐을걸?",
+        playLabel: "폴짝 지나가자!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · growth.ep0.obstacle 대사 "책수레가 떡 막았어(조용히)" + 카드 A"수레 밑으로 살금 ' +
+      '기어가자"(숙이기)/B"수레 옆으로 폴짝 지나가자"(재저작, A.2). 수레=high(밑 개구부)·책더미=low — ' +
+      "점프+숙이기 온전한 첫 슬롯.",
+  },
+
+  /**
+   * 작은 무대 — 커튼 자락이 앞을 가렸다(ST-B 배치3 #18, A.6). dodge jumpOnly + 커튼 스킨.
+   * B "빙글빙글 돌아 빠지자" = roll 이동 연출 재사용(회전 — A.0-5).
+   */
+  "growth.1": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "어라, 무대 커튼 자락이 앞을 가렸어! 재주넘기로 폴짝폴짝 넘어가 보자!",
+    outro: "폴짝! 커튼 자락을 멋지게 다 뛰어넘었어!",
+    playLabel: "재주넘기 폴짝!",
+    obstacleArt: { low: "curtainFold", jumpOnly: true },
+    variants: [
+      {},
+      {
+        intro: "어라, 무대 커튼 자락이 앞을 가렸어! 빙글빙글 돌면서 커튼 사이를 빠져나가 보자!",
+        outro: "빙글빙글~ 커튼 사이를 멋지게 다 지나쳤어!",
+        playLabel: "빙글빙글 돌자!",
+        params: { dodgeLocomotion: "roll" },
+      },
+    ],
+    reason:
+      'Q5 위기1 · growth.ep1.obstacle 대사 "커튼" + 카드 A"재주넘기로 폴짝 넘자"/B"빙글빙글 돌아 ' +
+      "빠지자\"(배정표 #18). 커튼 자락=low 점프 전용, B는 roll 연출 재사용.",
+  },
+
+  /**
+   * 자전거 동산 — 울퉁불퉁 자갈밭(ST-B 배치3 #20, A.6). dodge jumpOnly + 자갈 무더기 스킨.
+   */
+  "growth.3": {
+    afterQuestion: 5,
+    game: "dodge",
+    intro: "덜컹덜컹! 울퉁불퉁 자갈밭이 나타났어! 요리조리 폴짝, 자갈 무더기를 피해서 가 보자!",
+    outro: "요리조리! 자갈을 하나도 안 밟고 다 지나갔어!",
+    playLabel: "요리조리 피하자!",
+    obstacleArt: { low: "pebbleCluster", jumpOnly: true },
+    variants: [
+      {},
+      {
+        intro: "덜컹덜컹! 울퉁불퉁 자갈밭이 나타났어! 천천히 콩콩, 자갈 무더기를 하나씩 넘어가 보자!",
+        outro: "콩콩! 자갈 무더기를 천천히 다 넘어갔어! 씩씩했어!",
+        playLabel: "천천히 콩콩!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · growth.ep3.obstacle 대사 "울퉁불퉁 자갈밭" + 카드 A"지그재그로 요리조리 피하자"/' +
+      'B"천천히 콩콩 넘어가자"(배정표 #20). 둘 다 점프 통과 — 카피만 갈린다.',
+  },
+
+  /**
+   * 꽃밭 — 민들레 홀씨 구름(ST-B 배치3 #22, A.6). sparkle 홀씨 클러스터 전체 재사용
+   * (fluff 룩·meadowDay 배경·bee 위험물 — adventure.2와 동일). 피날레=무지개 기본(꽃밭 하늘 정합).
+   * 카드 B는 재저작("데굴데굴"→"톡톡 터뜨리기" — A.2).
+   */
+  "nature.1": {
+    afterQuestion: 5,
+    game: "sparkle",
+    intro: "앗, 민들레 홀씨 구름이 앞을 온통 막았어! 후~ 불어 헤치면서 지나가 보자!",
+    outro: "후우~! 홀씨를 몽땅 날려 보냈어! 하얀 눈 같았지?",
+    playLabel: "후~ 불어 헤치자!",
+    sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee" },
+    variants: [
+      { params: { sparkleStyle: "blow" } },
+      {
+        intro: "앗, 민들레 홀씨 구름이 앞을 온통 막았어! 홀씨를 톡톡 터뜨리면서 지나가 보자!",
+        outro: "톡톡! 홀씨를 뿅뿅 다 터뜨렸어! 하얗게 흩날렸지?",
+        playLabel: "톡톡 터뜨리자!",
+      },
+    ],
+    reason:
+      'Q5 위기1 · nature.ep1.obstacle 대사 "홀씨 구름" + 카드 A"후~ 불어서 헤치자"(blow)/' +
+      'B"홀씨 톡톡 터뜨리며 가자"(재저작, A.2 — 옛 "데굴데굴"은 이동이라 모순). ' +
+      "adventure.2 홀씨 클러스터 전체 재사용 — 신규 에셋 0.",
+  },
+
+  /**
    * 놀이터 — 시소가 앞을 가로막는다. **피하기(dodge)의 첫 스킨**(T5b-4).
    * ⚠️ 새 게임을 안 만든다 — magic.2가 pop을 쓰듯, 같은 dodge 컴포넌트에 카피만 바꿔 붙였다.
    *    이게 "게임 1종 + 스킨"의 실증이다(spec §9.5). 성공하면 이동 계열 9조합이 dodge 1종으로
