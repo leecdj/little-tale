@@ -2089,8 +2089,9 @@ const StoryStudio = () => {
 
   return (
     <>
-      {/* 채팅 진입 1회 — "소리가 나와요" 안내 + 오디오 언락(닫기 탭이 첫 질문 TTS 자동재생을 살린다) */}
-      <ChatSoundNotice />
+      {/* 채팅 진입 1회 볼륨 인지 배너 — 소리(readAloud) ON일 때만. 오디오 언락은 상류에서
+          처리되므로(HomePage/MyLibrary) 이 배너는 흐름을 막지 않는 넛지로만 뜬다. */}
+      {readAloud && <ChatSoundNotice />}
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
