@@ -195,7 +195,7 @@ const TextPage = forwardRef<HTMLDivElement, {
         ) : (
           <p
             className={cn(
-              "text-[22px] sm:text-[25px] leading-[1.85] text-foreground/90 text-center break-keep transition-colors duration-300",
+              "text-[26px] sm:text-[25px] leading-[1.85] text-foreground/90 text-center break-keep transition-colors duration-300",
               isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
             )}
           >
