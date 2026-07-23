@@ -58,3 +58,22 @@ test("kiToNikka — 기 종결 → 니까 (구 tier-C 비문 케이스)", () => 
   assert.equal(kiToNikka("발을 쿵쿵 구르기"), "발을 쿵쿵 구르니까");
   assert.equal(kiToNikka("보석"), null);
 });
+
+test("kiToNikka — 받침 어간 (2026-07-23 비문 수정: 흔들니까→흔드니까)", () => {
+  assert.equal(kiToNikka("손 흔들기"), "손 흔드니까");             // ㄹ탈락
+  assert.equal(kiToNikka("밧줄을 꽉 잡기"), "밧줄을 꽉 잡으니까"); // 받침 → +으니까
+  assert.equal(kiToNikka("두 손에 모아 안기"), "두 손에 모아 안으니까");
+  assert.equal(kiToNikka("제자리에 꽂기"), "제자리에 꽂으니까");
+  assert.equal(kiToNikka("꽃잎 살살 쓰다듬기"), "꽃잎 살살 쓰다듬으니까");
+});
+
+test("kiToNikka·endingToLkka — 불규칙 어간(걷·듣·짓·굽·줍)", () => {
+  assert.equal(kiToNikka("손잡고 천천히 걷기"), "손잡고 천천히 걸으니까"); // ㄷ불규칙
+  assert.equal(kiToNikka("물소리 듣기"), "물소리 들으니까");
+  assert.equal(kiToNikka("웃긴 표정 짓기"), "웃긴 표정 지으니까");         // ㅅ불규칙
+  assert.equal(kiToNikka("별 모양 쿠키를 굽기"), "별 모양 쿠키를 구우니까"); // ㅂ불규칙
+  assert.equal(kiToNikka("낙엽 줍기"), "낙엽 주우니까");
+  assert.equal(endingToLkka("손잡고 천천히 걷기"), "손잡고 천천히 걸을까");
+  assert.equal(endingToLkka("물소리 듣기"), "물소리 들을까");
+  assert.equal(endingToLkka("별 모양 쿠키를 굽기"), "별 모양 쿠키를 구울까");
+});

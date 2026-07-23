@@ -369,7 +369,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "\"괜찮니?\" 하고 다정하게 물었어요",
             result: "괜찮니~? 물으니까 아기 토끼가 빼꼼 고개를 내밀었어!" } ],
         situation: "\"집을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 빛나는 게 점점 더 커져! 보물인가 봐!",
-        situationChat: "\"집가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!",
+        situationChat: "\"집 가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!",
         goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
         crisisPick: [[0, 2], [0, 2]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=곰 낮잠(cs4) / B=소나기 개울(cs5)
@@ -408,7 +408,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "두구두구… 나무 구멍에 손을 쏙 넣었어! 반짝, 보물 상자를 찾았다!!",
           "\"엄마~!\" 클로버 지붕 집에서 토끼 가족이 우르르 나왔어! 꼬옥 안아 줬어." ],
-        climaxChat: ["나무 구멍에 손을 쏙 넣었어… 반짝, 보물 상자를 찾았다!", "\"엄마~나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!"],
+        climaxChat: ["나무 구멍에 손을 쏙 넣었어… 반짝, 보물 상자를 찾았다!", "\"엄마~ 나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!"],
         echoes: [
           "상자를 여니 반짝반짝 도토리 왕관이 나왔어! 돌아오는 길, 토끼가 폴짝! \"우리 집 찾았어!\" 손을 흔들었어.",
           "토끼 엄마가 꽃반지를 선물해 줬어! 아까 그 반짝임은 아침 이슬 맺힌 거미줄이었어. 보석처럼 반짝여!" ],
@@ -492,12 +492,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             ["첨벙첨벙! 물장구에 물고기가 놀라서 사라졌어!", "팡팡! 물방울을 튀기며 지나가니 물고기가 폴짝폴짝 따라왔어!"] ] },
         // Q6 전진+복선 — 목표별
         mids: [
-          { question: "앞이 잘 안 보여! 어떻게 앞으로 갈까?", options: [
+          { question: "앞이 잘 안 보여! 어떻게 가 볼까?", options: [
             { id: "adventure.ep1.mid0.a", display: "🏃 후다닥 서두르자!", value: "후다닥 서두르기",
               bookFrag: "후다닥 물가를 따라 씽씽 달렸어요", result: "후다닥! 물가를 따라 씽씽 달렸어!" },
             { id: "adventure.ep1.mid0.b", display: "🤝 토끼 손 꼭 잡고 천천히 가자!", value: "토끼 손 꼭 잡고 가기",
               bookFrag: "토끼 손을 꼭 잡고 물가를 조심조심 걸었어요", result: "토끼 손을 꼭 잡고 물가를 따라 조심조심 걸었어!" } ] },
-          { question: "폭포가 가까이 있나봐! 어떻게 다가가지?", options: [
+          { question: "폭포가 가까이 있나 봐! 어떻게 다가가지?", options: [
             { id: "adventure.ep1.mid1.a", display: "💪 용감하게 성큼성큼!", value: "용감하게 성큼성큼 걷기",
               bookFrag: "가슴을 펴고 성큼성큼 씩씩하게 걸었어요", result: "성큼성큼! 씩씩하게 걸으니 뿌듯해!" },
             { id: "adventure.ep1.mid1.b", display: "🎵 노래 부르며 가자!", value: "노래 부르며 가기",
@@ -513,7 +513,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "해님이 쨍 비쳤어! 폭포에 무지개가 떴어. 물보라 사이로 무언가 반짝, 저게 무지개 구슬인가 봐!",
           "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어! 토끼도 바로 옆 자기 집으로 쏙 들어갔어!" ],
-        echoChat: ["폭포에 무지개가 떴어! 너무 이쁘다!", "구슬을 비추니 사방에 무지개가 쫙!"],
+        echoChat: ["폭포에 무지개가 떴어! 너무 이쁘다!", "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어!"],
         // [에필로그 소유] Q9 = 무지개·구슬을 받는다 · Q10 = 토끼(가족)와 작별.
         closing: {
           rest: [
@@ -565,7 +565,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "울음소리가 나는 쪽으로 다다닥 달려갔어요",
             result: "지도 조각을 손에 꼭 쥐고 토끼에게 달려갔어! 토끼가 훌쩍훌쩍 울고 있어." } ],
         situation: "토끼가 훌쩍훌쩍 울어. \"바람이 내 연을 데려갔어…\" 빨간 연이 저 멀리 멀어지고 있어. 손에 쥔 지도 조각도 나머지가 바람에 날아가는 중이야!",
-        situationChat: "토끼가 \"바람이 내 연을 데려갔어…\" 라며 하늘을 가리켰어.",
+        situationChat: "토끼가 \"바람이 내 연을 데려갔어…\"라며 하늘을 가리켰어.",
         goalQuestion: "{이름:호격}, 어떤 모험을 떠날까?",
         crisisPick: [[0, 2], [0, 2]], // [옛 폴백] 미사용
         crisisSingle: [8, 9], // bi0=까치 둥지(cs8) / bi1=가시나무 연줄(cs9)
@@ -605,11 +605,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "착착착~ 지도가 완성됐어! 별 표시 바위 아래에서… 반짝, 황금 열쇠다!!",
           "팔랑~ 연이 다시 하늘로 날아올랐어! \"내 연이 돌아왔어!!\" 다 같이 높이높이 날렸어!" ],
-        climaxChat: ["지도 완성! 지도에 적힌대로 바위 아래를 가보니… 반짝, 황금 열쇠다!!", "토끼가 \"내 연이 돌아왔어!!\" 하고 기뻐했어! 팔랑~ 연이 다시 하늘 높이 날아올랐어!"],
+        climaxChat: ["지도 완성! 지도에 적힌 대로 바위 아래를 가보니… 반짝, 황금 열쇠다!!", "토끼가 \"내 연이 돌아왔어!!\" 하고 기뻐했어! 팔랑~ 연이 다시 하늘 높이 날아올랐어!"],
         echoes: [
           "열쇠가 햇빛에 반짝반짝 빛나! 내려오는 길, 토끼 연도 나뭇가지에서 찾아 돌려주니 폴짝폴짝 좋아해!",
           "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 하고 건네줬어." ],
-        echoChat: ["황금 열쇠가 반짝반짝거려! 너무 이쁘다.", "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 건네줬어."],
+        echoChat: ["황금 열쇠가 반짝반짝 빛나! 너무 이쁘다.", "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 하며 건네줬어."],
         // [에필로그 소유] Q9 = 황금 열쇠·지도 조각을 받는다 · Q10 = 토끼와 작별(연 = 이 시드 소재).
         closing: {
           rest: [
@@ -617,7 +617,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "adventure.ep2.rest0.a", display: "🔑 두 손으로 꼭 쥐어 보자!", value: "열쇠를 두 손으로 쥐어 보기",
                 result: "두 손에 꼭! 놓칠까 봐 손에 힘이 들어갔어." },
               { id: "adventure.ep2.rest0.b", display: "☀️ 햇빛에 비춰 보자!", value: "열쇠를 햇빛에 비춰 보기",
-                result: "햇빛에 비추니 열쇠가 눈이 부시게 반짝!" } ] },
+                result: "햇빛에 비추니 열쇠가 눈이 부시게 반짝여!" } ] },
             { question: "지도 조각으로 뭘 해보지?", options: [
               { id: "adventure.ep2.rest1.a", display: "🗺️ 무슨 그림인지 펼쳐 보자!", value: "지도 조각 펼쳐 보기",
                 result: "펼쳐 보니 꼬불꼬불 길이 그려져 있어! 보물 지도인가 봐." },
@@ -669,11 +669,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisSingle: [10, 11], // bi0=랜턴 꺼짐(cs10) / bi1=깊은 웅덩이(cs11)
         goalResults: [
           "좋아, 벽 그림을 따라 수정 방으로! 토끼도 같이 가기로 했어.",
-          "좋아, 반짝돌을 찾아 주자! 토끼 귀가 쫑긋하며 일어섰어." ],
+          "좋아, 반짝돌을 찾아 주자! 토끼가 귀를 쫑긋 세우며 일어났어." ],
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "메아리 놀이 한 판 더"(샛길) → 메아리로 갈림길을 고르는 장애물로 재프레임.
         obstaclePlay: {
           bubble: "앗, 동굴이 두 갈래야! 어느 쪽으로 가야 할지 모르겠어. 큰 길일수록 메아리가 길게 울린대!",
-          bubbleChat: "앗, 동굴이 두 갈래야 어디로 가야할지 모르겠어.",
+          bubbleChat: "앗, 동굴이 두 갈래야! 어디로 가야 할지 모르겠어.",
           question: "메아리를 울려 길을 찾아보자! 뭐라고 외칠까?",
           options: [
             { id: "adventure.ep3.obstacle.a", display: "📣 사랑해~ 외치자!", value: "사랑해 하고 외치기",
@@ -688,12 +688,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "조금 어둑한걸? 어떻게 지나갈까?", options: [
             { id: "adventure.ep3.mid0.a", display: "🤝 손 꼭 잡고 가자!", value: "손 꼭 잡고 가기",
-              bookFrag: "서로 손을 꼭 잡고 한 걸음씩 걸었어요", result: "손을 꼭! 잡으니까 든든해!" },
+              bookFrag: "서로 손을 꼭 잡고 한 걸음씩 걸었어요", result: "손을 꼭 잡으니까 든든해!" },
             { id: "adventure.ep3.mid0.b", display: "💪 씩씩하게 가자!", value: "씩씩하게 가기",
               bookFrag: "가슴을 쭉 펴고 씩씩하게 걸었어요", result: "가슴을 쭉 펴고 씩씩하게 걸으니 겁이 하나도 안 나!" } ] },
           { question: "어떻게 가볼까?", options: [
             { id: "adventure.ep3.mid1.a", display: "👣 자국 따라 총총 가자!", value: "빛 가루 자국 따라가기",
-              bookFrag: "빛 가루 자국을 따라 총총총 걸었어요", result: "걸어가보니 깊은 웅덩이 앞에 도착했어!" },
+              bookFrag: "빛 가루 자국을 따라 총총총 걸었어요", result: "걸어가 보니 깊은 웅덩이 앞에 도착했어!" },
             { id: "adventure.ep3.mid1.b", display: "👂 물소리를 따라가자!", value: "물소리를 따라가기",
               bookFrag: "귀를 쫑긋 세우고 물소리를 따라갔어요", result: "쫑긋… 첨벙 물소리를 따라 살금살금 갔어!" } ] } ],
         glimpses: [
@@ -703,7 +703,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "모퉁이를 도니… 우와아!! 수정 방이다! 온통 반짝반짝, 별빛 궁전 같아!",
           "반짝돌을 목에 걸자 화아악! 동굴이 별밤처럼 반짝반짝해졌어!" ],
-        climaxChat: ["다시 걷다보니…저기 수정 방이다! 별빛 궁전 같아!", undefined],
+        climaxChat: ["다시 걷다 보니… 저기 수정 방이다! 별빛 궁전 같아!", undefined],
         echoes: [
           "수정 하나가 톡, 선물처럼 떨어졌어! 저기 바닥엔 토끼 반짝돌도 반짝반짝 빛나! 토끼가 폴짝폴짝 뛰어!",
           "토끼가 반짝돌 조각을 나눠 주며 \"우정의 빛이야!\" 하고 웃었어. 그 빛에 저 안쪽 수정 방도 반짝반짝 빛나!" ],
@@ -720,7 +720,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "adventure.ep3.rest1.a", display: "✨ 주머니에 살짝 넣어 두자!", value: "반짝돌 주머니에 넣기",
                 result: "주머니에서 반짝반짝! 별주머니가 됐어." },
               { id: "adventure.ep3.rest1.b", display: "🌟 머리 위로 높이 들자!", value: "반짝돌 높이 들어 보기",
-                result: "높이 드니까 천장 별빛이 반짝반짝 거려!" } ] },
+                result: "높이 드니까 천장 별빛이 반짝반짝 빛나!" } ] },
           ],
           farewell: [
             { question: "동굴을 나가기 전에, 어떻게 인사할까?", options: [
@@ -818,7 +818,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       // [골든템플릿 v2] Q7 단일 위기 — 동료활약 솔루션(강아지/파랑새). cs4=s0A 곰 / cs5=s0B 소나기.
       { crisis: "보물 나무 앞에서 커다란 곰이 낮잠을 잠",
         crisisIntro: "드르렁~ 쿨쿨! 보물 나무 앞에서 커다란 곰이 낮잠 중이야! 깨우면 큰일 나!",
-        crisisIntroChat: "드르렁~ 빛나는 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩. 밟으면 곰이 깰지도 몰라!", // 낙엽 카드 셋업(편집장 질문 2026-07-16)
+        crisisIntroChat: "드르렁~ 빛나는 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!", // 낙엽 카드 셋업(편집장 질문 2026-07-16)
         crisisQuestion: "곰을 깨우지 않고 어떻게 지나가지?",
         solutions: [
           { id: "adventure.cs4.s0", display: "🐶 강아지랑 다른 길을 찾자!", value: "강아지랑 몰래 지나가기", item: "이끼 길",
@@ -839,7 +839,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "adventure.cs5.s1", display: "🐦 파랑새한테 부탁하자!", value: "파랑새한테 부탁하기", item: "하늘 길",
             result: "파랑새가 포르르~ 우리를 태우고 물가 건너편에 사뿐 내려 줬어!" },
           { id: "adventure.cs5.s2", display: "🪨 강아지랑 징검돌 밟자!", value: "강아지랑 징검돌 밟고 건너기", item: "징검돌",
-            result: "킁킁! 강아지가 물 위 징검돌을 앞장 서서 밟아 줬어! 폴짝폴짝, 건넜다!" },
+            result: "킁킁! 강아지가 물 위 징검돌을 앞장서서 밟아 줬어! 폴짝폴짝, 건넜다!" },
           { id: "adventure.cs5.s3", display: "💧 파랑새랑 얕은 곳 찾자!", value: "파랑새랑 얕은 물길 찾기", item: "얕은 물길",
             result: "포르르! 파랑새가 높이 날아 얕은 물길을 콕 짚어 줬어! 첨벙첨벙, 건넜다!" } ] },
       // [골든템플릿 v2] 시드1 단일 위기 — 동료활약(파랑새/다람쥐 = helperPairForSeed(1)).
@@ -865,7 +865,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "adventure.cs7.s0", display: "🐦 하늘에서 찾아보자!", value: "파랑새랑 하늘에서 길 찾기", item: "하늘 길",
             result: "포르르! 파랑새가 안개 위로 날아올라, 하늘 길에서 폭포 쪽을 콕 짚어 줬어!" },
           { id: "adventure.cs7.s1", display: "🌰 도토리 자국을 따라가자!", value: "다람쥐랑 도토리 자국 따라가기", item: "도토리 자국",
-            result: "타다닥! 다람쥐가 도토리 자국을 따라 가며 길을 찾고 있어!" },
+            result: "타다닥! 다람쥐가 도토리 자국을 따라가며 길을 찾고 있어!" },
           { id: "adventure.cs7.s2", display: "💦 파랑새랑 물소리 듣자!", value: "파랑새랑 물소리 듣기", item: "물소리",
             result: "파랑새가 귀를 쫑긋 세우더니, 콸콸 물소리가 나는 쪽을 콕 짚어 줬어!" },
           { id: "adventure.cs7.s3", display: "🐿️ 다람쥐랑 나무 표식 찾자!", value: "다람쥐랑 나무 표식 찾기", item: "표식",
@@ -901,7 +901,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { crisis: "랜턴이 꺼져 동굴이 깜깜해짐",
         crisisIntro: "픽~! 랜턴이 꺼졌어! 사방이 깜깜깜, 아무것도 안 보여!",
         crisisIntroChat: "그런데 그때 픽! 랜턴이 꺼졌어! 사방이 깜깜해!",
-        crisisQuestion: "뭘 해야할까?",
+        crisisQuestion: "뭘 해야 할까?",
         solutions: [
           { id: "adventure.cs10.s0", display: "🤠 모험가랑 등불 밝히자!", value: "모험가 친구랑 등불 켜기", item: "등불",
             result: "모험가 친구가 배낭에서 등불을 꺼내 탁 켰어! 동굴이 다시 환해졌어!" },
@@ -917,7 +917,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "차가운 물속에서 어떻게 꺼내지?",
         solutions: [
           { id: "adventure.cs11.s0", display: "🎣 낚싯대로 낚아 올리자!", value: "모험가 친구랑 낚싯대로 낚기", item: "낚싯대",
-            result: "휙~ 모험가 친구가 낚싯대를 던져 반짝돌에 걸었어! 조금씩 조심조심 끌어올렸어!" },
+            result: "휙~ 모험가 친구가 낚싯대를 던져 반짝돌에 걸었어! 조심조심 끌어올렸어!" },
           { id: "adventure.cs11.s1", display: "🐶 첨벙 헤엄쳐 가져오자!", value: "강아지랑 첨벙 헤엄치기", item: "웅덩이",
             result: "강아지가 첨벙~ 웅덩이로 뛰어들어 반짝돌을 입에 물고 올라왔어!" },
           { id: "adventure.cs11.s2", display: "🤠 모험가랑 물을 퍼내자!", value: "모험가 친구랑 양동이로 물 퍼내기", item: "양동이",
@@ -1005,13 +1005,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
   inviteChat: "막 신나는 마법 모험을 떠나려던 참이야! 같이 가면 백배 더 신날 텐데!",
     playActions: [
       { id: "magic.play.0", bookFrag: "셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🚀 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
-        result: "셋, 둘, 하나 폴짝! 함께 뛰며 마법같은 하루를 시작하자!" },
+        result: "셋, 둘, 하나 폴짝! 함께 뛰며 마법 같은 하루를 시작하자!" },
       { id: "magic.play.1", bookFrag: "지팡이를 붕붕 흔들자 별가루가 휘날렸어요", label: "지팡이 붕붕", qFrag: "지팡이를 붕붕 흔들며 출발할까", display: "🪄 지팡이 붕붕! 하고 출발!", value: "지팡이를 붕붕 흔들며 출발하기",
-        result: "붕붕! 지팡이로 별가루가 휘날리며 마법같은 하루를 시작하자!" },
+        result: "붕붕! 지팡이로 별가루를 휘날리며 마법 같은 하루를 시작하자!" },
       { id: "magic.play.2", bookFrag: "수리수리 얍 주문을 외치자 불꽃이 반짝 피어올랐어요", label: "출발 주문", qFrag: "수리수리 출발 주문을 외칠까", display: "✨ 수리수리 얍! 주문 출발!", value: "수리수리 출발 주문을 외치기",
-        result: "수리수리 얍! 외치며 마법같은 하루를 시작하자!" },
+        result: "수리수리 얍! 외치며 마법 같은 하루를 시작하자!" },
       { id: "magic.play.3", bookFrag: "빙글빙글 돌면서 신나게 놀았어요", label: "빙글빙글", qFrag: "빙글빙글 돌면서 출발할까", display: "🌀 빙글빙글 돌며 출발!", value: "빙글빙글 돌면서 출발하기",
-        result: "빙글빙글 도니까 벌써 즐거워! 오늘 마법같은 하루를 보내자!" },
+        result: "빙글빙글 도니까 벌써 즐거워! 오늘 마법 같은 하루를 보내자!" },
     ],
     episodes: [
       { // 시드0 (마법 숲) — "꺼진 아기 별" (A=아기 별 켜기 / B=우는 요정 웃게 하기)
@@ -1021,9 +1021,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "어떻게 살펴볼까?",
         approaches: [
           { id: "magic.explore.0.a", bookFrag: "발끝을 세우고 살금살금 다가갔어요", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
-            result: "살금살금…버섯 뒤에 꼬마 요정이 울고 있어!" },
+            result: "살금살금… 버섯 뒤에 꼬마 요정이 울고 있어!" },
           { id: "magic.explore.0.b", bookFrag: "\"괜찮니?\" 하고 다정하게 물었어요", display: "📣 괜찮니~? 물어보자!", value: "괜찮니 하고 물어보기",
-            result: "괜찮니~? 부르니 버섯 뒤에서 꼬마 요정이 울고 있어!" } ],
+            result: "괜찮니~? 물으니 버섯 뒤에서 꼬마 요정이 울고 있어!" } ],
         situation: "\"아기 별이 하늘에서 떨어졌는데… 다시 못 올려 줬어.\" 요정이 훌쩍훌쩍 울며 말했어.",
         situationChat: "\"아기 별이 하늘에서 떨어졌는데… 다시 못 올려 줬어.\" 요정이 훌쩍였어.",
         goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
@@ -1042,20 +1042,20 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "magic.ep0.obstacle.b", bookFrag: "통통 튀는 박자에 맞춰 사뿐사뿐 지나갔어요", display: "🎵 통통 박자에 맞춰 가자!", value: "통통 박자에 맞춰 가기", result: "통통통! 튀는 박자에 맞춰 사뿐사뿐 지나갔어! 깔깔깔!" } ],
           echoes: [
             // [연속성 2026-07-21] "품에 안긴"(우리 품)은 Q6 "손에 폭 안았어"와 순서 역전 — 별은 Q5까지 요정 품, Q6에서 건네받는다.
-            ["뿅뿅! 버섯밭을 건너뛰니 요정 품의 아기 별도 살짝 반짝 거렸어!", "통통통! 박자 맞춰 지나가니 요정 품의 아기 별도 살짝 반짝 거렸어!"],
+            ["뿅뿅! 버섯밭을 건너뛰니 요정 품의 아기 별도 살짝 반짝거렸어!", "통통통! 박자 맞춰 지나가니 요정 품의 아기 별도 살짝 반짝거렸어!"],
             ["뿅뿅! 버섯밭을 건너뛰니 요정이 조금 즐거워 보여!", "통통통! 박자 맞춰 걸어가니 요정이 조금 즐거워 보여!"] ] },
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (id: magic.ep0.mid{branch}.{a|b})
         mids: [
           { question: "서둘러야 해! 어떻게 갈까?", options: [
             { id: "magic.ep0.mid0.a", bookFrag: "후다닥 서둘러 걸음을 재촉했어요", display: "🏃 후다닥 서두르자!", value: "후다닥 서두르기", result: "후다닥! 숲에서 제일 높은 언덕에 도착!" },
             { id: "magic.ep0.mid0.b", bookFrag: "꺼진 아기 별을 품에 꼭 안고 걸었어요", display: "🤲 아기 별을 꼭 안고 가자!", value: "별을 꼭 안고 가기", result: "아기 별을 폭 안고 제일 높은 언덕에 도착!" } ] },
-          { question: "요정이 슬프면 숲도 슬퍼지나봐! 어떻게 하지?", options: [
+          { question: "요정이 슬프면 숲도 슬퍼지나 봐! 어떻게 하지?", options: [
             { id: "magic.ep0.mid1.a", bookFrag: "얼른 웃긴 표정을 지어 보였어요", display: "🏃 서둘러 웃겨 주자!", value: "서둘러 웃겨 주기", result: "얼른 웃긴 표정을 지어 봤어. 그런데~" },
             { id: "magic.ep0.mid1.b", bookFrag: "요정의 손을 꼭 잡아 주었어요", display: "🤝 요정 손을 잡아 주자!", value: "요정 손을 잡아 주기", result: "요정 손을 꼭 잡았어. 그런데~" } ] } ],
         glimpses: [
           "그런데 하늘이 점점 어두워져… 아기 별이 없어서인가 봐!",
           "그런데 요정 눈물이 뚝뚝… 웅덩이가 됐어. 숲이 점점 잿빛으로 변해 가!" ],
-        glimpseChat: [undefined, "앗, 그런데 요정이 다시 슬픈가봐! 숲을 잿빛으로 만들고 있어!"], // A = 원문 복원(사용자 검수 2026-07-16). B "다시" = 직전 echo "눈물을 닦고"와 모순 방지(2026-07-21)
+        glimpseChat: [undefined, "앗, 그런데 요정이 다시 슬픈가 봐! 숲이 잿빛으로 변하고 있어!"], // A = 원문 복원(사용자 검수 2026-07-16). B "다시" = 직전 echo "눈물을 닦고"와 모순 방지(2026-07-21)
         climaxes: [
           "아기 별이 반짝 빛나더니 슝~ 하늘로 날아올랐어! 밤하늘이 환해졌어!",
           "\"우와, 예뻐…\" 요정이 까르르 웃었어! 날개가 반짝, 숲이 다시 알록달록 노래했어!" ],
@@ -1083,7 +1083,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "magic.ep0.bye0.a", display: "✨ 반짝이는 손을 흔들자!", value: "반짝이는 손 흔들기" },
               { id: "magic.ep0.bye0.b", display: "🌟 하늘에 대고 뽀뽀를 보내자!", value: "하늘에 대고 뽀뽀 보내기" } ] },
             { question: "요정한테 어떻게 인사할까?", options: [
-              { id: "magic.ep0.bye1.a", display: "🧚 손바닥 하이파이브 하자!", value: "손가락 하이파이브 하기" },
+              { id: "magic.ep0.bye1.a", display: "🧚 손바닥 하이파이브 하자!", value: "손바닥 하이파이브 하기" },
               { id: "magic.ep0.bye1.b", display: "🤗 요정을 두 손에 모아 안자!", value: "요정을 두 손에 모아 안기" } ] },
           ],
         },
@@ -1138,7 +1138,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               result: "슝~! 손을 번쩍 들고 신나게 내려갔어! 깔깔깔!" } ],
           echoes: [
             ["슝~! 미끄럼 계단을 타고 내려오니 요정도 조금 즐거워 보여.", "슝~! 손 번쩍 들고 내려오니 요정도 조금 즐거워 보여."],
-            ["슝~! 미끄럼을 타고 문 앞에 도착!", "슝~! 손 번쩍 들고 미끄러져 문 앞에 도착!"] ] },
+            ["슝~! 미끄럼을 타고 창문 앞에 도착!", "슝~! 손 번쩍 들고 미끄러져 창문 앞에 도착!"] ] },
         mids: [
           { question: "뭘 해볼까?", options: [
             { id: "magic.ep1.mid0.a", display: "🤫 살며시 다가가자!", value: "살며시 다가가기",
@@ -1153,7 +1153,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "그런데 갑자기 요정이 슬퍼서 딸꾹질을 시작했어! 딸꾹! 딸꾹!",
           "꽃잎이 아주 살짝 들썩였어. 그런데 창밖 해가 구름에 가려지고 있어…" ],
-        glimpseChat: ["어, 그런데 요정이 다시 슬픈가봐. 울면서 딸꾹질을 시작했어! 딸꾹! 딸꾹!", "꽃잎이 아주 살짝 들썩였어. 일어나려는 걸까?"],
+        glimpseChat: ["어, 그런데 요정이 다시 슬픈가 봐. 울면서 딸꾹질을 시작했어! 딸꾹! 딸꾹!", "소원 꽃이 꽃잎을 아주 살짝 들썩였어. 일어나려는 걸까?"],
         climaxes: [
           "딸꾹~ 뚝! 요정이 눈을 동그랗게 뜨더니 까르르 웃었어! 탑 안에 웃음소리가 가득 찼어!",
           "햇살이 쫙 들어오자 소원 꽃이 활짝 피었어! 달콤한 향기가 노래처럼 퍼졌어!" ],
@@ -1240,27 +1240,27 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         mids: [
           { question: "서둘러야 해! 어떻게 가지?", options: [
             { id: "magic.ep2.mid0.a", display: "🏃 물가를 빙 돌아가자!", value: "물가를 빙 돌아가기",
-              bookFrag: "물가를 빙 돌아 부지런히 걸었어요", result: "물가를 빙~ 돌았어. 그런데 앗, 큰일이야!" },
+              bookFrag: "물가를 빙 돌아 부지런히 걸었어요", result: "물가를 빙~ 돌았어. 앗, 큰일이야!" },
             { id: "magic.ep2.mid0.b", display: "👀 가까운 길을 찾자!", value: "가까운 길을 찾기",
-              bookFrag: "두리번두리번 가까운 길을 찾아보았어요", result: "가까운 길이 어디있지. 두리번두리번… 앗, 큰일이야!" } ] },
+              bookFrag: "두리번두리번 가까운 길을 찾아보았어요", result: "가까운 길이 어디 있지? 두리번두리번… 앗, 큰일이야!" } ] },
           { question: "문을 어떻게 살펴보지?", options: [
             { id: "magic.ep2.mid1.a", display: "👂 귀 대고 들어 보자!", value: "귀 대고 들어 보기",
               bookFrag: "문에 귀를 대고 가만히 들어 보았어요", result: "귀를 대니 \"열어 줘~\" 하는 작은 목소리가 들렸어!" },
             { id: "magic.ep2.mid1.b", display: "🔍 마법 그림을 살펴보자!", value: "문에 새겨진 그림을 살펴보기",
-              bookFrag: "문에 새겨진 그림을 요리조리 살펴보았어요", result: "문에 달린 마법 그림이  \"열어 줘~\" 라며 속삭였어!" } ] } ],
+              bookFrag: "문에 새겨진 그림을 요리조리 살펴보았어요", result: "문에 달린 마법 그림이 \"열어 줘~\"라며 속삭였어!" } ] } ],
         glimpses: [
           "소원 꽃이 보여! 그런데 연못 물이 점점 차가워져… 꽃이 시들시들해!",
           "문이 온통 이끼로 뒤덮여 꽉 닫혀 있어! 그런데 안에서 쿵쿵~ 누가 두드리나 봐!" ],
-        glimpseChat: ["저기 소원 꽃이 보여! 그런데 점점 더 시들시들해 지고 있어.", "문이 이끼로 꽉 닫혀 있어! 그런데 안에서 쿵쿵 소리가나. 누가 두드리나 봐!"],
+        glimpseChat: ["저기 소원 꽃이 보여! 그런데 점점 더 시들시들해지고 있어.", "문이 이끼로 꽉 닫혀 있어! 그런데 안에서 쿵쿵 소리가 나. 누가 두드리나 봐!"],
         climaxes: [
           "아침 이슬 한 방울을 톡 떨어뜨리자 소원 꽃이 활짝 피었어! 연못이 반짝반짝 빛났어!",
           "끼이익~ 문이 활짝 열렸어! 우와, 하늘 사탕성까지 무지개 미끄럼틀이 쭉 이어졌어!" ],
-        climaxChat: ["톡! 이슬 한 방울을 떨어뜨리자 소원 꽃이 활짝 피었어!", "끼이익~ 문이 활짝 열렸어! 어? 무지개 다리가 보여! 너무 이쁘다."],
+        climaxChat: ["톡! 이슬 한 방울을 떨어뜨리자 소원 꽃이 활짝 피었어!", "끼이익~ 문이 활짝 열렸어! 어? 무지개 미끄럼틀이 보여! 너무 이쁘다."],
         echoes: [
           "꽃향기가 연못에 가득 퍼졌어. 그 향기에 이끼 낀 문틈이 스르르 열리며 빛이 새어 나와!",
           "문 안 선반에 소원 꽃 씨앗이 반짝 빛났어! 문지기 물방울들이 고맙다고 배웅해 줬어." ],
         // [엄격분리 2026-07-22] A(소원꽃): Q9=꽃 보상(문 제거) / B(문열기): Q9=문 너머 미끄럼틀(꽃씨앗 제거).
-        echoChat: ["활짝 핀 소원 꽃이 고맙다고 향긋한 꽃가루를 폴폴 날려 줬어!", "활짝 열린 문 너머로 무지개 미끄럼틀이 반짝! 문지기 물방울들이 폴짝폴짝 좋아했어!"],
+        echoChat: ["활짝 핀 소원 꽃이 고맙다고 향긋한 꽃가루를 폴폴 날려 줬어!", "활짝 열린 문 너머로 무지개 미끄럼틀이 반짝거려!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 작별 (L1~L7)
         closing: {
           rest: [
@@ -1310,7 +1310,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "콩콩! 두드려도 성문은 꿈쩍도 안 해." },
           { id: "magic.explore.3.b", display: "👀 꼭대기를 올려다보자!", value: "꼭대기를 올려다보기",
             bookFrag: "성 꼭대기를 가만히 올려다보았어요",
-            result: "꼭대기를 올려다보니 누가 울고 있는거 같아!" } ],
+            result: "꼭대기를 올려다보니 누가 울고 있는 것 같아!" } ],
         situation: "꼭대기 아기 별이 훌쩍훌쩍 울며 말했어. \"빛이 꺼져서… 성문도 안 열려.\" 별과 문이 이어져 있나 봐!",
         situationChat: "그때 \"빛이 꺼져서… 성문이 안 열려.\" 불 꺼진 아기 별이 훌쩍였어.",
         goalQuestion: "{이름:호격}, 어떤 마법 모험을 떠날까?",
@@ -1342,14 +1342,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               bookFrag: "\"계세요?\" 하고 큰 소리로 불러 보았어요", result: "계세요~? 부르자 문이 살짝 열리더니~" } ] },
           { question: "아기 별에게 어떻게 올라가지?", options: [
             { id: "magic.ep3.mid1.a", display: "🧗 사탕 벽을 잡고 오르자!", value: "사탕 벽을 잡고 오르기",
-              bookFrag: "사탕 벽을 붙잡고 영차영차 올라 보았어요", result: "영차… 앗, 미끌 미끄러졌어!" },
+              bookFrag: "사탕 벽을 붙잡고 영차영차 올라 보았어요", result: "영차… 앗, 미끌! 미끄러졌어!" },
             { id: "magic.ep3.mid1.b", display: "👀 다른 길을 찾아보자!", value: "다른 길을 찾아보기",
               bookFrag: "두리번두리번 다른 길을 찾아보았어요", result: "두리번두리번… 온통 미끄러운 사탕 벽뿐이야!" } ] } ],
         glimpses: [
           "문틈에서 달콤한 냄새가 솔솔 나와. 그런데 안에서 꼬르륵 소리가 들려!",
           "올려다보니 아기 별이 파르르 떨고 있어… 추워서 빛이 꺼졌나 봐!" ],
         // [연속성 2026-07-21] A: Q3 결과문("달콤한 냄새가 문틈으로 솔솔")의 재탕 → 도착하며 진해지는 걸로 진행감.
-        glimpseChat: ["문앞에서 달콤한 냄새가 진하게 나! 그런데 안에서 꼬르륵 소리도 들려!", "아기 별이 파르르 떨고 있어… 추워서 빛이 꺼졌나 봐!"],
+        glimpseChat: ["문 앞에서 달콤한 냄새가 진하게 나! 그런데 안에서 꼬르륵 소리도 들려!", "아기 별이 파르르 떨고 있어… 추워서 빛이 꺼졌나 봐!"],
         climaxes: [
           "냠냠~ 젤리곰이 방긋 웃었어! 성문이 활짝 열리자, 안은 온통 반짝 사탕 나라야!",
           "드디어 꼭대기 도착! 아기 별에게 솜사탕 목도리를 폭 둘러 주니 아기 별이 반짝~ 온 성이 환해졌어!" ],
@@ -1413,7 +1413,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     ],
     helpers: [
       { id: "magic.helper.0", label: "아기 유니콘", introFrag: "아기 유니콘이 뚜벅뚜벅 걸어왔어", qFrag: "아기 유니콘 등에 타고 갈까", display: "🦄 아기 유니콘이랑 같이 가자!", value: "반짝이는 아기 유니콘이랑 함께 가기",
-        result: "아기 유니콘이 등을 내밀어 줬어! 등을 꽉 잡고 함께 가보자!" },
+        result: "아기 유니콘이 등을 내밀어 줬어! 꽉 잡고 함께 가 보자!" },
       { id: "magic.helper.1", label: "부엉이",  introFrag: "부엉이가 푸드덕 내려앉았어", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
         result: "부엉이가 푸드덕 날아와 앞장섰어! 부엉부엉 노래하니까 길이 즐거워!" },
       { id: "magic.helper.2", label: "아기 용", introFrag: "아기 용이 포르르 날아왔어", qFrag: "아기 용이랑 하늘하늘 날아갈까", display: "🐲 아기 용이랑 같이 가자!", value: "귀여운 아기 용이랑 함께 가기",
@@ -1461,13 +1461,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "어떻게 아기 별을 하늘로 보내지?",
         solutions: [
           { id: "magic.cs4.s0", display: "🌈 무지개 다리 만들자!", value: "무지개 다리 만들기", item: "무지개 다리",
-            result: "번쩍! 유니콘 뿔에서 무지개 다리가 나오더니 하늘까지 쭉 뻗었어! 이제 올라갈 수 있어!" },
+            result: "번쩍! 유니콘 뿔에서 무지개 다리가 하늘까지 쭉 뻗었어! 이제 올라갈 수 있어!" },
           { id: "magic.cs4.s1", display: "🦉 부엉이 등에 태우자!", value: "부엉이 등에 태우기", item: "부엉이 등",
             result: "푸드덕! 부엉이가 날개를 활짝 펴자, 넓은 부엉이 등에 아기 별이 탈 수 있었어!" },
           { id: "magic.cs4.s2", display: "🦄 유니콘이랑 별바람 일으키자!", value: "유니콘이랑 별바람 일으키기", item: "별바람",
             result: "번쩍! 유니콘이 뿔을 흔들자 반짝이는 별바람이 휘잉~ 불어 아기 별을 살며시 띄워 줬어!" },
           { id: "magic.cs4.s3", display: "🌬️ 부엉이랑 밤바람 타자!", value: "부엉이랑 밤바람 모으기", item: "밤바람",
-            result: "푸드덕! 부엉이가 날개로 따뜻한 밤바람을 모아 주자, 아기 별이 그 바람을 타고 두둥실 떠올랐어!" } ] },
+            result: "푸드덕! 부엉이가 날개로 따뜻한 밤바람을 모아 주자, 아기 별이 두둥실 떠올랐어!" } ] },
       { crisis: "요정이 엉엉 울어 숲 전체가 시무룩해짐",
         crisisIntro: "얼른 달래 보는데~ 요정이 그만 엉엉 울어 버렸어! 그 울음에 숲 전체가 시무룩해졌어, 큰일이야!",
         crisisIntroChat: "요정이 그만 엉엉 울어 버렸어! 숲 전체가 시무룩해졌어!",
@@ -1476,15 +1476,15 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.cs5.s0", display: "🌈 무지개 띄우자!", value: "눈물에 무지개 띄우기", item: "무지개",
             result: "번쩍! 유니콘이 눈물 웅덩이에 무지개를 퐁 띄웠어! 요정이 눈을 동그랗게 떴어!" },
           { id: "magic.cs5.s1", display: "🦉 부엉이랑 웃기자!", value: "부엉이랑 웃기기", item: "별빛",
-            result: "푸드덕! 부엉이가 커다란 날개를 활짝 펴, 은은한 별빛을 눈처럼 흩뿌렸어! 요정이 눈을 동그랗게 떴어!" },
+            result: "푸드덕! 부엉이가 날개를 활짝 펴 별빛을 눈처럼 흩뿌렸어! 요정이 눈을 동그랗게 떴어!" },
           { id: "magic.cs5.s2", display: "🦄 유니콘 뿔로 간지럽히자!", value: "유니콘이랑 반짝 뿔로 간지럽히기", item: "반짝 뿔",
             result: "유니콘이 반짝 뿔을 살랑살랑 흔들어 요정을 간질였어! 요정이 눈을 동그랗게 떴어!" },
           { id: "magic.cs5.s3", display: "🐰 부엉이랑 그림자 놀이!", value: "부엉이랑 그림자 놀이 하기", item: "그림자",
-            result: "푸드덕! 부엉이가 날개로 벽에 폴짝폴짝 토끼 그림자를 만들어 보여 줬어! 요정이 눈을 동그랗게 떴어!" } ] },
+            result: "푸드덕! 부엉이가 날개로 벽에 폴짝폴짝 토끼 그림자를 만들었어! 요정이 눈을 동그랗게 떴어!" } ] },
       // [골든템플릿 v2] 시드1 단일 위기 — 동료활약(부엉이/아기 용 = helperPairForSeed(1)). 해결은 '수단'만.
       { crisis: "딸꾹질할 때마다 반짝 가루가 펑펑 터짐",
         crisisIntro: "딸꾹! 할 때마다 반짝 가루가 펑펑 터져! 탑 안이 온통 뒤죽박죽이야!",
-        crisisIntroChat: "딸꾹! 할 때마다 반짝 가루가 펑펑! 터져서 탑 안이 뒤죽박죽이야!",
+        crisisIntroChat: "딸꾹! 할 때마다 반짝 가루가 펑펑 터져서 탑 안이 뒤죽박죽이야!",
         crisisQuestion: "딸꾹질을 어떻게 멈추지?",
         solutions: [
           { id: "magic.cs6.s0", display: "🦉 부엉이랑 까꿍!", value: "부엉이랑 까꿍 하기", item: "까꿍",
@@ -1497,7 +1497,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "아기 용이 몽글 입김을 후우~ 뿜어 요정을 포근하게 감쌌어! 요정이 스르르 숨을 골랐어!" } ] },
       { crisis: "먹구름이 해를 가려 햇살이 들어오지 않음",
         crisisIntro: "알았다! 꽃은 아침 햇살에 깨어나는 거야! 그런데 먹구름이 해를 꽁꽁 가렸어!",
-        crisisIntroChat: "알았다, 꽃은 아침 햇살에 깨어나! 그런데 먹구름이 해를 가렸어!",
+        crisisIntroChat: "알았다, 꽃은 아침 햇살에 깨어나나 봐! 그런데 먹구름이 해를 가렸어!",
         crisisQuestion: "햇살을 어떻게 데려오지?",
         solutions: [
           { id: "magic.cs7.s0", display: "🦉 햇살 길을 찾자!", value: "부엉이랑 햇살 길 찾기", item: "햇살 길",
@@ -1513,7 +1513,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntro: "연잎이 연못 한가운데야! 헤엄치기엔 너무 깊고, 꽃은 점점 더 시들어 가!",
         crisisQuestion: "연못 한가운데까지 어떻게 가지?",
         solutions: [
-          { id: "magic.cs8.s0", display: "🐲 이기 용 등 타고 날아가자!", value: "아기 용 등을 타고 날아가기", item: "날개",
+          { id: "magic.cs8.s0", display: "🐲 아기 용 등 타고 날아가자!", value: "아기 용 등을 타고 날아가기", item: "날개",
             result: "붕~! 아기 용이 날개를 활짝 펴고 연잎 위까지 태워다 줬어!" },
           { id: "magic.cs8.s1", display: "🔮 연잎 길을 펼치자!", value: "할머니랑 연잎 징검다리 펼치기", item: "연잎 길",
             result: "마법사 할머니가 지팡이를 휘두르자 연잎 길이 징검다리처럼 쫙 펼쳐졌어!" },
@@ -1536,11 +1536,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       // [골든템플릿 v2] 시드3 단일 위기 — 동료활약(마법사 할머니/아기 유니콘 = helperPairForSeed(3)). 해결은 '수단'만.
       { crisis: "배고픈 젤리곰이 성문을 막고 안 비켜 줌",
         crisisIntro: "쿵! 성문 지킴이 젤리곰이 배가 고파 심술이 났어! 문 앞을 딱 막고 안 비켜 줘!",
-        crisisIntroChat: "젤리곰이 배가 고파 심술이 나있어! 문을 딱 막고 안 비켜!",
+        crisisIntroChat: "젤리곰이 배가 고파 심술이 나 있어! 문을 딱 막고 안 비켜!",
         crisisQuestion: "배고픈 젤리곰, 어떻게 하지?",
         solutions: [
           { id: "magic.cs10.s0", display: "🔮 솜사탕 만들어 주자!", value: "할머니랑 솜사탕 만들어 주기", item: "솜사탕",
-            result: "마법사 할머니 지팡이에서 솜사탕 구름이 뭉게뭉게 피어나 젤리곰 앞에 폭 놓았어!" },
+            result: "마법사 할머니 지팡이에서 솜사탕 구름이 뭉게뭉게! 젤리곰 앞에 폭 내려앉았어!" },
           { id: "magic.cs10.s1", display: "🌈 사탕 비 내려 주자!", value: "유니콘이랑 사탕 비 내리기", item: "사탕 비",
             result: "유니콘 뿔에서 알록달록 사탕 비가 후드득 쏟아져 젤리곰 앞에 소복이 쌓였어!" },
           { id: "magic.cs10.s2", display: "🍯 할머니랑 꿀단지 꺼내자!", value: "할머니랑 꿀단지 꺼내 놓기", item: "꿀단지",
@@ -1559,7 +1559,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "magic.cs11.s2", display: "🪶 할머니랑 깃털처럼 날자!", value: "할머니랑 깃털 주문 외기", item: "깃털 주문",
             result: "마법사 할머니가 깃털 주문을 외자 몸이 깃털처럼 가벼워져 꼭대기까지 두둥실 떠올랐어!" },
           { id: "magic.cs11.s3", display: "🍬 유니콘이랑 사탕 계단 만들자!", value: "유니콘이랑 사탕 계단 만들기", item: "사탕 계단",
-            result: "유니콘 뿔이 반짝이자 미끌미끌한 벽에 알록달록 사탕 계단이 톡톡 만들어졌어!" } ] },
+            result: "유니콘이 뿔을 반짝였어! 미끌미끌한 벽에 알록달록 사탕 계단이 톡톡 나타났어!" } ] },
     ],
     advanceActions: [
       { id: "magic.advance.0", label: "살금살금", qFrag: "살금살금 걸어가 볼까", display: "🤫 살금살금 걸어가자!", value: "살금살금 걸어가기",
@@ -1645,7 +1645,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.play.2", bookFrag: "셋, 둘, 하나 하이파이브를 짝 마주치며 신나게 놀았어요", label: "하이파이브", qFrag: "셋 둘 하나 하이파이브로 시작할까", display: "🖐️ 셋, 둘, 하나! 하이파이브!", value: "셋 둘 하나 하이파이브로 시작하기",
         result: "짝! 하이파이브하며 놀이 시작! 어? 그런데 저기 뭔가 눈에 들어와." },
       { id: "family.play.3", bookFrag: "발끝으로 살금살금 걸으며 신나게 놀았어요", label: "살금살금", qFrag: "발끝으로 살금살금 시작할까", display: "🤫 발끝으로 살금살금 시작!", value: "발끝으로 살금살금 시작하기",
-        result: "살금살금…걷고 있는데, 어? 저쪽에 뭔가 보이는 것 같아." },
+        result: "살금살금… 걷고 있는데, 어? 저쪽에 뭔가 보이는 것 같아." },
     ],
     episodes: [
       { // 시드0 (거실) — "댕댕이 생일과 낀 곰인형" (A=강아지 생일파티 / B=곰인형 꺼내기)
@@ -1655,11 +1655,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "뭘 먼저 볼까?",
         approaches: [
           { id: "family.explore.0.a", bookFrag: "소파 밑 곰인형을 살짝 당겨 보았어요", display: "🧸 곰인형을 살펴 보자!", value: "곰인형을 당겨 보기",
-            result: "곰인형이 안에서 꽉 껴서 안 움직여! 소파 안은 너무 어두워서 잘 안 보여." },
+            result: "곰인형이 안에서 꽉 껴서 안 움직여! 소파 밑은 너무 어두워서 잘 안 보여." },
           { id: "family.explore.0.b", bookFrag: "달력을 코앞까지 당겨 자세히 들여다보았어요", display: "📅 달력을 자세히 보자!", value: "달력을 자세히 보기",
             result: "달력을 자세히 보니… 오늘 우리 강아지 생일이야!" } ],
         situation: "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어. 소파 밑엔 곰인형이 꽉 끼었고, 마침 오늘은 강아지 댕댕이 생일이야!",
-        situationChat: "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어.", // 첫 등장 종 설명(P13)
+        situationChat: "\"우리 강아지 댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어.", // 첫 등장 종 설명(P13)
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [4, 5], // v2 Q7 단일 위기: A=풍선 날아감(cs4) / B=곰인형 소파 다리 낌(cs5)
@@ -1675,13 +1675,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "family.ep0.obstacle.a", bookFrag: "양말을 쏙 벗고 맨발로 살금살금 건넜어요", display: "🧦 양말 벗고 맨발로 콩콩!", value: "양말 벗고 맨발로 건너기", result: "양말을 쏙 벗으니 발바닥이 착착! 소리 없이 살금살금 건넜어. 간지러워서 깔깔 웃음이 났어!" },
             { id: "family.ep0.obstacle.b", bookFrag: "뒤꿈치를 콩콩, 펭귄처럼 쫑쫑 건넜어요", display: "🐧 펭귄처럼 뒤꿈치로 쫑쫑!", value: "펭귄처럼 뒤꿈치로 건너기", result: "뒤꿈치를 콩콩! 펭귄처럼 쫑쫑 걸으니 미끄러지지 않았어. 우스워서 깔깔 웃음이 났어!" } ],
           echoes: [
-            ["맨발로 살금살금 건너서 거실로 갔어. 파티 준비를 시작하자!", "펭귄처럼 쫑쫑 건너서 거실로 갔어. 파티 준비를 시작하자!"],
+            ["맨발로 살금살금 건넜어. 이제 파티 준비를 시작하자!", "펭귄처럼 쫑쫑 건넜어. 이제 파티 준비를 시작하자!"],
             ["맨발로 살금살금 건너서, 소파 앞에 도착했어.", "펭귄처럼 쫑쫑 건너서, 소파 앞에 도착했어."] ] },
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (id: family.ep0.mid{branch}.{a|b})
         mids: [
           { question: "어? 댕댕이가 깼나 봐, 이리로 오고 있어! 어떻게 숨기지?", options: [
-            { id: "family.ep0.mid0.a", bookFrag: "준비물을 재빨리 상자에 쏙 숨겼어요", display: "🙊 재빨리 상자에 숨기자!", value: "재빨리 상자에 숨기기", result: "재빨리 상자에 쏙 숨기고, 아무렇지 않는 척 했어." },
-            { id: "family.ep0.mid0.b", bookFrag: "살금살금 소파 뒤로 숨었어요", display: "🛋️ 소파 뒤로 숨자!", value: "소파 뒤로 숨기", result: "살금살금 소파 뒤로 쓱 숨어서 숨 죽이고 기다렸어." } ] },
+            { id: "family.ep0.mid0.a", bookFrag: "준비물을 재빨리 상자에 쏙 숨겼어요", display: "🙊 재빨리 상자에 숨기자!", value: "재빨리 상자에 숨기기", result: "재빨리 상자에 쏙 숨기고, 아무렇지 않은 척했어." },
+            { id: "family.ep0.mid0.b", bookFrag: "살금살금 소파 뒤로 숨었어요", display: "🛋️ 소파 뒤로 숨자!", value: "소파 뒤로 숨기", result: "살금살금 소파 뒤로 쓱 숨어서 숨죽이고 기다렸어." } ] },
           { question: "손이 안 닿아! 어떻게 꺼내지?", options: [
             { id: "family.ep0.mid1.a", bookFrag: "긴 막대를 쭉 뻗어 살살 밀어 보았어요", display: "🧹 막대로 살살 밀자!", value: "막대로 살살 밀기", result: "막대를 쭉 뻗어~ 앗!" },
             { id: "family.ep0.mid1.b", bookFrag: "낚싯대를 살살 내려 걸어 보았어요", display: "🎣 낚싯대로 걸자!", value: "낚싯대로 걸기", result: "낚싯대를 살살 내려~ 앗!" } ] } ],
@@ -1692,7 +1692,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "\"생일 축하해!!\" 짠~ 다 같이 나타났어! 댕댕이 꼬리가 붕붕 흔들렸어!",
           "\"찾았다!!\" 먼지 폭폭 털어 주니 곰인형이 다시 뽀송뽀송! 꼬옥 안아 줬어." ],
-        climaxChat: ["드디어 피티 준비 끝! \"생일 축하해!!\" 짜짠~ 댕댕이가 기쁜가봐. 꼬리를 붕붕 흔들어!", "\"찾았다!!\" 먼지 폭폭 털어 주고, 곰인형을 꼬옥 안아 줬어!"],
+        climaxChat: ["드디어 파티 준비 끝! \"생일 축하해!!\" 짜짠~ 댕댕이가 기쁜가 봐. 꼬리를 붕붕 흔들어!", "\"찾았다!!\" 먼지 폭폭 털어 주고, 곰인형을 꼬옥 안아 줬어!"],
         echoes: [
           "촛불을 후 불어 껐어! 그때 소파 밑에서 곰인형이 쏙 나왔어. \"여기 있었네!\" 반갑게 웃었어.",
           "곰인형을 소파에 앉히니 딱 어울려! 그때 댕댕이가 생일 모자를 쓰고 나타났어. 다 같이 노래를 불러 줬어!" ],
@@ -1703,7 +1703,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           rest: [
             { question: "곰인형을 어떻게 할까?", options: [
               { id: "family.ep0.rest0.a", display: "🧸 먼지를 폭폭 털어 주자!", value: "곰인형 먼지 털어 주기",
-                result: "폭폭! 먼지를 털어주니 곰인형이 다시 보송보송해졌어." },
+                result: "폭폭! 먼지를 털어 주니 곰인형이 다시 보송보송해졌어." },
               { id: "family.ep0.rest0.b", display: "🎂 파티 자리에 앉혀 주자!", value: "곰인형을 파티 자리에 앉히기",
                 result: "의자에 폭! 곰인형도 파티 손님이 됐어." } ] },
             { question: "곰인형이랑 뭘 해 볼까?", options: [
@@ -1715,7 +1715,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           farewell: [
             { question: "곰인형이랑 어떻게 인사할까?", options: [
               { id: "family.ep0.bye0.a", display: "🧸 꼬옥 안고 잘 자라고 하자!", value: "꼬옥 안고 잘 자라고 하기" },
-              { id: "family.ep0.bye0.b", display: "🛋️ 소파에 앉혀 두자!", value: "소파에 나란히 눕혀 주기" } ] },
+              { id: "family.ep0.bye0.b", display: "🛋️ 소파에 앉혀 두자!", value: "소파에 앉혀 두기" } ] },
             { question: "곰인형이랑 어떻게 인사할까?", options: [
               { id: "family.ep0.bye1.a", display: "🧸 이마를 콩 맞대고 인사하자!", value: "이마를 콩 맞대고 인사하기" },
               { id: "family.ep0.bye1.b", display: "👐 두 손을 마주 잡고 인사하자!", value: "두 손 마주 잡고 인사하기" } ] },
@@ -1741,7 +1741,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-13] 워크북 v1.6-final로 스토리 개정(숨바꼭질 인형찾기 → 쿠키 굽기+호랑이 인형 구출)
         //   + 1위기 구조 이관. 목표쌍은 회전으로 표현 불가(워크북 A=별 쿠키) → GOAL_PAIR_INDEX.family[1]=[4,2].
         sense: "냉장고 위에 호랑이 인형이 대롱대롱 매달려 있어! 선반엔 반짝이는 쿠키 틀도 보여!",
-        senseChat: "냉장고 위에 호랑이 인형이 떨어질꺼같아! 선반엔 쿠키 틀도 반짝여!",
+        senseChat: "냉장고 위에 호랑이 인형이 떨어질 것 같아! 선반엔 쿠키 틀도 반짝여!",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.1.a", display: "🐯 호랑이 인형을 보자!", value: "호랑이 인형을 살펴보기",
@@ -1750,7 +1750,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.explore.1.b", display: "🍪 쿠키 틀을 보자!", value: "쿠키 틀을 살펴보기",
             bookFrag: "선반 위 쿠키 틀을 가만히 들여다보았어요",
             result: "쿠키 틀을 자세히 보니… 반짝반짝 별 모양이야!" } ],
-        situation: "호랑이 인형이 도움이 필요한거 같아! 그런데 \"우리 맛있는 쿠키 만들까?\" 형이 물었어. ",
+        situation: "호랑이 인형이 도움이 필요한 것 같아! 그런데 \"우리 맛있는 쿠키 만들까?\" 엄마가 물었어.",
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [6, 7], // v2 Q7 단일 위기: bi0=오븐 타이머 실종(cs6) / bi1=떨어지는 호랑이 인형(cs7)
@@ -1778,7 +1778,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "family.ep1.mid0.a", display: "🔍 서랍을 뒤져 보자!", value: "서랍을 뒤져 보기",
               bookFrag: "서랍을 드르륵 열어 구석구석 뒤졌어요", result: "서랍을 열어 봐도~ 앗, 없어!" },
             { id: "family.ep1.mid0.b", display: "👂 똑딱 소리를 찾자!", value: "똑딱 소리를 들어 보기",
-              bookFrag: "귀를 쫑긋 세우고 똑딱 소리를 찾아 들었어요", result: "귀를 쫑긋, 똑딱 소리를 찹아봐도~ 앗, 안 들려!" } ] },
+              bookFrag: "귀를 쫑긋 세우고 똑딱 소리를 찾아 들었어요", result: "귀를 쫑긋, 똑딱 소리를 찾아봐도~ 앗, 안 들려!" } ] },
           { question: "어떻게 하지?", options: [
             { id: "family.ep1.mid1.a", display: "🧺 바구니로 받치자!", value: "바구니로 받치기",
               bookFrag: "바구니를 얼른 가져와 아래에 받쳤어요", result: "바구니를 대는 순간~" },
@@ -1787,7 +1787,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "반죽을 별 모양으로 꾹꾹 눌렀어! 그런데 오븐 타이머가 어디로 갔는지 안 보여…",
           "호랑이 인형이 아슬아슬, 자꾸 미끄러져! 곧 떨어질 것 같아…" ],
-        glimpseChat: ["반죽을 꾹꾹 눌려서 완성했어! 그런데 오븐 타이머가 안 보여…", "호랑이 인형이 아슬아슬, 곧 떨어질 것 같아…"],
+        glimpseChat: ["반죽을 꾹꾹 눌러서 완성했어! 그런데 오븐 타이머가 안 보여…", "호랑이 인형이 아슬아슬, 곧 떨어질 것 같아…"],
         climaxes: [
           "오븐 문을 여니~ 별 쿠키가 노릇노릇, 반짝반짝! 고소한 냄새가 온 집 안에 솔솔 퍼졌어!",
           "먼지를 툭툭 털어 주고 호랑이 인형을 꼬옥 안아 줬어! 이제 떨어질 걱정 없는 폭신한 의자 위에 사뿐 앉혀 주니 호랑이 인형이 방긋 웃는 것 같았어!" ],
@@ -1798,7 +1798,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [연속성 2026-07-21] B: 구출 경로엔 쿠키 굽는 장면이 없는데 Q9 질문이 "완성된 별 쿠키"를 선언 — 굽는 비트를 여기서 보여준다(Q3 아빠 제안 회수).
         // [미선택 목표 드롭 2026-07-21] B(인형 구출 선택)엔 쿠키 굽기를 넣지 않는다 — 별개 행위라 강제형.
         //   Q9를 구한 인형 중심으로. 책 p18은 echoes[bi]로 쿠키를 따로 되갚음(companionBook.ts:210, 이원 구조).
-        echoChat: ["쿠키에 별 설탕을 콕콕 뿌렸어!", "호랑이 인형이 이제야 안심한 듯 폭 누어있어."],
+        echoChat: ["쿠키에 별 설탕을 콕콕 뿌렸어!", "호랑이 인형이 이제야 안심한 듯 폭 누워 있어."],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 밤 인사 (집 이야기라 작별이 아니라 잘 자 인사)
         closing: {
           rest: [
@@ -1814,8 +1814,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "요리조리 살펴보니 어디도 안 다쳤어. 후유, 다행이야." } ] },
           ],
           farewell: [
-            { question: "밥 먹으러 가는 길에 아빠가 호랑이 인형도 구해 주셨어! 어떻게 인사할까?", options: [
-              { id: "family.ep1.bye0.a", display: "🍪 쿠키를 자랑하자!", value: "쿠키 하나 나눠 주기" },
+            { question: "밥 먹으러 가기 전에, 냉장고 위 호랑이 인형도 안전한 곳에 살짝 내려 줬어! 어떻게 인사할까?", options: [
+              { id: "family.ep1.bye0.a", display: "🍪 쿠키를 자랑하자!", value: "쿠키 자랑하기" },
               { id: "family.ep1.bye0.b", display: "🤗 품에 안고 잘 자라고 하자!", value: "품에 안고 잘 자라고 하기" } ] },
             { question: "호랑이 인형한테 마지막으로 인사할까?", options: [
               { id: "family.ep1.bye1.a", display: "🐯 앞발을 살랑살랑 흔들어 주자!", value: "앞발 살랑살랑 흔들어 주기" },
@@ -1841,7 +1841,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-14] 워크북 v1.6-final로 스토리 개정(나무 위 호랑이 인형 → 무당벌레)
         //   + 1위기 구조 이관. 목표쌍 = GOAL_PAIR_INDEX.family[2]=[5,3] (회전으로는 안 나오는 조합).
         sense: "어? 무당벌레가 잎사귀 위에서 버둥버둥 몸부림쳐! 저쪽에선 할머니가 부르는 소리도 들려.",
-        senseChat: "무당벌레가 잎 위에서 몸부림치고 있어. 저 멀리에선 할아버지가 우리를 부르고 있어!",
+        senseChat: "무당벌레가 잎 위에서 몸부림치고 있어. 저 멀리에선 할머니가 우리를 부르고 있어!",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "family.explore.2.a", display: "🐞 무당벌레를 살펴보자!", value: "무당벌레를 살펴보기",
@@ -1849,9 +1849,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "무당벌레가 뒤집힌 채 낑낑, 다시 일어나려고 버둥거려!" },
           { id: "family.explore.2.b", display: "👵 할머니께 가 보자!", value: "할머니께 가 보기",
             bookFrag: "할머니 쪽으로 쪼르르 달려갔어요",
-            result: "할머니께 쪼르르 다가가니… 간식이 한 가득있어!" } ],
+            result: "할머니께 쪼르르 다가가니… 간식이 한가득 있어!" } ],
         situation: "\"옆집에 간식 좀 갖다드릴래?\" 할머니가 웃으며 물으셨어. 그런데 잎사귀 위 무당벌레도 도움이 필요해!",
-        situationChat: "무당벌레가 도움이 필요해보여! 그런데 할아버지가 \"옆집에 간식 좀 갖다드릴래?\"라고 물으셨어.",
+        situationChat: "무당벌레가 도움이 필요해 보여! 그런데 할머니가 \"옆집에 간식 좀 갖다드릴래?\"라고 물으셨어.",
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [8, 9], // v2 Q7 단일 위기: bi0=개미 떼(cs8) / bi1=옆집 개 바둑이(cs9)
@@ -1874,7 +1874,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             ["첨벙첨벙 물줄기를 뛰어 지나가 잎사귀 앞에 도착했어!", "무지개 사이로 쏙 빠져나와 잎사귀 앞에 도착했어!"],
             ["첨벙첨벙 물줄기를 지나 바구니를 챙겼어!", "무지개 사이로 쏙 빠져나와 바구니를 챙겼어!"] ] },
         mids: [
-          { question: "어떻게 해야하지?", options: [
+          { question: "어떻게 해야 하지?", options: [
             { id: "family.ep2.mid0.a", display: "🍃 잎을 살살 잡아 주자!", value: "잎사귀를 살살 잡아 주기",
               bookFrag: "잎사귀를 살살 잡아 흔들림을 멈춰 주었어요", result: "잎을 살살 잡으니 흔들림이 멈췄어." },
             { id: "family.ep2.mid0.b", display: "🐾 반대편에서 다가가자!", value: "반대편에서 다가가기",
@@ -1892,7 +1892,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         climaxes: [
           "손가락으로 무당벌레를 살짝 뒤집어 줬어! 파닥파닥, 날개를 활짝 펴더니 훨훨 날아올랐어! 마당 가득 반짝 점무늬가 춤을 췄어!",
           "끼익~ 대문이 열리고 옆집 할아버지가 나오셨어! \"고맙구나~\" 간식 바구니를 받아 들고 활짝 웃으셨어!" ],
-        climaxChat: ["무당벌레를 살짝 뒤집어 주니 훨훨 날아올랐어!", "끼익~ 대문이 열리고 옆집 할아버지가 \"고맙구나~\"하며 활짝 웃으셨어!"],
+        climaxChat: ["무당벌레를 살짝 뒤집어 주니 훨훨 날아올랐어!", "끼익~ 대문이 열리고 옆집 할아버지가 \"고맙구나~\" 하며 활짝 웃으셨어!"],
         echoes: [
           "무당벌레가 고맙다고 반짝 점무늬를 보여 줬어! 그때 텃밭 옆에 빈 바구니가 놓여 있었어. 옆집 간식 배달도 어느새 끝나 있었지 뭐야!",
           "할아버지가 답례로 사탕을 쥐여 주셨어! 돌아오는 길, 아까 그 무당벌레도 훨훨 날아올라 배웅해 줬어." ],
@@ -1950,22 +1950,22 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         approaches: [
           { id: "family.explore.3.a", display: "🔍 베개 밑을 보자!", value: "베개 밑을 살펴보기",
             bookFrag: "베개를 살짝 들추고 그 밑을 들여다보았어요",
-            result: "베개 밑에서 작은 별 조각이 반짝 거려." },
+            result: "베개 밑에서 작은 별 조각이 반짝거려." },
           { id: "family.explore.3.b", display: "✨ 창밖 별을 보자!", value: "창밖 별을 올려다보기",
             bookFrag: "창가로 다가가 밤하늘을 올려다보았어요",
-            result: "창밖 별을 올려다보니… 별 하나가 콕 눈에 들어와 반짝반짝!" } ],
+            result: "창밖 별을 올려다보니… 별 하나가 콕 눈에 들어와 반짝반짝 빛나!" } ],
         situation: "\"별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. 그런데 베개 밑 별 조각도 뭔가 말하고 싶은 표정이야!",
-        situationChat: "별 조각이 할 말이 있는 것 처럼 보여! 그때 \"창밖 별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. ", // 위치 한정어 유지(P10)
+        situationChat: "별 조각이 할 말이 있는 것처럼 보여! 그때 \"창밖 별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어.", // 위치 한정어 유지(P10)
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=구름이 별을 가림(cs10) / bi1=글씨가 흐릿·졸음(cs11)
         goalResults: [
-          "좋아, 별님에게 소원을 빌자! 창문을 열고 \"부모님이 건강하게 해주세요\" 외치자.",
+          "좋아, 별님에게 소원을 빌자! 창문을 열고 \"부모님이 건강하게 해 주세요\" 하고 외치자.",
           "좋아, 별 조각의 비밀을 찾아보자! 무슨 이야기일까?" ],
         // Q5 걸림돌·놀이 — ⚠️ 워크북은 "베개 싸움, 한 판 더 할까"(샛길) → 깃털 눈보라를 '헤쳐 가야 할 길목'으로 재프레임.
         obstaclePlay: {
           bubble: "퍽퍽! 베개가 터지며 깃털이 눈처럼 흩날렸어! 방 안이 온통 깃털 눈보라라 앞이 하나도 안 보여!",
-          bubbleChat: "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안보여!",
+          bubbleChat: "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안 보여!",
           question: "깃털을 어떻게 지나가지?",
           // [§11.2 재저작 2026-07-22, ST-B 배정표 A.2] 옛 B "이불 돌돌 말고"는 게임(깃털 탭)과
           // 모순이라 깃털 동사로 재저작 — A=후 불기 / B=살살 쓸어내기. 둘 다 깃털 만지기.
@@ -2005,14 +2005,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 밤 인사 (집 이야기라 작별이 아니라 잘 자 인사)
         closing: {
           rest: [
-            { question: "별 조각으로 뭘 해 보까?", options: [
+            { question: "별 조각으로 뭘 해 볼까?", options: [
               { id: "family.ep3.rest0.a", display: "✨ 손에 쥐고 가만히 있어 보자!", value: "별 조각 손에 쥐고 있어 보기",
                 result: "반짝하더니 작은 글씨가 하나씩 나타났어!" },
               { id: "family.ep3.rest0.b", display: "👀 무슨 글자가 있나 살펴보자!", value: "별 조각 글자 살펴보기",
                 result: "가만 보니 반짝이는 글자가 조그맣게 적혀 있어!" } ] },
             { question: "별 조각이랑 뭘 해 볼까?", options: [
               { id: "family.ep3.rest1.a", display: "👀 창밖 별들이랑 나란히 보자!", value: "창밖 별들이랑 나란히 보기",
-                result: "나란히 반짝반짝!하더니 별 조각도 신이 난 것 같아." },
+                result: "나란히 반짝반짝하더니 별 조각도 신이 난 것 같아." },
               { id: "family.ep3.rest1.b", display: "✨ 손으로 살살 닦아 주자!", value: "별 조각 살살 닦아 주기",
                 result: "쓱쓱! 별 조각이 더 맑게 빛났어." } ] },
           ],
@@ -2151,7 +2151,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs6.s2", display: "👏 아빠랑 손뼉으로 세자!", value: "아빠랑 손뼉을 치며 시간 세기", item: "손뼉",
             result: "짝짝짝! 아빠랑 손뼉을 백 번 치니 딩동, 오븐이 울렸어! 완벽한 타이밍이야!" },
           { id: "family.cs6.s3", display: "🐾 강아지랑 발소리로 세자!", value: "강아지랑 발소리로 시간 세기", item: "발소리",
-            result: "타닥타닥! 강아지랑 나란히 발을 구르며 발소리를 백 번 세니 딩동! 완벽한 타이밍이야!" } ] },
+            result: "타닥타닥! 강아지랑 나란히 발소리를 백 번 세니 딩동! 완벽한 타이밍이야!" } ] },
       { crisis: "호랑이 인형이 냉장고 위에서 휙 떨어짐",
         crisisIntro: "그 순간 냉장고 문이 스르륵 열리며 호랑이 인형이 휙 떨어졌어! 잡을 시간이 없어!",
         crisisIntroChat: "호랑이 인형이 휙 떨어지고 있어!",
@@ -2183,7 +2183,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "할머니가 향긋한 꽃잎을 솔솔 뿌리자, 개미들이 향기 따라 총총 갔어!" } ] },
       { crisis: "쿠키 냄새를 맡은 옆집 개 바둑이가 컹컹 소리를 냄",
         crisisIntro: "그때 바구니 속 쿠키 냄새를 맡고 옆집 바둑이가 컹컹! 코를 킁킁대며 대문으로 달려 나왔어!",
-        crisisIntroChat: "그떼 쿠키 냄새를 맡은 옆집 바둑이가 대문으로 달려 나왔어!",
+        crisisIntroChat: "그때 쿠키 냄새를 맡은 옆집 강아지 바둑이가 대문으로 달려 나왔어!",
         crisisQuestion: "바둑이를 어떻게 달래지?",
         solutions: [
           { id: "family.cs9.s0", display: "🐶 강아지랑 인사하자!", value: "강아지랑 인사하기", item: "꼬리",
@@ -2199,21 +2199,21 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       //   ★체호프: Q4 등장 소품(할머니=이야기책 / 엄마=따뜻한 우유)을 두 번째 방법에서 회수한다.
       { crisis: "구름이 별을 가려 별빛이 희미해짐",
         crisisIntro: "구름이 꼼짝을 안 해! 별빛이 점점 희미해져. 소원 빌 시간이 얼마 없어!",
-        crisisIntroChat: "별이 꼼짝을 안 해! 소원 빌 시간이 얼마 없어!",
-        crisisQuestion: "어떻게해야 별을 볼 수 있을까?",
+        crisisIntroChat: "구름이 꼼짝을 안 해! 소원 빌 시간이 얼마 없어!",
+        crisisQuestion: "어떻게 해야 별을 볼 수 있을까?",
         solutions: [
           { id: "family.cs10.s0", display: "🔦 할머니랑 손전등 켜자!", value: "할머니랑 손전등을 비추기", item: "손전등",
             result: "반짝! 할머니랑 손전등을 하늘로 비추니, 구름이 스르르 걷혔어. 별빛이 다시 환하게 쏟아졌어!" },
           { id: "family.cs10.s1", display: "🌬️ 엄마랑 후~ 불자!", value: "엄마랑 입김을 후 불기", item: "입김",
             result: "후우~! 엄마랑 입김을 부니 구름이 살살 밀려났어. 별빛이 다시 환하게 쏟아졌어!" },
           { id: "family.cs10.s2", display: "📖 할머니랑 별 이야기 읽자!", value: "할머니랑 별 이야기를 읽기", item: "별 이야기",
-            result: "할머니랑 이야기 속 별 이야기를 소리 내어 읽으니, 구름도 귀 기울이듯 스르르 비켜났어!" },
+            result: "할머니랑 별 이야기를 소리 내어 읽으니, 구름도 귀 기울이듯 스르르 비켜났어!" },
           { id: "family.cs10.s3", display: "🪟 엄마랑 창문 활짝 열자!", value: "엄마랑 창문을 활짝 열기", item: "창문",
             result: "드르륵! 엄마랑 창문을 활짝 여니 밤바람이 훅 불어 구름을 멀리 밀어냈어!" } ] },
       { crisis: "글씨가 흐릿한데 눈까지 스르르 감김",
         crisisIntro: "여전히 흐릿흐릿 잘 안 보여! 눈이 스르르 감기려고 해. 잠들기 전에 꼭 읽고 싶은데!",
         crisisIntroChat: "여전히 글씨가 흐릿흐릿, 잘 안 보여!",
-        crisisQuestion: "어떻게해야 다 읽을 수 있을까?",
+        crisisQuestion: "어떻게 해야 다 읽을 수 있을까?",
         solutions: [
           { id: "family.cs11.s0", display: "📖 할머니랑 번갈아 읽자!", value: "할머니랑 한 줄씩 번갈아 읽기", item: "글자",
             result: "할머니랑 한 줄씩 번갈아 또박또박 읽어 내려갔어! 마지막 글자까지 다 읽었어!" },
@@ -2238,7 +2238,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "family.celebrate.0", bookFrag: "씰룩씰룩 엉덩이 춤을 추었어요", label: "엉덩이 춤", qFrag: "엉덩이 춤을 출까", display: "🍑 엉덩이 춤을 추자!", value: "엉덩이 춤을 추기",
         result: "씰룩씰룩 엉덩이 춤을 추니 온 가족 웃음이 빵 터졌어!" },
       { id: "family.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
-        result: "만세! 폴짝 뛰니까 기분이 천장까지 올라갈꺼같아!" },
+        result: "만세! 폴짝 뛰니까 기분이 천장까지 올라갈 것 같아!" },
       { id: "family.celebrate.2", bookFrag: "짝, 소리 나게 하이파이브를 했어요", label: "하이파이브", qFrag: "짝 하이파이브를 할까", display: "🖐️ 하이파이브 하자!", value: "짝 소리 나게 하이파이브하기",
         result: "짝! 하이파이브 소리에 모두들 함께 웃었어!" },
       { id: "family.celebrate.3", bookFrag: "신이 나서 데굴데굴 굴렀어요", label: "데굴데굴", qFrag: "데굴데굴 굴러 볼까", display: "🤸 데굴데굴 굴러 보자!", value: "신나서 데굴데굴 구르기",
@@ -2266,7 +2266,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       helperLead: "누구랑 같이 할까?", // 가족 테마 Q4는 "준비하자/굽자/기다려 보자" 뒤라 "갈까"가 안 맞는다
     },
     farewellSignal: "어느새 창밖이 노을빛으로 물들었어. 부엌에서 고소한 저녁밥 냄새가 솔솔… 저녁 먹을 시간인가 봐.",
-    farewellSignalChat: "어느새 창밖이 노을빛으로 물들었어… 고소한 밥 냄새가 솔솔 나. 저녁먹으러 가야겠어.",
+    farewellSignalChat: "어느새 창밖이 노을빛으로 물들었어… 고소한 밥 냄새가 솔솔 나. 저녁 먹으러 가야겠어.",
     transitions: {
       S3: "그렇게 신나는 시간이 이어지고 있었어. 바로 그때!", // [북 검수 2026-07-08] 파티 준비 문맥에 "놀이"→"시간"
       S4: "이제 거의 다 됐어! 마지막만 남았는데, 어라?",
@@ -2324,7 +2324,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "friendship.explore.0.a", bookFrag: "우는 친구 쪽으로 곧장 다가갔어요", display: "🤝 친구에게 가 보자!", value: "친구에게 가 보기",
             result: "친구가 무릎을 안고 훌쩍훌쩍 울고 있어. 혼자라 많이 속상한가 봐." },
           { id: "friendship.explore.0.b", bookFrag: "혼자 흔들리는 그네를 가만히 살펴보았어요", display: "🎡 흔들리는 그네를 보자!", value: "흔들리는 그네를 보기",
-            result: "그네는 텅 빈 채 끼익끼익. 옆에서 훌쩍훌쩍, 우는 친구가 보여!" } ],
+            result: "그네는 텅 빈 채 끼익끼익 흔들려. 옆에서 훌쩍훌쩍, 우는 친구가 보여!" } ],
         situation: "\"다들 나랑 안 놀아 줘…\" 친구가 작게 말했어. 저만치 그네는 텅 빈 채 끼익끼익 흔들려.",
         situationChat: "\"다들 나랑 안 놀아 줘…\" 친구가 작게 말했어.",
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
@@ -2365,7 +2365,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         echoes: [
           "친구가 자랑스럽게 웃었어! 이제 텅 비었던 그네도 같이 씽씽 타러 갔어.",
           "친구가 활짝 웃으며 먼저 손을 잡아 줬어! 그네도 이제 신나게 끼익끼익 함께 흔들려." ],
-        echoChat: ["친구가 자랑스럽게 웃었어! 텅 비었던 그네를 같이 타러 가보자!", "친구가 활짝 웃으며 먼저 손을 잡아 줬어!"],
+        echoChat: ["친구가 자랑스럽게 웃었어! 텅 비었던 그네를 같이 타러 가 보자!", "친구가 활짝 웃으며 먼저 손을 잡아 줬어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
@@ -2409,7 +2409,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // [골든템플릿 v2 2026-07-14] 워크북 v1.6-final로 스토리 개정(무너진 모래성: 친구 웃게/쌓기 → 셋의 아지트)
         //   + 1위기 구조 이관. 목표쌍 = GOAL_PAIR_INDEX.friendship[1]=[2,4] (회전으로는 안 나오는 조합).
         sense: "어? 나무판자에 낙서가 보여! \"우리 셋이 만든 곳\"이라고 적혀 있어. 근데 왜 셋인데 나랑 너뿐이지?",
-        senseChat: "나무판자에 \"우리 셋이 만든 곳\" 낙서가! 근데 왜 나랑 너뿐이지…",
+        senseChat: "나무판자에 \"우리 셋이 만든 곳\" 낙서가 있어! 근데 왜 나랑 너뿐이지…",
         senseQuestion: "뭘 먼저 알아볼까?",
         approaches: [
           { id: "friendship.explore.1.a", display: "📝 낙서를 자세히 읽자!", value: "낙서를 자세히 읽기",
@@ -2419,7 +2419,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             bookFrag: "아지트 주변을 요리조리 둘러보았어요",
             result: "주변을 둘러보니 발밑에 조개껍데기 세 개가 나란히 반짝여." } ],
         situation: "셋이 만든 아지트인데 친구 하나가 안 보여. 저 아래 모래성도 누군가 짓다 만 것 같아!",
-        situationChat: "셋이 만든 아지트인데 친구 하나가 안 보여. 모래성도 짓다 만 것 같아!",
+        situationChat: "셋이 만든 아지트인데 친구 하나가 안 보여. 저기 모래밭엔 짓다 만 모래성도 보여!",
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [6, 7], // v2 Q7 단일 위기: bi0=파도가 성 덮침(cs6) / bi1=발자국 끊김·나무 위(cs7)
@@ -2457,23 +2457,23 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "모래밭에 도착! 그런데 짓다 만 성이 파도에 자꾸 무너져!",
           "나무 아래에서 발자국을 발견! 그런데 발자국이 여러 갈래로 갈라져 있어." ],
-        glimpseChat: ["모래밭에 도착! 그런데 짓다 만 성이 파도에 자꾸 무너져!", "나무 아래에서 발자국을 발견했어! 여러 갈래로 갈라져 있어."],
+        glimpseChat: ["모래밭에 도착! 성 꼭대기엔 작은 깃발도 꽂혀 있네. 그런데 짓다 만 성이 파도에 자꾸 무너져!", "나무 아래에서 발자국을 발견했어! 여러 갈래로 갈라져 있어."],
         climaxes: [
           "영차, 마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발이 펄럭펄럭 높이 나부꼈지! 그런데 깃발에 세 번째 친구가 누구였는지 적혀 있지 뭐야! 마음이 두근두근했어.",
           "나무 위엔 새로 이사 온 친구가 수줍게 앉아 있었어! \"나도 아지트에 끼워 줄래?\" 친구가 조그맣게 물었어. 우리는 활짝 웃으며 고개를 끄덕끄덕! 드디어 셋이 됐어!" ],
-        climaxChat: ["마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발에 뭔가 적혀 있어!", "나무 위에 새로 온 친구가 있었어! \"나도 아지트에 끼워 줄래?\" 드디어 셋이 됐어!"],
+        climaxChat: ["마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발에 뭔가 적혀 있어!", "나무 위에 숨어 있던 친구를 찾았어! \"나도 아지트에 끼워 줄래?\" 드디어 셋이 됐어!"],
         echoes: [
           "깃발엔 \"다음 친구를 기다려요\"라고 적혀 있었어! 텅 비어 있던 셋째 자리가 꼭 우리를 기다린 것 같았어. 마음이 몽글몽글 따뜻해졌어.",
           "낙서 옆에 조개껍데기 하나를 더 나란히 놓았어. 이제 세 개가 딱 맞았지! 아지트가 한결 북적북적 즐거워졌어." ],
-        echoChat: ["깃발엔 \"다음 친구를 기다려요\"! 마음이 몽글몽글 따뜻해졌어.", "낙서 옆에 조개껍데기를 나란히 놓았어! 이제 세 개가 딱 맞아!"],
+        echoChat: ["깃발엔 \"다음 친구를 기다려요\"라고 적혀 있었어! 마음이 몽글몽글 따뜻해졌어.", "낙서 옆에 조개껍데기를 나란히 놓았어! 이제 세 개가 딱 맞아!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
             { question: "깃발, 어떻게 세워 둘까?", options: [
               { id: "friendship.ep1.rest0.a", display: "🚩 성 꼭대기에 꾹 꽂자!", value: "깃발 성 꼭대기에 꽂기",
-                result: "꾹! 깃발이 바람에 펄럭펄럭." },
+                result: "꾹! 깃발이 바람에 펄럭펄럭 흔들려." },
               { id: "friendship.ep1.rest0.b", display: "🏖️ 모래 위에 비스듬히 꽂자!", value: "깃발 모래 위에 비스듬히 꽂기",
-                result: "나란히 꽂으니 성이 더 근사해 보여!" } ] },
+                result: "비스듬히 꽂으니 성이 더 근사해 보여!" } ] },
             { question: "조개껍데기 세 개, 어떻게 해 볼까?", options: [
               { id: "friendship.ep1.rest1.a", display: "✋ 하나씩 만져 보자!", value: "조개껍데기 하나씩 만져 보기",
                 result: "만질 때마다 느낌이 달라! 다 다른 조개야." },
@@ -2615,7 +2615,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "빈 돗자리엔 도시락만 덩그러니, 주인이 안 보여!" } ],
         situation: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 저쪽 빈 돗자리엔 도시락만 덩그러니 놓여 있고, 주인이 안 보여!",
         situationChat: "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 빈 돗자리 주인도 안 보여!",
-        situationChatByExplore: ["그런데 저기 빈 돗자리엔 주인도 안 보여!", "저쪽 친구들은 날개를 다친 새를 걱정하고 있어!"],
+        situationChatByExplore: ["다친 새도 걱정되고, 저기 빈 돗자리 주인도 안 보여!", "저쪽 친구들은 날개를 다친 새를 걱정하고 있어!"],
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[0, 1], [0, 1]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [10, 11], // v2 Q7 단일 위기: bi0=새가 굴러 도망(cs10) / bi1=이름표 날아감(cs11)
@@ -2651,7 +2651,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpses: [
           "새의 날개가 살짝 다친 것 같아. 그런데 새가 자꾸 겁이 나서 도망가려 해!",
           "돗자리 구석에 작은 이름표가 붙어 있어! 그런데 글씨가 너무 흐릿해서 잘 안 보여." ],
-        glimpseChat: ["새의 날개가 다친 것 같아. 겁이 나서 자꾸 도망가려 해!", "돗자리 구석에 작은 이름표가! 글씨가 흐릿해서 잘 안 보여."],
+        glimpseChat: ["새의 날개가 다친 것 같아. 겁이 나서 자꾸 도망가려 해!", "돗자리 구석에 작은 이름표가 붙어 있어! 글씨가 흐릿해서 잘 안 보여."],
         climaxes: [
           "드디어 다친 새를 두 손으로 폭 감쌌어! 폭신한 바구니에 살며시 담으니 새가 안심했지! 다친 날개는 나뭇가지로 살짝 받쳐 주니, 새가 짹짹 고마운 노래를 불렀어!",
           "한 발 두 발 나아가니 드디어 돗자리 주인이 나타났어! 알고 보니 저 다친 새를 돌보던 바로 그 친구였지 뭐야! \"여기 있었네, 정말 고마워!\" 친구가 활짝 웃으며 반겼어!" ],
@@ -2786,7 +2786,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "friendship.cs4.s0", display: "🐶 강아지랑 토닥토닥!", value: "강아지랑 토닥토닥 곁에 있어 주기", item: "무릎",
             result: "강아지가 친구 무릎에 폭 안기니, 친구가 마음을 스르르 열었어! 사실은 그네를 못 타서 속상했다고 털어놓았어." },
           { id: "friendship.cs4.s1", display: "🐱 고양이랑 꼭 안아 주자!", value: "고양이랑 꼭 안아 주기", item: "속마음",
-            result: "고양이가 골골골 노래하며 친구 손을 핥으니, 친구가 살짝 웃으며 속마음을 말했어! 그네를 못 타서 속상했다고 털어놓았어." },
+            result: "고양이가 골골골 노래하며 친구 손을 핥으니, 친구가 살짝 웃었어! 그네를 못 타서 속상했다고 털어놓았어." },
           { id: "friendship.cs4.s2", display: "🫂 강아지랑 나란히 앉자!", value: "강아지랑 나란히 앉아 기다리기", item: "어깨",
             result: "강아지랑 친구 어깨에 나란히 기대앉아 가만히 기다려 줬어! 친구가 그네를 못 타서 속상했다고 털어놓았어." },
           { id: "friendship.cs4.s3", display: "👀 고양이랑 눈 맞추자!", value: "고양이랑 눈 맞추기", item: "눈빛",
@@ -2848,7 +2848,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "friendship.cs8.s2", display: "👏 참새랑 박수 맞추자!", value: "참새랑 박수 맞춰 주기", item: "박수",
             result: "참새가 짹짹 박자를 맞춰 박수를 치자, 친구가 씩 웃으며 어깨를 폈어! 다시 도전했어!" },
           { id: "friendship.cs8.s3", display: "🪶 오리랑 날개로 감싸자!", value: "아기 오리랑 날개로 감싸 주기", item: "날개",
-            result: "아기 오리가 뒤뚱 다가와 포근한 날개로 친구를 감싸 주니, 친구가 마음을 다잡고 다시 도전했어!" } ] },
+            result: "아기 오리가 포근한 날개로 친구를 감싸 주니, 친구가 용기를 내 다시 도전했어!" } ] },
       { crisis: "간식이 딱 하나 모자라 마지막 친구가 못 받게 됨",
         crisisIntro: "주머니도 텅, 바구니도 텅! 마지막 친구만 간식을 못 받게 생겼어!",
         crisisIntroChat: "주머니도 텅, 바구니도 텅! 한 명만 간식을 못 받게 생겼어!",
@@ -2885,7 +2885,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "날아간 이름표, 어떻게 주인을 찾지?",
         solutions: [
           { id: "friendship.cs11.s0", display: "🦆 오리랑 이름표 찾자!", value: "아기 오리랑 날아간 이름표 찾기", item: "이름표",
-            result: "아기 오리가 팔랑 헤엄쳐 가 바람에 떨어진 이름표를 부리로 콕 물어 왔어!" },
+            result: "아기 오리가 뒤뚱뒤뚱 달려가, 바람에 떨어진 이름표를 콕 물어 왔어!" },
           { id: "friendship.cs11.s1", display: "🐶 강아지랑 냄새로 찾자!", value: "강아지랑 냄새 길 따라가기", item: "냄새 길",
             result: "강아지가 킁킁 냄새 길을 따라가니, 주인이 간 쪽으로 길이 쭉 이어졌어!" },
           { id: "friendship.cs11.s2", display: "🌾 오리랑 풀숲 뒤지자!", value: "아기 오리랑 풀숲 뒤지기", item: "풀숲",
@@ -2928,7 +2928,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "friendship.farewell.1", label: "포옹", display: "🤗 꼬옥 안아 주자!", value: "꼬옥 안아 주기" },
     ],
     frames: {
-      celebrateLead: "우리가 해냈어! 웃음이 저절로 나와! {이름} 너 덕분이야! 이 따뜻한 마음, 어떻게 하지?",
+      celebrateLead: "웃음이 저절로 나와! {이름} 너 덕분이야! 이 따뜻한 마음, 어떻게 하지?",
       restLead: "자꾸자꾸 웃음이 나와! 우리 잠깐 쉬어 가자…",
       restTail: "같이 뭐 하면서 쉴까?",
       farewellQuestion: "아쉽다! 헤어지기 전에 우리 뭘 할까?"
@@ -2976,10 +2976,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 오늘 뭔가 새로운 걸 해내고 싶은 날이야! 너랑 같이라면 용기가 백배 날 텐데!",
       question: "나랑 같이 도전해 볼래? 우리 어떻게 시작할까?",
     },
-  inviteChat: "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배 날텐데!",
+  inviteChat: "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배 날 텐데!",
     playActions: [
       { id: "growth.play.0", bookFrag: "팔을 걷어붙이고 신나게 책장을 넘겼어요", label: "팔 걷기", qFrag: "팔을 걷어붙이고 시작할까", display: "💪 팔 걷어붙이고 시작!", value: "팔을 걷어붙이고 시작하기",
-        result: "팔을 걷어붙이니까 힘이 불끈나!" },
+        result: "팔을 걷어붙이니까 힘이 불끈 나!" },
       { id: "growth.play.1", bookFrag: "후우, 크게 숨을 고르고 책장을 넘겼어요", label: "심호흡", qFrag: "크게 심호흡하고 시작할까", display: "🌬️ 크게 숨 쉬고 시작!", value: "크게 심호흡하고 시작하기",
         result: "후우, 크게 숨을 쉬니까 마음이 차분해졌어." },
       { id: "growth.play.2", bookFrag: "파이팅 하이파이브를 짝 마주치고 힘차게 시작했어요", label: "파이팅", qFrag: "파이팅 하이파이브로 시작할까", display: "🖐️ 하이파이브 하자!", value: "파이팅 하이파이브로 시작하기",
@@ -2995,7 +2995,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
           { id: "growth.explore.0.a", bookFrag: "두꺼운 책을 살며시 펼쳐 보았어요", display: "📖 두꺼운 책을 펼쳐 보자!", value: "두꺼운 책을 펼쳐 보기",
-            result: "책장을 넘기자 재미있는 그림과 글자가 가득했어!" },
+            result: "두꺼운 책을 펼치자 재미있는 그림과 글자가 가득했어!" },
           { id: "growth.explore.0.b", bookFrag: "빈 공책을 한 장 한 장 넘겨 보았어요", display: "✏️ 빈 공책을 살펴보자!", value: "빈 공책을 살펴보기",
             result: "새하얀 종이가 \"무엇을 써 볼까?\" 하고 기다리는 것 같아!" } ],
         situation: "도서관은 쥐 죽은 듯 조용~ 두꺼운 책도, 새하얀 공책도 나를 기다려. 나 혼자 힘으로 해내는 도전이야!",
@@ -3015,10 +3015,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           // 모순이라 통과 동사로 재저작 — A=밑으로 기어가기(숙이기) / B=옆으로 폴짝(점프). 둘 다 조용히 통과.
           options: [
             { id: "growth.ep0.obstacle.a", bookFrag: "납작 엎드려 수레 밑으로 쏙 기어갔어요", display: "🐛 수레 밑으로 살금 기어가자!", value: "수레 밑으로 살금 기어가기", result: "납작 엎드려 수레 밑으로 쏙! 머리카락이 먼지에 간질간질, 깔깔 웃음을 참았어." },
-            { id: "growth.ep0.obstacle.b", bookFrag: "숨을 참고 수레 옆으로 폴짝 지나갔어요", display: "🛒 수레를 살살 밀어 옮기자!", value: "수레 옆으로 폴짝 지나가기", result: "폴짝! 소리 없이 수레 옆을 지나갔어. 뿌듯해서 깔깔 웃음이 났어." } ],
+            { id: "growth.ep0.obstacle.b", bookFrag: "숨을 참고 수레 옆으로 폴짝 지나갔어요", display: "🦘 수레 옆으로 폴짝 지나가자!", value: "수레 옆으로 폴짝 지나가기", result: "폴짝! 소리 없이 수레 옆을 지나갔어. 뿌듯해서 깔깔 웃음이 났어." } ],
           echoes: [
-            ["수레 밑을 쏙 빠져나와, 책 앞에 앉았어.", "수레를 살살 밀어 놓고, 책 앞에 앉았어."],
-            ["수레 밑을 쏙 빠져나와, 드디어 공책 앞에 앉았어.", "수레를 살살 밀어 놓고, 드디어 공책 앞에 앉았어."] ] },
+            ["수레 밑을 쏙 빠져나와, 책 앞에 앉았어.", "수레 옆으로 폴짝 지나가, 책 앞에 앉았어."],
+            ["수레 밑을 쏙 빠져나와, 드디어 공책 앞에 앉았어.", "수레 옆으로 폴짝 지나가, 드디어 공책 앞에 앉았어."] ] },
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (id: growth.ep0.mid{branch}.{a|b})
         mids: [
           { question: "어떻게 읽지?", options: [
@@ -3082,7 +3082,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "직접 만든 이야기책을 살며시 덮고 {주인공:이는} 이불 속으로 폭 들어갔어요. 하루가 포근하게 닫혀요." ] },
       {
         "sense": "어? 작은 무대 위에 반짝이는 조명이 하나 켜져 있어.",
-        senseChat: "어? 저기 작은 무대에 반짝이는 조명이 하나 켜져 있어!",
+        senseChat: "어? 무대 위에 반짝이는 조명이 하나 켜져 있어!",
         "senseQuestion": "어떻게 해볼까?",
         "approaches": [
           {
@@ -3129,7 +3129,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         },
         "mids": [
           {
-            "question": "노래를 어떻게 더 잘부르지?",
+            "question": "노래를 어떻게 더 잘 부르지?",
             "options": [
               { "id": "growth.ep1.mid0.a", "display": "🌬️ 숨을 크게 들이쉬자!", "value": "숨을 크게 들이쉬고 부르기", "bookFrag": "숨을 크게 들이쉬고 목을 가다듬었어요", "result": "숨을 크게 들이쉬는데~" },
               { "id": "growth.ep1.mid0.b", "display": "🎵 한 소절씩 또박또박 부르자!", "value": "한 소절씩 또박또박 부르기", "bookFrag": "한 소절씩 또박또박 짚어 불렀어요", "result": "한 소절씩 또박또박 부르는데~" }
@@ -3151,7 +3151,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "첫 소절은 자신 있게 불렀어! 그런데 높은 음에서 목소리가 자꾸 갈라져.",
           "몇 동작은 척척 해냈어! 그런데 빠른 부분에서 발이 자꾸 엉키려고 해."
         ],
-        glimpseChat: ["첫 소절은 자신 있게! 그런데 높은 음에서 목소리가 갈라져.", "몇 동작은 척척!해냈지만 빠른 부분에서 발이 엉키려고 해."],
+        glimpseChat: ["첫 소절은 자신 있게 불렀어! 그런데 높은 음에서 목소리가 갈라져.", "몇 동작은 척척 해냈지만, 빠른 부분에서 발이 엉키려고 해."],
         "climaxes": [
           "\"끝까지 다 불렀다!\" 마지막 소절까지 씩씩하게 부르자 짝짝짝, 박수 소리가 무대를 가득 채웠어!",
           "\"마지막 턴까지 완벽했어!\" 음악에 딱 맞춰 끝까지 추자 관객석에서 짝짝짝 박수가 쏟아졌어!"
@@ -3173,7 +3173,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
                 result: "꾸벅! 박수가 더 커졌어." },
               { id: "growth.ep1.rest0.b", display: "🙌 두 팔 활짝 들고 웃자!", value: "두 팔 활짝 들고 웃기",
                 result: "활짝! 무대가 환하게 밝아진 것 같아." } ] },
-            { question: " 고마운 마음, 어떻게 전할까?", options: [
+            { question: "고마운 마음, 어떻게 전할까?", options: [
               { id: "growth.ep1.rest1.a", display: "💃 마지막 포즈를 한 번 더 하자!", value: "마지막 포즈 한 번 더 하기",
                 result: "짠! 박수가 두 배로 커졌어." },
               { id: "growth.ep1.rest1.b", display: "🙇 두 손 모아 꾸벅 인사하자!", value: "두 손 모아 꾸벅 인사하기",
@@ -4010,7 +4010,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "growth.cs17.s2", display: "🎨 친구랑 그림으로 그리자!", value: "친구랑 그림으로 그려 보기", item: "그림",
             result: "친구랑 떠오르는 걸 쓱쓱 그림으로 그려보니 막혔던 이야기가 다시 술술 풀렸어!" },
           { id: "growth.cs17.s3", display: "📖 선생님이랑 첫 문장 읽자!", value: "선생님이랑 첫 문장 다시 읽기", item: "첫 문장",
-            result: "선생님이랑 첫 문장을 소리내어 다시 읽으니, 막혔던 이야기가 술술 이어졌어!" } ] },
+            result: "선생님이랑 첫 문장을 소리 내어 다시 읽으니, 막혔던 이야기가 술술 이어졌어!" } ] },
       // [골든템플릿 v2 2026-07-14] 시드1 단일 위기 — 동료활약(선생님/단짝 짝꿍 = helperPairForSeed(1)). cs18=s1A(노래)·cs19=s1B(춤).
       //   solutions 4개 = 동료별 [선생님.m0, 짝꿍.m0, 선생님.m1, 짝꿍.m1]. 해결은 '수단'만 — 목표 달성(끝까지 노래·춤)은 절정(climaxes)이 소유.
       { crisis: "조명이 눈부셔 가사가 하나도 안 떠오름",
@@ -4023,7 +4023,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "growth.cs18.s1", display: "👫 짝꿍이랑 같이 부르자!", value: "짝꿍이랑 같이 부르기", item: "첫 소절",
             result: "짝꿍이 \"같이 부르자!\" 하며 나타나서 첫 소절을 불러 주니, 잊었던 가사가 다시 기억났어!" },
           { id: "growth.cs18.s2", display: "🎵 선생님 손짓을 따라 하자!", value: "선생님 손짓을 따라 하기", item: "목소리",
-            result: "선생님이 \"후우~\" 하며 손으로 크게 숨 쉬는 동작을 알려 주셨어! 그대로 하니 목소리가 훨씬 힘차게 나왔어!" },
+            result: "선생님이 가사에 맞춘 손짓을 하나씩 보여 주셨어! 그대로 따라 하니 잊었던 가사가 떠오르고, 목소리도 힘차게 나왔어!" },
           { id: "growth.cs18.s3", display: "✋ 짝꿍이랑 손동작 맞추자!", value: "짝꿍이랑 손동작으로 가사 떠올리기", item: "손동작",
             result: "짝꿍이 가사에 맞춘 손동작을 하나씩 보여주니, 잊었던 가사가 툭툭 떠올랐어!" } ] },
       { crisis: "스텝이 꼬여 중심을 잃고 넘어질 뻔함",
@@ -4049,7 +4049,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "growth.cs20.s0", display: "👫 짝꿍이랑 꾹 눌러 보자!", value: "짝꿍이랑 팔다리 꾹 붙이기", item: "팔다리",
             result: "짝꿍이랑 양쪽에서 꾹 눌러 주니 팔다리가 단단히 붙었어!" },
           { id: "growth.cs20.s1", display: "👦 형이랑 막대로 꽂자!", value: "형이랑 막대로 꽂기", item: "막대",
-            result: "형이 \"이렇게 꽂는 거야!\" 하며 가는 막대를 쏙 넣어 주니, 팔다리가 단단하게 고정됐어!" },
+            result: "형이 \"이렇게 꽂는 거야!\" 하며 가는 막대를 쏙 넣어 주니, 팔다리가 단단히 붙었어!" },
           { id: "growth.cs20.s2", display: "🌀 짝꿍이랑 찰흙 더 붙이자!", value: "짝꿍이랑 이음새에 찰흙 더 붙이기", item: "찰흙",
             result: "짝꿍이랑 사이사이에 찰흙을 조금 더 붙이니 팔다리가 몸통에 착 붙었어!" },
           { id: "growth.cs20.s3", display: "💧 형이랑 꾹꾹 눌러 보자!", value: "형이랑 꾹꾹 눌러 보기", item: "팔다리",
@@ -4089,7 +4089,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisQuestion: "어떻게 힘을 낼까?",
         solutions: [
           { id: "growth.cs23.s0", display: "👦 형 따라 올라가자!", value: "형 따라 올라가기", item: "발자국",
-            result: "형이 앞장서서 \"나만 따라와!\" 하며 발자국을 남겨 주니, 다시 힘이났어!" },
+            result: "형이 앞장서서 \"나만 따라와!\" 하며 발자국을 남겨 주니, 다시 힘이 났어!" },
           { id: "growth.cs23.s1", display: "🧒 친구랑 노래 부르자!", value: "친구랑 노래 부르며 오르기", item: "노래",
             result: "친구랑 \"영차 영차!\" 노래를 부르며 오르니, 다시 힘이 났어!" },
           { id: "growth.cs23.s2", display: "💨 형이랑 숨 고르자!", value: "형이랑 숨 고르고 오르기", item: "다리",
@@ -4188,11 +4188,11 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       { id: "nature.play.0", bookFrag: "귀를 쫑긋 세우고 물소리를 들으며 놀았어요", label: "귀 쫑긋", qFrag: "귀를 쫑긋 세우고 출발할까", display: "👂 귀를 쫑긋! 세우고 출발!", value: "귀를 쫑긋 세우고 출발하기",
         result: "귀를 쫑긋! 세상 소리가 크게 들려. 어? 소리 나는 쪽에 뭔가 있는 거 같아." },
       { id: "nature.play.1", bookFrag: "킁킁 풀 내음을 맡으며 신나게 놀았어요", label: "킁킁 냄새", qFrag: "킁킁 냄새 맡으며 출발할까", display: "👃 킁킁! 냄새 맡으며 출발!", value: "킁킁 냄새를 맡으며 출발하기",
-        result: "킁킁, 풀 내음이 향긋해! 어? 향기 따라 고개를 드니 저기 뭔가 있는거 같아." },
+        result: "킁킁, 풀 내음이 향긋해! 어? 향기 따라 고개를 드니 저기 뭔가 있는 거 같아." },
       { id: "nature.play.2", bookFrag: "살금살금 조용히 걸으며 신나게 놀았어요", label: "살금살금", qFrag: "살금살금 출발할까", display: "🤫 살금살금 출발!", value: "살금살금 조용히 출발하기",
-        result: "살금살금… 조용히 걷고 있는데, 어? 저 앞에 뭔가 있나봐." },
+        result: "살금살금… 조용히 걷고 있는데, 어? 저 앞에 뭔가 있나 봐." },
       { id: "nature.play.3", bookFrag: "기지개를 쭉 켜고 신나게 놀았어요", label: "기지개", qFrag: "기지개를 쭉 켜고 출발할까", display: "🙆 기지개 쭉! 켜고 출발!", value: "기지개를 쭉 켜고 출발하기",
-        result: "기지개를 쭈욱! 몸이 가벼워졌어. 어? 저 앞에 뭔가 있나봐." },
+        result: "기지개를 쭈욱! 몸이 가벼워졌어. 어? 저 앞에 뭔가 있나 봐." },
     ],
     episodes: [
       { // 시드0 (시냇가) — "숨은 네잎클로버와 기우는 둥지" (A=네잎클로버 / B=둥지 살펴 주기)
@@ -4223,7 +4223,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "nature.ep0.obstacle.b", bookFrag: "넓적 나뭇잎을 징검다리처럼 밟고 지나갔어요", display: "🌿 나뭇잎을 밟으며 가자!", value: "넓적 나뭇잎을 밟고 가기", result: "넓적 나뭇잎을 징검다리처럼 밟고 사뿐사뿐! 아슬아슬해서 깔깔 웃었어!" } ],
           echoes: [
             ["맨발로 진흙탕을 뽁뽁 지나서, 클로버 풀밭에 도착했어.", "나뭇잎을 밟고 진흙탕을 지나서, 클로버 풀밭에 도착했어."],
-            ["맨발로 진흙탕을 뽁뽁 지나서, 나무 아래에 도착했어.", "나뭇잎을 밟고 진흙탕을 사근사근 지나서, 나무 아래에 도착했어."] ] },
+            ["맨발로 진흙탕을 뽁뽁 지나서, 나무 아래에 도착했어.", "나뭇잎을 밟고 진흙탕을 사각사각 지나서, 나무 아래에 도착했어."] ] },
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (id: nature.ep0.mid{branch}.{a|b})
         mids: [
           { question: "네잎클로버, 어떻게 찾아보지?", options: [
@@ -4243,7 +4243,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "네잎클로버를 손에 꼭 쥐니 행운이 반짝! 저기 나무 위 둥지에서도 아기 새가 빼꼼, 반갑게 인사했어!",
           "어미 새가 깃털 하나를 선물해 줬어! 풀숲을 보니 네잎클로버도 반짝 고개를 내밀었어!" ],
         // [엄격분리 2026-07-22] A(클로버): 아기 새(다른 목표)는 s0B 소유 — 클로버 중심 + 동료 작별.
-        echoChat: ["네잎클로버를 꼭 쥐니 행운이 생기려나봐! 손안에서 초록빛이 반짝반짝 빛났어!", "어미 새가 고맙다며 반짝이는 깃털 하나를 선물해 줬어!"],
+        echoChat: ["네잎클로버를 꼭 쥐니 행운이 생기려나 봐! 손안에서 초록빛이 반짝반짝 빛났어!", "어미 새가 고맙다며 반짝이는 깃털 하나를 선물해 줬어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
@@ -4293,7 +4293,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "눈을 꼭 감은 소원 꽃이 희미한 빛만 내고 있어. 아직 잠들어 있나 봐!" },
           { id: "nature.explore.1.b", bookFrag: "풀숲에서 깜빡이는 빛 쪽으로 살금살금 다가갔어요", display: "✨ 깜빡이는 빛을 보자!", value: "깜빡이는 빛을 살펴보기",
             result: "풀숲에서 작은 불빛이 깜빡깜빡, 반딧불이가 숨어 있나 봐!" } ],
-        situation: "잠든 소원 꽃도, 숨은 반딧불도~ 꽃밭엔 신기한 게 가득해!",
+        situation: "잠든 소원 꽃도, 숨은 반딧불이도~ 꽃밭엔 신기한 게 가득해!",
         goalQuestion: "{이름:호격}, 어떤 미션을 할까?",
         crisisPick: [[4, 2], [4, 2]], // [옛 폴백] 미사용 — v2는 crisisSingle
         crisisSingle: [6, 7], // v2 Q7 단일 위기: bi0=꽃잎 안 열림(cs6) / bi1=반딧불이 숨음(cs7)
@@ -4303,7 +4303,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — ⚠️ 워크북 "홀씨 한 번 더 날리기"(놀이 반복)를 앞을 막은 홀씨 구름 길목으로 재프레임.
         obstaclePlay: {
           bubble: "앗, 가는 길에 민들레 홀씨가 잔뜩! 앞이 온통 하얀 홀씨로 막혔어! 지나가려면 이 홀씨 구름을 헤쳐야 해!",
-          bubbleChat: "앗 그런데 하얀 민들레 홀씨가 우리 앞을 온통 막았어! 아무것도 보이지 않아!",
+          bubbleChat: "앗, 그런데 하얀 민들레 홀씨가 우리 앞을 온통 막았어! 아무것도 보이지 않아!",
           question: "하얀 홀씨 구름, 어떻게 지나갈까?",
           // [§11.2 재저작 2026-07-22, ST-B 배정표 A.2] 옛 B "데굴데굴 굴러서"는 게임(홀씨 탭)과
           // 모순이라 홀씨 탭 동사로 재저작 — A=후 불기 / B=톡톡 터뜨리기. 둘 다 홀씨 만지기.
@@ -4312,7 +4312,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "nature.ep1.obstacle.b", bookFrag: "홀씨를 톡톡 터뜨리며 헤치고 지나갔어요", display: "✨ 홀씨 톡톡 터뜨리며 가자!", value: "홀씨를 톡톡 터뜨리며 가기", result: "톡톡! 홀씨가 뿅뿅 터지며 하얗게 흩날렸어. 깔깔 웃음이 났어!" } ],
           echoes: [
             ["홀씨 구름을 후 불어 길을 만들고, 소원 꽃 앞에 도착했어.", "홀씨를 톡톡 터뜨리며, 소원 꽃 앞에 도착했어."],
-            ["후~ 바람을 불어 홀씨를 밀어내니, 반딧불 빛이 다시 보였어!", "홀씨를 톡톡 터뜨리며, 반딧불이 빛을 따라갔어."] ] },
+            ["후~ 바람을 불어 홀씨를 밀어내니, 반딧불 빛이 다시 보였어!", "홀씨를 톡톡 터뜨리며, 반딧불 빛을 따라갔어."] ] },
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (%MID_ACT%는 p9)
         mids: [
           { question: "꽃잎을 어떻게 열까?", options: [
@@ -4327,7 +4327,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         glimpseChat: [undefined, "반짝! 빛을 따라가 보니 잎사귀 뒤에 반딧불이가 있어! 그런데 부끄러운지 숨어 버렸어."],
         climaxes: [
           "드디어 소원 꽃이 활짝 피었어! 스르르, 달콤한 향기가 온 꽃밭에 퍼졌지!",
-          "반딧불이가 하나둘 모여들어 반짝반짝 빛났어!\n꽃밭 전체가 작은 별들로 가득 찬 것 같아!" ],
+          "반딧불이가 하나둘 모여들어 반짝반짝 빛났어! 꽃밭 전체가 작은 별들로 가득 찬 것 같아!" ],
         climaxChat: ["드디어 소원 꽃이 활짝 피었어!", undefined],
         echoes: [
           "꽃이 첫 소원을 살며시 들어줬어! 달콤한 향기를 따라 반딧불이도 하나둘 모여들어 반짝였지.",
@@ -4351,8 +4351,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           ],
           farewell: [
             { question: "소원 꽃한테 어떻게 인사할까?", options: [
-              { id: "nature.ep1.bye0.a", display: "🌸 또 만나자고 소곤소곤 말하자!", value: "고맙다고 소곤소곤 말하기" },
-              { id: "nature.ep1.bye0.b", display: "👋 꽃밭을 향해 손 흔들자!", value: "꽃밭을 나서며 손 흔들기" } ] },
+              { id: "nature.ep1.bye0.a", display: "🌸 또 만나자고 소곤소곤 말하자!", value: "또 만나자고 소곤소곤 말하기" },
+              { id: "nature.ep1.bye0.b", display: "👋 꽃밭을 향해 손 흔들자!", value: "꽃밭을 향해 손 흔들기" } ] },
             { question: "반딧불이한테 어떻게 인사할까?", options: [
               { id: "nature.ep1.bye1.a", display: "✨ 손등을 살짝 들어 보내 주자!", value: "손등을 살짝 들어 보내 주기" },
               { id: "nature.ep1.bye1.b", display: "👋 손을 흔들며 잘 가! 인사하자!", value: "손 흔들며 잘 가 인사하기" } ] },
@@ -4422,7 +4422,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "왕관을 쓰니 진짜 숲의 주인공 같아! 나무 구멍 속 꼬물이도 빼꼼 쳐다봐.",
           "엄마 부엉이가 도토리 두 알을 선물했어! 옆엔 예쁜 단풍잎 왕관 재료도 수북했어." ],
         // [엄격분리 2026-07-22] A(왕관): 꼬물이(다른 목표)는 s2B 소유 — 왕관 중심 + 동료 작별.
-        echoChat: ["왕관을 쓰니 숲의 주인공이 된거 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!", "엄마 부엉이가 도토리 두 알을 선물해 줬어!"],
+        echoChat: ["왕관을 쓰니 숲의 주인공이 된 것 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!", "엄마 부엉이가 도토리 두 알을 선물해 줬어!"],
         // [에필로그 소유] Q9 = 이 턴 버블의 보상을 질문이 받는다 · Q10 = 그 대상과 인사 (L1~L7)
         closing: {
           rest: [
@@ -4482,7 +4482,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q5 걸림돌·놀이 — 워크북 "낙엽 더미 한 번 더 빠지기"(놀이 반복)를 그대로 살림.
         obstaclePlay: {
           bubble: "앗, 발밑이 폭신! 낙엽 더미에 풍덩 빠졌어! 사르륵 파묻혀 깔깔 웃음이 났어!",
-          bubbleChat: "사각사각! 갈색 낙옆들이 산처럼 수북하게 쌓여 있었어.",
+          bubbleChat: "사각사각! 갈색 낙엽들이 산처럼 수북하게 쌓여 있었어.",
           question: "무엇을 해볼까?",
           options: [
             { id: "nature.ep3.obstacle.a", bookFrag: "낙엽 더미에 풍덩 한 번 더 빠졌어요", display: "🍂 한 번 풍덩 들어가 보자!", value: "낙엽 더미에 한 번 더 풍덩 빠지기", result: "낙엽 더미에 한 번 더 풍덩! 낙엽 향기가 솔솔 났어." },
@@ -4493,7 +4493,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // Q6 전진+복선 — 카드가 목표별이라 mids 사용 (%MID_ACT%는 p9)
         mids: [
           { question: "어떻게 찾아낼까?", options: [
-            { id: "nature.ep3.mid0.a", bookFrag: "토끼와 함께 귀를 쫑긋 세우고 소리를 들었어요", display: "🐇 토끼랑 소리 듣자!", value: "토끼랑 소리를 듣기", result: "토끼 귀를 쫑긋 세우고 들어 보니~" },
+            { id: "nature.ep3.mid0.a", bookFrag: "토끼와 함께 귀를 쫑긋 세우고 소리를 들었어요", display: "🐇 토끼랑 소리 듣자!", value: "토끼랑 소리를 듣기", result: "토끼가 귀를 쫑긋 세우고 들어 보니~" },
             { id: "nature.ep3.mid0.b", bookFrag: "살살 낙엽을 조심조심 헤쳐 보았어요", display: "🖐️ 살살 낙엽을 헤치자!", value: "살살 낙엽을 헤치기", result: "낙엽을 살살 헤쳐 보니~" } ] },
           { question: "웅덩이를 어떻게 건너지?", options: [
             { id: "nature.ep3.mid1.a", bookFrag: "수북한 낙엽을 모아 다리를 놓았어요", display: "🍂 낙엽 다리를 놓자!", value: "낙엽 다리를 놓기", result: "낙엽 다리를 놓으려는데~" },
@@ -4502,7 +4502,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "분명 누군가 숨어 있어! 그런데 잎이 너무 수북해서 잘 보이지 않아.",
           "황금빛 나무가 눈앞까지 가까워졌어! 그런데 앞에 웅덩이가 길을 막고 있어!" ],
         climaxes: [
-          "고슴도치가 낙엽 더미 밖으로 무사히 나왔어! 고슴도치가 몸을 쭈욱 펴며 한숨을 쉬었어!",
+          "고슴도치가 낙엽 더미 밖으로 무사히 나왔어! 몸을 쭈욱 펴며 후유~ 한숨을 쉬었어!",
           "드디어 황금빛 나무 앞이야! 잎사귀마다 햇빛을 받아 반짝반짝 빛나!" ],
         echoes: [
           "고슴도치가 고맙다고 도토리 하나를 줬어! 저 멀리 황금빛 나무도 더 반짝여 보였어.",
@@ -4529,7 +4529,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "nature.ep3.bye0.b", display: "👋 낙엽 위에서 손 흔들자!", value: "낙엽 위에서 손 흔들기" } ] },
             { question: "황금빛 나무와 어떻게 인사할까?", options: [
               { id: "nature.ep3.bye1.a", display: "🌳 나무를 살며시 쓰다듬자!", value: "나무 살며시 쓰다듬기" },
-              { id: "nature.ep3.bye1.b", display: "👋 활짝 손 흔들자!", value: "언덕을 내려가며 손 흔들기" } ] },
+              { id: "nature.ep3.bye1.b", display: "👋 활짝 손 흔들자!", value: "활짝 손 흔들기" } ] },
           ],
         },
         farewells: [
@@ -4626,7 +4626,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.cs4.s0", display: "🐿️ 다람쥐 따라가자!", value: "다람쥐를 따라가기", item: "풀숲",
             result: "타다닥! 다람쥐가 풀숲 사이 길을 척척 찾아 줬어!" },
           { id: "nature.cs4.s1", display: "🦋 호랑나비 따라가자!", value: "호랑나비를 따라가기", item: "하늘",
-            result: "호랑나비가 풀숲 위로 훨훨 가더니 하늘에서 길을 알려 줬어! 클로버가 가득한 곳에 도착했어!" },
+            result: "호랑나비가 훨훨 날아올라 하늘에서 길을 알려 줬어! 클로버가 가득한 곳에 도착했어!" },
           { id: "nature.cs4.s2", display: "🌰 다람쥐랑 도토리 놓자!", value: "다람쥐랑 도토리로 길 표시하기", item: "도토리",
             result: "타다닥! 다람쥐가 지나온 길마다 도토리를 톡톡 놓아 길을 표시해 줬어!" },
           { id: "nature.cs4.s3", display: "🌸 호랑나비랑 꽃 따라가자!", value: "호랑나비랑 꽃길 따라가기", item: "클로버",
@@ -4661,16 +4661,16 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "개구리가 연못에서 가져온 맑은 물방울을 톡톡 뿌려 주니, 스르르~ 소원 꽃이 눈을 떴어!" } ] },
       { crisis: "반딧불이가 부끄러워 자꾸 숨음",
         crisisIntro: "반딧불이가 고개를 빼꼼 내밀었다가, 우리가 움직이자 또 잎사귀 뒤로 숨어 버렸어!",
-        crisisQuestion: "어떻게 가까워 지지?",
+        crisisQuestion: "어떻게 가까워지지?",
         solutions: [
           { id: "nature.cs7.s0", display: "🦋 호랑나비랑 춤추자!", value: "호랑나비랑 살랑살랑 춤추기", item: "춤사위",
-            result: "호랑나비랑 살랑살랑 춤사위을 추니, 반딧불이가 안심하고 모습을 보여 줬어!" },
+            result: "호랑나비랑 살랑살랑 춤사위를 추니, 반딧불이가 안심하고 모습을 보여 줬어!" },
           { id: "nature.cs7.s1", display: "🐸 개구리랑 인사하자!", value: "개구리랑 폴짝 인사하기", item: "인사",
             result: "개구리가 폴짝 다가가 \"안녕!\" 하고 인사하니, 반딧불이도 수줍게 다가왔어!" },
           { id: "nature.cs7.s2", display: "🌸 호랑나비랑 꽃향기 가져오자!", value: "호랑나비랑 꽃향기 모아 주기", item: "꽃향기",
-            result: "호랑나비가 향긋한 꽃향기를 살랑 전해 주니,\n반딧불이가 살며시 날아왔어!" },
+            result: "호랑나비가 향긋한 꽃향기를 살랑 전해 주니, 반딧불이가 살며시 날아왔어!" },
           { id: "nature.cs7.s3", display: "🌙 개구리랑 그늘 만들자!", value: "개구리랑 나뭇잎 그늘 만들어 주기", item: "그늘",
-            result: "개구리랑 나뭇잎으로 그늘을 만들어 주니, 어둑해진 자리로 반딧불이가 안심하고 다가왔어." } ] },
+            result: "개구리랑 나뭇잎으로 그늘을 만들어 주니, 반딧불이가 안심하고 다가왔어!" } ] },
       // [골든템플릿 v2 2026-07-14] 시드2 단일 위기 — 동료활약(개구리/토끼 = helperPairForSeed(2)). cs8=bi0(왕관)·cs9=bi1(부엉이).
       //   동료별 [개구리.m0, 토끼.m0, 개구리.m1, 토끼.m1] — 같은 동료라도 m0/m1 카드는 이모지·소품이 달라야 함(변별력 게이트).
       { crisis: "모은 단풍잎이 바람에 흩어짐",
@@ -4694,7 +4694,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "개구리가 우스꽝스럽게 폴짝폴짝 뛰자, 아기 부엉이가 울음을 그쳤어!" },
           // '랑'은 공동 행위자에만 쓴다 — 여기서 토끼는 탈것이라 "토끼 등에"가 맞다 (magic.cs4.s1 선례, 2026-07-15 사용자 지적)
           { id: "nature.cs9.s1", display: "🐇 토끼 등에 태우자!", value: "토끼 폭신한 등에 태워 주기", item: "폭신한 등",
-            result: "토끼가 폭신한 등에 아기 부엉이를 태우고 살살 걸으니, 아기 부엉이가 마음을 놓았어!" },
+            result: "토끼가 폭신한 등에 태우고 살살 걸으니, 아기 부엉이가 마음을 놓았어!" },
           { id: "nature.cs9.s2", display: "🎵 개구리랑 노래해 주자!", value: "개구리랑 다정한 노래 불러 주기", item: "노래",
             result: "개구리가 다정하게 개굴개굴 노래해 주자, 아기 부엉이가 방긋 웃었어!" },
           { id: "nature.cs9.s3", display: "🤝 토끼랑 손 잡아 주자!", value: "토끼랑 앞발 꼭 잡아 주기", item: "토끼",
@@ -4713,10 +4713,10 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "nature.cs10.s2", display: "🦶 토끼랑 낙엽을 밀자!", value: "토끼랑 뒷발로 낙엽 밀어내기", item: "고슴도치",
             result: "토끼가 잎을 양옆으로 살살 밀어 고슴도치를 살며시 꺼내 줬어!" },
           { id: "nature.cs10.s3", display: "🌀 다람쥐랑 살살 굴리자!", value: "다람쥐랑 살살 굴려서 꺼내기", item: "낙엽",
-            result: "다람쥐가 낙엽 더미를 살살 굴리자, 고슴도치를 살살 꺼낼 수 있었어!" } ] },
+            result: "다람쥐가 낙엽 더미를 살살 굴리자, 고슴도치를 쏙 꺼낼 수 있었어!" } ] },
       { crisis: "낙엽 웅덩이가 밟을 때마다 푹푹 꺼짐",
         crisisIntro: "낙엽 웅덩이가 밟을 때마다 푹푹 꺼져! 발이 자꾸 빠져서 나무까지 갈 수가 없어!",
-        crisisIntroChat: "웅덩이가 푹푹 꺼져! 다리가 자꾸 무너진다 으악~",
+        crisisIntroChat: "웅덩이가 푹푹 꺼져! 발이 자꾸 빠져, 으악~!",
         crisisQuestion: "어떻게 건너지?",
         solutions: [
           { id: "nature.cs11.s0", display: "🐇 토끼랑 폴짝 건너자!", value: "토끼랑 폴짝 뛰어 건너기", item: "폴짝",

@@ -9,7 +9,7 @@
   },
   {
     "key": "adventure.cs4.crisisIntroChat",
-    "value": "드르렁~ 빛나는 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩. 밟으면 곰이 깰지도 몰라!"
+    "value": "드르렁~ 빛나는 보물 나무 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!"
   },
   {
     "key": "adventure.cs5.crisisIntroChat",
@@ -37,7 +37,7 @@
   },
   {
     "key": "adventure.ep0.climaxChat[1]",
-    "value": "\"엄마~나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!"
+    "value": "\"엄마~ 나왔어~!\" 토끼 가족이 우르르 나와 꼬옥 안아 줬어!"
   },
   {
     "key": "adventure.ep0.echoChat[0]",
@@ -61,7 +61,7 @@
   },
   {
     "key": "adventure.ep0.situationChat",
-    "value": "\"집가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!"
+    "value": "\"집 가는 길을 잃어버렸어…\" 토끼가 훌쩍훌쩍 울어. 저기 끝엔 무언가 반짝여. 보물인가 봐!"
   },
   {
     "key": "adventure.ep1.climaxChat[0]",
@@ -77,7 +77,7 @@
   },
   {
     "key": "adventure.ep1.echoChat[1]",
-    "value": "구슬을 비추니 사방에 무지개가 쫙!"
+    "value": "구슬을 비추니 사방에 무지개가 쫙 펼쳐졌어!"
   },
   {
     "key": "adventure.ep1.glimpseChat[0]",
@@ -101,7 +101,7 @@
   },
   {
     "key": "adventure.ep2.climaxChat[0]",
-    "value": "지도 완성! 지도에 적힌대로 바위 아래를 가보니… 반짝, 황금 열쇠다!!"
+    "value": "지도 완성! 지도에 적힌 대로 바위 아래를 가보니… 반짝, 황금 열쇠다!!"
   },
   {
     "key": "adventure.ep2.climaxChat[1]",
@@ -109,11 +109,11 @@
   },
   {
     "key": "adventure.ep2.echoChat[0]",
-    "value": "황금 열쇠가 반짝반짝거려! 너무 이쁘다."
+    "value": "황금 열쇠가 반짝반짝 빛나! 너무 이쁘다."
   },
   {
     "key": "adventure.ep2.echoChat[1]",
-    "value": "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 건네줬어."
+    "value": "어? 연 꼬리에 지도 조각이 붙어 있어! 토끼가 \"네 선물이야!\" 하며 건네줬어."
   },
   {
     "key": "adventure.ep2.glimpseChat[0]",
@@ -133,11 +133,11 @@
   },
   {
     "key": "adventure.ep2.situationChat",
-    "value": "토끼가 \"바람이 내 연을 데려갔어…\" 라며 하늘을 가리켰어."
+    "value": "토끼가 \"바람이 내 연을 데려갔어…\"라며 하늘을 가리켰어."
   },
   {
     "key": "adventure.ep3.climaxChat[0]",
-    "value": "다시 걷다보니…저기 수정 방이다! 별빛 궁전 같아!"
+    "value": "다시 걷다 보니… 저기 수정 방이다! 별빛 궁전 같아!"
   },
   {
     "key": "adventure.ep3.echoChat[0]",
@@ -157,7 +157,7 @@
   },
   {
     "key": "adventure.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 동굴이 두 갈래야 어디로 가야할지 모르겠어."
+    "value": "앗, 동굴이 두 갈래야! 어디로 가야 할지 모르겠어."
   },
   {
     "key": "adventure.ep3.senseChat",
@@ -193,7 +193,7 @@
   },
   {
     "key": "family.cs10.crisisIntroChat",
-    "value": "별이 꼼짝을 안 해! 소원 빌 시간이 얼마 없어!"
+    "value": "구름이 꼼짝을 안 해! 소원 빌 시간이 얼마 없어!"
   },
   {
     "key": "family.cs11.crisisIntroChat",
@@ -221,11 +221,11 @@
   },
   {
     "key": "family.cs9.crisisIntroChat",
-    "value": "그떼 쿠키 냄새를 맡은 옆집 바둑이가 대문으로 달려 나왔어!"
+    "value": "그때 쿠키 냄새를 맡은 옆집 강아지 바둑이가 대문으로 달려 나왔어!"
   },
   {
     "key": "family.ep0.climaxChat[0]",
-    "value": "드디어 피티 준비 끝! \"생일 축하해!!\" 짜짠~ 댕댕이가 기쁜가봐. 꼬리를 붕붕 흔들어!"
+    "value": "드디어 파티 준비 끝! \"생일 축하해!!\" 짜짠~ 댕댕이가 기쁜가 봐. 꼬리를 붕붕 흔들어!"
   },
   {
     "key": "family.ep0.climaxChat[1]",
@@ -257,7 +257,7 @@
   },
   {
     "key": "family.ep0.situationChat",
-    "value": "\"댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어."
+    "value": "\"우리 강아지 댕댕이 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어."
   },
   {
     "key": "family.ep1.climaxChat[0]",
@@ -273,11 +273,11 @@
   },
   {
     "key": "family.ep1.echoChat[1]",
-    "value": "호랑이 인형이 이제야 안심한 듯 폭 누어있어."
+    "value": "호랑이 인형이 이제야 안심한 듯 폭 누워 있어."
   },
   {
     "key": "family.ep1.glimpseChat[0]",
-    "value": "반죽을 꾹꾹 눌려서 완성했어! 그런데 오븐 타이머가 안 보여…"
+    "value": "반죽을 꾹꾹 눌러서 완성했어! 그런데 오븐 타이머가 안 보여…"
   },
   {
     "key": "family.ep1.glimpseChat[1]",
@@ -289,7 +289,7 @@
   },
   {
     "key": "family.ep1.senseChat",
-    "value": "냉장고 위에 호랑이 인형이 떨어질꺼같아! 선반엔 쿠키 틀도 반짝여!"
+    "value": "냉장고 위에 호랑이 인형이 떨어질 것 같아! 선반엔 쿠키 틀도 반짝여!"
   },
   {
     "key": "family.ep2.climaxChat[0]",
@@ -297,7 +297,7 @@
   },
   {
     "key": "family.ep2.climaxChat[1]",
-    "value": "끼익~ 대문이 열리고 옆집 할아버지가 \"고맙구나~\"하며 활짝 웃으셨어!"
+    "value": "끼익~ 대문이 열리고 옆집 할아버지가 \"고맙구나~\" 하며 활짝 웃으셨어!"
   },
   {
     "key": "family.ep2.echoChat[0]",
@@ -321,11 +321,11 @@
   },
   {
     "key": "family.ep2.senseChat",
-    "value": "무당벌레가 잎 위에서 몸부림치고 있어. 저 멀리에선 할아버지가 우리를 부르고 있어!"
+    "value": "무당벌레가 잎 위에서 몸부림치고 있어. 저 멀리에선 할머니가 우리를 부르고 있어!"
   },
   {
     "key": "family.ep2.situationChat",
-    "value": "무당벌레가 도움이 필요해보여! 그런데 할아버지가 \"옆집에 간식 좀 갖다드릴래?\"라고 물으셨어."
+    "value": "무당벌레가 도움이 필요해 보여! 그런데 할머니가 \"옆집에 간식 좀 갖다드릴래?\"라고 물으셨어."
   },
   {
     "key": "family.ep3.climaxChat[0]",
@@ -357,7 +357,7 @@
   },
   {
     "key": "family.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안보여!"
+    "value": "앗, 그런데! 푸슝! 베개가 터져서 깃털 때문에 앞이 안 보여!"
   },
   {
     "key": "family.ep3.senseChat",
@@ -365,11 +365,11 @@
   },
   {
     "key": "family.ep3.situationChat",
-    "value": "별 조각이 할 말이 있는 것 처럼 보여! 그때 \"창밖 별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어. "
+    "value": "별 조각이 할 말이 있는 것처럼 보여! 그때 \"창밖 별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어."
   },
   {
     "key": "family.farewellSignalChat",
-    "value": "어느새 창밖이 노을빛으로 물들었어… 고소한 밥 냄새가 솔솔 나. 저녁먹으러 가야겠어."
+    "value": "어느새 창밖이 노을빛으로 물들었어… 고소한 밥 냄새가 솔솔 나. 저녁 먹으러 가야겠어."
   },
   {
     "key": "family.greetingsChat[0]",
@@ -433,7 +433,7 @@
   },
   {
     "key": "friendship.ep0.echoChat[0]",
-    "value": "친구가 자랑스럽게 웃었어! 텅 비었던 그네를 같이 타러 가보자!"
+    "value": "친구가 자랑스럽게 웃었어! 텅 비었던 그네를 같이 타러 가 보자!"
   },
   {
     "key": "friendship.ep0.echoChat[1]",
@@ -465,11 +465,11 @@
   },
   {
     "key": "friendship.ep1.climaxChat[1]",
-    "value": "나무 위에 새로 온 친구가 있었어! \"나도 아지트에 끼워 줄래?\" 드디어 셋이 됐어!"
+    "value": "나무 위에 숨어 있던 친구를 찾았어! \"나도 아지트에 끼워 줄래?\" 드디어 셋이 됐어!"
   },
   {
     "key": "friendship.ep1.echoChat[0]",
-    "value": "깃발엔 \"다음 친구를 기다려요\"! 마음이 몽글몽글 따뜻해졌어."
+    "value": "깃발엔 \"다음 친구를 기다려요\"라고 적혀 있었어! 마음이 몽글몽글 따뜻해졌어."
   },
   {
     "key": "friendship.ep1.echoChat[1]",
@@ -477,7 +477,7 @@
   },
   {
     "key": "friendship.ep1.glimpseChat[0]",
-    "value": "모래밭에 도착! 그런데 짓다 만 성이 파도에 자꾸 무너져!"
+    "value": "모래밭에 도착! 성 꼭대기엔 작은 깃발도 꽂혀 있네. 그런데 짓다 만 성이 파도에 자꾸 무너져!"
   },
   {
     "key": "friendship.ep1.glimpseChat[1]",
@@ -489,11 +489,11 @@
   },
   {
     "key": "friendship.ep1.senseChat",
-    "value": "나무판자에 \"우리 셋이 만든 곳\" 낙서가! 근데 왜 나랑 너뿐이지…"
+    "value": "나무판자에 \"우리 셋이 만든 곳\" 낙서가 있어! 근데 왜 나랑 너뿐이지…"
   },
   {
     "key": "friendship.ep1.situationChat",
-    "value": "셋이 만든 아지트인데 친구 하나가 안 보여. 모래성도 짓다 만 것 같아!"
+    "value": "셋이 만든 아지트인데 친구 하나가 안 보여. 저기 모래밭엔 짓다 만 모래성도 보여!"
   },
   {
     "key": "friendship.ep2.climaxChat[0]",
@@ -553,7 +553,7 @@
   },
   {
     "key": "friendship.ep3.glimpseChat[1]",
-    "value": "돗자리 구석에 작은 이름표가! 글씨가 흐릿해서 잘 안 보여."
+    "value": "돗자리 구석에 작은 이름표가 붙어 있어! 글씨가 흐릿해서 잘 안 보여."
   },
   {
     "key": "friendship.ep3.obstaclePlay.bubbleChat",
@@ -569,7 +569,7 @@
   },
   {
     "key": "friendship.ep3.situationChatByExplore[0]",
-    "value": "그런데 저기 빈 돗자리엔 주인도 안 보여!"
+    "value": "다친 새도 걱정되고, 저기 빈 돗자리 주인도 안 보여!"
   },
   {
     "key": "friendship.ep3.situationChatByExplore[1]",
@@ -685,11 +685,11 @@
   },
   {
     "key": "growth.ep1.glimpseChat[0]",
-    "value": "첫 소절은 자신 있게! 그런데 높은 음에서 목소리가 갈라져."
+    "value": "첫 소절은 자신 있게 불렀어! 그런데 높은 음에서 목소리가 갈라져."
   },
   {
     "key": "growth.ep1.glimpseChat[1]",
-    "value": "몇 동작은 척척!해냈지만 빠른 부분에서 발이 엉키려고 해."
+    "value": "몇 동작은 척척 해냈지만, 빠른 부분에서 발이 엉키려고 해."
   },
   {
     "key": "growth.ep1.obstaclePlay.bubbleChat",
@@ -697,7 +697,7 @@
   },
   {
     "key": "growth.ep1.senseChat",
-    "value": "어? 저기 작은 무대에 반짝이는 조명이 하나 켜져 있어!"
+    "value": "어? 무대 위에 반짝이는 조명이 하나 켜져 있어!"
   },
   {
     "key": "growth.ep1.situationChat",
@@ -813,11 +813,11 @@
   },
   {
     "key": "growth.inviteChat",
-    "value": "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배 날텐데!"
+    "value": "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배 날 텐데!"
   },
   {
     "key": "magic.cs10.crisisIntroChat",
-    "value": "젤리곰이 배가 고파 심술이 나있어! 문을 딱 막고 안 비켜!"
+    "value": "젤리곰이 배가 고파 심술이 나 있어! 문을 딱 막고 안 비켜!"
   },
   {
     "key": "magic.cs11.crisisIntroChat",
@@ -833,11 +833,11 @@
   },
   {
     "key": "magic.cs6.crisisIntroChat",
-    "value": "딸꾹! 할 때마다 반짝 가루가 펑펑! 터져서 탑 안이 뒤죽박죽이야!"
+    "value": "딸꾹! 할 때마다 반짝 가루가 펑펑 터져서 탑 안이 뒤죽박죽이야!"
   },
   {
     "key": "magic.cs7.crisisIntroChat",
-    "value": "알았다, 꽃은 아침 햇살에 깨어나! 그런데 먹구름이 해를 가렸어!"
+    "value": "알았다, 꽃은 아침 햇살에 깨어나나 봐! 그런데 먹구름이 해를 가렸어!"
   },
   {
     "key": "magic.ep0.climaxChat[0]",
@@ -857,7 +857,7 @@
   },
   {
     "key": "magic.ep0.glimpseChat[1]",
-    "value": "앗, 그런데 요정이 다시 슬픈가봐! 숲을 잿빛으로 만들고 있어!"
+    "value": "앗, 그런데 요정이 다시 슬픈가 봐! 숲이 잿빛으로 변하고 있어!"
   },
   {
     "key": "magic.ep0.obstaclePlay.bubbleChat",
@@ -889,11 +889,11 @@
   },
   {
     "key": "magic.ep1.glimpseChat[0]",
-    "value": "어, 그런데 요정이 다시 슬픈가봐. 울면서 딸꾹질을 시작했어! 딸꾹! 딸꾹!"
+    "value": "어, 그런데 요정이 다시 슬픈가 봐. 울면서 딸꾹질을 시작했어! 딸꾹! 딸꾹!"
   },
   {
     "key": "magic.ep1.glimpseChat[1]",
-    "value": "꽃잎이 아주 살짝 들썩였어. 일어나려는 걸까?"
+    "value": "소원 꽃이 꽃잎을 아주 살짝 들썩였어. 일어나려는 걸까?"
   },
   {
     "key": "magic.ep1.obstaclePlay.bubbleChat",
@@ -913,7 +913,7 @@
   },
   {
     "key": "magic.ep2.climaxChat[1]",
-    "value": "끼이익~ 문이 활짝 열렸어! 어? 무지개 다리가 보여! 너무 이쁘다."
+    "value": "끼이익~ 문이 활짝 열렸어! 어? 무지개 미끄럼틀이 보여! 너무 이쁘다."
   },
   {
     "key": "magic.ep2.echoChat[0]",
@@ -921,15 +921,15 @@
   },
   {
     "key": "magic.ep2.echoChat[1]",
-    "value": "활짝 열린 문 너머로 무지개 미끄럼틀이 반짝! 문지기 물방울들이 폴짝폴짝 좋아했어!"
+    "value": "활짝 열린 문 너머로 무지개 미끄럼틀이 반짝거려!"
   },
   {
     "key": "magic.ep2.glimpseChat[0]",
-    "value": "저기 소원 꽃이 보여! 그런데 점점 더 시들시들해 지고 있어."
+    "value": "저기 소원 꽃이 보여! 그런데 점점 더 시들시들해지고 있어."
   },
   {
     "key": "magic.ep2.glimpseChat[1]",
-    "value": "문이 이끼로 꽉 닫혀 있어! 그런데 안에서 쿵쿵 소리가나. 누가 두드리나 봐!"
+    "value": "문이 이끼로 꽉 닫혀 있어! 그런데 안에서 쿵쿵 소리가 나. 누가 두드리나 봐!"
   },
   {
     "key": "magic.ep2.obstaclePlay.bubbleChat",
@@ -957,7 +957,7 @@
   },
   {
     "key": "magic.ep3.glimpseChat[0]",
-    "value": "문앞에서 달콤한 냄새가 진하게 나! 그런데 안에서 꼬르륵 소리도 들려!"
+    "value": "문 앞에서 달콤한 냄새가 진하게 나! 그런데 안에서 꼬르륵 소리도 들려!"
   },
   {
     "key": "magic.ep3.glimpseChat[1]",
@@ -1005,7 +1005,7 @@
   },
   {
     "key": "nature.cs11.crisisIntroChat",
-    "value": "웅덩이가 푹푹 꺼져! 다리가 자꾸 무너진다 으악~"
+    "value": "웅덩이가 푹푹 꺼져! 발이 자꾸 빠져, 으악~!"
   },
   {
     "key": "nature.cs4.crisisIntroChat",
@@ -1021,7 +1021,7 @@
   },
   {
     "key": "nature.ep0.echoChat[0]",
-    "value": "네잎클로버를 꼭 쥐니 행운이 생기려나봐! 손안에서 초록빛이 반짝반짝 빛났어!"
+    "value": "네잎클로버를 꼭 쥐니 행운이 생기려나 봐! 손안에서 초록빛이 반짝반짝 빛났어!"
   },
   {
     "key": "nature.ep0.echoChat[1]",
@@ -1061,7 +1061,7 @@
   },
   {
     "key": "nature.ep1.obstaclePlay.bubbleChat",
-    "value": "앗 그런데 하얀 민들레 홀씨가 우리 앞을 온통 막았어! 아무것도 보이지 않아!"
+    "value": "앗, 그런데 하얀 민들레 홀씨가 우리 앞을 온통 막았어! 아무것도 보이지 않아!"
   },
   {
     "key": "nature.ep1.senseChat",
@@ -1077,7 +1077,7 @@
   },
   {
     "key": "nature.ep2.echoChat[0]",
-    "value": "왕관을 쓰니 숲의 주인공이 된거 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!"
+    "value": "왕관을 쓰니 숲의 주인공이 된 것 같아! 알록달록 단풍잎이 살랑살랑 흔들렸어!"
   },
   {
     "key": "nature.ep2.echoChat[1]",
@@ -1105,7 +1105,7 @@
   },
   {
     "key": "nature.ep3.obstaclePlay.bubbleChat",
-    "value": "사각사각! 갈색 낙옆들이 산처럼 수북하게 쌓여 있었어."
+    "value": "사각사각! 갈색 낙엽들이 산처럼 수북하게 쌓여 있었어."
   },
   {
     "key": "nature.ep3.senseChat",
