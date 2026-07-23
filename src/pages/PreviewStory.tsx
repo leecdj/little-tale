@@ -417,8 +417,10 @@ function pickPreviewCoverUrl(storyData: { messages?: Array<{ previewImageUrl?: s
 }
 
 // Cover page — Q3 미리보기 삽화(있으면) + 기존 따뜻한 표지 톤
-// data-density 미지정(=soft) — 표지도 본문 페이지처럼 넘어가게. hard면 세로모드에서 표지 코너가
-// isPointOnCorners를 통과 못 해 넘김이 뻣뻣해진다(넘김 애니메이션 자체는 disableFlipByClick={false}가 보장).
+// 표지를 본문과 동일한 soft 페이지-컬로 넘기려면 data-density 제거만으론 부족하다(그건 no-op):
+// react-pageflip은 showCover=true일 때 createSpread에서 pages[0]·마지막 낱장을 hard로 강제 덮어쓴다.
+// → showCover={false} + 데스크톱 앞/뒤 BlankPage(짝 맞춤)로 표지·뒤표지가 hard 낱장이 안 되게 한다.
+// (넘김 트리거 자체는 disableFlipByClick={false}가 보장 — 그 prop 주석 참조.)
 const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string }>(
   ({ title, author, coverImageUrl }, ref) => (
     <div ref={ref} className="book-page h-full font-sans">
@@ -496,6 +498,18 @@ const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
   ),
 );
 BackCover.displayName = "BackCover";
+
+// 데스크톱 전용 엔드페이퍼(빈 페이지). showCover={false}에서 표지·뒤표지가 "낱장"으로 남으면
+// 라이브러리가 createSpread에서 hard로 강제하므로, 앞뒤로 BlankPage를 짝지어 soft를 보장한다.
+// 모바일(세로 단일페이지)은 총 페이지가 짝수라 블랭크 없이도 soft — 그래서 렌더하지 않는다.
+// props 타입에 인덱스 시그니처가 있으면(Record<string, never>) JSX의 key가 그 시그니처에
+// 걸려 타입에러(TS2322) — 인덱스 시그니처 없는 빈 객체(Record<never, never>)로 둔다.
+const BlankPage = forwardRef<HTMLDivElement, Record<never, never>>((_props, ref) => (
+  <div ref={ref} className="book-page h-full font-sans" aria-hidden>
+    <div className={PAGE_SHELL} />
+  </div>
+));
+BlankPage.displayName = "BlankPage";
 
 const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemini rate limit 안에서 속도↑)
 /** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값). Gemini 503 과부하 대비 여유 */
@@ -1743,7 +1757,10 @@ const PreviewStory = () => {
                   maxWidth={bookWidth}
                   minHeight={Math.min(bookHeight, 440)}
                   maxHeight={bookHeight}
-                  showCover={true}
+                  /* false — 표지·뒤표지를 본문과 동일한 soft 페이지-컬로 넘긴다. true면 라이브러리가
+                     createSpread에서 표지(pages[0])·마지막 낱장을 hard로 강제해 뻣뻣하게 넘어간다.
+                     데스크톱 짝 맞춤은 자식의 앞/뒤 BlankPage가 담당(그 자식 주석 참조). */
+                  showCover={false}
                   mobileScrollSupport={true}
                   onFlip={handleFlip}
                   className="rounded-xl"
@@ -1764,49 +1781,59 @@ const PreviewStory = () => {
                      모바일은 useMouseEvents=false라 탭/스와이프 핸들러 자체가 없어 탭 오작동 위험은 없다. */
                   disableFlipByClick={false}
                 >
-                  {/* Cover */}
-                  <CoverPage title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />
+                  {/* ⚠️ react-pageflip은 자식을 Children.map→cloneElement 하므로 falsy 자식({cond && …})이
+                      cloneElement(null)로 크래시한다. 조건부는 반드시 배열 스프레드(...[])로 — bare false 금지. */}
+                  {[
+                    /* 데스크톱 전용 앞 엔드페이퍼 — 표지가 hard 낱장이 안 되게 짝 맞춤(showCover 주석 참조) */
+                    ...(mobileSpread ? [] : [<BlankPage key="lead-blank" />]),
 
-                  {/* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */}
-                  {mobileSpread
-                    ? displayPages.map((page) => (
-                        <SpreadPage
-                          key={`spread-${page.number}`}
-                          page={page}
-                          isImageLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
-                          /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
-                          isTextLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
-                          isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
-                          authorName={authorName}
-                          storyTitle={storyTitle}
-                          portraitUrl={paywallPortraitUrl}
-                          characterName={characterName}
-                          onPayClick={openPayModal}
-                          onRetry={() => retryPageImage(page.number, page.imagePrompt)}
-                        />
-                      ))
-                    : displayPages.flatMap((page) => [
-                        <ImagePage
-                          key={`img-${page.number}`}
-                          page={page}
-                          isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
-                          portraitUrl={paywallPortraitUrl}
-                          characterName={characterName}
-                          onRetry={() => retryPageImage(page.number, page.imagePrompt)}
-                        />,
-                        <TextPage
-                          key={`txt-${page.number}`}
-                          page={page}
-                          /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
-                          isLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
-                          isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
-                          authorName={authorName}
-                          storyTitle={storyTitle}
-                          onPayClick={openPayModal}
-                        />,
-                      ])}
+                    /* Cover */
+                    <CoverPage key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />,
 
-                  <BackCover title={storyTitle} author={authorName} />
+                    /* Story Pages — 데스크톱: 그림+글 펼침 / 모바일: spread 한 장 */
+                    ...(mobileSpread
+                      ? displayPages.map((page) => (
+                          <SpreadPage
+                            key={`spread-${page.number}`}
+                            page={page}
+                            isImageLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
+                            /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
+                            isTextLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
+                            isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
+                            authorName={authorName}
+                            storyTitle={storyTitle}
+                            portraitUrl={paywallPortraitUrl}
+                            characterName={characterName}
+                            onPayClick={openPayModal}
+                            onRetry={() => retryPageImage(page.number, page.imagePrompt)}
+                          />
+                        ))
+                      : displayPages.flatMap((page) => [
+                          <ImagePage
+                            key={`img-${page.number}`}
+                            page={page}
+                            isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
+                            portraitUrl={paywallPortraitUrl}
+                            characterName={characterName}
+                            onRetry={() => retryPageImage(page.number, page.imagePrompt)}
+                          />,
+                          <TextPage
+                            key={`txt-${page.number}`}
+                            page={page}
+                            /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
+                            isLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
+                            isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
+                            authorName={authorName}
+                            storyTitle={storyTitle}
+                            onPayClick={openPayModal}
+                          />,
+                        ])),
+
+                    <BackCover key="backcover" title={storyTitle} author={authorName} />,
+
+                    /* 데스크톱 전용 뒤 엔드페이퍼 — 뒤표지 짝 맞춤 */
+                    ...(mobileSpread ? [] : [<BlankPage key="trail-blank" />]),
+                  ]}
                 </HTMLFlipBook>
               )}
               </div>
