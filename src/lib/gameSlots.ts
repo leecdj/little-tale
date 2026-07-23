@@ -532,17 +532,18 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
 
   /**
    * 큰 나무 낙엽 — 낙엽 놀이(ST-E G8 신규 엔진 leaf, 배정표 A.4). leaf(쓸기) + 오색 낙엽·단풍 언덕 스킨.
-   * Q5 위기1 · nature.ep2 낙엽 놀이("낙엽 침대에 풍덩 / 낙엽을 훌훌 흩날려") + 카드 A"🍂 폴짝 뛰어
-   * 나오자"/B"🌪️ 낙엽을 헤치고 나오자"(nature.ep2.obstacle). 리서치 검증(2026-07-23): 쓸기가 잎을
-   * 흩날리며 동시에 더미로 모아 카드B(분산 동사)를 봉합. 로스터 유일 비-탭 제스처.
+   * Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 낙엽을 쓸어 모으자"/B"🍁 낙엽에 풍덩 뛰어들자"
+   * (nature.ep2.obstacle). [정합 재저작 2026-07-24] 옛 겉면 카피("빠졌어→나오자")는 게임(모아서
+   * 풍덩)과 방향이 반대라 팔레트를 게임에 맞춰 재저작(감사 spec 2026-07-24, 사용자 확정 문안) —
+   * A=쓸어 모으기(조작), B=풍덩(피날레)이 화면과 1:1. 로스터 유일 비-탭 제스처.
    */
   "nature.2": {
     afterQuestion: 5,
     game: "leaf",
     leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
     reason:
-      'Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 폴짝 뛰어 나오자"/B"🌪️ 낙엽을 헤치고 나오자"' +
-      "(nature.ep2.obstacle) — 쓸기가 잎을 흩날리며 동시에 모아 카드B 봉합(리서치 2026-07-23). " +
+      'Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 낙엽을 쓸어 모으자"/B"🍁 낙엽에 풍덩 뛰어들자"' +
+      "(nature.ep2.obstacle, 2026-07-24 정합 재저작 — 쓸기·산·풍덩이 화면과 1:1). " +
       "신규 엔진 leafEngine(쓸어 모으기·바람 돌풍 스테이크). 온보딩 내장(§13.4).",
   },
 
