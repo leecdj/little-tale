@@ -16,6 +16,7 @@
  * - 창은 관대하되 스킬을 요구(±HIT_WINDOW_MS=170): 비트 주기 800ms에 창 340ms(43%), 후반 560ms에
  *   61%. 이전 220ms(49%)는 "너무 쉽다"(사용자 실플레이 2026-07-23) — 4~8세 좌절 안 되게 적당히 좁힘.
  * - **미스(창 밖 탭) = 칸 -1(바닥 0) + 콤보 끊김** — 스테이크≠벌(ADR-0015).
+ *   단 **시작 돌(steps 0)은 예외** — 창 밖 탭도 성공(관대 판정, `tapAt` docstring). 둘째 돌부터 본판정.
  * - **안 누르면 페널티 없음** — 그 비트는 조용히 지나가고(콤보만 끊김) 발판은 다시 온다(기다림 허용).
  *
  * ## 결정성
@@ -87,6 +88,16 @@ export function tick(s: RhythmState, dtMs: number): RhythmState {
  * 화면 탭 — 다음 비트 정점과의 거리로 판정.
  * 창 안: 스텝 +1(콤보 +1), 비트 소비. 창 밖: 미스 — 칸 -1(바닥 0)·콤보 0. 비트는 안 소비
  * (같은 발판에 재도전 가능 — 놓쳐도 길이 끊기지 않는다).
+ *
+ * ## 시작 돌 관대 판정 (첫 5초 멘탈모델, 2026-07-24)
+ * `steps === 0`(시작 돌)에서는 **창 밖 탭도 성공**으로 받는다. 첫 판정 비트는 리드 2.4s
+ * 뒤에 오는데, 신나서 바로 연타하는 아이는 규칙을 배우기도 전에 미스음 연발을 듣는다 —
+ * 첫인상이 벌이면 "빛이 앉는 순간 톡"을 배울 기회가 없다(스킬: 첫 탭이 반드시 성공하게.
+ * AI 자동 시연 금지와 다르다 — 누르는 건 아이다). 그레이스 성공은 비트 그리드를 탭 시각으로
+ * **재앵커**한다(lastBeatAt = t): 빛이 새 돌에서 다시 출발해 한 주기 뒤 착지 — 게임이 아이의
+ * 첫 걸음을 따라온다. 둘째 돌부터는 기존 판정 그대로라 리듬 학습은 훼손되지 않고,
+ * 미끄러져 0으로 돌아온 경우에도 시작 돌은 언제나 친절하다(재출발 좌절 방지).
+ * 부수 효과: 시작 돌에선 미스가 구조적으로 불가능 — "바닥 0"이 식이 아니라 구조로 보장된다.
  */
 export function tapAt(s: RhythmState): RhythmState {
   const due = nextBeatAt(s);
@@ -99,6 +110,16 @@ export function tapAt(s: RhythmState): RhythmState {
       steps: s.steps + 1,
       combo,
       lastBeatAt: due,
+      justStepped: [...s.justStepped, { combo }],
+    };
+  }
+  if (s.steps === 0) {
+    const combo = Math.min(COMBO_MAX, s.combo + 1);
+    return {
+      ...s,
+      steps: 1,
+      combo,
+      lastBeatAt: s.t,
       justStepped: [...s.justStepped, { combo }],
     };
   }
@@ -141,4 +162,28 @@ export function beatPhase(s: RhythmState): number {
  */
 export function inHitWindow(s: RhythmState): boolean {
   return Math.abs(s.t - nextBeatAt(s)) <= HIT_WINDOW_MS;
+}
+
+/**
+ * 연타 삼킴 — 콩/미끄덩 **애니메이션 중의 스트레이 탭**을 판정에 안 태울지(렌더가 소비).
+ * 그레이스 성공 직후 연타가 "성공→즉시 미스" 진자가 되는 걸 막는다.
+ *
+ * ⚠️ **판정상 성공할 탭은 절대 삼키지 않는다** — 창 안 탭·시작 돌(그레이스) 탭은 애니메이션
+ * 중에도 항상 통과한다. 초안은 이 예외가 없어서 후반(주기 656ms↓)에 "늦은 성공 → 다음 창
+ * 초입 이른 성공" 간격(최소 period − 2×창 = 302ms)이 콩 애니(340ms)보다 짧아 **정상 탭이
+ * 소리도 판정도 없이 증발**했다(reviewer 2026-07-24 FAIL — 성공 무신호는 미스보다 나쁘다).
+ * 안전 마진은 "주기 > 애니"가 아니라 "주기 − 2×창 > 애니"로 계산해야 한다.
+ *
+ * @param lastStepAt 마지막 성공 시각(렌더의 콩 시작) @param lastMissAt 마지막 미스 시각
+ * @param hopMs·slipMs 렌더 애니메이션 길이 — 렌더 상수라 인자로 받는다(엔진은 연출을 모른다)
+ */
+export function isTapSwallowed(
+  s: RhythmState,
+  lastStepAt: number,
+  lastMissAt: number,
+  hopMs: number,
+  slipMs: number,
+): boolean {
+  if (inHitWindow(s) || s.steps === 0) return false;
+  return s.t - lastStepAt < hopMs || s.t - lastMissAt < slipMs;
 }
