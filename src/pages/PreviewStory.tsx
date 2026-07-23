@@ -502,7 +502,9 @@ BackCover.displayName = "BackCover";
 // 데스크톱 전용 엔드페이퍼(빈 페이지). showCover={false}에서 표지·뒤표지가 "낱장"으로 남으면
 // 라이브러리가 createSpread에서 hard로 강제하므로, 앞뒤로 BlankPage를 짝지어 soft를 보장한다.
 // 모바일(세로 단일페이지)은 총 페이지가 짝수라 블랭크 없이도 soft — 그래서 렌더하지 않는다.
-const BlankPage = forwardRef<HTMLDivElement, Record<string, never>>((_props, ref) => (
+// props 타입에 인덱스 시그니처가 있으면(Record<string, never>) JSX의 key가 그 시그니처에
+// 걸려 타입에러(TS2322) — 인덱스 시그니처 없는 빈 객체(Record<never, never>)로 둔다.
+const BlankPage = forwardRef<HTMLDivElement, Record<never, never>>((_props, ref) => (
   <div ref={ref} className="book-page h-full font-sans" aria-hidden>
     <div className={PAGE_SHELL} />
   </div>
