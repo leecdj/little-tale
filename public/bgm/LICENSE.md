@@ -1,10 +1,12 @@
 # Little Tale — 밝은 인스트루멘털 BGM 라이선스
 
-무대 모드(게임화 2단계) 6종 BGM. **전부 CC0 (Creative Commons Zero / Public Domain)** — 표기 의무 없음. 아래는 출처 추적·재현을 위한 기록(법적 의무 아님).
+무대 모드(게임화 2단계) 6종 BGM. **전부 CC0 (Creative Commons Zero / Public Domain) 사용** — 표기 의무 없음. (예외 표기: `nature.mp3`는 2026-07-23부터 OGA-BY 3.0 + CC0 **이중 라이선스** 트랙을 CC0 옵션으로 사용 — 단일 CC0는 아니나 CC0 제공되어 표기 의무 없음.) 아래는 출처 추적·재현을 위한 기록(법적 의무 아님).
 
 > **2026-07-12 2차 큐레이션 — 밝은 인스트루멘털로 전면 교체.** 1차 잔잔한 앰비언트·필드 레코딩(새·물·패드) 6종을 사용자 판정("다 별로 — 아이들이 좋아할 밝은 음악이어야")에 따라 폐기하고, 밝고 경쾌한 **무가사 인스트루멘털**(칩튠·오르골·벨·플럭)로 전면 교체. 스펙 §4 가드레일 개정판(commit b7df15a: "밝고 경쾌한 무가사 인스트루멘털, 가사·보컬만 금지") 준수. 6종 모두 가사·보컬 없음.
 >
 > **2026-07-12 사용자 확정 후속 조정 (2건)**: ① **nature=새소리** — 2차 밝은 인스트루멘털 대신 1차 큐레이션의 새소리 필드 레코딩(`park_ambience_birds.wav`, 1차에서는 adventure 슬롯)으로 교체. 2차 전면 교체의 **예외**로 확정. ② **friendship은 대안 풀로 스왑** — 본선 We Are Prophet 대신 대안 풀의 Bouncy Hamster Dancing으로 교체.
+>
+> **2026-07-23 풀길이 재처리 + nature=노래 (사용자 확정).** ① **반복 체감 완화** — 6종이 30초 추출이라 seamless여도 반복 티가 난다는 사용자 판정 → 각 원본을 **풀길이로 재추출**(offset=0, 90초 캡). 최종: adventure 46.6s·family 39.4s·growth 90s·magic 90s·nature 51.6s. friendship은 원본이 30.3s(이미 풀길이)라 **유지**. ② **nature 새소리→노래** — "다른 테마처럼 노래로" 요청에 따라 새소리를 **Feel Good Island Loop**(밝은 피아노·마림바)로 교체, 2026-07-12 새소리 예외를 되돌림. 재생은 `useBgm`의 **0.3s 크로스페이드 루프**(PR #412)가 시작/끝 페이드를 겹쳐 딥·패딩 갭 없이 재생(예전 `audio.loop=true` 하드루프의 루프 딥을 그 PR이 제거).
 
 경로 계약: `bgmCore.ts` `BGM_THEMES` → `/bgm/{theme}.mp3`. 파일명 정확 일치 필수.
 
@@ -17,26 +19,25 @@
 | `friendship.mp3` | Bouncy Hamster Dancing (Menu Music) — `friendship-alt.mp3` | cynicmusic | https://opengameart.org/content/bouncy-hamster-dancing-menu-music | 페이지 라이선스 배지 "CC0" | "ridiculously infectious" 통통 튀는 명랑 → 친구와 신나게 노는 friendship (사용자 확정: 대안 풀 스왑) |
 | `family.mp3` | Happy Lullaby (song17) — `song17.mp3` | cynicmusic (The Cynic Project) | https://opengameart.org/content/happy-lullaby-song17 | 페이지 배지 "CC0 (Public Domain)" | 벨·아르페지오, 밝고 포근 → 따뜻 family |
 | `growth.mp3` | Flowerbed Fields [Loop] — `flowerbed_fields.ogg` | Zane Little Music | https://opengameart.org/content/flowerbed-fields-loop | 페이지 라이선스 배지 "CC0" | 밝고 귀여운 상승감 칩튠 → 밝은 상승감 growth |
-| `nature.mp3` | Park ambiences — `park_ambience_birds.wav` (비 오기 전 새소리·나무) | Thimras | https://opengameart.org/content/park-ambiences | 페이지 라이선스 배지 "CC0 (public domain zero 1.0)" | 새소리(짹짹) 필드 레코딩 → nature (사용자 확정 2026-07-12: nature=새소리 — 2차 큐레이션 예외) |
+| `nature.mp3` | Feel Good Island Loop — `feel_good_island_loop_0.ogg` | AntumDeluge (loop) / Brandon Morris (원곡) | https://opengameart.org/content/feel-good-island-loop | 페이지 라이선스 **이중(OGA-BY 3.0 + CC0)** — CC0 옵션으로 사용 | 밝은 피아노·마림바·베이스, 트로피컬/야외 → nature (사용자 확정 2026-07-23: 새소리→노래) |
 
-원곡 6종 모두 서로 다른 트랙(작곡가 cynicmusic 2건 중복 — family·friendship — 스펙 "같은 작곡가는 허용" 범위). 가사·보컬 없음. `nature.mp3`(Park ambiences 새소리)는 Thimras 단일 CC0 — 사용자 확정 후속 조정으로 1차 큐레이션 트랙(당시 adventure 슬롯)을 nature로 가져온 것(2026-07-12). 나머지 5종도 단일 CC0.
+원곡 6종 모두 서로 다른 트랙(작곡가 cynicmusic 2건 중복 — family·friendship — 스펙 "같은 작곡가는 허용" 범위). 가사·보컬 없음. `nature.mp3`는 2026-07-23부터 **Feel Good Island Loop**(OGA-BY 3.0 + CC0 이중, CC0 옵션 사용) — 새소리(Thimras 단일 CC0)를 노래로 교체. 나머지 5종은 단일 CC0.
 
-## 가공 방법 (전 트랙 공통)
+## 가공 방법 (전 트랙 공통 — 2026-07-23 풀길이 규격)
 
-원본에서 인트로 이후 안정 구간 30초를 추출 후:
+원본을 **풀길이로 추출**(반복 체감 완화, offset=0·90초 캡) 후:
 
 ```
-ffmpeg -y -ss <offset> -i <src> -t 30 \
-  -af "loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.3,afade=t=out:st=29.7:d=0.3" \
+ffmpeg -y -ss 0 -i <src> -t <dur> \
+  -af "loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.3,afade=t=out:st=<dur-0.3>:d=0.3" \
   -ac 1 -codec:a libmp3lame -b:a 96k /bgm/<theme>.mp3
 ```
 
-- **루프 이음새**: 시작/끝 0.3초 페이드로 클릭·DC 경계 제거(`audio.loop=true` 반복 재생 대비).
-- **볼륨 정규화**: `loudnorm I=-16 LUFS`로 6트랙 일관화. 측정 Integrated Loudness 범위 -16.4 ~ -17.8 LUFS(ebur128). 칩튠(adventure·friendship)은 크레스트 팩터가 낮아 샘플 피크가 0 dBFS에 근접하나, 앱 재생이 `BGM_BASE_VOLUME=0.3`(+낭독 덕킹)로 크게 감쇠하므로 출력 클리핑 없음.
-- **포맷**: mono 96kbps MP3. 각 ≈ 360KB(≤450KB), 총 ≈ 2.1MB(≤2.5MB).
-- **추출 오프셋(초)**: adventure=8, family=4, growth=12, magic=8. (전 트랙 t=30)
-- **예외 — `nature.mp3`**: 위 2차 규격이 아니라 **1차 큐레이션 가공본(당시 adventure 슬롯 새소리 트랙)을 그대로 가져옴**(offset=90, t=25, loudnorm I=-16 — commit `d6fa9e8`). mean_volume 실측 -15.9dB.
-- **예외 — `friendship.mp3`**: 2차 본선(We Are Prophet) 대신 **대안 풀 가공본을 그대로 승격**(세션 scratchpad `bgm-alt/friendship-alt.mp3`, 동일 30초·mono 96k·loudnorm 규격). mean_volume 실측 -15.4dB.
+- **루프 이음새**: 시작/끝 0.3초 선형 페이드. `useBgm`의 **0.3s 크로스페이드 루프**(PR #412)가 이 끝·시작 페이드를 겹쳐 합을 상수로 만들어 루프 딥 + mp3 패딩 갭을 제거한다. (예전 `audio.loop=true` 하드루프는 겹치지 않아 매 루프 ~0.6s 무음 딥 발생 — 그 수정이 #412.)
+- **길이(초)**: adventure 46.6 · family 39.4 · growth 90(원본 105.9에서 캡) · magic 90(원본 171.4에서 캡) · nature 51.6 · friendship 30(원본 30.3=풀길이, 유지). offset=0 — 루프 트랙은 작곡 시작점을 보존.
+- **볼륨 정규화**: `loudnorm I=-16 LUFS`. 재처리 후 측정 Integrated Loudness(ebur128): adventure -16.6 · family -17.8 · growth -16.3 · magic -16.0 · nature -16.4 · friendship -17.3 (범위 -16.0~-17.8, 테마 전환 볼륨 점프 없음). 앱 재생이 `BGM_BASE_VOLUME`(+낭독 덕킹)로 크게 감쇠하므로 출력 클리핑 없음.
+- **포맷**: mono 96kbps MP3. 각 356KB~1.0MB, 총 ≈ 3.9MB (풀길이로 증가 — BGM은 무대 모드에서 테마별 1개씩 지연 로드하므로 초기 로드 무영향).
+- **friendship 유지**: 2차 본선(We Are Prophet) 대신 대안 풀 Bouncy Hamster Dancing 가공본. 원본이 30.3s(이미 풀길이)라 2026-07-23 재처리 대상 아님.
 
 ## 원본 소스 파일 (재현용, 리포에는 미포함)
 
@@ -44,7 +45,8 @@ ffmpeg -y -ss <offset> -i <src> -t 30 \
 - `song17.mp3` — https://opengameart.org/sites/default/files/song17.mp3
 - `flowerbed_fields.ogg` — https://opengameart.org/sites/default/files/flowerbed_fields.ogg
 - `4_music_box_tracks_ogg.zip` (→ `musicbox4_happy_polka.ogg`) — https://opengameart.org/content/4-music-box-tracks
-- `park_ambience_birds.wav` — https://opengameart.org/content/park-ambiences (nature 소스, 1차 큐레이션)
+- `feel_good_island_loop_0.ogg` — https://opengameart.org/sites/default/files/feel_good_island_loop_0.ogg (nature 소스, 2026-07-23 노래 교체)
+- `park_ambience_birds.wav` — https://opengameart.org/content/park-ambiences (nature 옛 소스 — 2026-07-23 새소리→노래 교체로 미사용)
 - Bouncy Hamster Dancing (Menu Music) — https://opengameart.org/content/bouncy-hamster-dancing-menu-music (friendship 대안 풀 소스, 가공본은 세션 scratchpad `bgm-alt/friendship-alt.mp3`)
 
 ## 검수 유의 (미완 항목)
