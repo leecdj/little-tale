@@ -6,7 +6,7 @@ import { useBgm } from "@/hooks/useBgm";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
-import { StoryFragments } from "@/components/ui/StoryFragments";
+import { StoryBook } from "@/components/ui/StoryBook";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { StageBackdrop } from "@/components/studio/StageBackdrop";
@@ -2362,6 +2362,12 @@ const StoryStudio = () => {
           }
         />
       )}
+      {/* [성장 책] 무대 위 "내 책" — 헤더 조각바를 대체. 조각을 모을수록 표지가 그려진다.
+          장면 완성(reaction.sceneIndex) 순간 모바일 책이 펼쳐지고, MascotReaction fly-to가 책등 슬롯에 박힌다.
+          게임·피날레 인터스티셜 중엔 숨긴다(오버레이 충돌·클러터 방지). */}
+      {isStageMode && gameSlot === null && interstitialScene === null && (
+        <StoryBook currentQuestion={currentQuestion} sceneComplete={reaction?.sceneIndex ?? null} />
+      )}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 short:py-1 flex items-center justify-between gap-3">
@@ -2386,9 +2392,8 @@ const StoryStudio = () => {
               <span className="text-base font-semibold text-foreground tabular-nums text-center">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
-              {isSproutLevel && isCompanionChatEnabled() ? (
-                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
-              ) : (
+              {/* [성장 책] 무대 모드는 진행 표시가 헤더 조각바가 아니라 무대 위 StoryBook — 헤더엔 질문 수만. */}
+              {!isStageMode && (
                 <Progress
                   value={questionProgressPercent}
                   className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
@@ -2398,9 +2403,8 @@ const StoryStudio = () => {
             </div>
             {/* 데스크탑: 질문 수만큼 별 (Sprout 10 / Strong 15) */}
             <div className="hidden sm:flex flex-col items-center gap-1 w-full max-w-md">
-              {isSproutLevel && isCompanionChatEnabled() ? (
-                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
-              ) : (
+              {/* [성장 책] 무대 모드는 진행 표시가 무대 위 StoryBook(좌측 gutter) — 헤더엔 질문 수만. */}
+              {!isStageMode && (
                 <ProgressStars
                   total={totalQuestions}
                   current={currentQuestion}
