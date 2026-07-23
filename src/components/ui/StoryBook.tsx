@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
 import { cn } from "@/lib/utils";
 import { completedFragments, coverLayerVisible, TOTAL_FRAGMENTS } from "@/lib/storyFragments";
+import { bookCoverSrc } from "@/lib/bookCoverArt";
 
 interface StoryBookProps {
   currentQuestion: number;
@@ -52,6 +53,10 @@ const CoverScene = ({ completed }: { completed: number }) => (
 export const StoryBook = ({ currentQuestion, sceneComplete, className }: StoryBookProps) => {
   const completed = completedFragments(currentQuestion); // 대화 구간 0~4
   const bloom = sceneComplete != null;
+  const coverSrc = bookCoverSrc(completed);
+
+  // 표지 래스터 로드 실패 시 SVG CoverScene로 폴백(안 깨짐 — choiceCardArt 원칙).
+  const [coverFailed, setCoverFailed] = useState(false);
 
   // 조각이 새로 꽂히면(완성 수 증가) 책이 통통 튀어 '받는다'.
   const [pop, setPop] = useState(false);
@@ -109,9 +114,19 @@ export const StoryBook = ({ currentQuestion, sceneComplete, className }: StoryBo
           <div className="absolute inset-0 flex flex-col gap-[3px] rounded-[3px_8px_8px_3px] border-[1.5px] border-[hsl(var(--gold,42_66%_54%)/0.9)] bg-[linear-gradient(150deg,hsl(var(--hardcover-hi,12_54%_50%)),hsl(var(--hardcover,8_46%_40%)))] p-[5px_5px_5px_10px] shadow-[inset_0_0_0_2.5px_hsl(var(--gold,42_66%_54%)/0.3),0_3px_8px_hsl(var(--ink,28_32%_20%)/0.3)]">
             {/* 책등 그늘 */}
             <span className="absolute left-[3px] top-1 bottom-1 w-[3px] rounded-[2px] bg-[hsl(var(--hardcover,8_46%_40%)/0.7)]" />
-            {/* 표지 그림 패널 — 래스터 자산 교체 지점(.sb-panel) */}
-            <div className="sb-panel relative flex-1 overflow-hidden rounded-[2px_3px_3px_2px] border border-[hsl(var(--gold,42_66%_54%)/0.55)]">
-              <CoverScene completed={completed} />
+            {/* 표지 그림 패널(.sb-panel): 래스터 표지(book-cover-{n}.webp) 우선, 로드 실패 시 SVG CoverScene 폴백.
+                completed 0(빈 표지)이면 coverSrc=null → 종이색 패널만(빈 첫 페이지). */}
+            <div className="sb-panel relative flex-1 overflow-hidden rounded-[2px_3px_3px_2px] border border-[hsl(var(--gold,42_66%_54%)/0.55)] bg-[hsl(var(--paper,40_60%_96%))]">
+              {coverSrc && !coverFailed ? (
+                <img
+                  src={coverSrc}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  onError={() => setCoverFailed(true)}
+                />
+              ) : (
+                coverSrc && <CoverScene completed={completed} />
+              )}
             </div>
             {/* 제목 줄(추상) */}
             <div className="flex flex-col gap-[2px] px-[1px]">

@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ProgressStars } from "@/components/ui/ProgressStars";
@@ -24,6 +25,7 @@ const SWATCHES = ["bg-primary", "bg-secondary", "bg-accent", "bg-lilac", "bg-min
 const MOTIONS = ["animate-pop", "animate-bob", "animate-shim", "animate-twinkle", "animate-spin", "animate-flip"];
 
 const DesignPreview = () => {
+  const [showFinale, setShowFinale] = useState(false);
   useEffect(() => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -76,6 +78,16 @@ const DesignPreview = () => {
             </div>
           </div>
         ))}
+      </section>
+
+      {/* [Q10 탄생 책 검증] 인터스티셜 — 완성 표지(state4) + 하드커버 틀로 태어나는지 */}
+      <section className="mx-auto max-w-3xl space-y-2">
+        <h2 className="font-sans text-2xl">Q10 탄생 책 (SceneInterstitial scene5)</h2>
+        <p className="text-muted-foreground text-sm">완성 표지(book-cover-4)가 하드커버 틀 안에서 태어나는지 확인. 탭하면 닫힘.</p>
+        <Button variant="hero" onClick={() => setShowFinale(true)}>피날레 재생 ▶</Button>
+        {showFinale && (
+          <SceneInterstitial theme="adventure" sceneIndex={5} durationMs={99999} onDone={() => setShowFinale(false)} />
+        )}
       </section>
 
       <section className="space-y-4">
