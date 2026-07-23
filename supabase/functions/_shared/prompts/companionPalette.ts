@@ -352,7 +352,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "배낭을 둘러메고 출발!" },
       { id: "adventure.play.2", label: "야호 외치기", qFrag: "야호 하고 외치고 출발할까", display: "📣 야호~ 하고 외치고 출발!", value: "야호 하고 외치고 출발하기",
         bookFrag: "\"야호~!\" 하고 크게 외치며 신나게 걸었어요",
-        result: "야호~! 다함께 출발!" },
+        result: "야호~! 다 함께 출발!" },
       { id: "adventure.play.3", bookFrag: "폴짝폴짝 메뚜기처럼 뛰며 신나게 놀았어요", label: "폴짝 출발", qFrag: "폴짝 뛰며 출발할까", display: "🐸 폴짝 뛰며 출발!", value: "폴짝 뛰며 출발하기",
         result: "폴짝! 신나게 출발!" },
     ],
@@ -571,7 +571,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisSingle: [8, 9], // bi0=까치 둥지(cs8) / bi1=가시나무 연줄(cs9)
         goalResults: [
           "좋아, 지도 조각을 모아 보물을 찾자!",
-          "좋아, 연아 기다려~! 우리가 꼭 찾아줄께!" ],
+          "좋아, 연아 기다려~! 우리가 꼭 찾아줄게!" ],
         // Q5 걸림돌·놀이 — 민들레 홀씨가 앞을 가림(길목 장애물). 워크북 문안 유지(이미 통과형).
         obstaclePlay: {
           bubble: "후~! 민들레 홀씨가 새하얗게 몰려와 앞을 가려! 코에 붙어 간지러워, 에취!!",
@@ -695,7 +695,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "adventure.ep3.mid1.a", display: "👣 자국 따라 가보자!", value: "빛 가루 자국 따라가기",
               bookFrag: "빛 가루 자국을 따라 총총총 걸었어요", result: "걸어가 보니 깊은 웅덩이 앞에 도착했어!" },
             { id: "adventure.ep3.mid1.b", display: "👂 물소리를 따라가자!", value: "물소리를 따라가기",
-              bookFrag: "귀를 쫑긋 세우고 물소리를 따라갔어요", result: "첨벙첨벙 물소리를 따라 걸어 갔어!" } ] } ],
+              bookFrag: "귀를 쫑긋 세우고 물소리를 따라갔어요", result: "첨벙첨벙 물소리를 따라 걸어갔어!" } ] } ],
         glimpses: [
           "저 앞에 살며시 빛나는 빛이 보여! 그런데 랜턴이 깜빡… 깜빡? 이상해.",
           "어른어른… 바닥에 빛 가루 자국이 있어! 그런데 어디선가 첨벙, 물소리가 나!" ],
@@ -1944,7 +1944,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         // ⚠️ 마스코트 heroName이 "별이"라 소재 '별'과 이름이 충돌한다 → 리터럴 "별이" 금지.
         //    항상 "별님"·"별 하나가"·"별빛이"·"별들이"·"별 조각이"로 쓴다 (워크북 Q10 "별이 속삭였어"가 이 함정이었다).
         sense: "어? 베개 밑에서 뭔가 반짝 빛나! 창밖엔 별들이 유난히 초롱초롱해.",
-        senseChat: "어? 베개 밑에 별 조각이 있어!창밖에도 별들이 초롱초롱 빛나고 있어!",
+        senseChat: "어? 베개 밑에 별 조각이 있어! 창밖에도 별들이 초롱초롱 빛나고 있어!",
         farewellSignalChat: "창밖 별들은 아까보다 더 초롱초롱해졌어… 우리도 잘 시간인가 봐.",
         senseQuestion: "뭘 먼저 살펴볼까?",
         approaches: [
@@ -2220,7 +2220,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           { id: "family.cs11.s1", display: "🗣️ 엄마한테 읽어 달라 하자!", value: "엄마랑 목소리를 바꿔 가며 읽기", item: "목소리",
             result: "엄마가 손가락으로 글자를 하나씩 짚어 주셨어. 이제 거의 다 읽었어!" },
           { id: "family.cs11.s2", display: "👓 할머니 안경을 빌리자!", value: "할머니 안경을 빌려 쓰기", item: "안경",
-            result: "할머니가 안경을 씌워 주셨어! 글씨가 또렷해 졌어." },
+            result: "할머니가 안경을 씌워 주셨어! 글씨가 또렷해졌어." },
           { id: "family.cs11.s3", display: "🥛 엄마랑 우유 먼저 마시자!", value: "엄마랑 따뜻한 우유를 한 모금 마시기", item: "따뜻한 우유",
             result: "따뜻한 우유를 마시니 눈이 또렷해졌어. 이제 다시 글자를 읽어 보자!" } ] },
     ],
