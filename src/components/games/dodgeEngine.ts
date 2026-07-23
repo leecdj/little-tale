@@ -516,14 +516,26 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
       chaseX -= clearedGained * CHASE_PUSHBACK; // 잘하면 밀려난다
     }
 
-    // 어둠이 닿음 → 칸 -1 + 물러남. 게임오버·초기화 없음(스테이크≠벌).
-    // ⚠️ `hitsGained === 0` 조건 = **한 프레임에 칸은 최대 1개만 깎인다.** 피격(-1)과 탈취(-1)가
-    //    같은 프레임에 겹치면 4~8세에겐 영문 모를 -2가 된다(무벌 원칙). 어둠은 훅 다가오되
-    //    칸은 안 뺏는다 — 대가는 다음 프레임부터.
-    if (!frozen && hitsGained === 0 && chaseX >= CHASE_MAX_X) {
-      cleared = Math.max(0, cleared - 1);
+    /**
+     * 어둠이 닿음 → 칸 -1 + 물러남. 게임오버·초기화 없음(스테이크≠벌).
+     *
+     * ⚠️ **도착은 조건과 무관하게 항상 "소비"된다(반드시 물러난다).** 칸을 뺏을지만 조건부다.
+     *    이전 판은 탈취가 막히면 어둠을 **상한에 주차한 채** 뒀는데, 그러면 막은 게 아니라
+     *    **한 프레임 미룬 것**이었다 — 얼음이 풀리는 즉시 재발동해 결국 -2가 났다
+     *    (reviewer 재현 2026-07-23: 피격 직후 10→9, 그 뒤 100프레임에 →8. chaseX 13·15·17
+     *     전부 동일. 서투른 플레이면 자연히 이 구간에 들어온다).
+     *    도착을 항상 소비시키면 "대기 중인 탈취"라는 상태 자체가 사라져 구멍이 닫힌다.
+     *
+     * 칸을 안 뺏는 두 경우:
+     *  - `frozen`  — 끝판 안전 구간(완주 보장)
+     *  - `hitsGained > 0` — 같은 프레임 피격과 겹침. 한 프레임에 칸은 최대 1개(무벌)
+     */
+    if (chaseX >= CHASE_MAX_X) {
+      if (!frozen && hitsGained === 0) {
+        cleared = Math.max(0, cleared - 1);
+        chaseTookAt = t;
+      }
       chaseX = CHASE_MAX_X - CHASE_TAKE_RETREAT;
-      chaseTookAt = t;
     }
     chaseX = Math.max(CHASE_MIN_X, Math.min(CHASE_MAX_X, chaseX));
 

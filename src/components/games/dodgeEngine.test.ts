@@ -593,29 +593,41 @@ test("칸은 0 아래로 안 내려간다 — 방치해도 무한 마이너스�
  * 비어 있어서 초록인데도 불변식이 깨져 있었다: cleared=10(얼음)에서 피격 → 같은 프레임에
  * 얼음이 스스로 풀려 surge+탈취까지 발동 → 10→8. 그 구멍을 정확히 겨눈다. */
 
-/** 회피 못 한 장애물을 주인공 코앞에 두고 피격을 만든다 */
-function chaseHit(base: Partial<DodgeState>): DodgeState {
+/**
+ * 회피 못 한 장애물로 피격을 만들고, **피격 프레임 이후에도 계속 돌린다**.
+ * ⚠️ 초안은 `s.hits === 0`에서 루프를 끊어 **피격 다음 프레임을 아예 안 봤다.** 그래서
+ *    "칸은 -1만"이라는 제목을 달고도 그 불변식을 증명하지 못했다 — 실제로는 탈취가 한 프레임
+ *    뒤로 밀렸을 뿐인데 초록이었다(reviewer 재검수 2026-07-23). 테스트는 게임처럼 계속 돌아야 한다.
+ */
+function chaseHit(base: Partial<DodgeState>, framesAfter = 0): DodgeState {
   let s: DodgeState = {
     ...createDodgeState({ jumpOnly: true, chase: true }),
     ...base,
     obstacles: [{ id: 1, x: HERO_X - 6.9, kind: "low", resolved: false }],
   };
   for (let i = 0; i < 20 && s.hits === 0; i++) s = tick(s, 16.67);
+  for (let i = 0; i < framesAfter; i++) s = { ...tick(s, 16.67), obstacles: [] };
   return s;
 }
 
-test("[회귀] 끝판 경계에서 피격해도 칸은 -1 — 얼음이 스스로 풀려 2칸 깎이면 안 된다", () => {
-  const start = DODGE_TARGET - CHASE_SAFE_REMAIN; // 10 = 얼어붙는 경계
-  const s = chaseHit({ cleared: start, chaseX: CHASE_MAX_X });
-  assert.equal(s.hits, 1);
-  assert.equal(s.cleared, start - 1, `끝판 경계 피격에 ${start} → ${s.cleared} (2칸 이상 깎임 = 안전장치 붕괴)`);
-});
-
-test("[회귀] 피격과 어둠 탈취가 겹쳐도 한 프레임에 칸은 최대 1개만 깎인다(무벌)", () => {
-  // 중반(얼음 아님) + 어둠이 상한 코앞 → 피격 프레임에 탈취까지 겹칠 수 있는 조건
+test("[회귀] 피격과 어둠 도착이 같은 프레임에 겹쳐도 칸은 -1 — 영문 모를 -2 금지(무벌)", () => {
   const s = chaseHit({ cleared: 6, chaseX: CHASE_MAX_X - 0.01 });
   assert.equal(s.hits, 1);
-  assert.equal(s.cleared, 5, `피격+탈취가 겹쳐 6 → ${s.cleared} (한 프레임 -1 상한 위반)`);
+  assert.equal(s.cleared, 5, `같은 프레임에 6 → ${s.cleared} (-1 상한 위반)`);
+});
+
+test("[회귀] 탈취가 막히면 어둠은 반드시 물러난다 — 상한에 주차해 다음 프레임에 재발동 금지", () => {
+  // 상한에 붙은 채 막히면 "대기 중인 탈취"가 되어 얼음이 풀리자마자 또 뺏는다(구멍의 근원).
+  const s = chaseHit({ cleared: 6, chaseX: CHASE_MAX_X }, 100);
+  assert.ok(s.chaseX < CHASE_MAX_X - 5, `막힌 뒤에도 어둠이 상한 근처(${s.chaseX})에 남아 있다`);
+  assert.equal(s.cleared, 5, `피격 이후 100프레임에 6 → ${s.cleared} — 미뤄진 탈취가 재발동했다`);
+});
+
+test("끝판 안전구간에서는 어둠이 칸을 절대 안 뺏는다 — 시간이 아무리 흘러도", () => {
+  // 완주 보장의 핵심 계약. 얼음 구간 안에 머무는 한 어둠은 칸을 못 가져간다.
+  const start = DODGE_TARGET - CHASE_SAFE_REMAIN;
+  const s = idleNoObstacles(chaseState({ cleared: start, chaseX: CHASE_MAX_X }), 600); // 10초
+  assert.equal(s.cleared, start, `얼음 구간에서 ${start} → ${s.cleared}`);
 });
 
 test("[회귀] 마지막 통과로 끝판에 진입하면 그 프레임부터 곧바로 얼어붙는다", () => {
