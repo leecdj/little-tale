@@ -19,7 +19,7 @@ test("authored Q2 — 낌새 버블 + 접근 방식 선택 (정체 공개 없음
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "셋 둘 하나 점프로 출발하기" } });
   assert.match(t.say[0], /폴짝/);                             // 직전 출발 result
-  assert.match(t.say[1], /훌쩍훌쩍/);                          // 낌새 (소리만 — 정체는 Q3)
+  assert.match(t.say[1], /우는 소리/);                         // 낌새 (소리만 — 정체는 Q3)
   assert.ok(!t.say.join(" ").includes("요정"), "Q2에서 정체 공개 금지");
   assert.equal(t.questionBubble, "어떻게 살펴볼까?");
   assert.match(t.choices[0].id, /^magic\.explore\./);
