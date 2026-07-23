@@ -44,26 +44,13 @@ export type GameSlot = {
    */
   afterQuestion: number;
   game: GameId;
-  /** 2층 — 진입 서사 이유. 아이가 "왜 지금 이걸 하는지" 알게 한다 */
-  intro: string;
   /**
-   * 3층 — **게임 결과만** 말한다. ⚠️ **이야기를 서술하지 않는다.**
-   *
-   * Q5 뒤에 게임을 놓으면 다음 턴 첫 버블이 이미 카드별 에코로 교체된다
-   * (`companionTemplates.ts:196-199` — `say[0] = ep.obstaclePlay.echoes[bi][cardIdx]`).
-   * 예: "뿅뿅! 무지개 방울을 터뜨리며 물가를 걸었어!"
-   * outro가 같은 사건을 또 서술하면 아이는 **같은 장면을 두 번 듣는다**
-   * (design-reviewer 2026-07-19, spec §8.2).
-   *
-   * 역할 분담: **outro = 게임 결과 / echo = 이야기 서술.**
-   * 에코는 이미 카드별로 저작돼 있어 범용 outro보다 정확하다 — 죽이지 말고 살린다.
+   * [ADR-0016] intro/outro/playLabel 필드는 **없다** — 셸은 서사를 말하지 않는다.
+   * 데모 시절 셸이 챗을 모사하던 유산이라, 실제 챗 배선 후엔 같은 사건을 두 화자가
+   * 두 번 말했다(위기=챗 위기 버블, 해결=챗 result/에코가 이미 말한다 — 음성 포함).
+   * 진입은 카드 탭("~하자!" 청유형 = 놀이 승낙) → 포털 의식, 복귀는 자동이다.
+   * 게임 세계가 챗 서사와 맞는지는 **팔레트 위기 비트 ↔ 스킨 정합 감사**가 담당한다.
    */
-  outro: string;
-  /**
-   * 진입 화면 시작 버튼 문구(선택). 없으면 게임 무관 기본값.
-   * 조합의 카드 동사를 그대로 쓰면 아이가 뭘 할지 바로 안다.
-   */
-  playLabel?: string;
   /**
    * 이 슬롯의 장애물 아트 오버라이드(선택). 없으면 게임 기본 스프라이트.
    * "시소인데 바위" 같은 대사-아트 불일치를 슬롯별로 해소한다(로스터 spec §2·§8).
@@ -100,11 +87,11 @@ export type GameSlot = {
   leafArt?: LeafArt;
   /**
    * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
-   * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 카피·스킨·연출 파라미터만 바꾼다.
-   * **엔진 분기 오염 금지** — 조작은 1개 유지, 판타지·연출·카피만 카드를 따른다.
-   * 빈 객체 `{}` = 기본 카피 그대로(기본 카피가 이미 그 카드 편일 때).
-   * ⚠️ 없으면 현행 단일 카피(하위호환). 적용은 `resolveGameSlot`이 한다 — 폴백 카드
-   *    (팔레트 id 없음)는 cardIdx가 null이라 자동으로 기본 카피(§11.4 회귀 0).
+   * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 **스킨·연출 파라미터**를 바꾼다.
+   * (카피 변형은 ADR-0016으로 소멸 — 셸이 말을 안 하므로 바꿀 카피가 없다.)
+   * **엔진 분기 오염 금지** — 조작은 1개 유지, 판타지·연출만 카드를 따른다.
+   * 빈 객체 `{}` = 기본 그대로. 적용은 `resolveGameSlot`이 한다 — 폴백 카드
+   * (팔레트 id 없음)는 cardIdx가 null이라 자동으로 기본(§11.4 회귀 0).
    */
   variants?: [GameSlotVariant, GameSlotVariant];
   /**
@@ -118,9 +105,6 @@ export type GameSlot = {
 
 /** 카드 한 장에 대한 변형 — 모두 선택. 없는 필드는 기본 슬롯 값을 쓴다(§11.2 계약) */
 export type GameSlotVariant = {
-  intro?: string;
-  outro?: string;
-  playLabel?: string;
   /** 스킨 채널 — 카드의 명사에 맞는 아트로 갈아끼운다(예: 도토리→꽃잎) */
   obstacleArt?: ObstacleArt;
   lureArt?: LureArt;
@@ -143,9 +127,6 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
   if (!v) return slot;
   return {
     ...slot,
-    intro: v.intro ?? slot.intro,
-    outro: v.outro ?? slot.outro,
-    playLabel: v.playLabel ?? slot.playLabel,
     obstacleArt: v.obstacleArt ?? slot.obstacleArt,
     lureArt: v.lureArt ?? slot.lureArt,
     rhythmArt: v.rhythmArt ?? slot.rhythmArt,
@@ -183,7 +164,7 @@ export function isSlotAllowedAt(question: number): boolean {
  *    관찰 게임이 재미없어 폐기됐다. Q8(성공 축하)·Q4(티저)·Q10만 게임 금지.
  * 2. **저작 대사가 이미 그 행동을 말하는 조합**을 고른다. 게임에 맞춰 대사를 고치지 않는다.
  *    → 24조합 실제 장애물 대사 명사 인덱스 + 라이브 슬롯 카피 실증 = 로스터 spec **§8**.
- * 3. `outro`는 게임 결과만 — 이야기 서술은 에코가 한다(`GameSlot.outro` 주석).
+ * 3. 서사는 챗이 전담한다(ADR-0016) — 슬롯은 배치·스킨·변형 파라미터만 가진다.
  */
 export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   /**
@@ -194,16 +175,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "adventure.0": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "앗, 낙엽 더미에 폭 빠졌어! 낙엽을 폴짝 넘을 때마다 아침 해가 조금씩 더 떠올라 — 다 넘고 환한 아침을 맞자!",
-    outro: "폴짝폴짝! 낙엽을 다 넘자 아침 해가 환하게 떠올랐어!",
-    playLabel: "폴짝폴짝, 아침으로!",
     obstacleArt: { low: "leafPile", jumpOnly: true, dodgePattern: "even", dodgeDawn: true },
     variants: [
       {},
       {
-        intro: "앗, 낙엽 더미에 폭 빠졌어! 데굴데굴 구르며 낙엽 사이를 빠져나가자 — 하나씩 지날 때마다 아침 해가 조금씩 더 떠올라!",
-        outro: "데굴데굴! 낙엽을 다 지나자 아침 해가 환하게 떠올랐어!",
-        playLabel: "데굴데굴, 아침으로!",
         params: { dodgeLocomotion: "roll" },
       },
     ],
@@ -213,7 +188,6 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       "구르기는 이동 연출 변형(A.0-5 — 조작 불변). " +
       "ST-H 접음(아이 판정 전 철회, 2026-07-23), 아침 연출만 존속 — 어둠 추격은 끝판 스테이크가 " +
       "감당이 안 돼(검수 2연속 FAIL: 한 실수에 칸 2개) 걷어내고 dodgeDawn만 켠다. " +
-      "카피는 그림자 전제를 버리고 '넘을수록 아침이 밝아온다'로 재저작 — 화면(진행도 비례 밝아짐)과 1:1. " +
       "카드 A/B는 조작이 그대로라 안 건드림(선택→반영 유지).",
   },
 
@@ -222,27 +196,16 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
    * 대사가 "밟을 때마다 뿅뿅 튀어 올라"라 박자 게임과 정확히 맞는 유일 조합(A.1).
    * 축 0 표: 목표물=점프 버섯 발판 / 위험물=없음(미스는 타이밍 판정 자체 — 창 밖 탭=칸 -1) /
    * 피날레=버섯길 완주+셸 celebrate / 배경=마법 숲 저녁(아기 별 스토리 톤).
-   * 카드 A 폴짝 건너뛰기 / B 박자에 맞춰 사뿐사뿐 — 같은 조작(정점 탭), 카피만 변형(§11.2).
+   * 카드 A 폴짝 건너뛰기 / B 박자에 맞춰 사뿐사뿐 — 같은 조작(정점 탭). 서사 차이는 챗 에코가 전담(ADR-0016).
    * ⚠️ 신규 종 아이 판정 게이트(§13) — 실패 시 이 슬롯은 dodge 스킨으로 후퇴.
    */
   "magic.0": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 점프 버섯이 줄줄이 놓였어! 빛이 다음 버섯에 앉는 순간 톡— 눌러서 징검다리처럼 하나씩 밟고 건너가자!",
-    outro: "뿅! 뿅! 박자에 딱딱 맞춰 버섯을 하나씩 밟고 빛나는 길을 다 만들었어!",
-    playLabel: "폴짝폴짝 건너뛰자!",
     rhythmArt: { pad: "mushroomPad", bg: "magicForest" },
-    variants: [
-      {},
-      {
-        intro: "앗, 점프 버섯이 줄줄이! 통통 튀는 빛에 맞춰 톡톡— 눌러서 사뿐사뿐 밟고 지나가자!",
-        outro: "통통통! 튀는 빛에 딱딱 맞춰 사뿐사뿐 다 밟고 지나갔어!",
-        playLabel: "통통 박자 타자!",
-      },
-    ],
     reason:
       'Q5 위기1 · magic.ep0.obstacle 대사 "점프 버섯이 뿅뿅 튀어 올라" + 카드 A"🐸 폴짝폴짝 건너뛰자!"/' +
-      'B"🎵 통통 박자에 맞춰 가자!"(배정표 #5). 에코가 이야기(아기 별·요정 반응)를 잇는다 — outro는 게임 결과만.',
+      'B"🎵 통통 박자에 맞춰 가자!"(배정표 #5). 게임 뒤 이야기 서술은 에코(아기 별·요정 반응)가 잇는다.',
   },
 
   /**
@@ -253,16 +216,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "magic.1": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "우와, 계단이 씽— 미끄럼틀로 변신했어! 미끄러져 내려가면서 둥둥 뜬 마법 책을 폴짝 넘어 보자!",
-    outro: "씽—! 마법 책을 하나도 안 부딪히고 다 뛰어넘었어!",
-    playLabel: "씽~ 미끄러지자!",
     obstacleArt: { low: "spellbookPile", jumpOnly: true, dodgePattern: "sprint", dodgeCollect: true },
     variants: [
       { params: { dodgeLocomotion: "slide" } },
       {
-        intro: "우와, 계단이 씽— 미끄럼틀로 변신했어! 손을 번쩍 들고 슝— 내려가면서 마법 책을 폴짝 넘어 보자!",
-        outro: "슝—! 손 번쩍 들고도 마법 책을 다 뛰어넘었어! 정말 용감했어!",
-        playLabel: "손 번쩍, 슝!",
         params: { dodgeLocomotion: "slide", dodgeTrail: "spark" },
       },
     ],
@@ -278,16 +235,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "magic.3": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "우와, 젤리 길이 통통 출렁거려! 푹신 점프로 젤리 언덕을 폴짝폴짝 건너가 보자!",
-    outro: "통통! 젤리 언덕을 다 뛰어넘었어! 엉덩이가 푹신푹신했지?",
-    playLabel: "푹신 점프!",
     obstacleArt: { low: "jellyMound", jumpOnly: true, dodgePattern: "cluster" },
     variants: [
       {},
       {
-        intro: "우와, 젤리 길이 통통 출렁거려! 데굴데굴 구르면서 젤리 언덕 사이를 지나가 보자!",
-        outro: "데굴데굴! 젤리 언덕을 요리조리 다 지나쳤어! 통통 튕겼지?",
-        playLabel: "데굴데굴 굴러가자!",
         params: { dodgeLocomotion: "roll" },
       },
     ],
@@ -305,18 +256,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "family.0": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 마루가 삐거덕 미끄러워! 강아지가 쌔근쌔근 자고 있어. 빛이 다음 방석에 앉는 순간 톡— 눌러서 소리 없이 살금살금 밟고 건너가자!",
-    outro: "살금… 살금… 박자에 딱딱 맞춰 방석을 밟고 강아지도 안 깨우고 다 건넜어!",
-    playLabel: "살금살금 건너가자!",
     rhythmArt: { pad: "cushionPad", bg: "livingRoomNight" },
-    variants: [
-      {},
-      {
-        intro: "앗, 마루가 삐거덕 미끄러워! 빛이 방석에 앉을 때 뒤꿈치로 콩콩— 펭귄처럼 쫑쫑 소리 없이 밟고 건너가자!",
-        outro: "콩콩! 콩콩! 펭귄처럼 박자 타며 방석을 밟고 마루를 다 건넜어!",
-        playLabel: "펭귄처럼 쫑쫑!",
-      },
-    ],
     reason:
       'Q5 위기1 · family.ep0 미끄러운 마루(살금살금 건너기) + 카드 A"🧦 양말 벗고 맨발로 콩콩"/' +
       'B"🐧 펭귄처럼 뒤꿈치로 쫑쫑"(family.ep0.obstacle) — 둘 다 박자 맞춰 발 딛기 = 리듬 정합. ' +
@@ -332,18 +272,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "family.1": {
     afterQuestion: 5,
     game: "catch",
-    intro: "펑! 밀가루 봉투가 터져서 하얀 밀가루가 부엌 가득 둥실둥실 떠올랐어! 톡— 잡아서 그릇에 다시 담자!",
-    outro: "톡톡! 떠오른 밀가루를 하나도 안 놓치고 다 잡아서 그릇에 소복이 담았어!",
-    playLabel: "톡 잡아 담자!",
     catchArt: { bg: "kitchenFlour", items: ["flourMound"] },
-    variants: [
-      {},
-      {
-        intro: "펑! 밀가루 봉투가 터져서 하얀 밀가루가 둥실둥실 떠올랐어! 유령처럼 우우— 팔 휘저으며 톡톡 잡아 담자!",
-        outro: "우우~ 유령처럼 팔 휘저으며 떠오른 밀가루를 하나도 안 놓치고 다 잡았어!",
-        playLabel: "유령처럼 잡자!",
-      },
-    ],
     reason:
       'Q5 위기1 · family.ep1 "밀가루 봉투 펑 → 밀가루 뭉게구름 둥실 떠오름" + 카드 A"❄️ 톡톡 잡아 ' +
       '그릇에 담자"/B"👻 유령처럼 휘휘 잡자"(family.ep1.obstacle) — 둘 다 떠오른 것 톡 잡기 = catch 정합. ' +
@@ -357,16 +286,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "family.2": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "치익— 스프링클러 물줄기가 마당을 가로막았어! 물방울 사이로 폴짝폴짝 뛰어가 보자!",
-    outro: "촥촥! 물줄기를 다 뛰어넘었어! 물방울이 시원했지?",
-    playLabel: "폴짝 뛰어가자!",
     obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "even" },
     variants: [
       {},
       {
-        intro: "치익— 스프링클러 물줄기가 마당을 가로막았어! 반짝 무지개 사이로 쏙쏙 빠져나가 보자!",
-        outro: "쏙쏙! 무지개 사이로 다 빠져나갔어! 반짝반짝했지?",
-        playLabel: "무지개 사이로 쏙!",
         params: { dodgeTrail: "rainbow" },
       },
     ],
@@ -383,9 +306,6 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "family.3": {
     afterQuestion: 5,
     game: "sparkle",
-    intro: "퍽! 베개가 터져서 깃털 눈보라가 몰아쳐! 깃털을 후~ 불어 날리면서 지나가 보자!",
-    outro: "후우~! 깃털을 몽땅 날려 보냈어! 방이 다시 포근포근해졌네?",
-    playLabel: "후~ 불어 날리자!",
     sparkleArt: { look: "fluff", bg: "bedroomNight", hazard: "alarmClock", finale: "starglow", motion: "drift" },
     // [T5] 깃털 기본 FX = blow(터지지 않고 작아지며 후~ 날아감). 이전엔 폴백이 burst라 "깃털이 터지는"
     // 모순(사용자 검수). 카드A=blow(동일)·카드B=waft. 깃털은 절대 burst 안 함.
@@ -393,9 +313,6 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     variants: [
       { params: { sparkleStyle: "blow" } },
       {
-        intro: "퍽! 베개가 터져서 깃털 눈보라가 몰아쳐! 깃털을 살살 쓸어내면서 지나가 보자!",
-        outro: "샤르르~ 깃털이 사르르 내려앉았어! 포근포근!",
-        playLabel: "살살 쓸어내자!",
         params: { sparkleStyle: "waft" },
       },
     ],
@@ -412,18 +329,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "adventure.1": {
     afterQuestion: 5,
     game: "sparkle",
-    intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물장구 팡팡, 물방울을 맞받아치며 가자!",
-    outro: "첨벙첨벙! 물방울을 몽땅 터뜨렸어! 물고기들도 신났네?",
-    playLabel: "물장구 팡팡!",
     sparkleArt: { look: "spray", bg: "streamDay", hazard: "pufferfish", finale: "splash", motion: "bounce", twoStage: true },
-    variants: [
-      {},
-      {
-        intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물방울을 팡팡 튀기면서 지나가 보자!",
-        outro: "팡팡! 물방울을 신나게 다 튀겼어! 물고기들도 신났네?",
-        playLabel: "물방울 팡팡!",
-      },
-    ],
     reason:
       'Q5 위기1 · adventure.ep1.obstacle 대사 "물보라 때문에 앞이 안 보여" + 카드 A"물장구로 ' +
       '맞받아치자"/B"물방울 팡팡 튀기며 가자"(재저작, 배정표 A.2). 탭=물방울 팡이 이 순간의 게임 버전.',
@@ -436,16 +342,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "adventure.2": {
     afterQuestion: 5,
     game: "sparkle",
-    intro: "에취! 민들레 홀씨가 잔뜩 날아와 앞을 가렸어! 후~ 불어 날리면서 달려가 보자!",
-    outro: "후우~! 홀씨를 몽땅 날려 보냈어! 에취도 뚝 그쳤네?",
-    playLabel: "후~ 불어 날리자!",
     sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee", motion: "spiral" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {
-        intro: "에취! 민들레 홀씨가 잔뜩 날아와 앞을 가렸어! 나비처럼 살랑살랑, 홀씨를 흩날리며 가자!",
-        outro: "살랑살랑~ 홀씨가 나비처럼 예쁘게 흩어졌어!",
-        playLabel: "살랑살랑 지나가자!",
         params: { sparkleStyle: "waft" },
       },
     ],
@@ -463,18 +363,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "adventure.3": {
     afterQuestion: 5,
     game: "echo",
-    intro: "앗, 동굴이 깜깜해서 길이 안 보여! 깜깜한 곳을 톡 누르면 메아리가 퍼지고 빛나는 돌이 반짝— 빛나는 돌을 톡톡 이어서 길을 밝히자!",
-    outro: "반짝! 반짝! 메아리로 빛나는 돌을 다 이어서 동굴이 환하게 밝아졌어! 출구가 보여!",
-    playLabel: "메아리로 길 밝히자!",
     echoArt: { bg: "caveDark", stone: "glowCrystal", decoy: "caveBomb" }, // [T4] rock→진짜 폭탄(움직임)
-    variants: [
-      {},
-      {
-        intro: "앗, 동굴이 깜깜해서 길이 안 보여! 랄랄라~ 톡 누르면 메아리가 노래처럼 퍼지고 빛나는 돌이 반짝— 톡톡 이어서 길을 밝히자!",
-        outro: "랄랄라~ 메아리가 노래하며 빛나는 돌을 다 이어서 동굴이 환해졌어! 출구가 보여!",
-        playLabel: "랄랄라 메아리로!",
-      },
-    ],
     reason:
       'Q5 위기1 · adventure.ep3 "깜깜 동굴, 사랑해~/랄랄라~ 외치니 메아리가 큰 길을 알려 줬어" + ' +
       '카드 A"📣 사랑해~ 외치자"/B"🎵 랄랄라~ 노래하자"(adventure.ep3.obstacle) — 둘 다 소리(메아리)로 ' +
@@ -491,18 +380,11 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     afterQuestion: 5,
     game: "sparkle",
     sparkleArt: { motion: "bounce", twoStage: true }, // [ST-G G-4] 캐논 "통통 튀는 방울" + [G-5] 2단 팝
-    intro: "우아— 무지개 방울이 잔뜩 떠올랐어! 통통 튀는 방울을 톡톡 터뜨려 보자!",
-    // 게임 결과만. "길이 열렸다" 같은 이야기 서술은 에코가 한다(§8.2)
-    outro: "펑! 펑! 방울을 다 터뜨리자 무지개가 스르르 떠올랐어!",
-    playLabel: "톡톡 터뜨리자!",
-    // 카드 변형(§11.2): A "뿅뿅 터뜨리며 가자" = 기본 카피 그대로 / B "후~ 크게 불며 가자" =
-    // 같은 톡인데 방울이 터지지 않고 바람에 둥실 날아간다(blow FX — 렌더 층만, popAt 동일).
+    // 카드 변형(§11.2): B "후~ 크게 불며 가자" = 같은 톡인데 방울이 터지지 않고 바람에 둥실
+    // 날아간다(blow FX — 렌더 층만, popAt 동일). A는 기본.
     variants: [
       {},
       {
-        intro: "우아— 무지개 방울이 잔뜩 떠올랐어! 방울을 톡 건드려서 후~ 바람에 날려 보내자!",
-        outro: "후우~! 방울을 몽땅 날려 보내자 무지개가 스르르 떠올랐어!",
-        playLabel: "후~ 불어 날리자!",
         params: { sparkleStyle: "blow" },
       },
     ],
@@ -522,18 +404,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "friendship.3": {
     afterQuestion: 5,
     game: "catch",
-    intro: "앗, 바람이 휭! 돗자리랑 소풍 물건이 몽땅 두둥실 떠올랐어! 톡 눌러 잡아서 돗자리에 다시 차리자!",
-    outro: "톡톡! 날아가던 소풍 물건을 하나도 안 놓치고 다 잡아서 돗자리에 소풍상을 예쁘게 차렸어!",
-    playLabel: "톡 잡아서 차리자!",
     catchArt: { bg: "picnicHill", items: ["sandwich", "picnicApple", "juiceCup"] },
-    variants: [
-      {},
-      {
-        intro: "앗, 바람이 휭! 돗자리랑 소풍 물건이 몽땅 두둥실 떠올랐어! 톡 눌러 잡아서 도시락처럼 돗자리에 꾹 눌러 차리자!",
-        outro: "톡톡! 날아가던 물건을 다 잡아 돗자리에 꾹꾹 눌러 차렸어! 바람에도 얌전해졌어!",
-        playLabel: "톡 잡아 눌러 놓자!",
-      },
-    ],
     reason:
       'Q5 위기1 · friendship.ep3 "바람에 돗자리가 날아감(잡아야 앞으로)" + 카드 A"🏃 뛰어가서 잡자"/' +
       'B"🍱 도시락으로 눌러 놓자"(friendship.ep3.obstacle) — 탭=톡 잡기로 자연 매핑(B=잡아서 눌러 ' +
@@ -546,16 +417,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "friendship.2": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "치익— 잔디밭 스프링클러가 물줄기를 쏘아 올려 길을 막았어! 물줄기 사이로 폴짝폴짝 뛰어 보자!",
-    outro: "촥촥! 물줄기를 다 뛰어넘었어! 잔디 냄새가 시원했지?",
-    playLabel: "폴짝 뛰자!",
     obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "sprint" },
     variants: [
       {},
       {
-        intro: "치익— 잔디밭 스프링클러가 물줄기를 쏘아 올려 길을 막았어! 반짝 무지개 사이로 쏙쏙 빠져나가 보자!",
-        outro: "쏙쏙! 무지개 사이로 다 빠져나갔어! 눈부셨지?",
-        playLabel: "무지개 사이로 쏙!",
         params: { dodgeTrail: "rainbow" },
       },
     ],
@@ -572,21 +437,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.0": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "앗, 커다란 책수레가 길을 떡 막았어! 수레 밑으로 살금살금 기어서, 책더미는 폴짝 넘어서 가자!",
-    outro: "쏙쏙, 폴짝! 수레도 책더미도 다 지나갔어! 소리도 안 냈네?",
-    playLabel: "살금살금 기어가자!",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
     obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even" },
-    // ⚠️ 풀 dodge(점프+숙이기)라 두 카드 모두 카피가 양쪽 동작을 안내해야 한다(reviewer 2026-07-22 —
-    //    카드=유일 동작 관행이 처음 안 맞는 슬롯).
-    variants: [
-      {},
-      {
-        intro: "앗, 커다란 책수레가 길을 떡 막았어! 책더미는 폴짝 넘고, 수레가 오면 쏙 숙여서 조용히 지나가 보자!",
-        outro: "폴짝, 쏙! 책더미도 수레도 다 지나갔어! 사서 선생님도 몰랐을걸?",
-        playLabel: "폴짝 지나가자!",
-      },
-    ],
+    // ⚠️ 풀 dodge(점프+숙이기) — "카드=유일 동작" 관행이 처음 안 맞는 슬롯(reviewer 2026-07-22).
+    //    동작 안내는 무언어 온보딩(게임 내 어포던스)이 담당한다(ADR-0016).
     reason:
       'Q5 위기1 · growth.ep0.obstacle 대사 "책수레가 떡 막았어(조용히)" + 카드 A"수레 밑으로 살금 ' +
       '기어가자"(숙이기)/B"수레 옆으로 폴짝 지나가자"(재저작, A.2). 수레=high(밑 개구부)·책더미=low — ' +
@@ -600,16 +454,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.1": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "어라, 무대 커튼 자락이 앞을 가렸어! 재주넘기로 폴짝폴짝 넘어가 보자!",
-    outro: "폴짝! 커튼 자락을 멋지게 다 뛰어넘었어!",
-    playLabel: "재주넘기 폴짝!",
     obstacleArt: { low: "curtainFold", jumpOnly: true, dodgePattern: "cluster", dodgeCollect: true },
     variants: [
       {},
       {
-        intro: "어라, 무대 커튼 자락이 앞을 가렸어! 빙글빙글 돌면서 커튼 사이를 빠져나가 보자!",
-        outro: "빙글빙글~ 커튼 사이를 멋지게 다 지나쳤어!",
-        playLabel: "빙글빙글 돌자!",
         params: { dodgeLocomotion: "roll" },
       },
     ],
@@ -627,18 +475,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.2": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 빛이 다음 물감 자리에 앉는 순간 톡— 손도장 콩콩 찍으며 물감 웅덩이를 건너가자!",
-    outro: "콩! 콩! 알록달록 손도장을 딱딱 박자에 맞춰 찍으며 물감 웅덩이를 다 건넜어!",
-    playLabel: "손도장 콩콩!",
     rhythmArt: { pad: "paintBlob", bg: "artRoomPaint" },
-    variants: [
-      {},
-      {
-        intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 빛이 물감 자리에 앉을 때 딱 맞춰 발도장 콩콩— 알록달록 발자국 찍으며 건너가자!",
-        outro: "콩! 콩! 알록달록 발도장을 박자에 맞춰 찍으며 물감 웅덩이를 다 건넜어!",
-        playLabel: "발도장 콩콩!",
-      },
-    ],
     reason:
       'Q5 위기1 · growth.ep2 물감 웅덩이(도장 찍으며 건너기) + 카드 A"🖐️ 손도장 콩콩 찍으며 ' +
       '건너자"/B"👣 발도장 콩콩 찍으며 건너자"(growth.ep2.obstacle) — 둘 다 박자 맞춰 도장 찍기 = ' +
@@ -651,21 +488,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.3": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "덜컹덜컹! 울퉁불퉁 자갈밭이 나타났어! 요리조리 폴짝, 자갈 무더기를 피해서 가 보자!",
-    outro: "요리조리! 자갈을 하나도 안 밟고 다 지나갔어!",
-    playLabel: "요리조리 피하자!",
     obstacleArt: { low: "pebbleCluster", jumpOnly: true, dodgePattern: "sprint" },
-    variants: [
-      {},
-      {
-        intro: "덜컹덜컹! 울퉁불퉁 자갈밭이 나타났어! 천천히 콩콩, 자갈 무더기를 하나씩 넘어가 보자!",
-        outro: "콩콩! 자갈 무더기를 천천히 다 넘어갔어! 씩씩했어!",
-        playLabel: "천천히 콩콩!",
-      },
-    ],
     reason:
       'Q5 위기1 · growth.ep3.obstacle 대사 "울퉁불퉁 자갈밭" + 카드 A"지그재그로 요리조리 피하자"/' +
-      'B"천천히 콩콩 넘어가자"(배정표 #20). 둘 다 점프 통과 — 카피만 갈린다.',
+      'B"천천히 콩콩 넘어가자"(배정표 #20). 둘 다 점프 통과(조작 불변).',
   },
 
   /**
@@ -677,18 +503,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.0": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 시냇가 진흙탕이 질퍽질퍽 앞을 막았어! 빛이 다음 나뭇잎에 앉는 순간 톡— 신발 벗고 뽁뽁 밟으며 건너가자!",
-    outro: "뽁! 뽁! 나뭇잎을 딱딱 박자에 맞춰 밟으며 진흙탕을 다 건넜어!",
-    playLabel: "뽁뽁 밟으며 가자!",
     rhythmArt: { pad: "leafStep", bg: "creekMud" },
-    variants: [
-      {},
-      {
-        intro: "앗, 시냇가 진흙탕이 질퍽질퍽! 빛이 다음 나뭇잎에 앉는 순간 톡— 징검다리처럼 사뿐사뿐 밟으며 건너가자!",
-        outro: "사뿐! 사뿐! 나뭇잎을 징검다리처럼 박자 타며 밟고 진흙탕을 다 건넜어!",
-        playLabel: "징검다리 사뿐사뿐!",
-      },
-    ],
     reason:
       'Q5 위기1 · nature.ep0 진흙탕(맨발 뽁뽁/나뭇잎 징검다리 밟으며 건너기) + 카드 A"🦶 맨발로 ' +
       '뽁뽁 걸어가자"/B"🌿 나뭇잎을 밟으며 가자"(nature.ep0.obstacle) — 둘 다 박자 맞춰 발 딛기 = ' +
@@ -703,17 +518,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.1": {
     afterQuestion: 5,
     game: "sparkle",
-    intro: "앗, 민들레 홀씨 구름이 앞을 온통 막았어! 후~ 불어 헤치면서 지나가 보자!",
-    outro: "후우~! 홀씨를 몽땅 날려 보냈어! 하얀 눈 같았지?",
-    playLabel: "후~ 불어 헤치자!",
     sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee", motion: "drift" },
     variants: [
       { params: { sparkleStyle: "blow" } },
-      {
-        intro: "앗, 민들레 홀씨 구름이 앞을 온통 막았어! 홀씨를 톡톡 터뜨리면서 지나가 보자!",
-        outro: "톡톡! 홀씨를 뿅뿅 다 터뜨렸어! 하얗게 흩날렸지?",
-        playLabel: "톡톡 터뜨리자!",
-      },
+      {},
     ],
     reason:
       'Q5 위기1 · nature.ep1.obstacle 대사 "홀씨 구름" + 카드 A"후~ 불어서 헤치자"(blow)/' +
@@ -730,18 +538,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.2": {
     afterQuestion: 5,
     game: "leaf",
-    intro: "우수수— 큰 나무에서 단풍잎이 잔뜩 흩날려! 손가락으로 쓱쓱 쓸어서 가운데로 낙엽 산을 쌓고 풍덩 뛰어들자!",
-    outro: "쓱쓱! 오색 단풍잎을 몽땅 모아 커다란 낙엽 산에 풍덩 뛰어들었어!",
-    playLabel: "쓱쓱 쓸어 모으자!",
     leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
-    variants: [
-      {},
-      {
-        intro: "우수수— 큰 나무에서 단풍잎이 잔뜩 흩날려! 손가락으로 쓱쓱 쓸어 오색 잎을 훌훌 흩날리며 낙엽 산을 쌓자!",
-        outro: "쓱쓱! 오색 단풍잎을 훌훌 흩날리며 몽땅 모아 커다란 낙엽 산을 쌓았어!",
-        playLabel: "훌훌 쓸어 모으자!",
-      },
-    ],
     reason:
       'Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 폴짝 뛰어 나오자"/B"🌪️ 낙엽을 헤치고 나오자"' +
       "(nature.ep2.obstacle) — 쓸기가 잎을 흩날리며 동시에 모아 카드B 봉합(리서치 2026-07-23). " +
@@ -756,18 +553,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.3": {
     afterQuestion: 5,
     game: "leaf",
-    intro: "우수수— 단풍 언덕에 오색 낙엽이 산더미로 흩날려! 손가락으로 쓱쓱 쓸어 낙엽 산을 크게 쌓고 풍덩 빠져 보자!",
-    outro: "쓱쓱! 오색 단풍잎을 몽땅 모아 커다란 낙엽 산에 풍덩 빠졌어!",
-    playLabel: "쓱쓱 쓸어 모으자!",
     leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
-    variants: [
-      {},
-      {
-        intro: "우수수— 단풍 언덕에 오색 낙엽이 산더미로 흩날려! 쓱쓱 쓸어 모아 잎을 하늘로 휙휙 날리며 낙엽 산을 쌓자!",
-        outro: "쓱쓱! 오색 잎을 하늘로 휙휙 날리며 몽땅 모아 커다란 낙엽 산을 쌓았어!",
-        playLabel: "휙휙 쓸어 모으자!",
-      },
-    ],
     reason:
       'Q5 위기1 · nature.ep3 낙엽 놀이 + 카드 A"🍂 한 번 풍덩 들어가 보자"/B"🌬️ 잎을 하늘로 날려 ' +
       '보자"(nature.ep3.obstacle) — 쓸기가 잎을 날리며 모아 카드B 봉합. leafEngine 재사용(nature.2 ' +
@@ -788,22 +574,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "friendship.0": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "앗, 놀이터에 커다란 시소가 앞을 막았네! 폴짝 뛰어넘어서 지나가 보자!",
-    // 게임 결과만. "친구에게 갔어" 같은 이야기 서술은 에코가 한다(§8.2)
-    outro: "휘잉! 시소를 요리조리 다 뛰어넘었어! 하나도 안 부딪혔네?",
-    playLabel: "폴짝 뛰어넘자!",
     // 시소는 점프 어포던스만 또렷하다 → jumpOnly. low만 시소 스킨(seesaw-low).
     obstacleArt: { low: "seesawLow", jumpOnly: true, dodgePattern: "cluster" },
-    // 카드 변형(§11.2): A "달려가 슝 뛰어넘자"(재저작 — 옛 "밑으로 기어가자"는 jumpOnly와 모순,
-    // §11.2 재저작 예외) / B "시소를 타고 폴짝 넘자" = 기본 카피 그대로. 둘 다 점프 동사 — 조작 불변.
-    variants: [
-      {
-        intro: "앗, 놀이터에 커다란 시소가 앞을 막았네! 다다다 달려가서 슝— 뛰어넘어 보자!",
-        outro: "슝! 힘껏 달려서 시소를 다 뛰어넘었어! 하나도 안 부딪혔네?",
-        playLabel: "달려서 뛰어넘자!",
-      },
-      {},
-    ],
+    // 두 카드("달려가 슝 뛰어넘자"/"시소를 타고 폴짝 넘자") 모두 점프 동사 — 연출 변형 불요(ADR-0016 후 빈 쌍 정리).
     reason:
       "Q5 위기1이고 friendship.explore.0.b 대사가 " +
       '"커다란 시소가 앞을 딱 가로막았어" + 카드 A"달려가 슝 뛰어넘자"/B"시소를 타고 폴짝 넘자"다. ' +
@@ -819,10 +592,6 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "friendship.1": {
     afterQuestion: 5,
     game: "lure",
-    intro: "앗, 다람쥐 가족이 길을 콕 막고 있어! 도토리를 살살 놓아서 친구가 되어 보자!",
-    // 게임 결과만. "친구랑 함께 갔어" 같은 이야기 서술은 에코가 한다(§8.2)
-    outro: "톡톡! 도토리를 놓자 다람쥐들이 쪼르르 다가와 친구가 됐어!",
-    playLabel: "도토리를 놓아 주자!",
     // 대사 "다람쥐 가족" + 카드 "도토리를 놓아 주자"에 맞춘 대상·먹이 아트(§9.6 결정 ①)
     lureArt: { target: "squirrel", food: "acorn" },
     // 카드 변형(§11.2): A "꽃잎을 살짝 놓아 주자"(재저작 — 옛 "손 흔들어 인사"는 놓기 메커닉과 모순,
@@ -830,9 +599,6 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     // 둘 다 "놓기" 동사 — 조작 불변, 먹이 스킨만 갈린다.
     variants: [
       {
-        intro: "앗, 다람쥐 가족이 길을 콕 막고 있어! 고운 꽃잎을 살짝 놓아서 친구가 되어 보자!",
-        outro: "톡톡! 꽃잎을 놓자 다람쥐들이 쪼르르 다가와 킁킁— 친구가 됐어!",
-        playLabel: "꽃잎을 놓아 주자!",
         lureArt: { target: "squirrel", food: "petal" },
       },
       {},
