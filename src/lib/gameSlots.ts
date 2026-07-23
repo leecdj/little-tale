@@ -194,23 +194,26 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "adventure.0": {
     afterQuestion: 5,
     game: "dodge",
-    intro: "앗, 푹신한 낙엽 더미에 폭 빠졌어! 낙엽 더미를 폴짝폴짝 뛰어넘으며 나가 보자!",
-    outro: "폴짝폴짝! 낙엽 더미를 다 뛰어넘었어! 간지럼도 이겨 냈네?",
-    playLabel: "폴짝 뛰어나가자!",
-    obstacleArt: { low: "leafPile", jumpOnly: true, dodgePattern: "even" },
+    intro: "앗, 낙엽 더미에 폭 빠졌는데 저녁 그림자가 스멀스멀 밀려와! 낙엽을 폴짝 넘을 때마다 발밑에 반딧불이 켜져 — 그림자보다 앞서 나가자!",
+    outro: "폴짝폴짝! 반딧불을 하나씩 켜며 그림자보다 앞서 다 빠져나왔어!",
+    playLabel: "그림자보다 빨리!",
+    obstacleArt: { low: "leafPile", jumpOnly: true, dodgePattern: "even", dodgeChase: true },
     variants: [
       {},
       {
-        intro: "앗, 푹신한 낙엽 더미에 폭 빠졌어! 데굴데굴 구르면서 낙엽 사이를 빠져나가 보자!",
-        outro: "데굴데굴! 낙엽 더미를 요리조리 다 지나쳤어! 간지럼도 이겨 냈네?",
-        playLabel: "데굴데굴 굴러가자!",
+        intro: "앗, 낙엽 더미에 폭 빠졌는데 저녁 그림자가 스멀스멀 밀려와! 데굴데굴 구르며 낙엽 사이를 빠져나가자 — 지날 때마다 반딧불이 켜져!",
+        outro: "데굴데굴! 반딧불을 하나씩 켜며 그림자보다 앞서 다 빠져나왔어!",
+        playLabel: "데굴데굴, 그림자보다!",
         params: { dodgeLocomotion: "roll" },
       },
     ],
     reason:
       'Q5 위기1 · adventure.ep0.obstacle 대사 "낙엽 더미에 폭 빠졌어… 어떻게 나오지?" + ' +
       '카드 A"폴짝 뛰어나오자"/B"데굴데굴 굴러 나오자"(배정표 #1). 시소 선례로 jumpOnly, ' +
-      "구르기는 이동 연출 변형(A.0-5 — 조작 불변).",
+      "구르기는 이동 연출 변형(A.0-5 — 조작 불변). " +
+      "[ST-H 파일럿] dodgeChase 켬 — 회피(부정 목표)를 앞서기(긍정)로 바꾸고 반딧불 트레일로 세상 축적(⑤)을 준다. " +
+      "픽션은 저녁 그림자(산책길 해질녘 — 챗 위기와 무모순, 카드 선택은 조작 그대로라 선택→반영 유지). " +
+      "9슬롯 중 이 슬롯만 파일럿 — 아이 판정 후 확대 여부 결정.",
   },
 
   /**

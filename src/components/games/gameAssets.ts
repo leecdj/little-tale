@@ -153,6 +153,13 @@ export type ObstacleArt = {
   dodgePattern?: DodgePattern;
   /** [ST-G G-2] 점프 정점 수집물(별·반딧불) 켜기 — "피하며 줍기". 미수집 무벌. collect 프리셋 슬롯만. */
   dodgeCollect?: boolean;
+  /**
+   * [ST-H] 어둠 추격 + 불빛 트레일 켜기 — "피하기"를 "앞서기"로 바꾼다.
+   * 통과하면 발밑에 불이 켜지고 어둠이 밀려난다(세상 축적 ⑤). 어둠이 닿으면 칸 -1(게임오버 없음).
+   * 끝판 안전장치는 엔진이 보장(`CHASE_SAFE_REMAIN`). **어둠 픽션이 어울리는 슬롯만** 켠다 —
+   * 9슬롯 전부 켜면 그것대로 획일화다.
+   */
+  dodgeChase?: boolean;
 };
 
 /**

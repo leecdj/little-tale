@@ -125,6 +125,57 @@ export const COLLECT_R = 9;
 /** 수집물 스폰 간격(%) — 장애물과 어긋나게 흩어 일부는 정점에서 줍고 일부는 놓친다(무벌) */
 const COLLECT_SPAWN_GAP = 78;
 
+/* ────────────────────────────────────────────────────────────────────────────
+ * [ST-H] chase 프리셋 — "피하기"를 "앞서기"로 (사용자 판정 2026-07-23:
+ * "rhythm이 너무 재밌어서 dodge가 재미없게 느껴진다")
+ *
+ * ## 진단
+ * dodge의 목표는 **부정형**이었다 — 성공 = "아무 일도 안 일어남". 그리고 지나간 장애물이
+ * 사라져 **세상에 아무것도 축적되지 않는다**(game-design 스킬 ⑤ 세상 변화 부재). rhythm은
+ * 켜진 돌이 남아 "내가 놓은 길"이 보이는데 dodge는 남는 게 0이었다.
+ *
+ * ## 설계 — 숫자 하나(chaseX)가 진행·스테이크·긴장을 동시에 표현
+ *   x < chaseX          어둠이 삼킨 자리
+ *   chaseX < x < HERO_X **내가 켠 불빛** = 어둠과의 격차 = 안전 마진
+ *   x > HERO_X          아직 어두운 앞길
+ * 별도 게이지 UI가 없다 — 세상이 곧 계기판이다(rhythm의 "정보를 두 곳에 안 그린다"와 같은 원리).
+ *
+ * ## 스테이크≠벌 (ADR-0015)
+ * 어둠이 닿아도 **게임오버·초기화 없음**. 칸 -1 + 어둠이 물러난다(재획득 가능).
+ *
+ * ## ⚠️ 끝판 자충수 방지 (game-design 스킬 셀프플레이 축 2 · R4 먹구름 사고)
+ * "추적·수렴 메커닉은 끝판에서 자충수가 되는지 완주 E2E로 확인 — 실패해야 진행되는 역설 금지."
+ * → 남은 장애물이 CHASE_SAFE_REMAIN 이하면 **어둠은 전진도 탈취도 하지 않는다.** 마지막 구간은
+ *   구조적으로 항상 클리어 가능하다(테스트로 못박음).
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** 어둠의 시작 위치(%) — 화면 왼쪽에 살짝 보이게. "왜 달리는지"가 0초에 읽혀야 한다 */
+export const CHASE_START_X = 2;
+/** 어둠이 올 수 있는 최대 위치(%) — 주인공 뒤 5%. 절대 덮치지 않는다(공포 상한) */
+export const CHASE_MAX_X = HERO_X - 5;
+/**
+ * 어둠이 물러날 수 있는 하한(%) — **항상 화면에 남아 있어야 한다.**
+ * ⚠️ 처음엔 -30이었다. 그랬더니 잘 플레이할수록 어둠이 화면 밖으로 사라져 **긴장도 피드백도
+ *    같이 사라졌다**(브라우저 실측 2026-07-23: 6개 통과에 gap 10→31, 어둠 완전 소실).
+ *    "잘하면 새 연출이 안 보인다"는 역설이라 3%로 올려 늘 한 뼘은 보이게 한다.
+ */
+export const CHASE_MIN_X = 3;
+/** 어둠의 기본 전진 속도(%/s) — 가만있으면 다가온다 */
+export const CHASE_CREEP = 2.6;
+/**
+ * 장애물 하나 통과 시 어둠을 밀어내는 양(%) — 잘하면 격차가 벌어진다(보상).
+ * ⚠️ 7이었을 때 **능숙하면 gap이 최대치에 고정**돼 긴장이 사라졌다(실측: 9연속 통과 내내 gap 19).
+ *    장애물 간격 동안 다가오는 양(초반 speed38/gap62 → 1.63s × CHASE_CREEP ≈ 4.2%,
+ *    후반 speed58/gap50 → 0.86s × ≈ 2.2%)과 **비슷하게** 잡아야 격차가 숨을 쉰다.
+ */
+export const CHASE_PUSHBACK = 3.2;
+/** 피격 시 어둠이 훅 다가오는 양(%) — 실수의 대가가 뒤에서 보인다 */
+export const CHASE_SURGE = 5;
+/** 어둠이 칸을 뺏은 뒤 물러나는 양(%) — 연속 탈취를 막는다 */
+export const CHASE_TAKE_RETREAT = 16;
+/** 남은 장애물이 이 수 이하면 어둠이 멈춘다 — 끝판 클리어를 구조적으로 보장 */
+export const CHASE_SAFE_REMAIN = 2;
+
 /**
  * [ST-G G-1] 장애물 리듬 프리셋 — 같은 엔진·다른 슬롯의 "또 이거야" 제거(spec §13.3).
  * **엔진 분기가 아니라 스폰 간격 배수만 바꾸는 데이터 층**(반응시간=속도 기준이라 불변, 회복만 달라짐).
@@ -201,9 +252,25 @@ export type DodgeState = {
   nextCollectX: number;
   /** 이번 프레임 주운 것 — 렌더가 팡+음계로 소비 */
   justCollected: { x: number; y: number; n: number }[];
+  /** [ST-H] chase 프리셋 켜짐 — 어둠 추격 + 불빛 트레일 */
+  chaseEnabled: boolean;
+  /** 어둠의 앞 경계 x(%). 이 왼쪽은 삼켜진 자리, 여기서 HERO_X까지가 내가 켠 불빛(=격차) */
+  chaseX: number;
+  /**
+   * 불빛 자국이 찍힌 시점의 scroll 값들. 렌더가 `x = HERO_X - (scroll - mark)`로 위치를 뽑는다
+   * — 위치를 직접 들고 있지 않아 스크롤과 어긋날 수 없다(rhythm pathAt과 같은 "파생" 원칙).
+   */
+  trailMarks: number[];
+  /** 어둠이 칸을 뺏은 순간(ms) — 렌더가 "훅" 연출로 소비. -9999=아직 없음 */
+  chaseTookAt: number;
 };
 
-export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePattern; collect?: boolean }): DodgeState {
+export function createDodgeState(opts?: {
+  jumpOnly?: boolean;
+  pattern?: DodgePattern;
+  collect?: boolean;
+  chase?: boolean;
+}): DodgeState {
   return {
     t: 0,
     obstacles: [],
@@ -227,7 +294,36 @@ export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePat
     nextCollectId: 1,
     nextCollectX: 118, // 첫 장애물보다 살짝 뒤에서 시작(어긋나게)
     justCollected: [],
+    chaseEnabled: opts?.chase ?? false,
+    chaseX: CHASE_START_X,
+    trailMarks: [],
+    chaseTookAt: -9999,
   };
+}
+
+/**
+ * 남은 장애물 수 — 끝판 안전장치 판정의 **단일 출처**.
+ * ⚠️ 인자를 상태가 아니라 **칸 수**로 받는다. tick 안에서는 이번 프레임에 갱신된 지역변수
+ *    `cleared`로 판단해야 해서 상태 객체를 못 넘긴다 — 시그니처를 숫자로 두지 않으면
+ *    tick이 자체 인라인 공식을 쓰게 되고(초안이 그랬다) "단일 출처"가 말뿐이 된다.
+ */
+export function remainingObstacles(cleared: number): number {
+  return Math.max(0, DODGE_TARGET - cleared);
+}
+
+/** 이 칸 수가 끝판 안전 구간인가 — 전진·탈취를 막는 유일한 판정식 */
+export function isChaseFrozen(cleared: number): boolean {
+  return remainingObstacles(cleared) <= CHASE_SAFE_REMAIN;
+}
+
+/** 상태 기준 편의 래퍼(테스트·렌더용) */
+export function chaseFrozen(s: DodgeState): boolean {
+  return isChaseFrozen(s.cleared);
+}
+
+/** 어둠과 주인공 사이 거리(%) = 내가 켠 불빛의 폭 = 안전 마진. 렌더·테스트 공용 */
+export function chaseGap(s: DodgeState): number {
+  return HERO_X - s.chaseX;
 }
 
 /**
@@ -314,6 +410,8 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   let cleared = s.cleared;
   let hits = s.hits;
   let combo = s.combo;
+  let clearedGained = 0; // 이번 프레임 통과 수 — chase 밀어내기·불빛 자국에 쓴다
+  let hitsGained = 0; //   이번 프레임 피격 수 — chase 전진에 쓴다
   let invulnUntil = s.invulnUntil;
   let hitStopAt = s.hitStopAt;
   const next: Obstacle[] = [];
@@ -333,11 +431,13 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
         // 겹친 어느 순간에 회피 성공 → 통과
         resolved = true;
         cleared += 1;
+        clearedGained += 1;
         combo = Math.min(COMBO_MAX, combo + 1);
       } else if (passedHero && t >= invulnUntil) {
         // 회피 못 한 채 완전히 지나감 → 실패. 진행 칸 -1(바닥 0 — 스테이크, HIT_PENALTY 주석)
         resolved = true;
         hits += 1;
+        hitsGained += 1;
         cleared = Math.max(0, cleared - HIT_PENALTY);
         combo = 0; // 피격은 콤보를 끊는다
         invulnUntil = t + HIT_COOLDOWN_MS;
@@ -389,6 +489,61 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     collectibles = movedC;
   }
 
+  const scroll = s.scroll + speed * dt;
+
+  // --- [ST-H] 어둠 추격 + 불빛 트레일 — chase 프리셋만 ---
+  let chaseX = s.chaseX;
+  let trailMarks = s.trailMarks;
+  let chaseTookAt = s.chaseTookAt;
+  if (s.chaseEnabled) {
+    /**
+     * 끝판 안전 구간이면 어둠은 **얼어붙는다**(전진·후퇴·탈취 모두 정지) — 자충수 방지의 단일 지점.
+     *
+     * ⚠️ **프레임 시작값과 반영값 중 "더 진행된 쪽"으로 판단한다.** 반영값(cleared)만 쓰면:
+     *    끝판 경계(10/12, 얼음)에서 피격 → 같은 프레임에 10→9로 떨어지며 **얼음이 스스로 풀려**
+     *    CHASE_SURGE가 먹고 탈취까지 발동 → 9→8. 실수 한 번에 칸이 **2개** 깎였다
+     *    (reviewer 재현 2026-07-23: `{cleared:10, chaseX:17}` + 피격 → `cleared:8`).
+     *    안전장치가 지켜야 할 바로 그 지점에서 깨진 것. 시작값만 쓰면 반대로 마지막 통과 직후
+     *    한 프레임 늦게 얼어붙는다. 둘 중 큰 쪽이면 양쪽 다 맞다.
+     */
+    const frozen = isChaseFrozen(Math.max(s.cleared, cleared));
+
+    // 얼어붙으면 **전진·후퇴 둘 다 멈춘다** — 위치를 그대로 붙잡아 클라이맥스의 긴장을 지킨다.
+    // (초안은 얼어 있어도 밀어내기를 줬더니 끝판에 어둠이 최대치까지 물러나 긴장이 빠졌다.)
+    if (!frozen) {
+      chaseX += CHASE_CREEP * dt; //             가만있으면 다가온다
+      chaseX += hitsGained * CHASE_SURGE; //     실수하면 훅
+      chaseX -= clearedGained * CHASE_PUSHBACK; // 잘하면 밀려난다
+    }
+
+    /**
+     * 어둠이 닿음 → 칸 -1 + 물러남. 게임오버·초기화 없음(스테이크≠벌).
+     *
+     * ⚠️ **도착은 조건과 무관하게 항상 "소비"된다(반드시 물러난다).** 칸을 뺏을지만 조건부다.
+     *    이전 판은 탈취가 막히면 어둠을 **상한에 주차한 채** 뒀는데, 그러면 막은 게 아니라
+     *    **한 프레임 미룬 것**이었다 — 얼음이 풀리는 즉시 재발동해 결국 -2가 났다
+     *    (reviewer 재현 2026-07-23: 피격 직후 10→9, 그 뒤 100프레임에 →8. chaseX 13·15·17
+     *     전부 동일. 서투른 플레이면 자연히 이 구간에 들어온다).
+     *    도착을 항상 소비시키면 "대기 중인 탈취"라는 상태 자체가 사라져 구멍이 닫힌다.
+     *
+     * 칸을 안 뺏는 두 경우:
+     *  - `frozen`  — 끝판 안전 구간(완주 보장)
+     *  - `hitsGained > 0` — 같은 프레임 피격과 겹침. 한 프레임에 칸은 최대 1개(무벌)
+     */
+    if (chaseX >= CHASE_MAX_X) {
+      if (!frozen && hitsGained === 0) {
+        cleared = Math.max(0, cleared - 1);
+        chaseTookAt = t;
+      }
+      chaseX = CHASE_MAX_X - CHASE_TAKE_RETREAT;
+    }
+    chaseX = Math.max(CHASE_MIN_X, Math.min(CHASE_MAX_X, chaseX));
+
+    // 통과할 때마다 발밑에 불빛 자국. 어둠에 삼켜지면(자국 x < chaseX) 목록에서 뺀다.
+    if (clearedGained > 0) trailMarks = [...trailMarks, scroll];
+    trailMarks = trailMarks.filter((m) => HERO_X - (scroll - m) > chaseX - 6);
+  }
+
   return {
     ...s,
     t,
@@ -403,7 +558,10 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     hitStopAt,
     nextSpawnX,
     nextId,
-    scroll: s.scroll + speed * dt,
+    scroll,
+    chaseX,
+    trailMarks,
+    chaseTookAt,
     collectibles,
     collected,
     nextCollectId,
