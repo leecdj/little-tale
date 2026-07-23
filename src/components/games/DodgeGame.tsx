@@ -358,7 +358,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       )}
       {bg.mid && (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"
+          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-40"
           style={{
             height: `${FLOOR_H + 12}%`,
             backgroundImage: `url(${bg.mid.src})`,
@@ -456,18 +456,21 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       })}
 
       {/* ── 바닥 ── */}
-      <div className="absolute inset-x-0 bottom-0 z-0 bg-[hsl(var(--mint))]" style={{ height: `${FLOOR_H}%` }}>
-        {bg.ground && (
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage: `url(${bg.ground.src})`,
-              backgroundRepeat: "repeat-x",
-              backgroundSize: "auto 100%",
-              backgroundPositionX: `${-(scroll % 100)}%`,
-            }}
-          />
-        )}
+      {/* [T7] 바닥 — 하드 밴드 + 잔디/흙 지면 타일(상/하단 분리 → 어지러움, 사용자 검수) 제거.
+          하늘과 부드럽게 블렌드되는 소프트 그라디언트 지면(하드 경계 없음) + 은은한 지면선만. */}
+      <div
+        className="absolute inset-x-0 bottom-0 z-0"
+        style={{
+          height: `${FLOOR_H + 6}%`,
+          background: "linear-gradient(to bottom, hsl(var(--mint) / 0) 0%, hsl(var(--mint) / 0.35) 26%, hsl(var(--mint) / 0.7) 100%)",
+        }}
+      >
+        {/* 히어로가 서는 지면선 — 은은한 소프트 라인(하드 밴드 아님) */}
+        <div
+          className="absolute inset-x-0"
+          style={{ bottom: `${(FLOOR_H / (FLOOR_H + 6)) * 100}%`, height: "2px", background: "hsl(var(--mint) / 0.5)", filter: "blur(1px)" }}
+          aria-hidden
+        />
       </div>
 
       {/* ── 주인공: 제자리. 점프=translateY, 숙이기=scaleY. 프레임 애니메이션 없음 ── */}
