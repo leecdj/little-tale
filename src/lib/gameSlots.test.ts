@@ -277,3 +277,66 @@ test("[ST-G G-1] dodge 9슬롯 리듬 프리셋 배정 — 3-3-3, 동일 스킨 
   assert.equal(resolveGameSlot(GAME_SLOTS["magic.3"], 1).obstacleArt?.dodgePattern, "cluster",
     "variant 통과 후 프리셋 유실");
 });
+
+test("[ST-G G-4] sparkle 5슬롯 거동 프리셋 배정 — 동일 홀씨 스킨 차별화", () => {
+  const expected: Record<string, "bounce" | "drift" | "spiral"> = {
+    "magic.2": "bounce", "adventure.1": "bounce",
+    "family.3": "drift", "nature.1": "drift",
+    "adventure.2": "spiral",
+  };
+  for (const [key, m] of Object.entries(expected)) {
+    const slot = GAME_SLOTS[key];
+    assert.equal(slot.game, "sparkle", `${key}가 sparkle가 아니다`);
+    assert.equal(slot.sparkleArt?.motion, m, `${key} 거동 불일치`);
+  }
+  // adventure.2 vs nature.1 — 둘 다 홀씨(fluff/meadowDay/bee) 스킨인데 거동을 다르게
+  const a2 = GAME_SLOTS["adventure.2"].sparkleArt;
+  const n1 = GAME_SLOTS["nature.1"].sparkleArt;
+  assert.equal(a2?.look, n1?.look, "전제: 둘 다 fluff");
+  assert.equal(a2?.hazard, n1?.hazard, "전제: 둘 다 bee");
+  assert.notEqual(a2?.motion, n1?.motion, "같은 홀씨 스킨인데 거동까지 같으면 '또 이거야'");
+  // 거동이 variant(카드 blow 등) 통과 후에도 유지
+  assert.equal(resolveGameSlot(GAME_SLOTS["magic.2"], 1).sparkleArt?.motion, "bounce",
+    "variant 통과 후 거동 유실");
+});
+
+test("[ST-G G-2] dodge 점프 정점 수집 프리셋 — 2슬롯, pattern과 additive 공존", () => {
+  const collectSlots = ["magic.1", "growth.1"];
+  for (const key of collectSlots) {
+    const slot = GAME_SLOTS[key];
+    assert.equal(slot.game, "dodge", `${key}가 dodge가 아니다`);
+    assert.equal(slot.obstacleArt?.dodgeCollect, true, `${key} 수집 프리셋 미설정`);
+    assert.equal(slot.obstacleArt?.jumpOnly, true, `${key} collect는 jumpOnly와 함께여야(정점 수집물이 낮은 장애물 위)`);
+    // G-1 리듬 프리셋과 공존(additive) — 서로 안 덮는다
+    assert.ok(slot.obstacleArt?.dodgePattern, `${key} collect가 pattern을 덮었다(공존 실패)`);
+  }
+  // 나머지 dodge 슬롯엔 collect 없음(2슬롯만)
+  const collectCount = Object.values(GAME_SLOTS).filter((s) => s.obstacleArt?.dodgeCollect).length;
+  assert.equal(collectCount, 2, `collect 슬롯이 2개가 아니다: ${collectCount}`);
+});
+
+test("[ST-G G-5] sparkle 2단 팝 프리셋 — 2슬롯, motion과 additive 공존", () => {
+  const twoStageSlots = ["magic.2", "adventure.1"];
+  for (const key of twoStageSlots) {
+    const slot = GAME_SLOTS[key];
+    assert.equal(slot.game, "sparkle", `${key}가 sparkle가 아니다`);
+    assert.equal(slot.sparkleArt?.twoStage, true, `${key} 2단 팝 미설정`);
+    assert.ok(slot.sparkleArt?.motion, `${key} 2단 팝이 motion을 덮었다(공존 실패)`);
+  }
+  const twoStageCount = Object.values(GAME_SLOTS).filter((s) => s.sparkleArt?.twoStage).length;
+  assert.equal(twoStageCount, 2, `2단 팝 슬롯이 2개가 아니다: ${twoStageCount}`);
+});
+
+test("[ST-G G-3] dodge 아치문 선택 — growth.0(dual)에만, jumpOnly 아님", () => {
+  const g0 = GAME_SLOTS["growth.0"];
+  assert.equal(g0.game, "dodge");
+  assert.equal(g0.obstacleArt?.dodgeChoice, true, "growth.0 아치문 선택 미설정");
+  // choice는 위(점프)/아래(숙이기) 둘 다 써야 하므로 jumpOnly면 안 된다
+  assert.notEqual(g0.obstacleArt?.jumpOnly, true, "choice 슬롯이 jumpOnly면 선택이 무의미");
+  assert.ok(g0.obstacleArt?.high, "choice엔 숙이기용 high 스킨 필요(dual)");
+  // 1슬롯만
+  const choiceCount = Object.values(GAME_SLOTS).filter((s) => s.obstacleArt?.dodgeChoice).length;
+  assert.equal(choiceCount, 1, `아치문 선택 슬롯이 1개가 아니다: ${choiceCount}`);
+  // G-1 리듬과 additive 공존
+  assert.ok(g0.obstacleArt?.dodgePattern, "choice가 pattern을 덮었다");
+});

@@ -11,6 +11,8 @@ import {
   isCleared,
   difficultyAt,
   patternGapMul,
+  COLLECT_Y,
+  COLLECT_R,
   DODGE_TARGET,
   HERO_X,
   JUMP_CLEAR_Y,
@@ -370,7 +372,7 @@ function autoPlay(s0: DodgeState, maxMs = 90000, step = 16.67): DodgeState {
   let s = s0;
   for (let e = 0; e < maxMs && !isCleared(s); e += step) {
     const threat = s.obstacles.find(
-      (o) => !o.resolved && o.kind === "low" && o.x > HERO_X - 2 && o.x < HERO_X + 26,
+      (o) => !o.resolved && (o.kind === "low" || o.kind === "choice") && o.x > HERO_X - 2 && o.x < HERO_X + 26,
     );
     if (threat) s = jump(s);
     s = tick(s, step);
@@ -436,4 +438,91 @@ test("세 프리셋 전부 완주 가능(끝판 자충수 없음 — 5축 #2)", 
     const cleared = autoPlay(createDodgeState({ jumpOnly: true, pattern }));
     assert.ok(isCleared(cleared), `${pattern} 프리셋이 완주 불가(끝판 클리어 실패)`);
   }
+});
+
+// ─────────────────────────── [ST-G G-2] 점프 정점 수집물 ───────────────────────────
+
+test("기본은 수집물 없음(회귀) — collect 프리셋만 뜬다", () => {
+  let s = createDodgeState({ jumpOnly: true });
+  for (let i = 0; i < 400; i++) s = tick(s, 16.67);
+  assert.equal(s.collectibles.length, 0, "collect 아닌데 수집물이 떴다");
+  assert.equal(s.collected, 0);
+});
+
+test("collect 프리셋 — 수집물이 정점 높이(COLLECT_Y)에 뜬다", () => {
+  let s = createDodgeState({ jumpOnly: true, collect: true });
+  for (let i = 0; i < 400; i++) s = tick(s, 16.67);
+  assert.ok(s.collectibles.length > 0, "collect인데 수집물이 안 떴다");
+  for (const c of s.collectibles) assert.equal(c.y, COLLECT_Y, "수집물이 정점 높이가 아니다");
+});
+
+test("점프해서 정점 높이에 닿으면 줍는다(collected+·justCollected)", () => {
+  const base = createDodgeState({ jumpOnly: true, collect: true });
+  const s = { ...base, collectibles: [{ id: 1, x: HERO_X, y: COLLECT_Y, collected: false }], y: COLLECT_Y, vy: 0 };
+  const after = tick(s, 16.67);
+  assert.equal(after.collected, 1, "정점에서 안 주웠다");
+  assert.equal(after.justCollected.length, 1, "팡+음계 신호가 없다");
+});
+
+test("땅에 있으면(점프 안 함) 못 줍고 — **미수집 무벌**(cleared·hits 불변)", () => {
+  const base = createDodgeState({ jumpOnly: true, collect: true });
+  const s = { ...base, collectibles: [{ id: 1, x: HERO_X, y: COLLECT_Y, collected: false }], y: 0, vy: 0, cleared: 3 };
+  const after = tick(s, 16.67);
+  assert.equal(after.collected, 0, "땅인데 정점 수집물을 주웠다");
+  assert.equal(after.cleared, 3, "미수집이 진행 칸을 깎았다(벌 금지)");
+  assert.equal(after.hits, 0, "미수집이 피격으로 셈됐다");
+});
+
+test("수집은 클리어 조건과 무관 — 보너스 카운트일 뿐", () => {
+  const base = createDodgeState({ jumpOnly: true, collect: true });
+  const s = { ...base, collectibles: [{ id: 1, x: HERO_X, y: COLLECT_Y, collected: false }], y: COLLECT_Y };
+  const after = tick(s, 16.67);
+  assert.ok(after.collected >= 1);
+  assert.equal(after.cleared, 0, "수집이 clear 칸을 올렸다(별개여야)");
+  assert.ok(!isCleared(after), "수집으로 클리어됐다(장애물 통과와 무관해야)");
+});
+
+test("collect 프리셋도 완주 가능(수집이 진행을 막지 않는다 — 5축 #2)", () => {
+  const cleared = autoPlay(createDodgeState({ jumpOnly: true, collect: true }));
+  assert.ok(isCleared(cleared), "collect 프리셋 완주 불가");
+});
+
+test("수집은 관대 반경(COLLECT_R) 안이면 딸려온다", () => {
+  const base = createDodgeState({ jumpOnly: true, collect: true });
+  // 정확히 정점은 아니고 반경 안(정점보다 살짝 아래)에서 스쳐도 줍힌다
+  const s = { ...base, collectibles: [{ id: 1, x: HERO_X + COLLECT_R * 0.6, y: COLLECT_Y, collected: false }], y: COLLECT_Y - COLLECT_R * 0.6 };
+  const after = tick(s, 16.67);
+  assert.equal(after.collected, 1, "반경 안인데 안 딸려왔다");
+});
+
+// ─────────────────────────── [ST-G G-3] 아치문 선택(choice) ───────────────────────────
+
+test("choice 장애물 — 점프로도 숙이기로도 통과(둘 다 정답·오답 없음)", () => {
+  const ground = createDodgeState({ choiceGate: true });
+  // 서 있으면 통과 못 함(스테이크는 그대로 — 아무것도 안 하면 부딪힘)
+  assert.ok(!avoids(ground, "choice"), "가만히 서서 choice를 통과했다");
+  // 점프하면 통과
+  assert.ok(avoids({ ...ground, y: JUMP_CLEAR_Y + 1 }, "choice"), "점프로 choice를 못 넘었다");
+  // 숙이면 통과
+  assert.ok(avoids({ ...ground, duckUntil: ground.t + 100 }, "choice"), "숙여서 choice를 못 지났다");
+});
+
+test("choiceGate면 모든 장애물이 choice로 스폰된다", () => {
+  let s = createDodgeState({ choiceGate: true });
+  const kinds = new Set<string>();
+  for (let i = 0; i < 400; i++) { s = tick(s, 16.67); for (const o of s.obstacles) kinds.add(o.kind); }
+  assert.ok(kinds.has("choice"), "choiceGate인데 choice가 안 나왔다");
+  assert.ok(!kinds.has("low") && !kinds.has("high"), "choiceGate인데 low/high가 섞였다");
+});
+
+test("기본은 choice 없음(회귀)", () => {
+  assert.equal(createDodgeState().choiceGate, false);
+  let s = createDodgeState();
+  for (let i = 0; i < 200; i++) s = tick(s, 16.67);
+  assert.ok(!s.obstacles.some((o) => o.kind === "choice"), "choiceGate 아닌데 choice가 나왔다");
+});
+
+test("choiceGate — 점프만으로 완주 가능(한 가지 선택만으로도 클리어 — 오답 없음의 귀결)", () => {
+  const cleared = autoPlay(createDodgeState({ choiceGate: true }));
+  assert.ok(isCleared(cleared), "choice를 점프만으로 완주 못 함");
 });

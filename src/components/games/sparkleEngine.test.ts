@@ -14,7 +14,9 @@ import {
   COMBO_WINDOW_MS,
   COMBO_MAX,
   ON_SCREEN_BASE,
+  sparkleMotionStep,
   type SparkleState,
+  type Sparkle,
 } from "./sparkleEngine.ts";
 
 function run(s: SparkleState, ms: number, step = 16.67): SparkleState {
@@ -278,4 +280,115 @@ test("끝판 오탭으로 추적이 재점화돼도 클리어에 도달한다 �
     else s = run(s, 30);
   }
   assert.ok(isCleared(s), "재점화 후 클리어 불가 — 끝판 교착 재발");
+});
+
+// ─────────────────────────── [ST-G G-4] 목표물 거동 프리셋 ───────────────────────────
+
+/** 중앙(벽 무관)의 반짝이 — 거동 단위 테스트용 */
+function centerSparkle(vx: number, vy: number): Sparkle {
+  return { id: 1, x: 50, y: 50, vx, vy, popped: false, phase: 0, big: false };
+}
+
+/** 거동별 오토플레이 — 매 프레임 가장 가까운 반짝이를 톡(완주 가능성) */
+function autoPlaySparkle(motion: "bounce" | "drift" | "spiral", maxMs = 60000, step = 16.67): SparkleState {
+  let s = createSparkleState({ motion });
+  for (let e = 0; e < maxMs && !isCleared(s); e += step) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (sp) s = popAt(s, sp.x, sp.y);
+    s = tick(s, step);
+  }
+  return s;
+}
+
+test("기본 거동은 bounce (회귀)", () => {
+  assert.equal(createSparkleState().motion, "bounce");
+  assert.equal(createSparkleState({ motion: "drift" }).motion, "drift");
+});
+
+test("drift는 bounce보다 수평 이동이 느리다(속도 절반)", () => {
+  const sp = centerSparkle(24, 0);
+  const b = sparkleMotionStep(sp, "bounce", 0.05, 100);
+  const d = sparkleMotionStep(sp, "drift", 0.05, 100);
+  assert.ok(Math.abs(d.x - 50) < Math.abs(b.x - 50), "drift가 bounce만큼 빠르다(차별 실패)");
+});
+
+test("spiral은 속도 벡터가 회전한다(곡선 — 직선 bounce와 다름)", () => {
+  const sp = centerSparkle(20, 0); // 오른쪽으로 진행
+  const b = sparkleMotionStep(sp, "bounce", 0.05, 100);
+  const p = sparkleMotionStep(sp, "spiral", 0.05, 100);
+  const angB = Math.atan2(b.vy, b.vx);
+  const angP = Math.atan2(p.vy, p.vx);
+  assert.ok(Math.abs(angB) < 1e-9, "bounce는 방향 유지여야");
+  assert.ok(Math.abs(angP) > 1e-3, "spiral인데 속도 방향이 안 휜다");
+});
+
+test("세 거동 전부 완주 가능(판정 불변 — 5축 #2)", () => {
+  for (const motion of ["bounce", "drift", "spiral"] as const) {
+    assert.ok(isCleared(autoPlaySparkle(motion)), `${motion} 거동이 완주 불가`);
+  }
+});
+
+test("거동은 결정적 — 같은 입력 시퀀스면 같은 상태", () => {
+  const a = run(createSparkleState({ motion: "spiral" }), 500);
+  const b = run(createSparkleState({ motion: "spiral" }), 500);
+  assert.deepEqual(a, b);
+});
+
+// ─────────────────────────── [ST-G G-5] 2단 팝(큰 방울 분열) ───────────────────────────
+
+test("기본은 큰 방울 없음(회귀) — twoStage 프리셋만", () => {
+  const s = createSparkleState();
+  assert.equal(s.twoStage, false);
+  assert.equal(s.sparkles.some((sp) => sp.big), false, "twoStage 아닌데 큰 방울이 있다");
+});
+
+test("twoStage — 큰 방울이 섞여 있다", () => {
+  const s = createSparkleState({ twoStage: true });
+  assert.equal(s.twoStage, true);
+  assert.ok(s.sparkles.some((sp) => sp.big), "twoStage인데 큰 방울이 없다");
+  assert.ok(s.sparkles.some((sp) => !sp.big), "전부 큰 방울이면 안 된다(섞여야)");
+});
+
+test("큰 방울을 터뜨리면 작은 2개로 분열(연쇄) — 산물은 작다", () => {
+  let s = createSparkleState({ twoStage: true });
+  const big = s.sparkles.find((sp) => sp.big && !sp.popped)!;
+  const aliveBefore = s.sparkles.filter((sp) => !sp.popped).length;
+  const idsBefore = new Set(s.sparkles.map((sp) => sp.id));
+  s = popAt(s, big.x, big.y);
+  const aliveAfter = s.sparkles.filter((sp) => !sp.popped);
+  assert.equal(aliveAfter.length, aliveBefore - 1 + 2, "큰 방울 분열이 +2가 아니다");
+  const born = aliveAfter.filter((sp) => !idsBefore.has(sp.id));
+  assert.equal(born.length, 2, "분열 산물이 2개가 아니다");
+  assert.ok(born.every((sp) => !sp.big), "분열 산물이 또 크다(무한 분열 위험)");
+  // 산물은 큰 방울 자리 근처에서 태어난다
+  assert.ok(born.every((sp) => Math.abs(sp.x - big.x) < 1 && Math.abs(sp.y - big.y) < 1), "산물이 엉뚱한 자리");
+});
+
+test("작은 방울(분열 산물·일반)을 터뜨리면 분열 안 한다", () => {
+  let s = createSparkleState({ twoStage: true });
+  const small = s.sparkles.find((sp) => !sp.big && !sp.popped)!;
+  const aliveBefore = s.sparkles.filter((sp) => !sp.popped).length;
+  s = popAt(s, small.x, small.y);
+  const aliveAfter = s.sparkles.filter((sp) => !sp.popped).length;
+  assert.equal(aliveAfter, aliveBefore - 1, "작은 방울인데 분열했다");
+});
+
+test("2단 팝도 클리어 목표는 SPARKLE_TARGET 그대로 — 난이도 회귀 없음", () => {
+  let s = createSparkleState({ twoStage: true });
+  let guard = 0;
+  while (!isCleared(s) && guard < 3000) {
+    const sp = s.sparkles.find((x) => !x.popped);
+    if (sp) s = popAt(s, sp.x, sp.y);
+    else s = run(s, 30);
+    guard++;
+  }
+  assert.ok(isCleared(s), "twoStage 완주 불가");
+  assert.equal(s.popped, SPARKLE_TARGET, `팝 총량 ${s.popped} ≠ 목표(회귀)`);
+});
+
+test("2단 팝 결정성 — 같은 입력이면 같은 상태", () => {
+  const a = createSparkleState({ twoStage: true });
+  const b = createSparkleState({ twoStage: true });
+  const big = a.sparkles.find((sp) => sp.big)!;
+  assert.deepEqual(popAt(a, big.x, big.y), popAt(b, big.x, big.y));
 });

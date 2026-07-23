@@ -252,7 +252,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "우와, 계단이 씽— 미끄럼틀로 변신했어! 미끄러져 내려가면서 둥둥 뜬 마법 책을 폴짝 넘어 보자!",
     outro: "씽—! 마법 책을 하나도 안 부딪히고 다 뛰어넘었어!",
     playLabel: "씽~ 미끄러지자!",
-    obstacleArt: { low: "spellbookPile", jumpOnly: true, dodgePattern: "sprint" },
+    obstacleArt: { low: "spellbookPile", jumpOnly: true, dodgePattern: "sprint", dodgeCollect: true },
     variants: [
       { params: { dodgeLocomotion: "slide" } },
       {
@@ -382,7 +382,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "퍽! 베개가 터져서 깃털 눈보라가 몰아쳐! 깃털을 후~ 불어 날리면서 지나가 보자!",
     outro: "후우~! 깃털을 몽땅 날려 보냈어! 방이 다시 포근포근해졌네?",
     playLabel: "후~ 불어 날리자!",
-    sparkleArt: { look: "fluff", bg: "bedroomNight", hazard: "alarmClock", finale: "starglow" },
+    sparkleArt: { look: "fluff", bg: "bedroomNight", hazard: "alarmClock", finale: "starglow", motion: "drift" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {
@@ -408,7 +408,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "푸슛! 물고기들이 뿜은 물보라가 앞을 가렸어! 물장구 팡팡, 물방울을 맞받아치며 가자!",
     outro: "첨벙첨벙! 물방울을 몽땅 터뜨렸어! 물고기들도 신났네?",
     playLabel: "물장구 팡팡!",
-    sparkleArt: { look: "spray", bg: "streamDay", hazard: "pufferfish", finale: "splash" },
+    sparkleArt: { look: "spray", bg: "streamDay", hazard: "pufferfish", finale: "splash", motion: "bounce", twoStage: true },
     variants: [
       {},
       {
@@ -432,7 +432,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "에취! 민들레 홀씨가 잔뜩 날아와 앞을 가렸어! 후~ 불어 날리면서 달려가 보자!",
     outro: "후우~! 홀씨를 몽땅 날려 보냈어! 에취도 뚝 그쳤네?",
     playLabel: "후~ 불어 날리자!",
-    sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee" },
+    sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee", motion: "spiral" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {
@@ -483,6 +483,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "magic.2": {
     afterQuestion: 5,
     game: "sparkle",
+    sparkleArt: { motion: "bounce", twoStage: true }, // [ST-G G-4] 캐논 "통통 튀는 방울" + [G-5] 2단 팝
     intro: "우아— 무지개 방울이 잔뜩 떠올랐어! 통통 튀는 방울을 톡톡 터뜨려 보자!",
     // 게임 결과만. "길이 열렸다" 같은 이야기 서술은 에코가 한다(§8.2)
     outro: "펑! 펑! 방울을 다 터뜨리자 무지개가 스르르 떠올랐어!",
@@ -568,7 +569,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "쏙쏙, 폴짝! 수레도 책더미도 다 지나갔어! 소리도 안 냈네?",
     playLabel: "살금살금 기어가자!",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
-    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even" },
+    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even", dodgeChoice: true },
     // ⚠️ 풀 dodge(점프+숙이기)라 두 카드 모두 카피가 양쪽 동작을 안내해야 한다(reviewer 2026-07-22 —
     //    카드=유일 동작 관행이 처음 안 맞는 슬롯).
     variants: [
@@ -595,7 +596,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "어라, 무대 커튼 자락이 앞을 가렸어! 재주넘기로 폴짝폴짝 넘어가 보자!",
     outro: "폴짝! 커튼 자락을 멋지게 다 뛰어넘었어!",
     playLabel: "재주넘기 폴짝!",
-    obstacleArt: { low: "curtainFold", jumpOnly: true, dodgePattern: "cluster" },
+    obstacleArt: { low: "curtainFold", jumpOnly: true, dodgePattern: "cluster", dodgeCollect: true },
     variants: [
       {},
       {
@@ -698,7 +699,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "앗, 민들레 홀씨 구름이 앞을 온통 막았어! 후~ 불어 헤치면서 지나가 보자!",
     outro: "후우~! 홀씨를 몽땅 날려 보냈어! 하얀 눈 같았지?",
     playLabel: "후~ 불어 헤치자!",
-    sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee" },
+    sparkleArt: { look: "fluff", bg: "meadowDay", hazard: "bee", motion: "drift" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {

@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { cutoutSprite } from "./spriteCutout";
 import type { DodgePattern } from "./dodgeEngine";
+import type { SparkleMotion } from "./sparkleEngine";
 
 /**
  * 런타임에 컷아웃해 쓰는 스프라이트.
@@ -112,6 +113,13 @@ export type SparkleArt = {
   bg?: GameFullBgKey;
   hazard?: GameSpriteKey;
   finale?: "rainbow" | "splash" | "starglow";
+  /**
+   * [ST-G G-4] 목표물 거동 프리셋(슬롯별 조준 감각 차별화, spec §13.3). ObstacleArt.dodgePattern과
+   * 같은 원리 — `createSparkleState` 생성 opt로 엔진에 넘어간다(이동식만·판정 불변). 없으면 bounce.
+   */
+  motion?: SparkleMotion;
+  /** [ST-G G-5] 2단 팝 — 큰 방울이 작은 2개로 분열(연쇄 쾌감). 클리어 목표 불변. 1~2슬롯. */
+  twoStage?: boolean;
 };
 
 /**
@@ -142,6 +150,10 @@ export type ObstacleArt = {
    * `GameVariantParams`(렌더 전용)와 분리 — 이 값은 엔진이 소비한다.
    */
   dodgePattern?: DodgePattern;
+  /** [ST-G G-2] 점프 정점 수집물(별·반딧불) 켜기 — "피하며 줍기". 미수집 무벌. collect 프리셋 슬롯만. */
+  dodgeCollect?: boolean;
+  /** [ST-G G-3] 아치문 선택 — 모든 장애물이 choice(위 점프/아래 숙이기 둘 다 통과·오답 없음). dual 슬롯만. */
+  dodgeChoice?: boolean;
 };
 
 /**

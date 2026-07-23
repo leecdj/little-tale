@@ -78,7 +78,7 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
   const flies = fxStyle !== "burst"; // blow·waft는 BurstFx 대신 FlyAway 렌더
   const look = LOOKS[sparkleArt?.look ?? "default"];
   const bgSrc = GAME_FULLBG_SRC[sparkleArt?.bg ?? "skyNight"];
-  const stateRef = useRef<SparkleState>(createSparkleState());
+  const stateRef = useRef<SparkleState>(createSparkleState({ motion: sparkleArt?.motion, twoStage: sparkleArt?.twoStage }));
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -260,7 +260,7 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       />
 
       {/* 계측 프로브 — 하네스가 "터뜨린 순간"을 읽는 통로(M2) */}
-      <span data-game-probe="sparkle" data-popped={popped} data-combo={snapshot.combo} data-t={Math.round(t)} className="hidden" aria-hidden />
+      <span data-game-probe="sparkle" data-popped={popped} data-combo={snapshot.combo} data-t={Math.round(t)} data-motion={sparkleArt?.motion ?? "bounce"} data-twostage={sparkleArt?.twoStage ? "1" : "0"} data-bigs={snapshot.sparkles.filter((s) => !s.popped && s.big).length} data-alive={JSON.stringify(snapshot.sparkles.filter((s) => !s.popped).map((s) => [Math.round(s.x), Math.round(s.y)]))} className="hidden" aria-hidden />
 
       {/* 진행 표시: 터뜨린 반짝이 칸 */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
@@ -329,7 +329,8 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       {/* ── 통통 튀는 목표물 ── (이모지 아님 — 룩별 CSS 구슬 + 반짝 glint. 룩=슬롯 스킨, 배정표 A.1) */}
       {sparkles.map((sp) => {
         if (sp.popped) return null;
-        const size = SPARKLE_R * 2;
+        // [ST-G G-5] 큰 방울은 1.5배 크게(연쇄의 시작점 — 판정 반경 SPARKLE_R은 불변, 시각만)
+        const size = SPARKLE_R * 2 * (sp.big ? 1.5 : 1);
         const hue = look.hue(sp.id);
         const twinkle = reduced ? 1 : 0.9 + 0.1 * Math.sin(t / 260 + sp.phase);
         const glint = reduced ? 0 : Math.sin(t / 480 + sp.phase) * 28;

@@ -108,7 +108,22 @@ export const COMBO_MAX = 8;
  */
 export const HIT_PENALTY = 1;
 
-export type ObstacleKind = "low" | "high";
+/** low=점프로만, high=숙이기로만, [ST-G G-3] choice=점프·숙이기 아무거나(위/아래 아치 선택·오답 없음) */
+export type ObstacleKind = "low" | "high" | "choice";
+
+/**
+ * [ST-G G-2] 점프 정점 수집물(별·반딧불) — "피하기"→"피하며 줍기"(spec §13.3).
+ * 점프 정점 높이에만 뜬다. 점프하며 지나가면 딸려온다(수집=보상 FX+음계). **미수집 무벌**(스테이크≠벌).
+ * collect 프리셋 슬롯만 소비 — 판정·클리어 조건 불변(수집은 별개 보너스 카운트).
+ */
+export type Collectible = { id: number; x: number; y: number; collected: boolean };
+
+/** 수집물이 뜨는 높이(정점 근처) — 점프해야만 닿는다. 점프 정점 ≈26%, JUMP_CLEAR_Y=16 사이 */
+export const COLLECT_Y = 22;
+/** 수집 반경(%) — 관대하게(4~8세). 점프 궤적이 스쳐도 딸려오게 */
+export const COLLECT_R = 9;
+/** 수집물 스폰 간격(%) — 장애물과 어긋나게 흩어 일부는 정점에서 줍고 일부는 놓친다(무벌) */
+const COLLECT_SPAWN_GAP = 78;
 
 /**
  * [ST-G G-1] 장애물 리듬 프리셋 — 같은 엔진·다른 슬롯의 "또 이거야" 제거(spec §13.3).
@@ -176,9 +191,21 @@ export type DodgeState = {
   jumpOnly: boolean;
   /** [ST-G G-1] 장애물 리듬 프리셋(슬롯별 체감 차별화). 스폰 간격 배수만 바꾼다 — 판정 불변. */
   pattern: DodgePattern;
+  /** [ST-G G-2] 점프 정점 수집물. collect 프리셋만 뜬다(빈 배열이면 없음) */
+  collectibles: Collectible[];
+  /** 주운 수집물 수(보너스 — 클리어 조건과 무관) */
+  collected: number;
+  /** collect 프리셋 켜짐 — 수집물 스폰 여부 */
+  collectEnabled: boolean;
+  nextCollectId: number;
+  nextCollectX: number;
+  /** [ST-G G-3] 아치문 선택 프리셋 — 모든 장애물이 choice(위/아래 아무거나 통과) */
+  choiceGate: boolean;
+  /** 이번 프레임 주운 것 — 렌더가 팡+음계로 소비 */
+  justCollected: { x: number; y: number; n: number }[];
 };
 
-export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePattern }): DodgeState {
+export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePattern; collect?: boolean; choiceGate?: boolean }): DodgeState {
   return {
     t: 0,
     obstacles: [],
@@ -196,6 +223,13 @@ export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePat
     scroll: 0,
     jumpOnly: opts?.jumpOnly ?? false,
     pattern: opts?.pattern ?? "even",
+    collectibles: [],
+    collected: 0,
+    collectEnabled: opts?.collect ?? false,
+    nextCollectId: 1,
+    nextCollectX: 118, // 첫 장애물보다 살짝 뒤에서 시작(어긋나게)
+    justCollected: [],
+    choiceGate: opts?.choiceGate ?? false,
   };
 }
 
@@ -240,6 +274,8 @@ export function duck(s: DodgeState): DodgeState {
 
 /** 장애물 종류별 회피 조건이 충족됐는가 */
 export function avoids(s: DodgeState, kind: ObstacleKind): boolean {
+  // [ST-G G-3] 아치문 선택 — 위(점프)든 아래(숙이기)든 통과. 오답 없음(둘 다 정답, 벌 금지).
+  if (kind === "choice") return s.y >= JUMP_CLEAR_Y || isDucking(s);
   return kind === "low" ? s.y >= JUMP_CLEAR_Y : isDucking(s);
 }
 
@@ -322,12 +358,41 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   if (nextSpawnX <= 105) {
     // 종류는 id 기반 결정적 교대 — Math.random을 쓰지 않아 테스트가 가능하다.
     // 2개마다 종류를 바꿔 "같은 조작만 반복"을 피한다.
-    const kind: ObstacleKind = s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
+    // [ST-G G-3] choiceGate면 전부 choice(위/아래 선택). 아니면 기존 low/high 교대(jumpOnly는 low만).
+    const kind: ObstacleKind = s.choiceGate ? "choice" : s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
     const spawnId = nextId;
     next.push({ id: spawnId, x: 105, kind, resolved: false });
     nextId += 1;
     // [ST-G G-1] 프리셋별 간격 배수(even=1). 반응창은 speed 기반이라 불변, 회복 간격만 달라진다.
     nextSpawnX = 105 + gap * patternGapMul(s.pattern, spawnId, s.cleared);
+  }
+
+  // --- [ST-G G-2] 수집물(점프 정점 별·반딧불) — collect 프리셋만 ---
+  let collectibles = s.collectibles;
+  let collected = s.collected;
+  let nextCollectId = s.nextCollectId;
+  let nextCollectX = s.nextCollectX;
+  const justCollected: { x: number; y: number; n: number }[] = [];
+  if (s.collectEnabled) {
+    const movedC: Collectible[] = [];
+    for (const c of s.collectibles) {
+      const cx = c.x - speed * dt;
+      let got = c.collected;
+      // 점프해서 정점 높이에 닿고 x가 겹치면 딸려온다(관대 반경). **미수집 무벌**(스테이크≠벌).
+      if (!got && Math.abs(cx - HERO_X) <= COLLECT_R && Math.abs(y - c.y) <= COLLECT_R) {
+        got = true;
+        collected += 1;
+        justCollected.push({ x: cx, y: c.y, n: collected });
+      }
+      if (cx > -10) movedC.push({ ...c, x: cx, collected: got });
+    }
+    nextCollectX -= speed * dt;
+    if (nextCollectX <= 105) {
+      movedC.push({ id: nextCollectId, x: 105, y: COLLECT_Y, collected: false });
+      nextCollectId += 1;
+      nextCollectX = 105 + COLLECT_SPAWN_GAP;
+    }
+    collectibles = movedC;
   }
 
   return {
@@ -345,6 +410,11 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     nextSpawnX,
     nextId,
     scroll: s.scroll + speed * dt,
+    collectibles,
+    collected,
+    nextCollectId,
+    nextCollectX,
+    justCollected,
   };
 }
 

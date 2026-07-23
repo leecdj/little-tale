@@ -76,7 +76,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   // 궤적 연출 — rainbow(무지개 사이로)·spark(반짝 슝). 주인공 뒤로 흐르는 빛띠(렌더만)
   const trail = variantParams?.dodgeTrail;
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
-  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern }));
+  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect, choiceGate: obstacleArt?.dodgeChoice }));
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -195,6 +195,13 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         sfxHit();
       }
 
+      // [ST-G G-2] 점프 정점 수집 — 팡 + 음계 상승(청각 보상). 미수집은 무벌이라 여기 안 온다.
+      for (const c of next.justCollected) {
+        const id = ++burstIdRef.current;
+        setBursts((prevB) => [...prevB.slice(-4), { id, xPct: c.x, yPct: FLOOR_H + c.y, combo: c.n }]);
+        sfxStar(1.5 + Math.min(12, c.n) * 0.05); // 정점 보상은 장애물 통과보다 높은 톤(반짝임)
+      }
+
       // 음악은 진행도에 반응한다 — 후반이 급해진다
       const f = next.cleared / DODGE_TARGET;
       setMusicIntensity(Math.min(1, f));
@@ -216,7 +223,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
     };
   }, [onClear]);
 
-  const { t, y, cleared, obstacles, scroll } = snapshot;
+  const { t, y, cleared, obstacles, scroll, collectibles } = snapshot;
   const ducking = isDucking(snapshot);
 
   // 온보딩 손(jumpOnly만) — 첫 장애물이 다가오는 동안만 "탭=폴짝"을 손으로 시연. 트리거(x=48)에서
@@ -310,6 +317,11 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         data-firstx={firstUnresolved ? Math.round(firstUnresolved.x) : ""}
         data-pattern={obstacleArt?.dodgePattern ?? "even"}
         data-nextspawnx={Math.round(snapshot.nextSpawnX)}
+        data-collected={snapshot.collected}
+        data-collectibles={snapshot.collectibles.filter((c) => !c.collected).length}
+        data-firstcolx={(() => { const c = snapshot.collectibles.find((c) => !c.collected && c.x > HERO_X - 4); return c ? Math.round(c.x) : ""; })()}
+        data-choice={snapshot.choiceGate ? "1" : "0"}
+        data-firstkind={firstUnresolved?.kind ?? ""}
         className="hidden"
         aria-hidden
       />
@@ -378,8 +390,54 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
              천장까지 이어 붙여 "숙여야만 지나간다"가 눈에 보이게 한다.
           ⚠️ z는 주인공보다 **위**다. 같은 z면 DOM 순서상 주인공이 얹혀 뚫고 가는 것처럼
              보인다. 장애물이 앞에 있어야 "뒤로 지나간다"는 깊이감이 생긴다. */}
+      {/* [ST-G G-2] 점프 정점 수집물(별·반딧불 글로우 모트) — collect 프리셋만. 점프해 스치면 딸려온다.
+          판정은 엔진, 여기선 글로우 오브만. 정점 높이(COLLECT_Y)라 점프해야 닿는다. */}
+      {collectibles.filter((c) => !c.collected).map((c) => (
+        <div
+          key={`col-${c.id}`}
+          data-collectible
+          className="pointer-events-none absolute z-[15]"
+          style={{ left: `${c.x}%`, bottom: `${FLOOR_H + c.y}%`, transform: "translate(-50%, 50%)" }}
+        >
+          <div
+            className={`h-6 w-6 rounded-full ${reduced ? "" : "animate-pulse"}`}
+            style={{
+              background: "radial-gradient(circle, #FFF7D6 0%, #FFD24D 46%, transparent 72%)",
+              boxShadow: "0 0 16px 5px rgba(255,210,77,0.7)",
+            }}
+          />
+        </div>
+      ))}
       {obstacles.map((o) => {
         const dim = o.resolved ? 0.4 : 1;
+        // [ST-G G-3] 아치문 선택 — 중간에 뜬 장애물. 위로 폴짝 넘거나 아래로 숙여 지나거나(둘 다 정답).
+        // 부유 위치(위·아래 공간)가 "골라서 통과"를 전달. 판정은 avoids(choice)=점프 OR 숙이기.
+        if (o.kind === "choice") {
+          return (
+            <div
+              key={o.id}
+              data-obstacle="choice"
+              data-x={o.x.toFixed(1)}
+              className="pointer-events-none absolute z-20 flex items-center justify-center"
+              style={{
+                left: `${o.x}%`,
+                bottom: `${FLOOR_H + 9}%`,
+                height: `${ROCK_H_PCT}%`,
+                transform: "translateX(-50%)",
+                opacity: dim,
+                filter: "drop-shadow(0 3px 7px hsl(var(--ink) / 0.25))",
+              }}
+            >
+              {/* 위/아래 아무거나 통과 힌트 — 부드러운 후광 */}
+              <span className="absolute inset-[-30%] rounded-full bg-[hsl(var(--sun)/0.18)] blur-md" aria-hidden />
+              {highSprite ? (
+                <img src={highSprite.src} alt="" draggable={false} className="relative h-full w-auto" />
+              ) : (
+                <div className="relative aspect-[3/1] h-1/2 rounded-full bg-[hsl(var(--ink)/0.35)]" />
+              )}
+            </div>
+          );
+        }
         if (o.kind === "low") {
           return (
             <div

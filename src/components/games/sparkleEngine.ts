@@ -54,6 +54,8 @@ export type Sparkle = {
   popped: boolean;
   /** 회전·깜빡임 위상 — 렌더 연출용 */
   phase: number;
+  /** [ST-G G-5] 큰 방울 — 터지면 작은 방울 2개로 분열(연쇄). twoStage 프리셋만. 분열 산물은 false */
+  big: boolean;
 };
 
 /**
@@ -76,6 +78,10 @@ export type SparkleState = {
   justPopped: { x: number; y: number; combo: number }[];
   /** 이번 입력에 먹구름을 눌러 콤보가 끊긴 자리 — 렌더가 뿅 연출로 소비 */
   justZapped: { x: number; y: number }[];
+  /** [ST-G G-4] 목표물 거동 프리셋(슬롯별 조준 감각 차별화). 이동식만 바꾼다 — 판정 불변. */
+  motion: SparkleMotion;
+  /** [ST-G G-5] 2단 팝 — 큰 방울이 작은 2개로 분열(연쇄 쾌감). 스폰만 바뀜, 클리어 목표 불변. */
+  twoStage: boolean;
 };
 
 /** 진행도에 따른 속도·동시개수·먹구름 수 */
@@ -93,10 +99,11 @@ export function difficultyAt(popped: number) {
  * id 기반 결정적 초기 반짝이 — 화면 중앙 근처에서 방사형으로 흩어진다.
  * (Math.random 없이도 서로 다른 방향·위치로 퍼지게 한다)
  */
-function makeSparkle(id: number, t: number, speedMul: number): Sparkle {
+function makeSparkle(id: number, t: number, speedMul: number, big = false): Sparkle {
   // 황금각으로 방향을 흩어 고르게 퍼진다
   const ang = (id * 2.399963) % (Math.PI * 2);
-  const spd = SPEED_BASE * speedMul * (0.85 + ((id * 7) % 5) * 0.06);
+  // 큰 방울은 살짝 느리게(맞히기 쉽게, 연쇄의 시작점다움)
+  const spd = SPEED_BASE * speedMul * (0.85 + ((id * 7) % 5) * 0.06) * (big ? 0.82 : 1);
   // 시작 위치도 id로 살짝 흩는다(중앙 40~60%)
   const x = 42 + ((id * 13) % 17);
   const y = 40 + ((id * 29) % 20);
@@ -108,7 +115,13 @@ function makeSparkle(id: number, t: number, speedMul: number): Sparkle {
     vy: Math.sin(ang) * spd,
     popped: false,
     phase: (id * 1.7) % (Math.PI * 2),
+    big,
   };
+}
+
+/** [ST-G G-5] twoStage 프리셋에서 이 스폰 id가 큰 방울인가 — 결정적(격번). 분열 산물은 항상 작다 */
+function isBigSpawn(id: number, twoStage: boolean): boolean {
+  return twoStage && id % 2 === 0;
 }
 
 /** id 기반 결정적 먹구름 — 방울보다 약간 느리게(읽고 피할 시간). 최대 2개라 id 1·2 고정 */
@@ -120,13 +133,66 @@ function makeCloud(id: number, speedMul: number): Cloud {
   return { id, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, phase: (id * 2.1) % (Math.PI * 2) };
 }
 
-export function createSparkleState(): SparkleState {
+/**
+ * [ST-G G-4] 목표물 거동 프리셋 — 같은 sparkle 엔진·다슬롯의 조준 감각 차별화(spec §13.3).
+ * **엔진 분기가 아니라 이동식만 바꾸는 데이터 층**. 판정(SPARKLE_R)·먹구름·콤보 전부 불변.
+ * - bounce: 현행 직선 + 벽 반사(통통 튀기). 예측 조준.
+ * - drift: 속도 절반 + 부드러운 상하 살랑(둥둥 드리프트). 느긋한 조준(가장 쉬움).
+ * - spiral: 속도 벡터를 매 프레임 회전(소용돌이) + 완만한 하강(나선). 곡선을 읽어 조준.
+ */
+export type SparkleMotion = "bounce" | "drift" | "spiral";
+
+/** 각속도(rad/s) — spiral이 휘는 정도. 급하면 4~8세가 못 읽어 완만하게 */
+const SPIRAL_W = 2.1;
+/** spiral 하강(%/s) — 위치에만 적용해 속도 폭주 방지 */
+const SPIRAL_FALL = 8;
+
+/**
+ * 한 반짝이의 한 프레임 이동 — 거동 프리셋별. 벽 반사는 공통(가장자리 안 낌).
+ * 순수·결정적(Math.random 없음). 렌더 아닌 엔진이 소비하지만 슬롯별 IF가 아니라 프리셋 1개 값으로 반응.
+ */
+export function sparkleMotionStep(
+  sp: Sparkle,
+  motion: SparkleMotion,
+  dt: number,
+  t: number,
+): { x: number; y: number; vx: number; vy: number } {
+  let { x, y, vx, vy } = sp;
+  if (motion === "drift") {
+    // 둥둥 — 느리게 떠다니며 상하로 살랑(속도 절반 + 사인 흔들림)
+    x += vx * 0.5 * dt;
+    y += (vy * 0.5 + Math.sin(t / 750 + sp.phase) * 7) * dt;
+  } else if (motion === "spiral") {
+    // 나선 — 속도 벡터 회전(소용돌이, 속도 보존) + 위치 하강
+    const c = Math.cos(SPIRAL_W * dt);
+    const s = Math.sin(SPIRAL_W * dt);
+    const rvx = vx * c - vy * s;
+    const rvy = vx * s + vy * c;
+    vx = rvx;
+    vy = rvy;
+    x += vx * dt;
+    y += vy * dt - SPIRAL_FALL * dt;
+  } else {
+    // bounce(통통) — 현행 직선
+    x += vx * dt;
+    y += vy * dt;
+  }
+  // 벽 반사(공통)
+  if (x < MARGIN) { x = MARGIN; vx = Math.abs(vx); }
+  else if (x > 100 - MARGIN) { x = 100 - MARGIN; vx = -Math.abs(vx); }
+  if (y < MARGIN) { y = MARGIN; vy = Math.abs(vy); }
+  else if (y > 100 - MARGIN) { y = 100 - MARGIN; vy = -Math.abs(vy); }
+  return { x, y, vx, vy };
+}
+
+export function createSparkleState(opts?: { motion?: SparkleMotion; twoStage?: boolean }): SparkleState {
   const { speedMul, onScreen, cloudCount } = difficultyAt(0);
+  const twoStage = opts?.twoStage ?? false;
   const sparkles: Sparkle[] = [];
-  for (let i = 1; i <= onScreen; i++) sparkles.push(makeSparkle(i, 0, speedMul));
+  for (let i = 1; i <= onScreen; i++) sparkles.push(makeSparkle(i, 0, speedMul, isBigSpawn(i, twoStage)));
   const clouds: Cloud[] = [];
   for (let i = 1; i <= cloudCount; i++) clouds.push(makeCloud(i, speedMul));
-  return { t: 0, sparkles, clouds, popped: 0, combo: 0, lastPopT: -9999, nextId: onScreen + 1, justPopped: [], justZapped: [] };
+  return { t: 0, sparkles, clouds, popped: 0, combo: 0, lastPopT: -9999, nextId: onScreen + 1, justPopped: [], justZapped: [], motion: opts?.motion ?? "bounce", twoStage };
 }
 
 /** 화면 좌표(%)에서 가장 가까운 안 터진 반짝이의 id. 없으면 null */
@@ -210,12 +276,35 @@ export function popAt(s: SparkleState, x: number, y: number): SparkleState {
   const sparkles = s.sparkles.map((sp) => (sp.id === spId ? { ...sp, popped: true } : sp));
   const hit = s.sparkles.find((sp) => sp.id === spId)!;
 
+  // [ST-G G-5] 큰 방울은 작은 2개로 분열 — 터진 자리에서 바깥으로 튀어나간다(연쇄의 씨앗).
+  // 클리어 목표는 불변(SPARKLE_TARGET): 분열 산물은 필드 재보충을 대체할 뿐이라 총 팝 수 그대로.
+  let nextId = s.nextId;
+  if (hit.big) {
+    const { speedMul } = difficultyAt(s.popped);
+    for (let k = 0; k < 2; k++) {
+      const ang = (nextId * 2.399963 + k * Math.PI) % (Math.PI * 2);
+      const spd = SPEED_BASE * speedMul * 0.95;
+      sparkles.push({
+        id: nextId,
+        x: hit.x,
+        y: hit.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        popped: false,
+        phase: (nextId * 1.7) % (Math.PI * 2),
+        big: false, // 분열 산물은 작다(더 안 쪼개진다)
+      });
+      nextId += 1;
+    }
+  }
+
   return {
     ...s,
     sparkles,
     popped: s.popped + 1,
     combo,
     lastPopT: s.t,
+    nextId,
     justPopped: [...s.justPopped, { x: hit.x, y: hit.y, combo }],
   };
 }
@@ -274,22 +363,16 @@ export function tick(s: SparkleState, dtMs: number): SparkleState {
   const sparkles: Sparkle[] = [];
   for (const sp of s.sparkles) {
     if (sp.popped) continue; // 터진 건 다음 프레임에 사라진다(연출은 렌더가 justPopped로)
-    let { x, y, vx, vy } = sp;
-    x += vx * dt;
-    y += vy * dt;
-    // 벽 반사 — 안쪽 여백에서 튕긴다
-    if (x < MARGIN) { x = MARGIN; vx = Math.abs(vx); }
-    else if (x > 100 - MARGIN) { x = 100 - MARGIN; vx = -Math.abs(vx); }
-    if (y < MARGIN) { y = MARGIN; vy = Math.abs(vy); }
-    else if (y > 100 - MARGIN) { y = 100 - MARGIN; vy = -Math.abs(vy); }
-    sparkles.push({ ...sp, x, y, vx, vy });
+    // [ST-G G-4] 거동 프리셋별 이동(벽 반사 포함). bounce=현행.
+    const moved = sparkleMotionStep(sp, s.motion, dt, t);
+    sparkles.push({ ...sp, ...moved });
   }
 
   // 아직 터뜨릴 게 남았는데 화면이 비면 새 반짝이를 낸다
   let nextId = s.nextId;
   const remaining = SPARKLE_TARGET - s.popped; // 앞으로 터뜨려야 할 총량
   while (sparkles.length < Math.min(onScreen, remaining)) {
-    sparkles.push(makeSparkle(nextId, t, speedMul));
+    sparkles.push(makeSparkle(nextId, t, speedMul, isBigSpawn(nextId, s.twoStage)));
     nextId += 1;
   }
 
