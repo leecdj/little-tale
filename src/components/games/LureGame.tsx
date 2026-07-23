@@ -29,7 +29,6 @@ import {
   type LureState,
 } from "./lureEngine";
 import { idleBob } from "./juiceMath";
-import { GameTapHint } from "./GameTapHint";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type LureArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
@@ -43,7 +42,6 @@ type LureGameProps = {
 
 /** 첫 도토리 AI 시연(§13.4) — 손이 이 자리를 가리키다 톡 → 도토리 놓임 → 다람쥐가 다가온다.
  *  다람쥐 홈(y 62~84%)보다 아래라 다가오는 여정이 보인다. 이 뒤부터 아이가 직접 */
-const DEMO_MS = 1000;
 const DEMO_X = 45;
 const DEMO_Y = 38;
 
@@ -65,7 +63,6 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   const clearedRef = useRef(false);
   const gatheredRef = useRef(false); // 전원 모임 확인 후에만 종료(R3-1)
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const autoDemoedRef = useRef(false); // 첫 도토리 AI 시연 완료(영구) — 이후 아이 차례
 
   const [snapshot, setSnapshot] = useState<LureState>(stateRef.current);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number; combo: number }[]>([]);
@@ -85,7 +82,6 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
   }, []);
 
   const handleTap = useCallback((e: React.PointerEvent) => {
-    if (!autoDemoedRef.current) return; // 첫 도토리는 AI 시연이 맡는다 — 그 전 아이 탭 무시(2번째부터 직접)
     const box = boxRef.current?.getBoundingClientRect();
     if (!box) return;
     const px = ((e.clientX - box.left) / box.width) * 100;
@@ -109,14 +105,6 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
       let next = tick(prev, dt);
       stateRef.current = next;
 
-      // 첫 도토리 AI 자동 시연(§13.4) — DEMO_MS에 손이 톡 → 도토리 놓임 → 다람쥐가 다가온다.
-      // 아이가 "톡=먹이 놓기"를 배운다(2번째부터 직접). 놀이터라 위치 어디든 유효.
-      if (!autoDemoedRef.current && next.t >= DEMO_MS) {
-        next = dropAcorn(next, DEMO_X, DEMO_Y);
-        stateRef.current = next;
-        sfxStar(0.9);
-        autoDemoedRef.current = true;
-      }
 
       // 먹는 순간 하트 연출 + 부드러운 소리
       if (next.justFed.length > 0) {
@@ -151,8 +139,6 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
 
   const { t, squirrels, acorns, befriended, combo } = snapshot;
   // 온보딩 손(§13.4) — 시연 동안 도토리 놓을 자리를 검지로 가리키다 톡. 완료 후 사라진다.
-  const showTapHint = !autoDemoedRef.current;
-  const demoPhase = Math.min(1, t / DEMO_MS);
   const approaching = squirrels.filter((s) => s.phase === "approaching").length;
   const sqSize = 15; // 다람쥐 크기(화면 폭 %)
   // 세상 변화 — 친구가 될수록 바닥에 따뜻한 우정 빛이 하나씩 켜진다(결정적 위치)
@@ -387,7 +373,12 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
       </button>
 
       {/* 온보딩 손(§13.4) — 첫 도토리 시연 동안 놓을 자리를 검지로 가리키다 톡(2번째부턴 X) */}
-      {showTapHint && <GameTapHint xPct={DEMO_X} yPct={DEMO_Y} phase={demoPhase} reduced={reduced} />}
+      {t < 3400 && !reduced && (
+        <div className="pointer-events-none absolute z-[9]" style={{ left: `${DEMO_X}%`, bottom: `${DEMO_Y}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
+          <span className="block h-16 w-16 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80% / 0.62) 0%, hsl(48 100% 72% / 0.16) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }} />
+        </div>
+      )}
+      <style>{`@keyframes ttGlow { 0%,100% { transform: scale(0.82); opacity: 0.5 } 50% { transform: scale(1.12); opacity: 0.95 } }`}</style>
     </div>
   );
 });

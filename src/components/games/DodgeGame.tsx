@@ -38,7 +38,6 @@ import {
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
-import { GameTapHint } from "./GameTapHint";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams } from "./gameAssets";
@@ -85,7 +84,6 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const landedAtRef = useRef(-9999);
   const flashAtRef = useRef(-9999);
   const burstIdRef = useRef(0);
-  const autoDemoedRef = useRef(false); // 첫 장애물 AI 자동 시연(jumpOnly) — 1회만
 
   const [bursts, setBursts] = useState<Burst[]>([]);
 
@@ -135,12 +133,9 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   }, []);
 
   // jumpOnly 슬롯 — 화면 아무 데나 탭 = 폴짝(액션 버튼 없이 깔끔·탭 타깃 문제 원천 제거).
-  // ⚠️ 게이트는 **첫 시연 완료 여부(autoDemoedRef)**로 판단한다 — cleared===0으로 판단하면
-  //    아이가 한 번 맞아 cleared가 0으로 떨어졌을 때 게이트가 재잠겨 이후 탭이 전부 먹통이 되는
-  //    데드락이 난다(E2E 실측: hits 17·cleared 0). 시연 점프가 발동한 뒤부터는 항상 아이 차례.
+  // 온보딩: AI 자동시연·검지 손 없음(2026-07-23 폐기 — game-design 스킬). 아이가 첫 프레임부터 직접.
   const handleWorldTap = useCallback(() => {
     if (clearedRef.current) return;
-    if (!autoDemoedRef.current) return; // 첫 장애물 시연이 발동하기 전만 무시
     doJump();
   }, [doJump]);
 
@@ -152,19 +147,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
 
       const prev = stateRef.current;
-      let next = tick(prev, dt);
+      const next = tick(prev, dt);
       stateRef.current = next;
-
-      // 첫 장애물 AI 자동 시연(jumpOnly) — 아이가 "탭=폴짝"을 몸으로 배운다(2번째부터 직접).
-      // 트리거: 첫 미해결 장애물이 x<=48(점프 리드 충분)·지면일 때 1회. 관대한 판정이라 확실히 통과.
-      if (jumpOnly && !clearedRef.current && next.cleared === 0 && !autoDemoedRef.current) {
-        const first = next.obstacles.find((o) => !o.resolved);
-        if (first && first.x <= 48 && next.y <= 0.01) {
-          next = jump(next);
-          stateRef.current = next;
-          autoDemoedRef.current = true;
-        }
-      }
 
       // 이륙 — 직접 점프든 버퍼 발동이든 지면→공중 전환에서 소리를 낸다
       if (!wasAirborneRef.current && isAirborne(next)) {
@@ -226,13 +210,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const { t, y, cleared, obstacles, scroll, collectibles } = snapshot;
   const ducking = isDucking(snapshot);
 
-  // 온보딩 손(jumpOnly만) — 첫 장애물이 다가오는 동안만 "탭=폴짝"을 손으로 시연. 트리거(x=48)에서
-  // press가 완성되며 AI 자동 점프와 동기. ⚠️ **시연 완료(autoDemoedRef) 후엔 안 뜬다** —
-  // cleared===0으로만 판단하면 나중에 맞아 cleared가 0이 됐을 때 손이 다시 뜬다. rAF가 매 프레임
-  // setSnapshot하므로 ref 값 변화가 다음 렌더에 반영된다.
   const firstUnresolved = obstacles.find((o) => !o.resolved);
-  const hintPhase = firstUnresolved ? Math.max(0, Math.min(1, (105 - firstUnresolved.x) / (105 - 48))) : 0;
-  const showTapHint = jumpOnly && !autoDemoedRef.current && !!firstUnresolved;
+  // 온보딩 큐(AI 시연·손 대신): 첫 장애물 접근 중 아직 안 뛰었으면 히어로에 은은한 맥동 링 —
+  // "여길 탭하면 폴짝"만 몸으로, 대신 눌러주진 않는다(game-design 온보딩 반전).
+  const showTapPulse = jumpOnly && cleared === 0 && y <= 0.01 && t < 3400 && !!firstUnresolved;
 
   // 피격 흔들림 — 공용 trauma 모델(juiceMath). 제곱 감쇠는 함수 안에서 처리된다.
   const sinceHit = t - hitAtRef.current;
@@ -626,7 +607,20 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       </button>
 
       {/* 온보딩 손(jumpOnly) — 첫 장애물 시연 동안 "톡=폴짝"을 검지로 보여준다(2번째부턴 X) */}
-      {showTapHint && <GameTapHint xPct={HERO_X} yPct={FLOOR_H + HERO_H_PCT + 3} phase={hintPhase} reduced={reduced} />}
+      {showTapPulse && !reduced && (
+        <div
+          className="pointer-events-none absolute z-[9]"
+          style={{ left: `${HERO_X}%`, bottom: `${FLOOR_H + HERO_H_PCT * 0.5}%`, transform: "translate(-50%, 50%)" }}
+          aria-hidden
+        >
+          {/* 히어로에 은은한 숨쉬기 글로우 — "여길 탭하면 폴짝"만, 대신 안 눌러줌 */}
+          <span
+            className="block h-24 w-24 rounded-full"
+            style={{ background: "radial-gradient(circle, hsl(var(--sun) / 0.5) 0%, hsl(var(--sun) / 0.14) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }}
+          />
+        </div>
+      )}
+      <style>{`@keyframes ttGlow { 0%,100% { transform: scale(0.82); opacity: 0.55 } 50% { transform: scale(1.12); opacity: 0.95 } }`}</style>
       </div>
 
       {/* ── 조작 ──

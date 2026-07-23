@@ -21,7 +21,6 @@ import {
 } from "./catchEngine";
 import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
-import { GameTapHint } from "./GameTapHint";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type CatchArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -35,7 +34,6 @@ type CatchGameProps = {
 };
 
 /** 첫 물건 AI 시연 길이(ms) — 손이 그 물건을 가리키다 톡. 이 뒤부터 아이가 직접(ST-O §13.4) */
-const DEMO_MS = 1100;
 
 /** 종류(kind)별 기본 물건 스프라이트 — 슬롯이 catchArt.items로 덮는다 */
 const DEFAULT_ITEMS: GameSpriteKey[] = ["sandwich", "picnicApple", "juiceCup"];
@@ -49,7 +47,6 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
   const boxRef = useRef<HTMLDivElement | null>(null);
   const burstIdRef = useRef(0);
   const escapeAtRef = useRef(-9999);
-  const autoDemoedRef = useRef(false); // 첫 물건 AI 시연 완료(영구)
 
   const [snapshot, setSnapshot] = useState<CatchState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -84,7 +81,6 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
   const handleTap = useCallback(
     (e: React.PointerEvent) => {
       if (clearedRef.current) return;
-      if (!autoDemoedRef.current) return; // 첫 물건은 AI 시연이 맡는다
       const box = boxRef.current?.getBoundingClientRect();
       if (!box) return;
       const px = ((e.clientX - box.left) / box.width) * 100;
@@ -108,13 +104,6 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
         sfxBomb(); // 부드러운 "앗" — 벌 아님, 다시 온다
       }
 
-      // 첫 물건 AI 자동 시연(§13.4) — DEMO_MS에 손이 톡 → 첫 물건이 돗자리로. 아이가 "톡=잡기"를 배운다.
-      if (!autoDemoedRef.current && next.caught === 0 && next.t >= DEMO_MS) {
-        const tgt = next.items[0];
-        if (tgt) applyTap(tgt.x, tgt.y);
-        autoDemoedRef.current = true;
-        next = stateRef.current;
-      }
 
       const f = progress01(next);
       setMusicIntensity(f);
@@ -141,8 +130,7 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
   const sinceEscape = t - escapeAtRef.current;
   const escapeK = !reduced && sinceEscape < 260 ? 1 - sinceEscape / 260 : 0;
   // 온보딩 손 — 시연 중 첫 물건을 검지로 가리키다 톡(완료 후 사라짐)
-  const demoTarget = !autoDemoedRef.current ? items[0] : null;
-  const demoPhase = Math.min(1, t / DEMO_MS);
+  const pulseTarget = snapshot.caught === 0 && snapshot.t < 3400 ? items[0] : null;
   const spriteFor = (kind: number) => art[itemKeys[kind % itemKeys.length]];
 
   return (
@@ -250,7 +238,12 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
       </button>
 
       {/* 온보딩 손(§13.4) — 첫 물건 시연 동안 그 물건을 검지로 가리키다 톡(2번째부턴 X) */}
-      {demoTarget && <GameTapHint xPct={demoTarget.x} yPct={demoTarget.y} phase={demoPhase} reduced={reduced} />}
+      {pulseTarget && !reduced && (
+        <div className="pointer-events-none absolute z-[9]" style={{ left: `${pulseTarget.x}%`, bottom: `${pulseTarget.y}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
+          <span className="block h-16 w-16 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80% / 0.62) 0%, hsl(48 100% 72% / 0.16) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }} />
+        </div>
+      )}
+      <style>{`@keyframes ttGlow { 0%,100% { transform: scale(0.82); opacity: 0.5 } 50% { transform: scale(1.12); opacity: 0.95 } }`}</style>
 
       {/* 피날레 — 소풍상 완성(세상 변화는 셸 clear가 이어받는다) */}
       {cleared && <div data-fx="catch-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(48_90%_82%/0.28)]" />}

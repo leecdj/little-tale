@@ -23,7 +23,6 @@ import {
   type RhythmState,
 } from "./rhythmEngine";
 import { ComboBadge } from "./ComboBadge";
-import { GameTapHint } from "./GameTapHint";
 import { idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type RhythmArt, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -289,7 +288,12 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
 
       {/* 첫 발판 온보딩 — AI가 시연할 때 손이 다가오는 발판을 검지로 가리키다 톡(2번째부턴 X).
           yPct는 발판 바로 위 = 캐릭터 얼굴 안 가리고 "이 버섯을 눌러"가 읽힌다 */}
-      {steps === 0 && <GameTapHint xPct={pads[0].x} yPct={FLOOR_H + 1} phase={phase} reduced={reduced} />}
+      {steps === 0 && !reduced && (
+        <div className="pointer-events-none absolute z-[9]" style={{ left: `${pads[0].x}%`, bottom: `${FLOOR_H + 6}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
+          <span className="block h-16 w-16 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80% / 0.62) 0%, hsl(48 100% 72% / 0.16) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }} />
+        </div>
+      )}
+      <style>{`@keyframes ttGlow { 0%,100% { transform: scale(0.82); opacity: 0.5 } 50% { transform: scale(1.12); opacity: 0.95 } }`}</style>
 
       {/* 성공 음표 팡 */}
       {hopK > 0 && (

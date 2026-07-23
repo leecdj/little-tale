@@ -21,7 +21,6 @@ import {
 } from "./leafEngine";
 import { BurstFx, type Burst } from "./BurstFx";
 import { ComboBadge } from "./ComboBadge";
-import { GameTapHint } from "./GameTapHint";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type LeafArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -35,8 +34,6 @@ type LeafGameProps = {
 };
 
 /** 시연 구간(ms) — 이 사이 AI가 좌→우로 쓸어 몇 장 모은다. 손이 따라간다. */
-const DEMO_START = 800;
-const DEMO_END = 1900;
 
 /** 종류별 기본 낙엽 스프라이트 */
 const DEFAULT_LEAVES: GameSpriteKey[] = ["leafRed", "leafOrange", "leafGold"];
@@ -50,7 +47,6 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const burstIdRef = useRef(0);
   const gustAtRef = useRef(-9999);
-  const autoDemoedRef = useRef(false); // 첫 쓸기 AI 시연 완료(영구)
   const sweepingRef = useRef(false); // 손가락이 눌린 채 드래그 중
   const lastSweepRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -94,7 +90,7 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
 
   const onDown = useCallback(
     (e: React.PointerEvent) => {
-      if (clearedRef.current || !autoDemoedRef.current) return; // 첫 쓸기는 AI 시연
+      if (clearedRef.current) return;
       const c = coords(e);
       if (!c) return;
       sweepingRef.current = true;
@@ -106,7 +102,7 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
 
   const onMove = useCallback(
     (e: React.PointerEvent) => {
-      if (!sweepingRef.current || clearedRef.current || !autoDemoedRef.current) return;
+      if (!sweepingRef.current || clearedRef.current) return;
       const c = coords(e);
       if (!c) return;
       const last = lastSweepRef.current;
@@ -137,15 +133,6 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
         sfxBomb(); // 부드러운 바람 — 벌 아님(다시 쓸면 회복)
       }
 
-      // 첫 쓸기 AI 자동 시연(§13.4) — DEMO 구간에 좌→우로 쓸어 몇 장 모은다(손이 따라감).
-      // 아이가 "쓸어 모으기"를 몸으로 배운다(그 뒤부터 직접).
-      if (!autoDemoedRef.current && next.t >= DEMO_START && next.t < DEMO_END) {
-        const dx = 26 + ((next.t - DEMO_START) / (DEMO_END - DEMO_START)) * 48; // 26→74%
-        applySweep(dx, 55);
-        next = stateRef.current;
-      } else if (!autoDemoedRef.current && next.t >= DEMO_END) {
-        autoDemoedRef.current = true;
-      }
 
       const f = progress01(next);
       setMusicIntensity(f);
@@ -172,8 +159,8 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
   const sinceGust = t - gustAtRef.current;
   const gustK = !reduced && sinceGust < 400 ? 1 - sinceGust / 400 : 0;
   // 온보딩 손 — 시연 구간 좌→우 스윕 아크를 따라 움직인다(누르지 않음 — phase 낮게 유지)
-  const inDemo = !autoDemoedRef.current && t >= DEMO_START && t < DEMO_END;
-  const demoHandX = 26 + ((t - DEMO_START) / (DEMO_END - DEMO_START)) * 48;
+  const showSweepHint = snapshot.gathered === 0 && t < 3400;
+  const sweepHintX = 26 + (((t % 1500) / 1500) * 48);
 
   return (
     <div
@@ -270,7 +257,12 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
       </button>
 
       {/* 온보딩 손(§13.4) — 시연 구간 좌→우 스윕 아크를 따라간다(쓸기 시범, 누르지 않음) */}
-      {inDemo && <GameTapHint xPct={demoHandX} yPct={55} phase={0.5} reduced={reduced} />}
+      {showSweepHint && !reduced && (
+        <div className="pointer-events-none absolute z-[9]" style={{ left: `${sweepHintX}%`, bottom: `${55}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
+          <span className="block h-20 w-20 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80% / 0.62) 0%, hsl(48 100% 72% / 0.16) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }} />
+        </div>
+      )}
+      <style>{`@keyframes ttGlow { 0%,100% { transform: scale(0.82); opacity: 0.5 } 50% { transform: scale(1.12); opacity: 0.95 } }`}</style>
 
       {/* 피날레 — 풍덩(세상 변화는 셸 clear가 이어받는다). 오색 잎 소용돌이 */}
       {cleared && <div data-fx="leaf-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(35_90%_75%/0.3)]" />}

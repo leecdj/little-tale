@@ -23,7 +23,6 @@ import {
   type EchoState,
 } from "./echoEngine";
 import { ComboBadge } from "./ComboBadge";
-import { GameTapHint } from "./GameTapHint";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type EchoArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -37,7 +36,6 @@ type EchoGameProps = {
 };
 
 /** 첫 발광석 AI 시연 길이(ms) — 손이 그 돌을 가리키다 톡. 이 뒤부터 아이가 직접(ST-O §13.4) */
-const DEMO_MS = 1000;
 
 /** 메아리 빛 파동 한 겹 — 톡 지점에서 퍼져 나간다(어둠을 잠깐 밝힌다) */
 type Ripple = { id: number; x: number; y: number; at: number; kind: "echo" | "lit" | "zap" };
@@ -50,7 +48,6 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
   const clearedRef = useRef(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const rippleIdRef = useRef(0);
-  const autoDemoedRef = useRef(false); // 첫 발광석 AI 시연 완료(영구) — 이후 아이 차례
 
   const [snapshot, setSnapshot] = useState<EchoState>(stateRef.current);
   const [ripples, setRipples] = useState<Ripple[]>([]);
@@ -105,7 +102,6 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
   const handleTap = useCallback(
     (e: React.PointerEvent) => {
       if (clearedRef.current) return;
-      if (!autoDemoedRef.current) return; // 첫 발광석은 AI 시연이 맡는다 — 그 전 아이 탭 무시
       const box = boxRef.current?.getBoundingClientRect();
       if (!box) return;
       const px = ((e.clientX - box.left) / box.width) * 100;
@@ -123,14 +119,6 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
       stateRef.current = tick(stateRef.current, dt);
       let next = stateRef.current;
 
-      // 첫 발광석 AI 자동 시연(§13.4) — DEMO_MS에 손이 톡 → 첫 돌이 켜진다. 아이가 "톡=밝히기"를
-      // 배운다(2번째부터 직접). 다음 발광석 위치에 정확히 tapAt → 관대한 판정 안에서 확실히 켜진다.
-      if (!autoDemoedRef.current && next.lit === 0 && next.t >= DEMO_MS) {
-        const tgt = nextStone(next);
-        if (tgt) applyTap(tgt.x, tgt.y);
-        autoDemoedRef.current = true;
-        next = stateRef.current;
-      }
 
       const f = progress01(next);
       setMusicIntensity(f);
@@ -157,8 +145,7 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
   // 세상 변화 — 길을 이을수록 동굴 어둠이 걷힌다(피날레엔 완전히 밝아짐)
   const darkness = cleared ? 0 : 0.82 - litFrac * 0.5;
   // 온보딩 손 — 시연 중 다음 발광석을 검지로 가리키다 톡(완료 후 사라짐)
-  const demoTarget = !autoDemoedRef.current ? nextStone(snapshot) : null;
-  const demoPhase = Math.min(1, t / DEMO_MS);
+  const pulseTarget = snapshot.lit === 0 && snapshot.t < 3400 ? nextStone(snapshot) : null;
   const target = nextStone(snapshot); // 지금 켜야 할 돌(메아리가 드러낸다)
 
   return (
@@ -287,7 +274,12 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
       </button>
 
       {/* 온보딩 손(§13.4) — 첫 발광석 시연 동안 다음 돌을 검지로 가리키다 톡(2번째부턴 X) */}
-      {demoTarget && <GameTapHint xPct={demoTarget.x} yPct={demoTarget.y} phase={demoPhase} reduced={reduced} />}
+      {pulseTarget && !reduced && (
+        <div className="pointer-events-none absolute z-[9]" style={{ left: `${pulseTarget.x}%`, bottom: `${pulseTarget.y}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
+          <span className="block h-16 w-16 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80% / 0.62) 0%, hsl(48 100% 72% / 0.16) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }} />
+        </div>
+      )}
+      <style>{`@keyframes ttGlow { 0%,100% { transform: scale(0.82); opacity: 0.5 } 50% { transform: scale(1.12); opacity: 0.95 } }`}</style>
 
       {/* 피날레 — 길 완성: 동굴 전체가 환하게 밝아진다(세상 변화는 셸 clear가 이어받는다) */}
       {cleared && <div data-fx="echo-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(48_90%_82%/0.28)]" />}
