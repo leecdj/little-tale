@@ -381,8 +381,9 @@ export const SHOT_SPEC = {
           subject: "a lucky bright-green four-leaf clover LARGE and front-and-center standing out among ordinary three-leaf clovers, a soft sparkle highlighting it — a 'found the lucky one!' discovery-in-progress (NO people)",
         },
         a3: {
-          shot: "a TIGHT close shot on the clover patch, shallow depth of field",
-          subject: "the four-leaf clover front-and-center now glowing with a warm lucky sparkle, a little burst of sparkles around it — a joyful 'lucky clover!' payoff (NO people)",
+          // ◐→강화(round2): 데스크탑 렌더가 a2 매크로보다 넓어져 와이드로 후퇴 → 익스트림 타이트 유지 + 로우 히어로 앵글로 a2와 차별.
+          shot: "an EXTREME CLOSE-UP from a slightly LOW hero angle looking up at the single glowing four-leaf clover against a soft bokeh of golden light, the clover filling much of the frame, the woodland reduced to a creamy blur (very shallow depth of field) — stay TIGHT, do NOT widen out; the stream and trees almost entirely OUT of frame",
+          subject: "the lucky four-leaf clover LARGE and front-and-center — it has EXACTLY FOUR distinct heart-shaped green leaves (count them: four leaves, NOT three), now glowing with a warm golden lucky sparkle and a little burst of sparkles radiating around it, dewy and radiant — a joyful 'lucky clover!' close payoff (exactly ONE clover with FOUR leaves; NO people; NO text; keep the background a soft blur, do NOT reveal the whole meadow)",
         },
       },
       "1": {
@@ -679,8 +680,9 @@ export const SHOT_SPEC = {
       "0": {
         name: "두발자전거 타기",
         a2: {
-          shot: "a LOW close shot beside the dirt path partway up the hill, the meadow reduced to a soft blur (shallow depth of field)",
-          subject: "the small cheerful red bicycle rolling gently along the path on its own TWO wheels (no rider — NO people), a colourful streamer fluttering from its handlebar and a few soft speed-swirls behind it, while the two little detached training wheels lie in the grass back at the path's start — a wobbly-but-brave 'riding on two wheels!' moment (NO text)",
+          // ◐→재저작(round2): flash가 "beside the path close" 카메라무브를 무시하고 참조 와이드를 복사 → 피사체(자전거)를 전경 지배로 강제.
+          shot: "an EXTREME CLOSE PUSH-IN with the little red bicycle LARGE and dominant filling most of the foreground, rolling toward the camera at a dynamic 3/4 angle, the hill / path / pennant flag reduced to a soft creamy blur (very shallow depth of field) — the wide meadow almost entirely OUT of frame",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: draw the small cheerful red bicycle BIG in the near foreground rolling gently on its own TWO wheels (no rider — NO people), a colourful streamer streaming from its handlebar and soft speed-swirls trailing behind it, the two little detached training wheels lying discarded small in the near grass; everything behind is a gentle blur — a wobbly-but-brave 'riding on two wheels!' close-up (exactly ONE bicycle; NO text)",
         },
         a3: {
           // act2(측면 프로필로 굴러가는 자전거)와 대비 → 정면 히어로 앵글로 자전거를 트로피처럼.
@@ -691,8 +693,9 @@ export const SHOT_SPEC = {
       "1": {
         name: "언덕 끝까지 오르기",
         a2: {
-          shot: "a PUSH-IN three-quarter shot up the climbing path, the lower meadow reduced to a soft blur (shallow depth of field)",
-          subject: "the curving dirt path rising ahead toward the hilltop where the tiny pennant flag waves, a gentle trail of encouraging sparkles floating along the path like stepping lights, a water bottle resting on a flat stone at the path's edge — a determined 'almost to the top!' climb-in-progress (NO people; NO text)",
+          // ◐→재저작(round2): 와이드 복사 + 참조의 자전거 불청객 복사 → 로우 업워드 POV로 구도를 근본 변경, 자전거 명시 제외.
+          shot: "a LOW upward POV from the foot of the climbing path looking STEEPLY UP the curving dirt path toward the tiny RED pennant flag far at the hilltop, the rising path filling the lower-and-center frame, the side meadow reduced to a soft blur (shallow depth of field) — a genuinely different up-the-slope angle, NOT the wide reference",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE: the rising dirt path LARGE in the foreground with a gentle trail of encouraging sparkles floating up it like stepping lights, a water bottle resting on a flat stone at the path's edge near the camera, a small RED triangular pennant flag (same red as the reference flag, NOT teal or striped) distant at the very top — a determined 'almost to the top!' climb-in-progress (NO people; NO bicycle anywhere in frame; NO text)",
         },
         a3: {
           // act2(길을 올려다봄)와 대비 → 정상에서 계곡을 내려다보는 반대 앵글(파노라마 보상 뷰).
