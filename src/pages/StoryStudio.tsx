@@ -28,6 +28,7 @@ import { companionWrapUpText } from "@/lib/companionWrapUp";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
 import { fallbackSpeechText } from "@/lib/ttsFallbackGate";
+import { choiceCardArt } from "@/lib/choiceCardArt";
 import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
@@ -540,6 +541,11 @@ const StoryStudio = () => {
    * (타이밍 계약 v3 §1)
    */
   const [gameSlot, setGameSlot] = useState<GameSlot | null>(null);
+  /**
+   * [Phase 2] 포털 카드 — 탭한 카드의 그림과 시작 좌표(뷰포트). 카드가 문이 되는 연출의 입력.
+   * gameSlot과 수명이 같다(설정·해제 동시). 폴백 카드(id 없음)는 null — 빛 블룸만.
+   */
+  const [portalCard, setPortalCard] = useState<{ src: string; from?: { x: number; y: number; w: number; h: number } } | null>(null);
   /** 게임 종료 후 확정할 답변. 1회성 — flush하면 null로 비운다(계약 D8 재발화 방어) */
   const pendingGameAnswerRef = useRef<{ value: string; display: string; question: number } | null>(null);
   /**
@@ -1570,6 +1576,7 @@ const StoryStudio = () => {
     if (!pending) return;
     pendingGameAnswerRef.current = null;
     setGameSlot(null);
+    setPortalCard(null);
     // 조각 fly-to는 여기서 1회. 게임 중에 부르면 이미 채워진 슬롯에 날아간다(계약 W1)
     setReaction({ r: pickReaction(), sceneIndex: completedSceneIndex(pending.question) });
     // ⚠️ ref로 최신 함수를 부른다. deps에 넣으면 finishGame identity가 매 렌더 바뀌어
@@ -2534,6 +2541,23 @@ const StoryStudio = () => {
                                 display: option.display,
                                 question: currentQuestion,
                               };
+                              // [Phase 2] 카드가 문이 된다 — 탭한 카드의 그림·현재 좌표를 포털에 넘긴다.
+                              //   카드 DOM은 오버레이가 떠도 챗에 남아 있어(형제 오버레이, D3) 여기서 읽으면 된다.
+                              //   폴백 카드(id 없음 → 그림 없음)는 null — 셸이 빛 블룸만으로 강하.
+                              const art = choiceCardArt(option);
+                              if (art.kind === "image") {
+                                const btn = document.querySelector(
+                                  `[data-choice-value="${option.value.replace(/["\\]/g, "\\$&")}"]`,
+                                );
+                                const tile = btn?.querySelector("img") ?? btn;
+                                const r = tile?.getBoundingClientRect();
+                                setPortalCard({
+                                  src: art.src,
+                                  from: r && r.width > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : undefined,
+                                });
+                              } else {
+                                setPortalCard(null);
+                              }
                               setGameSlot(resolveGameSlot(slot, cardIdx));
                               return;
                             }
@@ -2646,6 +2670,7 @@ const StoryStudio = () => {
               obstacleArt={gameSlot.obstacleArt}
               lureArt={gameSlot.lureArt}
               clearTone={GAME_CLEAR_TONE[gameSlot.game]}
+              portalCard={portalCard}
               onContinue={finishGame}
             />
           </GameErrorBoundary>

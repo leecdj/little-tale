@@ -15,6 +15,13 @@
  * 복귀는 역방향 소리(sfxPortalClose)가 닫는 괄호를 친다. 연출은 게임/테마와 무관하게
  * 항상 동일하다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
  *
+ * ## Phase 2 — 카드가 문이 된다 (portalCard)
+ * 아이가 탭한 선택지 카드의 **그림이 제자리에서 화면 중앙으로 날아와 커지며 빛 속에
+ * 녹는다** — "내가 고른 그림 속으로 들어간다"는 인과를 몸으로 보여준다(전조작기 아이는
+ * 장면 전환의 "왜"를 추론으로 못 메꾼다). 시작 좌표는 챗에 아직 남아 있는 카드 DOM에서
+ * 캡처(StoryStudio), 폴백 카드(그림 없음)·reduced-motion은 기존 빛만으로 강하한다.
+ * 의식의 길이·라이저는 불변(PORTAL_MS) — 문법은 그대로, 문짝만 아이의 카드가 된다.
+ *
  * ## 피날레는 가리지 않는다
  * 보상의 본체는 "해냈다!" 문구가 아니라 **아이가 바꾼 세상**(밝아진 아침, 완성된 길)이다.
  * 클리어 스크림은 옅게 유지하고, 클리어 차임은 게임 내부가 이미 울리므로 셸은 울리지
@@ -90,6 +97,11 @@ type GameStageProps = {
    * 스킵 시에도 호출된다. StoryStudio의 finishGame은 1회성 가드(D8)로 재발화에 안전하다.
    */
   onContinue?: () => void;
+  /**
+   * [Phase 2] 탭한 카드의 그림과 시작 좌표(뷰포트 기준 — 셸이 fixed inset-0이라 그대로 씀).
+   * 없으면(폴백 카드·데모) 빛 블룸만으로 강하. from이 없으면 중앙에서 작게 시작해 커진다.
+   */
+  portalCard?: { src: string; from?: { x: number; y: number; w: number; h: number } } | null;
 };
 
 /** 문턱 의식 길이 — sfxPortalOpen 라이저(~1.1s)와 동기. lazy 청크 로드도 흡수한다 */
@@ -120,8 +132,17 @@ const burst = () => {
   }
 };
 
+/**
+ * 포털 카드 비행 목표 지점 — 화면 중앙, 폭은 뷰포트 52%(상한 300px) 정사각.
+ * 마운트 시점 1회 계산이면 충분(포털 1.3초 동안 리사이즈는 무시 가능).
+ */
+function portalCardTarget() {
+  const w = Math.min(window.innerWidth * 0.52, 300);
+  return { w, x: window.innerWidth / 2 - w / 2, y: window.innerHeight / 2 - w / 2 };
+}
+
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
-  echoArt, catchArt, leafArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
+  echoArt, catchArt, leafArt, variantParams, clearTone = "celebrate", onContinue, portalCard }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
   const gentle = clearTone === "gentle";
@@ -184,6 +205,35 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             aria-hidden
           />
         )}
+
+        {/* ── [Phase 2] 아이가 고른 카드가 문이 된다 — 제자리에서 중앙으로 날아와 커지고,
+             빛이 걷히는 마지막 구간에 함께 녹는다. reduced-motion은 빛만(위 막이 담당). ── */}
+        {phase === "portal" && portalCard && !reduced && (() => {
+          const t = portalCardTarget();
+          const from = portalCard.from ?? { x: t.x + t.w * 0.3, y: t.y + t.w * 0.3, w: t.w * 0.4, h: t.w * 0.4 };
+          return (
+            <m.img
+              data-fx="portal-card"
+              src={portalCard.src}
+              alt=""
+              aria-hidden
+              draggable={false}
+              className="absolute left-0 top-0 z-50 rounded-2xl object-cover shadow-2xl"
+              initial={{ x: from.x, y: from.y, width: from.w, height: from.h, opacity: 1, rotate: 0 }}
+              animate={{
+                x: [from.x, t.x, t.x],
+                y: [from.y, t.y, t.y],
+                width: [from.w, t.w, t.w],
+                height: [from.h, t.w, t.w],
+                rotate: [0, -2, 0],
+                opacity: [1, 1, 0],
+              }}
+              transition={{ duration: PORTAL_MS / 1000, times: [0, 0.55, 1], ease: "easeInOut" }}
+              // 이미지는 챗 카드에서 이미 로드된 동일 URL(캐시 히트). 로드 실패 시 조용히 숨김 — 빛이 의식을 지킨다.
+              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+            />
+          );
+        })()}
 
         {/* ── 피날레 환호 — 세상 변화가 계속 비치도록 스크림은 옅게 ── */}
         {phase === "clear" && (
