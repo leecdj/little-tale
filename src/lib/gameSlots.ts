@@ -224,15 +224,15 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "magic.0": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 점프 버섯이 잔뜩! 버섯이 폴짝 앞에 온 순간 톡— 눌러서 징검다리처럼 건너뛰자!",
-    outro: "뿅! 뿅! 박자에 딱딱 맞춰 버섯을 다 건너뛰었어!",
+    intro: "앗, 점프 버섯이 줄줄이 놓였어! 빛이 다음 버섯에 앉는 순간 톡— 눌러서 징검다리처럼 하나씩 밟고 건너가자!",
+    outro: "뿅! 뿅! 박자에 딱딱 맞춰 버섯을 하나씩 밟고 빛나는 길을 다 만들었어!",
     playLabel: "폴짝폴짝 건너뛰자!",
     rhythmArt: { pad: "mushroomPad", bg: "magicForest" },
     variants: [
       {},
       {
-        intro: "앗, 점프 버섯이 잔뜩! 통통 튀는 박자에 맞춰 톡톡— 눌러서 사뿐사뿐 지나가자!",
-        outro: "통통통! 튀는 박자에 딱딱 맞춰 사뿐사뿐 다 지나갔어!",
+        intro: "앗, 점프 버섯이 줄줄이! 통통 튀는 빛에 맞춰 톡톡— 눌러서 사뿐사뿐 밟고 지나가자!",
+        outro: "통통통! 튀는 빛에 딱딱 맞춰 사뿐사뿐 다 밟고 지나갔어!",
         playLabel: "통통 박자 타자!",
       },
     ],
@@ -301,14 +301,14 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "family.0": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 마루가 삐거덕 미끄러워! 강아지가 쌔근쌔근 자고 있어. 방석이 앞에 온 순간 톡— 눌러서 소리 없이 살금살금 건너가자!",
+    intro: "앗, 마루가 삐거덕 미끄러워! 강아지가 쌔근쌔근 자고 있어. 빛이 다음 방석에 앉는 순간 톡— 눌러서 소리 없이 살금살금 밟고 건너가자!",
     outro: "살금… 살금… 박자에 딱딱 맞춰 방석을 밟고 강아지도 안 깨우고 다 건넜어!",
     playLabel: "살금살금 건너가자!",
     rhythmArt: { pad: "cushionPad", bg: "livingRoomNight" },
     variants: [
       {},
       {
-        intro: "앗, 마루가 삐거덕 미끄러워! 방석에 딱 맞춰 뒤꿈치로 콩콩— 펭귄처럼 쫑쫑 소리 없이 건너가자!",
+        intro: "앗, 마루가 삐거덕 미끄러워! 빛이 방석에 앉을 때 뒤꿈치로 콩콩— 펭귄처럼 쫑쫑 소리 없이 밟고 건너가자!",
         outro: "콩콩! 콩콩! 펭귄처럼 박자 타며 방석을 밟고 마루를 다 건넜어!",
         playLabel: "펭귄처럼 쫑쫑!",
       },
@@ -623,14 +623,14 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.2": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 물감 자리가 앞에 온 순간 톡— 손도장 콩콩 찍으며 물감 웅덩이를 건너가자!",
+    intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 빛이 다음 물감 자리에 앉는 순간 톡— 손도장 콩콩 찍으며 물감 웅덩이를 건너가자!",
     outro: "콩! 콩! 알록달록 손도장을 딱딱 박자에 맞춰 찍으며 물감 웅덩이를 다 건넜어!",
     playLabel: "손도장 콩콩!",
     rhythmArt: { pad: "paintBlob", bg: "artRoomPaint" },
     variants: [
       {},
       {
-        intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 물감 자리에 딱 맞춰 발도장 콩콩— 알록달록 발자국 찍으며 건너가자!",
+        intro: "앗, 물감이 알록달록 쏟아져서 커다란 웅덩이가 됐어! 빛이 물감 자리에 앉을 때 딱 맞춰 발도장 콩콩— 알록달록 발자국 찍으며 건너가자!",
         outro: "콩! 콩! 알록달록 발도장을 박자에 맞춰 찍으며 물감 웅덩이를 다 건넜어!",
         playLabel: "발도장 콩콩!",
       },
@@ -673,14 +673,14 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.0": {
     afterQuestion: 5,
     game: "rhythm",
-    intro: "앗, 시냇가 진흙탕이 질퍽질퍽 앞을 막았어! 넓적 나뭇잎이 앞에 온 순간 톡— 신발 벗고 뽁뽁 밟으며 건너가자!",
+    intro: "앗, 시냇가 진흙탕이 질퍽질퍽 앞을 막았어! 빛이 다음 나뭇잎에 앉는 순간 톡— 신발 벗고 뽁뽁 밟으며 건너가자!",
     outro: "뽁! 뽁! 나뭇잎을 딱딱 박자에 맞춰 밟으며 진흙탕을 다 건넜어!",
     playLabel: "뽁뽁 밟으며 가자!",
     rhythmArt: { pad: "leafStep", bg: "creekMud" },
     variants: [
       {},
       {
-        intro: "앗, 시냇가 진흙탕이 질퍽질퍽! 넓적 나뭇잎이 앞에 온 순간 톡— 징검다리처럼 사뿐사뿐 밟으며 건너가자!",
+        intro: "앗, 시냇가 진흙탕이 질퍽질퍽! 빛이 다음 나뭇잎에 앉는 순간 톡— 징검다리처럼 사뿐사뿐 밟으며 건너가자!",
         outro: "사뿐! 사뿐! 나뭇잎을 징검다리처럼 박자 타며 밟고 진흙탕을 다 건넜어!",
         playLabel: "징검다리 사뿐사뿐!",
       },
