@@ -327,23 +327,23 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
    */
   "family.1": {
     afterQuestion: 5,
-    game: "rhythm",
-    intro: "펑! 밀가루 봉투가 터져서 부엌이 온통 하얀 눈밭이야! 발자국 자리가 앞에 온 순간 톡— 콩콩 찍으며 밀가루 눈밭을 건너가자!",
-    outro: "콩! 콩! 발자국을 딱딱 박자에 맞춰 찍으며 밀가루 눈밭을 다 건넜어!",
-    playLabel: "콩콩 찍으며 가자!",
-    rhythmArt: { pad: "flourMound", bg: "kitchenFlour" },
+    game: "catch",
+    intro: "펑! 밀가루 봉투가 터져서 하얀 밀가루가 부엌 가득 둥실둥실 떠올랐어! 톡— 잡아서 그릇에 다시 담자!",
+    outro: "톡톡! 떠오른 밀가루를 하나도 안 놓치고 다 잡아서 그릇에 소복이 담았어!",
+    playLabel: "톡 잡아 담자!",
+    catchArt: { bg: "kitchenFlour", items: ["flourMound"] },
     variants: [
       {},
       {
-        intro: "펑! 밀가루 봉투가 터져서 부엌이 하얀 눈밭이야! 발자국 자리에 딱 맞춰 우우— 밀가루 유령처럼 팔 휘저으며 건너가자!",
-        outro: "우우~ 우우~ 밀가루 유령처럼 박자 타며 팔 휘저으며 눈밭을 다 건넜어!",
-        playLabel: "밀가루 유령처럼!",
+        intro: "펑! 밀가루 봉투가 터져서 하얀 밀가루가 둥실둥실 떠올랐어! 유령처럼 우우— 팔 휘저으며 톡톡 잡아 담자!",
+        outro: "우우~ 유령처럼 팔 휘저으며 떠오른 밀가루를 하나도 안 놓치고 다 잡았어!",
+        playLabel: "유령처럼 잡자!",
       },
     ],
     reason:
-      'Q5 위기1 · family.ep1 "밀가루 봉투 펑, 부엌이 밀가루 눈밭 앞이 안 보임" + 카드 A"❄️ 발자국 ' +
-      '콩콩 찍으며 건너자"/B"👻 밀가루 유령처럼 걷자"(family.ep1.obstacle) — 둘 다 박자 맞춰 발 딛기 = ' +
-      "리듬 정합. 스킨: 밀가루 더미 발판+밀가루 눈밭 부엌. 온보딩 리듬 엔진 자동 상속(§13.4).",
+      'Q5 위기1 · family.ep1 "밀가루 봉투 펑 → 밀가루 뭉게구름 둥실 떠오름" + 카드 A"❄️ 톡톡 잡아 ' +
+      '그릇에 담자"/B"👻 유령처럼 휘휘 잡자"(family.ep1.obstacle) — 둘 다 떠오른 것 톡 잡기 = catch 정합. ' +
+      "[T8] 리듬→catch 재분배(catch 1→2, companion 위기·bookProse 재프레임 동반). 스킨: 밀가루 뭉치 재사용+밀가루 부엌.",
   },
 
   /**
