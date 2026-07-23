@@ -601,11 +601,11 @@
   },
   {
     "key": "growth.cs16.crisisIntroChat",
-    "value": "글씨가 더 빽빽해졌어! 눈이 스르르 감기려고 해!"
+    "value": "이제 뜻은 알게 됐어! 그런데 읽을 페이지가 아직 많이 남았어. 눈이 스르르 감기려고 해!"
   },
   {
     "key": "growth.cs17.crisisIntroChat",
-    "value": "머릿속이 하얘졌어! 한 글자도 안 써져!"
+    "value": "재미있는 생각이 떠올랐어! 그런데 생각이 너무 많아져서 어디부터 써야 할지 모르겠어!"
   },
   {
     "key": "growth.cs18.crisisIntroChat",
@@ -613,7 +613,7 @@
   },
   {
     "key": "growth.cs19.crisisIntroChat",
-    "value": "스텝이 꼬여 그만 휘청! 넘어질 뻔했어!"
+    "value": "발이 꼬여 그만 휘청! 넘어질 뻔했어!"
   },
   {
     "key": "growth.cs20.crisisIntroChat",
@@ -621,51 +621,51 @@
   },
   {
     "key": "growth.cs21.crisisIntroChat",
-    "value": "물통을 발로 툭! 애써 그린 그림이 다 번져 버렸어!"
+    "value": "물통이 발에 툭 걸렸어! 그림 한쪽이 번져 버렸어!"
   },
   {
     "key": "growth.cs22.crisisIntroChat",
-    "value": "잡아 주던 손이 스르르 떨어졌어… 이제 혼자야! 자전거가 휘청휘청!"
+    "value": "이제 조금 더 멀리 가 볼 차례야! 그런데 자전거가 살짝 흔들흔들해!"
   },
   {
     "key": "growth.cs23.crisisIntroChat",
-    "value": "다리에 힘이 쭉 빠졌어! 꼭대기는 아직 저 멀리야!"
+    "value": "다리에 힘이 쭉 빠졌어! 꼭대기는 아직 저 멀리 있어!"
   },
   {
     "key": "growth.ep0.climaxChat[0]",
-    "value": "\"다 읽었다!\" 마지막 장을 넘기자 마음이 뿌듯 차올랐어!"
+    "value": "드디어 마지막 장까지 다 읽었어! 책을 덮으니 마음이 뿌듯해졌어!"
   },
   {
     "key": "growth.ep0.climaxChat[1]",
-    "value": "\"완성!\" 나만의 이야기책이 뚝딱 만들어졌어! 표지에 내 이름도 큼직하게 썼어!"
+    "value": "\"다 썼다!\" 세상에 하나뿐인 내 책이 완성됐어! 표지엔 내 이름이 반짝!"
   },
   {
     "key": "growth.ep0.echoChat[0]",
-    "value": "선생님이 반짝이는 스티커를 붙여 주셨어!"
+    "value": "선생님이 활짝 웃으며 반짝이는 스티커를 선물해 주셨어!"
   },
   {
     "key": "growth.ep0.echoChat[1]",
-    "value": "선생님이 맨 앞자리에 내 책을 꽂아 주셨어!"
+    "value": "선생님이 \"멋진 작가님!\" 하며 내 책을 책장 맨 앞에 살포시 꽂아 주셨어!"
   },
   {
     "key": "growth.ep0.glimpseChat[0]",
-    "value": "반쯤 읽었는데 어려운 단어가 턱 나왔어! 무슨 뜻인지 모르겠어."
+    "value": "책을 한참 읽는데 처음 보는 어려운 단어가 나왔어! 무슨 뜻인지 모르겠어."
   },
   {
     "key": "growth.ep0.glimpseChat[1]",
-    "value": "첫 문장은 술술 썼어! 그런데 다음 이야기가 안 떠올라."
+    "value": "첫 문장은 술술 써졌어! 그런데 그다음 이야기가 도무지 떠오르지 않아."
   },
   {
     "key": "growth.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 커다란 책수레가 길을 떡 막았어! 도서관이라 큰 소리도 못 내!"
+    "value": "창가 책상으로 걸어가는데, 통로를 커다란 책수레가 가득 막고 있어!"
   },
   {
     "key": "growth.ep0.senseChat",
-    "value": "두꺼운 책 한 권이 눈에 딱 들어와! 옆엔 빈 공책도 펼쳐져 있어."
+    "value": "어? 저기 커다란 책장이 눈앞에 나타났어! 두꺼운 책도 있고 새하얀 공책도 보여."
   },
   {
     "key": "growth.ep0.situationChat",
-    "value": "두꺼운 책도, 새하얀 공책도 나를 기다려. 혼자 힘으로 해내는 도전이야!"
+    "value": "재미있는 책도 있고, 새 공책도 있어! 오늘은 하나를 끝까지 해 보자!"
   },
   {
     "key": "growth.ep1.climaxChat[0]",
@@ -677,11 +677,11 @@
   },
   {
     "key": "growth.ep1.echoChat[0]",
-    "value": "관객들이 우렁찬 박수를 보내 줬어!"
+    "value": "관객들이 알록달록 꽃다발을 우리 앞에 놓았어!"
   },
   {
     "key": "growth.ep1.echoChat[1]",
-    "value": "관객들이 우렁찬 박수를 보내 줬어!"
+    "value": "관객들이 알록달록 꽃다발을 우리 앞에 놓았어!"
   },
   {
     "key": "growth.ep1.glimpseChat[0]",
@@ -689,19 +689,19 @@
   },
   {
     "key": "growth.ep1.glimpseChat[1]",
-    "value": "몇 동작은 척척! 그런데 빠른 부분에서 발이 엉키려고 해."
+    "value": "몇 동작은 척척!해냈지만 빠른 부분에서 발이 엉키려고 해."
   },
   {
     "key": "growth.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 긴 커튼이 스르륵 길을 막았어! 여길 지나가야 무대로 갈 수 있어!"
+    "value": "앗, 그런데 무대 커튼이 아직 꼭 닫혀 있어! 공연하려면 커튼 안으로 들어가야 해!"
   },
   {
     "key": "growth.ep1.senseChat",
-    "value": "작은 무대 위에 반짝이는 조명이 하나 켜져 있어!"
+    "value": "어? 저기 작은 무대에 반짝이는 조명이 하나 켜져 있어!"
   },
   {
     "key": "growth.ep1.situationChat",
-    "value": "이 무대에 서면 노래도 춤도 할 수 있대. 우리도 멋지게 해내고 싶어!"
+    "value": "이 무대에 서면 노래도 춤도 할 수 있대. 나도 멋지게 해내고 싶어!"
   },
   {
     "key": "growth.ep2.climaxChat[0]",
@@ -717,39 +717,39 @@
   },
   {
     "key": "growth.ep2.echoChat[1]",
-    "value": "내 그림이 교실 벽에 나란히 걸렸어!"
+    "value": "내 그림이 교실 벽에 멋지게 걸렸어!"
   },
   {
     "key": "growth.ep2.glimpseChat[0]",
-    "value": "몸통까지 완성! 그런데 팔다리를 어떻게 붙일지 모르겠어."
+    "value": "몸통까지 완성! 이제 팔이랑 다리를 붙일 차례야!"
   },
   {
     "key": "growth.ep2.glimpseChat[1]",
-    "value": "배경까지 쓱쓱 칠했어! 그런데 뭘 그릴지 아직 못 정했어."
+    "value": "도화지를 펼치고 배경까지 쓱쓱 칠했어! 그런데 뭘 그릴지 아직 못 정했어."
   },
   {
     "key": "growth.ep2.goalResultsChat[0]",
-    "value": "좋아, 찰흙 인형 만들기에 도전! 가슴이 콩닥콩닥!"
+    "value": "좋아! 찰흙 인형을 만들어 보자!"
   },
   {
     "key": "growth.ep2.goalResultsChat[1]",
-    "value": "좋아, 그림 그리기에 도전! 가슴이 콩닥콩닥!"
+    "value": "좋아! 멋진 그림을 그려 보자!"
   },
   {
     "key": "growth.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 물감이 주르륵 쏟아져 웅덩이가 됐어! 이 웅덩이를 건너야 자리로 갈 수 있어!"
+    "value": "자리에 가려는데, 바닥에 물감이 주르륵 흘러 알록달록 웅덩이가 생겼어!"
   },
   {
     "key": "growth.ep2.senseChat",
-    "value": "선반에 말랑말랑 찰흙이랑 알록달록 물감이 나란히 놓여 있어!"
+    "value": "어? 선반 위에 말랑말랑 찰흙이랑 알록달록 물감이 가지런히 놓여 있어!"
   },
   {
     "key": "growth.ep2.situationChat",
-    "value": "찰흙을 쓰든 물감을 쓰든, 뭐든 근사한 걸 만들고 싶어!"
+    "value": "찰흙도 재미있고 물감도 예뻐 보여! 오늘은 멋진 작품 하나를 만들어 보자!"
   },
   {
     "key": "growth.ep3.climaxChat[0]",
-    "value": "\"혼자서 탔다!\" 페달을 씽씽 밟으니 바퀴가 신나게 굴러갔어!"
+    "value": "\"해냈다!\" 페달을 씽씽 밟으니 바퀴가 신나게 굴러갔어!"
   },
   {
     "key": "growth.ep3.climaxChat[1]",
@@ -757,7 +757,7 @@
   },
   {
     "key": "growth.ep3.echoChat[0]",
-    "value": "자전거 벨이 딸랑딸랑 신나게 울렸어!"
+    "value": "자전거 벨도 딸랑딸랑 신나게 울렸어!"
   },
   {
     "key": "growth.ep3.echoChat[1]",
@@ -765,27 +765,27 @@
   },
   {
     "key": "growth.ep3.glimpseChat[0]",
-    "value": "페달이 조금씩 익숙해졌어! 그런데 손을 놓으면 몸이 휘청 흔들려."
+    "value": "페달을 밟는 게 조금씩 익숙해졌어! 그런데 아직 균형 잡기가 어려워."
   },
   {
     "key": "growth.ep3.glimpseChat[1]",
-    "value": "씽씽 잘 나가고 있어! 그런데 언덕이 가팔라져서 다리가 후들후들 떨려."
+    "value": "처음엔 씩씩하게 올라갔어! 그런데 점점 언덕이 가팔라져서 다리가 후들후들 떨려."
   },
   {
     "key": "growth.ep3.goalResultsChat[0]",
-    "value": "좋아, 두발자전거 타기에 도전! 가슴이 콩닥콩닥!"
+    "value": "좋아, 두발자전거 타기에 도전! 가슴이 콩닥콩닥 설렌다!"
   },
   {
     "key": "growth.ep3.goalResultsChat[1]",
-    "value": "좋아, 언덕 끝까지 가기에 도전! 가슴이 콩닥콩닥!"
+    "value": "좋아, 언덕 끝까지 가기에 도전! 가슴이 콩닥콩닥 설렌다!"
   },
   {
     "key": "growth.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 울퉁불퉁 자갈밭이 나타났어! 이 자갈밭을 지나야 언덕으로 갈 수 있어!"
+    "value": "앗, 그런데 자전거 길 앞에 울퉁불퉁한 자갈밭이 나타났어! 저길 지나가야 해!"
   },
   {
     "key": "growth.ep3.senseChat",
-    "value": "언덕 위로 두발자전거가 씽씽 지나가는 게 보여!"
+    "value": "어? 저기 언덕 위에서 두발자전거가 씽씽 달리고 있어!"
   },
   {
     "key": "growth.ep3.situationChat",
@@ -797,7 +797,7 @@
   },
   {
     "key": "growth.greetingsChat[0]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 조용조용 도서관이야."
+    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 조용한 도서관이야."
   },
   {
     "key": "growth.greetingsChat[1]",
@@ -813,7 +813,7 @@
   },
   {
     "key": "growth.inviteChat",
-    "value": "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배!"
+    "value": "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배 날텐데!"
   },
   {
     "key": "magic.cs10.crisisIntroChat",
