@@ -15,8 +15,9 @@ import { type Reaction, sceneReactionIntensity } from "@/lib/mascotReaction";
 import { fragmentTargetIndex } from "@/lib/storyFragments";
 import { GameGlyph } from "@/components/GameGlyph";
 
-/** 조각 fly-to 재생 길이(ms). StoryStudio 언마운트 타이머가 이 값 이상을 확보해야 조각이 도착 전 사라지지 않음. */
-export const FLY_DURATION_MS = 1700;
+/** 조각 fly-to 재생 길이(ms). StoryStudio 언마운트 타이머가 이 값 이상을 확보해야 조각이 도착 전 사라지지 않음.
+ *  [성장 책] 타겟이 헤더(먼 거리)에서 무대 위 책(가까운 거리)으로 바뀌어 1700→1000으로 단축 — 짧고 또렷. */
+export const FLY_DURATION_MS = 1000;
 
 interface MascotReactionProps {
   reaction: Reaction;

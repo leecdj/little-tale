@@ -6,7 +6,7 @@ import { useBgm } from "@/hooks/useBgm";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
-import { StoryFragments } from "@/components/ui/StoryFragments";
+import { StoryBook } from "@/components/ui/StoryBook";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { StageBackdrop } from "@/components/studio/StageBackdrop";
@@ -2362,6 +2362,13 @@ const StoryStudio = () => {
           }
         />
       )}
+      {/* [성장 책] 무대 위 "내 책" — 헤더 조각바를 대체. 조각을 모을수록 표지가 그려진다.
+          장면 완성(reaction.sceneIndex) 순간 모바일 책이 펼쳐지고, MascotReaction fly-to가 책등 슬롯에 박힌다.
+          ⚠️ 게임·인터스티셜 중에도 언마운트하지 않는다 — [data-story-fragment] 슬롯이 DOM에 상시 존재해야
+          MascotReaction 좌표 조회가 안전하다(타이밍 계약 D3). 두 오버레이는 z-50 풀스크린이라 z-20 책을 자연히 덮는다. */}
+      {isStageMode && (
+        <StoryBook currentQuestion={currentQuestion} sceneComplete={reaction?.sceneIndex ?? null} />
+      )}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 short:py-1 flex items-center justify-between gap-3">
@@ -2386,9 +2393,8 @@ const StoryStudio = () => {
               <span className="text-base font-semibold text-foreground tabular-nums text-center">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
-              {isSproutLevel && isCompanionChatEnabled() ? (
-                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
-              ) : (
+              {/* [성장 책] 무대 모드는 진행 표시가 헤더 조각바가 아니라 무대 위 StoryBook — 헤더엔 질문 수만. */}
+              {!isStageMode && (
                 <Progress
                   value={questionProgressPercent}
                   className="h-1.5 bg-muted/40 [&>div]:bg-gradient-to-r [&>div]:from-primary [&>div]:to-peach [&>div]:transition-all [&>div]:duration-300"
@@ -2398,9 +2404,8 @@ const StoryStudio = () => {
             </div>
             {/* 데스크탑: 질문 수만큼 별 (Sprout 10 / Strong 15) */}
             <div className="hidden sm:flex flex-col items-center gap-1 w-full max-w-md">
-              {isSproutLevel && isCompanionChatEnabled() ? (
-                <StoryFragments currentQuestion={currentQuestion} className="justify-center" />
-              ) : (
+              {/* [성장 책] 무대 모드는 진행 표시가 무대 위 StoryBook(좌측 gutter) — 헤더엔 질문 수만. */}
+              {!isStageMode && (
                 <ProgressStars
                   total={totalQuestions}
                   current={currentQuestion}
@@ -2621,8 +2626,8 @@ const StoryStudio = () => {
         />
       )}
       {/* ── [게임 배선] 게임 오버레이 ──
-           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 헤더 조각 트래커가
-           DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
+           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 무대 위 성장 책(StoryBook)의
+           조각 슬롯([data-story-fragment])이 DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
            MascotReaction 루트가 z-40이고 조각 연출은 게임 종료 후이니 충돌 없다.
            ⚠️ exit 애니메이션을 쓰지 않는다 — 셸이 남은 채 리렌더가 계속되면
               D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 괄호는 소리(sfxPortalClose)가 담당, ADR-0016). */}

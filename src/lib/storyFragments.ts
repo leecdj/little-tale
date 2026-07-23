@@ -26,3 +26,20 @@ export function fragmentStates(currentQuestion: number): FragmentState[] {
 export function fragmentTargetIndex(sceneIndex: number): number {
   return Math.min(TOTAL_FRAGMENTS - 1, Math.max(0, sceneIndex - 1));
 }
+
+/**
+ * [게임화 · 성장 책] 지금까지 완성된 조각(=책에 꽂힌 페이지) 수 0~5.
+ * fragmentStates의 done 개수와 동일 — 책 두께·표지 그림 레이어 수를 함께 구동한다.
+ * 대화 구간(q1~10)에선 최대 4까지 차고, 5번째(피날레)는 Q10 인터스티셜의 책 탄생이 담당한다.
+ */
+export function completedFragments(currentQuestion: number): number {
+  return fragmentStates(currentQuestion).filter((s) => s === "done").length;
+}
+
+/**
+ * 표지 그림 레이어 `layer`(1~5)가 보이는지 — 완성 조각 수(`completed`)가 그 레이어 번호 이상이면 노출.
+ * "성장 = 개수 아닌 표지가 그려짐" — 조각을 모을수록 표지 그림이 한 겹씩 그려진다(해→언덕→길→나무→별).
+ */
+export function coverLayerVisible(layer: number, completed: number): boolean {
+  return layer >= 1 && layer <= TOTAL_FRAGMENTS && completed >= layer;
+}

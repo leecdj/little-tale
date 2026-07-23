@@ -93,11 +93,15 @@ fetch는 Edge Function 왕복 수백 ms지 LLM 대기가 아니다. v1이 A안�
 v1은 "풀스크린 게임 마운트"라고만 적고 방식을 정하지 않았다.
 
 **결정**: **형제 오버레이** (`fixed inset-0 z-50`). 챗 트리를 교체하지 않는다.
-- 헤더 조각 트래커가 DOM에 남아 있어야 `MascotReaction`의 좌표 조회가 정상이다
-  (`MascotReaction.tsx:63-68` — `[data-story-fragment]` 미발견 시 화면 위 임의 좌표로 폴백)
+- `[data-story-fragment]` 슬롯 홀더가 DOM에 남아 있어야 `MascotReaction`의 좌표 조회가 정상이다
+  (`MascotReaction.tsx` — `[data-story-fragment]` 미발견 시 화면 위 임의 좌표로 폴백).
+  ⚠️ **아키텍처 갱신(성장 책, feat/growing-story-book)**: 슬롯 홀더가 헤더 조각 트래커(StoryFragments)에서
+  **무대 위 성장 책(StoryBook, 좌하단·gutter)** 으로 이동했다. StoryBook은 `isStageMode`면 게임·인터스티셜
+  중에도 언마운트하지 않는다(슬롯 상시 DOM 존재). 이 때문에 게임 슬롯을 **짝수(장면 완성) 질문에 두면 안 된다** —
+  현재 전 슬롯 `afterQuestion: 5`(홀수)라 게임 직후 `sceneIndex=null`, fly-to 없음.
 - `MascotReaction` 루트가 `z-40`이므로 게임은 **z-50**, 조각 연출은 게임 종료 후이니 충돌 없음
 
-**검증**: 게임 중 `[data-story-fragment]` DOM 존재 · 게임 종료 후 fly-to가 헤더 슬롯에 도착
+**검증**: 게임 중 `[data-story-fragment]` DOM 존재(StoryBook) · 장면 완성 후 fly-to가 무대 위 책 슬롯에 도착
 
 ---
 

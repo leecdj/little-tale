@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { StoryFragments } from "@/components/ui/StoryFragments";
+import { StoryBook } from "@/components/ui/StoryBook";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ChatBubble } from "@/components/ChatBubble";
@@ -38,6 +39,44 @@ const DesignPreview = () => {
         <h1 className="font-sans text-3xl text-primary">/_design 프리뷰</h1>
         <p className="text-muted-foreground text-sm">파운데이션 검증용 임시 페이지 (DESIGN.md 대조)</p>
       </header>
+
+      {/* [성장 책 검증] 전체폭 가짜 무대(StoryStudio 레이아웃 재현) — 390=책등 / 1440=gutter, 가림 확인 */}
+      <section className="relative left-1/2 right-1/2 -mx-[50vw] w-screen space-y-3 px-4">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="font-sans text-2xl">StoryBook — 성장 책 (신규)</h2>
+          <p className="text-muted-foreground text-sm">
+            무대 위 진행 오브젝트. 모바일=책등↔펼침 · 데스크탑=좌측 gutter 상주. 390/1440에서 채팅·힌트 가림 확인.
+          </p>
+        </div>
+        {[
+          { label: "평소 (책등 · 모바일) / gutter (데스크탑)", q: 7, bloom: null as number | null },
+          { label: "장면 완성 순간 (펼침)", q: 7, bloom: 3 as number | null },
+        ].map((d) => (
+          <div key={d.label} className="mx-auto max-w-6xl space-y-1">
+            <p className="text-muted-foreground text-xs">{d.label} · 조각 3/5</p>
+            <div
+              className="relative min-h-[440px] overflow-hidden rounded-2xl border border-border"
+              style={{ background: "linear-gradient(180deg, hsl(32 78% 91%), hsl(10 66% 86%))" }}
+            >
+              {/* 콘텐츠 컬럼(가운데) — 실제 채팅 max-w-4xl mx-auto 재현 */}
+              <div className="mx-auto flex h-[440px] max-w-4xl flex-col">
+                <div className="flex-1 space-y-2 p-3">
+                  <ChatBubble isAI message="다음엔 어디로 가볼까?" />
+                  <ChatBubble message="숲으로!" characterName="지우" />
+                  <ChatBubble isAI message="좋아, 숲으로 살금살금 들어가자. 나뭇잎 사이로 햇살이 반짝였어요." />
+                </div>
+                <div className="grid grid-cols-2 gap-2 border-t border-border/60 bg-card/95 p-3">
+                  <div className="flex h-12 items-end rounded-xl border-2 border-sky bg-sky/20 p-2 text-xs font-bold">시냇가로</div>
+                  <div className="flex h-12 items-end rounded-xl border-2 border-peach bg-peach/20 p-2 text-xs font-bold">언덕으로</div>
+                </div>
+              </div>
+              {/* 마스코트 리액션 앵커 위치 힌트 (fly-to 출발점) */}
+              <div className="pointer-events-none absolute bottom-[120px] left-1/2 h-11 w-11 -translate-x-1/2 rounded-full bg-card shadow-lg" />
+              <StoryBook currentQuestion={d.q} sceneComplete={d.bloom} />
+            </div>
+          </div>
+        ))}
+      </section>
 
       <section className="space-y-4">
         <h2 className="font-sans text-2xl">폰트 후보 (한글 실렌더 비교)</h2>

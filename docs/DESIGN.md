@@ -168,8 +168,11 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 실제 AI 코팅 교체 전 자리표시:
 `repeating-linear-gradient(45deg, rgba(0,0,0,.045) 0 7px, transparent 7px 14px)` + 장면색 배경 + 라디얼 키. 좌하단 monospace 라벨로 내용 명시. 실제 화면에선 생성 이미지로 대체.
 
-### 7.8 StoryFragments **[추가]** (이야기 조각 진행 — 게임화 1단계)
-`src/components/ui/StoryFragments.tsx` — 조각 5개(5장면) = §7.11 GameGlyph `piece`(토큰 그라데이션 SVG). done=스프링 오버슛으로 박힘(`m.span` scale 1.6→1), current=twinkle+drop-shadow 글로우, upcoming=`opacity-25 saturate-0`.
+### 7.8 StoryBook **[교체 — 성장 책]** (무대 위 진행 오브젝트)
+`src/components/ui/StoryBook.tsx` — 헤더 조각바(구 StoryFragments)를 대체하는 **무대 위 "내 책"**. 조각을 모을수록 책이 두꺼워지고 **표지 그림이 한 겹씩 그려진다**(해→언덕→길→나무). 진행바·숫자 없음 — "성장=개수 아닌 표지가 그려짐". Q10 인터스티셜의 `book` 글리프와 같은 벡터 화풍(→ 같은 책이 태어남). 표지는 현재 토큰색 SVG 레이어(`.sb-panel`)로, 래스터 일러스트 자산 확정 시 교체 지점.
+- **배치**: 모바일(<sm)=좌하단 **책등**(저가림)↔장면 완성 순간만 **펼침**(bloom); 데스크탑(sm+)=좌측 **gutter 상주**(콘텐츠 컬럼 바깥, 가림 0). 왼쪽 가장자리 고정 → fly-to 슬롯(`[data-story-fragment]`) 실측이 펼침 무관하게 안정(MascotReaction 좌표 조회 계약 보존).
+- **진행 로직**: `src/lib/storyFragments.ts`(`completedFragments`·`coverLayerVisible`·`fragmentTargetIndex`) 재사용. 대화 구간 최대 4조각, 5번째는 §7.9 피날레의 책 탄생.
+- 구 `StoryFragments.tsx`(조각 5개 헤더바)는 `/_design` 갤러리 전용으로 잔존.
 
 ### 7.9 SceneInterstitial **[추가]** (장면 경계 — 게임화 1단계)
 `src/components/SceneInterstitial.tsx` — 장면 완성(2문항)마다 풀스크린 1.8초, 탭 스킵. 배경 `--stage-top→--stage-bottom` 그라데이션 + `/assets/scenes/{theme}-{i}.webp`(없으면 그라데이션만). 입장 시 `canvas-confetti` 버스트(색=토큰 런타임 참조 `src/lib/confettiColors.ts`, `disableForReducedMotion`) + 메시지 카드 스프링 팝(stiffness 380) + 팡파레 SFX. 패턴명: **누적-성장(collect-and-grow)** — 사용자 행동 누적이 화면 성장으로 보이는 패턴 (컨페티=글리프 파티클 `src/lib/confettiShapes.ts`).
@@ -216,7 +219,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - 가로 폰(`short` 스크린 = landscape & max-height 520 & pointer coarse, `tailwind.config.ts` — 데스크탑 짧은 창 제외): 힌트 카드 가로형 컴팩트(`short:flex-row`, 이미지 `short:w-24`) + 헤더/로그/입력 간격 축소(`short:py-1/2`) + 회전 유도 §7.13.
 - 선택지 = 그림 카드 2열(§7.5 ChoiceCards) — 자유 입력 없음(D2). 이모지 시각 요소 금지(§7.11).
 - 선택 직후 마스코트 리액션(§7.10) + SFX(피치 변주)·햅틱, 장면 완성(2문항)마다 인터스티셜(§7.9, 컨페티).
-- 진행 = 이야기 조각 5개(§7.8, sprout·companion). 헤더에 효과음 음소거 토글(부모용).
+- 진행 = 무대 위 성장 책(§7.8 StoryBook, sprout·companion) — 헤더 조각바 대체. 헤더엔 질문 수 텍스트 + 효과음 음소거 토글(부모용).
 - 무대 모드(sprout·companion): 채팅 UI 유지 + 풀스크린 테마 배경(§7.12) + 앰비언트 BGM(테마 6루프, 상시 일관 볼륨, 낭독 중 덕킹, 음소거 연동). Strong/OFF = 배경·BGM 없음.
 
 ### 8.3 플립북 읽기 — PreviewStory
