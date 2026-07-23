@@ -147,6 +147,16 @@
     background-size: 200% 100%;
     animation: sheen 2.6s ease-in-out infinite;
   }
+  /* [Phase 3] 게임 예고 반짝 — 빛줄기가 카드 위를 대각선으로 훑고, 긴 쉼 뒤 반복.
+     쉼이 길어야 "가끔 반짝"으로 읽히지, 계속 흐르면 로딩 스피너처럼 보인다. */
+  @keyframes ww-card-shimmer {
+    0% { transform: translateX(0) skewX(-18deg); }
+    18% { transform: translateX(360%) skewX(-18deg); }
+    100% { transform: translateX(360%) skewX(-18deg); }
+  }
+  .ww-card-shimmer {
+    animation: ww-card-shimmer 3.6s ease-in-out infinite;
+  }
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
   .book-nook-bg {
     background:
