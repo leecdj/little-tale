@@ -93,6 +93,14 @@ const GameDemo = () => {
 
       <GameStage
         key={`${slotKey ?? id}-${cardIdx ?? "base"}-${runKey}`}
+        // [Phase 2 검수 경로] slot+card 모드에선 실제 위기 카드 그림으로 포털 디졸브를 재현한다
+        //   (팔레트 id 규약: {theme}.ep{seed}.obstacle.{a|b} — ep 인덱스 == seed).
+        //   from 좌표는 챗이 없으니 생략 → 중앙에서 작게 시작해 커지는 변형.
+        portalCard={
+          slot && slotKey && cardIdx !== null
+            ? { src: `/assets/choice-cards/${slotKey.split(".")[0]}.ep${slotKey.split(".")[1]}.obstacle.${cardIdx === 0 ? "a" : "b"}.webp` }
+            : null
+        }
         game={gameComponentFor(game)}
         characterSrc={DEMO_CHARACTER_SRC}
         obstacleArt={slot?.obstacleArt}

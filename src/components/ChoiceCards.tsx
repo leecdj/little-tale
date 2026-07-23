@@ -138,6 +138,8 @@ const ChoiceCard = ({
     <m.button
       disabled={disabled}
       onClick={onPick}
+      // 포털 카드 디졸브(ADR-0016 Phase 2)가 탭된 카드의 시작 좌표를 찾는 훅 — 렌더 무영향
+      data-choice-value={option.value}
       initial={{ opacity: 0, scale: 0.7, y: 24 }}
       animate={{
         opacity: anySelected && !isSelected ? 0.3 : disabled && !isSelected ? 0.5 : 1,
