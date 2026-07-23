@@ -615,7 +615,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           rest: [
             { question: "이걸로 무엇을 해볼까?", options: [
               { id: "adventure.ep2.rest0.a", display: "🔑 두 손으로 꼭 쥐어 보자!", value: "열쇠를 두 손으로 쥐어 보기",
-                result: "두 손에 꼭! 놓칠까 봐 손에 힘이 들어가." },
+                result: "두 손에 꼭! 놓칠까 봐 손에 힘이 들어갔어." },
               { id: "adventure.ep2.rest0.b", display: "☀️ 햇빛에 비춰 보자!", value: "열쇠를 햇빛에 비춰 보기",
                 result: "햇빛에 비추니 열쇠가 눈이 부시게 반짝여!" } ] },
             { question: "지도 조각으로 뭘 해보지?", options: [
