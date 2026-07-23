@@ -33,7 +33,8 @@ import {
   DUCK_SCALE_Y,
   COMBO_MAX,
   JUMP_V0,
-  CHASE_SAFE_REMAIN,
+  isChaseFrozen,
+  chaseGap,
   type DodgeState,
 } from "./dodgeEngine";
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
@@ -311,8 +312,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         data-firstkind={firstUnresolved?.kind ?? ""}
         data-chase={obstacleArt?.dodgeChase ? "1" : "0"}
         data-chasex={Math.round(snapshot.chaseX)}
-        data-chasegap={Math.round(HERO_X - snapshot.chaseX)}
-        data-chasefrozen={snapshot.chaseEnabled && DODGE_TARGET - cleared <= CHASE_SAFE_REMAIN ? "1" : "0"}
+        data-chasegap={Math.round(chaseGap(snapshot))}
+        data-chasefrozen={snapshot.chaseEnabled && isChaseFrozen(cleared) ? "1" : "0"}
         data-trailmarks={snapshot.trailMarks.length}
         className="hidden"
         aria-hidden
@@ -372,6 +373,25 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
               />
             );
           })}
+          {/* 어둠이 칸을 뺏은 순간 — 스테이크가 **보여야** 스테이크다(스킬 셀프플레이 축 2).
+              엔진의 chaseTookAt을 소비: 260ms 동안 화면 가장자리가 어둑 물결친다. */}
+          {(() => {
+            const since = t - snapshot.chaseTookAt;
+            if (!(since >= 0 && since < 260) || reduced) return null;
+            const k = 1 - since / 260;
+            return (
+              <div
+                data-fx="chase-took"
+                className="pointer-events-none absolute inset-0 z-[17]"
+                style={{
+                  opacity: k,
+                  background: `radial-gradient(ellipse at left center, hsl(255 45% 20% / ${0.55 * k}) 0%, transparent 62%)`,
+                }}
+                aria-hidden
+              />
+            );
+          })()}
+
           {/* ── 어둠 — 왼쪽에서 밀려온다. 주인공을 절대 덮치지 않는다(CHASE_MAX_X 상한) ── */}
           <div
             data-fx="chase-dark"

@@ -301,17 +301,24 @@ export function createDodgeState(opts?: {
   };
 }
 
-/** 남은 장애물 수 — 끝판 안전장치 판정의 단일 출처 */
-export function remainingObstacles(s: DodgeState): number {
-  return Math.max(0, DODGE_TARGET - s.cleared);
+/**
+ * 남은 장애물 수 — 끝판 안전장치 판정의 **단일 출처**.
+ * ⚠️ 인자를 상태가 아니라 **칸 수**로 받는다. tick 안에서는 이번 프레임에 갱신된 지역변수
+ *    `cleared`로 판단해야 해서 상태 객체를 못 넘긴다 — 시그니처를 숫자로 두지 않으면
+ *    tick이 자체 인라인 공식을 쓰게 되고(초안이 그랬다) "단일 출처"가 말뿐이 된다.
+ */
+export function remainingObstacles(cleared: number): number {
+  return Math.max(0, DODGE_TARGET - cleared);
 }
 
-/**
- * 지금 어둠이 얼어 있는가(끝판 안전 구간). 전진·탈취 둘 다 이 하나로 막는다 —
- * 두 곳에서 따로 판단하면 한쪽만 고쳐져 자충수가 되살아난다.
- */
+/** 이 칸 수가 끝판 안전 구간인가 — 전진·탈취를 막는 유일한 판정식 */
+export function isChaseFrozen(cleared: number): boolean {
+  return remainingObstacles(cleared) <= CHASE_SAFE_REMAIN;
+}
+
+/** 상태 기준 편의 래퍼(테스트·렌더용) */
 export function chaseFrozen(s: DodgeState): boolean {
-  return remainingObstacles(s) <= CHASE_SAFE_REMAIN;
+  return isChaseFrozen(s.cleared);
 }
 
 /** 어둠과 주인공 사이 거리(%) = 내가 켠 불빛의 폭 = 안전 마진. 렌더·테스트 공용 */
@@ -489,9 +496,17 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   let trailMarks = s.trailMarks;
   let chaseTookAt = s.chaseTookAt;
   if (s.chaseEnabled) {
-    // 끝판 안전 구간이면 어둠은 **얼어붙는다**(전진·탈취 모두 정지) — 자충수 방지의 단일 지점.
-    // ⚠️ `cleared`(이번 프레임 반영값)로 판단해야 마지막 통과 직후 곧바로 얼어붙는다.
-    const frozen = Math.max(0, DODGE_TARGET - cleared) <= CHASE_SAFE_REMAIN;
+    /**
+     * 끝판 안전 구간이면 어둠은 **얼어붙는다**(전진·후퇴·탈취 모두 정지) — 자충수 방지의 단일 지점.
+     *
+     * ⚠️ **프레임 시작값과 반영값 중 "더 진행된 쪽"으로 판단한다.** 반영값(cleared)만 쓰면:
+     *    끝판 경계(10/12, 얼음)에서 피격 → 같은 프레임에 10→9로 떨어지며 **얼음이 스스로 풀려**
+     *    CHASE_SURGE가 먹고 탈취까지 발동 → 9→8. 실수 한 번에 칸이 **2개** 깎였다
+     *    (reviewer 재현 2026-07-23: `{cleared:10, chaseX:17}` + 피격 → `cleared:8`).
+     *    안전장치가 지켜야 할 바로 그 지점에서 깨진 것. 시작값만 쓰면 반대로 마지막 통과 직후
+     *    한 프레임 늦게 얼어붙는다. 둘 중 큰 쪽이면 양쪽 다 맞다.
+     */
+    const frozen = isChaseFrozen(Math.max(s.cleared, cleared));
 
     // 얼어붙으면 **전진·후퇴 둘 다 멈춘다** — 위치를 그대로 붙잡아 클라이맥스의 긴장을 지킨다.
     // (초안은 얼어 있어도 밀어내기를 줬더니 끝판에 어둠이 최대치까지 물러나 긴장이 빠졌다.)
@@ -502,7 +517,10 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
     }
 
     // 어둠이 닿음 → 칸 -1 + 물러남. 게임오버·초기화 없음(스테이크≠벌).
-    if (!frozen && chaseX >= CHASE_MAX_X) {
+    // ⚠️ `hitsGained === 0` 조건 = **한 프레임에 칸은 최대 1개만 깎인다.** 피격(-1)과 탈취(-1)가
+    //    같은 프레임에 겹치면 4~8세에겐 영문 모를 -2가 된다(무벌 원칙). 어둠은 훅 다가오되
+    //    칸은 안 뺏는다 — 대가는 다음 프레임부터.
+    if (!frozen && hitsGained === 0 && chaseX >= CHASE_MAX_X) {
       cleared = Math.max(0, cleared - 1);
       chaseX = CHASE_MAX_X - CHASE_TAKE_RETREAT;
       chaseTookAt = t;

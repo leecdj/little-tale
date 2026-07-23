@@ -587,3 +587,40 @@ test("칸은 0 아래로 안 내려간다 — 방치해도 무한 마이너스�
   s = run(s, 8000);
   assert.ok(s.cleared >= 0, "cleared가 음수가 됐다");
 });
+
+/* ── [ST-H 회귀] 한 프레임 -1 상한 — reviewer 재현(2026-07-23) ──────────────
+ * 기존 chase 테스트는 `idleNoObstacles`(방치)만 봤다. **끝판 경계에서 피격**하는 경로가
+ * 비어 있어서 초록인데도 불변식이 깨져 있었다: cleared=10(얼음)에서 피격 → 같은 프레임에
+ * 얼음이 스스로 풀려 surge+탈취까지 발동 → 10→8. 그 구멍을 정확히 겨눈다. */
+
+/** 회피 못 한 장애물을 주인공 코앞에 두고 피격을 만든다 */
+function chaseHit(base: Partial<DodgeState>): DodgeState {
+  let s: DodgeState = {
+    ...createDodgeState({ jumpOnly: true, chase: true }),
+    ...base,
+    obstacles: [{ id: 1, x: HERO_X - 6.9, kind: "low", resolved: false }],
+  };
+  for (let i = 0; i < 20 && s.hits === 0; i++) s = tick(s, 16.67);
+  return s;
+}
+
+test("[회귀] 끝판 경계에서 피격해도 칸은 -1 — 얼음이 스스로 풀려 2칸 깎이면 안 된다", () => {
+  const start = DODGE_TARGET - CHASE_SAFE_REMAIN; // 10 = 얼어붙는 경계
+  const s = chaseHit({ cleared: start, chaseX: CHASE_MAX_X });
+  assert.equal(s.hits, 1);
+  assert.equal(s.cleared, start - 1, `끝판 경계 피격에 ${start} → ${s.cleared} (2칸 이상 깎임 = 안전장치 붕괴)`);
+});
+
+test("[회귀] 피격과 어둠 탈취가 겹쳐도 한 프레임에 칸은 최대 1개만 깎인다(무벌)", () => {
+  // 중반(얼음 아님) + 어둠이 상한 코앞 → 피격 프레임에 탈취까지 겹칠 수 있는 조건
+  const s = chaseHit({ cleared: 6, chaseX: CHASE_MAX_X - 0.01 });
+  assert.equal(s.hits, 1);
+  assert.equal(s.cleared, 5, `피격+탈취가 겹쳐 6 → ${s.cleared} (한 프레임 -1 상한 위반)`);
+});
+
+test("[회귀] 마지막 통과로 끝판에 진입하면 그 프레임부터 곧바로 얼어붙는다", () => {
+  // 시작값만 보면 한 프레임 늦게 얼어붙는다 — max(시작,반영)이라 즉시 얼어야 한다
+  const s = clearOneObstacle(chaseState({ cleared: DODGE_TARGET - CHASE_SAFE_REMAIN - 1, chaseX: 12 }), 900);
+  assert.equal(s.cleared, DODGE_TARGET - CHASE_SAFE_REMAIN);
+  assert.equal(s.chaseX, 12, "끝판 진입 프레임에 얼었다면 밀어내기·전진 둘 다 없어야 한다");
+});
