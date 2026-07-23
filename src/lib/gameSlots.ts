@@ -459,7 +459,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "앗, 동굴이 깜깜해서 길이 안 보여! 깜깜한 곳을 톡 누르면 메아리가 퍼지고 빛나는 돌이 반짝— 빛나는 돌을 톡톡 이어서 길을 밝히자!",
     outro: "반짝! 반짝! 메아리로 빛나는 돌을 다 이어서 동굴이 환하게 밝아졌어! 출구가 보여!",
     playLabel: "메아리로 길 밝히자!",
-    echoArt: { bg: "caveDark", stone: "glowCrystal", decoy: "rock" },
+    echoArt: { bg: "caveDark", stone: "glowCrystal", decoy: "caveBomb" }, // [T4] rock→진짜 폭탄(움직임)
     variants: [
       {},
       {

@@ -128,3 +128,39 @@ test("HIT_R 넉넉함 — 발광석 근처(반경 안) 어긋난 톡도 켜진�
   const s = tapAt(s0, n.x + HIT_R * 0.7, n.y); // 반경 안 살짝 빗나감
   assert.equal(s.lit, 1, "반경 안인데 안 켜졌다");
 });
+
+// ─────────────────────────── [T4] 폭탄(방해물) 이동 + 완주 ───────────────────────────
+
+test("[T4] 방해물(폭탄)은 떠다닌다 — tick마다 위치가 변한다", () => {
+  const a = createEchoState();
+  let b = a;
+  for (let i = 0; i < 30; i++) b = tick(b, 16.67);
+  const moved = a.decoys.some((d0) => {
+    const d1 = b.decoys.find((x) => x.id === d0.id)!;
+    return Math.abs(d1.x - d0.x) + Math.abs(d1.y - d0.y) > 1;
+  });
+  assert.ok(moved, "폭탄이 안 움직인다(정적 트랩)");
+});
+
+test("[T4] 방해물은 벽에서 튀어 화면 안에 머문다", () => {
+  let s = createEchoState();
+  for (let i = 0; i < 600; i++) s = tick(s, 16.67);
+  for (const d of s.decoys) {
+    assert.ok(d.x >= 0 && d.x <= 100, `x=${d.x} 화면 밖`);
+    assert.ok(d.y >= 0 && d.y <= 100, `y=${d.y} 화면 밖`);
+  }
+});
+
+test("[T4] 움직이는 폭탄이 있어도 완주 가능 — 클리어 샷을 기다린다(끝판 자충수 없음)", () => {
+  let s = createEchoState();
+  let guard = 0;
+  while (!isCleared(s) && guard++ < 4000) {
+    const n = nextStone(s);
+    if (!n) break;
+    // 다음 발광석에 폭탄이 안 겹치면(HIT_R 밖) 톡, 겹치면 기다린다(폭탄이 지나가길)
+    const blocked = s.decoys.some((d) => (d.x - n.x) ** 2 + (d.y - n.y) ** 2 <= HIT_R * HIT_R);
+    if (!blocked) s = tapAt(s, n.x, n.y);
+    s = tick(s, 16.67);
+  }
+  assert.ok(isCleared(s), "움직이는 폭탄 때문에 완주 불가(영구 블록)");
+});
