@@ -25,8 +25,17 @@
  * 위반이고, 아이의 첫인상이 "캐릭터가 혼자 폴짝"이라 점프 오독을 미리 심었다. 이제 무언 온보딩은
  * **리드 비트 동안 빛이 다음 돌로 튀는 걸 눈으로 보는 것** + 첫 목표 돌만 은은히 맥동(스킬 최대치).
  *
+ * ## 첫 5초 멘탈모델 (2026-07-24 — "점프 게임" 오독의 잔여 2처방)
+ * ① **판정 비트 가청화** — 빛이 돌에 앉는 순간 "톡"(sfxBeatTick). 배경 음악(120BPM)과 판정
+ *   주기(800→560ms)는 서로 다른 박자라, 소리 없인 아이가 눈으로만 타이밍을 잡아야 했다.
+ *   발화 시각은 판정과 같은 식(nextBeatAt) — 들리는 것 = 눌러야 하는 순간.
+ * ② **시작 돌 관대 판정** — 엔진(tapAt)이 steps 0의 창 밖 탭을 성공으로 받는다(그리드 재앵커).
+ *   리드 2.4s 동안의 신난 연타가 미스음 연발이 되는 걸 막는다. 둘째 돌부터는 판정 불변.
+ * + **연타 삼킴** — 애니메이션 중의 **창 밖 스트레이 탭만** 판정에 안 태운다(isTapSwallowed —
+ *   성공할 탭은 절대 삼키지 않는다. 후반 주기−2×창=302ms < 콩 340ms라 예외 없인 정상 탭 증발).
+ *
  * ## 프로브 계약 (scripts/game_feel_capture.mjs가 소비)
- * `data-game-probe="rhythm"`(steps·combo·phase·window) · `data-hero`(hop|stumble|stand) 유지.
+ * `data-game-probe="rhythm"`(steps·combo·phase·window·beats) · `data-hero`(hop|stumble|stand) 유지.
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
@@ -36,8 +45,10 @@ import {
   tapAt,
   beatPhase,
   inHitWindow,
+  isTapSwallowed,
   isCleared,
   progress01,
+  nextBeatAt,
   RHYTHM_TARGET,
   COMBO_MAX,
   type RhythmState,
@@ -46,7 +57,7 @@ import { ComboBadge } from "./ComboBadge";
 import { clamp01, idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type RhythmArt, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
-import { unlockGameAudio, sfxStar, sfxHit, sfxClear } from "./gameAudio";
+import { unlockGameAudio, sfxStar, sfxHit, sfxClear, sfxBeatTick } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
 type RhythmGameProps = {
@@ -98,6 +109,9 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
   const [snapshot, setSnapshot] = useState<RhythmState>(stateRef.current);
   const [cleared, setCleared] = useState(false);
   const [hero, setHero] = useState<LoadedSprite | null>(null);
+  // 판정 비트 가청화 — 마지막으로 "톡"을 울린 정점 시각(같은 정점에 1회만)과 착지 누계(프로브)
+  const beatTickDueRef = useRef(-1);
+  const beatCountRef = useRef(0);
 
   const padKey = rhythmArt?.pad ?? "mushroomPad";
   const padKeys = useMemo<GameSpriteKey[]>(() => [padKey], [padKey]);
@@ -126,6 +140,10 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
   const handleTap = useCallback(() => {
     const before = stateRef.current;
     if (clearedRef.current) return;
+    // 연타 삼킴 — 애니메이션 중의 **창 밖 스트레이 탭**만 판정에 안 태운다(성공도 벌도 아님).
+    // 창 안·시작 돌 탭은 항상 통과 — "판정상 성공할 탭은 절대 삼키지 않는다"(isTapSwallowed docstring,
+    // 후반 주기−2×창=302ms < HOP_MS 340이라 예외 없인 정상 탭이 증발한다 — reviewer 2026-07-24).
+    if (isTapSwallowed(before, stepAtRef.current, missAtRef.current, HOP_MS, SLIP_MS)) return;
     touchedRef.current = true;
     const next = tapAt(before);
     fromIdxRef.current = before.steps; // 어디서 출발했는지 — 성공/미스 이동 보간의 시작점
@@ -151,6 +169,15 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
       const dt = last === null ? 16.67 : Math.min(48, ts - last);
       stateRef.current = tick(stateRef.current, dt);
       const next = stateRef.current;
+
+      // 빛이 다음 돌에 앉는 순간 "톡" — 판정과 같은 스케줄(nextBeatAt), 정점당 1회.
+      // 이른(창 안) 성공 탭은 정점 도달 전에 비트를 소비하므로 그 비트의 톡은 sfxStar가 대신한다.
+      const due = nextBeatAt(next);
+      if (!clearedRef.current && next.t >= due && beatTickDueRef.current !== due) {
+        beatTickDueRef.current = due;
+        beatCountRef.current += 1;
+        sfxBeatTick();
+      }
 
       setMusicIntensity(progress01(next));
       setMusicTempo(progress01(next));
@@ -226,6 +253,7 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
         data-combo={combo}
         data-phase={phase.toFixed(2)}
         data-window={tappable ? "1" : "0"}
+        data-beats={beatCountRef.current}
         className="hidden"
         aria-hidden
       />
