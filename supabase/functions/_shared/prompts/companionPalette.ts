@@ -3321,7 +3321,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "growth.ep2.bye0.a", display: "👐 남은 찰흙을 뭉쳐 두자!", value: "남은 찰흙 뭉쳐 두기" },
               { id: "growth.ep2.bye0.b", display: "🧸 인형 옆에 자리를 만들어 두자!", value: "인형 옆에 자리 만들어 두기" } ] },
             { question: "떠나기 전에 무엇을 해 볼까?", options: [
-              { id: "growth.ep2.bye1.a", display: "🖼️ 교실을 깨끗하게 정리하자!", value: "다음 친구 그림 자리 비워 두기" },
+              { id: "growth.ep2.bye1.a", display: "🖼️ 교실을 깨끗하게 정리하자!", value: "교실 깨끗하게 정리하기" },
               { id: "growth.ep2.bye1.b", display: "👀 내 그림을 한 번 더 바라보자!", value: "마지막으로 한 번 더 보고 가기" } ] },
           ],
         },

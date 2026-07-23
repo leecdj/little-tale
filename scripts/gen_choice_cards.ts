@@ -76,6 +76,9 @@ const TARGETS: Record<string, string> = {
   "growth.cs23.s1": "the same red-haired child in a yellow raincoat and red boots walking up a green grassy hill on foot singing happily together with a friend, a few music notes floating, NO bicycle at all, cheerful",
   "growth.cs23.s2": "the same red-haired child in a yellow raincoat and red boots standing and catching a breath together with an older boy in a red cap partway up a green grassy hill, both on foot, NO bicycle at all, warm encouraging mood",
   "growth.cs23.s3": "the same red-haired child in a yellow raincoat and red boots walking up a green grassy hill on foot toward a small tree with a red flag, together with a friend, NO bicycle at all, cheerful",
+  // growth 라벨↔그림 정합 (2026-07-23)
+  "growth.cs18.s2": "the same red-haired child in a yellow raincoat and red boots on a small stage copying a teacher who shows a big deep-breathing gesture with both hands on her belly, a standing microphone nearby, the child breathing out and singing strongly, a few music notes, warm encouraging mood",
+  "growth.ep2.bye1.a": "the same red-haired child in a yellow raincoat and red boots cheerfully tidying a bright art classroom, neatly putting paint brushes and art supplies back on a shelf, an easel with a small painting nearby, happy and proud",
 };
 
 async function gen(id: string, subject: string): Promise<string> {
