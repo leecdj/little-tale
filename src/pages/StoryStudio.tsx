@@ -645,8 +645,10 @@ const StoryStudio = () => {
 
   // [게임화 2단계] 앰비언트 BGM — 무대 모드 한정, 버블 내레이션 중 덕킹 (스펙 §4)
   useBgm({
-    // 게임은 자체 BGM(gameMusic)을 갖는다 — 무대 BGM을 안 끄면 2중 재생된다(계약 D2)
-    enabled: isStageMode && gameSlot === null,
+    active: isStageMode,
+    // 게임은 자체 BGM(gameMusic)을 갖는다 — 무대 BGM은 게임 동안 **페이드로 0**이 된다
+    // (하드컷 아님, 그래프 유지 — ADR-0016 오디오 브리지. 2중 재생 방지는 동일: 계약 D2)
+    audible: gameSlot === null,
     theme: storyTheme || "adventure",
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
@@ -1555,8 +1557,8 @@ const StoryStudio = () => {
   // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
 
   /**
-   * [게임 배선] 게임 종료 — 아이가 결과(outro)를 읽고 "계속"을 탭한 시점.
-   * 여기서 비로소 **답변이 확정되고** 다음 질문 fetch가 시작된다.
+   * [게임 배선] 게임 종료 — 피날레 홀드가 끝나 셸이 자동 복귀하는 시점(스킵 포함, ADR-0016).
+   * 여기서 비로소 **답변이 확정되고** 다음 질문 fetch가 시작된다 — 챗의 result가 해결을 말한다.
    *
    * ⚠️ useCallback으로 identity를 고정한다 — 인라인 화살표로 넘기면 GameStage effect가
    *    부모 리렌더마다 재발화하고, handleSendMessage가 부모를 리렌더시키므로
@@ -2622,15 +2624,12 @@ const StoryStudio = () => {
            형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 헤더 조각 트래커가
            DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
            MascotReaction 루트가 z-40이고 조각 연출은 게임 종료 후이니 충돌 없다.
-           ⚠️ exit 애니메이션을 쓰지 않는다 — outro로 남은 채 리렌더가 계속되면
-              D8의 1회성 가드가 뚫릴 수 있다. */}
+           ⚠️ exit 애니메이션을 쓰지 않는다 — 셸이 남은 채 리렌더가 계속되면
+              D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 괄호는 소리(sfxPortalClose)가 담당, ADR-0016). */}
       {gameSlot !== null && (
         <div className="fixed inset-0 z-50">
           <GameErrorBoundary onError={finishGame}>
             <GameStage
-              intro={gameSlot.intro}
-              outro={gameSlot.outro}
-              playLabel={gameSlot.playLabel}
               sparkleArt={gameSlot.sparkleArt}
               rhythmArt={gameSlot.rhythmArt}
               echoArt={gameSlot.echoArt}

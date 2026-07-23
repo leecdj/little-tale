@@ -146,3 +146,26 @@ export function sfxClear(): void {
   const notes = [523, 659, 784, 1047, 1319];
   notes.forEach((f, i) => tone({ from: f, durMs: i === notes.length - 1 ? 420 : 130, type: "triangle", gain: 0.42, delayMs: i * 105 }));
 }
+
+/**
+ * 포털 열림 — 이야기→게임 문턱 의식(ADR-0016)의 **여는 괄호**.
+ * 위로 쓸려 올라가는 라이저 + 반짝 3음. 매 게임 **같은 소리**여야 한다 —
+ * 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다(의식은 변주하지 않는다).
+ * 길이는 GameStage PORTAL_MS(1300ms)와 동기 — 라이저가 걷히는 빛과 함께 끝난다.
+ */
+export function sfxPortalOpen(): void {
+  tone({ from: 220, to: 880, durMs: 900, type: "sine", gain: 0.3 });
+  tone({ from: 440, to: 1760, durMs: 900, type: "triangle", gain: 0.14 });
+  // 정점에서 반짝 — 문이 열리는 순간
+  tone({ from: 1568, durMs: 120, type: "triangle", gain: 0.3, delayMs: 880 });
+  tone({ from: 2093, durMs: 200, type: "triangle", gain: 0.24, delayMs: 990 });
+}
+
+/**
+ * 포털 닫힘 — 게임→이야기 복귀의 **닫는 괄호**(여는 괄호의 역방향).
+ * 부드럽게 내려앉는 스윕. 복귀 직후 챗의 result 음성이 이어받는다.
+ */
+export function sfxPortalClose(): void {
+  tone({ from: 1174, to: 392, durMs: 620, type: "sine", gain: 0.26 });
+  tone({ from: 784, durMs: 110, type: "triangle", gain: 0.2, delayMs: 500 });
+}

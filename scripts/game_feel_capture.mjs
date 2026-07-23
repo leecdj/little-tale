@@ -411,8 +411,9 @@ async function runViewport({ url, outDir, viewport, cdp }) {
   await send("Page.navigate", { url });
   await sleep(4000);
 
-  // 진입 화면 → 플레이 시작
-  const introShot = await shot("01-intro");
+  // [ADR-0016] 진입 화면·시작 버튼은 사라졌다 — 포털(1.3s)이 지나면 바로 플레이라
+  // 위 4s 대기로 이미 플레이 중이다. 버튼 탐색은 구셸 호환 잔재(항상 false여도 무해).
+  const introShot = await shot("01-entry");
   const started = await evaluate(`
     (() => { const b = [...document.querySelectorAll('button')].find((n) => /보자|가자/.test(n.textContent));
       if (!b) return false; b.click(); return true })()`);

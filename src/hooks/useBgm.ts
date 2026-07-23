@@ -22,7 +22,16 @@ import { useEffect, useRef } from "react";
 import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep } from "@/lib/bgmCore";
 
 interface UseBgmOptions {
-  enabled: boolean; // 무대 모드에서만
+  /** 오디오 그래프 생존 여부 — 무대 모드에서만 마운트/디코드한다 */
+  active: boolean;
+  /**
+   * 들리는 상태냐 — false면 **볼륨만 0으로 페이드**하고 그래프는 살려 둔다.
+   * 게임 여정 브리지(ADR-0016): 예전엔 게임 진입 시 enabled=false로 effect가 통째로
+   * 해체돼 재생 중 노드가 즉사했다(하드컷). 이제 게임 동안 gain만 0으로 내려가
+   * 끊김이 페이드가 되고, 복귀 시 재fetch/재디코드 없이 바로 페이드인한다.
+   * (게임 ~60초 동안 gain 0으로 도는 소스 비용은 루프 버퍼 ≤3노드 — 무시 가능.)
+   */
+  audible: boolean;
   theme?: string;
   ducked: boolean;
   muted: boolean;
@@ -38,13 +47,13 @@ const FADE_TICK_MS = 200;
 /** 페이드 한 틱 이동량 */
 const FADE_STEP = 0.02;
 
-export function useBgm({ enabled, theme, ducked, muted, isMobile = false }: UseBgmOptions): void {
+export function useBgm({ active, audible, theme, ducked, muted, isMobile = false }: UseBgmOptions): void {
   const targetRef = useRef(0);
 
-  targetRef.current = enabled ? targetBgmVolume(ducked, muted, isMobile) : 0;
+  targetRef.current = active && audible ? targetBgmVolume(ducked, muted, isMobile) : 0;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!active) return;
     let disposed = false;
     const src = bgmSrc(theme);
 
@@ -182,6 +191,6 @@ export function useBgm({ enabled, theme, ducked, muted, isMobile = false }: UseB
       live.clear();
       void audioCtx.close().catch(() => {});
     };
-    // 테마·enabled 변경 시에만 오디오 재생성 — 볼륨 요인은 targetRef로 반영
-  }, [enabled, theme]);
+    // 테마·active 변경 시에만 오디오 재생성 — 볼륨 요인(audible 포함)은 targetRef로 반영
+  }, [active, theme]);
 }

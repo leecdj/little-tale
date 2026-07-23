@@ -1,21 +1,36 @@
 /**
- * [게임 프로토타입] 무대 전환 셸 — 스펙 §4의 8단계
- * 스펙: docs/superpowers/specs/2026-07-18-story-game-prototype.md
+ * [게임 여정] 무대 전환 셸 — 포털 → 플레이 → 피날레 → 자동 복귀 (ADR-0016)
  *
- * 데모 단계에서는 챗 연결(①②⑦⑧)을 정적으로 모사한다 — 정성 판정에 필요한 건
- * "게임이 이야기 사이에 끼었을 때의 체감"이고, 실제 챗 배선은 판정 통과 후로 미룬다(§2).
+ * ## 왜 intro/outro 화면이 없는가 (2026-07-23 구조 개편)
+ * 초기 셸은 데모 시절 "챗 연결을 정적으로 모사"하려고 intro/outro 말풍선 화면을 가졌다.
+ * 실제 챗(companion)이 배선된 지금, 그 대역이 남아 **같은 사건을 두 화자가 두 번** 말했다:
+ * 위기는 챗 위기 버블이 이미 말했고(음성 포함), 해결은 복귀 직후 챗 result가 말한다.
+ * 그래서 셸은 서사를 말하지 않는다 — **말은 챗이, 행동은 게임이** (ADR-0016).
+ * 카드 문구가 "~하자!" 청유형이라 카드 탭 = 놀이 승낙이며, 별도 시작 버튼도 없다.
+ *
+ * ## 문턱 의식 (portal) — 매번 같은 문법
+ * 카드 탭 → 빛이 차오르며 라이저(sfxPortalOpen) → 빛이 걷히면 게임 세계.
+ * 게임은 포털 **아래에 먼저 마운트**된다 — 게임 음악이 화면보다 먼저 도착해
+ * 세계가 "교체"가 아니라 "변신"으로 들리고, lazy 청크 로드도 이 1.3초가 흡수한다.
+ * 복귀는 역방향 소리(sfxPortalClose)가 닫는 괄호를 친다. 연출은 게임/테마와 무관하게
+ * 항상 동일하다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
+ *
+ * ## 피날레는 가리지 않는다
+ * 보상의 본체는 "해냈다!" 문구가 아니라 **아이가 바꾼 세상**(밝아진 아침, 완성된 길)이다.
+ * 클리어 스크림은 옅게 유지하고, 클리어 차임은 게임 내부가 이미 울리므로 셸은 울리지
+ * 않는다(중복 차임 제거). 홀드 뒤 자동 복귀 — "계속" 버튼을 읽고 눌러야 하는 건
+ * 프리리더에게 문턱이고, 갇힘(D7) 자체가 구조적으로 사라진다.
  */
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
 import confetti from "canvas-confetti";
-import { sfxClear } from "./gameAudio";
-import { ChatBubble } from "@/components/ChatBubble";
+import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, GameVariantParams } from "./gameAssets";
 
 
-export type GameStagePhase = "intro" | "play" | "clear" | "outro";
+export type GameStagePhase = "portal" | "play" | "clear";
 
 /**
  * 게임 컴포넌트가 지켜야 할 계약. 어떤 게임이든 이것만 지키면 무대에 올라간다.
@@ -44,24 +59,10 @@ export type GameComponentProps = {
 };
 
 type GameStageProps = {
-  /** 2층 — 진입 서사 이유 (§5) */
-  intro: string;
-  /** 3층 — 복귀 결과 접합 (§5) */
-  outro: string;
   /** 아이 캐릭터 스티커(선택지 카드 아트) — 주인공 스프라이트 */
   characterSrc?: string;
-  /**
-   * 올릴 게임. 초안은 PopGame을 하드코딩해 게임을 바꾸려면 셸을 수정해야 했다
-   * (프레임 감사 2026-07-19) → 주입으로 일반화.
-   */
+  /** 올릴 게임 — registry가 슬롯의 GameId로 고른다 */
   game: React.ComponentType<GameComponentProps>;
-  /**
-   * 진입 화면의 시작 버튼 문구.
-   * ⚠️ 초안은 **"터뜨리러 가자!"로 하드코딩**돼 있었다 — 셸에 특정 게임의 동사가 새어
-   *    있었다는 뜻이고, 2종째에서 "터뜨리러"가 뜬금없이 나온다(프레임 과적합).
-   *    기본값은 게임 무관하게 두고, 특정 게임·조합에서만 덮어쓴다.
-   */
-  playLabel?: string;
   /** 조합별 장애물 아트 오버라이드(선택) — 게임 컴포넌트로 전달된다 */
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택) — 게임 컴포넌트로 전달된다 */
@@ -85,14 +86,22 @@ type GameStageProps = {
    */
   clearTone?: "celebrate" | "gentle";
   /**
-   * 아이가 결과(outro)를 읽고 **"계속"을 탭한** 시점에 호출된다.
-   * ⚠️ outro **진입** 시점이 아니다 — outro는 종료 신호가 아니라 3층 복귀 서사를 말하는
-   *    실제 화면이고, 진입 즉시 닫으면 아이가 그걸 못 본다(타이밍 계약 D7).
+   * 피날레 홀드가 끝나 이야기로 돌아가는 시점에 호출된다(자동 — 버튼 없음).
+   * 스킵 시에도 호출된다. StoryStudio의 finishGame은 1회성 가드(D8)로 재발화에 안전하다.
    */
   onContinue?: () => void;
 };
 
-const CLEAR_HOLD_MS = 2000;
+/** 문턱 의식 길이 — sfxPortalOpen 라이저(~1.1s)와 동기. lazy 청크 로드도 흡수한다 */
+const PORTAL_MS = 1300;
+/** reduced-motion 사용자의 문턱 — 연출 없이 입력만 잠시 막는다 */
+const PORTAL_REDUCED_MS = 450;
+/**
+ * 피날레 홀드 — 세상 변화 연출을 **끝까지 본 뒤** 자동 복귀(셀프플레이 축 1).
+ * 게임 내부 피날레(각 게임 ~2s)와 이 홀드는 겹쳐 흐른다 — 게임이 onClear를
+ * 피날레 종료 시점에 부르므로, 여기서는 환호를 얹고 여운만 준다.
+ */
+const CLEAR_HOLD_MS = 2400;
 
 const burst = () => {
   try {
@@ -111,126 +120,97 @@ const burst = () => {
   }
 };
 
-export const GameStage = ({ intro, outro, characterSrc, game: Game,
-  playLabel, obstacleArt, lureArt, sparkleArt, rhythmArt, echoArt, catchArt, leafArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
+export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
+  echoArt, catchArt, leafArt, variantParams, clearTone = "celebrate", onContinue }: GameStageProps) => {
   const reduced = useReducedMotion();
-  const [phase, setPhase] = useState<GameStagePhase>("intro");
-  const [runKey, setRunKey] = useState(0);
+  const [phase, setPhase] = useState<GameStagePhase>("portal");
   const gentle = clearTone === "gentle";
   const handleClear = useCallback(() => setPhase("clear"), []);
-  const handleSkip = useCallback(() => setPhase("outro"), []);
+  // 스킵 = 조용히 이야기로 — 닫는 괄호 소리만 치고 즉시 복귀(게임은 장식, 답변은 그대로 확정)
+  const handleSkip = useCallback(() => {
+    sfxPortalClose();
+    onContinue?.();
+  }, [onContinue]);
 
+  // ── 문턱: 여는 괄호 소리 + 빛 → 걷히면 플레이 ──
+  useEffect(() => {
+    unlockGameAudio();
+    sfxPortalOpen();
+    const t = window.setTimeout(() => setPhase("play"), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
+    return () => window.clearTimeout(t);
+    // 마운트 1회 의식 — reduced는 마운트 시점 값이면 충분
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── 피날레: 환호(톤별) → 홀드 → 닫는 괄호 소리 + 자동 복귀 ──
+  // ⚠️ 클리어 차임은 게임 내부가 이미 울린다(7게임 전부) — 셸이 또 울리면 중복.
   useEffect(() => {
     if (phase !== "clear") return;
-    // 잔잔한 게임(유대·달래기)은 confetti를 생략 — 톤을 지킨다(§9.6 ②). sfxClear는 부드러운 차임이라 유지.
     if (!gentle) burst();
-    sfxClear();
-    const t = window.setTimeout(() => setPhase("outro"), CLEAR_HOLD_MS);
+    const t = window.setTimeout(() => {
+      sfxPortalClose();
+      onContinue?.();
+    }, CLEAR_HOLD_MS);
     return () => window.clearTimeout(t);
-  }, [phase, gentle]);
-
-  const replay = () => {
-    setRunKey((k) => k + 1);
-    setPhase("intro");
-  };
-
+  }, [phase, gentle, onContinue]);
 
   return (
     <div className="flex h-full w-full flex-col bg-[hsl(var(--background))]">
-      {/* ① 예고 — 마스코트가 왜 지금 이걸 하는지 말한다 (서사 2층) */}
-      {phase === "intro" && (
-        <m.div
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="flex flex-1 flex-col items-center justify-center gap-8 px-5"
+      <div className="relative flex-1">
+        {/* 게임은 포털 아래에 먼저 마운트 — 음악이 화면보다 먼저 도착한다(소리 선행).
+            로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}
+        <Suspense
+          fallback={
+            <div className="flex h-full items-center justify-center">
+              <p className="text-lg font-bold text-[hsl(var(--ink-soft))]">준비 중…</p>
+            </div>
+          }
         >
-          <ChatBubble message={intro} isAI aiName="이야기 친구" />
-          <button
-            type="button"
-            onClick={() => setPhase("play")}
-            className="min-h-[56px] rounded-full bg-[hsl(var(--primary))] px-10 py-4 text-xl font-bold text-[hsl(var(--primary-foreground))] shadow-lg"
+          <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} variantParams={variantParams} />
+        </Suspense>
+
+        {/* ── 문턱의 빛 — 차 있다가 걷히며 게임 세계가 드러난다. 입력도 이 막이 잠근다 ── */}
+        {phase === "portal" && (
+          <m.div
+            data-fx="portal"
+            initial={{ opacity: 1 }}
+            animate={reduced ? { opacity: 1 } : { opacity: [1, 1, 0] }}
+            transition={reduced ? undefined : { duration: PORTAL_MS / 1000, times: [0, 0.6, 1], ease: "easeInOut" }}
+            className="absolute inset-0 z-40"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 58%, hsl(var(--paper)) 0%, hsl(var(--peach) / 0.92) 46%, hsl(var(--primary) / 0.85) 100%)",
+            }}
+            aria-hidden
+          />
+        )}
+
+        {/* ── 피날레 환호 — 세상 변화가 계속 비치도록 스크림은 옅게 ── */}
+        {phase === "clear" && (
+          <m.div
+            data-fx="stage-clear"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="absolute inset-0 z-40 flex items-center justify-center"
+            // ⚠️ Tailwind 임의값은 공백을 못 넣는다 — `bg-[hsl(var(--paper) / 0.28)]`는 클래스가
+            //    아예 생성되지 않아 구 셸의 0.75 스크림도 사실 죽어 있었다(2026-07-24 계측 발견).
+            //    인라인 스타일이 확실하다. 옅게 유지 — 세상 변화 피날레가 비쳐야 한다(ADR-0016).
+            style={{ backgroundColor: gentle ? "hsl(var(--paper) / 0.30)" : "hsl(var(--paper) / 0.28)" }}
           >
-            {playLabel ?? "좋아, 해보자!"}
-          </button>
-        </m.div>
-      )}
-
-      {/* ③④⑤ 스테이지 인 → 튜토리얼 → 플레이 */}
-      {(phase === "play" || phase === "clear") && (
-        <m.div
-          key={runKey}
-          initial={reduced ? false : { opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative flex-1"
-        >
-          {/* 게임은 lazy 청크다(registry.ts) — 로드 중 빈 화면이 아니라 대기 문구를 준다.
-              로드 실패는 GameErrorBoundary가 받아 이야기를 계속시킨다. */}
-          <Suspense
-            fallback={
-              <div className="flex h-full items-center justify-center">
-                <p className="text-lg font-bold text-[hsl(var(--ink-soft))]">준비 중…</p>
-              </div>
-            }
-          >
-            <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} variantParams={variantParams} />
-          </Suspense>
-
-          {/* ⑥ 클리어 — 오버레이. gentle이면 게임의 잔잔한 피날레가 비치도록 옅게·부드럽게 */}
-          {phase === "clear" && (
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className={`absolute inset-0 z-40 flex items-center justify-center ${
-                gentle ? "bg-[hsl(var(--paper) / 0.35)]" : "bg-[hsl(var(--paper) / 0.75)]"
-              }`}
+            <m.p
+              initial={reduced ? false : gentle ? { opacity: 0, scale: 0.94 } : { scale: 0.6 }}
+              animate={gentle ? { opacity: 1, scale: 1 } : { scale: 1 }}
+              transition={gentle ? { duration: 0.5, ease: "easeOut" } : { type: "spring", stiffness: 220, damping: 14 }}
+              className="text-4xl font-extrabold text-[hsl(var(--ink))]"
+              style={{ textShadow: "0 2px 14px hsl(var(--paper)), 0 0 34px hsl(var(--paper))" }}
             >
-              <m.p
-                initial={reduced ? false : gentle ? { opacity: 0, scale: 0.94 } : { scale: 0.6 }}
-                animate={gentle ? { opacity: 1, scale: 1 } : { scale: 1 }}
-                transition={gentle ? { duration: 0.5, ease: "easeOut" } : { type: "spring", stiffness: 220, damping: 14 }}
-                className="text-4xl font-extrabold text-[hsl(var(--ink))]"
-              >
-                {/* gentle: 게임 내부 문구를 없앴으므로(R4 중복 해소) 여기가 유일한 성공 문구 —
-                    "모였다"+"해냈다"를 한 번에 */}
-                {gentle ? "다 모여서 친구가 됐어! 해냈어! 💛" : "해냈다!"}
-              </m.p>
-            </m.div>
-          )}
-        </m.div>
-      )}
-
-      {/* ⑦⑧ 보상 + 복귀 — 결과가 이야기로 이어진다 (서사 3층) */}
-      {phase === "outro" && (
-        <m.div
-          initial={reduced ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="flex flex-1 flex-col items-center justify-center gap-8 px-5"
-        >
-          <ChatBubble message={outro} isAI aiName="이야기 친구" />
-          <div className="flex flex-col items-center gap-3">
-            {/* 계속 — 아이가 이야기로 돌아가는 유일한 경로. 없으면 갇힌다(D7) */}
-            {onContinue && (
-              <button
-                type="button"
-                onClick={onContinue}
-                className="min-h-[56px] rounded-full bg-[hsl(var(--primary))] px-10 py-4 text-xl font-bold text-[hsl(var(--primary-foreground))] shadow-lg"
-              >
-                이야기 계속하기
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={replay}
-              className="min-h-[52px] rounded-full bg-[hsl(var(--secondary))] px-8 py-3 text-lg font-bold text-[hsl(var(--secondary-foreground))] shadow"
-            >
-              다시 하기
-            </button>
-          </div>
-        </m.div>
-      )}
+              {/* gentle: 게임 내부 문구를 없앴으므로(R4 중복 해소) 여기가 유일한 성공 문구 —
+                  "모였다"+"해냈다"를 한 번에 */}
+              {gentle ? "다 모여서 친구가 됐어! 해냈어! 💛" : "해냈다!"}
+            </m.p>
+          </m.div>
+        )}
+      </div>
     </div>
   );
 };

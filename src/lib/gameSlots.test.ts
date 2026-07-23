@@ -37,17 +37,8 @@ test("저작된 슬롯은 비트 성격에 맞는 곳에 있다 — 액션=Q5·Q
   }
 });
 
-test("outro는 이야기를 서술하지 않는다 — 에코와 이중 내레이션 방지(§8.2)", () => {
-  // Q5 뒤 다음 턴 첫 버블은 이미 카드별 에코로 교체된다
-  // (companionTemplates.ts:196-199). outro가 또 서술하면 같은 장면을 두 번 듣는다.
-  // 완벽한 판정은 불가하나, 서사 진행을 뜻하는 표현은 기계로 잡는다.
-  const 서사표현 = ["길이 열", "길이 환", "갈 수 있", "앞이 환", "걸었어", "나아갔", "도착"];
-  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
-    for (const bad of 서사표현) {
-      assert.ok(!slot.outro.includes(bad), `${key} outro가 이야기를 서술한다("${bad}") — 에코의 몫이다`);
-    }
-  }
-});
+// [ADR-0016] intro/outro 카피 가드 테스트들은 필드 자체가 사라져 함께 소멸했다 —
+// 이중 내레이션 방지는 이제 구조(셸이 말을 안 함)가 보장한다. 서사는 챗 팔레트가 전담.
 
 test("Q10은 금지 — 인터스티셜(피날레 풀스크린)과 동시 개방", () => {
   assert.equal(isSlotAllowedAt(10), false);
@@ -69,7 +60,7 @@ test("금지는 Q4·Q10 둘뿐 — 위기 비트 Q5·Q7도 허용된다", () => 
 test("금지 구간에 슬롯을 저작해도 코드가 막는다 — 문서 규칙이 아니라 가드다", () => {
   // 24조합을 사람이 저작할 때 Q4·Q10이 들어가면 조용히 깨진다.
   // 그래서 규칙을 코드로 승격했다.
-  const forbidden = { afterQuestion: 10, game: "sparkle" as const, intro: "", outro: "", reason: "" };
+  const forbidden = { afterQuestion: 10, game: "sparkle" as const, reason: "" };
   const slots: Record<string, typeof forbidden> = { "test.0": forbidden };
   // gameSlotFor는 테이블을 직접 받지 않으므로 가드 함수로 검증
   assert.equal(isSlotAllowedAt(slots["test.0"].afterQuestion), false);
@@ -81,11 +72,8 @@ test("저작된 슬롯은 전부 허용 구간에 있다 — 지금 테이블 �
   }
 });
 
-test("저작된 슬롯은 진입·복귀 카피가 비어 있지 않다", () => {
-  // 카피가 없으면 아이가 왜 게임을 하는지 모르고, 결과가 이야기로 안 이어진다.
+test("저작된 슬롯은 reason(검수 근거)이 비어 있지 않다", () => {
   for (const [key, slot] of Object.entries(GAME_SLOTS)) {
-    assert.ok(slot.intro.trim().length > 5, `${key} intro 비어 있음`);
-    assert.ok(slot.outro.trim().length > 5, `${key} outro 비어 있음`);
     assert.ok(slot.reason.trim().length > 5, `${key} reason 비어 있음 — 검수 불가`);
   }
 });
@@ -107,28 +95,23 @@ test("friendship.0=dodge, magic.2=sparkle — 두 게임이 슬롯 테이블에 
 
 // ── §11.2 카드 변형 ──────────────────────────────────────────────
 
-test("resolveGameSlot: cardIdx=null(폴백 카드)이면 기본 카피 그대로 — §11.4 회귀 0", () => {
+test("resolveGameSlot: cardIdx=null(폴백 카드)이면 슬롯 그대로 — §11.4 회귀 0", () => {
   for (const [key, slot] of Object.entries(GAME_SLOTS)) {
     const r = resolveGameSlot(slot, null);
-    assert.equal(r.intro, slot.intro, `${key}: 폴백에서 intro가 변형됐다`);
-    assert.equal(r.outro, slot.outro, `${key}: 폴백에서 outro가 변형됐다`);
-    assert.equal(r.variantParams, slot.variantParams, `${key}: 폴백에서 params가 변형됐다`);
+    assert.equal(r, slot, `${key}: 폴백에서 슬롯이 변형됐다`);
   }
 });
 
-test("resolveGameSlot: 빈 변형({})은 기본 카피와 동일 — 기본 카피가 그 카드 편일 때", () => {
+test("resolveGameSlot: 빈 변형({})은 기본과 동일 — 기본이 이미 그 카드 편일 때", () => {
   const slot = GAME_SLOTS["magic.2"];
   const a = resolveGameSlot(slot, 0); // A "뿅뿅 터뜨리며" = 기본
-  assert.equal(a.intro, slot.intro);
-  assert.equal(a.playLabel, slot.playLabel);
   assert.equal(a.variantParams, undefined, "A는 burst 기본 — params 없음");
+  assert.equal(a.sparkleArt, slot.sparkleArt, "스킨도 기본 그대로");
 });
 
-test("resolveGameSlot: magic.2 카드B = blow 변형(§11.2 유일한 순수 variant)", () => {
+test("resolveGameSlot: magic.2 카드B = blow 변형(§11.2)", () => {
   const b = resolveGameSlot(GAME_SLOTS["magic.2"], 1);
   assert.equal(b.variantParams?.sparkleStyle, "blow");
-  assert.ok(b.intro.includes("후") || b.intro.includes("바람"), "B intro가 '후~ 불기' 판타지가 아니다");
-  assert.ok(b.playLabel && b.playLabel !== GAME_SLOTS["magic.2"].playLabel, "B playLabel이 카드를 안 따른다");
   assert.equal(b.game, "sparkle", "변형은 게임 종을 못 바꾼다 — 엔진 분기 오염 금지");
 });
 
@@ -148,21 +131,17 @@ test("variants 계약: 있으면 정확히 [A, B] 2개 — cardIdx 인덱스 가
   }
 });
 
-test("라이브 3슬롯 전부 variants 저작 — P0 성공기준(6경로)", () => {
-  for (const key of ["magic.2", "friendship.0", "friendship.1"]) {
-    assert.ok(GAME_SLOTS[key]?.variants, `${key}에 variants가 없다 — P0 6경로 미완`);
-  }
-});
-
-test("변형 outro도 이야기를 서술하지 않는다 — 에코와 이중 내레이션 방지(§8.2·§11.2)", () => {
-  const 서사표현 = ["길이 열", "길이 환", "갈 수 있", "앞이 환", "걸었어", "나아갔", "도착"];
+test("variants가 남은 슬롯은 스킨/파라미터 변형이 실재한다 — 빈 쌍은 ADR-0016에서 정리", () => {
+  // 카피 변형 소멸로 [{}, {}]가 된 쌍은 제거됐다. 남은 variants는 최소 한쪽에
+  // 아트/파라미터가 있어야 한다 — 다시 빈 쌍이 생기면 죽은 무게다.
   for (const [key, slot] of Object.entries(GAME_SLOTS)) {
-    for (const [i, v] of (slot.variants ?? []).entries()) {
-      if (!v.outro) continue;
-      for (const bad of 서사표현) {
-        assert.ok(!v.outro.includes(bad), `${key} 변형[${i}] outro가 이야기를 서술한다("${bad}")`);
-      }
-    }
+    if (!slot.variants) continue;
+    const meaningful = slot.variants.some((v) => Object.keys(v).length > 0);
+    assert.ok(meaningful, `${key} variants가 양쪽 다 빈 객체 — 제거 대상`);
+  }
+  // 파라미터 변형의 대표 슬롯들은 여전히 저작돼 있다(§11.2 선례 보존)
+  for (const key of ["magic.2", "friendship.1", "adventure.0"]) {
+    assert.ok(GAME_SLOTS[key]?.variants, `${key}에 variants가 없다`);
   }
 });
 
@@ -242,7 +221,7 @@ test("ST-B 배치3 스킨·변형 resolve (A.6)", () => {
   // growth.1 — 커튼 + B roll / growth.3 — 자갈, 카피만 변형
   assert.equal(resolveGameSlot(GAME_SLOTS["growth.1"], 1).variantParams?.dodgeLocomotion, "roll");
   assert.equal(GAME_SLOTS["growth.3"].obstacleArt?.low, "pebbleCluster");
-  assert.equal(resolveGameSlot(GAME_SLOTS["growth.3"], 1).variantParams, undefined, "growth.3 B는 카피만");
+  assert.equal(resolveGameSlot(GAME_SLOTS["growth.3"], 1).variantParams, undefined, "growth.3 B는 연출 변형 없음");
   // nature.1 — adventure.2 홀씨 클러스터 전체 재사용 + A blow/B burst
   const n1 = GAME_SLOTS["nature.1"];
   assert.equal(n1.sparkleArt?.hazard, "bee");
