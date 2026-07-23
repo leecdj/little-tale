@@ -40,6 +40,16 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // [정합 감사 2026-07-24] nature.2 "빠졌어→나오자"→"쓸어 모아 산 쌓기/풍덩" (leaf 게임 화면과 1:1)
+  "nature.ep2.obstacle.a":
+    "the same red-haired child happily sweeping colorful autumn leaves (red, orange, gold) with both open hands, " +
+    "gathering them into one big growing leaf pile in the middle, under a big tree in a cozy autumn forest, " +
+    "a few leaves drifting toward the pile with soft motion lines; cheerful busy mood, the child is NOT stuck " +
+    "inside the leaves and NOT jumping out of them",
+  "nature.ep2.obstacle.b":
+    "the same red-haired child joyfully leaping into a big fluffy pile of colorful autumn leaves (red, orange, gold), " +
+    "arms spread wide mid-jump, leaves splashing up softly around like a gentle burst, under a big tree in a cozy " +
+    "autumn forest; gleeful playful mood, the child is diving INTO the pile, NOT climbing out of it",
   // [정합 감사 2026-07-24] friendship.3 "돗자리 잡기"→"떠오른 소풍 물건 잡기" (catch 게임 화면과 1:1)
   "friendship.ep3.obstacle.a":
     "the same red-haired child joyfully hopping up with one arm stretched high, tapping and catching cute picnic items " +
