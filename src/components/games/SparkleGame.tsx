@@ -178,8 +178,24 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       // 배운다(2번째부터 직접). 타깃 방울 위치에 정확히 popAt → 관대한 판정 안에서 확실히 터진다.
       if (!autoDemoedRef.current && next.popped === 0) {
         if (demoTargetIdRef.current == null) {
-          const firstAlive = next.sparkles.find((sp) => !sp.popped);
-          if (firstAlive) demoTargetIdRef.current = firstAlive.id;
+          // 타깃 = 먹구름과 가장 먼 방울. 손이 한 방울만 명확히 가리키게(reviewer #401 클러터 방지 —
+          // id=1은 DEMO_MS 시점 먹구름과 겹쳐 "손이 먹구름을 눌렀나" 오독 여지). 먹구름은 가까운
+          // 방울을 쫓으므로(CLOUD_PURSUIT) 가장 먼 방울은 시연 내내 트여 있다.
+          let best: number | null = null;
+          let bestD = -1;
+          for (const sp of next.sparkles) {
+            if (sp.popped) continue;
+            let nd = Infinity;
+            for (const c of next.clouds) {
+              const d = (sp.x - c.x) ** 2 + (sp.y - c.y) ** 2;
+              if (d < nd) nd = d;
+            }
+            if (nd > bestD) {
+              bestD = nd;
+              best = sp.id;
+            }
+          }
+          demoTargetIdRef.current = best;
         }
         if (next.t >= DEMO_MS && demoTargetIdRef.current != null) {
           const tgt = next.sparkles.find((sp) => sp.id === demoTargetIdRef.current && !sp.popped);
