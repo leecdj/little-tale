@@ -383,6 +383,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "후우~! 깃털을 몽땅 날려 보냈어! 방이 다시 포근포근해졌네?",
     playLabel: "후~ 불어 날리자!",
     sparkleArt: { look: "fluff", bg: "bedroomNight", hazard: "alarmClock", finale: "starglow", motion: "drift" },
+    // [T5] 깃털 기본 FX = blow(터지지 않고 작아지며 후~ 날아감). 이전엔 폴백이 burst라 "깃털이 터지는"
+    // 모순(사용자 검수). 카드A=blow(동일)·카드B=waft. 깃털은 절대 burst 안 함.
+    variantParams: { sparkleStyle: "blow" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {

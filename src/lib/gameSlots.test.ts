@@ -315,6 +315,12 @@ test("[ST-G G-2] dodge 점프 정점 수집 프리셋 — 2슬롯, pattern과 ad
   assert.equal(collectCount, 2, `collect 슬롯이 2개가 아니다: ${collectCount}`);
 });
 
+test("[T5] family.3 깃털은 기본 blow — 폴백·카드A=blow / 카드B=waft (절대 burst 안 함)", () => {
+  assert.equal(resolveGameSlot(GAME_SLOTS["family.3"], null).variantParams?.sparkleStyle, "blow", "폴백(무카드)이 blow 아님 — 깃털이 터진다");
+  assert.equal(resolveGameSlot(GAME_SLOTS["family.3"], 0).variantParams?.sparkleStyle, "blow");
+  assert.equal(resolveGameSlot(GAME_SLOTS["family.3"], 1).variantParams?.sparkleStyle, "waft");
+});
+
 test("[ST-G G-5] sparkle 2단 팝 프리셋 — 2슬롯, motion과 additive 공존", () => {
   const twoStageSlots = ["magic.2", "adventure.1"];
   for (const key of twoStageSlots) {
