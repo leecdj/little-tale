@@ -83,6 +83,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const hitAtRef = useRef(-9999);
   const landedAtRef = useRef(-9999);
   const flashAtRef = useRef(-9999);
+  const collectPopAtRef = useRef(-9999); // 별 주운 순간 — 하단 트레이 팝(T3 수집 피드백)
   const burstIdRef = useRef(0);
 
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -184,6 +185,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         const id = ++burstIdRef.current;
         setBursts((prevB) => [...prevB.slice(-4), { id, xPct: c.x, yPct: FLOOR_H + c.y, combo: c.n }]);
         sfxStar(1.5 + Math.min(12, c.n) * 0.05); // 정점 보상은 장애물 통과보다 높은 톤(반짝임)
+        collectPopAtRef.current = next.t; // 하단 트레이 팝(수집 피드백)
       }
 
       // 음악은 진행도에 반응한다 — 후반이 급해진다
@@ -228,6 +230,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   // 착지 먼지
   const sinceLand = t - landedAtRef.current;
   const dustK = !reduced && sinceLand < 320 ? 1 - sinceLand / 320 : 0;
+
+  // [T3] 별 수집 트레이 팝 — 별 주운 직후 살짝 커졌다 돌아온다(수집이 눈에 보이게)
+  const sinceColPop = t - collectPopAtRef.current;
+  const collectTrayPop = !reduced && sinceColPop < 260 ? 1 + (1 - sinceColPop / 260) * 0.4 : 1;
 
   // 피격 넉백 — 뒤로 밀렸다 되돌아온다
   const knockback = sinceHit < 300 ? Math.sin((sinceHit / 300) * Math.PI) * 4.5 : 0;
@@ -377,16 +383,20 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         <div
           key={`col-${c.id}`}
           data-collectible
-          className="pointer-events-none absolute z-[15]"
+          className="pointer-events-none absolute z-[16]"
           style={{ left: `${c.x}%`, bottom: `${FLOOR_H + c.y}%`, transform: "translate(-50%, 50%)" }}
         >
+          {/* 또렷한 골드 별 — 배경(책·커튼) 위에서도 읽히게 흰 외곽선 + 밝은 글로우 + 살랑 회전(T3 가시성) */}
           <div
-            className={`h-6 w-6 rounded-full ${reduced ? "" : "animate-pulse"}`}
-            style={{
-              background: "radial-gradient(circle, #FFF7D6 0%, #FFD24D 46%, transparent 72%)",
-              boxShadow: "0 0 16px 5px rgba(255,210,77,0.7)",
-            }}
-          />
+            className="relative flex items-center justify-center"
+            style={{ width: "34px", height: "34px", animation: reduced ? undefined : "colStar 1.6s ease-in-out infinite" }}
+          >
+            <span className="absolute inset-[-40%] rounded-full" style={{ background: "radial-gradient(circle, rgba(255,225,120,0.85) 0%, rgba(255,210,77,0.28) 40%, transparent 68%)" }} aria-hidden />
+            <svg viewBox="0 0 24 24" width="34" height="34" style={{ filter: "drop-shadow(0 1px 3px rgba(120,80,0,0.55))", position: "relative" }}>
+              <path d="M12 1.6 L14.9 8.6 L22.4 9.2 L16.7 14 L18.6 21.3 L12 17.2 L5.4 21.3 L7.3 14 L1.6 9.2 L9.1 8.6 Z" fill="#FFCE3A" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+              <path d="M12 5 L13.2 9 L10.8 9 Z" fill="#FFF4C4" opacity="0.9" />
+            </svg>
+          </div>
         </div>
       ))}
       {obstacles.map((o) => {
@@ -592,6 +602,21 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
 
       {/* 연속 성공 배지(R3) — 피격이 콤보를 끊으니 "이어가고 싶은" 동기가 보인다 */}
       <ComboBadge combo={snapshot.combo} />
+
+      {/* [T3] 별 수집 트레이 — 주울 때마다 카운트가 오르고 팝(수집을 화면에서 보여준다). collect 프리셋만. */}
+      {obstacleArt?.dodgeCollect && (
+        <div
+          className="absolute left-3 top-10 z-30 flex items-center gap-1.5 rounded-full bg-[hsl(var(--paper)/0.9)] px-3 py-1.5 shadow"
+          style={{ transform: `scale(${collectTrayPop})`, transformOrigin: "left center" }}
+          aria-label={`모은 별 ${snapshot.collected}개`}
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden>
+            <path d="M12 1.6 L14.9 8.6 L22.4 9.2 L16.7 14 L18.6 21.3 L12 17.2 L5.4 21.3 L7.3 14 L1.6 9.2 L9.1 8.6 Z" fill="#FFCE3A" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+          </svg>
+          <span className="text-base font-extrabold tabular-nums text-[hsl(var(--ink))]">{snapshot.collected}</span>
+        </div>
+      )}
+      <style>{`@keyframes colStar { 0%,100% { transform: rotate(-8deg) scale(0.94) } 50% { transform: rotate(8deg) scale(1.08) } }`}</style>
 
       {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측.
           ⚠️ stopPropagation: jumpOnly 월드가 탭-애니웨어라 skip 탭이 점프로 새지 않게 */}
