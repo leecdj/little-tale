@@ -40,6 +40,17 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // [정합 감사 2026-07-24] friendship.3 "돗자리 잡기"→"떠오른 소풍 물건 잡기" (catch 게임 화면과 1:1)
+  "friendship.ep3.obstacle.a":
+    "the same red-haired child joyfully hopping up with one arm stretched high, tapping and catching cute picnic items " +
+    "(a sandwich, a red apple, a small juice cup) that float and drift upward in the air, on a sunny green picnic hill; " +
+    "a checkered picnic blanket LIES FLAT on the grass below and stays on the ground; light playful mood, " +
+    "the child is NOT chasing or grabbing the blanket",
+  "friendship.ep3.obstacle.b":
+    "the same red-haired child holding a woven picnic basket up with both hands, happily catching cute picnic items " +
+    "(a sandwich, a red apple, a small juice cup) as they drift down into the basket, on a sunny green picnic hill; " +
+    "a checkered picnic blanket LIES FLAT on the grass below and stays on the ground; cheerful helpful mood, " +
+    "the child is NOT pressing a lunchbox onto the blanket",
   // [T8] family.ep1 리듬→catch 재분배 — "밀가루 눈밭 건너기"→"떠오른 밀가루 톡 잡기"(게임 동사 정합)
   "family.ep1.obstacle.a": "the same red-haired child joyfully reaching up and tapping fluffy white flour puffs that float up in the air from a burst flour bag, catching the drifting flour clouds into a mixing bowl held in one hand, tiny white flour wisps billowing upward all around, inside a cozy warm kitchen; cheerful playful mood, the child is NOT walking or crossing on the ground",
   "family.ep1.obstacle.b": "the same red-haired child WEARING A YELLOW RAINCOAT AND RED RUBBER BOOTS, standing on the flat kitchen floor (no stool, no chair) and waving both arms up in the air like a playful little ghost to sweep and catch fluffy white flour puffs that float up around them, swirls of white flour drifting upward, a big silly grin, inside a cozy warm indoor kitchen with wooden cabinets (no grass, no outdoor sky); giggly silly mood, the child is NOT walking or crossing",
