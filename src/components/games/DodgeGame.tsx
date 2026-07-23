@@ -33,6 +33,7 @@ import {
   DUCK_SCALE_Y,
   COMBO_MAX,
   JUMP_V0,
+  CHASE_SAFE_REMAIN,
   type DodgeState,
 } from "./dodgeEngine";
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
@@ -75,7 +76,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   // 궤적 연출 — rainbow(무지개 사이로)·spark(반짝 슝). 주인공 뒤로 흐르는 빛띠(렌더만)
   const trail = variantParams?.dodgeTrail;
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
-  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect }));
+  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect, chase: obstacleArt?.dodgeChase }));
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -308,9 +309,86 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         data-collectibles={snapshot.collectibles.filter((c) => !c.collected).length}
         data-firstcolx={(() => { const c = snapshot.collectibles.find((c) => !c.collected && c.x > HERO_X - 4); return c ? Math.round(c.x) : ""; })()}
         data-firstkind={firstUnresolved?.kind ?? ""}
+        data-chase={obstacleArt?.dodgeChase ? "1" : "0"}
+        data-chasex={Math.round(snapshot.chaseX)}
+        data-chasegap={Math.round(HERO_X - snapshot.chaseX)}
+        data-chasefrozen={snapshot.chaseEnabled && DODGE_TARGET - cleared <= CHASE_SAFE_REMAIN ? "1" : "0"}
+        data-trailmarks={snapshot.trailMarks.length}
         className="hidden"
         aria-hidden
       />
+
+      {/* ── [ST-H] 불빛 트레일 — 내가 지나온 자리. 어둠 경계~주인공 사이가 곧 안전 마진 ── */}
+      {snapshot.chaseEnabled && (
+        <>
+          {/* 세상 변화(⑤) — **스크롤에 안 쓸려가는 유일한 축적**.
+              ⚠️ 발밑 반딧불 자국은 월드가 초당 38~58% 흐르는 탓에 0.8초면 화면 밖이라 **안 쌓인다**
+                 (브라우저 실측 2026-07-23). 러너에서 "쌓이는 트레일"은 구조적으로 불가능해서
+                 축적을 화면 전체로 옮겼다 — 통과할수록 그림자가 걷히고 아침이 밝아온다. */}
+          <div
+            data-fx="chase-dawn"
+            className="pointer-events-none absolute inset-0 z-[13]"
+            style={{
+              opacity: Math.min(1, cleared / DODGE_TARGET),
+              background:
+                "linear-gradient(to top, hsl(38 100% 72% / 0.40) 0%, hsl(45 100% 82% / 0.22) 38%, transparent 72%)",
+              transition: "opacity 420ms",
+            }}
+            aria-hidden
+          />
+          <div
+            data-fx="trail-lit"
+            className="pointer-events-none absolute z-[14]"
+            style={{
+              left: `${snapshot.chaseX}%`,
+              width: `${Math.max(0, HERO_X - snapshot.chaseX)}%`,
+              bottom: `${FLOOR_H - 2}%`,
+              height: "7%",
+              background:
+                "linear-gradient(to right, hsl(45 100% 70% / 0.15), hsl(48 100% 78% / 0.65) 45%, hsl(50 100% 86% / 0.9))",
+              filter: "blur(2px)",
+            }}
+            aria-hidden
+          />
+          {/* 통과할 때마다 찍힌 불빛 자국 — 어둠이 다가오면 하나씩 삼켜진다 */}
+          {snapshot.trailMarks.map((m) => {
+            const mx = HERO_X - (snapshot.scroll - m);
+            if (mx < -5 || mx > 105) return null;
+            return (
+              <span
+                key={m}
+                data-fx="trail-mark"
+                className="pointer-events-none absolute z-[15] rounded-full"
+                style={{
+                  left: `${mx}%`,
+                  bottom: `${FLOOR_H - 1}%`,
+                  width: "4.5%",
+                  aspectRatio: "1",
+                  transform: "translateX(-50%)",
+                  background:
+                    "radial-gradient(circle, hsl(50 100% 92% / 0.95) 0%, hsl(45 100% 72% / 0.7) 40%, transparent 72%)",
+                }}
+                aria-hidden
+              />
+            );
+          })}
+          {/* ── 어둠 — 왼쪽에서 밀려온다. 주인공을 절대 덮치지 않는다(CHASE_MAX_X 상한) ── */}
+          <div
+            data-fx="chase-dark"
+            className="pointer-events-none absolute inset-y-0 left-0 z-[16]"
+            style={{
+              width: `${Math.max(0, snapshot.chaseX)}%`,
+              // ⚠️ 거의 검정(0.97)으로 했더니 파스텔 풍경 위 "밤의 커튼"이라 4~8세엔 위협적이었다.
+              //    황혼 보라로 낮추고, 아래에서 차오르게 마스크를 걸어 **지면에서 자라는 그림자**로 읽히게.
+              background:
+                "linear-gradient(to right, hsl(255 38% 22% / 0.82) 0%, hsl(252 40% 27% / 0.7) 55%, hsl(250 44% 34% / 0.36) 86%, transparent 100%)",
+              maskImage: "linear-gradient(to bottom, transparent 0%, hsl(0 0% 0% / 0.25) 32%, #000 62%)",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, hsl(0 0% 0% / 0.25) 32%, #000 62%)",
+            }}
+            aria-hidden
+          />
+        </>
+      )}
 
       {/* 성공 플래시 — 통과 순간 화면이 살짝 밝아진다(C, 세 번째 동시 신호) */}
       {flash > 0 && (

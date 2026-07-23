@@ -11,6 +11,11 @@ import {
   isCleared,
   difficultyAt,
   patternGapMul,
+  chaseFrozen,
+  CHASE_START_X,
+  CHASE_MAX_X,
+  CHASE_MIN_X,
+  CHASE_SAFE_REMAIN,
   COLLECT_Y,
   COLLECT_R,
   DODGE_TARGET,
@@ -493,4 +498,92 @@ test("수집은 관대 반경(COLLECT_R) 안이면 딸려온다", () => {
   const s = { ...base, collectibles: [{ id: 1, x: HERO_X + COLLECT_R * 0.6, y: COLLECT_Y, collected: false }], y: COLLECT_Y - COLLECT_R * 0.6 };
   const after = tick(s, 16.67);
   assert.equal(after.collected, 1, "반경 안인데 안 딸려왔다");
+});
+
+/* ── [ST-H] chase 프리셋 — 어둠 추격 + 불빛 트레일 ────────────────────────── */
+
+/** chase를 켠 상태. cleared를 미리 쌓아 끝판/중반 상황을 만든다 */
+function chaseState(base?: Partial<DodgeState>): DodgeState {
+  return { ...createDodgeState({ jumpOnly: true, chase: true }), ...base };
+}
+
+test("chase는 기본 OFF — 기존 8개 dodge 슬롯이 영향받지 않는다", () => {
+  const s = createDodgeState();
+  assert.equal(s.chaseEnabled, false);
+  const after = run(s, 3000);
+  assert.equal(after.chaseX, CHASE_START_X, "OFF면 어둠이 움직이지 않는다");
+  assert.deepEqual(after.trailMarks, [], "OFF면 불빛 자국도 안 생긴다");
+});
+
+test("어둠은 CHASE_MAX_X를 절대 넘지 않는다 — 주인공을 덮치지 않는다(공포 상한)", () => {
+  // 아무것도 안 하고 오래 방치 = 어둠에 가장 유리한 조건
+  let s = chaseState();
+  for (let i = 0; i < 4000; i++) {
+    s = tick(s, 16.67);
+    assert.ok(s.chaseX <= CHASE_MAX_X, `chaseX ${s.chaseX}가 상한 ${CHASE_MAX_X}를 넘었다`);
+    assert.ok(s.chaseX >= CHASE_MIN_X, `chaseX ${s.chaseX}가 하한 아래로 갔다`);
+  }
+});
+
+/** 장애물 변수를 배제하고 시간만 흘린다 — chase 단독 거동을 격리 검증
+ *  (스폰된 장애물에 피격되면 cleared가 줄어 안전구간이 풀리므로 불변식 검증이 오염된다) */
+function idleNoObstacles(s: DodgeState, frames: number): DodgeState {
+  let out = s;
+  for (let i = 0; i < frames; i++) out = { ...tick(out, 16.67), obstacles: [] };
+  return out;
+}
+
+/** 이미 점프 정점 높이에 있는 상태로 장애물을 한 개 통과시킨다
+ *  (점프 물리는 별도 테스트가 검증 — 여기서는 chase 반응만 본다) */
+function clearOneObstacle(s: DodgeState, id: number): DodgeState {
+  const staged: DodgeState = {
+    ...s,
+    y: JUMP_CLEAR_Y + 2,
+    vy: 0,
+    obstacles: [{ id, x: HERO_X, kind: "low", resolved: false }],
+  };
+  return tick(staged, 16.67);
+}
+
+test("끝판 안전장치: 남은 장애물이 CHASE_SAFE_REMAIN 이하면 어둠이 전진하지 않는다", () => {
+  const start = chaseState({ cleared: DODGE_TARGET - CHASE_SAFE_REMAIN, chaseX: 10 });
+  assert.equal(chaseFrozen(start), true);
+  const after = idleNoObstacles(start, 300); // 5초
+  assert.ok(after.chaseX <= 10, `얼어붙어야 하는데 10 → ${after.chaseX}로 전진했다`);
+  assert.equal(after.cleared, DODGE_TARGET - CHASE_SAFE_REMAIN, "얼어붙은 구간에선 칸도 안 뺏긴다");
+});
+
+test("끝판 자충수 없음(완주 E2E): 마지막 구간에서 어둠이 진행을 되돌려 클리어를 막지 못한다", () => {
+  // R4 사고 재현 방지 — "실패해야 진행되는 역설" 금지(game-design 스킬 축 2).
+  // 어둠을 최악(코앞)에 두고, 오래 버틴 뒤에도 남은 2개를 통과하면 반드시 클리어된다.
+  let s = chaseState({ cleared: DODGE_TARGET - 2, chaseX: CHASE_MAX_X });
+  s = idleNoObstacles(s, 300); // 어둠이 코앞인 채 5초 — 여기서 칸을 뺏기면 영영 못 끝낸다
+  assert.equal(s.cleared, DODGE_TARGET - 2, "얼어붙은 구간에서 어둠이 칸을 뺏었다 — R4 자충수");
+  s = clearOneObstacle(s, 500);
+  s = clearOneObstacle(s, 501);
+  assert.equal(isCleared(s), true, "끝판에서 어둠 때문에 클리어가 막혔다 — R4 자충수 재발");
+});
+
+test("통과하면 어둠이 밀려나고 발밑에 불빛 자국이 남는다 — 세상 축적(⑤)", () => {
+  const before = chaseState({ chaseX: 10 });
+  const s = clearOneObstacle(before, 77);
+  assert.equal(s.cleared, 1);
+  assert.ok(s.chaseX < before.chaseX, `통과했는데 어둠이 안 밀려났다(${before.chaseX} → ${s.chaseX})`);
+  assert.equal(s.trailMarks.length, 1, "통과 자리에 불빛 자국이 남아야 한다");
+});
+
+test("어둠이 닿으면 칸 -1 + 물러남 — 게임오버가 아니라 스테이크(ADR-0015)", () => {
+  // 중반(안전구간 아님) + 어둠이 상한 직전
+  let s = chaseState({ cleared: 5, chaseX: CHASE_MAX_X - 0.01 });
+  s = tick(s, 16.67);
+  assert.equal(s.cleared, 4, "칸이 하나 줄어야 한다");
+  assert.ok(s.chaseX < CHASE_MAX_X - 1, "탈취 후 어둠이 물러나야 연속 탈취가 안 된다");
+  assert.equal(isCleared(s), false);
+  assert.ok(s.chaseTookAt > 0, "렌더가 쓸 탈취 시각이 기록돼야 한다");
+});
+
+test("칸은 0 아래로 안 내려간다 — 방치해도 무한 마이너스가 없다(무벌)", () => {
+  let s = chaseState({ cleared: 0, chaseX: CHASE_MAX_X - 0.01 });
+  s = run(s, 8000);
+  assert.ok(s.cleared >= 0, "cleared가 음수가 됐다");
 });
