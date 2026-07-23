@@ -30,12 +30,12 @@ export const ON_SCREEN = 5;
 export const HIT_R = 11;
 
 /** 콤보 상한 */
-export const COMBO_MAX = 8;
+export const COMBO_MAX = 10;
 
 /** 기본 상승 속도(%/s) — 느리게(리서치: sparkle 26보다 느린 ~15, 물건당 4세 ≥3-4초 확보) */
-const RISE_BASE = 15;
+const RISE_BASE = 20;
 /** 진행 끝의 상승 배수 — 후반이 살짝 빠르되 완만(≤1.3배, 리서치) */
-const RISE_MAX_MUL = 1.3;
+const RISE_MAX_MUL = 1.4;
 /** 좌우 흔들림 진폭(%) — 완만하게(벽반사·추적 없음, 예측가능) */
 const SWAY_AMP = 7;
 /** 흔들림 각속도 */

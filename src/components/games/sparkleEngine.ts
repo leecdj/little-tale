@@ -31,7 +31,7 @@ export const CLOUD_R = 8;
 export const COMBO_WINDOW_MS = 1200;
 
 /** 콤보 상한 */
-export const COMBO_MAX = 10;
+export const COMBO_MAX = 12;
 
 /** 기본 속도(%/s). 통통 튀는 느낌 */
 const SPEED_BASE = 26;

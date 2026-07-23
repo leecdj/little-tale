@@ -33,7 +33,7 @@ export const ON_FIELD = 12;
 export const SWEEP_R = 15;
 
 /** 콤보 상한 */
-export const COMBO_MAX = 8;
+export const COMBO_MAX = 16;
 
 /** 바람 돌풍 주기(ms) — 이 간격마다 더미 가장자리 잎이 흩날린다. 실측 후 5.2→8s(젠틀 스테이크) */
 const GUST_PERIOD_MS = 8000;
