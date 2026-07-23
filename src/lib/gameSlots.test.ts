@@ -332,17 +332,3 @@ test("[ST-G G-5] sparkle 2단 팝 프리셋 — 2슬롯, motion과 additive 공�
   const twoStageCount = Object.values(GAME_SLOTS).filter((s) => s.sparkleArt?.twoStage).length;
   assert.equal(twoStageCount, 2, `2단 팝 슬롯이 2개가 아니다: ${twoStageCount}`);
 });
-
-test("[ST-G G-3] dodge 아치문 선택 — growth.0(dual)에만, jumpOnly 아님", () => {
-  const g0 = GAME_SLOTS["growth.0"];
-  assert.equal(g0.game, "dodge");
-  assert.equal(g0.obstacleArt?.dodgeChoice, true, "growth.0 아치문 선택 미설정");
-  // choice는 위(점프)/아래(숙이기) 둘 다 써야 하므로 jumpOnly면 안 된다
-  assert.notEqual(g0.obstacleArt?.jumpOnly, true, "choice 슬롯이 jumpOnly면 선택이 무의미");
-  assert.ok(g0.obstacleArt?.high, "choice엔 숙이기용 high 스킨 필요(dual)");
-  // 1슬롯만
-  const choiceCount = Object.values(GAME_SLOTS).filter((s) => s.obstacleArt?.dodgeChoice).length;
-  assert.equal(choiceCount, 1, `아치문 선택 슬롯이 1개가 아니다: ${choiceCount}`);
-  // G-1 리듬과 additive 공존
-  assert.ok(g0.obstacleArt?.dodgePattern, "choice가 pattern을 덮었다");
-});

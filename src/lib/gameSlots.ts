@@ -572,7 +572,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "쏙쏙, 폴짝! 수레도 책더미도 다 지나갔어! 소리도 안 냈네?",
     playLabel: "살금살금 기어가자!",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
-    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even", dodgeChoice: true },
+    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even" },
     // ⚠️ 풀 dodge(점프+숙이기)라 두 카드 모두 카피가 양쪽 동작을 안내해야 한다(reviewer 2026-07-22 —
     //    카드=유일 동작 관행이 처음 안 맞는 슬롯).
     variants: [

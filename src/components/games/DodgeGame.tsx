@@ -75,7 +75,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   // 궤적 연출 — rainbow(무지개 사이로)·spark(반짝 슝). 주인공 뒤로 흐르는 빛띠(렌더만)
   const trail = variantParams?.dodgeTrail;
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
-  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect, choiceGate: obstacleArt?.dodgeChoice }));
+  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect }));
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -307,7 +307,6 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         data-collected={snapshot.collected}
         data-collectibles={snapshot.collectibles.filter((c) => !c.collected).length}
         data-firstcolx={(() => { const c = snapshot.collectibles.find((c) => !c.collected && c.x > HERO_X - 4); return c ? Math.round(c.x) : ""; })()}
-        data-choice={snapshot.choiceGate ? "1" : "0"}
         data-firstkind={firstUnresolved?.kind ?? ""}
         className="hidden"
         aria-hidden
@@ -401,34 +400,6 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       ))}
       {obstacles.map((o) => {
         const dim = o.resolved ? 0.4 : 1;
-        // [ST-G G-3] 아치문 선택 — 중간에 뜬 장애물. 위로 폴짝 넘거나 아래로 숙여 지나거나(둘 다 정답).
-        // 부유 위치(위·아래 공간)가 "골라서 통과"를 전달. 판정은 avoids(choice)=점프 OR 숙이기.
-        if (o.kind === "choice") {
-          return (
-            <div
-              key={o.id}
-              data-obstacle="choice"
-              data-x={o.x.toFixed(1)}
-              className="pointer-events-none absolute z-20 flex items-center justify-center"
-              style={{
-                left: `${o.x}%`,
-                bottom: `${FLOOR_H + 9}%`,
-                height: `${ROCK_H_PCT}%`,
-                transform: "translateX(-50%)",
-                opacity: dim,
-                filter: "drop-shadow(0 3px 7px hsl(var(--ink) / 0.25))",
-              }}
-            >
-              {/* 위/아래 아무거나 통과 힌트 — 부드러운 후광 */}
-              <span className="absolute inset-[-30%] rounded-full bg-[hsl(var(--sun)/0.18)] blur-md" aria-hidden />
-              {highSprite ? (
-                <img src={highSprite.src} alt="" draggable={false} className="relative h-full w-auto" />
-              ) : (
-                <div className="relative aspect-[3/1] h-1/2 rounded-full bg-[hsl(var(--ink)/0.35)]" />
-              )}
-            </div>
-          );
-        }
         if (o.kind === "low") {
           return (
             <div

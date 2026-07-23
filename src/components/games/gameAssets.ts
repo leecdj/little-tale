@@ -153,8 +153,6 @@ export type ObstacleArt = {
   dodgePattern?: DodgePattern;
   /** [ST-G G-2] 점프 정점 수집물(별·반딧불) 켜기 — "피하며 줍기". 미수집 무벌. collect 프리셋 슬롯만. */
   dodgeCollect?: boolean;
-  /** [ST-G G-3] 아치문 선택 — 모든 장애물이 choice(위 점프/아래 숙이기 둘 다 통과·오답 없음). dual 슬롯만. */
-  dodgeChoice?: boolean;
 };
 
 /**
