@@ -456,7 +456,7 @@ const StoryStudio = () => {
   }, [customCharacter]);
 
   /** 티저 오퍼(Q4 답 직후)에 쓸 Q&A 스냅샷 (답 3개 — 내용은 항상 Q1~Q3) */
-  const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string }> | null>(null);
+  const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string; optionId?: string }> | null>(null);
   /**
    * [티저 선생성 2026-07-20 → 타이밍 이동 2026-07-22] Q3에 답한 직후 착수하고, 오퍼는 Q4 답변
    * 후에 띄운다 — Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해 오퍼 탭 시 즉시 공개된다.
@@ -862,7 +862,7 @@ const StoryStudio = () => {
 
   /** Q1~Q3를 한 삽화 프롬프트로 합침 + 페이지 API + 이미지 API */
   const runPreviewSamplePipeline = async (
-    qa: Array<{ question: string; answer: string }>,
+    qa: Array<{ question: string; answer: string; optionId?: string }>,
     onStage: (label: string, progress: number) => void,
   ): Promise<{ storyText: string; imageUrl: string }> => {
     if (!character) throw new Error("캐릭터 정보가 필요해요");
@@ -906,6 +906,13 @@ const StoryStudio = () => {
           storyBible: previewBiblePayload,
           allAnswers: slimPreviewAnswers(qa),
           childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
+          // [결정론 티저] 글자(summaryStoryText)를 저작 테이블로 대체하기 위한 키.
+          //  - variationSeed: 배경/시드. goalOptionId: Q3 목표 카드 팔레트 id(/\.goal\.\d$/).
+          //  ⚠️ answers(리액트 state)가 아니라 이 파이프라인이 받은 qa에서 뽑는다 — Q3 답 직후
+          //     프리페치는 setAnswers 커밋 전 렌더 클로저라 answers엔 아직 Q3 목표가 없다(stale).
+          //     qa(=pendingAnswers 유래)는 optionId를 담아 온다. 없으면 백엔드가 LLM 폴백.
+          variationSeed,
+          goalOptionId: qa.find((a) => /\.goal\.\d$/.test(a.optionId ?? ""))?.optionId,
         }),
       },
       45_000,
@@ -1156,7 +1163,7 @@ const StoryStudio = () => {
    * 소비처는 "완료면 즉시, 아니면 대기 표시"로 처리한다.
    */
   const ensurePreviewSample = (
-    qa: Array<{ question: string; answer: string }>,
+    qa: Array<{ question: string; answer: string; optionId?: string }>,
   ): Promise<{ storyText: string; imageUrl: string }> => {
     const key = previewSampleKey(qa);
     const cached = previewSamplePrefetchRef.current;
@@ -1199,7 +1206,9 @@ const StoryStudio = () => {
       previewProgressLabel: "완료",
       previewStoryText: result.storyText,
       previewImageUrl: result.imageUrl,
-      text: "여기까지 이야기를 한 장으로 그려봤어. 마음에 들면 계속 이야기해도 돼!",
+      // done 카드 캡션 제거(2026-07-22) — 그림+티저 산문만 보여준다. 빈 문자열로 이전 오퍼 문구를 비운다
+      //   (PreviewOfferBubble이 text 비면 헤더 <p>를 렌더하지 않음).
+      text: "",
     });
     // 자동 진행 제거(2026-07-11): done 즉시 다음 질문이 밀고 들어와 그림 감상 시간이 0초였음
     // → "계속 이야기하기" 탭(onContinue)이 flushPendingQuestionAfterPreview를 호출한다.

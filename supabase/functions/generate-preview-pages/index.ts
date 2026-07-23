@@ -6,6 +6,7 @@ import { buildWorldBuildingPromptBlock } from "../_shared/worldBuilding.ts";
 import { stripCompanionAddress } from "../_shared/companionChat.ts";
 import { deriveGameState } from "../_shared/prompts/companionGameState.ts";
 import { normalizePreviewSceneSpec } from "../_shared/prompts/previewSceneSpec.ts";
+import { deterministicTeaserProse } from "../_shared/prompts/previewTeaserProse.ts";
 
 type PreviewSingle = {
   summaryStoryText: string;
@@ -81,6 +82,8 @@ serve(async (req) => {
       storyBible,
       allAnswers,
       childName,
+      variationSeed = 0,
+      goalOptionId,
     } = await req.json();
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
@@ -245,8 +248,24 @@ Return only the JSON object.`;
       String(theme),
     ).background;
 
+    // [결정론 티저] 아이가 읽는 글자(summaryStoryText)는 저작 테이블 우선 — 있으면 LLM 산문을
+    //  대체(편차 0). 이미지(sceneDescription/sceneSpec)는 그대로 LLM 산출 사용. 미저작 테마/레거시
+    //  (optionId 없음)면 detProse=null → LLM 산문 폴백. (previewTeaserProse.ts)
+    const detProse = deterministicTeaserProse({
+      theme: String(theme),
+      variationSeed: Number(variationSeed) || 0,
+      goalOptionId: typeof goalOptionId === "string" ? goalOptionId : undefined,
+      heroName: characterName,
+    });
+    if (detProse) console.info("generate-preview-pages: 결정론 티저 산문 사용", { theme, variationSeed, goalOptionId });
+
     return new Response(
-      JSON.stringify({ ...single, ...(sceneSpec ? { sceneSpec } : {}), setting }),
+      JSON.stringify({
+        ...single,
+        summaryStoryText: detProse ?? single.summaryStoryText,
+        ...(sceneSpec ? { sceneSpec } : {}),
+        setting,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {

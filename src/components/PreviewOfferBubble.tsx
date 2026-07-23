@@ -40,7 +40,9 @@ export const PreviewOfferBubble = ({
     <div className="flex flex-col gap-1 max-w-[min(100%,28rem)] sm:max-w-[min(75%,28rem)]">
       <span className="text-xs font-medium px-1 text-foreground">{aiName}</span>
       <div className="px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl rounded-tl-md border border-border/60 bg-card shadow-sm">
-        <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">{text}</p>
+        {text ? (
+          <p className="text-[15px] sm:text-base leading-relaxed break-keep whitespace-pre-wrap">{text}</p>
+        ) : null}
 
         {phase === "choice" && messageId && (
           <div className="flex flex-col sm:flex-row gap-2 mt-4">
@@ -78,7 +80,7 @@ export const PreviewOfferBubble = ({
               />
             </figure>
             {previewStoryText ? (
-              <p className="text-sm leading-relaxed text-foreground/90">{previewStoryText}</p>
+              <p className="text-base leading-relaxed text-foreground/90">{previewStoryText}</p>
             ) : null}
             {onContinue && (
               <Button type="button" className="rounded-xl font-semibold w-full sm:w-auto" onClick={onContinue}>
