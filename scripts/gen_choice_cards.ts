@@ -40,6 +40,9 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // [T8] family.ep1 리듬→catch 재분배 — "밀가루 눈밭 건너기"→"떠오른 밀가루 톡 잡기"(게임 동사 정합)
+  "family.ep1.obstacle.a": "the same red-haired child joyfully reaching up and tapping fluffy white flour puffs that float up in the air from a burst flour bag, catching the drifting flour clouds into a mixing bowl held in one hand, tiny white flour wisps billowing upward all around, inside a cozy warm kitchen; cheerful playful mood, the child is NOT walking or crossing on the ground",
+  "family.ep1.obstacle.b": "the same red-haired child WEARING A YELLOW RAINCOAT AND RED RUBBER BOOTS, standing on the flat kitchen floor (no stool, no chair) and waving both arms up in the air like a playful little ghost to sweep and catch fluffy white flour puffs that float up around them, swirls of white flour drifting upward, a big silly grin, inside a cozy warm indoor kitchen with wooden cabinets (no grass, no outdoor sky); giggly silly mood, the child is NOT walking or crossing",
   // ST-B 배치3 재저작 (2026-07-22) — 게임 동사 정합
   "growth.ep0.obstacle.b": "the same red-haired child in a yellow hooded top caught mid-hop, both feet off the floor, quietly bouncing PAST a tall library book cart full of colorful books, BOTH HANDS held up in the air away from the cart and clearly NOT touching or pushing it, small motion lines under the feet, inside a cozy library with bookshelves; quiet sneaky-fun mood",
   "nature.ep1.obstacle.b": "the same red-haired child in a yellow raincoat joyfully tapping and popping fluffy white dandelion seed puffs floating all around in a green flower meadow, tiny white wisps bursting from a popped puff at the fingertip; light airy delight, NOT rolling on the ground",
