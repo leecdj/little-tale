@@ -69,6 +69,13 @@ const TARGETS: Record<string, string> = {
   // nature 사용자 검수 라운드 — 힌트 재저작 (2026-07-22)
   "nature.cs5.s1": "the same child wearing a yellow raincoat and red rain boots, reaching and climbing upward with arms up to follow a small orange monarch butterfly toward a tilted twig nest with two worried baby birds on a branch above; keep a soft pastel gradient background (not a detailed forest) with the white die-cut sticker outline",  "nature.ep3.rest0.a": "the same child holding a shiny brown acorn up to one ear and listening with wide-eyed wonder and a delighted smile, in a cozy autumn forest with fallen leaves",
   "nature.ep3.rest0.b": "the same child gently cupping a shiny brown acorn in both hands, looking down at it with a warm happy smile, in a cozy autumn forest with fallen leaves",
+  // growth ep3 언덕 목표(걷기) — 자전거 제거, 걸어서 오르기로 재저작 (v3 카피 정합, 2026-07-23)
+  "growth.ep3.mid1.a": "the same red-haired child in a yellow raincoat and red boots walking and hiking up a green grassy hill on foot with careful steady steps toward a small red flag at the top, NO bicycle at all, cheerful determined face, soft pastel background with white die-cut sticker outline",
+  "growth.ep3.mid1.b": "the same red-haired child in a yellow raincoat and red boots hiking up a green grassy hill on foot and pausing to catch a breath with one hand, NO bicycle at all, toward a small red flag at the top, cheerful",
+  "growth.cs23.s0": "the same red-haired child in a yellow raincoat and red boots walking and hiking up a green grassy hill on foot, following an older boy in a red cap who walks ahead leaving footprints on the path, NO bicycle at all, cheerful",
+  "growth.cs23.s1": "the same red-haired child in a yellow raincoat and red boots walking up a green grassy hill on foot singing happily together with a friend, a few music notes floating, NO bicycle at all, cheerful",
+  "growth.cs23.s2": "the same red-haired child in a yellow raincoat and red boots standing and catching a breath together with an older boy in a red cap partway up a green grassy hill, both on foot, NO bicycle at all, warm encouraging mood",
+  "growth.cs23.s3": "the same red-haired child in a yellow raincoat and red boots walking up a green grassy hill on foot toward a small tree with a red flag, together with a friend, NO bicycle at all, cheerful",
 };
 
 async function gen(id: string, subject: string): Promise<string> {
