@@ -56,7 +56,12 @@ export const StoryBook = ({ currentQuestion, sceneComplete, className }: StoryBo
   const coverSrc = bookCoverSrc(completed);
 
   // 표지 래스터 로드 실패 시 SVG CoverScene로 폴백(안 깨짐 — choiceCardArt 원칙).
+  // ⚠️ coverSrc가 바뀌면(조각 증가로 다음 표지) 실패 플래그를 리셋 — 안 그러면 한 장이 한 번
+  //    실패했을 때 이후 멀쩡한 표지까지 세션 내내 폴백으로 남는다(StoryBook은 세션 중 안 언마운트).
   const [coverFailed, setCoverFailed] = useState(false);
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [coverSrc]);
 
   // 조각이 새로 꽂히면(완성 수 증가) 책이 통통 튀어 '받는다'.
   const [pop, setPop] = useState(false);

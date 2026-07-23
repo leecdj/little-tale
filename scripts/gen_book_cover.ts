@@ -21,8 +21,13 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const COVERS = resolve(ROOT, "public/assets/covers");
-// state1은 참조 없이 순수 text-to-image — 씬 배경을 앵커로 쓰면 언덕까지 끌고 와 "빈 첫 페이지"가 안 나온다
-// (첫 검수에서 확인: adventure-1 앵커가 state1을 이미 꽉 채웠다). 팔레트·화풍은 STYLE 문구가 잡는다.
+// 화풍 시드 앵커 — 참조 없는 순수 생성은 외곽선·해 모양이 드리프트하고, 씬 배경(언덕 포함)을 쓰면
+// "빈 첫 페이지"가 안 나온다. 그래서 state1은 이 플랫 파스텔 시드를 앵커로 쓰되 내용은 "다 지운" 지시.
+// 기본값 = 씬 배경(adventure-1, 항상 존재) → fresh checkout에서도 전량 체인이 돈다(순환참조 없음).
+// covers/book-cover-4.webp(완성본)가 있으면 그걸 우선(더 정합) — 재생성 시 화풍이 기존 세트와 붙는다.
+const STYLE_SEED = existsSync(resolve(COVERS, "book-cover-4.webp"))
+  ? resolve(COVERS, "book-cover-4.webp")
+  : resolve(ROOT, "public/assets/scenes/adventure-1.webp");
 
 const ENV_PATH = [resolve(ROOT, ".env"), resolve(ROOT, "../../.env")].find(existsSync);
 if (!ENV_PATH) throw new Error(".env를 찾지 못함 (repo 루트 또는 ../../)");
@@ -44,13 +49,13 @@ const STYLE =
 
 const CHAIN = `Use the attached reference image; keep the exact same scene, style, palette and composition, add ONLY the described element. `;
 
-/** state → { 참조 결정, add 프롬프트 }. state1은 참조 없음(null)=순수 생성, 2..4는 직전 표지 체인. */
-const STEPS: Record<number, { add: string; refFor: (n: number) => string | null }> = {
+/** state → { 참조 결정, add 프롬프트 }. state1은 화풍 시드 앵커, 2..4는 직전 표지 체인. 모두 참조 첨부. */
+const STEPS: Record<number, { add: string; refFor: (n: number) => string }> = {
   1: {
-    // 화풍은 기존 표지(state2)를 앵커로 — 순수 생성은 외곽선·해 모양이 드리프트했다(첫 재롤에서 확인).
-    // 내용은 "다 지우고 빈 첫 페이지"로: 같은 화풍·선·색·같은 웃는 해만 두고 언덕·나무·꽃·길·산 전부 제거.
-    add: `Use the attached reference image; keep the EXACT same art style, line weight, outline color, palette, and the SAME simple round smiling sun. But make this the blank FIRST page of the story: REMOVE all hills, all trees, all flowers, the path and any mountains. Leave ONLY the soft pastel sky, the same smiling sun in the upper right, and a low flat pale-green grass strip along the very bottom. Mostly empty sky.`,
-    refFor: () => refCover(2),
+    // 화풍 시드(STYLE_SEED)를 앵커로 화풍·선·색만 빌려오고 내용은 "다 지우고 빈 첫 페이지"로 지시.
+    // 순환참조 회피: 직전 표지(state0)가 없으므로 시드는 완성본 or 씬 배경(둘 다 항상 존재).
+    add: `${STYLE} Use the attached reference image ONLY as a guide for art style, line weight, outline color and pastel palette — do NOT copy its scenery. Make this the blank FIRST page of a story: ONLY a soft pastel sky with one bright round smiling sun in the upper right, and a low flat pale-green grass strip along the very bottom. NO hills, NO trees, NO flowers, NO path, NO mountains — mostly empty sky.`,
+    refFor: () => STYLE_SEED,
   },
   2: {
     add: `${CHAIN}Add ONLY: soft rolling green hills across the lower half and a gentle winding pale path.`,
