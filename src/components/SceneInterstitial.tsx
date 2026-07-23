@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { m } from "motion/react";
 import confetti from "canvas-confetti";
 import { sceneBgSrc, sceneBgSrcForScene, sceneBgSrcForSceneWide, fragmentMessage } from "@/lib/sceneProgress";
+import { bookCoverSrc } from "@/lib/bookCoverArt";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -45,6 +46,9 @@ export const SceneInterstitial = ({
 }: SceneInterstitialProps) => {
   // 로드 실패 기록 — 씬(모바일)·wide(데스크탑)·테마를 독립 추적해 <source>/<img>가 각각 폴백.
   const [failed, setFailed] = useState<Record<string, boolean>>({});
+  // 피날레 탄생 책 = 완성 표지(state 4). 로드 실패 시 book 글리프 폴백.
+  const finaleCoverSrc = bookCoverSrc(4);
+  const [coverFailed, setCoverFailed] = useState(false);
   const themeSrc = sceneBgSrc(theme);
   const sceneSrc = sceneBgSrcForScene(theme, sceneIndex);
   const wideSceneSrc = sceneBgSrcForSceneWide(theme, sceneIndex);
@@ -106,13 +110,32 @@ export const SceneInterstitial = ({
             <GameGlyph name="piece" className="h-full w-full" />
           </m.span>
         ))}
+        {/* 탄생하는 책 = 아이가 무대에서 키운 그 책(완성 표지 state 4 + 하드커버 틀). StoryBook과 같은 화풍.
+            표지 로드 실패 시 book 글리프로 폴백(안 깨짐). */}
         <m.span
           initial={{ scale: 0, rotate: -12 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 260, damping: 14, delay: 1.15 }}
           className="absolute inset-0 m-auto h-24 w-24"
         >
-          <GameGlyph name="book" className="h-full w-full drop-shadow-lg" />
+          {finaleCoverSrc && !coverFailed ? (
+            <span className="flex h-full w-full flex-col gap-1 rounded-[4px_12px_12px_4px] border-2 border-[hsl(var(--gold,42_66%_54%)/0.9)] bg-[linear-gradient(150deg,hsl(var(--hardcover-hi,12_54%_50%)),hsl(var(--hardcover,8_46%_40%)))] p-1.5 pl-3 shadow-[inset_0_0_0_3px_hsl(var(--gold,42_66%_54%)/0.3)] drop-shadow-lg">
+              <span className="flex-1 overflow-hidden rounded-[2px_4px_4px_2px] border border-[hsl(var(--gold,42_66%_54%)/0.55)] bg-[hsl(var(--paper,40_60%_96%))]">
+                <img
+                  src={finaleCoverSrc}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  onError={() => setCoverFailed(true)}
+                />
+              </span>
+              <span className="flex flex-col gap-0.5 px-0.5">
+                <i className="h-0.5 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
+                <i className="h-0.5 w-2/3 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
+              </span>
+            </span>
+          ) : (
+            <GameGlyph name="book" className="h-full w-full drop-shadow-lg" />
+          )}
         </m.span>
       </div>
       <m.span
