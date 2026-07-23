@@ -34,22 +34,47 @@ export function josa(word: string, pair: JosaPair): string {
 
 // ── [완전저작 spec 2026-07-07 §③] 어미 변환 — 저작 qFrag/result 폴백 렌더 전용 ──
 
+/** ㄷ·ㅅ·ㅂ 불규칙 어간 — 모음 어미(-으니까·-을까) 앞에서 어간이 바뀐다("걷"→"걸으").
+ *  일반 규칙만으로는 "걷으니까·걷을까" 비문이 난다. 동형이의 규칙동사(이불을 걷다 등)와
+ *  구분할 수 없으므로, 팔레트 value에 실제 쓰이는 동사만 등재한다(전수 감사 2026-07-23). */
+const IRREGULAR_VOWEL_STEM: Record<string, string> = {
+  걷: "걸으", // ㄷ불규칙: 걸으니까·걸을까
+  듣: "들으",
+  짓: "지으", // ㅅ불규칙
+  굽: "구우", // ㅂ불규칙(쿠키 굽기)
+  줍: "주우",
+};
+
+/** 어간 끝이 불규칙이면 모음 어미용 어간으로 교체해 반환, 아니면 null. */
+function vowelStem(stem: string): string | null {
+  const rep = IRREGULAR_VOWEL_STEM[stem[stem.length - 1]];
+  return rep ? stem.slice(0, -1) + rep : null;
+}
+
 /** "-기"/"-자" 종결 행동구 → "-ㄹ까" 청유 의문("빠져나오기"→"빠져나올까"). 비해당 → null. */
 export function endingToLkka(phrase: string): string | null {
   const t = phrase.trim();
   if (!/[기자]$/.test(t) || t.length < 2) return null;
-  const stem = t.slice(0, -1);
+  const stem = vowelStem(t.slice(0, -1)) ?? t.slice(0, -1);
   const last = stem.charCodeAt(stem.length - 1);
   if (last < 0xac00 || last > 0xd7a3) return null;
   const fc = (last - 0xac00) % 28;
-  if (fc === 0) return stem.slice(0, -1) + String.fromCharCode(last + 8) + "까"; // +ㄹ받침(8)
+  if (fc === 0) return stem.slice(0, -1) + String.fromCharCode(last + 8) + "까"; // +ㄹ받침(8) — 가기→갈까·걷기→걸을까
   if (fc === 8) return stem + "까";
   return stem + "을까";
 }
 
-/** "-기" 종결 행동구 → "-니까" 인과절("함께 가기"→"함께 가니까"). 비해당 → null. */
+/** "-기" 종결 행동구 → "-니까" 인과절("함께 가기"→"가니까"·"손 흔들기"→"흔드니까"·"꽉 잡기"→"잡으니까"). 비해당 → null. */
 export function kiToNikka(phrase: string): string | null {
   const t = phrase.trim();
   if (!/기$/.test(t) || t.length < 2) return null;
-  return t.slice(0, -1) + "니까";
+  const raw = t.slice(0, -1);
+  const irr = vowelStem(raw);
+  if (irr) return irr + "니까"; // 걷기→걸으니까
+  const last = raw.charCodeAt(raw.length - 1);
+  if (last < 0xac00 || last > 0xd7a3) return raw + "니까";
+  const jong = (last - 0xac00) % 28;
+  if (jong === 0) return raw + "니까"; // 가기→가니까
+  if (jong === 8) return raw.slice(0, -1) + String.fromCharCode(last - 8) + "니까"; // ㄹ탈락: 흔들기→흔드니까
+  return raw + "으니까"; // 잡기→잡으니까
 }
