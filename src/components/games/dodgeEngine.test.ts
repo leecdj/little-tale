@@ -372,7 +372,7 @@ function autoPlay(s0: DodgeState, maxMs = 90000, step = 16.67): DodgeState {
   let s = s0;
   for (let e = 0; e < maxMs && !isCleared(s); e += step) {
     const threat = s.obstacles.find(
-      (o) => !o.resolved && (o.kind === "low" || o.kind === "choice") && o.x > HERO_X - 2 && o.x < HERO_X + 26,
+      (o) => !o.resolved && o.kind === "low" && o.x > HERO_X - 2 && o.x < HERO_X + 26,
     );
     if (threat) s = jump(s);
     s = tick(s, step);
@@ -493,36 +493,4 @@ test("수집은 관대 반경(COLLECT_R) 안이면 딸려온다", () => {
   const s = { ...base, collectibles: [{ id: 1, x: HERO_X + COLLECT_R * 0.6, y: COLLECT_Y, collected: false }], y: COLLECT_Y - COLLECT_R * 0.6 };
   const after = tick(s, 16.67);
   assert.equal(after.collected, 1, "반경 안인데 안 딸려왔다");
-});
-
-// ─────────────────────────── [ST-G G-3] 아치문 선택(choice) ───────────────────────────
-
-test("choice 장애물 — 점프로도 숙이기로도 통과(둘 다 정답·오답 없음)", () => {
-  const ground = createDodgeState({ choiceGate: true });
-  // 서 있으면 통과 못 함(스테이크는 그대로 — 아무것도 안 하면 부딪힘)
-  assert.ok(!avoids(ground, "choice"), "가만히 서서 choice를 통과했다");
-  // 점프하면 통과
-  assert.ok(avoids({ ...ground, y: JUMP_CLEAR_Y + 1 }, "choice"), "점프로 choice를 못 넘었다");
-  // 숙이면 통과
-  assert.ok(avoids({ ...ground, duckUntil: ground.t + 100 }, "choice"), "숙여서 choice를 못 지났다");
-});
-
-test("choiceGate면 모든 장애물이 choice로 스폰된다", () => {
-  let s = createDodgeState({ choiceGate: true });
-  const kinds = new Set<string>();
-  for (let i = 0; i < 400; i++) { s = tick(s, 16.67); for (const o of s.obstacles) kinds.add(o.kind); }
-  assert.ok(kinds.has("choice"), "choiceGate인데 choice가 안 나왔다");
-  assert.ok(!kinds.has("low") && !kinds.has("high"), "choiceGate인데 low/high가 섞였다");
-});
-
-test("기본은 choice 없음(회귀)", () => {
-  assert.equal(createDodgeState().choiceGate, false);
-  let s = createDodgeState();
-  for (let i = 0; i < 200; i++) s = tick(s, 16.67);
-  assert.ok(!s.obstacles.some((o) => o.kind === "choice"), "choiceGate 아닌데 choice가 나왔다");
-});
-
-test("choiceGate — 점프만으로 완주 가능(한 가지 선택만으로도 클리어 — 오답 없음의 귀결)", () => {
-  const cleared = autoPlay(createDodgeState({ choiceGate: true }));
-  assert.ok(isCleared(cleared), "choice를 점프만으로 완주 못 함");
 });

@@ -108,8 +108,8 @@ export const COMBO_MAX = 12;
  */
 export const HIT_PENALTY = 1;
 
-/** low=점프로만, high=숙이기로만, [ST-G G-3] choice=점프·숙이기 아무거나(위/아래 아치 선택·오답 없음) */
-export type ObstacleKind = "low" | "high" | "choice";
+/** low=점프로만, high=숙이기로만 */
+export type ObstacleKind = "low" | "high";
 
 /**
  * [ST-G G-2] 점프 정점 수집물(별·반딧불) — "피하기"→"피하며 줍기"(spec §13.3).
@@ -199,13 +199,11 @@ export type DodgeState = {
   collectEnabled: boolean;
   nextCollectId: number;
   nextCollectX: number;
-  /** [ST-G G-3] 아치문 선택 프리셋 — 모든 장애물이 choice(위/아래 아무거나 통과) */
-  choiceGate: boolean;
   /** 이번 프레임 주운 것 — 렌더가 팡+음계로 소비 */
   justCollected: { x: number; y: number; n: number }[];
 };
 
-export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePattern; collect?: boolean; choiceGate?: boolean }): DodgeState {
+export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePattern; collect?: boolean }): DodgeState {
   return {
     t: 0,
     obstacles: [],
@@ -229,7 +227,6 @@ export function createDodgeState(opts?: { jumpOnly?: boolean; pattern?: DodgePat
     nextCollectId: 1,
     nextCollectX: 118, // 첫 장애물보다 살짝 뒤에서 시작(어긋나게)
     justCollected: [],
-    choiceGate: opts?.choiceGate ?? false,
   };
 }
 
@@ -274,8 +271,6 @@ export function duck(s: DodgeState): DodgeState {
 
 /** 장애물 종류별 회피 조건이 충족됐는가 */
 export function avoids(s: DodgeState, kind: ObstacleKind): boolean {
-  // [ST-G G-3] 아치문 선택 — 위(점프)든 아래(숙이기)든 통과. 오답 없음(둘 다 정답, 벌 금지).
-  if (kind === "choice") return s.y >= JUMP_CLEAR_Y || isDucking(s);
   return kind === "low" ? s.y >= JUMP_CLEAR_Y : isDucking(s);
 }
 
@@ -358,8 +353,7 @@ export function tick(s: DodgeState, dtMs: number): DodgeState {
   if (nextSpawnX <= 105) {
     // 종류는 id 기반 결정적 교대 — Math.random을 쓰지 않아 테스트가 가능하다.
     // 2개마다 종류를 바꿔 "같은 조작만 반복"을 피한다.
-    // [ST-G G-3] choiceGate면 전부 choice(위/아래 선택). 아니면 기존 low/high 교대(jumpOnly는 low만).
-    const kind: ObstacleKind = s.choiceGate ? "choice" : s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
+    const kind: ObstacleKind = s.jumpOnly ? "low" : Math.floor((nextId - 1) / 2) % 2 === 0 ? "low" : "high";
     const spawnId = nextId;
     next.push({ id: spawnId, x: 105, kind, resolved: false });
     nextId += 1;

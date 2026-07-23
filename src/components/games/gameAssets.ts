@@ -53,6 +53,7 @@ export const GAME_ASSET_SRC = {
   paintBlob: "/assets/game/paint-blob.webp", // growth.2 미술 물감 — 콩콩 찍는 무지개 물감 방울 발판(ST-C)
   leafStep: "/assets/game/leaf-step.webp", // nature.0 시냇가 진흙 — 밟고 건너는 넓적 나뭇잎 징검다리(ST-C)
   glowCrystal: "/assets/game/glow-crystal.webp", // echo G5 — 어둠 속 이어 밝히는 발광석(ST-D)
+  caveBomb: "/assets/game/cave-bomb.webp", // [T4] echo 방해물 — 진짜 폭탄(이전 rock 대체)
   sandwich: "/assets/game/sandwich.webp", // catch G7 — 바람에 떠오르는 소풍 샌드위치(ST-D)
   picnicApple: "/assets/game/picnic-apple.webp", // catch G7 — 소풍 사과(ST-D)
   juiceCup: "/assets/game/juice-cup.webp", // catch G7 — 소풍 주스컵(ST-D)
@@ -152,8 +153,6 @@ export type ObstacleArt = {
   dodgePattern?: DodgePattern;
   /** [ST-G G-2] 점프 정점 수집물(별·반딧불) 켜기 — "피하며 줍기". 미수집 무벌. collect 프리셋 슬롯만. */
   dodgeCollect?: boolean;
-  /** [ST-G G-3] 아치문 선택 — 모든 장애물이 choice(위 점프/아래 숙이기 둘 다 통과·오답 없음). dual 슬롯만. */
-  dodgeChoice?: boolean;
 };
 
 /**

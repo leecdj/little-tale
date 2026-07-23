@@ -34,7 +34,15 @@ export type Stone = {
   /** 화면 %, 좌하단 기준 */
   x: number;
   y: number;
+  /** [T4] 방해물(폭탄)만 움직인다 — 발광석은 0(고정). 화면 %/s */
+  vx?: number;
+  vy?: number;
 };
+
+/** [T4] 방해물(폭탄) 이동 속도(%/s) — 4~8세가 눈으로 쫓을 만큼 느긋하게 */
+const DECOY_SPEED = 13;
+/** 벽 안쪽 여백(%) — 폭탄이 가장자리에 끼지 않게 */
+const DECOY_MARGIN = 10;
 
 export type EchoState = {
   /** 경과 ms */
@@ -56,21 +64,26 @@ export type EchoState = {
 };
 
 /**
- * 결정적 발광석 길 — 아래(입구)에서 위(출구)로 지그재그로 오른다.
- * 사인파로 좌우로 굽어 "길"처럼 읽힌다(Math.random 없음).
+ * 결정적 발광석 길 — 아래(입구)에서 위(출구)로 **부드러운 S자**로 오른다(사용자 검수:
+ * "이쁘게 배치"). 세로는 균등 간격, 가로는 완만한 사인 곡선이라 "빛의 길"로 읽힌다(Math.random 없음).
  */
 function makeStone(i: number, n: number): Stone {
-  const x = 50 + 30 * Math.sin(i * 1.15 + 0.4);
-  const y = 16 + (i * 64) / Math.max(1, n - 1); // 16 → 80 (bottom-based)
+  const x = 50 + 29 * Math.sin(i * 0.72 + 0.55); // 완만한 곡선(이전 freq 1.15는 들쭉날쭉)
+  const y = 15 + (i * 68) / Math.max(1, n - 1); // 15 → 83, 균등 간격
   return { id: i + 1, x, y };
 }
 
-/** 결정적 둔한 바위 — 길에서 벗어난 자리에 황금각으로 흩는다 */
+/**
+ * [T4] 결정적 방해물(폭탄) — 화면에 흩어 **떠다니며** 발광석을 가린다(사용자 검수: "움직이며 막기").
+ * 위치·이동 방향 모두 결정적(황금각). 만지면 안 되는 것이라 발광석 길과 겹치도록 넓게 흩는다.
+ */
 function makeDecoy(i: number): Stone {
   const ang = i * 2.399963;
-  const x = 50 + 34 * Math.cos(ang);
-  const y = 24 + ((i * 37) % 52);
-  return { id: 100 + i, x, y };
+  const x = 50 + 30 * Math.cos(ang);
+  const y = 26 + ((i * 37) % 50);
+  // 이동 방향도 id로 결정적으로 흩어 서로 다른 궤적
+  const vAng = i * 1.7 + 0.8;
+  return { id: 100 + i, x, y, vx: Math.cos(vAng) * DECOY_SPEED, vy: Math.sin(vAng) * DECOY_SPEED };
 }
 
 export function createEchoState(): EchoState {
@@ -86,9 +99,22 @@ export function nextStone(s: EchoState): Stone | null {
   return s.lit < s.stones.length ? s.stones[s.lit] : null;
 }
 
-/** 한 프레임 전진 — 이번 프레임의 justX 신호를 비운다(렌더가 소비 후) */
+/** 한 프레임 전진 — [T4] 폭탄(방해물)이 떠다니며 벽에서 튄다. justX 신호를 비운다(렌더 소비 후) */
 export function tick(s: EchoState, dtMs: number): EchoState {
-  return { ...s, t: s.t + dtMs, justLit: [], justZapped: [], justEcho: [] };
+  const dt = dtMs / 1000;
+  const decoys = s.decoys.map((d) => {
+    let { x, y } = d;
+    let vx = d.vx ?? 0;
+    let vy = d.vy ?? 0;
+    x += vx * dt;
+    y += vy * dt;
+    if (x < DECOY_MARGIN) { x = DECOY_MARGIN; vx = Math.abs(vx); }
+    else if (x > 100 - DECOY_MARGIN) { x = 100 - DECOY_MARGIN; vx = -Math.abs(vx); }
+    if (y < DECOY_MARGIN) { y = DECOY_MARGIN; vy = Math.abs(vy); }
+    else if (y > 100 - DECOY_MARGIN) { y = 100 - DECOY_MARGIN; vy = -Math.abs(vy); }
+    return { ...d, x, y, vx, vy };
+  });
+  return { ...s, t: s.t + dtMs, decoys, justLit: [], justZapped: [], justEcho: [] };
 }
 
 /**

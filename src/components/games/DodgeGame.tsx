@@ -75,7 +75,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   // 궤적 연출 — rainbow(무지개 사이로)·spark(반짝 슝). 주인공 뒤로 흐르는 빛띠(렌더만)
   const trail = variantParams?.dodgeTrail;
   // 점프 전용 슬롯(시소 등)은 숙이기 장애물을 안 낸다(§10.1). 마운트 시 고정(슬롯 상수라 안정적)
-  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect, choiceGate: obstacleArt?.dodgeChoice }));
+  const stateRef = useRef<DodgeState>(createDodgeState({ jumpOnly: obstacleArt?.jumpOnly, pattern: obstacleArt?.dodgePattern, collect: obstacleArt?.dodgeCollect }));
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
@@ -307,7 +307,6 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         data-collected={snapshot.collected}
         data-collectibles={snapshot.collectibles.filter((c) => !c.collected).length}
         data-firstcolx={(() => { const c = snapshot.collectibles.find((c) => !c.collected && c.x > HERO_X - 4); return c ? Math.round(c.x) : ""; })()}
-        data-choice={snapshot.choiceGate ? "1" : "0"}
         data-firstkind={firstUnresolved?.kind ?? ""}
         className="hidden"
         aria-hidden
@@ -359,7 +358,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       )}
       {bg.mid && (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"
+          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-40"
           style={{
             height: `${FLOOR_H + 12}%`,
             backgroundImage: `url(${bg.mid.src})`,
@@ -401,34 +400,6 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       ))}
       {obstacles.map((o) => {
         const dim = o.resolved ? 0.4 : 1;
-        // [ST-G G-3] 아치문 선택 — 중간에 뜬 장애물. 위로 폴짝 넘거나 아래로 숙여 지나거나(둘 다 정답).
-        // 부유 위치(위·아래 공간)가 "골라서 통과"를 전달. 판정은 avoids(choice)=점프 OR 숙이기.
-        if (o.kind === "choice") {
-          return (
-            <div
-              key={o.id}
-              data-obstacle="choice"
-              data-x={o.x.toFixed(1)}
-              className="pointer-events-none absolute z-20 flex items-center justify-center"
-              style={{
-                left: `${o.x}%`,
-                bottom: `${FLOOR_H + 9}%`,
-                height: `${ROCK_H_PCT}%`,
-                transform: "translateX(-50%)",
-                opacity: dim,
-                filter: "drop-shadow(0 3px 7px hsl(var(--ink) / 0.25))",
-              }}
-            >
-              {/* 위/아래 아무거나 통과 힌트 — 부드러운 후광 */}
-              <span className="absolute inset-[-30%] rounded-full bg-[hsl(var(--sun)/0.18)] blur-md" aria-hidden />
-              {highSprite ? (
-                <img src={highSprite.src} alt="" draggable={false} className="relative h-full w-auto" />
-              ) : (
-                <div className="relative aspect-[3/1] h-1/2 rounded-full bg-[hsl(var(--ink)/0.35)]" />
-              )}
-            </div>
-          );
-        }
         if (o.kind === "low") {
           return (
             <div
@@ -485,18 +456,21 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       })}
 
       {/* ── 바닥 ── */}
-      <div className="absolute inset-x-0 bottom-0 z-0 bg-[hsl(var(--mint))]" style={{ height: `${FLOOR_H}%` }}>
-        {bg.ground && (
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage: `url(${bg.ground.src})`,
-              backgroundRepeat: "repeat-x",
-              backgroundSize: "auto 100%",
-              backgroundPositionX: `${-(scroll % 100)}%`,
-            }}
-          />
-        )}
+      {/* [T7] 바닥 — 하드 밴드 + 잔디/흙 지면 타일(상/하단 분리 → 어지러움, 사용자 검수) 제거.
+          하늘과 부드럽게 블렌드되는 소프트 그라디언트 지면(하드 경계 없음) + 은은한 지면선만. */}
+      <div
+        className="absolute inset-x-0 bottom-0 z-0"
+        style={{
+          height: `${FLOOR_H + 6}%`,
+          background: "linear-gradient(to bottom, hsl(var(--mint) / 0) 0%, hsl(var(--mint) / 0.35) 26%, hsl(var(--mint) / 0.7) 100%)",
+        }}
+      >
+        {/* 히어로가 서는 지면선 — 은은한 소프트 라인(하드 밴드 아님) */}
+        <div
+          className="absolute inset-x-0"
+          style={{ bottom: `${(FLOOR_H / (FLOOR_H + 6)) * 100}%`, height: "2px", background: "hsl(var(--mint) / 0.5)", filter: "blur(1px)" }}
+          aria-hidden
+        />
       </div>
 
       {/* ── 주인공: 제자리. 점프=translateY, 숙이기=scaleY. 프레임 애니메이션 없음 ── */}

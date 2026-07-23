@@ -1239,6 +1239,9 @@ const StoryStudio = () => {
     // 진행 중 — 남은 시간만 대기 표시. **라벨은 파이프라인의 실제 단계**("이야기를 모으는 중"/
     //   "그림을 그리고 있어")를 읽어 정직하게. 진행률(%)은 이미지 콜이 스트리밍이 아니라 실제 신호가
     //   없으므로 안심용 크롤(상한 90 — 100%를 앞질러 주장하지 않게).
+    //   [속도] +3/450ms → 20%→90%까지 ~10.5초. 티저 산문 결정론화(#406) + 지연 반감(#300·#306)으로
+    //   실제 완료가 빨라졌고, 파이프라인은 Q3 답 직후 선생성돼 crawl 노출 구간은 몇 초~10초라 이 속도가
+    //   실제와 맞물린다(이전 +2/700ms=~24.5초는 항상 뒤처져 툭 점프했음). 상한 90은 그대로 유지.
     const liveLabel = () => previewSamplePrefetchRef.current?.stage.label || "그림 그리는 중이에요…";
     patchMessageById(messageId, {
       previewPhase: "generating",
@@ -1247,7 +1250,7 @@ const StoryStudio = () => {
     });
     let crawl = 20;
     const progressIv = window.setInterval(() => {
-      crawl = Math.min(crawl + 2, 90);
+      crawl = Math.min(crawl + 3, 90);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === messageId && m.previewPhase === "generating"
@@ -1255,7 +1258,7 @@ const StoryStudio = () => {
             : m,
         ),
       );
-    }, 700);
+    }, 450);
 
     try {
       const result = await promise;

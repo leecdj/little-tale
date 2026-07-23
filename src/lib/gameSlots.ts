@@ -383,6 +383,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "후우~! 깃털을 몽땅 날려 보냈어! 방이 다시 포근포근해졌네?",
     playLabel: "후~ 불어 날리자!",
     sparkleArt: { look: "fluff", bg: "bedroomNight", hazard: "alarmClock", finale: "starglow", motion: "drift" },
+    // [T5] 깃털 기본 FX = blow(터지지 않고 작아지며 후~ 날아감). 이전엔 폴백이 burst라 "깃털이 터지는"
+    // 모순(사용자 검수). 카드A=blow(동일)·카드B=waft. 깃털은 절대 burst 안 함.
+    variantParams: { sparkleStyle: "blow" },
     variants: [
       { params: { sparkleStyle: "blow" } },
       {
@@ -459,7 +462,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     intro: "앗, 동굴이 깜깜해서 길이 안 보여! 깜깜한 곳을 톡 누르면 메아리가 퍼지고 빛나는 돌이 반짝— 빛나는 돌을 톡톡 이어서 길을 밝히자!",
     outro: "반짝! 반짝! 메아리로 빛나는 돌을 다 이어서 동굴이 환하게 밝아졌어! 출구가 보여!",
     playLabel: "메아리로 길 밝히자!",
-    echoArt: { bg: "caveDark", stone: "glowCrystal", decoy: "rock" },
+    echoArt: { bg: "caveDark", stone: "glowCrystal", decoy: "caveBomb" }, // [T4] rock→진짜 폭탄(움직임)
     variants: [
       {},
       {
@@ -569,7 +572,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     outro: "쏙쏙, 폴짝! 수레도 책더미도 다 지나갔어! 소리도 안 냈네?",
     playLabel: "살금살금 기어가자!",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
-    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even", dodgeChoice: true },
+    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even" },
     // ⚠️ 풀 dodge(점프+숙이기)라 두 카드 모두 카피가 양쪽 동작을 안내해야 한다(reviewer 2026-07-22 —
     //    카드=유일 동작 관행이 처음 안 맞는 슬롯).
     variants: [

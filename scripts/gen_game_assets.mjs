@@ -152,6 +152,9 @@ No characters, no animals, no creatures, and absolutely no text or letters anywh
   // 홀씨밭의 "만지면 안 되는 것" — 뿡뿡 벌. ⚠️ 경고색은 팔레트 락 예외(bomb 선례) —
   // 앞서 락이 이겨 산호색 줄무늬 풍선으로 나옴(벌로 안 읽힘, 2026-07-22) → 색을 명시 강제.
   bee: sprite("a plump round grumpy bumblebee. IMPORTANT COLOR EXCEPTION: its body MUST have bold BLACK and BRIGHT YELLOW warning stripes (this specific object ignores the soft palette rule), two small translucent round wings on top, a tiny pointed dark stinger at the back, a small frowning face, little zigzag buzz lines around it. The image contains the bee only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
+  // [T4] echo(깜깜 동굴)의 "만지면 안 되는 것" — 진짜 폭탄(이전 rock=이끼바위는 의미 불명, 사용자 검수).
+  // 다크 동굴 배경 위에서 읽히도록 밝은 스파크 + 옅은 하이라이트. 경고색(주황 스파크)은 팔레트 락 예외.
+  "cave-bomb": sprite("a round classic cartoon bomb — a plump charcoal-black sphere with a soft light-grey rim highlight so it reads clearly against a dark background, a short curved fuse on top with a bright glowing orange-and-yellow sparking flame shooting off it (this warm spark is the only bright accent and ignores the soft palette rule), and a small grumpy frowning face on the round body. It looks dangerous and clearly something you should NOT touch. The image contains the bomb only — it is a wordless picture with no letters, no writing, and no caption anywhere in the frame"),
   // ── ST-C 리듬/스텝(G6) magic.0 — 점프 버섯 발판 + 마법 숲 배경 ──
   // 발판 스프라이트 — 위가 평평한 넓은 버섯 갓(착지면이 읽혀야 한다). 대사 "점프 버섯"(§8.4)
   "mushroom-pad": sprite("a single plump magical bouncy mushroom seen in strict flat side view, with a wide springy cap that is nearly FLAT on top like a trampoline pad so it clearly reads as something to land on, the cap in cheerful coral with soft cream polka dots, a short sturdy cream stem, a few tiny sparkles floating just above the flat top, bouncy and inviting like a jump pad a child would want to hop onto"),
