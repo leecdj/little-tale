@@ -20,6 +20,7 @@
  */
 import type { ChoiceOption } from "./choiceOptions.ts";
 import type { TurnRole } from "../../supabase/functions/_shared/prompts/companionBeats.ts";
+import { GOAL_PAIR } from "./backgroundSlots.ts";
 
 /** SCENES_SPROUT(q1-10)의 role 미러 — 백본 단일소스는 backend companionBeats.ts (sync 테스트가 drift 가드) */
 export const ROLE_SRC: readonly TurnRole[] = [
@@ -65,8 +66,8 @@ const VERB_FALLBACK: Record<string, [string, string]> = {
  */
 export function companionFallbackChoices(
   questionNumber: number,
-  _theme: string,
-  _variationSeed = 0,
+  theme: string,
+  variationSeed = 0,
 ): [ChoiceOption, ChoiceOption] {
   const role = ROLE_SRC[questionNumber - 1] ?? "인사놀이";
 
@@ -74,8 +75,18 @@ export function companionFallbackChoices(
     case "탐색":
       // noun 성격 유지(먼저 보기) — 궁금증/발견 톤. R5-A: '반짝' 금지.
       return [mk("🍄 요것 봐!", "궁금한 곳 살펴보기"), mk("👀 저게 뭐지?!", "소리 나는 쪽 가보기")];
-    case "목표선택":
-      return [verbCard("이쪽 먼저 가 보자", "🌈"), verbCard("저쪽 먼저 가 보자", "⭐")];
+    case "목표선택": {
+      // [소원꽃 bg 버그 fix 2026-07-23] 폴백이어도 목표 optionId(palette id)를 실어 round-trip 유지 →
+      //   goalBranch·goalOptionId가 해결돼 "선택 반영 배경"(a2 자는꽃 → a3 만개)이 base(중립 꽃밭)로
+      //   우회되지 않게 한다. display/value는 범용 유지(문구 미러 불필요) — id만 GOAL_PAIR 미러에서 붙인다.
+      //   id 있으면 자는꽃(a2)이 뜨고, 미매핑 시드/테마면 gp=undefined → 기존 범용 카드(무-id)로 안전 폴백.
+      const gp = GOAL_PAIR[`${theme}.${((Math.trunc(variationSeed) % 4) + 4) % 4}`];
+      const withId = (c: ChoiceOption, id?: string): ChoiceOption => (id ? { ...c, id } : c);
+      return [
+        withId(verbCard("이쪽 먼저 가 보자", "🌈"), gp?.[0]),
+        withId(verbCard("저쪽 먼저 가 보자", "⭐"), gp?.[1]),
+      ];
+    }
     case "조력자선택":
       return [mk("🤝 이 친구랑 같이 가자!", "이 친구랑 같이 가기"), mk("💛 저 친구랑 같이 가자!", "저 친구랑 같이 가기")];
     case "위기해결":
