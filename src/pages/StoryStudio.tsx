@@ -2364,8 +2364,9 @@ const StoryStudio = () => {
       )}
       {/* [성장 책] 무대 위 "내 책" — 헤더 조각바를 대체. 조각을 모을수록 표지가 그려진다.
           장면 완성(reaction.sceneIndex) 순간 모바일 책이 펼쳐지고, MascotReaction fly-to가 책등 슬롯에 박힌다.
-          게임·피날레 인터스티셜 중엔 숨긴다(오버레이 충돌·클러터 방지). */}
-      {isStageMode && gameSlot === null && interstitialScene === null && (
+          ⚠️ 게임·인터스티셜 중에도 언마운트하지 않는다 — [data-story-fragment] 슬롯이 DOM에 상시 존재해야
+          MascotReaction 좌표 조회가 안전하다(타이밍 계약 D3). 두 오버레이는 z-50 풀스크린이라 z-20 책을 자연히 덮는다. */}
+      {isStageMode && (
         <StoryBook currentQuestion={currentQuestion} sceneComplete={reaction?.sceneIndex ?? null} />
       )}
       {/* Header — compact, clear progress */}
@@ -2625,8 +2626,8 @@ const StoryStudio = () => {
         />
       )}
       {/* ── [게임 배선] 게임 오버레이 ──
-           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 헤더 조각 트래커가
-           DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
+           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 무대 위 성장 책(StoryBook)의
+           조각 슬롯([data-story-fragment])이 DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
            MascotReaction 루트가 z-40이고 조각 연출은 게임 종료 후이니 충돌 없다.
            ⚠️ exit 애니메이션을 쓰지 않는다 — 셸이 남은 채 리렌더가 계속되면
               D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 괄호는 소리(sfxPortalClose)가 담당, ADR-0016). */}
