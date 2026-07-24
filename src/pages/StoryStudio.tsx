@@ -6,7 +6,8 @@ import { useBgm } from "@/hooks/useBgm";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
-import { StoryBook } from "@/components/ui/StoryBook";
+import { PieceTracker } from "@/components/ui/PieceTracker";
+import { MomentReward } from "@/components/ui/MomentReward";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { StageBackdrop } from "@/components/studio/StageBackdrop";
@@ -70,7 +71,7 @@ import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, resolveGameSlot, type GameSlot } from "@/lib/gameSlots";
-import { completedSceneIndex, currentSceneIndex, postAnswerPresentation, sceneKeyForActSeed } from "@/lib/sceneProgress";
+import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/lib/sceneProgress";
 import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -518,8 +519,14 @@ const StoryStudio = () => {
 
   const sfx = useSfx();
 
-  // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3) + [S5b] 짝수 질문이면 sceneIndex(조각 fly-to·강도 경사)
+  // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3). 무대 모드는 홀수 질문(장면 미완성)에만 발화 —
+  //   짝수(장면 완성)는 아래 [보상 순간 B] MomentReward가 담당한다(fly-to는 여기서 더 안 함).
   const [reaction, setReaction] = useState<{ r: Reaction; sceneIndex: number | null } | null>(null);
+  // [보상 순간 B] 장면 완성 순간 중앙 조각 팡(재생 중 장면 1~5) + 하단 트래커 채움(조각 수, 착지 시 증가).
+  //   5번째(Q10)는 착지 후 책 탄생(SceneInterstitial)으로 이어진다.
+  const [moment, setMoment] = useState<number | null>(null);
+  const [piecesFilled, setPiecesFilled] = useState(0);
+  // TODO(주은 확인): resume 중간복귀 시 트래커 초기 채움 — 지금은 0부터. 프로덕션 배선 시 resume.currentQuestion 반영.
   useEffect(() => {
     if (!reaction) return;
     // [S5b] 장면 완성(짝수) 리액션은 조각 fly-to(느린 상승)가 끝날 때까지 더 오래 유지.
@@ -1577,8 +1584,15 @@ const StoryStudio = () => {
     pendingGameAnswerRef.current = null;
     setGameSlot(null);
     setPortalCard(null);
-    // 조각 fly-to는 여기서 1회. 게임 중에 부르면 이미 채워진 슬롯에 날아간다(계약 W1)
-    setReaction({ r: pickReaction(), sceneIndex: completedSceneIndex(pending.question) });
+    // [보상 순간 B] 게임 후 조각 순간은 여기서 1회. 게임은 홀수 질문(Q5)이라 보통 sc=null(마스코트 리액션).
+    //   방어적으로 장면 완성이면 MomentReward(중앙 조각 → 트래커).
+    const sc = completedSceneIndex(pending.question);
+    if (sc != null) {
+      setMoment(sc);
+      if (sc >= 5) interstitialOpenRef.current = true;
+    } else {
+      setReaction({ r: pickReaction(), sceneIndex: null });
+    }
     // ⚠️ ref로 최신 함수를 부른다. deps에 넣으면 finishGame identity가 매 렌더 바뀌어
     //    D8 재발화 방어가 무너지고, 빈 deps로 두면 **첫 렌더의 클로저**가 갇혀
     //    stale currentQuestion으로 다음 질문을 계산한다(2026-07-19 브라우저 검증에서
@@ -2369,13 +2383,6 @@ const StoryStudio = () => {
           }
         />
       )}
-      {/* [성장 책] 무대 위 "내 책" — 헤더 조각바를 대체. 조각을 모을수록 표지가 그려진다.
-          장면 완성(reaction.sceneIndex) 순간 모바일 책이 펼쳐지고, MascotReaction fly-to가 책등 슬롯에 박힌다.
-          ⚠️ 게임·인터스티셜 중에도 언마운트하지 않는다 — [data-story-fragment] 슬롯이 DOM에 상시 존재해야
-          MascotReaction 좌표 조회가 안전하다(타이밍 계약 D3). 두 오버레이는 z-50 풀스크린이라 z-20 책을 자연히 덮는다. */}
-      {isStageMode && (
-        <StoryBook currentQuestion={currentQuestion} sceneComplete={reaction?.sceneIndex ?? null} />
-      )}
       {/* Header — compact, clear progress */}
       <header className="bg-card/90 backdrop-blur-xl border-b border-border/50 z-10">
         <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 py-2.5 short:py-1 flex items-center justify-between gap-3">
@@ -2426,6 +2433,30 @@ const StoryStudio = () => {
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
+            {/* [읽어주기] 하단 전용 바를 없애고 헤더 음악 버튼 왼쪽으로 이동(2026-07-24 사용자) — 채팅 하단 답답함 해소. */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                unlockAudioOnGesture();
+                const next = !readAloud;
+                setReadAloud(next);
+                if (!next) {
+                  // 즉시 중단: 재생 중 오디오 정지 + 남은 버블 텍스트 전부 공개 + 선택지 표시
+                  bubbleSequencer.stop();
+                  questionAudio.stop();
+                  if (sayBubbles.length > 0) {
+                    setRevealedBubbleCount(sayBubbles.length);
+                    setChoicesReady(true);
+                  }
+                }
+              }}
+              aria-pressed={readAloud}
+              aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
+              className={`h-9 w-9 p-0 rounded-xl ${readAloud ? "text-primary bg-primary/5" : "text-muted-foreground opacity-40"}`}
+            >
+              {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </Button>
             <Button
               variant="ghost"
               size="sm"
@@ -2492,9 +2523,14 @@ const StoryStudio = () => {
             }}
           />
 
+          {/* [보상 순간 B] 이야기 조각 트래커 — 하단 중앙, 입력영역 바로 위(아이 시선 안). 슬롯 5개.
+              MomentReward가 [data-reward-slot] 실측해 조각을 꽂는다. 무대 모드 전용. */}
+          {isStageMode && <PieceTracker completed={piecesFilled} className="pb-1 pt-0.5" />}
+
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
-          <div className="border-t border-border/50 bg-card/95 backdrop-blur-sm safe-bottom">
+          {/* 무대 모드는 위에 조각 트래커가 있어 상단 경계선을 지운다(읽어주기 바 제거로 불필요, 2026-07-24 사용자). */}
+          <div className={`bg-card/95 backdrop-blur-sm safe-bottom ${isStageMode ? "" : "border-t border-border/50"}`}>
             <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3 short:py-2">
               {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
               {showBranchHintBulb && branchHintsOpen && choicesReady && (
@@ -2570,15 +2606,16 @@ const StoryStudio = () => {
                             }
                           }
                           if (isSproutLevel && isCompanionChatEnabled()) {
-                            if (postAnswerPresentation(currentQuestion) === "interstitial") {
-                              setInterstitialScene(completedSceneIndex(currentQuestion));
-                              interstitialOpenRef.current = true;
-                              sfx.play("scene-complete");
+                            // [보상 순간 B] 장면 완성(Q2/4/6/8/10) → 중앙 조각 팡(MomentReward) → 하단 트래커에 꽂힘.
+                            //   홀수 질문(장면 미완성)은 마스코트 리액션만.
+                            const sc = completedSceneIndex(currentQuestion);
+                            if (sc != null) {
+                              setMoment(sc);
+                              // Q10(5번째): 책 탄생 인터스티셜은 조각 착지 후(onLanded) 뜨지만, 완료멘트 지연
+                              //   계약(revealFinale @ ~L1730)이 interstitialOpenRef를 동기적으로 요구하므로 지금 세운다.
+                              if (sc >= 5) interstitialOpenRef.current = true;
                             } else {
-                              // 중간 장면 완성은 시각(리액션+헤더 조각)만 — 수집음 제거 (사용자 확정 2026-07-12)
-                              // [S5b] 짝수 질문 = 장면 완성 → sceneIndex(1~4) 전달로 강도 경사 + 조각 fly-to.
-                              //   홀수 질문은 completedSceneIndex=null → 일반 리액션(강도 경사·fly-to 없음).
-                              setReaction({ r: pickReaction(), sceneIndex: completedSceneIndex(currentQuestion) });
+                              setReaction({ r: pickReaction(), sceneIndex: null });
                             }
                           }
                           handleSendMessage(option.value, {
@@ -2591,9 +2628,10 @@ const StoryStudio = () => {
                   ) : null}
                 </div>
               )}
-              <div className="flex gap-2 items-end">
-                {/* companion OFF: 전구(토글) 유지. companion ON: 선택지 항상 노출이므로 전구 숨김 */}
-                {showBranchHintBulb && !isCompanionChatEnabled() && (
+              {/* 읽어주기 토글은 헤더로 이동(위) — 하단 전용 바 제거로 채팅 공간 확보(2026-07-24 사용자).
+                  companion OFF에서만 갈래 힌트 전구 유지. companion ON(무대)은 이 행 자체가 사라진다. */}
+              {showBranchHintBulb && !isCompanionChatEnabled() && (
+                <div className="flex gap-2 items-end">
                   <Button
                     type="button"
                     variant="outline"
@@ -2613,36 +2651,8 @@ const StoryStudio = () => {
                       <Compass className="h-5 w-5" />
                     )}
                   </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    unlockAudioOnGesture();
-                    const next = !readAloud;
-                    setReadAloud(next);
-                    if (!next) {
-                      // 즉시 중단: 재생 중 오디오 정지 + 남은 버블 텍스트 전부 공개 + 선택지 표시
-                      // (시퀀서 stop은 reveal 체인도 멈추므로 여기서 최종 상태로 점프)
-                      bubbleSequencer.stop();
-                      questionAudio.stop();
-                      if (sayBubbles.length > 0) {
-                        setRevealedBubbleCount(sayBubbles.length);
-                        setChoicesReady(true);
-                      }
-                    }
-                  }}
-                  aria-pressed={readAloud}
-                  aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
-                  className={`h-11 w-11 shrink-0 rounded-xl border-border/70 ${
-                    readAloud ? "text-primary border-primary/40 bg-primary/5" : ""
-                  }`}
-                >
-                  {readAloud ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-                </Button>
-                {/* D2: 자유입력 Input + 전송버튼 제거 — 선택지 버튼이 유일한 입력 */}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -2652,8 +2662,26 @@ const StoryStudio = () => {
           reaction={reaction.r}
           imageUrl={character?.imageUrl}
           sceneIndex={reaction.sceneIndex}
-          // 조각이 헤더 트래커에 박히는 순간 '반짝'음 — fly-to 종료와 동기(무작위 타이밍 아님).
           onFlyComplete={() => sfx.play("fragment-embed")}
+        />
+      )}
+      {/* [보상 순간 B] 장면 완성 순간 — 중앙에서 조각이 팡(파티클·링·라벨) → 하단 트래커 슬롯으로 날아가 꽂힘.
+          착지 순간: '반짝'음 + 트래커 채움. 5번째(Q10)는 착지 후 책 탄생(SceneInterstitial)으로 이어진다. */}
+      {isStageMode && moment !== null && (
+        <MomentReward
+          sceneIndex={moment}
+          onLanded={() => {
+            const landed = moment;
+            setPiecesFilled(landed);
+            setMoment(null);
+            if (landed >= 5) {
+              // 마지막 조각 착지 → 책 탄생. (interstitialOpenRef는 핸들러에서 이미 동기 세팅됨 — 완료멘트 지연 계약)
+              setInterstitialScene(5);
+              sfx.play("scene-complete");
+            } else {
+              sfx.play("fragment-embed");
+            }
+          }}
         />
       )}
       {/* ── [게임 배선] 게임 오버레이 ──

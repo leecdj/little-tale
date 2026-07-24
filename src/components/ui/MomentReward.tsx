@@ -1,0 +1,122 @@
+/**
+ * [게임화 · 보상 순간 B] 장면 완성 순간 보상 — 화면 중앙(마스코트 근처)에서 조각이 '팡' 터지고
+ * (파티클 버스트 + 링 웨이브 + "이야기 조각!" 라벨) → 하단 트래커 슬롯으로 곡선 비행 → 착지 폭발.
+ * "내가 방금 만들었다"를 시야 정중앙에서 1~1.5초 비블로킹으로 보여준다(풀스크린 금지 — 반복 피로).
+ *
+ * 좌표: 마운트 시 [data-reward-slot={sceneIndex-1}]을 실측(getBoundingClientRect)해 중앙→슬롯 델타를 구한다.
+ * 전부 m.* — reducedMotion 자동 존중. 착지 순간 onLanded(수집음·트래커 채움).
+ */
+import { useLayoutEffect, useRef, useState } from "react";
+import { m } from "motion/react";
+import { GEM_PATH, pieceColor, pieceGlow } from "@/lib/rewardPieces";
+
+/** 중앙 팡→비행→착지 총 길이(ms). 호출부 언마운트 타이머가 이 값 이상을 확보해야 도착 전 사라지지 않음. */
+export const MOMENT_DURATION_MS = 1500;
+
+interface MomentRewardProps {
+  /** 방금 완성한 장면(1~5) = 채울 조각. 5는 Q10(gold) — 더 화려하게. */
+  sceneIndex: number;
+  /** 조각이 트래커 슬롯에 꽂히는 순간(비행 종료) — 수집음·트래커 fill 트리거. */
+  onLanded?: () => void;
+}
+
+const GemSvg = ({ index }: { index: number }) => (
+  <svg viewBox="0 0 24 24" className="h-full w-full" style={{ filter: `drop-shadow(0 0 8px ${pieceGlow(index)})` }} aria-hidden>
+    <path d={GEM_PATH} fill={pieceColor(index)} stroke="hsl(0 0% 100% / 0.8)" strokeWidth="1" strokeLinejoin="round" />
+    <path d="M5 8h14M12 2v20" stroke="hsl(0 0% 100% / 0.5)" strokeWidth="1" />
+  </svg>
+);
+
+export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
+  const idx = Math.min(4, Math.max(0, sceneIndex - 1));
+  const grand = idx >= 4; // 5번째(Q10 gold) = 더 화려
+  const color = pieceColor(idx);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  // 중앙 앵커 → 트래커 슬롯 델타. 측정 전엔 비행 보류(플래시 방지).
+  const [target, setTarget] = useState<{ dx: number; dy: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+    const a = anchor.getBoundingClientRect();
+    const startX = a.left + a.width / 2;
+    const startY = a.top + a.height / 2;
+    const slot = Array.from(document.querySelectorAll<HTMLElement>(`[data-reward-slot="${idx}"]`)).find(
+      (el) => el.getBoundingClientRect().width > 0,
+    );
+    // 폴백: 슬롯을 못 찾으면 화면 하단으로(트래커 미장착 상황 방어).
+    if (!slot) {
+      setTarget({ dx: 0, dy: Math.max(120, window.innerHeight - startY - 90) });
+      return;
+    }
+    const r = slot.getBoundingClientRect();
+    setTarget({ dx: r.left + r.width / 2 - startX, dy: r.top + r.height / 2 - startY });
+  }, [idx]);
+
+  // 파티클(중앙 버스트) — 방사형. 5번째(Q10)는 더 많이.
+  const particles = Array.from({ length: grand ? 20 : 12 }, (_, k) => k);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-[150px] z-40 flex justify-center" aria-hidden>
+      <div className="relative" ref={anchorRef}>
+        {/* 링 웨이브 */}
+        <m.span
+          className="absolute left-1/2 top-1/2 rounded-full"
+          style={{ width: 24, height: 24, marginLeft: -12, marginTop: -12, border: `3px solid ${color}` }}
+          initial={{ scale: 0.3, opacity: 0.9 }}
+          animate={{ scale: 4.6, opacity: 0 }}
+          transition={{ duration: 0.7, ease: [0.1, 0.6, 0.3, 1] }}
+        />
+        {/* 파티클 버스트 */}
+        {particles.map((k) => {
+          const ang = (k / particles.length) * Math.PI * 2;
+          const dist = 46 + (k % 3) * 12;
+          return (
+            <m.span
+              key={k}
+              className="absolute left-1/2 top-1/2"
+              style={{ width: 9, height: 9, marginLeft: -4.5, marginTop: -4.5 }}
+              initial={{ x: 0, y: 0, scale: 0.2, opacity: 1 }}
+              animate={{ x: Math.cos(ang) * dist, y: Math.sin(ang) * dist, scale: 0.9, opacity: 0 }}
+              transition={{ duration: 0.65, ease: [0.2, 0.7, 0.3, 1] }}
+            >
+              <svg viewBox="0 0 24 24" className="h-full w-full" aria-hidden>
+                <path d="M12 1l1.7 6.5L20 9l-6.3 1.6L12 17l-1.7-6.4L4 9l6.3-1.5z" fill={color} />
+              </svg>
+            </m.span>
+          );
+        })}
+        {/* 라벨 — 5번째는 "마지막 조각!" */}
+        <m.span
+          className="absolute left-1/2 whitespace-nowrap text-sm font-extrabold"
+          style={{ top: -42, color, textShadow: "0 2px 6px hsl(var(--ink) / 0.5)", x: "-50%" }}
+          initial={{ opacity: 0, y: 6, scale: 0.7 }}
+          animate={{ opacity: [0, 1, 1, 0], y: [6, 0, 0, -10], scale: [0.7, 1, 1, 1] }}
+          transition={{ duration: 1.05, ease: "easeOut", times: [0, 0.3, 0.7, 1] }}
+        >
+          {grand ? "마지막 조각! ✨" : "이야기 조각!"}
+        </m.span>
+        {/* 조각 gem — 중앙 팡 → 슬롯으로 비행 → 착지(onLanded). 측정 후에만 비행. 트래커 gem(~54px)에 맞춰 크게. */}
+        <m.span
+          className="block h-14 w-14"
+          initial={{ scale: 0.2, rotate: -20, opacity: 0, x: 0, y: 0 }}
+          animate={
+            target
+              ? {
+                  scale: [0.2, 1.35, 1.05, 0.82],
+                  rotate: [-20, 6, 0, 0],
+                  opacity: [0, 1, 1, 1],
+                  x: [0, 0, target.dx * 0.5, target.dx],
+                  y: [0, 0, target.dy * 0.5 - 20, target.dy],
+                }
+              : { scale: [0.2, 1.35, 1.05], rotate: [-20, 6, 0], opacity: [0, 1, 1] }
+          }
+          transition={{ duration: MOMENT_DURATION_MS / 1000, ease: [0.4, 0, 0.3, 1], times: [0, 0.28, 0.62, 1] }}
+          onAnimationComplete={() => target && onLanded?.()}
+        >
+          <GemSvg index={idx} />
+        </m.span>
+      </div>
+    </div>
+  );
+};
