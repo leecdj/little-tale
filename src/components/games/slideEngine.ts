@@ -1,104 +1,154 @@
 /**
- * [게임 G9-slide] 미끄럼길 밝히기 — 순수 로직(렌더 없음). 렌더는 `SlideGame.tsx`.
+ * [게임 G9-slide] 미끄럼틀 — 순수 로직(렌더 없음). 렌더는 `SlideGame.tsx`.
  * 스킬: .claude/skills/game-design
  *
- * ## 감정 5줄 (스킬 — 코드보다 먼저)
- *  ① 감정: 씽~ 빨려 내려가는 짜릿함 + 내가 빛을 켜는 마법
- *  ② 조작: 아래로 쓸기(스와이프) — 손가락↓ = 미끄럼길이 앞으로 켜진다. 조준 없음.
- *  ③ 보상: 쓸 때마다 빛이 좌르륵 + 반짝이 꼬리, 캐릭터가 빛을 타고 씽 내려간다.
- *  ④ 성취: 바닥에 닿는 순간 온 미끄럼길이 무지개로 완성된다.
- *  ⑤ 세상 변화: 깜깜한 탑 → 내 손으로 켠 빛나는 미끄럼길.
+ * ## 감정 5줄 (재설계 2026-07-24 — "칠하고 구경하기"→"밀어 타기". 사용자 실플레이 판정)
+ *  ① 감정: 씽~ 점점 빨라지는 짜릿함 (내가 만든 가속)
+ *  ② 조작: 아래로 리듬 맞춰 밀기 — 밀 때마다 속도가 확 붙는다
+ *  ③ 보상: 밀 때마다 속도 UP + 바람·반짝 꼬리 폭발, 화면 전체가 빨라진다
+ *  ④ 성취: 최고 속도로 바닥에 쿵! 별·물보라 폭발 (빠를수록 크게)
+ *  ⑤ 변화: 밋밋한 활강 → 내가 가속을 만들어 씽 내려가는 진짜 미끄럼틀
  *
- * ## 이전 게임과 무엇이 다른가 (게임마다 달라야 함 — 스킬)
- *  - 조작: **아래로 스와이프해 "앞을 밝힌다"** — leaf의 모으기 쓸기와 달리 방향성 있는 세로 밝히기.
- *  - 카메라·레이아웃: **세로 미끄럼길**(탑 위→아래). 로스터 유일 세로 하강.
- *  - 색감: 깜깜한 마법 탑 → 켜지는 무지개 빛길(dodge 질주·leaf 가을과 정반대).
- *  - 감정: 반응(dodge)이 아니라 **흐름(flow)** — 내가 켠 빛을 타고 계속 내려간다.
+ * ## 왜 재설계했나 (근본 원인)
+ *  이전 버전은 등속(constant 2.2 seg/s)이라 미끄럼틀의 본질인 **가속(중력)**이 0이었다 —
+ *  컨베이어 벨트지 미끄럼틀이 아니었다. 아이의 스와이프가 "밝히기"라 미끄러지는 느낌과 분리돼
+ *  "칠하고 구경"이 됐다. 이제 스와이프 = 슬라이드의 **동력(밀기)**, 속도가 감정·챌린지·성취를 만든다.
  *
- * ## 스테이크 ≠ 벌 (ADR-0015)
- *  앞이 어두우면 캐릭터가 가장자리에서 **기다린다**(콤보 끊김) — 게임오버·진행 초기화 없음.
- *  다시 쓸면 곧바로 이어 내려간다. **바닥엔 항상 도달**한다.
+ * ## Core Loop
+ *  - **중력 baseline**: 아무것도 안 해도 아래로 갈수록 저절로 가속(최소 입력 아이도 씽~ 확보).
+ *  - **스와이프 = 밀기(부스트)**: 밀 때마다 속도가 붙는다(그네 pumping). 리듬 있게 밀수록 최고 속도.
+ *  - **부스트 링(기대감)**: 슬라이드 위 빛 링을 지날 때 맞춰 밀면 큰 가속. 관대 판정 — 놓쳐도 무벌.
+ *  - **공기저항**: 안 밀면 서서히 terminal 속도로(멈추진 않음·바닥엔 항상 도착 — 스테이크≠벌 ADR-0015).
+ *  - **도착**: landSpeed(착지 속도)에 비례해 렌더가 착지 폭발을 키운다.
  *
- * 결정성: Math.random·Date.now 없음 — 위치는 t·pos에서만 파생(하네스 재현).
+ * 결정성: Math.random·Date.now 없음 — 링 위치는 상수, 물리는 t·speed에서만 파생(하네스 재현).
  */
 
-export const SLIDE_LEN = 12; // 바닥까지 세그먼트 수
-export const LIGHT_AHEAD = 2; // 한 번 쓸면 앞으로 켜지는 세그먼트(관대 — 정밀 조준 불필요)
-export const MAX_AHEAD = 4; // 캐릭터보다 최대 이만큼만 앞서 켤 수 있다 — 미리 다 켜고 관전하는 것을
-// 막아 "쓸수록 씽 내려간다"는 지속 결합(손가락↓=캐릭터↓)을 지킨다. 버퍼(4)라 관대함은 유지.
-export const DESCEND_PER_SEC = 2.2; // 켜진 길을 타고 내려가는 속도(세그먼트/초)
-export const COMBO_MAX = 12;
+export const SLIDE_LEN = 16; // 바닥까지 세그먼트 수(가속을 느낄 만큼 길게)
+export const MIN_SPEED = 1.4; // 최소 속도(바닥 — 절대 멈추지 않는다)
+export const MAX_SPEED = 8; // 최고 속도 상한
+export const GRAVITY = 1.0; // 중력 가속(세그먼트/초^2) — 아래로 갈수록 저절로 빨라진다(완만히 느껴지게)
+export const DRAG = 0.34; // 공기저항(1/초) — passive terminal ≈ GRAVITY/DRAG ≈ 2.9
+export const SWIPE_BOOST = 1.5; // 한 번 밀 때 붙는 속도 — 여러 번 밀어야 빨라진다(가속을 느낀다)
+export const RING_BOOST = 3.0; // 부스트 링을 맞춰 밀면 붙는 큰 속도
+export const RING_GRACE = 1.5; // 링에서 이만큼 안쪽이면 "맞춤"(세그먼트) — 관대(4~8세 타이밍)
+/** 부스트 링(기대감·스킬 표현) 위치 — 결정적. 지날 때 맞춰 밀면 큰 가속 */
+export const RING_SEGS = [4, 8, 11.5, 14] as const;
+/** 출발 자동 유예(ms) — 아이가 안 밀어도 이 시간 뒤엔 저절로 출발(접근성). 첫 밀기가 있으면 즉시 출발. */
+export const LAUNCH_GRACE = 2200;
+
+export type SlideRing = { seg: number; hit: boolean };
 
 export type SlideState = {
   t: number; // 누적 ms
+  launched: boolean; // 출발했나 — 그 전엔 탑에서 대기(기대감·드롭). 첫 밀기 or LAUNCH_GRACE로 출발
   pos: number; // 캐릭터 위치(0..SLIDE_LEN), 실수
-  litTo: number; // 미끄럼길이 켜진 지점(세그먼트, 정수)
-  combo: number; // 멈춤 없이 연속으로 탄 세그먼트
-  sparks: number; // 매끄럽게 지난 세그먼트에서 모은 반짝이(피날레 크기)
-  waiting: boolean; // 어두운 가장자리에서 대기 중
-  justLit: { seg: number }[]; // 렌더: 이번 프레임 새로 켜진 세그먼트(쓸기)
-  justRide: { seg: number; combo: number }[]; // 렌더: 세그먼트를 타고 지남(반짝 수집)
+  speed: number; // 현재 속도(세그먼트/초)
+  maxSpeed: number; // 최고 속도(별점·리플레이)
+  rings: SlideRing[]; // 부스트 링(맞추면 hit)
+  ringsHit: number; // 맞춘 링 수
+  landed: boolean; // 바닥 도착
+  landSpeed: number; // 착지 순간 속도(렌더 착지 폭발 크기)
+  justBoost: { seg: number; big: boolean }[]; // 렌더: 이번에 민 이벤트(big=링 명중)
+  justRing: { seg: number }[]; // 렌더: 이번에 명중한 링(터짐 연출)
 };
 
 export function createSlideState(): SlideState {
-  // pos·litTo 모두 0 → pos >= litTo → 첫 프레임은 "쓸어서 시작" 대기 상태
-  return { t: 0, pos: 0, litTo: 0, combo: 0, sparks: 0, waiting: true, justLit: [], justRide: [] };
+  return {
+    t: 0,
+    launched: false,
+    pos: 0,
+    speed: 0, // 출발 전엔 정지(탑에서 대기)
+    maxSpeed: 0,
+    rings: RING_SEGS.map((seg) => ({ seg, hit: false })),
+    ringsHit: 0,
+    landed: false,
+    landSpeed: 0,
+    justBoost: [],
+    justRing: [],
+  };
 }
 
-/** 아래로 쓸기 — 미끄럼길을 앞으로 켠다(캐릭터 앞 MAX_AHEAD까지만). 콤보는 타는 중(tick)에 쌓인다. */
-export function swipeDown(s: SlideState): SlideState {
-  if (isCleared(s)) return { ...s, justLit: [], justRide: [] };
-  const ceilAhead = Math.floor(s.pos) + MAX_AHEAD; // 캐릭터가 내려와야 더 켤 수 있는 상한
-  const litTo = Math.min(SLIDE_LEN, s.litTo + LIGHT_AHEAD, ceilAhead);
-  if (litTo <= s.litTo) return { ...s, justLit: [], justRide: [] }; // 이미 상한까지 켜짐(무해 no-op)
-  const justLit: { seg: number }[] = [];
-  for (let seg = s.litTo + 1; seg <= litTo; seg++) justLit.push({ seg });
-  return { ...s, litTo, justLit, justRide: [] };
+const clampSpeed = (v: number) => Math.max(MIN_SPEED, Math.min(MAX_SPEED, v));
+
+/** 아래로 밀기(스와이프) — 속도를 붙인다. 근처 부스트 링을 맞추면 큰 가속. */
+export function boost(s: SlideState): SlideState {
+  if (s.landed) return { ...s, justBoost: [], justRing: [] };
+  // 가장 가까운 미명중 링이 grace 안이면 명중
+  let ringIdx = -1;
+  let best = RING_GRACE;
+  for (let i = 0; i < s.rings.length; i++) {
+    const r = s.rings[i];
+    if (r.hit) continue;
+    const d = Math.abs(r.seg - s.pos);
+    if (d <= best) {
+      best = d;
+      ringIdx = i;
+    }
+  }
+  const big = ringIdx >= 0;
+  const speed = clampSpeed(s.speed + (big ? RING_BOOST : SWIPE_BOOST));
+  const rings = big ? s.rings.map((r, i) => (i === ringIdx ? { ...r, hit: true } : r)) : s.rings;
+  return {
+    ...s,
+    launched: true, // 첫 밀기가 출발시킨다(드롭)
+    speed,
+    maxSpeed: Math.max(s.maxSpeed, speed),
+    rings,
+    ringsHit: big ? s.ringsHit + 1 : s.ringsHit,
+    justBoost: [{ seg: Math.floor(s.pos), big }],
+    justRing: big ? [{ seg: Math.round(s.rings[ringIdx].seg) }] : [],
+  };
 }
 
-/** 프레임 진행 — 켜진 길을 타고 내려가고, 세그먼트를 지날 때 반짝이·콤보를 쌓는다. */
+/** 프레임 진행 — 중력 가속 + 공기저항, 위치 적분, 바닥 도착 판정. */
 export function tick(s: SlideState, dtMs: number): SlideState {
   const t = s.t + dtMs;
-  if (isCleared(s)) return { ...s, t, justLit: [], justRide: [] };
-
-  if (s.pos < s.litTo) {
-    const before = s.pos;
-    const pos = Math.min(s.litTo, before + (DESCEND_PER_SEC * dtMs) / 1000);
-    // 세그먼트 경계를 넘을 때마다 반짝 수집 + 콤보
-    const justRide: { seg: number; combo: number }[] = [];
-    let combo = s.combo;
-    let sparks = s.sparks;
-    for (let seg = Math.floor(before) + 1; seg <= Math.floor(pos); seg++) {
-      combo = Math.min(COMBO_MAX, combo + 1);
-      sparks += 1;
-      justRide.push({ seg, combo });
-    }
-    return { ...s, t, pos, combo, sparks, waiting: false, justLit: [], justRide };
+  if (s.landed) return { ...s, t, justBoost: [], justRing: [] };
+  // 출발 전 — 탑에서 대기(기대감). LAUNCH_GRACE 지나면 저절로 출발(접근성)
+  if (!s.launched) {
+    if (t < LAUNCH_GRACE) return { ...s, t, justBoost: [], justRing: [] };
+    return { ...s, t, launched: true, speed: MIN_SPEED, maxSpeed: Math.max(s.maxSpeed, MIN_SPEED), justBoost: [], justRing: [] };
   }
-
-  // 앞이 어둡다 — 가장자리 대기(콤보 끊김, 벌은 없음)
-  const combo = s.waiting ? s.combo : 0;
-  return { ...s, t, waiting: true, combo, justLit: [], justRide: [] };
+  const dts = dtMs / 1000;
+  // 중력으로 가속, 공기저항으로 상한(terminal). 안 밀어도 아래로 갈수록 빨라진다.
+  let speed = s.speed + GRAVITY * dts - DRAG * s.speed * dts;
+  speed = clampSpeed(speed);
+  let pos = s.pos + speed * dts;
+  let landed = false;
+  let landSpeed = s.landSpeed;
+  if (pos >= SLIDE_LEN) {
+    pos = SLIDE_LEN;
+    landed = true;
+    landSpeed = speed;
+  }
+  return { ...s, t, pos, speed, maxSpeed: Math.max(s.maxSpeed, speed), landed, landSpeed, justBoost: [], justRing: [] };
 }
 
 export function isCleared(s: SlideState): boolean {
-  return s.pos >= SLIDE_LEN;
+  return s.landed || s.pos >= SLIDE_LEN;
 }
 
-/** 진행도(캐릭터가 얼마나 내려왔나) */
+/** 진행도(캐릭터가 얼마나 내려왔나) — 무지개는 이 지점까지 만개(탄 만큼 물든다) */
 export function progress01(s: SlideState): number {
   return Math.min(1, s.pos / SLIDE_LEN);
 }
 
-/** 켜진 길의 비율(빛 게이지 — 얼마나 밝혔나) */
-export function litFrac(s: SlideState): number {
-  return Math.min(1, s.litTo / SLIDE_LEN);
+/** 속도 0~1(연출 강도·게이지용) */
+export function speed01(s: SlideState): number {
+  return Math.max(0, Math.min(1, (s.speed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)));
+}
+
+/** 최종 별점(리플레이 목표) — 최고 속도 + 링 명중. 0~1 */
+export function score01(s: SlideState): number {
+  const spd = (s.maxSpeed - MIN_SPEED) / (MAX_SPEED - MIN_SPEED);
+  const rings = s.rings.length ? s.ringsHit / s.rings.length : 0;
+  return Math.max(0, Math.min(1, spd * 0.7 + rings * 0.3));
 }
 
 /**
- * 미끄럼길 경로 — 진행(0=탑 위 … 1=바닥)을 화면 좌표(%)로. 결정적 S-커브.
- * 렌더와 계측이 같은 식을 공유한다(신호=판정 일치, spark 렌즈).
- * x는 좌우 %, y는 하단 기준 %(bottom). 아래로 갈수록 좌우 진폭이 완만해진다.
+ * 미끄럼틀 경로 — 진행(0=탑 위 … 1=바닥)을 화면 좌표(%)로. 결정적 S-커브.
+ * 렌더와 계측이 같은 식을 공유한다. x는 좌우 %, y는 하단 기준 %(bottom).
  */
 export function slidePathAt(f01: number): { x: number; y: number } {
   const f = Math.max(0, Math.min(1, f01));
