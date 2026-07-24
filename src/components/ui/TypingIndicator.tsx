@@ -10,7 +10,7 @@ interface TypingIndicatorProps {
 /** AI 응답 대기 — 캐릭터 초상 있으면 그걸(ChatBubble과 동일 크롬), 없으면 Mascot bob + 말풍선 점 3개 */
 export const TypingIndicator = ({ className, avatarUrl }: TypingIndicatorProps) => (
   <div className={cn("flex items-center justify-start py-4 gap-2.5", className)}>
-    <AvatarPortrait imageUrl={avatarUrl} fallbackTone="companion" />
+    <AvatarPortrait imageUrl={avatarUrl} fallbackTone="warm" />
     <div className="bg-card rounded-xl rounded-tl-md border border-border/60 px-4 py-3 shadow-sm">
       <div className="flex gap-1.5" aria-label="입력 중">
         <div

@@ -84,7 +84,7 @@ export const ChatBubble = ({
       )}
     >
       {isAI && (
-        <AvatarPortrait imageUrl={aiImageUrl} alt={aiName || "이야기 친구"} fallbackTone="companion" />
+        <AvatarPortrait imageUrl={aiImageUrl} alt={aiName || "이야기 친구"} fallbackTone="warm" />
       )}
 
       <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
