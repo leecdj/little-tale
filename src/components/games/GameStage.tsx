@@ -15,12 +15,15 @@
  * 복귀는 역방향 소리(sfxPortalClose)가 닫는 괄호를 친다. 연출은 게임/테마와 무관하게
  * 항상 동일하다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
  *
- * ## Phase 2 — 카드가 문이 된다 (portalCard)
- * 아이가 탭한 선택지 카드의 **그림이 제자리에서 화면 중앙으로 날아와 커지며 빛 속에
- * 녹는다** — "내가 고른 그림 속으로 들어간다"는 인과를 몸으로 보여준다(전조작기 아이는
- * 장면 전환의 "왜"를 추론으로 못 메꾼다). 시작 좌표는 챗에 아직 남아 있는 카드 DOM에서
- * 캡처(StoryStudio), 폴백 카드(그림 없음)·reduced-motion은 기존 빛만으로 강하한다.
- * 의식의 길이·라이저는 불변(PORTAL_MS) — 문법은 그대로, 문짝만 아이의 카드가 된다.
+ * ## Phase 2·다이브 — 카드가 세계로 변한다 (portalCard)
+ * 아이가 탭한 카드 그림이 챗 자리에서 **화면을 꽉 채우도록** 커지고(캡 없음), 다 찬 뒤
+ * scale로 살짝 더 밀고 들어가며 블러(그림 속으로 빨려듦), **핸드오프 플래시** 아래에서
+ * 게임 세계로 넘어간다 — "장면 크로스페이드"가 아니라 "한 그림의 변신".
+ * 이음매를 가리는 3중 장치(재그리기 0장): ①팔레트 정합(카드=게임=같은 슬롯 세계) ②다이브
+ * (통과하므로 옆비교 불가) ③플래시(영화 플래시 컷 — 앞뒤 두 그림을 눈이 비교 못 함).
+ * 배경막은 성장하는 카드 **뒤**에서 게임을 가릴 뿐 화면을 지배하지 않는다(옛 불투명 덮개 제거).
+ * 가장자리→중앙으로 빨려드는 반짝 파티클이 "빨려듦"의 시각 증거. 시작 좌표는 챗 카드 DOM에서
+ * 캡처(StoryStudio), 폴백 카드·reduced-motion은 배경막 페이드만으로 강하. 라이저 정점=플래시 정렬.
  *
  * ## 피날레는 가리지 않는다
  * 보상의 본체는 "해냈다!" 문구가 아니라 **아이가 바꾼 세상**(밝아진 아침, 완성된 길)이다.
@@ -108,6 +111,15 @@ type GameStageProps = {
 const PORTAL_MS = 1300;
 /** reduced-motion 사용자의 문턱 — 연출 없이 입력만 잠시 막는다 */
 const PORTAL_REDUCED_MS = 450;
+
+/**
+ * 빨려드는 반짝 파티클의 **시작 위치**(뷰포트 % — 가장자리 12점, 결정적).
+ * 중앙(50,52)으로 수렴하며 플래시로 빨려든다. Math.random 없이 원 둘레에 고르게 배치.
+ */
+const PORTAL_SPARKS: Array<{ x: number; y: number }> = Array.from({ length: 12 }, (_, i) => {
+  const a = (i / 12) * Math.PI * 2;
+  return { x: Math.round(50 + Math.cos(a) * 46), y: Math.round(52 + Math.sin(a) * 46) };
+});
 /**
  * 피날레 홀드 — 세상 변화 연출을 **끝까지 본 뒤** 자동 복귀(셀프플레이 축 1).
  * 게임 내부 피날레(각 게임 ~2s)와 이 홀드는 겹쳐 흐른다 — 게임이 onClear를
@@ -133,12 +145,31 @@ const burst = () => {
 };
 
 /**
- * 포털 카드 비행 목표 지점 — 화면 중앙, 폭은 뷰포트 52%(상한 300px) 정사각.
- * 마운트 시점 1회 계산이면 충분(포털 1.3초 동안 리사이즈는 무시 가능).
+ * 다이브 기하 — 카드는 화면을 덮는 **고정 정사각(cover)** 요소로 두고, 커지는 건 **transform만**
+ * (scale+translate) 쓴다. width/height(레이아웃) 애니는 scale과 desync돼 카드가 비대칭으로
+ * 커지는 문제가 있었다(2026-07-24 계측) — transform 전용이면 GPU·동기·항상 정사각·중앙.
+ *
+ * base = cover×cover 정사각을 화면 중앙에 둔 것(scale 1 = 화면 꽉 참).
+ * from(챗 카드) → scale s0(작게) + translate(dx,dy)로 챗 자리에 올려놓고, scale 1(화면 참)로
+ * 커지며 중앙(translate 0)으로 모인다.
  */
-function portalCardTarget() {
-  const w = Math.min(window.innerWidth * 0.52, 300);
-  return { w, x: window.innerWidth / 2 - w / 2, y: window.innerHeight / 2 - w / 2 };
+function portalDiveGeom(from: { x: number; y: number; w: number; h: number }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const cover = Math.max(vw, vh);
+  const left = (vw - cover) / 2; // base 요소 좌상단(중앙 정렬용)
+  const top = (vh - cover) / 2;
+  // 챗 카드 중심 → base 중심(=화면 중심)으로의 translate + 초기 축소율
+  const fromCx = from.x + from.w / 2;
+  const fromCy = from.y + from.h / 2;
+  return {
+    cover,
+    left,
+    top,
+    s0: from.w / cover,
+    dx: fromCx - vw / 2,
+    dy: fromCy - vh / 2,
+  };
 }
 
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
@@ -190,27 +221,35 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
           <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} variantParams={variantParams} />
         </Suspense>
 
-        {/* ── 문턱의 빛 — 차 있다가 걷히며 게임 세계가 드러난다. 입력도 이 막이 잠근다 ── */}
+        {/* ── 문턱 배경막 — 성장하는 카드 **뒤**에서 게임을 가린다(카드가 다 커질 때까지 게임 노출 0).
+             불투명 덮개로 화면을 지배하지 않는다 — 카드가 이 막을 삼키며 커지고, 플래시 아래서 걷힌다.
+             reduced-motion은 이 막이 상수 opacity로 게임을 가리다 phase 전환 시 즉시 걷힌다
+             (짧은 정지→하드컷, 카드·플래시·스파크 없음 — 기존 Phase 1과 동일 강하). ── */}
         {phase === "portal" && (
           <m.div
             data-fx="portal"
             initial={{ opacity: 1 }}
             animate={reduced ? { opacity: 1 } : { opacity: [1, 1, 0] }}
-            transition={reduced ? undefined : { duration: PORTAL_MS / 1000, times: [0, 0.6, 1], ease: "easeInOut" }}
+            transition={reduced ? undefined : { duration: PORTAL_MS / 1000, times: [0, 0.58, 0.82], ease: "easeOut" }}
             className="absolute inset-0 z-40"
             style={{
               background:
-                "radial-gradient(circle at 50% 58%, hsl(var(--paper)) 0%, hsl(var(--peach) / 0.92) 46%, hsl(var(--primary) / 0.85) 100%)",
+                "radial-gradient(circle at 50% 55%, hsl(var(--paper)) 0%, hsl(var(--peach) / 0.94) 52%, hsl(var(--primary) / 0.9) 100%)",
             }}
             aria-hidden
           />
         )}
 
-        {/* ── [Phase 2] 아이가 고른 카드가 문이 된다 — 제자리에서 중앙으로 날아와 커지고,
-             빛이 걷히는 마지막 구간에 함께 녹는다. reduced-motion은 빛만(위 막이 담당). ── */}
+        {/* ── [Phase 2·다이브] 아이가 고른 카드가 세계로 변한다 — 챗 자리에서 **화면을 꽉 채우도록**
+             커지고(캡 없음), 다 찬 뒤 살짝 더 밀고 들어가며 블러(그림 속으로 빨려듦), 플래시 아래서
+             게임으로 핸드오프. reduced-motion은 배경막만. ── */}
         {phase === "portal" && portalCard && !reduced && (() => {
-          const t = portalCardTarget();
-          const from = portalCard.from ?? { x: t.x + t.w * 0.3, y: t.y + t.w * 0.3, w: t.w * 0.4, h: t.w * 0.4 };
+          const cover = Math.max(window.innerWidth, window.innerHeight);
+          const from = portalCard.from ?? {
+            x: window.innerWidth / 2 - cover * 0.08, y: window.innerHeight / 2 - cover * 0.08,
+            w: cover * 0.16, h: cover * 0.16,
+          };
+          const g = portalDiveGeom(from);
           return (
             <m.img
               data-fx="portal-card"
@@ -218,22 +257,66 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               alt=""
               aria-hidden
               draggable={false}
-              className="absolute left-0 top-0 z-50 rounded-2xl object-cover shadow-2xl"
-              initial={{ x: from.x, y: from.y, width: from.w, height: from.h, opacity: 1, rotate: 0 }}
+              // ⚠️ max-w-none — Tailwind preflight의 `img{max-width:100%}`가 width를 부모폭으로
+              //   캡핑해 카드가 비대칭·왜곡됐다(2026-07-24 계측). cover 정사각을 지키려면 필수.
+              className="absolute z-50 max-w-none object-cover"
+              // 화면 덮는 정사각 요소 — 커지는 건 transform만(scale+x/y). scale 1 = 화면 꽉 참.
+              //   opacity는 화면을 다 채운 뒤(0.64~) 플래시 아래서만 사라진다 — 그 전엔 카드가 곧 세계다.
+              style={{ left: g.left, top: g.top, width: g.cover, height: g.cover, transformOrigin: "center center" }}
+              initial={{ scale: g.s0, x: g.dx, y: g.dy, opacity: 1, filter: "blur(0px)" }}
               animate={{
-                x: [from.x, t.x, t.x],
-                y: [from.y, t.y, t.y],
-                width: [from.w, t.w, t.w],
-                height: [from.h, t.w, t.w],
-                rotate: [0, -2, 0],
-                opacity: [1, 1, 0],
+                scale: [g.s0, 1, 1.1, 1.16],
+                x: [g.dx, 0, 0, 0],
+                y: [g.dy, 0, 0, 0],
+                filter: ["blur(0px)", "blur(0px)", "blur(3px)", "blur(10px)"],
+                opacity: [1, 1, 1, 0],
               }}
-              transition={{ duration: PORTAL_MS / 1000, times: [0, 0.55, 1], ease: "easeInOut" }}
-              // 이미지는 챗 카드에서 이미 로드된 동일 URL(캐시 히트). 로드 실패 시 조용히 숨김 — 빛이 의식을 지킨다.
+              transition={{ duration: PORTAL_MS / 1000, times: [0, 0.46, 0.64, 0.74], ease: [0.4, 0, 0.2, 1] }}
+              // 이미지는 챗 카드에서 이미 로드된 동일 URL(캐시 히트). 로드 실패 시 조용히 숨김 — 배경막·플래시가 의식을 지킨다.
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
             />
           );
         })()}
+
+        {/* ── [다이브] 빨려드는 반짝 파티클 — 화면 가장자리에서 중앙으로 수렴하며 플래시로 빨려든다.
+             카드가 화면을 채우는 구간(0.42~0.7)에 발화 = "그림 속으로 빨려든다"의 시각 증거.
+             ⚠️ 이동은 **transform x/y(px)**로만 — left/top(레이아웃) 애니는 매 프레임 reflow라 합성 못 함.
+                시작 위치는 고정 left/top(%), 중앙까지의 px 오프셋을 x/y로 애니(GPU 합성). ── */}
+        {phase === "portal" && !reduced && PORTAL_SPARKS.map((s, i) => {
+          const dx = (50 - s.x) / 100 * window.innerWidth;
+          const dy = (52 - s.y) / 100 * window.innerHeight;
+          return (
+            <m.span
+              key={i}
+              data-fx="portal-spark"
+              aria-hidden
+              className="pointer-events-none absolute z-[55] rounded-full bg-white"
+              style={{ left: `${s.x}%`, top: `${s.y}%`, width: 10, height: 10, boxShadow: "0 0 12px 4px hsl(var(--paper))" }}
+              initial={{ opacity: 0, scale: 1, x: 0, y: 0 }}
+              animate={{
+                opacity: [0, 0.9, 0.9, 0],
+                scale: [1, 1, 0.4, 0.1],
+                x: [0, 0, dx, dx],
+                y: [0, 0, dy, dy],
+              }}
+              transition={{ duration: PORTAL_MS / 1000, times: [0, 0.44, 0.68, 0.74], ease: "easeIn", delay: (i % 4) * 0.03 }}
+            />
+          );
+        })}
+
+        {/* ── [다이브] 핸드오프 플래시 — 카드가 화면을 다 채운 순간(0.7) 하얗게 번쩍여 카드→게임
+             이음매를 가린다(영화 플래시 컷). 라이저 정점(sfxPortalOpen 880ms≈0.68)과 정렬. ── */}
+        {phase === "portal" && !reduced && (
+          <m.div
+            data-fx="portal-flash"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-[58]"
+            style={{ background: "radial-gradient(circle at 50% 52%, #fff 0%, hsl(var(--paper)) 70%, transparent 100%)" }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0, 0, 0.94, 0] }}
+            transition={{ duration: PORTAL_MS / 1000, times: [0, 0.56, 0.7, 0.95], ease: "easeInOut" }}
+          />
+        )}
 
         {/* ── 피날레 환호 — 세상 변화가 계속 비치도록 스크림은 옅게 ── */}
         {phase === "clear" && (
