@@ -7,7 +7,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
-import { MomentReward } from "@/components/ui/MomentReward";
+import { MomentReward, MOMENT_DURATION_MS } from "@/components/ui/MomentReward";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { StageBackdrop } from "@/components/studio/StageBackdrop";
@@ -527,6 +527,29 @@ const StoryStudio = () => {
   const [moment, setMoment] = useState<number | null>(null);
   const [piecesFilled, setPiecesFilled] = useState(0);
   // TODO(주은 확인): resume 중간복귀 시 트래커 초기 채움 — 지금은 0부터. 프로덕션 배선 시 resume.currentQuestion 반영.
+
+  /** 조각 착지 처리(트래커 채움·수집음, 5번째면 책 탄생). 멱등 — onLanded와 안전망 타이머가 공유하되 한 번만 발화. */
+  const landPiece = useCallback((landed: number) => {
+    setPiecesFilled((prev) => Math.max(prev, landed));
+    setMoment((m) => (m === landed ? null : m));
+    if (landed >= 5) {
+      setInterstitialScene((s) => (s == null ? 5 : s)); // 이미 열렸으면 no-op
+      sfx.play("scene-complete");
+    } else {
+      sfx.play("fragment-embed");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // [안전망] Q10 피날레는 MomentReward.onLanded(애니 완료 콜백)에만 걸려 있으면, 그게 안 오면 마지막 답 후
+  //   화면이 멈춘다(리로드밖에 답 없음). 다른 완료 게이트(SceneInterstitial 타이머·낭독 8초 안전망)처럼
+  //   MOMENT_DURATION_MS+버퍼 후 강제 착지(멱등, onLanded가 정상 발화하면 moment=null→cleanup으로 타이머 해제).
+  useEffect(() => {
+    if (moment == null) return;
+    const landed = moment;
+    const t = window.setTimeout(() => landPiece(landed), MOMENT_DURATION_MS + 500);
+    return () => window.clearTimeout(t);
+  }, [moment, landPiece]);
   useEffect(() => {
     if (!reaction) return;
     // [S5b] 장면 완성(짝수) 리액션은 조각 fly-to(느린 상승)가 끝날 때까지 더 오래 유지.
@@ -2407,7 +2430,7 @@ const StoryStudio = () => {
               <span className="text-base font-semibold text-foreground tabular-nums text-center">
                 질문 {currentQuestion}/{totalQuestions}
               </span>
-              {/* [성장 책] 무대 모드는 진행 표시가 헤더 조각바가 아니라 무대 위 StoryBook — 헤더엔 질문 수만. */}
+              {/* [보상 순간 B] 무대 모드는 진행 표시가 하단 조각 트래커(§7.8) — 헤더엔 질문 수만. */}
               {!isStageMode && (
                 <Progress
                   value={questionProgressPercent}
@@ -2418,7 +2441,7 @@ const StoryStudio = () => {
             </div>
             {/* 데스크탑: 질문 수만큼 별 (Sprout 10 / Strong 15) */}
             <div className="hidden sm:flex flex-col items-center gap-1 w-full max-w-md">
-              {/* [성장 책] 무대 모드는 진행 표시가 무대 위 StoryBook(좌측 gutter) — 헤더엔 질문 수만. */}
+              {/* [보상 순간 B] 무대 모드는 진행 표시가 하단 조각 트래커(§7.8) — 헤더엔 질문 수만. */}
               {!isStageMode && (
                 <ProgressStars
                   total={totalQuestions}
@@ -2668,26 +2691,14 @@ const StoryStudio = () => {
       {/* [보상 순간 B] 장면 완성 순간 — 중앙에서 조각이 팡(파티클·링·라벨) → 하단 트래커 슬롯으로 날아가 꽂힘.
           착지 순간: '반짝'음 + 트래커 채움. 5번째(Q10)는 착지 후 책 탄생(SceneInterstitial)으로 이어진다. */}
       {isStageMode && moment !== null && (
-        <MomentReward
-          sceneIndex={moment}
-          onLanded={() => {
-            const landed = moment;
-            setPiecesFilled(landed);
-            setMoment(null);
-            if (landed >= 5) {
-              // 마지막 조각 착지 → 책 탄생. (interstitialOpenRef는 핸들러에서 이미 동기 세팅됨 — 완료멘트 지연 계약)
-              setInterstitialScene(5);
-              sfx.play("scene-complete");
-            } else {
-              sfx.play("fragment-embed");
-            }
-          }}
-        />
+        // 착지 = 정상은 onLanded(애니 완료), 실패 시 위 안전망 타이머 — 둘 다 landPiece(멱등)로 한 번만.
+        // 5번째 착지 → 책 탄생(interstitialOpenRef는 핸들러에서 이미 동기 세팅됨 — 완료멘트 지연 계약).
+        <MomentReward sceneIndex={moment} onLanded={() => landPiece(moment)} />
       )}
       {/* ── [게임 배선] 게임 오버레이 ──
-           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 무대 위 성장 책(StoryBook)의
-           조각 슬롯([data-story-fragment])이 DOM에 남아 있어야 MascotReaction의 좌표 조회가 정상이다(계약 D3).
-           MascotReaction 루트가 z-40이고 조각 연출은 게임 종료 후이니 충돌 없다.
+           형제 오버레이(fixed z-50)다. 챗 트리를 교체하지 않는다 — 조각 트래커([data-reward-slot])가
+           DOM에 남아 있어야 MomentReward의 좌표 조회가 정상이다(보상 순간 B). 게임은 홀수 질문(Q5)이라
+           게임 직후 sceneIndex=null → 조각 순간 없음. 조각 연출은 게임 종료 후이니 z 충돌 없다.
            ⚠️ exit 애니메이션을 쓰지 않는다 — 셸이 남은 채 리렌더가 계속되면
               D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 괄호는 소리(sfxPortalClose)가 담당, ADR-0016). */}
       {gameSlot !== null && (
