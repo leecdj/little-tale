@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { PieceTracker } from "@/components/ui/PieceTracker";
 import { MomentReward, MOMENT_DURATION_MS } from "@/components/ui/MomentReward";
+import { piecesForQuestion } from "@/lib/rewardPieces";
 import { SelectableTile } from "@/components/ui/SelectableTile";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { StageBackdrop } from "@/components/studio/StageBackdrop";
@@ -64,7 +65,7 @@ import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { stripQuestionForStoryHints } from "@/lib/questionTextForHints";
-import { MascotReaction, FLY_DURATION_MS } from "@/components/MascotReaction";
+import { MascotReaction } from "@/components/MascotReaction";
 import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
@@ -321,6 +322,7 @@ const StoryStudio = () => {
           if (data.messages) setMessages(data.messages);
           if (data.currentQuestion) {
             setCurrentQuestion(data.currentQuestion);
+            setPiecesFilled(piecesForQuestion(data.currentQuestion)); // 이어하기: 트래커 초기 채움
           }
           if (data.answers) setAnswers(data.answers);
           if (data.storyBible) setStoryBible(data.storyBible);
@@ -520,13 +522,14 @@ const StoryStudio = () => {
   const sfx = useSfx();
 
   // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3). 무대 모드는 홀수 질문(장면 미완성)에만 발화 —
-  //   짝수(장면 완성)는 아래 [보상 순간 B] MomentReward가 담당한다(fly-to는 여기서 더 안 함).
-  const [reaction, setReaction] = useState<{ r: Reaction; sceneIndex: number | null } | null>(null);
+  //   짝수(장면 완성)는 아래 [보상 순간 B] MomentReward가 담당한다.
+  const [reaction, setReaction] = useState<{ r: Reaction } | null>(null);
   // [보상 순간 B] 장면 완성 순간 중앙 조각 팡(재생 중 장면 1~5) + 하단 트래커 채움(조각 수, 착지 시 증가).
   //   5번째(Q10)는 착지 후 책 탄생(SceneInterstitial)으로 이어진다.
   const [moment, setMoment] = useState<number | null>(null);
   const [piecesFilled, setPiecesFilled] = useState(0);
-  // TODO(주은 확인): resume 중간복귀 시 트래커 초기 채움 — 지금은 0부터. 프로덕션 배선 시 resume.currentQuestion 반영.
+  // 이어하기(resume) 복원 시 트래커 초기 채움 — 질문 Q까지 답한 짝수(장면완성) 개수 = floor((Q-1)/2), 0~5 클램프.
+  //   (Q3→1, Q5→2, Q10→4). 복원 지점(DB·localStorage)에서 setPiecesFilled(piecesForQuestion(q)).
 
   /** 조각 착지 처리(트래커 채움·수집음, 5번째면 책 탄생). 멱등 — onLanded와 안전망 타이머가 공유하되 한 번만 발화. */
   const landPiece = useCallback((landed: number) => {
@@ -552,13 +555,8 @@ const StoryStudio = () => {
   }, [moment, landPiece]);
   useEffect(() => {
     if (!reaction) return;
-    // [S5b] 장면 완성(짝수) 리액션은 조각 fly-to(느린 상승)가 끝날 때까지 더 오래 유지.
-    // 장면 완성이면 fly-to(FLY_DURATION_MS)가 슬롯에 도착·박힐 때까지 확보(+300 버퍼). 홀수는 리액션 길이만.
-    const hold =
-      reaction.sceneIndex != null
-        ? Math.max(reaction.r.durationMs, FLY_DURATION_MS + 300)
-        : reaction.r.durationMs;
-    const t = setTimeout(() => setReaction(null), hold);
+    // 홀수 질문 리액션(마스코트 바운스)만 — 조각 fly-to는 MomentReward가 담당하므로 리액션 길이만 유지.
+    const t = setTimeout(() => setReaction(null), reaction.r.durationMs);
     return () => clearTimeout(t);
   }, [reaction]);
 
@@ -1551,6 +1549,7 @@ const StoryStudio = () => {
     if (resume.messages?.length) setMessages(resume.messages);
     if (resume.currentQuestion) {
       setCurrentQuestion(resume.currentQuestion);
+      setPiecesFilled(piecesForQuestion(resume.currentQuestion)); // 이어하기: 트래커 초기 채움
     }
     if (resume.answers?.length) setAnswers(resume.answers);
     if (typeof resume.variationSeed === "number") setVariationSeed(((resume.variationSeed % 4) + 4) % 4);
@@ -1614,7 +1613,7 @@ const StoryStudio = () => {
       setMoment(sc);
       if (sc >= 5) interstitialOpenRef.current = true;
     } else {
-      setReaction({ r: pickReaction(), sceneIndex: null });
+      setReaction({ r: pickReaction() });
     }
     // ⚠️ ref로 최신 함수를 부른다. deps에 넣으면 finishGame identity가 매 렌더 바뀌어
     //    D8 재발화 방어가 무너지고, 빈 deps로 두면 **첫 렌더의 클로저**가 갇혀
@@ -2638,7 +2637,7 @@ const StoryStudio = () => {
                               //   계약(revealFinale @ ~L1730)이 interstitialOpenRef를 동기적으로 요구하므로 지금 세운다.
                               if (sc >= 5) interstitialOpenRef.current = true;
                             } else {
-                              setReaction({ r: pickReaction(), sceneIndex: null });
+                              setReaction({ r: pickReaction() });
                             }
                           }
                           handleSendMessage(option.value, {
@@ -2680,14 +2679,7 @@ const StoryStudio = () => {
           </div>
         </div>
       </div>
-      {reaction && (
-        <MascotReaction
-          reaction={reaction.r}
-          imageUrl={character?.imageUrl}
-          sceneIndex={reaction.sceneIndex}
-          onFlyComplete={() => sfx.play("fragment-embed")}
-        />
-      )}
+      {reaction && <MascotReaction reaction={reaction.r} imageUrl={character?.imageUrl} />}
       {/* [보상 순간 B] 장면 완성 순간 — 중앙에서 조각이 팡(파티클·링·라벨) → 하단 트래커 슬롯으로 날아가 꽂힘.
           착지 순간: '반짝'음 + 트래커 채움. 5번째(Q10)는 착지 후 책 탄생(SceneInterstitial)으로 이어진다. */}
       {isStageMode && moment !== null && (

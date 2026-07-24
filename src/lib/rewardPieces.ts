@@ -28,3 +28,11 @@ export function pieceGlow(index: number): string {
 
 /** gem(조각) SVG path — 결정(crystal shard). facet 라인은 컴포넌트에서 흰색으로. */
 export const GEM_PATH = "M12 2l7 6-7 14L5 8z";
+
+/**
+ * 질문 Q에 도달했을 때 이미 채워진 조각 수 = 답한 짝수(장면 완성) 개수 = floor((Q-1)/2), 0~TOTAL 클램프.
+ * 이어하기(resume) 복원 시 트래커 초기 채움에 쓴다. (Q1→0, Q3→1, Q5→2, Q10→4)
+ */
+export function piecesForQuestion(question: number): number {
+  return Math.min(TOTAL_PIECES, Math.max(0, Math.floor((question - 1) / 2)));
+}

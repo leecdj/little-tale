@@ -45,13 +45,3 @@ export const REACTIONS: Reaction[] = [
 export function pickReaction(rand: () => number = Math.random): Reaction {
   return REACTIONS[Math.min(REACTIONS.length - 1, Math.floor(rand() * REACTIONS.length))];
 }
-
-/**
- * [S5b] 씬 완성 리액션 강도 경사 — 진행할수록 커진다(장면 1~4 = Q2/4/6/8, 장면5 Q10은 인터스티셜이라 제외).
- * Q6(장면3)이 후반부로 넘어가는 중간 피크, Q8(장면4)이 피날레 직전 최대 리액션.
- * scale = 마스코트 배율, extraParticles = 기본 파티클에 더할 개수. 홀수 질문(씬 미완성)은 호출 안 함(강도 경사 없음).
- */
-export function sceneReactionIntensity(sceneIndex: number): { scale: number; extraParticles: number } {
-  const s = Math.min(4, Math.max(1, sceneIndex));
-  return { scale: 1 + (s - 1) * 0.12, extraParticles: s - 1 };
-}
