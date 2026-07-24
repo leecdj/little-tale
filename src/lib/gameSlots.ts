@@ -317,8 +317,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       },
     ],
     reason:
-      'Q5 위기1 · family.ep3.obstacle 대사 "깃털 눈보라" + 카드 A"깃털을 후 불며 가자"(blow)/' +
-      'B"깃털 살살 쓸어내며 가자"(재저작, 배정표 A.2 — 옛 "이불 돌돌"은 이동이라 모순). ' +
+      'Q5 위기1 · family.ep3.obstacle 대사 "깃털 눈보라" + 카드 A"깃털을 후 불자"(blow — 불기는 태블릿 ' +
+      '제스처 불가라 톡-후-둥실이 최선 근사, 유지)/B"깃털을 톡톡 날리자"(2026-07-24 카드동사↔조작 정합 ' +
+      '재저작 — 옛 "살살 쓸어내기"는 leaf 스와이프 제스처라 tap 엔진과 충돌). ' +
       "위험물=알람시계·피날레=별빛(A.5 스킨 4요소 정합).",
   },
 
@@ -491,8 +492,9 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     game: "dodge",
     obstacleArt: { low: "pebbleCluster", jumpOnly: true, dodgePattern: "sprint" },
     reason:
-      'Q5 위기1 · growth.ep3.obstacle 대사 "울퉁불퉁 자갈밭" + 카드 A"지그재그로 요리조리 피하자"/' +
-      'B"천천히 콩콩 넘어가자"(배정표 #20). 둘 다 점프 통과(조작 불변).',
+      'Q5 위기1 · growth.ep3.obstacle 대사 "울퉁불퉁 자갈밭" + 카드 A"🦘 성큼성큼 크게 뛰어넘자"/' +
+      'B"🐰 콩콩 가볍게 뛰어넘자"(2026-07-24 카드동사↔조작 정합 재저작 — 옛 "지그재그로 피해/천천히"는 ' +
+      "점프 엔진과 어긋나 대담·가볍게 두 점프로. 자갈밭=낮은 장애물이라 둘 다 점프, 카드그림도 맨발 점프).",
   },
 
   /**
@@ -549,17 +551,16 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
 
   /**
    * 단풍 언덕 낙엽 — 낙엽 놀이(ST-E G8, 배정표 A.4). leaf 재사용(nature.2와 같은 스킨).
-   * Q5 위기1 · nature.ep3 낙엽 놀이("낙엽 더미에 풍덩 / 잎을 하늘로 날려") + 카드 A"🍂 한 번 풍덩
-   * 들어가 보자"/B"🌬️ 잎을 하늘로 날려 보자"(nature.ep3.obstacle). 쓸기가 잎을 날리며 모아 봉합.
+   * Q5 위기1 · nature.ep3 · 카드 A"🍂 낙엽을 쓸어 모으자"(조작=쓸기)/B"🍁 낙엽 산에 풍덩 뛰어들자"(피날레)
+   * — 2026-07-24 카드동사↔조작 정합 재저작(옛 "풍덩 들어가/날리기"는 쓸어모으기 엔진과 어긋남). nature.2와 동일 패턴.
    */
   "nature.3": {
     afterQuestion: 5,
     game: "leaf",
     leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
     reason:
-      'Q5 위기1 · nature.ep3 낙엽 놀이 + 카드 A"🍂 한 번 풍덩 들어가 보자"/B"🌬️ 잎을 하늘로 날려 ' +
-      '보자"(nature.ep3.obstacle) — 쓸기가 잎을 날리며 모아 카드B 봉합. leafEngine 재사용(nature.2 ' +
-      "스킨). 온보딩 내장(§13.4).",
+      'Q5 위기1 · nature.ep3 · 카드 A"🍂 낙엽을 쓸어 모으자"(조작=쓸기)/B"🍁 낙엽 산에 풍덩 뛰어들자"(피날레) ' +
+      "— 2026-07-24 카드동사↔조작 정합 재저작(nature.2와 동일). leafEngine 재사용. 온보딩 내장(§13.4).",
   },
 
   /**

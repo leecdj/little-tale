@@ -40,6 +40,17 @@ const STYLE =
 
 // 재생성 대상 (누적): id → 새 장면 영어 설명. 참조 = 현재 같은 id webp.
 const TARGETS: Record<string, string> = {
+  // [카드 동사↔조작 정합 2026-07-24] growth.3 "피해/천천히"→"점프", nature.3 "풍덩/날리기"→"쓸어모으기/풍덩", family.3 B "쓸어내기"→"톡"
+  "growth.ep3.obstacle.a":
+    "the same red-haired child in a yellow raincoat and red boots running on foot and leaping HIGH and BIG over a patch of round grey pebbles on a bright green grassy hill, BOTH FEET off the ground mid big powerful jump, arms up with energy, a small red flag on the hill in the background; bold energetic mood. ABSOLUTELY NO bicycle, no bike, the child is on foot jumping",
+  "growth.ep3.obstacle.b":
+    "the same red-haired child in a yellow raincoat and red boots on foot doing small light gentle hops over a patch of round grey pebbles on a bright green grassy hill, feet in a little bounce, a careful cheerful expression, tiny bounce motion lines, a small red flag on the hill in the background; gentle careful mood. ABSOLUTELY NO bicycle, no bike, the child is on foot hopping",
+  "nature.ep3.obstacle.a":
+    "the same red-haired child happily sweeping colorful autumn leaves (red, orange, gold) with both open hands into one big growing leaf pile, under a big tree in a cozy autumn forest, a few leaves drifting toward the pile with soft motion lines; cheerful busy mood, NOT stuck in the leaves, NOT jumping",
+  "nature.ep3.obstacle.b":
+    "the same red-haired child joyfully leaping into a big fluffy pile of colorful autumn leaves (red, orange, gold), arms spread wide mid-jump, leaves splashing up softly around, under a big tree in a cozy autumn forest; gleeful mood, diving INTO the pile",
+  "family.ep3.obstacle.b":
+    "the same red-haired child in a yellow hooded top standing upright, eyes wide open, big playful grin, ONE ARM STRETCHED HIGH UP with the index finger pointing and poking a single white feather floating high in the air above their head, a little sparkle at the fingertip where it touches the feather, other white feathers bursting and scattering outward in mid-air, a cozy bedroom at night in the background, NO pile of feathers on the floor, NO hugging, NO closed eyes, NO sweeping — the child is actively poking a floating feather up high with one finger",
   // [정합 감사 2026-07-24] nature.2 "빠졌어→나오자"→"쓸어 모아 산 쌓기/풍덩" (leaf 게임 화면과 1:1)
   "nature.ep2.obstacle.a":
     "the same red-haired child happily sweeping colorful autumn leaves (red, orange, gold) with both open hands, " +
@@ -67,8 +78,9 @@ const TARGETS: Record<string, string> = {
   // ST-B 배치3 재저작 (2026-07-22) — 게임 동사 정합
   "growth.ep0.obstacle.b": "the same red-haired child in a yellow hooded top caught mid-hop, both feet off the floor, quietly bouncing PAST a tall library book cart full of colorful books, BOTH HANDS held up in the air away from the cart and clearly NOT touching or pushing it, small motion lines under the feet, inside a cozy library with bookshelves; quiet sneaky-fun mood",
   "nature.ep1.obstacle.b": "the same red-haired child in a yellow raincoat joyfully tapping and popping fluffy white dandelion seed puffs floating all around in a green flower meadow, tiny white wisps bursting from a popped puff at the fingertip; light airy delight, NOT rolling on the ground",
-  // ST-B 배치2 재저작 (2026-07-22) — "이불 돌돌"→"깃털 살살 쓸어내기"(게임 동사 정합)
-  "family.ep3.obstacle.b": "the same red-haired child in a yellow hooded top gently sweeping soft white feathers aside with both open hands in a cozy bedroom at night, many fluffy white feathers floating around like snow, a warm bed in the background; gentle sleepy-cozy mood, NOT rolled in a blanket",
+  // ⚠️ family.ep3.obstacle.b 옛 프롬프트(쓸어내기)는 삭제 — 2026-07-24 "톡톡 날리자"로 재저작한
+  //    항목이 위(family.ep3.obstacle.b 상단)에 있다. 중복 키를 두면 뒤 값이 앞을 덮어 옛 프롬프트가
+  //    조용히 이긴다(JS 객체 리터럴 — reviewer 2026-07-24 발견). 중복 금지.
   // ST-B 배정표 A.2 재저작 (2026-07-22) — "메롱 빠져나가기"→"물방울 팡팡 튀기기"(게임 동사 정합)
   "adventure.ep1.obstacle.b": "the same red-haired child in a yellow raincoat and red boots joyfully splashing bright blue water droplets up with both hands beside a sparkling stream, round water drops bursting in the air around like playful pops, one or two cute fish peeking from the water; energetic and delighted, NOT sticking out tongue",
   "family.ep1.rest1.a": "the same red-haired child in a yellow hooded top gently draping a soft cozy blanket over a small orange tiger plush doll on a cushioned chair; caring and warm",
