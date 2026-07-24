@@ -10,6 +10,7 @@ import { m } from "motion/react";
 import confetti from "canvas-confetti";
 import { sceneBgSrc, sceneBgSrcForScene, sceneBgSrcForSceneWide, fragmentMessage } from "@/lib/sceneProgress";
 import { bookCoverSrc } from "@/lib/bookCoverArt";
+import { GEM_PATH, pieceColor, pieceGlow } from "@/lib/rewardPieces";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -97,7 +98,8 @@ export const SceneInterstitial = ({
           />
         </picture>
       )}
-      {/* 조각→책 탄생 — 조각 5개가 흩어진 위치에서 중앙 수렴 후 book 스프링 탄생 */}
+      {/* 조각→책 탄생 — 아이가 모은 조각 5개(트래커와 같은 gem·색)가 흩어진 위치에서 중앙 수렴 후 book 스프링 탄생.
+          "다섯 조각이 모여 책이 되었다"가 시각으로 이어진다(sky→mint→peach→coral→gold). */}
       <div className="relative h-28 w-28" aria-hidden>
         {[0, 1, 2, 3, 4].map((i) => (
           <m.span
@@ -105,9 +107,12 @@ export const SceneInterstitial = ({
             initial={{ x: (i - 2) * 44, y: i % 2 === 0 ? -52 : 40, opacity: 0, scale: 0.6 }}
             animate={{ x: 0, y: 0, opacity: [0, 1, 1, 0], scale: [0.6, 1, 1, 0.5] }}
             transition={{ duration: 1.1, delay: i * 0.08, ease: "easeInOut" }}
-            className="absolute inset-0 m-auto h-7 w-7"
+            className="absolute inset-0 m-auto h-8 w-8"
           >
-            <GameGlyph name="piece" className="h-full w-full" />
+            <svg viewBox="0 0 24 24" className="h-full w-full" style={{ filter: `drop-shadow(0 0 6px ${pieceGlow(i)})` }}>
+              <path d={GEM_PATH} fill={pieceColor(i)} stroke="hsl(0 0% 100% / 0.8)" strokeWidth="1" strokeLinejoin="round" />
+              <path d="M5 8h14M12 2v20" stroke="hsl(0 0% 100% / 0.5)" strokeWidth="1" />
+            </svg>
           </m.span>
         ))}
         {/* 탄생하는 책 = 아이가 무대에서 키운 그 책(완성 표지 state 4 + 하드커버 틀). StoryBook과 같은 화풍.

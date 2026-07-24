@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { ProgressStars } from "@/components/ui/ProgressStars";
 import { StoryFragments } from "@/components/ui/StoryFragments";
 import { StoryBook } from "@/components/ui/StoryBook";
+import { PieceTracker } from "@/components/ui/PieceTracker";
+import { MomentReward } from "@/components/ui/MomentReward";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ChatBubble } from "@/components/ChatBubble";
@@ -26,6 +28,14 @@ const MOTIONS = ["animate-pop", "animate-bob", "animate-shim", "animate-twinkle"
 
 const DesignPreview = () => {
   const [showFinale, setShowFinale] = useState(false);
+  // [보상 순간 B 프로토] 조각 트래커(하단 중앙) + 중앙 순간 팡. done=채워진 조각, moment=재생 중 장면.
+  // ?pieces=N (0~4)로 초기 채움 상태 지정 — 정적 캡처용(escalation 확인). 없으면 0.
+  const initPieces = (() => {
+    const n = Number(new URLSearchParams(window.location.search).get("pieces"));
+    return Number.isFinite(n) ? Math.min(5, Math.max(0, n)) : 0;
+  })();
+  const [rewardDone, setRewardDone] = useState(initPieces);
+  const [rewardMoment, setRewardMoment] = useState<number | null>(null);
   useEffect(() => {
     const link = document.createElement("link");
     link.rel = "stylesheet";
@@ -78,6 +88,61 @@ const DesignPreview = () => {
             </div>
           </div>
         ))}
+      </section>
+
+      {/* [보상 순간 B 프로토] 조각 성장 + 중앙 순간 — 실제 앱 엔진(motion·토큰)으로 렌더 */}
+      <section className="mx-auto max-w-3xl space-y-3">
+        <h2 className="font-sans text-2xl">보상 순간 B — 조각 성장 + 중앙 팡 (프로토)</h2>
+        <p className="text-muted-foreground text-sm">
+          「장면 완성」을 눌러 조각이 중앙에서 팡 → 하단 트래커로 꽂히는 걸 실렌더로 확인. 채울수록 색·크기·연결·발광 escalation.
+        </p>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="hero"
+            disabled={rewardMoment !== null || rewardDone >= 5}
+            onClick={() => setRewardMoment(rewardDone + 1)}
+          >
+            {rewardDone >= 4 ? "Q10 마지막 조각 →" : "장면 완성 →"} (조각 {rewardDone}/5)
+          </Button>
+          <Button variant="outline" onClick={() => { setRewardDone(0); setRewardMoment(null); setShowFinale(false); }}>
+            처음부터
+          </Button>
+        </div>
+        {/* 가짜 무대 — 실제 StoryStudio 레이아웃 근사(채팅 + 마스코트 + 하단 트래커 + 선택카드) */}
+        <div
+          className="relative mx-auto h-[520px] w-[300px] overflow-hidden rounded-[30px] border-8 border-ink"
+          style={{ background: "linear-gradient(180deg, hsl(32 78% 91%), hsl(10 66% 86%))" }}
+        >
+          <div className="flex h-full flex-col">
+            <div className="flex-1 space-y-2 p-3">
+              <ChatBubble isAI message="다음엔 어디로 가볼까?" />
+              <ChatBubble message="숲으로!" characterName="지우" />
+              <ChatBubble isAI message="좋아, 숲으로 살금살금 들어가자…" />
+            </div>
+            {/* 마스코트(리액션 앵커 위치) */}
+            <div className="pointer-events-none mx-auto mb-1 grid h-11 w-11 place-items-center rounded-full bg-card text-2xl shadow-lg">🦊</div>
+            {/* 조각 트래커 — 하단 중앙, 선택카드 위 */}
+            <PieceTracker completed={rewardDone} className="mb-1" />
+            <div className="grid grid-cols-2 gap-2 border-t border-border/60 bg-card/95 p-3">
+              <div className="flex h-11 items-end rounded-xl border-2 border-sky bg-sky/20 p-2 text-xs font-bold">시냇가로</div>
+              <div className="flex h-11 items-end rounded-xl border-2 border-peach bg-peach/20 p-2 text-xs font-bold">언덕으로</div>
+            </div>
+          </div>
+          {/* 중앙 순간 팡 — 재생 중일 때만. 착지 시 트래커 채우고 종료. (fixed라 이 무대 밖 기준이지만 프로토 확인용) */}
+          {rewardMoment !== null && (
+            <MomentReward
+              sceneIndex={rewardMoment}
+              onLanded={() => {
+                const filled = rewardMoment;
+                setRewardDone(filled);
+                setRewardMoment(null);
+                // 5번째 조각(Q10)이 꽂히면 → 조각 수렴 → 책 탄생(SceneInterstitial)
+                if (filled >= 5) setTimeout(() => setShowFinale(true), 700);
+              }}
+            />
+          )}
+        </div>
+        <p className="text-muted-foreground text-xs">※ 중앙 팡은 fixed 오버레이라 이 데모 프레임 밖에도 걸쳐 보일 수 있음(실앱은 전체화면 기준). 트래커·색·연결·발광 escalation을 봐줘.</p>
       </section>
 
       {/* [Q10 탄생 책 검증] 인터스티셜 — 완성 표지(state4) + 하드커버 틀로 태어나는지 */}

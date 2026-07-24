@@ -1,0 +1,129 @@
+/**
+ * [게임화 · 보상 순간 B] 이야기 조각 트래커 — 하단 중앙(선택카드 위 줄, 아이 시선 안).
+ * **채울 자리 5개가 처음부터 보인다**(빈 슬롯도 또렷한 홈). 조각이 채워질수록 커지고·연결선이
+ * 그려지고·발광이 강해진다(화려함 escalation). 4개 차면 "거의 다!" (하나 남음=Q10),
+ * 5개 다 차면 금빛 맥동 — 5번째는 Q10에서 채워지며 조각들이 수렴해 책이 태어난다(SceneInterstitial).
+ *
+ * 힌트카드와 자리 안 겹침(위 줄) — 게다가 조각 모임은 선택 '후'라 힌트카드가 사라진 뒤다(시간 분리).
+ * fly-to 대상: 각 슬롯 gem에 [data-reward-slot={i}] — MomentReward가 실측해 조각을 '꽂는다'.
+ * 전부 m.* — reducedMotion 자동 존중(MotionProvider).
+ */
+import { m } from "motion/react";
+import { cn } from "@/lib/utils";
+import { GEM_PATH, pieceColor, pieceGlow, TOTAL_PIECES } from "@/lib/rewardPieces";
+
+interface PieceTrackerProps {
+  /** 채워진 조각 수 0~5. */
+  completed: number;
+  className?: string;
+}
+
+const Gem = ({ index, filled, glowPx }: { index: number; filled: boolean; glowPx: number }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="h-full w-full"
+    style={filled ? { filter: `drop-shadow(0 0 ${glowPx}px ${pieceGlow(index)})` } : undefined}
+    aria-hidden
+  >
+    <path
+      d={GEM_PATH}
+      fill={filled ? pieceColor(index) : "hsl(var(--muted) / 0.18)"}
+      stroke={filled ? "hsl(0 0% 100% / 0.75)" : "hsl(var(--muted) / 0.5)"}
+      strokeWidth="1"
+      strokeLinejoin="round"
+    />
+    {filled && <path d="M5 8h14M12 2v20" stroke="hsl(0 0% 100% / 0.45)" strokeWidth="1" />}
+  </svg>
+);
+
+export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
+  const done = Math.min(TOTAL_PIECES, Math.max(0, completed));
+  const all = done >= TOTAL_PIECES;
+  const almost = done === TOTAL_PIECES - 1; // 하나 남음 = Q10 직전
+  // escalation: 채울수록 gem이 커지고 발광이 강해진다. (~1.5배 확대, 단 5슬롯이 360px 폰에서도 안 넘치게
+  //   slotW=size+8로 tight — 최대 (54+8)*5 = 310px < 320px SE 폭.)
+  const size = 40 + done * 2.8; // 40 → 54px
+  const glowPx = 6 + done * 2; // 6 → 16px
+  const slotW = size + 8; // 슬롯 폭 = gem + 여백 (연결선 길이도 이 값)
+
+  return (
+    <div className={cn("pointer-events-none relative z-20 flex flex-col items-center", className)}>
+      {/* 상태 문구 — 트래커 '위'(선택카드와 안 겹침). 톤앤매너: 부드러운 카드 알약, 이모지 없음, 은은한 색.
+          배지 1.3× + gem과의 간격 2×(mb-1→mb-2, 2026-07-24 사용자). */}
+      <m.span
+        className="mb-2 rounded-full border px-4 py-1 text-[14px] font-semibold backdrop-blur-sm"
+        style={{
+          color: "hsl(var(--foreground) / 0.82)",
+          background: "hsl(var(--card) / 0.9)",
+          borderColor: all ? "hsl(var(--gold) / 0.55)" : "hsl(var(--primary) / 0.28)",
+          boxShadow: "0 1px 4px hsl(var(--ink) / 0.12)",
+        }}
+        initial={false}
+        animate={{ opacity: almost || all ? 1 : 0, y: almost || all ? 0 : 4 }}
+        transition={{ duration: 0.3 }}
+        aria-hidden
+      >
+        {all ? "이야기가 완성돼요" : "거의 다 왔어요"}
+      </m.span>
+
+      <div
+        className="flex items-center justify-center"
+        style={all ? { filter: "drop-shadow(0 0 12px hsl(var(--gold) / 0.6))" } : undefined}
+        role="progressbar"
+        aria-valuenow={done}
+        aria-valuemin={0}
+        aria-valuemax={TOTAL_PIECES}
+        aria-label={`이야기 조각 ${done}/${TOTAL_PIECES}`}
+      >
+        {Array.from({ length: TOTAL_PIECES }, (_, i) => {
+          const filled = i < done;
+          const linked = i > 0 && i < done;
+          return (
+            <div key={i} className="relative grid place-items-center" style={{ width: slotW, height: 56 }}>
+              {/* 연결선 — 이전 조각과 이어짐. 채워질 때 draw. */}
+              {i > 0 && (
+                <m.span
+                  className="absolute top-1/2 z-0 h-[3px] rounded-full"
+                  style={{ left: `-${slotW / 2}px`, width: slotW, background: pieceColor(i), originX: 0 }}
+                  initial={false}
+                  animate={{ scaleX: linked ? 1 : 0, y: "-50%" }}
+                  transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+                />
+              )}
+              {/* 빈 슬롯 홈 — 항상 보이는 자리(채울 곳 5개가 처음부터 legible). */}
+              <span
+                className="absolute rounded-full"
+                style={{
+                  width: size + 6,
+                  height: size + 6,
+                  background: "hsl(var(--ink) / 0.05)",
+                  boxShadow: filled ? "none" : "inset 0 0 0 1.5px hsl(var(--muted) / 0.28)",
+                }}
+                aria-hidden
+              />
+              <m.span
+                className="relative z-10 inline-block"
+                // data-reward-slot: MomentReward fly-to가 이 좌표로 조각을 꽂는다(escalation 무관 실측).
+                data-reward-slot={i}
+                style={{ width: size, height: size }}
+                initial={false}
+                animate={
+                  all && filled
+                    ? { scale: [1, 1.12, 1] }
+                    : { scale: filled ? 1 : 0.86, opacity: filled ? 1 : 0.55 }
+                }
+                transition={
+                  all && filled
+                    ? { duration: 1.1, repeat: Infinity, ease: "easeInOut", delay: i * 0.08 }
+                    : { type: "spring", stiffness: 480, damping: 16 }
+                }
+              >
+                <Gem index={i} filled={filled} glowPx={glowPx} />
+              </m.span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
