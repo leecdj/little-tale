@@ -164,6 +164,9 @@ export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
+      // 실패 폴백은 원본을 **자연 비율**로 넘긴다 — aspect:1로 뭉개면 캐릭터가 찌그러져 "깨짐"으로 보인다
+      // (호출부가 ok=false면 배경째 둥근 스티커 프레임으로 깔끔히 감싼다). 로스터 전 게임 공통 개선.
+      const natFallback: CutoutResult = { src, aspect: img.width && img.height ? img.width / img.height : 1, ok: false };
       try {
         // 처리 비용은 픽셀 수에 비례 — 긴 변 320px로 다운스케일(스프라이트 표시 크기의 2배면 충분)
         const scale = Math.min(1, 320 / Math.max(img.width, img.height));
@@ -173,25 +176,25 @@ export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO
         cv.width = w;
         cv.height = h;
         const ctx = cv.getContext("2d", { willReadFrequently: true });
-        if (!ctx) return resolve(fallback);
+        if (!ctx) return resolve(natFallback);
         ctx.drawImage(img, 0, 0, w, h);
 
-        if (!removeBackground(ctx, w, h, maxRemoved)) return resolve(fallback);
+        if (!removeBackground(ctx, w, h, maxRemoved)) return resolve(natFallback);
         const b = opaqueBounds(ctx, w, h);
         // 캐릭터가 통째로 지워졌거나 거의 안 지워졌으면 실패로 본다
         if (!b || b.w < w * 0.15 || b.h < h * 0.15 || (b.w > w * 0.98 && b.h > h * 0.98)) {
-          return resolve(fallback);
+          return resolve(natFallback);
         }
 
         const out = document.createElement("canvas");
         out.width = b.w;
         out.height = b.h;
         const octx = out.getContext("2d");
-        if (!octx) return resolve(fallback);
+        if (!octx) return resolve(natFallback);
         octx.drawImage(cv, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
         resolve({ src: out.toDataURL("image/png"), aspect: b.w / b.h, ok: true });
       } catch {
-        resolve(fallback);
+        resolve(natFallback);
       }
     };
     img.onerror = () => resolve(fallback);
