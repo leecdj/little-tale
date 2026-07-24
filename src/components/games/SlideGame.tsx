@@ -53,7 +53,29 @@ function pathD(from01: number, to01: number): string {
   return "M" + pts.join(" L");
 }
 
-const FULL_DIM_D = pathD(0, 1); // 어두운 전체 미끄럼길(결정적, 1회 계산)
+/** 미끄럼틀 통로 폭(중심선에서 좌우로 x% 오프셋) — 밴드 반폭. 너비 비례라 화면 크기와 무관하게 슬라이드처럼 보인다. */
+const SLIDE_HALF = 8;
+/** 주인공 높이(뷰포트 높이 %) — dodge(22)보다 작게, 통로에 앉는 크기. 화면 크기 무관 일정(너비 기준 폭주 방지). */
+const HERO_H = 12;
+
+/**
+ * 미끄럼틀을 "선"이 아니라 **넓은 통로(밴드)** 로 그린다 — 중심선을 좌우 ±half(x%)로 벌려 채운다.
+ * 아래로 내려간 뒤(right 역순) 되올라와 닫는 폴리곤. from01..to01 구간만(켜진 만큼 채우기용).
+ */
+function bandD(from01: number, to01: number, half: number): string {
+  const left: string[] = [];
+  const right: string[] = [];
+  for (let i = 0; i <= PATH_N; i++) {
+    const f = from01 + (to01 - from01) * (i / PATH_N);
+    const p = slidePathAt(f);
+    const y = (100 - p.y).toFixed(2);
+    left.push(`${(p.x - half).toFixed(2)},${y}`);
+    right.push(`${(p.x + half).toFixed(2)},${y}`);
+  }
+  return "M" + left.join(" L") + " L" + right.reverse().join(" L") + " Z";
+}
+
+const FULL_BAND_D = bandD(0, 1, SLIDE_HALF); // 어두운 전체 미끄럼틀 통로(결정적, 1회 계산)
 
 export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: SlideGameProps) => {
   const reduced = useReducedMotion();
@@ -243,23 +265,28 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
 
       <ComboBadge combo={snapshot.combo} />
 
-      {/* ── 미끄럼길 ── SVG(preserveAspectRatio none → 퍼센트 div와 선형 정렬) */}
+      {/* ── 미끄럼틀 통로 ── SVG(preserveAspectRatio none → 퍼센트 div와 선형 정렬).
+          "선"이 아니라 넓은 밴드로 그려 실제 미끄럼틀처럼 — 켜기 전에도 통로가 보인다. */}
       <svg className="pointer-events-none absolute inset-0 z-[5] h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         <defs>
-          <linearGradient id="slideGlow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="hsl(48 100% 65%)" />
-            <stop offset="35%" stopColor="hsl(140 80% 60%)" />
-            <stop offset="65%" stopColor="hsl(200 90% 62%)" />
-            <stop offset="100%" stopColor="hsl(320 90% 68%)" />
+          {/* userSpaceOnUse — 무지개가 통로 길이(0..100)에 고정. 켜진 만큼만 채워도 색 위치가 안 흔들린다 */}
+          <linearGradient id="slideGlow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+            <stop offset="0%" stopColor="hsl(48 100% 66%)" />
+            <stop offset="34%" stopColor="hsl(140 80% 60%)" />
+            <stop offset="62%" stopColor="hsl(200 92% 62%)" />
+            <stop offset="100%" stopColor="hsl(320 92% 70%)" />
           </linearGradient>
         </defs>
-        {/* 어두운 전체 길 — 아직 안 켜진 미끄럼틀의 윤곽 */}
-        <path d={FULL_DIM_D} fill="none" stroke="hsl(258 40% 40% / 0.5)" strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        {/* 켜진 빛길 — 위에서 litFrac까지. 두 겹(넓은 후광 + 밝은 심) */}
+        {/* 통로 바닥(항상 보임) — 깜깜한 탑 속 미끄럼틀 판. 가장자리(레일) 있는 슬라이드 룩 */}
+        <path d={FULL_BAND_D} fill="hsl(250 34% 26% / 0.62)" stroke="hsl(250 45% 60% / 0.55)" strokeWidth={1.4} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         {lit > 0 && (
           <>
-            <path d={pathD(0, lit)} fill="none" stroke="url(#slideGlow)" strokeWidth={7} strokeLinecap="round" opacity={0.35} vectorEffect="non-scaling-stroke" />
-            <path d={pathD(0, lit)} fill="none" stroke="url(#slideGlow)" strokeWidth={3.2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {/* 후광 — 켜진 통로보다 조금 넓게, 흐리게(마법 빛 번짐) */}
+            <path d={bandD(0, lit, SLIDE_HALF + 2)} fill="url(#slideGlow)" opacity={0.28} />
+            {/* 켜진 무지개 통로 */}
+            <path d={bandD(0, lit, SLIDE_HALF)} fill="url(#slideGlow)" />
+            {/* 미끌 광택 — 통로 중앙을 따라 흐르는 밝은 심(미끄럼틀 특유의 반들반들) */}
+            <path d={pathD(0, lit)} fill="none" stroke="hsl(0 0% 100% / 0.55)" strokeWidth={2.2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </>
         )}
       </svg>
@@ -286,16 +313,24 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
           );
         })}
 
-      {/* ── 주인공 — 켜진 빛길을 타고 내려간다 ── */}
+      {/* ── 주인공 — 켜진 통로를 타고 내려간다. 높이 기준 크기(로스터 dodge/rhythm과 동일 방식,
+          화면 크기 무관 일정). absolute라 폭이 이미지에 맞춰지고, 발이 통로 위에 얹힌다 ── */}
       <div
+        data-hero={snapshot.waiting ? "wait" : "ride"}
         className="pointer-events-none absolute z-10"
-        style={{ left: `${heroP.x}%`, bottom: `${heroP.y}%`, width: "20%", aspectRatio: "3 / 4", transform: `translate(-50%, 50%) rotate(${tilt}deg)` }}
+        style={{
+          left: `${heroP.x}%`,
+          bottom: `${heroP.y}%`,
+          height: `${HERO_H}%`,
+          transform: `translate(-50%, 32%) rotate(${tilt}deg)`,
+          transformOrigin: "bottom center",
+        }}
         aria-hidden
       >
         {hero ? (
-          <img src={hero.src} alt="" draggable={false} className="h-full w-full object-contain drop-shadow-[0_4px_10px_hsl(258_60%_6%/0.6)]" />
+          <img src={hero.src} alt="" draggable={false} className="h-full w-auto drop-shadow-[0_4px_10px_hsl(258_60%_6%/0.7)]" />
         ) : (
-          <span className="block h-full w-full rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80%), hsl(320 90% 68% / 0.5) 70%)" }} />
+          <span className="block h-full rounded-full" style={{ aspectRatio: "3 / 4", background: "radial-gradient(circle, hsl(48 100% 80%), hsl(320 90% 68% / 0.5) 70%)" }} />
         )}
       </div>
 
