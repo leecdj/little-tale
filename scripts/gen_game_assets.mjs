@@ -225,6 +225,15 @@ ${CRAYON}
 Rich saturated warm autumn scene — a rolling hilltop with soft golden-brown grass, a couple of big rounded trees in glorious red, orange and gold foliage framing the sides, many colorful maple leaves drifting and swirling down through a soft warm amber sky, warm late-afternoon golden light, a cozy breezy feeling. Strong cheerful autumn contrast — deep reds and oranges against warm gold — snug, breezy and joyful, never dull or gloomy. Keep the lower middle area soft and open (grassy) so a growing leaf pile and game objects placed on top stand out.
 No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the autumn hill scene only.`,
 
+  // ── ST-F G9 미끄럼길 밝히기(slide) magic.1 — 깜깜한 마법 탑 내부(밝히기 전 어둠) ──
+  // 대사 magic.ep1 "계단이 미끄럼틀로 변신!". 조작=아래로 쓸어 빛길 밝히기. 배경은 어두워야
+  // 그 위에 켜지는 무지개 빛 미끄럼길이 선명하게 살아난다(cave-dark와 같은 규율).
+  "magic-tower": `Create a children's book illustration of the inside of a tall dark EMPTY magical wizard's tower, looking down a very tall vertical stairwell shaft, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Deep midnight indigo and dark violet stone tower walls made of soft rounded storybook blocks, curving gently down and away into a tall vertical shaft that plunges from the top of the frame down toward a faraway dark floor at the bottom. A couple of tall slim arched windows on the sides let in only a faint hint of soft teal moonlight. Keep the whole scene VERY DARK, dim and mostly empty so that a bright glowing slide path drawn on top later stands out vividly against the darkness. Mysterious, cozy and dreamy — a gentle magical tower at night, never frightening.
+IMPORTANT: the tower must be EMPTY — do NOT draw any stairs, slides, ramps, ladders, ropes, glowing lights, sparkles, lanterns, or bright objects anywhere in the scene. Only dark rounded stone walls and the deep dark vertical shaft.
+No characters, no creatures, and absolutely no text or letters anywhere. The dark tower interior must FILL and bleed completely off all four edges — a FULL-BLEED background with NO white border, NO frame, NO rounded corners, NO margin, NO vignette. The tower touches every edge of the image.`,
+
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}

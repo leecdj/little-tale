@@ -37,7 +37,7 @@ import confetti from "canvas-confetti";
 import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, GameVariantParams } from "./gameAssets";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -64,6 +64,8 @@ export type GameComponentProps = {
   catchArt?: CatchArt;
   /** 낙엽 모으기의 배경·낙엽 스킨(선택, ST-E). leaf만 소비 */
   leafArt?: LeafArt;
+  /** 미끄럼길 밝히기의 배경 스킨(선택, ST-F). slide만 소비 */
+  slideArt?: SlideArt;
   /** 카드 변형의 연출 파라미터(§11.2, 선택). 렌더 층 전용 — 소비하는 게임만 읽는다 */
   variantParams?: GameVariantParams;
 };
@@ -87,6 +89,8 @@ type GameStageProps = {
   catchArt?: CatchArt;
   /** 낙엽 모으기의 스킨(선택, ST-E) — 게임 컴포넌트로 전달된다 */
   leafArt?: LeafArt;
+  /** 미끄럼길 밝히기의 스킨(선택, ST-F) — 게임 컴포넌트로 전달된다 */
+  slideArt?: SlideArt;
   /** 카드 변형의 연출 파라미터(§11.2, 선택) — 게임 컴포넌트로 전달된다 */
   variantParams?: GameVariantParams;
   /**
@@ -173,7 +177,7 @@ function portalDiveGeom(from: { x: number; y: number; w: number; h: number }) {
 }
 
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
-  echoArt, catchArt, leafArt, variantParams, clearTone = "celebrate", onContinue, portalCard }: GameStageProps) => {
+  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
   const gentle = clearTone === "gentle";
@@ -218,7 +222,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             </div>
           }
         >
-          <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} variantParams={variantParams} />
+          <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
 
         {/* ── 문턱 배경막 — 성장하는 카드 **뒤**에서 게임을 가린다(카드가 다 커질 때까지 게임 노출 0).

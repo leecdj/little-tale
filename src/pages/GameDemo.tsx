@@ -33,6 +33,7 @@ const GAME_LABELS: Record<GameId, string> = {
   echo: "메아리 길찾기 (깜깜 동굴)",
   catch: "소풍 잡기 (소풍 언덕)",
   leaf: "낙엽 모으기 (단풍 언덕)",
+  slide: "미끄럼길 밝히기 (마법 탑)",
 };
 
 /**
@@ -42,7 +43,7 @@ const GAME_LABELS: Record<GameId, string> = {
 const DEMO_CHARACTER_SRC = "/assets/choice-cards/adventure.advance.2.webp";
 
 const isGameId = (v: string | null): v is GameId =>
-  v === "sparkle" || v === "dodge" || v === "lure" || v === "rhythm" || v === "echo" || v === "catch" || v === "leaf";
+  v === "sparkle" || v === "dodge" || v === "lure" || v === "rhythm" || v === "echo" || v === "catch" || v === "leaf" || v === "slide";
 
 const GameDemo = () => {
   const [params, setParams] = useSearchParams();
@@ -110,6 +111,7 @@ const GameDemo = () => {
         echoArt={slot?.echoArt}
         catchArt={slot?.catchArt}
         leafArt={slot?.leafArt}
+        slideArt={slot?.slideArt}
         variantParams={slot?.variantParams}
         clearTone={GAME_CLEAR_TONE[game]}
         onContinue={() => setRunKey((k) => k + 1)}

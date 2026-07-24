@@ -187,13 +187,14 @@ test("adventure.1 피날레 = 물보라 아치(무지개는 물속 부정합 —
 });
 
 test("ST-B 배치2 스킨 4요소·변형 resolve (A.5)", () => {
-  // magic.1 — slide 공통, B는 spark 궤적
-  const m1a = resolveGameSlot(GAME_SLOTS["magic.1"], 0);
-  const m1b = resolveGameSlot(GAME_SLOTS["magic.1"], 1);
-  assert.equal(m1a.variantParams?.dodgeLocomotion, "slide");
-  assert.equal(m1b.variantParams?.dodgeLocomotion, "slide");
-  assert.equal(m1b.variantParams?.dodgeTrail, "spark");
-  assert.equal(m1a.obstacleArt?.low, "spellbookPile");
+  // magic.1 — slide 엔진(G9)으로 교체(카드 동사"미끄러져 내려가자"=조작 정합, 2-axis 감사).
+  // 두 카드 모두 미끄럼이라 변형 불필요 — 폴백·카드A·카드B 모두 slide/마법탑 배경.
+  const m1 = GAME_SLOTS["magic.1"];
+  assert.equal(m1.game, "slide", "magic.1은 slide 엔진");
+  assert.equal(m1.slideArt?.bg, "magicTower", "깜깜한 마법 탑 배경");
+  assert.equal(m1.variants, undefined, "미끄럼 단일 — 변형 없음");
+  assert.equal(m1.obstacleArt, undefined, "dodge 잔재 없음(엔진 교체)");
+  assert.equal(resolveGameSlot(m1, 1).game, "slide", "카드B도 slide");
   // magic.3 — B는 roll 재사용
   assert.equal(resolveGameSlot(GAME_SLOTS["magic.3"], 1).variantParams?.dodgeLocomotion, "roll");
   assert.equal(GAME_SLOTS["magic.3"].obstacleArt?.low, "jellyMound");
@@ -230,11 +231,12 @@ test("ST-B 배치3 스킨·변형 resolve (A.6)", () => {
   assert.equal(resolveGameSlot(n1, 1).variantParams, undefined, "B는 burst 기본");
 });
 
-test("[ST-G G-1] dodge 9슬롯 리듬 프리셋 배정 — 3-3-3, 동일 스킨 차별화", () => {
+test("[ST-G G-1] dodge 8슬롯 리듬 프리셋 배정 — 3-3-2, 동일 스킨 차별화", () => {
+  // magic.1이 slide 엔진으로 빠지며 sprint 3→2(dodge 9→8 — 편중도 완화, game-design 스킬 목표).
   const expected: Record<string, "even" | "cluster" | "sprint"> = {
     "adventure.0": "even", "family.2": "even", "growth.0": "even",
     "magic.3": "cluster", "growth.1": "cluster", "friendship.0": "cluster",
-    "magic.1": "sprint", "friendship.2": "sprint", "growth.3": "sprint",
+    "friendship.2": "sprint", "growth.3": "sprint",
   };
   const counts = { even: 0, cluster: 0, sprint: 0 };
   for (const [key, pat] of Object.entries(expected)) {
@@ -243,7 +245,7 @@ test("[ST-G G-1] dodge 9슬롯 리듬 프리셋 배정 — 3-3-3, 동일 스킨 
     assert.equal(slot.obstacleArt?.dodgePattern, pat, `${key} 프리셋 불일치`);
     counts[pat]++;
   }
-  assert.deepEqual(counts, { even: 3, cluster: 3, sprint: 3 }, "3-3-3 분포가 아니다");
+  assert.deepEqual(counts, { even: 3, cluster: 3, sprint: 2 }, "3-3-2 분포가 아니다");
   // 동일 물줄기(waterJet) 스킨을 다른 리듬으로 차별화 — ST-G의 핵심 목적
   assert.equal(GAME_SLOTS["family.2"].obstacleArt?.low, "waterJet");
   assert.equal(GAME_SLOTS["friendship.2"].obstacleArt?.low, "waterJet");
@@ -279,8 +281,9 @@ test("[ST-G G-4] sparkle 5슬롯 거동 프리셋 배정 — 동일 홀씨 스�
     "variant 통과 후 거동 유실");
 });
 
-test("[ST-G G-2] dodge 점프 정점 수집 프리셋 — 2슬롯, pattern과 additive 공존", () => {
-  const collectSlots = ["magic.1", "growth.1"];
+test("[ST-G G-2] dodge 점프 정점 수집 프리셋 — 1슬롯, pattern과 additive 공존", () => {
+  // magic.1이 slide로 빠지며 collect는 growth.1 단독(2→1). 정점 수집은 dodge 잔여 슬롯에만.
+  const collectSlots = ["growth.1"];
   for (const key of collectSlots) {
     const slot = GAME_SLOTS[key];
     assert.equal(slot.game, "dodge", `${key}가 dodge가 아니다`);
@@ -289,9 +292,9 @@ test("[ST-G G-2] dodge 점프 정점 수집 프리셋 — 2슬롯, pattern과 ad
     // G-1 리듬 프리셋과 공존(additive) — 서로 안 덮는다
     assert.ok(slot.obstacleArt?.dodgePattern, `${key} collect가 pattern을 덮었다(공존 실패)`);
   }
-  // 나머지 dodge 슬롯엔 collect 없음(2슬롯만)
+  // 나머지 dodge 슬롯엔 collect 없음(1슬롯만)
   const collectCount = Object.values(GAME_SLOTS).filter((s) => s.obstacleArt?.dodgeCollect).length;
-  assert.equal(collectCount, 2, `collect 슬롯이 2개가 아니다: ${collectCount}`);
+  assert.equal(collectCount, 1, `collect 슬롯이 1개가 아니다: ${collectCount}`);
 });
 
 test("[T5] family.3 깃털은 기본 blow — 폴백·카드A=blow / 카드B=waft (절대 burst 안 함)", () => {
