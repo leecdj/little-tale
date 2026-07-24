@@ -2011,7 +2011,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "family.ep3.rest0.b", display: "👀 무슨 글자가 있나 살펴보자!", value: "별 조각 글자 살펴보기",
                 result: "\"넌 할 수 있어!\"라는 글씨가 반짝이고 있어." } ] },
             { question: "별 조각이랑 뭘 해 볼까?", options: [
-              { id: "family.ep3.rest1.a", display: "👀 창밖 별이랑 함께 바라보자!", value: "창밖 별들이랑 나란히 보기",
+              { id: "family.ep3.rest1.a", display: "👀 창밖 별을 함께 바라보자!", value: "창밖 별들이랑 나란히 보기",
                 result: "창밖 별과 함께 보니, 별 조각이 더욱 은은하게 빛났어!" },
               { id: "family.ep3.rest1.b", display: "✨ 손으로 살살 닦아 주자!", value: "별 조각 살살 닦아 주기",
                 result: "쓱쓱 닦아 주니, 별 조각이 더 맑은 빛을 냈어." } ] },
