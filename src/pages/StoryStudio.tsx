@@ -2516,6 +2516,13 @@ const StoryStudio = () => {
                         theme={storyTheme}
                         disabled={isLoading || gameSlot !== null}
                         playSfx={sfx.play}
+                        // [Phase 3] 이 턴을 답하면 게임(포털)이 뜨는가 — 그때만 카드가 반짝여 기대를 예고.
+                        //   onSelect의 게임 게이트와 동일 조건(gameSlotFor 존재)이라 예고=실제가 어긋나지 않는다.
+                        anticipateGame={
+                          isSproutLevel &&
+                          isCompanionChatEnabled() &&
+                          gameSlotFor(storyTheme, variationSeed, currentQuestion) !== null
+                        }
                         onSelect={(option) => {
                           // ── [게임 배선] 슬롯이 있으면 게임을 먼저 띄운다.
                           //    ⚠️ handleSendMessage·setReaction을 **부르지 않는다** — 게임 중

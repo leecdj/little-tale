@@ -35,6 +35,12 @@ interface ChoiceCardsProps {
   /** 선택 표시 — option.value 기준 */
   selectedValue?: string | null;
   playSfx?: (cue: SfxCue) => void;
+  /**
+   * [ADR-0016 Phase 3] 이 카드를 고르면 게임(포털)으로 들어간다는 **기대 예고** —
+   * 켜지면 카드에 은은한 빛이 주기적으로 흐른다("이거 고르면 놀이다"를 몸으로 예고).
+   * 판정은 StoryStudio(gameSlotFor 존재)가 한다 — 여기선 렌더만.
+   */
+  anticipateGame?: boolean;
 }
 
 export const ChoiceCards = ({
@@ -44,6 +50,7 @@ export const ChoiceCards = ({
   disabled = false,
   selectedValue = null,
   playSfx,
+  anticipateGame = false,
 }: ChoiceCardsProps) => {
   const tone = cardTone(theme);
   // 탭 직후 확대 피드백용 — 부모가 selectedValue를 안 넘겨도 동작
@@ -94,6 +101,7 @@ export const ChoiceCards = ({
           disabled={disabled}
           isSelected={activeValue === option.value}
           anySelected={activeValue != null}
+          anticipateGame={anticipateGame}
           onPick={() => {
             if (pickedRef.current) return;
             pickedRef.current = true;
@@ -117,6 +125,7 @@ const ChoiceCard = ({
   disabled,
   isSelected,
   anySelected,
+  anticipateGame,
   onPick,
 }: {
   option: ChoiceOption;
@@ -126,6 +135,7 @@ const ChoiceCard = ({
   disabled: boolean;
   isSelected: boolean;
   anySelected: boolean;
+  anticipateGame: boolean;
   onPick: () => void;
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -170,6 +180,17 @@ const ChoiceCard = ({
         {isSelected && (
           <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Check className="h-4 w-4" />
+          </span>
+        )}
+        {/* [Phase 3] 기대 예고 반짝 — 게임으로 들어가는 카드에만. 선택 전·활성일 때만 흐르고
+            (선택 후엔 확대·체크가 주도, disabled 카드엔 예고가 어색), 대각선 빛줄기가
+            주기적으로 지나간다(motion-reduce는 정지). */}
+        {anticipateGame && !anySelected && !disabled && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden"
+          >
+            <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
           </span>
         )}
       </span>
