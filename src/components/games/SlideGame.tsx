@@ -75,7 +75,19 @@ function bandD(from01: number, to01: number, half: number): string {
   return "M" + left.join(" L") + " L" + right.reverse().join(" L") + " Z";
 }
 
-const FULL_BAND_D = bandD(0, 1, SLIDE_HALF); // 어두운 전체 미끄럼틀 통로(결정적, 1회 계산)
+const FULL_BAND_D = bandD(0, 1, SLIDE_HALF); // 전체 미끄럼틀 통로(결정적, 1회 계산)
+const FULL_CENTER_D = pathD(0, 1); // 통로 중심선(항상 흐르는 옅은 광택용)
+
+/** 떠다니는 마법 반딧불(매 2초 살아있는 세상 — 가만히 봐도 움직인다). 결정적: 위치·속도는 index에서 파생 */
+const MOTES = Array.from({ length: 13 }, (_, i) => ({
+  x: 6 + ((i * 61) % 88), // 가로로 골고루
+  baseY: (i * 37) % 100, // 시작 높이
+  drift: 5 + (i % 4) * 1.6, // 위로 뜨는 속도(%/s)
+  amp: 2.5 + (i % 3), // 좌우 흔들림 폭
+  ph: i * 0.7,
+  sz: 4 + (i % 3) * 2, // px
+  hue: [45, 285, 190, 330][i % 4], // 금·라일락·청록·분홍
+}));
 
 export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: SlideGameProps) => {
   const reduced = useReducedMotion();
@@ -228,18 +240,18 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
       tabIndex={0}
       aria-label="아래로 쓸어 미끄럼길을 밝히기"
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ backgroundColor: "hsl(258 45% 12%)", touchAction: "none" }}
+      style={{ backgroundColor: "hsl(276 45% 74%)", touchAction: "none" }}
     >
-      {/* 배경 — 깜깜한 마법 탑(어둡게 깔고 그 위에 빛길이 켜진다) */}
+      {/* 배경 — vivid·꿈결 마법 탑(그대로 살린다 — 어둡게 덮지 않는다) */}
       <div
         className="pointer-events-none absolute inset-[-4%] z-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${bgSrc})`, filter: "brightness(0.4) saturate(0.8)" }}
+        style={{ backgroundImage: `url(${bgSrc})`, filter: "saturate(1.05)" }}
         aria-hidden
       />
-      {/* 밝힌 만큼 걷히는 어둠 — 위(켜진 쪽)가 밝아진다 */}
+      {/* 밝힐수록 차오르는 따뜻한 마법 광휘 — 어둠을 걷는 게 아니라 빛을 더한다(연쇄 연출) */}
       <div
         className="pointer-events-none absolute inset-0 z-[1] transition-opacity duration-500"
-        style={{ background: "linear-gradient(to bottom, hsl(258 60% 6% / 0.2), hsl(258 60% 6% / 0.82))", opacity: 1 - lit * 0.5 }}
+        style={{ background: "radial-gradient(120% 80% at 50% 42%, hsl(45 100% 82% / 0.28), transparent 62%)", opacity: 0.35 + lit * 0.5 }}
         aria-hidden
       />
 
@@ -277,19 +289,47 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
             <stop offset="100%" stopColor="hsl(320 92% 70%)" />
           </linearGradient>
         </defs>
-        {/* 통로 바닥(항상 보임) — 깜깜한 탑 속 미끄럼틀 판. 가장자리(레일) 있는 슬라이드 룩 */}
-        <path d={FULL_BAND_D} fill="hsl(250 34% 26% / 0.62)" stroke="hsl(250 45% 60% / 0.55)" strokeWidth={1.4} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        {/* 통로 바닥(항상 보임) — 만개 전에도 은은히 빛나는 진주빛 마법 슬라이드(어둡지 않다) */}
+        <path d={FULL_BAND_D} fill="hsl(285 70% 92% / 0.42)" stroke="hsl(0 0% 100% / 0.6)" strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        {/* 안 켠 구간에도 흐르는 옅은 광택 — 미끄럼틀 특유의 반들반들(초대하는 느낌) */}
+        <path d={FULL_CENTER_D} fill="none" stroke="hsl(0 0% 100% / 0.3)" strokeWidth={1.8} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         {lit > 0 && (
           <>
             {/* 후광 — 켜진 통로보다 조금 넓게, 흐리게(마법 빛 번짐) */}
-            <path d={bandD(0, lit, SLIDE_HALF + 2)} fill="url(#slideGlow)" opacity={0.28} />
-            {/* 켜진 무지개 통로 */}
+            <path d={bandD(0, lit, SLIDE_HALF + 2.5)} fill="url(#slideGlow)" opacity={0.34} />
+            {/* 만개한 무지개 통로 */}
             <path d={bandD(0, lit, SLIDE_HALF)} fill="url(#slideGlow)" />
-            {/* 미끌 광택 — 통로 중앙을 따라 흐르는 밝은 심(미끄럼틀 특유의 반들반들) */}
-            <path d={pathD(0, lit)} fill="none" stroke="hsl(0 0% 100% / 0.55)" strokeWidth={2.2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            {/* 미끌 광택 — 통로 중앙을 따라 흐르는 밝은 심 */}
+            <path d={pathD(0, lit)} fill="none" stroke="hsl(0 0% 100% / 0.7)" strokeWidth={2.4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </>
         )}
       </svg>
+
+      {/* ── 떠다니는 마법 반딧불 — 가만히 있어도 세상이 살아있다(매 2초). 결정적 드리프트 ── */}
+      {!reduced &&
+        MOTES.map((m, i) => {
+          const tSec = snapshot.t / 1000;
+          const y = ((m.baseY + tSec * m.drift) % 112) - 6; // 위로 천천히 떠오른다
+          const x = m.x + Math.sin(tSec * 0.8 + m.ph) * m.amp;
+          const tw = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(tSec * 1.6 + m.ph * 2)); // 반짝임
+          return (
+            <span
+              key={`mote-${i}`}
+              className="pointer-events-none absolute z-[6] rounded-full"
+              style={{
+                left: `${x}%`,
+                bottom: `${y}%`,
+                width: `${m.sz}px`,
+                height: `${m.sz}px`,
+                transform: "translate(-50%, 50%)",
+                background: `radial-gradient(circle, hsl(${m.hue} 100% 82% / 0.95), transparent 70%)`,
+                boxShadow: `0 0 ${m.sz * 1.5}px hsl(${m.hue} 100% 78% / 0.6)`,
+                opacity: tw,
+              }}
+              aria-hidden
+            />
+          );
+        })}
 
       {/* 반짝 꼬리 — 캐릭터 뒤로 남는 빛 자취(감정 ③) */}
       {!reduced &&
