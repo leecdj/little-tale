@@ -15,7 +15,7 @@
  */
 import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, GameVariantParams } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -32,7 +32,7 @@ import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, Le
  * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
-export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo" | "catch" | "leaf";
+export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo" | "catch" | "leaf" | "slide";
 
 export type GameSlot = {
   /**
@@ -86,6 +86,10 @@ export type GameSlot = {
    */
   leafArt?: LeafArt;
   /**
+   * 미끄럼길 밝히기(slide)의 슬롯별 스킨(선택, ST-F) — 배경(깜깜한 세계). slide만 소비. additive.
+   */
+  slideArt?: SlideArt;
+  /**
    * 카드 변형(§11.2) — `[카드A용, 카드B용]`(A=팔레트 options[0], B=options[1]).
    * 아이가 고른 카드의 판타지를 게임이 그대로 플레이하게 **스킨·연출 파라미터**를 바꾼다.
    * (카피 변형은 ADR-0016으로 소멸 — 셸이 말을 안 하므로 바꿀 카피가 없다.)
@@ -112,6 +116,7 @@ export type GameSlotVariant = {
   echoArt?: EchoArt;
   catchArt?: CatchArt;
   leafArt?: LeafArt;
+  slideArt?: SlideArt;
   /** 연출 파라미터 — 렌더 층 전용(gameAssets.ts 주석 참조) */
   params?: GameVariantParams;
 };
@@ -133,6 +138,7 @@ export function resolveGameSlot(slot: GameSlot, cardIdx: 0 | 1 | null): GameSlot
     echoArt: v.echoArt ?? slot.echoArt,
     catchArt: v.catchArt ?? slot.catchArt,
     leafArt: v.leafArt ?? slot.leafArt,
+    slideArt: v.slideArt ?? slot.slideArt,
     variantParams: v.params ?? slot.variantParams,
   };
 }
@@ -209,23 +215,18 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   },
 
   /**
-   * 마법사 탑 — 계단이 미끄럼틀로 변신(ST-B 배치2 #6, A.5). dodge jumpOnly + 마법 책더미 스킨.
-   * 두 카드 모두 "미끄러져 내려가기" — slide 이동 연출(기울기+모션라인, 조작 불변). ⚠️아트 리스크
-   * 프로토(배정표 #6) — B는 반짝 궤적으로 차별("손 번쩍 슝"의 속도감. 정지 이미지라 포즈 변경 불가).
+   * 마법사 탑 — 계단이 미끄럼틀로 변신(ST-F). **slide 엔진**(G9): 아래로 쓸어 깜깜한 미끄럼길을
+   * 앞으로 밝히면 주인공이 빛을 타고 씽 내려간다. 카드 동사("미끄러져 내려가자")=조작(밝혀서 미끄러지기)이
+   * 일치 — 이전 dodge(책 뛰어넘기)는 카드↔조작 부정합이라 교체(2-axis 정합 감사, 2026-07-23).
+   * 두 카드 모두 "미끄러져 내려가기"라 slide 하나로 수렴 — 변형 불필요(조작·연출 동일).
    */
   "magic.1": {
     afterQuestion: 5,
-    game: "dodge",
-    obstacleArt: { low: "spellbookPile", jumpOnly: true, dodgePattern: "sprint", dodgeCollect: true },
-    variants: [
-      { params: { dodgeLocomotion: "slide" } },
-      {
-        params: { dodgeLocomotion: "slide", dodgeTrail: "spark" },
-      },
-    ],
+    game: "slide",
+    slideArt: { bg: "magicTower" },
     reason:
       'Q5 위기1 · magic.ep1.obstacle 대사 "계단→미끄럼틀" + 카드 A"씽~ 미끄러져 내려가자"/' +
-      'B"손 번쩍 들고 슝 내려가자"(배정표 #6). 둘 다 미끄럼 — slide 연출 공통, B는 반짝 궤적.',
+      'B"손 번쩍 들고 슝 내려가자"(배정표 #6). 둘 다 미끄럼 — 아래로 쓸어 빛길을 밝히는 slide 엔진으로 정합.',
   },
 
   /**

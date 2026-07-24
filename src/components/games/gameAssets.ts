@@ -37,7 +37,7 @@ export const GAME_ASSET_SRC = {
   // ST-B 배치2 dodge 장애물 스킨(A.5)
   jellyMound: "/assets/game/jelly-mound.webp", // magic.3 사탕성 — 젤리 언덕
   waterJet: "/assets/game/water-jet.webp", // family.2 마당 — 스프링클러 물줄기 아치
-  spellbookPile: "/assets/game/spellbook-pile.webp", // magic.1 탑 — 떠다니는 마법 책더미
+  spellbookPile: "/assets/game/spellbook-pile.webp", // growth.0 도서관 — 마법 책더미(magic.1은 slide로 교체돼 미사용)
   // ST-B 배치3 dodge 장애물 스킨(A.6)
   bookCart: "/assets/game/book-cart.webp", // growth.0 도서관 — 책수레(high, 밑으로 기어가기)
   curtainFold: "/assets/game/curtain-fold.webp", // growth.1 무대 — 커튼 자락(low)
@@ -96,6 +96,7 @@ export const GAME_FULLBG_SRC = {
   caveDark: "/assets/game/cave-dark.webp", // echo G5 adventure.3 깜깜 동굴(ST-D)
   picnicHill: "/assets/game/picnic-hill.webp", // catch G7 friendship.3 소풍 언덕(ST-D)
   autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.2·3 단풍 언덕(ST-E)
+  magicTower: "/assets/game/magic-tower.webp", // slide G9 magic.1 깜깜한 마법 탑 내부(ST-F)
 } as const;
 
 export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
@@ -169,6 +170,13 @@ export type ObstacleArt = {
  * 다른 유인 슬롯은 다른 생명체/먹이를 지정한다(예: 새·빵조각).
  */
 export type LureArt = { target: GameSpriteKey; food: GameSpriteKey };
+
+/**
+ * 미끄럼길 밝히기(slide, G9)의 슬롯별 스킨(ST-F) — 배경(밝히기 전 깜깜한 세계)만.
+ * 다른 채널과 같은 additive 원리 — 없으면 기본(마법 숲 어둠). slide만 소비.
+ * 빛길·캐릭터는 절차적 렌더(SVG 무지개 경로)라 배경 이미지만 갈아끼운다.
+ */
+export type SlideArt = { bg?: GameFullBgKey };
 
 /**
  * 메아리 길찾기(echo, G5) 슬롯별 아트 — 배경(어둠)·발광석(이어 밝힐 것)·바위(만지면 안 되는 것).
