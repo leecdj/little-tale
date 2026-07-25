@@ -29,6 +29,7 @@ import NotFound from "./pages/NotFound";
  * 실제로 `registry.ts`의 lazy를 무력화하고 있었다(vite 경고, 2026-07-19).
  */
 const GameDemo = lazy(() => import("./pages/GameDemo"));
+const PlayIndex = lazy(() => import("./pages/PlayIndex"));
 
 const queryClient = new QueryClient();
 
@@ -74,6 +75,17 @@ const App = () => (
                 element={
                   <Suspense fallback={null}>
                     <GameDemo />
+                  </Suspense>
+                }
+              />
+              {/* [실기기 검증] 놀이 인덱스 — 24슬롯을 폰에서 골라 들어가는 입구.
+                  game-demo와 같은 이유로 DEV 게이트 없음: 아이와 실기기에서 열어봐야 답이 나온다.
+                  어디서도 링크되지 않는다. 스펙: PlayIndex.tsx 상단 주석 */}
+              <Route
+                path="/play"
+                element={
+                  <Suspense fallback={null}>
+                    <PlayIndex />
                   </Suspense>
                 }
               />
