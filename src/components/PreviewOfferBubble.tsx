@@ -84,7 +84,7 @@ export const PreviewOfferBubble = ({
             ) : null}
             {onContinue && (
               <Button type="button" className="rounded-xl font-semibold w-full sm:w-auto" onClick={onContinue}>
-                그림 다 봤어! 계속 이야기하기 🚀
+                그림 다 봤어! 계속 이야기하기
               </Button>
             )}
           </div>

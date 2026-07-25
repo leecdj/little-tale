@@ -14,7 +14,6 @@ export interface BuiltInCharacter {
   description: string;
   color: string;
   imageUrl?: string;
-  emoji: string;
   intro: string;
   personality: string;
   dream: string;
@@ -27,7 +26,6 @@ export const builtInCharacters: BuiltInCharacter[] = [
     name: '루니',
     description: '꿈꾸는 아기 공룡',
     color: 'from-emerald-200 to-teal-300',
-    emoji: '🦕',
     imageUrl: '/characters/character-loony.png',
     intro: '무지개 숲에 사는 귀여운 아기 공룡이에요. 항상 새로운 것을 배우고 싶어하는 호기심 많은 친구랍니다.',
     personality: '용감하고 호기심이 많아요. 새로운 모험을 두려워하지 않고, 친구들과 함께하는 것을 좋아해요.',
@@ -39,7 +37,6 @@ export const builtInCharacters: BuiltInCharacter[] = [
     name: '포포',
     description: '마법 토끼',
     color: 'from-pink-200 to-purple-300',
-    emoji: '🐰',
     imageUrl: '/characters/character-popo.png',
     intro: '마법 당근 밭에 사는 상냥한 토끼 마법사예요. 작은 마법으로 친구들을 도와주는 걸 좋아해요.',
     personality: '친절하고 다정해요. 누군가 힘들어하면 바로 달려가서 도와주는 따뜻한 마음을 가지고 있어요.',
@@ -51,7 +48,6 @@ export const builtInCharacters: BuiltInCharacter[] = [
     name: '투비',
     description: '꿈의 요정',
     color: 'from-blue-200 to-indigo-300',
-    emoji: '🦄',
     imageUrl: '/characters/character-tubi.png',
     intro: '무지개 구름 위에 사는 신비로운 요정이에요. 좋은 꿈을 선물하는 마법을 가지고 있어요.',
     personality: '낙천적이고 긍정적이에요. 항상 밝은 미소로 친구들에게 희망을 주는 특별한 존재예요.',
@@ -63,7 +59,6 @@ export const builtInCharacters: BuiltInCharacter[] = [
     name: '코코',
     description: '모험가 강아지',
     color: 'from-orange-200 to-amber-300',
-    emoji: '🐶',
     imageUrl: '/characters/character-coco.png',
     intro: '용감한 모험가 강아지예요. 새로운 장소를 탐험하고 보물을 찾는 것을 좋아해요.',
     personality: '활발하고 용감해요. 친구들과 함께 신나는 모험을 떠나는 것을 가장 좋아해요.',
@@ -75,7 +70,6 @@ export const builtInCharacters: BuiltInCharacter[] = [
     name: '밀리',
     description: '별빛 고양이 예술가',
     color: 'from-purple-200 to-violet-300',
-    emoji: '🐱',
     imageUrl: '/characters/character-milly.png',
     intro: '별빛 아틀리에에 사는 우아한 고양이 예술가예요. 아름다운 그림과 조각을 만들어요.',
     personality: '섬세하고 감성적이에요. 아름다운 것을 보면 행복해하고, 예술로 감동을 전하는 걸 좋아해요.',
@@ -87,7 +81,6 @@ export const builtInCharacters: BuiltInCharacter[] = [
     name: '리리',
     description: '마법 견습생',
     color: 'from-pink-200 to-rose-300',
-    emoji: '🧙',
     imageUrl: '/characters/character-liri.png',
     intro: '마법 학교에 다니는 열정적인 견습 마법사예요. 매일매일 새로운 마법을 배우고 있어요.',
     personality: '열정적이고 끈기가 있어요. 실패해도 포기하지 않고 다시 도전하는 용기를 가지고 있어요.',

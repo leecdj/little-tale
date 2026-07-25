@@ -13,7 +13,7 @@ import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages, CreditCard } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages, CreditCard, Sparkles, ShieldCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -243,50 +243,25 @@ const HomePage = () => {
                 title: '창의력 발달',
                 desc: '아이의 상상과 선택이 모여 세상에 하나뿐인 이야기가 만들어져요.',
                 tag: '창의력',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.2.5 2.3 1.3 3.1L8 11h8l-.8-1.4c.8-.8 1.3-1.9 1.3-3.1C16.5 4 14.5 2 12 2Z" fill="hsl(var(--primary))"/>
-                    <rect x="8" y="11" width="8" height="2" rx="1" fill="hsl(var(--foreground))" opacity="0.5"/>
-                    <rect x="9" y="14" width="6" height="2" rx="1" fill="hsl(var(--foreground))" opacity="0.5"/>
-                    <path d="M10 16h4v1.5a2 2 0 0 1-4 0V16Z" fill="hsl(var(--primary))"/>
-                  </svg>
-                ),
+                icon: <Sparkles className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
                 title: '읽기 습관 형성',
                 desc: '내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
                 tag: '언어 발달',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M4 5c0-1 .9-1 2-1h4v16H6c-1.1 0-2-.9-2-2V5Z" fill="hsl(var(--primary))" opacity="0.35"/>
-                    <path d="M20 5c0-1-.9-1-2-1h-4v16h4c1.1 0 2-.9 2-2V5Z" fill="hsl(var(--primary))" opacity="0.35"/>
-                    <rect x="10" y="4" width="4" height="16" fill="hsl(var(--foreground))" opacity="0.4"/>
-                    <path d="M7 8h3M7 11h3M7 14h2" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
-                    <path d="M14 8h3M14 11h3M14 14h2" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                ),
+                icon: <BookOpen className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
                 title: '특별한 가족 추억',
                 desc: '아이가 직접 만든 이야기가 오래도록 간직할 특별한 추억이 돼요.',
                 tag: '가족 경험',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 19s-7-4.5-7-9a5 5 0 0 1 7-4.6A5 5 0 0 1 19 10c0 4.5-7 9-7 9Z" fill="hsl(var(--primary))" opacity="0.4" stroke="hsl(var(--foreground))" strokeWidth="1.3"/>
-                    <path d="M12 10c0-1 .8-1.8 2-1.8" stroke="hsl(var(--foreground))" strokeWidth="1.2" strokeLinecap="round"/>
-                  </svg>
-                ),
+                icon: <Heart className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
                 title: '안전한 AI 경험',
                 desc: '아이에게 안전한 내용만 담겨요. 부모님이 안심하고 사용할 수 있어요.',
                 tag: '안전 보장',
-                icon: (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 3L5 6v5c0 4.4 3 8.4 7 9.4 4-1 7-5 7-9.4V6L12 3Z" fill="hsl(var(--primary))" opacity="0.3" stroke="hsl(var(--foreground))" strokeWidth="1.3" strokeLinejoin="round"/>
-                    <path d="M9 12l2 2 4-4" stroke="hsl(var(--foreground))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                ),
+                icon: <ShieldCheck className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
             ].map((item, i) => (
               <div

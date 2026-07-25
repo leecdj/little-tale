@@ -94,7 +94,7 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
           animate={{ opacity: [0, 1, 1, 0], y: [6, 0, 0, -10], scale: [0.7, 1, 1, 1] }}
           transition={{ duration: 1.05, ease: "easeOut", times: [0, 0.3, 0.7, 1] }}
         >
-          {grand ? "마지막 조각! ✨" : "이야기 조각!"}
+          {grand ? "마지막 조각!" : "이야기 조각!"}
         </m.span>
         {/* 조각 gem — 중앙 팡 → 슬롯으로 비행 → 착지(onLanded). 측정 후에만 비행. 트래커 gem(~54px)에 맞춰 크게. */}
         <m.span

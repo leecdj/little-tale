@@ -1879,7 +1879,7 @@ const PreviewStory = () => {
                 >
                   <ChevronRight className="w-4 h-4" aria-hidden />
                   {showLockOnNext && (
-                    <span className="absolute -top-0.5 -right-0.5 text-[9px]" aria-hidden>🔒</span>
+                    <Lock className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 text-primary" aria-hidden />
                   )}
                 </button>
               </div>
@@ -1965,7 +1965,7 @@ const PreviewStory = () => {
                         <ChevronRight className="w-5 h-5" />
                         {showLockOnNext && (
                           <span className="absolute -top-0.5 -right-0.5 text-[9px]" aria-hidden>
-                            🔒
+                            <Lock className="w-2.5 h-2.5" aria-hidden />
                           </span>
                         )}
                       </Button>
@@ -2019,7 +2019,7 @@ const PreviewStory = () => {
                           style={{ left: `${imageProgress.lockZonePct}%` }}
                           aria-hidden
                         >
-                          🔒
+                          <Lock className="w-2.5 h-2.5" aria-hidden />
                         </div>
                       )}
                     </div>
@@ -2042,7 +2042,7 @@ const PreviewStory = () => {
                   </div>
                   {!hasPaidDigital && (
                     <p className="text-xs text-center text-muted-foreground">
-                      무료 미리보기 {FREE_PREVIEW_PAGES}장 · 🔒 {lockedPageCount}장 더
+                      무료 미리보기 {FREE_PREVIEW_PAGES}장 · <Lock className="inline w-3 h-3 -mt-0.5" aria-hidden /> {lockedPageCount}장 더
                     </p>
                   )}
                 </div>
@@ -2099,7 +2099,7 @@ const PreviewStory = () => {
                     <ChevronRight className="w-5 h-5" />
                     {showLockOnNext && (
                       <span className="absolute -top-1 -right-1 text-[10px]" aria-hidden>
-                        🔒
+                        <Lock className="w-2.5 h-2.5" aria-hidden />
                       </span>
                     )}
                   </Button>
