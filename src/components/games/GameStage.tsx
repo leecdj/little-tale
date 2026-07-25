@@ -245,7 +245,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               aria-hidden
               className="absolute inset-0 z-40"
               style={{
-                background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach) / 0.55) 100%)`,
+                // 덮개는 **불투명**이어야 한다 — 반투명이면 파문 전에 게임이 비쳐
+                //   "원점에서 세계가 드러난다"가 성립하지 않는다(구 3층의 glow 알파를
+                //   덮개로 잘못 옮겨 0.55였다, 2026-07-25 렌더 확인).
+                background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach)) 100%)`,
                 WebkitMaskImage: coverMask,
                 maskImage: coverMask,
               }}
