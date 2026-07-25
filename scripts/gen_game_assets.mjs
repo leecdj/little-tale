@@ -236,6 +236,55 @@ Use a warm dreamy magical palette — glowing soft lilac, warm peach, gentle sky
 IMPORTANT: do NOT draw any stairs, slides, ramps, ladders, ropes, or any rainbow path anywhere — only the glowing tower walls, arched windows, magic crystals and the open shaft.
 No characters, no creatures, and absolutely no text or letters anywhere. The magical tower interior must FILL and bleed completely off all four edges — a FULL-BLEED background with NO white border, NO frame, NO rounded corners, NO margin, NO vignette. The tower touches every edge of the image.`,
 
+  // ══ [B5 · 검수 2026-07-25] 피하기(dodge) 8슬롯 전용 세로 배경 ══
+  // 왜: dodge만 슬롯별 배경 채널이 없어 8슬롯이 가로 밴드 배경 하나를 공유했다. 도서관·작은
+  //   무대 슬롯도 야외 언덕이 나와 챗 대사와 어긋났고(24슬롯 전량 촬영에서 발견), 가로 밴드라
+  //   세로 폰에서 **상단 54%가 빈 하늘**이었다. 다른 6엔진과 같은 세로 풀블리드로 통일한다.
+  // 구도 계약: 주인공은 하단 20%(FLOOR_H)를 달린다 → **아래 4분의 1은 단순·개방**으로 두고,
+  //   위쪽은 살아 있되 조용하게(장애물 스프라이트가 늘 이겨야 한다).
+  "walk-path-dawn": `EDGE-TO-EDGE FULL BLEED IS THE MOST IMPORTANT REQUIREMENT: the artwork must reach and touch all four edges of the image. Absolutely NO white border, NO coloured border, NO frame, NO matte, NO rounded corners, NO margin, NO vignette, NO torn-paper or deckle or rough paper edge, NO canvas edge, NO drop shadow around the artwork. The scene is cropped by the image edge itself.
+Create a vivid children's book illustration of a woodland walking path at early morning, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated dawn scene — a gentle forest path winding away, big rounded storybook trees framing both sides with warm coral and buttery gold morning leaves, soft peachy sunrise sky glowing between the trunks in the upper part, drifting morning light rays and a few tiny floating leaves. Fresh, warm and hopeful, never dull or grey. Keep the lower quarter simple and open (soft earth path and low grass) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, no animals, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the forest path scene only.`,
+
+  "candy-castle-sky": `Create a vivid children's book illustration of a candy castle floating high above the clouds, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated dreamy sky scene — plump pastel cloud banks in soft coral, lilac and cream filling the upper part, and a whimsical candy castle of rounded lollipop towers, peppermint spires and glossy jelly-bright walls rising in the middle distance, with tiny sugar sparkles drifting in warm sunlight. Cheerful, sweet and luminous, never dull. Keep the lower quarter simple and open (a soft springy jelly-path surface) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the candy sky scene only.`,
+
+  "yard-sprinkler": `EDGE-TO-EDGE FULL BLEED IS THE MOST IMPORTANT REQUIREMENT: the artwork must reach and touch all four edges of the image. Absolutely NO white border, NO coloured border, NO frame, NO matte, NO rounded corners, NO margin, NO vignette, NO torn-paper or deckle or rough paper edge, NO canvas edge, NO drop shadow around the artwork. The scene is cropped by the image edge itself.
+Create a vivid children's book illustration of a sunny family back yard on a hot afternoon, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated summer scene — fresh green lawn, a rounded storybook house wall with a window and a climbing flower vine on one side, a wooden swing hanging from a big leafy tree on the other, bright blue sky with fluffy white clouds in the upper part, and a fine mist of water droplets sparkling with tiny rainbows in the warm sunlight. Cheerful, splashy and refreshing, never dull. Keep the lower quarter simple and open (flat mown lawn) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the back yard scene only.`,
+
+  "playground-day": `Create a vivid children's book illustration of a cheerful neighbourhood playground, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated sunny scene — soft sandy playground ground, a rounded storybook climbing frame and a slide in warm coral and sky blue set back in the middle distance, a few leafy round trees behind them, colourful bunting flags strung between poles, bright blue sky with fluffy clouds filling the upper part, warm afternoon light. Playful, inviting and bright, never dull. Keep the lower quarter simple and open (flat sand) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the playground scene only.`,
+
+  "school-field": `EDGE-TO-EDGE FULL BLEED IS THE MOST IMPORTANT REQUIREMENT: the artwork must reach and touch all four edges of the image. Absolutely NO white border, NO coloured border, NO frame, NO matte, NO rounded corners, NO margin, NO vignette, NO torn-paper or deckle or rough paper edge, NO canvas edge, NO drop shadow around the artwork. The scene is cropped by the image edge itself.
+Create a vivid children's book illustration of a bright grassy school sports field, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated sunny scene — a wide flat green sports field with soft painted lane markings fading into the distance, a low rounded storybook school building with big friendly windows and a couple of leafy trees along the far side, colourful little pennant flags on thin poles, bright blue sky with drifting fluffy clouds filling the upper part, warm midday light and a shimmer of water mist catching tiny rainbows. Energetic, open and cheerful, never dull. Keep the lower quarter simple and open (flat mown grass) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the sports field scene only.`,
+
+  "library-quiet": `Create a vivid children's book illustration of a cozy children's library reading room, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated warm indoor scene — tall rounded storybook bookshelves packed with colourful book spines in coral, mint, lilac and gold lining both sides, a big arched window between them pouring warm honey afternoon light and soft floating dust motes into the room, a round paper lamp glowing overhead, a soft patterned rug and warm wooden floor. Hushed, snug and inviting — a quiet place where you tiptoe. Never dull, never grey. Keep the lower quarter simple and open (clear wooden floor) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, and absolutely no text or letters anywhere on the book spines or walls. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the library scene only.`,
+
+  "stage-curtain": `Create a vivid children's book illustration of a small storybook theatre stage seen from the stage floor, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated theatrical scene — big soft coral velvet curtains swagged and gathered down both sides with warm gold tassels, a painted starry backdrop glowing in lilac and sky blue behind, round warm footlights casting a buttery glow upward, tiny golden sparkles drifting in the beam, and a garland of small round stage lamps strung across the top. Magical, warm and exciting — the hush right before a show. Never dull, never dark. Keep the lower quarter simple and open (smooth warm wooden stage boards) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the stage scene only.`,
+
+  "bike-hill": `Create a vivid children's book illustration of a breezy hillside bicycle path, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated afternoon scene — a winding dirt path climbing a rolling green hill, soft wildflower meadow in coral and gold spilling down both sides, a few big rounded storybook trees and a small wooden fence along the ridge, wide bright blue sky with plump white clouds filling the upper part, warm golden light and a few petals drifting on the breeze. Fresh, open and adventurous, never dull. Keep the lower quarter simple and open (smooth packed dirt path) so a running child and obstacles placed on top stand out clearly.
+No people, no characters, no bicycles, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the hillside path scene only.`,
+
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}
