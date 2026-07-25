@@ -44,6 +44,10 @@ test("펜타 음은 전부 C장5음계(C D E G A) 안에 있다 — 게임곡 �
 
 test("도착 반짝을 넣지 않는다 — 도착의 소리는 게임곡 첫 마디 그 자체", () => {
   const sched = portalIntroSchedule();
-  const oldSparkle = sched.filter((n) => n.from > 1400 && n.delayMs > PORTAL_MS - 400);
-  assert.equal(oldSparkle.length, 0, "포털 끝 무렵의 고음 반짝은 게임곡 다운비트와 충돌한다");
+  const eighth = PORTAL_SPREAD_MS / PENTATONIC_RISE.length;
+  // 마지막 펜타 음(6번째)이 시작하는 시각. 이 이후에 시작하는 음이 있으면
+  // 그건 게임곡 다운비트와 겹치는 도착 효과음이다.
+  const lastPentaAt = PORTAL_POOL_MS + (PENTATONIC_RISE.length - 1) * eighth;
+  const after = sched.filter((n) => n.delayMs > lastPentaAt);
+  assert.deepEqual(after, [], "마지막 펜타 음 이후에 시작하는 음이 있으면 안 된다");
 });

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { __music, armGameMusicDelay } from "./gameMusic.ts";
+import { PORTAL_MS } from "./portalTiming.ts";
 
 test("BPM 120 — 8분음표 간격이 0.25초", () => {
   assert.equal(__music.BPM, 120);
@@ -64,4 +65,13 @@ test("armGameMusicDelay: 음수·NaN은 0으로 방어된다", () => {
   assert.equal(__music.takeStartDelay(), 0);
   armGameMusicDelay(Number.NaN);
   assert.equal(__music.takeStartDelay(), 0);
+});
+
+test("지연이 걸리면 그 값이 곧 다운비트 시각 — 기존 0.08 리드를 더하지 않는다", () => {
+  // 계약: armGameMusicDelay(PORTAL_MS) => 다운비트가 정확히 PORTAL_MS에.
+  // 0.08을 더하면 포털 전주(…1990ms)와 다운비트 사이에 90ms 정적이 생긴다.
+  armGameMusicDelay(PORTAL_MS);
+  const delayS = __music.takeStartDelay() / 1000;
+  assert.equal(delayS, PORTAL_MS / 1000);
+  assert.ok(delayS > 0.08, "지연이 리드보다 크므로 리드는 흡수돼야 한다");
 });

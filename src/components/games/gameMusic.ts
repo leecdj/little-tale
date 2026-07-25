@@ -197,7 +197,11 @@ export function startGameMusic(): void {
   step = 0;
   intensity = 0;
   tempoScale = 1;
-  nextNoteTime = c.currentTime + 0.08 + takeStartDelay() / 1000;
+  // 지연이 걸렸으면 그 값이 곧 다운비트 시각이다 — 기존 0.08 리드를 더하면
+  // 포털 전주가 끝난 뒤 그만큼 정적이 생긴다(2026-07-25 계측: 90ms 구멍).
+  // 지연 자체가 충분한 스케줄러 여유라 lookahead를 따로 둘 필요가 없다.
+  const delayS = takeStartDelay() / 1000;
+  nextNoteTime = c.currentTime + (delayS > 0 ? delayS : 0.08);
   timer = window.setInterval(scheduler, TICK_MS);
 }
 
