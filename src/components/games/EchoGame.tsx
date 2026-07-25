@@ -23,6 +23,7 @@ import {
   type EchoState,
 } from "./echoEngine";
 import { ComboBadge } from "./ComboBadge";
+import { hazardRim, HAZARD_MIN_OPACITY, HAZARD_MIN_BRIGHTNESS } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { aspectOf } from "./hitGeometry";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type EchoArt } from "./gameAssets";
@@ -195,7 +196,14 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
           key={`decoy-${d.id}`}
           data-decoy={d.id}
           className="pointer-events-none absolute z-[8]"
-          style={{ left: `${d.x}%`, bottom: `${d.y}%`, width: "12%", aspectRatio: "1", transform: "translate(-50%, 50%)", opacity: 0.4 + litFrac * 0.35, filter: "brightness(0.6) saturate(0.7)" }}
+          // [B3] 폭탄 가시성 바닥 — 옛 값은 검은 폭탄을 검은 동굴에 묻었다. 어둠은 컨셉이지만
+          //   **위험물까지 안 보이면 난이도가 아니라 불공정**이다. 어둠 연출은 유지, 하한만 깐다.
+          style={{
+            left: `${d.x}%`, bottom: `${d.y}%`, width: "12%", aspectRatio: "1",
+            transform: "translate(-50%, 50%)",
+            opacity: Math.max(HAZARD_MIN_OPACITY, 0.4 + litFrac * 0.35),
+            filter: hazardRim(`brightness(${HAZARD_MIN_BRIGHTNESS}) saturate(0.8)`),
+          }}
         >
           {decoySprite ? <img src={decoySprite.src} alt="" draggable={false} className="h-full w-full object-contain" /> : <span className="block h-full w-full rounded-full bg-[hsl(245_15%_35%)]" />}
         </span>

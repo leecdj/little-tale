@@ -24,6 +24,7 @@ import {
   type SlideState,
 } from "./slideEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { heroRim } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { GAME_FULLBG_SRC, type SlideArt } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -408,7 +409,12 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
         >
           {hero ? (
             hero.ok ? (
-              <img src={hero.src} alt="" draggable={false} className="h-full w-auto drop-shadow-[0_4px_10px_hsl(258_60%_6%/0.55)]" />
+              /* [B3] 주인공 테두리 — 배경·무지개 길·주인공이 전부 같은 명도의 파스텔이라 아이 자신의
+                 캐릭터가 묻혔다. 흰 테두리 + 먹색 후광으로 어떤 배경에서도 주인공이 화면의 주인이 되게. */
+              <img
+                src={hero.src} alt="" draggable={false} className="h-full w-auto"
+                style={{ filter: heroRim("drop-shadow(0 4px 10px hsl(258 60% 6% / 0.55))") }}
+              />
             ) : (
               // cutout 실패 폴백 — 원본을 뭉개지 않고 깔끔한 둥근 스티커 프레임으로(자연 비율 유지)
               <div className="h-full overflow-hidden rounded-2xl border-2 border-[hsl(0_0%_100%/0.85)] bg-[hsl(0_0%_100%/0.85)] shadow-[0_4px_10px_hsl(258_60%_6%/0.4)]" style={{ aspectRatio: String(hero.aspect || 0.8) }}>
