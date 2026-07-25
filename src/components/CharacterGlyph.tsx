@@ -8,7 +8,7 @@
  *  - 종류끼리 **실루엣만으로** 구분되게(귀 모양·머리 윤곽이 식별 축).
  *  - 라벨과 그림이 반드시 일치(구 🦸=사람 이모지로 "망토"를 표현하던 불일치 제거).
  */
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 import { CHARACTER_GLYPH_GRADIENTS, type CharacterGlyphName } from "@/lib/characterGlyphs";
 
@@ -169,13 +169,8 @@ const SHAPES: Record<CharacterGlyphName, (g: string) => ReactNode> = {
   ),
 };
 
-export const CharacterGlyph = ({
-  name,
-  className,
-}: {
-  name: CharacterGlyphName;
-  className?: string;
-}) => {
+/** SVG 실루엣 — 일러스트가 없거나 로드 실패했을 때의 폴백. 절대 깨지지 않는 하한선. */
+const GlyphSvg = ({ name, className }: { name: CharacterGlyphName; className?: string }) => {
   const id = useId();
   const [from, to] = CHARACTER_GLYPH_GRADIENTS[name];
   return (
@@ -188,5 +183,31 @@ export const CharacterGlyph = ({
       </defs>
       {SHAPES[name](`url(#${id})`)}
     </svg>
+  );
+};
+
+/**
+ * 일러스트(생성 에셋) 우선, 실패 시 SVG 글리프 폴백.
+ * 에셋은 `public/assets/character-art/{name}.webp` (투명 배경) —
+ * scripts/gen_character_art.mjs + scripts/cutout_chromakey.py로 생성.
+ * 폴백을 남기는 이유: 에셋 누락·CDN 실패에도 캐릭터 만들기 화면이 비지 않게(ChoiceCards와 동일 원칙).
+ */
+export const CharacterGlyph = ({
+  name,
+  className,
+}: {
+  name: CharacterGlyphName;
+  className?: string;
+}) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <GlyphSvg name={name} className={className} />;
+  return (
+    <img
+      src={`/assets/character-art/${name}.webp`}
+      alt=""
+      aria-hidden
+      className={className}
+      onError={() => setFailed(true)}
+    />
   );
 };

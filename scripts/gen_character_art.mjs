@@ -1,0 +1,196 @@
+/**
+ * gen_character_art.mjs — 캐릭터 만들기 타일 아트 20종 생성 (Gemini)
+ *
+ * 왜: 캐릭터 생성은 아이가 제품에서 **가장 먼저 만지는 화면**이라 UI 비중이 크다.
+ *    SVG 글리프(Phase 2-2)로 이모지는 걷어냈지만 실루엣만으로는 읽힘 편차가 있었다
+ *    (망토가 치마로, 목도리가 아치로 읽힘). → 실제 일러스트로 승격.
+ *
+ * ⚠️ Gemini는 알파 채널을 못 만든다. `transparent background`를 요청하면 체크무늬를
+ *    "그림으로" 그려버린다. → 크로마키 배경 + 후처리 컷아웃이 정답(gen_game_assets.mjs 규약).
+ *    단 여기선 그린이 아니라 **마젠타**를 쓴다 — 이유는 CHROMAKEY 블록 주석 참조.
+ *
+ * 후처리: node scripts/gen_character_art.mjs 뒤 python3 scripts/cutout_chromakey.py
+ *
+ * 사용: node scripts/gen_character_art.mjs [키...]              (인자 없으면 20종 전부)
+ *       node scripts/gen_character_art.mjs --ref dog cat fox   (잘 나온 dog를 화풍 기준으로)
+ *       GEMINI_API_KEY 필요(.env — repo 루트 또는 워크트리 상위 ../../)
+ */
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, "..");
+const OUT_DIR = resolve(ROOT, "public/assets/character-art");
+
+// .env는 gitignore 대상 — 절대 커밋 금지(절대룰 #4). 워크트리엔 없을 수 있어 상위까지 탐색.
+const ENV_PATH = [resolve(ROOT, ".env"), resolve(ROOT, "../../.env")].find(existsSync);
+if (!ENV_PATH) throw new Error(".env를 찾지 못함 (repo 루트 또는 ../../)");
+const env = Object.fromEntries(
+  readFileSync(ENV_PATH, "utf8")
+    .split("\n")
+    .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
+    .map((l) => [
+      l.slice(0, l.indexOf("=")).trim(),
+      l.slice(l.indexOf("=") + 1).trim().replace(/^["']|["']$/g, ""),
+    ]),
+);
+const API_KEY = env.GEMINI_API_KEY;
+if (!API_KEY) throw new Error("GEMINI_API_KEY 없음");
+
+// imageModels.ts 주석 근거: preview 모델은 503·45s 타임아웃이 잦아 stable GA를 쓴다.
+const MODEL = "gemini-2.5-flash-image";
+
+/**
+ * 크로마키 컷아웃 조건.
+ * ⚠️ 게임 에셋(gen_game_assets.mjs)은 그린(#00FF00)을 쓰지만 **여기선 마젠타를 쓴다.**
+ *    이유: 아래 PALETTE 락에 "sage mint green"이 들어 있어서, 그린을 요구하면 모델이
+ *    배경까지 팔레트에 맞춰 세이지 그린(141,189,108)으로 그려버린다 — 실측 확인(2026-07-26,
+ *    rabbit/cape 파일럿에서 배경 제거율 10%/0%). 팔레트에 없는 색이어야 지시가 안 싸운다.
+ *    마젠타는 우리 따뜻한 팔레트 어디에도 없어 안전하다.
+ */
+const CHROMAKEY = `
+CRITICAL BACKGROUND REQUIREMENTS — these override every color instruction above:
+1. BACKGROUND: Solid, flat, uniform chromakey magenta. Use EXACTLY hex color #FF00FF (RGB 255, 0, 255). The entire background must be this single pure magenta with NO variation, NO gradients, NO shadows, NO lighting effects. The palette rules above apply to the SUBJECT ONLY and must NOT be applied to the background.
+2. WHITE OUTLINE: The subject must have a clean white outline 3 pixels wide separating it from the magenta background.
+3. NO MAGENTA OR PINK ON SUBJECT: the subject itself must not contain magenta, hot pink, or purple-pink.
+4. SHARP EDGES: crisp, well-defined edges, no soft or blurry boundaries.
+5. The subject floats free with nothing beneath it - no ground plane, no pedestal, no contact shadow.
+6. NO CONTAINER SHAPE: do not draw the subject on a card, tile, badge, sticker, circle, rounded square, frame, or any panel. There must be NOTHING between the subject and the magenta background. The magenta must touch the subject's white outline directly on all sides.
+7. FULL BLEED: the magenta fills the entire image edge to edge and corner to corner. Do NOT draw a magenta rectangle sitting inside a differently colored border or margin.`.trim();
+
+/**
+ * 화풍 — 게임 에셋의 크레용 그레인은 **여기선 쓰지 않는다**.
+ * 이 타일은 40px 안팎으로 표시돼서 그레인이 노이즈로 뭉갠다.
+ * 대신 두꺼운 라운드 외곽선 + 평면 채움으로 "작아도 읽히는" 쪽에 건다.
+ */
+const STYLE = `Draw it as a friendly children's picture-book illustration with bold simplified shapes, thick soft rounded outlines, and flat clean color fills. No texture grain, no fine detail, no thin lines. The shape must stay instantly recognizable when shrunk to 40 pixels.`;
+
+/** 팔레트 락 — DESIGN.md 토큰(coral/peach/mint/sky/lilac/cream)에 맞춘다. */
+/**
+ * ⚠️ 이 블록이 두 번의 실패를 고친 지점이다.
+ *  1차: "colors stay light"+"buttery cream" → 개체가 거의 흰색. 배경이 흰 타일이라 사라짐.
+ *  2차: 명도 하한만 넣고 팔레트를 **목록으로** 줬더니 모델이 목록 첫 색(sage mint green)으로
+ *       수렴해 20종이 거의 전부 초록이 됐다(모드 붕괴).
+ *  → 결론: 팔레트를 "고르라고" 주면 안 된다. **종류별 지배색을 코드가 배정**한다.
+ *     프롬프트 미세조정이 아니라 배정 테이블이 해법이었다.
+ */
+const HUE = {
+  coral: "warm coral — a soft but clearly saturated red-orange",
+  peach: "warm peach-gold — a soft saturated orange-yellow",
+  mint: "sage mint green — a soft muted green",
+  sky: "gentle sky blue — a soft mid-tone blue",
+  lilac: "soft lilac — a gentle mid-tone purple",
+};
+
+/** 지배색 배정 — 5색 × 4종. 5열 그리드에서 같은 색이 나란히 오지 않도록 분산 */
+const HUE_OF = {
+  cat: "coral", fox: "coral", ribbon: "coral", boots: "coral",
+  child: "peach", lion: "peach", bear: "peach", crown: "peach",
+  dinosaur: "mint", scarf: "mint", backpack: "mint", hat: "mint",
+  dog: "sky", fairy: "sky", cape: "sky", glasses: "sky",
+  rabbit: "lilac", wizard: "lilac", wand: "lilac", necklace: "lilac",
+};
+
+const palette = (key) => `COLOR — this is assigned, do not choose your own:
+The subject's dominant fill color must be ${HUE[HUE_OF[key]]}. Use it for the largest area of the subject so the tile reads as that one color at a glance.
+Never navy, never dark brown, never olive, never neon, never grey.
+CONTRAST FLOOR — this tile sits on a PURE WHITE background: the dominant color must be a clear mid-tone, obviously darker than white so the shape stands out. Do NOT render the subject white, off-white, cream, or pastel-pale. Cream/white may appear only as a small accent (eyes, highlights), never as the main body color.`;
+
+const FRAMING = `Strict front-facing orthographic view, flat 2D framing with zero perspective. Light it evenly with completely flat ambient light — no rendered shading, no gradient falloff, no cast shadow. Square 1:1 framing with the subject centered and filling about 78 percent of the frame. The image contains the subject only — no letters, no writing, no caption anywhere.`;
+
+const tile = (key, subject) =>
+  `Create a single icon-like children's picture-book illustration of ${subject}.
+${STYLE}
+${palette(key)}
+${FRAMING}
+
+${CHROMAKEY}`;
+
+/** 키 = characterGlyphs.ts의 CharacterGlyphName과 1:1 (라벨↔그림 일치가 이 작업의 핵심) */
+export const ASSETS = {
+  // ── 주인공 종류 10 ──
+  // ⚠️ 사람 얼굴은 지배색 배정에서 제외한다 — peach를 배정해도 모델이 "얼굴 전체를 그 색으로"
+  //    해석해 초록/주황 피부가 나왔다(1~4차 반복). 피부는 팔레트가 아니라 살색이어야 한다.
+  child: tile("child", "a cheerful young child's face seen from the front — a simple round head with short tidy hair, two big happy eyes and a wide open smile. CRITICAL: this is a human child, so the face and skin must be a natural warm light skin tone (soft peachy beige). The skin must NEVER be green, never blue, never grey, never any non-human color. Only the hair may take a different color. No beard, no glasses, no mask, no hat"),
+  rabbit: tile("rabbit", "a cute rabbit's head seen from the front, with two tall upright ears, round cheeks and a tiny nose"),
+  cat: tile("cat", "a cute cat's head seen from the front, with two pointed triangular ears, whiskers, and a small triangle nose"),
+  dog: tile("dog", "a cute puppy's head seen from the front, with two soft floppy ears hanging down beside its face and a round friendly snout"),
+  fox: tile("fox", "a cute fox's head seen from the front, with two sharp pointed ears, a narrow pointed snout, and a cream-colored cheek patch"),
+  bear: tile("bear", "a cute bear's head seen from the front, with two small round ears on top and a round soft muzzle"),
+  lion: tile("lion", "a cute lion's face seen from the front, ringed by a full round mane in warm golden coral and peach tones, with a small friendly muzzle in the middle. The mane must be warm coral-gold, never olive, never khaki, never brown"),
+  dinosaur: tile("dinosaur", "a cute baby dinosaur's head and neck seen from the side, with a rounded snout, a friendly eye, and a row of small soft triangular plates along its back"),
+  fairy: tile("fairy", "a tiny cute fairy seen from the front, a small simple body with two large translucent butterfly wings spread wide behind it"),
+  wizard: tile("wizard", "a friendly wizard seen from the front, wearing a tall pointed hat with a wide brim that covers most of the figure, with a small kind face beneath it"),
+
+  // ── 시그니처 아이템 10 ──
+  ribbon: tile("ribbon", "a single pretty hair ribbon tied in a bow, with two rounded loops and two short ribbon tails"),
+  glasses: tile("glasses", "a single pair of round eyeglasses seen straight from the front, two round lenses joined by a bridge, with the temple arms visible at the sides"),
+  cape: tile("cape", "a single hero's cape hanging by itself, with a rounded collar at the top and the fabric flaring wide and wavy at the bottom, clearly a cape and not a skirt or a dress"),
+  hat: tile("hat", "a single tall top hat seen from the front, with a wide flat brim and a decorative band around it"),
+  scarf: tile("scarf", "a single knitted winter scarf, looped once around an invisible neck with two striped ends hanging down, clearly soft knitted fabric"),
+  backpack: tile("backpack", "a single child's backpack seen from the front, a rounded bag body with a top flap, a small front pocket, and two shoulder straps"),
+  crown: tile("crown", "a single royal crown seen from the front, with rounded points, small round jewels, and a decorated band"),
+  wand: tile("wand", "a single magic wand held diagonally, a slim stick with a plump five-pointed star at its tip and a few sparkles around the star"),
+  necklace: tile("necklace", "a single necklace laid out in a wide open curve, a fine chain with one large teardrop gem pendant hanging at the bottom center"),
+  boots: tile("boots", "a single pair of rain boots standing side by side, short and chunky with rounded toes and a folded cuff at the top"),
+};
+
+const argKeys = process.argv.slice(2).filter((a, i, arr) => a !== "--ref" && arr[i - 1] !== "--ref");
+const keys = argKeys.length ? argKeys : Object.keys(ASSETS);
+const bad = keys.filter((k) => !ASSETS[k]);
+if (bad.length) throw new Error(`알 수 없는 키: ${bad.join(", ")}`);
+
+mkdirSync(OUT_DIR, { recursive: true });
+
+/**
+ * 참조 이미지(--ref KEY) — gen_choice_cards.ts의 검증된 화풍 일관성 기법.
+ * 20종을 각각 독립 생성하면 색·굵기·배경준수가 제각각이 된다(1~3차 실패의 근본원인).
+ * 잘 나온 한 장을 첨부해 "이 그림과 같은 화풍·같은 배경 규칙으로"라고 못박으면 수렴한다.
+ */
+const REF_KEY = (() => {
+  const i = process.argv.indexOf("--ref");
+  return i > -1 ? process.argv[i + 1] : null;
+})();
+const REF_PART = REF_KEY
+  ? {
+      inlineData: {
+        mimeType: "image/png",
+        data: readFileSync(resolve(OUT_DIR, `${REF_KEY}.raw.png`)).toString("base64"),
+      },
+    }
+  : null;
+const REF_TEXT = REF_KEY
+  ? `\n\nSTYLE REFERENCE: The attached image is the exact target style. Match its line weight, its flat fill treatment, its level of simplification, and — critically — its full-bleed magenta background and white outline. Draw a DIFFERENT subject as described above, but make it look like it came from the same set as the attached image.`
+  : "";
+
+async function gen(key) {
+  const parts = REF_PART ? [REF_PART, { text: ASSETS[key] + REF_TEXT }] : [{ text: ASSETS[key] }];
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+      body: JSON.stringify({ contents: [{ parts }] }),
+    },
+  );
+  if (!res.ok) throw new Error(`${key}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+  const json = await res.json();
+  const part = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+  if (!part) throw new Error(`${key}: 이미지 파트 없음 — ${JSON.stringify(json).slice(0, 250)}`);
+  const out = resolve(OUT_DIR, `${key}.raw.png`);
+  writeFileSync(out, Buffer.from(part.inlineData.data, "base64"));
+  return out;
+}
+
+let ok = 0;
+for (const key of keys) {
+  try {
+    const p = await gen(key);
+    ok++;
+    console.log(`✓ ${key} → ${p.replace(ROOT + "/", "")}`);
+  } catch (e) {
+    console.log(`✗ ${key} — ${e.message}`);
+  }
+}
+console.log(`\n${ok}/${keys.length} 생성. 다음: python3 scripts/cutout_chromakey.py`);
