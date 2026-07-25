@@ -15,12 +15,17 @@
  * 복귀는 역방향 소리(sfxPortalClose)가 닫는 괄호를 친다. 연출은 게임/테마와 무관하게
  * 항상 동일하다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
  *
- * ## 빛의 파문 — 카드에서 세계가 피어난다 (2026-07-25 재설계)
- * 아이가 탭한 카드 자리를 원점으로 **세 층의 원형 클립이 함께 커진다**:
- * 세계(라이브 게임) < 밝은 빛 띠 < 옅은 번짐. 세 반지름의 차가 곧 띠의 두께라
- * 확산 내내 두께가 유지되고, 밝은 띠는 세계와 번짐 사이의 **고리로만** 보인다.
- * 화면이 하얘지는 순간이 한 번도 없다 — 두 화풍(카드=플랫 스티커 / 게임 배경=페인팅)이
- * 맞닿는 경계는 언제나 띠 아래에 있고, 띠가 그 자리를 태우며 지나간다.
+ * ## 빛의 파문 — 카드에서 세계가 피어난다 (2026-07-25 재설계, 마스크 구멍으로 정정)
+ * 아이가 탭한 카드 자리를 원점으로 **덮개에 마스크로 구멍이 뚫리며** 게임이 드러나고,
+ * 그 구멍 가장자리를 밝은 빛 띠가 타고 퍼진다. 화면이 하얘지는 순간이 한 번도 없다 —
+ * 두 화풍(카드=플랫 스티커 / 게임 배경=페인팅)이 맞닿는 경계는 언제나 띠 아래에 있고,
+ * 띠가 그 자리를 태우며 지나간다.
+ * ⚠️ 최초 구현은 `clip-path circle()` 3층(세계<빛띠<번짐)이었다 — 그러나 clip-path는
+ * 요소를 원 **안에만** 보이게 할 뿐 구멍을 뚫지 않는다. 그 구성은 반투명 덮개가 화면
+ * 전체를 처음부터 덮은 채 원이 커지며 게임을 **하얗게 덮어가는** 정반대 그림이었다
+ * (2026-07-25 브라우저 스크린샷으로 확증). 지금은 덮개에 `mask-image` 구멍을 내고
+ * (`ripple-cover`), 그 구멍 가장자리 오프셋만큼 띠 그라디언트(`ripple-ring`)를 얹는
+ * 2층 구성이다 — 반지름(구멍 크기) 하나가 마스크와 띠를 함께 몬다.
  * 카드는 **확대하지 않는다**(현행 다이브는 768px 카드를 데스크탑에서 2227px로 늘려
  * 2.9배 업스케일이었다). 뜸(1박) 동안 카드 자리에서 빛을 머금고 숨을 들이켠 뒤 파문이 나간다.
  * 드러나는 것은 정지 이미지가 아니라 **이미 마운트되어 돌아가는 게임 캔버스**라
@@ -34,14 +39,13 @@
  * 프리리더에게 문턱이고, 갇힘(D7) 자체가 구조적으로 사라진다.
  */
 import { Suspense, useCallback, useEffect, useState } from "react";
-import type { CSSProperties } from "react";
-import { m, useReducedMotion } from "motion/react";
+import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
 import confetti from "canvas-confetti";
 import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
-import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE_RADII } from "./portalTiming";
+import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE } from "./portalTiming";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -158,6 +162,34 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
   const gentle = clearTone === "gentle";
+
+  // ── [빛의 파문] 구멍 반지름 하나가 덮개 마스크와 밝은 띠를 함께 몬다 ──
+  const hole = useMotionValue(RIPPLE.hole[0]);
+  const o = portalOrigin(portalCard?.from);
+  const at = `${o.x}% ${o.y}%`;
+
+  useEffect(() => {
+    if (reduced) return;
+    // 뜸 동안 구멍을 닫아둔 채 기다렸다가(같은 값 2개) 파문이 나간다
+    const controls = animate(hole, [RIPPLE.hole[0], RIPPLE.hole[0], RIPPLE.hole[1]], {
+      duration: PORTAL_MS / 1000,
+      times: [0, poolFraction(), 1],
+      ease: [0.42, 0.04, 0.26, 1],
+    });
+    return () => controls.stop();
+    // 마운트 1회 의식
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const holeEdge = useTransform(hole, (v) => v + RIPPLE.feather);
+  const ringIn   = useTransform(hole, (v) => Math.max(0, v + RIPPLE.ring.inner));
+  const ringPeak = useTransform(hole, (v) => v + RIPPLE.ring.peak);
+  const ringOut  = useTransform(hole, (v) => v + RIPPLE.ring.outer);
+  const ringFade = useTransform(hole, (v) => v + RIPPLE.ring.fade);
+
+  const coverMask = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${hole}%, #000 ${holeEdge}%)`;
+  const ringBg = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${ringIn}%, #fff ${ringPeak}%, hsl(var(--paper) / 0.55) ${ringOut}%, transparent ${ringFade}%)`;
+
   const handleClear = useCallback(() => setPhase("clear"), []);
   // 스킵 = 조용히 이야기로 — 닫는 괄호 소리만 치고 즉시 복귀(게임은 장식, 답변은 그대로 확정)
   const handleSkip = useCallback(() => {
@@ -202,44 +234,30 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
           <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
 
-        {/* ── [빛의 파문] 세 층이 카드 자리에서 함께 커진다. 반지름 차 = 띠 두께.
-             reduced-motion은 이 층들을 쓰지 않고 아래 하드컷 배경막만 쓴다. ── */}
-        {phase === "portal" && !reduced && (() => {
-          const o = portalOrigin(portalCard?.from);
-          const at = `${o.x}% ${o.y}%`;
-          const pool = poolFraction();
-          const ease: [number, number, number, number] = [0.42, 0.04, 0.26, 1];
-          const layer = (
-            name: string,
-            [r0, r1]: [number, number],
-            z: string,
-            style: CSSProperties,
-          ) => (
+        {/* ── [빛의 파문] 덮개에 마스크로 구멍을 내 게임을 원점에서 드러내고,
+             그 가장자리를 밝은 띠가 타고 퍼진다. 화면이 하얘지는 순간이 없다.
+             ⚠️ clip-path는 요소를 원 **안에만** 보이게 할 뿐 구멍을 뚫지 못한다 —
+                그 구성은 게임을 덮어버려 폐기됐다(2026-07-25 브라우저 확증). ── */}
+        {phase === "portal" && !reduced && (
+          <>
             <m.div
-              key={name}
-              data-fx={name}
+              data-fx="ripple-cover"
               aria-hidden
-              className={`absolute inset-0 ${z}`}
-              style={style}
-              initial={{ clipPath: `circle(${r0}% at ${at})` }}
-              animate={{ clipPath: [`circle(${r0}% at ${at})`, `circle(${r0}% at ${at})`, `circle(${r1}% at ${at})`] }}
-              transition={{ duration: PORTAL_MS / 1000, times: [0, pool, 1], ease }}
+              className="absolute inset-0 z-40"
+              style={{
+                background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach) / 0.55) 100%)`,
+                WebkitMaskImage: coverMask,
+                maskImage: coverMask,
+              }}
             />
-          );
-          return (
-            <>
-              {layer("ripple-glow", RIPPLE_RADII.glow, "z-40", {
-                background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach) / 0.5) 100%)`,
-                opacity: 0.42,
-              })}
-              {layer("ripple-light", RIPPLE_RADII.light, "z-[45]", {
-                background: `radial-gradient(circle at ${at}, #fff 0%, hsl(var(--paper)) 60%, hsl(var(--peach) / 0.6) 100%)`,
-              })}
-              {/* 세계 층은 배경을 그리지 않는다 — 아래 마운트된 라이브 게임이 그대로 비친다 */}
-              {layer("ripple-world", RIPPLE_RADII.world, "z-[46]", { background: "transparent" })}
-            </>
-          );
-        })()}
+            <m.div
+              data-fx="ripple-ring"
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-[45]"
+              style={{ background: ringBg }}
+            />
+          </>
+        )}
 
         {/* ── [뜸] 탭한 카드 자리에서 빛이 고이고 숨을 들이켠다. **확대하지 않는다** —
              원래 크기를 살짝 넘겼다 다시 움츠러드는 예비동작만. ── */}

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PORTAL_MS, PORTAL_POOL_MS, PORTAL_SPREAD_MS, PORTAL_REDUCED_MS, poolFraction, RIPPLE_RADII } from "./portalTiming.ts";
+import { PORTAL_MS, PORTAL_POOL_MS, PORTAL_SPREAD_MS, PORTAL_REDUCED_MS, poolFraction, RIPPLE } from "./portalTiming.ts";
 import { __music } from "./gameMusic.ts";
 
 test("포털 길이 = 게임 BGM 정확히 1마디 (이 설계의 근거)", () => {
@@ -19,11 +19,21 @@ test("poolFraction은 키프레임 times에 그대로 쓸 수 있는 0~1 비율"
   assert.equal(f, PORTAL_POOL_MS / PORTAL_MS);
 });
 
-test("파문 3층 반지름은 세계 < 밝은띠 < 옅은번짐 순서이고 시작·끝 모두 그 순서를 지킨다", () => {
-  const { world, light, glow } = RIPPLE_RADII;
-  assert.ok(world[0] < light[0] && light[0] < glow[0], "시작 반지름 순서");
-  assert.ok(world[1] < light[1] && light[1] < glow[1], "끝 반지름 순서");
-  assert.ok(world[1] >= 150, "세계는 화면 대각선을 넘겨 덮어야 한다");
+test("구멍은 0에서 시작해 화면을 덮을 만큼 커진다", () => {
+  const [r0, r1] = RIPPLE.hole;
+  assert.equal(r0, 0, "시작은 닫힌 상태 — 게임이 안 보여야 한다");
+  assert.ok(r1 >= 150, "원점이 모서리 쪽이어도 화면을 덮어야 한다");
+});
+
+test("밝은 띠 오프셋은 안→밖 순서이고 구멍 바깥에 걸린다", () => {
+  const { inner, peak, outer, fade } = RIPPLE.ring;
+  assert.ok(inner < peak && peak < outer && outer < fade, "띠 정점이 구멍 가장자리 바깥");
+  assert.ok(peak > 0, "정점이 구멍 안쪽이면 띠가 게임을 가린다");
+});
+
+test("페더는 양수이고 띠 정점보다 작다 — 경계가 띠에 먹히지 않는다", () => {
+  assert.ok(RIPPLE.feather > 0);
+  assert.ok(RIPPLE.feather < RIPPLE.ring.fade);
 });
 
 test("reduced-motion 문턱은 현행 450ms을 유지한다", () => {

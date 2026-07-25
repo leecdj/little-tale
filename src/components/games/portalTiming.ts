@@ -36,12 +36,18 @@ export function poolFraction(): number {
 }
 
 /**
- * 파문 3층의 clip-path circle() 반지름 [시작%, 끝%].
- * 세 반지름의 **차이가 곧 빛 띠의 두께**다 — 차가 일정해 확산 내내 두께가 유지된다.
- * 세계(가장 안쪽)만 화면을 덮고, 그 바깥 고리에서 밝은 띠와 옅은 번짐이 보인다.
+ * 파문 기하 — **마스크 구멍**과 그 가장자리를 타는 **밝은 띠**.
+ *
+ * ⚠️ clip-path 3층 구성(구 RIPPLE_RADII)은 폐기됐다. clip-path는 요소를 원 **안에만**
+ *    보이게 하지 구멍을 뚫지 않아서, 실제로는 게임이 처음부터 노출되고 빛이 그것을
+ *    덮어가는 정반대 그림이 나왔다(2026-07-25 브라우저 확증).
+ *    덮개에 마스크로 구멍을 내야 "원점에서 게임이 드러난다"가 된다.
  */
-export const RIPPLE_RADII = {
-  world: [0, 150] as [number, number],
-  light: [5, 163] as [number, number],
-  glow: [9, 178] as [number, number],
+export const RIPPLE = {
+  /** 마스크 구멍 반지름 [시작%, 끝%]. 끝값은 원점이 모서리에 있어도 화면을 덮는 여유 */
+  hole: [0, 155] as [number, number],
+  /** 구멍 가장자리 페더(%p) — 딱딱한 경계를 없앤다 */
+  feather: 5,
+  /** 밝은 띠의 구멍 반지름 대비 오프셋(%p). inner<peak<outer<fade */
+  ring: { inner: -2, peak: 4, outer: 16, fade: 24 },
 };
