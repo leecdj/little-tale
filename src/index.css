@@ -190,7 +190,7 @@
     margin: 0.06em 0.12em 0 0;
     /* tailwind.config.ts의 fontFamily.sans와 동일해야 한다 — 여기만 옛 서체로 남으면
        플립북 첫 글자(드롭캡)만 다른 서체로 찍힌다. 스택 변경 시 양쪽 같이 고칠 것. */
-    font-family: Quicksand, "Gothic A1", ui-sans-serif, system-ui, sans-serif;
+    font-family: Quicksand, "Gowun Dodum", ui-sans-serif, system-ui, sans-serif;
     font-size: 2.45em;
     line-height: 0.82;
     font-weight: 700;
