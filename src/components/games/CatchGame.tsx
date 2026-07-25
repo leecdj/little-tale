@@ -20,6 +20,7 @@ import {
   type CatchState,
 } from "./catchEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type CatchArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
@@ -63,9 +64,10 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
     return stopGameMusic;
   }, []);
 
-  const applyTap = useCallback((px: number, py: number) => {
+  // aspect는 px/py를 재는 그 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조)
+  const applyTap = useCallback((px: number, py: number, aspect: number) => {
     const before = stateRef.current;
-    const next = tapAt(before, px, py);
+    const next = tapAt(before, px, py, aspect);
     stateRef.current = next;
     if (next.justCaught.length > before.justCaught.length) {
       const p = next.justCaught[next.justCaught.length - 1];
@@ -85,7 +87,7 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
       if (!box) return;
       const px = ((e.clientX - box.left) / box.width) * 100;
       const py = ((box.bottom - e.clientY) / box.height) * 100;
-      applyTap(px, py);
+      applyTap(px, py, aspectOf(box));
     },
     [applyTap],
   );

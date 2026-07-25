@@ -23,6 +23,7 @@ import {
   type EchoState,
 } from "./echoEngine";
 import { ComboBadge } from "./ComboBadge";
+import { aspectOf } from "./hitGeometry";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type EchoArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -73,10 +74,11 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
     setRipples((r) => [...r.slice(-6), { id, x, y, at: t, kind }]);
   }, []);
 
+  // aspect는 px/py를 재는 그 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조)
   const applyTap = useCallback(
-    (px: number, py: number) => {
+    (px: number, py: number, aspect: number) => {
       const before = stateRef.current;
-      const next = tapAt(before, px, py);
+      const next = tapAt(before, px, py, aspect);
       stateRef.current = next;
       if (next.justLit.length > 0) {
         const p = next.justLit[0];
@@ -106,7 +108,7 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
       if (!box) return;
       const px = ((e.clientX - box.left) / box.width) * 100;
       const py = ((box.bottom - e.clientY) / box.height) * 100; // y는 아래가 0
-      applyTap(px, py);
+      applyTap(px, py, aspectOf(box));
     },
     [applyTap],
   );

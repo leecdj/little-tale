@@ -17,6 +17,8 @@
  * Math.random/Date.now 없음. 발광석·바위 위치는 id 기반 결정적.
  */
 
+import { hitDist, targetRadius } from "./hitGeometry.ts";
+
 /** 이어 밝힐 발광석 수(진행 칸) */
 export const ECHO_TARGET = 8;
 
@@ -122,14 +124,18 @@ export function tick(s: EchoState, dtMs: number): EchoState {
  * - 다음 발광석(창 안): 켜짐 +1·콤보 +1.
  * - 둔한 바위(창 안, 더 가깝거나 발광석 밖): 마지막 켠 돌 -1(바닥 0)·콤보 0 (스테이크≠벌).
  * - 빈 어둠: 파동만(무벌). 발광석·바위 둘 다 창 안이면 **더 가까운 쪽**이 이기되 동거리는 발광석 승(공정).
+ *
+ * @param aspect 스테이지 높이/너비(`hitGeometry.ts`). 기본 1 = 옛 정사각 가정.
+ *   발광석은 `targetRadius`로 관대하게, **폭탄은 그림 크기 그대로** — 어두워서 안 보이는
+ *   위험물의 판정까지 커져 있던 문제를 없앤다(검수 2026-07-25).
  */
-export function tapAt(s: EchoState, x: number, y: number): EchoState {
+export function tapAt(s: EchoState, x: number, y: number, aspect = 1): EchoState {
   const next = nextStone(s);
-  const dNext = next ? Math.hypot(next.x - x, next.y - y) : Infinity;
+  const dNext = next ? hitDist(next.x, next.y, x, y, aspect) : Infinity;
   let dDecoy = Infinity;
   let decoy: Stone | null = null;
   for (const d of s.decoys) {
-    const dist = Math.hypot(d.x - x, d.y - y);
+    const dist = hitDist(d.x, d.y, x, y, aspect);
     if (dist < dDecoy) {
       dDecoy = dist;
       decoy = d;
@@ -137,7 +143,7 @@ export function tapAt(s: EchoState, x: number, y: number): EchoState {
   }
 
   // 다음 발광석 — 창 안이고 바위보다 가깝거나 같으면 켠다
-  if (next && dNext <= HIT_R && dNext <= dDecoy) {
+  if (next && dNext <= targetRadius(HIT_R) && dNext <= dDecoy) {
     const combo = Math.min(COMBO_MAX, s.combo + 1);
     return { ...s, lit: s.lit + 1, combo, justLit: [...s.justLit, { x: next.x, y: next.y, combo }] };
   }
