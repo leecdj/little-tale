@@ -18,7 +18,12 @@ export default {
         short: { raw: "(orientation: landscape) and (max-height: 520px) and (pointer: coarse)" },
       },
       fontFamily: {
-        sans: ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // 한글 폴백은 반드시 굵기축이 있는 서체여야 한다.
+        // Gowun Dodum은 400 한 벌뿐이라 font-semibold/bold/extrabold(157개 선언)가
+        // 전부 브라우저 합성 볼드로 렌더됐다 — 라틴(Quicksand)만 진짜 굵기를 가져서
+        // 같은 문장 안에서 한글만 힘이 빠져 보였다(2026-07-25 미감 감사).
+        // Gothic A1 = 둥근 인상이라 Quicksand와 한 세트로 읽히고 400~800 실굵기 제공.
+        sans: ['Quicksand', 'Gothic A1', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         serif: ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
         display: ['Quicksand', 'Jua', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },

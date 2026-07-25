@@ -33,13 +33,18 @@
 
 ## 2. 타이포그래피 **[확정]**
 
-> **전역 `font-sans` 단일 스택** — Quicksand + Gowun Dodum. `font-serif` / `font-display` **앱 UI에서 사용 안 함**.
+> **전역 `font-sans` 단일 스택** — Quicksand + Gothic A1. `font-serif` / `font-display` **앱 UI에서 사용 안 함**.
 > `tailwind.config.ts`에 serif·display 패밀리는 /_design 비교·레거시용으로만 남김.
+>
+> **한글 폴백은 굵기축이 있는 서체만 쓴다 [확정 · 2026-07-25].** 구 스택의 Gowun Dodum은 400 한 벌뿐이라
+> `font-semibold/bold/extrabold` 157개 선언이 전부 **브라우저 합성(가짜) 볼드**로 렌더됐다. 라틴만 진짜 굵기라
+> 한 문장 안에서 한글만 힘이 빠져 보였다. 폴백 교체 시 **`index.html` 폰트 링크 · `fontFamily.sans` ·
+> `src/index.css`의 `.drop-cap`** 세 곳을 반드시 함께 바꾼다(하드코딩된 곳은 drop-cap 하나).
 
 ### 단일 역할
 | 클래스 | 스택 | 용도 |
 |---|---|---|
-| **`font-sans`** (기본) | Quicksand / Gowun Dodum | **전 화면** — body, 제목, 버튼, 채팅, 플립북, `.drop-cap` |
+| **`font-sans`** (기본) | Quicksand / Gothic A1 | **전 화면** — body, 제목, 버튼, 채팅, 플립북, `.drop-cap` |
 
 ### 도입 (적용됨)
 1. `index.html` — Google Fonts 링크 ✅
