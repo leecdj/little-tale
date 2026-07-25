@@ -15,6 +15,7 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages, CreditCard, Sparkles, ShieldCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
+import { cn } from '@/lib/utils';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
@@ -144,6 +145,33 @@ const HomePage = () => {
                   <Languages className="w-4 h-4 text-secondary" />
                   <span>5개 언어 지원</span>
                 </div>
+              </div>
+
+              {/* 완성 동화책 증거 — 그림책을 파는 첫 화면에 그림이 0장이던 문제(2026-07-25 감사 L·1).
+                  새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
+                  데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
+                  1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
+              <div className="hidden lg:block pt-3">
+                <div className="flex items-end -space-x-6">
+                  {[storybookSample1, storybookSample3, storybookSample2].map((src, i) => (
+                    <img
+                      key={i}
+                      src={src}
+                      alt=""
+                      aria-hidden
+                      loading="lazy"
+                      width={148}
+                      height={148}
+                      className={cn(
+                        "w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg",
+                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : i === 0 ? "-rotate-6" : "rotate-6",
+                      )}
+                    />
+                  ))}
+                </div>
+                <p className="mt-3.5 text-xs text-muted-foreground">
+                  아이들이 직접 만든 동화책이에요
+                </p>
               </div>
 
             </div>

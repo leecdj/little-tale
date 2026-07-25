@@ -30,12 +30,14 @@ const THEMES = [
   { value: 'nature', label: '자연', image: '/assets/scenes/nature-3.webp', description: '자연과 동물 친구들' },
 ];
 
+// ⚠️ 국기는 DESIGN.md §9 이모지 금지의 **유일한 명시적 예외**(2026-07-26 사용자 확정).
+// 국가/언어 식별은 국기가 가장 빠르고, 대체할 자체 아이콘 세트가 없다. §9에 예외로 기록됨.
 const LANGUAGES = [
-  { value: 'ko', label: '한국어' },
-  { value: 'en', label: 'English' },
-  { value: 'ja', label: '日本語' },
-  { value: 'zh', label: '中文' },
-  { value: 'es', label: 'Español' },
+  { value: 'ko', label: '한국어', flag: '🇰🇷' },
+  { value: 'en', label: 'English', flag: '🇺🇸' },
+  { value: 'ja', label: '日本語', flag: '🇯🇵' },
+  { value: 'zh', label: '中文', flag: '🇨🇳' },
+  { value: 'es', label: 'Español', flag: '🇪🇸' },
 ];
 
 export const StoryDetailsCard = ({
@@ -107,6 +109,7 @@ export const StoryDetailsCard = ({
                 layout="chip"
                 selected={localLanguage === lang.value}
                 onClick={() => setLocalLanguage(lang.value)}
+                icon={<span aria-hidden>{lang.flag}</span>}
                 label={lang.label}
               />
             ))}
