@@ -1,77 +1,59 @@
 /**
- * [게임 셸] 건너뛰기 — 갇히지 않을 출구. 있되, 눈에 띄지 않는다.
+ * [게임 셸] 건너뛰기 — 갇히지 않을 출구. **배지로 또렷하게 보인다.**
  *
  * ## 왜 공통 컴포넌트인가 (검수 2026-07-25 · 치명 2)
  * 같은 마크업이 게임 8곳에 복사돼 있었다(`right-3 top-10 · paper/0.85 pill · text-sm`).
- * 한 곳을 고쳐도 나머지 일곱이 안 따라오는 구조라, 먼저 하나로 합친다.
+ * 한 곳을 고쳐도 나머지 일곱이 안 따라오는 구조라 하나로 합쳤다.
  *
- * ## 무엇이 문제였나
- * 실측 **98.5 × 36px** — WCAG 최소 터치 타깃(44×44)에 못 미치는데,
- * **시각적으로는 화면에서 가장 강한 요소**였다(흰 알약·굵은 한글·오른쪽 위 고정).
- * 라이브 슬롯 6장을 찍어 보니 전부 그랬다. 4~8세 아이가 게임을 켰을 때
- * 눈이 가장 먼저 가는 곳이 **나가는 문**이었다.
+ * ## 무엇이 문제였고, 무엇을 남겼나
+ * 실측 **98.5 × 36px** — WCAG 최소 터치 타깃(44×44)에 못 미쳤다. 그건 고쳐서 유지한다.
  *
- * 게다가 프리리더에게 **한글 텍스트**다. 셸은 바로 이 이유로 "계속" 버튼을 이미 없앴다
- * ("'계속' 버튼을 읽고 눌러야 하는 건 프리리더에게 문턱" — GameStage.tsx). 같은 논리가
- * 여기엔 적용되지 않았다.
+ * 대비는 한 번 낮췄다가(불투명도 0.4·아이콘 전용·3초 지연) **되돌렸다** — 사용자 판정
+ * 2026-07-26 "게임 내 건너뛰기는 잘 보여야 해, 배지 형식으로". 근거가 맞선다:
+ * 검수 쪽 근거는 "화면에서 가장 밝은 게 나가는 문이면 안 된다"였고, 제품 쪽 근거는
+ * **이 버튼의 실사용자가 아이가 아니라 부모**라는 것이다. 부모가 못 찾는 출구는
+ * 갇힘(D7)을 막지 못한다. 후자가 이긴다 — 출구는 찾으라고 있는 것이다.
  *
- * ## 어떻게 고치나 — 세 가지를 분리한다
- * 1. **히트박스 ≥ 44×44** — 접근성은 오히려 키운다(누르려는 사람은 쉽게).
- * 2. **시각 무게는 낮춘다** — 아이콘만(lucide, DESIGN.md §9 "직접 그린 SVG 폐기"),
- *    배경·글자 대비를 배경 수준으로. 찾으면 보이고, 안 찾으면 안 보인다.
- * 3. **3초 뒤에 나타난다** — 첫인상 3초는 게임 세계가 독점한다(game-design:
- *    "첫 3초 안에 시각적 와"). 갇힘 방지는 그 뒤에 해도 늦지 않다.
+ * 대신 "가장 밝은 것" 자리는 다른 것이 가져간다: 피날레의 **「한 번 더」**가 브랜드 코랄로
+ * 크게 뜬다(GameStage A3). 나가는 문은 또렷하되, 제일 눈에 띄는 건 다시 노는 문이다.
  *
- * ⚠️ 없애지는 않는다 — D7(갇힘)은 실제 위험이고, 이 버튼은 주로 **부모의** 출구다.
+ * ## 배지 설계
+ * - **또렷한 대비** — 종이색 배지 + 먹색 글자. 어두운 세계(동굴)·밝은 세계(소풍) 양쪽에서 읽힌다.
+ * - **아이콘 + 글자** — 아이콘만으로는 "무슨 버튼인지"가 부모에게도 모호했다. 배지는 라벨을 갖는다.
+ * - **히트박스 ≥ 44×44** — 접근성 이득은 그대로 유지(`min-h-11`).
+ * - **아이콘은 lucide 단일 세트**(DESIGN.md §9 "직접 그린 SVG 폐기").
+ * - **위치는 옛 8곳과 동일**(`right-3 top-10`) — 부모의 근육 기억을 지킨다.
  */
-import { memo, useEffect, useState } from "react";
-import { useReducedMotion } from "motion/react";
+import { memo } from "react";
 import { SkipForward } from "lucide-react";
-
-/** 게임 세계가 첫인상을 독점하는 시간(ms). 이 뒤에 출구가 조용히 나타난다 */
-export const SKIP_REVEAL_MS = 3000;
 
 type SkipButtonProps = {
   onSkip: () => void;
 };
 
 export const SkipButton = memo(({ onSkip }: SkipButtonProps) => {
-  const reduced = useReducedMotion();
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    const t = window.setTimeout(() => setShown(true), SKIP_REVEAL_MS);
-    return () => window.clearTimeout(t);
-  }, []);
-
   return (
     <button
       type="button"
-      // 게임 판이 pointerdown으로 탭을 먹으므로 전파를 끊는다(옛 8곳 공통 동작 유지)
+      // 게임 판이 pointerdown으로 탭을 먹으므로 전파를 끊는다(옛 8곳 공통 동작 유지).
+      // ⚠️ dodge의 jumpOnly 슬롯은 화면 아무 데나 탭이 점프라, 이게 없으면 skip 탭이 점프로 샌다.
       onPointerDown={(e) => {
         e.stopPropagation();
         onSkip();
       }}
-      // 프리리더가 읽을 글자가 없으므로 이름은 보조기술에만 준다
       aria-label="게임 건너뛰고 이야기로 돌아가기"
-      aria-hidden={!shown}
-      tabIndex={shown ? 0 : -1}
-      // 히트박스는 44×44 이상(접근성) — 안의 아이콘만 작고 옅다.
-      // 위치는 옛 8곳과 동일(right-3 top-10)이라 부모의 근육 기억이 유지된다.
-      className="absolute right-3 top-10 z-40 grid h-11 w-11 place-items-center rounded-full
-                 text-[hsl(var(--paper))] transition-opacity duration-500
-                 hover:opacity-90 focus-visible:opacity-100"
+      className="absolute right-3 top-10 z-40 inline-flex min-h-11 items-center gap-1.5
+                 rounded-full px-3.5 py-2 text-sm font-bold
+                 text-[hsl(var(--ink))] shadow-md transition-transform active:scale-95"
       style={{
-        // 배경은 거의 없다 — 어두운 세계(동굴)·밝은 세계(소풍) 양쪽에서 읽히도록
-        // 먹색 옅은 원 + 종이색 아이콘. 대비는 "찾으면 보이는" 수준으로 낮춘다.
-        backgroundColor: "hsl(var(--ink) / 0.22)",
-        opacity: shown ? 0.4 : 0,
-        pointerEvents: shown ? "auto" : "none",
-        transitionDuration: reduced ? "0ms" : undefined,
+        // 종이색 배지 + 먹색 테두리 — 어느 세계에 놓아도 배지로 또렷하게 읽힌다.
+        backgroundColor: "hsl(var(--paper) / 0.94)",
+        border: "1.5px solid hsl(var(--ink) / 0.16)",
       }}
     >
       {/* DESIGN.md §9 — 시스템 컨트롤 아이콘은 lucide 단일 세트, 스트로크 1.75~2 */}
-      <SkipForward size={18} strokeWidth={2} aria-hidden />
+      <SkipForward size={16} strokeWidth={2.25} aria-hidden />
+      건너뛰기
     </button>
   );
 });
