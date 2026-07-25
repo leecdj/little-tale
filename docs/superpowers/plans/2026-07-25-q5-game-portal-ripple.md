@@ -205,6 +205,8 @@ git commit -m "feat(game): 포털 타이밍을 순수 모듈로 분리 + 1마디
 
 `src/components/games/gameMusic.test.ts` **맨 끝에 추가**한다(기존 테스트는 건드리지 않는다).
 
+⚠️ 이 테스트들은 모듈 전역 상태를 공유한다. **서로의 실행 순서에 기대지 않도록** 각 테스트가 자기 전제를 직접 세운다(arm 하거나, 소비해서 비우거나).
+
 ```ts
 test("armGameMusicDelay: 걸어둔 지연을 한 번만 소비한다", () => {
   armGameMusicDelay(2000);
@@ -213,6 +215,7 @@ test("armGameMusicDelay: 걸어둔 지연을 한 번만 소비한다", () => {
 });
 
 test("armGameMusicDelay: 걸지 않았으면 0 (기존 즉시 시작 동작 보존)", () => {
+  __music.takeStartDelay(); // 앞 테스트와 무관하게 비운 상태에서 시작
   assert.equal(__music.takeStartDelay(), 0);
 });
 
@@ -287,7 +290,7 @@ export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GA
 Run: `npm test 2>&1 | tail -6`
 Expected: `fail 0`
 
-⚠️ 테스트는 **파일 내 선언 순서대로** 돈다. 위 3개는 서로 모듈 상태를 공유하므로 추가한 순서를 바꾸지 말 것("걸지 않았으면 0"이 첫 테스트의 소비 뒤에 오는 것이 의도다).
+각 테스트가 자기 전제를 직접 세우므로 선언 순서를 바꿔도 통과해야 한다. 실패하면 `takeStartDelay()`가 소비 후 0으로 비우지 않는 것이다.
 
 - [ ] **Step 5: 커밋**
 
@@ -643,7 +646,7 @@ test("GAME_LOADERS의 키가 GAME_SLOTS가 쓰는 게임을 전부 덮는다", (
 });
 ```
 
-⚠️ `registry.ts`는 `react`의 `lazy`를 import한다. `node --test`에서 react import가 실패하면 이 테스트가 못 돈다 — **Step 3에서 로더 맵을 react 의존 없는 별도 export로 뽑는 이유가 이것이다.** 테스트는 `GAME_LOADERS`만 import하되, 모듈 최상단의 `lazy()` 호출이 react를 끌어온다. 실행해서 실패 원인이 react import면 로더 맵을 `gameLoaders.ts`로 분리하고 `registry.ts`가 그것을 소비하게 바꾼다.
+✅ `registry.ts`가 `node --test`에서 그대로 import된다는 것은 **사전 확인했다**(react `lazy` 포함, `./GameStage` import는 type-only라 소거됨). 파일을 분리할 필요 없다.
 
 - [ ] **Step 2: 실패를 확인한다**
 
@@ -887,8 +890,11 @@ Expected: FAIL — `portalDiveGeom이(가) 아직 남아 있다`
 import를 보강한다.
 
 ```ts
+import type { CSSProperties } from "react";
 import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE_RADII } from "./portalTiming";
 ```
+
+⚠️ `CSSProperties`는 **타입 import로 따로 가져온다.** `GameStage.tsx`는 react를 named import(`{ Suspense, useCallback, … }`)로만 쓰고 있어 `React.` 네임스페이스가 없다 — `React.CSSProperties`라고 쓰면 타입체크에 걸린다.
 
 `Suspense` 블록 **바로 아래**에 넣는다(삭제한 블록들 자리).
 
@@ -904,7 +910,7 @@ import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE_RADI
             name: string,
             [r0, r1]: [number, number],
             z: string,
-            style: React.CSSProperties,
+            style: CSSProperties,
           ) => (
             <m.div
               key={name}
