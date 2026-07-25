@@ -15,8 +15,12 @@
  */
 import { hitDist2 } from "./hitGeometry.ts";
 
-/** 친구로 만들 다람쥐 수 */
-export const LURE_TARGET = 5;
+/**
+ * 친구로 만들 다람쥐 수. 실측 후 5→8 (사용자 판정 2026-07-26 "lure는 8마리로 할까").
+ * 5마리는 3.2초로 전 게임 중 가장 짧았다 — 다람쥐 가족과 친해지는 이야기인데
+ * 친해질 새가 없었다. 8마리면 10초대에 들어온다(길이 계측 표는 leafEngine 참조).
+ */
+export const LURE_TARGET = 8;
 
 /** 다람쥐 반경(화면 폭 %) — 도토리 도달·탭 판정. 4~8세라 넉넉하게 */
 export const SQUIRREL_R = 9;
@@ -79,9 +83,25 @@ export type LureState = {
  * id 기반 결정적 다람쥐 — 위쪽에 고르게 흩어 덤불에서 빼꼼(Math.random 없이).
  */
 function makeSquirrel(id: number): Squirrel {
-  // x는 15~85% 고르게, y는 62~84%에서 id로 살짝 흩는다
-  const homeX = LURE_TARGET > 1 ? 15 + ((id - 1) * 70) / (LURE_TARGET - 1) : 50;
-  const homeY = 64 + ((id * 23) % 18);
+  // ## 왜 두 줄인가 (실측 2026-07-26)
+  // 옛 배치는 개수와 무관하게 **한 줄**(x = 15 + (id-1)*70/(N-1))이었다. 5→8마리로 늘리자
+  // 간격이 17.5%→10%로 좁아졌는데 스프라이트 폭은 그대로라, 390px 화면에서 간격 39px에
+  // 스프라이트 59px — **이웃끼리 20px씩 겹쳤다**(실측 겹침 5쌍). 장애물·돗자리와 같은
+  // 단위 불일치(간격은 개수에 반비례, 크기는 고정)다.
+  //
+  // 지금은 앞줄/뒷줄로 나눠 흩는다. 4마리씩이라 x 간격이 23%(≈91px)로 스프라이트보다 넉넉히
+  // 크고, 두 줄이 y로 22% 떨어져 세로로도 안 겹친다. 덤으로 세로 폭을 더 써서 아래쪽
+  // 빈 땅이 줄고, "가족이 길에 흩어져 있다"가 한 줄로 늘어선 것보다 자연스럽다.
+  const perRow = Math.ceil(LURE_TARGET / 2);
+  const row = Math.floor((id - 1) / perRow);
+  const col = (id - 1) % perRow;
+  const inRow = row === 0 ? perRow : LURE_TARGET - perRow;
+  // 뒷줄은 살짝 안쪽으로 — 두 줄이 격자가 아니라 어긋나 보인다
+  const a = row === 0 ? 15 : 21;
+  const b = row === 0 ? 85 : 79;
+  const homeX = inRow > 1 ? a + (col * (b - a)) / (inRow - 1) : (a + b) / 2;
+  // 앞줄 50 / 뒷줄 72 — 스프라이트 높이(≈7%)보다 훨씬 크게 벌린다. 흔들기는 결정적 지터로만
+  const homeY = (row === 0 ? 50 : 72) + ((id * 13) % 5) - 2;
   return {
     id,
     x: homeX,

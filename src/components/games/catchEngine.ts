@@ -21,8 +21,12 @@
  */
 import { hitDist2, targetRadius } from "./hitGeometry.ts";
 
-/** 잡아야 할 물건 수(진행 칸) */
-export const CATCH_TARGET = 10;
+/**
+ * 잡아야 할 물건 수(진행 칸). 실측 후 10→16 (사용자 판정 2026-07-26 "10~15초는 되어야").
+ * 화면 밀도는 안 바뀐다 — 동시 표시는 ON_SCREEN(5)이 따로 잡고, 물건은 잡히는 대로
+ * 보충되기 때문이다. 즉 여기 숫자는 "얼마나 오래 노나"만 정한다.
+ */
+export const CATCH_TARGET = 16;
 
 /** 동시에 떠다니는 물건 수 */
 export const ON_SCREEN = 5;

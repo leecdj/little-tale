@@ -41,6 +41,30 @@ type CatchGameProps = {
 /** 종류(kind)별 기본 물건 스프라이트 — 슬롯이 catchArt.items로 덮는다 */
 const DEFAULT_ITEMS: GameSpriteKey[] = ["sandwich", "picnicApple", "juiceCup"];
 
+/** 돗자리 한 줄에 놓이는 최대 자리 수 — 이보다 많으면 뒷줄로 넘어간다 */
+const MAT_ROW_MAX = 8;
+
+/**
+ * i번째 자리가 돗자리 어디에 놓이는가(축적존 기준 %).
+ *
+ * ## 왜 줄을 나누나 (검수 2026-07-26)
+ * 옛 코드는 개수와 무관하게 **한 줄**에 `12 + i*76/(N-1)`로 깔았다. CATCH_TARGET을
+ * 10→16으로 올리자 간격이 8.4%→5.1%로 줄어 자리(7%)·물건(9%)이 **서로 겹쳐 사슬**이 됐다
+ * — 장애물 간격 때와 똑같은 단위 불일치(간격은 개수에 반비례, 크기는 고정)다.
+ *
+ * 지금은 8자리마다 뒷줄로 넘긴다. 간격이 10.9%로 돌아와 안 겹치고, 소풍상이
+ * **한 줄에서 두 줄로 차오르는** 그림이 되어 "상이 가득 찬다"가 오히려 더 잘 보인다.
+ * 뒷줄은 살짝 위·살짝 어긋나게 둬 격자가 아니라 차려놓은 상처럼 읽힌다.
+ */
+function matSpot(i: number): { lx: number; by: number } {
+  const row = Math.floor(i / MAT_ROW_MAX);
+  const col = i % MAT_ROW_MAX;
+  const perRow = Math.min(MAT_ROW_MAX, CATCH_TARGET);
+  const lx = 12 + (col * 76) / Math.max(1, perRow - 1) + (row % 2) * 4; // 뒷줄은 반 칸 어긋나게
+  const by = 16 + row * 30; // 뒷줄이 위 — 돗자리에 깊이가 생긴다
+  return { lx, by };
+}
+
 export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) => {
   const reduced = useReducedMotion();
   const stateRef = useRef<CatchState>(createCatchState());
@@ -170,12 +194,12 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
              상단 추상 점이 하던 일을 돗자리가 대신한다. */}
         {Array.from({ length: CATCH_TARGET }, (_, i) => {
           if (i < caught) return null; // 채운 자리는 아래에서 진짜 물건으로 그린다
-          const lx = 12 + (i * 76) / Math.max(1, CATCH_TARGET - 1);
+          const { lx, by } = matSpot(i);
           return (
             <span
               key={`slot-${i}`}
               className="absolute rounded-full border-2 border-dashed border-[hsl(var(--paper)/0.55)]"
-              style={{ left: `${lx}%`, bottom: "16%", width: "7%", aspectRatio: "1", transform: "translateX(-50%)" }}
+              style={{ left: `${lx}%`, bottom: `${by}%`, width: "7%", aspectRatio: "1", transform: "translateX(-50%)" }}
               aria-hidden
             />
           );
@@ -184,12 +208,12 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
         {/* 돗자리에 놓인 물건 — 잡은 수만큼(결정적 위치) */}
         {Array.from({ length: caught }, (_, i) => {
           const sp = spriteFor(i);
-          const lx = 12 + (i * 76) / Math.max(1, CATCH_TARGET - 1);
+          const { lx, by } = matSpot(i);
           return (
             <span
               key={`set-${i}`}
               className="absolute"
-              style={{ left: `${lx}%`, bottom: "16%", width: "9%", aspectRatio: "1", transform: "translateX(-50%)" }}
+              style={{ left: `${lx}%`, bottom: `${by}%`, width: "9%", aspectRatio: "1", transform: "translateX(-50%)" }}
             >
               {sp ? <img src={sp.src} alt="" draggable={false} className="h-full w-full object-contain" /> : null}
             </span>

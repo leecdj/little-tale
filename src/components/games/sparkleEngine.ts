@@ -13,8 +13,12 @@
  */
 import { hitDist2, targetRadius } from "./hitGeometry.ts";
 
-/** 터뜨려야 할 반짝이 수 */
-export const SPARKLE_TARGET = 12;
+/**
+ * 터뜨려야 할 반짝이 수. 실측 후 12→16 (사용자 판정 2026-07-26 "10~15초는 되어야").
+ * 동시 표시(ON_SCREEN_BASE·difficultyAt)는 그대로라 화면이 더 붐비지 않는다 —
+ * 이 숫자는 "얼마나 오래 노나"만 정한다.
+ */
+export const SPARKLE_TARGET = 16;
 
 /** 동시에 화면을 튀어다니는 반짝이 수. 진행할수록 는다(1→2→3층) */
 export const ON_SCREEN_BASE = 6;

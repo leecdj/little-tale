@@ -44,6 +44,29 @@ test("쓸기 = 반경 안 낙엽이 더미로 딸려온다(gathered +·콤보 +�
   assert.ok(s.leaves.length < before, "쓴 낙엽이 필드에 남아 있다");
 });
 
+test("한 접점 = 한 장 — 반경 안에 여럿 있어도 가장 가까운 한 장만 딸려온다", () => {
+  // 사용자 판정 2026-07-26 "leaf 한번 쓸면 한 장씩만 딸려오고".
+  // 옛 동작은 반경 안 전부를 한 번에 가져가 16장 게임이 7번 쓸면 끝났다(실측 4.3초).
+  const s0 = createLeafState();
+  // 한 점 둘레에 세 장을 모아 둔다 — 전부 SWEEP_R 안이다
+  const near: LeafState = {
+    ...s0,
+    leaves: [
+      { ...s0.leaves[0], id: 901, x: 50, y: 50 },
+      { ...s0.leaves[0], id: 902, x: 50 + SWEEP_R * 0.3, y: 50 },
+      { ...s0.leaves[0], id: 903, x: 50, y: 50 + SWEEP_R * 0.3 },
+    ],
+  };
+  const s = sweepAt(near, 50, 50);
+  assert.equal(s.gathered, 1, "한 번 쓸었는데 두 장 이상 딸려왔다");
+  assert.equal(s.justGathered.length, 1, "연출 신호도 한 장이어야 한다");
+  assert.equal(s.leaves.length, 2, "나머지 두 장이 필드에 남아야 한다");
+  assert.ok(
+    s.leaves.every((lf) => lf.id !== 901),
+    "가장 가까운 낙엽(901)이 아니라 다른 걸 가져갔다",
+  );
+});
+
 test("빈 자리 쓸기 = 아무 일 없음(무벌)", () => {
   const s0 = createLeafState();
   const s = sweepAt(s0, -50, -50); // 낙엽 없는 먼 곳
