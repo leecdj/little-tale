@@ -70,6 +70,8 @@ export const GAME_ASSET_SRC = {
   // 유인(lure) G3 — friendship.1 "다람쥐 가족" 대사(§8.4). target=대상, food=놓는 먹이. 슬롯 lureArt로 로드.
   squirrel: "/assets/game/squirrel.webp",
   acorn: "/assets/game/acorn.webp",
+  // [연속 배지 2026-07-26] 콤보 숫자가 앉는 별 훈장 받침 — 이모지(🔥) 대체(DESIGN.md §9)
+  comboBurst: "/assets/game/combo-burst.webp",
 } as const;
 
 /**

@@ -291,6 +291,18 @@ ${CRAYON}
 Rich saturated afternoon scene — a winding dirt path climbing a rolling green hill, soft wildflower meadow in coral and gold spilling down both sides, a few big rounded storybook trees and a small wooden fence along the ridge, wide bright blue sky with plump white clouds filling the upper part, warm golden light and a few petals drifting on the breeze. Fresh, open and adventurous, never dull. Keep the lower quarter simple and open (smooth packed dirt path) so a running child and obstacles placed on top stand out clearly.
 No people, no characters, no bicycles, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the hillside path scene only.`,
 
+  // ── [연속 배지 2026-07-26] 이모지(🔥) 폐기 · DESIGN.md §9 "시스템 아이콘에 이모지 금지" ──
+  // 숫자가 앉을 받침이라 **가운데를 비운다**. 색은 팔레트 락 밖의 금빛을 예외로 쓴다 —
+  // 콤보는 "상"이라 브랜드 코랄 위에 얹혀도 구분돼야 한다(위험물 경고색 예외와 같은 논리).
+  "combo-burst": `Create a children's book style game asset of a cheerful starburst rosette badge — a plump rounded star medal with soft wavy rays fanning out all around it, like a little award sticker a child would get for doing something well.
+${CRAYON}
+Use warm sunny gold and buttery cream for the rays with a soft coral outline, and a few tiny sparkles tucked between the rays. Bright, celebratory and proud — never sharp or aggressive.
+IMPORTANT: the very center must be a CLEAN OPEN flat area of plain soft cream with nothing drawn on it — no number, no letter, no face, no symbol — because a number will be placed on top of it later. The rays and sparkles stay around the outer edge only.
+${ORTHO}
+Square 1:1 framing with the badge filling 90 percent of the frame.
+
+${CHROMAKEY}`,
+
   // 지면 타일 — 좌우로 반복해 깔린다
   "ground-tile": `Create a wide horizontal strip of grassy ground for a children's side-scrolling game, showing the top grass surface and the soil layer beneath it.
 ${CRAYON}
