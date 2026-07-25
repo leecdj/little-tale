@@ -25,8 +25,13 @@ import type { GameComponentProps } from "./GameStage";
  * 파문(빛의 파문) 연출에는 lazy 청크 로딩을 가릴 커튼(흰 플래시)이 없다.
  * 그래서 카드가 반짝이기 시작하는 시점(`anticipateGame`)에 **미리** 청크를 받아둔다.
  * 그러려면 `lazy` 컴포넌트가 아니라 import 함수 자체를 부를 수 있어야 한다.
+ *
+ * ⚠️ 타입 주석(`: Record<…>`)이 아니라 `satisfies`인 이유: 주석을 달면 각 항목의
+ *    모듈 타입이 `unknown`으로 지워져 아래 GAME_REGISTRY의 캐스트가 눈먼 단언이 된다
+ *    (export 이름 오타를 typecheck가 못 잡고, 아이가 그 카드를 탭할 때야 터진다).
+ *    `satisfies`는 전수성은 강제하면서 모듈 타입은 보존한다.
  */
-export const GAME_LOADERS: Record<GameId, () => Promise<unknown>> = {
+export const GAME_LOADERS = {
   sparkle: () => import("./SparkleGame"),
   dodge: () => import("./DodgeGame"),
   lure: () => import("./LureGame"),
@@ -35,7 +40,7 @@ export const GAME_LOADERS: Record<GameId, () => Promise<unknown>> = {
   catch: () => import("./CatchGame"),
   leaf: () => import("./LeafGame"),
   slide: () => import("./SlideGame"),
-};
+} satisfies Record<GameId, () => Promise<unknown>>;
 
 /**
  * 청크를 미리 받아둔다. 실패는 조용히 통과 — 프리페치는 가산점이고,
