@@ -38,6 +38,7 @@ import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
+import { PORTAL_MS, PORTAL_REDUCED_MS } from "./portalTiming";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -111,10 +112,6 @@ type GameStageProps = {
   portalCard?: { src: string; from?: { x: number; y: number; w: number; h: number } } | null;
 };
 
-/** 문턱 의식 길이 — sfxPortalOpen 라이저(~1.1s)와 동기. lazy 청크 로드도 흡수한다 */
-const PORTAL_MS = 1300;
-/** reduced-motion 사용자의 문턱 — 연출 없이 입력만 잠시 막는다 */
-const PORTAL_REDUCED_MS = 450;
 
 /**
  * 빨려드는 반짝 파티클의 **시작 위치**(뷰포트 % — 가장자리 12점, 결정적).
