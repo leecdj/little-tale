@@ -32,8 +32,8 @@ export const DRAG = 0.34; // 공기저항(1/초) — passive terminal ≈ GRAVIT
 export const SWIPE_BOOST = 1.5; // 한 번 밀 때 붙는 속도 — 여러 번 밀어야 빨라진다(가속을 느낀다)
 export const RING_BOOST = 3.0; // 부스트 링을 맞춰 밀면 붙는 큰 속도
 export const RING_GRACE = 1.5; // 링에서 이만큼 안쪽이면 "맞춤"(세그먼트) — 관대(4~8세 타이밍)
-/** 부스트 링(기대감·스킬 표현) 위치 — 결정적. 지날 때 맞춰 밀면 큰 가속 */
-export const RING_SEGS = [4, 8, 11.5, 14] as const;
+/** 부스트 링(기대감·스킬 표현) 위치 — 결정적. 지날 때 맞춰 밀면 큰 가속. 6개(사용자 요청 +50%, 촘촘히) */
+export const RING_SEGS = [3, 5.5, 8, 10.5, 13, 15] as const;
 /** 출발 자동 유예(ms) — 아이가 안 밀어도 이 시간 뒤엔 저절로 출발(접근성). 첫 밀기가 있으면 즉시 출발. */
 export const LAUNCH_GRACE = 2200;
 
