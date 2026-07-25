@@ -335,3 +335,20 @@ test("배경이 없는 슬롯은 undefined", () => {
   );
   if (noBg) assert.equal(slotBgKey(noBg), undefined);
 });
+
+test("dodge 슬롯은 전부 '진행할수록 변하는 세계'를 갖는다", () => {
+  // dodge는 월드가 초당 38~58% 흐르는 탓에 발밑 자국 같은 **누적 오브젝트가 불가능**하다
+  // (DodgeGame.tsx 상단). 그래서 축적 신호가 화면 전체 연출(dodgeGlow)뿐인데,
+  // 2026-07-26까지 8슬롯 중 walkPathDawn **1곳만** 켜져 있었다 — 나머지 7개는 아무리 잘해도
+  // 세계가 그대로였다. dodge는 24슬롯의 1/3이라 그 대부분이 축적 없이 돌던 셈이다.
+  // 새 dodge 슬롯을 저작할 때 이걸 빠뜨리면 여기서 잡힌다.
+  const missing: string[] = [];
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    for (const card of [0, 1]) {
+      const r = resolveGameSlot(slot, card);
+      if (r.game !== "dodge") continue;
+      if (!r.obstacleArt?.dodgeGlow) missing.push(`${key} card${card === 0 ? "A" : "B"}`);
+    }
+  }
+  assert.deepEqual(missing, [], `세상 변화(dodgeGlow)가 없는 dodge 슬롯: ${missing.join(", ")}`);
+});

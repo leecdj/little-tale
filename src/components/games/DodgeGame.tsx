@@ -41,8 +41,10 @@ import { SkipButton } from "./SkipButton";
 import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
-import { GAME_FULLBG_SRC, useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams } from "./gameAssets";
+import { GAME_FULLBG_SRC, useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams, type DodgeGlow } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
+// DESIGN.md §9 — 시스템 컨트롤 아이콘은 lucide 단일 세트(이모지 금지)
+import { ArrowBigDown, ArrowBigUp } from "lucide-react";
 
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
 const FLOOR_H = 20;
@@ -56,6 +58,64 @@ const FLOOR_H = 20;
  *    보이는데 규칙상 피격**이라는 거짓말이 됐다.
  */
 const DEFAULT_HIGH_OPENING = 0.76;
+
+/**
+ * 세계별 "진행할수록 변하는" 연출표(세상 축적 ⑤). 배정 이유는 `gameAssets.ts`의 DodgeGlow 주석.
+ *
+ * ## 왜 mix-blend-mode인가 (브라우저 실측 2026-07-26)
+ * 처음엔 전부 **평범한 알파 오버레이**로 짰다가 화면에서 보고 버렸다. 파란 하늘에 주황을
+ * 알파로 얹으면 보색이 상쇄돼 **하늘이 회색으로 탁해진다** — 노을이 아니라 필름을 씌운 꼴이었다.
+ * 크레용 그림책 화풍의 생명이 채도인데 그걸 깎는 연산이었다.
+ *
+ * 지금은 두 연산을 나눈다:
+ * - **soft-light** — 색이 *도는* 세계(노을·새벽·무지개). 원본 채도를 지키면서 빛만 물들인다.
+ *   실측: 하늘은 파랑을 유지한 채 따뜻해지고 바닥이 금빛으로 간다.
+ * - **screen** — 빛이 *더해지는* 세계(무대 조명·창빛). 어두운 데는 그대로, 밝은 데가 더 밝아진다.
+ *   실측: 무대 배경에 그려진 랜턴이 실제로 "켜진" 것처럼 보인다.
+ *
+ * `max`는 다 통과했을 때의 최종 불투명도다.
+ * ⚠️ 이 레이어는 **배경(z-0)과 주인공(z-10) 사이(z-5)** 에 깔린다 — 변하는 건 세계뿐이고
+ *    주인공도 장애물(z-16)도 원래 색 그대로다. 무지개를 아치로 넣을 때 이 순서가 틀려
+ *    아이가 씻겨 나간 적이 있다(실측 2026-07-26).
+ */
+const WORLD_GLOW: Record<DodgeGlow, { background: string; blend: "soft-light" | "screen" | "normal"; max: number }> = {
+  // 새벽빛이 아래에서 차오른다 — 길·언덕
+  dawn: {
+    background: "linear-gradient(to top, hsl(38 100% 62%) 0%, hsl(45 100% 70% / 0.50) 40%, transparent 74%)",
+    blend: "soft-light",
+    max: 1,
+  },
+  // 노을이 위에서 내린다 — 운동장·놀이터
+  sunset: {
+    background: "linear-gradient(to bottom, hsl(18 95% 58%) 0%, hsl(32 95% 62% / 0.55) 46%, transparent 82%)",
+    blend: "soft-light",
+    max: 1,
+  },
+  // 무지개 띠 — 물보라·사탕하늘. soft-light라 옅은 값이어도 색이 산다
+  // ⚠️ **아치여야 한다.** 처음엔 가로 띠(linear-gradient)로 짰는데 화면에서는 "색이 살짝 도는"
+  //    것일 뿐 무지개로 안 읽혔다(실측 2026-07-26). 화면 아래 바깥을 중심으로 한 radial의
+  //    얇은 링이라야 하늘을 가로지르는 활이 된다.
+  //    blend도 normal이다 — screen으로는 밝은 낮 배경 위에서 희끄무레해져 색 띠가 안 보였다.
+  //    주인공 아래 레이어라 실색을 써도 아이가 안 씻긴다.
+  rainbow: {
+    background:
+      "radial-gradient(115% 88% at 50% 126%, transparent 60%, hsl(285 70% 66% / 0.42) 63.5%, hsl(215 80% 62% / 0.45) 67%, hsl(150 65% 58% / 0.40) 70.5%, hsl(48 95% 62% / 0.45) 74%, hsl(14 85% 62% / 0.42) 77.5%, transparent 81%)",
+    blend: "normal",
+    max: 1,
+  },
+  // 무대 조명이 위에서 원뿔로 내려온다 — 커튼·무대
+  spotlight: {
+    background: "radial-gradient(120% 78% at 50% -6%, hsl(48 100% 72% / 0.55) 0%, hsl(45 95% 66% / 0.22) 42%, transparent 70%)",
+    blend: "screen",
+    max: 1,
+  },
+  // 창빛이 왼쪽 위에서 비스듬히 든다 — 도서관 같은 실내
+  window: {
+    background: "linear-gradient(148deg, hsl(45 100% 70% / 0.50) 0%, hsl(42 90% 62% / 0.20) 36%, transparent 64%)",
+    blend: "screen",
+    max: 1,
+  },
+};
 
 type DodgeGameProps = {
   onClear: () => void;
@@ -106,6 +166,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   const bg = useGameBackgrounds();
   // [B5] 슬롯별 세로 풀블리드 배경(선택). 없으면 옛 가로 밴드 경로 그대로 — 회귀 0
   const fullBgSrc = obstacleArt?.bg ? GAME_FULLBG_SRC[obstacleArt.bg] : null;
+  // 세상 축적 ⑤ — 슬롯이 종류를 안 고르면 세계가 안 변한다(옛 dodgeDawn 미지정과 같은 동작)
+  const glow = obstacleArt?.dodgeGlow ? WORLD_GLOW[obstacleArt.dodgeGlow] : null;
 
   useEffect(() => {
     unlockGameAudio();
@@ -315,20 +377,25 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
         aria-hidden
       />
 
-      {/* ── [ST-H 잔존분] 아침 밝아짐 — 통과할수록 화면이 환해진다(세상 축적 ⑤) ──
+      {/* ── 세상 축적 ⑤ — 통과할수록 세계가 변한다 ──
           "잘해도 화면에 남는 게 없다"를 고치는 유일한 장치다. 같이 있던 어둠 추격은 접었고
           (2026-07-23 — dodgeEngine.ts 상단 [ST-H 접음]), 이 연출만 남겼다.
           ⚠️ 발밑 자국으로 축적을 만들 수는 없다 — 월드가 초당 38~58% 흐르는 탓에 0.8초면
              화면 밖이라 **안 쌓인다**(브라우저 실측 2026-07-23). 그래서 축적을 화면 전체로 옮겼다.
-          ⚠️ 렌더 전용이다 — 엔진 상태를 안 읽고 `cleared` 하나만 본다(판정·스테이크 불변). */}
-      {obstacleArt?.dodgeDawn && (
+          ⚠️ 렌더 전용이다 — 엔진 상태를 안 읽고 `cleared` 하나만 본다(판정·스테이크 불변).
+          종류·세계별 배정 이유는 `gameAssets.ts`의 DodgeGlow 주석. */}
+      {glow && (
         <div
-          data-fx="chase-dawn"
-          className="pointer-events-none absolute inset-0 z-[13]"
+          data-fx="world-glow"
+          data-glow={obstacleArt?.dodgeGlow}
+          // ⚠️ z는 배경(z-0)보다 위, **주인공(z-10)보다 아래**여야 한다.
+          //    옛 chase-dawn은 z-13이라 주인공 위에 덮였고, 값을 세게 주자 빨간 장화가
+          //    분홍으로 씻겼다(브라우저 실측 2026-07-26). 변해야 하는 건 세계지 아이가 아니다.
+          className="pointer-events-none absolute inset-0 z-[5]"
           style={{
-            opacity: Math.min(1, cleared / DODGE_TARGET),
-            background:
-              "linear-gradient(to top, hsl(38 100% 72% / 0.40) 0%, hsl(45 100% 82% / 0.22) 38%, transparent 72%)",
+            opacity: Math.min(1, cleared / DODGE_TARGET) * glow.max,
+            background: glow.background,
+            mixBlendMode: glow.blend,
             transition: "opacity 420ms",
           }}
           aria-hidden
@@ -683,26 +750,37 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
           rhythm과 통일된 온보딩, 화면이 깔끔하다(사용자 확정 2026-07-22, ST-O §13.4).
           dual(점프+숙이기, 현 growth.0 1슬롯)만 큰 버튼 2개 유지 — 조작이 둘이라 탭-애니웨어로는
           못 가린다(4~6세는 상하 탭 영역 경계를 못 읽는다, NN/g 아동 UX §13.4·상단 주석).
-          버튼: 아이콘-우선 원형 썸(Pok Pok·Toca류), 96px = 물리 ≥2cm(NN/g 타깃). */}
+          버튼: 아이콘-우선 원형 썸(Pok Pok·Toca류).
+
+          ⚠️ **크기 산식이 틀려 있었다** (실측 2026-07-26). 옛 주석은 "96px = 물리 ≥2cm"라고
+             적었는데, 390 CSS px 뷰포트 폰(아이폰 13 = 실폭 64.6mm)에서 1 CSS px ≈ 0.166mm다.
+             즉 96px = **15.9mm** — game-design 스킬의 절대 하한 18mm(0.7in)에도 못 미쳤다.
+             120px = 19.9mm ≈ 권장 2cm. 아동 미스율이 급등하는 구간이라 하한이 아니라 권장으로 맞춘다.
+
+          ⚠️ 아이콘은 **이모지가 아니라 lucide**다(DESIGN.md §9 — 시스템 컨트롤은 단일 세트).
+             2026-07-26까지 여기만 🙇·🦘가 남아 있었다(이모지 제거 PR #470의 누락분). 이모지는
+             기기마다 다르게 그려져 "이 버튼이 뭐다"가 폰마다 달라지고, 크레용 화풍과도 안 맞았다.
+             제스처는 **위=폴짝 / 아래=숙이기** 화살표가 프리리더에게 가장 직관적이다
+             (글자 "점프"는 4~6세가 못 읽는다 — 라벨은 부모용으로 남긴다). */}
       {!jumpOnly && (
         <div className="z-30 flex shrink-0 items-center justify-center gap-8 bg-[hsl(var(--paper))] px-3 pb-4 pt-3 shadow-[0_-4px_16px_hsl(var(--ink)/0.12)]">
           <button
             type="button"
             onPointerDown={doDuck}
             aria-label="숙이기"
-            className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] shadow-lg ring-4 ring-[hsl(var(--secondary)/0.3)] transition-transform active:scale-90"
+            className="flex h-[120px] w-[120px] flex-col items-center justify-center rounded-full bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] shadow-lg ring-4 ring-[hsl(var(--secondary)/0.3)] transition-transform active:scale-90"
           >
-            <span className="text-3xl leading-none">🙇</span>
-            <span className="mt-1 text-sm font-extrabold">숙이기</span>
+            <ArrowBigDown size={34} strokeWidth={2} fill="currentColor" aria-hidden />
+            <span className="mt-0.5 text-sm font-extrabold">숙이기</span>
           </button>
           <button
             type="button"
             onPointerDown={doJump}
             aria-label="점프"
-            className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
+            className="flex h-[120px] w-[120px] flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
           >
-            <span className="text-3xl leading-none">🦘</span>
-            <span className="mt-1 text-sm font-extrabold">점프</span>
+            <ArrowBigUp size={34} strokeWidth={2} fill="currentColor" aria-hidden />
+            <span className="mt-0.5 text-sm font-extrabold">점프</span>
           </button>
         </div>
       )}
