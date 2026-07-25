@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { __music } from "./gameMusic.ts";
+import { __music, armGameMusicDelay } from "./gameMusic.ts";
 
 test("BPM 120 — 8분음표 간격이 0.25초", () => {
   assert.equal(__music.BPM, 120);
@@ -46,4 +46,22 @@ test("음악 볼륨은 사용자 청취 판정값이되 클리핑 한계 안에 
   assert.ok(__music.MASTER_GAIN >= 0.2, `음악 ${__music.MASTER_GAIN} — 들릴 만큼은 커야 한다`);
   // 동시 발음 합이 약 1.37배라 0.5를 넘으면 리미터로도 못 잡는다
   assert.ok(__music.MASTER_GAIN <= 0.5, `음악 ${__music.MASTER_GAIN} — 0.5 초과는 클리핑`);
+});
+
+test("armGameMusicDelay: 걸어둔 지연을 한 번만 소비한다", () => {
+  armGameMusicDelay(2000);
+  assert.equal(__music.takeStartDelay(), 2000);
+  assert.equal(__music.takeStartDelay(), 0, "두 번째 읽기는 0 — 다음 게임이 옛 지연을 물려받지 않는다");
+});
+
+test("armGameMusicDelay: 걸지 않았으면 0 (기존 즉시 시작 동작 보존)", () => {
+  __music.takeStartDelay(); // 앞 테스트와 무관하게 비운 상태에서 시작
+  assert.equal(__music.takeStartDelay(), 0);
+});
+
+test("armGameMusicDelay: 음수·NaN은 0으로 방어된다", () => {
+  armGameMusicDelay(-500);
+  assert.equal(__music.takeStartDelay(), 0);
+  armGameMusicDelay(Number.NaN);
+  assert.equal(__music.takeStartDelay(), 0);
 });

@@ -68,6 +68,35 @@ let step = 0; // 8분음표 단위 (마디당 8)
 let intensity = 0; // 0~1, 콤보에서 온다
 let muted = false;
 
+/**
+ * 다음 startGameMusic()이 사용할 시작 지연(ms). 0이면 즉시 시작(기존 동작).
+ *
+ * ## 왜 모듈 상태인가
+ * 포털(2000ms) 동안 게임 BGM이 울리면 포털 전주와 겹친다. 그렇다고 게임 9곳의
+ * `startGameMusic()` 호출부를 고치면 공유 계약이 넓어지고 회귀 위험이 생긴다.
+ * 대신 **부르는 쪽이 미리 예약**하고 startGameMusic이 조용히 소비한다.
+ *
+ * ⚠️ 예약은 GameStage의 effect에서 걸면 늦는다 — React는 자식 mount effect를
+ *    부모보다 먼저 실행하므로 게임의 startGameMusic()이 이미 돈다.
+ *    반드시 GameStage가 마운트되기 **전**(StoryStudio의 선택 핸들러)에 건다.
+ */
+let pendingStartDelayMs = 0;
+
+/**
+ * 다음 게임 BGM 시작을 이만큼 미룬다. 한 번 소비되면 초기화되므로
+ * 예약 후 게임이 안 뜨더라도 다음 게임에 새지 않는다.
+ */
+export function armGameMusicDelay(ms: number): void {
+  pendingStartDelayMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+/** 예약된 지연을 읽고 비운다 */
+function takeStartDelay(): number {
+  const ms = pendingStartDelayMs;
+  pendingStartDelayMs = 0;
+  return ms;
+}
+
 function ensure(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
@@ -168,7 +197,7 @@ export function startGameMusic(): void {
   step = 0;
   intensity = 0;
   tempoScale = 1;
-  nextNoteTime = c.currentTime + 0.08;
+  nextNoteTime = c.currentTime + 0.08 + takeStartDelay() / 1000;
   timer = window.setInterval(scheduler, TICK_MS);
 }
 
@@ -204,4 +233,4 @@ export function setGameMusicMuted(next: boolean): void {
 }
 
 /** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
-export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo };
+export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo, takeStartDelay };
