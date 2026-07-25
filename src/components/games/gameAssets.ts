@@ -51,7 +51,14 @@ export const GAME_ASSET_SRC = {
   cushionPad: "/assets/game/cushion-pad.webp", // family.0 거실 살금 — 조용히 딛는 방석 발판(ST-C)
   flourMound: "/assets/game/flour-mound.webp", // family.1 부엌 밀가루 — 콩콩 딛는 밀가루 더미 발판(ST-C)
   paintBlob: "/assets/game/paint-blob.webp", // growth.2 미술 물감 — 콩콩 찍는 무지개 물감 방울 발판(ST-C)
-  leafStep: "/assets/game/leaf-step.webp", // nature.0 시냇가 진흙 — 밟고 건너는 넓적 나뭇잎 징검다리(ST-C)
+  leafStep: "/assets/game/leaf-step.webp",
+  // ── [카드↔아트 정합 2026-07-26] 카드가 다른 물건을 말하는데 게임 그림이 하나였던 2슬롯 ──
+  // 감사 방법: renderAuthoredTurn으로 24슬롯 카드 A/B를 렌더하고 resolveGameSlot 결과를 비교 →
+  //   10슬롯은 갈리고 14는 동일. 동일 14 중 12는 정상(두 카드가 같은 동작을 다르게 말함)이고
+  //   나머지 2가 진짜 갭이었다.
+  mudStep: "/assets/game/mud-step.webp", // nature.0 카드A "맨발로 뽁뽁" — B(나뭇잎)만 있고 A가 없었다
+  handPrintPad: "/assets/game/hand-print-pad.webp", // growth.2 카드A "손바닥 콩콩"
+  footPrintPad: "/assets/game/foot-print-pad.webp", // growth.2 카드B "발바닥 콩콩" // nature.0 시냇가 진흙 — 밟고 건너는 넓적 나뭇잎 징검다리(ST-C)
   glowCrystal: "/assets/game/glow-crystal.webp", // echo G5 — 어둠 속 이어 밝히는 발광석(ST-D)
   caveBomb: "/assets/game/cave-bomb.webp", // [T4] echo 방해물 — 진짜 폭탄(이전 rock 대체)
   sandwich: "/assets/game/sandwich.webp", // catch G7 — 바람에 떠오르는 소풍 샌드위치(ST-D)

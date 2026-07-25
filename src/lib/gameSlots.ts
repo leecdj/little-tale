@@ -479,6 +479,12 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     afterQuestion: 5,
     game: "rhythm",
     rhythmArt: { pad: "paintBlob", bg: "artRoomPaint" },
+    // [카드↔아트 정합 2026-07-26] "손바닥"과 "발바닥"이 같은 물감 방울로 나왔다.
+    // 발판 자체는 중립(물감)이 맞지만 **찍히는 자국**은 카드를 따라야 한다. 조작 불변.
+    variants: [
+      { rhythmArt: { pad: "handPrintPad", bg: "artRoomPaint" } },
+      { rhythmArt: { pad: "footPrintPad", bg: "artRoomPaint" } },
+    ],
     reason:
       'Q5 위기1 · growth.ep2 물감 웅덩이(도장 찍으며 건너기) + 카드 A"🖐️ 손도장 콩콩 찍으며 ' +
       '건너자"/B"👣 발도장 콩콩 찍으며 건너자"(growth.ep2.obstacle) — 둘 다 박자 맞춰 도장 찍기 = ' +
@@ -508,6 +514,13 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     afterQuestion: 5,
     game: "rhythm",
     rhythmArt: { pad: "leafStep", bg: "creekMud" },
+    // [카드↔아트 정합 2026-07-26] 카드가 **다른 물건**을 말하는데 발판 그림이 하나였다 —
+    // A는 "맨발"인데 화면엔 나뭇잎이 깔렸다. A만 진흙 디딤(맨발 자국)으로 가른다.
+    // 조작(박자 맞춰 딛기)은 완전히 불변 — 스킨 채널만 바뀐다(§11.2 계약).
+    variants: [
+      { rhythmArt: { pad: "mudStep", bg: "creekMud" } },
+      {},
+    ],
     reason:
       'Q5 위기1 · nature.ep0 진흙탕(맨발 뽁뽁/나뭇잎 징검다리 밟으며 건너기) + 카드 A"🦶 맨발로 ' +
       '뽁뽁 걸어가자"/B"🌿 나뭇잎을 밟으며 가자"(nature.ep0.obstacle) — 둘 다 박자 맞춰 발 딛기 = ' +
