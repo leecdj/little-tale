@@ -12,7 +12,7 @@
  * 해제: ✕ 탭 / 자동(수 초) — 이후 세션 내 재노출 없음.
  */
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { X, Volume2 } from "lucide-react";
 import { unlockAudioOnGesture } from "@/lib/audioUnlock";
 
 const DISMISS_KEY = "lt-chat-sound-notice-dismissed";
@@ -67,7 +67,7 @@ export const ChatSoundNotice = () => {
     >
       <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-border/60 bg-card/95 py-2 pl-4 pr-2 shadow-lg backdrop-blur-md">
         <span className="text-lg" aria-hidden>
-          🔊
+          <Volume2 className="w-4 h-4" aria-hidden />
         </span>
         <p className="break-keep text-sm font-semibold text-foreground">
           친구 목소리가 나와요 · 볼륨을 켜주세요

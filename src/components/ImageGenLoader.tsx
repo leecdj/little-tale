@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const STAGES = ['✏️ 스케치하는 중...', '🎨 색칠하는 중...', '✨ 마무리 중...'] as const;
+const STAGES = ['스케치하는 중...', '색칠하는 중...', '마무리 중...'] as const;
 
 /**
  * 이미지 생성 로딩 — halftone 도트 + 단계 텍스트 순환.

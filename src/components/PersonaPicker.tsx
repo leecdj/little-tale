@@ -42,9 +42,6 @@ export function PersonaPicker({
           className="inline-flex items-center gap-1 h-9 pl-2.5 pr-2 rounded-full bg-primary/10 text-primary"
           aria-current="true"
         >
-          <span className="text-base leading-none" aria-hidden>
-            {current.emoji}
-          </span>
           <span className="text-[11px] font-semibold whitespace-nowrap">{current.label}</span>
         </div>
         <button
@@ -54,7 +51,6 @@ export function PersonaPicker({
           aria-label={`${next.label} 목소리로 바꾸기`}
           className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-muted/80 text-base transition-all active:scale-[0.97] disabled:cursor-not-allowed"
         >
-          <span aria-hidden>{next.emoji}</span>
         </button>
         {locked && <Lock className="w-3 h-3 text-muted-foreground mr-1" aria-hidden />}
       </div>
@@ -76,7 +72,6 @@ export function PersonaPicker({
             locked && "opacity-60 cursor-not-allowed",
           )}
         >
-          <span aria-hidden>{current.emoji}</span>
           {!compact && (
             <>
               <span>{current.label}</span>
@@ -89,7 +84,7 @@ export function PersonaPicker({
       <PopoverContent className="w-80 rounded-[22px] p-5">
         <p className="text-center text-[13px] font-semibold mb-4">누구 목소리로 읽어줄까요?</p>
         <div className="flex justify-between gap-1.5">
-          {PERSONA_UI.map(({ key, label, emoji }) => {
+          {PERSONA_UI.map(({ key, label }) => {
             const active = key === selected;
             return (
               <button
@@ -107,7 +102,6 @@ export function PersonaPicker({
                       : "bg-muted",
                   )}
                 >
-                  <span aria-hidden>{emoji}</span>
                 </span>
                 <span
                   className={cn(

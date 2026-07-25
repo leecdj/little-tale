@@ -31,11 +31,11 @@ const THEMES = [
 ];
 
 const LANGUAGES = [
-  { value: 'ko', label: '한국어', emoji: '🇰🇷' },
-  { value: 'en', label: 'English', emoji: '🇺🇸' },
-  { value: 'ja', label: '日本語', emoji: '🇯🇵' },
-  { value: 'zh', label: '中文', emoji: '🇨🇳' },
-  { value: 'es', label: 'Español', emoji: '🇪🇸' },
+  { value: 'ko', label: '한국어' },
+  { value: 'en', label: 'English' },
+  { value: 'ja', label: '日本語' },
+  { value: 'zh', label: '中文' },
+  { value: 'es', label: 'Español' },
 ];
 
 export const StoryDetailsCard = ({
@@ -107,7 +107,6 @@ export const StoryDetailsCard = ({
                 layout="chip"
                 selected={localLanguage === lang.value}
                 onClick={() => setLocalLanguage(lang.value)}
-                icon={<span>{lang.emoji}</span>}
                 label={lang.label}
               />
             ))}

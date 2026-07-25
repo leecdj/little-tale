@@ -161,7 +161,6 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
     authorName: character.authorName,
     description: `${typeDescriptions[character.type]} 친구`,
     color: 'from-primary to-secondary',
-    emoji: '✨',
     imageUrl: character.avatarImageUrl,
     intro: `${character.name}는 ${typeDescriptions[character.type]} 친구예요. 시그니처 아이템은 ${character.signatureItem}이에요!`,
     personality: '따뜻하고 상냥해요',
@@ -1015,7 +1014,7 @@ const StoryStudio = () => {
       12_000,
     );
 
-    onStage("✨ 그림을 그리고 있어!", 55);
+    onStage("그림을 그리고 있어!", 55);
     const imgRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
       {
@@ -1527,7 +1526,7 @@ const StoryStudio = () => {
             variant: "destructive",
           });
           setMessages([{
-            text: `안녕! 나는 ${character.name}야! 🌟 ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
+            text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
             isAI: true,
           }]);
           return;
@@ -1541,7 +1540,7 @@ const StoryStudio = () => {
             duration: 7000,
           });
           setMessages([{
-            text: `안녕! 나는 ${character.name}야! 🌟 ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
+            text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
             isAI: true,
           }]);
           return;
@@ -1557,7 +1556,7 @@ const StoryStudio = () => {
     } catch (error) {
       console.error("Error generating first question:", error);
       setMessages([{
-        text: `안녕! 나는 ${character.name}야! 🌟 ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
+        text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
         isAI: true,
       }]);
     } finally {

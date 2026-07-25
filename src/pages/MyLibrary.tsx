@@ -6,6 +6,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TopNav } from '@/components/TopNav';
+import { CharacterGlyph } from '@/components/CharacterGlyph';
+import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
@@ -150,15 +152,10 @@ const MyLibrary = () => {
     return new Date(timestamp).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
   };
 
-  const getCharacterEmoji = (story: SavedStory) => {
-    const type = story.customCharacter?.type || '';
-    const map: Record<string, string> = {
-      child: '🧒', rabbit: '🐰', cat: '🐱', dog: '🐶',
-      fox: '🦊', bear: '🐻', lion: '🦁', dinosaur: '🦖',
-      fairy: '🧚', wizard: '🧙',
-    };
-    return map[type] || '✨';
-  };
+  // 캐릭터 만들기 화면과 **같은 일러스트**를 쓴다 — 아이가 고른 그림이 책장에서도 그대로 보이도록.
+  // (구 이모지 맵은 DESIGN.md §9 이모지 전면 금지로 제거)
+  const characterArt = (story: SavedStory) =>
+    characterGlyphName(story.customCharacter?.type || '');
 
   const inProgressCount = stories.length;
   const completedCount = completedStorybooks.length;
@@ -237,8 +234,8 @@ const MyLibrary = () => {
                 >
                   <div className="flex items-center gap-3.5 p-4 sm:p-5">
                     {/* Character Avatar */}
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-primary/10 to-lilac/10 flex items-center justify-center text-2xl sm:text-3xl flex-shrink-0">
-                      {getCharacterEmoji(story)}
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-primary/10 to-lilac/10 flex items-center justify-center flex-shrink-0">
+                      <CharacterGlyph name={characterArt(story)} className="w-9 h-9 sm:w-11 sm:h-11" />
                     </div>
 
                     {/* Info */}
