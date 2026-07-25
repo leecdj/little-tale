@@ -97,6 +97,22 @@ function takeStartDelay(): number {
   return ms;
 }
 
+/**
+ * 게임 BGM 첫 음까지의 오프셋(초).
+ *
+ * 지연이 걸렸으면 **그 값이 곧 다운비트 시각**이다 — 기존 0.08 리드를 더하면
+ * 포털 전주(…1990ms)가 끝난 뒤 그만큼 정적이 생긴다(2026-07-25 계측: 90ms 구멍).
+ * 지연 자체가 충분한 스케줄러 여유라 lookahead를 따로 둘 필요가 없다.
+ * 지연이 없으면(기존 경로·reduced-motion) 원래 리드를 그대로 쓴다.
+ *
+ * ⚠️ 순수 함수로 뽑은 이유: 이 산술이 유일한 계약이고, AudioContext 없이
+ *    테스트로 잠글 수 있어야 회귀(0.08 재추가)를 잡는다.
+ */
+export function startOffsetS(delayMs: number): number {
+  const delayS = delayMs / 1000;
+  return delayS > 0 ? delayS : 0.08;
+}
+
 function ensure(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
@@ -197,11 +213,7 @@ export function startGameMusic(): void {
   step = 0;
   intensity = 0;
   tempoScale = 1;
-  // 지연이 걸렸으면 그 값이 곧 다운비트 시각이다 — 기존 0.08 리드를 더하면
-  // 포털 전주가 끝난 뒤 그만큼 정적이 생긴다(2026-07-25 계측: 90ms 구멍).
-  // 지연 자체가 충분한 스케줄러 여유라 lookahead를 따로 둘 필요가 없다.
-  const delayS = takeStartDelay() / 1000;
-  nextNoteTime = c.currentTime + (delayS > 0 ? delayS : 0.08);
+  nextNoteTime = c.currentTime + startOffsetS(takeStartDelay());
   timer = window.setInterval(scheduler, TICK_MS);
 }
 
@@ -237,4 +249,4 @@ export function setGameMusicMuted(next: boolean): void {
 }
 
 /** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
-export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo, takeStartDelay };
+export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo, takeStartDelay, startOffsetS };

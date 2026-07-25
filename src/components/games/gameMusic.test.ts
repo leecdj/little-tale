@@ -67,11 +67,13 @@ test("armGameMusicDelay: 음수·NaN은 0으로 방어된다", () => {
   assert.equal(__music.takeStartDelay(), 0);
 });
 
-test("지연이 걸리면 그 값이 곧 다운비트 시각 — 기존 0.08 리드를 더하지 않는다", () => {
-  // 계약: armGameMusicDelay(PORTAL_MS) => 다운비트가 정확히 PORTAL_MS에.
-  // 0.08을 더하면 포털 전주(…1990ms)와 다운비트 사이에 90ms 정적이 생긴다.
-  armGameMusicDelay(PORTAL_MS);
-  const delayS = __music.takeStartDelay() / 1000;
-  assert.equal(delayS, PORTAL_MS / 1000);
-  assert.ok(delayS > 0.08, "지연이 리드보다 크므로 리드는 흡수돼야 한다");
+test("지연이 걸리면 다운비트 = 그 지연 시각. 0.08 리드를 더하지 않는다", () => {
+  // 이 테스트가 잠그는 회귀: nextNoteTime을 `0.08 + delay`로 되돌리면
+  // 전주 끝(1990ms)과 다운비트 사이에 90ms 정적이 생긴다.
+  assert.equal(__music.startOffsetS(PORTAL_MS), PORTAL_MS / 1000);
+  assert.notEqual(__music.startOffsetS(PORTAL_MS), PORTAL_MS / 1000 + 0.08);
+});
+
+test("지연이 없으면 기존 스케줄러 리드(0.08)를 그대로 쓴다", () => {
+  assert.equal(__music.startOffsetS(0), 0.08);
 });
