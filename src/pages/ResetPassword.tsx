@@ -82,7 +82,7 @@ const ResetPassword = () => {
             <Button
               onClick={handleReset}
               disabled={submitting}
-              className="w-full h-11 rounded-xl bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+              variant="hero" className="w-full h-11 rounded-xl font-bold"
             >
               {submitting ? "변경 중..." : "비밀번호 변경"}
             </Button>

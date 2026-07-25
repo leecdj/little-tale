@@ -2337,7 +2337,7 @@ const StoryStudio = () => {
               }}
               disabled={!customTitle.trim() && !selectedTitle}
               size="lg"
-              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+              variant="hero" className="w-full font-bold"
             >
               동화책 만들기
               <BookOpen className="ml-2 w-5 h-5" />
@@ -2360,7 +2360,7 @@ const StoryStudio = () => {
             <Button
               onClick={() => setShowExitConfirm(false)}
               size="lg"
-              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+              variant="hero" className="w-full font-bold"
             >
               계속 만들기
             </Button>
@@ -2395,7 +2395,7 @@ const StoryStudio = () => {
             <Button
               onClick={() => navigate("/login")}
               size="lg"
-              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+              variant="hero" className="w-full font-bold"
             >
               로그인하고 안전하게 보관하기
             </Button>

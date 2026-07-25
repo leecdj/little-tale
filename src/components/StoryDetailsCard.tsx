@@ -127,7 +127,7 @@ export const StoryDetailsCard = ({
             onClick={handleSubmit}
             disabled={!localTheme || !localLanguage}
             size="lg"
-            className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+            variant="hero" className="flex-1 font-bold shadow-md"
           >
             이야기 시작!
           </Button>

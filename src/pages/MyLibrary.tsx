@@ -17,7 +17,7 @@ import {
   Dialog, DialogContent, DialogHeader,
   DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
-import { GUIDED_STORY_QUESTION_COUNT, ENABLE_PHYSICAL_GOODS } from '@/lib/storyConstants';
+import { getQuestionCountForLevel, ENABLE_PHYSICAL_GOODS } from '@/lib/storyConstants';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -154,6 +154,15 @@ const MyLibrary = () => {
 
   // 캐릭터 만들기 화면과 **같은 일러스트**를 쓴다 — 아이가 고른 그림이 책장에서도 그대로 보이도록.
   // (구 이모지 맵은 DESIGN.md §9 이모지 전면 금지로 제거)
+  /**
+   * 이 이야기의 총 문항 수. 구 코드는 GUIDED_STORY_QUESTION_COUNT(=STRONG=15)를 썼는데
+   * 제품은 sprout 단일 10문항이라(ADR-0013) **10문항을 다 끝낸 이야기가 "10/15 · 67%"**로
+   * 보였다(2026-07-26 실사고). 레벨 기준으로 계산하고, 없으면 sprout.
+   * (절대룰 #5 — strong 분기가 되살아나도 올바르게 동작하도록 상수를 하드코딩하지 않는다)
+   */
+  const totalQuestions = (story: SavedStory) =>
+    getQuestionCountForLevel(story.storyLevel ?? 'sprout');
+
   const characterArt = (story: SavedStory) =>
     characterGlyphName(story.customCharacter?.type || '');
 
@@ -173,7 +182,7 @@ const MyLibrary = () => {
           </div>
           <Button
             onClick={() => navigate('/')}
-            className="bg-gradient-to-r from-primary to-peach text-primary-foreground shadow-sm"
+            variant="hero" className="shadow-sm"
           >
             <Plus className="w-4 h-4 mr-1.5" />
             <span className="hidden sm:inline">새 동화책</span>
@@ -240,8 +249,11 @@ const MyLibrary = () => {
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
+                      {/* 제목이 아직 없으면 캐릭터명으로 채우던 구 로직은 아래 부제(캐릭터명)와
+                          겹쳐 **같은 이름이 위아래로 두 번** 나왔다(2026-07-26 감사 B·2).
+                          제목이 없으면 "만드는 중인 이야기"로 — 부제가 누구 이야기인지 말해 준다. */}
                       <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
-                        {String(story.storyTitle || story.character?.name || '새 이야기')}
+                        {String(story.storyTitle || '만드는 중인 이야기')}
                       </h3>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-muted-foreground">
@@ -249,14 +261,14 @@ const MyLibrary = () => {
                         </span>
                         <span className="text-muted-foreground/30">•</span>
                         <span className="text-xs text-muted-foreground">
-                          {story.currentQuestion}/{GUIDED_STORY_QUESTION_COUNT} 질문
+                          {Math.min(story.currentQuestion, totalQuestions(story))}/{totalQuestions(story)} 질문
                         </span>
                       </div>
                       {/* Progress bar */}
                       <div className="mt-2 h-1.5 bg-muted/40 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-primary to-peach rounded-full transition-all"
-                          style={{ width: `${Math.round((story.currentQuestion / GUIDED_STORY_QUESTION_COUNT) * 100)}%` }}
+                          className="h-full rounded-full bg-gradient-to-r from-hero-from to-hero-to transition-all"
+                          style={{ width: `${Math.min(100, Math.round((story.currentQuestion / totalQuestions(story)) * 100))}%` }}
                         />
                       </div>
                     </div>
@@ -350,7 +362,7 @@ const MyLibrary = () => {
                       <Button
                         size="sm"
                         onClick={() => navigate('/book-shop')}
-                        className="h-9 rounded-xl bg-gradient-to-r from-primary to-peach text-primary-foreground shadow-sm gap-1.5"
+                        variant="hero" className="h-9 rounded-xl shadow-sm gap-1.5"
                       >
                         <Package className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">주문하기</span>
