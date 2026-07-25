@@ -112,7 +112,23 @@ const GameDemo = () => {
         //   from 좌표는 챗이 없으니 생략 → 중앙에서 작게 시작해 커지는 변형.
         portalCard={
           slot && slotKey && cardIdx !== null
-            ? { src: `/assets/choice-cards/${slotKey.split(".")[0]}.ep${slotKey.split(".")[1]}.obstacle.${cardIdx === 0 ? "a" : "b"}.webp` }
+            ? {
+                src: `/assets/choice-cards/${slotKey.split(".")[0]}.ep${slotKey.split(".")[1]}.obstacle.${cardIdx === 0 ? "a" : "b"}.webp`,
+                // [검증용 2026-07-26] `&from=1`이면 **챗 카드 자리를 흉내 낸 좌표**를 넣는다.
+                //   여기 좌표가 없으면 카드 레이어(portal-pool)가 아예 안 떠서, "카드가 게임과
+                //   겹친다" 같은 전환 결함을 데모에서 볼 수 없었다(사용자가 라이브에서 먼저 발견).
+                //   실제 챗은 카드 DOM에서 좌표를 캡처한다 — 여기선 하단 좌측 카드 위치를 근사한다.
+                ...(params.get("from") === "1"
+                  ? {
+                      from: {
+                        x: Math.round(window.innerWidth * 0.08),
+                        y: Math.round(window.innerHeight * 0.62),
+                        w: Math.round(window.innerWidth * 0.4),
+                        h: Math.round(window.innerWidth * 0.4),
+                      },
+                    }
+                  : {}),
+              }
             : null
         }
         game={gameComponentFor(game)}

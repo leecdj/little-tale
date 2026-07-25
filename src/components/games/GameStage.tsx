@@ -63,7 +63,7 @@ import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
-import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE } from "./portalTiming";
+import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE, CARD_EXIT } from "./portalTiming";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -194,6 +194,17 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
 
   // ── [빛의 파문] 구멍 반지름 하나가 덮개 마스크와 밝은 띠를 함께 몬다 ──
   const hole = useMotionValue(RIPPLE.hole[0]);
+  // [겹침 재발 방지 2026-07-26] 카드도 **모션 값 + 마운트 1회 구동**으로 돌린다.
+  //   `animate` prop에 키프레임 배열을 주면 매 리렌더마다 배열 identity가 바뀌어 motion이
+  //   애니메이션을 **재시작**한다. 카드 키프레임은 앞 25%에서 끝나므로, 그 뒤의 리렌더는
+  //   현재값(≈0)에서 첫 키프레임(1)을 향해 다시 차오르게 만든다 — 실측으로 391ms 0.07 →
+  //   1591ms 0.88로 **카드가 되살아나 게임 위에 얹혔다**. 셸은 피날레·리플레이 상태 때문에
+  //   포털 중에도 리렌더된다. hole이 이미 쓰던 방식으로 통일한다.
+  const cardOpacity = useMotionValue(CARD_EXIT.opacity[0]);
+  const cardScale = useMotionValue(CARD_EXIT.scale[0]);
+  /** 빛 번짐(px) — 사라지는 순간 가장 세다. "꺼지는" 게 아니라 "빛이 된다" */
+  const cardGlow = useMotionValue(0);
+  const cardShadow = useMotionTemplate`0 0 ${cardGlow}px hsl(var(--paper))`;
   const o = portalOrigin(portalCard?.from);
   const at = `${o.x}% ${o.y}%`;
 
@@ -205,7 +216,11 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
       times: [0, poolFraction(), 1],
       ease: [0.42, 0.04, 0.26, 1],
     });
-    return () => controls.stop();
+    const opts = { duration: PORTAL_MS / 1000, times: CARD_EXIT.times, ease: "easeOut" as const };
+    const cO = animate(cardOpacity, [...CARD_EXIT.opacity], opts);
+    const cS = animate(cardScale, [...CARD_EXIT.scale], opts);
+    const cG = animate(cardGlow, [8, 22, 40, 52], opts);
+    return () => { controls.stop(); cO.stop(); cS.stop(); cG.stop(); };
     // 마운트 1회 의식
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -318,28 +333,18 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             aria-hidden
             draggable={false}
             className="absolute z-[47] rounded-xl object-cover"
+            // [겹침 제거 2026-07-26] 카드는 **구멍이 열리기 전에** 완전히 사라진다(CARD_EXIT).
+            //   불투명도·크기·빛 번짐을 전부 **모션 값**으로 돌린다 — `animate` prop이면 리렌더마다
+            //   재시작해 카드가 되살아난다(실측: 391ms 0.07 → 1591ms 0.88).
             style={{
               left: portalCard.from.x,
               top: portalCard.from.y,
               width: portalCard.from.w,
               height: portalCard.from.h,
               transformOrigin: "center center",
-            }}
-            initial={{ scale: 1, opacity: 1, boxShadow: "0 4px 14px hsl(var(--ink) / 0.28)" }}
-            animate={{
-              scale: [1, 1.05, 0.97, 0.97],
-              opacity: [1, 1, 1, 0],
-              boxShadow: [
-                "0 4px 14px hsl(var(--ink) / 0.28)",
-                "0 0 22px 8px hsl(var(--paper))",
-                "0 0 34px 14px hsl(var(--paper))",
-                "0 0 34px 14px hsl(var(--paper) / 0)",
-              ],
-            }}
-            transition={{
-              duration: PORTAL_MS / 1000,
-              times: [0, poolFraction() * 0.7, poolFraction(), poolFraction() + 0.28],
-              ease: "easeOut",
+              opacity: cardOpacity,
+              scale: cardScale,
+              boxShadow: cardShadow,
             }}
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
           />
