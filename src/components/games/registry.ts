@@ -19,18 +19,61 @@ import type { GameId } from "@/lib/gameSlots";
 import type { GameComponentProps } from "./GameStage";
 
 /**
+ * 동적 import 함수만 담은 맵 — `lazy()`로 감싸기 **전** 단계.
+ *
+ * ## 왜 분리했나
+ * 파문(빛의 파문) 연출에는 lazy 청크 로딩을 가릴 커튼(흰 플래시)이 없다.
+ * 그래서 카드가 반짝이기 시작하는 시점(`anticipateGame`)에 **미리** 청크를 받아둔다.
+ * 그러려면 `lazy` 컴포넌트가 아니라 import 함수 자체를 부를 수 있어야 한다.
+ */
+export const GAME_LOADERS: Record<GameId, () => Promise<unknown>> = {
+  sparkle: () => import("./SparkleGame"),
+  dodge: () => import("./DodgeGame"),
+  lure: () => import("./LureGame"),
+  rhythm: () => import("./RhythmGame"),
+  echo: () => import("./EchoGame"),
+  catch: () => import("./CatchGame"),
+  leaf: () => import("./LeafGame"),
+  slide: () => import("./SlideGame"),
+};
+
+/**
+ * 청크를 미리 받아둔다. 실패는 조용히 통과 — 프리페치는 가산점이고,
+ * 실제 로드는 `Suspense`가, 실패는 `GameErrorBoundary`가 받는다.
+ */
+export function prefetchGame(id: GameId): void {
+  try {
+    void GAME_LOADERS[id]?.().catch(() => {});
+  } catch {
+    /* 프리페치는 가산점 */
+  }
+}
+
+/** 배경 이미지를 브라우저 캐시에 미리 올린다. 실패는 조용히 통과 */
+export function prefetchImage(src: string): void {
+  if (typeof window === "undefined" || !src) return;
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+  } catch {
+    /* 프리페치는 가산점 */
+  }
+}
+
+/**
  * ⚠️ 여기 키는 `GameId`와 **정확히 일치**해야 한다.
  * `Record<GameId, ...>`이므로 게임을 추가하면서 등록을 빠뜨리면 typecheck가 잡는다.
  */
 export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
-  sparkle: lazy(() => import("./SparkleGame").then((m) => ({ default: m.SparkleGame }))),
-  dodge: lazy(() => import("./DodgeGame").then((m) => ({ default: m.DodgeGame }))),
-  lure: lazy(() => import("./LureGame").then((m) => ({ default: m.LureGame }))),
-  rhythm: lazy(() => import("./RhythmGame").then((m) => ({ default: m.RhythmGame }))),
-  echo: lazy(() => import("./EchoGame").then((m) => ({ default: m.EchoGame }))),
-  catch: lazy(() => import("./CatchGame").then((m) => ({ default: m.CatchGame }))),
-  leaf: lazy(() => import("./LeafGame").then((m) => ({ default: m.LeafGame }))),
-  slide: lazy(() => import("./SlideGame").then((m) => ({ default: m.SlideGame }))),
+  sparkle: lazy(() => GAME_LOADERS.sparkle().then((m) => ({ default: (m as { SparkleGame: ComponentType<GameComponentProps> }).SparkleGame }))),
+  dodge: lazy(() => GAME_LOADERS.dodge().then((m) => ({ default: (m as { DodgeGame: ComponentType<GameComponentProps> }).DodgeGame }))),
+  lure: lazy(() => GAME_LOADERS.lure().then((m) => ({ default: (m as { LureGame: ComponentType<GameComponentProps> }).LureGame }))),
+  rhythm: lazy(() => GAME_LOADERS.rhythm().then((m) => ({ default: (m as { RhythmGame: ComponentType<GameComponentProps> }).RhythmGame }))),
+  echo: lazy(() => GAME_LOADERS.echo().then((m) => ({ default: (m as { EchoGame: ComponentType<GameComponentProps> }).EchoGame }))),
+  catch: lazy(() => GAME_LOADERS.catch().then((m) => ({ default: (m as { CatchGame: ComponentType<GameComponentProps> }).CatchGame }))),
+  leaf: lazy(() => GAME_LOADERS.leaf().then((m) => ({ default: (m as { LeafGame: ComponentType<GameComponentProps> }).LeafGame }))),
+  slide: lazy(() => GAME_LOADERS.slide().then((m) => ({ default: (m as { SlideGame: ComponentType<GameComponentProps> }).SlideGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
