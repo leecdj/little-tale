@@ -1492,7 +1492,7 @@ const PreviewStory = () => {
     setHasPaidDigital(true);
     setIsPaying(false);
     setShowPayModal(false);
-    toast({ title: "결제 완료! 🎉", description: "전체 동화책 삽화를 만들고 있어요." });
+    toast({ title: "결제 완료!", description: "전체 동화책 삽화를 만들고 있어요." });
     // 잠금 해제된 나머지 페이지 이미지 생성. 최신 스냅샷(storyPagesRef)으로 stale 방지 +
     // 무료생성이 아직 진행 중이면 single-flight 가드가 끝난 뒤 자동 재실행.
     generateAllImages(storyPagesRef.current);
