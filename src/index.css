@@ -70,11 +70,16 @@
     --stage-top: 38 55% 92%;
     --stage-bottom: 24 34% 74%;
 
-    /* Modern shadows */
-    --shadow-soft: 0 1px 3px 0 hsl(220 15% 20% / 0.04), 0 1px 2px -1px hsl(220 15% 20% / 0.03);
-    --shadow-medium: 0 4px 6px -1px hsl(220 15% 20% / 0.06), 0 2px 4px -2px hsl(220 15% 20% / 0.04);
-    --shadow-large: 0 10px 15px -3px hsl(220 15% 20% / 0.08), 0 4px 6px -4px hsl(220 15% 20% / 0.04);
-    --shadow-xl: 0 20px 25px -5px hsl(220 15% 20% / 0.08), 0 8px 10px -6px hsl(220 15% 20% / 0.04);
+    /* Modern shadows — 먹색(--ink 28 30% 22%) 기반.
+       따뜻한 아이보리 배경(40 30% 97%) 위에서 순수 검정/차가운 회색 그림자는 "그늘"이 아니라
+       "회색 먼지"로 보인다. 그림자 색상을 배경 온도에 맞춰 28°로 둔다.
+       ⚠️ 이 토큰은 tailwind.config.ts의 boxShadow에 매핑되어 shadow-sm/md/lg/xl로 소비된다.
+          (과거: 정의만 있고 매핑이 없어 전 앱이 Tailwind 기본 순수 검정 그림자를 썼다.) */
+    --shadow-soft: 0 1px 3px 0 hsl(28 30% 22% / 0.05), 0 1px 2px -1px hsl(28 30% 22% / 0.04);
+    --shadow-medium: 0 4px 6px -1px hsl(28 30% 22% / 0.07), 0 2px 4px -2px hsl(28 30% 22% / 0.05);
+    --shadow-large: 0 10px 15px -3px hsl(28 30% 22% / 0.09), 0 4px 6px -4px hsl(28 30% 22% / 0.05);
+    --shadow-xl: 0 20px 25px -5px hsl(28 30% 22% / 0.10), 0 8px 10px -6px hsl(28 30% 22% / 0.05);
+    --shadow-2xl: 0 25px 50px -12px hsl(28 30% 22% / 0.16);
   }
 }
 

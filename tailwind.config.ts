@@ -89,6 +89,18 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // src/index.css의 --shadow-* 토큰을 Tailwind 유틸리티에 매핑한다.
+      // 이 블록이 없으면 shadow-sm/md/lg/xl이 전부 Tailwind 기본값(순수 검정)으로 나가고
+      // 토큰은 정의만 된 채 아무도 안 쓰는 상태가 된다(2026-07-25 감사에서 발견).
+      // 컴포넌트의 shadow-* 표기는 그대로 두고 "의미"만 토큰으로 교체하는 것이 이 매핑의 목적.
+      boxShadow: {
+        sm: "var(--shadow-soft)",
+        DEFAULT: "var(--shadow-soft)",
+        md: "var(--shadow-medium)",
+        lg: "var(--shadow-large)",
+        xl: "var(--shadow-xl)",
+        "2xl": "var(--shadow-2xl)",
+      },
       keyframes: {
         "rotate-hint": {
           "0%, 15%": { transform: "rotate(0deg)" },
