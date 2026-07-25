@@ -450,6 +450,11 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
                 bottom: `${FLOOR_H}%`,
                 // ⚠️ 높이 기준. 폭 기준으로 잡으면 데스크탑에서 부푼다(engine 주석 참조)
                 height: `${ROCK_H_PCT}%`,
+                // ⚠️ width:auto인 absolute 요소는 **가용 폭(컨테이너폭 − left)** 으로 shrink-to-fit
+                //    된다. 장애물은 화면 밖(left 105%)에서 스폰되므로 가용 폭이 음수→0으로 클램프돼
+                //    스프라이트가 납작해진 채 들어왔다가 펴졌다(24슬롯 육안 감사 2026-07-26, growth.3).
+                //    max-content는 가용 폭과 무관하게 콘텐츠 고유 폭을 쓴다.
+                width: "max-content",
                 transform: "translateX(-50%)",
                 opacity: dim,
                 filter: "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))",
@@ -479,6 +484,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
               left: `${o.x}%`,
               bottom: `${FLOOR_H}%`,
               height: `${gateH}%`,
+              // 위 low와 같은 이유 — 화면 밖 스폰 시 폭이 0으로 클램프되는 걸 막는다
+              width: "max-content",
               transform: "translateX(-50%)",
               opacity: dim,
               filter: "drop-shadow(0 4px 8px hsl(var(--ink) / 0.25))",
