@@ -137,14 +137,14 @@ z-order (아래 → 위)          클립 반지름 (원점 = 카드 중심)
 |---|---|---|
 | 챗 테마 mp3 | 3.0초(데스크탑)에 걸쳐 페이드 | **뜸 500ms 안에 0** — `useBgm`에 빠른 페이드 경로 추가 |
 | 포털 SFX | A조 글리산도, 게임곡과 무관 | C major 전주 (2.4) |
-| 게임 BGM | `t=0` 즉시 시작 | **`t=2000ms`에 시작** — GameStage가 마운트 전에 `armGameMusicDelay(PORTAL_MS)`로 예약하고, 게임의 `startGameMusic()`이 그것을 소비한다. 7개 게임 코드는 손대지 않는다 |
+| 게임 BGM | `t=0` 즉시 시작 | **`t=2000ms`에 시작** — **StoryStudio의 선택 핸들러**가 `armGameMusicDelay(PORTAL_MS)`로 예약하고, 게임의 `startGameMusic()`이 그것을 소비한다. 게임 코드는 손대지 않는다 |
 
 **게임 내부 시계는 그대로 둔다 (결정).** 게임 rAF는 현행대로 마운트 시점(`t=0`)에 돌기 시작한다.
 
 - 근거 ①: 2000ms = 정확히 4박이므로, 게임 BGM을 1마디 지연시켜도 **게임 클럭의 비트 그리드와 음악 다운비트가 계속 정렬된다.** `RhythmGame.tsx:29`의 "판정 비트와 120BPM 배경음악 정합" 계약이 유지된다.
 - 근거 ②: 파문이 걷혔을 때 발판·방울이 이미 움직이고 있어 **"멈춰서 기다리던 무대"가 아니라 "돌아가던 세계에 들어섰다"** 로 읽힌다.
 - 근거 ③: 놓친 4박은 벌점이 아니다 — 미스 판정은 *창 밖 탭*에서만 발생하고 무탭은 무벌점이다.
-- 근거 ④: 7개 게임 전부 무수정. `started` 플래그를 내려보내는 공유 계약 변경을 피한다.
+- 근거 ④: 게임 8종(`GAME_REGISTRY`) 전부 무수정. `startGameMusic()` 호출부는 9곳(+`PopGame`)이며 한 줄도 고치지 않았다. `started` 플래그를 내려보내는 공유 계약 변경을 피한다.
 
 ### 2.6 프리페치 — 파문에는 가릴 커튼이 없다
 
@@ -183,7 +183,7 @@ z-order (아래 → 위)          클립 반지름 (원점 = 카드 중심)
 | `src/components/games/GameStage.tsx` | 다이브 → 파문 3층. `PORTAL_MS` 1300 → 2000. 뜸 구간 추가 |
 | `src/components/games/gameAudio.ts` | `sfxPortalOpen()` C major 전주로 재작곡 |
 | `src/components/games/gameMusic.ts` | `armGameMusicDelay(ms)` 추가. `startGameMusic()`이 예약된 지연을 읽어 소비하고 초기화한다 |
-| `src/components/games/*Game.tsx` (7종) | **무변경** — 지연은 GameStage가 게임 마운트 전에 `armGameMusicDelay(PORTAL_MS)`로 걸어둔다. 게임은 지금처럼 `startGameMusic()`만 부른다 |
+| `src/components/games/*Game.tsx` (8종·호출부 9곳) | **무변경** — ⚠️ 예약 주체는 **GameStage가 아니라 StoryStudio의 `onSelect` 핸들러**다 — React는 자식 mount effect를 부모보다 먼저 실행하므로 GameStage의 effect에서 걸면 이미 늦다. 게임은 지금처럼 `startGameMusic()`만 부른다 |
 | `src/hooks/useBgm.ts` | 빠른 페이드 경로 (게임 진입 시 500ms 내 0) |
 | `src/pages/StoryStudio.tsx` | `anticipateGame` 시점 프리페치 |
 | `docs/decisions/0016-*.md` | 팔레트 정합 항목 정정 + 파문으로 개정 |
@@ -222,3 +222,52 @@ z-order (아래 → 위)          클립 반지름 (원점 = 카드 중심)
 
 - **워킹트리 결손 (이 설계와 무관, 선행 확인 필요)** — 2026-07-25 기준 브랜치 `chore/mascot-pink-and-cleanup`의 워킹트리에서 git 추적 파일 314개가 디스크에 없다. 그중 `public/assets/game/picnic-hill.webp`(슬롯 `friendship.3`)와 `kitchen-flour.webp`(슬롯 `family.1`)는 `GAME_FULLBG_SRC`가 참조하는 파일이라, 이 상태로는 해당 슬롯의 배경이 로컬에서 뜨지 않는다. 커밋되지 않은 워킹트리 상태이므로 `git restore public/assets/`로 복구 가능. **구현 착수 전에 사용자 확인 필요.**
 - 더 느린 길이(3000ms = 1.5마디)를 원할 경우 뜸을 1박 더 주는 방식으로 확장 가능. 현재는 2000ms로 확정.
+
+---
+
+## 8. 구현 후 실측 결과 (2026-07-25)
+
+브랜치 `feat/q5-portal-ripple`. 로컬 dev 서버 + 헤드리스 Chrome(CDP).
+전체 리포트·스크린샷: `.superpowers/sdd/2026-07-25-q5-game-portal-ripple/`(git 미추적).
+
+### 실제 Q5 흐름 (StoryStudio, 대화 Q1~Q4 진행 후 Q5 카드 탭)
+
+`/story-studio?character=loony&theme=magic&seed=0` — dev 시드 오버라이드로 `magic.0`(rhythm) 고정.
+탭한 카드 `magic.ep0.obstacle.a.webp`, 화면상 215×215, 원본 768px, 뷰포트 500×773.
+
+| 기준 | 결과 |
+|---|---|
+| **S1 업스케일 0** | ✅ 최대 렌더 폭 **259px** / 원본 768px = **0.337배**(축소). 현행 다이브는 같은 조건에서 2.9배였다 |
+| **S2 예비동작(뜸)** | ✅ 뜸 샷 scale: 1.000 → 1.050(672ms 정점) → **0.970**(831ms). "부풀었다 숨을 들이켠다"가 실측됨 |
+| **파문 원점** | ✅ 카드 중심 (26.1%, 76.6%) vs **측정 마스크 원점 (26%, 76%)** — 일치 |
+| **S3 길이** | ✅ 포털 가시 구간 **1963ms**(목표 2000, 샘플링 25ms) |
+| 구멍 곡선 | ✅ 뜸 동안 hole=0 유지 → 883ms부터 성장 → 2069ms에 151.7%(목표 155) |
+| **S6 reduced-motion** | ✅ 하드컷 배경막 17프레임(≈425ms ≈ `PORTAL_REDUCED_MS` 450), 파문 층 0프레임 |
+| 폐기 심볼 | ✅ `portal-card`·`portal-flash`·`portal-spark`·`ripple-world/glow/light` DOM에 0건 |
+
+### 미측정 — 사람 청취 필요
+
+| 기준 | 왜 못 쟀나 |
+|---|---|
+| **S4 도착 = 게임곡 첫 박** | 전주 마지막 음과 다운비트가 *한 몸으로 들리는지*는 계측이 아니라 청취의 영역 |
+| **S5 챗 BGM 겹침 0** | `useBgm`이 **WebAudio(AudioContext) 경로**라 DOM에 `<audio>`가 없어 볼륨을 읽을 수 없다. 헤드리스 autoplay 정책상 BGM 자체가 안 울렸을 수도 있다 |
+
+산술은 잠겨 있다 — `fadeStepFor(true)`로 데스크탑 0.30·모바일 0.18 모두 **2틱=400ms ≤ 뜸 500ms**,
+음성 대조로 느린 계수 사용 시 3000ms 실패 확인. `startOffsetS(PORTAL_MS)`가 리드 0.08을 흡수하는 것도
+음성 대조(`2.08 !== 2`)로 확인. 남은 것은 실제 소리다.
+
+**확인 방법**:
+```bash
+VITE_COMPANION_CHAT=on npm run dev
+# → /story-studio?character=loony&theme=magic&seed=0 (Q5까지 진행 후 카드 탭, 소리 켜고)
+```
+① 파문 중 챗 테마곡이 들리는가(들리면 안 됨) ② 파문 도착과 게임곡 첫 박 사이에 빈 구간이 있는가
+③ 전주가 게임곡과 같은 조성으로 들리는가
+
+### 설계 검증 중 발견해 고친 것 (전부 이 문서의 초기 설계 결함)
+
+1. **도착 순간 90ms 정적** — `startGameMusic`의 기존 `0.08` 리드를 지연에 더해 다운비트가 2080ms에 왔다. 지연이 있으면 리드를 흡수하도록 수정(`startOffsetS`).
+2. **파문이 정반대로 동작** — 초기 설계의 `clip-path` 3층은 요소를 원 **안에만** 보이게 할 뿐 구멍을 못 뚫어, 게임이 처음부터 노출되고 빛이 그것을 덮는 그림이었다. 브라우저 렌더로 확증 후 `mask-image` 구성으로 재설계.
+3. **덮개 반투명** — 구 3층의 "옅은 번짐" 알파(0.55)를 덮개로 옮겨, 파문 전에 게임이 45% 비쳤다. 불투명으로 수정.
+4. **`bgKey` 손 체인의 slide 누락** — `magic.1`(`slideArt.bg`)만 배경 프리페치가 안 됐다. `slotBgKey()` 자기유지형 헬퍼 + 채널 누락 회귀 가드로 교체.
+5. **`GAME_LOADERS` 타입 주석이 컴파일 안전망을 지움** — `Record<…, () => Promise<unknown>>`가 모듈 타입을 지워 `as` 캐스트가 눈먼 단언이 됐다(오타 주입 시 typecheck 통과 실증). `satisfies`로 복원.
