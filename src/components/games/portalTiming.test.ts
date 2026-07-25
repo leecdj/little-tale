@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PORTAL_MS, PORTAL_POOL_MS, PORTAL_SPREAD_MS, PORTAL_REDUCED_MS, poolFraction, RIPPLE } from "./portalTiming.ts";
+import { PORTAL_MS, PORTAL_POOL_MS, PORTAL_SPREAD_MS, PORTAL_REDUCED_MS, poolFraction, RIPPLE, CARD_EXIT } from "./portalTiming.ts";
 import { __music } from "./gameMusic.ts";
 
 test("포털 길이 = 게임 BGM 정확히 1마디 (이 설계의 근거)", () => {
@@ -47,4 +47,35 @@ test("페더는 양수이고 띠 정점보다 작다 — 경계가 띠에 먹히
 
 test("reduced-motion 문턱은 현행 450ms을 유지한다", () => {
   assert.equal(PORTAL_REDUCED_MS, 450);
+});
+
+// ── [겹침 제거 2026-07-26] 카드는 구멍이 열리기 전에 사라진다 ──
+// 사고: 카드 퇴장(500~1060ms)이 구멍 열림(500ms~)과 **560ms 겹쳐**, 드러난 게임 위에
+// 반투명 카드가 얹혔다(사용자 판정 "게임 배경이랑 카드랑 겹쳐서 나오는 구간이 있더라").
+// 두 값이 서로 다른 파일·다른 애니메이션이라 눈으로만 보면 또 어긋난다 — 불변식으로 고정한다.
+
+test("카드는 구멍이 열리기 전에 완전히 사라진다 — 겹침 창 0", () => {
+  const cardGone = CARD_EXIT.times[CARD_EXIT.times.length - 1];
+  const holeOpens = poolFraction();
+  assert.ok(
+    cardGone <= holeOpens + 1e-9,
+    `카드가 ${(cardGone * PORTAL_MS).toFixed(0)}ms에 사라지는데 구멍은 ${(holeOpens * PORTAL_MS).toFixed(0)}ms에 열린다 — 겹친다`,
+  );
+  assert.equal(CARD_EXIT.opacity[CARD_EXIT.opacity.length - 1], 0, "마지막 키프레임이 완전 투명이 아니다");
+});
+
+test("카드 퇴장 키프레임은 단조 감소 — 다시 나타나지 않는다", () => {
+  for (let i = 1; i < CARD_EXIT.opacity.length; i++) {
+    assert.ok(CARD_EXIT.opacity[i] <= CARD_EXIT.opacity[i - 1], `opacity가 ${i}번째에서 다시 올라간다`);
+  }
+  for (let i = 1; i < CARD_EXIT.times.length; i++) {
+    assert.ok(CARD_EXIT.times[i] > CARD_EXIT.times[i - 1], `times가 ${i}번째에서 역행한다`);
+  }
+});
+
+test("카드 퇴장은 뜸(anticipation) 안에서 끝난다 — 파문 구간을 침범하지 않는다", () => {
+  assert.ok(
+    CARD_EXIT.times.every((t) => t <= poolFraction() + 1e-9),
+    "카드 키프레임이 뜸 구간을 넘어간다",
+  );
 });
