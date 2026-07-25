@@ -11,6 +11,8 @@
  * 게임 진입 자체가 탭이므로 unlock()을 그 시점에 부른다. 실패는 전부 무음 통과(소리는 가산점).
  */
 
+import { portalIntroSchedule } from "./portalIntro";
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let muted = false;
@@ -160,16 +162,16 @@ export function sfxBeatTick(): void {
 
 /**
  * 포털 열림 — 이야기→게임 문턱 의식(ADR-0016)의 **여는 괄호**.
- * 위로 쓸려 올라가는 라이저 + 반짝 3음. 매 게임 **같은 소리**여야 한다 —
- * 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다(의식은 변주하지 않는다).
- * 길이는 GameStage PORTAL_MS(1300ms)와 동기 — 라이저가 걷히는 빛과 함께 끝난다.
+ * 매 게임 **같은 소리**여야 한다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
+ *
+ * ⚠️ 효과음이 아니라 **게임 BGM의 전주 1마디**다(스펙 2026-07-25 §2.4).
+ *    조성·템포가 `gameMusic`(C major·BPM 120)과 같고, 마지막 음이 끝나는 자리에
+ *    게임곡 첫 마디 C 화음이 들어온다. 그래서 **도착 반짝이 없다** — 있으면
+ *    다운비트와 겹쳐 두 소리가 서로를 먹는다.
+ *    음표 스케줄은 `portalIntro.ts`가 원본이고 테스트가 지킨다.
  */
 export function sfxPortalOpen(): void {
-  tone({ from: 220, to: 880, durMs: 900, type: "sine", gain: 0.3 });
-  tone({ from: 440, to: 1760, durMs: 900, type: "triangle", gain: 0.14 });
-  // 정점에서 반짝 — 문이 열리는 순간
-  tone({ from: 1568, durMs: 120, type: "triangle", gain: 0.3, delayMs: 880 });
-  tone({ from: 2093, durMs: 200, type: "triangle", gain: 0.24, delayMs: 990 });
+  for (const n of portalIntroSchedule()) tone(n);
 }
 
 /**
