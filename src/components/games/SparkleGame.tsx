@@ -226,12 +226,16 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       {/* 계측 프로브 — 하네스가 "터뜨린 순간"을 읽는 통로(M2) */}
       <span data-game-probe="sparkle" data-popped={popped} data-combo={snapshot.combo} data-t={Math.round(t)} data-motion={sparkleArt?.motion ?? "bounce"} data-twostage={sparkleArt?.twoStage ? "1" : "0"} data-bigs={snapshot.sparkles.filter((s) => !s.popped && s.big).length} data-alive={JSON.stringify(snapshot.sparkles.filter((s) => !s.popped).map((s) => [Math.round(s.x), Math.round(s.y)]))} className="hidden" aria-hidden />
 
-      {/* 진행 표시: 터뜨린 반짝이 칸 */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
+      {/* 진행 표시: 터뜨린 반짝이 칸.
+          ⚠️ 칸 수(SPARKLE_TARGET)를 올리면 이 줄이 **좁은 폰에서 넘친다** — 줄바꿈이 없다.
+          12→16으로 올렸을 때(2026-07-26) 옛 크기(16px·gap 6)는 378px가 필요해
+          390px에선 여백 12px, 360px 안드로이드에선 넘쳤다. 14px·gap 4로 284px까지 줄여
+          320px(SE)에서도 들어간다. 터치 대상이 아니라 읽기만 하는 표시라 작아도 된다. */}
+      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1 px-4">
         {Array.from({ length: SPARKLE_TARGET }, (_, i) => (
           <span
             key={i}
-            className={`h-4 w-4 rounded-full border-2 border-[hsl(var(--paper)/0.7)] transition-colors ${
+            className={`h-3.5 w-3.5 rounded-full border-2 border-[hsl(var(--paper)/0.7)] transition-colors ${
               i < popped ? "bg-[hsl(var(--peach))]" : "bg-[hsl(var(--paper)/0.2)]"
             }`}
           />
