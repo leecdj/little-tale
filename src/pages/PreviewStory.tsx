@@ -303,10 +303,14 @@ const SpreadPage = forwardRef<HTMLDivElement, {
           )}
         </div>
         <div className="flex-1 min-h-0 flex flex-col border-t border-black/[0.06]">
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3">
+          {/* 짧은 본문이 판면 상단 1/3에 붙고 아래 2/3가 비던 것을 광학 중앙으로.
+              `flex flex-col` + 자식 `my-auto` 조합을 쓰는 이유: items-center를 스크롤
+              컨테이너에 걸면 본문이 길 때 위쪽이 잘려 스크롤로도 못 올라간다.
+              auto 마진은 여유가 있을 때만 중앙 정렬하고, 넘치면 0으로 접혀 정상 스크롤된다. */}
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col">
             <p
               className={cn(
-                "text-base leading-[1.75] text-foreground/90 text-center break-keep transition-colors duration-300",
+                "my-auto text-base leading-[1.75] text-foreground/90 text-center break-keep transition-colors duration-300",
                 isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
               )}
             >

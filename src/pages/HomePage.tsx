@@ -95,7 +95,10 @@ const HomePage = () => {
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-12 pb-10 sm:pb-16 lg:pb-20">
           <div className="grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start">
             {/* Text — always first */}
-            <div className="space-y-6 sm:space-y-7 lg:pt-8 lg:mt-[4.2cm]">
+            {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
+                억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
+                데스크탑 좌측 상단에 약 330px 빈 사각형을 만들었다(2026-07-25 미감 감사). */}
+            <div className="space-y-6 sm:space-y-7 lg:pt-8">
               {/* Social proof badge */}
               <div className="inline-flex items-center gap-2 bg-primary/8 text-primary rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium">
                 <Star className="w-3.5 h-3.5 fill-current" />
