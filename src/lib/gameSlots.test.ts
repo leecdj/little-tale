@@ -231,31 +231,28 @@ test("ST-B 배치3 스킨·변형 resolve (A.6)", () => {
   assert.equal(resolveGameSlot(n1, 1).variantParams, undefined, "B는 burst 기본");
 });
 
-test("[ST-G G-1] dodge 8슬롯 리듬 프리셋 배정 — 3-3-2, 동일 스킨 차별화", () => {
-  // magic.1이 slide 엔진으로 빠지며 sprint 3→2(dodge 9→8 — 편중도 완화, game-design 스킬 목표).
-  const expected: Record<string, "even" | "cluster" | "sprint"> = {
-    "adventure.0": "even", "family.2": "even", "growth.0": "even",
-    "magic.3": "cluster", "growth.1": "cluster", "friendship.0": "cluster",
-    "friendship.2": "sprint", "growth.3": "sprint",
-  };
-  const counts = { even: 0, cluster: 0, sprint: 0 };
-  for (const [key, pat] of Object.entries(expected)) {
-    const slot = GAME_SLOTS[key];
-    assert.equal(slot.game, "dodge", `${key}가 dodge가 아니다`);
-    assert.equal(slot.obstacleArt?.dodgePattern, pat, `${key} 프리셋 불일치`);
-    counts[pat]++;
+test("[간격 균등 2026-07-26] dodge 8슬롯 전부 even — 폰에서 장애물이 붙어 보이던 문제", () => {
+  // 옛 계약은 3-3-2(even/cluster/sprint)로 "같은 스킨을 리듬으로 차별화"였다. 두 가지가 바뀌었다.
+  // ① 근본 문제: 장애물 **높이**는 화면 높이 %인데 스폰 **간격**은 화면 폭 %라, 세로 폰에서
+  //    장애물이 화면 폭의 73%가 된다(390×844 실측 284px). 간격 31~62%보다 넓어 **항상 겹쳤다**.
+  //    cluster는 끝판 빈틈이 9px까지 줄어 완전히 붙었다(사용자 판정 "두 개가 붙어 있잖아").
+  // ② 차별화 근거 이동: 이제 dodge 8슬롯이 **각자 배경**을 가진다(B5). 간격 리듬으로 억지로
+  //    가르지 않아도 "또 이거야"가 안 생긴다. 속도도 이미 오른다(반응 2.18s→1.43s).
+  const dodgeSlots = Object.entries(GAME_SLOTS).filter(([, s]) => s.game === "dodge");
+  assert.equal(dodgeSlots.length, 8, "dodge 슬롯 수가 8이 아니다");
+  for (const [key, slot] of dodgeSlots) {
+    assert.equal(slot.obstacleArt?.dodgePattern, "even", `${key} 간격이 균등하지 않다`);
   }
-  assert.deepEqual(counts, { even: 3, cluster: 3, sprint: 2 }, "3-3-2 분포가 아니다");
-  // 동일 물줄기(waterJet) 스킨을 다른 리듬으로 차별화 — ST-G의 핵심 목적
-  assert.equal(GAME_SLOTS["family.2"].obstacleArt?.low, "waterJet");
-  assert.equal(GAME_SLOTS["friendship.2"].obstacleArt?.low, "waterJet");
-  assert.notEqual(
-    GAME_SLOTS["family.2"].obstacleArt?.dodgePattern,
-    GAME_SLOTS["friendship.2"].obstacleArt?.dodgePattern,
-    "같은 물줄기 스킨인데 리듬까지 같으면 '또 이거야'가 안 풀린다",
-  );
-  // 리듬 프리셋이 스킨 채널(variant)에 안 새는지 — resolveGameSlot 통과 후에도 유지
-  assert.equal(resolveGameSlot(GAME_SLOTS["magic.3"], 1).obstacleArt?.dodgePattern, "cluster",
+
+  // 쌍둥이 스킨(waterJet 2슬롯)은 이제 **배경**으로 갈린다 — 리듬이 하던 일을 배경이 이어받았다.
+  const f2 = GAME_SLOTS["family.2"].obstacleArt;
+  const fr2 = GAME_SLOTS["friendship.2"].obstacleArt;
+  assert.equal(f2?.low, "waterJet");
+  assert.equal(fr2?.low, "waterJet");
+  assert.notEqual(f2?.bg, fr2?.bg, "같은 물줄기 스킨인데 배경까지 같으면 '또 이거야'가 안 풀린다");
+
+  // 프리셋이 스킨 채널(variant)에 안 새는지 — resolveGameSlot 통과 후에도 유지
+  assert.equal(resolveGameSlot(GAME_SLOTS["magic.3"], 1).obstacleArt?.dodgePattern, "even",
     "variant 통과 후 프리셋 유실");
 });
 
