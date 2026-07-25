@@ -231,6 +231,16 @@ ${CRAYON}
 Rich saturated warm autumn scene — a rolling hilltop with soft golden-brown grass, a couple of big rounded trees in glorious red, orange and gold foliage framing the sides, many colorful maple leaves drifting and swirling down through a soft warm amber sky, warm late-afternoon golden light, a cozy breezy feeling. Strong cheerful autumn contrast — deep reds and oranges against warm gold — snug, breezy and joyful, never dull or gloomy. Keep the lower middle area soft and open (grassy) so a growing leaf pile and game objects placed on top stand out.
 No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the autumn hill scene only.`,
 
+  // ── [쌍둥이 해소 2026-07-26] leaf 2슬롯이 같은 autumn-hill을 써서 완전히 같은 화면이었다 ──
+  // nature 시드 장소는 ["시냇가","꽃밭","큰 나무","단풍 언덕"]이다. seed3(단풍 언덕)은 autumn-hill이
+  // 맞지만 seed2는 **"큰 나무"** 인데 언덕이 나왔다 — 중복이자 대사 불일치였다.
+  // 대사도 갈린다: seed2 "발밑에 알록달록 낙엽이 잔뜩" / seed3 "갈색 낙엽들이 산처럼 수북".
+  "big-tree-autumn": `Create a vivid children's book illustration of one enormous friendly storybook tree in autumn, seen from its base, in a tall vertical portrait format taller than it is wide.
+${CRAYON}
+Rich saturated autumn scene — a single huge rounded tree trunk rising through the middle with a vast canopy of glorious red, orange and gold leaves spreading across the whole upper part, warm dappled sunlight filtering down through the leaves in soft beams, many colourful leaves drifting and spinning down through the light, a few chunky roots curving out at the bottom. Cosy, grand and joyful — the feeling of standing under a tree so big it makes its own room. Never dull or gloomy.
+Keep the lower middle area soft and open (bare earth and short grass between the roots) so a growing leaf pile and game objects placed on top stand out.
+No people, no characters, and absolutely no text or letters anywhere. The illustration must bleed completely off all four edges as a full-bleed background — NO white border, NO frame, NO rounded corners, NO margin. Fill the entire frame edge to edge with the big tree scene only.`,
+
   // ── ST-F G9 미끄럼길 밝히기(slide) magic.1 — vivid·꿈결 마법 탑 내부 ──
   // 대사 magic.ep1 "계단이 미끄럼틀로 변신!". 조작=아래로 쓸어 무지개 미끄럼틀 만개.
   // 사용자 판정(2026-07-24): 이전 깜깜 배경은 게임 스킬 위반(첫3초 와·매2초 살아있음·스크린샷

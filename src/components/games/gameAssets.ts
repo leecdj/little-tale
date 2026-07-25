@@ -104,7 +104,11 @@ export const GAME_FULLBG_SRC = {
   creekMud: "/assets/game/creek-mud.webp", // rhythm nature.0 시냇가 진흙탕(ST-C)
   caveDark: "/assets/game/cave-dark.webp", // echo G5 adventure.3 깜깜 동굴(ST-D)
   picnicHill: "/assets/game/picnic-hill.webp", // catch G7 friendship.3 소풍 언덕(ST-D)
-  autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.2·3 단풍 언덕(ST-E)
+  autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.3 단풍 언덕(ST-E)
+  // [쌍둥이 해소 2026-07-26] leaf 2슬롯이 같은 autumnHill을 써서 **완전히 같은 화면**이었다.
+  // nature 시드 장소는 ["시냇가","꽃밭","큰 나무","단풍 언덕"] — seed2는 "큰 나무"인데
+  // 언덕이 나와 중복이자 대사 불일치였다("발밑에 알록달록 낙엽이 잔뜩" vs "갈색 낙엽 산").
+  bigTreeAutumn: "/assets/game/big-tree-autumn.webp", // leaf G8 nature.2 큰 나무 아래
   magicTower: "/assets/game/magic-tower.webp", // slide G9 magic.1 깜깜한 마법 탑 내부(ST-F)
   // ── [B5 · 검수 2026-07-25] 피하기(dodge) 슬롯별 세로 배경 8종 ──
   // dodge만 배경 채널이 없어 8슬롯이 가로 밴드 하나를 공유했다 — 도서관·작은 무대 슬롯도 야외
