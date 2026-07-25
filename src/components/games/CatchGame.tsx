@@ -20,6 +20,7 @@ import {
   type CatchState,
 } from "./catchEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { targetRim } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
@@ -203,7 +204,10 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
               width: "16%",
               aspectRatio: "1",
               transform: `translate(-50%, 50%) rotate(${reduced ? 0 : Math.sin(it.phase) * 10}deg)`,
-              filter: "drop-shadow(0 4px 8px hsl(95 40% 30% / 0.35))",
+              // [B3] 목표물 테두리 — family.1(밀가루 부엌)은 흰 물건이 흰 배경에 묻혀
+              //   "어디 있는지 못 찾는" 상태였다(24슬롯 전량 촬영). 먹색 후광 한 겹이면
+              //   어느 배경에서도 떨어진다. friendship.3(소풍 언덕)엔 영향이 거의 없다.
+              filter: targetRim("drop-shadow(0 4px 8px hsl(95 40% 30% / 0.35))"),
             }}
           >
             {sp ? (
