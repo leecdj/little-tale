@@ -31,6 +31,14 @@ interface StageBackdropProps {
 
 /** 씬 전환 디졸브 — 벽지는 벽지로: 줌·팬 없이 opacity만 (과자극 경계) */
 const CROSSFADE_S = 3.2;
+/**
+ * 배경 농도 [확정 · 2026-07-26 사용자 — "배경이 더 잘 보이게"].
+ * 이력: 스펙 §7.12 초안 0.16 → 구현 0.55(무대감) → 0.78.
+ * 상한선의 근거: 말풍선·입력영역은 불투명 카드라 농도와 무관하지만,
+ * **화자 이름표는 배경 위에 직접 얹힌다.** 밝은 씬(들판·하늘)에서 이 라벨이
+ * 묻히지 않는 선이 실질 상한이다. 더 올리려면 라벨에 칩/그림자를 먼저 줘야 한다.
+ */
+const BACKDROP_OPACITY = 0.78;
 /** 데스크탑 판정 폭 — 이 이상이면 가로(-wide) 변형 서빙 */
 const DESKTOP_MEDIA = "(min-width: 768px)";
 
@@ -67,7 +75,7 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
           <m.div
             key={imgSrc}
             initial={{ opacity: 0 }}
-            animate={{ opacity: 0.55 }}
+            animate={{ opacity: BACKDROP_OPACITY }}
             exit={{ opacity: 0 }}
             transition={{ duration: CROSSFADE_S, ease: "easeInOut" }}
             className="absolute inset-0"

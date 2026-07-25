@@ -195,9 +195,12 @@ const HomePage = () => {
         </div>
       </section>
 
-      <WaveDivider fillClass="fill-secondary/15" />
+      {/* [4-2 섹션 리듬] 팔레트를 섹션마다 나눠 준다 — 구 상태는 3개 섹션이 전부 같은
+          bg-secondary/15(민트) 하나여서 "색을 다루는 제품이 색이 없다"로 읽혔다(감사 L·4).
+          wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다. */}
+      <WaveDivider fillClass="fill-sky/20" />
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-secondary/15">
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
             <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
@@ -240,7 +243,7 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-secondary/15" flip />
+      <WaveDivider fillClass="fill-sky/20" flip />
 
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (클릭→라이트박스) ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
@@ -320,9 +323,9 @@ const HomePage = () => {
         </div>
       </section>
 
-      <WaveDivider fillClass="fill-secondary/15" />
+      <WaveDivider fillClass="fill-mint/20" />
       {/* ========== TESTIMONIALS (marquee) ========== */}
-      <section className="py-12 sm:py-16 bg-secondary/15 overflow-hidden">
+      <section className="py-12 sm:py-16 bg-mint/20 overflow-hidden">
         <div className="text-center mb-8 sm:mb-12 px-4">
           <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
             부모님 후기
@@ -333,7 +336,7 @@ const HomePage = () => {
         </div>
         <TestimonialsMarquee reviews={REVIEWS} />
       </section>
-      <WaveDivider fillClass="fill-secondary/15" flip />
+      <WaveDivider fillClass="fill-mint/20" flip />
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
@@ -359,9 +362,9 @@ const HomePage = () => {
         </div>
       </section>
 
-      <WaveDivider fillClass="fill-secondary/15" />
+      <WaveDivider fillClass="fill-peach/25" />
       {/* ========== FINAL CTA ========== */}
-      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-secondary/15">
+      <section className="px-4 sm:px-6 py-14 sm:py-20 bg-peach/25">
         <div className="max-w-xl mx-auto text-center">
 
           <h2 className="font-sans text-xl sm:text-2xl font-semibold mb-3 text-foreground whitespace-nowrap">
