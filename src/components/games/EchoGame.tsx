@@ -23,6 +23,7 @@ import {
   type EchoState,
 } from "./echoEngine";
 import { ComboBadge } from "./ComboBadge";
+import { SkipButton } from "./SkipButton";
 import { aspectOf } from "./hitGeometry";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type EchoArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
@@ -263,17 +264,8 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
           );
         })}
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(§13.4) — 첫 발광석 시연 동안 다음 돌을 검지로 가리키다 톡(2번째부턴 X) */}
       {pulseTarget && !reduced && (

@@ -54,6 +54,7 @@ import {
   type RhythmState,
 } from "./rhythmEngine";
 import { ComboBadge } from "./ComboBadge";
+import { SkipButton } from "./SkipButton";
 import { clamp01, idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type RhythmArt, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -380,17 +381,8 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
         </span>
       )}
 
-      {/* 건너뛰기 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 길 완성 — 징검다리 전체가 환해진다(세상 변화는 셸 clear가 이어받는다) */}
       {cleared && <div data-fx="rhythm-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(48_95%_80%/0.25)]" />}

@@ -24,6 +24,7 @@ import {
   type SlideState,
 } from "./slideEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { SkipButton } from "./SkipButton";
 import { GAME_FULLBG_SRC, type SlideArt } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
@@ -448,17 +449,8 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
         @keyframes slideFlare { 0% { transform: translate(-50%, 50%) scale(0.6); opacity: 0 } 30% { transform: translate(-50%, 20%) scale(1.15); opacity: 1 } 100% { transform: translate(-50%, -30%) scale(1); opacity: 0 } }
       `}</style>
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 피날레 — 온 슬라이드 무지개 완성 플래시(세상 변화). "해냈다" 축하는 셸(GameStage)이 담당 —
           다른 게임과 동일하게 게임 내부 성공 문구·별점 없음(사용자 판정 2026-07-24). */}
