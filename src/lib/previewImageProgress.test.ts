@@ -42,7 +42,7 @@ test("free: 1/2 active with running batch", () => {
   assert.equal(r.imagesDone, 1);
   assert.equal(r.barPct, 5);
   assert.equal(r.isActive, true);
-  assert.equal(r.badgeText, "🎨 그림 완성 중 · 1/2");
+  assert.equal(r.badgeText, "그림 완성 중 · 1/2");
 });
 
 test("free: 2/2 complete shows unlock CTA button not badge", () => {
@@ -70,7 +70,7 @@ test("paid: 5/20 bar and badge", () => {
   assert.equal(r.imagesDone, 5);
   assert.equal(r.barPct, 25);
   assert.equal(r.lockZonePct, 0);
-  assert.equal(r.badgeText, "🎨 그림 완성 중 · 5/20");
+  assert.equal(r.badgeText, "그림 완성 중 · 5/20");
 });
 
 test("paid: 20/20 hides badge", () => {
@@ -95,7 +95,7 @@ test("paid: partial failure shows quiet count", () => {
     imageGenBatchStatus: "done",
   });
   assert.equal(r.isActive, false);
-  assert.equal(r.badgeText, "🎨 18/20");
+  assert.equal(r.badgeText, "18/20");
 });
 
 test("payment transition: 2 done paid scope immediately 2/20", () => {
@@ -106,5 +106,5 @@ test("payment transition: 2 done paid scope immediately 2/20", () => {
     totalPages: TOTAL,
     imageGenBatchStatus: "running",
   });
-  assert.equal(r.badgeText, "🎨 그림 완성 중 · 2/20");
+  assert.equal(r.badgeText, "그림 완성 중 · 2/20");
 });

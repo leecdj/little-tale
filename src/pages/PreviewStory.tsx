@@ -2,7 +2,8 @@ import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette } from "lucide-react";
+import { GameGlyph } from "@/components/GameGlyph";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
@@ -338,7 +339,9 @@ const FairyWaiting = ({ childName, phase }: { childName?: string; phase: "foregr
   if (phase === "error") {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-        <div className="text-5xl">😢</div>
+        {/* 생성 실패 = 고객이 가장 실망하는 순간이라 브랜드가 가장 필요한 자리.
+            OS마다 다르게 렌더되는 😢(48px) 대신 토큰 글리프로 (DESIGN.md §9 이모지 전면 금지). */}
+        <GameGlyph name="sparkle" className="h-12 w-12 opacity-50 saturate-0" />
         <p className="text-base font-semibold text-foreground">동화책을 만들지 못했어요</p>
         <p className="text-sm text-muted-foreground">잠시 후 다시 시도해주세요.</p>
       </div>
@@ -488,8 +491,8 @@ const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
           aria-hidden
         />
         <div className="relative px-6">
-          <div className="w-[72px] h-[72px] mx-auto mb-4 rounded-full bg-white/20 grid place-items-center text-4xl animate-bob">
-            🎉
+          <div className="w-[72px] h-[72px] mx-auto mb-4 rounded-full bg-white/20 grid place-items-center animate-bob">
+            <GameGlyph name="book" className="h-10 w-10" />
           </div>
           <p className="text-2xl font-bold mb-1.5">다 읽었어요!</p>
           <p className="text-sm font-semibold opacity-95 break-keep leading-relaxed">
@@ -1897,10 +1900,19 @@ const PreviewStory = () => {
                 {isMobile ? (
                   <>
                     {(imageProgress.isActive || !hasPaidDigital) && (
-                      <p className="text-[11px] text-center text-muted-foreground leading-snug">
-                        {imageProgress.isActive
-                          ? imageProgress.badgeText
-                          : `무료 미리보기 ${FREE_PREVIEW_PAGES}장 · 🔒 ${lockedPageCount}장 더`}
+                      <p className="text-[11px] text-center text-muted-foreground leading-snug inline-flex items-center justify-center gap-1 w-full">
+                        {imageProgress.isActive ? (
+                          <>
+                            <Palette className="w-3 h-3 shrink-0" aria-hidden />
+                            {imageProgress.badgeText}
+                          </>
+                        ) : (
+                          <>
+                            {`무료 미리보기 ${FREE_PREVIEW_PAGES}장 · `}
+                            <Lock className="w-3 h-3 shrink-0" aria-hidden />
+                            {`${lockedPageCount}장 더`}
+                          </>
+                        )}
                       </p>
                     )}
                     <div className="flex items-center gap-2">
