@@ -175,17 +175,10 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
       {/* 계측 프로브 — 하네스가 "밝힌 순간"을 읽는 통로 */}
       <span data-game-probe="echo" data-lit={lit} data-combo={combo} data-t={Math.round(t)} className="hidden" aria-hidden />
 
-      {/* 진행 표시: 이은 발광석 칸(바위 톡 시 -1이 보인다 = 스테이크 가시화) */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
-        {Array.from({ length: ECHO_TARGET }, (_, i) => (
-          <span
-            key={i}
-            className={`h-4 w-4 rounded-full border-2 border-[hsl(var(--paper)/0.5)] transition-colors ${
-              i < lit ? "bg-[hsl(48_95%_65%)]" : "bg-[hsl(245_40%_30%/0.4)]"
-            }`}
-          />
-        ))}
-      </div>
+      {/* [B1] 상단 추상 칸 제거 — 진행은 **길 그 자체**가 보여준다.
+           발광석 8개가 처음부터 전부 화면에 있고(켜짐 / 다음=맥동 / 미래=어둠 속 희미),
+           켜진 수 = 진행, 꺼지는 돌 = 스테이크(-1)다. 같은 정보를 두 곳에 그리지 않는다.
+           rhythm이 먼저 이 판단을 했고(RhythmGame.tsx 상단 주석) 그 패턴을 따른다. */}
 
       {/* 연속 성공 배지 */}
       <ComboBadge combo={combo} />

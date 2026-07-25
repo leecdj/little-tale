@@ -194,17 +194,10 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
           );
         })}
 
-      {/* 진행 표시: 친구가 된 다람쥐 칸 */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
-        {Array.from({ length: LURE_TARGET }, (_, i) => (
-          <span
-            key={i}
-            className={`text-xl transition-transform ${i < befriended ? "scale-110" : "opacity-40 grayscale"}`}
-          >
-            {i < befriended ? "💛" : "🐿️"}
-          </span>
-        ))}
-      </div>
+      {/* [B1] 상단 추상 칸 제거 — 진행은 **다람쥐들 자신**이 보여준다.
+           5마리가 처음부터 전부 화면에 있고(수줍게 숨음 / 도토리로 다가옴 / 가운데 모여 친구됨),
+           모인 수 = 진행이다. 같은 정보를 두 곳에 그리지 않는다(rhythm 선례).
+           덤으로 이모지 아이콘(💛🐿️)이 사라진다 — DESIGN.md §9는 시스템 아이콘에 이모지를 금한다. */}
 
       {/* 살아있는 세상 — 빛가루가 조용히 떠다닌다 */}
       {!reduced &&
