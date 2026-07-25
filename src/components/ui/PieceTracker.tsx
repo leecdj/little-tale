@@ -66,9 +66,17 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
         {all ? "이야기가 완성돼요" : "거의 다 왔어요"}
       </m.span>
 
+      {/* 배경 분리 칩 — 무대 모드에서 이 트래커는 회화적 배경 일러스트 **위**에 얹힌다.
+          바탕 없이 두면 밝은 배경(들판·하늘)에서 빈 슬롯 홈이 묻혀 "유령 얼룩"처럼 읽혔다
+          (2026-07-25 미감 감사 C·2, 모바일·데스크탑 양쪽 확인).
+          진행 표시는 어떤 배경에서도 같은 세기로 읽혀야 하므로 얕은 칩을 깐다. */}
       <div
-        className="flex items-center justify-center"
-        style={all ? { filter: "drop-shadow(0 0 12px hsl(var(--gold) / 0.6))" } : undefined}
+        className="flex items-center justify-center rounded-full px-2 py-0.5 backdrop-blur-[2px]"
+        style={{
+          background: "hsl(var(--card) / 0.42)",
+          boxShadow: "0 1px 6px hsl(var(--ink) / 0.08)",
+          ...(all ? { filter: "drop-shadow(0 0 12px hsl(var(--gold) / 0.6))" } : {}),
+        }}
         role="progressbar"
         aria-valuenow={done}
         aria-valuemin={0}
