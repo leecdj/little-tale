@@ -105,6 +105,11 @@
 
 ---
 
+> ⚠️ **불투명도 수식어는 Tailwind 기본 스케일 값만 쓴다** (0·5·10·20·25·30·40·50·60·70·75·80·90·95·100).
+> 스케일 밖 값(예: `/22`)은 **클래스가 아예 생성되지 않는다** — `bg-*`는 조용히 투명해지고
+> **`fill-*`은 SVG 기본값(검정)으로 폴백해 검은 띠가 된다**(2026-07-26 WaveDivider 실사고).
+> typecheck·test·build가 전부 통과하므로 **육안 확인으로만 잡힌다.** 임의 값이 꼭 필요하면 `/[0.22]` 형식.
+
 ## 5. 그림자 **[유지]**
 
 `--shadow-soft/medium/large/xl` (먹색 저투명, 얕음). 카드 `shadow-lg hover:shadow-xl`, 버튼 `shadow-sm`(CTA는 `shadow-md hover:shadow-lg`), 내비 `backdrop-blur-xl` + `bg-card/80`.
@@ -196,7 +201,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 `src/components/GameGlyph.tsx` + `src/lib/gameGlyphs.ts` — 파티클(star/heart/sparkle/swirl)·진행 조각(piece)·피날레 책(book)·테마 폴백(compass/wand/bond/home/sprout/leaf) 12종. 색은 토큰 그라데이션만(`hsl(var(--sky))` 등 — 새 hex 금지). **게임화 화면에서 이모지는 시각 요소로 사용 금지** — 선택지 display의 선두 이모지는 라벨에서 strip.
 
 ### 7.12 StageBackdrop **[교체]** (채팅방 테마 배경 — 게임화 2단계 피벗)
-`src/components/studio/StageBackdrop.tsx` — sprout·companion 한정 풀스크린 배경 레이어(`/assets/scenes/{theme}-{i}.webp` opacity 0.16, 장면 전환 크로스페이드 0.9s + `page-flip` SFX, 없으면 기존 그라데이션). 채팅 UI는 StudioChatLog 그대로 — 분할 무대는 2026-07-12 사용자 판정으로 기각.
+`src/components/studio/StageBackdrop.tsx` — sprout·companion 한정 풀스크린 배경 레이어(`/assets/scenes/{theme}-{i}.webp` opacity **0.78** [2026-07-26 확정 — 초안 0.16→0.55→0.78, 상한은 배경 위에 얹히는 화자 이름표 가독], 장면 전환 크로스페이드 3.2s + `page-flip` SFX, 없으면 기존 그라데이션). 채팅 UI는 StudioChatLog 그대로 — 분할 무대는 2026-07-12 사용자 판정으로 기각.
 
 ### 7.13 RotateHintOverlay **[교체 · 2026-07-18]** (동화책 전용 가로 유도 — 비차단)
 > **적용 범위 축소**: 채팅(StoryStudio)에서 제거, **동화책(PreviewStory)에만** 유지 — 채팅은 세로가 몰입감이 낫다는 사용자 결정.
