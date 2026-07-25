@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { __music } from "./gameMusic.ts";
+import { __music, armGameMusicDelay } from "./gameMusic.ts";
+import { PORTAL_MS } from "./portalTiming.ts";
 
 test("BPM 120 — 8분음표 간격이 0.25초", () => {
   assert.equal(__music.BPM, 120);
@@ -46,4 +47,34 @@ test("음악 볼륨은 사용자 청취 판정값이되 클리핑 한계 안에 
   assert.ok(__music.MASTER_GAIN >= 0.2, `음악 ${__music.MASTER_GAIN} — 들릴 만큼은 커야 한다`);
   // 동시 발음 합이 약 1.37배라 0.5를 넘으면 리미터로도 못 잡는다
   assert.ok(__music.MASTER_GAIN <= 0.5, `음악 ${__music.MASTER_GAIN} — 0.5 초과는 클리핑`);
+});
+
+test("armGameMusicDelay: 걸어둔 지연을 한 번만 소비한다", () => {
+  armGameMusicDelay(2000);
+  const first = __music.takeStartDelay();
+  assert.ok(first > 1900 && first <= 2000, `남은 지연 ${first}ms가 2000 근방이어야 한다`);
+  assert.equal(__music.takeStartDelay(), 0, "두 번째 읽기는 0 — 다음 게임이 옛 지연을 물려받지 않는다");
+});
+
+test("armGameMusicDelay: 걸지 않았으면 0 (기존 즉시 시작 동작 보존)", () => {
+  __music.takeStartDelay(); // 앞 테스트와 무관하게 비운 상태에서 시작
+  assert.equal(__music.takeStartDelay(), 0);
+});
+
+test("armGameMusicDelay: 음수·NaN은 0으로 방어된다", () => {
+  armGameMusicDelay(-500);
+  assert.equal(__music.takeStartDelay(), 0);
+  armGameMusicDelay(Number.NaN);
+  assert.equal(__music.takeStartDelay(), 0);
+});
+
+test("지연이 걸리면 다운비트 = 그 지연 시각. 0.08 리드를 더하지 않는다", () => {
+  // 이 테스트가 잠그는 회귀: nextNoteTime을 `0.08 + delay`로 되돌리면
+  // 전주 끝(1990ms)과 다운비트 사이에 90ms 정적이 생긴다.
+  assert.equal(__music.startOffsetS(PORTAL_MS), PORTAL_MS / 1000);
+  assert.notEqual(__music.startOffsetS(PORTAL_MS), PORTAL_MS / 1000 + 0.08);
+});
+
+test("지연이 없으면 기존 스케줄러 리드(0.08)를 그대로 쓴다", () => {
+  assert.equal(__music.startOffsetS(0), 0.08);
 });

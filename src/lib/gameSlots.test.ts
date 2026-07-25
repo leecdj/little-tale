@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gameSlotFor, isSlotAllowedAt, resolveGameSlot, GAME_SLOTS } from "./gameSlots.ts";
+import { gameSlotFor, isSlotAllowedAt, resolveGameSlot, slotBgKey, GAME_SLOTS } from "./gameSlots.ts";
 import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 
 test("슬롯이 없는 조합은 null — 호출부가 현행 경로를 탄다", () => {
@@ -313,4 +313,28 @@ test("[ST-G G-5] sparkle 2단 팝 프리셋 — 2슬롯, motion과 additive 공�
   }
   const twoStageCount = Object.values(GAME_SLOTS).filter((s) => s.sparkleArt?.twoStage).length;
   assert.equal(twoStageCount, 2, `2단 팝 슬롯이 2개가 아니다: ${twoStageCount}`);
+});
+
+test("배경을 가진 모든 슬롯에서 slotBgKey가 그 배경을 찾아낸다 — 채널 추가 시 누락 방지", () => {
+  // 손으로 나열한 체인은 새 아트 채널이 생기면 조용히 썩는다(slide 누락 실사고).
+  // 각 슬롯을 직접 훑어 bg를 가진 채널이 있으면 slotBgKey도 반드시 찾아야 한다.
+  const missed: string[] = [];
+  for (const [key, slot] of Object.entries(GAME_SLOTS)) {
+    const anyBg = Object.values(slot).some(
+      (v) => v && typeof v === "object" && "bg" in v && (v as { bg?: string }).bg,
+    );
+    if (anyBg && !slotBgKey(slot)) missed.push(key);
+  }
+  assert.deepEqual(missed, [], "bg를 가졌는데 slotBgKey가 못 찾은 슬롯");
+});
+
+test("slide 슬롯(magic.1)의 배경을 찾는다 — 실제 누락 사고 회귀 가드", () => {
+  assert.equal(slotBgKey(GAME_SLOTS["magic.1"]), "magicTower");
+});
+
+test("배경이 없는 슬롯은 undefined", () => {
+  const noBg = Object.values(GAME_SLOTS).find(
+    (s) => !Object.values(s).some((v) => v && typeof v === "object" && "bg" in v && (v as { bg?: string }).bg),
+  );
+  if (noBg) assert.equal(slotBgKey(noBg), undefined);
 });

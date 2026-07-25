@@ -15,7 +15,7 @@
  */
 import { PREVIEW_OFFER_AFTER_QUESTION } from "./storyConstants.ts";
 import { postAnswerPresentation } from "./sceneProgress.ts";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "../components/games/gameAssets.ts";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams, GameFullBgKey } from "../components/games/gameAssets.ts";
 
 /**
  * 게임 종류. 늘리면 `registry.ts`의 `Record<GameId,...>`가 등록 누락을 typecheck로 잡는다.
@@ -627,4 +627,22 @@ export function gameSlotFor(theme: string | undefined, seed: number | undefined,
   const slot = GAME_SLOTS[`${theme}.${seed}`];
   if (!slot || slot.afterQuestion !== question) return null;
   return slot;
+}
+
+/**
+ * 해석된 슬롯이 쓰는 풀프레임 배경 키 — 없으면 undefined.
+ *
+ * ⚠️ 아트 채널을 손으로 나열하지 않는다. 채널이 늘 때마다(sparkle→rhythm→echo→
+ *    catch→leaf→slide…) 나열을 갱신하는 걸 잊으면 그 슬롯만 배경 프리페치가
+ *    조용히 빠진다 — 실제로 slide(magic.1)가 그렇게 누락됐다(2026-07-25).
+ *    `bg`를 가진 아트 객체를 값에서 찾으므로 새 채널이 자동으로 잡힌다.
+ */
+export function slotBgKey(slot: GameSlot): GameFullBgKey | undefined {
+  for (const v of Object.values(slot)) {
+    if (v && typeof v === "object" && "bg" in v) {
+      const bg = (v as { bg?: GameFullBgKey }).bg;
+      if (bg) return bg;
+    }
+  }
+  return undefined;
 }

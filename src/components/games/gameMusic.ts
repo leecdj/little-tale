@@ -68,6 +68,57 @@ let step = 0; // 8분음표 단위 (마디당 8)
 let intensity = 0; // 0~1, 콤보에서 온다
 let muted = false;
 
+/**
+ * 다음 startGameMusic()이 맞춰야 할 **다운비트 시각**(performance.now 기준). 0이면 즉시 시작.
+ *
+ * ## 왜 모듈 상태인가
+ * 포털(2000ms) 동안 게임 BGM이 울리면 포털 전주와 겹친다. 그렇다고 게임 9곳의
+ * `startGameMusic()` 호출부를 고치면 공유 계약이 넓어지고 회귀 위험이 생긴다.
+ * 대신 **부르는 쪽이 미리 예약**하고 startGameMusic이 조용히 소비한다.
+ *
+ * ⚠️ 예약은 GameStage의 effect에서 걸면 늦는다 — React는 자식 mount effect를
+ *    부모보다 먼저 실행하므로 게임의 startGameMusic()이 이미 돈다.
+ *    반드시 GameStage가 마운트되기 **전**(StoryStudio의 선택 핸들러)에 건다.
+ *
+ * ⚠️ 기간이 아니라 시각인 이유: 지연은 탭 순간에 걸리지만 소비는 lazy 게임 청크가
+ *    **마운트될 때** 일어난다. 기간을 저장하면 청크 로딩이 늦은 만큼 다운비트가
+ *    통째로 밀려, 포털 전주(…1990ms)가 끝난 뒤 정적이 생긴다. 시각으로 저장하면
+ *    로딩이 늦어도 남은 시간만 기다린다.
+ */
+let pendingStartAtMs = 0;
+
+/**
+ * 다음 게임 BGM 다운비트를 지금부터 이만큼(ms) 뒤로 예약한다. 한 번 소비되면
+ * 초기화되므로 예약 후 게임이 안 뜨더라도 다음 게임에 새지 않는다.
+ */
+export function armGameMusicDelay(ms: number): void {
+  pendingStartAtMs = Number.isFinite(ms) && ms > 0 ? performance.now() + ms : 0;
+}
+
+/** 예약된 다운비트까지 남은 ms를 읽고 비운다. 이미 지났으면 0 */
+function takeStartDelay(): number {
+  if (pendingStartAtMs === 0) return 0;
+  const remain = pendingStartAtMs - performance.now();
+  pendingStartAtMs = 0;
+  return remain > 0 ? remain : 0;
+}
+
+/**
+ * 게임 BGM 첫 음까지의 오프셋(초).
+ *
+ * 지연이 걸렸으면 **그 값이 곧 다운비트 시각**이다 — 기존 0.08 리드를 더하면
+ * 포털 전주(…1990ms)가 끝난 뒤 그만큼 정적이 생긴다(2026-07-25 계측: 90ms 구멍).
+ * 지연 자체가 충분한 스케줄러 여유라 lookahead를 따로 둘 필요가 없다.
+ * 지연이 없으면(기존 경로·reduced-motion) 원래 리드를 그대로 쓴다.
+ *
+ * ⚠️ 순수 함수로 뽑은 이유: 이 산술이 유일한 계약이고, AudioContext 없이
+ *    테스트로 잠글 수 있어야 회귀(0.08 재추가)를 잡는다.
+ */
+export function startOffsetS(delayMs: number): number {
+  const delayS = delayMs / 1000;
+  return delayS > 0 ? delayS : 0.08;
+}
+
 function ensure(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
@@ -168,7 +219,7 @@ export function startGameMusic(): void {
   step = 0;
   intensity = 0;
   tempoScale = 1;
-  nextNoteTime = c.currentTime + 0.08;
+  nextNoteTime = c.currentTime + startOffsetS(takeStartDelay());
   timer = window.setInterval(scheduler, TICK_MS);
 }
 
@@ -204,4 +255,4 @@ export function setGameMusicMuted(next: boolean): void {
 }
 
 /** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
-export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo };
+export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo, takeStartDelay, startOffsetS };

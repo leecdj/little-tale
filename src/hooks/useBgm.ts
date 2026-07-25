@@ -19,7 +19,7 @@
  * (구형 브라우저)일 때만 예전 MediaElement 하드루프로 폴백한다(갭 잔존하나 재생은 됨).
  */
 import { useEffect, useRef } from "react";
-import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep } from "@/lib/bgmCore";
+import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep, fadeStepFor, FADE_TICK_MS } from "@/lib/bgmCore";
 
 interface UseBgmOptions {
   /** 오디오 그래프 생존 여부 — 무대 모드에서만 마운트/디코드한다 */
@@ -36,19 +36,32 @@ interface UseBgmOptions {
   ducked: boolean;
   muted: boolean;
   isMobile?: boolean; // 모바일 스피커가 더 크게 들려 기본 볼륨을 낮춤(2026-07-14)
+  /**
+   * 게임 진입처럼 **즉시 물러나야** 하는 전환. 켜지면 페이드 계수가 커져
+   * 뜸(500ms) 안에 0에 닿는다 — 챗 테마곡과 게임 BGM이 겹치지 않게(스펙 §2.5).
+   */
+  fastFade?: boolean;
 }
 
 /** 앞으로 이만큼(초) 안에 시작할 재생을 미리 예약한다 — 30초 루프엔 넉넉 */
 const LOOKAHEAD_S = 1.0;
 /** 스케줄러 호출 주기(ms) */
 const SCHED_TICK_MS = 250;
-/** 볼륨 페이드 틱(ms) — 기존과 동일 */
-const FADE_TICK_MS = 200;
-/** 페이드 한 틱 이동량 */
-const FADE_STEP = 0.02;
 
-export function useBgm({ active, audible, theme, ducked, muted, isMobile = false }: UseBgmOptions): void {
+export function useBgm({
+  active,
+  audible,
+  theme,
+  ducked,
+  muted,
+  isMobile = false,
+  fastFade = false,
+}: UseBgmOptions): void {
   const targetRef = useRef(0);
+  // fastFade는 effect 의존성에 넣지 않는다 — active/theme 변경 시에만 오디오를
+  // 재생성하는 구조를 지키기 위해 ref로 반영하고, 인터벌 콜백이 매 틱 최신값을 읽는다.
+  const fastFadeRef = useRef(false);
+  fastFadeRef.current = fastFade;
 
   targetRef.current = active && audible ? targetBgmVolume(ducked, muted, isMobile) : 0;
 
@@ -77,7 +90,7 @@ export function useBgm({ active, audible, theme, ducked, muted, isMobile = false
       void attemptEl();
       const fadeEl = window.setInterval(() => {
         if (disposed) return;
-        audio.volume = stepToward(audio.volume, targetRef.current, FADE_STEP);
+        audio.volume = stepToward(audio.volume, targetRef.current, fadeStepFor(fastFadeRef.current));
         if (targetRef.current <= 0) {
           if (!audio.paused) audio.pause();
         } else if (audio.paused) {
@@ -166,7 +179,7 @@ export function useBgm({ active, audible, theme, ducked, muted, isMobile = false
     const fade = window.setInterval(() => {
       if (disposed) return;
       try {
-        master.gain.value = stepToward(master.gain.value, targetRef.current, FADE_STEP);
+        master.gain.value = stepToward(master.gain.value, targetRef.current, fadeStepFor(fastFadeRef.current));
         if (targetRef.current > 0 && audioCtx.state === "suspended") {
           void audioCtx.resume().catch(() => {});
         }

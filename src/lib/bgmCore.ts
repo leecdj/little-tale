@@ -47,3 +47,32 @@ export const BGM_LOOP_CROSSFADE_S = 0.3;
 export function loopStep(durationS: number, crossfadeS: number): number {
   return Math.max(0.01, durationS - crossfadeS);
 }
+
+/**
+ * 페이드 한 틱 이동량(느림) — 낭독 덕킹·일반 전환용. 기존 값 그대로.
+ * ⚠️ 여기가 원본이다. `useBgm`은 이 값을 import해서 쓴다(상수 중복 금지).
+ */
+export const FADE_STEP = 0.02;
+
+/**
+ * 볼륨 페이드 틱 주기(ms). ⚠️ 여기가 원본이다 — `useBgm`이 이 값을 import해서 쓴다
+ * (상수 중복 금지). 테스트(`bgmCore.test.ts`)도 하드코딩하지 않고 이걸 import한다 —
+ * 그래야 이 값이 바뀌어도 "빠른 페이드가 뜸 안에 끝나는가" 테스트가 실제 값을 검증한다.
+ */
+export const FADE_TICK_MS = 200;
+
+/**
+ * 페이드 한 틱 이동량(빠름) — **게임 진입 전용**.
+ *
+ * ## 왜 필요한가
+ * 느린 계수로는 데스크탑 0.30 → 0에 200ms × 15틱 = **3.0초**가 걸린다. 포털은 2.0초라
+ * 게임 BGM이 시작된 뒤에도 챗 테마곡이 1초 넘게 겹쳐 울렸다(2026-07-25 계측).
+ * 0.15면 데스크탑 0.30 → 0.15 → 0으로 **2틱 = 400ms**, 모바일 0.18도 2틱이라
+ * 둘 다 뜸(500ms) 안에 물러난다. 겹침이 0이 된다.
+ */
+export const FADE_STEP_FAST = 0.15;
+
+/** 이 전환에 쓸 페이드 계수 — 게임 진입만 빠르게 */
+export function fadeStepFor(fast: boolean): number {
+  return fast ? FADE_STEP_FAST : FADE_STEP;
+}
