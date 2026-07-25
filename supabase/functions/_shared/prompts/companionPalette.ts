@@ -581,7 +581,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "adventure.ep2.obstacle.a", display: "🌬️ 후~ 불며 달리자!", value: "후 불며 달리기",
               bookFrag: "후우 홀씨를 불어 헤치며 달려 나갔어요",
               result: "후~! 홀씨를 불며 달리니 구름 속을 나는 것 같아! 깔깔깔!" },
-            { id: "adventure.ep2.obstacle.b", display: "🦋 나비처럼 살랑 가자!", value: "나비처럼 살랑 지나가기",
+            { id: "adventure.ep2.obstacle.b", display: "🦋 나비처럼 홀씨 사이를 지나가자!", value: "나비처럼 홀씨 사이를 지나가기",
               bookFrag: "나비처럼 살랑살랑 홀씨 사이를 사뿐 지나갔어요",
               result: "나비처럼 살랑살랑~ 홀씨 사이를 사뿐 지나갔어! 깔깔깔!" } ],
           echoes: [
@@ -3120,14 +3120,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         "crisisSingle": [18, 19],
         "obstaclePlay": {
           "bubble": "그런데 무대로 오르는 길목을 긴 커튼 자락이 스르륵 내려와 막았어! 이 커튼을 지나야 무대 한가운데로 갈 수 있어!",
-          bubbleChat: "앗, 그런데 무대 커튼이 아직 꼭 닫혀 있어! 공연하려면 커튼 안으로 들어가야 해!",
+          bubbleChat: "앗, 그런데 무대 커튼이 아직 꼭 닫혀 있어! 공연하려면 커튼을 지나가야 해!",
           "question": "커튼을 어떻게 지나가지?",
           "options": [
             { "id": "growth.ep1.obstacle.a", "display": "🤸 재주넘기로 폴짝 넘자!", "value": "재주넘기로 커튼을 폴짝 넘기", "bookFrag": "재주넘기로 커튼 자락을 폴짝 넘었어요", "result": "재주넘기로 폴짝! 커튼 자락을 훌쩍 넘었어. 데구르르 굴렀지만 안 아파서 깔깔 웃었어!" },
-            { "id": "growth.ep1.obstacle.b", "display": "💫 빙글빙글 돌아 들어가자!", "value": "빙글빙글 돌아 커튼을 빠져나가기", "bookFrag": "빙글빙글 돌며 커튼 사이를 빠져나갔어요", "result": "빙글빙글 돌며 커튼 사이로 쏙! 어지러워도 까르르 웃음이 났어!" }
+            { "id": "growth.ep1.obstacle.b", "display": "💫 빙글빙글 돌아 커튼을 빠져나가자!", "value": "빙글빙글 돌아 커튼을 빠져나가기", "bookFrag": "빙글빙글 돌며 커튼 사이를 빠져나갔어요", "result": "빙글빙글 돌며 커튼 사이로 쏙! 어지러워도 까르르 웃음이 났어!" }
           ],
           "echoes": [
-            ["재주넘기로 폴짝 커튼을 넘어서니, 드디어 무대 한가운데에 섰어!", "빙글빙글 돌며 커튼 사이로 스르르 들어가니, 드디어 무대 한가운데에 섰어!"],
+            ["재주넘기로 폴짝 커튼을 넘어서니, 드디어 무대 한가운데에 섰어!", "빙글빙글 돌며 커튼 사이로 스르르 지나가니, 드디어 무대 한가운데에 섰어!"],
             ["재주넘기로 커튼을 넘어, 드디어 무대 한가운데에 섰어!", "빙글빙글 돌아 커튼을 빠져나와, 드디어 무대 한가운데에 섰어!"]
           ]
         },
@@ -4497,7 +4497,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           question: "무엇을 해볼까?",
           options: [
             { id: "nature.ep3.obstacle.a", bookFrag: "낙엽을 쓱쓱 쓸어 모아 커다란 낙엽 산을 쌓았어요", display: "🍂 낙엽을 쓸어 모으자!", value: "낙엽을 쓸어 모아 산 쌓기", result: "쓱쓱! 낙엽을 쓸어 모으니 커다란 산이 됐어!" },
-            { id: "nature.ep3.obstacle.b", bookFrag: "폭신한 낙엽 속으로 풍덩 뛰어들었어요", display: "🍁 낙엽 산에 풍덩 뛰어들자!", value: "낙엽 산에 풍덩 뛰어들기", result: "풍덩! 낙엽 속으로 뛰어드니 폭신폭신 포근했어!" } ],
+            { id: "nature.ep3.obstacle.b", bookFrag: "폭신한 낙엽 속으로 풍덩 뛰어들었어요", display: "🍁 낙엽에 풍덩 뛰어들자!", value: "낙엽에 풍덩 뛰어들기", result: "풍덩! 낙엽 속으로 뛰어드니 폭신폭신 포근했어!" } ],
           echoes: [
             ["낙엽을 쓸어 모으니, 바스락 소리가 들렸어!", "낙엽 속으로 풍덩 뛰어드니, 바스락 소리가 들렸어!"],
             ["낙엽을 쓱쓱 모으니 길이 훤해졌어! 황금빛 나무 쪽으로 가자!", "낙엽 산에서 폴짝 나오니 길이 보여! 황금빛 나무 쪽으로 가자!"] ] },
