@@ -55,6 +55,13 @@ export function loopStep(durationS: number, crossfadeS: number): number {
 export const FADE_STEP = 0.02;
 
 /**
+ * 볼륨 페이드 틱 주기(ms). ⚠️ 여기가 원본이다 — `useBgm`이 이 값을 import해서 쓴다
+ * (상수 중복 금지). 테스트(`bgmCore.test.ts`)도 하드코딩하지 않고 이걸 import한다 —
+ * 그래야 이 값이 바뀌어도 "빠른 페이드가 뜸 안에 끝나는가" 테스트가 실제 값을 검증한다.
+ */
+export const FADE_TICK_MS = 200;
+
+/**
  * 페이드 한 틱 이동량(빠름) — **게임 진입 전용**.
  *
  * ## 왜 필요한가

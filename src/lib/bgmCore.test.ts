@@ -11,7 +11,9 @@ import {
   BGM_BASE_VOLUME_MOBILE,
   BGM_LOOP_CROSSFADE_S,
   FADE_STEP,
+  FADE_TICK_MS,
 } from "./bgmCore.ts";
+import { PORTAL_POOL_MS } from "../components/games/portalTiming.ts";
 
 test("bgmSrc: 테마 경로 + 미지/누락 폴백", () => {
   assert.equal(bgmSrc("magic"), "/bgm/magic.mp3");
@@ -47,9 +49,7 @@ test("loopStep: 다음 시작 간격 = 길이 − 오버랩 (오버랩≥길이 
   assert.equal(BGM_LOOP_CROSSFADE_S, 0.3); // 에셋 afade 규격과 동기
 });
 
-test("빠른 페이드는 데스크탑·모바일 모두 뜸(500ms) 안에 0에 닿는다", () => {
-  const TICK_MS = 200;
-  const POOL_MS = 500;
+test("빠른 페이드는 데스크탑·모바일 모두 뜸(PORTAL_POOL_MS) 안에 0에 닿는다", () => {
   for (const base of [BGM_BASE_VOLUME, BGM_BASE_VOLUME_MOBILE]) {
     let v = base;
     let ticks = 0;
@@ -58,7 +58,10 @@ test("빠른 페이드는 데스크탑·모바일 모두 뜸(500ms) 안에 0에 
       ticks++;
     }
     assert.equal(v, 0, `base ${base}가 0에 수렴하지 않았다`);
-    assert.ok(ticks * TICK_MS <= POOL_MS, `base ${base}: ${ticks * TICK_MS}ms > 뜸 ${POOL_MS}ms`);
+    assert.ok(
+      ticks * FADE_TICK_MS <= PORTAL_POOL_MS,
+      `base ${base}: ${ticks * FADE_TICK_MS}ms > 뜸 ${PORTAL_POOL_MS}ms`,
+    );
   }
 });
 

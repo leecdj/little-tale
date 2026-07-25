@@ -19,7 +19,7 @@
  * (구형 브라우저)일 때만 예전 MediaElement 하드루프로 폴백한다(갭 잔존하나 재생은 됨).
  */
 import { useEffect, useRef } from "react";
-import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep, fadeStepFor } from "@/lib/bgmCore";
+import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep, fadeStepFor, FADE_TICK_MS } from "@/lib/bgmCore";
 
 interface UseBgmOptions {
   /** 오디오 그래프 생존 여부 — 무대 모드에서만 마운트/디코드한다 */
@@ -47,8 +47,6 @@ interface UseBgmOptions {
 const LOOKAHEAD_S = 1.0;
 /** 스케줄러 호출 주기(ms) */
 const SCHED_TICK_MS = 250;
-/** 볼륨 페이드 틱(ms) — 기존과 동일 */
-const FADE_TICK_MS = 200;
 
 export function useBgm({
   active,

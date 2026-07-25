@@ -71,14 +71,14 @@ export function prefetchImage(src: string): void {
  * `Record<GameId, ...>`이므로 게임을 추가하면서 등록을 빠뜨리면 typecheck가 잡는다.
  */
 export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
-  sparkle: lazy(() => GAME_LOADERS.sparkle().then((m) => ({ default: (m as { SparkleGame: ComponentType<GameComponentProps> }).SparkleGame }))),
-  dodge: lazy(() => GAME_LOADERS.dodge().then((m) => ({ default: (m as { DodgeGame: ComponentType<GameComponentProps> }).DodgeGame }))),
-  lure: lazy(() => GAME_LOADERS.lure().then((m) => ({ default: (m as { LureGame: ComponentType<GameComponentProps> }).LureGame }))),
-  rhythm: lazy(() => GAME_LOADERS.rhythm().then((m) => ({ default: (m as { RhythmGame: ComponentType<GameComponentProps> }).RhythmGame }))),
-  echo: lazy(() => GAME_LOADERS.echo().then((m) => ({ default: (m as { EchoGame: ComponentType<GameComponentProps> }).EchoGame }))),
-  catch: lazy(() => GAME_LOADERS.catch().then((m) => ({ default: (m as { CatchGame: ComponentType<GameComponentProps> }).CatchGame }))),
-  leaf: lazy(() => GAME_LOADERS.leaf().then((m) => ({ default: (m as { LeafGame: ComponentType<GameComponentProps> }).LeafGame }))),
-  slide: lazy(() => GAME_LOADERS.slide().then((m) => ({ default: (m as { SlideGame: ComponentType<GameComponentProps> }).SlideGame }))),
+  sparkle: lazy(() => GAME_LOADERS.sparkle().then((m) => ({ default: m.SparkleGame }))),
+  dodge: lazy(() => GAME_LOADERS.dodge().then((m) => ({ default: m.DodgeGame }))),
+  lure: lazy(() => GAME_LOADERS.lure().then((m) => ({ default: m.LureGame }))),
+  rhythm: lazy(() => GAME_LOADERS.rhythm().then((m) => ({ default: m.RhythmGame }))),
+  echo: lazy(() => GAME_LOADERS.echo().then((m) => ({ default: m.EchoGame }))),
+  catch: lazy(() => GAME_LOADERS.catch().then((m) => ({ default: m.CatchGame }))),
+  leaf: lazy(() => GAME_LOADERS.leaf().then((m) => ({ default: m.LeafGame }))),
+  slide: lazy(() => GAME_LOADERS.slide().then((m) => ({ default: m.SlideGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {

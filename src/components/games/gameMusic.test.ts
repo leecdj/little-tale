@@ -51,7 +51,8 @@ test("음악 볼륨은 사용자 청취 판정값이되 클리핑 한계 안에 
 
 test("armGameMusicDelay: 걸어둔 지연을 한 번만 소비한다", () => {
   armGameMusicDelay(2000);
-  assert.equal(__music.takeStartDelay(), 2000);
+  const first = __music.takeStartDelay();
+  assert.ok(first > 1900 && first <= 2000, `남은 지연 ${first}ms가 2000 근방이어야 한다`);
   assert.equal(__music.takeStartDelay(), 0, "두 번째 읽기는 0 — 다음 게임이 옛 지연을 물려받지 않는다");
 });
 

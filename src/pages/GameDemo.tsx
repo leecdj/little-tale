@@ -23,6 +23,8 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
+import { armGameMusicDelay } from "@/components/games/gameMusic";
+import { PORTAL_MS } from "@/components/games/portalTiming";
 import { GAME_SLOTS, resolveGameSlot, type GameId, type GameSlot } from "@/lib/gameSlots";
 
 const GAME_LABELS: Record<GameId, string> = {
@@ -61,6 +63,17 @@ const GameDemo = () => {
   const raw = params.get("game");
   const id: GameId = isGameId(raw) ? raw : "sparkle";
   const game: GameId = slot ? slot.game : id;
+
+  // [파문] 포털 전주와 게임 BGM이 겹치지 않게 다운비트를 1마디 뒤로 예약한다.
+  //   ⚠️ StoryStudio와 동일한 계약 — GameStage 마운트 **전에** 걸어야 한다
+  //      (React는 자식 mount effect를 부모보다 먼저 실행한다).
+  //   데모는 key 변경으로 재마운트되므로 매 재생 전에 다시 건다.
+  //   렌더 중 부수효과라 엄밀히는 순수하지 않지만, effect는 이미 늦어 이것이
+  //   계약을 만족하는 유일한 지점이다. 이 라우트는 dev/QA 전용이라 허용한다.
+  const prefersReduced =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  armGameMusicDelay(prefersReduced ? 0 : PORTAL_MS);
 
   return (
     <div className="fixed inset-0 overflow-hidden">

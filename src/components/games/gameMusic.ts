@@ -69,7 +69,7 @@ let intensity = 0; // 0~1, 콤보에서 온다
 let muted = false;
 
 /**
- * 다음 startGameMusic()이 사용할 시작 지연(ms). 0이면 즉시 시작(기존 동작).
+ * 다음 startGameMusic()이 맞춰야 할 **다운비트 시각**(performance.now 기준). 0이면 즉시 시작.
  *
  * ## 왜 모듈 상태인가
  * 포털(2000ms) 동안 게임 BGM이 울리면 포털 전주와 겹친다. 그렇다고 게임 9곳의
@@ -79,22 +79,28 @@ let muted = false;
  * ⚠️ 예약은 GameStage의 effect에서 걸면 늦는다 — React는 자식 mount effect를
  *    부모보다 먼저 실행하므로 게임의 startGameMusic()이 이미 돈다.
  *    반드시 GameStage가 마운트되기 **전**(StoryStudio의 선택 핸들러)에 건다.
+ *
+ * ⚠️ 기간이 아니라 시각인 이유: 지연은 탭 순간에 걸리지만 소비는 lazy 게임 청크가
+ *    **마운트될 때** 일어난다. 기간을 저장하면 청크 로딩이 늦은 만큼 다운비트가
+ *    통째로 밀려, 포털 전주(…1990ms)가 끝난 뒤 정적이 생긴다. 시각으로 저장하면
+ *    로딩이 늦어도 남은 시간만 기다린다.
  */
-let pendingStartDelayMs = 0;
+let pendingStartAtMs = 0;
 
 /**
- * 다음 게임 BGM 시작을 이만큼 미룬다. 한 번 소비되면 초기화되므로
- * 예약 후 게임이 안 뜨더라도 다음 게임에 새지 않는다.
+ * 다음 게임 BGM 다운비트를 지금부터 이만큼(ms) 뒤로 예약한다. 한 번 소비되면
+ * 초기화되므로 예약 후 게임이 안 뜨더라도 다음 게임에 새지 않는다.
  */
 export function armGameMusicDelay(ms: number): void {
-  pendingStartDelayMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
+  pendingStartAtMs = Number.isFinite(ms) && ms > 0 ? performance.now() + ms : 0;
 }
 
-/** 예약된 지연을 읽고 비운다 */
+/** 예약된 다운비트까지 남은 ms를 읽고 비운다. 이미 지났으면 0 */
 function takeStartDelay(): number {
-  const ms = pendingStartDelayMs;
-  pendingStartDelayMs = 0;
-  return ms;
+  if (pendingStartAtMs === 0) return 0;
+  const remain = pendingStartAtMs - performance.now();
+  pendingStartAtMs = 0;
+  return remain > 0 ? remain : 0;
 }
 
 /**

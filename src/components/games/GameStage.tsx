@@ -9,9 +9,10 @@
  * 카드 문구가 "~하자!" 청유형이라 카드 탭 = 놀이 승낙이며, 별도 시작 버튼도 없다.
  *
  * ## 문턱 의식 (portal) — 매번 같은 문법
- * 카드 탭 → 빛이 차오르며 라이저(sfxPortalOpen) → 빛이 걷히면 게임 세계.
- * 게임은 포털 **아래에 먼저 마운트**된다 — 게임 음악이 화면보다 먼저 도착해
- * 세계가 "교체"가 아니라 "변신"으로 들리고, lazy 청크 로드도 이 2초가 흡수한다.
+ * 카드 탭 → 빛이 차오르며 포털 전주(sfxPortalOpen) → 빛이 걷히면 게임 세계.
+ * 게임은 포털 **아래에 먼저 마운트**된다 — 파문이 걷히는 순간 이미 돌아가는 세계가
+ * 드러나야 "교체"가 아니라 "변신"으로 들리기 때문이다(음악은 화면보다 먼저 오지 않는다 —
+ * 전주와 게임 BGM 다운비트가 **같이** 도착하도록 맞춰져 있다). lazy 청크 로드도 이 2초가 흡수한다.
  * 복귀는 역방향 소리(sfxPortalClose)가 닫는 괄호를 친다. 연출은 게임/테마와 무관하게
  * 항상 동일하다 — 반복이 "이 소리 나오면 놀이다"라는 기대를 만든다.
  *
@@ -200,7 +201,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   // ── 문턱: 여는 괄호 소리 + 빛 → 걷히면 플레이 ──
   useEffect(() => {
     unlockGameAudio();
-    sfxPortalOpen();
+    // reduced-motion은 450ms 하드컷이라 2초짜리 전주를 얹으면 게임 음악과 겹친다
+    //   (이 경로는 지연도 걸지 않으므로 BGM이 즉시 시작한다).
+    if (!reduced) sfxPortalOpen();
     const t = window.setTimeout(() => setPhase("play"), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
     return () => window.clearTimeout(t);
     // 마운트 1회 의식 — reduced는 마운트 시점 값이면 충분
@@ -222,7 +225,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   return (
     <div className="flex h-full w-full flex-col bg-[hsl(var(--background))]">
       <div className="relative flex-1">
-        {/* 게임은 포털 아래에 먼저 마운트 — 음악이 화면보다 먼저 도착한다(소리 선행).
+        {/* 게임은 포털 아래에 먼저 마운트 — 파문이 걷히면 이미 돌아가는 세계가 드러나야 한다.
             로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}
         <Suspense
           fallback={
