@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""
+cutout_chromakey.py — 크로마키 배경을 알파로 도려낸다 (배경색 자동 검출).
+
+왜: Gemini는 알파 채널을 못 만든다(`transparent background`를 요청하면 체크무늬를
+    "그림으로" 그린다). 그래서 크로마키 배경으로 생성한 뒤 여기서 투명화한다.
+    근거·규약: scripts/gen_game_assets.mjs 상단 주석.
+
+처리 순서 (순서가 중요):
+  0) 배경색 자동 검출 — 모델이 요구한 크로마키 색을 그대로 안 낸다(실측). 하드코딩 금지.
+  1) 배경색 근접 판정 → 알파 0
+  2) 경계 디스필(despill): 남은 배경색 끼를 눌러 테두리 색번짐을 없앤다.
+     이걸 안 하면 흰 타일 위에서 개체 둘레에 색 실선이 보인다.
+  3) 여백 크롭 후 정사각 패딩 → 타일마다 개체 크기가 들쭉날쭉해지는 것 방지
+  4) 지정 크기로 리샘플 후 WebP 저장(알파 유지)
+
+사용: python3 scripts/cutout_chromakey.py [--src DIR] [--size 256]
+"""
+from __future__ import annotations
+import argparse
+import sys
+from collections import Counter
+from pathlib import Path
+
+try:
+    from PIL import Image
+except ImportError:
+    sys.exit("Pillow가 필요합니다: pip3 install Pillow")
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_SRC = ROOT / "public/assets/character-art"
+
+
+def detect_bg(img: Image.Image) -> tuple[int, int, int]:
+    """
+    배경색을 모서리에서 자동 검출한다.
+
+    왜 하드코딩하지 않는가: 모델이 요구한 크로마키 색을 그대로 안 낸다. 실제로
+    #00FF00을 요구했는데 팔레트에 이끌려 세이지 그린(141,189,108)이 나왔다
+    (2026-07-26 파일럿). 색을 고정해두면 그런 케이스를 전부 놓친다.
+    → 네 모서리 패치의 최빈색을 배경으로 삼으면 크로마키 색이 무엇이든 작동한다.
+    """
+    w, h = img.size
+    k = max(4, min(w, h) // 40)
+    patches = [(0, 0), (w - k, 0), (0, h - k), (w - k, h - k)]
+    votes: Counter = Counter()
+    for x, y in patches:
+        votes.update(img.crop((x, y, x + k, y + k)).convert("RGB").getdata())
+    return votes.most_common(1)[0][0]
+
+
+def close_to(c: tuple[int, int, int], bg: tuple[int, int, int], tol: int) -> bool:
+    """배경색과의 거리(맨해튼)로 판정 — 채널별 편차에 관대하다."""
+    return sum(abs(a - b) for a, b in zip(c, bg)) <= tol
+
+
+def despill(rgb: tuple[int, int, int], bg: tuple[int, int, int]) -> tuple[int, int, int]:
+    """
+    경계에 남은 배경색 끼를 뺀다. 배경에서 지배적인 채널만 다른 채널 평균 수준으로 누른다.
+    (그린이면 G를, 마젠타면 R·B를 누르는 식으로 배경색에 맞춰 자동 동작)
+    """
+    dom = max(range(3), key=lambda i: bg[i] - (sum(bg) - bg[i]) / 2)
+    others = [v for i, v in enumerate(rgb) if i != dom]
+    cap = int(sum(others) / 2) + 12
+    if rgb[dom] <= cap:
+        return rgb
+    out = list(rgb)
+    out[dom] = cap
+    return tuple(out)  # type: ignore[return-value]
+
+
+def cutout(path: Path, size: int, pad_ratio: float = 0.06) -> tuple[int, int]:
+    img = Image.open(path).convert("RGBA")
+    bg = detect_bg(img)
+    px = img.load()
+    w, h = img.size
+
+    cleared = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if close_to((r, g, b), bg, tol=90):
+                px[x, y] = (0, 0, 0, 0)
+                cleared += 1
+            elif close_to((r, g, b), bg, tol=190):
+                nr, ng, nb = despill((r, g, b), bg)
+                px[x, y] = (nr, ng, nb, a)
+
+    # 불투명 영역만 남기고 크롭 → 타일 간 개체 크기 편차 제거
+    bbox = img.getbbox()
+    if bbox:
+        img = img.crop(bbox)
+
+    # 정사각 캔버스에 중앙 배치 + 여백
+    side = max(img.size)
+    pad = int(side * pad_ratio)
+    canvas = Image.new("RGBA", (side + pad * 2, side + pad * 2), (0, 0, 0, 0))
+    canvas.paste(img, ((canvas.width - img.width) // 2, (canvas.height - img.height) // 2), img)
+
+    canvas = canvas.resize((size, size), Image.LANCZOS)
+    out = path.with_name(path.name.replace(".raw.png", ".webp"))
+    canvas.save(out, "WEBP", quality=92, method=6)
+    return cleared, w * h
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--src", default=str(DEFAULT_SRC))
+    ap.add_argument("--size", type=int, default=256)
+    args = ap.parse_args()
+
+    src = Path(args.src)
+    raws = sorted(src.glob("*.raw.png"))
+    if not raws:
+        print(f"대상 없음: {src}/*.raw.png — 먼저 node scripts/gen_character_art.mjs")
+        return 1
+
+    for p in raws:
+        cleared, total = cutout(p, args.size)
+        pct = cleared / total * 100
+        flag = ""
+        if pct < 8:
+            flag = "  ⚠️ 배경 제거율 낮음 — 크로마키가 안 깔렸을 수 있음(육안 확인)"
+        elif pct > 92:
+            flag = "  ⚠️ 거의 다 지워짐 — 개체가 초록이었을 수 있음(육안 확인)"
+        print(f"✓ {p.name} → {p.with_name(p.name.replace('.raw.png', '.webp')).name}  배경 {pct:.0f}% 제거{flag}")
+
+    print(f"\n{len(raws)}장 완료. 원본(.raw.png)은 커밋 전 삭제할 것.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
