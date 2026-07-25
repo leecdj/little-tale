@@ -37,6 +37,7 @@ import {
 } from "./dodgeEngine";
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
+import { SkipButton } from "./SkipButton";
 import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -612,18 +613,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       )}
       <style>{`@keyframes colStar { 0%,100% { transform: rotate(-8deg) scale(0.94) } 50% { transform: rotate(8deg) scale(1.08) } }`}</style>
 
-      {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측.
-          ⚠️ stopPropagation: jumpOnly 월드가 탭-애니웨어라 skip 탭이 점프로 새지 않게 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-30 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트.
+          ⚠️ stopPropagation은 SkipButton 안에 있다 — jumpOnly 월드가 탭-애니웨어라
+             skip 탭이 점프로 새면 안 된다(옛 주석의 이유 그대로 보존). */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(jumpOnly) — 첫 장애물 시연 동안 "톡=폴짝"을 검지로 보여준다(2번째부턴 X) */}
       {showTapPulse && !reduced && (

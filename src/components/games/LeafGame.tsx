@@ -20,6 +20,7 @@ import {
   type LeafState,
 } from "./leafEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { SkipButton } from "./SkipButton";
 import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type LeafArt } from "./gameAssets";
@@ -250,17 +251,8 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
         <div data-fx="gust" className="pointer-events-none absolute inset-0 z-[12]" style={{ background: "linear-gradient(105deg, transparent 40%, hsl(35 60% 85% / 0.3) 50%, transparent 60%)", opacity: gustK }} aria-hidden />
       )}
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(§13.4) — 시연 구간 좌→우 스윕 아크를 따라간다(쓸기 시범, 누르지 않음) */}
       {showSweepHint && !reduced && (
