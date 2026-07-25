@@ -87,9 +87,20 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
           );
         })}
         {/* 라벨 — 5번째는 "마지막 조각!" */}
+        {/* 라벨 가독 [2026-07-26 사용자 리포트]: 구 스타일은 글자색이 **조각 색 그대로**(sky/mint/peach 등
+            밝은 파스텔)라 밝은 배경 위에서 묻혔다. textShadow는 부드러운 글로우라 테두리 역할을 못 했고,
+            4-3에서 배경 농도를 0.78로 올리면서 더 나빠졌다.
+            → PieceTracker 상태 알약과 같은 해법: 불투명 카드 칩 + 먹색 글자. 조각 색은 테두리로만 남긴다. */}
         <m.span
-          className="absolute left-1/2 whitespace-nowrap text-sm font-extrabold"
-          style={{ top: -42, color, textShadow: "0 2px 6px hsl(var(--ink) / 0.5)", x: "-50%" }}
+          className="absolute left-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-sm font-extrabold backdrop-blur-sm"
+          style={{
+            top: -46,
+            color: "hsl(var(--ink))",
+            background: "hsl(var(--card) / 0.92)",
+            borderColor: color,
+            boxShadow: "0 2px 8px hsl(var(--ink) / 0.18)",
+            x: "-50%",
+          }}
           initial={{ opacity: 0, y: 6, scale: 0.7 }}
           animate={{ opacity: [0, 1, 1, 0], y: [6, 0, 0, -10], scale: [0.7, 1, 1, 1] }}
           transition={{ duration: 1.05, ease: "easeOut", times: [0, 0.3, 0.7, 1] }}

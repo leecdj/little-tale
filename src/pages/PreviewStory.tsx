@@ -4,6 +4,8 @@ import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
+import { authorLetter } from "@/lib/authorLetter";
+import { cardTone } from "@/lib/cardTone";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
@@ -438,11 +440,24 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
         {coverImageUrl ? (
           <>
             <img src={coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            {/* [5-1] 제목·저자 스크림 — 삽화는 매 책마다 새로 생성되므로 배경색을 설계 시점에 알 수 없다.
+                보호막 없이 얹으면 가독이 책마다 복불복이 된다(2026-07-25 실측: 저자명 2.0:1로 AA 미달,
+                제목의 drop-shadow는 "어두운 글자 밑 밝은 그림자"라 무효였다).
+                §8.3의 "하단 어두운 wash 없음" 취지(삽화 훼손 최소)는 지키기 위해
+                **하단 38%에만** 깐다 — 삽화 상단 62%는 원본 그대로.
+                수치 근거(합성 대비 계산, 최악 배경 = 밝은 하늘·모래):
+                  제목 20~30px bold = WCAG 큰 글자 → 기준 3:1, 실측 4.2~6.0 ✅
+                  저자 14px          = 일반 텍스트 → 기준 4.5:1, 실측 6.0~17.0 ✅
+                ⚠️ 불투명도는 Tailwind 기본 스케일 값만(§4) — /58 같은 값은 클래스가 생성되지 않는다. */}
+            <div
+              className="absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-black/60 via-black/30 to-transparent pointer-events-none"
+              aria-hidden
+            />
             <div className="relative text-center space-y-2 px-4 mt-auto w-full pb-6">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground leading-snug break-keep drop-shadow-[0_1px_2px_hsl(var(--background)/.9)]">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-snug break-keep drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]">
                 {title}
               </h2>
-              <p className="text-sm text-muted-foreground">{author} 작가</p>
+              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">{author} 작가</p>
             </div>
           </>
         ) : (
@@ -517,6 +532,45 @@ const BlankPage = forwardRef<HTMLDivElement, Record<never, never>>((_props, ref)
   </div>
 ));
 BlankPage.displayName = "BlankPage";
+
+/**
+ * 앞 면지(endpaper) — 리틀테일이 어린 작가에게 보내는 편지.
+ * 데스크탑에서 책을 펼치면 좌측 절반이 순백이라 "로딩 실패"로 읽혔다(감사 P·1).
+ * 실제 하드커버 책의 면지 자리이고, 하필 결제를 결정하는 화면이라 가장 비싼 공백이었다.
+ * 테마 톤은 cardTone과 같은 매핑을 따른다 — 새 색 발명 없이 이미 있는 테마 정체성을 편지지로 확장.
+ * 모바일(mobileSpread)에서는 렌더하지 않는다 — 단면 뷰라 읽기를 방해한다.
+ */
+const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorName: string }>(
+  ({ theme, authorName }, ref) => {
+    const letter = authorLetter(theme, authorName);
+    const tone = cardTone(theme);
+    return (
+      <div ref={ref} className="book-page h-full font-sans">
+        <div className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
+          {/* 테마 색 워시 — 종이 자체를 물들인다(면지 관습).
+              ⚠️ tone.tile(15%)은 선택카드의 **흰 칩 위**를 전제한 값이라 종이 위에선 안 보였다(실측).
+              면지는 지면 전체가 색지여야 테마가 읽히므로 band(25%)를 쓰고, 위아래로 짙게 깔아 깊이를 준다. */}
+          <div className={cn("pointer-events-none absolute inset-0", tone.band)} aria-hidden />
+          <div
+            className={cn("pointer-events-none absolute inset-0 bg-gradient-to-b to-transparent opacity-70", tone.wash)}
+            aria-hidden
+          />
+          <div className="pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
+
+          <div className="relative flex w-full max-w-[17rem] flex-col items-center gap-5">
+            <div className="h-px w-14 bg-gold/70" aria-hidden />
+            <p className="text-[15px] font-bold text-ink break-keep">{letter.greeting}</p>
+            <p className="text-[13.5px] leading-[1.9] text-ink/85 break-keep">{letter.body}</p>
+            <p className="text-[13px] leading-[1.8] text-ink/70 break-keep">{letter.closing}</p>
+            <div className="h-px w-14 bg-gold/70" aria-hidden />
+            <p className="text-[12px] tracking-[0.12em] text-ink/60">{letter.signature}</p>
+          </div>
+        </div>
+      </div>
+    );
+  },
+);
+LetterPage.displayName = "LetterPage";
 
 const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemini rate limit 안에서 속도↑)
 /** 첫 시도 실패 후 최대 재시도 횟수(총 시도 = 1 + 이 값). Gemini 503 과부하 대비 여유 */
@@ -1792,7 +1846,7 @@ const PreviewStory = () => {
                       cloneElement(null)로 크래시한다. 조건부는 반드시 배열 스프레드(...[])로 — bare false 금지. */}
                   {[
                     /* 데스크톱 전용 앞 엔드페이퍼 — 표지가 hard 낱장이 안 되게 짝 맞춤(showCover 주석 참조) */
-                    ...(mobileSpread ? [] : [<BlankPage key="lead-blank" />]),
+                    ...(mobileSpread ? [] : [<LetterPage key="lead-letter" theme={storyData?.theme} authorName={authorName} />]),
 
                     /* Cover */
                     <CoverPage key="cover" title={storyTitle} author={authorName} coverImageUrl={coverImageUrl} />,
@@ -2189,7 +2243,7 @@ const PreviewStory = () => {
                 className="text-muted-foreground hover:text-foreground rounded-full"
               >
                 <Plus className="w-4 h-4 mr-1.5" />
-                ✨ 새 이야기 만들기
+                새 이야기 만들기
               </Button>
             </div>
           </div>
