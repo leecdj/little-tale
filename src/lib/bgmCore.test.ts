@@ -5,10 +5,12 @@ import {
   targetBgmVolume,
   stepToward,
   loopStep,
+  fadeStepFor,
   BGM_DUCK_FACTOR,
   BGM_BASE_VOLUME,
   BGM_BASE_VOLUME_MOBILE,
   BGM_LOOP_CROSSFADE_S,
+  FADE_STEP,
 } from "./bgmCore.ts";
 
 test("bgmSrc: 테마 경로 + 미지/누락 폴백", () => {
@@ -43,4 +45,23 @@ test("loopStep: 다음 시작 간격 = 길이 − 오버랩 (오버랩≥길이 
   assert.ok(Math.abs(loopStep(25, BGM_LOOP_CROSSFADE_S) - 24.7) < 1e-9); // nature(25초)
   assert.equal(loopStep(0.2, 0.3), 0.01); // 오버랩이 길이보다 큰 비정상 입력 → 클램프
   assert.equal(BGM_LOOP_CROSSFADE_S, 0.3); // 에셋 afade 규격과 동기
+});
+
+test("빠른 페이드는 데스크탑·모바일 모두 뜸(500ms) 안에 0에 닿는다", () => {
+  const TICK_MS = 200;
+  const POOL_MS = 500;
+  for (const base of [BGM_BASE_VOLUME, BGM_BASE_VOLUME_MOBILE]) {
+    let v = base;
+    let ticks = 0;
+    while (v > 0 && ticks < 50) {
+      v = stepToward(v, 0, fadeStepFor(true));
+      ticks++;
+    }
+    assert.equal(v, 0, `base ${base}가 0에 수렴하지 않았다`);
+    assert.ok(ticks * TICK_MS <= POOL_MS, `base ${base}: ${ticks * TICK_MS}ms > 뜸 ${POOL_MS}ms`);
+  }
+});
+
+test("느린 페이드는 기존 값 그대로 — 낭독 덕킹·일반 전환의 부드러움을 안 건드린다", () => {
+  assert.equal(fadeStepFor(false), FADE_STEP);
 });
