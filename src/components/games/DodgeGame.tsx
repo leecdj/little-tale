@@ -455,13 +455,21 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
                 //    스프라이트가 납작해진 채 들어왔다가 펴졌다(24슬롯 육안 감사 2026-07-26, growth.3).
                 //    max-content는 가용 폭과 무관하게 콘텐츠 고유 폭을 쓴다.
                 width: "max-content",
+                // ⚠️⚠️ 높이는 **화면 높이 %**, 스폰 간격은 **화면 폭 %** — 단위가 서로 다르다.
+                //    그래서 세로로 긴 폰에서 장애물만 폭발한다: 390×844에서 284px = **화면 폭의 73%**
+                //    (데스크톱 1440×900에선 21%). 간격이 31~62%이니 폰에서는 장애물이 간격보다 넓어
+                //    **항상 겹쳐 보였다**(사용자 판정 2026-07-26 "두 개가 붙어 있잖아").
+                //    폭에 상한을 두면 폰에서만 줄어든다(데스크톱 21% < 38%라 무영향).
+                //    충돌은 y·타이밍으로만 판정하므로 규칙 불변 — ROCK_H_PCT의 "시각 전용" 계약 그대로.
+                maxWidth: "38%",
                 transform: "translateX(-50%)",
                 opacity: dim,
                 filter: "drop-shadow(0 3px 6px hsl(var(--ink) / 0.25))",
               }}
             >
               {lowSprite ? (
-                <img src={lowSprite.src} alt="" draggable={false} className="h-full w-auto" />
+                // 상한 안에서 비율 유지 — 폰에선 폭이 먼저 걸려 높이가 함께 줄어든다
+                <img src={lowSprite.src} alt="" draggable={false} className="h-full max-w-full w-auto object-contain" />
               ) : (
                 <div className="aspect-square h-full rounded-xl bg-[hsl(var(--ink)/0.35)]" />
               )}
