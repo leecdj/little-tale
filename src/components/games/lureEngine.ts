@@ -13,6 +13,7 @@
  * ## 결정성
  * `Math.random`/`Date.now` 없음(테스트·resume 안전). 초기 위치는 id 기반 결정적 값.
  */
+import { hitDist2 } from "./hitGeometry.ts";
 
 /** 친구로 만들 다람쥐 수 */
 export const LURE_TARGET = 5;
@@ -101,15 +102,17 @@ export function createLureState(): LureState {
   return { t: 0, squirrels, acorns: [], befriended: 0, combo: 0, lastFedT: -9999, nextAcornId: 1, justFed: [] };
 }
 
-/** 아직 안 온(수줍은) 다람쥐 중 (x,y)에 가장 가까운 것. 없으면 null */
-export function nearestHidden(s: LureState, x: number, y: number): number | null {
+/**
+ * 아직 안 온(수줍은) 다람쥐 중 (x,y)에 가장 가까운 것. 없으면 null.
+ * @param aspect 스테이지 높이/너비(`hitGeometry.ts`). 기본 1 = 옛 정사각 가정.
+ *   반경 제한이 없는 "가장 가까운" 판정이라 여유 배수는 쓰지 않고 순위만 화면 기준으로 바로잡는다.
+ */
+export function nearestHidden(s: LureState, x: number, y: number, aspect = 1): number | null {
   let best: number | null = null;
   let bestD = Infinity;
   for (const sq of s.squirrels) {
     if (sq.phase !== "hidden") continue;
-    const dx = sq.x - x;
-    const dy = sq.y - y;
-    const d = dx * dx + dy * dy;
+    const d = hitDist2(sq.x, sq.y, x, y, aspect);
     if (d < bestD) {
       bestD = d;
       best = sq.id;

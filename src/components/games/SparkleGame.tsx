@@ -26,6 +26,7 @@ import {
   type SparkleState,
 } from "./sparkleEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type GameVariantParams, type SparkleArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
@@ -142,7 +143,9 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       const py = ((box.bottom - e.clientY) / box.height) * 100;
 
       const before = stateRef.current;
-      const next = popAt(before, px, py);
+      // aspect는 위 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조).
+      // 방울은 관대하게, **먹구름은 그림 크기 그대로** 판정된다.
+      const next = popAt(before, px, py, aspectOf(box));
       stateRef.current = next;
       if (next.popped > before.popped) {
         stateRef.current = emitPop(next);

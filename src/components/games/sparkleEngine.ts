@@ -11,6 +11,7 @@
  * ## 결정성
  * `Math.random` 없음(테스트·resume 안전). 초기 위치·속도는 id 기반 결정적 값.
  */
+import { hitDist2, targetRadius } from "./hitGeometry.ts";
 
 /** 터뜨려야 할 반짝이 수 */
 export const SPARKLE_TARGET = 12;
@@ -196,14 +197,13 @@ export function createSparkleState(opts?: { motion?: SparkleMotion; twoStage?: b
 }
 
 /** 화면 좌표(%)에서 가장 가까운 안 터진 반짝이의 id. 없으면 null */
-export function sparkleAt(s: SparkleState, x: number, y: number): number | null {
+export function sparkleAt(s: SparkleState, x: number, y: number, aspect = 1): number | null {
   let best: number | null = null;
-  let bestD = SPARKLE_R * SPARKLE_R;
+  const r = targetRadius(SPARKLE_R);
+  let bestD = r * r;
   for (const sp of s.sparkles) {
     if (sp.popped) continue;
-    const dx = sp.x - x;
-    const dy = sp.y - y;
-    const d = dx * dx + dy * dy;
+    const d = hitDist2(sp.x, sp.y, x, y, aspect);
     if (d <= bestD) {
       bestD = d;
       best = sp.id;
@@ -212,14 +212,12 @@ export function sparkleAt(s: SparkleState, x: number, y: number): number | null 
   return best;
 }
 
-/** 화면 좌표(%)에서 가장 가까운 먹구름의 id. 없으면 null */
-export function cloudAt(s: SparkleState, x: number, y: number): number | null {
+/** 화면 좌표(%)에서 가장 가까운 먹구름의 id. 없으면 null. **위험물이라 여유 배수 없음** */
+export function cloudAt(s: SparkleState, x: number, y: number, aspect = 1): number | null {
   let best: number | null = null;
   let bestD = CLOUD_R * CLOUD_R;
   for (const c of s.clouds) {
-    const dx = c.x - x;
-    const dy = c.y - y;
-    const d = dx * dx + dy * dy;
+    const d = hitDist2(c.x, c.y, x, y, aspect);
     if (d <= bestD) {
       bestD = d;
       best = c.id;
@@ -234,14 +232,19 @@ export function cloudAt(s: SparkleState, x: number, y: number): number | null {
  * - 반짝이: 터짐 + 콤보(창 안이면 +1, 아니면 1로 리셋).
  * - **먹구름**(§10.4): 콤보만 0으로 리셋 + 뿅(justZapped). 목숨·실패·터뜨림 카운트 없음(벌 없는 챌린지).
  * - 반짝이·먹구름 둘 다 잡히면 **더 가까운 것**이 이긴다(공정).
+ *
+ * @param aspect 스테이지 높이/너비(`hitGeometry.ts`). 기본 1 = 옛 정사각 가정.
+ *   방울은 `targetRadius`로 관대하게, **먹구름은 그림 크기 그대로** — 보이지 않는
+ *   벌칙 구역을 없앤다(검수 2026-07-25).
  */
-export function popAt(s: SparkleState, x: number, y: number): SparkleState {
+export function popAt(s: SparkleState, x: number, y: number, aspect = 1): SparkleState {
   // 가장 가까운 반짝이·먹구름과 그 거리(제곱)
+  const spR = targetRadius(SPARKLE_R);
   let spId: number | null = null;
-  let spD = SPARKLE_R * SPARKLE_R;
+  let spD = spR * spR;
   for (const sp of s.sparkles) {
     if (sp.popped) continue;
-    const d = (sp.x - x) ** 2 + (sp.y - y) ** 2;
+    const d = hitDist2(sp.x, sp.y, x, y, aspect);
     if (d <= spD) {
       spD = d;
       spId = sp.id;
@@ -250,7 +253,7 @@ export function popAt(s: SparkleState, x: number, y: number): SparkleState {
   let clId: number | null = null;
   let clD = CLOUD_R * CLOUD_R;
   for (const c of s.clouds) {
-    const d = (c.x - x) ** 2 + (c.y - y) ** 2;
+    const d = hitDist2(c.x, c.y, x, y, aspect);
     if (d <= clD) {
       clD = d;
       clId = c.id;

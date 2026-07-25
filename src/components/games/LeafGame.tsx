@@ -20,6 +20,7 @@ import {
   type LeafState,
 } from "./leafEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type LeafArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
@@ -66,9 +67,10 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
     return stopGameMusic;
   }, []);
 
-  const applySweep = useCallback((px: number, py: number) => {
+  // aspect는 px/py를 재는 그 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조)
+  const applySweep = useCallback((px: number, py: number, aspect: number) => {
     const before = stateRef.current;
-    const next = sweepAt(before, px, py);
+    const next = sweepAt(before, px, py, aspect);
     if (next.justGathered.length > before.justGathered.length) {
       const p = next.justGathered[next.justGathered.length - 1];
       const id = ++burstIdRef.current;
@@ -85,7 +87,11 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
   const coords = useCallback((e: React.PointerEvent) => {
     const box = boxRef.current?.getBoundingClientRect();
     if (!box) return null;
-    return { px: ((e.clientX - box.left) / box.width) * 100, py: ((box.bottom - e.clientY) / box.height) * 100 };
+    return {
+      px: ((e.clientX - box.left) / box.width) * 100,
+      py: ((box.bottom - e.clientY) / box.height) * 100,
+      aspect: aspectOf(box),
+    };
   }, []);
 
   const onDown = useCallback(
@@ -95,7 +101,7 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
       if (!c) return;
       sweepingRef.current = true;
       lastSweepRef.current = { x: c.px, y: c.py };
-      applySweep(c.px, c.py);
+      applySweep(c.px, c.py, c.aspect);
     },
     [applySweep, coords],
   );
@@ -109,7 +115,7 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
       // 관대한 거리 스로틀 — 손가락이 ~3% 움직일 때마다 쓴다(연속 스윕 궤적)
       if (!last || Math.hypot(c.px - last.x, c.py - last.y) >= 3) {
         lastSweepRef.current = { x: c.px, y: c.py };
-        applySweep(c.px, c.py);
+        applySweep(c.px, c.py, c.aspect);
       }
     },
     [applySweep, coords],
