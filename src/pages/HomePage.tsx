@@ -13,7 +13,7 @@ import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages, CreditCard } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -376,8 +376,12 @@ const HomePage = () => {
             동화책 만들기
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
-          <p className="text-xs text-muted-foreground mt-4">
-            ⏱️ 약 20분이면 완성 • 💳 결제는 나중에
+          <p className="text-xs text-muted-foreground mt-4 inline-flex items-center justify-center gap-1.5 flex-wrap">
+            <Clock className="w-3.5 h-3.5" aria-hidden />
+            약 20분이면 완성
+            <span aria-hidden>•</span>
+            <CreditCard className="w-3.5 h-3.5" aria-hidden />
+            결제는 나중에
           </p>
         </div>
       </section>

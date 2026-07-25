@@ -66,7 +66,7 @@ export const StoryDetailsCard = ({
           <ProgressStars total={3} current={3} />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-          이야기 방향을 정해요 📖
+          이야기 방향을 정해요
         </h2>
         <p className="text-sm text-muted-foreground mt-1">어떤 이야기를 만들어볼까요?</p>
       </div>
@@ -127,7 +127,7 @@ export const StoryDetailsCard = ({
             size="lg"
             className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
           >
-            이야기 시작! 🚀
+            이야기 시작!
           </Button>
         </div>
       </div>

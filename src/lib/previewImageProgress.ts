@@ -69,16 +69,18 @@ export function computePreviewImageProgress(input: PreviewImageProgressInput): P
   let badgeText: string | null = null;
   let showUnlockCta = false;
 
+  // badgeText는 순수 텍스트만 담는다 — 팔레트 아이콘은 소비처(PreviewStory)가
+  // lucide <Palette/>로 렌더한다. DESIGN.md §9 이모지 전면 금지(2026-07-25).
   if (isActive) {
     showBadge = true;
-    badgeText = `🎨 그림 완성 중 · ${imagesDone}/${scopeMax}`;
+    badgeText = `그림 완성 중 · ${imagesDone}/${scopeMax}`;
   } else if (!hasPaidDigital && scopeComplete) {
     // 무료 미리보기 전부 완성 — pill 배지 대신 UI에서 hero 결제 버튼
     showUnlockCta = true;
   } else if (hasPaidDigital && imagesDone < totalPages) {
     // 유료: 배치 종료·일부 실패 등 — 조용한 카운트 (완성 중 아님)
     showBadge = true;
-    badgeText = `🎨 ${imagesDone}/${totalPages}`;
+    badgeText = `${imagesDone}/${totalPages}`;
   }
 
   return {
