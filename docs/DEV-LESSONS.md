@@ -151,6 +151,17 @@
   - 라이브러리 동작이 기대와 다르면 **`node_modules`의 실제(빌드) 소스를 읽어** 옵션↔속성 상호작용을 확인한다(여기선 `page-flip`의 `createSpread`가 showCover로 density를 강제). 문서·prop 이름만 믿지 말 것.
   - 시각 애니메이션 검증은 "프레임이 바뀌나"(존재)가 아니라 **"본문과 같은 종류인가"(동등성)** 로 — 브라우저 DOM에서 결정적 표식(여기 `.stf__item`의 `--soft`/`--hard` 클래스)을 실측하고 양쪽(데스크톱/모바일)을 본다(C5의 컴퓨티드-스타일 원리).
 
+### W23. `/tmp`에 만든 worktree를 macOS가 지우면 유령 메타데이터가 남아 레포를 망가뜨린다 (2026-07-25)
+- **무슨 일**: 커밋이 `error: invalid object 100644 … / Error building trees`로 실패했다. 파보니 (a) git 추적 파일 **314개가 워킹트리에서 사라져** 있었고(`sceneProgress.test.ts`의 씬 에셋 실존 가드가 독립적으로 잡아냄), (b) 인덱스가 참조하는 **blob 22개가 오브젝트 저장소에 없었으며**, (c) `git rev-list --objects`가 **ref 590개 중 110개**에서 실패했다. `git worktree list`에 13개가 등록돼 있었는데 그중 **8개가 `/private/tmp/ww-*`** — macOS가 `/private/tmp`를 주기적으로 비워 디렉토리는 전부 사라졌는데 `.git/worktrees/<name>/`의 HEAD·index·reflog는 남아 존재하지 않는 커밋을 가리키고 있었다. 그 유령이 물고 있던 로컬 전용 커밋 `1df982fe`는 **한 번도 푸시된 적이 없어**(`upload-pack: not our ref`) 영구 소실. 복구: 스테일 락 제거 → `git worktree prune`(유령 8개만, 실존 5개 유지) → **`git fetch --refetch origin`으로 오브젝트 전량 재수신** → `git restore`로 결손 314개 복원. 결과 깨진 ref **110 → 0 / 592**, 인덱스 실종 오브젝트 **22 → 0**.
+- **왜 문제**: (1) **`git worktree`는 디렉토리가 사라져도 자동 정리되지 않는다.** 메타데이터가 남아 reflog·index가 유령 커밋을 붙잡고, 그게 fsck·gc·전수 순회를 계속 실패시킨다. (2) `/tmp`는 **OS가 지우는 곳**이라 여기 만든 worktree의 커밋은 푸시 전까지 언제든 통째로 증발한다 — 에이전트가 격리 작업용으로 `/tmp`를 쓰면 그 결과물이 조용히 사라질 수 있다. (3) 손상이 **커밋을 시도하기 전까지 안 보였다** — `git status`·`git log`·앱 실행은 멀쩡했다. (4) 원인 규명에 한계: 도달 가능한 blob 22개가 왜 사라졌는지, 워킹트리 314개가 무엇에 지워졌는지는 **증거로 확정하지 못했다**(중단된 gc 흔적 없음·디스크 여유 585Gi·iCloud 아님·reflog에 해당 작업 없음).
+- **룰**:
+  - **worktree는 `/tmp`에 만들지 않는다.** 레포 안 `.worktrees/`(이미 쓰는 위치)나 홈 아래로. `/private/tmp`에 만든 8개는 전부 소실됐고 레포 내 5개는 전부 살아남았다.
+  - worktree에서 한 작업은 **끝나면 바로 푸시**한다. 푸시 안 된 커밋은 `git fetch --refetch`로도 못 살린다 — 이번에 잃은 게 정확히 그것이다.
+  - 주기적으로 `git worktree prune` + `git fsck`. **prune 전에 유령 worktree의 detached HEAD가 어떤 브랜치에도 없는지 확인**하고, 없으면 브랜치를 만들어 붙잡아둔 뒤 지운다(이번에 `salvage/rhythm-hand-svg`로 커밋 1개 구조).
+  - 오브젝트 손상이 의심되면 **진단 순서**: `git fsck` → `git rev-list --objects --all` → `git ls-files -s | awk '{print $2}' | git cat-file --batch-check | grep missing`. ⚠️ `while read` 루프 안에서 `git cat-file`을 돌리면 stdin을 먹어 **전부 missing으로 오탐**한다 — `--batch-check`를 쓸 것.
+  - 푸시된 히스토리의 오브젝트 손상은 **`git fetch --refetch <remote>`가 무손실 복구**한다(재클론 불필요). 이번엔 114MB라 수초.
+  - 깨진 ref를 지우기 전에 **그 내용이 origin/main에 실재하는지 파일 단위로 확인**한다(`git cat-file -e origin/main:<path>`). "머지됐을 것"이 아니라 실물 확인.
+
 ---
 
 ## 🚀 배포 (Edge Function)
