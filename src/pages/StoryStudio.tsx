@@ -71,7 +71,7 @@ import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
-import { gameSlotFor, resolveGameSlot, type GameSlot } from "@/lib/gameSlots";
+import { gameSlotFor, resolveGameSlot, slotBgKey, type GameSlot } from "@/lib/gameSlots";
 import { prefetchGame, prefetchImage } from "@/components/games/registry";
 import { armGameMusicDelay } from "@/components/games/gameMusic";
 import { PORTAL_MS } from "@/components/games/portalTiming";
@@ -706,9 +706,7 @@ const StoryStudio = () => {
     if (!slot) return;
     prefetchGame(slot.game);
     const resolved = resolveGameSlot(slot, null);
-    const bgKey =
-      resolved.sparkleArt?.bg ?? resolved.rhythmArt?.bg ?? resolved.echoArt?.bg ??
-      resolved.catchArt?.bg ?? resolved.leafArt?.bg;
+    const bgKey = slotBgKey(resolved);
     if (bgKey) prefetchImage(GAME_FULLBG_SRC[bgKey]);
   }, [isSproutLevel, storyTheme, variationSeed, currentQuestion]);
 
