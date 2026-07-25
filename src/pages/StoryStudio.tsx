@@ -72,6 +72,10 @@ import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, resolveGameSlot, type GameSlot } from "@/lib/gameSlots";
+import { prefetchGame, prefetchImage } from "@/components/games/registry";
+import { armGameMusicDelay } from "@/components/games/gameMusic";
+import { PORTAL_MS } from "@/components/games/portalTiming";
+import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
 import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/lib/sceneProgress";
 import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -687,7 +691,26 @@ const StoryStudio = () => {
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
     isMobile,
+    // 게임 진입은 뜸(500ms) 안에 물러나야 게임 BGM과 안 겹친다(스펙 §2.5)
+    fastFade: gameSlot !== null,
   });
+
+  /**
+   * [파문] 카드가 반짝이기 시작하면(= 이 턴에 게임이 뜬다) 청크·배경을 미리 받는다.
+   * 현행 흰 플래시는 로딩을 가리는 커튼이기도 했는데 파문엔 그 구간이 없다.
+   * 슬롯은 탭 **전에** 이미 알 수 있다(`gameSlotFor`) — 그래서 여기서 준비가 끝난다.
+   */
+  useEffect(() => {
+    if (!isSproutLevel || !isCompanionChatEnabled()) return;
+    const slot = gameSlotFor(storyTheme, variationSeed, currentQuestion);
+    if (!slot) return;
+    prefetchGame(slot.game);
+    const resolved = resolveGameSlot(slot, null);
+    const bgKey =
+      resolved.sparkleArt?.bg ?? resolved.rhythmArt?.bg ?? resolved.echoArt?.bg ??
+      resolved.catchArt?.bg ?? resolved.leafArt?.bg;
+    if (bgKey) prefetchImage(GAME_FULLBG_SRC[bgKey]);
+  }, [isSproutLevel, storyTheme, variationSeed, currentQuestion]);
 
   const stripChoiceLines = (text: string): string =>
     text
@@ -2623,6 +2646,15 @@ const StoryStudio = () => {
                               } else {
                                 setPortalCard(null);
                               }
+                              // [파문] 게임 BGM을 포털 1마디 뒤로 미룬다 — 전주와 겹치지 않게.
+                              //  ⚠️ 여기(이벤트 핸들러)에서 걸어야 한다. GameStage의 effect는 늦다 —
+                              //     React는 자식 mount effect를 부모보다 먼저 실행하므로
+                              //     게임의 startGameMusic()이 이미 돌아버린다.
+                              //  reduced-motion은 포털이 450ms 하드컷이라 전주도 지연도 쓰지 않는다.
+                              const prefersReduced =
+                                typeof window !== "undefined" &&
+                                window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+                              armGameMusicDelay(prefersReduced ? 0 : PORTAL_MS);
                               setGameSlot(resolveGameSlot(slot, cardIdx));
                               return;
                             }
