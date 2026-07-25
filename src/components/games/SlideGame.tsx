@@ -446,7 +446,6 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
         @keyframes slideHint { 0%,100% { transform: translateY(-7px) scale(0.85); opacity: 0.45 } 50% { transform: translateY(7px) scale(1.14); opacity: 0.95 } }
         @keyframes ringPulse { 0%,100% { transform: scale(0.9); opacity: 0.8 } 50% { transform: scale(1.15); opacity: 1 } }
         @keyframes slideFlare { 0% { transform: translate(-50%, 50%) scale(0.6); opacity: 0 } 30% { transform: translate(-50%, 20%) scale(1.15); opacity: 1 } 100% { transform: translate(-50%, -30%) scale(1); opacity: 0 } }
-        @keyframes slidePop { 0% { transform: scale(0.4); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
       `}</style>
 
       {/* 건너뛰기 — 갇히지 않을 출구 */}
@@ -461,37 +460,15 @@ export const SlideGame = memo(({ onClear, onSkip, characterSrc, slideArt }: Slid
         건너뛰기 ⏭
       </button>
 
-      {/* 피날레 — 최고 속도로 도착! 별점(씽 게이지) + 무지개 완성 */}
+      {/* 피날레 — 온 슬라이드 무지개 완성 플래시(세상 변화). "해냈다" 축하는 셸(GameStage)이 담당 —
+          다른 게임과 동일하게 게임 내부 성공 문구·별점 없음(사용자 판정 2026-07-24). */}
       {cleared && (
-        <>
-          <div
-            data-fx="slide-clear"
-            className="pointer-events-none absolute inset-0 z-30"
-            style={{ background: "linear-gradient(160deg, hsl(48 100% 70% / 0.25), hsl(200 90% 62% / 0.2) 50%, hsl(320 90% 68% / 0.28))" }}
-            aria-hidden
-          />
-          <div className="pointer-events-none absolute inset-x-0 top-1/3 z-30 flex flex-col items-center gap-2" aria-hidden>
-            <div className="text-4xl font-black text-[hsl(320_92%_55%)]" style={{ textShadow: "0 3px 8px hsl(0 0% 100% / 0.9)", animation: reduced ? undefined : "slidePop 0.45s cubic-bezier(0.2,1.4,0.4,1) forwards" }}>
-              쌩! 도착!
-            </div>
-            <div className="flex gap-1.5">
-              {[0, 1, 2].map((i) => {
-                const on = score01(snapshot) >= (i + 1) / 3 - 0.16;
-                return (
-                  <svg key={i} width="34" height="34" viewBox="0 0 24 24" style={{ opacity: on ? 1 : 0.28 }} aria-hidden>
-                    <path
-                      d="M12 2l2.9 6.3 6.9.7-5.1 4.6 1.4 6.8L12 17.8 5.9 21.4l1.4-6.8L2.2 9l6.9-.7z"
-                      fill={on ? "hsl(45 100% 60%)" : "hsl(280 20% 70%)"}
-                      stroke="hsl(0 0% 100% / 0.9)"
-                      strokeWidth="1"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                );
-              })}
-            </div>
-          </div>
-        </>
+        <div
+          data-fx="slide-clear"
+          className="pointer-events-none absolute inset-0 z-30"
+          style={{ background: "linear-gradient(160deg, hsl(48 100% 70% / 0.25), hsl(200 90% 62% / 0.2) 50%, hsl(320 90% 68% / 0.28))" }}
+          aria-hidden
+        />
       )}
     </div>
   );
