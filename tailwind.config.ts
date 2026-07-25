@@ -84,6 +84,9 @@ export default {
           hi: "hsl(var(--hardcover-hi))",
         },
         gold: "hsl(var(--gold))",
+        "hero-from": "hsl(var(--hero-from))",
+        "hero-to": "hsl(var(--hero-to))",
+        "hero-ink": "hsl(var(--hero-ink))",
         stage: {
           top: "hsl(var(--stage-top))",
           bottom: "hsl(var(--stage-bottom))",

@@ -197,7 +197,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               onClick={handleGoToPersonality}
               disabled={!canProceedToPersonality}
               size="lg"
-              className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+              variant="hero" className="w-full font-bold shadow-md"
             >
               다음으로
               <ArrowRight className="ml-1 w-4 h-4" />
@@ -274,7 +274,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 onClick={handleFinish}
                 disabled={!canFinish}
                 size="lg"
-                className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
+                variant="hero" className="flex-1 font-bold shadow-md"
               >
                 다음으로
                 <ArrowRight className="ml-1 w-4 h-4" />

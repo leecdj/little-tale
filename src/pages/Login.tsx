@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Mail, ArrowRight, Sparkles } from "lucide-react";
+import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
 import { Footer } from "@/components/Footer";
@@ -66,11 +67,38 @@ const Login = () => {
       </header>
 
       <div className="max-w-md mx-auto px-4 py-8 space-y-5">
-        {/* 카카오 (Phase 3B-2 준비 중) */}
+        {/* [6-4] 브랜드 — 구 화면은 로고·마스코트 없이 폼만이라 랜딩과 같은 제품으로 안 읽혔다 */}
         {mode === "login" && (
-          <Button disabled className="w-full h-12 rounded-xl bg-[#FEE500] text-black/80 font-semibold opacity-60">
-            카카오로 로그인 (준비 중)
+          <div className="flex flex-col items-center gap-2 pb-1">
+            <Mascot size={56} tone="warm" />
+            <p className="text-sm text-muted-foreground break-keep text-center">
+              로그인하면 만든 동화책을 책장에 보관할 수 있어요
+            </p>
+          </div>
+        )}
+
+        {/* [6-3] 제품 기본 경로 = 로그인 없이 만들기. 구 화면은 이게 맨 아래 작은 링크였고,
+            화면에서 가장 크고 밝은 요소가 **비활성 카카오 버튼**이었다(감사 A·1·A·2).
+            위계를 제품 구조에 맞춘다 — 주 CTA는 "로그인 없이 시작". */}
+        {mode === "login" && (
+          <Button
+            variant="hero"
+            size="lg"
+            className="w-full"
+            onClick={() => navigate("/")}
+          >
+            <Sparkles className="w-4 h-4 mr-1.5" aria-hidden />
+            로그인 없이 바로 만들기
+            <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
           </Button>
+        )}
+
+        {mode === "login" && (
+          <div className="flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">또는</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
         )}
 
         <div className="bg-card rounded-xl border border-border/60 p-5 space-y-4">
@@ -102,7 +130,7 @@ const Login = () => {
           <Button
             onClick={mode === "login" ? handleLogin : handleForgot}
             disabled={isSubmitting}
-            className="w-full h-11 rounded-xl bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold"
+            variant="hero" className="w-full h-11 rounded-xl font-bold"
           >
             {isSubmitting ? "처리 중..." : mode === "login" ? "로그인" : (<><Mail className="w-4 h-4 mr-1.5" />재설정 메일 받기</>)}
           </Button>
@@ -120,13 +148,15 @@ const Login = () => {
           </div>
         </div>
 
-        {/* 신규 유저 탈출구 — 회원가입 강요 0 */}
-        <div className="text-center">
-          <p className="text-sm text-muted-foreground">처음이세요?</p>
-          <Button variant="ghost" onClick={() => navigate("/")} className="text-foreground font-semibold">
-            그냥 만들기 시작하기 →
-          </Button>
-        </div>
+        {/* 카카오 (Phase 3B-2 준비 중) — 아직 못 쓰는 버튼이므로 **조용한 위치·조용한 톤**으로.
+            구 화면은 이게 화면 최상단 최대 요소여서, 첫인상이 "지금 누를 수 없는 버튼"이었다.
+            ⚠️ #FEE500 하드코딩은 카카오 브랜드 가이드 값이라 팔레트 토큰으로 못 바꾼다.
+               런칭(활성화) 시점에 가이드 준수 여부와 함께 재검토한다. */}
+        {mode === "login" && (
+          <p className="text-center text-xs text-muted-foreground">
+            카카오 로그인은 준비 중이에요
+          </p>
+        )}
       </div>
 
       <Footer />
