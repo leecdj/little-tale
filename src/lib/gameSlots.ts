@@ -556,7 +556,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.2": {
     afterQuestion: 5,
     game: "leaf",
-    leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
+    // [쌍둥이 해소 2026-07-26] nature.2·3이 같은 autumnHill을 써서 완전히 같은 화면이었다.
+    // 시드 장소가 seed2="큰 나무" / seed3="단풍 언덕"이라 배경이 원래 갈렸어야 한다 —
+    // 대사도 갈린다("발밑에 알록달록 낙엽이 잔뜩" vs "갈색 낙엽들이 산처럼 수북").
+    leafArt: { bg: "bigTreeAutumn", leaves: ["leafRed", "leafOrange", "leafGold"] },
     reason:
       'Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 낙엽을 쓸어 모으자"/B"🍁 낙엽에 풍덩 뛰어들자"' +
       "(nature.ep2.obstacle, 2026-07-24 정합 재저작 — 쓸기·산·풍덩이 화면과 1:1). " +
