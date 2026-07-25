@@ -23,6 +23,9 @@ import {
   type EchoState,
 } from "./echoEngine";
 import { ComboBadge } from "./ComboBadge";
+import { hazardRim, HAZARD_MIN_OPACITY, HAZARD_MIN_BRIGHTNESS } from "./spriteLegibility";
+import { SkipButton } from "./SkipButton";
+import { aspectOf } from "./hitGeometry";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type EchoArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
@@ -73,10 +76,11 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
     setRipples((r) => [...r.slice(-6), { id, x, y, at: t, kind }]);
   }, []);
 
+  // aspect는 px/py를 재는 그 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조)
   const applyTap = useCallback(
-    (px: number, py: number) => {
+    (px: number, py: number, aspect: number) => {
       const before = stateRef.current;
-      const next = tapAt(before, px, py);
+      const next = tapAt(before, px, py, aspect);
       stateRef.current = next;
       if (next.justLit.length > 0) {
         const p = next.justLit[0];
@@ -106,7 +110,7 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
       if (!box) return;
       const px = ((e.clientX - box.left) / box.width) * 100;
       const py = ((box.bottom - e.clientY) / box.height) * 100; // y는 아래가 0
-      applyTap(px, py);
+      applyTap(px, py, aspectOf(box));
     },
     [applyTap],
   );
@@ -171,17 +175,10 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
       {/* 계측 프로브 — 하네스가 "밝힌 순간"을 읽는 통로 */}
       <span data-game-probe="echo" data-lit={lit} data-combo={combo} data-t={Math.round(t)} className="hidden" aria-hidden />
 
-      {/* 진행 표시: 이은 발광석 칸(바위 톡 시 -1이 보인다 = 스테이크 가시화) */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
-        {Array.from({ length: ECHO_TARGET }, (_, i) => (
-          <span
-            key={i}
-            className={`h-4 w-4 rounded-full border-2 border-[hsl(var(--paper)/0.5)] transition-colors ${
-              i < lit ? "bg-[hsl(48_95%_65%)]" : "bg-[hsl(245_40%_30%/0.4)]"
-            }`}
-          />
-        ))}
-      </div>
+      {/* [B1] 상단 추상 칸 제거 — 진행은 **길 그 자체**가 보여준다.
+           발광석 8개가 처음부터 전부 화면에 있고(켜짐 / 다음=맥동 / 미래=어둠 속 희미),
+           켜진 수 = 진행, 꺼지는 돌 = 스테이크(-1)다. 같은 정보를 두 곳에 그리지 않는다.
+           rhythm이 먼저 이 판단을 했고(RhythmGame.tsx 상단 주석) 그 패턴을 따른다. */}
 
       {/* 연속 성공 배지 */}
       <ComboBadge combo={combo} />
@@ -192,7 +189,14 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
           key={`decoy-${d.id}`}
           data-decoy={d.id}
           className="pointer-events-none absolute z-[8]"
-          style={{ left: `${d.x}%`, bottom: `${d.y}%`, width: "12%", aspectRatio: "1", transform: "translate(-50%, 50%)", opacity: 0.4 + litFrac * 0.35, filter: "brightness(0.6) saturate(0.7)" }}
+          // [B3] 폭탄 가시성 바닥 — 옛 값은 검은 폭탄을 검은 동굴에 묻었다. 어둠은 컨셉이지만
+          //   **위험물까지 안 보이면 난이도가 아니라 불공정**이다. 어둠 연출은 유지, 하한만 깐다.
+          style={{
+            left: `${d.x}%`, bottom: `${d.y}%`, width: "12%", aspectRatio: "1",
+            transform: "translate(-50%, 50%)",
+            opacity: Math.max(HAZARD_MIN_OPACITY, 0.4 + litFrac * 0.35),
+            filter: hazardRim(`brightness(${HAZARD_MIN_BRIGHTNESS}) saturate(0.8)`),
+          }}
         >
           {decoySprite ? <img src={decoySprite.src} alt="" draggable={false} className="h-full w-full object-contain" /> : <span className="block h-full w-full rounded-full bg-[hsl(245_15%_35%)]" />}
         </span>
@@ -261,17 +265,8 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
           );
         })}
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(§13.4) — 첫 발광석 시연 동안 다음 돌을 검지로 가리키다 톡(2번째부턴 X) */}
       {pulseTarget && !reduced && (

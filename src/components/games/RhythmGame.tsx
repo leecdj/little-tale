@@ -54,6 +54,8 @@ import {
   type RhythmState,
 } from "./rhythmEngine";
 import { ComboBadge } from "./ComboBadge";
+import { targetRim } from "./spriteLegibility";
+import { SkipButton } from "./SkipButton";
 import { clamp01, idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type RhythmArt, type LoadedSprite } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
@@ -288,8 +290,12 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
                 ? "drop-shadow(0 0 14px hsl(48 95% 62% / 0.95)) drop-shadow(0 0 32px hsl(48 95% 70% / 0.6)) brightness(1.22)"
                 : lit
                   ? "drop-shadow(0 0 11px hsl(45 92% 66% / 0.75)) brightness(1.1)"
-                  : "drop-shadow(0 3px 6px hsl(200 40% 12% / 0.45)) brightness(0.6) saturate(0.45)",
-              opacity: lit || isTarget ? 1 : 0.72,
+                  // [B3] 미래 발판의 가시성 바닥을 올린다. 옛 값(brightness .6/saturate .45/opacity .72)은
+                  //   "미래는 흐리게"라는 의도였지만 어두운 세계에서 발판이 **아예 안 보였다** —
+                  //   4슬롯 중 3개(magic.0 회색 버섯·family.0 갈색 방석·growth.2 회색 물감)가 묻혔고
+                  //   nature.0(초록 연잎)만 읽혔다. 위계(빛남>밟음>미래)는 그대로, 테두리만 두른다.
+                  : targetRim("drop-shadow(0 3px 6px hsl(200 40% 12% / 0.45)) brightness(0.82) saturate(0.7)"),
+              opacity: lit || isTarget ? 1 : 0.88,
               transition: "filter 180ms, opacity 180ms, transform 120ms",
             }}
           >
@@ -380,17 +386,8 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
         </span>
       )}
 
-      {/* 건너뛰기 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 길 완성 — 징검다리 전체가 환해진다(세상 변화는 셸 clear가 이어받는다) */}
       {cleared && <div data-fx="rhythm-clear" className="pointer-events-none absolute inset-0 z-30 bg-[hsl(48_95%_80%/0.25)]" />}

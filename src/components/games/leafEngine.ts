@@ -22,6 +22,7 @@
  * ## 결정성
  * Math.random/Date.now 없음. 낙엽 위치·속도·바람 돌풍 시점은 id·t 기반 결정적.
  */
+import { hitDist2, targetRadius } from "./hitGeometry.ts";
 
 /** 더미에 모아야 할 낙엽 수(채움 게이지). 라이브 실측 후 24→16(4~8세 완주감·돌풍 상쇄) */
 export const LEAF_TARGET = 16;
@@ -136,14 +137,19 @@ export function tick(s: LeafState, dtMs: number): LeafState {
  * 손가락이 지나간 자리를 쓸었다 — 반경(SWEEP_R) 안의 낙엽이 더미로 딸려온다.
  * 여러 장 딸려옴(sticky·부분완료). 빈 자리 쓸기는 아무 일 없음(무벌).
  * 렌더가 pointermove마다(스로틀) 호출해 스윕 궤적을 만든다.
+ *
+ * @param aspect 스테이지 높이/너비(`hitGeometry.ts`). 기본 1 = 옛 정사각 가정.
+ *   위험물 없는 게임이라 반경 전체에 여유 배수(쓸기는 관대해야 부분완료가 산다).
  */
-export function sweepAt(s: LeafState, x: number, y: number): LeafState {
+export function sweepAt(s: LeafState, x: number, y: number, aspect = 1): LeafState {
   if (s.gathered >= LEAF_TARGET) return s;
   const swept: Leaf[] = [];
   const rest: Leaf[] = [];
+  const r = targetRadius(SWEEP_R);
+  const r2 = r * r;
   for (const lf of s.leaves) {
-    const d = (lf.x - x) ** 2 + (lf.y - y) ** 2;
-    if (d <= SWEEP_R * SWEEP_R) swept.push(lf);
+    const d = hitDist2(lf.x, lf.y, x, y, aspect);
+    if (d <= r2) swept.push(lf);
     else rest.push(lf);
   }
   if (swept.length === 0) return s; // 빈 자리 — 페널티 없음

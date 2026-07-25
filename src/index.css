@@ -7,16 +7,20 @@
 
 @layer base {
   :root {
-    /* Warm ivory background — softer, more premium than pure cream */
+    /* 온도 통일 [2026-07-25 미감 감사].
+       배경·브랜드는 따뜻한데(background 40° · primary 12° · peach 18°) 중립만 차가워서
+       (foreground/border 220° · muted 240°) "따뜻한 프리미엄" 의도가 절반만 성립했다.
+       40° 종이 위에 220° 파란회색 글자가 앉아 공기가 서늘하게 읽혔다.
+       → 중립의 **색상(hue)만** --ink(28°) 대역으로 이동. 명도·채도는 유지해 대비비 보존. */
     --background: 40 30% 97%;
-    --foreground: 220 15% 20%;
+    --foreground: 28 16% 20%;
 
     /* Card surfaces */
     --card: 0 0% 100%;
-    --card-foreground: 220 15% 20%;
+    --card-foreground: 28 16% 20%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 20%;
+    --popover-foreground: 28 16% 20%;
 
     /* Primary — warm coral, slightly more saturated for punch */
     --primary: 12 80% 62%;
@@ -26,9 +30,14 @@
     --secondary: 155 35% 68%;
     --secondary-foreground: 155 50% 15%;
 
-    /* Muted — cool lavender-gray */
-    --muted: 240 20% 94%;
-    --muted-foreground: 220 10% 50%;
+    /* Muted — warm sand (구 240° 라벤더그레이) */
+    --muted: 36 24% 94%;
+    /* ⚠️ 명도 유지 ≠ 대비 유지. 같은 L%라도 따뜻한 색상(30°)은 차가운 색상(220°)보다
+       상대휘도가 높다(휘도 가중치 G .7152 > B .0722) → 밝은 배경에서 대비가 **떨어진다**.
+       구 `220 10% 50%`는 배경 대비 4.01:1로 이미 AA(4.5) 미달이었고, 색상만 30°로 옮기면
+       3.61:1까지 악화됐다(실측). 명도를 43%로 내려 4.67:1 확보.
+       → 중립 색상을 만질 때는 반드시 대비를 재측정할 것. */
+    --muted-foreground: 30 12% 43%;
 
     /* Accent — soft sky */
     --accent: 205 65% 78%;
@@ -38,9 +47,9 @@
     --destructive: 0 55% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    /* Borders — softer, less visible */
-    --border: 220 12% 90%;
-    --input: 220 12% 92%;
+    /* Borders — softer, less visible (구 220° 블루그레이) */
+    --border: 32 16% 89%;
+    --input: 32 14% 91%;
     --ring: 12 80% 62%;
 
     /* Radius — generous but not extreme */
@@ -70,11 +79,16 @@
     --stage-top: 38 55% 92%;
     --stage-bottom: 24 34% 74%;
 
-    /* Modern shadows */
-    --shadow-soft: 0 1px 3px 0 hsl(220 15% 20% / 0.04), 0 1px 2px -1px hsl(220 15% 20% / 0.03);
-    --shadow-medium: 0 4px 6px -1px hsl(220 15% 20% / 0.06), 0 2px 4px -2px hsl(220 15% 20% / 0.04);
-    --shadow-large: 0 10px 15px -3px hsl(220 15% 20% / 0.08), 0 4px 6px -4px hsl(220 15% 20% / 0.04);
-    --shadow-xl: 0 20px 25px -5px hsl(220 15% 20% / 0.08), 0 8px 10px -6px hsl(220 15% 20% / 0.04);
+    /* Modern shadows — 먹색(--ink 28 30% 22%) 기반.
+       따뜻한 아이보리 배경(40 30% 97%) 위에서 순수 검정/차가운 회색 그림자는 "그늘"이 아니라
+       "회색 먼지"로 보인다. 그림자 색상을 배경 온도에 맞춰 28°로 둔다.
+       ⚠️ 이 토큰은 tailwind.config.ts의 boxShadow에 매핑되어 shadow-sm/md/lg/xl로 소비된다.
+          (과거: 정의만 있고 매핑이 없어 전 앱이 Tailwind 기본 순수 검정 그림자를 썼다.) */
+    --shadow-soft: 0 1px 3px 0 hsl(28 30% 22% / 0.05), 0 1px 2px -1px hsl(28 30% 22% / 0.04);
+    --shadow-medium: 0 4px 6px -1px hsl(28 30% 22% / 0.07), 0 2px 4px -2px hsl(28 30% 22% / 0.05);
+    --shadow-large: 0 10px 15px -3px hsl(28 30% 22% / 0.09), 0 4px 6px -4px hsl(28 30% 22% / 0.05);
+    --shadow-xl: 0 20px 25px -5px hsl(28 30% 22% / 0.10), 0 8px 10px -6px hsl(28 30% 22% / 0.05);
+    --shadow-2xl: 0 25px 50px -12px hsl(28 30% 22% / 0.16);
   }
 }
 
@@ -174,6 +188,8 @@
   .drop-cap {
     float: left;
     margin: 0.06em 0.12em 0 0;
+    /* tailwind.config.ts의 fontFamily.sans와 동일해야 한다 — 여기만 옛 서체로 남으면
+       플립북 첫 글자(드롭캡)만 다른 서체로 찍힌다. 스택 변경 시 양쪽 같이 고칠 것. */
     font-family: Quicksand, "Gowun Dodum", ui-sans-serif, system-ui, sans-serif;
     font-size: 2.45em;
     line-height: 0.82;

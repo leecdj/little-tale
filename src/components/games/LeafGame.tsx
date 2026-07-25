@@ -20,6 +20,8 @@ import {
   type LeafState,
 } from "./leafEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { SkipButton } from "./SkipButton";
+import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type LeafArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
@@ -66,9 +68,10 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
     return stopGameMusic;
   }, []);
 
-  const applySweep = useCallback((px: number, py: number) => {
+  // aspect는 px/py를 재는 그 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조)
+  const applySweep = useCallback((px: number, py: number, aspect: number) => {
     const before = stateRef.current;
-    const next = sweepAt(before, px, py);
+    const next = sweepAt(before, px, py, aspect);
     if (next.justGathered.length > before.justGathered.length) {
       const p = next.justGathered[next.justGathered.length - 1];
       const id = ++burstIdRef.current;
@@ -85,7 +88,11 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
   const coords = useCallback((e: React.PointerEvent) => {
     const box = boxRef.current?.getBoundingClientRect();
     if (!box) return null;
-    return { px: ((e.clientX - box.left) / box.width) * 100, py: ((box.bottom - e.clientY) / box.height) * 100 };
+    return {
+      px: ((e.clientX - box.left) / box.width) * 100,
+      py: ((box.bottom - e.clientY) / box.height) * 100,
+      aspect: aspectOf(box),
+    };
   }, []);
 
   const onDown = useCallback(
@@ -95,7 +102,7 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
       if (!c) return;
       sweepingRef.current = true;
       lastSweepRef.current = { x: c.px, y: c.py };
-      applySweep(c.px, c.py);
+      applySweep(c.px, c.py, c.aspect);
     },
     [applySweep, coords],
   );
@@ -109,7 +116,7 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
       // 관대한 거리 스로틀 — 손가락이 ~3% 움직일 때마다 쓴다(연속 스윕 궤적)
       if (!last || Math.hypot(c.px - last.x, c.py - last.y) >= 3) {
         lastSweepRef.current = { x: c.px, y: c.py };
-        applySweep(c.px, c.py);
+        applySweep(c.px, c.py, c.aspect);
       }
     },
     [applySweep, coords],
@@ -244,17 +251,8 @@ export const LeafGame = memo(({ onClear, onSkip, leafArt }: LeafGameProps) => {
         <div data-fx="gust" className="pointer-events-none absolute inset-0 z-[12]" style={{ background: "linear-gradient(105deg, transparent 40%, hsl(35 60% 85% / 0.3) 50%, transparent 60%)", opacity: gustK }} aria-hidden />
       )}
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(§13.4) — 시연 구간 좌→우 스윕 아크를 따라간다(쓸기 시범, 누르지 않음) */}
       {showSweepHint && !reduced && (

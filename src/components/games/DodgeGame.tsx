@@ -37,10 +37,11 @@ import {
 } from "./dodgeEngine";
 import { traumaShake, traumaDecay, idleBob, squashStretch, landSquash } from "./juiceMath";
 import { BurstFx, type Burst } from "./BurstFx";
+import { SkipButton } from "./SkipButton";
 import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
-import { useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams } from "./gameAssets";
+import { GAME_FULLBG_SRC, useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
 
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
@@ -103,6 +104,8 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
   // high 스프라이트 높이 — 개구부 상단이 숙이기 통과선에 오도록(시소는 highOpening으로 조정)
   const gateH = Math.round(DUCK_GAP / (obstacleArt?.highOpening ?? DEFAULT_HIGH_OPENING));
   const bg = useGameBackgrounds();
+  // [B5] 슬롯별 세로 풀블리드 배경(선택). 없으면 옛 가로 밴드 경로 그대로 — 회귀 0
+  const fullBgSrc = obstacleArt?.bg ? GAME_FULLBG_SRC[obstacleArt.bg] : null;
 
   useEffect(() => {
     unlockGameAudio();
@@ -364,29 +367,44 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       {/* ⚠️ 배경 밴드는 **repeat-x**로 깐다. `cutoutSprite`가 여백을 트림해 원본보다 좁아져
              있어서, `<img width:200% objectFit:fill>`로 늘리면 한 조각만 깔리고
              **잘린 사각형 경계**가 보인다(브라우저 검증 2026-07-19). 바닥 타일도 같은 이유. */}
-      {bg.far && (
+      {/* [B5] 슬롯 배경이 있으면 **세로 풀블리드 한 장**이 화면을 다 덮는다 — 다른 6엔진과 같은 문법.
+           옛 가로 밴드(far·mid)는 하단에만 깔려 세로 폰에서 상단 54%가 단색 하늘이었다(검수 2026-07-25).
+           inset -4%는 크레용 가장자리 깃털을 화면 밖으로 미는 로스터 공통 기법.
+           패럴랙스를 얹지 않는 이유: 장면이 이어붙는 그림이 아니라 반복하면 이음매가 보인다.
+           "세계가 흐른다"는 감각은 스크롤하는 장애물·바닥 타일이 이미 담당한다. */}
+      {fullBgSrc ? (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-35"
-          style={{
-            height: `${FLOOR_H + 26}%`,
-            backgroundImage: `url(${bg.far.src})`,
-            backgroundRepeat: "repeat-x",
-            backgroundSize: "auto 100%",
-            backgroundPositionX: `${-((scroll * 0.14) % 100)}%`,
-          }}
+          className="pointer-events-none absolute inset-[-4%] z-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${fullBgSrc})` }}
+          aria-hidden
         />
-      )}
-      {bg.mid && (
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 opacity-40"
-          style={{
-            height: `${FLOOR_H + 12}%`,
-            backgroundImage: `url(${bg.mid.src})`,
-            backgroundRepeat: "repeat-x",
-            backgroundSize: "auto 100%",
-            backgroundPositionX: `${-((scroll * 0.35) % 100)}%`,
-          }}
-        />
+      ) : (
+        <>
+          {bg.far && (
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 opacity-35"
+              style={{
+                height: `${FLOOR_H + 26}%`,
+                backgroundImage: `url(${bg.far.src})`,
+                backgroundRepeat: "repeat-x",
+                backgroundSize: "auto 100%",
+                backgroundPositionX: `${-((scroll * 0.14) % 100)}%`,
+              }}
+            />
+          )}
+          {bg.mid && (
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 opacity-40"
+              style={{
+                height: `${FLOOR_H + 12}%`,
+                backgroundImage: `url(${bg.mid.src})`,
+                backgroundRepeat: "repeat-x",
+                backgroundSize: "auto 100%",
+                backgroundPositionX: `${-((scroll * 0.35) % 100)}%`,
+              }}
+            />
+          )}
+        </>
       )}
 
       {/* ── 장애물 ──
@@ -477,18 +495,29 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
 
       {/* ── 바닥 ── */}
       {/* [T7] 바닥 — 하드 밴드 + 잔디/흙 지면 타일(상/하단 분리 → 어지러움, 사용자 검수) 제거.
-          하늘과 부드럽게 블렌드되는 소프트 그라디언트 지면(하드 경계 없음) + 은은한 지면선만. */}
+          하늘과 부드럽게 블렌드되는 소프트 그라디언트 지면(하드 경계 없음) + 은은한 지면선만.
+          [B5] 슬롯 배경이 있으면 **민트 지면을 걷는다** — 새 배경은 자기 바닥(무대 마루·도서관
+          바닥·모래·잔디)을 이미 그려서 갖고 있어, 그 위에 민트를 덮으면 색이 싸운다
+          (무대 슬롯에서 나무 마루가 초록으로 물드는 걸 브라우저에서 확인). 지면선만 남긴다. */}
       <div
         className="absolute inset-x-0 bottom-0 z-0"
         style={{
           height: `${FLOOR_H + 6}%`,
-          background: "linear-gradient(to bottom, hsl(var(--mint) / 0) 0%, hsl(var(--mint) / 0.35) 26%, hsl(var(--mint) / 0.7) 100%)",
+          background: fullBgSrc
+            ? undefined
+            : "linear-gradient(to bottom, hsl(var(--mint) / 0) 0%, hsl(var(--mint) / 0.35) 26%, hsl(var(--mint) / 0.7) 100%)",
         }}
       >
-        {/* 히어로가 서는 지면선 — 은은한 소프트 라인(하드 밴드 아님) */}
+        {/* 히어로가 서는 지면선 — 은은한 소프트 라인(하드 밴드 아님).
+            슬롯 배경일 땐 배경 바닥 위에 얹히므로 더 옅게(있다는 것만 알면 된다). */}
         <div
           className="absolute inset-x-0"
-          style={{ bottom: `${(FLOOR_H / (FLOOR_H + 6)) * 100}%`, height: "2px", background: "hsl(var(--mint) / 0.5)", filter: "blur(1px)" }}
+          style={{
+            bottom: `${(FLOOR_H / (FLOOR_H + 6)) * 100}%`,
+            height: "2px",
+            background: fullBgSrc ? "hsl(var(--paper) / 0.35)" : "hsl(var(--mint) / 0.5)",
+            filter: "blur(1px)",
+          }}
           aria-hidden
         />
       </div>
@@ -612,18 +641,10 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       )}
       <style>{`@keyframes colStar { 0%,100% { transform: rotate(-8deg) scale(0.94) } 50% { transform: rotate(8deg) scale(1.08) } }`}</style>
 
-      {/* 건너뛰기 — 갇히지 않을 유일한 출구. 월드 안 상단 우측.
-          ⚠️ stopPropagation: jumpOnly 월드가 탭-애니웨어라 skip 탭이 점프로 새지 않게 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-30 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트.
+          ⚠️ stopPropagation은 SkipButton 안에 있다 — jumpOnly 월드가 탭-애니웨어라
+             skip 탭이 점프로 새면 안 된다(옛 주석의 이유 그대로 보존). */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(jumpOnly) — 첫 장애물 시연 동안 "톡=폴짝"을 검지로 보여준다(2번째부턴 X) */}
       {showTapPulse && !reduced && (

@@ -97,6 +97,18 @@ export const GAME_FULLBG_SRC = {
   picnicHill: "/assets/game/picnic-hill.webp", // catch G7 friendship.3 소풍 언덕(ST-D)
   autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.2·3 단풍 언덕(ST-E)
   magicTower: "/assets/game/magic-tower.webp", // slide G9 magic.1 깜깜한 마법 탑 내부(ST-F)
+  // ── [B5 · 검수 2026-07-25] 피하기(dodge) 슬롯별 세로 배경 8종 ──
+  // dodge만 배경 채널이 없어 8슬롯이 가로 밴드 하나를 공유했다 — 도서관·작은 무대 슬롯도 야외
+  // 언덕이 나와 챗 대사와 어긋났고, 가로 밴드라 세로 폰에서 **상단 54%가 빈 하늘**이었다
+  // (24슬롯 전량 촬영에서 발견). 다른 6엔진과 같은 세로 풀블리드로 통일한다.
+  walkPathDawn: "/assets/game/walk-path-dawn.webp", // dodge adventure.0 숲속 산책길·아침
+  candyCastleSky: "/assets/game/candy-castle-sky.webp", // dodge magic.3 하늘 사탕성
+  yardSprinkler: "/assets/game/yard-sprinkler.webp", // dodge family.2 마당 그네·스프링클러
+  playgroundDay: "/assets/game/playground-day.webp", // dodge friendship.0 놀이터
+  schoolField: "/assets/game/school-field.webp", // dodge friendship.2 잔디 운동장
+  libraryQuiet: "/assets/game/library-quiet.webp", // dodge growth.0 도서관(정숙)
+  stageCurtain: "/assets/game/stage-curtain.webp", // dodge growth.1 작은 무대
+  bikeHill: "/assets/game/bike-hill.webp", // dodge growth.3 자전거 동산
 } as const;
 
 export type GameFullBgKey = keyof typeof GAME_FULLBG_SRC;
@@ -146,6 +158,17 @@ export type ObstacleArt = {
   high?: GameSpriteKey;
   highOpening?: number;
   jumpOnly?: boolean;
+  /**
+   * [B5 · 검수 2026-07-25] 슬롯별 **세로 풀블리드 배경**. 없으면 옛 가로 밴드(useGameBackgrounds).
+   *
+   * ## 왜 뒤늦게 생겼나
+   * dodge만 이 채널이 없어 8슬롯(로스터의 33%)이 배경 하나를 공유했다. 24슬롯을 전량 촬영하고서야
+   * 보였다 — 6장만 봤을 땐 "쌍둥이 3쌍"으로 보였는데 24장을 늘어놓으니 dodge 8장이 통째로 같았다.
+   * 부작용도 컸다: 챗은 "도서관"·"작은 무대"라고 말하는데 화면은 야외 언덕이었고(대사↔화면 불일치),
+   * 가로 밴드라 세로 폰에서 **상단 54%가 단색 하늘**이었다.
+   * 이 필드 하나로 둘 다 사라진다 — 다른 6엔진이 이미 쓰는 그 구조를 그대로 복제한 것뿐이다.
+   */
+  bg?: GameFullBgKey;
   /**
    * [ST-G G-1] 장애물 리듬 프리셋(슬롯별 체감 차별화, spec §13.3). jumpOnly와 나란히 여기 두는 이유 =
    * 둘 다 `createDodgeState` **생성 opt**로 엔진에 넘어가는 dodge 전용 값(엔진 분기 아님·간격 데이터).

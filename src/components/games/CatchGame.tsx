@@ -20,6 +20,9 @@ import {
   type CatchState,
 } from "./catchEngine";
 import { BurstFx, type Burst } from "./BurstFx";
+import { targetRim } from "./spriteLegibility";
+import { SkipButton } from "./SkipButton";
+import { aspectOf } from "./hitGeometry";
 import { ComboBadge } from "./ComboBadge";
 import { GAME_FULLBG_SRC, useGameSprites, type GameSpriteKey, type CatchArt } from "./gameAssets";
 import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
@@ -63,9 +66,10 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
     return stopGameMusic;
   }, []);
 
-  const applyTap = useCallback((px: number, py: number) => {
+  // aspect는 px/py를 재는 그 사각형에서 함께 나온다 — 추가 레이아웃 읽기 0(hitGeometry.ts 참조)
+  const applyTap = useCallback((px: number, py: number, aspect: number) => {
     const before = stateRef.current;
-    const next = tapAt(before, px, py);
+    const next = tapAt(before, px, py, aspect);
     stateRef.current = next;
     if (next.justCaught.length > before.justCaught.length) {
       const p = next.justCaught[next.justCaught.length - 1];
@@ -85,7 +89,7 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
       if (!box) return;
       const px = ((e.clientX - box.left) / box.width) * 100;
       const py = ((box.bottom - e.clientY) / box.height) * 100;
-      applyTap(px, py);
+      applyTap(px, py, aspectOf(box));
     },
     [applyTap],
   );
@@ -149,17 +153,9 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
       {/* 계측 프로브 — 하네스가 "잡은 순간"을 읽는 통로 */}
       <span data-game-probe="catch" data-caught={caught} data-combo={combo} data-t={Math.round(t)} className="hidden" aria-hidden />
 
-      {/* 진행 표시: 잡은 물건 칸 */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-wrap justify-center gap-1.5 px-4">
-        {Array.from({ length: CATCH_TARGET }, (_, i) => (
-          <span
-            key={i}
-            className={`h-4 w-4 rounded-full border-2 border-[hsl(var(--paper)/0.7)] transition-colors ${
-              i < caught ? "bg-[hsl(var(--peach))]" : "bg-[hsl(var(--paper)/0.25)]"
-            }`}
-          />
-        ))}
-      </div>
+      {/* [B1] 상단 추상 칸 제거 — 진행은 **돗자리**가 보여준다(아래 축적존).
+           빈 자리 10칸을 미리 깔아 두면 "얼마나 왔나"와 "얼마나 남았나"가 한 그림에서 읽힌다.
+           같은 정보를 두 곳에 그리지 않는다(rhythm 선례 — RhythmGame.tsx 상단 주석). */}
 
       {/* 연속 성공 배지 */}
       <ComboBadge combo={combo} />
@@ -170,6 +166,21 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
         style={{ height: "20%", background: "linear-gradient(hsl(8 55% 62% / 0), hsl(8 60% 55% / 0.55))" }}
         aria-hidden
       >
+        {/* [B1] 빈 자리 — 아직 안 채운 칸을 흐리게 깔아 **남은 개수**를 세계 안에서 보여준다.
+             상단 추상 점이 하던 일을 돗자리가 대신한다. */}
+        {Array.from({ length: CATCH_TARGET }, (_, i) => {
+          if (i < caught) return null; // 채운 자리는 아래에서 진짜 물건으로 그린다
+          const lx = 12 + (i * 76) / Math.max(1, CATCH_TARGET - 1);
+          return (
+            <span
+              key={`slot-${i}`}
+              className="absolute rounded-full border-2 border-dashed border-[hsl(var(--paper)/0.55)]"
+              style={{ left: `${lx}%`, bottom: "16%", width: "7%", aspectRatio: "1", transform: "translateX(-50%)" }}
+              aria-hidden
+            />
+          );
+        })}
+
         {/* 돗자리에 놓인 물건 — 잡은 수만큼(결정적 위치) */}
         {Array.from({ length: caught }, (_, i) => {
           const sp = spriteFor(i);
@@ -200,7 +211,10 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
               width: "16%",
               aspectRatio: "1",
               transform: `translate(-50%, 50%) rotate(${reduced ? 0 : Math.sin(it.phase) * 10}deg)`,
-              filter: "drop-shadow(0 4px 8px hsl(95 40% 30% / 0.35))",
+              // [B3] 목표물 테두리 — family.1(밀가루 부엌)은 흰 물건이 흰 배경에 묻혀
+              //   "어디 있는지 못 찾는" 상태였다(24슬롯 전량 촬영). 먹색 후광 한 겹이면
+              //   어느 배경에서도 떨어진다. friendship.3(소풍 언덕)엔 영향이 거의 없다.
+              filter: targetRim("drop-shadow(0 4px 8px hsl(95 40% 30% / 0.35))"),
             }}
           >
             {sp ? (
@@ -225,17 +239,8 @@ export const CatchGame = memo(({ onClear, onSkip, catchArt }: CatchGameProps) =>
         />
       )}
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(§13.4) — 첫 물건 시연 동안 그 물건을 검지로 가리키다 톡(2번째부턴 X) */}
       {pulseTarget && !reduced && (

@@ -18,6 +18,11 @@ export default {
         short: { raw: "(orientation: landscape) and (max-height: 520px) and (pointer: coarse)" },
       },
       fontFamily: {
+        // 한글 폴백은 반드시 굵기축이 있는 서체여야 한다.
+        // Gowun Dodum은 400 한 벌뿐이라 font-semibold/bold/extrabold(157개 선언)가
+        // 전부 브라우저 합성 볼드로 렌더됐다 — 라틴(Quicksand)만 진짜 굵기를 가져서
+        // 같은 문장 안에서 한글만 힘이 빠져 보였다(2026-07-25 미감 감사).
+        // Gothic A1 = 둥근 인상이라 Quicksand와 한 세트로 읽히고 400~800 실굵기 제공.
         sans: ['Quicksand', 'Gowun Dodum', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         serif: ['Newsreader', 'Gowun Batang', 'ui-serif', 'Georgia', 'serif'],
         display: ['Quicksand', 'Jua', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -88,6 +93,18 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      // src/index.css의 --shadow-* 토큰을 Tailwind 유틸리티에 매핑한다.
+      // 이 블록이 없으면 shadow-sm/md/lg/xl이 전부 Tailwind 기본값(순수 검정)으로 나가고
+      // 토큰은 정의만 된 채 아무도 안 쓰는 상태가 된다(2026-07-25 감사에서 발견).
+      // 컴포넌트의 shadow-* 표기는 그대로 두고 "의미"만 토큰으로 교체하는 것이 이 매핑의 목적.
+      boxShadow: {
+        sm: "var(--shadow-soft)",
+        DEFAULT: "var(--shadow-soft)",
+        md: "var(--shadow-medium)",
+        lg: "var(--shadow-large)",
+        xl: "var(--shadow-xl)",
+        "2xl": "var(--shadow-2xl)",
       },
       keyframes: {
         "rotate-hint": {

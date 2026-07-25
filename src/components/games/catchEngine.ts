@@ -19,6 +19,7 @@
  * ## 결정성
  * Math.random/Date.now 없음. 초기 위치·속도·흔들림은 id 기반 결정적.
  */
+import { hitDist2, targetRadius } from "./hitGeometry.ts";
 
 /** 잡아야 할 물건 수(진행 칸) */
 export const CATCH_TARGET = 10;
@@ -130,12 +131,16 @@ export function tick(s: CatchState, dtMs: number): CatchState {
 /**
  * 화면을 톡 눌렀다 — 반경 안 가장 가까운 물건을 잡는다.
  * 잡음: 진행 +1·콤보 +1, 그 물건은 판에서 빠진다(돗자리로). 빈 곳: 아무 일 없음(무벌).
+ *
+ * @param aspect 스테이지 높이/너비(`hitGeometry.ts`). 기본 1 = 옛 정사각 가정.
+ *   위험물이 없는 게임이라 반경 전체에 여유 배수를 준다(움직이는 타깃 = 관대하게).
  */
-export function tapAt(s: CatchState, x: number, y: number): CatchState {
+export function tapAt(s: CatchState, x: number, y: number, aspect = 1): CatchState {
   let best: Item | null = null;
-  let bestD = HIT_R * HIT_R;
+  const r = targetRadius(HIT_R);
+  let bestD = r * r;
   for (const it of s.items) {
-    const d = (it.x - x) ** 2 + (it.y - y) ** 2;
+    const d = hitDist2(it.x, it.y, x, y, aspect);
     if (d <= bestD) {
       bestD = d;
       best = it;

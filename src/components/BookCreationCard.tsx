@@ -5,6 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CharacterGlyph } from '@/components/CharacterGlyph';
+import type { CharacterGlyphName } from '@/lib/characterGlyphs';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Mascot } from '@/components/ui/Mascot';
@@ -16,30 +18,32 @@ interface BookCreationCardProps {
   onNext: () => void;
 }
 
-const CHARACTER_TYPES: { value: CharacterType; label: string; emoji: string }[] = [
-  { value: 'child', label: '어린이', emoji: '🧒' },
-  { value: 'rabbit', label: '토끼', emoji: '🐰' },
-  { value: 'cat', label: '고양이', emoji: '🐱' },
-  { value: 'dog', label: '강아지', emoji: '🐶' },
-  { value: 'fox', label: '여우', emoji: '🦊' },
-  { value: 'bear', label: '곰', emoji: '🐻' },
-  { value: 'lion', label: '사자', emoji: '🦁' },
-  { value: 'dinosaur', label: '공룡', emoji: '🦖' },
-  { value: 'fairy', label: '요정', emoji: '🧚' },
-  { value: 'wizard', label: '마법사', emoji: '🧙' },
+// 글리프 이름 = value (characterGlyphs.ts와 1:1). 구 emoji 필드는 §9 전면 금지로 제거.
+const CHARACTER_TYPES: { value: CharacterType; label: string }[] = [
+  { value: 'child', label: '어린이' },
+  { value: 'rabbit', label: '토끼' },
+  { value: 'cat', label: '고양이' },
+  { value: 'dog', label: '강아지' },
+  { value: 'fox', label: '여우' },
+  { value: 'bear', label: '곰' },
+  { value: 'lion', label: '사자' },
+  { value: 'dinosaur', label: '공룡' },
+  { value: 'fairy', label: '요정' },
+  { value: 'wizard', label: '마법사' },
 ];
 
-const SIGNATURE_ITEMS = [
-  { label: '리본', emoji: '🎀' },
-  { label: '안경', emoji: '👓' },
-  { label: '망토', emoji: '🦸' },
-  { label: '모자', emoji: '🎩' },
-  { label: '목도리', emoji: '🧣' },
-  { label: '배낭', emoji: '🎒' },
-  { label: '왕관', emoji: '👑' },
-  { label: '지팡이', emoji: '🪄' },
-  { label: '목걸이', emoji: '💎' },
-  { label: '장화', emoji: '🥾' },
+// 구 emoji는 라벨과 어긋나기도 했다(망토 ↔ 🦸 사람 이모지) — 글리프로 의미 일치시킴.
+const SIGNATURE_ITEMS: { label: string; glyph: CharacterGlyphName }[] = [
+  { label: '리본', glyph: 'ribbon' },
+  { label: '안경', glyph: 'glasses' },
+  { label: '망토', glyph: 'cape' },
+  { label: '모자', glyph: 'hat' },
+  { label: '목도리', glyph: 'scarf' },
+  { label: '배낭', glyph: 'backpack' },
+  { label: '왕관', glyph: 'crown' },
+  { label: '지팡이', glyph: 'wand' },
+  { label: '목걸이', glyph: 'necklace' },
+  { label: '장화', glyph: 'boots' },
 ];
 
 const ACCENT_COLORS = [
@@ -121,7 +125,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           <ProgressStars total={3} current={creationStep === 'name' ? 1 : 2} />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-          {creationStep === 'name' ? '주인공을 만들어봐요 ✨' : '시그니처를 골라요 💫'}
+          {creationStep === 'name' ? '주인공을 만들어봐요' : '시그니처를 골라요'}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
           {creationStep === 'name' ? '어떤 주인공으로 이야기를 만들까요?' : `${localCharacter.name}만의 특징을 정해볼까요?`}
@@ -137,7 +141,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               <Label htmlFor="author-name" className="text-sm font-semibold text-foreground">작가 이름</Label>
               <Input
                 id="author-name"
-                placeholder="예: 민준, 서아 ✏️"
+                placeholder="예: 민준, 서아"
                 value={localCharacter.authorName || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
               />
@@ -149,7 +153,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             <div className="space-y-2.5">
               <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
               <div className="grid grid-cols-5 gap-2">
-                {CHARACTER_TYPES.map(({ value, label, emoji }, index) => (
+                {CHARACTER_TYPES.map(({ value, label }, index) => (
                   <SelectableTile
                     key={value}
                     selected={localCharacter.type === value && !customType}
@@ -157,7 +161,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                       setLocalCharacter({ ...localCharacter, type: value });
                       setCustomType('');
                     }}
-                    emoji={emoji}
+                    icon={<CharacterGlyph name={value} className="h-7 w-7 sm:h-8 sm:w-8" />}
                     label={label}
                     className="aspect-square"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
@@ -182,7 +186,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               <Label htmlFor="character-name" className="text-sm font-semibold text-foreground">주인공 이름</Label>
               <Input
                 id="character-name"
-                placeholder="예: 루비, 코코, 별이 🌈"
+                placeholder="예: 루비, 코코, 별이"
                 value={localCharacter.name || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value })}
               />
@@ -195,7 +199,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               size="lg"
               className="w-full bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
             >
-              다음으로 💫
+              다음으로
               <ArrowRight className="ml-1 w-4 h-4" />
             </Button>
           </>
@@ -222,7 +226,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                         setCustomSignatureItem('');
                       }
                     }}
-                    emoji={item.emoji}
+                    icon={<CharacterGlyph name={item.glyph} className="h-7 w-7 sm:h-8 sm:w-8" />}
                     label={item.label}
                     className="aspect-square"
                     style={{ animationDelay: `${Math.min(index, 6) * 40}ms` }}
@@ -272,7 +276,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 size="lg"
                 className="flex-1 bg-gradient-to-r from-primary to-peach text-primary-foreground font-bold shadow-md"
               >
-                다음으로 🎨
+                다음으로
                 <ArrowRight className="ml-1 w-4 h-4" />
               </Button>
             </div>

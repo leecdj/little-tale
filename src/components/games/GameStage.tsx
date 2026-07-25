@@ -38,9 +38,26 @@
  * 클리어 스크림은 옅게 유지하고, 클리어 차임은 게임 내부가 이미 울리므로 셸은 울리지
  * 않는다(중복 차임 제거). 홀드 뒤 자동 복귀 — "계속" 버튼을 읽고 눌러야 하는 건
  * 프리리더에게 문턱이고, 갇힘(D7) 자체가 구조적으로 사라진다.
+ *
+ * ## "한 번 더" (검수 2026-07-25 · A3)
+ * game-design 스킬 출고 게이트의 마지막 줄은 **"한 번 더!"가 나오나**인데, 정작 아이가
+ * 그걸 말할 방법이 없었다 — 클리어하면 홀드 뒤 무조건 이야기로 돌아갔다.
+ *
+ * 그래서 피날레에 **다시 하기**를 하나 얹는다. 규칙 셋:
+ * 1. **기본은 여전히 자동 복귀** — 안 누르면 예전과 똑같다(갇힘 D7 재발 없음).
+ *    반복은 매번 아이의 **능동적 탭**을 요구하므로 스스로 멈춘다.
+ * 2. **글자 없음** — 프리리더에게 읽히는 버튼은 문턱이다(위 문단과 같은 이유).
+ *    lucide 회전 화살표만(DESIGN.md §9 — 시스템 아이콘은 lucide 단일 세트).
+ * 3. **출구와 반대로 칠한다** — 건너뛰기는 옅게 물리고(`SkipButton`), 한 번 더는
+ *    브랜드 코랄로 밝게. 화면에서 제일 밝은 것이 **나가는 문이 아니라 다시 노는 문**이 되게.
+ *
+ * 다시 시작은 게임을 **새 key로 remount**한다 — 각 게임이 자기 상태·음악을 처음부터 다시
+ * 만든다(엔진에 reset API를 새로 뚫지 않는다). 포털 의식은 재생하지 않는다: 이미 그
+ * 세계 안이라 문턱을 또 넘을 이유가 없다.
  */
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
+import { RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
 import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
@@ -125,8 +142,15 @@ type GameStageProps = {
  * 피날레 홀드 — 세상 변화 연출을 **끝까지 본 뒤** 자동 복귀(셀프플레이 축 1).
  * 게임 내부 피날레(각 게임 ~2s)와 이 홀드는 겹쳐 흐른다 — 게임이 onClear를
  * 피날레 종료 시점에 부르므로, 여기서는 환호를 얹고 여운만 준다.
+ *
+ * ⚠️ 2400 → 4400 (A3): "한 번 더"를 **알아보고 누를** 시간이 필요하다. 버튼이
+ * 900ms에 뜨므로 아이에게 실제로 주어지는 창은 약 3.5초다. 4~8세가 화면을 읽고
+ * 손을 뻗기에 2400ms는 짧다(그 안엔 축하 문구조차 다 안 읽힌다).
  */
-const CLEAR_HOLD_MS = 2400;
+const CLEAR_HOLD_MS = 4400;
+
+/** "한 번 더"가 나타나는 시점(ms) — 축하가 먼저, 선택은 그다음. 보상을 가리지 않는다 */
+const REPLAY_REVEAL_MS = 900;
 
 const burst = () => {
   try {
@@ -162,6 +186,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
+  /** 다시 하기 세대 — 바뀌면 게임이 remount돼 처음부터 시작한다(A3) */
+  const [runId, setRunId] = useState(0);
+  /** "한 번 더"가 화면에 떴나 — 축하 뒤에 등장(REPLAY_REVEAL_MS) */
+  const [replayShown, setReplayShown] = useState(false);
   const gentle = clearTone === "gentle";
 
   // ── [빛의 파문] 구멍 반지름 하나가 덮개 마스크와 밝은 띠를 함께 몬다 ──
@@ -198,6 +226,14 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     onContinue?.();
   }, [onContinue]);
 
+  // 한 번 더 — 같은 세계 안이라 포털 의식 없이 곧바로 플레이로. 게임은 새 key로 다시 태어난다.
+  // 자동 복귀 타이머는 phase 변화로 아래 effect의 cleanup이 걷어간다(복귀가 새지 않는다).
+  const handleReplay = useCallback(() => {
+    setReplayShown(false);
+    setRunId((n) => n + 1);
+    setPhase("play");
+  }, []);
+
   // ── 문턱: 여는 괄호 소리 + 빛 → 걷히면 플레이 ──
   useEffect(() => {
     unlockGameAudio();
@@ -215,11 +251,16 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   useEffect(() => {
     if (phase !== "clear") return;
     if (!gentle) burst();
+    // 축하가 먼저(REPLAY_REVEAL_MS), 그다음 "한 번 더" — 보상을 가리지 않는다
+    const reveal = window.setTimeout(() => setReplayShown(true), REPLAY_REVEAL_MS);
     const t = window.setTimeout(() => {
       sfxPortalClose();
       onContinue?.();
     }, CLEAR_HOLD_MS);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearTimeout(t);
+    };
   }, [phase, gentle, onContinue]);
 
   return (
@@ -234,7 +275,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             </div>
           }
         >
-          <Game onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
+          {/* key=runId — "한 번 더"(A3)가 게임을 통째로 다시 태어나게 한다.
+              엔진에 reset API를 새로 뚫지 않고, 각 게임이 이미 가진 마운트 초기화를 그대로 쓴다. */}
+          <Game key={runId} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
 
         {/* ── [빛의 파문] 덮개에 마스크로 구멍을 내 게임을 원점에서 드러내고,
@@ -318,7 +361,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             data-fx="stage-clear"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 z-40 flex items-center justify-center"
+            className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-8"
             // ⚠️ Tailwind 임의값은 공백을 못 넣는다 — `bg-[hsl(var(--paper) / 0.28)]`는 클래스가
             //    아예 생성되지 않아 구 셸의 0.75 스크림도 사실 죽어 있었다(2026-07-24 계측 발견).
             //    인라인 스타일이 확실하다. 옅게 유지 — 세상 변화 피날레가 비쳐야 한다(ADR-0016).
@@ -335,6 +378,35 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
                   "모였다"+"해냈다"를 한 번에 */}
               {gentle ? "다 모여서 친구가 됐어! 해냈어! 💛" : "해냈다!"}
             </m.p>
+
+            {/* ── [A3] 한 번 더 — 글자 없이, 밝게. 안 누르면 예전처럼 자동 복귀한다.
+                 화면에서 제일 밝은 것이 "나가는 문"이 아니라 "다시 노는 문"이 되게 한다
+                 (건너뛰기는 SkipButton에서 반대로 옅게 물렸다). ── */}
+            {replayShown && (
+              <m.button
+                type="button"
+                data-fx="stage-replay"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  handleReplay();
+                }}
+                aria-label="한 번 더 놀기"
+                initial={reduced ? false : { opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 16 }}
+                // 아동 터치 타깃 — 물리 ≥2cm(game-design 수치 기준). 76px ≈ 20mm
+                className="grid h-[76px] w-[76px] place-items-center rounded-full
+                           text-[hsl(var(--primary-foreground))]"
+                style={{
+                  backgroundColor: "hsl(var(--primary))",
+                  // DESIGN.md §5 — 아이 대상 컬러 CTA는 컬러 그림자 허용
+                  boxShadow: "0 6px 16px hsl(12 80% 60% / 0.4)",
+                }}
+              >
+                {/* DESIGN.md §9 — 시스템 아이콘은 lucide 단일 세트 */}
+                <RotateCcw size={34} strokeWidth={2.5} aria-hidden />
+              </m.button>
+            )}
           </m.div>
         )}
       </div>

@@ -30,6 +30,7 @@ import {
 } from "./lureEngine";
 import { idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type LureArt } from "./gameAssets";
+import { SkipButton } from "./SkipButton";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
 
@@ -193,17 +194,10 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
           );
         })}
 
-      {/* 진행 표시: 친구가 된 다람쥐 칸 */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
-        {Array.from({ length: LURE_TARGET }, (_, i) => (
-          <span
-            key={i}
-            className={`text-xl transition-transform ${i < befriended ? "scale-110" : "opacity-40 grayscale"}`}
-          >
-            {i < befriended ? "💛" : "🐿️"}
-          </span>
-        ))}
-      </div>
+      {/* [B1] 상단 추상 칸 제거 — 진행은 **다람쥐들 자신**이 보여준다.
+           5마리가 처음부터 전부 화면에 있고(수줍게 숨음 / 도토리로 다가옴 / 가운데 모여 친구됨),
+           모인 수 = 진행이다. 같은 정보를 두 곳에 그리지 않는다(rhythm 선례).
+           덤으로 이모지 아이콘(💛🐿️)이 사라진다 — DESIGN.md §9는 시스템 아이콘에 이모지를 금한다. */}
 
       {/* 살아있는 세상 — 빛가루가 조용히 떠다닌다 */}
       {!reduced &&
@@ -360,17 +354,8 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
         </div>
       )}
 
-      {/* 건너뛰기 — 갇히지 않을 출구 */}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onSkip();
-        }}
-        className="absolute right-3 top-10 z-40 rounded-full bg-[hsl(var(--paper)/0.85)] px-4 py-2 text-sm font-bold text-[hsl(var(--ink-soft))] shadow"
-      >
-        건너뛰기 ⏭
-      </button>
+      {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
+      <SkipButton onSkip={onSkip} />
 
       {/* 온보딩 손(§13.4) — 첫 도토리 시연 동안 놓을 자리를 검지로 가리키다 톡(2번째부턴 X) */}
       {t < 3400 && !reduced && (
