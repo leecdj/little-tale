@@ -33,6 +33,8 @@ import {
 import { idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type LureArt } from "./gameAssets";
 import { SkipButton } from "./SkipButton";
+// 밝은 세계에서 목표물이 배경에 묻히는 걸 막는 공용 처방(다른 게임은 #469에서 이미 적용)
+import { targetRim } from "./spriteLegibility";
 import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity } from "./gameMusic";
 
@@ -240,16 +242,19 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
         <span
           data-fx="ghost-hint"
           className="pointer-events-none absolute z-10"
-          style={{ left: "50%", bottom: "30%", width: "9%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
+          // 9% → 15%. 폰 실검수 판정 2026-07-26: "꽃이나 도토리가 작아서 잘 안 보였어".
+          // 9%는 390px에서 35px = 5.8mm — 다람쥐(101px) 옆에서 먼지처럼 보였다.
+          style={{ left: "50%", bottom: "30%", width: "15%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
         >
-          {/* 퍼지는 탭 링 */}
+          {/* 퍼지는 탭 링 — ⚠️ 옛 색(연노랑 hsl(45 90% 80%))은 **금빛 숲 배경과 사실상 같은 색**이라
+              화면에서 안 보였다. 먹색으로 바꿔 밝은 세계에서 또렷하게 읽히게 한다. */}
           {!reduced && (
             <>
-              <span className="absolute inset-[-55%] rounded-full border-2 border-[hsl(45_90%_80%/0.75)]" style={{ animation: "lureHintRing 1.6s ease-out infinite" }} />
-              <span className="absolute inset-[-55%] rounded-full border-2 border-[hsl(45_90%_80%/0.5)]" style={{ animation: "lureHintRing 1.6s ease-out 0.8s infinite" }} />
+              <span className="absolute inset-[-52%] rounded-full border-[3px] border-[hsl(var(--ink)/0.45)]" style={{ animation: "lureHintRing 1.6s ease-out infinite" }} />
+              <span className="absolute inset-[-52%] rounded-full border-[3px] border-[hsl(var(--ink)/0.3)]" style={{ animation: "lureHintRing 1.6s ease-out 0.8s infinite" }} />
             </>
           )}
-          {/* 반투명 먹이 — 놓일 모습 예고 */}
+          {/* 먹이 예고 — 불투명도 0.55 → 0.9. 반투명이 곧 "안 보임"이었다 */}
           {foodSprite ? (
             <img
               src={foodSprite.src}
@@ -257,17 +262,19 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
               draggable={false}
               className="h-full w-full object-contain"
               style={{
-                opacity: 0.55,
-                filter: "drop-shadow(0 0 8px hsl(45 90% 70% / 0.8))",
-                animation: reduced ? undefined : "lureHintPulse 1.6s ease-in-out infinite",
+                opacity: 0.9,
+                // 밝은 금빛 숲에 금갈색 도토리 = 배경에 묻힌다. 다른 게임이 쓰는 그 처방을 여기도 쓴다
+                filter: targetRim("drop-shadow(0 0 10px hsl(45 95% 70% / 0.9))"),
+                animation: reduced ? undefined : "lureHintPulse 1.5s ease-in-out infinite",
               }}
             />
           ) : (
             <span className="block h-full w-full rounded-full bg-[hsl(35_70%_55%/0.5)]" />
           )}
           <style>{`
-            @keyframes lureHintRing { 0% { opacity: 0.8; scale: 0.55; } 100% { opacity: 0; scale: 1.25; } }
-            @keyframes lureHintPulse { 0%, 100% { scale: 1; } 50% { scale: 1.14; } }
+            @keyframes lureHintRing { 0% { opacity: 0.85; scale: 0.5; } 100% { opacity: 0; scale: 1.35; } }
+            /* 맥동 1.14 → 1.22. "커졌다 작아졌다"가 눈에 들어와야 만져도 되는 것으로 읽힌다 */
+            @keyframes lureHintPulse { 0%, 100% { scale: 1; } 50% { scale: 1.22; } }
           `}</style>
         </span>
       )}
@@ -278,12 +285,21 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
           <span
             key={a.id}
             className="pointer-events-none absolute z-10"
-            // 11% ≈ 43px(7.1mm). 옛 7%는 390px 폰에서 27px = 4.5mm로, 아이가 "내가 놓은 것"을
-            // 알아보기 어려웠다(폰 실검수 2026-07-26 "에셋이 모바일에서는 너무 작고").
-            style={{ left: `${a.x}%`, bottom: `${a.y}%`, width: "11%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
+            // 7% → 11% → 14%(≈55px·9.1mm). 두 번 올렸다 — 크기만으로는 안 보였기 때문이다.
+            // 진짜 원인은 **대비**였다(아래 targetRim). 폰 실검수 2026-07-26.
+            style={{ left: `${a.x}%`, bottom: `${a.y}%`, width: "14%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
           >
             {foodSprite ? (
-              <img src={foodSprite.src} alt="" draggable={false} className="h-full w-full object-contain" style={{ filter: "drop-shadow(0 0 6px hsl(45 90% 70% / 0.7))" }} />
+              <img
+                src={foodSprite.src}
+                alt=""
+                draggable={false}
+                className="h-full w-full object-contain"
+                // 금빛 숲에 금갈색 도토리/연분홍 꽃잎 = 배경과 같은 색이라 묻힌다.
+                // `targetRim`은 정확히 이 실패(밝은 세계에서 흰 외곽선이 녹는다)를 위해 만든 것인데
+                // lure만 안 쓰고 있었다(다른 게임은 #469에서 이미 적용됨).
+                style={{ filter: targetRim("drop-shadow(0 0 8px hsl(45 95% 70% / 0.85))") }}
+              />
             ) : (
               <span className="block h-full w-full rounded-full bg-[hsl(35 70% 55%)]" />
             )}
