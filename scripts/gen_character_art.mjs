@@ -7,7 +7,7 @@
  *
  * ⚠️ Gemini는 알파 채널을 못 만든다. `transparent background`를 요청하면 체크무늬를
  *    "그림으로" 그려버린다. → 크로마키 배경 + 후처리 컷아웃이 정답(gen_game_assets.mjs 규약).
- *    단 여기선 그린이 아니라 **마젠타**를 쓴다 — 이유는 CHROMAKEY 블록 주석 참조.
+ *    단 여기선 크로마키를 **지배색군마다 다르게** 쓴다 — 이유는 CHROMA 블록 주석 참조.
  *
  * 후처리: node scripts/gen_character_art.mjs 뒤 python3 scripts/cutout_chromakey.py
  *
@@ -42,22 +42,56 @@ if (!API_KEY) throw new Error("GEMINI_API_KEY 없음");
 const MODEL = "gemini-2.5-flash-image";
 
 /**
- * 크로마키 컷아웃 조건.
- * ⚠️ 게임 에셋(gen_game_assets.mjs)은 그린(#00FF00)을 쓰지만 **여기선 마젠타를 쓴다.**
- *    이유: 아래 PALETTE 락에 "sage mint green"이 들어 있어서, 그린을 요구하면 모델이
- *    배경까지 팔레트에 맞춰 세이지 그린(141,189,108)으로 그려버린다 — 실측 확인(2026-07-26,
- *    rabbit/cape 파일럿에서 배경 제거율 10%/0%). 팔레트에 없는 색이어야 지시가 안 싸운다.
- *    마젠타는 우리 따뜻한 팔레트 어디에도 없어 안전하다.
+ * 크로마키 색 — **지배색군마다 다르다.** 하나로 고정하면 안 된다.
+ *
+ * ⚠️ 게임 에셋(gen_game_assets.mjs)은 그린(#00FF00) 고정이지만 여기선 못 쓴다.
+ *    아래 HUE에 "sage mint green"이 있어서, 그린을 요구하면 모델이 배경까지 팔레트에
+ *    맞춰 세이지 그린(141,189,108)으로 그린다 — 실측(2026-07-26 rabbit/cape 파일럿,
+ *    배경 제거율 10%/0%).
+ *
+ * ⚠️ 그 다음 마젠타로 전부 고정했다가 **coral·peach 8종이 통째로 깨졌다**(2026-07-26).
+ *    마젠타는 적색 계열이라 "dominant = warm coral(red-orange)" 지시와 섞여, 모델이
+ *    배경을 코랄레드로 칠했다. 실측: cat.raw.png 배경 (234,91,100) — 피사체 코랄과
+ *    거의 같은 색. 그러면 컷아웃이 **피사체 본체를 배경으로 오인해 지우고** 어두운
+ *    외곽선만 남아 회갈색/황록 타일이 된다. mint·sky·lilac 12종은 마젠타와 안 겹쳐
+ *    멀쩡했다 — 즉 despill 문제가 아니라 **크로마키↔지배색 충돌**이 근본원인이다.
+ *
+ * → 규칙: 크로마키는 그 타일에 배정된 지배색의 **보색 쪽**이어야 한다.
+ *    따뜻한 색(coral/peach) → 시안,  차가운 색(mint/sky/lilac) → 마젠타(검증됨 12/12).
+ *    cutout_chromakey.py는 배경색을 자동 검출하므로 색이 달라도 그대로 동작한다.
  */
-const CHROMAKEY = `
+const CHROMA = {
+  cyan: { hex: "#00FFFF", rgb: "0, 255, 255", name: "cyan", ban: "cyan, turquoise, or aqua" },
+  magenta: { hex: "#FF00FF", rgb: "255, 0, 255", name: "magenta", ban: "magenta, hot pink, or purple-pink" },
+  green: { hex: "#00FF00", rgb: "0, 255, 0", name: "green", ban: "green or lime" },
+};
+/** 지배색군 → 크로마키. 충돌하지 않는 쪽으로 배정한다(위 주석의 근거). */
+const CHROMA_OF = { coral: "cyan", peach: "cyan", mint: "magenta", sky: "magenta", lilac: "magenta" };
+
+/**
+ * 키 단위 크로마키 예외 자리 — **지금은 비어 있다.** 넣기 전에 아래를 읽을 것.
+ *
+ * fairy에서 색을 바꿔봤지만 해법이 아니었다(2026-07-26):
+ *   마젠타 → 배경 (226,80,136)·(224,62,132) 장미핑크   [2회]
+ *   그린   → 배경 (131,186,111) 세이지 그린            [1회]
+ * 어떤 색을 줘도 **탁하게 낮춰서** 칠했다 = 색 충돌이 아니라 배경 지시 자체가 눌린 것.
+ * 원인: 피사체 서술이 너무 길어 뒤에 오는 CHROMAKEY 블록의 비중이 죽었다(옛 짧은 fairy
+ * 서술은 같은 마젠타로 잘 나왔다). → 색을 옮기지 말고 **서술을 압축**하는 게 맞다.
+ */
+const CHROMA_OVERRIDE = {};
+
+const chromakey = (key) => {
+  const c = CHROMA[CHROMA_OVERRIDE[key] ?? CHROMA_OF[HUE_OF[key]]];
+  return `
 CRITICAL BACKGROUND REQUIREMENTS — these override every color instruction above:
-1. BACKGROUND: Solid, flat, uniform chromakey magenta. Use EXACTLY hex color #FF00FF (RGB 255, 0, 255). The entire background must be this single pure magenta with NO variation, NO gradients, NO shadows, NO lighting effects. The palette rules above apply to the SUBJECT ONLY and must NOT be applied to the background.
-2. WHITE OUTLINE: The subject must have a clean white outline 3 pixels wide separating it from the magenta background.
-3. NO MAGENTA OR PINK ON SUBJECT: the subject itself must not contain magenta, hot pink, or purple-pink.
+1. BACKGROUND: Solid, flat, uniform chromakey ${c.name}. Use EXACTLY hex color ${c.hex} (RGB ${c.rgb}). The entire background must be this single pure ${c.name} with NO variation, NO gradients, NO shadows, NO lighting effects. The palette rules above apply to the SUBJECT ONLY and must NOT be applied to the background. The background is NOT part of the illustration and must NEVER take the subject's assigned color.
+2. WHITE OUTLINE: The subject must have a clean white outline 3 pixels wide separating it from the ${c.name} background.
+3. NO ${c.name.toUpperCase()} ON SUBJECT: the subject itself must not contain ${c.ban}.
 4. SHARP EDGES: crisp, well-defined edges, no soft or blurry boundaries.
 5. The subject floats free with nothing beneath it - no ground plane, no pedestal, no contact shadow.
-6. NO CONTAINER SHAPE: do not draw the subject on a card, tile, badge, sticker, circle, rounded square, frame, or any panel. There must be NOTHING between the subject and the magenta background. The magenta must touch the subject's white outline directly on all sides.
-7. FULL BLEED: the magenta fills the entire image edge to edge and corner to corner. Do NOT draw a magenta rectangle sitting inside a differently colored border or margin.`.trim();
+6. NO CONTAINER SHAPE: do not draw the subject on a card, tile, badge, sticker, circle, rounded square, frame, or any panel. There must be NOTHING between the subject and the ${c.name} background. The ${c.name} must touch the subject's white outline directly on all sides.
+7. FULL BLEED: the ${c.name} fills the entire image edge to edge and corner to corner. Do NOT draw a ${c.name} rectangle sitting inside a differently colored border or margin.`.trim();
+};
 
 /**
  * 화풍 — 게임 에셋의 크레용 그레인은 **여기선 쓰지 않는다**.
@@ -105,7 +139,7 @@ ${STYLE}
 ${palette(key)}
 ${FRAMING}
 
-${CHROMAKEY}`;
+${chromakey(key)}`;
 
 /** 키 = characterGlyphs.ts의 CharacterGlyphName과 1:1 (라벨↔그림 일치가 이 작업의 핵심) */
 export const ASSETS = {
@@ -120,7 +154,12 @@ export const ASSETS = {
   bear: tile("bear", "a cute bear's head seen from the front, with two small round ears on top and a round soft muzzle"),
   lion: tile("lion", "a cute lion's face seen from the front, ringed by a full round mane in warm golden coral and peach tones, with a small friendly muzzle in the middle. The mane must be warm coral-gold, never olive, never khaki, never brown"),
   dinosaur: tile("dinosaur", "a cute baby dinosaur's head and neck seen from the side, with a rounded snout, a friendly eye, and a row of small soft triangular plates along its back"),
-  fairy: tile("fairy", "a tiny cute fairy seen from the front, a small simple body with two large translucent butterfly wings spread wide behind it"),
+  // ⚠️ "a small simple body with wings"라고만 쓰면 얼굴·팔다리 없는 덩어리가 나와 나방으로
+  //    읽힌다(1차 실측). 사람이라는 것을 부위 단위로 못박아야 한다. child와 같은 이유로
+  //    피부는 팔레트에서 제외 — 배정색(sky)은 옷이 받는다.
+  //    ⚠️ 단 서술을 길게 쓰면 뒤의 배경 지시가 눌려 크로마키가 탁해진다(CHROMA_OVERRIDE 주석).
+  //    사람다움에 필요한 부위만 남기고 짧게 유지할 것.
+  fairy: tile("fairy", "a tiny fairy drawn as a little person, not an insect: a round friendly face with two big eyes and a smile, a small body in a simple dress, two arms, two legs, and two large butterfly wings spread behind the shoulders. Face, arms and legs must be a natural warm light skin tone, never blue"),
   wizard: tile("wizard", "a friendly wizard seen from the front, wearing a tall pointed hat with a wide brim that covers most of the figure, with a small kind face beneath it"),
 
   // ── 시그니처 아이템 10 ──

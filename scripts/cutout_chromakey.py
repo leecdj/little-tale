@@ -30,6 +30,23 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SRC = ROOT / "public/assets/character-art"
 
+# gen_character_art.mjs가 요구하는 크로마키 두 종(색군에 따라 하나를 쓴다).
+# 배경이 이 둘 중 어느 것도 아니면 = 모델이 지시를 무시하고 팔레트 색으로 배경을 칠한 것.
+KNOWN_CHROMAKEYS = {"magenta": (255, 0, 255), "cyan": (0, 255, 255), "green": (0, 255, 0)}
+CHROMAKEY_TOL = 150  # 맨해튼. 모델은 정확한 hex를 안 내므로 여유를 준다.
+
+# ⚠️ 이 검사는 **프록시**다. 진짜 계약은 "요청한 hex와 같은가"가 아니라
+#    "배경이 피사체 색과 충돌해 피사체를 지우는가"이다. 보통은 둘이 일치하지만
+#    아닌 경우가 있어서, 육안 확인을 마친 건만 여기에 예외로 적는다.
+#
+#    fairy: 마젠타를 요구해도 매번 장미핑크로 낮춰 그린다(2026-07-26 4회 재시도 —
+#    마젠타 2회 (226,80,136)·(224,62,132), 그린 1회 (131,186,111) 세이지, 서술 압축 후
+#    1회 (226,62,139)). 색·프롬프트 어느 쪽도 안 먹었다. 다만 로즈핑크는 fairy의
+#    파란 옷(≈120,180,225·거리 310)·살구 피부·흰 날개 어디와도 멀어 컷아웃이 깨끗하다
+#    — 결과물 육안 확인 완료(구멍 없음, 색 손상 없음). 그래서 통과시킨다.
+BG_EXCEPTIONS: dict[str, tuple[int, int, int]] = {"fairy": (226, 62, 139)}
+BG_EXCEPTION_TOL = 120
+
 
 def detect_bg(img: Image.Image) -> tuple[int, int, int]:
     """
@@ -69,9 +86,33 @@ def despill(rgb: tuple[int, int, int], bg: tuple[int, int, int]) -> tuple[int, i
     return tuple(out)  # type: ignore[return-value]
 
 
+def check_chromakey(bg: tuple[int, int, int], key: str = "") -> str | None:
+    """
+    배경이 우리가 요구한 크로마키가 맞는지 확인한다. 아니면 이름 대신 None.
+
+    왜 필요한가 (2026-07-26, 이 게이트가 없어서 8종이 조용히 깨졌다):
+    "dominant = warm coral" + "background = magenta"를 같이 주면 모델이 배경을
+    코랄레드로 칠해버린다(실측 cat.raw.png 배경 (234,91,100)). 그러면 배경 제거가
+    **피사체 본체까지** 지우고 어두운 외곽선만 남는다. 제거율만 보면 정상 범위라
+    기존 8%/92% 플래그에 안 걸린다 — 배경색 자체를 검사해야만 잡힌다.
+    """
+    exc = BG_EXCEPTIONS.get(key)
+    if exc and sum(abs(a - b) for a, b in zip(bg, exc)) <= BG_EXCEPTION_TOL:
+        return f"{key} 예외(육안 확인됨)"
+    best = min(
+        KNOWN_CHROMAKEYS.items(),
+        key=lambda kv: sum(abs(a - b) for a, b in zip(bg, kv[1])),
+    )
+    dist = sum(abs(a - b) for a, b in zip(bg, best[1]))
+    return best[0] if dist <= CHROMAKEY_TOL else None
+
+
 def cutout(path: Path, size: int, pad_ratio: float = 0.06) -> tuple[int, int]:
     img = Image.open(path).convert("RGBA")
     bg = detect_bg(img)
+    if check_chromakey(bg, path.name.replace(".raw.png", "")) is None:
+        # 여기서 멈춘다 — 진행하면 피사체가 지워진 쓰레기 webp가 기존 파일을 덮어쓴다.
+        raise ValueError(f"배경이 크로마키가 아님 RGB{bg} — 모델이 팔레트 색으로 배경을 칠했다. 재생성 필요")
     px = img.load()
     w, h = img.size
 
@@ -141,8 +182,14 @@ def main() -> int:
         print(f"대상 없음: {src}/*.raw.png — 먼저 node scripts/gen_character_art.mjs")
         return 1
 
+    failed = []
     for p in raws:
-        cleared, total = cutout(p, args.size)
+        try:
+            cleared, total = cutout(p, args.size)
+        except ValueError as e:
+            failed.append(p.name)
+            print(f"❌ {p.name} — {e}")
+            continue
         pct = cleared / total * 100
         flag = ""
         if pct < 8:
@@ -151,6 +198,10 @@ def main() -> int:
             flag = "  ⚠️ 거의 다 지워짐 — 개체가 초록이었을 수 있음(육안 확인)"
         print(f"✓ {p.name} → {p.with_name(p.name.replace('.raw.png', '.webp')).name}  배경 {pct:.0f}% 제거{flag}")
 
+    if failed:
+        print(f"\n❌ {len(failed)}장 실패(webp 미생성, 기존 파일 보존): {', '.join(failed)}")
+        print("   → 해당 키만 node scripts/gen_character_art.mjs <키...> 로 재생성")
+        return 1
     print(f"\n{len(raws)}장 완료. 원본(.raw.png)은 커밋 전 삭제할 것.")
     return 0
 
