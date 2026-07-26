@@ -20,6 +20,11 @@ interface ChatBubbleProps {
   hintCard?: { id?: string };
   /** 카드 크롬 톤·글리프 폴백용 스토리 테마 (hintCard 렌더에만 사용) */
   theme?: string;
+  /**
+   * 무대 모드(장면 배경이 깔린 채팅) 여부. true면 AI 버블이 반투명 머티리얼이 된다.
+   * 배경이 없는 경로에서 유리를 쓰면 흰 위에 흰 것이라 의미가 없어 무대 모드 한정.
+   */
+  onStage?: boolean;
 }
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
@@ -72,6 +77,7 @@ export const ChatBubble = ({
   authorFaceUrl,
   hintCard,
   theme,
+  onStage = false,
 }: ChatBubbleProps) => {
   const displayName = isAI ? (aiName ?? "이야기 친구") : characterName;
 
@@ -106,7 +112,14 @@ export const ChatBubble = ({
             className={cn(
               "px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm transition-all",
               isAI
-                ? "bg-card text-card-foreground rounded-[18px_18px_18px_5px] border border-border/60"
+                ? cn(
+                    "text-card-foreground rounded-[18px_18px_18px_5px] border",
+                    // 무대에서는 유리 — 장면이 비쳐 "무대 안에서 대화하는" 느낌이 된다.
+                    // 테두리를 흰빛으로 올려 유리 가장자리의 빛을 만든다(머티리얼 관례).
+                    onStage
+                      ? "material-thick border-white/60 shadow-[inset_0_1px_0_hsl(var(--card)/.7)]"
+                      : "bg-card border-border/60",
+                  )
                 : "bg-primary text-primary-foreground rounded-[20px_20px_6px_20px] shadow-[0_4px_12px_hsl(12_80%_60%/.25)]",
             )}
           >

@@ -25,6 +25,8 @@ interface StudioChatLogProps {
   customCharacter: Character | undefined;
   /** 힌트 카드 답변 버블의 카드 톤·글리프 폴백용 스토리 테마 */
   theme?: string;
+  /** 무대 모드(장면 배경 있음) — AI 버블을 반투명 머티리얼로 */
+  onStage?: boolean;
   isLoading: boolean;
   messagesEndRef: RefObject<HTMLDivElement>;
   /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
@@ -35,7 +37,7 @@ interface StudioChatLogProps {
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
-  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme,
+  const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
     isLoading, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
@@ -96,6 +98,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       key={`${msg.id ?? idx}-bubble-${bIdx}`}
                       message={bubble}
                       isAI
+                      onStage={onStage}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
                     />
@@ -117,6 +120,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       key={`${msg.id ?? idx}-bubble-${bIdx}`}
                       message={bubble}
                       isAI
+                      onStage={onStage}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
                     />
@@ -130,6 +134,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 key={msg.id ?? idx}
                 message={msg.text}
                 isAI={msg.isAI}
+                onStage={onStage}
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                 authorFaceUrl={!msg.isAI && companion ? AUTHOR_FACE_URL : undefined}
