@@ -31,6 +31,7 @@ import {
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Footer } from '@/components/Footer';
+import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
 
 const MyLibrary = () => {
   const navigate = useNavigate();
@@ -73,7 +74,8 @@ const MyLibrary = () => {
    */
   const [pendingDelete, setPendingDelete] = useState<
     { title: string; localStoryId?: string; dbStoryId?: string } | null
-  >(null);
+    // dev 전용 `?_popup=delete` — 실제 삭제 확인 팝업을 그대로 연다(devPopupPreview.ts)
+  >(devPopup() === 'delete' ? { title: DEV_POPUP_SAMPLE.storyTitle } : null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const confirmDelete = async () => {
