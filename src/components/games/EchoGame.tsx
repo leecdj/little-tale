@@ -31,6 +31,9 @@ import { unlockGameAudio, sfxStar, sfxClear, sfxBomb } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
 type EchoGameProps = {
+  /** 아이의 화면이 되었는가(포털이 걷혔나). false면 시뮬레이션을 멈춘다 —
+   *  근거·실측은 `GameStage`의 `GameComponentProps.active` 주석. 기본 true(데모·테스트 호환) */
+  active?: boolean;
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
@@ -43,7 +46,11 @@ type EchoGameProps = {
 /** 메아리 빛 파동 한 겹 — 톡 지점에서 퍼져 나간다(어둠을 잠깐 밝힌다) */
 type Ripple = { id: number; x: number; y: number; at: number; kind: "echo" | "lit" | "zap" };
 
-export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
+export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoGameProps) => {
+  // 루프가 매 프레임 읽는 최신 active. **effect 의존성으로 넣지 않는다** —
+  // 넣으면 포털이 걷힐 때 effect가 재생성돼 음악·rAF가 다시 시작된다.
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const reduced = useReducedMotion();
   const stateRef = useRef<EchoState>(createEchoState());
   const rafRef = useRef<number | null>(null);
@@ -117,6 +124,13 @@ export const EchoGame = memo(({ onClear, onSkip, echoArt }: EchoGameProps) => {
 
   useEffect(() => {
     const loop = (ts: number) => {
+      // ⏸ 아직 아이의 화면이 아니다(포털 연출 중) — 세계를 멈춰 둔다.
+      //    루프는 계속 돌려 두고 **엔진만** 안 돌린다. 근거·실측은 GameStage의 `active` 주석.
+      if (!activeRef.current) {
+        lastTsRef.current = null; // 재개 시 dt 점프 방지(멈춘 동안의 시간이 한 프레임에 몰리면 순간이동)
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
       const last = lastTsRef.current;
       lastTsRef.current = ts;
       const dt = last === null ? 16.67 : Math.min(48, ts - last);

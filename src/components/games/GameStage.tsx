@@ -77,6 +77,31 @@ export type GameComponentProps = {
   onClear: () => void;
   onSkip: () => void;
   characterSrc?: string;
+  /**
+   * **아이의 화면이 되었는가.** false면 게임은 그려지되 시뮬레이션을 진행하지 않는다.
+   * 기본 true — 이 값을 안 읽는 게임·데모·테스트는 옛 동작 그대로다.
+   *
+   * ## 왜 필요했나 (실측 2026-07-26)
+   * 게임은 포털 아래에 **먼저 마운트**되는데(위 §문턱 의식), 마운트되는 순간부터
+   * rAF 루프가 돌기 시작했다. 그래서 아이가 화면을 갖기 전에 세계가 2초를 소모했다:
+   *
+   * | | |
+   * |---|---|
+   * | 게임 마운트 | 116ms |
+   * | 첫 장애물 등장 | 244ms ← 포털 연출 중 |
+   * | 포털 걷힘(화면이 아이 것) | 2117ms |
+   * | 첫 장애물이 주인공에 닿음 | 2524ms |
+   * | **아이 몫** | **407ms** |
+   *
+   * 4~8세 단순 반응시간이 0.5~0.9초다 — **구조적으로 무조건 첫 장애물을 놓쳤다**
+   * (사용자 폰 실검수: "첫 번째 방해물은 벌써 지나가는데 점프 클릭되는 속도는 그것보다 느려서
+   * 무조건 첫 번째 장애물은 놓치던데"). dodge만의 문제가 아니었다 — catch도 포털이 걷힐 때
+   * 엔진 시계가 이미 1884ms였다. 8게임 전부 2초씩 잃고 있었다.
+   *
+   * "첫 장애물만 늦추자"는 dodge만 고치고 나머지 7게임을 그대로 둔다. 그래서 셸에서 막는다:
+   * **세계는 아이가 도착할 때 시작한다.** 앞으로 만들 게임에도 자동 적용된다.
+   */
+  active?: boolean;
   /** 조합별 장애물 아트 오버라이드(선택). dodge만 소비 — 없으면 게임 기본 스프라이트 */
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택). lure만 소비 */
@@ -293,7 +318,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
         >
           {/* key=runId — "한 번 더"(A3)가 게임을 통째로 다시 태어나게 한다.
               엔진에 reset API를 새로 뚫지 않고, 각 게임이 이미 가진 마운트 초기화를 그대로 쓴다. */}
-          <Game key={runId} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
+          {/* active — 포털이 걷혀 화면이 아이 것이 될 때까지 시뮬레이션을 멈춘다.
+              게임은 여전히 **먼저 마운트**된다(파문이 드러낼 세계가 있어야 하고, lazy 청크·
+              스프라이트 컷아웃도 이 2초가 흡수한다). 도는 것만 미룬다. 근거는 GameComponentProps.active */}
+          <Game key={runId} active={phase !== "portal"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
 
         {/* ── [빛의 파문] 덮개에 마스크로 구멍을 내 게임을 원점에서 드러내고,
