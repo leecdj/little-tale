@@ -9,6 +9,7 @@ import {
   allGathered,
   progress01,
   LURE_TARGET,
+  SQUIRREL_W,
   type LureState,
 } from "./lureEngine.ts";
 
@@ -44,9 +45,10 @@ test("다람쥐끼리 안 겹친다 — 마리 수를 늘려도 간격이 스프
   // 이웃끼리 20px씩 겹쳤다(2026-07-26 브라우저 실측). LURE_TARGET을 또 올리는 사람이
   // 같은 걸 밟지 않도록 여기서 막는다.
   //
-  // 스프라이트는 화면 폭의 약 15%(390px에서 59px)다. 화면은 세로가 기니(844/390)
+  // 스프라이트 폭은 엔진이 SQUIRREL_W로 들고 있다(배치가 이 값에서 파생된다).
+  // 화면은 세로가 기니(844/390)
   // 세로 1%는 가로 1%보다 짧다 — 겹침은 **가로 기준**으로 보수적으로 본다.
-  const SPRITE_W_PCT = 15;
+  const SPRITE_W_PCT = SQUIRREL_W;
   const s = createLureState();
   for (let i = 0; i < s.squirrels.length; i++) {
     for (let j = i + 1; j < s.squirrels.length; j++) {

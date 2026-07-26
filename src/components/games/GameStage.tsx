@@ -405,15 +405,28 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               initial={reduced ? false : gentle ? { opacity: 0, scale: 0.94 } : { scale: 0.6 }}
               animate={gentle ? { opacity: 1, scale: 1 } : { scale: 1 }}
               transition={gentle ? { duration: 0.5, ease: "easeOut" } : { type: "spring", stiffness: 220, damping: 14 }}
-              className="text-4xl font-extrabold text-[hsl(var(--ink))]"
-              style={{ textShadow: "0 2px 14px hsl(var(--paper)), 0 0 34px hsl(var(--paper))" }}
+              // px-4 — px-8이면 폰에서 하트 글리프 폭까지 더해 **두 줄**로 넘친다(실측: 1rem=1줄 / 1.5rem=2줄).
+              className="px-4 text-center font-extrabold text-[hsl(var(--ink))]"
+              style={{
+                // ⚠️ 고정 text-4xl(36px)이었는데 **폰에서 너무 컸다**(사용자 실검수 2026-07-26).
+                //    390px에서 이 문구가 화면 폭을 100% 채우고 두 줄로 넘쳐, 세상 변화 피날레를 가렸다
+                //    — 보상의 본체는 문구가 아니라 아이가 바꾼 세상인데(이 파일 상단 주석) 주객이 뒤집혔다.
+                //    폭에 비례시키되 상·하한을 둔다: 390px → 25px, 데스크탑 → 36px(옛 크기 유지).
+                fontSize: "clamp(1.25rem, 6.4vw, 2.25rem)",
+                lineHeight: 1.25,
+                textWrap: "balance",
+                textShadow: "0 2px 14px hsl(var(--paper)), 0 0 34px hsl(var(--paper))",
+              }}
             >
               {/* gentle: 게임 내부 문구를 없앴으므로(R4 중복 해소) 여기가 유일한 성공 문구 —
-                  "모였다"+"해냈다"를 한 번에 */}
+                  "모였다"+"해냈다"를 한 번에.
+                  💛는 하트 **글리프**로 갈았다(Phase 7 — DESIGN.md §9 시스템 피드백에 이모지 금지).
+                  ⚠️ 크기를 `h-5`(20px 고정)로 두면 글자만 반응형이라 폰에서 하트가 상대적으로 커진다 —
+                     `1em`으로 글자를 따라가게 한다(위 fontSize clamp와 한 몸). */}
               {gentle ? (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-[0.3em]">
                   다 모여서 친구가 됐어! 해냈어!
-                  <GameGlyph name="heart" className="h-5 w-5 shrink-0" />
+                  <GameGlyph name="heart" className="h-[1em] w-[1em] shrink-0" />
                 </span>
               ) : "해냈다!"}
             </m.p>

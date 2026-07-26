@@ -27,6 +27,7 @@ import {
   progress01,
   LURE_TARGET,
   SQUIRREL_R,
+  SQUIRREL_W,
   type LureState,
 } from "./lureEngine";
 import { idleBob } from "./juiceMath";
@@ -156,7 +157,9 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
   const { t, squirrels, acorns, befriended, combo } = snapshot;
   // 온보딩 손(§13.4) — 시연 동안 도토리 놓을 자리를 검지로 가리키다 톡. 완료 후 사라진다.
   const approaching = squirrels.filter((s) => s.phase === "approaching").length;
-  const sqSize = 15; // 다람쥐 크기(화면 폭 %)
+  // ⚠️ 크기는 **엔진에서 온다**(lureEngine.SQUIRREL_W). 배치(makeSquirrel)가 이 값으로
+  //    줄 수·간격을 계산하므로, 여기서 따로 정하면 둘이 어긋나 다시 겹친다.
+  const sqSize = SQUIRREL_W;
   // 세상 변화 — 친구가 될수록 바닥에 따뜻한 우정 빛이 하나씩 켜진다(결정적 위치)
   const warmth = befriended / LURE_TARGET;
 
@@ -275,7 +278,9 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
           <span
             key={a.id}
             className="pointer-events-none absolute z-10"
-            style={{ left: `${a.x}%`, bottom: `${a.y}%`, width: "7%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
+            // 11% ≈ 43px(7.1mm). 옛 7%는 390px 폰에서 27px = 4.5mm로, 아이가 "내가 놓은 것"을
+            // 알아보기 어려웠다(폰 실검수 2026-07-26 "에셋이 모바일에서는 너무 작고").
+            style={{ left: `${a.x}%`, bottom: `${a.y}%`, width: "11%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
           >
             {foodSprite ? (
               <img src={foodSprite.src} alt="" draggable={false} className="h-full w-full object-contain" style={{ filter: "drop-shadow(0 0 6px hsl(45 90% 70% / 0.7))" }} />
