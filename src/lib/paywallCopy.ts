@@ -14,6 +14,13 @@ export function paywallAuthorLabel(authorName?: string): string {
   return `${name} 작가님`;
 }
 
+/** 표지 바이라인: "{이름} 작가". 폴백이면 "어린 작가"만 ("어린 작가 작가" 방지). */
+export function coverByline(authorName?: string): string {
+  const name = authorName?.trim();
+  if (!name || name === FALLBACK_AUTHOR_NAME) return FALLBACK_AUTHOR_NAME;
+  return `${name} 작가`;
+}
+
 /** 부모 프레임 subcopy 앞부분: "{이름}의 첫 책". 폴백이면 "우리 아이의 첫 책". */
 export function paywallParentFrame(authorName?: string): string {
   const name = authorName?.trim();
