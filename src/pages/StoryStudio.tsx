@@ -81,6 +81,7 @@ import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/li
 import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 
 type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
 
@@ -363,12 +364,19 @@ const StoryStudio = () => {
   const currentStoryIdRef = useRef<string | null>(null);
   /** [장면 대본] optionId?: 선택된 카드가 팔레트 id를 가졌으면(branchHintOptions.id) 보존 — 서버 deriveGameStateV2가 소비. */
   const [answers, setAnswers] = useState<Array<{ question: string; answer: string; source?: "hint"; optionId?: string }>>([]);
-  const [showTitleSelection, setShowTitleSelection] = useState(false);
-  const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(false);
+  // dev 전용 `?_popup=title|exit|save` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
+  const devPopupKey = devPopup();
+  const [showTitleSelection, setShowTitleSelection] = useState(devPopupKey === 'title');
+  const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(devPopupKey === 'save');
   /** [이탈 가드] 답변≥1에서 뒤로가기 오탭 시 확인 — 4-6세 오탭=세션 소실 방지 (studioExitGuard.ts) */
-  const [showExitConfirm, setShowExitConfirm] = useState(false);
-  const [storySummary, setStorySummary] = useState('');
-  const [titleSuggestions, setTitleSuggestions] = useState<string[]>([]);
+  const [showExitConfirm, setShowExitConfirm] = useState(devPopupKey === 'exit');
+  // 제목 팝업은 요약·후보 제목이 본문이라, 비어 있으면 검수할 화면이 사실상 없다 → 샘플 주입.
+  const [storySummary, setStorySummary] = useState(
+    devPopupKey === 'title' ? DEV_POPUP_SAMPLE.summary : '',
+  );
+  const [titleSuggestions, setTitleSuggestions] = useState<string[]>(
+    devPopupKey === 'title' ? [...DEV_POPUP_SAMPLE.titleSuggestions] : [],
+  );
   const [selectedTitle, setSelectedTitle] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   // v4.0: Enhanced summary data
@@ -1485,6 +1493,9 @@ const StoryStudio = () => {
 
   // Generate first question on mount
   const generateFirstQuestion = async () => {
+    // dev 팝업 검수 중에는 캐릭터 없이 들어오므로 홈으로 튕기면 팝업을 볼 수 없다.
+    // 첫 질문 생성(=LLM 호출)도 건너뛴다 — 검수 대상은 팝업이지 챗이 아니다.
+    if (devPopupKey) return;
     if (!character) {
       toast({
         title: "캐릭터를 찾을 수 없습니다",

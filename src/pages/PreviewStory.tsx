@@ -63,6 +63,7 @@ import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
+import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
@@ -609,10 +610,15 @@ const PreviewStory = () => {
   const [persona, setPersona] = useState<Persona>("grandma");
   const [readAloudPlaying, setReadAloudPlaying] = useState(false);
   const [readAloudPageNumber, setReadAloudPageNumber] = useState<number | null>(null);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  // dev 전용 `?_popup=edit|pay-account|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
+  // 제목·작가는 팝업 안에 그대로 찍히므로, 빈 문자열이면 줄바꿈·잘림을 검수할 수 없어 샘플을 넣는다.
+  const devPopupKey = devPopup();
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-  const [storyTitle, setStoryTitle] = useState("");
-  const [authorName, setAuthorName] = useState(FALLBACK_AUTHOR_NAME);
+  const [storyTitle, setStoryTitle] = useState(devPopupKey ? DEV_POPUP_SAMPLE.storyTitle : "");
+  const [authorName, setAuthorName] = useState(
+    devPopupKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
+  );
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>();
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>([]);
   /** 삽화 배치 생성 진행 (병렬 풀 + 재시도) */
@@ -1391,9 +1397,12 @@ const PreviewStory = () => {
   // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   const { isAnonymous } = useAuth();
-  const [showPayModal, setShowPayModal] = useState(false);
+  const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
   // 2단계 결제: 익명='account'(계정 생성)→'checkout'(결제 시트), 로그인은 'checkout'부터.
-  const [payStep, setPayStep] = useState<"account" | "checkout">("checkout");
+  // 두 단계가 서로 다른 화면이라 검수도 각각 필요 → dev 키를 pay-account / pay-checkout으로 나눴다.
+  const [payStep, setPayStep] = useState<"account" | "checkout">(
+    devPopupKey === "pay-account" ? "account" : "checkout",
+  );
   const [payEmail, setPayEmail] = useState("");
   const [payPassword, setPayPassword] = useState("");
   const [payPasswordConfirm, setPayPasswordConfirm] = useState("");
