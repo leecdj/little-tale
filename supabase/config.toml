@@ -22,9 +22,6 @@ verify_jwt = false
 [functions.confirm-payment]
 verify_jwt = true
 
-[functions.generate-page-image]
-verify_jwt = false
-
 [functions.generate-preview-pages]
 verify_jwt = false
 
@@ -32,7 +29,4 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.generate-tts]
-verify_jwt = false
-
-[functions.generate-animation-music]
 verify_jwt = false
