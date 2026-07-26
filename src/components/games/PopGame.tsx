@@ -291,7 +291,11 @@ export const PopGame = memo(({ onClear, onSkip, characterSrc }: PopGameProps) =>
       </div>
 
       {/* ── HUD: 채워지는 방울 12개 (막대보다 셀 수 있어 4세에게 구체적) ── */}
-      <div className="absolute inset-x-3 top-4 z-30 flex flex-wrap justify-center gap-1.5">
+      {/* [2-4] 배경 분리 칩 — 이 트랙은 회화적 배경 일러스트 **위**에 얹힌다. 바탕 없이 두면
+          흰 테두리 점들이 밝은 하늘·들판에 묻혀 "미완성 디버그 요소"처럼 읽혔다(감사 C·5).
+          어두운 반투명 칩은 밝은·어두운 배경 양쪽에서 동작한다. 중첩 div 대신 컨테이너
+          자체를 left-1/2 중앙 고정 + w-fit으로 바꿔 태그 구조를 건드리지 않는다. */}
+      <div className="absolute left-1/2 top-4 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-full bg-[hsl(var(--ink)/0.22)] px-2.5 py-1.5 backdrop-blur-[2px]">
         {Array.from({ length: POP_TARGET }).map((_, i) => (
           <span
             key={i}

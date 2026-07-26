@@ -7,11 +7,13 @@ export type GlyphName =
   | "star" | "heart" | "sparkle" | "swirl" // 리액션 파티클
   | "piece" // 이야기 조각 (진행 표시)
   | "book" // 완성된 책 (피날레 탄생 연출)
-  | "compass" | "wand" | "bond" | "home" | "sprout" | "leaf"; // 테마 폴백 아이콘
+  | "compass" | "wand" | "bond" | "home" | "sprout" | "leaf" // 테마 폴백 아이콘
+  | "note"; // 리듬 게임 히트 피드백 (이모지 🎵🎶 대체)
 
 export const GLYPH_NAMES: GlyphName[] = [
   "star", "heart", "sparkle", "swirl", "piece", "book",
   "compass", "wand", "bond", "home", "sprout", "leaf",
+  "note",
 ];
 
 /** 컨페티 파티클로도 쓰는 글리프 path 단일소스 — GameGlyph.tsx SHAPES와 공유 */
@@ -36,6 +38,7 @@ export const GLYPH_GRADIENTS: Record<GlyphName, [string, string]> = {
   home: ["--peach", "--mint"],
   sprout: ["--mint", "--sky"],
   leaf: ["--mint", "--sky"],
+  note: ["--lilac", "--sky"],
 };
 
 const THEME_GLYPH: Record<string, GlyphName> = {

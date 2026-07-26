@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GLYPH_NAMES, GLYPH_GRADIENTS, GLYPH_PATHS, themeGlyphName } from "./gameGlyphs.ts";
 
-test("GLYPH_NAMES: book 포함 12종 (피날레 책 탄생 글리프)", () => {
-  assert.equal(GLYPH_NAMES.length, 12);
+test("GLYPH_NAMES: book·note 포함 13종", () => {
+  assert.equal(GLYPH_NAMES.length, 13);
   assert.ok(GLYPH_NAMES.includes("book"), "book 글리프 누락");
+  assert.ok(GLYPH_NAMES.includes("note"), "note 글리프 누락(리듬 게임 히트 피드백)");
   assert.ok(GLYPH_GRADIENTS.book, "book 그라데이션 누락");
 });
 

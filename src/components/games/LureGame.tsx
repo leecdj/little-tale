@@ -15,6 +15,7 @@
  * - **살아있는 세상**: 무입력에도 다람쥐가 두리번(idleBob).
  * 프로브: `data-game-probe="lure"` (befriended·approaching·t).
  */
+import { GameGlyph } from "@/components/GameGlyph";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import {
@@ -318,7 +319,7 @@ export const LureGame = memo(({ onClear, onSkip, lureArt }: LureGameProps) => {
               animation: "lureHeart 1s ease-out forwards",
             }}
           >
-            💛
+            <GameGlyph name="heart" className="h-full w-full" />
           </span>
         ))}
       <style>{`@keyframes lureHeart { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -40px) scale(1.1); } }`}</style>

@@ -230,8 +230,11 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
           ⚠️ 칸 수(SPARKLE_TARGET)를 올리면 이 줄이 **좁은 폰에서 넘친다** — 줄바꿈이 없다.
           12→16으로 올렸을 때(2026-07-26) 옛 크기(16px·gap 6)는 378px가 필요해
           390px에선 여백 12px, 360px 안드로이드에선 넘쳤다. 14px·gap 4로 284px까지 줄여
-          320px(SE)에서도 들어간다. 터치 대상이 아니라 읽기만 하는 표시라 작아도 된다. */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1 px-4">
+          320px(SE)에서도 들어간다. 터치 대상이 아니라 읽기만 하는 표시라 작아도 된다.
+          [2-4] 여기에 배경 분리 칩을 더한다 — 이 트랙은 회화적 배경 일러스트 **위**에 얹혀서
+          바탕이 없으면 흰 테두리 점들이 밝은 하늘·들판에 묻힌다(감사 C·5).
+          칩 패딩까지 더해도 284+16=300px라 320px 안에 들어간다(위 계산의 연장). */}
+      <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-1 rounded-full bg-[hsl(var(--ink)/0.22)] px-2 py-1 backdrop-blur-[2px]">
         {Array.from({ length: SPARKLE_TARGET }, (_, i) => (
           <span
             key={i}
