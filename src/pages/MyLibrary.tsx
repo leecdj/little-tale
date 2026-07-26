@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TopNav } from '@/components/TopNav';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
+import { Mascot } from '@/components/ui/Mascot';
 import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
@@ -168,6 +169,8 @@ const MyLibrary = () => {
 
   const inProgressCount = stories.length;
   const completedCount = completedStorybooks.length;
+  /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
+  const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -180,14 +183,16 @@ const MyLibrary = () => {
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">내 동화책</h1>
             <p className="text-sm text-muted-foreground mt-0.5">만들고 있거나 완성된 이야기들</p>
           </div>
-          <Button
-            onClick={() => navigate('/')}
-            variant="hero" className="shadow-sm"
-          >
-            <Plus className="w-4 h-4 mr-1.5" />
-            <span className="hidden sm:inline">새 동화책</span>
-            <span className="sm:hidden">만들기</span>
-          </Button>
+          {!currentTabEmpty && (
+            <Button
+              onClick={() => navigate('/')}
+              variant="hero" className="shadow-sm"
+            >
+              <Plus className="w-4 h-4 mr-1.5" />
+              <span className="hidden sm:inline">새 동화책</span>
+              <span className="sm:hidden">만들기</span>
+            </Button>
+          )}
         </div>
 
         {/* Tabs */}
@@ -229,7 +234,6 @@ const MyLibrary = () => {
           <div className="space-y-3">
             {stories.length === 0 ? (
               <EmptyState
-                emoji="📝"
                 title="진행 중인 이야기가 없어요"
                 description="새 동화책을 만들어보세요!"
                 onAction={() => navigate('/')}
@@ -327,7 +331,6 @@ const MyLibrary = () => {
           <div className="space-y-3">
             {completedStorybooks.length === 0 ? (
               <EmptyState
-                emoji="📖"
                 title="완성된 동화책이 없어요"
                 description="이야기를 끝까지 완성하면 여기에 나타나요"
                 onAction={() => navigate('/')}
@@ -443,17 +446,22 @@ const MyLibrary = () => {
   );
 };
 
+/**
+ * 빈 책장 안내. 이모지(📝·📖 48px)를 쓰던 것을 토큰 글리프로 교체(DESIGN.md §9).
+ * 빈 화면은 사과할 자리가 아니라 **브랜드를 보여줄 기회**이므로 그림을 비우지 않는다.
+ */
 const EmptyState = ({
-  emoji, title, description, onAction, actionLabel,
+  title, description, onAction, actionLabel,
 }: {
-  emoji: string; title: string; description: string;
+  title: string; description: string;
   onAction: () => void; actionLabel: string;
 }) => (
-  <div className="text-center py-16 sm:py-20">
-    <div className="text-5xl mb-4">{emoji}</div>
+  <div className="flex flex-col items-center text-center py-14 sm:py-20">
+    <Mascot size={76} tone="warm" className="mb-5" />
     <h3 className="text-lg font-bold text-foreground mb-1.5">{title}</h3>
     <p className="text-sm text-muted-foreground mb-6">{description}</p>
-    <Button onClick={onAction} className="bg-primary text-primary-foreground shadow-sm">
+    {/* 헤더 CTA와 같은 행동이므로 같은 생김새(variant="hero")를 쓴다 — 한 화면에 같은 일이 두 얼굴로 보이지 않게. */}
+    <Button onClick={onAction} variant="hero" className="shadow-sm">
       <Plus className="w-4 h-4 mr-1.5" />
       {actionLabel}
     </Button>
