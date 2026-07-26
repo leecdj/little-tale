@@ -37,9 +37,12 @@ const CROSSFADE_S = 3.2;
  * ⚠️ 흐림(blur)은 걸지 않는다 — 애써 그린 일러스트가 뭉개진다. **불투명도만** 올린다(사용자 확정).
  * 1.00으로 가지 않는 이유: 아래 stageBackgrounds 테마 그라데이션이 아주 옅게 비쳐야
  * 장면 크로스페이드(3.2s) 중 이음새가 부드럽고, 이미지 로드 실패 시 테마 색이 바로 받는다.
- * 상한선의 근거: 말풍선·입력영역은 불투명 카드라 농도와 무관하지만,
- * **화자 이름표는 배경 위에 직접 얹힌다.** 밝은 씬(들판·하늘)에서 이 라벨이
- * 묻히지 않는 선이 실질 상한이다. 더 올리려면 라벨에 칩/그림자를 먼저 줘야 한다.
+ *
+ * ⚠️ 옛 상한선 근거("말풍선·입력영역은 불투명 카드라 농도와 무관")는 **무효다.**
+ *    같은 커밋(#497)이 말풍선을 반투명 유리로 바꿔 그 전제를 그 자리에서 깼다.
+ *    이제 농도를 받아내는 것은 세 겹 — 말풍선(material-thick)·이름표(material-regular)·
+ *    그리고 아래 stage-air/stage-scrim이다. **농도를 다시 만지려면 이 세 겹을 함께 본다.**
+ * 농도 자체는 0.92 유지 [2026-07-26 CEO 재확인] — 산만함의 원인은 농도가 아니라 깊이 부재였다.
  */
 const BACKDROP_OPACITY = 0.92;
 /** 데스크탑 판정 폭 — 이 이상이면 가로(-wide) 변형 서빙 */
@@ -88,7 +91,8 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
               <img
                 src={imgSrc}
                 alt=""
-                className="absolute inset-0 h-full w-full object-cover"
+                // stage-air = 공기원근(채도 −28%·명도 +5%) — 배경을 뒤로 보낸다. blur 없음(형태 보존).
+                className="stage-air absolute inset-0 h-full w-full object-cover"
                 onError={(e) => {
                   // 실제 실패한 변형을 currentSrc로 판별 — wide(데스크탑)/scene/theme 중 해당 키만 기록.
                   // (항상 portraitSrc로 기록하면 데스크탑 wide 실패가 멀쩡한 모바일까지 강등시킴)
@@ -101,6 +105,10 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
           </m.div>
         )}
       </AnimatePresence>
+      {/* 스크림은 씬 이미지가 있을 때만 — 없으면 테마 그라데이션뿐이라 덧댈 것이 없다.
+          AnimatePresence **밖**에 두는 이유: 씬이 바뀌어도 조명은 그대로여야 한다.
+          안에 넣으면 3.2s 크로스페이드마다 스크림이 같이 깜빡인다. */}
+      {imgSrc && <div className="stage-scrim absolute inset-0" />}
     </div>
   );
 };

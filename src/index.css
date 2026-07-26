@@ -224,29 +224,65 @@
    *   regular 컨트롤·헤더
    *   thin    장식 겹 (본문 금지)
    *
-   * ⚠️ saturate를 함께 주는 게 핵심 — blur만 걸면 뒤 색이 탁해진다.
-   *    채도를 올려야 유리 너머로 장면 색이 살아서 비친다(NSVisualEffectView·iOS material 방식).
    * ⚠️ backdrop-filter 미지원 브라우저에서는 blur 없이 반투명만 남는다. 그래도 읽혀야 하므로
    *    **불투명도만으로 대비를 확보**해 둔다.
-   * 세기 이력: 82(초안) → 72 → **58**(2026-07-26 사용자 "더 비치게").
-   *   면이 두꺼우면 blur가 눈에 안 띈다 — 얇아질수록 유리감이 산다.
-   *   실측 대비(본문, 최악=어두운 장면): 72%=7.42:1 · 58%=5.4:1 · 50%=4.51:1(AA 한계).
+   *
+   * saturate [재조정 · 2026-07-26 CEO 판정 "전반적으로 산만하다"].
+   *   원래 의도는 "유리 너머로 장면 색이 살아서 비치게"(NSVisualEffectView 관례)였다.
+   *   그런데 본문이 놓이는 면에서는 그 관례가 뒤집힌다 — 배경 농도를 0.92로 올리자
+   *   saturate(180%)가 뒤 색을 **증폭**해 말풍선이 씬마다 갈색·라벤더·하늘색으로 물들었다.
+   *   대비 수치는 통과하는데(AA 전량) 면(figure)과 배경(ground)의 경계가 사라져
+   *   "글은 보이는데 어디를 볼지 모르겠는" 상태가 됐다. 말풍선은 창문이 아니라 **종이**다.
+   *   → 본문 면(thick)·본문 라벨(regular)은 saturate를 중립 근처로 내린다. blur는 유지 = 유리감 유지.
+   *   장식 겹(thin)은 본문이 없으므로 원래의 색 증폭을 그대로 둔다.
+   *
+   * 세기 이력: 82(초안) → 72 → 58(2026-07-26 "더 비치게") → **74**(같은 날, 배경 0.92의 대가 상환).
+   *   실측 대비(본문, 최악 씬 · 전수 137장 · stage-air+scrim 동반): 58%=6.76:1 · **74%=9.83:1**.
    *   **50% 미만은 AA 미달**이므로 더 얇게 가려면 본문색을 함께 조정해야 한다.
    */
   .material-thick {
-    background: hsl(var(--card) / 0.58);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+    background: hsl(var(--card) / 0.74);
+    -webkit-backdrop-filter: blur(20px) saturate(105%);
+    backdrop-filter: blur(20px) saturate(105%);
   }
   .material-regular {
-    background: hsl(var(--card) / 0.66);
-    -webkit-backdrop-filter: blur(16px) saturate(170%);
-    backdrop-filter: blur(16px) saturate(170%);
+    background: hsl(var(--card) / 0.8);
+    -webkit-backdrop-filter: blur(16px) saturate(110%);
+    backdrop-filter: blur(16px) saturate(110%);
   }
   .material-thin {
     background: hsl(var(--card) / 0.45);
     -webkit-backdrop-filter: blur(12px) saturate(160%);
     backdrop-filter: blur(12px) saturate(160%);
+  }
+
+  /**
+   * [무대 공기원근] 장면 배경을 **뒤로 보내는** 필터 — §7.12.
+   * 화면이 산만했던 진짜 이유는 배경이 어두워서가 아니라, 배경과 대화가 **같은 거리**에 서 있어서다
+   * (2026-07-26 CEO 판정: "글은 잘 보이는데 전반적으로 산만하다").
+   * 멀리 있는 것은 채도가 낮고 조금 밝다 — 공기원근법. 그것만으로 깊이가 생긴다.
+   * ⚠️ blur는 여기서도 걸지 않는다(§7.12 확정) — 형태·선·디테일은 하나도 잃지 않는다. 색만 물러난다.
+   * 채도 −28%는 −18%/−28%/−38% 3단 렌더 비교 후 CEO 확정. −38%는 우유빛으로 바랜다.
+   */
+  .stage-air {
+    filter: saturate(0.72) brightness(1.05);
+  }
+
+  /**
+   * [무대 스크림] 무대 용어 — 배경막 앞에 내리는 얇은 천.
+   * 글이 앉는 위(말풍선)·아래(선택지 카드) 구역에만 깔아 대화가 앉을 자리를 조용하게 만든다.
+   * **화면 가운데(40~74%)는 알파 0** — 그림의 주인공이 있는 자리는 손대지 않는다.
+   * 양쪽 배치는 CEO 확정("균형") — 상단만 깔면 하단이 더 생생해지지만 좌우가 아니라 상하가 기운다.
+   * 색은 --background(테마 그라데이션과 같은 아이보리)라 씬이 실패해 그라데이션만 남아도 이질감이 없다.
+   */
+  .stage-scrim {
+    background: linear-gradient(
+      to bottom,
+      hsl(var(--background) / 0.46) 0%,
+      hsl(var(--background) / 0) 40%,
+      hsl(var(--background) / 0) 74%,
+      hsl(var(--background) / 0.42) 100%
+    );
   }
   /* Touch-friendly minimum sizes */
   .touch-target {
