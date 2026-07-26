@@ -344,7 +344,9 @@ test("dodge 슬롯은 전부 '진행할수록 변하는 세계'를 갖는다", (
   // 새 dodge 슬롯을 저작할 때 이걸 빠뜨리면 여기서 잡힌다.
   const missing: string[] = [];
   for (const [key, slot] of Object.entries(GAME_SLOTS)) {
-    for (const card of [0, 1]) {
+    // as const 필수 — 없으면 number[]로 추론돼 resolveGameSlot의 `0 | 1`과 안 맞는다.
+    // npm test는 타입을 안 보고 지나가므로 CI의 typecheck에서만 터진다.
+    for (const card of [0, 1] as const) {
       const r = resolveGameSlot(slot, card);
       if (r.game !== "dodge") continue;
       if (!r.obstacleArt?.dodgeGlow) missing.push(`${key} card${card === 0 ? "A" : "B"}`);
