@@ -55,6 +55,7 @@
  * 만든다(엔진에 reset API를 새로 뚫지 않는다). 포털 의식은 재생하지 않는다: 이미 그
  * 세계 안이라 문턱을 또 넘을 이유가 없다.
  */
+import { GameGlyph } from "@/components/GameGlyph";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
 import { RotateCcw } from "lucide-react";
@@ -381,7 +382,12 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             >
               {/* gentle: 게임 내부 문구를 없앴으므로(R4 중복 해소) 여기가 유일한 성공 문구 —
                   "모였다"+"해냈다"를 한 번에 */}
-              {gentle ? "다 모여서 친구가 됐어! 해냈어! 💛" : "해냈다!"}
+              {gentle ? (
+                <span className="inline-flex items-center gap-1.5">
+                  다 모여서 친구가 됐어! 해냈어!
+                  <GameGlyph name="heart" className="h-5 w-5 shrink-0" />
+                </span>
+              ) : "해냈다!"}
             </m.p>
 
             {/* ── [A3] 한 번 더 — 글자 없이, 밝게. 안 누르면 예전처럼 자동 복귀한다.

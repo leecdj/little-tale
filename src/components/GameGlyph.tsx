@@ -76,6 +76,14 @@ const SHAPES: Record<GlyphName, (g: string) => ReactNode> = {
       <path d="M12 11c0-3.2 2.4-5.2 6-5.2 0 3.6-2.4 5.2-6 5.2z" fill={g} opacity=".7" />
     </>
   ),
+  note: (g) => (
+    <>
+      <path d="M10 5.4l9-1.8v3.1l-9 1.8z" fill={g} />
+      <path d="M10 5.4v10.2M19 3.6v8.4" stroke={g} strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="7.6" cy="16.6" rx="3.1" ry="2.5" fill={g} />
+      <ellipse cx="16.6" cy="13.4" rx="2.8" ry="2.3" fill={g} />
+    </>
+  ),
   leaf: (g) => (
     <>
       <path d="M20 4C10 4 4.5 9.5 4.5 19.5 14.5 19.5 20 14 20 4z" fill={g} />

@@ -15,6 +15,7 @@
  * NN/g 아동 UX: 만 9세 미만은 드래그·영역 구분이 어렵고 터치 타깃은 2cm(≈76px) 이상.
  * → **명시적 큰 버튼 2개.** 무엇을 누를지가 화면에 그대로 쓰여 있다.
  */
+import { ChevronsDown, ChevronsUp } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import {
@@ -348,7 +349,11 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
       <BurstFx bursts={reduced ? [] : bursts} />
 
       {/* ── 진행 표시: 통과한 장애물 12칸 ── */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
+      {/* [2-4] 배경 분리 칩 — 이 트랙은 회화적 배경 일러스트 **위**에 얹힌다. 바탕 없이 두면
+          흰 테두리 점들이 밝은 하늘·들판에 묻혀 "미완성 디버그 요소"처럼 읽혔다(감사 C·5).
+          어두운 반투명 칩은 밝은·어두운 배경 양쪽에서 동작한다. 중첩 div 대신 컨테이너
+          자체를 left-1/2 중앙 고정 + w-fit으로 바꿔 태그 구조를 건드리지 않는다. */}
+      <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[hsl(var(--ink)/0.22)] px-2.5 py-1.5 backdrop-blur-[2px]">
         {Array.from({ length: DODGE_TARGET }, (_, i) => (
           <span
             key={i}
@@ -692,7 +697,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
             aria-label="숙이기"
             className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] shadow-lg ring-4 ring-[hsl(var(--secondary)/0.3)] transition-transform active:scale-90"
           >
-            <span className="text-3xl leading-none">🙇</span>
+            <ChevronsDown className="h-8 w-8" strokeWidth={2.5} aria-hidden />
             <span className="mt-1 text-sm font-extrabold">숙이기</span>
           </button>
           <button
@@ -701,7 +706,7 @@ export const DodgeGame = memo(({ onClear, onSkip, characterSrc, obstacleArt, var
             aria-label="점프"
             className="flex h-24 w-24 flex-col items-center justify-center rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-lg ring-4 ring-[hsl(var(--primary)/0.3)] transition-transform active:scale-90"
           >
-            <span className="text-3xl leading-none">🦘</span>
+            <ChevronsUp className="h-8 w-8" strokeWidth={2.5} aria-hidden />
             <span className="mt-1 text-sm font-extrabold">점프</span>
           </button>
         </div>

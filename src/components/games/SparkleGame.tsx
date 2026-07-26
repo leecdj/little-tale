@@ -227,7 +227,11 @@ export const SparkleGame = memo(({ onClear, onSkip, sparkleArt, variantParams }:
       <span data-game-probe="sparkle" data-popped={popped} data-combo={snapshot.combo} data-t={Math.round(t)} data-motion={sparkleArt?.motion ?? "bounce"} data-twostage={sparkleArt?.twoStage ? "1" : "0"} data-bigs={snapshot.sparkles.filter((s) => !s.popped && s.big).length} data-alive={JSON.stringify(snapshot.sparkles.filter((s) => !s.popped).map((s) => [Math.round(s.x), Math.round(s.y)]))} className="hidden" aria-hidden />
 
       {/* 진행 표시: 터뜨린 반짝이 칸 */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center gap-1.5 px-4">
+      {/* [2-4] 배경 분리 칩 — 이 트랙은 회화적 배경 일러스트 **위**에 얹힌다. 바탕 없이 두면
+          흰 테두리 점들이 밝은 하늘·들판에 묻혀 "미완성 디버그 요소"처럼 읽혔다(감사 C·5).
+          어두운 반투명 칩은 밝은·어두운 배경 양쪽에서 동작한다. 중첩 div 대신 컨테이너
+          자체를 left-1/2 중앙 고정 + w-fit으로 바꿔 태그 구조를 건드리지 않는다. */}
+      <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[hsl(var(--ink)/0.22)] px-2.5 py-1.5 backdrop-blur-[2px]">
         {Array.from({ length: SPARKLE_TARGET }, (_, i) => (
           <span
             key={i}

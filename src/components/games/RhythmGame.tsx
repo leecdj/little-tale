@@ -37,6 +37,7 @@
  * ## 프로브 계약 (scripts/game_feel_capture.mjs가 소비)
  * `data-game-probe="rhythm"`(steps·combo·phase·window·beats) · `data-hero`(hop|stumble|stand) 유지.
  */
+import { GameGlyph } from "@/components/GameGlyph";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import {
@@ -390,7 +391,7 @@ export const RhythmGame = memo(({ onClear, onSkip, characterSrc, rhythmArt }: Rh
             opacity: 1 - moveK,
           }}
         >
-          {combo % 2 === 0 ? "🎵" : "🎶"}
+          <GameGlyph name="note" className="h-full w-full" />
         </span>
       )}
 
