@@ -1141,7 +1141,7 @@ const StoryStudio = () => {
           toast({
             title: "잠시만 기다려주세요",
             description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
-            variant: "destructive",
+            variant: "warning",
           });
         } else if (response.status === 402) {
           toast({
@@ -1160,7 +1160,7 @@ const StoryStudio = () => {
             /* ignore */
           }
           toast({
-            title: "오류",
+            title: "이야기를 이어가지 못했어요",
             description: friendlyErrorDescription(errMsg, "질문을 불러오지 못했어요. 다시 시도해주세요."),
             variant: "destructive",
           });
@@ -1276,7 +1276,7 @@ const StoryStudio = () => {
       toast({
         title: "아직 프리뷰를 만들 수 없어요",
         description: "질문/답을 3번까지 진행한 뒤 다시 시도해줘.",
-        variant: "destructive",
+        variant: "warning",
       });
       return;
     }
@@ -1340,7 +1340,7 @@ const StoryStudio = () => {
     if (qa.length < 3) {
       toast({
         title: "샘플을 쓰려면 답이 3개 필요해요",
-        variant: "destructive",
+        variant: "warning",
       });
       return;
     }
@@ -1523,7 +1523,7 @@ const StoryStudio = () => {
           toast({
             title: "잠시만 기다려주세요",
             description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
-            variant: "destructive",
+            variant: "warning",
           });
           setMessages([{
             text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
@@ -1942,7 +1942,7 @@ const StoryStudio = () => {
           toast({
             title: "잠시만 기다려주세요",
             description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
-            variant: "destructive",
+            variant: "warning",
           });
           recoverTurnInWorld();
           return;
@@ -1991,7 +1991,7 @@ const StoryStudio = () => {
     } catch (error) {
       console.error("Error generating question:", error);
       toast({
-        title: "오류 발생",
+        title: "이야기를 이어가지 못했어요",
         description: friendlyErrorDescription(
           error instanceof Error ? error.message : undefined,
           "질문 생성 중 문제가 발생했어요. 다시 시도해주세요.",
@@ -2194,7 +2194,7 @@ const StoryStudio = () => {
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">우리가 만든 이야기 📖</DialogTitle>
+            <DialogTitle className="text-xl font-bold">우리가 만든 이야기</DialogTitle>
             {storySummary && (
               <DialogDescription className="text-sm mt-2 leading-relaxed">
                 {storySummary}
@@ -2241,7 +2241,7 @@ const StoryStudio = () => {
               onClick={async () => {
                 const finalTitle = customTitle.trim() || selectedTitle;
                 if (!finalTitle) {
-                  toast({ title: "제목을 선택해주세요", variant: "destructive" });
+                  toast({ title: "제목을 선택해주세요", variant: "warning" });
                   return;
                 }
 

@@ -1003,7 +1003,7 @@ const PreviewStory = () => {
       setStoryPages((prev) =>
         prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: false } : p)),
       );
-      toast({
+      toast({ variant: "warning",
         title: "다시 시도해 주세요",
         description: "그림 생성이 잠시 지연되고 있어요. 잠깐 후 한 번 더 눌러주세요.",
       });
@@ -1110,7 +1110,9 @@ const PreviewStory = () => {
       toast({
         title: "일부 삽화를 건너뛰었어요",
         description: `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 생성됐어요.`,
-        variant: failed === targets.length ? "destructive" : "default",
+        // 전부 실패 = 진짜 실패(빨강) / 일부만 실패 = 부분 성공이므로 안내(warning).
+        // 구 코드의 "default"는 성공 토스트와 같은 모양이라 "일부 빠졌다"는 신호가 안 갔다.
+        variant: failed === targets.length ? "destructive" : "warning",
       });
     }
 

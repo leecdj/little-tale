@@ -101,7 +101,7 @@ export function ReadAloudPlayer({
       if (seq !== seqRef.current) return;
       setLoading(false);
       setPlaying(false);
-      toast({ title: "잠깐만요", description: e instanceof Error ? e.message : "다시 시도해 주세요" });
+      toast({ variant: "warning", title: "잠깐만요", description: e instanceof Error ? e.message : "다시 시도해 주세요" });
     }
   }, [storyId, pages, onPageChange, toast]);
 
