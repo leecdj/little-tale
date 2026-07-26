@@ -161,6 +161,26 @@
   - 오브젝트 손상이 의심되면 **진단 순서**: `git fsck` → `git rev-list --objects --all` → `git ls-files -s | awk '{print $2}' | git cat-file --batch-check | grep missing`. ⚠️ `while read` 루프 안에서 `git cat-file`을 돌리면 stdin을 먹어 **전부 missing으로 오탐**한다 — `--batch-check`를 쓸 것.
   - 푸시된 히스토리의 오브젝트 손상은 **`git fetch --refetch <remote>`가 무손실 복구**한다(재클론 불필요). 이번엔 114MB라 수초.
   - 깨진 ref를 지우기 전에 **그 내용이 origin/main에 실재하는지 파일 단위로 확인**한다(`git cat-file -e origin/main:<path>`). "머지됐을 것"이 아니라 실물 확인.
+- ⚠️ **정정(W24)**: 위 (4)에서 "iCloud 아님"이라 적었는데 **틀렸다.** `.icloud` 스텁 파일 유무만 보고 판단했고, 그건 약한 검사였다. 진짜 원인은 iCloud 데스크탑 동기화였다 — W24 참조.
+
+### W24. 레포가 iCloud 동기화 폴더(`~/Desktop`) 안에 있으면 git·node_modules가 조용히 부서진다 (2026-07-26)
+- **무슨 일**: 한 세션에서 같은 계열의 손상이 **세 번** 났다. ①git 저장소(오브젝트 22개 실종·워킹트리 314개 결손·깨진 ref 110개, 미푸시 커밋 1개 영구 소실 — W23) ②메인 `node_modules`(`이름 2` 중복 **381개** + `rollup/dist/rollup.js` 결손 → dev 서버·빌드 전부 불능) ③`.worktrees/preview-story-ui/node_modules`(중복 **224개** + `react/cjs/react.development.js` 결손). 공통 패턴은 **"원본 파일이 사라지고 `이름 2` 중복본이 생긴다"** — git 오브젝트·npm 패키지·워킹트리 파일을 가리지 않았다.
+- **근본원인(확증)**: 레포 2.6GB 전체가 **iCloud Drive 안**에 있었다. `~/Desktop`이 곧 iCloud 데스크탑 폴더다. iCloud는 (a) 용량 확보를 위해 파일을 축출하고 (b) 동기화 경합이 나면 충돌 사본(`이름 2`)을 만든다. `.git/objects`와 `node_modules`는 **수만 개의 작은 파일 + 불변 가정**이라 이 동작을 견디지 못한다.
+- **왜 W23에서 못 잡았나**: `.icloud` 스텁 파일 개수로 판단했다(0개 → "iCloud 아님"). 스텁은 **파일이 클라우드에만 있고 로컬에 안 받아진 상태**에서만 생긴다 — 전부 다운로드된 폴더에는 0개다. 즉 그 검사는 iCloud 여부를 전혀 판별하지 못한다.
+- **판별법(결정적)**: 같은 파일의 **inode를 비교**한다. 같으면 그 경로는 iCloud다.
+  ```bash
+  F=src/some/file.ts
+  stat -f "%d:%i" ~/Desktop/<repo>/$F
+  stat -f "%d:%i" ~/Library/Mobile\ Documents/com~apple~CloudDocs/Desktop/<repo>/$F
+  # 두 값이 같으면 = 물리적으로 같은 파일 = 레포가 iCloud 안에 있다
+  ```
+  보조 신호: `ls ~/Library/Mobile\ Documents/com~apple~CloudDocs/Desktop` 에 레포 이름이 보이는가. ⚠️ `readlink ~/Desktop`은 쓸모없다 — 최신 macOS는 심볼릭이 아니라 firmlink로 제시한다.
+- **룰**:
+  - **개발 레포를 `~/Desktop`·`~/Documents`에 두지 않는다.** 둘 다 iCloud "데스크탑 및 문서" 동기화 대상이다. `~/dev/` 같은 홈 직속 폴더를 쓴다.
+  - 이미 그 안에 있다면 **옮기기 전에 먼저 백업**한다: `git bundle create <경로>.bundle --all` + `git bundle verify`. 미푸시 브랜치가 있으면 이게 유일한 안전망이다(이번에 189개 브랜치를 이렇게 지켰다).
+  - `이름 2` 중복이 보이면 **개별 파일을 고치지 말고 원인을 의심**한다. `find <dir> -maxdepth 3 -name "* 2" | wc -l`로 규모를 먼저 잰다. `node_modules`는 `npm ci`로 통째 재생성이 정답(개별 복구 금지).
+  - 손상 진단 시 **"환경 문제"를 코드 문제보다 먼저 배제**하지 말 것. 이번엔 빌드 실패·dev 서버 실패·git 실패가 전부 같은 뿌리였는데, 각각을 따로 고치느라 세 번 반복했다.
+  - 레포를 옮긴 뒤엔 **`git worktree repair`**가 필수다 — worktree는 절대경로를 저장한다.
 
 ---
 
