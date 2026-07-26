@@ -25,6 +25,21 @@ export const LURE_TARGET = 8;
 /** 다람쥐 반경(화면 폭 %) — 도토리 도달·탭 판정. 4~8세라 넉넉하게 */
 export const SQUIRREL_R = 9;
 
+/**
+ * 다람쥐 **그림** 폭(화면 폭 %). 배치(makeSquirrel)와 렌더(LureGame)가 **같은 값**을 봐야 한다.
+ *
+ * ## 왜 엔진에 있나
+ * 옛 코드는 크기를 `LureGame.tsx`에, 간격을 여기에 따로 뒀다. 그래서 마리 수를 5→8로 늘렸을 때
+ * 간격만 좁아지고 크기는 그대로라 **이웃끼리 겹쳤다**. 한쪽만 고치면 다시 깨지는 구조라 묶었다.
+ * (같은 유형의 사고가 이번 주에만 장애물·돗자리·다람쥐 셋에서 났다.)
+ *
+ * ## 왜 15 → 26인가 (폰 실검수 2026-07-26)
+ * 사용자 판정: "에셋이 모바일에서는 너무 작고 다람쥐도 너무 작던데".
+ * 15%는 390px 폰에서 59px = **9.7mm** — 손톱만 했다. 26%면 101px ≈ 16.8mm로,
+ * 4~8세가 "다람쥐 가족"으로 알아볼 수 있는 크기가 된다.
+ */
+export const SQUIRREL_W = 26;
+
 /** 다람쥐가 도토리로 다가가는 속도(%/s). 폴짝폴짝 오는 여정이 보이도록 */
 const APPROACH_SPEED = 34;
 
@@ -83,25 +98,30 @@ export type LureState = {
  * id 기반 결정적 다람쥐 — 위쪽에 고르게 흩어 덤불에서 빼꼼(Math.random 없이).
  */
 function makeSquirrel(id: number): Squirrel {
-  // ## 왜 두 줄인가 (실측 2026-07-26)
-  // 옛 배치는 개수와 무관하게 **한 줄**(x = 15 + (id-1)*70/(N-1))이었다. 5→8마리로 늘리자
-  // 간격이 17.5%→10%로 좁아졌는데 스프라이트 폭은 그대로라, 390px 화면에서 간격 39px에
-  // 스프라이트 59px — **이웃끼리 20px씩 겹쳤다**(실측 겹침 5쌍). 장애물·돗자리와 같은
-  // 단위 불일치(간격은 개수에 반비례, 크기는 고정)다.
-  //
-  // 지금은 앞줄/뒷줄로 나눠 흩는다. 4마리씩이라 x 간격이 23%(≈91px)로 스프라이트보다 넉넉히
-  // 크고, 두 줄이 y로 22% 떨어져 세로로도 안 겹친다. 덤으로 세로 폭을 더 써서 아래쪽
-  // 빈 땅이 줄고, "가족이 길에 흩어져 있다"가 한 줄로 늘어선 것보다 자연스럽다.
-  const perRow = Math.ceil(LURE_TARGET / 2);
+  // ## 배치는 **크기에서 파생된다** (실측 2026-07-26)
+  // 옛 배치는 개수와 무관하게 한 줄(x = 15 + (id-1)*70/(N-1))이었다. 5→8마리로 늘리자
+  // 간격만 17.5%→10%로 좁아지고 스프라이트 폭은 그대로라 **이웃끼리 겹쳤다**.
+  // 그래서 줄 수를 상수로 박지 않고 **한 줄에 몇 마리가 안 겹치고 들어가는지**로 계산한다 —
+  // SQUIRREL_W를 키우면 줄 수가 알아서 늘어난다(이번에 15%→26%로 키우자 2줄→3줄이 됐다).
+  const inset = SQUIRREL_W / 2 + 2; // 양끝 다람쥐가 화면 밖으로 안 나가게
+  const usable = 100 - inset * 2; // 중심이 놓일 수 있는 폭
+  // n마리를 한 줄에 놓으면 간격은 usable/(n-1)이다. 그게 스프라이트 폭보다 커야 안 겹친다.
+  // ⚠️ 처음엔 `usable / (W*1.12)`로 계산했는데, 간격이 (n-1)로 나뉜다는 걸 빼먹어
+  //    한 줄에 2마리만 들어갔고 **가운데가 텅 빈 두 기둥**이 됐다(실측 2026-07-26).
+  const perRow = Math.max(1, 1 + Math.floor(usable / (SQUIRREL_W * 1.08)));
+  const rows = Math.ceil(LURE_TARGET / perRow);
   const row = Math.floor((id - 1) / perRow);
   const col = (id - 1) % perRow;
-  const inRow = row === 0 ? perRow : LURE_TARGET - perRow;
-  // 뒷줄은 살짝 안쪽으로 — 두 줄이 격자가 아니라 어긋나 보인다
-  const a = row === 0 ? 15 : 21;
-  const b = row === 0 ? 85 : 79;
-  const homeX = inRow > 1 ? a + (col * (b - a)) / (inRow - 1) : (a + b) / 2;
-  // 앞줄 50 / 뒷줄 72 — 스프라이트 높이(≈7%)보다 훨씬 크게 벌린다. 흔들기는 결정적 지터로만
-  const homeY = (row === 0 ? 50 : 72) + ((id * 13) % 5) - 2;
+  const inRow = Math.min(perRow, LURE_TARGET - row * perRow);
+  // 줄마다 반 칸씩 어긋나게 — 격자가 아니라 흩어놓은 것처럼 보인다
+  const stagger = (row % 2) * (usable / Math.max(1, perRow - 1)) * 0.25;
+  const homeX = inRow > 1 ? inset + stagger + (col * (usable - stagger)) / (inRow - 1) : 50;
+  // ## 세로는 화면을 넓게 쓴다
+  // 폰 실검수에서 "아래쪽이 텅 비었다"가 같이 보였다 — 옛 배치는 y 50~72(위쪽 1/4)에만 몰려
+  // 아래 40%가 빈 풀밭이었다. 이제 36~76에 걸쳐 흩는다(모임 자리 GATHER_Y=16은 비워 둔다).
+  const yTop = 76;
+  const ySpan = 40;
+  const homeY = (rows > 1 ? yTop - (row * ySpan) / (rows - 1) : 56) + ((id * 13) % 5) - 2;
   return {
     id,
     x: homeX,
