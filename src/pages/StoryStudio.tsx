@@ -2591,17 +2591,8 @@ const StoryStudio = () => {
                     </div>
                   ) : branchHintOptions.length === 2 ? (
                     <div className="col-span-full space-y-2">
-                      <p
-                        className={cn(
-                          "text-base font-extrabold px-0.5",
-                          // 슬래브를 지웠으므로 이 라벨은 장면 위에 직접 놓인다 → 글자 테두리로 확보
-                          isStageMode ? "text-on-scene" : "text-secondary-foreground",
-                        )}
-                      >
-                        {branchHintType === "direction"
-                          ? "어떻게 할까?"
-                          : "이렇게 말해도 돼"}
-                      </p>
+                      {/* [2026-07-26 사용자] 질문 문구 제거 — 카드 그림이 이미 "무엇을 고르는지"를 말한다.
+                        말풍선에서 방금 물어본 것을 라벨로 한 번 더 반복할 필요가 없다. */}
                       <ChoiceCards
                         options={branchHintOptions}
                         theme={storyTheme}
