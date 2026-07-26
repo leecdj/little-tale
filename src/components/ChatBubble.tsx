@@ -94,11 +94,19 @@ export const ChatBubble = ({
       )}
 
       <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
+        {/* 화자 이름표는 **말풍선 밖**, 즉 장면 배경 위에 직접 놓인다.
+            배경 농도를 0.92로 올리자 실측 대비가 3.08:1까지 떨어져 AA(4.5) 미달이 됐다
+            (2026-07-26 픽셀 실측 — 밝은 하늘 6.93 / 어두운 잎사귀 3.08).
+            ⚠️ 이 위험은 0.78 시점 주석에 이미 적어뒀는데 농도를 올리며 확인하지 않았다.
+            → 무대에서는 얇은 유리 칩을 깔아 **배경이 무엇이든 같은 세기로** 읽히게 한다.
+            말풍선(thick)보다 얇은 regular를 쓰는 이유: 이름표는 보조 정보라
+            본문보다 강해지면 시선이 분산된다 — "집중은 채팅에" 원칙. */}
         {displayName && (
           <span
             className={cn(
-              "text-sm font-medium px-1 text-foreground",
-              !isAI && "text-right",
+              "text-sm font-medium px-1 text-foreground w-fit",
+              onStage && "material-regular rounded-full px-2 py-0.5 shadow-sm",
+              !isAI && "text-right self-end",
             )}
           >
             {displayName}
