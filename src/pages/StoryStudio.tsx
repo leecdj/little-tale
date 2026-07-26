@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
@@ -2551,6 +2552,7 @@ const StoryStudio = () => {
             character={character}
             customCharacter={customCharacter}
             theme={storyTheme}
+            onStage={isStageMode}
             isLoading={isLoading}
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
@@ -2572,7 +2574,12 @@ const StoryStudio = () => {
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
           {/* 무대 모드는 위에 조각 트래커가 있어 상단 경계선을 지운다(읽어주기 바 제거로 불필요, 2026-07-24 사용자). */}
-          <div className={`bg-card/95 backdrop-blur-sm safe-bottom ${isStageMode ? "" : "border-t border-border/50"}`}>
+          {/* [머티리얼] 무대 모드에서는 이 슬래브의 배경을 없앤다 — 구 bg-card/95는 사실상 흰 판이라
+              화면 폭 전체 × 하단 1/3을 덮었다. 장면 배경을 0.78로 열어놓고 그 앞을 가리던 구조.
+              슬래브는 **크롬**이고 보여줄 것(카드 그림)은 그 위에 따로 있으므로, 판을 지우고
+              카드만 장면 위에 뜨게 한다(2026-07-26 사용자 확정). 무대가 아닌 경로는 배경이
+              없으므로 기존 흰 면을 그대로 둔다. */}
+          <div className={`safe-bottom ${isStageMode ? "" : "bg-card/95 backdrop-blur-sm border-t border-border/50"}`}>
             <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 py-3 short:py-2">
               {/* D7: choicesReady = 마지막 버블 완료 후 choices 카드 표시 허가 */}
               {showBranchHintBulb && branchHintsOpen && choicesReady && (
@@ -2584,7 +2591,13 @@ const StoryStudio = () => {
                     </div>
                   ) : branchHintOptions.length === 2 ? (
                     <div className="col-span-full space-y-2">
-                      <p className="text-base font-semibold text-secondary-foreground px-0.5">
+                      <p
+                        className={cn(
+                          "text-base font-extrabold px-0.5",
+                          // 슬래브를 지웠으므로 이 라벨은 장면 위에 직접 놓인다 → 글자 테두리로 확보
+                          isStageMode ? "text-on-scene" : "text-secondary-foreground",
+                        )}
+                      >
                         {branchHintType === "direction"
                           ? "어떻게 할까?"
                           : "이렇게 말해도 돼"}
