@@ -75,14 +75,40 @@ def cutout(path: Path, size: int, pad_ratio: float = 0.06) -> tuple[int, int]:
     px = img.load()
     w, h = img.size
 
+    # ── 1차: 배경 제거 ────────────────────────────────────────────────
     cleared = 0
+    is_bg = [[False] * w for _ in range(h)]
     for y in range(h):
         for x in range(w):
-            r, g, b, a = px[x, y]
+            r, g, b, _a = px[x, y]
             if close_to((r, g, b), bg, tol=90):
                 px[x, y] = (0, 0, 0, 0)
+                is_bg[y][x] = True
                 cleared += 1
-            elif close_to((r, g, b), bg, tol=190):
+
+    # ── 2차: 스필 제거는 **가장자리에서만** ───────────────────────────
+    # [2026-07-26 수정] 이전에는 배경과 거리 190 이내인 픽셀을 **이미지 전체에서**
+    # despill 했다. despill은 배경의 지배 채널을 눌러버리는데, 마젠타 배경에서는
+    # 그 채널이 R이다. 그래서 피사체 한복판의 따뜻한 색이 통째로 깎였다:
+    #   코랄  (236,112,81) → (108,112,81)  회갈색
+    #   피치  (245,180,90) → (147,180,90)  황록
+    # 실제로 coral 4종(고양이·여우·리본·장화)이 회갈색, peach 4종(아이·사자·곰·왕관)이
+    # 초록으로 나왔고, 배경과 겹치지 않는 mint·sky·lilac 12종만 멀쩡했다.
+    # 스필은 배경과 맞닿은 경계에만 생긴다 — 그 띠 안에서만 처리한다.
+    for y in range(h):
+        for x in range(w):
+            if is_bg[y][x]:
+                continue
+            touches_bg = any(
+                is_bg[y + dy][x + dx]
+                for dy in (-1, 0, 1)
+                for dx in (-1, 0, 1)
+                if 0 <= y + dy < h and 0 <= x + dx < w
+            )
+            if not touches_bg:
+                continue
+            r, g, b, a = px[x, y]
+            if close_to((r, g, b), bg, tol=190):
                 nr, ng, nb = despill((r, g, b), bg)
                 px[x, y] = (nr, ng, nb, a)
 
