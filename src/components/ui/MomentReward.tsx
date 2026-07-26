@@ -87,18 +87,24 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
           );
         })}
         {/* 라벨 — 5번째는 "마지막 조각!" */}
-        {/* 라벨 가독 [2026-07-26 사용자 리포트]: 구 스타일은 글자색이 **조각 색 그대로**(sky/mint/peach 등
-            밝은 파스텔)라 밝은 배경 위에서 묻혔다. textShadow는 부드러운 글로우라 테두리 역할을 못 했고,
-            4-3에서 배경 농도를 0.78로 올리면서 더 나빠졌다.
-            → PieceTracker 상태 알약과 같은 해법: 불투명 카드 칩 + 먹색 글자. 조각 색은 테두리로만 남긴다. */}
+        {/* 라벨 가독 [2026-07-26 · 배지안 폐기, 글자 자체로 해결].
+            이력: ① 원안 = 조각 색 그대로의 맨 글자 → 밝은 배경에서 묻힘(실측 1.5~1.8:1).
+                  ② 배지(카드 칩) → 읽히긴 하나 **연출을 깨서 사용자 기각**.
+                     조각이 팡 터지는 순간에 UI 알약이 끼어들면 "보상"이 아니라 "알림"이 된다.
+                  ③ 채택 = 맨 글자 유지 + **글자에 테두리**.
+            원리: 배경이 무엇이든 글자의 윤곽선이 먼저 형태를 확정하면 읽힌다(아동 그림책·게임의
+            스티커 레터링 관습). paint-order: stroke fill 이 없으면 테두리가 획을 안쪽으로 파먹어
+            글자가 가늘어진다 — 반드시 함께 준다.
+            색은 조각 색을 유지(진행 색 코딩이 정보다). 테두리는 먹색이라 밝은 배경·어두운 배경
+            양쪽에서 동작한다. */}
         <m.span
-          className="absolute left-1/2 whitespace-nowrap rounded-full border px-3 py-1 text-sm font-extrabold backdrop-blur-sm"
+          className="absolute left-1/2 whitespace-nowrap text-[15px] font-extrabold tracking-tight"
           style={{
-            top: -46,
-            color: "hsl(var(--ink))",
-            background: "hsl(var(--card) / 0.92)",
-            borderColor: color,
-            boxShadow: "0 2px 8px hsl(var(--ink) / 0.18)",
+            top: -44,
+            color,
+            WebkitTextStroke: "3.5px hsl(var(--ink))",
+            paintOrder: "stroke fill",
+            textShadow: "0 2px 5px hsl(var(--ink) / 0.45)",
             x: "-50%",
           }}
           initial={{ opacity: 0, y: 6, scale: 0.7 }}
