@@ -283,7 +283,10 @@ const t = window.setTimeout(() => setPhase("clear"), PLAY_MAX_MS); // 예: 45000
 - **번들 시크릿 유출 0** — `dist/` grep `sk-`/`AIza`/`service_role` 0건. 히스토리의 `.env`는 이미 소멸한 다른 프로젝트의 anon 키.
 - **게임 엔진** — 8엔진 전부 `Math.random`/`Date.now` 미사용(결정론). rAF·리스너·스프라이트 로더 누수 0. 파티클 배열 상한 존재. 에셋 63개 **전부 디스크 존재, 404 0건**. 터치 타깃 44px 미만 0건(`TARGET_GENEROSITY=1.25`가 목표물에만 적용 — "성공은 관대하게, 실패는 정확하게"). 이중 탭 2중 가드.
 - **타이머 규율** — 포털·인터스티셜·버블 시퀀서·BGM·자동저장 전부 id 캡처 + cleanup. `MomentReward`는 모션 콜백과 안전망 타이머를 **둘 다** 쓰고 멱등이다 — 모범.
-- **iOS 대응 기본기** — `100vh` 사용 **0건**(전부 `100dvh`). `onClick`이 붙은 `div` **0건**(전부 실제 버튼). aria-label 40건.
+- **iOS 오디오 제스처 정책 — 코드베이스에서 가장 강한 영역**. 3중 언락(무음 mp3 선재생 · 게임 진입 resume · 제스처마다 재시도 + 자가치유 인터벌), `webkitAudioContext` 폴백, AudioContext 미지원 시 MediaElement 경로까지 있고 리스너 누수 0. `.play()` 호출부 6곳 중 5곳이 거부를 조용히 흡수한다.
+- **iOS API 표면 청결** — `:has(`·컨테이너 쿼리·`structuredClone`·`OffscreenCanvas`·`navigator.share`·네이티브 `<dialog>`·Popover API 등 **전부 0건**. 폴리필 불필요. `backdrop-filter`는 autoprefixer가 10곳 전부 `-webkit-` 짝을 출력했다.
+- **`onClick`이 붙은 `div` 0건**(전부 실제 버튼). aria-label 40건.
+- ⚠️ **정정(2026-07-26, iOS 전수 감사 후)**: 초판에 *"`100vh` 0건 → iOS 대응 기본기"*라고 적은 것은 **틀렸다.** `vite.config.ts`에 `build` 블록이 없어 기본 타깃이 **safari14**인데 `dvh`는 **15.4+**, `aspect-ratio`는 **15.0+**, `overscroll-behavior`는 **16.0+**다. 폴백 선언이 없어 미지원 브라우저는 선언을 **버리고** 앱 셸 레이아웃이 붕괴한다. 게다가 `hitGeometry.ts:7`이 `aspect-ratio` 적용을 전제로 히트 판정을 하므로 Safari 14에선 **기능 결함**이다. 즉 "올바른 수정"이 아니라 **선언한 지원 범위와 출고물의 불일치**다. 조치 = 해결 계획 W2-6.
 - **재시도 규율** — `generate-story-pages:202-212`의 `timeoutMs: 110_000, maxRetries: 0`은 재시도 폭주 504를 정확히 진단하고 막은 흔적이고 주석에 근거까지 있다.
 - **결제 게이트 설계** — `generate-images`의 402 fail-closed는 env 누락·쿼리 실패까지 막는다. `paymentGate.ts`의 무료 퍼널 무검증 계약(절대룰 #6)도 정확.
 - **게임 슬롯 정합** — 24/24 정의, 6테마×4시드 완전, 8엔진 전부 registry 실재, `Record<GameId,...>` 타입이 등록 누락을 typecheck로 강제.
