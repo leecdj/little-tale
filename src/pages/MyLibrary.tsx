@@ -24,7 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   BookOpen, Plus, Trash2, Clock, CheckCircle2,
-  MoreVertical, Play, Package
+  MoreVertical, PenLine, Package
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -259,21 +259,20 @@ const MyLibrary = () => {
                       <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
                         {String(story.storyTitle || '만드는 중인 이야기')}
                       </h3>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-muted-foreground">
+                      {/* 한 줄 고정 — 좁은 칸에서 항목이 단어 중간에 끊기면 카드가 부서져 보인다.
+                          넘치면 줄을 늘리지 않고 조용히 잘린다(카드 높이를 지킨다). */}
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-nowrap overflow-hidden">
+                        <span className="text-xs text-muted-foreground whitespace-nowrap truncate min-w-0">
                           {String(story.character?.name ?? '')}
                         </span>
-                        <span className="text-muted-foreground/30">•</span>
-                        <span className="text-xs text-muted-foreground">
-                          {Math.min(story.currentQuestion, totalQuestions(story))}/{totalQuestions(story)} 질문
+                        <span className="text-muted-foreground/30 shrink-0">•</span>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                          {Math.min(story.currentQuestion, totalQuestions(story))}/{totalQuestions(story)}
                         </span>
-                      </div>
-                      {/* Progress bar */}
-                      <div className="mt-2 h-1.5 bg-muted/40 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-hero-from to-hero-to transition-all"
-                          style={{ width: `${Math.min(100, Math.round((story.currentQuestion / totalQuestions(story)) * 100))}%` }}
-                        />
+                        <span className="text-muted-foreground/30 shrink-0">•</span>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                          {getRelativeTime(story.savedAt)}
+                        </span>
                       </div>
                     </div>
 
@@ -282,14 +281,20 @@ const MyLibrary = () => {
                       <Button
                         size="sm"
                         onClick={() => handleContinue(story)}
-                        className="h-9 px-3 rounded-xl bg-primary text-primary-foreground shadow-sm gap-1"
+                        /* 44px — 이전 h-9(36px)는 터치 타깃 최소치 미달이었다. */
+                        className="h-11 px-3 rounded-xl bg-primary text-primary-foreground shadow-sm gap-1 text-xs sm:text-sm"
                       >
-                        <Play className="w-3.5 h-3.5" />
-                        <span className="hidden sm:inline">이어하기</span>
+                        {/* Play(▶)는 미리보기 하단의 "읽어줄게"(ReadAloudPlayer)와 같은 그림이라
+                            한 제품에서 ▶가 "소리내 읽기"와 "이어 만들기" 두 뜻으로 쓰였다.
+                            이어하기는 재생이 아니라 **계속 쓰는** 일이므로 연필로 분리한다. */}
+                        <PenLine className="w-4 h-4" aria-hidden />
+                        {/* 라벨을 항상 보인다 — 이전 `hidden sm:inline`은 모바일에서 라벨을 없애
+                            아이콘만 남겼다(라벨 없는 아이콘 버튼 = 접근성 안티패턴). */}
+                        <span>이어하기</span>
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl">
+                          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl">
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -314,11 +319,25 @@ const MyLibrary = () => {
                     </div>
                   </div>
 
-                  {/* Footer */}
-                  <div className="px-4 sm:px-5 py-2 bg-muted/20 border-t border-border/30">
-                    <span className="text-[11px] text-muted-foreground">
-                      {getRelativeTime(story.savedAt)} 저장됨
-                    </span>
+                  {/*
+                    진행바 — 카드 **폭 전체**를 쓴다.
+                    글 칸 안(166px = 카드 폭의 46%)에 있을 땐 어중간하게 끊겨 보였고,
+                    이 자리엔 "N월 N일 저장됨" 한 줄을 담은 41px 밴드(카드 높이의 30%)가 있었다.
+                    가장 안 중요한 정보가 가장 큰 면적을 먹던 셈 — 날짜는 위 메타 줄로 옮겼다.
+                    4~8세는 "7/10"을 못 읽어도 길이는 읽는다: 책이 자란 만큼이 그대로 보인다.
+                  */}
+                  <div
+                    className="h-1.5 bg-muted/40"
+                    role="progressbar"
+                    aria-valuenow={Math.min(story.currentQuestion, totalQuestions(story))}
+                    aria-valuemin={0}
+                    aria-valuemax={totalQuestions(story)}
+                    aria-label={`${story.storyTitle || '만드는 중인 이야기'} 진행도`}
+                  >
+                    <div
+                      className="h-full bg-gradient-to-r from-hero-from to-hero-to transition-all"
+                      style={{ width: `${Math.min(100, Math.round((story.currentQuestion / totalQuestions(story)) * 100))}%` }}
+                    />
                   </div>
                 </div>
               ))
@@ -375,7 +394,7 @@ const MyLibrary = () => {
                           이용자가 자신의 저작물을 지울 수 있어야 처리방침 문구가 참이 된다. */}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl">
+                          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl">
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
