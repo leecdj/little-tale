@@ -2303,9 +2303,20 @@ const PreviewStory = () => {
               <Input id="author" value={authorName} onChange={(e) => setAuthorName(e.target.value)} placeholder="작가 이름을 입력하세요" />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>취소</Button>
-            <Button onClick={handleSaveChanges}>저장</Button>
+          {/* [버튼 계층 통일] 팝업 7종 공통 규칙 — 위=hero 채움=주 동작, 아래=ghost 텍스트=물러나기.
+              여기만 단색 코랄 + 흰 아웃라인이라 다른 팝업과 한 벌로 안 읽혔다. */}
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button onClick={handleSaveChanges} size="lg" variant="hero" className="w-full font-bold">
+              저장
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsEditDialogOpen(false)}
+              className="w-full text-muted-foreground"
+            >
+              취소
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2359,14 +2370,16 @@ const PreviewStory = () => {
                   onChange={(e) => { setPayPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
                   autoComplete="new-password"
                 />
+                {/* 라벨 필수 — placeholder만 두면 "비밀번호" 라벨 아래 입력이 2개 연달아 놓여
+                    어느 칸이 확인란인지 화면으로 구분되지 않는다(결제 직전 단계). */}
+                <Label htmlFor="pay-password-confirm" className="mt-1">비밀번호 확인</Label>
                 <Input
                   id="pay-password-confirm"
                   type="password"
-                  placeholder="비밀번호 확인"
+                  placeholder="위와 같은 비밀번호를 한 번 더"
                   value={payPasswordConfirm}
                   onChange={(e) => { setPayPasswordConfirm(e.target.value); if (payEmailError) setPayEmailError(""); }}
                   autoComplete="new-password"
-                  className="mt-1.5"
                 />
                 {requiresConsent && (
                   <TermsAgreementCheckbox
@@ -2375,23 +2388,36 @@ const PreviewStory = () => {
                   />
                 )}
                 {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
-                <button
-                  onClick={() => navigate("/login")}
-                  className="text-xs text-muted-foreground hover:text-foreground text-left mt-0.5"
-                >
-                  이미 계정이 있으세요? 로그인 후 결제하기
-                </button>
+                {/* 링크로 보여야 한다 — 회색 평문이면 본문 안내와 구분이 안 돼, 이미 가입한
+                    사용자가 이 경로를 못 찾고 중복가입 시도 → 실패 → 이탈한다. */}
+                <p className="text-xs text-muted-foreground text-left mt-0.5">
+                  이미 계정이 있으세요?{" "}
+                  <button
+                    onClick={() => navigate("/login")}
+                    className="text-primary font-semibold underline underline-offset-2 hover:text-primary/80"
+                  >
+                    로그인 후 결제하기
+                  </button>
+                </p>
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isCreatingAccount}>취소</Button>
+              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
                 <Button
                   variant="hero"
                   size="lg"
                   onClick={handleAccountSubmit}
                   disabled={isCreatingAccount}
-                  className="font-sans"
+                  className="w-full font-sans font-bold"
                 >
                   {isCreatingAccount ? "계정 만드는 중..." : "다음"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowPayModal(false)}
+                  disabled={isCreatingAccount}
+                  className="w-full text-muted-foreground"
+                >
+                  취소
                 </Button>
               </DialogFooter>
             </>
@@ -2405,14 +2431,17 @@ const PreviewStory = () => {
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-2 py-3">
-                <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card px-4 py-3">
-                  <div className="min-w-0">
+                {/* [정렬] 이전에는 좌(이름+설명) ↔ 우(가격) 좌우 배치라, 390px에서 설명이 2줄로
+                    감기면 가격이 두 줄 사이에 어정쩡하게 걸렸다. 가격을 제품명과 같은 baseline에
+                    두고 설명은 아래 전폭으로 내린다 — 감기든 말든 가격 정렬이 흔들리지 않는다. */}
+                <div className="rounded-xl border border-border/60 bg-card px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
                     <p className="font-medium text-foreground text-sm truncate">{DIGITAL_STORY_PRODUCT.name}</p>
-                    <p className="text-xs text-muted-foreground">{DIGITAL_STORY_PRODUCT.description}</p>
+                    <p className="font-bold text-foreground whitespace-nowrap">
+                      ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
+                    </p>
                   </div>
-                  <p className="font-bold text-foreground whitespace-nowrap ml-3">
-                    ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">{DIGITAL_STORY_PRODUCT.description}</p>
                 </div>
 
                 {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
@@ -2429,16 +2458,24 @@ const PreviewStory = () => {
 
                 {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setShowPayModal(false)} disabled={isPaying}>취소</Button>
+              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
                 <Button
                   variant="hero"
                   size="lg"
                   onClick={handlePayment}
                   disabled={isPaying}
-                  className="font-sans"
+                  className="w-full font-sans font-bold"
                 >
                   {isPaying ? "결제 처리 중..." : `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowPayModal(false)}
+                  disabled={isPaying}
+                  className="w-full text-muted-foreground"
+                >
+                  취소
                 </Button>
               </DialogFooter>
             </>

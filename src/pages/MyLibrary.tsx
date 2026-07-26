@@ -30,7 +30,6 @@ import {
   DropdownMenu, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Footer } from '@/components/Footer';
 import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
 
 const MyLibrary = () => {
@@ -451,18 +450,37 @@ const MyLibrary = () => {
               )}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPendingDelete(null)} disabled={isDeleting}>
+          {/* [버튼 계층] 이탈·저장 팝업과 같은 배치를 쓴다 — 위=채워진 버튼=안전한 선택.
+              shadcn DialogFooter 기본값이 모바일에서 flex-col-reverse라, 그냥 두면 JSX 순서와
+              반대로 삭제가 위로 올라온다. 앱 안에서 학습한 위치가 뒤집히면 되돌릴 수 없는
+              동작을 오탭하게 되므로 flex-col로 덮어쓴다. */}
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button
+              onClick={() => setPendingDelete(null)}
+              disabled={isDeleting}
+              size="lg"
+              variant="hero"
+              className="w-full font-bold"
+            >
               취소
             </Button>
-            <Button variant="destructive" onClick={() => void confirmDelete()} disabled={isDeleting}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void confirmDelete()}
+              disabled={isDeleting}
+              className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+            >
               {isDeleting ? '삭제 중…' : '삭제'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Footer />
+      {/* [푸터 없음 · 의도적] 빈 책장에서 푸터가 세로 1740px 중 590px(34%)를 먹고 시선을
+          아래로 끌었다(390px 실측). 사업자 정보 고지는 랜딩(HomePage)·로그인·약관·개인정보
+          페이지가 계속 담당한다 — 이 페이지에서만 뺀다. 상태별로 붙였다 뗐다 하면 같은
+          페이지가 달라 보이므로 조건부로 두지 않았다. */}
     </div>
   );
 };
