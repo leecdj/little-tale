@@ -61,7 +61,7 @@ import {
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
-import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
+import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
@@ -168,8 +168,10 @@ const TextPage = forwardRef<HTMLDivElement, {
   isReadAloudHighlight?: boolean;
   authorName?: string;
   storyTitle?: string;
+  /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
+  freeShotUrls?: string[];
   onPayClick?: () => void;
-}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, onPayClick }, ref) => {
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShotUrls, onPayClick }, ref) => {
   const firstChar = page.content.trim().charAt(0) || "";
   const restContent = page.content.trim().slice(firstChar.length);
 
@@ -193,6 +195,7 @@ const TextPage = forwardRef<HTMLDivElement, {
               storyTitle={storyTitle}
               freePages={FREE_PREVIEW_PAGES}
               totalPages={STORYBOOK_PAGE_COUNT}
+              freeShotUrls={freeShotUrls}
               onPayClick={onPayClick}
             />
           </div>
@@ -234,9 +237,11 @@ const SpreadPage = forwardRef<HTMLDivElement, {
   storyTitle?: string;
   portraitUrl?: string;
   characterName?: string;
+  /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
+  freeShotUrls?: string[];
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, onPayClick, onRetry }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, onPayClick, onRetry }, ref) => {
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
@@ -251,6 +256,7 @@ const SpreadPage = forwardRef<HTMLDivElement, {
                 storyTitle={storyTitle}
                 freePages={FREE_PREVIEW_PAGES}
                 totalPages={STORYBOOK_PAGE_COUNT}
+                freeShotUrls={freeShotUrls}
                 onPayClick={onPayClick}
                 portraitUrl={portraitUrl}
                 characterName={characterName}
@@ -457,7 +463,7 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-snug break-keep drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]">
                 {title}
               </h2>
-              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">{author} 작가</p>
+              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">{coverByline(author)}</p>
             </div>
           </>
         ) : (
@@ -471,7 +477,7 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
                 {title}
               </h2>
               <div className="w-11 h-0.5 bg-gold mx-auto my-5" />
-              <p className="text-sm text-muted-foreground">{author} 작가</p>
+              <p className="text-sm text-muted-foreground">{coverByline(author)}</p>
             </div>
           </div>
         )}
@@ -867,6 +873,18 @@ const PreviewStory = () => {
     }
   }, [toast]);
 
+  /**
+   * 결제 게이트 증거 스트립 — 무료 구간에서 **생성이 끝난** 삽화만.
+   * 생성 중(isGeneratingImage)·실패분은 제외한다. 게이트는 없는 걸 그리지 않는다.
+   */
+  const freeShotUrls = useMemo(
+    () =>
+      storyPages
+        .filter((p) => p.number <= FREE_PREVIEW_PAGES && !!p.imageUrl)
+        .map((p) => p.imageUrl as string),
+    [storyPages],
+  );
+
   /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
   const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
     const payload = storyPayloadRef.current ?? storyData;
@@ -1109,7 +1127,9 @@ const PreviewStory = () => {
     if (failed > 0) {
       toast({
         title: "일부 삽화를 건너뛰었어요",
-        description: `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 생성됐어요.`,
+        description: succeeded > 0
+          ? `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 그려졌어요.`
+          : `${failed}개 페이지를 그리지 못했어요. 잠시 뒤 다시 열면 채워질 수 있어요.`,
         // 전부 실패 = 진짜 실패(빨강) / 일부만 실패 = 부분 성공이므로 안내(warning).
         // 구 코드의 "default"는 성공 토스트와 같은 모양이라 "일부 빠졌다"는 신호가 안 갔다.
         variant: failed === targets.length ? "destructive" : "warning",
@@ -1867,6 +1887,7 @@ const PreviewStory = () => {
                             storyTitle={storyTitle}
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
+                            freeShotUrls={freeShotUrls}
                             onPayClick={openPayModal}
                             onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                           />
@@ -1888,6 +1909,7 @@ const PreviewStory = () => {
                             isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                             authorName={authorName}
                             storyTitle={storyTitle}
+                            freeShotUrls={freeShotUrls}
                             onPayClick={openPayModal}
                           />,
                         ])),

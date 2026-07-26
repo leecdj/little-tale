@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   FALLBACK_AUTHOR_NAME,
   paywallAuthorLabel,
+  coverByline,
   paywallParentFrame,
   lockedPageNumbers,
 } from "./paywallCopy.ts";
@@ -41,4 +42,11 @@ test("lockedPageNumbers: 경계값은 빈 배열", () => {
 test("lockedPageNumbers: 무료 0장이면 1..total", () => {
   const pages = lockedPageNumbers(0, 3);
   assert.deepEqual(pages, [1, 2, 3]);
+});
+
+test("coverByline: 폴백은 '어린 작가' ('어린 작가 작가' 방지), 이름 있으면 '{이름} 작가'", () => {
+  assert.equal(coverByline(undefined), "어린 작가");
+  assert.equal(coverByline("  "), "어린 작가");
+  assert.equal(coverByline("어린 작가"), "어린 작가");
+  assert.equal(coverByline("초코"), "초코 작가");
 });
