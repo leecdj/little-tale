@@ -135,41 +135,46 @@ export function tick(s: LeafState, dtMs: number): LeafState {
 
 /**
  * 손가락이 지나간 자리를 쓸었다 — 반경(SWEEP_R) 안의 낙엽이 더미로 딸려온다.
- * 여러 장 딸려옴(sticky·부분완료). 빈 자리 쓸기는 아무 일 없음(무벌).
+ * 빈 자리 쓸기는 아무 일 없음(무벌).
  * 렌더가 pointermove마다(스로틀) 호출해 스윕 궤적을 만든다.
+ *
+ * ## 한 장씩 (사용자 판정 2026-07-26)
+ * 옛 동작은 **반경 안 전부**를 한 번에 딸려오게 했다. 그래서 16장짜리 게임이 7번 쓸면
+ * 끝났다 — 실측 4.3초로 전 게임 중 두 번째로 짧았고, "낙엽을 모았다"가 아니라
+ * "한 번 훑으니 사라졌다"에 가까웠다. 사용자 판정: "leaf 한번 쓸면 한 장씩만 딸려오고".
+ *
+ * 지금은 **가장 가까운 한 장**만 고른다. 스윕 제스처 하나가 pointermove를 여러 번 부르므로
+ * 손가락을 계속 끌면 잎이 **한 장씩 차례로** 딸려온다 — 쓸어 담는 감촉은 살고,
+ * 한 접점이 한 장이라 "내가 이만큼 모았다"가 정직하게 쌓인다(유능감 · RITEC).
+ * SWEEP_R은 그대로 관대하다 — 정밀 조준을 요구하지 않는다.
  *
  * @param aspect 스테이지 높이/너비(`hitGeometry.ts`). 기본 1 = 옛 정사각 가정.
  *   위험물 없는 게임이라 반경 전체에 여유 배수(쓸기는 관대해야 부분완료가 산다).
  */
 export function sweepAt(s: LeafState, x: number, y: number, aspect = 1): LeafState {
   if (s.gathered >= LEAF_TARGET) return s;
-  const swept: Leaf[] = [];
-  const rest: Leaf[] = [];
+  // 반경 안에서 **가장 가까운 한 장**만 고른다(아래 주석 §한 장씩).
   const r = targetRadius(SWEEP_R);
   const r2 = r * r;
+  let picked: Leaf | null = null;
+  let bestD = Infinity;
   for (const lf of s.leaves) {
     const d = hitDist2(lf.x, lf.y, x, y, aspect);
-    if (d <= r2) swept.push(lf);
-    else rest.push(lf);
+    if (d <= r2 && d < bestD) {
+      bestD = d;
+      picked = lf;
+    }
   }
-  if (swept.length === 0) return s; // 빈 자리 — 페널티 없음
+  if (!picked) return s; // 빈 자리 — 페널티 없음
 
-  const room = LEAF_TARGET - s.gathered;
-  const take = Math.min(swept.length, room);
-  const gathered = s.gathered + take;
+  const taken = picked;
   const combo = Math.min(COMBO_MAX, s.combo + 1);
-  // take만큼만 더미로(초과분 낙엽은 필드에 남긴다)
-  const gatheredLeaves = swept.slice(0, take);
-  const keep = swept.slice(take);
   return {
     ...s,
-    leaves: [...rest, ...keep],
-    gathered,
+    leaves: s.leaves.filter((lf) => lf.id !== taken.id),
+    gathered: s.gathered + 1,
     combo,
-    justGathered: [
-      ...s.justGathered,
-      ...gatheredLeaves.map((lf) => ({ x: lf.x, y: lf.y, kind: lf.kind, combo })),
-    ],
+    justGathered: [...s.justGathered, { x: taken.x, y: taken.y, kind: taken.kind, combo }],
   };
 }
 

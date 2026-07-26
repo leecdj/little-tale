@@ -181,7 +181,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "adventure.0": {
     afterQuestion: 5,
     game: "dodge",
-    obstacleArt: { low: "leafPile", jumpOnly: true, dodgePattern: "even", dodgeDawn: true, bg: "walkPathDawn" },
+    obstacleArt: { low: "leafPile", jumpOnly: true, dodgePattern: "even", dodgeGlow: "dawn", bg: "walkPathDawn" },
     variants: [
       {},
       {
@@ -192,8 +192,8 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
       'Q5 위기1 · adventure.ep0.obstacle 대사 "낙엽 더미에 폭 빠졌어… 어떻게 나오지?" + ' +
       '카드 A"폴짝 뛰어나오자"/B"데굴데굴 굴러 나오자"(배정표 #1). 시소 선례로 jumpOnly, ' +
       "구르기는 이동 연출 변형(A.0-5 — 조작 불변). " +
-      "ST-H 접음(아이 판정 전 철회, 2026-07-23), 아침 연출만 존속 — 어둠 추격은 끝판 스테이크가 " +
-      "감당이 안 돼(검수 2연속 FAIL: 한 실수에 칸 2개) 걷어내고 dodgeDawn만 켠다. " +
+      "ST-H 접음(아이 판정 전 철회, 2026-07-23), 세상 변화만 존속 — 어둠 추격은 끝판 스테이크가 " +
+      "감당이 안 돼(검수 2연속 FAIL: 한 실수에 칸 2개) 걷어내고 dodgeGlow만 켠다. " +
       "카드 A/B는 조작이 그대로라 안 건드림(선택→반영 유지).",
   },
 
@@ -236,7 +236,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "magic.3": {
     afterQuestion: 5,
     game: "dodge",
-    obstacleArt: { low: "jellyMound", jumpOnly: true, dodgePattern: "even", bg: "candyCastleSky" },
+    obstacleArt: { low: "jellyMound", jumpOnly: true, dodgePattern: "even", dodgeGlow: "rainbow", bg: "candyCastleSky" },
     variants: [
       {},
       {
@@ -287,7 +287,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "family.2": {
     afterQuestion: 5,
     game: "dodge",
-    obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "even", bg: "yardSprinkler" },
+    obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "even", dodgeGlow: "rainbow", bg: "yardSprinkler" },
     variants: [
       {},
       {
@@ -420,7 +420,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "friendship.2": {
     afterQuestion: 5,
     game: "dodge",
-    obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "even", bg: "schoolField" },
+    obstacleArt: { low: "waterJet", jumpOnly: true, dodgePattern: "even", dodgeGlow: "sunset", bg: "schoolField" },
     variants: [
       {},
       {
@@ -441,7 +441,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     afterQuestion: 5,
     game: "dodge",
     // 수레 밑 개구부 ≈ 하단 40%(생성 프롬프트 고정) — DUCK_GAP/0.4 시각 정렬. E2E로 육안 보정.
-    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even", bg: "libraryQuiet" },
+    obstacleArt: { low: "spellbookPile", high: "bookCart", highOpening: 0.4, dodgePattern: "even", dodgeGlow: "window", bg: "libraryQuiet" },
     // ⚠️ 풀 dodge(점프+숙이기) — "카드=유일 동작" 관행이 처음 안 맞는 슬롯(reviewer 2026-07-22).
     //    동작 안내는 무언어 온보딩(게임 내 어포던스)이 담당한다(ADR-0016).
     reason:
@@ -457,7 +457,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.1": {
     afterQuestion: 5,
     game: "dodge",
-    obstacleArt: { low: "curtainFold", jumpOnly: true, dodgePattern: "even", dodgeCollect: true, bg: "stageCurtain" },
+    obstacleArt: { low: "curtainFold", jumpOnly: true, dodgePattern: "even", dodgeCollect: true, dodgeGlow: "spotlight", bg: "stageCurtain" },
     variants: [
       {},
       {
@@ -497,7 +497,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "growth.3": {
     afterQuestion: 5,
     game: "dodge",
-    obstacleArt: { low: "pebbleCluster", jumpOnly: true, dodgePattern: "even", bg: "bikeHill" },
+    obstacleArt: { low: "pebbleCluster", jumpOnly: true, dodgePattern: "even", dodgeGlow: "dawn", bg: "bikeHill" },
     reason:
       'Q5 위기1 · growth.ep3.obstacle 대사 "울퉁불퉁 자갈밭" + 카드 A"🦘 성큼성큼 크게 뛰어넘자"/' +
       'B"🐰 콩콩 가볍게 뛰어넘자"(2026-07-24 카드동사↔조작 정합 재저작 — 옛 "지그재그로 피해/천천히"는 ' +
@@ -556,7 +556,10 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
   "nature.2": {
     afterQuestion: 5,
     game: "leaf",
-    leafArt: { bg: "autumnHill", leaves: ["leafRed", "leafOrange", "leafGold"] },
+    // [쌍둥이 해소 2026-07-26] nature.2·3이 같은 autumnHill을 써서 완전히 같은 화면이었다.
+    // 시드 장소가 seed2="큰 나무" / seed3="단풍 언덕"이라 배경이 원래 갈렸어야 한다 —
+    // 대사도 갈린다("발밑에 알록달록 낙엽이 잔뜩" vs "갈색 낙엽들이 산처럼 수북").
+    leafArt: { bg: "bigTreeAutumn", leaves: ["leafRed", "leafOrange", "leafGold"] },
     reason:
       'Q5 위기1 · nature.ep2 낙엽 놀이 + 카드 A"🍂 낙엽을 쓸어 모으자"/B"🍁 낙엽에 풍덩 뛰어들자"' +
       "(nature.ep2.obstacle, 2026-07-24 정합 재저작 — 쓸기·산·풍덩이 화면과 1:1). " +
@@ -592,7 +595,7 @@ export const GAME_SLOTS: Readonly<Record<string, GameSlot>> = {
     afterQuestion: 5,
     game: "dodge",
     // 시소는 점프 어포던스만 또렷하다 → jumpOnly. low만 시소 스킨(seesaw-low).
-    obstacleArt: { low: "seesawLow", jumpOnly: true, dodgePattern: "even", bg: "playgroundDay" },
+    obstacleArt: { low: "seesawLow", jumpOnly: true, dodgePattern: "even", dodgeGlow: "sunset", bg: "playgroundDay" },
     // 두 카드("달려가 슝 뛰어넘자"/"시소를 타고 폴짝 넘자") 모두 점프 동사 — 연출 변형 불요(ADR-0016 후 빈 쌍 정리).
     reason:
       "Q5 위기1이고 friendship.explore.0.b 대사가 " +

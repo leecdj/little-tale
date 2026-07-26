@@ -28,6 +28,13 @@ const toastVariants = cva(
     variants: {
       variant: {
         default: "border bg-background text-foreground",
+        /**
+         * 안내·대기·부분성공 — **실패가 아닌 것**. (2026-07-26 팝업 감사)
+         * 구 상태는 default/destructive 둘뿐이라 "제목을 선택해주세요", "잠시만 기다려주세요",
+         * "샘플을 쓰려면 답이 3개 필요해요" 같은 **안내까지 빨간 경보**로 떴다.
+         * 4~8세 제품에서 빨간 경보는 아이를 놀라게 한다 — 알림의 세기는 사건의 세기에 맞춘다.
+         */
+        warning: "border-peach bg-peach/25 text-foreground",
         destructive: "destructive group border-destructive bg-destructive text-destructive-foreground",
       },
     },

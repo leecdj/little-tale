@@ -104,7 +104,11 @@ export const GAME_FULLBG_SRC = {
   creekMud: "/assets/game/creek-mud.webp", // rhythm nature.0 시냇가 진흙탕(ST-C)
   caveDark: "/assets/game/cave-dark.webp", // echo G5 adventure.3 깜깜 동굴(ST-D)
   picnicHill: "/assets/game/picnic-hill.webp", // catch G7 friendship.3 소풍 언덕(ST-D)
-  autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.2·3 단풍 언덕(ST-E)
+  autumnHill: "/assets/game/autumn-hill.webp", // leaf G8 nature.3 단풍 언덕(ST-E)
+  // [쌍둥이 해소 2026-07-26] leaf 2슬롯이 같은 autumnHill을 써서 **완전히 같은 화면**이었다.
+  // nature 시드 장소는 ["시냇가","꽃밭","큰 나무","단풍 언덕"] — seed2는 "큰 나무"인데
+  // 언덕이 나와 중복이자 대사 불일치였다("발밑에 알록달록 낙엽이 잔뜩" vs "갈색 낙엽 산").
+  bigTreeAutumn: "/assets/game/big-tree-autumn.webp", // leaf G8 nature.2 큰 나무 아래
   magicTower: "/assets/game/magic-tower.webp", // slide G9 magic.1 깜깜한 마법 탑 내부(ST-F)
   // ── [B5 · 검수 2026-07-25] 피하기(dodge) 슬롯별 세로 배경 8종 ──
   // dodge만 배경 채널이 없어 8슬롯이 가로 밴드 하나를 공유했다 — 도서관·작은 무대 슬롯도 야외
@@ -187,14 +191,41 @@ export type ObstacleArt = {
   /** [ST-G G-2] 점프 정점 수집물(별·반딧불) 켜기 — "피하며 줍기". 미수집 무벌. collect 프리셋 슬롯만. */
   dodgeCollect?: boolean;
   /**
-   * [ST-H 잔존분] 아침 밝아짐 — 통과 수에 비례해 화면이 환해진다(세상 축적 ⑤).
-   * "dodge는 잘해도 화면에 남는 게 없다"는 진단을 고치는 **렌더 전용** 플래그다 —
+   * 진행할수록 **세계가 변한다** — 통과 수에 비례해 이 연출이 짙어진다(세상 축적 ⑤).
+   * "dodge는 잘해도 화면에 남는 게 없다"는 진단을 고치는 **렌더 전용** 값이다 —
    * 엔진(판정·스테이크·클리어 조건)은 전혀 건드리지 않는다. 같이 있던 어둠 추격은 접었다
    * (2026-07-23 — 끝판 스테이크 복잡도, `dodgeEngine.ts` 상단 [ST-H 접음] 주석).
-   * **아침 픽션이 어울리는 슬롯만** 켠다 — 9슬롯 전부 켜면 그것대로 획일화다.
+   *
+   * ## 왜 boolean에서 종류로 바뀌었나 (검수 2026-07-26)
+   * 옛 `dodgeDawn?: boolean`은 "아침 밝아짐" 하나뿐이라 **8슬롯 중 1곳**(walkPathDawn)만
+   * 켜져 있었다. 나머지 7개는 아무리 잘해도 세계가 그대로였다 — dodge가 24슬롯의 1/3인데
+   * 그 대부분이 축적 신호 없이 돈 셈이다.
+   *
+   * 그렇다고 전부 `dawn`을 켜면 안 된다 — 옛 주석이 옳게 짚었듯 "9슬롯 전부 아침이면
+   * 그것대로 획일화"다. 그래서 **세계마다 다른 변화**를 준다: 도서관은 창빛이 넓어지고,
+   * 무대는 조명이 오르고, 물보라 마당엔 무지개가 선다. 정보는 같고 그림은 다르다.
+   *
+   * 발밑 자국 같은 **누적 오브젝트는 여기서 불가능하다** — 월드가 초당 38~58% 흐르므로
+   * 0.8초면 화면 밖이다(브라우저 실측 2026-07-23). 그래서 축적을 화면 전체로 옮긴 것이다.
    */
-  dodgeDawn?: boolean;
+  dodgeGlow?: DodgeGlow;
 };
+
+/**
+ * dodge 세계 변화의 종류. 각 값은 `DodgeGame`의 그라디언트 하나에 대응한다.
+ * 새 dodge 배경을 추가하면 여기서 어울리는 걸 고른다 — 안 고르면 세계가 안 변한다.
+ */
+export type DodgeGlow =
+  /** 새벽빛이 아래에서 차오른다 — 길·언덕처럼 하늘이 보이는 야외 */
+  | "dawn"
+  /** 노을이 진다 — 운동장·놀이터처럼 하루가 저무는 야외 */
+  | "sunset"
+  /** 무지개가 선다 — 물보라·사탕하늘처럼 색이 어울리는 세계 */
+  | "rainbow"
+  /** 무대 조명이 밝아진다 — 커튼·무대 */
+  | "spotlight"
+  /** 창으로 든 빛이 넓어진다 — 도서관처럼 실내 */
+  | "window";
 
 /**
  * 유인(lure) 게임의 슬롯별 아트 — 대상(유인할 생명체)과 먹이(놓는 것). 대사 명사와 일치(로스터 §2·§8·§9.6).

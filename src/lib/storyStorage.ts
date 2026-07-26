@@ -18,6 +18,12 @@ export interface SavedStory {
   /** [변주시드] 0-3 — companion 재플레이 변주 (배경·goal/helper 후보 로테이션). 이어하기 복원용. */
   variationSeed?: number;
   /**
+   * 작성 레벨. 현재 런타임은 sprout 단일(ADR-0013 — 레벨 선택 UI 없음)이라 대부분 비어 있다.
+   * 책장 진행률은 이 값 기준으로 계산한다 — 없으면 sprout(10문항).
+   * ⚠️ 없다고 strong(15)으로 보면 10문항 완주가 "10/15 · 67%"로 보인다(2026-07-26 실사고).
+   */
+  storyLevel?: 'sprout' | 'strong';
+  /**
    * 대응하는 DB `stories.id`(UUID).
    *
    * `SavedStory.id`는 `story_<ts>_<rand>` 로컬 전용 문자열이라 DB row를 찾아갈 수

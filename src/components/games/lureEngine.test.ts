@@ -38,6 +38,31 @@ test("시작하면 다람쥐가 여러 마리 보인다 — 첫 3초 '와'", () 
   assert.ok(s.squirrels.every((sq) => sq.phase === "hidden"), "처음엔 다 수줍게 대기");
 });
 
+test("다람쥐끼리 안 겹친다 — 마리 수를 늘려도 간격이 스프라이트보다 크다", () => {
+  // 반복되는 버그 유형: **간격은 개수에 반비례하는데 스프라이트 크기는 고정**이다.
+  // 5→8로 늘렸을 때 실제로 터졌다 — 390px에서 간격 39px에 스프라이트 59px,
+  // 이웃끼리 20px씩 겹쳤다(2026-07-26 브라우저 실측). LURE_TARGET을 또 올리는 사람이
+  // 같은 걸 밟지 않도록 여기서 막는다.
+  //
+  // 스프라이트는 화면 폭의 약 15%(390px에서 59px)다. 화면은 세로가 기니(844/390)
+  // 세로 1%는 가로 1%보다 짧다 — 겹침은 **가로 기준**으로 보수적으로 본다.
+  const SPRITE_W_PCT = 15;
+  const s = createLureState();
+  for (let i = 0; i < s.squirrels.length; i++) {
+    for (let j = i + 1; j < s.squirrels.length; j++) {
+      const a = s.squirrels[i];
+      const b = s.squirrels[j];
+      const dx = Math.abs(a.homeX - b.homeX);
+      // 세로 1%는 가로 약 2.16%에 해당(844/390) — 세로로 벌어진 건 후하게 쳐준다
+      const dy = Math.abs(a.homeY - b.homeY) * 2.16;
+      assert.ok(
+        dx >= SPRITE_W_PCT || dy >= SPRITE_W_PCT,
+        `다람쥐 ${a.id}·${b.id}가 겹친다 (dx=${dx.toFixed(1)}%, dy=${dy.toFixed(1)}%)`,
+      );
+    }
+  }
+});
+
 test("도토리를 놓으면 가장 가까운 수줍은 다람쥐가 다가온다", () => {
   const s = createLureState();
   const sq = s.squirrels[0];
