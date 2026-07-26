@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
+import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
@@ -73,6 +74,11 @@ const HomePage = () => {
   const handleStartStory = useCallback((finalTheme: string, finalLanguage: string) => {
     // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
     unlockAudioOnGesture();
+    // 이야기 1권 범위 세션 키 정리 — navigate **전에** 해야 한다.
+    // StoryStudio가 `useState(() => sessionStorage.getItem('hasPaid'))`로 마운트 시 1회 읽으므로,
+    // 여기서 지우지 않으면 1권 결제 후 같은 탭의 2권째가 Q4 티저를 스킵하고
+    // 20장 전부 잠금해제로 열린다(2026-07-26 감사 P0-5).
+    clearPerStorySession(typeof sessionStorage !== 'undefined' ? sessionStorage : undefined);
     // 시드를 클릭 시점에 확정해 state로 전달 — Q1 텍스트가 여기서 결정되므로 오디오 선주문 가능
     // [QA] URL ?seed=0..3이면 고정(시드별 재현), 없으면 기존 랜덤
     const variationSeed = seedFromSearch(window.location.search) ?? Math.floor(Math.random() * 4);
