@@ -29,6 +29,47 @@ export function resolveAutoResumeStoryId(
   }
 }
 
+/** 복원 판정에 필요한 최소 메시지 형태(SavedStory.messages·Message 양쪽과 호환). */
+export interface ResumeMessageLike {
+  text: string;
+  isAI: boolean;
+  /** 미리보기 카드·재시도 안내 등 — 질문이 아님 */
+  block?: unknown;
+}
+
+/**
+ * 복원 후 **선택 카드를 되살릴 질문 텍스트**를 고른다. 되살리면 안 되면 null.
+ *
+ * 배경(2026-07-26 감사 P0-4): `restoreFromSavedStory`가 대화·답변만 복원하고
+ * 선택지를 복원하지 않아, 이어하기·새로고침 후 **탭할 카드가 0개**가 됐다.
+ * 자유입력은 제거돼 있어(StoryStudio "D2: 자유입력 제거") 카드가 유일한 입력 수단이므로
+ * 이야기가 그 자리에서 죽고 자동저장·이어하기 기능 전체가 무효였다.
+ *
+ * ⚠️ Q10까지 답한 상태(피날레 대기)에서는 **되살리지 않는다.**
+ * 그 시점의 마지막 AI 메시지는 마무리 멘트인데 `block`이 없어 질문으로 오인된다 →
+ * 되살리면 11번째 답변이 기록되고 요약(summary)이 재실행된다(중복 과금 + answers 오염).
+ */
+export function resolveRestoreChoicePrompt(
+  messages: ResumeMessageLike[] | undefined | null,
+  answers: unknown[] | undefined | null,
+  totalQuestions: number,
+): string | null {
+  const answered = answers?.length ?? 0;
+  // 피날레 도달 — 카드가 아니라 제목 선택이 이어져야 한다
+  if (totalQuestions > 0 && answered >= totalQuestions) return null;
+
+  const msgs = messages ?? [];
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    // block 있는 메시지(미리보기 카드·재시도 안내)는 질문이 아님
+    if (m?.isAI && !m.block) {
+      const t = typeof m.text === "string" ? m.text.trim() : "";
+      return t.length > 0 ? m.text : null;
+    }
+  }
+  return null;
+}
+
 /** 캐시 vs DB 중 어느 쪽으로 복원할지. */
 export function pickResumeSource(
   cache: { cacheUpdatedAt: number } | null,
