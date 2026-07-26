@@ -146,7 +146,11 @@ export const ASSETS = {
   // ── 주인공 종류 10 ──
   // ⚠️ 사람 얼굴은 지배색 배정에서 제외한다 — peach를 배정해도 모델이 "얼굴 전체를 그 색으로"
   //    해석해 초록/주황 피부가 나왔다(1~4차 반복). 피부는 팔레트가 아니라 살색이어야 한다.
-  child: tile("child", "a cheerful young child's face seen from the front — a simple round head with short tidy hair, two big happy eyes and a wide open smile. CRITICAL: this is a human child, so the face and skin must be a natural warm light skin tone (soft peachy beige). The skin must NEVER be green, never blue, never grey, never any non-human color. Only the hair may take a different color. No beard, no glasses, no mask, no hat"),
+  // ⚠️ 그 대가로 child가 20종 중 **가장 밝은 타일**이 됐다(평균휘도 203 — 실측 2026-07-26).
+  //    흰 타일 위에서 얼굴이 배경에 녹아 "안 보인다"는 지적. 피부를 어둡게 할 수는 없으므로
+  //    (위 사고 재발) 대비는 **외곽선과 머리색**이 진다. palette()의 "never dark brown"은
+  //    지배 채움색 규칙이라 선에는 적용되지 않는다 — 여기서 명시적으로 덮어쓴다.
+  child: tile("child", "a cheerful young child's face seen from the front — a simple round head with short tidy hair, two big happy eyes and a wide open smile. CRITICAL: this is a human child, so the face and skin must be a natural warm light skin tone (soft peachy beige). The skin must NEVER be green, never blue, never grey, never any non-human color. No beard, no glasses, no mask, no hat. READABILITY OVERRIDE — this tile sits on a pure white background and light skin alone vanishes into it: draw a bold dark outline in deep warm brown around the head, the hair, the ears and every facial feature, clearly thicker and darker than you would normally use, and make the hair a deep saturated version of the assigned color — never pale, never pastel, never blonde-white. The outline and the hair are what make this tile readable when shrunk to 40 pixels; the skin stays light"),
   rabbit: tile("rabbit", "a cute rabbit's head seen from the front, with two tall upright ears, round cheeks and a tiny nose"),
   cat: tile("cat", "a cute cat's head seen from the front, with two pointed triangular ears, whiskers, and a small triangle nose"),
   dog: tile("dog", "a cute puppy's head seen from the front, with two soft floppy ears hanging down beside its face and a round friendly snout"),
