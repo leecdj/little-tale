@@ -1,4 +1,4 @@
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronDown, Lock, Repeat, Volume2 } from "lucide-react";
 import { PERSONA_UI, type Persona } from "@/lib/voicePersonas";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -49,8 +49,10 @@ export function PersonaPicker({
           disabled={locked}
           onClick={() => onSelect(next.key)}
           aria-label={`${next.label} 목소리로 바꾸기`}
-          className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-muted/80 text-base transition-all active:scale-[0.97] disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-muted/80 text-muted-foreground transition-all active:scale-[0.97] disabled:cursor-not-allowed"
         >
+          {/* 순환(다음 목소리) — 페이지 넘김 화살표와 안 헷갈리게 회전 아이콘을 쓴다. */}
+          <Repeat className="w-4 h-4" aria-hidden />
         </button>
         {locked && <Lock className="w-3 h-3 text-muted-foreground mr-1" aria-hidden />}
       </div>
@@ -78,6 +80,7 @@ export function PersonaPicker({
               <ChevronDown className="w-3.5 h-3.5 opacity-60" aria-hidden />
             </>
           )}
+          {compact && <Volume2 className="w-5 h-5" aria-hidden />}
           {locked && <Lock className="w-3 h-3" aria-hidden />}
         </button>
       </PopoverTrigger>
@@ -92,21 +95,14 @@ export function PersonaPicker({
                 type="button"
                 disabled={locked}
                 onClick={() => onSelect(key)}
-                className="flex flex-col items-center gap-1.5 touch-target"
+                className="flex flex-col items-center touch-target"
               >
                 <span
                   className={cn(
-                    "w-[52px] h-[52px] rounded-full grid place-items-center text-2xl transition-all",
+                    "w-[52px] h-[52px] rounded-full grid place-items-center px-1 text-center text-[11px] font-bold leading-tight break-keep transition-all",
                     active
-                      ? "bg-primary ring-2 ring-primary ring-offset-2 shadow-[0_5px_14px_hsl(var(--primary)/.45)]"
-                      : "bg-muted",
-                  )}
-                >
-                </span>
-                <span
-                  className={cn(
-                    "text-[11px]",
-                    active ? "font-bold text-primary" : "text-muted-foreground",
+                      ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 shadow-[0_5px_14px_hsl(var(--primary)/.45)]"
+                      : "bg-muted text-muted-foreground",
                   )}
                 >
                   {label}

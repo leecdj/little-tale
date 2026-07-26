@@ -61,7 +61,7 @@ import {
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
-import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
+import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
@@ -457,7 +457,7 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-snug break-keep drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]">
                 {title}
               </h2>
-              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">{author} 작가</p>
+              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">{coverByline(author)}</p>
             </div>
           </>
         ) : (
@@ -471,7 +471,7 @@ const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; co
                 {title}
               </h2>
               <div className="w-11 h-0.5 bg-gold mx-auto my-5" />
-              <p className="text-sm text-muted-foreground">{author} 작가</p>
+              <p className="text-sm text-muted-foreground">{coverByline(author)}</p>
             </div>
           </div>
         )}
@@ -1109,7 +1109,9 @@ const PreviewStory = () => {
     if (failed > 0) {
       toast({
         title: "일부 삽화를 건너뛰었어요",
-        description: `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 생성됐어요.`,
+        description: succeeded > 0
+          ? `${failed}개 페이지는 이미지 없이 보여요. 나머지 ${succeeded}장은 그려졌어요.`
+          : `${failed}개 페이지를 그리지 못했어요. 잠시 뒤 다시 열면 채워질 수 있어요.`,
         // 전부 실패 = 진짜 실패(빨강) / 일부만 실패 = 부분 성공이므로 안내(warning).
         // 구 코드의 "default"는 성공 토스트와 같은 모양이라 "일부 빠졌다"는 신호가 안 갔다.
         variant: failed === targets.length ? "destructive" : "warning",
