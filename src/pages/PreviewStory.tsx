@@ -168,8 +168,10 @@ const TextPage = forwardRef<HTMLDivElement, {
   isReadAloudHighlight?: boolean;
   authorName?: string;
   storyTitle?: string;
+  /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
+  freeShotUrls?: string[];
   onPayClick?: () => void;
-}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, onPayClick }, ref) => {
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShotUrls, onPayClick }, ref) => {
   const firstChar = page.content.trim().charAt(0) || "";
   const restContent = page.content.trim().slice(firstChar.length);
 
@@ -193,6 +195,7 @@ const TextPage = forwardRef<HTMLDivElement, {
               storyTitle={storyTitle}
               freePages={FREE_PREVIEW_PAGES}
               totalPages={STORYBOOK_PAGE_COUNT}
+              freeShotUrls={freeShotUrls}
               onPayClick={onPayClick}
             />
           </div>
@@ -234,9 +237,11 @@ const SpreadPage = forwardRef<HTMLDivElement, {
   storyTitle?: string;
   portraitUrl?: string;
   characterName?: string;
+  /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
+  freeShotUrls?: string[];
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, onPayClick, onRetry }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, onPayClick, onRetry }, ref) => {
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
@@ -251,6 +256,7 @@ const SpreadPage = forwardRef<HTMLDivElement, {
                 storyTitle={storyTitle}
                 freePages={FREE_PREVIEW_PAGES}
                 totalPages={STORYBOOK_PAGE_COUNT}
+                freeShotUrls={freeShotUrls}
                 onPayClick={onPayClick}
                 portraitUrl={portraitUrl}
                 characterName={characterName}
@@ -866,6 +872,18 @@ const PreviewStory = () => {
       })));
     }
   }, [toast]);
+
+  /**
+   * 결제 게이트 증거 스트립 — 무료 구간에서 **생성이 끝난** 삽화만.
+   * 생성 중(isGeneratingImage)·실패분은 제외한다. 게이트는 없는 걸 그리지 않는다.
+   */
+  const freeShotUrls = useMemo(
+    () =>
+      storyPages
+        .filter((p) => p.number <= FREE_PREVIEW_PAGES && !!p.imageUrl)
+        .map((p) => p.imageUrl as string),
+    [storyPages],
+  );
 
   /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
   const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
@@ -1869,6 +1887,7 @@ const PreviewStory = () => {
                             storyTitle={storyTitle}
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
+                            freeShotUrls={freeShotUrls}
                             onPayClick={openPayModal}
                             onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                           />
@@ -1890,6 +1909,7 @@ const PreviewStory = () => {
                             isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                             authorName={authorName}
                             storyTitle={storyTitle}
+                            freeShotUrls={freeShotUrls}
                             onPayClick={openPayModal}
                           />,
                         ])),

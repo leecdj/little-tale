@@ -5,64 +5,70 @@ import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 import { paywallAuthorLabel, paywallParentFrame, lockedPageNumbers } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
-/** 장면색 로테이션(DESIGN §3 동화적 팔레트) — 썸네일 상단 가짜 삽화 타일 */
-const SCENE_TILES = [
-  "from-lilac/45 to-sky/30",
-  "from-mint/45 to-sky/25",
-  "from-peach/50 to-lilac/30",
-  "from-sky/45 to-mint/30",
-];
-
 /**
- * 잠긴 페이지 블러 썸네일 그리드 — loss aversion 가시화 (BACKLOG 🟡 확정 설계).
- * 그리드는 장식(aria-hidden·블러·선택불가), 의미는 오버레이 칩이 전달한다.
- * 실제 산문·삽화는 렌더하지 않는다(결말 노출 0 — 스켈레톤 라인만).
+ * 결제 직전 증거 스트립 — 아이가 **이미 받은** 삽화를 컬러로 보여주고 옆에 남은 장수를 붙인다.
+ *
+ * 이전 구현(~2026-07-26)은 CSS 그라데이션으로 만든 가짜 페이지 16장을 블러 처리해 깔았다.
+ * 돈 내기 직전에 "네 책"이라며 내용 없는 사각형을 보여주는 셈이라, 가까이 보면 비어 있는 게 드러났다.
+ * 잠긴 페이지의 삽화는 결제 전엔 생성되지 않으므로(무료 구간만 생성) 보여줄 진짜 원본이 없다 —
+ * 그래서 **없는 것을 그리는 대신 있는 것을 보여준다**: 받은 그림은 선명하게, 남은 몫은 숫자로.
+ *
+ * 그림이 아직 하나도 없으면(생성 중) 스트립을 그리지 않는다. 가짜로 채우지 않는다.
+ * 결말 노출 0 원칙은 그대로 — 잠긴 페이지의 산문·삽화는 여전히 렌더하지 않는다.
  */
 export const LockedPagesTeaser = ({
   freePages,
   totalPages,
   storyTitle,
+  freeShotUrls = [],
   compact,
 }: {
   freePages: number;
   totalPages: number;
   storyTitle?: string;
+  /** 무료 구간에서 **실제로 생성 완료된** 삽화 URL만. 미완성은 호출부가 걸러 넘긴다. */
+  freeShotUrls?: string[];
   compact?: boolean;
 }) => {
-  const pages = lockedPageNumbers(freePages, totalPages);
-  if (pages.length === 0) return null;
+  const lockedCount = lockedPageNumbers(freePages, totalPages).length;
+  const shots = freeShotUrls.filter(Boolean).slice(0, 4);
+  if (lockedCount === 0 || shots.length === 0) return null;
   const title = storyTitle?.trim();
   return (
-    <div className="relative w-full">
+    <div className="w-full">
       <div
-        className={cn("grid grid-cols-6 blur-[2px] opacity-90 select-none pointer-events-none", compact ? "gap-1" : "gap-1.5")}
-        aria-hidden
+        className={cn("grid", compact ? "gap-1" : "gap-1.5")}
+        /* 칼럼 수가 그림 장수에 따라 변한다 — Tailwind 동적 클래스(grid-cols-${n})는
+           빌드 시 생성되지 않아 무음 실패하므로 인라인 style로 지정한다. */
+        style={{ gridTemplateColumns: `repeat(${shots.length + 1}, minmax(0, 1fr))` }}
       >
-        {pages.map((n, i) => (
-          <div key={n} className="aspect-[3/4] rounded-md border border-black/[0.05] bg-card overflow-hidden">
-            <div className={cn("w-full h-1/2 bg-gradient-to-br", SCENE_TILES[i % SCENE_TILES.length])} />
-            <div className={cn("px-1 space-y-0.5", compact ? "pt-1" : "pt-1.5")}>
-              <div className="h-[3px] rounded-full bg-foreground/15 w-full" />
-              <div className="h-[3px] rounded-full bg-foreground/10 w-3/4 mx-auto" />
-            </div>
-            <div className="text-center text-[7px] leading-none text-muted-foreground/60 pt-0.5">{n}</div>
+        {shots.map((url, i) => (
+          <div
+            key={url}
+            className="aspect-[3/4] rounded-md overflow-hidden border border-black/[0.06] bg-card shadow-sm"
+          >
+            <img
+              src={url}
+              alt={`이미 받은 ${i + 1}쪽 그림`}
+              className="w-full h-full object-cover"
+            />
           </div>
         ))}
-      </div>
-      <div className="absolute inset-0 grid place-items-center">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full bg-card/95 border border-primary/20 shadow-md",
-            "px-3 py-1.5 font-semibold text-foreground break-keep text-center max-w-[92%]",
-            compact ? "text-[11px]" : "text-xs",
-          )}
-        >
-          <Lock className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden />
-          <span>
-            {title ? `《${title}》 ` : ""}남은 {pages.length}장이 잠겨 있어요
+        <div className="aspect-[3/4] rounded-md border border-dashed border-primary/40 bg-primary/[0.07] flex flex-col items-center justify-center gap-0.5 text-primary">
+          <Lock className={compact ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden />
+          <span className={cn("font-extrabold leading-none", compact ? "text-[11px]" : "text-xs")}>
+            +{lockedCount}
           </span>
-        </span>
+        </div>
       </div>
+      <p
+        className={cn(
+          "text-center text-muted-foreground break-keep",
+          compact ? "text-[10px] pt-1" : "text-[11px] pt-1.5",
+        )}
+      >
+        {title ? `《${title}》 ` : ""}여기까지가 지금 받은 그림 · 남은 {lockedCount}장이 기다려요
+      </p>
     </div>
   );
 };
@@ -83,12 +89,14 @@ export const PaywallCtaPanel = ({
   characterName,
   showAvatar,
   compact,
+  freeShotUrls,
 }: {
   authorName?: string;
   storyTitle?: string;
   freePages: number;
   totalPages: number;
   onPayClick?: () => void;
+  freeShotUrls?: string[];
   portraitUrl?: string;
   characterName?: string;
   showAvatar?: boolean;
@@ -116,7 +124,13 @@ export const PaywallCtaPanel = ({
         <strong className="font-bold">{paywallAuthorLabel(authorName)}!</strong> 우리의 남은 여정을 함께 확인해요!
       </p>
     </div>
-    <LockedPagesTeaser freePages={freePages} totalPages={totalPages} storyTitle={storyTitle} compact={compact} />
+    <LockedPagesTeaser
+      freePages={freePages}
+      totalPages={totalPages}
+      storyTitle={storyTitle}
+      freeShotUrls={freeShotUrls}
+      compact={compact}
+    />
     <Button
       variant="hero"
       className={cn("w-full rounded-full touch-target-lg font-extrabold", compact ? "max-w-xs h-11 text-sm" : "h-12")}
