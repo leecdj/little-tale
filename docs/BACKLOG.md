@@ -26,6 +26,7 @@
 
 ## 🔴 런칭 차단 (돈 받으려면 필수)
 
+- [ ] **랜딩 신뢰 P0 — 깨진 샘플 표지 2장 + "진짜 이야기" 후기 라벨** — `storybook-sample-1.jpg`·`sample-4.jpg`에 AI 깨진 영문("Wacliea Book Story Book" 등)이 그대로 히어로·쇼케이스에 노출되고, 창작 후기 10건이 "부모님들이 전해 주는 진짜 이야기예요" + "1,200+명" 배지로 표기됨(pre-launch 거짓 소셜프루프 — 표시광고법 리스크). 상세·개선안 = `docs/audits/2026-07-26-experience-audit.md` §8 P0-4. `[확인법]` `src/assets/storybook-sample-1.jpg` 열어 영문 텍스트 육안 + `grep -n "진짜 이야기\|1,200+" src/pages/HomePage.tsx`
 - [ ] **⭐ 배포후 실플레이 QA 1권 완주 — 통합 게이트** — 여러 항목이 각자 "실플레이 QA 잔여"로 흩어져 있던 것을 **한 번의 완주로 동시 검증**하도록 통합. 라이브(배포 프리뷰)에서 sprout+companion 1권 완주하며 아래를 육안 확인:
   - ① **freeze 0 · 20장 100%** (Phase 1 게이트 — 실런타임 재현 시 매출차단으로 재승격) · **CTA 3장째** · **결제후 전달**
   - ② **companion 산문이 저작본 그대로** (LLM 재창작 우회 확인)
