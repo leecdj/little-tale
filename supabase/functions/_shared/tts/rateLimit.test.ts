@@ -1,8 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits,
-} from "./rateLimit.ts";
+import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits } from "./rateLimit.ts";
 
 const d = new Date("2026-07-01T12:34:56Z");
 
@@ -30,4 +28,50 @@ test("resolveLimits: 기본값 + env override", () => {
   assert.deepEqual(resolveLimits(() => undefined), { global: 20000, ip: 60, story: 200 });
   const get = (k: string) => ({ TTS_Q_GLOBAL_DAILY_MAX: "5", TTS_Q_IP_WINDOW_MAX: "2", TTS_Q_STORY_MAX: "3" } as Record<string, string>)[k];
   assert.deepEqual(resolveLimits(get), { global: 5, ip: 2, story: 3 });
+});
+
+
+// ── scope 네임스페이스 (감사 P0-3: page 경로에 가드가 없던 문제) ──
+
+test("🔒 회귀가드: scope 생략 = 질문 경로 기존 키와 byte-동일", () => {
+  const d = new Date(Date.UTC(2026, 6, 1, 12, 34));
+  // 이 세 값이 바뀌면 프로덕션의 누적 카운터가 끊긴다(한도가 리셋되어 방어가 잠시 사라짐)
+  assert.equal(globalDayKey(d), "global:2026-07-01");
+  assert.equal(ipWindowKey("1.2.3.4", d), "ip:1.2.3.4:202607011230");
+  assert.equal(storyKey("abc"), "story:abc");
+});
+
+test("scope='page'는 별도 네임스페이스 — 질문 예산을 갉아먹지 않는다", () => {
+  const d = new Date(Date.UTC(2026, 6, 1, 12, 34));
+  assert.equal(globalDayKey(d, "page"), "global:page:2026-07-01");
+  assert.equal(ipWindowKey("1.2.3.4", d, "page"), "ip:page:1.2.3.4:202607011230");
+  assert.equal(storyKey("abc", "page"), "story:page:abc");
+});
+
+test("두 경로의 버킷은 절대 겹치지 않는다 (같은 시각·같은 IP·같은 story)", () => {
+  const d = new Date(Date.UTC(2026, 6, 1, 12, 34));
+  const q = [globalDayKey(d), ipWindowKey("1.2.3.4", d), storyKey("abc")];
+  const p = [globalDayKey(d, "page"), ipWindowKey("1.2.3.4", d, "page"), storyKey("abc", "page")];
+  for (const a of q) for (const b of p) assert.notEqual(a, b);
+  // RPC가 세 버킷을 각각 증가시키므로 한 호출 안에서도 세 키가 서로 달라야 한다
+  assert.equal(new Set([...q, ...p]).size, 6);
+});
+
+test("resolvePageLimits: 기본값 + env override", () => {
+  const d = resolvePageLimits(() => undefined);
+  assert.equal(d.global, 20000);
+  assert.equal(d.ip, 120);
+  assert.equal(d.story, 300);
+
+  const env: Record<string, string> = { TTS_PAGE_IP_WINDOW_MAX: "5", TTS_PAGE_STORY_MAX: "7" };
+  const o = resolvePageLimits((k) => env[k]);
+  assert.equal(o.ip, 5);
+  assert.equal(o.story, 7);
+  assert.equal(o.global, 20000); // 미지정은 기본값 유지
+});
+
+test("resolvePageLimits: 0·음수·비수치는 기본값으로 되돌린다(한도 0으로 서비스 정지 방지)", () => {
+  for (const bad of ["0", "-1", "abc", ""]) {
+    assert.equal(resolvePageLimits((k) => (k === "TTS_PAGE_IP_WINDOW_MAX" ? bad : undefined)).ip, 120);
+  }
 });

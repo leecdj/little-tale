@@ -11,7 +11,7 @@ import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 import { synthPlanForBubble } from "../_shared/tts/emotionForText.ts";
-import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits } from "../_shared/tts/rateLimit.ts";
+import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits, type Limits } from "../_shared/tts/rateLimit.ts";
 
 const BUCKET = "story-tts";
 
@@ -44,6 +44,53 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    /**
+     * 합성 직전 비용 가드 — **캐시 미스 경로에서만** 부른다(캐시 히트는 비용 0이라 세지 않는다).
+     * 통과면 null, 차단이면 429 Response를 돌려준다.
+     *
+     * [P0-3] 이 가드는 원래 `kind === "question"` 분기 **안에만** 있어 page 경로가
+     * 무인증·무제한이었다. 이제 두 경로가 공용으로 쓰되 **예산은 분리**한다(scope).
+     *
+     * ⚠️ **fail-closed** — RPC가 실패하면 통과가 아니라 차단이다. fail-open이면
+     * 카운터가 죽는 순간 방어도 함께 죽어 "가드가 있다"는 착각만 남는다.
+     * 대가: DB 장애 시 읽어주기가 멈춘다(이야기 진행 자체는 영향 없음).
+     * 되돌리려면 이 함수의 두 catch/error 분기를 `return null`로 바꾸면 된다.
+     */
+    const enforceSynthesisRateLimit = async (
+      scope: "" | "page",
+      limits: Limits,
+    ): Promise<Response | null> => {
+      const now = new Date();
+      const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+      try {
+        const { data: counts, error: rlErr } = await supabase.rpc("increment_tts_counters", {
+          p_global: globalDayKey(now, scope),
+          p_ip: ipWindowKey(ip, now, scope),
+          p_story: storyKey(storyId, scope),
+        });
+        if (rlErr) {
+          console.error(`[generate-tts] rate-limit RPC failed, fail-closed (scope=${scope || "q"}):`, rlErr.message);
+          return errorResponse("TTS_RATE_LIMIT_UNAVAILABLE", 503);
+        }
+        const row = Array.isArray(counts) ? counts[0] : counts;
+        if (!row) {
+          console.error(`[generate-tts] rate-limit RPC returned no row, fail-closed (scope=${scope || "q"})`);
+          return errorResponse("TTS_RATE_LIMIT_UNAVAILABLE", 503);
+        }
+        if (isRateLimited({ global: row.global_count, ip: row.ip_count, story: row.story_count }, limits)) {
+          console.warn(`[generate-tts] rate limited scope=${scope || "q"} story=${storyId} ip=${ip} counts=`, row);
+          return errorResponse("TTS_RATE_LIMITED", 429);
+        }
+        return null;
+      } catch (e) {
+        console.error(
+          `[generate-tts] rate-limit check threw, fail-closed (scope=${scope || "q"}):`,
+          e instanceof Error ? e.message : e,
+        );
+        return errorResponse("TTS_RATE_LIMIT_UNAVAILABLE", 503);
+      }
+    };
+
     // ── 질문 읽어주기(Typecast child 고정, 글로벌 텍스트 해시 캐시) ──
     // 저작 결정론 텍스트(Sprout)는 유저 간 동일 → q2/{hash} 공유로 합성 비용이 코퍼스당 1회로 수렴.
     if (kind === "question") {
@@ -64,30 +111,9 @@ serve(async (req) => {
         return successResponse({ audioUrl: pub.publicUrl, cached: true });
       }
       // ── 비용 가드(캐시 미스 시에만 = 실제 합성 직전). 캐시 히트는 위에서 이미 반환됨(비용 0). ──
-      try {
-        const now = new Date();
-        const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
-        const { data: counts, error: rlErr } = await supabase.rpc("increment_tts_counters", {
-          p_global: globalDayKey(now),
-          p_ip: ipWindowKey(ip, now),
-          p_story: storyKey(storyId),
-        });
-        if (rlErr) {
-          console.warn("[generate-tts] rate-limit RPC failed, fail-open:", rlErr.message);
-        } else {
-          const row = Array.isArray(counts) ? counts[0] : counts;
-          const limits = resolveLimits((k) => Deno.env.get(k));
-          if (row && isRateLimited(
-            { global: row.global_count, ip: row.ip_count, story: row.story_count },
-            limits,
-          )) {
-            console.warn(`[generate-tts] rate limited story=${storyId} ip=${ip} counts=`, row);
-            return errorResponse("TTS_RATE_LIMITED", 429);
-          }
-        }
-      } catch (e) {
-        console.warn("[generate-tts] rate-limit check threw, fail-open:", e instanceof Error ? e.message : e);
-      }
+      // 버킷 키는 scope="" — 기존 질문 키와 **byte-동일**이라 누적 카운터가 이어진다.
+      const qBlocked = await enforceSynthesisRateLimit("", resolveLimits((k) => Deno.env.get(k)));
+      if (qBlocked) return qBlocked;
 
       const qAdapter = getTtsAdapter();
       let qBytes: Uint8Array;
@@ -130,6 +156,12 @@ serve(async (req) => {
       const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(key);
       return successResponse({ audioUrl: pub.publicUrl, cached: true });
     }
+
+    // 1.5) 비용 가드 — [P0-3] 이 경로엔 원래 가드가 **없었다**(무인증·무제한).
+    //      캐시 미스 뒤(=실제 합성 직전)라 캐시 히트는 여전히 비용·카운트 0이다.
+    //      scope="page" — 질문 예산과 분리된 버킷.
+    const pageBlocked = await enforceSynthesisRateLimit("page", resolvePageLimits((k) => Deno.env.get(k)));
+    if (pageBlocked) return pageBlocked;
 
     // 2) 합성 (현재 stub → 501; 제공사 어댑터 채우면 동작)
     const adapter = getTtsAdapter();
