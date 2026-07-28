@@ -3,7 +3,7 @@
  * 신규 유저는 로그인 불필요 — "그냥 만들기 시작하기"로 익명 시작.
  */
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,11 +12,16 @@ import { ArrowLeft, Mail, ArrowRight, Sparkles } from "lucide-react";
 import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
+import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { Footer } from "@/components/Footer";
 
 const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  // 결제 시트 등에서 ?returnTo=<내부경로>로 진입한 유저는 로그인 후 그 화면으로 복귀
+  // (과거엔 무조건 /my-library 착지 → 결제 의사 유저가 미리보기로 돌아갈 길이 없었다. 감사 P0-2②)
+  const [searchParams] = useSearchParams();
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,8 +44,9 @@ const Login = () => {
     // 로그인 계정의 child_profile id를 localStorage에 적재 (옛 익명 id 잔존 방지)
     await ensureChildProfileForCurrentUser();
     setIsSubmitting(false);
-    toast({ title: "로그인 완료!", description: "내 책장으로 이동해요." });
-    navigate("/my-library");
+    toast({ title: "로그인 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
+    // replace: 뒤로가기가 로그인 폼으로 되돌아가지 않게
+    navigate(returnTo ?? "/my-library", { replace: true });
   };
 
   const handleForgot = async () => {
