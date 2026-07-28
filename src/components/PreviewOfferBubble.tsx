@@ -71,12 +71,19 @@ export const PreviewOfferBubble = ({
 
         {phase === "done" && previewImageUrl && (
           <div className="mt-4 space-y-3">
-            <figure className="w-full">
+            {/* [감사 P0-1] 그림 공개 = 이 제품이 파는 것의 첫 등장이자 퍼널 첫 후크.
+                fade로만 나타나면 감정 볼륨이 카드 탭보다 낮다 — 팝인 + 빛 스윕 1회로 "짜잔".
+                스윕은 1회만(무한 반복은 그림 읽기를 방해한다), reduced-motion에선 숨긴다. */}
+            <figure className="relative w-full overflow-hidden rounded-xl animate-pop">
               <img
                 src={previewImageUrl}
                 alt="이야기 미리보기 삽화"
                 className="block w-full aspect-square object-cover rounded-xl border border-border/60"
                 decoding="async"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 animate-reveal-sweep bg-gradient-to-r from-transparent via-white/55 to-transparent motion-reduce:hidden"
               />
             </figure>
             {previewStoryText ? (
