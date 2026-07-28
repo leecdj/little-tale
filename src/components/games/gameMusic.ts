@@ -127,7 +127,10 @@ function ensure(): AudioContext | null {
       if (!Ctor) return null;
       ctx = new Ctor();
       master = ctx.createGain();
-      master.gain.value = MASTER_GAIN;
+      // 방어적 하드닝 — 동작상 뮤트는 play()의 매 호출 muted 가드(:154)가 이미 보장한다.
+      // 태생 gain까지 muted에 맞추는 건 미래의 직접 연결이 가드를 우회해도 소리가
+      // 새지 않게 하는 이중 방어(현재 동작 불변).
+      master.gain.value = muted ? 0 : MASTER_GAIN;
       // 리미터 — 여러 성부가 동시에 울릴 때 합이 1을 넘어 깨지는 것을 막는다
       const limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -6;
@@ -255,4 +258,4 @@ export function setGameMusicMuted(next: boolean): void {
 }
 
 /** 테스트용 — 스케줄 로직이 순수하게 검증되도록 노출 */
-export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo, takeStartDelay, startOffsetS };
+export const __music = { BPM, BPM_MAX, BEAT, BAR, PROGRESSION, MELODY, MASTER_GAIN, beatNow, setMusicTempo, takeStartDelay, startOffsetS, masterGainValue: () => master?.gain.value ?? null };

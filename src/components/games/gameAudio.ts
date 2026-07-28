@@ -11,11 +11,15 @@
  * 게임 진입 자체가 탭이므로 unlock()을 그 시점에 부른다. 실패는 전부 무음 통과(소리는 가산점).
  */
 
-import { portalIntroSchedule } from "./portalIntro";
+// .ts 확장 명시 — node --test(ESM)가 이 모듈을 테스트에서 import할 수 있게 (엔진들과 동일 패턴)
+import { portalIntroSchedule } from "./portalIntro.ts";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let muted = false;
+
+/** 마스터 볼륨 상수 — ensure()와 setGameAudioMuted() 양쪽이 이 값을 쓴다(gameMusic과 동일 규칙). */
+const MASTER_GAIN = 0.32;
 
 function ensure(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -25,7 +29,10 @@ function ensure(): AudioContext | null {
       if (!Ctor) return null;
       ctx = new Ctor();
       master = ctx.createGain();
-      master.gain.value = 0.32;
+      // 방어적 하드닝 — 동작상 뮤트는 tone()/noise()의 매 호출 muted 가드(:76,:100)가 이미
+      // 보장한다. 여기서 태생 gain까지 muted에 맞추는 건, master에 직접 연결하는 미래
+      // 코드가 그 가드를 우회해도 소리가 새지 않게 하는 이중 방어(현재 동작 불변).
+      master.gain.value = muted ? 0 : MASTER_GAIN;
       master.connect(ctx.destination);
     }
     return ctx;
@@ -42,12 +49,15 @@ export function unlockGameAudio(): void {
 
 export function setGameAudioMuted(next: boolean): void {
   muted = next;
-  if (master) master.gain.value = next ? 0 : 0.32;
+  if (master) master.gain.value = next ? 0 : MASTER_GAIN;
 }
 
 export function isGameAudioMuted(): boolean {
   return muted;
 }
+
+/** 테스트용 — ensure()가 muted를 존중하는지 검증할 수 있게 마스터 gain을 노출 */
+export const __audio = { MASTER_GAIN, masterGainValue: () => master?.gain.value ?? null };
 
 type ToneOpts = {
   /** 시작 주파수(Hz) */
