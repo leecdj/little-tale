@@ -343,7 +343,7 @@ SpreadPage.displayName = "SpreadPage";
  * 요정 대기 화면 — 미리보기 async split에서 첫 페이지가 준비되기 전(포그라운드 생성 중) 표시.
  * ⚠️ Lottie placeholder(CSS 애니). 화려한 bespoke 요정 비주얼은 §8.3 디자인 패스에서 교체 예정.
  */
-const FairyWaiting = ({ childName, phase }: { childName?: string; phase: "foreground" | "background" | "error" }) => {
+const FairyWaiting = ({ childName, phase, onRetry }: { childName?: string; phase: "foreground" | "background" | "error"; onRetry?: () => void }) => {
   const who = childName?.trim() ? childName.trim() : "우리 아이";
   if (phase === "error") {
     return (
@@ -353,6 +353,13 @@ const FairyWaiting = ({ childName, phase }: { childName?: string; phase: "foregr
         <GameGlyph name="sparkle" className="h-12 w-12 opacity-50 saturate-0" />
         <p className="text-base font-semibold text-foreground">동화책을 만들지 못했어요</p>
         <p className="text-sm text-muted-foreground">잠시 후 다시 시도해주세요.</p>
+        {/* 복구 버튼 — 없으면 이 화면이 막다른 골목(수동 새로고침만이 탈출구인데 부모는 모른다. 감사 P0-2①) */}
+        {onRetry && (
+          <Button size="sm" variant="outline" className="mt-1" onClick={onRetry}>
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
+            다시 만들기
+          </Button>
+        )}
       </div>
     );
   }
@@ -1313,6 +1320,16 @@ const PreviewStory = () => {
     }
   }, [runBackgroundText]);
 
+  /** 포그라운드 실패(페이지 0장) 대기화면의 "다시 만들기" — 전체 생성 재시작(감사 P0-2①).
+   *  generateTextPagesAsync가 시작 즉시 phase를 foreground로 바꿔 버튼이 사라지지만,
+   *  같은 프레임 연타에 대비해 in-flight 가드를 둔다(중복 LLM 콜 방지). */
+  const fgRetryInFlightRef = useRef(false);
+  const retryForegroundText = useCallback(() => {
+    if (fgRetryInFlightRef.current) return;
+    fgRetryInFlightRef.current = true;
+    void generateTextPagesAsync().finally(() => { fgRetryInFlightRef.current = false; });
+  }, [generateTextPagesAsync]);
+
   const handleSaveChanges = () => {
     toast({ title: "저장 완료!", description: "제목과 작가명이 성공적으로 변경되었습니다." });
     const storedStorybook = sessionStorage.getItem('generatedStorybook');
@@ -1488,6 +1505,52 @@ const PreviewStory = () => {
     setPayStep("checkout"); // 계정 준비 완료 → 결제 시트
   };
 
+  /**
+   * [감사 P0-2③] 결제 confirm 후처리 — (미완이면) 텍스트 복구 → 완성 영속 → 잠금 페이지 이미지 착수.
+   * handlePayment에서 분리한 이유: 이 체인은 최악 수 분(runBackgroundText 150s 타임아웃 ×2)이라
+   * 결제 모달이 이걸 기다리면 "결제 처리 중..."이 돈 낸 직후에 수 분 고정된다 — 화면 멈춤으로 읽히는
+   * 최악의 타이밍. 순서·실패 처리는 분리 전과 동일(회귀 없음) — 모달이 기다리지 않게 됐을 뿐이고,
+   * 실패는 침묵하지 않고 error 상태 + 재시도 배너(유료도 표시)가 복구 경로를 보장한다.
+   */
+  const completePaidBookInBackground = async () => {
+    // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
+    // (과거 버그: 결제 후 generateAllImages만 → 미완 유저는 결제해도 3장~ 텍스트가 영영 안 옴. 이미지뿐 아니라 텍스트도 복구.)
+    if (storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
+      // 결제 *이전부터* 남아 있던 stale "error"(재시도 배너 떠 있는 채 결제하는, 명시적으로 지원되는
+      // 경로)가 persist effect의 완성표시 가드를 통과시키지 않도록, 이번 결제 건의 복구가 "진행 중"임을
+      // 먼저 선언한다 — 이로써 가드의 "error"는 항상 "이 복구 시도가 끝나고 포기됨"만 뜻한다.
+      if (isMountedRef.current) setPreviewTextGen("background");
+      // 저렴한 재시도 1회 — 단발 실패(이 버그의 원인인 150s 타임아웃)에도 유료 유저가 2장에 갇히지 않도록.
+      try {
+        await runBackgroundText();
+      } catch (e1) {
+        console.warn("[preview-async] 결제 후 텍스트 복구 1차 실패 — 재시도:", e1);
+        try {
+          await runBackgroundText();
+        } catch (e2) {
+          console.error("[preview-async] 결제 후 텍스트 복구 재시도 실패:", e2);
+          if (isMountedRef.current) setPreviewTextGen("error");
+          toast({ title: "뒷부분을 불러오지 못했어요", description: "‘다시 시도’를 눌러 주세요.", variant: "destructive" });
+        }
+      }
+    }
+    // ③ one-way door: 완성표시(status=completed)는 결제 후로 미룬다.
+    // → 미결제 무료 미리보기 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
+    const dbStoryId = sessionStorage.getItem("dbStoryId");
+    if (dbStoryId) {
+      const pagesForDb = storyPagesRef.current.map((p) => ({
+        pageNumber: p.number,
+        content: p.content,
+        imagePrompt: p.imagePrompt ?? null,
+        imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
+      }));
+      await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
+    }
+    // 잠금 해제된 나머지 페이지 이미지 생성. 최신 스냅샷(storyPagesRef)으로 stale 방지 +
+    // 무료생성이 아직 진행 중이면 single-flight 가드가 끝난 뒤 자동 재실행.
+    generateAllImages(storyPagesRef.current);
+  };
+
   // 결제(2단계 / 로그인 유저는 유일 단계) — 게이트웨이는 payments.requestPayment 단일 진입점 경유.
   const handlePayment = async () => {
     setPayEmailError("");
@@ -1544,43 +1607,13 @@ const PreviewStory = () => {
     }
     sessionStorage.setItem("hasPaid", "true");
 
-    // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
-    // (과거 버그: 결제 후 generateAllImages만 → 미완 유저는 결제해도 3장~ 텍스트가 영영 안 옴. 이미지뿐 아니라 텍스트도 복구.)
-    if (storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
-      // 저렴한 재시도 1회 — 단발 실패(이 버그의 원인인 150s 타임아웃)에도 유료 유저가 2장에 갇히지 않도록.
-      // 재시도까지 실패하면 침묵하지 않고 error 상태로 → 재시도 배너(유료도 표시)로 복구 경로 보장.
-      try {
-        await runBackgroundText();
-      } catch (e1) {
-        console.warn("[preview-async] 결제 후 텍스트 복구 1차 실패 — 재시도:", e1);
-        try {
-          await runBackgroundText();
-        } catch (e2) {
-          console.error("[preview-async] 결제 후 텍스트 복구 재시도 실패:", e2);
-          if (isMountedRef.current) setPreviewTextGen("error");
-          toast({ title: "뒷부분을 불러오지 못했어요", description: "‘다시 시도’를 눌러 주세요.", variant: "destructive" });
-        }
-      }
-    }
-    // ③ one-way door: 완성표시(status=completed)는 결제 후로 미룬다.
-    // → 미결제 무료 미리보기 row는 in-progress(책장/reopen 미노출)로 남아 미결제 노출을 원천 차단.
-    const dbStoryId = sessionStorage.getItem("dbStoryId");
-    if (dbStoryId) {
-      const pagesForDb = storyPagesRef.current.map((p) => ({
-        pageNumber: p.number,
-        content: p.content,
-        imagePrompt: p.imagePrompt ?? null,
-        imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
-      }));
-      await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
-    }
+    // [감사 P0-2③] 해금은 즉시, 복구는 백그라운드 — confirm 성공 시점에 모달을 닫는다.
+    // 과거엔 텍스트 복구·완성 영속을 이 자리에서 await해 "결제 처리 중..."이 최악 수 분 고정됐다.
     setHasPaidDigital(true);
     setIsPaying(false);
     setShowPayModal(false);
     toast({ title: "결제 완료!", description: "전체 동화책 삽화를 만들고 있어요." });
-    // 잠금 해제된 나머지 페이지 이미지 생성. 최신 스냅샷(storyPagesRef)으로 stale 방지 +
-    // 무료생성이 아직 진행 중이면 single-flight 가드가 끝난 뒤 자동 재실행.
-    generateAllImages(storyPagesRef.current);
+    void completePaidBookInBackground();
   };
 
   // Phase 3C: 완성 DB row에 현재 pages(URL) 동기화 (incremental — 업로드된 만큼 반영, 떠나도 보존)
@@ -1605,6 +1638,12 @@ const PreviewStory = () => {
   // 완성된 페이지는 즉시 영속화되어, 떠나도 재생성되지 않는다.
   useEffect(() => {
     if (!hasPaidDigital || persistingRef.current) return;
+    // [감사 P0-2③ 후속] 완성표시 불변식 — hasPaidDigital이 이제 텍스트 복구 *전에* true가 되므로
+    // (confirm 즉시 모달 닫기), 여기서 바로 동기화하면 복구가 끝나기 전의 부분 페이지(무료 N장)로
+    // stories.pages를 덮어쓰고 status='completed'가 찍히는 레이스가 생긴다(그 창에서 탭이 닫히면
+    // 유료 책이 부분 페이지로 고정). 전체 텍스트 확보(정상) 또는 복구 포기(error — 분리 전에도
+    // 존재하던 부분-완성 경로)일 때만 영속을 진행해 "영속은 항상 최종 텍스트 이후" 순서를 유지한다.
+    if (storyPagesRef.current.length < STORYBOOK_PAGE_COUNT && previewTextGen !== "error") return;
     const storyId = sessionStorage.getItem("dbStoryId");
     if (!storyId) return;
     const hasPending = storyPagesRef.current.some(
@@ -1643,7 +1682,7 @@ const PreviewStory = () => {
       }
       persistingRef.current = false;
     })();
-  }, [storyPages, hasPaidDigital]);
+  }, [storyPages, hasPaidDigital, previewTextGen]);
 
   /** 펼침 너비 95vw·최대 1200px. 모바일 spread 높이는 첫 측정만(vh 재계산 시 주소창으로 책이 흔들림) */
   const mobileFlipDimsRef = useRef<{ pageW: number; pageH: number } | null>(null);
@@ -1820,7 +1859,11 @@ const PreviewStory = () => {
               >
               {/* 미리보기 async split: 첫 페이지 준비 전엔 요정 대기 화면 */}
               {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
-                <FairyWaiting childName={authorName} phase={previewTextGen === "background" ? "background" : previewTextGen === "error" ? "error" : "foreground"} />
+                <FairyWaiting
+                  childName={authorName}
+                  phase={previewTextGen === "background" ? "background" : previewTextGen === "error" ? "error" : "foreground"}
+                  onRetry={previewTextGen === "error" ? retryForegroundText : undefined}
+                />
               )}
               {/* freeze 방어: 첫2장은 있는데 뒷이야기 생성이 실패한 경우 — 침묵하지 않고 에러+재시도를 노출한다.
                   미결제(결제 후크 옆 재시도)·유료(결제 후 복구 실패 stranding 방지) 양쪽에 노출한다. */}
@@ -2392,8 +2435,11 @@ const PreviewStory = () => {
                     사용자가 이 경로를 못 찾고 중복가입 시도 → 실패 → 이탈한다. */}
                 <p className="text-xs text-muted-foreground text-left mt-0.5">
                   이미 계정이 있으세요?{" "}
+                  {/* returnTo: 로그인 후 이 미리보기로 복귀 — 없으면 /my-library 착지로
+                      결제 의사 유저가 3화면 밖으로 밀려나 길을 잃는다(감사 P0-2②).
+                      미리보기 상태는 sessionStorage(generatedStorybook 등) 기반이라 같은 탭 복귀 시 보존. */}
                   <button
-                    onClick={() => navigate("/login")}
+                    onClick={() => navigate(`/login?returnTo=${encodeURIComponent("/story-studio/preview")}`)}
                     className="text-primary font-semibold underline underline-offset-2 hover:text-primary/80"
                   >
                     로그인 후 결제하기

@@ -36,6 +36,9 @@
 ### product
 - [ADR-0013](0013-single-sprout-level-for-all-ages.md) — 4~8세 전원 sprout 단일 레벨(sprout/strong 구분 폐지, strong은 백엔드 park)
 
+### payments
+- [ADR-0017](0017-payment-unlock-before-recovery.md) — 결제 confirm=즉시 해금, 복구·영속은 백그라운드(완성표시는 전체 텍스트 확보 또는 확정 실패 후에만 — 영속 effect 가드)
+
 ### games
 - [ADR-0015](0015-game-stake-not-punishment.md) — 미니게임 실수 정책 "스테이크≠벌"(칸 -1·바닥 0 허용, 게임오버·초기화 금지 — 운영 규칙 원본은 game-design 스킬 v2.1)
 - [ADR-0016](0016-game-shell-silent-portal-ritual.md) — 게임 셸은 서사를 말하지 않는다(챗 단일 화자 — intro/outro 화면·카피 소멸, 카드 탭=시작, 포털 의식 1.3s, BGM 페이드 브리지, 피날레 가시+자동 복귀)
