@@ -178,6 +178,23 @@ const CLEAR_HOLD_MS = 4400;
 /** "한 번 더"가 나타나는 시점(ms) — 축하가 먼저, 선택은 그다음. 보상을 가리지 않는다 */
 const REPLAY_REVEAL_MS = 900;
 
+/**
+ * 플레이 상한 — **아이가 손을 놓아도 게임은 반드시 끝난다.**
+ *
+ * 배경(2026-07-26 감사 P0-7): 셸에 play 단계 타임아웃이 없어 **24슬롯 중 23개가 무입력 시 무한**이었다.
+ * 8엔진 중 7개는 입력 없이 `isCleared`가 영원히 false이고(dodge는 오히려 `cleared`가 역행),
+ * slide만 자동 출발+중력으로 9초에 자기 종료했다. 그동안 `pendingGameAnswerRef`가 물려
+ * **이야기도 그 턴에서 함께 정지**했다 — 탈출구는 부모가 「건너뛰기」를 찾는 것뿐이라
+ * 자율 플레이가 구조적으로 성립하지 않았다.
+ *
+ * 엔진 8곳이 아니라 **셸 한 곳**에서 막는다 → 24슬롯 전부 덮이고 엔진 회귀면 0.
+ * `clear`로 보내므로 기존 축하·자동 복귀 경로를 그대로 타고, 아이는 "실패"를 보지 않는다
+ * (ADR-0015 스테이크≠벌).
+ *
+ * 값 근거: 유능한 플레이 실측이 대략 10~15초(dodge 11.9s 등)이므로 3배 여유.
+ */
+const PLAY_MAX_MS = 45_000;
+
 const burst = () => {
   try {
     confetti({
@@ -286,6 +303,14 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     // 마운트 1회 의식 — reduced는 마운트 시점 값이면 충분
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ── 안전망: 무입력이어도 플레이는 반드시 끝난다(P0-7) ──
+  // runId를 의존성에 두어 "한 번 더"로 다시 태어난 판도 자기 몫의 상한을 새로 받는다.
+  useEffect(() => {
+    if (phase !== "play") return;
+    const t = window.setTimeout(() => setPhase("clear"), PLAY_MAX_MS);
+    return () => window.clearTimeout(t);
+  }, [phase, runId]);
 
   // ── 피날레: 환호(톤별) → 홀드 → 닫는 괄호 소리 + 자동 복귀 ──
   // ⚠️ 클리어 차임은 게임 내부가 이미 울린다(7게임 전부) — 셸이 또 울리면 중복.
