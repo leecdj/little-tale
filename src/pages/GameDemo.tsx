@@ -88,7 +88,7 @@ const GameDemo = () => {
               className={`rounded-full px-3 py-1.5 text-xs font-bold shadow ${
                 g === id
                   ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
-                  : "bg-[hsl(var(--paper)/0.85)] text-[hsl(var(--ink-soft))]"
+                  : "bg-[hsl(var(--paper)/0.85)] text-muted-foreground"
               }`}
             >
               {GAME_LABELS[g]}
@@ -99,7 +99,7 @@ const GameDemo = () => {
 
       {/* slot 모드일 때 어떤 조합을 보는지 표시(검수 편의) */}
       {slot && (
-        <div className="absolute bottom-1 left-2 z-[60] rounded-full bg-[hsl(var(--paper)/0.85)] px-3 py-1.5 text-xs font-bold text-[hsl(var(--ink-soft))] shadow">
+        <div className="absolute bottom-1 left-2 z-[60] rounded-full bg-[hsl(var(--paper)/0.85)] px-3 py-1.5 text-xs font-bold text-muted-foreground shadow">
           slot: {slotKey}
           {cardIdx !== null ? ` card${cardIdx === 0 ? "A" : "B"}` : ""} → {slot.game}
         </div>
