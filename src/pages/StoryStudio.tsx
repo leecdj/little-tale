@@ -46,7 +46,7 @@ import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
-import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY } from "@/lib/storyResume";
+import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY, resolveRestoreChoicePrompt } from "@/lib/storyResume";
 import { shouldGuardStudioExit } from "@/lib/studioExitGuard";
 import { RETRY_BUBBLE_TEXT, retrySayBubbles } from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
@@ -1600,6 +1600,15 @@ const StoryStudio = () => {
         sessionStorage.setItem('hasPaid', 'true');
       }
     });
+    // [P0-4] 선택 카드 복원 — 없으면 이어하기·새로고침 후 탭할 것이 0개가 되어 이야기가 죽는다.
+    // 자유입력이 제거돼 있어(:2586 D2) 카드가 유일한 입력 수단이고, 카드를 채우는 유일한 함수
+    // prefetchBranchHints의 호출부 4곳은 전부 "질문 생성 응답 직후"라 복원 경로엔 없었다.
+    // companion+sprout이면 companionFallbackChoices가 네트워크 0으로 2장을 보장한다(:832-839).
+    // ⚠️ 질문 텍스트는 저장본을 쓴다 — 재생성하면 아이가 이미 본 질문이 바뀐다.
+    const restoreQuestion = resolveRestoreChoicePrompt(resume.messages, resume.answers, totalQuestions);
+    if (restoreQuestion) {
+      prefetchBranchHints(stripChoiceLines(restoreQuestion), resume.answers ?? []);
+    }
   };
 
   React.useEffect(() => {
