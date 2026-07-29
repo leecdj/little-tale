@@ -59,6 +59,8 @@
 - [ ] **[정리] 잔버그 묶음** — cross-turn 힌트 dedup · hint 후속(regex·hintType·maxChars) · hint-theme-v2 dead export·sprout 폴백 문장. (S)
 - [ ] **[게임] ST-G 게임필 2차 패스** — dodge 패턴/수집/아치 · sparkle 거동/2단팡 (5항목 = 각 1 PR·각 아이 판정). 착수 조건: ST-F 종결 또는 아이 지루함 반증. (M)
 - [ ] **[마케팅] Marketing 감사 P2 잔여 배치** — 진실 = `docs/audits/2026-07-29-marketing-growth-audit.md` §D. (배치)
+- [ ] **[이미지] 힌트 이미지 적합성 감사를 재개한다 (AI 메모리에서 승격)** — 2026-07-23 세션 한도로 중단. 부분 발견: adventure.explore.3.a 배경 틀림(HIGH)·magic 요정 색 불일치·nature goal.2 빨간모자. growth/friendship/family 미착수. (M)
+- [ ] **[이미지] 캐릭터 초상 후속 3건 (AI 메모리에서 승격, 검증됨·비긴급)** — 커버=첫페이지지 초상 아님 · 죽은 hasPaid 경로 · 미리보기 mutation 취약 (PR#7 검수 시 발견). (S)
 
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
 
@@ -82,3 +84,4 @@
 - [ ] **다중 조연 2명+ (helper·helpee 외 3번째)** — 조건: 🟣 QA 3건(NEXT 8) 종결. 4참조 희석 리스크 미검증.
 - [ ] **C3.5 world 이미지 앵커** — 조건: 세계관 시각 불일치 실증(텍스트 world 블록은 이미 프롬프트 방출 중).
 - [ ] **remediation-plan W3·W5 잔여 (에러추적·shadow 안전검증기·per-user 신원)** — 조건: 다음 보안/관측 배치 착수 시 계획서 재대조. 진실 = `docs/audits/2026-07-26-remediation-plan.md`. ⚠️ 이 계획서는 이번 감사 전까지 BACKLOG에 포인터가 없던 고아였다.
+- [ ] **StoryMemory M4~M6 (이야기 기억판 확장, AI 메모리에서 승격)** — 조건: R1(힌트 콜백) 라이브 성과 확인 후 재개 결정. M1~M3 토대·R1-A는 라이브, B(질문 콜백)는 발달 충돌로 접음(재론 금지).
