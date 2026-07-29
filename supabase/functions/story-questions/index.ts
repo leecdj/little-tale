@@ -47,6 +47,7 @@ import {
   storyQuestionsBodySchema,
 } from "../_shared/validateRequestBody.ts";
 import { guardPaidCall, CHAT_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
+import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
 
 /**
  * Story Questions Generator v4.1
@@ -93,11 +94,13 @@ serve(async (req) => {
       character,
       storyTitle,
       storyTheme,
-      storyLevel,
+      storyLevel: rawStoryLevel,
       childName,
       variationSeed,
     } = parsedBody.data;
-
+    // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
+    // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
+    const storyLevel = resolveStoryLevel(rawStoryLevel);
     const totalQ =
       typeof totalQuestions === "number" && totalQuestions > 0
         ? totalQuestions

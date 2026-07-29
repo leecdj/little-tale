@@ -30,6 +30,7 @@ import {
   type AnswerEndingType,
 } from "../_shared/answerAnalysis.ts";
 import { buildCompanionHintGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
+import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
 
 type HintType = "direction" | "answer";
 
@@ -354,12 +355,14 @@ serve(async (req) => {
       currentQuestion,
       previousAnswers,
       character,
-      storyLevel,
+      storyLevel: rawStoryLevel,
       storyTheme,
       currentQuestionNumber,
       totalQuestions,
     } = parsedBody.data;
-
+    // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
+    // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
+    const storyLevel = resolveStoryLevel(rawStoryLevel);
     const cleanQuestion = String(currentQuestion ?? "")
       .split(/[①②]/)[0]
       .trim();

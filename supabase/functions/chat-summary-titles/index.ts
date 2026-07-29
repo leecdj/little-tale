@@ -24,6 +24,7 @@ import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
 import { buildOutlineRepairInstruction, applyOutlineRepair } from "../_shared/pipeline/postProcessors/outlineRepair.ts";
 import type { StoryAnalysis } from "../_shared/pipelineTypes.ts";
+import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
 
 /**
  * Enhanced Chat Summary + FactPack + Outline20 Generator v4.1
@@ -59,7 +60,10 @@ serve(async (req) => {
     const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
     if (rlBlocked) return rlBlocked;
 
-    const { theme, bookLanguage, character, allAnswers, storyLevel, variationSeed, childName } = parsedBody.data;
+    const { theme, bookLanguage, character, allAnswers, storyLevel: rawStoryLevel, variationSeed, childName } = parsedBody.data;
+    // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
+    // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
+    const storyLevel = resolveStoryLevel(rawStoryLevel);
     console.log("childName present:", !!childName);
 
     console.log("=== Enhanced Summary Generator v4.1 ===");
