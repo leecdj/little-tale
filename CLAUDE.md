@@ -82,8 +82,8 @@ supabase functions deploy <function-name>
 ### 4. `.env` 절대 git 추가 금지
 이미 한 번 사고 났음. `.gitignore` 확인하고 commit 전 staged 파일 점검.
 
-### 5. Sprout / Strong 분기 동시 깨짐 주의
-제품은 **4~8세 sprout 단일 경험**(레벨 선택 UI 없음, ADR-0013). `strong` 분기는 백엔드 코드에만 남아 UI 비노출·park(향후 재개 대비) — sprout 수정 시 strong 분기를 깨뜨리지 말 것. 분기는 한 쪽만 고쳐 다른 쪽이 깨지는 패턴이라 코드 수정 시 양쪽 검증. (제품 정의는 `docs/PRODUCT.md`가 권위.)
+### 5. strong 잔존 분기 = 레거시, 그러나 임의 삭제 금지
+제품은 **4~8세 sprout 단일 경험**(레벨 선택 UI 없음). `strong` 레벨은 **영구 폐기·sprout 통합 확정**(ADR-0018 — park 아님, 재개 계획 없음). 잔존 분기 코드는 레거시지만 **일부가 companion flag-OFF 롤백 경로와 공유**되어(`companionNative = flag && sprout` 구조) 깨뜨리면 비상 경로가 죽는다 — 수정 시 컴파일·테스트 양쪽 통과 유지, 삭제/정리는 별도 cleanup 스프린에서 sprout 조건 재작성으로. (제품 정의는 `docs/PRODUCT.md`가 권위.)
 
 ### 6. Free / 유료 분기 동시 깨짐 주의
 무료 구간(전환 후크) vs 결제 후 구간. 무료 구간 품질이 유료 못지않게 중요.
@@ -138,7 +138,7 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 > - 파이프라인/프롬프트 구조: `ls supabase/functions/_shared/pipeline/ supabase/functions/_shared/prompts/storybook/`
 > - Edge Functions 목록: `ls supabase/functions/`
 > - 호출 모델 전수: `grep -rEn "['\"]gpt-|gemini-" supabase/functions/`
-> - 연령 분기(Sprout/Strong — strong은 현재 UI 비노출·park, ADR-0013) 문항수·Phase 매핑 함수: `supabase/functions/_shared/types.ts` (`getQuestionCountForLevel`, `getChatPhase`)
+> - 연령 분기(strong은 영구 폐기·레거시 잔존, ADR-0018) 문항수·Phase 매핑 함수: `supabase/functions/_shared/types.ts` (`getQuestionCountForLevel`, `getChatPhase`)
 > - Phase A-F 질문 로테이션 매트릭스: `supabase/functions/_shared/prompts/questions.ts` (`PHASE_INTENT_BY_THEME`)
 > - 캐릭터 일관성 lock 흐름(절대룰 #8 참조): Vision API → `StoryBible.visualAnchor.appearance` → 이미지 prompt 주입 — 코드: `characterLock.ts`
 > - **함수별 배포 주의(코드에 없는 운영 지식)**: [docs/WORKFLOW.md](docs/WORKFLOW.md) §8 배포 runbook
@@ -202,7 +202,7 @@ grep -rEn "['\"]gpt-" supabase/functions/          # 텍스트 LLM 호출부 전
 **이미지·스토리 품질**:
 - 스토리 품질 > 분량 — 아이 답변을 그대로 베끼지 말고 그림책 산문으로 rewrite
 - 아이는 "선택자"가 아닌 "공동 저자" — 힌트는 답변 유형이 아니라 이야기 방향 선택지
-- 캐릭터 세계관 일관성(동물 캐릭터→동물 세계, 사람 캐릭터→사람 세계) · 인지 수준은 4~8세 sprout 단일 눈높이(전조작기 기준; strong/구체적 조작기 분기는 park, ADR-0013)
+- 캐릭터 세계관 일관성(동물 캐릭터→동물 세계, 사람 캐릭터→사람 세계) · 인지 수준은 4~8세 sprout 단일 눈높이(전조작기 기준; strong 분기는 영구 폐기, ADR-0018)
 - 이미지: 병렬 생성 + 점진적 로딩, 페이지·표지 1:1(캐릭터 초상 3:4), 3 스타일(3D Pixar / 일본 애니 / Eric Carle 페이퍼콜라주)
 
 ---
