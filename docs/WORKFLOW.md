@@ -173,8 +173,8 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 **완료 시 (Finish — §5 3-way 참고)**
 - [ ] `docs/BACKLOG.md` 갱신 ⭐ — 완료 항목 삭제/상태 갱신 (CLAUDE.md 자체를 sprint마다 갱신하던 구 룰은 폐기 — 커널은 얇게 유지가 P3, BACKLOG가 이 역할 인수)
 - [ ] commit 메시지 짧고 명확 (§9.3)
-- [ ] 사용자에게 보고: 변경 파일 리스트 · `git diff main` 요약 · 테스트 결과 · (Edge Function 수정 시) 배포 명령 안내 · main 머지 명령 안내 — **본인이 배포·머지 실행 금지**
-- [ ] 사용자 검수 → main 머지 → deploy
+- [ ] 사용자에게 보고: 변경 파일 리스트 · `git diff main` 요약 · 테스트 결과 · PR 링크 — **본인이 main 머지 금지**(머지는 사용자가 GitHub UI에서)
+- [ ] 사용자 검수·머지 → **AI가 §8.0 절차 수행**(pull → edge_deps → 배포 → 업로드 목록 확인 → 라이브 실측)
 
 **완료 후 (post-deploy)**
 - [ ] 실제 동작 검증 (풀이 1회 / curl / 앱)
@@ -204,6 +204,6 @@ Conventional Commits 형식, 짧게:
 
 - ❌ main 직접 커밋 (`.gitignore` 같은 트리비얼 예외 제외)
 - ❌ 본인이 main에 머지 (사용자 검수 후 직접 머지)
-- ❌ 브랜치에서 `supabase functions deploy` 실행 (배포는 main 머지 후)
+- ❌ 브랜치에서 `supabase functions deploy` 실행 (배포는 main 머지 후 — 머지된 main에서의 배포는 §8.0대로 AI가 수행)
 - ❌ 한 브랜치에 여러 버그/기능 섞기
 - **진행 중 다른 이슈 발견 시**: 브랜치 범위 밖 이슈는 "💡 보너스 발견"으로 보고만 하고, 같은 브랜치에서 같이 고치지 않는다.
