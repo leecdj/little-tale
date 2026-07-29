@@ -192,6 +192,9 @@
     62% { transform: translateY(3px) scale(1.006); opacity: 1; }
     100% { transform: translateY(0) scale(1); opacity: 1; }
   }
+  /* reduced-motion 감속 목록에 **넣지 않는다** — 무한 반복 장식이 아니라 1회 등장이라
+     기존 정책("animate-spin·fade-in 같은 기능성 등장은 유지", 아래 감속 블록 주석)과
+     같은 분류다. animate-pop·fade-in도 같은 이유로 제외돼 있다. */
   .animate-book-landing {
     animation: book-landing 900ms cubic-bezier(0.2, 0.7, 0.3, 1) 1 both;
   }

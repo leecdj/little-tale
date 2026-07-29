@@ -1449,26 +1449,12 @@ const PreviewStory = () => {
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
-  /**
-   * [감사 P0-1] 책 착지 연출 — 페이지가 처음 생긴 순간 1회.
-   *
-   * ⚠️ 타이머를 쓰지 않는다. CSS 1회 애니메이션이라 클래스를 붙인 채로 두면 끝난 자리에
-   * 머문다(fill: both). 끄는 타이머를 두면 (a) 애니 실제 길이보다 짧아 잘리거나
-   * (b) 정리 안 된 고아 타이머가 되는 두 함정이 생기는데, 이 파일에서 이미 둘 다 겪었다
-   * (S5a 고아 타이머·S5b 컨페티 절단). 상태를 한 번만 켜는 것으로 둘 다 회피한다.
-   */
-  const [bookLanded, setBookLanded] = useState(false);
   /** [감사 P0-1] 결제 해금 축하 오버레이 — 결제 confirm 직후 1회. */
   const [unlockCelebration, setUnlockCelebration] = useState(false);
   const unlockCelebrationTimerRef = useRef<number | null>(null);
   useEffect(() => () => {
     if (unlockCelebrationTimerRef.current !== null) window.clearTimeout(unlockCelebrationTimerRef.current);
   }, []);
-  // 페이지가 처음 생긴 순간 착지 모션을 켠다(끄지 않는다 — 위 주석 참조).
-  // 신규 생성·재열람·결제 후 어느 경로로 들어와도 "책이 처음 놓이는" 한 번에만 걸린다.
-  useEffect(() => {
-    if (storyPages.length > 0) setBookLanded(true);
-  }, [storyPages.length]);
   /**
    * 이 결제에서 약관 동의를 받아야 하는가.
    * 기본 true(fail-closed) — 조회가 끝나기 전이나 실패했을 때 동의를 건너뛰면
@@ -1909,9 +1895,23 @@ const PreviewStory = () => {
             {/* [감사 P0-1] 책 착지 — 첫 공개 1회. 지금까지는 조건 렌더가 참이 되는 순간 책이
                 그냥 나타나, 여정 최대 감정("내 책이 태어났다")에 연출이 0이었다.
                 이 컨테이너는 key가 없어 크게보기 토글·회전에도 remount되지 않는다(자식
-                HTMLFlipBook만 key로 재생성) → 착지 모션이 재발화하지 않는다. */}
+                HTMLFlipBook만 key로 재생성) → 착지 모션이 재발화하지 않는다.
+
+                ⚠️ 클래스를 **렌더에서 직접 파생**한다(state+useEffect 금지). effect는 페인트
+                *이후*에 돌기 때문에, 상태를 거치면 ① 책이 연출 없이 한 번 그려지고 ② 그 다음
+                렌더에 클래스가 붙으며 keyframe 0%(opacity 0)로 스냅 → **나타났다 사라졌다 다시
+                착지하는 깜빡임**이 된다. 이 파일의 다른 등장 애니(animate-pop)도 전부 같은
+                렌더에서 무조건 적용하는 패턴이다.
+                length가 2→20으로 늘어도 boolean은 true 그대로라 클래스 문자열이 안 바뀐다
+                → 재발화 없음(요구사항 유지). 타이머도 쓰지 않는다: CSS 1회 애니(fill:both)라
+                켜둔 채로 두면 끝난 자리에 머문다. 끄는 타이머는 (a)애니보다 짧아 잘리거나
+                (b)고아 타이머가 되는 함정을 만든다(S5a·S5b에서 둘 다 겪음).
+
+                💡 fill:both라 착지 후에도 transform이 항등행렬로 남아 이 컨테이너는 영구
+                stacking context다. 지금 자손엔 position:fixed가 없어 무해하지만, 나중에
+                fixed 요소를 여기 넣으면 뷰포트가 아니라 이 상자에 갇힌다. */}
             <div
-              className={cn("relative mx-auto", bookLanded && "animate-book-landing")}
+              className={cn("relative mx-auto", storyPages.length > 0 && "animate-book-landing")}
               style={{
                 width: isMobile ? bookWidth + 8 : bookWidth * 2 + 8,
                 maxWidth: "95vw",
