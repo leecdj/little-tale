@@ -441,17 +441,57 @@ serve(async (req) => {
               const V2_MERGE_PENALTY = 25;
               const origV2 = v2Ctx ? v2IssueCountByPage(withRole(targets), v2Ctx) : new Map<number, number>();
               const repV2 = v2Ctx ? v2IssueCountByPage(withRole(rewritten), v2Ctx) : new Map<number, number>();
+              /**
+               * [F8] **계약** 위반도 merge 점수에 반영한다.
+               *
+               * qualityScore는 quote/의성어/감각어/hook/추상감정 5개 **프록시**만 잰다. 그래서
+               * 어미 통일(registerChecker)·아이 답변 복붙(copyPasteChecker) 같은 **계약**
+               * (존재 자체가 약속인 항목)을 고친 repair라도, 그 과정에서 의성어가 하나 줄면
+               * 점수가 내려가 **원본(어미 깨진/복붙된 페이지)이 그대로 출고**됐다.
+               * 프록시가 계약을 상쇄하는 구조적 허점 — 위 V2_MERGE_PENALTY가 같은 이유로
+               * 먼저 도입됐고, 이건 그 확장이다.
+               *
+               * 가중치를 V2보다 높게 잡는 이유: "아이 답변을 그대로 복붙하지 않는다"는
+               * 품질 힌트가 아니라 **고객에게 한 약속**이라 프록시 몇 점과 바꿀 수 없다.
+               *
+               * ⚠️ 어미 통일은 **책 전체 속성**(다수 어미와의 편차)이라 부분집합에 돌리면 답이 달라진다.
+               *    그래서 양쪽 다 전체 배치 기준으로 재고, repaired 쪽은 대상 페이지만 교체한
+               *    가상 전체본으로 계산한다.
+               * ⚠️ commitmentRegistry는 책 단위 판정(missingEntities·conflictSeed)이라 페이지에
+               *    귀속시킬 수 없어 여기 넣지 않았다 — 그쪽 레버는 "절정 구간을 배치에 강제 포함"이다.
+               */
+              const CONTRACT_MERGE_PENALTY = 30;
+              const contractIssuesByPage = (
+                pages: Array<{ pageNumber: number; storyText: string }>,
+              ): Map<number, number> => {
+                const m = new Map<number, number>();
+                const bump = (n: number) => m.set(n, (m.get(n) ?? 0) + 1);
+                for (const d of findRegisterDeviations(pages)) bump(d.pageNumber);
+                for (const c of findCopyPastePages(pages, childAnswers)) bump(c.pageNumber);
+                return m;
+              };
+              const rewrittenByNum = new Map(rewritten.map((r) => [r.pageNumber, r.storyText]));
+              const origContract = contractIssuesByPage(normPages);
+              const repContract = contractIssuesByPage(
+                normPages.map((p: { pageNumber: number; storyText: string }) => ({
+                  pageNumber: p.pageNumber,
+                  storyText: rewrittenByNum.get(p.pageNumber) ?? p.storyText,
+                })),
+              );
+
               const originalsForMerge = targets.map((t) => ({
                 pageNumber: t.pageNumber,
                 storyText: t.storyText,
                 score: (validationReport!.pages.find((p) => p.pageNumber === t.pageNumber)?.qualityScore ?? 0)
-                  - V2_MERGE_PENALTY * (origV2.get(t.pageNumber) ?? 0),
+                  - V2_MERGE_PENALTY * (origV2.get(t.pageNumber) ?? 0)
+                  - CONTRACT_MERGE_PENALTY * (origContract.get(t.pageNumber) ?? 0),
               }));
               const repairedForMerge = rewritten.map((r) => ({
                 pageNumber: r.pageNumber,
                 storyText: r.storyText,
                 score: (reReport.pages.find((p) => p.pageNumber === r.pageNumber)?.qualityScore ?? 0)
-                  - V2_MERGE_PENALTY * (repV2.get(r.pageNumber) ?? 0),
+                  - V2_MERGE_PENALTY * (repV2.get(r.pageNumber) ?? 0)
+                  - CONTRACT_MERGE_PENALTY * (repContract.get(r.pageNumber) ?? 0),
               }));
               const { pages: mergedTargets, replaced } = mergeByScore(originalsForMerge, repairedForMerge);
 
