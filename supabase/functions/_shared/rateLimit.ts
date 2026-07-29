@@ -33,12 +33,13 @@ import { corsHeaders } from "./constants.ts";
 export type { Limits };
 
 /**
- * 요청자 IP — 프록시 체인의 **마지막** 홉. 없으면 "unknown"(버킷을 공유하나 무한보다 낫다).
+ * 요청자 IP — 프록시 체인의 **첫** 홉. 없으면 "unknown"(버킷을 공유하나 무한보다 낫다).
  *
- * [보안 2026-07-28 P1-4] 구현은 `clientIpFromXff`(tts/rateLimit.ts)에 단일화했다.
- * 구 동작은 **첫 항목**이었는데 그건 요청자가 자유롭게 채우는 값이라, 매 요청 랜덤 XFF만
- * 보내면 IP 축이 무력화됐다. 이 가드는 `generate-character-images`(요청당 Gemini 3장+Vision 3콜)
- * 를 포함한 유료 API 7개가 쓰므로, TTS만 고치고 여기를 두면 더 비싼 표적이 그대로 열린다.
+ * 구현은 `clientIpFromXff`(tts/rateLimit.ts)에 단일화했다 — 근거·실측은 그 함수 주석 참조.
+ * ⚠️ 2026-07-28에 마지막 홉으로 바꿨다가 **2026-07-30 프로덕션 실측으로 되돌렸다**
+ * (마지막 홉 = 회전하는 플랫폼 프록시라 IP 축이 전면 무효였다).
+ *
+ * 이 가드는 `generate-character-images`(요청당 Gemini 3장+Vision 3콜)를 포함한 유료 API 7개가 쓴다.
  * ⚠️ `guardPaidCall`을 subject 없이 호출하면 ip축과 3번째 축이 **둘 다 이 값**으로 붕괴한다
  * (`generate-character-images/index.ts` 사례) — 그 경우 남는 방어는 전역 상한뿐이다.
  */

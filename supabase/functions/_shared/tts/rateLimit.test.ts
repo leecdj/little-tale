@@ -76,24 +76,24 @@ test("resolvePageLimits: 0·음수·비수치는 기본값으로 되돌린다(�
   }
 });
 
-// ── clientIpFromXff — [보안 2026-07-28 P1-4] IP 축 스푸핑 차단 ──
+// ── clientIpFromXff — [2026-07-30 실측 정정] 첫 홉 ──
+// 2026-07-28에 "마지막 홉"으로 바꿨다가 프로덕션 실측으로 되돌렸다.
+// 마지막 홉은 회전하는 플랫폼 프록시(99.82.168.x)라 IP 축이 전면 무효였다.
 
-test("clientIpFromXff: 공격자가 XFF 앞에 심은 값이 아니라 프록시가 붙인 마지막 홉을 쓴다", () => {
-  // 공격자가 `X-Forwarded-For: 1.2.3.4`를 보내면 프록시가 뒤에 실제 IP를 append한다.
-  assert.equal(clientIpFromXff("1.2.3.4, 203.0.113.7"), "203.0.113.7");
-  // 여러 홉이어도 항상 마지막(= 우리에게 가장 가까운 = 위조 불가) 홉.
-  assert.equal(clientIpFromXff("1.2.3.4, 5.6.7.8, 203.0.113.7"), "203.0.113.7");
+test("clientIpFromXff: 첫 홉 = 클라이언트 — 표준 XFF는 `<클라>, <프록시…>` 순", () => {
+  assert.equal(clientIpFromXff("203.0.113.7, 99.82.168.52"), "203.0.113.7");
+  assert.equal(clientIpFromXff("203.0.113.7, 99.82.168.52, 10.0.0.1"), "203.0.113.7");
 });
 
-test("clientIpFromXff: 회귀 가드 — 첫 홉을 쓰면 랜덤 XFF로 버킷이 매번 새로 생긴다", () => {
-  // 같은 실제 IP에서 온 두 요청은 공격자가 앞 홉을 바꿔도 **같은 키**여야 한다.
-  const a = clientIpFromXff("9.9.9.9, 203.0.113.7");
-  const b = clientIpFromXff("1.1.1.1, 203.0.113.7");
-  assert.equal(a, b, "앞 홉이 다르면 다른 IP로 계수된다 — IP 축 무력화(구 .split(',')[0] 동작)");
+test("clientIpFromXff: 회귀 가드 — 마지막 홉을 쓰면 회전하는 인프라 IP가 잡혀 축이 죽는다", () => {
+  // 프로덕션 실측: 같은 클라이언트의 연속 요청에서 마지막 홉만 달라졌다.
+  const a = clientIpFromXff("203.0.113.7, 99.82.168.52");
+  const b = clientIpFromXff("203.0.113.7, 99.82.168.77");
+  assert.equal(a, b, "마지막 홉을 쓰면 요청마다 다른 버킷이 되어 카운터가 누적되지 않는다");
 });
 
 test("clientIpFromXff: 단일 홉·공백·빈 값", () => {
-  assert.equal(clientIpFromXff("203.0.113.7"), "203.0.113.7"); // 플랫폼이 전면 교체하는 경우
+  assert.equal(clientIpFromXff("203.0.113.7"), "203.0.113.7");
   assert.equal(clientIpFromXff("  203.0.113.7  "), "203.0.113.7");
   assert.equal(clientIpFromXff(""), "unknown");
   assert.equal(clientIpFromXff(null), "unknown");
@@ -102,8 +102,7 @@ test("clientIpFromXff: 단일 홉·공백·빈 값", () => {
 });
 
 test("clientIpFromXff: 길이 상한 64 — tts_usage.bucket이 PK라 무한 문자열은 테이블을 팽창시킨다", () => {
-  const huge = "a".repeat(500);
-  assert.equal(clientIpFromXff(huge).length, 64);
+  assert.equal(clientIpFromXff("a".repeat(500)).length, 64);
 });
 
 test("clientIpFromXff: IPv6도 키로 그대로 통과(유일성만 중요)", () => {
