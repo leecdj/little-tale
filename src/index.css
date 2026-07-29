@@ -186,6 +186,12 @@
   }
   .animate-confetti-fall { animation: confetti-fall 2.4s ease-out forwards; }
 
+  /* ⚠️ **하이라이트 레이어 전용** — 배경 이미지를 새로 얹지 않고 background-position만 민다.
+     즉 이 클래스가 붙은 면의 배경이 그대로 좌우로 이동한다. 자체 그라데이션이 있는 면
+     (예: hero 버튼 = coral→peach 2색)에 직접 쓰면 "빛이 훑는" 광택이 아니라 **면의 색이
+     좌우로 출렁이는** 것으로 보인다(2026-07-29 PaywallGate CTA 실패 사례 — 실측 후 철회).
+     빛 띠가 필요하면 `ww-card-shimmer` + 흰 그라디언트 밴드 조합을 쓸 것(ChoiceCards 선례).
+     현재 소비처 0 — 반투명 하이라이트 레이어를 가진 면에만 붙인다. */
   @keyframes sheen {
     0% { background-position: 120% 0; }
     100% { background-position: -40% 0; }
