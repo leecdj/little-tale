@@ -182,8 +182,10 @@ const DesignPreview = () => {
       <section className="space-y-3">
         <h2 className="font-sans text-2xl">AvatarPortrait (S10 숨쉬기 — 초상·마스코트 폴백)</h2>
         <div className="flex items-center gap-4">
-          {/* 초상 경로 = animate-breathe 검수 대상. author-face는 실존 자산(작가 아바타와 동일) */}
-          <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="샘플 초상" />
+          {/* breathe = 활성 아바타 전용 opt-in (TypingIndicator·마지막 AI 메시지) — 로드 완료 후에만.
+              author-face는 실존 자산(작가 아바타와 동일). 두 번째는 breathe 없이(스크롤백 기본값) 대조. */}
+          <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="샘플 초상" breathe />
+          <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="숨쉬기 없음 대조" />
           <AvatarPortrait fallbackTone="companion" />
           <AvatarPortrait fallbackTone="warm" />
         </div>

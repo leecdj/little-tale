@@ -132,6 +132,9 @@
 | `twinkle` | `scale .7→1.15` + opacity | 1.8s 무한, 개별 지연 stagger | 마법 **반짝임**(별 스파클) |
 | `spin` | `rotate 360deg` | 0.9s 무한 linear | 코팅 생성 로더 링 |
 | `flip` | `rotateY 0→-155deg` + 그림자 심화 | ease-in-out | **페이지 넘김**(플립북, 3D `perspective`) |
+| `breathe` | `scale 1→1.04` + translateY -1px | 4.2s 무한 | **활성** 아바타 숨쉬기 — TypingIndicator·마지막 AI 메시지만(opt-in, 스크롤백 동시 맥동 금지) |
+| `ww-card-nudge` *(index.css)* | translateY/rotate 미세 워블 | 0.9s **1회** | 카드 8~10s 무입력 넛지 — 반복 금지, shimmer(anticipateGame) 세트 제외 |
+| `ww-stage-mote` *(index.css)* | 상승 + 페이드(가시 구간 45%) | 16~19s 무한, 딜레이 분산 | 무대 빛입자 — 동시 가시 평균 1개(극저빈도), reduced-motion=컨테이너 숨김 |
 
 ### 인터랙션 피드백 (전역 규칙)
 - 트랜지션: `transition-all duration-150 ease` (transform + box-shadow).

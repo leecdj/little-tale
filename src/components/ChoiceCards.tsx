@@ -95,15 +95,17 @@ export const ChoiceCards = ({
 
   // [S10] 무입력 넛지 — 옵션 세트당 1회. 발화 시점에 pickedRef로 "이미 골랐나" 재확인
   //   (타이머 예약 후 선택된 경우). disabled(로딩·게임 중)면 예약 안 함/취소.
+  //   anticipateGame 세트 제외 — 이미 shimmer가 주기적으로 시선을 끌고 있어 넛지까지
+  //   겹치면 이중 유인(과자극). 한 카드 세트에 시선 유도는 한 종류만.
   const [nudged, setNudged] = useState(false);
   useEffect(() => {
     setNudged(false);
-    if (disabled || options.length < 2) return;
+    if (disabled || anticipateGame || options.length < 2) return;
     const t = setTimeout(() => {
       if (!pickedRef.current) setNudged(true);
     }, IDLE_NUDGE_MS);
     return () => clearTimeout(t);
-  }, [optionsKey, disabled, options.length]);
+  }, [optionsKey, disabled, anticipateGame, options.length]);
 
   const activeValue = pickedValue ?? selectedValue;
 

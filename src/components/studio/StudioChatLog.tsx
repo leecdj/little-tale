@@ -101,6 +101,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       onStage={onStage}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
+                      // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
+                      // 한 화면에 하나만 맥동(과자극 경계)
+                      breatheAvatar={bIdx === visibleBubbles.length - 1}
                     />
                   ))}
                   {revealedBubbleCount < sayBubbles.length && (
@@ -123,6 +126,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       onStage={onStage}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
+                      // [S10] 마지막 AI 메시지(사고 시간에 화면에 떠 있는 그 메시지)의
+                      // 마지막 버블 아바타만 숨쉬기 — 스크롤백 동시 맥동 방지
+                      breatheAvatar={idx === lastAiIdx && bIdx === msg.sayBubbles!.length - 1}
                     />
                   ))}
                 </div>
@@ -137,6 +143,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 onStage={onStage}
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
+                breatheAvatar={msg.isAI && idx === lastAiIdx}
                 authorFaceUrl={!msg.isAI && companion ? AUTHOR_FACE_URL : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}

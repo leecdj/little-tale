@@ -25,6 +25,11 @@ interface ChatBubbleProps {
    * 배경이 없는 경로에서 유리를 쓰면 흰 위에 흰 것이라 의미가 없어 무대 모드 한정.
    */
   onStage?: boolean;
+  /**
+   * [S10] AI 아바타 숨쉬기 — 호출부(StudioChatLog)가 **마지막 AI 메시지에만** 켠다.
+   * 스크롤백 전체에 걸면 모든 아바타가 위상 동기로 동시 맥동(과자극). 기본 off.
+   */
+  breatheAvatar?: boolean;
 }
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
@@ -78,6 +83,7 @@ export const ChatBubble = ({
   hintCard,
   theme,
   onStage = false,
+  breatheAvatar = false,
 }: ChatBubbleProps) => {
   const displayName = isAI ? (aiName ?? "이야기 친구") : characterName;
 
@@ -90,7 +96,12 @@ export const ChatBubble = ({
       )}
     >
       {isAI && (
-        <AvatarPortrait imageUrl={aiImageUrl} alt={aiName || "이야기 친구"} fallbackTone="warm" />
+        <AvatarPortrait
+          imageUrl={aiImageUrl}
+          alt={aiName || "이야기 친구"}
+          fallbackTone="warm"
+          breathe={breatheAvatar}
+        />
       )}
 
       <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[75%]">
