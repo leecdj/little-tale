@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { Sparkles, Crown, Gift, Lightbulb, Languages, BookOpen } from "lucide-react";
+import { Moon, Crown, Gift, Lightbulb, Languages, BookOpen } from "lucide-react";
 
 /**
  * "이런 순간을 만들어요" 마퀴 — 구 후기 마퀴의 자리·모션을 잇는 **약속 프레임** 섹션.
@@ -9,8 +9,9 @@ import { Sparkles, Crown, Gift, Lightbulb, Languages, BookOpen } from "lucide-re
  *    그래서 별점·이름·나이·"후기" 라벨을 절대 넣지 않는다 — 실후기가 오인될 형식 금지.
  *    실사용자 후기(기명 동의)가 모이면 이 컴포넌트를 진짜 후기 마퀴로 교체한다.
  */
+// 🔴 Sparkles(✨) 아이콘 금지 — 서비스 전역에서 쓰지 않기로 함(2026-07-30 사용자 판정).
 const MOMENTS = [
-  { icon: Sparkles, text: '매일 밤 "내가 만든 책 읽어줘"가 시작되는 순간' },
+  { icon: Moon, text: '매일 밤 "내가 만든 책 읽어줘"가 시작되는 순간' },
   { icon: Crown, text: '표지에 새겨진 자기 이름을 보고 "내가 작가야!" 하는 순간' },
   { icon: Gift, text: "할머니 생신에 손주가 만든 동화책을 선물하는 순간" },
   { icon: Lightbulb, text: "어른은 못 떠올릴 전개가 아이의 대답에서 튀어나오는 순간" },
@@ -29,7 +30,8 @@ export const MomentsMarquee = () => (
           aria-hidden={i >= MOMENTS.length}
           className="w-[260px] sm:w-[300px] shrink-0 bg-card rounded-xl border border-border/60 p-4 sm:p-5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
         >
-          <m.icon className="w-5 h-5 text-primary mb-2.5" strokeWidth={1.75} aria-hidden />
+          {/* 아이콘 색 = secondary(세이지) — 민트 섹션 배경과 같은 계열로 조화(코랄은 이 블록과 충돌, 2026-07-30 판정) */}
+          <m.icon className="w-5 h-5 text-secondary mb-2.5" strokeWidth={1.75} aria-hidden />
           <p className="text-[13px] sm:text-sm text-foreground/90 leading-relaxed break-keep">{m.text}</p>
         </div>
       ))}
