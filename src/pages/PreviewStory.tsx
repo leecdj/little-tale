@@ -8,6 +8,7 @@ import { authorLetter } from "@/lib/authorLetter";
 import { cardTone } from "@/lib/cardTone";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
+import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -2370,8 +2371,10 @@ const PreviewStory = () => {
           {/* Completion Section — 데스크탑/모바일 공통 (결제 완료 화면) */}
           {/* short(가로 폰)에서는 숨김 — 읽기 화면은 스크롤 0으로 책+읽어주기만 남긴다.
               가로 폰은 폭이 넓어 !isMobile로 잡히므로 이 가드가 없으면 완료 섹션이 끼어든다. */}
+          {/* pb-24: 모바일 고정 읽기 툴바(h-[4.75rem])가 마지막 카드(다음 모험 훅)를 덮지 않게
+              섹션 자체에 클리어런스를 준다. 데스크탑은 고정 툴바가 없어 pb-8이면 충분. */}
           {(hasPaidDigital || !isMobile) && (
-          <div className="mt-10 space-y-5 short:hidden">
+          <div className="mt-10 space-y-5 short:hidden pb-24 md:pb-8">
             {hasPaidDigital && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
                 <h3 className="font-medium text-foreground text-lg">
@@ -2412,6 +2415,13 @@ const PreviewStory = () => {
               </div>
             )}
 
+            {/* [F10] 결제 후 3문항 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
+                무관하게 렌더한다(만족도는 이야기·경험에 대한 질문). 제출·닫기 상태는 컴포넌트가
+                로컬 저장소로 자체 관리 — 같은 책에 두 번 묻지 않는다. */}
+            {hasPaidDigital && (
+              <PostPaySurvey storyId={sessionStorage.getItem("dbStoryId")} />
+            )}
+
             {/* Goods upsell — v2(굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 */}
             {ENABLE_PHYSICAL_GOODS && (
             <div className="bg-card rounded-xl border border-border/60  p-5">
@@ -2433,7 +2443,32 @@ const PreviewStory = () => {
             </div>
             )}
 
-            {/* New story CTA */}
+            {/* [F10] 다음 책 훅 — 완독(결제) 유저에겐 익명 ghost 버튼 대신 캐릭터를 앞세운
+                제안 카드로. 재구매 루프의 진입점이라 감정 정점(완독 직후)에 놓는다. */}
+            {hasPaidDigital && (
+              <div className="bg-gradient-to-br from-sky/15 to-primary/10 rounded-xl border border-border/60 p-5 text-center space-y-2">
+                <h3 className="font-bold text-foreground text-base break-keep">
+                  {characterName?.trim() || "주인공"}의 다음 모험, 만들어 볼까요?
+                </h3>
+                {/* 🔴 "같은 주인공으로 이어서" 같은 기능 클레임 금지 — 캐릭터 재사용 기능은
+                    없다(새 이야기는 캐릭터 만들기부터 시작). 실제 흐름만 말한다(F3 교훈). */}
+                <p className="text-xs text-muted-foreground break-keep">
+                  오늘처럼 아이가 대답하며 새로운 이야기를 만들어요.
+                </p>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => navigate("/")}
+                  className="w-full rounded-full touch-target-lg font-bold"
+                >
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  다음 모험 만들기
+                </Button>
+              </div>
+            )}
+
+            {/* New story CTA — 미결제(데스크탑 무료 구간)에서만. 결제 유저는 위 제안 카드가 대체 */}
+            {!hasPaidDigital && (
             <div className="text-center pt-2 pb-8">
               <Button
                 variant="ghost"
@@ -2444,6 +2479,7 @@ const PreviewStory = () => {
                 새 이야기 만들기
               </Button>
             </div>
+            )}
           </div>
           )}
         </div>

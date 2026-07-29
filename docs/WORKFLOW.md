@@ -118,6 +118,11 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 - **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Typecast) = **V2-A, 구현 = 본 브랜치 · main 머지·배포 대기**.
 - **후속:** STT(V2) · Phase3D `verify_jwt` + 결제검증 하드닝.
 
+### submit-survey (F10 — 결제 후 3문항 서베이)
+- **의존 마이그레이션:** `20260730000000_create_funnel_events.sql`(F4) — `increment_funnel_stage` RPC가 없으면 이 함수는 **100% 500을 반환**한다(클라는 소프트 에러만 보여 조용히 실패).
+- **배포 순서(필수):** ① 프로덕션에 RPC 존재 확인(`select proname from pg_proc where proname='increment_funnel_stage';`) → 없으면 `supabase db push` ② `supabase functions deploy submit-survey` ③ **실측**: 로그인 세션 JWT로 curl → 200 `{ok:true}` + `SELECT * FROM funnel_events WHERE stage LIKE 'survey_%';` row 생성 확인(배포 실행≠반영 — 절대룰 #3).
+- **상태:** 구현 = feat/post-pay-survey-hook 브랜치 · main 머지·배포 대기.
+
 ---
 
 ## 9. Pre-flight 체크리스트 + Git 작업 절차
