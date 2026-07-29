@@ -157,12 +157,9 @@ export default {
             transform: "translateY(0)",
           },
         },
-        // DESIGN.md §6 — 등장 전용(순차 지연 stagger 30~90ms와 함께 사용)
-        pop: {
-          "0%": { opacity: "0", transform: "scale(0.85)" },
-          "70%": { opacity: "1", transform: "scale(1.04)" },
-          "100%": { opacity: "1", transform: "scale(1)" },
-        },
+        // ⚠️ pop keyframe을 여기 추가하지 말 것 — src/index.css @layer utilities에 동명
+        //    @keyframes pop + .animate-pop이 이미 있고, CSS는 나중 선언이 이겨서 여기 정의는
+        //    그림자(dead code)가 된다(2026-07-30 PR#549 검수). 수정은 index.css 한 곳에서.
         "scale-in": {
           "0%": {
             opacity: "0",
@@ -201,7 +198,6 @@ export default {
         "bounce-gentle": "bounce-gentle 2s ease-in-out infinite",
         "float": "float 3s ease-in-out infinite",
         "fade-in": "fade-in 0.4s ease-out",
-        pop: "pop 0.32s ease-out both",
         "scale-in": "scale-in 0.3s ease-out",
         bob: "bob 3.2s ease-in-out infinite",
         shim: "shim 2.3s linear infinite",
