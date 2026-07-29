@@ -77,7 +77,16 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 {!hideNavButtons && (
                   <Button
                     size="sm"
-                    onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
+                    onClick={() => {
+                      // "동화책 만들기"는 맨 위가 아니라 생성 폼(#create)으로 —
+                      // 구 동작은 scrollTo(0,0)이라 이미 홈이면 사실상 "맨 위로" 버튼이었다
+                      // (2026-07-29 마케팅 감사 F13). 홈 밖이면 hash로 이동, HomePage가 스크롤한다.
+                      if (window.location.pathname === '/') {
+                        document.getElementById('create')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      } else {
+                        navigate('/#create');
+                      }
+                    }}
                     className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
                   >
                     <span className="text-sm font-semibold">동화책 만들기</span>

@@ -14,7 +14,7 @@ import { WaveDivider } from '@/components/WaveDivider';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, CreditCard, Sparkles, ShieldCheck } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, CreditCard, Sparkles, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -34,6 +34,14 @@ const HomePage = () => {
   const scrollToCreation = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // TopNav의 "동화책 만들기"가 타 페이지에서 /#create로 보내는 경우 — 마운트 후 폼으로 스크롤
+  useEffect(() => {
+    if (window.location.hash === '#create') {
+      // 렌더 완료 후 스크롤 (즉시 호출하면 레이아웃 전 위치로 튄다)
+      requestAnimationFrame(() => creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+  }, []);
 
   // Sprint 3.3.1 B3 — Q1 cache warmup
   // 의도: OpenAI prompt cache에 정적 system base를 미리 올려서 첫 질문 latency 단축.
@@ -129,9 +137,10 @@ const HomePage = () => {
                 AI 친구와 함께 우리 아이만의 동화책을 만들어 보세요.
               </p>
 
-              {/* Trust badges */}
+              {/* Trust badges — 안전 배지는 모바일에서도 노출한다.
+                  구 hidden sm:flex는 주 트래픽(모바일)에서 핵심 안심 요소를 숨겼다(2026-07-29 마케팅 감사 F13). */}
               <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                <div className="hidden sm:flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
                 </div>
@@ -264,6 +273,74 @@ const HomePage = () => {
         </div>
       </section>
 
+      {/* ========== WHY LITTLE TALE — 차별 메커니즘 ========== */}
+      {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
+          믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
+          방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
+          구조=5장면 팔레트. 색 리듬: sky→기본→lilac→mint→기본→peach (lilac 신규 인수). */}
+      <WaveDivider fillClass="fill-lilac/20" />
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-lilac/20">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-8 sm:mb-10">
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+              왜 Little Tale인가요?
+            </h2>
+            <p className="text-sm text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+            {[
+              {
+                title: '아이가 대답하며 만들어요',
+                desc: '부모가 대신 입력하는 방식이 아니에요. 아이가 질문에 답하고 장면을 고르며 이야기를 직접 만들어 가요.',
+                tag: '공동 저자',
+                icon: <MessagesSquare className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+              },
+              {
+                title: '주인공 모습이 한결같아요',
+                desc: '주인공을 참조 그림으로 고정해, 첫 장부터 마지막 장까지 같은 모습으로 그려지도록 만들어요.',
+                tag: '그림 일관성',
+                icon: <ImageIcon className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+              },
+              {
+                title: '질문이 곧 성장이에요',
+                desc: '발달심리의 대화식 책읽기 연구를 반영한 질문으로, 답할수록 표현과 상상이 자라나요.',
+                tag: '발달심리 설계',
+                icon: <GraduationCap className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+              },
+              {
+                title: '이야기 구조가 탄탄해요',
+                desc: '다섯 장면의 이야기 구조 위에서 시작과 위기, 해결이 있는 한 권의 동화로 완성돼요.',
+                tag: '5막 구조',
+                icon: <BookOpenCheck className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+              },
+            ].map((item, i) => (
+              <div key={i} className="bg-card rounded-xl border border-border/60 p-4 sm:p-6">
+                <div className="flex items-center gap-2.5 sm:gap-3 mb-2.5">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    {item.icon}
+                  </div>
+                  <h3 className="text-sm sm:text-[15px] font-medium text-foreground leading-tight">{item.title}</h3>
+                </div>
+                <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed break-keep">{item.desc}</p>
+                <span className="inline-block mt-3 text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
+                  {item.tag}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* 중간 CTA ① — 히어로 폼과 최종 CTA 사이 5개 섹션에 전환 진입점이 0이던 공백 해소(감사 F13) */}
+          <div className="text-center mt-8">
+            <Button variant="outline" onClick={scrollToCreation}>
+              지금 무료로 시작하기
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
+        </div>
+      </section>
+      <WaveDivider fillClass="fill-lilac/20" flip />
+
       {/* ========== PARENT VALUE — Why parents love it ========== */}
       {/* 후기 마퀴(창작 후기 — 허위 소셜프루프) 제거로 비게 된 민트 블록을 이 섹션이 인수 —
           4-2 섹션 색 리듬(sky→기본→민트→기본→피치) 유지 (2026-07-29 마케팅 감사 F1). */}
@@ -328,6 +405,14 @@ const HomePage = () => {
                 </span>
               </div>
             ))}
+          </div>
+
+          {/* 중간 CTA ② (감사 F13) — 벤핏까지 읽고 설득된 방문자의 진입점 */}
+          <div className="text-center mt-8">
+            <Button variant="outline" onClick={scrollToCreation}>
+              우리 아이 동화책 시작하기
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
           </div>
         </div>
       </section>
