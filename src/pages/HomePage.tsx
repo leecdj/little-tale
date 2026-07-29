@@ -14,7 +14,7 @@ import { WaveDivider } from '@/components/WaveDivider';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, CreditCard, Sparkles, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, Sparkles, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -278,8 +278,9 @@ const HomePage = () => {
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
           방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
           구조=5장면 팔레트. 색 리듬: sky→기본→lilac→mint→기본→peach (lilac 신규 인수). */}
-      <WaveDivider fillClass="fill-lilac/20" />
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-lilac/20">
+      {/* 배경은 기본(크림) — 초기엔 lilac/20이었으나 보라 배경 위 coral(primary) 라인이 충돌했고
+          배경색 종류도 4색으로 늘어(2026-07-30 사용자 판정) 승인된 3색 리듬(sky→mint→peach)으로 환원. */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -339,7 +340,6 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-lilac/20" flip />
 
       {/* ========== PARENT VALUE — Why parents love it ========== */}
       {/* 후기 마퀴(창작 후기 — 허위 소셜프루프) 제거로 비게 된 민트 블록을 이 섹션이 인수 —
@@ -463,6 +463,8 @@ const HomePage = () => {
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
             무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
           </p>
+          {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
+              "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
           <Button
             size="lg"
             variant="hero"
@@ -470,15 +472,7 @@ const HomePage = () => {
           >
             <BookOpen className="w-4 h-4 mr-2" />
             동화책 만들기
-            <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
-          <p className="text-xs text-muted-foreground mt-4 inline-flex items-center justify-center gap-1.5 flex-wrap">
-            <Clock className="w-3.5 h-3.5" aria-hidden />
-            약 20분이면 완성
-            <span aria-hidden>•</span>
-            <CreditCard className="w-3.5 h-3.5" aria-hidden />
-            결제는 나중에
-          </p>
         </div>
       </section>
 
