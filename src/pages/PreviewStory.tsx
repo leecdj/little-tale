@@ -62,6 +62,7 @@ import {
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
+import { BookCelebration } from "@/components/BookCelebration";
 import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
@@ -592,6 +593,8 @@ const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemin
 const IMAGE_GEN_MAX_RETRIES = 3;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
+/** 해금 축하 컨페티 지속(ms). confetti-fall 2.4s가 끝나고 여운이 남을 만큼만 — 대기를 강제하지 않는다(비차단 오버레이). */
+const UNLOCK_CELEBRATION_MS = 3000;
 
 type StoryPageRow = {
   number: number;
@@ -1436,6 +1439,12 @@ const PreviewStory = () => {
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  /** [감사 P0-1] 결제 해금 축하 오버레이 — 결제 confirm 직후 1회. */
+  const [unlockCelebration, setUnlockCelebration] = useState(false);
+  const unlockCelebrationTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (unlockCelebrationTimerRef.current !== null) window.clearTimeout(unlockCelebrationTimerRef.current);
+  }, []);
   /**
    * 이 결제에서 약관 동의를 받아야 하는가.
    * 기본 true(fail-closed) — 조회가 끝나기 전이나 실패했을 때 동의를 건너뛰면
@@ -1632,6 +1641,15 @@ const PreviewStory = () => {
     setHasPaidDigital(true);
     setIsPaying(false);
     setShowPayModal(false);
+    // [감사 P0-1] 해금의 환희 — 여정 최대 전환점(부모가 돈을 내고 아이의 책이 전부 열리는
+    // 순간)의 피드백이 toast 한 줄이라, 챗 중간의 장면 완성(컨페티 더블 버스트)보다 감정
+    // 설계가 역전돼 있었다. 만들어두고 소비처가 0건이던 BookCelebration을 여기에 쓴다
+    // (신규 에셋 0). 비차단 오버레이(pointer-events-none)라 그동안 책을 계속 읽을 수 있다.
+    setUnlockCelebration(true);
+    unlockCelebrationTimerRef.current = window.setTimeout(
+      () => setUnlockCelebration(false),
+      UNLOCK_CELEBRATION_MS,
+    );
     toast({ title: "결제 완료!", description: "전체 동화책 삽화를 만들고 있어요." });
     void completePaidBookInBackground();
   };
@@ -1859,6 +1877,9 @@ const PreviewStory = () => {
                 maxWidth: "95vw",
               }}
             >
+              {/* [감사 P0-1] 해금 축하 — 책 위에 컨페티. 오펀이던 BookCelebration의 소비처.
+                  pointer-events-none이라 축하 중에도 책장을 넘길 수 있다(대기 강제 없음). */}
+              <BookCelebration active={unlockCelebration} />
               {/* 하드커버 보드 */}
               {storyPages.length > 0 && (
                 <>
