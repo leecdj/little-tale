@@ -28,6 +28,21 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
     });
   const mid = Math.floor(order.length / 2);
 
+  // 3장 미만이면 스택 회전이 성립하지 않는다 — mid 계산상 좌측 편향 배치가 되고
+  // 이전/다음 버튼이 동일한 swap이 되어 무의미해진다(2026-07-29 검수 지적).
+  // 클린 샘플이 2장뿐인 동안은 정적 2-up으로 배치한다. 3장+ 확보 시 자동 복귀.
+  if (images.length < 3) {
+    return (
+      <div className="hidden md:flex justify-center gap-6">
+        {images.map((src, i) => (
+          <div key={i} className="w-[288px] rounded-2xl overflow-hidden border border-border/60 shadow-lg">
+            <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="relative hidden md:block h-[480px]" style={{ perspective: 1200 }}>
       {order.map((imgIdx, pos) => {
