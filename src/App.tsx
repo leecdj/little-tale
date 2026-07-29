@@ -6,6 +6,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { MotionProvider } from "@/components/MotionProvider";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
@@ -39,6 +40,10 @@ function AnonAuthInitializer() {
 }
 
 const App = () => (
+  // [감사 W2-5] 최상위 안전망 — 이게 없으면 게임 밖 어디서든 렌더 예외가 나는 순간
+  // React 트리가 통째로 언마운트되어 아이가 **흰 화면**을 본다(돌아갈 길 없음).
+  // 기존 boundary는 GameErrorBoundary(게임 오버레이 전용) 하나뿐이었다.
+  <AppErrorBoundary>
   <QueryClientProvider client={queryClient}>
     <CartProvider>
       <TooltipProvider>
@@ -96,6 +101,7 @@ const App = () => (
       </TooltipProvider>
     </CartProvider>
   </QueryClientProvider>
+  </AppErrorBoundary>
 );
 
 export default App;

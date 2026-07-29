@@ -48,7 +48,7 @@ import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
 import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY, resolveRestoreChoicePrompt } from "@/lib/storyResume";
 import { shouldGuardStudioExit } from "@/lib/studioExitGuard";
-import { RETRY_BUBBLE_TEXT, retrySayBubbles } from "@/lib/errorInWorld";
+import { RETRY_BUBBLE_TEXT, retrySayBubbles, toChildSafeMessage } from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
@@ -179,18 +179,21 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
   };
 };
 
-/** Backend 영문 에러 메시지를 사용자 친화 한국어로 변환 */
+/**
+ * Backend 에러 → 사용자에게 보여줄 한국어.
+ *
+ * ⚠️ [감사 W2-5] 예전엔 마지막 줄이 `return rawMessage`였다 — 3개 패턴만 잡고
+ * **나머지는 원문을 그대로 아이 화면에 띄웠다**("Failed to fetch", "[object Object]",
+ * Supabase 영문 등). 화이트리스트 매퍼(`toChildSafeMessage`)로 위임해 **원문 유출 0**을 보장한다.
+ * 진단 원문은 호출부의 `console.error`에 남으므로 디버깅은 그대로다.
+ */
 const friendlyErrorDescription = (rawMessage: string | undefined, fallback: string): string => {
   if (!rawMessage) return fallback;
-  // OpenAI 또는 5xx 관련 영문 메시지 → 친화 메시지
-  if (/openai/i.test(rawMessage) || /error:\s*5\d\d/i.test(rawMessage) || /API error/i.test(rawMessage)) {
+  // OpenAI 관련은 이 앱 고유 문구를 유지(매퍼의 일반 5xx 문구보다 구체적)
+  if (/openai/i.test(rawMessage) || /API error/i.test(rawMessage)) {
     return "AI가 잠시 멈칫했어요. 다시 시도해주세요.";
   }
-  // timeout/abort
-  if (/timeout|abort/i.test(rawMessage)) {
-    return "응답이 늦어지고 있어요. 다시 시도해주세요.";
-  }
-  return rawMessage;
+  return toChildSafeMessage(rawMessage, fallback);
 };
 
 type BranchHintType = "direction" | "answer";
@@ -1201,7 +1204,7 @@ const StoryStudio = () => {
           toast({
             title: "AI 크레딧 부족",
             description:
-              "AI 기능을 사용하려면 크레딧이 필요합니다. Settings → Workspace → Usage에서 크레딧을 충전해주세요.",
+              "지금은 이야기를 만들 수 없어요. 잠시 후 다시 시도해주세요.",
             variant: "destructive",
             duration: 7000,
           });
@@ -1239,7 +1242,7 @@ const StoryStudio = () => {
       console.error("flushPendingQuestionAfterPreview:", error);
       toast({
         title: "연결 오류",
-        description: error instanceof Error ? error.message : "네트워크를 확인해주세요.",
+        description: toChildSafeMessage(error, "네트워크를 확인해주세요."),
         variant: "destructive",
       });
       return false;
@@ -1379,7 +1382,8 @@ const StoryStudio = () => {
       const result = await promise;
       finishPreviewCard(messageId, result);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      // [W2-5] String(e)는 비-Error에서 "[object Object]"를 만든다 — 매퍼로 위임
+      const msg = toChildSafeMessage(e, "삽화를 만들지 못했어요. 다시 시도해주세요.");
       toast({ title: "삽화 미리보기 생성 실패", description: msg, variant: "destructive" });
       // 실패한 프라미스는 캐시에서 비워, 재시도 시 새로 생성되게 한다.
       previewSamplePrefetchRef.current = null;
@@ -1597,7 +1601,7 @@ const StoryStudio = () => {
         if (response.status === 402) {
           toast({
             title: "AI 크레딧 부족",
-            description: "AI 기능을 사용하려면 크레딧이 필요합니다. Settings → Workspace → Usage에서 크레딧을 충전해주세요.",
+            description: "지금은 이야기를 만들 수 없어요. 잠시 후 다시 시도해주세요.",
             variant: "destructive",
             duration: 7000,
           });
@@ -2022,7 +2026,7 @@ const StoryStudio = () => {
         if (response.status === 402) {
           toast({
             title: "AI 크레딧 부족",
-            description: "AI 기능을 사용하려면 크레딧이 필요합니다. Settings → Workspace → Usage에서 크레딧을 충전해주세요.",
+            description: "지금은 이야기를 만들 수 없어요. 잠시 후 다시 시도해주세요.",
             variant: "destructive",
             duration: 7000,
           });
