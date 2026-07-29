@@ -12,6 +12,10 @@
  */
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 
+/** story-questions·generate-tts 양쪽에 **같은 값**이 가야 한다 — 다르면 서버가 캐시
+ * 네임스페이스를 잘못 골라 이름 든 문장이 전역 q9/에 쌓인다(보안 8단계 P0-4). */
+const CHILD_NAME_FOR_AUDIT = "지호";
+
 const env: Record<string, string> = {};
 if (existsSync(".env")) {
   for (const line of readFileSync(".env", "utf8").split("\n")) {
@@ -45,7 +49,7 @@ async function askQuestion(previousAnswers: Answer[], currentQuestionNumber: num
       character: { name: "토토", type: "animal" },
       storyTheme: "adventure",
       storyLevel: "sprout",
-      childName: "지호",
+      childName: CHILD_NAME_FOR_AUDIT,
       variationSeed: 0,
     }),
   });
@@ -66,7 +70,8 @@ async function synthBubble(text: string, storyId: string): Promise<Uint8Array | 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/generate-tts`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ storyId, kind: "question", persona: "child", text }),
+    body: JSON.stringify({ storyId, childName: CHILD_NAME_FOR_AUDIT, // [보안 8단계 P0-4] 없으면 이름 든 문장이 전역 q9/에 다시 쌓인다
+        kind: "question", persona: "child", text }),
   });
   if (!res.ok) {
     console.log(`    ✗ TTS ${res.status}: ${(await res.text()).slice(0, 150)}`);
