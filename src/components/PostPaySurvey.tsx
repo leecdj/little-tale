@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
   SURVEY_QUESTIONS,
+  SURVEY_MIN_SCORE,
   SURVEY_MAX_SCORE,
   isCompleteSurvey,
   surveyDoneStorageKey,
@@ -105,6 +106,10 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
           <div role="radiogroup" aria-label={label} className="flex justify-center gap-1">
             {Array.from({ length: SURVEY_MAX_SCORE }, (_, i) => i + 1).map((score) => {
               const active = (draft[key] ?? 0) >= score;
+              /* roving tabIndex(ARIA radiogroup) — 그룹당 Tab 스톱 1개(선택값, 없으면 1점).
+                 화살표로 이웃 별을 선택+포커스 이동. 별 5개가 전부 Tab 스톱이면
+                 키보드 사용자가 서베이 하나에 15번 Tab을 눌러야 한다. */
+              const tabbable = draft[key] === score || (draft[key] == null && score === SURVEY_MIN_SCORE);
               return (
                 <button
                   key={score}
@@ -112,7 +117,23 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
                   role="radio"
                   aria-checked={draft[key] === score}
                   aria-label={`${score}점`}
+                  tabIndex={tabbable ? 0 : -1}
                   onClick={() => setDraft((d) => ({ ...d, [key]: score }))}
+                  onKeyDown={(e) => {
+                    const next =
+                      e.key === "ArrowRight" || e.key === "ArrowUp"
+                        ? Math.min(score + 1, SURVEY_MAX_SCORE)
+                        : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                          ? Math.max(score - 1, SURVEY_MIN_SCORE)
+                          : null;
+                    if (next === null) return;
+                    e.preventDefault();
+                    if (next === score) return;
+                    setDraft((d) => ({ ...d, [key]: next }));
+                    const sibling =
+                      next > score ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
+                    (sibling as HTMLButtonElement | null)?.focus();
+                  }}
                   className="h-10 w-10 grid place-items-center rounded-full touch-target
                     active:scale-95 transition-transform"
                 >
