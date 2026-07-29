@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/ui/Mascot";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2 } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
@@ -63,7 +63,8 @@ import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
 import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
-import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
+import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
+import { createShareLink, shareOrCopy } from "@/lib/shareLink";
 import { cn } from "@/lib/utils";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
@@ -249,6 +250,7 @@ const PreviewStory = () => {
   const devPopupKey = devPopup();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [storyTitle, setStoryTitle] = useState(devPopupKey ? DEV_POPUP_SAMPLE.storyTitle : "");
   const [authorName, setAuthorName] = useState(
     devPopupKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
@@ -1105,6 +1107,32 @@ const PreviewStory = () => {
     }
     setRequiresConsent(true); // 조회 완료 전까지 fail-closed
     void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
+  };
+
+  /**
+   * [F9] 공유 — 발급(멱등: 살아있는 링크가 있으면 서버가 같은 토큰을 준다) → OS 공유 시트 또는
+   * 클립보드. 모바일은 시트에서 카톡을 고를 수 있어 별도 SDK가 필요 없다.
+   */
+  const handleShare = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
+    try {
+      const res = await createShareLink(sessionStorage.getItem("dbStoryId"));
+      if (!res.ok || !res.url) {
+        toast({ title: "공유하지 못했어요", description: res.error, variant: "destructive" });
+        return;
+      }
+      const how = await shareOrCopy(res.url, `${storyTitle} — ${coverByline(authorName)}`);
+      if (how === "copied") toast({ title: "링크를 복사했어요", description: "붙여넣어 보내주세요." });
+      else if (how === "failed") {
+        // 클립보드 권한이 없으면 링크 자체를 보여준다 — 손으로라도 복사할 수 있게.
+        toast({ title: "링크를 복사하지 못했어요", description: res.url });
+      }
+    } finally {
+      // ⚠️ finally 필수 — navigator.share()가 응답 없이 멈추거나 예외를 던지면 버튼이
+      // "링크 만드는 중…"으로 **영구 잠금**된다(자동화 환경에서 실제로 재현됨).
+      setIsSharing(false);
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -2033,6 +2061,22 @@ const PreviewStory = () => {
                     <Download className="w-4 h-4 mr-1.5" />
                   )}
                   {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
+                </Button>
+                {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10:
+                    링크 공유의 일반 성질을 새삼 경고하면 자랑을 유도하는 버튼 앞에서 손이 멈춘다). */}
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={handleShare}
+                  disabled={isSharing}
+                  className="w-full rounded-full"
+                >
+                  {isSharing ? (
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden />
+                  ) : (
+                    <Share2 className="w-4 h-4 mr-1.5" />
+                  )}
+                  {isSharing ? "링크 만드는 중…" : "책 공유하기"}
                 </Button>
               </div>
             )}

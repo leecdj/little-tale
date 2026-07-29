@@ -1,0 +1,234 @@
+/**
+ * `/s/:token` — 공유 링크 읽기 전용 뷰어 (F9).
+ *
+ * 설계: docs/superpowers/specs/2026-07-31-f9-share-link-design.md
+ *
+ * ⚠️ `PreviewStory`를 재사용하지 않는 이유(설계 §4·성공기준 7): 그 화면에는 self-heal
+ * 이미지 생성·편집·결제·TTS·페이월이 얽혀 있다. 그대로 쓰면 **남의 세션이 `generate-images`
+ * 소유권 게이트를 두드리게** 되고(402 배너), 결제 UI가 남의 책 위에 뜬다.
+ * 그래서 조판(BookPages)만 공유하고 **페이지 로직은 여기서 새로 얇게** 쓴다.
+ *
+ * 이 화면이 하지 않는 것: 이미지 생성 요청 0 · 결제 0 · 편집 0 · TTS 0 · 인증 0.
+ */
+import { useEffect, useRef, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import HTMLFlipBook from "react-pageflip";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Mascot } from "@/components/ui/Mascot";
+import {
+  ImagePage,
+  TextPage,
+  SpreadPage,
+  CoverPage,
+  BackCover,
+  BlankPage,
+} from "@/components/book/BookPages";
+import { supabase } from "@/integrations/supabase/client";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
+import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
+
+interface SharedPage {
+  number: number;
+  content: string;
+  imageUrl: string | null;
+}
+interface SharedBook {
+  title: string;
+  authorName: string | null;
+  theme: string | null;
+  coverImageUrl: string | null;
+  pages: SharedPage[];
+}
+
+type LoadState = "loading" | "ready" | "notfound";
+
+const SharedStory = () => {
+  const { token } = useParams<{ token: string }>();
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [state, setState] = useState<LoadState>("loading");
+  const [book, setBook] = useState<SharedBook | null>(null);
+  const flipRef = useRef<{ pageFlip?: () => { flipNext: () => void; flipPrev: () => void } } | null>(null);
+
+  // 검색엔진 색인 차단 — 헤더(vercel.json)가 1차 방어이고, 이건 렌더 후 크롤러(JS 실행형)용 보강.
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots";
+    meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => { meta.remove(); };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!token) { setState("notfound"); return; }
+      // 무인증 조회 — 서버가 화이트리스트 필드만 돌려준다(shareLink.ts buildSharedStory).
+      const { data, error } = await supabase.functions.invoke("shared-story", {
+        body: { token },
+      });
+      if (!alive) return;
+      const b = data as SharedBook | null;
+      if (error || !b || !Array.isArray(b.pages) || b.pages.length === 0) {
+        setState("notfound");
+        return;
+      }
+      setBook(b);
+      setState("ready");
+      document.title = `${b.title} — Little Tale`;
+    })();
+    return () => { alive = false; };
+  }, [token]);
+
+  if (state === "loading") {
+    return (
+      <div className="min-h-screen grid place-items-center bg-background">
+        <div className="flex flex-col items-center gap-3">
+          <Mascot size={56} tone="companion" className="animate-bob" />
+          <p className="text-sm text-muted-foreground">책을 펼치고 있어요…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (state === "notfound" || !book) {
+    // 만료·취소·오답 토큰을 구분하지 않는다(서버가 전부 404 — 존재 은닉).
+    return (
+      <div className="min-h-screen grid place-items-center bg-background px-6">
+        <div className="text-center space-y-4 max-w-sm">
+          <Mascot size={64} tone="companion" />
+          <h1 className="text-lg font-bold text-foreground break-keep">이 책은 지금 볼 수 없어요</h1>
+          <p className="text-sm text-muted-foreground break-keep">
+            링크가 만료되었거나 주소가 정확하지 않아요.
+          </p>
+          <Button variant="hero" size="lg" onClick={() => navigate("/")} className="rounded-full">
+            우리 아이 동화책 만들어보기
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const author = book.authorName?.trim() || FALLBACK_AUTHOR_NAME;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+  const mobileSpread = isMobile;
+  const { pageW, pageH } = computeSquareFlipDims(vw, vh, isMobile);
+  const { spreadW, spreadH } = computeMobileSpreadDims(vw, vh);
+  // ⚠️ 데스크탑 확대는 **크기에 배율을 곱한다**(PreviewStory:1490과 동일). CSS transform: scale은
+  // 레이아웃 박스를 그대로 두므로 책이 헤더를 덮고 화면 밖으로 넘친다(실측으로 확인).
+  const bookWidth = mobileSpread ? spreadW : Math.round(pageW * DESKTOP_BOOK_SCALE);
+  const bookHeight = mobileSpread ? spreadH : Math.round(pageH * DESKTOP_BOOK_SCALE);
+
+  const flip = (dir: "next" | "prev") => {
+    const api = flipRef.current?.pageFlip?.();
+    if (dir === "next") api?.flipNext();
+    else api?.flipPrev();
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="h-14 flex items-center justify-center border-b border-border/50 bg-card/80 backdrop-blur-sm">
+        <h1 className="text-base font-bold text-foreground truncate px-4">{book.title}</h1>
+      </header>
+
+      <main className="flex-1 flex flex-col items-center justify-center px-3 py-4">
+        <div>
+          <HTMLFlipBook
+            key={mobileSpread ? "spread" : "double"}
+            ref={flipRef}
+            width={bookWidth}
+            height={bookHeight}
+            size="fixed"
+            minWidth={260}
+            maxWidth={bookWidth}
+            minHeight={Math.min(bookHeight, 440)}
+            maxHeight={bookHeight}
+            /* PreviewStory와 같은 이유로 false — 표지를 hard 낱장으로 만들지 않는다(BookPages 주석). */
+            showCover={false}
+            mobileScrollSupport={true}
+            className="rounded-xl"
+            style={{}}
+            startPage={0}
+            drawShadow={true}
+            flippingTime={780}
+            usePortrait={isMobile}
+            startZIndex={0}
+            autoSize={false}
+            maxShadowOpacity={0.45}
+            useMouseEvents={!isMobile}
+            swipeDistance={28}
+            clickEventForward={true}
+            showPageCorners={!isMobile}
+            disableFlipByClick={false}
+          >
+            {/* ⚠️ react-pageflip은 자식을 cloneElement 하므로 falsy 자식이 크래시한다 — 배열 스프레드로만 조건부. */}
+            {[
+              ...(!mobileSpread ? [<BlankPage key="front-blank" />] : []),
+              <CoverPage
+                key="cover"
+                title={book.title}
+                author={author}
+                coverImageUrl={book.coverImageUrl ?? undefined}
+              />,
+              ...book.pages.flatMap((p) =>
+                mobileSpread
+                  ? [
+                      <SpreadPage
+                        key={`s-${p.number}`}
+                        page={{ number: p.number, content: p.content, imageUrl: p.imageUrl ?? undefined }}
+                      />,
+                    ]
+                  : [
+                      <ImagePage
+                        key={`i-${p.number}`}
+                        page={{ number: p.number, imageUrl: p.imageUrl ?? undefined }}
+                      />,
+                      <TextPage key={`t-${p.number}`} page={{ number: p.number, content: p.content }} />,
+                    ],
+              ),
+              <BackCover key="back" title={book.title} author={author} />,
+              ...(!mobileSpread ? [<BlankPage key="back-blank" />] : []),
+            ]}
+          </HTMLFlipBook>
+        </div>
+
+        <div className="flex items-center gap-3 mt-5">
+          <Button
+            size="icon"
+            variant="outline"
+            onClick={() => flip("prev")}
+            aria-label="이전 장"
+            className="rounded-full h-11 w-11"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
+          <span className="text-xs text-muted-foreground">{author} 작가의 동화책</span>
+          <Button
+            size="icon"
+            onClick={() => flip("next")}
+            aria-label="다음 장"
+            className="rounded-full h-11 w-11 bg-primary text-primary-foreground"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </Button>
+        </div>
+
+        {/* 전환 회수 — 받은 사람이 자기 아이 책을 만들러 가는 유일한 출구 */}
+        <div className="mt-8 mb-6 text-center space-y-2 max-w-sm">
+          <p className="text-sm text-muted-foreground break-keep">
+            이 책은 아이가 직접 대답하며 만들었어요.
+          </p>
+          <Button variant="hero" size="lg" onClick={() => navigate("/")} className="rounded-full touch-target-lg font-bold">
+            <Plus className="w-4 h-4 mr-1.5" />
+            우리 아이 동화책 만들기
+          </Button>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default SharedStory;

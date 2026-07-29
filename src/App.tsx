@@ -31,6 +31,8 @@ import NotFound from "./pages/NotFound";
  * 정적 임포트면 게임 코드가 전 사용자의 메인 번들에 들어간다 —
  * 실제로 `registry.ts`의 lazy를 무력화하고 있었다(vite 경고, 2026-07-19).
  */
+/* 공유 뷰어(F9) — 링크를 받은 사람만 여는 화면이라 본 번들에서 분리한다(lazy). */
+const SharedStory = lazy(() => import("./pages/SharedStory"));
 const GameDemo = lazy(() => import("./pages/GameDemo"));
 const PlayIndex = lazy(() => import("./pages/PlayIndex"));
 
@@ -65,6 +67,8 @@ const App = () => (
               <Route path="/story-studio/:id?" element={<StoryStudio />} />
               <Route path="/story-studio/preview" element={<PreviewStory />} />
               <Route path="/preview/:id" element={<PreviewStory />} />
+              {/* 공유 링크(F9) — 무인증 읽기 전용. 인증 가드 없음이 의도다(링크 수신자는 로그인 안 함). */}
+              <Route path="/s/:token" element={<SharedStory />} />
               {/* Toss 결제창 리다이렉트 착지 — successUrl/failUrl(payments.ts). 항상 등록:
                   키 미주입(mock) 단계에선 도달 경로가 없고, 도달해도 confirm이 서버에서 거부한다. */}
               <Route path="/payment/success" element={<PaymentSuccess />} />

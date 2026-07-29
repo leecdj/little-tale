@@ -26,6 +26,11 @@
           "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://your-project-ref.supabase.co https://images.unsplash.com; media-src 'self' blob: https://your-project-ref.supabase.co; connect-src 'self' https://your-project-ref.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         }
       ]
+    },
+    {
+      "//": "공유 링크(F9)는 검색에 잡히면 안 된다 — 아이 이름이 든 책이 색인된다. robots.txt는 건드리지 않는다: Twitterbot·facebookexternalhit에 전용 Allow 그룹이 있어 그쪽에 Disallow를 넣으면 카톡 미리보기 카드가 죽는다(설계 §9-5). 헤더는 그 스크레이퍼들과 무관하게 검색 색인만 막는다.",
+      "source": "/s/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
   ]
 }
