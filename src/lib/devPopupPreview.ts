@@ -19,7 +19,7 @@
  * ## 사용
  *   /my-library?_popup=delete
  *   /story-studio?_popup=title | exit | save
- *   /story-studio/preview?_popup=edit | pay-account | pay-checkout
+ *   /story-studio/preview?_popup=edit | pay-account | pay-gate | pay-checkout
  */
 export type DevPopupKey =
   | "delete"
@@ -28,6 +28,7 @@ export type DevPopupKey =
   | "save"
   | "edit"
   | "pay-account"
+  | "pay-gate"
   | "pay-checkout";
 
 const KEYS: readonly DevPopupKey[] = [
@@ -37,6 +38,7 @@ const KEYS: readonly DevPopupKey[] = [
   "save",
   "edit",
   "pay-account",
+  "pay-gate",
   "pay-checkout",
 ];
 

@@ -48,6 +48,7 @@ import {
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
+import { ParentalGate } from "@/components/ParentalGate";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
@@ -1420,6 +1421,14 @@ const PreviewStory = () => {
   const [payStep, setPayStep] = useState<"account" | "checkout">(
     devPopupKey === "pay-account" ? "account" : "checkout",
   );
+  /**
+   * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
+   * 로그인-재방문 유저는 CTA→"결제하기" 원탭이라(동의 이력 있으면 체크박스도 생략)
+   * 아이 혼자 결제가 가능했다. 계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로
+   * handleAccountSubmit 성공 시 통과 처리. dev 키 "pay-checkout"은 결제 시트 자체를
+   * 검수하는 키라 통과 상태로 시작한다(게이트 화면 검수는 "pay-gate").
+   */
+  const [adultVerified, setAdultVerified] = useState(devPopupKey === "pay-checkout");
   const [payEmail, setPayEmail] = useState("");
   const [payPassword, setPayPassword] = useState("");
   const [payPasswordConfirm, setPayPasswordConfirm] = useState("");
@@ -1438,6 +1447,9 @@ const PreviewStory = () => {
   const openPayModal = () => {
     setPayEmailError("");
     setPayStep(isAnonymous ? "account" : "checkout");
+    // 시트를 열 때마다 어른 확인을 다시 받는다 — 세션에 남기면 아이가 나중에 혼자
+    // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).
+    setAdultVerified(false);
     setShowPayModal(true);
 
     // 익명은 계정이 지금 생기므로 항상 신규 동의 대상.
@@ -1502,6 +1514,7 @@ const PreviewStory = () => {
     }
 
     setIsCreatingAccount(false);
+    setAdultVerified(true); // 계정 생성 = 이메일+비밀번호 4필드 타이핑 — 어른 확인을 겸한다(P0-3)
     setPayStep("checkout"); // 계정 준비 완료 → 결제 시트
   };
 
@@ -1554,6 +1567,13 @@ const PreviewStory = () => {
   // 결제(2단계 / 로그인 유저는 유일 단계) — 게이트웨이는 payments.requestPayment 단일 진입점 경유.
   const handlePayment = async () => {
     setPayEmailError("");
+
+    // [감사 P0-3] 이중 방어 — 게이트 화면이 렌더 분기로 결제 버튼을 가리지만,
+    // 상태 꼬임·미래 리팩터로 버튼이 노출돼도 requestPayment까지는 못 간다.
+    if (!adultVerified) {
+      setPayEmailError("부모님 확인이 필요해요.");
+      return;
+    }
 
     // 🔴 동의 게이트 — 로그인 유저는 계정 만들기 단계를 건너뛰므로 이 경로가 **유일한** 관문이다.
     // 과거엔 이 검사가 없어 로그인 유저가 동의 없이 결제했다(설계 §1-5 결함 3).
@@ -2461,6 +2481,28 @@ const PreviewStory = () => {
                   size="sm"
                   onClick={() => setShowPayModal(false)}
                   disabled={isCreatingAccount}
+                  className="w-full text-muted-foreground"
+                >
+                  취소
+                </Button>
+              </DialogFooter>
+            </>
+          ) : !adultVerified ? (
+            /* ── STEP 1.5 · 어른 확인 (로그인 fast-path 전용 — 감사 P0-3) ──
+                계정 생성 경로는 4필드 타이핑이 어른 확인을 겸하므로 이 화면을 안 거친다. */
+            <>
+              <DialogHeader>
+                <DialogTitle>전체 동화책 받기</DialogTitle>
+                <DialogDescription>
+                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성하고 <strong>내 책장에 저장</strong>해요.
+                </DialogDescription>
+              </DialogHeader>
+              <ParentalGate onVerified={() => setAdultVerified(true)} />
+              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowPayModal(false)}
                   className="w-full text-muted-foreground"
                 >
                   취소
