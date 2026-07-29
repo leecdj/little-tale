@@ -70,6 +70,21 @@ test("[P0-3] generate-character-images에 자유서술 프롬프트 경로가 �
   );
 });
 
+test("[P0-1] stories INSERT는 payment_status를 'unpaid'로 강제한다 (마이그레이션 존재)", () => {
+  const mig = readFileSync(
+    join(fnRoot, "../migrations/20260730120000_force_unpaid_on_story_insert.sql"),
+    "utf8",
+  );
+  assert.match(mig, /before insert on public\.stories/i, "BEFORE INSERT 트리거가 없다");
+  assert.match(mig, /new\.payment_status\s*:=\s*'unpaid'/i, "payment_status 강제 대입이 없다");
+  assert.match(mig, /set search_path = public/i, "search_path 고정이 없다 — 함수 주입 방어");
+  // NEW 필드만 만지므로 상위 권한이 불필요하다(최소권한 + 저장소 컨벤션).
+  assert.ok(
+    !/security\s+definer/i.test(mig.replace(/^--.*$/gm, "")),
+    "불필요한 SECURITY DEFINER가 들어갔다 — NEW 대입만 하는 트리거는 INVOKER로 충분",
+  );
+});
+
 test("[P1-4] generate-tts storyId는 경로 세그먼트로 제약된다 — 실제 호출부 값은 전부 통과", () => {
   const src = read("_shared/validateRequestBody.ts");
   // 프로덕션 정규식을 **소스에서 그대로 뽑아** 검증한다(복사본 테스트가 아니다).
