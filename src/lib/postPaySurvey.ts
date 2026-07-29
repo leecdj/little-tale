@@ -1,0 +1,43 @@
+/**
+ * 결제 후 3문항 만족도 서베이 — 프론트 순수 로직 (F10, 2026-07-29 마케팅 감사).
+ *
+ * 익명 계약(엣지 _shared/surveyStages.ts와 짝):
+ * - 클라는 {book,child,reco} 정수 점수(1~5)만 보낸다. 자유입력 문항 금지(PII 통로).
+ * - 제출 여부만 로컬(localStorage)에 남긴다 — 서버에 유저 연결 저장 없음.
+ * - 문항 키 3개는 엣지 SURVEY_KEYS와 어긋나면 wiring 테스트가 잡는다.
+ */
+
+export const SURVEY_MIN_SCORE = 1;
+export const SURVEY_MAX_SCORE = 5;
+
+export const SURVEY_QUESTIONS = [
+  { key: "book", label: "오늘 만든 동화책, 얼마나 마음에 드세요?" },
+  { key: "child", label: "아이가 얼마나 즐거워했나요?" },
+  { key: "reco", label: "주변 부모님께 추천하고 싶으신가요?" },
+] as const;
+
+export type SurveyKey = (typeof SURVEY_QUESTIONS)[number]["key"];
+export type SurveyAnswers = Record<SurveyKey, number>;
+
+/** 3문항 전부 1~5 정수로 답했는가 — 제출 버튼 활성 조건. */
+export function isCompleteSurvey(
+  draft: Partial<Record<SurveyKey, number>>,
+): draft is SurveyAnswers {
+  return SURVEY_QUESTIONS.every(({ key }) => {
+    const v = draft[key];
+    return (
+      typeof v === "number" &&
+      Number.isInteger(v) &&
+      v >= SURVEY_MIN_SCORE &&
+      v <= SURVEY_MAX_SCORE
+    );
+  });
+}
+
+/**
+ * 제출 완료 플래그 키 — 스토리 단위(같은 책에 두 번 묻지 않는다).
+ * storyId가 없는 레거시 경로는 기기 단위 폴백 키 하나로 수렴.
+ */
+export function surveyDoneStorageKey(storyId: string | null | undefined): string {
+  return `surveyDone:${storyId?.trim() || "device"}`;
+}

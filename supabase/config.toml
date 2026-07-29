@@ -30,3 +30,7 @@ verify_jwt = false
 
 [functions.generate-tts]
 verify_jwt = false
+
+# 결제 후 3문항 서베이(F10) — 익명 집계지만 스팸 상한 목적으로 유저 JWT 필수.
+[functions.submit-survey]
+verify_jwt = true
