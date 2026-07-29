@@ -88,6 +88,16 @@ serve(async (req) => {
     // "미리보기 도달" 근사 지표로 쓴다. PII 없음(단계명만).
     if (type === "cover") bumpFunnel("preview_cover_requested");
 
+    // [보안 2026-07-28 P1-2] pageNumber 형식 검증 — 이 함수는 zod를 안 써서 여기가 유일한 경계다.
+    // `"7x"` 같은 비정수를 보내면 requiresPaidGate의 구 fail-open을 타고 유료 삽화가 무료로 나갔다.
+    // (게이트 자체도 fail-closed로 뒤집었으나, 경계에서 400으로 끊는 게 진단에 낫다.)
+    if (type === "page" && !Number.isInteger(Number(pageNumber))) {
+      return new Response(
+        JSON.stringify({ error: "pageNumber must be an integer", code: "invalid_page_number" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // ── 서버측 결제 게이트 (P1, fail-closed) ──
     // 유료 페이지(pageNumber > FREE_PREVIEW_PAGES) 이미지는 storyId 필수 +
     // stories.payment_status='paid' 확인. cover·무료 미리보기 구간·초상 경로는 무검증(무료 퍼널 — 절대룰 #6).
@@ -106,10 +116,29 @@ serve(async (req) => {
         console.error("[generate-images] paid gate: service role env missing — fail closed");
         return paidError("payment gate unavailable");
       }
+      // [보안 2026-07-28 P1-1] 호출자-리소스 결합. 이전에는 "이 storyId가 paid인가"만 물어서
+      // paid storyId 하나가 **범용 게이트 토큰**이었다 — 1회 결제로 이후 모든 책의 유료 삽화를
+      // 무제한 생성할 수 있었고, `/preview/:id` URL이 공유되면 남의 storyId로도 가능했다.
+      // 이제 confirm-payment(:51-98)와 동일하게 child_profiles.parent_id로 소유권을 대조한다.
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!anonKey) {
+        console.error("[generate-images] paid gate: anon key missing — fail closed");
+        return paidError("payment gate unavailable");
+      }
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      });
+      const { data: { user }, error: userErr } = await userClient.auth.getUser();
+      if (userErr || !user) {
+        // 무료 구간은 여기 도달하지 않는다(절대룰 #6) — 유료 페이지만 신원을 요구한다.
+        console.warn("[generate-images] paid gate: no valid session for paid page");
+        return paidError("authentication required for paid page images");
+      }
+
       const admin = createClient(supabaseUrl, serviceKey);
       const { data: story, error: gateErr } = await admin
         .from("stories")
-        .select("payment_status")
+        .select("payment_status, child_profile_id")
         .eq("id", storyId)
         .maybeSingle();
       if (gateErr) {
@@ -118,6 +147,21 @@ serve(async (req) => {
       }
       if (!story || story.payment_status !== "paid") {
         console.warn(`[generate-images] paid gate blocked page ${pageNumber} (story ${storyId} not paid)`);
+        return paidError("payment required");
+      }
+
+      const { data: profiles, error: profErr } = await admin
+        .from("child_profiles")
+        .select("id")
+        .eq("parent_id", user.id);
+      if (profErr) {
+        console.error("[generate-images] paid gate: child_profiles lookup failed — fail closed", profErr);
+        return paidError("ownership check failed");
+      }
+      const ownsStory = (profiles ?? []).some((p) => p.id === story.child_profile_id);
+      if (!ownsStory) {
+        // 소유 여부를 드러내지 않도록 미결제와 같은 응답을 준다(confirm-payment의 404 은닉과 같은 취지).
+        console.warn(`[generate-images] paid gate blocked: caller does not own story ${storyId}`);
         return paidError("payment required");
       }
     }
