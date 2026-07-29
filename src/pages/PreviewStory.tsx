@@ -799,9 +799,17 @@ const PreviewStory = () => {
         if (typeof data.cover_image_url === "string" && data.cover_image_url.length > 10) {
           setCoverImageUrl(data.cover_image_url);
         }
+        // 표지 바이라인 복원 — 이 분기에 setAuthorName이 없어 재열람 시 "어린 작가"로 떨어졌다.
+        // ⚠️ authorName은 **UI 전용**이다. 바로 아래 storyPayloadRef(=Edge 페이로드)에서는
+        //    반드시 빼둔다 — self-heal 재생성이 아이 실명을 프롬프트로 보내면 안 된다.
+        const dbCharacter = (data.character_data ?? {}) as Record<string, unknown>;
+        const dbAuthorName = typeof dbCharacter.authorName === "string" ? dbCharacter.authorName.trim() : "";
+        if (dbAuthorName) setAuthorName(dbAuthorName);
+        const { authorName: _omitAuthorName, ...characterForEdge } = dbCharacter;
+
         // self-heal용 앵커 복원 (DB의 character_data + story_bible) — 누락 페이지 재생성 시 같은 캐릭터로
         storyPayloadRef.current = {
-          character: data.character_data,
+          character: characterForEdge,
           theme: data.theme,
           language: data.language,
           storyBible: data.story_bible,

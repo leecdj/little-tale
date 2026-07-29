@@ -2247,7 +2247,13 @@ const StoryStudio = () => {
     title: storyTitle || '새 이야기',
     theme: storyTheme || '',
     language: storyLanguage || 'ko',
-    characterData: (toEdgeCharacterPayload(character, customCharacter) ?? customCharacter ?? {}) as unknown as Json,
+    // authorName(아이 실명)은 **DB 저장분에만** 덧붙인다 — `toEdgeCharacterPayload`는 이름 그대로
+    // Edge/LLM 페이로드라 거기 넣으면 아동 실명이 프롬프트·로그로 흘러간다(보안 7단계 정신).
+    // 이게 없으면 책장 재열람 시 표지 바이라인이 "어린 작가" 폴백으로 떨어진다(실측 결함).
+    characterData: {
+      ...((toEdgeCharacterPayload(character, customCharacter) ?? customCharacter ?? {}) as Record<string, unknown>),
+      ...(customCharacter?.authorName?.trim() ? { authorName: customCharacter.authorName.trim() } : {}),
+    } as unknown as Json,
     messages: stripDataUrlPreviews(messages) as unknown as Json,
     answers: answers as unknown as Json,
     currentQuestion,
