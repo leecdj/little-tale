@@ -153,6 +153,21 @@
     100% { transform: scale(1); opacity: 1; }
   }
 
+  /* [감사 P0-1] 공개 순간의 빛 스윕 — 새 그림이 "짜잔" 하고 드러날 때 1회만 훑는다.
+     무한 반복(animate-sheen)은 로딩 인디케이터로 읽히므로 여기선 1회 재생 후 소멸. */
+  /* ⚠️ 타이밍 함수 주의(2026-07-28 실측): ease-out으로 두면 첫 150ms에 띠가 화면 밖까지
+     내달려, 불투명도 정점(25%)과 어긋나 **거의 안 보인다**(t=150ms에 이미 +244px·opacity 0.34).
+     등속(linear)이어야 "훑고 지나가는 빛"으로 읽힌다 — 이동 곡선을 바꾸지 말 것. */
+  @keyframes reveal-sweep {
+    0% { transform: translateX(-110%); opacity: 0; }
+    18% { opacity: 1; }
+    82% { opacity: 1; }
+    100% { transform: translateX(110%); opacity: 0; }
+  }
+  .animate-reveal-sweep {
+    animation: reveal-sweep 900ms linear 1 both;
+  }
+
   @keyframes celebrate {
     0%, 100% { transform: scale(1) rotate(0deg); }
     25% { transform: scale(1.08) rotate(-3deg); }

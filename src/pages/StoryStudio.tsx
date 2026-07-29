@@ -76,7 +76,14 @@ import { gameSlotFor, resolveGameSlot, slotBgKey, type GameSlot } from "@/lib/ga
 import { prefetchGame, prefetchImage } from "@/components/games/registry";
 import { armGameMusicDelay, setGameMusicMuted } from "@/components/games/gameMusic";
 import { setGameAudioMuted } from "@/components/games/gameAudio";
-import { PORTAL_MS } from "@/components/games/portalTiming";
+import { PORTAL_MS, PORTAL_POOL_MS } from "@/components/games/portalTiming";
+
+/**
+ * [감사 P0-1] 미리보기 이동 전 BGM 페이드 시간. 게임 진입의 "뜸"(PORTAL_POOL_MS)과 같은
+ * 길이를 쓴다 — 같은 fastFade 계수가 이 시간 안에 0에 닿도록 설계돼 있고(스펙 §2.5),
+ * 소리가 물러나는 호흡을 앱 안에서 하나로 유지한다.
+ */
+const BGM_LEAVE_FADE_MS = PORTAL_POOL_MS;
 import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
 import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/lib/sceneProgress";
 import { bgKeyFor } from "@/lib/backgroundSlots";
@@ -353,7 +360,23 @@ const StoryStudio = () => {
     ? convertToBuiltInCharacter(customCharacter, storyTitle || '', storyTheme || '')
     : (characterId ? builtInCharacters.find(c => c.id === characterId) || null : null);
   
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(() =>
+    // dev `?_popup=teaser-done` — 티저 그림 공개(done) 카드를 실제 생성 없이 그대로 띄운다.
+    // 이 카드는 Q4 실플레이 + 이미지 생성을 거쳐야만 도달해 지금까지 화면 검수가 사실상 불가능했다
+    // (팝업 7종을 같은 이유로 devPopupPreview가 이미 해결했다 — 같은 패턴·같은 DEV 가드).
+    devPopup() === "teaser-done"
+      ? [{
+          id: "dev-teaser",
+          text: "",
+          isAI: true,
+          block: "preview-offer",
+          previewPhase: "done",
+          previewProgress: 100,
+          previewImageUrl: DEV_POPUP_SAMPLE.teaserImageUrl,
+          previewStoryText: DEV_POPUP_SAMPLE.teaserStoryText,
+        } satisfies Message]
+      : [],
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
   const [currentStoryId, setCurrentStoryId] = useState<string | null>(null);
@@ -592,6 +615,17 @@ const StoryStudio = () => {
    */
   const [gameSlot, setGameSlot] = useState<GameSlot | null>(null);
   /**
+   * [감사 P0-1] 미리보기로 떠나는 중 — 무대 BGM을 페이드로 물린 뒤 이동한다.
+   * 즉시 navigate하면 언마운트 cleanup의 ctx.close()가 소리를 하드컷해, 책이 태어나는
+   * 순간에 음악 절벽이 생겼다(감사: "챗→미리보기 BGM 하드컷 + 미리보기 전 구간 무음").
+   */
+  const [bgmLeaving, setBgmLeaving] = useState(false);
+  /** 위 페이드 뒤 navigate를 예약한 타이머 — 언마운트 시 해제(고아 타이머의 강제 재이동 방지) */
+  const bgmLeaveTimerRef = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (bgmLeaveTimerRef.current !== null) window.clearTimeout(bgmLeaveTimerRef.current);
+  }, []);
+  /**
    * [Phase 2] 포털 카드 — 탭한 카드의 그림과 시작 좌표(뷰포트). 카드가 문이 되는 연출의 입력.
    * gameSlot과 수명이 같다(설정·해제 동시). 폴백 카드(id 없음)는 null — 빛 블룸만.
    */
@@ -704,13 +738,14 @@ const StoryStudio = () => {
     active: isStageMode,
     // 게임은 자체 BGM(gameMusic)을 갖는다 — 무대 BGM은 게임 동안 **페이드로 0**이 된다
     // (하드컷 아님, 그래프 유지 — ADR-0016 오디오 브리지. 2중 재생 방지는 동일: 계약 D2)
-    audible: gameSlot === null,
+    audible: gameSlot === null && !bgmLeaving,
     theme: storyTheme || "adventure",
     ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
     muted: sfx.muted,
     isMobile,
-    // 게임 진입은 뜸(500ms) 안에 물러나야 게임 BGM과 안 겹친다(스펙 §2.5)
-    fastFade: gameSlot !== null,
+    // 게임 진입은 뜸(500ms) 안에 물러나야 게임 BGM과 안 겹친다(스펙 §2.5).
+    // 미리보기 이동도 같은 계수를 쓴다 — 짧게 물러난 뒤 언마운트되도록(감사 P0-1)
+    fastFade: gameSlot !== null || bgmLeaving,
   });
 
   /**
@@ -1285,6 +1320,11 @@ const StoryStudio = () => {
       //   (PreviewOfferBubble이 text 비면 헤더 <p>를 렌더하지 않음).
       text: "",
     });
+    // [감사 P0-1] 첫 "내 이야기 그림" 공개 — 서비스가 파는 것(그림)의 첫 등장이자 무료→유료
+    // 퍼널의 첫 후크인데 지금까지 무음·무모션(fade-in)이라 감정 볼륨이 보상 위계 최하위
+    // (카드 탭)보다 낮았다. 조각이 트래커에 박히는 순간과 같은 '반짝'을 준다 — 에셋 추가 0
+    // (기존 fragment-embed 재사용). 실패는 무음 통과(fail-open).
+    sfx.play("fragment-embed");
     // 자동 진행 제거(2026-07-11): done 즉시 다음 질문이 밀고 들어와 그림 감상 시간이 0초였음
     // → "계속 이야기하기" 탭(onContinue)이 flushPendingQuestionAfterPreview를 호출한다.
   };
@@ -2364,7 +2404,17 @@ const StoryStudio = () => {
                   console.warn("[handoff] 부가 세션 기록 실패 — 이동은 계속:", e);
                 }
                 setIsLoading(false);
-                navigate("/story-studio/preview");
+                // [감사 P0-1] 무대 BGM 페이드 브리지 — 여기서 곧바로 이동하면 언마운트 cleanup이
+                // ctx.close()로 소리를 **하드컷**한다(책이 태어나는 순간에 음악 절벽). 게임 진입과
+                // 같은 문법으로 fastFade 재사용: 잠깐 audible=false로 물러난 뒤 이동한다.
+                // 이동 자체를 막지 않도록 짧게(뜸 1박)만 기다린다.
+                // ⚠️ 타이머는 ref에 담아 언마운트에서 해제한다 — 정리 없이 두면 이 500ms 동안
+                //    브라우저 뒤로가기로 떠난 사용자를 고아 타이머가 미리보기로 되끌어온다.
+                setBgmLeaving(true);
+                bgmLeaveTimerRef.current = window.setTimeout(() => {
+                  bgmLeaveTimerRef.current = null;
+                  navigate("/story-studio/preview");
+                }, BGM_LEAVE_FADE_MS);
               }}
               disabled={!customTitle.trim() && !selectedTitle}
               size="lg"

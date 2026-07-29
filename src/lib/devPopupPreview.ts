@@ -18,7 +18,7 @@
  *
  * ## 사용
  *   /my-library?_popup=delete
- *   /story-studio?_popup=title | exit | save
+ *   /story-studio?_popup=title | exit | save | teaser-done
  *   /story-studio/preview?_popup=edit | pay-account | pay-gate | pay-checkout
  */
 export type DevPopupKey =
@@ -26,6 +26,7 @@ export type DevPopupKey =
   | "title"
   | "exit"
   | "save"
+  | "teaser-done"
   | "edit"
   | "pay-account"
   | "pay-gate"
@@ -36,6 +37,7 @@ const KEYS: readonly DevPopupKey[] = [
   "title",
   "exit",
   "save",
+  "teaser-done",
   "edit",
   "pay-account",
   "pay-gate",
@@ -60,4 +62,7 @@ export const DEV_POPUP_SAMPLE = {
   summary:
     "루비는 숲에서 길을 잃은 아기 여우를 만났어요. 무서웠지만 손을 내밀었고, 둘은 함께 집으로 가는 길을 찾았답니다.",
   titleSuggestions: ["루비와 길 잃은 아기 여우", "숲속에서 만난 작은 친구", "루비의 용감한 하루"],
+  /** teaser-done: 티저 그림 공개(done) 카드 검수용 — 실제 생성 없이 팝인·빛 스윕만 본다 */
+  teaserImageUrl: "/assets/choice-cards/adventure.advance.2.webp",
+  teaserStoryText: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠.",
 } as const;
