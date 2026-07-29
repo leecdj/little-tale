@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/constants.ts";
+import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import type { MainCharacter, WriterLevel } from "../_shared/types.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { buildWorldBuildingPromptBlock } from "../_shared/worldBuilding.ts";
@@ -96,6 +97,13 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    // ── 비용 가드 [P0-1] — 형식 검사 통과 직후, 유료 LLM 호출 **전**.
+    //    이 함수는 zod 스키마가 없어(감사 P1-7) 입력 상한이 가장 헐겁다 —
+    //    Q&A를 쌍당 12,000자씩 실어 3쌍이면 72,000자가 사용자 통제로 gpt-4o에 들어간다.
+    //    입력 상한 조이기는 별건이고, 우선 **호출 횟수**부터 막는다.
+    const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
+    if (rlBlocked) return rlBlocked;
 
     const c = character as MainCharacter | undefined;
     const characterName = typeof c?.name === "string" && c.name ? c.name : "주인공";

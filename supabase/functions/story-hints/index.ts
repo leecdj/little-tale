@@ -7,6 +7,7 @@ import {
   responseFromZodError,
   storyHintsBodySchema,
 } from "../_shared/validateRequestBody.ts";
+import { guardPaidCall, CHAT_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import {
   DEFAULT_GUIDED_QUESTION_COUNT,
   getChatPhase,
@@ -341,6 +342,13 @@ serve(async (req) => {
     if (!parsedBody.success) {
       return responseFromZodError(parsedBody.error);
     }
+
+    // ── 비용 가드 [P0-1] — 검증 통과 직후, 유료 LLM 호출 **전**.
+    //    힌트 생성 — 챗과 같은 예산 축을 쓴다.
+    //    verify_jwt=false라 무인증 도달이 가능하고 건당 실과금이다(프로덕션 실측 확인).
+    //    잘못된 요청은 위 zod에서 이미 걸러졌으므로 예산을 소모하지 않는다.
+    const rlBlocked = await guardPaidCall(req, "llm-chat", CHAT_LLM_LIMITS_DEFAULT, "CHAT_RL");
+    if (rlBlocked) return rlBlocked;
 
     const {
       currentQuestion,
