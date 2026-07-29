@@ -141,7 +141,17 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 ### submit-survey (F10 — 결제 후 3문항 서베이)
 - **의존 마이그레이션:** `20260730000000_create_funnel_events.sql`(F4) — `increment_funnel_stage` RPC가 없으면 이 함수는 **100% 500을 반환**한다(클라는 소프트 에러만 보여 조용히 실패).
 - **배포 순서(필수):** ① 프로덕션에 RPC 존재 확인(`select proname from pg_proc where proname='increment_funnel_stage';`) → 없으면 `supabase db push` ② `supabase functions deploy submit-survey` ③ **실측**: 로그인 세션 JWT로 curl → 200 `{ok:true}` + `SELECT * FROM funnel_events WHERE stage LIKE 'survey_%';` row 생성 확인(배포 실행≠반영 — 절대룰 #3).
-- **상태:** 구현 = feat/post-pay-survey-hook 브랜치 · main 머지·배포 대기.
+- **상태:** ✅ 머지·배포·프로덕션 실측 완료(2026-07-31 — 200/401/400 + `funnel_events` row 생성).
+
+### create-share-link · shared-story (F9 — 공유 링크)
+- **의존 마이그레이션:** `20260731000000_create_story_shares.sql`. 없으면 두 함수가 42P01로 깨진다.
+- **배포 순서(필수):** ① 마이그레이션 적용 ② `supabase functions deploy create-share-link shared-story` ③ 실측(아래).
+- **⚠️ `supabase db push`가 이 프로젝트에서 실패한다(2026-07-31 실측):** `permission denied to alter role cli_login_postgres` — CLI가 로그인 역할을 만들지 못한다(`migration list`도 같은 에러). **대안: 대시보드 SQL Editor에 마이그레이션 SQL을 붙여 실행**한다. 이후 `db push` 충돌 시 `migration repair --status applied`가 정석(이 리포는 수동 적용 이력이 있다).
+- **실측 12종(2026-07-31 전부 통과):** 미결제 발급 402 · 무인증 401 · 남의 storyId 404 · **삽화 0장 409**(레이스 차단) · 삽화 완성 후 200 발급 · 재발급 시 같은 토큰(멱등) · 비로그인 조회 200(**최상위 5키 / pages 3키 / PII·프롬프트 유출 0**) · 틀린 토큰 404 · 취소 후 404 · `view_count` 계측 · **책 삭제 시 공유 row CASCADE 소멸**(ADR-0012 계약 유지).
+- **상태:** 백엔드 ✅ 라이브. 프런트(렌더러 추출 → `/s/:token` 뷰어 → 공유 CTA → noindex 헤더) 잔여.
+
+### 🔴 결제 모드 전환 (Toss) — 원자적으로
+서버 시크릿 `TOSS_SECRET_KEY`만 넣으면 **그 순간 프로덕션 결제가 전부 402로 죽는다**(프론트는 클라 키가 없어 mock 경로로 confirm을 부르기 때문). 시크릿과 프론트 키(`VITE_TOSS_CLIENT_KEY` + 재배포)는 **한 창에서 함께** 넣고 결제 1건을 즉시 실측한다. 복구는 `supabase secrets unset TOSS_SECRET_KEY` → 8초 후 confirm이 `{"ok":true,"mock":true}` 200이면 정상. 사고 경위·룰 = [`docs/DEV-LESSONS.md`](DEV-LESSONS.md) D3.
 
 ---
 
