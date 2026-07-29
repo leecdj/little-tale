@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal } from './previewAsync.ts';
+import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable } from './previewAsync.ts';
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
 test("foregroundRange = 1..freePreviewPages", () => {
@@ -157,4 +157,23 @@ test('텍스트 self-heal 조건: 결제됨 + 일부만 있음', () => {
   assert.equal(needsTextSelfHeal(4, 20, 'unpaid'), false, '미결제는 무료 미리보기라 정상 상태');
   assert.equal(needsTextSelfHeal(4, 20, null), false);
   assert.equal(needsTextSelfHeal(0, 20, 'paid'), false, '0장은 로드 실패지 부분완성이 아니다');
+});
+
+
+// ── 요약 응답 사용가능 판정 (파이프라인 감사 F7) ──
+
+test('🔴 outline20이 비면 200이라도 사용 불가 — 저작본 경로가 통째로 우회된다', () => {
+  assert.equal(isSummaryUsable({ outline20: [] }), false, '빈 배열 = 저작본 무력화');
+  assert.equal(isSummaryUsable({ summary: '있음', titleSuggestions: ['a'] }), false, 'outline20 자체가 없음');
+  assert.equal(isSummaryUsable({ outline20: null }), false);
+});
+
+test('outline20이 채워졌으면 사용 가능', () => {
+  assert.equal(isSummaryUsable({ outline20: [{ page: 1 }] }), true);
+});
+
+test('비정상 입력에도 throw하지 않고 false — 실패 경로에서 호출되므로 안전해야 한다', () => {
+  for (const bad of [null, undefined, 'string', 42, [], { outline20: 'not-array' }]) {
+    assert.equal(isSummaryUsable(bad), false, `입력 ${JSON.stringify(bad)}`);
+  }
 });
