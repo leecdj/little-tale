@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from "react";
+import { toChildSafeMessage } from "@/lib/errorInWorld";
 import { Play, Pause } from "lucide-react";
 import type { Persona } from "@/lib/voicePersonas";
 import { useToast } from "@/hooks/use-toast";
@@ -101,7 +102,9 @@ export function ReadAloudPlayer({
       if (seq !== seqRef.current) return;
       setLoading(false);
       setPlaying(false);
-      toast({ variant: "warning", title: "잠깐만요", description: e instanceof Error ? e.message : "다시 시도해 주세요" });
+      // [W2-5] 원문 노출 금지 — iOS는 재생 거부 시 NotAllowedError를 던지는데
+      //   그 영문이 그대로 아이 화면에 떴다. 매퍼가 폴백으로 흡수한다.
+      toast({ variant: "warning", title: "잠깐만요", description: toChildSafeMessage(e, "다시 시도해 주세요") });
     }
   }, [storyId, pages, onPageChange, toast]);
 
