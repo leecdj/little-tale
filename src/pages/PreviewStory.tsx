@@ -64,6 +64,8 @@ import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { BookCelebration } from "@/components/BookCelebration";
+import { playPaperFlip } from "@/lib/paperFlipSfx";
+import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
 import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
@@ -606,6 +608,26 @@ const IMAGE_RETRY_DELAY_MS = 800;
  * (비차단 오버레이라 이 시간이 사용자를 붙잡지는 않는다.)
  */
 const UNLOCK_CELEBRATION_MS = 3800;
+
+/**
+ * 해금 차임 — 결제 완료 순간 1회. 챗의 `scene-complete`(장면 완성음)를 재사용한다.
+ * 새 에셋 없이도 의미 계열이 맞고("완성됐다"), 아이 귀엔 이미 학습된 소리다.
+ * ⚠️ useSfx 훅을 쓰지 않는다 — 이 페이지는 챗 헤더 같은 뮤트 토글 UI가 없어 훅의
+ * muted state가 필요 없고, 훅을 들이면 상태 하나가 더 는다. 뮤트 판정은 **같은 키**를
+ * 직접 읽어 챗에서 끈 소리가 여기서 되살아나지 않게 한다(감사 P1 B-1과 같은 사고 방지).
+ * 실패는 무음 통과.
+ */
+function playUnlockChime(): void {
+  if (readSfxMuted(localStorage)) return;
+  try {
+    const audio = new Audio(pickSfxSrc("scene-complete"));
+    audio.volume = 0.55;
+    audio.playbackRate = playbackRateForCue("scene-complete");
+    void audio.play().catch(() => {});
+  } catch {
+    /* 무음 통과 */
+  }
+}
 
 type StoryPageRow = {
   number: number;
@@ -1362,7 +1384,14 @@ const PreviewStory = () => {
   /** 회전 remount 시 이어볼 위치 — 모드 무관 좌표인 "스토리 페이지"로 보관 (갱신은 아래 effect) */
   const lastStoryPageRef = useRef(0);
 
+  /** 넘김음의 방향 판정용 — 직전 페이지. onFlip은 결과 인덱스만 주고 방향은 안 준다. */
+  const lastFlipIndexRef = useRef(0);
   const handleFlip = useCallback((e: { data: number }) => {
+    // [감사 P0-1 ③] 미리보기 구간이 전 구간 무음이라 챗에서 넘어오는 순간 소리 절벽이었다.
+    // 넘김은 아이가 이 화면에서 가장 많이 하는 행동이라 여기에 촉감을 준다(챗 뮤트와 연동).
+    // onFlip은 버튼·스와이프·코너 클릭 어느 경로로 넘겨도 오는 단일 지점이라 여기 한 곳이면 된다.
+    playPaperFlip(e.data >= lastFlipIndexRef.current ? "next" : "prev");
+    lastFlipIndexRef.current = e.data;
     setCurrentPage(e.data);
   }, []);
 
@@ -1667,6 +1696,10 @@ const PreviewStory = () => {
     // 설계가 역전돼 있었다. 만들어두고 소비처가 0건이던 BookCelebration을 여기에 쓴다
     // (신규 에셋 0). 비차단 오버레이(pointer-events-none)라 그동안 책을 계속 읽을 수 있다.
     setUnlockCelebration(true);
+    // 차임 — 컨페티(시각)와 짝. 새 에셋을 만들지 않고 `scene-complete`를 재사용한다:
+    // 챗에서 "한 장면이 완성됐다"에 쓰는 소리라 "책이 다 열렸다"와 의미 계열이 같고,
+    // 아이 귀엔 이미 학습된 완성음이다. 뮤트는 챗과 같은 키를 읽어 존중한다.
+    playUnlockChime();
     unlockCelebrationTimerRef.current = window.setTimeout(
       () => setUnlockCelebration(false),
       UNLOCK_CELEBRATION_MS,

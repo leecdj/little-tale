@@ -23,12 +23,17 @@ export const MomentsMarquee = () => (
   <div className="overflow-hidden" style={{ "--marquee-duration": "45s" } as CSSProperties}>
     {/* 배열 ×2 복제 = marquee keyframe(-50% 이동)의 무한 루프 전제. gap-4(1rem)와
         keyframe의 -0.5rem 보정이 짝이다 — gap을 바꾸면 keyframe도 함께. hover 시 일시정지. */}
-    <div className="flex w-max gap-4 animate-marquee hover:[animation-play-state:paused]">
+    {/* reduced-motion: 마퀴가 translateX(0)에서 멈추면 overflow-hidden에 카드 대부분이 갇힌다 —
+        정적 wrap 그리드로 전환하고 복제 절반은 숨긴다(구 후기 마퀴의 해법 승계, PR#549 검수). */}
+    <div className="flex w-max gap-4 animate-marquee hover:[animation-play-state:paused] motion-reduce:w-full motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:px-4">
       {[...MOMENTS, ...MOMENTS].map((m, i) => (
         <div
           key={i}
           aria-hidden={i >= MOMENTS.length}
-          className="w-[260px] sm:w-[300px] shrink-0 bg-card rounded-xl border border-border/60 p-4 sm:p-5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+          className={
+            'w-[260px] sm:w-[300px] shrink-0 bg-card rounded-xl border border-border/60 p-4 sm:p-5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md' +
+            (i >= MOMENTS.length ? ' motion-reduce:hidden' : '')
+          }
         >
           {/* 아이콘 색 = secondary(세이지) — 민트 섹션 배경과 같은 계열로 조화(코랄은 이 블록과 충돌, 2026-07-30 판정) */}
           <m.icon className="w-5 h-5 text-secondary mb-2.5" strokeWidth={1.75} aria-hidden />
