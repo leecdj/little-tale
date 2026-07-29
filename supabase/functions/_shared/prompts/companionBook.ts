@@ -269,20 +269,18 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   if (introP) rawProse[0] = introP;
   if (playP) rawProse[1] = fillChoiceSlots(playP);
   // p3-20(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
-  //   %ITEM2_을%는 %ITEM2%보다 먼저 치환(부분일치 방지). 미저작 (seed,branch)=null → 해당 범위 폴백.
-  // [골든템플릿 v2] v2 프로즈는 1위기 맵으로 재저작됨(%SOL1_ACT% 단일). %ITEM2%/%SOL2_ACT%는 sol2=sol1이라 미사용이어도 무해.
+  //   미저작 (seed,branch)=null → 해당 범위 폴백.
+  // [2026-07-30 감사 F3] %ITEM1%/%ITEM1_을%/%ITEM2%/%ITEM2_을%/%SOL2_ACT% 치환 삭제 —
+  //   골든템플릿 v2 전면 적용 후 48개 저작 배열 어디에도 없는 죽은 토큰(센서스 0건).
+  //   토큰 어휘는 choiceSlotCoverage.test.ts의 화이트리스트 가드가 강제한다 — 새 토큰을 저작에
+  //   쓰려면 여기 치환과 그 화이트리스트를 함께 갱신할 것(안 하면 원시 %TOKEN%이 책에 샌다).
   const body = bookBodyProseFor(theme, seed, bi);
   if (body) {
     const fillSlots = (s: string): string => fillChoiceSlots(s)
       .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
       .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
-      .replaceAll("%ITEM1_을%", josa(sol1.item, "을/를"))
-      .replaceAll("%ITEM1%", sol1.item)
-      .replaceAll("%ITEM2_을%", josa(sol2.item, "을/를"))
-      .replaceAll("%ITEM2%", sol2.item)
-      // %SOL{n}_ACT% = 아이가 고른 solution의 행동절(존댓말). 미변환 시 value로 폴백(존댓말화).
-      .replaceAll("%SOL1_ACT%", bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`)
-      .replaceAll("%SOL2_ACT%", bookVoiceResult(sol2.result) || `${josa(sol2.item, "으로/로")} 위기를 넘겼어요!`);
+      // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). 미변환 시 value로 폴백(존댓말화).
+      .replaceAll("%SOL1_ACT%", bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
     for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
       rawProse[2 + i] = fillSlots(body[i]);
     }

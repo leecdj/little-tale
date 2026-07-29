@@ -291,15 +291,7 @@ export function buildStoryBible(
     voiceAndTone: {
       speechStyle: '반말, 따뜻한 톤, 칭찬 중심',
       emotionalRange: '기쁨, 호기심, 용기, 만족',
-      prohibitedTones: ['무서움', '폭력', '슬픔 과다', '위협']
     },
-    safetyRules: [
-      'No scary or threatening content',
-      'No violence or physical harm',
-      'No abandonment or loss themes',
-      'Always safe and warm resolution',
-      'Age-appropriate language only'
-    ],
     artStyleKit: {
       baseStyle: STYLE_KIT.base,
       palette: 'pastel: lilac, mint, peach, sky blue, soft yellow',

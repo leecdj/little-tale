@@ -113,7 +113,10 @@ export function playProseFor(theme: string, background: string): string | null {
 // 키: (theme, seed, branch). seed=배경 인덱스, branch=epGoalIdx(0=A/1=B). 18칸 = p3…p20(인덱스 = page-3).
 // p1·p2와 동일 톤앤매너(R1–R7 + 장면 에너지 어미). 편집장(사용자) 검수·확정본.
 // 슬롯 토큰: {주인공:…}(방출 시 sub()) + 팔레트 슬롯 플레이스홀더(companionBook.ts fillSlots가 josa 정확히 주입):
-//   %HELPER_가%/%HELPER_와% = 조력자(helperLabel)+조사, %ITEM1% = 1위기 도구, %ITEM2%/%ITEM2_을% = 2위기 도구.
+//   %HELPER_가%/%HELPER_와% = 조력자(helperLabel)+조사, %SOL1_ACT% = 위기 해결 행동절,
+//   %PLAY_ACT%/%APPROACH_ACT%/%OBSTACLE_ACT%/%MID_ACT%/%CELEBRATE_ACT% = 아이 선택 행동(fillChoiceSlots).
+//   [2026-07-30 감사 F3] 이 8종이 전부다 — %ITEM1%/%ITEM2% 계열은 치환 삭제됨(죽은 토큰).
+//   목록 밖 %TOKEN%을 쓰면 원시 문자열이 책에 그대로 샌다(choiceSlotCoverage.test.ts 화이트리스트가 차단).
 // 미저작 (theme,seed,branch) = null → 그 범위 폴백(LLM). 범위 완결 저작이 결정론 이득 조건.
 
 /** family 시드0(거실 소파) A분기(깜짝 파티) — 편집장 확정본(2026-07-09 최종: 연결성·주인공반복↓·어미다양·설명→장면·페이지넘김). */
