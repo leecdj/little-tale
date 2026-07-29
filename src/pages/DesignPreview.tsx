@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +10,8 @@ import { MomentReward } from "@/components/ui/MomentReward";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
+import { StudioChatLog } from "@/components/studio/StudioChatLog";
+import type { BuiltInCharacter } from "@/lib/characterModels";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -25,6 +27,46 @@ const FONT_CANDIDATES = [
 
 const SWATCHES = ["bg-primary", "bg-secondary", "bg-accent", "bg-lilac", "bg-mint", "bg-peach", "bg-sky", "bg-paper border", "bg-ink"];
 const MOTIONS = ["animate-pop", "animate-bob", "animate-shim", "animate-twinkle", "animate-spin", "animate-flip"];
+
+/** [S10] StudioChatLog 합성 상태 하네스 — 숨쉬기 상호 배타 실측용(진짜 컴포넌트 + 샘플 데이터).
+ *  loading: 직전 AI 버블 히스토리 + 하단 인디케이터 공존(리뷰 반례 시나리오) → 숨쉬기 1개(인디케이터)여야 함.
+ *  thinking: 인디케이터 없음(사고 시간) → 마지막 AI 버블 아바타 1개만. */
+const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
+  const endRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const character = {
+    id: "loony",
+    name: "루니",
+    description: "",
+    color: "",
+    imageUrl: "/characters/author-face.webp",
+  } as BuiltInCharacter;
+  return (
+    <div
+      className="h-72 rounded-xl border border-border/60 flex flex-col overflow-hidden"
+      data-breathe-harness={isLoading ? "loading" : "thinking"}
+    >
+      <StudioChatLog
+        messages={[
+          { id: "m1", text: "어떤 모험이 좋아?", isAI: true, sayBubbles: ["어떤 모험이 좋아?", "천천히 골라도 돼!"] },
+          { id: "m2", text: "보물 찾기!", isAI: false },
+          { id: "m3", text: "좋아, 어디로 갈까?", isAI: true, sayBubbles: ["좋아, 어디로 갈까?", "숲도 있고 바다도 있어!"] },
+        ]}
+        sayBubbles={[]}
+        revealedBubbleCount={0}
+        character={character}
+        customCharacter={undefined}
+        theme="adventure"
+        isLoading={isLoading}
+        messagesEndRef={endRef}
+        containerRef={containerRef}
+        onPreviewGenerate={() => {}}
+        onPreviewSkip={() => {}}
+        onPreviewContinue={() => {}}
+      />
+    </div>
+  );
+};
 
 const DesignPreview = () => {
   const [showFinale, setShowFinale] = useState(false);
@@ -188,6 +230,14 @@ const DesignPreview = () => {
           <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="숨쉬기 없음 대조" />
           <AvatarPortrait fallbackTone="companion" />
           <AvatarPortrait fallbackTone="warm" />
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-sans text-2xl">StudioChatLog 숨쉬기 상호 배타 (S10 — loading vs thinking)</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <IdleBreatheHarness isLoading />
+          <IdleBreatheHarness isLoading={false} />
         </div>
       </section>
 
