@@ -19,6 +19,11 @@ import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
+// 5·6·7 = 2026-07-30 실제 표지 파이프라인(generate-images type:cover)으로 신규 생성한 클린 표지.
+// 깨진 영문 표지였던 구 1·4를 대체 — 파일명을 재사용하지 않는 이유는 캐시·이력 혼동 방지.
+import storybookSample5 from '@/assets/storybook-sample-5.jpg';
+import storybookSample6 from '@/assets/storybook-sample-6.jpg';
+import storybookSample7 from '@/assets/storybook-sample-7.jpg';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -162,11 +167,10 @@ const HomePage = () => {
                   새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
                   1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
-              {/* 깨진 영문 표지(sample-1·4)는 제외 — 클린 샘플 2장만 사용(2026-07-29 마케팅 감사 F2).
-                  샘플 재생성으로 3장 이상 확보 시 복원. */}
+              {/* 깨진 영문 표지(sample-1·4)는 신규 생성 클린 표지(5·6·7)로 대체 (마케팅 감사 F2 + 2026-07-30 사용자 판정: 5권 스택 유지) */}
               <div className="hidden lg:block pt-3">
                 <div className="flex items-end -space-x-6">
-                  {[storybookSample2, storybookSample3].map((src, i) => (
+                  {[storybookSample5, storybookSample3, storybookSample2].map((src, i) => (
                     <img
                       key={i}
                       src={src}
@@ -177,7 +181,7 @@ const HomePage = () => {
                       height={148}
                       className={cn(
                         "w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg",
-                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : "-rotate-6",
+                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : i === 0 ? "-rotate-6" : "rotate-6",
                       )}
                     />
                   ))}
@@ -269,7 +273,8 @@ const HomePage = () => {
             </h2>
             <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담겨 세상에 하나뿐인 이야기가 됩니다.</p>
           </div>
-          <SampleSpreadStagger images={[storybookSample2, storybookSample3]} />
+          {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
+          <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
         </div>
       </section>
 
