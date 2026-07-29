@@ -2675,8 +2675,11 @@ const PreviewStory = () => {
             <>
               <DialogHeader>
                 <DialogTitle>전체 동화책 받기</DialogTitle>
-                <DialogDescription>
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성하고 <strong>내 책장에 저장</strong>해요.
+                {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
+                    체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
+                    (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
+                <DialogDescription className="sr-only">
+                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화와 PDF를 완성해 내 책장에 저장합니다.
                 </DialogDescription>
               </DialogHeader>
               <ParentalGate onVerified={() => setAdultVerified(true)} />
@@ -2696,8 +2699,11 @@ const PreviewStory = () => {
             <>
               <DialogHeader>
                 <DialogTitle>전체 동화책 받기</DialogTitle>
-                <DialogDescription>
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화 + PDF를 완성하고 <strong>내 책장에 저장</strong>해요.
+                {/* [2026-07-30] 부제는 화면에서 뺀다 — 바로 아래 상품 카드가 같은 내용을
+                    체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
+                    (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
+                <DialogDescription className="sr-only">
+                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화와 PDF를 완성해 내 책장에 저장합니다.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-2 py-3">
