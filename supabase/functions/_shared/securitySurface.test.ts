@@ -1,0 +1,85 @@
+/**
+ * securitySurface.test.ts — 보안 감사 2026-07-28에서 제거한 공격면의 **재도입 방지** 가드.
+ *
+ * 왜 소스 문자열 검사인가: Edge 함수 본체는 node 유닛테스트 그물 밖이라(2026-07-05 실측:
+ * 524 pass인데 런타임 전면 붕괴) 행위 테스트로는 잡히지 않는다. 여기서 검사하는 것은
+ * "이 심볼이 코드에 존재하는가"이고, 그것이 곧 목표다 — 프록시가 아니라 계약이다.
+ *
+ * 제거 근거는 docs/audits/2026-07-28-security-audit.md (M-1 · M-4 · P0-3).
+ * 셋 다 **프런트 소비부 0건**이었다. 되살리려면 그 감사 결론을 먼저 뒤집어야 한다.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+
+const fnRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel: string) => readFileSync(join(fnRoot, rel), "utf8");
+
+/** 주석은 제외하고 **실행되는 코드**만 남긴다 — 근거 주석에 심볼명이 있어도 통과해야 한다. */
+function codeOnly(src: string): string {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n");
+}
+
+test("[M-1] generate-story-pages 응답에 내부 품질 루브릭(validationReport)이 실리지 않는다", () => {
+  const code = codeOnly(read("generate-story-pages/index.ts"));
+  const responseLine = code.split("\n").find((l) => l.includes("const responseData"));
+  assert.ok(responseLine, "responseData 조립부를 찾지 못함 — 리팩터 시 이 가드도 갱신");
+  assert.ok(
+    !responseLine.includes("validationReport"),
+    "validationReport가 응답에 다시 실렸다 — 페이지별 점수·감점 사유가 노출되어 " +
+      "응답 diff만으로 감점 가중치를 역산할 수 있다. 내부 repair 타겟팅에만 쓸 것.",
+  );
+  // 내부 사용까지 지우면 repair가 죽는다 — 존재는 해야 한다.
+  assert.ok(code.includes("selectRepairTargets"), "repair 타겟팅이 사라졌다 — 과잉 삭제");
+});
+
+test("[M-4] story-questions에 planOnly 설계도 덤프 분기가 없다", () => {
+  const code = codeOnly(read("story-questions/index.ts"));
+  assert.ok(
+    !code.includes("planOnly"),
+    "planOnly 분기가 복원됐다 — 무인증 24회 호출로 6테마 전 에피소드 설계도(장면 역할·무대·" +
+      "goalVariants 위기 원문)가 유출된다. 프런트는 이 필드를 보내지 않는다(d49c8caf).",
+  );
+});
+
+test("[M-4] 요청 스키마에 planOnly·scenePlan이 없다", () => {
+  const code = codeOnly(read("_shared/validateRequestBody.ts"));
+  assert.ok(!code.includes("planOnly"), "planOnly가 스키마에 복원됐다");
+  assert.ok(
+    !code.includes("scenePlan"),
+    "scenePlan이 스키마에 복원됐다 — 받기만 하고 읽는 코드가 0건인 orphan 필드였다",
+  );
+});
+
+test("[P0-3] generate-character-images에 자유서술 프롬프트 경로가 없다", () => {
+  const code = codeOnly(read("generate-character-images/index.ts"));
+  assert.ok(
+    !code.includes("characterDescription"),
+    "characterDescription 경로가 복원됐다 — 호출자가 이미지 프롬프트 본문을 통째로 통제하게 되어 " +
+      "오너 Gemini 키로 도는 무인증 임의 이미지 생성기가 된다. 프리셋 character 경로만 사용할 것.",
+  );
+  assert.ok(
+    code.includes("buildCharacterVisualPrompt"),
+    "프리셋 경로가 사라졌다 — 과잉 삭제(초상 생성 전면 중단)",
+  );
+});
+
+test("[P0-3] character 누락은 400으로 반환한다 — throw하면 범용 catch가 500으로 감싼다", () => {
+  const code = codeOnly(read("generate-character-images/index.ts"));
+  assert.ok(
+    !/throw new Error\(\s*["']Character data is required/.test(code),
+    "character 누락을 다시 throw한다 — 파일 하단 범용 catch가 500으로 감싸 클라이언트 오류가 " +
+      "서버 오류로 보고된다. 이 함수는 zod를 안 써서 4xx/5xx 구분 지점이 여기뿐이다.",
+  );
+  assert.ok(
+    /if\s*\(!character\)[\s\S]{0,600}?status:\s*400/.test(code),
+    "`if (!character)` 가드가 400을 반환하지 않는다 — 잘못된 요청이 레이트리밋 예산을 " +
+      "먹거나 500으로 오분류된다.",
+  );
+});

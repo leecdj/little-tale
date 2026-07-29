@@ -279,12 +279,11 @@ serve(async (req) => {
   }
 
   try {
-    const { characterDescription, character, variantIndex } = await req.json();
-    
+    const { character, variantIndex } = await req.json();
+
     console.log("=== generate-character-images called ===");
     console.log("Has character data:", !!character);
-    console.log("Has characterDescription:", !!characterDescription);
-    
+
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) {
       throw new Error("GEMINI_API_KEY is not configured");
@@ -292,24 +291,18 @@ serve(async (req) => {
 
     let visualPrompt: string;
     
-    if (character) {
-      visualPrompt = buildCharacterVisualPrompt(character);
-    } else if (characterDescription) {
-      visualPrompt = `
-Children's picture book illustration.
-${characterDescription}
-
-Style: Cute 3D illustration, children's storybook art style
-- Soft pastel colors with warm lighting
-- Big sparkling eyes, friendly expression
-- Simple clean background
-- Safe for children ages 4-10
-- NO text, NO watermarks
-- Vertical portrait (head-to-toe). Plain background. One character only.
-      `.trim();
-    } else {
-      throw new Error("Character data is required");
+    // [보안 2026-07-28 P0-3] 자유서술 `characterDescription` 경로를 제거했다. 프롬프트 본문을
+    // 호출자가 통째로 쓸 수 있어(껍데기 3줄) 무인증 임의 이미지 생성기였고, 생성물은 오너의
+    // Gemini 키·결제수단에 귀속된다. 프런트 소비부는 0건이었다(프리셋 `character` 경로만 사용).
+    if (!character) {
+      // 400으로 즉시 반환한다 — throw하면 아래 범용 catch가 500으로 감싸서 클라이언트 오류가
+      // 서버 오류로 보고된다(이 함수는 zod를 안 써서 4xx/5xx 구분 지점이 여기뿐이다).
+      return new Response(
+        JSON.stringify({ error: "Character data is required", code: "character_required" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 },
+      );
     }
+    visualPrompt = buildCharacterVisualPrompt(character);
 
     // ── 비용 가드 [P0-1] — 이 함수가 로스터에서 **가장 비싸다**.
     //    variantIndex를 안 보내면 기본 경로가 Gemini 이미지 **3장 병렬 + Vision 3콜**이다.
