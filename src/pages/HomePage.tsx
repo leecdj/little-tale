@@ -10,17 +10,14 @@ import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
 import { WaveDivider } from '@/components/WaveDivider';
-import { TestimonialsMarquee, REVIEWS } from '@/components/TestimonialsMarquee';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Star, Languages, CreditCard, Sparkles, ShieldCheck } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, CreditCard, Sparkles, ShieldCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
-import storybookSample1 from '@/assets/storybook-sample-1.jpg';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
-import storybookSample4 from '@/assets/storybook-sample-4.jpg';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -106,11 +103,9 @@ const HomePage = () => {
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
                 데스크탑 좌측 상단에 약 330px 빈 사각형을 만들었다(2026-07-25 미감 감사). */}
             <div className="space-y-6 sm:space-y-7 lg:pt-8">
-              {/* Social proof badge */}
-              <div className="inline-flex items-center gap-2 bg-primary/8 text-primary rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium">
-                <Star className="w-3.5 h-3.5 fill-current" />
-                <span>1,200+명의 아이가 동화책을 만들었어요</span>
-              </div>
+              {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
+                  구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
+                  (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
 
               <h1 className="font-sans text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-[1.2] tracking-tight text-foreground">
                 <span
@@ -157,9 +152,11 @@ const HomePage = () => {
                   새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
                   1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
+              {/* 깨진 영문 표지(sample-1·4)는 제외 — 클린 샘플 2장만 사용(2026-07-29 마케팅 감사 F2).
+                  샘플 재생성으로 3장 이상 확보 시 복원. */}
               <div className="hidden lg:block pt-3">
                 <div className="flex items-end -space-x-6">
-                  {[storybookSample1, storybookSample3, storybookSample2].map((src, i) => (
+                  {[storybookSample2, storybookSample3].map((src, i) => (
                     <img
                       key={i}
                       src={src}
@@ -170,13 +167,13 @@ const HomePage = () => {
                       height={148}
                       className={cn(
                         "w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg",
-                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : i === 0 ? "-rotate-6" : "rotate-6",
+                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : "-rotate-6",
                       )}
                     />
                   ))}
                 </div>
                 <p className="mt-3.5 text-xs text-muted-foreground">
-                  아이들이 직접 만든 동화책이에요
+                  Little Tale로 만든 샘플 동화책이에요
                 </p>
               </div>
 
@@ -251,21 +248,26 @@ const HomePage = () => {
       </section>
       <WaveDivider fillClass="fill-sky/20" flip />
 
-      {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (클릭→라이트박스) ========== */}
+      {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
+      {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
+          깨진 표지(sample-1·4)·중복(sample-2 2회) 제거 → 클린 2장 (2026-07-29 마케팅 감사 F1·F2). */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-              아이들이 직접 만든 동화책
+              이런 동화책이 완성돼요
             </h2>
-            <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담긴 세상에 하나뿐인 이야기입니다.</p>
+            <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담겨 세상에 하나뿐인 이야기가 됩니다.</p>
           </div>
-          <SampleSpreadStagger images={[storybookSample1, storybookSample2, storybookSample3, storybookSample4, storybookSample2]} />
+          <SampleSpreadStagger images={[storybookSample2, storybookSample3]} />
         </div>
       </section>
 
       {/* ========== PARENT VALUE — Why parents love it ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
+      {/* 후기 마퀴(창작 후기 — 허위 소셜프루프) 제거로 비게 된 민트 블록을 이 섹션이 인수 —
+          4-2 섹션 색 리듬(sky→기본→민트→기본→피치) 유지 (2026-07-29 마케팅 감사 F1). */}
+      <WaveDivider fillClass="fill-mint/20" />
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-mint/20">
         <div className="max-w-[1248px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -328,21 +330,10 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-
-      <WaveDivider fillClass="fill-mint/20" />
-      {/* ========== TESTIMONIALS (marquee) ========== */}
-      <section className="py-12 sm:py-16 bg-mint/20 overflow-hidden">
-        <div className="text-center mb-8 sm:mb-12 px-4">
-          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-            부모님 후기
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            부모님들이 전해 주는 진짜 이야기예요
-          </p>
-        </div>
-        <TestimonialsMarquee reviews={REVIEWS} />
-      </section>
       <WaveDivider fillClass="fill-mint/20" flip />
+
+      {/* 후기 섹션 없음(의도) — pre-launch에 창작 후기 10건이 "진짜 이야기" 라벨로 노출되던 것을
+          제거(표시광고법 리스크, 마케팅 감사 F1). 실사용자 후기(기명 동의)가 모이면 재구축한다. */}
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
