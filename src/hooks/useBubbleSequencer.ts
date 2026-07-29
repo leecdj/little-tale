@@ -8,6 +8,7 @@ import {
   REVEAL_AUDIO_WAIT_CAP_MS,
   BUBBLE_SAFETY_CAP_MS,
   isContinuationValid,
+  shouldEagerRevealFirstBubble,
 } from "@/lib/bubbleScheduler";
 import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -171,6 +172,15 @@ export function useBubbleSequencer({
 
         const isLast = idx === bubbles.length - 1;
         let advancedThis = false;
+
+        // [S11 · 감사 A-2] 버블1 텍스트-먼저 — TTS 준비(콜드 합성 ~5s, 상한 6.5s)를 기다리지
+        // 않고 표시만 즉시. 게이트·프리페치 시점·요청 수는 아래 현행 그대로라 총 턴 시간·burst
+        // 정책(2026-07-11 403)·429 리스크는 불변 — 오디오는 도착하면 그때 재생(늦은 합류).
+        // 단일 버블 턴(피날레·재시도)은 shouldEagerRevealFirstBubble이 제외(설계검토 W3).
+        if (shouldEagerRevealFirstBubble({ index: idx, bubbleCount: bubbles.length })) {
+          revealedIdx.add(idx);
+          onReveal(idx + 1);
+        }
         const gate = createBubbleGate(() => {
           advancedThis = true;
           tapRef.current = null; // 이 버블은 끝 — 다음 버블이 자기 통로를 다시 연다
@@ -251,7 +261,11 @@ export function useBubbleSequencer({
           };
           el.play()
             .then(() => {
-              if (seqRef.current !== seq) {
+              // [S11 · 설계검토 W1] advancedThis 재확인 — 텍스트-먼저로 버블이 수 초 표시되는
+              // 동안 탭·타이머가 gate를 열 수 있고, 그 뒤 play() 프로미스가 해소되면 지나간
+              // 버블의 오디오가 현재 음성과 겹친다(두 목소리). race 시점 가드(:위)와 별개로
+              // play() 해소 시점에도 필요 — 그 사이가 이제 한 프레임이 아니다.
+              if (seqRef.current !== seq || advancedThis) {
                 el.pause();
                 return;
               }
