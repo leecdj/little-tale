@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/constants.ts";
+import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import type { MainCharacter, WriterLevel } from "../_shared/types.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
@@ -75,6 +76,8 @@ serve(async (req) => {
   }
 
   try {
+    // 익명 퍼널 카운터(F4) — Q4 티저 프리페치 도달 지표. PII 없음(단계명만).
+    bumpFunnel("teaser_text_requested");
     const {
       theme = "adventure",
       bookLanguage = "ko",

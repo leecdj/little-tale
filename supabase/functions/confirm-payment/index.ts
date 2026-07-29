@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
+import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { shouldMockApprove } from "../_shared/paymentGate.ts";
 
@@ -127,6 +128,8 @@ serve(async (req) => {
       return errorResponse("mark paid failed", 500);
     }
 
+    // 익명 퍼널 카운터(F4) — 결제 확정. PII 없음(단계명만, storyId 미전달).
+    bumpFunnel("payment_confirmed");
     return successResponse({ ok: true, storyId: targetStoryId, mock: true });
   } catch (error) {
     console.error("[confirm-payment] unhandled error", error);

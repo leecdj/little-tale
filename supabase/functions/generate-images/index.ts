@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/constants.ts";
+import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { requiresPaidGate } from "../_shared/paymentGate.ts";
 import { guardPaidCall, IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { 
@@ -82,6 +83,10 @@ serve(async (req) => {
       /** 서버측 결제 게이트용 — 유료 페이지(3~) 이미지 요청 시 필수 */
       storyId,
     } = body;
+
+    // 익명 퍼널 카운터(F4) — 표지는 미리보기 진입 시 스토리당 1회 생성되므로
+    // "미리보기 도달" 근사 지표로 쓴다. PII 없음(단계명만).
+    if (type === "cover") bumpFunnel("preview_cover_requested");
 
     // ── 서버측 결제 게이트 (P1, fail-closed) ──
     // 유료 페이지(pageNumber > FREE_PREVIEW_PAGES) 이미지는 storyId 필수 +
