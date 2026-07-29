@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2 } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { authorLetter } from "@/lib/authorLetter";
 import { cardTone } from "@/lib/cardTone";
@@ -2397,7 +2397,13 @@ const PreviewStory = () => {
                   disabled={isDownloadingPdf}
                   className="w-full rounded-full"
                 >
-                  <Download className="w-4 h-4 mr-1.5" />
+                  {/* PDF는 이미지 20장을 받아 합치므로 가장 오래 걸리는 버튼이다 — 아이콘을
+                      스피너로 바꿔 "돌고 있음"을 아이콘으로도 말한다(라벨만 바뀌면 멈춘 걸로 읽힌다). */}
+                  {isDownloadingPdf ? (
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden />
+                  ) : (
+                    <Download className="w-4 h-4 mr-1.5" />
+                  )}
                   {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
                 </Button>
               </div>
@@ -2569,7 +2575,15 @@ const PreviewStory = () => {
                   disabled={isCreatingAccount}
                   className="w-full font-sans font-bold"
                 >
-                  {isCreatingAccount ? "계정 만드는 중..." : "다음"}
+                  {/* 계정 생성도 네트워크 왕복이라 같은 이유로 스피너를 준다(결제 버튼과 동일 문법). */}
+                  {isCreatingAccount ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                      계정 만드는 중...
+                    </>
+                  ) : (
+                    "다음"
+                  )}
                 </Button>
                 <Button
                   variant="ghost"
@@ -2649,7 +2663,17 @@ const PreviewStory = () => {
                   disabled={isPaying}
                   className="w-full font-sans font-bold"
                 >
-                  {isPaying ? "결제 처리 중..." : `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`}
+                  {/* [감사 P2] 진행 표시가 텍스트 교체뿐이라 "멈춘 화면"으로 읽혔다. 지금은 mock이라
+                      짧지만 Toss 실결제가 붙으면 수 초 정적이 된다 — 돈을 낸 직후라 가장 비싼 정적이다.
+                      스피너는 기능성 모션이라 reduced-motion에서도 유지된다(index.css 정책). */}
+                  {isPaying ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                      결제 처리 중...
+                    </>
+                  ) : (
+                    `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString()} 결제하기`
+                  )}
                 </Button>
                 <Button
                   variant="ghost"
