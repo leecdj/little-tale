@@ -171,3 +171,101 @@ test("[P0-5] 차단 판정이 이미지 전용 finishReason을 본다 — 텍스
   // IMAGE_OTHER/NO_IMAGE는 안전 차단이 아니라 일반 실패 — 차단으로 오판하면 안 된다.
   assert.ok(!/["']IMAGE_OTHER["']|["']NO_IMAGE["']/.test(code), "일반 실패를 안전 차단으로 오판한다");
 });
+
+test("[P1-12] Gemini API 키가 URL 쿼리스트링에 실리지 않는다 — 로그·프록시에 평문 잔존", () => {
+  const files = [
+    "generate-images/index.ts",
+    "generate-character-images/index.ts",
+    "_shared/pipeline/characterLock.ts",
+    "health-check/index.ts",
+  ];
+  for (const f of files) {
+    const code = codeOnly(read(f));
+    assert.ok(
+      !/[?&]key=\$\{/.test(code),
+      `${f}가 API 키를 쿼리스트링으로 보낸다 — URL은 네트워크 오류 메시지에 그대로 실려 로그에 남는다`,
+    );
+  }
+});
+
+/** 소스에서 console.(log|warn|error) 호출 전체 텍스트를 괄호 균형으로 추출한다. */
+function consoleCalls(src: string): string[] {
+  const out: string[] = [];
+  const re = /console\.(log|warn|error)\s*\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    let depth = 1, i = re.lastIndex;
+    while (i < src.length && depth > 0) {
+      const c = src[i];
+      if (c === "(") depth++;
+      else if (c === ")") depth--;
+      i++;
+    }
+    out.push(src.slice(m.index, i));
+  }
+  return out;
+}
+
+/**
+ * 로그 **라벨 문자열**을 제거하고 코드 표현식만 남긴다.
+ * `console.log("Generated question:", x)`의 라벨에 'question'이 들어 있어 오탐이 났다 —
+ * 계약의 대상은 라벨이 아니라 인자로 넘어가는 **값**이다.
+ * 템플릿 리터럴은 `${...}` 안이 코드이므로 그 부분만 남긴다.
+ */
+function codeExprOnly(call: string): string {
+  return call
+    .replace(/`(?:[^`\\$]|\\.|\$(?!\{))*`/g, '""')            // 보간 없는 템플릿 → 제거
+    .replace(/`([^`]*)`/g, (_m, inner: string) =>
+      (inner.match(/\$\{[^}]*\}/g) ?? []).join(" "))          // 보간부만 남김
+    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    .replace(/'(?:[^'\\]|\\.)*'/g, "''");
+}
+
+test("[P1-13] 아이 실명·창작물이 로그 본문으로 나가지 않는다 — 인접 토큰 계약", () => {
+  // 블록리스트("옛 리터럴 부재")는 `.slice(0,80)` 한 줄로 우회된다.
+  // 넓은 윈도우 검사(같은 콜 안 어딘가에 .length가 있으면 통과)도
+  // `console.log(safeHints[0], safeHints.length)` 형태로 우회된다 — 둘 다 검수에서 실증됐다.
+  // 그래서 **변수 바로 뒤 토큰**이 .length(또는 .length를 담은 .map)인지만 본다.
+  const targets: Array<[string, string[]]> = [
+    ["story-questions/index.ts", ["mapped.question", "question"]],
+    ["story-hints/index.ts", ["safeHints", "cleanQuestion", "targetForHints"]],
+    ["chat-summary-titles/index.ts", ["titleSuggestions"]],
+    ["generate-story-pages/index.ts", ["storyText"]],
+    ["generate-preview-pages/index.ts", ["raw", "summaryStoryText"]],
+  ];
+  const ok = (tail: string) =>
+    /^\??\.length\b/.test(tail) || /^\.map\([^)]*\)?[^)]*\.length/.test(tail);
+
+  for (const [file, vars] of targets) {
+    for (const call of consoleCalls(codeOnly(read(file))).map(codeExprOnly)) {
+      for (const v of vars) {
+        const esc = v.replace(/[.]/g, "\\.");
+        // `question`이 `mapped.question`의 꼬리로 잡히지 않게 앞에 `.`이 없을 것을 요구.
+        const re = new RegExp(`(?<![.\\w$])${esc}(?![\\w$])`, "g");
+        let m: RegExpExecArray | null;
+        while ((m = re.exec(call))) {
+          const tail = call.slice(m.index + v.length);
+          assert.ok(
+            ok(tail),
+            `${file}: console 호출이 \`${v}\`를 축약 없이 찍는다 — 아이 실명·창작물이 제3자 로그에 남는다.\n  호출: ${call.replace(/\s+/g, " ").slice(0, 160)}\n  뒤: ${tail.slice(0, 40)}`,
+          );
+        }
+      }
+    }
+  }
+});
+
+test("[P1-13-meta] 가드 자가검증 — slice 우회와 인접-length 우회를 둘 다 잡는가", () => {
+  const ok = (tail: string) =>
+    /^\??\.length\b/.test(tail) || /^\.map\([^)]*\)?[^)]*\.length/.test(tail);
+  // ① slice 우회
+  assert.ok(!ok(".slice(0, 80));"), "slice 우회를 통과시킨다");
+  // ② 인접-length 우회: `safeHints[0]` 뒤는 `[0]`이라 불통과여야 한다
+  assert.ok(!ok("[0], safeHints.length);"), "인접 .length로 가려지는 원문 참조를 통과시킨다");
+  // ③ 정상 형태는 통과
+  assert.ok(ok(".length, \"chars\");"), "정상 .length를 실패로 만든다");
+  assert.ok(ok(".map((h) => h.length)"), "정상 .map(...length)를 실패로 만든다");
+});
+
+
+

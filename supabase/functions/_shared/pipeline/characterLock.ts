@@ -28,7 +28,11 @@ export async function extractCharacterAppearance(
 ): Promise<PortraitAppearance> {
   const extractionPrompt = buildAppearanceExtractionPrompt(characterName);
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  // [보안 7단계 P1-12] API 키를 **쿼리스트링이 아니라 헤더**로 보낸다.
+  // URL은 네트워크 오류 메시지·중간 프록시·로그에 그대로 남는다. Deno의 fetch 실패 메시지는
+  // URL 전문을 포함하고 호출부가 그걸 console.error로 찍어, Edge 로그에 키가 평문으로 남을 수 있었다.
+  // 이 저장소의 다른 Gemini 호출부 3곳은 전부 x-goog-api-key 헤더를 쓴다 — 여기만 예외였다.
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
 
   // portraitData → inline_data 형식 변환
   let imageData: { mimeType: string; data: string };
@@ -80,7 +84,7 @@ export async function extractCharacterAppearance(
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify(body),
       });
 

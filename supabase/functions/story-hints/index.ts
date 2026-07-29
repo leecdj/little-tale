@@ -375,11 +375,13 @@ serve(async (req) => {
     );
     const answerEndingType = detectAnswerEndingType(lastAnswer);
 
+    // [보안 7단계 P1-13] 질문 원문에는 아이 실명이 섞일 수 있다 — 길이만 남긴다.
     console.log(
       "story-hints: target:",
-      targetForHints.slice(0, 80),
-      "| full:",
-      cleanQuestion.slice(0, 100),
+      targetForHints.length,
+      "chars | full:",
+      cleanQuestion.length,
+      "chars",
     );
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
@@ -585,7 +587,9 @@ ${preamble ? "\n(위 한 문장 앞은 맥락일 뿐. 힌트는 반드시 ★ �
     const safeHints = sanitizeHints(hintsList, character?.name);
     const hints = `1. ${safeHints[0]}\n2. ${safeHints[1]}`;
 
-    console.log("story-hints:", hintType, safeHints);
+    // [보안 7단계 P1-13] safeHints는 아이에게 그대로 보여줄 문장이고 이름이 섞일 수 있다.
+    // (sanitizeHints는 문법용 이름 치환이지 로그 안전용이 아니다.) 개수·길이만 남긴다.
+    console.log("story-hints:", hintType, safeHints.length, "hints", safeHints.map((h) => h.length), "chars");
 
     // Sprint 3.3 진단 telemetry
     const totalMs = Date.now() - t0;

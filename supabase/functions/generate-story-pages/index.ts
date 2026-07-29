@@ -286,7 +286,8 @@ serve(async (req) => {
 
     console.log("=== Story Generated Successfully ===");
     console.log("Pages:", result.pages?.length);
-    console.log("First page preview:", result.pages?.[0]?.storyText?.substring(0, 50));
+    // [보안 7단계 P1-13] 본문은 아이가 만든 창작물이다 — 제3자 로그에 남길 이유가 없다.
+    console.log("First page length:", result.pages?.[0]?.storyText?.length ?? 0, "chars");
 
     // Sprint 2.3 — 본편 글 품질 검증 (5 post-processors)
     let validationReport: ReturnType<typeof validatePages> | null = null;

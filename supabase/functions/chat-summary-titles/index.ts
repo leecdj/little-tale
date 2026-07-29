@@ -99,8 +99,10 @@ serve(async (req) => {
         childName,
         heroName: (character as MainCharacter | null)?.name,
       });
+      // [보안 7단계 P1-13] 제목에는 주인공 이름이 확정적으로 들어간다
+      // (프롬프트 가이드 "주인공 이름 포함" + 저작 경로 bookTitlesFor().map(sub)). 개수만 남긴다.
       console.log("[book-authored] deterministic outputs:", JSON.stringify({
-        titles: book.titleSuggestions,
+        titleCount: book.titleSuggestions?.length ?? 0,
       }));
       // enrichedPages/outlineValidation은 응답에서 제거됨(2026-07-30 감사 F1) — 소비부 0건이었고,
       // 저작본(결정론) 경로에선 검증 자체가 무의미. 복원하려면 소비부부터 만들 것.
@@ -283,7 +285,7 @@ serve(async (req) => {
 
     console.log("=== Enhanced Summary Generated ===");
     console.log("Level:", storyLevel);
-    console.log("Titles:", result.titleSuggestions);
+    console.log("Titles:", result.titleSuggestions?.length || 0, "suggestions"); // [P1-13] 이름 포함 — 개수만
     console.log("FactPack.mustInclude:", result.factPack?.mustInclude?.length || 0, "items");
     console.log("Outline20:", result.outline20?.length || 0, "pages");
     console.log("Consistency:", JSON.stringify(result.consistencyChecks));
