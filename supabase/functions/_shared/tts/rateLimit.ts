@@ -20,24 +20,30 @@ export function globalDayKey(d: Date, scope = ""): string {
 }
 
 /**
- * X-Forwarded-For에서 레이트리밋에 쓸 클라이언트 IP를 고른다 — **마지막 홉**.
+ * X-Forwarded-For에서 레이트리밋에 쓸 클라이언트 IP를 고른다 — **첫 홉**.
  *
- * [보안 2026-07-28 P1-4] 프록시는 클라이언트가 보낸 XFF 뒤에 실제 IP를 append한다.
- * 따라서 **첫 항목은 요청자가 자유롭게 채우는 값**이고, 그걸 버킷 키로 쓰면 요청마다
- * 랜덤 IP를 보내는 것만으로 IP 축이 무력화된다(카운터가 항상 1).
+ * ⚠️ [2026-07-30 실측으로 정정] 2026-07-28에 "마지막 홉"으로 바꿨다가 **되돌렸다.**
+ * 근거였던 "프록시가 클라 XFF 뒤에 실제 IP를 append한다"는 전제가 **틀렸다.**
+ * 표준 XFF는 `<클라이언트>, <프록시1>, <프록시2>` 순이라 클라이언트가 **앞**이고
+ * 프록시가 자기 주소를 뒤에 붙인다 — 즉 마지막 홉은 클라이언트가 아니라 인프라다.
  *
- * 마지막 항목은 어떤 플랫폼 동작에서도 첫 항목보다 나쁘지 않다:
- *  - append   → `<공격자 주장>, <실제>`  → 마지막 = 실제 IP ✅
- *  - 전면 교체 → `<실제>`                → 항목 1개, 마지막 = 첫 = 실제 IP ✅
- *  - 무처리   → `<공격자 주장>`          → 여전히 스푸핑 가능 ⚠️ (플랫폼 실측 필요: 감사 §9-C 4번)
+ * 프로덕션 `tts_usage` 실측(2026-07-29 15:00~15:11 UTC):
+ *   마지막 홉이 `99.82.168.48`~`.77` 사이에서 **요청마다 회전**했고, 155회 요청
+ *   (스푸핑 75 + 대조군 80)에서 어떤 버킷도 3을 넘지 못했다 → IP 축 전면 무효.
+ *   `ip:` · `ip:llm-chat:` · `ip:page:` · `ip:img-char:` 스코프가 모두 같은 증상이었다.
+ *
+ * 그래서 **첫 홉으로 되돌린다**: 정직한 트래픽에서는 실제 클라이언트 IP라 축이 작동한다.
+ * 남는 한계는 **공격자가 XFF를 직접 보내면 위조 가능**하다는 것 — 되돌리기 전과 동일한
+ * 상태이고, 이 플랫폼의 XFF만으로는 신뢰 가능한 클라 IP를 얻을 수 없다는 게 실측 결론이다.
+ * 근본 해결은 신뢰 헤더 확보 또는 per-user 축(BACKLOG W5-1)이며 별도 과제로 남긴다.
  *
  * IPv6·포트·공백을 그대로 통과시킨다 — 키의 유일성만 중요하고 파싱 정확도는 불필요하다.
  * 길이 상한 64: `tts_usage.bucket`이 PK라 무한 문자열이 오면 테이블이 팽창한다.
  */
 export function clientIpFromXff(xff: string | null | undefined): string {
   const hops = (xff ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const last = hops.length ? hops[hops.length - 1] : "";
-  return last ? last.slice(0, 64) : "unknown";
+  const first = hops.length ? hops[0] : "";
+  return first ? first.slice(0, 64) : "unknown";
 }
 
 /** per-IP 10분 버킷 — ip:[scope:]<ip>:YYYYMMDDHHmm (분을 10분 단위로 내림, UTC). */
