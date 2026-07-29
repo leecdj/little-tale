@@ -16,6 +16,7 @@ import {
   jsonBadRequest,
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
+import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildAuthoredBookOutputs } from "../_shared/prompts/companionBook.ts";
@@ -51,6 +52,13 @@ serve(async (req) => {
     if (!parsedBody.success) {
       return responseFromZodError(parsedBody.error);
     }
+
+    // ── 비용 가드 [P0-1] — 검증 통과 직후, 유료 LLM 호출 **전**.
+    //    요약·제목 — 권당 1회지만 gpt-4o라 책 계열 예산.
+    //    verify_jwt=false라 무인증 도달이 가능하고 건당 실과금이다(프로덕션 실측 확인).
+    //    잘못된 요청은 위 zod에서 이미 걸러졌으므로 예산을 소모하지 않는다.
+    const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
+    if (rlBlocked) return rlBlocked;
 
     const { theme, bookLanguage, character, allAnswers, storyLevel, variationSeed, childName } = parsedBody.data;
     console.log("childName present:", !!childName);

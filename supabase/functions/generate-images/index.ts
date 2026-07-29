@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/constants.ts";
 import { requiresPaidGate } from "../_shared/paymentGate.ts";
-import { enforceRateLimit, limitsFromEnv, IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
+import { guardPaidCall, IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { 
   buildCoverImagePrompt,
   buildPageImagePrompt 
@@ -121,25 +121,14 @@ serve(async (req) => {
     //    위 결제 게이트는 **유료 페이지만** 막는다(`requiresPaidGate`가 type!=="page"와
     //    무료 구간을 통과시킴) — 표지·초상은 무제한 생성 경로가 열려 있었다.
     //    Google Cloud 예산은 기본이 "알림"이지 차단이 아니라, 실질 방어선은 여기다.
-    {
-      const rlUrl = Deno.env.get("SUPABASE_URL");
-      const rlKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      if (!rlUrl || !rlKey) {
-        console.error("[generate-images] rate-limit env missing — fail closed");
-        return new Response(JSON.stringify({ error: "RATE_LIMIT_UNAVAILABLE" }), {
-          status: 503,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const blocked = await enforceRateLimit(
-        createClient(rlUrl, rlKey),
-        req,
-        "img",
-        limitsFromEnv((k) => Deno.env.get(k), "IMG_RL", IMAGE_LIMITS_DEFAULT),
-        typeof storyId === "string" ? storyId : undefined,
-      );
-      if (blocked) return blocked;
-    }
+    const rlBlocked = await guardPaidCall(
+      req,
+      "img",
+      IMAGE_LIMITS_DEFAULT,
+      "IMG_RL",
+      typeof storyId === "string" ? storyId : undefined,
+    );
+    if (rlBlocked) return rlBlocked;
 
     const imageStoryBible = visualAnchorBible ?? storyBible;
     const bookSetting = typeof setting === "string" && setting.trim() ? setting.trim() : undefined;

@@ -113,6 +113,39 @@ export async function enforceRateLimit(
   }
 }
 
+/**
+ * 편의 래퍼 — service_role 클라이언트 생성까지 대신한다. 호출부는 2줄로 끝난다.
+ *
+ * ```ts
+ * const blocked = await guardPaidCall(req, "llm-chat", CHAT_LLM_LIMITS_DEFAULT, "CHAT_RL");
+ * if (blocked) return blocked;
+ * ```
+ *
+ * env가 없으면 **503(fail-closed)** — 카운터를 못 세는 상태로 유료 API를 부르지 않는다.
+ */
+export async function guardPaidCall(
+  req: Request,
+  scope: string,
+  defaults: Limits,
+  envPrefix: string,
+  subject?: string | null,
+): Promise<Response | null> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) {
+    console.error(`[rateLimit:${scope}] env missing — fail closed`);
+    return limited(503, "RATE_LIMIT_UNAVAILABLE");
+  }
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  return enforceRateLimit(
+    createClient(url, key) as unknown as RpcClient,
+    req,
+    scope,
+    limitsFromEnv((k) => Deno.env.get(k), envPrefix, defaults),
+    subject,
+  );
+}
+
 /** env getter로 한도 해석. 0·음수·비수치는 기본값으로 되돌린다(오타로 서비스가 멈추지 않게). */
 export function limitsFromEnv(
   get: (k: string) => string | undefined,
@@ -144,3 +177,17 @@ export const IMAGE_LIMITS_DEFAULT: Limits = { global: 3000, ip: 90, story: 60 };
  * 캐릭터는 이야기 시작 때 한 번(+ 다시 그리기 몇 번) 만들면 끝이라 훨씬 좁혀도 안전하다.
  */
 export const CHARACTER_IMAGE_LIMITS_DEFAULT: Limits = { global: 400, ip: 12, story: 20 };
+
+/**
+ * 챗 계열 LLM 기본 한도 (`story-questions` · `story-hints`).
+ * 호출이 잦다 — 책 1권에 질문 10회 + 힌트, 게다가 홈 진입마다 warmup 1회가 더 붙는다.
+ * 넉넉히 잡되 봇이 홈을 두드리는 패턴은 걸리게.
+ */
+export const CHAT_LLM_LIMITS_DEFAULT: Limits = { global: 8000, ip: 60, story: 300 };
+
+/**
+ * 책 생성 계열 LLM 기본 한도 (`generate-story-pages` · `generate-preview-pages` · `chat-summary-titles`).
+ * 호출은 드물지만(권당 1~2회) **건당 가장 비싸다** — 20페이지 gpt-4o 생성이 여기 있다.
+ * 그래서 챗 계열보다 훨씬 좁게 잡는다.
+ */
+export const BOOK_LLM_LIMITS_DEFAULT: Limits = { global: 1500, ip: 20, story: 60 };
