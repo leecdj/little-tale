@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/constants.ts";
+import { enforceRateLimit, limitsFromEnv, CHARACTER_IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import {
   CHARACTER_IMAGE_STYLE_VARIANT_HINTS,
   clampCharacterStyleVariantIndex,
@@ -307,6 +309,31 @@ Style: Cute 3D illustration, children's storybook art style
       `.trim();
     } else {
       throw new Error("Character data is required");
+    }
+
+    // ── 비용 가드 [P0-1] — 이 함수가 로스터에서 **가장 비싸다**.
+    //    variantIndex를 안 보내면 기본 경로가 Gemini 이미지 **3장 병렬 + Vision 3콜**이다.
+    //    무인증 도달이 가능해 curl 루프 하나로 청구서를 임의 규모로 키울 수 있었다.
+    //    캐릭터는 이야기 시작 때 한 번(+다시 그리기 몇 번)이라 한도를 좁게 잡아도 안전하다.
+    {
+      const rlUrl = Deno.env.get("SUPABASE_URL");
+      const rlKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!rlUrl || !rlKey) {
+        console.error("[generate-character-images] rate-limit env missing — fail closed");
+        return new Response(JSON.stringify({ error: "RATE_LIMIT_UNAVAILABLE" }), {
+          status: 503,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const blocked = await enforceRateLimit(
+        createClient(rlUrl, rlKey),
+        req,
+        "img-char",
+        limitsFromEnv((k) => Deno.env.get(k), "IMG_CHAR_RL", CHARACTER_IMAGE_LIMITS_DEFAULT),
+        // subject 축 없음 → per-IP 일일 버킷으로 자동 대체(공용 상수를 쓰면 한 명이 전체를 막는다)
+        undefined,
+      );
+      if (blocked) return blocked;
     }
 
     const styleVariations = [...CHARACTER_IMAGE_STYLE_VARIANT_HINTS];
