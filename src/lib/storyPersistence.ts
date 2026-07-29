@@ -79,11 +79,31 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
 }
 
 /**
+ * 주문 원장 발급 — create-payment-order Edge. Toss 결제창을 열기 전에 호출해
+ * 서버가 금액·대상 스토리를 먼저 기록한다(금액 위조 차단의 전제 — 보안 10단계 ②).
+ * 반환된 orderId·amount를 그대로 결제창에 넘긴다(클라 재계산 금지).
+ */
+export async function createPaymentOrder(storyId?: string): Promise<
+  { ok: true; orderId: string; storyId: string; amount: number } | { ok: false }
+> {
+  const { data, error } = await supabase.functions.invoke('create-payment-order', {
+    body: { storyId: storyId ?? undefined },
+  });
+  if (error) { console.error('createPaymentOrder failed', error); return { ok: false }; }
+  const d = data as { ok?: boolean; orderId?: string; storyId?: string; amount?: number } | null;
+  if (!d?.ok || typeof d.orderId !== 'string' || typeof d.storyId !== 'string' || typeof d.amount !== 'number') {
+    return { ok: false };
+  }
+  return { ok: true, orderId: d.orderId, storyId: d.storyId, amount: d.amount };
+}
+
+/**
  * 결제 승인 — 서버측 confirm-payment Edge(service role)로 payment_status='paid' 마킹.
  * 클라이언트는 더 이상 stories.payment_status를 직접 UPDATE하지 않는다(RLS로 봉쇄됨).
  * storyId 없으면 서버가 유저의 in-progress row를 해석해 마킹한다.
  *
- * ⚠️ mock 단계: confirm-payment는 소유권만 검증하고 결제 실검증은 Toss 키 주입 시 완성된다.
+ * ⚠️ mock 단계(TOSS_SECRET_KEY 미주입): confirm-payment는 소유권만 검증한다.
+ * 키 주입 시 toss 인자(paymentKey·orderId·amount)로 원장 대조 + Toss 실검증이 켜진다.
  */
 export async function confirmPayment(
   storyId?: string,

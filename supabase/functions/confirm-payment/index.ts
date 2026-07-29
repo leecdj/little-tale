@@ -4,19 +4,27 @@ import { handleCors } from "../_shared/cors.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { shouldMockApprove } from "../_shared/paymentGate.ts";
+import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
+import {
+  assessTossConfirm,
+  assessTossApiResult,
+  type PaymentLedgerRow,
+} from "../_shared/paymentLedger.ts";
 
 /**
  * confirm-payment — 결제 승인의 유일한 서버측 진입점.
  *
  * 흐름:
  *   1. Authorization 헤더의 유저 JWT로 사용자 확인 (verify_jwt=true + 함수 내 getUser 이중 확인)
- *   2. 대상 스토리 소유권 검증 (child_profiles.parent_id = user.id)
- *      - storyId 있으면 그 row, 없으면 유저의 in-progress row (구 markInProgressPaid 서버 이식)
- *   3. (Toss seam) TOSS_SECRET_KEY 있으면 /v1/payments/confirm로 결제 실검증
- *   4. service role로 payment_status='paid' 마킹
+ *   2-A. (TOSS_SECRET_KEY 있음 = 실검증 모드) 주문 원장(payment_orders) 대조 →
+ *        Toss /v1/payments/confirm 실검증 → 원장 confirmed 마킹. 대상 스토리는 **원장이 진실**
+ *        (클라 storyId 무시 — 원장은 create-payment-order가 소유권 검증 후 발급했다).
+ *        거부 사유·멱등 규칙은 _shared/paymentLedger.ts(순수 로직, node 테스트)가 단일 소유.
+ *   2-B. (키 없음 = mock 모드, 현 프로덕션) 소유권만 검증해 paid 마킹 — 기존 동작 그대로.
+ *   3. service role로 payment_status='paid' 마킹
  *
- * ⚠️ 정직성: TOSS_SECRET_KEY가 없는 현 단계에선 결제 실검증을 건너뛰고(mock),
- *    "소유자가 요청했다"만 확인해 paid 마킹한다. 진짜 결제 강제는 키 주입 시 완성된다.
+ * ⚠️ 정직성: mock 모드는 결제 실검증이 없다. 진짜 강제는 TOSS_SECRET_KEY 주입 시 켜진다.
+ *    (테스트 키 test_sk_로도 실검증 경로 전체가 동작한다 — 보안 10단계 선배선 2026-07-30.)
  */
 serve(async (req) => {
   const cors = handleCors(req);
@@ -41,84 +49,131 @@ serve(async (req) => {
     try {
       body = await req.json();
     } catch {
-      // storyId 없이도 동작(in-progress 마킹) — 빈 바디 허용
+      // storyId 없이도 동작(in-progress 마킹) — 빈 바디 허용 (mock 모드 한정; 실검증 모드는 아래서 402)
     }
     const { storyId, paymentKey, orderId, amount } = body;
 
     const admin = createClient(supabaseUrl, serviceKey);
-
-    // ── 2. 소유권 검증 → 마킹 대상 story id 확정 ──
-    // 유저의 child_profile id 집합 (RLS 우회 service role이므로 parent_id 필터 필수)
-    const { data: profiles, error: profErr } = await admin
-      .from("child_profiles")
-      .select("id")
-      .eq("parent_id", user.id);
-    if (profErr) {
-      console.error("[confirm-payment] child_profiles lookup failed", profErr);
-      return errorResponse("profile lookup failed", 500);
-    }
-    const profileIds = (profiles ?? []).map((p) => p.id);
-    if (profileIds.length === 0) {
-      return errorResponse("no owned profile", 403);
-    }
-
-    let targetStoryId: string | null = null;
-    if (storyId) {
-      // 지정 story가 이 유저 소유인지 확인 (소유 아니면 404 — 존재 여부 노출 안 함)
-      const { data: story, error: sErr } = await admin
-        .from("stories")
-        .select("id, child_profile_id")
-        .eq("id", storyId)
-        .maybeSingle();
-      if (sErr) {
-        console.error("[confirm-payment] story lookup failed", sErr);
-        return errorResponse("story lookup failed", 500);
-      }
-      if (!story || !profileIds.includes(story.child_profile_id)) {
-        return errorResponse("story not found", 404);
-      }
-      targetStoryId = story.id;
-    } else {
-      // storyId 없으면 유저의 가장 최근 in-progress row (구 markInProgressPaid 로직 서버 이식)
-      const { data: inprog, error: ipErr } = await admin
-        .from("stories")
-        .select("id")
-        .in("child_profile_id", profileIds)
-        .eq("status", "in-progress")
-        .order("last_saved_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (ipErr) {
-        console.error("[confirm-payment] in-progress lookup failed", ipErr);
-        return errorResponse("in-progress lookup failed", 500);
-      }
-      if (!inprog) {
-        return errorResponse("no in-progress story", 404);
-      }
-      targetStoryId = inprog.id;
-    }
-
-    // ── 3. Toss 실검증 seam ──
     const tossSecret = Deno.env.get("TOSS_SECRET_KEY");
+
+    let targetStoryId: string;
+    // 원장 pending→confirmed 전이를 *이번 호출*이 수행했는가 — 퍼널 카운트는 전이 1회당 1번만.
+    let didConfirmTransition = false;
+
     if (!shouldMockApprove(tossSecret)) {
-      // TODO(toss/Phase 3D): 활성화 시 아래 실검증을 켠다. 실패하면 402로 막고 paid 마킹하지 않는다.
-      //   const basic = btoa(`${tossSecret}:`);
-      //   const res = await fetch("https://api.tosspayments.com/v1/payments/confirm", {
-      //     method: "POST",
-      //     headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/json" },
-      //     body: JSON.stringify({ paymentKey, orderId, amount }),
-      //   });
-      //   if (!res.ok) return errorResponse("payment verification failed", 402);
-      //   const verified = await res.json();
-      //   // verified.status === 'DONE' && verified.totalAmount === amount 확인
-      if (!paymentKey || !orderId || typeof amount !== "number") {
-        return errorResponse("missing toss payment fields", 400);
+      // ── 2-A. 실검증 모드 — 원장 대조 후 Toss confirm ──
+      let ledger: PaymentLedgerRow | null = null;
+      if (typeof orderId === "string" && orderId.trim() !== "") {
+        const { data, error: ledErr } = await admin
+          .from("payment_orders")
+          .select("id, story_id, user_id, amount, status, payment_key")
+          .eq("id", orderId)
+          .maybeSingle();
+        if (ledErr) {
+          console.error("[confirm-payment] ledger lookup failed", ledErr);
+          return errorResponse("order lookup failed", 500);
+        }
+        ledger = data as PaymentLedgerRow | null;
       }
-      // 실검증 배선 전까지는 안전하게 막는다(키가 있는데 배선이 없으면 승인 X).
-      return errorResponse("toss verification not yet wired", 402);
+
+      const assessment = assessTossConfirm({
+        ledger,
+        userId: user.id,
+        paymentKey,
+        orderId,
+        amount,
+      });
+      if (assessment.kind === "reject") {
+        console.warn(`[confirm-payment] rejected: ${assessment.reason}`);
+        return errorResponse(assessment.reason, assessment.httpStatus);
+      }
+      const row = ledger!; // reject가 아니면 non-null (assessTossConfirm 계약)
+
+      if (assessment.kind === "already-confirmed") {
+        // 승인 리다이렉트 이중 히트 — 멱등. ⚠️ 조기 리턴 금지(검수 지적 2026-07-30):
+        // "원장 confirmed"가 "stories paid 마킹 성공"을 보장하지 않는다 — 직전 호출이
+        // 전이 후 stories UPDATE에서 실패했으면 여기가 유일한 복구 경로다.
+        // 아래 공통 paid 마킹(멱등)으로 흘려보내 원장↔stories를 수렴시킨다.
+        targetStoryId = row.story_id;
+      } else {
+        // Toss 승인 — 금액·주문은 **원장 값**으로 요청한다(클라 값 아님).
+        const basic = btoa(`${tossSecret}:`);
+        const res = await fetch("https://api.tosspayments.com/v1/payments/confirm", {
+          method: "POST",
+          headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentKey, orderId: row.id, amount: row.amount }),
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          console.error("[confirm-payment] toss confirm failed", res.status, errText);
+          // pending에서만 failed로 — 경쟁 confirm이 이미 승인했다면 덮지 않는다
+          await admin
+            .from("payment_orders")
+            .update({ status: "failed", updated_at: new Date().toISOString() })
+            .eq("id", row.id)
+            .eq("status", "pending");
+          return errorResponse("payment verification failed", 402);
+        }
+        const verified = (await res.json()) as {
+          status?: unknown;
+          totalAmount?: unknown;
+          orderId?: unknown;
+        };
+        const apiCheck = assessTossApiResult(verified, row);
+        if (!apiCheck.ok) {
+          console.error("[confirm-payment] toss result mismatch:", apiCheck.reason);
+          await admin
+            .from("payment_orders")
+            .update({ status: "failed", updated_at: new Date().toISOString() })
+            .eq("id", row.id)
+            .eq("status", "pending");
+          return errorResponse("payment verification failed", 402);
+        }
+
+        // 원장 확정: pending → confirmed. payment_key unique 제약이 "같은 키로 다른 주문 승인"을
+        // DB 층에서 최종 거부한다(성공기준 ③의 2차 방어).
+        const { data: updRows, error: ledgerUpdErr } = await admin
+          .from("payment_orders")
+          .update({
+            status: "confirmed",
+            payment_key: paymentKey,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", row.id)
+          .eq("status", "pending")
+          .select("id");
+        if (ledgerUpdErr) {
+          console.error("[confirm-payment] ledger confirm failed", ledgerUpdErr);
+          return errorResponse("payment key already used", 402);
+        }
+        if (!updRows || updRows.length === 0) {
+          // 경쟁 confirm이 먼저 전이시킴 — 같은 키면 멱등 진행, 아니면 재시도 유도.
+          // ⚠️ 여기서도 조기 성공 리턴 금지(검수 지적과 동일 결함) — 경쟁자의 stories UPDATE가
+          // 실패했을 수 있으므로 공통 paid 마킹으로 흘려보내 수렴시킨다.
+          const { data: cur } = await admin
+            .from("payment_orders")
+            .select("status, payment_key, story_id")
+            .eq("id", row.id)
+            .maybeSingle();
+          if (!(cur?.status === "confirmed" && cur.payment_key === paymentKey)) {
+            return errorResponse("order state changed — retry", 409);
+          }
+        } else {
+          didConfirmTransition = true;
+        }
+
+        targetStoryId = row.story_id;
+      }
+    } else {
+      // ── 2-B. mock 모드 (TOSS_SECRET_KEY 없음, 현 프로덕션) — 소유권만 검증. 기존 동작 그대로. ──
+      const owned = await resolveOwnedStoryId(admin, user.id, storyId);
+      if (!owned.ok) {
+        return errorResponse(owned.error, owned.httpStatus);
+      }
+      targetStoryId = owned.storyId;
     }
 
-    // ── 4. paid 마킹 (service role) ──
+    // ── 3. paid 마킹 (service role) ──
     const { error: updErr } = await admin
       .from("stories")
       .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
@@ -129,8 +184,13 @@ serve(async (req) => {
     }
 
     // 익명 퍼널 카운터(F4) — 결제 확정. PII 없음(단계명만, storyId 미전달).
-    bumpFunnel("payment_confirmed");
-    return successResponse({ ok: true, storyId: targetStoryId, mock: true });
+    // 실검증 모드에선 원장 전이를 수행한 호출만 카운트 — 멱등 재확인(리다이렉트 새로고침·
+    // stories 수렴 재시도)이 전환 지표를 부풀리지 않게 한다. mock 모드는 기존 동작 유지.
+    const mockMode = shouldMockApprove(tossSecret);
+    if (mockMode || didConfirmTransition) {
+      bumpFunnel("payment_confirmed");
+    }
+    return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
   } catch (error) {
     console.error("[confirm-payment] unhandled error", error);
     return errorResponse(error instanceof Error ? error.message : "confirm-payment failed", 500);

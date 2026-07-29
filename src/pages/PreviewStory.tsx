@@ -32,7 +32,7 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { confirmPayment, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { confirmPayment, createPaymentOrder, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
 import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
@@ -1655,6 +1655,32 @@ const PreviewStory = () => {
       const rec = await recordTermsAgreement();
       if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(결제는 계속):", rec.error);
       else setRequiresConsent(false);
+    }
+
+    // ── Toss 실결제(키 주입 시) — 서버 주문 발급 → 결제창 리다이렉트 ──
+    // 승인은 /payment/success 착지가 confirm-payment로 마친다(이 함수는 여기서 끝).
+    // 키 미주입(현 프로덕션)이면 이 블록은 통째로 건너뛰어 아래 mock 경로 그대로다.
+    const tossClientKey = import.meta.env?.VITE_TOSS_CLIENT_KEY as string | undefined;
+    if (tossClientKey) {
+      const order = await createPaymentOrder(sessionStorage.getItem("dbStoryId") ?? undefined);
+      if (!order.ok) {
+        setPayEmailError("주문을 만들지 못했어요. 잠시 후 다시 시도해주세요.");
+        setIsPaying(false);
+        return;
+      }
+      // 리다이렉트 착지(/payment/success·fail)가 이 값으로 이야기를 복원한다 —
+      // 서버가 해석한 row id라 legacy(no-dbStoryId) 세션에서도 안전하다.
+      sessionStorage.setItem("dbStoryId", order.storyId);
+      const pay = await requestPayment({
+        storyId: order.storyId,
+        amount: order.amount, // 서버 원장 금액 — 표시가와 어긋나면 pricingSync 가드가 CI에서 잡는다
+        orderName: checkoutOrderName(storyTitle),
+        order: { orderId: order.orderId, amount: order.amount },
+      });
+      if (pay.redirected) return; // 결제창으로 떠나는 중 — 페이지 언로드까지 상태 유지
+      setPayEmailError(pay.error || "결제창을 열지 못했어요. 잠시 후 다시 시도해주세요.");
+      setIsPaying(false);
+      return;
     }
 
     const paidStoryIdForPayment = sessionStorage.getItem("dbStoryId");
