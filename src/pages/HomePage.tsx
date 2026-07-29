@@ -5,6 +5,7 @@ import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
+import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
@@ -340,11 +341,18 @@ const HomePage = () => {
         <div className="max-w-2xl mx-auto">
           <h2 className="font-sans text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">자주 묻는 질문</h2>
           <div className="space-y-3">
+            {/* 반론 해소 순서로 배열 — 가격·환불·데이터·중단이 빠져 있던 것을 확장(2026-07-29 마케팅 감사 F12·F6).
+                🔒 무료 미리보기 "페이지 수"는 숫자로 쓰지 않는다(수량은 화면이 진실 — TermsConsent 불변식과 동일).
+                가격은 DIGITAL_PRICE_LABEL 단일 소스만 사용. 환불 답변은 약관 제8조 요지와 일치해야 한다. */}
             {[
               { q: '어떤 연령대에 적합한가요?', a: '4~8세 아이들에게 가장 적합합니다. AI 친구가 쉬운 말로 질문하고, 아이가 선택하며 이야기를 만들어요.' },
+              { q: '얼마인가요? 어디까지 무료인가요?', a: `캐릭터 만들기부터 이야기 만들기(질문 전부), 표지와 앞부분 미리보기까지 무료예요. 마음에 들면 그때 전체 동화책(모든 그림·읽어주기·PDF·책장 저장)을 ${DIGITAL_PRICE_LABEL}에 열 수 있어요. 카드 등록 없이 시작합니다.` },
               { q: '부모가 함께해야 하나요?', a: '아이 혼자서도 즐길 수 있어요. AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 20분 정도 소요돼요.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 20분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네. 아이 눈높이에 맞춘 안전한 콘텐츠만 생성되도록 설계되어 있어요.' },
+              { q: '그림 속 주인공이 페이지마다 달라지지 않나요?', a: '주인공의 모습을 참조 그림으로 고정해, 모든 페이지에서 같은 모습으로 그려지도록 만들고 있어요. 무료 미리보기에서 직접 확인해 보세요.' },
+              { q: '환불이 되나요?', a: '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 전체 책이 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.' },
+              { q: '아이의 개인정보는 안전한가요?', a: '수집하는 정보를 최소한으로 유지하고, 광고·행태 추적 도구는 사용하지 않아요. 자세한 내용은 하단의 개인정보 처리방침에서 확인할 수 있어요.' },
               { q: '만든 동화책은 어디에서 볼 수 있나요?', a: '완성된 동화책은 언제든 내 책장에서 다시 읽을 수 있어요. 원하는 목소리를 선택해 읽거나 들을 수도 있습니다.' },
             ].map((faq, i) => (
               <details key={i} className="group bg-card rounded-xl border border-border/60 overflow-hidden">
