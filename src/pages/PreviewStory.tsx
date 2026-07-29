@@ -533,7 +533,7 @@ const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
           </div>
           <p className="text-2xl font-bold mb-1.5">다 읽었어요!</p>
           <p className="text-sm font-semibold opacity-95 break-keep leading-relaxed">
-            {author}의 첫 동화책이 완성됐어요.
+            {author}의 동화책이 완성됐어요.
           </p>
           <p className="text-xs opacity-80 mt-3">{title}</p>
         </div>
@@ -2407,7 +2407,7 @@ const PreviewStory = () => {
                   다 읽었어요!
                 </h3>
                 <p className="text-sm text-muted-foreground break-keep">
-                  {authorName}의 첫 동화책이 완성됐어요. 전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
+                  {authorName}의 동화책이 완성됐어요. 전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
                 </p>
                 {/* 이미지가 아직 생성 중이어도 강제 이동 없음 — 책장에서 나중에 봐도 됨을 안내 */}
                 <p className="text-xs text-muted-foreground break-keep">
@@ -2698,7 +2698,7 @@ const PreviewStory = () => {
                     두고 설명은 아래 전폭으로 내린다 — 감기든 말든 가격 정렬이 흔들리지 않는다. */}
                 <div className="rounded-xl border border-border/60 bg-card px-4 py-3">
                   <div className="flex items-baseline justify-between gap-3">
-                    {/* [F8] 일반 상품명 대신 아이의 작품명 — "《제목》 — {이름} 작가의 첫 동화책".
+                    {/* [F8] 일반 상품명 대신 아이의 작품명 — "《제목》 — {이름} 작가의 동화책".
                         truncate 유지: 제목이 길어도 가격 정렬이 안 흔들린다. */}
                     <p className="font-medium text-foreground text-sm truncate">
                       {checkoutDisplayName(storyTitle, authorName)}

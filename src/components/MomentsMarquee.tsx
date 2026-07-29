@@ -16,7 +16,7 @@ const MOMENTS = [
   { icon: Gift, text: "할머니 생신에 손주가 만든 동화책을 선물하는 순간" },
   { icon: Lightbulb, text: "어른은 못 떠올릴 전개가 아이의 대답에서 튀어나오는 순간" },
   { icon: Languages, text: "내가 만든 이야기라서 영어로도 듣고 싶어지는 순간" },
-  { icon: BookOpen, text: '첫 권을 덮자마자 "다음 이야기 만들자!" 하는 순간' },
+  { icon: BookOpen, text: '책을 덮자마자 "다음 이야기 만들자!" 하는 순간' },
 ];
 
 export const MomentsMarquee = () => (

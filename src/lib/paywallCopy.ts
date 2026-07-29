@@ -21,11 +21,14 @@ export function coverByline(authorName?: string): string {
   return `${name} 작가`;
 }
 
-/** 부모 프레임 subcopy 앞부분: "{이름}의 첫 책". 폴백이면 "우리 아이의 첫 책". */
+/**
+ * 부모 프레임 subcopy 앞부분: "{이름}의 책". 폴백이면 "우리 아이의 책".
+ * 🔴 "첫 책" 금지 — 두 번째 책에도 표시돼 거짓이 된다(2026-07-31 편집장 결정).
+ */
 export function paywallParentFrame(authorName?: string): string {
   const name = authorName?.trim();
-  if (!name || name === FALLBACK_AUTHOR_NAME) return "우리 아이의 첫 책";
-  return `${name}의 첫 책`;
+  if (!name || name === FALLBACK_AUTHOR_NAME) return "우리 아이의 책";
+  return `${name}의 책`;
 }
 
 /** 잠긴 페이지 번호 목록(무료 다음 장부터 끝까지) — 블러 썸네일 그리드용. 경계값은 빈 배열. */

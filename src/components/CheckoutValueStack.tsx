@@ -30,6 +30,6 @@ export const CheckoutParentNote = () => (
   <p className="text-[11px] leading-relaxed text-muted-foreground break-keep">
     이 책의 질문들은 발달심리의 <strong className="text-foreground/80">대화식 책읽기(Dialogic
     Reading)</strong> 연구를 반영해 설계됐어요. 아이가 직접 답하며 만든 이야기는 언어 표현과
-    읽기 흥미를 함께 키워요 — 표지에 아이 이름이 작가로 적힌 첫 책이에요.
+    읽기 흥미를 함께 키워요 — 표지에 아이 이름이 작가로 적혀요.
   </p>
 );
