@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/ui/Mascot";
-import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
+import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE } from "@/lib/checkoutProduct";
 import { paywallAuthorLabel, paywallParentFrame, lockedPageNumbers } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
@@ -158,8 +158,10 @@ export const PaywallCtaPanel = ({
       </span>
       끝까지 읽어주기 · {DIGITAL_PRICE_LABEL}
     </Button>
+    {/* [F8] 가치 스택 압축형 — "그림·읽어주기" 같은 무수량 나열 대신 수량으로 말한다.
+        수량 문구는 checkoutProduct.CHECKOUT_VALUE_LINE 단일 소스(하드코딩 금지). */}
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
-      {paywallParentFrame(authorName)} · 그림·읽어주기·내 책장 저장 · 한 번 결제로 평생 소장
+      {paywallParentFrame(authorName)} · {CHECKOUT_VALUE_LINE}
     </p>
   </div>
 );
