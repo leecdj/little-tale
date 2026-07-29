@@ -27,6 +27,7 @@ export type DevPopupKey =
   | "exit"
   | "save"
   | "teaser-done"
+  | "recall"
   | "edit"
   | "pay-account"
   | "pay-gate"
@@ -38,6 +39,7 @@ const KEYS: readonly DevPopupKey[] = [
   "exit",
   "save",
   "teaser-done",
+  "recall",
   "edit",
   "pay-account",
   "pay-gate",
@@ -65,4 +67,13 @@ export const DEV_POPUP_SAMPLE = {
   /** teaser-done: 티저 그림 공개(done) 카드 검수용 — 실제 생성 없이 팝인·빛 스윕만 본다 */
   teaserImageUrl: "/assets/choice-cards/adventure.advance.2.webp",
   teaserStoryText: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠.",
+  /** recall(S9): Q10 요약 대기 조각 회상 검수용 — 실플로우 완주 없이 슬라이드쇼만 본다.
+   *  id는 실존 webp(위 teaser와 같은 원칙), 라벨은 실제 카드 문구 길이대. */
+  recallCards: [
+    { id: "adventure.goal.0", label: "반짝이는 보물 찾기" },
+    { id: "adventure.helper.1", label: "아기 여우" },
+    { id: "adventure.explore.2.a", label: "동굴 속으로" },
+    { id: "adventure.rest.3", label: "달빛 아래 쉬기" },
+    { id: "adventure.celebrate.0", label: "다 같이 폴짝!" },
+  ],
 } as const;

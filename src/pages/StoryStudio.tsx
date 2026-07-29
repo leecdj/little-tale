@@ -90,6 +90,7 @@ import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { summaryRecallCards } from "@/lib/summaryRecall";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 
@@ -399,6 +400,12 @@ const StoryStudio = () => {
   const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(devPopupKey === 'save');
   /** [이탈 가드] 답변≥1에서 뒤로가기 오탭 시 확인 — 4-6세 오탭=세션 소실 방지 (studioExitGuard.ts) */
   const [showExitConfirm, setShowExitConfirm] = useState(devPopupKey === 'exit');
+  /**
+   * [S9] Q10 요약 fetch 동안만 true — StudioChatLog가 점 3개 대신 조각 회상(SummaryRecall)을
+   * 띄우는 게이트. 성공·실패 모두 finally에서 해제(실패 폴백 = 직접 입력 경로 무회귀).
+   * dev `?_popup=recall`은 실플로우 완주 없이 이 연출만 검수(devPopupPreview 패턴).
+   */
+  const [finaleRecallActive, setFinaleRecallActive] = useState(devPopupKey === 'recall');
   // 제목 팝업은 요약·후보 제목이 본문이라, 비어 있으면 검수할 화면이 사실상 없다 → 샘플 주입.
   const [storySummary, setStorySummary] = useState(
     devPopupKey === 'title' ? DEV_POPUP_SAMPLE.summary : '',
@@ -1848,6 +1855,9 @@ const StoryStudio = () => {
         // companion: 시퀀서 onAllDone이 낭독 완료를 알림. OFF: 시퀀서 신호가 없으므로 낭독
         //   게이트를 미리 열어 기존(요약 완료 즉시 팝업) 동작 보존.
         finaleNarrationDoneRef.current = !finaleBubbleMode;
+        // [S9] 요약 대기 = 조각 회상 구간. 마무리 멘트 낭독 중엔 버블 reveal 게이트가 우선이라
+        //   회상은 낭독이 끝난 뒤(점 3개가 뜨던 바로 그 시점)부터 보인다.
+        setFinaleRecallActive(true);
 
         // [편집장 2026-07-17] 마무리 멘트는 피날레 풀스크린(다섯 조각→책)이 닫힌 **뒤에** —
         //   연출 밑에서 낭독이 새는 순서 역전 방지. 인터스티셜이 없으면(OFF/Strong) 즉시 실행.
@@ -1987,6 +1997,8 @@ const StoryStudio = () => {
           }
         } finally {
           setIsLoading(false);
+          // [S9] 성공(요약 도착)·실패(직접 입력 폴백) 모두 회상 종료 — 자연 퇴장
+          setFinaleRecallActive(false);
         }
         return;
       }
@@ -2693,6 +2705,13 @@ const StoryStudio = () => {
             theme={storyTheme}
             onStage={isStageMode}
             isLoading={isLoading}
+            summaryRecallCards={
+              finaleRecallActive
+                ? devPopupKey === "recall"
+                  ? [...DEV_POPUP_SAMPLE.recallCards]
+                  : summaryRecallCards(messages)
+                : undefined
+            }
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
             onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
