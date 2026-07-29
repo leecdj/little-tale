@@ -7,6 +7,7 @@ import {
   textOnlyDisplayMs,
   REVEAL_AUDIO_WAIT_CAP_MS,
   BUBBLE_SAFETY_CAP_MS,
+  isContinuationValid,
 } from "@/lib/bubbleScheduler";
 import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -205,7 +206,13 @@ export function useBubbleSequencer({
         });
 
         void Promise.race([startPrefetch(idx), cap]).then((result) => {
-          if (seqRef.current !== seq) return;
+          // ⚠️ advancedThis 가드 필수(탭-스킵 도입과 함께 생긴 조건).
+          // 탭 이전에는 이 연속(continuation)만이 gate를 열 수 있었으므로 "이미 진행했는데
+          // 이 코드가 나중에 실행"되는 상황이 원천적으로 불가능했다. 이제 탭이 TTS 페치보다
+          // 먼저 gate를 열 수 있어, 이 가드가 없으면 **지나간 버블의 오디오가 뒤늦게 play()되어
+          // 현재 음성과 겹치고**(두 목소리), onReveal이 더 작은 count로 되감겨 화면에 떴던
+          // 버블이 사라진다(revealedBubbleCount는 slice 상한).
+          if (!isContinuationValid({ seqMatches: seqRef.current === seq, alreadyAdvanced: advancedThis })) return;
           const audioUrl = result && typeof result.audioUrl === "string" ? result.audioUrl : null;
           const mode = decideBubbleMode({
             enabled,

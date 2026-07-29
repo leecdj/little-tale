@@ -6,6 +6,7 @@ import {
   decideBubbleMode,
   remainingMinDisplayMs,
   textOnlyDisplayMs,
+  isContinuationValid,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -214,4 +215,14 @@ test("탭 뒤 늦게 도착한 오디오 신호는 무시된다 — 중복 진�
 
 test("탭이 없으면 기존 동작 그대로 — 신호 없는 상태는 대기", () => {
   assert.equal(shouldAdvance(new Set<BubbleSignal>()), false);
+});
+
+test("isContinuationValid: 이미 진행한 버블의 늦은 TTS 연속은 무효 — 두 목소리·reveal 되감김 방지", () => {
+  // 탭으로 앞당긴 뒤 뒤늦게 도착한 오디오 콜백
+  assert.equal(isContinuationValid({ seqMatches: true, alreadyAdvanced: true }), false);
+  // 새 턴이 시작돼 시퀀스가 바뀐 경우
+  assert.equal(isContinuationValid({ seqMatches: false, alreadyAdvanced: false }), false);
+  assert.equal(isContinuationValid({ seqMatches: false, alreadyAdvanced: true }), false);
+  // 정상 경로 — 같은 시퀀스이고 아직 진행 전
+  assert.equal(isContinuationValid({ seqMatches: true, alreadyAdvanced: false }), true);
 });
