@@ -9,17 +9,24 @@
  * 불변: 체인은 반드시 완주한다 (어느 신호가 먼저 와도 advance).
  */
 
-export type BubbleSignal = "audioEnded" | "timerFired" | "audioErrored";
+/**
+ * - userTapped: 아이가 화면을 탭해 "다음"을 요청 (감사 P1 A-1)
+ *   그림책 앱의 보편 문법이 "탭=다음"인데 이 시퀀서엔 입력 경로가 아예 없어서,
+ *   text-only 모드에선 한 턴 최대 ~19.5초를 앞당길 방법이 없었다(그 전엔 선택지도 안 뜬다).
+ *   기존 3신호와 **완전히 동등**하게 취급한다 — 게이트가 이미 idempotent라 경합도 안전하다.
+ */
+export type BubbleSignal = "audioEnded" | "timerFired" | "audioErrored" | "userTapped";
 
 /**
  * 버블 하나의 완료 여부 판단 (순수).
- * audioEnded 또는 timerFired 또는 audioErrored 중 하나라도 수신 → true.
+ * 네 신호 중 하나라도 수신 → true (어느 것이 먼저 와도 체인은 완주한다).
  */
 export function shouldAdvance(signals: Set<BubbleSignal>): boolean {
   return (
     signals.has("audioEnded") ||
     signals.has("timerFired") ||
-    signals.has("audioErrored")
+    signals.has("audioErrored") ||
+    signals.has("userTapped")
   );
 }
 
@@ -44,6 +51,18 @@ export function createBubbleGate(onAdvance: () => void): {
   }
 
   return { receive };
+}
+
+/**
+ * 버블의 **비동기 연속**(TTS 준비 완료 콜백)이 지금도 유효한가.
+ *
+ * 탭-스킵 도입 전에는 이 연속만이 gate를 열 수 있어 "이미 진행했는데 뒤늦게 실행"이
+ * 구조적으로 불가능했다. 이제 탭이 TTS 페치를 앞지를 수 있으므로, 연속 진입점에서
+ * **이미 진행했는지**를 반드시 확인해야 한다. 안 하면 지나간 버블의 오디오가 뒤늦게
+ * 재생돼 현재 음성과 겹치고(두 목소리), reveal count가 되감겨 떴던 버블이 사라진다.
+ */
+export function isContinuationValid(opts: { seqMatches: boolean; alreadyAdvanced: boolean }): boolean {
+  return opts.seqMatches && !opts.alreadyAdvanced;
 }
 
 // ── 동기화 v2 (2026-07-10 스펙): reveal = 오디오 재생 시작과 동시. 타이머는 진짜 폴백으로 강등. ──

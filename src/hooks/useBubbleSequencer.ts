@@ -7,6 +7,7 @@ import {
   textOnlyDisplayMs,
   REVEAL_AUDIO_WAIT_CAP_MS,
   BUBBLE_SAFETY_CAP_MS,
+  isContinuationValid,
 } from "@/lib/bubbleScheduler";
 import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -38,6 +39,12 @@ interface UseBubbleSequencerProps {
 interface UseBubbleSequencer {
   playBubbles: (bubbles: string[]) => void;
   stop: () => void;
+  /**
+   * [감사 P1 A-1] 아이의 "다음" 요청 — 현재 버블을 즉시 완료 처리한다.
+   * 재생 중 오디오는 멈추고, 마지막 버블이면 onAllDone(선택지 개방)까지 앞당긴다.
+   * 진행 중인 시퀀스가 없으면 무해한 no-op. 연타는 게이트 idempotency가 흡수한다.
+   */
+  skipCurrent: () => void;
 }
 
 export function useBubbleSequencer({
@@ -50,6 +57,11 @@ export function useBubbleSequencer({
   const seqRef = useRef(0);
   const audioRefs = useRef<HTMLAudioElement[]>([]);
   const timerRefs = useRef<ReturnType<typeof setTimeout>[]>([]);
+  /**
+   * 현재 재생 중인 버블의 게이트에 "userTapped"를 넣는 통로.
+   * 버블이 바뀔 때마다 교체되고, 시퀀스가 끝나거나 정리되면 null(=탭 무시).
+   */
+  const tapRef = useRef<(() => void) | null>(null);
 
   /**
    * 현재 시퀀스의 모든 오디오 + 타이머 정리.
@@ -57,6 +69,7 @@ export function useBubbleSequencer({
    */
   const cleanup = useCallback(() => {
     seqRef.current++;
+    tapRef.current = null; // 죽은 시퀀스의 게이트를 탭이 깨우지 않게
     for (const a of audioRefs.current) {
       try { a.pause(); } catch { /* ignore */ }
     }
@@ -75,6 +88,10 @@ export function useBubbleSequencer({
   const stop = useCallback(() => {
     cleanup();
   }, [cleanup]);
+
+  const skipCurrent = useCallback(() => {
+    tapRef.current?.();
+  }, []);
 
   const playBubbles = useCallback(
     (bubbles: string[]) => {
@@ -142,6 +159,9 @@ export function useBubbleSequencer({
       // ── 2. 순차 reveal 체인 ─────────────────────────────────────────────────
       // 각 버블에 gate 생성 → gate 완료 시 다음 버블로
 
+      /** 이미 onReveal로 드러낸 버블 인덱스 — 탭이 이중 reveal을 부르지 않게 (reveal은 누적 count 계약) */
+      const revealedIdx = new Set<number>();
+
       function startBubble(idx: number): void {
         if (seqRef.current !== seq) return; // stale
 
@@ -149,6 +169,7 @@ export function useBubbleSequencer({
         let advancedThis = false;
         const gate = createBubbleGate(() => {
           advancedThis = true;
+          tapRef.current = null; // 이 버블은 끝 — 다음 버블이 자기 통로를 다시 연다
           if (seqRef.current !== seq) return;
           if (isLast) {
             onAllDone();
@@ -157,11 +178,22 @@ export function useBubbleSequencer({
           }
         });
 
+        // [감사 P1 A-1] 탭 통로 개통 — 아이가 화면을 탭하면 이 버블을 즉시 완료 처리한다.
+        // 재생 중 오디오는 멈춘다(안 멈추면 다음 버블 음성과 겹쳐 두 목소리가 된다).
+        // 텍스트가 아직 안 드러났으면(오디오 대기 중 탭) 먼저 드러내고 넘어간다 — 안 보고 지나가는 버블 0.
+        tapRef.current = () => {
+          if (seqRef.current !== seq || advancedThis) return;
+          try { audioRefs.current[idx]?.pause(); } catch { /* ignore */ }
+          if (!revealedIdx.has(idx)) onReveal(idx + 1);
+          gate.receive("userTapped");
+        };
+
         // 텍스트 모드 — 오디오 없이 글자수 비례 페이스로 진행(짧은 버블은 기존 1.5s 그대로)
         const revealTextOnly = () => {
           if (seqRef.current !== seq) return;
           const displayMs = textOnlyDisplayMs(bubbles[idx]);
           void startPrefetch(idx + 1); // 다음 버블 합성 시작 (노출 시간이 레이턴시를 덮음)
+          revealedIdx.add(idx);
           onReveal(idx + 1);
           const t = setTimeout(() => gate.receive("timerFired"), displayMs);
           timerRefs.current.push(t);
@@ -174,7 +206,13 @@ export function useBubbleSequencer({
         });
 
         void Promise.race([startPrefetch(idx), cap]).then((result) => {
-          if (seqRef.current !== seq) return;
+          // ⚠️ advancedThis 가드 필수(탭-스킵 도입과 함께 생긴 조건).
+          // 탭 이전에는 이 연속(continuation)만이 gate를 열 수 있었으므로 "이미 진행했는데
+          // 이 코드가 나중에 실행"되는 상황이 원천적으로 불가능했다. 이제 탭이 TTS 페치보다
+          // 먼저 gate를 열 수 있어, 이 가드가 없으면 **지나간 버블의 오디오가 뒤늦게 play()되어
+          // 현재 음성과 겹치고**(두 목소리), onReveal이 더 작은 count로 되감겨 화면에 떴던
+          // 버블이 사라진다(revealedBubbleCount는 slice 상한).
+          if (!isContinuationValid({ seqMatches: seqRef.current === seq, alreadyAdvanced: advancedThis })) return;
           const audioUrl = result && typeof result.audioUrl === "string" ? result.audioUrl : null;
           const mode = decideBubbleMode({
             enabled,
@@ -197,6 +235,7 @@ export function useBubbleSequencer({
             if (seqRef.current !== seq) return;
             if (revealedAt === 0 && !advancedThis) {
               // 재생 시작 전 로드 실패 — 텍스트는 반드시 보여준다
+              revealedIdx.add(idx);
               onReveal(idx + 1);
             }
             // 재생 중 오류 — 최소 노출 보장 후 진행 (0초 스침 방지)
@@ -214,6 +253,7 @@ export function useBubbleSequencer({
               }
               revealedAt = performance.now();
               void startPrefetch(idx + 1); // 다음 버블 합성 시작 (재생 시간이 레이턴시를 덮음)
+              revealedIdx.add(idx);
               onReveal(idx + 1); // 재생 시작과 동시에 텍스트 reveal
               // onended 미도착 안전망 — 이 타이머만 남기고 1.5s 페이스는 걸지 않는다
               const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_SAFETY_CAP_MS);
@@ -231,5 +271,5 @@ export function useBubbleSequencer({
     [storyId, enabled, onAllDone, onReveal, cleanup]
   );
 
-  return { playBubbles, stop };
+  return { playBubbles, stop, skipCurrent };
 }

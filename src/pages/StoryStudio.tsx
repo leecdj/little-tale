@@ -2626,7 +2626,19 @@ const StoryStudio = () => {
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 flex overflow-hidden relative">
+      {/* [감사 P1 A-1] 탭 = 다음 버블. 그림책 앱의 보편 문법인데 이 화면엔 입력 경로가 없어
+          매 턴 최대 ~19.5초(text-only 3버블)를 기다리는 수밖에 없었고, 그 전엔 선택지도 안 떴다.
+          낭독을 끄는 게 아니라 **앞당기는** 것 — 이해 페이싱은 기본값으로 남는다.
+
+          ⚠️ pointerdown이 아니라 click이어야 한다. 자식에 메시지 로그(overflow-y-auto)가 있어
+          pointerdown은 **스크롤 시작에도 발화**한다 — 아이가 앞 버블을 다시 보려고 쓸어올리는
+          순간 현재 버블이 스킵됐다. click은 드래그·스크롤이 개입하면 발생하지 않아 탭만 걸러낸다.
+          카드·버튼 탭도 여기까지 버블링되지만 무해하다(카드는 choicesReady일 때만 뜨고 그 시점엔
+          시퀀스가 끝나 skipCurrent가 no-op). */}
+      <div
+        className="flex-1 flex overflow-hidden relative"
+        onClick={() => bubbleSequencer.skipCurrent()}
+      >
         <div className="flex-1 flex flex-col">
           {/* Messages — [게임화 2단계-피벗] 모든 모드 StudioChatLog. 무대 모드는 채팅 UI 유지 + 풀스크린 테마 배경(StageBackdrop) */}
           <StudioChatLog
