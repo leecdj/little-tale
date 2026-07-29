@@ -14,6 +14,7 @@ import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
 import { buildImageGenerationConfig } from "../_shared/prompts/imageGenerationConfig.ts";
+import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock } from "../_shared/geminiSafety.ts";
 import { cropToFullBleed } from "../_shared/imageFullBleedCrop.ts";
 import {
   getImageModelUrl,
@@ -321,6 +322,8 @@ serve(async (req) => {
               },
             ],
             generationConfig: buildImageGenerationConfig(type === "cover" ? "cover" : "page"),
+            // [보안 6단계 P0-5] 안전 설정 명시 — 기본값 암묵 의존 제거. 근거는 geminiSafety.ts
+            safetySettings: GEMINI_SAFETY_SETTINGS,
           }),
         },
       );
@@ -344,6 +347,13 @@ serve(async (req) => {
         "image/png";
 
       if (!b64 || typeof b64 !== "string") {
+        // [보안 6단계 P0-5] 안전 차단과 일반 실패를 구분한다. 이전에는 둘 다 "No image generated"로
+        // 뭉뚱그려져 ①부적절 요청 유입을 운영자가 알 수 없고 ②모델 장애와 섞여 진단이 불가능했다.
+        const safety = detectSafetyBlock(data);
+        if (safety.blocked) {
+          console.warn(`[generate-images] SAFETY BLOCK (${model}) stage=${safety.stage} reason=${safety.reason}`);
+          throw new Error(`SAFETY_BLOCKED: ${safety.reason}`);
+        }
         console.error(`No inline image in response (${model}):`, JSON.stringify(data).substring(0, 500));
         throw new Error("No image generated");
       }

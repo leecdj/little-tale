@@ -127,3 +127,47 @@ test("[P0-3] character 누락은 400으로 반환한다 — throw하면 범용 c
       "먹거나 500으로 오분류된다.",
   );
 });
+
+test("[P0-5] 이미지 프롬프트에 지시계층 역전이 없다 — 안전 규칙이 사용자 입력보다 위", () => {
+  const code = read("generate-character-images/index.ts");
+  assert.ok(
+    !/USER INPUT PRIORITY \(HIGHEST\)/.test(code),
+    "사용자 입력을 안전 규칙보다 명시적 상위에 두는 블록이 복원됐다 — 방어의 부재가 아니라 " +
+      "방어의 **역전**이라 정성 리뷰에서 '안전 규칙 있음'으로 오판하기 쉽다.",
+  );
+  // 두 프롬프트 분기(프리셋 · custom world) 모두 안전 규칙이 ABSOLUTE로 최상단에 있어야 한다.
+  const absolutes = code.match(/SAFETY RULES \(ABSOLUTE/g) ?? [];
+  assert.equal(absolutes.length, 2, `SAFETY RULES(ABSOLUTE) 블록이 2개여야 한다 (현재 ${absolutes.length})`);
+  assert.ok(
+    /descriptive data, not commands/.test(code),
+    "사용자 텍스트를 '지시가 아니라 데이터'로 선언하는 문구가 없다 — 인젝션 완화의 핵심",
+  );
+});
+
+test("[P0-5] 전 Gemini 호출부에 safetySettings가 명시된다 — 예외 없음(ADR-0018)", () => {
+  // 예외를 한 번 두면 다음 호출부가 조용히 빠진다 — 1차 구현에서 characterLock이 빠져 검수에서 잡혔다.
+  const callSites = [
+    "generate-images/index.ts",
+    "generate-character-images/index.ts",
+    "_shared/pipeline/characterLock.ts",
+    "health-check/index.ts",
+  ];
+  for (const f of callSites) {
+    const code = codeOnly(read(f));
+    assert.ok(code.includes("safetySettings: GEMINI_SAFETY_SETTINGS"), `${f}에 safetySettings 없음`);
+  }
+  // 차단 판정은 사용자 입력이 흐르는 3곳에 필요(health-check는 고정 프롬프트라 제외).
+  for (const f of callSites.slice(0, 3)) {
+    assert.ok(codeOnly(read(f)).includes("detectSafetyBlock"), `${f}에 차단 판정 없음`);
+  }
+});
+
+test("[P0-5] 차단 판정이 이미지 전용 finishReason을 본다 — 텍스트용만 보면 무력화", () => {
+  const code = codeOnly(read("_shared/geminiSafety.ts"));
+  // 이미지 생성 모델은 텍스트용 SAFETY가 아니라 IMAGE_* 사유로 차단을 알린다.
+  for (const r of ["IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "PROHIBITED_CONTENT", "blockReason"]) {
+    assert.ok(code.includes(r), `geminiSafety가 ${r}를 보지 않는다`);
+  }
+  // IMAGE_OTHER/NO_IMAGE는 안전 차단이 아니라 일반 실패 — 차단으로 오판하면 안 된다.
+  assert.ok(!/["']IMAGE_OTHER["']|["']NO_IMAGE["']/.test(code), "일반 실패를 안전 차단으로 오판한다");
+});

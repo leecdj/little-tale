@@ -3,6 +3,7 @@ import { handleCors } from "../_shared/cors.ts";
 import { corsHeaders } from "../_shared/constants.ts";
 import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
 import { getImageModelUrl, FALLBACK_MODEL } from "../_shared/imageModels.ts";
+import { GEMINI_SAFETY_SETTINGS } from "../_shared/geminiSafety.ts";
 
 // 임계 분리 — OpenAI 텍스트는 빠르고, Gemini 이미지는 정상도 최대 ~45s(generate-images 한도).
 // timeout > slow 로 둬서 "느리지만 성공"과 "완전 실패(timeout)"를 구분.
@@ -45,6 +46,9 @@ async function checkGemini(key: string): Promise<Probe> {
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: "a small red dot, white background" }] }],
         generationConfig: { responseModalities: ["IMAGE"] },
+        // [보안 6단계 P0-5] 프롬프트가 고정 문자열이라 위험은 낮지만, "전 Gemini 호출에 명시"
+        // 기준을 예외 없이 지킨다 — 예외를 두면 다음 호출부가 조용히 빠진다.
+        safetySettings: GEMINI_SAFETY_SETTINGS,
       }),
     });
     const ms = Date.now() - t;
