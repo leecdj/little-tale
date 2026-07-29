@@ -13,6 +13,7 @@
     "test": "node --test",
     "test:watch": "node --test --watch",
     "docs-lint": "node scripts/docs_lint.ts",
+  "verify": "npm test && npm run typecheck && npm run docs-lint",
     "prepare": "husky"
   },
   "dependencies": {
