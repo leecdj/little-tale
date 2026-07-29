@@ -37,7 +37,26 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- [감사 C-3] 인라인 스플래시 — JS/CSS 로드 전 흰 화면 방지. React 첫 render(createRoot)가
+           #root 자식을 통째로 대체하므로 마운트 즉시 사라진다(해제 코드 불필요).
+           토큰 CSS가 아직 없어 근사 리터럴 사용(theme-color meta와 같은 원칙):
+           #FAF8F5 ≈ hsl(--background: 40 30% 97%) · #EC7051 ≈ hsl(--primary: 12 80% 62%). -->
+      <style>
+        #lt-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#FAF8F5}
+        #lt-splash .lt-mark{font-family:'Jua','Quicksand',system-ui,sans-serif;font-size:30px;font-weight:700;color:#EC7051;letter-spacing:.5px}
+        #lt-splash .lt-dots{display:flex;gap:8px}
+        #lt-splash .lt-dots i{width:10px;height:10px;border-radius:50%;background:#EC7051;opacity:.45;animation:lt-bounce 1.2s ease-in-out infinite}
+        #lt-splash .lt-dots i:nth-child(2){animation-delay:.15s}
+        #lt-splash .lt-dots i:nth-child(3){animation-delay:.3s}
+        @keyframes lt-bounce{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-6px);opacity:1}}
+        @media (prefers-reduced-motion: reduce){#lt-splash .lt-dots i{animation:none}}
+      </style>
+      <div id="lt-splash" role="status" aria-label="불러오는 중">
+        <span class="lt-mark">Little Tale</span>
+        <span class="lt-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
