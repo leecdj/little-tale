@@ -41,7 +41,7 @@
 - [ ] **[XP] 미리보기 로딩 진행바를 정직화한다** — 현재 합성 크롤(+3/450ms, 20→90 — `StoryStudio.tsx:1372-1376`)이 실제 단계와 무관하게 전진. 실제 단계 연동. `[확인법]` 합성 크롤 상수 제거. (S)
 - [ ] **[정리] 브랜치를 정리한다** — 실측 2026-07-30: 미머지 79 · 머지-미삭제 453(07-18의 23·234에서 3배 악화). 스크립트 = patches, 실행은 사람 트리거. `[확인법]` `git branch -r --merged origin/main | wc -l` 급감. (S)
 - [ ] **[XP] Experience S9~S20 다음 배치를 착수한다 (S9 Q10 대기 충전부터)** — 서브태스크 진실 = `docs/audits/2026-07-26-experience-audit-plan.md`. 태스크당 1브랜치·1PR. (배치별 S~M)
-- [ ] **[정리] AIW 감사 후속을 결정한다 (사용자 판단 4건)** — ① `CLAUDE.md.proposed` diff 검토→교체 여부 ② GitHub Actions 지출한도(CI·deploy-reminder 다운, 8/1 리셋) ③ cybersecurity-skills(817종)·claude-mem 플러그인 제거(≈12K tok/세션 절감) ④ main-commit hook 정규식 오탐 패치. 진실 = `docs/audits/2026-07-30-ai-workflow.md`. `[확인법]` 각 건 결정이 리포트 또는 커밋으로 기록됨. (S)
+- [ ] **[정리] 8/1 Actions 리셋 후 CI·deploy-reminder 재가동을 확인한다** — 지출한도로 러너 미배정(전 안전망 다운, 로컬 verify가 대체 중). 사용자 결정 = 한도 상향 없이 리셋 대기(2026-07-30). AIW 후속 나머지 3건(커널 교체·플러그인 제거·hook 패치)은 실행 완료 — `docs/audits/2026-07-30-ai-workflow.md` §후속 실행 기록. `[확인법]` `gh run list --limit 3` → conclusion success. (S)
 
 ## 🧊 LATER (≤30 — 할 의사 있음, 런칭 후/정의 미완)
 
