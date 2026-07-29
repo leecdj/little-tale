@@ -292,6 +292,24 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     setPhase("play");
   }, []);
 
+  /**
+   * [감사 P1 A-3] 피날레 홀드 조기 탈출 — 축하 화면을 탭하면 기다리지 않고 이야기로 돌아간다.
+   *
+   * 홀드 4.4초 동안 나가는 수단이 "한 번 더"(900ms에 등장)뿐이라, 이미 충분히 본 아이·
+   * 재플레이 아이는 4.4초를 그대로 기다려야 했다. 통제감 상실은 이 연령 이탈 1순위다.
+   * **기본은 여전히 자동 복귀** — 안 누르면 예전과 똑같다(갇힘 재발 없음).
+   *
+   * ⚠️ 타이밍 계약 v3는 건드리지 않는다: 답변 확정·다음 질문 fetch는 여전히 복귀 시점에
+   * 일어난다(§1 "게임은 답변 확정 전 원자적 이벤트"). 이 탭은 복귀를 **앞당길 뿐**이고,
+   * onContinue는 StoryStudio의 finishGame이 1회성 가드(D8)를 갖고 있어 자동 타이머와
+   * 겹쳐도 안전하다. 스킵 경로(handleSkip)와 완전히 같은 종료 문법을 쓴다.
+   */
+  const handleClearTapContinue = useCallback(() => {
+    if (phase !== "clear") return;
+    sfxPortalClose();
+    onContinue?.();
+  }, [phase, onContinue]);
+
   // ── 문턱: 여는 괄호 소리 + 빛 → 걷히면 플레이 ──
   useEffect(() => {
     unlockGameAudio();
@@ -422,6 +440,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             data-fx="stage-clear"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
+            // [감사 P1 A-3] 축하 화면 아무 데나 탭 = 조기 복귀(기본은 그대로 자동 복귀).
+            // "한 번 더" 버튼은 자기 onClick에서 stopPropagation으로 이 핸들러를 막는다 —
+            // 다시 놀고 싶어 누른 탭이 이야기로 나가버리면 정반대 결과가 된다.
+            onClick={handleClearTapContinue}
             className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-8"
             // ⚠️ Tailwind 임의값은 공백을 못 넣는다 — `bg-[hsl(var(--paper) / 0.28)]`는 클래스가
             //    아예 생성되지 않아 구 셸의 0.75 스크림도 사실 죽어 있었다(2026-07-24 계측 발견).
@@ -469,6 +491,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
                   e.stopPropagation();
                   handleReplay();
                 }}
+                // [감사 P1 A-3] 부모(축하 화면)의 탭=조기복귀가 이 버튼에서는 발화하면 안 된다.
+                // pointerdown의 stopPropagation은 뒤이어 오는 **click까지 막지는 못한다**(별개 이벤트).
+                // 다시 놀려고 누른 탭이 이야기로 나가버리면 정반대 결과라 여기서도 막는다.
+                onClick={(e) => e.stopPropagation()}
                 aria-label="한 번 더 놀기"
                 initial={reduced ? false : { opacity: 0, scale: 0.7 }}
                 animate={{ opacity: 1, scale: 1 }}
