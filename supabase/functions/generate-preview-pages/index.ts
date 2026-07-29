@@ -213,7 +213,8 @@ Return only the JSON object.`;
     try {
       parsed = tryParse(raw);
     } catch (e1) {
-      console.warn("generate-preview-pages: JSON parse failed", e1, raw.slice(0, 240));
+      // [보안 7단계 P1-13] raw는 아이 답변 기반 LLM 산출물이다 — 길이만 남긴다.
+      console.warn("generate-preview-pages: JSON parse failed", e1, `raw=${raw.length}chars`);
       try {
         const m = raw.match(/\{[\s\S]*\}/);
         if (m?.[0]) parsed = JSON.parse(m[0]);
@@ -227,9 +228,11 @@ Return only the JSON object.`;
     // 기계 기각은 안 한다 — 산문엔 폴백이 없어 오기각이 티저 전체를 죽인다(§3-⑤ 육안과 병행).
     // "수정 방"은 adventure 실제 goal(adventure.goal.5)이라 정상 산출일 수 있어 감시 대상에서 제외.
     if (single && characterName !== "코코" && single.summaryStoryText.includes("코코")) {
+      // [보안 7단계 P1-13] 이름 누수를 **감시하는 로그가 정작 산문을 흘리고 있었다.**
+      // 탐지 사실만 남기고 본문은 남기지 않는다 — 재현은 로컬에서 가능하다.
       console.warn(
         "generate-preview-pages: STYLE EXAMPLE 이름 누수 의심(코코)",
-        single.summaryStoryText.slice(0, 200),
+        `len=${single.summaryStoryText.length}`,
       );
     }
     // [SceneSpec] hero 단독 cast만 통과하는 티저 전용 게이트 — 기각(null)이면 sceneSpec 없이

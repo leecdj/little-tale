@@ -305,7 +305,9 @@ export function validateGeneratedStoryQuestion(v: ValidationInput): ValidationRe
   if (v.companionNative) {
     // 3인칭 주어 금지 (절 경계 + 주어 조사 + 서술 동사 패턴)
     if (isThirdPersonSubject(text, v.heroName)) {
-      reasons.push(`3인칭 서술 금지 — '${v.heroName}는/가'로 자기를 서술하지 말고 1인칭('나 ~')으로`);
+      // [보안 7단계 P1-13] reasons는 story-questions에서 console.warn으로 로그에 찍힌다.
+      // heroName을 넣으면 아이 실명이 제3자 로그에 남는다 — 일반화해도 메시지 품질 손실이 없다.
+      reasons.push("3인칭 서술 금지 — 주인공 이름 + 주격조사로 자기를 서술하지 말고 1인칭('나 ~')으로");
     }
     // 수동 발견형 질문 금지
     if (
