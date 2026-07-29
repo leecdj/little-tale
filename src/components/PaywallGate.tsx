@@ -138,17 +138,24 @@ export const PaywallCtaPanel = ({
       freeShotUrls={freeShotUrls}
       compact={compact}
     />
-    {/* CTA 광택 — index.css의 sheen keyframe이 정의만 되고 소비처가 0이었다(이 용도로 설계된
-        형태 그대로). 전환 버튼 하나에만 얹어 "여기를 누르는 것"임을 정지 화면에서도 말하게 한다.
-        reduced-motion에서는 index.css 하단 블록이 이 애니메이션을 정지시킨다. */}
+    {/* CTA 광택 — 전환 버튼 하나에만 얹어 정지 화면에서도 "여기를 누르는 것"임을 말하게 한다.
+        ⚠️ animate-sheen을 쓰지 않는다: 그건 별도 하이라이트 레이어와 짝지어 설계된 클래스라
+        (background-position만 이동), hero 버튼처럼 자체 그라데이션이 있는 면에 직접 얹으면
+        빛이 지나가는 게 아니라 **버튼 색이 좌우로 출렁이는** 것으로 보인다(실측: background가
+        coral→peach 2색 그라데이션이라 스윕이 아니라 색 이동).
+        대신 카드 게임 예고에서 검증된 밴드 방식을 쓴다 — 실제 흰 빛 띠가 훑고, 긴 쉼 뒤 반복
+        (계속 흐르면 로딩 스피너로 읽힌다). reduced-motion에서는 motion-reduce:hidden으로 숨는다. */}
     <Button
       variant="hero"
       className={cn(
-        "w-full rounded-full touch-target-lg font-extrabold animate-sheen",
+        "relative overflow-hidden w-full rounded-full touch-target-lg font-extrabold",
         compact ? "max-w-xs h-11 text-sm" : "h-12",
       )}
       onClick={onPayClick}
     >
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
+        <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+      </span>
       끝까지 읽어주기 · {DIGITAL_PRICE_LABEL}
     </Button>
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
