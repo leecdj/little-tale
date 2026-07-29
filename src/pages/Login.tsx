@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Mail, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, Mail, ArrowRight, BookOpen } from "lucide-react";
 import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
@@ -93,7 +93,8 @@ const Login = () => {
             className="w-full"
             onClick={() => navigate("/")}
           >
-            <Sparkles className="w-4 h-4 mr-1.5" aria-hidden />
+            {/* Sparkles(✨) 금지 — 서비스 전역 미사용(2026-07-30 판정). 만들기 CTA는 BookOpen으로 통일. */}
+            <BookOpen className="w-4 h-4 mr-1.5" aria-hidden />
             로그인 없이 바로 만들기
             <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
           </Button>

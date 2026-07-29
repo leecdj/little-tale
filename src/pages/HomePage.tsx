@@ -299,31 +299,43 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
           </div>
 
-          {/* 등장 모션: 뷰포트 진입 시 pop 순차 등장(DESIGN.md §6 stagger 70ms) */}
-          <div ref={whyRef} className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+          {/* 등장 모션: 뷰포트 진입 시 pop 순차 등장(DESIGN.md §6 stagger 70ms).
+              가독 위계(2026-07-30 판정 — "내용은 좋은데 안 읽힘"): 긴 문단 하나 대신
+              아이브로우(메커니즘 라벨) → 큰 제목 → 진한 리드 한 문장 → 흐린 보조 문장 → 결과 칩.
+              한글은 가짜 볼드라 굵기 대신 크기·색·여백으로 위계(DESIGN.md §2). 회색 위 회색 금지
+              — 리드는 foreground/85. 색 의미: 메커니즘=coral(primary), 성장 결과 칩=sage(secondary). */}
+          <div ref={whyRef} className="grid sm:grid-cols-2 gap-3.5 sm:gap-5">
             {[
               {
+                eyebrow: '공동 저자',
                 title: '아이가 대답하며 만들어요',
-                desc: '부모가 대신 입력하는 방식이 아니에요. 아이가 질문에 답하고 장면을 고르며, 아이의 상상과 선택이 모여 세상에 하나뿐인 이야기가 돼요.',
-                tags: ['공동 저자', '창의력 발달'],
+                lead: '부모가 대신 입력하는 방식이 아니에요.',
+                support: '아이가 질문에 답하고 장면을 고르며, 상상과 선택이 모여 세상에 하나뿐인 이야기가 돼요.',
+                benefit: '창의력 발달',
                 icon: <MessagesSquare className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
+                eyebrow: '그림 일관성',
                 title: '주인공 모습이 한결같아요',
-                desc: '주인공을 참조 그림으로 고정해, 첫 장부터 마지막 장까지 같은 모습으로 그려지도록 만들어요. 진짜 그림책 같은 완성도의 비결이에요.',
-                tags: ['그림 일관성'],
+                lead: '첫 장부터 마지막 장까지 같은 모습으로 그려져요.',
+                support: '주인공을 참조 그림으로 고정하는, 진짜 그림책 같은 완성도의 비결이에요.',
+                benefit: '그림책 완성도',
                 icon: <ImageIcon className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
+                eyebrow: '발달심리 설계',
                 title: '질문이 곧 성장이에요',
-                desc: '발달심리의 대화식 책읽기 연구를 반영한 질문으로 표현과 상상이 자라나요. 내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
-                tags: ['발달심리 설계', '읽기 습관 · 언어'],
+                lead: '답할수록 표현과 상상이 자라나요.',
+                support: '발달심리의 대화식 책읽기 연구를 반영한 질문이에요. 내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
+                benefit: '읽기 습관 · 언어',
                 icon: <GraduationCap className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
+                eyebrow: '5막 구조',
                 title: '이야기 구조가 탄탄해요',
-                desc: '다섯 장면의 이야기 구조 위에서 시작과 위기, 해결이 있는 한 권의 동화로 완성돼요. 오래도록 간직할 가족의 특별한 추억이 됩니다.',
-                tags: ['5막 구조', '가족 추억'],
+                lead: '시작과 위기, 해결이 있는 한 권의 동화로 완성돼요.',
+                support: '다섯 장면의 이야기 구조 위에서 만들어져, 오래도록 간직할 가족의 특별한 추억이 됩니다.',
+                benefit: '가족 추억',
                 icon: <BookOpenCheck className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
             ].map((item, i) => (
@@ -331,26 +343,30 @@ const HomePage = () => {
                 key={i}
                 style={{ animationDelay: `${i * 70}ms` }}
                 className={cn(
-                  'relative bg-card rounded-xl border border-border/60 p-4 sm:p-6 transition-all duration-150 hover:-translate-y-[3px] hover:shadow-md',
+                  'relative bg-card rounded-xl border border-border/60 p-5 sm:p-7 transition-all duration-150 hover:-translate-y-[3px] hover:shadow-md',
                   whyInView ? 'animate-pop motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
                 )}
               >
                 {/* Top accent bar (구 벤핏 카드 스타일 인수) */}
                 <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
-                <div className="flex items-center gap-2.5 sm:gap-3 mb-2.5 mt-1">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <div className="flex items-center gap-3 sm:gap-3.5 mt-1">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
-                  <h3 className="text-sm sm:text-[15px] font-medium text-foreground leading-tight">{item.title}</h3>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium text-primary mb-0.5">{item.eyebrow}</p>
+                    <h3 className="text-base sm:text-lg text-foreground leading-snug break-keep">{item.title}</h3>
+                  </div>
                 </div>
-                <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed break-keep">{item.desc}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {item.tags.map((tag) => (
-                    <span key={tag} className="inline-block text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <p className="mt-3.5 text-sm sm:text-[15px] text-foreground/85 leading-relaxed break-keep">
+                  {item.lead}
+                </p>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground leading-relaxed break-keep">
+                  {item.support}
+                </p>
+                <span className="inline-block mt-4 text-[11px] rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-1">
+                  {item.benefit}
+                </span>
               </div>
             ))}
           </div>
