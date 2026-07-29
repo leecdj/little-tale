@@ -44,6 +44,7 @@ import {
 } from "../_shared/pipeline/beatEnricher.ts";
 import { validatePagesV2, v2IssueCountByPage } from "../_shared/pipeline/postProcessors/v2Validators.ts";
 import { stripCompanionAddress } from "../_shared/companionChat.ts";
+import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
 
 const STORYBOOK_TOTAL_PAGES = 20;
 
@@ -88,7 +89,7 @@ serve(async (req) => {
       character,
       finalTitle,
       allAnswers,
-      storyLevel,
+      storyLevel: rawStoryLevel,
       childName,
       outline20,
       factPack,
@@ -98,7 +99,9 @@ serve(async (req) => {
       pageRange,
       priorPages,
     } = parsedBody.data;
-
+    // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
+    // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
+    const storyLevel = resolveStoryLevel(rawStoryLevel);
     console.log("childName present:", !!childName);
 
     // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)

@@ -3,6 +3,40 @@
  */
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 
+/**
+ * [보안 P1-9] 참조 이미지 URL을 **자사 Storage 호스트로만** 제한한다 (SSRF).
+ *
+ * 이전에는 스킴(`^https?://`)만 검사해, 무인증 경로(`generate-images` verify_jwt=false)에서
+ * 임의 호스트를 Edge가 대신 GET했다 — 내부망·메타데이터 엔드포인트 스캐닝 표면이었다.
+ * 정상 흐름의 참조 이미지는 전부 자사 Supabase Storage 공개 URL이라(uploadStoryImage 등)
+ * allowlist로 잃는 기능이 없다.
+ *
+ * 판정 규칙
+ *  - https만 (자사 Storage는 https다 — http는 다운그레이드 경로라 제외)
+ *  - 호스트가 SUPABASE_URL의 호스트와 정확히 일치
+ *  - `supabaseUrl`이 없거나 파싱 불가면 **fail-closed**(전부 거부)
+ *
+ * ⚠️ 이 검사만으로는 부족하다 — 허용 호스트가 302를 반환하면 임의 호스트로 이동한다.
+ * 호출부가 `redirect: "manual"`을 함께 걸어야 실제로 닫힌다(fetchRemoteImageAsBase64 참조).
+ */
+export function pickAllowedImageUrl(u: unknown, supabaseUrl: string | undefined | null): string | null {
+  if (typeof u !== "string") return null;
+  const t = u.trim();
+  if (!/^https:\/\//i.test(t)) return null;
+  let allowedHost = "";
+  try {
+    allowedHost = new URL(supabaseUrl ?? "").host;
+  } catch {
+    return null;
+  }
+  if (!allowedHost) return null;
+  try {
+    return new URL(t).host === allowedHost ? t : null;
+  } catch {
+    return null;
+  }
+}
+
 export type GeminiInlineImagePart = {
   inlineData: { mimeType: string; data: string };
 };
@@ -38,6 +72,11 @@ async function fetchRemoteImageAsBase64(url: string): Promise<{ mimeType: string
       method: "GET",
       headers: { Accept: "image/*" },
       timeoutMs: 25_000,
+      // [보안 P1-9] 리다이렉트를 따라가지 않는다. 기본값 `follow`면 호스트 allowlist가
+      // **허용 호스트의 302 한 번으로 우회**된다(allowlist 통과 → 임의 호스트로 이동).
+      // ⚠️ 전역(fetchWithTimeout 기본값)이 아니라 **이 SSRF 지점에만** 건다 —
+      // OpenAI·Gemini·Typecast 호출까지 바꾸면 폭발 반경이 불필요하게 커진다.
+      redirect: "manual",
     });
     if (!res.ok) {
       console.warn("referenceImageForGemini: fetch failed", res.status, url.slice(0, 80));
@@ -86,11 +125,8 @@ export async function resolveReferenceImageInlinePart(input: {
   const fromBible = tryDataString(vaUrl);
   if (fromBible) return fromBible;
 
-  const httpsPick = (u: unknown): string | null => {
-    if (typeof u !== "string") return null;
-    const t = u.trim();
-    return /^https?:\/\//i.test(t) ? t : null;
-  };
+  const httpsPick = (u: unknown): string | null =>
+    pickAllowedImageUrl(u, Deno.env.get("SUPABASE_URL"));
 
   const remote =
     httpsPick(input.referenceImageUrl) ||
