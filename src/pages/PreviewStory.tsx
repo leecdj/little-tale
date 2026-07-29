@@ -2446,7 +2446,9 @@ const PreviewStory = () => {
                     </Button>
                   ))}
 
-                <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(로그인 + PDF 발송용)</span></Label>
+                {/* "PDF 발송용" 금지 — 이메일 발송 기능이 없다(2026-07-29 마케팅 감사 F3 형제 인스턴스, PR#536 검수 지적).
+                    구현 전까지 이메일의 실제 용도(내 책장 로그인)만 적는다. */}
+                <Label htmlFor="pay-email">이메일 <span className="text-xs text-muted-foreground">(내 책장 로그인용)</span></Label>
                 <Input
                   id="pay-email"
                   type="email"
