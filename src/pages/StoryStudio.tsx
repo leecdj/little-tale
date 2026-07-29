@@ -60,7 +60,7 @@ import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrai
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
 import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
-import type { SceneSpecLite } from "@/lib/previewAsync";
+import { isSummaryUsable, type SceneSpecLite } from "@/lib/previewAsync";
 import { buildPreviewOfferText } from "@/lib/previewOfferCopy";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
@@ -1882,7 +1882,16 @@ const StoryStudio = () => {
               null,
             ).filter((qa) => qa.answer.trim());
 
-        try {
+        /**
+         * [F7] 요약 콜 1회. 실패는 throw — 호출부가 **1회 재시도**한다.
+         *
+         * 왜 재시도가 필요한가: 이 응답의 `outline20`이 비면 `authoredPagesInRange`가 항상 null을
+         * 반환해 **저작본 경로가 통째로 무력화**되고 레거시 LLM 폴백으로 강등된다.
+         * 그러면 아이 답변 반영(factPack)도 없는 일반화된 책이 나온다.
+         * companion 분기는 서버에서 순수 함수 체인이라 실패는 대개 일시적(네트워크·레이트리밋)이다
+         * — 한 번 더 부르는 값이 크다.
+         */
+        const callSummary = async () => {
           // Call chat-summary-titles to get summary and title suggestions
           const summaryResponse = await fetchWithTimeout(
             `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-summary-titles`,
@@ -1912,6 +1921,11 @@ const StoryStudio = () => {
           }
 
           const summaryData = await summaryResponse.json();
+          // [F7] outline20이 비면 200이라도 **저작본 경로가 무력화**된다
+          // (authoredPagesInRange가 항상 null → 레거시 LLM 폴백 강등). 재시도 대상에 넣는다.
+          if (!isSummaryUsable(summaryData)) {
+            throw new Error("summary returned empty outline20");
+          }
           // Legacy fields
           setStorySummary(summaryData.summary || summaryData.summary_ko);
           setTitleSuggestions(summaryData.titleSuggestions || []);
@@ -1932,16 +1946,31 @@ const StoryStudio = () => {
           // companion: pendingAnswers preserves the `source` field (needed for companion API payload).
           // OFF (non-companion): use allAnswers (buildStoryQuestionPairsForApi result) — byte-identical to pre-Task-6.
           setAnswers(isCompanionChatEnabled() ? pendingAnswers : allAnswers);
-        } catch (error) {
-          console.error("Error generating summary:", error);
-          toast({
-            title: "요약 생성 실패",
-            description: "제목을 직접 입력해주세요.",
-            variant: "destructive",
-          });
-          // [버그②] 요약 실패 폴백도 동일 게이트를 통과 — 낭독 완료 후 팝업.
-          finaleSummaryDoneRef.current = true;
-          maybeOpenTitleDialog();
+        };
+
+        try {
+          await callSummary();
+        } catch (first) {
+          // [F7] 1회 재시도 — companion 요약은 서버에서 순수 함수 체인이라 실패가 대개 일시적이다.
+          console.warn("[summary] 1차 실패 — 재시도:", first);
+          try {
+            await callSummary();
+          } catch (error) {
+            console.error("Error generating summary (재시도 실패):", error);
+            // [F7] 정직하게 알린다. 예전 문구는 "제목을 직접 입력해주세요"뿐이라
+            // **아이 답변이 책에 덜 반영된다는 사실이 사용자에게 전달되지 않았다**
+            // (outline20이 비면 저작본 경로가 통째로 우회되고 레거시 LLM 폴백으로 강등된다).
+            toast({
+              title: "이야기 정리를 마치지 못했어요",
+              description:
+                "제목을 직접 지어주세요. 이대로 만들면 아이 답변이 책에 덜 담길 수 있어요 — 잠시 후 다시 시도하면 더 좋아요.",
+              variant: "destructive",
+              duration: 12000,
+            });
+            // 진행은 막지 않는다(갇힘 방지) — 낭독 완료 후 제목 팝업은 그대로 연다.
+            finaleSummaryDoneRef.current = true;
+            maybeOpenTitleDialog();
+          }
         } finally {
           setIsLoading(false);
         }

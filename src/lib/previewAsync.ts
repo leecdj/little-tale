@@ -56,6 +56,23 @@ export function padWithLockedPlaceholders<T extends { number: number; content: s
 }
 
 /**
+ * 요약 응답이 **쓸 수 있는가** — `outline20`이 실질적으로 채워졌는가.
+ *
+ * ## 왜 200 응답도 실패로 봐야 하나 (2026-07-30 파이프라인 감사 F7)
+ * `chat-summary-titles`가 200을 주더라도 `outline20`이 비면 `authoredPagesInRange()`가
+ * **항상 null**을 반환한다 → 저작본 48조합(6테마×4배경×2분기)이 통째로 우회되고
+ * `generate-story-pages`의 레거시 LLM 폴백으로 조용히 강등된다.
+ * 그 책은 `factPack`도 없어 **아이 답변이 반영되지 않은 일반화된 책**이 된다.
+ *
+ * 예전 코드는 HTTP 상태만 봐서 이 경우를 성공으로 처리했고, 사용자에게는
+ * "제목을 직접 입력해주세요"만 떴다 — 강등 사실이 전달되지 않았다.
+ */
+export function isSummaryUsable(summary: unknown): boolean {
+  const o = (summary as { outline20?: unknown } | null | undefined)?.outline20;
+  return Array.isArray(o) && o.length > 0;
+}
+
+/**
  * 완성표시(`status='completed'`)를 찍어도 되는가 — **전량이 있을 때만** 참.
  *
  * ## 배경 (2026-07-26 감사 P0-6)
