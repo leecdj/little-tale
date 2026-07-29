@@ -89,7 +89,7 @@ export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false }: Summ
 
         {reduced ? (
           /* reduced-motion: 순환 없이 정적 썸네일 줄(최대 5장) — 정보는 유지, 움직임은 0 */
-          <div className="mt-2.5 flex gap-1.5">
+          <div className="mt-2.5 flex gap-1.5" aria-hidden>
             {cards.slice(0, 5).map((card, i) => (
               <span key={`${card.id ?? "glyph"}-${i}`} className="h-10 w-10 overflow-hidden rounded-lg border border-border/60">
                 {renderArt(card, "h-full w-full")}
@@ -97,7 +97,9 @@ export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false }: Summ
             ))}
           </div>
         ) : (
-          <div className="relative mt-2.5 h-36 w-28">
+          /* aria-hidden: role="status"(aria-live) 안에서 2.6s마다 라벨이 바뀌면 스크린리더가
+             매 사이클 재낭독한다 — 낭독은 위 고정 캡션 1회로 충분, 순환은 시각 연출만. */
+          <div className="relative mt-2.5 h-36 w-28" aria-hidden>
             <AnimatePresence initial={false}>
               <m.span
                 key={index}

@@ -2131,6 +2131,9 @@ const StoryStudio = () => {
       recoverTurnInWorld();
     } finally {
       setIsLoading(false);
+      // [S9 방어] 피날레 분기 무장(setFinaleRecallActive(true)) 후 내부 try 진입 전
+      //   동기 코드가 던지면 여기로 온다 — stuck true 방지 (정상 피날레는 내부 finally가 먼저 끔).
+      setFinaleRecallActive(false);
     }
   };
   // 매 렌더 최신 클로저로 갱신 — finishGame(identity 고정)이 이 ref를 통해 최신 상태를 본다
@@ -2707,9 +2710,9 @@ const StoryStudio = () => {
             isLoading={isLoading}
             summaryRecallCards={
               finaleRecallActive
-                ? devPopupKey === "recall"
-                  ? [...DEV_POPUP_SAMPLE.recallCards]
-                  : summaryRecallCards(messages)
+                ? summaryRecallCards(
+                    devPopupKey === "recall" ? DEV_POPUP_SAMPLE.recallMessages : messages,
+                  )
                 : undefined
             }
             messagesEndRef={messagesEndRef}

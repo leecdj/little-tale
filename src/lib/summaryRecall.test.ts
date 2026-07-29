@@ -46,3 +46,18 @@ test("summaryRecallCards: AI 메시지는 hintCard가 있어도 제외(방어)",
 test("summaryRecallCards: 빈 로그 → 빈 배열 (호출부는 점 3개 유지)", () => {
   assert.deepEqual(summaryRecallCards([]), []);
 });
+
+test("summaryRecallCards: 팔레트 display 원문의 선두 이모지는 strip — 챗 렌더(ChatBubble)와 동일 문구", () => {
+  const cards = summaryRecallCards([
+    { isAI: false, text: "💎 반짝이는 보물을 찾자!", hintCard: { id: "adventure.goal.0" } },
+    { isAI: false, text: "🗺️ 조각을 자세히 보자!", hintCard: { id: "adventure.explore.2.a" } },
+  ]);
+  assert.deepEqual(cards, [
+    { id: "adventure.goal.0", label: "반짝이는 보물을 찾자!" },
+    { id: "adventure.explore.2.a", label: "조각을 자세히 보자!" },
+  ]);
+});
+
+test("summaryRecallCards: 이모지만 있는 라벨은 strip 후 비므로 제외", () => {
+  assert.deepEqual(summaryRecallCards([{ isAI: false, text: "💎", hintCard: { id: "x.y.0" } }]), []);
+});

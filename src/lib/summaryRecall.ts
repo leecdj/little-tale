@@ -8,6 +8,8 @@
  * 유지한다(회귀 0 폴백).
  */
 
+import { stripLeadingEmoji } from "./choiceCardArt.ts";
+
 export interface RecallCard {
   /** choice-cards/{id}.webp 아트 키 — 없으면 렌더가 테마 글리프로 폴백 */
   id?: string;
@@ -26,13 +28,16 @@ export interface RecallSourceMessage {
 /**
  * 메시지 로그 → 회상 카드 목록 (선택 순서 유지).
  * - 사용자 메시지 + hintCard 마킹만 (AI·block 메시지 제외)
+ * - 라벨은 stripLeadingEmoji — msg.text는 팔레트 display 원문(선두 이모지 포함)이고,
+ *   렌더 규약(choiceCardArt.ts §2)은 "이모지는 시각 요소 금지, 라벨에서 strip".
+ *   ChatBubble(HintCardBody)·ChoiceCards와 동일 — 같은 문구가 챗과 회상에서 갈리면 안 된다.
  * - 라벨이 비면 회상에 쓸 내용이 없으므로 제외
  */
 export function summaryRecallCards(messages: readonly RecallSourceMessage[]): RecallCard[] {
   const cards: RecallCard[] = [];
   for (const msg of messages) {
     if (msg.isAI || msg.block || !msg.hintCard) continue;
-    const label = msg.text.trim();
+    const label = stripLeadingEmoji(msg.text);
     if (!label) continue;
     cards.push({ ...(msg.hintCard.id ? { id: msg.hintCard.id } : {}), label });
   }

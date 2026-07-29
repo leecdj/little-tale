@@ -68,12 +68,14 @@ export const DEV_POPUP_SAMPLE = {
   teaserImageUrl: "/assets/choice-cards/adventure.advance.2.webp",
   teaserStoryText: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠.",
   /** recall(S9): Q10 요약 대기 조각 회상 검수용 — 실플로우 완주 없이 슬라이드쇼만 본다.
-   *  id는 실존 webp(위 teaser와 같은 원칙), 라벨은 실제 카드 문구 길이대. */
-  recallCards: [
-    { id: "adventure.goal.0", label: "반짝이는 보물 찾기" },
-    { id: "adventure.helper.1", label: "아기 여우" },
-    { id: "adventure.explore.2.a", label: "동굴 속으로" },
-    { id: "adventure.rest.3", label: "달빛 아래 쉬기" },
-    { id: "adventure.celebrate.0", label: "다 같이 폴짝!" },
+   *  id·문구는 **실제 팔레트 원문**(companionPalette display, 선두 이모지 포함)을 그대로 —
+   *  인공 라벨을 쓰면 strip 규약 같은 실콘텐츠 결함이 검수를 통과한다(2026-07-30 리뷰 지적).
+   *  주입 경로도 실경로와 동일하게 summaryRecallCards()를 거친다(StoryStudio). */
+  recallMessages: [
+    { isAI: false, text: "💎 반짝이는 보물을 찾자!", hintCard: { id: "adventure.goal.0" } },
+    { isAI: false, text: "🐦 파랑새랑 같이 가자!", hintCard: { id: "adventure.helper.1" } },
+    { isAI: false, text: "🗺️ 조각을 자세히 보자!", hintCard: { id: "adventure.explore.2.a" } },
+    { isAI: false, text: "🌼 손잡고 천천히 걷자!", hintCard: { id: "adventure.rest.3" } },
+    { isAI: false, text: "📣 야호~ 하고 외치자!", hintCard: { id: "adventure.celebrate.0" } },
   ],
 } as const;
