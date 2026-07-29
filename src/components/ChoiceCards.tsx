@@ -19,6 +19,13 @@ import type { SfxCue } from "@/lib/sfxCore";
 const PICK_FEEDBACK_MS = 300;
 
 /**
+ * [S10] 무입력 넛지 대기 — 성공기준 8~10s 밴드의 중앙값. 카드가 뜨고 이 시간 동안
+ * 아무 선택이 없으면 카드 타일이 **1회** 작게 손짓한다(ww-card-nudge). 반복 없음 —
+ * 반복되면 "골라!" 재촉으로 읽힌다(과자극 경계). 옵션 세트가 바뀌면 타이머 리셋.
+ */
+const IDLE_NUDGE_MS = 9000;
+
+/**
  * 선택 카드 확대 배율. 1.25는 과대였다(사용자 판정 2026-07-22 — 데스크톱 포함):
  * 360px 뷰포트에서 카드폭 159px×1.25 = 좌우 +20px 확장 → 우측 gutter(16px)를 뚫고
  * 뷰포트까지 초과해 상위 overflow-hidden에 잘렸다. 1.1은 최소 뷰포트(320px)에서도
@@ -86,6 +93,18 @@ export const ChoiceCards = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [optionsKey]);
 
+  // [S10] 무입력 넛지 — 옵션 세트당 1회. 발화 시점에 pickedRef로 "이미 골랐나" 재확인
+  //   (타이머 예약 후 선택된 경우). disabled(로딩·게임 중)면 예약 안 함/취소.
+  const [nudged, setNudged] = useState(false);
+  useEffect(() => {
+    setNudged(false);
+    if (disabled || options.length < 2) return;
+    const t = setTimeout(() => {
+      if (!pickedRef.current) setNudged(true);
+    }, IDLE_NUDGE_MS);
+    return () => clearTimeout(t);
+  }, [optionsKey, disabled, options.length]);
+
   const activeValue = pickedValue ?? selectedValue;
 
   return (
@@ -102,6 +121,7 @@ export const ChoiceCards = ({
           isSelected={activeValue === option.value}
           anySelected={activeValue != null}
           anticipateGame={anticipateGame}
+          nudged={nudged}
           onPick={() => {
             if (pickedRef.current) return;
             pickedRef.current = true;
@@ -126,6 +146,7 @@ const ChoiceCard = ({
   isSelected,
   anySelected,
   anticipateGame,
+  nudged,
   onPick,
 }: {
   option: ChoiceOption;
@@ -136,6 +157,8 @@ const ChoiceCard = ({
   isSelected: boolean;
   anySelected: boolean;
   anticipateGame: boolean;
+  /** [S10] 무입력 넛지 발동 — 타일이 1회 손짓 (버튼 자체는 motion이 transform 소유라 타일에만) */
+  nudged: boolean;
   onPick: () => void;
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -166,7 +189,15 @@ const ChoiceCard = ({
         disabled && "cursor-not-allowed",
       )}
     >
-      <span className={cn("relative flex aspect-square w-full short:w-24 short:shrink-0 items-center justify-center", tone.tile)}>
+      <span
+        className={cn(
+          "relative flex aspect-square w-full short:w-24 short:shrink-0 items-center justify-center",
+          tone.tile,
+          // [S10] 넛지는 선택 전·활성 카드에만 — 선택 후엔 확대·체크가 주도(shimmer와 같은 게이트)
+          nudged && !anySelected && !disabled && "ww-card-nudge",
+        )}
+        style={nudged && !anySelected && !disabled ? { animationDelay: `${index * 90}ms` } : undefined}
+      >
         {showImage ? (
           <img
             src={art.src}

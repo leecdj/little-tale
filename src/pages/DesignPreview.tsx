@@ -9,6 +9,7 @@ import { PieceTracker } from "@/components/ui/PieceTracker";
 import { MomentReward } from "@/components/ui/MomentReward";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
+import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -176,6 +177,16 @@ const DesignPreview = () => {
         {/* 힌트 카드 답변 — 카드(사진+글귀) 그대로. id 없으면 글리프 폴백 */}
         <ChatBubble message="🥾 신발 끈 꽉 묶고 출발!" characterName="지우" hintCard={{ id: "adventure.advance.0" }} theme="adventure" />
         <ChatBubble message="앞으로 가볼래!" characterName="지우" hintCard={{}} theme="magic" />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-sans text-2xl">AvatarPortrait (S10 숨쉬기 — 초상·마스코트 폴백)</h2>
+        <div className="flex items-center gap-4">
+          {/* 초상 경로 = animate-breathe 검수 대상. author-face는 실존 자산(작가 아바타와 동일) */}
+          <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="샘플 초상" />
+          <AvatarPortrait fallbackTone="companion" />
+          <AvatarPortrait fallbackTone="warm" />
+        </div>
       </section>
 
       <section className="space-y-3">

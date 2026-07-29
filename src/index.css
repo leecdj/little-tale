@@ -229,6 +229,36 @@
   .ww-card-shimmer {
     animation: ww-card-shimmer 3.6s ease-in-out infinite;
   }
+  /* [S10] 무대 빛입자 — 사고 시간(최장 체류)에 배경이 완전히 멎지 않게, 극저빈도로
+     떠오르는 입자. 주기가 길어야(개당 16s+) "가끔 하나 떠오름"으로 읽힌다 — 과자극 경계.
+     소비처: StageBackdrop (컨테이너가 motion-reduce:hidden으로 정지 담당). */
+  @keyframes ww-stage-mote {
+    /* 가시 구간 = 주기의 ~45%만 (45~100%는 소등 휴지) — 3입자×45% ≈ 동시 1.3개, "대개 1개"
+       실측 튜닝(2026-07-30): 전 구간 가시로 두면 3개가 상시 동시 노출 → 과자극 경계 위반 */
+    0% { opacity: 0; transform: translateY(0) scale(1); }
+    8% { opacity: 0.45; }
+    30% { opacity: 0.3; }
+    45%, 100% { opacity: 0; transform: translateY(-36vh) scale(0.7); }
+  }
+  .ww-stage-mote {
+    /* 베이스 opacity 0 — animation-delay 대기 중(최대 12s) 정적 점으로 노출되는 것 방지
+       (실측: delay 미경과 입자가 opacity 1로 붙박이던 결함, 2026-07-30 프레임 계측) */
+    opacity: 0;
+    animation: ww-stage-mote 16s linear infinite;
+    background: radial-gradient(circle, hsl(var(--gold) / 0.85) 0%, hsl(var(--gold) / 0) 70%);
+  }
+  /* [S10] 카드 넛지 — 8~10s 무입력 시 1회(iteration 1) "골라볼래?" 손짓. 반복 금지 —
+     반복되면 재촉으로 읽힌다. 카드 타일(이미지 영역)에만 — 버튼 자체는 motion 스프링이
+     inline transform을 소유하므로 겹치면 충돌한다(ChoiceCards 주석 참조). */
+  @keyframes ww-card-nudge {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    28% { transform: translateY(-5px) rotate(-1.2deg); }
+    55% { transform: translateY(0) rotate(0); }
+    78% { transform: translateY(-2px) rotate(0.9deg); }
+  }
+  .ww-card-nudge {
+    animation: ww-card-nudge 0.9s ease-in-out 1;
+  }
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
   .book-nook-bg {
     background:
@@ -351,6 +381,7 @@
      animate-spin(로딩 스피너)·fade-in(등장)은 기능성이라 제외 — reduced-motion에서도 유지. */
   @media (prefers-reduced-motion: reduce) {
     .animate-bob,
+    .animate-breathe,
     .animate-shim,
     .animate-twinkle,
     .animate-marquee,
@@ -358,6 +389,8 @@
     .animate-bounce-gentle,
     .animate-wiggle,
     .animate-sheen,
+    /* [S10] idle 3종 — 아바타 숨쉬기·카드 넛지 (빛입자는 컨테이너 motion-reduce:hidden) */
+    .ww-card-nudge,
     /* 해금 축하 컨페티 — 소비처가 생겼으므로(결제 성공 오버레이) 감속 대상에 포함한다.
        그동안 dead 자산이라 이 목록에 없어도 실해가 없었다. */
     .animate-confetti-fall {

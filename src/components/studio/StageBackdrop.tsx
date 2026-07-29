@@ -109,6 +109,35 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
           AnimatePresence **밖**에 두는 이유: 씬이 바뀌어도 조명은 그대로여야 한다.
           안에 넣으면 3.2s 크로스페이드마다 스크림이 같이 깜빡인다. */}
       {imgSrc && <div className="stage-scrim absolute inset-0" />}
+      {/* [S10] 극저빈도 빛입자 — 사고 시간(최장 체류)에 방이 완전히 멎지 않게. 개당 16s+
+          주기·딜레이 분산이라 화면엔 대개 1개만 떠 있다(과자극 경계 — 벽지는 벽지로 원칙과
+          공존: 배경 이미지는 그대로, 공기 중 입자만). 스크림 위 = 조명과 같은 층.
+          reduced-motion: 컨테이너째 숨김(멈춘 입자는 얼룩으로 보인다). */}
+      {imgSrc && (
+        <div className="absolute inset-0 motion-reduce:hidden">
+          {STAGE_MOTES.map((mote, i) => (
+            <span
+              key={i}
+              className="ww-stage-mote absolute rounded-full"
+              style={{
+                left: mote.left,
+                bottom: mote.bottom,
+                width: mote.size,
+                height: mote.size,
+                animationDelay: mote.delay,
+                animationDuration: mote.duration,
+              }}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
+
+/** [S10] 빛입자 3개 — 위치·크기·주기를 흩어 "가끔 하나"만 보이게 (전부 겹치면 눈이 좇는다) */
+const STAGE_MOTES = [
+  { left: "16%", bottom: "22%", size: 7, delay: "0s", duration: "16s" },
+  { left: "58%", bottom: "30%", size: 5, delay: "6.5s", duration: "19s" },
+  { left: "82%", bottom: "18%", size: 6, delay: "12s", duration: "17s" },
+] as const;

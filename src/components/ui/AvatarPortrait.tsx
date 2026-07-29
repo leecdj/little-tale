@@ -54,7 +54,12 @@ export const AvatarPortrait = ({
   const loaded = status === "loaded";
 
   return (
-    <div className={cn("relative flex-shrink-0", className)} style={{ width: size, height: size }}>
+    // [S10] animate-breathe: 사고 시간(최장 체류)에 초상이 "죽은 인형"으로 멎지 않게 —
+    // 마스코트 폴백의 bob과 같은 급의 미세 숨쉬기(scale 1.04·4.2s). reduced-motion=정지(index.css).
+    <div
+      className={cn("relative flex-shrink-0 animate-breathe", className)}
+      style={{ width: size, height: size }}
+    >
       {/* 초상이 실제로 그려지기 전까지 자리를 지킨다 — 빈 원 금지 */}
       {!loaded && <Mascot size={size} tone={fallbackTone} className="absolute inset-0" />}
       <div
