@@ -3,6 +3,13 @@
 > **성격:** CLAUDE.md kernel에서 옮긴 **완료 이력**이다. "무엇을 언제 했나"의 기록일 뿐 **현재 명세가 아니다.** 현행 상태·남은 일은 [../BACKLOG.md](../BACKLOG.md), 작업 방식은 [../WORKFLOW.md](../WORKFLOW.md)를 본다.
 
 ---
+## ✅ 2026-07-30 — 백로그 전수 판정 (BKL 감사)
+
+61항목 전수 판정 → 좀비 DONE 14 닫음 · DROP 4 · 중복 병합 4 · BACKLOG를 NOW/NEXT/LATER/DEFER 4층으로 재구성. 판정 근거 = [`docs/audits/2026-07-30-backlog.md`](../audits/2026-07-30-backlog.md) · 닫힌 항목 원문·지식 = [`BACKLOG-ARCHIVE-2026-07-30.md`](BACKLOG-ARCHIVE-2026-07-30.md)
+
+닫힌 것(1줄씩): 랜딩 신뢰 P0(#535) · Storage 열거(#268) · 법정 페이지(`feat/legal-pages-footer`) · 팝업 7종(#508·#509) · 무료 4장 · 실물결제 경로 제거(#282) · async flag 영구화 · spark(#403) · **마이그레이션 배포 알림(이미 구현 — deploy-reminder.yml)** · **에셋 로드맵(카드 823·씬 66 실측)** · **선택 반영 배경 ADR-0014(192파일 실측)** · 게임 P0~P4·R3·R4·셸 ADR-0016 · 게임 24슬롯 코드분 · Experience S6·S8(#563) · 스토리 파이프라인 정합 F1·F2·F3·F6(#558)+F5(#548)·F7(#544)·F8(#552)·F9(실측)
+
+---
 ## 🚧 Sprint 진행 현황
 
 > 📌 **"남은 작업"의 단일 소스 = [`docs/BACKLOG.md`](docs/BACKLOG.md)** (결정했지만 안 한 것 전부 + 확인법 + 우선순위). 아래 Sprint 로그는 *이력*이고, "뭘 해야 하나"는 BACKLOG.md를 본다. 매 기능 완료 시 BACKLOG.md 갱신(finishing 체크리스트).
