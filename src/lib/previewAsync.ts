@@ -55,6 +55,42 @@ export function padWithLockedPlaceholders<T extends { number: number; content: s
   return out;
 }
 
+/**
+ * 완성표시(`status='completed'`)를 찍어도 되는가 — **전량이 있을 때만** 참.
+ *
+ * ## 배경 (2026-07-26 감사 P0-6)
+ * 결제 핸들러는 뒷이야기 텍스트 복구를 2회 시도하고 **실패해도 그대로** `dbCompleteStory`를
+ * 불렀다. 그래서 결제 순간에 지하철 진입·전화·화면잠금이 겹치면(60초 생성 중 흔하다)
+ * **4페이지 + 백지 16페이지가 "완성책"으로 영구 확정**됐다.
+ * 복구 배너는 세션 state 의존이라 새로고침하면 사라지고, 재열람 self-heal은 **이미지만**
+ * 고쳐서(없는 페이지는 그 필터에 안 걸림) 영영 4페이지였다. 환불 사유 1순위.
+ *
+ * ## 왜 새 status 값을 안 쓰나
+ * `stories.status`에 `CHECK (status IN ('in-progress','completed'))` 제약이 있어 새 값은
+ * 마이그레이션이 필요하다. 이 프로젝트에서 마이그레이션은 가장 비싼 경로다
+ * (CI가 적용 안 함 · 드리프트 이력 · CLI 인증 차단 → 대시보드 수동 실행).
+ * `status`는 그대로 두고 **호출만 게이트**하면 `payment_status`와의 조합으로 이미 식별된다.
+ *
+ * **수용하는 부작용**: 결제했으나 미완인 책이 책장 "만들던 이야기" 탭에 남는다.
+ * "영구히 4페이지인 완성책"보다 낫고, self-heal이 채우면 자동으로 completed로 넘어간다.
+ */
+export function canMarkCompleted(pageCount: number, expectedTotal: number): boolean {
+  return expectedTotal > 0 && pageCount >= expectedTotal;
+}
+
+/**
+ * 재열람 시 **텍스트** self-heal이 필요한가.
+ * 기존 self-heal은 `imagePrompt는 있는데 imageUrl이 없는` 페이지만 고쳤다 —
+ * 애초에 존재하지 않는 페이지는 그 필터에 걸리지 않는다.
+ */
+export function needsTextSelfHeal(
+  loadedPageCount: number,
+  expectedTotal: number,
+  paymentStatus: string | null | undefined,
+): boolean {
+  return paymentStatus === "paid" && loadedPageCount > 0 && loadedPageCount < expectedTotal;
+}
+
 /** fg+bg 페이지를 번호 기준 dedup·오름차순 병합 (중복 번호는 뒤(bg) 우선). */
 export function mergePagesByNumber<T extends { number: number }>(...groups: T[][]): T[] {
   const byNumber = new Map<number, T>();

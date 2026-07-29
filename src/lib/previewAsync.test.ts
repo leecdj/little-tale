@@ -1,15 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  foregroundRange,
-  backgroundRange,
-  isTextLocked,
-  toPriorPages,
-  padWithLockedPlaceholders,
-  mergePagesByNumber,
-  sceneFromBeat,
-  authoredPagesInRange,
-} from "./previewAsync.ts";
+import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal } from './previewAsync.ts';
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
 test("foregroundRange = 1..freePreviewPages", () => {
@@ -139,4 +130,31 @@ test("authoredPagesInRange: sceneSpec 패스스루", () => {
   }));
   const rows = authoredPagesInRange(outline as never, { start: 1, end: 3 })!;
   assert.equal((rows[0] as { sceneSpec?: { action: string } }).sceneSpec?.action, "a1");
+});
+
+
+// ── 미완 책 완성확정 차단 (감사 P0-6) ──
+
+test('🔴 전량 미만이면 완성표시를 찍지 않는다 — 4페이지 책 영구확정 방지', () => {
+  assert.equal(canMarkCompleted(4, 20), false, '결제 후 복구 실패분(4장)이 완성책이 된다');
+  assert.equal(canMarkCompleted(19, 20), false, '한 장이라도 비면 미완이다');
+  assert.equal(canMarkCompleted(0, 20), false);
+});
+
+test('전량이면 완성표시 — 초과분도 허용(방어적)', () => {
+  assert.equal(canMarkCompleted(20, 20), true);
+  assert.equal(canMarkCompleted(21, 20), true);
+});
+
+test('expectedTotal이 0/음수면 완성표시 금지 — 상수 오염 시 오확정 방지', () => {
+  assert.equal(canMarkCompleted(5, 0), false);
+  assert.equal(canMarkCompleted(5, -1), false);
+});
+
+test('텍스트 self-heal 조건: 결제됨 + 일부만 있음', () => {
+  assert.equal(needsTextSelfHeal(4, 20, 'paid'), true);
+  assert.equal(needsTextSelfHeal(20, 20, 'paid'), false, '전량이면 고칠 게 없다');
+  assert.equal(needsTextSelfHeal(4, 20, 'unpaid'), false, '미결제는 무료 미리보기라 정상 상태');
+  assert.equal(needsTextSelfHeal(4, 20, null), false);
+  assert.equal(needsTextSelfHeal(0, 20, 'paid'), false, '0장은 로드 실패지 부분완성이 아니다');
 });
