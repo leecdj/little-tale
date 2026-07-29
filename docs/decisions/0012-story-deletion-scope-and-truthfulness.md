@@ -40,7 +40,7 @@ row 공유는 기존 결함이나, 여기에 파괴적 삭제를 붙이면 **조
 
 | 대상 | 처리 | 근거 |
 |---|---|---|
-| `stories` row | 삭제 (**완성책만**) | 참조 FK 0건 → CASCADE 영향 없음. row가 고유 |
+| `stories` row | 삭제 (**완성책만**) | row가 고유. 참조 FK는 ↓ 갱신 참조 |
 | `story-images/{userId}/{storyId}/` | 삭제 (클라) | 소유자 범위 SELECT·DELETE 정책 존재 |
 | `story-tts/{storyId}/` | **보류(server)** | `storage.objects` 정책 0건이라 브라우저가 list·delete 불가. 경로에 userId가 없어 소유자 범위 정책도 못 만든다 → service_role 엣지 몫 |
 | `story-tts/q9/` | 🚫 **영구 금지** | 전역 공유 자산 |
@@ -75,3 +75,13 @@ row 공유는 기존 결함이나, 여기에 파괴적 삭제를 붙이면 **조
 - **버킷을 private로 전환하고 서명 URL 사용** — 근본적이지만 URL이 5개 저장소에 영속돼 있고 엣지 참조 fetch가 silent-null이라 절대룰 #8 무증상 열화 위험이 있다. 별도 설계로 분리(설계 문서 §4 B2).
 - **삭제를 전부 service_role 엣지로** — story-tts까지 한 번에 지울 수 있으나 엣지 신설·인증 설계가 필요해 이번 범위를 넘는다. `deferredToServer` 반환값이 그 소비부의 접점으로 남는다.
 - **`saveProgress`/`saveProgressToDb` 순서 뒤집기** — 매핑은 즉시 붙지만 로컬 저장이 네트워크에 묶여 복원력이 떨어진다. 기각.
+
+## 갱신 (2026-07-31 · F9 공유 링크)
+
+**"참조 FK 0건"은 더 이상 사실이 아니다.** `story_shares.story_id`가 `stories(id)`를 참조하는 첫 FK다(`20260731000000_create_story_shares.sql`).
+
+이 결정(완성책 row 삭제)을 유지하기 위해 그 FK는 **`ON DELETE CASCADE`로 정의했다.** CASCADE가 없으면 클라이언트 삭제가 FK 위반으로 영구 실패하고, 위 §3 정직성 계약대로 사용자는 "삭제 실패"만 계속 보게 된다 — 즉 이 ADR의 삭제 약속이 깨진다.
+
+**앞으로 `stories`를 참조하는 테이블을 추가할 때의 계약**: `ON DELETE CASCADE`이거나(생명주기 종속), FK 없이 독립 보존이어야 한다(`payment_orders`가 후자 — 결제 증빙은 법정 5년 보존이라 스토리 삭제와 무관해야 한다). **`RESTRICT`/`NO ACTION`은 이 ADR 위반**이다.
+
+공유 링크는 CASCADE로 함께 사라지므로 삭제 = 링크 무효화다. 단 **이미 열람된 이미지 공개 URL은 회수되지 않는다**(버킷 `public=true`) — 이 한계는 F9 설계 §9-2와 공유 UI 고지에 명시돼 있다.
