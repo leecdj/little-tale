@@ -44,5 +44,5 @@ test("storage가 없거나 removeItem이 던져도 throw하지 않는다 (Privat
 });
 
 test("키 목록 계약 — 추가 시 이 테스트가 함께 갱신되도록 못박는다", () => {
-  assert.deepEqual([...PER_STORY_SESSION_KEYS], ["hasPaid", "previewCoverImageUrl"]);
+  assert.deepEqual([...PER_STORY_SESSION_KEYS], ["hasPaid", "previewCoverImageUrl", "ttsSessionId"]);
 });

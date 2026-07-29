@@ -58,3 +58,40 @@ export function hashBubbleWithContext(normText: string, normPrev: string, normNe
 export function questionCacheKey(textHash: string): string {
   return `q9/${textHash}.mp3`;
 }
+
+/**
+ * [보안 8단계 P0-4] 이 텍스트에 아이 실명이 들어 있는가.
+ *
+ * 한국어 조사는 이름 **뒤에** 붙으므로(지우야·지우가·지우는) 부분문자열 검사로 충분하다.
+ * 2자 미만 이름은 일반 음절과 충돌해 오탐이 커서 제외한다 — 1음절 이름이 없지는 않지만,
+ * 전 문장 오탐(= 전역 캐시 전면 무효화)의 비용이 더 크다고 보고 감수하는 트레이드오프다.
+ *
+ * ⚠️ **해시 입력 전체를 넘겨야 한다.** smart 모드 캐시 해시는 (prev, text, next) 3-튜플이라
+ * (hashBubbleWithContext), 현재 버블에 이름이 없어도 **prev/next에 이름이 있으면 그 해시는
+ * 이름에 종속**된다. 현재 버블만 검사하면 인사말 바로 뒤 버블들이 전역 q9/로 새어
+ * membership oracle이 그대로 살아난다(2026-07-30 검수 지적).
+ */
+export function isNameBearingText(text: string, childName?: string | null): boolean {
+  const name = (childName ?? "").trim();
+  if (name.length < 2) return false;
+  return text.includes(name);
+}
+
+/**
+ * 질문 음성의 캐시 경로를 고른다.
+ *
+ * [보안 8단계 P0-4] 이름이 들어간 문장은 **전역 q9/에 넣지 않는다.**
+ * 전역 네임스페이스는 ⑴ 공개 버킷이고 ⑵ 키가 텍스트 해시라 **계산 가능**해서
+ * "이름 OO인 아이가 이 서비스를 썼다"를 무인증으로 확인하는 membership oracle이 됐고,
+ * ⑶ storyDeletionPlan이 q9/를 구조적으로 삭제 금지해 **삭제권 이행이 불가능**했다.
+ * 스토리 스코프로 옮기면 셋 다 해소된다(추측 불가·스토리 삭제로 회수 가능).
+ *
+ * 대가: 이름 문장은 스토리마다 재합성된다. 원래 "같은 이름끼리 공유"되던 것인데
+ * 그 공유가 곧 프라이버시 결함이었으므로, 잃는 것은 **부당하게 얻던 절감**이다.
+ */
+export function questionAudioKey(
+  textHash: string,
+  opts: { nameBearing: boolean; storyId: string },
+): string {
+  return opts.nameBearing ? `${opts.storyId}/q-${textHash}.mp3` : questionCacheKey(textHash);
+}

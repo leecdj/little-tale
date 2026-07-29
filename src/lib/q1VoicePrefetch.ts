@@ -17,6 +17,9 @@ import { isCompanionChatEnabled } from "@/lib/companionFlag";
  * 오디오가 나올 수 없다 (먼저 데운 것은 그 테마를 고를 다음 유저의 캐시 자산).
  * 실패는 전부 조용히 무시 — 프리페치는 보너스, 본 흐름은 스스로 합성한다.
  */
+/** 프리페치와 StoryStudio가 **같은 TTS 캐시 네임스페이스**를 쓰도록 넘기는 세션 키. */
+export const TTS_SESSION_ID_KEY = "ttsSessionId";
+
 export function prefetchQ1Voice(args: {
   character: Character | null;
   theme: string;
@@ -35,8 +38,18 @@ export function prefetchQ1Voice(args: {
     "Content-Type": "application/json",
     Authorization: `Bearer ${key}`,
   };
-  // rate-limit 버킷: 세션 고유 (공유 버킷 금지 — 2026-07-11 anon 인시던트 교훈)
+  // rate-limit 버킷 겸 **TTS 캐시 네임스페이스**: 세션 고유 (공유 버킷 금지 — 2026-07-11 anon 인시던트 교훈)
+  //
+  // [보안 8단계 P0-4] 이 값을 sessionStorage로 넘겨 StoryStudio의 ttsSessionIdRef가 **같은 값**을 쓰게 한다.
+  // 이유: 이름이 든 문장은 이제 `{storyId}/q-{hash}.mp3`로 스코프되므로, 프리페치가 쓴 경로와
+  // 실 재생이 조회하는 경로가 다르면 **캐시 워밍이 통째로 무효**가 된다(합성 2배 + 즉시재생 소실 +
+  // 회수 불가능한 고아 오디오). 예전엔 질문 키가 전역 q9/라 두 값이 달라도 우연히 수렴했다.
   const bucketId = `q1pre-${crypto.randomUUID()}`;
+  try {
+    sessionStorage.setItem(TTS_SESSION_ID_KEY, bucketId);
+  } catch {
+    // 프라이빗 모드 등 — 캐시 워밍만 못 받고 동작은 정상(각자 합성).
+  }
 
   void (async () => {
     try {
@@ -67,6 +80,8 @@ export function prefetchQ1Voice(args: {
           headers,
           body: JSON.stringify({
             storyId: bucketId,
+            // [보안 8단계 P0-4] 이름 든 문장은 전역 q9/ 대신 이 bucketId 스코프로 간다.
+            childName: character?.authorName ?? undefined,
             kind: "question",
             persona: "child",
             text: bubbles[i],

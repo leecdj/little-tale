@@ -91,6 +91,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
+import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 
 type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
 
@@ -557,7 +558,17 @@ const StoryStudio = () => {
 
   // TTS rate-limit 버킷용 세션 ID — 고정 "anon" fallback은 전 유저가 한 버킷을 공유해
   // 누적 한도 초과 시 모든 새 스토리의 읽어주기가 영구 429 (2026-07-11 무음 인시던트).
-  const ttsSessionIdRef = useRef(`pre-${crypto.randomUUID()}`);
+  // [보안 8단계 P0-4] 프리페치가 남긴 네임스페이스를 이어받는다 — 이름 든 문장은
+  // `{storyId}/q-{hash}.mp3`로 스코프되므로 값이 다르면 캐시 워밍이 무효가 된다.
+  const ttsSessionIdRef = useRef(
+    (() => {
+      try {
+        const fromPrefetch = sessionStorage.getItem(TTS_SESSION_ID_KEY);
+        if (fromPrefetch) return fromPrefetch;
+      } catch { /* 프라이빗 모드 — 아래 폴백 */ }
+      return `pre-${crypto.randomUUID()}`;
+    })(),
+  );
 
   const sfx = useSfx();
 
@@ -646,6 +657,8 @@ const StoryStudio = () => {
   const questionAudio = useQuestionAudio({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
     enabled: readAloud,
+    // [보안 8단계 P0-4] 이름 든 문장을 전역 TTS 캐시에서 분리하기 위한 판정용.
+    childName: customCharacter?.authorName ?? undefined,
   });
 
   // [버그②] 마무리 멘트 낭독 완료 전 제목 팝업 방지 — 낭독·요약 이중 게이트.
@@ -674,6 +687,8 @@ const StoryStudio = () => {
   const bubbleSequencer = useBubbleSequencer({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
     enabled: readAloud,
+    // [보안 8단계 P0-4] 이름 든 문장을 전역 TTS 캐시에서 분리하기 위한 판정용.
+    childName: customCharacter?.authorName ?? undefined,
     onAllDone: () => {
       setChoicesReady(true);
       // finale 플로우일 때만: 마무리 멘트 낭독 완료 신호 (다른 버블 완료는 스코프 밖).

@@ -8,7 +8,7 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
-import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
+import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey, questionAudioKey, isNameBearingText } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 import { synthPlanForBubble } from "../_shared/tts/emotionForText.ts";
 import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits, clientIpFromXff, type Limits } from "../_shared/tts/rateLimit.ts";
@@ -36,7 +36,7 @@ serve(async (req) => {
 
     const parsed = generateTtsBodySchema.safeParse(raw);
     if (!parsed.success) return responseFromZodError(parsed.error);
-    const { storyId, pageNumber, persona, text, kind, prevText, nextText } = parsed.data;
+    const { storyId, pageNumber, persona, text, kind, prevText, nextText, childName } = parsed.data;
     if (kind === "page" && !isPersona(persona)) return errorResponse("invalid persona", 400);
 
     const supabase = createClient(
@@ -104,7 +104,12 @@ serve(async (req) => {
       const qHash = plan.mode === "smart"
         ? await hashBubbleWithContext(normQ, normPrev, normNext)
         : await hashTextForCache(normQ);
-      const qKey = questionCacheKey(qHash); // "q{N}/{hash}.mp3" — 버전 접두사는 ttsHelpers가 관리
+      // [보안 8단계 P0-4] 아이 실명이 든 문장은 전역 q9/가 아니라 **스토리 스코프**로 간다.
+      // 근거는 questionAudioKey 주석(공개 버킷 + 계산 가능한 키 = membership oracle, 삭제 불가).
+      // ⚠️ 해시 입력과 **같은 범위**를 검사해야 한다 — smart 해시는 (prev,text,next) 튜플이라
+      // 현재 버블에 이름이 없어도 prev/next에 있으면 해시가 이름에 종속된다.
+      const nameBearing = isNameBearingText(`${normPrev}\x1f${normQ}\x1f${normNext}`, childName);
+      const qKey = questionAudioKey(qHash, { nameBearing, storyId });
       const [qDir, qFile] = qKey.split("/");
       const { data: qListed } = await supabase.storage.from(BUCKET).list(qDir, { search: qFile });
       if (qListed?.some((o) => o.name === qFile)) {

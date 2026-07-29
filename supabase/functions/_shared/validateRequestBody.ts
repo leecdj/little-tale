@@ -153,6 +153,12 @@ export const generateTtsBodySchema = z
     // question kind 전용 — 같은 턴의 앞/뒤 버블 (smart 문맥 연기 + 문맥 포함 캐시 해시)
     prevText: z.string().max(2000).optional(),
     nextText: z.string().max(2000).optional(),
+    /**
+     * [보안 8단계 P0-4] 아이 실명. **캐시 네임스페이스 판정에만** 쓴다 —
+     * 이 이름이 text에 들어 있으면 전역 q9/ 캐시를 쓰지 않는다(아래 isNameBearingText).
+     * ⚠️ 절대 로그에 찍지 말 것(7단계 P1-13과 같은 이유).
+     */
+    childName: z.string().max(100).optional(),
   })
   .strip();
 

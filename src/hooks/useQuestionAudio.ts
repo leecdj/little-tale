@@ -5,7 +5,11 @@ import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsC
 /** 현재 질문 텍스트를 generate-tts(kind:question, child) 로 재생. seq 토큰으로 stale 취소.
  * 문맥(prevText/nextText) 미전달 — 이 훅은 버블 시퀀서가 없는 폴백/단건 경로라 턴 문맥이 없고,
  * 서버는 문맥 없으면 preset으로 합성한다(의도된 폴백. smart 캐시와 해시가 달라 별도 항목). */
-export function useQuestionAudio({ storyId, enabled }: { storyId: string; enabled: boolean }) {
+export function useQuestionAudio(
+  // [보안 8단계 P0-4] childName은 서버가 **캐시 네임스페이스를 고르는 데만** 쓴다 —
+  // 이름이 든 문장은 전역 q9/(공개·계산가능·삭제불가)에 넣지 않는다.
+  { storyId, enabled, childName }: { storyId: string; enabled: boolean; childName?: string },
+) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const seqRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -28,7 +32,7 @@ export function useQuestionAudio({ storyId, enabled }: { storyId: string; enable
           "Content-Type": "application/json",
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ storyId, kind: "question", persona: "child", text }),
+        body: JSON.stringify({ storyId, kind: "question", persona: "child", text, childName }),
       });
       if (!res.ok) { recordTtsFailure(res.status); return; } // 조용히 무시(텍스트가 본질)
       recordTtsSuccess();
@@ -41,7 +45,7 @@ export function useQuestionAudio({ storyId, enabled }: { storyId: string; enable
       await el.play();
       if (seq === seqRef.current) setIsPlaying(true);
     } catch { /* graceful: 텍스트는 화면에 있음 */ }
-  }, [storyId, enabled]);
+  }, [storyId, enabled, childName]);
 
   return { playQuestion, stop, isPlaying };
 }

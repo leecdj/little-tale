@@ -15,7 +15,7 @@ import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsC
  * useBubbleSequencer — companion sayBubbles 순차 재생 + reveal 훅
  *
  * 사용법:
- *   const { playBubbles, stop, revealedCount } = useBubbleSequencer({ storyId, enabled, onAllDone });
+ *   const { playBubbles, stop, revealedCount } = useBubbleSequencer({ storyId, enabled, childName, onAllDone });
  *
  *   playBubbles(["문장1","문장2","질문"]) 호출 시:
  *   1. generate-tts 순차 prefetch — 버블 i 재생(또는 텍스트 노출) 시작 시 버블 i+1 합성 시작.
@@ -31,6 +31,8 @@ import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsC
 
 interface UseBubbleSequencerProps {
   storyId: string;
+  /** [보안 8단계 P0-4] 서버가 캐시 네임스페이스를 고르는 데만 쓴다 — 이름 든 문장은 전역 q9/ 금지. */
+  childName?: string;
   enabled: boolean;        // readAloud 설정
   onAllDone: () => void;   // 마지막 버블 완료 → choice 카드 pop
   onReveal: (count: number) => void; // 버블 i reveal 시 호출 (count = 드러난 개수)
@@ -50,6 +52,7 @@ interface UseBubbleSequencer {
 export function useBubbleSequencer({
   storyId,
   enabled,
+  childName,
   onAllDone,
   onReveal,
 }: UseBubbleSequencerProps): UseBubbleSequencer {
@@ -131,6 +134,7 @@ export function useBubbleSequencer({
             },
             body: JSON.stringify({
               storyId,
+              childName,
               kind: "question",
               persona: "child",
               text,
@@ -268,7 +272,7 @@ export function useBubbleSequencer({
       // 첫 버블 시작 (reveal은 오디오 준비 후 — 그동안 StoryStudio 인라인 점 인디케이터가 유지됨)
       startBubble(0);
     },
-    [storyId, enabled, onAllDone, onReveal, cleanup]
+    [storyId, enabled, childName, onAllDone, onReveal, cleanup]
   );
 
   return { playBubbles, stop, skipCurrent };

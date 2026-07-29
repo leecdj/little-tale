@@ -27,6 +27,13 @@ export const PER_STORY_SESSION_KEYS = [
   "hasPaid",
   /** 티저 표지 URL — 지우지 않으면 다음 책 표지에 이전 책 그림이 뜬다 */
   "previewCoverImageUrl",
+  /**
+   * TTS 캐시 네임스페이스(q1VoicePrefetch → StoryStudio 인계, 보안 8단계 P0-4).
+   * 지우지 않으면 새 이야기가 **이전 세션의 버킷**을 물려받아, 이름 든 음성이
+   * 엉뚱한 스코프에 쌓이고 스토리 삭제로 회수되지 않는다.
+   * (값은 q1VoicePrefetch가 매 시작 시 덮어쓰지만, 프리페치 조기 return 분기에서는 안 덮인다.)
+   */
+  "ttsSessionId",
 ] as const;
 
 /** sessionStorage 유사 객체(테스트 주입용) — removeItem만 쓴다. */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey } from "./ttsHelpers.ts";
+import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey, isNameBearingText, questionAudioKey} from "./ttsHelpers.ts";
 
 test("ttsCacheKey: 페이지 (교체 이력 없는 페르소나 = 기존 키 유지)", () => {
   assert.equal(ttsCacheKey("s1", 3, "grandma"), "s1/3-grandma.mp3");
@@ -53,5 +53,55 @@ test("hashBubbleWithContext: 경계 모호성 없음 — 문맥/본문 경계가
   assert.notEqual(
     await hashBubbleWithContext("나랑", "안녕", ""),
     await hashBubbleWithContext("", "안녕나랑", ""),
+  );
+});
+
+// ── [보안 8단계 P0-4] 이름 든 문장의 전역 캐시 격리 ──
+
+test("isNameBearingText: 한국어 조사는 이름 뒤에 붙으므로 부분문자열로 잡힌다", () => {
+  assert.equal(isNameBearingText("안녕 지우야! 나는 루니야!", "지우"), true);
+  assert.equal(isNameBearingText("지우가 문을 열었어", "지우"), true);
+  assert.equal(isNameBearingText("지우는 웃었어", "지우"), true);
+  assert.equal(isNameBearingText("오늘은 어떤 모험을 떠나 볼까?", "지우"), false);
+});
+
+test("isNameBearingText: 1자 이름·빈값은 오탐이 커서 제외", () => {
+  assert.equal(isNameBearingText("나는 우주로 갔어", "우"), false, "1자는 일반 음절과 충돌");
+  assert.equal(isNameBearingText("아무 문장", ""), false);
+  assert.equal(isNameBearingText("아무 문장", undefined), false);
+  assert.equal(isNameBearingText("아무 문장", null), false);
+});
+
+test("questionAudioKey: 이름 없는 문장은 전역 q9/ 공유 유지(합성 비용 절감)", () => {
+  assert.equal(
+    questionAudioKey("deadbeefdeadbeef", { nameBearing: false, storyId: "abc" }),
+    "q9/deadbeefdeadbeef.mp3",
+  );
+});
+
+test("questionAudioKey: 이름 든 문장은 스토리 스코프 — 추측 불가 + 스토리 삭제로 회수 가능", () => {
+  const k = questionAudioKey("deadbeefdeadbeef", { nameBearing: true, storyId: "story_1_abc" });
+  assert.equal(k, "story_1_abc/q-deadbeefdeadbeef.mp3");
+  assert.ok(!k.startsWith("q9/"), "전역 네임스페이스로 새면 membership oracle이 살아난다");
+});
+
+test("questionAudioKey: 두 경로 모두 '{dir}/{file}' 한 단계 — 서버의 split('/') 계약 유지", () => {
+  for (const nameBearing of [true, false]) {
+    const parts = questionAudioKey("aa", { nameBearing, storyId: "sid" }).split("/");
+    assert.equal(parts.length, 2, "경로 깊이가 2가 아니면 캐시 조회(list)가 깨진다");
+  }
+});
+
+test("[P0-4 회귀] prevText에만 이름이 있어도 story-scope로 간다 — 해시가 이름에 종속되므로", () => {
+  // smart 해시는 (prev,text,next) 튜플이라, 현재 버블에 이름이 없어도 prev에 있으면
+  // 그 해시는 이름에 종속된다. 판정 범위 = 해시 범위여야 oracle이 실제로 닫힌다.
+  const prev = "안녕 지우야! 나는 루니야!";
+  const cur = "여긴 깜깜 동굴 앞이야.";
+  const next = "같이 가면 더 신날 텐데!";
+  assert.equal(isNameBearingText(cur, "지우"), false, "현재 버블만 보면 이름이 없다");
+  assert.equal(
+    isNameBearingText(`${prev}\x1f${cur}\x1f${next}`, "지우"),
+    true,
+    "해시 입력 전체를 보면 이름이 있다 — 서버는 이 범위로 판정해야 한다",
   );
 });
