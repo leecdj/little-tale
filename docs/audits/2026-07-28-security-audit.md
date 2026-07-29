@@ -508,12 +508,26 @@ Sprout 컴패니언 턴은 **저작 결정론(LLM 0콜)** 이라 전 문장을 �
 ### A. Supabase SQL Editor에서 실행 (P0-1 판정이 여기 달렸다)
 
 ```sql
--- ① P0-1 검증 (최우선) — payment_status에 INSERT 권한이 실제로 있는가
+-- ① P0-1 검증 (최우선)
+-- ⚠️ 2026-07-30 갱신: 조치를 **컬럼 권한 회수가 아니라 트리거 강제**로 구현했다
+--    (20260730120000_force_unpaid_on_story_insert.sql). 트리거 방식은 테이블 레벨 INSERT
+--    권한을 건드리지 않으므로, 아래 구 쿼리로 보면 `authenticated` INSERT 행이 **계속 보이고**
+--    "여전히 취약"으로 오판하게 된다. 반드시 새 쿼리로 검증할 것.
+select tgname, tgenabled
+from pg_trigger
+where tgrelid = 'public.stories'::regclass
+  and tgname = 'trg_force_unpaid_on_story_insert';
+--   행이 없으면 P0-1 활성(마이그레이션 미적용). tgenabled='O'면 정상 동작.
+--   행동 검증(권장): 브라우저 콘솔에서 payment_status:'paid'로 INSERT 후 저장된 값이
+--   'unpaid'인지 확인 — 이게 최종 증거다.
+
+-- ①-b (참고) 20260711 UPDATE 회수가 적용됐는지는 여전히 컬럼 권한으로 본다
 select grantee, privilege_type, column_name
 from information_schema.column_privileges
 where table_schema='public' and table_name='stories'
   and column_name='payment_status' and grantee in ('anon','authenticated');
---   INSERT 행이 보이면 P0-1 활성. UPDATE 행이 보이면 20260711 마이그레이션 미적용.
+--   UPDATE 행이 보이면 20260711 마이그레이션 미적용.
+--   INSERT 행은 트리거 방식에서 **정상**이다(값을 트리거가 덮어쓴다).
 
 -- ② 정책 전수 (드리프트 확인 — 이 프로젝트는 이미 드리프트 실증이 있다)
 select schemaname, tablename, policyname, roles, cmd, qual, with_check
