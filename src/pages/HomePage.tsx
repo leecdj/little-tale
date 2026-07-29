@@ -14,11 +14,16 @@ import { WaveDivider } from '@/components/WaveDivider';
 import { Footer } from '@/components/Footer';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, CreditCard, Sparkles, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, Sparkles, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
+// 5·6·7 = 2026-07-30 실제 표지 파이프라인(generate-images type:cover)으로 신규 생성한 클린 표지.
+// 깨진 영문 표지였던 구 1·4를 대체 — 파일명을 재사용하지 않는 이유는 캐시·이력 혼동 방지.
+import storybookSample5 from '@/assets/storybook-sample-5.jpg';
+import storybookSample6 from '@/assets/storybook-sample-6.jpg';
+import storybookSample7 from '@/assets/storybook-sample-7.jpg';
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -162,11 +167,10 @@ const HomePage = () => {
                   새 아트를 만들지 않고 기존 샘플 자산(3번째 섹션)을 히어로로 끌어올린다.
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
                   1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
-              {/* 깨진 영문 표지(sample-1·4)는 제외 — 클린 샘플 2장만 사용(2026-07-29 마케팅 감사 F2).
-                  샘플 재생성으로 3장 이상 확보 시 복원. */}
+              {/* 깨진 영문 표지(sample-1·4)는 신규 생성 클린 표지(5·6·7)로 대체 (마케팅 감사 F2 + 2026-07-30 사용자 판정: 5권 스택 유지) */}
               <div className="hidden lg:block pt-3">
                 <div className="flex items-end -space-x-6">
-                  {[storybookSample2, storybookSample3].map((src, i) => (
+                  {[storybookSample5, storybookSample3, storybookSample2].map((src, i) => (
                     <img
                       key={i}
                       src={src}
@@ -177,7 +181,7 @@ const HomePage = () => {
                       height={148}
                       className={cn(
                         "w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg",
-                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : "-rotate-6",
+                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : i === 0 ? "-rotate-6" : "rotate-6",
                       )}
                     />
                   ))}
@@ -269,7 +273,8 @@ const HomePage = () => {
             </h2>
             <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담겨 세상에 하나뿐인 이야기가 됩니다.</p>
           </div>
-          <SampleSpreadStagger images={[storybookSample2, storybookSample3]} />
+          {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
+          <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
         </div>
       </section>
 
@@ -278,8 +283,9 @@ const HomePage = () => {
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
           방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
           구조=5장면 팔레트. 색 리듬: sky→기본→lilac→mint→기본→peach (lilac 신규 인수). */}
-      <WaveDivider fillClass="fill-lilac/20" />
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-lilac/20">
+      {/* 배경은 기본(크림) — 초기엔 lilac/20이었으나 보라 배경 위 coral(primary) 라인이 충돌했고
+          배경색 종류도 4색으로 늘어(2026-07-30 사용자 판정) 승인된 3색 리듬(sky→mint→peach)으로 환원. */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -339,7 +345,6 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-lilac/20" flip />
 
       {/* ========== PARENT VALUE — Why parents love it ========== */}
       {/* 후기 마퀴(창작 후기 — 허위 소셜프루프) 제거로 비게 된 민트 블록을 이 섹션이 인수 —
@@ -463,6 +468,8 @@ const HomePage = () => {
           <p className="text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
             무료로 시작해보세요.<br className="sm:hidden" />카드 등록 없이 바로 만들 수 있어요.
           </p>
+          {/* 버튼만 남긴다 — 하단 아이콘 캡션(시계·카드)과 우측 화살표 제거(2026-07-30 사용자 판정).
+              "무료·결제 나중" 메시지는 바로 위 본문과 FAQ 가격 문항이 이미 전달한다. */}
           <Button
             size="lg"
             variant="hero"
@@ -470,15 +477,7 @@ const HomePage = () => {
           >
             <BookOpen className="w-4 h-4 mr-2" />
             동화책 만들기
-            <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
-          <p className="text-xs text-muted-foreground mt-4 inline-flex items-center justify-center gap-1.5 flex-wrap">
-            <Clock className="w-3.5 h-3.5" aria-hidden />
-            약 20분이면 완성
-            <span aria-hidden>•</span>
-            <CreditCard className="w-3.5 h-3.5" aria-hidden />
-            결제는 나중에
-          </p>
         </div>
       </section>
 
