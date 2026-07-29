@@ -157,6 +157,12 @@ export default {
             transform: "translateY(0)",
           },
         },
+        // DESIGN.md §6 — 등장 전용(순차 지연 stagger 30~90ms와 함께 사용)
+        pop: {
+          "0%": { opacity: "0", transform: "scale(0.85)" },
+          "70%": { opacity: "1", transform: "scale(1.04)" },
+          "100%": { opacity: "1", transform: "scale(1)" },
+        },
         "scale-in": {
           "0%": {
             opacity: "0",
@@ -195,6 +201,7 @@ export default {
         "bounce-gentle": "bounce-gentle 2s ease-in-out infinite",
         "float": "float 3s ease-in-out infinite",
         "fade-in": "fade-in 0.4s ease-out",
+        pop: "pop 0.32s ease-out both",
         "scale-in": "scale-in 0.3s ease-out",
         bob: "bob 3.2s ease-in-out infinite",
         shim: "shim 2.3s linear infinite",

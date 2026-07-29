@@ -11,10 +11,12 @@ import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
 import { WaveDivider } from '@/components/WaveDivider';
+import { MomentsMarquee } from '@/components/MomentsMarquee';
 import { Footer } from '@/components/Footer';
+import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, Sparkles, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -39,6 +41,9 @@ const HomePage = () => {
   const scrollToCreation = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // "왜 Little Tale인가" 카드 그리드 — 뷰포트 진입 시 1회 pop 순차 등장
+  const { ref: whyRef, inView: whyInView } = useInViewOnce<HTMLDivElement>();
 
   // TopNav의 "동화책 만들기"가 타 페이지에서 /#create로 보내는 경우 — 마운트 후 폼으로 스크롤
   useEffect(() => {
@@ -278,13 +283,13 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ========== WHY LITTLE TALE — 차별 메커니즘 ========== */}
+      {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
           방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
-          구조=5장면 팔레트. 색 리듬: sky→기본→lilac→mint→기본→peach (lilac 신규 인수). */}
-      {/* 배경은 기본(크림) — 초기엔 lilac/20이었으나 보라 배경 위 coral(primary) 라인이 충돌했고
-          배경색 종류도 4색으로 늘어(2026-07-30 사용자 판정) 승인된 3색 리듬(sky→mint→peach)으로 환원. */}
+          구조=5장면 팔레트. 배경=기본(크림) — lilac 시도는 coral 라인과 충돌해 폐기(2026-07-30 판정).
+          구 "왜 부모님들이 선택할까요?" 벤핏 4카드는 이 카드들에 결과 문장으로 녹였다(같은 날 판정):
+          창의력→카드1 · 읽기습관/언어→카드3 · 가족추억→카드4 · 안전보장→그리드 하단 노트. */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
@@ -294,50 +299,70 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+          {/* 등장 모션: 뷰포트 진입 시 pop 순차 등장(DESIGN.md §6 stagger 70ms) */}
+          <div ref={whyRef} className="grid sm:grid-cols-2 gap-3 sm:gap-4">
             {[
               {
                 title: '아이가 대답하며 만들어요',
-                desc: '부모가 대신 입력하는 방식이 아니에요. 아이가 질문에 답하고 장면을 고르며 이야기를 직접 만들어 가요.',
-                tag: '공동 저자',
+                desc: '부모가 대신 입력하는 방식이 아니에요. 아이가 질문에 답하고 장면을 고르며, 아이의 상상과 선택이 모여 세상에 하나뿐인 이야기가 돼요.',
+                tags: ['공동 저자', '창의력 발달'],
                 icon: <MessagesSquare className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
                 title: '주인공 모습이 한결같아요',
-                desc: '주인공을 참조 그림으로 고정해, 첫 장부터 마지막 장까지 같은 모습으로 그려지도록 만들어요.',
-                tag: '그림 일관성',
+                desc: '주인공을 참조 그림으로 고정해, 첫 장부터 마지막 장까지 같은 모습으로 그려지도록 만들어요. 진짜 그림책 같은 완성도의 비결이에요.',
+                tags: ['그림 일관성'],
                 icon: <ImageIcon className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
                 title: '질문이 곧 성장이에요',
-                desc: '발달심리의 대화식 책읽기 연구를 반영한 질문으로, 답할수록 표현과 상상이 자라나요.',
-                tag: '발달심리 설계',
+                desc: '발달심리의 대화식 책읽기 연구를 반영한 질문으로 표현과 상상이 자라나요. 내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
+                tags: ['발달심리 설계', '읽기 습관 · 언어'],
                 icon: <GraduationCap className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
               {
                 title: '이야기 구조가 탄탄해요',
-                desc: '다섯 장면의 이야기 구조 위에서 시작과 위기, 해결이 있는 한 권의 동화로 완성돼요.',
-                tag: '5막 구조',
+                desc: '다섯 장면의 이야기 구조 위에서 시작과 위기, 해결이 있는 한 권의 동화로 완성돼요. 오래도록 간직할 가족의 특별한 추억이 됩니다.',
+                tags: ['5막 구조', '가족 추억'],
                 icon: <BookOpenCheck className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
               },
             ].map((item, i) => (
-              <div key={i} className="bg-card rounded-xl border border-border/60 p-4 sm:p-6">
-                <div className="flex items-center gap-2.5 sm:gap-3 mb-2.5">
+              <div
+                key={i}
+                style={{ animationDelay: `${i * 70}ms` }}
+                className={cn(
+                  'relative bg-card rounded-xl border border-border/60 p-4 sm:p-6 transition-all duration-150 hover:-translate-y-[3px] hover:shadow-md',
+                  whyInView ? 'animate-pop motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+                )}
+              >
+                {/* Top accent bar (구 벤핏 카드 스타일 인수) */}
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
+                <div className="flex items-center gap-2.5 sm:gap-3 mb-2.5 mt-1">
                   <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
                     {item.icon}
                   </div>
                   <h3 className="text-sm sm:text-[15px] font-medium text-foreground leading-tight">{item.title}</h3>
                 </div>
                 <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed break-keep">{item.desc}</p>
-                <span className="inline-block mt-3 text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
-                  {item.tag}
-                </span>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {item.tags.map((tag) => (
+                    <span key={tag} className="inline-block text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
 
-          {/* 중간 CTA ① — 히어로 폼과 최종 CTA 사이 5개 섹션에 전환 진입점이 0이던 공백 해소(감사 F13) */}
-          <div className="text-center mt-8">
+          {/* 안전 보장(구 벤핏 4번째 카드) — 카드가 아니라 그리드를 받치는 안심 한 줄로 통합 */}
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
+            <ShieldCheck className="w-4 h-4 text-secondary shrink-0" aria-hidden />
+            아이에게 안전한 내용만 담기도록 설계했어요 — 부모님이 안심하고 사용할 수 있어요.
+          </p>
+
+          {/* 중간 CTA — 히어로 폼과 최종 CTA 사이 전환 진입점(감사 F13) */}
+          <div className="text-center mt-7">
             <Button variant="outline" onClick={scrollToCreation}>
               지금 무료로 시작하기
               <ChevronRight className="w-4 h-4 ml-1" />
@@ -346,85 +371,21 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ========== PARENT VALUE — Why parents love it ========== */}
-      {/* 후기 마퀴(창작 후기 — 허위 소셜프루프) 제거로 비게 된 민트 블록을 이 섹션이 인수 —
-          4-2 섹션 색 리듬(sky→기본→민트→기본→피치) 유지 (2026-07-29 마케팅 감사 F1). */}
+      {/* ========== MOMENTS — 구 후기 자리(민트 블록)의 준법 대체 ========== */}
+      {/* 🔴 후기 형식 금지: 별점·이름·나이·"후기"·"진짜" 라벨을 쓰면 표시광고법 리스크가
+          되돌아온다(감사 F1). 약속 프레임("만들고 싶은 순간")으로만 쓴다.
+          실사용자 후기(기명 동의) 확보 시 MomentsMarquee를 실후기 마퀴로 교체. */}
       <WaveDivider fillClass="fill-mint/20" />
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-mint/20">
-        <div className="max-w-[1248px] mx-auto">
-          <div className="text-center mb-8 sm:mb-10">
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-              왜 부모님들이 Little Tale을 선택할까요?
-            </h2>
-            <p className="text-sm text-muted-foreground">아이의 성장에 진짜 도움이 되는 경험이에요</p>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-            {[
-              {
-                title: '창의력 발달',
-                desc: '아이의 상상과 선택이 모여 세상에 하나뿐인 이야기가 만들어져요.',
-                tag: '창의력',
-                icon: <Sparkles className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
-              },
-              {
-                title: '읽기 습관 형성',
-                desc: '내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
-                tag: '언어 발달',
-                icon: <BookOpen className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
-              },
-              {
-                title: '특별한 가족 추억',
-                desc: '아이가 직접 만든 이야기가 오래도록 간직할 특별한 추억이 돼요.',
-                tag: '가족 경험',
-                icon: <Heart className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
-              },
-              {
-                title: '안전한 AI 경험',
-                desc: '아이에게 안전한 내용만 담겨요. 부모님이 안심하고 사용할 수 있어요.',
-                tag: '안전 보장',
-                icon: <ShieldCheck className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
-              },
-            ].map((item, i) => (
-              <div
-                key={i}
-                className="relative bg-card rounded-xl border border-border/60 p-4 sm:p-6 transition-all duration-200 hover:-translate-y-[3px]"
-              >
-                {/* Top accent bar */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
-
-                {/* Header: icon badge + title */}
-                <div className="flex items-center gap-2.5 sm:gap-3 mb-2.5 sm:mb-3 mt-1">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    {item.icon}
-                  </div>
-                  <h3 className="text-sm sm:text-[15px] font-medium text-foreground leading-tight">{item.title}</h3>
-                </div>
-
-                {/* Description */}
-                <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-
-                {/* Tag */}
-                <span className="inline-block mt-3 sm:mt-4 text-[11px] rounded-full bg-primary/10 text-primary px-2.5 py-0.5">
-                  {item.tag}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* 중간 CTA ② (감사 F13) — 벤핏까지 읽고 설득된 방문자의 진입점 */}
-          <div className="text-center mt-8">
-            <Button variant="outline" onClick={scrollToCreation}>
-              우리 아이 동화책 시작하기
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </div>
+      <section className="py-12 sm:py-16 bg-mint/20 overflow-hidden">
+        <div className="text-center mb-8 sm:mb-10 px-4">
+          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+            이런 순간을 만들어요
+          </h2>
+          <p className="text-sm text-muted-foreground">Little Tale이 우리 가족에게 선물하고 싶은 순간들이에요.</p>
         </div>
+        <MomentsMarquee />
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
-
-      {/* 후기 섹션 없음(의도) — pre-launch에 창작 후기 10건이 "진짜 이야기" 라벨로 노출되던 것을
-          제거(표시광고법 리스크, 마케팅 감사 F1). 실사용자 후기(기명 동의)가 모이면 재구축한다. */}
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
