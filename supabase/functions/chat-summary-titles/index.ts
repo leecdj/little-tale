@@ -20,7 +20,6 @@ import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts"
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildAuthoredBookOutputs } from "../_shared/prompts/companionBook.ts";
-import { enrichOutline20, validateOutline20 } from "../_shared/pipeline/outlineComposer.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
 import { buildOutlineRepairInstruction, applyOutlineRepair } from "../_shared/pipeline/postProcessors/outlineRepair.ts";
@@ -100,18 +99,11 @@ serve(async (req) => {
         childName,
         heroName: (character as MainCharacter | null)?.name,
       });
-      const enrichedPages = enrichOutline20(
-        book.outline20 as Parameters<typeof enrichOutline20>[0],
-        book.storyAnalysis,
-      );
-      const outlineValidation = validateOutline20(
-        book.outline20 as Parameters<typeof validateOutline20>[0],
-        book.storyAnalysis,
-      );
       console.log("[book-authored] deterministic outputs:", JSON.stringify({
         titles: book.titleSuggestions,
-        mustIncludeCoverage: outlineValidation.mustIncludeCoverage.toFixed(2),
       }));
+      // enrichedPages/outlineValidation은 응답에서 제거됨(2026-07-30 감사 F1) — 소비부 0건이었고,
+      // 저작본(결정론) 경로에선 검증 자체가 무의미. 복원하려면 소비부부터 만들 것.
       return successResponse({
         summary_ko: book.summary_ko,
         factPack: book.factPack,
@@ -120,8 +112,6 @@ serve(async (req) => {
         consistencyChecks: book.consistencyChecks,
         storyBible,
         storyAnalysis: book.storyAnalysis,
-        enrichedPages,
-        outlineValidation,
         summary: book.summary_ko, // legacy alias — 기존 응답 계약 유지
       });
     }
@@ -277,15 +267,6 @@ serve(async (req) => {
       }
     }
 
-    // Sprint 2.2 — outline20 enrichment + validation (storyAnalysis 있을 때만)
-    const rawOutline20 = Array.isArray(result.outline20) ? result.outline20 : [];
-    const enrichedPages = storyAnalysis && rawOutline20.length > 0
-      ? enrichOutline20(rawOutline20, storyAnalysis)
-      : null;
-    const outlineValidation = storyAnalysis && rawOutline20.length > 0
-      ? validateOutline20(rawOutline20, storyAnalysis)
-      : null;
-
     // beat 장면화 enricher는 여기서 실행하지 않는다 — 미리보기 async 2+18 split(2026-07-03)에서
     // generate-story-pages로 이관됨(렌더 직전 per-range enrich). 근거: 인라인(동기) enrich가 58-67s +
     // fail-open 실패라 async로 옮김. chat-summary는 titles+outline20(요약 beat)+factPack+storyBible만
@@ -296,8 +277,6 @@ serve(async (req) => {
       ...result,
       storyBible,
       storyAnalysis,
-      enrichedPages,
-      outlineValidation,
       // Legacy compatibility: keep summary as alias
       summary: result.summary_ko
     };
@@ -308,14 +287,6 @@ serve(async (req) => {
     console.log("FactPack.mustInclude:", result.factPack?.mustInclude?.length || 0, "items");
     console.log("Outline20:", result.outline20?.length || 0, "pages");
     console.log("Consistency:", JSON.stringify(result.consistencyChecks));
-    if (outlineValidation) {
-      console.log("outlineValidation:", JSON.stringify({
-        isValid: outlineValidation.isValid,
-        errors: outlineValidation.errors.length,
-        warnings: outlineValidation.warnings.length,
-        mustIncludeCoverage: outlineValidation.mustIncludeCoverage.toFixed(2),
-      }));
-    }
 
     return successResponse(enhancedResult);
   } catch (error) {

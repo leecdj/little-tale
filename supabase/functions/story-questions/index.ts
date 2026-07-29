@@ -370,6 +370,10 @@ serve(async (req) => {
       }
 
       // OFF/Strong: original fail-open — ship last candidate on final attempt.
+      // [2026-07-30 감사 F6 판정: 의도적 유지] validateGeneratedStoryQuestion은 전 항목이
+      // 품질/형식 프록시(칭찬 금지·문장 수·물음표 개수 등)이고 안전 검사는 0 — 안전은
+      // buildSafetyRules가 프롬프트 측에서 담당. 형식이 어긋난 질문이라도 내보내는 것이
+      // 아이 챗 중간에 500을 던지는 것보다 낫다(graceful degradation). fail-closed 전환 금지.
       if (attempt === maxAttempts) {
         question = candidate;
         console.warn("story-questions: validation failed after retry", validation.reasons);

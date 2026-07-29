@@ -118,7 +118,7 @@ export interface PageContext {
   nextPageHook: boolean;
   presentCharacters: string[];
   sideCharacterIds?: string[];
-  // ── STORY_GEN_V2 (enrichOutline20이 결정론 배정, optional). ──
+  // ── STORY_GEN_V2 확장 필드 (optional). ──
   pageRole?: import("./types.ts").PageRole;
   causalLink?: string;
   thematicElement?: string;

@@ -57,3 +57,27 @@ for (const slot of ["%APPROACH_ACT%", "%OBSTACLE_ACT%", "%MID_ACT%", "%SOL1_ACT%
     );
   });
 }
+
+/**
+ * 토큰 화이트리스트 가드 (2026-07-30 감사 F3).
+ * companionBook.ts가 실제로 치환하는 토큰은 아래 8종이 전부다. 저작 템플릿에 목록 밖
+ * %TOKEN%을 쓰면(죽은 %ITEM1% 재사용·오타 %MIDACT% 등) 치환이 안 돼 **원시 토큰이
+ * 아이 책 본문에 그대로 샌다** — 그걸 여기서 차단한다. 새 토큰을 추가하려면
+ * companionBook.ts의 fillSlots/fillChoiceSlots 치환과 이 목록을 함께 갱신할 것.
+ */
+const SUBSTITUTED_TOKENS = new Set([
+  "%PLAY_ACT%", "%APPROACH_ACT%", "%OBSTACLE_ACT%", "%MID_ACT%", "%CELEBRATE_ACT%",
+  "%HELPER_가%", "%HELPER_와%", "%SOL1_ACT%",
+]);
+
+test("저작 템플릿의 %TOKEN%은 전부 치환 화이트리스트 안에 있다 — 밖이면 원시 토큰이 책에 샌다", () => {
+  // 주석 제거: 각 줄을 첫 `//` 앞까지만 취한다(트레일링 주석의 토큰 언급도 오탐 방지).
+  // 이 파일의 저작 문자열엔 리터럴 `//`가 없어 안전 — 생기면 이 필터부터 고칠 것.
+  const nonComment = src
+    .split("\n")
+    .map((line) => line.split("//")[0])
+    .join("\n");
+  const found = new Set(nonComment.match(/%[A-Z][A-Z0-9_]*[가-힣]{0,3}%/g) ?? []);
+  const unknown = [...found].filter((t) => !SUBSTITUTED_TOKENS.has(t));
+  assert.deepEqual(unknown, [], `치환 안 되는 토큰 발견(책에 원시 노출됨): ${unknown.join(", ")}`);
+});

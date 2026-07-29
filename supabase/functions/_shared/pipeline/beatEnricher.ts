@@ -182,7 +182,7 @@ function coreStems(phrase: string): string[] {
  * enricher 출력 sanity 게이트. 하나라도 실패 시 index.ts가 원본 outline 유지(fail-open).
  *  - 정확히 20페이지
  *  - 모든 beat 비어있지 않음(장면 지시서는 길다 — 4자 미만 = garbage)
- *  - mustInclude 소재 커버리지 ≥ 0.6 (validateOutline20과 동일 임계 — 아이 소재가 대부분 살아있어야)
+ *  - mustInclude 소재 커버리지 ≥ 0.6 (아이 소재가 대부분 살아있어야)
  */
 export function checkEnrichSanity(merged: EnrichItem[], mustInclude: string[]): { ok: boolean; reason?: string } {
   if (!Array.isArray(merged) || merged.length !== 20) {

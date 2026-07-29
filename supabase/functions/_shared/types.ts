@@ -137,12 +137,12 @@ export interface StoryBible {
       mastery: string;     // pp.15-17
     };
   };
+  // [2026-07-30 감사 F2] safetyRules·voiceAndTone.prohibitedTones 삭제 — 프롬프트에 주입된 적 없는
+  // orphan(안전처럼 보이는 착시). 실제 안전 규칙은 buildSafetyRules(level)가 프롬프트에 직접 주입한다.
   voiceAndTone: {
     speechStyle: string;      // 반말/따뜻함
     emotionalRange: string;   // 칭찬, 격려
-    prohibitedTones: string[]; // 무서움, 폭력
   };
-  safetyRules: string[];      // 아동 안전 규칙
   artStyleKit: {
     baseStyle: string;        // 기본 그림체
     palette: string;          // 색상 팔레트

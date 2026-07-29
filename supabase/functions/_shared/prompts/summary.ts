@@ -275,8 +275,7 @@ outline20 beat 작성 시 다음 원칙을 따라주세요:
 - **dream**: 주인공의 욕망 → Act 1 setup에서 명시적으로 깔아두기
 - **conflictSeed**: 갈등의 씨앗 → Act 3-4 climax에서 표현
 
-⚠ outline20 결과는 후속 단계(outlineComposer.enrichOutline20)에서 PageContext로 풍부화되며,
-mustInclude 커버리지(60% 미만 시 fail)가 검증됩니다. beat에 mustInclude 디테일을 명시적으로 녹여주세요.
+⚠ beat에 mustInclude 디테일을 명시적으로 녹여주세요 — 디테일이 빠진 beat는 아이의 답이 책에서 사라진 것입니다.
 
 ### 3. Title Suggestions (3 titles in ${langInfo.name})
 ${titleGuide}
