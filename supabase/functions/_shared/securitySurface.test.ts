@@ -70,6 +70,35 @@ test("[P0-3] generate-character-images에 자유서술 프롬프트 경로가 �
   );
 });
 
+test("[P1-4] generate-tts storyId는 경로 세그먼트로 제약된다 — 실제 호출부 값은 전부 통과", () => {
+  const src = read("_shared/validateRequestBody.ts");
+  // 프로덕션 정규식을 **소스에서 그대로 뽑아** 검증한다(복사본 테스트가 아니다).
+  const m = src.match(/storagePathSegment[\s\S]*?\.regex\((\/\^[^/]+\/)/);
+  assert.ok(m, "storagePathSegment의 regex를 찾지 못함 — 리네이밍 시 이 가드도 갱신");
+  const re = new RegExp(m[1].slice(1, -1));
+
+  // 경로 주입 차단 — 이게 이 제약의 존재 이유다(service_role 업로드라 RLS 우회).
+  for (const bad of ["a/b/c", "../etc", "q9/deadbeef", "a\\b", "story id", ""]) {
+    assert.ok(!re.test(bad), `경로 주입이 통과한다: ${JSON.stringify(bad)}`);
+  }
+
+  // ⚠️ 정상 값이 하나라도 막히면 읽어주기가 죽는다. UUID 강제가 틀린 처방인 이유.
+  // generate-tts fetch 호출부는 4곳(q1VoicePrefetch·ReadAloudPlayer·useQuestionAudio·
+  // useBubbleSequencer)이고, 뒤 둘은 StoryStudio:643,671의 `currentStoryId ?? ttsSessionIdRef`를
+  // 받아 아래 5개 형태가 전부 흘러들어온다. 그중 질문 낭독은 **무료 구간**이라 절대룰 #6 대상.
+  const realCallSiteValues = [
+    "550e8400-e29b-41d4-a716-446655440000",        // stories.id (DB uuid)
+    "q1pre-550e8400-e29b-41d4-a716-446655440000",  // q1VoicePrefetch.ts:39
+    "pre-550e8400-e29b-41d4-a716-446655440000",    // StoryStudio.tsx:556 (ttsSessionIdRef)
+    "story_1785334723438_k3j9x2q1z",               // storyStorage.ts:90 (로컬 저장 ID)
+    "preview",                                      // PreviewStory.tsx:2085,2213 폴백
+  ];
+  for (const ok of realCallSiteValues) {
+    assert.ok(re.test(ok), `정상 호출부 값이 차단된다 — 읽어주기 회귀(무료 구간 포함): ${ok}`);
+    assert.ok(ok.length <= 64, `길이 상한 64를 넘는다: ${ok} (${ok.length})`);
+  }
+});
+
 test("[P0-3] character 누락은 400으로 반환한다 — throw하면 범용 catch가 500으로 감싼다", () => {
   const code = codeOnly(read("generate-character-images/index.ts"));
   assert.ok(

@@ -11,7 +11,7 @@ import { isPersona, resolveVoice } from "../_shared/tts/personas.ts";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey } from "../_shared/tts/ttsHelpers.ts";
 import { getTtsAdapter, TtsNotConfiguredError } from "../_shared/tts/ttsAdapter.ts";
 import { synthPlanForBubble } from "../_shared/tts/emotionForText.ts";
-import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits, type Limits } from "../_shared/tts/rateLimit.ts";
+import { globalDayKey, ipWindowKey, storyKey, isRateLimited, resolveLimits, resolvePageLimits, clientIpFromXff, type Limits } from "../_shared/tts/rateLimit.ts";
 
 const BUCKET = "story-tts";
 
@@ -61,7 +61,8 @@ serve(async (req) => {
       limits: Limits,
     ): Promise<Response | null> => {
       const now = new Date();
-      const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+      // [보안 2026-07-28 P1-4] 첫 홉이 아니라 **마지막 홉** — 근거는 clientIpFromXff 주석.
+      const ip = clientIpFromXff(req.headers.get("x-forwarded-for"));
       try {
         const { data: counts, error: rlErr } = await supabase.rpc("increment_tts_counters", {
           p_global: globalDayKey(now, scope),

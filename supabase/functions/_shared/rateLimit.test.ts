@@ -39,9 +39,15 @@ const req = (ip?: string) =>
     headers: ip ? { "x-forwarded-for": ip } : {},
   });
 
-test("clientIp: 프록시 체인의 첫 항목, 없으면 unknown", () => {
-  assert.equal(clientIp(req("1.2.3.4, 5.6.7.8")), "1.2.3.4");
+test("clientIp: 프록시 체인의 마지막 홉, 없으면 unknown", () => {
+  // [보안 2026-07-28 P1-4] 구 동작은 첫 항목("1.2.3.4")이었다. 그건 요청자가 자유롭게 채우는
+  // 값이라 매 요청 랜덤 XFF로 IP 축을 무력화할 수 있었다. 마지막 홉 = 프록시가 붙인 실제 IP.
+  assert.equal(clientIp(req("1.2.3.4, 5.6.7.8")), "5.6.7.8");
   assert.equal(clientIp(req()), "unknown");
+});
+
+test("clientIp: 앞 홉을 위조해도 같은 실제 IP면 같은 버킷 — 유료 API 7개 공용 가드의 핵심 성질", () => {
+  assert.equal(clientIp(req("9.9.9.9, 203.0.113.7")), clientIp(req("1.1.1.1, 203.0.113.7")));
 });
 
 test("한도 이하면 통과(null)", async () => {
