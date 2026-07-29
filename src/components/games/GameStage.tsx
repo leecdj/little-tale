@@ -337,7 +337,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center">
-              <p className="text-lg font-bold text-[hsl(var(--ink-soft))]">준비 중…</p>
+              {/* --ink-soft는 어디에도 정의된 적 없는 유령 토큰이었다(hsl(var()) 무효 → 부모 색 상속).
+                  보조 상태 문구의 정식 토큰인 muted-foreground로 교체 (배경은 :308 --background). */}
+              <p className="text-lg font-bold text-muted-foreground">준비 중…</p>
             </div>
           }
         >
