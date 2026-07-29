@@ -6,7 +6,8 @@ import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Downl
 import { GameGlyph } from "@/components/GameGlyph";
 import { authorLetter } from "@/lib/authorLetter";
 import { cardTone } from "@/lib/cardTone";
-import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
+import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
+import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -1659,7 +1660,9 @@ const PreviewStory = () => {
     const pay = await requestPayment({
       storyId: paidStoryIdForPayment,
       amount: DIGITAL_STORY_PRODUCT.price,
-      orderName: DIGITAL_STORY_PRODUCT.name,
+      // [F8] 주문명 개인화는 제목까지만 — 아이 이름은 제3자(토스) 결제 기록에
+      // 전파되므로 넣지 않는다(checkoutOrderName 주석 참조). 화면 표기와 의도적으로 다르다.
+      orderName: checkoutOrderName(storyTitle),
     });
     if (!pay.ok) {
       setPayEmailError(pay.error || "결제에 실패했어요. 잠시 후 다시 시도해주세요.");
@@ -2619,13 +2622,23 @@ const PreviewStory = () => {
                     두고 설명은 아래 전폭으로 내린다 — 감기든 말든 가격 정렬이 흔들리지 않는다. */}
                 <div className="rounded-xl border border-border/60 bg-card px-4 py-3">
                   <div className="flex items-baseline justify-between gap-3">
-                    <p className="font-medium text-foreground text-sm truncate">{DIGITAL_STORY_PRODUCT.name}</p>
+                    {/* [F8] 일반 상품명 대신 아이의 작품명 — "《제목》 — {이름} 작가의 첫 동화책".
+                        truncate 유지: 제목이 길어도 가격 정렬이 안 흔들린다. */}
+                    <p className="font-medium text-foreground text-sm truncate">
+                      {checkoutDisplayName(storyTitle, authorName)}
+                    </p>
                     <p className="font-bold text-foreground whitespace-nowrap">
                       ₩{DIGITAL_STORY_PRODUCT.price.toLocaleString()}
                     </p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{DIGITAL_STORY_PRODUCT.description}</p>
+                  {/* [F8] 한 줄 설명 → 수량화 가치 스택. 문구 단일 소스 = checkoutProduct */}
+                  <div className="mt-2">
+                    <CheckoutValueStack />
+                  </div>
                 </div>
+
+                {/* [F8] 부모 대상 설득 문단(발달 근거) — 보증은 아래 RefundNotice가 담당(중복 금지) */}
+                <CheckoutParentNote />
 
                 {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
                 <RefundNotice />
