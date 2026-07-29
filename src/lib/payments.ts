@@ -14,25 +14,32 @@
 export interface PaymentRequest {
   /** 결제 대상 스토리 id (없으면 진행중 row를 서버가 해석) */
   storyId: string | null;
-  /** 결제 금액(원) */
+  /** 결제 금액(원) — 표시용. Toss 모드의 청구액은 order.amount(서버 원장)가 진실. */
   amount: number;
   /** 주문명(결제창 표기) */
   orderName: string;
+  /**
+   * Toss 모드 전용 — create-payment-order Edge가 발급한 서버 주문.
+   * 없으면 mock으로 동작한다(키만 있고 주문이 없는 상태에서 조용히 죽지 않게).
+   */
+  order?: { orderId: string; amount: number };
 }
 
 export interface PaymentResult {
   ok: boolean;
   error?: string;
-  /** Toss 활성화 시: 결제 승인에 필요한 키(현 mock 단계에선 undefined) */
-  paymentKey?: string;
-  orderId?: string;
+  /**
+   * Toss 모드: 결제창으로 리다이렉트를 시작함 — 페이지가 곧 언로드되므로
+   * 호출측은 에러 표시 없이 조용히 리턴해야 한다(승인은 /payment/success 착지가 처리).
+   */
+  redirected?: boolean;
 }
 
 /**
- * 결제창 호출. mock 단계에선 1.5s 후 성공.
- *
- * ⚠️ Toss seam: `VITE_TOSS_CLIENT_KEY`가 있으면 실제 Toss 결제창을 띄우도록 이 분기를 채운다.
- * 현재는 키가 있어도 결제창 UI/리다이렉트 배선이 없으므로 mock으로 폴백한다(런타임 오작동 방지).
+ * 결제창 호출.
+ * - `VITE_TOSS_CLIENT_KEY` + `order`가 있으면: Toss 결제창(리다이렉트 플로우).
+ *   successUrl/failUrl 착지(/payment/success·fail)가 confirm-payment 승인을 이어받는다.
+ * - 없으면: mock(1.5s 후 성공) — 키 미주입 프로덕션의 현행 동작 그대로.
  */
 export async function requestPayment(_req: PaymentRequest): Promise<PaymentResult> {
   const clientKey =
@@ -40,19 +47,31 @@ export async function requestPayment(_req: PaymentRequest): Promise<PaymentResul
       ? (import.meta.env?.VITE_TOSS_CLIENT_KEY as string | undefined)
       : undefined;
 
-  if (clientKey) {
-    // TODO(toss/Phase 3D): 심사 통과 후 활성화.
-    //   const { loadTossPayments } = await import("@tosspayments/tosspayments-sdk");
-    //   const toss = await loadTossPayments(clientKey);
-    //   const payment = toss.payment({ customerKey });
-    //   await payment.requestPayment({
-    //     method: "CARD",
-    //     amount: { currency: "KRW", value: _req.amount },
-    //     orderId, orderName: _req.orderName,
-    //     successUrl, failUrl,   // 착지에서 confirm-payment 호출
-    //   });
-    // 결제창은 리다이렉트로 흐름을 넘기므로 여기서 return이 아니라 리다이렉트로 종료된다.
-    // 배선 전까지는 아래 mock으로 폴백(키만 넣고 UI 미배선 시 조용히 죽지 않게).
+  if (clientKey && _req.order) {
+    try {
+      // 동적 import — 키 미주입 번들에선 SDK가 로드되지 않는다
+      const { loadTossPayments, ANONYMOUS } = await import("@tosspayments/tosspayments-sdk");
+      const toss = await loadTossPayments(clientKey);
+      // 완전 익명 1회성 플로우(PRODUCT.md) — 비회원 결제 상수 사용, 고객 식별자 미전파
+      const payment = toss.payment({ customerKey: ANONYMOUS });
+      await payment.requestPayment({
+        method: "CARD",
+        amount: { currency: "KRW", value: _req.order.amount }, // 서버 원장 금액 — 재계산 금지
+        orderId: _req.order.orderId,
+        orderName: _req.orderName,
+        successUrl: `${window.location.origin}/payment/success`,
+        failUrl: `${window.location.origin}/payment/fail`,
+      });
+      // 정상 경로는 리다이렉트로 페이지를 떠난다 — 여기 도달해도 성공으로 치지 않는다.
+      return { ok: false, redirected: true };
+    } catch (e) {
+      const code = (e as { code?: string } | null)?.code;
+      if (code === "USER_CANCEL" || code === "PAY_PROCESS_CANCELED") {
+        return { ok: false, error: "결제가 취소되었어요." };
+      }
+      console.error("[payments] toss requestPayment failed", e);
+      return { ok: false, error: "결제창을 열지 못했어요. 잠시 후 다시 시도해주세요." };
+    }
   }
 
   // mock: 1.5s 후 성공 (Toss 미배선 단계)

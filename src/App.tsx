@@ -22,6 +22,8 @@ import ResetPassword from "./pages/ResetPassword";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Terms from "./pages/Terms";
 import DesignPreview from "./pages/DesignPreview";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import PaymentFail from "./pages/PaymentFail";
 import NotFound from "./pages/NotFound";
 
 /**
@@ -63,6 +65,10 @@ const App = () => (
               <Route path="/story-studio/:id?" element={<StoryStudio />} />
               <Route path="/story-studio/preview" element={<PreviewStory />} />
               <Route path="/preview/:id" element={<PreviewStory />} />
+              {/* Toss 결제창 리다이렉트 착지 — successUrl/failUrl(payments.ts). 항상 등록:
+                  키 미주입(mock) 단계에선 도달 경로가 없고, 도달해도 confirm이 서버에서 거부한다. */}
+              <Route path="/payment/success" element={<PaymentSuccess />} />
+              <Route path="/payment/fail" element={<PaymentFail />} />
               {/* v2(실물책·굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 — 오픈 시 flip.
                   ⚠️ /cart도 이 게이트 안에 있어야 한다 — 장바구니는 실물상품 전용 경로다.
                   디지털 동화책의 유일한 판매 경로는 PreviewStory 인라인 결제(Model C)이며,

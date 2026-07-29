@@ -13,7 +13,7 @@
     "test": "node --test",
     "test:watch": "node --test --watch",
     "docs-lint": "node scripts/docs_lint.ts",
-  "verify": "npm test && npm run typecheck && npm run docs-lint",
+    "verify": "npm test && npm run typecheck && npm run docs-lint",
     "prepare": "husky"
   },
   "dependencies": {
@@ -50,6 +50,7 @@
     "@radix-ui/react-tooltip": "^1.2.7",
     "@supabase/supabase-js": "^2.81.1",
     "@tanstack/react-query": "^5.83.0",
+    "@tosspayments/tosspayments-sdk": "^2.7.1",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
