@@ -42,6 +42,7 @@ import {
   padWithLockedPlaceholders,
   mergePagesByNumber,
   authoredPagesInRange,
+  canMarkCompleted,
   type PageRange,
   type SceneSpecLite,
 } from "@/lib/previewAsync";
@@ -1557,7 +1558,19 @@ const PreviewStory = () => {
         imagePrompt: p.imagePrompt ?? null,
         imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
       }));
-      await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
+      // [P0-6] 전량이 있을 때만 완성표시. 위 복구가 실패했는데도 completed를 찍으면
+      // **4페이지 + 백지 16페이지가 "완성책"으로 영구 확정**된다(새로고침하면 복구 배너도
+      // 사라지고, 재열람 self-heal은 이미지만 고쳐서 영영 못 채운다 — 환불 사유 1순위).
+      // 미완이면 in-progress로 남긴다: payment_status='paid'와의 조합으로 이미 식별되므로
+      // 새 status 값(=마이그레이션)이 필요 없다.
+      if (canMarkCompleted(pagesForDb.length, STORYBOOK_PAGE_COUNT)) {
+        await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
+      } else {
+        console.warn(
+          `[preview-async] 미완(${pagesForDb.length}/${STORYBOOK_PAGE_COUNT}) — 완성표시 보류. ` +
+          `결제상태는 유지되므로 재열람 시 self-heal이 채운다.`,
+        );
+      }
     }
     // 잠금 해제된 나머지 페이지 이미지 생성. 최신 스냅샷(storyPagesRef)으로 stale 방지 +
     // 무료생성이 아직 진행 중이면 single-flight 가드가 끝난 뒤 자동 재실행.
