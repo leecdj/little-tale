@@ -19,6 +19,27 @@ export function globalDayKey(d: Date, scope = ""): string {
   return `global:${ns(scope)}${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
+/**
+ * X-Forwarded-For에서 레이트리밋에 쓸 클라이언트 IP를 고른다 — **마지막 홉**.
+ *
+ * [보안 2026-07-28 P1-4] 프록시는 클라이언트가 보낸 XFF 뒤에 실제 IP를 append한다.
+ * 따라서 **첫 항목은 요청자가 자유롭게 채우는 값**이고, 그걸 버킷 키로 쓰면 요청마다
+ * 랜덤 IP를 보내는 것만으로 IP 축이 무력화된다(카운터가 항상 1).
+ *
+ * 마지막 항목은 어떤 플랫폼 동작에서도 첫 항목보다 나쁘지 않다:
+ *  - append   → `<공격자 주장>, <실제>`  → 마지막 = 실제 IP ✅
+ *  - 전면 교체 → `<실제>`                → 항목 1개, 마지막 = 첫 = 실제 IP ✅
+ *  - 무처리   → `<공격자 주장>`          → 여전히 스푸핑 가능 ⚠️ (플랫폼 실측 필요: 감사 §9-C 4번)
+ *
+ * IPv6·포트·공백을 그대로 통과시킨다 — 키의 유일성만 중요하고 파싱 정확도는 불필요하다.
+ * 길이 상한 64: `tts_usage.bucket`이 PK라 무한 문자열이 오면 테이블이 팽창한다.
+ */
+export function clientIpFromXff(xff: string | null | undefined): string {
+  const hops = (xff ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const last = hops.length ? hops[hops.length - 1] : "";
+  return last ? last.slice(0, 64) : "unknown";
+}
+
 /** per-IP 10분 버킷 — ip:[scope:]<ip>:YYYYMMDDHHmm (분을 10분 단위로 내림, UTC). */
 export function ipWindowKey(ip: string, d: Date, scope = ""): string {
   const min10 = Math.floor(d.getUTCMinutes() / 10) * 10;

@@ -27,14 +27,23 @@
  * RPC가 실패하면 통과가 아니라 **차단**이다. fail-open이면 카운터가 죽는 순간 방어도 함께
  * 죽어 "가드가 있다"는 착각만 남는다. 대가: DB 장애 시 생성이 멈춘다.
  */
-import { globalDayKey, ipWindowKey, isRateLimited, type Limits } from "./tts/rateLimit.ts";
+import { globalDayKey, ipWindowKey, isRateLimited, clientIpFromXff, type Limits } from "./tts/rateLimit.ts";
 import { corsHeaders } from "./constants.ts";
 
 export type { Limits };
 
-/** 요청자 IP — 프록시 체인의 첫 항목. 없으면 "unknown"(그 버킷을 공유하게 되나 무한보다 낫다). */
+/**
+ * 요청자 IP — 프록시 체인의 **마지막** 홉. 없으면 "unknown"(버킷을 공유하나 무한보다 낫다).
+ *
+ * [보안 2026-07-28 P1-4] 구현은 `clientIpFromXff`(tts/rateLimit.ts)에 단일화했다.
+ * 구 동작은 **첫 항목**이었는데 그건 요청자가 자유롭게 채우는 값이라, 매 요청 랜덤 XFF만
+ * 보내면 IP 축이 무력화됐다. 이 가드는 `generate-character-images`(요청당 Gemini 3장+Vision 3콜)
+ * 를 포함한 유료 API 7개가 쓰므로, TTS만 고치고 여기를 두면 더 비싼 표적이 그대로 열린다.
+ * ⚠️ `guardPaidCall`을 subject 없이 호출하면 ip축과 3번째 축이 **둘 다 이 값**으로 붕괴한다
+ * (`generate-character-images/index.ts` 사례) — 그 경우 남는 방어는 전역 상한뿐이다.
+ */
 export function clientIp(req: Request): string {
-  return (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+  return clientIpFromXff(req.headers.get("x-forwarded-for"));
 }
 
 function pad(n: number): string {

@@ -123,9 +123,27 @@ export const generateStoryPagesBodySchema = z
   })
   .strip();
 
+/**
+ * [보안 2026-07-28 P1-4] storyId는 Storage 키의 **첫 경로 세그먼트**로 그대로 쓰인다
+ * (`${storyId}/${seg}-${persona}.mp3` — tts/ttsHelpers.ts). 이전 `zStr`(max 1000, 형식 무검증)은
+ * `a/b/c`를 허용해 무인증 호출자가 story-tts 버킷 임의 깊이에 쓸 수 있었다(service_role이라 RLS 우회).
+ *
+ * ⚠️ UUID 강제는 **틀린 처방**이다 — fetch 호출부 4곳으로 흘러드는 정상 값 5개 형태
+ * (DB uuid · `q1pre-{uuid}` · `pre-{uuid}` · `story_{ts}_{rand}` · `"preview"`) 중 4개를 깨뜨린다.
+ * 그중 질문 낭독은 **무료 구간**이라 절대룰 #6 대상이다(전수 목록은 securitySurface.test.ts).
+ * 게다가 공격자는 UUID를 무한 생성할 수 있어 레이트리밋 우회는 그대로다.
+ * 실제 취약점은 **경로 주입**이므로 경로 구분자·상대경로만 차단한다.
+ * (레이트리밋 우회의 근본 해결은 per-user 축이 필요하고, 그건 프런트가 세션 JWT를 보내야 가능 — BACKLOG W5-1.)
+ */
+const storagePathSegment = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/, "storyId는 경로 구분자 없는 단일 세그먼트여야 합니다");
+
 export const generateTtsBodySchema = z
   .object({
-    storyId: zStr,
+    storyId: storagePathSegment,
     pageNumber: z
       .union([z.number().int().min(0).max(50), z.literal("preview")])
       .optional(),
