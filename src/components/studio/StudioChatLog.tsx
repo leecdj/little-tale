@@ -7,8 +7,10 @@ import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { SummaryRecall } from "@/components/studio/SummaryRecall";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
+import type { RecallCard } from "@/lib/summaryRecall";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
@@ -28,6 +30,12 @@ interface StudioChatLogProps {
   /** 무대 모드(장면 배경 있음) — AI 버블을 반투명 머티리얼로 */
   onStage?: boolean;
   isLoading: boolean;
+  /**
+   * [S9] Q10 요약 대기 동안만 채워짐(StoryStudio finaleRecallActive) — 있고 1장 이상이면
+   * 하단 점 3개(TypingIndicator) 자리에서 조각 회상 슬라이드쇼(SummaryRecall)로 대체.
+   * 없거나 0장(타이핑만 한 세션)이면 기존 점 3개 그대로 — 회귀 0 폴백.
+   */
+  summaryRecallCards?: RecallCard[];
   messagesEndRef: RefObject<HTMLDivElement>;
   /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
   containerRef: RefObject<HTMLDivElement>;
@@ -38,7 +46,7 @@ interface StudioChatLogProps {
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+    isLoading, summaryRecallCards, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -147,9 +155,15 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           });
         })()}
 
-        {shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) && (
-          <TypingIndicator avatarUrl={aiAvatarUrl} />
-        )}
+        {/* [S9] Q10 요약 대기(summaryRecallCards 有)는 점 3개 대신 조각 회상 — 같은 게이트라
+            버블 reveal 중 이중 표시 방지(#1/#2 규칙)와 isLoading 해제 시 자연 퇴장을 그대로 상속.
+            카드 0장(전부 타이핑 답변)이면 기존 점 3개 폴백. */}
+        {shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) &&
+          (summaryRecallCards && summaryRecallCards.length > 0 ? (
+            <SummaryRecall cards={summaryRecallCards} avatarUrl={aiAvatarUrl} theme={theme} onStage={onStage} />
+          ) : (
+            <TypingIndicator avatarUrl={aiAvatarUrl} />
+          ))}
         <div ref={messagesEndRef} />
       </div>
     </div>
