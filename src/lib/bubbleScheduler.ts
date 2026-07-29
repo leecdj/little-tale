@@ -9,17 +9,24 @@
  * 불변: 체인은 반드시 완주한다 (어느 신호가 먼저 와도 advance).
  */
 
-export type BubbleSignal = "audioEnded" | "timerFired" | "audioErrored";
+/**
+ * - userTapped: 아이가 화면을 탭해 "다음"을 요청 (감사 P1 A-1)
+ *   그림책 앱의 보편 문법이 "탭=다음"인데 이 시퀀서엔 입력 경로가 아예 없어서,
+ *   text-only 모드에선 한 턴 최대 ~19.5초를 앞당길 방법이 없었다(그 전엔 선택지도 안 뜬다).
+ *   기존 3신호와 **완전히 동등**하게 취급한다 — 게이트가 이미 idempotent라 경합도 안전하다.
+ */
+export type BubbleSignal = "audioEnded" | "timerFired" | "audioErrored" | "userTapped";
 
 /**
  * 버블 하나의 완료 여부 판단 (순수).
- * audioEnded 또는 timerFired 또는 audioErrored 중 하나라도 수신 → true.
+ * 네 신호 중 하나라도 수신 → true (어느 것이 먼저 와도 체인은 완주한다).
  */
 export function shouldAdvance(signals: Set<BubbleSignal>): boolean {
   return (
     signals.has("audioEnded") ||
     signals.has("timerFired") ||
-    signals.has("audioErrored")
+    signals.has("audioErrored") ||
+    signals.has("userTapped")
   );
 }
 

@@ -187,3 +187,31 @@ test("textOnlyDisplayMs: 아주 긴 버블도 6500ms 상한", () => {
   const veryLong = "가".repeat(200);
   assert.equal(textOnlyDisplayMs(veryLong), 6500);
 });
+
+// ── userTapped (2026-07-29, 감사 P1 A-1 탭-스킵) ────────────────────────────
+
+test("userTapped 단독으로도 진행한다 — 탭이 기존 3신호와 동등", () => {
+  assert.equal(shouldAdvance(new Set<BubbleSignal>(["userTapped"])), true);
+});
+
+test("탭은 게이트를 1회만 연다 — 연타해도 advance 1회 (idempotent)", () => {
+  let advanced = 0;
+  const gate = createBubbleGate(() => { advanced += 1; });
+  gate.receive("userTapped");
+  gate.receive("userTapped");
+  gate.receive("userTapped");
+  assert.equal(advanced, 1);
+});
+
+test("탭 뒤 늦게 도착한 오디오 신호는 무시된다 — 중복 진행 없음", () => {
+  let advanced = 0;
+  const gate = createBubbleGate(() => { advanced += 1; });
+  gate.receive("userTapped");
+  gate.receive("audioEnded");   // 탭으로 멈춘 오디오의 뒤늦은 onended
+  gate.receive("timerFired");   // 아직 살아있던 폴백 타이머
+  assert.equal(advanced, 1);
+});
+
+test("탭이 없으면 기존 동작 그대로 — 신호 없는 상태는 대기", () => {
+  assert.equal(shouldAdvance(new Set<BubbleSignal>()), false);
+});
