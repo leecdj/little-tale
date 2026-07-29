@@ -21,9 +21,9 @@ test("paywallAuthorLabel: 미입력·폴백은 '우리 작가님' ('어린 작�
 });
 
 test("paywallParentFrame: 실명/폴백", () => {
-  assert.equal(paywallParentFrame("하늘"), "하늘의 첫 책");
-  assert.equal(paywallParentFrame(undefined), "우리 아이의 첫 책");
-  assert.equal(paywallParentFrame(FALLBACK_AUTHOR_NAME), "우리 아이의 첫 책");
+  assert.equal(paywallParentFrame("하늘"), "하늘의 책");
+  assert.equal(paywallParentFrame(undefined), "우리 아이의 책");
+  assert.equal(paywallParentFrame(FALLBACK_AUTHOR_NAME), "우리 아이의 책");
 });
 
 test("lockedPageNumbers: 무료 2/전체 20 → 3..20 (18장)", () => {

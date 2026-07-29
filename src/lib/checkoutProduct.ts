@@ -3,9 +3,14 @@ import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
 
 /** 현재 판매: 디지털 동화책만 (실물 인쇄 없음) */
+/**
+ * 🔴 "첫 책/첫 동화책" 표현 금지 (2026-07-31 편집장 결정) — 두 번째 책을 만든 아이에게도
+ * "첫 책"으로 표시돼 거짓이 된다. 제품은 재구매(다음 모험)를 유도하므로 순번을 주장하지
+ * 않는다. `checkoutProduct.test.ts`가 이 불변식을 잠근다.
+ */
 export const DIGITAL_STORY_PRODUCT = {
   type: "digital" as const,
-  name: "우리 아이의 첫 동화책 (디지털)",
+  name: "우리 아이의 동화책 (디지털)",
   // 🔴 설명 문구를 다시 넣게 되면 실제 제공물만 적는다 — 구 문구 "결제 후 이메일로 링크
   //    발송"은 발송 기능이 존재하지 않는 허위 표시였다(2026-07-29 마케팅 감사 F3).
   //    한 줄 설명(description)은 F8에서 수량화 가치 스택(CHECKOUT_VALUE_STACK)으로 대체돼 제거.
@@ -37,15 +42,15 @@ function realAuthorName(authorName?: string): string | null {
 
 /**
  * 결제 시트 **화면 표기** 상품명 (F8 — 2026-07-29 마케팅 감사) —
- * 일반명 "디지털 동화책" 대신 아이의 작품으로 부른다: "《제목》 — {이름} 작가의 첫 동화책".
- * 폴백: 제목 없음 → "{이름} 작가의 첫 동화책" / 이름 없음 → "우리 아이의 첫 동화책" 프레임
+ * 일반명 "디지털 동화책" 대신 아이의 작품으로 부른다: "《제목》 — {이름} 작가의 동화책".
+ * 폴백: 제목 없음 → "{이름} 작가의 동화책" / 이름 없음 → "우리 아이의 동화책" 프레임
  * / 둘 다 없음 → 기본 상품명.
  */
 export function checkoutDisplayName(storyTitle?: string, authorName?: string): string {
   const title = normalizeTitle(storyTitle);
   const author = realAuthorName(authorName);
   if (!title && !author) return DIGITAL_STORY_PRODUCT.name;
-  const suffix = author ? `${author} 작가의 첫 동화책` : "우리 아이의 첫 동화책";
+  const suffix = author ? `${author} 작가의 동화책` : "우리 아이의 동화책";
   return title ? `《${title}》 — ${suffix}` : suffix;
 }
 
@@ -57,7 +62,7 @@ export function checkoutDisplayName(storyTitle?: string, authorName?: string): s
  */
 export function checkoutOrderName(storyTitle?: string): string {
   const title = normalizeTitle(storyTitle);
-  return title ? `《${title}》 — 우리 아이의 첫 동화책` : DIGITAL_STORY_PRODUCT.name;
+  return title ? `《${title}》 — 우리 아이의 동화책` : DIGITAL_STORY_PRODUCT.name;
 }
 
 /**
