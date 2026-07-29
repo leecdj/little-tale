@@ -332,7 +332,10 @@
     .animate-float,
     .animate-bounce-gentle,
     .animate-wiggle,
-    .animate-sheen {
+    .animate-sheen,
+    /* 해금 축하 컨페티 — 소비처가 생겼으므로(결제 성공 오버레이) 감속 대상에 포함한다.
+       그동안 dead 자산이라 이 목록에 없어도 실해가 없었다. */
+    .animate-confetti-fall {
       animation: none !important;
     }
   }

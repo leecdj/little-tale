@@ -42,10 +42,14 @@ export const LockedPagesTeaser = ({
            빌드 시 생성되지 않아 무음 실패하므로 인라인 style로 지정한다. */
         style={{ gridTemplateColumns: `repeat(${shots.length + 1}, minmax(0, 1fr))` }}
       >
+        {/* [감사 P0-1] 아이 여정 내내 보상 모션이 화려하다가, 정작 부모가 지갑을 여는 화면에서
+            모션이 0이었다(전환 레버가 모션 사각지대). 이미 받은 그림이 하나씩 놓이는 stagger로
+            "여기까지 네가 만든 것"을 시간 축으로 보여준다 — 기존 pop 재사용, 1회 재생. */}
         {shots.map((url, i) => (
           <div
             key={url}
-            className="aspect-[3/4] rounded-md overflow-hidden border border-black/[0.06] bg-card shadow-sm"
+            className="aspect-[3/4] rounded-md overflow-hidden border border-black/[0.06] bg-card shadow-sm animate-pop"
+            style={{ animationDelay: `${i * 90}ms` }}
           >
             <img
               src={url}
@@ -54,7 +58,10 @@ export const LockedPagesTeaser = ({
             />
           </div>
         ))}
-        <div className="aspect-[3/4] rounded-md border border-dashed border-primary/40 bg-primary/[0.07] flex flex-col items-center justify-center gap-0.5 text-primary">
+        <div
+          className="aspect-[3/4] rounded-md border border-dashed border-primary/40 bg-primary/[0.07] flex flex-col items-center justify-center gap-0.5 text-primary animate-pop"
+          style={{ animationDelay: `${shots.length * 90}ms` }}
+        >
           <Lock className={compact ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden />
           <span className={cn("font-extrabold leading-none", compact ? "text-[11px]" : "text-xs")}>
             +{lockedCount}
@@ -131,9 +138,15 @@ export const PaywallCtaPanel = ({
       freeShotUrls={freeShotUrls}
       compact={compact}
     />
+    {/* CTA 광택 — index.css의 sheen keyframe이 정의만 되고 소비처가 0이었다(이 용도로 설계된
+        형태 그대로). 전환 버튼 하나에만 얹어 "여기를 누르는 것"임을 정지 화면에서도 말하게 한다.
+        reduced-motion에서는 index.css 하단 블록이 이 애니메이션을 정지시킨다. */}
     <Button
       variant="hero"
-      className={cn("w-full rounded-full touch-target-lg font-extrabold", compact ? "max-w-xs h-11 text-sm" : "h-12")}
+      className={cn(
+        "w-full rounded-full touch-target-lg font-extrabold animate-sheen",
+        compact ? "max-w-xs h-11 text-sm" : "h-12",
+      )}
       onClick={onPayClick}
     >
       끝까지 읽어주기 · {DIGITAL_PRICE_LABEL}
