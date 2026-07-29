@@ -113,6 +113,26 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 
 > 코드·config에 없는 배포 순서·주의사항. `supabase functions deploy <name>`은 기본, 아래는 함수별 추가 절차.
 
+### 8.0 역할 분담 — 머지·배포·검증 (2026-07-30 편집장 결정)
+
+**사용자(편집장)의 몫은 GitHub에서 PR 머지 버튼 하나다.** 나머지는 전부 AI가 수행한다:
+
+1. 커밋 직후 **AI가 push + PR 링크 제공** (물어보지 않는다)
+2. 머지 확인 후 **AI가 워크트리 `git pull --ff-only`** → HEAD가 머지 커밋인지 확인
+3. **AI가 배포 대상 산출**(`node scripts/edge_deps.ts <변경파일…>`) → **AI가 직접 배포**
+4. **AI가 업로드 목록 육안 확인** — 변경된 `_shared/*.ts`·신규 파일이 목록에 보여야 신코드다
+   (안 보이면 pull 전 옛 코드가 올라간 것 — CLI "Deployed" 성공은 증거가 아니다, 절대룰 #3)
+5. **AI가 라이브 실측**(curl 등 관측 가능한 마커)까지 마치고 결과를 보고한다
+6. 마이그레이션 SQL·시크릿 주입 등 사용자 권한이 필요한 것만 **복붙 가능한 정확한 절차**로 넘긴다
+
+**실측 일반 원칙**: 검증 항목 중 AI가 도구로 대신할 수 있는 것(curl·grep·스크립트·브라우저 MCP)은
+**전부 AI가 먼저 수행**하고, 사용자에게는 사용자만 할 수 있는 것(실기기·아이 실플레이·심미 판정·
+외부 콘솔 조작)만 남긴다. 배포·실측을 명령어 목록으로 사용자에게 통째로 넘기는 보고는 이 계약 위반.
+
+> 근거 사고(2026-07-30): AI가 배포를 "머지 후 3줄 실행"으로 안내 → 사용자가 pull 전 워크트리에서
+> 실행 → confirm-payment 옛 코드 업로드 + 신규 함수 2개 "no such file". 사람이 절차를 외우게
+> 하지 말고 AI가 절차를 수행한다.
+
 ### generate-tts
 - **배포 순서(필수):** `supabase db push` → `supabase functions deploy generate-tts` → `TYPECAST_API_KEY` 시크릿 set(question 음성도 Typecast로 통일). *(이 순서·시크릿 의무는 config.toml에 없다 — config엔 `verify_jwt`만 있음.)*
 - **상태:** page(책 읽기, Typecast) = V1 라이브. question(질문 읽기, Typecast) = **V2-A, 구현 = 본 브랜치 · main 머지·배포 대기**.
