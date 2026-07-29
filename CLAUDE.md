@@ -188,6 +188,7 @@ Sprint 1+2에서 구축된 15+ 신규 파일은 명확한 의도로 설계됨. �
 npm run dev                                        # 개발 서버
 npm run typecheck                                  # ⚠️ 반드시 이 명령(tsc -p tsconfig.app.json = CI와 동일). tsconfig.json 직접 사용 금지 — CI와 달라 프론트 에러를 놓친다
 npm test                                           # node --test (모든 *.test.ts) — vitest는 이 환경에서 hang
+npm run verify                                     # CI의 차단 게이트 3종(test+typecheck+docs-lint)을 한 번에 — 머지 전 셀프체크. CI가 죽었을 때의 대체 경로이기도 하다
 supabase functions deploy <function-name>          # Edge Function 배포 (코드 수정 후 필수)
 grep -rEn "['\"]gpt-" supabase/functions/          # 텍스트 LLM 호출부 전수 (모델 변경 시 전부 동시 수정 — 절대룰 #2)
 ```
