@@ -52,10 +52,9 @@ export const storyQuestionsBodySchema = z
     childName: z.string().max(100).optional(),
     /** [변주시드] 0-3 — companion 재플레이 변주 (시작 배경·goal/helper 후보 로테이션). */
     variationSeed: z.number().int().min(0).max(3).optional(),
-    /** [장면 대본] 세션 시작 planOnly 콜에서 받은 확정 5장면 대본 — 매 턴 회신. */
-    scenePlan: z.unknown().optional(),
-    /** [장면 대본] true면 세션 시작 1콜: 플래너만 실행하고 { scenePlan } 반환(턴 조립 없음). */
-    planOnly: z.boolean().optional(),
+    // [보안 2026-07-28 M-4] scenePlan·planOnly 제거. planOnly는 무인증 24회 호출로 6테마 전
+    // 에피소드 설계도를 반환했고, scenePlan은 받기만 하고 읽는 코드가 0건이었다(orphan).
+    // 프런트 배선은 d49c8caf에서 이미 제거됨. `.strip()`이라 구 클라가 보내도 무시된다.
   })
   .strip();
 

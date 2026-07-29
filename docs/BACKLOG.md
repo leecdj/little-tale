@@ -26,6 +26,7 @@
 
 ## 🔴 런칭 차단 (돈 받으려면 필수)
 
+- [ ] **보안 감사 후속 실행 1~10단계 (⭐3단계 = `stories` INSERT 봉쇄가 결제의 진짜 1번)** — 순서·목표·성공기준 = `docs/audits/2026-07-28-security-remediation-plan.md`, 진단 = `docs/audits/2026-07-28-security-audit.md`. 단계당 1브랜치·1PR. **10단계(Toss)는 3·4단계 완료가 전제** — 안 하면 실결제를 완벽히 붙여도 `payment_status:'paid'`를 클라가 직접 INSERT해 페이월이 0원에 열린다. `[확인법]` 계획서 §진행 현황 표 vs 머지된 PR 목록 대조 + 감사 §9-A 첫 SQL로 INSERT 권한 실측
 - [ ] **Experience Audit 후속 실행 S2~S20 (P0 잔여 = S4 parental gate·S5 클라이맥스 연출)** — 순서·목적·성공기준 = `docs/audits/2026-07-26-experience-audit-plan.md`. 태스크당 1브랜치·1PR로 순차 진행(S1 결제경로 이탈 구멍 3개는 본 계획의 첫 PR로 완료 — ADR-0017). S4는 Toss 실결제 배선의 선행 조건. `[확인법]` 계획서 S표 vs 머지된 PR 목록 대조
 - [ ] **랜딩 신뢰 P0 — 깨진 샘플 표지 2장 + "진짜 이야기" 후기 라벨** — `storybook-sample-1.jpg`·`sample-4.jpg`에 AI 깨진 영문("Wacliea Book Story Book" 등)이 그대로 히어로·쇼케이스에 노출되고, 창작 후기 10건이 "부모님들이 전해 주는 진짜 이야기예요" + "1,200+명" 배지로 표기됨(pre-launch 거짓 소셜프루프 — 표시광고법 리스크). 상세·개선안 = `docs/audits/2026-07-26-experience-audit.md` §8 P0-4. `[확인법]` `src/assets/storybook-sample-1.jpg` 열어 영문 텍스트 육안 + `grep -n "진짜 이야기\|1,200+" src/pages/HomePage.tsx`
 - [ ] **⭐ 배포후 실플레이 QA 1권 완주 — 통합 게이트** — 여러 항목이 각자 "실플레이 QA 잔여"로 흩어져 있던 것을 **한 번의 완주로 동시 검증**하도록 통합. 라이브(배포 프리뷰)에서 sprout+companion 1권 완주하며 아래를 육안 확인:

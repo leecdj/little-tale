@@ -475,9 +475,10 @@ serve(async (req) => {
     }
 
     // Legacy compatibility: wrap in storybook object if needed
-    const responseData = result.coverMetadata
-      ? { ...result, validationReport }
-      : { storybook: result, validationReport };
+    // [보안 2026-07-28 M-1] validationReport는 응답에서 제외한다. 내부 품질 루브릭(페이지별
+    // 점수·감점 사유 문자열·금칙 추상어 탐지 결과)이 그대로 나가 응답 diff만으로 감점 가중치까지
+    // 역산 가능했다. 프런트 소비부는 0건이었다. 내부 repair 타겟팅은 계속 validationReport를 쓴다.
+    const responseData = result.coverMetadata ? result : { storybook: result };
 
     return successResponse(responseData);
   } catch (error) {

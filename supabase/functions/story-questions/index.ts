@@ -30,7 +30,6 @@ import {
 } from "../_shared/featureFlags.ts";
 import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.ts";
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
-import { buildDefaultScenePlan } from "../_shared/prompts/companionScenePlan.ts";
 import { renderAuthoredTurn } from "../_shared/prompts/companionTemplates.ts";
 import { deriveCompanionCast } from "../_shared/prompts/companionCast.ts";
 import { BEATS_SPROUT } from "../_shared/prompts/companionBeats.ts";
@@ -125,12 +124,10 @@ serve(async (req) => {
     let lastAttemptFetchMs = 0;
     let totalAttempts = 0;
 
-    // [완전저작 §⑤] planOnly: 플래너 LLM 콜 소멸 — 순수 default plan 응답 (구버전 프론트 호환 유지).
-    const planOnly = (parsedBody.data as { planOnly?: boolean }).planOnly === true;
-    if (companionNative && planOnly) {
-      const theme = storyTheme || "adventure";
-      return successResponse({ scenePlan: buildDefaultScenePlan(theme, variationSeed ?? 0) });
-    }
+    // [보안 2026-07-28 M-4] planOnly 분기 제거. 요청 1건이 (theme,seed) 하나의 5장면 대본 전체
+    // (장면 id·극작 역할 라벨·무대·소품·전환·goalVariants의 위기 원문)를 반환해, 무인증 24회
+    // 호출로 6테마 전 에피소드 설계도가 나갔다. 프런트 배선은 d49c8caf에서 이미 제거됐고
+    // (`refactor(fa): drop scenePlan/planOnly frontend wiring`) 소비부는 0건이었다.
 
     // [완전저작 spec 2026-07-07] companion 턴 — 저작 팔레트 결정론 조립. 챗 턴 LLM 0콜
     //   (COMPANION_LLM=on일 때만 additive 양념 1콜 — 실패 시 조용히 생략, 폴백 불필요).
