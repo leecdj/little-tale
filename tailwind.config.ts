@@ -174,6 +174,12 @@ export default {
           "0%, 100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-4px)" },
         },
+        // [S10] 아바타 숨쉬기 — bob급 진폭(48px 원에서 ~2px). 사고 시간(최장 체류)에
+        // 초상이 "죽은 인형"으로 멎지 않게. reduced-motion 킬리스트(index.css §6)에 등재.
+        breathe: {
+          "0%, 100%": { transform: "scale(1) translateY(0)" },
+          "50%": { transform: "scale(1.04) translateY(-1px)" },
+        },
         shim: {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
@@ -200,6 +206,8 @@ export default {
         "fade-in": "fade-in 0.4s ease-out",
         "scale-in": "scale-in 0.3s ease-out",
         bob: "bob 3.2s ease-in-out infinite",
+        // 4.2s = 성인 안정호흡(분당 ~14회)보다 느린 "잠든 숨" 페이스 — 눈에 띄지 않게 살아있음
+        breathe: "breathe 4.2s ease-in-out infinite",
         shim: "shim 2.3s linear infinite",
         twinkle: "twinkle 1.8s ease-in-out infinite",
         flip: "flip 0.6s ease-in-out forwards",

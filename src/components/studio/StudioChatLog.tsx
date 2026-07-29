@@ -64,6 +64,14 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
   const bubbleRevealActive =
     companion && lastAiIdx >= 0 && sayBubbles.length > 0 && revealedBubbleCount < sayBubbles.length;
 
+  // [S10] 숨쉬기 상호 배타 — 어떤 인디케이터(#1 reveal 대기 or #2 전역 로딩)든 떠 있으면
+  // 그 인디케이터의 아바타(TypingIndicator, breathe 상시)가 유일한 "살아있는 지점"이고
+  // 히스토리 버블 아바타는 전부 정지. 인디케이터가 없을 때(=사고 시간, 카드 대기)만
+  // 마지막 AI 버블 아바타가 숨쉰다. 이 규칙이 "한 화면 최대 1개 맥동"을 증명 가능하게 한다
+  // (2026-07-30 리뷰 반례: 로딩 중 직전 버블+인디케이터 2개 동시 맥동).
+  const indicatorVisible =
+    bubbleRevealActive || shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive });
+
   return (
     <div ref={containerRef} className="flex-1 overflow-y-auto px-4 py-5 sm:py-6 short:py-2 scroll-smooth">
       <div className="max-w-2xl lg:max-w-4xl mx-auto space-y-4 sm:space-y-5">
@@ -109,6 +117,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       onStage={onStage}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
+                      // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
+                      // 한 화면에 하나만 맥동(과자극 경계). 인디케이터가 떠 있으면 그쪽이 우선.
+                      breatheAvatar={!indicatorVisible && bIdx === visibleBubbles.length - 1}
                     />
                   ))}
                   {revealedBubbleCount < sayBubbles.length && (
@@ -131,6 +142,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       onStage={onStage}
                       aiName={aiDisplayName}
                       aiImageUrl={aiAvatarUrl}
+                      // [S10] 마지막 AI 메시지(사고 시간에 화면에 떠 있는 그 메시지)의
+                      // 마지막 버블 아바타만 숨쉬기 — 스크롤백 동시 맥동 방지.
+                      // 로딩 중(인디케이터 표시)엔 직전 메시지도 정지(상호 배타).
+                      breatheAvatar={!indicatorVisible && idx === lastAiIdx && bIdx === msg.sayBubbles!.length - 1}
                     />
                   ))}
                 </div>
@@ -145,6 +160,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 onStage={onStage}
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
+                breatheAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx}
                 authorFaceUrl={!msg.isAI && companion ? AUTHOR_FACE_URL : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}

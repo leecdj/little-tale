@@ -23,6 +23,13 @@ interface AvatarPortraitProps {
   fallbackTone?: MascotTone;
   /** 얼굴 줌 — 전신 장면 초상은 true(얼굴 확대), 이미 얼굴 프레임인 이미지(작가 얼굴)는 false. */
   zoom?: boolean;
+  /**
+   * [S10] 초상 숨쉬기(animate-breathe) — **활성 아바타에만** 켠다(TypingIndicator·마지막 AI
+   * 메시지). 전 인스턴스에 걸면 스크롤백의 모든 아바타가 4.2s 위상 동기로 동시에 맥동한다
+   * (과자극 경계 위반, 2026-07-30 리뷰). 초상 로드 완료(loaded) 전엔 미적용 — pending 폴백
+   * 마스코트의 bob과 이중 재생 방지.
+   */
+  breathe?: boolean;
   size?: number;
   className?: string;
 }
@@ -32,6 +39,7 @@ export const AvatarPortrait = ({
   alt = "",
   fallbackTone = "companion",
   zoom = true,
+  breathe = false,
   size = AVATAR_SIZE,
   className,
 }: AvatarPortraitProps) => {
@@ -54,7 +62,13 @@ export const AvatarPortrait = ({
   const loaded = status === "loaded";
 
   return (
-    <div className={cn("relative flex-shrink-0", className)} style={{ width: size, height: size }}>
+    // [S10] animate-breathe: 사고 시간(최장 체류)에 초상이 "죽은 인형"으로 멎지 않게 —
+    // 마스코트 폴백의 bob과 같은 급의 미세 숨쉬기(scale 1.04·4.2s). reduced-motion=정지(index.css).
+    // loaded 게이트: pending 구간(~15s 실경로)엔 아래 폴백 Mascot이 자체 bob 중 — 겹치면 이중 모션.
+    <div
+      className={cn("relative flex-shrink-0", breathe && loaded && "animate-breathe", className)}
+      style={{ width: size, height: size }}
+    >
       {/* 초상이 실제로 그려지기 전까지 자리를 지킨다 — 빈 원 금지 */}
       {!loaded && <Mascot size={size} tone={fallbackTone} className="absolute inset-0" />}
       <div
