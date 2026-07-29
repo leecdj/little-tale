@@ -52,12 +52,46 @@ test("[F9] 발급 자격: 미완성·부분 페이지 거부 — 2페이지짜�
   assert.equal((race as { httpStatus: number }).httpStatus, 409);
 });
 
-test("[F9] 발급 자격: 결제+완성+전체 페이지면 통과", () => {
+const illustrated = (n: number, total = 20) =>
+  Array.from({ length: total }, (_, i) => ({
+    pageNumber: i + 1,
+    content: "본문",
+    imageUrl: i < n ? `https://cdn/p${i + 1}.webp` : null,
+  }));
+
+test("[F9] 발급 자격: 삽화 미완성 거부 — 완성 가드가 텍스트만 보므로 그림 0장도 completed가 된다", () => {
+  // 결제 직후: 페이지 20개 전부 있는데 imageUrl은 아직 전부 null (백그라운드 생성 중)
+  const noArt = assessShareEligibility({
+    paymentStatus: "paid",
+    status: "completed",
+    pages: illustrated(0),
+    expectedPageCount: 20,
+  });
+  assert.equal(noArt.ok, false, "삽화 0장 책이 공유되면 안 된다");
+  assert.equal((noArt as { reason: string }).reason, "book illustrations incomplete");
+  // 일부만 그려진 상태도 거부 — 남에게 보여주는 화면에 빈 페이지가 섞이면 자랑이 실패한다
+  assert.equal(
+    assessShareEligibility({
+      paymentStatus: "paid", status: "completed", pages: illustrated(19), expectedPageCount: 20,
+    }).ok,
+    false,
+  );
+  // data: URL은 삽화로 치지 않는다(저장 안 된 임시값)
+  const dataUrlOnly = illustrated(20).map((p) => ({ ...p, imageUrl: "data:image/png;base64,AAA" }));
+  assert.equal(
+    assessShareEligibility({
+      paymentStatus: "paid", status: "completed", pages: dataUrlOnly, expectedPageCount: 20,
+    }).ok,
+    false,
+  );
+});
+
+test("[F9] 발급 자격: 결제+완성+전체 페이지+전체 삽화면 통과", () => {
   assert.deepEqual(
     assessShareEligibility({
       paymentStatus: "paid",
       status: "completed",
-      pages: new Array(20).fill({}),
+      pages: illustrated(20),
       expectedPageCount: 20,
     }),
     { ok: true },

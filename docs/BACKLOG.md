@@ -67,7 +67,7 @@
 - [ ] **Toss 라이브 전환** — 조건: **가맹 심사 통과(라이브 키 수령)**. 키 교체 + 전 구간 한 배포. mock 잔여 구멍(confirm이 소유권만 검증)은 키 주입 시 소멸. `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
 - [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: Toss 라이브. 보상 트리거 = 결제 완주(가입·무료 아님) + 자기추천·중복계정 dedupe 필수. 성장 주 레버(가격 인하 아님).
 - [ ] **런칭프로모 6,900 기간한정** — 조건: Toss 라이브. 만료 카운터 노출 필수(영구 저가 굳음 방지). 상시 얼리버드 4,900 폐기.
-- [ ] **F9 이야기 공유 기능** — 조건: 공유 보안 설계 선행(아동 창작물 노출 경계).
+- [ ] **F9 이야기 공유 기능 — 설계 확정·백엔드 구현 완료, 프런트 잔여** — 설계(검토 반영·편집장 결정 3건 확정) = `docs/superpowers/specs/2026-07-31-f9-share-link-design.md`. 결정: 전체 20p 공개 · 아이 이름 노출 + 고지 · 무기한 + 수동취소. 백엔드 = `story_shares` 마이그레이션 + `create-share-link`·`shared-story` Edge(브랜치 `feat/f9-share-backend`). **잔여**: ①책 렌더러를 `PreviewStory`에서 공용 컴포넌트로 추출(선행 — 안 하면 조판 수정이 한쪽만 적용) ②`/s/:token` 읽기전용 뷰어 ③완독 화면 공유 CTA + 발급 고지 다이얼로그 ④`vercel.json`에 `/s/(.*)` `X-Robots-Tag: noindex`(robots.txt per-agent 그룹은 건드리지 말 것 — 카톡 카드 죽음) ⑤배포: `supabase db push` **먼저** → `functions deploy create-share-link shared-story` → curl 실측. `[확인법]` `curl '<shared-story>?token=…' | jq 'keys'` → 정확히 5키, `.pages[0] | keys` → 3키
 - [ ] **F11 오퍼** — 조건: Toss 라이브.
 - [ ] **F4 Q1 카드 책 반영 비일관** — 조건: 편집장이 "Q1=챗 워밍업, 책 미반영" 결정(문서화 = `companionBook.ts`)을 뒤집을 때. 쟁점은 adventure만 4/4인 비일관.
 - [ ] **STT 음성 답변** — 조건: Voice V2 착수 + 유아 발음 인식률 검증 통과.

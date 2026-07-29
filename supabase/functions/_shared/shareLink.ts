@@ -49,11 +49,17 @@ export interface ShareEligibilityInput {
 }
 
 /**
- * 발급 자격 — **결제 완료 + 완성 + 페이지 온전성**.
+ * 발급 자격 — **결제 완료 + 완성 + 페이지 온전성(개수 AND 삽화)**.
  *
- * 마지막 조건이 있는 이유(설계 §9-9): `syncPagesToDb`가 `pages`와 `status='completed'`를
+ * 뒤 두 조건이 있는 이유(설계 §9-9): `syncPagesToDb`가 `pages`와 `status='completed'`를
  * 함께 쓰는 레이스가 코드 주석에 이미 기록돼 있다(결제 직후 복구 전 동기화 시 무료 N장으로
  * 덮어씀). `paid + completed`만 보면 그 창에서 **2페이지짜리 책**이 영구 공개된다.
+ *
+ * ⚠️ 삽화 조건이 별도인 이유(검수 지적 2026-07-31): 완성 가드는 **텍스트 길이만** 보고
+ * `status='completed'`를 찍으므로, 페이지 20개가 전부 `imageUrl:null`인 상태(이미지 백그라운드
+ * 생성 중)도 개수 검사만으로는 통과한다 → **삽화 0장짜리 책이 남에게 공유된다.**
+ * 공유는 자랑이 목적이라 빈 페이지가 섞이면 기능 자체가 실패한다. 재방문 self-heal이 누락분을
+ * 재생성하므로 이 거부는 영구 차단이 아니다(호출측이 "잠시 후 다시" 안내).
  */
 export function assessShareEligibility(
   input: ShareEligibilityInput,
@@ -68,6 +74,13 @@ export function assessShareEligibility(
   const pages = Array.isArray(input.pages) ? input.pages : [];
   if (pages.length < input.expectedPageCount) {
     return { ok: false, reason: "book pages incomplete", httpStatus: 409 };
+  }
+  const illustrated = pages.filter((p) => {
+    const url = (p as Record<string, unknown> | null)?.imageUrl;
+    return typeof url === "string" && url.startsWith("http");
+  }).length;
+  if (illustrated < input.expectedPageCount) {
+    return { ok: false, reason: "book illustrations incomplete", httpStatus: 409 };
   }
   return { ok: true };
 }
