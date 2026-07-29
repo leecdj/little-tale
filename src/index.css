@@ -115,6 +115,17 @@
     @apply border-border;
   }
 
+  /* [2026-07-30] 모달 열림 시 좌우 여백이 비대칭으로 보인다는 보고에 대한 방어.
+     Radix Dialog는 열릴 때 body 스크롤을 잠근다. 클래식(비-오버레이) 스크롤바 환경에서는
+     그 순간 스크롤바가 사라져 **뷰포트가 넓어지고**, `position:fixed; left:50%`는 뷰포트
+     기준이라 모달이 스크롤바 폭의 절반만큼 오른쪽으로 밀린다(= 좌측 여백이 더 커 보인다).
+     `stable`은 스크롤바 자리를 **항상** 비워 두어 그 이동 자체를 없앤다.
+     ⚠️ macOS 오버레이 스크롤바/헤드리스에서는 gap이 0이라 이 규칙이 no-op이다 —
+     그래서 실측으로는 재현되지 않았고(좌 464 / 우 464), 이 수정은 원인 가설에 대한 방어다. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-background text-foreground font-sans break-keep antialiased;
     -webkit-font-smoothing: antialiased;
