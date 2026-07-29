@@ -594,8 +594,17 @@ const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemin
 const IMAGE_GEN_MAX_RETRIES = 3;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
-/** 해금 축하 컨페티 지속(ms). confetti-fall 2.4s가 끝나고 여운이 남을 만큼만 — 대기를 강제하지 않는다(비차단 오버레이). */
-const UNLOCK_CELEBRATION_MS = 3000;
+/**
+ * 해금 축하 컨페티 지속(ms) — **BookCelebration의 실제 최대 종료 시각 이상**이어야 한다.
+ *
+ * ⚠️ `.animate-confetti-fall` 클래스의 선언값(2.4s)을 근거로 삼으면 틀린다. BookCelebration은
+ * 파티클마다 인라인 style로 delay·duration을 덮어쓰고(인라인이 항상 우선), 그 최댓값은
+ * delay 0.63s(`(i%10)*0.07`) + duration 3.05s(`2+(i%4)*0.35`) = **3.68s**다.
+ * 이보다 짧게 끄면 `i%4===3`인 파티클(28개 중 7개=25%)이 매번 낙하 중에 언마운트돼
+ * 뚝 끊기는 팝 아티팩트가 된다. 여유 120ms를 더해 3800으로 둔다.
+ * (비차단 오버레이라 이 시간이 사용자를 붙잡지는 않는다.)
+ */
+const UNLOCK_CELEBRATION_MS = 3800;
 
 type StoryPageRow = {
   number: number;
