@@ -74,7 +74,8 @@ import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, resolveGameSlot, slotBgKey, type GameSlot } from "@/lib/gameSlots";
 import { prefetchGame, prefetchImage } from "@/components/games/registry";
-import { armGameMusicDelay } from "@/components/games/gameMusic";
+import { armGameMusicDelay, setGameMusicMuted } from "@/components/games/gameMusic";
+import { setGameAudioMuted } from "@/components/games/gameAudio";
 import { PORTAL_MS } from "@/components/games/portalTiming";
 import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
 import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/lib/sceneProgress";
@@ -532,6 +533,15 @@ const StoryStudio = () => {
   const ttsSessionIdRef = useRef(`pre-${crypto.randomUUID()}`);
 
   const sfx = useSfx();
+
+  // [감사 P1 B-1] 챗 음소거를 게임 오디오(신스 SFX·프로시저럴 BGM)에도 동기화.
+  // setGameAudioMuted/setGameMusicMuted는 정의만 있고 호출부 0건이라, 부모가 끈 소리가
+  // 게임 진입 순간 앱 내 최대 음량(마스터 0.39)으로 부활했다. 게임 active 여부와
+  // 무관하게 모듈 플래그만 세팅(무해). ※ "게임 중 뮤트 UI 없음"은 별개 과제(미해결).
+  useEffect(() => {
+    setGameAudioMuted(sfx.muted);
+    setGameMusicMuted(sfx.muted);
+  }, [sfx.muted]);
 
   // [게임화 1단계] 선택 직후 마스코트 리액션 (스펙 §3.3). 무대 모드는 홀수 질문(장면 미완성)에만 발화 —
   //   짝수(장면 완성)는 아래 [보상 순간 B] MomentReward가 담당한다.
