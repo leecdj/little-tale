@@ -41,3 +41,12 @@ verify_jwt = false
 # 결제 후 3문항 서베이(F10) — 익명 집계지만 스팸 상한 목적으로 유저 JWT 필수.
 [functions.submit-survey]
 verify_jwt = true
+
+# 공유 링크 발급/취소(F9) — 소유자만. 함수 내부에서 소유권·결제·완성도 재검증.
+[functions.create-share-link]
+verify_jwt = true
+
+# 공유 링크 조회(F9) — 링크 수신자는 로그인하지 않으므로 무인증이 불가피.
+# 방어는 ①추측 불가 토큰(256비트) ②서버 화이트리스트 응답 ③전용 scope 레이트리밋(fail-open).
+[functions.shared-story]
+verify_jwt = false
