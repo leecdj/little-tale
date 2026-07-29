@@ -21,6 +21,7 @@
 
 ### images
 - [ADR-0005](0005-square-image-1x1.md) — 페이지·표지·미리보기 1:1 정사각 이미지
+- [ADR-0018](0018-gemini-safety-thresholds-and-prompt-hierarchy.md) — Gemini 안전 임계값은 성적 콘텐츠만 강화(위기 비트 오차단 회피), 전 호출 예외 없이 명시, 프롬프트는 안전 규칙이 사용자 입력보다 상위
 
 ### stage-ui
 - [ADR-0008](0008-scene-backdrop-mood-evolution.md) — 무대 배경 씬별 분위기 진화 (테마당 1장 재오픈)

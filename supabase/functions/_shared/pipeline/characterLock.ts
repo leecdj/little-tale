@@ -13,6 +13,7 @@
  */
 
 import type { PortraitAppearance } from "../pipelineTypes.ts";
+import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock } from "../geminiSafety.ts";
 
 // ─── Vision API 외모 추출 ────────────────
 
@@ -67,6 +68,9 @@ export async function extractCharacterAppearance(
       temperature: 0.2,
       responseMimeType: 'application/json',
     },
+    // [보안 6단계 P0-5] Vision 호출도 Gemini다 — 계획서 성공기준 ②는 "전 Gemini 호출"이다.
+    // 이 프롬프트에는 사용자가 지은 characterName이 raw로 들어간다(이 함수 호출부는 무인증).
+    safetySettings: GEMINI_SAFETY_SETTINGS,
   };
 
   // 재시도: 3회 exponential backoff (1s, 2s, 4s)
@@ -88,6 +92,13 @@ export async function extractCharacterAppearance(
       const result = await response.json();
       const candidate = result.candidates?.[0];
       if (!candidate?.content?.parts?.[0]?.text) {
+        // [보안 6단계 P0-5] 안전 차단을 일반 실패와 구분한다 — 구분이 없으면 부적절 입력 유입을
+        // 운영자가 알 수 없고, 모델 장애와 섞여 원인 진단이 불가능하다.
+        const safety = detectSafetyBlock(result);
+        if (safety.blocked) {
+          console.warn(`[characterLock] SAFETY BLOCK stage=${safety.stage} reason=${safety.reason}`);
+          throw new Error(`SAFETY_BLOCKED: ${safety.reason}`);
+        }
         throw new Error('No text in Vision API response');
       }
 
