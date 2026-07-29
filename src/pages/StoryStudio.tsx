@@ -90,6 +90,7 @@ import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
 
@@ -1076,10 +1077,8 @@ const StoryStudio = () => {
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
+        // [보안 P1-1] 세션 JWT — 서버가 호출자를 식별해야 유료 페이지 소유권을 검증할 수 있다.
+        headers: await buildEdgeHeaders(),
         body: JSON.stringify({
           type: "page",
           pageNumber: 1,

@@ -67,6 +67,7 @@ import { BookCelebration } from "@/components/BookCelebration";
 import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
@@ -963,10 +964,8 @@ const PreviewStory = () => {
         {
           method: "POST",
           signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
+          // [보안 P1-1] 세션 JWT — 서버가 호출자를 식별해야 유료 페이지 소유권을 검증할 수 있다.
+          headers: await buildEdgeHeaders(),
           body: JSON.stringify({
             type: "page",
             pageNumber,

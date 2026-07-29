@@ -27,7 +27,12 @@ export function requiresPaidGate(
 ): boolean {
   if (type !== "page") return false;
   const n = typeof pageNumber === "number" ? pageNumber : Number(pageNumber);
-  if (!Number.isFinite(n)) return false; // 페이지 번호 불명 = 게이트 판정 불가 → 무료 경로로 취급(초상 등)
+  // [보안 2026-07-28 P1-2] fail-**closed**. 이전에는 판정 불가 시 `false`(무료 취급)였는데,
+  // `pageNumber:"7x"` 한 줄로 유료 페이지 삽화를 결제 없이 받을 수 있었다.
+  // 구 fail-open 사유였던 "초상 등 오탐 방지"는 바로 위 `type !== "page"`가 이미 거른다 —
+  // 즉 여기 도달했다는 건 호출자가 스스로 '페이지 이미지'라고 선언했다는 뜻이므로,
+  // 번호가 불명이면 무료로 통과시킬 근거가 없다.
+  if (!Number.isInteger(n)) return true;
   return n > freePreviewPages;
 }
 
