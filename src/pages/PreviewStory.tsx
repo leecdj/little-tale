@@ -2173,8 +2173,10 @@ const PreviewStory = () => {
               가로 폰은 폭이 넓어 !isMobile로 잡히므로 이 가드가 없으면 완료 섹션이 끼어든다. */}
           {/* pb-24: 모바일 고정 읽기 툴바(h-[4.75rem])가 마지막 카드(다음 모험 훅)를 덮지 않게
               섹션 자체에 클리어런스를 준다. 데스크탑은 고정 툴바가 없어 pb-8이면 충분. */}
+          {/* max-w-4xl: main은 1280px까지 벌어져 카드가 전폭으로 늘어지면 읽기 폭이 무너진다.
+              상단 헤더(max-w-4xl)와 같은 폭으로 맞춰 세로 축을 정렬한다. */}
           {(hasPaidDigital || !isMobile) && (
-          <div className="mt-10 space-y-5 short:hidden pb-24 md:pb-8">
+          <div className="mt-10 max-w-4xl mx-auto space-y-5 short:hidden pb-24 md:pb-8">
             {/* 🔴 결제했는데 책이 비어 있으면 "완성됐어요"는 거짓말이다 — 돈 낸 사람에게
                 가장 하면 안 되는 말. 복구 안내 + 재시도로 바꾼다(ADR-0012 §3 정직성 계약의 연장).
                 실결제 복귀 시 DB가 비어 도달할 수 있다(위 2겹 방어가 다 실패한 경우). */}
@@ -2205,70 +2207,91 @@ const PreviewStory = () => {
               </div>
             )}
 
+            {/* [완독 액션 + 서베이 — 2026-07-31 재설계]
+                이전: 카드 2개가 세로로 쌓여 완독 화면이 스크롤 3판이었다(편집장 지적).
+                개선 ①**데스크탑은 2열 등높이**(md:flex-row + items-stretch) — 세로가 절반.
+                     모바일(390px)은 세로 유지: 라벨+별 5개가 반폭에 안 들어간다.
+                ②카드 안에서도 주 행동 1개 + 보조 2개를 한 줄로 묶어 위계를 만든다.
+                flex-1은 한쪽만 렌더될 때(이미지 생성 중·서베이 자가숨김) 남은 하나가
+                전폭을 먹어 빈 칸이 안 생긴다 — grid-cols-2였다면 반쪽 카드가 남는다.
+                empty:hidden — 둘 다 안 나올 때 space-y-5가 유령 간격을 만들지 않게. */}
+            <div className="flex flex-col md:flex-row md:items-stretch gap-4 empty:hidden">
+            {/* justify-center: 2열 등높이로 늘어날 때 내용을 **세로 중앙**에 모은다.
+                mt-auto로 버튼만 바닥에 붙이면 헤더와 버튼 사이에 빈 구멍이 생겨
+                옆의 촘촘한 서베이 카드와 대비돼 더 허전해 보인다(데스크탑 실측). */}
             {hasPaidDigital && !paidBookIsEmpty(storyPages.length, hasPaidDigital) && imageGenStats.status !== "running" && (
-              <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
-                <h3 className="font-medium text-foreground text-lg">
-                  다 읽었어요!
-                </h3>
-                <p className="text-sm text-muted-foreground break-keep">
-                  {authorName}의 동화책이 완성됐어요. 전체 {STORYBOOK_PAGE_COUNT}페이지가 내 책장에 저장됐어요.
-                </p>
-                {/* 이미지가 아직 생성 중이어도 강제 이동 없음 — 책장에서 나중에 봐도 됨을 안내 */}
-                <p className="text-xs text-muted-foreground break-keep">
-                  그림은 계속 만들어지고 있어요. 지금 나가도 <strong>내 책장에서 나중에 봐도 돼요</strong>.
-                </p>
+              <div className="md:flex-1 md:min-w-0 flex flex-col justify-center gap-3.5 bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5">
+                <div className="text-center space-y-1">
+                  <h3 className="font-bold text-foreground text-lg">다 읽었어요!</h3>
+                  <p className="text-sm text-muted-foreground break-keep">
+                    {authorName}의 동화책이 완성돼 내 책장에 저장됐어요.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
                 <Button
                   variant="hero"
                   size="lg"
                   onClick={() => navigate("/my-library")}
-                  className="w-full rounded-full touch-target-lg"
+                  className="w-full rounded-full touch-target-lg font-extrabold"
                 >
                   <BookOpen className="w-4 h-4 mr-1.5" />
                   내 책장에서 보기
                 </Button>
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={handleDownloadPdf}
-                  disabled={isDownloadingPdf}
-                  className="w-full rounded-full"
-                >
-                  {/* PDF는 이미지 20장을 받아 합치므로 가장 오래 걸리는 버튼이다 — 아이콘을
-                      스피너로 바꿔 "돌고 있음"을 아이콘으로도 말한다(라벨만 바뀌면 멈춘 걸로 읽힌다). */}
-                  {isDownloadingPdf ? (
-                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden />
-                  ) : (
-                    <Download className="w-4 h-4 mr-1.5" />
-                  )}
-                  {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
-                </Button>
-                {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10:
-                    링크 공유의 일반 성질을 새삼 경고하면 자랑을 유도하는 버튼 앞에서 손이 멈춘다). */}
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={handleShare}
-                  disabled={isSharing || isRevoking}
-                  className="w-full rounded-full"
-                >
-                  {isSharing ? (
-                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden />
-                  ) : (
-                    <Share2 className="w-4 h-4 mr-1.5" />
-                  )}
-                  {isSharing ? "링크 만드는 중…" : activeShareUrl ? "공유 링크 다시 복사" : "책 공유하기"}
-                </Button>
-                {/* 공유 중일 때만 노출 — 무기한 링크의 유일한 회수 수단이다(설계 §7-3). */}
-                {activeShareUrl && (
-                  <button
-                    type="button"
-                    onClick={handleRevokeShare}
-                    disabled={isSharing || isRevoking}
-                    className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+
+                {/* 보조 액션 — 나란히. 전폭 버튼으로 두면 주 CTA와 무게가 같아져 위계가 사라진다. */}
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={handleDownloadPdf}
+                    disabled={isDownloadingPdf}
+                    className="rounded-full h-11 text-[13px] font-semibold"
                   >
-                    {isRevoking ? "끄는 중…" : "공유 끄기"}
-                  </button>
-                )}
+                    {/* PDF는 이미지 20장을 합치므로 가장 오래 걸린다 — 아이콘을 스피너로 바꿔
+                        "돌고 있음"을 아이콘으로도 말한다(라벨만 바뀌면 멈춘 걸로 읽힌다). */}
+                    {isDownloadingPdf ? (
+                      <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
+                    ) : (
+                      <Download className="w-4 h-4 mr-1 shrink-0" />
+                    )}
+                    <span className="truncate">{isDownloadingPdf ? "만드는 중…" : "PDF 저장"}</span>
+                  </Button>
+                  {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10). */}
+                  <Button
+                    variant="outline"
+                    onClick={handleShare}
+                    disabled={isSharing || isRevoking}
+                    className="rounded-full h-11 text-[13px] font-semibold"
+                  >
+                    {isSharing ? (
+                      <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
+                    ) : (
+                      <Share2 className="w-4 h-4 mr-1 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {isSharing ? "만드는 중…" : activeShareUrl ? "링크 복사" : "책 공유"}
+                    </span>
+                  </Button>
+                </div>
+
+                {/* 부가 정보는 액션 아래 작게 — 위에 두면 버튼까지 시선이 늦게 닿는다. */}
+                <p className="text-[11px] text-center text-muted-foreground break-keep">
+                  그림은 계속 만들어지고 있어요. 지금 나가도 <strong className="font-semibold">책장에서 다시 볼 수 있어요</strong>.
+                  {activeShareUrl && (
+                    <>
+                      {" · "}
+                      <button
+                        type="button"
+                        onClick={handleRevokeShare}
+                        disabled={isSharing || isRevoking}
+                        className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                      >
+                        {isRevoking ? "끄는 중…" : "공유 끄기"}
+                      </button>
+                    </>
+                  )}
+                </p>
+                </div>
               </div>
             )}
 
@@ -2277,8 +2300,12 @@ const PreviewStory = () => {
                 로컬 저장소로 자체 관리 — 같은 책에 두 번 묻지 않는다. */}
             {/* 책이 비어 있으면 묻지 않는다 — 못 받은 사람에게 "어땠나요"는 무례하고 답도 무의미하다. */}
             {hasPaidDigital && storyPages.length > 0 && (
-              <PostPaySurvey storyId={sessionStorage.getItem("dbStoryId")} />
+              <PostPaySurvey
+                storyId={sessionStorage.getItem("dbStoryId")}
+                className="md:flex-1 md:min-w-0"
+              />
             )}
+            </div>
 
             {/* Goods upsell — v2(굿즈)는 MVP 비노출 (절대룰 #1). ENABLE_PHYSICAL_GOODS로 게이트 */}
             {ENABLE_PHYSICAL_GOODS && (

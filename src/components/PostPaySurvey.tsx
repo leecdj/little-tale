@@ -41,7 +41,14 @@ function readDismissed(): boolean {
   }
 }
 
-export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
+export const PostPaySurvey = ({
+  storyId,
+  className,
+}: {
+  storyId: string | null;
+  /** 완독 화면 2열 레이아웃에 들어갈 때 폭 클래스를 부모가 준다(md:flex-1). */
+  className?: string;
+}) => {
   const [draft, setDraft] = useState<Partial<Record<SurveyKey, number>>>({});
   const [phase, setPhase] = useState<"idle" | "submitting" | "thanks">("idle");
   const [softError, setSoftError] = useState(false);
@@ -80,7 +87,7 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
 
   if (phase === "thanks") {
     return (
-      <div className="bg-card rounded-xl border border-border/60 p-5 text-center">
+      <div className={cn("bg-card rounded-xl border border-border/60 p-5 text-center grid place-content-center", className)}>
         <p className="text-sm font-semibold text-foreground break-keep">
           들려주셔서 고마워요!
         </p>
@@ -92,7 +99,7 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
   }
 
   return (
-    <div className="bg-card rounded-xl border border-border/60 p-5 space-y-4">
+    <div className={cn("bg-card rounded-xl border border-border/60 p-5 flex flex-col gap-4", className)}>
       <div className="text-center space-y-1">
         <h3 className="font-bold text-foreground text-sm">오늘의 책, 어땠나요?</h3>
         <p className="text-[11px] text-muted-foreground break-keep">
@@ -100,10 +107,18 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
         </p>
       </div>
 
+      {/* [레이아웃 2026-07-31] 라벨과 별을 **한 줄**로 — 문항당 2줄이던 것이 1줄이 되어
+          카드 세로가 절반이 된다(완독 화면이 너무 길다는 편집장 지적). 좁은 폭에서 라벨이
+          감기면 별이 밀리므로 라벨은 `min-w-0 break-keep`, 별 묶음은 `shrink-0`으로 고정.
+          ⚠️ 모바일(390px)에서 라벨이 2줄로 감기는 건 **의도된 타협**이다 — `touch-target`이
+          별 버튼에 min 44px를 강제해(5개 = 220px) 라벨 몫이 ~100px밖에 안 남는다.
+          1줄로 만들려면 탭 영역을 44px 아래로 깎아야 하므로 하지 않는다(접근성 후퇴).
+          별 크기를 줄이는 "개선"은 min-width에 막혀 효과도 없다. */}
+      <div className="space-y-3">
       {SURVEY_QUESTIONS.map(({ key, label }) => (
-        <div key={key} className="space-y-1.5">
-          <p className="text-xs font-semibold text-foreground/85 break-keep">{label}</p>
-          <div role="radiogroup" aria-label={label} className="flex justify-center gap-1">
+        <div key={key} className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-foreground/85 break-keep min-w-0">{label}</p>
+          <div role="radiogroup" aria-label={label} className="flex gap-0.5 shrink-0">
             {Array.from({ length: SURVEY_MAX_SCORE }, (_, i) => i + 1).map((score) => {
               const active = (draft[key] ?? 0) >= score;
               /* roving tabIndex(ARIA radiogroup) — 그룹당 Tab 스톱 1개(선택값, 없으면 1점).
@@ -134,12 +149,12 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
                       next > score ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
                     (sibling as HTMLButtonElement | null)?.focus();
                   }}
-                  className="h-10 w-10 grid place-items-center rounded-full touch-target
+                  className="h-9 w-9 grid place-items-center rounded-full touch-target
                     active:scale-95 transition-transform"
                 >
                   <Star
                     className={cn(
-                      "w-6 h-6 transition-colors",
+                      "w-[22px] h-[22px] transition-colors",
                       active ? "text-gold fill-current" : "text-muted-foreground/35",
                     )}
                     aria-hidden
@@ -150,6 +165,7 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
           </div>
         </div>
       ))}
+      </div>
 
       {softError && (
         <p className="text-xs text-destructive text-center break-keep">
@@ -157,21 +173,26 @@ export const PostPaySurvey = ({ storyId }: { storyId: string | null }) => {
         </p>
       )}
 
-      <div className="space-y-1.5">
+      {/* 제출 + 건너뛰기를 **한 줄**로 — 둘 다 전폭이면 서베이만 버튼 2개 높이를 더 먹는다.
+          "다음에요"는 보조 행동이라 폭도 작게(위계).
+          mt-auto: 2열일 때 옆 완독 카드의 CTA와 바닥을 맞춘다. */}
+      <div className="mt-auto flex items-center gap-2">
+        {/* variant="default"(단색) — hero(그라데이션+글로우)를 쓰면 한 화면에
+            오렌지 그라데이션 알약이 완독 CTA·읽어주기 툴바까지 3개가 되어 위계가 죽는다.
+            화면의 hero는 "내 책장에서 보기" 하나뿐이어야 한다(2026-07-31 편집장 지적). */}
         <Button
-          variant="hero"
+          variant="default"
           size="lg"
           onClick={submit}
           disabled={!isCompleteSurvey(draft) || phase === "submitting"}
-          className="w-full rounded-full touch-target-lg"
+          className="flex-1 rounded-full touch-target-lg"
         >
           {phase === "submitting" ? "보내는 중…" : "의견 보내기"}
         </Button>
         <Button
           variant="ghost"
-          size="sm"
           onClick={dismiss}
-          className="w-full text-muted-foreground"
+          className="h-11 px-3 text-[13px] text-muted-foreground shrink-0"
         >
           다음에요
         </Button>
