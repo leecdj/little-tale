@@ -270,6 +270,16 @@
   .ww-card-nudge {
     animation: ww-card-nudge 0.9s ease-in-out 1;
   }
+  /* [초상 탭-공개] "열 수 있다"는 어포던스 — 라벨 대신 빛. 느리게 숨쉬듯 반복하되
+     주기가 길어야(2.4s) 재촉이 아니라 초대로 읽힌다. reduced-motion은 아래 킬리스트에서 정지 →
+     정지해도 ring 자체가 남아 "다르다"는 신호는 유지된다. */
+  @keyframes ww-reveal-pulse {
+    0%, 100% { opacity: 0.35; transform: scale(1); }
+    50% { opacity: 0.9; transform: scale(1.06); }
+  }
+  .animate-reveal-pulse {
+    animation: ww-reveal-pulse 2.4s ease-in-out infinite;
+  }
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
   .book-nook-bg {
     background:
@@ -402,6 +412,8 @@
     .animate-sheen,
     /* [S10] idle 3종 — 아바타 숨쉬기·카드 넛지 (빛입자는 컨테이너 motion-reduce:hidden) */
     .ww-card-nudge,
+    /* [초상 탭-공개] 펄스는 멈추되 ring은 남는다 — 신호 자체는 유지 */
+    .animate-reveal-pulse,
     /* 해금 축하 컨페티 — 소비처가 생겼으므로(결제 성공 오버레이) 감속 대상에 포함한다.
        그동안 dead 자산이라 이 목록에 없어도 실해가 없었다. */
     .animate-confetti-fall {

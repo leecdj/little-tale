@@ -95,7 +95,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { summaryRecallCards } from "@/lib/summaryRecall";
-import { canInsertPortraitReveal } from "@/lib/portraitReveal";
+import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
+import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { bookCoverSrc } from "@/lib/bookCoverArt";
 import { m } from "motion/react";
@@ -112,8 +113,11 @@ export interface Message {
   apiText?: string;
   /** 힌트 카드 선택으로 만든 답변 — 채팅에서 카드(사진+글귀)로 렌더. id 없으면 테마 글리프 폴백 */
   hintCard?: { id?: string };
-  /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내 / [S13] 초상 리빌 —
-   *  전부 "질문 아님" 마킹(질문-답변 페어링·이어하기 복원이 block 유무로 질문을 판정). */
+  /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내 —
+   *  둘 다 "질문 아님" 마킹(질문-답변 페어링·이어하기 복원이 block 유무로 질문을 판정).
+   *  ⚠️ portrait-reveal은 제거됐다 — 초상은 이제 메시지가 아니라 아바타 탭으로 공개한다
+   *  (뜬금없는 등장 제거, 2026-07-31). 옛 저장본에 남아 있어도 block 있는 AI 메시지는
+   *  질문으로 안 잡히므로 하위호환 안전. */
   block?: "preview-offer" | "retry-notice" | "portrait-reveal";
   previewPhase?: PreviewOfferPhase;
   previewProgress?: number;
@@ -124,8 +128,6 @@ export interface Message {
   sayBubbles?: string[];
   /** 티저 done 카드에서 "계속 이야기하기"를 이미 눌렀는지 (버튼 숨김용) */
   previewContinued?: boolean;
-  /** [S13] 초상 탄생 리빌 — AI 메시지에 초상 카드(팝인)를 함께 렌더. 세션당 1회 삽입 */
-  portraitUrl?: string;
 }
 
 function pickSayBubbles(raw: unknown): string[] | undefined {
@@ -492,7 +494,10 @@ const StoryStudio = () => {
   // [S13] 초상 탄생 리빌 대기열 — 생성 성공 시 URL이 실리고, 조용한 순간(사고 시간)에
   // 1회 챗 메시지로 데뷔한다(삽입 effect는 sfx 정의 뒤에). 실패/복원 세션은 null 유지 = 리빌 없음.
   const [portraitRevealUrl, setPortraitRevealUrl] = useState<string | null>(null);
-  const portraitRevealInsertedRef = useRef(false);
+  /** 아이가 초상을 한 번 열었는가 — 열고 나면 어포던스(빛)를 거둔다(다시 조르지 않는다) */
+  const [portraitOpened, setPortraitOpened] = useState(false);
+  /** 지금 초상 공개 오버레이가 떠 있는가 */
+  const [portraitOverlayOpen, setPortraitOverlayOpen] = useState(false);
 
   // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
   // 초상 생성엔 원본 Character(customCharacter)를 쓴다 — character는 BuiltInCharacter라
@@ -706,49 +711,6 @@ const StoryStudio = () => {
     return () => window.removeEventListener("popstate", onPop);
   }, [answers.length, gameSlot, interstitialScene]);
 
-  // [S13 · 감사 C-2] 초상 탄생 리빌 삽입 — **조용한 순간에만**: 로딩 아님 + 버블 시퀀스
-  // 종료(choicesReady) + 게임 오버레이 아님 + 마지막 메시지가 티저 오퍼 아님.
-  // 진행 중 reveal에 끼어들면 lastAiIdx가 이동해 시퀀서 표시가 깨진다 — 그래서 게이트가 필수.
-  // 조용한 순간이 끝내 안 오면(이론상) 리빌은 그냥 생략된다 — "지연 시 스킵" fail-open(감사 처방).
-  // (선언 위치가 gameSlot 아래인 이유: deps가 gameSlot을 직접 봐야 게임 종료 시 재평가된다)
-  useEffect(() => {
-    const last = messages[messages.length - 1];
-    if (
-      !canInsertPortraitReveal({
-        hasUrl: portraitRevealUrl !== null,
-        alreadyInserted: portraitRevealInsertedRef.current,
-        isLoading,
-        choicesReady,
-        // 게임 턴엔 isLoading 인터록이 없고 choicesReady도 true로 남는다(타이밍 계약 v3)
-        // — 이 게이트 없이는 풀스크린 오버레이 뒤에서 리빌이 무음 소모된다(리뷰 실증).
-        gameActive: gameSlot !== null,
-        lastMessageBlock: last?.block,
-      })
-    )
-      return;
-    portraitRevealInsertedRef.current = true; // 세션당 1회 — 삽입 직전 잠금(重삽입 방지)
-    sfx.play("fragment-embed");
-    // [편집장 2026-07-30] companion 모드는 리빌 버블 텍스트 없음 — 초상 카드가 곧 자기소개라
-    // "이게 내 모습이야" 류 문구는 중복. 빈 텍스트면 렌더러가 버블을 생략하고 카드만 그린다.
-    // 레거시(flag-OFF 비상 경로)는 현행 유지(절대룰 #5).
-    const revealText = isCompanionChatEnabled()
-      ? ""
-      : `짜잔! ${character?.name ?? "우리 친구"}의 모습이 완성됐어!`;
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `portrait-reveal-${Date.now()}`,
-        text: revealText,
-        isAI: true,
-        portraitUrl: portraitRevealUrl,
-        // block 필수 — 없으면 질문 페어링 3곳(getLastStoryQuestionMessage·
-        // buildStoryQuestionPairsForApi·resolveRestoreChoicePrompt)이 이 문구를 "질문"으로
-        // 오인해 그 턴의 진짜 질문을 대체하고 book-gen 프롬프트까지 오염된다(리뷰 실증).
-        block: "portrait-reveal",
-      },
-    ]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portraitRevealUrl, isLoading, choicesReady, gameSlot, messages]);
   /**
    * [감사 P0-1] 미리보기로 떠나는 중 — 무대 BGM을 페이드로 물린 뒤 이동한다.
    * 즉시 navigate하면 언마운트 cleanup의 ctx.close()가 소리를 하드컷해, 책이 태어나는
@@ -2940,6 +2902,16 @@ const StoryStudio = () => {
             theme={storyTheme}
             onStage={isStageMode}
             isLoading={isLoading}
+            portraitRevealable={shouldOfferPortraitReveal({
+              hasUrl: portraitRevealUrl !== null,
+              alreadyOpened: portraitOpened,
+              overlayActive: gameSlot !== null || interstitialScene !== null,
+            })}
+            onPortraitReveal={() => {
+              setPortraitOverlayOpen(true);
+              setPortraitOpened(true);
+              sfx.play("fragment-embed"); // 기존 SFX 재사용 — 새 자산 0
+            }}
             summaryRecallCards={
               finaleRecallActive
                 ? summaryRecallCards(
@@ -3152,6 +3124,16 @@ const StoryStudio = () => {
           </GameErrorBoundary>
         </div>
       )}
+      {/* [초상 탭-공개] 아이가 아바타를 눌렀을 때만 열린다 — 챗 메시지 0(뜬금없는 등장 불가).
+          탭 애니웨어로 닫힘. 로드 실패 시 스스로 닫는다(빈 오버레이 금지). */}
+      {portraitOverlayOpen && portraitRevealUrl && (
+        <PortraitRevealOverlay
+          url={portraitRevealUrl}
+          name={character?.name}
+          onClose={() => setPortraitOverlayOpen(false)}
+        />
+      )}
+
       {interstitialScene !== null && (
         <SceneInterstitial
           theme={storyTheme || "adventure"}

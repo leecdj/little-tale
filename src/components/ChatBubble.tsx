@@ -30,6 +30,9 @@ interface ChatBubbleProps {
    * 스크롤백 전체에 걸면 모든 아바타가 위상 동기로 동시 맥동(과자극). 기본 off.
    */
   breatheAvatar?: boolean;
+  /** [초상 탭-공개] AI 아바타에 "열 수 있음" 신호 — 호출부가 활성 아바타 하나에만 켠다 */
+  revealAvatar?: boolean;
+  onAvatarReveal?: () => void;
 }
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
@@ -84,6 +87,8 @@ export const ChatBubble = ({
   theme,
   onStage = false,
   breatheAvatar = false,
+  revealAvatar = false,
+  onAvatarReveal,
 }: ChatBubbleProps) => {
   const displayName = isAI ? (aiName ?? "이야기 친구") : characterName;
 
@@ -101,6 +106,8 @@ export const ChatBubble = ({
           alt={aiName || "이야기 친구"}
           fallbackTone="warm"
           breathe={breatheAvatar}
+          revealable={revealAvatar}
+          onReveal={onAvatarReveal}
         />
       )}
 

@@ -11,6 +11,7 @@ import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder
 import { Mascot } from "@/components/ui/Mascot";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
+import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
@@ -68,23 +69,21 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
   );
 };
 
-/** [S13] 초상 탄생 리빌 하네스 — 리빌 버블 + 초상 카드 팝인을 진짜 StudioChatLog로 검수. */
+/** [초상 탭-공개] 하네스 — 아바타에 어포던스(빛)가 뜨고 탭하면 열리는지 진짜 StudioChatLog로 검수.
+ *  옛 "리빌 카드" 목업은 제거(챗 메시지 삽입 방식 자체를 폐기). */
 const PortraitRevealHarness = () => {
   const endRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  // 실앱과 같은 의미 — 한 번 열면 어포던스를 거둔다(다시 조르지 않는다)
+  const [opened, setOpened] = useState(false);
   return (
     <div className="h-[430px] rounded-xl border border-border/60 flex flex-col overflow-hidden" data-portrait-harness>
       <StudioChatLog
         messages={[
           { id: "m1", text: "어떤 모험이 좋아?", isAI: true },
           { id: "m2", text: "보물 찾기!", isAI: false },
-          {
-            id: "m3",
-            // [편집장 2026-07-30] companion 리빌은 텍스트 버블 없음(초상 카드가 곧 자기소개) — 라이브와 동일 목업
-            text: "",
-            isAI: true,
-            portraitUrl: "/characters/character-milly.png",
-          },
+          { id: "m3", text: "좋아! 그럼 어디로 가볼까?", isAI: true },
         ]}
         sayBubbles={[]}
         revealedBubbleCount={0}
@@ -92,12 +91,22 @@ const PortraitRevealHarness = () => {
         customCharacter={undefined}
         theme="adventure"
         isLoading={false}
+        portraitRevealable={!opened}
+        onPortraitReveal={() => { setOpen(true); setOpened(true); }}
         messagesEndRef={endRef}
         containerRef={containerRef}
         onPreviewGenerate={() => {}}
         onPreviewSkip={() => {}}
         onPreviewContinue={() => {}}
       />
+      {/* 실제 공개 오버레이 — 하네스가 진짜 컴포넌트를 띄운다(목업 복제 금지 원칙) */}
+      {open && (
+        <PortraitRevealOverlay
+          url="/characters/character-milly.png"
+          name="밀리"
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   );
 };
@@ -276,7 +285,7 @@ const DesignPreview = () => {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-sans text-2xl">초상 탄생 리빌 (S13 — 버블 + 카드 팝인)</h2>
+        <h2 className="font-sans text-2xl">초상 탭-공개 (아바타 어포던스)</h2>
         <PortraitRevealHarness />
       </section>
 
