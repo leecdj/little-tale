@@ -1741,6 +1741,17 @@ const PreviewStory = () => {
               <div
                 className="relative rounded-xl drop-shadow-[0_16px_32px_hsl(var(--primary)/.12)] drop-shadow-[0_6px_12px_hsl(220_15%_20%/.06)]"
               >
+              {/* [S20 · 감사 P2 "/preview/:id 재열람 빈 화면"] 책장에서 다시 열 때 DB 조회
+                  동안 헤더+배경만 남아 "내 책이 사라졌다"로 읽혔다. 조회가 끝나기 전
+                  (!dbBookLoaded)이고 아직 페이지가 없으면 책 모양 자리표시를 보여준다 —
+                  생성 대기(FairyWaiting)와 달리 여긴 **이미 있는 책을 가져오는 중**이라
+                  문구도 "불러오는 중"이다. 조회가 끝나면 이 블록은 자연 소멸. */}
+              {!dbBookLoaded && storyPages.length === 0 && (
+                <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border/60 bg-card/80 px-6 py-16" data-preview-loading>
+                  <div className="h-32 w-24 rounded-lg bg-muted/50 animate-pulse" aria-hidden />
+                  <p className="text-sm text-muted-foreground">동화책을 불러오는 중이에요…</p>
+                </div>
+              )}
               {/* 미리보기 async split: 첫 페이지 준비 전엔 요정 대기 화면 */}
               {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
                 <FairyWaiting

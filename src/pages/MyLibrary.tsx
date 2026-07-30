@@ -56,6 +56,12 @@ const MyLibrary = () => {
   /** [S18] 표지 로드 실패 id — 해당 책만 아이콘 폴백(다른 책은 계속 표지) */
   const [failedCovers, setFailedCovers] = useState<Set<string>>(new Set());
   /**
+   * [S20 · 감사 P2] 첫 조회 진행 중 — true인 동안 "없어요"를 말하지 않는다.
+   * 로딩 플래그가 없어 조회 전에 빈 상태가 노출됐고, 결제 직후 방문자에게
+   * "내 책이 사라졌다"로 읽혔다. 실패해도 반드시 false로 내려간다(finally).
+   */
+  const [isLoadingLibrary, setIsLoadingLibrary] = useState(true);
+  /**
    * [전환] DB에만 있는 진행분 (다른 기기·로컬 소실·10개 캡 축출) — 이어하기 시 로컬로
    * "채택(adopt)"해 기존 이어하기 경로를 그대로 탄다. 로컬 기록이 이미 그 row를
    * 가리키면(dbStoryId 매핑) 제안하지 않는다. 매핑 규칙·fail-closed = src/lib/dbResume.ts.
@@ -80,6 +86,7 @@ const MyLibrary = () => {
         safeLocalStorage()?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(['shelf-a', 'shelf-c']));
       } catch { /* 하네스 전용 — 실패해도 무시 */ }
       setArrivedIds(new Set(newlyArrivedBookIds(sample.map((s) => s.id), safeLocalStorage())));
+      setIsLoadingLibrary(false); // 하네스는 즉시 완료 상태
       return;
     }
     void loadStories();
@@ -93,6 +100,7 @@ const MyLibrary = () => {
   }, [activeTab, completedStorybooks]);
 
   const loadStories = async () => {
+    try {
     const saved = getSavedStories();
     setStories(saved);
 
@@ -133,6 +141,11 @@ const MyLibrary = () => {
       //   나갔다 돌아온 사용자에게 연출이 **한 번도 안 보인 채 소멸**한다(리뷰 실증).
       //   기록은 완성 탭이 실제로 렌더된 뒤에 한다(아래 노출 effect).
       setArrivedIds(new Set(newlyArrivedBookIds(books.map((b) => b.id), safeLocalStorage())));
+    }
+    } finally {
+      // [S20] 성공·실패·프로필 없음 어느 경로든 로딩은 반드시 끝난다 — 안 내리면
+      //   스켈레톤이 영구 고착돼 빈 상태보다 더 나쁜 화면이 된다.
+      setIsLoadingLibrary(false);
     }
   };
 
@@ -391,7 +404,11 @@ const MyLibrary = () => {
                 </div>
               </div>
             )}
-            {stories.length === 0 && !dbResume ? (
+            {/* [S20] 진행 중 탭도 같은 규칙 — DB 진행분(dbResume) 조회가 끝나기 전엔
+                "없어요"를 말하지 않는다(타기기 진행분이 있는데 없다고 하는 것 방지). */}
+            {isLoadingLibrary ? (
+              <LibrarySkeleton />
+            ) : stories.length === 0 && !dbResume ? (
               <EmptyState
                 title="진행 중인 이야기가 없어요"
                 description="새 동화책을 만들어보세요!"
@@ -507,7 +524,12 @@ const MyLibrary = () => {
         {/* Completed Stories */}
         {activeTab === 'completed' && (
           <div className="space-y-3">
-            {completedStorybooks.length === 0 ? (
+            {/* [S20 · 감사 P2 "가짜 빈 상태"] 조회 전에는 "없어요"를 말하지 않는다 —
+                결제 직후 책장에 들어온 사람에게 "완성된 동화책이 없어요"가 먼저 뜨면
+                신뢰가 깨진다(내 책이 사라진 것처럼 보임). 로딩 중엔 스켈레톤. */}
+            {isLoadingLibrary ? (
+              <LibrarySkeleton />
+            ) : completedStorybooks.length === 0 ? (
               <EmptyState
                 title="완성된 동화책이 없어요"
                 description="이야기를 끝까지 완성하면 여기에 나타나요"
@@ -672,6 +694,27 @@ const MyLibrary = () => {
     </div>
   );
 };
+
+/**
+ * [S20 · 감사 P2 "가짜 빈 상태"] 조회 중 자리표시 — "없어요"와 "아직 모르겠어요"를
+ * 시각적으로 구분한다. 카드 3장 골격만(문구 없음) — 로딩 문구는 곧 사라질 텍스트라
+ * 읽히기 전에 없어지고, 골격은 "여기 무언가 온다"를 말없이 알린다.
+ */
+const LibrarySkeleton = () => (
+  <div className="space-y-3" aria-hidden data-library-skeleton>
+    {[0, 1, 2].map((i) => (
+      <div key={i} className="bg-card rounded-xl border border-border/60 p-4 sm:p-5">
+        <div className="flex items-center gap-3.5">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-muted/50 animate-pulse flex-shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 w-2/5 rounded bg-muted/50 animate-pulse" />
+            <div className="h-3 w-1/4 rounded bg-muted/40 animate-pulse" />
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+);
 
 /**
  * 빈 책장 안내. 이모지(📝·📖 48px)를 쓰던 것을 토큰 글리프로 교체(DESIGN.md §9).
