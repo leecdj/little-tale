@@ -672,6 +672,13 @@ const StoryStudio = () => {
    */
   // (선언 위치가 gameSlot·interstitialScene 아래인 이유: deps가 그 값을 직접 봐야 한다)
   const backGuardArmedRef = useRef(false);
+  /**
+   * "저장하고 나가기" 확정 신호. 이게 서 있으면 popstate 핸들러는 **가드를 다시 세우지 않고
+   * 통과시킨다** — 없으면 확정 back이 가드 항목만 소비하고 같은 화면에 착지한 뒤 핸들러가
+   * 다이얼로그를 재오픈해 **영원히 못 나가는 루프**가 된다(리뷰 실증 2026-07-31:
+   * 브라우저 제스처뿐 아니라 기존 인앱 ← 버튼 종료 흐름까지 함께 막혔다).
+   */
+  const intentionalExitRef = useRef(false);
   useEffect(() => {
     const armed = shouldInterceptBrowserBack({
       answeredCount: answers.length,
@@ -683,6 +690,14 @@ const StoryStudio = () => {
       backGuardArmedRef.current = true;
     }
     const onPop = () => {
+      if (intentionalExitRef.current) {
+        // 확정 이탈 — 가드 항목이 방금 소비됐다. 재무장하지 않고 한 번 더 물러나 실제
+        // 목적지(스튜디오 진입 전 화면)까지 간다. 가드 버퍼가 1장이므로 정확히 1회.
+        intentionalExitRef.current = false;
+        backGuardArmedRef.current = false;
+        window.history.back();
+        return;
+      }
       // 되돌려 놓고 확인을 띄운다 — 여기서 다시 pushState 하지 않으면 다음 제스처가 그대로 나간다.
       window.history.pushState({ ltGuard: true }, "");
       setShowExitConfirm(true);
@@ -2728,6 +2743,9 @@ const StoryStudio = () => {
                 saveProgress();
                 void saveProgressToDb();
                 setShowExitConfirm(false);
+                // 가드가 무장돼 있으면 첫 back은 가드 항목만 소비한다 — popstate 핸들러가
+                // 이 플래그를 보고 한 번 더 물러나 실제로 나간다(무한 재확인 루프 방지).
+                intentionalExitRef.current = backGuardArmedRef.current;
                 navigate(-1);
               }}
               className="w-full text-muted-foreground"
