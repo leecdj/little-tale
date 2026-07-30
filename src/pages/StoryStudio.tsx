@@ -55,6 +55,7 @@ import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PREVIEW_OFFER_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
+import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
@@ -1082,7 +1083,7 @@ const StoryStudio = () => {
         accentColor: customCharacter?.accentColor,
       };
 
-    onStage("이야기를 한 장면으로 모으는 중…", 45);
+    onStage("이야기를 한 장면으로 모으는 중…", PREVIEW_STAGE.TEXT);
     const previewRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-preview-pages`,
       {
@@ -1151,7 +1152,7 @@ const StoryStudio = () => {
       12_000,
     );
 
-    onStage("그림을 그리고 있어!", 55);
+    onStage("그림을 그리고 있어!", PREVIEW_STAGE.IMAGE);
     const imgRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
       {
@@ -1215,7 +1216,7 @@ const StoryStudio = () => {
       }
     }
 
-    onStage("완료!", 95);
+    onStage("완료!", PREVIEW_STAGE.DONE);
     return {
       storyText: summaryStoryText || rawScene.slice(0, 800),
       imageUrl: finalImageUrl,
@@ -1432,21 +1433,22 @@ const StoryStudio = () => {
     ]);
     if (ready) { finishPreviewCard(messageId, ready); return; }
 
-    // 진행 중 — 남은 시간만 대기 표시. **라벨은 파이프라인의 실제 단계**("이야기를 모으는 중"/
-    //   "그림을 그리고 있어")를 읽어 정직하게. 진행률(%)은 이미지 콜이 스트리밍이 아니라 실제 신호가
-    //   없으므로 안심용 크롤(상한 90 — 100%를 앞질러 주장하지 않게).
-    //   [속도] +3/450ms → 20%→90%까지 ~10.5초. 티저 산문 결정론화(#406) + 지연 반감(#300·#306)으로
-    //   실제 완료가 빨라졌고, 파이프라인은 Q3 답 직후 선생성돼 crawl 노출 구간은 몇 초~10초라 이 속도가
-    //   실제와 맞물린다(이전 +2/700ms=~24.5초는 항상 뒤처져 툭 점프했음). 상한 90은 그대로 유지.
-    const liveLabel = () => previewSamplePrefetchRef.current?.stage.label || "그림 그리는 중이에요…";
+    // 진행 중 — 라벨·진행률 모두 **파이프라인의 실단계**가 진실이다(previewProgress.ts).
+    //   실단계 체크포인트(45 이야기 합성 · 55 이미지 시작 · 95 완료)가 바닥을 끌어올리고,
+    //   크롤(+3/450ms)은 **현 구간 천장까지만** 보간한다 — 이미지 콜은 스트리밍 신호가
+    //   없어 구간 안 보간은 불가피하지만, 다음 실단계를 앞질러 주장하지는 않는다.
+    //   선생성(Q3 답 직후)이 이미 진행돼 있으면 그 지점(예: 55%)에서 시작 — 20%로 되감던
+    //   구 크롤의 거짓을 없앤다.
+    const liveStage = () => previewSamplePrefetchRef.current?.stage ?? { label: "", progress: 0 };
+    const liveLabel = () => liveStage().label || "그림 그리는 중이에요…";
+    let crawl = initialPreviewProgress(liveStage().progress);
     patchMessageById(messageId, {
       previewPhase: "generating",
-      previewProgress: 20,
+      previewProgress: Math.round(crawl),
       previewProgressLabel: liveLabel(),
     });
-    let crawl = 20;
     const progressIv = window.setInterval(() => {
-      crawl = Math.min(crawl + 3, 90);
+      crawl = nextPreviewProgress(crawl, liveStage().progress);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === messageId && m.previewPhase === "generating"
