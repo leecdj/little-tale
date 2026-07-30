@@ -36,11 +36,24 @@ export async function getOrCreateInProgressStory(initial: ProgressPayload): Prom
   if (!pid) return null;
 
   // 이미 진행중인 게 있으면 재사용 (가장 최신)
+  //
+  // 🔴 `payment_status='unpaid'` 필수 — paid + in-progress는 **정상 상태**다(결제 후 본문
+  // 배달 중이거나, 배달 실패로 canMarkCompleted(4,20)=false라 in-progress로 고착된 책).
+  // 이 조건이 없으면 새 이야기가 **돈 낸 책 row를 재사용해 덮어쓴다.** 그러면:
+  //   ① 결제한 책이 소멸하고
+  //   ② 새 이야기를 결제할 때 create-payment-order가 그 row를 paid로 보고 409 already_paid를
+  //      반환 → 프런트가 "이미 산 책"으로 해석해 잠금을 풀어 **두 번째 책이 무료**가 된다.
+  // #651(이중과금 차단)은 "같은 row = 같은 책"을 전제하는데, 덮어쓰기가 그 전제를 깬다.
+  // 상세 = docs/audits/2026-07-30-payment-account-flow.md §B P0-4.
+  //
+  // ⚠️ 같은 필터를 loadInProgress에 넣지 말 것 — 거기는 **결제 상태 복원**이 소비자라
+  // (StoryStudio.tsx: payment_status==='paid'면 hasPaid 복원) paid row를 찾아야 한다.
   const { data: existing, error: selErr } = await supabase
     .from('stories')
     .select('id')
     .eq('child_profile_id', pid)
     .eq('status', 'in-progress')
+    .eq('payment_status', 'unpaid')
     .order('last_saved_at', { ascending: false })
     .limit(1)
     .maybeSingle();
