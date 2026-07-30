@@ -42,6 +42,11 @@ verify_jwt = false
 [functions.submit-survey]
 verify_jwt = true
 
+# 프런트 퍼널 3단계 보고 — 익명 집계지만 카운터 오염 방지로 유저 JWT 필수
+# (익명 세션도 JWT를 가지므로 정상 사용자는 전원 통과한다).
+[functions.track-funnel]
+verify_jwt = true
+
 # 공유 링크 발급/취소(F9) — 소유자만. 함수 내부에서 소유권·결제·완성도 재검증.
 [functions.create-share-link]
 verify_jwt = true

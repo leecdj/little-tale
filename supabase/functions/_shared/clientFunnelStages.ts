@@ -1,0 +1,32 @@
+/**
+ * clientFunnelStages.ts — 클라이언트가 보고할 수 있는 퍼널 단계의 **닫힌 목록**.
+ *
+ * 왜 화이트리스트인가: 기존 퍼널 단계는 전부 서버가 자기 실행 중에 스스로 기록한다
+ * (`bumpFunnel` 호출부 = Edge 내부). 그런데 결제 전환의 결정적 3단계는 **서버를 거치지
+ * 않는 프런트 이벤트**라 그 방식으로는 영원히 관측되지 않는다:
+ *   - 페이월을 봤는가         → 모달 오픈은 클라 상태 변화일 뿐
+ *   - 계정을 만들었는가       → `supabase.auth.updateUser` 직접 호출(우리 Edge 경유 아님)
+ *   - 결제를 시작했는가       → mock 모드에선 `create-payment-order`조차 안 부른다
+ * 그래서 클라가 단계 이름을 보내는 경로를 하나 연다. 열되, **아무 문자열이나 못 넣게**
+ * 서버가 목록을 소유한다(클라 문자열 미신뢰 — submit-survey와 같은 원칙).
+ *
+ * PII 0 계약(funnelCounter.ts와 동일): 이 목록의 원소는 단계 이름뿐이다. 유저ID·스토리ID·
+ * IP를 이 경로에 실을 수 없고, 실으려면 이 파일을 고쳐야 하므로 리뷰에 걸린다.
+ */
+
+/** 클라이언트가 보고 가능한 단계 — 이 목록 밖은 전부 거부한다. */
+export const CLIENT_FUNNEL_STAGES = [
+  /** 결제 모달이 열렸다 = 유저가 지갑 앞에 섰다. 가입 벽 손실의 **분모**. */
+  "paywall_shown",
+  /** 익명 → 이메일 계정 업그레이드 성공. 가입 벽을 **통과한** 수. */
+  "account_created",
+  /** 결제 실행 직전(어른확인·약관 통과 후). 결제창까지 **도달한** 수. */
+  "payment_started",
+] as const;
+
+export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];
+
+/** 클라가 보낸 값이 허용된 단계인가. 타입 가드 겸용. */
+export function isClientFunnelStage(v: unknown): v is ClientFunnelStage {
+  return typeof v === "string" && (CLIENT_FUNNEL_STAGES as readonly string[]).includes(v);
+}
