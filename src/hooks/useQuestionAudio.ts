@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { isAudioUnlocked } from "@/lib/audioUnlock";
+import { claimBlessedAudio, isAudioUnlocked } from "@/lib/audioUnlock";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
 /** 현재 질문 텍스트를 generate-tts(kind:question, child) 로 재생. seq 토큰으로 stale 취소.
@@ -49,7 +49,7 @@ export function useQuestionAudio(
       const data = await res.json();
       if (seq !== seqRef.current || typeof data?.audioUrl !== "string") return;
       let el = audioRef.current;
-      if (!el) { el = new Audio(); audioRef.current = el; }
+      if (!el) { el = claimBlessedAudio(); audioRef.current = el; } // 축복 전용 대여(캐시 소비처) — iOS 재생 거부 방지(T2)
       el.src = data.audioUrl;
       el.onended = () => { if (seq === seqRef.current) setIsPlaying(false); };
       await el.play();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { isAudioUnlocked } from "@/lib/audioUnlock";
+import { acquireBlessedAudio, isAudioUnlocked } from "@/lib/audioUnlock";
 import {
   createBubbleGate,
   decideBubbleMode,
@@ -266,7 +266,7 @@ export function useBubbleSequencer({
                 if (!isContinuationValid({ seqMatches: seqRef.current === seq, alreadyAdvanced: advancedThis })) return;
                 const lateUrl = late && typeof late.audioUrl === "string" ? late.audioUrl : null;
                 if (!lateUrl) return;
-                const el = new Audio();
+                const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
                 audioRefs.current[idx] = el; // 탭-스킵의 pause 대상으로 등록
                 el.src = lateUrl;
                 el.onended = () => {
@@ -296,7 +296,7 @@ export function useBubbleSequencer({
             return;
           }
 
-          const el = new Audio();
+          const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
           audioRefs.current[idx] = el;
           el.src = audioUrl;
           let revealedAt = 0;
