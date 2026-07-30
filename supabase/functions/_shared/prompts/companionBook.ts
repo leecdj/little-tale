@@ -19,6 +19,7 @@ import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
+import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import { josa } from "../koreanJosa.ts";
 import type { StoryAnalysis } from "../pipelineTypes.ts";
 import type { ChatPhase } from "../types.ts";
@@ -318,6 +319,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   // 조연 정체 — story-questions(초상 선생성)와 **같은 함수**로 파생한다. companionCast.ts 주석 참조.
   const cast = deriveCompanionCast(theme, input.allAnswers, input.variationSeed, input.heroName);
 
+  // [T7 이미지 결정론] 페이지별 고정 배경·소품 컬럼 — 미저작 에피소드는 null(sceneSpec 현행 유지)
+  const sceneCols = isV2 ? sceneColumnsFor(theme, seed, bi) : null;
+
   const outline20 = beats.map((beat, i) => {
     const page = i + 1;
     const phase = phaseOf(page);
@@ -339,6 +343,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               helperName: helperLabel,
               helpeeName: goalOpt.helpee?.name,
               helpeePages: goalOpt.helpee?.pages,
+              scenery: sceneCols?.[page]?.scenery,
+              props: sceneCols?.[page]?.props,
             }),
           }
         : {}),

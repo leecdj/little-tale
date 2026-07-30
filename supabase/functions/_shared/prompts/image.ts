@@ -194,6 +194,9 @@ export type SceneSpecForPrompt = {
   place?: string;
   crowd: string;
   emotion: string;
+  /** [T7 결정론 컬럼] 배경·소품 고정 디스크립션 — companionSceneSpec.SceneSpec과 동형. 없으면 현행 방출(무회귀). */
+  scenery?: string;
+  props?: string[];
 };
 
 /** CAST MANIFEST — 등장인물 단일 소스. 참조 순번은 실제 첨부 순서를 따른다 — [hero, helper, helpee] 중
@@ -240,6 +243,22 @@ If the location would normally be crowded, draw it deserted apart from the liste
     ? `\nSUBJECT LOCK: perform the action assignments exactly as written on the cast lines above.
 Never transfer another character's action, mishap, or predicament to the main character.`
     : "";
+  // [T7 결정론 컬럼] 배경·소품 고정 — 페이지 간 독립 생성이라, 매 페이지 동일 문자열을 주입하는 것이
+  // 유일한 일관성 수단이다(캐릭터 락과 같은 원리). 미저작 에피소드는 빈 문자열 → 프롬프트 무변경.
+  const fixedVisualsParts: string[] = [];
+  if (spec.scenery?.trim()) {
+    fixedVisualsParts.push(`FIXED SCENERY (SINGLE OFFICIAL LOOK — same design whenever visible): ${spec.scenery.trim()}`);
+  }
+  const fixedProps = (spec.props ?? []).map((p) => p.trim()).filter(Boolean);
+  if (fixedProps.length) {
+    fixedVisualsParts.push(`FIXED PROPS — each item below has ONE official design (treat this list like a
+character reference sheet for objects). Render each EXACTLY as described, IDENTICAL on
+every page where it appears:
+${fixedProps.map((p, i) => `${i + 1}. ${p}`).join("\n")}
+Do NOT redesign, recolor, resize, or restyle these items. If the scene text implies a
+different look, THIS list wins. Do not swap them for similar furniture or appliances.`);
+  }
+  const fixedVisuals = fixedVisualsParts.join("\n");
   return `
 ================================
 SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "S" : ""} (STRICT)
@@ -252,7 +271,7 @@ ${crowdLine}
 
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
-PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
+${fixedVisuals ? `${fixedVisuals}\n` : ""}PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.
 ================================`.trim();

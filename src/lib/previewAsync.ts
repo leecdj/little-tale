@@ -132,6 +132,9 @@ export type SceneSpecLite = {
   place?: string;
   crowd: "none" | "distant-few";
   emotion: string;
+  /** [T7 결정론 컬럼] 배경·소품 고정 디스크립션 — Edge가 넣어주면 그대로 통과 전달 */
+  scenery?: string;
+  props?: string[];
 };
 
 interface OutlineRow { page: number; beat?: string; storyText?: string; sceneSpec?: SceneSpecLite }
