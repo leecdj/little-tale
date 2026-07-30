@@ -120,3 +120,20 @@ export function textOnlyDisplayMs(text: string): number {
 export function shouldEagerRevealFirstBubble(opts: { index: number; bubbleCount: number }): boolean {
   return opts.index === 0 && opts.bubbleCount >= 2;
 }
+
+/**
+ * [T1 · RC2 2026-07-30] 대기 상한(REVEAL_AUDIO_WAIT_CAP_MS) 초과로 텍스트-먼저 진행한 버블에
+ * 늦게 도착한 오디오를 합류시킬지 (순수).
+ *
+ * 왜: 이름이 든 첫 버블은 스토리 스코프 캐시라 **세션마다 콜드 합성**(전역 q9/ 공유 불가 —
+ * 보안 P0-4)이고, 모바일 RTT에선 6.5s 상한을 넘긴다. 종전엔 그 오디오가 통째로 버려져
+ * "첫말이 무음"이 됐다. 오디오를 원했는데(설정 ON + 언락) 준비만 늦은 경우에 한해 합류한다 —
+ * 읽어주기 OFF·미언락의 텍스트 모드는 대상이 아니다(소리를 원치 않은 것).
+ */
+export function wantsLateAudioCatchUp(opts: {
+  enabled: boolean;
+  unlocked: boolean;
+  audioUrlReady: boolean;
+}): boolean {
+  return opts.enabled && opts.unlocked && !opts.audioUrlReady;
+}
