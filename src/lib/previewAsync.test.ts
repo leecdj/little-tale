@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable } from './previewAsync.ts';
+import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable, paidBookIsEmpty } from './previewAsync.ts';
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
 test("foregroundRange = 1..freePreviewPages", () => {
@@ -176,4 +176,19 @@ test('비정상 입력에도 throw하지 않고 false — 실패 경로에서 �
   for (const bad of [null, undefined, 'string', 42, [], { outline20: 'not-array' }]) {
     assert.equal(isSummaryUsable(bad), false, `입력 ${JSON.stringify(bad)}`);
   }
+});
+
+test("[결제복구] 결제했는데 0페이지면 복구 화면 — '완성됐어요' 거짓말 차단", () => {
+  assert.equal(paidBookIsEmpty(0, true), true, "실결제 복귀 시 DB가 비면 이 상태가 된다");
+  assert.equal(paidBookIsEmpty(20, true), false);
+  assert.equal(paidBookIsEmpty(2, true), false, "부분 복구는 self-heal 몫이지 복구 화면이 아니다");
+});
+
+test("[결제복구] 미결제는 이 판정에 걸리지 않는다 — 무료 구간은 원래 페이지가 있다", () => {
+  assert.equal(paidBookIsEmpty(0, false), false);
+});
+
+test("[결제복구] needsTextSelfHeal은 0페이지를 못 잡는다 — 그래서 별도 판정이 필요했다", () => {
+  assert.equal(needsTextSelfHeal(0, 20, "paid"), false, "이 구멍이 빈 책 착지의 원인이었다");
+  assert.equal(paidBookIsEmpty(0, true), true, "새 판정이 그 구멍을 덮는다");
 });

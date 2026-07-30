@@ -158,3 +158,15 @@ export function authoredPagesInRange(
   }
   return out;
 }
+
+/**
+ * 결제했는데 책이 **비어 있는가** — 결제 후 복구 화면을 띄울지의 단일 판정.
+ *
+ * 왜 별도 함수인가: `needsTextSelfHeal`은 `loadedPageCount > 0`을 전제해서 **0페이지를 안 잡는다**.
+ * 실결제는 Toss 리다이렉트로 앱이 언마운트되고, 복귀한 `/preview/:id`는 DB의 pages만 읽는데
+ * 그 시점 DB가 비어 있으면 페이지가 정확히 0이 된다(2026-07-31 실결제 첫 시도에서 재현).
+ * 그때 "완성됐어요"를 띄우면 **돈 낸 사람에게 거짓말**이 되므로 이 판정으로 화면을 가른다.
+ */
+export function paidBookIsEmpty(loadedPageCount: number, hasPaid: boolean): boolean {
+  return hasPaid && loadedPageCount === 0;
+}

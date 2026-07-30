@@ -43,6 +43,7 @@ import {
   canMarkCompleted,
   type PageRange,
   type SceneSpecLite,
+  paidBookIsEmpty,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
@@ -415,13 +416,36 @@ const PreviewStory = () => {
         if (typeof dbCharacterName === "string" && dbCharacterName.trim()) {
           setCharacterName(dbCharacterName.trim());
         }
-        const loaded = dbPages.map((p) => ({
+        let loaded = dbPages.map((p) => ({
           number: p.pageNumber,
           content: p.content,
           imagePrompt: p.imagePrompt || undefined,
           imageUrl: p.imageUrl || undefined,
           isGeneratingImage: false,
         }));
+        // 🔴 2겹 안전장치 — DB가 비었는데 이 탭에 사본이 남아 있으면 그걸 쓴다.
+        // 결제 전 백업(backupPagesBeforeCheckout)이 1겹이고, 그게 실패했거나 구버전 세션이면
+        // 여기가 마지막 방어선이다. 사본조차 없으면 아래 완성 카드가 "복구 중"으로 정직하게 바뀐다.
+        if (loaded.length === 0) {
+          try {
+            const cached = JSON.parse(sessionStorage.getItem("generatedStorybook") || "null") as
+              | { title?: string; pages?: Array<{ pageNumber: number; content: string; imagePrompt?: string }> }
+              | null;
+            if (cached?.pages?.length) {
+              console.warn("[preview] DB pages 비어 있음 — 세션 사본으로 복구", cached.pages.length);
+              loaded = cached.pages.map((p) => ({
+                number: p.pageNumber,
+                content: p.content,
+                imagePrompt: p.imagePrompt || undefined,
+                imageUrl: undefined,
+                isGeneratingImage: false,
+              }));
+              if (cached.title) setStoryTitle(cached.title);
+            }
+          } catch {
+            /* 사본이 깨졌으면 그냥 빈 상태로 — 아래 정직한 안내가 받는다 */
+          }
+        }
         setStoryPages(loaded);
         // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
         // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
@@ -1328,6 +1352,9 @@ const PreviewStory = () => {
       // 리다이렉트 착지(/payment/success·fail)가 이 값으로 이야기를 복원한다 —
       // 서버가 해석한 row id라 legacy(no-dbStoryId) 세션에서도 안전하다.
       sessionStorage.setItem("dbStoryId", order.storyId);
+      // 🔴 떠나기 전에 책을 DB에 넣는다 — 이게 없으면 복귀 시 빈 책이다(위 함수 주석 참조).
+      // await로 기다린다: 결제창이 뜨면 이 탭은 언로드되어 fire-and-forget은 유실될 수 있다.
+      await backupPagesBeforeCheckout(order.storyId);
       const pay = await requestPayment({
         storyId: order.storyId,
         amount: order.amount, // 서버 원장 금액 — 표시가와 어긋나면 pricingSync 가드가 CI에서 잡는다
@@ -1396,13 +1423,47 @@ const PreviewStory = () => {
   };
 
   // Phase 3C: 완성 DB row에 현재 pages(URL) 동기화 (incremental — 업로드된 만큼 반영, 떠나도 보존)
-  const syncPagesToDb = async (storyId: string) => {
-    const pages = storyPagesRef.current.map((p) => ({
+  /** 현재 메모리의 페이지를 DB 저장 형태로 직렬화 — 결제 전 백업과 결제 후 sync가 공유. */
+  const serializePagesForDb = () =>
+    storyPagesRef.current.map((p) => ({
       pageNumber: p.number,
       content: p.content,
       imagePrompt: p.imagePrompt ?? null, // 재방문 self-heal용 (누락 페이지 재생성)
       imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
     }));
+
+  /**
+   * 🔴 결제창으로 **떠나기 전에** 책을 DB에 넣어둔다.
+   *
+   * Toss는 리다이렉트라 앱이 언마운트되고, 돌아온 `/preview/:id`는 **DB의 pages만** 읽는다
+   * (`:391`). 그런데 페이지를 DB에 쓰는 두 경로(`dbCompleteStory`·`syncPagesToDb`)는 전부
+   * **결제 성공 이후**에 돈다 — 즉 복귀 시점엔 DB가 비어 있어 **돈 낸 사람이 빈 책에 착지**한다.
+   * mock 결제는 화면을 안 떠나 메모리가 살아 있었기에 이 구멍이 드러나지 않았다
+   * (2026-07-31 실결제 첫 시도에서 재현. 설계검토 R4).
+   *
+   * ⚠️ `status`는 건드리지 않는다 — 결제 전에 'completed'를 찍으면 미결제 책이 책장
+   * '완성됨' 탭에 들어간다. 잠금해제 판정은 `payment_status` 단일 기준이라 여기선 본문만 맡는다.
+   */
+  const backupPagesBeforeCheckout = async (storyId: string) => {
+    const pages = serializePagesForDb();
+    if (pages.length === 0) return; // 저장할 게 없으면 굳이 덮어쓰지 않는다
+    const coverUrl =
+      pages[0]?.imageUrl ??
+      (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
+    const { error } = await supabase
+      .from("stories")
+      .update({
+        pages: pages as unknown as Json,
+        cover_image_url: coverUrl,
+        title: storyTitle || "나만의 동화책",
+        final_title: storyTitle || "나만의 동화책",
+      })
+      .eq("id", storyId);
+    if (error) console.error("[payment] 결제 전 백업 실패(결제는 계속):", error.message);
+  };
+
+  const syncPagesToDb = async (storyId: string) => {
+    const pages = serializePagesForDb();
     const coverUrl =
       pages[0]?.imageUrl ??
       (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
@@ -2058,7 +2119,37 @@ const PreviewStory = () => {
               섹션 자체에 클리어런스를 준다. 데스크탑은 고정 툴바가 없어 pb-8이면 충분. */}
           {(hasPaidDigital || !isMobile) && (
           <div className="mt-10 space-y-5 short:hidden pb-24 md:pb-8">
-            {hasPaidDigital && imageGenStats.status !== "running" && (
+            {/* 🔴 결제했는데 책이 비어 있으면 "완성됐어요"는 거짓말이다 — 돈 낸 사람에게
+                가장 하면 안 되는 말. 복구 안내 + 재시도로 바꾼다(ADR-0012 §3 정직성 계약의 연장).
+                실결제 복귀 시 DB가 비어 도달할 수 있다(위 2겹 방어가 다 실패한 경우). */}
+            {paidBookIsEmpty(storyPages.length, hasPaidDigital) && (
+              <div className="bg-card rounded-xl border border-border/60 p-5 text-center space-y-3">
+                <h3 className="font-bold text-foreground text-lg">책을 불러오고 있어요</h3>
+                <p className="text-sm text-muted-foreground break-keep">
+                  결제는 정상 처리됐어요. 이야기를 다시 불러오는 중이에요 — 잠시 후 다시 시도해 주세요.
+                </p>
+                <Button
+                  variant="hero"
+                  size="lg"
+                  onClick={() => window.location.reload()}
+                  className="w-full rounded-full touch-target-lg"
+                >
+                  <RefreshCw className="w-4 h-4 mr-1.5" aria-hidden />
+                  다시 불러오기
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => navigate("/my-library")}
+                  className="w-full rounded-full"
+                >
+                  <BookOpen className="w-4 h-4 mr-1.5" />
+                  내 책장으로
+                </Button>
+              </div>
+            )}
+
+            {hasPaidDigital && !paidBookIsEmpty(storyPages.length, hasPaidDigital) && imageGenStats.status !== "running" && (
               <div className="bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5 text-center space-y-3">
                 <h3 className="font-medium text-foreground text-lg">
                   다 읽었어요!
@@ -2128,7 +2219,8 @@ const PreviewStory = () => {
             {/* [F10] 결제 후 3문항 익명 서베이 — 완성 카드와 달리 이미지 생성 진행 여부와
                 무관하게 렌더한다(만족도는 이야기·경험에 대한 질문). 제출·닫기 상태는 컴포넌트가
                 로컬 저장소로 자체 관리 — 같은 책에 두 번 묻지 않는다. */}
-            {hasPaidDigital && (
+            {/* 책이 비어 있으면 묻지 않는다 — 못 받은 사람에게 "어땠나요"는 무례하고 답도 무의미하다. */}
+            {hasPaidDigital && storyPages.length > 0 && (
               <PostPaySurvey storyId={sessionStorage.getItem("dbStoryId")} />
             )}
 
@@ -2155,7 +2247,8 @@ const PreviewStory = () => {
 
             {/* [F10] 다음 책 훅 — 완독(결제) 유저에겐 익명 ghost 버튼 대신 캐릭터를 앞세운
                 제안 카드로. 재구매 루프의 진입점이라 감정 정점(완독 직후)에 놓는다. */}
-            {hasPaidDigital && (
+            {/* 이번 책도 못 받은 상태에서 "다음 모험"을 권하지 않는다. */}
+            {hasPaidDigital && storyPages.length > 0 && (
               <div className="bg-gradient-to-br from-sky/15 to-primary/10 rounded-xl border border-border/60 p-5 text-center space-y-2">
                 <h3 className="font-bold text-foreground text-base break-keep">
                   {characterName?.trim() || "주인공"}의 다음 모험, 만들어 볼까요?
