@@ -382,20 +382,24 @@ test("T7 builder: 컬럼 전달 시 탑재, 미전달 시 키 자체가 없다(�
   assert.ok(!("props" in emptyProps), "빈 배열도 키 미탑재");
 });
 
-test("T7 파일럿 커버리지: family 시드1(부엌) A·B는 전 20페이지 scenery+props, 타 에피소드는 컬럼 미탑재", () => {
-  for (const pick of [0, 1] as const) {
-    const book = buildBook("family", 1, pick);
+test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전 20페이지 scenery + 에피소드당 props ≥1페이지", () => {
+  // props는 페이지 필수가 아니다 — 무대가 희소한 에피소드(숲·사탕성 등)는 프로즈 고정물이 없는
+  // 페이지에 억지 소품을 발명하지 않는다(발명 소품 = 장면 충돌 위험). scenery는 전 페이지 필수.
+  let totalPropsPages = 0;
+  for (const theme of GUARD_THEMES) for (let seed = 0; seed < 4; seed++) for (const pick of [0, 1] as const) {
+    const book = buildBook(theme, seed, pick);
+    let pagesWithProps = 0;
     for (const row of book.outline20) {
       const spec = row.sceneSpec as { scenery?: string; props?: string[] } | undefined;
-      assert.ok(spec, `family/1/${pick} p${row.page}: sceneSpec 존재`);
-      assert.ok(spec!.scenery && spec!.scenery.length > 0, `family/1/${pick} p${row.page}: scenery 저작`);
-      assert.ok(spec!.props && spec!.props.length > 0, `family/1/${pick} p${row.page}: props 저작`);
+      assert.ok(spec, `${theme}/${seed}/${pick} p${row.page}: sceneSpec 존재`);
+      assert.ok(spec!.scenery && spec!.scenery.length > 0, `${theme}/${seed}/${pick} p${row.page}: scenery 저작`);
+      if (spec!.props?.length) pagesWithProps++;
     }
+    assert.ok(pagesWithProps >= 1, `${theme}/${seed}/${pick}: props 저작 페이지 0 — 배선 누락 의심`);
+    totalPropsPages += pagesWithProps;
   }
-  // S1 스코프 가드: 미저작 에피소드는 키 자체가 없어야 한다(프롬프트·wire 무회귀)
-  const other = buildBook("adventure", 0, 0);
-  for (const row of other.outline20) {
-    const spec = row.sceneSpec as Record<string, unknown>;
-    assert.ok(!("scenery" in spec) && !("props" in spec), `adventure/0/A p${row.page}: 컬럼 미탑재`);
-  }
+  // [검수 권고 반영] 에피소드당 ≥1은 프록시 게이트라, 리팩터가 대량의 props를 조용히 날려도 통과한다.
+  // 전수 합계 하한(저작 시점 실측 ~870의 2/3 여유)으로 대량 소실 트립와이어를 건다 — 의도적 감축이면
+  // CEO 검수 표 재확인 후 이 하한을 함께 갱신할 것.
+  assert.ok(totalPropsPages >= 580, `props 저작 페이지 전수 합계 ${totalPropsPages} < 580 — 대량 소실 의심`);
 });
