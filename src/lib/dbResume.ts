@@ -179,3 +179,24 @@ export function shouldOfferDbResume(
 ): boolean {
   return !saved.some((s) => s.dbStoryId === rowId);
 }
+
+/**
+ * [T7 2026-07-30] 완성된 책이 '진행 중' 탭에도 같이 뜨던 문제.
+ *
+ * 진행중 목록의 소스는 localStorage(getSavedStories)인데, 책이 완성돼도 **그 로컬 기록을
+ * 지우는 코드가 어디에도 없다** — `deleteSavedStory` 호출부는 사용자가 직접 누르는 삭제
+ * 확인 하나뿐이다. 그래서 같은 책이 '진행 중'과 '완성됨'에 동시에 존재했다.
+ *
+ * 지우지 않고 **거르는** 이유: 완성책 조회가 일시적으로 실패하거나(네트워크·RLS) 프로필이
+ * 바뀌면 completedIds가 잠깐 비는데, 그 순간 로컬 기록을 삭제해버리면 되돌릴 수 없다.
+ * 렌더 시점 필터는 다음 조회에서 저절로 회복된다(fail-safe).
+ *
+ * ⚠️ dbStoryId가 없는 구버전 기록은 대조할 열쇠가 없어 걸러지지 않는다 —
+ *    추측 매칭(제목 대조 등)은 하지 않는다. 남의 책을 숨기는 쪽이 더 나쁘다.
+ */
+export function excludeCompleted<T extends Pick<SavedStory, 'dbStoryId'>>(
+  saved: ReadonlyArray<T>,
+  completedStoryIds: ReadonlySet<string>,
+): T[] {
+  return saved.filter((s) => !(s.dbStoryId && completedStoryIds.has(s.dbStoryId)));
+}

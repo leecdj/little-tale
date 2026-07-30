@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dbRowToSavedStory, seedFromStoryId, shouldOfferDbResume, recoverSeedFromAnswers } from './dbResume.ts';
+import { dbRowToSavedStory, seedFromStoryId, shouldOfferDbResume, recoverSeedFromAnswers, excludeCompleted } from './dbResume.ts';
 import type { InProgressRow } from './storyPersistence.ts';
 
 const ROW_ID = 'a3f9c210-1234-4abc-9def-000000000001';
@@ -164,4 +164,26 @@ test('시드 역복원 — 인접 시드가 goal을 공유해 모호하면 복�
 test('시드 역복원 — goal 미답(초반 이탈)·테마 없음이면 null → 해시 폴백', () => {
   assert.equal(recoverSeedFromAnswers('adventure', [{ question: 'q', answer: 'a' }]), null);
   assert.equal(recoverSeedFromAnswers(undefined, [{ question: 'q', answer: 'a', optionId: 'adventure.goal.5' }]), null);
+});
+
+// ── excludeCompleted (T7 — 완성책이 진행 중 탭에 동시 노출) ──────────────────
+
+test('excludeCompleted: 완성된 dbStoryId를 가진 로컬 기록은 진행중에서 빠진다', () => {
+  const saved = [
+    { dbStoryId: 'done-1' },
+    { dbStoryId: 'wip-1' },
+  ];
+  const out = excludeCompleted(saved, new Set(['done-1']));
+  assert.deepEqual(out, [{ dbStoryId: 'wip-1' }]);
+});
+
+test('excludeCompleted: dbStoryId 없는 구버전 기록은 추측 매칭하지 않고 남긴다', () => {
+  const saved = [{ dbStoryId: undefined }, { dbStoryId: 'done-1' }];
+  const out = excludeCompleted(saved, new Set(['done-1']));
+  assert.deepEqual(out, [{ dbStoryId: undefined }]);
+});
+
+test('excludeCompleted: 완성책 목록이 비면(조회 실패·프로필 없음) 아무것도 숨기지 않는다', () => {
+  const saved = [{ dbStoryId: 'a' }, { dbStoryId: 'b' }];
+  assert.deepEqual(excludeCompleted(saved, new Set()), saved);
 });
