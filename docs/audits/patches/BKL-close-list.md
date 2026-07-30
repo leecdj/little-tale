@@ -25,6 +25,53 @@ delete from auth.users where id = '<userId>';
 
 검증: ① 쿼리 재실행 → 0행.
 
+### 1-b. 2026-07-31 F9·Toss 실측 잔여 (같은 SQL Editor에서 이어서)
+
+오늘 F9 공유·Toss 결제 검증하며 만든 더미. **`stories.user_id`가 아니라 `child_profile_id` 경유**라 위 ①과 조인 경로가 다르다.
+
+```sql
+-- ① 대상 확인 (지우기 전에 눈으로 본다 — 실사용 책이 섞이면 안 된다)
+select s.id, s.final_title, s.payment_status, s.created_at
+  from stories s
+ where s.created_at >= '2026-07-31'
+   and (s.pages::text like '%/story-images/demo/%'      -- 더미 이미지 URL = 표식
+        or s.final_title in ('F9 공유 실측','취소UI 검증','공유버튼 검증',
+                             '재열람 바이라인 검증','결제복구확인','결제 E2E 검증',
+                             '결제 승인 검증','에러번역 검증','토스 선배선 실측'))
+ order by s.created_at;
+
+-- ② 공유 링크 원장 (stories 삭제 시 CASCADE로 함께 지워지므로 확인용)
+select ss.id, ss.story_id, ss.view_count, ss.revoked_at from story_shares ss
+  join stories s on s.id = ss.story_id
+ where s.created_at >= '2026-07-31';
+
+-- ③ 삭제 — ①에서 본 목록이 맞을 때만 실행
+delete from stories s
+ where s.created_at >= '2026-07-31'
+   and (s.pages::text like '%/story-images/demo/%'
+        or s.final_title in ('F9 공유 실측','취소UI 검증','공유버튼 검증',
+                             '재열람 바이라인 검증','결제복구확인','결제 E2E 검증',
+                             '결제 승인 검증','에러번역 검증','토스 선배선 실측'));
+
+-- ④ 테스트 계정 + 그날 만든 익명 계정 (익명은 email이 null)
+select id, email, created_at from auth.users
+ where email like 'qa-toss-%@littletale-test.invalid'
+    or (email is null and created_at >= '2026-07-31');
+-- 위 목록 확인 후:
+-- delete from auth.users where email like 'qa-toss-%@littletale-test.invalid';
+
+-- ⑤ 서베이 카운터에 섞인 테스트 2건 (F10 실측분 — 실사용 집계 전이라 지금 지우면 깨끗하다)
+select * from funnel_events where stage like 'survey_%';
+-- delete from funnel_events where stage like 'survey_%';
+
+-- ⑥ 주문 원장 (테스트 결제분) — 결제 증빙이라 FK 없이 남는다. 지울지는 판단.
+select id, story_id, amount, status, created_at from payment_orders
+ where created_at >= '2026-07-31' order by created_at;
+```
+
+⚠️ **storage 삭제는 불필요**하다 — 이번 더미는 실제 이미지를 업로드하지 않고 `/story-images/demo/` 가짜 URL만 넣었다(그 경로에 파일 없음).
+검증: ①·④ 쿼리 재실행 → 0행. `funnel_events`에 `survey_%` 0행.
+
 ## 2. 머지-미삭제 원격 브랜치 453개 정리 (NEXT 12)
 
 ```bash
