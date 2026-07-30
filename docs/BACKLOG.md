@@ -36,10 +36,10 @@
 - [ ] **[안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마)** — 키워드 스캔은 통과했으나 문맥 위험은 못 잡음. 기준(P15)은 `companion-copy-review` 스킬에 반영 완료 — 실행만 잔여(시트 8경로×6테마 ≈480턴: 위험 모방·열·낙하·섭취·동물 취급·정서·낯선 사람). `[확인법]` 테마별 judge 리포트 6건. (L)
 - [ ] **[이미지] 🟣 실플레이 QA 3건을 측정부터 재개한다** — ⓑ helpee 초상 실패가 조용한 null 폴백(`PreviewStory.tsx:980`) ⓒ 포즈 드리프트 라이브 재검증 0 · 하얀 엣지(크롭 가드 미커버 케이스) · 그림 속 글자(LLM 경로 — `sceneSafe` 소비가 저작 경로 1파일뿐). 측정 하네스 재사용(`scripts/poc_side_char_consistency.ts` 등), 픽스는 별도 브랜치. `[확인법]` 측정 리포트 존재. (M)
 - [ ] **[결제] Toss 선배선 후속 3건을 닫는다** — 퍼널 언더카운트 엣지 · webhook failed 복구 사각 · webhook 레이트리밋 (PR#566 검수 잔여). `[확인법]` PR#566 본문 후속 3건 대조. (M)
-- [ ] **[XP] 미리보기 로딩 진행바를 정직화한다** — 현재 합성 크롤(+3/450ms, 20→90 — `StoryStudio.tsx:1372-1376`)이 실제 단계와 무관하게 전진. 실제 단계 연동. `[확인법]` 합성 크롤 상수 제거. (S)
-- [ ] **[정리] 브랜치를 정리한다** — 실측 2026-07-30: 미머지 79 · 머지-미삭제 453(07-18의 23·234에서 3배 악화). 스크립트 = patches, 실행은 사람 트리거. `[확인법]` `git branch -r --merged origin/main | wc -l` 급감. (S)
+- [ ] **[정리] 머지-미삭제 원격 브랜치를 100개 이하로 줄인다** — 실측 2026-07-30: 미머지 79 · 머지-미삭제 453(07-18의 23·234에서 3배 악화). **목표** = 브랜치 목록이 다시 읽을 수 있는 상태(고아 커밋 사고 시 대조 가능). 스크립트 = patches, 실행은 사람 트리거. `[확인법]` `git branch -r --merged origin/main | wc -l` ≤100 + 미머지 목록 사람 판정 기록. (S)
 - [ ] **[XP] Experience S9~S20 다음 배치를 착수한다 (S9 Q10 대기 충전부터)** — 서브태스크 진실 = `docs/audits/2026-07-26-experience-audit-plan.md`. 태스크당 1브랜치·1PR. (배치별 S~M)
-- [ ] **[정리] 8/1 Actions 리셋 후 CI·deploy-reminder 재가동을 확인한다** — 지출한도로 러너 미배정(전 안전망 다운, 로컬 verify가 대체 중). 사용자 결정 = 한도 상향 없이 리셋 대기(2026-07-30). AIW 후속 나머지 3건(커널 교체·플러그인 제거·hook 패치)은 실행 완료 — `docs/audits/2026-07-30-ai-workflow.md` §후속 실행 기록. `[확인법]` `gh run list --limit 3` → conclusion success. (S)
+- [ ] **[정리] 8/1 Actions 리셋 후 CI·deploy-reminder 재가동을 확인한다** — **목표**: 원격 안전망(CI 하드게이트 + 마이그레이션 리마인더) 복구 — 지금은 러너 미배정으로 전면 다운이고 로컬 `npm run verify`가 유일 게이트다. **성공기준**: `gh run list --limit 3` 전부 conclusion=success + 러너 배정 확인(`jobs[0].runner_name` 비어 있지 않음). 사용자 결정 = 한도 상향 없이 리셋 대기(2026-07-30). 러너 미배정 판별법 = job의 `steps` 0개·`runner_name` 빈값(코드 실패와 구분). AIW 후속 3건(커널 교체·플러그인 제거·hook 패치)은 실행 완료 — `docs/audits/2026-07-30-ai-workflow.md` §후속 실행 기록. (S)
+- [ ] **[정리] Cursor 사용 여부를 확정하고 지시 자산을 정합화한다** (사용자 확답 1줄) — **목표**: 커널 작업 원칙 1이 Cursor Agent에 역할을 배정하는데 리포에 Cursor 규칙 파일이 0개 = Cursor 세션은 무규칙으로 돈다(절대룰을 모른다). **성공기준**: 쓴다면 `AGENTS.md` 1장(커널 요약+절대룰 9개) 신설 후 Cursor에서 로드 확인 · 안 쓴다면 커널 작업 원칙 1에서 Cursor 배정 삭제. 근거 = `docs/audits/2026-07-30-ai-workflow.md` §A 도구별 커버리지 구멍(현 판정 "미사용 추정"). `[확인법]` `ls AGENTS.md .cursorrules .cursor 2>/dev/null` 결과가 결정과 일치. (S)
 
 ## 🧊 LATER (≤30 — 할 의사 있음, 런칭 후/정의 미완)
 
@@ -55,7 +55,8 @@
 - [ ] **[정리] 미리보기 S2 방어 후속** — `generateAllImages`가 `isGeneratingImage`를 state엔 즉시(`PreviewStory.tsx:1119`), `storyPagesRef`엔 fetch 성공 후(`:1136`)에야 반영 — ref 동기 대입으로 시차 소멸(리뷰어 권고, 현 소비처는 무해). (S)
 - [ ] **[정리] companion 북 연동 Minor** — 잠금 클라이언트-only(Phase3 서버강제) · 22P02 transient 문구·재시도 버튼 · optionId 죽은 페이로드. (S)
 - [ ] **[정리] 읽어주기/미리보기 리뷰 잔여 묶음** — OFF 경로 answers 폴백 실측 · flushPendingQ4 회귀테스트 · `useBubbleSequencer` JSDoc stale·가드 대칭·테스트 조합 · Q1 중복 합성(무해). (S)
-- [ ] **[정리] 잔버그 묶음** — cross-turn 힌트 dedup · hint 후속(regex·hintType·maxChars) · hint-theme-v2 dead export·sprout 폴백 문장. (S)
+- [ ] **[정리] 잔버그 묶음** — cross-turn 힌트 dedup · hint 후속(regex·hintType·maxChars) · hint-theme-v2 dead export·sprout 폴백 문장 · **dodge 홀드 중 수집 무음 +1**(jumpOnly+collect = growth.1 유일, 창 <1s — 엔진 tick에 cleared 전달로 원천 차단). (S)
+- [ ] **[XP] 이미지 대기 구간 진행 속도를 실소요와 맞춘다** — **목표**: 진행바가 "멈춘 것처럼" 보이지 않게. 실단계 경계는 정직해졌으나(PR#605·`previewProgress.ts`) 이미지 구간(55→90)은 크롤이 ~4.8초에 천장 도달 후 남은 시간(실측 ~18초)을 90에서 대기한다 — 거짓은 아니지만 체감상 정지. **성공기준**: 이미지 구간 크롤이 실측 소요(≈18s)에 걸쳐 90에 도달(브라우저 계측으로 도달 시각 ≥12s) + 사용자가 "멈춤" 인상을 보고하지 않음. ⚠️ Edge 진행 스트리밍(근본해결)은 비용 대비 과함 — step 상수 조정으로 먼저. `[확인법]` 계측 스크립트 재실행 시 90 도달 시각. (S)
 - [ ] **[게임] ST-G 게임필 2차 패스** — dodge 패턴/수집/아치 · sparkle 거동/2단팡 (5항목 = 각 1 PR·각 아이 판정). 착수 조건: ST-F 종결 또는 아이 지루함 반증. (M)
 - [ ] **[마케팅] Marketing 감사 P2 잔여 배치** — 진실 = `docs/audits/2026-07-29-marketing-growth-audit.md` §D. (배치)
 - [ ] **[이미지] 힌트 이미지 적합성 감사를 재개한다 (AI 메모리에서 승격)** — 2026-07-23 세션 한도로 중단. 부분 발견: adventure.explore.3.a 배경 틀림(HIGH)·magic 요정 색 불일치·nature goal.2 빨간모자. growth/friendship/family 미착수. (M)
