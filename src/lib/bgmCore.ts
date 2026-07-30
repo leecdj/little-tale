@@ -12,16 +12,29 @@ export function bgmSrc(theme?: string): string {
 
 /** 상시 일관 볼륨(사용자 확정 2026-07-12 — 진행 페이드 폐기) */
 export const BGM_BASE_VOLUME = 0.3;
-/** 모바일 스피커가 더 크게 들린다는 사용자 확정(2026-07-14) — 어림값, 실기기로 조정 가능 */
-export const BGM_BASE_VOLUME_MOBILE = 0.18;
+/**
+ * 모바일 기본 볼륨 — 0.18 → 0.28 상향 (CEO 실기기 확정 2026-07-30 "너무 작다").
+ * 구 0.18의 근거였던 "모바일이 더 크게 들린다"(2026-07-14)는 **iOS가 <audio>.volume을
+ * 무시하고 최대로 틀던 시절**의 판정이다 — 2026-07-18 GainNode 전환으로 iOS가 볼륨을
+ * 실제로 존중하게 되면서 0.18이 과소 보정이 됐다. 어림값, 실기기로 계속 조정 가능.
+ */
+export const BGM_BASE_VOLUME_MOBILE = 0.28;
 
-/** TTS 내레이션(버블 reveal) 중 추가 감쇠 */
+/** TTS 내레이션(버블 reveal) 중 추가 감쇠 — 데스크톱 */
 export const BGM_DUCK_FACTOR = 0.35;
+/**
+ * 모바일 전용 덕킹 — 0.35 → 0.55 (CEO 실기기 확정 2026-07-30).
+ * 종전엔 0.18×0.35=0.063 게인 = 아이폰 스피커에서 사실상 무음이라, 버블이 나오는
+ * 턴 대부분의 시간 동안 "BGM이 끊겼다"로 지각됐다(ducked = 버블 시퀀스 전체 동안).
+ * 0.28×0.55=0.154로 목소리 아래에서 계속 들리는 수준을 유지한다.
+ */
+export const BGM_DUCK_FACTOR_MOBILE = 0.55;
 
 export function targetBgmVolume(ducked: boolean, muted: boolean, isMobile = false): number {
   if (muted) return 0;
   const base = isMobile ? BGM_BASE_VOLUME_MOBILE : BGM_BASE_VOLUME;
-  return base * (ducked ? BGM_DUCK_FACTOR : 1);
+  const duck = isMobile ? BGM_DUCK_FACTOR_MOBILE : BGM_DUCK_FACTOR;
+  return base * (ducked ? duck : 1);
 }
 
 /** 페이드 한 틱 — target으로 step만큼 이동, 오버슛 없이 수렴 */

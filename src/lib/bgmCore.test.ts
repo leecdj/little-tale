@@ -7,6 +7,7 @@ import {
   loopStep,
   fadeStepFor,
   BGM_DUCK_FACTOR,
+  BGM_DUCK_FACTOR_MOBILE,
   BGM_BASE_VOLUME,
   BGM_BASE_VOLUME_MOBILE,
   BGM_LOOP_CROSSFADE_S,
@@ -28,11 +29,19 @@ test("targetBgmVolume: 상시 일관 — 덕킹 곱·음소거 0 (진행 페이�
   assert.equal(targetBgmVolume(true, true), 0);
 });
 
-test("targetBgmVolume: isMobile — 데스크톱보다 낮은 기본볼륨(2026-07-14 사용자 확정)", () => {
+test("targetBgmVolume: isMobile — 모바일 전용 기본볼륨·덕킹 (2026-07-30 실기기 상향)", () => {
   assert.equal(targetBgmVolume(false, false, true), BGM_BASE_VOLUME_MOBILE);
   assert.ok(BGM_BASE_VOLUME_MOBILE < BGM_BASE_VOLUME);
-  assert.ok(Math.abs(targetBgmVolume(true, false, true) - BGM_BASE_VOLUME_MOBILE * BGM_DUCK_FACTOR) < 1e-9);
+  assert.ok(Math.abs(targetBgmVolume(true, false, true) - BGM_BASE_VOLUME_MOBILE * BGM_DUCK_FACTOR_MOBILE) < 1e-9);
   assert.equal(targetBgmVolume(false, true, true), 0); // 음소거는 모바일이어도 0
+});
+
+test("[T2·실기기 2026-07-30] 모바일 덕킹 게인은 가청 하한 위 — '끊김' 지각 방지", () => {
+  // 종전 0.18×0.35=0.063이 아이폰 스피커에서 사실상 무음이라 버블 내내 "BGM 끊김"으로
+  // 지각됐다(CEO 실기기). 덕킹 중에도 0.1 이상을 유지한다(어림 가청 하한 — 재조정 가능).
+  assert.ok(targetBgmVolume(true, false, true) >= 0.1);
+  // 덕킹은 여전히 유효해야 한다 — 목소리가 BGM에 묻히면 안 됨
+  assert.ok(targetBgmVolume(true, false, true) < targetBgmVolume(false, false, true));
 });
 
 test("stepToward: 수렴 클램프 (오버슛 없음)", () => {
