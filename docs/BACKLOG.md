@@ -14,7 +14,7 @@
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = NEXT 8 | 동 spec + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NOW 2·NEXT 4 | `docs/audits/2026-07-28-security-remediation-plan.md` |
-| Experience Audit S1~S20 | S1~S19 완료(머지) · S20 배치1 완료·배치2 PR 검수 대기 · 잔여 = 배치3(모바일 스와이프 넘김 — 무료 구간 허용+경계 페이월 설계 선행) | `docs/audits/2026-07-26-experience-audit-plan.md` |
+| Experience Audit S1~S20 | S1~S20(배치1·2) 완료·머지 · 잔여 = 배치3(모바일 스와이프 넘김 — 무료 구간 허용+경계 페이월 설계 선행) | `docs/audits/2026-07-26-experience-audit-plan.md` |
 | Marketing 감사 F1~F13·P1·P2 | P0·F 대부분 완료 · 잔여 = DEFER(F9·F11)·LATER(P2) | `docs/audits/2026-07-29-marketing-growth-audit.md` |
 | 게임 8종→24슬롯 | 코드 완료 · 잔여 = NOW 3 아이 판정 + NEXT 9 | `docs/superpowers/specs/2026-07-20-game-8-roster.md` |
 
@@ -34,7 +34,8 @@
 - [ ] **[이미지] uncast 생물 helpee 승격 2차 — 젤리곰·요정 교차·nature 위기 생물** — 1차(adventure 토끼 4 + family 댕댕이·무당벌레)는 팔레트 helpee 배정으로 완료(pages는 전 답변 분기 합집합으로 실측 — 단일 경로 실측은 mid 분기 등장을 놓친다). 잔여: ①magic s3A 젤리곰 — HELPEE_EXPRESSION_BY_PAGE(구출형 곡선)가 위협자 서사와 반대라 goal별 표정 override 설계 필요 ②magic 요정/아기별 교차 등장 — helpee 슬롯이 goal당 1개라 구조 한계 ③nature 위기 생물 5건 — 8편 전부 helpee 미배정, trait 신규 저작 + 초상 비용 검토 ④서프라이즈형 서사(family s0A)의 표정 곡선 부정합(p4 sad·p8) 개선. `[확인법]` 대상 에피소드 dry-run cast 등장 + 실렌더 육안. (M)
 - [ ] **[결제] Toss 선배선 후속 3건을 닫는다** — 퍼널 언더카운트 엣지 · webhook failed 복구 사각 · webhook 레이트리밋 (PR#566 검수 잔여). `[확인법]` PR#566 본문 후속 3건 대조. (M)
 - [ ] **[정리] 미머지 잔존 브랜치 70개를 판정한다** (사용자 판정 / AI 실행) — 머지분 491개는 삭제 완료(→0)하고 재발은 `delete_branch_on_merge`+push hook이 막는다(DEV-LESSONS M1). **남은 것 = main에 없는 커밋을 담은 70개** — 삭제하면 그 작업이 사라지므로 일괄 금지. 분류 실측: **PR 없는 실험 14** · **PR MERGED인데 커밋 잔존 56**(고아 화석 — 대부분 revert·중복이나 `docs/scene-spec-design`처럼 유실 후보 포함). **성공기준**: 56개 중 main에 없는 커밋이 "살릴 가치 있음"으로 판정된 것은 cherry-pick 복구, 나머지는 삭제 → 미머지 잔존 ≤10. `[확인법]` `git branch -r --no-merged origin/main | wc -l` ≤10. (M)
-- [ ] **[XP] Experience S9~S20 다음 배치를 착수한다 (S9 Q10 대기 충전부터)** — 서브태스크 진실 = `docs/audits/2026-07-26-experience-audit-plan.md`. 태스크당 1브랜치·1PR. (배치별 S~M)
+- [ ] **[XP] Experience S20 배치3(모바일 스와이프 넘김)을 착수한다** — S9~S20 배치1·2는 종결(실행 기록 = `docs/history/sprint-log/2026-07-31-experience-audit-s9-s22.md`). **선행 조건**: 스와이프 넘김은 무료 구간에서 어디까지 넘길 수 있는지(경계 페이월)를 먼저 정해야 한다 — 설계 없이 붙이면 아이가 유료 페이지로 밀고 들어간다. **성공기준**: 무료 구간 스와이프 가능 + 경계에서 페이월 시트, 유료 페이지 선행 노출 0. 서브태스크 진실 = `docs/audits/2026-07-26-experience-audit-plan.md`. (M)
+- [ ] **[XP] 초상 탭-공개를 실기기·실아동으로 판정한다 (사람 게이트)** — ADR-0022로 "시스템이 알리지 않고 아이가 연다"를 택했다. **미검증 가정 = 4~8세가 아바타 링 펄스를 "누를 수 있다"로 읽는가.** 읽지 못하면 초상은 영원히 안 열린다(조용한 실패라 로그에도 안 남는다). **성공기준**: 실아동 관찰에서 안내 없이 탭 발생 · 실패 시 폴백 A(다음 장면 경계에서 무대 등장)로 전환. `[확인법]` 관찰 기록 1건. (S)
 - [ ] **[정리] 8/1 Actions 리셋 후 CI·deploy-reminder 재가동을 확인한다** — **목표**: 원격 안전망(CI 하드게이트 + 마이그레이션 리마인더) 복구 — 지금은 러너 미배정으로 전면 다운이고 로컬 `npm run verify`가 유일 게이트다. **성공기준**: `gh run list --limit 3` 전부 conclusion=success + 러너 배정 확인(`jobs[0].runner_name` 비어 있지 않음). 사용자 결정 = 한도 상향 없이 리셋 대기(2026-07-30). 러너 미배정 판별법 = job의 `steps` 0개·`runner_name` 빈값(코드 실패와 구분). AIW 후속 3건(커널 교체·플러그인 제거·hook 패치)은 실행 완료 — `docs/audits/2026-07-30-ai-workflow.md` §후속 실행 기록. (S)
 - [ ] **[정리] Cursor 사용 여부를 확정하고 지시 자산을 정합화한다** (사용자 확답 1줄) — **목표**: 커널 작업 원칙 1이 Cursor Agent에 역할을 배정하는데 리포에 Cursor 규칙 파일이 0개 = Cursor 세션은 무규칙으로 돈다(절대룰을 모른다). **성공기준**: 쓴다면 `AGENTS.md` 1장(커널 요약+절대룰 9개) 신설 후 Cursor에서 로드 확인 · 안 쓴다면 커널 작업 원칙 1에서 Cursor 배정 삭제. 근거 = `docs/audits/2026-07-30-ai-workflow.md` §A 도구별 커버리지 구멍(현 판정 "미사용 추정"). `[확인법]` `ls AGENTS.md .cursorrules .cursor 2>/dev/null` 결과가 결정과 일치. (S)
 
