@@ -2424,8 +2424,11 @@ const StoryStudio = () => {
                 )}
                 {/* 각인 — 고른 제목이 표지에 얹힌다(미선택이면 빈 표지 그대로) */}
                 {(customTitle.trim() || selectedTitle) && (
+                  // key는 **모드 단위 고정** — 텍스트를 key에 넣으면 커스텀 제목을 타이핑하는
+                  // 동안 글자마다 리마운트+팝이 재생된다(S14 BookCreationCard에서 같은 결함을
+                  // 이미 고쳤고 여기서 재발했다 — 2026-07-31 리뷰). 후보↔커스텀 전환 때만 팝.
                   <m.span
-                    key={customTitle.trim() || selectedTitle}
+                    key={customTitle.trim() ? "custom" : "suggested"}
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ type: "spring", stiffness: 320, damping: 20 }}
