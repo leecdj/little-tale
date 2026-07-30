@@ -26,7 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   BookOpen, Plus, Trash2, Clock, CheckCircle2,
-  MoreVertical, PenLine, Package, CloudDownload
+  MoreVertical, PenLine, Package, CloudDownload, Sparkles,
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -52,6 +52,10 @@ const MyLibrary = () => {
   const [stories, setStories] = useState<SavedStory[]>([]);
   const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
+  /** [감사 P0-3] 결제했는데 아직 완성 전인 책 — 두 탭 쿼리 어디에도 안 걸리던 사각지대.
+      ⚠️ `completedStorybooks`와 **분리**해서 담는다. 합치면 S18 입고 연출 후보(newlyArrivedBookIds)와
+      "봤음" 기록(markBooksSeen) 대상이 되어, 진짜 완성됐을 때 축하가 이미 소비된 상태가 된다. */
+  const [paidInProgress, setPaidInProgress] = useState<{ id: string; title: string }[]>([]);
   /** [S18] 이번 방문에 새로 입고된 책 id — 표지에 1회 반짝+슬라이드 인 */
   const [arrivedIds, setArrivedIds] = useState<Set<string>>(new Set());
   /** [S18] 표지 로드 실패 id — 해당 책만 아이콘 폴백(다른 책은 계속 표지) */
@@ -85,6 +89,10 @@ const MyLibrary = () => {
         { id: 'shelf-c', title: '표지 없는 책(아이콘 폴백)', pages: 20, coverUrl: null },
       ];
       setCompletedStorybooks(sample);
+      // [감사 P0-3] 슬롯도 하네스에 태운다 — DB 없이 "결제 완료·만드는 중" 카드를 검수한다.
+      //   `?_shelf=slot` = 슬롯만(완성책 0) — 슬롯 단독일 때 빈 상태 문구가 뜨지 않는지 확인용.
+      setPaidInProgress([{ id: 'shelf-paid', title: '방금 결제한 이야기' }]);
+      if (shelfMode === 'slot') setCompletedStorybooks([]);
       // 탭은 기본값('진행 중') 그대로 둔다 — 완성 탭을 직접 눌러야 연출이 뜨는
       // 실사용 순서를 하네스에서도 재현(리뷰 지적: 강제 전환은 레이스를 가린다).
       // 기준선을 매번 같은 값으로 덮어써 재현성 확보 — 병합(markBooksSeen)만 쓰면
@@ -168,6 +176,23 @@ const MyLibrary = () => {
           coverUrl: s.cover_image_url,
         }));
         setCompletedStorybooks(books);
+
+        // [감사 P0-3] 결제 완료 + 아직 완성 전. Toss 결제는 이 상태를 **정상적으로** 만든다
+        // (결제 직후 본문·삽화가 채워지는 동안이 전부 이 구간). 그런데 완성 탭은
+        // status='completed'만 보고, 이어하기 카드는 paid면 null을 돌려주므로
+        // 어디에도 안 나타났다 — 그래서 "책이 안 보여서 다시 결제"가 실제로 발생했다(#651 원장).
+        // 기존 두 필터는 각각 이유가 있어(입고 연출 / 챗 회귀 방지) **건드리지 않고** 슬롯만 더한다.
+        const { data: paidRows } = await supabase
+          .from('stories')
+          .select('id, final_title, title, last_saved_at')
+          .eq('child_profile_id', profileId)
+          .eq('status', 'in-progress')
+          .eq('payment_status', 'paid')
+          .order('last_saved_at', { ascending: false });
+        setPaidInProgress((paidRows || []).map((r) => ({
+          id: r.id,
+          title: r.final_title || r.title || '나만의 동화책',
+        })));
       // [S18 · 감사 E-1] 입고 연출 후보 계산만 여기서 — 지난 방문 이후 새로 들어온 책.
       //   첫 방문은 기준선만 세우고 연출 0(전 권 동시 반짝 방지 — libraryArrival).
       //   ⚠️ markBooksSeen("봤음" 기록)은 여기서 하지 않는다. 기본 탭이 '진행 중'이라
@@ -579,9 +604,32 @@ const MyLibrary = () => {
             {/* [S20 · 감사 P2 "가짜 빈 상태"] 조회 전에는 "없어요"를 말하지 않는다 —
                 결제 직후 책장에 들어온 사람에게 "완성된 동화책이 없어요"가 먼저 뜨면
                 신뢰가 깨진다(내 책이 사라진 것처럼 보임). 로딩 중엔 스켈레톤. */}
+            {/* [감사 P0-3] 결제했는데 아직 만들어지는 중인 책 — 완성 목록보다 **위**에 둔다.
+                이 사람은 방금 돈을 냈고 자기 책을 찾으러 온 것이므로 가장 먼저 보여야 한다.
+                ⚠️ completedStorybooks에 합치지 않는다(입고 연출·seen 기록 오염 — 위 state 주석). */}
+            {!isLoadingCompleted && paidInProgress.map((b) => (
+              <button
+                key={b.id}
+                onClick={() => navigate(`/preview/${b.id}`)}
+                className="w-full text-left bg-card border border-primary/30 rounded-2xl p-4 shadow-sm hover:border-primary/50 transition-colors touch-target"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink truncate">{b.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      결제 완료 · 그림을 만들고 있어요 — 눌러서 이어보기
+                    </p>
+                  </div>
+                </div>
+              </button>
+            ))}
+
             {isLoadingCompleted ? (
               <LibrarySkeleton />
-            ) : completedStorybooks.length === 0 ? (
+            ) : completedStorybooks.length === 0 && paidInProgress.length === 0 ? (
               <EmptyState
                 title="완성된 동화책이 없어요"
                 description="이야기를 끝까지 완성하면 여기에 나타나요"
