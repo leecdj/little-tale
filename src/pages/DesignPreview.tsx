@@ -288,7 +288,21 @@ const DesignPreview = () => {
             { display: "앞으로 가볼래!", value: "b" }, // id 없음 → 글리프 폴백
           ]}
           onSelect={() => {}}
+          onSpeakLabel={(label) => { (window as unknown as { __spoken?: string }).__spoken = label; }}
         />
+        {/* [S15] 폴백 2장 세트 — 글리프 2종 분리 + 스피커 배지 검수용(둘 다 id 없음) */}
+        <div data-fallback-cards>
+          <ChoiceCards
+            theme="adventure"
+            options={[
+              // 라벨 줄수 비대칭 쌍 — 그리드 행 높이 stretch 회귀 검수용(리뷰 실측 44px 사고)
+              { display: "가자!", value: "fa" },
+              { display: "여기서 잠깐 멈춰서 반짝이는 것을 천천히 살펴볼래!", value: "fb" },
+            ]}
+            onSelect={() => {}}
+            onSpeakLabel={(label) => { (window as unknown as { __spoken?: string }).__spoken = label; }}
+          />
+        </div>
         <h2 className="font-sans text-2xl">GameGlyph</h2>
         <div className="flex flex-wrap items-center gap-3">
           {GLYPH_NAMES.map((n) => (

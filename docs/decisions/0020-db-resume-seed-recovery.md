@@ -1,5 +1,5 @@
 ---
-adr: 0019
+adr: 0020
 status: accepted
 date: 2026-07-30
 topic: dialogue
@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 ---
 
-# ADR-0019: DB 이어하기 시드 복원 — 1차 goal 역복원 · 2차 결정론 해시 폴백
+# ADR-0020: DB 이어하기 시드 복원 — 1차 goal 역복원 · 2차 결정론 해시 폴백
 
 ## Context
 

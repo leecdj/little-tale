@@ -19,6 +19,7 @@
  * (구형 브라우저)일 때만 예전 MediaElement 하드루프로 폴백한다(갭 잔존하나 재생은 됨).
  */
 import { useEffect, useRef } from "react";
+import { getSharedAudioContext } from "@/lib/audioUnlock";
 import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep, fadeStepFor, FADE_TICK_MS } from "@/lib/bgmCore";
 
 interface UseBgmOptions {
@@ -107,10 +108,20 @@ export function useBgm({
     }
 
     // ── 기본 경로: Web Audio 크로스페이드 루프.
+    // [T2 진입 오디오] 시작 탭 제스처 안에서 언락된 **공유 컨텍스트**를 우선 재사용 —
+    // 마운트 시(제스처 밖) 새로 만들면 iOS가 suspended로 묶어 스튜디오 안 첫 탭까지
+    // 무음이었다(진입~Q1 무음의 원인 ①). 공유가 없으면 종전대로 자체 생성(own).
     let ctx: AudioContext;
     let master: GainNode;
+    let ownCtx = false;
     try {
-      ctx = new AC();
+      const shared = getSharedAudioContext();
+      if (shared && shared.state !== "closed") {
+        ctx = shared;
+      } else {
+        ctx = new AC();
+        ownCtx = true;
+      }
       master = ctx.createGain();
       master.gain.value = 0; // 페이드 인은 아래 fade 인터벌이 담당
       master.connect(ctx.destination);
@@ -202,7 +213,9 @@ export function useBgm({
         }
       }
       live.clear();
-      void audioCtx.close().catch(() => {});
+      try { master.disconnect(); } catch { /* 이미 정리됨 */ }
+      // 공유 컨텍스트는 앱 수명(언락 자산) — 닫으면 다음 마운트·TTS까지 죽는다. 자체 생성분만 닫는다.
+      if (ownCtx) void audioCtx.close().catch(() => {});
     };
     // 테마·active 변경 시에만 오디오 재생성 — 볼륨 요인(audible 포함)은 targetRef로 반영
   }, [active, theme]);
