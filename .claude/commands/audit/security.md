@@ -224,7 +224,7 @@ rg -n "<script src=\"http|cdn\.|unpkg|jsdelivr" --glob '!node_modules' -g '*.{ht
 - `## G. 위협 모델 요약` — 공격자 유형(경쟁사 / 어뷰저 / 아동 사용자 / 내부자)별 동기·역량·가장 유력한 경로
 - `## H. 다른 감사로 넘길 것` — `/audit:privacy`, `/audit:child-safety`, `/audit:ai-cost`, `/audit:production`으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-security.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-security.md`
 **민감 정보 취급**: 실제 키·토큰 값은 리포트에 **마스킹**해서 쓴다(앞 6자 + `...`). 리포트 자체가 유출 경로가 되면 안 된다.
 
 ---
@@ -237,7 +237,7 @@ rg -n "<script src=\"http|cdn\.|unpkg|jsdelivr" --glob '!node_modules' -g '*.{ht
 - ✅ 허용: **클라이언트 노출 secret 제거**(코드에서 참조 제거 + `.env.example` 정정), 누락된 보안 헤더 추가(CSP·`X-Frame-Options`·`X-Content-Type-Options`·`Referrer-Policy`), `.gitignore` 보강(`.env*`, `*.map`, 로컬 키 파일), **프로덕션 source map 비활성화**(빌드 설정), 외부 CDN 스크립트에 `integrity` 추가, 명백한 디버그 `console.log` 제거
 - ❌ 금지(제안만): **RLS 정책**, 인증·인가 로직, **키 로테이션 실제 수행**, Edge Function 권한 변경, DB 스키마·마이그레이션, 의존성 버전 변경, 프롬프트 본문 이동·수정
 - 키가 노출됐다면 자동 수정으로 끝내지 말고 **"이 키는 이미 유출된 것으로 간주하고 로테이션해야 한다"**를 완료 보고에 별도 표기한다. 코드에서 지우는 것은 유출을 되돌리지 않는다
-- 금지 목록에 걸린 P0는 `audits/patches/SEC-<ID>.md`에 정확한 SQL/diff와 롤백 절차까지 써 둔다
+- 금지 목록에 걸린 P0는 `docs/audits/patches/SEC-<ID>.md`에 정확한 SQL/diff와 롤백 절차까지 써 둔다
 
 ---
 

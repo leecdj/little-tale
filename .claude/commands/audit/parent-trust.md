@@ -215,7 +215,7 @@ Grep: "(subscribe|구독|renew|cancel|refund|trial|무료.?체험)" -n
 - `## E. 사고 대응 시나리오 3종` — 무서운 이미지 / 아이 정보 노출 / 이중 결제. 각각 현재 제품이 실제로 하는 일을 코드로 추적
 - `## F. 다른 감사로 넘길 것` — `/audit:privacy`, `/audit:child-safety`, `/audit:monetization`, `/audit:launch`, `/audit:global`
 
-**리포트 경로**: `audits/YYYY-MM-DD-parent-trust.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-parent-trust.md`
 
 ---
 
@@ -225,7 +225,7 @@ Grep: "(subscribe|구독|renew|cancel|refund|trial|무료.?체험)" -n
 
 
 - ✅ 허용: 안전·필터·AI 사용 **고지 문구 추가**, 처리방침 링크를 가입·설정·결제 화면에 노출, 환불/자동갱신 요약 문구 표기, 신고 버튼 **UI 배치**(수신 처리 로직은 제안), 에러·실패 문구 개선, 사업자 정보 푸터 추가
-- ❌ 금지: 동의 플로우·VPC 로직 변경, 개인정보 처리방침 **본문 작성**(법률 검토 필요 — 초안은 `audits/patches/`에), 결제·구독·해지 로직 변경, 데이터 삭제 파이프라인 구현, 모델·필터 파라미터 변경
+- ❌ 금지: 동의 플로우·VPC 로직 변경, 개인정보 처리방침 **본문 작성**(법률 검토 필요 — 초안은 `docs/audits/patches/`에), 결제·구독·해지 로직 변경, 데이터 삭제 파이프라인 구현, 모델·필터 파라미터 변경
 - 규제 관련 발견은 **반드시 `refs` 문서의 조항 번호를 인용**한다. 인용 없는 규제 주장은 리포트에 넣지 않는다
 - refs 문서가 3개월 이상 됐으면 **WebSearch로 변경 여부를 먼저 확인**하고 갱신분을 리포트 `## 전제와 가정`에 적는다
 

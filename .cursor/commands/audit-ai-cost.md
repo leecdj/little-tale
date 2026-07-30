@@ -197,7 +197,7 @@ rg -n "JSON\.stringify\(.*\)|history|messages\.push|previousScenes|fullStory" sr
 - `## F. 레이턴시 실측표` — 구간별 p50/p95 × 순차·병렬 × 스트리밍 여부 × 아이 체감 대기
 - `## G. 다른 감사로 넘길 것` — `/audit-ai-quality`(모델 변경 전 eval), `/audit-security`(미인증 경로), `/audit-monetization`(가격 재설계), `/audit-experience`(대기 경험), `/audit-scalability`로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-ai-cost.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-ai-cost.md`
 
 ---
 
@@ -206,7 +206,7 @@ rg -n "JSON\.stringify\(.*\)|history|messages\.push|previousScenes|fullStory" sr
 `DOCTRINE.md §8`을 따른다.
 
 - ✅ 허용: 명백한 **중복 호출 제거**(useEffect 의존성, 이중 트리거), 이탈 시 **`AbortController` 취소 전파 추가**, 재시도에 **최대 시도 횟수·지수 백오프 추가**, `usage` 토큰·비용 **로깅 추가**, 이미지 CDN 캐시 헤더(`s-maxage`) 설정, 순수 클라이언트 낭비(불필요한 프리페치) 제거
-- ❌ 금지: **모델 교체·다운그레이드**(품질 회귀 — `/audit-ai-quality` golden set 통과 후 사람 승인), **`max_tokens`·temperature 등 생성 파라미터 값 변경**(출력이 잘리거나 달라지는 품질 회귀 — 모델 교체와 같은 등급으로 취급하고 `/audit-ai-quality` §7과 동일하게 사람 승인 필수. 과다한 `max_tokens`는 실측 출력 분포와 함께 **축소 제안만** 쓴다), 프롬프트 본문 수정으로 토큰 줄이기(`DOCTRINE §8` 금지), **가격·크레딧·쿼터 정책 변경**(`DOCTRINE §8` 결제 관련 금지), rate limit 값 신규 도입(정상 사용자 차단 위험), provider 교체·SDK 추가 → 전부 `audits/patches/AIC-<ID>.md`에 정확한 diff 제안으로 남긴다
+- ❌ 금지: **모델 교체·다운그레이드**(품질 회귀 — `/audit-ai-quality` golden set 통과 후 사람 승인), **`max_tokens`·temperature 등 생성 파라미터 값 변경**(출력이 잘리거나 달라지는 품질 회귀 — 모델 교체와 같은 등급으로 취급하고 `/audit-ai-quality` §7과 동일하게 사람 승인 필수. 과다한 `max_tokens`는 실측 출력 분포와 함께 **축소 제안만** 쓴다), 프롬프트 본문 수정으로 토큰 줄이기(`DOCTRINE §8` 금지), **가격·크레딧·쿼터 정책 변경**(`DOCTRINE §8` 결제 관련 금지), rate limit 값 신규 도입(정상 사용자 차단 위험), provider 교체·SDK 추가 → 전부 `docs/audits/patches/AIC-<ID>.md`에 정확한 diff 제안으로 남긴다
 - 절감 수정은 **절감액과 회귀 리스크를 커밋 메시지에 함께 적는다.** 비용을 줄이려다 품질을 깎으면 그건 절감이 아니라 손실 이전이다.
 
 ---

@@ -176,7 +176,7 @@ rg -rn "age|살|세 아이|reading level|vocabulary" --glob '*prompt*' --glob '*
 - `## E. 제스처 요구 표` — 제스처 × 연령별 가능 여부 × 대체 경로 유무 / `## F. 부모 개입 지도` — 구간별 아이 단독 / 부모 필요 색칠
 - `## G. 다른 감사로 넘길 것` — `/audit:child-safety`, `/audit:accessibility`, `/audit:experience`, `/audit:story-design`으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-child-development.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-child-development.md`
 
 ---
 
@@ -185,7 +185,7 @@ rg -rn "age|살|세 아이|reading level|vocabulary" --glob '*prompt*' --glob '*
 `DOCTRINE.md §8`을 따른다.
 
 - ✅ 허용: 부정 피드백 문구 교체(평가 → 다음 행동 제시), 지시문 어절 수 단축, 아이콘·시각 힌트 추가, 터치 타깃 hit slop 확대, 드래그의 탭-탭 대체 경로 **추가**(기존 경로 유지), 반복 연출 스킵 버튼 추가
-- ❌ 금지: **LLM 프롬프트 본문 수정**(연령 지시 추가 포함 — 품질 회귀 위험, DOCTRINE §8 금지 목록), 연령 데이터 스키마 추가·변경, 게임 난이도 로직 변경, 세션 구조 재편 → `audits/patches/CHD-<ID>.md`에 정확한 diff 제안으로 남긴다
+- ❌ 금지: **LLM 프롬프트 본문 수정**(연령 지시 추가 포함 — 품질 회귀 위험, DOCTRINE §8 금지 목록), 연령 데이터 스키마 추가·변경, 게임 난이도 로직 변경, 세션 구조 재편 → `docs/audits/patches/CHD-<ID>.md`에 정확한 diff 제안으로 남긴다
 - 문구를 고칠 때는 **연령 구간을 명시**한다(예: "4–5세 기준 6어절로 단축"). 어느 연령을 위한 수정인지 없으면 그 수정은 근거가 없다.
 
 ---

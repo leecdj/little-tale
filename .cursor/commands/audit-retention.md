@@ -174,7 +174,7 @@ rg -n "inactive|dormant|churn|win.?back|재방문|돌아오|미접속" --glob '!
 - ⚠️ **이벤트 스키마 설계는 `/audit-analytics`가 소유한다.** 여기서 스키마 전문을 다시 설계하지 마라 — 두 리포트가 서로 다른 스키마를 내놓으면 둘 다 못 쓴다.
   - 이 감사에서는 **리텐션 계산에 반드시 필요한 최소 이벤트 5개만 요구사항으로 지목**한다: `app_open`(user_id, child_id, ts), `story_started`, `story_completed`, `book_reopened`, `session_end`
   - 리포트에 `→ 스키마 설계는 /audit-analytics로 이관`이라고 명시한다
-  - 이미 `audits/`에 analytics 리포트가 있으면 **그 스키마를 읽어 와서** 리텐션 계산 가능 여부만 판정한다
+  - 이미 `docs/audits/`에 analytics 리포트가 있으면 **그 스키마를 읽어 와서** 리텐션 계산 가능 여부만 판정한다
 - **판정**: D1/D7/D30을 계산할 수 없으면 **P0.** 리텐션을 측정하지 않는 제품은 리텐션을 개선할 수 없다. 아이 단위 구분이 없으면 P1
 
 ### C8. Churn Signal & Win-back Audit — 떠나는 신호와 되돌리기
@@ -256,7 +256,7 @@ rg -n "inactive|dormant|churn|win.?back|재방문|돌아오|미접속" --glob '!
 - `## H. 아동 안전 교차 판정` — 장치별 규제 리스크 등급과, 제거 시 대체 설계안
 - `## I. 다른 감사로 넘길 것` — `/audit-north-star`, `/audit-child-safety`, `/audit-analytics`, `/audit-story-design` 등으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-retention.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-retention.md`
 
 ---
 
@@ -266,7 +266,7 @@ rg -n "inactive|dormant|churn|win.?back|재방문|돌아오|미접속" --glob '!
 
 - ✅ 허용: 세션 종료 화면의 **문구** 수정(다음의 씨앗을 심는 카피), 알림·이메일 **문구** 수정(앱 판매형 → 아이 성취형), 압박형 문구를 초대형 문구로 교체, 책장·누적 자산 화면의 빈 상태 UI 추가, 재열람 진입 버튼의 라벨·접근성 개선, 계측 이벤트 **호출 삽입**(기존 로직 불변)
 - ❌ 금지: 알림 발송 스케줄·조건 로직, 보상 로직, 콘텐츠 데이터 추가, DB 스키마 변경, LLM 프롬프트 본문, streak 등 리텐션 장치의 **제거 또는 신규 구현** — **전부 제안만**
-- **P0인 규제 위반 장치(streak 압박, 도박형 보상)는 자동으로 제거하지 않는다.** 제품 결정이 걸린 사안이므로 `audits/patches/RET-<ID>.md`에 제거 diff + 대체 설계안 + 예상 리텐션 영향을 함께 써 두고, 완료 보고에서 "사람이 즉시 결정해야 할 P0"로 표기한다
+- **P0인 규제 위반 장치(streak 압박, 도박형 보상)는 자동으로 제거하지 않는다.** 제품 결정이 걸린 사안이므로 `docs/audits/patches/RET-<ID>.md`에 제거 diff + 대체 설계안 + 예상 리텐션 영향을 함께 써 두고, 완료 보고에서 "사람이 즉시 결정해야 할 P0"로 표기한다
 
 ---
 

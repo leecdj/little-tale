@@ -208,7 +208,7 @@ rg -n "removeEventListener|clearInterval|cancelAnimationFrame|useEffect\(.*retur
   - 대기 연출·로딩 UX의 감정 설계 → `/audit:experience`
   - AI 호출 실패의 품질 영향 → `/audit:ai-quality`
 
-**리포트 경로**: `audits/YYYY-MM-DD-production.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-production.md`
 
 ---
 
@@ -218,7 +218,7 @@ rg -n "removeEventListener|clearInterval|cancelAnimationFrame|useEffect\(.*retur
 
 - ✅ 허용: 중복 클릭 가드(`disabled`/in-flight) 추가, 누락된 `await`, 누락된 try/catch·onError 추가, 에러 문구를 아이가 읽을 수 있게 교체, 빈 상태·로딩·스켈레톤 추가, 전역 ErrorBoundary 추가, `useEffect` cleanup 추가, 타임아웃 값 명시.
 - ⚠️ 조건부: localStorage 자동저장 추가는 **기존 저장 키와 충돌하지 않고 스키마 버전이 명시된 경우에만.** 불확실하면 제안만.
-- ❌ 금지: **결제·구독 코드는 한 줄도 건드리지 않는다.** 멱등키 도입, 재시도 정책 변경, 웹훅 계약 변경, DB 제약 추가, 배포 파이프라인 수정 — 전부 `audits/patches/PRD-<ID>.md`에 정확한 diff 제안으로 남긴다.
+- ❌ 금지: **결제·구독 코드는 한 줄도 건드리지 않는다.** 멱등키 도입, 재시도 정책 변경, 웹훅 계약 변경, DB 제약 추가, 배포 파이프라인 수정 — 전부 `docs/audits/patches/PRD-<ID>.md`에 정확한 diff 제안으로 남긴다.
 - 수정한 항목은 **수정 전 재현 결과와 수정 후 재현 결과를 둘 다 기록한다.** 재현으로 증명되지 않은 수정은 수정이 아니다.
 
 ---

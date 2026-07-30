@@ -212,7 +212,7 @@ rg -n "countdown|limited|지금만|마감|남은 시간|hurry|only today|자동 
 - `## F. 가격 실험 설계안` — Van Westendorp 4문항 또는 Gabor-Granger 설계, 대상·샘플·판정 기준
 - `## G. 다른 감사로 넘길 것` — `/audit:business-strategy`, `/audit:parent-trust`, `/audit:child-safety` 등으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-monetization.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-monetization.md`
 
 ---
 
@@ -222,7 +222,7 @@ rg -n "countdown|limited|지금만|마감|남은 시간|hurry|only today|자동 
 
 - ✅ 허용: 페이월 **문구·라벨·에러 메시지** 수정, 접근성 속성 추가, 해지·환불 안내 문구 추가, 자동 갱신 고지 **텍스트** 추가(로직 불변), 아이 대상 문구를 부모 대상 문구로 교체
 - ❌ 금지: 가격·플랜·크레딧 로직, 게이트 조건(`isPremium` 분기), 결제 SDK 호출, 웹훅, parental gate **구현**, 이중 결제 가드 추가 — **전부 제안만**
-- P0인데 자동 수정이 금지된 항목(예: 아이 화면의 결제 CTA 제거, parental gate 추가)은 `audits/patches/MON-<ID>.md`에 **정확한 diff**와 회귀 테스트 방법까지 써 둔다. 이 경우 완료 보고 시 "사람이 즉시 처리해야 할 P0"로 별도 표기한다
+- P0인데 자동 수정이 금지된 항목(예: 아이 화면의 결제 CTA 제거, parental gate 추가)은 `docs/audits/patches/MON-<ID>.md`에 **정확한 diff**와 회귀 테스트 방법까지 써 둔다. 이 경우 완료 보고 시 "사람이 즉시 처리해야 할 P0"로 별도 표기한다
 
 ---
 

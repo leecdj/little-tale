@@ -220,7 +220,7 @@ Grep: "(currency|locale|country|region|KRW|USD|JPY|EUR|stripe|iap)" -n
 - `## E. 로컬라이제이션 로드맵` — 1차 시장 진입까지 필요한 작업을 순서와 난이도로
 - `## F. 다른 감사로 넘길 것` — `/audit:privacy`, `/audit:parent-trust`, `/audit:ai-quality`, `/audit:brand-system`, `/audit:monetization`
 
-**리포트 경로**: `audits/YYYY-MM-DD-global.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-global.md`
 
 ---
 
@@ -232,7 +232,7 @@ Grep: "(currency|locale|country|region|KRW|USD|JPY|EUR|stripe|iap)" -n
 - ✅ 허용: `toLocaleDateString`류에 **로케일 인자 추가**, 논리 CSS 속성 전환(`margin-left`→`margin-inline-start`), `lang`/`dir` 속성 추가, 폰트 스택에 CJK fallback 추가, 고정폭 → 최소폭 완화 등 **레이아웃 내성 개선**, 하드코딩 문자열의 i18n 키 **추출(파일 3개 이하 범위)**
 - ❌ 금지: i18n 프레임워크 도입·전면 문자열 마이그레이션(3파일 초과 구조 변경), LLM 프롬프트 본문의 언어 지시 수정(품질 회귀 위험 — 사람 승인), 가격·통화·결제 provider 분기 코드, 규제 대응 로직 구현, 번역문 대량 생성(현지 검수 없는 기계 번역은 신뢰 부채)
 - **번역을 직접 만들어 넣지 않는다.** 우리가 판정할 수 없는 언어의 문구를 커밋하는 것은 감사가 아니라 부채 생산이다
-- 금지 항목은 `audits/patches/GLB-<ID>.md`에 정리한다
+- 금지 항목은 `docs/audits/patches/GLB-<ID>.md`에 정리한다
 
 ---
 

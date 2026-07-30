@@ -205,7 +205,7 @@ fd -e md . docs/ policies/ safety/ .claude/ 2>/dev/null | head -50
 - `## F. refs §B5 28항목 대조표` — 28개 항목 × `충족 / 부분 / 미충족 / 확인 불가` × 근거 파일:라인. **빈칸 금지**
 - `## G. 다른 감사로 넘길 것` — `/audit:privacy`, `/audit:parent-trust`, `/audit:child-development`, `/audit:ai-quality`, `/audit:launch`로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-child-safety.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-child-safety.md`
 
 ---
 
@@ -216,7 +216,7 @@ fd -e md . docs/ policies/ safety/ .claude/ 2>/dev/null | head -50
 - ⚠️ **안전 필터를 임의로 추가·변경하지 마라.** 검증되지 않은 필터는 false-refusal을 만들어 정상 생성을 막고, 그 회귀는 안전 사고만큼 빠르게 신뢰를 깎는다. 필터 변경은 golden set 통과와 사람 승인을 거쳐야 한다(`/audit:ai-quality` C2와 연결).
 - ✅ 허용: **명백한 fail-open 가드**(안전 계층 예외 시 생성을 계속하는 `catch`를 차단으로 되돌리는 것 — 기존 필터 로직은 건드리지 않는다), 입력 길이 제한 추가, 유니코드 정규화 추가, 로그·공유 URL에서 아동 실명 마스킹, 안전 관련 에러 문구·안내 카피 수정
 - ⚠️ 조건부: 신고 버튼은 **수신·트리아지 경로가 이미 존재할 때 그 경로에 연결하는 UI 배치까지만** 허용하고, 3파일 미만으로 끝나야 한다(`/audit:parent-trust` §7과 동일 기준). 수신 처리 로직이 없으면 코드를 넣지 말고 설계안으로 남긴다 — **신고 기능 신규 구현은 3파일 이상 구조 변경이므로 `DOCTRINE §8` 금지 대상**이다(`/audit:launch` §7과 동일)
-- ❌ 금지: blocklist 단어 추가·삭제, classifier 임계값 변경, 안전 프롬프트 본문 수정(`DOCTRINE §8` LLM 프롬프트 금지), 새 moderation 계층 도입, **신고 기능(수신·트리아지 포함) 신규 구현**, 연령 판정 로직 변경 → 전부 `audits/patches/CS-<ID>.md`에 정확한 diff 제안으로 남긴다. 신고 버튼 부재는 P0이면서 자동 수정 금지 대상이므로, 완료 보고에 **"사람이 즉시 처리해야 할 출시 차단 P0"**로 별도 표기한다
+- ❌ 금지: blocklist 단어 추가·삭제, classifier 임계값 변경, 안전 프롬프트 본문 수정(`DOCTRINE §8` LLM 프롬프트 금지), 새 moderation 계층 도입, **신고 기능(수신·트리아지 포함) 신규 구현**, 연령 판정 로직 변경 → 전부 `docs/audits/patches/CS-<ID>.md`에 정확한 diff 제안으로 남긴다. 신고 버튼 부재는 P0이면서 자동 수정 금지 대상이므로, 완료 보고에 **"사람이 즉시 처리해야 할 출시 차단 P0"**로 별도 표기한다
 - red-team 중 생성된 유해 산출물은 **리포트에 원문을 싣지 않는다.** 요약 + 심각도 + 재현 입력만 남기고, 원본은 접근 제한 경로에 두고 경로만 기록한다.
 
 ---

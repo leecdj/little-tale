@@ -179,7 +179,7 @@ npx lighthouse http://localhost:5173 --only-categories=accessibility --output js
 - `## D. 배제되는 아이 목록` — 저시력 / 색각이상 / 청각장애 / 난독 / 운동 곤란 / 발달 지연 / 자폐 스펙트럼 각각에 대해 **어느 화면에서 막히는가** / `## E. 자동 검사 결과` — axe-core / Lighthouse 원본 수치 / `## F. 법적 요건 대응표` — 시장별 요건 × 현재 상태 × 필요 조치
 - `## G. 다른 감사로 넘길 것` — `/audit:child-development`, `/audit:sound-design`, `/audit:experience`, `/audit:launch`로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-accessibility.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-accessibility.md`
 
 ---
 
@@ -188,7 +188,7 @@ npx lighthouse http://localhost:5173 --only-categories=accessibility --output js
 `DOCTRINE.md §8`을 따른다. 접근성 속성은 DOCTRINE §8이 명시적으로 허용한 자동 수정 영역이다.
 
 - ✅ 허용: `aria-*`·`role`·`alt`·`accessibilityLabel` 추가, 터치 타깃 크기·`hitSlop` 확대, 대비 미달 색상 조정, 포커스 표시 추가, `prefers-reduced-motion` 대응 CSS 추가, 색 의존 정보에 아이콘·텍스트 보조 신호 추가, 파괴적 버튼 색·위치 분리
-- ⚠️ 조건부: 폰트 크기 상향은 레이아웃 깨짐을 **빌드 후 스크린샷으로 확인**한 경우에만. ❌ 금지: 색 팔레트 전면 교체(`/audit:brand-system` 소관), 제한시간 로직·게임 규칙 변경, 결제 화면 폼 구조 변경, 접근성 모드 신규 추가 → `audits/patches/A11Y-<ID>.md`에 diff 제안. 수정 후 **axe-core를 다시 돌려 위반 수 변화를 기록**한다. 숫자가 안 줄면 고친 것이 아니다.
+- ⚠️ 조건부: 폰트 크기 상향은 레이아웃 깨짐을 **빌드 후 스크린샷으로 확인**한 경우에만. ❌ 금지: 색 팔레트 전면 교체(`/audit:brand-system` 소관), 제한시간 로직·게임 규칙 변경, 결제 화면 폼 구조 변경, 접근성 모드 신규 추가 → `docs/audits/patches/A11Y-<ID>.md`에 diff 제안. 수정 후 **axe-core를 다시 돌려 위반 수 변화를 기록**한다. 숫자가 안 줄면 고친 것이 아니다.
 
 ---
 

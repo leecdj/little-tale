@@ -188,7 +188,7 @@ rg -n 'slack|webhook|pagerduty|alert|notify|healthz|/health|uptime' src/ supabas
 - `## C. 로그 개인정보 노출 목록` — 파일:라인, 노출 필드, 마스킹 방안
 - `## D. 다른 감사로 넘길 것` — `/audit:privacy`(로그 PII), `/audit:ai-quality`(품질 지표 해석), `/audit:ai-cost`(토큰·관측 비용), `/audit:production`(배포·롤백), `/audit:analytics`(제품 계측)
 
-**리포트 경로**: `audits/YYYY-MM-DD-observability.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-observability.md`
 
 ---
 
@@ -198,7 +198,7 @@ rg -n 'slack|webhook|pagerduty|alert|notify|healthz|/health|uptime' src/ supabas
 
 - ✅ 허용: 빈 `catch {}`에 **에러 로깅 추가**(동작 변경 없이 기록만), 로그에서 아동 개인정보 필드 **제거·마스킹**, `console.log`에 남은 민감 값 삭제, 구조화 로그 필드 추가, 헬스체크 엔드포인트 추가, 에러 메시지 문구 개선
 - ⚠️ 조건부: 상관관계 ID 생성·전파 추가는 **3파일 미만**이고 기존 요청 형식을 깨지 않을 때만. 초과하면 제안만.
-- ❌ 금지: 관측 SDK 신규 설치(의존성 추가), 샘플링·보존 정책 변경(비용 영향), 알림 채널 실제 생성, 외부 서비스 설정 변경 — 전부 `audits/patches/OBS-<ID>.md`에 설정값까지 포함한 제안으로 남긴다
+- ❌ 금지: 관측 SDK 신규 설치(의존성 추가), 샘플링·보존 정책 변경(비용 영향), 알림 채널 실제 생성, 외부 서비스 설정 변경 — 전부 `docs/audits/patches/OBS-<ID>.md`에 설정값까지 포함한 제안으로 남긴다
 - 개인정보 마스킹은 **되돌리기 쉬운 보안 즉시조치**(DOCTRINE §8)에 해당하므로 우선 수행한다.
 
 ---

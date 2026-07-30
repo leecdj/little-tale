@@ -204,7 +204,7 @@ rg -n 'CREATE TABLE|created_at' --glob '*.sql' | head -50
 - `## C. 아이·부모 구분 설계안` — actor 판정 규칙과 적용 지점
 - `## D. 다른 감사로 넘길 것` — `/audit:privacy`(수집 적법성), `/audit:launch`(스토어 SDK 리스크), `/audit:retention`(코호트 해석), `/audit:north-star`(NSM 정의), `/audit:observability`(기술 계측과의 중복 정리)
 
-**리포트 경로**: `audits/YYYY-MM-DD-analytics.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-analytics.md`
 
 ---
 
@@ -214,7 +214,7 @@ rg -n 'CREATE TABLE|created_at' --glob '*.sql' | head -50
 
 - ✅ 허용: 이벤트 속성에서 **아동 식별정보 제거·익명화**, 이벤트명 문자열의 명백한 오타 수정, 이벤트명 상수·타입 정의 파일 추가(호출부를 바꾸지 않는 범위), 지표 정의 문서 작성
 - ⚠️ 조건부: 신규 이벤트 호출 추가는 **수집처가 이미 존재하고 아동 데이터 최소화를 지키는 경우에만**, 3파일 미만으로. 수집처가 없으면 코드를 넣지 말고 설계안으로 남긴다
-- ❌ 금지: **analytics SDK 신규 설치**(의존성 추가 + 스토어·규제 리스크 — 사람 승인 필수), 서드파티 SDK 제거(빌드 영향), 동의 플로우 변경, 데이터 수집 범위 확대 — 전부 `audits/patches/ANL-<ID>.md`에 제안으로 남긴다
+- ❌ 금지: **analytics SDK 신규 설치**(의존성 추가 + 스토어·규제 리스크 — 사람 승인 필수), 서드파티 SDK 제거(빌드 영향), 동의 플로우 변경, 데이터 수집 범위 확대 — 전부 `docs/audits/patches/ANL-<ID>.md`에 제안으로 남긴다
 - 아동 식별정보 제거는 **되돌리기 쉬운 보안 즉시조치**(DOCTRINE §8)로 우선 수행한다.
 
 ---

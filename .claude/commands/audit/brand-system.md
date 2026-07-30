@@ -225,7 +225,7 @@ Glob: **/{email,mail,template,print,pdf,share}/**/*
 - `## F. 기억 자산 제안` — 이미지/문장/소리/순간 각 1개. 각각 어디에 몇 번 노출할지까지
 - `## G. 다른 감사로 넘길 것` — `/audit:art-direction`, `/audit:sound-design`, `/audit:north-star`, `/audit:growth`, `/audit:global`
 
-**리포트 경로**: `audits/YYYY-MM-DD-brand-system.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-brand-system.md`
 
 ---
 
@@ -237,7 +237,7 @@ Glob: **/{email,mail,template,print,pdf,share}/**/*
 - ✅ 허용: 이름 표기 **오탈자·표기 흔들림 통일**(예: `LittleTale` → `Little Tale`), `manifest.json`의 `name`·`theme_color` 정정, 누락된 favicon/OG 메타 태그 **참조 추가**, 톤 이탈 문구의 **문구 교체**, 하드코딩 색상을 **기존 토큰으로 치환**(토큰이 이미 존재하는 경우에 한함), `alt`·아이콘 라벨 정리
 - ❌ 금지: 이름 변경·리브랜딩 결정(**사람이 결정한다** — 제안만), 로고·이미지 자산 신규 제작, 디자인 토큰 시스템 신규 도입(구조 변경), 컬러 팔레트 변경, 이미지 생성 프롬프트의 스타일 지시 수정(품질 회귀 위험 — `/audit:art-direction` 및 사람 승인), 인쇄 템플릿 수정
 - 색상을 토큰으로 치환할 때는 **시각적 변화가 0이어야 한다.** 값이 바뀌면 그건 디자인 변경이지 리팩터가 아니다
-- 금지 항목은 `audits/patches/BRD-<ID>.md`에 "무엇을 어디서 어떻게"로 정리한다
+- 금지 항목은 `docs/audits/patches/BRD-<ID>.md`에 "무엇을 어디서 어떻게"로 정리한다
 
 ---
 

@@ -203,7 +203,7 @@ TAX 사분면에 아무것도 없다고 결론 냈다면, 그건 계측이 없�
 - `## E. 다음 분기에 만들어야 할 3가지` — job 빈칸에서 도출
 - `## F. 다른 감사로 넘길 것` — `/audit-north-star`, `/audit-retention`, `/audit-monetization` 등으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-product-strategy.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-product-strategy.md`
 
 ---
 
@@ -213,7 +213,7 @@ TAX 사분면에 아무것도 없다고 결론 냈다면, 그건 계측이 없�
 
 - ✅ 허용: 기능어→결과어 카피 수정(랜딩·페이월 헤드라인 제외한 본문), 오해를 부르는 라벨 정정, 죽은 `TODO` 주석 정리, 계측 이벤트 **추가**(기존 로직 불변, 호출만 삽입)
 - ❌ 금지: 기능 삭제, 라우트 제거, feature flag 토글, 네비게이션 구조 변경, 로드맵 문서 수정 — **전부 제안만.** 삭제는 사람이 결정한다
-- 삭제 제안은 `audits/patches/PS-<ID>.md`에 "어떤 파일을 어떤 순서로 지우는가 + 되돌리는 법"까지 적어 둔다
+- 삭제 제안은 `docs/audits/patches/PS-<ID>.md`에 "어떤 파일을 어떤 순서로 지우는가 + 되돌리는 법"까지 적어 둔다
 
 ---
 

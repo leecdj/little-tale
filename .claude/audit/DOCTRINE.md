@@ -59,7 +59,7 @@ git switch -c audit/<domain>-YYYY-MM-DD
 §5 심각도 기준과 §6 스키마에 따라 항목화한다.
 
 ### Phase 5 — 리포트 작성
-§7 규격대로 `audits/YYYY-MM-DD-<domain>.md`에 쓴다.
+§7 규격대로 `docs/audits/YYYY-MM-DD-<domain>.md`에 쓴다.
 
 ### Phase 6 — P0 자동 수정
 §8 프로토콜을 따른다.
@@ -133,7 +133,7 @@ git switch -c audit/<domain>-YYYY-MM-DD
 
 ## 7. 리포트 규격
 
-**경로**: `audits/YYYY-MM-DD-<domain>.md` (같은 날 재실행 시 `-2` suffix)
+**경로**: `docs/audits/YYYY-MM-DD-<domain>.md` (같은 날 재실행 시 `-2` suffix)
 
 **구조 (순서 고정)**:
 
@@ -203,7 +203,7 @@ CONTEXT.md 미기입으로 인해 가정한 것들.
 2. 수정 후 빌드/타입체크/테스트를 돌린다. 깨지면 되돌리고 P0 항목에 `자동 수정 실패 — <이유>`를 기록한다.
 3. 수정한 항목은 리포트 §11과 해당 Finding에 `✅ 자동 수정됨 (commit <hash>)`를 추가한다.
 4. **머지하지 않는다. 푸시하지 않는다.** 브랜치에 남겨 사람이 리뷰한다.
-5. 수정 대상이 §금지 목록에 걸리면, 대신 `audits/patches/<FindingID>.md`에 정확한 diff 제안을 써 둔다.
+5. 수정 대상이 §금지 목록에 걸리면, 대신 `docs/audits/patches/<FindingID>.md`에 정확한 diff 제안을 써 둔다.
 
 ---
 
@@ -236,7 +236,7 @@ CONTEXT.md 미기입으로 인해 가정한 것들.
 
 ## 11. 재감사 규칙
 
-같은 도메인을 다시 감사할 때는 이전 리포트(`audits/` 최신본)를 **먼저 읽는다.**
+같은 도메인을 다시 감사할 때는 이전 리포트(`docs/audits/` 최신본)를 **먼저 읽는다.**
 - 해결된 항목: `✅ 해결됨 (<날짜> 리포트 대비)`
 - 미해결 항목: 원래 ID를 유지하고 `↻ 2회차 미해결`
 - 새 항목만 새 ID를 부여한다
