@@ -47,6 +47,7 @@ import {
   canRestoreFromSession,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
+import { trackFunnel } from "@/lib/funnelClient";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
@@ -1215,6 +1216,8 @@ const PreviewStory = () => {
     // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).
     setAdultVerified(false);
     setShowPayModal(true);
+    // 가입 벽 손실의 분모 — 여기서 몇 명이 계정 단계에 막히는지가 재설계의 유일한 근거다.
+    trackFunnel("paywall_shown");
 
     // 익명은 계정이 지금 생기므로 항상 신규 동의 대상.
     // 로그인 유저만 이력을 조회해 이미 동의했으면 체크박스를 생략한다(재동의 강요 = 전환율 손실).
@@ -1310,6 +1313,9 @@ const PreviewStory = () => {
         setIsCreatingAccount(false);
         return;
       }
+      // 벽을 **통과한** 수. 익명 업그레이드가 실제로 성공한 경우만 — 로그인 유저가
+      // 이 함수를 타는 경로(위 is_anonymous 거짓)에서는 새 계정이 안 생기므로 세지 않는다.
+      trackFunnel("account_created");
     }
 
     // 동의 이력 기록 — **계정이 실제로 생긴 뒤**에만 남긴다(설계 §3-4).
@@ -1408,6 +1414,9 @@ const PreviewStory = () => {
     // 이 줄이 그 뒤로 가면 왕복하는 동안 결제 버튼이 살아 있어 더블클릭에 이중 결제가 난다
     // (mock 단계에선 무해하지만 Toss 실결제가 붙는 순간 실제 이중 과금이 된다).
     setIsPaying(true);
+    // 결제창까지 **도달한** 수. mock/Toss 공통 지점에 둔다 — Toss 분기 안에 두면
+    // 키 미주입인 현 프로덕션에서 영원히 0이라 라이브 전 계측이 통째로 죽는다.
+    trackFunnel("payment_started");
 
     // 계정은 이미 존재하므로(로그인 상태) 유령 기록 위험이 없다 — 동의한 그 시점에 남긴다.
     // 결제 성공 여부와 무관하다: 동의는 결제의 결과가 아니라 결제의 전제다.
