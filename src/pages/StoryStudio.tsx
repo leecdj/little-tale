@@ -38,7 +38,7 @@ import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture, isAudioUnlocked } from "@/lib/audioUnlock";
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -93,6 +93,7 @@ import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/li
 import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { summaryRecallCards } from "@/lib/summaryRecall";
 import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
@@ -328,15 +329,33 @@ const StoryStudio = () => {
   const [searchParams] = useSearchParams();
   const characterId = searchParams.get('character');
   
+  /**
+   * `location.state`가 없으면 세션에 남긴 시작 의도로 복원한다.
+   *
+   * 왜: state는 그 history 항목의 메모리라 **다른 사이트를 거쳐 돌아오면 사라진다**
+   * (로그인 왕복·새 탭·주소 직접 입력). 복원이 없으면 아래 `generateFirstQuestion`이
+   * "캐릭터를 찾을 수 없습니다"로 홈에 튕긴다 — 고르던 캐릭터가 통째로 날아간다.
+   * 만료·손상 검증은 `pendingStoryStart.ts`가 한다(엉뚱한 캐릭터로 시작하지 않도록).
+   */
+  const restoredStart = useMemo(
+    () => (location.state ? null : readPendingStoryStart(
+      typeof sessionStorage !== 'undefined' ? sessionStorage : undefined,
+      Date.now(),
+    )),
+    // location.state는 마운트 시점 값으로 충분하다(라우트 진입마다 새 마운트)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   // Get character from location state (custom) or builtInCharacters
-  const customCharacter = location.state?.character as Character | undefined;
+  const customCharacter = (location.state?.character ?? restoredStart?.character) as Character | undefined;
   const storyTitle = location.state?.title as string | undefined;
   const storyTheme =
     // [§11.4 dev 시드 오버라이드] 짝: seed 오버라이드(variationSeed 초기화 주석 참조)와 함께 쓴다
     (import.meta.env.DEV ? searchParams.get("theme") ?? undefined : undefined) ??
-    (location.state?.theme as string | undefined);
-  const storyLanguage = location.state?.language as string | undefined;
-  const storyLevel = location.state?.level as string | undefined;
+    (location.state?.theme as string | undefined) ?? restoredStart?.theme;
+  const storyLanguage = (location.state?.language as string | undefined) ?? restoredStart?.language;
+  const storyLevel = (location.state?.level as string | undefined) ?? restoredStart?.level;
   
   // Check if returning from checkout with payment
   useEffect(() => {
@@ -569,7 +588,9 @@ const StoryStudio = () => {
       const q = new URLSearchParams(window.location.search).get("seed");
       if (q !== null && /^\d$/.test(q)) return Number(q) % 4;
     }
-    const s = (location.state as { variationSeed?: unknown } | null)?.variationSeed;
+    // state가 없으면 복원값(로그인 왕복 등) — 시드가 바뀌면 Q1 오디오 선주문과 실제 Q1이 어긋난다.
+    const s = (location.state as { variationSeed?: unknown } | null)?.variationSeed
+      ?? restoredStart?.variationSeed;
     return typeof s === "number" && Number.isFinite(s) ? ((Math.floor(s) % 4) + 4) % 4 : Math.floor(Math.random() * 4);
   });
   /** story-hints / companion 인라인 힌트. D2: {display,value}[] 형태 */

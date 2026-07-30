@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
+import { savePendingStoryStart } from '@/lib/pendingStoryStart';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
@@ -124,6 +125,14 @@ const HomePage = () => {
     // [QA] URL ?seed=0..3이면 고정(시드별 재현), 없으면 기존 랜덤
     const variationSeed = seedFromSearch(window.location.search) ?? Math.floor(Math.random() * 4);
     prefetchQ1Voice({ character, theme: finalTheme, level: defaultStoryLevel, variationSeed });
+    // 선택값을 세션에도 남긴다 — `location.state`는 그 history 항목의 **메모리**라
+    // 다른 사이트(로그인 등)를 거쳐 돌아오면 사라지고, StoryStudio가 "캐릭터를 찾을 수
+    // 없습니다"로 홈에 튕긴다. 지금도 `/story-studio/new` 직접 진입에서 재현된다.
+    savePendingStoryStart(
+      { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
+      typeof sessionStorage !== 'undefined' ? sessionStorage : undefined,
+      Date.now(),
+    );
     navigate('/story-studio/new', {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
