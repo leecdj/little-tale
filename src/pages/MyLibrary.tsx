@@ -14,6 +14,7 @@ import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
 import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, shouldOfferDbResume, type AdoptableStory } from '@/lib/dbResume';
+import { waitForValue } from '@/lib/waitForValue';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog, DialogContent, DialogHeader,
@@ -138,8 +139,15 @@ const MyLibrary = () => {
     // Phase 3C: 완성책을 DB에서 조회 (계정 책장 — 저장된 이미지 URL 포함)
     const completedTask = (async () => {
       try {
-        const profileId = localStorage.getItem('anon_child_profile_id');
-        if (!profileId) return; // 프로필 없음 = 완성책 0 — finally가 로딩을 연다
+        /**
+         * [감사 §B P0-5] 프로필 키를 **한 번만** 읽으면 안 된다. 적재는 `useAnonAuth`가
+         * 비동기 2왕복으로 하므로, `/my-library`에 직접 착지하면 키가 없는 상태로 조회가
+         * 끝나 "완성된 동화책이 없어요"로 **확정**된다(재조회 트리거 0 → 수동 새로고침 전까지 회복 불가).
+         * 준비될 때까지 기다리되 무한은 아니다 — 타임아웃이면 그냥 빈 상태로 간다
+         * (스켈레톤 영구 고착이 빈 화면보다 나쁘다). 이미 준비된 정상 경로는 지연 0.
+         */
+        const profileId = await waitForValue(() => localStorage.getItem('anon_child_profile_id'));
+        if (!profileId) return; // 시간 내 준비 안 됨 — finally가 로딩을 연다
         const { data } = await supabase
           .from('stories')
           .select('id, final_title, title, pages, cover_image_url, last_saved_at')
