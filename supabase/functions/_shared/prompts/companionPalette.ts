@@ -342,7 +342,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 신나는 숲속 탐험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
       question: "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
     },
-  inviteChat: "막 숲속 탐험을 떠나려던 참이야. 같이 가면 더 신날 텐데!",
+  inviteChat: "막 신나는 숲속 탐험을 떠나려던 참이야! {이름}도 같이 가면 백배 더 신날 거야!",
     playActions: [
       { id: "adventure.play.0", label: "신발 끈", qFrag: "신발 끈을 꽉 묶고 출발할까", display: "🥾 신발 끈 꽉 묶고 출발!", value: "신발 끈을 꽉 묶고 출발하기",
         bookFrag: "신발 끈을 꽉 묶고 씩씩하게 걸었어요",
@@ -1002,7 +1002,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 신나는 마법 모험을 떠나려던 참이야! 너랑 같이 가면 백배 더 신날 텐데!",
       question: "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
     },
-  inviteChat: "막 신나는 마법 모험을 떠나려던 참이야! 같이 가면 백배 더 신날 텐데!",
+  inviteChat: "막 신나는 마법 모험을 떠나려던 참이야! {이름}도 같이 가면 백배 더 신날 거야!",
     playActions: [
       { id: "magic.play.0", bookFrag: "셋, 둘, 하나 폴짝 뛰어오르며 신나게 놀았어요", label: "점프 출발", qFrag: "셋 둘 하나 점프로 출발할까", display: "🚀 셋, 둘, 하나! 점프 출발!", value: "셋 둘 하나 점프로 출발하기",
         result: "셋, 둘, 하나 폴짝!" },
@@ -1636,7 +1636,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 집에서 재미있는 놀이를 시작하려던 참이야! 너랑 같이 하면 백배 더 재밌을 텐데!",
       question: "나랑 같이 놀아 줄래? 우리 어떻게 시작할까?",
     },
-  inviteChat: "막 재미있는 놀이를 시작하려던 참이야! 같이 하면 백배 더 재밌을 텐데!",
+  inviteChat: "막 재미있는 놀이를 시작하려던 참이야! {이름}도 같이 하면 백배 더 재밌을 거야!",
     playActions: [
       { id: "family.play.0", bookFrag: "손뼉을 짝짝 마주치며 신나게 놀았어요", label: "손뼉 짝짝", qFrag: "손뼉을 짝짝 치며 시작할까", display: "👏 손뼉 짝짝! 치고 시작!", value: "손뼉을 짝짝 치며 시작하기",
         result: "짝짝 손뼉 치며 놀이 시작!" },
@@ -2301,7 +2301,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 밖에서 신나게 놀려던 참이야! 너랑 같이 놀면 백배 더 재밌을 텐데!",
       question: "너도 같이 놀래? 우리 뭐부터 할까?",
     },
-  inviteChat: "막 밖에서 신나게 놀려던 참이야! 같이 놀면 백배 더 재밌을 텐데!",
+  inviteChat: "막 밖에서 신나게 놀려던 참이야! {이름}도 같이 놀면 백배 더 재밌을 거야!",
     playActions: [
       { id: "friendship.play.0", bookFrag: "하나, 둘, 셋 구호를 외치며 신나게 놀았어요", label: "손잡고 출발", qFrag: "손잡고 하나 둘 셋 시작할까", display: "🤝 손잡고 하나, 둘, 셋!", value: "손잡고 하나 둘 셋 시작하기",
         result: "하나, 둘, 셋! 손잡고 출발! 어? 저쪽에 무슨 일이 있나 봐." },
@@ -2980,7 +2980,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 오늘 뭔가 새로운 걸 해내고 싶은 날이야! 너랑 같이라면 용기가 백배 날 텐데!",
       question: "나랑 같이 도전해 볼래? 우리 어떻게 시작할까?",
     },
-  inviteChat: "오늘 뭔가 새로운 걸 해내고 싶어! 너랑 같이라면 용기가 백배 날 텐데!",
+  inviteChat: "오늘 뭔가 새로운 걸 해내고 싶어! {이름}도 같이라면 용기가 백배 날 거야!",
     playActions: [
       { id: "growth.play.0", bookFrag: "팔을 걷어붙이고 신나게 책장을 넘겼어요", label: "팔 걷기", qFrag: "팔을 걷어붙이고 시작할까", display: "💪 팔 걷어붙이고 시작!", value: "팔을 걷어붙이고 시작하기",
         result: "팔을 걷어붙이니까 힘이 불끈 나!" },
@@ -4187,7 +4187,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       bubble: "나 지금 막 자연 산책을 나가려던 참이야! 너랑 같이 가면 백배 더 신기할 텐데!",
       question: "나랑 같이 가 줄래? 우리 어떻게 출발할까?",
     },
-  inviteChat: "막 산책을 나가려던 참이야! 같이 가면 백배 더 신기할 텐데!",
+  inviteChat: "막 자연 산책을 나가려던 참이야! {이름}도 같이 가면 백배 더 신기할 거야!",
     playActions: [
       { id: "nature.play.0", bookFrag: "귀를 쫑긋 세우고 물소리를 들으며 놀았어요", label: "귀 쫑긋", qFrag: "귀를 쫑긋 세우고 출발할까", display: "👂 귀를 쫑긋! 세우고 출발!", value: "귀를 쫑긋 세우고 출발하기",
         result: "귀를 쫑긋! 세상 소리가 크게 들려. 어? 소리 나는 쪽에 뭔가 있는 거 같아." },
