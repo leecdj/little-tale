@@ -48,7 +48,55 @@
 7. **순서 불변식: 승계 → 주문 생성.** `payment_orders.user_id`는 승계를 따라가지 않으므로(FK 없음), 주문 생성 후 승계가 끼면 `confirm-payment`의 userId 대조에서 그 결제가 거부된다(설계검토 위험 11).
 8. **퍼널 계측 정합**: `account_created`는 신규 가입만 센다. 이 경로는 로그인이므로 **다른 단계**(`account_reclaimed` 등)를 쓰거나 세지 않는다 — 무심코 같은 단계를 쓰면 가입 전환율이 부풀려진다. `clientFunnelWiring.test.ts`가 발화 위치를 잠그고 있어 이 테스트도 함께 갱신된다.
 
-## 미결 — storage 이관 (검토 요청 핵심)
+---
+
+## 🔴 설계검토 반영 (2026-07-30 2차) — 초안의 두 축이 반박됐다
+
+검토가 **심각 6 · 경고 10건**을 냈고, 재검증 결과 초안의 **인증 방식과 storage A안이 둘 다 그대로는 안 된다**. 아래가 갱신된 방향이며, 위 초안 §흐름·§미결은 **이 절에 의해 대체된다**.
+
+### R-1. 인증을 ⓑ(비밀번호 프록시)에서 **ⓐ 단기 클레임 토큰**으로 바꾼다
+
+Edge가 `signInWithPassword`를 대신 호출하면 GoTrue가 보는 IP가 **Edge egress**라 레이트리밋 축이 붕괴한다 — 전 사용자가 한 버킷을 공유해 한 명이 태우면 정상 로그인이 전면 차단되거나(a), 내부 취급이라 사실상 무제한이 되어(b) **리밋 없는 패스워드 오라클 프록시**가 된다. 이 리포의 리밋 자산(`_shared/rateLimit.ts`)은 이 함수의 소비부가 아니라 남는 방어가 0이다.
+
+**ⓐ는 이 문제를 통째로 없앤다** — 로그인은 브라우저가 GoTrue에 직접 하므로 IP축 리밋이 정상 작동하고, 서버는 비밀번호를 만지지 않는다. 흐름: 익명 세션이 살아 있을 때 Edge가 **단기 클레임 토큰**(수명 짧게, story 1건에 바인딩) 발급 → 브라우저가 직접 로그인 → 그 토큰으로 승계 요청. 대가는 토큰 수명·저장 설계 1건뿐이다.
+
+### R-2. storage: **복사는 하되 옛 파일을 이번 릴리스에서 지우지 않는다**
+
+A안(복사 → URL 재작성 → 옛 파일 삭제)은 **결정론적으로 깨진다.** 승계가 `stories.pages`의 URL을 새 경로로 바꿔도, 사용자가 결제 버튼을 누르는 순간 `backupPagesBeforeCheckout`이 **클라 인메모리의 옛 URL**을 그대로 다시 써넣고(`serializePagesForDb`), `merge_story_pages`는 incoming이 이긴다. `cover_image_url`도 같은 함수가 옛 경로로 덮는다. 옛 파일을 지운 뒤라면 결과는 **돈 낸 책의 앞 4장과 책장 표지가 404** — 고아를 없애려던 안이 깨진 책을 만든다.
+
+또 `{anonUid}/{storyId}/` 프리픽스가 전부가 아니다. 티저 표지·시각앵커는 dbStoryId가 없던 시점엔 `{anonUid}/{portraitUuid}/`에 있고, 캐릭터 초상은 `character-portraits/{anonUid}/{characterUuid}/`로 storyId 매핑 자체가 없다 → **A를 해도 "고아 0"은 성립하지 않는다.**
+
+**갱신 방향**: ①옛 URL을 유효하게 남긴다(삭제 없음) → 깨진 책 위험 소멸, one-way 등급 하락 ②이전 소유 uid를 row에 기록한다(B안의 컬럼) → 삭제 계획이 두 프리픽스를 계산할 수 있고 **CS·역이전·감사의 유일한 흔적**이 생긴다. 즉 **A와 B는 배타가 아니다** — "B의 컬럼 + 복사(삭제는 나중)"가 최소 안전 조합이다.
+
+### R-3. 멱등성과 단일 UPDATE — 둘 다 없으면 계약이 무효다
+
+- **멱등**: DB 이전이 성공했는데 응답이 유실되면, 재시도는 "소스 소유" 검증에서 404로 탈락한다. 계약 4가 "승계 실패 시 결제 금지"이므로 **전부 성공한 사용자가 영구히 결제 못 하는 화면에 갇힌다** — 고치려던 P0-1과 글자 그대로 같은 상태를, 이번엔 우리가 만들어서. → **"이미 타깃 소유면 성공"** 분기 필수.
+- **단일 문장**: 검증과 UPDATE가 나뉘면 그 사이에 `confirm-payment`가 paid를 찍어 **결제된 책이 이전될 수 있다**(계약 1이 막겠다던 바로 그것). → `update … where id=? and payment_status='unpaid' and status='in-progress' and child_profile_id = any(<소스>) returning id` **한 문장 + 0행이면 실패 보고**.
+- **폴백 명시**: 승계는 됐는데 세션 전환이 실패한 상태에서는 "로그인 후 이 화면으로 돌아오기"가 실제로 동작하는 복구 경로다(그때는 이미 타깃 소유라 404가 안 난다). 계약 4에 이 탈출구를 명시한다.
+
+### R-4. 타깃 프로필 선택 규칙을 못박는다
+
+`setSession`은 `onAuthStateChange`를 깨우고 `useAuth`가 `ensureChildProfileForCurrentUser()`를 부르는데, 그 함수는 **created_at 오름차순 첫 프로필**을 localStorage에 적재한다. 서버가 다른 프로필을 골랐으면 **결제는 성공하는데 책장에서는 안 보인다**(`resolveOwnedStoryId`는 프로필 전체를 보지만 `MyLibrary`는 단일 프로필로 조회) → P0-3 재발. → 서버가 고른 프로필 id를 **응답에 실어** 클라가 그것으로 localStorage를 덮는다. 타깃에 프로필이 0행이면 서버가 만든다.
+
+### R-5. 계약 보강 (초안 §계약을 갱신)
+
+- **6′(약관)**: "덮어쓰지 않는다"로는 부족하다. ⓐ 승계 경로는 `handleAccountSubmit`의 `recordTermsAgreement()` 꼬리를 **타지 않는다** ⓑ `setSession` **이후에** `hasAgreedToCurrentTerms()`를 재조회해 `requiresConsent`를 다시 계산한다(그 함수는 `getUser()` 기준이라 setSession 전에 부르면 익명 → 무조건 false → 재동의 강요).
+- **7′(주문 원장)**: "승계 → 주문 생성" 순서만으로는 안 닫힌다. **승계 전에 이미 만들어진 pending 주문**(익명 user_id)이 있으면 `create-payment-order`의 재사용 조회에 안 걸리고 `confirm-payment`는 user_id 불일치로 404를 준다. → 승계 시 그 story의 pending 주문 user_id도 함께 이전하거나 무효화한다.
+- **9(신규)**: 승계로 이전되는 것은 금전 가치만이 아니다 — `messages`(아이 발화 원문)·`character_data`(아이 이름)가 함께 옮겨진다. `unpaid` 제한은 **금전 가치만 낮추고 아동 PII·파괴성은 그대로**다. 익명 JWT 탈취(공유 기기·가족 단말) 시 공격자는 자기 계정 비번만으로 피해자 진행분을 가져가고 **피해자는 동시에 잃는다**(익명이라 복구 0). 클레임 토큰의 수명을 짧게 두는 이유가 여기 있다.
+
+### R-6. 착수 전 선행 실측 2건 (하나는 이 설계를 불필요하게 만들 수도)
+
+1. **`stories` UPDATE 정책의 `WITH CHECK`** — `child_profile_id`가 클라 GRANT 화이트리스트에 있어(`20260711000000…sql:15`) 남는 방어는 RLS뿐이다. 감사는 "USING이 WITH CHECK로 재사용된다"는 이유로 홀 주장을 철회했으나 **프로덕션 미확인**이다. 홀이 있으면 이 Edge는 과잉이고(대신 훨씬 큰 보안 사고가 열려 있는 것), 없으면 필수다.
+   `select policyname, cmd, qual, with_check from pg_policies where schemaname='public' and tablename='stories';`
+2. **중복 이메일 감지가 실제로 걸리는가** — 이 설계 전체가 `upgradeToEmailAccount` 에러 문자열의 `/already|registered|exists/i` 매칭에 얹혀 있는데 **라이브 실측이 없다**. GoTrue가 이메일 열거 방지로 에러 대신 성공을 반환하면 기존 코드는 성공으로 보고 `account_created` 발화 → `adultVerified=true` → checkout으로 넘어가 **익명 상태로 결제**한다 = ADR-0024가 금지한 "이메일 없는 유료 계정". 내장 메일러 2건/시간 제약과 겹치면 확인 메일도 안 온다.
+
+### R-7. 이 설계와 별개로 발견된 라이브 결함 (분리 처리)
+
+`PreviewStory.tsx:1222`가 `useAuth`의 `loading`을 쓰지 않는다. `user`가 아직 null인 동안 `isAnonymous=false`라 `openPayModal`이 **계정 스텝을 건너뛰고 checkout으로 직행**한다. `/preview/:id` 직행(결제 복귀·공유 링크·북마크) 직후 CTA를 누르면 도달하는 좁은 창이고, 결과는 **익명 상태 결제** — one-way다. 승계와 무관하므로 **별도 브랜치**로 고친다(감사 문제 목록에 편입).
+
+---
+
+## 미결 — storage 이관 (초안 · R-2가 대체)
 
 승계는 `child_profile_id`만 옮기지만 파일 경로는 `{anonUid}/{storyId}/…`로 남는다. DELETE 정책이 `auth.uid() = foldername[1]`이라 새 소유자는 지울 수 없고, 삭제 계획은 프리픽스를 하나만 계산하므로 **"삭제됐다"고 말하면서 남는다**(ADR-0012 위반). PR#647 이후 이 프리픽스에는 무료 4장까지 들어 있다.
 
