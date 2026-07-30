@@ -7,6 +7,13 @@
 > **성격:** CLAUDE.md kernel에서 옮긴 **완료 이력**이다. "무엇을 언제 했나"의 기록일 뿐 **현재 명세가 아니다.** 현행 상태·남은 일은 [../BACKLOG.md](../BACKLOG.md), 작업 방식은 [../WORKFLOW.md](../WORKFLOW.md)를 본다.
 
 ---
+## ✅ 2026-07-30 — 텍스트 페이월 C안 라이브 + Toss 테스트 결제 완주 E2E (결제 — NOW 1·2 종결)
+
+**페이월 C안**(PR#628, ADR-0019): 마이그레이션(variation_seed+merge_story_pages RPC) 적용 실측 → Edge 5종 배포(paywallText.ts 업로드 확인) → 프런트 76d60259 READY → 라이브 실측: 미결제 요약 p5~ storyText **0건**·무인증 유료범위 **401**(LLM 전 차단)·무료 1-2장 무인증 **200**(절대룰 #6). 미결제 브라우저 sessionStorage 덤프 = 유료 텍스트 0건(확인법 원문).
+**Toss 테스트 결제 완주**(CDP 브라우저 자동화, 해외VISA 경로): 결제창→약관→카드폼→승인→`/preview/:id` 복귀 → **20/20장 전문(재유도 배달)·삽화 19/20·sceneSpec 16 영속·payment_status=paid·status=completed·제목 보존**. 위조 paymentKey+새 주문 → **402**(실검증 fail-closed — mock 우회 없음). 실측 스토리 = `E2E 페이월 실측 (삭제용)` 9715ca10(+테스트 계정 e2e-paywall-*@e2etest.littletale.co.kr) — 증빙 보존, 차기 QA 정리 대상 표식.
+잔여 참고: 신한 카드사 시뮬레이터는 실카드 검증이라 자동화 불가(해외VISA로 우회) — 국내 카드 경로 육안 1회는 사용자 재량.
+
+---
 ## ✅ 2026-07-30 — 워크북 잔여 테마 재확정 + Edge 3종 배포 실측 (품질 — NOW 4 AI 몫)
 
 잔여 테마 상충(BACKLOG: friendship·growth ↔ AI 메모리: magic·friendship·nature) 실측 종결 — v5 최종 반영 커밋 `fb45ed4f`의 companionPalette diff 훅 74개를 테마 블록(줄 범위)별로 버킷: adventure·magic·family·growth만 포함, **friendship(2291~2965)·nature(4173~) 0건 = 진짜 잔여**. 검수용 워크북 2종을 현행 팔레트에서 재생성(`~/dev/wonder-words-ai/workbooks-v6/`, 각 160행·편집 ~320칸). Edge 3종(story-questions v192 · chat-summary-titles v136 · generate-preview-pages v106) 2026-07-30 14:52 배포 확인 + 라이브 실측: Q1 friendship 초대 버블이 당일 14:50 머지분(`da0785b9` 초대 질문 아이 이름 삽입)과 일치("봄이도 같이 놀면 백배 더 재밌을 거야") · 힌트 카드 `friendship.play.0` 팔레트 일치 → NOW 3 사람 게이트 선행 해소.
