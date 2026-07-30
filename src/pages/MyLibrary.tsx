@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
 import { m } from 'motion/react';
-import { newlyArrivedBookIds, markBooksSeen } from '@/lib/libraryArrival';
+import { newlyArrivedBookIds, markBooksSeen, LIBRARY_SEEN_KEY } from '@/lib/libraryArrival';
 
 /** [S18] localStorage 접근 안전 래퍼 — 프라이빗 모드·차단 환경에서 throw하지 않는다 */
 const safeLocalStorage = (): Storage | undefined => {
@@ -72,14 +72,25 @@ const MyLibrary = () => {
         { id: 'shelf-c', title: '표지 없는 책(아이콘 폴백)', pages: 20, coverUrl: null },
       ];
       setCompletedStorybooks(sample);
-      setActiveTab('completed');
-      // 첫 방문 기준선을 세운 뒤 신규 1권 — "새 책만 반짝" 규칙을 그대로 재현
-      markBooksSeen(['shelf-a', 'shelf-c'], safeLocalStorage());
+      // 탭은 기본값('진행 중') 그대로 둔다 — 완성 탭을 직접 눌러야 연출이 뜨는
+      // 실사용 순서를 하네스에서도 재현(리뷰 지적: 강제 전환은 레이스를 가린다).
+      // 기준선을 매번 같은 값으로 덮어써 재현성 확보 — 병합(markBooksSeen)만 쓰면
+      // 이전 실행에서 기록된 신규 책이 남아 두 번째 로드부터 연출이 안 뜬다(실측).
+      try {
+        safeLocalStorage()?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(['shelf-a', 'shelf-c']));
+      } catch { /* 하네스 전용 — 실패해도 무시 */ }
       setArrivedIds(new Set(newlyArrivedBookIds(sample.map((s) => s.id), safeLocalStorage())));
       return;
     }
     void loadStories();
   }, []);
+
+  // [S18] "봤음" 기록은 **완성 탭이 실제로 렌더된 뒤에만** — 데이터 도착 시점에 기록하면
+  //   탭을 열지 않은 사용자에게 연출이 소멸한다(리뷰 실증). 이 effect가 노출의 증거다.
+  useEffect(() => {
+    if (activeTab !== 'completed' || completedStorybooks.length === 0) return;
+    markBooksSeen(completedStorybooks.map((b) => b.id), safeLocalStorage());
+  }, [activeTab, completedStorybooks]);
 
   const loadStories = async () => {
     const saved = getSavedStories();
@@ -115,11 +126,13 @@ const MyLibrary = () => {
         coverUrl: s.cover_image_url,
       }));
       setCompletedStorybooks(books);
-      // [S18 · 감사 E-1] 입고 연출 — 지난 방문 이후 새로 들어온 책만 1회.
+      // [S18 · 감사 E-1] 입고 연출 후보 계산만 여기서 — 지난 방문 이후 새로 들어온 책.
       //   첫 방문은 기준선만 세우고 연출 0(전 권 동시 반짝 방지 — libraryArrival).
-      const ids = books.map((b) => b.id);
-      setArrivedIds(new Set(newlyArrivedBookIds(ids, safeLocalStorage())));
-      markBooksSeen(ids, safeLocalStorage());
+      //   ⚠️ markBooksSeen("봤음" 기록)은 여기서 하지 않는다. 기본 탭이 '진행 중'이라
+      //   완성 탭을 열지 않은 채 기록해버리면, 결제 후 "나중에 봐도 돼요" 안내를 따라
+      //   나갔다 돌아온 사용자에게 연출이 **한 번도 안 보인 채 소멸**한다(리뷰 실증).
+      //   기록은 완성 탭이 실제로 렌더된 뒤에 한다(아래 노출 effect).
+      setArrivedIds(new Set(newlyArrivedBookIds(books.map((b) => b.id), safeLocalStorage())));
     }
   };
 
@@ -522,7 +535,10 @@ const MyLibrary = () => {
                   <div className="flex items-center gap-3.5 p-4 sm:p-5">
                     {/* [S18] 표지 렌더 — coverUrl은 이미 로드되고 있었는데 아이콘만 보여
                         완성책이 파일 목록처럼 읽혔다(감사 E-1). 미보유·실패 시 기존 아이콘 폴백. */}
-                    <div className="relative w-12 h-16 sm:w-14 sm:h-[74px] rounded-lg overflow-hidden bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0 border border-border/50">
+                    {/* 표지 자산은 1:1 정사각(imageGenerationConfig — "All storybook page/cover
+                        images are 1:1 square"). 3:4 틀에 object-cover로 넣으면 좌우가 잘린다
+                        (리뷰 실측: book-cover-*.webp 1024×1024) → aspect-square 유지. */}
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0 border border-border/50">
                       {book.coverUrl && !failedCovers.has(book.id) ? (
                         <img
                           src={book.coverUrl}
