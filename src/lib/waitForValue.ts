@@ -11,7 +11,15 @@
  */
 
 export interface WaitForValueOptions {
-  /** 이 시간이 지나면 포기하고 `null`. 무한 대기 금지 — 스켈레톤 영구 고착이 빈 화면보다 나쁘다. */
+  /**
+   * 이 시간이 지나면 포기하고 `null`. 무한 대기 금지 — 스켈레톤 영구 고착이 빈 화면보다 나쁘다.
+   *
+   * 🔴 기본값이 8초인 이유(2026-07-31 실측으로 4초에서 올림): 두 실패의 무게가 다르다.
+   * 너무 짧으면 **"책이 없어요"라는 거짓말**(이 모듈이 고치려던 바로 그 버그)이 돌아오고,
+   * 너무 길면 로딩 스켈레톤이 조금 더 보인다. 후자가 훨씬 가볍다.
+   * 4초는 실제로 부족했다 — 프로필 적재는 왕복 3회(익명 로그인 → 조회 → 없으면 생성)라
+   * 회선이 느리면 4초를 넘긴다(지연 주입 실측에서 타임아웃 → 조회 0회 재현).
+   */
   timeoutMs?: number;
   /** 재시도 간격. */
   intervalMs?: number;
@@ -35,7 +43,7 @@ export async function waitForValue<T>(
   read: () => T | null | undefined,
   options: WaitForValueOptions = {},
 ): Promise<T | null> {
-  const timeoutMs = options.timeoutMs ?? 4000;
+  const timeoutMs = options.timeoutMs ?? 8000;
   const intervalMs = options.intervalMs ?? 100;
   const sleep = options.sleep ?? realSleep;
   const now = options.now ?? (() => Date.now());

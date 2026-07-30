@@ -65,3 +65,13 @@ test("0·false는 유효한 값이다 — 빈 문자열과 섞으면 안 된다"
   assert.equal(await waitForValue<number>(() => 0, { now: c.now, sleep: c.sleep }), 0);
   assert.equal(await waitForValue<boolean>(() => false, { now: c.now, sleep: c.sleep }), false);
 });
+
+test("기본 타임아웃은 넉넉하다(8s) — 짧으면 '책이 없어요' 거짓말이 돌아온다", async () => {
+  // 2026-07-31 실측: 4s는 부족했다. 프로필 적재는 왕복 3회(익명 로그인 → 조회 → 생성)라
+  // 회선이 느리면 넘긴다 — 지연 주입 브라우저 실측에서 타임아웃 → 조회 0회로 재현됐다.
+  // 두 실패의 무게가 다르다: 짧으면 거짓 빈 상태, 길면 스켈레톤이 조금 더. 후자가 가볍다.
+  const c = fakeClock();
+  const v = await waitForValue(() => null, { now: c.now, sleep: c.sleep });
+  assert.equal(v, null);
+  assert.ok(c.now() >= 8000, `기본 타임아웃이 8초보다 짧다: ${c.now()}ms`);
+});
