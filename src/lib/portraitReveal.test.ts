@@ -7,6 +7,7 @@ const quiet = {
   alreadyInserted: false,
   isLoading: false,
   choicesReady: true,
+  gameActive: false,
   lastMessageBlock: undefined as string | undefined,
 };
 
@@ -36,4 +37,8 @@ test("canInsertPortraitReveal: 마지막 메시지가 티저 오퍼 → 금지 �
 
 test("canInsertPortraitReveal: retry-notice 등 다른 block은 삽입 허용", () => {
   assert.equal(canInsertPortraitReveal({ ...quiet, lastMessageBlock: "retry-notice" }), true);
+});
+
+test("canInsertPortraitReveal: 게임 오버레이 중 → 금지 — 게임 턴엔 isLoading 인터록이 없고 choicesReady도 true라 이 게이트만이 무음 소모를 막는다", () => {
+  assert.equal(canInsertPortraitReveal({ ...quiet, gameActive: true }), false);
 });

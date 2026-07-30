@@ -75,3 +75,46 @@ test("연속 AI 메시지: 마지막 질문이 페어의 question이 됨", () =>
   );
   assert.deepEqual(pairs, [{ question: "Q1b?", answer: "답1" }]);
 });
+
+// ── [S13] block 있는 AI 메시지는 질문이 아니다 (불변식 통일 — 리뷰 실증 회귀) ──
+
+test("초상 리빌 메시지(block=portrait-reveal)가 질문과 답 사이에 껴도 진짜 질문이 유지된다", () => {
+  const pairs = buildStoryQuestionPairsForApi(
+    [
+      { text: "숲에서 누구를 만났을까?", isAI: true },
+      { text: "🐰 토끼", isAI: false },
+      { text: "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?", isAI: true, block: "portrait-reveal" },
+      { text: "다음엔 어디로 갈까?", isAI: true },
+      { text: "🌟 반짝이는 동굴로", isAI: false },
+    ],
+    null,
+  );
+  assert.deepEqual(pairs, [
+    { question: "숲에서 누구를 만났을까?", answer: "🐰 토끼" },
+    { question: "다음엔 어디로 갈까?", answer: "🌟 반짝이는 동굴로" },
+  ]);
+});
+
+test("리빌 메시지가 마지막(질문 직후·답 이전)이어도 pendingQ를 덮지 않는다", () => {
+  const pairs = buildStoryQuestionPairsForApi(
+    [
+      { text: "다음엔 어디로 갈까?", isAI: true },
+      { text: "짜잔! 내 모습이 완성됐어.", isAI: true, block: "portrait-reveal" },
+      { text: "🌟 반짝이는 동굴로", isAI: false },
+    ],
+    null,
+  );
+  assert.deepEqual(pairs, [{ question: "다음엔 어디로 갈까?", answer: "🌟 반짝이는 동굴로" }]);
+});
+
+test("retry-notice도 같은 불변식 — 질문으로 오인되지 않는다 (구 필터는 preview-offer만 배제)", () => {
+  const pairs = buildStoryQuestionPairsForApi(
+    [
+      { text: "다음엔 어디로 갈까?", isAI: true },
+      { text: "잠깐 연결이 끊겼어. 한 번 더 보내줘!", isAI: true, block: "retry-notice" },
+      { text: "🌟 반짝이는 동굴로", isAI: false },
+    ],
+    null,
+  );
+  assert.deepEqual(pairs, [{ question: "다음엔 어디로 갈까?", answer: "🌟 반짝이는 동굴로" }]);
+});

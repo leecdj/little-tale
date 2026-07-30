@@ -105,8 +105,9 @@ export interface Message {
   apiText?: string;
   /** 힌트 카드 선택으로 만든 답변 — 채팅에서 카드(사진+글귀)로 렌더. id 없으면 테마 글리프 폴백 */
   hintCard?: { id?: string };
-  /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내(답변 기록에서 제외) */
-  block?: "preview-offer" | "retry-notice";
+  /** 4번째 질문 직후 채팅 안 미리보기 카드 / 에러 재시도 안내 / [S13] 초상 리빌 —
+   *  전부 "질문 아님" 마킹(질문-답변 페어링·이어하기 복원이 block 유무로 질문을 판정). */
+  block?: "preview-offer" | "retry-notice" | "portrait-reveal";
   previewPhase?: PreviewOfferPhase;
   previewProgress?: number;
   previewProgressLabel?: string;
@@ -594,34 +595,6 @@ const StoryStudio = () => {
 
   const sfx = useSfx();
 
-  // [S13 · 감사 C-2] 초상 탄생 리빌 삽입 — **조용한 순간에만**: 로딩 아님 + 버블 시퀀스
-  // 종료(choicesReady) + 마지막 메시지가 티저 오퍼 아님(전환 순간 침범 금지).
-  // 진행 중 reveal에 끼어들면 lastAiIdx가 이동해 시퀀서 표시가 깨진다 — 그래서 게이트가 필수.
-  // 조용한 순간이 끝내 안 오면(이론상) 리빌은 그냥 생략된다 — "지연 시 스킵" fail-open(감사 처방).
-  useEffect(() => {
-    const last = messages[messages.length - 1];
-    if (
-      !canInsertPortraitReveal({
-        hasUrl: portraitRevealUrl !== null,
-        alreadyInserted: portraitRevealInsertedRef.current,
-        isLoading,
-        choicesReady,
-        lastMessageBlock: last?.block,
-      })
-    )
-      return;
-    portraitRevealInsertedRef.current = true; // 세션당 1회 — 삽입 직전 잠금(重삽입 방지)
-    sfx.play("fragment-embed");
-    const revealText = isCompanionChatEnabled()
-      ? "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?"
-      : `짜잔! ${character?.name ?? "우리 친구"}의 모습이 완성됐어!`;
-    setMessages((prev) => [
-      ...prev,
-      { id: `portrait-reveal-${Date.now()}`, text: revealText, isAI: true, portraitUrl: portraitRevealUrl },
-    ]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [portraitRevealUrl, isLoading, choicesReady, messages]);
-
   // [감사 P1 B-1] 챗 음소거를 게임 오디오(신스 SFX·프로시저럴 BGM)에도 동기화.
   // setGameAudioMuted/setGameMusicMuted는 정의만 있고 호출부 0건이라, 부모가 끈 소리가
   // 게임 진입 순간 앱 내 최대 음량(마스터 0.39)으로 부활했다. 게임 active 여부와
@@ -679,6 +652,47 @@ const StoryStudio = () => {
    * (타이밍 계약 v3 §1)
    */
   const [gameSlot, setGameSlot] = useState<GameSlot | null>(null);
+
+  // [S13 · 감사 C-2] 초상 탄생 리빌 삽입 — **조용한 순간에만**: 로딩 아님 + 버블 시퀀스
+  // 종료(choicesReady) + 게임 오버레이 아님 + 마지막 메시지가 티저 오퍼 아님.
+  // 진행 중 reveal에 끼어들면 lastAiIdx가 이동해 시퀀서 표시가 깨진다 — 그래서 게이트가 필수.
+  // 조용한 순간이 끝내 안 오면(이론상) 리빌은 그냥 생략된다 — "지연 시 스킵" fail-open(감사 처방).
+  // (선언 위치가 gameSlot 아래인 이유: deps가 gameSlot을 직접 봐야 게임 종료 시 재평가된다)
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (
+      !canInsertPortraitReveal({
+        hasUrl: portraitRevealUrl !== null,
+        alreadyInserted: portraitRevealInsertedRef.current,
+        isLoading,
+        choicesReady,
+        // 게임 턴엔 isLoading 인터록이 없고 choicesReady도 true로 남는다(타이밍 계약 v3)
+        // — 이 게이트 없이는 풀스크린 오버레이 뒤에서 리빌이 무음 소모된다(리뷰 실증).
+        gameActive: gameSlot !== null,
+        lastMessageBlock: last?.block,
+      })
+    )
+      return;
+    portraitRevealInsertedRef.current = true; // 세션당 1회 — 삽입 직전 잠금(重삽입 방지)
+    sfx.play("fragment-embed");
+    const revealText = isCompanionChatEnabled()
+      ? "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?"
+      : `짜잔! ${character?.name ?? "우리 친구"}의 모습이 완성됐어!`;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `portrait-reveal-${Date.now()}`,
+        text: revealText,
+        isAI: true,
+        portraitUrl: portraitRevealUrl,
+        // block 필수 — 없으면 질문 페어링 3곳(getLastStoryQuestionMessage·
+        // buildStoryQuestionPairsForApi·resolveRestoreChoicePrompt)이 이 문구를 "질문"으로
+        // 오인해 그 턴의 진짜 질문을 대체하고 book-gen 프롬프트까지 오염된다(리뷰 실증).
+        block: "portrait-reveal",
+      },
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portraitRevealUrl, isLoading, choicesReady, gameSlot, messages]);
   /**
    * [감사 P0-1] 미리보기로 떠나는 중 — 무대 BGM을 페이드로 물린 뒤 이동한다.
    * 즉시 navigate하면 언마운트 cleanup의 ctx.close()가 소리를 하드컷해, 책이 태어나는

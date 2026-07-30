@@ -28,7 +28,11 @@ export function buildStoryQuestionPairsForApi(
   let pendingQ: string | null = null;
 
   for (const m of msgs) {
-    if (m.isAI && m.block !== "preview-offer") {
+    // block 있는 AI 메시지(미리보기 카드·재시도 안내·[S13] 초상 리빌)는 질문이 아니다 —
+    // getLastStoryQuestionMessage(StoryStudio)·resolveRestoreChoicePrompt(storyResume)와
+    // 같은 불변식으로 통일(구 필터는 preview-offer만 배제해 retry-notice·리빌 문구가
+    // pendingQ로 새어 그 턴의 진짜 질문을 대체했다 — 2026-07-30 S13 리뷰 실증).
+    if (m.isAI && !m.block) {
       pendingQ = m.text;
     } else if (!m.isAI) {
       if (pendingQ !== null) {
