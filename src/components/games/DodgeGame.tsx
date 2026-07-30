@@ -48,6 +48,12 @@ import { ArrowBigDown, ArrowBigUp } from "lucide-react";
 
 /** 바닥 밴드 높이(화면%) — 주인공이 여기 위에 선다 */
 const FLOOR_H = 20;
+/** [피날레 홀드] 클리어 조건 ≠ 종료 조건 (game-design 셀프플레이 축1) — 형제 7엔진
+ *  (echo/catch/leaf/lure/rhythm/slide/sparkle)은 전부 1400~2000ms 홀드 후 복귀하는데
+ *  dodge만 통과 프레임에 즉시 종료해 마지막 팡·아침 밝아짐을 볼 새가 없었다.
+ *  1600ms = 다수 관례(catch/echo/sparkle)와 정렬.
+ *  (pop은 여전히 즉시 종료지만 슬롯 0개 레거시라 제외 — 슬롯을 받게 되면 같은 수정 필요.) */
+const CLEAR_HOLD_MS = 1600;
 
 /**
  * high 장애물(아치·시소)의 기본 개구부 비율 — 스프라이트 아래에서부터 비어 있는 몫.
@@ -147,6 +153,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
   const rafRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
+  const holdTimerRef = useRef<number | null>(null);
   const wasAirborneRef = useRef(false);
   const hitAtRef = useRef(-9999);
   const landedAtRef = useRef(-9999);
@@ -242,7 +249,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
       wasAirborneRef.current = isAirborne(next);
 
       // 성공 — 장애물을 통과한 순간 무언가 터진다(루브릭 C). 콤보가 높을수록 화려하다.
-      if (next.cleared > prev.cleared) {
+      // (홀드 중엔 억제 — 클리어 이후의 통과·피격·수집은 게임이 끝난 세계의 잔향이라
+      //  팡·피격음이 성공의 순간을 오염시킨다. 점프·착지음은 물리 마무리라 유지.)
+      if (!clearedRef.current && next.cleared > prev.cleared) {
         flashAtRef.current = next.t;
         const id = ++burstIdRef.current;
         // 방금 주인공을 지난 장애물 자리에서 터진다
@@ -254,13 +263,16 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         sfxStar(1 + Math.min(COMBO_MAX, next.combo) * 0.06);
       }
 
-      if (next.hits > prev.hits) {
+      if (!clearedRef.current && next.hits > prev.hits) {
         hitAtRef.current = next.t;
         sfxHit();
       }
 
       // [ST-G G-2] 점프 정점 수집 — 팡 + 음계 상승(청각 보상). 미수집은 무벌이라 여기 안 온다.
-      for (const c of next.justCollected) {
+      // (알려진 좁은 갭: 홀드 중 착지 관성 구간에서 별을 스치면 엔진 카운트는 올라가는데
+      //  FX만 억제돼 트레이 숫자가 소리 없이 +1 될 수 있다 — jumpOnly+collect 조합은
+      //  growth.1 하나뿐이고 창이 <1s라 수용. 거슬리면 엔진 tick에 cleared 전달로 원천 차단.)
+      for (const c of clearedRef.current ? [] : next.justCollected) {
         const id = ++burstIdRef.current;
         setBursts((prevB) => [...prevB.slice(-4), { id, xPct: c.x, yPct: FLOOR_H + c.y, combo: c.n }]);
         sfxStar(1.5 + Math.min(12, c.n) * 0.05); // 정점 보상은 장애물 통과보다 높은 톤(반짝임)
@@ -277,7 +289,17 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
       if (!clearedRef.current && isCleared(next)) {
         clearedRef.current = true;
         sfxClear();
-        onClear();
+        // [피날레 홀드] 즉시 복귀(옛 동작)는 마지막 팡·아침 밝아짐이 눈에 담기기 전에
+        // 화면을 걷어갔다 — 다른 6엔진과 같은 관례로 여운을 준다. 탭 입력은 clearedRef가 막는다.
+        holdTimerRef.current = window.setTimeout(() => onClear(), CLEAR_HOLD_MS);
+      }
+      if (clearedRef.current) {
+        // 홀드 중 물리: 주인공이 공중이면 **착지까지만** 계속 돌린다 — 마지막 장애물은
+        // 점프로 넘는 순간 클리어되는 게 보통이라, 즉시 멈추면 공중에 얼어붙는다(lure R3 사고의
+        // 변형). 착지하면 루프를 멈춰 성공 프레임에서 여운 — 이후 새 장애물이 주인공을
+        // 소리 없이 관통하는 그림(축4 신빙성 위반)을 만들지 않는다. 버스트·새벽 빛·음악은
+        // rAF 밖(CSS·오디오)이라 계속 살아 있다.
+        if (isAirborne(next)) rafRef.current = requestAnimationFrame(loop);
         return;
       }
       rafRef.current = requestAnimationFrame(loop);
@@ -285,6 +307,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
     };
   }, [onClear]);
 
