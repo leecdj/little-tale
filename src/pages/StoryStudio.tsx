@@ -2833,6 +2833,17 @@ const StoryStudio = () => {
                           isCompanionChatEnabled() &&
                           gameSlotFor(storyTheme, variationSeed, currentQuestion) !== null
                         }
+                        // [S15 · 감사 D-1] 폴백(글리프) 카드 라벨 낭독 — 읽어주기 ON일 때만.
+                        //   탭=명시적 제스처라 auto 게이트 불필요(playQuestion auto=false).
+                        //   이미지 카드엔 ChoiceCards가 배지를 렌더하지 않는다.
+                        onSpeakLabel={
+                          readAloud
+                            ? (label) => {
+                                unlockAudioOnGesture();
+                                void questionAudio.playQuestion(label, false);
+                              }
+                            : undefined
+                        }
                         onSelect={(option) => {
                           // ── [게임 배선] 슬롯이 있으면 게임을 먼저 띄운다.
                           //    ⚠️ handleSendMessage·setReaction을 **부르지 않는다** — 게임 중

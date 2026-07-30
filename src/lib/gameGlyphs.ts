@@ -53,3 +53,23 @@ const THEME_GLYPH: Record<string, GlyphName> = {
 export function themeGlyphName(theme?: string): GlyphName {
   return THEME_GLYPH[theme ?? ""] ?? "sparkle";
 }
+
+/**
+ * [S15 · 감사 D-1] 폴백 카드 글리프 — 옵션 인덱스별로 **서로 다른** 글리프.
+ * 팔레트 id 없는 카드 2장이 둘 다 themeGlyphName 하나로 그려져, 글 못 읽는 아이에게
+ * 선택이 무작위가 됐다. 풀[0]=기존 테마 글리프(비폴백 시절과 시각 연속), 풀[1]=같은
+ * 테마 결의 보조 글리프. 신규 에셋 0 — 기존 레지스트리 재사용.
+ */
+const FALLBACK_GLYPH_POOL: Record<string, [GlyphName, GlyphName]> = {
+  adventure: ["compass", "star"],
+  magic: ["wand", "sparkle"],
+  friendship: ["bond", "heart"],
+  family: ["home", "star"],
+  growth: ["sprout", "sparkle"],
+  nature: ["leaf", "swirl"],
+};
+
+export function fallbackGlyphName(theme: string | undefined, index: number): GlyphName {
+  const pool = FALLBACK_GLYPH_POOL[theme ?? ""] ?? (["sparkle", "star"] as [GlyphName, GlyphName]);
+  return pool[Math.abs(index) % pool.length];
+}

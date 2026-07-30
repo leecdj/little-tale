@@ -6,12 +6,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
-import { Check } from "lucide-react";
+import { Check, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ChoiceOption } from "@/lib/choiceOptions";
 import { choiceCardArt, nextImgRetryDelayMs, stripLeadingEmoji } from "@/lib/choiceCardArt";
 import { cardTone, type CardTone } from "@/lib/cardTone";
-import { themeGlyphName } from "@/lib/gameGlyphs";
+import { fallbackGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 import type { SfxCue } from "@/lib/sfxCore";
 
@@ -48,6 +48,12 @@ interface ChoiceCardsProps {
    * 판정은 StoryStudio(gameSlotFor 존재)가 한다 — 여기선 렌더만.
    */
   anticipateGame?: boolean;
+  /**
+   * [S15 · 감사 D-1] 폴백(글리프) 카드 한정 라벨 낭독 — 팔레트 아트가 없는 카드는 라벨이
+   * 유일한 의미 전달자인데 비독해 아동은 못 읽는다. 있으면 폴백 카드에 스피커 배지를
+   * 렌더하고 탭 시 라벨을 읽어준다(카드 본체 탭=선택은 그대로). 이미지 카드엔 안 뜬다.
+   */
+  onSpeakLabel?: (label: string) => void;
 }
 
 export const ChoiceCards = ({
@@ -58,6 +64,7 @@ export const ChoiceCards = ({
   selectedValue = null,
   playSfx,
   anticipateGame = false,
+  onSpeakLabel,
 }: ChoiceCardsProps) => {
   const tone = cardTone(theme);
   // 탭 직후 확대 피드백용 — 부모가 selectedValue를 안 넘겨도 동작
@@ -124,6 +131,7 @@ export const ChoiceCards = ({
           anySelected={activeValue != null}
           anticipateGame={anticipateGame}
           nudged={nudged}
+          onSpeakLabel={onSpeakLabel}
           onPick={() => {
             if (pickedRef.current) return;
             pickedRef.current = true;
@@ -149,6 +157,7 @@ const ChoiceCard = ({
   anySelected,
   anticipateGame,
   nudged,
+  onSpeakLabel,
   onPick,
 }: {
   option: ChoiceOption;
@@ -161,6 +170,8 @@ const ChoiceCard = ({
   anticipateGame: boolean;
   /** [S10] 무입력 넛지 발동 — 타일이 1회 손짓 (버튼 자체는 motion이 transform 소유라 타일에만) */
   nudged: boolean;
+  /** [S15] 폴백 카드 라벨 낭독 — 있고 글리프 폴백일 때만 스피커 배지 */
+  onSpeakLabel?: (label: string) => void;
   onPick: () => void;
 }) => {
   // [T3 2026-07-30] 로드 실패 = 즉시 글리프가 아니라 점증 지연 재시도(모바일 순단 흡수).
@@ -181,6 +192,8 @@ const ChoiceCard = ({
   const showImage = art.kind === "image" && !imgFailed;
 
   return (
+    // [S15] 래퍼 — 스피커 배지는 button 안에 넣을 수 없다(중첩 인터랙티브 금지) → 형제로 겹침
+    <div className="relative">
     <m.button
       disabled={disabled}
       onClick={onPick}
@@ -197,7 +210,7 @@ const ChoiceCard = ({
       whileHover={anySelected ? undefined : { y: -3, scale: 1.05 }}
       whileTap={{ scale: 0.92, rotate: index % 2 === 0 ? -1.5 : 1.5 }}
       className={cn(
-        "relative flex flex-col short:flex-row overflow-hidden rounded-2xl border-2 bg-card shadow-lg text-left touch-target",
+        "relative flex w-full flex-col short:flex-row overflow-hidden rounded-2xl border-2 bg-card shadow-lg text-left touch-target",
         isSelected ? "z-10 border-primary ring-2 ring-primary/20 shadow-xl" : tone.border,
         disabled && "cursor-not-allowed",
       )}
@@ -233,7 +246,9 @@ const ChoiceCard = ({
             }}
           />
         ) : (
-          <GameGlyph name={themeGlyphName(theme)} className="h-16 w-16 drop-shadow-sm" />
+          /* [S15] 폴백 글리프는 옵션 인덱스별 2종 — 두 카드가 같은 그림이면 비독해 아동에게
+             선택이 무작위가 된다(감사 D-1) */
+          <GameGlyph name={fallbackGlyphName(theme, index)} className="h-16 w-16 drop-shadow-sm" />
         )}
         {isSelected && (
           <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -261,5 +276,21 @@ const ChoiceCard = ({
         {stripLeadingEmoji(option.display)}
       </span>
     </m.button>
+      {/* [S15] 폴백 카드 라벨 낭독 배지 — 글리프 폴백 + 핸들러 有 + 선택 전에만.
+          이미지 카드는 그림이 의미를 전달하므로 배지 없음(시각 소음 회피). */}
+      {!showImage && onSpeakLabel && !anySelected && !disabled && (
+        <button
+          type="button"
+          aria-label={`"${stripLeadingEmoji(option.display)}" 들어보기`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSpeakLabel(stripLeadingEmoji(option.display));
+          }}
+          className="absolute left-1.5 top-1.5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card/95 text-foreground shadow-sm transition-transform active:scale-90"
+        >
+          <Volume2 className="h-4 w-4" />
+        </button>
+      )}
+    </div>
   );
 };
