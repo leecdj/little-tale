@@ -7,6 +7,7 @@ import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { PortraitRevealCard } from "@/components/studio/PortraitRevealCard";
 import { SummaryRecall } from "@/components/studio/SummaryRecall";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
@@ -101,6 +102,26 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   onSkip={msg.id ? () => onPreviewSkip(msg.id!) : undefined}
                   onContinue={msg.id && !msg.previewContinued ? () => onPreviewContinue(msg.id!) : undefined}
                 />
+              );
+            }
+
+            // [S13] 초상 탄생 리빌 — 리빌 버블 + 초상 카드 팝인 (세션당 1회, StoryStudio가 삽입).
+            // ⚠️ 반드시 reveal 분기(showBubbleRevealForIdx)보다 **먼저** — 삽입 직후 이 메시지가
+            // lastAiIdx가 되는데, 전역 sayBubbles엔 직전 턴 버블이 남아 있어 reveal 분기가
+            // 이 메시지를 직전 턴 버블로 잘못 렌더한다(분기 순서가 계약).
+            if (msg.isAI && msg.portraitUrl) {
+              return (
+                <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
+                  <ChatBubble
+                    message={msg.text}
+                    isAI
+                    onStage={onStage}
+                    aiName={aiDisplayName}
+                    aiImageUrl={aiAvatarUrl}
+                    breatheAvatar={!indicatorVisible && idx === lastAiIdx}
+                  />
+                  <PortraitRevealCard url={msg.portraitUrl} name={character?.name} onStage={onStage} />
+                </div>
               );
             }
 

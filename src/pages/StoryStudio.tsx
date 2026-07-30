@@ -91,6 +91,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { summaryRecallCards } from "@/lib/summaryRecall";
+import { canInsertPortraitReveal } from "@/lib/portraitReveal";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 
@@ -115,6 +116,8 @@ export interface Message {
   sayBubbles?: string[];
   /** 티저 done 카드에서 "계속 이야기하기"를 이미 눌렀는지 (버튼 숨김용) */
   previewContinued?: boolean;
+  /** [S13] 초상 탄생 리빌 — AI 메시지에 초상 카드(팝인)를 함께 렌더. 세션당 1회 삽입 */
+  portraitUrl?: string;
 }
 
 function pickSayBubbles(raw: unknown): string[] | undefined {
@@ -476,6 +479,11 @@ const StoryStudio = () => {
     autoResumeStoryRef.current = saved?.messages?.length ? saved : null;
   }
 
+  // [S13] 초상 탄생 리빌 대기열 — 생성 성공 시 URL이 실리고, 조용한 순간(사고 시간)에
+  // 1회 챗 메시지로 데뷔한다(삽입 effect는 sfx 정의 뒤에). 실패/복원 세션은 null 유지 = 리빌 없음.
+  const [portraitRevealUrl, setPortraitRevealUrl] = useState<string | null>(null);
+  const portraitRevealInsertedRef = useRef(false);
+
   // Task 2: 진입 시 백그라운드 초상 생성 (신규 스토리 전용 — 이어하기/재방문 시 스킵)
   // 초상 생성엔 원본 Character(customCharacter)를 쓴다 — character는 BuiltInCharacter라
   // type·signatureItem이 없어 초상 payload가 비어버린다. (built-in 프리셋은 customCharacter 없음 → 스킵)
@@ -502,7 +510,14 @@ const StoryStudio = () => {
     }
 
     portraitPromiseRef.current = generatePortrait(c, portraitUuidRef.current, styleIdx)
-      .then(({ url, appearance }) => { patchPortraitUrl(url, appearance); return url; })
+      .then(({ url, appearance }) => {
+        patchPortraitUrl(url, appearance);
+        // [S13 · 감사 C-2] 탄생 리빌 후보 등록 — **신규 생성 경로에서만**(복원·이어하기는
+        // 이 then을 안 탄다 = 재리빌 없음). 실제 삽입은 조용한 순간 게이트 effect가 한다.
+        // 실패는 이 then에 안 오므로 자동 fail-open — 리빌 없이 기존 폴백 경로 그대로.
+        setPortraitRevealUrl(url);
+        return url;
+      })
       .catch((e) => { console.warn("[portrait] background gen failed:", e); throw e; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customCharacter]);
@@ -578,6 +593,34 @@ const StoryStudio = () => {
   );
 
   const sfx = useSfx();
+
+  // [S13 · 감사 C-2] 초상 탄생 리빌 삽입 — **조용한 순간에만**: 로딩 아님 + 버블 시퀀스
+  // 종료(choicesReady) + 마지막 메시지가 티저 오퍼 아님(전환 순간 침범 금지).
+  // 진행 중 reveal에 끼어들면 lastAiIdx가 이동해 시퀀서 표시가 깨진다 — 그래서 게이트가 필수.
+  // 조용한 순간이 끝내 안 오면(이론상) 리빌은 그냥 생략된다 — "지연 시 스킵" fail-open(감사 처방).
+  useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (
+      !canInsertPortraitReveal({
+        hasUrl: portraitRevealUrl !== null,
+        alreadyInserted: portraitRevealInsertedRef.current,
+        isLoading,
+        choicesReady,
+        lastMessageBlock: last?.block,
+      })
+    )
+      return;
+    portraitRevealInsertedRef.current = true; // 세션당 1회 — 삽입 직전 잠금(重삽입 방지)
+    sfx.play("fragment-embed");
+    const revealText = isCompanionChatEnabled()
+      ? "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?"
+      : `짜잔! ${character?.name ?? "우리 친구"}의 모습이 완성됐어!`;
+    setMessages((prev) => [
+      ...prev,
+      { id: `portrait-reveal-${Date.now()}`, text: revealText, isAI: true, portraitUrl: portraitRevealUrl },
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portraitRevealUrl, isLoading, choicesReady, messages]);
 
   // [감사 P1 B-1] 챗 음소거를 게임 오디오(신스 SFX·프로시저럴 BGM)에도 동기화.
   // setGameAudioMuted/setGameMusicMuted는 정의만 있고 호출부 0건이라, 부모가 끈 소리가
