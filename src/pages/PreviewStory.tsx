@@ -338,6 +338,9 @@ const PreviewStory = () => {
   /** Phase 3C: 영속화한 페이지 번호 (중복 업로드 방지) + 직렬화 가드 */
   const persistedRef = useRef<Set<number>>(new Set());
   const persistingRef = useRef(false);
+  /** [무료 4장 영속화 2026-07-30] 무료 구간 업로드 루프의 재진입 방지 — 유료 persistingRef와 분리
+   *  (유료 effect의 "전체 텍스트 이후" 불변식을 공유하지 않으므로 플래그도 공유하지 않는다). */
+  const freePersistingRef = useRef(false);
   /** 실패 페이지 지연 재시도 횟수 제한 (일시 과부하 회복용, 무한루프 방지) */
   const retryPassRef = useRef(0);
   /** 미리보기 async split: 텍스트 생성 단계 표시(요정 대기 애니). flag OFF면 항상 'idle'. */
@@ -1608,6 +1611,69 @@ const PreviewStory = () => {
       persistingRef.current = false;
     })();
   }, [storyPages, hasPaidDigital, previewTextGen]);
+
+  // [비용 실사 2026-07-30] 무료 미리보기 4장 **조기 영속화** — 결제 복귀(취소/성공)·재열람·재마운트가
+  // 무료 삽화를 매번 재생성(장당 ~55원)하고, 특히 결제 성공 복귀에선 아이가 보고 결제한 그림이
+  // 다른 그림으로 바뀌던 문제의 근본 수정. 원설계 "결제 후에만 저장"은 페이월이 아니라 옛 스코프
+  // 정의였음을 확인함(archive/plans/2026-06-19-phase3c §비스코프 — 당시엔 미결제 재열람 경로 자체가 없었다).
+  // ⚠️ 계약: 위 유료 effect는 손대지 않는다 — "전체 텍스트 이후" 가드(P0-2③ 레이스)는 유료 전용
+  // 불변식이고, 이 무료 분기는 status를 절대 쓰지 않아(mergePagesToDb만) 책장 완성 탭 노출·
+  // completed 확정과 구조적으로 무관하다(절대룰 #6).
+  useEffect(() => {
+    if (hasPaidDigital || freePersistingRef.current) return;
+    const storyId = sessionStorage.getItem("dbStoryId");
+    if (!storyId) return; // 익명 세션이라도 dbStoryId 없으면 skip — 유료 경로와 동일한 graceful 규칙
+    const freePending = storyPagesRef.current.filter(
+      (p) =>
+        p.number <= FREE_PREVIEW_PAGES &&
+        p.imageUrl?.startsWith("data:") &&
+        !persistedRef.current.has(p.number),
+    );
+    if (freePending.length === 0) return;
+
+    freePersistingRef.current = true;
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        // [검수 반영] 유료 effect와 같은 while-재폴링 — 업로드 중 늦게 도착한 장(동시생성 5)까지 흡수.
+        // ⚠️ serializePagesForDb를 쓰지 않는다 — storyPagesRef는 setStoryPages 반영 전(스테일)이라
+        // 방금 받은 publicUrl 대신 data:(→null)로 직렬화될 수 있다. 업로드 결과를 직접 병합한다.
+        while (isMountedRef.current) {
+          // [검수 반영] 결제가 중간에 확정되면 즉시 양보 — 유료 effect와 같은 페이지를 동시에
+          // 올리는 경합 창(중복 storage 고아 객체)을 좁힌다. 잔여분은 유료 effect가 이어받는다.
+          if (sessionStorage.getItem("hasPaid") === "true") break;
+          const pending = storyPagesRef.current.filter(
+            (p) =>
+              p.number <= FREE_PREVIEW_PAGES &&
+              p.imageUrl?.startsWith("data:") &&
+              !persistedRef.current.has(p.number),
+          );
+          if (pending.length === 0) break;
+          const uploaded: Array<{ pageNumber: number; content: string; imagePrompt: string | null; imageUrl: string }> = [];
+          let halted = false;
+          for (const p of pending) {
+            if (!isMountedRef.current || sessionStorage.getItem("hasPaid") === "true") { halted = true; break; }
+            const r = await uploadStoryImage(p.imageUrl!, user.id, storyId, p.number);
+            if (r.ok) {
+              persistedRef.current.add(p.number); // 결제 후 유료 effect가 같은 페이지를 중복 업로드하지 않도록 공유
+              uploaded.push({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt ?? null, imageUrl: r.publicUrl });
+              setStoryPages((prev) =>
+                prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg)),
+              );
+            } else {
+              halted = true; // 업로드 실패 — 다음 이미지 도착(effect 재트리거)이 자연 재시도
+              break;
+            }
+          }
+          // status·cover 없음(병합만) — 무료 페이지(≤FREE_PREVIEW_PAGES)만 실리므로 서버 배달분(5~20)을
+          // 건드릴 수 없고(원자 병합), completed 확정 경로(syncPagesToDb)와 완전히 분리된다.
+          if (uploaded.length > 0) await mergePagesToDb(storyId, uploaded);
+          if (halted) break;
+        }
+      }
+      freePersistingRef.current = false;
+    })();
+  }, [storyPages, hasPaidDigital]);
 
   /** 펼침 너비 95vw·최대 1200px. 모바일 spread 높이는 첫 측정만(vh 재계산 시 주소창으로 책이 흔들림) */
   const mobileFlipDimsRef = useRef<{ pageW: number; pageH: number } | null>(null);
