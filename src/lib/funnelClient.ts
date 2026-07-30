@@ -15,9 +15,43 @@ import { supabase } from '@/integrations/supabase/client';
  */
 
 /** 프런트가 보고하는 단계 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 같아야 한다. */
-export type ClientFunnelStage = 'paywall_shown' | 'account_created' | 'payment_started';
+export type ClientFunnelStage = 'landing_view' | 'paywall_shown' | 'account_created' | 'payment_started';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
+
+/** 익명 로그인이 설 때까지 기다리는 상한. 넘으면 그 발화는 버린다(본 흐름 불가침). */
+const AUTH_WAIT_MS = 5000;
+
+/**
+ * 세션이 설 때까지 기다린다. `track-funnel`은 `verify_jwt = true`라 세션 없이 부르면 401이다.
+ *
+ * 왜 필요한가 — `landing_view`를 붙이며 드러난 레이스:
+ * 익명 로그인은 `useAnonAuth`(App 루트)가 하는데, **React는 자식 effect를 부모보다 먼저 돌린다.**
+ * 즉 랜딩이 마운트되는 시점에 신규 방문자는 **항상 세션이 없다.** 그냥 쏘면 401이 되고
+ * `trackFunnel`은 실패를 삼키므로, `landing_view`는 **정확히 세고 싶은 신규 방문자에게서만
+ * 조용히 0**이 된다 — 분모를 만들려다 분모만 없는 상태가 된다.
+ */
+async function waitForSession(): Promise<boolean> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) return true;
+
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let unsubscribe: (() => void) | null = null;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      unsubscribe?.();
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), AUTH_WAIT_MS);
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (s) finish(true);
+    });
+    unsubscribe = () => data.subscription.unsubscribe();
+  });
+}
 
 export function trackFunnel(stage: ClientFunnelStage): void {
   try {
@@ -26,9 +60,14 @@ export function trackFunnel(stage: ClientFunnelStage): void {
     if (sessionStorage.getItem(key) === '1') return;
     sessionStorage.setItem(key, '1');
 
-    void supabase.functions
-      .invoke('track-funnel', { body: { stage } })
-      .then(() => undefined, () => undefined);
+    void (async () => {
+      // 세션이 끝내 안 서면 플래그를 **되돌린다** — 안 그러면 이 세션에서 영영 재시도가 없다.
+      if (!(await waitForSession())) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      await supabase.functions.invoke('track-funnel', { body: { stage } });
+    })().then(() => undefined, () => undefined);
   } catch {
     /* 계측은 절대 본 흐름을 죽이지 않는다 */
   }
