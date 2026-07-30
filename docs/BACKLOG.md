@@ -48,7 +48,7 @@
 - [ ] **[품질] choice-consistency 전수 감사 + 자동 게이트** — 6테마 96 crisisSingle 중 ~12개만 대조됨. 로컬조립 경로가 postProcessor 검증을 안 거침 → 게이트 후보 = goal×해결책 렌더 후 미선택 오브젝트 언급 검사. (L)
 - [ ] **[정리] async 프리뷰 후속 3건** — 이미지 재시도 dedup(3층 재시도가 서로 "생성 중"을 확인 안 함 — `PreviewStory.tsx:1053` retryPageImage · `:1081-1160` generateAllImages · `:1193-1200` 8초 고정 지연×2) · page2 imagePrompt 11자 · childName 누수가드 배선 회귀테스트 부재. (M)
 - [ ] **[정리] 기능 flag 6개 정리** — B등급(`VITE_COMPANION_CHAT`·`COMPANION_CHAT`): 🔴 true 고정 금지, `storyLevel==='sprout'` 조건 재작성 필수(OFF 분기 183줄이 strong 경로와 공유). C등급 4종: 프로덕션 secret 실값 실측 선행. `import.meta.env` 가드 없는 2파일 동시 해소. (M)
-- [ ] **[정리] React 컴포넌트 테스트 인프라 도입을 결정한다** — vitest+RTL/jsdom 현 0. 결제 퍼널 컴포넌트 상태 전이 자동 커버리지 0%가 S2 사고의 대가. 도입 시 1순위 = `PreviewStory` 이미지 상태·페이월 경계. `[확인법]` `ls node_modules | grep -cE "vitest|testing-library|jsdom"` (현 0). (결정)
+- [ ] **[정리] 결제 퍼널에 컴포넌트 테스트를 붙인다 (인프라는 완료, 커버리지가 잔여)** — 인프라 결정은 끝났다(vitest+RTL/jsdom 도입, `npm test`가 두 러너를 다 돌린다). **남은 것 = 진짜 목표였던 결제 퍼널 커버리지 0%.** S2 사고(게이트 상태 전이)가 그 대가였다. 1순위 = `PreviewStory` 이미지 상태·페이월 경계 전이. **성공기준**: 미결제→페이월 노출·결제 후 해금·이미지 실패 폴백 3전이가 테스트로 고정되고, **각 테스트를 돌연변이로 깨서 실제로 잡히는 것까지 확인**(통과만으론 증거가 아니다). `[확인법]` `ls src/**/*.test.tsx`에 PreviewStory 계열 1건 이상. (M)
 - [ ] **[정리] 세션 quota 후속 3건 + Vercel env 정리** — `startsWith("data:")` 5곳 공용화 · uploadPortrait 재시도 공용화 · 티저 업로드 백그라운드화 + Preview 환경 `VITE_SUPABASE_*` 누락 주의. (S)
 - [ ] **[정리] edge function `any` 정리** — 실측 21곳. `[확인법]` `grep -rn ": any\|as any" supabase/functions/ | wc -l`. (S)
 - [ ] **[정리] 구 TTS 스토리지 잔재 정리** — `q-*`/`q2/`/`q3/` 구 경로 + `*-child.mp3` orphan (🚫 `q9/`는 현행 캐시 — 건드리지 않음). (S)

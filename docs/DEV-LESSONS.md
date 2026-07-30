@@ -305,11 +305,14 @@ Preview는 로그인 벽 + 커밋마다 주소 변경 + 브랜치 alias 404. 정
 | 미감 감사 L3 | 실측 반증 | 실행 금지 (CEO 승인 배치는 A·B·L4만) |
 | 자유입력 챗 복원 | 소멸 | ADR-0018 sprout 단일 확정 — 선택지 카드가 유일 입력 |
 | "async 경로 책 품질 미검증(judge N=4)" | 유령 판명 | 저작본 결정론 경로라 잴 LLM 산문이 없음 — 재등재 금지 |
+| **"vitest는 이 환경 hang"** | **반증(2026-07-31)** | Node 26.5 + vitest 3.2.7에서 정상 작동(717ms, JSX·`@/`별칭·RTL·jsdom 전부 통과). 원 판정은 2026-06-08 **Node 24** 시절이다. 이 기록을 믿고 node:test용 미니 번들러(esbuild 로더+별칭 리졸버)를 만들려다 멈췄다 — **환경 제약 기록엔 판정 시점의 런타임 버전을 같이 적고, 런타임이 올라갔으면 재확인부터 한다.** |
 
 ---
 
 ## 📌 (참고) 이 프로젝트 특이 환경
 - `npm run build`는 이 환경에서 매우 느림(25분+). 타입 게이트는 `npx tsc --noEmit -p tsconfig.app.json`.
-- `npm test` = `node --test`(vitest는 hang). supabase import 있는 파일은 node:test 불가 → 순수 로직만.
+- `npm test` = **두 러너**: `node --test`(순수 로직, `*.test.ts`) + `vitest run`(컴포넌트, `*.test.tsx`).
+  경계는 확장자다 — `node --test`는 `.tsx`를 아예 수집하지 않는다(실측). supabase import 있는 파일은 node:test 불가 → 순수 로직만.
+  ⚠️ `node --test`는 **`test/` 디렉토리 안의 모든 파일**을 테스트로 간주한다 — vitest 셋업 파일을 `src/test/`에 두면 "실패한 테스트"로 잡힌다(그래서 `src/vitestSetup.ts`).
 - git: `git checkout main`이 hang → `git branch -f main <branch>` + `git symbolic-ref HEAD refs/heads/main`.
 - 터미널에 인라인 `#` 주석 붙여넣기 금지(zsh가 인자로 먹음).

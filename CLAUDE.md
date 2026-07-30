@@ -140,7 +140,7 @@ MVP = 디지털 북 only(실물은 v2) · Freemium **Model C**(질문 무료 →
 ```bash
 npm run dev
 npm run typecheck        # ⚠️ 반드시 이 명령 (tsconfig.app.json = CI 동일)
-npm test                 # node --test (vitest는 이 환경 hang)
+npm test                 # 로직(node --test, *.test.ts) + 컴포넌트(vitest, *.test.tsx) 둘 다
 npm run verify           # 차단 게이트 3종(test+typecheck+docs-lint) 일괄 — 머지 전 셀프체크
 supabase functions deploy <name> --project-ref your-project-ref
 grep -rEn "['\"]gpt-" supabase/functions/   # 모델 변경 시 전 호출부 동시 수정 (절대룰 #2)
