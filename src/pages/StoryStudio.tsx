@@ -35,7 +35,7 @@ import { choiceCardArt } from "@/lib/choiceCardArt";
 import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
-import { unlockAudioOnGesture } from "@/lib/audioUnlock";
+import { unlockAudioOnGesture, isAudioUnlocked } from "@/lib/audioUnlock";
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -47,7 +47,9 @@ import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, t
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
 import { resolveAutoResumeStoryId, AUTO_RESUME_MARKER_KEY, resolveRestoreChoicePrompt } from "@/lib/storyResume";
-import { shouldGuardStudioExit } from "@/lib/studioExitGuard";
+import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
+import { shouldDuckBgm } from "@/lib/bgmDucking";
+import { isTtsCircuitOpen } from "@/lib/ttsCircuit";
 import { RETRY_BUBBLE_TEXT, retrySayBubbles, toChildSafeMessage } from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
@@ -659,6 +661,35 @@ const StoryStudio = () => {
    */
   const [gameSlot, setGameSlot] = useState<GameSlot | null>(null);
 
+  /**
+   * [S20 배치2 · 감사 P2] 브라우저 뒤로가기/스와이프백 인터셉트.
+   * 앱 안 ← 버튼은 이미 확인을 거치는데 브라우저 제스처만 뚫려 있어, **스와이프백 한 번에
+   * 챗이 닫혔다**(자동저장은 되지만 아이에겐 사라진 것). 가드용 히스토리 항목을 하나 밀어두고
+   * popstate가 오면 다시 밀어 넣으며 확인 다이얼로그를 띄운다 — 확인에서 "나가기"를 고르면
+   * 그때 실제로 이동한다(다이얼로그 onConfirm은 기존 navigate 경로 재사용).
+   * 오버레이(게임·인터스티셜) 중에는 걸지 않는다 — 그 화면의 뒤로가기는 "닫기"가 기대다.
+   */
+  // (선언 위치가 gameSlot·interstitialScene 아래인 이유: deps가 그 값을 직접 봐야 한다)
+  const backGuardArmedRef = useRef(false);
+  useEffect(() => {
+    const armed = shouldInterceptBrowserBack({
+      answeredCount: answers.length,
+      overlayActive: gameSlot !== null || interstitialScene !== null,
+    });
+    if (!armed) return;
+    if (!backGuardArmedRef.current) {
+      window.history.pushState({ ltGuard: true }, "");
+      backGuardArmedRef.current = true;
+    }
+    const onPop = () => {
+      // 되돌려 놓고 확인을 띄운다 — 여기서 다시 pushState 하지 않으면 다음 제스처가 그대로 나간다.
+      window.history.pushState({ ltGuard: true }, "");
+      setShowExitConfirm(true);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [answers.length, gameSlot, interstitialScene]);
+
   // [S13 · 감사 C-2] 초상 탄생 리빌 삽입 — **조용한 순간에만**: 로딩 아님 + 버블 시퀀스
   // 종료(choicesReady) + 게임 오버레이 아님 + 마지막 메시지가 티저 오퍼 아님.
   // 진행 중 reveal에 끼어들면 lastAiIdx가 이동해 시퀀서 표시가 깨진다 — 그래서 게이트가 필수.
@@ -831,7 +862,14 @@ const StoryStudio = () => {
     // (하드컷 아님, 그래프 유지 — ADR-0016 오디오 브리지. 2중 재생 방지는 동일: 계약 D2)
     audible: gameSlot === null && !bgmLeaving,
     theme: storyTheme || "adventure",
-    ducked: readAloud && sayBubbles.length > 0 && !choicesReady,
+    // [S20 배치2] 덕킹은 "지금 목소리가 나오니 음악을 낮춘다"는 뜻 — 목소리가 없을
+    //   세션(TTS 회로 열림·언락 전)에는 낮추지 않는다(무음인데 음악만 작아지던 구간).
+    ducked: shouldDuckBgm({
+      readAloud,
+      bubbleSequenceActive: sayBubbles.length > 0 && !choicesReady,
+      ttsCircuitOpen: isTtsCircuitOpen(),
+      audioUnlocked: isAudioUnlocked(),
+    }),
     muted: sfx.muted,
     isMobile,
     // 게임 진입은 뜸(500ms) 안에 물러나야 게임 BGM과 안 겹친다(스펙 §2.5).
@@ -2709,7 +2747,7 @@ const StoryStudio = () => {
                 navigate(-1);
               }
             }}
-            className="h-9 w-9 p-0 rounded-xl flex-shrink-0"
+            className="h-9 w-9 p-0 rounded-xl flex-shrink-0 touch-target"
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
@@ -2766,7 +2804,7 @@ const StoryStudio = () => {
               }}
               aria-pressed={readAloud}
               aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
-              className={`h-9 w-9 p-0 rounded-xl ${readAloud ? "text-primary bg-primary/5" : "text-muted-foreground opacity-40"}`}
+              className={`h-9 w-9 p-0 rounded-xl touch-target ${readAloud ? "text-primary bg-primary/5" : "text-muted-foreground opacity-40"}`}
             >
               {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </Button>
@@ -2776,7 +2814,7 @@ const StoryStudio = () => {
               onClick={sfx.toggleMuted}
               aria-label={sfx.muted ? "소리 켜기 (배경음악·효과음)" : "소리 끄기 (배경음악·효과음)"}
               aria-pressed={!sfx.muted}
-              className={`h-9 w-9 p-0 rounded-xl ${sfx.muted ? "text-muted-foreground opacity-40" : "text-primary bg-primary/5"}`}
+              className={`h-9 w-9 p-0 rounded-xl touch-target ${sfx.muted ? "text-muted-foreground opacity-40" : "text-primary bg-primary/5"}`}
             >
               <Music className="w-4 h-4" />
             </Button>
@@ -2803,7 +2841,7 @@ const StoryStudio = () => {
                   setShowSaveLoginDialog(true);
                 }
               }}
-              className="h-9 w-9 p-0 rounded-xl"
+              className="h-9 w-9 p-0 rounded-xl touch-target"
             >
               <Save className="w-4 h-4" />
             </Button>
