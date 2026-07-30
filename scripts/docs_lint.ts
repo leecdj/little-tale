@@ -38,7 +38,15 @@ export function checkBacklogMergedBranches(backlog: string, mergedBranches: stri
   return out;
 }
 
-const LINK_RE = /\]\((\.[^)]+\.md)[^)]*\)/g;
+/**
+ * 마크다운 링크 중 **로컬 .md 대상**을 전부 잡는다.
+ *
+ * 옛 패턴은 `\.`로 시작하는 것(`./x.md`·`../x.md`)만 봤다. 그래서 ADR들이 쓰는
+ * 형제 링크(`0012-foo.md`)는 검사 그물 밖이었고, 실제로 **깨진 ADR 링크가 통과했다**
+ * (2026-07-31 검수에서 사람이 발견 — 게이트가 못 잡았다). 스킴(http:)·절대경로(/)·
+ * 앵커(#)만 제외하고 나머지 상대 링크를 전부 본다.
+ */
+const LINK_RE = /\]\(([^)\s#/][^)\s]*\.md)(?:#[^)]*)?\)/g;
 export function checkRelativeLinks(
   docs: { path: string; content: string }[], existingPaths: Set<string>,
 ): string[] {
@@ -49,8 +57,12 @@ export function checkRelativeLinks(
     LINK_RE.lastIndex = 0;
     while ((m = LINK_RE.exec(d.content))) {
       const rel = m[1].replace(/#.*$/, "");
-      const resolved = normalize(dir + "/" + rel);
-      if (!existingPaths.has(resolved)) out.push(`${d.path} → 깨진 링크 ${rel}`);
+      if (rel.includes("://")) continue; // 외부 URL
+      // 문서 기준(형제·상대)과 리포 루트 기준 **둘 다** 시도하고, 둘 다 없을 때만 깨진 것으로 본다.
+      // 루트 기준을 함께 보지 않으면 `docs/x.md` 스타일 링크가 전부 오탐이 된다.
+      const asSibling = normalize(dir + "/" + rel);
+      if (existingPaths.has(asSibling) || existingPaths.has(normalize(rel))) continue;
+      out.push(`${d.path} → 깨진 링크 ${rel}`);
     }
   }
   return out;

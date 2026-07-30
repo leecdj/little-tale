@@ -1,5 +1,5 @@
 /**
- * 결제 후 서베이 **선택 자유서술** — 검증 + 연락처 제거 (2026-07-31 편집장 요청).
+ * 결제 후 서베이 **선택 자유서술** — 검증 + 전화번호·이메일·URL 제거 (2026-07-31 편집장 요청).
  *
  * ## 왜 이 모듈이 따로 있나
  * 기존 F10 서베이는 정수 점수만 받아 `funnel_events` 카운터로 집계했고, 그래서
@@ -9,9 +9,9 @@
  * ## 계약
  * 1. **저장물에 사람 식별자를 남기지 않는다** — 저장 row에는 글과 날짜뿐. user_id·story_id
  *    컬럼이 애초에 없다(있으면 언젠가 채워진다).
- * 2. **연락처는 서버에서 지운다** — 이메일·전화·주민번호꼴·URL은 `[삭제됨]`으로 치환한다.
- *    클라이언트 검증은 우회 가능하므로 신뢰하지 않는다. UI가 "연락처는 저장되지 않아요"를
- *    미리 고지하므로 조용한 변조가 아니다.
+ * 2. **전화번호·이메일·URL은 서버에서 지운다** — 주민번호꼴·긴 숫자열 포함해 `[삭제됨]`으로
+ *    치환한다. 클라이언트 검증은 우회 가능하므로 신뢰하지 않는다. UI가
+ *    "전화번호·이메일은 지우고 보관해요"를 미리 고지하므로 조용한 변조가 아니다.
  * 3. **날짜만 남긴다** — 초 단위 타임스탬프는 `payment_orders` 등 다른 표와 대조해
  *    작성자를 역추적할 실마리가 된다. 저장은 date 단위(마이그레이션에서 강제).
  * 4. **길이 상한** — 장문은 사연·개인사가 섞일 확률이 올라간다. 상한 초과는 거부(400).
@@ -27,11 +27,11 @@
 /** 저장 허용 최대 길이(자). UI maxLength와 같은 값이어야 한다 — 어긋나면 wiring 테스트가 잡는다. */
 export const COMMENT_MAX_LENGTH = 300;
 
-/** 연락처 자리에 남기는 표식 — 원문 길이를 노출하지 않도록 고정 문자열. */
+/** 지운 자리에 남기는 표식 — 원문 길이를 노출하지 않도록 고정 문자열. */
 export const REDACTION_MARK = "[삭제됨]";
 
 /**
- * 연락처·식별자로 보이는 조각을 지운다.
+ * 전화번호·이메일·URL·주민번호꼴·긴 숫자열을 지운다. (SNS 아이디·핸들은 대상 아님 — 위 §한계)
  *
  * 순서가 중요하다: URL을 먼저 지우지 않으면 `http://a.com/x@y.z`의 이메일 부분만 지워져
  * 도메인이 남는다. 넓은 패턴 → 좁은 패턴 순으로 적용한다.
@@ -62,7 +62,7 @@ export type CommentResult =
  * - 없음/빈 문자열/공백만 → `{ok:true, comment:null}` (선택 항목이라 정상)
  * - 문자열 아님 → 거부
  * - 상한 초과 → 거부(잘라서 저장하지 않는다 — 뜻이 잘린 글은 오독을 만든다)
- * - 그 외 → 연락처 제거 후 trim
+ * - 그 외 → 위 패턴 제거 후 trim
  */
 export function normalizeComment(raw: unknown): CommentResult {
   if (raw === undefined || raw === null) return { ok: true, comment: null };
@@ -73,7 +73,7 @@ export function normalizeComment(raw: unknown): CommentResult {
   if (trimmed.length > COMMENT_MAX_LENGTH) return { ok: false, reason: "too_long" };
 
   const redacted = redactContacts(trimmed).trim();
-  // 전부 연락처였던 글은 남길 내용이 없다 — 저장하지 않는다(표식만 있는 row 방지).
+  // 전부 전화번호·이메일뿐이던 글은 남길 내용이 없다 — 저장하지 않는다(표식만 있는 row 방지).
   if (redacted === "" || redacted === REDACTION_MARK) return { ok: true, comment: null };
   return { ok: true, comment: redacted };
 }
