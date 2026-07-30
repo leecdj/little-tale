@@ -1,0 +1,43 @@
+/**
+ * [S18 · 감사 E-1] 책장 "입고" 판정 — 순수 (node:test 가능).
+ *
+ * 완성 책이 처음 책장에 들어온 순간에만 1회 연출한다. 매 방문 반짝이면 연출이 아니라
+ * 소음이므로, 이미 본 책 id를 localStorage에 남겨 **새 책만** 고른다.
+ * (실패해도 여정은 그대로 — 스토리지 접근 실패 시 "신규 없음"으로 조용히 폴백.)
+ */
+export const LIBRARY_SEEN_KEY = "lt_library_seen_books";
+
+function readSeen(storage: Pick<Storage, "getItem"> | undefined): string[] {
+  try {
+    const raw = storage?.getItem(LIBRARY_SEEN_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 이번 렌더에서 "입고 연출" 대상인 책 id 집합. 첫 방문(기록 없음)은 전부 기존으로 간주 —
+ *  책장을 처음 여는 사람에게 전 권이 동시에 반짝이면 연출이 아니라 난장판이다. */
+export function newlyArrivedBookIds(
+  bookIds: readonly string[],
+  storage: Pick<Storage, "getItem"> | undefined,
+): string[] {
+  const seen = readSeen(storage);
+  if (seen.length === 0) return []; // 첫 기록 — 기준선만 세우고 연출 없음
+  const seenSet = new Set(seen);
+  return bookIds.filter((id) => !seenSet.has(id));
+}
+
+/** 현재 목록을 "봤음"으로 기록 — 다음 방문부터 이 책들은 신규가 아니다. */
+export function markBooksSeen(
+  bookIds: readonly string[],
+  storage: Pick<Storage, "getItem" | "setItem"> | undefined,
+): void {
+  try {
+    const merged = Array.from(new Set([...readSeen(storage), ...bookIds]));
+    storage?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(merged));
+  } catch {
+    /* 기록 실패 = 다음에 한 번 더 반짝일 뿐 — 여정 영향 0 */
+  }
+}

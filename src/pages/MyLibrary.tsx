@@ -32,6 +32,17 @@ import {
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
+import { m } from 'motion/react';
+import { newlyArrivedBookIds, markBooksSeen } from '@/lib/libraryArrival';
+
+/** [S18] localStorage 접근 안전 래퍼 — 프라이빗 모드·차단 환경에서 throw하지 않는다 */
+const safeLocalStorage = (): Storage | undefined => {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const MyLibrary = () => {
   const navigate = useNavigate();
@@ -40,6 +51,10 @@ const MyLibrary = () => {
   const [stories, setStories] = useState<SavedStory[]>([]);
   const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
+  /** [S18] 이번 방문에 새로 입고된 책 id — 표지에 1회 반짝+슬라이드 인 */
+  const [arrivedIds, setArrivedIds] = useState<Set<string>>(new Set());
+  /** [S18] 표지 로드 실패 id — 해당 책만 아이콘 폴백(다른 책은 계속 표지) */
+  const [failedCovers, setFailedCovers] = useState<Set<string>>(new Set());
   /**
    * [전환] DB에만 있는 진행분 (다른 기기·로컬 소실·10개 캡 축출) — 이어하기 시 로컬로
    * "채택(adopt)"해 기존 이어하기 경로를 그대로 탄다. 로컬 기록이 이미 그 row를
@@ -48,6 +63,21 @@ const MyLibrary = () => {
   const [dbResume, setDbResume] = useState<{ rowId: string; story: AdoptableStory; savedAtMs: number } | null>(null);
 
   useEffect(() => {
+    // [S18] dev 전용 `?_shelf=1` — DB 없이 표지 그리드·입고 연출을 실컴포넌트로 검수.
+    //   devPopupPreview와 같은 원칙(프로덕션 번들에선 DEV 가드로 죽은 가지).
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('_shelf')) {
+      const sample = [
+        { id: 'shelf-a', title: '루비와 길 잃은 아기 여우', pages: 20, coverUrl: '/assets/covers/book-cover-4.webp' },
+        { id: 'shelf-b', title: '숲속에서 만난 작은 친구', pages: 20, coverUrl: '/assets/covers/book-cover-2.webp' },
+        { id: 'shelf-c', title: '표지 없는 책(아이콘 폴백)', pages: 20, coverUrl: null },
+      ];
+      setCompletedStorybooks(sample);
+      setActiveTab('completed');
+      // 첫 방문 기준선을 세운 뒤 신규 1권 — "새 책만 반짝" 규칙을 그대로 재현
+      markBooksSeen(['shelf-a', 'shelf-c'], safeLocalStorage());
+      setArrivedIds(new Set(newlyArrivedBookIds(sample.map((s) => s.id), safeLocalStorage())));
+      return;
+    }
     void loadStories();
   }, []);
 
@@ -78,12 +108,18 @@ const MyLibrary = () => {
         .eq('child_profile_id', profileId)
         .eq('status', 'completed')
         .order('last_saved_at', { ascending: false });
-      setCompletedStorybooks((data || []).map((s) => ({
+      const books = (data || []).map((s) => ({
         id: s.id,
         title: s.final_title || s.title || '나만의 동화책',
         pages: Array.isArray(s.pages) ? (s.pages as unknown[]).length : 0,
         coverUrl: s.cover_image_url,
-      })));
+      }));
+      setCompletedStorybooks(books);
+      // [S18 · 감사 E-1] 입고 연출 — 지난 방문 이후 새로 들어온 책만 1회.
+      //   첫 방문은 기준선만 세우고 연출 0(전 권 동시 반짝 방지 — libraryArrival).
+      const ids = books.map((b) => b.id);
+      setArrivedIds(new Set(newlyArrivedBookIds(ids, safeLocalStorage())));
+      markBooksSeen(ids, safeLocalStorage());
     }
   };
 
@@ -466,14 +502,41 @@ const MyLibrary = () => {
                 actionLabel="동화책 만들기"
               />
             ) : (
-              completedStorybooks.map((book) => (
-                <div
+              completedStorybooks.map((book, idx) => (
+                /* [S18 · 감사 E-1] 입고 연출 — 지난 방문 이후 새로 들어온 책만 1회
+                   슬라이드 인 + 반짝(arrivedIds). 기존 책은 애니메이션 0(무연출 유지). */
+                <m.div
                   key={book.id}
-                  className="bg-card rounded-xl border border-border/60  hover: transition-all"
+                  {...(arrivedIds.has(book.id)
+                    ? {
+                        initial: { opacity: 0, y: 18, scale: 0.94 },
+                        animate: { opacity: 1, y: 0, scale: 1 },
+                        transition: { type: 'spring' as const, stiffness: 280, damping: 20, delay: idx * 0.06 },
+                      }
+                    : {})}
+                  className={cn(
+                    'bg-card rounded-xl border border-border/60 transition-all',
+                    arrivedIds.has(book.id) && 'ring-2 ring-primary/30',
+                  )}
                 >
                   <div className="flex items-center gap-3.5 p-4 sm:p-5">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0">
-                      <BookOpen className="w-6 h-6 text-secondary-foreground" />
+                    {/* [S18] 표지 렌더 — coverUrl은 이미 로드되고 있었는데 아이콘만 보여
+                        완성책이 파일 목록처럼 읽혔다(감사 E-1). 미보유·실패 시 기존 아이콘 폴백. */}
+                    <div className="relative w-12 h-16 sm:w-14 sm:h-[74px] rounded-lg overflow-hidden bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0 border border-border/50">
+                      {book.coverUrl && !failedCovers.has(book.id) ? (
+                        <img
+                          src={book.coverUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          onError={() => setFailedCovers((prev) => new Set(prev).add(book.id))}
+                        />
+                      ) : (
+                        <BookOpen className="w-6 h-6 text-secondary-foreground" />
+                      )}
+                      {arrivedIds.has(book.id) && (
+                        <span className="absolute inset-0 animate-shim bg-gradient-to-r from-transparent via-white/45 to-transparent bg-[length:200%_100%] motion-reduce:hidden" aria-hidden />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-foreground text-sm sm:text-base truncate">{book.title}</h3>
@@ -526,7 +589,7 @@ const MyLibrary = () => {
                       </DropdownMenu>
                     </div>
                   </div>
-                </div>
+                </m.div>
               ))
             )}
           </div>
