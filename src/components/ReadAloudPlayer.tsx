@@ -5,17 +5,27 @@ import type { Persona } from "@/lib/voicePersonas";
 import { useToast } from "@/hooks/use-toast";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 type Pg = { number: number; content: string };
 
-/** generate-tts 호출 → 페이지 오디오 URL. 501(미구성)이면 안내 메시지. */
+/**
+ * generate-tts 호출 → 페이지 오디오 URL. 501(미구성)이면 안내 메시지.
+ *
+ * [소유권 선행배선] `Authorization`에 **세션 access_token**을 싣는다(`buildEdgeHeaders`).
+ * 이전에는 publishable(anon) 키를 넣었는데 그 키는 모든 방문자가 공유하므로 서버가
+ * **호출자를 식별할 수 없다** — 유료 낭독에 결제·소유권 게이트를 붙이려 해도 물어볼 대상이 없다
+ * (`generate-images`가 같은 이유로 이미 전환됐다).
+ *
+ * ⚠️ 이 변경만으로는 아무것도 막지 않는다. 서버는 아직 이 토큰을 **무시**한다 —
+ * 그래서 서버 변경과 결합이 없고 단독 배포가 안전하다. 게이트는 이 배포가 충분히 퍼진 뒤에
+ * 켠다(반대 순서면 열린 탭·캐시된 번들의 결제 고객 낭독이 402로 죽는다).
+ * 세션이 없으면 `Authorization`을 생략하므로 무료 구간은 그대로 동작한다(절대룰 #6).
+ */
 async function fetchPageAudio(storyId: string, page: Pg, persona: Persona): Promise<string> {
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-tts`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-    },
+    headers: await buildEdgeHeaders(),
     body: JSON.stringify({ storyId, pageNumber: page.number, persona, text: page.content }),
   });
   if (!res.ok) {
