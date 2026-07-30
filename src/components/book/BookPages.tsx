@@ -145,7 +145,9 @@ export const TextPage = forwardRef<HTMLDivElement, {
       />
       <div className="flex-1 min-h-0 flex items-center justify-center px-6 sm:px-9 py-6 overflow-y-auto relative">
         {isLocked ? (
-          /* 결제 게이트(확정 설계 2026-07-11): 왼쪽 페이지=캐릭터 초상, 여기=말풍선+블러 티저+CTA */
+          /* 결제 게이트: 왼쪽 페이지=캐릭터 초상(책 그림), 여기=안내 카드+티저+CTA.
+             [MON-P0-001] 말풍선·in-world 호칭은 제거됐다 — 왼쪽 초상은 책의 삽화로 남지만
+             그쪽을 향해 말을 거는 꼬리가 없으므로 "캐릭터가 결제를 권하는" 구조가 아니다. */
           <div className="w-full max-w-sm mx-auto">
             <PaywallCtaPanel
               authorName={authorName}
@@ -205,7 +207,8 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
     return (
       <div ref={ref} className="book-page h-full">
         <div className={`${PAGE_SHELL} flex flex-col h-full`}>
-          {/* 결제 게이트(확정 설계 2026-07-11): 모바일 = 초상 아바타 + 말풍선 + 블러 티저 + CTA 한 페이지 */}
+          {/* 결제 게이트: 모바일 = 안내 카드 + 티저 + CTA 한 페이지.
+              [MON-P0-001] 초상 아바타·말풍선 제거 — 아이에게 말을 거는 화자를 없앤다. */}
           <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-5 py-4 overflow-y-auto overscroll-contain">
             <div className="w-full max-w-sm mx-auto">
               <PaywallCtaPanel
@@ -215,9 +218,6 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
                 totalPages={STORYBOOK_PAGE_COUNT}
                 freeShotUrls={freeShotUrls}
                 onPayClick={onPayClick}
-                portraitUrl={portraitUrl}
-                characterName={characterName}
-                showAvatar
                 compact
               />
             </div>
