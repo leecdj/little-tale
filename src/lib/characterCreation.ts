@@ -51,39 +51,6 @@ export const ACCENT_COLORS = [
   { value: "핑크", className: "bg-pink-400" },
 ];
 
-export interface RandomPick {
-  type: CharacterType;
-  signatureIndex: number;
-  accentColor: string;
-}
-
-/**
- * "랜덤으로 정해줘" 원탭 — 종류·아이템·색 3개를 한 번에.
- * 이름·작가이름은 제외(개인화의 핵심이라 직접 입력 유지 — 설계검토 반영).
- * 현재 조합과 완전히 같은 결과는 1회 재추첨해 "눌렀는데 그대로"를 피한다(보장은 아님 — 연출용).
- * rand 주입 = 테스트 결정성.
- */
-export function randomCharacterPick(
-  rand: () => number,
-  current?: Partial<RandomPick>,
-): RandomPick {
-  const draw = (): RandomPick => ({
-    type: CHARACTER_TYPES[Math.floor(rand() * CHARACTER_TYPES.length)].value,
-    signatureIndex: Math.floor(rand() * SIGNATURE_ITEMS.length),
-    accentColor: ACCENT_COLORS[Math.floor(rand() * ACCENT_COLORS.length)].value,
-  });
-  let pick = draw();
-  if (
-    current &&
-    pick.type === current.type &&
-    pick.signatureIndex === current.signatureIndex &&
-    pick.accentColor === current.accentColor
-  ) {
-    pick = draw();
-  }
-  return pick;
-}
-
 /**
  * 재마운트 하이드레이션 — 저장된 signatureItem(라벨 or 자유입력)을 폼 상태로 역매핑.
  *

@@ -4,19 +4,18 @@ import { Character, CharacterType, CharacterWorldType, worldMetaFromPreset } fro
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowRight, ArrowLeft, Dices } from 'lucide-react';
+import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Mascot } from '@/components/ui/Mascot';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
-// [S14] 선택지 데이터·랜덤·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
+// [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
 import {
   CHARACTER_TYPES,
   SIGNATURE_ITEMS,
   ACCENT_COLORS,
-  randomCharacterPick,
   hydrateSignature,
 } from '@/lib/characterCreation';
 
@@ -65,22 +64,8 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
     setCreationStep('personality');
   };
 
-  // [S14] "랜덤으로 정해줘" 원탭 — 종류·아이템·색 3개를 한 번에(이름·작가이름 제외 —
-  // 개인화의 핵심이라 직접 입력 유지). custom 입력은 클리어 — 잔존 시 화면은 무반응인데
-  // 데이터만 하이브리드(type=랜덤 preset + species=custom)가 된다(설계검토 심각 반영).
-  const handleRandom = () => {
-    const pick = randomCharacterPick(Math.random, {
-      type: customType.trim() ? undefined : localCharacter.type,
-      signatureIndex: selectedSignatureIndex ?? undefined,
-      accentColor: localCharacter.accentColor,
-    });
-    setLocalCharacter((prev) => ({ ...prev, type: pick.type, accentColor: pick.accentColor }));
-    setSelectedSignatureIndex(pick.signatureIndex);
-    setCustomType('');
-    setCustomSignatureItem('');
-  };
-
   // [S14] 라이브 조립 프리뷰 파생값 — custom 종류는 글리프가 없어 텍스트 카드로(사각지대 방지)
+  // ("랜덤 원탭"은 계획서에 있었으나 사용자 결정으로 제거 — 2026-07-31 "랜덤은 필요없는데")
   const previewCustomType = customType.trim();
   const previewType = !previewCustomType && localCharacter.type ? localCharacter.type : null;
   const previewSignature =
@@ -189,10 +174,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             )}
           </div>
         </div>
-        <Button type="button" size="sm" variant="outline" onClick={handleRandom} className="shrink-0 font-semibold">
-          <Dices className="mr-1 h-4 w-4" />
-          랜덤
-        </Button>
       </div>
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
