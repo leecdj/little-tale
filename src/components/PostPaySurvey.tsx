@@ -177,15 +177,25 @@ export const PostPaySurvey = ({
           "다음에요"는 보조 행동이라 폭도 작게(위계).
           mt-auto: 2열일 때 옆 완독 카드의 CTA와 바닥을 맞춘다. */}
       <div className="mt-auto flex items-center gap-2">
-        {/* variant="default"(단색) — hero(그라데이션+글로우)를 쓰면 한 화면에
-            오렌지 그라데이션 알약이 완독 CTA·읽어주기 툴바까지 3개가 되어 위계가 죽는다.
-            화면의 hero는 "내 책장에서 보기" 하나뿐이어야 한다(2026-07-31 편집장 지적). */}
+        {/* [버튼 위계 2026-07-31] 미응답=outline(조용함) → 3문항 완료 시 default(오렌지)로 켜진다.
+            왜 이렇게까지: 완독 화면엔 hero CTA(내 책장)+고정 툴바(읽어줄게)가 이미 오렌지다.
+            제출을 처음부터 오렌지로 두면 **아무도 아직 답하지 않은 시점에** 오렌지가 3개가 되어
+            주 CTA가 묻힌다(편집장 "버튼 색이 읽어주기랑 겹친다"). 색이 켜지는 순간을
+            "보낼 준비 완료"로 미루면 경쟁 구간이 사라지고 색 변화 자체가 완료 신호가 된다.
+            🚫 hero(그라데이션+글로우) 금지 — 스크롤 영역의 hero는 "내 책장에서 보기" 하나뿐이다.
+            비활성 대비: WCAG 1.4.3은 disabled 컨트롤을 대비 최소치에서 면제한다(Incidental).
+            ⚠️ `text-hero-ink` 필수 — `default` variant의 기본 잉크는 `--primary-foreground`(순백)이고
+            `--primary`(오렌지) 위에서 **대비 3.0:1로 AA 미달**이다(실측). hero가 쓰는 짙은 잉크
+            `--hero-ink`로 덮어야 통과한다. 이 잉크를 지우면 접근성 회귀다. */}
         <Button
-          variant="default"
+          variant={isCompleteSurvey(draft) ? "default" : "outline"}
           size="lg"
           onClick={submit}
           disabled={!isCompleteSurvey(draft) || phase === "submitting"}
-          className="flex-1 rounded-full touch-target-lg"
+          className={cn(
+            "flex-1 rounded-full touch-target-lg transition-colors",
+            isCompleteSurvey(draft) && "text-hero-ink",
+          )}
         >
           {phase === "submitting" ? "보내는 중…" : "의견 보내기"}
         </Button>
