@@ -48,6 +48,7 @@ import {
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { trackFunnel } from "@/lib/funnelClient";
+import { resolvePayGate } from "@/lib/payStepGate";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
@@ -1258,7 +1259,10 @@ const PreviewStory = () => {
 
   // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
-  const { isAnonymous } = useAuth();
+  // loading을 함께 받는다 — 이걸 안 보면 세션 해석 전 창에 결제 시트가 잘못된 단계로 열린다(P0-5).
+  const { isAnonymous, loading: authLoading } = useAuth();
+  /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
+  const payModalPendingRef = useRef(false);
   const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
   // 2단계 결제: 익명='account'(계정 생성)→'checkout'(결제 시트), 로그인은 'checkout'부터.
   // 두 단계가 서로 다른 화면이라 검수도 각각 필요 → dev 키를 pay-account / pay-checkout으로 나눴다.
@@ -1295,8 +1299,17 @@ const PreviewStory = () => {
 
   /** 구매 CTA 진입점 — 익명은 계정 단계부터, 로그인은 결제 시트부터. */
   const openPayModal = () => {
+    // 🔴 [감사 P0-5] 세션 해석이 끝나기 전에는 열지 않는다. `useAuth`는 loading 동안 user가
+    // null이라 isAnonymous를 false로 계산하는데, 그 false를 믿고 열면 익명 사용자가 계정
+    // 단계를 건너뛰고 결제한다 = 이메일 없는 유료 계정(복구 수단 0, ADR-0024 금지, one-way).
+    // 죽은 버튼으로 만들지 않고 **예약**한다 — 확정되는 즉시 아래 effect가 연다(체감 지연 없음).
+    const gate = resolvePayGate({ authLoading, isAnonymous });
+    if (gate === "wait") {
+      payModalPendingRef.current = true;
+      return;
+    }
     setPayEmailError("");
-    setPayStep(isAnonymous ? "account" : "checkout");
+    setPayStep(gate);
     // 시트를 열 때마다 어른 확인을 다시 받는다 — 세션에 남기면 아이가 나중에 혼자
     // 다시 열었을 때 게이트가 사라진다(억지력 목적상 열림 단위가 맞다).
     setAdultVerified(false);
@@ -1313,6 +1326,17 @@ const PreviewStory = () => {
     setRequiresConsent(true); // 조회 완료 전까지 fail-closed
     void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
   };
+
+  // [P0-5] 세션 확정 전에 눌린 CTA를 여기서 이어받는다. 사용자에게는 "눌렀더니 조금 뒤 열렸다"로
+  // 보이고(대개 수백 ms), 잘못된 단계로 열리는 일은 없다. ref라 리렌더를 유발하지 않는다.
+  useEffect(() => {
+    if (authLoading || !payModalPendingRef.current) return;
+    payModalPendingRef.current = false;
+    openPayModal();
+    // openPayModal은 매 렌더 새로 만들어지는 클로저라 deps에 넣으면 매번 재실행된다.
+    // 이 effect가 반응해야 하는 것은 "세션 해석이 끝났다" 하나뿐이다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading]);
 
   /**
    * [F9] 공유 — 발급(멱등: 살아있는 링크가 있으면 서버가 같은 토큰을 준다) → OS 공유 시트 또는
