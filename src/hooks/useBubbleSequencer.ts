@@ -10,6 +10,7 @@ import {
   BUBBLE_SAFETY_CAP_MS,
   isContinuationValid,
   shouldEagerRevealFirstBubble,
+  FIRST_BUBBLE_SYNC_GRACE_MS,
   wantsLateAudioCatchUp,
 } from "@/lib/bubbleScheduler";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
@@ -180,13 +181,24 @@ export function useBubbleSequencer({
         const isLast = idx === bubbles.length - 1;
         let advancedThis = false;
 
-        // [S11 · 감사 A-2] 버블1 텍스트-먼저 — TTS 준비(콜드 합성 ~5s, 상한 6.5s)를 기다리지
-        // 않고 표시만 즉시. 게이트·프리페치 시점·요청 수는 아래 현행 그대로라 총 턴 시간·burst
-        // 정책(2026-07-11 403)·429 리스크는 불변 — 오디오는 도착하면 그때 재생(늦은 합류).
+        // [S11 · 감사 A-2 → B안 · CEO 확정 2026-07-30] 버블1 텍스트-먼저에 동기 그레이스 추가.
+        // 오디오를 원하면(설정 ON+언락) 표시를 FIRST_BUBBLE_SYNC_GRACE_MS만큼만 미룬다 —
+        // 그 안에 음성이 준비되면 아래 오디오 경로가 play()와 동시에 reveal(글+음성 동시 시작),
+        // 만료되면 여기서 텍스트-먼저(종전 S11)로 폴백. 오디오를 원치 않으면 즉시 표시(지연 무의미).
+        // 게이트·프리페치 시점·요청 수는 현행 그대로 — 캡(6.5s)·늦은 합류(T1)의 이중 폴백도 불변.
         // 단일 버블 턴(피날레·재시도)은 shouldEagerRevealFirstBubble이 제외(설계검토 W3).
         if (shouldEagerRevealFirstBubble({ index: idx, bubbleCount: bubbles.length })) {
-          revealedIdx.add(idx);
-          onReveal(idx + 1);
+          const eagerReveal = () => {
+            if (seqRef.current !== seq || advancedThis || revealedIdx.has(idx)) return;
+            revealedIdx.add(idx);
+            onReveal(idx + 1);
+          };
+          if (enabled && isAudioUnlocked()) {
+            const t = setTimeout(eagerReveal, FIRST_BUBBLE_SYNC_GRACE_MS);
+            timerRefs.current.push(t);
+          } else {
+            eagerReveal();
+          }
         }
         const gate = createBubbleGate(() => {
           advancedThis = true;

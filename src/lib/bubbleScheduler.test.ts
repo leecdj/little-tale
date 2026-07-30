@@ -9,6 +9,8 @@ import {
   isContinuationValid,
   shouldEagerRevealFirstBubble,
   wantsLateAudioCatchUp,
+  FIRST_BUBBLE_SYNC_GRACE_MS,
+  REVEAL_AUDIO_WAIT_CAP_MS,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -247,6 +249,16 @@ test("shouldEagerRevealFirstBubble: 버블2+는 현행 동기 유지 — 재생 
 
 test("shouldEagerRevealFirstBubble: 빈 턴(0버블)은 대상 없음", () => {
   assert.equal(shouldEagerRevealFirstBubble({ index: 0, bubbleCount: 0 }), false);
+});
+
+// ── [B안 · CEO 확정 2026-07-30] 첫 버블 글+음성 동기 그레이스 ──
+
+test("동기 그레이스는 오디오 대기 캡보다 짧다 — 이중 폴백(그레이스→텍스트, 캡→늦은 합류) 계약", () => {
+  assert.ok(FIRST_BUBBLE_SYNC_GRACE_MS < REVEAL_AUDIO_WAIT_CAP_MS);
+});
+
+test("동기 그레이스는 S11이 없앤 '7초 점 3개'로 회귀하지 않는다 — 상한 3초 미만", () => {
+  assert.ok(FIRST_BUBBLE_SYNC_GRACE_MS < 3000);
 });
 
 // ── wantsLateAudioCatchUp (T1 · RC2): 상한 초과 늦은 오디오 합류 판정 ──
