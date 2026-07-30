@@ -94,3 +94,42 @@ export function computePreviewImageProgress(input: PreviewImageProgressInput): P
     showUnlockCta,
   };
 }
+
+// ── 완성(완독) 카드 게이트 ────────────────────────────────────────────────────
+
+export type CompletionCardInput = {
+  hasPaidDigital: boolean;
+  /** 결제했는데 본문이 0장 — 복구 카드의 소관이라 완성 카드는 비켜준다 */
+  bookIsEmpty: boolean;
+  /** 유료 스코프(=totalPages) 기준 삽화 완성 수 */
+  imagesDone: number;
+  totalPages: number;
+  /** 마지막 배치가 **유료 스코프**에서 시작됐나 (무료 4장 배치의 종료 상태를 물려받지 않기 위한 표식) */
+  batchPaidScope: boolean;
+  /** 그 배치가 재시도 예약 없이 끝났나 (= 더 만들 계획이 없다) */
+  batchExhausted: boolean;
+};
+
+/** null = 카드 숨김 · complete = 20장 전부 · partial = 배치 포기 후 일부만 */
+export type CompletionCardState = null | { kind: "complete" } | { kind: "partial"; imagesDone: number };
+
+/**
+ * 완성 카드는 **"다 읽었다"가 아니라 "삽화가 전부 그려졌다"** 를 말하는 카드다(CEO 확정 2026-07-30).
+ *
+ * 🔴 구 게이트 `imageGenStats.status !== "running"`가 거짓말의 원인이었다:
+ *   무료 4장 배치가 끝나며 status가 `"done"`으로 굳고, 결제 후 유료 16장 배치가 `"running"`을
+ *   다시 찍기 전까지 그 창이 열린 채로 남아 **이미지가 하나도 없는데 "완성됐어요"** 가 떴다.
+ *   배치 상태는 프록시다 — 계약(존재=목표)은 `imagesDone >= totalPages` 하나뿐이므로 그걸 쓴다.
+ *
+ * 폴백(partial)이 필요한 이유: Gemini 503 등으로 몇 장이 영구 실패하면 imagesDone이 영원히
+ * totalPages에 못 닿아 **돈 낸 사람의 책장·PDF·공유 진입로가 전부 막힌다.** 그래서 "더 만들
+ * 계획이 없음(batchExhausted)"이 확정되면 정직한 다른 문구로 카드를 연다.
+ * `batchPaidScope`가 없으면 무료 배치의 종료 상태를 물려받아 결제 직후 또 거짓말을 한다.
+ */
+export function computeCompletionCard(input: CompletionCardInput): CompletionCardState {
+  const { hasPaidDigital, bookIsEmpty, imagesDone, totalPages, batchPaidScope, batchExhausted } = input;
+  if (!hasPaidDigital || bookIsEmpty) return null;
+  if (totalPages > 0 && imagesDone >= totalPages) return { kind: "complete" };
+  if (batchPaidScope && batchExhausted && imagesDone > 0) return { kind: "partial", imagesDone };
+  return null;
+}
