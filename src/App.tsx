@@ -8,11 +8,10 @@ import { CartProvider } from "@/contexts/CartContext";
 import { MotionProvider } from "@/components/MotionProvider";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { LoadingAnimation } from "@/components/LoadingAnimation";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
-import StoryStudio from "./pages/StoryStudio";
-import PreviewStory from "./pages/PreviewStory";
 import Cart from "./pages/Cart";
 import BookShop from "./pages/BookShop";
 import GoodsShop from "./pages/GoodsShop";
@@ -33,6 +32,22 @@ import NotFound from "./pages/NotFound";
  */
 const GameDemo = lazy(() => import("./pages/GameDemo"));
 const PlayIndex = lazy(() => import("./pages/PlayIndex"));
+
+/**
+ * [감사 C-3] 주요 여정 무거운 페이지 2종 route-lazy — 초기(랜딩) 번들에서 분리해
+ * 저속 모바일 첫 방문 체감을 줄인다. 홈이 idle에 프리로드(HomePage 참조)하므로
+ * 정상 동선(홈→생성→챗)에선 청크 fetch 대기가 사실상 0. StudioChatLog의
+ * `import type { Message }`는 타입 전용이라 lazy와 무관(빌드에서 소거).
+ */
+const StoryStudio = lazy(() => import("./pages/StoryStudio"));
+const PreviewStory = lazy(() => import("./pages/PreviewStory"));
+
+/** lazy 라우트 청크 로딩 폴백 — 흰 화면 금지(스플래시와 같은 이유), 토큰은 이 시점엔 로드됨 */
+const RouteFallback = () => (
+  <div className="flex min-h-screen items-center justify-center bg-background">
+    <LoadingAnimation text="책방으로 가는 중…" />
+  </div>
+);
 
 const queryClient = new QueryClient();
 
@@ -62,9 +77,31 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<Terms />} />
-              <Route path="/story-studio/:id?" element={<StoryStudio />} />
-              <Route path="/story-studio/preview" element={<PreviewStory />} />
-              <Route path="/preview/:id" element={<PreviewStory />} />
+              {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발 */}
+              <Route
+                path="/story-studio/:id?"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <StoryStudio />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/story-studio/preview"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <PreviewStory />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/preview/:id"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <PreviewStory />
+                  </Suspense>
+                }
+              />
               {/* Toss 결제창 리다이렉트 착지 — successUrl/failUrl(payments.ts). 항상 등록:
                   키 미주입(mock) 단계에선 도달 경로가 없고, 도달해도 confirm이 서버에서 거부한다. */}
               <Route path="/payment/success" element={<PaymentSuccess />} />

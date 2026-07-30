@@ -53,6 +53,22 @@ const HomePage = () => {
     }
   }, []);
 
+  // [감사 C-3] route-lazy 청크(스튜디오·미리보기) 홈 idle 프리로드 — 랜딩 첫 페인트를 막지
+  // 않으면서, 아이가 "만들기"를 누르는 시점엔 청크가 이미 캐시에 있게. import()는 모듈
+  // 캐시로 멱등이라 중복 호출 무해. 실패는 무시 — 라우트 진입 시 Suspense가 다시 시도한다.
+  useEffect(() => {
+    const preload = () => {
+      void import('./StoryStudio').catch(() => {});
+      void import('./PreviewStory').catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(preload, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(preload, 1500); // Safari — rIC 미지원
+    return () => window.clearTimeout(t);
+  }, []);
+
   // Sprint 3.3.1 B3 — Q1 cache warmup
   // 의도: OpenAI prompt cache에 정적 system base를 미리 올려서 첫 질문 latency 단축.
   // - 'sprout' 기준 warmup (4-6세가 대다수 사용자, Step 3에서 변경 가능)
