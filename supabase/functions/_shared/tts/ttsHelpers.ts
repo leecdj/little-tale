@@ -11,14 +11,48 @@ const PAGE_VOICE_VER: Record<Persona, string> = {
   child: "-v2", // 2026-07-16 5차 교체(q8과 동일 음성)
 };
 
-/** 캐시 경로 — story-tts/{storyId}/{page|preview}-{persona}{ver}.mp3 */
+/** 캐시 경로 — story-tts/{storyId}/{page|preview}-{persona}{ver}-{textHash}.mp3
+ *
+ * 🔴 **textHash가 키에 들어가는 이유** (2026-07-31 설계검토 — 내용 주소화):
+ * 이전 키는 `(storyId, page, persona)`만으로 정해져 **키가 텍스트와 무관**했다.
+ * generate-tts는 `verify_jwt=false`에 service role 업로드라, storyId를 아는 사람이
+ * 임의 `text`를 보내면 그 키에 **다른 문장의 음성**이 들어앉았다(키≠내용).
+ * 이미 합성된 페이지는 캐시 히트로 막히지만, **아직 아무도 안 들은 페이지는 선점**할 수 있다 —
+ * 갓 결제된 책은 20p × 5페르소나 = 100칸이 전부 비어 있다. 버킷은 public read라
+ * 그 음성을 **아이가 그대로 듣는다**(아동 안전).
+ * storyId는 추측 불가하지만 비밀도 아니다 — `/preview/:id` URL과 페이지 이미지 URL
+ * (`{userId}/{storyId}/page-N-*.webp`)에 박혀 있어 공유 링크 수신자면 얻는다.
+ *
+ * 해시를 키에 넣으면 **키와 내용이 같은 입력에서 나온다** — 질문 경로(`questionCacheKey`)가
+ * 이미 쓰던 원리다. 공격자가 넣은 음성은 그 문장의 해시 자리에만 있고, 주인의 클라이언트는
+ * 진짜 본문의 해시를 요청하므로 **영원히 만나지 않는다.** 인증이 아니라 구조로 막으므로
+ * 무료 구간·`preview` 센티넬까지 같은 규칙 하나로 덮이고, 절대룰 #6(무료 퍼널 무검증)과
+ * 충돌하지 않는다.
+ *
+ * 부수 효과 2가지:
+ * ① `storyId="preview"` 센티넬(dbStoryId 이전 폴백)이 **전 유저 공유 네임스페이스**였다 —
+ *    먼저 누른 사람의 문장을 다음 사람 아이가 자기 페이지에서 듣는 결함이 켜져 있었다.
+ *    텍스트가 다르면 키가 달라져 함께 해소된다.
+ * ② 결제 후 본문 재배달로 페이지 텍스트가 바뀌어도 키가 그대로라 **옛 문장을 영구히 듣던**
+ *    문제가 사라진다(텍스트가 바뀌면 키가 바뀐다).
+ *
+ * 대가: 기존 페이지 mp3는 전부 orphan이 되고(다시 듣는 페이지만 1회씩 재합성),
+ * story-tts GC 엣지가 아직 없어 회수는 스토리 삭제 시점까지 미뤄진다.
+ * 페이지 오디오는 storyId 스코프라 유저 간 재사용이 애초에 0이므로 손실은 1회성이다
+ * (전역 공유 코퍼스인 `q9/`는 이 변경과 무관 — 절대 건드리지 않는다).
+ *
+ * ⚠️ `textHash`는 **합성에 넘기는 문자열과 같은 입력**이어야 한다(= `normalizeTextForTts(text)`).
+ * 둘이 갈라지는 순간 키≠내용이 되어 위 보장이 통째로 사라진다 —
+ * `securitySurface.test.ts`가 호출부에서 이 동일성을 강제한다.
+ */
 export function ttsCacheKey(
   storyId: string,
   pageNumber: number | "preview",
   persona: Persona,
+  textHash: string,
 ): string {
   const seg = pageNumber === "preview" ? "preview" : String(pageNumber);
-  return `${storyId}/${seg}-${persona}${PAGE_VOICE_VER[persona]}.mp3`;
+  return `${storyId}/${seg}-${persona}${PAGE_VOICE_VER[persona]}-${textHash}.mp3`;
 }
 
 /** TTS 입력 정제 — 마크다운 강조·잉여공백 제거(본문·문장부호·의성어 가운뎃점 보존).

@@ -151,13 +151,21 @@ serve(async (req) => {
     // ── 페이지 읽어주기(기존 Typecast 경로) ──
     if (pageNumber === undefined) return errorResponse("pageNumber required for page kind", 400);
 
-    const key = ttsCacheKey(storyId, pageNumber, persona);
+    // 합성 입력과 캐시 키를 **같은 문자열 하나**에서 유도한다 — 내용 주소화의 전제.
+    // (근거·위협모델은 ttsCacheKey 주석. 여기서 갈라지면 보장이 사라진다.)
+    const normPage = normalizeTextForTts(text);
+    const key = ttsCacheKey(storyId, pageNumber, persona, await hashTextForCache(normPage));
     const fileName = key.split("/")[1];
 
     // 1) 캐시 hit? (search는 substring이라 정확 이름 매칭으로 확정)
-    const { data: listed } = await supabase.storage.from(BUCKET).list(storyId, {
+    const { data: listed, error: listErr } = await supabase.storage.from(BUCKET).list(storyId, {
       search: fileName,
     });
+    // 조회 실패는 "미스"로 흘러가 재합성된다(정확성은 안전 — 같은 텍스트면 같은 키·같은 음성).
+    // 다만 조용하면 **원인 모를 합성비 증가**로만 보이므로 흔적을 남긴다.
+    if (listErr) {
+      console.error("[generate-tts] page cache list failed — treating as miss:", listErr.message);
+    }
     if (listed?.some((o) => o.name === fileName)) {
       const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(key);
       return successResponse({ audioUrl: pub.publicUrl, cached: true });
@@ -174,7 +182,8 @@ serve(async (req) => {
     const voice = resolveVoice(persona);
     let bytes: Uint8Array;
     try {
-      bytes = await adapter.synthesize(normalizeTextForTts(text), voice);
+      // ⚠️ 키 해시와 **같은 변수**여야 한다(내용 주소화 — ttsCacheKey 주석).
+      bytes = await adapter.synthesize(normPage, voice);
     } catch (e) {
       if (e instanceof TtsNotConfiguredError) {
         return errorResponse("TTS_NOT_CONFIGURED", 501);

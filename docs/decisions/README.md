@@ -45,6 +45,7 @@
 ### payments
 - [ADR-0017](0017-payment-unlock-before-recovery.md) — 결제 confirm=즉시 해금, 복구·영속은 백그라운드(완성표시는 전체 텍스트 확보 또는 확정 실패 후에만 — 영속 effect 가드)
 - [ADR-0019](0019-text-paywall-server-authority.md) — 본문 텍스트는 **서버 보관 + 결제 후 배달**(C안). 결제 전 선생성은 유지해 대기 0, 클라이언트엔 안 준다. 무료 4장은 불변
+- [ADR-0024](0024-tts-content-addressed-audio.md) — 페이지 낭독 캐시 키에 **합성 텍스트 해시**를 넣어(내용 주소화) 빈 페이지 선점 오염을 구조로 차단. 인증이 아니므로 무료 퍼널 무영향 · `preview` 센티넬 전유저 공유도 해소
 
 ### games
 - [ADR-0015](0015-game-stake-not-punishment.md) — 미니게임 실수 정책 "스테이크≠벌"(칸 -1·바닥 0 허용, 게임오버·초기화 금지 — 운영 규칙 원본은 game-design 스킬 v2.1)
