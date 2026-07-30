@@ -78,3 +78,23 @@ test("[선택서술] 의견 + 연락처 혼합이면 의견은 남고 연락처�
   assert.equal(r.ok && r.comment?.includes("정말 좋았어요"), true);
   assert.equal(r.ok && r.comment?.includes("1234"), false);
 });
+
+test("[선택서술] 점(.) 구분 전화번호도 제거 — 검수에서 실측된 구멍(2026-07-31)", () => {
+  for (const p of ["010.1234.5678", "02.123.4567", "031.123.4567", "+82.10.1234.5678"]) {
+    const out = redactContacts(`연락 ${p} 주세요`);
+    assert.equal(out.includes("5678") || out.includes("4567"), false, `${p} 가 남았다: ${out}`);
+    assert.equal(out.includes(REDACTION_MARK), true, `${p} 표식 없음: ${out}`);
+  }
+});
+
+test("[선택서술] 소수점·버전 표기는 전화번호로 오인하지 않는다 — 과잉 제거 방지", () => {
+  assert.equal(redactContacts("4.5점 줬어요"), "4.5점 줬어요");
+  assert.equal(redactContacts("v1.2.3 버전"), "v1.2.3 버전");
+});
+
+test("[선택서술] 못 잡는 표기는 못 잡는다(문서화된 한계) — UI 문구가 넘지 말아야 할 선", () => {
+  // 이 단언들은 "고쳐야 할 버그"가 아니라 **탐지 범위의 경계를 고정**한다.
+  // 넓히려다 정상 의견을 훼손하는 쪽이 더 나쁘다. UI는 "전화번호·이메일"만 약속한다.
+  assert.equal(redactContacts("카톡 아이디 abc123 이에요").includes("abc123"), true);
+  assert.equal(redactContacts("인스타 @mymom 이에요").includes("@mymom"), true);
+});

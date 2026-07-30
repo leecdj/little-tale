@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { COMMENT_MAX_LENGTH } from "./surveyComment.ts";
 
 const fnRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(fnRoot, "submit-survey/index.ts"), "utf8");
@@ -70,6 +71,16 @@ test("[선택서술] 저장 표가 마이그레이션 정의와 일치하고 작
   // 시분초를 남기면 다른 표와 대조해 작성자를 역추적할 수 있다.
   assert.ok(/created_on\s+date/.test(mig), "created_on이 date가 아니다(타임스탬프는 역추적 실마리)");
   assert.ok(/enable row level security/i.test(mig), "RLS가 꺼져 있다");
+
+  // SQL의 길이 상한 리터럴이 TS 상수와 어긋나면 UI·Edge는 통과시키는데 DB insert만
+  // 조용히 죽는다(그 조합은 "글 쓴 사람만 500"이라 부분 장애로 안 보인다).
+  const m = /char_length\(comment\)\s+between\s+1\s+and\s+(\d+)/i.exec(migCode);
+  assert.ok(m, "길이 상한 constraint를 못 찾았다");
+  assert.equal(
+    Number(m![1]),
+    COMMENT_MAX_LENGTH,
+    "마이그레이션 길이 상한이 COMMENT_MAX_LENGTH와 다르다",
+  );
 });
 
 test("[선택서술] PII 0 — 의견 본문이 로그로 흐르지 않는다", () => {
