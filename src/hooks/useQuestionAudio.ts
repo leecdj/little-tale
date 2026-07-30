@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { claimBlessedAudio, isAudioUnlocked } from "@/lib/audioUnlock";
 import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
@@ -18,6 +18,23 @@ export function useQuestionAudio(
     seqRef.current++;
     audioRef.current?.pause();
     setIsPlaying(false);
+  }, []);
+
+  /**
+   * [S20 · 감사 P2 "오디오 누수"] 언마운트 정리 — 이 훅은 <audio>를 DOM이 아니라
+   * `new Audio()`로 만들어 ref에 들고 있어, 컴포넌트가 사라져도 **재생이 계속된다**
+   * (챗을 떠난 뒤 질문 음성이 따라오는 유령 낭독). seq 증가로 진행 중 fetch의 늦은
+   * play()도 함께 무효화한다 — stop()과 같은 장치를 언마운트에 건다.
+   */
+  useEffect(() => {
+    return () => {
+      seqRef.current++;
+      const el = audioRef.current;
+      if (el) {
+        try { el.pause(); } catch { /* 이미 정리됨 */ }
+        el.src = "";
+      }
+    };
   }, []);
 
   const playQuestion = useCallback(async (text: string, auto: boolean) => {

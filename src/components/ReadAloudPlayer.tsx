@@ -118,6 +118,23 @@ export function ReadAloudPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [persona]);
 
+  /**
+   * [S20 · 감사 P2 "오디오 누수"] 언마운트 정리 — 없으면 페이지를 떠난 뒤에도 낭독이
+   * 계속되는 **유령 낭독**이 가능하다(react가 <audio>를 DOM에서 떼도 재생 중 요소는
+   * 살아 있고, 진행 중 fetch의 늦은 play()도 막을 게 없었다).
+   * seq 증가 = 진행 중인 비동기 연속(playAt의 fetch→play)을 stale로 만드는 기존 장치의 재사용.
+   */
+  useEffect(() => {
+    return () => {
+      seqRef.current++;
+      const el = audioRef.current;
+      if (el) {
+        try { el.pause(); } catch { /* 이미 정리됨 */ }
+        el.src = "";
+      }
+    };
+  }, []);
+
   const toggle = useCallback(() => {
     const el = audioRef.current;
     if (playingRef.current && el) {

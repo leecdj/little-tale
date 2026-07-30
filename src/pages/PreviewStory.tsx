@@ -379,7 +379,11 @@ const PreviewStory = () => {
       supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
         /* 일시 오류는 내쫓지 않는다 — not-found(진짜 삭제)만 리다이렉트 */
         if (error) {
-          // 트랜지언트 쿼리 오류(네트워크 지연, RLS/세션 경쟁): 사용자를 도서관으로 내쫓지 않고 피드백만
+          // 트랜지언트 쿼리 오류(네트워크 지연, RLS/세션 경쟁): 사용자를 도서관으로 내쫓지 않고 피드백만.
+          // [S20 · 리뷰] 여기서 그냥 return하면 dbBookLoaded가 영원히 false로 남아
+          //   "불러오는 중" 자리표시가 **영구 고착**된다(토스트는 몇 초 뒤 사라져 막다른 길).
+          //   에러를 상태로 올려 재시도 버튼이 있는 화면을 준다.
+          setDbLoadError(true);
           toast({ title: "잠시 후 다시 시도해주세요", description: "동화책을 불러오지 못했어요", variant: "destructive" });
           return;
         }
@@ -1071,6 +1075,11 @@ const PreviewStory = () => {
    * (검수 지적 2026-07-31 — 느린 회선일수록 오래 보인다).
    */
   const [dbBookLoaded, setDbBookLoaded] = useState(false);
+  /**
+   * [S20 · 감사 P2 + 리뷰] DB 조회 실패 — 자리표시를 무한히 띄우지 않고 재시도 경로를 준다.
+   * 토스트는 몇 초 뒤 사라져서, 그것만으로는 화면이 "영원히 불러오는 중"인 막다른 길이 된다.
+   */
+  const [dbLoadError, setDbLoadError] = useState(false);
   const [hasPaidDigital, setHasPaidDigital] = useState(
     () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
   );
@@ -1741,6 +1750,30 @@ const PreviewStory = () => {
               <div
                 className="relative rounded-xl drop-shadow-[0_16px_32px_hsl(var(--primary)/.12)] drop-shadow-[0_6px_12px_hsl(220_15%_20%/.06)]"
               >
+              {/* [S20 · 감사 P2 "/preview/:id 재열람 빈 화면"] 책장에서 다시 열 때 DB 조회
+                  동안 헤더+배경만 남아 "내 책이 사라졌다"로 읽혔다. 조회가 끝나기 전
+                  (!dbBookLoaded)이고 아직 페이지가 없으면 책 모양 자리표시를 보여준다 —
+                  생성 대기(FairyWaiting)와 달리 여긴 **이미 있는 책을 가져오는 중**이라
+                  문구도 "불러오는 중"이다. 조회가 끝나면 이 블록은 자연 소멸. */}
+              {!dbBookLoaded && storyPages.length === 0 && (
+                <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-border/60 bg-card/80 px-6 py-16" data-preview-loading>
+                  {dbLoadError ? (
+                    <>
+                      <BookOpen className="h-10 w-10 text-muted-foreground" aria-hidden />
+                      <p className="text-sm text-muted-foreground">동화책을 불러오지 못했어요.</p>
+                      <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
+                        <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
+                        다시 시도
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="h-32 w-24 rounded-lg bg-muted/50 animate-pulse" aria-hidden />
+                      <p className="text-sm text-muted-foreground">동화책을 불러오는 중이에요…</p>
+                    </>
+                  )}
+                </div>
+              )}
               {/* 미리보기 async split: 첫 페이지 준비 전엔 요정 대기 화면 */}
               {storyPages.length === 0 && previewTextGen !== "idle" && previewTextGen !== "done" && (
                 <FairyWaiting
