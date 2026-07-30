@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newlyArrivedBookIds, markBooksSeen, LIBRARY_SEEN_KEY } from "./libraryArrival.ts";
+import { newlyArrivedBookIds, markBooksSeen, LIBRARY_SEEN_KEY, FIRST_VISIT_CELEBRATE_LIMIT } from "./libraryArrival.ts";
 
 function fakeStorage(initial?: Record<string, string>) {
   const map = new Map(Object.entries(initial ?? {}));
@@ -11,9 +11,22 @@ function fakeStorage(initial?: Record<string, string>) {
   };
 }
 
-test("newlyArrivedBookIds: 첫 방문(기록 없음)은 연출 0 — 전 권 동시 반짝 방지", () => {
+test("newlyArrivedBookIds: 첫 방문에도 **가장 최근 1권**은 축하 (사용자 결정 2026-07-31)", () => {
   const s = fakeStorage();
-  assert.deepEqual(newlyArrivedBookIds(["a", "b"], s), []);
+  assert.deepEqual(newlyArrivedBookIds(["a", "b", "c"], s), ["a"]);
+});
+
+test("newlyArrivedBookIds: 첫 방문 전 권 동시 반짝은 여전히 금지 — 상한 1권", () => {
+  const s = fakeStorage();
+  assert.equal(newlyArrivedBookIds(["a", "b", "c", "d"], s).length, FIRST_VISIT_CELEBRATE_LIMIT);
+});
+
+test("newlyArrivedBookIds: 첫 완성 1권뿐이면 그 책이 축하 대상 (뒤집힌 순서 제거)", () => {
+  assert.deepEqual(newlyArrivedBookIds(["only"], fakeStorage()), ["only"]);
+});
+
+test("newlyArrivedBookIds: 책이 없으면 빈 배열", () => {
+  assert.deepEqual(newlyArrivedBookIds([], fakeStorage()), []);
 });
 
 test("newlyArrivedBookIds: 기록 이후 추가된 책만 신규", () => {
@@ -35,9 +48,9 @@ test("markBooksSeen: 기존 기록과 병합 (삭제된 책 id도 무해하게 �
   assert.deepEqual(JSON.parse(s.dump()[LIBRARY_SEEN_KEY]), ["a", "b"]);
 });
 
-test("newlyArrivedBookIds: 손상된 JSON·스토리지 없음 → 조용히 연출 0", () => {
-  assert.deepEqual(newlyArrivedBookIds(["a"], fakeStorage({ [LIBRARY_SEEN_KEY]: "{{{" })), []);
-  assert.deepEqual(newlyArrivedBookIds(["a"], undefined), []);
+test("newlyArrivedBookIds: 손상된 JSON·스토리지 없음 → 기록 없음으로 간주(첫 방문 규칙 적용)", () => {
+  assert.deepEqual(newlyArrivedBookIds(["a"], fakeStorage({ [LIBRARY_SEEN_KEY]: "{{{" })), ["a"]);
+  assert.deepEqual(newlyArrivedBookIds(["a"], undefined), ["a"]);
 });
 
 test("markBooksSeen: 스토리지 없음/실패해도 throw 안 함 (여정 영향 0)", () => {

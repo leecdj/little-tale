@@ -74,7 +74,10 @@ const MyLibrary = () => {
   useEffect(() => {
     // [S18] dev 전용 `?_shelf=1` — DB 없이 표지 그리드·입고 연출을 실컴포넌트로 검수.
     //   devPopupPreview와 같은 원칙(프로덕션 번들에선 DEV 가드로 죽은 가지).
-    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('_shelf')) {
+    const shelfMode = import.meta.env.DEV
+      ? new URLSearchParams(window.location.search).get('_shelf')
+      : null;
+    if (shelfMode) {
       const sample = [
         { id: 'shelf-a', title: '루비와 길 잃은 아기 여우', pages: 20, coverUrl: '/assets/covers/book-cover-4.webp' },
         { id: 'shelf-b', title: '숲속에서 만난 작은 친구', pages: 20, coverUrl: '/assets/covers/book-cover-2.webp' },
@@ -85,8 +88,11 @@ const MyLibrary = () => {
       // 실사용 순서를 하네스에서도 재현(리뷰 지적: 강제 전환은 레이스를 가린다).
       // 기준선을 매번 같은 값으로 덮어써 재현성 확보 — 병합(markBooksSeen)만 쓰면
       // 이전 실행에서 기록된 신규 책이 남아 두 번째 로드부터 연출이 안 뜬다(실측).
+      // `?_shelf=first` = **첫 방문**(기록 없음) 재현 — 첫 책 축하 규칙 검수용.
       try {
-        safeLocalStorage()?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(['shelf-a', 'shelf-c']));
+        const store = safeLocalStorage();
+        if (shelfMode === 'first') store?.removeItem(LIBRARY_SEEN_KEY);
+        else store?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(['shelf-a', 'shelf-c']));
       } catch { /* 하네스 전용 — 실패해도 무시 */ }
       setArrivedIds(new Set(newlyArrivedBookIds(sample.map((s) => s.id), safeLocalStorage())));
       setIsLoadingInProgress(false); setIsLoadingCompleted(false); // 하네스는 즉시 완료
