@@ -2731,17 +2731,19 @@ const StoryStudio = () => {
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">이 기기에 저장했어요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
-              만들던 이야기는 <strong>내 책장</strong>에서 이어서 만들 수 있어요. 브라우저 기록을
-              지우면 사라질 수 있으니, 오래 보관하려면 <strong>결제할 때 계정을 만들어</strong> 주세요.
+              {/* [감사 P1-1] 구 문구 "로그인하면 영구 보관돼요"는 **실제 동작의 정반대**였다 —
+                  기존 계정으로 로그인하면 이 진행분은 보관되는 게 아니라 접근 불가가 된다(P0-2).
+                  제품이 손실 경로로 안내하면서 그 반대를 약속하고 있었다.
+                  세 가지를 다 말해야 정직하다: 지금 할 수 있는 것(책장에서 이어하기) ·
+                  위험(기기 기록) · 로그인의 한계. 계정을 만드는 **올바른 경로는 결제 단계**다
+                  (/login에는 가입 폼이 없다 — Login.tsx는 signInWithEmail만).
+                  ⚠️ 여기서 소실 경고를 반복하지 않는다 — 실제 경고는 로그인 화면이
+                  "잃을 게 있을 때만" 개수까지 띄운다(아래 보조 버튼 주석). */}
+              만들던 이야기는 <strong>내 책장</strong>에서 이어서 만들 수 있어요. 이 기기의 기록이
+              지워지면 사라질 수 있는데, <strong>로그인은 지금 이야기를 옮겨 주지 않아요</strong> —
+              오래 보관하려면 <strong>결제할 때 계정을 만들어</strong> 주세요.
             </DialogDescription>
           </DialogHeader>
-
-          {/* 로그인 버튼을 두되 결과를 정직하게 — 이 화면에서 로그인 = 지금 이야기와 이별이다 */}
-          <p className="text-xs leading-relaxed text-muted-foreground bg-muted/60 rounded-xl px-3 py-2.5">
-            이미 계정이 있으신가요? 여기서 로그인하면 <strong className="text-foreground">그 계정의 책장</strong>으로
-            바뀌어, <strong className="text-foreground">지금 만들던 이야기는 보이지 않게 돼요.</strong>{" "}
-            이어서 만들려면 로그인하지 말고 그대로 진행해 주세요.
-          </p>
 
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
             <Button
@@ -2749,15 +2751,19 @@ const StoryStudio = () => {
               size="lg"
               variant="hero" className="w-full font-bold"
             >
-              이어서 만들기
+              이대로 계속 만들기
             </Button>
+            {/* ⚠️ 로그인을 **주 CTA에서 내렸다**(감사 P1-1). 위 설명이 "로그인은 지금 이야기를
+                옮겨 주지 않는다"인데 그 밑의 가장 큰 버튼이 로그인이면 설명과 행동이 어긋난다.
+                길은 남긴다 — 계정이 있는 사람은 여기서 갈 수 있고, 실제 소실 경고는 로그인
+                화면(Login.tsx)이 잃을 게 있을 때만 띄운다. */}
             <Button
               variant="ghost"
               size="sm"
               onClick={() => navigate("/login")}
               className="w-full text-muted-foreground"
             >
-              그래도 다른 계정으로 로그인
+              계정이 있으면 로그인하러 가기
             </Button>
           </DialogFooter>
         </DialogContent>
