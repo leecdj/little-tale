@@ -343,6 +343,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               helperName: helperLabel,
               helpeeName: goalOpt.helpee?.name,
               helpeePages: goalOpt.helpee?.pages,
+              helpeeExpressions: goalOpt.helpee?.expressions,
               scenery: sceneCols?.[page]?.scenery,
               props: sceneCols?.[page]?.props,
             }),
