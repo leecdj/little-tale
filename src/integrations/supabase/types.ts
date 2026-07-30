@@ -118,6 +118,22 @@ export type Database = {
         }
         Relationships: []
       }
+      story_shares: {
+        // F9 공유 링크 원장(20260731000000). 쓰기는 service_role(Edge) 전용이라
+        // 클라는 SELECT만 한다 — Insert/Update는 타입상으로도 노출하지 않는다.
+        Row: {
+          created_at: string
+          first_viewed_at: string | null
+          id: string
+          revoked_at: string | null
+          story_id: string
+          token: string
+          view_count: number
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       stories: {
         Row: {
           animation_metadata: Json | null

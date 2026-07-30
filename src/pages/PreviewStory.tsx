@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/ui/Mascot";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2 } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
@@ -63,7 +63,8 @@ import { computePreviewImageProgress } from "@/lib/previewImageProgress";
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
 import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
-import { FALLBACK_AUTHOR_NAME } from "@/lib/paywallCopy";
+import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
+import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { cn } from "@/lib/utils";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
@@ -249,6 +250,11 @@ const PreviewStory = () => {
   const devPopupKey = devPopup();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
+  /** 취소 진행 상태 — 공유와 분리한다(같이 쓰면 취소 중에 "링크 만드는 중…"이 뜬다, 검수 지적). */
+  const [isRevoking, setIsRevoking] = useState(false);
+  /** 현재 살아있는 공유 링크 — 있으면 "공유 끄기"를 보여준다(편집장 결정 §7-3: 무기한 + 수동 취소). */
+  const [activeShareUrl, setActiveShareUrl] = useState<string | null>(null);
   const [storyTitle, setStoryTitle] = useState(devPopupKey ? DEV_POPUP_SAMPLE.storyTitle : "");
   const [authorName, setAuthorName] = useState(
     devPopupKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
@@ -1022,6 +1028,17 @@ const PreviewStory = () => {
     () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
   );
 
+  // [F9] 재방문 시 공유 상태 복원 — 이게 없으면 이미 공유 중인 책에서도 "공유 끄기"가
+  // 안 보여 취소 수단이 사라진다(무기한 결정의 안전장치가 세션에 갇히면 안 된다).
+  useEffect(() => {
+    if (!hasPaidDigital) return;
+    let alive = true;
+    void getActiveShareUrl(sessionStorage.getItem("dbStoryId")).then((url) => {
+      if (alive && url) setActiveShareUrl(url);
+    });
+    return () => { alive = false; };
+  }, [hasPaidDigital]);
+
   // freeze 방어: 텍스트가 미완(20장 미만)이면 **결제 여부와 무관하게** total 길이로 패딩한다.
   //  (a) 미결제: 빠진 3장~ = 잠금 플레이스홀더 → 결제 후크(잠금 페이지)가 항상 렌더.
   //  (b) 결제했는데 복구가 아직/실패: 책이 2장으로 붕괴하지 않도록 유지 → 플립 인덱스 desync·유료 유저 stranding 방지
@@ -1105,6 +1122,50 @@ const PreviewStory = () => {
     }
     setRequiresConsent(true); // 조회 완료 전까지 fail-closed
     void hasAgreedToCurrentTerms().then((agreed) => setRequiresConsent(!agreed));
+  };
+
+  /**
+   * [F9] 공유 — 발급(멱등: 살아있는 링크가 있으면 서버가 같은 토큰을 준다) → OS 공유 시트 또는
+   * 클립보드. 모바일은 시트에서 카톡을 고를 수 있어 별도 SDK가 필요 없다.
+   */
+  const handleShare = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
+    try {
+      const res = await createShareLink(sessionStorage.getItem("dbStoryId"));
+      if (!res.ok || !res.url) {
+        toast({ title: "공유하지 못했어요", description: res.error, variant: "destructive" });
+        return;
+      }
+      setActiveShareUrl(res.url);
+      const how = await shareOrCopy(res.url, `${storyTitle} — ${coverByline(authorName)}`);
+      if (how === "copied") toast({ title: "링크를 복사했어요", description: "붙여넣어 보내주세요." });
+      else if (how === "failed") {
+        // 클립보드 권한이 없으면 링크 자체를 보여준다 — 손으로라도 복사할 수 있게.
+        toast({ title: "링크를 복사하지 못했어요", description: res.url });
+      }
+    } finally {
+      // ⚠️ finally 필수 — navigator.share()가 응답 없이 멈추거나 예외를 던지면 버튼이
+      // "링크 만드는 중…"으로 **영구 잠금**된다(자동화 환경에서 실제로 재현됨).
+      setIsSharing(false);
+    }
+  };
+
+  /** 공유 끄기 — 살아있는 링크를 무효화한다(멱등). 재공유하면 새 토큰이 발급된다. */
+  const handleRevokeShare = async () => {
+    if (isSharing || isRevoking) return;
+    setIsRevoking(true);
+    try {
+      const r = await revokeShareLink(sessionStorage.getItem("dbStoryId"));
+      if (r.ok) {
+        setActiveShareUrl(null);
+        toast({ title: "공유를 껐어요", description: "이제 이 링크로는 열리지 않아요." });
+      } else {
+        toast({ title: "공유를 끄지 못했어요", description: "잠시 후 다시 시도해 주세요.", variant: "destructive" });
+      }
+    } finally {
+      setIsRevoking(false);
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -2034,6 +2095,33 @@ const PreviewStory = () => {
                   )}
                   {isDownloadingPdf ? "PDF 만드는 중…" : "PDF 다운로드"}
                 </Button>
+                {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10:
+                    링크 공유의 일반 성질을 새삼 경고하면 자랑을 유도하는 버튼 앞에서 손이 멈춘다). */}
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={handleShare}
+                  disabled={isSharing || isRevoking}
+                  className="w-full rounded-full"
+                >
+                  {isSharing ? (
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden />
+                  ) : (
+                    <Share2 className="w-4 h-4 mr-1.5" />
+                  )}
+                  {isSharing ? "링크 만드는 중…" : activeShareUrl ? "공유 링크 다시 복사" : "책 공유하기"}
+                </Button>
+                {/* 공유 중일 때만 노출 — 무기한 링크의 유일한 회수 수단이다(설계 §7-3). */}
+                {activeShareUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRevokeShare}
+                    disabled={isSharing || isRevoking}
+                    className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                  >
+                    {isRevoking ? "끄는 중…" : "공유 끄기"}
+                  </button>
+                )}
               </div>
             )}
 

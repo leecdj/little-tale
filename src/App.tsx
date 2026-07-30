@@ -30,6 +30,8 @@ import NotFound from "./pages/NotFound";
  * 정적 임포트면 게임 코드가 전 사용자의 메인 번들에 들어간다 —
  * 실제로 `registry.ts`의 lazy를 무력화하고 있었다(vite 경고, 2026-07-19).
  */
+/* 공유 뷰어(F9) — 링크를 받은 사람만 여는 화면이라 본 번들에서 분리한다(lazy). */
+const SharedStory = lazy(() => import("./pages/SharedStory"));
 const GameDemo = lazy(() => import("./pages/GameDemo"));
 const PlayIndex = lazy(() => import("./pages/PlayIndex"));
 
@@ -99,6 +101,16 @@ const App = () => (
                 element={
                   <Suspense fallback={<RouteFallback />}>
                     <PreviewStory />
+                  </Suspense>
+                }
+              />
+              {/* 공유 링크(F9) — 무인증 읽기 전용. 인증 가드 없음이 의도다(링크 수신자는 로그인 안 함).
+                  폴백은 위 C-3 관례대로 RouteFallback — 남에게 보여주는 화면이라 흰 화면이 더 나쁘다. */}
+              <Route
+                path="/s/:token"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <SharedStory />
                   </Suspense>
                 }
               />
