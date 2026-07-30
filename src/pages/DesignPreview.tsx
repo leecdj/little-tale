@@ -9,7 +9,7 @@ import { PieceTracker } from "@/components/ui/PieceTracker";
 import { MomentReward } from "@/components/ui/MomentReward";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
-import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
+import { AvatarPortrait, REVEAL_HINT_MS } from "@/components/ui/AvatarPortrait";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import type { BuiltInCharacter } from "@/lib/characterModels";
@@ -113,6 +113,8 @@ const PortraitRevealHarness = () => {
 
 const DesignPreview = () => {
   const [showFinale, setShowFinale] = useState(false);
+  // [초상 탭-공개] 손가락 힌트 재생용 — key를 올려 리마운트하면 REVEAL_HINT_MS 타이머가 되감긴다.
+  const [revealDemoKey, setRevealDemoKey] = useState(0);
   // [보상 순간 B 프로토] 조각 트래커(하단 중앙) + 중앙 순간 팡. done=채워진 조각, moment=재생 중 장면.
   // ?pieces=N (0~4)로 초기 채움 상태 지정 — 정적 캡처용(escalation 확인). 없으면 0.
   const initPieces = (() => {
@@ -273,6 +275,34 @@ const DesignPreview = () => {
           <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="숨쉬기 없음 대조" />
           <AvatarPortrait fallbackTone="companion" />
           <AvatarPortrait fallbackTone="warm" />
+        </div>
+        {/* 탭-공개 어포던스 실물 — 채팅에서 실제로 아이가 보는 모습.
+            손가락은 REVEAL_HINT_MS 동안만 뜨고 이후 링만 남는다. 그래서 **다시 보기**가 필요하다:
+            페이지를 열어 두고 검수하면 창이 이미 지나 있어 "손가락이 안 나온다"로 오판한다
+            (실제로 이 세션에서 스크린샷 2장을 그렇게 놓쳤다). key로 리마운트해 타이머를 되감는다. */}
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-muted-foreground">
+            탭-공개 어포던스 — 초상 로드 후 {REVEAL_HINT_MS}ms 손가락+후광 → 이후 링만
+          </p>
+          <button
+            type="button"
+            onClick={() => setRevealDemoKey((k) => k + 1)}
+            className="rounded-full border border-border px-3 py-1 text-xs font-semibold"
+            data-reveal-replay
+          >
+            다시 보기
+          </button>
+        </div>
+        <div className="flex items-center gap-8" data-reveal-affordance-demo>
+          <AvatarPortrait
+            key={revealDemoKey}
+            imageUrl="/characters/author-face.webp"
+            zoom={false}
+            alt="탭-공개 어포던스"
+            revealable
+            onReveal={() => {}}
+          />
+          <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="어포던스 없음 대조" />
         </div>
       </section>
 

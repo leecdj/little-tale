@@ -269,3 +269,65 @@ test("[P1-13-meta] 가드 자가검증 — slice 우회와 인접-length 우회�
 
 
 
+
+// ── [내용 주소화 2026-07-31] 페이지 낭독 캐시 오염 방지 ──
+// generate-tts는 verify_jwt=false + service role 업로드 + public read 버킷이다.
+// 키가 텍스트와 무관하면 storyId를 아는 사람이 **아직 안 들은 페이지를 선점**해
+// 임의 문장의 음성을 심을 수 있고, 아이가 그것을 듣는다. 방어는 인증이 아니라
+// "키와 내용이 같은 입력에서 나온다"는 구조다 — 그 동일성이 여기서 깨지면 보장도 없다.
+
+test("[오염방지] generate-tts 페이지 캐시 키는 합성 입력과 **같은 변수**에서 유도된다", () => {
+  const code = codeOnly(read("generate-tts/index.ts"));
+
+  const keyLine = code.split("\n").find((l) => l.includes("ttsCacheKey("));
+  assert.ok(keyLine, "ttsCacheKey 호출부를 찾지 못함 — 리팩터 시 이 가드도 갱신할 것");
+  const keyed = keyLine.match(/hashTextForCache\(\s*([A-Za-z_$][\w$]*)\s*\)/);
+  assert.ok(
+    keyed,
+    "페이지 캐시 키가 텍스트 해시에서 유도되지 않는다 — 키가 (storyId,page,persona)만으로 " +
+      "정해지면 남의 책 빈 페이지에 임의 음성을 선점해 넣을 수 있다(아동 안전).",
+  );
+
+  const synthLine = code.split("\n").find((l) => /\bbytes\s*=\s*await\s+\w*dapter\.synthesize\(/.test(l));
+  assert.ok(synthLine, "페이지 합성 호출부를 찾지 못함 — 리팩터 시 이 가드도 갱신할 것");
+  const synthed = synthLine.match(/\.synthesize\(\s*([A-Za-z_$][\w$]*)\s*,/);
+  assert.ok(synthed, "합성 입력이 변수가 아니다(인라인 표현식) — 키 해시와 동일성을 증명할 수 없다");
+
+  assert.equal(
+    synthed[1],
+    keyed[1],
+    `키 해시 입력(${keyed[1]})과 합성 입력(${synthed[1]})이 다르다 — 키≠내용이 되어 ` +
+      "선점 오염 방어가 사라진다. 두 곳 모두 normalizeTextForTts(text) 결과 **한 변수**를 쓸 것.",
+  );
+
+  // ⚠️ 이름이 같다고 값이 같은 건 아니다(검수 지적 2026-07-31): `let`이면 키 계산과 합성 사이에
+  // 재할당을 끼워 이름만 같고 값이 갈라질 수 있다. 재할당 불가를 선언부에서 확인한다.
+  assert.match(
+    code,
+    new RegExp(`\\bconst\\s+${keyed[1]}\\s*=`),
+    `${keyed[1]}가 const로 선언되지 않았다 — 키 계산과 합성 호출 사이의 재할당으로 ` +
+      "'같은 이름, 다른 값'이 되면 이 가드는 통과하면서 보장은 사라진다.",
+  );
+});
+
+test("[오염방지-meta] 가드 자가검증 — 질문 경로에 낚이지 않고, 갈라지면 실제로 잡는가", () => {
+  const synthRe = /\bbytes\s*=\s*await\s+\w*dapter\.synthesize\(/;
+  // 질문 경로(qBytes/qAdapter)는 이 가드의 대상이 아니다 — 잘못 잡으면 엉뚱한 곳을 고치게 된다
+  assert.ok(!synthRe.test("        qBytes = await qAdapter.synthesize(normQ, resolveVoice(\"child\"));"));
+  assert.ok(synthRe.test("      bytes = await adapter.synthesize(normPage, voice);"));
+  // 인라인 재계산(변수 아님)은 불통과 — 동일성을 증명할 수 없으므로
+  const argRe = /\.synthesize\(\s*([A-Za-z_$][\w$]*)\s*,/;
+  assert.ok(!argRe.test("bytes = await adapter.synthesize(normalizeTextForTts(text), voice);"));
+  // 해시 인자 추출이 리터럴·표현식을 변수로 오인하지 않는지
+  const hashRe = /hashTextForCache\(\s*([A-Za-z_$][\w$]*)\s*\)/;
+  assert.ok(!hashRe.test('const key = ttsCacheKey(storyId, pageNumber, persona, "deadbeef");'));
+  assert.equal(
+    "const key = ttsCacheKey(storyId, pageNumber, persona, await hashTextForCache(normPage));"
+      .match(hashRe)?.[1],
+    "normPage",
+  );
+  // 이름-동일성 우회(let + 중간 재할당)를 const 검사가 잡는가
+  const constRe = (v: string) => new RegExp(`\\bconst\\s+${v}\\s*=`);
+  assert.ok(!constRe("normPage").test("  let normPage = normalizeTextForTts(text);"));
+  assert.ok(constRe("normPage").test("  const normPage = normalizeTextForTts(text);"));
+});

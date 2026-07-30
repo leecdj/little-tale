@@ -2,14 +2,46 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ttsCacheKey, normalizeTextForTts, hashTextForCache, hashBubbleWithContext, questionCacheKey, isNameBearingText, questionAudioKey} from "./ttsHelpers.ts";
 
-test("ttsCacheKey: 페이지 (교체 이력 없는 페르소나 = 기존 키 유지)", () => {
-  assert.equal(ttsCacheKey("s1", 3, "grandma"), "s1/3-grandma.mp3");
+test("ttsCacheKey: 페이지 (교체 이력 없는 페르소나)", () => {
+  assert.equal(ttsCacheKey("s1", 3, "grandma", "deadbeefdeadbeef"), "s1/3-grandma-deadbeefdeadbeef.mp3");
 });
 test("ttsCacheKey: 음성 교체된 페르소나는 버전 세그먼트로 구 캐시 우회", () => {
-  assert.equal(ttsCacheKey("s1", 3, "child"), "s1/3-child-v2.mp3");
+  assert.equal(ttsCacheKey("s1", 3, "child", "deadbeefdeadbeef"), "s1/3-child-v2-deadbeefdeadbeef.mp3");
 });
 test("ttsCacheKey: 미리보기 샘플", () => {
-  assert.equal(ttsCacheKey("s1", "preview", "child"), "s1/preview-child-v2.mp3");
+  assert.equal(
+    ttsCacheKey("s1", "preview", "child", "deadbeefdeadbeef"),
+    "s1/preview-child-v2-deadbeefdeadbeef.mp3",
+  );
+});
+
+test("[내용 주소화] 텍스트가 다르면 키가 다르다 — 선점 오염이 구조적으로 불가능한 이유", async () => {
+  const real = await hashTextForCache(normalizeTextForTts("루비는 반짝이는 문을 열었어요."));
+  const evil = await hashTextForCache(normalizeTextForTts("여기서 나가서 아무나 따라가."));
+  assert.notEqual(
+    ttsCacheKey("story-1", 7, "grandma", real),
+    ttsCacheKey("story-1", 7, "grandma", evil),
+    "같은 (storyId,page,persona)라도 문장이 다르면 다른 파일 — 주인 클라이언트는 공격자 음성을 만나지 않는다",
+  );
+  // 같은 문장은 같은 키 = 캐시가 계속 듣는다(비용 회귀 없음)
+  assert.equal(
+    ttsCacheKey("story-1", 7, "grandma", real),
+    ttsCacheKey("story-1", 7, "grandma", await hashTextForCache(normalizeTextForTts("루비는 반짝이는 문을 열었어요."))),
+  );
+});
+
+test("[내용 주소화] `preview` 센티넬의 전 유저 공유가 해소된다", async () => {
+  // dbStoryId 이전 폴백은 storyId가 문자열 "preview"라 **모든 유저가 같은 네임스페이스**였다.
+  // 먼저 누른 사람의 문장을 다음 사람 아이가 자기 페이지에서 듣던 결함(공격자 불필요).
+  const a = ttsCacheKey("preview", 1, "child", await hashTextForCache("아기 곰이 숲으로 갔어요."));
+  const b = ttsCacheKey("preview", 1, "child", await hashTextForCache("루비는 바다로 갔어요."));
+  assert.notEqual(a, b, "다른 책의 1페이지가 같은 파일을 가리키면 남의 문장이 들린다");
+});
+
+test("[삭제권] 키의 첫 세그먼트는 storyId를 유지한다 — storyDeletionPlan의 프리픽스 계약", () => {
+  const k = ttsCacheKey("story_1785334723438_k3j9x2q1z", 3, "mom", "deadbeefdeadbeef");
+  assert.equal(k.split("/")[0], "story_1785334723438_k3j9x2q1z");
+  assert.equal(k.split("/").length, 2, "경로 깊이가 2가 아니면 서버의 list 조회가 깨진다");
 });
 test("normalizeTextForTts: 마크다운/잉여공백 제거, 본문·부호 보존", () => {
   assert.equal(normalizeTextForTts("  루비는 **반짝** 걸었어요.  "), "루비는 반짝 걸었어요.");
