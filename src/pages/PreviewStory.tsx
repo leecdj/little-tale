@@ -251,6 +251,8 @@ const PreviewStory = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+  /** 취소 진행 상태 — 공유와 분리한다(같이 쓰면 취소 중에 "링크 만드는 중…"이 뜬다, 검수 지적). */
+  const [isRevoking, setIsRevoking] = useState(false);
   /** 현재 살아있는 공유 링크 — 있으면 "공유 끄기"를 보여준다(편집장 결정 §7-3: 무기한 + 수동 취소). */
   const [activeShareUrl, setActiveShareUrl] = useState<string | null>(null);
   const [storyTitle, setStoryTitle] = useState(devPopupKey ? DEV_POPUP_SAMPLE.storyTitle : "");
@@ -1151,8 +1153,8 @@ const PreviewStory = () => {
 
   /** 공유 끄기 — 살아있는 링크를 무효화한다(멱등). 재공유하면 새 토큰이 발급된다. */
   const handleRevokeShare = async () => {
-    if (isSharing) return;
-    setIsSharing(true);
+    if (isSharing || isRevoking) return;
+    setIsRevoking(true);
     try {
       const r = await revokeShareLink(sessionStorage.getItem("dbStoryId"));
       if (r.ok) {
@@ -1162,7 +1164,7 @@ const PreviewStory = () => {
         toast({ title: "공유를 끄지 못했어요", description: "잠시 후 다시 시도해 주세요.", variant: "destructive" });
       }
     } finally {
-      setIsSharing(false);
+      setIsRevoking(false);
     }
   };
 
@@ -2099,7 +2101,7 @@ const PreviewStory = () => {
                   variant="outline"
                   size="lg"
                   onClick={handleShare}
-                  disabled={isSharing}
+                  disabled={isSharing || isRevoking}
                   className="w-full rounded-full"
                 >
                   {isSharing ? (
@@ -2114,10 +2116,10 @@ const PreviewStory = () => {
                   <button
                     type="button"
                     onClick={handleRevokeShare}
-                    disabled={isSharing}
+                    disabled={isSharing || isRevoking}
                     className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
                   >
-                    공유 끄기
+                    {isRevoking ? "끄는 중…" : "공유 끄기"}
                   </button>
                 )}
               </div>
