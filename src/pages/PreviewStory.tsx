@@ -64,6 +64,7 @@ import {
 } from "@/lib/previewFlipIndex";
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress, computeCompletionCard } from "@/lib/previewImageProgress";
+import { serializePagesForDb as serializePages } from "@/lib/previewPageSerialize";
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
 import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
@@ -192,6 +193,12 @@ const IMAGE_GEN_CONCURRENCY = 5; // 페이지 이미지 병렬 생성 수 (Gemin
 const IMAGE_GEN_MAX_RETRIES = 3;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
+/**
+ * [T4] 결제창을 열기 **전에** 남은 무료 삽화를 Storage로 밀어 올릴 때의 총 상한(ms).
+ * 이 창을 넘기면 업로드를 포기하고 결제를 진행한다 — 삽화 유실은 재생성으로 회수되지만
+ * 결제 이탈은 회수되지 않는다. 대개 0장이라 실사용에서 이 타임아웃은 걸리지 않는다.
+ */
+const CHECKOUT_IMAGE_FLUSH_TIMEOUT_MS = 6_000;
 /**
  * 해금 축하 컨페티 지속(ms) — **BookCelebration의 실제 최대 종료 시각 이상**이어야 한다.
  *
@@ -1638,14 +1645,14 @@ const PreviewStory = () => {
   };
 
   // Phase 3C: 완성 DB row에 현재 pages(URL) 동기화 (incremental — 업로드된 만큼 반영, 떠나도 보존)
-  /** 현재 메모리의 페이지를 DB 저장 형태로 직렬화 — 결제 전 백업과 결제 후 sync가 공유. */
-  const serializePagesForDb = () =>
-    storyPagesRef.current.map((p) => ({
-      pageNumber: p.number,
-      content: p.content,
-      imagePrompt: p.imagePrompt ?? null, // 재방문 self-heal용 (누락 페이지 재생성)
-      imageUrl: p.imageUrl && !p.imageUrl.startsWith("data:") ? p.imageUrl : null,
-    }));
+  /**
+   * 현재 메모리의 페이지를 DB 저장 형태로 직렬화 — 결제 전 백업과 결제 후 sync가 공유.
+   * [T4] 규칙 본체는 순수 lib(previewPageSerialize.ts)로 이관해 테스트를 붙였다 —
+   * "data:는 null로 떨어진다"가 결제 전 백업을 무력화한 결함의 현장이라 규칙을 눈에 보이게 뒀다.
+   * `uploadedUrls`는 "방금 Storage에 올려 확보했지만 state 반영 전"인 URL을 이기게 하는 통로다.
+   */
+  const serializePagesForDb = (uploadedUrls?: ReadonlyMap<number, string>) =>
+    serializePages(storyPagesRef.current, uploadedUrls);
 
   /**
    * 🔴 결제창으로 **떠나기 전에** 책을 DB에 넣어둔다.
@@ -1659,8 +1666,68 @@ const PreviewStory = () => {
    * ⚠️ `status`는 건드리지 않는다 — 결제 전에 'completed'를 찍으면 미결제 책이 책장
    * '완성됨' 탭에 들어간다. 잠금해제 판정은 `payment_status` 단일 기준이라 여기선 본문만 맡는다.
    */
+  /**
+   * 🔴 [T4] 결제창으로 떠나기 전, 아직 `data:`인 무료 삽화를 Storage로 **밀어 올린다.**
+   *
+   * ## 왜 필요한가 (증상: 결제 취소하고 돌아오면 4장을 처음부터 다시 그린다 — CEO 실측)
+   * 무료 4장 조기 영속화 effect가 이미 있지만 그건 **best-effort 백그라운드**다:
+   * Toss는 리다이렉트라 탭이 언로드되고, 그 루프는 `isMountedRef`가 false가 되는 순간
+   * 중단된다. 그리고 바로 아래 백업이 쓰는 `serializePagesForDb`는 `data:`를 **null로**
+   * 직렬화하므로(base64를 DB row에 실을 수 없다) 이미지에 대해선 백업이 무력했다.
+   * 결과: 복귀한 `/preview/:id`의 DB pages에 imageUrl이 없다 → `missing` 재생성
+   * (장당 ~55원 × 4 × 취소 횟수, 게다가 아이가 보고 결제한 그림과 다른 그림이 나온다).
+   *
+   * ## 비용·안전
+   * - 대개 0장이다(조기 영속화가 이미 끝냈으면 pending 없음) — 정상 경로에 지연 없음.
+   * - 남아 있을 때만 병렬 업로드하고, **전체를 하드 타임아웃으로 묶는다.**
+   *   삽화 유실은 회수 가능하지만(재생성) **결제 이탈은 회수 불가**다 — 늦으면 포기하고 진행.
+   * - 업로드 전에 `persistedRef`로 **선점**한다. 두 영속화 effect가 같은 페이지를 동시에
+   *   올려 고아 Storage 객체를 남기는 경합을 막는다(실패 시 선점 해제 → 재시도 가능).
+   */
+  const flushPendingImagesBeforeCheckout = async (storyId: string): Promise<Map<number, string>> => {
+    const out = new Map<number, string>();
+    const pending = storyPagesRef.current.filter(
+      (p) => p.imageUrl?.startsWith("data:") && !persistedRef.current.has(p.number),
+    );
+    if (pending.length === 0) return out;
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return out; // 익명 세션 미확립 — 기존 graceful 규칙과 동일하게 조용히 건너뛴다
+
+    for (const p of pending) persistedRef.current.add(p.number); // 선점
+    const work = Promise.all(
+      pending.map(async (p) => {
+        const r = await uploadStoryImage(p.imageUrl!, user.id, storyId, p.number);
+        if (r.ok) return { number: p.number, url: r.publicUrl };
+        persistedRef.current.delete(p.number); // 선점 해제 — 결제 후 effect가 다시 시도한다
+        return null;
+      }),
+    );
+    const done = await Promise.race([
+      work,
+      new Promise<null>((r) => setTimeout(() => r(null), CHECKOUT_IMAGE_FLUSH_TIMEOUT_MS)),
+    ]);
+    if (!done) {
+      console.warn("[payment] 결제 전 삽화 업로드 타임아웃 — 결제를 우선한다(복귀 시 재생성될 수 있음)");
+      return out;
+    }
+    for (const r of done) if (r) out.set(r.number, r.url);
+    // 메모리도 URL로 치환 — 결제 후 effect가 같은 data:를 또 올리지 않게(중복 업로드 방지).
+    if (out.size > 0) {
+      setStoryPages((prev) => {
+        const next = prev.map((pg) => (out.has(pg.number) ? { ...pg, imageUrl: out.get(pg.number)! } : pg));
+        storyPagesRef.current = next;
+        return next;
+      });
+    }
+    return out;
+  };
+
   const backupPagesBeforeCheckout = async (storyId: string) => {
-    const pages = serializePagesForDb();
+    // [T4] 직렬화 **전에** 업로드한다 — serializePagesForDb는 data:를 null로 떨어뜨리므로
+    // 업로드 결과를 직렬화에 직접 주입해야 백업에 삽화가 실린다.
+    const uploaded = await flushPendingImagesBeforeCheckout(storyId);
+    const pages = serializePagesForDb(uploaded);
     if (pages.length === 0) return; // 저장할 게 없으면 굳이 덮어쓰지 않는다
     const coverUrl =
       pages[0]?.imageUrl ??
@@ -1789,14 +1856,18 @@ const PreviewStory = () => {
           let halted = false;
           for (const p of pending) {
             if (!isMountedRef.current || sessionStorage.getItem("hasPaid") === "true") { halted = true; break; }
+            // [T4] 업로드 **전에** 선점한다. 성공 후에 표시하면, 그 사이 결제 버튼이 눌려
+            // flushPendingImagesBeforeCheckout이 같은 페이지를 동시에 올린다(고아 Storage 객체).
+            // 실패 시 해제 — 다음 이미지 도착(effect 재트리거)이 그대로 재시도한다.
+            persistedRef.current.add(p.number);
             const r = await uploadStoryImage(p.imageUrl!, user.id, storyId, p.number);
             if (r.ok) {
-              persistedRef.current.add(p.number); // 결제 후 유료 effect가 같은 페이지를 중복 업로드하지 않도록 공유
               uploaded.push({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt ?? null, imageUrl: r.publicUrl });
               setStoryPages((prev) =>
                 prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg)),
               );
             } else {
+              persistedRef.current.delete(p.number);
               halted = true; // 업로드 실패 — 다음 이미지 도착(effect 재트리거)이 자연 재시도
               break;
             }
