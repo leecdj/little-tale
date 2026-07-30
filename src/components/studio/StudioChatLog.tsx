@@ -112,14 +112,17 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             if (msg.isAI && msg.portraitUrl) {
               return (
                 <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
-                  <ChatBubble
-                    message={msg.text}
-                    isAI
-                    onStage={onStage}
-                    aiName={aiDisplayName}
-                    aiImageUrl={aiAvatarUrl}
-                    breatheAvatar={!indicatorVisible && idx === lastAiIdx}
-                  />
+                  {/* 텍스트 없는 리빌(companion — 편집장 2026-07-30 중복 제거)은 카드만: 빈 말풍선 금지 */}
+                  {msg.text ? (
+                    <ChatBubble
+                      message={msg.text}
+                      isAI
+                      onStage={onStage}
+                      aiName={aiDisplayName}
+                      aiImageUrl={aiAvatarUrl}
+                      breatheAvatar={!indicatorVisible && idx === lastAiIdx}
+                    />
+                  ) : null}
                   <PortraitRevealCard url={msg.portraitUrl} name={character?.name} onStage={onStage} />
                 </div>
               );
