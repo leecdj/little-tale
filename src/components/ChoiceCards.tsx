@@ -9,7 +9,7 @@ import { m } from "motion/react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ChoiceOption } from "@/lib/choiceOptions";
-import { choiceCardArt, stripLeadingEmoji } from "@/lib/choiceCardArt";
+import { choiceCardArt, nextImgRetryDelayMs, stripLeadingEmoji } from "@/lib/choiceCardArt";
 import { cardTone, type CardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -163,7 +163,18 @@ const ChoiceCard = ({
   nudged: boolean;
   onPick: () => void;
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+  // [T3 2026-07-30] 로드 실패 = 즉시 글리프가 아니라 점증 지연 재시도(모바일 순단 흡수).
+  // 프로덕션 실측: 데이터·파일·서빙 무결인데 일회성 로드 실패가 영구 글리프로 굳었다.
+  // imgFails는 img의 key로도 써서 재시도마다 리마운트 → 브라우저가 재요청한다.
+  const [imgFails, setImgFails] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false); // 재시도 소진 → 글리프 확정
+  const [imgLoaded, setImgLoaded] = useState(false); // 성공 전 투명 — 깨진 아이콘 은폐(검수 반영)
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
   // 등장 stagger는 첫 등장에만 — 이후 선택 확대 피드백엔 delay 없이 즉시 반응
   const [entered, setEntered] = useState(false);
   const art = choiceCardArt(option);
@@ -202,10 +213,24 @@ const ChoiceCard = ({
       >
         {showImage ? (
           <img
+            key={imgFails}
             src={art.src}
             alt=""
-            className="h-full w-full object-cover"
-            onError={() => setImgFailed(true)}
+            // 로드 성공 전엔 투명 — 로딩 중엔 tone.tile 배경만 보이고, 실패-재시도 대기(최대
+            // 4.5s) 동안 브라우저 "깨진 이미지" 아이콘이 노출되지 않는다(AvatarPortrait 전례).
+            className={cn(
+              "h-full w-full object-cover transition-opacity duration-200",
+              imgLoaded ? "opacity-100" : "opacity-0",
+            )}
+            onLoad={() => setImgLoaded(true)}
+            onError={() => {
+              const delay = nextImgRetryDelayMs(imgFails);
+              if (delay === null) {
+                setImgFailed(true); // 소진 — 글리프 확정 ("절대 깨지지 않음" 계약 유지)
+                return;
+              }
+              retryTimerRef.current = setTimeout(() => setImgFails((n) => n + 1), delay);
+            }}
           />
         ) : (
           <GameGlyph name={themeGlyphName(theme)} className="h-16 w-16 drop-shadow-sm" />
