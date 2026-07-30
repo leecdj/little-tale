@@ -6,6 +6,7 @@ import { ArrowLeft, Globe } from 'lucide-react';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Mascot } from '@/components/ui/Mascot';
+import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 
 interface StoryDetailsCardProps {
   character: Character;
@@ -67,11 +68,23 @@ export const StoryDetailsCard = ({
           <Mascot size={36} />
           <ProgressStars total={3} current={3} />
         </div>
+        {/* [T6 2026-07-30 CEO] 부제 "어떤 이야기를 만들어볼까요?" 삭제 — 제목이 이미 무엇을
+            하는 화면인지 말한다(1·2단계에서 같은 이유로 이미 지운 줄이다). 그 자리는
+            아래 주인공 프리뷰가 가져간다: 방금 만든 주인공이 사라지지 않고 3단계까지
+            따라와야 아이가 "내가 만든 애의 이야기를 고르는 중"으로 읽는다. */}
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           이야기 방향을 정해요
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">어떤 이야기를 만들어볼까요?</p>
       </div>
+
+      {/* 1·2단계와 **같은 컴포넌트** — 복제하면 두 화면이 어긋난다(CharacterPreviewPanel 헤더). */}
+      <CharacterPreviewPanel
+        customType={character.customTypeDescription}
+        type={character.type}
+        name={character.name}
+        signatureLabel={character.signatureItem}
+        accentColor={character.accentColor}
+      />
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
         {/* Theme */}
