@@ -28,6 +28,11 @@ export type SceneSpec = {
   crowd: SceneCrowd;
   /** 페이지 무드 = companionBook EMOTIONS[i] */
   emotion: string;
+  /** [T7 결정론 컬럼] 배경 고정 디스크립션(EN) — 에피소드 저작 테이블(companionSceneColumns.ts)에서만 옴.
+   *  없으면 현행 place-only 프롬프트(무회귀). */
+  scenery?: string;
+  /** [T7 결정론 컬럼] 소품 고정 디스크립션(EN) — "이름 — 공식 디자인" 줄 목록. 없으면 현행(무회귀). */
+  props?: string[];
 };
 
 // ── wire-boundary 검증: generate-images/index.ts가 브라우저 제공 JSON(sceneSpec)을
@@ -59,6 +64,8 @@ export function isValidSceneSpec(input: unknown): boolean {
     place?: unknown;
     crowd?: unknown;
     emotion?: unknown;
+    scenery?: unknown;
+    props?: unknown;
   };
   return (
     s.version === 1 &&
@@ -66,7 +73,11 @@ export function isValidSceneSpec(input: unknown): boolean {
     typeof s.action === "string" &&
     (s.place === undefined || typeof s.place === "string") &&
     typeof s.crowd === "string" && SCENE_CROWDS.has(s.crowd as SceneCrowd) &&
-    typeof s.emotion === "string"
+    typeof s.emotion === "string" &&
+    (s.scenery === undefined || typeof s.scenery === "string") &&
+    // props: 빈 배열은 "없음"과 동치로 통과(조립기가 무시), 공백뿐인 멤버는 저작 오류 → 전체 기각(all-or-nothing 유지)
+    (s.props === undefined ||
+      (Array.isArray(s.props) && s.props.every((p) => typeof p === "string" && p.trim().length > 0)))
   );
 }
 
@@ -136,6 +147,9 @@ export function buildSceneSpecForPage(page: number, opts: {
   helpeeName?: string;
   /** goal별 등장 페이지 override(팔레트 helpee.pages) — 없으면 프리셋 */
   helpeePages?: number[];
+  /** [T7] 페이지 고정 배경·소품 컬럼(companionSceneColumns.ts) — 미저작 에피소드는 둘 다 undefined */
+  scenery?: string;
+  props?: string[];
 }): SceneSpec {
   const cast: SceneCastMember[] = [{ ref: "hero", name: opts.heroName, expression: opts.emotion }];
   if (opts.helperName && HELPER_PAGES.has(page)) {
@@ -158,5 +172,8 @@ export function buildSceneSpecForPage(page: number, opts: {
     place: opts.background,
     crowd: CROWD_BY_PAGE[page] ?? "none",
     emotion: opts.emotion,
+    // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
+    ...(opts.scenery ? { scenery: opts.scenery } : {}),
+    ...(opts.props?.length ? { props: opts.props } : {}),
   };
 }

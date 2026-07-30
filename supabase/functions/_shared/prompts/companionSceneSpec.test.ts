@@ -354,3 +354,48 @@ test("buildSceneSpecForPage: 주체 잠금은 그 멤버가 실제 cast에 있�
   assert.ok(spec.cast.every((c) => c.action === undefined));
   assert.ok(isValidSceneSpec(spec));
 });
+
+// ── [T7 이미지 결정론] scenery/props 컬럼 ──
+
+test("T7 validator: scenery/props 유효 조합 통과, 오염 멤버는 전체 기각(all-or-nothing 유지)", () => {
+  const base = {
+    version: 1, cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "논다", crowd: "none", emotion: "joyful",
+  };
+  assert.ok(isValidSceneSpec({ ...base, scenery: "a cozy kitchen", props: ["the fridge — mint-green"] }));
+  assert.ok(isValidSceneSpec({ ...base, props: [] }), "빈 배열 = 없음과 동치(조립기가 무시)");
+  assert.ok(isValidSceneSpec(base), "컬럼 부재 = 현행 스펙 그대로 유효");
+  assert.ok(!isValidSceneSpec({ ...base, scenery: 3 }), "scenery 비문자열 기각");
+  assert.ok(!isValidSceneSpec({ ...base, props: ["ok", "  "] }), "공백뿐인 prop = 저작 오류 → 전체 기각");
+  assert.ok(!isValidSceneSpec({ ...base, props: "the fridge" }), "props 비배열 기각");
+});
+
+test("T7 builder: 컬럼 전달 시 탑재, 미전달 시 키 자체가 없다(미저작 에피소드 wire 페이로드 불변)", () => {
+  const opts = { beat: "논다.", emotion: "joyful", background: "고소한 부엌", heroName: "별이" };
+  const withCols = buildSceneSpecForPage(3, { ...opts, scenery: "a cozy kitchen", props: ["the fridge — mint-green"] });
+  assert.equal(withCols.scenery, "a cozy kitchen");
+  assert.deepEqual(withCols.props, ["the fridge — mint-green"]);
+  assert.ok(isValidSceneSpec(withCols));
+  const without = buildSceneSpecForPage(3, opts);
+  assert.ok(!("scenery" in without) && !("props" in without), "컬럼 부재 시 키 미탑재");
+  const emptyProps = buildSceneSpecForPage(3, { ...opts, props: [] });
+  assert.ok(!("props" in emptyProps), "빈 배열도 키 미탑재");
+});
+
+test("T7 파일럿 커버리지: family 시드1(부엌) A·B는 전 20페이지 scenery+props, 타 에피소드는 컬럼 미탑재", () => {
+  for (const pick of [0, 1] as const) {
+    const book = buildBook("family", 1, pick);
+    for (const row of book.outline20) {
+      const spec = row.sceneSpec as { scenery?: string; props?: string[] } | undefined;
+      assert.ok(spec, `family/1/${pick} p${row.page}: sceneSpec 존재`);
+      assert.ok(spec!.scenery && spec!.scenery.length > 0, `family/1/${pick} p${row.page}: scenery 저작`);
+      assert.ok(spec!.props && spec!.props.length > 0, `family/1/${pick} p${row.page}: props 저작`);
+    }
+  }
+  // S1 스코프 가드: 미저작 에피소드는 키 자체가 없어야 한다(프롬프트·wire 무회귀)
+  const other = buildBook("adventure", 0, 0);
+  for (const row of other.outline20) {
+    const spec = row.sceneSpec as Record<string, unknown>;
+    assert.ok(!("scenery" in spec) && !("props" in spec), `adventure/0/A p${row.page}: 컬럼 미탑재`);
+  }
+});

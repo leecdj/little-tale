@@ -66,7 +66,9 @@ const pagesArg = process.argv.find((a) => a.startsWith("--pages="));
 const onlyPages = pagesArg ? new Set(pagesArg.slice(8).split(",").map(Number)) : null;
 
 const heroName = "별이", childName = "민준";
-const SCRATCH = "/private/tmp/claude-501/-Users-jueunlee/6ea0d6a7-c610-4b44-858b-7b741c3aa880/scratchpad";
+// PILOT_OUT_DIR로 오버라이드 가능 — 기본값은 이 스크립트를 만든 세션의 scratchpad(세션 밖에서는 반드시 오버라이드)
+const SCRATCH = process.env.PILOT_OUT_DIR ??
+  "/private/tmp/claude-501/-Users-jueunlee/6ea0d6a7-c610-4b44-858b-7b741c3aa880/scratchpad";
 const OUT = `${SCRATCH}/pilot-${theme}-s${seed}${pickArg.toUpperCase()}-${world}${useSpec ? "" : "-nospec"}`;
 mkdirSync(OUT, { recursive: true });
 

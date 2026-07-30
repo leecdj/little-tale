@@ -320,3 +320,55 @@ test("buildSceneBlock: crowd=none은 배경 인물 유형을 열거해 금지한
   assert.match(p, /Every character ON the list must still be drawn/, "캐스트 보존 명시");
   assert.match(p, /do NOT omit anyone on this list/, "누락 금지 양성 지시");
 });
+
+// ── [T7 이미지 결정론] FIXED SCENERY/PROPS 블록 ──
+
+test("buildSceneBlock[T7]: scenery/props 부재 시 FIXED 블록 미방출 — 기존 프롬프트 무변경(회귀 0)", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "별이가 부엌에서 논다", place: "고소한 부엌", crowd: "none", emotion: "joyful",
+  } as const;
+  const p = buildPageImagePrompt(
+    { name: "별이", description: "a bunny" } as never, 3, "", undefined, minimalBible,
+    { attachedReferencePortrait: true, sceneSpec: spec as never },
+  );
+  assert.ok(!p.includes("FIXED SCENERY"), "scenery 없으면 블록 없음");
+  assert.ok(!p.includes("FIXED PROPS"), "props 없으면 블록 없음");
+});
+
+test("buildSceneBlock[T7]: scenery/props 전달 시 고정 디자인 블록을 PLACE와 PAGE MOOD 사이에 방출", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "별이가 냉장고 앞에서 논다", place: "고소한 부엌", crowd: "none", emotion: "joyful",
+    scenery: "a cozy home kitchen in soft morning daylight",
+    props: [
+      "the refrigerator — one tall mint-green refrigerator with rounded corners",
+      "the tiger plush doll — orange fur with dark chocolate stripes",
+    ],
+  } as const;
+  const p = buildPageImagePrompt(
+    { name: "별이", description: "a bunny" } as never, 3, "", undefined, minimalBible,
+    { attachedReferencePortrait: true, sceneSpec: spec as never },
+  );
+  assert.match(p, /FIXED SCENERY[^\n]*a cozy home kitchen/, "scenery 한 줄 방출");
+  assert.match(p, /FIXED PROPS/, "props 블록 방출");
+  assert.match(p, /1\. the refrigerator — one tall mint-green refrigerator/, "번호 목록 1");
+  assert.match(p, /2\. the tiger plush doll/, "번호 목록 2");
+  assert.match(p, /Do NOT redesign, recolor, resize, or restyle/, "재창작 금지 지시");
+  const placeIdx = p.indexOf("PLACE:"), fixedIdx = p.indexOf("FIXED SCENERY"), moodIdx = p.indexOf("PAGE MOOD");
+  assert.ok(placeIdx < fixedIdx && fixedIdx < moodIdx, "블록 순서: PLACE → FIXED → PAGE MOOD");
+});
+
+test("buildSceneBlock[T7]: 공백뿐인 scenery·props 멤버는 방어적으로 걸러진다", () => {
+  const spec = {
+    cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+    action: "논다", crowd: "none", emotion: "joyful",
+    scenery: "   ", props: ["  ", "the oven — a built-in oven"],
+  } as const;
+  const p = buildPageImagePrompt(
+    { name: "별이", description: "a bunny" } as never, 3, "", undefined, minimalBible,
+    { attachedReferencePortrait: true, sceneSpec: spec as never },
+  );
+  assert.ok(!p.includes("FIXED SCENERY"), "공백 scenery는 방출하지 않는다");
+  assert.match(p, /1\. the oven — a built-in oven/, "유효 멤버만 번호를 받는다");
+});
