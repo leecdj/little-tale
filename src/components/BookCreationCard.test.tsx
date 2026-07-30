@@ -55,13 +55,23 @@ function goToSignatureStep() {
   fireEvent.click(screen.getByRole('button', { name: /다음으로/ }));
 }
 
-test('시그니처 아이템은 한 자리에만 — 아바타 배지로 중복 노출하지 않는다', () => {
+test('시그니처 아이템은 한 자리에만 — 프리뷰에 글리프가 정확히 1개', () => {
   goToSignatureStep();
   fireEvent.click(screen.getByRole('button', { name: /^망토$/ }));
 
   const panel = preview();
   // 선행 조건: 아이템이 실제로 프리뷰에 반영됐다(안 그러면 아래 검사가 무의미하다)
   expect(panel.textContent).toContain('망토');
-  // 본 검사: 아바타 위에 얹힌 배지가 없어야 한다 — 있으면 같은 사실이 두 자리에 뜬다
-  expect(panel.querySelector('.absolute.-bottom-1')).toBeNull();
+
+  /**
+   * 본 검사: 망토 글리프가 프리뷰 안에 **정확히 한 번**만 그려진다.
+   *
+   * ⚠️ 앵커 선택 주의(reviewer 지적으로 교체) — 초안은 삭제된 배지의 Tailwind 클래스
+   * `.absolute.-bottom-1`을 부정 단언했는데, 그건 **그 문자열이 글자 그대로 재등장하는
+   * 경우만** 잡는다. 배지가 `-top-1`로 오거나 다른 마크업으로 부활하면 통과해 버린다.
+   * `SIGNATURE_ITEMS`의 glyph 키("망토"→"cape")는 안정적이고 CharacterGlyph는 그 키로
+   * `<img src=".../cape.webp">`를 렌더하므로, **개수를 세는 쪽**이 계약을 직접 잰다.
+   */
+  const capeGlyphs = panel.querySelectorAll('img[src*="/character-art/cape.webp"]');
+  expect(capeGlyphs.length).toBe(1);
 });
