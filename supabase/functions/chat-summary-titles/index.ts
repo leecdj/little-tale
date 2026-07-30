@@ -20,6 +20,7 @@ import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts"
 import { analyzeStoryAnswers } from "../_shared/pipeline/storyAnalyzer.ts";
 import { isCompanionChatEnabled } from "../_shared/featureFlags.ts";
 import { buildAuthoredBookOutputs } from "../_shared/prompts/companionBook.ts";
+import { stripPaidStoryText } from "../_shared/paywallText.ts";
 import { assignPageRoles } from "../_shared/pipeline/storyStructure.ts";
 import { validateOutline } from "../_shared/pipeline/postProcessors/outlineValidators.ts";
 import { buildOutlineRepairInstruction, applyOutlineRepair } from "../_shared/pipeline/postProcessors/outlineRepair.ts";
@@ -110,10 +111,17 @@ serve(async (req) => {
       }));
       // enrichedPages/outlineValidation은 응답에서 제거됨(2026-07-30 감사 F1) — 소비부 0건이었고,
       // 저작본(결정론) 경로에선 검증 자체가 무의미. 복원하려면 소비부부터 만들 것.
+      //
+      // [ADR-0019 텍스트 페이월 C안] 유료 범위(p5~) 본문은 응답에 싣지 않는다 — 저작 경로는
+      // 순수 함수라 결제 시점에 generate-story-pages가 같은 입력으로 **재유도**한다(0 LLM 콜).
+      // 그래서 여기엔 auth·storyId가 필요 없고("storyId 빼고 호출" 우회로 자체가 없다),
+      // beat·sceneSpec은 본문이 아니므로 유지(무료 fg 조립·이미지 지시가 소비).
+      // (클라에 별도 신호는 주지 않는다 — bg 단계는 코호트 무관 no-op라 소비부가 없다. 스펙 §4 3-F.)
+      const { outline: strippedOutline } = stripPaidStoryText(book.outline20);
       return successResponse({
         summary_ko: book.summary_ko,
         factPack: book.factPack,
-        outline20: book.outline20,
+        outline20: strippedOutline,
         titleSuggestions: book.titleSuggestions,
         consistencyChecks: book.consistencyChecks,
         storyBible,
@@ -279,8 +287,11 @@ serve(async (req) => {
     // 빠르게 반환한다. spec: docs/superpowers/specs/2026-07-03-preview-async-2page-flow.md §5.1.
 
     // Add storyBible + analysis to result
+    // [ADR-0019] 레거시 LLM outline엔 storyText가 없어 strip은 no-op이지만, 미래에 이 분기가
+    // 본문을 싣게 되어도 유료 범위가 새지 않도록 같은 초크포인트를 통과시킨다(방어 심층).
     const enhancedResult = {
       ...result,
+      outline20: stripPaidStoryText(result.outline20 as Array<Record<string, unknown>> | undefined).outline,
       storyBible,
       storyAnalysis,
       // Legacy compatibility: keep summary as alias

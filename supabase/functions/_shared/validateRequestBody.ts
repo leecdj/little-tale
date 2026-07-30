@@ -89,6 +89,9 @@ export const generateStoryPagesBodySchema = z
   .object({
     theme: zStr.optional(),
     bookLanguage: z.string().max(50).optional(),
+    // [ADR-0019] 유료 범위(5장~) 요청의 소유권·결제 대조 대상. ⚠️ 이 스키마는 `.strip()`이라
+    // 여기 없는 필드는 **에러 없이 사라진다** — storyId를 빼면 서버가 게이트를 못 세운다(설계검토 v1 위험 3).
+    storyId: z.string().uuid().optional(),
     character: characterBodySchema,
     finalTitle: zStr.optional(),
     allAnswers: z.array(qaPairSchema).max(REQUEST_MAX_ARRAY).optional(),

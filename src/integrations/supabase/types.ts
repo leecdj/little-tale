@@ -161,6 +161,7 @@ export type Database = {
           theme: string | null
           title: string
           updated_at: string
+          variation_seed: number | null
         }
         Insert: {
           animation_metadata?: Json | null
@@ -188,6 +189,7 @@ export type Database = {
           theme?: string | null
           title: string
           updated_at?: string
+          variation_seed?: number | null
         }
         Update: {
           animation_metadata?: Json | null
@@ -215,6 +217,7 @@ export type Database = {
           theme?: string | null
           title?: string
           updated_at?: string
+          variation_seed?: number | null
         }
         Relationships: [
           {
@@ -231,7 +234,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      merge_story_pages: {
+        Args: { p_story_id: string; p_pages: Json }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

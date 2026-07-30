@@ -28,7 +28,7 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { confirmPayment, createPaymentOrder, completeStory as dbCompleteStory } from "@/lib/storyPersistence";
+import { confirmPayment, createPaymentOrder, completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
 import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
@@ -258,6 +258,14 @@ const PreviewStory = () => {
   /** 현재 살아있는 공유 링크 — 있으면 "공유 끄기"를 보여준다(편집장 결정 §7-3: 무기한 + 수동 취소). */
   const [activeShareUrl, setActiveShareUrl] = useState<string | null>(null);
   const [storyTitle, setStoryTitle] = useState(devPopupKey ? DEV_POPUP_SAMPLE.storyTitle : "");
+  /**
+   * storyTitle의 ref 미러 — DB-load effect(마운트 1회)가 캡처한 stale closure가
+   * `completePaidBookInBackground`를 부를 때도 **최신 제목**을 읽게 한다.
+   * 검수 발견(2026-07-30): 재열람 paid·pages<20 경로에서 첫 렌더의 storyTitle=""가 캡처돼
+   * dbCompleteStory가 final_title을 빈 문자열로 덮어썼다(제목 소실). storyPagesRef와 같은 패턴.
+   */
+  const storyTitleRef = useRef(storyTitle);
+  useEffect(() => { storyTitleRef.current = storyTitle; }, [storyTitle]);
   const [authorName, setAuthorName] = useState(
     devPopupKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
   );
@@ -376,7 +384,12 @@ const PreviewStory = () => {
 
     // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
     if (routeStoryId && routeStoryId !== 'current') {
-      supabase.from('stories').select('*').eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
+      // [ADR-0019 / 설계검토 v1 위험 12] 컬럼 명시 — select('*')는 outline_20·messages(아이 발화
+      // 원문) 등 화면에 불필요한 필드를 소유자 브라우저로 흘린다. 미래에 본문을 담는 컬럼이
+      // 생겨도 자동 유출되지 않도록 화이트리스트로 좁힌다(shared-story Edge와 같은 패턴).
+      supabase.from('stories')
+        .select('pages, final_title, title, cover_image_url, character_data, theme, language, story_bible, payment_status')
+        .eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
         /* 일시 오류는 내쫓지 않는다 — not-found(진짜 삭제)만 리다이렉트 */
         if (error) {
           // 트랜지언트 쿼리 오류(네트워크 지연, RLS/세션 경쟁): 사용자를 도서관으로 내쫓지 않고 피드백만
@@ -390,7 +403,10 @@ const PreviewStory = () => {
           navigate("/my-library");
           return;
         }
-        const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imagePrompt?: string | null; imageUrl?: string | null }> | null) || [];
+        const dbPages = ((data.pages as unknown) as Array<{ pageNumber: number; content: string; imagePrompt?: string | null; imageUrl?: string | null; sceneSpec?: SceneSpecLite }> | null) || [];
+        // [ADR-0019] 서버 배달이 영속한 sceneSpec 복원 — 재열람 self-heal 이미지도 CAST MANIFEST를
+        // 유지한다(종전엔 DB 왕복에서 소실돼 산문 폴백으로 떨어졌다).
+        for (const p of dbPages) if (p.sceneSpec) sceneSpecsRef.current.set(p.pageNumber, p.sceneSpec);
         setStoryTitle((data.final_title as string | null) || (data.title as string | null) || '나만의 동화책');
         if (typeof data.cover_image_url === "string" && data.cover_image_url.length > 10) {
           setCoverImageUrl(data.cover_image_url);
@@ -454,13 +470,22 @@ const PreviewStory = () => {
           }
         }
         setStoryPages(loaded);
+        storyPagesRef.current = loaded; // 아래 배달·이미지 경로가 최신 스냅샷을 읽도록 동기 반영
         setDbBookLoaded(true); // 이 시점부터 빈 책 판정이 유효하다
         // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
         // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
         // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
-        setHasPaidDigital((data.payment_status as string) === 'paid'); /* [2026-07-08 결말노출 수정] 재열람도 결제 상태로만 판정 — 플래그 무관 */
+        const dbPaid = (data.payment_status as string) === 'paid';
+        setHasPaidDigital(dbPaid); /* [2026-07-08 결말노출 수정] 재열람도 결제 상태로만 판정 — 플래그 무관 */
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
+        // [ADR-0019] 결제됐는데 본문이 미완이면(Toss 복귀·과거 유실분) 서버 배달로 채운다 —
+        // 저작은 재유도(즉시), 레거시는 LLM. needsTextSelfHeal이 하려던 일의 실배선이자
+        // PR#614 복구 카드보다 앞서는 자동 복구다(카드는 이마저 실패한 최종 폴백으로 유지).
+        if (dbPaid && loaded.length < STORYBOOK_PAGE_COUNT) {
+          void completePaidBookInBackground();
+          return; // 이미지 생성은 배달 완료 후 completePaidBookInBackground가 전량 대상으로 착수
+        }
         // self-heal: 일시 실패로 imageUrl 없는데 prompt 있는 페이지만 재생성 (완성 페이지는 URL 로드, 재생성 X)
         const missing = loaded.filter((p) => p.imagePrompt && !p.imageUrl);
         if (missing.length > 0) generateAllImages(missing);
@@ -848,17 +873,26 @@ const PreviewStory = () => {
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-story-pages`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({ ...base, pageRange, ...(priorPages ? { priorPages } : {}) }),
+          // [ADR-0019] 세션 JWT 필수 — 유료 범위(5장~)는 서버가 호출자 신원으로 소유권·결제를
+          // 대조한다(publishable 키는 전 방문자 공유라 신원이 없다 — 설계검토 v1 위험 2).
+          // 익명 로그인도 정상 세션이라 토큰이 있고, 무료 범위는 무인증도 동작한다(절대룰 #6).
+          headers: await buildEdgeHeaders(),
+          body: JSON.stringify({
+            ...base,
+            // 게이트 대상 story — base에 없으면(레거시 세션·Toss 복귀 최소 바디) 현재 세션 값으로.
+            storyId: (base.storyId as string | undefined) ?? sessionStorage.getItem("dbStoryId") ?? undefined,
+            pageRange,
+            ...(priorPages ? { priorPages } : {}),
+          }),
         },
         150_000,
       );
       if (!resp.ok) throw new Error(`generate-story-pages ${resp.status}`);
       const data = await resp.json();
-      const pages = (data.pages ?? data.storybook?.pages ?? []) as Array<{ pageNumber: number; storyText: string; sceneDescription?: string }>;
+      const pages = (data.pages ?? data.storybook?.pages ?? []) as Array<{ pageNumber: number; storyText: string; sceneDescription?: string; sceneSpec?: SceneSpecLite }>;
+      // [ADR-0019] 재유도 배달은 sceneSpec을 함께 준다 — 유료 페이지 이미지의 캐릭터 일관성
+      // (CAST MANIFEST) 유지(설계검토 v1 위험 6: 배선 끊기면 절대룰 #8 저하가 결제 후에만 드러난다).
+      for (const p of pages) if (p.sceneSpec) sceneSpecsRef.current.set(p.pageNumber, p.sceneSpec);
       return pages.map((p) => ({
         number: p.pageNumber,
         content: p.storyText,
@@ -871,29 +905,32 @@ const PreviewStory = () => {
   );
 
   /**
-   * 백그라운드(3..N) 텍스트 1회 생성 → 포그라운드와 병합·영속·done. 실패 시 throw(호출자가 재시도/에러표시).
-   * freeze 방어의 재사용 코어: async 최초 실행 · 사용자 재시도 · 결제 후 텍스트 복구가 모두 이걸 쓴다.
-   * base=sessionStorage, priorPages=현재 포그라운드(첫N장) — stale closure 없이 최신 ref로.
-   * ⚠️ single-flight: 동시 호출(예: 백그라운드 진행 중 결제 → 복구)이 겹치면 진행 중 promise를 공유한다.
+   * [ADR-0019] 결제 후 유료 본문(5..N) **배달** — 서버가 재유도(저작, 즉시) 또는 LLM(레거시)으로
+   * 만들어 반환+DB 영속한 것을 받아 병합한다. 실패 시 throw(호출자가 재시도/에러표시).
+   * 미결제 선생성 경로는 제거됐다 — 이 함수는 결제 후(confirm 직후·Toss 복귀·재열람 미완)에만 불린다.
+   * base=sessionStorage(없으면 최소 바디 — 서버가 stories row에서 재료를 백필한다: Toss 복귀
+   * 새 탭엔 sessionStorage가 없다), priorPages=현재 무료 구간(첫N장).
+   * ⚠️ single-flight: 동시 호출(예: confirm 직후 + 재열람 복구)이 겹치면 진행 중 promise를 공유한다.
    *    중복 GPT-4o 콜(이중 과금) + 비결정 응답의 last-write 덮어쓰기(다른 텍스트로 영속)를 막는다.
    */
   const bgTextPromiseRef = useRef<Promise<void> | null>(null);
-  const runBackgroundText = useCallback((): Promise<void> => {
+  const deliverPaidText = useCallback((): Promise<void> => {
     if (bgTextPromiseRef.current) return bgTextPromiseRef.current; // 진행 중이면 dedupe
     const p = (async () => {
       const rawBase = sessionStorage.getItem("storyGenRequestBase");
-      if (!rawBase) throw new Error("storyGenRequestBase 없음");
-      const base = JSON.parse(rawBase) as Record<string, unknown>;
-      const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitle || "나만의 동화책";
+      const base = rawBase ? (JSON.parse(rawBase) as Record<string, unknown>) : {};
+      const bookTitle = (typeof base.finalTitle === "string" && base.finalTitle) || storyTitleRef.current || "나만의 동화책";
       const fg = storyPagesRef.current.filter((pg) => pg.number <= FREE_PREVIEW_PAGES);
       const outline20 = Array.isArray((base as { outline20?: unknown }).outline20)
         ? (base as { outline20: Array<{ page: number; beat?: string; storyText?: string }> }).outline20
         : [];
+      // 과도기 호환: 구세션의 outline엔 유료 storyText가 남아 있을 수 있다(strip 이전 요약) —
+      // 그 경우만 클라 조립이 성립하고, 신세션(strip됨)은 null → 서버 배달로 간다.
       const bgAuthored = authoredPagesInRange(outline20, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT));
       const bg = bgAuthored
         ?? await callGenerateStoryPages(base, backgroundRange(FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT), toPriorPages(fg));
       if (!isMountedRef.current) return;
-      // [SceneSpec] authored 경로에서만 채움 — LLM 폴백 경로는 sceneSpec 없음(현행 등장판정 폴백으로 자연히 처리)
+      // [SceneSpec] authored 경로에서만 채움 — 서버 배달 경로는 callGenerateStoryPages가 응답에서 등록.
       if (bgAuthored) for (const r of bgAuthored) if ((r as { sceneSpec?: SceneSpecLite }).sceneSpec) sceneSpecsRef.current.set(r.number, (r as { sceneSpec?: SceneSpecLite }).sceneSpec!);
       // ⚠️ 라이브 state(prev)에 백그라운드만 병합한다 — 스냅샷 fg는 storyPagesRef에서 읽은
       //   것인데, generateAllImages는 isGeneratingImage:true를 **state에만** 세팅(:974)하고
@@ -910,6 +947,8 @@ const PreviewStory = () => {
       });
       setPreviewTextGen("done");
       // sessionStorage 스냅샷은 content·imagePrompt만 쓴다(imageUrl·플래그 무관) → 스냅샷 fg로 충분.
+      // [ADR-0019] 전문 스냅샷은 **결제 후에만** 쓰인다(이 함수 자체가 결제 후 전용) — 성공기준 ②
+      // (미결제 sessionStorage에 5장 이상 텍스트 0건)와 충돌하지 않는다.
       const mergedForStore = mergePagesByNumber(fg, bg);
       sessionStorage.setItem("generatedStorybook", JSON.stringify({
         // storyId 표식 — 복구 폴백이 **이 책의 사본인지** 대조한다(없으면 다른 책 내용을 복원한다)
@@ -920,7 +959,7 @@ const PreviewStory = () => {
     })().finally(() => { bgTextPromiseRef.current = null; });
     bgTextPromiseRef.current = p;
     return p;
-  }, [callGenerateStoryPages, storyTitle]);
+  }, [callGenerateStoryPages]);
 
   const generateTextPagesAsync = useCallback(async () => {
     const rawBase = sessionStorage.getItem("storyGenRequestBase");
@@ -964,38 +1003,42 @@ const PreviewStory = () => {
       return;
     }
 
-    // 2) 백그라운드: 나머지 텍스트. 저렴한 재시도 1회 후, 실패해도 **침묵하지 않는다**.
-    //   (과거 버그: catch가 length===0에서만 에러 → 첫2장 있으면 침묵 삼킴 → freeze. 이제 length 무관 error 노출.)
-    setPreviewTextGen("background");
-    try {
-      await runBackgroundText();
-    } catch (e1) {
-      console.warn("[preview-async] 백그라운드 1차 실패 — 재시도:", e1);
+    // 2) [ADR-0019] 백그라운드 **선생성 제거** — 유료 본문(5~20)은 결제 전 어디에도 만들지 않는다
+    //    (성공기준 ②③의 본체). 미결제 화면은 잠금 placeholder가 받는다(padWithLockedPlaceholders —
+    //    content를 안 쓰므로 렌더 변화 0). 결제된 상태로 이 경로에 오는 드문 경우(결제 후 재생성)만
+    //    즉시 배달을 돌린다.
+    setPreviewTextGen("done");
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true") {
+      setPreviewTextGen("background");
       try {
-        if (!isMountedRef.current) return;
-        await runBackgroundText();
-      } catch (e2) {
-        console.error("[preview-async] 백그라운드 재시도 실패:", e2);
-        if (isMountedRef.current) setPreviewTextGen("error");
+        await deliverPaidText();
+      } catch (e1) {
+        console.warn("[paywall] 결제 후 배달 1차 실패 — 재시도:", e1);
+        try {
+          if (!isMountedRef.current) return;
+          await deliverPaidText();
+        } catch (e2) {
+          console.error("[paywall] 결제 후 배달 재시도 실패:", e2);
+          if (isMountedRef.current) setPreviewTextGen("error");
+        }
       }
     }
-  }, [callGenerateStoryPages, runBackgroundText, toast]);
+  }, [callGenerateStoryPages, deliverPaidText, toast]);
 
-  /** 사용자 수동 재시도(에러 배너) — 백그라운드 텍스트만 다시. */
+  /** 사용자 수동 재시도(에러 배너) — 유료 본문 배달만 다시(결제 후 전용 — 미결제엔 이 배너가 안 뜬다). */
   const retryBackgroundText = useCallback(async () => {
     setPreviewTextGen("background");
     try {
-      await runBackgroundText();
-      // 이미 결제한 유저가 배너로 복구한 경우, 새로 온 3장~ 페이지의 이미지도 생성(텍스트만 오고 그림 없는 상태 방지).
-      // (미결제 유저는 결제 시 생성되므로 여기서 안 만든다 — "이미지는 결제 시" 설계.)
+      await deliverPaidText();
+      // 배너로 복구한 경우, 새로 온 5장~ 페이지의 이미지도 생성(텍스트만 오고 그림 없는 상태 방지).
       if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true") {
         void generateAllImages(storyPagesRef.current);
       }
     } catch (e) {
-      console.error("[preview-async] 수동 재시도 실패:", e);
+      console.error("[paywall] 수동 재시도 실패:", e);
       if (isMountedRef.current) setPreviewTextGen("error");
     }
-  }, [runBackgroundText]);
+  }, [deliverPaidText]);
 
   /** 포그라운드 실패(페이지 0장) 대기화면의 "다시 만들기" — 전체 생성 재시작(감사 P0-2①).
    *  generateTextPagesAsync가 시작 즉시 phase를 foreground로 바꿔 버튼이 사라지지만,
@@ -1272,29 +1315,29 @@ const PreviewStory = () => {
   };
 
   /**
-   * [감사 P0-2③] 결제 confirm 후처리 — (미완이면) 텍스트 복구 → 완성 영속 → 잠금 페이지 이미지 착수.
-   * handlePayment에서 분리한 이유: 이 체인은 최악 수 분(runBackgroundText 150s 타임아웃 ×2)이라
+   * [감사 P0-2③] 결제 confirm 후처리 — (미완이면) 유료 본문 배달 → 완성 영속 → 잠금 페이지 이미지 착수.
+   * handlePayment에서 분리한 이유: 이 체인은 최악 수 분(LLM 폴백 150s 타임아웃 ×2)이라
    * 결제 모달이 이걸 기다리면 "결제 처리 중..."이 돈 낸 직후에 수 분 고정된다 — 화면 멈춤으로 읽히는
-   * 최악의 타이밍. 순서·실패 처리는 분리 전과 동일(회귀 없음) — 모달이 기다리지 않게 됐을 뿐이고,
+   * 최악의 타이밍. [ADR-0019] 주 경로(저작 재유도)는 서버가 0콜로 즉시 배달하므로 이 체인의
+   * 전형 소요는 1왕복(수백 ms)이다 — 성공기준 ④(결제 직후 대기 체감 증가 0).
    * 실패는 침묵하지 않고 error 상태 + 재시도 배너(유료도 표시)가 복구 경로를 보장한다.
    */
   const completePaidBookInBackground = async () => {
-    // freeze 복구: 백그라운드 텍스트가 미완(=포그라운드 N장만)인 채 결제하면 나머지 텍스트를 먼저 채운다.
-    // (과거 버그: 결제 후 generateAllImages만 → 미완 유저는 결제해도 3장~ 텍스트가 영영 안 옴. 이미지뿐 아니라 텍스트도 복구.)
+    // [ADR-0019] 결제 전엔 유료 본문이 클라에 없다(선생성 제거) — 결제 확인 후 여기서 배달받는다.
     if (storyPagesRef.current.length < STORYBOOK_PAGE_COUNT) {
       // 결제 *이전부터* 남아 있던 stale "error"(재시도 배너 떠 있는 채 결제하는, 명시적으로 지원되는
       // 경로)가 persist effect의 완성표시 가드를 통과시키지 않도록, 이번 결제 건의 복구가 "진행 중"임을
       // 먼저 선언한다 — 이로써 가드의 "error"는 항상 "이 복구 시도가 끝나고 포기됨"만 뜻한다.
       if (isMountedRef.current) setPreviewTextGen("background");
-      // 저렴한 재시도 1회 — 단발 실패(이 버그의 원인인 150s 타임아웃)에도 유료 유저가 2장에 갇히지 않도록.
+      // 저렴한 재시도 1회 — 단발 실패(LLM 폴백 타임아웃 등)에도 유료 유저가 무료 구간에 갇히지 않도록.
       try {
-        await runBackgroundText();
+        await deliverPaidText();
       } catch (e1) {
-        console.warn("[preview-async] 결제 후 텍스트 복구 1차 실패 — 재시도:", e1);
+        console.warn("[paywall] 결제 후 배달 1차 실패 — 재시도:", e1);
         try {
-          await runBackgroundText();
+          await deliverPaidText();
         } catch (e2) {
-          console.error("[preview-async] 결제 후 텍스트 복구 재시도 실패:", e2);
+          console.error("[paywall] 결제 후 배달 재시도 실패:", e2);
           if (isMountedRef.current) setPreviewTextGen("error");
           toast({ title: "뒷부분을 불러오지 못했어요", description: "‘다시 시도’를 눌러 주세요.", variant: "destructive" });
         }
@@ -1316,7 +1359,8 @@ const PreviewStory = () => {
       // 미완이면 in-progress로 남긴다: payment_status='paid'와의 조합으로 이미 식별되므로
       // 새 status 값(=마이그레이션)이 필요 없다.
       if (canMarkCompleted(pagesForDb.length, STORYBOOK_PAGE_COUNT)) {
-        await dbCompleteStory(dbStoryId, storyTitle, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
+        // storyTitleRef: DB-load effect의 stale closure에서 불려도 최신 제목(선언부 주석 참조)
+        await dbCompleteStory(dbStoryId, storyTitleRef.current, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
       } else {
         console.warn(
           `[preview-async] 미완(${pagesForDb.length}/${STORYBOOK_PAGE_COUNT}) — 완성표시 보류. ` +
@@ -1473,16 +1517,19 @@ const PreviewStory = () => {
     const coverUrl =
       pages[0]?.imageUrl ??
       (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
+    // [ADR-0019] pages는 원자 병합(merge_story_pages) — 전체 치환 UPDATE는 서버 배달분과
+    // 경합 시 본문 16장을 지울 수 있다(설계검토 v2 위험 2-A). 병합은 부분 배열로도 안전.
+    const merged = await mergePagesToDb(storyId, pages);
+    if (!merged) console.error("[payment] 결제 전 백업(pages 병합) 실패(결제는 계속)");
     const { error } = await supabase
       .from("stories")
       .update({
-        pages: pages as unknown as Json,
-        cover_image_url: coverUrl,
+        ...(coverUrl ? { cover_image_url: coverUrl } : {}),
         title: storyTitle || "나만의 동화책",
         final_title: storyTitle || "나만의 동화책",
       })
       .eq("id", storyId);
-    if (error) console.error("[payment] 결제 전 백업 실패(결제는 계속):", error.message);
+    if (error) console.error("[payment] 결제 전 백업(메타) 실패(결제는 계속):", error.message);
   };
 
   const syncPagesToDb = async (storyId: string) => {
@@ -1490,10 +1537,16 @@ const PreviewStory = () => {
     const coverUrl =
       pages[0]?.imageUrl ??
       (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
-    const { error } = await supabase
-      .from("stories")
-      .update({ pages: pages as unknown as Json, cover_image_url: coverUrl, status: "completed" })
-      .eq("id", storyId);
+    // [ADR-0019] ①pages 원자 병합(위 backup과 동일 근거 — 부분 배열이 서버 배달분을 못 지운다)
+    // ②status='completed'는 **전량일 때만**(설계검토 v2 위험 2-B: error 창의 부분 동기화가
+    //   4장+completed를 영구 확정하던 절반 잔존 구멍) ③cover는 null로 지우지 않는다(위험 2-C).
+    const merged = await mergePagesToDb(storyId, pages);
+    if (!merged) { console.error("syncPagesToDb: pages 병합 실패"); return; }
+    const scalar: { cover_image_url?: string; status?: string } = {};
+    if (coverUrl) scalar.cover_image_url = coverUrl;
+    if (canMarkCompleted(pages.length, STORYBOOK_PAGE_COUNT)) scalar.status = "completed";
+    if (Object.keys(scalar).length === 0) return;
+    const { error } = await supabase.from("stories").update(scalar).eq("id", storyId);
     if (error) console.error("syncPagesToDb failed", error);
   };
 

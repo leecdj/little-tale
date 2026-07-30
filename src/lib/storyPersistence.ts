@@ -13,6 +13,13 @@ export interface ProgressPayload {
   storyBible?: Json;
   factPack?: Json;
   outline20?: Json;
+  /**
+   * [ADR-0019] 저작 재유도의 결손 입력(0-3). 결제 시 서버가 이 값 + answers로
+   * buildAuthoredBookOutputs를 재실행해 유료 본문을 만든다 — 값이 어긋나면 다른 책이 나온다
+   * (서버 체크섬이 잡아 LLM 폴백). ⚠️ 마이그레이션 20260731100000 적용 전엔 이 키를 보내면
+   * GRANT 부재로 update 전체가 실패하므로 숫자일 때만 싣는다(saveProgress).
+   */
+  variationSeed?: number | null;
 }
 
 function profileId(): string | null {
@@ -72,10 +79,30 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
       story_bible: p.storyBible ?? null,
       fact_pack: p.factPack ?? null,
       outline_20: p.outline20 ?? null,
+      ...(typeof p.variationSeed === 'number' ? { variation_seed: p.variationSeed } : {}),
       last_saved_at: new Date().toISOString(),
     })
     .eq('id', storyId);
   if (error) console.error('saveProgress failed', error);
+}
+
+/**
+ * [ADR-0019] stories.pages **원자 병합** — 서버 RPC(merge_story_pages, FOR UPDATE 행잠금)로
+ * pageNumber 단위 병합한다. 쓰기 주체가 4곳(백업·sync·complete·서버 배달)이라 전체 치환
+ * UPDATE는 lost update를 만든다(설계검토 v2 위험 2-A: 이미지 URL 유실 vs 본문 16장 유실).
+ * 규칙: incoming의 비어있지 않은 필드가 이기고, 없는 페이지·필드는 기존 값 보존 —
+ * 부분 배열로 호출해도 남의 페이지를 지울 수 없다.
+ */
+export async function mergePagesToDb(
+  storyId: string,
+  pages: Array<{ pageNumber: number; content: string; imagePrompt?: string | null; imageUrl?: string | null; sceneSpec?: unknown }>,
+): Promise<boolean> {
+  const { error } = await supabase.rpc('merge_story_pages', {
+    p_story_id: storyId,
+    p_pages: pages as unknown as Json,
+  });
+  if (error) { console.error('mergePagesToDb failed', error); return false; }
+  return true;
 }
 
 /**
@@ -133,19 +160,28 @@ export async function setPaid(storyId: string): Promise<boolean> {
   return true;
 }
 
-/** 완성본 저장. 성공 여부 반환(critical). */
+/**
+ * 완성본 저장. 성공 여부 반환(critical).
+ * [ADR-0019] pages는 전체 치환이 아니라 **원자 병합**(merge_story_pages) — 서버 배달이 방금
+ * 써 둔 본문·다른 경로의 이미지 URL과 경합해도 서로를 지우지 않는다(설계검토 v2 위험 2-A).
+ */
 export async function completeStory(
   storyId: string,
   finalTitle: string,
   pages: Json,
   coverImageUrl: string | null,
 ): Promise<boolean> {
+  const merged = await mergePagesToDb(
+    storyId,
+    (Array.isArray(pages) ? pages : []) as Array<{ pageNumber: number; content: string }>,
+  );
+  if (!merged) { console.error('completeStory: pages 병합 실패'); return false; }
   const { error } = await supabase
     .from('stories')
     .update({
-      final_title: finalTitle,
-      pages,
-      cover_image_url: coverImageUrl,
+      // 빈 제목·빈 표지로 기존 값을 지우지 않는다 — stale closure·부분 상태에서 불려도 안전
+      ...(finalTitle ? { final_title: finalTitle } : {}),
+      ...(coverImageUrl ? { cover_image_url: coverImageUrl } : {}),
       status: 'completed',
       last_saved_at: new Date().toISOString(),
     })
