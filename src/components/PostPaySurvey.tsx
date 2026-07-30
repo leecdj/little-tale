@@ -1,9 +1,11 @@
 /**
  * 결제 후 3문항 만족도 서베이 카드 (F10 — 2026-07-29 마케팅 감사).
  *
- * 익명 계약(개인정보 처리방침 §추적 도구 미사용과 정합):
- * - 서버로 가는 것은 {book,child,reco} 정수 점수뿐 — 자유입력 없음, 유저 연결 저장 없음
- *   (엣지 submit-survey가 funnel_events 카운터로만 집계).
+ * 익명 계약(개인정보 처리방침 §2 수집 항목과 정합):
+ * - 점수 {book,child,reco}는 유저 연결 없이 funnel_events 카운터로만 집계된다.
+ * - **선택 자유서술(2026-07-31 추가)** — 쓰면 `survey_comments`에 저장되지만 그 표에는
+ *   작성자 식별 컬럼이 없고 날짜만 남는다. 연락처는 서버가 지운다(`_shared/surveyComment.ts`).
+ *   ⚠️ 이 항목 때문에 개인정보처리방침 §2 표에 행이 추가됐다 — 문구를 바꾸려면 그 표도 같이.
  * - 제출/닫기 여부는 이 기기(localStorage/sessionStorage)에만 남는다.
  *
  * 노출 계약: 결제 완료(hasPaidDigital) 화면에서만 렌더 — 호출부(PreviewStory 완성 섹션)가 보장.
@@ -19,6 +21,7 @@ import {
   SURVEY_MAX_SCORE,
   isCompleteSurvey,
   surveyDoneStorageKey,
+  COMMENT_MAX_LENGTH,
   type SurveyKey,
 } from "@/lib/postPaySurvey";
 import { cn } from "@/lib/utils";
@@ -50,6 +53,8 @@ export const PostPaySurvey = ({
   className?: string;
 }) => {
   const [draft, setDraft] = useState<Partial<Record<SurveyKey, number>>>({});
+  /** 선택 자유서술 — 비어 있어도 제출된다(별 3개만 필수). */
+  const [comment, setComment] = useState("");
   const [phase, setPhase] = useState<"idle" | "submitting" | "thanks">("idle");
   const [softError, setSoftError] = useState(false);
   const [hidden, setHidden] = useState(() => readDone(storyId) || readDismissed());
@@ -60,7 +65,12 @@ export const PostPaySurvey = ({
     if (!isCompleteSurvey(draft) || phase === "submitting") return;
     setPhase("submitting");
     setSoftError(false);
-    const { data, error } = await supabase.functions.invoke("submit-survey", { body: draft });
+    // comment는 **비었으면 아예 보내지 않는다** — 서버가 빈 문자열을 받고 판단하게 하는 것보다
+    // 필드 자체가 없는 편이 계약이 좁고, 엣지의 "허용 필드 외 거부" 검사와도 잘 맞는다.
+    const trimmed = comment.trim();
+    const { data, error } = await supabase.functions.invoke("submit-survey", {
+      body: trimmed ? { ...draft, comment: trimmed } : draft,
+    });
     const ok = !error && !!(data as { ok?: boolean } | null)?.ok;
     if (!ok) {
       // 서베이는 본 흐름이 아니다 — 조용히 재시도 가능 상태로 되돌린다(감사 F7 정직 UX).
@@ -102,8 +112,11 @@ export const PostPaySurvey = ({
     <div className={cn("bg-card rounded-xl border border-border/60 p-5 flex flex-col gap-4", className)}>
       <div className="text-center space-y-1">
         <h3 className="font-bold text-foreground text-sm">오늘의 책, 어땠나요?</h3>
+        {/* 🔴 이 문구는 **구현과 일치해야 한다**. 자유서술이 생기면서 "이름·이메일은 저장되지
+            않아요"만으로는 부족해졌다 — 글도 저장되지만 누가 썼는지는 남지 않는다는 사실을
+            그대로 말한다. 연락처를 지운다는 것도 미리 알려야 서버 제거가 조용한 변조가 아니다. */}
         <p className="text-[11px] text-muted-foreground break-keep">
-          답변은 익명으로 집계돼요 — 이름·이메일은 저장되지 않아요.
+          누가 썼는지는 저장하지 않아요 — 전화번호·이메일은 지우고 보관해요.
         </p>
       </div>
 
@@ -165,6 +178,42 @@ export const PostPaySurvey = ({
           </div>
         </div>
       ))}
+      </div>
+
+      {/* 선택 자유서술 — 별점 **아래**에 둔다. 위에 두면 빈 입력창이 문턱처럼 보여
+          점수만 주려던 사람도 멈칫한다(응답률 손해). 라벨에 "선택"을 명시. */}
+      <div className="space-y-1.5">
+        <label
+          htmlFor="survey-comment"
+          className="text-xs font-semibold text-foreground/85 break-keep block"
+        >
+          더 하고 싶은 말 <span className="font-normal text-muted-foreground">(선택)</span>
+        </label>
+        <textarea
+          id="survey-comment"
+          value={comment}
+          onChange={(e) => {
+            setComment(e.target.value);
+            // 쓰는 만큼 늘어난다 — 기본 2줄로 카드를 짧게 유지하되, 몇 문장 쓰는 사람이
+            // 2줄 스크롤 안에 갇히지 않게. 상한(≈6줄)을 둬 카드가 화면을 먹지 않게 막는다.
+            const el = e.currentTarget;
+            el.style.height = "auto";
+            el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+          }}
+          maxLength={COMMENT_MAX_LENGTH}
+          rows={2}
+          placeholder="어떤 점이 좋았는지, 뭐가 아쉬웠는지 편하게 적어 주세요."
+          className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2
+            text-[13px] text-foreground placeholder:text-muted-foreground/70
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+            focus-visible:ring-offset-2"
+        />
+        {/* 글자수는 **가까워졌을 때만** 보여준다 — 늘 떠 있으면 "채워야 하는 칸"처럼 읽힌다. */}
+        {comment.length > COMMENT_MAX_LENGTH - 60 && (
+          <p className="text-[11px] text-right text-muted-foreground" aria-live="polite">
+            {comment.length} / {COMMENT_MAX_LENGTH}
+          </p>
+        )}
       </div>
 
       {softError && (

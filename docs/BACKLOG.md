@@ -41,6 +41,8 @@
 - [ ] **[정리] 8/1 Actions 리셋 후 CI·deploy-reminder 재가동을 확인한다** — **목표**: 원격 안전망(CI 하드게이트 + 마이그레이션 리마인더) 복구 — 지금은 러너 미배정으로 전면 다운이고 로컬 `npm run verify`가 유일 게이트다. **성공기준**: `gh run list --limit 3` 전부 conclusion=success + 러너 배정 확인(`jobs[0].runner_name` 비어 있지 않음). 사용자 결정 = 한도 상향 없이 리셋 대기(2026-07-30). 러너 미배정 판별법 = job의 `steps` 0개·`runner_name` 빈값(코드 실패와 구분). AIW 후속 3건(커널 교체·플러그인 제거·hook 패치)은 실행 완료 — `docs/audits/2026-07-30-ai-workflow.md` §후속 실행 기록. (S)
 - [ ] **[정리] Cursor 사용 여부를 확정하고 지시 자산을 정합화한다** (사용자 확답 1줄) — **목표**: 커널 작업 원칙 1이 Cursor Agent에 역할을 배정하는데 리포에 Cursor 규칙 파일이 0개 = Cursor 세션은 무규칙으로 돈다(절대룰을 모른다). **성공기준**: 쓴다면 `AGENTS.md` 1장(커널 요약+절대룰 9개) 신설 후 Cursor에서 로드 확인 · 안 쓴다면 커널 작업 원칙 1에서 Cursor 배정 삭제. 근거 = `docs/audits/2026-07-30-ai-workflow.md` §A 도구별 커버리지 구멍(현 판정 "미사용 추정"). `[확인법]` `ls AGENTS.md .cursorrules .cursor 2>/dev/null` 결과가 결정과 일치. (S)
 
+- [ ] **[접근성] `variant="default"` 버튼 대비를 AA(4.5:1)로 올린다** — **목표**: 기본 버튼이 앱 어디서 쓰이든 글자가 읽힌다. **근거(실측 2026-07-31)**: `--primary`(hsl 12 80% 62%) 위에 `--primary-foreground`(순백)이라 대비 **3.0:1** — 16px semibold는 large text가 아니라 4.5:1이 필요하다. 서베이 제출 버튼은 `text-hero-ink`로 덮어 4.86:1로 개별 해소했으나(PR#623) **토큰 자체는 그대로**라 나머지 호출부는 미달이다. **성공기준**: `default` 호출부 전수에서 대비 ≥4.5 · hero/cute 등 다른 variant 회귀 0. 후보 = `--primary-foreground`를 짙은 잉크로 바꾸거나 `--primary` 명도를 낮춤(브랜드 색 변경이라 편집장 판정 필요). `[확인법]` 브라우저에서 `default` 버튼 하나의 계산된 색으로 대비 계산 ≥4.5. (M)
+
 ## 🧊 LATER (≤30 — 할 의사 있음, 런칭 후/정의 미완)
 
 - [ ] **[품질] companion 챗 카피 후속** — Q9 질문 꼬리 다양화 · `seed_tts_corpus` 씨딩 단위(문장) vs 런타임 키(버블) 불일치 확인. (*Chat 열 미반영 리스크는 스냅샷 가드가 완화 중.) (S)

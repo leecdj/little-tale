@@ -142,6 +142,15 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 - **의존 마이그레이션:** `20260730000000_create_funnel_events.sql`(F4) — `increment_funnel_stage` RPC가 없으면 이 함수는 **100% 500을 반환**한다(클라는 소프트 에러만 보여 조용히 실패).
 - **배포 순서(필수):** ① 프로덕션에 RPC 존재 확인(`select proname from pg_proc where proname='increment_funnel_stage';`) → 없으면 `supabase db push` ② `supabase functions deploy submit-survey` ③ **실측**: 로그인 세션 JWT로 curl → 200 `{ok:true}` + `SELECT * FROM funnel_events WHERE stage LIKE 'survey_%';` row 생성 확인(배포 실행≠반영 — 절대룰 #3).
 - **상태:** ✅ 머지·배포·프로덕션 실측 완료(2026-07-31 — 200/401/400 + `funnel_events` row 생성).
+- **🔴 선택 자유서술 추가분(2026-07-31)** — 의존 마이그레이션이 **하나 더** 생겼다:
+  `20260801000000_create_survey_comments.sql`. 없으면 글을 적어 보낸 사람만 500을 받는다
+  (점수만 준 사람은 멀쩡해서 **부분 장애로 보이지 않는다** — 놓치기 쉬운 형태다).
+  순서: ① SQL Editor로 마이그레이션 적용(`db push`는 이 프로젝트에서 권한 오류 — D5 참조)
+  ② `supabase functions deploy submit-survey --project-ref your-project-ref`
+  ③ 실측: 글 포함 curl → 200 + `select count(*) from survey_comments;` 증가 ·
+  연락처 섞은 글 → 저장본에 `[삭제됨]` · 301자 → 400.
+  ⚠️ **배포 없이 마이그레이션만 적용하면** 구 함수가 `comment` 필드를 "허용 외 키"로 보고
+  전부 400을 준다 — 마이그레이션과 배포는 한 창에서 이어서 한다.
 
 ### create-share-link · shared-story (F9 — 공유 링크)
 - **의존 마이그레이션:** `20260731000000_create_story_shares.sql`. 없으면 두 함수가 42P01로 깨진다.
