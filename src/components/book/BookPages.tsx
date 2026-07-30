@@ -19,7 +19,6 @@ import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { GameGlyph } from "@/components/GameGlyph";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { authorLetter } from "@/lib/authorLetter";
-import { cardTone } from "@/lib/cardTone";
 import { coverByline } from "@/lib/paywallCopy";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
 import { cn } from "@/lib/utils";
@@ -409,31 +408,39 @@ BlankPage.displayName = "BlankPage";
  * 앞 면지(endpaper) — 리틀테일이 어린 작가에게 보내는 편지.
  * 데스크탑에서 책을 펼치면 좌측 절반이 순백이라 "로딩 실패"로 읽혔다(감사 P·1).
  * 실제 하드커버 책의 면지 자리이고, 하필 결제를 결정하는 화면이라 가장 비싼 공백이었다.
- * 테마 톤은 cardTone과 같은 매핑을 따른다 — 새 색 발명 없이 이미 있는 테마 정체성을 편지지로 확장.
+ * [T5 2026-07-30] 편지지 색은 테마 무관 **peach 고정**(CEO 확정) — 책 모형의 핑크빛과
+ * 한 계열로 통일한다. 새 hex 없음: DESIGN.md 4색 팔레트의 peach 토큰 그대로
+ * (cardTone의 band 25% / wash 40% 강도 문법을 peach로 고정한 것 — 강도 근거는 종전 실측:
+ * tile 15%는 종이 위에서 안 보였고, band 25%가 지면 전체 색지로 읽히는 최소 강도).
+ * 본문은 인생 레슨 노트 — 문장별 줄 렌더(가독성), 원문은 authorLetter.ts(CEO 확정).
  * 모바일(mobileSpread)에서는 렌더하지 않는다 — 단면 뷰라 읽기를 방해한다.
  */
 export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorName: string }>(
   ({ theme, authorName }, ref) => {
     const letter = authorLetter(theme, authorName);
-    const tone = cardTone(theme);
     return (
       <div ref={ref} className="book-page h-full font-sans">
         <div className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
-          {/* 테마 색 워시 — 종이 자체를 물들인다(면지 관습).
-              ⚠️ tone.tile(15%)은 선택카드의 **흰 칩 위**를 전제한 값이라 종이 위에선 안 보였다(실측).
-              면지는 지면 전체가 색지여야 테마가 읽히므로 band(25%)를 쓰고, 위아래로 짙게 깔아 깊이를 준다. */}
-          <div className={cn("pointer-events-none absolute inset-0", tone.band)} aria-hidden />
+          {/* peach 색 워시 — 종이 자체를 물들인다(면지 관습). 강도 근거는 헤더 주석. */}
+          <div className="pointer-events-none absolute inset-0 bg-peach/25" aria-hidden />
           <div
-            className={cn("pointer-events-none absolute inset-0 bg-gradient-to-b to-transparent opacity-70", tone.wash)}
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-peach/40 to-transparent opacity-70"
             aria-hidden
           />
           <div className="pointer-events-none absolute inset-0 storybook-pattern" aria-hidden />
 
-          <div className="relative flex w-full max-w-[17rem] flex-col items-center gap-5">
+          <div className="relative flex w-full max-w-[19rem] flex-col items-center gap-4">
             <div className="h-px w-14 bg-gold/70" aria-hidden />
             <p className="text-[15px] font-bold text-ink break-keep">{letter.greeting}</p>
-            <p className="text-[13.5px] leading-[1.9] text-ink/85 break-keep">{letter.body}</p>
-            <p className="text-[13px] leading-[1.8] text-ink/70 break-keep">{letter.closing}</p>
+            {/* 노트 형태 — 문장별 줄. 중앙 정렬 6줄은 래그가 심해 본문만 좌측 정렬. */}
+            <div className="space-y-1.5 text-left">
+              {letter.body.map((line) => (
+                <p key={line} className="text-[13px] leading-[1.75] text-ink/85 break-keep">
+                  {line}
+                </p>
+              ))}
+            </div>
+            <p className="text-[12.5px] leading-[1.8] text-ink/70 break-keep">{letter.closing}</p>
             <div className="h-px w-14 bg-gold/70" aria-hidden />
             <p className="text-[12px] tracking-[0.12em] text-ink/60">{letter.signature}</p>
           </div>
