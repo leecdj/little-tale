@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { choiceCardArt, firstEmoji, stripLeadingEmoji } from "./choiceCardArt.ts";
+import {
+  choiceCardArt,
+  firstEmoji,
+  stripLeadingEmoji,
+  nextImgRetryDelayMs,
+  CARD_IMG_MAX_RETRIES,
+} from "./choiceCardArt.ts";
 
 // ── firstEmoji ──────────────────────────────────────────────────────────────
 
@@ -40,4 +46,18 @@ test("choiceCardArt: id 있으면 image kind + webp 경로", () => {
 test("choiceCardArt: id 없으면 glyph 폴백 (레거시 string[] 경로) — 절대 깨지지 않음", () => {
   assert.deepEqual(choiceCardArt({}), { kind: "glyph" });
   assert.deepEqual(choiceCardArt({ id: "" }), { kind: "glyph" });
+});
+
+// ── nextImgRetryDelayMs (T3 2026-07-30) ─────────────────────────────────────
+// 프로덕션 실측: 카드·그림·id·서빙 전부 무결한데 모바일 순단 1회로 그림이 영구히
+// 글리프로 떨어졌다(재시도 0회). 일시 실패는 재시도로 흡수하고, 소진 후에만 글리프 확정.
+
+test("nextImgRetryDelayMs: 실패 0·1회차 → 점증 지연으로 재시도", () => {
+  assert.equal(nextImgRetryDelayMs(0), 1_500);
+  assert.equal(nextImgRetryDelayMs(1), 3_000);
+});
+
+test("nextImgRetryDelayMs: 최대 재시도 소진 → null (글리프 확정)", () => {
+  assert.equal(nextImgRetryDelayMs(CARD_IMG_MAX_RETRIES), null);
+  assert.equal(nextImgRetryDelayMs(CARD_IMG_MAX_RETRIES + 5), null);
 });

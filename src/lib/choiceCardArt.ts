@@ -29,3 +29,19 @@ export function choiceCardArt(option: { id?: string }): CardArt {
   }
   return { kind: "glyph" };
 }
+
+/**
+ * [T3 2026-07-30] 카드 일러스트 로드 실패 재시도 판정 (순수).
+ *
+ * 왜: 프로덕션 실측으로 카드 데이터·그림 파일·id 배선·서빙이 전부 무결함을 확인했는데도
+ * "그림 없는 힌트"가 보고됐다 — 원인은 img 로드가 한 번 실패하면(모바일 순단) 재시도 없이
+ * 영구 글리프로 떨어지는 렌더 코드. 일시 실패는 점증 지연 재시도로 흡수하고,
+ * 소진 후에만 글리프를 확정한다(글리프 폴백 자체는 "절대 깨지지 않음" 계약 그대로).
+ *
+ * @param failCount 지금까지의 로드 실패 횟수 (0 = 첫 실패 직후)
+ * @returns 다음 재시도까지 지연(ms), null = 재시도 소진(글리프 확정)
+ */
+export const CARD_IMG_MAX_RETRIES = 2;
+export function nextImgRetryDelayMs(failCount: number): number | null {
+  return failCount < CARD_IMG_MAX_RETRIES ? (failCount + 1) * 1_500 : null;
+}
