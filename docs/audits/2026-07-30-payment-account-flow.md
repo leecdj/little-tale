@@ -61,6 +61,8 @@
 8. 화면: **"주문을 만들지 못했어요. 잠시 후 다시 시도해주세요."** (`PreviewStory.tsx:1454`) — 잠시 후 다시 해도 영원히 같다
    - mock 모드(현 프로덕션)에선 `confirm-payment`가 같은 404 → **"결제 확인에 실패했어요"** (`:1498`)
 
+> ✅ **2단계(중복 감지)는 실측 확인됨**(2026-07-30): 프로덕션 GoTrue가 `422 email_exists` + "A user with this email address has already been registered"를 반환한다. 열거 방지로 숨기지 않으므로 이 동선은 **가설이 아니라 확정**이다. 구현 시 문자열 대신 `error_code`를 1차 판정으로 쓸 것.
+
 **`src/lib/auth.ts:70-75`는 이 케이스를 "rare 케이스라 MVP에선 보류"로 판단했다. 그 판단은 같은 리포의 `PreviewStory.tsx:1311`가 사용자를 그 경로로 직접 안내하고 있다는 사실을 계산에 넣지 않았다.** 재구매는 rare가 아니라 리텐션의 정의다.
 
 부수 위험: `dbStoryId`가 비어 있으면 서버가 **새 유저의 최신 in-progress를 paid로 마킹**한다(`storyOwnership.ts:59-75`) — 낮은 확률로 **엉뚱한 책이 열리는 결제 오배정**.
@@ -97,19 +99,19 @@
 
 **따라서 순서가 중요하다:** `getOrCreateInProgressStory`에 `payment_status='unpaid'` 조건을 넣는 것이 P0-3 노출 수정보다 **먼저**다.
 
-### 🔴 P0-5. 세션 해석 전 창에서 익명 유저가 계정 단계를 건너뛰고 결제한다
+### 🔴 P0-5. 세션 해석 전 창에서 익명 유저가 계정 단계를 건너뛰고 결제한다 → **해소(PR#667)**
 
-> 2차 설계검토(인라인 승계 검토) 중 발견. 승계와 무관한 **독립 결함**이라 별도로 고친다.
+> 2차 설계검토(인라인 승계 검토) 중 발견. 승계와 무관한 **독립 결함**이라 별도로 고쳤다.
 
-`useAuth`는 `loading`을 노출하는데 `PreviewStory.tsx:1222`는 `isAnonymous`만 구조분해한다. `user`가 아직 null인 동안 `isAnonymous`는 `false`로 계산되고(`useAuth.ts:30` `!!user?.is_anonymous`), 그 상태에서 `openPayModal`이 호출되면 `setPayStep(isAnonymous ? "account" : "checkout")`이 **checkout으로 직행**한다 — 계정 생성 단계를 통째로 건너뛴다.
+`useAuth`는 `loading`을 노출하는데 `PreviewStory`는 `isAnonymous`만 구조분해했다. `user`가 아직 null인 동안 `isAnonymous`는 `false`로 계산되고(`useAuth.ts:30` `!!user?.is_anonymous`), 그 상태에서 `openPayModal`이 호출되면 `setPayStep(isAnonymous ? "account" : "checkout")`이 **checkout으로 직행**한다 — 계정 생성 단계를 통째로 건너뛴다.
 
 도달 경로는 `/preview/:id` 직행(결제 복귀·공유 링크·북마크·새로고침) 직후 CTA를 누르는 좁은 창이다. 챗을 20분 하고 온 경우엔 세션이 이미 확립돼 있어 창이 없다.
 
 **결과가 one-way다** — 익명 상태로 결제가 성사되면 ADR-0024가 금지한 "이메일 없는 유료 계정"이 **의도치 않게** 생긴다. 그 사용자는 세션을 잃는 순간 산 책을 영영 못 찾고 우리가 도울 방법이 0이다. 백엔드가 익명 결제를 막지 않으므로(§A-1) 프런트의 이 분기가 유일한 방어다.
 
-수정은 `loading` 동안 CTA를 비활성화하거나 `payStep` 결정을 세션 확정 후로 미루는 것. 판단 요소는 없다.
+**조치(PR#667)**: 판정을 순수 함수 `resolvePayGate`로 분리(fail-closed — 모르면 안 연다) + 세션 확정 전 눌린 CTA는 **예약**해 두고 확정 즉시 effect가 연다(죽은 버튼 회피). **타입으로 강제된다** — 가드 `return`을 지우면 `"wait"`가 `setPayStep`에 들어가 컴파일이 깨진다(돌연변이로 확인).
 
-### 🔴 P0-6. 책장 첫 조회 경합 — 완성 탭이 "없어요"로 확정된다
+### 🔴 P0-6. 책장 첫 조회 경합 — 완성 탭이 "없어요"로 확정된다 → **해소(PR#666 — 프로필 적재 대기 + 지연 주입 A/B 실측 0회→1회)**
 
 `MyLibrary.tsx:74-102`의 effect는 deps `[]`로 **1회만** 돈다. 자식 effect가 `App.tsx:57`의 부모 effect보다 먼저 도는데 프로필 적재는 async 2왕복이다. `/my-library` 직접 착지 시 **키가 아직 없는 상태로 조회** → `:142`에서 즉시 return → "완성된 동화책이 없어요" 확정. 재조회 트리거가 없어 **수동 새로고침 전까지 회복 불가**.
 
