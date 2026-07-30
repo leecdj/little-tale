@@ -2183,8 +2183,11 @@ const PreviewStory = () => {
                 전폭을 먹어 빈 칸이 안 생긴다 — grid-cols-2였다면 반쪽 카드가 남는다.
                 empty:hidden — 둘 다 안 나올 때 space-y-5가 유령 간격을 만들지 않게. */}
             <div className="flex flex-col md:flex-row md:items-stretch gap-4 empty:hidden">
+            {/* justify-center: 2열 등높이로 늘어날 때 내용을 **세로 중앙**에 모은다.
+                mt-auto로 버튼만 바닥에 붙이면 헤더와 버튼 사이에 빈 구멍이 생겨
+                옆의 촘촘한 서베이 카드와 대비돼 더 허전해 보인다(데스크탑 실측). */}
             {hasPaidDigital && !paidBookIsEmpty(storyPages.length, hasPaidDigital) && imageGenStats.status !== "running" && (
-              <div className="md:flex-1 md:min-w-0 flex flex-col gap-3.5 bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5">
+              <div className="md:flex-1 md:min-w-0 flex flex-col justify-center gap-3.5 bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5">
                 <div className="text-center space-y-1">
                   <h3 className="font-bold text-foreground text-lg">다 읽었어요!</h3>
                   <p className="text-sm text-muted-foreground break-keep">
@@ -2192,9 +2195,7 @@ const PreviewStory = () => {
                   </p>
                 </div>
 
-                {/* mt-auto: 2열일 때 옆 서베이 카드의 제출 버튼과 **바닥이 맞는다**.
-                    안 맞으면 등높이로 늘여도 버튼 높이가 어긋나 더 지저분해 보인다. */}
-                <div className="mt-auto space-y-2.5">
+                <div className="space-y-2.5">
                 <Button
                   variant="hero"
                   size="lg"

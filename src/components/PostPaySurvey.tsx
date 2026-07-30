@@ -109,7 +109,11 @@ export const PostPaySurvey = ({
 
       {/* [레이아웃 2026-07-31] 라벨과 별을 **한 줄**로 — 문항당 2줄이던 것이 1줄이 되어
           카드 세로가 절반이 된다(완독 화면이 너무 길다는 편집장 지적). 좁은 폭에서 라벨이
-          감기면 별이 밀리므로 라벨은 `min-w-0 break-keep`, 별 묶음은 `shrink-0`으로 고정. */}
+          감기면 별이 밀리므로 라벨은 `min-w-0 break-keep`, 별 묶음은 `shrink-0`으로 고정.
+          ⚠️ 모바일(390px)에서 라벨이 2줄로 감기는 건 **의도된 타협**이다 — `touch-target`이
+          별 버튼에 min 44px를 강제해(5개 = 220px) 라벨 몫이 ~100px밖에 안 남는다.
+          1줄로 만들려면 탭 영역을 44px 아래로 깎아야 하므로 하지 않는다(접근성 후퇴).
+          별 크기를 줄이는 "개선"은 min-width에 막혀 효과도 없다. */}
       <div className="space-y-3">
       {SURVEY_QUESTIONS.map(({ key, label }) => (
         <div key={key} className="flex items-center justify-between gap-2">
