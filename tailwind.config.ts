@@ -92,10 +92,25 @@ export default {
           bottom: "hsl(var(--stage-bottom))",
         },
       },
+      /**
+       * [S19 · 감사 F-2] radius 스케일 **단조 복원**.
+       * 이전엔 lg/md/sm만 토큰이고 xl 이상은 Tailwind 기본값이라 **이름과 크기가 역전**했다:
+       *   sm 12 · md 14 · lg 16 · xl **12** · 2xl 16 · 3xl 24   ← xl < lg, 2xl == lg
+       * 결과로 (a) 버튼 sm이 default보다 둥글고 (b) 챗버블 꼬리가 본체보다 둥글고
+       * (c) `rounded-2xl` 재정의가 시각 no-op였다 — 팀이 두 이름을 다른 값으로 믿게 만드는 함정.
+       *
+       * 기존 음수 패턴(−4/−2/0)을 그대로 위로 대칭 확장한다: +2/+4/+8.
+       *   sm 12 · md 14 · lg 16 · xl 18 · 2xl 20 · 3xl 24  (단조 증가)
+       * 3xl은 24px로 **기존과 동일** — 가장 넓게 쓰이는 큰 곡률은 시각 변화가 없다.
+       * 실제 변화는 xl(12→18)·2xl(16→20) 두 단계뿐이고, 둘 다 "이름값대로" 커지는 방향이다.
+       */
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        xl: "calc(var(--radius) + 2px)",
+        "2xl": "calc(var(--radius) + 4px)",
+        "3xl": "calc(var(--radius) + 8px)",
       },
       // src/index.css의 --shadow-* 토큰을 Tailwind 유틸리티에 매핑한다.
       // 이 블록이 없으면 shadow-sm/md/lg/xl이 전부 Tailwind 기본값(순수 검정)으로 나가고

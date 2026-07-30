@@ -100,7 +100,19 @@
 
 ## 4. 라운딩 **[유지]**
 
-`--radius: 1rem`. `lg=var(--radius)`, `md=calc(-2px)`, `sm=calc(-4px)`.
+`--radius: 1rem`(16px). **6단계 전부 토큰** — 이름 순서 = 크기 순서(단조):
+
+| 토큰 | 공식 | px |
+|---|---|---|
+| `sm` | `calc(var(--radius) - 4px)` | 12 |
+| `md` | `calc(var(--radius) - 2px)` | 14 |
+| `lg` | `var(--radius)` | 16 |
+| `xl` | `calc(var(--radius) + 2px)` | 18 |
+| `2xl` | `calc(var(--radius) + 4px)` | 20 |
+| `3xl` | `calc(var(--radius) + 8px)` | 24 |
+
+⚠️ **한 단계라도 토큰에서 빼지 말 것** — 빠진 단계는 Tailwind 기본값으로 새고, 그때 `xl`(기본 12px)이 `lg`(16px)보다 작아져 **이름과 크기가 역전**한다(2026-07-26 감사 F-2: 버튼 sm이 default보다 둥글고, 챗버블 꼬리가 본체보다 둥글고, `rounded-2xl` 재정의가 시각 no-op였다). 타입도 테스트도 안 걸리는 조용한 실패라 `src/lib/radiusScale.test.ts`가 CI에서 단조성을 강제한다.
+
 관습: 버튼/입력/카드 `rounded-xl`, 버튼 lg `rounded-xl`·xl `rounded-2xl`, 큰 선택 카드/챗 버블 `rounded-2xl~3xl`, 알약형 CTA/칩 `rounded-full`.
 
 ---
