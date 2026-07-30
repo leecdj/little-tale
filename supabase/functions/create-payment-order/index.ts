@@ -51,6 +51,36 @@ serve(async (req) => {
       return errorResponse(owned.error, owned.httpStatus);
     }
 
+    // 🔴 이미 결제가 끝난 책이면 **주문을 만들지 않는다** (2026-07-31 편집장 결정).
+    //
+    // 왜 서버가 막는가: 프런트는 `hasPaidDigital`이 false로 보이면 결제 버튼을 다시 띄운다.
+    // 그 상태는 실제로 도달한다 — 결제 후 빈 책에 착지했던 R4, 오래 켜둔 탭, 다른 기기.
+    // 고객이 "책이 안 보여서 다시 결제"하는 것이 가장 흔한 이중과금 시나리오다.
+    // 테스트 키 구간에선 돈이 안 빠지지만 라이브 키에선 **실제 이중 청구**가 된다.
+    //
+    // 원장(confirmed 주문)과 stories.payment_status **둘 다** 본다 — mock·레거시 경로로
+    // paid가 된 책은 원장에 주문이 없을 수 있고, 반대로 stories 갱신만 실패한 경우도 있다.
+    // 어느 한쪽이라도 "샀다"고 하면 산 것으로 취급한다(과금 쪽으로 기울지 않는다).
+    const [{ data: paidOrder }, { data: storyRow }] = await Promise.all([
+      admin
+        .from("payment_orders")
+        .select("id")
+        .eq("story_id", owned.storyId)
+        .eq("user_id", user.id)
+        .eq("status", "confirmed")
+        .limit(1)
+        .maybeSingle(),
+      admin
+        .from("stories")
+        .select("payment_status")
+        .eq("id", owned.storyId)
+        .maybeSingle(),
+    ]);
+    if (paidOrder || storyRow?.payment_status === "paid") {
+      // 409 + storyId — 프런트가 결제창 대신 그 책으로 보내도록(막기만 하면 "왜 안 되지"로 끝난다).
+      return errorResponse("already_paid", 409, { storyId: owned.storyId });
+    }
+
     // 같은 스토리의 동일 금액 pending 주문이 있으면 재사용(검수 반영 2026-07-30) —
     // 결제창 이탈 후 재시도마다 새 행이 쌓이는 것을 막고, orderId가 안정적이라 멱등에도 유리.
     const { data: existing, error: exErr } = await admin

@@ -1,4 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
+import { readInvokeError } from './invokeError';
+import type { CreateOrderResult } from './paymentOrder';
+export { isAlreadyPaidOrder } from './paymentOrder';
+export type { CreateOrderResult } from './paymentOrder';
 import type { Json } from '@/integrations/supabase/types';
 
 /** 진행중 동화 영속화 페이로드 (DB stories 컬럼에 매핑). json 필드는 Json 타입. */
@@ -110,13 +114,26 @@ export async function mergePagesToDb(
  * 서버가 금액·대상 스토리를 먼저 기록한다(금액 위조 차단의 전제 — 보안 10단계 ②).
  * 반환된 orderId·amount를 그대로 결제창에 넘긴다(클라 재계산 금지).
  */
-export async function createPaymentOrder(storyId?: string): Promise<
-  { ok: true; orderId: string; storyId: string; amount: number } | { ok: false }
-> {
+export async function createPaymentOrder(storyId?: string): Promise<CreateOrderResult> {
   const { data, error } = await supabase.functions.invoke('create-payment-order', {
     body: { storyId: storyId ?? undefined },
   });
-  if (error) { console.error('createPaymentOrder failed', error); return { ok: false }; }
+  if (error) {
+    // 🔴 409 already_paid는 "실패"가 아니라 **다른 행동을 하라는 신호**다 — 이미 산 책이니
+    //    결제창을 열지 말고 그 책으로 보내야 한다(서버가 이중과금을 막는 지점).
+    //    ⚠️ functions.invoke의 error.context는 **소비되지 않은 Response**라 body가
+    //    ReadableStream이다. clone().text()로 읽지 않으면 사유가 통째로 뭉개진다(F9 교훈).
+    const { body: parsed } = await readInvokeError(error);
+    if (parsed?.error === 'already_paid') {
+      return {
+        ok: false,
+        alreadyPaid: true,
+        ...(typeof parsed.storyId === 'string' ? { paidStoryId: parsed.storyId } : {}),
+      };
+    }
+    console.error('createPaymentOrder failed', error);
+    return { ok: false };
+  }
   const d = data as { ok?: boolean; orderId?: string; storyId?: string; amount?: number } | null;
   if (!d?.ok || typeof d.orderId !== 'string' || typeof d.storyId !== 'string' || typeof d.amount !== 'number') {
     return { ok: false };

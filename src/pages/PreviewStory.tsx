@@ -28,7 +28,7 @@ import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from 
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
-import { confirmPayment, createPaymentOrder, completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
+import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
 import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
@@ -1421,6 +1421,24 @@ const PreviewStory = () => {
     if (tossClientKey) {
       const order = await createPaymentOrder(sessionStorage.getItem("dbStoryId") ?? undefined);
       if (!order.ok) {
+        // 🔴 이미 산 책이면 **결제창을 열지 않고 그 책으로 보낸다**(서버 409 already_paid).
+        // 이 경로가 실제로 도달하는 이유: 결제 후 빈 책 착지(R4)·오래 켜둔 탭·다른 기기에서
+        // 화면이 "미결제"로 보이면 결제 버튼이 다시 뜬다. 고객이 "책이 안 보여서 다시 결제"하는
+        // 것이 가장 흔한 이중과금 시나리오다 — 라이브 키에선 실제 이중 청구가 된다.
+        if (isAlreadyPaidOrder(order)) {
+          if (order.paidStoryId) sessionStorage.setItem("dbStoryId", order.paidStoryId);
+          sessionStorage.setItem("hasPaid", "true");
+          setHasPaidDigital(true); // 이 화면의 잠금도 즉시 풀어 "산 책인데 잠겨 있음"을 없앤다
+          setIsPaying(false);
+          toast({
+            title: "이미 구매하신 책이에요",
+            description: "결제는 다시 하지 않으셔도 돼요. 책을 열어 드릴게요.",
+          });
+          navigate(order.paidStoryId ? `/preview/${order.paidStoryId}` : "/my-library", {
+            replace: true,
+          });
+          return;
+        }
         setPayEmailError("주문을 만들지 못했어요. 잠시 후 다시 시도해주세요.");
         setIsPaying(false);
         return;
