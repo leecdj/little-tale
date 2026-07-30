@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fallbackSpeechText } from "./ttsFallbackGate.ts";
+import { fallbackSpeechText, lastSpeechCandidate } from "./ttsFallbackGate.ts";
 
 // (a) 버그 재현: companion ON · 버블 시퀀서 대기 아님 · 마지막 메시지가 버블로 이미 낭독된 이전 질문(Q3)
 //     → 폴백이 재발화하면 안 됨(null). 티저 삽입 시 sayBubbles가 비워지며 가드가 해제되던 버그.
@@ -112,4 +112,87 @@ test("(i) text는 trim되어 반환", () => {
     lastSpoken: "",
   });
   assert.equal(out, "안녕");
+});
+
+// ── [S16 · 감사 D-2] 티저 오퍼 발화 ─────────────────────────────────────────
+
+test("(S16-a) 오퍼: 직전 턴 sayBubbles 잔존(sayBubblesActive) 중에도 발화 → text", () => {
+  const out = fallbackSpeechText({
+    readAloud: true,
+    companionOn: true,
+    sayBubblesActive: true, // 티저 삽입 직후 — 직전 턴 버블이 남아 있는 실제 상태
+    lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+    lastSpoken: "",
+  });
+  assert.equal(out, "그림 한 장으로 먼저 볼래?");
+});
+
+test("(S16-b) 오퍼 dedupe: 같은 오퍼 텍스트는 1회만 (phase 전환 재렌더에 재발화 금지)", () => {
+  const out = fallbackSpeechText({
+    readAloud: true,
+    companionOn: true,
+    sayBubblesActive: true,
+    lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+    lastSpoken: "그림 한 장으로 먼저 볼래?",
+  });
+  assert.equal(out, null);
+});
+
+test("(S16-c) 불변식 유지: 오퍼라도 sayBubbles 보유면 재발화 금지(방어)", () => {
+  const out = fallbackSpeechText({
+    readAloud: true,
+    companionOn: true,
+    sayBubblesActive: false,
+    lastMessage: { text: "오퍼", block: "preview-offer", sayBubbles: ["b1"] },
+    lastSpoken: "",
+  });
+  assert.equal(out, null);
+});
+
+test("(S16-d) 다른 block(재시도 안내 등)은 여전히 발화 대상 아님 → null", () => {
+  for (const block of ["retry-notice", "portrait-reveal"]) {
+    const out = fallbackSpeechText({
+      readAloud: true,
+      companionOn: true,
+      sayBubblesActive: false,
+      lastMessage: { text: "안내", block },
+      lastSpoken: "",
+    });
+    assert.equal(out, null, block);
+  }
+});
+
+test("(S16-e) readAloud OFF면 오퍼도 무음", () => {
+  const out = fallbackSpeechText({
+    readAloud: false,
+    companionOn: true,
+    sayBubblesActive: false,
+    lastMessage: { text: "오퍼", block: "preview-offer" },
+    lastSpoken: "",
+  });
+  assert.equal(out, null);
+});
+
+// ── lastSpeechCandidate — 발화 후보 선택자 ──────────────────────────────────
+
+test("(S16-f) 후보: 마지막이 오퍼면 오퍼 반환", () => {
+  const msgs = [
+    { isAI: true, text: "Q4" },
+    { isAI: false, text: "답" },
+    { isAI: true, text: "오퍼", block: "preview-offer" },
+  ];
+  assert.equal(lastSpeechCandidate(msgs)?.text, "오퍼");
+});
+
+test("(S16-g) 후보: 다른 block은 건너뛰고 이전 비-block 질문으로 (기존 순회 규칙 유지)", () => {
+  const msgs = [
+    { isAI: true, text: "Q4" },
+    { isAI: true, text: "재시도 안내", block: "retry-notice" },
+  ];
+  assert.equal(lastSpeechCandidate(msgs)?.text, "Q4");
+});
+
+test("(S16-h) 후보: 사용자 메시지는 무시, AI 없으면 null", () => {
+  assert.equal(lastSpeechCandidate([{ isAI: false, text: "답" }]), null);
+  assert.equal(lastSpeechCandidate([]), null);
 });
