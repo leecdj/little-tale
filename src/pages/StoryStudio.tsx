@@ -30,7 +30,7 @@ import { companionFallbackChoices } from "@/lib/companionBranchFallback";
 import { companionWrapUpText } from "@/lib/companionWrapUp";
 import { buildStoryQuestionPairsForApi } from "@/lib/storyQuestionPairs";
 import { defaultReadAloud } from "@/lib/questionReadAloud";
-import { fallbackSpeechText } from "@/lib/ttsFallbackGate";
+import { fallbackSpeechText, lastSpeechCandidate } from "@/lib/ttsFallbackGate";
 import { choiceCardArt } from "@/lib/choiceCardArt";
 import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
@@ -794,7 +794,9 @@ const StoryStudio = () => {
     // 순수 게이트가 발화 판정을 담당(ttsFallbackGate). 핵심 불변식: 버블 시퀀서가 낭독한
     // (sayBubbles 보유) 메시지는 폴백이 재발화하지 않는다 — 티저 삽입으로 sayBubbles가
     // 비워져 가드가 해제돼도 이전 질문이 다시 낭독되지 않도록.
-    const last = getLastStoryQuestionMessage(messages);
+    // [S16] 후보 선택은 lastSpeechCandidate — 티저 오퍼(block: preview-offer)도 발화 자격
+    //   (getLastStoryQuestionMessage는 답변 기록용이라 block 전부 제외 — 용도 분리).
+    const last = lastSpeechCandidate(messages);
     const text = fallbackSpeechText({
       readAloud,
       companionOn: isCompanionChatEnabled(),
