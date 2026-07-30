@@ -10,6 +10,13 @@
 export const SURVEY_MIN_SCORE = 1;
 export const SURVEY_MAX_SCORE = 5;
 
+/**
+ * 선택 자유서술 입력 상한(자) — 엣지 `_shared/surveyComment.ts`의 같은 이름 상수와
+ * **반드시 같아야 한다**(어긋나면 UI에서 쓸 수 있는 글이 서버에서 400으로 거부된다).
+ * 값 복제 대신 wiring 테스트가 두 값을 대조한다.
+ */
+export const COMMENT_MAX_LENGTH = 300;
+
 export const SURVEY_QUESTIONS = [
   // 라벨은 **한 줄에 들어가게** 짧게 — 문항이 감기면 별이 밀려 카드가 다시 길어진다(2026-07-31).
   // 짧은 문항이 응답률에도 유리하다. 의미는 그대로 유지한다.
