@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computePreviewImageProgress } from "./previewImageProgress.ts";
+import { computePreviewImageProgress, computeCompletionCard } from "./previewImageProgress.ts";
 
 const TOTAL = 20;
 const FREE = 2;
@@ -107,4 +107,56 @@ test("payment transition: 2 done paid scope immediately 2/20", () => {
     imageGenBatchStatus: "running",
   });
   assert.equal(r.badgeText, "그림 완성 중 · 2/20");
+});
+
+// ── computeCompletionCard ────────────────────────────────────────────────────
+
+const cardBase = {
+  hasPaidDigital: true,
+  bookIsEmpty: false,
+  imagesDone: 20,
+  totalPages: TOTAL,
+  batchPaidScope: true,
+  batchExhausted: false,
+};
+
+test("completion card: 미결제는 언제나 숨김", () => {
+  assert.equal(computeCompletionCard({ ...cardBase, hasPaidDigital: false }), null);
+});
+
+test("completion card: 결제했지만 빈 책은 숨김 (복구 카드 소관)", () => {
+  assert.equal(computeCompletionCard({ ...cardBase, bookIsEmpty: true }), null);
+});
+
+test("completion card: 20/20이면 complete", () => {
+  assert.deepEqual(computeCompletionCard(cardBase), { kind: "complete" });
+});
+
+test("🔴 회귀: 결제 직후 무료 배치의 done 상태를 물려받아도 카드가 뜨지 않는다", () => {
+  // 무료 4장 배치가 끝난 직후(paidScope=false, exhausted=true) 결제가 확정된 창.
+  // 구 게이트(status !== "running")는 여기서 "다 읽었어요"를 띄웠다.
+  assert.equal(
+    computeCompletionCard({
+      ...cardBase,
+      imagesDone: 4,
+      batchPaidScope: false,
+      batchExhausted: true,
+    }),
+    null,
+  );
+});
+
+test("completion card: 유료 배치가 도는 중(미완)이면 숨김", () => {
+  assert.equal(computeCompletionCard({ ...cardBase, imagesDone: 7, batchExhausted: false }), null);
+});
+
+test("completion card: 유료 배치가 재시도 없이 끝났고 일부만 성공 → partial", () => {
+  assert.deepEqual(
+    computeCompletionCard({ ...cardBase, imagesDone: 18, batchExhausted: true }),
+    { kind: "partial", imagesDone: 18 },
+  );
+});
+
+test("completion card: 전패(0장)면 partial도 아니다 — 복구 흐름에 맡긴다", () => {
+  assert.equal(computeCompletionCard({ ...cardBase, imagesDone: 0, batchExhausted: true }), null);
 });
