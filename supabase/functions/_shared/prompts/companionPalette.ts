@@ -153,8 +153,13 @@ export type AuthoredOption = {
   introFrag?: string;
   /** [Track2 증분2 2026-07-11] 캐릭터형 goal의 도움받는 인물(helpee) — 참조초상 일관성 대상. 사물/장소 goal은 없음. */
   helpee?: { name: string; trait: string;
-    /** 이름이 범용("친구")이라 sceneDescription 포함 판정이 오탐인 테마용 — 저작 비트 구조상 등장 페이지 힌트. */
+    /** 이름이 범용("친구")이라 sceneDescription 포함 판정이 오탐인 테마용 — 저작 비트 구조상 등장 페이지 힌트.
+     *  ⚠️ 실측은 scripts/measure_helpee_pages.ts(전 답변 분기 합집합) — 단일 경로 실측 금지(1차 사고). */
     pages?: number[];
+    /** [uncast 2차 2026-07-30] 페이지별 표정 override(EN) — HELPEE_EXPRESSION_BY_PAGE 프리셋(구출형
+     *  sad→relieved→joyful 곡선)이 안 맞는 서사용(위협자 젤리곰·서프라이즈형 댕댕이).
+     *  우선순위: expressions[page] > 프리셋 > 페이지 무드. 없으면 현행(무회귀). */
+    expressions?: Record<number, string>;
     /** 세계관 조건부 정체(스펙 D1) — 주인공이 동물이면 animal, 사람이면 human 벌 선택. trait는 폴백. */
     /** [불변식] traitByWorld = **정체(불변 외형)만** — 종·색·체형·소지품. 표정·감정어 금지.
      *  표정은 페이지별 `sceneSpec.cast[].expression`이 담당한다. 정체에 감정을 섞으면 참조 초상이
@@ -2049,7 +2054,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       // [uncast 승격 2026-07-30] 파티 주인공 강아지 댕댕이가 cast에 없어 그림 누락/드리프트(프로즈 8페이지 등장).
       //   trait 신규 — 접힌 귀 금지(책 접힌 귀 0 목표), 인형 helpee와 달리 살아 있는 눈 유지.
-      { id: "family.goal.0", helpee: { name: "댕댕이", trait: "복슬복슬 연갈색 강아지 — 쫑긋 세운 귀, 하얀 가슴털과 발, 까만 동그란 코, 동그랗게 말린 꼬리, 크고 동그란 눈", pages: [4, 5, 7, 8, 10, 15, 16, 20] }, label: "깜짝 파티", qFrag: "몰래 깜짝 파티를 열까", display: "🎉 깜짝 파티를 열자!", value: "가족 몰래 깜짝 파티를 열기",
+      { id: "family.goal.0", helpee: { name: "댕댕이", trait: "복슬복슬 연갈색 강아지 — 쫑긋 세운 귀, 하얀 가슴털과 발, 까만 동그란 코, 동그랗게 말린 꼬리, 크고 동그란 눈", pages: [4, 5, 7, 8, 10, 15, 16, 20],
+          // 서프라이즈형 서사 — 구출형 프리셋(sad→relieved) 대신 프로즈 상태 그대로: 모름→낮잠→다가옴→깜짝기쁨
+          expressions: { 4: "relaxed, unaware", 5: "relaxed, unaware", 7: "unaware, wandering nearby", 8: "sound asleep", 10: "curious, sniffing around", 15: "curious, padding closer", 16: "surprised then overjoyed, tail wagging", 20: "playful and happy" } }, label: "깜짝 파티", qFrag: "몰래 깜짝 파티를 열까", display: "🎉 깜짝 파티를 열자!", value: "가족 몰래 깜짝 파티를 열기",
         result: "좋아, 깜짝 파티를 준비하자! 두근두근, 벌써 신난다!" },
       // [trait 정화 2026-07-18] adventure.goal.1 주석 참조 — trait은 초상 전용이라 정체만 쓴다.
       //   인형 helpee는 눈을 "까만 단추"로 고정한다(봉제 인형의 정체 표지 — 살아 있는 눈으로 그려지면 종이 흔들린다).
@@ -4569,9 +4576,15 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
     goals: [
       { id: "nature.goal.0", label: "네잎클로버 찾기", qFrag: "행운의 네잎클로버를 찾아볼까", display: "🍀 네잎클로버를 찾자!", value: "행운의 네잎클로버를 찾기",
         result: "좋아, 네잎클로버를 찾아보자! 행운아, 어디 있니?" },
-      { id: "nature.goal.1", label: "아기 새 둥지 찾아주기", qFrag: "아기 새 둥지를 찾아 줄까", display: "🐣 둥지를 살펴 보자!", value: "아기 새에게 둥지를 찾아주기",
+      // [uncast 승격 2차 2026-07-30] 위기 당사자 아기 새가 cast에 없어 그림 누락/드리프트 → helpee 승격.
+      //   어미 새(p16·18)는 슬롯 1개 제약으로 잔여 uncast(드리프트 관측 시 별도 건). pages = 512경로 전분기 실측.
+      { id: "nature.goal.1", helpee: { name: "아기 새", trait: "노란 솜털 아기 새 — 통통하고 동그란 몸, 짧은 주황 부리, 몸에 꼭 붙은 조그만 날개, 크고 동그란 눈", pages: [5, 10, 11, 14, 16, 17, 20] }, label: "아기 새 둥지 찾아주기", qFrag: "아기 새 둥지를 찾아 줄까", display: "🐣 둥지를 살펴 보자!", value: "아기 새에게 둥지를 찾아주기",
         result: "좋아, 둥지를 찾아 주자! 아기 새야, 조금만 기다려!" },
-      { id: "nature.goal.2", label: "반딧불이 만나기", qFrag: "반딧불이를 만나러 가 볼까", display: "✨ 반딧불이를 만나러 가자!", value: "반짝이는 반딧불이를 만나러 가기",
+      // [uncast 승격 2차 2026-07-30] 만남의 대상 반딧불이 승격. 수줍음형 서사 — 구출형 프리셋(sad→scared→
+      //   relieved)이 프로즈("부끄러운지 자꾸만 숨어"·"빛을 뿅 꺼 버렸어요")와 정면 충돌해 전면 override.
+      //   trait의 노란 불빛 = 정체 표지(p11 꺼짐은 expressions가 상쇄). helper 호랑나비와는 실루엣으로 구분.
+      { id: "nature.goal.2", helpee: { name: "반딧불이", trait: "아주 작은 반딧불이 — 진갈색 반들반들한 등껍질, 짧은 더듬이, 꽁무니 끝 동그란 노란 불빛, 크고 동그란 눈", pages: [4, 5, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20],
+          expressions: { 4: "shy, blinking in the grass", 5: "peeking out, twinkling faintly", 9: "half-hidden, glowing softly", 10: "bashful, hiding behind leaves", 11: "startled, light snapped off, hiding deeper", 13: "reassured, peeking back out", 14: "curious, glowing again", 15: "gentle, hovering closer", 16: "joyful, glowing brightly on the fingertip", 17: "joyful, dancing light", 18: "peaceful, resting on the back of the hand", 19: "calm, twinkling nearby", 20: "friendly, glowing ahead to lead the way" } }, label: "반딧불이 만나기", qFrag: "반딧불이를 만나러 가 볼까", display: "✨ 반딧불이를 만나러 가자!", value: "반짝이는 반딧불이를 만나러 가기",
         result: "좋아, 반딧불이를 만나러 가자! 숨소리도 조용조용!" },
       { id: "nature.goal.3", label: "단풍잎 왕관 만들기", qFrag: "단풍잎 왕관을 만들어 볼까", display: "🍁 단풍잎 왕관을 만들자!", value: "알록달록 단풍잎 왕관을 만들기",
         result: "좋아, 단풍잎 왕관을 만들자! 제일 예쁜 잎을 모아 보자!" },
@@ -4581,12 +4594,15 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 소원 꽃을 깨워 주자! 꽃잎을 살살 만져 볼까?" },
       // [골든템플릿 v2 2026-07-14] 시드2 전용 목표 — 회전으로는 안 나오는 조합이라 GOAL_PAIR_INDEX.nature[2]=[3,5].
       //   ⚠️ 워크북 "다람쥐"→helper.0 충돌로 청설모(2026-07-14)→4-6세 친숙도로 아기 부엉이(2026-07-15, 배타성 게이트·나무구멍 둥지 정합).
-      //   아기 부엉이는 이야기 내내 나무 구멍에 함께 있으므로(bi1) helpee(참조초상) 없이 프로즈에서 직접 지칭 — friendship.goal.6과 동일 선례.
-      { id: "nature.goal.5", label: "아기 부엉이 도와주기", qFrag: "나무 구멍 속을 살펴봐 줄까", display: "🕳️ 나무 구멍을 살펴보자!", value: "나무 구멍 속을 살펴보기",
+      //   [번복 2026-07-30 uncast 승격 2차] "helpee 없이 직접 지칭" 결정을 뒤집음 — 프로즈 주역인데 uncast라
+      //   그림에서 누락되거나 페이지마다 다른 부엉이(cast 계약 충돌, CEO 실발견 유형). p17은 "부엉이 가족" 지칭 포함,
+      //   p18은 엄마 단독 장면이라 제외. 엄마 부엉이는 슬롯 1개 제약으로 잔여 uncast.
+      { id: "nature.goal.5", helpee: { name: "아기 부엉이", trait: "연갈색 솜털 아기 부엉이 — 크림색 배와 동그란 얼굴, 짧은 노란 부리, 몸에 꼭 붙은 조그만 날개, 크고 동그란 호박색 눈", pages: [11, 12, 13, 14, 15, 16, 17, 19, 20] }, label: "아기 부엉이 도와주기", qFrag: "나무 구멍 속을 살펴봐 줄까", display: "🕳️ 나무 구멍을 살펴보자!", value: "나무 구멍 속을 살펴보기",
         result: "좋아, 나무 구멍 속을 살펴보자! 조심조심 다가가 볼까?" },
       // [골든템플릿 v2 2026-07-14] 시드3 전용 목표 — 회전으로는 안 나오는 조합이라 GOAL_PAIR_INDEX.nature[3]=[6,7].
-      //   고슴도치는 이야기 내내 낙엽 더미 곁에 있으므로(bi0) helpee(참조초상) 없이 프로즈에서 직접 지칭 — friendship.goal.6과 동일 선례.
-      { id: "nature.goal.6", label: "고슴도치 구하기", qFrag: "낙엽 더미 속을 살펴봐 줄까", display: "🍁 낙엽 속 친구를 만나자!", value: "낙엽 더미 속을 살펴보기",
+      //   [번복 2026-07-30 uncast 승격 2차] "helpee 없이 직접 지칭"(friendship.goal.6 선례)을 뒤집음 —
+      //   프로즈 주역(p11~20 전 구간)인데 uncast라 그림 누락/드리프트. pages = 512경로 전분기 실측.
+      { id: "nature.goal.6", helpee: { name: "고슴도치", trait: "손바닥만 한 갈색 고슴도치 — 등을 덮은 짧고 뾰족한 가시, 크림색 얼굴과 배, 까만 동그란 코, 크고 동그란 눈", pages: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20] }, label: "고슴도치 구하기", qFrag: "낙엽 더미 속을 살펴봐 줄까", display: "🍁 낙엽 속 친구를 만나자!", value: "낙엽 더미 속을 살펴보기",
         result: "좋아, 낙엽 더미 속을 살펴보자! 살금살금 다가가 볼까?" },
       { id: "nature.goal.7", label: "황금빛 나무 찾아가기", qFrag: "황금빛 나무를 찾아가 볼까", display: "🌳 황금빛 나무를 찾아가자!", value: "황금빛 나무를 찾아가기",
         result: "좋아, 황금빛 나무를 찾아가자! 저 멀리 반짝임을 따라가 볼까?" },

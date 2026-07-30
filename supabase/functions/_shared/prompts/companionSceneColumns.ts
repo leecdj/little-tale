@@ -1338,9 +1338,10 @@ const GROWTH_S3_B_COLS: EpisodeSceneColumns = {
 };
 
 // ═══ [nature 초안 통합 — T7 S2] ═══
-// ══ nature — 시드별 접두 NAT<seed>_. 전 8편 helpee 없음(--dry keyCharacters 실측,
-//    family s1 B 대조로 포맷 검증). 위기 생물(아기 새·반딧불이·아기 부엉이·고슴도치·꼬물이)은
-//    cast 외 생물이라 props 금지 — action 텍스트가 담당. helper(다람쥐/호랑나비/개구리/토끼)=cast. ══
+// ══ nature — 시드별 접두 NAT<seed>_. [정정 2026-07-30 uncast 승격 2차] 저작 당시 "전 8편 helpee 없음"
+//    이었으나 이후 4건 승격됨(s0B 아기 새·s1B 반딧불이·s2B 아기 부엉이·s3A 고슴도치 — companionPalette
+//    nature.goal.1/2/5/6). 승격된 생물은 cast(초상 락) 소유라 props 금지 원칙이 그대로 적용된다.
+//    잔여 uncast 생물(꼬물이·어미 새·엄마 부엉이·형제 분기 카메오)은 여전히 action 텍스트 담당. ══
 
 // ── nature 시드0(시냇가) 공용 무대·소품 ──
 const NAT0_STREAM_DAY =

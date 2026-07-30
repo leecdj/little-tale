@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec } from "./companionSceneSpec.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
+import { goalPairForSeed } from "./companionPalette.ts";
 import { buildAuthoredBookOutputs } from "./companionBook.ts";
 
 /**
@@ -46,6 +47,13 @@ test("전수 가드: helpee가 있는 책은 cast의 helpee 등장 페이지가 
     const ol = book.outline20 as Array<{ page: number; sceneSpec?: { cast?: Array<{ ref: string }> } }>;
     const castPages = ol.filter((o) => o.sceneSpec?.cast?.some((c) => c.ref === "helpee")).map((o) => o.page);
     assert.ok(castPages.length > 0, `${theme}/s${seed}: helpee(${helpee.name})가 cast에 한 번도 안 뜬다`);
+    // [강화 2026-07-30 검수 반영] 팔레트가 pages를 명시한 goal은 **배열 완전 일치**까지 검증 —
+    // 기존 length>0 만으로는 pages 오기입(1차 p9 누락류)을 못 잡는다(설명 "정확히 일치"와 구현 불일치였음).
+    const goalOpt = goalPairForSeed(theme, seed)[pick];
+    if (goalOpt.helpee?.pages?.length) {
+      assert.deepEqual(castPages, [...goalOpt.helpee.pages].sort((a, b) => a - b),
+        `${theme}/s${seed}/${pick}: cast 등장 페이지 ≠ 팔레트 pages`);
+    }
     checked++;
   }
   assert.ok(checked > 0, "helpee 보유 조합이 하나도 없으면 이 가드는 무의미 — 팔레트 회귀 의심");
@@ -402,4 +410,17 @@ test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전
   // 전수 합계 하한(저작 시점 실측 ~870의 2/3 여유)으로 대량 소실 트립와이어를 건다 — 의도적 감축이면
   // CEO 검수 표 재확인 후 이 하한을 함께 갱신할 것.
   assert.ok(totalPropsPages >= 580, `props 저작 페이지 전수 합계 ${totalPropsPages} < 580 — 대량 소실 의심`);
+});
+
+test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋 > 페이지 무드", () => {
+  const base = { beat: "장면.", emotion: "joyful", background: "무대", heroName: "별이", helpeeName: "댕댕이" };
+  // override가 프리셋(p11=scared)을 이긴다
+  const o = buildSceneSpecForPage(11, { ...base, helpeePages: [11], helpeeExpressions: { 11: "sound asleep" } });
+  assert.equal(o.cast.find((c) => c.ref === "helpee")!.expression, "sound asleep");
+  // override 없으면 프리셋
+  const p = buildSceneSpecForPage(11, { ...base, helpeePages: [11] });
+  assert.equal(p.cast.find((c) => c.ref === "helpee")!.expression, "scared");
+  // 프리셋도 없는 페이지(p7)는 페이지 무드
+  const m = buildSceneSpecForPage(7, { ...base, helpeePages: [7] });
+  assert.equal(m.cast.find((c) => c.ref === "helpee")!.expression, "joyful");
 });

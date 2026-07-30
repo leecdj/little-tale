@@ -147,6 +147,9 @@ export function buildSceneSpecForPage(page: number, opts: {
   helpeeName?: string;
   /** goal별 등장 페이지 override(팔레트 helpee.pages) — 없으면 프리셋 */
   helpeePages?: number[];
+  /** [uncast 2차] goal별 helpee 표정 override(팔레트 helpee.expressions) — 구출형 프리셋 곡선이
+   *  안 맞는 서사용(위협자·서프라이즈형). 우선순위: override > 프리셋 > 페이지 무드. */
+  helpeeExpressions?: Record<number, string>;
   /** [T7] 페이지 고정 배경·소품 컬럼(companionSceneColumns.ts) — 미저작 에피소드는 둘 다 undefined */
   scenery?: string;
   props?: string[];
@@ -157,7 +160,11 @@ export function buildSceneSpecForPage(page: number, opts: {
   }
   const helpeePages = opts.helpeePages?.length ? opts.helpeePages : HELPEE_PAGES_DEFAULT;
   if (opts.helpeeName && helpeePages.includes(page)) {
-    cast.push({ ref: "helpee", name: opts.helpeeName, expression: HELPEE_EXPRESSION_BY_PAGE[page] ?? opts.emotion });
+    cast.push({
+      ref: "helpee",
+      name: opts.helpeeName,
+      expression: opts.helpeeExpressions?.[page] ?? HELPEE_EXPRESSION_BY_PAGE[page] ?? opts.emotion,
+    });
   }
   // 주체 잠금 — 사건의 주체가 주인공이 아닌 페이지에서만, 그 멤버가 실제 cast에 있을 때만 단다.
   const subject = SUBJECT_BY_PAGE[page];
