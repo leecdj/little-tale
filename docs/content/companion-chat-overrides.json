@@ -405,7 +405,7 @@
   },
   {
     "key": "friendship.cs5.crisisIntroChat",
-    "value": "앗, 정글짐 중간에서 친구 발이 미끄러졌어!"
+    "value": "앗, 정글짐 가운데에서 친구 발이 미끄러졌어!"
   },
   {
     "key": "friendship.cs6.crisisIntroChat",
@@ -425,19 +425,19 @@
   },
   {
     "key": "friendship.ep0.climaxChat[0]",
-    "value": "마지막 칸까지 함께 건넜다! \"우리 해냈어!\""
+    "value": "다시 힘을 내서 한 칸씩 올라갔어. 드디어 마지막 칸까지 도착했어! 해냈다!"
   },
   {
     "key": "friendship.ep0.climaxChat[1]",
-    "value": "\"내가 밀어 줄게!\" 함께 그네를 탔어! 친구 얼굴에 웃음꽃이 활짝!"
+    "value": "\"괜찮아! 내가 같이 탈게!\" 함께 그네를 타자 친구 얼굴에 웃음이 활짝 피었어!"
   },
   {
     "key": "friendship.ep0.echoChat[0]",
-    "value": "친구가 자랑스럽게 웃었어! 텅 비었던 그네를 같이 타러 가 보자!"
+    "value": "친구가 활짝 웃었어! 이제 같이 놀 시간이야."
   },
   {
     "key": "friendship.ep0.echoChat[1]",
-    "value": "친구가 활짝 웃으며 먼저 손을 잡아 줬어!"
+    "value": "친구가 활짝 웃으며 먼저 손을 내밀었어!"
   },
   {
     "key": "friendship.ep0.glimpseChat[0]",
@@ -445,35 +445,35 @@
   },
   {
     "key": "friendship.ep0.glimpseChat[1]",
-    "value": "\"재밌는 게 하나도 생각 안 나…\" 친구가 한숨을 쉬었어."
+    "value": "\"아직도 기분이 안 좋아…\" 친구가 조용히 말했어."
   },
   {
     "key": "friendship.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 커다란 시소가 앞을 딱 가로막았어! 넘어가려니 흔들흔들 아슬아슬해!"
+    "value": "앗, 친구와 놀러 가는데 커다란 시소가 앞에 나타났어!"
   },
   {
     "key": "friendship.ep0.senseChat",
-    "value": "모래밭에 친구가 혼자 훌쩍훌쩍 울고 있어! 그네는 텅 비었네."
+    "value": "어? 저기 모래밭에 처음 보는 친구가 혼자 앉아 있어!"
   },
   {
     "key": "friendship.ep0.situationChat",
-    "value": "\"다들 나랑 안 놀아 줘…\" 친구가 작게 말했어."
+    "value": "\"다들 나랑 안 놀아 줘…\" 친구가 작은 목소리로 말했어."
   },
   {
     "key": "friendship.ep1.climaxChat[0]",
-    "value": "마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 깃발에 뭔가 적혀 있어!"
+    "value": "마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 드디어 완성했어!"
   },
   {
     "key": "friendship.ep1.climaxChat[1]",
-    "value": "나무 위에 숨어 있던 친구를 찾았어! \"나도 아지트에 끼워 줄래?\" 드디어 셋이 됐어!"
+    "value": "나무 위에 숨어 있던 친구를 찾았어! \"나 여기서 기다렸어!\" 친구가 웃으며 내려왔어!"
   },
   {
     "key": "friendship.ep1.echoChat[0]",
-    "value": "깃발엔 \"다음 친구를 기다려요\"라고 적혀 있었어! 마음이 몽글몽글 따뜻해졌어."
+    "value": "그때 친구가 돌아왔어! \"우와, 모래성이 멋지다!\" 친구가 깃발을 다시 꽂자고 했어."
   },
   {
     "key": "friendship.ep1.echoChat[1]",
-    "value": "낙서 옆에 조개껍데기를 나란히 놓았어! 이제 세 개가 딱 맞아!"
+    "value": "고마운 조개껍데기를 주워 와 낙서 옆에 나란히 놓았어!"
   },
   {
     "key": "friendship.ep1.glimpseChat[0]",
@@ -485,27 +485,27 @@
   },
   {
     "key": "friendship.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 다람쥐 가족이 길을 막고 있어! 친해져야 지나갈 수 있겠는걸!"
+    "value": "앗, 그런데! 모래밭으로 가는 길에 다람쥐 가족이 나타났어. 길을 막고선 비켜주질 않아!"
   },
   {
     "key": "friendship.ep1.senseChat",
-    "value": "나무판자에 \"우리 셋이 만든 곳\" 낙서가 있어! 근데 왜 나랑 너뿐이지…"
+    "value": "어? 아까까지 같이 놀던 친구가 어디 갔지? 친구가 나무에 낙서를 남기고 사라졌어!"
   },
   {
     "key": "friendship.ep1.situationChat",
-    "value": "셋이 만든 아지트인데 친구 하나가 안 보여. 저기 모래밭엔 짓다 만 모래성도 보여!"
+    "value": "조개껍데기를 따라가니 작은 모래성이 보여! 친구가 여기 있었던 것 같아."
   },
   {
     "key": "friendship.ep2.climaxChat[0]",
-    "value": "친구가 용기를 내 공을 뻥 찼어! \"나이스!!\" 팀 전체가 소리쳤어!"
+    "value": "친구가 용기를 내서 공을 뻥 찼어! \"나이스!\" 팀 전체가 소리쳤어!"
   },
   {
     "key": "friendship.ep2.climaxChat[1]",
-    "value": "간식이 모두에게 골고루! 마지막 친구도 냠냠 활짝 웃었어!"
+    "value": "간식이 모두에게 골고루 돌아갔어! 마지막 친구도 냠냠 활짝 웃었어!"
   },
   {
     "key": "friendship.ep2.echoChat[0]",
-    "value": "친구가 활짝 웃으며 하이파이브!"
+    "value": "친구가 활짝 웃으며 하이파이브를 했어!"
   },
   {
     "key": "friendship.ep2.echoChat[1]",
@@ -521,19 +521,19 @@
   },
   {
     "key": "friendship.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 촤아~ 스프링클러 물줄기가 앞을 막았어!"
+    "value": "앗, 그런데! 잔디밭을 지나가는데 스프링클러가 촤아~ 물줄기로 앞을 막았어!"
   },
   {
     "key": "friendship.ep2.senseChat",
-    "value": "팀을 나누는데 한 친구가 자꾸 마지막에 남아."
+    "value": "어? 저기서 팀을 나누는데, 한 친구만 자꾸 마지막에 남아."
   },
   {
     "key": "friendship.ep2.situationChat",
-    "value": "\"나는 맨날 마지막이야…\" 그 친구가 작게 말했어."
+    "value": "\"나는 맨날 마지막이야…\" 친구가 작은 목소리로 말했어."
   },
   {
     "key": "friendship.ep3.climaxChat[0]",
-    "value": "다친 새를 두 손으로 폭 감쌌어! 바구니에 담으니 짹짹 노래를 불렀어!"
+    "value": "다친 새를 두 손으로 폭 감쌌어! 바구니에 담아 주니 새가 짹짹 노래를 불렀어!"
   },
   {
     "key": "friendship.ep3.climaxChat[1]",
@@ -545,7 +545,7 @@
   },
   {
     "key": "friendship.ep3.echoChat[1]",
-    "value": "주인이 도시락을 나눠 줬어!"
+    "value": "주인이 고맙다며 도시락을 나눠 줬어!"
   },
   {
     "key": "friendship.ep3.glimpseChat[0]",
@@ -561,11 +561,11 @@
   },
   {
     "key": "friendship.ep3.senseChat",
-    "value": "친구들이 모여 뭔가를 걱정스레 보고 있어. 옆엔 빈 돗자리도 덩그러니 놓여 있어."
+    "value": "어? 친구들이 모여서 뭔가를 걱정스럽게 보고 있어. 옆에는 빈 돗자리가 덩그러니 놓여 있어."
   },
   {
     "key": "friendship.ep3.situationChat",
-    "value": "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정했어. 빈 돗자리 주인도 안 보여!"
+    "value": "\"이 새, 날개를 다쳤나 봐…\" 친구가 걱정스럽게 말했어. 빈 돗자리 주인도 안 보여!"
   },
   {
     "key": "friendship.ep3.situationChatByExplore[0]",
