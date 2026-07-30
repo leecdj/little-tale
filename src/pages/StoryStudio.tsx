@@ -2718,31 +2718,46 @@ const StoryStudio = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 익명 유저 저장 시 로그인 유도 — 진행분은 이미 자동저장돼 있어 로그인 후 이어짐 */}
+      {/* 익명 유저 저장 안내.
+          🔴 구 문구("로그인하면 영구 보관돼요" + "로그인하고 안전하게 보관하기")는 **거짓이었다.**
+          `/login`은 로그인 전용이고(가입 폼 0건 — Login.tsx는 signInWithEmail만) 기존 계정으로
+          로그인하면 auth.uid()가 바뀌어 익명으로 만든 이 이야기가 RLS에 막혀 보이지 않게 된다
+          (src/lib/auth.ts 하단 승계 메모). 즉 제품이 손실 경로로 안내하며 그 반대를 약속했다.
+          진단 = docs/audits/2026-07-30-payment-account-flow.md §B P1-1.
+          ⚠️ 승계(인라인 claim)가 들어오면 이 경고는 "이 이야기를 가져올게요" 확인으로 승격된다 —
+          그때 이 블록을 지우지 말고 문구만 바꾼다. */}
       <Dialog open={showSaveLoginDialog} onOpenChange={setShowSaveLoginDialog}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
+            <DialogTitle className="text-xl font-bold">이 기기에 저장했어요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
-              기록이 지워지면 이야기가 사라질 수 있어요. 로그인하면 영구 보관돼요.
+              만들던 이야기는 <strong>내 책장</strong>에서 이어서 만들 수 있어요. 브라우저 기록을
+              지우면 사라질 수 있으니, 오래 보관하려면 <strong>결제할 때 계정을 만들어</strong> 주세요.
             </DialogDescription>
           </DialogHeader>
 
+          {/* 로그인 버튼을 두되 결과를 정직하게 — 이 화면에서 로그인 = 지금 이야기와 이별이다 */}
+          <p className="text-xs leading-relaxed text-muted-foreground bg-muted/60 rounded-xl px-3 py-2.5">
+            이미 계정이 있으신가요? 여기서 로그인하면 <strong className="text-foreground">그 계정의 책장</strong>으로
+            바뀌어, <strong className="text-foreground">지금 만들던 이야기는 보이지 않게 돼요.</strong>{" "}
+            이어서 만들려면 로그인하지 말고 그대로 진행해 주세요.
+          </p>
+
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
             <Button
-              onClick={() => navigate("/login")}
+              onClick={() => setShowSaveLoginDialog(false)}
               size="lg"
               variant="hero" className="w-full font-bold"
             >
-              로그인하고 안전하게 보관하기
+              이어서 만들기
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setShowSaveLoginDialog(false)}
+              onClick={() => navigate("/login")}
               className="w-full text-muted-foreground"
             >
-              나중에 할게요
+              그래도 다른 계정으로 로그인
             </Button>
           </DialogFooter>
         </DialogContent>
