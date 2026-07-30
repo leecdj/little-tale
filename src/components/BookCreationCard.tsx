@@ -108,20 +108,19 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           <Mascot size={36} />
           <ProgressStars total={3} current={creationStep === 'name' ? 1 : 2} />
         </div>
+        {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
+            한 줄 더 얹으면 설명이지 안내가 아니고, 아래 프리뷰가 진짜 안내다. */}
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           {creationStep === 'name' ? '주인공을 만들어봐요' : '시그니처를 골라요'}
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          {creationStep === 'name' ? '어떤 주인공으로 이야기를 만들까요?' : `${localCharacter.name}만의 특징을 정해볼까요?`}
-        </p>
       </div>
 
-      {/* [S14 · 감사 C-1 · S21 재설계] 라이브 조립 프리뷰 — 폼 요약이 아니라
-          **만들어지는 중인 내 주인공**. 탭마다 즉시 반영(스프링 팝).
-          이전 판은 글리프와 글자가 14px 간격으로 붙고 설명문 한 줄에 두 메시지를
-          대시로 이어붙여 눌려 보였다(사용자 판정 2026-07-31) — 여백·위계·문구를 재작성.
-          "새로 그려져요" 고지는 유지한다: 글리프 콜라주를 완성 초상으로 오해하면
-          실제 초상 리빌(S13)이 정정으로 읽힌다. 위치만 아래 각주로 내렸다.
+      {/* [S14 · 감사 C-1] 라이브 조립 프리뷰 — 폼 요약이 아니라 **만들어지는 중인 내 주인공**.
+          탭마다 즉시 반영(스프링 팝).
+          고른 것은 **칩 한 줄로만** 보여준다(사용자 판정 2026-07-31): 아이템이
+          아바타 배지 + 텍스트 칩으로 두 번 나와 "같은 걸 왜 두 군데서" 읽혔다.
+          글리프와 라벨을 한 칩에 합치고 색 칩과 나란히 둔다 — 한 사실은 한 자리에.
+          "새로 그려져요" 각주도 삭제(같은 판정) — 설명이 아니라 조립이 안내다.
           색은 스와치 칩으로만 — ACCENT_COLORS는 비토큰 팔레트라 넓은 면에 못 쓴다. */}
       <div className="mx-5 mb-5 sm:mx-6" data-creation-preview>
         <div className="flex items-center gap-5 rounded-2xl border border-border/60 bg-muted/25 p-5">
@@ -151,21 +150,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 <Mascot size={44} />
               </span>
             )}
-            {(previewSignature || customSignatureItem.trim()) && (
-              <m.span
-                key={previewSignature ? `sig-${previewSignature.label}` : 'sig-custom'}
-                initial={{ scale: 0, rotate: -12 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={popSpring}
-                className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card shadow-sm"
-              >
-                {previewSignature ? (
-                  <CharacterGlyph name={previewSignature.glyph} className="h-5 w-5" />
-                ) : (
-                  <span className="px-0.5 text-center text-[8px] font-bold leading-[1.05] text-foreground">{customSignatureItem.trim().slice(0, 4)}</span>
-                )}
-              </m.span>
-            )}
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -184,8 +168,16 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                     initial={{ scale: 0.7, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     transition={popSpring}
-                    className="rounded-full border border-border/60 bg-card px-2.5 py-1 text-xs font-semibold text-foreground"
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card py-1 pr-2.5 text-xs font-semibold text-foreground',
+                      // 직접 입력한 아이템엔 글리프가 없다 — 그때도 pl-1.5면 글자가 테두리에 붙는다
+                      previewSignature ? 'pl-1.5' : 'pl-2.5',
+                    )}
                   >
+                    {/* 글리프+라벨을 한 칩에 — 배지로 따로 얹으면 같은 사실이 두 자리에 뜬다 */}
+                    {previewSignature ? (
+                      <CharacterGlyph name={previewSignature.glyph} className="h-4 w-4" />
+                    ) : null}
                     {previewSignature?.label ?? customSignatureItem.trim()}
                   </m.span>
                 )}
@@ -205,9 +197,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             )}
           </div>
         </div>
-        <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
-          그림책 속 모습은 이걸 바탕으로 새로 그려져요.
-        </p>
       </div>
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
