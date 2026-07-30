@@ -4,7 +4,7 @@ status: accepted
 date: 2026-07-30
 topic: payments
 supersedes:
-superseded-by:
+superseded-by: 0026
 ---
 
 # ADR-0024: 가입 벽의 위치는 측정 후 결정하되, 소유권 연속성은 그 전에 못박는다

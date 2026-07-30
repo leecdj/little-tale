@@ -47,6 +47,7 @@
 - [ADR-0017](0017-payment-unlock-before-recovery.md) — 결제 confirm=즉시 해금, 복구·영속은 백그라운드(완성표시는 전체 텍스트 확보 또는 확정 실패 후에만 — 영속 effect 가드)
 - [ADR-0019](0019-text-paywall-server-authority.md) — 본문 텍스트는 **서버 보관 + 결제 후 배달**(C안). 결제 전 선생성은 유지해 대기 0, 클라이언트엔 안 준다. 무료 4장은 불변
 - [ADR-0024](0024-ownership-continuity-before-payment-wall.md) — 가입 벽 위치는 측정 후(flag+A/B), **소유권 연속성은 그 전에** 수정. 게스트 체크아웃은 4종 세트(결제후 계정완성·복구수단·승계RPC·ParentalGate) 없이 금지 — 코드는 롤백되지만 이메일 없는 유료 계정은 one-way. 삭제 순서 storage→DB 고정. 익명 우선 진입 유지(수집 최소성 근거)
+- [ADR-0026](0026-login-before-chat-entry.md) — **채팅 진입에 로그인 요구·익명 우선 폐지**(ADR-0024 §4만 대체 — §1·§3은 유효, §2는 더 강해짐). 카카오 1탭+이메일 폴백, 카카오 이메일은 선택 동의·없으면 결제 시 1필드. 어른 확인 면제 없음. 단계적 flag → 마지막에 `signInAnonymously` 제거. 전환 영향은 미검증 가정
 
 ### games
 - [ADR-0015](0015-game-stake-not-punishment.md) — 미니게임 실수 정책 "스테이크≠벌"(칸 -1·바닥 0 허용, 게임오버·초기화 금지 — 운영 규칙 원본은 game-design 스킬 v2.1)
