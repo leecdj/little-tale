@@ -58,9 +58,12 @@ const MyLibrary = () => {
   /**
    * [S20 · 감사 P2] 첫 조회 진행 중 — true인 동안 "없어요"를 말하지 않는다.
    * 로딩 플래그가 없어 조회 전에 빈 상태가 노출됐고, 결제 직후 방문자에게
-   * "내 책이 사라졌다"로 읽혔다. 실패해도 반드시 false로 내려간다(finally).
+   * "내 책이 사라졌다"로 읽혔다. 실패해도 반드시 false로 내려간다(각 finally).
+   * ⚠️ 탭별로 나눈다 — 두 조회는 독립인데 한 플래그로 묶으면 한쪽이 다른 쪽의
+   * 지연을 그대로 흡수한다(리뷰 실증: 스켈레톤이 2배로 길어짐).
    */
-  const [isLoadingLibrary, setIsLoadingLibrary] = useState(true);
+  const [isLoadingInProgress, setIsLoadingInProgress] = useState(true);
+  const [isLoadingCompleted, setIsLoadingCompleted] = useState(true);
   /**
    * [전환] DB에만 있는 진행분 (다른 기기·로컬 소실·10개 캡 축출) — 이어하기 시 로컬로
    * "채택(adopt)"해 기존 이어하기 경로를 그대로 탄다. 로컬 기록이 이미 그 row를
@@ -86,7 +89,7 @@ const MyLibrary = () => {
         safeLocalStorage()?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(['shelf-a', 'shelf-c']));
       } catch { /* 하네스 전용 — 실패해도 무시 */ }
       setArrivedIds(new Set(newlyArrivedBookIds(sample.map((s) => s.id), safeLocalStorage())));
-      setIsLoadingLibrary(false); // 하네스는 즉시 완료 상태
+      setIsLoadingInProgress(false); setIsLoadingCompleted(false); // 하네스는 즉시 완료
       return;
     }
     void loadStories();
@@ -100,53 +103,65 @@ const MyLibrary = () => {
   }, [activeTab, completedStorybooks]);
 
   const loadStories = async () => {
-    try {
     const saved = getSavedStories();
     setStories(saved);
 
-    // [전환] DB 진행분 대사(對査) — 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다
-    // (loadInProgress는 내부에서 프로필 없음/에러 시 null).
-    try {
-      const inprog = await loadInProgress();
-      if (inprog && shouldOfferDbResume(inprog.id, saved)) {
-        const mapped = dbRowToSavedStory(inprog);
-        setDbResume(mapped ? { rowId: inprog.id, story: mapped, savedAtMs: inprog.dbUpdatedAt } : null);
-      } else {
+    /**
+     * [S20 · 리뷰] 두 조회는 **서로 독립**이므로 병렬로 띄우고, 로딩 해제도 탭별로 따로 한다.
+     * 순차 await + 단일 플래그였을 때는 진행 중 탭이 자기와 무관한 완성책 조회까지
+     * 기다려 스켈레톤이 2배로 길어졌다(실측). 각 조회의 finally가 자기 탭만 연다.
+     */
+    const inProgressTask = (async () => {
+      // 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다
+      // (loadInProgress는 내부에서 프로필 없음/에러 시 null).
+      try {
+        const inprog = await loadInProgress();
+        if (inprog && shouldOfferDbResume(inprog.id, saved)) {
+          const mapped = dbRowToSavedStory(inprog);
+          setDbResume(mapped ? { rowId: inprog.id, story: mapped, savedAtMs: inprog.dbUpdatedAt } : null);
+        } else {
+          setDbResume(null);
+        }
+      } catch {
         setDbResume(null);
+      } finally {
+        setIsLoadingInProgress(false);
       }
-    } catch {
-      setDbResume(null);
-    }
+    })();
 
     // Phase 3C: 완성책을 DB에서 조회 (계정 책장 — 저장된 이미지 URL 포함)
-    const profileId = localStorage.getItem('anon_child_profile_id');
-    if (profileId) {
-      const { data } = await supabase
-        .from('stories')
-        .select('id, final_title, title, pages, cover_image_url, last_saved_at')
-        .eq('child_profile_id', profileId)
-        .eq('status', 'completed')
-        .order('last_saved_at', { ascending: false });
-      const books = (data || []).map((s) => ({
-        id: s.id,
-        title: s.final_title || s.title || '나만의 동화책',
-        pages: Array.isArray(s.pages) ? (s.pages as unknown[]).length : 0,
-        coverUrl: s.cover_image_url,
-      }));
-      setCompletedStorybooks(books);
+    const completedTask = (async () => {
+      try {
+        const profileId = localStorage.getItem('anon_child_profile_id');
+        if (!profileId) return; // 프로필 없음 = 완성책 0 — finally가 로딩을 연다
+        const { data } = await supabase
+          .from('stories')
+          .select('id, final_title, title, pages, cover_image_url, last_saved_at')
+          .eq('child_profile_id', profileId)
+          .eq('status', 'completed')
+          .order('last_saved_at', { ascending: false });
+        const books = (data || []).map((s) => ({
+          id: s.id,
+          title: s.final_title || s.title || '나만의 동화책',
+          pages: Array.isArray(s.pages) ? (s.pages as unknown[]).length : 0,
+          coverUrl: s.cover_image_url,
+        }));
+        setCompletedStorybooks(books);
       // [S18 · 감사 E-1] 입고 연출 후보 계산만 여기서 — 지난 방문 이후 새로 들어온 책.
       //   첫 방문은 기준선만 세우고 연출 0(전 권 동시 반짝 방지 — libraryArrival).
       //   ⚠️ markBooksSeen("봤음" 기록)은 여기서 하지 않는다. 기본 탭이 '진행 중'이라
       //   완성 탭을 열지 않은 채 기록해버리면, 결제 후 "나중에 봐도 돼요" 안내를 따라
       //   나갔다 돌아온 사용자에게 연출이 **한 번도 안 보인 채 소멸**한다(리뷰 실증).
       //   기록은 완성 탭이 실제로 렌더된 뒤에 한다(아래 노출 effect).
-      setArrivedIds(new Set(newlyArrivedBookIds(books.map((b) => b.id), safeLocalStorage())));
-    }
-    } finally {
-      // [S20] 성공·실패·프로필 없음 어느 경로든 로딩은 반드시 끝난다 — 안 내리면
-      //   스켈레톤이 영구 고착돼 빈 상태보다 더 나쁜 화면이 된다.
-      setIsLoadingLibrary(false);
-    }
+        setArrivedIds(new Set(newlyArrivedBookIds(books.map((b) => b.id), safeLocalStorage())));
+      } finally {
+        // [S20] 성공·실패·프로필 없음 어느 경로든 로딩은 반드시 끝난다 — 안 내리면
+        //   스켈레톤이 영구 고착돼 빈 상태보다 더 나쁜 화면이 된다.
+        setIsLoadingCompleted(false);
+      }
+    })();
+
+    await Promise.allSettled([inProgressTask, completedTask]);
   };
 
   /**
@@ -406,7 +421,7 @@ const MyLibrary = () => {
             )}
             {/* [S20] 진행 중 탭도 같은 규칙 — DB 진행분(dbResume) 조회가 끝나기 전엔
                 "없어요"를 말하지 않는다(타기기 진행분이 있는데 없다고 하는 것 방지). */}
-            {isLoadingLibrary ? (
+            {isLoadingInProgress ? (
               <LibrarySkeleton />
             ) : stories.length === 0 && !dbResume ? (
               <EmptyState
@@ -527,7 +542,7 @@ const MyLibrary = () => {
             {/* [S20 · 감사 P2 "가짜 빈 상태"] 조회 전에는 "없어요"를 말하지 않는다 —
                 결제 직후 책장에 들어온 사람에게 "완성된 동화책이 없어요"가 먼저 뜨면
                 신뢰가 깨진다(내 책이 사라진 것처럼 보임). 로딩 중엔 스켈레톤. */}
-            {isLoadingLibrary ? (
+            {isLoadingCompleted ? (
               <LibrarySkeleton />
             ) : completedStorybooks.length === 0 ? (
               <EmptyState
