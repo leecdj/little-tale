@@ -17,7 +17,10 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci
-      - name: Unit tests (node:test)
+      # 이 한 스텝이 두 러너를 돌린다: node --test(로직 *.test.ts) + vitest run(컴포넌트 *.test.tsx).
+      # 라벨에 둘 다 적어 둔다 — "node:test"만 적혀 있으면 실패 triage 때 컴포넌트 테스트가
+      # 원격 게이트에 없다고 오판한다(reviewer 지적).
+      - name: Unit tests (node:test + vitest)
         run: npm test
       - name: Typecheck (frontend)
         run: npm run typecheck
