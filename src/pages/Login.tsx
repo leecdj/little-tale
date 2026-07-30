@@ -16,6 +16,7 @@ import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { Footer } from "@/components/Footer";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { anonymousLossWarning, type AnonymousLossWarning, type AnonymousLossTrigger } from "@/lib/anonymousLossWarning";
+import { isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage } from "@/lib/kakaoAccount";
 import { getSavedStories } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -83,6 +84,41 @@ const Login = () => {
     toast({ title: "로그인 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
     // replace: 뒤로가기가 로그인 폼으로 되돌아가지 않게
     navigate(returnTo ?? "/my-library", { replace: true });
+  };
+
+  const kakaoEnabled = isKakaoLoginEnabled();
+
+  /**
+   * 카카오로 로그인/가입 — **`linkIdentity`**를 쓴다(`signInWithOAuth`가 아니다).
+   *
+   * 🔴 이유: 이 화면에 오는 사람은 대부분 **익명 세션을 갖고 있다**(채팅 진입 게이트가 보낸 경우 포함).
+   * `signInWithOAuth`는 **새 계정**을 만들어 그 익명 uid를 갈아치우므로 만들던 것이 남의 것이 된다.
+   * `linkIdentity`는 현재 유저에 카카오 신원을 덧붙여 **uid를 보존**한다 — 그래서 이 경로에는
+   * 소실 자체가 없고, 이메일 경로에 붙은 소실 경고도 필요 없다.
+   * (결제 화면의 카카오 1탭과 같은 함수·같은 이유 — ADR-0026 §2.)
+   *
+   * 이미 그 카카오가 **다른 계정**에 연결돼 있으면(=진짜 재로그인) 실패한다. 그때는 안내만 하고
+   * 아래 이메일 경로로 보낸다 — 그 경로에는 소실 경고가 이미 걸려 있다.
+   */
+  const handleKakao = async () => {
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const { error: linkErr } = await supabase.auth.linkIdentity({
+        provider: "kakao",
+        options: returnTo ? { redirectTo: `${window.location.origin}${returnTo}` } : undefined,
+      });
+      if (linkErr) {
+        console.error("[kakao] linkIdentity failed:", linkErr.message);
+        setError(kakaoLinkMessage(classifyLinkError(linkErr)));
+        setIsSubmitting(false);
+      }
+      // 성공이면 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
+    } catch (e) {
+      console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
+      setError(kakaoLinkMessage("unknown"));
+      setIsSubmitting(false);
+    }
   };
 
   /**
@@ -153,6 +189,19 @@ const Login = () => {
           </Button>
         )}
 
+        {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
+            채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
+        {mode === "login" && kakaoEnabled && (
+          <Button
+            variant="outline" size="lg"
+            onClick={() => { void handleKakao(); }}
+            disabled={isSubmitting}
+            className="w-full rounded-xl font-bold border-2"
+          >
+            카카오로 계속하기
+          </Button>
+        )}
+
         {mode === "login" && (
           <div className="flex items-center gap-3" aria-hidden>
             <span className="h-px flex-1 bg-border" />
@@ -212,9 +261,7 @@ const Login = () => {
             구 화면은 이게 화면 최상단 최대 요소여서, 첫인상이 "지금 누를 수 없는 버튼"이었다.
             ⚠️ #FEE500 하드코딩은 카카오 브랜드 가이드 값이라 팔레트 토큰으로 못 바꾼다.
                런칭(활성화) 시점에 가이드 준수 여부와 함께 재검토한다. */}
-        {/* "카카오 로그인은 준비 중이에요" 제거 — 2026-07-31 결제 화면에 카카오가 라이브되어
-            거짓이 됐다. 이 화면에 카카오 버튼을 붙이지는 않는다: signInWithOAuth는 **새 계정**을
-            만들어 익명 책을 잃게 하므로, 결제 화면의 linkIdentity(uid 보존)와 성질이 다르다. */}
+
       </div>
 
       {/* 소실 경고 — 승계가 생기기 전까지의 유일한 방어(감사 §E 순위 3).
