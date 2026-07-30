@@ -14,17 +14,27 @@
 
 export const PREVIEW_PROGRESS_START = 20;
 
+/**
+ * 실단계 체크포인트 — **파이프라인(runPreviewSamplePipeline)의 onStage 호출과 이 모듈이
+ * 공유하는 단일 소스.** 양쪽에 따로 적으면 한쪽만 바뀔 때 조용히 어긋난다(P2 한 사실=한 곳).
+ */
+export const PREVIEW_STAGE = {
+  /** 이야기를 한 장면으로 합치는 중 */ TEXT: 45,
+  /** 이미지 생성 콜 시작 */ IMAGE: 55,
+  /** 파이프라인 완료 직전(표시는 finishPreviewCard가 100으로) */ DONE: 95,
+} as const;
+
 /** 실단계 기준 현 구간의 천장 — 다음 실단계 체크포인트를 앞지르지 않는 값. */
 export function previewSegmentCeil(real: number): number {
-  if (real >= 95) return 95; // 완료 보고 후 — finishPreviewCard(100) 전 대기
-  if (real >= 55) return 90; // 이미지 구간 — 완료(95) 신호 전 상한
-  if (real >= 45) return 54; // 이야기 합성 구간 — 이미지 시작(55) 전을 앞지르지 않음
-  return 40; //                착수 전(초상 대기 등) — 첫 실단계(45) 전을 앞지르지 않음
+  if (real >= PREVIEW_STAGE.DONE) return PREVIEW_STAGE.DONE; // 완료 보고 후 — 100 전 대기
+  if (real >= PREVIEW_STAGE.IMAGE) return 90; // 이미지 구간 — 완료 신호 전 상한
+  if (real >= PREVIEW_STAGE.TEXT) return PREVIEW_STAGE.IMAGE - 1; // 이미지 시작을 앞지르지 않음
+  return 40; // 착수 전(초상 대기 등) — 첫 실단계를 앞지르지 않음
 }
 
 /** 표시 시작값 — 선생성이 이미 진행돼 있으면 그 지점에서 시작한다(20%로 되감지 않음). */
 export function initialPreviewProgress(real: number): number {
-  return Math.max(PREVIEW_PROGRESS_START, Math.min(95, real));
+  return Math.max(PREVIEW_PROGRESS_START, Math.min(PREVIEW_STAGE.DONE, real));
 }
 
 /**

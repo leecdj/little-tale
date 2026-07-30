@@ -55,7 +55,7 @@ import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PREVIEW_OFFER_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
-import { initialPreviewProgress, nextPreviewProgress } from "@/lib/previewProgress";
+import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
@@ -1026,7 +1026,7 @@ const StoryStudio = () => {
         accentColor: customCharacter?.accentColor,
       };
 
-    onStage("이야기를 한 장면으로 모으는 중…", 45);
+    onStage("이야기를 한 장면으로 모으는 중…", PREVIEW_STAGE.TEXT);
     const previewRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-preview-pages`,
       {
@@ -1095,7 +1095,7 @@ const StoryStudio = () => {
       12_000,
     );
 
-    onStage("그림을 그리고 있어!", 55);
+    onStage("그림을 그리고 있어!", PREVIEW_STAGE.IMAGE);
     const imgRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-images`,
       {
@@ -1159,7 +1159,7 @@ const StoryStudio = () => {
       }
     }
 
-    onStage("완료!", 95);
+    onStage("완료!", PREVIEW_STAGE.DONE);
     return {
       storyText: summaryStoryText || rawScene.slice(0, 800),
       imageUrl: finalImageUrl,
