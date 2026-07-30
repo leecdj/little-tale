@@ -3,7 +3,7 @@
  * 저장된 진행 중/완성된 이야기 관리
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TopNav } from '@/components/TopNav';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
 import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
-import { dbRowToSavedStory, shouldOfferDbResume, type AdoptableStory } from '@/lib/dbResume';
+import { dbRowToSavedStory, shouldOfferDbResume, excludeCompleted, type AdoptableStory } from '@/lib/dbResume';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog, DialogContent, DialogHeader,
@@ -295,7 +295,23 @@ const MyLibrary = () => {
   const characterArt = (story: SavedStory) =>
     characterGlyphName(story.customCharacter?.type || '');
 
-  const inProgressCount = stories.length + (dbResume ? 1 : 0);
+  /**
+   * [T7] 진행 중 탭에 보일 로컬 기록 — 완성된 책은 뺀다.
+   * 완성돼도 로컬 SavedStory를 지우는 코드가 없어 같은 책이 두 탭에 동시에 떴다(CEO 실측).
+   * 근거·왜 삭제가 아니라 필터인지는 excludeCompleted 주석.
+   * ⚠️ 아래 완성됨 탭의 삭제 흐름(`stories.find(...)`)은 **원본 stories를 그대로 써야 한다** —
+   *    거기서 찾는 대상이 바로 여기서 걸러낸 그 기록이다(로컬 기록까지 지워야 완전 삭제).
+   */
+  const completedIds = useMemo(
+    () => new Set(completedStorybooks.map((b) => b.id)),
+    [completedStorybooks],
+  );
+  const inProgressStories = useMemo(
+    () => excludeCompleted(stories, completedIds),
+    [stories, completedIds],
+  );
+
+  const inProgressCount = inProgressStories.length + (dbResume ? 1 : 0);
   const completedCount = completedStorybooks.length;
   /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
@@ -429,7 +445,7 @@ const MyLibrary = () => {
                 "없어요"를 말하지 않는다(타기기 진행분이 있는데 없다고 하는 것 방지). */}
             {isLoadingInProgress ? (
               <LibrarySkeleton />
-            ) : stories.length === 0 && !dbResume ? (
+            ) : inProgressStories.length === 0 && !dbResume ? (
               <EmptyState
                 title="진행 중인 이야기가 없어요"
                 description="새 동화책을 만들어보세요!"
@@ -437,7 +453,7 @@ const MyLibrary = () => {
                 actionLabel="동화책 만들기"
               />
             ) : (
-              stories.map((story) => (
+              inProgressStories.map((story) => (
                 <div
                   key={story.id}
                   className="bg-card rounded-xl border border-border/60  hover: transition-all overflow-hidden"
