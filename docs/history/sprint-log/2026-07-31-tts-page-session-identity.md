@@ -1,6 +1,6 @@
 # 2026-07-31 — 페이지 낭독 요청에 세션 신원을 싣는다 (유료 낭독 게이트 선행배선)
 
-PR #000. `ReadAloudPlayer`가 `Authorization`에 **publishable(anon) 키**를 보내고 있었다.
+PR #675. `ReadAloudPlayer`가 `Authorization`에 **publishable(anon) 키**를 보내고 있었다.
 그 키는 모든 방문자가 공유하므로 서버는 **호출자를 식별할 수 없다** — 유료 낭독에 결제·소유권
 게이트를 붙이려 해도 물어볼 대상이 없다. `generate-images`는 같은 이유로 이미 세션 JWT로 전환돼 있다
 (`edgeHeaders.ts`의 존재 이유). 낭독만 안 되어 있었다.
