@@ -31,6 +31,7 @@
 
 ### voice
 - [ADR-0011](0011-tts-synthesis-policy-v2-smart-hybrid.md) — 질문 TTS 합성정책 v2 (smart 문맥 하이브리드 · (prev,text,next) 튜플 캐시 계약 · 씨딩 단위=버블 통짜)
+- [ADR-0025](0025-tts-content-addressed-audio.md) — 페이지 낭독 캐시 키에 **합성 텍스트 해시**를 넣어(내용 주소화) 빈 페이지 선점 오염을 구조로 차단. 인증이 아니라 주소 구조라 무료 퍼널 무영향 · `preview` 센티넬 전유저 공유도 해소
 
 ### privacy
 - [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 스토리 삭제 범위·정직성 계약 (q9 전역캐시 영구 금지 · fail-closed 대상계산 · RLS 0행을 성공으로 읽지 않기 · story-tts는 server 보류)
