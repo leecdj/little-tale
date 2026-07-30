@@ -46,9 +46,10 @@ import {
   paidBookIsEmpty,
   canRestoreFromSession,
 } from "@/lib/previewAsync";
-import { upgradeToEmailAccount } from "@/lib/auth";
+import { upgradeToEmailAccount, isEmailAlreadyRegistered } from "@/lib/auth";
 import { trackFunnel } from "@/lib/funnelClient";
 import { resolvePayGate } from "@/lib/payStepGate";
+import { claimStoryIntoAccount, isSignedInButUnclaimed } from "@/lib/claimStory";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
@@ -1274,7 +1275,7 @@ const PreviewStory = () => {
   // 2단계 결제: 익명='account'(계정 생성)→'checkout'(결제 시트), 로그인은 'checkout'부터.
   // 두 단계가 서로 다른 화면이라 검수도 각각 필요 → dev 키를 pay-account / pay-checkout으로 나눴다.
   const [payStep, setPayStep] = useState<"account" | "checkout">(
-    devPopupKey === "pay-account" ? "account" : "checkout",
+    devPopupKey === "pay-account" || devPopupKey === "pay-claim" ? "account" : "checkout",
   );
   /**
    * [감사 P0-3] 어른 확인(parental gate) 통과 여부 — 결제 시트 앞의 아동 오결제 방지.
@@ -1284,13 +1285,22 @@ const PreviewStory = () => {
    * 검수하는 키라 통과 상태로 시작한다(게이트 화면 검수는 "pay-gate").
    */
   const [adultVerified, setAdultVerified] = useState(devPopupKey === "pay-checkout");
-  const [payEmail, setPayEmail] = useState("");
+  // dev 검수(`?_popup=pay-claim`)에서는 이메일이 비면 "로 가입하신 적이 있어요"로 보여
+  // 문장을 판정할 수 없다 — DEV_POPUP_SAMPLE 관례대로 실값 길이대의 샘플을 넣는다.
+  const [payEmail, setPayEmail] = useState(devPopupKey === "pay-claim" ? "parent@example.com" : "");
   const [payPassword, setPayPassword] = useState("");
   const [payPasswordConfirm, setPayPasswordConfirm] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [payEmailError, setPayEmailError] = useState("");
   const [isPaying, setIsPaying] = useState(false);
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  /** "이미 가입된 이메일" 감지 후 그 자리에서 비밀번호를 받는 인라인 승계 모드 (P0-1).
+      내보내지 않는 것이 핵심 — 나가면 20분 만든 이야기가 남의 것이 되어 결제가 404로 끝난다. */
+  const [claimMode, setClaimMode] = useState(devPopupKey === "pay-claim");
+  const [claimPassword, setClaimPassword] = useState("");
+  const [isClaiming, setIsClaiming] = useState(false);
+  /** 로그인은 됐고 이전만 실패한 상태 — 되돌아갈 곳이 없으므로 재시도만 노출한다. */
+  const [claimRetryOnly, setClaimRetryOnly] = useState(false);
   /** [감사 P0-1] 결제 해금 축하 오버레이 — 결제 confirm 직후 1회. */
   const [unlockCelebration, setUnlockCelebration] = useState(false);
   const unlockCelebrationTimerRef = useRef<number | null>(null);
@@ -1423,9 +1433,15 @@ const PreviewStory = () => {
     if (user?.is_anonymous) {
       const up = await upgradeToEmailAccount(payEmail, payPassword);
       if (!up.ok) {
-        setPayEmailError(/already|registered|exists/i.test(up.error || "")
-          ? "이미 가입된 이메일이에요. 로그인 후 결제해주세요."
-          : (up.error || "가입에 실패했어요"));
+        // 🔴 [P0-1] 이미 가입된 이메일이면 **내보내지 않는다.** 구 동작은 /login으로 보냈고,
+        // 로그인하면 auth.uid()가 바뀌어 만들던 책이 남의 것이 되어 결제가 영원히 404였다.
+        // 대신 그 자리에서 비밀번호를 받아 승계 → 결제로 잇는다.
+        if (isEmailAlreadyRegistered(up)) {
+          setClaimMode(true);
+          setPayEmailError("");
+        } else {
+          setPayEmailError(up.error || "가입에 실패했어요");
+        }
         setIsCreatingAccount(false);
         return;
       }
@@ -1508,6 +1524,43 @@ const PreviewStory = () => {
   };
 
   // 결제(2단계 / 로그인 유저는 유일 단계) — 게이트웨이는 payments.requestPayment 단일 진입점 경유.
+  /**
+   * [P0-1] 인라인 승계 — "이미 가입된 이메일"에서 나가지 않고 결제까지 잇는다.
+   * 순서·인가 근거는 `src/lib/claimStory.ts` 주석 참조(익명 세션이 살아 있을 때 티켓 발급).
+   */
+  const handleClaimSubmit = async () => {
+    if (isClaiming) return;
+    if (claimPassword.length < 6) {
+      setPayEmailError("비밀번호를 확인해주세요");
+      return;
+    }
+    const storyId = sessionStorage.getItem("dbStoryId");
+    if (!storyId) {
+      setPayEmailError("이 이야기를 찾지 못했어요. 새로고침 후 다시 시도해주세요.");
+      return;
+    }
+    setPayEmailError("");
+    setIsClaiming(true);
+    const r = await claimStoryIntoAccount({ storyId, email: payEmail, password: claimPassword });
+    if (!r.ok) {
+      setPayEmailError(r.error ?? "이야기를 옮기지 못했어요. 다시 시도해주세요.");
+      // 로그인까지 갔는데 이전만 실패한 경우: 이미 그 계정 세션이라 "다른 이메일로 만들기"는
+      // 더 이상 유효하지 않다. 재시도만 남긴다(승계는 멱등이라 다시 눌러도 안전).
+      if (isSignedInButUnclaimed(r)) setClaimRetryOnly(true);
+      setIsClaiming(false);
+      return;
+    }
+    // 기존 계정은 이미 동의 이력이 있을 수 있다 — **재조회**해서 다시 묻지 않는다.
+    // 여기서 recordTermsAgreement를 타면 원 동의 시각이 now()로 갈린다(분쟁 시 유일한 증거).
+    const agreed = await hasAgreedToCurrentTerms();
+    setRequiresConsent(!agreed);
+    setClaimPassword("");
+    setClaimMode(false);
+    setIsClaiming(false);
+    // adultVerified는 **건드리지 않는다** — 2필드만 친 경로라 checkout의 ParentalGate를 타야 한다.
+    setPayStep("checkout");
+  };
+
   const handlePayment = async () => {
     setPayEmailError("");
 
@@ -2777,7 +2830,59 @@ const PreviewStory = () => {
           className="sm:max-w-[360px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          {payStep === "account" ? (
+          {payStep === "account" && claimMode ? (
+            /* ── STEP 1-b · 인라인 승계 (이미 가입된 이메일) ──
+               [P0-1] 여기서 내보내면 그 순간 auth.uid()가 바뀌어 만들던 책이 남의 것이 되고
+               결제가 영원히 404가 된다. 그래서 화면을 유지한 채 비밀번호 1칸만 받는다. */
+            <>
+              <DialogHeader>
+                <DialogTitle>이미 쓰시던 계정이네요</DialogTitle>
+                {/* ⚠️ 이메일 뒤에 조사를 붙이지 않는다 — 끝 글자 받침에 따라 "로/으로"가
+                    갈리는데 주소는 매번 달라 맞출 수 없다. 주소는 줄을 분리해 보여준다. */}
+                <DialogDescription className="text-sm leading-relaxed pt-1">
+                  <span className="block font-semibold text-foreground break-all pb-1">{payEmail}</span>
+                  이 이메일로 이미 가입하신 적이 있어요. 비밀번호를 넣으시면{" "}
+                  <strong className="text-foreground">지금 만든 이야기를 그 책장으로 옮기고</strong>{" "}
+                  이어서 결제할게요.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                <Label htmlFor="claim-password">비밀번호</Label>
+                <Input
+                  id="claim-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={claimPassword}
+                  onChange={(e) => { setClaimPassword(e.target.value); if (payEmailError) setPayEmailError(""); }}
+                  placeholder="가입하실 때 만든 비밀번호"
+                  disabled={isClaiming}
+                />
+                {payEmailError && <p className="text-xs text-destructive">{payEmailError}</p>}
+              </div>
+              <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+                <Button
+                  variant="hero"
+                  size="lg"
+                  className="w-full font-bold"
+                  onClick={handleClaimSubmit}
+                  disabled={isClaiming || claimPassword.length < 6}
+                >
+                  {isClaiming ? "옮기는 중..." : "이야기 옮기고 결제하기"}
+                </Button>
+                {!claimRetryOnly && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-muted-foreground"
+                    onClick={() => { setClaimMode(false); setClaimPassword(""); setPayEmailError(""); }}
+                    disabled={isClaiming}
+                  >
+                    다른 이메일로 만들기
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
+          ) : payStep === "account" ? (
             /* ── STEP 1 · 계정 생성 (익명 전용) ── */
             <>
               <DialogHeader>

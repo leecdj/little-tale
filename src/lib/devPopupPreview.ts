@@ -19,7 +19,7 @@
  * ## 사용
  *   /my-library?_popup=delete
  *   /story-studio?_popup=title | exit | save | teaser-done
- *   /story-studio/preview?_popup=edit | pay-account | pay-gate | pay-checkout
+ *   /story-studio/preview?_popup=edit | pay-account | pay-gate | pay-checkout | pay-claim
  */
 export type DevPopupKey =
   | "delete"
@@ -31,7 +31,8 @@ export type DevPopupKey =
   | "edit"
   | "pay-account"
   | "pay-gate"
-  | "pay-checkout";
+  | "pay-checkout"
+  | "pay-claim";
 
 const KEYS: readonly DevPopupKey[] = [
   "delete",
@@ -44,6 +45,7 @@ const KEYS: readonly DevPopupKey[] = [
   "pay-account",
   "pay-gate",
   "pay-checkout",
+  "pay-claim",
 ];
 
 /** 현재 URL이 요청한 팝업 키. dev가 아니거나 미지정/오타면 null. */

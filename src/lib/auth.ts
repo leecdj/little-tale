@@ -35,10 +35,20 @@ export async function ensureChildProfileForCurrentUser(): Promise<string | null>
 export async function upgradeToEmailAccount(
   email: string,
   password: string,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; code?: string }> {
   const { error } = await supabase.auth.updateUser({ email: email.trim(), password });
-  if (error) return { ok: false, error: error.message };
+  // `code`를 함께 돌려준다 — 호출부가 "이미 가입된 이메일"을 **영문 문구가 아니라 코드로**
+  // 판정할 수 있어야 한다. 실측(2026-07-30)에서 GoTrue는 `422 email_exists` +
+  // "A user with this email address has already been registered"를 준다. 문구는 언제든
+  // 바뀔 수 있고, 그때 실패 방향이 "익명 상태로 결제 진행"이라 나쁘다.
+  if (error) return { ok: false, error: error.message, code: (error as { code?: string }).code };
   return { ok: true };
+}
+
+/** GoTrue가 "이미 가입된 이메일"이라고 답했는가. 코드 우선, 문구는 폴백. */
+export function isEmailAlreadyRegistered(r: { error?: string; code?: string }): boolean {
+  if (r.code === "email_exists") return true;
+  return /already|registered|exists/i.test(r.error ?? "");
 }
 
 /** 기존 회원 로그인. */
