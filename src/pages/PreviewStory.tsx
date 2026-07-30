@@ -73,7 +73,7 @@ import { serializePagesForDb as serializePages } from "@/lib/previewPageSerializ
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
 import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
-import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
+import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { cn } from "@/lib/utils";
 import { devPopup, devPreviewState, devPreviewPages, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
@@ -2570,7 +2570,7 @@ const PreviewStory = () => {
                         className="shrink-0 h-9 px-3.5 sm:px-4 rounded-full text-[13px] sm:text-sm font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
                         onClick={openPayModal}
                       >
-                        끝까지 읽어주기 · {PRICE_LABEL}
+                        {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
                       </Button>
                     ) : (
                       imageProgress.showBadge &&
