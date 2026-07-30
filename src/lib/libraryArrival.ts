@@ -17,14 +17,25 @@ function readSeen(storage: Pick<Storage, "getItem"> | undefined): string[] {
   }
 }
 
-/** 이번 렌더에서 "입고 연출" 대상인 책 id 집합. 첫 방문(기록 없음)은 전부 기존으로 간주 —
- *  책장을 처음 여는 사람에게 전 권이 동시에 반짝이면 연출이 아니라 난장판이다. */
+/**
+ * 이번 렌더에서 "입고 연출" 대상인 책 id 집합.
+ *
+ * **첫 책도 축하한다**(사용자 결정 2026-07-31 — "첫책을 축하해야해").
+ * 초안은 첫 방문(기록 없음)을 통째로 건너뛰었는데, 그러면 아이가 처음 완성한
+ * 단 한 권이 조용히 들어오고 **두 번째 책부터** 반짝이는 뒤집힌 순서가 된다.
+ *
+ * 다만 "전 권이 동시에 반짝이면 난장판"이라는 원래 우려는 유효하므로 상한을 둔다:
+ * 기록이 없는 첫 방문에는 **가장 최근 책 1권만** 축하한다(목록은 최신순).
+ * 축하받을 자격이 있는 건 "방금 만든 그 책"이지 책장 전체가 아니다.
+ */
+export const FIRST_VISIT_CELEBRATE_LIMIT = 1;
+
 export function newlyArrivedBookIds(
   bookIds: readonly string[],
   storage: Pick<Storage, "getItem"> | undefined,
 ): string[] {
   const seen = readSeen(storage);
-  if (seen.length === 0) return []; // 첫 기록 — 기준선만 세우고 연출 없음
+  if (seen.length === 0) return bookIds.slice(0, FIRST_VISIT_CELEBRATE_LIMIT);
   const seenSet = new Set(seen);
   return bookIds.filter((id) => !seenSet.has(id));
 }
