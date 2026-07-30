@@ -6,6 +6,7 @@ import { seedFromSearch } from '@/lib/qaSeed';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
+import { trackFunnel } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
@@ -51,6 +52,14 @@ const HomePage = () => {
       // 렌더 완료 후 스크롤 (즉시 호출하면 레이아웃 전 위치로 튄다)
       requestAnimationFrame(() => creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
+  }, []);
+
+  // [계측] 퍼널 **분모**. 이게 없으면 최상단이 chat_q1이라 "랜딩까지 왔다가 시작도 안 한"
+  // 이탈이 통째로 안 보인다(수익화 감사 MON-P1-001). 세션당 1회 · PII 0 · 실패 무시.
+  // ⚠️ 신규 방문자는 이 시점에 아직 익명 세션이 없다(useAnonAuth는 App 루트 = 부모 effect라
+  //    나중에 돈다) — trackFunnel이 내부에서 세션을 기다린다. 여기서 await하지 않는다.
+  useEffect(() => {
+    trackFunnel('landing_view');
   }, []);
 
   // [감사 C-3] route-lazy 청크(스튜디오·미리보기) 홈 idle 프리로드 — 랜딩 첫 페인트를 막지

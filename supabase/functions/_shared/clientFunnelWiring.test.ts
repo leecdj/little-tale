@@ -11,6 +11,8 @@
  *    카운터가 조용히 0이 된다(배포 후에야 발견되는 종류의 실패).
  * 3. **payment_started는 Toss 분기 밖** — 분기 안에 두면 키 미주입인 현 프로덕션에서
  *    영원히 0이다. 즉 라이브 전에 측정하려던 목적 자체가 사라진다.
+ * 5. **landing_view는 HomePage에서 발화** — 퍼널 분모다. PreviewStory 3단계와 발화 위치가
+ *    다르므로 STAGES 배열에 섞지 않는다(섞으면 "PreviewStory가 전부 발화" 단언이 거짓이 된다).
  * 4. **PII 0** — 클라 호출은 stage 하나만 싣는다. storyId·email·userId가 이 경로에
  *    실리면 처리방침 "행태 추적 도구 미사용"의 존립 근거가 무너진다.
  */
@@ -26,16 +28,19 @@ const read = (abs: string) => readFileSync(abs, "utf8");
 
 const STAGES = ["paywall_shown", "account_created", "payment_started"] as const;
 
+/** 퍼널 분모 — PreviewStory가 아니라 HomePage에서 발화한다(위 계약 5). */
+const LANDING_STAGE = "landing_view";
+
 test("서버 화이트리스트에 3단계가 전부 있다", () => {
   const src = read(join(fnRoot, "_shared/clientFunnelStages.ts"));
-  for (const s of STAGES) {
+  for (const s of [...STAGES, LANDING_STAGE]) {
     assert.ok(src.includes(`"${s}"`), `clientFunnelStages.ts에 ${s} 누락`);
   }
 });
 
 test("클라 타입과 서버 화이트리스트가 같은 단계를 쓴다", () => {
   const client = read(join(repoRoot, "src/lib/funnelClient.ts"));
-  for (const s of STAGES) {
+  for (const s of [...STAGES, LANDING_STAGE]) {
     assert.ok(client.includes(`'${s}'`), `funnelClient.ts에 ${s} 누락`);
   }
 });
@@ -71,4 +76,20 @@ test("클라 계측 경로에 PII를 싣지 않는다", () => {
   for (const banned of ["storyId", "userId", "user.id", "email", "childName"]) {
     assert.ok(!src.includes(banned), `funnelClient.ts가 ${banned}를 싣는다 — PII 0 계약 위반`);
   }
+});
+
+test("HomePage가 landing_view를 발화한다 (퍼널 분모)", () => {
+  const src = read(join(repoRoot, "src/pages/HomePage.tsx"));
+  assert.ok(
+    src.includes(`trackFunnel('${LANDING_STAGE}')`) || src.includes(`trackFunnel("${LANDING_STAGE}")`),
+    "HomePage에 landing_view 발화 누락 — 분모가 없으면 나머지 단계의 비율이 계산 불가",
+  );
+});
+
+test("trackFunnel이 세션을 기다린 뒤 보낸다 (신규 방문자 401 방지)", () => {
+  // 익명 로그인은 App 루트 effect라 랜딩(자식) effect보다 **나중에** 돈다.
+  // 기다리지 않으면 landing_view는 신규 방문자에게서만 조용히 0이 된다 — 분모가 도로 사라진다.
+  const src = read(join(repoRoot, "src/lib/funnelClient.ts"));
+  assert.ok(src.includes("onAuthStateChange"), "세션 대기 없이 발사한다 (신규 방문자 401)");
+  assert.ok(src.includes("removeItem"), "세션 실패 시 1회 플래그를 되돌리지 않아 재시도가 영영 막힌다");
 });
