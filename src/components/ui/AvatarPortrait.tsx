@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils";
 export const AVATAR_SIZE = 48;
 
 /**
- * 탭 유도 손가락이 떠 있는 시간.
+ * 도착 후광이 퍼지는 시간.
  *
  * 유한하다는 게 요점이다 — 채팅은 게임과 달리 "탭이 유일한 할 일"인 화면이 아니다.
- * 손가락이 대화 내내 튀면 안내가 아니라 소음이고, 아이 시선을 읽던 곳에서 계속 뺏는다.
+ * 강한 신호가 대화 내내 튀면 안내가 아니라 소음이고, 아이 시선을 읽던 곳에서 계속 뺏는다.
  * 이 창이 지나면 조용한 링 펄스만 남는다(신호는 사라지지 않는다).
  */
 export const REVEAL_HINT_MS = 6000;
@@ -76,7 +76,7 @@ export const AvatarPortrait = ({
   // 알리면 열 것이 없다. onReveal이 없으면 신호도 안 띄운다(소비처가 결정).
   const offerReveal = revealable && status === "loaded" && !!onReveal;
 
-  // 손가락은 한 번만, 유한 시간. 훅은 early return 위에 있어야 한다(훅 순서 규칙).
+  // 후광은 도착 직후 한 번만, 유한 시간. 훅은 early return 위에 있어야 한다(훅 순서 규칙).
   const [hintExpired, setHintExpired] = useState(false);
   useEffect(() => {
     if (!offerReveal) return;
@@ -133,38 +133,23 @@ export const AvatarPortrait = ({
           className="pointer-events-none absolute -inset-1 rounded-full ring-2 ring-primary/70 animate-reveal-pulse"
         />
       )}
-      {/* 첫 REVEAL_HINT_MS 동안: **게임에서 쓰던 그 언어 그대로** 손가락이 가리킨다.
-          왜 링을 더 세게 하지 않는가 — 링은 "여기 뭔가 있다"까지만 말한다. 글을 못 읽는
-          아이에게 "누른다"를 가르친 건 게임의 무언어 튜토리얼(PopGame:322 — 텍스트 0,
-          손가락+후광, 첫 탭까지)이었고 그건 아이 판정을 통과했다. 새 기호를 발명하는 대신
-          이미 배운 기호를 재사용한다.
+      {/* 첫 REVEAL_HINT_MS 동안 후광이 퍼진다 — 정지 화면에서 눈을 끄는 건 크기가 아니라 변화다.
+          링만으로는 "여기 뭔가 있다"가 약해서, 도착 직후에만 한 겹 더 크게 말한다.
+
+          🚫 손가락(게임 PopGame식 탭 튜토리얼)은 **넣었다가 뺐다**(사용자 판정 2026-07-31).
+             재도입하려면 두 가지를 먼저 풀어야 한다 —
+             ① 아바타 오른쪽 여백은 10~12px뿐이라(ChatBubble `gap-2.5 sm:gap-3`) 40px 손가락을
+                옆에 두면 말풍선을 덮는다. 아래로 빼야 하는데 그러면 시선 흐름과 어긋난다.
+             ② 링·후광·숨쉬기와 합쳐 한 아바타에 모션이 4개가 된다.
+
           ⚠️ pointer-events-none 필수 — 이 오버레이가 탭을 먹으면 아래 버튼도, 옆 영역의
-          탭-스킵(S7)도 죽는다. 손가락은 장식이고 실제 히트박스는 감싸는 button이다. */}
+          탭-스킵(S7)도 죽는다. 후광은 장식이고 실제 히트박스는 감싸는 button이다. */}
       {offerReveal && !hintExpired && (
-        <span aria-hidden className="pointer-events-none absolute inset-0 z-10">
-          <span className="absolute inset-0 rounded-full bg-primary/40 animate-ping motion-reduce:hidden" />
-          {/* 손가락은 아바타 **밖**에서 위를 가리킨다.
-              초안은 얼굴 위에 32px로 얹혀 있었는데(실측 스크린샷), 그러면 가리키는 게 아니라
-              가리는 것이고 밝은 얼굴 위 밝은 손이라 대비도 죽는다. 밖으로 빼서 초상을
-              가리지 않고, 크기를 키워(40px) 48px 아바타 옆에서 읽히게 한다. */}
-          <svg
-            viewBox="0 0 48 60"
-            className="absolute left-[68%] top-[72%] h-10 w-10 animate-bounce motion-reduce:animate-none"
-            style={{ filter: "drop-shadow(0 2px 3px hsl(var(--ink) / 0.35))" }}
-            data-reveal-tap-hint
-          >
-            {/* 게임(PopGame)은 paper 채움·ink 외곽이다 — 거기는 무대가 진하고 알록달록해서
-                밝은 손이 튄다. 채팅은 반대로 크림 배경이라 같은 손이 배경에 묻힌다(실측).
-                그래서 채움/외곽을 뒤집는다 — 어두운 실루엣이 밝은 면에서 가장 강하다. */}
-            <path
-              d="M24 20 v14 M18 26 c0-4 12-4 12 0 v12 a6 6 0 0 1-12 0 z"
-              fill="hsl(var(--ink))"
-              stroke="hsl(var(--paper))"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
+        <span
+          aria-hidden
+          data-reveal-halo
+          className="pointer-events-none absolute inset-0 z-10 rounded-full bg-primary/40 animate-ping motion-reduce:hidden"
+        />
       )}
     </div>
   );
