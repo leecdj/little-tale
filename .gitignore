@@ -34,10 +34,15 @@ dist-ssr
 *.sln
 *.sw?
 
-# Claude Code CLI — ignore local settings, but TRACK shared agents
+# Claude Code CLI — ignore local settings, but TRACK shared agents/skills/audit kit.
+# ⚠️ 새 공유 자산을 .claude/ 밑에 두려면 여기에 negation을 반드시 추가할 것.
+# 빠뜨리면 `git add`가 조용히 건너뛴다 — 커밋한 줄 알았는데 안 올라간다(감사 킷이 실제로 그랬다,
+# `git add -f`로만 들어가 있었음. `git check-ignore -v --no-index <경로>`로 확인).
 .claude/*
 !.claude/agents/
 !.claude/skills/
+!.claude/audit/
+!.claude/commands/
 
 # Supabase CLI cache
 .backups/
