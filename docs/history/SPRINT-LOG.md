@@ -3,6 +3,16 @@
 > **성격:** CLAUDE.md kernel에서 옮긴 **완료 이력**이다. "무엇을 언제 했나"의 기록일 뿐 **현재 명세가 아니다.** 현행 상태·남은 일은 [../BACKLOG.md](../BACKLOG.md), 작업 방식은 [../WORKFLOW.md](../WORKFLOW.md)를 본다.
 
 ---
+## ✅ 2026-07-31 — F9 공유 링크 개통 (마케팅 감사 P1)
+
+완성·결제된 책을 읽기 전용 공개 링크(`/s/:token`)로 공유. **감사 원안(RLS 공개 토큰 정책) 기각** — RLS는 행 단위라 컬럼을 못 막아 아이 챗 원문·StoryBible이 함께 샌다. 대신 **읽기 전용 Edge + 서버 화이트리스트**로 필드 선별을 구조가 보장하게 하고 `stories` RLS는 무변경.
+
+PR: 설계 #573 · 백엔드(`story_shares`·`create-share-link`·`shared-story`) #580 · 렌더러 추출 #586 · 뷰어/공유/취소 #593.
+편집장 결정: 전체 20p 공개 · 아이 이름 노출 · 무기한+수동취소 · **발급 고지 다이얼로그 없음**(설계 §10에서 철회 — 다시 넣지 말 것).
+**프로덕션 실측**: 발급 402/409 게이트 · 조회 200(최상위 5키/pages 3키, PII·프롬프트 유출 0) · `x-robots-tag: noindex` 라이브 확인 · 카톡·페북 스크레이퍼는 robots에서 여전히 Allow(미리보기 카드 보존) · 취소 후 404 · 책 삭제 시 공유 CASCADE.
+검수에서 잡힌 것: `vercel.json` JSON 주석(스키마 위반, 배포 차단 위험) · 취소 UI 미배선(orphan) · `functions.invoke` 에러 본문이 `ReadableStream`이라 409 사유 3종이 뭉개짐 — 전부 수정 후 PASS.
+
+---
 ## ✅ 2026-07-30 — CEO 수정 로드맵 T3: 힌트 카드 그림 복원력
 
 프로덕션 "그림 없는 힌트" 진단 — 데이터·에셋·서빙·id 배선 전부 무결 실측, 원인 = img 일회 로드 실패 시 재시도 0회로 영구 글리프 고착. `ChoiceCards`·`SummaryRecall`에 점증 재시도(+성공 전 투명 처리로 깨진 아이콘 은폐, AvatarPortrait 전례) 적용. 브랜치 `fix/choice-card-img-retry`. 실시간(비결정론) 힌트 경로는 companion에 부재 확인(전 힌트 결정론).

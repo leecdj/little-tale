@@ -24,7 +24,7 @@
 - [ ] **[결제] 텍스트 페이월 여부를 결정한다 (보안 9단계)** (사장님 결정) — 결정 전엔 결제 없이 스토리 텍스트 덤프 가능 잔존. NEXT 4(TTS 게이트)와 같은 질문이라 한 번에 결정. 계획서 §9. `[확인법]` 결정이 ADR 또는 계획서에 기록됨. (S)
 - [ ] **[QA] 사람 게이트 일괄 — 실기기·청음·아이 판정** (사용자) — 한 세션으로: ②companion 산문↔팔레트 원문 대조 ③Q10 피날레 순서·낭독 청음 ⑤모바일 실기기(BGM 볼륨·뮤트 복구·읽어주기 재생 — iOS 무음 원인 3건 확정·수정 PR(fix/tts-silence-recovery): 회로 영구개방→half-open 복구, 콜드 첫버블 늦은오디오 버림→합류. 실기기 재생 10회 연속이 이 수정의 최종 게이트) ⑥iOS 가로모드 스프레드 ⑦게임 클리어 연타 안전 + **게임 아이 판정**(24종 재미·rhythm 첫5초) + **Phase4 파문 청취 2건**(챗곡 겹침 0·도착=게임곡 첫 박). 통로 = `/play` 인덱스 + 완주 1회. AI 완주 1회(①④ 통과) 기록 = 아카이브. `[선행]` NOW 4의 Edge 3종 배포. `[확인법]` 축별 통과/실패가 이 항목에 갱신됨. (M)
 - [ ] **[품질] 질문 워크북 잔여 테마를 검수하고 Edge 3종 배포를 확인한다** (사용자=편집장 검수 / AI=배포·실측) — ⚠️ 잔여 테마 기록이 상충(이 문서: friendship·growth ↔ AI 메모리: magic·friendship·nature) → 착수 시 `gen_workbook.ts` 재생성으로 재확정. 배포 = `story-questions`·`chat-summary-titles`·`generate-preview-pages`(24슬롯 재저작분 포함 — 미배포면 라이브는 옛 카피). `[확인법]` `supabase functions list --project-ref your-project-ref` 타임스탬프 + 라이브 카드 문구 1건 대조. (M)
-- [ ] **[정리] 프로덕션 QA 부작용을 지운다** (AI=SQL 준비 완료 / 사용자=실행 트리거) — 테스트 계정 `qa-playthrough-20260730@littletale-test.invalid` + 결제완료 스토리 1권 + storage 이미지. SQL = `docs/audits/patches/BKL-close-list.md`. `[확인법]` 해당 email로 auth.users 0행. (S)
+- [ ] **[정리] 프로덕션 QA 부작용을 지운다** (AI=SQL 준비 완료 / 사용자=실행 트리거) — ⑴ 테스트 계정 `qa-playthrough-20260730@littletale-test.invalid` + 결제완료 스토리 1권 + storage 이미지. ⑵ **2026-07-31 F9 실측 잔여**: 익명 계정 다수 + `status='completed'`·`payment_status='paid'` 더미 스토리 (제목 `F9 공유 실측`·`루비와 숲속 친구들`·`취소UI 검증`·`공유버튼 검증`·`재열람 바이라인 검증`·`결제복구확인` 등, `pages[].imageUrl`이 `/story-images/demo/`인 것이 표식) + `story_shares` 행 + `funnel_events`의 `survey_%` 카운트 2건. 실제 이미지는 업로드 안 했으므로 storage 잔여 0. SQL = `docs/audits/patches/BKL-close-list.md`. `[확인법]` 해당 email로 auth.users 0행. (S)
 
 ## ⏭️ NEXT (≤15 — 다음 2~4주, 정의 완료)
 
@@ -67,7 +67,6 @@
 - [ ] **Toss 라이브 전환** — 조건: **가맹 심사 통과(라이브 키 수령)**. 키 교체 + 전 구간 한 배포. mock 잔여 구멍(confirm이 소유권만 검증)은 키 주입 시 소멸. 🔴 **`TOSS_SECRET_KEY`만 먼저 넣으면 프로덕션 결제가 전부 402로 죽는다 — 2026-07-31 실제 발생·복구**(프론트 클라 키 부재 시 mock 경로가 paymentKey 없이 confirm을 부름). 서버 시크릿 + `VITE_TOSS_CLIENT_KEY`(Vercel) + 프론트 재배포를 **한 창에서** 하고 결제 1건 즉시 실측. 복구 = `supabase secrets unset TOSS_SECRET_KEY`. 사고·룰 = `docs/DEV-LESSONS.md` D3, 절차 = `docs/WORKFLOW.md` §8. 선배선(주문 원장·실검증·webhook)은 배포·실측 완료(#566). `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
 - [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: Toss 라이브. 보상 트리거 = 결제 완주(가입·무료 아님) + 자기추천·중복계정 dedupe 필수. 성장 주 레버(가격 인하 아님).
 - [ ] **런칭프로모 6,900 기간한정** — 조건: Toss 라이브. 만료 카운터 노출 필수(영구 저가 굳음 방지). 상시 얼리버드 4,900 폐기.
-- [ ] **F9 이야기 공유 — 구현 완료, 라이브 실측 잔여** — 설계·결정·검토이력 = `docs/superpowers/specs/2026-07-31-f9-share-link-design.md`. 편집장 결정: 전체 20p 공개 · 아이 이름 노출 · 무기한+수동취소 · **발급 고지 다이얼로그 없음**(§10에서 철회 — 링크 공유의 일반 성질을 경고하면 자랑 버튼 앞에서 손이 멈춘다. 다시 넣지 말 것). 백엔드 = #580(배포·프로덕션 실측 12/12) · 렌더러 추출 = #586 · 뷰어/공유버튼/취소 = `feat/f9-share-viewer`. **잔여**: ①머지 후 Vercel 배포본에서 `/s/:token` 실동작 + `curl -sI .../s/x | grep -i x-robots`로 noindex 헤더 확인 ②카톡에 실제 링크를 붙여 미리보기 카드가 뜨는지(정적 og 유지 결정 §6) ③책별 동적 og는 P2. `[확인법]` 완독 화면에 '책 공유하기' → 복사된 링크가 비로그인 창에서 열림 → '공유 끄기' 후 같은 링크 404. (M)
 - [ ] **F11 오퍼** — 조건: Toss 라이브.
 - [ ] **F4 Q1 카드 책 반영 비일관** — 조건: 편집장이 "Q1=챗 워밍업, 책 미반영" 결정(문서화 = `companionBook.ts`)을 뒤집을 때. 쟁점은 adventure만 4/4인 비일관.
 - [ ] **STT 음성 답변** — 조건: Voice V2 착수 + 유아 발음 인식률 검증 통과.
