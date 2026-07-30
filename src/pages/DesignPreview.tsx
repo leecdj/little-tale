@@ -295,8 +295,9 @@ const DesignPreview = () => {
           <ChoiceCards
             theme="adventure"
             options={[
-              { display: "앞으로 가볼래!", value: "fa" },
-              { display: "여기서 잠깐 볼래!", value: "fb" },
+              // 라벨 줄수 비대칭 쌍 — 그리드 행 높이 stretch 회귀 검수용(리뷰 실측 44px 사고)
+              { display: "가자!", value: "fa" },
+              { display: "여기서 잠깐 멈춰서 반짝이는 것을 천천히 살펴볼래!", value: "fb" },
             ]}
             onSelect={() => {}}
             onSpeakLabel={(label) => { (window as unknown as { __spoken?: string }).__spoken = label; }}

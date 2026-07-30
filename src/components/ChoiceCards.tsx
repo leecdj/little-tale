@@ -192,8 +192,11 @@ const ChoiceCard = ({
   const showImage = art.kind === "image" && !imgFailed;
 
   return (
-    // [S15] 래퍼 — 스피커 배지는 button 안에 넣을 수 없다(중첩 인터랙티브 금지) → 형제로 겹침
-    <div className="relative">
+    // [S15] 래퍼 — 스피커 배지는 button 안에 넣을 수 없다(중첩 인터랙티브 금지) → 형제로 겹침.
+    // ⚠️ flex 필수: 래퍼가 grid item이 되면 stretch를 래퍼만 받고 button은 content 높이로
+    // 멈춰, 같은 행 라벨 줄수가 다르면 카드 하단이 어긋난다(리뷰 픽셀 실측 44px — flex가
+    // 자식 stretch를 복원해 heights 동일 재확인됨).
+    <div className="relative flex">
     <m.button
       disabled={disabled}
       onClick={onPick}
