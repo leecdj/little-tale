@@ -11,9 +11,11 @@ export const SURVEY_MIN_SCORE = 1;
 export const SURVEY_MAX_SCORE = 5;
 
 export const SURVEY_QUESTIONS = [
-  { key: "book", label: "오늘 만든 동화책, 얼마나 마음에 드세요?" },
-  { key: "child", label: "아이가 얼마나 즐거워했나요?" },
-  { key: "reco", label: "주변 부모님께 추천하고 싶으신가요?" },
+  // 라벨은 **한 줄에 들어가게** 짧게 — 문항이 감기면 별이 밀려 카드가 다시 길어진다(2026-07-31).
+  // 짧은 문항이 응답률에도 유리하다. 의미는 그대로 유지한다.
+  { key: "book", label: "책이 마음에 드나요?" },
+  { key: "child", label: "아이가 즐거워했나요?" },
+  { key: "reco", label: "추천하고 싶으신가요?" },
 ] as const;
 
 export type SurveyKey = (typeof SURVEY_QUESTIONS)[number]["key"];
