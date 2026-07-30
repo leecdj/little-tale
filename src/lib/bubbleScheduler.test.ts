@@ -7,6 +7,8 @@ import {
   remainingMinDisplayMs,
   textOnlyDisplayMs,
   isContinuationValid,
+  shouldEagerRevealFirstBubble,
+  wantsLateAudioCatchUp,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -225,4 +227,51 @@ test("isContinuationValid: 이미 진행한 버블의 늦은 TTS 연속은 무�
   assert.equal(isContinuationValid({ seqMatches: false, alreadyAdvanced: true }), false);
   // 정상 경로 — 같은 시퀀스이고 아직 진행 전
   assert.equal(isContinuationValid({ seqMatches: true, alreadyAdvanced: false }), true);
+});
+
+// ── [S11] 버블1 텍스트-먼저 (감사 A-2) ──────────────────────────────────────
+
+test("shouldEagerRevealFirstBubble: 첫 버블 + 2버블 이상 턴에만 true", () => {
+  assert.equal(shouldEagerRevealFirstBubble({ index: 0, bubbleCount: 2 }), true);
+  assert.equal(shouldEagerRevealFirstBubble({ index: 0, bubbleCount: 3 }), true);
+});
+
+test("shouldEagerRevealFirstBubble: 단일 버블 턴(피날레·재시도)은 제외 — 무표시·무음 정적 방지(W3)", () => {
+  assert.equal(shouldEagerRevealFirstBubble({ index: 0, bubbleCount: 1 }), false);
+});
+
+test("shouldEagerRevealFirstBubble: 버블2+는 현행 동기 유지 — 재생 시간이 프리페치를 덮는다", () => {
+  assert.equal(shouldEagerRevealFirstBubble({ index: 1, bubbleCount: 3 }), false);
+  assert.equal(shouldEagerRevealFirstBubble({ index: 2, bubbleCount: 3 }), false);
+});
+
+test("shouldEagerRevealFirstBubble: 빈 턴(0버블)은 대상 없음", () => {
+  assert.equal(shouldEagerRevealFirstBubble({ index: 0, bubbleCount: 0 }), false);
+});
+
+// ── wantsLateAudioCatchUp (T1 · RC2): 상한 초과 늦은 오디오 합류 판정 ──
+
+test("wantsLateAudioCatchUp: 오디오를 원했는데 준비만 늦음 → 합류", () => {
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: true, unlocked: true, audioUrlReady: false }),
+    true,
+  );
+});
+
+test("wantsLateAudioCatchUp: 읽어주기 OFF·미언락은 합류 금지 — 소리를 원치 않은 텍스트 모드", () => {
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: false, unlocked: true, audioUrlReady: false }),
+    false,
+  );
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: true, unlocked: false, audioUrlReady: false }),
+    false,
+  );
+});
+
+test("wantsLateAudioCatchUp: 오디오가 이미 준비됐으면 대상 아님 — 정상 재생 경로가 처리", () => {
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: true, unlocked: true, audioUrlReady: true }),
+    false,
+  );
 });

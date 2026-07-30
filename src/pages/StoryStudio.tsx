@@ -1667,6 +1667,10 @@ const StoryStudio = () => {
     }
     setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
     currentStoryIdRef.current = resume.id; // 매핑 보정이 읽는 ref 동기화
+    // [DB 채택 재개] 정확한 DB row를 알고 들어왔으면 자동저장을 그 row로 고정한다.
+    // 이게 없으면 saveProgressToDb가 "프로필 최신 in-progress row" 휴리스틱으로 재추정하는데,
+    // 그 휴리스틱은 공유 결함이 등록된 경로다(BACKLOG NEXT — in-progress row 공유·UNIQUE 레이스).
+    if (resume.dbStoryId) dbStoryIdRef.current = resume.dbStoryId;
     setIsLoading(false);
     // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
     void loadInProgress().then((r) => {

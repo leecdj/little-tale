@@ -8,11 +8,10 @@ import { CartProvider } from "@/contexts/CartContext";
 import { MotionProvider } from "@/components/MotionProvider";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { LoadingAnimation } from "@/components/LoadingAnimation";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
-import StoryStudio from "./pages/StoryStudio";
-import PreviewStory from "./pages/PreviewStory";
 import Cart from "./pages/Cart";
 import BookShop from "./pages/BookShop";
 import GoodsShop from "./pages/GoodsShop";
@@ -35,6 +34,22 @@ import NotFound from "./pages/NotFound";
 const SharedStory = lazy(() => import("./pages/SharedStory"));
 const GameDemo = lazy(() => import("./pages/GameDemo"));
 const PlayIndex = lazy(() => import("./pages/PlayIndex"));
+
+/**
+ * [감사 C-3] 주요 여정 무거운 페이지 2종 route-lazy — 초기(랜딩) 번들에서 분리해
+ * 저속 모바일 첫 방문 체감을 줄인다. 홈이 idle에 프리로드(HomePage 참조)하므로
+ * 정상 동선(홈→생성→챗)에선 청크 fetch 대기가 사실상 0. StudioChatLog의
+ * `import type { Message }`는 타입 전용이라 lazy와 무관(빌드에서 소거).
+ */
+const StoryStudio = lazy(() => import("./pages/StoryStudio"));
+const PreviewStory = lazy(() => import("./pages/PreviewStory"));
+
+/** lazy 라우트 청크 로딩 폴백 — 흰 화면 금지(스플래시와 같은 이유), 토큰은 이 시점엔 로드됨 */
+const RouteFallback = () => (
+  <div className="flex min-h-screen items-center justify-center bg-background">
+    <LoadingAnimation text="책방으로 가는 중…" />
+  </div>
+);
 
 const queryClient = new QueryClient();
 
@@ -64,17 +79,37 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<Terms />} />
-              <Route path="/story-studio/:id?" element={<StoryStudio />} />
-              <Route path="/story-studio/preview" element={<PreviewStory />} />
-              <Route path="/preview/:id" element={<PreviewStory />} />
-              {/* 공유 링크(F9) — 무인증 읽기 전용. 인증 가드 없음이 의도다(링크 수신자는 로그인 안 함). */}
+              {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발 */}
+              <Route
+                path="/story-studio/:id?"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <StoryStudio />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/story-studio/preview"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <PreviewStory />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/preview/:id"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <PreviewStory />
+                  </Suspense>
+                }
+              />
+              {/* 공유 링크(F9) — 무인증 읽기 전용. 인증 가드 없음이 의도다(링크 수신자는 로그인 안 함).
+                  폴백은 위 C-3 관례대로 RouteFallback — 남에게 보여주는 화면이라 흰 화면이 더 나쁘다. */}
               <Route
                 path="/s/:token"
                 element={
-                  /* lazy 라우트는 Suspense로 감싼다 — /game-demo·/play와 같은 관례.
-                     직접 URL 진입만 있는 지금은 없어도 동작하지만, 앱 내부에서 이 경로로
-                     이동하는 코드가 생기면 경계 없이는 예외가 된다. */
-                  <Suspense fallback={null}>
+                  <Suspense fallback={<RouteFallback />}>
                     <SharedStory />
                   </Suspense>
                 }

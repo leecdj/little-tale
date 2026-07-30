@@ -18,6 +18,7 @@
 - [ADR-0006](0006-companion-full-authored.md) — 완전 사전저작 전환
 - [ADR-0007](0007-growth-per-background-goal-pairs.md) — growth 배경별 전용 목표쌍(회전 폐지)
 - [ADR-0010](0010-companion-chat-only-override.md) — 챗 전용 텍스트 오버라이드(`*Chat` 필드, 챗≠북 이원 렌더 · 북 불변)
+- [ADR-0019](0019-db-resume-seed-recovery.md) — DB 이어하기 시드 복원: 1차 goal 역복원(유일 매칭만)·2차 row.id 해시 폴백(Act1 씬 변경 감수), 시드 컬럼 추가는 기각
 
 ### images
 - [ADR-0005](0005-square-image-1x1.md) — 페이지·표지·미리보기 1:1 정사각 이미지

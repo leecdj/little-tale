@@ -105,3 +105,35 @@ const TEXT_ONLY_MAX_MS = 6500;
 export function textOnlyDisplayMs(text: string): number {
   return Math.min(TEXT_ONLY_MAX_MS, Math.max(BUBBLE_FALLBACK_TIMER_MS, text.length * TEXT_ONLY_MS_PER_CHAR));
 }
+
+/**
+ * [S11 · 감사 A-2] 버블1 "텍스트-먼저" 대상인가 (순수).
+ *
+ * 턴 시작~첫 버블 표시가 TTS 준비 대기(콜드 합성 4.5~5.5s, 상한 REVEAL_AUDIO_WAIT_CAP_MS)에
+ * 직렬로 묶여 매 턴 최대 ~7s 점 3개만 보였다. 첫 버블에 한해 **reveal(표시)만 앞당기고**
+ * advance 게이트·프리페치 시점·요청 수는 현행 유지 — 오디오는 도착하면 그때 재생(늦은 합류).
+ * 동기화 v2("reveal=재생 시작과 동시")의 예외는 이 표시 시각 하나뿐이다.
+ *
+ * 단일 버블 턴(피날레 마무리·오류 재시도)은 제외 — 즉시 reveal하면 reveal 대기 인디케이터가
+ * 사라진 "무표시·무음 정적"이 되고(설계검토 W3), 피날레 낭독 게이트 전제도 다르다.
+ */
+export function shouldEagerRevealFirstBubble(opts: { index: number; bubbleCount: number }): boolean {
+  return opts.index === 0 && opts.bubbleCount >= 2;
+}
+
+/**
+ * [T1 · RC2 2026-07-30] 대기 상한(REVEAL_AUDIO_WAIT_CAP_MS) 초과로 텍스트-먼저 진행한 버블에
+ * 늦게 도착한 오디오를 합류시킬지 (순수).
+ *
+ * 왜: 이름이 든 첫 버블은 스토리 스코프 캐시라 **세션마다 콜드 합성**(전역 q9/ 공유 불가 —
+ * 보안 P0-4)이고, 모바일 RTT에선 6.5s 상한을 넘긴다. 종전엔 그 오디오가 통째로 버려져
+ * "첫말이 무음"이 됐다. 오디오를 원했는데(설정 ON + 언락) 준비만 늦은 경우에 한해 합류한다 —
+ * 읽어주기 OFF·미언락의 텍스트 모드는 대상이 아니다(소리를 원치 않은 것).
+ */
+export function wantsLateAudioCatchUp(opts: {
+  enabled: boolean;
+  unlocked: boolean;
+  audioUrlReady: boolean;
+}): boolean {
+  return opts.enabled && opts.unlocked && !opts.audioUrlReady;
+}

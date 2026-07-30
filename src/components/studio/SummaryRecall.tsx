@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import type { RecallCard } from "@/lib/summaryRecall";
-import { choiceCardArt } from "@/lib/choiceCardArt";
+import { choiceCardArt, nextImgRetryDelayMs } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -37,8 +37,13 @@ interface SummaryRecallProps {
 export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false }: SummaryRecallProps) => {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
-  // 로드 실패한 카드 id 기록 — 해당 카드만 글리프 폴백 (다른 카드는 계속 이미지)
-  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  // [T3 2026-07-30] 카드별 로드 실패 횟수 — 일회성 실패(모바일 순단)를 즉시 리마운트
+  // 재시도로 흡수하고, 소진 후에만 글리프 폴백(해당 카드만 — 다른 카드는 계속 이미지).
+  // 이 컴포넌트는 몇 초짜리 대기 연출이라 타이머 지연 없이 즉시 재시도가 적절하다.
+  const [failCounts, setFailCounts] = useState<Record<string, number>>({});
+  // 로드 성공한 카드 id — 성공 전 img는 투명(깨진 아이콘 은폐, ChoiceCards와 동일 기법).
+  // 한 번 성공한 카드는 순환이 돌아와도 즉시 표시(캐시 히트).
+  const [loadedIds, setLoadedIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (reduced || cards.length < 2) return;
@@ -53,14 +58,21 @@ export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false }: Summ
     const art = choiceCardArt(card);
     // art.kind === "image"는 id가 truthy일 때만 나온다(choiceCardArt 계약) — failed 키로 안전
     const failedKey = card.id ?? "";
+    const fails = failCounts[failedKey] ?? 0;
+    const exhausted = nextImgRetryDelayMs(fails) === null; // 재시도 소진 → 글리프 확정
     return (
       <span className={cn("flex items-center justify-center overflow-hidden", tone.tile, className)}>
-        {art.kind === "image" && !failed[failedKey] ? (
+        {art.kind === "image" && !exhausted ? (
           <img
+            key={fails} // 실패마다 리마운트 → 브라우저 재요청(즉시 재시도)
             src={art.src}
             alt=""
-            className="h-full w-full object-cover"
-            onError={() => setFailed((f) => ({ ...f, [failedKey]: true }))}
+            className={cn(
+              "h-full w-full object-cover transition-opacity duration-200",
+              loadedIds[failedKey] ? "opacity-100" : "opacity-0",
+            )}
+            onLoad={() => setLoadedIds((m) => (m[failedKey] ? m : { ...m, [failedKey]: true }))}
+            onError={() => setFailCounts((f) => ({ ...f, [failedKey]: (f[failedKey] ?? 0) + 1 }))}
           />
         ) : (
           <GameGlyph name={glyph} className="h-1/2 w-1/2 drop-shadow-sm" />

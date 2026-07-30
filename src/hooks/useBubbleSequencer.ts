@@ -6,10 +6,13 @@ import {
   remainingMinDisplayMs,
   textOnlyDisplayMs,
   REVEAL_AUDIO_WAIT_CAP_MS,
+  BUBBLE_FALLBACK_TIMER_MS,
   BUBBLE_SAFETY_CAP_MS,
   isContinuationValid,
+  shouldEagerRevealFirstBubble,
+  wantsLateAudioCatchUp,
 } from "@/lib/bubbleScheduler";
-import { isTtsCircuitOpen, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
+import { acquireTtsAttempt, recordTtsFailure, recordTtsSuccess } from "@/lib/ttsCircuit";
 
 /**
  * useBubbleSequencer — companion sayBubbles 순차 재생 + reveal 훅
@@ -123,7 +126,12 @@ export function useBubbleSequencer({
         if (existing) return existing;
         const text = bubbles[idx];
         let p: Promise<AudioResult>;
-        if (!enabled || !base || !key || !text.trim() || isTtsCircuitOpen()) {
+        // acquire는 허가 시 즉시 fetch로 이어져야 한다(프로브 슬롯 점유 — ttsCircuit 헤더 주석).
+        // 토큰은 이 요청의 신원 — 결과 기록에 되돌려줘야 half-open 프로브가 오귀속 없이 판정된다.
+        const attempt = !enabled || !base || !key || !text.trim()
+          ? null
+          : acquireTtsAttempt();
+        if (!attempt?.allowed) {
           p = Promise.resolve(null);
         } else {
           p = fetch(`${base}/functions/v1/generate-tts`, {
@@ -145,14 +153,14 @@ export function useBubbleSequencer({
           })
             .then((res) => {
               if (!res.ok) {
-                recordTtsFailure(res.status); // 429 즉시·연속 실패 시 세션 내 시도 중단
+                recordTtsFailure(res.status, Date.now(), attempt.token); // 429 즉시·연속 실패 시 시도 중단
                 return null;
               }
-              recordTtsSuccess();
+              recordTtsSuccess(attempt.token);
               return res.json() as Promise<AudioResult>;
             })
             .catch(() => {
-              recordTtsFailure(0); // 네트워크 예외 — 조용히 무시, 타이머 폴백
+              recordTtsFailure(0, Date.now(), attempt.token); // 네트워크 예외 — 조용히 무시, 타이머 폴백
               return null;
             });
         }
@@ -171,6 +179,15 @@ export function useBubbleSequencer({
 
         const isLast = idx === bubbles.length - 1;
         let advancedThis = false;
+
+        // [S11 · 감사 A-2] 버블1 텍스트-먼저 — TTS 준비(콜드 합성 ~5s, 상한 6.5s)를 기다리지
+        // 않고 표시만 즉시. 게이트·프리페치 시점·요청 수는 아래 현행 그대로라 총 턴 시간·burst
+        // 정책(2026-07-11 403)·429 리스크는 불변 — 오디오는 도착하면 그때 재생(늦은 합류).
+        // 단일 버블 턴(피날레·재시도)은 shouldEagerRevealFirstBubble이 제외(설계검토 W3).
+        if (shouldEagerRevealFirstBubble({ index: idx, bubbleCount: bubbles.length })) {
+          revealedIdx.add(idx);
+          onReveal(idx + 1);
+        }
         const gate = createBubbleGate(() => {
           advancedThis = true;
           tapRef.current = null; // 이 버블은 끝 — 다음 버블이 자기 통로를 다시 연다
@@ -193,14 +210,16 @@ export function useBubbleSequencer({
         };
 
         // 텍스트 모드 — 오디오 없이 글자수 비례 페이스로 진행(짧은 버블은 기존 1.5s 그대로)
-        const revealTextOnly = () => {
-          if (seqRef.current !== seq) return;
+        // 반환값: 페이스 타이머 핸들 — 늦은 오디오 합류(아래) 시 이 타이머를 멈추고 오디오가 진행을 맡는다.
+        const revealTextOnly = (): ReturnType<typeof setTimeout> | null => {
+          if (seqRef.current !== seq) return null;
           const displayMs = textOnlyDisplayMs(bubbles[idx]);
           void startPrefetch(idx + 1); // 다음 버블 합성 시작 (노출 시간이 레이턴시를 덮음)
           revealedIdx.add(idx);
           onReveal(idx + 1);
           const t = setTimeout(() => gate.receive("timerFired"), displayMs);
           timerRefs.current.push(t);
+          return t;
         };
 
         // 오디오 준비 대기 상한 — 초과 시 텍스트 우선 (체인은 절대 안 멈춤)
@@ -224,7 +243,44 @@ export function useBubbleSequencer({
             audioUrlReady: audioUrl !== null,
           });
           if (mode === "textOnly" || audioUrl === null) {
-            revealTextOnly();
+            const paceTimer = revealTextOnly();
+            // [T1 · RC2 2026-07-30] 늦은 오디오 합류 — 상한(6.5s) 초과로 텍스트-먼저 간 버블이라도
+            // 오디오가 이 버블 표시 중에 도착하면 재생한다. 종전엔 늦은 합성이 통째로 버려져
+            // 이름 포함 첫 버블(세션마다 콜드)이 모바일에서 상습적으로 무음이었다.
+            // 게이트·프리페치 정책은 불변 — 재생 성공 시에만 페이스 타이머를 오디오 진행으로 교체.
+            if (wantsLateAudioCatchUp({ enabled, unlocked: isAudioUnlocked(), audioUrlReady: audioUrl !== null })) {
+              let paceCleared = false;
+              void startPrefetch(idx).then((late) => {
+                if (!isContinuationValid({ seqMatches: seqRef.current === seq, alreadyAdvanced: advancedThis })) return;
+                const lateUrl = late && typeof late.audioUrl === "string" ? late.audioUrl : null;
+                if (!lateUrl) return;
+                const el = new Audio();
+                audioRefs.current[idx] = el; // 탭-스킵의 pause 대상으로 등록
+                el.src = lateUrl;
+                el.onended = () => {
+                  if (seqRef.current === seq) gate.receive("audioEnded");
+                };
+                el.onerror = () => {
+                  // 페이스 타이머가 살아있으면 그게 진행을 보장 — 재생 시작 후 오류만 직접 진행
+                  if (seqRef.current !== seq || advancedThis || !paceCleared) return;
+                  const t = setTimeout(() => gate.receive("audioErrored"), BUBBLE_FALLBACK_TIMER_MS);
+                  timerRefs.current.push(t);
+                };
+                el.play()
+                  .then(() => {
+                    if (seqRef.current !== seq || advancedThis) {
+                      el.pause();
+                      return;
+                    }
+                    // 오디오가 진행을 담당 — 텍스트 페이스 타이머를 멈춰 재생 중 잘림 방지
+                    if (paceTimer) clearTimeout(paceTimer);
+                    paceCleared = true;
+                    const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_SAFETY_CAP_MS);
+                    timerRefs.current.push(t);
+                  })
+                  .catch(() => { /* 재생 거부(iOS 등) — 페이스 타이머가 진행 보장 */ });
+              });
+            }
             return;
           }
 
@@ -251,7 +307,11 @@ export function useBubbleSequencer({
           };
           el.play()
             .then(() => {
-              if (seqRef.current !== seq) {
+              // [S11 · 설계검토 W1] advancedThis 재확인 — 텍스트-먼저로 버블이 수 초 표시되는
+              // 동안 탭·타이머가 gate를 열 수 있고, 그 뒤 play() 프로미스가 해소되면 지나간
+              // 버블의 오디오가 현재 음성과 겹친다(두 목소리). race 시점 가드(:위)와 별개로
+              // play() 해소 시점에도 필요 — 그 사이가 이제 한 프레임이 아니다.
+              if (seqRef.current !== seq || advancedThis) {
                 el.pause();
                 return;
               }

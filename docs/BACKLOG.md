@@ -14,7 +14,7 @@
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = NEXT 8 | 동 spec + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NOW 2·NEXT 4 | `docs/audits/2026-07-28-security-remediation-plan.md` |
-| Experience Audit S1~S20 | S1~S8 완료 · 잔여 = NEXT 13 | `docs/audits/2026-07-26-experience-audit-plan.md` |
+| Experience Audit S1~S20 | S1~S9 완료(머지) · S10 PR#585·S11 PR 검수 대기 · 잔여 = NEXT | `docs/audits/2026-07-26-experience-audit-plan.md` |
 | Marketing 감사 F1~F13·P1·P2 | P0·F 대부분 완료 · 잔여 = DEFER(F9·F11)·LATER(P2) | `docs/audits/2026-07-29-marketing-growth-audit.md` |
 | 게임 8종→24슬롯 | 코드 완료 · 잔여 = NOW 3 아이 판정 + NEXT 9 | `docs/superpowers/specs/2026-07-20-game-8-roster.md` |
 
@@ -22,17 +22,16 @@
 
 - [ ] **[결제] Toss 테스트 결제 1건을 실측 왕복한다** (사용자=키 발급·주입 / AI=실측) — 선배선 완료(PR#566, runbook=PR 본문). `payment_orders` 마이그레이션 적용 포함. ⚠️ 라이브 키를 먼저 주입하면 전원 402(계획서 10단계 함정). `[확인법]` `payment_orders`에 confirmed 1행 + 결제 후 열람 성공. (M)
 - [ ] **[결제] 텍스트 페이월 여부를 결정한다 (보안 9단계)** (사장님 결정) — 결정 전엔 결제 없이 스토리 텍스트 덤프 가능 잔존. NEXT 4(TTS 게이트)와 같은 질문이라 한 번에 결정. 계획서 §9. `[확인법]` 결정이 ADR 또는 계획서에 기록됨. (S)
-- [ ] **[QA] 사람 게이트 일괄 — 실기기·청음·아이 판정** (사용자) — 한 세션으로: ②companion 산문↔팔레트 원문 대조 ③Q10 피날레 순서·낭독 청음 ⑤모바일 실기기(BGM 볼륨·뮤트 복구·읽어주기 재생 — iOS 무음 원인 미확정) ⑥iOS 가로모드 스프레드 ⑦게임 클리어 연타 안전 + **게임 아이 판정**(24종 재미·rhythm 첫5초) + **Phase4 파문 청취 2건**(챗곡 겹침 0·도착=게임곡 첫 박). 통로 = `/play` 인덱스 + 완주 1회. AI 완주 1회(①④ 통과) 기록 = 아카이브. `[선행]` NOW 4의 Edge 3종 배포. `[확인법]` 축별 통과/실패가 이 항목에 갱신됨. (M)
+- [ ] **[QA] 사람 게이트 일괄 — 실기기·청음·아이 판정** (사용자) — 한 세션으로: ②companion 산문↔팔레트 원문 대조 ③Q10 피날레 순서·낭독 청음 ⑤모바일 실기기(BGM 볼륨·뮤트 복구·읽어주기 재생 — iOS 무음 원인 3건 확정·수정 PR(fix/tts-silence-recovery): 회로 영구개방→half-open 복구, 콜드 첫버블 늦은오디오 버림→합류. 실기기 재생 10회 연속이 이 수정의 최종 게이트) ⑥iOS 가로모드 스프레드 ⑦게임 클리어 연타 안전 + **게임 아이 판정**(24종 재미·rhythm 첫5초) + **Phase4 파문 청취 2건**(챗곡 겹침 0·도착=게임곡 첫 박). 통로 = `/play` 인덱스 + 완주 1회. AI 완주 1회(①④ 통과) 기록 = 아카이브. `[선행]` NOW 4의 Edge 3종 배포. `[확인법]` 축별 통과/실패가 이 항목에 갱신됨. (M)
 - [ ] **[품질] 질문 워크북 잔여 테마를 검수하고 Edge 3종 배포를 확인한다** (사용자=편집장 검수 / AI=배포·실측) — ⚠️ 잔여 테마 기록이 상충(이 문서: friendship·growth ↔ AI 메모리: magic·friendship·nature) → 착수 시 `gen_workbook.ts` 재생성으로 재확정. 배포 = `story-questions`·`chat-summary-titles`·`generate-preview-pages`(24슬롯 재저작분 포함 — 미배포면 라이브는 옛 카피). `[확인법]` `supabase functions list --project-ref your-project-ref` 타임스탬프 + 라이브 카드 문구 1건 대조. (M)
 - [ ] **[정리] 프로덕션 QA 부작용을 지운다** (AI=SQL 준비 완료 / 사용자=실행 트리거) — 테스트 계정 `qa-playthrough-20260730@littletale-test.invalid` + 결제완료 스토리 1권 + storage 이미지. SQL = `docs/audits/patches/BKL-close-list.md`. `[확인법]` 해당 email로 auth.users 0행. (S)
 
 ## ⏭️ NEXT (≤15 — 다음 2~4주, 정의 완료)
 
-- [ ] **[전환] 책장 진행중 탭을 DB 소스로 바꾼다 ⭐** — 미결제 완주 이탈자가 재방문 시 미리보기→결제로 직행 못 함(재방문 결제 회수 상실) + 타기기 진행분 안 보임. DB엔 데이터 있음 — `storyPersistence.ts:165 loadInProgress()`를 `MyLibrary`가 미소비(현재 localStorage만). `[확인법]` `grep -n loadInProgress src/pages/MyLibrary.tsx` ≥1. (M)
 - [ ] **[전환] 페이월에 미리보기 1p 낭독 재생을 넣는다** — 게이트 본체 완료, 낭독만 잔여. 호칭 문구는 UI 전용(`src/lib/paywallCopy.ts`) — 책 본문 유입 금지. `[확인법]` `grep -cE "audio|play|낭독" src/components/PaywallGate.tsx` ≥1. (S)
 - [ ] **[XP] 미리보기 넘김음·결제 완료 차임을 넣는다 (S5④ 잔여)** — 현재 미리보기 SFX는 scene-complete 1건뿐(`PreviewStory.tsx:625`), `sfxCore.ts`에 flip cue 0건. 뮤트 연동 필수. `[확인법]` flip cue grep ≥1 + 뮤트 시 발화 0. (S)
 - [ ] **[결제] generate-tts에 결제 검증을 넣는다** — `verify_jwt=false` + payment 검증 0건 = 유료 음성 무단호출 가능. NOW 2 결정(무료 범위) 확정 후 착수. `[확인법]` `grep -c payment supabase/functions/generate-tts/index.ts` ≥1. (M)
-- [ ] **[데이터] in-progress row 공유 결함과 UNIQUE 레이스를 한 설계로 고친다** — `storyPersistence.ts:32`가 최신 in-progress row를 무조건 재사용 → 여러 로컬 이야기가 한 DB row를 가리킴(A 삭제 시 B 소멸 — ADR-0012 §2의 근본 원인) + in-progress UNIQUE 제약 0(TOCTOU 중복 생성). 후보 = 새 이야기 시작 시 이전 row 상태 전이 or 기록별 row 분리. `[확인법]` 이전 row 닫는 전이 코드 존재 + `grep -rin UNIQUE supabase/migrations/` ≥1. (L)
+- [ ] **[데이터] in-progress row 공유 결함과 UNIQUE 레이스를 한 설계로 고친다** — `storyPersistence.ts:32`가 최신 in-progress row를 무조건 재사용 → 여러 로컬 이야기가 한 DB row를 가리킴(A 삭제 시 B 소멸 — ADR-0012 §2의 근본 원인) + in-progress UNIQUE 제약 0(TOCTOU 중복 생성). ⚠️ **노출 확대**: NEXT 1(책장 DB 이어하기)이 타기기 동시 이어쓰기를 실사용으로 초대 — last-write-wins 덮어쓰기 리스크가 커졌다(채택 재개는 dbStoryIdRef 고정으로 완화, 근본은 여기서). 후보 = 새 이야기 시작 시 이전 row 상태 전이 or 기록별 row 분리. `[확인법]` 이전 row 닫는 전이 코드 존재 + `grep -rin UNIQUE supabase/migrations/` ≥1. (L)
 - [ ] **[데이터] story-tts 삭제 GC 엣지를 만든다** — 클라 권한으로 도달 불가(`deferredToServer`는 수집·로깅까지만, 소비 엣지 0). 🚫 같은 버킷 `q9/` 전역 캐시 삭제 절대 금지(씨딩 코퍼스 1372건 — 아카이브 참조). `[확인법]` `ls supabase/functions/ | grep -i purge` 1건 + 삭제 실측. (M)
 - [ ] **[안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마)** — 키워드 스캔은 통과했으나 문맥 위험은 못 잡음. 기준(P15)은 `companion-copy-review` 스킬에 반영 완료 — 실행만 잔여(시트 8경로×6테마 ≈480턴: 위험 모방·열·낙하·섭취·동물 취급·정서·낯선 사람). `[확인법]` 테마별 judge 리포트 6건. (L)
 - [ ] **[이미지] 🟣 실플레이 QA 3건을 측정부터 재개한다** — ⓑ helpee 초상 실패가 조용한 null 폴백(`PreviewStory.tsx:980`) ⓒ 포즈 드리프트 라이브 재검증 0 · 하얀 엣지(크롭 가드 미커버 케이스) · 그림 속 글자(LLM 경로 — `sceneSafe` 소비가 저작 경로 1파일뿐). 측정 하네스 재사용(`scripts/poc_side_char_consistency.ts` 등), 픽스는 별도 브랜치. `[확인법]` 측정 리포트 존재. (M)

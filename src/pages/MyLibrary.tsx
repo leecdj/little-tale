@@ -11,8 +11,9 @@ import { Mascot } from '@/components/ui/Mascot';
 import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
-import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
-import { deleteStoryEverywhere } from '@/lib/storyPersistence';
+import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
+import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
+import { dbRowToSavedStory, shouldOfferDbResume, type AdoptableStory } from '@/lib/dbResume';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog, DialogContent, DialogHeader,
@@ -24,7 +25,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import {
   BookOpen, Plus, Trash2, Clock, CheckCircle2,
-  MoreVertical, PenLine, Package
+  MoreVertical, PenLine, Package, CloudDownload
 } from 'lucide-react';
 import {
   DropdownMenu, DropdownMenuContent,
@@ -39,6 +40,12 @@ const MyLibrary = () => {
   const [stories, setStories] = useState<SavedStory[]>([]);
   const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
+  /**
+   * [전환] DB에만 있는 진행분 (다른 기기·로컬 소실·10개 캡 축출) — 이어하기 시 로컬로
+   * "채택(adopt)"해 기존 이어하기 경로를 그대로 탄다. 로컬 기록이 이미 그 row를
+   * 가리키면(dbStoryId 매핑) 제안하지 않는다. 매핑 규칙·fail-closed = src/lib/dbResume.ts.
+   */
+  const [dbResume, setDbResume] = useState<{ rowId: string; story: AdoptableStory; savedAtMs: number } | null>(null);
 
   useEffect(() => {
     void loadStories();
@@ -47,6 +54,20 @@ const MyLibrary = () => {
   const loadStories = async () => {
     const saved = getSavedStories();
     setStories(saved);
+
+    // [전환] DB 진행분 대사(對査) — 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다
+    // (loadInProgress는 내부에서 프로필 없음/에러 시 null).
+    try {
+      const inprog = await loadInProgress();
+      if (inprog && shouldOfferDbResume(inprog.id, saved)) {
+        const mapped = dbRowToSavedStory(inprog);
+        setDbResume(mapped ? { rowId: inprog.id, story: mapped, savedAtMs: inprog.dbUpdatedAt } : null);
+      } else {
+        setDbResume(null);
+      }
+    } catch {
+      setDbResume(null);
+    }
 
     // Phase 3C: 완성책을 DB에서 조회 (계정 책장 — 저장된 이미지 URL 포함)
     const profileId = localStorage.getItem('anon_child_profile_id');
@@ -142,6 +163,29 @@ const MyLibrary = () => {
     });
   };
 
+  /**
+   * DB 진행분 이어하기 — 로컬로 채택 후 기존 경로 재사용.
+   * saveStory가 실패(쿼터 등)하면 채택 없이 멈추고 알린다 — 반쯤 채택된 상태로
+   * 스튜디오에 들어가면 자동저장이 어느 기록을 갱신할지 모호해진다.
+   */
+  const handleContinueDb = () => {
+    if (!dbResume) return;
+    try {
+      const localId = saveStory(dbResume.story);
+      const adopted = getSavedStory(localId);
+      if (!adopted) throw new Error('adopted story not found');
+      setDbResume(null);
+      handleContinue(adopted);
+    } catch (e) {
+      console.error('DB 진행분 채택 실패', e);
+      toast({
+        title: '이어하기를 준비하지 못했어요',
+        description: '잠시 후 다시 시도해 주세요.',
+        variant: 'destructive',
+      });
+    }
+  };
+
   const getRelativeTime = (timestamp: number) => {
     const diff = Date.now() - timestamp;
     const minutes = Math.floor(diff / 60000);
@@ -168,7 +212,7 @@ const MyLibrary = () => {
   const characterArt = (story: SavedStory) =>
     characterGlyphName(story.customCharacter?.type || '');
 
-  const inProgressCount = stories.length;
+  const inProgressCount = stories.length + (dbResume ? 1 : 0);
   const completedCount = completedStorybooks.length;
   /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
@@ -233,7 +277,72 @@ const MyLibrary = () => {
         {/* In-Progress Stories */}
         {activeTab === 'in-progress' && (
           <div className="space-y-3">
-            {stories.length === 0 ? (
+            {/* [전환] DB에만 있는 진행분 — 다른 기기·로컬 소실분 이어하기.
+                삭제 메뉴는 일부러 없다: 이 카드엔 로컬 기록이 없고, DB row는 여러 로컬
+                기록이 공유할 수 있어(ADR-0012 §2) 여기서 지우면 남의 진행분이 죽는다. */}
+            {dbResume && (
+              <div className="bg-card rounded-xl border border-primary/30 transition-all overflow-hidden">
+                <div className="flex items-center gap-1.5 px-4 sm:px-5 pt-3 text-xs text-primary font-medium">
+                  <CloudDownload className="w-3.5 h-3.5" aria-hidden />
+                  다른 기기에서 만들던 이야기
+                </div>
+                <div className="flex items-center gap-3.5 p-4 sm:p-5 pt-2.5">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-primary/10 to-lilac/10 flex items-center justify-center flex-shrink-0">
+                    <CharacterGlyph
+                      name={characterGlyphName(dbResume.story.customCharacter?.type || '')}
+                      className="w-9 h-9 sm:w-11 sm:h-11"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
+                      {String(dbResume.story.storyTitle || '만드는 중인 이야기')}
+                    </h3>
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-nowrap overflow-hidden">
+                      <span className="text-xs text-muted-foreground whitespace-nowrap truncate min-w-0">
+                        {String(dbResume.story.customCharacter?.name ?? '')}
+                      </span>
+                      <span className="text-muted-foreground/30 shrink-0">•</span>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                        {Math.min(dbResume.story.currentQuestion, getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout'))}
+                        /{getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')}
+                      </span>
+                      {dbResume.savedAtMs > 0 && (
+                        <>
+                          <span className="text-muted-foreground/30 shrink-0">•</span>
+                          <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                            {getRelativeTime(dbResume.savedAtMs)}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <Button
+                      size="sm"
+                      onClick={handleContinueDb}
+                      className="h-11 px-3 rounded-xl bg-primary text-primary-foreground shadow-sm gap-1 text-xs sm:text-sm"
+                    >
+                      <PenLine className="w-4 h-4" aria-hidden />
+                      <span>이어하기</span>
+                    </Button>
+                  </div>
+                </div>
+                <div
+                  className="h-1.5 bg-muted/40"
+                  role="progressbar"
+                  aria-valuenow={Math.min(dbResume.story.currentQuestion, getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout'))}
+                  aria-valuemin={0}
+                  aria-valuemax={getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')}
+                  aria-label={`${dbResume.story.storyTitle || '만드는 중인 이야기'} 진행도`}
+                >
+                  <div
+                    className="h-full bg-gradient-to-r from-hero-from to-hero-to transition-all"
+                    style={{ width: `${Math.min(100, Math.round((dbResume.story.currentQuestion / getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')) * 100))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            {stories.length === 0 && !dbResume ? (
               <EmptyState
                 title="진행 중인 이야기가 없어요"
                 description="새 동화책을 만들어보세요!"
