@@ -116,64 +116,94 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
         </p>
       </div>
 
-      {/* [S14 · 감사 C-1] 라이브 조립 프리뷰 — 탭마다 즉시 반영(스프링 팝). 폼이 아니라 장난감.
-          라벨이 "고른 것 모아보기"임을 명시 — 글리프 콜라주를 "완성 초상"으로 오해하면
-          실제 초상 리빌(S13)이 정정으로 읽힌다(설계검토 경고). 색은 큰 워시 대신 스와치 칩
-          (ACCENT_COLORS는 비토큰 팔레트 — 넓은 면을 물들이면 DESIGN 토큰 규율과 충돌). */}
-      <div className="mx-5 sm:mx-6 mb-1 flex items-center gap-3.5 rounded-xl border border-border/60 bg-muted/30 px-4 py-3" data-creation-preview>
-        <div className="relative h-16 w-16 shrink-0" aria-hidden>
-          {previewCustomType ? (
-            /* key는 모드 단위로 고정 — 텍스트를 key에 넣으면 타이핑 글자마다 리마운트+팝 재생(리뷰 지적) */
-            <m.span
-              key="custom-type"
-              initial={{ scale: 0.7, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={popSpring}
-              className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-dashed border-primary/40 bg-card p-1 text-center text-[10px] font-semibold leading-tight break-keep text-foreground"
-            >
-              {previewCustomType.slice(0, 12)}
-            </m.span>
-          ) : previewType ? (
-            <m.span key={previewType} initial={{ scale: 0.6, rotate: -4 }} animate={{ scale: 1, rotate: 0 }} transition={popSpring} className="block h-full w-full">
-              <CharacterGlyph name={previewType} className="h-16 w-16" />
-            </m.span>
-          ) : (
-            /* 미선택 실루엣 — 아직 비어 있음을 정직하게 */
-            <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-dashed border-border bg-card/60 text-lg font-bold text-muted-foreground">?</span>
-          )}
-          {(previewSignature || customSignatureItem.trim()) && (
-            <m.span
-              key={previewSignature ? `sig-${previewSignature.label}` : 'sig-custom'}
-              initial={{ scale: 0, rotate: -12 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={popSpring}
-              className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full border border-border/60 bg-card shadow-sm"
-            >
-              {previewSignature ? (
-                <CharacterGlyph name={previewSignature.glyph} className="h-5 w-5" />
-              ) : (
-                <span className="px-0.5 text-center text-[8px] font-semibold leading-[1.05] text-foreground">{customSignatureItem.trim().slice(0, 4)}</span>
-              )}
-            </m.span>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] leading-snug text-muted-foreground">지금까지 고른 것 — 책 그림은 이걸 바탕으로 새로 그려져요</p>
-          <p className="truncate text-base font-bold text-foreground">
-            {localCharacter.name?.trim() || '이름을 지어주세요'}
-          </p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-            {(previewSignature || customSignatureItem.trim()) && (
-              <span>{previewSignature?.label ?? customSignatureItem.trim()}</span>
+      {/* [S14 · 감사 C-1 · S21 재설계] 라이브 조립 프리뷰 — 폼 요약이 아니라
+          **만들어지는 중인 내 주인공**. 탭마다 즉시 반영(스프링 팝).
+          이전 판은 글리프와 글자가 14px 간격으로 붙고 설명문 한 줄에 두 메시지를
+          대시로 이어붙여 눌려 보였다(사용자 판정 2026-07-31) — 여백·위계·문구를 재작성.
+          "새로 그려져요" 고지는 유지한다: 글리프 콜라주를 완성 초상으로 오해하면
+          실제 초상 리빌(S13)이 정정으로 읽힌다. 위치만 아래 각주로 내렸다.
+          색은 스와치 칩으로만 — ACCENT_COLORS는 비토큰 팔레트라 넓은 면에 못 쓴다. */}
+      <div className="mx-5 mb-5 sm:mx-6" data-creation-preview>
+        <div className="flex items-center gap-5 rounded-2xl border border-border/60 bg-muted/25 p-5">
+          <div className="relative h-20 w-20 shrink-0" aria-hidden>
+            {previewCustomType ? (
+              /* key는 모드 단위로 고정 — 텍스트를 key에 넣으면 타이핑 글자마다 리마운트+팝 재생 */
+              <m.span
+                key="custom-type"
+                initial={{ scale: 0.7, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={popSpring}
+                className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-primary/40 bg-card p-1.5 text-center text-[11px] font-bold leading-tight break-keep text-foreground"
+              >
+                {previewCustomType.slice(0, 12)}
+              </m.span>
+            ) : previewType ? (
+              <m.span key={previewType} initial={{ scale: 0.6, rotate: -4 }} animate={{ scale: 1, rotate: 0 }} transition={popSpring} className="block h-full w-full">
+                <CharacterGlyph name={previewType} className="h-20 w-20" />
+              </m.span>
+            ) : (
+              /* 미선택 — 점선 물음표는 "틀렸다"처럼 읽혔다. 부드러운 빈 자리로. */
+              <span className="flex h-full w-full items-center justify-center rounded-full bg-card/70 ring-1 ring-inset ring-border">
+                <Mascot size={44} tone="companion" />
+              </span>
             )}
-            {previewAccent && (
-              <m.span key={previewAccent.value} initial={{ scale: 0.5 }} animate={{ scale: 1 }} transition={popSpring} className="inline-flex items-center gap-1">
-                <span className={cn('h-2.5 w-2.5 rounded-full', previewAccent.className)} />
-                {previewAccent.value}
+            {(previewSignature || customSignatureItem.trim()) && (
+              <m.span
+                key={previewSignature ? `sig-${previewSignature.label}` : 'sig-custom'}
+                initial={{ scale: 0, rotate: -12 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={popSpring}
+                className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card shadow-sm"
+              >
+                {previewSignature ? (
+                  <CharacterGlyph name={previewSignature.glyph} className="h-5 w-5" />
+                ) : (
+                  <span className="px-0.5 text-center text-[8px] font-bold leading-[1.05] text-foreground">{customSignatureItem.trim().slice(0, 4)}</span>
+                )}
               </m.span>
             )}
           </div>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">내 주인공</span>
+            <p className={cn(
+              'truncate text-xl font-bold leading-tight',
+              localCharacter.name?.trim() ? 'text-foreground' : 'text-muted-foreground',
+            )}>
+              {localCharacter.name?.trim() || '이름을 지어줄까요?'}
+            </p>
+            {(previewSignature || customSignatureItem.trim() || previewAccent) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(previewSignature || customSignatureItem.trim()) && (
+                  <m.span
+                    key={previewSignature ? `chip-${previewSignature.label}` : 'chip-custom'}
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={popSpring}
+                    className="rounded-full border border-border/60 bg-card px-2.5 py-1 text-xs font-semibold text-foreground"
+                  >
+                    {previewSignature?.label ?? customSignatureItem.trim()}
+                  </m.span>
+                )}
+                {previewAccent && (
+                  <m.span
+                    key={`chip-${previewAccent.value}`}
+                    initial={{ scale: 0.7, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={popSpring}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-xs font-semibold text-foreground"
+                  >
+                    <span className={cn('h-3 w-3 rounded-full ring-1 ring-inset ring-black/10', previewAccent.className)} />
+                    {previewAccent.value}
+                  </m.span>
+                )}
+              </div>
+            )}
+          </div>
         </div>
+        <p className="mt-2 px-1 text-[11px] leading-relaxed text-muted-foreground">
+          그림책 속 모습은 이걸 바탕으로 새로 그려져요.
+        </p>
       </div>
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
