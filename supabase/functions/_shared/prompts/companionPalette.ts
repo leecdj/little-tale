@@ -748,7 +748,12 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "나눠 받은 반짝돌 조각이 콩닥콩닥 빛난다. 숲속 산책길을 환히 비춰 줄 빛을 품고 잠드는 밤이다" ] },
     ],
     goals: [
-      { id: "adventure.goal.0", label: "보물 찾기", qFrag: "반짝이는 보물을 찾으러 갈까", display: "💎 반짝이는 보물을 찾자!", value: "반짝이는 보물을 찾으러 가기",
+      // [uncast 승격 2026-07-30 — CEO 실발견] 미선택 분기 프로즈에도 아기 토끼가 동행·발화하는데 cast에 없어
+      //   그림에서 누락/드리프트. trait은 goal.1과 **동일 문자열**(같은 초상), pages는 프로즈 실측(잘못된 pages =
+      //   cast 강제 등장 사고 — "목록의 캐릭터는 반드시 그린다" 계약).
+      //   ⚠️ pages 실측은 단일 경로가 아니라 **전 답변 분기 합집합**으로 — p9는 mid0.b 분기에서만
+      //   토끼가 등장해 단일 샘플 실측이 놓쳤다(reviewer 512경로 전수 대조로 발견).
+      { id: "adventure.goal.0", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈", pages: [4, 5, 7, 9, 18, 20] }, label: "보물 찾기", qFrag: "반짝이는 보물을 찾으러 갈까", display: "💎 반짝이는 보물을 찾자!", value: "반짝이는 보물을 찾으러 가기",
         result: "좋아, 보물을 찾으러 가자! 가슴이 두근두근!" },
       // [trait 정화 2026-07-18] helpee.trait은 **초상 프롬프트 전용**이다(소비처: PreviewStory.tsx `generateHelperPortrait`
       //   + pilot_scene_spec_render.ts. outlineBlock의 factPack 섹션은 appearance만 읽고 trait은 안 쓴다).
@@ -760,14 +765,14 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       //   과거 접힌 귀를 쓴 이유(animal world 주인공이 토끼일 때 helpee와 실루엣 구분)는 폐기 — 세운 귀 통일이 우선(사용자 최종목표: 책에 접힌 귀 0).
       { id: "adventure.goal.1", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "아기 토끼 구출", qFrag: "아기 토끼를 도와줄까", display: "🐰 아기 토끼를 도와주자!", value: "길 잃은 아기 토끼를 도와주기",
         result: "좋아, 아기 토끼를 도와주자! 걱정 마, 우리가 있잖아!" },
-      { id: "adventure.goal.2", label: "무지개 폭포", qFrag: "무지개 폭포를 찾아가 볼까", display: "🌈 무지개 폭포를 찾아가자!", value: "무지개 폭포를 찾아가기",
+      { id: "adventure.goal.2", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈", pages: [3, 4, 5, 7, 18] }, label: "무지개 폭포", qFrag: "무지개 폭포를 찾아가 볼까", display: "🌈 무지개 폭포를 찾아가자!", value: "무지개 폭포를 찾아가기",
         result: "좋아, 무지개 폭포로 출발! 어떤 모습일까, 두근두근!" },
-      { id: "adventure.goal.3", label: "지도 조각 모으기", qFrag: "지도 조각을 모아 볼까", display: "🗺️ 지도 조각을 모으자!", value: "찢어진 지도 조각을 모아 붙이기",
+      { id: "adventure.goal.3", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈", pages: [3, 4, 18] }, label: "지도 조각 모으기", qFrag: "지도 조각을 모아 볼까", display: "🗺️ 지도 조각을 모으자!", value: "찢어진 지도 조각을 모아 붙이기",
         result: "좋아, 지도 조각을 모으자! 탐험가처럼 척척!" },
       // [골든템플릿 v2] 워크북 s2·s3 목표 — GOAL_PAIR_INDEX가 시드별로 짝지어 준다.
       { id: "adventure.goal.4", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "연 되찾기", qFrag: "바람에 날아간 연을 찾아 줄까", display: "🪁 연을 찾아 주자!", value: "바람에 날아간 빨간 연을 되찾아 주기",
         result: "좋아, 연아 기다려~! 토끼가 우리 손을 꼭 잡았어." },
-      { id: "adventure.goal.5", label: "수정 방 찾기", qFrag: "반짝이는 수정 방을 찾아볼까", display: "💎 수정 방을 찾자!", value: "동굴 속 반짝이는 수정 방을 찾아내기",
+      { id: "adventure.goal.5", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈", pages: [4, 5, 7, 12, 18] }, label: "수정 방 찾기", qFrag: "반짝이는 수정 방을 찾아볼까", display: "💎 수정 방을 찾자!", value: "동굴 속 반짝이는 수정 방을 찾아내기",
         result: "좋아, 벽 그림을 따라 수정 방으로! 가슴이 두근두근!" },
       { id: "adventure.goal.6", helpee: { name: "아기 토끼", trait: "크림색 아기 토끼 — 하얀 배와 발, 쫑긋 세워 올린 긴 귀에 안쪽만 연분홍, 목에 하늘색 스카프, 크고 동그란 눈" }, label: "반짝돌 찾기", qFrag: "굴러가 버린 반짝돌을 찾아 줄까", display: "✨ 반짝돌을 찾아 주자!", value: "데굴데굴 굴러간 반짝돌을 찾아 주기",
         result: "좋아, 반짝돌을 찾아 주자! 조금만 기다려!" },
@@ -2042,7 +2047,9 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
           "별에서 온 편지를 가슴에 품고 눈을 감는다. 창밖 별들이 다 같이 반짝이며 배웅하는 밤이다" ] },
     ],
     goals: [
-      { id: "family.goal.0", label: "깜짝 파티", qFrag: "몰래 깜짝 파티를 열까", display: "🎉 깜짝 파티를 열자!", value: "가족 몰래 깜짝 파티를 열기",
+      // [uncast 승격 2026-07-30] 파티 주인공 강아지 댕댕이가 cast에 없어 그림 누락/드리프트(프로즈 8페이지 등장).
+      //   trait 신규 — 접힌 귀 금지(책 접힌 귀 0 목표), 인형 helpee와 달리 살아 있는 눈 유지.
+      { id: "family.goal.0", helpee: { name: "댕댕이", trait: "복슬복슬 연갈색 강아지 — 쫑긋 세운 귀, 하얀 가슴털과 발, 까만 동그란 코, 동그랗게 말린 꼬리, 크고 동그란 눈", pages: [4, 5, 7, 8, 10, 15, 16, 20] }, label: "깜짝 파티", qFrag: "몰래 깜짝 파티를 열까", display: "🎉 깜짝 파티를 열자!", value: "가족 몰래 깜짝 파티를 열기",
         result: "좋아, 깜짝 파티를 준비하자! 두근두근, 벌써 신난다!" },
       // [trait 정화 2026-07-18] adventure.goal.1 주석 참조 — trait은 초상 전용이라 정체만 쓴다.
       //   인형 helpee는 눈을 "까만 단추"로 고정한다(봉제 인형의 정체 표지 — 살아 있는 눈으로 그려지면 종이 흔들린다).
@@ -2050,7 +2057,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 곰인형을 구해 주자! 조금만 기다려, 곰인형아!" },
       { id: "family.goal.2", helpee: { name: "호랑이 인형", trait: "줄무늬 호랑이 인형 — 주황 바탕에 까만 줄무늬, 크림색 배와 볼, 통통한 몸, 까만 단추 눈" }, label: "호랑이 인형 구출", qFrag: "호랑이 인형을 구해 줄까", display: "🐯 호랑이 인형을 구하자!", value: "높은 곳에 갇힌 호랑이 인형을 구하기",
         result: "좋아, 호랑이 인형을 구하러 가자! 조금만 기다려, 호랑이야!" },
-      { id: "family.goal.3", label: "간식 배달", qFrag: "맛있는 간식을 배달할까", display: "🍪 간식을 배달하자!", value: "가족에게 맛있는 간식을 배달하기",
+      { id: "family.goal.3", helpee: { name: "무당벌레", trait: "빨간 등껍질에 까만 점 일곱 개인 무당벌레 — 까만 머리와 짧은 더듬이, 여섯 개의 짧은 다리, 반들반들 둥근 등, 크고 동그란 눈", pages: [3, 4, 18] }, label: "간식 배달", qFrag: "맛있는 간식을 배달할까", display: "🍪 간식을 배달하자!", value: "가족에게 맛있는 간식을 배달하기",
         result: "좋아, 간식 배달 출동! 냠냠, 생각만 해도 맛있다!" },
       // [골든템플릿 v2 2026-07-13] 시드1·2 전용 목표 — 회전으로는 안 나오는 조합이라 GOAL_PAIR_INDEX로 지정.
       { id: "family.goal.4", label: "별 쿠키 굽기", qFrag: "별 모양 쿠키를 구워 볼까", display: "🍪 별 쿠키를 굽자!", value: "별 모양 쿠키를 굽기",
