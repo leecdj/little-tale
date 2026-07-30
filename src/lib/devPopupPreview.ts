@@ -55,6 +55,42 @@ export function devPopup(): DevPopupKey | null {
 }
 
 /**
+ * `?_state=` — **결제 이후** 미리보기 화면 상태 검수용. 팝업과 같은 이유로 존재한다:
+ * 완독 화면은 챗 10문항 완주 + 실결제 + 삽화 20장 생성(실비용·수 분)을 거쳐야만 도달해서
+ * 지금까지 문구만 리뷰되고 화면은 사실상 검수 불가였다. 여기서도 하네스에 마크업을
+ * 복제하지 않고 **진짜 페이지·진짜 컴포넌트**를 그 상태로 열어 본다.
+ *
+ * ⚠️ 픽스처가 결함을 가리지 않도록 **최소한만** 주입한다 — 결제 플래그·페이지·배치 종료 표식.
+ *    게이트 판정(computeCompletionCard)·레이아웃·색은 전부 실코드가 그대로 계산한다.
+ *
+ * - `paid-complete`: 삽화 20장 전부 완성 → 완성 카드
+ * - `paid-partial` : 배치가 재시도까지 소진하고 18장에서 멈춤 → 정직한 폴백 카드
+ */
+export type DevPreviewStateKey = "paid-complete" | "paid-partial";
+
+const STATE_KEYS: readonly DevPreviewStateKey[] = ["paid-complete", "paid-partial"];
+
+export function devPreviewState(): DevPreviewStateKey | null {
+  if (!import.meta.env.DEV) return null;
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("_state");
+  return raw && (STATE_KEYS as readonly string[]).includes(raw) ? (raw as DevPreviewStateKey) : null;
+}
+
+/** 검수용 20장 본문 — 실제와 같은 길이대여야 페이지 넘김·줄바꿈을 제대로 본다. */
+export function devPreviewPages(imagesDone: number, totalPages: number) {
+  return Array.from({ length: totalPages }, (_, i) => ({
+    number: i + 1,
+    content:
+      "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠. 루비는 조심스럽게 손을 내밀었어요.",
+    imagePrompt: "scene",
+    // 실제 에셋을 쓴다 — 빈 사각형이면 카드 주변 여백·대비를 실물로 판정할 수 없다.
+    imageUrl: i < imagesDone ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined,
+    isGeneratingImage: false,
+  }));
+}
+
+/**
  * 팝업이 데이터 없이는 빈 껍데기로 보이는 경우에 쓸 검수용 샘플.
  * 실제 값과 같은 **길이대**여야 줄바꿈·잘림을 제대로 검수할 수 있다.
  */

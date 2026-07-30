@@ -62,14 +62,14 @@ import {
   storyPageToFlipIndex,
 } from "@/lib/previewFlipIndex";
 import type { Json } from "@/integrations/supabase/types";
-import { computePreviewImageProgress } from "@/lib/previewImageProgress";
+import { computePreviewImageProgress, computeCompletionCard } from "@/lib/previewImageProgress";
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
 import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
 import { FALLBACK_AUTHOR_NAME, coverByline } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { cn } from "@/lib/utils";
-import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { devPopup, devPreviewState, devPreviewPages, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
@@ -251,6 +251,9 @@ const PreviewStory = () => {
   // dev 전용 `?_popup=edit|pay-account|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   // 제목·작가는 팝업 안에 그대로 찍히므로, 빈 문자열이면 줄바꿈·잘림을 검수할 수 없어 샘플을 넣는다.
   const devPopupKey = devPopup();
+  /** dev 전용 `?_state=paid-complete|paid-partial` — 결제 후 완독 화면 시각 검수(devPopupPreview.ts) */
+  const devStateKey = devPreviewState();
+  const devDoneImages = devStateKey === "paid-complete" ? STORYBOOK_PAGE_COUNT : STORYBOOK_PAGE_COUNT - 2;
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
@@ -258,7 +261,7 @@ const PreviewStory = () => {
   const [isRevoking, setIsRevoking] = useState(false);
   /** 현재 살아있는 공유 링크 — 있으면 "공유 끄기"를 보여준다(편집장 결정 §7-3: 무기한 + 수동 취소). */
   const [activeShareUrl, setActiveShareUrl] = useState<string | null>(null);
-  const [storyTitle, setStoryTitle] = useState(devPopupKey ? DEV_POPUP_SAMPLE.storyTitle : "");
+  const [storyTitle, setStoryTitle] = useState(devPopupKey || devStateKey ? DEV_POPUP_SAMPLE.storyTitle : "");
   /**
    * storyTitle의 ref 미러 — DB-load effect(마운트 1회)가 캡처한 stale closure가
    * `completePaidBookInBackground`를 부를 때도 **최신 제목**을 읽게 한다.
@@ -268,17 +271,34 @@ const PreviewStory = () => {
   const storyTitleRef = useRef(storyTitle);
   useEffect(() => { storyTitleRef.current = storyTitle; }, [storyTitle]);
   const [authorName, setAuthorName] = useState(
-    devPopupKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
+    devPopupKey || devStateKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
   );
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>();
-  const [storyPages, setStoryPages] = useState<StoryPageRow[]>([]);
-  /** 삽화 배치 생성 진행 (병렬 풀 + 재시도) */
+  const [storyPages, setStoryPages] = useState<StoryPageRow[]>(
+    () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT) : []),
+  );
+  /**
+   * 삽화 배치 생성 진행 (병렬 풀 + 재시도)
+   *
+   * `paidScope`/`exhausted`는 완성 카드 게이트 전용 표식이다(computeCompletionCard).
+   * - `paidScope`: 이 배치가 **유료 스코프**에서 시작됐나. 없으면 무료 4장 배치의 종료 상태를
+   *   결제 직후 화면이 물려받아 "이미지 0장인데 완성됐어요"를 띄운다(2026-07-30 실사고).
+   * - `exhausted`: 재시도 예약 없이 끝났나 = **더 만들 계획이 없다.** 영구 실패 시에도
+   *   책장·PDF·공유 진입로를 열어주기 위한 정직한 폴백의 근거.
+   */
   const [imageGenStats, setImageGenStats] = useState<{
     status: "idle" | "running" | "done";
     total: number;
     succeeded: number;
     failed: number;
-  }>({ status: "idle", total: 0, succeeded: 0, failed: 0 });
+    paidScope: boolean;
+    exhausted: boolean;
+  }>(() =>
+    devStateKey
+      // 검수 상태는 "유료 배치가 재시도까지 소진하고 끝난 직후" — partial 폴백이 실제로 열리는 조건.
+      ? { status: "done", total: STORYBOOK_PAGE_COUNT, succeeded: devDoneImages, failed: STORYBOOK_PAGE_COUNT - devDoneImages, paidScope: true, exhausted: true }
+      : { status: "idle", total: 0, succeeded: 0, failed: 0, paidScope: false, exhausted: false },
+  );
   const [characterName, setCharacterName] = useState("");
   /** 결제 게이트용 캐릭터 초상(표시 전용) — resolvePaywallPortrait가 채움 */
   const [paywallPortraitUrl, setPaywallPortraitUrl] = useState<string | undefined>();
@@ -394,6 +414,9 @@ const PreviewStory = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+
+    // dev 시각 검수(`?_state=`)는 이미 주입된 상태가 진실 — DB·세션 로드가 덮어쓰면 검수가 불가능해진다.
+    if (devStateKey) { setDbBookLoaded(true); return; }
 
     // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
     if (routeStoryId && routeStoryId !== 'current') {
@@ -787,6 +810,10 @@ const PreviewStory = () => {
       total: targets.length,
       succeeded: 0,
       failed: 0,
+      // 이 배치가 유료 스코프에서 시작됐는지 **시작 시점에** 못박는다 — 완성 카드가
+      // 무료 배치의 종료 상태를 물려받지 않게 하는 표식(선언부 주석 참조).
+      paidScope: hasPaidDigitalRef.current,
+      exhausted: false,
     });
 
     let nextIndex = 0;
@@ -888,7 +915,10 @@ const PreviewStory = () => {
 
     if (!isMountedRef.current) { genInFlightRef.current = false; return; }
 
-    setImageGenStats((prev) => ({ ...prev, status: "done" }));
+    // 아래 재시도 분기와 **같은 술어**를 한 번만 계산한다 — 갈라지면 "끝났다"고 말해 놓고
+    // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
+    const willRetry = genPendingRef.current || (failed > 0 && retryPassRef.current < 2);
+    setImageGenStats((prev) => ({ ...prev, status: "done", exhausted: !willRetry }));
 
     if (failed > 0) {
       toast({
@@ -907,7 +937,7 @@ const PreviewStory = () => {
     if (genPendingRef.current) {
       genPendingRef.current = false;
       void generateAllImages(storyPagesRef.current);
-    } else if (failed > 0 && isMountedRef.current && retryPassRef.current < 2) {
+    } else if (willRetry) {
       // 일시적 Gemini 과부하(503)로 실패한 페이지를 잠시 후 재시도 (세션 앵커 유지 → 같은 캐릭터로 일관).
       // 최대 2회 지연 재시도로 무한루프 방지.
       retryPassRef.current += 1;
@@ -1174,8 +1204,17 @@ const PreviewStory = () => {
    */
   const [dbLoadError, setDbLoadError] = useState(false);
   const [hasPaidDigital, setHasPaidDigital] = useState(
-    () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
+    () => !!devStateKey || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true"),
   );
+  /**
+   * generateAllImages가 "이 배치가 유료 스코프인가"를 판정할 때 쓴다. state를 직접 읽으면
+   * 지연 재시도(8초 setTimeout)·single-flight 재호출이 **결제 이전 렌더의 클로저**를 붙들어
+   * 유료 배치를 무료로 오판한다. storyPagesRef·storyTitleRef와 같은 패턴.
+   * ⚠️ sessionStorage("hasPaid")로 대체 불가 — DB 재열람 경로는 payment_status만 보고
+   *    setHasPaidDigital(dbPaid)를 하며 sessionStorage에 쓰지 않는다.
+   */
+  const hasPaidDigitalRef = useRef(hasPaidDigital);
+  useEffect(() => { hasPaidDigitalRef.current = hasPaidDigital; }, [hasPaidDigital]);
 
   // [F9] 재방문 시 공유 상태 복원 — 이게 없으면 이미 공유 중인 책에서도 "공유 끄기"가
   // 안 보여 취소 수단이 사라진다(무기한 결정의 안전장치가 세션에 갇히면 안 된다).
@@ -1844,6 +1883,23 @@ const PreviewStory = () => {
     [storyPages, hasPaidDigital, imageGenStats.status],
   );
 
+  /**
+   * 완성(완독) 카드 노출 판정 — "삽화 20장 전부"가 계약이다. 근거·회귀 사례는
+   * computeCompletionCard 주석 참조(무료 배치의 done을 물려받아 거짓말하던 구 게이트).
+   */
+  const completionCard = useMemo(
+    () =>
+      computeCompletionCard({
+        hasPaidDigital,
+        bookIsEmpty: paidBookIsEmpty(storyPages.length, hasPaidDigital),
+        imagesDone: imageProgress.imagesDone,
+        totalPages: STORYBOOK_PAGE_COUNT,
+        batchPaidScope: imageGenStats.paidScope,
+        batchExhausted: imageGenStats.exhausted,
+      }),
+    [hasPaidDigital, storyPages.length, imageProgress.imagesDone, imageGenStats.paidScope, imageGenStats.exhausted],
+  );
+
   const readAloudPages = useMemo(
     () =>
       (hasPaidDigital ? storyPages : storyPages.slice(0, FREE_PREVIEW_PAGES)).map((p) => ({
@@ -2411,21 +2467,39 @@ const PreviewStory = () => {
             {/* justify-center: 2열 등높이로 늘어날 때 내용을 **세로 중앙**에 모은다.
                 mt-auto로 버튼만 바닥에 붙이면 헤더와 버튼 사이에 빈 구멍이 생겨
                 옆의 촘촘한 서베이 카드와 대비돼 더 허전해 보인다(데스크탑 실측). */}
-            {hasPaidDigital && !paidBookIsEmpty(storyPages.length, hasPaidDigital) && imageGenStats.status !== "running" && (
+            {completionCard && (
               <div className="md:flex-1 md:min-w-0 flex flex-col justify-center gap-3.5 bg-gradient-to-br from-primary/8 to-peach/8 rounded-xl border border-primary/20 p-5">
+                {/* [T2 2026-07-30 CEO 확정] 이 카드의 트리거는 **읽기**가 아니라 "삽화 20장 완성"이다.
+                    구 문구 "다 읽었어요!"는 아이가 한 장도 안 넘겼어도 떠서 사실과 어긋났다.
+                    제목은 도착의 감정, 부제가 근거(20장)를 댄다 — 리본에서 카운트가 올라가는 걸
+                    지켜본 부모에게 인과가 이어진다. partial은 못 그린 장을 숨기지 않는다. */}
                 <div className="text-center space-y-1">
-                  <h3 className="font-bold text-foreground text-lg">다 읽었어요!</h3>
+                  <h3 className="font-bold text-foreground text-lg">
+                    {completionCard.kind === "complete"
+                      ? "동화책이 완성됐어요!"
+                      : `그림 ${completionCard.imagesDone}장까지 그려졌어요`}
+                  </h3>
                   <p className="text-sm text-muted-foreground break-keep">
-                    {authorName}의 동화책이 완성돼 내 책장에 저장됐어요.
+                    {completionCard.kind === "complete"
+                      ? `그림 ${STORYBOOK_PAGE_COUNT}장이 모두 그려져 ${authorName}의 책이 책장에 저장됐어요.`
+                      : `${authorName}의 책은 책장에 저장됐어요. 못 그린 ${STORYBOOK_PAGE_COUNT - completionCard.imagesDone}장은 나중에 다시 열면 채워질 수 있어요.`}
                   </p>
                 </div>
 
                 <div className="space-y-2.5">
+                {/* [T3 2026-07-30 CEO 확정] hero(오렌지 그라디언트+글로우) → outline + sky 옅은 톤.
+                    같은 화면 하단 고정 툴바의 "읽어줄게요"가 hero라, 여기도 hero면 오렌지 2개가
+                    세로로 인접해 위계가 사라진다(편집장 지적 — PostPaySurvey.tsx 주석의 같은 건).
+                    1차로 채운 sky를 댔더니 "너무 튄다"(CEO 실측) — 이 버튼은 툴바보다 **약해야**
+                    한다. 그래서 PDF·공유와 **같은 outline 골격**을 쓰되 한 톤만 올린다:
+                    sky 테두리 + 25% 워시. 위계는 색 세기가 아니라 **크기**가 만든다
+                    (h-12 전폭 vs h-11 반폭) — DESIGN.md §"굵기 대신 크기·색·여백".
+                    🚫 mint/secondary 금지 — 이 코드베이스에서 민트는 AI 아바타 전용이다. */}
                 <Button
-                  variant="hero"
+                  variant="outline"
                   size="lg"
                   onClick={() => navigate("/my-library")}
-                  className="w-full rounded-full touch-target-lg font-extrabold"
+                  className="w-full rounded-full touch-target-lg font-extrabold border-sky bg-sky/25 hover:bg-sky/40"
                 >
                   <BookOpen className="w-4 h-4 mr-1.5" />
                   내 책장에서 보기
@@ -2467,8 +2541,10 @@ const PreviewStory = () => {
                 </div>
 
                 {/* 부가 정보는 액션 아래 작게 — 위에 두면 버튼까지 시선이 늦게 닿는다. */}
+                {/* [T1] 구 문구 "그림은 계속 만들어지고 있어요"는 이 카드가 생성 중에도 뜨던
+                    시절의 잔재다. 이제 카드는 생성이 **끝난 뒤에만** 뜨므로 그 말은 거짓이 된다. */}
                 <p className="text-[11px] text-center text-muted-foreground break-keep">
-                  그림은 계속 만들어지고 있어요. 지금 나가도 <strong className="font-semibold">책장에서 다시 볼 수 있어요</strong>.
+                  지금 나가도 <strong className="font-semibold">책장에서 언제든 다시 볼 수 있어요</strong>.
                   {activeShareUrl && (
                     <>
                       {" · "}

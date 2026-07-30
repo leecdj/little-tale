@@ -2718,31 +2718,52 @@ const StoryStudio = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 익명 유저 저장 시 로그인 유도 — 진행분은 이미 자동저장돼 있어 로그인 후 이어짐 */}
+      {/* 익명 유저 저장 안내.
+          🔴 구 문구("로그인하면 영구 보관돼요" + "로그인하고 안전하게 보관하기")는 **거짓이었다.**
+          `/login`은 로그인 전용이고(가입 폼 0건 — Login.tsx는 signInWithEmail만) 기존 계정으로
+          로그인하면 auth.uid()가 바뀌어 익명으로 만든 이 이야기가 RLS에 막혀 보이지 않게 된다
+          (src/lib/auth.ts 하단 승계 메모). 즉 제품이 손실 경로로 안내하며 그 반대를 약속했다.
+          진단 = docs/audits/2026-07-30-payment-account-flow.md §B P1-1.
+          ⚠️ 승계(인라인 claim)가 들어오면 이 경고는 "이 이야기를 가져올게요" 확인으로 승격된다 —
+          그때 이 블록을 지우지 말고 문구만 바꾼다. */}
       <Dialog open={showSaveLoginDialog} onOpenChange={setShowSaveLoginDialog}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
+            <DialogTitle className="text-xl font-bold">이 기기에 저장했어요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
-              기록이 지워지면 이야기가 사라질 수 있어요. 로그인하면 영구 보관돼요.
+              {/* [감사 P1-1] 구 문구 "로그인하면 영구 보관돼요"는 **실제 동작의 정반대**였다 —
+                  기존 계정으로 로그인하면 이 진행분은 보관되는 게 아니라 접근 불가가 된다(P0-2).
+                  제품이 손실 경로로 안내하면서 그 반대를 약속하고 있었다.
+                  세 가지를 다 말해야 정직하다: 지금 할 수 있는 것(책장에서 이어하기) ·
+                  위험(기기 기록) · 로그인의 한계. 계정을 만드는 **올바른 경로는 결제 단계**다
+                  (/login에는 가입 폼이 없다 — Login.tsx는 signInWithEmail만).
+                  ⚠️ 여기서 소실 경고를 반복하지 않는다 — 실제 경고는 로그인 화면이
+                  "잃을 게 있을 때만" 개수까지 띄운다(아래 보조 버튼 주석). */}
+              만들던 이야기는 <strong>내 책장</strong>에서 이어서 만들 수 있어요. 이 기기의 기록이
+              지워지면 사라질 수 있는데, <strong>로그인은 지금 이야기를 옮겨 주지 않아요</strong> —
+              오래 보관하려면 <strong>결제할 때 계정을 만들어</strong> 주세요.
             </DialogDescription>
           </DialogHeader>
 
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
             <Button
-              onClick={() => navigate("/login")}
+              onClick={() => setShowSaveLoginDialog(false)}
               size="lg"
               variant="hero" className="w-full font-bold"
             >
-              로그인하고 안전하게 보관하기
+              이대로 계속 만들기
             </Button>
+            {/* ⚠️ 로그인을 **주 CTA에서 내렸다**(감사 P1-1). 위 설명이 "로그인은 지금 이야기를
+                옮겨 주지 않는다"인데 그 밑의 가장 큰 버튼이 로그인이면 설명과 행동이 어긋난다.
+                길은 남긴다 — 계정이 있는 사람은 여기서 갈 수 있고, 실제 소실 경고는 로그인
+                화면(Login.tsx)이 잃을 게 있을 때만 띄운다. */}
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setShowSaveLoginDialog(false)}
+              onClick={() => navigate("/login")}
               className="w-full text-muted-foreground"
             >
-              나중에 할게요
+              계정이 있으면 로그인하러 가기
             </Button>
           </DialogFooter>
         </DialogContent>

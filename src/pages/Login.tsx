@@ -14,6 +14,10 @@ import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { Footer } from "@/components/Footer";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { anonymousLossWarning, type AnonymousLossWarning, type AnonymousLossTrigger } from "@/lib/anonymousLossWarning";
+import { getSavedStories } from "@/lib/storyStorage";
+import { supabase } from "@/integrations/supabase/client";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -29,11 +33,43 @@ const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mode, setMode] = useState<"login" | "forgot">("login");
 
-  const handleLogin = async () => {
+  /**
+   * [감사 §B P0-2] 익명 상태에서 기존 계정으로 로그인하면 이 기기의 책이 **영구히** 사라진다
+   * (uid 교체 + `anon_child_profile_id` 덮어쓰기, 옛 익명 계정 재로그인 불가). 결제한 책도 포함된다.
+   *
+   * 경고를 **진입점이 아니라 로그인 화면 자체**에 둔다. 진입점은 지금 3곳이고(TopNav·StoryStudio
+   * 저장 다이얼로그·결제 시트 링크) 앞으로 늘어난다 — 링크마다 경고를 달면 새 링크가 조용히
+   * 우회한다. 도착지 한 곳에 두면 "경고를 안 거치는 경로"가 구조적으로 생기지 않는다.
+   */
+  const [pendingLoss, setPendingLoss] = useState<
+    (AnonymousLossWarning & { trigger: AnonymousLossTrigger }) | null
+  >(null);
+
+  /** 현재 세션이 익명인가. 조회 실패는 `null`(판정 불가) — 판정 로직이 경고 쪽으로 기운다. */
+  const currentIsAnonymous = async (): Promise<boolean | null> => {
+    try {
+      const { data, error: authErr } = await supabase.auth.getUser();
+      if (authErr || !data?.user) return null;
+      return data.user.is_anonymous === true;
+    } catch {
+      return null;
+    }
+  };
+
+  const handleLogin = async (opts?: { lossAcknowledged?: boolean }) => {
     const emailOk = z.string().trim().email().safeParse(email).success;
     if (!emailOk) { setError("올바른 이메일 주소를 입력해주세요"); return; }
     if (!password) { setError("비밀번호를 입력해주세요"); return; }
     setError("");
+
+    if (!opts?.lossAcknowledged) {
+      const warning = anonymousLossWarning({
+        isAnonymous: await currentIsAnonymous(),
+        localStoryCount: getSavedStories().length,
+      });
+      if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "login" }); return; }
+    }
+
     setIsSubmitting(true);
     const res = await signInWithEmail(email, password);
     if (!res.ok) {
@@ -49,10 +85,25 @@ const Login = () => {
     navigate(returnTo ?? "/my-library", { replace: true });
   };
 
-  const handleForgot = async () => {
+  /**
+   * ⚠️ 재설정 메일도 **같은 소실 경로**다(검수 지적 2026-07-31). 링크를 열면 Supabase가
+   * `detectSessionInUrl`로 그 계정 세션을 세워 익명 세션을 대체한다 — 그 시점엔 우리 코드가
+   * 실행되기 전이라 **막을 수 없다.** 그래서 메일 요청이 제품 안에서의 마지막 방어 지점이다.
+   */
+  const handleForgot = async (opts?: { lossAcknowledged?: boolean }) => {
     const emailOk = z.string().trim().email().safeParse(email).success;
     if (!emailOk) { setError("올바른 이메일 주소를 입력해주세요"); return; }
     setError("");
+
+    if (!opts?.lossAcknowledged) {
+      const warning = anonymousLossWarning({
+        isAnonymous: await currentIsAnonymous(),
+        localStoryCount: getSavedStories().length,
+        trigger: "password-reset",
+      });
+      if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "password-reset" }); return; }
+    }
+
     setIsSubmitting(true);
     const res = await requestPasswordReset(email);
     setIsSubmitting(false);
@@ -78,7 +129,9 @@ const Login = () => {
           <div className="flex flex-col items-center gap-2 pb-1">
             <Mascot size={56} tone="warm" />
             <p className="text-sm text-muted-foreground break-keep text-center">
-              로그인하면 만든 동화책을 책장에 보관할 수 있어요
+              {/* [감사 P1-1] "만든 동화책을 보관"은 이 기기의 책까지 옮겨준다고 읽힌다 —
+                  옮기는 기능이 없으므로 **계정에 있는 책**으로 범위를 좁힌다. */}
+              로그인하면 계정에 있는 동화책을 책장에서 볼 수 있어요
             </p>
           </div>
         )}
@@ -127,7 +180,7 @@ const Login = () => {
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); if (error) setError(""); }}
                 autoComplete="current-password"
-                onKeyDown={(e) => { if (e.key === "Enter") handleLogin(); }}
+                onKeyDown={(e) => { if (e.key === "Enter") void handleLogin(); }}
               />
             </div>
           )}
@@ -135,7 +188,7 @@ const Login = () => {
           {error && <p className="text-xs text-destructive">{error}</p>}
 
           <Button
-            onClick={mode === "login" ? handleLogin : handleForgot}
+            onClick={() => { void (mode === "login" ? handleLogin() : handleForgot()); }}
             disabled={isSubmitting}
             variant="hero" className="w-full h-11 rounded-xl font-bold"
           >
@@ -165,6 +218,40 @@ const Login = () => {
           </p>
         )}
       </div>
+
+      {/* 소실 경고 — 승계가 생기기 전까지의 유일한 방어(감사 §E 순위 3).
+          기본 동작은 **취소**다: 바깥 클릭·ESC로 닫히면 로그인은 진행되지 않는다. */}
+      <Dialog open={pendingLoss !== null} onOpenChange={(open) => { if (!open) setPendingLoss(null); }}>
+        <DialogContent className="max-w-md rounded-2xl" data-anon-loss-warning>
+          <DialogHeader>
+            {/* pr-8 — 닫기(✕)가 우상단 절대배치라 긴 제목이 그 밑으로 파고든다(브라우저 실측) */}
+            <DialogTitle className="text-xl font-bold break-keep pr-8">{pendingLoss?.title}</DialogTitle>
+            <DialogDescription className="text-sm mt-2 leading-relaxed break-keep">
+              {pendingLoss?.description}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button
+              variant="hero" size="lg" className="w-full font-bold"
+              onClick={() => setPendingLoss(null)}
+            >
+              {pendingLoss?.cancelLabel}
+            </Button>
+            <Button
+              variant="ghost" size="lg" className="w-full text-muted-foreground"
+              onClick={() => {
+                const trigger = pendingLoss?.trigger;
+                setPendingLoss(null);
+                void (trigger === "password-reset"
+                  ? handleForgot({ lossAcknowledged: true })
+                  : handleLogin({ lossAcknowledged: true }));
+              }}
+            >
+              {pendingLoss?.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>
