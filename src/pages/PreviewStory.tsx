@@ -53,6 +53,9 @@ import { claimStoryIntoAccount, isSignedInButUnclaimed } from "@/lib/claimStory"
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
+import {
+  isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage, KAKAO_RESUME_KEY, shouldResumePayment,
+} from "@/lib/kakaoAccount";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
@@ -1415,6 +1418,80 @@ const PreviewStory = () => {
 
   // 익명 유저 계정 생성(1단계) — 성공 시 결제 시트로 전환. 스토리 소유권 유지를 위해
   // 새 세션 로그인이 아니라 upgradeToEmailAccount(updateUser)로 익명 user.id를 보존한다.
+  const kakaoEnabled = isKakaoLoginEnabled();
+
+  /**
+   * 카카오 왕복 복귀 처리 — 표식이 있으면 결제 시트를 다시 연다.
+   *
+   * 세션 해석 전(`authLoading`)에는 판단하지 않는다 — 그때 `isAnonymous`는 false로 계산되어
+   * "연결 성공"으로 오독된다(감사 P0-5와 같은 창).
+   *
+   * 🔴 **`setAdultVerified(true)`를 하지 않는다.** 그 면제의 근거는 "4필드 타이핑이 어른 확인을
+   * 겸한다"였다(ParentalGate 주석). 카카오 1탭에는 그 근거가 없고, 부모 폰에 카카오톡이
+   * 로그인돼 있으면 아이 탭 한 번으로 통과한다. 어른 확인은 결제 시트의 ParentalGate가 맡는다.
+   *
+   * 약관도 여기서 기록하지 않는다 — 결제 단계에 로그인 유저용 동의 체크박스가 이미 있고,
+   * 그쪽이 유일한 관문으로 남는 편이 "어디가 진짜 관문인가"를 흐리지 않는다.
+   */
+  useEffect(() => {
+    if (!kakaoEnabled || authLoading) return;
+    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
+    if (!shouldResumePayment(store)) return;
+    try { store?.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
+
+    if (isAnonymous) {
+      // 익명 그대로 = 연결이 안 됐다(취소 또는 실패). 다시 시도할 수 있게 계정 단계로.
+      setPayStep("account");
+      setPayEmailError(kakaoLinkMessage("cancelled"));
+      setShowPayModal(true);
+      return;
+    }
+    // 연결 성공 — uid가 보존됐으므로 만들던 책은 그대로 내 것이다(승계 불필요).
+    trackFunnel("account_created");
+    setPayStep("checkout");
+    setShowPayModal(true);
+  }, [kakaoEnabled, authLoading, isAnonymous]);
+
+
+  /**
+   * 카카오 1탭으로 익명 계정을 정식 계정으로 만든다.
+   *
+   * 🔴 `linkIdentity` — `signInWithOAuth`가 아니다. 후자는 **새 계정**이라 익명 uid가 갈아치워지고
+   * 만들던 책이 남의 것이 된다. 전자는 현재 유저에 신원을 덧붙여 **uid를 보존**하므로 승계도 불필요.
+   *
+   * 약관은 이메일 경로와 **같은 관문**을 쓴다 — 카카오라고 동의를 건너뛰면 동의 없는 계약이 된다.
+   * 동의 이력 기록은 왕복 뒤(복귀 시)에 한다: 지금 남기면 사용자가 카카오에서 취소했을 때
+   * **존재하지 않는 계정의 동의**가 장부에 남는다(계정 생성 경로와 같은 규율).
+   */
+  const handleKakaoLink = async () => {
+    if (requiresConsent && !agreedTerms) {
+      setPayEmailError("약관에 동의해 주세요");
+      return;
+    }
+    setPayEmailError("");
+    setIsCreatingAccount(true);
+    try {
+      // 왕복 후 결제 시트를 다시 열기 위한 표식(탭 스코프). 읽는 즉시 지운다.
+      try { sessionStorage.setItem(KAKAO_RESUME_KEY, "1"); } catch { /* 프라이빗 모드 — 시트만 안 열린다 */ }
+      const { error } = await supabase.auth.linkIdentity({
+        provider: "kakao",
+        options: { redirectTo: window.location.href },
+      });
+      if (error) {
+        try { sessionStorage.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
+        console.error("[kakao] linkIdentity failed:", error.message);
+        setPayEmailError(kakaoLinkMessage(classifyLinkError(error)));
+        setIsCreatingAccount(false);
+      }
+      // 성공이면 이 시점에 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
+    } catch (e) {
+      try { sessionStorage.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
+      console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
+      setPayEmailError(kakaoLinkMessage("unknown"));
+      setIsCreatingAccount(false);
+    }
+  };
+
   const handleAccountSubmit = async () => {
     const v = validatePaymentAccountForm({
       isAnonymous,
@@ -2913,17 +2990,41 @@ const PreviewStory = () => {
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-2 py-2">
-                {/* 소셜 로그인 provider 배열 — 이메일만 활성. 카카오는 비즈심사 통과 후 배선(seam). */}
-                {([
-                  { id: "email", label: "이메일로 계속하기", enabled: true },
-                  // { id: "kakao", label: "카카오로 계속하기", enabled: false }, // TODO(kakao): 비즈심사 통과 후 supabase OAuth 배선
-                ] as const)
-                  .filter((p) => !p.enabled)
-                  .map((p) => (
-                    <Button key={p.id} variant="outline" size="lg" disabled className="rounded-full">
-                      {p.label} (준비 중)
+                {/* ── 카카오 1탭 (flag ON일 때만) ──
+                    🔴 signInWithOAuth가 아니라 **linkIdentity**다. 전자는 새 계정을 만들어 익명 uid를
+                    갈아치우므로 만들던 책이 남의 것이 된다(감사 §B P0-2와 같은 소실). 후자는 현재
+                    익명 유저에 카카오 신원을 덧붙여 **uid를 보존**한다 — upgradeToEmailAccount가
+                    이메일로 하는 일의 카카오판. 판정·문구는 src/lib/kakaoAccount.ts. */}
+                {kakaoEnabled && (
+                  <>
+                    {/* 약관은 두 경로가 **공용**이라 카카오 버튼보다 위에 둔다 — 아래에 두면
+                        1탭의 이점이 "스크롤해서 체크 → 다시 위로"로 사라진다. */}
+                    {requiresConsent && (
+                      <TermsAgreementCheckbox
+                        checked={agreedTerms}
+                        onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
+                      />
+                    )}
+                    <Button
+                      variant="outline"
+                      size="lg"
+                      onClick={handleKakaoLink}
+                      disabled={isCreatingAccount}
+                      className="w-full rounded-full font-bold border-2"
+                    >
+                      {isCreatingAccount ? (
+                        <><Loader2 className="w-4 h-4 animate-spin mr-1.5" aria-hidden />연결 중…</>
+                      ) : (
+                        "카카오로 계속하기"
+                      )}
                     </Button>
-                  ))}
+                    <div className="flex items-center gap-3 py-0.5" aria-hidden>
+                      <span className="h-px flex-1 bg-border" />
+                      <span className="text-xs text-muted-foreground">또는 이메일로</span>
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                  </>
+                )}
 
                 {/* "PDF 발송용" 금지 — 이메일 발송 기능이 없다(2026-07-29 마케팅 감사 F3 형제 인스턴스, PR#536 검수 지적).
                     구현 전까지 이메일의 실제 용도(내 책장 로그인)만 적는다. */}
@@ -2959,7 +3060,9 @@ const PreviewStory = () => {
                   onChange={(e) => { setPayPasswordConfirm(e.target.value); if (payEmailError) setPayEmailError(""); }}
                   autoComplete="new-password"
                 />
-                {requiresConsent && (
+                {/* flag OFF면 여기가 유일한 동의 관문(기존 동작). ON이면 위로 올라가 공용이 된다 —
+                    두 곳에 동시에 그리면 체크박스가 2개가 되어 어느 쪽이 진짜인지 알 수 없다. */}
+                {requiresConsent && !kakaoEnabled && (
                   <TermsAgreementCheckbox
                     checked={agreedTerms}
                     onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
