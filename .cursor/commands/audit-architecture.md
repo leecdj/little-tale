@@ -216,7 +216,7 @@ cat package.json; npx depcheck 2>/dev/null || true; npm outdated 2>/dev/null || 
 - `## 상태 복제 표` — 핵심 데이터 5개 × 존재 위치 × 동기화 주체
 - `## 다른 감사로 넘길 것` — 성능·번들은 `/audit-production`, 스키마 설계는 `/audit-data-model`, 테스트 커버리지는 `/audit-testing`, 프롬프트 유출·권한은 `/audit-security`, 동시성 한계는 `/audit-scalability`, i18n 구조는 `/audit-global`
 
-**리포트 경로**: `audits/YYYY-MM-DD-architecture.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-architecture.md`
 
 ---
 
@@ -226,7 +226,7 @@ cat package.json; npx depcheck 2>/dev/null || true; npm outdated 2>/dev/null || 
 
 - ✅ 허용: 미사용 import·미사용 변수·주석 처리된 죽은 코드 제거, 명백한 `any` 중 자명한 타입으로 교체, 빈 catch에 로깅 추가, 오타·네이밍 정정, `.env.example` 추가, README의 **틀린 실행 명령** 수정.
 - ⚠️ 조건부: 단일 파일 내부의 함수 추출은 허용. **파일을 새로 만들거나 import 경로가 바뀌는 순간 금지 대상이다.**
-- ❌ 금지: 디렉터리 재편, 모듈 분리, 게임 공통 프레임워크 추출, 상태 관리 라이브러리 도입·교체, 의존성 추가·제거·버전 변경, zod 도입 — **3파일 이상 구조 변경은 전부 제안만.** `audits/patches/ARC-<ID>.md`에 "어떤 파일을 어떤 순서로 어떻게 쪼개는가"를 단계별 마이그레이션 계획으로 쓴다.
+- ❌ 금지: 디렉터리 재편, 모듈 분리, 게임 공통 프레임워크 추출, 상태 관리 라이브러리 도입·교체, 의존성 추가·제거·버전 변경, zod 도입 — **3파일 이상 구조 변경은 전부 제안만.** `docs/audits/patches/ARC-<ID>.md`에 "어떤 파일을 어떤 순서로 어떻게 쪼개는가"를 단계별 마이그레이션 계획으로 쓴다.
 - 리팩터링 제안에는 반드시 **소요 추정과 위험도, 되돌리기 방법**을 붙인다. 계획 없는 리팩터링 제안은 부채를 늘릴 뿐이다.
 
 ---

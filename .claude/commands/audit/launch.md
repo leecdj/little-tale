@@ -232,7 +232,7 @@ Google: AI 신고 버튼 부재 · 비인증 광고/분석 SDK · Data safety �
 - `## G. 정책 최신성 확인 로그` — WebSearch로 확인한 항목·날짜·변경 여부. refs 갱신 필요분 표시
 - `## H. 다른 감사로 넘길 것` — `/audit:privacy`, `/audit:child-safety`, `/audit:monetization`, `/audit:security`로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-launch.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-launch.md`
 **리포트 §0 필수 표기**: `정책 기준일: YYYY-MM-DD (WebSearch 확인)` / `현 상태 제출 권고 여부: 제출 가능 / 조건부 / 제출 금지`
 
 ---
@@ -244,7 +244,7 @@ Google: AI 신고 버튼 부재 · 비인증 광고/분석 SDK · Data safety �
 
 - ✅ 허용: 스토어 메타데이터 **문구**(앱 설명·프로모션 텍스트·키워드) 정정, 앱 내 고지 문구 추가(AI 사용 고지, 구독 조건 텍스트 — **로직 불변**), 지원 연락처·처리방침 링크 추가, `Notes for Review` 초안 작성, 접근성 속성, 삭제 요청 안내 문구
 - ❌ 금지(제안만): **SDK 제거·의존성 변경**, parental gate **구현**, 신고 기능 구현, 결제·구독 로직, 연령 API 통합, Target SDK 버전 변경, 스토어 콘솔 설정 변경(Data safety·age rating 응답은 사람이 제출한다)
-- 스토어 콘솔 항목은 코드가 아니므로 자동 수정 대상이 아니다. 대신 **`audits/patches/LNC-<ID>.md`에 "콘솔 어느 화면의 어느 항목을 무엇으로 바꾼다"를 클릭 경로까지** 써 둔다
+- 스토어 콘솔 항목은 코드가 아니므로 자동 수정 대상이 아니다. 대신 **`docs/audits/patches/LNC-<ID>.md`에 "콘솔 어느 화면의 어느 항목을 무엇으로 바꾼다"를 클릭 경로까지** 써 둔다
 - P0인데 금지 목록에 걸린 항목(신고 버튼, parental gate, SDK 제거)은 정확한 구현 diff와 QA 절차를 patches에 남기고, **완료 보고에 "출시 차단 항목"으로 별도 표기**한다
 
 ---

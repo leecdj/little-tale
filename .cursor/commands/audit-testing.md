@@ -176,7 +176,7 @@ rg -n 'continue-on-error|\|\| true|--passWithNoTests' .github/ package.json 2>/d
 - `## C. 릴리스 전 수동 QA 체크리스트 초안` — 없을 경우 필수
 - `## D. 다른 감사로 넘길 것` — `/audit-ai-quality`(품질 판정 기준), `/audit-production`(배포 파이프라인), `/audit-security`(인가 테스트), `/audit-data-model`(마이그레이션 검증)
 
-**리포트 경로**: `audits/YYYY-MM-DD-testing.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-testing.md`
 
 ---
 
@@ -186,7 +186,7 @@ rg -n 'continue-on-error|\|\| true|--passWithNoTests' .github/ package.json 2>/d
 
 - ✅ 허용: 커밋된 `.only` 제거, 명백히 깨진 테스트의 import·경로 수정, `data-testid` 속성 추가, `package.json`의 test 스크립트 정정(`--passWithNoTests` 제거 등), **새 테스트 파일 추가**(기존 코드를 바꾸지 않는 한 안전 — 추가 후 반드시 실행해 통과를 확인하고 로그를 리포트에 남긴다)
 - ⚠️ 조건부: 테스트 러너 설정 변경은 기존 테스트가 전부 통과하는 것을 확인한 경우에만. CI 워크플로 수정은 **제안만** 하고 diff를 남긴다.
-- ❌ 금지: 실패하는 테스트를 통과시키기 위한 **프로덕션 코드 수정**(그건 이 감사의 권한 밖 — Finding으로 남긴다), 테스트 프레임워크 신규 도입(의존성 추가), 결제 관련 코드 변경. 전부 `audits/patches/TST-<ID>.md`에 설계안으로 남긴다.
+- ❌ 금지: 실패하는 테스트를 통과시키기 위한 **프로덕션 코드 수정**(그건 이 감사의 권한 밖 — Finding으로 남긴다), 테스트 프레임워크 신규 도입(의존성 추가), 결제 관련 코드 변경. 전부 `docs/audits/patches/TST-<ID>.md`에 설계안으로 남긴다.
 
 ---
 

@@ -80,7 +80,7 @@ git log --oneline --all --grep="WIP\|임시\|일단\|나중" -50
 git branch -a --sort=-committerdate --format="%(refname:short) %(committerdate:short)"
 
 # 6) 이전 감사 리포트의 미해결 항목
-ls audits/*.md 2>/dev/null && grep -l "P0\|P1" audits/*.md
+ls docs/audits/*.md 2>/dev/null && grep -l "P0\|P1" docs/audits/*.md
 ```
 
 Notion·Linear·Jira·슬랙 저장 메시지처럼 코드 밖에 있는 소스는 **사용자에게 위치를 물어보며 멈추지 말고**, 발견한 것만으로 진행하되 리포트 `## 미감사 영역`에 "확인 못 한 백로그 소스"로 명시한다.
@@ -272,7 +272,7 @@ Notion·Linear·Jira·슬랙 저장 메시지처럼 코드 밖에 있는 소스�
 - `## J. 자동화 제안` — 구현 가능한 것만, 구현 방법과 함께
 - `## K. 숫자 요약` — Before/After 한 줄: `열린 항목 214개 → 38개 (DONE 31 / DROP 122 / DEFER 23)`
 
-**리포트 경로**: `audits/YYYY-MM-DD-backlog.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-backlog.md`
 
 ---
 
@@ -282,7 +282,7 @@ Notion·Linear·Jira·슬랙 저장 메시지처럼 코드 밖에 있는 소스�
 
 - ✅ 허용: 백로그 문서(`docs/backlog.md` 등) **재구성 및 재작성**, 아키텍처 설계 문서 신규 작성, 제목 재작성안 문서화, GitHub Actions 자동화 워크플로 **파일 생성(비활성 상태로)**
 - ❌ 금지: **GitHub 이슈를 실제로 닫거나 삭제하지 않는다.** Notion·Linear·Jira 등 외부 도구를 직접 변경하지 않는다. 코드의 `TODO` 주석을 임의로 지우지 않는다
-- 삭제·종료는 전부 **`audits/patches/BKL-close-list.md`에 실행 가능한 명령 형태로** 써 둔다:
+- 삭제·종료는 전부 **`docs/audits/patches/BKL-close-list.md`에 실행 가능한 명령 형태로** 써 둔다:
   ```bash
   # DONE — 이미 구현됨 (근거 커밋 포함)
   gh issue close 142 --comment "구현 완료: a3f9c21 (StoryLoader.tsx)"

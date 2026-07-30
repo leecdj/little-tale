@@ -209,7 +209,7 @@ rg -n "print|order|fulfil|shipping|배송|인쇄|주문" src/ supabase/
 - `## graceful degradation 설계안` — 대기열·순번 안내·기능 축소·생성 일시 중단 각각의 구체안(어느 파일에 무엇을 넣는가) + 발동 임계값
 - `## 다른 감사로 넘길 것` — 단가·토큰 최적화는 `/audit-ai-cost`, 장애 감지·알림·대시보드는 `/audit-observability`, 실패 시 UX·재시도 경험은 `/audit-production`, 스키마·인덱스 설계는 `/audit-data-model`, 환불·크레딧 정책은 `/audit-monetization`
 
-**리포트 경로**: `audits/YYYY-MM-DD-scalability.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-scalability.md`
 
 ---
 
@@ -219,7 +219,7 @@ rg -n "print|order|fulfil|shipping|배송|인쇄|주문" src/ supabase/
 
 - ✅ 허용: 무제한 `Promise.all`에 동시성 상한 추가(단일 파일 내), 누락된 `AbortSignal`/타임아웃 값 명시, 정적 에셋 캐시 헤더 추가, 429 응답 시 사용자 문구 개선, 폴링 주기 완화, `.limit()` 없는 조회에 상한 추가.
 - ⚠️ 조건부: 429 재시도·백오프 추가는 **멱등성이 보장된 조회 호출에만.** 생성·결제 호출에는 절대 넣지 않는다(중복 생성·이중 결제 위험 → `/audit-production` C3).
-- ❌ 금지: DB 인덱스·마이그레이션 추가, 큐 시스템 도입, Edge Function 분할, provider 티어·설정 변경, CDN·인프라 구성 변경 — 전부 `audits/patches/SCL-<ID>.md`에 **정확한 SQL/설정 diff와 적용 순서, 롤백 방법**으로 남긴다.
+- ❌ 금지: DB 인덱스·마이그레이션 추가, 큐 시스템 도입, Edge Function 분할, provider 티어·설정 변경, CDN·인프라 구성 변경 — 전부 `docs/audits/patches/SCL-<ID>.md`에 **정확한 SQL/설정 diff와 적용 순서, 롤백 방법**으로 남긴다.
 - 모든 제안에 **"이 조치로 상한이 N → M으로 올라간다"**를 숫자로 쓴다. 숫자 없는 확장 제안은 제안이 아니다.
 
 ---

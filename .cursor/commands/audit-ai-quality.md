@@ -195,7 +195,7 @@ rg -n "langfuse|langsmith|braintrust|phoenix|otel|gen_ai\.|promptVersion|prompt_
 - `## F. refs §A6 22항목 대조표` — 22개 항목 × `충족 / 부분 / 미충족 / 확인 불가` × 근거 파일:라인. **빈칸 금지**
 - `## G. 다른 감사로 넘길 것` — `/audit-child-safety`, `/audit-ai-cost`, `/audit-security`, `/audit-observability`, `/audit-story-design`으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-ai-quality.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-ai-quality.md`
 
 ---
 
@@ -204,7 +204,7 @@ rg -n "langfuse|langsmith|braintrust|phoenix|otel|gen_ai\.|promptVersion|prompt_
 `DOCTRINE.md §8`을 따른다. 이 도메인은 **금지선이 특히 뚜렷하다.**
 
 - ✅ 허용: **결정적 검사 추가**(스키마 validator, 장면 수·문장 길이 assert, 캐릭터 이름 대조 — 기존 동작을 막지 않는 경고 로깅 형태로), 모델 ID를 alias → 날짜 pin으로 고정, temperature·seed 명시, trace에 prompt version·model·temperature 태그 추가, 재생성 이벤트 로깅 추가, golden set 파일·eval 스크립트 **신규 생성**(기존 파이프라인 미변경)
-- ❌ 금지: **LLM 프롬프트 본문 수정**(`DOCTRINE §8` 명시 금지 — 품질 회귀 위험, 사람 승인 필수), 모델 교체, temperature 값 변경, judge 도입·판정 로직 변경, 생성 파이프라인 구조 변경 → 전부 `audits/patches/AIQ-<ID>.md`에 정확한 diff 제안으로 남긴다
+- ❌ 금지: **LLM 프롬프트 본문 수정**(`DOCTRINE §8` 명시 금지 — 품질 회귀 위험, 사람 승인 필수), 모델 교체, temperature 값 변경, judge 도입·판정 로직 변경, 생성 파이프라인 구조 변경 → 전부 `docs/audits/patches/AIQ-<ID>.md`에 정확한 diff 제안으로 남긴다
 - 새로 추가한 assertion은 **처음엔 차단이 아니라 기록**으로 넣는다. 감사 중 도입한 게이트가 프로덕션을 막으면 그건 감사가 사고를 낸 것이다.
 
 ---

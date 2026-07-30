@@ -279,7 +279,7 @@ git log -1 --format="%ad %f" -- CLAUDE.md docs/
 - `## K. 신뢰 경계표` — 자율 / 보고 후 진행 / 승인 필수
 - `## L. Before/After 요약` — `항상 로드 12,400토큰 → 4,100토큰 / 모순 4건 → 0 / 세션 시작 비용 8분 → 30초`
 
-**리포트 경로**: `audits/YYYY-MM-DD-ai-workflow.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-ai-workflow.md`
 
 ---
 

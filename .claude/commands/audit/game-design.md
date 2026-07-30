@@ -180,7 +180,7 @@ Bash: git log --oneline --since="6 months ago" -- <게임 디렉터리>   → �
 - `## G. 플레이 검증 로그` — 무엇을 실제로 해봤고 무엇을 못 해봤는지
 - `## H. 다른 감사로 넘길 것` — `/audit:north-star`(DILUTER), `/audit:accessibility`, `/audit:child-safety`
 
-**리포트 경로**: `audits/YYYY-MM-DD-game-design.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-game-design.md`
 
 ---
 
@@ -191,7 +191,7 @@ Bash: git log --oneline --since="6 months ago" -- <게임 디렉터리>   → �
 
 - ✅ 허용: 실패·게임오버 **문구 교체**, 히트박스·터치 타깃 CSS 확대, `touch-action`/`user-select` 추가, 애니메이션 타이밍, `aria-label`·포커스, 누락된 `cancelAnimationFrame`/`removeEventListener` 정리, 중복 입력 가드
 - ❌ 금지: 게임 삭제·통합, 난이도 밸런스 수치 변경(플레이 검증 없이 만지면 더 나빠진다), 게임 로직 리라이트, 3개 파일 이상 구조 변경, 에셋 교체
-- 삭제·통합·밸런스 제안은 `audits/patches/GAM-<ID>.md`에 "어느 파일을 어떻게 바꾸는가"와 검증 방법(플레이 시나리오)까지 써 둔다
+- 삭제·통합·밸런스 제안은 `docs/audits/patches/GAM-<ID>.md`에 "어느 파일을 어떻게 바꾸는가"와 검증 방법(플레이 시나리오)까지 써 둔다
 
 ---
 

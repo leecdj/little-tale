@@ -189,7 +189,7 @@ rg -n 'storage\.from|bucket|image_url|signed_url|prompt|generated_' src/ supabas
 - `## A. 삭제 시나리오 추적` — 부모 계정 삭제 시 각 테이블·스토리지에서 일어나는 일
 - `## B. 다른 감사로 넘길 것` — `/audit-privacy`(삭제·보유), `/audit-security`(RLS), `/audit-scalability`(성장), `/audit-analytics`(집계 가능성), `/audit-ai-cost`(스토리지 비용)
 
-**리포트 경로**: `audits/YYYY-MM-DD-data-model.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-data-model.md`
 
 ---
 
@@ -199,7 +199,7 @@ rg -n 'storage\.from|bucket|image_url|signed_url|prompt|generated_' src/ supabas
 
 - ✅ 허용: 스키마 관련 **문서·주석·타입 정의 파일의 오류 정정**(실제 스키마와 어긋난 TS 타입 등), ERD 문서 생성
 - ❌ 금지: 마이그레이션 파일 작성·수정, RLS 정책 변경, 인덱스 추가, 컬럼 추가·삭제, 데이터 백필 — **전부 제안만**
-- 모든 스키마 변경 제안은 `audits/patches/DAT-<ID>.sql`에 **실행 가능한 SQL과 롤백 SQL을 쌍으로** 써 둔다. 각 파일 상단에 예상 소요 시간, 락 여부, 무중단 가능 여부를 주석으로 명시한다.
+- 모든 스키마 변경 제안은 `docs/audits/patches/DAT-<ID>.sql`에 **실행 가능한 SQL과 롤백 SQL을 쌍으로** 써 둔다. 각 파일 상단에 예상 소요 시간, 락 여부, 무중단 가능 여부를 주석으로 명시한다.
 
 ---
 
@@ -215,4 +215,4 @@ rg -n 'storage\.from|bucket|image_url|signed_url|prompt|generated_' src/ supabas
 - [ ] 실제 쿼리 ↔ 인덱스 대조표가 채워졌고, 느린 쿼리 후보가 지목되었다
 - [ ] 1년 뒤 성장 예측표에 행 수와 스토리지 용량이 **숫자로** 들어갔고 가정 근거가 명시되었다
 - [ ] 생성물 프롬프트 보관의 트레이드오프에 대해 **한쪽을 선택한 판정**을 내렸다
-- [ ] 모든 스키마 변경 제안이 롤백 SQL과 쌍으로 `audits/patches/`에 남았다
+- [ ] 모든 스키마 변경 제안이 롤백 SQL과 쌍으로 `docs/audits/patches/`에 남았다

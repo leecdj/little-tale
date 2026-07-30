@@ -181,7 +181,7 @@ rg -n "localStorage|sessionStorage|AsyncStorage|persist|indexedDB|resume|createB
 - `## D. 회수 계획` — 개선안별 회수 초 × 구현 난이도, ROI 정렬
 - `## E. 다른 감사로 넘길 것` — `/audit-child-development`, `/audit-sound-design`, `/audit-accessibility`, `/audit-production` 등으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-experience.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-experience.md`
 
 ---
 
@@ -191,7 +191,7 @@ rg -n "localStorage|sessionStorage|AsyncStorage|persist|indexedDB|resume|createB
 
 - ✅ 허용: 애니메이션 duration·easing 조정, 인위적 `setTimeout` 지연 제거, 눌림 상태·리플·중복 탭 가드 추가, 로딩·빈 상태 UI 추가, 진행률 표시 추가, 대기 문구 개선
 - ⚠️ 조건부: 상태 persistence 추가는 **저장 키·스키마가 기존 데이터와 충돌하지 않는 경우에만**. 불확실하면 제안만.
-- ❌ 금지: 라우트·화면 순서 변경, AI 생성 파이프라인 구조 변경, 프리페치 도입 등 3파일 이상 구조 변경 — 전부 `audits/patches/EXP-<ID>.md`에 diff 제안으로 남긴다. 타이밍을 바꾼 항목은 **변경 전/후 초를 반드시 기록**한다. 회수 초가 이 감사의 성과 지표다.
+- ❌ 금지: 라우트·화면 순서 변경, AI 생성 파이프라인 구조 변경, 프리페치 도입 등 3파일 이상 구조 변경 — 전부 `docs/audits/patches/EXP-<ID>.md`에 diff 제안으로 남긴다. 타이밍을 바꾼 항목은 **변경 전/후 초를 반드시 기록**한다. 회수 초가 이 감사의 성과 지표다.
 
 ---
 

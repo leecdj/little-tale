@@ -213,7 +213,7 @@ rg -n "price|plan|tier|credit|subscription|원|KRW|USD" --glob '!node_modules' -
 - `## F. 3년 생존 시나리오` — 최선/기준/최악 각각에서 우리가 무엇으로 살아남는가
 - `## G. 다른 감사로 넘길 것` — `/audit-monetization`, `/audit-ai-cost`, `/audit-security` 등으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-business-strategy.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-business-strategy.md`
 
 ---
 
@@ -223,7 +223,7 @@ rg -n "price|plan|tier|credit|subscription|원|KRW|USD" --glob '!node_modules' -
 
 - ✅ 허용: 클라이언트 번들에 노출된 프롬프트·API 키·내부 자산의 **즉시 제거**(되돌리기 쉬운 보안 조치), 경쟁사에게 스펙을 그대로 넘기는 과잉 노출 문구 축약
 - ❌ 금지: 가격 변경, 플랜 구조 변경, provider 교체, 스키마 변경, 재생성 상한 코드 추가(결제·비용 로직이므로 제안만), 의존성 변경 — **전부 제안만**
-- 프롬프트 본문 자체는 `DOCTRINE §8`에 따라 절대 수정하지 않는다. 서버 이전 제안은 `audits/patches/BS-<ID>.md`에 diff로 남긴다
+- 프롬프트 본문 자체는 `DOCTRINE §8`에 따라 절대 수정하지 않는다. 서버 이전 제안은 `docs/audits/patches/BS-<ID>.md`에 diff로 남긴다
 
 ---
 

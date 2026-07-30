@@ -180,7 +180,7 @@ ffprobe -v error -show_entries format=duration,bit_rate -of json <파일>
 - `## F. 사운드 아이덴티티 진단` — 로고 사운드 · Fly On · 음악적 모티프 · 라이선스 상태
 - `## G. 다른 감사로 넘길 것` — `/audit-experience`, `/audit-accessibility`, `/audit-brand-system`, `/audit-production`으로 지목
 
-**리포트 경로**: `audits/YYYY-MM-DD-sound-design.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-sound-design.md`
 
 ---
 
@@ -189,7 +189,7 @@ ffprobe -v error -show_entries format=duration,bit_rate -of json <파일>
 `DOCTRINE.md §8`을 따른다.
 
 - ✅ 허용: 볼륨 값 조정(설정 상수), 페이드/크로스페이드 시간 조정, 기존 에셋을 이용한 **누락 인터랙션에 사운드 연결**, 오디오 언마운트 정리(cleanup) 누락 수정, 프리로드 추가, 자동재생 unlock 핸들러 추가, 미사용 dead asset 제거
-- ⚠️ 조건부: 라우드니스 정규화는 **원본 파일을 보존하고 사본에 적용**한 뒤 diff를 남긴다. 원본을 덮어쓰지 않는다. ❌ 금지: 새 오디오 에셋 제작·교체, BGM 트랙 변경, TTS 음성·엔진 변경, 오디오 아키텍처(믹서·채널 구조) 재설계, 라이선스가 불명확한 에셋의 임의 대체 → `audits/patches/SND-<ID>.md`에 제안으로 남긴다. 볼륨·타이밍을 바꾼 항목은 **변경 전/후 값을 반드시 기록**한다.
+- ⚠️ 조건부: 라우드니스 정규화는 **원본 파일을 보존하고 사본에 적용**한 뒤 diff를 남긴다. 원본을 덮어쓰지 않는다. ❌ 금지: 새 오디오 에셋 제작·교체, BGM 트랙 변경, TTS 음성·엔진 변경, 오디오 아키텍처(믹서·채널 구조) 재설계, 라이선스가 불명확한 에셋의 임의 대체 → `docs/audits/patches/SND-<ID>.md`에 제안으로 남긴다. 볼륨·타이밍을 바꾼 항목은 **변경 전/후 값을 반드시 기록**한다.
 
 ---
 

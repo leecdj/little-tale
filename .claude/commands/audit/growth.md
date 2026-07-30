@@ -210,7 +210,7 @@ Grep: "(share|Share|공유|navigator.share|clipboard)" -n
 - `## E. 검색 의도 매핑표` — 질의 15개 × 대응 페이지 × 우선순위
 - `## F. 다른 감사로 넘길 것` — `/audit:parent-trust`, `/audit:monetization`, `/audit:brand-system`, `/audit:north-star`
 
-**리포트 경로**: `audits/YYYY-MM-DD-growth.md`
+**리포트 경로**: `docs/audits/YYYY-MM-DD-growth.md`
 
 ---
 
@@ -222,7 +222,7 @@ Grep: "(share|Share|공유|navigator.share|clipboard)" -n
 - ✅ 허용: 헤드라인·부제·버튼·FAQ·빈 상태/성공 상태 **문구 교체**, 메타 태그·OG 태그·`alt`·구조화 데이터 추가, 섹션 내 CTA 추가, 가짜 후기 **제거**
 - ❌ 금지: 가격·플랜 문구 변경(→ `/audit:monetization` 영역), 랜딩 섹션 순서 재배열·삭제(제안만), 새 페이지 신설, 공유 기능 신규 구현(개인정보 검토 선행), 브랜드명·로고 변경
 - 문구를 고칠 때는 **원문과 변경문을 리포트 §11에 나란히 기록**한다. 카피는 되돌릴 수 있어야 한다
-- 금지 항목은 `audits/patches/GRW-<ID>.md`에 diff 수준으로 써 둔다
+- 금지 항목은 `docs/audits/patches/GRW-<ID>.md`에 diff 수준으로 써 둔다
 
 ---
 
