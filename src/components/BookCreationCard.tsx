@@ -142,9 +142,13 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 <CharacterGlyph name={previewType} className="h-20 w-20" />
               </m.span>
             ) : (
-              /* 미선택 — 점선 물음표는 "틀렸다"처럼 읽혔다. 부드러운 빈 자리로. */
+              /* 미선택 — 점선 물음표는 "틀렸다"처럼 읽혔다. 부드러운 빈 자리로.
+                 ⚠️ tone은 warm(기본값) — companion(민트)은 이 코드베이스 전역에서
+                 **AI 아바타 전용**이다(Mascot.tsx 계약, PreviewStory·PaywallGate·
+                 AvatarPortrait 전례). 캐릭터 생성 화면에서 쓰면 "내 주인공 자리"가
+                 "이야기 친구"로 읽힌다. 같은 카드 헤더 Mascot도 warm을 쓴다. */
               <span className="flex h-full w-full items-center justify-center rounded-full bg-card/70 ring-1 ring-inset ring-border">
-                <Mascot size={44} tone="companion" />
+                <Mascot size={44} />
               </span>
             )}
             {(previewSignature || customSignatureItem.trim()) && (
