@@ -5,9 +5,9 @@
  * 여기는 호출과 URL 조립만 한다.
  */
 import { supabase } from "@/integrations/supabase/client";
-import { shareUrlFromToken } from "./shareUrl";
+import { shareUrlFromToken, messageForError } from "./shareUrl";
 
-export { shareUrlFromToken };
+export { shareUrlFromToken, messageForError };
 
 export interface ShareResult {
   ok: boolean;
@@ -16,15 +16,33 @@ export interface ShareResult {
   error?: string;
 }
 
-/** 서버 사유 → 부모가 읽을 문장. 모르는 사유는 일반 문구로 뭉뚱그린다(내부 코드 노출 금지). */
-function messageForError(raw: unknown, status?: number): string {
-  const code = typeof raw === "string" ? raw : "";
-  if (code.includes("illustrations")) return "그림이 아직 다 그려지지 않았어요. 잠시 후 다시 시도해 주세요.";
-  if (code.includes("not purchased") || status === 402) return "결제한 책만 공유할 수 있어요.";
-  if (code.includes("not completed") || code.includes("pages incomplete")) {
-    return "책이 아직 완성되지 않았어요.";
+/**
+ * `functions.invoke` 에러에서 서버 사유 문자열을 꺼낸다.
+ *
+ * ⚠️ `error.context`는 파싱된 객체가 아니라 **원본 `Response`**다(@supabase/functions-js가
+ * `new FunctionsHttpError(response)`로 던진다). 따라서 `context.body`는 JSON 문자열이 아니라
+ * `ReadableStream`이고, 그걸 그대로 읽으면 `{}`가 나와 **409 사유 3종이 전부 일반 문구로
+ * 뭉개진다**(검수 지적 2026-07-31). 반드시 `.text()`로 본문을 읽어야 한다.
+ */
+async function readServerReason(error: unknown): Promise<{ code: string; status?: number }> {
+  const ctx = (error as { context?: unknown } | null)?.context;
+  if (!ctx || typeof ctx !== "object") return { code: "" };
+  const res = ctx as Partial<Response>;
+  const status = typeof res.status === "number" ? res.status : undefined;
+  if (typeof res.text !== "function") return { code: "", status };
+  try {
+    // clone() 후 읽는다 — 호출측이 body를 이미 소비했을 수 있다.
+    const src = typeof res.clone === "function" ? res.clone() : (res as Response);
+    const raw = await src.text();
+    try {
+      const parsed = JSON.parse(raw) as { error?: unknown };
+      return { code: typeof parsed.error === "string" ? parsed.error : raw, status };
+    } catch {
+      return { code: raw, status };
+    }
+  } catch {
+    return { code: "", status };
   }
-  return "링크를 만들지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
 /** 공유 링크 발급. 살아있는 링크가 있으면 서버가 같은 토큰을 돌려준다(멱등). */
@@ -35,17 +53,27 @@ export async function createShareLink(storyId: string | null): Promise<ShareResu
   });
   const token = (data as { token?: string } | null)?.token;
   if (error || !token) {
-    // functions.invoke는 non-2xx를 error로 주고 본문을 context에 담는다 — 사유를 살려 번역한다.
-    const ctx = (error as { context?: { status?: number; body?: unknown } } | null)?.context;
-    let bodyText = "";
-    try {
-      bodyText = typeof ctx?.body === "string" ? ctx.body : JSON.stringify(ctx?.body ?? "");
-    } catch {
-      bodyText = "";
-    }
-    return { ok: false, error: messageForError(bodyText, ctx?.status) };
+    const { code, status } = await readServerReason(error);
+    return { ok: false, error: messageForError(code, status) };
   }
   return { ok: true, url: shareUrlFromToken(token) };
+}
+
+/**
+ * 이 책이 지금 공유 중인가 — 취소 UI 표시 여부. 소유자는 RLS로 자기 행을 읽을 수 있다
+ * (`story_shares` SELECT 정책 = child_profiles.parent_id 경유).
+ */
+export async function getActiveShareUrl(storyId: string | null): Promise<string | null> {
+  if (!storyId) return null;
+  const { data, error } = await supabase
+    .from("story_shares")
+    .select("token")
+    .eq("story_id", storyId)
+    .is("revoked_at", null)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data?.token) return null;
+  return shareUrlFromToken(data.token);
 }
 
 /** 공유 취소 — 살아있는 링크를 전부 무효화(멱등). */

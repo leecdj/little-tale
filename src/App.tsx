@@ -68,7 +68,17 @@ const App = () => (
               <Route path="/story-studio/preview" element={<PreviewStory />} />
               <Route path="/preview/:id" element={<PreviewStory />} />
               {/* 공유 링크(F9) — 무인증 읽기 전용. 인증 가드 없음이 의도다(링크 수신자는 로그인 안 함). */}
-              <Route path="/s/:token" element={<SharedStory />} />
+              <Route
+                path="/s/:token"
+                element={
+                  /* lazy 라우트는 Suspense로 감싼다 — /game-demo·/play와 같은 관례.
+                     직접 URL 진입만 있는 지금은 없어도 동작하지만, 앱 내부에서 이 경로로
+                     이동하는 코드가 생기면 경계 없이는 예외가 된다. */
+                  <Suspense fallback={null}>
+                    <SharedStory />
+                  </Suspense>
+                }
+              />
               {/* Toss 결제창 리다이렉트 착지 — successUrl/failUrl(payments.ts). 항상 등록:
                   키 미주입(mock) 단계에선 도달 경로가 없고, 도달해도 confirm이 서버에서 거부한다. */}
               <Route path="/payment/success" element={<PaymentSuccess />} />
