@@ -30,6 +30,13 @@ interface AvatarPortraitProps {
    * 마스코트의 bob과 이중 재생 방지.
    */
   breathe?: boolean;
+  /**
+   * [초상 공개 — 탭 방식] 이 아바타가 "열 수 있는 것"임을 알리고, 탭하면 onReveal을 부른다.
+   * 어포던스 = 링 펄스(ui-ux-pro-max: "interactive해 보여야 한다"). 4~8세는 라벨을 못 읽으므로
+   * 문구가 아니라 빛으로 알린다. 안 눌러도 손해 0 — 아바타는 이미 그 초상이다.
+   */
+  revealable?: boolean;
+  onReveal?: () => void;
   size?: number;
   className?: string;
 }
@@ -40,6 +47,8 @@ export const AvatarPortrait = ({
   fallbackTone = "companion",
   zoom = true,
   breathe = false,
+  revealable = false,
+  onReveal,
   size = AVATAR_SIZE,
   className,
 }: AvatarPortraitProps) => {
@@ -60,13 +69,20 @@ export const AvatarPortrait = ({
   }
 
   const loaded = status === "loaded";
+  // 탭-공개 어포던스는 초상이 실제로 그려진 뒤에만 — 마스코트 상태에서 "열 수 있다"고
+  // 알리면 열 것이 없다. onReveal이 없으면 신호도 안 띄운다(소비처가 결정).
+  const offerReveal = revealable && loaded && !!onReveal;
 
-  return (
+  const shell = (
     // [S10] animate-breathe: 사고 시간(최장 체류)에 초상이 "죽은 인형"으로 멎지 않게 —
     // 마스코트 폴백의 bob과 같은 급의 미세 숨쉬기(scale 1.04·4.2s). reduced-motion=정지(index.css).
     // loaded 게이트: pending 구간(~15s 실경로)엔 아래 폴백 Mascot이 자체 bob 중 — 겹치면 이중 모션.
     <div
-      className={cn("relative flex-shrink-0", breathe && loaded && "animate-breathe", className)}
+      className={cn(
+        "relative flex-shrink-0",
+        breathe && loaded && "animate-breathe",
+        !offerReveal && className,
+      )}
       style={{ width: size, height: size }}
     >
       {/* 초상이 실제로 그려지기 전까지 자리를 지킨다 — 빈 원 금지 */}
@@ -88,6 +104,37 @@ export const AvatarPortrait = ({
           loading="lazy"
         />
       </div>
+      {/* 어포던스 — 4~8세는 라벨을 못 읽으므로 빛으로 "열 수 있다"를 말한다.
+          reduced-motion에서는 정지된 링만 남아 여전히 "다르다"가 보인다(index.css 킬리스트). */}
+      {offerReveal && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -inset-1 rounded-full ring-2 ring-primary/70 animate-reveal-pulse"
+        />
+      )}
     </div>
+  );
+
+  if (!offerReveal) return shell;
+
+  return (
+    <button
+      type="button"
+      onClick={onReveal}
+      aria-label={alt ? `${alt} 그림 보기` : "주인공 그림 보기"}
+      // 터치 타깃 44px 보장(ui-ux-pro-max High) — 아바타는 48px이지만 규칙을 코드로 못박는다.
+      // touch-action: 모바일 300ms 탭 지연 제거.
+      // ⚠️ self-start + 고정 크기 필수 — 없으면 flex 라인 높이(실측 87px)만큼 세로로 늘어나
+      //   말풍선 옆 빈 곳까지 이 버튼이 먹고, 그 영역의 탭-스킵(S7)이 초상 열기로 가로채인다.
+      style={{ width: size, height: size }}
+      className={cn(
+        "relative flex-shrink-0 self-start rounded-full touch-target [touch-action:manipulation]",
+        "cursor-pointer transition-transform duration-200 active:scale-95",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        className,
+      )}
+    >
+      {shell}
+    </button>
   );
 };

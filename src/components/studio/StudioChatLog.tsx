@@ -7,7 +7,6 @@ import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
-import { PortraitRevealCard } from "@/components/studio/PortraitRevealCard";
 import { SummaryRecall } from "@/components/studio/SummaryRecall";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
@@ -37,6 +36,13 @@ interface StudioChatLogProps {
    * 없거나 0장(타이핑만 한 세션)이면 기존 점 3개 그대로 — 회귀 0 폴백.
    */
   summaryRecallCards?: RecallCard[];
+  /**
+   * [초상 탭-공개] 활성 아바타에 "열 수 있음" 신호를 띄울지 — StoryStudio가 판정
+   * (shouldOfferPortraitReveal). 신호가 붙는 아바타는 숨쉬기와 **같은 하나**다:
+   * 한 화면에 초대는 하나여야 아이가 어디를 눌러야 할지 헷갈리지 않는다.
+   */
+  portraitRevealable?: boolean;
+  onPortraitReveal?: () => void;
   messagesEndRef: RefObject<HTMLDivElement>;
   /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
   containerRef: RefObject<HTMLDivElement>;
@@ -47,7 +53,7 @@ interface StudioChatLogProps {
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, summaryRecallCards, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+    isLoading, summaryRecallCards, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -105,29 +111,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               );
             }
 
-            // [S13] 초상 탄생 리빌 — 리빌 버블 + 초상 카드 팝인 (세션당 1회, StoryStudio가 삽입).
-            // ⚠️ 반드시 reveal 분기(showBubbleRevealForIdx)보다 **먼저** — 삽입 직후 이 메시지가
-            // lastAiIdx가 되는데, 전역 sayBubbles엔 직전 턴 버블이 남아 있어 reveal 분기가
-            // 이 메시지를 직전 턴 버블로 잘못 렌더한다(분기 순서가 계약).
-            if (msg.isAI && msg.portraitUrl) {
-              return (
-                <div key={msg.id ?? idx} className="flex flex-col gap-2 animate-fade-in">
-                  {/* 텍스트 없는 리빌(companion — 편집장 2026-07-30 중복 제거)은 카드만: 빈 말풍선 금지 */}
-                  {msg.text ? (
-                    <ChatBubble
-                      message={msg.text}
-                      isAI
-                      onStage={onStage}
-                      aiName={aiDisplayName}
-                      aiImageUrl={aiAvatarUrl}
-                      breatheAvatar={!indicatorVisible && idx === lastAiIdx}
-                    />
-                  ) : null}
-                  <PortraitRevealCard url={msg.portraitUrl} name={character?.name} onStage={onStage} />
-                </div>
-              );
-            }
-
             // D7: companion ON + sayBubbles + 마지막 AI 메시지 → 버블별 순차 reveal
             if (msg.isAI && showBubbleRevealForIdx(idx)) {
               const visibleBubbles = sayBubbles.slice(0, revealedBubbleCount);
@@ -144,6 +127,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       // [S10] 숨쉬기는 마지막(활성) AI 메시지의 마지막 버블 아바타만 —
                       // 한 화면에 하나만 맥동(과자극 경계). 인디케이터가 떠 있으면 그쪽이 우선.
                       breatheAvatar={!indicatorVisible && bIdx === visibleBubbles.length - 1}
+                      revealAvatar={!indicatorVisible && bIdx === visibleBubbles.length - 1 && portraitRevealable}
+                      onAvatarReveal={onPortraitReveal}
                     />
                   ))}
                   {revealedBubbleCount < sayBubbles.length && (
@@ -170,6 +155,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                       // 마지막 버블 아바타만 숨쉬기 — 스크롤백 동시 맥동 방지.
                       // 로딩 중(인디케이터 표시)엔 직전 메시지도 정지(상호 배타).
                       breatheAvatar={!indicatorVisible && idx === lastAiIdx && bIdx === msg.sayBubbles!.length - 1}
+                      revealAvatar={!indicatorVisible && idx === lastAiIdx && bIdx === msg.sayBubbles!.length - 1 && portraitRevealable}
+                      onAvatarReveal={onPortraitReveal}
                     />
                   ))}
                 </div>
@@ -185,6 +172,8 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 aiName={companion ? aiDisplayName : undefined}
                 aiImageUrl={msg.isAI ? aiAvatarUrl : undefined}
                 breatheAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx}
+                revealAvatar={!indicatorVisible && msg.isAI && idx === lastAiIdx && portraitRevealable}
+                onAvatarReveal={onPortraitReveal}
                 authorFaceUrl={!msg.isAI && companion ? AUTHOR_FACE_URL : undefined}
                 characterName={msg.isAI ? undefined : (companion ? (customCharacter?.authorName || "친구") : (character?.name || "나"))}
                 characterImageUrl={msg.isAI ? undefined : (companion ? undefined : character?.imageUrl)}
@@ -202,7 +191,11 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           (summaryRecallCards && summaryRecallCards.length > 0 ? (
             <SummaryRecall cards={summaryRecallCards} avatarUrl={aiAvatarUrl} theme={theme} onStage={onStage} />
           ) : (
-            <TypingIndicator avatarUrl={aiAvatarUrl} />
+            <TypingIndicator
+              avatarUrl={aiAvatarUrl}
+              revealable={portraitRevealable}
+              onReveal={onPortraitReveal}
+            />
           ))}
         <div ref={messagesEndRef} />
       </div>

@@ -1,31 +1,24 @@
 /**
- * [S13 · 감사 C-2] 초상 탄생 리빌 삽입 게이트 — 순수 (node:test 가능).
+ * [초상 공개 — 탭 방식] 아이가 **직접 열어야** 초상이 커진다 (사용자 결정 2026-07-31).
  *
- * 리빌 메시지는 **조용한 순간**에만 챗에 끼어들 수 있다:
- * - 로딩(다음 턴 fetch) 중 금지 — 인디케이터·시퀀서와 충돌
- * - 버블 시퀀스 진행 중 금지(choicesReady 전) — 삽입되면 lastAiIdx가 이동해
- *   진행 중 reveal 표시가 깨진다(StudioChatLog 분기 계약)
- * - 게임 오버레이 중 금지 — 게임 턴엔 isLoading 인터록이 없고 choicesReady도 true로
- *   남아 있어(타이밍 계약 v3: 게임 중 앱 상태 정지) 이 두 게이트가 못 막는다. 풀스크린
- *   z-50 뒤에서 삽입되면 1회성 리빌이 안 보인 채 소모된다(리뷰 실증).
- * - 마지막 메시지가 티저 오퍼면 금지 — 전환 순간 침범 금지
- * - 세션당 1회(alreadyInserted)
- * 조용한 순간이 끝내 안 오면 리빌은 생략 — fail-open("지연 시 스킵", 감사 처방).
+ * 이전 방식(챗에 카드 자동 삽입)의 문제: 아무도 부르지 않았는데 대화 로그에 끼어들어
+ * "뜬금없다 · 이야기와 안 이어진다"(CEO 실기기 관찰). 원인은 위치·크기가 아니라
+ * **호출되지 않은 등장**이었다.
+ *
+ * 그래서 공개 주체를 시스템 → 아이로 뒤집는다:
+ *   초상이 준비되면 **아무것도 안 뜬다.** 아바타에 빛이 한 번 돌 뿐이고(준비 신호),
+ *   아이가 그 얼굴을 탭하면 그때 크게 열린다.
+ *
+ * 안 눌러도 손해 0 — 아바타는 이미 그 초상이다(fail-open). 새 메시지 0이라
+ * 질문-답변 페어링·버블 시퀀서와 접점이 없다(기존 block 오염 결함이 구조적으로 불가능).
  */
-export function canInsertPortraitReveal(opts: {
+
+/** 아바타에 "열 수 있음" 신호를 띄울지 — 준비됐고, 아직 안 열었고, 오버레이가 없을 때만. */
+export function shouldOfferPortraitReveal(opts: {
   hasUrl: boolean;
-  alreadyInserted: boolean;
-  isLoading: boolean;
-  choicesReady: boolean;
-  gameActive: boolean;
-  lastMessageBlock?: string;
+  alreadyOpened: boolean;
+  /** 게임 등 풀스크린 오버레이 중이면 신호가 가려져 낭비된다 */
+  overlayActive: boolean;
 }): boolean {
-  return (
-    opts.hasUrl &&
-    !opts.alreadyInserted &&
-    !opts.isLoading &&
-    opts.choicesReady &&
-    !opts.gameActive &&
-    opts.lastMessageBlock !== "preview-offer"
-  );
+  return opts.hasUrl && !opts.alreadyOpened && !opts.overlayActive;
 }
