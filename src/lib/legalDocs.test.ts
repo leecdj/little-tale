@@ -189,3 +189,29 @@ test("🔴 L3: 나이·생년월일 입력 수단이 없다", () => {
   const hits = findHits(/type=["']date["']|birthDate|birthday|생년월일/);
   assert.deepEqual(hits, [], `나이/생년월일 입력이 생겼다.\n${hits.join("\n")}\n${L3}`);
 });
+
+// ── [ADR-0026] 소셜 로그인 수집 항목 ↔ 코드 정합 ────────────────────────────
+// 설계검토 지적: 이 변경을 잡는 CI 가드가 **한 건도 없었다**. 제2조는 "이 목록이 전부"라고
+// 선언하므로, 코드가 카카오로 받는 항목이 늘면 그 문장이 즉시 거짓이 된다.
+
+test("[ADR-0026] 카카오 로그인이 코드에 있으면 처리방침이 그 수집·이전을 적는다", () => {
+  const wired = /linkIdentity|signInWithOAuth/.test(
+    readFileSync(join(pagesDir, "PreviewStory.tsx"), "utf8"),
+  );
+  if (!wired) return; // 배선이 없으면 적을 것도 없다
+  assert.match(privacyProse, /카카오/, "제2조 수집 항목표에 카카오가 없다 — '이 목록이 전부'가 거짓이 된다");
+  assert.match(privacyProse, /회원번호/, "카카오가 주는 식별자(회원번호)가 항목에 없다");
+  assert.match(
+    privacyProse,
+    /주식회사 카카오/,
+    "제5조 처리 위탁·이전 표에 카카오가 없다 — 제3자 제공을 고지하지 않은 상태다",
+  );
+});
+
+test("[ADR-0026] 이메일 수집 시점이 '결제 단계'로 남아 있지 않다", () => {
+  // 게이트가 켜지면 수집 시점이 창작 진입으로 앞당겨진다. 문서가 뒤따르면 그 기간이 위반이다.
+  assert.ok(
+    !/결제 단계의 계정 만들기 또는 로그인 시/.test(privacyProse),
+    "제2조가 아직 '결제 단계'라고 적혀 있다 — 채팅 진입 로그인과 어긋난다",
+  );
+});
