@@ -25,12 +25,19 @@ function readSeen(storage: Pick<Storage, "getItem"> | undefined): string[] {
  * 단 한 권이 조용히 들어오고 **두 번째 책부터** 반짝이는 뒤집힌 순서가 된다.
  *
  * 다만 "전 권이 동시에 반짝이면 난장판"이라는 원래 우려는 유효하므로 상한을 둔다:
- * 기록이 없는 첫 방문에는 **가장 최근 책 1권만** 축하한다(목록은 최신순).
+ * 기록이 없는 첫 방문에는 **가장 최근 책 1권만** 축하한다.
  * 축하받을 자격이 있는 건 "방금 만든 그 책"이지 책장 전체가 아니다.
+ *
+ * ⚠️ 스토리지가 **항상 실패하는 환경**(구형 프라이빗 모드·quota 0)에서는 기록이 영속되지
+ * 않아 매 방문 1권이 반복 축하된다. 의도된 트레이드오프다 — 반대쪽(기존 동작)은 그런
+ * 환경에서 축하가 영원히 0건이었고, 반복 발화의 손해는 ring+shimmer 1회뿐이다.
  */
 export const FIRST_VISIT_CELEBRATE_LIMIT = 1;
 
 export function newlyArrivedBookIds(
+  /** ⚠️ **최신순 정렬 전제** — 첫 방문 축하 대상을 index 0으로 고른다.
+   *  호출부(MyLibrary)는 `.order("last_saved_at", { ascending: false })` 결과를 넘긴다.
+   *  정렬이 바뀌면 에러 없이 엉뚱한 책이 축하되므로, 비정렬 배열을 넘기지 말 것. */
   bookIds: readonly string[],
   storage: Pick<Storage, "getItem"> | undefined,
 ): string[] {

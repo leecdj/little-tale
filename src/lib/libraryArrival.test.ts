@@ -62,3 +62,17 @@ test("markBooksSeen: 스토리지 없음/실패해도 throw 안 함 (여정 영�
     }),
   );
 });
+
+test("newlyArrivedBookIds: 스토리지 상시 실패 환경은 매 방문 1권 반복 축하 — 의도된 트레이드오프", () => {
+  // 구형 프라이빗 모드 등: setItem이 던지고 getItem은 항상 null → 기록이 영속되지 않는다.
+  const brokenStorage = {
+    getItem: () => null,
+    setItem: () => { throw new Error("quota"); },
+  };
+  const books = ["latest", "older"];
+  // 1회차
+  assert.deepEqual(newlyArrivedBookIds(books, brokenStorage), ["latest"]);
+  markBooksSeen(books, brokenStorage); // 저장 실패(throw를 삼킴)
+  // 2회차 — 기록이 없으므로 같은 판정. 손해는 ring+shimmer 1회 반복뿐.
+  assert.deepEqual(newlyArrivedBookIds(books, brokenStorage), ["latest"]);
+});
