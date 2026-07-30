@@ -9,6 +9,7 @@ import { stripCompanionAddress } from "../_shared/companionChat.ts";
 import { deriveGameState } from "../_shared/prompts/companionGameState.ts";
 import { normalizePreviewSceneSpec } from "../_shared/prompts/previewSceneSpec.ts";
 import { deterministicTeaserProse } from "../_shared/prompts/previewTeaserProse.ts";
+import { deterministicTeaserScene } from "../_shared/prompts/previewTeaserScene.ts";
 
 type PreviewSingle = {
   summaryStoryText: string;
@@ -101,6 +102,51 @@ serve(async (req) => {
       );
     }
 
+    const c = character as MainCharacter | undefined;
+    const characterName = typeof c?.name === "string" && c.name ? c.name : "주인공";
+
+    // 결정론 세팅: Q1 역파생된 background (companion 완전저작과 동일 소스). 이미지 앵커용.
+    const setting = deriveGameState(
+      qas as Array<{ question: string; answer: string }>,
+      String(theme),
+    ).background;
+
+    // [결정론 티저] 아이가 읽는 글자(summaryStoryText)는 저작 테이블 우선 — 있으면 LLM 산문을
+    //  대체(편차 0). 미저작 테마/레거시(optionId 없음)면 detProse=null → LLM 산문 폴백.
+    const detProse = deterministicTeaserProse({
+      theme: String(theme),
+      variationSeed: Number(variationSeed) || 0,
+      goalOptionId: typeof goalOptionId === "string" ? goalOptionId : undefined,
+      heroName: characterName,
+    });
+
+    // [결정론 티저 그림 2026-07-30] 글에 이어 **그림 지시서까지** 결정론이면 LLM 호출 자체를 건너뛴다 —
+    //  책 1권당 유일하게 남아 있던 텍스트 LLM 콜 제거(비용) + gpt-4o 왕복(체감 3~8s) 제거로
+    //  티저 카드가 더 빨리 뜬다(전환 후크 타이밍) + 무인증 엔드포인트 뒤 유료 호출 소멸(보안).
+    //  ⚠️ 레이트리밋 가드(guardPaidCall)보다 **앞**에 둔다 — 유료 작업을 안 하는 경로가
+    //  llm-book 예산을 소비하면 폴백이 필요한 세션의 예산을 잠식한다.
+    const detScene = detProse
+      ? deterministicTeaserScene({
+          theme: String(theme),
+          variationSeed: Number(variationSeed) || 0,
+          goalOptionId: typeof goalOptionId === "string" ? goalOptionId : undefined,
+          heroName: characterName,
+          background: setting,
+        })
+      : null;
+    if (detProse && detScene) {
+      console.info("generate-preview-pages: 결정론 티저(글+그림) — LLM 미호출", { theme, variationSeed, goalOptionId });
+      return new Response(
+        JSON.stringify({
+          summaryStoryText: detProse,
+          sceneDescription: detScene.sceneDescription,
+          sceneSpec: detScene.sceneSpec,
+          setting,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     // ── 비용 가드 [P0-1] — 형식 검사 통과 직후, 유료 LLM 호출 **전**.
     //    이 함수는 zod 스키마가 없어(감사 P1-7) 입력 상한이 가장 헐겁다 —
     //    Q&A를 쌍당 12,000자씩 실어 3쌍이면 72,000자가 사용자 통제로 gpt-4o에 들어간다.
@@ -108,8 +154,6 @@ serve(async (req) => {
     const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
     if (rlBlocked) return rlBlocked;
 
-    const c = character as MainCharacter | undefined;
-    const characterName = typeof c?.name === "string" && c.name ? c.name : "주인공";
     const worldBlock = buildWorldBuildingPromptBlock(c, String(theme));
 
     const bibleText = slimStoryBibleForPrompt(storyBible);
@@ -256,22 +300,9 @@ Return only the JSON object.`;
       );
     }
 
-    // 결정론 세팅: Q1 역파생된 background (companion 완전저작과 동일 소스). 이미지 앵커용.
-    const setting = deriveGameState(
-      qas as Array<{ question: string; answer: string }>,
-      String(theme),
-    ).background;
-
-    // [결정론 티저] 아이가 읽는 글자(summaryStoryText)는 저작 테이블 우선 — 있으면 LLM 산문을
-    //  대체(편차 0). 이미지(sceneDescription/sceneSpec)는 그대로 LLM 산출 사용. 미저작 테마/레거시
-    //  (optionId 없음)면 detProse=null → LLM 산문 폴백. (previewTeaserProse.ts)
-    const detProse = deterministicTeaserProse({
-      theme: String(theme),
-      variationSeed: Number(variationSeed) || 0,
-      goalOptionId: typeof goalOptionId === "string" ? goalOptionId : undefined,
-      heroName: characterName,
-    });
-    if (detProse) console.info("generate-preview-pages: 결정론 티저 산문 사용", { theme, variationSeed, goalOptionId });
+    // 여기까지 왔다 = 결정론 조합이 아니다(미저작 테마/레거시 세션). 글만 저작본이 있으면
+    // 그것만 덮고 그림은 LLM 산출을 쓴다 — 기존 폴백 계약 그대로.
+    if (detProse) console.info("generate-preview-pages: 결정론 티저 산문만 사용(그림은 LLM)", { theme, variationSeed, goalOptionId });
 
     return new Response(
       JSON.stringify({
