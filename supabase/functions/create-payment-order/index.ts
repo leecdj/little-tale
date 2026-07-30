@@ -61,7 +61,13 @@ serve(async (req) => {
     // 원장(confirmed 주문)과 stories.payment_status **둘 다** 본다 — mock·레거시 경로로
     // paid가 된 책은 원장에 주문이 없을 수 있고, 반대로 stories 갱신만 실패한 경우도 있다.
     // 어느 한쪽이라도 "샀다"고 하면 산 것으로 취급한다(과금 쪽으로 기울지 않는다).
-    const [{ data: paidOrder }, { data: storyRow }] = await Promise.all([
+    // 🔴 fail-CLOSED — 조회가 실패하면 "결제 안 했다"로 넘기지 않는다.
+    // 비대칭이 이 선택을 강제한다: 오탐(정상 결제를 막음)은 사용자가 다시 눌러 복구되지만,
+    // fail-open으로 새는 이중과금은 **환불 경로가 아직 없어 되돌릴 방법이 없다**
+    // (toss-webhook은 취소·환불 이벤트를 다루지 않는다). 게다가 payment_orders에는
+    // story당 confirmed 중복을 막는 유니크 제약이 없어 **이 가드가 유일한 방어선**이다.
+    // 같은 함수 아래 pending 조회(exErr)와 동일한 패턴으로 맞춘다. (검수 지적 2026-07-31)
+    const [paidOrderRes, storyRowRes] = await Promise.all([
       admin
         .from("payment_orders")
         .select("id")
@@ -76,6 +82,15 @@ serve(async (req) => {
         .eq("id", owned.storyId)
         .maybeSingle(),
     ]);
+    if (paidOrderRes.error || storyRowRes.error) {
+      console.error(
+        "[create-payment-order] paid-state lookup failed",
+        paidOrderRes.error?.message ?? storyRowRes.error?.message,
+      );
+      return errorResponse("payment status check failed", 500);
+    }
+    const paidOrder = paidOrderRes.data;
+    const storyRow = storyRowRes.data;
     if (paidOrder || storyRow?.payment_status === "paid") {
       // 409 + storyId — 프런트가 결제창 대신 그 책으로 보내도록(막기만 하면 "왜 안 되지"로 끝난다).
       return errorResponse("already_paid", 409, { storyId: owned.storyId });
