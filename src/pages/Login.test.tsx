@@ -15,6 +15,8 @@ const ensureChildProfileForCurrentUser = vi.fn();
 const getUser = vi.fn();
 const getSavedStories = vi.fn();
 const requestPasswordResetMock = vi.fn();
+const linkIdentity = vi.fn();
+const signInWithOAuth = vi.fn();
 
 vi.mock('@/lib/auth', () => ({
   signInWithEmail: (...a: unknown[]) => signInWithEmail(...a),
@@ -22,7 +24,11 @@ vi.mock('@/lib/auth', () => ({
   ensureChildProfileForCurrentUser: () => ensureChildProfileForCurrentUser(),
 }));
 vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { auth: { getUser: () => getUser() } },
+  supabase: { auth: {
+    getUser: () => getUser(),
+    linkIdentity: (...a: unknown[]) => linkIdentity(...a),
+    signInWithOAuth: (...a: unknown[]) => signInWithOAuth(...a),
+  } },
 }));
 vi.mock('@/lib/storyStorage', () => ({
   getSavedStories: () => getSavedStories(),
@@ -36,6 +42,8 @@ beforeEach(() => {
   getUser.mockReset();
   getSavedStories.mockReset().mockReturnValue([]);
   requestPasswordResetMock.mockReset().mockResolvedValue({ ok: true });
+  linkIdentity.mockReset().mockResolvedValue({ error: null });
+  signInWithOAuth.mockReset().mockResolvedValue({ error: null });
 });
 afterEach(cleanup);
 
