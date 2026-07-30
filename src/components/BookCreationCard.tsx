@@ -138,8 +138,9 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
       <div className="mx-5 sm:mx-6 mb-1 flex items-center gap-3.5 rounded-xl border border-border/60 bg-muted/30 px-4 py-3" data-creation-preview>
         <div className="relative h-16 w-16 shrink-0" aria-hidden>
           {previewCustomType ? (
+            /* key는 모드 단위로 고정 — 텍스트를 key에 넣으면 타이핑 글자마다 리마운트+팝 재생(리뷰 지적) */
             <m.span
-              key={`custom-${previewCustomType}`}
+              key="custom-type"
               initial={{ scale: 0.7, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={popSpring}
@@ -157,7 +158,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           )}
           {(previewSignature || customSignatureItem.trim()) && (
             <m.span
-              key={`sig-${previewSignature?.label ?? customSignatureItem}`}
+              key={previewSignature ? `sig-${previewSignature.label}` : 'sig-custom'}
               initial={{ scale: 0, rotate: -12 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={popSpring}
