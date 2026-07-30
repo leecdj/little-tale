@@ -3,6 +3,11 @@
 > **성격:** CLAUDE.md kernel에서 옮긴 **완료 이력**이다. "무엇을 언제 했나"의 기록일 뿐 **현재 명세가 아니다.** 현행 상태·남은 일은 [../BACKLOG.md](../BACKLOG.md), 작업 방식은 [../WORKFLOW.md](../WORKFLOW.md)를 본다.
 
 ---
+## ✅ 2026-07-30 — 워크북 잔여 테마 재확정 + Edge 3종 배포 실측 (품질 — NOW 4 AI 몫)
+
+잔여 테마 상충(BACKLOG: friendship·growth ↔ AI 메모리: magic·friendship·nature) 실측 종결 — v5 최종 반영 커밋 `fb45ed4f`의 companionPalette diff 훅 74개를 테마 블록(줄 범위)별로 버킷: adventure·magic·family·growth만 포함, **friendship(2291~2965)·nature(4173~) 0건 = 진짜 잔여**. 검수용 워크북 2종을 현행 팔레트에서 재생성(`~/dev/wonder-words-ai/workbooks-v6/`, 각 160행·편집 ~320칸). Edge 3종(story-questions v192 · chat-summary-titles v136 · generate-preview-pages v106) 2026-07-30 14:52 배포 확인 + 라이브 실측: Q1 friendship 초대 버블이 당일 14:50 머지분(`da0785b9` 초대 질문 아이 이름 삽입)과 일치("봄이도 같이 놀면 백배 더 재밌을 거야") · 힌트 카드 `friendship.play.0` 팔레트 일치 → NOW 3 사람 게이트 선행 해소.
+
+---
 ## ✅ 2026-07-30 — 미리보기 진행바 정직화 (XP)
 
 파이프라인 실단계(45/55/95)를 소비처가 버리고 20→90 자유 크롤을 돌리던 것 교체 — 실단계=바닥·크롤=구간 천장까지(준비 40/텍스트 54/이미지 90), `PREVIEW_STAGE` 단일 소스 + 드리프트 가드. PR#605 머지. 브라우저 계측 PASS(궤적 20→40→54→90→done, 572샘플 단조) · **음성 대조**: 구 코드에 같은 게이트 → 준비 단계에서 90 주장으로 FAIL(게이트 유효성 실증). 잔여(백로그 등재) = 이미지 구간 크롤이 ~4.8s에 천장 도달 후 90에서 대기하는 "멈춘 것 같은" 체감.
