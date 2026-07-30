@@ -336,6 +336,15 @@ const PreviewStory = () => {
   /** 이미지 생성 single-flight 가드 — 마운트 무료생성 vs 결제후 전체생성 동시실행(중복·진행률오염) 방지 */
   const genInFlightRef = useRef(false);
   const genPendingRef = useRef(false);
+  /**
+   * [재시도 디덥 2026-07-30] **페이지 단위** in-flight 집합 — 3층 재시도(자동 풀 worker ·
+   * 8초 전체 재패스 · 수동 "다시 그리기" 버튼)가 서로의 진행을 몰라 같은 페이지에 동시 2콜이
+   * 나가던 경로를 막는다(비용 실사 진단 ③ 재현 시나리오 A). `genInFlightRef`는 **풀 전체**의
+   * single-flight라 수동 버튼을 못 잡는다 — 층위가 다르므로 별도 집합이 필요하다.
+   * ⚠️ 반드시 finally에서 지운다 — 남으면 그 페이지가 이 마운트 내내 재시도 불능이 된다
+   * (최종 안전망 = 재열람 self-heal이 새 마운트에서 다시 시도).
+   */
+  const inFlightPagesRef = useRef<Set<number>>(new Set());
   /** Phase 3C: 영속화한 페이지 번호 (중복 업로드 방지) + 직렬화 가드 */
   const persistedRef = useRef<Set<number>>(new Set());
   const persistingRef = useRef(false);
@@ -722,6 +731,15 @@ const PreviewStory = () => {
   // 단일 페이지 수동 재시도 — 일시적 생성 실패(Gemini 503 등)를 부모가 직접 회수 → 놓칠 결제 방지
   const retryPageImage = useCallback(async (pageNumber: number, imagePrompt?: string) => {
     if (!imagePrompt) return;
+    // [재시도 디덥] 자동 재패스가 이미 이 페이지를 만들고 있으면 중복 발사하지 않는다.
+    // 버튼이 죽은 것처럼 보이지 않도록 로더는 켜 준다(진행 중이라는 사실은 참이다).
+    if (inFlightPagesRef.current.has(pageNumber)) {
+      setStoryPages((prev) =>
+        prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
+      );
+      return;
+    }
+    inFlightPagesRef.current.add(pageNumber);
     setStoryPages((prev) =>
       prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
     );
@@ -745,6 +763,8 @@ const PreviewStory = () => {
         title: "다시 시도해 주세요",
         description: "그림 생성이 잠시 지연되고 있어요. 잠깐 후 한 번 더 눌러주세요.",
       });
+    } finally {
+      inFlightPagesRef.current.delete(pageNumber); // 성공·실패·언마운트 전부 해제(플래그 누수 = 재시도 불능)
     }
   }, [fetchPageImageOnce, toast]);
 
@@ -785,40 +805,66 @@ const PreviewStory = () => {
         const { number: pageNumber, imagePrompt } = page;
         if (!imagePrompt) continue;
 
+        // [재시도 디덥 2026-07-30] targets는 패스 진입 시 고정된 스냅샷이라, 대기열에 서 있는 동안
+        // 수동 버튼이 그 페이지를 성공시켰거나(시나리오 B) 다른 층이 지금 만들고 있을 수 있다(A).
+        // 처리 **직전**에 최신 상태를 다시 본다 — 이미 있거나 진행 중이면 건너뛴다.
+        if (inFlightPagesRef.current.has(pageNumber)) {
+          // [검수 반영] 아래 "이미 완료" 스킵과 **같은 낙관 처리**로 succeeded에 넣는다 —
+          // 카운트에서 빼면 succeeded+failed < total이 돼 `failed === targets.length`(토스트 분기)와
+          // `failed > 0`(8초 재패스 예약) 판정이 둘 다 흔들린다. 실제로 그 층에서 실패하면
+          // 기존 폴백(실패 플레이스홀더 + 수동 버튼 + 재열람 self-heal)이 받는다.
+          console.info(`[preview-img-diag] page ${pageNumber} skip — 다른 층이 생성 중`);
+          succeeded += 1;
+          setImageGenStats((prev) => ({ ...prev, succeeded: prev.succeeded + 1 }));
+          continue;
+        }
+        if (storyPagesRef.current.find((p) => p.number === pageNumber)?.imageUrl) {
+          console.info(`[preview-img-diag] page ${pageNumber} skip — 이미 완료(스냅샷 stale)`);
+          succeeded += 1;
+          setImageGenStats((prev) => ({ ...prev, succeeded: prev.succeeded + 1 }));
+          continue;
+        }
+        inFlightPagesRef.current.add(pageNumber);
+
         console.info(`[preview-img-diag] page ${pageNumber} generation starting`, { imagePromptLen: imagePrompt.length });
         setStoryPages((prev) =>
           prev.map((p) => (p.number === pageNumber ? { ...p, isGeneratingImage: true } : p)),
         );
 
         let ok = false;
-        for (let attempt = 0; attempt <= IMAGE_GEN_MAX_RETRIES; attempt++) {
-          if (!isMountedRef.current) {
-            console.info(`[preview-img-diag] page ${pageNumber} bailed — isMountedRef false at attempt ${attempt}`);
-            return;
+        try {
+          for (let attempt = 0; attempt <= IMAGE_GEN_MAX_RETRIES; attempt++) {
+            if (!isMountedRef.current) {
+              console.info(`[preview-img-diag] page ${pageNumber} bailed — isMountedRef false at attempt ${attempt}`);
+              return;
+            }
+            if (attempt > 0) {
+              await new Promise((r) => setTimeout(r, IMAGE_RETRY_DELAY_MS * 2 ** (attempt - 1)));
+            }
+            try {
+              const imageUrl = await fetchPageImageOnce(pageNumber, imagePrompt);
+              if (!isMountedRef.current) return;
+              setStoryPages((prev) => {
+                const next = prev.map((p) =>
+                  p.number === pageNumber ? { ...p, imageUrl, isGeneratingImage: false } : p,
+                );
+                storyPagesRef.current = next; // 동기 갱신 — single-flight rerun이 최신 imageUrl을 즉시 보도록
+                return next;
+              });
+              succeeded += 1;
+              setImageGenStats((prev) => ({
+                ...prev,
+                succeeded: prev.succeeded + 1,
+              }));
+              ok = true;
+              break;
+            } catch (error) {
+              console.error(`Page ${pageNumber} image attempt ${attempt + 1}:`, error);
+            }
           }
-          if (attempt > 0) {
-            await new Promise((r) => setTimeout(r, IMAGE_RETRY_DELAY_MS * 2 ** (attempt - 1)));
-          }
-          try {
-            const imageUrl = await fetchPageImageOnce(pageNumber, imagePrompt);
-            if (!isMountedRef.current) return;
-            setStoryPages((prev) => {
-              const next = prev.map((p) =>
-                p.number === pageNumber ? { ...p, imageUrl, isGeneratingImage: false } : p,
-              );
-              storyPagesRef.current = next; // 동기 갱신 — single-flight rerun이 최신 imageUrl을 즉시 보도록
-              return next;
-            });
-            succeeded += 1;
-            setImageGenStats((prev) => ({
-              ...prev,
-              succeeded: prev.succeeded + 1,
-            }));
-            ok = true;
-            break;
-          } catch (error) {
-            console.error(`Page ${pageNumber} image attempt ${attempt + 1}:`, error);
-          }
+        } finally {
+          // 성공·전패·언마운트 return 전부 통과 — 플래그가 남으면 그 페이지가 이 마운트 내내 잠긴다.
+          inFlightPagesRef.current.delete(pageNumber);
         }
 
         if (!ok && isMountedRef.current) {

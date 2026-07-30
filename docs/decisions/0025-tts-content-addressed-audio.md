@@ -1,5 +1,5 @@
 ---
-adr: 0024
+adr: 0025
 status: accepted
 date: 2026-07-31
 topic: security, tts
@@ -7,7 +7,7 @@ supersedes:
 superseded-by:
 ---
 
-# ADR-0024: 페이지 낭독 오디오를 내용 주소화한다 (인증이 아니라 키 구조로 오염을 막는다)
+# ADR-0025: 페이지 낭독 오디오를 내용 주소화한다 (인증이 아니라 키 구조로 오염을 막는다)
 
 ## Context
 

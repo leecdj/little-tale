@@ -22,6 +22,22 @@
   - "안 열림" 시 먼저 포트 확인: `lsof -i:8080`. 좀비면 `lsof -ti:8080 | xargs kill -9`.
   - 새 서버가 **8081로 떴으면** = 8080에 좀비 있는 것.
 
+### L0. 워크트리의 node_modules는 **다른 세션의 deps 추가를 모른다** (2026-07-30)
+- **무슨 일**: 검수에서 `vitest` 3건이 `Cannot read properties of null (reading 'useState')`로 실패.
+  reviewer는 "React 중복 인스턴스 추정 — 사전 존재 환경 이슈"로 판단했고, diff를 stash해도 재현돼
+  실제로 코드 무관은 맞았다. **진짜 원인은 `@testing-library/react` 미설치** — 다른 세션이 같은 날
+  20:55에 vitest+RTL 테스트 인프라를 추가(package.json 변경)했는데, 이 워크트리의 node_modules는
+  02:35 설치본이었다. `npm install` 한 번으로 3건 전부 통과.
+- **왜 문제**: 워크트리는 코드를 공유하지만 **node_modules는 폴더마다 따로**다. 병렬 세션이 흔한
+  이 프로젝트에서 "내가 안 건드린 테스트가 깨졌다" = 코드 결함으로 오진하기 쉽고, 심지어
+  **husky pre-commit(npm test)이 막혀 커밋 자체가 안 된다**(오늘 실제로 막혔다).
+- **룰**:
+  - 내가 안 건드린 영역의 테스트/빌드가 깨지면 **코드 의심 전에** `ls -la node_modules/.package-lock.json`
+    타임스탬프 vs `git log -1 --format=%ci -- package.json`을 비교한다. node_modules가 더 오래됐으면 그게 원인.
+  - 해소는 `npm install`(부족분만) 또는 `npm ci`(lock 기준 클린). **`--no-verify`로 pre-commit을
+    우회하지 말 것** — 그건 원인을 덮고 다음 세션에 넘기는 것이다.
+  - 이 증상은 L1(내가 deps를 바꾼 경우)과 원인이 다르다: 여기선 **남이 바꿨다**.
+
 ### L3. curl로 큰 `.tsx` 모듈을 테스트 → 거짓 hang (2026-06-23)
 - **무슨 일**: dev 서버 검증한다고 `curl .../src/pages/PreviewStory.tsx`(1900줄) → 90초 타임아웃. 이걸 "변환 멈춤"으로 오진. 실제론 **작동하는 버전도 curl론 hang**(Vite가 전체 import 그래프를 pre-transform → 느림). 브라우저는 점진 로드라 정상.
 - **룰**:

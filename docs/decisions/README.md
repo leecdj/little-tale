@@ -31,6 +31,7 @@
 
 ### voice
 - [ADR-0011](0011-tts-synthesis-policy-v2-smart-hybrid.md) — 질문 TTS 합성정책 v2 (smart 문맥 하이브리드 · (prev,text,next) 튜플 캐시 계약 · 씨딩 단위=버블 통짜)
+- [ADR-0025](0025-tts-content-addressed-audio.md) — 페이지 낭독 캐시 키에 **합성 텍스트 해시**를 넣어(내용 주소화) 빈 페이지 선점 오염을 구조로 차단. 인증이 아니라 주소 구조라 무료 퍼널 무영향 · `preview` 센티넬 전유저 공유도 해소
 
 ### privacy
 - [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 스토리 삭제 범위·정직성 계약 (q9 전역캐시 영구 금지 · fail-closed 대상계산 · RLS 0행을 성공으로 읽지 않기 · story-tts는 server 보류)
@@ -45,7 +46,7 @@
 ### payments
 - [ADR-0017](0017-payment-unlock-before-recovery.md) — 결제 confirm=즉시 해금, 복구·영속은 백그라운드(완성표시는 전체 텍스트 확보 또는 확정 실패 후에만 — 영속 effect 가드)
 - [ADR-0019](0019-text-paywall-server-authority.md) — 본문 텍스트는 **서버 보관 + 결제 후 배달**(C안). 결제 전 선생성은 유지해 대기 0, 클라이언트엔 안 준다. 무료 4장은 불변
-- [ADR-0024](0024-tts-content-addressed-audio.md) — 페이지 낭독 캐시 키에 **합성 텍스트 해시**를 넣어(내용 주소화) 빈 페이지 선점 오염을 구조로 차단. 인증이 아니므로 무료 퍼널 무영향 · `preview` 센티넬 전유저 공유도 해소
+- [ADR-0024](0024-ownership-continuity-before-payment-wall.md) — 가입 벽 위치는 측정 후(flag+A/B), **소유권 연속성은 그 전에** 수정. 게스트 체크아웃은 4종 세트(결제후 계정완성·복구수단·승계RPC·ParentalGate) 없이 금지 — 코드는 롤백되지만 이메일 없는 유료 계정은 one-way. 삭제 순서 storage→DB 고정. 익명 우선 진입 유지(수집 최소성 근거)
 
 ### games
 - [ADR-0015](0015-game-stake-not-punishment.md) — 미니게임 실수 정책 "스테이크≠벌"(칸 -1·바닥 0 허용, 게임오버·초기화 금지 — 운영 규칙 원본은 game-design 스킬 v2.1)
