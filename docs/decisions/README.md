@@ -35,6 +35,7 @@
 ### privacy
 - [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 스토리 삭제 범위·정직성 계약 (q9 전역캐시 영구 금지 · fail-closed 대상계산 · RLS 0행을 성공으로 읽지 않기 · story-tts는 server 보류)
 - [ADR-0021](0021-survey-free-comment-anonymity.md) — 서베이 자유서술: 글+날짜만 저장(작성자 컬럼 없음·date 단위·RLS 전면차단·서버 연락처 제거). user_id+RLS안 기각. 저용량 구간 날짜 역추적 위험은 인정·기록
+- [ADR-0022](0022-portrait-reveal-by-tap.md) — 초상 공개는 시스템이 알리지 않는다: 아바타 링 펄스 어포던스 + 아이 탭으로 전체화면 공개(챗 메시지 0). 챗 카드 방식은 중복·뜬금없음으로 2회 반려·재론 금지. 아이 인지 여부는 실기기 게이트
 
 ### product
 - [ADR-0013](0013-single-sprout-level-for-all-ages.md) — 4~8세 전원 sprout 단일 레벨(sprout/strong 구분 폐지; strong 처분은 ADR-0018이 갱신)
