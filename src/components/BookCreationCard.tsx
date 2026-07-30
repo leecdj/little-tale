@@ -120,7 +120,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
           고른 것은 **칩 한 줄로만** 보여준다(사용자 판정 2026-07-31): 아이템이
           아바타 배지 + 텍스트 칩으로 두 번 나와 "같은 걸 왜 두 군데서" 읽혔다.
           글리프와 라벨을 한 칩에 합치고 색 칩과 나란히 둔다 — 한 사실은 한 자리에.
-          "새로 그려져요" 각주도 삭제(같은 판정) — 설명이 아니라 조립이 안내다.
           색은 스와치 칩으로만 — ACCENT_COLORS는 비토큰 팔레트라 넓은 면에 못 쓴다. */}
       <div className="mx-5 mb-5 sm:mx-6" data-creation-preview>
         <div className="flex items-center gap-5 rounded-2xl border border-border/60 bg-muted/25 p-5">
@@ -197,6 +196,22 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
             )}
           </div>
         </div>
+        {/* 기대치 각주 — 한 번 지웠다가 되돌린 줄이다(사용자 판정 2026-07-31).
+            지운 이유는 옛 문구가 고지사항 말투였기 때문이지 근거가 없어서가 아니었다:
+            글리프 콜라주를 **완성 초상으로 오해**하면, 챗에서 진짜 초상이 열릴 때
+            그게 축하가 아니라 "아까 건 틀렸었네"라는 정정으로 읽힌다(reviewer 지적).
+            그래서 같은 사실을 약속으로 다시 쓴다 — "언제(이야기를 시작하면) ·
+            무엇을 근거로(이걸 바탕으로) · 무엇이 되는지(진짜 모습)".
+            "이야기를 시작하면"은 정확하다: 초상 생성은 StoryStudio 진입 시 시작된다
+            (StoryStudio.tsx generatePortrait 호출부). 덤으로 아이에게 "이야기 안에서
+            뭔가 나타난다"를 미리 심어 초상 탭-공개(ADR-0022) 인지도 조금 돕는다. */}
+        {/* 종류를 고른 뒤부터 — 빈 패널 위에서 "이걸"은 가리킬 대상이 없다. 고르는 순간
+            약속으로 도착하는 편이 낫다(첫 선택의 보상). */}
+        {(previewCustomType || previewType) && (
+          <p className="mt-2.5 px-1 text-[11px] leading-relaxed text-muted-foreground">
+            이야기를 시작하면 이걸 바탕으로 진짜 모습을 그려줄게요.
+          </p>
+        )}
       </div>
 
       <div className="px-5 sm:px-6 pb-6 space-y-5">
