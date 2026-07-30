@@ -28,7 +28,6 @@
 
 ## ⏭️ NEXT (≤15 — 다음 2~4주, 정의 완료)
 
-- [ ] **[전환] 책장 진행중 탭을 DB 소스로 바꾼다 ⭐** — 미결제 완주 이탈자가 재방문 시 미리보기→결제로 직행 못 함(재방문 결제 회수 상실) + 타기기 진행분 안 보임. DB엔 데이터 있음 — `storyPersistence.ts:165 loadInProgress()`를 `MyLibrary`가 미소비(현재 localStorage만). `[확인법]` `grep -n loadInProgress src/pages/MyLibrary.tsx` ≥1. (M)
 - [ ] **[전환] 페이월에 미리보기 1p 낭독 재생을 넣는다** — 게이트 본체 완료, 낭독만 잔여. 호칭 문구는 UI 전용(`src/lib/paywallCopy.ts`) — 책 본문 유입 금지. `[확인법]` `grep -cE "audio|play|낭독" src/components/PaywallGate.tsx` ≥1. (S)
 - [ ] **[XP] 미리보기 넘김음·결제 완료 차임을 넣는다 (S5④ 잔여)** — 현재 미리보기 SFX는 scene-complete 1건뿐(`PreviewStory.tsx:625`), `sfxCore.ts`에 flip cue 0건. 뮤트 연동 필수. `[확인법]` flip cue grep ≥1 + 뮤트 시 발화 0. (S)
 - [ ] **[결제] generate-tts에 결제 검증을 넣는다** — `verify_jwt=false` + payment 검증 0건 = 유료 음성 무단호출 가능. NOW 2 결정(무료 범위) 확정 후 착수. `[확인법]` `grep -c payment supabase/functions/generate-tts/index.ts` ≥1. (M)

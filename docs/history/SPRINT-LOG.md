@@ -3,6 +3,11 @@
 > **성격:** CLAUDE.md kernel에서 옮긴 **완료 이력**이다. "무엇을 언제 했나"의 기록일 뿐 **현재 명세가 아니다.** 현행 상태·남은 일은 [../BACKLOG.md](../BACKLOG.md), 작업 방식은 [../WORKFLOW.md](../WORKFLOW.md)를 본다.
 
 ---
+## ✅ 2026-07-30 — 책장 진행중 탭 DB 소스화 (NEXT 1 ⭐)
+
+DB in-progress 진행분을 "다른 기기에서 만들던 이야기" 카드로 노출 → 채택(adopt) → 기존 이어하기 재사용 — PR#588 머지·라이브 번들 실측. 시드 복원 전략 = ADR-0019. E2E 8/8(시드 정확 역복원·같은 row 자동저장·잔여물 0).
+
+---
 ## ✅ 2026-07-30 — 백로그 전수 판정 (BKL 감사)
 
 61항목 전수 판정 → 좀비 DONE 14 닫음 · DROP 4 · 중복 병합 4 · BACKLOG를 NOW/NEXT/LATER/DEFER 4층으로 재구성. 판정 근거 = [`docs/audits/2026-07-30-backlog.md`](../audits/2026-07-30-backlog.md) · 닫힌 항목 원문·지식 = [`BACKLOG-ARCHIVE-2026-07-30.md`](BACKLOG-ARCHIVE-2026-07-30.md)
