@@ -129,24 +129,43 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 **전부 AI가 먼저 수행**하고, 사용자에게는 사용자만 할 수 있는 것(실기기·아이 실플레이·심미 판정·
 외부 콘솔 조작)만 남긴다. 배포·실측을 명령어 목록으로 사용자에게 통째로 넘기는 보고는 이 계약 위반.
 
-#### 8.0-F 프런트(Vercel) 배포 — 자동 배포 OFF, AI가 hook으로 트리거 (2026-07-30 사장님 승인)
+#### 8.0-F 프런트(Vercel) 배포 — main만 자동, 브랜치 프리뷰는 무시 (2026-07-30 사장님 승인)
 
-`vercel.json`의 `git.deploymentEnabled: false`로 **Git 자동 배포(프리뷰 포함)를 전부 껐다.**
+`vercel.json`의 **`ignoreCommand`** 가 브랜치를 골라 빌드한다:
+
+```
+[ -n "$VERCEL_GIT_COMMIT_REF" ] && [ "$VERCEL_GIT_COMMIT_REF" != "main" ]
+```
+
+exit 0 = 무시, exit 1 = 빌드(Vercel 규약 — 직관과 반대다). 따라서
+**main 푸시 = 빌드 · 다른 브랜치 = 무시 · ref 없음(hook·CLI 배포) = 빌드**.
+마지막 항이 중요하다 — 이게 없으면 수동 폴백(deploy hook)까지 같이 죽는다.
+
 근거 사고(2026-07-30): 병렬 세션들의 브랜치 푸시가 만든 프리뷰 배포가 Hobby 배포 한도(롤링 24h)를
 소진 → 16:05~18:06 사이 main 머지 10+건(#611 오디오·#614 결제 빈책 수정 포함)이 프로덕션에
 못 나가고 littletale.co.kr이 2시간 동안 옛 번들을 서빙했다. 프리뷰는 이 팀에서 미사용
 (SSO 벽 — 검증은 늘 머지 후 실사이트)이라 한도만 소모했다.
 
-**머지 후 프런트 배포 절차 (AI 수행 — 위 1~6과 같은 계약):**
-1. 트리거: `curl -X POST "$VERCEL_DEPLOY_HOOK_MAIN"` — URL은 **로컬 `.env`에만** 있다
-   (리포 커밋 절대 금지 — URL 소지자는 누구든 빌드를 트리거할 수 있는 시크릿.
-   분실 시 `vercel deploy-hooks list --scope leecdjs-projects`로 재확인, 재발급은 `create`).
-2. 확인: 응답 `{"job":{...}}`은 **접수증이지 배포 증거가 아니다** — 한도에 걸리면 잡이 조용히
-   증발한다(2026-07-30 실측). `vercel ls` 또는 deployments API로 **production READY 실측** 필수.
-3. 여러 PR을 연달아 머지했으면 트리거는 마지막에 **1회면 된다**(hook은 main 최신 커밋을 빌드).
-4. 롤백: `vercel.json`에서 `git.deploymentEnabled` 3줄을 지우면 자동 배포로 복귀한다(one-way 아님).
+1차 처방은 `git.deploymentEnabled: false`(전면 OFF)였으나 **머지가 배포를 트리거하지 않게 되어
+AI가 매번 기억해야 하는 일**이 됐고, 그 날 바로 누락 사고가 났다(DEV-LESSONS M6 — #635·#639·#643이
+1시간 넘게 라이브에 없었다). `deploymentEnabled`를 객체로 써서 "main만 켜기"는 **불가능하다** —
+명시하지 않은 브랜치는 기본 true라 프리뷰가 되살아난다(Vercel 문서 확인). 그래서 `ignoreCommand`로 옮겼다.
 
-⚠️ 과도기: 이 설정 이전에 딴 브랜치(옛 `vercel.json`)의 푸시는 여전히 프리뷰를 만든다 —
+**머지 후 프런트 배포 (AI 수행 — 위 1~6과 같은 계약):**
+1. 기본은 **자동** — main 머지가 프로덕션 빌드를 트리거한다. 그래도 **실측은 AI 몫**:
+   `vercel ls --prod`로 production READY + **라이브 번들에서 마커 grep**까지 해야 끝이다.
+   ⚠️ 라우트 청크는 `index-*.js`에 없다(코드 스플리팅) — `index`에서 청크 목록을 뽑아 전수 검색.
+2. 수동 트리거(자동이 안 돌 때): `curl -X POST "$VERCEL_DEPLOY_HOOK_MAIN"` — URL은 **로컬 `.env`에만**
+   있다(리포 커밋 절대 금지 — 소지자 누구나 빌드를 트리거할 수 있는 시크릿.
+   분실 시 `vercel deploy-hooks list --scope leecdjs-projects`, 재발급은 `create`).
+3. 응답 `{"job":{...}}`은 **접수증이지 배포 증거가 아니다** — 한도에 걸리면 잡이 조용히 증발한다
+   (2026-07-30 실측). 반드시 READY 실측.
+4. 롤백: `ignoreCommand` 한 줄을 지우면 모든 브랜치가 다시 프리뷰를 만든다(one-way 아님).
+
+⚠️ 미확인: **무시된 빌드가 Hobby 배포 수 한도를 소모하는지**는 문서에 없다. 브랜치 푸시가 잦은 날
+main 배포가 다시 막히면 이 항을 의심할 것(그때는 `deploymentEnabled: false` + hook으로 되돌린다).
+
+⚠️ 과도기: 옛 `vercel.json`(`deploymentEnabled: false`)로 딴 브랜치는 그 설정을 그대로 쓴다 —
 새 main에서 딴 브랜치부터 적용되며 자연 소멸.
 
 > 근거 사고(2026-07-30): AI가 배포를 "머지 후 3줄 실행"으로 안내 → 사용자가 pull 전 워크트리에서
