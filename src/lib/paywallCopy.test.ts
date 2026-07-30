@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "fs";
 import {
   FALLBACK_AUTHOR_NAME,
   paywallAuthorLabel,
@@ -49,4 +50,21 @@ test("coverByline: 폴백은 '어린 작가' ('어린 작가 작가' 방지), �
   assert.equal(coverByline("  "), "어린 작가");
   assert.equal(coverByline("어린 작가"), "어린 작가");
   assert.equal(coverByline("초코"), "초코 작가");
+});
+
+// ─── MON-P0-001 후속: CTA 문구 단일 소스 ──────────────────────────────
+// 왜 테스트인가: 페이월 CTA가 두 곳(잠금 지면 패널 · 이미지 진행바 옆 해제 버튼)에 있어
+// 한 곳만 고쳐 문구가 갈라진 사고가 실제로 났다(라이브 번들 실측으로 발견).
+// 소스 문자열 검사로 "두 곳이 같은 상수를 쓰는가"를 강제한다.
+test("페이월 CTA 문구가 두 호출부에서 같은 상수를 쓴다", () => {
+  const read = (p: string) =>
+    readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  for (const f of ["src/components/PaywallGate.tsx", "src/pages/PreviewStory.tsx"]) {
+    const src = read(f);
+    assert.ok(src.includes("PAYWALL_CTA_ACTION"), `${f}가 CTA 상수를 쓰지 않는다`);
+    assert.ok(
+      !/끝까지 읽어주기 ·/.test(src),
+      `${f}에 옛 CTA 문구가 하드코딩돼 있다 — 아이가 조르는 말로 읽힌다`,
+    );
+  }
 });

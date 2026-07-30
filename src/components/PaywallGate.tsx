@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE } from "@/lib/checkoutProduct";
-import { paywallParentFrame, lockedPageNumbers } from "@/lib/paywallCopy";
+import { paywallParentFrame, lockedPageNumbers, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -152,9 +152,7 @@ export const PaywallCtaPanel = ({
       <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
         <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
       </span>
-      {/* "끝까지 읽어주기"였다 — 부모가 읽어준다는 뜻으로도, **아이가 조르는 말로도** 읽혔다.
-          결제 시트 타이틀(PreviewStory "전체 동화책 받기")과 어휘를 통일한다. */}
-      전체 동화책 받기 · {DIGITAL_PRICE_LABEL}
+      {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
     </Button>
     {/* [F8] 가치 스택 압축형 — "그림·읽어주기" 같은 무수량 나열 대신 수량으로 말한다.
         수량 문구는 checkoutProduct.CHECKOUT_VALUE_LINE 단일 소스(하드코딩 금지). */}
