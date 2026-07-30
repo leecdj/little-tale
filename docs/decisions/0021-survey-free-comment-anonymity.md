@@ -68,5 +68,5 @@ superseded-by:
 
 ## 연결
 
-- [ADR-0012](0012-deletion-scope-and-truthfulness.md) — 삭제 범위·정직성 계약
+- [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 삭제 범위·정직성 계약
 - [`docs/audits/2026-07-29-marketing-growth-audit.md`](../audits/2026-07-29-marketing-growth-audit.md) F10 — 이 서베이의 출발점

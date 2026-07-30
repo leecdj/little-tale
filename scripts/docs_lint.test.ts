@@ -37,6 +37,31 @@ test("checkRelativeLinks: 없는 대상 링크 위반", () => {
   assert.equal(checkRelativeLinks(docs, new Set(["docs/A.md", "docs/B.md"])).length, 0);
 });
 
+test("checkRelativeLinks: `./` 없는 형제 링크도 검사한다 (ADR 관행)", () => {
+  // 옛 패턴은 `\.`로 시작하는 링크만 봤다 → ADR들이 쓰는 `0012-foo.md` 형태가 그물 밖이었고
+  // 실제로 깨진 ADR 링크가 통과했다(2026-07-31, 사람이 발견).
+  const docs = [{ path: "docs/decisions/README.md", content: "see [x](0012-gone.md)" }];
+  assert.equal(checkRelativeLinks(docs, new Set(["docs/decisions/README.md"])).length, 1);
+  assert.equal(
+    checkRelativeLinks(docs, new Set(["docs/decisions/README.md", "docs/decisions/0012-gone.md"])).length,
+    0,
+  );
+});
+
+test("checkRelativeLinks: 루트 기준 경로는 오탐하지 않는다", () => {
+  // `docs/x.md`처럼 리포 루트 기준으로 쓴 링크를 문서 폴더 기준으로만 풀면 전부 깨진 것이 된다.
+  const docs = [{ path: "docs/BACKLOG.md", content: "see [x](docs/audits/y.md)" }];
+  assert.equal(checkRelativeLinks(docs, new Set(["docs/audits/y.md"])).length, 0);
+});
+
+test("checkRelativeLinks: 외부 URL·앵커·절대경로는 대상이 아니다", () => {
+  const docs = [{
+    path: "docs/A.md",
+    content: "[a](https://x.com/y.md) [b](#anchor) [c](/abs/z.md)",
+  }];
+  assert.equal(checkRelativeLinks(docs, new Set(["docs/A.md"])).length, 0);
+});
+
 test("parseFrontmatter: YAML 헤더 파싱, 없으면 null", () => {
   assert.equal(parseFrontmatter("no fm here"), null);
   const fm = parseFrontmatter("---\nadr: 1\nstatus: accepted\n---\nbody");

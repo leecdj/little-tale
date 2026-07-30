@@ -19,7 +19,6 @@
 - [ADR-0007](0007-growth-per-background-goal-pairs.md) — growth 배경별 전용 목표쌍(회전 폐지)
 - [ADR-0010](0010-companion-chat-only-override.md) — 챗 전용 텍스트 오버라이드(`*Chat` 필드, 챗≠북 이원 렌더 · 북 불변)
 - [ADR-0020](0020-db-resume-seed-recovery.md) — DB 이어하기 시드 복원: 1차 goal 역복원(유일 매칭만)·2차 row.id 해시 폴백(Act1 씬 변경 감수), 시드 컬럼 추가는 기각
-- [ADR-0021](0021-survey-free-comment-anonymity.md) — 서베이 자유서술: 글+날짜만 저장(작성자 컬럼 없음·date 단위·RLS 전면차단·서버 연락처 제거). user_id+RLS안 기각. 저용량 구간 날짜 역추적 위험은 인정·기록
 
 ### images
 - [ADR-0005](0005-square-image-1x1.md) — 페이지·표지·미리보기 1:1 정사각 이미지
@@ -35,6 +34,7 @@
 
 ### privacy
 - [ADR-0012](0012-story-deletion-scope-and-truthfulness.md) — 스토리 삭제 범위·정직성 계약 (q9 전역캐시 영구 금지 · fail-closed 대상계산 · RLS 0행을 성공으로 읽지 않기 · story-tts는 server 보류)
+- [ADR-0021](0021-survey-free-comment-anonymity.md) — 서베이 자유서술: 글+날짜만 저장(작성자 컬럼 없음·date 단위·RLS 전면차단·서버 연락처 제거). user_id+RLS안 기각. 저용량 구간 날짜 역추적 위험은 인정·기록
 
 ### product
 - [ADR-0013](0013-single-sprout-level-for-all-ages.md) — 4~8세 전원 sprout 단일 레벨(sprout/strong 구분 폐지; strong 처분은 ADR-0018이 갱신)
