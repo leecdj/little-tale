@@ -88,7 +88,19 @@ A안(복사 → URL 재작성 → 옛 파일 삭제)은 **결정론적으로 깨
 
 1. **`stories` UPDATE 정책의 `WITH CHECK`** — `child_profile_id`가 클라 GRANT 화이트리스트에 있어(`20260711000000…sql:15`) 남는 방어는 RLS뿐이다. 감사는 "USING이 WITH CHECK로 재사용된다"는 이유로 홀 주장을 철회했으나 **프로덕션 미확인**이다. 홀이 있으면 이 Edge는 과잉이고(대신 훨씬 큰 보안 사고가 열려 있는 것), 없으면 필수다.
    `select policyname, cmd, qual, with_check from pg_policies where schemaname='public' and tablename='stories';`
-2. **중복 이메일 감지가 실제로 걸리는가** — 이 설계 전체가 `upgradeToEmailAccount` 에러 문자열의 `/already|registered|exists/i` 매칭에 얹혀 있는데 **라이브 실측이 없다**. GoTrue가 이메일 열거 방지로 에러 대신 성공을 반환하면 기존 코드는 성공으로 보고 `account_created` 발화 → `adultVerified=true` → checkout으로 넘어가 **익명 상태로 결제**한다 = ADR-0024가 금지한 "이메일 없는 유료 계정". 내장 메일러 2건/시간 제약과 겹치면 확인 메일도 안 온다.
+2. ✅ **완료(2026-07-30 AI 실측)** — 프로덕션 GoTrue에 익명 세션 2개로 직접 쳤다(익명 A를 테스트 이메일로 업그레이드 → 익명 B가 같은 이메일 시도):
+
+   ```
+   PUT /auth/v1/user   → HTTP 422
+   {"code":422,"error_code":"email_exists",
+    "msg":"A user with this email address has already been registered"}
+   ```
+
+   **열거 방지로 숨기지 않고 명확히 거부한다.** `msg`에 `already`·`registered`·`exists` 세 단어가 모두 있어 코드의 `/already|registered|exists/i`에 확실히 걸린다(supabase-js는 이 `msg`를 `error.message`로 노출). 즉 **이 설계의 전제가 성립하고, "지금도 익명 상태로 결제가 성사된다"는 우려는 기각된다.**
+
+   ⚠️ 다만 이 매칭은 **영문 메시지 문자열 의존**이다 — GoTrue가 문구를 바꾸면 조용히 깨진다. 구현 시 `error_code === 'email_exists'`를 **1차 판정**으로 쓰고 문자열은 폴백으로 내린다(에러 코드가 계약이고 문구는 아니다).
+
+   테스트 잔여물: `auth.users` 3행(이메일 계정 1 + 익명 2) + 연쇄 `profiles`·`child_profiles`. 정리 루틴이 없어(감사 §B P1-3) 남아 있다 — 대시보드 Authentication > Users에서 `lt-duptest-`로 검색해 삭제하면 CASCADE로 함께 지워진다.
 
 ### R-7. 이 설계와 별개로 발견된 라이브 결함 (분리 처리)
 
