@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DIGITAL_STORY_PRODUCT,
+  DIGITAL_PRICE_LABEL,
   checkoutDisplayName,
   checkoutOrderName,
   CHECKOUT_VALUE_STACK,
@@ -89,4 +90,39 @@ test("가치 스택: 미제공 항목 미포함 — 언어는 책 생성 시 1�
   const joined = CHECKOUT_VALUE_STACK.join(" / ") + " / " + CHECKOUT_VALUE_LINE;
   assert.ok(!joined.includes("언어"), "결제 가치 스택에 언어 항목 없음");
   assert.ok(!joined.includes("이메일"), "이메일 발송 문구 없음(F3 재발 방지)");
+});
+
+/**
+ * 가격 라벨 자체의 형식 계약.
+ *
+ * 왜 필요한가(reviewer 지적, PR #652): `PaywallGate.test.tsx`는 "버튼 문구가
+ * `DIGITAL_PRICE_LABEL`과 같은가"를 재는데, 컴포넌트와 테스트가 **같은 상수를 import**한다.
+ * 그래서 라벨 **계산 자체**가 깨지면(예: ICU 없는 환경에서 `toLocaleString`이 구분자를
+ * 빼고 "9900"을 돌려주면) 양쪽이 같은 잘못된 값을 공유해 통과한다. 그 층을 여기서 막는다.
+ *
+ * ⚠️ 가격 숫자를 리터럴로 박지 않는다 — 가격은 바뀔 수 있고, 박으면 값을 바꿀 때마다
+ * 테스트가 "틀렸다"고 말한다. 대신 **형식과 파생 관계**를 잠근다: 표기에서 구분자를 떼면
+ * 반드시 `DIGITAL_STORY_PRODUCT.price`가 나와야 한다.
+ */
+test("가격 라벨: ₩ + 천단위 구분 표기이고, 숫자는 price에서 파생된다", () => {
+  assert.match(
+    DIGITAL_PRICE_LABEL,
+    /^₩[0-9][0-9,]*$/,
+    "₩ 접두 + 숫자·쉼표만이어야 한다(소수점·공백·다른 통화기호가 끼면 표기가 깨진 것)",
+  );
+  const digits = DIGITAL_PRICE_LABEL.slice(1).replace(/,/g, "");
+  assert.equal(
+    digits,
+    String(DIGITAL_STORY_PRODUCT.price),
+    "라벨의 숫자가 price와 다르다 — 표기가 단일 소스에서 파생되지 않았다",
+  );
+});
+
+test("가격 라벨: 1000원 이상이면 천단위 구분자가 실제로 들어간다 (ICU 누락 감지)", () => {
+  if (DIGITAL_STORY_PRODUCT.price < 1000) return; // 경계 방어: 세 자리 이하면 구분자가 없는 게 맞다
+  assert.ok(
+    DIGITAL_PRICE_LABEL.includes(","),
+    "구분자가 없다 — toLocaleString('ko-KR')이 실환경에서 동작하지 않는다(ICU 미탑재 등). " +
+      "이 경우 페이월에 '₩9900'처럼 표시돼도 아무 테스트가 못 잡는다",
+  );
 });
