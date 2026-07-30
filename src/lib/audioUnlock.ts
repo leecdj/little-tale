@@ -153,3 +153,47 @@ export function resetAudioUnlockForTest(): void {
   keeper = null;
   silentSrc = null;
 }
+
+/** 리스너를 달 대상(테스트 주입용) — `document`가 이 모양을 만족한다. */
+export interface GestureTarget {
+  addEventListener(type: string, handler: () => void, options?: unknown): void;
+  removeEventListener(type: string, handler: () => void, options?: unknown): void;
+}
+
+/** 언락 트리거로 인정하는 제스처. iOS는 pointerdown이면 충분하지만 키보드·구형 터치도 받는다. */
+const UNLOCK_GESTURES = ["pointerdown", "touchstart", "keydown"] as const;
+
+/**
+ * 아직 언락 전이면 **첫 제스처에서 한 번** 언락한다. 이미 언락됐으면 아무것도 하지 않는다.
+ *
+ * 왜 필요한가 (채팅 진입 로그인 B단계): 언락 상태(`unlocked`·`sharedCtx`·`pool`)는 **모듈 변수**라
+ * 풀 페이지 로드로 소멸한다. 평소엔 홈의 "시작" 탭 제스처 안에서 언락하고 SPA 이동이라 유지되는데,
+ * **로그인하러 다른 사이트에 다녀오면 그 제스처가 없다** → iOS가 Q1 음성·진입 BGM을 거부한다
+ * (T2가 뿌리 뽑은 "진입~Q1 무음"이 정확히 이 형태로 되살아난다).
+ *
+ * 새로고침·북마크 진입도 같은 상황이므로 게이트와 무관하게 이득이다.
+ *
+ * @returns 정리 함수(언마운트 시 호출). 언락 후에는 스스로도 떼어낸다.
+ */
+export function armUnlockOnFirstGesture(target?: GestureTarget | null): () => void {
+  if (isAudioUnlocked()) return () => {};
+  const t = target ?? (typeof document !== "undefined" ? (document as unknown as GestureTarget) : null);
+  if (!t) return () => {};
+
+  let done = false;
+  const off = () => {
+    if (done) return;
+    done = true;
+    for (const g of UNLOCK_GESTURES) {
+      try { t.removeEventListener(g, onGesture, true); } catch { /* noop */ }
+    }
+  };
+  function onGesture() {
+    // ⚠️ 언락을 **먼저** 부른다 — 제스처 콜스택 안에서 실행돼야 iOS가 허용한다.
+    try { unlockAudioOnGesture(); } finally { off(); }
+  }
+  for (const g of UNLOCK_GESTURES) {
+    try { t.addEventListener(g, onGesture, true); } catch { /* noop */ }
+  }
+  return off;
+}

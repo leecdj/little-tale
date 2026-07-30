@@ -35,7 +35,7 @@ import { choiceCardArt } from "@/lib/choiceCardArt";
 import { shouldOpenTitleDialog } from "@/lib/finaleTitleGate";
 import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
-import { unlockAudioOnGesture, isAudioUnlocked } from "@/lib/audioUnlock";
+import { unlockAudioOnGesture, isAudioUnlocked, armUnlockOnFirstGesture } from "@/lib/audioUnlock";
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
@@ -346,6 +346,14 @@ const StoryStudio = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  /**
+   * 언락 상태는 **모듈 변수**라 풀 페이지 로드로 소멸한다. 평소엔 홈의 "시작" 탭 제스처 안에서
+   * 언락하고 SPA 이동이라 유지되는데, **로그인하러 다른 사이트에 다녀오면 그 제스처가 없다**
+   * → iOS가 Q1 음성·진입 BGM을 거부한다(T2가 뿌리 뽑은 "진입~Q1 무음"의 재현).
+   * 이미 언락됐으면 아무것도 하지 않으므로 정상 경로 비용은 0이다. 새로고침·북마크 진입도 같은 이득.
+   */
+  useEffect(() => armUnlockOnFirstGesture(), []);
 
   // Get character from location state (custom) or builtInCharacters
   const customCharacter = (location.state?.character ?? restoredStart?.character) as Character | undefined;
