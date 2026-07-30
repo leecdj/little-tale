@@ -32,6 +32,17 @@ import {
   DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
+import { m } from 'motion/react';
+import { newlyArrivedBookIds, markBooksSeen, LIBRARY_SEEN_KEY } from '@/lib/libraryArrival';
+
+/** [S18] localStorage 접근 안전 래퍼 — 프라이빗 모드·차단 환경에서 throw하지 않는다 */
+const safeLocalStorage = (): Storage | undefined => {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const MyLibrary = () => {
   const navigate = useNavigate();
@@ -40,6 +51,10 @@ const MyLibrary = () => {
   const [stories, setStories] = useState<SavedStory[]>([]);
   const [completedStorybooks, setCompletedStorybooks] = useState<{ id: string; title: string; pages: number; coverUrl: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'in-progress' | 'completed'>('in-progress');
+  /** [S18] 이번 방문에 새로 입고된 책 id — 표지에 1회 반짝+슬라이드 인 */
+  const [arrivedIds, setArrivedIds] = useState<Set<string>>(new Set());
+  /** [S18] 표지 로드 실패 id — 해당 책만 아이콘 폴백(다른 책은 계속 표지) */
+  const [failedCovers, setFailedCovers] = useState<Set<string>>(new Set());
   /**
    * [전환] DB에만 있는 진행분 (다른 기기·로컬 소실·10개 캡 축출) — 이어하기 시 로컬로
    * "채택(adopt)"해 기존 이어하기 경로를 그대로 탄다. 로컬 기록이 이미 그 row를
@@ -48,8 +63,34 @@ const MyLibrary = () => {
   const [dbResume, setDbResume] = useState<{ rowId: string; story: AdoptableStory; savedAtMs: number } | null>(null);
 
   useEffect(() => {
+    // [S18] dev 전용 `?_shelf=1` — DB 없이 표지 그리드·입고 연출을 실컴포넌트로 검수.
+    //   devPopupPreview와 같은 원칙(프로덕션 번들에선 DEV 가드로 죽은 가지).
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('_shelf')) {
+      const sample = [
+        { id: 'shelf-a', title: '루비와 길 잃은 아기 여우', pages: 20, coverUrl: '/assets/covers/book-cover-4.webp' },
+        { id: 'shelf-b', title: '숲속에서 만난 작은 친구', pages: 20, coverUrl: '/assets/covers/book-cover-2.webp' },
+        { id: 'shelf-c', title: '표지 없는 책(아이콘 폴백)', pages: 20, coverUrl: null },
+      ];
+      setCompletedStorybooks(sample);
+      // 탭은 기본값('진행 중') 그대로 둔다 — 완성 탭을 직접 눌러야 연출이 뜨는
+      // 실사용 순서를 하네스에서도 재현(리뷰 지적: 강제 전환은 레이스를 가린다).
+      // 기준선을 매번 같은 값으로 덮어써 재현성 확보 — 병합(markBooksSeen)만 쓰면
+      // 이전 실행에서 기록된 신규 책이 남아 두 번째 로드부터 연출이 안 뜬다(실측).
+      try {
+        safeLocalStorage()?.setItem(LIBRARY_SEEN_KEY, JSON.stringify(['shelf-a', 'shelf-c']));
+      } catch { /* 하네스 전용 — 실패해도 무시 */ }
+      setArrivedIds(new Set(newlyArrivedBookIds(sample.map((s) => s.id), safeLocalStorage())));
+      return;
+    }
     void loadStories();
   }, []);
+
+  // [S18] "봤음" 기록은 **완성 탭이 실제로 렌더된 뒤에만** — 데이터 도착 시점에 기록하면
+  //   탭을 열지 않은 사용자에게 연출이 소멸한다(리뷰 실증). 이 effect가 노출의 증거다.
+  useEffect(() => {
+    if (activeTab !== 'completed' || completedStorybooks.length === 0) return;
+    markBooksSeen(completedStorybooks.map((b) => b.id), safeLocalStorage());
+  }, [activeTab, completedStorybooks]);
 
   const loadStories = async () => {
     const saved = getSavedStories();
@@ -78,12 +119,20 @@ const MyLibrary = () => {
         .eq('child_profile_id', profileId)
         .eq('status', 'completed')
         .order('last_saved_at', { ascending: false });
-      setCompletedStorybooks((data || []).map((s) => ({
+      const books = (data || []).map((s) => ({
         id: s.id,
         title: s.final_title || s.title || '나만의 동화책',
         pages: Array.isArray(s.pages) ? (s.pages as unknown[]).length : 0,
         coverUrl: s.cover_image_url,
-      })));
+      }));
+      setCompletedStorybooks(books);
+      // [S18 · 감사 E-1] 입고 연출 후보 계산만 여기서 — 지난 방문 이후 새로 들어온 책.
+      //   첫 방문은 기준선만 세우고 연출 0(전 권 동시 반짝 방지 — libraryArrival).
+      //   ⚠️ markBooksSeen("봤음" 기록)은 여기서 하지 않는다. 기본 탭이 '진행 중'이라
+      //   완성 탭을 열지 않은 채 기록해버리면, 결제 후 "나중에 봐도 돼요" 안내를 따라
+      //   나갔다 돌아온 사용자에게 연출이 **한 번도 안 보인 채 소멸**한다(리뷰 실증).
+      //   기록은 완성 탭이 실제로 렌더된 뒤에 한다(아래 노출 effect).
+      setArrivedIds(new Set(newlyArrivedBookIds(books.map((b) => b.id), safeLocalStorage())));
     }
   };
 
@@ -466,14 +515,44 @@ const MyLibrary = () => {
                 actionLabel="동화책 만들기"
               />
             ) : (
-              completedStorybooks.map((book) => (
-                <div
+              completedStorybooks.map((book, idx) => (
+                /* [S18 · 감사 E-1] 입고 연출 — 지난 방문 이후 새로 들어온 책만 1회
+                   슬라이드 인 + 반짝(arrivedIds). 기존 책은 애니메이션 0(무연출 유지). */
+                <m.div
                   key={book.id}
-                  className="bg-card rounded-xl border border-border/60  hover: transition-all"
+                  {...(arrivedIds.has(book.id)
+                    ? {
+                        initial: { opacity: 0, y: 18, scale: 0.94 },
+                        animate: { opacity: 1, y: 0, scale: 1 },
+                        transition: { type: 'spring' as const, stiffness: 280, damping: 20, delay: idx * 0.06 },
+                      }
+                    : {})}
+                  className={cn(
+                    'bg-card rounded-xl border border-border/60 transition-all',
+                    arrivedIds.has(book.id) && 'ring-2 ring-primary/30',
+                  )}
                 >
                   <div className="flex items-center gap-3.5 p-4 sm:p-5">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0">
-                      <BookOpen className="w-6 h-6 text-secondary-foreground" />
+                    {/* [S18] 표지 렌더 — coverUrl은 이미 로드되고 있었는데 아이콘만 보여
+                        완성책이 파일 목록처럼 읽혔다(감사 E-1). 미보유·실패 시 기존 아이콘 폴백. */}
+                    {/* 표지 자산은 1:1 정사각(imageGenerationConfig — "All storybook page/cover
+                        images are 1:1 square"). 3:4 틀에 object-cover로 넣으면 좌우가 잘린다
+                        (리뷰 실측: book-cover-*.webp 1024×1024) → aspect-square 유지. */}
+                    <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden bg-gradient-to-br from-secondary/15 to-mint/15 flex items-center justify-center flex-shrink-0 border border-border/50">
+                      {book.coverUrl && !failedCovers.has(book.id) ? (
+                        <img
+                          src={book.coverUrl}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          onError={() => setFailedCovers((prev) => new Set(prev).add(book.id))}
+                        />
+                      ) : (
+                        <BookOpen className="w-6 h-6 text-secondary-foreground" />
+                      )}
+                      {arrivedIds.has(book.id) && (
+                        <span className="absolute inset-0 animate-shim bg-gradient-to-r from-transparent via-white/45 to-transparent bg-[length:200%_100%] motion-reduce:hidden" aria-hidden />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-foreground text-sm sm:text-base truncate">{book.title}</h3>
@@ -526,7 +605,7 @@ const MyLibrary = () => {
                       </DropdownMenu>
                     </div>
                   </div>
-                </div>
+                </m.div>
               ))
             )}
           </div>
