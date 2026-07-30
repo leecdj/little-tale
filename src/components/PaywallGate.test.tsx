@@ -86,3 +86,51 @@ test('결제 CTA: 가격 라벨이 checkoutProduct 단일 소스와 일치한다
   // 하드코딩 금지 — 상수를 바꾸면 버튼도 따라 바뀌어야 한다(둘이 갈라지면 이 단언이 깨진다).
   expect(cta.textContent).toContain(DIGITAL_PRICE_LABEL);
 });
+
+// ─── MON-P0-001: 페이월 화자는 부모다 ─────────────────────────────────
+// 왜 테스트인가: 아이 호칭·캐릭터 아바타·말풍선은 "전환에 좋아 보여서" 되살아나기 쉽다.
+// 되살아나도 화면은 멀쩡해 보이므로 사람 눈으로는 회귀를 못 잡는다.
+// 근거: docs/audits/2026-07-31-monetization.md MON-P0-001 (AI Act Art.5(1)(b) pester-power)
+
+test('페이월은 아이를 호명하지 않는다 (in-world 호칭 0)', () => {
+  render(
+    <PaywallCtaPanel
+      authorName="지우"
+      storyTitle="구름 위의 토끼"
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShotUrls={SHOTS}
+    />,
+  );
+  // "작가님"은 챗에서 아이를 부르던 in-world 호칭 — 페이월로 새어들면 화자가 캐릭터가 된다
+  expect(screen.queryByText(/작가님/)).toBeNull();
+  // 권유형 어미로 아이에게 같이 가자고 말하지 않는다
+  expect(screen.queryByText(/함께 확인해요/)).toBeNull();
+});
+
+test('페이월에 캐릭터 초상이 없다 (화자 신호 0)', () => {
+  render(
+    <PaywallCtaPanel
+      authorName="지우"
+      storyTitle="구름 위의 토끼"
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShotUrls={SHOTS}
+    />,
+  );
+  expect(screen.queryByAltText(/초상/)).toBeNull();
+});
+
+test('페이월 CTA는 부모 어휘를 쓴다 (결제 시트 타이틀과 통일)', () => {
+  render(
+    <PaywallCtaPanel
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShotUrls={SHOTS}
+    />,
+  );
+  const cta = screen.getByRole('button');
+  expect(cta.textContent).toContain('전체 동화책 받기');
+  // "읽어주기"는 아이가 조르는 말로도 읽힌다
+  expect(cta.textContent).not.toContain('읽어주기');
+});

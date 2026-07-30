@@ -1,8 +1,7 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Mascot } from "@/components/ui/Mascot";
 import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE } from "@/lib/checkoutProduct";
-import { paywallAuthorLabel, paywallParentFrame, lockedPageNumbers } from "@/lib/paywallCopy";
+import { paywallParentFrame, lockedPageNumbers } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -81,9 +80,20 @@ export const LockedPagesTeaser = ({
 };
 
 /**
- * 결제 게이트 패널 — 캐릭터 말풍선("{이름} 작가님!") + 블러 티저 + CTA + 부모 프레임 subcopy.
- * 데스크톱(TextPage): showAvatar=false — 초상은 왼쪽 ImagePage가 담당, 말풍선 꼬리는 왼쪽(초상) 방향.
- * 모바일(SpreadPage): showAvatar=true — 초상 아바타 + 말풍선을 한 줄로.
+ * 결제 게이트 패널 — 안내 카드 + 블러 티저 + CTA + 부모 프레임 subcopy.
+ *
+ * 🔴 [MON-P0-001] **이 패널의 화자는 부모다. 아이가 아니다.**
+ * 이전 구현(~2026-07-31)은 캐릭터 초상 아바타 + 챗 말풍선 라운딩 + in-world 호칭
+ * ("{이름} 작가님! 우리의 남은 여정을 함께 확인해요!")으로 되어 있었다. 아이가 10턴 동안
+ * 대화한 **그 화자, 그 형태 그대로** 결제를 권하는 구조라, 아이는 가격을 못 읽어도
+ * "친구가 같이 가자고 한다"는 것은 정확히 읽고 부모를 부른다 — EU AI Act Art.5(1)(b)가
+ * 금지하는 pester-power이고 App Store Kids·Play Families 심사 대상이다.
+ *
+ * ⚠️ 되돌리지 말 것 — 특히 **문구만 바꾸고 아바타·말풍선을 남기는 절충은 무의미하다.**
+ * 시각 언어가 화자를 결정한다: 말풍선에 담기는 순간 그건 캐릭터의 말이다.
+ * 감정 연출은 아래 LockedPagesTeaser(받은 그림 + 남은 장수)가 계속 담당한다.
+ * 근거: docs/audits/2026-07-31-monetization.md MON-P0-001
+ *
  * ⚠️ 문구는 UI 레이어 전용 — 책 본문 유입 금지(src/lib/paywallCopy.ts 참조).
  */
 export const PaywallCtaPanel = ({
@@ -92,45 +102,31 @@ export const PaywallCtaPanel = ({
   freePages,
   totalPages,
   onPayClick,
-  portraitUrl,
-  characterName,
-  showAvatar,
   compact,
   freeShotUrls,
 }: {
+  /** 부모 프레임 subcopy("{이름}의 책")에만 쓴다 — 말풍선 호칭으로 되살리지 말 것(MON-P0-001) */
   authorName?: string;
   storyTitle?: string;
   freePages: number;
   totalPages: number;
   onPayClick?: () => void;
   freeShotUrls?: string[];
-  portraitUrl?: string;
-  characterName?: string;
-  showAvatar?: boolean;
   compact?: boolean;
 }) => (
   <div className={cn("flex flex-col items-center w-full", compact ? "gap-2.5" : "gap-3.5")}>
-    <div className="flex items-end gap-2 w-full justify-center">
-      {showAvatar &&
-        (portraitUrl ? (
-          <img
-            src={portraitUrl}
-            alt={characterName ? `${characterName} 초상` : "주인공 초상"}
-            className="w-12 h-12 rounded-full object-cover border-2 border-primary/25 shadow-md shrink-0"
-          />
-        ) : (
-          <Mascot size={44} tone="companion" className="shrink-0" />
-        ))}
-      <p
-        className={cn(
-          "bg-card border border-border shadow-sm px-3.5 py-2.5 text-ink break-keep leading-snug text-left",
-          showAvatar ? "rounded-[18px_18px_18px_5px]" : "rounded-[5px_18px_18px_18px]",
-          compact ? "text-[13px]" : "text-sm sm:text-base",
-        )}
-      >
-        <strong className="font-bold">{paywallAuthorLabel(authorName)}!</strong> 우리의 남은 여정을 함께 확인해요!
-      </p>
-    </div>
+    {/* 부모에게 말하는 안내 카드. 말풍선 라운딩(rounded-[18px_18px_18px_5px])을 쓰지 않는다 —
+        꼬리가 붙는 순간 "누군가 말을 거는 것"이 되고, 그 누군가는 아이 눈엔 캐릭터다. */}
+    <p
+      className={cn(
+        "w-full bg-card border border-border shadow-sm rounded-2xl px-3.5 py-2.5",
+        "text-ink break-keep leading-snug text-center",
+        compact ? "text-[13px]" : "text-sm sm:text-base",
+      )}
+    >
+      <strong className="font-bold">{storyTitle ? `《${storyTitle}》` : "이 이야기"}</strong>
+      가 {totalPages}페이지로 완성됩니다.
+    </p>
     <LockedPagesTeaser
       freePages={freePages}
       totalPages={totalPages}
@@ -156,7 +152,9 @@ export const PaywallCtaPanel = ({
       <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
         <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
       </span>
-      끝까지 읽어주기 · {DIGITAL_PRICE_LABEL}
+      {/* "끝까지 읽어주기"였다 — 부모가 읽어준다는 뜻으로도, **아이가 조르는 말로도** 읽혔다.
+          결제 시트 타이틀(PreviewStory "전체 동화책 받기")과 어휘를 통일한다. */}
+      전체 동화책 받기 · {DIGITAL_PRICE_LABEL}
     </Button>
     {/* [F8] 가치 스택 압축형 — "그림·읽어주기" 같은 무수량 나열 대신 수량으로 말한다.
         수량 문구는 checkoutProduct.CHECKOUT_VALUE_LINE 단일 소스(하드코딩 금지). */}
