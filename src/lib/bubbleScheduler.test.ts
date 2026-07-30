@@ -8,6 +8,7 @@ import {
   textOnlyDisplayMs,
   isContinuationValid,
   shouldEagerRevealFirstBubble,
+  wantsLateAudioCatchUp,
 } from "./bubbleScheduler.ts";
 import type { BubbleSignal } from "./bubbleScheduler.ts";
 
@@ -246,4 +247,31 @@ test("shouldEagerRevealFirstBubble: 버블2+는 현행 동기 유지 — 재생 
 
 test("shouldEagerRevealFirstBubble: 빈 턴(0버블)은 대상 없음", () => {
   assert.equal(shouldEagerRevealFirstBubble({ index: 0, bubbleCount: 0 }), false);
+});
+
+// ── wantsLateAudioCatchUp (T1 · RC2): 상한 초과 늦은 오디오 합류 판정 ──
+
+test("wantsLateAudioCatchUp: 오디오를 원했는데 준비만 늦음 → 합류", () => {
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: true, unlocked: true, audioUrlReady: false }),
+    true,
+  );
+});
+
+test("wantsLateAudioCatchUp: 읽어주기 OFF·미언락은 합류 금지 — 소리를 원치 않은 텍스트 모드", () => {
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: false, unlocked: true, audioUrlReady: false }),
+    false,
+  );
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: true, unlocked: false, audioUrlReady: false }),
+    false,
+  );
+});
+
+test("wantsLateAudioCatchUp: 오디오가 이미 준비됐으면 대상 아님 — 정상 재생 경로가 처리", () => {
+  assert.equal(
+    wantsLateAudioCatchUp({ enabled: true, unlocked: true, audioUrlReady: true }),
+    false,
+  );
 });
