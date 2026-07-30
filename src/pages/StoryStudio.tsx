@@ -2724,25 +2724,33 @@ const StoryStudio = () => {
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">지금은 이 기기에만 저장돼요</DialogTitle>
             <DialogDescription className="text-sm mt-2 leading-relaxed">
-              기록이 지워지면 이야기가 사라질 수 있어요. 로그인하면 영구 보관돼요.
+              {/* [감사 P1-1] 구 문구 "로그인하면 영구 보관돼요"는 **실제 동작의 정반대**였다 —
+                  기존 계정으로 로그인하면 이 진행분은 보관되는 게 아니라 접근 불가가 된다(P0-2).
+                  제품이 손실 경로로 안내하면서 그 반대를 약속하고 있었다. 옮기는 기능(승계)이
+                  생기기 전까지 이 문장은 "앞으로 만드는 이야기"까지만 말할 수 있다. */}
+              이 기기의 기록이 지워지면 이야기가 사라질 수 있어요. 로그인은 <b>지금 이야기를 옮겨 주지 않아요</b> — 계정에는 앞으로 만드는 이야기가 저장돼요.
             </DialogDescription>
           </DialogHeader>
 
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
             <Button
-              onClick={() => navigate("/login")}
+              onClick={() => setShowSaveLoginDialog(false)}
               size="lg"
               variant="hero" className="w-full font-bold"
             >
-              로그인하고 안전하게 보관하기
+              이대로 계속 만들기
             </Button>
+            {/* ⚠️ 로그인을 **주 CTA에서 내렸다**(감사 P1-1). 위 설명이 "로그인은 지금 이야기를
+                옮겨 주지 않는다"인데 그 밑의 가장 큰 버튼이 로그인이면 설명과 행동이 어긋난다.
+                길은 남긴다 — 계정이 있는 사람은 여기서 갈 수 있고, 실제 소실 경고는 로그인
+                화면(Login.tsx)이 잃을 게 있을 때만 띄운다. */}
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setShowSaveLoginDialog(false)}
+              onClick={() => navigate("/login")}
               className="w-full text-muted-foreground"
             >
-              나중에 할게요
+              계정이 있으면 로그인하러 가기
             </Button>
           </DialogFooter>
         </DialogContent>
