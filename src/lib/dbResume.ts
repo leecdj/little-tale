@@ -17,7 +17,7 @@ import type { Character, CharacterType } from './bookTypes';
 import { goalBranch } from './backgroundSlots.ts';
 
 /**
- * 시드 복원 전략 (ADR-0019) — 원본 클라이언트 variationSeed는 DB에 저장되지 않는다.
+ * 시드 복원 전략 (ADR-0020) — 원본 클라이언트 variationSeed는 DB에 저장되지 않는다.
  *
  * 시드는 라이브 무대 배경(StageBackdrop → bgKeyFor/sceneKeyForActSeed)을 직접 결정하므로
  * 틀린 시드로 재개하면 **아이가 보던 배경이 바뀐다** (검수에서 반증된 초안 주석의 교훈 —

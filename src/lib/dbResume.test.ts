@@ -143,7 +143,7 @@ test('answers의 optionId·source를 보존한다 — goal 배경 분기·서버
   assert.equal(a.source, 'hint');
 });
 
-test('시드 역복원 — goal optionId가 유일 시드에 매칭되면 원 시드를 정확 복원 (ADR-0019 1차)', () => {
+test('시드 역복원 — goal optionId가 유일 시드에 매칭되면 원 시드를 정확 복원 (ADR-0020 1차)', () => {
   // adventure.goal.5는 GOAL_PAIR "adventure.3"에만 존재 → 시드 3 확정
   const answers = [{ question: '목표?', answer: '수정 방', optionId: 'adventure.goal.5' }];
   assert.equal(recoverSeedFromAnswers('adventure', answers), 3);
@@ -152,7 +152,7 @@ test('시드 역복원 — goal optionId가 유일 시드에 매칭되면 원 �
   assert.equal(s.variationSeed, 3, '해시 폴백이 아니라 역복원 시드를 쓴다');
 });
 
-test('시드 역복원 — 인접 시드가 goal을 공유해 모호하면 복원하지 않고 해시 폴백 (ADR-0019 2차)', () => {
+test('시드 역복원 — 인접 시드가 goal을 공유해 모호하면 복원하지 않고 해시 폴백 (ADR-0020 2차)', () => {
   // adventure.goal.1은 "adventure.0"·"adventure.1" 양쪽에 존재 → 모호 → null
   const answers = [{ question: '목표?', answer: '아기 토끼', optionId: 'adventure.goal.1' }];
   assert.equal(recoverSeedFromAnswers('adventure', answers), null);
