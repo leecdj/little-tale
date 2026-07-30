@@ -44,6 +44,7 @@ import {
   type PageRange,
   type SceneSpecLite,
   paidBookIsEmpty,
+  canRestoreFromSession,
 } from "@/lib/previewAsync";
 import { upgradeToEmailAccount } from "@/lib/auth";
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
@@ -424,14 +425,20 @@ const PreviewStory = () => {
           isGeneratingImage: false,
         }));
         // 🔴 2겹 안전장치 — DB가 비었는데 이 탭에 사본이 남아 있으면 그걸 쓴다.
+        // ⚠️ ADR-0019(C안: 본문은 서버가 보관·결제 후 배달)로 이관하면 sessionStorage 본문
+        //    자체가 사라지므로 **이 폴백은 제거 대상**이다. 지금은 결제 유실을 막는 핫픽스.
         // 결제 전 백업(backupPagesBeforeCheckout)이 1겹이고, 그게 실패했거나 구버전 세션이면
         // 여기가 마지막 방어선이다. 사본조차 없으면 아래 완성 카드가 "복구 중"으로 정직하게 바뀐다.
         if (loaded.length === 0) {
           try {
             const cached = JSON.parse(sessionStorage.getItem("generatedStorybook") || "null") as
-              | { title?: string; pages?: Array<{ pageNumber: number; content: string; imagePrompt?: string }> }
+              | { storyId?: string | null; title?: string; pages?: Array<{ pageNumber: number; content: string; imagePrompt?: string }> }
               | null;
-            if (cached?.pages?.length) {
+            // ⚠️ **같은 책인지 반드시 대조한다.** generatedStorybook은 탭 전역 키라 표식이 없으면
+            // A책 사본이 B책 화면에 복원된다(검수 지적 2026-07-31). 표식이 없는 구버전 사본도
+            // 신뢰하지 않는다 — **틀린 책을 보여주느니 빈 책(정직한 복구 화면)이 낫다.**
+            const sameBook = canRestoreFromSession(cached?.storyId, routeStoryId);
+            if (cached?.pages?.length && sameBook) {
               console.warn("[preview] DB pages 비어 있음 — 세션 사본으로 복구", cached.pages.length);
               loaded = cached.pages.map((p) => ({
                 number: p.pageNumber,
@@ -447,6 +454,7 @@ const PreviewStory = () => {
           }
         }
         setStoryPages(loaded);
+        setDbBookLoaded(true); // 이 시점부터 빈 책 판정이 유효하다
         // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
         // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
         // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
@@ -459,6 +467,9 @@ const PreviewStory = () => {
       });
       return;
     }
+
+    // 세션 경로(routeStoryId 없음)는 DB를 기다리지 않는다 — 여기부터는 빈 책 판정이 유효하다.
+    setDbBookLoaded(true);
 
     const storedStorybook = sessionStorage.getItem('generatedStorybook');
     const storedCharacter = sessionStorage.getItem('selectedCharacter');
@@ -901,6 +912,8 @@ const PreviewStory = () => {
       // sessionStorage 스냅샷은 content·imagePrompt만 쓴다(imageUrl·플래그 무관) → 스냅샷 fg로 충분.
       const mergedForStore = mergePagesByNumber(fg, bg);
       sessionStorage.setItem("generatedStorybook", JSON.stringify({
+        // storyId 표식 — 복구 폴백이 **이 책의 사본인지** 대조한다(없으면 다른 책 내용을 복원한다)
+        storyId: sessionStorage.getItem("dbStoryId"),
         title: bookTitle,
         pages: mergedForStore.map((pg) => ({ pageNumber: pg.number, content: pg.content, imagePrompt: pg.imagePrompt })),
       }));
@@ -938,6 +951,7 @@ const PreviewStory = () => {
       void generateAllImages(fg); // 무료 2장 이미지
       // 완성 화면 재열람(handleInlinePay·완료 CTA)이 쓰는 generatedStorybook 채움 — 첫N장부터.
       sessionStorage.setItem("generatedStorybook", JSON.stringify({
+        storyId: sessionStorage.getItem("dbStoryId"), // 폴백 대조용 표식(위 주석 참조)
         title: bookTitle,
         pages: fg.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
       }));
@@ -1048,6 +1062,15 @@ const PreviewStory = () => {
   // 데스크톱: 스토리 페이지당 그림+글 2장. 모바일 spread: 스토리 페이지당 1장.
   const mobileSpread = isMobile;
 
+  /**
+   * DB 조회가 끝났는가 — **복구 화면 판정을 로드 완료 이후로 미루는 게이트**.
+   *
+   * `hasPaidDigital` 초기값은 sessionStorage에서 **동기적으로** 오는데(/payment/success가
+   * navigate 직전에 세팅), `storyPages`는 DB 응답을 기다린다. 그 사이 렌더가 반드시 한 번
+   * 존재하고, 게이트가 없으면 그 창에서 "책이 비어요" 복구 카드가 **정상 결제에도** 번쩍인다
+   * (검수 지적 2026-07-31 — 느린 회선일수록 오래 보인다).
+   */
+  const [dbBookLoaded, setDbBookLoaded] = useState(false);
   const [hasPaidDigital, setHasPaidDigital] = useState(
     () => typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true",
   );
@@ -2122,7 +2145,7 @@ const PreviewStory = () => {
             {/* 🔴 결제했는데 책이 비어 있으면 "완성됐어요"는 거짓말이다 — 돈 낸 사람에게
                 가장 하면 안 되는 말. 복구 안내 + 재시도로 바꾼다(ADR-0012 §3 정직성 계약의 연장).
                 실결제 복귀 시 DB가 비어 도달할 수 있다(위 2겹 방어가 다 실패한 경우). */}
-            {paidBookIsEmpty(storyPages.length, hasPaidDigital) && (
+            {dbBookLoaded && paidBookIsEmpty(storyPages.length, hasPaidDigital) && (
               <div className="bg-card rounded-xl border border-border/60 p-5 text-center space-y-3">
                 <h3 className="font-bold text-foreground text-lg">책을 불러오고 있어요</h3>
                 <p className="text-sm text-muted-foreground break-keep">

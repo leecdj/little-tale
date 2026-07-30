@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable, paidBookIsEmpty } from './previewAsync.ts';
+import { foregroundRange, backgroundRange, isTextLocked, toPriorPages, padWithLockedPlaceholders, mergePagesByNumber, sceneFromBeat, authoredPagesInRange, canMarkCompleted, needsTextSelfHeal, isSummaryUsable, paidBookIsEmpty, canRestoreFromSession } from './previewAsync.ts';
 
 // 미리보기 async 2+18 split: 포그라운드=무료 미리보기 N장, 백그라운드=나머지.
 test("foregroundRange = 1..freePreviewPages", () => {
@@ -191,4 +191,15 @@ test("[결제복구] 미결제는 이 판정에 걸리지 않는다 — 무료 �
 test("[결제복구] needsTextSelfHeal은 0페이지를 못 잡는다 — 그래서 별도 판정이 필요했다", () => {
   assert.equal(needsTextSelfHeal(0, 20, "paid"), false, "이 구멍이 빈 책 착지의 원인이었다");
   assert.equal(paidBookIsEmpty(0, true), true, "새 판정이 그 구멍을 덮는다");
+});
+
+test("[결제복구] 세션 사본은 같은 책일 때만 쓴다 — 틀린 책 복원 차단", () => {
+  assert.equal(canRestoreFromSession("story-a", "story-a"), true);
+  assert.equal(canRestoreFromSession("story-a", "story-b"), false, "A 사본을 B에 쓰면 안 된다");
+});
+
+test("[결제복구] 표식 없는 구버전 사본은 거부 — 틀린 책보다 빈 책이 낫다", () => {
+  assert.equal(canRestoreFromSession(undefined, "story-a"), false);
+  assert.equal(canRestoreFromSession(null, "story-a"), false);
+  assert.equal(canRestoreFromSession("story-a", undefined), false);
 });

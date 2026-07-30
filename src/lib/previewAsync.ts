@@ -170,3 +170,17 @@ export function authoredPagesInRange(
 export function paidBookIsEmpty(loadedPageCount: number, hasPaid: boolean): boolean {
   return hasPaid && loadedPageCount === 0;
 }
+
+/**
+ * 세션 사본을 이 책의 복구에 써도 되는가 — **같은 책일 때만** true.
+ *
+ * `generatedStorybook`은 탭 전역 키라 어느 책의 사본인지 표식이 없으면 알 수 없다.
+ * 표식 없는 구버전 사본도 거부한다: **틀린 책을 보여주느니 빈 책이 낫다**(검수 지적 2026-07-31).
+ */
+export function canRestoreFromSession(
+  cachedStoryId: string | null | undefined,
+  currentStoryId: string | null | undefined,
+): boolean {
+  if (!cachedStoryId || !currentStoryId) return false;
+  return cachedStoryId === currentStoryId;
+}
