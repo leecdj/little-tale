@@ -81,7 +81,7 @@ v1은 **위치가 곧 상태**다. `specs/`에 있으면 진행 중, `decisions/
 
 | 이벤트 | 언제 | 처리 |
 |---|---|---|
-| **merge-bound** | PR 생성 시(AI가 same-diff) | ADR 필요시 존재 확인 · BACKLOG 갱신 · 발판을 archive/로 이동 · 대체된 결정 supersede 표시. **사람은 GitHub UI 머지만** |
+| **merge-bound** | PR 생성 시(AI가 same-diff) | ADR 필요시 존재 확인 · BACKLOG 갱신 · **완료 기록 = `docs/history/sprint-log/` 조각 파일 1개**(단일 로그 파일에 추가 금지 — 100% 충돌, 그 README 참조) · 발판을 archive/로 이동 · 대체된 결정 supersede 표시. **사람은 GitHub UI 머지만** |
 | **pause** | 세션 종료·기능 미완 | 발판 그대로 유지. 다음 세션이 브랜치명 → plan 체크박스로 재개 |
 | **abandon** | 브랜치 폐기 | 발판은 브랜치와 함께 소멸. 재사용할 결론이 나왔으면 **dead-end 한 줄**을 BACKLOG에 남긴다 |
 
@@ -217,3 +217,5 @@ Conventional Commits 형식, 짧게:
 - ❌ 브랜치에서 `supabase functions deploy` 실행 (배포는 main 머지 후 — 머지된 main에서의 배포는 §8.0대로 AI가 수행)
 - ❌ 한 브랜치에 여러 버그/기능 섞기
 - **진행 중 다른 이슈 발견 시**: 브랜치 범위 밖 이슈는 "💡 보너스 발견"으로 보고만 하고, 같은 브랜치에서 같이 고치지 않는다.
+
+**main 따라잡기는 rebase 아니라 `git merge origin/main`** (2026-07-31 측정 근거). 이 리포는 이미 머지 커밋 636개 = 머지 기반이라 일직선 히스토리를 만들 이유가 없다. 반면 rebase는 브랜치 커밋을 하나씩 다시 얹으므로 **같은 충돌을 커밋 수만큼** 풀게 한다. `rerere.enabled=true`(autoupdate는 **끈다** — 자동 스테이징은 비슷하지만 다른 충돌에 옛 해결을 조용히 적용한다)로 재발분은 자동 채워지되 눈으로 확인하고 넣는다.
