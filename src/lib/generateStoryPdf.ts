@@ -21,6 +21,27 @@ export function orderPagesForPdf(pages: PdfPage[]): PdfPage[] {
   return [...pages].sort((a, b) => a.number - b.number);
 }
 
+/**
+ * PDF 문서 속성 — AI 기본법(2026-01-22 시행) 생성물 **기계판독 표시**.
+ *
+ * 왜 파일 내부인가: 법이 요구하는 것은 "사람 인식 표시 **또는** 기계판독 워터마크/메타데이터"이고,
+ * 감사 기준(refs §8-24)은 **다운로드·공유 파일 내부에도** 삽입되어야 함을 명시한다.
+ * 화면에만 표시하면 파일이 손을 떠난 뒤 표시가 사라진다.
+ *
+ * 순수 함수로 분리한 이유: `generateStoryPdf`는 DOM·jsPDF가 필요해 node:test로 못 부른다.
+ * 표시 문자열이 사라지는 회귀를 막으려면 이 함수만 테스트하면 된다.
+ * 감사 근거: `audits/2026-07-30-privacy.md` PRV-P0-003
+ */
+export function pdfDocumentProperties(title: string) {
+  return {
+    title: (title || "").trim() || FILENAME_FALLBACK,
+    author: "Little Tale",
+    creator: "Little Tale",
+    subject: "AI-generated storybook / 인공지능 생성 동화책",
+    keywords: "AI-generated, 인공지능 생성물, Little Tale",
+  };
+}
+
 /** storage URL → dataURL (html2canvas CORS 회피). data: URL은 그대로, 실패 시 undefined */
 async function toDataUrl(url?: string): Promise<string | undefined> {
   if (!url) return undefined;
@@ -104,6 +125,9 @@ export async function generateStoryPdf(pages: PdfPage[], title: string, coverUrl
   for (let i = 0; i < ordered.length; i++) {
     await renderNode(pageHtml(ordered[i], pageImgs[i]), false);
   }
+
+  // [PRV-P0-003] AI 생성물 기계판독 표시. save() 전에 설정해야 파일에 실린다.
+  pdf.setProperties(pdfDocumentProperties(title));
 
   pdf.save(pdfFileName(title));
 }
