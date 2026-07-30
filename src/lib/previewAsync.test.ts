@@ -59,7 +59,7 @@ test("mergePagesByNumber: 포그라운드+백그라운드를 번호 오름차순
 
 /**
  * 🔒 회귀 가드 — 백그라운드 텍스트 병합이 포그라운드의 **라이브 이미지 상태**(isGeneratingImage·
- * imageUrl)를 보존해야 한다. runBackgroundText가 이 병합을 **라이브 state(prev)를 base**로
+ * imageUrl)를 보존해야 한다. deliverPaidText(구 runBackgroundText)가 이 병합을 **라이브 state(prev)를 base**로
  * 부르는 이유다(PreviewStory.tsx). base를 stale 스냅샷으로 두면 생성 중 페이지의
  * isGeneratingImage:true가 지워져 로더 대신 "다시 그리기"가 뜬다(2026-07-20 실사고, = S2 원인).
  * ⚠️ 이 가드는 "라이브를 base로 준다"는 전제 하의 병합 결과만 검증한다 — 컴포넌트가 실제로

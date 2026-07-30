@@ -159,7 +159,11 @@ export function dbRowToSavedStory(row: InProgressRow): AdoptableStory | null {
     currentQuestion,
     answers,
     storyBible,
-    variationSeed: recoverSeedFromAnswers(theme, answers) ?? seedFromStoryId(row.id),
+    // [ADR-0019] 0차: 저장된 원본 시드(variation_seed 컬럼, 20260731100000) — 있으면 역파생 불필요.
+    variationSeed:
+      typeof row.row.variation_seed === 'number'
+        ? (row.row.variation_seed as number)
+        : recoverSeedFromAnswers(theme, answers) ?? seedFromStoryId(row.id),
     // storyLevel은 DB에 없음 — 소비부(totalQuestions)가 sprout(10문항)으로 폴백한다(ADR-0013).
     dbStoryId: row.id,
   };

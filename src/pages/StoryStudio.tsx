@@ -55,6 +55,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
 import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
+import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PREVIEW_OFFER_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
 import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/lib/previewProgress";
@@ -2007,8 +2008,10 @@ const StoryStudio = () => {
         // [장면 대본] optionId round-trip: companion은 pendingAnswers(source/optionId 보존)를 chat-summary-titles로
         // 그대로 전달 — messages 역파생(buildStoryQuestionPairsForApi)은 optionId를 가질 수 없어 서버 V2
         // mustInclude가 레거시 텍스트매칭 폴백으로 떨어진다. OFF/Strong은 기존 경로 byte-동일 유지.
+        // [ADR-0019] companion 정규화는 bookAnswers 단일 소스 — DB 저장(setAnswers·persistRederiveInputs)과
+        // **같은 함수**여야 결제 시 서버 재유도가 같은 책을 만든다(companionAnswers.ts 주석 참조).
         const allAnswers = isCompanionChatEnabled()
-          ? pendingAnswers.filter((qa) => qa.answer.trim())
+          ? bookAnswers(pendingAnswers)
           : buildStoryQuestionPairsForApi(
               [...messages, userMessage],
               null,
@@ -2077,7 +2080,10 @@ const StoryStudio = () => {
           maybeOpenTitleDialog();
           // companion: pendingAnswers preserves the `source` field (needed for companion API payload).
           // OFF (non-companion): use allAnswers (buildStoryQuestionPairsForApi result) — byte-identical to pre-Task-6.
-          setAnswers(isCompanionChatEnabled() ? pendingAnswers : allAnswers);
+          // [ADR-0019 / 설계검토 v2 1-A] companion도 **요약에 보낸 것과 같은 배열**(bookAnswers)을
+          // 저장한다 — 이 배열이 stories.answers가 되어 결제 시 재유도 입력이 된다. 필터 안 된
+          // pendingAnswers를 저장하면 빈 답 1개에 인덱스가 밀려 조용히 다른 책이 배달된다.
+          setAnswers(isCompanionChatEnabled() ? bookAnswers(pendingAnswers) : allAnswers);
         };
 
         try {
@@ -2113,6 +2119,17 @@ const StoryStudio = () => {
           setIsLoading(false);
           // [S9] 성공(요약 도착)·실패(직접 입력 폴백) 모두 회상 종료 — 자연 퇴장
           setFinaleRecallActive(false);
+        }
+        // [ADR-0019 / 설계검토 v2 1-B] 재유도 입력 확정 저장 — 요약 성공/실패와 무관하게
+        // answers·seed는 같으므로 여기서 못박는다(실패 코호트도 결제 시 LLM 폴백의 백필 재료가 된다).
+        // await: 이 시점은 제목 팝업 직전이라 수백 ms 대기가 UX에 안 보이고, navigate 언마운트보다
+        // 확실히 앞선다(디바운스 취소 레이스 제거).
+        if (isCompanionChatEnabled()) {
+          try {
+            await persistRederiveInputs(allAnswers);
+          } catch (e) {
+            console.error("[paywall] 재유도 입력 저장 실패(진행은 계속):", e);
+          }
         }
         return;
       }
@@ -2372,7 +2389,33 @@ const StoryStudio = () => {
     answers: answers as unknown as Json,
     currentQuestion,
     storyBible: (visualAnchorBibleRef.current ?? storyBible ?? null) as unknown as Json,
+    // [ADR-0019] 재유도 결손 입력 — 결제 시 서버가 answers+seed로 본문을 재계산한다.
+    variationSeed,
   });
+
+  /**
+   * [ADR-0019 / 설계검토 v2 1-B] 재유도 입력(answers·variation_seed) **확정 저장**.
+   * 유일한 DB 저장 경로였던 1000ms 디바운스는 제목 선택→navigate 언마운트의 clearTimeout에
+   * 취소될 수 있다 — "보통은 1초 넘긴다"에 유료 본문을 걸 수 없어 요약 완료 시점에 못박는다.
+   * answers는 state가 아니라 **요약에 실제로 보낸 배열과 같은 식**(bookAnswers)으로 직접 만든다
+   * (setAnswers 직후엔 state가 아직 낡아 buildProgressPayload가 옛 값을 읽는다).
+   */
+  const persistRederiveInputs = async (finalAnswers: ReadonlyArray<{ question: string; answer: string }>) => {
+    if (!character) return;
+    const payload: ProgressPayload = {
+      ...buildProgressPayload(),
+      answers: finalAnswers as unknown as Json,
+    };
+    if (!dbStoryIdRef.current && !creatingDbRef.current) {
+      creatingDbRef.current = true;
+      try {
+        dbStoryIdRef.current = await getOrCreateInProgressStory(payload);
+      } finally {
+        creatingDbRef.current = false;
+      }
+    }
+    if (dbStoryIdRef.current) await dbSaveProgress(dbStoryIdRef.current, payload);
+  };
 
   // Phase 2: DB write-through. 익명 프로필 없으면(헬퍼가 null 반환) no-op. fire-and-forget.
   const saveProgressToDb = async () => {
@@ -2596,6 +2639,8 @@ const StoryStudio = () => {
                     storyLevel: storyLevel || 'sprout',
                     childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
                     factPack, outline20, storyBible,
+                    // [ADR-0019] 유료 범위 텍스트 요청의 게이트 대상 — 서버가 소유권·결제를 이 id로 대조.
+                    storyId: dbStoryIdRef.current ?? undefined,
                   },
                   {
                     character, customCharacter, theme: storyTheme, language: storyLanguage,

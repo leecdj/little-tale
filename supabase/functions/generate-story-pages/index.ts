@@ -45,8 +45,23 @@ import {
 import { validatePagesV2, v2IssueCountByPage } from "../_shared/pipeline/postProcessors/v2Validators.ts";
 import { stripCompanionAddress } from "../_shared/companionChat.ts";
 import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
+import {
+  requiresTextPaidGate,
+  rederiveAuthoredPages,
+  freePagesMatch,
+  type DbPageRow,
+} from "../_shared/paywallText.ts";
+import { FREE_PREVIEW_PAGES } from "../_shared/paymentGate.ts";
 
 const STORYBOOK_TOTAL_PAGES = 20;
+
+// Deno 클라이언트는 Database 제네릭이 없어 rpc 인자가 무타입 — 명시 시그니처로 감싼다.
+// merge_story_pages = stories.pages 원자 병합 RPC(마이그레이션 20260731100000, FOR UPDATE 잠금).
+const mergeStoryPages = (client: unknown, storyId: string, pages: DbPageRow[]) =>
+  (client as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: { message?: string } | null }> })
+    .rpc("merge_story_pages", { p_story_id: storyId, p_pages: pages });
 
 /**
  * Generate Story Pages v4.1
@@ -83,26 +98,134 @@ serve(async (req) => {
     const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
     if (rlBlocked) return rlBlocked;
 
-    const {
+    let {
       theme,
-      bookLanguage,
       character,
       finalTitle,
       allAnswers,
+      factPack,
+      storyBible,
+      priorPages,
+    } = parsedBody.data;
+    const {
+      bookLanguage,
+      storyId,
       storyLevel: rawStoryLevel,
       childName,
       outline20,
-      factPack,
-      storyBible,
       answers,
       language,
       pageRange,
-      priorPages,
     } = parsedBody.data;
     // [보안 P1-8] 연령 레벨은 서버가 확정한다 — 클라 값을 그대로 쓰면 "strong" 한 줄로
     // LLM 0콜 경로가 최대비용 경로로 바뀐다. 근거는 storyLevelPolicy.ts.
     const storyLevel = resolveStoryLevel(rawStoryLevel);
     console.log("childName present:", !!childName);
+
+    // ── [ADR-0019 텍스트 페이월 C안] 유료 범위 서버 게이트 + 배달 ──────────────────
+    // 무료 범위(end <= FREE_PREVIEW_PAGES)는 아래 블록을 통째로 건너뛰어 현행과 동일(절대룰 #6).
+    // 그 외(범위 없음 = 전체 20장 포함, fail-closed)는 JWT + 소유권 + payment_status='paid'를
+    // **LLM 호출 전에** 요구한다 — 미결제 선생성 경로는 존재하지 않는다(성공기준 ③).
+    // 결제된 요청은 저작 재유도(0콜, 즉시)를 먼저 시도하고, 불가하면 아래 LLM 파이프라인으로
+    // 떨어진다. 어느 쪽이든 결과를 service role RPC(merge_story_pages, 원자 병합)로
+    // stories.pages에 기록한다 — 클라 쓰기 실패와 무관하게 결제된 책의 본문이 DB에 남는다(R4 종결).
+    let paidStoryId: string | null = null;
+    let paidAdmin: ReturnType<typeof createClient> | null = null;
+    if (requiresTextPaidGate(pageRange)) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+      if (!supabaseUrl || !serviceKey || !anonKey) {
+        console.error("[generate-story-pages] paid gate: env missing — fail closed");
+        return errorResponse("payment gate unavailable", 402);
+      }
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+      });
+      const { data: { user }, error: userErr } = await userClient.auth.getUser();
+      if (userErr || !user) {
+        console.warn("[generate-story-pages] paid gate: no valid session for paid text range");
+        return errorResponse("authentication required for paid story text", 401);
+      }
+      paidAdmin = createClient(supabaseUrl, serviceKey);
+      const owned = await resolveOwnedStoryId(paidAdmin, user.id, storyId);
+      if (!owned.ok) return errorResponse(owned.error, owned.httpStatus);
+      const { data: storyData, error: storyErr } = await paidAdmin
+        .from("stories")
+        .select("id, payment_status, theme, character_data, answers, variation_seed, pages, final_title, title, fact_pack, story_bible")
+        .eq("id", owned.storyId)
+        .maybeSingle();
+      // Deno 클라이언트는 Database 제네릭이 없어 row가 무타입 — 명시 캐스트(읽기 전용 소비).
+      const story = storyData as null | {
+        id: string; payment_status: string | null; theme: string | null;
+        character_data: unknown; answers: unknown; variation_seed: number | null;
+        pages: unknown; final_title: string | null; title: string | null;
+        fact_pack: unknown; story_bible: unknown;
+      };
+      if (storyErr || !story) {
+        console.error("[generate-story-pages] paid gate: story lookup failed — fail closed", storyErr);
+        return errorResponse("payment check failed", 402);
+      }
+      if (story.payment_status !== "paid") {
+        // 소유·존재 여부를 드러내지 않는 402(generate-images 게이트와 같은 취지)
+        console.warn(`[generate-story-pages] paid gate blocked (story ${owned.storyId} not paid)`);
+        return errorResponse("payment required", 402);
+      }
+      paidStoryId = owned.storyId;
+
+      // 배달 요청은 storyId만으로 완결돼야 한다 — Toss 복귀 새 탭엔 sessionStorage(생성 바디)가
+      // 없다(설계검토 v1 위험 4의 꼬리). 본문 재료가 body에 없으면 row에서 백필한다.
+      if (typeof theme !== "string" || !theme) theme = (story.theme as string) ?? undefined;
+      if (character == null) character = story.character_data as unknown as typeof parsedBody.data.character;
+      if (!finalTitle) finalTitle = (story.final_title as string) || (story.title as string) || undefined;
+      if (allAnswers == null && Array.isArray(story.answers)) allAnswers = story.answers as unknown as typeof parsedBody.data.allAnswers;
+      if (factPack == null && story.fact_pack != null) factPack = story.fact_pack as unknown as typeof parsedBody.data.factPack;
+      if (storyBible == null && story.story_bible != null) storyBible = story.story_bible as typeof parsedBody.data.storyBible;
+      if (!priorPages && Array.isArray(story.pages)) {
+        priorPages = (story.pages as Array<{ pageNumber?: unknown; content?: unknown }>)
+          .filter((p) => typeof p?.pageNumber === "number" && (p.pageNumber as number) <= FREE_PREVIEW_PAGES && typeof p?.content === "string" && (p.content as string).trim())
+          .map((p) => ({ pageNumber: p.pageNumber as number, storyText: (p.content as string).slice(0, 2000) }));
+      }
+
+      // 저작 재유도(0콜) — 성공기준 ④(결제 직후 대기 0)의 주 경로.
+      const effectiveRange = pageRange ?? { start: 1, end: STORYBOOK_TOTAL_PAGES };
+      if (isCompanionChatEnabled() && storyLevel === "sprout") {
+        const rederived = rederiveAuthoredPages(story, effectiveRange);
+        if (rederived) {
+          // 무결성 체크섬(설계검토 v2 위험 3-D): 재유도한 무료 구간이 DB의 무료 구간과 다르면
+          // answers/seed가 요약 시점과 어긋난 것 — 조용히 다른 책을 배달하지 말고 LLM 폴백
+          // (priorPages 문체 앵커로 fg와 연속)으로 내려간다.
+          const rederivedFree = rederiveAuthoredPages(story, { start: 1, end: FREE_PREVIEW_PAGES });
+          const check = freePagesMatch(story.pages, rederivedFree ?? []);
+          if (!check.ok) {
+            console.warn("[paywall] 재유도 체크섬 불일치 — LLM 폴백 (answers/variation_seed 드리프트 의심)");
+          } else {
+            if (check.comparedCount === 0) {
+              console.warn("[paywall] 체크섬 대조 기반 0장(백업 없는 세션) — 무대조 재유도 진행");
+            }
+            const { error: mergeErr } = await mergeStoryPages(paidAdmin, paidStoryId, rederived);
+            if (mergeErr) {
+              // 영속 실패는 응답을 막지 않는다 — 클라 dbCompleteStory가 여벌 경로. 로그로 남긴다.
+              console.error("[paywall] 재유도 영속 실패(응답은 진행):", mergeErr.message ?? mergeErr);
+            }
+            console.log(`[paywall] 재유도 배달 ${rederived.length}p (range ${effectiveRange.start}-${effectiveRange.end}, checksum ${check.comparedCount}p, persisted ${!mergeErr})`);
+            return successResponse({
+              storybook: {
+                pages: rederived.map((r) => ({
+                  pageNumber: r.pageNumber,
+                  storyText: r.content,
+                  ...(r.imagePrompt ? { sceneDescription: r.imagePrompt } : {}),
+                  ...(r.sceneSpec ? { sceneSpec: r.sceneSpec } : {}),
+                })),
+              },
+              rederived: true,
+            });
+          }
+        } else {
+          console.warn("[paywall] 재유도 불가(seed/answers 결손 또는 미저작) — LLM 폴백");
+        }
+      }
+    }
 
     // Legacy compatibility: support old 'answers' param (빈 배열도 allAnswers 우선)
     const effectiveAnswers = allAnswers != null ? allAnswers : (answers ?? []);
@@ -524,6 +647,22 @@ serve(async (req) => {
           console.warn("[repair] error; shipping original pages:", e instanceof Error ? e.message : String(e));
         }
       }
+    }
+
+    // [ADR-0019] 결제된 요청(LLM 폴백 경로)의 결과도 서버가 직접 영속한다 — 원자 병합 RPC.
+    // 클라 dbCompleteStory 실패·탭 이탈과 무관하게 결제된 책의 본문이 DB에 남는다(R4 종결).
+    if (paidStoryId && paidAdmin && Array.isArray(result.pages) && result.pages.length > 0) {
+      const toPersist: DbPageRow[] = result.pages.map(
+        (p: { pageNumber?: number; storyText?: string; sceneDescription?: string }, idx: number) => ({
+          pageNumber: typeof p.pageNumber === "number" ? p.pageNumber : idx + 1,
+          content: p.storyText ?? "",
+          imagePrompt: p.sceneDescription ?? null,
+          imageUrl: null,
+        }),
+      );
+      const { error: mergeErr } = await mergeStoryPages(paidAdmin, paidStoryId, toPersist);
+      if (mergeErr) console.error("[paywall] LLM 배달 영속 실패(응답은 진행):", mergeErr.message ?? mergeErr);
+      else console.log(`[paywall] LLM 배달 영속 ${toPersist.length}p (story ${paidStoryId})`);
     }
 
     // Legacy compatibility: wrap in storybook object if needed

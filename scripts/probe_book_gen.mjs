@@ -3,6 +3,11 @@
  * book-gen 프로브 — 별이/가족 실제 Q&A로 20페이지 재생성 + 지표.
  * chat-summary-titles → generate-story-pages 호출(프로덕션). 서버 STORY_GEN_V2로 OFF/ON.
  *
+ * ⚠️ [ADR-0019 텍스트 페이월, 2026-07-30] generate-story-pages의 유료 범위(range 없음 = 전체
+ * 20장 포함)는 이제 JWT + 소유권 + payment_status='paid'를 요구한다 — 이 스크립트의 무인증
+ * 호출은 **401로 깨진다**(의도된 fail-closed). full-book judge는 파킹 중(전환 우선 결정)이라
+ * 수용. 재가동하려면 결제된 테스트 스토리의 세션 JWT + storyId를 실어야 한다(BACKLOG 후속).
+ *
  * 실행: node scripts/probe_book_gen.mjs   (기본=프로덕션)
  *   flag OFF(현재) = baseline, 배포+STORY_GEN_V2=on 후 재실행 = v2 비교.
  * 지표: pages수·endingRun(최대 연속 동일 종결어미)·offTheme(가족인데 판타지어)·
