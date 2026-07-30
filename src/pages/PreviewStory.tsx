@@ -64,6 +64,7 @@ import {
 } from "@/lib/previewFlipIndex";
 import type { Json } from "@/integrations/supabase/types";
 import { computePreviewImageProgress, computeCompletionCard } from "@/lib/previewImageProgress";
+import { previewShellLayoutClass } from "@/lib/previewShellLayout";
 import { serializePagesForDb as serializePages } from "@/lib/previewPageSerialize";
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
@@ -2016,7 +2017,27 @@ const PreviewStory = () => {
   };
 
   return (
-    <div className={cn("relative bg-background", isMobile ? "h-[100dvh] overflow-hidden" : "min-h-screen")}>
+    /**
+     * 🔴 [모바일 완성 섹션 도달불가 회귀 수정 2026-07-30]
+     *
+     * `h-[100dvh] overflow-hidden`(2026-07-22 "모바일 읽기 화면을 뷰포트에 고정")은
+     * **결제한 모바일 사용자를 가둬 놓고 있었다.** 완성 섹션은 2026-07-11부터 모바일에도
+     * 렌더되는데(`hasPaidDigital || !isMobile`), 11일 뒤 들어온 이 고정이 그 유일한 도달
+     * 경로(페이지 스크롤)를 막았다 — 카드는 DOM에 있는데 스크롤이 차단돼
+     * **내 책장·PDF 저장·책 공유·서베이가 전부 손에 닿지 않았다**(390×844 실측:
+     * scrollHeight 1683 / clientHeight 736, 유일한 출구는 히스토리 back).
+     *
+     * 그래서 **결제 후에만** 잠금을 푼다. 07-22의 의도는 그대로 지켜진다:
+     * ① 미결제(읽기·전환 구간)는 종전과 100% 동일 — 절대룰 #6(무료 구간 품질) 무손상.
+     * ② 07-22가 막으려던 "주소창 여닫힘으로 책이 흔들림"은 **이미 치수 레이어가 막는다**
+     *    (`measureMobile`이 높이 변화를 무시하고 width ≥40px일 때만 재계산 — :1908).
+     * ③ 완성 섹션이 없으면 콘텐츠가 뷰포트에 딱 맞아 스크롤할 것 자체가 없다
+     *    (가로 폰은 `short:hidden`이라 유료여도 동일) → 이 잠금 해제는 no-op.
+     *
+     * 규칙 본체·근거는 previewShellLayout.ts — 인라인 삼항으로 두면 같은 사고가 또 난다.
+     * 회귀는 테스트로 잠갔다("결제한 모바일의 스크롤을 막으면 안 된다").
+     */
+    <div className={cn("relative bg-background", previewShellLayoutClass({ isMobile, hasPaidDigital }))}>
       {/* 가로 읽기 유도 오버레이 제거(2026-07-22 사용자 결정): 가로 전환 시 모바일 브라우저
           크롬(주소창 등)이 드러나 "우리 제품만 안 보이는" 지저분한 화면으로 유도돼 역효과.
           웹페이지가 브라우저 UI를 못 지우고 iOS Safari는 임의 요소 Fullscreen 미지원이라 싼 개선책 없음.
