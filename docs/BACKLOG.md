@@ -20,7 +20,7 @@
 
 ## 🔥 NOW (≤5 — 이번 주, 담당 명시)
 
-- [ ] **[결제] Toss 테스트 결제 1건을 실측 왕복한다** (사용자=키 발급·주입 / AI=실측) — 선배선 완료(PR#566, runbook=PR 본문). `payment_orders` 마이그레이션 적용 포함. ⚠️ 라이브 키를 먼저 주입하면 전원 402(계획서 10단계 함정). `[확인법]` `payment_orders`에 confirmed 1행 + 결제 후 열람 성공. (M)
+- [ ] **[결제] Toss 테스트 결제를 카드 승인까지 완주한다** (사용자=결제창에서 테스트 카드 진행 / AI=원장·복귀 실측) — **테스트 모드가 프로덕션에서 살아 있다(2026-07-31 실측)**: 프런트 번들에 `test_ck_…` 박힘(`PreviewStory-*.js` 청크) + 서버 `TOSS_SECRET_KEY`(테스트) 주입 → 라이브에서 **실제 Toss 결제창 오픈 확인**(상품명·9,900원·'실제 결제가 안되는 테스트' 배지). 잔여 = 결제창에서 카드 선택→승인까지 진행해 ①`payment_orders`가 pending→confirmed ②successUrl 복귀 후 **책이 비어 있지 않은지**(설계검토 R4 — 복귀 경로가 DB pages를 읽는데 그걸 채우는 코드가 결제 이후에 돈다. mock에선 이 경로를 안 타 드러나지 않았다) ③같은 paymentKey 재사용 거부. `[확인법]` `payment_orders`에 confirmed 1행 + 결제 후 20p 열람. (M)
 - [ ] **[결제] 텍스트 페이월 여부를 결정한다 (보안 9단계)** (사장님 결정) — 결정 전엔 결제 없이 스토리 텍스트 덤프 가능 잔존. NEXT 4(TTS 게이트)와 같은 질문이라 한 번에 결정. 계획서 §9. `[확인법]` 결정이 ADR 또는 계획서에 기록됨. (S)
 - [ ] **[QA] 사람 게이트 일괄 — 실기기·청음·아이 판정** (사용자) — 한 세션으로: ②companion 산문↔팔레트 원문 대조 ③Q10 피날레 순서·낭독 청음 ⑤모바일 실기기(BGM 볼륨·뮤트 복구·읽어주기 재생 — iOS 무음 원인 3건 확정·수정 PR(fix/tts-silence-recovery): 회로 영구개방→half-open 복구, 콜드 첫버블 늦은오디오 버림→합류. 실기기 재생 10회 연속이 이 수정의 최종 게이트) ⑥iOS 가로모드 스프레드 ⑦게임 클리어 연타 안전 + **게임 아이 판정**(24종 재미·rhythm 첫5초) + **Phase4 파문 청취 2건**(챗곡 겹침 0·도착=게임곡 첫 박). 통로 = `/play` 인덱스 + 완주 1회. AI 완주 1회(①④ 통과) 기록 = 아카이브. `[선행]` NOW 4의 Edge 3종 배포. `[확인법]` 축별 통과/실패가 이 항목에 갱신됨. (M)
 - [ ] **[품질] 질문 워크북 잔여 테마를 검수하고 Edge 3종 배포를 확인한다** (사용자=편집장 검수 / AI=배포·실측) — ⚠️ 잔여 테마 기록이 상충(이 문서: friendship·growth ↔ AI 메모리: magic·friendship·nature) → 착수 시 `gen_workbook.ts` 재생성으로 재확정. 배포 = `story-questions`·`chat-summary-titles`·`generate-preview-pages`(24슬롯 재저작분 포함 — 미배포면 라이브는 옛 카피). `[확인법]` `supabase functions list --project-ref your-project-ref` 타임스탬프 + 라이브 카드 문구 1건 대조. (M)
@@ -63,7 +63,7 @@
 
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
 
-- [ ] **Toss 라이브 전환** — 조건: **가맹 심사 통과(라이브 키 수령)**. 키 교체 + 전 구간 한 배포. mock 잔여 구멍(confirm이 소유권만 검증)은 키 주입 시 소멸. 🔴 **`TOSS_SECRET_KEY`만 먼저 넣으면 프로덕션 결제가 전부 402로 죽는다 — 2026-07-31 실제 발생·복구**(프론트 클라 키 부재 시 mock 경로가 paymentKey 없이 confirm을 부름). 서버 시크릿 + `VITE_TOSS_CLIENT_KEY`(Vercel) + 프론트 재배포를 **한 창에서** 하고 결제 1건 즉시 실측. 복구 = `supabase secrets unset TOSS_SECRET_KEY`. 사고·룰 = `docs/DEV-LESSONS.md` D3, 절차 = `docs/WORKFLOW.md` §8. 선배선(주문 원장·실검증·webhook)은 배포·실측 완료(#566). `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
+- [ ] **Toss 라이브 전환 — 키 2개 교체만 남았다** — 조건: **가맹 심사 통과(라이브 키 수령)**. 테스트 키로 전 구간 배선·검증 완료(2026-07-31) → 전환은 **키 교체 + 프런트 재배포**가 전부다: ①Supabase 시크릿 `TOSS_SECRET_KEY`를 `live_sk_…`로 ②Vercel 환경변수 `VITE_TOSS_CLIENT_KEY`를 `live_ck_…`로 ③**프런트 재배포**(⚠️ `VITE_` 값은 빌드 시 번들에 박히므로 env만 바꾸면 반영 0 — 커밋 푸시나 Redeploy 필요) ④결제 1건 실측. ⚠️ **한쪽만 바꾸면 결제가 전부 402로 죽는다**(2026-07-31 실제 발생 — `docs/DEV-LESSONS.md` D3). mock 잔여 구멍(confirm이 소유권만 검증)은 키 주입 시 소멸. 🔴 **`TOSS_SECRET_KEY`만 먼저 넣으면 프로덕션 결제가 전부 402로 죽는다 — 2026-07-31 실제 발생·복구**(프론트 클라 키 부재 시 mock 경로가 paymentKey 없이 confirm을 부름). 서버 시크릿 + `VITE_TOSS_CLIENT_KEY`(Vercel) + 프론트 재배포를 **한 창에서** 하고 결제 1건 즉시 실측. 복구 = `supabase secrets unset TOSS_SECRET_KEY`. 사고·룰 = `docs/DEV-LESSONS.md` D3, 절차 = `docs/WORKFLOW.md` §8. 선배선(주문 원장·실검증·webhook)은 배포·실측 완료(#566). `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
 - [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: Toss 라이브. 보상 트리거 = 결제 완주(가입·무료 아님) + 자기추천·중복계정 dedupe 필수. 성장 주 레버(가격 인하 아님).
 - [ ] **런칭프로모 6,900 기간한정** — 조건: Toss 라이브. 만료 카운터 노출 필수(영구 저가 굳음 방지). 상시 얼리버드 4,900 폐기.
 - [ ] **F11 오퍼** — 조건: Toss 라이브.
