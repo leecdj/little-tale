@@ -68,6 +68,39 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
   );
 };
 
+/** [S13] 초상 탄생 리빌 하네스 — 리빌 버블 + 초상 카드 팝인을 진짜 StudioChatLog로 검수. */
+const PortraitRevealHarness = () => {
+  const endRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  return (
+    <div className="h-[430px] rounded-xl border border-border/60 flex flex-col overflow-hidden" data-portrait-harness>
+      <StudioChatLog
+        messages={[
+          { id: "m1", text: "어떤 모험이 좋아?", isAI: true },
+          { id: "m2", text: "보물 찾기!", isAI: false },
+          {
+            id: "m3",
+            text: "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?",
+            isAI: true,
+            portraitUrl: "/characters/character-milly.png",
+          },
+        ]}
+        sayBubbles={[]}
+        revealedBubbleCount={0}
+        character={{ id: "milly", name: "밀리", description: "", color: "", imageUrl: "/characters/character-milly.png" } as BuiltInCharacter}
+        customCharacter={undefined}
+        theme="adventure"
+        isLoading={false}
+        messagesEndRef={endRef}
+        containerRef={containerRef}
+        onPreviewGenerate={() => {}}
+        onPreviewSkip={() => {}}
+        onPreviewContinue={() => {}}
+      />
+    </div>
+  );
+};
+
 const DesignPreview = () => {
   const [showFinale, setShowFinale] = useState(false);
   // [보상 순간 B 프로토] 조각 트래커(하단 중앙) + 중앙 순간 팡. done=채워진 조각, moment=재생 중 장면.
@@ -239,6 +272,11 @@ const DesignPreview = () => {
           <IdleBreatheHarness isLoading />
           <IdleBreatheHarness isLoading={false} />
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="font-sans text-2xl">초상 탄생 리빌 (S13 — 버블 + 카드 팝인)</h2>
+        <PortraitRevealHarness />
       </section>
 
       <section className="space-y-3">
