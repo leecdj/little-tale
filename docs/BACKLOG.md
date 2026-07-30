@@ -14,7 +14,7 @@
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = NEXT 8 | 동 spec + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NOW 2·NEXT 4 | `docs/audits/2026-07-28-security-remediation-plan.md` |
-| Experience Audit S1~S20 | S1~S19 완료(머지) · S20 배치1(오디오·로딩) PR 검수 대기 · 잔여 = S20 배치2(터치타깃 44px·뒤로가기 가드·스와이프·BGM 덕킹 조건) | `docs/audits/2026-07-26-experience-audit-plan.md` |
+| Experience Audit S1~S20 | S1~S19 완료(머지) · S20 배치1 완료·배치2 PR 검수 대기 · 잔여 = 배치3(모바일 스와이프 넘김 — 무료 구간 허용+경계 페이월 설계 선행) | `docs/audits/2026-07-26-experience-audit-plan.md` |
 | Marketing 감사 F1~F13·P1·P2 | P0·F 대부분 완료 · 잔여 = DEFER(F9·F11)·LATER(P2) | `docs/audits/2026-07-29-marketing-growth-audit.md` |
 | 게임 8종→24슬롯 | 코드 완료 · 잔여 = NOW 3 아이 판정 + NEXT 9 | `docs/superpowers/specs/2026-07-20-game-8-roster.md` |
 
