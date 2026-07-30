@@ -9,8 +9,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-/** --radius 기준값(px) — index.css의 `--radius: 1rem` */
-const BASE_PX = 16;
+/** --radius 기준값(px) — index.css에서 **읽어서** 도출한다.
+ *  하드코딩하면 --radius가 바뀌어도 절대값 assertion이 계속 green을 내 실측과 어긋난다(리뷰 지적). */
+function readBasePx(): number {
+  const css = readFileSync(new URL("../index.css", import.meta.url), "utf8");
+  const m = css.match(/--radius:\s*([\d.]+)(rem|px)\s*;/);
+  assert.ok(m, "index.css에서 --radius 정의를 찾지 못했다");
+  return m[2] === "rem" ? Number(m[1]) * 16 : Number(m[1]);
+}
+
+const BASE_PX = readBasePx();
 
 /** tailwind.config.ts의 borderRadius 블록에서 `이름: "calc(var(--radius) ± Npx)"`를 px로 해석 */
 function readRadiusScale(): Record<string, number> {
