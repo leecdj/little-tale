@@ -1,6 +1,6 @@
 # 2026-07-31 — 삭제 순서 계약을 테스트로 잠근다 (감사 §E-3·§E 순위 6)
 
-PR #000. ADR-0024가 "삭제 순서 storage→DB 고정"을 결정으로 적었지만 **ADR 문장은 게이트가 아니다.**
+PR #670. ADR-0024가 "삭제 순서 storage→DB 고정"을 결정으로 적었지만 **ADR 문장은 게이트가 아니다.**
 순서는 `deleteStoryEverywhere` 안의 코드 순서일 뿐이고, 순수 모듈 `storyDeletionPlan.ts`는 순서를
 **모른다** — 그 파일의 테스트 11개 중 순서를 검증하는 것이 0건이고 `deleteStoryEverywhere`를
 참조하는 테스트 파일도 0건이었다. 이 리포의 다른 불변식(q9 전역 캐시·퍼널 배선·`canMarkCompleted`)은
