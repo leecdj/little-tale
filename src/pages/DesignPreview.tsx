@@ -80,7 +80,8 @@ const PortraitRevealHarness = () => {
           { id: "m2", text: "보물 찾기!", isAI: false },
           {
             id: "m3",
-            text: "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?",
+            // [편집장 2026-07-30] companion 리빌은 텍스트 버블 없음(초상 카드가 곧 자기소개) — 라이브와 동일 목업
+            text: "",
             isAI: true,
             portraitUrl: "/characters/character-milly.png",
           },

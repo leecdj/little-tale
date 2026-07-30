@@ -713,8 +713,11 @@ const StoryStudio = () => {
       return;
     portraitRevealInsertedRef.current = true; // 세션당 1회 — 삽입 직전 잠금(重삽입 방지)
     sfx.play("fragment-embed");
+    // [편집장 2026-07-30] companion 모드는 리빌 버블 텍스트 없음 — 초상 카드가 곧 자기소개라
+    // "이게 내 모습이야" 류 문구는 중복. 빈 텍스트면 렌더러가 버블을 생략하고 카드만 그린다.
+    // 레거시(flag-OFF 비상 경로)는 현행 유지(절대룰 #5).
     const revealText = isCompanionChatEnabled()
-      ? "짜잔! 내 모습이 완성됐어. 어때, 마음에 들어?"
+      ? ""
       : `짜잔! ${character?.name ?? "우리 친구"}의 모습이 완성됐어!`;
     setMessages((prev) => [
       ...prev,
