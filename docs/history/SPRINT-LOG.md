@@ -13,6 +13,11 @@ PR: 설계 #573 · 백엔드(`story_shares`·`create-share-link`·`shared-story`
 검수에서 잡힌 것: `vercel.json` JSON 주석(스키마 위반, 배포 차단 위험) · 취소 UI 미배선(orphan) · `functions.invoke` 에러 본문이 `ReadableStream`이라 409 사유 3종이 뭉개짐 — 전부 수정 후 PASS.
 
 ---
+## ✅ 2026-07-30 — dodge 클리어 피날레 홀드 (게임 축1)
+
+dodge만 통과 프레임 즉시 종료하던 결함 → 1600ms 홀드 + 착지까지 물리 유지 + 홀드 중 FX 억제 (9슬롯 전부) — PR#594 머지 · **프로덕션 라이브 실측 1632ms**(봇 9/9 클리어·착지 상태·콘솔 0). 잔여: pop 엔진 동일 결함(슬롯 0 레거시 — 슬롯 부여 시 수정, 코드 주석 명시).
+
+---
 ## ✅ 2026-07-30 — CEO 수정 로드맵 T3: 힌트 카드 그림 복원력
 
 프로덕션 "그림 없는 힌트" 진단 — 데이터·에셋·서빙·id 배선 전부 무결 실측, 원인 = img 일회 로드 실패 시 재시도 0회로 영구 글리프 고착. `ChoiceCards`·`SummaryRecall`에 점증 재시도(+성공 전 투명 처리로 깨진 아이콘 은폐, AvatarPortrait 전례) 적용. 브랜치 `fix/choice-card-img-retry`. 실시간(비결정론) 힌트 경로는 companion에 부재 확인(전 힌트 결정론).
