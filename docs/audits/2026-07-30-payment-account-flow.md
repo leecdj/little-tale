@@ -61,6 +61,8 @@
 8. 화면: **"주문을 만들지 못했어요. 잠시 후 다시 시도해주세요."** (`PreviewStory.tsx:1454`) — 잠시 후 다시 해도 영원히 같다
    - mock 모드(현 프로덕션)에선 `confirm-payment`가 같은 404 → **"결제 확인에 실패했어요"** (`:1498`)
 
+> ✅ **2단계(중복 감지)는 실측 확인됨**(2026-07-30): 프로덕션 GoTrue가 `422 email_exists` + "A user with this email address has already been registered"를 반환한다. 열거 방지로 숨기지 않으므로 이 동선은 **가설이 아니라 확정**이다. 구현 시 문자열 대신 `error_code`를 1차 판정으로 쓸 것.
+
 **`src/lib/auth.ts:70-75`는 이 케이스를 "rare 케이스라 MVP에선 보류"로 판단했다. 그 판단은 같은 리포의 `PreviewStory.tsx:1311`가 사용자를 그 경로로 직접 안내하고 있다는 사실을 계산에 넣지 않았다.** 재구매는 rare가 아니라 리텐션의 정의다.
 
 부수 위험: `dbStoryId`가 비어 있으면 서버가 **새 유저의 최신 in-progress를 paid로 마킹**한다(`storyOwnership.ts:59-75`) — 낮은 확률로 **엉뚱한 책이 열리는 결제 오배정**.
