@@ -58,7 +58,7 @@ test('익명 + 이 기기에 이야기가 있으면 로그인 전에 멈춘다',
   fillAndSubmit();
 
   await waitFor(() => expect(warningDialog()).not.toBeNull());
-  expect(warningDialog()!.textContent).toContain('되돌릴 수 없어요');
+  expect(warningDialog()!.textContent).toContain('옮겨지지 않아요');
   // 🔴 핵심: 경고만 뜨고 로그인이 그대로 진행되면 방어가 아니다
   expect(signInWithEmail).not.toHaveBeenCalled();
 });
@@ -70,7 +70,7 @@ test('경고에서 "그래도 로그인"을 고르면 그때 실행된다 — �
   fillAndSubmit();
 
   await waitFor(() => expect(warningDialog()).not.toBeNull());
-  fireEvent.click(screen.getByRole('button', { name: '그래도 로그인할게요' }));
+  fireEvent.click(screen.getByRole('button', { name: '로그인하기' }));
   await waitFor(() => expect(signInWithEmail).toHaveBeenCalledTimes(1));
 });
 
@@ -144,7 +144,7 @@ test('재설정 경고에서 확인하면 그때 메일이 나간다', async () 
   fireEvent.click(screen.getByRole('button', { name: /재설정 메일 받기/ }));
 
   await waitFor(() => expect(warningDialog()).not.toBeNull());
-  fireEvent.click(screen.getByRole('button', { name: '그래도 메일 받을게요' }));
+  fireEvent.click(screen.getByRole('button', { name: '메일 받기' }));
   await waitFor(() => expect(requestPasswordResetMock).toHaveBeenCalledTimes(1));
   // 로그인은 실행되지 않아야 한다 — 두 경로가 섞이면 엉뚱한 동작이 된다
   expect(signInWithEmail).not.toHaveBeenCalled();

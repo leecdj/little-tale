@@ -23,14 +23,23 @@ test("🔴 익명 판정 불가(null)는 **경고 쪽**으로 기운다 — 미�
 
 test("문구는 옮겨준다고 약속하지 않는다 (P1-1 재발 방지)", () => {
   const w = anonymousLossWarning({ isAnonymous: true, localStoryCount: 3 });
-  assert.match(w.description, /옮겨지지 않고/);
+  assert.match(w.description, /옮겨지지 않|보이지 않/);
   assert.ok(!/영구 보관|안전하게 보관|옮겨드/.test(w.description), `거짓 약속이 문구에 있다: ${w.description}`);
-  assert.match(w.description, /되돌릴 수 없어요/, "비가역성이 문장에 없으면 경고가 경고로 안 읽힌다");
 });
 
-test("권수가 문구에 반영된다 — 1권은 단수 문장", () => {
-  assert.match(anonymousLossWarning({ isAnonymous: true, localStoryCount: 1 }).description, /이야기 1권/);
-  assert.match(anonymousLossWarning({ isAnonymous: true, localStoryCount: 7 }).description, /이야기 7권/);
+test("🔴 개수를 문구에 쓰지 않는다 — 과장 방지 (2026-07-31 편집장 지적)", () => {
+  // localStoryCount는 이 기기의 기록 수라 **예전에 로그인해서 만든 책까지 센다**.
+  // 그것들은 이미 계정에 있어 사라지지 않는데 "N권이 사라진다"로 읽혔다.
+  for (const n of [1, 7, 10]) {
+    const d = anonymousLossWarning({ isAnonymous: true, localStoryCount: n }).description;
+    assert.ok(!/\d/.test(d), `문구에 숫자가 있다(과장 위험): ${d}`);
+  }
+});
+
+test("주 행동은 **로그인 진행**이다 — 하려던 일을 막는 문구가 확인 버튼이면 안 된다", () => {
+  const w = anonymousLossWarning({ isAnonymous: true, localStoryCount: 2 });
+  assert.ok(!/그래도/.test(w.confirmLabel), `확인 버튼이 마지못한 톤이다: ${w.confirmLabel}`);
+  assert.match(w.confirmLabel, /로그인/);
 });
 
 test("깨진 입력에 죽지 않는다 (NaN·음수는 0으로)", () => {
@@ -50,10 +59,9 @@ test("사용자가 막히지 않는다 — 진행 선택지가 항상 있다", (
 test("password-reset 트리거는 '링크를 열면'을 말한다 — 지금이 아니라 나중에 사라진다", () => {
   const w = anonymousLossWarning({ isAnonymous: true, localStoryCount: 2, trigger: "password-reset" });
   assert.equal(w.shouldWarn, true);
-  assert.match(w.title, /메일 링크/);
-  assert.match(w.description, /링크를 열면/);
-  assert.match(w.description, /되돌릴 수 없어요/);
+  assert.match(w.description, /링크를 열면/, "언제 벌어지는 일인지가 문구에 있어야 한다");
   assert.match(w.confirmLabel, /메일/, "확인 버튼이 '로그인'이면 지금 벌어질 일을 오해시킨다");
+  assert.ok(!/그래도/.test(w.confirmLabel));
 });
 
 test("password-reset도 같은 판정 규칙을 쓴다 — 계정 사용자·빈 기기는 경고 없음", () => {
@@ -66,9 +74,10 @@ test("password-reset도 같은 판정 규칙을 쓴다 — 계정 사용자·빈
   );
 });
 
-test("두 트리거의 문구는 서로 다르다 — 같은 문구면 둘 중 하나는 거짓말이다", () => {
+test("두 트리거의 **설명·확인 버튼**은 다르다 — 언제 벌어지는 일인지가 다르므로", () => {
   const a = anonymousLossWarning({ isAnonymous: true, localStoryCount: 1, trigger: "login" });
   const b = anonymousLossWarning({ isAnonymous: true, localStoryCount: 1, trigger: "password-reset" });
-  assert.notEqual(a.title, b.title);
   assert.notEqual(a.description, b.description);
+  assert.notEqual(a.confirmLabel, b.confirmLabel);
+  // 제목은 같아도 된다 — 두 경우 모두 참인 사실 하나를 말한다(과장·중복 문구 금지).
 });

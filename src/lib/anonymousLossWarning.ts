@@ -50,34 +50,36 @@ export interface AnonymousLossWarning {
  * 지나가지만, 미탐(경고 없이 소실)은 **되돌릴 방법이 없다**(승계 미구현 + 옛 익명 계정 재로그인 불가).
  * 그래서 익명 여부를 **판정하지 못하면 경고 쪽으로 기운다** — 단, 잃을 것이 실제로 있을 때만
  * (`localStoryCount > 0`). 아무것도 없는 새 방문자에게 경고를 띄우면 그건 그냥 소음이다.
+ *
+ * ⚠️ **개수를 문구에 쓰지 않는다**(2026-07-31 편집장 지적). `localStoryCount`는 이 기기의 기록 수라
+ * **예전에 로그인해서 만든 책까지 센다** — 그것들은 이미 계정에 있어 사라지지 않는데도 손실로
+ * 읽힌다. 숫자는 판정에만 쓰고(있냐/없냐), 문구는 사실만 말한다.
  */
 export function anonymousLossWarning(input: AnonymousLossInput): AnonymousLossWarning {
   const count = Number.isFinite(input.localStoryCount) ? Math.max(0, Math.trunc(input.localStoryCount)) : 0;
   // isAnonymous === false 일 때만 "잃을 게 없다"고 단정한다. null(판정 불가)은 경고 쪽.
   const shouldWarn = count > 0 && input.isAnonymous !== false;
-  const 권 = count === 1 ? "이야기 1권" : `이야기 ${count}권`;
 
   // ⚠️ 문구 규율: **옮겨준다고 말하지 않는다.** 옮기는 기능이 아직 없다.
   // "영구 보관돼요"(구 StoryStudio 문구)는 정확히 반대를 약속했고 그게 P1-1이다.
   if (input.trigger === "password-reset") {
     return {
       shouldWarn,
-      title: "메일 링크를 열면 이 기기의 이야기를 볼 수 없어요",
+      title: "이 기기에서 만든 이야기는 함께 옮겨지지 않아요",
       description:
-        `이 기기에 만든 ${권}이 있어요. 재설정 메일의 링크를 열면 그 계정으로 바뀌면서, ` +
-        "이 기기의 이야기는 계정으로 옮겨지지 않고 되돌릴 수 없어요.",
-      confirmLabel: "그래도 메일 받을게요",
+        "재설정 메일의 링크를 열면 그 계정으로 바뀌면서, 이 기기에서 만든 이야기는 " +
+        "그 계정에서 보이지 않아요. 계속할까요?",
+      confirmLabel: "메일 받기",
       cancelLabel: "돌아가기",
     };
   }
 
   return {
     shouldWarn,
-    title: "로그인하면 이 기기의 이야기를 볼 수 없어요",
+    title: "이 기기에서 만든 이야기는 함께 옮겨지지 않아요",
     description:
-      `이 기기에 만든 ${권}이 있어요. 다른 계정으로 로그인하면 ` +
-      `${count === 1 ? "그 이야기는" : "그 이야기들은"} 계정으로 옮겨지지 않고, 되돌릴 수 없어요.`,
-    confirmLabel: "그래도 로그인할게요",
+      "다른 계정으로 로그인하면 이 기기에서 만든 이야기는 그 계정에서 보이지 않아요. 계속할까요?",
+    confirmLabel: "로그인하기",
     cancelLabel: "돌아가기",
   };
 }

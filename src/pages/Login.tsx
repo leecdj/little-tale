@@ -212,11 +212,9 @@ const Login = () => {
             구 화면은 이게 화면 최상단 최대 요소여서, 첫인상이 "지금 누를 수 없는 버튼"이었다.
             ⚠️ #FEE500 하드코딩은 카카오 브랜드 가이드 값이라 팔레트 토큰으로 못 바꾼다.
                런칭(활성화) 시점에 가이드 준수 여부와 함께 재검토한다. */}
-        {mode === "login" && (
-          <p className="text-center text-xs text-muted-foreground">
-            카카오 로그인은 준비 중이에요
-          </p>
-        )}
+        {/* "카카오 로그인은 준비 중이에요" 제거 — 2026-07-31 결제 화면에 카카오가 라이브되어
+            거짓이 됐다. 이 화면에 카카오 버튼을 붙이지는 않는다: signInWithOAuth는 **새 계정**을
+            만들어 익명 책을 잃게 하므로, 결제 화면의 linkIdentity(uid 보존)와 성질이 다르다. */}
       </div>
 
       {/* 소실 경고 — 승계가 생기기 전까지의 유일한 방어(감사 §E 순위 3).
@@ -231,14 +229,11 @@ const Login = () => {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            {/* 주 행동 = **사용자가 하려던 일**(2026-07-31 편집장 지적). 이전에는 "돌아가기"가
+                가장 크고 밝은 버튼이라, 평범한 로그인을 막아 세우는 화면이 됐다. 사실은 알리되
+                길은 막지 않는다 — 되돌리기는 바로 아래 있다. */}
             <Button
               variant="hero" size="lg" className="w-full font-bold"
-              onClick={() => setPendingLoss(null)}
-            >
-              {pendingLoss?.cancelLabel}
-            </Button>
-            <Button
-              variant="ghost" size="lg" className="w-full text-muted-foreground"
               onClick={() => {
                 const trigger = pendingLoss?.trigger;
                 setPendingLoss(null);
@@ -248,6 +243,12 @@ const Login = () => {
               }}
             >
               {pendingLoss?.confirmLabel}
+            </Button>
+            <Button
+              variant="ghost" size="lg" className="w-full text-muted-foreground"
+              onClick={() => setPendingLoss(null)}
+            >
+              {pendingLoss?.cancelLabel}
             </Button>
           </DialogFooter>
         </DialogContent>
