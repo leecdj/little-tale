@@ -93,6 +93,9 @@ import { Label } from "@/components/ui/label";
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { summaryRecallCards } from "@/lib/summaryRecall";
 import { canInsertPortraitReveal } from "@/lib/portraitReveal";
+import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
+import { bookCoverSrc } from "@/lib/bookCoverArt";
+import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 
@@ -402,6 +405,8 @@ const StoryStudio = () => {
   // dev 전용 `?_popup=title|exit|save` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   const devPopupKey = devPopup();
   const [showTitleSelection, setShowTitleSelection] = useState(devPopupKey === 'title');
+  /** [S17] 제목 팝업의 표지 아트 — 로드 실패 시 null로 내려 하드커버 틀만 남긴다(안 깨짐) */
+  const [titleCoverSrc, setTitleCoverSrc] = useState<string | null>(() => bookCoverSrc(4));
   const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(devPopupKey === 'save');
   /** [이탈 가드] 답변≥1에서 뒤로가기 오탭 시 확인 — 4-6세 오탭=세션 소실 방지 (studioExitGuard.ts) */
   const [showExitConfirm, setShowExitConfirm] = useState(devPopupKey === 'exit');
@@ -2049,10 +2054,16 @@ const StoryStudio = () => {
             // [F7] 정직하게 알린다. 예전 문구는 "제목을 직접 입력해주세요"뿐이라
             // **아이 답변이 책에 덜 반영된다는 사실이 사용자에게 전달되지 않았다**
             // (outline20이 비면 저작본 경로가 통째로 우회되고 레거시 LLM 폴백으로 강등된다).
+            // [S17 · 감사 D-3] 결정론 제목 후보 주입 — 실패 시 아이에게 한글 타이핑을
+            //   요구하던 막다른 길 제거(비독해 아동에겐 사실상 진행 불가였다).
+            //   서버 없이 캐릭터 이름·테마만으로 생성, 직접 입력 경로는 그대로 유지.
+            setTitleSuggestions(
+              deterministicTitleSuggestions({ characterName: character?.name, theme: storyTheme }),
+            );
             toast({
               title: "이야기 정리를 마치지 못했어요",
               description:
-                "제목을 직접 지어주세요. 이대로 만들면 아이 답변이 책에 덜 담길 수 있어요 — 잠시 후 다시 시도하면 더 좋아요.",
+                "제목 후보를 대신 준비했어요. 이대로 만들면 아이 답변이 책에 덜 담길 수 있어요 — 잠시 후 다시 시도하면 더 좋아요.",
               variant: "destructive",
               duration: 12000,
             });
@@ -2398,6 +2409,42 @@ const StoryStudio = () => {
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
+            {/* [S17 · 감사 D-3] 인터스티셜에서 **태어난 그 책**이 여기 이어진다 — 표준 Dialog
+                문법(삭제 확인과 동일)이 감정을 절단하던 지점. 같은 표지 자산(state 4)·같은
+                하드커버 틀(SceneInterstitial 피날레와 동일 클래스)이라 시각이 연속되고,
+                고른 제목이 그 표지 위에 즉시 각인된다. 이미지 실패 시 틀만 남는다(안 깨짐). */}
+            <m.div
+              initial={{ opacity: 0, scale: 0.86, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              className="mx-auto mb-1 flex h-32 w-24 flex-col gap-1 rounded-[4px_12px_12px_4px] border-2 border-[hsl(var(--gold,42_66%_54%)/0.9)] bg-[linear-gradient(150deg,hsl(var(--hardcover-hi,12_54%_50%)),hsl(var(--hardcover,8_46%_40%)))] p-1.5 pl-3 shadow-[inset_0_0_0_3px_hsl(var(--gold,42_66%_54%)/0.3)]"
+              aria-hidden
+            >
+              <span className="relative flex-1 overflow-hidden rounded-[2px_4px_4px_2px] border border-[hsl(var(--gold,42_66%_54%)/0.55)] bg-[hsl(var(--paper,40_60%_96%))]">
+                {titleCoverSrc && (
+                  <img src={titleCoverSrc} alt="" className="h-full w-full object-cover" onError={() => setTitleCoverSrc(null)} />
+                )}
+                {/* 각인 — 고른 제목이 표지에 얹힌다(미선택이면 빈 표지 그대로) */}
+                {(customTitle.trim() || selectedTitle) && (
+                  // key는 **모드 단위 고정** — 텍스트를 key에 넣으면 커스텀 제목을 타이핑하는
+                  // 동안 글자마다 리마운트+팝이 재생된다(S14 BookCreationCard에서 같은 결함을
+                  // 이미 고쳤고 여기서 재발했다 — 2026-07-31 리뷰). 후보↔커스텀 전환 때만 팝.
+                  <m.span
+                    key={customTitle.trim() ? "custom" : "suggested"}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 20 }}
+                    className="absolute inset-x-0.5 top-1.5 line-clamp-2 text-center text-[9px] font-bold leading-tight text-foreground drop-shadow-[0_1px_0_hsl(var(--paper,40_60%_96%))]"
+                  >
+                    {customTitle.trim() || selectedTitle}
+                  </m.span>
+                )}
+              </span>
+              <span className="flex flex-col gap-0.5 px-0.5">
+                <i className="h-0.5 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
+                <i className="h-0.5 w-2/3 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
+              </span>
+            </m.div>
             <DialogTitle className="text-xl font-bold">우리가 만든 이야기</DialogTitle>
             {storySummary && (
               <DialogDescription className="text-sm mt-2 leading-relaxed">
@@ -2413,11 +2460,21 @@ const StoryStudio = () => {
               {titleSuggestions.length > 0 && (
                 <div className="space-y-2 mb-4">
                   {titleSuggestions.map((title, idx) => (
+                    // [S17 · 감사 D-3] 후보 탭 = 선택 + **낭독**. 감정 정점 직후 화면인데
+                    //   TTS 배선이 0이라 비독해 아동은 제목 3개를 판독할 수 없었다.
+                    //   탭은 명시적 제스처라 auto 게이트 불필요(playQuestion auto=false).
                     <SelectableTile
                       key={idx}
                       layout="chip"
                       selected={selectedTitle === title}
-                      onClick={() => { setSelectedTitle(title); setCustomTitle(''); }}
+                      onClick={() => {
+                        setSelectedTitle(title);
+                        setCustomTitle('');
+                        if (readAloud) {
+                          unlockAudioOnGesture();
+                          void questionAudio.playQuestion(title, false);
+                        }
+                      }}
                       icon={<BookOpen className="w-4 h-4 text-primary flex-shrink-0" />}
                       label={title}
                       className="w-full"
