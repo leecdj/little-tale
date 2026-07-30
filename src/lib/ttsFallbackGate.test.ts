@@ -196,3 +196,14 @@ test("(S16-h) 후보: 사용자 메시지는 무시, AI 없으면 null", () => {
   assert.equal(lastSpeechCandidate([{ isAI: false, text: "답" }]), null);
   assert.equal(lastSpeechCandidate([]), null);
 });
+
+test("(S16-i) OFF(비companion) 경로에서도 오퍼 발화 — companion 게이트 무관", () => {
+  const out = fallbackSpeechText({
+    readAloud: true,
+    companionOn: false,
+    sayBubblesActive: false,
+    lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+    lastSpoken: "",
+  });
+  assert.equal(out, "그림 한 장으로 먼저 볼래?");
+});
