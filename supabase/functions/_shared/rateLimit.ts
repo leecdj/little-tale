@@ -153,6 +153,54 @@ interface RpcClient {
   ): Promise<{ data: unknown; error: { message: string } | null }>;
 }
 
+/**
+ * 전역 일일 예산 경보 — 한도의 70% · 90% · 100%에 닿는 순간을 각 **1회씩** 기록한다.
+ *
+ * ## 왜 필요한가 (scalability 감사 SCL-P0-001)
+ * 이 제품에서 가장 먼저 마르는 자원은 서버가 아니라 **지갑**이다. 전역 이미지 한도를 다 쓰면
+ * 월 539만원이 나가는데(3,000장/일 × 58원 × 30), 편집장이 정한 예산은 100만원이다.
+ * 그런데 지출을 막거나 알리는 코드가 **0줄**이었다 — 429가 뜰 때야 알게 되고, 그건
+ * **이미 사용자가 실패를 겪은 뒤**다.
+ *
+ * ## 왜 "정확히 count === 임계값"인가
+ * 카운터는 RPC에서 원자적으로 +1 되므로, 그 값을 **정확히 한 호출만** 관측한다.
+ * `>=`로 쓰면 임계 초과 후 모든 호출이 카운터를 올려 대시보드가 못 읽는 숫자가 된다.
+ * 이 방식이면 하루에 임계당 정확히 1건 — "오늘 90%를 쳤나"가 한눈에 보인다.
+ *
+ * ## 예산을 실제로 **막는** 법 (코드 아님)
+ * 한도는 이미 env로 조정된다 — `guardPaidCall`이 `limitsFromEnv`를 거친다.
+ * Supabase 시크릿에 `IMG_RL_GLOBAL_DAILY_MAX`를 넣으면 그날 상한이 바뀐다.
+ *   월 100만원 → 574 · 월 200만원 → 1149  (÷30일 ÷58원)
+ * 즉 **차단은 설정, 경보는 코드**다. 이 함수는 후자만 한다 — 감사가 도입한 게이트가
+ * 프로덕션을 막으면 그건 감사가 사고를 낸 것이다.
+ *
+ * PII 0 · 실패 무시 · await 없음(`bumpFunnel` 계약 그대로).
+ *
+ * ⚠️ `funnelCounter.ts`를 **정적 import 하지 않는다.** 그 모듈은 최상위에서
+ * `https://esm.sh/...`를 import하는데, 이 파일의 유닛테스트는 Node에서 도는지라
+ * https 스킴을 못 읽어 **파일 전체가 로드 실패**한다(실제로 그렇게 깨졌다).
+ * 이 파일이 supabase-js를 함수 안에서 동적으로 부르는 것과 같은 이유다.
+ */
+function bumpBudgetAlarm(scope: string, globalCount: number, globalLimit: number): void {
+  try {
+    if (!Number.isFinite(globalCount) || !Number.isFinite(globalLimit) || globalLimit <= 0) return;
+    // scope는 예산 네임스페이스("img"·"llm"…)이고 이미 `^[a-z0-9_-]+$` 꼴이지만,
+    // 단계 이름 규칙(^[a-z0-9_]{1,40}$)에 맞게 하이픈만 밑줄로 바꾼다.
+    const ns = scope.replace(/-/g, "_");
+    for (const pct of [70, 90, 100] as const) {
+      if (globalCount === Math.floor((globalLimit * pct) / 100)) {
+        console.warn(`[budget:${scope}] 전역 일일 한도 ${pct}% 도달 (${globalCount}/${globalLimit})`);
+        const stage = `budget_${ns}_${pct}`;
+        void import("./funnelCounter.ts")
+          .then((m) => m.bumpFunnel(stage))
+          .then(() => undefined, () => undefined);
+      }
+    }
+  } catch {
+    /* 경보는 절대 본 흐름을 죽이지 않는다 */
+  }
+}
+
 function limited(status: number, code: string): Response {
   return new Response(JSON.stringify({ error: code }), {
     status,
@@ -204,6 +252,11 @@ export async function enforceRateLimit(
       console.error(`[rateLimit:${scope}] RPC returned no row, fail-closed`);
       return limited(503, "RATE_LIMIT_UNAVAILABLE");
     }
+    // [예산 경보 SCL-P0-001] 전역 일일 한도에 **닿기 전에** 알린다.
+    // 한도 자체는 이미 있었지만(429), 그건 **이미 늦은 신호**다 — 그 시점엔 사용자가 이미
+    // 실패를 겪는다. 경보는 70/90%에서 미리 울려야 손 쓸 시간이 생긴다.
+    bumpBudgetAlarm(scope, row.global_count, limits.global);
+
     if (isRateLimited({ global: row.global_count, ip: row.ip_count, story: row.story_count }, limits)) {
       // 어느 축이 막았는지 로그로 바로 읽히게 키를 그대로 남긴다(429 원인 추적의 유일한 단서).
       console.warn(`[rateLimit:${scope}] blocked second=${second} third=${third} counts=`, row);
