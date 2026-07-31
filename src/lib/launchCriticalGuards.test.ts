@@ -135,10 +135,29 @@ test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 �
   }
 
   const preview = stripComments(at("pages", "PreviewStory.tsx"));
-  for (const stage of ["preview_reached", "image_retry_clicked"]) {
+  for (const stage of ["preview_reached", "image_retry_clicked", "share_created", "pdf_downloaded", "error_shown"]) {
     assert.ok(preview.includes(`trackFunnel("${stage}")`),
-      `프런트 계측 ${stage}가 사라졌다 — 전환율 분모 또는 불만족 신호를 잃는다`);
+      `프런트 계측 ${stage}가 사라졌다 — 전환율 분모 또는 가치 실현·실패 신호를 잃는다`);
   }
+
+  assert.ok(stripComments(at("pages", "StoryStudio.tsx")).includes(`trackFunnel("game_started")`),
+    "game_started가 사라졌다 — game_skipped와 짝이라 한쪽만 있으면 비율을 못 읽는다");
+  assert.ok(stripComments(at("components", "games", "GameStage.tsx")).includes(`trackFunnel("game_skipped")`),
+    "game_skipped가 사라졌다 — 24슬롯이 몰입인지 방해물인지 판정 불가");
+
+  // 광고별 분해: 출처 캡처가 landing_view **보다 먼저** 와야 첫 단계부터 광고별로 갈린다.
+  const home = stripComments(at("pages", "HomePage.tsx"));
+  const iCapture = home.indexOf("captureFunnelSource(");
+  const iLanding = home.indexOf("trackFunnel('landing_view')");
+  assert.ok(iCapture > 0, "captureFunnelSource 호출이 사라졌다 — 광고별 퍼널 분해가 통째로 안 된다");
+  assert.ok(iCapture < iLanding,
+    "출처 캡처가 landing_view보다 뒤에 있다 — 광고별 퍼널의 **분모**만 출처 없이 집계된다");
+
+  // 전송부가 접미사 붙은 이름을 보내야 한다. `stage`를 그대로 보내면 세션 가드만 갈리고
+  // DB엔 합쳐진 값이 들어가 광고 분해가 조용히 죽는다(실제로 그렇게 시작했다).
+  const fc = stripComments(lib("funnelClient.ts"));
+  assert.match(fc, /invoke\('track-funnel',\s*\{\s*body:\s*\{\s*stage:\s*suffixed\s*\}\s*\}\)/,
+    "track-funnel 전송이 suffixed가 아닌 값을 보낸다 — 광고별 분해가 DB에 반영되지 않는다");
 
   // PII 0 계약: 계측에 storyId·userId를 실으면 개인정보 처리방침과 충돌한다.
   const bumpCalls = server.match(/bumpFunnel\([^)]*\)/g) ?? [];

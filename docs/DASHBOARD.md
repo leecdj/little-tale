@@ -131,6 +131,71 @@ WHERE day >= CURRENT_DATE - 7;
 
 ---
 
+## ⑤ 어느 광고가 돈을 버나 — 광고 켜기 전 필수
+
+**먼저 광고 링크를 이렇게 만드세요:**
+- 인스타 → `littletale.co.kr/?src=insta`
+- 카카오 → `littletale.co.kr/?src=kakao`
+- 블로그 → `littletale.co.kr/?src=blog`
+
+이름은 **영문 소문자·숫자 12자 이내**면 아무거나 됩니다. 정하신 뒤엔 바꾸지 마세요(바꾸면 이전 데이터와 안 이어집니다).
+
+```sql
+-- 광고별 성과. src를 안 붙인 직접 유입은 '(직접)'으로 묶인다.
+SELECT
+  COALESCE(NULLIF(SPLIT_PART(stage, '__', 2), ''), '(직접)') AS 유입경로,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'landing_view'     THEN count ELSE 0 END) AS 방문,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'preview_reached'  THEN count ELSE 0 END) AS 미리보기,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
+  ROUND(
+    SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'payment_confirmed' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'landing_view' THEN count ELSE 0 END), 0)
+  , 2) AS 방문대비_결제율_퍼센트
+FROM funnel_events
+WHERE day >= CURRENT_DATE - 14
+GROUP BY 1
+ORDER BY 결제 DESC;
+```
+
+**읽는 법**: `방문대비_결제율`이 높은 광고에 예산을 몰면 됩니다. 방문은 많은데 결제가 0이면 **트래픽은 사는데 고객은 못 사는 광고**입니다 — 끄세요.
+
+> 💡 광고비를 나눠서 넣어야 비교가 됩니다. 한 곳에만 쓰면 비교 대상이 없습니다.
+
+---
+
+## ⑥ 게임이 몰입인가 방해물인가
+
+```sql
+SELECT
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'game_started' THEN count ELSE 0 END) AS 게임시작,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'game_skipped' THEN count ELSE 0 END) AS 건너뜀,
+  ROUND(
+    SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'game_skipped' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN SPLIT_PART(stage,'__',1) IN ('game_started','game_skipped') THEN count ELSE 0 END), 0)
+  , 1) AS 건너뜀비율_퍼센트
+FROM funnel_events WHERE day >= CURRENT_DATE - 14;
+```
+
+**30% 초과** → 게임이 방해물일 수 있습니다. 24슬롯 재검토 신호.
+
+---
+
+## ⑦ 산 사람이 실제로 쓰나 (가치 실현)
+
+```sql
+SELECT
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'share_created'     THEN count ELSE 0 END) AS 공유,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'pdf_downloaded'    THEN count ELSE 0 END) AS PDF저장,
+  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'error_shown'       THEN count ELSE 0 END) AS 오류겪음
+FROM funnel_events WHERE day >= CURRENT_DATE - 14;
+```
+
+**공유·PDF가 둘 다 0에 가까우면** 🔴 — 결제는 했는데 아무도 안 쓴다는 뜻이고, 환불·불만의 선행 신호입니다.
+**공유**는 유일한 무료 유입 채널이기도 합니다.
+
+---
+
 ## 저장은 어디까지 되나 (개인정보)
 
 **숫자만 저장됩니다. 누가 무엇을 했는지는 저장하지 않습니다.**
@@ -150,11 +215,15 @@ WHERE day >= CURRENT_DATE - 7;
 
 | 못 하는 질문 | 왜 |
 |---|---|
-| "오늘 들어온 사람 중 몇 %가 샀나" | 개인을 추적하지 않으니 **같은 사람인지 모릅니다** |
+| "오늘 들어온 사람 중 몇 %가 샀나" (정확히) | 개인을 추적하지 않으니 **같은 사람인지 모릅니다** |
 | "아이폰 쓰는 사람이 더 잘 사나" | 기기를 저장하지 않습니다 |
-| "광고 A로 온 사람이 더 잘 사나" | 유입 경로를 저장하지 않습니다 |
+| "이 사람이 3일 뒤 돌아왔나" (리텐션) | 개인 식별자가 없습니다 |
 
-④번 전환율은 **"오늘 미리보기 본 사람"과 "오늘 결제한 사람"을 나눈 값**입니다. 어제 미리보기 보고 오늘 결제한 사람은 분모와 분자가 어긋납니다. **사람이 적을 때는 특히 부정확합니다** — 방향은 맞지만 소수점은 믿지 마세요.
+> ✅ **"광고 A가 더 잘 파나"는 됩니다** — ⑤번. 개인을 추적하는 게 아니라 **카운터를 광고별로 쪼개는** 방식이라 개인정보가 늘지 않습니다.
+
+④번 전환율은 **"오늘 미리보기 본 사람"과 "오늘 결제한 사람"을 나눈 값**입니다. 어제 미리보기 보고 오늘 결제한 사람은 분모와 분자가 어긋납니다.
+
+💡 **다만 이 문제는 이 제품에선 작습니다** — 우리 여정은 20분이면 끝나서 미리보기와 결제가 대부분 같은 자리에서 일어납니다. **방향 판단에는 충분하고, 소수점만 믿지 마세요.**
 
 ---
 

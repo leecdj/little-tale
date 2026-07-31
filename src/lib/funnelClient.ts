@@ -27,6 +27,24 @@ export type ClientFunnelStage =
    */
   | 'preview_reached'
   /**
+   * [계측 2026-07-31] 게임. 24슬롯이 몰입 장치인지 이탈 지점인지 판정할 유일한 수단.
+   * `game_skipped`가 `game_started`에 육박하면 게임이 방해물이라는 뜻이다.
+   */
+  | 'game_started'
+  | 'game_skipped'
+  /**
+   * [계측 2026-07-31] 결제 후 **가치 실현**. 산 사람이 실제로 값어치를 느꼈는지의 대리 지표다.
+   * 둘 다 0이면 "결제는 했는데 아무도 쓰지 않는" 상태 — 환불·불만의 선행 신호.
+   * `share_created`는 유일한 무료 유입 채널의 분자이기도 하다.
+   */
+  | 'share_created'
+  | 'pdf_downloaded'
+  /**
+   * [계측 2026-07-31] 사용자에게 실패가 **보인** 순간. 서버 로그와 달리 "사람이 겪었나"를 센다.
+   * 3rd-party 에러 트래킹이 0건이라(CONTEXT §5) 이게 유일한 사용자 체감 실패 신호다.
+   */
+  | 'error_shown'
+  /**
    * [계측 AIQ-P0-003] 사용자가 **직접 누른** 재시도. `refs §A2`가 재생성률을
    * "가장 강력한 암묵적 품질 신호"로 지목한다 — 결과물이 마음에 안 들었다는 뜻이니까.
    * ⚠️ 자동 self-heal(`retryPassRef`)과 반드시 구분한다. 섞으면 지표가 죽는다.
@@ -72,10 +90,56 @@ async function waitForSession(): Promise<boolean> {
   });
 }
 
+/** 유입 출처를 담아 두는 세션 키. 값은 `^[a-z0-9]{1,12}$`로 정제된 짧은 라벨뿐이다. */
+const SRC_KEY = 'funnel_src';
+
+/**
+ * 유입 출처 라벨을 세션에 기억한다. **랜딩에서 한 번만** 부른다.
+ *
+ * ## 왜 이게 개인정보가 아닌가 (이 설계의 존립 근거)
+ * 개인을 추적하는 게 아니라 **카운터를 광고별로 쪼개는 것**이다.
+ * `landing_view` 하나를 세던 것을 `landing_view__insta` / `landing_view__kakao`로 나눠 셀 뿐,
+ * "누가 어디서 왔다"는 어디에도 저장되지 않는다. 저장되는 행은 여전히 `(날짜, 단계, 숫자)`다.
+ * 그래서 처리방침의 "추적 도구 미사용"(PrivacyPolicy.tsx:92)과 충돌하지 않는다 —
+ * 쿠키도 기기 식별자도 심지 않는다.
+ *
+ * ## 왜 이렇게까지 좁게 정제하나
+ * 이 값이 **DB 컬럼이 아니라 단계 이름의 일부**가 되기 때문이다. 임의 문자열을 허용하면
+ * ①카디널리티가 폭발해 대시보드가 못 읽게 되고 ②URL로 아무 문자열이나 DB에 밀어넣는
+ * 경로가 열린다. 서버 RPC도 `^[a-z0-9_]{1,40}$`로 이중 검증하지만, 여기서 먼저 막는다.
+ *
+ * 사용법 — 광고 링크를 `littletale.co.kr/?src=insta`로 만들면 된다.
+ */
+export function captureFunnelSource(search: string): void {
+  try {
+    const raw = new URLSearchParams(search).get('src') ?? new URLSearchParams(search).get('utm_source');
+    if (!raw) return;
+    const clean = raw.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+    if (!clean) return;
+    // 먼저 기록된 출처를 이긴다 — 세션 중 링크를 다시 타도 최초 유입이 진실이다.
+    if (sessionStorage.getItem(SRC_KEY)) return;
+    sessionStorage.setItem(SRC_KEY, clean);
+  } catch {
+    /* 계측은 절대 본 흐름을 죽이지 않는다 */
+  }
+}
+
+function sourceSuffix(): string {
+  try {
+    const s = sessionStorage.getItem(SRC_KEY);
+    return s ? `__${s}` : '';
+  } catch {
+    return '';
+  }
+}
+
 export function trackFunnel(stage: ClientFunnelStage): void {
   try {
+    // 출처가 있으면 단계를 광고별로 쪼갠다. 없으면(직접 유입) 기존 이름 그대로 —
+    // 즉 **기존 대시보드 쿼리는 그대로 동작한다**(광고 트래픽만 별도 행으로 늘어난다).
+    const suffixed = `${stage}${sourceSuffix()}`;
     // 세션 1회 가드 — sessionStorage에 단계 이름 플래그만 남는다(PII 아님).
-    const key = SENT_KEY_PREFIX + stage;
+    const key = SENT_KEY_PREFIX + suffixed;
     if (sessionStorage.getItem(key) === '1') return;
     sessionStorage.setItem(key, '1');
 
@@ -85,7 +149,9 @@ export function trackFunnel(stage: ClientFunnelStage): void {
         sessionStorage.removeItem(key);
         return;
       }
-      await supabase.functions.invoke('track-funnel', { body: { stage } });
+      // ⚠️ `stage`가 아니라 `suffixed`를 보낸다 — 아니면 세션 가드만 광고별로 갈리고
+      //    DB엔 합쳐진 값이 들어가 광고 분해가 통째로 안 된다(원래 이 줄이 그랬다).
+      await supabase.functions.invoke('track-funnel', { body: { stage: suffixed } });
     })().then(() => undefined, () => undefined);
   } catch {
     /* 계측은 절대 본 흐름을 죽이지 않는다 */
