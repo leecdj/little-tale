@@ -13,6 +13,7 @@ import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
+import { isChatLoginGateEnabled } from "@/lib/chatEntryGate";
 import { Footer } from "@/components/Footer";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -88,6 +89,11 @@ const Login = () => {
   };
 
   const kakaoEnabled = isKakaoLoginEnabled();
+  /**
+   * 채팅 진입 게이트가 켜져 있으면 "로그인 없이 만들기"는 **거짓말이자 무한 루프**다
+   * (아래 CTA 주석 참조). 같은 flag를 읽으므로 롤백 시 자동으로 원상복구된다.
+   */
+  const chatGateEnabled = isChatLoginGateEnabled();
 
   /**
    * 카카오로 로그인/가입 — **`linkIdentity`**를 쓴다(`signInWithOAuth`가 아니다).
@@ -173,10 +179,14 @@ const Login = () => {
           </div>
         )}
 
-        {/* [6-3] 제품 기본 경로 = 로그인 없이 만들기. 구 화면은 이게 맨 아래 작은 링크였고,
-            화면에서 가장 크고 밝은 요소가 **비활성 카카오 버튼**이었다(감사 A·1·A·2).
-            위계를 제품 구조에 맞춘다 — 주 CTA는 "로그인 없이 시작". */}
-        {mode === "login" && (
+        {/* 🔴 [2026-07-31] 채팅 진입 게이트가 켜지면 이 버튼은 **막다른 길**이다.
+            게이트가 보낸 사용자가 이걸 누르면 홈으로 갔다가 캐릭터를 다시 고르고 시작을 눌러
+            **다시 이 화면으로 돌아온다** — 무한 루프이고, 하필 화면에서 가장 크고 밝은 버튼이
+            그 함정이다(편집장 실사용 지적). 게이트가 켜진 동안 "로그인 없이"는 사실도 아니다.
+
+            flag OFF(롤백) 상태에서는 익명 우선 진입이 여전히 제품 기본 경로이므로 그대로 둔다 —
+            [6-3]의 위계 판단(주 CTA가 비활성 카카오 버튼이면 안 된다)은 그 경로에서 유효하다. */}
+        {mode === "login" && !chatGateEnabled && (
           <Button
             variant="hero"
             size="lg"
