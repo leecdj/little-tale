@@ -20,7 +20,7 @@ import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
 import { Button } from '@/components/ui/button';
-import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, ShieldCheck, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
+import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
@@ -52,8 +52,11 @@ const HomePage = () => {
     samplesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // "왜 Little Tale인가" 카드 그리드 — 뷰포트 진입 시 1회 pop 순차 등장
+  // "왜 Little Tale인가" 카드 그리드 — 뷰포트 진입 시 1회 순차 등장
   const { ref: whyRef, inView: whyInView } = useInViewOnce<HTMLDivElement>();
+  // 브랜드 선언문 3문장 — 같은 rise-in을 90ms 간격으로. 새 모션을 만들지 않고
+  // "왜" 섹션과 같은 언어를 써야 이 블록만 튀지 않는다.
+  const { ref: stmtRef, inView: stmtInView } = useInViewOnce<HTMLDivElement>();
 
   // TopNav의 "동화책 만들기"가 타 페이지에서 /#create로 보내는 경우 — 마운트 후 폼으로 스크롤
   useEffect(() => {
@@ -224,8 +227,18 @@ const HomePage = () => {
                 20(같은 생각) / 30(다른 정보) / 88(다른 종류 — 샘플북은 글이 아니라 증거물이라
                 가장 크게 뗀다. 60은 여전히 배지에 붙어 보인다는 판정으로 키웠다). 좌측 열만 만진다(우측 생성 카드 높이에 영향 없음).
                 lg:pt-8은 걷어냈다 — 위 맞춤 시절의 보정값이라, 부모가 lg:items-center로 바뀐
-                지금은 오히려 중심을 다시 아래로 밀어 정렬을 깬다. */}
-            <div>
+                지금은 오히려 중심을 다시 아래로 밀어 정렬을 깬다.
+
+                [2026-07-31] **글 덩어리 전체를 데스크탑에서 112px 위로** (편집장 판정: "3cm 위로").
+                ⚠️ 방식이 중요하다 — `mt`/`pt` 같은 **레이아웃 속성으로 올리면 안 된다.**
+                  ① 물리 단위(cm) 매직넘버는 바로 위 주석의 lg:mt-[4.2cm] 실패와 같은 길이다.
+                  ② margin은 행 높이 계산에 참여해서, 방금 lg:min-h로 끊어 놓은
+                     "카드 높이 ↔ 좌측 위치" 결합을 되살린다(reviewer가 2회 FAIL로 잡은 그 문제).
+                `translate`는 레이아웃에 참여하지 않는다 — 행 높이도 카드도 건드리지 않고 **그림만** 올린다.
+                내부 간격(20/30/88)은 한 덩어리로 함께 올라가므로 그대로 유지된다.
+                112px ≈ 3cm(96dpi 기준 113.4px) — cm를 그대로 쓰지 않고 px로 고정한 이유는
+                cm이 브라우저·OS DPI 설정에 따라 실제 픽셀이 달라지기 때문이다. */}
+            <div className="lg:-translate-y-[112px]">
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -442,9 +455,11 @@ const HomePage = () => {
           구조=5장면 팔레트. 배경=기본(크림) — lilac 시도는 coral 라인과 충돌해 폐기(2026-07-30 판정).
           구 "왜 부모님들이 선택할까요?" 벤핏 4카드는 이 카드들에 결과 문장으로 녹였다(같은 날 판정):
           창의력→카드1 · 읽기습관/언어→카드3 · 가족추억→카드4 · 안전보장→그리드 하단 노트. */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
+      {/* [2026-07-31] 섹션 세로 패딩 64 → 88(데스크탑). "답답하다" 판정의 절반은 섹션 자체가
+          숨 쉴 곳이 없다는 것이었다 — 실측 밀도 0.94(세로 624px 중 584px가 텍스트 블록). */}
+      <section className="px-4 sm:px-6 py-12 sm:py-[88px]">
         <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-10">
+          <div className="text-center mb-6 sm:mb-8">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
               왜 Little Tale인가요?
             </h2>
@@ -469,7 +484,14 @@ const HomePage = () => {
               **텍스트 폭은 두고 그리드를 텍스트에 맞춰 좁혀 가운데 정렬**한다.
               880 = (리드 339 + 룰·간격 18 + 좌우 숨 ~60) × 2 + gap 48. 헤더는 섹션 폭 기준으로
               가운데 그대로라, 좁아진 그리드가 헤더 아래 자연스럽게 앉는다. */}
-          <div ref={whyRef} className="grid sm:grid-cols-2 gap-x-12 gap-y-8 max-w-[880px] mx-auto">
+          {/* [2026-07-31] "답답하다" 해소 — 실측 진단: **간격이 거꾸로였다.**
+              구 상태 row-gap 32 < column-gap 48. 무박스라 카드 경계가 없어 간격이 유일한 구분
+              수단인데 위아래가 좌우보다 좁아 4개가 한 덩어리로 뭉쳤다(항목 높이 146px 대비 4.6:1).
+              → row-gap을 걷어내고 **항목마다 상하 패딩 + 행 사이 1px 선**으로 바꾼다.
+              패딩 28/32 × 2 = 실질 행 간격 56/64px(열 간격 48보다 크다) + 선이 덩어리를 쪼갠다.
+              선을 다시 긋는 게 무박스 결정과 반쯤 충돌하지만, 여백만으로 가면 섹션이 130px
+              길어져 하단 FAQ·최종 CTA 도달률을 깎는다 — 선은 그 비용 없이 같은 분리를 준다. */}
+          <div ref={whyRef} className="grid sm:grid-cols-2 gap-x-12 max-w-[880px] mx-auto">
             {[
               {
                 eyebrow: '공동 저자',
@@ -501,12 +523,26 @@ const HomePage = () => {
                 // "만남에서 위기, 절정과 여운까지 … 얹혀"는 어렵다는 판정 → 평이한 말로 바꿨다.
                 eyebrow: '5막 구조',
                 title: '이야기 구조가 탄탄해요',
-                lead: '이야기가 시작되고, 문제가 생기고, 잘 풀리는 다섯 장면으로 짜여 있어 끝까지 지루하지 않아요.',
+                // 구 문장은 병렬이 깨져 있었다 — "시작되고 / 생기고"는 절인데 "잘 풀리는"은
+                // 관형어라, 독자가 세 번째 절을 기다리는 자리에 수식어가 왔다.
+                // 셋을 전부 절로 맞추고 종결어미로 닫는다. "함께"가 공동 저자 프레임도 받는다.
+                lead: '이야기가 시작되고, 문제가 생기고, 함께 해결해요. 다섯 장면이 탄탄해서 끝까지 지루하지 않아요.',
                 benefit: '끝까지 읽는 재미',
                 icon: <BookOpenCheck className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
               },
             ].map((item, i) => (
-              <div key={i} className="grid grid-cols-[auto,1fr] gap-x-4">
+              <div
+                key={i}
+                className={cn(
+                  'grid grid-cols-[auto,1fr] gap-x-4 py-7 sm:py-8',
+                  // 행 구분선 — **1열(모바일)과 2열(sm+)의 "마지막 행"이 다르다.**
+                  //   모바일: 4개가 세로로 쌓이므로 0·1·2에 선(3은 마지막이라 없음)
+                  //   sm+   : 2열이라 0·1이 첫 행 → 여기까지만 선, 2·3은 둘째 행이라 없음
+                  // 그래서 i===2만 "모바일엔 있고 데스크탑엔 없는" 분기를 탄다.
+                  i < 2 && 'border-b border-border',
+                  i === 2 && 'border-b border-border sm:border-b-0',
+                )}
+              >
                 {/* 좌측 코랄 룰 — 무박스에서 유일한 그래픽이라 등장 모션을 여기에 얹는다.
                     self-stretch가 없으면 콘텐츠 높이로 줄어 그라데이션이 안 보인다. */}
                 <span
@@ -529,7 +565,8 @@ const HomePage = () => {
                     {item.eyebrow}
                   </p>
                   <h3 className="text-base sm:text-lg text-foreground leading-snug break-keep">{item.title}</h3>
-                  <p className="mt-2.5 text-sm sm:text-[15px] text-foreground/80 leading-relaxed break-keep max-w-[38ch]">
+                  {/* leading-relaxed(1.625) → 1.78. 행간이 좁으면 짧은 단락도 빽빽해 보인다. */}
+                  <p className="mt-3 text-sm sm:text-[15px] text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
                     {item.lead}
                   </p>
                   {/* [2026-07-31] 칩에서 세이지(초록)를 뺐다 — 이 섹션은 크림 바탕에 코랄(아이브로우·룰)
@@ -545,11 +582,9 @@ const HomePage = () => {
             ))}
           </div>
 
-          {/* 안전 보장(구 벤핏 4번째 카드) — 카드가 아니라 그리드를 받치는 안심 한 줄로 통합 */}
-          <p className="mt-5 flex items-center justify-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
-            <ShieldCheck className="w-4 h-4 text-secondary shrink-0" aria-hidden />
-            아이에게 안전한 내용만 담기도록 설계했어요 — 부모님이 안심하고 사용할 수 있어요.
-          </p>
+          {/* [2026-07-31] 안전 보장 한 줄 제거(편집장 판정).
+              안심 메시지는 히어로 "아이 안전 콘텐츠" 배지와 FAQ "AI가 만드는 내용이 안전한가요?"에
+              이미 있어 이 자리는 세 번째 반복이었다. 안전 주장 자체가 사라진 게 아니다. */}
 
           {/* 중간 CTA — 히어로 폼과 최종 CTA 사이 전환 진입점(감사 F13) */}
           <div className="text-center mt-7">
@@ -567,12 +602,59 @@ const HomePage = () => {
           실사용자 후기(기명 동의) 확보 시 MomentsMarquee를 실후기 마퀴로 교체. */}
       <WaveDivider fillClass="fill-mint/20" />
       <section className="py-12 sm:py-16 bg-mint/20 overflow-hidden">
-        <div className="text-center mb-8 sm:mb-10 px-4">
-          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-            이런 순간을 만들어요
+        {/* [2026-07-31] 구 헤더("이런 순간을 만들어요" + "선물하고 싶은 순간들이에요")를
+            **브랜드 선언문 3문장**으로 교체.
+            구 헤더의 결함: 화자가 회사이고 서술이 **소망형**("선물하고 싶은")이라 부모에게
+            아무것도 약속하지 않았다. 게다가 아래 마퀴 6개는 전부 이미 구현된 기능인데
+            안 되는 일처럼 쓰여 있었다.
+
+            **창업자 편지가 아니라 선언문이다**(편집장 판정 "(가)"). 문장에 "저는/제가"가 없으므로
+            서명 줄·"왜 이걸 만들었냐면요" 헤더를 두지 않는다 — 사람이 말하는 형식인데
+            사람이 없으면 그게 더 어색하다.
+
+            위계는 **크기·색**으로만 준다(한글은 굵기축이 없어 font-semibold가 가짜 볼드로
+            렌더된다 — DESIGN.md §2). 14.5 → 21 → 16px.
+            ②를 h2로 두는 이유: 이 섹션의 주장을 담은 문장이라 스크린리더에 의미 있는 제목이 된다.
+            굵게 하지 않는 이유: 헤드라인이 아니라 **문장**으로 읽혀야 선언문이 된다. */}
+        <div ref={stmtRef} className="max-w-[640px] mx-auto px-6 text-center">
+          <p
+            style={{ animationDelay: '0ms' }}
+            className={cn(
+              'text-sm sm:text-[14.5px] text-muted-foreground leading-[1.7] break-keep',
+              stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+            )}
+          >
+            AI가 정답을 만드는 시대, 아이에게 필요한 건 스스로 생각하는 힘입니다.
+          </p>
+          {/* "세상에 하나뿐인"은 ③에만 남긴다 — 이미 이 페이지 2곳(샘플 섹션 소제목·
+              "왜" 섹션 1번 카드)에 있어, ②③에 다 넣으면 한 페이지에 네 번이 된다. */}
+          <h2
+            style={{ animationDelay: '90ms' }}
+            className={cn(
+              'mt-4 font-sans text-lg sm:text-[21px] leading-[1.6] tracking-tight text-foreground break-keep',
+              stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+            )}
+          >
+            Little Tale은 아이의 선택과 상상으로 완성되는 AI 동화입니다.
           </h2>
-          <p className="text-sm text-muted-foreground">Little Tale이 우리 가족에게 선물하고 싶은 순간들이에요.</p>
+          <p
+            style={{ animationDelay: '180ms' }}
+            className={cn(
+              // ⚠️ /78 같은 임의 불투명도를 쓰지 말 것 — Tailwind 기본 스케일은 5 단위라
+              // /78은 **클래스 자체가 생성되지 않고** 색이 통째로 안 먹는다(2026-07-31 검수 적발).
+              // /80은 "왜" 섹션 리드와 같은 값이라 일관되기도 하다.
+              'mt-4 text-[15px] sm:text-base text-foreground/80 leading-[1.7] break-keep',
+              stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+            )}
+          >
+            아이의 생각이 이야기가 되고, 세상에 하나뿐인 책이 됩니다.
+          </p>
         </div>
+
+        {/* 선언문 → 마퀴 연결. 구 소제목이 하던 일을 이 한 줄이 대신한다. */}
+        <p className="mt-9 sm:mt-11 mb-7 sm:mb-9 px-4 text-center text-sm text-muted-foreground">
+          책이 완성되면, 이런 순간들이 생겨요.
+        </p>
         <MomentsMarquee />
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
