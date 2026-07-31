@@ -45,25 +45,37 @@
 
 ## 2. Q4 — 결제받고 책 못 준 건 (SQL Editor) 🔴 **가장 먼저**
 
+> ⚠️ **2026-07-31 정정**: 초판 쿼리는 `paid + pages<20`을 전부 사고로 봤는데 **틀렸다.**
+> `storyPersistence.ts:39-40`이 명시한다 — **`paid + in-progress`는 정상 상태다**(결제 후 본문
+> 배달 중이거나, 배달 실패로 `canMarkCompleted(4,20)=false`라 in-progress로 고착된 책).
+> 초판대로 두면 **배달 중인 정상 건이 매번 사고로 잡힌다.** 아래가 정정본이다.
+
 Supabase 대시보드 → **SQL Editor** → 붙여넣기 → Run.
 
 ```sql
-SELECT id,
-       (created_at AT TIME ZONE 'Asia/Seoul') AS created_kst,
-       jsonb_array_length(coalesce(pages, '[]'::jsonb)) AS page_count,
-       status
-FROM stories
-WHERE payment_status = 'paid'
-  AND jsonb_array_length(coalesce(pages, '[]'::jsonb)) < 20
-ORDER BY created_at DESC;
+SELECT s.id,
+       (s.created_at AT TIME ZONE 'Asia/Seoul') AS created_kst,
+       jsonb_array_length(coalesce(s.pages, '[]'::jsonb)) AS page_count,
+       s.status,
+       o.status        AS order_status,   -- NULL = Toss 주문 원장에 없음(mock 시대 or 자가발급)
+       o.payment_key IS NOT NULL AS has_toss_key
+FROM stories s
+LEFT JOIN payment_orders o ON o.story_id = s.id
+WHERE s.payment_status = 'paid'
+  AND jsonb_array_length(coalesce(s.pages, '[]'::jsonb)) < 20
+  AND s.updated_at < now() - interval '1 hour'   -- 배달 중인 정상 건 제외
+ORDER BY s.created_at DESC;
 ```
 
-| 결과 | 뜻 | 할 일 |
-|---|---|---|
-| **0행** | 정상 | 다음으로 |
-| **1행 이상** | 🔴 **돈 받고 책을 못 줬다** | 결과를 AI에게 붙여넣기. 환불 또는 재생성 판단 |
+**두 열이 판정을 가른다:**
 
----
+| `order_status` | `has_toss_key` | 뜻 | 할 일 |
+|---|---|---|---|
+| `confirmed` | `true` | 🔴 **진짜 사고** — 돈이 실제로 들어왔는데 책이 없다 | 즉시 환불 또는 재생성 |
+| `NULL` | — | Toss 주문 원장에 없음 = **mock 결제 시대**(2026-07-30 이전) 또는 자가발급 | 정리 대상이지 사고 아님 |
+| `pending`/`failed` | — | 결제가 완료된 적 없는데 `paid`로 찍혀 있다 | 🔴 자가발급 경로 조사 |
+
+> **기준선**: `create-payment-order`(Toss 실배선)는 **2026-07-30**에 들어왔다. 그 이전 `created_kst`는 실결제가 존재할 수 없다.
 
 ## 3. KST 마이그레이션 (SQL Editor)
 
