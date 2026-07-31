@@ -21,19 +21,21 @@
 ## 1. 제품 정의
 
 - **한 줄 정의**: 아이가 AI와 대화하며 자기만의 동화책을 직접 만드는 서비스 (4~8세 자녀의 공동 저자 경험). 디지털 북 only, 실물책은 v2. (`docs/PRODUCT.md`)
-- **North Star**: 🟡 **AI 초안 — 아직 사람이 확정하지 않았다.** 리포에 North Star 문장이 명시된 곳은 0건이며, 아래는 코드·ADR·원가 구조가 이미 무엇을 최적화하고 있는지를 역으로 읽어 만든 후보다.
+- **North Star**: ✅ **확정 (2026-07-31, 편집장 결정 — `docs/audits/2026-07-31-north-star.md` §A·§12)**
 
-  | 후보 | 문장 | 이 제품의 어떤 사실이 뒷받침하나 | 이 North Star를 택하면 죽는 것 |
-  |---|---|---|---|
-  | **A. 완주 (권장)** | **"아이가 자기 힘으로 끝까지 만들어, 자기 이름이 박힌 책을 갖는다"** | 단건 판매(구독 0) · 20페이지 완결 구조 · Model C가 "완주 후 결제"로 배치됨 · 원가 84% 마진이 완주 1건당으로 계산됨 | 재방문·습관. 한 번 만들면 끝인 제품이 된다 |
-  | B. 공동 저작 | "아이의 말이 실제로 책을 바꾼다" | 차별점 #1 · 저작 팔레트 48조합 · ADR-0002 choice-based · P18 미선택목표 드롭 원칙 | 완주·전환. "잘 반영됐지만 아무도 사지 않는" 상태를 못 잡는다 |
-  | C. 재창작 | "아이가 두 번째 책을 만든다" | 책장(MyLibrary) · 6테마 × 24게임 = 반복 소비 여지 | 지금 단계에서 측정 불가(첫 책 전환도 미검증). **런칭 후로 미룰 것** |
+  > # **"동화를 읽는 아이에서, 동화를 만드는 아이로."**
 
-  **권장 = A.** 이유: 지금 제품이 실제로 판돈을 건 지점이 완주다. 무료 구간에 이미지 6~8장(≈350~470원)을 태우는 구조는 "완주해야 회수된다"는 베팅이고, 구독이 없어 리텐션 지표를 North Star로 두면 제품 구조와 지표가 어긋난다.
-- **North Star Metric**: 🟡 **AI 초안 — 확정 필요.**
+  **이 문장은 새로 만든 것이 아니라 이미 라이브다** — `src/pages/HomePage.tsx:214,220`. 실행 정의는 같은 파일 `:236` "아이가 직접 이야기를 만들고, 고르고, 그림책 한 권으로 완성합니다."
+
+  **감사 시 이 문장을 판정 기준으로 쓰는 법**: `소비(읽는) ↔ 창작(만드는)` 이분에 기능을 대면 된다. 아이가 **선택·창작·결정**하면 CORE/AMPLIFIER, **보기만** 하면 DILUTER다. (예: 이야기 밖 게임 인덱스 = 소비 → DILUTER 판정이 1초에 나온다.)
+
+  **폐기된 후보** (재론 금지 — 근거 = north-star 감사 §A-2): ~~A. 완주~~ / ~~B. 공동 저작~~ / ~~C. 재창작~~. A를 폐기한 이유는 틀려서가 아니라 **판정력이 없어서**다 — 모든 기능이 "완주에 기여한다"고 주장 가능해 아무것도 못 거른다. 완주는 North Star가 아니라 **NSM의 재료**다.
+  **런칭 후 재검토 1건**: A′ "동화를 읽는 아이에서, **자기 동화를 가진** 아이로." — "가진"을 넣으면 결제·책장·공유가 NEUTRAL에서 CORE로 올라온다. 재구매·책장 전략을 세울 때 다시 본다.
+- **North Star Metric**: 🟡 **AI 초안 — 확정 필요.** (North Star 문장은 확정됐으나 지표는 아직이다.)
   - **NSM = 주간 "완성·소유된 책" 수** — 정의: `payment_confirmed` **AND** 본문 20페이지 생성 완료. 결제만으로 세지 않는 이유 = 돈은 받았는데 책이 안 나온 건은 North Star상 실패다.
-  - **가드레일 지표(Goodhart 방지, `CLAUDE.md` 계약 vs 프록시 규율)** — NSM만 쫓으면 "아이 없이 어른이 후딱 만든 책"으로도 오를 수 있다. 짝으로 둘 것:
-    ① **아이 고유 입력 반영 수 / 책** (챗 10턴 중 실제로 책 본문을 바꾼 선택 수)
+  - ⚠️ **이 NSM은 North Star의 "만드는"을 못 센다** (north-star 감사 `NS-P0-002`). 완주와 결제만 세므로 **어른이 아이 없이 클릭해도 똑같이 오른다.** 아래 가드레일 ①이 선택이 아니라 필수인 이유다.
+  - **가드레일 지표(Goodhart 방지, `CLAUDE.md` 계약 vs 프록시 규율)** — 짝으로 둘 것:
+    ① **아이 고유 입력 반영 수 / 책** (챗 10턴 중 실제로 책 본문을 바꾼 선택 수). 구현 힌트 = `deriveGameStateV2`가 이미 배경·목표·동료·해결방법 4축을 뽑으므로 **폴백을 안 탄 개수**(0~4)를 세면 된다. PII 0. ⚠️ 별건으로 만들지 말고 `ANL-P0-001`(코호트) 실행 시 같은 배관에 얹는다.
     ② **환불·불만 0건 유지** (품질이 무너지면 NSM이 오르면서 신뢰가 죽는다)
   - ⚠️ **현재 계측으로는 NSM을 셀 수 없다.** `funnel_events`는 `day × stage` 집계라 "결제 AND 생성완료"의 교집합을 못 만든다. §6 지표 항목의 계측 설계를 먼저 실행해야 한다.
 - **현재 단계**: Pre-launch (`CLAUDE.md`). 프로덕션 도메인은 라이브(littletale.co.kr), **Toss는 테스트 키 선배선 상태 — 라이브 키는 가맹 심사 통과 시 교체**. 스토어 앱 없음(웹 only).
@@ -86,7 +88,7 @@
 - **Story Palette / Q10 / Fly On 등 내부 용어 정의**:
   - **companion / sprout** — 현행 단일 경험 라인. `companionNative = flag && sprout`. `strong`(15문항)은 폐기됐으나 flag-OFF 롤백 경로와 코드 공유 중(절대룰 #5).
   - **Q1~Q10** — 챗 질문 10개(`SPROUT_QUESTION_COUNT`). Phase A~F로 구간화(`_shared/types.ts` `CHAT_PHASE_INFO_*`).
-  - **Story Palette / 팔레트** — 테마별 전량 저작된 대사·선택지·책 산문 원장. 실체 = `_shared/prompts/storybook/companionBookProse.ts`(213KB) + `companionBook.ts` + 워크북(`workbooks-v6/*.xlsx`)로 왕복 편집.
+  - **Story Palette / 팔레트** — 테마별 전량 저작된 대사·선택지·책 산문 원장. 실체 = `_shared/prompts/companionBookProse.ts`(213KB) + `companionBook.ts` + `companionPalette.ts`(5,087줄) + 워크북(`workbooks-v6/*.xlsx`)로 왕복 편집. ⚠️ **`storybook/` 하위가 아니라 `prompts/` 직하다** — 경로 오기로 grep 0건이 "없음"으로 오독된 이력(`NS-P2-001`).
   - **choice card** — 챗 선택지 버튼의 그림 카드. `/assets/choice-cards/{option.id}.webp`. 문구와 그림이 **한 쌍**이라 카피 수정 시 그림도 재생성해야 한다.
   - **티저(teaser)** — Q4 직후 보여주는 미리보기 1장면. ADR-0023으로 **결정론 생성**(텍스트 LLM 0콜).
   - **Outline20 / STORYBOOK_PAGE_COUNT** — 완성 책 본문 20페이지. 질문 수와 별개.
@@ -122,7 +124,8 @@
   src/components/       studio/ book/ games/ ui(shadcn)/ + 공용
   src/lib/              도메인 로직 + *.test.ts (storyConstants·gameSlots·checkoutProduct·funnelClient…)
   supabase/functions/   Edge Functions 16개 + _shared/
-  supabase/functions/_shared/prompts/storybook/   저작 팔레트·산문 원장 (companionBookProse.ts 등)
+  supabase/functions/_shared/prompts/            저작 팔레트·산문 원장 (companionPalette·companionBookProse·companionBook·questions)
+  supabase/functions/_shared/prompts/storybook/  LLM 프롬프트 블록 (outlineBlock·writingRulesBlock 등) — 팔레트 아님
   supabase/functions/_shared/pipeline/            책 생성 파이프라인 (beatEnricher·storyAnalyzer·image…)
   supabase/migrations/  SQL 21개
   public/assets/        choice-cards 823 · scenes 268 · game 65 · character-art 20 · covers 4
