@@ -123,3 +123,27 @@ test("[위험5] trackFunnel은 실패를 삼킨다 — 계측이 본 흐름을 �
   assert.match(src.slice(fnStart, fnStart + 120), /:\s*void\s*\{/,
     "trackFunnel의 반환 타입이 void가 아니다 — 호출부가 await하면 계측이 본 흐름을 지연시킨다");
 });
+
+// ── 위험 6 (계측 배선) ───────────────────────────────────────────
+// 2026-07-31 추가. 이 네 스테이지가 사라지면 docs/DASHBOARD.md의 쿼리가 **조용히 0을 반환**한다.
+// 계측은 실패를 삼키도록 설계돼 있어(계약) 화면은 멀쩡한데 숫자만 안 는다 — 그래서 가드가 필요하다.
+test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 대시보드가 조용히 0이 된다)", () => {
+  const server = stripComments(at("..", "supabase", "functions", "generate-story-pages", "index.ts"));
+  for (const stage of ["book_authored", "book_llm_fallback_checksum", "book_llm_fallback_nodata", "book_completed"]) {
+    assert.ok(server.includes(`bumpFunnel("${stage}")`),
+      `서버 계측 ${stage}가 사라졌다 — 책 품질 경로 분해가 불가능해진다(docs/DASHBOARD.md ③)`);
+  }
+
+  const preview = stripComments(at("pages", "PreviewStory.tsx"));
+  for (const stage of ["preview_reached", "image_retry_clicked"]) {
+    assert.ok(preview.includes(`trackFunnel("${stage}")`),
+      `프런트 계측 ${stage}가 사라졌다 — 전환율 분모 또는 불만족 신호를 잃는다`);
+  }
+
+  // PII 0 계약: 계측에 storyId·userId를 실으면 개인정보 처리방침과 충돌한다.
+  const bumpCalls = server.match(/bumpFunnel\([^)]*\)/g) ?? [];
+  for (const c of bumpCalls) {
+    assert.match(c, /^bumpFunnel\("[a-z0-9_]{1,40}"\)$/,
+      `bumpFunnel에 리터럴 단계명이 아닌 값이 들어갔다 — PII 유출 경로가 된다: ${c}`);
+  }
+});

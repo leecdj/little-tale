@@ -20,6 +20,18 @@ export type ClientFunnelStage =
   | 'story_start_clicked'
   | 'chat_gate_blocked'
   | 'chat_gate_returned'
+  /**
+   * [계측 2026-07-31] 미리보기 **도달**. 기존 `preview_cover_requested`는 *요청*이라
+   * 생성 실패·중도 이탈까지 성공으로 집계됐다(analytics 감사). 이건 표지가 실제로 화면에
+   * 뜬 시점에만 발화한다 — 페이월 앞의 진짜 분모다.
+   */
+  | 'preview_reached'
+  /**
+   * [계측 AIQ-P0-003] 사용자가 **직접 누른** 재시도. `refs §A2`가 재생성률을
+   * "가장 강력한 암묵적 품질 신호"로 지목한다 — 결과물이 마음에 안 들었다는 뜻이니까.
+   * ⚠️ 자동 self-heal(`retryPassRef`)과 반드시 구분한다. 섞으면 지표가 죽는다.
+   */
+  | 'image_retry_clicked'
   | 'paywall_shown'
   | 'account_created'
   | 'payment_started';
