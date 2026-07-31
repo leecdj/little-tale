@@ -56,6 +56,7 @@
  * 세계 안이라 문턱을 또 넘을 이유가 없다.
  */
 import { GameGlyph } from "@/components/GameGlyph";
+import { trackFunnel } from "@/lib/funnelClient";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
 import { RotateCcw } from "lucide-react";
@@ -280,6 +281,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   const handleClear = useCallback(() => setPhase("clear"), []);
   // 스킵 = 조용히 이야기로 — 닫는 괄호 소리만 치고 즉시 복귀(게임은 장식, 답변은 그대로 확정)
   const handleSkip = useCallback(() => {
+    // [계측] 건너뛰기. `game_started`와 짝으로 읽는다 — 이 둘의 비율이
+    // "24슬롯이 몰입 장치인가 방해물인가"에 답하는 유일한 숫자다.
+    trackFunnel("game_skipped");
     sfxPortalClose();
     onContinue?.();
   }, [onContinue]);

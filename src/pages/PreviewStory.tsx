@@ -1388,6 +1388,9 @@ const PreviewStory = () => {
         return;
       }
       setActiveShareUrl(res.url);
+      // [계측] 결제 후 가치 실현 + 유일한 무료 유입 채널의 분자. 실패는 위에서 이미 return했으므로
+      // 여기 도달 = 링크가 실제로 만들어졌다.
+      trackFunnel("share_created");
       const how = await shareOrCopy(res.url, `${storyTitle} — ${coverByline(authorName)}`);
       if (how === "copied") toast({ title: "링크를 복사했어요", description: "붙여넣어 보내주세요." });
       else if (how === "failed") {
@@ -1423,8 +1426,12 @@ const PreviewStory = () => {
     try {
       const { generateStoryPdf } = await import("@/lib/generateStoryPdf");
       await generateStoryPdf(storyPagesRef.current, storyTitle, storyPagesRef.current[0]?.imageUrl);
+      // [계측] 성공한 뒤에만 센다 — await 앞에서 세면 실패한 다운로드도 "가치 실현"으로 잡힌다.
+      trackFunnel("pdf_downloaded");
     } catch (e) {
       console.error("PDF 생성 실패:", e);
+      // [계측] 사용자에게 **보인** 실패. 서버 로그와 달리 "사람이 겪었나"를 센다.
+      trackFunnel("error_shown");
       toast({ title: "PDF 생성 실패", description: "잠시 후 다시 시도해주세요.", variant: "destructive" });
     } finally {
       setIsDownloadingPdf(false);

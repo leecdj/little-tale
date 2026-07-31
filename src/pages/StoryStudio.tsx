@@ -3140,6 +3140,9 @@ const StoryStudio = () => {
                                 typeof window !== "undefined" &&
                                 window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
                               armGameMusicDelay(prefersReduced ? 0 : PORTAL_MS);
+                              // [계측] 게임 시작. `game_skipped`와 짝으로 봐야 뜻이 생긴다 —
+                              // 건너뜀이 시작에 육박하면 24슬롯이 몰입 장치가 아니라 방해물이라는 뜻이다.
+                              trackFunnel("game_started");
                               setGameSlot(resolveGameSlot(slot, cardIdx));
                               return;
                             }

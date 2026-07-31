@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
-import { trackFunnel } from '@/lib/funnelClient';
+import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
@@ -71,6 +71,9 @@ const HomePage = () => {
   // ⚠️ 신규 방문자는 이 시점에 아직 익명 세션이 없다(useAnonAuth는 App 루트 = 부모 effect라
   //    나중에 돈다) — trackFunnel이 내부에서 세션을 기다린다. 여기서 await하지 않는다.
   useEffect(() => {
+    // [계측] 유입 출처를 **landing_view보다 먼저** 잡는다 — 순서가 뒤집히면 첫 단계만
+    // 출처 없이 집계돼 광고별 퍼널의 분모가 사라진다(`?src=insta` → `landing_view__insta`).
+    captureFunnelSource(window.location.search);
     trackFunnel('landing_view');
   }, []);
 
