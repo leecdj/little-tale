@@ -72,6 +72,27 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  /**
+   * **어느 버튼을 눌렀는가.** `isSubmitting`은 "지금 뭔가 처리 중"(=전부 비활성)이고,
+   * 스피너는 **누른 버튼에만** 돌아야 한다.
+   *
+   * 🔴 실사용 관측(2026-07-31): 구글을 눌렀는데 카카오·로그인 버튼까지 동시에 "연결 중…"이
+   * 됐다 — 셋이 `isSubmitting` 하나를 보고 있었다. 사용자는 자기가 뭘 눌렀는지 잃어버리고,
+   * 카카오가 눌린 줄 알고 취소하러 간다.
+   */
+  const [pendingAction, setPendingAction] = useState<"kakao" | "google" | "email" | null>(null);
+
+  /** 처리 시작 — 눌린 버튼을 기억하고 전체를 잠근다. */
+  const beginAction = (which: "kakao" | "google" | "email") => {
+    setPendingAction(which);
+    setIsSubmitting(true);
+  };
+  /** 처리 끝(실패·복귀) — 잠금과 스피너를 함께 푼다. 한쪽만 풀면 유령 스피너가 남는다. */
+  const endAction = () => {
+    setPendingAction(null);
+    setIsSubmitting(false);
+  };
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
 
   /**
@@ -132,7 +153,7 @@ const Login = () => {
     });
     if (!v.ok) { setError(v.error ?? "입력을 확인해주세요"); return; }
     setError("");
-    setIsSubmitting(true);
+    beginAction("email");
 
     const up = await upgradeToEmailAccount(email, password);
     if (!up.ok) {
@@ -144,7 +165,7 @@ const Login = () => {
       } else {
         setError(up.error || "가입에 실패했어요");
       }
-      setIsSubmitting(false);
+      endAction();
       return;
     }
     trackFunnel("account_created");
@@ -155,7 +176,7 @@ const Login = () => {
     if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(가입은 계속):", rec.error);
 
     await ensureChildProfileForCurrentUser();
-    setIsSubmitting(false);
+    endAction();
     toast({ title: "가입 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
     navigate(returnTo ?? "/my-library", { replace: true });
   };
@@ -174,16 +195,16 @@ const Login = () => {
       if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "login" }); return; }
     }
 
-    setIsSubmitting(true);
+    beginAction("email");
     const res = await signInWithEmail(email, password);
     if (!res.ok) {
       setError(/invalid|credential/i.test(res.error || "") ? "이메일 또는 비밀번호가 올바르지 않아요" : (res.error || "로그인에 실패했어요"));
-      setIsSubmitting(false);
+      endAction();
       return;
     }
     // 로그인 계정의 child_profile id를 localStorage에 적재 (옛 익명 id 잔존 방지)
     await ensureChildProfileForCurrentUser();
-    setIsSubmitting(false);
+    endAction();
     toast({ title: "로그인 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
     // replace: 뒤로가기가 로그인 폼으로 되돌아가지 않게
     navigate(returnTo ?? "/my-library", { replace: true });
@@ -243,7 +264,7 @@ const Login = () => {
   const handleKakao = async () => {
     if (!requireSocialConsent()) return;
     setSocialError("");
-    setIsSubmitting(true);
+    beginAction("kakao");
     try {
       const { error: linkErr } = await supabase.auth.linkIdentity({
         provider: "kakao",
@@ -253,14 +274,14 @@ const Login = () => {
         console.error("[kakao] linkIdentity failed:", linkErr.message);
         abandonSocialConsent(); // 떠나지 못했다 — 고아 표식을 남기지 않는다
         setSocialError(kakaoLinkMessage(classifyLinkError(linkErr)));
-        setIsSubmitting(false);
+        endAction();
       }
       // 성공이면 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
       abandonSocialConsent();
       setSocialError(kakaoLinkMessage("unknown"));
-      setIsSubmitting(false);
+      endAction();
     }
   };
 
@@ -274,7 +295,7 @@ const Login = () => {
   const handleGoogle = async () => {
     if (!requireSocialConsent()) return;
     setSocialError("");
-    setIsSubmitting(true);
+    beginAction("google");
     try {
       const { error: linkErr } = await supabase.auth.linkIdentity({
         provider: "google",
@@ -284,14 +305,14 @@ const Login = () => {
         console.error("[google] linkIdentity failed:", linkErr.message);
         abandonSocialConsent(); // 떠나지 못했다 — 고아 표식을 남기지 않는다
         setSocialError(googleLinkMessage(classifyLinkError(linkErr)));
-        setIsSubmitting(false);
+        endAction();
       }
       // 성공이면 브라우저가 구글로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       console.error("[google] linkIdentity threw:", e instanceof Error ? e.message : e);
       abandonSocialConsent();
       setSocialError(googleLinkMessage("unknown"));
-      setIsSubmitting(false);
+      endAction();
     }
   };
 
@@ -314,9 +335,9 @@ const Login = () => {
       if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "password-reset" }); return; }
     }
 
-    setIsSubmitting(true);
+    beginAction("email");
     const res = await requestPasswordReset(email);
-    setIsSubmitting(false);
+    endAction();
     if (!res.ok) { setError(res.error || "메일 발송에 실패했어요"); return; }
     toast({ title: "메일을 보냈어요", description: "비밀번호 재설정 링크를 이메일에서 확인해주세요." });
     setMode("login");
@@ -389,13 +410,21 @@ const Login = () => {
         {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
             채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
         {mode === "login" && kakaoEnabled && (
-          <KakaoLoginButton onClick={() => { void handleKakao(); }} loading={isSubmitting} />
+          <KakaoLoginButton
+            onClick={() => { void handleKakao(); }}
+            loading={pendingAction === "kakao"}
+            disabled={isSubmitting}
+          />
         )}
 
         {/* 구글 = **두 번째 문**. 게이트가 켜진 뒤 이 화면의 신규 가입 경로가 카카오 하나뿐이라
             카카오가 없는 사용자가 제품에 못 들어왔다. 카카오 아래에 둔다 — 주 사용자가 국내 부모다. */}
         {mode === "login" && googleEnabled && (
-          <GoogleLoginButton onClick={() => { void handleGoogle(); }} loading={isSubmitting} />
+          <GoogleLoginButton
+            onClick={() => { void handleGoogle(); }}
+            loading={pendingAction === "google"}
+            disabled={isSubmitting}
+          />
         )}
 
         {mode === "login" && (
@@ -466,7 +495,7 @@ const Login = () => {
             disabled={isSubmitting}
             variant="hero" className="w-full h-11 rounded-xl font-bold"
           >
-            {isSubmitting
+            {pendingAction === "email"
               ? "처리 중..."
               : mode === "login"
                 ? "로그인"
