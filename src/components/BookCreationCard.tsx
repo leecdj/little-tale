@@ -122,6 +122,26 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
         {/* ===== Step 1: Type + Name ===== */}
         {creationStep === 'name' && (
           <>
+            {/* [2026-07-31] 주인공 **이름 → 종류** 순으로 맞바꿈(구: 종류 → 이름).
+                바로 위 프리뷰 카드가 "이름을 지어줄까요?"라고 묻고 있는데 정작 첫 입력이
+                10칸짜리 종류 그리드였다 — 프리뷰의 질문과 첫 입력이 어긋났다.
+                또 종류 그리드가 세로로 길어(2행 타일 + 직접입력) 모바일에서 이름 칸이
+                한참 아래로 밀려 못 보고 지나치기 쉬웠다.
+                ⚠️ 모바일 전용 `order-*`로 하지 않는다 — 시각 순서만 뒤집히고 DOM·탭 순서는
+                그대로라 키보드·스크린리더 사용자가 다른 순서를 겪는다. 전 폭 동일 순서로 간다. */}
+            {/* Character name */}
+            <div className="space-y-2.5">
+              <Label htmlFor="character-name" className="text-sm font-semibold text-foreground">주인공 이름</Label>
+              <Input
+                id="character-name"
+                placeholder="예: 루비, 코코, 별이"
+                value={localCharacter.name || ''}
+                onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value })}
+              />
+            </div>
+
+            <div className="border-t border-border/50" />
+
             {/* Character type grid — 5 columns, generous touch targets */}
             <div className="space-y-2.5">
               <Label className="text-sm font-semibold text-foreground">주인공 종류</Label>
@@ -154,24 +174,13 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
 
             <div className="border-t border-border/50" />
 
-            {/* Character name */}
-            <div className="space-y-2.5">
-              <Label htmlFor="character-name" className="text-sm font-semibold text-foreground">주인공 이름</Label>
-              <Input
-                id="character-name"
-                placeholder="예: 루비, 코코, 별이"
-                value={localCharacter.name || ''}
-                onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value })}
-              />
-            </div>
-
-            <div className="border-t border-border/50" />
-
-            {/* [T5 2026-07-30 CEO] 작가(아이) 이름 — **주인공 이름 아래로**.
+            {/* [T5 2026-07-30 CEO] 작가(아이) 이름 — **주인공 블록 아래로**(계속 유효).
                 구 배치는 화면 첫 입력이 작가 이름이었는데, 이 카드의 제목은 "주인공을
                 만들어봐요"이고 바로 위 프리뷰도 "내 주인공"이다. 아이 이름을 먼저 물으면
-                무엇을 만드는 화면인지가 흐려진다 — 주인공(종류→이름)을 먼저 세우고,
+                무엇을 만드는 화면인지가 흐려진다 — 주인공(이름→종류)을 먼저 세우고,
                 그 책을 누가 썼는지를 마지막에 묻는 순서가 화면의 주어와 일치한다.
+                (2026-07-31에 주인공 내부 순서만 종류→이름에서 이름→종류로 바뀌었고,
+                 "작가 이름은 맨 아래"라는 이 결정 자체는 그대로다.)
                 표지 바이라인("작가: OO")으로 흐르는 값이라 필드 자체는 그대로 유지. */}
             <div className="space-y-2.5">
               <Label htmlFor="author-name" className="text-sm font-semibold text-foreground">작가 이름</Label>
