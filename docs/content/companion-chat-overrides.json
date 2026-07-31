@@ -465,7 +465,7 @@
   },
   {
     "key": "friendship.ep1.climaxChat[1]",
-    "value": "나무 위에 숨어 있던 친구를 찾았어! \"나 여기서 기다렸어!\" 친구가 웃으며 내려왔어!"
+    "value": "\"나 여기서 기다렸어!\" 친구가 웃으며 나무에서 내려왔어!"
   },
   {
     "key": "friendship.ep1.echoChat[0]",
@@ -585,7 +585,7 @@
   },
   {
     "key": "friendship.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리만의 나무 아지트야."
+    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리만의 나무 아지트야. 오늘은 친구랑 셋이서 놀기로 했어!"
   },
   {
     "key": "friendship.greetingsChat[2]",
