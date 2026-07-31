@@ -11,7 +11,14 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Mail, ArrowRight, BookOpen } from "lucide-react";
 import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
-import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
+import {
+  signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser,
+  upgradeToEmailAccount, isEmailAlreadyRegistered,
+} from "@/lib/auth";
+import { validatePaymentAccountForm } from "@/lib/payments";
+import { recordTermsAgreement } from "@/lib/legalConsent";
+import { TermsAgreementCheckbox } from "@/components/TermsConsent";
+import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { isChatLoginGateEnabled } from "@/lib/chatEntryGate";
 import { Footer } from "@/components/Footer";
@@ -36,7 +43,17 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [mode, setMode] = useState<"login" | "forgot">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+
+  /**
+   * 이메일 직접 회원가입 — 카카오·구글이 **둘 다 없는** 사용자의 유일한 문.
+   *
+   * 왜 여기 있어야 하는가: 채팅 진입 게이트가 켜진 뒤 이 화면의 신규 가입 경로가 소셜뿐이었고
+   * (`/signup` 라우트 없음), 이메일 계정 생성은 **결제 화면에만** 있었다. 결제 화면에 가려면
+   * 책을 만들어야 하고 책을 만들려면 로그인해야 한다 — 소셜이 없으면 제품에 못 들어왔다.
+   */
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [agreedTerms, setAgreedTerms] = useState(false);
 
   /**
    * [감사 §B P0-2] 익명 상태에서 기존 계정으로 로그인하면 이 기기의 책이 **영구히** 사라진다
@@ -59,6 +76,53 @@ const Login = () => {
     } catch {
       return null;
     }
+  };
+
+  /**
+   * 이메일로 회원가입 — **`upgradeToEmailAccount`**(updateUser)를 쓴다. `signUp`이 아니다.
+   *
+   * 🔴 카카오·구글의 `linkIdentity`와 **같은 이유**다: 이 화면에 오는 사람은 익명 세션을
+   * 갖고 있고(게이트가 보낸 경우 포함), `signUp`은 **새 계정**을 만들어 그 uid를 갈아치운다
+   * → 만들던 것이 남의 것이 된다. `updateUser`는 현재 유저에 이메일·비번을 얹어 uid를 보존한다.
+   * 결제 화면의 계정 생성과 같은 함수·같은 규율이다(`PreviewStory.tsx` handleAccountSubmit).
+   *
+   * 검증(`validatePaymentAccountForm`)과 동의 기록(`recordTermsAgreement`)은 결제 화면 것을
+   * **그대로 재사용**한다 — 규칙을 복제하면 두 화면의 기준이 조용히 어긋난다. 특히 동의 기록은
+   * "계정이 실제로 생긴 뒤"에만 남겨야 한다(먼저 남기면 존재하지 않는 계정의 동의가 된다).
+   */
+  const handleSignup = async () => {
+    const v = validatePaymentAccountForm({
+      isAnonymous: true, // 이 폼은 항상 신규 계정 생성이다 — 비번·확인·동의를 전부 검사한다
+      email, password, passwordConfirm, agreedTerms, requiresConsent: true,
+    });
+    if (!v.ok) { setError(v.error ?? "입력을 확인해주세요"); return; }
+    setError("");
+    setIsSubmitting(true);
+
+    const up = await upgradeToEmailAccount(email, password);
+    if (!up.ok) {
+      // 이미 가입된 이메일이면 **로그인 탭으로 보낸다.** 여기서는 결제 화면과 달리 승계가 필요 없다 —
+      // 게이트 단계에는 아직 만들어진 책이 없고, 있더라도 아래 로그인 경로에 소실 경고가 걸려 있다.
+      if (isEmailAlreadyRegistered(up)) {
+        setMode("login");
+        setError("이미 가입된 이메일이에요. 비밀번호로 로그인해 주세요.");
+      } else {
+        setError(up.error || "가입에 실패했어요");
+      }
+      setIsSubmitting(false);
+      return;
+    }
+    trackFunnel("account_created");
+
+    // 동의 이력은 **계정이 생긴 뒤**에만 남긴다. 기록 실패로 가입을 되돌리지는 않는다 —
+    // 유저는 실제로 동의했고, 기록 실패는 우리 쪽 사정이다(legalConsent.ts와 같은 판단).
+    const rec = await recordTermsAgreement();
+    if (!rec.ok) console.error("[legal] 동의 이력 기록 실패(가입은 계속):", rec.error);
+
+    await ensureChildProfileForCurrentUser();
+    setIsSubmitting(false);
+    toast({ title: "가입 완료!", description: returnTo ? "보던 화면으로 돌아가요." : "내 책장으로 이동해요." });
+    navigate(returnTo ?? "/my-library", { replace: true });
   };
 
   const handleLogin = async (opts?: { lossAcknowledged?: boolean }) => {
@@ -193,7 +257,9 @@ const Login = () => {
           <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-base font-bold text-foreground">{mode === "login" ? "로그인" : "비밀번호 찾기"}</h1>
+          <h1 className="text-base font-bold text-foreground">
+            {mode === "login" ? "로그인" : mode === "signup" ? "회원가입" : "비밀번호 찾기"}
+          </h1>
         </div>
       </header>
 
@@ -262,35 +328,77 @@ const Login = () => {
             />
           </div>
 
-          {mode === "login" && (
+          {mode !== "forgot" && (
             <div className="space-y-1.5">
               <Label htmlFor="password">비밀번호</Label>
               <Input
-                id="password" type="password" placeholder="비밀번호"
+                id="password" type="password"
+                placeholder={mode === "signup" ? "6자 이상" : "비밀번호"}
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); if (error) setError(""); }}
-                autoComplete="current-password"
-                onKeyDown={(e) => { if (e.key === "Enter") void handleLogin(); }}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                onKeyDown={(e) => { if (e.key === "Enter") void (mode === "signup" ? handleSignup() : handleLogin()); }}
               />
             </div>
+          )}
+
+          {mode === "signup" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="password-confirm">비밀번호 확인</Label>
+              <Input
+                id="password-confirm" type="password" placeholder="한 번 더 입력해주세요"
+                value={passwordConfirm}
+                onChange={(e) => { setPasswordConfirm(e.target.value); if (error) setError(""); }}
+                autoComplete="new-password"
+                onKeyDown={(e) => { if (e.key === "Enter") void handleSignup(); }}
+              />
+            </div>
+          )}
+
+          {/* 동의는 **가입 폼에만** 붙는다 — 로그인은 이미 동의한 계정으로 들어오는 경로다.
+              기록(recordTermsAgreement)은 계정이 실제로 생긴 뒤에만 남긴다(handleSignup 주석). */}
+          {mode === "signup" && (
+            <TermsAgreementCheckbox
+              checked={agreedTerms}
+              onChange={(checked) => { setAgreedTerms(checked); if (error) setError(""); }}
+            />
           )}
 
           {error && <p className="text-xs text-destructive">{error}</p>}
 
           <Button
-            onClick={() => { void (mode === "login" ? handleLogin() : handleForgot()); }}
+            onClick={() => {
+              void (mode === "login" ? handleLogin() : mode === "signup" ? handleSignup() : handleForgot());
+            }}
             disabled={isSubmitting}
             variant="hero" className="w-full h-11 rounded-xl font-bold"
           >
-            {isSubmitting ? "처리 중..." : mode === "login" ? "로그인" : (<><Mail className="w-4 h-4 mr-1.5" />재설정 메일 받기</>)}
+            {isSubmitting
+              ? "처리 중..."
+              : mode === "login"
+                ? "로그인"
+                : mode === "signup"
+                  ? "가입하고 시작하기"
+                  : (<><Mail className="w-4 h-4 mr-1.5" />재설정 메일 받기</>)}
           </Button>
 
-          <div className="flex items-center justify-between text-xs">
-            {mode === "login" ? (
-              <button onClick={() => { setError(""); setMode("forgot"); }} className="text-muted-foreground hover:text-foreground">
-                비밀번호를 잊으셨나요?
-              </button>
-            ) : (
+          <div className="flex items-center justify-between gap-3 text-xs">
+            {mode === "login" && (
+              <>
+                <button onClick={() => { setError(""); setMode("forgot"); }} className="text-muted-foreground hover:text-foreground">
+                  비밀번호를 잊으셨나요?
+                </button>
+                {/* 소셜이 둘 다 없는 사용자의 유일한 문 — 있는 줄 모르면 없는 것과 같으므로
+                    로그인 폼 안에 둔다(별도 화면으로 빼면 게이트에서 온 사용자가 못 찾는다). */}
+                <button
+                  onClick={() => { setError(""); setPassword(""); setMode("signup"); }}
+                  className="font-semibold text-foreground underline underline-offset-2"
+                >
+                  이메일로 가입하기
+                </button>
+              </>
+            )}
+            {mode !== "login" && (
               <button onClick={() => { setError(""); setMode("login"); }} className="text-muted-foreground hover:text-foreground">
                 로그인으로 돌아가기
               </button>
