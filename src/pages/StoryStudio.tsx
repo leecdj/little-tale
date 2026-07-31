@@ -101,7 +101,6 @@ import { summaryRecallCards } from "@/lib/summaryRecall";
 import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
-import { bookCoverSrc } from "@/lib/bookCoverArt";
 import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
@@ -460,8 +459,6 @@ const StoryStudio = () => {
   // dev 전용 `?_popup=title|exit|save` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   const devPopupKey = devPopup();
   const [showTitleSelection, setShowTitleSelection] = useState(devPopupKey === 'title');
-  /** [S17] 제목 팝업의 표지 아트 — 로드 실패 시 null로 내려 하드커버 틀만 남긴다(안 깨짐) */
-  const [titleCoverSrc, setTitleCoverSrc] = useState<string | null>(() => bookCoverSrc(4));
   const [showSaveLoginDialog, setShowSaveLoginDialog] = useState(devPopupKey === 'save');
   /** [이탈 가드] 답변≥1에서 뒤로가기 오탭 시 확인 — 4-6세 오탭=세션 소실 방지 (studioExitGuard.ts) */
   const [showExitConfirm, setShowExitConfirm] = useState(devPopupKey === 'exit');
@@ -2557,42 +2554,11 @@ const StoryStudio = () => {
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
         <DialogContent className="max-w-md rounded-2xl">
           <DialogHeader>
-            {/* [S17 · 감사 D-3] 인터스티셜에서 **태어난 그 책**이 여기 이어진다 — 표준 Dialog
-                문법(삭제 확인과 동일)이 감정을 절단하던 지점. 같은 표지 자산(state 4)·같은
-                하드커버 틀(SceneInterstitial 피날레와 동일 클래스)이라 시각이 연속되고,
-                고른 제목이 그 표지 위에 즉시 각인된다. 이미지 실패 시 틀만 남는다(안 깨짐). */}
-            <m.div
-              initial={{ opacity: 0, scale: 0.86, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 260, damping: 18 }}
-              className="mx-auto mb-1 flex h-32 w-24 flex-col gap-1 rounded-[4px_12px_12px_4px] border-2 border-[hsl(var(--gold,42_66%_54%)/0.9)] bg-[linear-gradient(150deg,hsl(var(--hardcover-hi,12_54%_50%)),hsl(var(--hardcover,8_46%_40%)))] p-1.5 pl-3 shadow-[inset_0_0_0_3px_hsl(var(--gold,42_66%_54%)/0.3)]"
-              aria-hidden
-            >
-              <span className="relative flex-1 overflow-hidden rounded-[2px_4px_4px_2px] border border-[hsl(var(--gold,42_66%_54%)/0.55)] bg-[hsl(var(--paper,40_60%_96%))]">
-                {titleCoverSrc && (
-                  <img src={titleCoverSrc} alt="" className="h-full w-full object-cover" onError={() => setTitleCoverSrc(null)} />
-                )}
-                {/* 각인 — 고른 제목이 표지에 얹힌다(미선택이면 빈 표지 그대로) */}
-                {(customTitle.trim() || selectedTitle) && (
-                  // key는 **모드 단위 고정** — 텍스트를 key에 넣으면 커스텀 제목을 타이핑하는
-                  // 동안 글자마다 리마운트+팝이 재생된다(S14 BookCreationCard에서 같은 결함을
-                  // 이미 고쳤고 여기서 재발했다 — 2026-07-31 리뷰). 후보↔커스텀 전환 때만 팝.
-                  <m.span
-                    key={customTitle.trim() ? "custom" : "suggested"}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ type: "spring", stiffness: 320, damping: 20 }}
-                    className="absolute inset-x-0.5 top-1.5 line-clamp-2 text-center text-[9px] font-bold leading-tight text-foreground drop-shadow-[0_1px_0_hsl(var(--paper,40_60%_96%))]"
-                  >
-                    {customTitle.trim() || selectedTitle}
-                  </m.span>
-                )}
-              </span>
-              <span className="flex flex-col gap-0.5 px-0.5">
-                <i className="h-0.5 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
-                <i className="h-0.5 w-2/3 rounded bg-[hsl(var(--gold,42_66%_54%)/0.75)]" />
-              </span>
-            </m.div>
+            {/* [2026-07-31 CEO 지시] 상단 하드커버 목업(표지 썸네일 + 제목 각인)을 제거했다.
+                이전 근거는 "인터스티셜의 그 책이 여기로 이어진다"였지만, 실제 화면에서는
+                제목 후보 3개·직접 입력·CTA 위에 96×128 장식이 얹혀 다이얼로그가 길어지고
+                시선이 먼저 그림에 붙었다. 표지는 미리보기에서 **진짜 표지**로 보게 된다.
+                되살릴 때는 장식이 아니라 실제 표지 자산이 확정된 뒤에. */}
             <DialogTitle className="text-xl font-bold">우리가 만든 이야기</DialogTitle>
             {storySummary && (
               <DialogDescription className="text-sm mt-2 leading-relaxed">

@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FROM_LIBRARY } from '@/lib/previewEntry';
 import { TopNav } from '@/components/TopNav';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { Mascot } from '@/components/ui/Mascot';
@@ -610,7 +611,7 @@ const MyLibrary = () => {
             {!isLoadingCompleted && paidInProgress.map((b) => (
               <button
                 key={b.id}
-                onClick={() => navigate(`/preview/${b.id}`)}
+                onClick={() => navigate(`/preview/${b.id}`, { state: FROM_LIBRARY })}
                 className="w-full text-left bg-card border border-primary/30 rounded-2xl p-4 shadow-sm hover:border-primary/50 transition-colors touch-target"
               >
                 <div className="flex items-center gap-3">
@@ -684,7 +685,7 @@ const MyLibrary = () => {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => navigate(`/preview/${book.id}`)}
+                        onClick={() => navigate(`/preview/${book.id}`, { state: FROM_LIBRARY })}
                         className="h-9 rounded-xl gap-1.5"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
