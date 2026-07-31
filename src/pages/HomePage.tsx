@@ -15,7 +15,8 @@ import { BookCreationCard } from '@/components/BookCreationCard';
 import { StoryDetailsCard } from '@/components/StoryDetailsCard';
 import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
 import { WaveDivider } from '@/components/WaveDivider';
-import { MomentsMarquee } from '@/components/MomentsMarquee';
+import { MomentsList } from '@/components/MomentsList';
+import { ChoiceDemo } from '@/components/ChoiceDemo';
 import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
@@ -602,10 +603,10 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ========== MOMENTS — 구 후기 자리(민트 블록)의 준법 대체 ========== */}
+      {/* ========== 선언문 + 선택 시연 — 구 후기 자리(민트 블록)의 준법 대체 ========== */}
       {/* 🔴 후기 형식 금지: 별점·이름·나이·"후기"·"진짜" 라벨을 쓰면 표시광고법 리스크가
-          되돌아온다(감사 F1). 약속 프레임("만들고 싶은 순간")으로만 쓴다.
-          실사용자 후기(기명 동의) 확보 시 MomentsMarquee를 실후기 마퀴로 교체. */}
+          되돌아온다(감사 F1). 약속 프레임으로만 쓴다.
+          실사용자 후기(기명 동의) 확보 시 MomentsList 자리를 실후기로 교체. */}
       <WaveDivider fillClass="fill-mint/20" />
       <section className="py-12 sm:py-16 bg-mint/20 overflow-hidden">
         {/* [2026-07-31] 구 헤더("이런 순간을 만들어요" + "선물하고 싶은 순간들이에요")를
@@ -662,9 +663,22 @@ const HomePage = () => {
           </h2>
         </div>
 
-        {/* 선언문 ↔ 마퀴 간격. ②가 곧 착지라 연결 문구 없이 여백만 둔다. */}
+        {/* [2026-07-31] 마퀴 → **좌 시연 · 우 순간** 2열.
+            구 상태는 이 자리가 "약속 6줄"뿐이라 증거가 0이었다. 왼쪽이 아이가 실제로
+            무엇을 하는지를 **재생해서 보여주고**(질문 → 카드 두 장 → 선택 → 그 선택이 만든
+            문장), 오른쪽이 "그래서 뭐가 남는지"를 말한다. 시연 자산은 전부 실제 제품 것이다.
+
+            2열은 **lg부터** — 데모가 최대 420px, 리스트가 ~380px라 md(768)에서 2열로 쪼개면
+            둘 다 찌그러진다.
+            **모바일은 순간 리스트를 아예 감춘다**(편집장 판정) — 세로가 길어지고,
+            데모 하나만으로 이 섹션의 일이 성립한다. */}
         <div className="h-9 sm:h-11" aria-hidden />
-        <MomentsMarquee />
+        <div className="max-w-[1100px] mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-9 lg:gap-14 items-center">
+          <ChoiceDemo />
+          <div className="hidden lg:block">
+            <MomentsList />
+          </div>
+        </div>
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
 

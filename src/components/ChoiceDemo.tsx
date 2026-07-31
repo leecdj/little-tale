@@ -1,0 +1,161 @@
+import { useEffect, useRef, useState } from 'react';
+import { Mascot } from '@/components/ui/Mascot';
+import { CHOICE_DEMO_SETS, choiceCardSrc } from '@/lib/choiceDemoSets';
+import { useInViewOnce } from '@/hooks/useInViewOnce';
+import { cn } from '@/lib/utils';
+
+/**
+ * 랜딩 "선택 시연" — 아이가 무엇을 하는지 말로 설명하지 않고 **재생해서 보여준다.**
+ *
+ * 질문 → 카드 두 장 → 한 장이 선택되고 다른 장이 흐려짐 → 그 선택이 만든 문장.
+ * 같은 질문에서 **두 개의 다른 책이 갈리는 것**이 이 시연의 전부다.
+ *
+ * 🔴 여기 나오는 질문·카드그림·결과문장은 **전부 실제 제품 자산**이다(연출 아님).
+ *    문구는 `choiceDemoSets.ts`(팔레트 스냅샷), 그림은 `public/assets/choice-cards/`.
+ *    스냅샷이 원본과 어긋나면 `choiceDemoSets.test.ts`가 깨진다.
+ *
+ * ⚠️ 자동 재생인 이유: 클릭을 요구하면 대부분 누르지 않아 시연이 없는 것과 같아진다.
+ *    대신 (a) 뷰포트에 들어와야 시작하고 (b) reduced-motion이면 완성 상태로 정지한다.
+ */
+
+/** 단계별 시작 시각(ms). 한 사이클 = 마지막 단계 + 여운. */
+const PHASE_AT = { question: 250, options: 950, picked: 2100, result: 2700 } as const;
+const CYCLE_MS = 5200;
+/**
+ * 세트를 한 바퀴 돌면 멈춘다. 무한 반복은 **WCAG 2.2.2(Pause/Stop/Hide)** 위반이다 —
+ * 5초 넘게 자동 갱신되는 콘텐츠엔 멈출 수단이 있어야 하는데, 랜딩에 정지 버튼을 두는 건
+ * 과하다. 그래서 "스스로 멈춘다"로 푼다. 세 세트를 다 보여준 뒤 마지막 상태로 남는다.
+ */
+const MAX_CYCLES = CHOICE_DEMO_SETS.length;
+
+export const ChoiceDemo = () => {
+  const { ref, inView } = useInViewOnce<HTMLDivElement>();
+  const [index, setIndex] = useState(0);
+  /** 0=초기 1=질문 2=선택지 3=선택됨 4=결과 */
+  const [phase, setPhase] = useState(0);
+  /** 카드 그림 로드 실패한 option id — 깨진 이미지 아이콘 대신 색 타일로 대체 */
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const timers = useRef<number[]>([]);
+
+  const reduced =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    if (!inView) return;
+    // reduced-motion: 타이머를 아예 돌리지 않고 첫 세트의 **완성 상태**만 보여준다.
+    // (모션을 끄면서 콘텐츠까지 감추면 안 된다 — 그건 정보 손실이다.)
+    if (reduced) { setPhase(4); return; }
+
+    const clear = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+    const play = () => {
+      clear();
+      setPhase(0);
+      timers.current = [
+        window.setTimeout(() => setPhase(1), PHASE_AT.question),
+        window.setTimeout(() => setPhase(2), PHASE_AT.options),
+        window.setTimeout(() => setPhase(3), PHASE_AT.picked),
+        window.setTimeout(() => setPhase(4), PHASE_AT.result),
+      ];
+    };
+    play();
+    let shown = 1;
+    const cycle = window.setInterval(() => {
+      if (shown >= MAX_CYCLES) { clearInterval(cycle); return; }  // 한 바퀴 돌면 정지
+      shown += 1;
+      setIndex((i) => (i + 1) % CHOICE_DEMO_SETS.length);
+      play();
+    }, CYCLE_MS);
+    return () => { clear(); clearInterval(cycle); };
+  }, [inView, reduced]);
+
+  const set = CHOICE_DEMO_SETS[index];
+  const [a, b] = set.options;
+
+  return (
+    <div ref={ref} className="w-full max-w-[420px] mx-auto">
+      <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px]">
+        {/* 화자 표시 — 실제 챗과 같은 "이야기 친구".
+            🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역). 이 역할의 기성 컴포넌트가
+            이미 있다 — ChatBubble·StudioChatLog가 쓰는 Mascot tone="companion". 새로 만들지 않는다.
+            animate={false}: 이 카드 안에서 이미 4단 시연이 움직이므로 아바타까지 흔들면 과하다. */}
+        <div className="flex items-center gap-2 mb-3.5">
+          <Mascot tone="companion" size={26} animate={false} />
+          <span className="text-xs text-muted-foreground">이야기 친구</span>
+        </div>
+
+        {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
+            방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
+            reduced-motion에선 애초에 완성 상태로 정지한다. */}
+        <div>
+          <p
+            className={cn(
+              'inline-block max-w-[92%] rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5',
+              'text-[14.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
+              phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
+            )}
+          >
+            {set.question}
+          </p>
+
+          <div
+            className={cn(
+              'grid grid-cols-2 gap-2.5 mt-3.5 transition-all duration-300 ease-out',
+              phase >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
+            )}
+          >
+            {[a, b].map((opt, i) => {
+              const chosen = i === 0;
+              return (
+                <div
+                  key={opt.id}
+                  className={cn(
+                    'rounded-xl overflow-hidden bg-card border-2 shadow-md',
+                    'transition-all duration-300 ease-out',
+                    phase >= 3 && chosen && 'border-primary -translate-y-1 scale-[1.02]',
+                    phase >= 3 && !chosen && 'opacity-40 border-transparent',
+                    phase < 3 && 'border-transparent',
+                  )}
+                >
+                  {/* 카드 그림은 장식이 아니라 선택지 자체지만, 라벨이 바로 아래 있으므로
+                      중복 낭독을 피해 alt는 비운다.
+                      onError 폴백: 이 섹션의 존재 이유가 **증거**라, 깨진 이미지 아이콘이 뜨면
+                      구 마퀴보다 신뢰를 더 깎는다. 실패하면 조용한 색 타일로 대체한다
+                      (정적 번들 자산이라 재시도 machinery까지는 과하다 — ChoiceCards는
+                      런타임 생성 자산이라 재시도를 쓴다). */}
+                  {failed[opt.id] ? (
+                    <span className="block w-full aspect-square bg-muted" aria-hidden />
+                  ) : (
+                    <img
+                      src={choiceCardSrc(opt.id)}
+                      alt=""
+                      loading="lazy"
+                      onError={() => setFailed((f) => ({ ...f, [opt.id]: true }))}
+                      className="block w-full aspect-square object-cover"
+                    />
+                  )}
+                  <span className="block px-2 py-1.5 text-xs leading-snug text-foreground break-keep">
+                    {opt.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            className={cn(
+              'mt-3.5 rounded-xl bg-muted px-3.5 py-3 transition-all duration-[400ms] ease-out',
+              phase >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
+            )}
+          >
+            <span className="block text-[10.5px] tracking-wide text-primary mb-1">
+              아이가 고른 대로 이야기가 이어져요
+            </span>
+            <span className="block text-sm leading-relaxed text-foreground break-keep">{a.result}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
