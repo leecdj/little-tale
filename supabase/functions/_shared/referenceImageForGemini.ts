@@ -13,25 +13,43 @@ import { fetchWithTimeout } from "./fetchWithTimeout.ts";
  *
  * 판정 규칙
  *  - https만 (자사 Storage는 https다 — http는 다운그레이드 경로라 제외)
- *  - 호스트가 SUPABASE_URL의 호스트와 정확히 일치
- *  - `supabaseUrl`이 없거나 파싱 불가면 **fail-closed**(전부 거부)
+ *  - 호스트가 **허용 호스트 중 하나와 정확히 일치**
+ *  - 허용 호스트를 하나도 못 구하면 **fail-closed**(전부 거부)
  *
  * ⚠️ 이 검사만으로는 부족하다 — 허용 호스트가 302를 반환하면 임의 호스트로 이동한다.
  * 호출부가 `redirect: "manual"`을 함께 걸어야 실제로 닫힌다(fetchRemoteImageAsBase64 참조).
+ *
+ * ## 왜 호스트가 둘일 수 있나 (2026-07-31)
+ * Supabase 프로젝트는 `<ref>.supabase.co` 외에 **vanity 서브도메인**(`littletale.supabase.co`)이나
+ * 커스텀 도메인을 가질 수 있다. 그때 **프런트가 만드는 Storage 공개 URL의 호스트**(클라이언트에
+ * 설정된 `VITE_SUPABASE_URL` 기준)와 **Edge에 주입되는 `SUPABASE_URL`** 이 서로 달라진다.
+ *
+ * 🔴 어긋나면 참조 초상이 전부 거부되고 **캐릭터 일관성이 조용히 죽는다**(절대룰 #8) —
+ * 이미지는 계속 생성되므로 에러도 안 나고, 주인공 얼굴만 페이지마다 달라진다.
+ * 그래서 전환 기간에는 **양쪽 호스트를 모두 허용**한다. `SUPABASE_ALT_URL`이 없으면
+ * 동작은 종전과 byte-동일하다(허용 호스트 1개).
  */
-export function pickAllowedImageUrl(u: unknown, supabaseUrl: string | undefined | null): string | null {
+export function pickAllowedImageUrl(
+  u: unknown,
+  supabaseUrl: string | undefined | null,
+  altUrl?: string | undefined | null,
+): string | null {
   if (typeof u !== "string") return null;
   const t = u.trim();
   if (!/^https:\/\//i.test(t)) return null;
-  let allowedHost = "";
+
+  const hostOf = (raw: string | undefined | null): string => {
+    try {
+      return new URL(raw ?? "").host;
+    } catch {
+      return "";
+    }
+  };
+  const allowed = new Set([hostOf(supabaseUrl), hostOf(altUrl)].filter(Boolean));
+  if (allowed.size === 0) return null; // fail-closed
+
   try {
-    allowedHost = new URL(supabaseUrl ?? "").host;
-  } catch {
-    return null;
-  }
-  if (!allowedHost) return null;
-  try {
-    return new URL(t).host === allowedHost ? t : null;
+    return allowed.has(new URL(t).host) ? t : null;
   } catch {
     return null;
   }
@@ -125,8 +143,10 @@ export async function resolveReferenceImageInlinePart(input: {
   const fromBible = tryDataString(vaUrl);
   if (fromBible) return fromBible;
 
+  // `SUPABASE_ALT_URL` — vanity 서브도메인/커스텀 도메인 전환 기간의 **두 번째 허용 호스트**.
+  // 미설정이면 허용 호스트가 1개라 종전과 동일하다(위 함수 주석 참조).
   const httpsPick = (u: unknown): string | null =>
-    pickAllowedImageUrl(u, Deno.env.get("SUPABASE_URL"));
+    pickAllowedImageUrl(u, Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_ALT_URL"));
 
   const remote =
     httpsPick(input.referenceImageUrl) ||
