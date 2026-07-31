@@ -2545,8 +2545,11 @@ const StoryStudio = () => {
       )}
 
       {/* 채팅 진입 1회 볼륨 인지 배너 — 소리(readAloud) ON일 때만. 오디오 언락은 상류에서
-          처리되므로(HomePage/MyLibrary) 이 배너는 흐름을 막지 않는 넛지로만 뜬다. */}
-      {readAloud && <ChatSoundNotice />}
+          처리되므로(HomePage/MyLibrary) 이 배너는 흐름을 막지 않는 넛지로만 뜬다.
+          ⚠️ 관문이 떠 있는 동안은 렌더하지 않는다 — 배너는 z-60이라 관문(z-100) **뒤에 가려진 채**
+          6초 자동소멸 타이머가 돌아, 아이가 늦게 탭하면 넛지를 한 번도 못 보고 소진된다.
+          빨리 탭하면 반대로 관문 문구("소리가 나와요")와 배너 문구가 곧바로 겹친다. */}
+      {readAloud && !needsStartGesture && <ChatSoundNotice />}
 
       {/* Title Selection Dialog */}
       <Dialog open={showTitleSelection} onOpenChange={setShowTitleSelection}>
