@@ -20,8 +20,26 @@
  * - 키 생성·판정 순수 로직은 `./tts/rateLimit.ts`가 이미 갖고 있고 테스트도 돼 있다.
  *   ⚠️ 그 파일을 **옮기지 않는다** — `generate-tts`가 그걸 쓰는 채로 프로덕션에서 방금
  *   검증됐다(2026-07-29, tts_usage 버킷 생성 실측). 옮기면 재배포·재검증이 필요해진다.
- * - 3번째 축: `subject`(storyId 등)가 있으면 그것으로, 없으면 **per-IP 일일** 버킷으로 떨어진다.
+ * - 2번째 축(10분 창) · 3번째 축: **계정(actor)이 있으면 계정으로, 없으면 IP로** 떨어진다.
+ *   3번째 축은 호출부가 `subject`(storyId 등)를 주면 그게 우선이다.
  *   상수를 쓰면 그 버킷이 전 유저 공용이 되어 한 명 때문에 전체가 막힌다.
+ *
+ * ## 왜 IP가 아니라 계정인가 (2026-07-31)
+ * IP 축은 **한국 모바일에서 무고한 사용자를 막는다.** 통신 3사는 CGNAT라 수백~수천 명이
+ * 공인 IP 하나를 공유하고, 우리 주 사용자는 부모 폰이다. 카페·학교 와이파이도 같다.
+ * 실측(2026-07-30): `ipday:img-char:<한 사용자 IP>` 카운트 32 → `img-char`의 3번째 축
+ * 한도 20 초과로 429. 캐릭터 생성·미리보기 이미지가 그 IP에서 전부 죽었다. 한 사람이
+ * 그랬으니 CGNAT 뒤 수백 명이면 아침에 다 태우고 나머지는 하루 종일 못 쓴다.
+ *
+ * 이제 채팅 진입 로그인(ADR-0026)이 라이브고 익명 로그인도 정상 세션이라 **실사용 요청에는
+ * 항상 계정 JWT가 있다.** 그래서 축을 계정으로 옮긴다. JWT가 없는 요청(순수 curl 등)은
+ * 예전 그대로 IP 버킷으로 떨어지므로 무인증 남용 방어는 유지된다.
+ *
+ * ⚠️ **JWT 서명은 검증하지 않는다**(`actorFromAuthHeader` 주석 참조). 이 축들은 원래부터
+ * 공격자 통제 값이었다 — XFF는 위조 가능하고(`clientIpFromXff` 주석의 실측), `subject`는
+ * 호출자가 보내는 문자열이다. 즉 적대적 방어선은 예나 지금이나 **global 축**이고, 계정 축은
+ * "정직한 트래픽의 공정 분배 + 사고성 폭주 차단"이 목적이다. 계정으로 바꿔도 적대적 강도는
+ * 그대로이고 정직한 사용자 경험만 크게 나아진다.
  *
  * ## fail-closed
  * RPC가 실패하면 통과가 아니라 **차단**이다. fail-open이면 카운터가 죽는 순간 방어도 함께
@@ -40,8 +58,7 @@ export type { Limits };
  * (마지막 홉 = 회전하는 플랫폼 프록시라 IP 축이 전면 무효였다).
  *
  * 이 가드는 `generate-character-images`(요청당 Gemini 3장+Vision 3콜)를 포함한 유료 API 7개가 쓴다.
- * ⚠️ `guardPaidCall`을 subject 없이 호출하면 ip축과 3번째 축이 **둘 다 이 값**으로 붕괴한다
- * (`generate-character-images/index.ts` 사례) — 그 경우 남는 방어는 전역 상한뿐이다.
+ * **계정 JWT가 없는 요청에서만** 축으로 쓰인다 — 있으면 계정 축이 대신한다(파일 상단 주석).
  */
 export function clientIp(req: Request): string {
   return clientIpFromXff(req.headers.get("x-forwarded-for"));
@@ -51,14 +68,82 @@ function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** per-IP 일일 버킷 — subject가 없을 때의 3번째 축. */
+/** UTC 날짜(YYYY-MM-DD) — 일일 버킷 접미사. */
+function dayStamp(d: Date): string {
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/**
+ * 10분 창 스탬프(UTC) — `ipWindowKey`와 **같은 경계**여야 한다.
+ * 다르면 계정 요청과 무인증 요청이 서로 다른 시각에 창을 갈아 끼워 한도 해석이 흔들린다.
+ * (드리프트는 `rateLimit.test.ts`의 "계정 창 경계 == IP 창 경계" 테스트가 잡는다.)
+ */
+function windowStamp(d: Date): string {
+  const min10 = Math.floor(d.getUTCMinutes() / 10) * 10;
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(min10)}`;
+}
+
+/** per-IP 일일 버킷 — 계정도 subject도 없을 때의 3번째 축. */
 function ipDayKey(ip: string, d: Date, scope: string): string {
-  return `ipday:${scope}:${ip}:${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  return `ipday:${scope}:${ip}:${dayStamp(d)}`;
 }
 
 /** subject(storyId 등) 누적 버킷. */
 function subjectKey(subject: string, scope: string): string {
   return `subj:${scope}:${subject}`;
+}
+
+/** per-계정 10분 창 버킷 — 2번째 축(계정이 있을 때). */
+function actorWindowKey(actor: string, d: Date, scope: string): string {
+  return `usr:${scope}:${actor}:${windowStamp(d)}`;
+}
+
+/** per-계정 일일 버킷 — subject가 없을 때의 3번째 축(계정이 있을 때). */
+function actorDayKey(actor: string, d: Date, scope: string): string {
+  return `usrday:${scope}:${actor}:${dayStamp(d)}`;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** JWT payload(base64url) → 객체. 실패는 전부 null(호출부가 IP 축으로 폴백한다). */
+function decodeJwtPayload(seg: string): Record<string, unknown> | null {
+  try {
+    const b64 = seg.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    // user_metadata에 한글이 들어오므로 latin1(atob 결과)이 아니라 UTF-8로 디코드해야 한다.
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    return parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Authorization 헤더 → 레이트리밋 계정 축(user id). 판정 불가면 null(→ IP 축 폴백).
+ *
+ * **`role === "authenticated"` + UUID `sub`만 통과시킨다.** 이 두 조건이 계약의 핵심이다:
+ * 프런트 직접 fetch 호출부 상당수가 Authorization에 **publishable(anon) 키**를 싣는데,
+ * 그 JWT는 `role: "anon"`이고 `sub`가 없다. 만약 그런 토큰을 그대로 받아들이면 **전 방문자가
+ * 버킷 하나를 공유**해 IP 축보다 오히려 나빠진다. 익명 로그인 사용자도 `role`은
+ * `authenticated`(+`is_anonymous: true`)라 정상적으로 자기 축을 갖는다.
+ *
+ * ⚠️ **서명을 검증하지 않는다.** 검증하려면 매 유료 호출마다 auth 왕복(챗 지연에 직결)이
+ * 붙는데, 얻는 게 없다 — 이 축들은 이미 공격자 통제 값이다(XFF 위조 가능, subject는 호출자
+ * 문자열). 적대적 방어선은 global 축이고 그건 그대로다. 자세한 근거는 파일 상단 주석.
+ * 길이 상한 4096: 거대한 헤더로 atob/JSON.parse를 태우지 않게.
+ */
+export function actorFromAuthHeader(auth: string | null | undefined): string | null {
+  const raw = (auth ?? "").trim();
+  if (!raw || raw.length > 4096) return null;
+  const token = /^bearer\s/i.test(raw) ? raw.slice(raw.indexOf(" ") + 1).trim() : raw;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null; // JWT가 아님(sb_publishable_… 등 신형 키)
+  const payload = decodeJwtPayload(parts[1]);
+  if (!payload || payload.role !== "authenticated") return null;
+  const sub = typeof payload.sub === "string" ? payload.sub : "";
+  return UUID_RE.test(sub) ? sub : null;
 }
 
 interface RpcClient {
@@ -91,14 +176,21 @@ export async function enforceRateLimit(
 ): Promise<Response | null> {
   const now = new Date();
   const ip = clientIp(req);
+  const actor = actorFromAuthHeader(req.headers.get("Authorization"));
+
+  // 2번째 축: 계정이 있으면 계정 10분 창, 없으면 예전 그대로 IP 10분 창.
+  const second = actor ? actorWindowKey(actor, now, scope) : ipWindowKey(ip, now, scope);
+  // 3번째 축: 호출부 subject > 계정 일일 > IP 일일.
   const third = typeof subject === "string" && subject.trim()
     ? subjectKey(subject.trim(), scope)
-    : ipDayKey(ip, now, scope);
+    : actor
+      ? actorDayKey(actor, now, scope)
+      : ipDayKey(ip, now, scope);
 
   try {
     const { data, error } = await supabase.rpc("increment_tts_counters", {
       p_global: globalDayKey(now, scope),
-      p_ip: ipWindowKey(ip, now, scope),
+      p_ip: second,
       p_story: third,
     });
     if (error) {
@@ -113,7 +205,8 @@ export async function enforceRateLimit(
       return limited(503, "RATE_LIMIT_UNAVAILABLE");
     }
     if (isRateLimited({ global: row.global_count, ip: row.ip_count, story: row.story_count }, limits)) {
-      console.warn(`[rateLimit:${scope}] blocked ip=${ip} third=${third} counts=`, row);
+      // 어느 축이 막았는지 로그로 바로 읽히게 키를 그대로 남긴다(429 원인 추적의 유일한 단서).
+      console.warn(`[rateLimit:${scope}] blocked second=${second} third=${third} counts=`, row);
       return limited(429, "RATE_LIMITED");
     }
     return null;
@@ -156,7 +249,13 @@ export async function guardPaidCall(
   );
 }
 
-/** env getter로 한도 해석. 0·음수·비수치는 기본값으로 되돌린다(오타로 서비스가 멈추지 않게). */
+/**
+ * env getter로 한도 해석. 0·음수·비수치는 기본값으로 되돌린다(오타로 서비스가 멈추지 않게).
+ *
+ * ⚠️ env 키 이름(`*_IP_WINDOW_MAX` · `*_SUBJECT_MAX`)은 **일부러 그대로 뒀다.** 축은 계정으로
+ * 바뀌었지만 이름을 바꾸면 이미 걸어둔 Supabase 시크릿 override가 조용히 무시된다.
+ * 지금 의미: `IP_WINDOW_MAX` = 10분 창(계정 우선, 없으면 IP) · `SUBJECT_MAX` = subject/계정 일일.
+ */
 export function limitsFromEnv(
   get: (k: string) => string | undefined,
   prefix: string,
@@ -177,21 +276,43 @@ export function limitsFromEnv(
  * 이미지 생성 기본 한도.
  * 근거: 책 1권 ≈ 페이지 20 + 표지 ≈ 21장, 프런트 동시성 5(`IMAGE_GEN_CONCURRENCY`).
  * - ip 90/10분  = 활성 1명이 10분에 20~30장을 쓰므로 3배 여유
- * - subject 60  = 한 스토리가 21장 + 재시도 여유
+ *   (2026-07-31부터 이 축은 **계정 기준**이라 90이 1인분이 됐다 — 예전엔 CGNAT 뒤 전원 합산이었다)
+ * - subject 60  = 한 스토리가 21장 + 재시도 여유 (호출부가 storyId를 넘겨 계정 축보다 우선)
  * - global 3000/일 = 약 140권/일. Gemini 일일 할당량(백스톱)보다 먼저 걸리게 둔다
  */
 export const IMAGE_LIMITS_DEFAULT: Limits = { global: 3000, ip: 90, story: 60 };
 
 /**
- * 캐릭터 이미지 기본 한도 — **요청 1건 = Gemini 3장 + Vision 3콜**이라 가장 비싸다.
- * 캐릭터는 이야기 시작 때 한 번(+ 다시 그리기 몇 번) 만들면 끝이라 훨씬 좁혀도 안전하다.
+ * 캐릭터 이미지 기본 한도.
+ *
+ * 요청당 비용: 프런트는 **항상 `variantIndex`를 보내므로**(`portraitGeneration.ts:33`,
+ * `helperPortrait.ts:75`) 실사용 요청 1건 = Gemini 1장 + Vision 1콜이다.
+ * 3장+3콜은 `variantIndex` 없는 배치 경로(현재 프런트 소비부 0건)의 최악값이다.
+ *
+ * 책 1권당 요청: 주인공 초상 1(`StoryStudio.tsx:554`) + 다시 그리기 n + 조력자·도움받는이 2
+ * (`StoryStudio.tsx:952,967`) + 미리보기 보충 최대 2(`PreviewStory.tsx:351,365`) ≈ **3~10건**.
+ *
+ * [2026-07-31] 축이 IP→계정으로 바뀌면서 구값 {400,12,20}을 재산정했다. 구값은 계정 기준으로
+ * 보면 다시 그리기 몇 번에 하루치가 끝나고, global 400은 **서비스 전체가 하루 100권**이라
+ * 런칭일 트래픽에서 전원 429가 된다(429 = 캐릭터 생성 불가 = 제품이 죽는다).
+ * - ip(=10분 창) 30 : 다시 그리기 반복 + 형제 2명 동시 진행을 덮는다
+ * - story(=계정 일일) 60 : 하루 6~8권. 정상 가정 사용을 넘어선다
+ * - global 1200/일 : 약 120~400권/일. 이건 **비용 천장**(요청당 이미지 1장)이라 실트래픽을
+ *   보고 조이는 값이다. 배포 없이 `IMG_CHAR_RL_GLOBAL_DAILY_MAX` 시크릿으로 올리고 내린다.
+ *   페이지 이미지(권당 21장)보다 요청이 적으므로 `IMAGE_LIMITS_DEFAULT.global`보다 낮게 유지한다.
  */
-export const CHARACTER_IMAGE_LIMITS_DEFAULT: Limits = { global: 400, ip: 12, story: 20 };
+export const CHARACTER_IMAGE_LIMITS_DEFAULT: Limits = { global: 1200, ip: 30, story: 60 };
 
 /**
  * 챗 계열 LLM 기본 한도 (`story-questions` · `story-hints`).
  * 호출이 잦다 — 책 1권에 질문 10회 + 힌트, 게다가 홈 진입마다 warmup 1회가 더 붙는다.
  * 넉넉히 잡되 봇이 홈을 두드리는 패턴은 걸리게.
+ *
+ * ⚠️ [2026-07-31] 이 scope의 프런트 호출부는 **아직 Authorization에 anon 키를 싣는다**
+ * (`StoryStudio.tsx` 직접 fetch · `HomePage.tsx` warmup · `q1VoicePrefetch.ts`).
+ * anon 키 JWT는 `role:"anon"`이라 계정 축이 안 잡히고 **IP 축으로 폴백**한다 = CGNAT 위험 잔존.
+ * ip 60/10분은 챗 1세션(10분에 15~25콜)이면 같은 IP 3명째부터 막힌다.
+ * 호출부를 `buildEdgeHeaders()`로 옮기는 것이 후속 과제다(BACKLOG).
  */
 export const CHAT_LLM_LIMITS_DEFAULT: Limits = { global: 8000, ip: 60, story: 300 };
 
@@ -199,5 +320,9 @@ export const CHAT_LLM_LIMITS_DEFAULT: Limits = { global: 8000, ip: 60, story: 30
  * 책 생성 계열 LLM 기본 한도 (`generate-story-pages` · `generate-preview-pages` · `chat-summary-titles`).
  * 호출은 드물지만(권당 1~2회) **건당 가장 비싸다** — 20페이지 gpt-4o 생성이 여기 있다.
  * 그래서 챗 계열보다 훨씬 좁게 잡는다.
+ *
+ * ⚠️ [2026-07-31] `generate-story-pages`만 계정 축이 잡힌다(`buildEdgeHeaders`).
+ * `generate-preview-pages`(`StoryStudio.tsx:1148`)와 `chat-summary-titles`(:2046)는
+ * 아직 anon 키를 실어 IP 축 폴백이다 — 챗 계열과 같은 후속 과제.
  */
 export const BOOK_LLM_LIMITS_DEFAULT: Limits = { global: 1500, ip: 20, story: 60 };
