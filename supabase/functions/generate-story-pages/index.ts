@@ -24,6 +24,8 @@ import {
   responseFromZodError,
 } from "../_shared/validateRequestBody.ts";
 import { guardPaidCall, BOOK_LLM_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
+// [계측] PII 0 계약 — 단계 이름만 보낸다. storyId·userId를 넘기지 않는다(funnelCounter.ts 원칙 1).
+import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { validatePages } from "../_shared/pipeline/pageWriter.ts";
 import { selectRepairTargets, buildRepairInstructions, mergeByScore } from "../_shared/pipeline/pageRepair.ts";
 import { findRegisterDeviations } from "../_shared/pipeline/postProcessors/registerChecker.ts";
@@ -199,6 +201,12 @@ serve(async (req) => {
           const check = freePagesMatch(story.pages, rederivedFree ?? []);
           if (!check.ok) {
             console.warn("[paywall] 재유도 체크섬 불일치 — LLM 폴백 (answers/variation_seed 드리프트 의심)");
+            // [계측 AIQ-P0-002] 왜 두 경로를 나눠 세나 — 이 두 경로는 **품질이 다르다.**
+            // 저작 경로는 결정론(분산 0)이고, LLM 폴백은 beatEnricher fail-open 시
+            // "judge 3.3~4.0 복불복"이다(beatEnricher.ts:44). 편집장이 보고한
+            // "책마다 수준이 다르다"의 유력 원인인데, 지금까지 console.warn으로만 남아
+            // **얼마나 자주 일어나는지 아무도 몰랐다.** 이 카운터가 그 질문에 답한다.
+            bumpFunnel("book_llm_fallback_checksum");
           } else {
             if (check.comparedCount === 0) {
               console.warn("[paywall] 체크섬 대조 기반 0장(백업 없는 세션) — 무대조 재유도 진행");
@@ -209,6 +217,13 @@ serve(async (req) => {
               console.error("[paywall] 재유도 영속 실패(응답은 진행):", mergeErr.message ?? mergeErr);
             }
             console.log(`[paywall] 재유도 배달 ${rederived.length}p (range ${effectiveRange.start}-${effectiveRange.end}, checksum ${check.comparedCount}p, persisted ${!mergeErr})`);
+            // [계측 AIQ-P0-002] 좋은 경로(결정론 저작)로 배달. 위 폴백 카운터와 짝이다.
+            bumpFunnel("book_authored");
+            // [계측 NSM] 본문 전체 범위를 배달했으면 "책이 완성됐다" — 결제만 세는 지표로는
+            // "돈은 받았는데 책이 안 나온 건"이 안 보인다(CONTEXT §1 NSM 정의).
+            if (effectiveRange.start <= 1 && effectiveRange.end >= STORYBOOK_TOTAL_PAGES) {
+              bumpFunnel("book_completed");
+            }
             return successResponse({
               storybook: {
                 pages: rederived.map((r) => ({
@@ -223,6 +238,9 @@ serve(async (req) => {
           }
         } else {
           console.warn("[paywall] 재유도 불가(seed/answers 결손 또는 미저작) — LLM 폴백");
+          // [계측 AIQ-P0-002] 폴백 사유를 체크섬 불일치와 **분리해서** 센다 —
+          // 원인이 다르면 처방도 다르다(드리프트 vs 데이터 결손).
+          bumpFunnel("book_llm_fallback_nodata");
         }
       }
     }

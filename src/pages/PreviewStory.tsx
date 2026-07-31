@@ -766,8 +766,22 @@ const PreviewStory = () => {
   }, [storyData]);
 
   // 단일 페이지 수동 재시도 — 일시적 생성 실패(Gemini 503 등)를 부모가 직접 회수 → 놓칠 결제 방지
+  /**
+   * [계측] 미리보기 **도달**. 표지 URL이 실제로 세팅된 시점에만 발화한다.
+   *
+   * 왜 별도 effect인가 — 표지는 두 경로로 온다(DB 복원 `:466` / 세션 `:587`).
+   * 호출부마다 심으면 한쪽을 빠뜨리거나 중복으로 센다. 상태를 보는 쪽에 한 번만 둔다.
+   * 기존 `preview_cover_requested`(요청)와 달리 이건 **도달**이라 페이월 앞의 진짜 분모다.
+   */
+  useEffect(() => {
+    if (coverImageUrl) trackFunnel("preview_reached");
+  }, [coverImageUrl]);
+
   const retryPageImage = useCallback(async (pageNumber: number, imagePrompt?: string) => {
     if (!imagePrompt) return;
+    // [계측 AIQ-P0-003] 사용자가 **직접 누른** 재시도만 센다 — 자동 self-heal은 이 함수를
+    // 안 거치므로 여기가 유일한 사람-주도 지점이다. 세션 1회 가드는 trackFunnel이 한다.
+    trackFunnel("image_retry_clicked");
     // [재시도 디덥] 자동 재패스가 이미 이 페이지를 만들고 있으면 중복 발사하지 않는다.
     // 버튼이 죽은 것처럼 보이지 않도록 로더는 켜 준다(진행 중이라는 사실은 참이다).
     if (inFlightPagesRef.current.has(pageNumber)) {

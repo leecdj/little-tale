@@ -1,0 +1,178 @@
+# 계기판 — 매일 3분이면 됩니다
+
+> **이 문서 하나만 알면 됩니다.** 개발 지식 없이 복사·붙여넣기만 하면 숫자가 나옵니다.
+> 계측 설계 근거 = `docs/audits/2026-07-31-ai-quality.md` · `2026-07-31-scalability.md`
+
+---
+
+## 어떻게 보나 — 3단계
+
+1. **Supabase 대시보드** 접속 → 프로젝트 `your-project-ref`
+2. 왼쪽 메뉴 **SQL Editor** 클릭 → **New query**
+3. 아래 쿼리를 **복사해서 붙여넣고 RUN**
+
+끝입니다. 매일 아침 3분.
+
+> 💡 자주 쓸 쿼리는 SQL Editor에서 **Save**해 두면 다음부터 클릭 한 번입니다.
+
+---
+
+## ① 오늘 한눈에 보기 — 이거 하나면 충분합니다
+
+```sql
+-- 오늘의 계기판. 위에서 아래로 = 사람이 지나가는 순서.
+SELECT
+  CASE stage
+    WHEN 'landing_view'          THEN '1. 홈페이지 봄'
+    WHEN 'story_start_clicked'   THEN '2. 시작 눌렀다'
+    WHEN 'chat_gate_blocked'     THEN '  └ 로그인 벽에 막힘'
+    WHEN 'chat_gate_returned'    THEN '  └ 로그인하고 돌아옴'
+    WHEN 'chat_q1'               THEN '3. 첫 질문 답함'
+    WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
+    WHEN 'preview_reached'       THEN '5. 미리보기 봄'
+    WHEN 'paywall_shown'         THEN '6. 결제창 열림'
+    WHEN 'account_created'       THEN '7. 계정 만듦'
+    WHEN 'payment_started'       THEN '8. 결제 시작'
+    WHEN 'payment_confirmed'     THEN '9. 결제 완료 💰'
+    WHEN 'book_completed'        THEN '10. 책 완성됨 📖'
+    WHEN 'book_authored'         THEN '   [품질] 좋은 방법으로 만듦 ✅'
+    WHEN 'book_llm_fallback_checksum' THEN '   [품질] 덜 좋은 방법 (데이터 어긋남) ⚠️'
+    WHEN 'book_llm_fallback_nodata'   THEN '   [품질] 덜 좋은 방법 (재료 없음) ⚠️'
+    WHEN 'image_retry_clicked'   THEN '   [불만] 그림 다시 만들기 누름 😕'
+    ELSE stage
+  END AS 단계,
+  count AS 명수
+FROM funnel_events
+WHERE day = CURRENT_DATE
+ORDER BY
+  CASE stage
+    WHEN 'landing_view' THEN 1 WHEN 'story_start_clicked' THEN 2
+    WHEN 'chat_gate_blocked' THEN 3 WHEN 'chat_gate_returned' THEN 4
+    WHEN 'chat_q1' THEN 5 WHEN 'chat_q10' THEN 6
+    WHEN 'preview_reached' THEN 7 WHEN 'paywall_shown' THEN 8
+    WHEN 'account_created' THEN 9 WHEN 'payment_started' THEN 10
+    WHEN 'payment_confirmed' THEN 11 WHEN 'book_completed' THEN 12
+    ELSE 99
+  END, stage;
+```
+
+**읽는 법**: 위에서 아래로 숫자가 **뚝 떨어지는 곳**이 문제 지점입니다. 예를 들어 `5. 미리보기 봄`이 100인데 `6. 결제창 열림`이 5라면, 미리보기를 보고 95명이 그냥 나갔다는 뜻입니다.
+
+---
+
+## ② 오늘 돈이 얼마나 나갔나
+
+```sql
+-- 이미지 생성 장수 × 58원. 이미지가 전체 비용의 85%라 이게 사실상 전부입니다.
+SELECT
+  count AS 오늘_그림장수,
+  count * 58 AS 오늘_대략비용_원,
+  ROUND(count * 58 * 30 / 10000.0) AS 이_속도면_월_만원,
+  ROUND(count * 100.0 / 3000, 1) AS 서버한도_소진율_퍼센트
+FROM tts_usage
+WHERE bucket = 'global:img:' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
+```
+
+**경보 기준**
+| 오늘 비용 | 뜻 |
+|---|---|
+| 3만원 미만 | 정상 (월 100만원 예산 안) |
+| 3~6만원 | 주의 — 월 200만원 페이스 |
+| 6만원 초과 | 🔴 예산 초과 페이스. 원인 확인 필요 |
+| 서버한도 소진율 80% 초과 | 🔴 곧 그림 생성이 실패합니다 |
+
+---
+
+## ③ 책 품질이 흔들리나 — 가장 중요한 한 줄
+
+```sql
+-- 좋은 방법 vs 덜 좋은 방법 비율. 편집장이 "책마다 수준이 다르다"고 느낀 것의 정체.
+SELECT
+  SUM(CASE WHEN stage = 'book_authored' THEN count ELSE 0 END) AS 좋은방법,
+  SUM(CASE WHEN stage LIKE 'book_llm_fallback%' THEN count ELSE 0 END) AS 덜좋은방법,
+  ROUND(
+    SUM(CASE WHEN stage LIKE 'book_llm_fallback%' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage LIKE 'book_%' AND stage <> 'book_completed' THEN count ELSE 0 END), 0)
+  , 1) AS 덜좋은비율_퍼센트
+FROM funnel_events
+WHERE day >= CURRENT_DATE - 7;
+```
+
+**판정**
+- **5% 미만** → 무시해도 됩니다
+- **5~20%** → 원인을 봐야 합니다
+- **20% 초과** → 🔴 "책마다 수준이 다르다"의 정체가 이것입니다. 최우선 수정
+
+---
+
+## ④ 전환율 — 살아남는지 죽는지
+
+```sql
+-- 최근 7일. ⚠️ 이 숫자의 한계를 아래 주의사항에서 꼭 읽으세요.
+SELECT
+  SUM(CASE WHEN stage = 'preview_reached'   THEN count ELSE 0 END) AS 미리보기_본사람,
+  SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) AS 결제한사람,
+  ROUND(
+    SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'preview_reached' THEN count ELSE 0 END), 0)
+  , 2) AS 전환율_퍼센트
+FROM funnel_events
+WHERE day >= CURRENT_DATE - 7;
+```
+
+**생사선 = 4.66%**
+
+| 전환율 | 뜻 |
+|---|---|
+| 4.66% 미만 | 🔴 **팔수록 손해.** 사람이 늘수록 손실이 커집니다 |
+| 4.66% | 본전 |
+| 7% 이상 | ✅ 돈을 법니다 |
+| 10% 이상 | ✅✅ 가격을 올릴 여지도 있습니다 |
+
+---
+
+## 저장은 어디까지 되나 (개인정보)
+
+**숫자만 저장됩니다. 누가 무엇을 했는지는 저장하지 않습니다.**
+
+저장되는 것은 이 두 줄이 전부입니다:
+
+```
+2026-07-31 | landing_view | 142
+2026-07-31 | payment_confirmed | 3
+```
+
+**저장되지 않는 것**: 아이 이름 · 부모 이메일 · IP 주소 · 어떤 기기인지 · 누가 어느 단계에 있는지 · 개인별 이동 경로.
+
+이건 실수가 아니라 **설계**입니다(`funnelCounter.ts` 원칙 1 — "PII 0"). 4~8세 아동 서비스라 개인정보를 최소로 받는 것이 법적 근거이고, 개인정보 처리방침의 "추적 도구 미사용" 조항과 충돌하지 않아야 합니다.
+
+### 그래서 못 하는 것 (알고 계셔야 합니다)
+
+| 못 하는 질문 | 왜 |
+|---|---|
+| "오늘 들어온 사람 중 몇 %가 샀나" | 개인을 추적하지 않으니 **같은 사람인지 모릅니다** |
+| "아이폰 쓰는 사람이 더 잘 사나" | 기기를 저장하지 않습니다 |
+| "광고 A로 온 사람이 더 잘 사나" | 유입 경로를 저장하지 않습니다 |
+
+④번 전환율은 **"오늘 미리보기 본 사람"과 "오늘 결제한 사람"을 나눈 값**입니다. 어제 미리보기 보고 오늘 결제한 사람은 분모와 분자가 어긋납니다. **사람이 적을 때는 특히 부정확합니다** — 방향은 맞지만 소수점은 믿지 마세요.
+
+---
+
+## 매일 볼 것 vs 가끔 볼 것
+
+| 주기 | 볼 것 |
+|---|---|
+| **매일 아침 3분** | ① 오늘 한눈에 · ② 오늘 비용 |
+| **주 1회** | ③ 품질 흔들림 · ④ 전환율 |
+| **이상할 때** | ②의 소진율이 80% 넘거나, ③이 20% 넘을 때 |
+
+---
+
+## 숫자가 하나도 안 나온다면
+
+계측이 죽어도 **제품은 멀쩡히 돌아가도록** 설계돼 있습니다(계약: "계측은 절대 본 흐름을 죽이지 않는다"). 그래서 **화면이 멀쩡한데 숫자가 0일 수 있습니다.**
+
+확인 순서:
+1. 오늘 실제로 방문자가 있었나 (없으면 0이 정상)
+2. `SELECT * FROM funnel_events ORDER BY day DESC LIMIT 20;` — 아무 날짜든 데이터가 있나
+3. 전부 비어 있으면 → AI에게 "퍼널 카운터가 0이다" 라고 알려주세요. Edge Function 배포 누락일 가능성이 큽니다.
