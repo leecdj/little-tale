@@ -1,0 +1,54 @@
+import { Moon, Crown, Gift, Lightbulb, Languages, BookOpen } from 'lucide-react';
+import { useInViewOnce } from '@/hooks/useInViewOnce';
+import { cn } from '@/lib/utils';
+
+/**
+ * "그래서 이런 게 남아요" — 완성 후에 집에 남는 것들.
+ *
+ * 🔴 **후기가 아니다.** pre-launch라 실사용자 후기가 없고, 창작 후기에 "진짜 이야기" 라벨을
+ *    붙였던 것이 표시광고법 리스크로 제거됐다(2026-07-29 마케팅 감사 F1, 커밋 8e3d276c).
+ *    그래서 별점·이름·나이·"후기" 라벨을 **절대 넣지 않는다** — 실후기로 오인될 형식 금지.
+ *    실사용자 후기(기명 동의)가 모이면 이 자리를 진짜 후기로 교체한다.
+ *
+ * 🔴 이모지 금지 — 아이콘은 lucide SVG만(DESIGN.md §9).
+ *
+ * [2026-07-31] 마퀴 → 세로 리스트. 왼쪽 ChoiceDemo가 "어떻게"를 재생으로 보여주므로
+ * 이 열은 "그래서 뭐가 남는지"를 **스캔되게** 세운다 — 흐르면 데모와 움직임이 경합한다.
+ * 모바일에서는 아예 감춘다(편집장 판정): 세로가 길어지고, 데모 하나만으로 이 섹션의
+ * 일이 성립한다.
+ */
+const MOMENTS = [
+  { icon: Moon, text: '매일 밤 "내가 만든 책 읽어줘"가 시작되는 순간' },
+  { icon: Crown, text: '표지에 새겨진 자기 이름을 보고 "내가 작가야!" 하는 순간' },
+  { icon: Gift, text: '할머니 생신에 손주가 만든 동화책을 선물하는 순간' },
+  { icon: Lightbulb, text: '어른은 못 떠올릴 전개가 아이의 대답에서 튀어나오는 순간' },
+  { icon: Languages, text: '내가 만든 이야기라서 영어로도 듣고 싶어지는 순간' },
+  { icon: BookOpen, text: '책을 덮자마자 "다음 이야기 만들자!" 하는 순간' },
+];
+
+export const MomentsList = () => {
+  const { ref, inView } = useInViewOnce<HTMLDivElement>();
+  return (
+    <div ref={ref}>
+      <p className="text-xs tracking-wide text-primary mb-3">그래서 이런 게 남아요</p>
+      <div>
+        {MOMENTS.map((m, i) => (
+          <div
+            key={i}
+            style={{ animationDelay: `${i * 70}ms` }}
+            className={cn(
+              'grid grid-cols-[auto,1fr] gap-x-3.5 py-3.5',
+              i < MOMENTS.length - 1 && 'border-b border-border',
+              inView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+            )}
+          >
+            <span className="w-[30px] h-[30px] rounded-[9px] bg-card shadow-md grid place-items-center shrink-0">
+              <m.icon className="w-[15px] h-[15px] text-secondary" strokeWidth={1.75} aria-hidden />
+            </span>
+            <p className="self-center text-[14.5px] leading-snug text-foreground/85 break-keep">{m.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
