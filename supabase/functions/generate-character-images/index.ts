@@ -334,7 +334,10 @@ serve(async (req) => {
     //    variantIndex를 안 보내면 기본 경로가 Gemini 이미지 **3장 병렬 + Vision 3콜**이다.
     //    무인증 도달이 가능해 curl 루프 하나로 청구서를 임의 규모로 키울 수 있었다.
     //    캐릭터는 이야기 시작 때 한 번(+다시 그리기 몇 번)이라 한도를 좁게 잡아도 안전하다.
-    // subject 축 없음 → per-IP 일일 버킷으로 자동 대체(공용 상수를 쓰면 한 명이 전체를 막는다)
+    // subject 축을 안 넘긴다 → 가드가 **계정(JWT sub)** 축으로 잡는다(계정이 없으면 IP 폴백).
+    // 프런트 소비부 2곳(`portraitGeneration.ts` · `helperPortrait.ts`)이 모두 세션 토큰을
+    // 싣는 `functions.invoke`라 실사용 요청에는 항상 계정이 있다.
+    // ⚠️ 여기에 storyId 같은 subject를 넘기면 안 된다 — 캐릭터는 story 생성 **이전**에 만든다.
     const rlBlocked = await guardPaidCall(req, "img-char", CHARACTER_IMAGE_LIMITS_DEFAULT, "IMG_CHAR_RL");
     if (rlBlocked) return rlBlocked;
 

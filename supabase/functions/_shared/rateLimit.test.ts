@@ -8,9 +8,11 @@ import {
   enforceRateLimit,
   limitsFromEnv,
   clientIp,
+  actorFromAuthHeader,
   IMAGE_LIMITS_DEFAULT,
   CHARACTER_IMAGE_LIMITS_DEFAULT,
 } from "./rateLimit.ts";
+import { ipWindowKey } from "./tts/rateLimit.ts";
 
 type Args = Record<string, string>;
 
@@ -33,11 +35,28 @@ function fakeRpc(counts: { g: number; i: number; s: number }, opts?: { error?: s
   };
 }
 
-const req = (ip?: string) =>
-  new Request("https://x.test/f", {
-    method: "POST",
-    headers: ip ? { "x-forwarded-for": ip } : {},
-  });
+const req = (ip?: string, auth?: string) => {
+  const headers: Record<string, string> = {};
+  if (ip) headers["x-forwarded-for"] = ip;
+  if (auth) headers["Authorization"] = auth;
+  return new Request("https://x.test/f", { method: "POST", headers });
+};
+
+/** 서명 없는 가짜 JWT — 가드는 payload만 읽으므로 테스트에 충분하다(Node·Deno 공용 인코딩). */
+function jwt(payload: Record<string, unknown>): string {
+  const b64 = (o: unknown) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(o));
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  return `${b64({ alg: "HS256", typ: "JWT" })}.${b64(payload)}.sig`;
+}
+
+const UID = "11111111-2222-3333-4444-555555555555";
+const userJwt = (sub = UID) => `Bearer ${jwt({ role: "authenticated", sub })}`;
+/** Supabase publishable(anon) 키 JWT — role이 anon이고 sub가 없다. */
+const anonKeyJwt = () => `Bearer ${jwt({ iss: "supabase", ref: "proj", role: "anon" })}`;
 
 test("clientIp: 프록시 체인의 첫 홉, 없으면 unknown", () => {
   // [2026-07-30 실측 정정] 2026-07-28에 마지막 홉으로 바꿨다가 되돌렸다 —
@@ -89,7 +108,7 @@ test("subject가 있으면 3번째 축이 subject 버킷", async () => {
   assert.equal(f.seen[0].p_story, "subj:img:story-abc");
 });
 
-test("subject가 없으면 per-IP 일일 버킷 — 공용 상수를 쓰면 한 명이 전체를 막는다", async () => {
+test("subject도 계정도 없으면 per-IP 일일 버킷 — 공용 상수를 쓰면 한 명이 전체를 막는다", async () => {
   const f = fakeRpc({ g: 1, i: 1, s: 1 });
   await enforceRateLimit(f.client, req("9.9.9.9"), "img-char", CHARACTER_IMAGE_LIMITS_DEFAULT);
   assert.match(f.seen[0].p_story, /^ipday:img-char:9\.9\.9\.9:\d{4}-\d{2}-\d{2}$/);
@@ -128,7 +147,89 @@ test("limitsFromEnv: prefix별 override, 0·음수·비수치는 기본값 복�
   assert.equal(o.global, IMAGE_LIMITS_DEFAULT.global, "0은 기본값으로 되돌아야 한다(서비스 정지 방지)");
 });
 
-test("캐릭터 한도가 페이지 한도보다 좁다 — 요청 1건 = 이미지 3장 + Vision 3콜", () => {
+test("캐릭터 한도가 페이지 한도보다 좁다 — 권당 요청이 3~10건으로 21장짜리 페이지보다 적다", () => {
   assert.ok(CHARACTER_IMAGE_LIMITS_DEFAULT.ip < IMAGE_LIMITS_DEFAULT.ip);
   assert.ok(CHARACTER_IMAGE_LIMITS_DEFAULT.global < IMAGE_LIMITS_DEFAULT.global);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 계정(actor) 축 — 2026-07-31. IP 축은 CGNAT(한국 모바일)에서 무고한 사용자를 막는다.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test("actorFromAuthHeader: role=authenticated + UUID sub만 계정으로 인정", () => {
+  assert.equal(actorFromAuthHeader(userJwt()), UID);
+  assert.equal(actorFromAuthHeader(jwt({ role: "authenticated", sub: UID })), UID, "Bearer 접두사 없어도 인정");
+  // 익명 로그인 사용자도 role은 authenticated다 — 자기 축을 가져야 한다.
+  assert.equal(
+    actorFromAuthHeader(`Bearer ${jwt({ role: "authenticated", sub: UID, is_anonymous: true })}`),
+    UID,
+  );
+});
+
+test("🔒 actorFromAuthHeader: anon 키·비JWT·형식오류는 전부 null → IP 축 폴백", () => {
+  // 이게 뚫리면 전 방문자가 버킷 하나를 공유해 IP 축보다 나빠진다(프런트 상당수가 anon 키를 싣는다).
+  assert.equal(actorFromAuthHeader(anonKeyJwt()), null, "role=anon은 계정이 아니다");
+  assert.equal(actorFromAuthHeader(`Bearer ${jwt({ role: "service_role" })}`), null);
+  assert.equal(actorFromAuthHeader(`Bearer ${jwt({ role: "authenticated", sub: "not-a-uuid" })}`), null);
+  assert.equal(actorFromAuthHeader(`Bearer ${jwt({ role: "authenticated" })}`), null, "sub 없음");
+  assert.equal(actorFromAuthHeader("Bearer sb_publishable_abc123"), null, "신형 키는 JWT가 아니다");
+  assert.equal(actorFromAuthHeader("Bearer a.b.c"), null, "payload 디코드 실패");
+  assert.equal(actorFromAuthHeader(null), null);
+  assert.equal(actorFromAuthHeader(""), null);
+  assert.equal(actorFromAuthHeader(`Bearer ${"x".repeat(5000)}`), null, "거대 헤더는 파싱 전에 거른다");
+});
+
+test("actorFromAuthHeader: payload에 한글(user_metadata)이 있어도 파싱된다", () => {
+  // atob 결과를 그대로 JSON.parse하면 UTF-8이 깨져 계정 축이 통째로 죽는다.
+  const t = `Bearer ${jwt({ role: "authenticated", sub: UID, user_metadata: { name: "이준서" } })}`;
+  assert.equal(actorFromAuthHeader(t), UID);
+});
+
+test("계정이 있으면 2번째 축이 IP가 아니라 계정 10분 창", async () => {
+  const f = fakeRpc({ g: 1, i: 1, s: 1 });
+  await enforceRateLimit(f.client, req("9.9.9.9", userJwt()), "img-char", CHARACTER_IMAGE_LIMITS_DEFAULT);
+  assert.match(f.seen[0].p_ip, new RegExp(`^usr:img-char:${UID}:\\d{12}$`));
+  assert.ok(!f.seen[0].p_ip.includes("9.9.9.9"), "IP가 키에 남으면 CGNAT 문제가 그대로다");
+});
+
+test("계정이 있고 subject가 없으면 3번째 축이 계정 일일 버킷", async () => {
+  const f = fakeRpc({ g: 1, i: 1, s: 1 });
+  await enforceRateLimit(f.client, req("9.9.9.9", userJwt()), "img-char", CHARACTER_IMAGE_LIMITS_DEFAULT);
+  assert.match(f.seen[0].p_story, new RegExp(`^usrday:img-char:${UID}:\\d{4}-\\d{2}-\\d{2}$`));
+});
+
+test("🔴 CGNAT 회귀 가드: 같은 IP·다른 계정은 어떤 버킷도 공유하지 않는다", () => {
+  // 실측 사고(2026-07-30): ipday:img-char:<IP> 카운트 32 → 한도 20 초과로 429.
+  // 한국 모바일은 CGNAT라 수백 명이 IP 하나를 공유한다 — 남의 사용량이 무고한 사용자를 막았다.
+  const A = "aaaaaaaa-1111-2222-3333-444444444444";
+  const B = "bbbbbbbb-1111-2222-3333-444444444444";
+  return Promise.all([fakeRpc({ g: 1, i: 1, s: 1 }), fakeRpc({ g: 1, i: 1, s: 1 })].map(async (f, i) => {
+    await enforceRateLimit(
+      f.client, req("203.0.113.9", userJwt(i === 0 ? A : B)), "img-char", CHARACTER_IMAGE_LIMITS_DEFAULT);
+    return f.seen[0];
+  })).then(([a, b]) => {
+    assert.notEqual(a.p_ip, b.p_ip);
+    assert.notEqual(a.p_story, b.p_story);
+    assert.equal(a.p_global, b.p_global, "전역 축은 공유가 맞다(비용 백스톱)");
+  });
+});
+
+test("subject가 있으면 계정보다 subject가 3번째 축을 이긴다 — 스토리당 상한 유지", async () => {
+  const f = fakeRpc({ g: 1, i: 1, s: 1 });
+  await enforceRateLimit(f.client, req("1.2.3.4", userJwt()), "img", IMAGE_LIMITS_DEFAULT, "story-abc");
+  assert.equal(f.seen[0].p_story, "subj:img:story-abc");
+});
+
+test("계정 요청도 세 버킷 키가 서로 다르다 — 같으면 RPC가 이중 계상한다", async () => {
+  const f = fakeRpc({ g: 1, i: 1, s: 1 });
+  await enforceRateLimit(f.client, req("1.2.3.4", userJwt()), "img-char", CHARACTER_IMAGE_LIMITS_DEFAULT);
+  const { p_global, p_ip, p_story } = f.seen[0];
+  assert.equal(new Set([p_global, p_ip, p_story]).size, 3);
+});
+
+test("계정 10분 창 경계가 IP 10분 창 경계와 같다 — 드리프트 가드", async () => {
+  const f = fakeRpc({ g: 1, i: 1, s: 1 });
+  await enforceRateLimit(f.client, req("1.2.3.4", userJwt()), "img", IMAGE_LIMITS_DEFAULT);
+  const stamp = f.seen[0].p_ip.split(":").pop();
+  assert.equal(stamp, ipWindowKey("1.2.3.4", new Date(), "img").split(":").pop());
 });
