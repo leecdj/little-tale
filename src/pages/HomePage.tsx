@@ -193,7 +193,10 @@ const HomePage = () => {
         {/* Subtle background pattern */}
         <div className="absolute inset-0 storybook-pattern pointer-events-none" />
         
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-12 pb-10 sm:pb-16 lg:pb-20">
+        {/* [2026-07-31] 데스크탑 상단 여백 48 → 24px(50% 축소, 편집장 판정).
+            TopNav 아래 빈 공간이 넓어 첫 화면이 늦게 시작됐다. lg만 줄인다 —
+            모바일은 nav가 얇고 h1이 바로 붙어 있어 지금이 적정. */}
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-6 pb-10 sm:pb-16 lg:pb-20">
           {/* [2026-07-31] items-start → lg:items-center. 좌측 글 덩어리(459px)와 우측 생성
               카드(889px)의 높이 차가 커서, 위 맞춤이면 좌측 중심이 우측 중심보다 **215px 위**에
               뜬다(실측). 글이 화면 위쪽에 붕 떠 보이던 원인.
@@ -615,7 +618,10 @@ const HomePage = () => {
             위계는 **크기·색**으로만 준다(한글은 굵기축이 없어 font-semibold가 가짜 볼드로
             렌더된다 — DESIGN.md §2). 14.5 → 21 → 16px.
             ②를 h2로 두는 이유: 이 섹션의 주장을 담은 문장이라 스크린리더에 의미 있는 제목이 된다.
-            굵게 하지 않는 이유: 헤드라인이 아니라 **문장**으로 읽혀야 선언문이 된다. */}
+            **크기는 "왜 Little Tale인가요?" h2와 같은 text-xl sm:text-2xl**로 맞춘다(편집장 판정) —
+            두 섹션의 제목급 문장이 같은 급으로 읽혀야 페이지 위계가 흔들리지 않는다.
+            다만 **굵게는 하지 않는다**: 헤드라인이 아니라 문장으로 읽혀야 선언문이 되고,
+            한글은 굵기축이 없어 font-semibold가 어차피 가짜 볼드다. */}
         <div ref={stmtRef} className="max-w-[640px] mx-auto px-6 text-center">
           <p
             style={{ animationDelay: '0ms' }}
@@ -631,7 +637,7 @@ const HomePage = () => {
           <h2
             style={{ animationDelay: '90ms' }}
             className={cn(
-              'mt-4 font-sans text-lg sm:text-[21px] leading-[1.6] tracking-tight text-foreground break-keep',
+              'mt-4 font-sans text-xl sm:text-2xl leading-[1.5] tracking-tight text-foreground break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
@@ -647,14 +653,17 @@ const HomePage = () => {
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
-            아이의 생각이 이야기가 되고, 세상에 하나뿐인 책이 됩니다.
+            {/* ③과 마퀴 연결 문구를 한 줄로 합쳤다(편집장 판정).
+                구: "…세상에 하나뿐인 책이 됩니다." + 별도 줄 "책이 완성되면, 이런 순간들이 생겨요."
+                두 줄이 같은 일(선언문 착지 → 마퀴 소개)을 나눠 하고 있었고, "책이 됩니다"와
+                "책이 완성되면"이 붙어 같은 말을 두 번 했다. 합치면 "특별한 순간"이 아래 마퀴를
+                그대로 받는다. 덤: "세상에 하나뿐인"이 빠져 랜딩 등장이 3회 → 2회로 준다. */}
+            아이의 생각이 이야기가 되어, 특별한 순간을 경험합니다.
           </p>
         </div>
 
-        {/* 선언문 → 마퀴 연결. 구 소제목이 하던 일을 이 한 줄이 대신한다. */}
-        <p className="mt-9 sm:mt-11 mb-7 sm:mb-9 px-4 text-center text-sm text-muted-foreground">
-          책이 완성되면, 이런 순간들이 생겨요.
-        </p>
+        {/* 선언문 ↔ 마퀴 간격. 연결 문구를 ③에 흡수했으므로 여백만 남긴다. */}
+        <div className="h-9 sm:h-11" aria-hidden />
         <MomentsMarquee />
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
