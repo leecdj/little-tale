@@ -211,6 +211,17 @@ export default {
           from: { transform: "translateX(0)" },
           to: { transform: "translateX(calc(-50% - 0.5rem))" },
         },
+        // [2026-07-31] 무박스 그리드 전용 등장 — pop(scale) 대체. DESIGN.md §6 참조.
+        // y는 12px로 작게: 8~16px를 넘기면 페이드가 아니라 "슬라이드"로 읽힌다.
+        "rise-in": {
+          from: { opacity: "0", transform: "translateY(12px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        // 좌측 룰이 위에서 아래로 그어진다. origin-top을 소비처에서 반드시 함께 줄 것.
+        "draw-in": {
+          from: { opacity: "0", transform: "scaleY(0)" },
+          to: { opacity: "1", transform: "scaleY(1)" },
+        },
       },
       animation: {
         "rotate-hint": "rotate-hint 2.4s ease-in-out infinite",
@@ -227,6 +238,9 @@ export default {
         twinkle: "twinkle 1.8s ease-in-out infinite",
         flip: "flip 0.6s ease-in-out forwards",
         marquee: "marquee var(--marquee-duration,40s) linear infinite",
+        // both = 지연 대기 중에도 from 상태(투명)를 유지 → stagger 중 깜빡임 방지
+        "rise-in": "rise-in 0.34s cubic-bezier(0.2,0.7,0.3,1) both",
+        "draw-in": "draw-in 0.42s cubic-bezier(0.2,0.7,0.3,1) both",
       },
     },
   },

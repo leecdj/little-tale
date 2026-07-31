@@ -46,6 +46,12 @@ const HomePage = () => {
     creationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  // 히어로 샘플북 3권 → "이런 동화책이 완성돼요" 섹션. 그 섹션엔 id가 없었으므로 ref로 잇는다.
+  const samplesRef = useRef<HTMLElement>(null);
+  const scrollToSamples = () => {
+    samplesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   // "왜 Little Tale인가" 카드 그리드 — 뷰포트 진입 시 1회 pop 순차 등장
   const { ref: whyRef, inView: whyInView } = useInViewOnce<HTMLDivElement>();
 
@@ -184,7 +190,12 @@ const HomePage = () => {
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
                 데스크탑 좌측 상단에 약 330px 빈 사각형을 만들었다(2026-07-25 미감 감사). */}
-            <div className="space-y-6 sm:space-y-7 lg:pt-8">
+            {/* [2026-07-31] 세로 리듬을 space-y 일괄(28px)에서 **관계 거리**로 바꿨다.
+                구 상태는 제목·부제·배지·샘플북이 전부 같은 간격이라 어디까지가 한 덩어리인지
+                사라져 네 요소가 통째로 붙어 보였다("너무 가깝다" 판정).
+                20(같은 생각) / 30(다른 정보) / 60(다른 종류) — 간격 합계 96→110으로 +14px만 늘고
+                덩어리는 3개로 갈린다. 좌측 열만 만진다(우측 생성 카드 높이에 영향 없음). */}
+            <div className="lg:pt-8">
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -204,15 +215,24 @@ const HomePage = () => {
                 </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
-                아이가 직접 이야기를 만들고, 선택하고, 완성합니다.
-                <br />
-                AI 친구와 함께 우리 아이만의 동화책을 만들어 보세요.
+              {/* [2026-07-31] 2문장 2줄 → 1문장. 구 둘째 줄("AI 친구와 함께 우리 아이만의 동화책을
+                  만들어 보세요")은 첫 줄의 재탕이라 버렸다.
+                  첫 줄의 결함도 함께 고쳤다 — "만들고 … 완성합니다"는 사실상 같은 뜻이라 삼단의
+                  마지막 마디가 힘을 못 받았다. 착지에 결과물("한 권의 그림책으로")을 주면
+                  반복이 아니라 변환(이야기→그림책)이 된다. 삼단 리듬 자체는 그대로 유지.
+
+                  ⚠️ **폭 예산 = 499px** — 데스크탑 좌측 컬럼의 실폭이고(max-w-6xl·gap-14·1fr/1.1fr에서
+                  계산되며 컨테이너가 max-w-6xl로 잠겨 이보다 넓어지지 않는다), `max-w-lg`(512)가 아니라
+                  이 컬럼이 진짜 제약이다. 즉 **max-w-*를 넓혀도 1줄이 안 된다.**
+                  18px Gowun Dodum 실측: 현재 문장 488px(여유 11px). 한 어절이라도 늘리면 2줄로 감긴다
+                  — 문구를 고칠 때 반드시 브라우저에서 재실측할 것. */}
+              <p className="mt-5 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-lg">
+                아이가 직접 이야기를 만들고, 고르고, 그림책 한 권으로 완성합니다.
               </p>
 
               {/* Trust badges — 안전 배지는 모바일에서도 노출한다.
                   구 hidden sm:flex는 주 트래픽(모바일)에서 핵심 안심 요소를 숨겼다(2026-07-29 마케팅 감사 F13). */}
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              <div className="mt-[30px] flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-secondary" />
                   <span>아이 안전 콘텐츠</span>
@@ -236,27 +256,59 @@ const HomePage = () => {
                   데스크탑 전용: 모바일은 텍스트 다음에 생성 폼이 바로 와야 퍼널이 안 늘어진다.
                   1-1에서 4.2cm 매직넘버를 걷어내 생긴 약 330px 공백이 이 자리다. */}
               {/* 깨진 영문 표지(sample-1·4)는 신규 생성 클린 표지(5·6·7)로 대체 (마케팅 감사 F2 + 2026-07-30 사용자 판정: 5권 스택 유지) */}
-              <div className="hidden lg:block pt-3">
-                <div className="flex items-end -space-x-6">
-                  {[storybookSample5, storybookSample3, storybookSample2].map((src, i) => (
-                    <img
-                      key={i}
-                      src={src}
-                      alt=""
-                      aria-hidden
-                      loading="lazy"
-                      width={148}
-                      height={148}
-                      className={cn(
-                        "w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg",
-                        i === 1 ? "z-10 rotate-0 scale-[1.06]" : i === 0 ? "-rotate-6" : "rotate-6",
-                      )}
-                    />
-                  ))}
-                </div>
-                <p className="mt-3.5 text-xs text-muted-foreground">
-                  Little Tale로 만든 샘플 동화책이에요
-                </p>
+              {/* [2026-07-31] 장식 → 버튼. 구 상태는 `<img aria-hidden>` 3장이라 클릭도 포커스도
+                  안 되는 순수 장식이었다. 이제 "이런 동화책이 완성돼요" 섹션으로 데려간다.
+                  어포던스를 라벨이 아니라 **두 신호**로 나눠 준다:
+                   · 대기 = 가운데 표지 위로 빛이 한 번 훑는다(ww-card-shimmer 재사용, ChoiceCards 선례).
+                     18%만 지나가고 82%는 쉬어서 "로딩바"가 아니라 "가끔 반짝"으로 읽힌다.
+                   · hover/focus = 겹친 3권이 부채처럼 펼쳐지며 뜬다.
+                  둘은 역할이 달라(있다 vs 눌러도 된다) 겹치지 않는다.
+                  모바일엔 hover가 없고 이 블록 자체가 lg 전용이라, 캡션 링크가 어포던스를 진다. */}
+              <div className="hidden lg:block mt-[60px]">
+                <button
+                  type="button"
+                  onClick={scrollToSamples}
+                  aria-label="완성된 동화책 샘플 보기"
+                  className="group block rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                >
+                  <div className="flex items-end -space-x-6">
+                    {[storybookSample5, storybookSample3, storybookSample2].map((src, i) => (
+                      <span
+                        key={i}
+                        className={cn(
+                          "relative block rounded-xl transition-transform duration-300 ease-out motion-reduce:transition-none",
+                          i === 1
+                            ? "z-10 scale-[1.06] group-hover:scale-[1.10] group-hover:-translate-y-[11px]"
+                            : i === 0
+                              ? "-rotate-6 group-hover:-rotate-[11deg] group-hover:-translate-x-4 group-hover:-translate-y-[7px]"
+                              : "rotate-6 group-hover:rotate-[11deg] group-hover:translate-x-4 group-hover:-translate-y-[7px]",
+                        )}
+                      >
+                        <img
+                          src={src}
+                          alt=""
+                          aria-hidden
+                          loading="lazy"
+                          width={148}
+                          height={148}
+                          className="w-[148px] h-[148px] object-cover rounded-xl border-2 border-card shadow-lg"
+                        />
+                        {i === 1 && (
+                          <span
+                            aria-hidden
+                            className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl motion-reduce:hidden"
+                          >
+                            <span className="ww-card-shimmer absolute -inset-y-2 -left-1/2 w-1/2 skew-x-[-18deg] bg-gradient-to-r from-transparent via-white/45 to-transparent" />
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-3.5 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                    Little Tale로 만든 샘플 동화책 보기
+                    <ChevronRight className="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                  </p>
+                </button>
               </div>
 
             </div>
@@ -333,7 +385,8 @@ const HomePage = () => {
       {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
       {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
           깨진 표지(sample-1·4)·중복(sample-2 2회) 제거 → 클린 2장 (2026-07-29 마케팅 감사 F1·F2). */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
+      {/* scroll-mt-20 = 히어로 샘플북 버튼으로 내려올 때 sticky TopNav 아래로 파묻히지 않게 하는 여백 */}
+      <section ref={samplesRef} id="samples" className="scroll-mt-20 px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -362,74 +415,84 @@ const HomePage = () => {
             <p className="text-sm text-muted-foreground">그냥 "AI가 만들어 주는 동화"가 아니에요.</p>
           </div>
 
-          {/* 등장 모션: 뷰포트 진입 시 pop 순차 등장(DESIGN.md §6 stagger 70ms).
-              가독 위계(2026-07-30 판정 — "내용은 좋은데 안 읽힘"): 긴 문단 하나 대신
-              아이브로우(메커니즘 라벨) → 큰 제목 → 진한 리드 한 문장 → 흐린 보조 문장 → 결과 칩.
-              한글은 가짜 볼드라 굵기 대신 크기·색·여백으로 위계(DESIGN.md §2). 회색 위 회색 금지
-              — 리드는 foreground/85. 색 의미: 메커니즘=coral(primary), 성장 결과 칩=sage(secondary). */}
-          <div ref={whyRef} className="grid sm:grid-cols-2 gap-3.5 sm:gap-5">
+          {/* [2026-07-31 개편] 박스 카드 → **무박스**. 카드 배경·테두리·그림자·상단 코랄 바·
+              46px 아이콘 타일을 전부 걷어내고, 남긴 그래픽은 좌측 코랄 세로 룰 하나뿐이다.
+              위쪽 20px만 진하고 아래로 흐려져 "문단이 여기서 시작한다"만 말한다.
+
+              **층 5→3**: 구 상태는 아이브로우/제목/리드/서포트/칩 5층이었는데, 한글은 굵기축이
+              없어(Gowun Dodum, DESIGN.md §2) font-semibold가 가짜 볼드로 렌더된다. 굵기로 갈라야
+              할 5층이 크기·색만으로 갈리니 전부 뭉개져 보였다. 서포트 줄을 없애 3층으로 줄인다.
+
+              **모션은 pop이 아니다** — pop은 scale .85→1.04→1, 즉 "박스가 튀어나오는" 물성 모션이라
+              박스를 지운 지금 튈 대상이 없다. 텍스트만 scale하면 글자가 커졌다 작아져 읽기를 방해한다.
+              → 선이 그려지고(ww-draw) 글이 따라 올라온다(ww-rise). DESIGN.md §6에 예외를 기록했다. */}
+          <div ref={whyRef} className="grid sm:grid-cols-2 gap-x-12 gap-y-8">
             {[
               {
                 eyebrow: '공동 저자',
                 title: '아이가 대답하며 만들어요',
-                lead: '부모가 대신 입력하는 방식이 아니에요.',
-                support: '아이가 질문에 답하고 장면을 고르며, 상상과 선택이 모여 세상에 하나뿐인 이야기가 돼요.',
+                lead: '부모가 대신 입력하지 않아요. 아이가 질문에 답하고 장면을 고르며 세상에 하나뿐인 이야기가 돼요.',
                 benefit: '창의력 발달',
-                icon: <MessagesSquare className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+                icon: <MessagesSquare className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
               },
               {
                 eyebrow: '그림 일관성',
                 title: '주인공 모습이 한결같아요',
-                lead: '첫 장부터 마지막 장까지 같은 모습으로 그려져요.',
-                support: '주인공을 참조 그림으로 고정하는, 진짜 그림책 같은 완성도의 비결이에요.',
+                // "참조 그림으로 고정해"가 딱딱하다는 판정 → "기준으로 삼아"로 평이하게.
+                lead: '아이가 만든 주인공 그림을 기준으로 삼아, 첫 장부터 마지막 장까지 같은 모습으로 그려져요.',
                 benefit: '그림책 완성도',
-                icon: <ImageIcon className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+                icon: <ImageIcon className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
               },
               {
+                // 칩 두 조각(읽기 습관 / 언어)을 리드가 각각 책임진다 — "더 자주 펼치고" · "다른 언어로도".
+                // 구 리드는 표현·상상을 말하는데 칩은 읽기 습관을 말해 서로 어긋나 있었다.
                 eyebrow: '발달심리 설계',
                 title: '질문이 곧 성장이에요',
-                lead: '답할수록 표현과 상상이 자라나요.',
-                support: '발달심리의 대화식 책읽기 연구를 반영한 질문이에요. 내가 만든 이야기라 더 자주 읽고, 다른 언어도 자연스럽게 접하게 돼요.',
+                lead: '발달심리의 대화식 책읽기를 반영한 질문이에요. 내가 만든 책이라 더 자주 펼치고, 다른 언어로도 즐겨요.',
                 benefit: '읽기 습관 · 언어',
-                icon: <GraduationCap className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+                icon: <GraduationCap className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
               },
               {
+                // 구 칩 "가족 추억"의 근거는 삭제된 서포트 줄에만 있었다("오래도록 간직할 가족의 특별한
+                // 추억"). 서포트를 없앤 이상 칩도 리드에서 나와야 한다 → "끝까지 읽는 재미".
+                // "만남에서 위기, 절정과 여운까지 … 얹혀"는 어렵다는 판정 → 평이한 말로 바꿨다.
                 eyebrow: '5막 구조',
                 title: '이야기 구조가 탄탄해요',
-                lead: '시작과 위기, 해결이 있는 한 권의 동화로 완성돼요.',
-                support: '다섯 장면의 이야기 구조 위에서 만들어져, 오래도록 간직할 가족의 특별한 추억이 됩니다.',
-                benefit: '가족 추억',
-                icon: <BookOpenCheck className="w-[22px] h-[22px] text-primary" strokeWidth={1.75} />,
+                lead: '이야기가 시작되고, 문제가 생기고, 잘 풀리는 다섯 장면으로 짜여 있어 끝까지 지루하지 않아요.',
+                benefit: '끝까지 읽는 재미',
+                icon: <BookOpenCheck className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
               },
             ].map((item, i) => (
-              <div
-                key={i}
-                style={{ animationDelay: `${i * 70}ms` }}
-                className={cn(
-                  'relative bg-card rounded-xl border border-border/60 p-5 sm:p-7 transition-all duration-150 hover:-translate-y-[3px] hover:shadow-md',
-                  whyInView ? 'animate-pop motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
-                )}
-              >
-                {/* Top accent bar (구 벤핏 카드 스타일 인수) */}
-                <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary rounded-t-xl" />
-                <div className="flex items-center gap-3 sm:gap-3.5 mt-1">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <div key={i} className="grid grid-cols-[auto,1fr] gap-x-4">
+                {/* 좌측 코랄 룰 — 무박스에서 유일한 그래픽이라 등장 모션을 여기에 얹는다.
+                    self-stretch가 없으면 콘텐츠 높이로 줄어 그라데이션이 안 보인다. */}
+                <span
+                  aria-hidden
+                  style={{ animationDelay: `${i * 70}ms` }}
+                  className={cn(
+                    'w-0.5 self-stretch rounded-full origin-top',
+                    'bg-[linear-gradient(hsl(var(--primary))_0_20px,hsl(var(--primary)/0.16)_20px_100%)]',
+                    whyInView ? 'animate-draw-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+                  )}
+                />
+                <div
+                  style={{ animationDelay: `${i * 70 + 90}ms` }}
+                  className={cn(
+                    whyInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
+                  )}
+                >
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-primary mb-1">
                     {item.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-primary mb-0.5">{item.eyebrow}</p>
-                    <h3 className="text-base sm:text-lg text-foreground leading-snug break-keep">{item.title}</h3>
-                  </div>
+                    {item.eyebrow}
+                  </p>
+                  <h3 className="text-base sm:text-lg text-foreground leading-snug break-keep">{item.title}</h3>
+                  <p className="mt-2.5 text-sm sm:text-[15px] text-foreground/80 leading-relaxed break-keep max-w-[38ch]">
+                    {item.lead}
+                  </p>
+                  <span className="inline-block mt-3.5 text-[11px] rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-1">
+                    {item.benefit}
+                  </span>
                 </div>
-                <p className="mt-3.5 text-sm sm:text-[15px] text-foreground/85 leading-relaxed break-keep">
-                  {item.lead}
-                </p>
-                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground leading-relaxed break-keep">
-                  {item.support}
-                </p>
-                <span className="inline-block mt-4 text-[11px] rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-1">
-                  {item.benefit}
-                </span>
               </div>
             ))}
           </div>

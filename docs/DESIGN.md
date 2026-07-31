@@ -138,7 +138,8 @@
 ### keyframes (config `theme.extend.keyframes` + `animation`)
 | 이름 | 정의 | 지속/반복 | 용도 |
 |---|---|---|---|
-| `pop` | `scale .85→1.04→1` + opacity 0→1 | 0.3~0.35s, 등장 시 **순차 지연**(stagger 30~90ms) | 선택 버튼·그리드 아이템·챗 선택지 **등장** |
+| `pop` | `scale .85→1.04→1` + opacity 0→1 | 0.3~0.35s, 등장 시 **순차 지연**(stagger 30~90ms) | 선택 버튼·**박스가 있는** 그리드 아이템·챗 선택지 **등장** |
+| `rise-in` + `draw-in` | rise: opacity 0→1 + `translateY 12px→0` / draw: `scaleY 0→1`(origin-top) | 0.34s / 0.42s, stagger 70ms | **무박스(카드 배경·테두리 없는) 그리드** 등장 — 랜딩 "왜 Little Tale" |
 | `bob` | `translateY 0→-4px` | 3~3.5s 무한 | 마스코트 "이야기 친구" 아바타 |
 | `shim` | `background-position -200%→200%` | 2.2~2.4s 무한 linear | 코팅 **생성 중** 카드(그라데이션 스윕) |
 | `twinkle` | `scale .7→1.15` + opacity | 1.8s 무한, 개별 지연 stagger | 마법 **반짝임**(별 스파클) |
@@ -153,8 +154,13 @@
 - hover: `-translate-y-0.5 scale-[1.01~1.02]`, 그림자 상승.
 - active(press): `scale-[.95~.97]` → 통통 눌림. (shadcn 버튼 기존 `active:scale-[0.97]`와 정합.)
 
+> **`pop` vs `rise-in`/`draw-in` 판단 기준 [2026-07-31]** — `pop`은 `scale`이라 **"박스가 튀어나오는" 물성 모션**이다.
+> 카드 배경·테두리가 있으면 튈 면이 있어 맞지만, **무박스**(텍스트만)에 쓰면 글자가 커졌다 작아져 읽기를 방해한다.
+> → 박스 있으면 `pop`, 박스 없으면 `rise-in`(글) + `draw-in`(좌측 룰). 되돌리지 말 것.
+> y는 12px 고정 — 8~16px를 넘기면 페이드가 아니라 슬라이드로 읽힌다.
+
 ### 위치 힌트
-**등장=`pop`(stagger) · 대기="마법의 시간"(`shim`+`spin`+`twinkle`) · 넘김=`flip` · 눌림=scale-down · 마스코트=`bob`.**
+**등장=`pop`(stagger, 박스 있을 때) / `rise-in`+`draw-in`(무박스) · 대기="마법의 시간"(`shim`+`spin`+`twinkle`) · 넘김=`flip` · 눌림=scale-down · 마스코트=`bob`.**
 로딩(코팅 생성)은 지루한 스피너가 아니라 "코팅가 그려지는 마법 같은 시간"으로 연출 → 반짝임 + 로더 링 + "✨ 그리는 중…" 안심 라벨.
 
 ---
