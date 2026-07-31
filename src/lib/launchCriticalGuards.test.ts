@@ -1,0 +1,125 @@
+/**
+ * launchCriticalGuards.test.ts — **이미 고쳐진 것이 다시 깨지는 걸 막는다** (TST 감사 2026-07-31)
+ *
+ * ## 왜 이 파일이 필요한가
+ * testing 감사에서 나온 판정: 이 리포의 테스트 문화는 강하다(5,651건 전수 통과·fix 커밋
+ * 80%가 테스트 동반). 공백은 "테스트가 없다"가 아니라 **"사고를 겪고 고친 배선을 잠근 것이
+ * 없다"** 였다. 아래 5개는 전부 **실제 사고가 났거나 런칭 차단 조건으로 등재된 지점**이고,
+ * 지금 코드에는 올바르게 들어가 있지만 **리팩터 한 번이면 조용히 사라진다.**
+ *
+ * ## 방식 — 소스 가드
+ * 이 리포의 관례를 따른다(`claimStory.test.ts` 참조): "네트워크를 태우는 유닛테스트는
+ * 이 리포에 없다." supabase 호출을 모킹하는 대신 **소스 텍스트로 배선을 잠근다.**
+ * 약한 검증처럼 보이지만 이 다섯 건이 깨진 방식은 전부 "한 줄이 사라짐"이었다 —
+ * 소스 가드가 정확히 그것을 잡는다.
+ *
+ * ⚠️ 리팩터로 표현이 바뀌어 이 테스트가 실패하면, **먼저 계약이 여전히 지켜지는지 확인**하고
+ *    지켜진다면 앵커 문자열만 갱신하라. 계약을 지우려고 테스트를 지우지 말 것.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const lib = (f: string) => readFileSync(join(here, f), "utf8");
+const at = (...p: string[]) => readFileSync(join(here, "..", ...p), "utf8");
+
+/** 주석을 걷어낸 본문 — 계약이 "주석에만" 남아 있는 상태를 통과로 읽지 않기 위해. */
+function stripComments(src: string): string {
+  return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
+// ── 위험 1 (점수 20) ─────────────────────────────────────────────
+// 런칭 차단 조건 #3. 이 필터가 사라지면 새 이야기가 **돈 낸 책 row를 덮어쓰고**,
+// 그 뒤 409 already_paid가 잠금을 풀어 **두 번째 책이 공짜**가 된다.
+// 근거: docs/audits/2026-07-30-payment-account-flow.md §B P0-4
+test("[위험1] getOrCreateInProgressStory는 unpaid row만 재사용한다 (두 번째 책 무료 방지)", () => {
+  const src = stripComments(lib("storyPersistence.ts"));
+  const fnStart = src.indexOf("export async function getOrCreateInProgressStory");
+  assert.ok(fnStart > 0, "getOrCreateInProgressStory를 찾지 못했다");
+  // 같은 파일의 loadInProgress까지 번지지 않도록 함수 본문 구간만 본다.
+  const fnEnd = src.indexOf("export async function", fnStart + 10);
+  const body = src.slice(fnStart, fnEnd > 0 ? fnEnd : undefined);
+
+  assert.match(
+    body,
+    /\.eq\(\s*['"]payment_status['"]\s*,\s*['"]unpaid['"]\s*\)/,
+    "payment_status='unpaid' 필터가 사라졌다 — 결제한 책이 덮어써지고 두 번째 책이 무료가 된다",
+  );
+});
+
+// ── 위험 2 (점수 16) ─────────────────────────────────────────────
+// 위 필터의 **역계약**. loadInProgress는 결제 상태 복원이 소비자라 paid row를 찾아야 한다.
+// "같은 필터를 여기 넣지 말 것"이 주석에만 있어 복붙 한 번이면 깨진다.
+test("[위험2] loadInProgress에는 그 필터가 없어야 한다 (결제 상태 복원이 죽는다)", () => {
+  const src = stripComments(lib("storyPersistence.ts"));
+  const fnStart = src.indexOf("export async function loadInProgress");
+  assert.ok(fnStart > 0, "loadInProgress를 찾지 못했다");
+  const fnEnd = src.indexOf("export ", fnStart + 10);
+  const body = src.slice(fnStart, fnEnd > 0 ? fnEnd : undefined);
+
+  assert.doesNotMatch(
+    body,
+    /\.eq\(\s*['"]payment_status['"]/,
+    "loadInProgress에 payment_status 필터가 들어갔다 — paid 책의 결제 상태 복원이 죽어 재열람 시 다시 잠긴다",
+  );
+});
+
+// ── 위험 3 (점수 15) ─────────────────────────────────────────────
+// 보안 감사 2026-07-28 P1-1. Authorization이 publishable 키로 되돌아가면 서버가 호출자를
+// 식별할 수 없고, paid storyId 하나가 **범용 게이트 토큰**이 된다(그 사고로 도입된 모듈이다).
+test("[위험3] buildEdgeHeaders는 Authorization에 세션 JWT를, apikey에만 publishable 키를 싣는다", () => {
+  const src = stripComments(lib("edgeHeaders.ts"));
+
+  assert.match(src, /headers\.Authorization\s*=\s*`Bearer \$\{token\}`/,
+    "Authorization에 세션 access_token을 싣는 줄이 사라졌다 — 서버가 호출자를 식별할 수 없다");
+  assert.match(src, /getSession\(\)/,
+    "세션 조회가 사라졌다 — 토큰 출처가 바뀌었다");
+
+  // publishable 키가 Authorization 쪽으로 새지 않는지: 키 변수는 apikey에만 대입돼야 한다.
+  const authLine = src.split("\n").find((l) => l.includes("headers.Authorization")) ?? "";
+  assert.doesNotMatch(authLine, /PUBLISHABLE|anonKey|apikey/i,
+    "Authorization에 publishable 키가 실렸다 — 전 방문자가 공유하는 키라 소유권 검증이 불가능해진다");
+});
+
+// ── 위험 4 (점수 15) ─────────────────────────────────────────────
+// 2026-07-31 실제 사고: 소셜 가입자의 약관 동의 기록이 0건이었다(ADR-0028).
+// 원인은 호출부가 이메일 가입·결제 2곳뿐이었던 것. 경로가 다시 줄면 같은 법적 리스크가 재발한다.
+test("[위험4] 동의 기록(recordTermsAgreement)이 가입·결제·리다이렉트 복귀 3경로에 모두 배선돼 있다", () => {
+  const callers: Array<[string, string]> = [
+    ["이메일 가입", at("pages", "Login.tsx")],
+    ["결제 화면", at("pages", "PreviewStory.tsx")],
+    ["소셜 리다이렉트 복귀", at("hooks", "usePendingTermsConsent.ts")],
+  ];
+  for (const [name, src] of callers) {
+    assert.match(stripComments(src), /recordTermsAgreement\s*\(/,
+      `${name} 경로에서 recordTermsAgreement 호출이 사라졌다 — 그 경로 가입자의 동의 기록이 0건이 된다(ADR-0028)`);
+  }
+});
+
+// ── 위험 5 (점수 12) ─────────────────────────────────────────────
+// 계측은 본 흐름을 절대 죽이지 않는다는 계약. ai-quality 감사(AIQ-P0-002·003)가
+// 여기에 스테이지를 **추가할 예정**이라 그 전에 계약을 잠가 둔다.
+test("[위험5] trackFunnel은 실패를 삼킨다 — 계측이 본 흐름을 죽이지 않는다", () => {
+  const src = stripComments(lib("funnelClient.ts"));
+  const fnStart = src.indexOf("export function trackFunnel");
+  assert.ok(fnStart > 0, "trackFunnel을 찾지 못했다");
+  const body = src.slice(fnStart);
+
+  assert.match(body, /try\s*\{/, "trackFunnel 본문의 try가 사라졌다 — 동기 예외가 호출부로 샌다");
+  assert.match(body, /catch/, "catch가 사라졌다 — 계측 실패가 본 흐름을 죽인다");
+  // 비동기 경로도 삼켜야 한다: `.then(onOk, onErr)`의 **두 번째 인자**가 rejection 핸들러다.
+  // (`.then(...)` 한 인자만 있으면 rejection이 안 잡혀 unhandled가 된다.)
+  const hasRejectionHandler =
+    /\.then\(\s*\(\)\s*=>\s*undefined\s*,\s*\(\)\s*=>\s*undefined\s*\)/.test(body) ||
+    /\.catch\(/.test(body);
+  assert.ok(
+    hasRejectionHandler,
+    "비동기 invoke의 rejection 처리가 사라졌다 — unhandled rejection이 된다",
+  );
+  // trackFunnel은 값을 돌려주지 않는다(호출부가 await하도록 유도되면 본 흐름이 계측을 기다린다).
+  assert.match(src.slice(fnStart, fnStart + 120), /:\s*void\s*\{/,
+    "trackFunnel의 반환 타입이 void가 아니다 — 호출부가 await하면 계측이 본 흐름을 지연시킨다");
+});
