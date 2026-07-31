@@ -15,7 +15,8 @@ import {
   signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser,
   upgradeToEmailAccount, isEmailAlreadyRegistered,
 } from "@/lib/auth";
-import { validatePaymentAccountForm } from "@/lib/payments";
+import { validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
+import { markTermsConsentPending } from "@/lib/pendingTermsConsent";
 import { recordTermsAgreement } from "@/lib/legalConsent";
 import { TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -82,6 +83,12 @@ const Login = () => {
    */
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
+
+  /**
+   * 소셜 영역 전용 에러. 이메일 폼의 `error`와 **분리한다** — 하나로 쓰면 소셜 버튼에서 난
+   * 오류가 폼 카드 안(체크박스에서 한참 아래)에 떠서, 사용자가 자기가 뭘 잘못했는지 못 찾는다.
+   */
+  const [socialError, setSocialError] = useState("");
 
   /**
    * [감사 §B P0-2] 익명 상태에서 기존 계정으로 로그인하면 이 기기의 책이 **영구히** 사라진다
@@ -202,8 +209,26 @@ const Login = () => {
    * 이미 그 카카오가 **다른 계정**에 연결돼 있으면(=진짜 재로그인) 실패한다. 그때는 안내만 하고
    * 아래 이메일 경로로 보낸다 — 그 경로에는 소실 경고가 이미 걸려 있다.
    */
+  /**
+   * 소셜 로그인 = **계정이 지금 생기는 것**이므로 동의를 먼저 받는다 (ADR-0028).
+   *
+   * 리다이렉트로 떠나기 전에 표식을 남긴다 — 복귀 착지점이 이 화면이 아니라 `returnTo`라,
+   * 기록은 앱 루트(`usePendingTermsConsent`)가 세션 확정 후에 마무리한다.
+   * 표식이 유실되면 결제 화면이 다시 묻는다(중복 질문 ≫ 누락 — 안전한 실패 방향).
+   */
+  const requireSocialConsent = (): boolean => {
+    const v = validateTermsConsent({ agreedTerms, requiresConsent: true });
+    if (!v.ok) { setSocialError(v.error ?? "약관에 동의해주세요"); return false; }
+    markTermsConsentPending(
+      typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
+      Date.now(),
+    );
+    return true;
+  };
+
   const handleKakao = async () => {
-    setError("");
+    if (!requireSocialConsent()) return;
+    setSocialError("");
     setIsSubmitting(true);
     try {
       const { error: linkErr } = await supabase.auth.linkIdentity({
@@ -212,13 +237,13 @@ const Login = () => {
       });
       if (linkErr) {
         console.error("[kakao] linkIdentity failed:", linkErr.message);
-        setError(kakaoLinkMessage(classifyLinkError(linkErr)));
+        setSocialError(kakaoLinkMessage(classifyLinkError(linkErr)));
         setIsSubmitting(false);
       }
       // 성공이면 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
-      setError(kakaoLinkMessage("unknown"));
+      setSocialError(kakaoLinkMessage("unknown"));
       setIsSubmitting(false);
     }
   };
@@ -231,7 +256,8 @@ const Login = () => {
    * 카카오가 없는 신규 사용자는 제품을 아예 쓸 수 없었다.
    */
   const handleGoogle = async () => {
-    setError("");
+    if (!requireSocialConsent()) return;
+    setSocialError("");
     setIsSubmitting(true);
     try {
       const { error: linkErr } = await supabase.auth.linkIdentity({
@@ -240,13 +266,13 @@ const Login = () => {
       });
       if (linkErr) {
         console.error("[google] linkIdentity failed:", linkErr.message);
-        setError(googleLinkMessage(classifyLinkError(linkErr)));
+        setSocialError(googleLinkMessage(classifyLinkError(linkErr)));
         setIsSubmitting(false);
       }
       // 성공이면 브라우저가 구글로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       console.error("[google] linkIdentity threw:", e instanceof Error ? e.message : e);
-      setError(googleLinkMessage("unknown"));
+      setSocialError(googleLinkMessage("unknown"));
       setIsSubmitting(false);
     }
   };
@@ -323,6 +349,23 @@ const Login = () => {
             로그인 없이 바로 만들기
             <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
           </Button>
+        )}
+
+        {/* 🔴 [ADR-0028] 소셜 = **계정이 지금 생기는 것**이므로 동의를 여기서 받는다.
+            예전엔 결제 화면에서만 받아, 소셜 가입자가 **동의 기록 0건**으로 서비스를 썼다.
+
+            버튼 **위**에 두는 이유는 결제 화면이 이미 택한 것과 같다 — 아래에 두면 1탭의 이점이
+            "스크롤해서 체크 → 다시 위로"로 사라진다.
+            이메일 **로그인** 폼에는 붙이지 않는다(이미 동의한 계정으로 들어오는 경로).
+            이메일 **가입** 폼은 아래에 자기 체크박스를 따로 갖는다 — 같은 state를 공유한다. */}
+        {mode === "login" && (kakaoEnabled || googleEnabled) && (
+          <div className="space-y-1.5">
+            <TermsAgreementCheckbox
+              checked={agreedTerms}
+              onChange={(checked) => { setAgreedTerms(checked); if (socialError) setSocialError(""); }}
+            />
+            {socialError && <p className="text-xs text-destructive" aria-live="polite">{socialError}</p>}
+          </div>
         )}
 
         {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
