@@ -27,11 +27,16 @@ function KakaoSymbol({ className }: { className?: string }) {
 export function KakaoLoginButton({
   onClick,
   loading = false,
+  disabled = false,
   label = "카카오로 계속하기",
   className,
 }: {
   onClick: () => void;
+  /** 이 버튼이 처리 중(스피너). 다른 버튼 때문에 잠긴 것과 구분한다 — 섞으면 구글을 눌렀는데
+   *  카카오도 "연결 중…"이 된다(실사용 관측 2026-07-31). */
   loading?: boolean;
+  /** 다른 동작이 처리 중이라 잠김 — 스피너는 돌지 않는다. */
+  disabled?: boolean;
   label?: string;
   className?: string;
 }) {
@@ -39,7 +44,7 @@ export function KakaoLoginButton({
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
       // 규격: 배경 #FEE500 · 글자 검정 85% · 심볼 좌측. 높이·모서리는 앱 폼과 맞춘다.
       style={{ backgroundColor: "#FEE500", color: "rgba(0,0,0,0.85)" }}
       className={[

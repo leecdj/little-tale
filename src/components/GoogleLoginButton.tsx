@@ -35,11 +35,15 @@ function GoogleMark({ className }: { className?: string }) {
 export function GoogleLoginButton({
   onClick,
   loading = false,
+  disabled = false,
   label = "Google로 계속하기",
   className,
 }: {
   onClick: () => void;
+  /** 이 버튼이 처리 중(스피너). 다른 버튼 때문에 잠긴 것과 구분한다. */
   loading?: boolean;
+  /** 다른 동작이 처리 중이라 잠김 — 스피너는 돌지 않는다. */
+  disabled?: boolean;
   label?: string;
   className?: string;
 }) {
@@ -47,10 +51,13 @@ export function GoogleLoginButton({
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
-      style={{ backgroundColor: "#FFFFFF", color: "#1F1F1F", borderColor: "#747775" }}
+      disabled={loading || disabled}
+      // 테두리 대신 **그림자**로 띄운다(편집장 판정 2026-07-31 — #747775 스트로크가 크림 배경에서
+      // 너무 진하게 읽혔다). 가이드는 light 버튼에 stroke **또는** shadow를 허용하므로 준수 유지.
+      // ⚠️ G 로고 4색은 그대로 — 그건 변경 불가다.
+      style={{ backgroundColor: "#FFFFFF", color: "#1F1F1F" }}
       className={[
-        "w-full h-12 rounded-xl border font-bold text-[15px]",
+        "w-full h-12 rounded-xl font-bold text-[15px] shadow-md",
         "inline-flex items-center justify-center gap-2",
         "transition-opacity hover:opacity-90 active:opacity-80",
         "disabled:opacity-60 disabled:cursor-not-allowed",
