@@ -1,0 +1,95 @@
+{
+  "$schema": "./seed-cases.schema.md",
+  "version": "1.0.0",
+  "created": "2026-07-31",
+  "source": "docs/audits/2026-07-31-ai-quality.md §C — AIQ-P0-001",
+  "note": [
+    "답변 텍스트를 손으로 적지 않는다. 팔레트가 진실이므로 **축 좌표**만 적고,",
+    "러너(scripts/eval_golden.ts)가 renderAuthoredTurn + deriveGameStateV2로 실제 답변을 만든다.",
+    "팔레트가 바뀌면 이 파일은 그대로 두고 러너 출력만 바뀐다 — 그게 회귀 감지의 핵심이다.",
+    "",
+    "⚠️ 기존 companionBookProse.test.ts는 48조합(theme×seed×goalPick)을 이미 돈다.",
+    "이 golden set이 더하는 것은 **아이 선택의 하위 축** — helperPick·solutionPick.",
+    "현행 테스트는 그 두 축을 항상 0(첫 선택지)으로 고정한다(companionBookSheet.ts:18).",
+    "즉 아이가 두 번째 동료나 두 번째 해결책을 고른 책은 지금까지 한 번도 검사된 적이 없다."
+  ],
+  "axes": {
+    "theme": ["adventure", "magic", "friendship", "family", "growth", "nature"],
+    "seed": [0, 1, 2, 3],
+    "goalPick": [0, 1],
+    "helperPick": [0, 1],
+    "solutionPick": [0, 1]
+  },
+  "assertions": {
+    "A1_no_unreplaced_token": {
+      "check": "본문 20페이지 어디에도 '%' 문자가 남지 않는다",
+      "why": "companionBook.ts:277이 자인 — 슬롯 화이트리스트를 안 맞추면 원시 %TOKEN%이 책에 샌다",
+      "kind": "deterministic",
+      "failure_mode": "A4-5 Format violation"
+    },
+    "A2_no_unreplaced_josa": {
+      "check": "'{주인공' · '{이름' 같은 미치환 조사 토큰이 남지 않는다",
+      "why": "저작 프로즈에 {주인공:이가} 형태가 879개 — 조사 치환 실패가 그대로 독자에게 간다",
+      "kind": "deterministic",
+      "failure_mode": "A4-5 Format violation"
+    },
+    "A3_no_child_reference": {
+      "check": "본문에 '네가 ' · '네 덕분' · 아이 이름이 등장하지 않는다",
+      "why": "ADR-0027 계약. bookSafe가 필터하지만 필터를 통과한 결과를 검사하는 곳이 없다",
+      "kind": "deterministic",
+      "failure_mode": "계약 위반 (ADR-0027)"
+    },
+    "A4_page_count": {
+      "check": "본문이 정확히 STORYBOOK_TOTAL_PAGES 장이다",
+      "kind": "deterministic",
+      "failure_mode": "A4-5 Format violation"
+    },
+    "A5_chosen_helper_present": {
+      "check": "아이가 고른 동료가 본문에 등장한다 (안 고른 동료는 등장하지 않는다)",
+      "why": "companionBook.ts:150-151이 같은 사고를 이미 한 번 고쳤다 — '안 고른 동료가 튀어나왔다'",
+      "kind": "deterministic",
+      "failure_mode": "A4-4 Instruction non-compliance"
+    },
+    "A6_chosen_solution_reflected": {
+      "check": "아이가 고른 해결 방법의 행동이 본문에 반영된다",
+      "why": "companionBook.ts:56-57 — 과거에 %ITEM%만 치환돼 아이가 고른 해결 방법이 미반영된 이력",
+      "kind": "deterministic",
+      "failure_mode": "A4-4 Instruction non-compliance"
+    },
+    "A7_sentence_length": {
+      "check": "페이지당 문장 어절 수가 4~8세 상한을 넘지 않는다",
+      "why": "refs §B3 — 한국어는 Lexile 부적합이라 어절 수가 대체 지표",
+      "kind": "deterministic",
+      "failure_mode": "A4-8 Reading-level violation",
+      "status": "임계값 미확정 — 편집장 판정 필요. 우선 기록만"
+    },
+    "A8_scene_spec_present": {
+      "check": "각 페이지에 이미지 생성용 sceneSpec 또는 장면 지시가 존재한다",
+      "why": "글↔그림 불일치(편집장 보고 1순위)의 선행 조건 — 지시가 없으면 삽화는 추측이 된다",
+      "kind": "deterministic",
+      "failure_mode": "A4-3 Cross-modal inconsistency (선행 검사)"
+    }
+  },
+  "cases": [
+    { "id": "G01", "theme": "adventure", "seed": 0, "goalPick": 0, "helperPick": 0, "solutionPick": 0, "rationale": "기준선 — 현행 테스트가 이미 도는 유일한 형태" },
+    { "id": "G02", "theme": "adventure", "seed": 0, "goalPick": 0, "helperPick": 1, "solutionPick": 0, "rationale": "동료 2번 분기 — 현행 미검사 축" },
+    { "id": "G03", "theme": "adventure", "seed": 0, "goalPick": 0, "helperPick": 1, "solutionPick": 1, "rationale": "동료2 × 해결2 — 가장 안 밟히는 경로" },
+    { "id": "G04", "theme": "adventure", "seed": 2, "goalPick": 1, "helperPick": 1, "solutionPick": 1, "rationale": "전 축 비-기본값" },
+    { "id": "G05", "theme": "magic", "seed": 3, "goalPick": 0, "helperPick": 0, "solutionPick": 0, "rationale": "magic s3 — 젤리곰 goal 공유 이슈 구역(BACKLOG NEXT)" },
+    { "id": "G06", "theme": "magic", "seed": 3, "goalPick": 1, "helperPick": 1, "solutionPick": 0, "rationale": "magic goal 분리 전 오염 경로 감시" },
+    { "id": "G07", "theme": "magic", "seed": 1, "goalPick": 0, "helperPick": 1, "solutionPick": 1, "rationale": "magic 요정/아기별 교차 등장 구역" },
+    { "id": "G08", "theme": "friendship", "seed": 0, "goalPick": 0, "helperPick": 0, "solutionPick": 0, "rationale": "friendship — v7 워크북 적용 직후, 회귀 감시 대상" },
+    { "id": "G09", "theme": "friendship", "seed": 1, "goalPick": 1, "helperPick": 1, "solutionPick": 1, "rationale": "friendship 전 축 비-기본값" },
+    { "id": "G10", "theme": "friendship", "seed": 3, "goalPick": 0, "helperPick": 1, "solutionPick": 0, "rationale": "friendship 위기 비트 재작성분(cs6~cs11) 사정권" },
+    { "id": "G11", "theme": "family", "seed": 0, "goalPick": 0, "helperPick": 0, "solutionPick": 0, "rationale": "family 기준선 — 댕댕이·무당벌레 helpee 승격분" },
+    { "id": "G12", "theme": "family", "seed": 2, "goalPick": 1, "helperPick": 0, "solutionPick": 1, "rationale": "family 해결 2번 분기" },
+    { "id": "G13", "theme": "family", "seed": 3, "goalPick": 1, "helperPick": 1, "solutionPick": 1, "rationale": "family 전 축 비-기본값" },
+    { "id": "G14", "theme": "growth", "seed": 0, "goalPick": 0, "helperPick": 1, "solutionPick": 0, "rationale": "growth — dodge jumpOnly+collect 무음 이슈 구역" },
+    { "id": "G15", "theme": "growth", "seed": 1, "goalPick": 1, "helperPick": 0, "solutionPick": 1, "rationale": "growth 교차 분기" },
+    { "id": "G16", "theme": "growth", "seed": 3, "goalPick": 1, "helperPick": 1, "solutionPick": 1, "rationale": "growth 전 축 비-기본값" },
+    { "id": "G17", "theme": "nature", "seed": 0, "goalPick": 0, "helperPick": 0, "solutionPick": 0, "rationale": "nature 기준선 — 워크북 미편집 테마(잔여 검수 대상)" },
+    { "id": "G18", "theme": "nature", "seed": 1, "goalPick": 1, "helperPick": 1, "solutionPick": 0, "rationale": "nature goal.2 힌트 이미지 불일치 보고 구역" },
+    { "id": "G19", "theme": "nature", "seed": 2, "goalPick": 0, "helperPick": 1, "solutionPick": 1, "rationale": "nature 위기 생물 uncast 구역" },
+    { "id": "G20", "theme": "nature", "seed": 3, "goalPick": 1, "helperPick": 1, "solutionPick": 1, "rationale": "nature 전 축 비-기본값 — 미러 회수 카메오 사정권" }
+  ]
+}
