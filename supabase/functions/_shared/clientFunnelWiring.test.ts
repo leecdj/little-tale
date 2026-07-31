@@ -93,3 +93,44 @@ test("trackFunnel이 세션을 기다린 뒤 보낸다 (신규 방문자 401 방
   assert.ok(src.includes("onAuthStateChange"), "세션 대기 없이 발사한다 (신규 방문자 401)");
   assert.ok(src.includes("removeItem"), "세션 실패 시 1회 플래그를 되돌리지 않아 재시도가 영영 막힌다");
 });
+
+// ─── 챗 진입 게이트 계측 (ANL 후속) ──────────────────────────────────
+// 왜 테스트인가: 게이트 도입 **전후 비교**는 지금 심어야만 가능하다. 나중에 붙이면
+// "게이트 켜기 전 숫자"가 영영 없어 게이트 비용을 판정할 수 없다.
+const GATE_STAGES = ["story_start_clicked", "chat_gate_blocked", "chat_gate_returned"] as const;
+
+test("게이트 3단계가 서버 화이트리스트·클라 타입 양쪽에 있다", () => {
+  const server = read(join(fnRoot, "_shared/clientFunnelStages.ts"));
+  const client = read(join(repoRoot, "src/lib/funnelClient.ts"));
+  for (const s of GATE_STAGES) {
+    assert.ok(server.includes(`"${s}"`), `clientFunnelStages.ts에 ${s} 누락`);
+    assert.ok(client.includes(`'${s}'`), `funnelClient.ts에 ${s} 누락`);
+  }
+});
+
+test("story_start_clicked가 게이트 판정 **앞**에 있다 (분모 보존)", () => {
+  // 판정 뒤에 두면 게이트가 켜진 순간 분모 자체가 줄어 전후 비교가 불가능해진다.
+  const src = read(join(repoRoot, "src/pages/HomePage.tsx"));
+  const clicked = src.indexOf("trackFunnel('story_start_clicked')");
+  const decide = src.indexOf("resolveChatEntryGate(");
+  assert.ok(clicked > 0, "story_start_clicked 발화 누락");
+  assert.ok(decide > 0, "게이트 판정 호출 누락");
+  assert.ok(clicked < decide, "story_start_clicked가 게이트 판정 뒤에 있다 — 분모가 오염된다");
+});
+
+test("chat_gate_blocked가 로그인 이동 직전에 있다", () => {
+  // ⚠️ `CHAT_ENTRY_RETURN_TO`로 위치를 잡으면 **import 줄**이 먼저 걸린다(초판 오류).
+  //    실제 이동 호출인 `navigate(`/login?returnTo=`를 기준으로 삼는다.
+  const src = read(join(repoRoot, "src/pages/HomePage.tsx"));
+  const blocked = src.indexOf("trackFunnel('chat_gate_blocked')");
+  const nav = src.indexOf("navigate(`/login?returnTo=");
+  assert.ok(blocked > 0, "chat_gate_blocked 발화 누락");
+  assert.ok(nav > 0, "로그인 이동 호출을 찾지 못했다 — 게이트 배선이 바뀌었나?");
+  assert.ok(blocked < nav, "blocked 발화가 로그인 이동보다 뒤에 있다 — 이동하면 발화 못 한다");
+});
+
+test("chat_gate_returned가 StoryStudio 복원 경로에 있다", () => {
+  const src = read(join(repoRoot, "src/pages/StoryStudio.tsx"));
+  assert.ok(src.includes("trackFunnel('chat_gate_returned')"), "returned 발화 누락");
+  assert.ok(src.includes("restoredStart"), "복원 결과와 연결되지 않았다");
+});
