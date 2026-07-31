@@ -81,6 +81,39 @@ WHERE bucket = 'global:img:' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
 | 6만원 초과 | 🔴 예산 초과 페이스. 원인 확인 필요 |
 | 서버한도 소진율 80% 초과 | 🔴 곧 그림 생성이 실패합니다 |
 
+### ②-1. 자동 경보 — 매일 이것만 봐도 됩니다
+
+한도의 **70% · 90% · 100%**에 닿는 순간이 자동으로 기록됩니다. 아래에 행이 뜨면 그날 그 선을 넘은 겁니다.
+
+```sql
+SELECT day, stage AS 경보,
+  CASE stage
+    WHEN 'budget_img_70'  THEN '⚠️ 그림 예산 70% — 지켜볼 것'
+    WHEN 'budget_img_90'  THEN '🔴 90% — 오늘 안에 막힐 수 있음'
+    WHEN 'budget_img_100' THEN '🚨 100% — 지금 그림 생성이 실패 중'
+    ELSE stage
+  END AS 뜻
+FROM funnel_events
+WHERE stage LIKE 'budget_%' AND day >= CURRENT_DATE - 7
+ORDER BY day DESC, stage;
+```
+
+**행이 하나도 없으면 정상입니다.** 70% 행이 뜨기 시작하면 아래 "한도 조정"을 검토하세요.
+
+### ②-2. 지출을 실제로 **막는** 법 (코드 아님, 설정)
+
+한도는 Supabase 시크릿 한 줄로 바뀝니다. 대시보드 → **Edge Functions → Secrets**:
+
+| 원하는 월 예산 | 넣을 값 |
+|---|---|
+| 100만원 | `IMG_RL_GLOBAL_DAILY_MAX` = `574` |
+| 200만원 | `IMG_RL_GLOBAL_DAILY_MAX` = `1149` |
+| (현재 기본) 539만원 | 시크릿 없음 = 3000 |
+
+계산: `월예산 ÷ 30일 ÷ 58원`. 넣으면 그날부터 적용되고, 재배포도 필요 없습니다.
+
+⚠️ **한도에 닿으면 그림 생성이 429로 실패합니다** — 사용자에겐 "그림을 못 만들었어요"로 보입니다. 그래서 100%보다 **70% 경보를 보고 미리 대응**하는 게 맞습니다.
+
 ---
 
 ## ③ 책 품질이 흔들리나 — 가장 중요한 한 줄
