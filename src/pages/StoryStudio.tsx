@@ -43,7 +43,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { builtInCharacters, BuiltInCharacter, type BuiltInCharacterId } from "@/lib/characterModels";
+import { BuiltInCharacter } from "@/lib/characterModels";
 import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
@@ -185,7 +185,8 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
   };
 
   return {
-    id: 'custom' as BuiltInCharacterId,
+    // 프리셋 삭제(2026-07-31) 후 `BuiltInCharacterId`는 'custom' 하나뿐 — 캐스트가 필요 없다.
+    id: 'custom',
     name: character.name,
     authorName: character.authorName,
     description: `${typeDescriptions[character.type]} 친구`,
@@ -328,9 +329,10 @@ const StoryStudio = () => {
   const { isLoggedIn } = useAuth();
 
   const location = useLocation();
+  // ⚠️ searchParams는 dev 전용 theme 오버라이드(:385)가 계속 쓴다 — 지우지 말 것.
+  //    `?character=` 읽기는 프리셋 삭제(2026-07-31)로 함께 제거됐다.
   const [searchParams] = useSearchParams();
-  const characterId = searchParams.get('character');
-  
+
   /**
    * `location.state`가 없으면 세션에 남긴 시작 의도로 복원한다.
    *
@@ -376,7 +378,7 @@ const StoryStudio = () => {
   /** Q1 생성 1회 가드 — 관문 해제로 effect가 재실행되므로 ref 없이는 두 번 생성된다. */
   const didStartFirstQuestionRef = useRef(false);
 
-  // Get character from location state (custom) or builtInCharacters
+  // 캐릭터는 항상 커스텀이다 — 프리셋 6종과 `?character=` 폴백은 삭제됐다(2026-07-31).
   const customCharacter = (location.state?.character ?? restoredStart?.character) as Character | undefined;
   const storyTitle = location.state?.title as string | undefined;
   const storyTheme =
@@ -423,9 +425,9 @@ const StoryStudio = () => {
     };
   }, [location.state?.hasPaid]);
   
-  const character: BuiltInCharacter | null = customCharacter 
+  const character: BuiltInCharacter | null = customCharacter
     ? convertToBuiltInCharacter(customCharacter, storyTitle || '', storyTheme || '')
-    : (characterId ? builtInCharacters.find(c => c.id === characterId) || null : null);
+    : null;
   
   const [messages, setMessages] = useState<Message[]>(() =>
     // dev `?_popup=teaser-done` — 티저 그림 공개(done) 카드를 실제 생성 없이 그대로 띄운다.

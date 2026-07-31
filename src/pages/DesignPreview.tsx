@@ -36,7 +36,7 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
   const endRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const character = {
-    id: "loony",
+    id: "custom",
     name: "루니",
     description: "",
     color: "",
@@ -87,7 +87,7 @@ const PortraitRevealHarness = () => {
         ]}
         sayBubbles={[]}
         revealedBubbleCount={0}
-        character={{ id: "milly", name: "밀리", description: "", color: "", imageUrl: "/characters/character-milly.png" } as BuiltInCharacter}
+        character={{ id: "custom", name: "밀리", description: "", color: "", imageUrl: "/characters/author-face.webp" } as BuiltInCharacter}
         customCharacter={undefined}
         theme="adventure"
         isLoading={false}
@@ -102,7 +102,7 @@ const PortraitRevealHarness = () => {
       {/* 실제 공개 오버레이 — 하네스가 진짜 컴포넌트를 띄운다(목업 복제 금지 원칙) */}
       {open && (
         <PortraitRevealOverlay
-          url="/characters/character-milly.png"
+          url="/characters/author-face.webp"
           name="밀리"
           onClose={() => setOpen(false)}
         />
