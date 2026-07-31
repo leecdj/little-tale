@@ -58,6 +58,11 @@
 ### 크기·굵기로 위계 (폰트 패밀리 대신)
 - 히어로 h1: `font-sans font-bold tracking-tight`
 - 섹션 h2: `font-sans font-semibold`
+  - **예외 — 문장형 h2는 `font-semibold`를 생략한다 [2026-07-31]**. 제목이 아니라 **문장**이
+    제목 자리에 오는 경우(랜딩 브랜드 선언문 `HomePage.tsx`). 굵히면 헤드라인으로 읽혀
+    선언문이 아니게 되고, 한글은 굵기축이 없어 어차피 가짜 볼드다(위 §2 본문).
+    **크기(`text-xl sm:text-2xl`)는 다른 섹션 h2와 맞춘다** — 페이지 위계를 흔들지 않기 위해.
+    이건 새 기본값이 아니라 예외다. 일반 섹션 제목은 계속 `font-semibold`.
 - 플립북 본문: `text-[22px] sm:text-[25px] leading-[1.85]`. 드롭캡: `.drop-cap` (sans 700, primary)
 - 채팅 본문(ChatBubble): `text-[18px] sm:text-[20px]` + `font-medium` — 아동 가독 스케일(그림책 16–24pt 권장 연구 근거). 선택 카드 라벨: `text-[16px] sm:text-lg`
 - 강조 CTA: `variant="hero"` + `font-extrabold`
