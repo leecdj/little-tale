@@ -191,7 +191,29 @@ const HomePage = () => {
         <div className="absolute inset-0 storybook-pattern pointer-events-none" />
         
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 lg:pt-12 pb-10 sm:pb-16 lg:pb-20">
-          <div className="grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start">
+          {/* [2026-07-31] items-start → lg:items-center. 좌측 글 덩어리(459px)와 우측 생성
+              카드(889px)의 높이 차가 커서, 위 맞춤이면 좌측 중심이 우측 중심보다 **215px 위**에
+              뜬다(실측). 글이 화면 위쪽에 붕 떠 보이던 원인.
+              모바일(1열)에서는 정렬 축이 의미 없으므로 lg에서만 적용한다.
+
+              ⚠️ **lg:min-h-[920px]는 장식이 아니라 이 정렬의 전제다.**
+              가운데 맞춤은 좌측 위치를 **행 높이**에 묶는다. 그런데 우측 카드는 높이가 변한다 —
+              실측 842~917px(주인공 종류를 고르면 프리뷰 각주가 붙어 +28, 개인화 단계로 가면 -75).
+              바닥값이 없으면 카드가 커질 때마다 좌측 헤드라인이 그 절반만큼 따라 움직인다
+              (실측: 타일 한 번 클릭에 14px, 전체 흐름에서 최대 70px — reviewer FAIL 지적).
+              실측한 카드 높이 — **전체 최대는 1024px의 StoryDetailsCard(921)다.**
+                · 1440: BookCreationCard 889~917 · StoryDetailsCard 913
+                · 1024: BookCreationCard 815~890 · StoryDetailsCard **921** ← 전체 최대
+              두 카드가 폭에 반대로 반응한다: 좁아지면 BookCreationCard는 작아지고(917→890)
+              StoryDetailsCard는 커진다(913→921). 그래서 **한 카드만 재보면 최대치를 놓친다** —
+              폭도 카드도 양쪽 다 봐야 한다. (반대로 움직이는 원인까지는 확인하지 않았다.)
+              960 = 921 + 39px 여유. **딱 맞추면 안 된다** — 서브픽셀 반올림·OS 폰트 힌팅·
+              브라우저 줌으로 몇 px은 쉽게 뒤집히고, 넘는 순간 결합이 되살아난다.
+              카드가 이 값을 넘게 커지면 결합이 되살아나므로, 카드 높이를 크게 바꾸는 변경 시
+              이 숫자를 브라우저에서 재실측할 것(두 카드 **모두** — StoryDetailsCard는 테마 타일이
+              3열 이미지라 BookCreationCard와 높이가 따로 논다). (좌측 열에 오프셋을 주는 방식은 금지 —
+              2026-07-25에 lg:mt-[4.2cm]로 같은 문제를 풀려다 실패한 이력이 바로 위 주석에 있다.) */}
+          <div className="grid lg:grid-cols-[1fr,1.1fr] gap-8 lg:gap-14 items-start lg:items-center lg:min-h-[960px]">
             {/* Text — always first */}
             {/* 정렬은 그리드 규칙으로만 — 과거 lg:mt-[4.2cm](물리 단위 매직넘버)로 우측 카드에
                 억지로 맞췄으나, 한 창 크기에서만 맞고 스텝1↔2 카드 높이 변화 때 어긋났으며
@@ -199,9 +221,11 @@ const HomePage = () => {
             {/* [2026-07-31] 세로 리듬을 space-y 일괄(28px)에서 **관계 거리**로 바꿨다.
                 구 상태는 제목·부제·배지·샘플북이 전부 같은 간격이라 어디까지가 한 덩어리인지
                 사라져 네 요소가 통째로 붙어 보였다("너무 가깝다" 판정).
-                20(같은 생각) / 30(다른 정보) / 60(다른 종류) — 간격 합계 96→110으로 +14px만 늘고
-                덩어리는 3개로 갈린다. 좌측 열만 만진다(우측 생성 카드 높이에 영향 없음). */}
-            <div className="lg:pt-8">
+                20(같은 생각) / 30(다른 정보) / 88(다른 종류 — 샘플북은 글이 아니라 증거물이라
+                가장 크게 뗀다. 60은 여전히 배지에 붙어 보인다는 판정으로 키웠다). 좌측 열만 만진다(우측 생성 카드 높이에 영향 없음).
+                lg:pt-8은 걷어냈다 — 위 맞춤 시절의 보정값이라, 부모가 lg:items-center로 바뀐
+                지금은 오히려 중심을 다시 아래로 밀어 정렬을 깬다. */}
+            <div>
               {/* 소셜프루프 배지 자리 — 실사용자 수치 확보 전까지 비움.
                   구 "1,200+명" 배지는 pre-launch 허위 표시(표시광고법 리스크)라 제거
                   (2026-07-29 마케팅 감사 F1). 실측 수치가 생기면 서버 카운터 기반으로 복원한다. */}
@@ -251,7 +275,13 @@ const HomePage = () => {
                   <Heart className="w-4 h-4 text-secondary" />
                   <span>4~8세 맞춤</span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                {/* [2026-07-31] 모바일에서만 숨긴다 — 배지 4개 합 461px > 가용 358px(390px 기기 실측)라
+                    2줄로 감겨 히어로 세로 예산을 먹었다. 하나를 빼면 1줄로 붙는다.
+                    **뺄 것은 "아이 안전 콘텐츠"가 아니라 이것**: 안전 배지는 모바일에서 숨겨져 있던 것을
+                    마케팅 감사 F13이 "주 트래픽에서 핵심 안심 요소를 숨긴다"고 지적해 되살린 항목이라
+                    다시 숨기면 그 회귀다. 반면 "5개 언어"는 같은 페이지 HOW IT WORKS 3단계에도 있어
+                    중복이다. 실측: 이걸 빼면 342px < 358px로 1줄에 들어간다. */}
+                <div className="hidden sm:flex items-center gap-1.5">
                   <Languages className="w-4 h-4 text-secondary" />
                   <span>5개 언어 지원</span>
                 </div>
@@ -270,7 +300,7 @@ const HomePage = () => {
                    · hover/focus = 겹친 3권이 부채처럼 펼쳐지며 뜬다.
                   둘은 역할이 달라(있다 vs 눌러도 된다) 겹치지 않는다.
                   모바일엔 hover가 없고 이 블록 자체가 lg 전용이라, 캡션 링크가 어포던스를 진다. */}
-              <div className="hidden lg:block mt-[60px]">
+              <div className="hidden lg:block mt-[88px]">
                 <button
                   type="button"
                   onClick={scrollToSamples}
@@ -431,8 +461,15 @@ const HomePage = () => {
 
               **모션은 pop이 아니다** — pop은 scale .85→1.04→1, 즉 "박스가 튀어나오는" 물성 모션이라
               박스를 지운 지금 튈 대상이 없다. 텍스트만 scale하면 글자가 커졌다 작아져 읽기를 방해한다.
-              → 선이 그려지고(ww-draw) 글이 따라 올라온다(ww-rise). DESIGN.md §6에 예외를 기록했다. */}
-          <div ref={whyRef} className="grid sm:grid-cols-2 gap-x-12 gap-y-8">
+              → 선이 그려지고(ww-draw) 글이 따라 올라온다(ww-rise). DESIGN.md §6에 예외를 기록했다.
+
+              **[2026-07-31] 좌측 쏠림 해소** — 섹션이 max-w-[1100px]이라 컬럼이 526px인데 리드는
+              가독성 때문에 max-w-[38ch](=339px)로 잠겨 있어 **오른쪽 169px가 매 행마다 버려졌다**(실측).
+              글이 왼쪽에 몰려 보이던 원인이 이것. 텍스트를 늘리면 한 줄이 길어져 가독이 깨지므로,
+              **텍스트 폭은 두고 그리드를 텍스트에 맞춰 좁혀 가운데 정렬**한다.
+              880 = (리드 339 + 룰·간격 18 + 좌우 숨 ~60) × 2 + gap 48. 헤더는 섹션 폭 기준으로
+              가운데 그대로라, 좁아진 그리드가 헤더 아래 자연스럽게 앉는다. */}
+          <div ref={whyRef} className="grid sm:grid-cols-2 gap-x-12 gap-y-8 max-w-[880px] mx-auto">
             {[
               {
                 eyebrow: '공동 저자',
@@ -495,7 +532,12 @@ const HomePage = () => {
                   <p className="mt-2.5 text-sm sm:text-[15px] text-foreground/80 leading-relaxed break-keep max-w-[38ch]">
                     {item.lead}
                   </p>
-                  <span className="inline-block mt-3.5 text-[11px] rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-1">
+                  {/* [2026-07-31] 칩에서 세이지(초록)를 뺐다 — 이 섹션은 크림 바탕에 코랄(아이브로우·룰)
+                      한 색으로 가는데 칩만 초록이라 두 색이 섞여 보인다는 판정. 초록은 아래 mint 섹션의
+                      색이고 여기서 미리 쓰면 섹션 색 리듬이 흐려진다.
+                      코랄로 바꾸면 아이브로우와 같은 색이 되어 위계가 무너지므로, **따뜻한 중립**
+                      (--muted 사막모래 계열)으로 간다. 토큰만 사용(DESIGN.md 하드코딩 hex 금지). */}
+                  <span className="inline-block mt-3.5 text-[11px] rounded-full bg-muted text-muted-foreground px-2.5 py-1">
                     {item.benefit}
                   </span>
                 </div>
