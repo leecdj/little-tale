@@ -501,10 +501,13 @@ const HomePage = () => {
             ⚠️ ②를 길게 고치면 다시 감긴다. 문구 수정 시 브라우저에서 재확인할 것.
             모바일은 뷰포트가 더 좁아 어차피 2줄이며, 그건 정상이다. */}
         <div ref={stmtRef} className="max-w-[760px] mx-auto px-6 text-center">
+          {/* [2026-07-31] ①은 **md 미만에서 숨긴다**(편집장 판정).
+              좁은 화면에선 선언문 두 문장이 합쳐 4~5줄이 되어 스크롤을 먹는데, ②만으로도
+              이 섹션의 주장은 선다. ①은 시대 인식(도입)이라 없어도 ②가 홀로 성립한다. */}
           <p
             style={{ animationDelay: '0ms' }}
             className={cn(
-              'text-sm sm:text-[14.5px] text-muted-foreground leading-[1.7] break-keep',
+              'hidden md:block text-sm sm:text-[14.5px] text-muted-foreground leading-[1.7] break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
@@ -515,14 +518,25 @@ const HomePage = () => {
               두 문장이 "특별한 순간"을 두 번 말하고 있었다.
               ②가 "특별한 순간으로 만듭니다"로 끝나므로 아래 순간 리스트("이런 게 남아요")로
               바로 이어진다. 별도 연결 줄이 필요 없다. */}
+          {/* [2026-07-31] ②는 **md 미만에서 두 줄로 끊는다**(편집장 판정) —
+              "…상상을" / "특별한 순간으로 만듭니다."
+              그냥 두면 좁은 화면에서 아무 데서나 감긴다. 폭 계산: 24px에서 약 617px가
+              필요한데(한글 ≈0.9em 실측 역산) 컨테이너 텍스트 폭은 `min(760, 뷰포트) − 48`이라
+              **뷰포트 665px 미만에서 넘친다.** md(768) 기준으로 끊으면 그 구간이 전부 덮인다.
+
+              ⚠️ `<br class="hidden">` 대신 **span을 block↔inline으로 토글**한다 —
+              br의 display:none은 브라우저마다 취급이 다르고, span 방식은 md 이상에서
+              사이 공백까지 자연스럽게 살아난다(문장은 하나로 유지되어 낭독도 안 끊긴다).
+              ⚠️ mt도 함께 바뀐다: ①이 숨은 md 미만에선 위에 아무것도 없으므로 mt-0. */}
           <h2
             style={{ animationDelay: '90ms' }}
             className={cn(
-              'mt-4 font-sans text-xl sm:text-2xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
+              'md:mt-4 font-sans text-xl sm:text-2xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
-            Little Tale은 아이의 선택과 상상을 특별한 순간으로 만듭니다.
+            <span className="block md:inline">Little Tale은 아이의 선택과 상상을</span>{' '}
+            <span className="block md:inline">특별한 순간으로 만듭니다.</span>
           </h2>
         </div>
 
