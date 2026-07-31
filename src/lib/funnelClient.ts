@@ -15,7 +15,14 @@ import { supabase } from '@/integrations/supabase/client';
  */
 
 /** 프런트가 보고하는 단계 — 서버 화이트리스트(`_shared/clientFunnelStages.ts`)와 같아야 한다. */
-export type ClientFunnelStage = 'landing_view' | 'paywall_shown' | 'account_created' | 'payment_started';
+export type ClientFunnelStage =
+  | 'landing_view'
+  | 'story_start_clicked'
+  | 'chat_gate_blocked'
+  | 'chat_gate_returned'
+  | 'paywall_shown'
+  | 'account_created'
+  | 'payment_started';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 

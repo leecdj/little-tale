@@ -94,6 +94,7 @@ import { bgKeyFor } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
+import { trackFunnel } from '@/lib/funnelClient';
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { summaryRecallCards } from "@/lib/summaryRecall";
 import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
@@ -346,6 +347,17 @@ const StoryStudio = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  // [계측] 세션에서 시작 의도가 복원됐다 = 대개 **로그인 왕복에서 돌아온 것**.
+  // chat_gate_blocked 대비 비율이 게이트 회수율이다 — 낮으면 게이트가 이탈을 만든 것.
+  // ⚠️ 한계: 이 경로는 주소 직접 입력·새 탭에서도 열려 **과대계상**된다. 게이트가 켜진
+  //    구간에서는 그 둘이 소수라 비율 판단에는 쓸 만하지만, 절대값으로 읽지 말 것.
+  //    useMemo를 순수하게 두려고 effect로 분리했다.
+  useEffect(() => {
+    if (restoredStart) trackFunnel('chat_gate_returned');
+    // 마운트 1회 — restoredStart는 마운트 시점에 확정된다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /**
    * 언락 상태는 **모듈 변수**라 풀 페이지 로드로 소멸한다. 평소엔 홈의 "시작" 탭 제스처 안에서

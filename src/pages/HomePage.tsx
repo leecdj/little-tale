@@ -143,6 +143,9 @@ const HomePage = () => {
       typeof sessionStorage !== 'undefined' ? sessionStorage : undefined,
       Date.now(),
     );
+    // [계측] 챗 진입 **시도**. 게이트 판정 전에 찍어야 게이트 on/off 양쪽에서 같은 뜻이 된다
+    // — 판정 후에 찍으면 게이트가 켜진 순간 분모 자체가 줄어 전후 비교가 불가능해진다.
+    trackFunnel('story_start_clicked');
     // ── 채팅 진입 로그인 게이트 (flag) ──
     // 저장되는 것은 로그인한 사람만 — 여기서 막으면 만들어지는 모든 것이 처음부터
     // 복구 가능한 계정에 붙는다. 선택값은 바로 위에서 이미 세션에 저장했으므로
@@ -151,6 +154,9 @@ const HomePage = () => {
     const gate = resolveChatEntryGate({ gateEnabled: chatGateEnabled, authLoading, isLoggedIn });
     if (gate === 'wait') { pendingStartRef.current = { finalTheme, finalLanguage }; return; }
     if (gate === 'login') {
+      // [계측] story_start_clicked 대비 비율 = 게이트 비용. 이게 없으면 "챗 시작이 줄었다"를
+      // 게이트 탓인지 다른 이유인지 구분할 수 없다.
+      trackFunnel('chat_gate_blocked');
       navigate(`/login?returnTo=${encodeURIComponent(CHAT_ENTRY_RETURN_TO)}`);
       return;
     }
