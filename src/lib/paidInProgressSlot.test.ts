@@ -70,5 +70,7 @@ test("슬롯이 있으면 '완성된 동화책이 없어요'를 말하지 않는
 });
 
 test("슬롯 클릭은 /preview/:id로 간다 (이미 동작하는 목적지)", () => {
-  assert.match(page, /navigate\(`\/preview\/\$\{b\.id\}`\)/, "목적지가 없거나 다르다");
+  // state는 진입 표식(previewEntry.ts FROM_LIBRARY) — 목적지 계약은 경로다.
+  // 표식 자체는 previewLibraryEntryWiring.test.ts가 따로 지킨다.
+  assert.match(page, /navigate\(`\/preview\/\$\{b\.id\}`,\s*\{\s*state:\s*FROM_LIBRARY\s*\}\)/, "목적지가 없거나 다르다");
 });

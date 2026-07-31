@@ -5,7 +5,7 @@ import { GameGlyph } from "@/components/GameGlyph";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
@@ -46,6 +46,7 @@ import {
   paidBookIsEmpty,
   canRestoreFromSession,
 } from "@/lib/previewAsync";
+import { cameFromLibrary } from "@/lib/previewEntry";
 import { upgradeToEmailAccount, isEmailAlreadyRegistered } from "@/lib/auth";
 import { trackFunnel } from "@/lib/funnelClient";
 import { resolvePayGate } from "@/lib/payStepGate";
@@ -248,6 +249,8 @@ type StoryPageRow = {
 const PreviewStory = () => {
   const navigate = useNavigate();
   const { id: routeStoryId } = useParams();
+  /** 책장에서 열었는가 — 완독 카드의 "내 책장에서 보기"를 숨길지 판정(previewEntry.ts 계약). */
+  const openedFromLibrary = cameFromLibrary(useLocation().state);
   const { toast } = useToast();
   const isMobile = useIsMobile();
   // react-pageflip has incomplete type definitions — minimal interface for the methods we use
@@ -1900,8 +1903,17 @@ const PreviewStory = () => {
     if (error) console.error("[payment] 결제 전 백업(메타) 실패(결제는 계속):", error.message);
   };
 
-  const syncPagesToDb = async (storyId: string) => {
-    const pages = serializePagesForDb();
+  /**
+   * @param uploadedUrls 🔴 **직전 배치에서 방금 올린** pageNumber→publicUrl.
+   *   `storyPagesRef`는 `setStoryPages` 커밋 **전**이라, 마지막으로 올린 장은 아직 `data:`다
+   *   → `serializePagesForDb`가 그 장을 null로 떨어뜨려 **DB에만 한 장이 빈다**(19/20).
+   *   증상: 20장 다 그려진 책을 책장에서 다시 열면 마지막 장이 self-heal로 재생성된다
+   *   (돈·시간 + 아이가 본 그림과 다른 그림). 2026-07-31 CEO 실측으로 재현.
+   *   ⚠️ **옵셔널로 만들지 말 것** — 빠뜨린 호출을 TS가 잡아주는 게 이 결함의 유일한
+   *   컴파일 타임 방어다(검수 지적). 올린 게 없으면 빈 Map을 명시적으로 넘긴다.
+   */
+  const syncPagesToDb = async (storyId: string, uploadedUrls: ReadonlyMap<number, string>) => {
+    const pages = serializePagesForDb(uploadedUrls);
     const coverUrl =
       pages[0]?.imageUrl ??
       (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
@@ -1947,20 +1959,27 @@ const PreviewStory = () => {
           );
           if (pending.length === 0) break;
           let failed = false;
+          // 🔴 이 배치에서 확보한 URL을 모아 **직렬화에 직접 주입**한다. setStoryPages는
+          //    비동기 커밋이라, 마지막 장은 sync 시점에 ref에서 아직 `data:`다(→null).
+          //    그 한 장이 DB에서 비면 재열람 시 self-heal이 다시 그린다(19/20 재현의 원인).
+          const uploaded = new Map<number, string>();
           for (const p of pending) {
             if (!isMountedRef.current) break;
             const r = await uploadStoryImage(p.imageUrl!, user.id, storyId, p.number);
             if (r.ok) {
               persistedRef.current.add(p.number);
-              setStoryPages((prev) =>
-                prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg)),
-              );
+              uploaded.set(p.number, r.publicUrl);
+              setStoryPages((prev) => {
+                const next = prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg));
+                storyPagesRef.current = next; // 동기 갱신 — 다음 while 회차가 최신 스냅샷을 보도록
+                return next;
+              });
             } else {
               failed = true;
               break;
             }
           }
-          await syncPagesToDb(storyId);
+          await syncPagesToDb(storyId, uploaded);
           if (failed) break;
         }
       }
@@ -2755,23 +2774,30 @@ const PreviewStory = () => {
                 </div>
 
                 <div className="space-y-2.5">
-                {/* [T3 2026-07-30 CEO 확정] hero(오렌지 그라디언트+글로우) → outline + sky 옅은 톤.
+                {/* [T3 2026-07-30 CEO 확정] hero(오렌지 그라디언트+글로우) → outline.
                     같은 화면 하단 고정 툴바의 "읽어줄게요"가 hero라, 여기도 hero면 오렌지 2개가
                     세로로 인접해 위계가 사라진다(편집장 지적 — PostPaySurvey.tsx 주석의 같은 건).
-                    1차로 채운 sky를 댔더니 "너무 튄다"(CEO 실측) — 이 버튼은 툴바보다 **약해야**
-                    한다. 그래서 PDF·공유와 **같은 outline 골격**을 쓰되 한 톤만 올린다:
-                    sky 테두리 + 25% 워시. 위계는 색 세기가 아니라 **크기**가 만든다
-                    (h-12 전폭 vs h-11 반폭) — DESIGN.md §"굵기 대신 크기·색·여백".
-                    🚫 mint/secondary 금지 — 이 코드베이스에서 민트는 AI 아바타 전용이다. */}
-                <Button
-                  variant="outline"
-                  size="lg"
-                  onClick={() => navigate("/my-library")}
-                  className="w-full rounded-full touch-target-lg font-extrabold border-sky bg-sky/25 hover:bg-sky/40"
-                >
-                  <BookOpen className="w-4 h-4 mr-1.5" />
-                  내 책장에서 보기
-                </Button>
+                    [2026-07-31 CEO 확정] sky 테두리+25% 워시도 뺀다 — 파란 버튼 하나만 톤이 달라
+                    아래 PDF·공유와 한 묶음으로 안 읽혔다. 셋 다 **같은 outline 색**으로 통일하고,
+                    위계는 색이 아니라 **크기**가 만든다(h-12 전폭 vs h-11 반폭)
+                    — DESIGN.md §"굵기 대신 크기·색·여백".
+                    🚫 mint/secondary/sky 금지 — 민트는 AI 아바타 전용, sky는 위 이유로 기각. */}
+                {/* [2026-07-31 CEO 지적] 책장에서 열어 놓고 "내 책장에서 보기"를 다시 권하면
+                    누르는 순간 방금 떠나온 목록으로 되돌아간다 — 제자리걸음 CTA다.
+                    ⚠️ routeStoryId 유무로 판정하면 안 된다. 결제 성공 복귀도 `/preview/:id`라
+                    (PaymentSuccess), 그걸로 숨기면 **돈 낸 직후 자기 책을 어디서 찾는지**
+                    알려주는 유일한 안내가 사라진다. 진입 지점이 남긴 표식으로만 판정한다. */}
+                {!openedFromLibrary && (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={() => navigate("/my-library")}
+                    className="w-full rounded-full touch-target-lg font-extrabold"
+                  >
+                    <BookOpen className="w-4 h-4 mr-1.5" />
+                    내 책장에서 보기
+                  </Button>
+                )}
 
                 {/* 보조 액션 — 나란히. 전폭 버튼으로 두면 주 CTA와 무게가 같아져 위계가 사라진다. */}
                 <div className="grid grid-cols-2 gap-2">
@@ -3160,15 +3186,19 @@ const PreviewStory = () => {
                   전체 {STORYBOOK_PAGE_COUNT}페이지 삽화와 PDF를 완성해 내 책장에 저장합니다.
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-2 py-3">
+              {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라
+                  바깥만 고쳐도 이 트랙이 다시 min-content로 벌어져 카드가 우측으로 넘친다. */}
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2 py-3">
                 {/* [정렬] 이전에는 좌(이름+설명) ↔ 우(가격) 좌우 배치라, 390px에서 설명이 2줄로
                     감기면 가격이 두 줄 사이에 어정쩡하게 걸렸다. 가격을 제품명과 같은 baseline에
                     두고 설명은 아래 전폭으로 내린다 — 감기든 말든 가격 정렬이 흔들리지 않는다. */}
                 <div className="rounded-xl border border-border/60 bg-card px-4 py-3">
                   <div className="flex items-baseline justify-between gap-3">
                     {/* [F8] 일반 상품명 대신 아이의 작품명 — "《제목》 — {이름} 작가의 동화책".
-                        truncate 유지: 제목이 길어도 가격 정렬이 안 흔들린다. */}
-                    <p className="font-medium text-foreground text-sm truncate">
+                        truncate 유지: 제목이 길어도 가격 정렬이 안 흔들린다.
+                        ⚠️ min-w-0 필수 — flex item의 기본 min-width:auto는 min-content(=nowrap
+                        통짜 제목 폭)라, 없으면 truncate가 **한 번도 작동하지 않고** 카드를 밀어낸다. */}
+                    <p className="min-w-0 font-medium text-foreground text-sm truncate">
                       {checkoutDisplayName(storyTitle, authorName)}
                     </p>
                     <p className="font-bold text-foreground whitespace-nowrap">
