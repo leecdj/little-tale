@@ -57,6 +57,30 @@ test("[ADR-0028] 기록 마무리는 **앱 루트**에 있다 — 복귀 착지�
   );
 });
 
+test("🔴 [ADR-0028] 소셜 연결이 **즉시 실패**하면 표식을 버린다 — 고아 표식 금지", () => {
+  // reviewer 지적 2026-07-31: linkIdentity는 리다이렉트 없이 즉시 실패할 수 있다
+  // (가장 흔한 것이 already_linked_elsewhere). 표식이 남으면 같은 탭에서 이후 정식 세션이 서고
+  // 새로고침이 한 번 더 나는 순간 앱 루트가 소비해 **이미 동의한 사용자의 동의 시각을 덮어쓴다.**
+  for (const fn of ["handleKakao", "handleGoogle"]) {
+    const at = login.indexOf(`const ${fn} = async`);
+    const body = login.slice(at, at + 900);
+    const cleanups = body.match(/abandonSocialConsent\(\)/g) ?? [];
+    assert.ok(
+      cleanups.length >= 2,
+      `${fn}의 실패 정리가 ${cleanups.length}건 — linkErr 분기와 catch 분기 **둘 다** 필요하다`,
+    );
+  }
+  assert.match(login, /clearPendingTermsConsent\(/, "표식 취소 함수를 쓰지 않는다");
+});
+
+test("[ADR-0028] 세션 확인이 표식 소비보다 **먼저**다 — 조회 실패로 동의가 유실되면 안 된다", () => {
+  // 순서가 뒤집히면 getUser 실패 시 표식만 사라지고 기록은 안 되어 동의가 통째로 유실된다.
+  const getUserAt = hook.indexOf("getUser()");
+  const consumeAt = hook.indexOf("consumePendingTermsConsent(");
+  assert.ok(getUserAt > 0 && consumeAt > 0, "두 호출이 다 있어야 한다");
+  assert.ok(getUserAt < consumeAt, "표식 소비가 세션 확인보다 앞이다 — 조회 실패 시 동의가 유실된다");
+});
+
 test("[ADR-0028] 익명 세션에는 동의를 기록하지 않는다 — 유령 기록 방지", () => {
   assert.match(hook, /if \(user\.is_anonymous\) return;/, "익명 가드가 없다");
   // 가드가 **호출**보다 앞이어야 한다. `recordTermsAgreement`만 찾으면 import 줄을 잡는다.

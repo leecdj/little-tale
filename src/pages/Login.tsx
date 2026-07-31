@@ -16,7 +16,7 @@ import {
   upgradeToEmailAccount, isEmailAlreadyRegistered,
 } from "@/lib/auth";
 import { validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
-import { markTermsConsentPending } from "@/lib/pendingTermsConsent";
+import { markTermsConsentPending, clearPendingTermsConsent } from "@/lib/pendingTermsConsent";
 import { recordTermsAgreement } from "@/lib/legalConsent";
 import { TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -226,6 +226,20 @@ const Login = () => {
     return true;
   };
 
+  /**
+   * 리다이렉트로 **떠나지 못했을 때** 표식을 버린다.
+   *
+   * 🔴 `linkIdentity`는 리다이렉트 없이 즉시 실패할 수 있다 — 가장 흔한 것이
+   * `already_linked_elsewhere`(이미 다른 계정에 연결된 소셜로 재로그인 시도)다.
+   * 표식이 남으면 같은 탭에서 이후 정식 세션이 서고 새로고침이 한 번 더 나는 순간,
+   * 앱 루트가 그걸 소비해 **이미 동의한 사용자의 동의 시각을 지금으로 덮어쓴다**
+   * (그 값은 분쟁 시 유일한 증거다). `PreviewStory`가 `KAKAO_RESUME_KEY`를
+   * 실패 분기마다 지우는 것과 같은 규율. — reviewer 지적 2026-07-31
+   */
+  const abandonSocialConsent = () => {
+    clearPendingTermsConsent(typeof sessionStorage !== "undefined" ? sessionStorage : undefined);
+  };
+
   const handleKakao = async () => {
     if (!requireSocialConsent()) return;
     setSocialError("");
@@ -237,12 +251,14 @@ const Login = () => {
       });
       if (linkErr) {
         console.error("[kakao] linkIdentity failed:", linkErr.message);
+        abandonSocialConsent(); // 떠나지 못했다 — 고아 표식을 남기지 않는다
         setSocialError(kakaoLinkMessage(classifyLinkError(linkErr)));
         setIsSubmitting(false);
       }
       // 성공이면 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
+      abandonSocialConsent();
       setSocialError(kakaoLinkMessage("unknown"));
       setIsSubmitting(false);
     }
@@ -266,12 +282,14 @@ const Login = () => {
       });
       if (linkErr) {
         console.error("[google] linkIdentity failed:", linkErr.message);
+        abandonSocialConsent(); // 떠나지 못했다 — 고아 표식을 남기지 않는다
         setSocialError(googleLinkMessage(classifyLinkError(linkErr)));
         setIsSubmitting(false);
       }
       // 성공이면 브라우저가 구글로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       console.error("[google] linkIdentity threw:", e instanceof Error ? e.message : e);
+      abandonSocialConsent();
       setSocialError(googleLinkMessage("unknown"));
       setIsSubmitting(false);
     }
@@ -466,7 +484,7 @@ const Login = () => {
                 {/* 소셜이 둘 다 없는 사용자의 유일한 문 — 있는 줄 모르면 없는 것과 같으므로
                     로그인 폼 안에 둔다(별도 화면으로 빼면 게이트에서 온 사용자가 못 찾는다). */}
                 <button
-                  onClick={() => { setError(""); setPassword(""); setMode("signup"); }}
+                  onClick={() => { setError(""); setSocialError(""); setPassword(""); setMode("signup"); }}
                   className="font-semibold text-foreground underline underline-offset-2"
                 >
                   이메일로 가입하기
@@ -474,7 +492,7 @@ const Login = () => {
               </>
             )}
             {mode !== "login" && (
-              <button onClick={() => { setError(""); setMode("login"); }} className="text-muted-foreground hover:text-foreground">
+              <button onClick={() => { setError(""); setSocialError(""); setMode("login"); }} className="text-muted-foreground hover:text-foreground">
                 로그인으로 돌아가기
               </button>
             )}

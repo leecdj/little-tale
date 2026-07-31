@@ -36,6 +36,26 @@ export function markTermsConsentPending(
 }
 
 /**
+ * 표식을 **버린다**(소비하지 않고 취소). 리다이렉트로 떠나지 못한 경우에 부른다.
+ *
+ * 🔴 왜 필요한가 (reviewer 2026-07-31): `linkIdentity`가 리다이렉트 없이 **즉시 실패**하는
+ * 경우가 있다 — 가장 흔한 것이 `already_linked_elsewhere`(이미 다른 계정에 연결된 카카오로
+ * 재로그인 시도)다. 그때 표식을 안 지우면 **고아 표식**이 남고, 같은 탭에서 이후 정식 세션이
+ * 서고 풀 페이지 로드가 한 번 더 일어나면(새로고침·북마크 진입·모바일 탭 복귀) 앱 루트가
+ * 그걸 소비해 **이미 동의한 사용자의 `terms_agreed_at`을 지금 시각으로 덮어쓴다.**
+ * 그 값은 분쟁 시 유일한 증거라, 갈아치우는 것은 기록을 잃는 것과 같다.
+ *
+ * `PreviewStory.tsx`가 `KAKAO_RESUME_KEY`를 실패 분기마다 지우는 것과 같은 규율이다.
+ */
+export function clearPendingTermsConsent(store: WritableStore | undefined | null): void {
+  try {
+    store?.removeItem(PENDING_CONSENT_KEY);
+  } catch {
+    /* 못 지워도 TTL이 결국 막는다 */
+  }
+}
+
+/**
  * 표식이 살아 있으면 true를 주고 **지운다**(1회 소비).
  *
  * 만료·손상·부재는 전부 false. 지우는 것을 성공 경로와 묶는 이유: 남겨 두면 다음 로그인

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  markTermsConsentPending, consumePendingTermsConsent,
+  markTermsConsentPending, consumePendingTermsConsent, clearPendingTermsConsent,
   PENDING_CONSENT_KEY, PENDING_CONSENT_TTL_MS,
 } from "./pendingTermsConsent.ts";
 
@@ -75,4 +75,23 @@ test("저장소가 throw해도 로그인을 막지 않는다", () => {
   };
   assert.doesNotThrow(() => markTermsConsentPending(boom, T0));
   assert.equal(consumePendingTermsConsent(boom, T0), false);
+});
+
+test("clearPendingTermsConsent: 소비하지 않고 버린다 — 실패한 소셜 시도가 고아 표식을 안 남긴다", () => {
+  const s = memStore();
+  markTermsConsentPending(s, T0);
+  clearPendingTermsConsent(s);
+  assert.equal(s.getItem(PENDING_CONSENT_KEY), null);
+  // 버린 뒤에는 소비할 것이 없다 — 나중에 선 정식 세션이 남의 동의로 기록되지 않는다.
+  assert.equal(consumePendingTermsConsent(s, T0 + 1000), false);
+});
+
+test("clearPendingTermsConsent: 저장소가 throw해도 흐름을 죽이지 않는다", () => {
+  const boom = {
+    getItem: () => { throw new Error("blocked"); },
+    setItem: () => { throw new Error("blocked"); },
+    removeItem: () => { throw new Error("blocked"); },
+  };
+  assert.doesNotThrow(() => clearPendingTermsConsent(boom));
+  assert.doesNotThrow(() => clearPendingTermsConsent(undefined));
 });
