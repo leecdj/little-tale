@@ -37,6 +37,7 @@ import { useQuestionAudio } from "@/hooks/useQuestionAudio";
 import { useBubbleSequencer } from "@/hooks/useBubbleSequencer";
 import { unlockAudioOnGesture, isAudioUnlocked, armUnlockOnFirstGesture } from "@/lib/audioUnlock";
 import { ChatSoundNotice } from "@/components/ChatSoundNotice";
+import { ChatStartGate } from "@/components/ChatStartGate";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import * as React from "react";
@@ -366,6 +367,14 @@ const StoryStudio = () => {
    * 이미 언락됐으면 아무것도 하지 않으므로 정상 경로 비용은 0이다. 새로고침·북마크 진입도 같은 이득.
    */
   useEffect(() => armUnlockOnFirstGesture(), []);
+
+  /**
+   * 리다이렉트 복귀(카카오 로그인·새로고침)로 오디오 언락이 소실된 상태 — 시작 관문을 띄운다.
+   * 판정과 근거는 아래 첫 질문 effect의 주석에 있다. 정상 경로에서는 영원히 false다.
+   */
+  const [needsStartGesture, setNeedsStartGesture] = useState(false);
+  /** Q1 생성 1회 가드 — 관문 해제로 effect가 재실행되므로 ref 없이는 두 번 생성된다. */
+  const didStartFirstQuestionRef = useRef(false);
 
   // Get character from location state (custom) or builtInCharacters
   const customCharacter = (location.state?.character ?? restoredStart?.character) as Character | undefined;
@@ -1832,8 +1841,27 @@ const StoryStudio = () => {
       restoreFromSavedStory(autoResumeStoryRef.current);
       return;
     }
+    if (didStartFirstQuestionRef.current) return;
+    /**
+     * 🔴 [오디오 시작 관문 2026-07-31] 언락이 없으면 Q1을 **시작하지 않는다.**
+     *
+     * 언락은 모듈 변수라 전체 페이지 로드로 소멸한다(`audioUnlock.ts`). 카카오 로그인은
+     * 전체 페이지 리다이렉트라 홈 "시작" 탭의 언락(`HomePage.tsx` handleStartStory)이 통째로
+     * 사라진 채 여기 도착한다. 그대로 시작하면 iOS가 Q1 음성·진입 BGM을 거부하고, 아이가
+     * Q1에 답하려 탭하는 순간에야 풀려 **"Q1만 무음, Q2부터 정상"** 이 된다(CEO 실기기 관측).
+     * iOS 정책상 복귀 후엔 제스처 1회 없이 소리를 낼 방법이 없으므로 여기서 받는다.
+     *
+     * ⚠️ `armUnlockOnFirstGesture`(위)만으로는 부족하다 — 그건 "첫 제스처를 기다리는" 장치인데
+     * Q1 음성과 BGM은 **제스처보다 먼저** 나야 한다. 그래서 시작 자체를 관문 뒤로 미룬다.
+     * 정상 경로(홈→SPA)는 이미 언락돼 있어 이 분기에 들어오지 않는다 = 추가 마찰 0.
+     */
+    if (!isAudioUnlocked()) {
+      setNeedsStartGesture(true);
+      return;
+    }
+    didStartFirstQuestionRef.current = true;
     generateFirstQuestion();
-  }, [location.state?.hasPaid]);
+  }, [location.state?.hasPaid, needsStartGesture]);
 
   // D2: 자유입력 제거 — message는 항상 선택지 value. source는 항상 "hint".
 
@@ -2503,6 +2531,19 @@ const StoryStudio = () => {
 
   return (
     <>
+      {/* 리다이렉트 복귀 전용 시작 관문 — 언락이 없을 때만 뜬다. 탭 1회로 오디오를 되살리고
+          그때 비로소 Q1이 시작된다(위 첫 질문 effect). 정상 경로에서는 뜨지 않는다. */}
+      {needsStartGesture && (
+        <ChatStartGate
+          characterName={customCharacter?.name}
+          onStart={() => {
+            // ⚠️ 언락을 **먼저** — 제스처 콜스택 안에서 실행돼야 iOS가 허용한다.
+            unlockAudioOnGesture();
+            setNeedsStartGesture(false);
+          }}
+        />
+      )}
+
       {/* 채팅 진입 1회 볼륨 인지 배너 — 소리(readAloud) ON일 때만. 오디오 언락은 상류에서
           처리되므로(HomePage/MyLibrary) 이 배너는 흐름을 막지 않는 넛지로만 뜬다. */}
       {readAloud && <ChatSoundNotice />}
