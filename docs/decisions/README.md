@@ -42,6 +42,7 @@
 ### product
 - [ADR-0013](0013-single-sprout-level-for-all-ages.md) — 4~8세 전원 sprout 단일 레벨(sprout/strong 구분 폐지; strong 처분은 ADR-0018이 갱신)
 - [ADR-0018](0018-strong-retired-sprout-unified.md) — strong 영구 폐기·sprout 통합 확정(park 종료, 재개 계획 없음 — 잔존 코드는 flag-OFF 롤백과 공유라 삭제는 별도 cleanup)
+- [ADR-0027](0027-child-absent-from-book-body.md) — **책 본문에 아이는 등장하지 않는다**(아이는 등장인물이 아니라 저자). `{이름}` 호명·"네 덕분" 공 돌리기·"네가~" 지칭 금지 — `bookSafe`가 런타임 강제. 저자성은 표지·공유·책장·상품명에서만. 대가로 창작 지분 가시화(NS-P0-002)가 필수 짝
 
 ### payments
 - [ADR-0017](0017-payment-unlock-before-recovery.md) — 결제 confirm=즉시 해금, 복구·영속은 백그라운드(완성표시는 전체 텍스트 확보 또는 확정 실패 후에만 — 영속 effect 가드)
