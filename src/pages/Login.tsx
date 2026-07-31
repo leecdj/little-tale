@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Mail, ArrowRight, BookOpen } from "lucide-react";
+import { ArrowLeft, Mail, ArrowRight, BookOpen, Check } from "lucide-react";
 import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import {
@@ -18,6 +18,10 @@ import {
 import { validatePaymentAccountForm } from "@/lib/payments";
 import { recordTermsAgreement } from "@/lib/legalConsent";
 import { TermsAgreementCheckbox } from "@/components/TermsConsent";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import {
+  passwordLengthHint, passwordMatchHint, PASSWORD_MIN_LENGTH, type FieldHint,
+} from "@/lib/passwordFeedback";
 import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { isChatLoginGateEnabled } from "@/lib/chatEntryGate";
@@ -30,6 +34,30 @@ import { isGoogleLoginEnabled, googleLinkMessage } from "@/lib/googleAccount";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { getSavedStories } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * 입력 중 피드백 한 줄. `idle`이면 **아무것도 렌더하지 않는다** — 빈 줄이 남으면 폼이
+ * 입력마다 흔들린다(레이아웃 시프트). 판정은 `passwordFeedback.ts`가 한다.
+ * `aria-live="polite"`: 스크린리더가 타이핑을 끊지 않고 상태 변화를 읽어준다.
+ */
+const FieldHintLine = ({ hint }: { hint: FieldHint }) => {
+  if (hint.tone === "idle") return null;
+  const ok = hint.tone === "ok";
+  return (
+    <p
+      aria-live="polite"
+      className={[
+        "flex items-center gap-1 text-xs",
+        ok ? "font-medium text-mint-foreground" : "text-destructive",
+      ].join(" ")}
+    >
+      {/* ⚠️ 색에만 의존하지 않는다 — `--mint-foreground`는 거의 검정이라 성공이 색으로는 안 읽히고
+          (실측 2026-07-31), 색맹 사용자에게는 애초에 신호가 되지 못한다. 아이콘이 의미를 진다. */}
+      {ok ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
+      {hint.message}
+    </p>
+  );
+};
 
 const Login = () => {
   const navigate = useNavigate();
@@ -331,27 +359,31 @@ const Login = () => {
           {mode !== "forgot" && (
             <div className="space-y-1.5">
               <Label htmlFor="password">비밀번호</Label>
-              <Input
-                id="password" type="password"
-                placeholder={mode === "signup" ? "6자 이상" : "비밀번호"}
+              <PasswordInput
+                id="password"
+                placeholder={mode === "signup" ? `${PASSWORD_MIN_LENGTH}자 이상` : "비밀번호"}
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); if (error) setError(""); }}
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 onKeyDown={(e) => { if (e.key === "Enter") void (mode === "signup" ? handleSignup() : handleLogin()); }}
               />
+              {/* 길이 힌트는 가입에만 — 로그인은 이미 있는 비밀번호라 규칙을 물을 이유가 없다. */}
+              {mode === "signup" && <FieldHintLine hint={passwordLengthHint(password)} />}
             </div>
           )}
 
           {mode === "signup" && (
             <div className="space-y-1.5">
               <Label htmlFor="password-confirm">비밀번호 확인</Label>
-              <Input
-                id="password-confirm" type="password" placeholder="한 번 더 입력해주세요"
+              <PasswordInput
+                id="password-confirm" placeholder="한 번 더 입력해주세요"
                 value={passwordConfirm}
                 onChange={(e) => { setPasswordConfirm(e.target.value); if (error) setError(""); }}
                 autoComplete="new-password"
                 onKeyDown={(e) => { if (e.key === "Enter") void handleSignup(); }}
               />
+              {/* 치는 도중 일치 여부를 바로 알려준다 — 제출해야 아는 구조는 오타를 재시도 비용으로 만든다. */}
+              <FieldHintLine hint={passwordMatchHint(password, passwordConfirm)} />
             </div>
           )}
 
