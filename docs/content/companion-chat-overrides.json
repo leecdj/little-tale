@@ -189,7 +189,7 @@
   },
   {
     "key": "adventure.inviteChat",
-    "value": "막 신나는 숲속 탐험을 떠나려던 참이야! {이름}도 같이 가면 백배 더 신날 거야!"
+    "value": "막 신나는 탐험을 떠나려던 참이야! {이름}도 같이 가면 백배 더 신날 거야!"
   },
   {
     "key": "family.cs10.crisisIntroChat",
@@ -197,7 +197,7 @@
   },
   {
     "key": "family.cs11.crisisIntroChat",
-    "value": "여전히 글씨가 흐릿흐릿, 잘 안 보여!"
+    "value": "여전히 글씨가 너무 흐릿해! 혼자서는 끝까지 읽기 어려울 것 같아!"
   },
   {
     "key": "family.cs4.crisisIntroChat",
@@ -205,7 +205,7 @@
   },
   {
     "key": "family.cs5.crisisIntroChat",
-    "value": "곰인형이 소파 다리에 걸렸어! 당겨도 꿈쩍 안 해!"
+    "value": "곰인형이 소파 다리에 걸려버렸어! 당겨도 꿈쩍 안 해!"
   },
   {
     "key": "family.cs6.crisisIntroChat",
@@ -225,11 +225,11 @@
   },
   {
     "key": "family.ep0.climaxChat[0]",
-    "value": "드디어 파티 준비 끝! \"생일 축하해!!\" 짜짠~ 강아지가 기쁜가 봐. 꼬리를 살랑 흔들어!"
+    "value": "드디어 파티 준비 끝! \"생일 축하해!!\" 짜잔~ 강아지가 기쁜가 봐. 꼬리를 살랑 흔들어!"
   },
   {
     "key": "family.ep0.climaxChat[1]",
-    "value": "\"찾았다!\" 먼지를 폭폭 털고, 곰인형을 꼬옥 안아 줬어!"
+    "value": "\"찾았다!\" 먼지를 톡톡 털고, 곰인형을 꼬옥 안아 줬어!"
   },
   {
     "key": "family.ep0.echoChat[0]",
@@ -245,27 +245,27 @@
   },
   {
     "key": "family.ep0.glimpseChat[1]",
-    "value": "소파 밑을 손전등으로 비추니~ 곰인형이 저 끝에 꽉 끼어 있어!"
+    "value": "소파 밑을 손전등으로 비추니 곰인형이 저 끝에 꽉 끼어 있어!"
   },
   {
     "key": "family.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 양말 때문에 거실이 너무 미끄러워! 쿵 소리가 나면 강아지가 깨 버려!"
+    "value": "앗, 양말 때문에 거실이 미끄덩거려! 쿵 소리가 나면 강아지가 깰지도 몰라!"
   },
   {
     "key": "family.ep0.senseChat",
-    "value": "어? 저기 소파 밑엔 곰인형 발이 나와 있고, 달력엔 스티커가 반짝여!"
+    "value": "어? 저기 소파 밑에 곰인형 발이 쏙 나와 있고, 달력엔 반짝이는 스티커가 붙어 있어!"
   },
   {
     "key": "family.ep0.situationChat",
-    "value": "\"강아지 생일인데 곰인형도 껴 버렸네!\" 엄마가 속삭였어."
+    "value": "\"강아지 생일인데 곰인형이 끼어버렸네!\" 엄마가 조용히 말했어."
   },
   {
     "key": "family.ep1.climaxChat[0]",
-    "value": "오븐을 여니~ 별 쿠키가 노릇노릇하게 구워졌어!"
+    "value": "오븐을 여니~ 별 쿠키가 노릇노릇하게 구워졌어! 맛있는 냄새가 솔솔 퍼져 나가!"
   },
   {
     "key": "family.ep1.climaxChat[1]",
-    "value": "호랑이 인형을 꼬옥 안아 폭신한 의자에 앉혀 줬어!"
+    "value": "호랑이 인형을 꼭 안아 폭신한 의자에 앉혀 줬어!"
   },
   {
     "key": "family.ep1.echoChat[0]",
@@ -273,19 +273,19 @@
   },
   {
     "key": "family.ep1.echoChat[1]",
-    "value": "호랑이 인형이 이제야 안심한 듯 새근새근 누워 있어."
+    "value": "호랑이 인형이 이제야 편안하게 누워 있어."
   },
   {
     "key": "family.ep1.glimpseChat[0]",
-    "value": "반죽을 꾹꾹 눌러서 완성했어! 그런데 오븐 타이머가 안 보여…"
+    "value": "반죽을 꾹꾹 눌러서 완성했어! 그런데 오븐 타이머가 안 보여… 큰일이야."
   },
   {
     "key": "family.ep1.glimpseChat[1]",
-    "value": "호랑이 인형이 아슬아슬, 곧 떨어질 것 같아…"
+    "value": "호랑이 인형이 아슬아슬하게 곧 떨어질 것 같아."
   },
   {
     "key": "family.ep1.obstaclePlay.bubbleChat",
-    "value": "부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 밀가루가 뭉게뭉게 떠올라!"
+    "value": "부엌에서 펑! 밀가루 봉투가 터졌어! 밀가루가 온통 뿌옇게 떠올라!"
   },
   {
     "key": "family.ep1.senseChat",
@@ -297,7 +297,7 @@
   },
   {
     "key": "family.ep2.climaxChat[1]",
-    "value": "끼익~ 대문이 열리고 옆집 할아버지가 \"고맙구나~\" 하며 활짝 웃으셨어!"
+    "value": "끼익~ 대문이 열리고 옆집 할아버지께 간식을 드리니 \"고맙구나~\" 하며 활짝 웃으셨어!"
   },
   {
     "key": "family.ep2.echoChat[0]",
@@ -313,11 +313,11 @@
   },
   {
     "key": "family.ep2.glimpseChat[1]",
-    "value": "옆집에 도착! 그런데 대문이 높아서 초인종에 손이 안 닿아!"
+    "value": "옆집에 도착했어. 그런데 대문이 높아서 초인종에 손이 안 닿아!"
   },
   {
     "key": "family.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 물뿌리개에서 촤아~ 물이 쏟아져 길을 지나갈 수가 없어!"
+    "value": "앗, 그런데 물뿌리개에서 촤아~ 물이 쏟아져 길을 지나갈 수가 없어!"
   },
   {
     "key": "family.ep2.senseChat",
@@ -333,7 +333,7 @@
   },
   {
     "key": "family.ep3.climaxChat[1]",
-    "value": "마지막 글자를 읽는 순간, 별 조각이 환하게 반짝였어! \"좋은 꿈 꾸렴~\" 별님의 편지였어!"
+    "value": "마지막 글자를 읽는 순간, 별 조각이 환하게 반짝였어! \"좋은 꿈 꾸렴~\" 별님이 남긴 편지였어!"
   },
   {
     "key": "family.ep3.echoChat[0]",
@@ -357,7 +357,7 @@
   },
   {
     "key": "family.ep3.obstaclePlay.bubbleChat",
-    "value": "앗! 푸슝! 베개가 터지면서 깃털이 방 안 가득 날아다녀!"
+    "value": "앗! 방 안이 깃털로 가득 차서 앞이 잘 안 보여! 큰일이야, 창가에 가야 하는데."
   },
   {
     "key": "family.ep3.senseChat",
@@ -365,11 +365,11 @@
   },
   {
     "key": "family.ep3.situationChat",
-    "value": "별 조각이 할 말이 있는 것 같아! 그때 \"창밖 별님에게 소원 빌어 볼까?\" 할머니가 속삭이셨어."
+    "value": "\"창밖 별님에게 소원을 빌어 볼까?\" 할머니가 속삭이셨어."
   },
   {
     "key": "family.farewellSignalChat",
-    "value": "어느새 창밖이 노을빛으로 물들었어… 고소한 밥 냄새가 솔솔 나. 저녁 먹으러 가야겠어."
+    "value": "어느새 창밖이 노을빛으로 물들었어… 맛있는 밥 냄새가 솔솔 나."
   },
   {
     "key": "family.greetingsChat[0]",
@@ -381,7 +381,7 @@
   },
   {
     "key": "family.greetingsChat[2]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 마당이야."
+    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리 집 마당이야. 바람이 살랑살랑 불고 있어."
   },
   {
     "key": "family.greetingsChat[3]",
@@ -389,7 +389,7 @@
   },
   {
     "key": "family.inviteChat",
-    "value": "막 재미있는 놀이를 시작하려던 참이야! {이름}도 같이 하면 백배 더 재밌을 거야!"
+    "value": "오늘은 신나는 놀이를 할 거야! {이름}도 같이 하면 정말 재밌겠지!"
   },
   {
     "key": "friendship.cs10.crisisIntroChat",

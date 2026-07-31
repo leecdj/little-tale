@@ -45,6 +45,9 @@ const TARGETS: Record<string, string> = {
     "the same red-haired child in a yellow raincoat and red boots running on foot and leaping HIGH and BIG over a patch of round grey pebbles on a bright green grassy hill, BOTH FEET off the ground mid big powerful jump, arms up with energy, a small red flag on the hill in the background; bold energetic mood. ABSOLUTELY NO bicycle, no bike, the child is on foot jumping",
   "growth.ep3.obstacle.b":
     "the same red-haired child in a yellow raincoat and red boots on foot doing small light gentle hops over a patch of round grey pebbles on a bright green grassy hill, feet in a little bounce, a careful cheerful expression, tiny bounce motion lines, a small red flag on the hill in the background; gentle careful mood. ABSOLUTELY NO bicycle, no bike, the child is on foot hopping",
+  // [v7 카피 채택 2026-07-31] display "반대편에서 다가가자"→"바람이 멈출 때까지 기다리자" — 행동이 바뀌어 그림 동기화
+  "family.ep2.mid0.b":
+    "the same child from the reference image crouching low and waiting very still and quietly in a sunny backyard, one finger raised to lips in a hush gesture, patiently watching a big green leaf trembling in the wind with a tiny red ladybug holding on, soft curved wind motion lines around the leaf, warm patient gentle mood. The child is NOT walking and NOT sneaking, just calmly waiting in place",
   "nature.ep3.obstacle.a":
     "the same red-haired child happily sweeping colorful autumn leaves (red, orange, gold) with both open hands into one big growing leaf pile, under a big tree in a cozy autumn forest, a few leaves drifting toward the pile with soft motion lines; cheerful busy mood, NOT stuck in the leaves, NOT jumping",
   "nature.ep3.obstacle.b":
