@@ -615,13 +615,15 @@ const HomePage = () => {
             서명 줄·"왜 이걸 만들었냐면요" 헤더를 두지 않는다 — 사람이 말하는 형식인데
             사람이 없으면 그게 더 어색하다.
 
-            위계는 **크기·색**으로만 준다(한글은 굵기축이 없어 font-semibold가 가짜 볼드로
-            렌더된다 — DESIGN.md §2). 14.5 → 21 → 16px.
+            위계는 크기·색이 주로 진다 — 한글은 굵기축이 없어 font-semibold가 가짜 볼드라
+            굵기 **하나에만** 기대면 위계가 안 선다(DESIGN.md §2). 14.5 → 24 → 16px.
             ②를 h2로 두는 이유: 이 섹션의 주장을 담은 문장이라 스크린리더에 의미 있는 제목이 된다.
-            **크기는 "왜 Little Tale인가요?" h2와 같은 text-xl sm:text-2xl**로 맞춘다(편집장 판정) —
-            두 섹션의 제목급 문장이 같은 급으로 읽혀야 페이지 위계가 흔들리지 않는다.
-            다만 **굵게는 하지 않는다**: 헤드라인이 아니라 문장으로 읽혀야 선언문이 되고,
-            한글은 굵기축이 없어 font-semibold가 어차피 가짜 볼드다. */}
+
+            **②는 다른 섹션 h2와 완전히 같은 토큰**(`text-xl sm:text-2xl font-semibold`)을 쓴다.
+            한때 "선언문은 문장으로 읽혀야 하니 굵게 안 한다"로 두었으나 철회했다(2026-07-31) —
+            근거로 든 "가짜 볼드"는 이 페이지 **다른 h2 5개에도 똑같이 적용**되는데 걔들은 전부
+            굵다. 즉 그건 이 h2만 예외로 둘 근거가 못 됐고, DESIGN.md §2가 말하는 것도
+            "굵기를 쓰지 마라"가 아니라 "위계를 굵기에만 의존하지 마라"다. */}
         <div ref={stmtRef} className="max-w-[640px] mx-auto px-6 text-center">
           <p
             style={{ animationDelay: '0ms' }}
@@ -637,7 +639,7 @@ const HomePage = () => {
           <h2
             style={{ animationDelay: '90ms' }}
             className={cn(
-              'mt-4 font-sans text-xl sm:text-2xl leading-[1.5] tracking-tight text-foreground break-keep',
+              'mt-4 font-sans text-xl sm:text-2xl font-semibold leading-[1.5] tracking-tight text-foreground break-keep',
               stmtInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
             )}
           >
