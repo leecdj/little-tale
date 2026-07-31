@@ -84,8 +84,7 @@
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
 
 - [ ] **Toss 라이브 전환 — 키 2개 교체만 남았다** — 조건: **가맹 심사 통과(라이브 키 수령)**. 테스트 키로 전 구간 배선·검증 완료(2026-07-31) → 전환은 **키 교체 + 프런트 재배포**가 전부다: ①Supabase 시크릿 `TOSS_SECRET_KEY`를 `live_sk_…`로 ②Vercel 환경변수 `VITE_TOSS_CLIENT_KEY`를 `live_ck_…`로 ③**프런트 재배포**(⚠️ `VITE_` 값은 빌드 시 번들에 박히므로 env만 바꾸면 반영 0 — 커밋 푸시나 Redeploy 필요) ④결제 1건 실측. ⚠️ **한쪽만 바꾸면 결제가 전부 402로 죽는다**(2026-07-31 실제 발생 — `docs/DEV-LESSONS.md` D3). mock 잔여 구멍(confirm이 소유권만 검증)은 키 주입 시 소멸. 🔴 **`TOSS_SECRET_KEY`만 먼저 넣으면 프로덕션 결제가 전부 402로 죽는다 — 2026-07-31 실제 발생·복구**(프론트 클라 키 부재 시 mock 경로가 paymentKey 없이 confirm을 부름). 서버 시크릿 + `VITE_TOSS_CLIENT_KEY`(Vercel) + 프론트 재배포를 **한 창에서** 하고 결제 1건 즉시 실측. 복구 = `supabase secrets unset TOSS_SECRET_KEY`. 사고·룰 = `docs/DEV-LESSONS.md` D3, 절차 = `docs/WORKFLOW.md` §8. 선배선(주문 원장·실검증·webhook)은 배포·실측 완료(#566). `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
-- [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: Toss 라이브. 보상 트리거 = 결제 완주(가입·무료 아님) + 자기추천·중복계정 dedupe 필수. 성장 주 레버(가격 인하 아님).
-- [ ] **런칭프로모 6,900 기간한정** — 조건: Toss 라이브. 만료 카운터 노출 필수(영구 저가 굳음 방지). 상시 얼리버드 4,900 폐기.
+- [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: Toss 라이브. 보상 트리거 = 결제 완주(가입·무료 아님) + 자기추천·중복계정 dedupe 필수. 성장 주 레버(가격 인하 아님). ⚠️ 착수 전 재검토: 추천 성사 쌍의 실효가가 4,950원이라 **실질 할인**이다 — 광고 CAC 대비로만 정당화된다(근거 = `docs/PRODUCT.md` 가격 항).
 - [ ] **F11 오퍼** — 조건: Toss 라이브.
 - [ ] **F4 Q1 카드 책 반영 비일관** — 조건: 편집장이 "Q1=챗 워밍업, 책 미반영" 결정(문서화 = `companionBook.ts`)을 뒤집을 때. 쟁점은 adventure만 4/4인 비일관.
 - [ ] **STT 음성 답변** — 조건: Voice V2 착수 + 유아 발음 인식률 검증 통과.
