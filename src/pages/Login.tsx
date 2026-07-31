@@ -19,6 +19,8 @@ import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { anonymousLossWarning, type AnonymousLossWarning, type AnonymousLossTrigger } from "@/lib/anonymousLossWarning";
 import { isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage } from "@/lib/kakaoAccount";
+import { isGoogleLoginEnabled, googleLinkMessage } from "@/lib/googleAccount";
+import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { getSavedStories } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -94,6 +96,7 @@ const Login = () => {
    * (아래 CTA 주석 참조). 같은 flag를 읽으므로 롤백 시 자동으로 원상복구된다.
    */
   const chatGateEnabled = isChatLoginGateEnabled();
+  const googleEnabled = isGoogleLoginEnabled();
 
   /**
    * 카카오로 로그인/가입 — **`linkIdentity`**를 쓴다(`signInWithOAuth`가 아니다).
@@ -124,6 +127,34 @@ const Login = () => {
     } catch (e) {
       console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
       setError(kakaoLinkMessage("unknown"));
+      setIsSubmitting(false);
+    }
+  };
+
+  /**
+   * 구글로 로그인/가입 — 위 카카오와 **같은 함수·같은 이유**다(`linkIdentity`, uid 보존).
+   *
+   * 왜 두 번째 문이 필요한가: 채팅 진입 게이트가 켜진 뒤로 이 화면의 신규 가입 경로가
+   * **카카오 하나뿐**이었다(`/signup` 라우트 없음 · 이메일 계정 생성은 결제 화면에만 존재).
+   * 카카오가 없는 신규 사용자는 제품을 아예 쓸 수 없었다.
+   */
+  const handleGoogle = async () => {
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const { error: linkErr } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: returnTo ? { redirectTo: `${window.location.origin}${returnTo}` } : undefined,
+      });
+      if (linkErr) {
+        console.error("[google] linkIdentity failed:", linkErr.message);
+        setError(googleLinkMessage(classifyLinkError(linkErr)));
+        setIsSubmitting(false);
+      }
+      // 성공이면 브라우저가 구글로 이동한다 — 이후 코드는 실행되지 않는다.
+    } catch (e) {
+      console.error("[google] linkIdentity threw:", e instanceof Error ? e.message : e);
+      setError(googleLinkMessage("unknown"));
       setIsSubmitting(false);
     }
   };
@@ -204,6 +235,12 @@ const Login = () => {
             채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
         {mode === "login" && kakaoEnabled && (
           <KakaoLoginButton onClick={() => { void handleKakao(); }} loading={isSubmitting} />
+        )}
+
+        {/* 구글 = **두 번째 문**. 게이트가 켜진 뒤 이 화면의 신규 가입 경로가 카카오 하나뿐이라
+            카카오가 없는 사용자가 제품에 못 들어왔다. 카카오 아래에 둔다 — 주 사용자가 국내 부모다. */}
+        {mode === "login" && googleEnabled && (
+          <GoogleLoginButton onClick={() => { void handleGoogle(); }} loading={isSubmitting} />
         )}
 
         {mode === "login" && (
