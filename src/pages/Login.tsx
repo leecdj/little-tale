@@ -14,6 +14,7 @@ import { z } from "zod";
 import { signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser } from "@/lib/auth";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { Footer } from "@/components/Footer";
+import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { anonymousLossWarning, type AnonymousLossWarning, type AnonymousLossTrigger } from "@/lib/anonymousLossWarning";
 import { isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage } from "@/lib/kakaoAccount";
@@ -192,14 +193,7 @@ const Login = () => {
         {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
             채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
         {mode === "login" && kakaoEnabled && (
-          <Button
-            variant="outline" size="lg"
-            onClick={() => { void handleKakao(); }}
-            disabled={isSubmitting}
-            className="w-full rounded-xl font-bold border-2"
-          >
-            카카오로 계속하기
-          </Button>
+          <KakaoLoginButton onClick={() => { void handleKakao(); }} loading={isSubmitting} />
         )}
 
         {mode === "login" && (

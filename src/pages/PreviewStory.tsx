@@ -53,6 +53,7 @@ import { claimStoryIntoAccount, isSignedInButUnclaimed } from "@/lib/claimStory"
 import { recordTermsAgreement, hasAgreedToCurrentTerms } from "@/lib/legalConsent";
 import { RefundNotice, TermsAgreementCheckbox } from "@/components/TermsConsent";
 import { ParentalGate } from "@/components/ParentalGate";
+import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import {
   isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage, KAKAO_RESUME_KEY, shouldResumePayment,
 } from "@/lib/kakaoAccount";
@@ -3005,19 +3006,7 @@ const PreviewStory = () => {
                         onChange={(checked) => { setAgreedTerms(checked); if (payEmailError) setPayEmailError(""); }}
                       />
                     )}
-                    <Button
-                      variant="outline"
-                      size="lg"
-                      onClick={handleKakaoLink}
-                      disabled={isCreatingAccount}
-                      className="w-full rounded-full font-bold border-2"
-                    >
-                      {isCreatingAccount ? (
-                        <><Loader2 className="w-4 h-4 animate-spin mr-1.5" aria-hidden />연결 중…</>
-                      ) : (
-                        "카카오로 계속하기"
-                      )}
-                    </Button>
+                    <KakaoLoginButton onClick={handleKakaoLink} loading={isCreatingAccount} />
                     <div className="flex items-center gap-3 py-0.5" aria-hidden>
                       <span className="h-px flex-1 bg-border" />
                       <span className="text-xs text-muted-foreground">또는 이메일로</span>
