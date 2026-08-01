@@ -102,6 +102,33 @@ test('카드 0장이면 기존 점 3개(TypingIndicator) 그대로', () => {
   expect(screen.getByLabelText('입력 중')).toBeTruthy();
 });
 
+// ── 풀스크린이 덮었다 돌아오면 한 바퀴를 **처음부터** ─────────────────────────
+// [2026-08-01 CEO 실사용] 홀드가 안 보이는 시간까지 세서 비트가 "1초+3초"로 쪼개졌다.
+// 호출부(StoryStudio)는 풀스크린 동안 카드를 회수해 회상을 내린다 — 그때 홀드가
+// 리셋되고 복귀 후 온전한 한 바퀴가 도는지를 여기서 고정한다.
+test('🔴 카드 회수(풀스크린)로 언마운트되면 홀드가 리셋되고, 복귀 후 한 바퀴를 처음부터 돈다', () => {
+  vi.useFakeTimers();
+  try {
+    const onDone = vi.fn();
+    const props = { summaryRecallCards: CARDS, onRecallFirstPassDone: onDone };
+    const { rerender } = render(<StudioChatLog {...baseProps(props)} />);
+    vi.advanceTimersByTime(4000); // 한 바퀴(5200ms)에 못 미친 채 풀스크린이 덮는다
+    expect(onDone).not.toHaveBeenCalled();
+
+    rerender(<StudioChatLog {...baseProps({ ...props, summaryRecallCards: undefined })} />);
+    vi.advanceTimersByTime(30_000); // 풀스크린이 오래 떠 있어도 홀드는 안 흘러야 한다
+    expect(onDone).not.toHaveBeenCalled();
+
+    rerender(<StudioChatLog {...baseProps(props)} />); // 복귀
+    vi.advanceTimersByTime(5199); // 남은 1200ms가 아니라 **전체 5200ms**를 다시 기다린다
+    expect(onDone).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 // ── 완료 신호: 한 바퀴 뒤 1회만 ───────────────────────────────────────────────
 test('회상 한 바퀴(카드수 × 주기) 뒤 onFirstPassDone이 정확히 1회 발화한다', () => {
   vi.useFakeTimers();
