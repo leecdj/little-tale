@@ -79,6 +79,12 @@ export const __audio = { MASTER_GAIN, masterGainValue: () => master?.gain.value 
 function haptic(pattern: number | number[]): void {
   if (muted) return;
   if (typeof navigator === "undefined") return;
+  // ⚠️ Chrome은 **사용자 제스처 전** vibrate를 거부하면서 콘솔 경고를 남긴다(throw가 아니라
+  //    로그라 try/catch로 안 잡힌다 — 실캡처에서 경고 2건으로 드러났다, 2026-08-02).
+  //    실제 흐름에선 카드 탭이 제스처라 문제없지만, 자동화·프리렌더 경로에서 콘솔이 더러워진다.
+  //    `userActivation` 미지원 브라우저에선 그냥 진행한다(막으면 그 브라우저는 영영 안 떤다).
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (ua && !ua.hasBeenActive) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
