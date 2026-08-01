@@ -150,7 +150,8 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
     setFlare({ id: ++burstIdRef.current, big, x: p.x, y: p.y });
     const id = ++burstIdRef.current;
     setBursts((b) => [...b.slice(-6), { id, xPct: p.x, yPct: p.y, combo: big ? 8 : Math.round(speed01(next) * 6) }]);
-    sfxStar((big ? 1.25 : 0.95) + speed01(next) * 0.5);
+    // 햅틱은 링 명중(big)에만 — 밀기는 5초에 47회라 매번 떨면 손맛이 아니라 소음이다(gameAudio §햅틱 규율).
+    sfxStar((big ? 1.25 : 0.95) + speed01(next) * 0.5, big);
     setSnapshot(stateRef.current);
   }, []);
 

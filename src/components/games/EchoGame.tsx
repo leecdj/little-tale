@@ -54,6 +54,8 @@ export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoG
   const reduced = useReducedMotion();
   const stateRef = useRef<EchoState>(createEchoState());
   const rafRef = useRef<number | null>(null);
+  // [GAM-P2-002] 피날레→onClear 지연 타이머 — 언마운트 시 거둔다(아래 cleanup).
+  const clearTimerRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -147,7 +149,7 @@ export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoG
         clearedRef.current = true;
         sfxClear();
         setCleared(true); // 동굴 전체 밝아짐 피날레
-        window.setTimeout(() => onClear(), 1600);
+        clearTimerRef.current = window.setTimeout(() => onClear(), 1600);
         return;
       }
       rafRef.current = requestAnimationFrame(loop);
@@ -155,6 +157,9 @@ export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoG
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      // [GAM-P2-002] 피날레 타이머도 거둔다 — 안 거두면 그 사이 "건너뛰기"를 누른 아이가
+      //   언마운트된 뒤 onClear까지 맞는다(셸이 clear 단계로 되돌아가려 한다).
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
     };
   }, [onClear, applyTap]);
 
