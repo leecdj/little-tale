@@ -66,6 +66,7 @@ import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
 import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, CARD_BREATH_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
+import { motePositions } from "./portalMotes";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -276,6 +277,11 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
    */
   const [spreadAt, setSpreadAt] = useState<number | null>(null);
   /**
+   * [불티] 상행 음마다 하나씩, 그 순간 밝은 띠가 있는 자리에 뜬다. 릴리즈 때 한 번 계산한다 —
+   * 개수·시각·위치가 전부 파문 길이에서 나오므로 아이가 일찍 밀수록 불티도 많아진다.
+   */
+  const [motes, setMotes] = useState<{ i: number; delayMs: number; x: number; y: number; size: number }[]>([]);
+  /**
    * 「고인 빛」이 떠 있나. **카드가 빛으로 풀리기 시작하는 박2(CARD_BREATH_MS)** 부터다 —
    * 대기 창(PORTAL_GATE_MS)보다 앞이다.
    *
@@ -338,6 +344,21 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     const spreadMs = PORTAL_MS - at;
     setSpreadAt(at);
     sfxPortalRise(spreadMs, lead);
+    // [불티] 소리와 같은 격자에서 좌표를 뽑는다 — 음 하나 = 알갱이 하나, 같은 시각·같은 반지름
+    if (typeof window !== "undefined") {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const size = Math.round(Math.min(w, h) * 0.05);
+      setMotes(
+        motePositions(spreadMs, o.x, o.y, w, h, size).map((p) => ({
+          i: p.i,
+          delayMs: lead + p.atMs,
+          x: p.x,
+          y: p.y,
+          size,
+        })),
+      );
+    }
     // ⚠️ 면적을 **선형**으로 몬다(ease 없음). 곡선은 hole의 √ 변환이 이미 갖고 있다 —
     //    여기에 ease를 또 얹으면 그 둘이 곱해져 다시 한쪽으로 몰린다.
     animate(reveal, 1, { duration: spreadMs / 1000, delay: lead / 1000, ease: "linear" });
@@ -560,6 +581,33 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             style={{ background: poolBg }}
           />
         )}
+
+        {/* ── [불티] 상행 음 하나 = 알갱이 하나. 그 음이 울리는 순간, 그 순간 밝은 띠가 있는 자리에.
+             파문이 균일하게 자라기만 하고 **사건이 없던** 자리를 채운다 — 소리와 그림이 같은
+             8분음표 격자·같은 반지름을 공유한다(신호=판정). 결정론이라 매번 같은 그림이다. ── */}
+        {phase === "portal" && !reduced && motes.map((mt) => (
+          <m.span
+            key={mt.i}
+            data-fx="portal-mote"
+            aria-hidden
+            className="pointer-events-none absolute z-[46] rounded-full"
+            style={{
+              left: mt.x,
+              top: mt.y,
+              width: mt.size,
+              height: mt.size,
+              // ⚠️ `--sun`은 **정의된 적 없는 유령 토큰**이다. 쓰면 `hsl( / 0.55)`가 되어
+              //    gradient 선언 **전체가 무효**가 되고 backgroundImage가 none이 된다 —
+              //    실측으로 불티가 통째로 투명하게 렌더됐다(2026-08-02). `--ink-soft` 사고와 같은 계열.
+              //    덮개(paper→peach)도 밝으므로 대비는 명도가 아니라 **채도**로 낸다: gold → primary.
+              background:
+                "radial-gradient(circle, hsl(var(--paper)) 0%, hsl(var(--gold)) 28%, hsl(var(--primary) / 0.42) 56%, transparent 72%)",
+            }}
+            initial={{ opacity: 0, scale: 0.25 }}
+            animate={{ opacity: [0, 1, 0], scale: [0.25, 1.5, 2.3] }}
+            transition={{ duration: 0.44, delay: mt.delayMs / 1000, ease: "easeOut", times: [0, 0.25, 1] }}
+          />
+        ))}
 
         {/* ── [뜸] 탭한 카드 자리에서 빛이 고이고 숨을 들이켠다. **확대하지 않는다** —
              원래 크기를 살짝 넘겼다 다시 움츠러드는 예비동작만. ── */}
