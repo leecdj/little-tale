@@ -781,7 +781,10 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
           {/* 히어로에 은은한 숨쉬기 글로우 — "여길 탭하면 폴짝"만, 대신 안 눌러줌 */}
           <span
             className="block h-24 w-24 rounded-full"
-            style={{ background: "radial-gradient(circle, hsl(var(--sun) / 0.5) 0%, hsl(var(--sun) / 0.14) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }}
+            // ⚠️ 여기 있던 `--sun`은 **정의된 적 없는 유령 토큰**이었다 — `hsl( / 0.5)`가 되어
+            //    gradient 선언 전체가 무효가 되고, 이 글로우가 **투명하게 렌더돼 왔다**(2026-08-02 실측).
+            //    무언어 온보딩의 탭 힌트가 소리 없이 죽어 있던 것. `--gold`로 교체(정의된 토큰).
+            style={{ background: "radial-gradient(circle, hsl(var(--gold) / 0.5) 0%, hsl(var(--gold) / 0.14) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }}
           />
         </div>
       )}
