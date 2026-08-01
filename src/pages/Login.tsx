@@ -81,11 +81,15 @@ const Login = () => {
    */
   const markReturnToRef = useRef<string | null>(null);
   if (markReturnToRef.current === null) {
-    markReturnToRef.current =
-      readSocialLoginMark(
-        typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
-        Date.now(),
-      )?.returnTo ?? "";
+    const m = readSocialLoginMark(
+      typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
+      Date.now(),
+    );
+    // 🔴 **실패 표식일 때만** 폴백으로 쓴다(reviewer 지적 2026-08-01).
+    // 성공한 왕복의 표식은 착지가 이 화면이 아니라 `returnTo`라 아래 소비 effect가 돌지 않아
+    // TTL(15분)까지 남는다. 그걸 무조건 폴백으로 쓰면, 같은 탭에서 returnTo 없이 `/login`에
+    // 온 사람이 **옛 시도의 목적지로** 끌려간다(StoryStudio의 `navigate("/login")` 등).
+    markReturnToRef.current = (m?.failure ? m.returnTo : null) ?? "";
   }
   const returnTo =
     sanitizeReturnTo(searchParams.get("returnTo")) ?? sanitizeReturnTo(markReturnToRef.current);

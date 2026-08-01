@@ -169,6 +169,37 @@ test("[배선] 앱 루트가 OAuth 실패 수신부를 물고 있다 — 이게 
   assert.ok(src.includes("useOAuthReturn"), "App.tsx에 useOAuthReturn 배선이 없다");
 });
 
+test("[배선] Login은 **실패 표식일 때만** returnTo를 폴백으로 쓴다", () => {
+  // reviewer 지적 2026-08-01: 성공한 왕복의 표식은 착지가 로그인 화면이 아니라 소비되지 않고
+  // TTL(15분)까지 남는다. 조건 없이 폴백으로 쓰면 같은 탭의 다음 로그인이 옛 목적지로 끌려간다.
+  const src = readFileSync(join(srcDir, "pages/Login.tsx"), "utf8");
+  assert.match(
+    src,
+    /m\?\.failure\s*\?\s*m\.returnTo\s*:\s*null/,
+    "표식 returnTo 폴백에 failure 조건이 없다 — 옛 성공 시도의 목적지가 샌다",
+  );
+});
+
+test("[배선] 성공 왕복이면 수신부가 남은 표식을 거둔다", () => {
+  const src = readFileSync(join(srcDir, "hooks/useOAuthReturn.ts"), "utf8");
+  assert.match(
+    src,
+    /!stale\.failure[\s\S]{0,80}clearSocialLoginMark/,
+    "성공 복귀에서 표식을 안 거둔다 — 다음 로그인에 옛 목적지가 남는다",
+  );
+});
+
+test("[배선] 결제 화면도 왕복 전에 표식을 남긴다 — 실패해도 결제로 돌아와야 한다", () => {
+  // 이 버튼은 link 고정이라 재가입자에게는 반드시 실패한다. 표식이 없으면 수신부가 returnTo를
+  // 몰라 /login으로만 보내고, 로그인해도 /my-library에 떨어져 20분짜리 결제 맥락이 사라진다.
+  const src = readFileSync(join(srcDir, "pages/PreviewStory.tsx"), "utf8");
+  assert.match(src, /writeSocialLoginMark\(/, "결제 화면이 왕복 표식을 남기지 않는다");
+  const at = src.indexOf("writeSocialLoginMark(");
+  const call = src.indexOf("auth.linkIdentity(");
+  assert.ok(at > 0 && call > 0 && at < call, "표식이 linkIdentity 호출보다 뒤에 있다 — 이미 떠난 뒤다");
+  assert.match(src, /clearSocialLoginMark\(/, "떠나지 못했을 때 표식을 거두지 않는다(고아 표식)");
+});
+
 test("[배선] TopNav 로그인이 돌아올 곳을 알려준다", () => {
   const src = readFileSync(join(srcDir, "components/TopNav.tsx"), "utf8");
   assert.ok(/\/login\?returnTo=/.test(src), "TopNav 로그인에 returnTo가 없다 — 성공해도 랜딩으로 간다");

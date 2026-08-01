@@ -17,6 +17,7 @@ import {
   parseOAuthError,
   readSocialLoginMark,
   writeSocialLoginMark,
+  clearSocialLoginMark,
 } from "@/lib/socialAuthFlow";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 
@@ -26,14 +27,21 @@ export function useOAuthReturn() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
     const err = parseOAuthError(window.location.search, window.location.hash);
-    // 성공 복귀(`?code=…`)·평범한 방문에는 아무것도 하지 않는다. 오탐은 멀쩡한 로그인을 막는다.
-    if (!err) return;
+
+    // 성공 복귀(`?code=…`)·평범한 방문. **왕복이 끝났으므로 표식을 거둔다.**
+    // 🔴 안 거두면 성공한 시도의 표식이 TTL(15분)까지 남아, 같은 탭의 다음 로그인이
+    // 옛 목적지로 끌려간다(reviewer 지적 2026-08-01). 실패 표식은 로그인 화면이 소비한다.
+    if (!err) {
+      const stale = readSocialLoginMark(store, Date.now());
+      if (stale && !stale.failure) clearSocialLoginMark(store);
+      return;
+    }
 
     // 원문 코드는 콘솔에만 — 사용자 문구는 socialReturnMessage가 만든다(W2-5).
     console.error("[oauth] 소셜 복귀 실패:", err.raw);
 
-    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
     const mark = readSocialLoginMark(store, Date.now());
 
     // 실패를 표식에 덧써 로그인 화면에 넘긴다. 표식이 유실됐어도(다른 탭·프라이빗 모드·TTL 초과)
