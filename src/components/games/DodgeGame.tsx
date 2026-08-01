@@ -667,7 +667,9 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
         }}
       >
         {hero ? (
-          <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
+          /* [숨 쉬는 세계] 포털 중(active=false)엔 엔진이 멈춰 주인공이 얼어붙는다 —
+             안쪽 img만 숨 쉬게 한다(래퍼 transform은 엔진 스냅샷 소유. index.css 주석 참조). */
+          <img src={hero.src} alt="" draggable={false} className={`h-full w-auto${active ? "" : " ww-idle-breathe"}`} />
         ) : (
           <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
         )}
