@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickResumeSource, resolveAutoResumeStoryId, resolveRestoreChoicePrompt } from './storyResume.ts';
+import {
+  pickResumeSource,
+  resolveAutoResumeStoryId,
+  resolveRestoreChoicePrompt,
+  resolveCharacterPortraitUrl,
+} from './storyResume.ts';
 
 test('pickResumeSource: 캐시가 더 최신이면 cache', () => {
   assert.equal(pickResumeSource({ cacheUpdatedAt: 200 }, { dbUpdatedAt: 100 }), 'cache');
@@ -80,4 +85,38 @@ test('복원 판정: AI 질문이 없거나 빈 문자열이면 null', () => {
   assert.equal(resolveRestoreChoicePrompt([Q('   ')], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt([], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt(undefined, undefined, 10), null);
+});
+
+// ── resolveCharacterPortraitUrl — 이어하기 아바타 초상 (T1) ──
+const BIBLE = (url?: unknown) => ({ visualAnchor: { selectedImageUrl: url } });
+
+test('초상 URL: customCharacter.avatarImageUrl이 있으면 그걸 쓴다', () => {
+  assert.equal(
+    resolveCharacterPortraitUrl({ avatarImageUrl: 'https://a/p.png' }, BIBLE('https://b/q.png')),
+    'https://a/p.png',
+  );
+});
+
+test('초상 URL: avatarImageUrl이 없으면 storyBible의 초상으로 폴백 (이어하기 핵심 경로)', () => {
+  // saveProgress 갱신 분기가 customCharacter를 안 써서 옛 기록엔 avatarImageUrl이 없다.
+  // 반면 storyBible은 매 저장마다 갱신돼 초상 URL이 살아 있다 — 그걸 읽어야 이모지로 안 떨어진다.
+  assert.equal(resolveCharacterPortraitUrl({}, BIBLE('https://b/q.png')), 'https://b/q.png');
+  assert.equal(resolveCharacterPortraitUrl(undefined, BIBLE('https://b/q.png')), 'https://b/q.png');
+});
+
+test('초상 URL: 공백·빈 문자열은 없는 것으로 본다 (빈 src로 깨진 이미지 렌더 금지)', () => {
+  assert.equal(resolveCharacterPortraitUrl({ avatarImageUrl: '   ' }, BIBLE('https://b/q.png')), 'https://b/q.png');
+  assert.equal(resolveCharacterPortraitUrl({ avatarImageUrl: '' }, BIBLE('')), undefined);
+  assert.equal(resolveCharacterPortraitUrl({}, BIBLE('   ')), undefined);
+});
+
+test('초상 URL: 양쪽 다 없으면 undefined (글리프 폴백 유지)', () => {
+  assert.equal(resolveCharacterPortraitUrl(undefined, undefined), undefined);
+  assert.equal(resolveCharacterPortraitUrl({}, null), undefined);
+  assert.equal(resolveCharacterPortraitUrl({}, {}), undefined);
+  assert.equal(resolveCharacterPortraitUrl({}, BIBLE(123)), undefined);
+});
+
+test('초상 URL: 앞뒤 공백은 잘라서 돌려준다', () => {
+  assert.equal(resolveCharacterPortraitUrl({}, BIBLE('  https://b/q.png  ')), 'https://b/q.png');
 });
