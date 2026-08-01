@@ -12,7 +12,8 @@
  */
 
 // .ts 확장 명시 — node --test(ESM)가 이 모듈을 테스트에서 import할 수 있게 (엔진들과 동일 패턴)
-import { portalIntroSchedule } from "./portalIntro.ts";
+import { portalPoolSchedule, portalRiseSchedule } from "./portalIntro.ts";
+import { PORTAL_POOL_MS, PORTAL_SPREAD_MS } from "./portalTiming.ts";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -181,7 +182,25 @@ export function sfxBeatTick(): void {
  *    음표 스케줄은 `portalIntro.ts`가 원본이고 테스트가 지킨다.
  */
 export function sfxPortalOpen(): void {
-  for (const n of portalIntroSchedule()) tone(n);
+  sfxPortalPool();
+  sfxPortalRise(PORTAL_SPREAD_MS, PORTAL_POOL_MS);
+}
+
+/**
+ * 전주 ① 뜸 — G 페달. 포털이 시작되는 순간 예약한다.
+ * 릴리즈 시각은 아이의 손에 달려 있어 이 시점엔 아직 모른다(§sfxPortalRise).
+ */
+export function sfxPortalPool(): void {
+  for (const n of portalPoolSchedule()) tone(n);
+}
+
+/**
+ * 전주 ②③ 릴리즈 + 상행 — 문이 **실제로 열리는 순간** 예약한다.
+ * `spreadMs`가 상행 음 개수를 정한다(일찍 밀수록 더 높이 올라간다).
+ * `delayMs`는 지금부터의 상대 시각이라 추가 오프셋 없이 그대로 흘려보낸다.
+ */
+export function sfxPortalRise(spreadMs: number, offsetMs = 0): void {
+  for (const n of portalRiseSchedule(spreadMs)) tone({ ...n, delayMs: n.delayMs + offsetMs });
 }
 
 /**

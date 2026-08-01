@@ -57,15 +57,15 @@
  */
 import { GameGlyph } from "@/components/GameGlyph";
 import { trackFunnel } from "@/lib/funnelClient";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
-import { sfxPortalOpen, sfxPortalClose, unlockGameAudio } from "./gameAudio";
+import { sfxPortalPool, sfxPortalRise, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
-import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, poolFraction, RIPPLE, CARD_EXIT } from "./portalTiming";
+import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_GATE_MS, PORTAL_SNAP_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -252,22 +252,58 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   const o = portalOrigin(portalCard?.from);
   const at = `${o.x}% ${o.y}%`;
 
+  /**
+   * [문은 아이가 연다] 파문이 시작된 시각(포털 시작 후 경과 ms). null이면 아직 대기 중.
+   * ⚠️ ref가 아니라 state — 대기 중에만 뜨는 「고인 빛」 렌더가 이 값을 봐야 한다.
+   */
+  const [spreadAt, setSpreadAt] = useState<number | null>(null);
+  /** 대기 창이 열렸나(박3~) — 「고인 빛」이 맥동하며 아이의 손을 기다리는 구간 */
+  const [gateOpen, setGateOpen] = useState(false);
+  /** 포털이 시작된 시각(performance.now). 탭 시각을 경과 ms로 환산하는 기준 */
+  const portalStartRef = useRef(0);
+  /** 이중 발화 방지 — 탭과 자동 타이머가 같은 프레임에 겹칠 수 있다 */
+  const releasedRef = useRef(false);
+
   useEffect(() => {
     if (reduced) return;
-    // 뜸 동안 구멍을 닫아둔 채 기다렸다가(같은 값 2개) 파문이 나간다
-    const controls = animate(hole, [RIPPLE.hole[0], RIPPLE.hole[0], RIPPLE.hole[1]], {
-      duration: PORTAL_MS / 1000,
-      times: [0, poolFraction(), 1],
-      ease: [0.42, 0.04, 0.26, 1],
-    });
+    // 카드는 절대 시각에 묶여 있다(박1 숨 → 박2 소멸) — 뜸이 길어져도 늘어지지 않는다
     const opts = { duration: PORTAL_MS / 1000, times: CARD_EXIT.times, ease: "easeOut" as const };
     const cO = animate(cardOpacity, [...CARD_EXIT.opacity], opts);
     const cS = animate(cardScale, [...CARD_EXIT.scale], opts);
     const cG = animate(cardGlow, [8, 22, 40, 52], opts);
-    return () => { controls.stop(); cO.stop(); cS.stop(); cG.stop(); };
+    return () => { cO.stop(); cS.stop(); cG.stop(); };
     // 마운트 1회 의식
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /**
+   * **문을 민다** — 아이의 탭(또는 자동 폴백)이 파문을 시작시킨다.
+   *
+   * 탭 시각은 8분음표 격자로 올림된다(`snapSpreadStart`): 손가락은 박자를 못 맞추지만
+   * 문은 언제나 박자에 맞춰 열리고, 도착(PORTAL_MS)은 어느 경로에서도 고정이라
+   * 게임 BGM 다운비트와 어긋나지 않는다 — 그 다운비트는 이미 게임 마운트 시점에
+   * 확정돼 있어(`startGameMusic`이 `takeStartDelay`를 소비) 나중에 옮길 수 없다.
+   * 남는 시간이 곧 파문 길이이므로, **일찍 밀수록 파문이 길고 상행이 더 높이 올라간다.**
+   */
+  const pushDoor = useCallback(() => {
+    if (releasedRef.current || reduced) return;
+    releasedRef.current = true;
+    const elapsed = performance.now() - portalStartRef.current;
+    const at = snapSpreadStart(elapsed);
+    // ⚠️ 스냅은 **올림**이라 격자 시각이 탭보다 최대 8분음표 뒤다. 그만큼 시작을 미뤄야
+    //    파문이 정확히 PORTAL_MS에 끝난다 — 즉시 시작하면 그 차이만큼 일찍 끝나
+    //    "도착 효과음이 없다"(전주 끝 = 다운비트)가 깨진다.
+    const lead = Math.max(0, at - elapsed);
+    const spreadMs = PORTAL_MS - at;
+    setSpreadAt(at);
+    sfxPortalRise(spreadMs, lead);
+    animate(hole, [RIPPLE.hole[0], RIPPLE.hole[1]], {
+      duration: spreadMs / 1000,
+      delay: lead / 1000,
+      ease: [0.42, 0.04, 0.26, 1],
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
 
   const holeEdge = useTransform(hole, (v) => v + RIPPLE.feather);
   const ringIn   = useTransform(hole, (v) => Math.max(0, v + RIPPLE.ring.inner));
@@ -314,14 +350,23 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     onContinue?.();
   }, [phase, onContinue]);
 
-  // ── 문턱: 여는 괄호 소리 + 빛 → 걷히면 플레이 ──
+  // ── 문턱: 여는 괄호 소리 + 빛 → 아이가 문을 민다 → 걷히면 플레이 ──
   useEffect(() => {
     unlockGameAudio();
-    // reduced-motion은 450ms 하드컷이라 2초짜리 전주를 얹으면 게임 음악과 겹친다
+    portalStartRef.current = performance.now();
+    // reduced-motion은 450ms 하드컷이라 4초짜리 전주를 얹으면 게임 음악과 겹친다
     //   (이 경로는 지연도 걸지 않으므로 BGM이 즉시 시작한다).
-    if (!reduced) sfxPortalOpen();
+    if (!reduced) sfxPortalPool();
+    // 대기 창 시작(박3) — 카드가 사라진 뒤부터 「고인 빛」이 아이의 손을 기다린다
+    const gate = window.setTimeout(() => setGateOpen(true), PORTAL_GATE_MS);
+    // 자동 폴백 — 안 눌러도 열린다. 기다림을 벌하지 않는다(ADR-0015)
+    const auto = window.setTimeout(pushDoor, PORTAL_POOL_MS);
     const t = window.setTimeout(() => setPhase("play"), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(gate);
+      window.clearTimeout(auto);
+      window.clearTimeout(t);
+    };
     // 마운트 1회 의식 — reduced는 마운트 시점 값이면 충분
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -382,6 +427,12 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             <m.div
               data-fx="ripple-cover"
               aria-hidden
+              // [문은 아이가 연다] 덮개가 곧 문이다 — 어디를 눌러도 열린다(조준 없음).
+              //   대기 창 전이면 `snapSpreadStart`가 가장 이른 합법 시각(박3)으로 올려주므로
+              //   성급한 탭도 무시되지 않고 "가능한 가장 빨리" 열린다.
+              //   누르지 않아도 자동으로 열리므로(위 effect) 이 핸들러 없이도 기능은 온전하다 —
+              //   그래서 button이 아니라 장식 레이어로 둔다(스크린리더에 문턱을 만들지 않는다).
+              onPointerDown={pushDoor}
               className="absolute inset-0 z-40"
               style={{
                 // 덮개는 **불투명**이어야 한다 — 반투명이면 파문 전에 게임이 비쳐
@@ -401,6 +452,24 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
           </>
         )}
 
+        {/* ── [문은 아이가 연다] 고인 빛 — 카드가 사라진 자리에서 맥동하며 손을 기다린다.
+             맥동 주기는 1박(2×8분음표)이라 전주의 G 페달과 같은 시계 위에 있다.
+             누르면 즉시, 안 누르면 박4 끝에 자동으로 열린다 — 기다림은 벌하지 않는다(ADR-0015).
+             글자·아이콘 없음: 프리리더에게 읽히는 지시는 문턱이다. ── */}
+        {phase === "portal" && !reduced && gateOpen && spreadAt === null && (
+          <m.div
+            data-fx="portal-gate"
+            aria-hidden
+            className="pointer-events-none absolute inset-0 z-[46]"
+            initial={{ opacity: 0.45 }}
+            animate={{ opacity: [0.45, 1, 0.45] }}
+            transition={{ duration: (PORTAL_SNAP_MS * 2) / 1000, repeat: Infinity, ease: "easeInOut" }}
+            style={{
+              background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--paper) / 0.6) 3%, transparent 11%)`,
+            }}
+          />
+        )}
+
         {/* ── [뜸] 탭한 카드 자리에서 빛이 고이고 숨을 들이켠다. **확대하지 않는다** —
              원래 크기를 살짝 넘겼다 다시 움츠러드는 예비동작만. ── */}
         {phase === "portal" && !reduced && portalCard?.from && (
@@ -410,7 +479,8 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             alt=""
             aria-hidden
             draggable={false}
-            className="absolute z-[47] rounded-xl object-cover"
+            // pointer-events-none — 카드가 남아 있는 동안의 탭도 문(덮개)으로 흘려보낸다
+            className="pointer-events-none absolute z-[47] rounded-xl object-cover"
             // [겹침 제거 2026-07-26] 카드는 **구멍이 열리기 전에** 완전히 사라진다(CARD_EXIT).
             //   불투명도·크기·빛 번짐을 전부 **모션 값**으로 돌린다 — `animate` prop이면 리렌더마다
             //   재시작해 카드가 되살아난다(실측: 391ms 0.07 → 1591ms 0.88).
