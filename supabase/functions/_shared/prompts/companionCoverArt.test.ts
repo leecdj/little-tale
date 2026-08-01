@@ -21,14 +21,28 @@ test("[표지] 저작 키가 전부 실존하는 목표 id다 (오타 = 조용�
   assert.deepEqual(ghosts, [], `실존하지 않는 목표 id: ${ghosts.join(", ")}`);
 });
 
-test("[표지] 저작 누락이 있으면 어떤 목표인지 드러난다", () => {
-  // 미등재는 "현행 유지"라는 **의도된 선택**일 수 있다(대상이 생물인데 helpee 미저작).
-  // 그래서 0을 강제하지 않고, 늘어나면 눈에 띄도록 상한만 고정한다.
+/**
+ * 표지 연출을 **의도적으로** 두지 않은 목표 — 이유가 각각 있다.
+ * 이 목록 밖에서 미등재가 생기면 저작 누락이므로 아래 테스트가 잡는다.
+ */
+const INTENTIONALLY_UNREGISTERED: Record<string, string> = {
+  "friendship.goal.6": "대상이 생물(다친 새)인데 팔레트에 helpee 미저작 — 참조를 만들 수 없다",
+  "magic.goal.3": "T7 p2에 the mossy door / the castle gate 가 이미 있다",
+  "nature.goal.3": "T7 p2에 the fallen-leaf drifts 가 이미 있다",
+  "nature.goal.4": "T7 p2에 the wish flower 가 이미 있다",
+  "nature.goal.7": "T7 p2에 the golden tree 가 이미 있다",
+  "growth.goal.6": "T7 p2에 the bicycle(보조바퀴 포함) 이 이미 있다",
+};
+
+test("[표지] 저작 누락은 의도된 목록 안에서만 허용된다", () => {
+  // 미등재 자체는 정당할 수 있다(무대가 이미 목표 사물을 놓아주거나 helpee가 없거나).
+  // 다만 **왜 비었는지**가 기록돼 있어야 한다 — 안 그러면 저작 실수와 구분되지 않는다.
   const missing = allGoalIds().filter((id) => !COVER_ART_BY_GOAL[id]);
-  assert.ok(
-    missing.length <= 1,
-    `표지 연출 미등재 ${missing.length}건 — 의도한 것인지 확인 필요: ${missing.join(", ")}`,
-  );
+  const undocumented = missing.filter((id) => !INTENTIONALLY_UNREGISTERED[id]);
+  assert.deepEqual(undocumented, [], `이유 없이 비어 있는 목표: ${undocumented.join(", ")}`);
+  // 반대 방향도 막는다 — 목록에 남아 있는데 실제로는 저작된 항목(문서 부패).
+  const stale = Object.keys(INTENTIONALLY_UNREGISTERED).filter((id) => COVER_ART_BY_GOAL[id]);
+  assert.deepEqual(stale, [], `저작됐는데 미등재 목록에 남은 항목: ${stale.join(", ")}`);
 });
 
 test("[표지] prop과 helpee는 배타 — 둘 다 실린 항목이 없다", () => {
@@ -93,8 +107,61 @@ test("[표지] allowHelpee면 조연이 cast·helpeeName 양쪽에 실린다", (
   assert.equal(r!.sceneSpec.cast.length, 2);
   assert.equal(r!.sceneSpec.cast[1].ref, "helpee");
   assert.ok(r!.helpeeName, "helpeeName이 비었다 — 프런트가 참조를 못 붙인다");
+  // 🔴 표정: 명시 안 하면 주인공과 같은 joyful로 폴백한다(HELPEE_EXPRESSION_BY_PAGE는 p3부터).
+  //   "도와줘야 할 조연이 활짝 웃는 표지"가 되면 아이가 고른 목표의 서사가 죽는다.
+  assert.equal(r!.sceneSpec.cast[1].expression, "hopeful", "표지 조연 표정이 목표 서사와 어긋난다");
+  assert.notEqual(
+    r!.sceneSpec.cast[1].expression, r!.sceneSpec.cast[0].expression,
+    "조연이 주인공과 같은 표정 — 무드 폴백이 되살아났다",
+  );
   // 산문 폴백도 조연을 부정하면 안 된다(cast와 모순되면 모델이 한쪽을 버린다).
   assert.ok(!/Exactly one protagonist/.test(r!.sceneDescription), "폴백 산문이 여전히 '주인공 단독'이다");
+});
+
+test("[표지] 🔴 prop이 그 무대의 기존 T7 소품과 겹치지 않는다", () => {
+  // 실제로 겪었다: growth.goal.6에 "민트그린 자전거"를 저작했는데 그 무대의 T7 소품엔 이미
+  // "체리레드 자전거"가 있었다. FIXED PROPS 블록은 "각 항목은 **하나의** 공식 디자인"이라고
+  // 못 박으므로, 같은 사물이 두 디자인으로 실리면 모델이 둘 중 하나를 버리거나 섞는다.
+  // 저작 규칙: 무대에 이미 있는 사물은 상징이 될 수 없다 — 다른 것을 고른다
+  //   (자전거 → 떼어낸 보조바퀴 / 그림종이 → 크레용 상자 / 팝업북 → 읽기 자리).
+  const STOP = new Set([
+    "the", "a", "an", "of", "and", "with", "in", "on", "at", "its", "one", "small", "large",
+    "bright", "soft", "warm", "open", "from", "beside", "into", "that", "this", "some", "each",
+  ]);
+  const sig = (s: string) =>
+    new Set(s.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)));
+
+  const offenders: string[] = [];
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
+    const goal = goalPairForSeed(theme, seed)[branch];
+    const art = coverArtFor(goal.id);
+    if (!art?.prop) continue;
+    const r = deterministicTeaserScene({
+      theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이",
+      background: paletteV2For(theme).backgrounds[seed],
+    });
+    if (!r) continue;
+    const mine = sig(art.prop);
+    for (const other of (r.sceneSpec.props ?? []).filter((p) => p !== art.prop)) {
+      const shared = [...mine].filter((w) => sig(other).has(w));
+      // 2낱말 이상 겹치면 같은 사물일 개연성이 높다(우연 일치는 보통 1낱말).
+      if (shared.length >= 2) offenders.push(`${goal.id} s${seed}: [${shared.join(", ")}] ↔ "${other.slice(0, 60)}…"`);
+    }
+  }
+  assert.deepEqual(offenders, [], `무대 기존 소품과 겹치는 표지 상징물:\n  ${offenders.join("\n  ")}`);
+});
+
+test("[표지] 🔴 모든 시드에서 목표 A/B 중 최소 한쪽은 표지 연출을 갖는다", () => {
+  // 이게 이 기능의 **제품 계약**이다 — 아이가 둘 중 무엇을 골랐는지 표지에서 갈려야 한다.
+  // 양쪽 다 미등재면 그 시드는 예전처럼 A/B 표지가 동일해진다(반영 0%로 회귀).
+  // 미등재는 정당한 선택일 수 있다(무대가 이미 목표 사물을 놓아준다) — 단 **짝의 반대편이
+  // 구별을 담당할 때만** 그렇다. 그 조건을 여기서 강제한다.
+  const same: string[] = [];
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) {
+    const [a, b] = goalPairForSeed(theme, seed);
+    if (!coverArtFor(a.id) && !coverArtFor(b.id)) same.push(`${theme} s${seed}: ${a.label} vs ${b.label}`);
+  }
+  assert.deepEqual(same, [], `A/B 표지가 같아지는 시드:\n  ${same.join("\n  ")}`);
 });
 
 test("[표지] prop에 장소 표현을 쓰지 않는다 (같은 목표가 다른 무대에 뜬다)", () => {

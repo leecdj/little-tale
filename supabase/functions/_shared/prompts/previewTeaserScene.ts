@@ -17,6 +17,14 @@
  *   - cast = hero 단독(helper/helpee 이름 미전달) — p2는 HELPER_PAGES·HELPEE_PAGES 밖이라
  *     구조적으로도 hero 단독이며, normalizePreviewSceneSpec의 hero-단독 계약과 정합.
  *
+ * [표지=목표 반영 2026-08-01] 위 설계엔 구멍이 있었다 — ①번 문장은 목표가 정해지기 **전**의
+ * 장면이라, 아이가 Q3에서 무엇을 골랐든 그림이 같았다(실측: 목표 A/B 24쌍 전부 바이트 동일).
+ * 그런데 이 그림은 곧 미리보기 책의 **표지**다. 그래서 `companionCoverArt.ts` 저작 테이블로
+ * 목표를 그림에 싣는다 — beat는 ①로 그대로 두고(안전) **무엇이 더해지는지만** 목표가 정한다:
+ *   - `prop`   → 목표 상징물을 props에 추가. cast는 hero 단독 유지 = 위 계약 그대로.
+ *   - `helpee` → cast에 조연 추가. **`allowHelpee`가 true일 때만**(참조 초상 첨부가 전제).
+ *     기본 false라 현재는 조연 목표도 hero 단독으로 나간다 — 아래 파라미터 주석 참조.
+ *
  * 미저작 키·레거시(goalOptionId 없음)는 null → 호출부가 현행 LLM 폴백(무회귀).
  */
 import { epGoalIdx, optionById } from "./companionPalette.ts";
@@ -28,6 +36,15 @@ import { coverArtFor } from "./companionCoverArt.ts";
 /** 티저 그림 장면의 페이지 앵커 = 책 p2(놀이). EMOTIONS[1]과 같은 무드를 쓴다. */
 const TEASER_PAGE = 2;
 const TEASER_EMOTION = "joyful";
+/**
+ * 표지에 조연이 설 때의 표정 — **명시하지 않으면 주인공과 같은 joyful로 폴백한다.**
+ * `HELPEE_EXPRESSION_BY_PAGE`는 p3부터 저작돼 있어 표지 앵커(p2)엔 프리셋이 없기 때문이다.
+ * 그런데 조연 목표는 거의 다 "도와주기·구출·웃게 하기"다 — 표지에서 그 조연이 이미 활짝
+ * 웃고 있으면 "내가 도와주기로 한 아이"라는 서사가 죽는다.
+ * `sad`가 아니라 `hopeful`인 이유: 표지는 4~8세가 가장 먼저 보는 그림이라 슬픔을 전면에
+ * 놓지 않는다. "도움이 필요하지만 기대에 찬" 얼굴이 목표를 말하면서도 밝다.
+ */
+const TEASER_HELPEE_EXPRESSION = "hopeful";
 
 const normSeed = (variationSeed: number): number => ((Math.trunc(variationSeed) % 4) + 4) % 4;
 
@@ -109,7 +126,13 @@ export function deterministicTeaserScene(input: {
     background,
     heroName,
     // helperName은 여전히 미전달 — 동료는 Q4에 정해지고 표지는 Q4 직후라 확정 전이다.
-    ...(helpeeName ? { helpeeName, helpeePages: [TEASER_PAGE] } : {}),
+    ...(helpeeName
+      ? {
+          helpeeName,
+          helpeePages: [TEASER_PAGE],
+          helpeeExpressions: { [TEASER_PAGE]: TEASER_HELPEE_EXPRESSION },
+        }
+      : {}),
     scenery: cols?.scenery,
     props,
   });
