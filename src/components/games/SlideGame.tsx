@@ -110,6 +110,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
   const downRef = useRef(false);
   const anchorPyRef = useRef<number | null>(null);
   const lastBoostAtRef = useRef(0); // 부스트 쿨다운(연타·긴 스와이프 과다 방지)
+  const clearTimerRef = useRef<number | null>(null); // 착지→onClear 지연 타이머(언마운트 시 거둔다)
 
   const [snapshot, setSnapshot] = useState<SlideState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
@@ -231,7 +232,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
           combo: 8,
         }));
         setBursts((b) => [...b.slice(-2), ...burstList]);
-        window.setTimeout(() => onClear(), 1800);
+        clearTimerRef.current = window.setTimeout(() => onClear(), 1800);
         return;
       }
       rafRef.current = requestAnimationFrame(loop);
@@ -239,6 +240,9 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      // [GAM-P2-002] 착지 1.8초 타이머도 거둔다 — 안 거두면 그 사이 "건너뛰기"를 누른 아이가
+      //   언마운트된 뒤 onClear까지 맞는다(셸이 clear 단계로 되돌아가려 한다).
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
     };
   }, [onClear]);
 
@@ -282,6 +286,33 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         style={{ background: "radial-gradient(120% 80% at 50% 42%, hsl(45 100% 82% / 0.28), transparent 62%)", opacity: 0.35 + prog * 0.4 }}
         aria-hidden
       />
+
+      {/* [GAM-P1-003] 떠다니는 마법 반딧불 — 슬라이드 좌우의 빈 세상을 채운다.
+          ⚠️ `MOTES` 상수는 처음부터 있었는데 렌더가 없어 **죽은 코드**였다(감사 2026-08-02).
+             슬라이드 통로(z-5)보다 뒤, 배경 광휘(z-1)보다 앞. 흔들림 래퍼 **밖** — 배경이 안 떨듯 세상도 안 떤다. */}
+      {!reduced && (
+        <div className="pointer-events-none absolute inset-0 z-[2]" aria-hidden>
+          {MOTES.map((m, i) => {
+            const y = (((m.baseY + tSec * m.drift) % 108) + 108) % 108 - 4; // 위로 천천히 떠오른다
+            const x = m.x + Math.sin(tSec * 0.6 + m.ph) * m.amp;
+            return (
+              <span
+                key={`mote-${i}`}
+                className="absolute rounded-full"
+                style={{
+                  left: `${x}%`,
+                  bottom: `${y}%`,
+                  width: m.sz,
+                  height: m.sz,
+                  transform: "translate(-50%, 50%)",
+                  background: `radial-gradient(circle, hsl(${m.hue} 100% 84% / 0.95), hsl(${m.hue} 100% 70% / 0) 70%)`,
+                  opacity: 0.45 + Math.sin(tSec * 1.4 + m.ph) * 0.25,
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {/* 계측 프로브 — 하네스가 속도·진행·링을 읽는 통로 */}
       <span
@@ -334,7 +365,11 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         {/* ── 미끄럼틀 통로 ── SVG(preserveAspectRatio none → 퍼센트 div와 선형 정렬) */}
         <svg className="pointer-events-none absolute inset-0 z-[5] h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           <defs>
-            <linearGradient id="slideGlow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+            {/* [GAM-P1-002] 밴드 **자기 자신**을 기준으로 물든다(objectBoundingBox).
+                이전엔 userSpaceOnUse(화면 높이 0..100 고정)라 칠해진 구간이 짧으면 그라디언트의
+                한 토막만 나왔다 — 활강 초반이 통째로 형광 초록 슬랩이라 장밋빛 마법탑과 충돌했고,
+                아이는 "무지개"를 도착 직전에야 봤다. 이제 얼마나 칠했든 그 안에 무지개 전체가 든다. */}
+            <linearGradient id="slideGlow" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="hsl(48 100% 66%)" />
               <stop offset="34%" stopColor="hsl(140 80% 60%)" />
               <stop offset="62%" stopColor="hsl(200 92% 62%)" />
