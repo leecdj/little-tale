@@ -1624,7 +1624,7 @@ const NATURE_S3_B_COLS: EpisodeSceneColumns = {
 
 // ═══ [family2 초안 통합 — T7 S2] ═══
 // ── family 시드0(거실 소파) 공용 무대·소품 상수 ──
-// 무대: 빛·벽·바닥만(마룻바닥은 p8 걸림돌이라 무대에 명시). 소파·달력 디자인은 props가 단일 진실.
+// 무대: 빛·벽·바닥만(마룻바닥은 p8 걸림돌이라 무대에 명시). 소파 디자인은 props가 단일 진실.
 const FAM0_LIVING_DAY =
   "a cozy home living room in soft morning daylight — warm cream walls, a polished honey-wood floor, " +
   "and a wide window with sheer white curtains letting in gentle light";
@@ -1635,9 +1635,13 @@ const FAM0_LIVING_DUSK =
 const FAM0_SOFA =
   "the sofa — one big butter-yellow fabric sofa with rounded armrests and two cream cushions, " +
   "standing on short wooden legs with a shadowy gap underneath, on a round pale-blue rug";
-const FAM0_CAL =
-  "the wall calendar — a simple wall calendar hanging near the sofa, its plain grid marked only with " +
-  "a shiny red star sticker, no readable letters or numbers";
+// ⚠️ 벽걸이 달력은 제거됐다(2026-08-02). 달력은 **숫자 그리드가 곧 그 사물의 정의**라
+//   "달력을 그리되 숫자는 쓰지 마라"가 모순 지시다 — 여기 있던 `no readable letters or numbers`
+//   문구가 실제로 무시됐고, 반복 렌더 실측에서 **3장 중 1장**이 달력 숫자를 그렸다
+//   ("S M T W T F S 1 2 3 … 31", "JUL 2024"). 프롬프트 처방 2종(전역 가드 문구·가드 위치)이
+//   모두 실패했다 — 근거 = `littletale-evals/R5-TEXT-IN-IMAGE.md`.
+//   같은 이유로 **신문·간판·표지판·메뉴판**도 소품에 넣지 말 것. 반면 책은 `blank cover`가
+//   시각적으로 성립해 억제 문구가 부분적으로 먹는다(8%).
 // ⚠️ 곰인형: B분기 helpee(초상 락) → B 테이블엔 없다(시드1 호랑이와 동일 규칙).
 //   A분기는 helpee 미배정이라 순수 소품 — 디자인은 B의 helpee traitByWorld 폴백(갈색·둥근 귀·크림
 //   주둥이/발바닥·빨간 리본·단추 눈)과 동일하게 맞춰 두 분기의 곰인형이 같은 개체로 보이게 한다.
@@ -1657,10 +1661,10 @@ const FAM0_LIGHT = "the flashlight — a small rounded yellow flashlight casting
 // ⚠️ 댕댕이(강아지)는 cast도 아니고 생물이라 props 금지 — p16–20 드리프트는 cast/action 몫.
 //   p13 %SOL1_ACT%·p9 %MID_ACT%는 선택 변수 — 정적 고정 불가.
 const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_CAL] },
+  1: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   2: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  3: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER, FAM0_CAL] },
-  4: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER, FAM0_CAL] },
+  3: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
+  4: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
   5: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
   6: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   7: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
@@ -1683,10 +1687,10 @@ const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
 // 곰인형 = helpee(cast·초상 락) → props 제외. 손전등은 p7·p10 프로즈 리터럴이라 pin.
 // p9 %MID_ACT%(디폴트 '막대로 살살 밀기')의 막대는 선택 변수 — pin 금지.
 const FAMILY_S0_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_CAL] },
+  1: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   2: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  3: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_CAL] },
-  4: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_CAL] },
+  3: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
+  4: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   5: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   6: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   7: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
@@ -1700,7 +1704,7 @@ const FAMILY_S0_B_COLS: EpisodeSceneColumns = {
   15: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   16: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
   17: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  18: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_CAL] },
+  18: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
   19: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
   20: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
 };
