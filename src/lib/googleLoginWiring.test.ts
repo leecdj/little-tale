@@ -12,22 +12,23 @@ import { isGoogleLoginEnabled, googleLinkMessage, classifyLinkError } from "./go
  * 테스트로는 켤 수 없다(`kakaoLoginWiring.test.ts`와 같은 방침·같은 실측 근거).
  * 지켜야 할 것은 "버튼이 보이나"가 아니라 **"어느 함수를 부르나"** 이고, 그건 소스가 곧 계약이다.
  *
- * 🔴 `signInWithOAuth`는 **새 계정**을 만들어 익명 uid를 갈아치운다 → 만들던 책이 남의 것이 된다.
- * `linkIdentity`는 현재 유저에 신원을 덧붙여 uid를 보존한다. 이 한 글자 차이가 소실 방지의 전부다
- * (ADR-0026 §2 — 카카오에 이미 걸린 규율을 구글에도 그대로 건다).
+ * ⚠️ 흐름(link/signin) 계약은 `kakaoLoginWiring.test.ts`가 두 화면 모두를 잠근다 —
+ * 여기서 중복해서 잠그지 않는다(같은 규칙이 두 곳이면 한쪽만 바뀌어 조용히 어긋난다).
+ * 이 파일은 **구글 고유의 것**(provider 문자열·flag 게이트·문구 분류)만 본다.
  */
 const loginPath = join(dirname(fileURLToPath(import.meta.url)), "..", "pages", "Login.tsx");
 const code = readFileSync(loginPath, "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
-test("[ADR-0026] 구글도 linkIdentity를 쓴다 — provider: \"google\"", () => {
-  assert.match(
-    code,
-    /linkIdentity\(\{\s*provider:\s*"google"/,
-    "구글이 linkIdentity로 배선되지 않았다 — 익명 uid가 갈아치워져 만들던 것이 사라진다",
+test("구글이 카카오와 **같은 경로**를 탄다 — 분기가 갈리면 한쪽만 고쳐진다", () => {
+  // 두 버튼 모두 startSocial(provider) 하나로 들어가야 한다. provider 문자열만 다르다.
+  assert.match(code, /startSocial\("google"\)/, "구글 버튼이 공통 흐름으로 배선되지 않았다");
+  assert.match(code, /startSocial\("kakao"\)/, "카카오 버튼이 공통 흐름으로 배선되지 않았다");
+  assert.ok(
+    !/linkIdentity\(\{\s*provider:\s*"google"/.test(code),
+    "구글만 별도 linkIdentity 호출을 갖는다 — 흐름 판정을 우회한다",
   );
-  assert.ok(!/auth\.signInWithOAuth\(/.test(code), "signInWithOAuth 사용 금지");
 });
 
 test("[게이트] 구글 버튼은 flag로 감싼다 — 콘솔 설정 전 노출 금지", () => {

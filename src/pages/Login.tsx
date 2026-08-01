@@ -2,7 +2,7 @@
  * Login — 기존 회원 로그인 (이메일+비밀번호). 카카오는 Phase 3B-2.
  * 신규 유저는 로그인 불필요 — "그냥 만들기 시작하기"로 익명 시작.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,10 @@ import { isGoogleLoginEnabled, googleLinkMessage } from "@/lib/googleAccount";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import { getSavedStories } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  chooseSocialFlow, socialReturnMessage, readSocialLoginMark,
+  writeSocialLoginMark, clearSocialLoginMark, type SocialProvider,
+} from "@/lib/socialAuthFlow";
 
 /**
  * 입력 중 피드백 한 줄. `idle`이면 **아무것도 렌더하지 않는다** — 빈 줄이 남으면 폼이
@@ -66,7 +70,25 @@ const Login = () => {
   // 결제 시트 등에서 ?returnTo=<내부경로>로 진입한 유저는 로그인 후 그 화면으로 복귀
   // (과거엔 무조건 /my-library 착지 → 결제 의사 유저가 미리보기로 돌아갈 길이 없었다. 감사 P0-2②)
   const [searchParams] = useSearchParams();
-  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+  /**
+   * 소셜 왕복이 **실패해서** 이 화면으로 되돌아온 경우 주소에 returnTo가 없을 수 있다
+   * (`useOAuthReturn`이 표식에서 복원해 붙이지만, 착지가 이미 /login이면 주소를 갈아끼우지 않는다).
+   * 그래서 표식을 폴백으로 읽는다 — 이게 없으면 결제 화면에서 출발한 사람이 로그인 후
+   * 책으로 못 돌아가고 /my-library에 떨어진다.
+   *
+   * ⚠️ 렌더 시점에 읽는다. `failure`는 아직 없을 수 있지만(수신부 effect가 나중에 쓴다)
+   * `returnTo`는 **떠나기 전에** 기록된 값이라 첫 렌더부터 성하다.
+   */
+  const markReturnToRef = useRef<string | null>(null);
+  if (markReturnToRef.current === null) {
+    markReturnToRef.current =
+      readSocialLoginMark(
+        typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
+        Date.now(),
+      )?.returnTo ?? "";
+  }
+  const returnTo =
+    sanitizeReturnTo(searchParams.get("returnTo")) ?? sanitizeReturnTo(markReturnToRef.current);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -122,6 +144,27 @@ const Login = () => {
   const [pendingLoss, setPendingLoss] = useState<
     (AnonymousLossWarning & { trigger: AnonymousLossTrigger }) | null
   >(null);
+  /** 소실 경고를 띄운 원인이 소셜 버튼이면 어느 provider였는가(확인 시 그 흐름을 이어간다). */
+  const [pendingSocial, setPendingSocial] = useState<SocialProvider | null>(null);
+
+  /**
+   * 🔴 소셜 왕복 **실패** 안내. `useOAuthReturn`(앱 루트)이 표식에 남긴 것을 여기서 소비한다.
+   *
+   * 이게 없던 동안 실패는 완전히 침묵했다 — 사용자는 "로그인을 눌렀는데 아무 말 없이
+   * 원래 화면, 여전히 로그아웃"만 봤다. `identity_already_exists`면 그 사람은 **이미 계정이
+   * 있는 사람**이므로 다음 탭은 연결(link)이 아니라 로그인(signin)이어야 한다.
+   */
+  const [socialNotice, setSocialNotice] = useState("");
+  const [forceSignIn, setForceSignIn] = useState(false);
+  useEffect(() => {
+    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
+    const mark = readSocialLoginMark(store, Date.now());
+    if (!mark?.failure) return;
+    setSocialNotice(socialReturnMessage(mark.failure, mark.provider));
+    setForceSignIn(mark.failure === "identity_already_exists");
+    // 1회 소비 — 남기면 다음 방문에도 같은 배너가 되살아난다(pendingTermsConsent와 같은 규율).
+    clearSocialLoginMark(store);
+  }, []);
 
   /** 현재 세션이 익명인가. 조회 실패는 `null`(판정 불가) — 판정 로직이 경고 쪽으로 기운다. */
   const currentIsAnonymous = async (): Promise<boolean | null> => {
@@ -219,18 +262,6 @@ const Login = () => {
   const googleEnabled = isGoogleLoginEnabled();
 
   /**
-   * 카카오로 로그인/가입 — **`linkIdentity`**를 쓴다(`signInWithOAuth`가 아니다).
-   *
-   * 🔴 이유: 이 화면에 오는 사람은 대부분 **익명 세션을 갖고 있다**(채팅 진입 게이트가 보낸 경우 포함).
-   * `signInWithOAuth`는 **새 계정**을 만들어 그 익명 uid를 갈아치우므로 만들던 것이 남의 것이 된다.
-   * `linkIdentity`는 현재 유저에 카카오 신원을 덧붙여 **uid를 보존**한다 — 그래서 이 경로에는
-   * 소실 자체가 없고, 이메일 경로에 붙은 소실 경고도 필요 없다.
-   * (결제 화면의 카카오 1탭과 같은 함수·같은 이유 — ADR-0026 §2.)
-   *
-   * 이미 그 카카오가 **다른 계정**에 연결돼 있으면(=진짜 재로그인) 실패한다. 그때는 안내만 하고
-   * 아래 이메일 경로로 보낸다 — 그 경로에는 소실 경고가 이미 걸려 있다.
-   */
-  /**
    * 소셜 로그인 = **계정이 지금 생기는 것**이므로 동의를 먼저 받는다 (ADR-0028).
    *
    * 리다이렉트로 떠나기 전에 표식을 남긴다 — 복귀 착지점이 이 화면이 아니라 `returnTo`라,
@@ -261,57 +292,74 @@ const Login = () => {
     clearPendingTermsConsent(typeof sessionStorage !== "undefined" ? sessionStorage : undefined);
   };
 
-  const handleKakao = async () => {
-    if (!requireSocialConsent()) return;
-    setSocialError("");
-    beginAction("kakao");
-    try {
-      const { error: linkErr } = await supabase.auth.linkIdentity({
-        provider: "kakao",
-        options: returnTo ? { redirectTo: `${window.location.origin}${returnTo}` } : undefined,
-      });
-      if (linkErr) {
-        console.error("[kakao] linkIdentity failed:", linkErr.message);
-        abandonSocialConsent(); // 떠나지 못했다 — 고아 표식을 남기지 않는다
-        setSocialError(kakaoLinkMessage(classifyLinkError(linkErr)));
-        endAction();
-      }
-      // 성공이면 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
-    } catch (e) {
-      console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
-      abandonSocialConsent();
-      setSocialError(kakaoLinkMessage("unknown"));
-      endAction();
-    }
-  };
-
   /**
-   * 구글로 로그인/가입 — 위 카카오와 **같은 함수·같은 이유**다(`linkIdentity`, uid 보존).
+   * 소셜 로그인/가입 — 카카오·구글 **공통**. 흐름은 `chooseSocialFlow`가 고른다.
    *
-   * 왜 두 번째 문이 필요한가: 채팅 진입 게이트가 켜진 뒤로 이 화면의 신규 가입 경로가
-   * **카카오 하나뿐**이었다(`/signup` 라우트 없음 · 이메일 계정 생성은 결제 화면에만 존재).
-   * 카카오가 없는 신규 사용자는 제품을 아예 쓸 수 없었다.
+   * 🔴 옛 코드는 `linkIdentity` 고정이었다. 그건 "이 익명 유저에게 이 소셜을 **새로 붙여라**"라서
+   * **이미 그 소셜로 가입한 사람은 GoTrue가 항상 거절**한다(`identity_already_exists`).
+   * 그 거절은 OAuth 왕복 뒤 **서버 콜백**에서 나므로 아래 `err`로는 절대 안 잡히고, 앱은 그걸
+   * 읽지도 않아 완전히 침묵했다 → 소셜 가입자 전원이 로그인 불가(2026-08-01 프로덕션 실측).
+   * 전말과 실측 주소는 `socialAuthFlow.ts` 헤더에 있다.
+   *
+   * - 만들던 책이 **있으면** `link`(uid 보존). 실패하면 `useOAuthReturn`이 잡아 이 화면으로
+   *   되돌리고, 그때 `forceSignIn`이 켜져 다음 탭이 `signin`이 된다.
+   * - 잃을 것이 **없으면** 처음부터 `signin` — 신규 가입과 재로그인이 **둘 다** 이 흐름으로 된다.
+   *
+   * `redirectTo`는 **항상** 지정한다. 안 주면 GoTrue가 Site URL(랜딩)로 보내서 성공해도
+   * 엉뚱한 화면에 떨어진다 — TopNav 로그인이 정확히 그 상태였다.
    */
-  const handleGoogle = async () => {
+  const startSocial = async (
+    provider: SocialProvider,
+    opts?: { lossAcknowledged?: boolean },
+  ) => {
     if (!requireSocialConsent()) return;
     setSocialError("");
-    beginAction("google");
-    try {
-      const { error: linkErr } = await supabase.auth.linkIdentity({
-        provider: "google",
-        options: returnTo ? { redirectTo: `${window.location.origin}${returnTo}` } : undefined,
+    setSocialNotice("");
+
+    const flow = chooseSocialFlow({ localStoryCount: getSavedStories().length, forceSignIn });
+
+    // `signin`은 세션을 **교체**한다 — 이 기기에서 만들던 책이 그 계정에서 보이지 않게 된다.
+    // 이메일 로그인에 이미 걸려 있는 것과 **같은 경고·같은 판정**을 쓴다(경로마다 다른 기준 금지).
+    // `link`에는 소실이 없으므로 묻지 않는다.
+    if (flow === "signin" && !opts?.lossAcknowledged) {
+      const warning = anonymousLossWarning({
+        isAnonymous: await currentIsAnonymous(),
+        localStoryCount: getSavedStories().length,
       });
-      if (linkErr) {
-        console.error("[google] linkIdentity failed:", linkErr.message);
-        abandonSocialConsent(); // 떠나지 못했다 — 고아 표식을 남기지 않는다
-        setSocialError(googleLinkMessage(classifyLinkError(linkErr)));
+      if (warning.shouldWarn) {
+        abandonSocialConsent(); // 아직 떠나지 않는다 — 고아 표식을 남기지 않는다
+        setPendingSocial(provider);
+        setPendingLoss({ ...warning, trigger: "login" });
+        return;
+      }
+    }
+
+    beginAction(provider);
+    const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
+    // 복귀 주소는 provider도 returnTo도 알려주지 않는다(에러 파라미터뿐) —
+    // 떠나기 전에 남겨야 돌아와서 "무엇이 실패했고 어디로 돌려보낼지"를 안다.
+    writeSocialLoginMark(store, { provider, returnTo, at: Date.now() });
+
+    const message = provider === "kakao" ? kakaoLinkMessage : googleLinkMessage;
+    const redirectTo = `${window.location.origin}${returnTo ?? "/my-library"}`;
+    try {
+      const { error: err } =
+        flow === "signin"
+          ? await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
+          : await supabase.auth.linkIdentity({ provider, options: { redirectTo } });
+      if (err) {
+        console.error(`[${provider}] ${flow} failed:`, err.message);
+        abandonSocialConsent();      // 떠나지 못했다 — 고아 표식을 남기지 않는다
+        clearSocialLoginMark(store); // 같은 이유(왕복이 시작되지 않았다)
+        setSocialError(message(classifyLinkError(err)));
         endAction();
       }
-      // 성공이면 브라우저가 구글로 이동한다 — 이후 코드는 실행되지 않는다.
+      // 성공이면 브라우저가 provider로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
-      console.error("[google] linkIdentity threw:", e instanceof Error ? e.message : e);
+      console.error(`[${provider}] ${flow} threw:`, e instanceof Error ? e.message : e);
       abandonSocialConsent();
-      setSocialError(googleLinkMessage("unknown"));
+      clearSocialLoginMark(store);
+      setSocialError(message("unknown"));
       endAction();
     }
   };
@@ -410,17 +458,30 @@ const Login = () => {
             이메일 **가입** 폼은 아래 카드에 자기 체크박스를 갖는다(같은 state 공유). */}
         {mode === "login" && (kakaoEnabled || googleEnabled) && (
           <div className="bg-card rounded-xl border border-border/60 p-5 space-y-3">
+            {/* 🔴 소셜 왕복 **실패 안내**. 이 배너가 없던 동안 실패는 완전히 침묵했고,
+                사용자는 "눌렀는데 아무 말 없이 원래 화면, 여전히 로그아웃"만 봤다.
+                버튼 바로 **위**여야 "한 번 더 누르면 로그인돼요"가 지시로 읽힌다. */}
+            {socialNotice && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-lg bg-primary/10 px-3 py-2.5 text-sm font-medium leading-relaxed text-foreground break-keep"
+              >
+                {socialNotice}
+              </p>
+            )}
+
             <TermsAgreementCheckbox
               checked={agreedTerms}
               onChange={(checked) => { setAgreedTerms(checked); if (socialError) setSocialError(""); }}
             />
             {socialError && <p className="text-xs text-destructive" aria-live="polite">{socialError}</p>}
 
-            {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
+            {/* 카카오 1탭 — 흐름(연결/로그인)은 `startSocial`이 `chooseSocialFlow`로 고른다.
                 채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
             {kakaoEnabled && (
               <KakaoLoginButton
-                onClick={() => { void handleKakao(); }}
+                onClick={() => { void startSocial("kakao"); }}
                 loading={pendingAction === "kakao"}
                 disabled={isSubmitting}
               />
@@ -430,7 +491,7 @@ const Login = () => {
                 카카오가 없는 사용자가 제품에 못 들어왔다. 카카오 아래 — 주 사용자가 국내 부모다. */}
             {googleEnabled && (
               <GoogleLoginButton
-                onClick={() => { void handleGoogle(); }}
+                onClick={() => { void startSocial("google"); }}
                 loading={pendingAction === "google"}
                 disabled={isSubmitting}
               />
@@ -548,7 +609,10 @@ const Login = () => {
 
       {/* 소실 경고 — 승계가 생기기 전까지의 유일한 방어(감사 §E 순위 3).
           기본 동작은 **취소**다: 바깥 클릭·ESC로 닫히면 로그인은 진행되지 않는다. */}
-      <Dialog open={pendingLoss !== null} onOpenChange={(open) => { if (!open) setPendingLoss(null); }}>
+      <Dialog
+        open={pendingLoss !== null}
+        onOpenChange={(open) => { if (!open) { setPendingLoss(null); setPendingSocial(null); } }}
+      >
         <DialogContent className="max-w-md rounded-2xl" data-anon-loss-warning>
           <DialogHeader>
             {/* pr-8 — 닫기(✕)가 우상단 절대배치라 긴 제목이 그 밑으로 파고든다(브라우저 실측) */}
@@ -565,7 +629,13 @@ const Login = () => {
               variant="hero" size="lg" className="w-full font-bold"
               onClick={() => {
                 const trigger = pendingLoss?.trigger;
+                // 소셜이 원인이면 **그 provider의 흐름을 이어간다.** 여기서 handleLogin으로
+                // 떨어뜨리면 이메일·비번이 빈 채로 검증 에러가 떠서, 확인을 눌렀는데
+                // 아무 일도 안 일어난 것처럼 보인다.
+                const social = pendingSocial;
                 setPendingLoss(null);
+                setPendingSocial(null);
+                if (social) { void startSocial(social, { lossAcknowledged: true }); return; }
                 void (trigger === "password-reset"
                   ? handleForgot({ lossAcknowledged: true })
                   : handleLogin({ lossAcknowledged: true }));

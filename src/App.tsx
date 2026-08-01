@@ -10,6 +10,7 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { LoadingAnimation } from "@/components/LoadingAnimation";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
+import { useOAuthReturn } from "@/hooks/useOAuthReturn";
 import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
@@ -55,6 +56,9 @@ const RouteFallback = () => (
 const queryClient = new QueryClient();
 
 function AnonAuthInitializer() {
+  // 🔴 **가장 먼저** 돈다(트리에서 BrowserRouter보다 앞) — 소셜 왕복 실패를 여기서 잡아
+  // 표식에 남겨야 로그인 화면이 그걸 읽고 배너를 띄운다. 순서가 뒤집히면 다시 침묵한다.
+  useOAuthReturn();
   useAnonAuth();
   // 소셜 로그인 왕복 후 동의 기록 마무리 (ADR-0028). 복귀 착지점이 로그인 화면이 아니라
   // returnTo(대개 /story-studio/new)라서 **앱 루트**여야 한다. 표식이 없으면 아무것도 안 한다.
