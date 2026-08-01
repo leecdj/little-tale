@@ -36,7 +36,7 @@ export const COVER_ART_BY_GOAL: Record<string, CoverArt> = {
   "adventure.goal.3": { prop: "the treasure map — one large weathered treasure map, cream-colored with curling torn edges and bold dark ink lines, spread open and prominent in the foreground" },  // 지도 조각 모으기 · 초록 언덕
   "adventure.goal.4": { prop: "the red kite — a bright red diamond kite with a yellow tail ribbon, tangled up out of reach with its string dangling loose" },  // 연 되찾기 · 초록 언덕
   "adventure.goal.5": { prop: "the crystal glow — a cluster of pale blue-violet crystals glowing softly in the distance" },  // 수정 방 찾기 · 깜깜 동굴
-  "adventure.goal.6": { prop: "the sparkle stone — one smooth palm-sized stone glowing soft pearly white, resting apart from the ordinary stones" },  // 반짝돌 찾기 · 깜깜 동굴
+  "adventure.goal.6": { prop: "the sparkle stone — one large stone in the immediate foreground glowing warm amber-gold, bright enough to light the ground around it, unmistakably different from the plain blue-grey rocks" },  // 반짝돌 찾기 · 깜깜 동굴
 
   // ── magic ──
   "magic.goal.0": { helpee: true },  // 아기 별 켜기 · 마법 숲/하늘 사탕성
@@ -67,7 +67,7 @@ export const COVER_ART_BY_GOAL: Record<string, CoverArt> = {
   // ── friendship ──
   "friendship.goal.0": { helpee: true },  // 새 친구랑 손잡기 · 놀이터
   "friendship.goal.1": { helpee: true },  // 속상한 친구 웃게 하기 · 놀이터
-  "friendship.goal.2": { prop: "the sand bucket and spade — a small yellow bucket turned over with a red plastic spade stuck upright beside it, ready for building" },  // 모래성 쌓기 · 나무 아지트
+  "friendship.goal.2": { prop: "the sand bucket and spade — one large bright sky-blue bucket in the immediate foreground turned over on its side, a vivid red plastic spade stuck upright in a small heap of pale sand beside it" },  // 모래성 쌓기 · 나무 아지트
   "friendship.goal.3": { prop: "the shared snack — one large cherry-red lunchbox lying open in the immediate foreground on a small red checkered cloth, two sandwich halves and a bunch of purple grapes clearly visible, vivid against the green grass" },  // 간식 나누기 · 잔디 운동장
   "friendship.goal.4": { prop: "the empty third seat — three small wooden stools set in a circle with one of them empty, a blue cap left behind on the empty one" },  // 세 번째 친구 찾기 · 나무 아지트
   "friendship.goal.5": { prop: "the spare jersey — one bright orange team jersey spread open flat in the immediate foreground, large and clearly shirt-shaped with a bold white number, the only one left unclaimed" },  // 팀에 껴 주기 · 잔디 운동장
@@ -75,9 +75,9 @@ export const COVER_ART_BY_GOAL: Record<string, CoverArt> = {
   "friendship.goal.7": { prop: "the left-behind straw hat — one large straw sun hat with a red ribbon band, lying alone and prominent on the grass in the foreground, clearly forgotten by someone" },  // 돗자리 주인 찾기 · 소풍 언덕
 
   // ── growth ──
-  "growth.goal.0": { prop: "the reading nook — a soft round cushion and a folded blanket set out on the floor, waiting for someone to sit and read" },  // 책 읽기 · 도서관
+  "growth.goal.0": { prop: "the reading nook — one large deep-teal floor cushion in the immediate foreground with a mustard-yellow blanket folded on top, set out and waiting for someone to sit down" },  // 책 읽기 · 도서관
   "growth.goal.1": { prop: "the story notebook — an open blank notebook with a stubby pencil resting in the crease and a few loose character sketches beside it" },  // 이야기 만들기 · 도서관
-  "growth.goal.2": { prop: "the little microphone — a small toy microphone on a short stand, waiting alone in a pool of warm light" },  // 노래하기 · 작은 무대
+  "growth.goal.2": { prop: "the little microphone — one microphone on a stand standing tall in the immediate foreground, its head bright chrome and its base cherry-red, catching the spotlight" },  // 노래하기 · 작은 무대
   "growth.goal.3": { prop: "the dance ribbon — a long swirling ribbon wand in bright pink and yellow, lying ready on the floor" },  // 춤추기 · 작은 무대
   "growth.goal.4": { prop: "the clay lump — a soft lump of terracotta clay on a wooden board with a small sculpting stick beside it, one thumbprint pressed into its side" },  // 찰흙 인형 만들기 · 미술 교실
   "growth.goal.5": { prop: "the crayon box — a large open box of chunky crayons with several bright crayons spilled out beside it" },  // 그림 그리기 · 미술 교실
