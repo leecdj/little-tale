@@ -69,7 +69,10 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => navigate('/login')}
+                  // returnTo를 **반드시** 붙인다. 없으면 로그인 화면이 소셜에 redirectTo를
+                  // 못 주고, GoTrue가 Site URL(=랜딩)로 되돌린다 — 성공해도 로그아웃 화면처럼
+                  // 보이는 그 사고다(2026-08-01). 착지는 로그인 후 가장 자연스러운 책장.
+                  onClick={() => navigate(`/login?returnTo=${encodeURIComponent('/my-library')}`)}
                   className="h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
                 >
                   로그인

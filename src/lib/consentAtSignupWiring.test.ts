@@ -24,22 +24,34 @@ const login = codeOnly("pages/Login.tsx");
 const app = codeOnly("App.tsx");
 const hook = codeOnly("hooks/usePendingTermsConsent.ts");
 
-test("[ADR-0028] 소셜 두 경로 모두 동의 게이트를 먼저 통과한다", () => {
-  for (const fn of ["handleKakao", "handleGoogle"]) {
-    const at = login.indexOf(`const ${fn} = async`);
-    assert.ok(at > 0, `${fn}이 없다`);
-    const body = login.slice(at, at + 400);
-    assert.match(
-      body,
-      /if \(!requireSocialConsent\(\)\) return;/,
-      `${fn}이 동의 확인 없이 linkIdentity로 간다 — 동의 기록 0건 상태로 되돌아간다`,
-    );
-    // 게이트가 linkIdentity **앞**에 있어야 한다. 뒤면 이미 떠난 뒤다.
-    assert.ok(
-      body.indexOf("requireSocialConsent") < body.indexOf("linkIdentity"),
-      `${fn}의 동의 확인이 linkIdentity보다 뒤에 있다`,
-    );
-  }
+/**
+ * 카카오·구글이 **하나의 `startSocial`** 로 합쳐졌다(2026-08-01, 재로그인 경로 추가).
+ * 이 파일의 불변식은 그대로다 — 대상 함수 이름만 옮긴다. 두 provider가 같은 함수를 타는지는
+ * `googleLoginWiring.test.ts`가 따로 잠근다.
+ */
+const socialBody = (() => {
+  const at = login.indexOf("const startSocial = async");
+  if (at < 0) return "";
+  // 함수가 길다(흐름 선택 + 소실 경고 + 두 호출 + 실패 정리). 넉넉히 자른다.
+  return login.slice(at, at + 2600);
+})();
+
+test("[ADR-0028] 소셜 경로는 동의 게이트를 먼저 통과한다", () => {
+  assert.ok(socialBody.length > 0, "startSocial이 없다 — 소셜 배선이 바뀌었다면 이 가드를 함께 옮겨야 한다");
+  assert.match(
+    socialBody,
+    /if \(!requireSocialConsent\(\)\) return;/,
+    "동의 확인 없이 OAuth로 간다 — 동의 기록 0건 상태로 되돌아간다",
+  );
+  // 게이트가 OAuth 호출 **앞**이어야 한다. 뒤면 이미 떠난 뒤다.
+  const gate = socialBody.indexOf("requireSocialConsent");
+  const call = Math.min(
+    ...[/auth\.linkIdentity\(/, /auth\.signInWithOAuth\(/]
+      .map((re) => socialBody.search(re))
+      .filter((i) => i >= 0),
+  );
+  assert.ok(Number.isFinite(call), "startSocial 안에 OAuth 호출이 없다");
+  assert.ok(gate < call, "동의 확인이 OAuth 호출보다 뒤에 있다");
 });
 
 test("[ADR-0028] 동의 게이트는 리다이렉트 전에 표식을 남긴다", () => {
@@ -61,15 +73,13 @@ test("🔴 [ADR-0028] 소셜 연결이 **즉시 실패**하면 표식을 버린�
   // reviewer 지적 2026-07-31: linkIdentity는 리다이렉트 없이 즉시 실패할 수 있다
   // (가장 흔한 것이 already_linked_elsewhere). 표식이 남으면 같은 탭에서 이후 정식 세션이 서고
   // 새로고침이 한 번 더 나는 순간 앱 루트가 소비해 **이미 동의한 사용자의 동의 시각을 덮어쓴다.**
-  for (const fn of ["handleKakao", "handleGoogle"]) {
-    const at = login.indexOf(`const ${fn} = async`);
-    const body = login.slice(at, at + 900);
-    const cleanups = body.match(/abandonSocialConsent\(\)/g) ?? [];
-    assert.ok(
-      cleanups.length >= 2,
-      `${fn}의 실패 정리가 ${cleanups.length}건 — linkErr 분기와 catch 분기 **둘 다** 필요하다`,
-    );
-  }
+  const cleanups = socialBody.match(/abandonSocialConsent\(\)/g) ?? [];
+  // ⑴ err 분기 ⑵ catch 분기 ⑶ 소실 경고로 **떠나지 않고 되돌아가는** 분기 — 셋 다 필요하다.
+  // ⑶이 없으면 경고 팝업을 취소한 사용자에게 고아 표식이 남는다(2026-08-01 재로그인 경로 추가).
+  assert.ok(
+    cleanups.length >= 3,
+    `startSocial의 실패 정리가 ${cleanups.length}건 — err·catch·소실경고취소 **셋 다** 필요하다`,
+  );
   assert.match(login, /clearPendingTermsConsent\(/, "표식 취소 함수를 쓰지 않는다");
 });
 

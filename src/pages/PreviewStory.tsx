@@ -62,6 +62,7 @@ import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import {
   isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage, KAKAO_RESUME_KEY, shouldResumePayment,
 } from "@/lib/kakaoAccount";
+import { writeSocialLoginMark, clearSocialLoginMark } from "@/lib/socialAuthFlow";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
@@ -1559,12 +1560,22 @@ const PreviewStory = () => {
     try {
       // 왕복 후 결제 시트를 다시 열기 위한 표식(탭 스코프). 읽는 즉시 지운다.
       try { sessionStorage.setItem(KAKAO_RESUME_KEY, "1"); } catch { /* 프라이빗 모드 — 시트만 안 열린다 */ }
+      // 🔴 **실패했을 때 돌아올 곳**을 남긴다(reviewer 지적 2026-08-01). 이 버튼은 `link` 고정이라
+      // (여기 온 사람은 20페이지를 만드는 중 — 세션 교체가 곧 소실이다) 이미 그 카카오로 가입한
+      // 사람에게는 반드시 실패한다. 표식이 없으면 `useOAuthReturn`이 returnTo를 몰라 `/login`으로만
+      // 보내고, 로그인해도 `/my-library`에 떨어져 **결제 맥락을 통째로 잃는다.**
+      writeSocialLoginMark(
+        typeof sessionStorage !== "undefined" ? sessionStorage : undefined,
+        { provider: "kakao", returnTo: window.location.pathname + window.location.search, at: Date.now() },
+      );
       const { error } = await supabase.auth.linkIdentity({
         provider: "kakao",
         options: { redirectTo: window.location.href },
       });
       if (error) {
+        // 떠나지 못했다 — 두 표식을 **함께** 거둔다(하나만 지우면 짝이 어긋난다).
         try { sessionStorage.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
+        clearSocialLoginMark(typeof sessionStorage !== "undefined" ? sessionStorage : undefined);
         console.error("[kakao] linkIdentity failed:", error.message);
         setPayEmailError(kakaoLinkMessage(classifyLinkError(error)));
         setIsCreatingAccount(false);
@@ -1572,6 +1583,7 @@ const PreviewStory = () => {
       // 성공이면 이 시점에 브라우저가 카카오로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
       try { sessionStorage.removeItem(KAKAO_RESUME_KEY); } catch { /* noop */ }
+      clearSocialLoginMark(typeof sessionStorage !== "undefined" ? sessionStorage : undefined);
       console.error("[kakao] linkIdentity threw:", e instanceof Error ? e.message : e);
       setPayEmailError(kakaoLinkMessage("unknown"));
       setIsCreatingAccount(false);
