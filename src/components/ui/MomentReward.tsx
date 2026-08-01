@@ -95,16 +95,29 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
             원리: 배경이 무엇이든 글자의 윤곽선이 먼저 형태를 확정하면 읽힌다(아동 그림책·게임의
             스티커 레터링 관습). paint-order: stroke fill 이 없으면 테두리가 획을 안쪽으로 파먹어
             글자가 가늘어진다 — 반드시 함께 준다.
-            색은 조각 색을 유지(진행 색 코딩이 정보다). 테두리는 먹색이라 밝은 배경·어두운 배경
-            양쪽에서 동작한다. */}
+            색은 조각 색을 유지(진행 색 코딩이 정보다).
+
+            [2026-08-01 CEO] 테두리를 먹색 → **흰색**으로, 15px → 20px로, **먹 그림자(blur)는 제거**.
+            ① 일관성: 바로 아래 터지는 gem이 이미 흰 테두리다(GemSvg: stroke hsl(0 0% 100% / .8)).
+               라벨만 먹 테두리라 같은 순간의 두 요소가 서로 다른 규칙을 쓰고 있었다.
+            ② 그림자(0 2px 5px ink/.45) 제거 — 확대 실측에서 글자 밑에 **회색 얼룩**으로 깔렸다.
+            ③ 대신 **1px 먹 키라인**(blur 0, 4방향 오프셋). 이게 없으면 안 되는 이유가 실측으로
+               나왔다: 이 라벨은 fixed bottom-[150px]이라 **흰 말풍선 위에 겹칠 수 있고**, 거기서는
+               흰 테두리가 배경에 먹혀 사라진다 — sky 조각색 vs 흰 배경 = **1.69:1**(2026-07-26
+               감사에서 문제였던 바로 그 수치대). 키라인은 blur가 0이라 "얼룩"이 아니라 "선"으로
+               읽혀 ②의 기각 사유에 걸리지 않는다.
+            검증: 장면 3종(밝은 아침·절정·노을) × 조각색 sky/gold 전수 렌더 + 흰 말풍선 위 B/C 대조.
+            ⚠️ 키라인을 빼려면 흰 말풍선 위 케이스부터 다시 풀 것. blur 그림자로 되돌리는 건 기각된 길. */}
         <m.span
-          className="absolute left-1/2 whitespace-nowrap text-[15px] font-extrabold tracking-tight"
+          className="absolute left-1/2 whitespace-nowrap text-[20px] font-extrabold tracking-tight"
           style={{
-            top: -44,
+            // 폰트가 15→20px로 커지며 라벨 높이가 ~7px 늘었다 — gem과의 간격을 지키려 그만큼 올린다.
+            top: -52,
             color,
-            WebkitTextStroke: "3.5px hsl(var(--ink))",
+            WebkitTextStroke: "3.5px hsl(var(--paper))",
             paintOrder: "stroke fill",
-            textShadow: "0 2px 5px hsl(var(--ink) / 0.45)",
+            textShadow:
+              "1px 0 0 hsl(var(--ink) / 0.9), -1px 0 0 hsl(var(--ink) / 0.9), 0 1px 0 hsl(var(--ink) / 0.9), 0 -1px 0 hsl(var(--ink) / 0.9)",
             x: "-50%",
           }}
           initial={{ opacity: 0, y: 6, scale: 0.7 }}
