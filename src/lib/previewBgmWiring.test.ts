@@ -53,9 +53,22 @@ test("[미리보기 BGM] 읽어주기 중에는 음악을 낮춘다", () => {
   assert.match(preview, /ducked:\s*readAloudPlaying/, "낭독 덕킹이 배선돼 있지 않다");
 });
 
-test("[미리보기 BGM] 챗에서 끈 소리를 되살리지 않는다", () => {
-  // 뮤트 판정은 playUnlockChime과 같은 키(readSfxMuted)를 읽어야 한다 — 별도 키를 쓰면
-  // 아이가 챗에서 끈 소리가 책에서 혼자 되살아난다.
-  assert.match(preview, /useState\(\(\)\s*=>\s*readSfxMuted\(localStorage\)\)/, "뮤트가 같은 키로 판정되지 않는다");
+test("[미리보기 BGM] 챗에서 끈 소리를 되살리지 않는다 — 같은 키를 공유한다", () => {
+  // 뮤트 판정은 챗과 **같은 키**(`lt-sfx-muted`)여야 한다. 별도 키를 쓰면 아이가 챗에서 끈
+  // 소리가 책에서 혼자 되살아난다(감사 P1 B-1이 게임에서 지적한 사고).
+  //
+  // 2026-08-01: 종전엔 `useState(() => readSfxMuted(localStorage))` 1회 판정이었다. 이 화면에
+  // **소리 끄기 버튼이 생기면서**(편집장 지적 — BGM은 나오는데 끌 방법이 없었다) 읽기 전용
+  // 스냅샷으로는 부족해져 `useSfx`로 옮겼다. useSfx는 같은 키를 읽고 쓰므로 계약은 그대로이고,
+  // 이제 **한쪽에서 끄면 양쪽이 꺼진다**.
+  assert.match(preview, /useSfx\(\)/, "뮤트 상태가 챗과 공유되는 훅(useSfx)을 거치지 않는다");
+  assert.match(preview, /bgmMuted\s*=\s*sfx\.muted/, "BGM 뮤트가 공유 상태에 묶여 있지 않다");
   assert.match(preview, /muted:\s*bgmMuted/, "muted가 useBgm에 전달되지 않는다");
+});
+
+test("[미리보기 BGM] 소리를 끌 수단이 화면에 있다", () => {
+  // BGM이 계속 나는 화면에서 끄는 버튼이 없는 건 결함이다(2026-08-01 편집장 지적).
+  // 아이가 자는 옆에서 부모가 책을 보는 상황이 실재한다.
+  assert.match(preview, /onClick=\{sfx\.toggleMuted\}/, "소리 끄기 토글이 없다");
+  assert.match(preview, /aria-label=\{sfx\.muted \? "소리 켜기" : "소리 끄기"\}/, "토글 상태가 접근성 라벨에 반영되지 않는다");
 });

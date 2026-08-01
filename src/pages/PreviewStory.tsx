@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/ui/Mascot";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2 } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
@@ -27,6 +27,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useBgm } from "@/hooks/useBgm";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
+import { useSfx } from "@/hooks/useSfx";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
@@ -283,10 +284,16 @@ const PreviewStory = () => {
    */
   const [bgmTheme, setBgmTheme] = useState<string | null>(null);
   /**
-   * 뮤트는 마운트 시 1회 판정 — 이 화면엔 챗 헤더 같은 토글 UI가 없어 도중에 바뀌지 않는다.
-   * 판정은 `playUnlockChime`과 **같은 키**를 읽는다(챗에서 끈 소리가 여기서 되살아나지 않게).
+   * 소리 끄기 — 챗 헤더와 **같은 키**(`lt-sfx-muted`)를 쓰는 공유 상태다.
+   *
+   * 🔴 이 화면에 BGM을 깔면서 **끌 방법이 없던 것**을 편집장이 지적했다(2026-08-01).
+   * 종전 주석은 "이 페이지엔 토글 UI가 없어 마운트 1회 판정으로 충분"이었는데, 그건 소리가
+   * 넘김음·차임뿐이던 시절의 전제다. 배경음악이 계속 나는 화면에서 끄는 수단이 없는 건
+   * 아이가 자는 옆에서 책을 보는 부모에게 그냥 결함이다.
+   * `useSfx`를 쓰는 이유 = 챗과 같은 훅·같은 키라 한쪽에서 끄면 양쪽이 꺼진다.
    */
-  const [bgmMuted] = useState(() => readSfxMuted(localStorage));
+  const sfx = useSfx();
+  const bgmMuted = sfx.muted;
 
   /**
    * [S1] 읽는 화면 앰비언트 BGM — 챗의 무대 BGM을 책까지 이어 붙인다.
@@ -2383,6 +2390,22 @@ const PreviewStory = () => {
           </Button>
           <h1 className="text-base font-bold text-foreground short:hidden">{storyTitle}</h1>
           <div className="flex items-center gap-1.5">
+            {/* 소리 끄기 — 배경음악·넘김음·차임을 한 번에. 챗 헤더와 **같은 키**(useSfx)라
+                한쪽에서 끄면 양쪽이 꺼진다.
+                🔴 위치가 하단 읽기 컨트롤이 아니라 **헤더**인 이유(브라우저 실측 2026-08-01):
+                하단 바는 390px에서 이미 6개(이전·페르소나·반복·읽어줄게·다음·크게보기)로 꽉 차
+                7번째를 넣자 "읽어줄게" 라벨이 잘렸다. 헤더는 여백이 있고, 아이가 읽는 중에
+                실수로 누를 위치도 아니다(끄는 건 대개 부모의 판단이다). */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm"
+              onClick={sfx.toggleMuted}
+              aria-pressed={sfx.muted}
+              aria-label={sfx.muted ? "소리 켜기" : "소리 끄기"}
+            >
+              {sfx.muted ? <VolumeX className="w-4 h-4" aria-hidden /> : <Volume2 className="w-4 h-4" aria-hidden />}
+            </Button>
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
             </Button>
