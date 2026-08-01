@@ -71,6 +71,8 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
   const reduced = useReducedMotion();
   const stateRef = useRef<LureState>(createLureState());
   const rafRef = useRef<number | null>(null);
+  // [GAM-P2-002] 피날레→onClear 지연 타이머 — 언마운트 시 거둔다(아래 cleanup).
+  const clearTimerRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
   const gatheredRef = useRef(false); // 전원 모임 확인 후에만 종료(R3-1)
@@ -146,13 +148,16 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
       if (clearedRef.current && !gatheredRef.current && allGathered(next)) {
         gatheredRef.current = true;
         // 전원 모임 확인 — "다 모였네!"를 눈으로 확인할 홀드 후 이야기로(피날레 완결, R3-1)
-        window.setTimeout(() => onClear(), 1400);
+        clearTimerRef.current = window.setTimeout(() => onClear(), 1400);
       }
       rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      // [GAM-P2-002] 피날레 타이머도 거둔다 — 안 거두면 그 사이 "건너뛰기"를 누른 아이가
+      //   언마운트된 뒤 onClear까지 맞는다(셸이 clear 단계로 되돌아가려 한다).
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
     };
   }, [onClear]);
 
@@ -173,7 +178,9 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
       tabIndex={0}
       aria-label="먹이를 놓아 다람쥐와 친해지기"
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ backgroundColor: "hsl(80 35% 60%)" }}
+      // [GAM-P1-006] touchAction: "none" — sparkle과 함께 로스터에서 유일하게 빠져 있었다(감사 2026-08-02).
+      //   래퍼(GameStage)·전역 CSS 어디에도 없어 여기가 유일한 방어선이다.
+      style={{ backgroundColor: "hsl(80 35% 60%)", touchAction: "none" }}
     >
       {/* 진짜 숲 빈터 일러스트 — Gemini 생성(나무·덤불·바닥·반딧불). inset -5%로 크레용 가장자리를 화면 밖으로(§10.2) */}
       <div

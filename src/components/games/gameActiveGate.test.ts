@@ -28,9 +28,10 @@ const dir = dirname(fileURLToPath(import.meta.url));
 
 /**
  * 무대에 **실제로 올라가는** 게임만 검사한다 — 목록의 진실은 `registry.ts`다.
- * 파일명 규칙(`*Game.tsx`)으로 훑으면 어느 슬롯도 안 쓰는 파일까지 걸린다
- * (실제로 `PopGame.tsx`가 그렇다 — registry·gameSlots 어디에도 없는 미사용 파일.
- *  💡 보너스 발견으로 남긴다. 런칭 후 cleanup 대상이지 이 가드가 강제할 일은 아니다).
+ * 파일명 규칙(`*Game.tsx`)으로 훑으면 어느 슬롯도 안 쓰는 파일까지 걸린다.
+ * (선례: `PopGame.tsx`가 registry·gameSlots 어디에도 없는 미사용 파일이었다 —
+ *  이 주석이 "보너스 발견"으로 남겨 둔 지 2주 만에 게임 감사가 다시 찾아냈고,
+ *  2026-08-02에 삭제했다. 도달 불가 코드는 주석으로 남기면 계속 남는다.)
  */
 const registrySrc = readFileSync(join(dir, "registry.ts"), "utf8");
 const GAME_FILES = [...registrySrc.matchAll(/import\("\.\/([A-Z][A-Za-z]*Game)"\)/g)].map((m) => `${m[1]}.tsx`);

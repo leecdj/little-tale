@@ -85,6 +85,8 @@ export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, v
   const bgSrc = GAME_FULLBG_SRC[sparkleArt?.bg ?? "skyNight"];
   const stateRef = useRef<SparkleState>(createSparkleState({ motion: sparkleArt?.motion, twoStage: sparkleArt?.twoStage }));
   const rafRef = useRef<number | null>(null);
+  // [GAM-P2-002] 피날레→onClear 지연 타이머 — 언마운트 시 거둔다(아래 cleanup).
+  const clearTimerRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -197,7 +199,7 @@ export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, v
         sfxClear();
         setCleared(true); // 무지개 피날레
         // 피날레를 잠깐 보여준 뒤 이야기로
-        window.setTimeout(() => onClear(), 1600);
+        clearTimerRef.current = window.setTimeout(() => onClear(), 1600);
         return;
       }
       rafRef.current = requestAnimationFrame(loop);
@@ -205,6 +207,9 @@ export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, v
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      // [GAM-P2-002] 피날레 타이머도 거둔다 — 안 거두면 그 사이 "건너뛰기"를 누른 아이가
+      //   언마운트된 뒤 onClear까지 맞는다(셸이 clear 단계로 되돌아가려 한다).
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
     };
   }, [onClear]);
 
@@ -227,7 +232,10 @@ export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, v
       tabIndex={0}
       aria-label={fxStyle === "burst" ? "반짝이를 톡 눌러 터뜨리기" : "방울을 톡 눌러 날려 보내기"}
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ backgroundColor: look.bgColor, transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
+      // [GAM-P1-006] touchAction: "none" — 로스터 8종 중 sparkle·lure만 빠져 있었다(감사 2026-08-02).
+      //   둘 다 **연타**가 주 조작이라 더블탭 확대·스크롤 간섭에 가장 취약한 조합이다.
+      //   래퍼(GameStage)에도 전역 CSS에도 지정이 없어 이 컴포넌트가 유일한 방어선이다.
+      style={{ backgroundColor: look.bgColor, touchAction: "none", transform: shakeX ? `translateX(${shakeX}px)` : undefined }}
     >
       {/* 배경 일러스트 — 슬롯 스킨(sparkleArt.bg, 기본 밤하늘). 로딩 전엔 위 배경색.
           inset -4%로 살짝 넘치게 깔아 크레용 가장자리 깃털을 화면 밖으로 밀어낸다(어느 종횡비든 흰줄 0). */}

@@ -59,6 +59,32 @@ export function isGameAudioMuted(): boolean {
 /** 테스트용 — ensure()가 muted를 존중하는지 검증할 수 있게 마스터 gain을 노출 */
 export const __audio = { MASTER_GAIN, masterGainValue: () => master?.gain.value ?? null };
 
+/**
+ * [GAM-P1-004] 게임 햅틱 — 손에 붙는 감각의 마지막 채널.
+ *
+ * ## 왜 이제야
+ * 게임 감사(2026-08-02)에서 **8개 게임 전부 햅틱 0건**이 나왔다. 태블릿·폰이 주 디바이스인데
+ * 촉감이 통째로 비어 있었다. `sfxCore.ts:54`에 `vibrateForCue`가 이미 있지만 그건 **챗 큐 어휘**
+ * (card-select·fragment-embed…)라 게임에 그대로 못 쓴다 — 게임은 합성 사운드로 별도 모듈이다.
+ *
+ * ## 두 가지 규율
+ * 1. **성공 비트에만.** 입력마다 울리지 않는다 — slide는 5초에 47번 미는데 그때마다 떨면
+ *    손맛이 아니라 소음이고 배터리다. 그래서 `sfxStar`에 옵트아웃 인자를 뒀다.
+ * 2. **음소거면 함께 끈다.** 잠자리 시간대(BGM·낭독 자산이 그 톤이다)에 "소리 껐는데 책상이
+ *    드르륵"은 음소거를 누른 이유를 배신한다.
+ *
+ * 미지원(iOS Safari는 Vibration API가 없다)·권한 차단은 전부 무해 통과 — 햅틱은 가산점이다.
+ */
+function haptic(pattern: number | number[]): void {
+  if (muted) return;
+  if (typeof navigator === "undefined") return;
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    /* 권한 차단 등 — 햅틱은 가산점 */
+  }
+}
+
 type ToneOpts = {
   /** 시작 주파수(Hz) */
   from: number;
@@ -133,8 +159,13 @@ export function sfxLand(): void {
   noise(90, 0.22, 900);
 }
 
-/** 별 획득 — 밝은 3음 상승 아르페지오 */
-export function sfxStar(pitch = 1): void {
+/**
+ * 별 획득 — 밝은 3음 상승 아르페지오.
+ * @param withHaptic 성공 비트면 true(기본). **입력마다 부르는 곳은 false로 꺼야 한다** —
+ *   slide는 밀 때마다(5초에 47회) 이걸 부르므로 링 명중일 때만 켠다.
+ */
+export function sfxStar(pitch = 1, withHaptic = true): void {
+  if (withHaptic) haptic(12);
   // pitch>1이면 콤보가 쌓일수록 높은 소리 — "쌓인다"는 느낌(기본 1 = 기존 동작).
   tone({ from: 880 * pitch, durMs: 90, type: "triangle", gain: 0.4 });
   tone({ from: 1174 * pitch, durMs: 90, type: "triangle", gain: 0.38, delayMs: 70 });
@@ -155,6 +186,7 @@ export function sfxBomb(): void {
 
 /** 클리어 — 5음 팡파레 */
 export function sfxClear(): void {
+  haptic([24, 60, 36]); // 완주는 한 틱이 아니라 짧은 패턴 — "해냈다"의 촉감
   const notes = [523, 659, 784, 1047, 1319];
   notes.forEach((f, i) => tone({ from: f, durMs: i === notes.length - 1 ? 420 : 130, type: "triangle", gain: 0.42, delayMs: i * 105 }));
 }

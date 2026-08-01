@@ -117,6 +117,8 @@ export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, 
   const reduced = useReducedMotion();
   const stateRef = useRef<RhythmState>(createRhythmState());
   const rafRef = useRef<number | null>(null);
+  // [GAM-P2-002] 피날레→onClear 지연 타이머 — 언마운트 시 거둔다(아래 cleanup).
+  const clearTimerRef = useRef<number | null>(null);
   const lastTsRef = useRef<number | null>(null);
   const clearedRef = useRef(false);
   const stepAtRef = useRef(-9999); // 성공 순간 — 앞으로 콩 + 음표
@@ -213,7 +215,7 @@ export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, 
         sfxClear();
         setCleared(true);
         // 마지막 콩 + 길 완성 연출이 **끝까지 보인 뒤** 이야기로 (스킬 셀프플레이 축 1)
-        window.setTimeout(() => onClear(), 2000);
+        clearTimerRef.current = window.setTimeout(() => onClear(), 2000);
       }
       // ⚠️ 클리어 후에도 rAF를 멈추지 않는다 — 멈추면 마지막 콩이 공중에서 얼어붙는다
       //    (lure에서 실제로 났던 사고). 탭은 clearedRef가 막으므로 상태는 더 안 변한다.
@@ -222,6 +224,9 @@ export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, 
     rafRef.current = requestAnimationFrame(loop);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      // [GAM-P2-002] 피날레 타이머도 거둔다 — 안 거두면 그 사이 "건너뛰기"를 누른 아이가
+      //   언마운트된 뒤 onClear까지 맞는다(셸이 clear 단계로 되돌아가려 한다).
+      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
     };
   }, [onClear]);
 

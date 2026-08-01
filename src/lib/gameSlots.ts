@@ -29,7 +29,8 @@ import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, Le
  *             G7·ST-D). 리서치 검증(관대·느린 상승·무벌 escape). game-design 스킬로 제작.
  * - `leaf`    낙엽 모으기 — 낙엽을 **쓸어(스와이프)** 중앙 더미로 모아 산을 쌓고 풍덩(nature.2·3 Q5·
  *             G8·ST-E). **로스터 유일 비-탭 제스처**. 리서치 검증(정적 트랩 회피·바람 돌풍 스테이크).
- * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체 — dead code, 별도 정리.
+ * ⚠️ `pop`(PopGame·popEngine)은 sparkle이 대체했고 **2026-08-02에 삭제**했다(777줄).
+ *    `GameId`에 없어 어떤 슬롯도 열 수 없는 도달 불가 코드였다(게임 감사 GAM-P1-007).
  * ⚠️ `find`(관찰) 폐기 — Q2 배치가 재미없어 제거(game-design 스킬: 게임은 Q5+, 놀이터).
  */
 export type GameId = "sparkle" | "dodge" | "lure" | "rhythm" | "echo" | "catch" | "leaf" | "slide";
