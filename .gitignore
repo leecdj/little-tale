@@ -61,3 +61,6 @@ deno.lock
 # 브레인스토밍 비주얼 컴패니언 산출물(로컬 전용)
 .superpowers/
 .vercel
+
+# 로컬 UI 검증 스크린샷 (커밋 대상 아님)
+.qa-shots/
