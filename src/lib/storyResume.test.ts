@@ -81,3 +81,32 @@ test('복원 판정: AI 질문이 없거나 빈 문자열이면 null', () => {
   assert.equal(resolveRestoreChoicePrompt([], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt(undefined, undefined, 10), null);
 });
+
+// ── 이미 답한 질문 재노출 가드 (T3) ──
+// 재현 경로: Q4에 답하면 `setAnswers`가 먼저 돌고 티저 오퍼(block: preview-offer)를 붙인 뒤
+// `setIsLoading(false)` + return 한다(StoryStudio.tsx). 그 순간 자동저장이 도는데, 저장본의
+// 마지막 **non-block** AI 메시지는 이미 답한 Q4다 → 복원이 Q4 카드를 다시 깔고,
+// 아이가 탭하면 같은 질문이 answers에 **중복 기록**된다(책 본문 입력 오염).
+const U = (text: string) => ({ text, isAI: false });
+const BLK = (text: string) => ({ text, isAI: true, block: 'preview-offer' });
+
+test('🔴 답변 완료 가드: 질문 뒤에 아이 답변이 있으면 되살리지 않는다 (티저 오퍼 상태)', () => {
+  const msgs = [Q('Q4 누구랑 갈까?'), U('토끼랑'), BLK('그림 보여줄까?')];
+  assert.equal(resolveRestoreChoicePrompt(msgs, [{}, {}, {}, {}], 10), null);
+});
+
+test('답변 완료 가드: 답변 뒤 새 질문이 왔으면 정상 복원 (일반 경로 회귀 0)', () => {
+  const msgs = [Q('Q4'), U('토끼랑'), Q('Q5 어디로 갈까?')];
+  assert.equal(resolveRestoreChoicePrompt(msgs, [{}, {}, {}, {}], 10), 'Q5 어디로 갈까?');
+});
+
+test('답변 완료 가드: 게임 중 이탈(답변 미확정)은 그대로 되살린다 — 답이 아직 없다', () => {
+  // 게임은 종료 시에야 답을 확정한다(finishGame → handleSendMessage) → 질문 뒤 사용자 메시지 없음
+  const msgs = [Q('Q4'), U('토끼랑'), Q('Q5 게임 질문')];
+  assert.equal(resolveRestoreChoicePrompt(msgs, [{}, {}, {}, {}], 10), 'Q5 게임 질문');
+});
+
+test('답변 완료 가드: 재시도 안내(block)만 뒤에 있으면 되살린다 — 답변은 롤백됐다', () => {
+  const msgs = [Q('Q3 질문'), { text: '다시 해볼까?', isAI: true, block: 'retry-notice' }];
+  assert.equal(resolveRestoreChoicePrompt(msgs, [{}, {}], 10), 'Q3 질문');
+});
