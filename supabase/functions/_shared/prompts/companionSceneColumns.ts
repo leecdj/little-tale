@@ -1048,24 +1048,27 @@ const GRO0_LIB_DUSK =
   "soft orange evening light glowing through the tall windows, a hushed sleepy mood";
 
 // 소품 공식 디자인 — 문자열 동일성이 곧 일관성. 책·책장류는 전부 무문자(NO TEXT 계약).
+// ⚠️ 무문자를 **부정문으로 쓰지 말 것**("no readable letters"). 부정문은 프롬프트에 `letters`라는
+//   단어를 집어넣고, 이미지 모델은 부정을 무시하고 명사만 집는다 — 달력(33%)·책장(8%)이 그렇게 뚫렸다.
+//   대신 사물을 **긍정으로 서술**한다: "every spine smooth and blank". 실측 = `littletale-evals/R5-TEXT-IN-IMAGE.md`
 const GRO0_SHELF =
-  "the bookshelves — tall honey-wood bookshelves filled with colorful book spines, no readable letters";
+  "the bookshelves — tall honey-wood bookshelves filled with colorful book spines, every spine smooth and blank";
 const GRO0_DESK = "the reading desk — a small light-wood reading table with two child-size wooden chairs";
 const GRO0_BOOK =
-  "the thick book — one thick storybook with a warm red cover and a plain gold border, no letters or title on it";
+  "the thick book — one thick storybook with a warm red cover and a plain gold border, its cover smooth and blank";
 const GRO0_NOTEBOOK =
   "the blank notebook — an open cream notebook with clean empty white pages and a small yellow pencil";
 // B p16+ 완성태 — 표지의 '이름 글씨'(프로즈)는 NO TEXT와 충돌하므로 무문자 크레용 낙서로 대체.
 const GRO0_STORYBOOK =
   "the handmade storybook — the cream notebook closed like a little book, its cover decorated with " +
-  "bright crayon doodles, no readable letters";
+  "bright crayon doodles, the cover otherwise smooth and blank";
 const GRO0_STORYBOOK_SHELVED = `${GRO0_STORYBOOK} (standing at the front of the bookshelf)`;
 const GRO0_CART =
-  "the book cart — a honey-wood library cart on four small wheels, stacked with colorful books, no readable letters";
+  "the book cart — a honey-wood library cart on four small wheels, stacked with colorful books, every cover smooth and blank";
 // p2 한정(팝업 책·종이 사자는 프로즈 고정) — 생물이 아니라 납작한 종이 공작물로 서술해 cast 계약 회피.
 const GRO0_POPUP =
   "the pop-up book — a big open pop-up book with a flat paper lion cut-out springing up from its pages, " +
-  "no readable letters";
+  "its pages smooth and blank";
 const GRO0_STICKER = "the shiny sticker — one small sparkly gold star sticker (stuck on the thick book's cover)";
 
 // ── growth 시드0 A분기(두꺼운 책 완독 — 위기: 글씨 빽빽·지침) ──
@@ -1211,7 +1214,7 @@ const GRO2_FIGURE =
 const GRO2_FIGURE_SHELVED = `${GRO2_FIGURE} (displayed proudly at the front of the display shelf)`;
 const GRO2_RAINBOW =
   "the rainbow painting — a child's painting of a bright rainbow sky with round white clouds " +
-  "on the large drawing paper, no letters";
+  "on the large drawing paper, the paper otherwise smooth and blank";
 const GRO2_RAINBOW_ON_WALL = `${GRO2_RAINBOW} (hung on the classroom wall)`;
 
 // ── growth 시드2 A분기(찰흙 인형 만들기 — 위기: 팔다리 자꾸 떨어짐) ──
@@ -1736,7 +1739,7 @@ const FAM2_BASKET_EMPTY = `${FAM2_BASKET} (empty, resting beside the vegetable p
 const FAM2_SNACKS = "the snacks — plump golden-brown cookies piled on a round white plate";
 const FAM2_GATE =
   "the neighbor's gate — a tall dark-green wooden gate with a round white doorbell button set high on one post";
-const FAM2_CANDY = "the candies — a few small round candies in shiny colorful wrappers, no lettering";
+const FAM2_CANDY = "the candies — a few small round candies in shiny colorful wrappers, every wrapper smooth and blank";
 
 // ── family 시드2 A분기(무당벌레 구출 — 위기: 개미 떼) ──
 // 무당벌레 = helpee(cast) → props 제외. 개미 떼·조력자 강아지도 생물/cast — props 금지.
@@ -1811,7 +1814,7 @@ const FAM3_PILLOWS = "the pillows — plump white pillows with soft rounded corn
 //   충돌하지 않게 '읽을 수 없는 미세 무늬'로 고정(서사는 유지, 판독 가능한 글자는 금지).
 const FAM3_STAR =
   "the star piece — a small palm-sized five-pointed pale-gold star, glowing with a soft warm light, " +
-  "its face carrying faint tiny markings too small to read, no readable letters";
+  "its face carrying a few faint dot-like sparkle marks, its surface otherwise smooth and blank";
 const FAM3_STAR_UNDER = `${FAM3_STAR} (peeking out from under the pillow)`;
 const FAM3_STAR_SILL = `${FAM3_STAR} (resting on the windowsill)`;
 const FAM3_FEATHERS = "the feathers — small white downy feathers drifting in the air";
