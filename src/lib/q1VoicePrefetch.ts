@@ -20,6 +20,20 @@ import { isCompanionChatEnabled } from "@/lib/companionFlag";
 /** 프리페치와 StoryStudio가 **같은 TTS 캐시 네임스페이스**를 쓰도록 넘기는 세션 키. */
 export const TTS_SESSION_ID_KEY = "ttsSessionId";
 
+/**
+ * [감사 PRD-P0-001] 진행 중 배치가 있으면 새 배치를 시작하지 않는다.
+ *
+ * 왜 필수인가: 이 함수는 매 호출마다 새 bucketId를 만들어 `sessionStorage`를 **덮어쓴다**(:아래).
+ * 4~8세는 반응이 없으면 시작 버튼을 연타하므로, 가드가 없으면 3탭 = story-questions 3콜 +
+ * TTS 3배치가 되고 **마지막 bucketId만 살아남아 앞선 배치의 음성 파일이 전부 고아가 된다** —
+ * 이 파일 주석이 "회수 불가능한 고아 오디오"라고 이름 붙여 막아둔 바로 그 사고다.
+ * (실측 2026-08-01: 3연타 → `story-questions` 3건 동시 발사)
+ *
+ * 모듈 변수인 이유: 프리페치는 라우트 전환을 넘어 살아야 하고(홈→스튜디오), 페이지 전체
+ * 로드로 소멸하는 것이 오히려 맞다 — 새 문서 = 새 이야기 시작.
+ */
+let prefetchInFlight = false;
+
 export function prefetchQ1Voice(args: {
   character: Character | null;
   theme: string;
@@ -30,6 +44,8 @@ export function prefetchQ1Voice(args: {
   // Sprout + companion ON만 결정론 — 아니면 story-questions가 LLM 경로로 빠져 gpt-4o 콜만 낭비
   // (읽어주기 토글은 세션 상태로 전환돼 여기선 판단 불가 — Sprout 새 세션은 항상 ON이라 무조건 데움)
   if (level !== "sprout" || !isCompanionChatEnabled()) return;
+  // [PRD-P0-001] 연타 가드 — bucketId를 만들기 **전에** 막아야 sessionStorage 덮어쓰기가 안 일어난다.
+  if (prefetchInFlight) return;
   const base = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return;
@@ -51,6 +67,7 @@ export function prefetchQ1Voice(args: {
     // 프라이빗 모드 등 — 캐시 워밍만 못 받고 동작은 정상(각자 합성).
   }
 
+  prefetchInFlight = true;
   void (async () => {
     try {
       const res = await fetch(`${base}/functions/v1/story-questions`, {
@@ -91,5 +108,16 @@ export function prefetchQ1Voice(args: {
         }).catch(() => { /* ignore */ });
       }
     } catch { /* 프리페치 실패 무해 — 본 흐름이 스스로 합성 */ }
+    finally {
+      // 배치가 끝나면 푼다 — 막는 대상은 "연타 버스트"지 "다시 시작" 자체가 아니다.
+      // (테마를 바꿔 다시 시작한 경우 앞 배치가 데운 캐시는 버려지지만, 재생은 항상
+      //  화면 버블 텍스트의 해시로 조회하므로 잘못된 오디오가 나올 수는 없다 — 위 주석 참조.)
+      prefetchInFlight = false;
+    }
   })();
+}
+
+/** 테스트 전용 — 모듈 변수 가드를 초기 상태로 되돌린다. */
+export function __resetQ1PrefetchGuardForTest(): void {
+  prefetchInFlight = false;
 }

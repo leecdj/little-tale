@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Character } from '@/lib/bookTypes';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -53,8 +53,32 @@ export const StoryDetailsCard = ({
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
 
+  /**
+   * [감사 PRD-P0-001] 시작 연타 가드.
+   *
+   * 4~8세는 화면이 안 바뀌면 반드시 연타한다 — 이건 엣지 케이스가 아니라 기본 조작이다.
+   * 가드가 없을 때 3연타 실측 결과: `story-questions` 3콜 + TTS 프리페치 3배치
+   * (앞 2배치는 sessionStorage 덮어쓰기로 고아가 된다 — `q1VoicePrefetch.ts` 참조).
+   *
+   * ⚠️ 영구 잠금이 아니라 안전 해제를 둔다. `onStartStory`는 세 갈래(스튜디오 이동 /
+   * 로그인 이동 / 세션 해석 대기 후 재개)인데, 마지막 갈래는 **이 컴포넌트가 마운트된 채**
+   * 진행되므로 영구 잠금이면 세션 해석이 실패했을 때 죽은 버튼이 된다.
+   *
+   * ⚠️ 가드는 **state가 아니라 ref로 판정한다.** state는 다음 렌더에서야 바뀌므로 같은 tick에
+   * 들어온 연타를 못 막는다(실측 2026-08-01: state 가드만 뒀을 때 3연타가 전부 통과했다).
+   * state는 라벨 표시용으로만 쓴다.
+   */
+  const startingRef = useRef(false);
+  const [starting, setStarting] = useState(false);
+  const releaseTimerRef = useRef<number | null>(null);
+  useEffect(() => () => { if (releaseTimerRef.current !== null) window.clearTimeout(releaseTimerRef.current); }, []);
+
   const handleSubmit = () => {
     if (!localTheme || !localLanguage) return;
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    releaseTimerRef.current = window.setTimeout(() => { startingRef.current = false; setStarting(false); }, 3000);
     setTheme(localTheme);
     setLanguage(localLanguage);
     onStartStory(localTheme, localLanguage);
@@ -138,11 +162,11 @@ export const StoryDetailsCard = ({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!localTheme || !localLanguage}
+            disabled={!localTheme || !localLanguage || starting}
             size="lg"
             variant="hero" className="flex-1 font-bold shadow-md"
           >
-            이야기 시작!
+            {starting ? '시작하는 중...' : '이야기 시작!'}
           </Button>
         </div>
       </div>

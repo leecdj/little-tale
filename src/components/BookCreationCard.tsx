@@ -19,6 +19,20 @@ import {
   hydrateSignature,
 } from '@/lib/characterCreation';
 
+/**
+ * [감사 PRD-P1-001] 이름·자유입력 길이 상한.
+ *
+ * 종전엔 세 입력 전부 상한이 0건이었고(실측: `maxLength` 미설정 + 코드에 `slice` 0건),
+ * 150자/200자가 그대로 통과했다. 이 값들은 화면에서 끝나지 않는다 — `childName`은 LLM
+ * 프롬프트·TTS 합성 텍스트·표지 이미지 프롬프트로 그대로 흘러가고, 저작 팔레트의 `{이름}`
+ * 토큰 치환을 통해 책 본문 문장에 박힌다. 즉 피해는 레이아웃이 아니라 **파이프라인 오염과 비용**이다.
+ *
+ * 잘라내기(slice)가 아니라 입력 자체를 멈추는 이유: 4~8세에게 "쓴 게 사라졌다"는 경험을
+ * 주지 않기 위해서다. 조용히 더 안 써지는 쪽이 낫다.
+ */
+const NAME_MAX = 12;
+const FREE_TEXT_MAX = 30;
+
 interface BookCreationCardProps {
   character: Character | null;
   setCharacter: (character: Character) => void;
@@ -135,6 +149,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               <Input
                 id="character-name"
                 placeholder="예: 루비, 코코, 별이"
+                maxLength={NAME_MAX}
                 value={localCharacter.name || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, name: e.target.value })}
               />
@@ -169,6 +184,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
                 }}
                 className="border-dashed border-primary/20 bg-muted/30"
                 placeholder="또는 직접 입력 (예: 꽃잎 옷을 입은 요정)"
+                maxLength={FREE_TEXT_MAX}
               />
             </div>
 
@@ -187,6 +203,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               <Input
                 id="author-name"
                 placeholder="예: 민준, 서아"
+                maxLength={NAME_MAX}
                 value={localCharacter.authorName || ''}
                 onChange={(e) => setLocalCharacter({ ...localCharacter, authorName: e.target.value })}
               />
@@ -235,6 +252,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
               </div>
               <Input
                 placeholder="또는 직접 입력 (예: 별 목걸이, 빨간 리본)"
+                maxLength={FREE_TEXT_MAX}
                 value={customSignatureItem}
                 onChange={(e) => {
                   setCustomSignatureItem(e.target.value);

@@ -2948,6 +2948,7 @@ const StoryStudio = () => {
               }
             }}
             className="h-9 w-9 p-0 rounded-xl flex-shrink-0 touch-target"
+            aria-label="뒤로 가기"
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
@@ -3042,6 +3043,7 @@ const StoryStudio = () => {
                 }
               }}
               className="h-9 w-9 p-0 rounded-xl touch-target"
+              aria-label="만들던 이야기 저장하기"
             >
               <Save className="w-4 h-4" />
             </Button>

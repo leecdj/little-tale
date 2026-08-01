@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Footer } from "@/components/Footer";
+import { resetPasswordErrorMessage } from "@/lib/resetPasswordErrors";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -21,12 +22,25 @@ const ResetPassword = () => {
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  /**
+   * [감사 PRD-P0-002] 활성화 조건에서 **익명 세션을 제외한다.**
+   *
+   * 종전 조건은 `event === "PASSWORD_RECOVERY" || session` 이었는데, 이 앱은 익명 인증을 쓰므로
+   * **모든 방문자에게 session이 있다** → 토큰 없이 `/reset-password`에 들어가도 폼이 그대로 떴다.
+   * 그 상태로 제출하면 Supabase 원문이 화면에 노출된다(실측 2026-08-01):
+   *   "Updating password of an anonymous user without an email or phone is not allowed"
+   *
+   * 이 화면은 결제 고객의 **유일한 계정 복구 경로**다(책은 계정에 묶여 있고 "평생 소장"을 약속한다).
+   * 링크가 만료된 부모가 여기서 막히면 산 물건에 못 들어간다 → 폼을 아예 안 여는 것이 맞다.
+   */
   useEffect(() => {
-    // recovery 토큰으로 세션이 설정되면 폼 활성화
+    const isRecoverySession = (session: { user?: { is_anonymous?: boolean } } | null): boolean =>
+      !!session && session.user?.is_anonymous !== true;
+
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || session) setReady(true);
+      if (event === "PASSWORD_RECOVERY" || isRecoverySession(session)) setReady(true);
     });
-    supabase.auth.getSession().then(({ data }) => { if (data.session) setReady(true); });
+    supabase.auth.getSession().then(({ data }) => { if (isRecoverySession(data.session)) setReady(true); });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -37,7 +51,13 @@ const ResetPassword = () => {
     setSubmitting(true);
     const { error: updErr } = await supabase.auth.updateUser({ password });
     setSubmitting(false);
-    if (updErr) { setError(updErr.message); return; }
+    if (updErr) {
+      // [PRD-P0-002] 공급자 원문(영문)은 화면에 내보내지 않는다 — 콘솔로만.
+      // Login.tsx:201이 이미 같은 정책이고 이 페이지만 누락돼 있었다.
+      console.error("[reset-password] updateUser failed:", updErr.message);
+      setError(resetPasswordErrorMessage(updErr.message));
+      return;
+    }
     toast({ title: "비밀번호가 변경됐어요", description: "새 비밀번호로 로그인해주세요." });
     navigate("/login");
   };
@@ -52,10 +72,20 @@ const ResetPassword = () => {
 
       <div className="max-w-md mx-auto px-4 py-8">
         {!ready ? (
+          /* [PRD-P0-002] 막다른 화면을 만들지 않는다 — 여기서 나가는 길이 곧 계정 복구 경로다. */
           <div className="text-center text-sm text-muted-foreground space-y-3 py-10">
-            <p>재설정 링크를 확인하는 중이에요…</p>
-            <p className="text-xs">이메일의 재설정 링크로 접속했는지 확인해주세요.</p>
-            <Button variant="ghost" onClick={() => navigate("/login")} className="text-foreground">로그인으로</Button>
+            <p className="text-foreground font-semibold">재설정 링크를 확인할 수 없어요</p>
+            <p className="text-xs leading-relaxed">
+              메일로 받은 재설정 링크로 다시 들어와주세요.<br />
+              링크는 일정 시간이 지나면 만료돼요.
+            </p>
+            <Button
+              variant="hero"
+              onClick={() => navigate("/login")}
+              className="h-11 rounded-xl font-bold px-6"
+            >
+              재설정 메일 다시 받기
+            </Button>
           </div>
         ) : (
           <div className="bg-card rounded-xl border border-border/60 p-5 space-y-4">
