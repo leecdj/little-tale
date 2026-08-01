@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickResumeSource, resolveAutoResumeStoryId, resolveRestoreChoicePrompt } from './storyResume.ts';
+import {
+  pickResumeSource,
+  resolveAutoResumeStoryId,
+  resolveRestoreChoicePrompt,
+  resolveRestoreChoiceOptions,
+} from './storyResume.ts';
 
 test('pickResumeSource: 캐시가 더 최신이면 cache', () => {
   assert.equal(pickResumeSource({ cacheUpdatedAt: 200 }, { dbUpdatedAt: 100 }), 'cache');
@@ -80,4 +85,40 @@ test('복원 판정: AI 질문이 없거나 빈 문자열이면 null', () => {
   assert.equal(resolveRestoreChoicePrompt([Q('   ')], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt([], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt(undefined, undefined, 10), null);
+});
+
+// ── resolveRestoreChoiceOptions — 이어하기 첫 턴 카드 복원 (T2) ──
+// 저장분에 카드가 없으면 companionFallbackChoices(id 없음 → 그림 없음)로 떨어진다.
+// 그래서 질문 메시지에 붙여 둔 카드를 그대로 되살린다.
+const CARDS = [
+  { display: '🌈 이쪽으로!', value: '이쪽으로 가기', id: 'adventure.goal.0' },
+  { display: '⭐ 저쪽으로!', value: '저쪽으로 가기', id: 'adventure.goal.1' },
+];
+const QC = (text: string, choices?: unknown) => ({ text, isAI: true, choices });
+
+test('카드 복원: 마지막 AI 질문에 붙은 카드를 그대로 돌려준다 (optionId 보존 = 그림 나옴)', () => {
+  const msgs = [QC('Q1', [{ display: 'x', value: 'x' }]), A('숲으로'), QC('Q2', CARDS)];
+  assert.deepEqual(resolveRestoreChoiceOptions(msgs, [{}], 10), CARDS);
+});
+
+test('카드 복원: 카드 없는 옛 기록은 null — 기존 폴백 경로 그대로 (회귀 0)', () => {
+  assert.equal(resolveRestoreChoiceOptions([QC('Q2')], [{}], 10), null);
+  assert.equal(resolveRestoreChoiceOptions([Q('Q2')], [{}], 10), null);
+  assert.equal(resolveRestoreChoiceOptions(undefined, undefined, 10), null);
+});
+
+test('카드 복원: 2장이 아니면 null — 반쪽 저장분은 폴백에 맡긴다(fail-closed)', () => {
+  assert.equal(resolveRestoreChoiceOptions([QC('Q2', [CARDS[0]])], [{}], 10), null);
+  assert.equal(resolveRestoreChoiceOptions([QC('Q2', [...CARDS, CARDS[0]])], [{}], 10), null);
+  assert.equal(resolveRestoreChoiceOptions([QC('Q2', 'not-an-array')], [{}], 10), null);
+});
+
+test('🔴 카드 복원: 피날레(Q10 답변 완료)에서는 카드도 되살리지 않는다 — 질문 텍스트 판정과 같은 게이트', () => {
+  const ten = Array.from({ length: 10 }, () => ({}));
+  assert.equal(resolveRestoreChoiceOptions([QC('마무리 멘트', CARDS)], ten, 10), null);
+});
+
+test('카드 복원: block 있는 메시지는 건너뛴다 — 질문 텍스트 판정과 같은 메시지를 봐야 한다', () => {
+  const msgs = [QC('Q2', CARDS), { text: '미리보기 카드', isAI: true, block: 'preview', choices: [] }];
+  assert.deepEqual(resolveRestoreChoiceOptions(msgs, [{}], 10), CARDS);
 });
