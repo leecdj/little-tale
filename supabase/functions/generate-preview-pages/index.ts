@@ -142,6 +142,10 @@ serve(async (req) => {
           sceneDescription: detScene.sceneDescription,
           sceneSpec: detScene.sceneSpec,
           setting,
+          // [표지=목표 반영] 목표가 생물인 경우에만 실린다. 프런트는 이 이름으로 조연 초상을
+          //   찾아 **참조로 첨부**해야 한다 — 첨부 없이 그리면 시그니처가 사라져(실측) 표지와
+          //   본편 20p의 조연이 달라진다. 초상이 아직 없으면 프런트가 hero 단독으로 폴백한다.
+          ...(detScene.helpeeName ? { helpeeName: detScene.helpeeName } : {}),
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
