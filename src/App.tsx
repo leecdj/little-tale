@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { MotionProvider } from "@/components/MotionProvider";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
@@ -12,6 +12,10 @@ import { LoadingAnimation } from "@/components/LoadingAnimation";
 import { useAnonAuth } from "@/hooks/useAnonAuth";
 import { useOAuthReturn } from "@/hooks/useOAuthReturn";
 import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  isChatLoginGateEnabled, resolveChatEntryGate, CHAT_ENTRY_RETURN_TO,
+} from "@/lib/chatEntryGate";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
 import Cart from "./pages/Cart";
@@ -53,6 +57,46 @@ const RouteFallback = () => (
   </div>
 );
 
+/**
+ * 채팅 진입 로그인 게이트의 **라우트 레벨 집행**.
+ *
+ * 🔴 게이트는 원래 홈 화면의 "시작하기" 클릭에만 걸려 있었다(`HomePage.tsx`) — 즉
+ * `/story-studio/new`를 주소창에 직접 치면 익명으로 그대로 들어갔다. 그러면 "익명은
+ * 아무것도 만들 수 없다"는 게이트의 계약이 **가정일 뿐 불변식이 아니다.** 그 계약 위에
+ * `chooseSocialFlow`·`anonymousLossWarning`이 "익명은 잃을 것이 없다"를 세우므로,
+ * 여기를 닫지 않으면 그 두 판정이 조용히 틀린 전제를 딛는다.
+ *
+ * **새 이야기 진입만** 막는다. 기존 `:id` 재개는 그대로 둔다 — 게이트를 켜기 전 익명으로
+ * 만든 진행분에 닿는 유일한 통로이고, 그걸 막으면 이미 있는 것을 접근 불가로 만든다.
+ *
+ * 🔴 `authLoading` 동안 판정하지 않는다(`resolveChatEntryGate`가 `wait`를 준다) — 그때
+ * `isLoggedIn`은 `false`로 계산되므로, 믿고 리다이렉트하면 **이미 로그인한 사용자가
+ * 매번 로그인 화면으로 튕긴다**(감사 P0-5가 결제 시트에서 낸 사고와 같은 창).
+ */
+const StoryStudioRoute = () => {
+  const { id } = useParams();
+  const { isLoggedIn, loading } = useAuth();
+  // `:id?`라 `/story-studio`(id 없음)도 새 이야기다 — 둘 다 게이트 대상.
+  const isNewStory = !id || id === "new";
+  const gate = isNewStory
+    ? resolveChatEntryGate({
+        gateEnabled: isChatLoginGateEnabled(),
+        authLoading: loading,
+        isLoggedIn,
+      })
+    : "proceed";
+
+  if (gate === "wait") return <RouteFallback />;
+  if (gate === "login") {
+    return <Navigate to={`/login?returnTo=${encodeURIComponent(CHAT_ENTRY_RETURN_TO)}`} replace />;
+  }
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <StoryStudio />
+    </Suspense>
+  );
+};
+
 const queryClient = new QueryClient();
 
 function AnonAuthInitializer() {
@@ -87,15 +131,9 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<Terms />} />
-              {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발 */}
-              <Route
-                path="/story-studio/:id?"
-                element={
-                  <Suspense fallback={<RouteFallback />}>
-                    <StoryStudio />
-                  </Suspense>
-                }
-              />
+              {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발.
+                  게이트 집행은 StoryStudioRoute 안(위 주석) — Suspense도 거기서 감싼다. */}
+              <Route path="/story-studio/:id?" element={<StoryStudioRoute />} />
               <Route
                 path="/story-studio/preview"
                 element={
