@@ -10,18 +10,15 @@
  * - reduced-motion: 순환·전환 애니메이션 정지 — 정적 썸네일 줄로 대체.
  * - 이미지 로드 실패: ChoiceCards와 같은 테마 글리프 폴백(절대 깨지지 않음).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
-import type { RecallCard } from "@/lib/summaryRecall";
+import { CARD_CYCLE_MS, recallGateHoldMs, type RecallCard } from "@/lib/summaryRecall";
 import { choiceCardArt, nextImgRetryDelayMs } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
-
-/** 카드 1장 노출 시간 — 4-8세가 그림+글귀를 알아보는 호흡(버블 낭독 페이싱과 유사대) */
-const CARD_CYCLE_MS = 2600;
 
 interface SummaryRecallProps {
   /** 아이가 고른 카드 (summaryRecallCards 결과, 1장 이상) */
@@ -32,9 +29,16 @@ interface SummaryRecallProps {
   theme?: string;
   /** 무대 모드 — 버블을 유리 머티리얼로 */
   onStage?: boolean;
+  /**
+   * 회상이 **한 바퀴(최대 RECALL_GATE_MAX_CARDS장)를 돈** 시점에 1회 발화.
+   * 호출부(StoryStudio)가 제목 다이얼로그 게이트를 여는 신호 — 회상이 팝업을 부른다.
+   * ⚠️ 이 컴포넌트가 언마운트되면 발화하지 않는다. 호출부는 반드시 fail-open 백스톱을
+   *    함께 걸어야 한다(안 그러면 여정이 제목 앞에서 영구히 멈춘다).
+   */
+  onFirstPassDone?: () => void;
 }
 
-export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false }: SummaryRecallProps) => {
+export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false, onFirstPassDone }: SummaryRecallProps) => {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   // [T3 2026-07-30] 카드별 로드 실패 횟수 — 일회성 실패(모바일 순단)를 즉시 리마운트
@@ -50,6 +54,20 @@ export const SummaryRecall = ({ cards, avatarUrl, theme, onStage = false }: Summ
     const t = setInterval(() => setIndex((i) => (i + 1) % cards.length), CARD_CYCLE_MS);
     return () => clearInterval(t);
   }, [reduced, cards.length]);
+
+  // 한 바퀴 완료 신호 — 마운트 시점 기준 1회만. ref 가드는 StrictMode 이중 실행과
+  // 부모 리렌더로 인한 중복 발화를 함께 막는다(게이트는 멱등이지만 신호는 1회가 계약).
+  const passDoneRef = useRef(false);
+  useEffect(() => {
+    if (!onFirstPassDone || passDoneRef.current) return;
+    const holdMs = recallGateHoldMs({ cardCount: cards.length, reduced: !!reduced });
+    // 0ms(카드 0장·모션 감소)도 setTimeout으로 통과시킨다 — 렌더 중 부모 setState 금지.
+    const t = setTimeout(() => {
+      passDoneRef.current = true;
+      onFirstPassDone();
+    }, holdMs);
+    return () => clearTimeout(t);
+  }, [cards.length, reduced, onFirstPassDone]);
 
   const tone = cardTone(theme);
   const glyph = themeGlyphName(theme);

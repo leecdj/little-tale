@@ -36,6 +36,8 @@ interface StudioChatLogProps {
    * 없거나 0장(타이핑만 한 세션)이면 기존 점 3개 그대로 — 회귀 0 폴백.
    */
   summaryRecallCards?: RecallCard[];
+  /** [S9] 회상 한 바퀴 완료 → 제목 다이얼로그 게이트 개방(StoryStudio). 통과만 한다. */
+  onRecallFirstPassDone?: () => void;
   /**
    * [초상 탭-공개] 활성 아바타에 "열 수 있음" 신호를 띄울지 — StoryStudio가 판정
    * (shouldOfferPortraitReveal). 신호가 붙는 아바타는 숨쉬기와 **같은 하나**다:
@@ -53,7 +55,7 @@ interface StudioChatLogProps {
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, summaryRecallCards, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+    isLoading, summaryRecallCards, onRecallFirstPassDone, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -187,16 +189,29 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
         {/* [S9] Q10 요약 대기(summaryRecallCards 有)는 점 3개 대신 조각 회상 — 같은 게이트라
             버블 reveal 중 이중 표시 방지(#1/#2 규칙)와 isLoading 해제 시 자연 퇴장을 그대로 상속.
             카드 0장(전부 타이핑 답변)이면 기존 점 3개 폴백. */}
-        {shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) &&
-          (summaryRecallCards && summaryRecallCards.length > 0 ? (
-            <SummaryRecall cards={summaryRecallCards} avatarUrl={aiAvatarUrl} theme={theme} onStage={onStage} />
-          ) : (
-            <TypingIndicator
-              avatarUrl={aiAvatarUrl}
-              revealable={portraitRevealable}
-              onReveal={onPortraitReveal}
-            />
-          ))}
+        {/* [2026-08-01] 회상의 렌더 조건에서 `isLoading`을 뺐다.
+            종전엔 `shouldShowChatLoadingIndicator`(= isLoading && !bubbleRevealActive) 아래에
+            있어서, 요약 fetch가 끝나 isLoading이 false가 되는 순간 회상이 **한 바퀴를 돌기도
+            전에 언마운트**됐다 — 요약이 빠르면 1초 만에 사라지던 그 증상의 실제 기계장치다.
+            이제 수명은 `summaryRecallCards` 유무(=StoryStudio의 finaleRecallActive)가 소유하고,
+            그 플래그는 회상 게이트가 끈다. `!bubbleRevealActive`는 유지 — 마무리 멘트 낭독 중엔
+            버블 reveal이 우선이라 회상은 낭독이 끝난 뒤부터 보인다(기존 순서 보존).
+            점 3개(TypingIndicator)의 조건은 종전 그대로 — 회귀 0. */}
+        {summaryRecallCards && summaryRecallCards.length > 0 && !bubbleRevealActive ? (
+          <SummaryRecall
+            cards={summaryRecallCards}
+            avatarUrl={aiAvatarUrl}
+            theme={theme}
+            onStage={onStage}
+            onFirstPassDone={onRecallFirstPassDone}
+          />
+        ) : shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) ? (
+          <TypingIndicator
+            avatarUrl={aiAvatarUrl}
+            revealable={portraitRevealable}
+            onReveal={onPortraitReveal}
+          />
+        ) : null}
         <div ref={messagesEndRef} />
       </div>
     </div>
