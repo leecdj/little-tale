@@ -6,26 +6,63 @@
  * 그 등식을 테스트로 고정하려면 `node --test`가 import할 수 있어야 하는데,
  * `GameStage.tsx`는 `motion/react`를 끌고 와 테스트 러너에서 로드되지 않는다.
  *
- * ## 왜 2000ms인가 (감이 아니다)
- * `gameMusic`은 BPM 120이라 BAR = 2.0s. 포털이 정확히 1마디면 파문이 화면 끝에
+ * ## 왜 4000ms인가 (감이 아니다)
+ * `gameMusic`은 BPM 120이라 BAR = 2.0s. 포털이 마디의 정수배여야 파문이 화면 끝에
  * 닿는 순간이 게임 BGM 첫 마디 다운비트와 같은 시각이 된다. 1900ms는 마디에서
- * 100ms 어긋나고 2500ms는 1.25마디라 첫 박이 도착과 안 맞는다.
- * 더 느리게 갈 일이 생기면 다음 칸은 4000ms(2마디)다 —
+ * 100ms 어긋나고 2500ms·3000ms는 1.25·1.5마디라 첫 박이 도착과 안 맞는다 —
  * **마디 격자를 벗어나는 값은 쓰지 않는다.**
+ *
+ * 2000ms(1마디)에서 4000ms(2마디)로 넓힌 이유는 "더 천천히"가 아니다.
+ * 늘어난 1마디는 **아이의 차례**다(§PORTAL_GATE_MS) — 문이 열리기를 기다리는 게 아니라
+ * 아이가 문을 미는 구간이다. 길이만 늘리면 그냥 죽은 시간이 된다.
+ * 게임은 책 한 권에 1회뿐이라(24슬롯 전부 `afterQuestion: 5`) 총 비용은 +2초다.
  */
 
-/** 포털 총 길이 = gameMusic BAR(2.0s) × 1000. 이 등식은 portalTiming.test.ts가 지킨다 */
-export const PORTAL_MS = 2000;
+/** 포털 총 길이 = gameMusic BAR(2.0s) × 2마디. 이 등식은 portalTiming.test.ts가 지킨다 */
+export const PORTAL_MS = 4000;
 
 /**
- * 뜸(anticipation) = 1박. 카드 자리에 빛이 고이고 카드가 숨을 들이켜는 구간.
+ * 뜸(anticipation) = 1마디(4박). 카드가 숨을 들이켜 사라지고, 그 자리에 빛이 고인 채
+ * 아이의 손을 기다리는 구간 전체.
  * "급작스럽다"를 없애는 것은 총 길이가 아니라 이 예비동작이다(사용자 판정 2026-07-25).
  * 챗 BGM이 물러나는 구간이기도 하다 — 이 창 안에 0이 되어야 겹침이 사라진다.
+ *
+ * ⚠️ 아이가 탭하면 파문은 이 시각보다 **일찍** 시작한다(PORTAL_GATE_MS 이후).
+ *    그래서 이 값은 "파문 시작 시각"이 아니라 **자동 경로의 상한**이다.
  */
-export const PORTAL_POOL_MS = 500;
+export const PORTAL_POOL_MS = 2000;
 
-/** 파문(spread) = 3박. 뜸이 끝나고 빛 띠가 밖으로 퍼지는 구간 */
+/**
+ * 파문(spread) = 1마디(4박) — **자동 경로 기준**.
+ * 아이가 일찍 밀면 파문은 그만큼 길어진다(최대 3000ms = 6박). 도착 시각은 언제나 PORTAL_MS다.
+ */
 export const PORTAL_SPREAD_MS = PORTAL_MS - PORTAL_POOL_MS;
+
+/**
+ * **문이 아이의 손을 기다리기 시작하는 시각.**
+ *
+ * 카드가 완전히 사라진 뒤(CARD_EXIT_END_MS)여야 한다 — 카드가 남아 있는데 탭을 받으면
+ * "카드를 또 눌렀다"로 읽힌다. 이 시각부터 PORTAL_POOL_MS까지가 대기 창이고,
+ * 그 안에 탭이 없으면 자동으로 열린다(기다림을 벌하지 않는다 — ADR-0015).
+ */
+export const PORTAL_GATE_MS = 1000;
+
+/**
+ * 8분음표 격자(BPM 120에서 250ms). 아이의 탭은 이 격자로 올림된다 —
+ * 손가락은 박자를 못 맞추지만 **문은 언제나 박자에 맞춰 열린다.**
+ * 파문 길이가 이 격자의 정수배라 상행 음표가 딱 떨어진다(portalIntro).
+ */
+export const PORTAL_SNAP_MS = 250;
+
+/**
+ * 탭 시각(포털 시작 후 경과 ms) → 파문이 실제로 시작하는 시각.
+ * 대기 창 [PORTAL_GATE_MS, PORTAL_POOL_MS]로 자르고 8분음표 격자로 **올림**한다.
+ * 올림이라 아이의 탭보다 먼저 열리는 일은 없다(누르기 전에 열리면 인과가 뒤집힌다).
+ */
+export function snapSpreadStart(elapsedMs: number): number {
+  const clamped = Math.min(PORTAL_POOL_MS, Math.max(PORTAL_GATE_MS, elapsedMs));
+  return Math.min(PORTAL_POOL_MS, Math.ceil(clamped / PORTAL_SNAP_MS) * PORTAL_SNAP_MS);
+}
 
 /** reduced-motion 문턱 — 연출 없이 입력만 잠시 막는다(현행 유지) */
 export const PORTAL_REDUCED_MS = 450;
@@ -60,11 +97,29 @@ export function poolFraction(): number {
  * 카드가 빛으로 변해 사라진 **다음** 그 점에서 세상이 피어난다.
  * 모션 원칙 "exit faster than enter"와도 일치한다.
  *
+ * ## 왜 poolFraction에 매달지 않는가 (4초 전환 2026-08-02)
+ * 옛 times는 `[0,.5,.82,1] × poolFraction`이라 **뜸이 길어지면 카드도 같이 늘어졌다** —
+ * 뜸이 2000ms가 되면 카드가 2초에 걸쳐 사라지고, 소멸과 구멍 열림이 **동시**가 되어
+ * 여유가 0이 된다(옛 구성도 여유 0이었다: 둘 다 0.25).
+ * 이제 카드는 **절대 시각**에 묶인다 — 박1에 숨을 들이켜고 박2에 사라진다.
+ * 뜸이 얼마가 되든 카드는 1000ms에 끝나고, 구멍은 빨라야 1000ms(PORTAL_GATE_MS)에 열린다.
+ *
  * ⚠️ 이 불변식은 `portalTiming.test.ts`가 지킨다. 값을 만질 때 테스트를 같이 본다.
  */
+
+/** 카드가 숨을 들이켜는 구간의 끝 = 박1. 여기까지는 그대로 있다(A안의 크롬 퇴장과 같은 박) */
+export const CARD_BREATH_MS = 500;
+/** 카드가 완전히 사라지는 시각 = 박2의 끝. PORTAL_GATE_MS보다 앞서야 한다 */
+export const CARD_EXIT_END_MS = 1000;
+
 export const CARD_EXIT = {
   /** 키프레임 시각(0~1) — 마지막이 곧 "카드가 완전히 사라지는 순간" */
-  times: [0, 0.5, 0.82, 1].map((k) => k * (PORTAL_POOL_MS / PORTAL_MS)) as [number, number, number, number],
+  times: [
+    0,
+    CARD_BREATH_MS,
+    CARD_BREATH_MS + (CARD_EXIT_END_MS - CARD_BREATH_MS) * 0.5,
+    CARD_EXIT_END_MS,
+  ].map((ms) => ms / PORTAL_MS) as [number, number, number, number],
   /** 불투명도 — 뜸 동안 버티다 마지막 구간에 빠르게 빠진다 */
   opacity: [1, 1, 0.7, 0] as [number, number, number, number],
   /** 숨 들이켜기 → 살짝 오므라들며 빛으로 */
