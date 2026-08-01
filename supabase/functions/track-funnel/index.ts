@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
-import { isClientFunnelStage } from "../_shared/clientFunnelStages.ts";
+import { normalizeClientFunnelStage } from "../_shared/clientFunnelStages.ts";
 
 /**
  * track-funnel — 프런트에서만 관측 가능한 결제 퍼널 3단계를 서버 카운터에 올린다.
@@ -50,8 +50,10 @@ serve(async (req) => {
     } catch {
       return errorResponse("invalid body", 400);
     }
-    const stage = (body as { stage?: unknown } | null)?.stage;
-    if (!isClientFunnelStage(stage)) return errorResponse("unknown stage", 400);
+    // 접미사(`__insta`)까지 여기서 정규화한다 — 클라는 `landing_view__insta` 형태로 보내고,
+    // 미등록 출처는 `__other`로 접힌다(거부하면 그 유입의 계측이 통째로 사라진다).
+    const stage = normalizeClientFunnelStage((body as { stage?: unknown } | null)?.stage);
+    if (stage === null) return errorResponse("unknown stage", 400);
 
     // ── 3. 카운터 (PII 0 — 넘기는 것은 단계 이름뿐) ──
     bumpFunnel(stage);
