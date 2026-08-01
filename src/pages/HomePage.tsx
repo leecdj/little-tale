@@ -388,78 +388,20 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* [4-2 섹션 리듬] 팔레트를 섹션마다 나눠 준다 — 구 상태는 3개 섹션이 전부 같은
-          bg-secondary/15(민트) 하나여서 "색을 다루는 제품이 색이 없다"로 읽혔다(감사 L·4).
-          wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다. */}
-      <WaveDivider fillClass="fill-sky/20" />
-      {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
-        <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-9 sm:mb-12">
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
-              우리 아이가 동화책을 만드는 과정
-            </h2>
-            <p className="text-sm text-muted-foreground/70">
-              아이와 나눈 이야기가 한 권의 동화책이 돼요
-            </p>
-          </div>
-
-          <div className="relative">
-            {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 */}
-            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
-              {[
-                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 20분' },
-                { num: '2', title: '동화책이 완성돼요', desc: '장면마다 아름다운 그림이 담긴 우리 아이만의 동화책이 완성돼요.', meta: '자동 생성' },
-                { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 읽어 주고, 선택한 언어로 완성된 동화책을 즐길 수 있어요.', meta: '5개 언어 지원' },
-              ].map((item, i, arr) => (
-                <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
-                  {/* 모바일: 원을 잇는 세로 연결선 */}
-                  {i < arr.length - 1 && (
-                    <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
-                  )}
-                  {/* 번호 원 — 은은한 민트 링 + 그림자 (모바일 축소) */}
-                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-4 sm:ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-secondary-foreground">
-                    {item.num}
-                  </div>
-                  <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
-                    <h3 className="text-[15px] font-semibold text-foreground mb-1">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                    <span className="inline-block mt-3 text-xs font-medium rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-0.5">
-                      {item.meta}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-      <WaveDivider fillClass="fill-sky/20" flip />
-
-      {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
-      {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
-          깨진 표지(sample-1·4)·중복(sample-2 2회) 제거 → 클린 2장 (2026-07-29 마케팅 감사 F1·F2). */}
-      {/* scroll-mt-20 = 히어로 샘플북 버튼으로 내려올 때 sticky TopNav 아래로 파묻히지 않게 하는 여백 */}
-      <section ref={samplesRef} id="samples" className="scroll-mt-20 px-4 sm:px-6 py-12 sm:py-16">
-        <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-12">
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-              이런 동화책이 완성돼요
-            </h2>
-            <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담겨 세상에 하나뿐인 이야기가 됩니다.</p>
-          </div>
-          {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
-          <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
-        </div>
-      </section>
-
       {/* ========== 선언문 + 선택 시연 — 구 후기 자리(민트 블록)의 준법 대체 ========== */}
-      {/* [2026-07-31] **"왜 Little Tale" 섹션보다 위로 올렸다**(편집장 판정). 민트 배경과
-          위아래 WaveDivider가 이 블록에 붙어 있으므로 배경도 함께 올라온다.
+      {/* [2026-08-01] **히어로 바로 다음 자리**다(편집장 판정). 민트 배경과 위아래
+          WaveDivider가 이 블록에 붙어 있으므로 배경도 함께 움직인다.
 
-          논지 순서가 맞아진다: 선언문이 **주장**이고 "왜"의 4카드가 **근거**인데,
+          현재 순서: 히어로 → **선언문+시연** → 샘플 표지 → 과정(3단계) → 왜 → FAQ
+          두 번에 걸쳐 올라왔다 — 7/31에 "왜"보다 위로, 8/1에 "과정"과 자리를 바꿨다.
+
+          왜 이 자리인가: Meta 콜드 트래픽 부모의 첫 질문은 "이게 뭐 하는 건데?"인데,
+          3단계 다이어그램보다 **시연이 그걸 훨씬 빨리 증명**한다. 그리고 주장(선언문) →
+          결과물(샘플) → 방법(과정) → 근거(왜)로 계단이 선다.
+          대가: "3단계·약 20분"이라는 불안 해소 정보가 아래로 밀린다. 다만 **"약 20분 소요"는
+          히어로 배지에 이미 있어** 손실이 작다고 봤다(그 배지를 빼면 이 판단이 흔들린다).
+
+          논지 순서도 맞다: 선언문이 **주장**이고 "왜"의 4카드가 **근거**인데,
           구 순서는 근거가 먼저 나오고 주장이 나중이라 거꾸로였다.
 
           ⚠️ 감사 F7("벤핏 주장 앞에 메커니즘을 먼저 보여줘야 믿긴다")과 표면상 부딪힌다 —
@@ -558,6 +500,73 @@ const HomePage = () => {
         </div>
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
+
+      {/* ========== SAMPLE SPREADS — 완성되면 이런 동화 (스택 회전/스와이프) ========== */}
+      {/* 귀속 카피 수정: pre-launch라 "아이들이 직접 만든"은 허위 귀속 — 결과물 약속형으로 전환.
+          깨진 표지(sample-1·4)·중복(sample-2 2회) 제거 → 클린 2장 (2026-07-29 마케팅 감사 F1·F2). */}
+      {/* scroll-mt-20 = 히어로 샘플북 버튼으로 내려올 때 sticky TopNav 아래로 파묻히지 않게 하는 여백 */}
+      <section ref={samplesRef} id="samples" className="scroll-mt-20 px-4 sm:px-6 py-12 sm:py-16">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-8 sm:mb-12">
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+              이런 동화책이 완성돼요
+            </h2>
+            <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담겨 세상에 하나뿐인 이야기가 됩니다.</p>
+          </div>
+          {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
+          <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
+        </div>
+      </section>
+
+      {/* [4-2 섹션 리듬] 팔레트를 섹션마다 나눠 준다 — 구 상태는 3개 섹션이 전부 같은
+          bg-secondary/15(민트) 하나여서 "색을 다루는 제품이 색이 없다"로 읽혔다(감사 L·4).
+          wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다. */}
+      <WaveDivider fillClass="fill-sky/20" />
+      {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-9 sm:mb-12">
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
+              우리 아이가 동화책을 만드는 과정
+            </h2>
+            <p className="text-sm text-muted-foreground/70">
+              아이와 나눈 이야기가 한 권의 동화책이 돼요
+            </p>
+          </div>
+
+          <div className="relative">
+            {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 */}
+            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
+              {[
+                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 20분' },
+                { num: '2', title: '동화책이 완성돼요', desc: '장면마다 아름다운 그림이 담긴 우리 아이만의 동화책이 완성돼요.', meta: '자동 생성' },
+                { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 읽어 주고, 선택한 언어로 완성된 동화책을 즐길 수 있어요.', meta: '5개 언어 지원' },
+              ].map((item, i, arr) => (
+                <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
+                  {/* 모바일: 원을 잇는 세로 연결선 */}
+                  {i < arr.length - 1 && (
+                    <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
+                  )}
+                  {/* 번호 원 — 은은한 민트 링 + 그림자 (모바일 축소) */}
+                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-4 sm:ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-secondary-foreground">
+                    {item.num}
+                  </div>
+                  <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
+                    <h3 className="text-[15px] font-semibold text-foreground mb-1">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                    <span className="inline-block mt-3 text-xs font-medium rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-0.5">
+                      {item.meta}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+      <WaveDivider fillClass="fill-sky/20" flip />
       {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
