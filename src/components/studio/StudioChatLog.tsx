@@ -135,7 +135,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   ))}
                   {revealedBubbleCount < sayBubbles.length && (
                     /* 다음 버블 대기 — 마스코트 포함 공용 인디케이터 (첫 버블 대기 시에도 마스코트 노출) */
-                    <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} />
+                    <TypingIndicator className="py-2" avatarUrl={aiAvatarUrl} onStage={onStage} />
                   )}
                 </div>
               );
@@ -212,7 +212,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
              (버블 reveal 시작 → 인디케이터가 그룹 안쪽 :138로 이동, 링 없음) 꺼지고,
              3번째 버블에서 다시 켜지는" 깜빡임이었다. 신호는 한 턴에 한 번, 마지막 버블에서만.
              ⚠️ 여기에 revealable을 되돌리려면 그 깜빡임부터 설명할 것. */
-          <TypingIndicator avatarUrl={aiAvatarUrl} />
+          <TypingIndicator avatarUrl={aiAvatarUrl} onStage={onStage} />
         ) : null}
         <div ref={messagesEndRef} />
       </div>
