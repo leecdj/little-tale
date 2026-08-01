@@ -206,11 +206,13 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             onFirstPassDone={onRecallFirstPassDone}
           />
         ) : shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) ? (
-          <TypingIndicator
-            avatarUrl={aiAvatarUrl}
-            revealable={portraitRevealable}
-            onReveal={onPortraitReveal}
-          />
+          /* [2026-08-01] 대기 인디케이터에는 탭-공개 링을 **걸지 않는다**(CEO 실사용 관찰).
+             종전엔 여기에도 revealable을 넘겼는데, 이 아바타는 다음 AI 버블이 들어설 바로
+             그 자리에 같은 48px 크롬으로 뜬다 — 아이 눈에는 "첫 버블에 링이 켜졌다가
+             (버블 reveal 시작 → 인디케이터가 그룹 안쪽 :138로 이동, 링 없음) 꺼지고,
+             3번째 버블에서 다시 켜지는" 깜빡임이었다. 신호는 한 턴에 한 번, 마지막 버블에서만.
+             ⚠️ 여기에 revealable을 되돌리려면 그 깜빡임부터 설명할 것. */
+          <TypingIndicator avatarUrl={aiAvatarUrl} />
         ) : null}
         <div ref={messagesEndRef} />
       </div>

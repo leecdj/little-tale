@@ -71,7 +71,7 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
 
 /** [초상 탭-공개] 하네스 — 아바타에 어포던스(빛)가 뜨고 탭하면 열리는지 진짜 StudioChatLog로 검수.
  *  옛 "리빌 카드" 목업은 제거(챗 메시지 삽입 방식 자체를 폐기). */
-const PortraitRevealHarness = () => {
+const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
   const endRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -81,16 +81,15 @@ const PortraitRevealHarness = () => {
     <div className="h-[430px] rounded-xl border border-border/60 flex flex-col overflow-hidden" data-portrait-harness>
       <StudioChatLog
         messages={[
-          { id: "m1", text: "어떤 모험이 좋아?", isAI: true },
-          { id: "m2", text: "보물 찾기!", isAI: false },
-          { id: "m3", text: "좋아! 그럼 어디로 가볼까?", isAI: true },
+          { id: "m1", text: "어떤 모험이 좋아?", isAI: false },
+          { id: "m3", text: "좋아!", isAI: true, sayBubbles: ["첫번째 버블이야.", "두번째 버블이야.", "세번째 버블이야?"] },
         ]}
         sayBubbles={[]}
         revealedBubbleCount={0}
         character={{ id: "custom", name: "밀리", description: "", color: "", imageUrl: "/characters/author-face.webp" } as BuiltInCharacter}
         customCharacter={undefined}
         theme="adventure"
-        isLoading={false}
+        isLoading={loading}
         portraitRevealable={!opened}
         onPortraitReveal={() => { setOpen(true); setOpened(true); }}
         messagesEndRef={endRef}
@@ -320,7 +319,10 @@ const DesignPreview = () => {
 
       <section className="space-y-3">
         <h2 className="font-sans text-2xl">초상 탭-공개 (아바타 어포던스)</h2>
-        <PortraitRevealHarness />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PortraitRevealHarness loading />
+          <PortraitRevealHarness />
+        </div>
       </section>
 
       <section className="space-y-3">
