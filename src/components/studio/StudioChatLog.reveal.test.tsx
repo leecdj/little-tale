@@ -1,4 +1,4 @@
-import { test, expect, afterEach, vi } from 'vitest';
+import { test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { StudioChatLog } from './StudioChatLog';
 import type { Message } from '@/pages/StoryStudio';
@@ -64,6 +64,25 @@ function loadAllPortraits(container: HTMLElement) {
   }
 }
 
+/**
+ * ⚠️ 이 파일의 **모든** 테스트는 companion 플래그 ON이 전제다 — 편의가 아니라 전제다.
+ *
+ * 초상 아바타 자체가 companion 경로에만 존재한다(`StudioChatLog.tsx` `aiAvatarUrl = companion
+ * ? character?.imageUrl : undefined`). 플래그가 꺼지면 `AvatarPortrait`는 `<img>` 없이 마스코트만
+ * 그리고, 링(`offerReveal`은 `status === 'loaded'` 필요)은 **원래부터** 뜰 수 없다. 그래서
+ * 플래그 OFF에서는 "링 0개" 단정이 이유 없이 통과한다 — 회귀 가드가 아니라 가짜 GREEN이다.
+ *
+ * 로컬은 `.env`에 `VITE_COMPANION_CHAT=on`이 있어 vitest(vite env 로딩)가 초록이었고,
+ * CI에는 `.env`가 없어 같은 커밋이 빨갰다(2026-08-01 CI run 30688554186). 환경으로 갈리는
+ * 테스트는 테스트가 아니므로 파일이 스스로 환경을 못박는다.
+ *
+ * 🚫 `vi.stubEnv`를 파일 최상단(모듈 스코프)에 한 번만 두는 방식은 **작동하지 않는다**(실측)
+ *    — 아래 `afterEach`의 `unstubAllEnvs()`가 첫 테스트 직후 되돌려서 2번째부터 다시 꺼진다.
+ */
+beforeEach(() => {
+  vi.stubEnv('VITE_COMPANION_CHAT', 'on');
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
@@ -95,8 +114,7 @@ test('턴이 끝나면 링은 정확히 하나, 마지막(3번째) 버블 아바
 
 // ── 순차 reveal 중간(1·2번째 버블)에도 링이 없다 ──────────────────────────────
 test('버블 reveal 진행 중(1/3, 2/3)에는 링이 없다 — 신호가 버블을 따라다니지 않는다', () => {
-  vi.stubEnv('VITE_COMPANION_CHAT', 'on'); // reveal 경로(sayBubbles 시퀀서) 활성
-
+  // 플래그는 beforeEach가 켠다(파일 전역 전제) — reveal 경로(sayBubbles 시퀀서)도 그 아래에 있다.
   for (const revealedBubbleCount of [1, 2]) {
     const { container } = render(
       <StudioChatLog {...baseProps({ sayBubbles: THREE_BUBBLES, revealedBubbleCount })} />,
