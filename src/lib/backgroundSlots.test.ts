@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bgKeyFor, goalBranch, GOAL_PAIR, SEEDS_WITH_GOAL_BG } from "./backgroundSlots.ts";
+import { bgKeyFor, goalBranch, GOAL_PAIR, SEEDS_WITH_GOAL_BG, stageSceneKey } from "./backgroundSlots.ts";
+import { sceneKeyForActSeed, currentSceneIndex } from "./sceneProgress.ts";
 // SC4 드리프트 가드용 — 백엔드 목표쌍의 진실. (companionBranchFallback.test.ts와 동일한 크로스-바운더리 import 선례)
 import { goalPairForSeed } from "../../supabase/functions/_shared/prompts/companionPalette.ts";
 
@@ -103,4 +104,41 @@ test("키 형식 = theme.seed (0~3)", () => {
   for (const key of SEEDS_WITH_GOAL_BG) {
     assert.match(key, /^[a-z]+\.[0-3]$/, `키 형식 위반: ${key}`);
   }
+});
+
+// ── [2026-08-01] stageSceneKey — 채팅 무대와 피날레가 **같은 배경**을 읽는다 ──────────
+// 결함이었던 것: 피날레가 sceneIndex(=5)를 배경 키로도 써서, 목표 선택으로 갈린 무대에서
+// 이야기를 끝내고 테마 기본 씬5로 튕겼다. 두 화면이 이 함수 하나를 읽으면 못 어긋난다.
+
+test("stageSceneKey: 옵트인 시드 + 목표 확정 → 목표 반영 키(bgKeyFor와 동일)", () => {
+  const theme = "family";
+  const q = 8; // act 3
+  for (const seed of [0, 1, 2, 3]) {
+    const cases: Answer[][] = [[], withGoal(`${theme}.goal.0`), withGoal(`${theme}.goal.1`)];
+    for (const answers of cases) {
+      assert.equal(
+        stageSceneKey({ theme, seed, answers, question: q }),
+        bgKeyFor(theme, seed, answers, q) ?? sceneKeyForActSeed(theme, seed, q) ?? currentSceneIndex(q),
+        `${theme}/seed${seed} 폴백 순서가 어긋났다`,
+      );
+    }
+  }
+});
+
+test("stageSceneKey: 미매핑 테마는 질문 순환으로 폴백(R5 하위호환)", () => {
+  // adventure/growth는 목표배경 미옵트인 → bgKeyFor null. 결과가 항상 정의돼야 한다.
+  for (const q of [1, 3, 5, 7, 10]) {
+    const key = stageSceneKey({ theme: "adventure", seed: 0, answers: [], question: q });
+    assert.ok(key !== null && key !== undefined, `q${q}에서 배경 키가 비었다 — 배경이 통째로 사라진다`);
+  }
+});
+
+test("🔴 stageSceneKey: 같은 입력이면 항상 같은 키 — 무대와 피날레가 갈리지 않는다", () => {
+  const input = { theme: "family", seed: 1, answers: withGoal("family.goal.1"), question: 10 };
+  assert.equal(stageSceneKey(input), stageSceneKey(input));
+  // 테마 빈 문자열 방어 — 호출부가 `storyTheme || "adventure"`를 넘기지만 계약을 함수도 지킨다
+  assert.equal(
+    stageSceneKey({ ...input, theme: "" }),
+    stageSceneKey({ ...input, theme: "adventure" }),
+  );
 });

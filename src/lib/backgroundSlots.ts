@@ -16,7 +16,12 @@
  * "그 장소 배경"은 나온다(Stage 0 수준). 옵트인(SEEDS_WITH_GOAL_BG) 안 한 시드는 null → 호출부가
  * 기존 sceneKeyForActSeed 경로를 그대로 탄다(R5 하위호환).
  */
-import { sceneIndexForSeed, actForQuestion } from "./sceneProgress.ts";
+import {
+  sceneIndexForSeed,
+  actForQuestion,
+  sceneKeyForActSeed,
+  currentSceneIndex,
+} from "./sceneProgress.ts";
 
 type Answer = { question: string; answer: string; source?: string; optionId?: string };
 
@@ -119,4 +124,34 @@ export function bgKeyFor(
   const branch = goalBranch(theme, s, answers);
   if (branch === null) return base; // SC3: 판정 불가 = 안전 폴백
   return `s${s}-g${branch}-a${act}`;
+}
+
+/**
+ * 지금 **무대에 깔려 있어야 할 배경 키** — 3단 폴백의 단일 소스.
+ *
+ * ## 왜 함수로 뽑았나 (2026-08-01)
+ * 이 3단 식은 채팅 무대(StageBackdrop)에만 있었고, 피날레 풀스크린은 `sceneIndex`(=5)를
+ * 그대로 배경 키로 썼다. 그 결과 아이가 Q3에 고른 목표로 갈린 무대에서 이야기를 끝냈는데
+ * **피날레만 테마 기본 씬5로 튕겨** 다른 장소에서 책이 태어났다("무대 진행과 이어짐"이라는
+ * SceneInterstitial 주석의 약속이 실제로는 지켜지지 않았다 — CEO 실사용 2026-08-01).
+ *
+ * 두 화면이 같은 함수를 읽으면 배경이 구조적으로 어긋날 수 없다.
+ *
+ * 폴백 순서(기존 동작 그대로):
+ *   ① bgKeyFor — 옵트인 시드의 **목표 반영** 배경
+ *   ② sceneKeyForActSeed — 시드 매칭 씬(3막)
+ *   ③ currentSceneIndex — 질문 순환(R5 하위호환)
+ */
+export function stageSceneKey(input: {
+  theme: string;
+  seed: number;
+  answers: Answer[];
+  question: number;
+}): number | string {
+  const theme = input.theme || "adventure";
+  return (
+    bgKeyFor(theme, input.seed, input.answers, input.question) ??
+    sceneKeyForActSeed(theme, input.seed, input.question) ??
+    currentSceneIndex(input.question)
+  );
 }

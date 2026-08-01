@@ -90,8 +90,8 @@ import { PORTAL_MS, PORTAL_POOL_MS } from "@/components/games/portalTiming";
  */
 const BGM_LEAVE_FADE_MS = PORTAL_POOL_MS;
 import { GAME_FULLBG_SRC } from "@/components/games/gameAssets";
-import { completedSceneIndex, currentSceneIndex, sceneKeyForActSeed } from "@/lib/sceneProgress";
-import { bgKeyFor } from "@/lib/backgroundSlots";
+import { completedSceneIndex } from "@/lib/sceneProgress";
+import { stageSceneKey } from "@/lib/backgroundSlots";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
@@ -2926,11 +2926,12 @@ const StoryStudio = () => {
           theme={storyTheme || "adventure"}
           // [선택 반영 배경] 아이가 Q3에 고른 목표 → 3막(Q1/Q4/Q8) 배경. 옵트인 시드만 목표 배경,
           //   아니면 기존 sceneKeyForActSeed(3막 시드 씬) ?? currentSceneIndex(질문-순환) 폴백(R5 하위호환).
-          scene={
-            bgKeyFor(storyTheme || "adventure", variationSeed, answers, currentQuestion) ??
-            sceneKeyForActSeed(storyTheme || "adventure", variationSeed, currentQuestion) ??
-            currentSceneIndex(currentQuestion)
-          }
+          scene={stageSceneKey({
+            theme: storyTheme || "adventure",
+            seed: variationSeed,
+            answers,
+            question: currentQuestion,
+          })}
         />
       )}
       {/* Header — compact, clear progress */}
@@ -3084,7 +3085,15 @@ const StoryStudio = () => {
               sfx.play("fragment-embed"); // 기존 SFX 재사용 — 새 자산 0
             }}
             summaryRecallCards={
-              finaleRecallActive
+              /* [2026-08-01 CEO 실사용] 풀스크린(조각→책)이 덮고 있는 동안엔 회상을 내린다.
+                 안 그러면 **아이가 못 보는 시간에도 회상 한 바퀴 타이머가 돈다** — 실제로
+                 "1초 보이고 → 풀스크린 → 돌아오니 3초 뒤 제목"으로 비트가 쪼개졌다.
+                 내리면 컴포넌트가 언마운트돼 홀드가 리셋되고, 풀스크린이 닫힌 뒤
+                 (그리고 마무리 멘트 낭독이 끝난 뒤) **온전한 한 바퀴**가 처음부터 돈다.
+                 ⚠️ 두 신호를 함께 본다: `interstitialOpenRef`는 5번째 조각이 착지하는
+                 **핸들러에서 동기로** 켜져 풀스크린이 뜨기 전 1초 틈까지 막고,
+                 `interstitialScene`은 state라 닫힐 때 리렌더를 보장한다(onDone이 둘 다 정리). */
+              finaleRecallActive && !interstitialOpenRef.current && interstitialScene === null
                 ? summaryRecallCards(
                     devPopupKey === "recall" ? DEV_POPUP_SAMPLE.recallMessages : messages,
                   )
@@ -3313,6 +3322,16 @@ const StoryStudio = () => {
         <SceneInterstitial
           theme={storyTheme || "adventure"}
           sceneIndex={interstitialScene}
+          /* [2026-08-01 CEO] 무대와 **같은 배경**을 이어받는다 — 아이가 있던 그 장소에서
+             책이 태어나야 한다. 종전엔 sceneIndex(피날레=5)가 배경 키까지 겸해서,
+             목표 선택으로 갈린 무대에서 이야기를 끝내고 테마 기본 씬5로 튕겼다.
+             바로 위 StageBackdrop과 **같은 함수**를 읽으므로 구조적으로 어긋날 수 없다. */
+          sceneKey={stageSceneKey({
+            theme: storyTheme || "adventure",
+            seed: variationSeed,
+            answers,
+            question: currentQuestion,
+          })}
           onDone={() => {
             setInterstitialScene(null);
             interstitialOpenRef.current = false;
