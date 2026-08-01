@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PORTAL_MS, PORTAL_POOL_MS, PORTAL_SPREAD_MS, PORTAL_REDUCED_MS, PORTAL_GATE_MS, PORTAL_SNAP_MS,
-  poolFraction, snapSpreadStart, RIPPLE, CARD_EXIT, CARD_EXIT_END_MS,
+  poolFraction, snapSpreadStart, RIPPLE, CARD_EXIT, CARD_EXIT_END_MS, CARD_BREATH_MS, PORTAL_CLOSE_MS,
 } from "./portalTiming.ts";
 import { __music } from "./gameMusic.ts";
 
@@ -148,4 +148,27 @@ test("카드 퇴장은 뜸(anticipation) 안에서 끝난다 — 파문 구간�
     CARD_EXIT.times.every((t) => t <= poolFraction() + 1e-9),
     "카드 키프레임이 뜸 구간을 넘어간다",
   );
+});
+
+// ── [삼킴] 출발의 하드컷 제거 — 덮개가 카드 자리에서 자라나 이야기를 덮는다 ──
+// 사고: 게임 오버레이가 fixed inset-0 z-50 + 불투명 배경이라 카드를 탭한 **한 프레임**에
+// 이야기 화면이 통째로 잘렸다. 도착의 흰 플래시는 진작 없앴는데 출발의 하드컷은 남아 있었다.
+
+test("삼킴은 카드가 사라지기 전에 끝난다 — 카드가 이야기를 덮는 동안의 유일한 주인", () => {
+  assert.ok(
+    PORTAL_CLOSE_MS <= CARD_EXIT_END_MS,
+    `삼킴 ${PORTAL_CLOSE_MS}ms가 카드 소멸 ${CARD_EXIT_END_MS}ms보다 늦으면 문의 주인이 먼저 사라진다`,
+  );
+  assert.equal(CARD_BREATH_MS, PORTAL_CLOSE_MS, "카드의 숨과 삼킴이 같은 박이 아니다");
+});
+
+test("삼킴은 문이 열리기 한참 전에 끝난다 — 덮이지 않은 곳으로 게임이 비치면 순서가 깨진다", () => {
+  assert.ok(PORTAL_CLOSE_MS < PORTAL_GATE_MS, "삼킴이 대기 창까지 이어지면 이야기가 아직 보이는 채로 문이 열린다");
+});
+
+test("삼킴과 파문은 같은 기하를 쓴다 — 새 기법을 들이지 않는다(안팎만 뒤집는다)", () => {
+  // 두 연출 모두 RIPPLE.hole 범위를 그대로 쓴다. 다른 반지름 상수가 생기면
+  // 덮이는 원과 열리는 원이 어긋나 "같은 점"이라는 서사가 깨진다.
+  assert.ok(RIPPLE.hole[0] + RIPPLE.feather <= 0, "시작 반지름이 페더를 못 덮으면 원점에 구멍이 남는다");
+  assert.ok(RIPPLE.hole[1] >= 100, "끝 반지름이 100 미만이면 모서리가 안 덮인다 — 이야기가 귀퉁이에 남는다");
 });
