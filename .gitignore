@@ -60,3 +60,4 @@ deno.lock
 
 # 브레인스토밍 비주얼 컴패니언 산출물(로컬 전용)
 .superpowers/
+.vercel
