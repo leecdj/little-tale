@@ -52,6 +52,7 @@ import {
   AUTO_RESUME_MARKER_KEY,
   resolveRestoreChoicePrompt,
   resolveRestoreChoiceOptions,
+  resolveCharacterPortraitUrl,
 } from "@/lib/storyResume";
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
 import { shouldDuckBgm } from "@/lib/bgmDucking";
@@ -216,7 +217,13 @@ function pickCharacterPortraitDataUrl(
 }
 
 // Convert custom Character to BuiltInCharacter format
-const convertToBuiltInCharacter = (character: Character, title: string, theme: string): BuiltInCharacter => {
+const convertToBuiltInCharacter = (
+  character: Character,
+  title: string,
+  theme: string,
+  /** 초상 URL — 이어하기 저장분은 `avatarImageUrl`이 비어 있어 storyBible에서 온다(`resolveCharacterPortraitUrl`) */
+  portraitUrl?: string,
+): BuiltInCharacter => {
   const typeDescriptions: Record<string, string> = {
     'child': '어린이',
     'animal': '동물',
@@ -233,7 +240,7 @@ const convertToBuiltInCharacter = (character: Character, title: string, theme: s
     authorName: character.authorName,
     description: `${typeDescriptions[character.type]} 친구`,
     color: 'from-primary to-secondary',
-    imageUrl: character.avatarImageUrl,
+    imageUrl: portraitUrl ?? character.avatarImageUrl,
     intro: `${character.name}는 ${typeDescriptions[character.type]} 친구예요. 시그니처 아이템은 ${character.signatureItem}이에요!`,
     personality: '따뜻하고 상냥해요',
     dream: `${theme} 이야기 속에서 멋진 모험을 하고 싶어요!`,
@@ -469,10 +476,6 @@ const StoryStudio = () => {
     };
   }, [location.state?.hasPaid]);
   
-  const character: BuiltInCharacter | null = customCharacter
-    ? convertToBuiltInCharacter(customCharacter, storyTitle || '', storyTheme || '')
-    : null;
-  
   const [messages, setMessages] = useState<Message[]>(() =>
     // dev `?_popup=teaser-done` — 티저 그림 공개(done) 카드를 실제 생성 없이 그대로 띄운다.
     // 이 카드는 Q4 실플레이 + 이미지 생성을 거쳐야만 도달해 지금까지 화면 검수가 사실상 불가능했다
@@ -529,6 +532,21 @@ const StoryStudio = () => {
   const [consistencyChecks, setConsistencyChecks] = useState<ConsistencyChecks | null>(null);
   /** 요약 storyBible로 덮어써도 유지 — 캐릭터 Step2 시각 앵커(초상·화풍). 20p·미리보기 이미지 일관성에 사용 */
   const visualAnchorBibleRef = useRef<unknown>(location.state?.storyBible ?? null);
+
+  /**
+   * ⚠️ `storyBible` 선언 **뒤**에 있어야 한다 — 챗 아바타 초상이 거기서 온다.
+   * 이어하기 저장분엔 `customCharacter.avatarImageUrl`이 거의 항상 비어 있어서
+   * 그것만 읽으면 아이가 만든 캐릭터 대신 이모지 글리프가 뜬다(T1 사고). 근거·경위는
+   * `resolveCharacterPortraitUrl` 주석. ref가 아니라 state를 읽는 이유 = 초상 도착 시 리렌더가 필요.
+   */
+  const character: BuiltInCharacter | null = customCharacter
+    ? convertToBuiltInCharacter(
+        customCharacter,
+        storyTitle || '',
+        storyTheme || '',
+        resolveCharacterPortraitUrl(customCharacter, storyBible),
+      )
+    : null;
   /**
    * [표지=목표 반영 2026-08-01] 표지에 세울 조연의 이름 + **초상 프리페치에 쓴 입력 그대로**.
    * 티저가 `takePrefetchedPortrait("helpee", inputs)`로 꺼낼 때 입력이 한 글자라도 다르면
@@ -2605,6 +2623,12 @@ const StoryStudio = () => {
       if (savedId) {
         // Update existing story
         updateSavedStory(savedId, {
+          // [T1] 캐릭터도 갱신한다 — 예전엔 최초 `saveStory`에서 한 번만 기록했는데, 자동저장 첫
+          // 발화(Q1 답변 +1초)는 초상 생성(생성→Vision→Storage 업로드)보다 훨씬 빨라서
+          // `avatarImageUrl`이 **영구히 빈 채로** 굳었다 → 이어하기 아바타가 이모지로 떨어짐.
+          // 갱신에 포함하면 초상이 도착한 다음 저장부터 실제 URL이 기록에 남는다.
+          character,
+          customCharacter,
           messages,
           currentQuestion,
           answers,
