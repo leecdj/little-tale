@@ -88,6 +88,38 @@ export function resolveRestoreChoicePrompt(
   return null;
 }
 
+/**
+ * 챗 아바타에 쓸 **캐릭터 초상 URL**을 고른다. 없으면 undefined(= 이모지 글리프 폴백 유지).
+ *
+ * 배경(T1 2026-08-02): 이어하기로 들어오면 아이가 만든 캐릭터 대신 이모지가 떴다.
+ * 아바타 소비부(`StudioChatLog` `aiAvatarUrl`)는 `customCharacter.avatarImageUrl` **하나만** 읽는데,
+ * 그 필드는 저장 기록에 거의 남지 않는다:
+ *  - `saveProgress`의 **갱신 분기는 `customCharacter`를 쓰지 않는다** — 최초 `saveStory` 때 한 번만 기록된다.
+ *    자동저장 첫 발화는 Q1 답변 +1초인데 초상 생성(생성→Vision→Storage 업로드)은 그보다 한참 뒤라,
+ *    최초 기록 시점엔 항상 비어 있고 이후 갱신이 절대 채워주지 않는다.
+ *  - DB 경로는 아예 불가능 — `character_data`는 `toEdgeCharacterPayload` 산출물(LLM 페이로드)이라
+ *    초상 URL을 담지 않으며, 담아서도 안 된다.
+ *
+ * 반면 `storyBible.visualAnchor.selectedImageUrl`은 **매 저장마다 갱신되고**(로컬·DB 양쪽)
+ * 복원도 이미 하고 있다 — 즉 초상은 이미 저장돼 있었고 읽는 쪽이 없었을 뿐이다. 그래서 폴백 소스로 쓴다.
+ *
+ * ⚠️ 빈 문자열/공백을 그대로 흘리면 `<img src="">`가 되어 깨진 아이콘이 뜬다 → 없는 것으로 본다.
+ */
+export function resolveCharacterPortraitUrl(
+  customCharacter: { avatarImageUrl?: unknown } | null | undefined,
+  storyBible: unknown,
+): string | undefined {
+  const clean = (v: unknown): string | undefined => {
+    if (typeof v !== 'string') return undefined;
+    const t = v.trim();
+    return t.length > 0 ? t : undefined;
+  };
+  const direct = clean(customCharacter?.avatarImageUrl);
+  if (direct) return direct;
+  const va = (storyBible as { visualAnchor?: { selectedImageUrl?: unknown } } | null | undefined)?.visualAnchor;
+  return clean(va?.selectedImageUrl);
+}
+
 /** 캐시 vs DB 중 어느 쪽으로 복원할지. */
 export function pickResumeSource(
   cache: { cacheUpdatedAt: number } | null,
