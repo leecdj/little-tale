@@ -81,7 +81,18 @@ https://littletale.co.kr/?error=server_error&error_code=identity_already_exists
 - 로그인 화면에 **세션 교체 경로가 처음 열린다.** 방어는 `chooseSocialFlow` 판정 + 소실 경고
   두 겹뿐이고, 둘 다 `getSavedStories().length`(localStorage) 하나에 의존한다.
 - 결제 화면 카카오 버튼은 **재가입자에게 여전히 실패한다**(설계상 — 소실 방지가 우선).
-  완화만 했다: 실패해도 결제 화면으로 복귀. 근본 해결은 계정 간 승계 RPC(ADR-0024 §E)다.
+  완화만 했다: 실패해도 결제 화면으로 복귀.
+
+  ⚠️ **정정(2026-08-01)**: 초판은 "근본 해결은 계정 간 승계 RPC(ADR-0024 §E)"라고 썼는데
+  **사실이 아니다.** 승계는 이미 구현·배포·라이브다 — `claim-story` Edge Function(ACTIVE,
+  `verify_jwt: true`)이 issue→로그인→redeem→프로필 고정을 처리하고, `src/lib/claimStory.ts`가
+  결제 화면에서 그것을 쓴다. 이메일 전용인 것은 **2단계(로그인)뿐**이고 issue/redeem은 인증
+  방식과 무관하다(`redeem`은 "비익명 세션"만 요구 — `claim-story/index.ts:93`).
+
+  그러므로 남은 것은 "승계를 만드는 일"이 아니라 **소셜 왕복에 승계를 붙이는 일**이고,
+  거기엔 설계 판단이 하나 걸려 있다: 티켓 TTL이 **180초**다(`_shared/claimToken.ts:25`).
+  소셜 왕복은 사용자가 provider 화면에서 머뭇거리면 그 안에 안 끝난다 — TTL을 늘릴지,
+  복귀 후 재발급할지를 정해야 한다. 단순 배선이 아니다.
 - 표식이 sessionStorage에 하나 더 늘었다(`pendingTermsConsent`와 짝을 맞춰 정리해야 한다).
 
 **알려진 잔여 위험 (이번 범위 밖)**
