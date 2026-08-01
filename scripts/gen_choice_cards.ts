@@ -120,6 +120,104 @@ const TARGETS: Record<string, string> = {
   "growth.ep2.bye1.a": "the same red-haired child in a yellow raincoat and red boots cheerfully tidying a bright art classroom, neatly putting paint brushes and art supplies back on a shelf, an easel with a small painting nearby, happy and proud",
 };
 
+/**
+ * [배경 정합 2026-08-01] **한 묶음 안에서 배경이 튀는 카드**를 형제 카드의 배경으로 맞춘다.
+ *
+ * 왜: 같이 보이는 선택지 중 한 장만 기본 언덕이면 "여긴 어디지?"가 생겨 선택 자체가 흔들린다.
+ * 823장 중 775장이 기본 배경이라 **기본 배경 자체는 결함이 아니다** — 문제는 *묶음 안에서*
+ * 튀는 것이다. 그래서 전수 교체가 아니라 편집장이 시트에서 고른 묶음만 손댄다.
+ *
+ * 방법: 참조 이미지를 **둘** 붙인다 — ①자기 자신(캐릭터·행동·소품) ②형제(배경).
+ * 배경을 말로 묘사하지 않는 게 핵심이다. 묘사하면 모델이 새로 그리고, 그러면 형제와 또 어긋난다.
+ */
+const BG_FIX: Record<string, { sibling: string; subject: string; keepAction?: boolean }> = {
+  "growth.ep0.obstacle.a": { sibling: "growth.ep0.obstacle.b",
+    subject: "crawling on hands and knees under a wooden book cart, sneaking quietly with a playful grin" },
+  "growth.ep2.bye1.b": { sibling: "growth.ep2.bye1.a",
+    subject: "standing and gazing proudly at their own rainbow painting on a wooden easel, hands clasped, warm satisfied smile" },
+  // 1차는 배경이 맞았으나 **형제와 너무 닮았다**(편집장 판정) — 둘 다 요정과 나란히 선 전신이라
+  // 두 카드가 한 장처럼 보였다. 배경을 맞추면 구도까지 같아지는 게 이 경로의 함정이다.
+  // → 배경은 유지하되 **구도를 갈라놓는다**: 이쪽은 날개를 들여다보는 클로즈업.
+  "magic.ep1.rest0.b": { sibling: "magic.ep1.rest0.a",
+    subject: "leaning in very close and peering at the tiny fairy's outspread sparkling wings, " +
+      "eyes wide with wonder, hands on knees. CLOSE-UP composition: the child and the fairy fill the frame, " +
+      "seen from the waist up, the glowing wings large and detailed at the center. " +
+      "This must look clearly DIFFERENT from the sibling image — not a full-body shot of the two standing side by side" },
+  // ⚠️ 이 묶음의 형제는 **둘 다 `.0`** 이다. 처음에 `.3`의 형제를 `.1`로 잡았다가 실패했다 —
+  //    `.1`도 사실 기본 언덕이라 참조할 배경이 없었고, 모델이 **없던 침실을 지어냈다**.
+  //    형제는 "배경이 진짜 있는 카드"여야 한다. 이 묶음에서 그건 `.0`(별빛 밤하늘)뿐이다.
+  "magic.rest.2": { sibling: "magic.rest.0",
+    subject: "sitting snugly close beside their small companion, shoulders touching, cozy and content, under the night sky" },
+  "magic.rest.3": { sibling: "magic.rest.0",
+    subject: "stretching both arms high overhead in a big satisfying stretch, eyes closed, relaxed and refreshed, under the night sky" },
+  /**
+   * 🔴 이 카드는 **동작을 형제와 완전히 갈라야** 한다(편집장 3차 판정).
+   *
+   * 경위: 원래 이 짝은 그림이 서로 비슷했고 **배경 차이로만 구분**되고 있었다. 그래서 배경을
+   * 맞추자(3차) 두 장이 사실상 같은 그림이 됐다 — 선택지가 둘인데 그림이 같으면 아이가 뭘
+   * 고르는지 알 수 없다. 배경 정합의 대가로 선택지 구분을 잃으면 순손실이다.
+   *
+   * 형제(.b "두 손으로 꼭 감싸 보자") = 무릎 꿇고 두 손으로 감싸기.
+   * → 이쪽(.a "주머니에 살짝 넣어 두자")은 **서서 한 손으로 주머니에** 넣는다. 자세부터 다르다.
+   */
+  "nature.ep0.rest0.a": { sibling: "nature.ep0.rest0.b",
+    subject: "STANDING UPRIGHT on both feet, slipping a small four-leaf clover INTO the front pocket of their " +
+      "yellow raincoat with one hand — the clover is mostly inside the pocket with only the leaf tips showing, " +
+      "the other hand holds the pocket open — head tilted down toward the pocket with a pleased, secretive smile. " +
+      "CRITICAL: this must look COMPLETELY DIFFERENT from the sibling image. The sibling shows the child KNEELING " +
+      "and cupping the clover in BOTH hands — so here the child must NOT kneel, must NOT crouch, must NOT cup the " +
+      "clover in both hands, and must NOT hold the clover up in front of the chest" },
+};
+
+async function genWithBackground(id: string, sibling: string, subject: string, keepAction = false): Promise<string> {
+  const selfPath = resolve(CARDS, `${id}.webp`);
+  const sibPath = resolve(CARDS, `${sibling}.webp`);
+  for (const p of [selfPath, sibPath]) if (!existsSync(p)) throw new Error(`참조 없음: ${p}`);
+  const selfB64 = readFileSync(selfPath).toString("base64");
+  const sibB64 = readFileSync(sibPath).toString("base64");
+  // 🔴 STYLE을 그대로 쓰지 않는다 — 그 안에 "파스텔 그라데이션 배경 + 흰 구름"이 박혀 있어
+  //    배경을 맞추려는 이 경로와 정면으로 충돌한다. 화풍 문장만 남기고 배경 지시는 형제가 준다.
+  const styleOnly =
+    `Soft rounded children's-book cartoon illustration with thick clean rounded outlines and flat gentle cel shading. ` +
+    `Warm pastel palette. Square 1:1 framing, subject in the lower center. Cheerful, cozy, for ages 4-8. ` +
+    `Absolutely no text, no letters, no words, no captions anywhere in the image.`;
+  const prompt =
+    `${styleOnly}\n\n` +
+    `TWO reference images are attached.\n` +
+    `IMAGE 1 = the card being redrawn. Keep its child character design, outfit, and the objects it holds.\n` +
+    `IMAGE 2 = a sibling card from the same choice set. **Copy its setting and background exactly** — ` +
+    `same room or place, same background colors, same props and furniture, same lighting. ` +
+    `Do NOT use a plain pastel gradient sky or a green grassy hill, and do NOT add a white cloud.\n\n` +
+    (keepAction
+      // 배경만 갈아끼우는 모드 — 동작을 말로 다시 쓰면 원본에서 멀어진다(2026-08-01 2회 확인).
+      ? `Redraw IMAGE 1 with only its background replaced by the setting of IMAGE 2. ${subject}.`
+      : `Draw the same child from IMAGE 1, inside the setting of IMAGE 2, doing this: ${subject}.`);
+  const t0 = Date.now();
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [
+        { inlineData: { mimeType: "image/webp", data: selfB64 } },
+        { inlineData: { mimeType: "image/webp", data: sibB64 } },
+        { text: prompt },
+      ] }],
+      generationConfig: { responseModalities: ["IMAGE"] },
+    }),
+  });
+  if (!res.ok) throw new Error(`${id}: HTTP ${res.status} ${(await res.text()).slice(0, 180)}`);
+  const json = await res.json();
+  const parts = json?.candidates?.[0]?.content?.parts ?? [];
+  const inline = parts.find((p: { inlineData?: { data?: string }; inline_data?: { data?: string } }) => p?.inlineData?.data || p?.inline_data?.data);
+  const b64 = inline?.inlineData?.data || inline?.inline_data?.data;
+  if (!b64) throw new Error(`${id}: 이미지 파트 없음 — ${JSON.stringify(json).slice(0, 200)}`);
+  const png = resolve(CARDS, `${id}.new.png`);
+  writeFileSync(png, Buffer.from(b64, "base64"));
+  execSync(`cwebp -quiet -q 82 "${png}" -o "${resolve(CARDS, `${id}.new.webp`)}"`);
+  execSync(`rm -f "${png}"`);
+  return `${Math.round(Buffer.from(b64, "base64").length / 1024)}KB ${Date.now() - t0}ms`;
+}
+
 async function gen(id: string, subject: string): Promise<string> {
   const refPath = resolve(CARDS, `${id}.webp`);
   if (!existsSync(refPath)) throw new Error(`참조 없음: ${id}.webp`);
@@ -150,9 +248,23 @@ async function gen(id: string, subject: string): Promise<string> {
   return `${Math.round(Buffer.from(b64, "base64").length / 1024)}KB ${Date.now() - t0}ms`;
 }
 
-const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(TARGETS);
+// `--bg`면 배경 정합 모드(BG_FIX) — 형제 카드를 배경 참조로 함께 붙인다.
+const bgMode = process.argv.includes("--bg");
+const argIds = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+const table = bgMode ? BG_FIX : TARGETS;
+const ids = argIds.length ? argIds : Object.keys(table);
 for (const id of ids) {
-  if (!TARGETS[id]) { console.log(`❌ ${id}: TARGETS에 설명 없음`); continue; }
-  try { console.log(`✅ ${id}.new.webp  (${await gen(id, TARGETS[id])})`); }
-  catch (e) { console.log(`❌ ${id}: ${(e as Error).message}`); }
+  const entry = table[id];
+  if (!entry) { console.log(`❌ ${id}: ${bgMode ? "BG_FIX" : "TARGETS"}에 항목 없음`); continue; }
+  try {
+    const note = bgMode
+      ? await genWithBackground(
+          id,
+          (entry as { sibling: string }).sibling,
+          (entry as { subject: string }).subject,
+          (entry as { keepAction?: boolean }).keepAction,
+        )
+      : await gen(id, entry as string);
+    console.log(`✅ ${id}.new.webp  (${note})`);
+  } catch (e) { console.log(`❌ ${id}: ${(e as Error).message}`); }
 }
