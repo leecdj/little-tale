@@ -19,10 +19,11 @@
  *
  * 미저작 키·레거시(goalOptionId 없음)는 null → 호출부가 현행 LLM 폴백(무회귀).
  */
-import { epGoalIdx } from "./companionPalette.ts";
+import { epGoalIdx, optionById } from "./companionPalette.ts";
 import { deterministicTeaserProse } from "./previewTeaserProse.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import { buildSceneSpecForPage, type SceneSpec } from "./companionSceneSpec.ts";
+import { coverArtFor } from "./companionCoverArt.ts";
 
 /** 티저 그림 장면의 페이지 앵커 = 책 p2(놀이). EMOTIONS[1]과 같은 무드를 쓴다. */
 const TEASER_PAGE = 2;
@@ -37,13 +38,20 @@ function firstSentence(prose: string): string | null {
   return s && s.length >= 8 ? s : null;
 }
 
-/** sceneSpec이 기각될 때를 대비한 산문 폴백(프런트 계약상 비면 티저 전체가 실패한다). */
-function buildSceneDescription(heroName: string, scenery?: string, props?: string[]): string {
+/** sceneSpec이 기각될 때를 대비한 산문 폴백(프런트 계약상 비면 티저 전체가 실패한다).
+ *  ⚠️ helpeeName이 있으면 "주인공 단독" 문장을 쓰면 안 된다 — 폴백이 cast를 부정해버린다. */
+function buildSceneDescription(
+  heroName: string, scenery?: string, props?: string[], helpeeName?: string,
+): string {
   const parts = [
-    `Exactly one protagonist: ${heroName}, matching the reference portrait — no other characters anywhere.`,
+    helpeeName
+      ? `Exactly two characters: ${heroName} and ${helpeeName}, each matching their attached reference portrait — no other characters anywhere.`
+      : `Exactly one protagonist: ${heroName}, matching the reference portrait — no other characters anywhere.`,
     scenery ? `Setting: ${scenery}.` : "",
     props?.length ? `Fixed props (same official design every time): ${props.join("; ")}.` : "",
-    "The protagonist is playing happily in this setting, full-bleed 1:1 square storybook illustration,",
+    helpeeName
+      ? `${heroName} is in this setting with ${helpeeName} close by, full-bleed 1:1 square storybook illustration,`
+      : "The protagonist is playing happily in this setting, full-bleed 1:1 square storybook illustration,",
     "environmental background reaching all four edges, no text or letters anywhere.",
   ];
   return parts.filter(Boolean).join(" ");
@@ -60,8 +68,19 @@ export function deterministicTeaserScene(input: {
   goalOptionId: string | undefined;
   heroName: string;
   background: string;
-}): { sceneSpec: SceneSpec; sceneDescription: string } | null {
-  const { theme, variationSeed, goalOptionId, heroName, background } = input;
+  /**
+   * 조연을 표지에 세워도 되는가 = **참조 초상을 첨부할 수 있는가**. 기본 false.
+   *
+   * 왜 플래그인가: 참조 없이 조연을 그리면 텍스트 명세만 남는데, 실측(2026-08-01)에서
+   * 그 경우 시그니처가 통째로 사라졌다(아기 토끼의 하늘색 스카프 소실). 표지는 본편 20p와
+   * 같은 인물이어야 하므로 **참조 첨부 없이는 조연을 켜면 안 된다.**
+   * 첨부에 필요한 조연 초상 선생성은 현재 Q8 이후에 시작되는데(PORTRAIT_PREFETCH_AFTER_QUESTION)
+   * 표지는 Q4 직후에 만들어진다 — 그 타이밍을 앞당기는 배선이 서기 전까지 이 값은 false다.
+   * false면 조연 목표도 현행대로 hero 단독으로 그려진다(무회귀).
+   */
+  allowHelpee?: boolean;
+}): { sceneSpec: SceneSpec; sceneDescription: string; helpeeName?: string } | null {
+  const { theme, variationSeed, goalOptionId, heroName, background, allowHelpee } = input;
   if (!goalOptionId) return null;
 
   // 글과 같은 소스를 쓴다 — 티저 산문이 미저작인 조합은 그림도 결정론화하지 않는다(짝 유지).
@@ -74,15 +93,30 @@ export function deterministicTeaserScene(input: {
   const branch = epGoalIdx(theme, seed, goalOptionId);
   const cols = sceneColumnsFor(theme, seed, branch)?.[TEASER_PAGE];
 
+  // [표지=목표 반영 2026-08-01] 아이가 고른 목표를 그림에 싣는다. 두 경로는 배타다.
+  //   prop  = 목표 상징물만 얹는다(hero 단독 유지 · 이미지 순증 0)
+  //   helpee= 목표가 생물 그 자체 → 조연을 표지에 세운다. **참조 초상 첨부가 전제**다
+  //           (텍스트 명세만으로는 시그니처가 사라진다 — 실측). helpeeName을 돌려주는 이유.
+  //   미등재= 현행 그대로(hero 단독·무소품) — 무회귀.
+  const cover = coverArtFor(goalOptionId);
+  const goalOpt = optionById(goalOptionId) as { helpee?: { name?: string } } | undefined;
+  const helpeeName = cover?.helpee && allowHelpee ? goalOpt?.helpee?.name : undefined;
+  const props = cover?.prop ? [...(cols?.props ?? []), cover.prop] : cols?.props;
+
   const sceneSpec = buildSceneSpecForPage(TEASER_PAGE, {
     beat,
     emotion: TEASER_EMOTION,
     background,
     heroName,
-    // helperName/helpeeName 미전달 = hero 단독 cast (hero-단독 게이트 계약)
+    // helperName은 여전히 미전달 — 동료는 Q4에 정해지고 표지는 Q4 직후라 확정 전이다.
+    ...(helpeeName ? { helpeeName, helpeePages: [TEASER_PAGE] } : {}),
     scenery: cols?.scenery,
-    props: cols?.props,
+    props,
   });
 
-  return { sceneSpec, sceneDescription: buildSceneDescription(heroName, cols?.scenery, cols?.props) };
+  return {
+    sceneSpec,
+    sceneDescription: buildSceneDescription(heroName, cols?.scenery, props, helpeeName),
+    ...(helpeeName ? { helpeeName } : {}),
+  };
 }
