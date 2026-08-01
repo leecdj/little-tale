@@ -33,6 +33,7 @@ import { buildCompanionGuide, phaseLocalIndex } from "../_shared/companionChat.t
 import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
 import { renderAuthoredTurn } from "../_shared/prompts/companionTemplates.ts";
 import { deriveCompanionCast } from "../_shared/prompts/companionCast.ts";
+import { coverArtFor } from "../_shared/prompts/companionCoverArt.ts";
 import { BEATS_SPROUT } from "../_shared/prompts/companionBeats.ts";
 import { buildGarnishPrompts } from "../_shared/prompts/companionQuestion.ts";
 import {
@@ -206,12 +207,29 @@ serve(async (req) => {
       const cast = previousAnswers.length >= helperBeatQ
         ? deriveCompanionCast(theme, previousAnswers, seed, memChar.name)
         : undefined;
+      // [표지=목표 반영 2026-08-01] **표지에 조연이 서는 목표**에 한해 조연 정체를 한 턴 앞당겨 보낸다.
+      //
+      // 왜 `cast`에 섞지 않고 별도 필드인가: `cast`의 의미(Q8 초상 프리페치 트리거)를 건드리면
+      //   사물 목표까지 초상 생성이 Q8→Q4로 당겨져 **중도 이탈자 몫 이미지 비용**이 늘어난다
+      //   (PORTRAIT_PREFETCH_AFTER_QUESTION=8이 존재하는 바로 그 이유). 새 필드는 이 목표들에만
+      //   실리므로 나머지 경로는 바이트 동일하다.
+      // 왜 Q3에 확정 가능한가: helpee는 **아이가 고르지 않는다** — 목표(Q3)가 정한다
+      //   (deriveCompanionCast에서 goalOpt가 소스, helper는 state.helperId로 분리).
+      //   helper를 앞당기면 안 되는 이유(아이가 Q4에서 고르기 전엔 팔레트 기본값 폴백)와 무관하다.
+      // 소비처는 표지 참조 초상 첨부 하나다 — **참조 없이 조연을 그리면 시그니처가 사라진다**(실측).
+      const coverHelpee = coverArtFor(stateV2.goalId)?.helpee
+        ? (cast ?? deriveCompanionCast(theme, previousAnswers, seed, memChar.name)).helpee
+        : undefined;
       // [보안 7단계 P1-13] 질문 원문에는 subNameTokens로 **아이 실명이 치환**돼 있다
       // (팔레트에 {이름} 계열 토큰 111개). 내용 대신 길이만 남긴다 — 진단 가치는 유지된다.
       console.log("Generated question:", mapped.question.length, "chars");
       console.log(`[story-questions] TOTAL_ms=${Date.now() - t0} authored=1 garnish=${totalAttempts} level=${storyLevel} qNum=${currentQuestionNumber}`);
       // 순수 추가 필드 — 구 프론트는 무시하고, 신 프론트는 없으면 현행대로 동작한다(배포 순서 무관).
-      return successResponse(cast ? { ...mapped, cast } : mapped);
+      return successResponse({
+        ...mapped,
+        ...(cast ? { cast } : {}),
+        ...(coverHelpee ? { coverHelpee } : {}),
+      });
     }
 
     // Build prompt context

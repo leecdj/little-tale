@@ -89,6 +89,13 @@ serve(async (req) => {
       childName,
       variationSeed = 0,
       goalOptionId,
+      /**
+       * [표지=목표 반영] 프런트가 **조연 참조 초상을 이미 확보했을 때만** true로 보낸다.
+       * 참조 없이 조연을 그리면 시그니처가 통째로 사라져(실측: 하늘색 스카프 소실) 표지와
+       * 본편 20p의 조연이 달라진다. 그래서 결정권을 서버가 아니라 **초상을 가진 쪽**에 둔다.
+       * 미전달/false면 조연 목표도 hero 단독으로 그려진다(현행과 동일 — 무회귀).
+       */
+      allowHelpee,
     } = await req.json();
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
@@ -132,6 +139,7 @@ serve(async (req) => {
           goalOptionId: typeof goalOptionId === "string" ? goalOptionId : undefined,
           heroName: characterName,
           background: setting,
+          allowHelpee: allowHelpee === true,
         })
       : null;
     if (detProse && detScene) {

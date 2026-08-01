@@ -63,7 +63,7 @@ import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/li
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
 import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
-import { prefetchPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
+import { prefetchPortrait, takePrefetchedPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
 import { isSummaryUsable, type SceneSpecLite } from "@/lib/previewAsync";
 import { buildPreviewOfferText } from "@/lib/previewOfferCopy";
@@ -114,6 +114,18 @@ type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
  * 로드가 몇 백 ms 늦을 수 있다. 정상 경로에선 신호가 먼저 와서 이 타이머는 취소된다.
  */
 const RECALL_FAIL_OPEN_MARGIN_MS = 3000;
+
+/**
+ * [표지=목표 반영] 표지를 만들기 전에 **조연 초상을 기다리는 상한**(ms).
+ *
+ * 리드타임은 보통 충분하다 — 초상은 Q3 답변 직후 시작되고 표지는 Q4에 답한 뒤에 만들어지므로
+ * 아이가 카드를 읽고 고르는 한 턴이 통째로 벌린다. 이 상한은 그 턴이 유난히 짧았거나
+ * 초상 생성이 느릴 때만 걸린다.
+ *
+ * 왜 무한정 기다리지 않는가: 표지는 결제 후크이고 늦으면 후크 자체가 죽는다. 그리고 조연이
+ * 빠진 표지는 **회귀가 아니라 현행 동작**이다 — 잃는 것이 작고 얻는 것(빠른 표지)이 크다.
+ */
+const COVER_HELPEE_WAIT_MS = 6000;
 
 export interface Message {
   id?: string;
@@ -494,6 +506,13 @@ const StoryStudio = () => {
   const [consistencyChecks, setConsistencyChecks] = useState<ConsistencyChecks | null>(null);
   /** 요약 storyBible로 덮어써도 유지 — 캐릭터 Step2 시각 앵커(초상·화풍). 20p·미리보기 이미지 일관성에 사용 */
   const visualAnchorBibleRef = useRef<unknown>(location.state?.storyBible ?? null);
+  /**
+   * [표지=목표 반영 2026-08-01] 표지에 세울 조연의 이름 + **초상 프리페치에 쓴 입력 그대로**.
+   * 티저가 `takePrefetchedPortrait("helpee", inputs)`로 꺼낼 때 입력이 한 글자라도 다르면
+   * null이 돌아온다(잘못 그려둔 조연 재사용 방지 계약). 그래서 계산식을 복제하지 않고 기억한다.
+   * null이면 이 세션은 표지에 조연을 세우지 않는다(사물 목표이거나 구 edge 배포).
+   */
+  const coverHelpeeRef = useRef<{ name: string; inputs: PortraitInputs } | null>(null);
   // Phase 2: DB write-through — 진행중 동화를 sessionStorage뿐 아니라 DB에도 영속화 (탭닫기/기기변경 복원용)
   const dbStoryIdRef = useRef<string | null>(null);
   const creatingDbRef = useRef(false);
@@ -1069,6 +1088,10 @@ const StoryStudio = () => {
       const helpeeTrait = (c.helpee as { traitByWorld?: Record<string, string> }).traitByWorld?.[w]
         ?? c.helpee.trait ?? "";
       const inputs: PortraitInputs = { name: c.helpee.name, trait: helpeeTrait, artStyle };
+      // [표지=목표 반영] 티저가 같은 입력으로 초상을 꺼내려면 **바로 이 입력**을 기억해야 한다.
+      //   takePrefetchedPortrait는 입력이 하나라도 다르면 null을 준다(잘못 그려둔 조연 재사용 방지).
+      //   여기서 기록하면 티저 쪽이 계산식을 복제하지 않아도 되어 드리프트가 원천 차단된다.
+      coverHelpeeRef.current = { name: c.helpee.name, inputs };
       prefetchPortrait<HelperPortrait>("helpee", inputs, (i) =>
         generateHelperPortrait(i.name, i.trait, i.artStyle),
       );
@@ -1244,6 +1267,23 @@ const StoryStudio = () => {
         accentColor: customCharacter?.accentColor,
       };
 
+    // [표지=목표 반영 2026-08-01] 조연을 표지에 세울 **자격 심사**가 여기다.
+    //   참조 초상 없이 그리면 시그니처가 통째로 사라져(실측: 하늘색 스카프 소실) 표지와 본편
+    //   20p의 조연이 달라진다. 그래서 "초상을 실제로 손에 쥐었을 때"만 서버에 조연을 요청한다.
+    //   대기 상한을 두는 이유: 표지는 결제 후크라 늦으면 후크 자체가 죽는다 — 초상이 늦으면
+    //   조연을 포기하고 hero 단독으로 간다(현행 동작 = 안전한 폴백).
+    const coverHelpee = coverHelpeeRef.current;
+    const helpeePortrait = coverHelpee
+      ? await Promise.race([
+          takePrefetchedPortrait<HelperPortrait>("helpee", coverHelpee.inputs) ?? Promise.resolve(null),
+          new Promise<null>((r) => setTimeout(() => r(null), COVER_HELPEE_WAIT_MS)),
+        ]).catch(() => null)
+      : null;
+    const coverHelpeeReady = !!helpeePortrait?.url && !!coverHelpee;
+    if (coverHelpee && !coverHelpeeReady) {
+      console.info("[preview] 조연 초상 미확보 — 표지는 주인공 단독으로 진행");
+    }
+
     onStage("이야기를 한 장면으로 모으는 중…", PREVIEW_STAGE.TEXT);
     const previewRes = await fetchWithTimeout(
       `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-preview-pages`,
@@ -1268,6 +1308,8 @@ const StoryStudio = () => {
           //     qa(=pendingAnswers 유래)는 optionId를 담아 온다. 없으면 백엔드가 LLM 폴백.
           variationSeed,
           goalOptionId: qa.find((a) => /\.goal\.\d$/.test(a.optionId ?? ""))?.optionId,
+          // 조연 참조 초상을 **손에 쥔 경우에만** 서버가 조연을 cast에 올린다(위 자격 심사).
+          ...(coverHelpeeReady ? { allowHelpee: true } : {}),
         }),
       },
       45_000,
@@ -1334,6 +1376,17 @@ const StoryStudio = () => {
           theme: storyTheme || "adventure",
           ...(previewSetting ? { setting: previewSetting } : {}),
           ...(previewSceneSpec ? { sceneSpec: previewSceneSpec } : {}),
+          // 표지에 조연이 올랐으면 **참조 초상을 반드시 함께** 보낸다 — cast에 조연이 있는데
+          //   참조가 없으면 buildSceneBlock이 순번 없는 "side character" 줄만 방출하고 모델이
+          //   외형을 지어낸다(본편과 다른 조연 = 표지 계약 위반). 위 자격 심사가 이 짝을 보장한다.
+          ...(coverHelpeeReady && helpeePortrait
+            ? {
+                helpeeAnchor: { name: coverHelpee!.name, appearance: helpeePortrait.appearance },
+                ...(helpeePortrait.url.startsWith("data:")
+                  ? { helpeeReferenceImageDataUrl: helpeePortrait.url }
+                  : { helpeeReferenceImageUrl: helpeePortrait.url }),
+              }
+            : {}),
           referenceImageUrl,
           referenceImageDataUrl,
           storyBible: previewBiblePayload,
@@ -2398,6 +2451,12 @@ const StoryStudio = () => {
       //   초상→페이지 이미지 2번 직렬 대기(~18초)를 없앤다. 설계 §4-A.
       //   data.cast가 없으면(구 edge 배포) 아무 일도 안 하고 현행대로 동작한다 → 배포 순서 무관.
       if (nextQuestion >= PORTRAIT_PREFETCH_AFTER_QUESTION) startPortraitPrefetch(data.cast);
+      // [표지=목표 반영 2026-08-01] 표지에 조연이 서는 목표에서만 조연 초상을 **앞당겨** 시작한다.
+      //   표지는 Q4 답변 직후 만들어지는데 위 프리페치는 Q8부터라, 그대로면 표지 시점에 참조가 없다.
+      //   서버가 이 필드를 그 목표에만 실어 보내므로(story-questions `coverHelpee`) 나머지 세션은
+      //   현행대로 Q8이다 — 중도 이탈자 몫 이미지 비용이 늘지 않는다.
+      //   ⚠️ 초상은 **표지에 조연을 그릴 자격**이다. 준비 안 되면 티저가 hero 단독으로 폴백한다.
+      if (data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
     } catch (error) {
       console.error("Error generating question:", error);
       toast({

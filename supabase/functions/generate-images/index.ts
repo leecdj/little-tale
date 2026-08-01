@@ -381,6 +381,11 @@ serve(async (req) => {
     }
 
     console.log(`${type} image generated successfully`);
+    // [원가 계측 2026-08-01] 실제로 **생성에 성공한** 이미지만 센다(요청 수 아님 — 실패·폴백은
+    //   과금이 다르다). 지금까지 "무료 세션 한 건이 이미지를 몇 장 쓰는가"를 코드 경로로 추정만
+    //   해 왔는데, 그 추정이 조연 초상 선생성 시점 같은 비용 결정의 유일한 근거였다.
+    //   PII 0 — 단계 이름 하나뿐이라 기존 퍼널 카운터와 같은 계약이다.
+    bumpFunnel("image_generated");
 
     return new Response(
       JSON.stringify({
