@@ -43,8 +43,10 @@ export const ImagePage = forwardRef<HTMLDivElement, {
   /** 잠금 페이지 왼쪽 = 캐릭터 초상(확정 설계 2026-07-11) — 없으면 기존 잠금 플레이스홀더 */
   portraitUrl?: string;
   characterName?: string;
+  /** [B] 이 삽화가 **방금 도착했나** — 켜진 동안만 develop-in을 건다(상시 금지, 아래 img 주석) */
+  justArrived?: boolean;
   onRetry?: () => void;
-}>(({ page, isLocked, portraitUrl, characterName, onRetry }, ref) => (
+}>(({ page, isLocked, portraitUrl, characterName, justArrived, onRetry }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent pointer-events-none" />
@@ -80,10 +82,20 @@ export const ImagePage = forwardRef<HTMLDivElement, {
             <ImageGenLoader />
           </div>
         ) : page.imageUrl ? (
+          /* [B] 삽화 도착 연출 — 자리표시(ImageGenLoader)에서 그림으로 **툭** 바뀌던 순간을
+             "현상되듯 자리잡는" 0.5s로 만든다. 결제 후 16장이 채워지는 구간이 여정 최장인데
+             그동안 도착이 사건이 아니었다.
+             🔴 `justArrived`가 켜진 동안만 클래스를 건다 — 상시로 걸면 안 된다(실측 근거는
+             PreviewStory의 justArrivedPages 주석). react-pageflip이 안 보이는 페이지를
+             display:none으로 두는데, CSS 애니메이션은 거기서 진행하지 않으므로 상시 클래스는
+             "도착할 때"가 아니라 "그 페이지로 넘어갈 때마다" 재생된다. */
           <img
             src={page.imageUrl}
             alt={`페이지 ${page.number} 삽화`}
-            className="w-full h-full object-cover"
+            className={cn(
+              "w-full h-full object-cover",
+              justArrived && "animate-develop-in motion-reduce:animate-none",
+            )}
           />
         ) : (
           <div className="w-full h-full p-4 sm:p-6 flex flex-col items-center justify-center gap-3 text-center">
@@ -198,9 +210,11 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   characterName?: string;
   /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
   freeShotUrls?: string[];
+  /** [B] 이 삽화가 **방금 도착했나** — ImagePage와 같은 계약 */
+  justArrived?: boolean;
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, onPayClick, onRetry }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, justArrived, onPayClick, onRetry }, ref) => {
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
@@ -246,10 +260,14 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
           ) : page.isGeneratingImage ? (
             <ImageGenLoader />
           ) : page.imageUrl ? (
+            /* [B] 모바일 펼침(SpreadPage)도 같은 도착 연출 — 위 ImagePage 주석 참조 */
             <img
               src={page.imageUrl}
               alt={`페이지 ${page.number} 삽화`}
-              className="w-full h-full object-cover object-center"
+              className={cn(
+                "w-full h-full object-cover object-center",
+                justArrived && "animate-develop-in motion-reduce:animate-none",
+              )}
             />
           ) : (
             <div className="w-full h-full p-3 flex flex-col items-center justify-center gap-2 text-center">
@@ -328,7 +346,15 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
               <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white leading-snug break-keep drop-shadow-[0_2px_6px_rgba(0,0,0,0.55)]">
                 {title}
               </h2>
-              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">{coverByline(author)}</p>
+              {/* [C] 이름이 쓰여진다 — North Star("읽는 아이에서 만드는 아이로")가 화면에서 실제로
+                  일어나는 유일한 순간. 지금까지 바이라인은 이미 완성된 채 나타나 "내가 만들었다"가
+                  사건이 아니라 상태였다. inline-block이 필요하다: clip-path는 요소 박스를 자르므로
+                  블록이면 줄 전체 폭이 잘려 왼쪽부터 빈 공간이 지나간다. */}
+              <p className="text-sm text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]">
+                <span className="inline-block animate-write-in motion-reduce:animate-none">
+                  {coverByline(author)}
+                </span>
+              </p>
             </div>
           </>
         ) : (
@@ -342,7 +368,12 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
                 {title}
               </h2>
               <div className="w-11 h-0.5 bg-gold mx-auto my-5" />
-              <p className="text-sm text-muted-foreground">{coverByline(author)}</p>
+              {/* [C] 삽화 없는 표지도 같은 순간을 갖는다 — 위 분기 주석 참조 */}
+              <p className="text-sm text-muted-foreground">
+                <span className="inline-block animate-write-in motion-reduce:animate-none">
+                  {coverByline(author)}
+                </span>
+              </p>
             </div>
           </div>
         )}

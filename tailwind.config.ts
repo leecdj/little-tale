@@ -222,6 +222,20 @@ export default {
           from: { opacity: "0", transform: "scaleY(0)" },
           to: { opacity: "1", transform: "scaleY(1)" },
         },
+        // [2026-08-01] 표지 바이라인 전용 — 이름이 왼쪽부터 "쓰여진다". draw-in(세로 룰)의 가로 형제.
+        // clip-path로만 공개해 **글자 자체는 움직이지 않는다** — pop을 무박스 텍스트에 금지한 것과 같은
+        // 이유다(§6). 아직 못 읽는 아이도 "지금 내 이름이 적히고 있다"를 형태로 본다.
+        "write-in": {
+          from: { clipPath: "inset(0 100% 0 0)" },
+          to: { clipPath: "inset(0 0 0 0)" },
+        },
+        // [2026-08-01] 삽화 도착 — 사진이 현상되듯 자리를 잡는다.
+        // pop(scale .85→1.04→1)을 쓰지 않는 이유: 그림이 튀어 산만하고, 페이지 프레임 안에서
+        // 오버슈트가 잘려 보인다. 도착을 알리되 읽기를 방해하지 않는 최소 진폭(1.03→1)만 쓴다.
+        "develop-in": {
+          from: { opacity: "0", transform: "scale(1.03)" },
+          to: { opacity: "1", transform: "none" },
+        },
       },
       animation: {
         "rotate-hint": "rotate-hint 2.4s ease-in-out infinite",
@@ -241,6 +255,10 @@ export default {
         // both = 지연 대기 중에도 from 상태(투명)를 유지 → stagger 중 깜빡임 방지
         "rise-in": "rise-in 0.34s cubic-bezier(0.2,0.7,0.3,1) both",
         "draw-in": "draw-in 0.42s cubic-bezier(0.2,0.7,0.3,1) both",
+        // 0.8s = 이름 2~4자가 "그어지는" 속도. 0.4s면 페이드로 읽히고, 1.2s를 넘기면 기다림이 된다.
+        // linear인 이유: 손으로 쓰는 속도는 일정하다 — ease-out을 쓰면 끝에서 미끄러진다.
+        "write-in": "write-in 0.8s linear both",
+        "develop-in": "develop-in 0.5s cubic-bezier(0.2,0.7,0.3,1) both",
       },
     },
   },

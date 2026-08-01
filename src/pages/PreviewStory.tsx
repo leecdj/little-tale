@@ -25,6 +25,8 @@ import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, worldMetaFromPreset, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useBgm } from "@/hooks/useBgm";
+import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
+import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
@@ -218,6 +220,12 @@ const CHECKOUT_IMAGE_FLUSH_TIMEOUT_MS = 6_000;
  * (비차단 오버레이라 이 시간이 사용자를 붙잡지는 않는다.)
  */
 const UNLOCK_CELEBRATION_MS = 3800;
+
+/**
+ * [B] "방금 도착했다"로 치는 창(ms). `develop-in` 0.5s보다 **길어야** 한다 —
+ * 재생 도중에 클래스가 떨어지면 그림이 중간 상태(반투명)에서 튀어 최종 상태로 점프한다.
+ */
+const IMAGE_ARRIVAL_WINDOW_MS = 700;
 
 /**
  * 해금 차임 — 결제 완료 순간 1회. 챗의 `scene-complete`(장면 완성음)를 재사용한다.
@@ -2213,6 +2221,78 @@ const PreviewStory = () => {
     [hasPaidDigital, storyPages.length, imageProgress.imagesDone, imageGenStats.paidScope, imageGenStats.exhausted],
   );
 
+  /**
+   * [B] 방금 도착한 삽화 — **도착 순간에만** 연출한다.
+   *
+   * 🔴 왜 `<img>`에 클래스를 상시로 걸지 않는가 (브라우저 실측 2026-08-01):
+   * react-pageflip은 보이지 않는 페이지를 `display:none`으로 둔다(`stf__item --soft`). CSS
+   * 애니메이션은 렌더되지 않는 요소에서 **진행하지 않는다** — 실측에서 그 이미지들의
+   * `getAnimations()`가 전부 `[]`였고 computed opacity가 `from`(0)에 멈춰 있었다.
+   * 즉 상시 클래스는 "삽화가 도착할 때"가 아니라 **"그 페이지로 넘어갈 때마다"** 재생돼,
+   * 페이지를 오갈 때마다 그림이 매번 페이드하고 넘김 모션(`flip`)과 겹친다.
+   *
+   * → 도착한 페이지 번호를 짧게만 표시하고 창이 지나면 뗀다. 안 보는 페이지의 도착은 조용히
+   *   지나가고(어차피 display:none이라 안 보인다), 보고 있는 페이지에서만 연출이 보인다.
+   * 첫 관측은 기준선이다 — 완성본 재열람에서 20장이 한꺼번에 "도착"으로 잡히지 않게.
+   */
+  const [justArrivedPages, setJustArrivedPages] = useState<ReadonlySet<number>>(() => new Set());
+  const seenImagePagesRef = useRef<Set<number> | null>(null);
+  useEffect(() => {
+    const withImage = pagesWithImage(storyPages);
+    const fresh = pickJustArrivedPages(seenImagePagesRef.current, withImage);
+    seenImagePagesRef.current = withImage;
+    if (fresh.length === 0) return;
+    setJustArrivedPages((prev) => new Set([...prev, ...fresh]));
+    const timer = window.setTimeout(() => {
+      setJustArrivedPages((prev) => {
+        const next = new Set(prev);
+        for (const n of fresh) next.delete(n);
+        return next;
+      });
+    }, IMAGE_ARRIVAL_WINDOW_MS);
+    return () => window.clearTimeout(timer);
+  }, [storyPages]);
+
+  /**
+   * [A] 진짜 완성의 순간 — **마지막 삽화가 도착할 때** 축하한다.
+   *
+   * 왜: 컨페티·차임은 `handlePaymentSuccess`(결제 confirm)에서만 터졌고, 그 **직후에야**
+   * `completePaidBookInBackground`가 16장 생성을 시작한다. 즉 축하가 클라이맥스가 아니라
+   * **대기의 출발선**에 붙어 있었고, 정작 책이 다 그려지는 순간에는 정적인 완독 카드 문구
+   * ("동화책이 완성됐어요!")뿐이라 감정 곡선이 뒤집혀 있었다.
+   *
+   * 결제 축하는 **그대로 둔다** — 그 순간에도 실제로 일어난 일이 있다(본문 20장이 즉시 열린다).
+   * 두 축하는 사이에 16장 생성이 끼어 수십 초 이상 떨어지므로 연속 반복으로 들리지 않는다.
+   *
+   * 판정 규칙 본체는 순수 lib(`bookCompleteCelebration.ts`)에 있다 — 규칙이 "언제 축하하나"가
+   * 아니라 **"언제 축하하지 않나"**(재열람·재렌더·미결제)라서, 그 3개가 전부 사고 후보다.
+   */
+  const lastImagesDoneRef = useRef<number | null>(null);
+  useEffect(() => {
+    const done = imageProgress.imagesDone;
+    const prev = lastImagesDoneRef.current;
+    lastImagesDoneRef.current = done;
+    if (
+      !shouldCelebrateBookComplete({
+        prevImagesDone: prev,
+        imagesDone: done,
+        totalPages: STORYBOOK_PAGE_COUNT,
+        hasPaidDigital,
+      })
+    ) {
+      return;
+    }
+    setUnlockCelebration(true);
+    playUnlockChime();
+    if (unlockCelebrationTimerRef.current !== null) {
+      window.clearTimeout(unlockCelebrationTimerRef.current);
+    }
+    unlockCelebrationTimerRef.current = window.setTimeout(
+      () => setUnlockCelebration(false),
+      UNLOCK_CELEBRATION_MS,
+    );
+  }, [imageProgress.imagesDone, hasPaidDigital]);
+
   const readAloudPages = useMemo(
     () =>
       (hasPaidDigital ? storyPages : storyPages.slice(0, FREE_PREVIEW_PAGES)).map((p) => ({
@@ -2433,6 +2513,7 @@ const PreviewStory = () => {
                             /* [2026-07-08 결말노출 수정] 텍스트 잠금은 플래그 무관 상시 — 무료범위 밖·미결제면 잠금 */
                             isTextLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                             isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
+                            justArrived={justArrivedPages.has(page.number)}
                             authorName={authorName}
                             storyTitle={storyTitle}
                             portraitUrl={paywallPortraitUrl}
@@ -2449,6 +2530,7 @@ const PreviewStory = () => {
                             isLocked={page.number > FREE_PREVIEW_PAGES && !hasPaidDigital}
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
+                            justArrived={justArrivedPages.has(page.number)}
                             onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                           />,
                           <TextPage
