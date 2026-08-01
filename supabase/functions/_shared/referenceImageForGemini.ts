@@ -26,7 +26,7 @@ import { fetchWithTimeout } from "./fetchWithTimeout.ts";
  *
  * 🔴 어긋나면 참조 초상이 전부 거부되고 **캐릭터 일관성이 조용히 죽는다**(절대룰 #8) —
  * 이미지는 계속 생성되므로 에러도 안 나고, 주인공 얼굴만 페이지마다 달라진다.
- * 그래서 전환 기간에는 **양쪽 호스트를 모두 허용**한다. `SUPABASE_ALT_URL`이 없으면
+ * 그래서 전환 기간에는 **양쪽 호스트를 모두 허용**한다. `STORAGE_ALT_URL`이 없으면
  * 동작은 종전과 byte-동일하다(허용 호스트 1개).
  */
 export function pickAllowedImageUrl(
@@ -143,10 +143,12 @@ export async function resolveReferenceImageInlinePart(input: {
   const fromBible = tryDataString(vaUrl);
   if (fromBible) return fromBible;
 
-  // `SUPABASE_ALT_URL` — vanity 서브도메인/커스텀 도메인 전환 기간의 **두 번째 허용 호스트**.
+  // `STORAGE_ALT_URL` — vanity 서브도메인/커스텀 도메인 전환 기간의 **두 번째 허용 호스트**.
   // 미설정이면 허용 호스트가 1개라 종전과 동일하다(위 함수 주석 참조).
+  // ⚠️ 이름에 `SUPABASE_` 접두사를 쓰면 안 된다 — 플랫폼이 예약어로 거부한다(실측 2026-08-01:
+  //    "Env name cannot start with SUPABASE_, skipping"). 그래서 `STORAGE_` 접두사를 쓴다.
   const httpsPick = (u: unknown): string | null =>
-    pickAllowedImageUrl(u, Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_ALT_URL"));
+    pickAllowedImageUrl(u, Deno.env.get("SUPABASE_URL"), Deno.env.get("STORAGE_ALT_URL"));
 
   const remote =
     httpsPick(input.referenceImageUrl) ||
