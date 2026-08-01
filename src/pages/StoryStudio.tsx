@@ -97,15 +97,23 @@ import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { trackFunnel } from '@/lib/funnelClient';
 import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
-import { summaryRecallCards } from "@/lib/summaryRecall";
+import { summaryRecallCards, recallGateHoldMs } from "@/lib/summaryRecall";
 import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
-import { m } from "motion/react";
+import { m, useReducedMotion } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 
 type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
+
+/**
+ * 회상 게이트 fail-open 여유(ms). 회상 한 바퀴(recallHoldMs)에 이만큼을 더한 시점까지
+ * 완료 신호가 안 오면 시간이 대신 제목 팝업을 연다. 여유가 필요한 이유는 회상이 **낭독이
+ * 끝난 뒤에야** 마운트되기 때문 — 백스톱은 "회상만 남은" 시점부터 세지만 마운트·이미지
+ * 로드가 몇 백 ms 늦을 수 있다. 정상 경로에선 신호가 먼저 와서 이 타이머는 취소된다.
+ */
+const RECALL_FAIL_OPEN_MARGIN_MS = 3000;
 
 export interface Message {
   id?: string;
@@ -326,6 +334,8 @@ const StoryStudio = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { isLoggedIn } = useAuth();
+  /** 회상 게이트 길이 판정용 — 모션 감소면 순환이 없어 기다릴 연출 자체가 없다. */
+  const prefersReducedMotion = useReducedMotion();
 
   const location = useLocation();
   // ⚠️ searchParams는 dev 전용 theme 오버라이드(:385)가 계속 쓴다 — 지우지 말 것.
@@ -798,6 +808,18 @@ const StoryStudio = () => {
   //   (요약 완료 즉시 팝업) 동작을 그대로 보존.
   const finaleNarrationDoneRef = useRef(false);
   const finaleSummaryDoneRef = useRef(false);
+  /**
+   * [2026-08-01] 조각 회상이 한 바퀴를 돌았는가 — 제목 팝업의 세 번째 게이트.
+   * 종전엔 요약이 빨리 오면 회상이 1초 만에 팝업에 덮여 사라졌다(CEO 실사용 관측).
+   * 🔴 **기본값 true**가 안전한 방향이다 — 회상이 안 뜨는 경로(카드 0장·모션 감소·
+   *    컴포넌트 미마운트)에서 false로 남으면 제목 팝업이 영원히 안 열려 여정이 죽는다.
+   *    피날레 착수 때 "회상이 실제로 기다릴 시간이 있을 때만" false로 무장한다.
+   */
+  const finaleRecallDoneRef = useRef(true);
+  /** 이번 피날레에서 회상이 잡아둘 시간(ms) — 백스톱 길이 계산용. 0이면 게이트 무장 안 함. */
+  const recallHoldMsRef = useRef(0);
+  /** fail-open 백스톱 타이머 — 회상 신호가 유실돼도 팝업은 반드시 열린다. */
+  const recallFailOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finalePendingRef = useRef(false); // q10 finale 플로우에서만 활성
   /** [편집장 2026-07-17] 피날레 풀스크린이 떠 있는 동안 마무리 멘트를 보류 — 연출 뒤에 말하기(순서 보장). */
   const interstitialOpenRef = useRef(false);
@@ -808,12 +830,59 @@ const StoryStudio = () => {
         pending: finalePendingRef.current,
         narrationDone: finaleNarrationDoneRef.current,
         summaryDone: finaleSummaryDoneRef.current,
+        recallDone: finaleRecallDoneRef.current,
       })
     ) {
       finalePendingRef.current = false;
+      if (recallFailOpenTimerRef.current) {
+        clearTimeout(recallFailOpenTimerRef.current);
+        recallFailOpenTimerRef.current = null;
+      }
       setShowTitleSelection(true);
+      return;
+    }
+    // 🔴 fail-open 백스톱 — **회상만 남았을 때** 비로소 건다.
+    //   회상 컴포넌트가 안 뜨거나(레이아웃 경로 변화) 언마운트되면 onFirstPassDone이
+    //   영영 안 와서 제목 팝업이 안 열린다 = 여정이 여기서 죽는다. 연출은 회수 가능하지만
+    //   막힌 여정은 회수 불가라, 신호가 없으면 시간이 대신 연다.
+    //   낭독·요약이 아직이면 걸지 않는다 — 그쪽 대기까지 백스톱이 먹으면 원래 게이트를 깬다.
+    const onlyRecallPending =
+      finalePendingRef.current &&
+      finaleNarrationDoneRef.current &&
+      finaleSummaryDoneRef.current &&
+      !finaleRecallDoneRef.current;
+    if (onlyRecallPending && !recallFailOpenTimerRef.current) {
+      recallFailOpenTimerRef.current = setTimeout(() => {
+        recallFailOpenTimerRef.current = null;
+        openRecallGate();
+      }, recallHoldMsRef.current + RECALL_FAIL_OPEN_MARGIN_MS);
     }
   };
+  /**
+   * 회상 한 바퀴 완료(또는 백스톱 만료) — 게이트를 열고 팝업 조건을 재평가한다.
+   *
+   * ⚠️ **참조가 안정적이어야 한다**(useCallback). 이 함수는 SummaryRecall의 홀드 타이머
+   *    effect deps에 들어가므로, 매 렌더 새로 만들면 StoryStudio가 리렌더될 때마다
+   *    타이머가 리셋돼 완료 신호가 무기한 밀린다(검수 지적).
+   *    최신 maybeOpenTitleDialog는 ref로 읽는다 — 그 함수는 ref·setState만 만지지만
+   *    참조는 매 렌더 바뀌므로 deps에 넣으면 안정성이 깨진다.
+   */
+  const maybeOpenTitleDialogRef = useRef(maybeOpenTitleDialog);
+  maybeOpenTitleDialogRef.current = maybeOpenTitleDialog;
+  const openRecallGate = useCallback(() => {
+    finaleRecallDoneRef.current = true;
+    // 요약이 이미 도착했으면 회상은 제 몫을 다 했다 — 여기서 퇴장시키고 팝업에 자리를 넘긴다.
+    // 아직이면 계속 돌린다(원래 역할: 요약 대기 채우기). 그 경우는 요약 finally가 끈다.
+    if (finaleSummaryDoneRef.current) setFinaleRecallActive(false);
+    maybeOpenTitleDialogRef.current();
+  }, []);
+  // 언마운트 시 백스톱 타이머 정리 — 떠난 화면에 setState 하지 않는다.
+  useEffect(
+    () => () => {
+      if (recallFailOpenTimerRef.current) clearTimeout(recallFailOpenTimerRef.current);
+    },
+    [],
+  );
   // D7: 버블 시퀀서 — companion ON + sayBubbles 있을 때만 활성화
   const bubbleSequencer = useBubbleSequencer({
     storyId: currentStoryId ?? ttsSessionIdRef.current,
@@ -2015,6 +2084,16 @@ const StoryStudio = () => {
         // [S9] 요약 대기 = 조각 회상 구간. 마무리 멘트 낭독 중엔 버블 reveal 게이트가 우선이라
         //   회상은 낭독이 끝난 뒤(점 3개가 뜨던 바로 그 시점)부터 보인다.
         setFinaleRecallActive(true);
+        // [2026-08-01] 회상 게이트 무장 — 기다릴 연출이 실제로 있을 때만 false로 내린다.
+        //   holdMs가 0이면(회상 카드 0장 = 점 3개 폴백, 또는 모션 감소) 게이트를 건드리지
+        //   않는다. 여기서 잘못 무장하면 회상이 뜨지도 않는데 팝업이 안 열려 여정이 죽는다.
+        //   AI 메시지는 카드가 아니므로(summaryRecallCards 계약) 아직 안 붙은 마무리 멘트는
+        //   집계에 영향이 없다 — 이 시점 messages로 세도 안전하다.
+        recallHoldMsRef.current = recallGateHoldMs({
+          cardCount: summaryRecallCards(messages).length,
+          reduced: !!prefersReducedMotion,
+        });
+        finaleRecallDoneRef.current = recallHoldMsRef.current === 0;
 
         // [편집장 2026-07-17] 마무리 멘트는 피날레 풀스크린(다섯 조각→책)이 닫힌 **뒤에** —
         //   연출 밑에서 낭독이 새는 순서 역전 방지. 인터스티셜이 없으면(OFF/Strong) 즉시 실행.
@@ -2165,8 +2244,13 @@ const StoryStudio = () => {
           }
         } finally {
           setIsLoading(false);
-          // [S9] 성공(요약 도착)·실패(직접 입력 폴백) 모두 회상 종료 — 자연 퇴장
-          setFinaleRecallActive(false);
+          // [S9] 성공(요약 도착)·실패(직접 입력 폴백) 모두 회상 종료 — 자연 퇴장.
+          // 🔴 [2026-08-01] 단, **회상 게이트가 아직 안 열렸으면 끄지 않는다.**
+          //    여기서 무조건 끄면 요약이 빠를 때 회상이 한 바퀴를 돌기 전에 언마운트되고,
+          //    그러면 완료 신호(onFirstPassDone)가 영영 안 와서 fail-open 백스톱이
+          //    빈 화면으로 ~10초를 채운다 — 고치려던 증상보다 나쁜 화면(검수 지적).
+          //    아직이면 회상이 계속 돌고, 한 바퀴를 마친 openRecallGate가 대신 끈다.
+          if (finaleRecallDoneRef.current) setFinaleRecallActive(false);
         }
         // [ADR-0019 / 설계검토 v2 1-B] 재유도 입력 확정 저장 — 요약 성공/실패와 무관하게
         // answers·seed는 같으므로 여기서 못박는다(실패 코호트도 결제 시 LLM 폴백의 백필 재료가 된다).
@@ -2308,11 +2392,24 @@ const StoryStudio = () => {
         variant: "destructive",
       });
       recoverTurnInWorld();
+      // [S9 방어] 피날레 분기 무장(setFinaleRecallActive(true)) 후 **내부 try 진입 전**
+      //   동기 코드가 던지면 여기로 온다 — stuck true 방지. 이 경로는 피날레가 통째로
+      //   실패한 경우라 회상이 돌 일이 없다. 게이트도 같이 열어 둬야 제목 팝업이
+      //   회상을 기다리다 영영 못 열리는 상태가 안 된다.
+      // 🔴 [2026-08-01 검수] 이 정리는 **`finally`가 아니라 `catch`에 있어야 한다.**
+      //   JS는 `return`에도 감싸는 finally를 전부 실행하므로(Q10 분기는 :2266에서 return),
+      //   finally에 두면 **정상 성공 경로에서도** 실행돼 바로 위 내부 finally의 조건부
+      //   가드를 매번 무효화한다 — 회상이 한 바퀴 돌기 전에 죽고 백스톱이 빈 화면을 채운다.
+      //   companion OFF는 항상, ON은 persistRederiveInputs(:2261)가 회상 잔여 시간보다
+      //   빨리 끝나면 재발했다. 예외 경로에서만 도는 catch가 원래 의도와도 정확히 맞는다.
+      finaleRecallDoneRef.current = true;
+      setFinaleRecallActive(false);
+      // [검수 3라운드] 게이트를 열었으면 **재평가까지 해야** 한다. 무장(:2086) 후 내부 try
+      //   진입 전에 동기 예외가 나면 finalePendingRef가 true로 남는데, 여기서 재평가하지
+      //   않으면 그 세션엔 팝업을 열 트리거가 없다(재시도로만 탈출 — 이 PR 이전부터의 틈).
+      maybeOpenTitleDialog();
     } finally {
       setIsLoading(false);
-      // [S9 방어] 피날레 분기 무장(setFinaleRecallActive(true)) 후 내부 try 진입 전
-      //   동기 코드가 던지면 여기로 온다 — stuck true 방지 (정상 피날레는 내부 finally가 먼저 끔).
-      setFinaleRecallActive(false);
     }
   };
   // 매 렌더 최신 클로저로 갱신 — finishGame(identity 고정)이 이 ref를 통해 최신 상태를 본다
@@ -2993,6 +3090,7 @@ const StoryStudio = () => {
                   )
                 : undefined
             }
+            onRecallFirstPassDone={openRecallGate}
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
             onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
