@@ -151,6 +151,8 @@
 | `breathe` | `scale 1→1.04` + translateY -1px | 4.2s 무한 | **활성** 아바타 숨쉬기 — TypingIndicator·마지막 AI 메시지만(opt-in, 스크롤백 동시 맥동 금지) |
 | `ww-card-nudge` *(index.css)* | translateY/rotate 미세 워블 | 0.9s **1회** | 카드 8~10s 무입력 넛지 — 반복 금지, shimmer(anticipateGame) 세트 제외 |
 | `ww-stage-mote` *(index.css)* | 상승 + 페이드(가시 구간 45%) | 16~19s 무한, 딜레이 분산 | 무대 빛입자 — 동시 가시 평균 1개(극저빈도), reduced-motion=컨테이너 숨김 |
+| `write-in` | `clip-path inset(0 100% 0 0)→inset(0)` | 0.8s **linear** 1회 | **표지 바이라인**("○○ 지음") — 이름이 왼쪽부터 쓰여진다. `draw-in`의 가로 형제 |
+| `develop-in` | opacity 0→1 + `scale 1.03→1` | 0.5s 1회 | **삽화 도착**(뷰어 페이지 이미지) — 자리표시가 그림으로 바뀌는 순간 |
 
 ### 인터랙션 피드백 (전역 규칙)
 - 트랜지션: `transition-all duration-150 ease` (transform + box-shadow).
@@ -161,6 +163,11 @@
 > 카드 배경·테두리가 있으면 튈 면이 있어 맞지만, **무박스**(텍스트만)에 쓰면 글자가 커졌다 작아져 읽기를 방해한다.
 > → 박스 있으면 `pop`, 박스 없으면 `rise-in`(글) + `draw-in`(좌측 룰). 되돌리지 말 것.
 > y는 12px 고정 — 8~16px를 넘기면 페이드가 아니라 슬라이드로 읽힌다.
+
+> **`write-in`·`develop-in`은 뷰어(책) 전용 [2026-08-01]** — 챗·랜딩에 쓰지 말 것.
+> 둘 다 **"이 순간이 일어나고 있다"를 보여주는 서사 모션**이지 UI 상태 전환이 아니다(그래서 0.5~0.8s로
+> UI 표준 0.15~0.3s보다 길다). 남용하면 화면당 1~2개 원칙(§UX 과잉모션)을 깨고 읽기를 방해한다.
+> `write-in`은 **글자를 움직이지 않는다** — clip-path로만 공개한다. 글자가 커지거나 밀리면 `pop` 금지 사유와 같은 문제가 된다.
 
 ### 위치 힌트
 **등장=`pop`(stagger, 박스 있을 때) / `rise-in`+`draw-in`(무박스) · 대기="마법의 시간"(`shim`+`spin`+`twinkle`) · 넘김=`flip` · 눌림=scale-down · 마스코트=`bob`.**
