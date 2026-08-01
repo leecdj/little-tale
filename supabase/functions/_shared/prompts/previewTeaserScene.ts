@@ -17,6 +17,14 @@
  *   - cast = hero 단독(helper/helpee 이름 미전달) — p2는 HELPER_PAGES·HELPEE_PAGES 밖이라
  *     구조적으로도 hero 단독이며, normalizePreviewSceneSpec의 hero-단독 계약과 정합.
  *
+ * [표지=목표 반영 2026-08-01] 위 설계엔 구멍이 있었다 — ①번 문장은 목표가 정해지기 **전**의
+ * 장면이라, 아이가 Q3에서 무엇을 골랐든 그림이 같았다(실측: 목표 A/B 24쌍 전부 바이트 동일).
+ * 그런데 이 그림은 곧 미리보기 책의 **표지**다. 그래서 `companionCoverArt.ts` 저작 테이블로
+ * 목표를 그림에 싣는다 — beat는 ①로 그대로 두고(안전) **무엇이 더해지는지만** 목표가 정한다:
+ *   - `prop`   → 목표 상징물을 props에 추가. cast는 hero 단독 유지 = 위 계약 그대로.
+ *   - `helpee` → cast에 조연 추가. **`allowHelpee`가 true일 때만**(참조 초상 첨부가 전제).
+ *     기본 false라 현재는 조연 목표도 hero 단독으로 나간다 — 아래 파라미터 주석 참조.
+ *
  * 미저작 키·레거시(goalOptionId 없음)는 null → 호출부가 현행 LLM 폴백(무회귀).
  */
 import { epGoalIdx, optionById } from "./companionPalette.ts";
