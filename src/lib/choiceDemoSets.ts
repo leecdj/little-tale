@@ -70,7 +70,7 @@ export const CHOICE_DEMO_SETS: ChoiceDemoSet[] = [
     //    "두 장 다 같은 도서관"이므로, `.a`를 되돌리면 이 자리도 함께 무너진다.
     question: '책상까지 어떻게 갈까?',
     options: [
-      { id: 'growth.ep0.obstacle.a', label: '수레 밑을 살금 기어가자!', result: '납작 엎드려 수레 밑으로 쏙! 머리카락이 먼지에 간질간질, 깔깔 웃음을 참았어.' },
+      { id: 'growth.ep0.obstacle.a', label: '수레 밑을 살금 기어가자!', result: '납작 엎드려 수레 밑으로 쏙! 먼지가 코를 간질였지만 꾹 참았어.' },
       { id: 'growth.ep0.obstacle.b', label: '수레 옆으로 폴짝 지나가자!', result: '폴짝! 소리 없이 수레 옆을 지나갔어. 뿌듯해서 깔깔 웃음이 났어.' },
     ],
   },
