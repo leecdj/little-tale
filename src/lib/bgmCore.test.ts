@@ -10,6 +10,7 @@ import {
   BGM_DUCK_FACTOR_MOBILE,
   BGM_BASE_VOLUME,
   BGM_BASE_VOLUME_MOBILE,
+  BGM_READING_SCALE,
   BGM_LOOP_CROSSFADE_S,
   FADE_STEP,
   FADE_TICK_MS,
@@ -42,6 +43,28 @@ test("[T2·실기기 2026-07-30] 모바일 덕킹 게인은 가청 하한 위 �
   assert.ok(targetBgmVolume(true, false, true) >= 0.1);
   // 덕킹은 여전히 유효해야 한다 — 목소리가 BGM에 묻히면 안 됨
   assert.ok(targetBgmVolume(true, false, true) < targetBgmVolume(false, false, true));
+});
+
+test("[읽는 화면] scale은 챗을 안 건드리고 뷰어만 낮춘다", () => {
+  // 기본값 1 = 챗. 이게 깨지면 무대 BGM이 같이 작아진다(공유 함수라 회귀가 조용하다).
+  assert.equal(targetBgmVolume(false, false), BGM_BASE_VOLUME);
+  assert.equal(targetBgmVolume(false, false, true), BGM_BASE_VOLUME_MOBILE);
+  // 뷰어 배율
+  assert.ok(Math.abs(targetBgmVolume(false, false, false, BGM_READING_SCALE) - BGM_BASE_VOLUME * BGM_READING_SCALE) < 1e-9);
+  assert.ok(Math.abs(targetBgmVolume(false, false, true, BGM_READING_SCALE) - BGM_BASE_VOLUME_MOBILE * BGM_READING_SCALE) < 1e-9);
+});
+
+test("[읽는 화면] 음소거는 배율보다 우선 — scale이 뮤트를 뚫지 않는다", () => {
+  assert.equal(targetBgmVolume(false, true, false, BGM_READING_SCALE), 0);
+  assert.equal(targetBgmVolume(true, true, true, BGM_READING_SCALE), 0);
+});
+
+test("[읽는 화면] 배율은 챗보다 낮되 0은 아니다 — 0이면 BGM을 넣은 의미가 없다", () => {
+  assert.ok(BGM_READING_SCALE > 0 && BGM_READING_SCALE < 1, `BGM_READING_SCALE=${BGM_READING_SCALE}`);
+  // 낭독 덕킹까지 곱해진 최악값이 가청 하한 아래로 떨어지지 않는지 — 모바일 덕킹 계수 상향
+  // (2026-07-30 실기기)의 취지를 이 배율이 되돌리면 안 된다.
+  const worst = targetBgmVolume(true, false, true, BGM_READING_SCALE);
+  assert.ok(worst > 0.05, `모바일 낭독 중 게인 ${worst.toFixed(3)} — 실기기에서 '끊김'으로 지각될 수 있다`);
 });
 
 test("stepToward: 수렴 클램프 (오버슛 없음)", () => {

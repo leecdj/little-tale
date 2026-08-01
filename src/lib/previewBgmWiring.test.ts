@@ -66,6 +66,14 @@ test("[미리보기 BGM] 챗에서 끈 소리를 되살리지 않는다 — 같�
   assert.match(preview, /muted:\s*bgmMuted/, "muted가 useBgm에 전달되지 않는다");
 });
 
+test("[미리보기 BGM] 챗보다 낮은 볼륨으로 튼다", () => {
+  // 책은 20분을 이 아래에서 읽는다 — 챗과 같은 값이면 소음이 된다(편집장 확정 2026-08-01).
+  // `targetBgmVolume`은 챗과 **공유**하는 함수라, 배율 전달이 빠져도 아무 테스트가 안 깨지고
+  // 조용히 챗 볼륨으로 되돌아간다. 그래서 전달 자체를 소스에서 고정한다.
+  assert.match(preview, /volumeScale:\s*BGM_READING_SCALE/, "뷰어 볼륨 배율이 전달되지 않는다");
+  assert.match(preview, /import\s*\{\s*BGM_READING_SCALE\s*\}/, "BGM_READING_SCALE import가 없다");
+});
+
 test("[미리보기 BGM] 소리를 끌 수단이 화면에 있다", () => {
   // BGM이 계속 나는 화면에서 끄는 버튼이 없는 건 결함이다(2026-08-01 편집장 지적).
   // 아이가 자는 옆에서 부모가 책을 보는 상황이 실재한다.

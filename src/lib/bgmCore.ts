@@ -30,11 +30,30 @@ export const BGM_DUCK_FACTOR = 0.35;
  */
 export const BGM_DUCK_FACTOR_MOBILE = 0.55;
 
-export function targetBgmVolume(ducked: boolean, muted: boolean, isMobile = false): number {
+/**
+ * 읽는 화면(뷰어) 전용 배율 — 챗보다 낮게 (편집장 확정 2026-08-01 "책에서는 소리를 낮추자").
+ *
+ * 왜 같은 값을 못 쓰는가: 챗은 한 턴이 짧고 음악이 무대 연출이지만, **책은 20분을 통째로**
+ * 그 아래에서 읽는다. 같은 0.3이 챗에서는 배경이고 책에서는 소음이 된다. 낭독까지 얹히면
+ * 층이 셋이 되고, 그때부터는 뭘 낮춰도 탁해진다.
+ *
+ * 0.55 = 약 −5dB. 데스크톱 0.3→0.165 · 모바일 0.28→0.154(모바일 덕킹 0.55와 곱해지면
+ * 0.085까지 내려가지만, 그 구간은 낭독이 나오는 중이라 의도한 값이다).
+ * ⚠️ 어림값이다 — 실기기로 계속 조정 가능한 상수 하나.
+ */
+export const BGM_READING_SCALE = 0.55;
+
+export function targetBgmVolume(
+  ducked: boolean,
+  muted: boolean,
+  isMobile = false,
+  /** 화면별 배율. 기본 1 = 챗(무대). 뷰어는 BGM_READING_SCALE. */
+  scale = 1,
+): number {
   if (muted) return 0;
   const base = isMobile ? BGM_BASE_VOLUME_MOBILE : BGM_BASE_VOLUME;
   const duck = isMobile ? BGM_DUCK_FACTOR_MOBILE : BGM_DUCK_FACTOR;
-  return base * (ducked ? duck : 1);
+  return base * (ducked ? duck : 1) * scale;
 }
 
 /** 페이드 한 틱 — target으로 step만큼 이동, 오버슛 없이 수렴 */

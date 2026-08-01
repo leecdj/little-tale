@@ -25,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, worldMetaFromPreset, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useBgm } from "@/hooks/useBgm";
+import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
@@ -319,6 +320,8 @@ const PreviewStory = () => {
     ducked: readAloudPlaying,
     muted: bgmMuted,
     isMobile,
+    // 챗보다 낮게 — 책은 20분을 이 아래에서 읽는다(bgmCore의 BGM_READING_SCALE 주석)
+    volumeScale: BGM_READING_SCALE,
   });
   // dev 전용 `?_popup=edit|pay-account|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   // 제목·작가는 팝업 안에 그대로 찍히므로, 빈 문자열이면 줄바꿈·잘림을 검수할 수 없어 샘플을 넣는다.
