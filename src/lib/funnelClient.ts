@@ -50,6 +50,13 @@ export type ClientFunnelStage =
    * ⚠️ 자동 self-heal(`retryPassRef`)과 반드시 구분한다. 섞으면 지표가 죽는다.
    */
   | 'image_retry_clicked'
+  /**
+   * [2026-08-01] 힌트 카드가 **그림 없이**(글리프 폴백) 렌더된 세션.
+   * optionId가 있으면 카드 그림은 언제나 나오므로, 이게 오른다는 건 그 턴이 팔레트 저작본이
+   * 아니라 폴백(`companionFallbackChoices`·`DEFAULT_CHOICE_OPTIONS`)이었다는 뜻이다 —
+   * 그림 결손이 아니라 **챗 턴 폴백률**을 센다.
+   */
+  | 'hint_card_art_missing'
   | 'paywall_shown'
   | 'account_created'
   | 'payment_started';

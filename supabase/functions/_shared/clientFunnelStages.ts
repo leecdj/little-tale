@@ -44,11 +44,67 @@ export const CLIENT_FUNNEL_STAGES = [
   "account_created",
   /** 결제 실행 직전(어른확인·약관 통과 후). 결제창까지 **도달한** 수. */
   "payment_started",
+  // ── [동기화 2026-08-01] 아래는 클라(`src/lib/funnelClient.ts`)가 이미 쏘고 있었는데 이 목록에
+  //    없어서 **전부 400 "unknown stage"로 거부**되던 단계들이다. `trackFunnel`이 실패를 삼키므로
+  //    계측이 있는 줄 알고 0건이 쌓였다. 클라 목록과 이 목록은 **한 쌍**이다 — 한쪽만 고치지 말 것.
+  /** 미리보기 **도달**(표지가 실제로 화면에 뜬 시점). 페이월 앞의 진짜 분모. */
+  "preview_reached",
+  /** 게임 시작·건너뛰기. `game_skipped`가 `game_started`에 육박하면 게임이 방해물이라는 뜻. */
+  "game_started",
+  "game_skipped",
+  /** 결제 후 가치 실현. 둘 다 0이면 "샀는데 아무도 안 쓴다" = 환불·불만의 선행 신호. */
+  "share_created",
+  "pdf_downloaded",
+  /** 사용자에게 실패가 **보인** 순간. 3rd-party 에러 트래킹이 0건이라 유일한 체감 실패 신호. */
+  "error_shown",
+  /** 사용자가 **직접 누른** 재시도 = 결과물이 마음에 안 들었다는 암묵적 품질 신호. */
+  "image_retry_clicked",
+  /**
+   * [2026-08-01] 힌트 카드가 **그림 없이**(글리프 폴백) 렌더된 세션.
+   * `choiceCardArt`는 optionId가 있으면 언제나 이미지를 돌려주므로, 이게 오른다는 건
+   * 선택지가 팔레트 저작본이 아니라 **폴백**(`companionFallbackChoices`·`DEFAULT_CHOICE_OPTIONS`)
+   * 이었다는 뜻 — 그림 결손이 아니라 **챗 턴이 폴백으로 떨어졌다**는 신호다.
+   */
+  "hint_card_art_missing",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];
 
-/** 클라가 보낸 값이 허용된 단계인가. 타입 가드 겸용. */
+/**
+ * 유입 출처 접미사 허용 목록 — `landing_view__insta` 처럼 단계를 광고별로 쪼갤 때 쓴다.
+ *
+ * 왜 목록인가: 접미사는 **DB 카운터 키의 일부**가 된다. 패턴만 검사하면 익명 세션 하나로
+ * 임의 문자열을 무한히 밀어 넣어 테이블을 오염시킬 수 있다(이 파일 상단 "서버가 목록을 소유" 원칙).
+ * 미등록 출처는 **거부하지 않고 `__other`로 접는다** — 새 광고를 붙였는데 배포를 안 했다고
+ * 계측이 통째로 죽으면(방금 그랬다) 목록의 존재 이유가 없어진다.
+ */
+export const CLIENT_FUNNEL_SOURCES = [
+  "insta", "kakao", "naver", "blog", "yt", "band", "cafe", "mom", "x", "fb", "google", "other",
+] as const;
+
+const STAGE_SET: ReadonlySet<string> = new Set(CLIENT_FUNNEL_STAGES);
+const SOURCE_SET: ReadonlySet<string> = new Set(CLIENT_FUNNEL_SOURCES);
+
+/** 클라가 보낸 값이 허용된 **기본** 단계인가(접미사 없는 형태). 타입 가드 겸용. */
 export function isClientFunnelStage(v: unknown): v is ClientFunnelStage {
-  return typeof v === "string" && (CLIENT_FUNNEL_STAGES as readonly string[]).includes(v);
+  return typeof v === "string" && STAGE_SET.has(v);
+}
+
+/**
+ * 클라가 보낸 값을 카운터 키로 정규화한다. 허용 밖이면 `null`(거부).
+ *
+ * - `paywall_shown`            → `paywall_shown`
+ * - `landing_view__insta`      → `landing_view__insta`
+ * - `landing_view__deadbeef99` → `landing_view__other` (미등록 출처는 접어서 살린다)
+ * - `bogus_stage`              → `null`
+ */
+export function normalizeClientFunnelStage(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const sep = v.indexOf("__");
+  if (sep < 0) return STAGE_SET.has(v) ? v : null;
+  const base = v.slice(0, sep);
+  const src = v.slice(sep + 2);
+  if (!STAGE_SET.has(base)) return null;
+  if (!src || !/^[a-z0-9]{1,12}$/.test(src)) return base; // 형식 불량 = 출처 없는 것으로 취급
+  return SOURCE_SET.has(src) ? `${base}__${src}` : `${base}__other`;
 }

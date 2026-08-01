@@ -633,6 +633,23 @@ const StoryStudio = () => {
   });
   /** story-hints / companion 인라인 힌트. D2: {display,value}[] 형태 */
   const [branchHintOptions, setBranchHintOptions] = useState<ChoiceOption[]>([]);
+  /**
+   * [계측 2026-08-01] 화면에 오른 선택지에 **그림 없는 카드**가 섞이면 보고한다.
+   *
+   * `choiceCardArt`는 optionId가 있으면 언제나 이미지를 돌려주므로(id 없음 = 즉시 글리프),
+   * id 결손은 곧 "이 턴이 팔레트 저작본이 아니라 폴백으로 떨어졌다"는 뜻이다. 즉 이 지표는
+   * 그림 결손이 아니라 **챗 턴 폴백률**을 센다. `trackFunnel`이 세션 1회로 거르므로
+   * "폴백을 한 번이라도 겪은 세션 비율"이 된다.
+   *
+   * ⚠️ 왜 setter를 감싸지 않고 effect인가 — 선택지는 companion에서 **유일한 입력 수단**이라
+   * 표시 경로에 손을 대면 회귀 시 제품이 멈춘다. 관측은 렌더 뒤 부수효과로만 붙이고
+   * setter 호출부 4곳은 **바이트 동일**로 남긴다(계측이 본 흐름을 죽이지 않는다는 계약).
+   */
+  useEffect(() => {
+    if (branchHintOptions.length > 0 && branchHintOptions.some((o) => !o.id)) {
+      trackFunnel("hint_card_art_missing");
+    }
+  }, [branchHintOptions]);
   const [branchHintType, setBranchHintType] = useState<BranchHintType>("direction");
   const [branchHintsFetching, setBranchHintsFetching] = useState(false);
   // companion ON(D2): 기본 열림 — 선택지가 유일한 입력 수단. OFF: 기본 숨김 — 💡 클릭 시 표시.

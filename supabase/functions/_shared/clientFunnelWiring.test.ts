@@ -47,7 +47,13 @@ test("클라 타입과 서버 화이트리스트가 같은 단계를 쓴다", ()
 
 test("track-funnel Edge가 화이트리스트를 거쳐 bumpFunnel을 부른다", () => {
   const src = read(join(fnRoot, "track-funnel/index.ts"));
-  assert.ok(src.includes("isClientFunnelStage"), "화이트리스트 검증 없이 카운터를 올린다");
+  // [2026-08-01] 검증기가 `isClientFunnelStage` → `normalizeClientFunnelStage`로 바뀌었다.
+  //   출처 접미사(`__insta`)를 exact match로 거부하던 것이 광고 분해를 100% 죽이고 있었다.
+  //   둘 중 무엇을 쓰든 "클라 문자열을 검증 없이 카운터 키로 쓰지 않는다"가 지켜야 할 계약이다.
+  assert.ok(
+    src.includes("normalizeClientFunnelStage") || src.includes("isClientFunnelStage"),
+    "화이트리스트 검증 없이 카운터를 올린다",
+  );
   assert.ok(src.includes("bumpFunnel(stage)"), "bumpFunnel 호출 누락");
   // 인증 없는 카운터 증가는 오염 표면 — getUser 확인이 있어야 한다.
   assert.ok(src.includes("getUser()"), "유저 확인 없이 카운터를 연다");
