@@ -65,7 +65,7 @@ import { sfxPortalPool, sfxPortalRise, sfxPortalClose, unlockGameAudio } from ".
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
-import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_GATE_MS, PORTAL_SNAP_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
+import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_GATE_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -238,6 +238,13 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
 
   // ── [빛의 파문] 구멍 반지름 하나가 덮개 마스크와 밝은 띠를 함께 몬다 ──
   const hole = useMotionValue(RIPPLE.hole[0]);
+  /**
+   * [삼킴] 박1 동안 카드 자리에서 자라나 이야기를 덮는 반지름. 파문(hole)의 역방향 —
+   * 같은 기하를 쓰되 마스크의 안팎이 반대다(안쪽이 불투명).
+   */
+  const swallow = useMotionValue(RIPPLE.hole[0]);
+  /** 이야기가 완전히 덮였나 — 이때부터 게임이 덮개 아래에서 보일 자격을 얻는다 */
+  const [swallowed, setSwallowed] = useState(false);
   // [겹침 재발 방지 2026-07-26] 카드도 **모션 값 + 마운트 1회 구동**으로 돌린다.
   //   `animate` prop에 키프레임 배열을 주면 매 리렌더마다 배열 identity가 바뀌어 motion이
   //   애니메이션을 **재시작**한다. 카드 키프레임은 앞 25%에서 끝나므로, 그 뒤의 리렌더는
@@ -271,7 +278,13 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     const cO = animate(cardOpacity, [...CARD_EXIT.opacity], opts);
     const cS = animate(cardScale, [...CARD_EXIT.scale], opts);
     const cG = animate(cardGlow, [8, 22, 40, 52], opts);
-    return () => { cO.stop(); cS.stop(); cG.stop(); };
+    // [삼킴] 이야기가 카드 자리에서부터 덮인다. 파문보다 빠르게 — exit faster than enter.
+    const sw = animate(swallow, [RIPPLE.hole[0], RIPPLE.hole[1]], {
+      duration: PORTAL_CLOSE_MS / 1000,
+      ease: [0.32, 0, 0.67, 0],
+    });
+    const swDone = window.setTimeout(() => setSwallowed(true), PORTAL_CLOSE_MS);
+    return () => { cO.stop(); cS.stop(); cG.stop(); sw.stop(); window.clearTimeout(swDone); };
     // 마운트 1회 의식
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -310,6 +323,11 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   const ringPeak = useTransform(hole, (v) => v + RIPPLE.ring.peak);
   const ringOut  = useTransform(hole, (v) => v + RIPPLE.ring.outer);
   const ringFade = useTransform(hole, (v) => v + RIPPLE.ring.fade);
+
+  // [삼킴] 파문 마스크의 정확한 역: 안쪽이 불투명(#000)이고 바깥이 투명 → 덮개가 원점에서 자란다.
+  //   바깥이 투명해야 그 너머의 이야기 화면이 아직 보인다(그게 이 연출의 전부다).
+  const swallowEdge = useTransform(swallow, (v) => v + RIPPLE.feather);
+  const swallowMask = useMotionTemplate`radial-gradient(circle at ${at}, #000 ${swallow}%, transparent ${swallowEdge}%)`;
 
   const coverMask = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${hole}%, #000 ${holeEdge}%)`;
   const ringBg = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${ringIn}%, #fff ${ringPeak}%, hsl(var(--paper) / 0.55) ${ringOut}%, transparent ${ringFade}%)`;
@@ -397,7 +415,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   }, [phase, gentle, onContinue]);
 
   return (
-    <div className="flex h-full w-full flex-col bg-[hsl(var(--background))]">
+    // ⚠️ 박1(삼킴) 동안에는 셸 배경이 **투명해야** 한다 — 불투명하면 그 한 프레임에 이야기 화면이
+    //    통째로 잘려, 카드에서 빛이 번져 덮는 연출이 아무것도 덮을 게 없어진다(하드컷 재발).
+    <div className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--background))]" : ""}`}>
       <div className="relative flex-1">
         {/* 게임은 포털 아래에 먼저 마운트 — 파문이 걷히면 이미 돌아가는 세계가 드러나야 한다.
             로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}
@@ -414,7 +434,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
         <m.div
           data-fx="world-settle"
           className="absolute inset-0"
-          style={{ transformOrigin: at }}
+          // 박1 동안 게임은 마운트되어 있되 **보이지 않는다** — 삼킴 덮개 바깥은 아직 투명해서
+          //   여기가 보이면 이야기 대신 게임이 비친다(원점에서 세계가 드러난다는 순서가 깨진다).
+          //   visibility가 아니라 opacity: 레이아웃·디코딩을 그대로 두고 화면에만 안 낸다.
+          style={{ transformOrigin: at, opacity: swallowed || reduced ? 1 : 0 }}
           initial={reduced ? false : { scale: 1.055 }}
           animate={{ scale: 1 }}
           transition={reduced ? { duration: 0 } : { duration: PORTAL_MS / 1000, ease: [0.22, 0.61, 0.36, 1] }}
@@ -441,7 +464,24 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
              그 가장자리를 밝은 띠가 타고 퍼진다. 화면이 하얘지는 순간이 없다.
              ⚠️ clip-path는 요소를 원 **안에만** 보이게 할 뿐 구멍을 뚫지 못한다 —
                 그 구성은 게임을 덮어버려 폐기됐다(2026-07-25 브라우저 확증). ── */}
-        {phase === "portal" && !reduced && (
+        {/* ── [삼킴] 박1 — 덮개가 카드 자리에서 자라나 이야기를 덮는다. 파문의 정확한 역방향.
+             이 층이 생기기 전엔 카드 탭 **한 프레임**에 이야기가 잘렸다(오버레이가 불투명 z-50).
+             도착의 흰 플래시는 진작 없앴는데 출발의 하드컷은 남아 있었다.
+             바깥이 투명이라 아직 덮이지 않은 곳으로 이야기 화면이 그대로 보인다. ── */}
+        {phase === "portal" && !reduced && !swallowed && (
+          <m.div
+            data-fx="ripple-swallow"
+            aria-hidden
+            className="absolute inset-0 z-40"
+            style={{
+              background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--peach)) 100%)`,
+              WebkitMaskImage: swallowMask,
+              maskImage: swallowMask,
+            }}
+          />
+        )}
+
+        {phase === "portal" && !reduced && swallowed && (
           <>
             <m.div
               data-fx="ripple-cover"
