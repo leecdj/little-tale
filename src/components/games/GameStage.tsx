@@ -401,6 +401,24 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
       <div className="relative flex-1">
         {/* 게임은 포털 아래에 먼저 마운트 — 파문이 걷히면 이미 돌아가는 세계가 드러나야 한다.
             로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}
+        {/* ── [숨 쉬는 세계] 포털 동안 드러나는 세계가 정지 화면으로 읽히지 않게 한다.
+             엔진은 그대로 멈춰 있다(active=false — 407ms 사고 방지). 움직이는 것은 **보여지는 방식**이다:
+             파문 원점을 축으로 살짝 부풀어 있던 세계가 도착까지 제자리로 내려앉는다.
+             원점이 축이라 "그 점에서 세상이 피어난다"는 파문의 서사와 같은 방향으로 움직인다.
+
+             ⚠️ transform은 조상에 걸리면 자손의 getBoundingClientRect를 바꾼다. 게임들은 그 값을
+                **탭 핸들러 안에서** 읽는데(sparkle·catch·echo·leaf·lure·slide), 포털 중에는 덮개가
+                포인터를 가져가므로 탭이 게임에 닿지 않는다. 그리고 이 래퍼는 phase가 play가 되는
+                바로 그 커밋에서 transform: none이 된다 — 첫 탭 시점엔 변형이 없다.
+                (이 불변식은 gameStageSource.test.ts가 지킨다.) ── */}
+        <m.div
+          data-fx="world-settle"
+          className="absolute inset-0"
+          style={{ transformOrigin: at }}
+          initial={reduced ? false : { scale: 1.055 }}
+          animate={{ scale: 1 }}
+          transition={reduced ? { duration: 0 } : { duration: PORTAL_MS / 1000, ease: [0.22, 0.61, 0.36, 1] }}
+        >
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center">
@@ -417,6 +435,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               스프라이트 컷아웃도 이 2초가 흡수한다). 도는 것만 미룬다. 근거는 GameComponentProps.active */}
           <Game key={runId} active={phase !== "portal"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
+        </m.div>
 
         {/* ── [빛의 파문] 덮개에 마스크로 구멍을 내 게임을 원점에서 드러내고,
              그 가장자리를 밝은 띠가 타고 퍼진다. 화면이 하얘지는 순간이 없다.
