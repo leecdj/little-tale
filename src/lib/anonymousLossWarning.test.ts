@@ -81,3 +81,45 @@ test("두 트리거의 **설명·확인 버튼**은 다르다 — 언제 벌어�
   assert.notEqual(a.confirmLabel, b.confirmLabel);
   // 제목은 같아도 된다 — 두 경우 모두 참인 사실 하나를 말한다(과장·중복 문구 금지).
 });
+
+// ── 채팅 진입 게이트 ON (2026-08-01) ────────────────────────────────────────
+// 게이트의 계약 = "익명은 아무것도 만들 수 없다". 그러면 `localStoryCount > 0`은
+// 익명이 잃을 것의 증거가 아니라 **로그인해서 만들고 로그아웃한 흔적**이다
+// (`signOut()`이 magicmo_saved_stories를 안 지운다) — 그 책들은 계정 DB에 그대로 있다.
+
+test("🔴 게이트 ON이면 경고하지 않는다 — 잃는 게 없는데 겁주는 거짓 경고였다", () => {
+  const w = anonymousLossWarning({ isAnonymous: true, localStoryCount: 4, gateEnabled: true });
+  assert.equal(w.shouldWarn, false);
+});
+
+test("게이트 ON은 판정 불가(null)도 덮는다 — 익명이 만든 책이 애초에 없으므로", () => {
+  // 게이트 OFF에서는 null이 경고 쪽으로 기운다(위 테스트). ON에서는 그 비대칭 자체가 사라진다.
+  assert.equal(
+    anonymousLossWarning({ isAnonymous: null, localStoryCount: 9, gateEnabled: true }).shouldWarn,
+    false,
+  );
+});
+
+test("게이트 ON은 재설정 메일 경로도 함께 끈다 — 경로마다 다른 기준 금지", () => {
+  const w = anonymousLossWarning({
+    isAnonymous: true, localStoryCount: 3, trigger: "password-reset", gateEnabled: true,
+  });
+  assert.equal(w.shouldWarn, false);
+});
+
+test("게이트 OFF(롤백)에서는 옛 판정 그대로 — flag 하나로 완전 원복", () => {
+  for (const gateEnabled of [false, undefined]) {
+    assert.equal(
+      anonymousLossWarning({ isAnonymous: true, localStoryCount: 2, gateEnabled }).shouldWarn,
+      true,
+      `gateEnabled=${gateEnabled}에서 경고가 사라졌다 — 롤백 경로가 깨진다`,
+    );
+  }
+});
+
+test("게이트 ON이어도 **문구는 그대로** — shouldWarn만 판정한다(호출부가 문구를 쓸 수 있다)", () => {
+  const on = anonymousLossWarning({ isAnonymous: true, localStoryCount: 1, gateEnabled: true });
+  const off = anonymousLossWarning({ isAnonymous: true, localStoryCount: 1 });
+  assert.equal(on.title, off.title);
+  assert.equal(on.description, off.description);
+});

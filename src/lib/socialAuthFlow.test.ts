@@ -204,3 +204,50 @@ test("[배선] TopNav 로그인이 돌아올 곳을 알려준다", () => {
   const src = readFileSync(join(srcDir, "components/TopNav.tsx"), "utf8");
   assert.ok(/\/login\?returnTo=/.test(src), "TopNav 로그인에 returnTo가 없다 — 성공해도 랜딩으로 간다");
 });
+
+// ── 채팅 진입 게이트 ON (2026-08-01 실사용 지적) ────────────────────────────
+// 로그아웃한 재방문자는 익명 세션 + 로컬 기록 N권이다(signOut이 기록을 안 지운다).
+// 그걸 "잃을 것 있음"으로 읽어 link를 고르면 GoTrue가 identity_already_exists로
+// 튕겨서 **매번 두 번 눌러야** 로그인된다. 게이트 ON에서는 익명이 만든 책이 없다.
+
+test("🔴 게이트 ON이면 로컬 기록이 있어도 로그인 — 2번 클릭의 근원을 끊는다", () => {
+  assert.equal(chooseSocialFlow({ localStoryCount: 7, gateEnabled: true }), "signin");
+});
+
+test("게이트 ON은 판정 불가(NaN)도 로그인 — 보존할 익명 작업이 정의상 없으므로", () => {
+  assert.equal(chooseSocialFlow({ localStoryCount: NaN, gateEnabled: true }), "signin");
+});
+
+test("게이트 OFF(롤백)에서는 옛 판정 그대로 — flag 하나로 완전 원복", () => {
+  for (const gateEnabled of [false, undefined]) {
+    assert.equal(
+      chooseSocialFlow({ localStoryCount: 2, gateEnabled }),
+      "link",
+      `gateEnabled=${gateEnabled}에서 link가 사라졌다 — 롤백 시 익명 작업이 소실된다`,
+    );
+  }
+});
+
+test("[배선] Login이 세 판정 전부에 게이트 flag를 넘긴다 — 하나만 빠져도 그 경로가 옛 동작", () => {
+  const src = readFileSync(join(srcDir, "pages/Login.tsx"), "utf8");
+  assert.match(src, /const chatGateEnabled = isChatLoginGateEnabled\(\)/);
+  // chooseSocialFlow 1건 + anonymousLossWarning 3건(로그인·소셜·재설정) = 4건
+  const injected = src.match(/gateEnabled:\s*chatGateEnabled/g) ?? [];
+  assert.equal(
+    injected.length,
+    4,
+    `gateEnabled 주입이 ${injected.length}건이다 — chooseSocialFlow 1 + anonymousLossWarning 3 = 4여야 한다`,
+  );
+});
+
+test("[배선] 라우트가 채팅 진입을 집행한다 — 홈 클릭만 막으면 직접 URL로 샌다", () => {
+  const src = readFileSync(join(srcDir, "App.tsx"), "utf8");
+  assert.match(src, /resolveChatEntryGate/, "App이 게이트 판정을 안 쓴다 — 직접 URL 구멍");
+  assert.match(
+    src,
+    /path="\/story-studio\/:id\?"\s+element=\{<StoryStudioRoute\s*\/>\}/,
+    "story-studio 라우트가 가드를 거치지 않는다",
+  );
+  // authLoading 동안 리다이렉트하면 로그인한 사용자가 매번 튕긴다 — wait 분기 필수
+  assert.match(src, /gate === "wait"/, "authLoading 대기 분기가 없다(로그인 사용자 튕김)");
+});

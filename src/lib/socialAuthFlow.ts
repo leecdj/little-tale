@@ -46,14 +46,24 @@ export type SocialFlow = "link" | "signin";
  *
  * `forceSignIn`은 왕복에서 `identity_already_exists`를 받고 돌아온 재시도다 —
  * 그 사람은 정의상 **이미 계정이 있는 사람**이므로 연결을 한 번 더 시도할 이유가 없다.
+ *
+ * 🔴 `gateEnabled`(채팅 진입 로그인 게이트)가 켜지면 위 비대칭의 **한쪽 항이 사라진다**
+ * (2026-08-01 실사용 지적). 게이트의 계약이 "익명은 아무것도 만들 수 없다"이므로 익명 세션이
+ * 잃을 것은 정의상 없고, `localStoryCount > 0`은 **로그인해서 만들고 로그아웃한 흔적**일 뿐이다
+ * (`signOut()`이 `magicmo_saved_stories`를 안 지운다). 그런데 그걸 "잃을 것 있음"으로 읽어
+ * `link`를 고르면 재방문자는 **매번** `identity_already_exists`로 튕기고 두 번 눌러야 한다 —
+ * 로그아웃한 소셜 가입자 전원이 겪는 영구 마찰이다. 게이트 ON에서는 그래서 항상 `signin`이다.
  */
 export function chooseSocialFlow(input: {
   /** 이 기기(localStorage)에 남아 있는 이야기 수. `getSavedStories().length`. */
   localStoryCount: number;
   /** 직전 왕복이 "이미 가입된 계정"으로 실패해 돌아온 재시도인가. */
   forceSignIn?: boolean;
+  /** 채팅 진입 로그인 게이트가 켜져 있는가 — 켜져 있으면 익명이 만든 책은 존재하지 않는다. */
+  gateEnabled?: boolean;
 }): SocialFlow {
   if (input.forceSignIn) return "signin";
+  if (input.gateEnabled) return "signin";
   const raw = input.localStoryCount;
   // 판정 불가(NaN·undefined)는 **있다**로 본다 — 보존이 안전한 실패 방향이다.
   const count = Number.isFinite(raw) ? Math.max(0, Math.trunc(raw)) : 1;

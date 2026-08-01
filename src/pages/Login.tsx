@@ -170,6 +170,17 @@ const Login = () => {
     clearSocialLoginMark(store);
   }, []);
 
+  /**
+   * 채팅 진입 게이트가 켜져 있는가. 같은 flag를 읽으므로 롤백 시 아래 전부가 자동 원상복구된다.
+   *
+   * 두 가지를 동시에 지배한다 —
+   * ⑴ "로그인 없이 만들기" CTA는 게이트가 켜지면 **거짓말이자 무한 루프**다(아래 CTA 주석).
+   * ⑵ 게이트가 켜지면 익명은 이야기를 만들 수 없으므로 **소실 경고·`link` 흐름의 전제가 무너진다**
+   *    (`anonymousLossWarning` / `chooseSocialFlow`의 `gateEnabled` 주석).
+   * 세 핸들러(`handleLogin`·`startSocial`·`handleForgot`)보다 **위**에 둔다 — 셋 다 이걸 읽는다.
+   */
+  const chatGateEnabled = isChatLoginGateEnabled();
+
   /** 현재 세션이 익명인가. 조회 실패는 `null`(판정 불가) — 판정 로직이 경고 쪽으로 기운다. */
   const currentIsAnonymous = async (): Promise<boolean | null> => {
     try {
@@ -238,6 +249,7 @@ const Login = () => {
       const warning = anonymousLossWarning({
         isAnonymous: await currentIsAnonymous(),
         localStoryCount: getSavedStories().length,
+        gateEnabled: chatGateEnabled,
       });
       if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "login" }); return; }
     }
@@ -258,11 +270,6 @@ const Login = () => {
   };
 
   const kakaoEnabled = isKakaoLoginEnabled();
-  /**
-   * 채팅 진입 게이트가 켜져 있으면 "로그인 없이 만들기"는 **거짓말이자 무한 루프**다
-   * (아래 CTA 주석 참조). 같은 flag를 읽으므로 롤백 시 자동으로 원상복구된다.
-   */
-  const chatGateEnabled = isChatLoginGateEnabled();
   const googleEnabled = isGoogleLoginEnabled();
 
   /**
@@ -320,7 +327,11 @@ const Login = () => {
     setSocialError("");
     setSocialNotice("");
 
-    const flow = chooseSocialFlow({ localStoryCount: getSavedStories().length, forceSignIn });
+    const flow = chooseSocialFlow({
+      localStoryCount: getSavedStories().length,
+      forceSignIn,
+      gateEnabled: chatGateEnabled,
+    });
 
     // `signin`은 세션을 **교체**한다 — 이 기기에서 만들던 책이 그 계정에서 보이지 않게 된다.
     // 이메일 로그인에 이미 걸려 있는 것과 **같은 경고·같은 판정**을 쓴다(경로마다 다른 기준 금지).
@@ -329,6 +340,7 @@ const Login = () => {
       const warning = anonymousLossWarning({
         isAnonymous: await currentIsAnonymous(),
         localStoryCount: getSavedStories().length,
+        gateEnabled: chatGateEnabled,
       });
       if (warning.shouldWarn) {
         abandonSocialConsent(); // 아직 떠나지 않는다 — 고아 표식을 남기지 않는다
@@ -383,6 +395,7 @@ const Login = () => {
         isAnonymous: await currentIsAnonymous(),
         localStoryCount: getSavedStories().length,
         trigger: "password-reset",
+        gateEnabled: chatGateEnabled,
       });
       if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "password-reset" }); return; }
     }

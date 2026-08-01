@@ -33,6 +33,16 @@ export interface AnonymousLossInput {
   localStoryCount: number;
   /** 기본 `login`. */
   trigger?: AnonymousLossTrigger;
+  /**
+   * 채팅 진입 로그인 게이트(`isChatLoginGateEnabled`)가 켜져 있는가.
+   *
+   * 🔴 켜져 있으면 **익명 세션은 이야기를 만들 수 없다**(그게 게이트의 계약이다).
+   * 그러면 `localStoryCount > 0`은 더 이상 "익명이 잃을 것이 있다"의 증거가 아니라
+   * **로그인해서 만들고 로그아웃한 흔적**이다 — `signOut()`이 `magicmo_saved_stories`를
+   * 지우지 않기 때문이다(`auth.ts`는 `CHILD_PROFILE_KEY`만 제거). 그 책들은 계정 DB에
+   * 그대로 있고 재로그인하면 책장이 다시 읽어온다. 즉 **잃는 것이 없는데 잃는다고 겁을 준다.**
+   */
+  gateEnabled?: boolean;
 }
 
 export interface AnonymousLossWarning {
@@ -54,11 +64,19 @@ export interface AnonymousLossWarning {
  * ⚠️ **개수를 문구에 쓰지 않는다**(2026-07-31 편집장 지적). `localStoryCount`는 이 기기의 기록 수라
  * **예전에 로그인해서 만든 책까지 센다** — 그것들은 이미 계정에 있어 사라지지 않는데도 손실로
  * 읽힌다. 숫자는 판정에만 쓰고(있냐/없냐), 문구는 사실만 말한다.
+ *
+ * 🔴 **게이트가 켜지면 그 "예전에 로그인해서 만든 책"이 유일한 경우가 된다**(2026-08-01).
+ * 위 ⚠️는 문구에서 숫자만 뺐지만, 게이트 ON에서는 판정 자체가 뒤집힌다 — `gateEnabled` 참조.
+ * 대가는 게이트를 켜기 전 익명으로 만든 로컬 책이 경고 없이 사라지는 것인데, 그 코호트는
+ * 게이트 시행일로 고정되어 줄어들고, **현재 흐름에서도 결국 `signin`이라 어차피 잃는다**
+ * (경고는 3동작을 더 시킬 뿐 막지 못한다). 반대편 비용은 영구적이다 — 로그아웃한 재방문자
+ * **전원**이 매번 거짓 경고를 본다.
  */
 export function anonymousLossWarning(input: AnonymousLossInput): AnonymousLossWarning {
   const count = Number.isFinite(input.localStoryCount) ? Math.max(0, Math.trunc(input.localStoryCount)) : 0;
   // isAnonymous === false 일 때만 "잃을 게 없다"고 단정한다. null(판정 불가)은 경고 쪽.
-  const shouldWarn = count > 0 && input.isAnonymous !== false;
+  // 게이트 ON이면 익명은 애초에 이야기를 만들 수 없다 → 로컬 기록은 소실 증거가 아니다.
+  const shouldWarn = !input.gateEnabled && count > 0 && input.isAnonymous !== false;
 
   // ⚠️ 문구 규율: **옮겨준다고 말하지 않는다.** 옮기는 기능이 아직 없다.
   // "영구 보관돼요"(구 StoryStudio 문구)는 정확히 반대를 약속했고 그게 P1-1이다.
