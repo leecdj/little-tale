@@ -42,6 +42,11 @@ interface UseBgmOptions {
    * 뜸(500ms) 안에 0에 닿는다 — 챗 테마곡과 게임 BGM이 겹치지 않게(스펙 §2.5).
    */
   fastFade?: boolean;
+  /**
+   * 화면별 볼륨 배율. 기본 1 = 챗(무대). 뷰어는 `BGM_READING_SCALE`(≈−5dB) —
+   * 20분을 그 아래에서 읽는 화면이라 같은 값이면 소음이 된다(bgmCore 주석 참조).
+   */
+  volumeScale?: number;
 }
 
 /** 앞으로 이만큼(초) 안에 시작할 재생을 미리 예약한다 — 30초 루프엔 넉넉 */
@@ -57,6 +62,7 @@ export function useBgm({
   muted,
   isMobile = false,
   fastFade = false,
+  volumeScale = 1,
 }: UseBgmOptions): void {
   const targetRef = useRef(0);
   // fastFade는 effect 의존성에 넣지 않는다 — active/theme 변경 시에만 오디오를
@@ -64,7 +70,7 @@ export function useBgm({
   const fastFadeRef = useRef(false);
   fastFadeRef.current = fastFade;
 
-  targetRef.current = active && audible ? targetBgmVolume(ducked, muted, isMobile) : 0;
+  targetRef.current = active && audible ? targetBgmVolume(ducked, muted, isMobile, volumeScale) : 0;
 
   useEffect(() => {
     if (!active) return;
