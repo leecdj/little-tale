@@ -2237,20 +2237,48 @@ const PreviewStory = () => {
    */
   const [justArrivedPages, setJustArrivedPages] = useState<ReadonlySet<number>>(() => new Set());
   const seenImagePagesRef = useRef<Set<number> | null>(null);
+  /** 페이지별 해제 타이머 — 하나로 묶으면 아래 🔴 경쟁조건이 난다 */
+  const arrivalTimersRef = useRef<Map<number, number>>(new Map());
+  useEffect(
+    () => () => {
+      for (const t of arrivalTimersRef.current.values()) window.clearTimeout(t);
+      arrivalTimersRef.current.clear();
+    },
+    [],
+  );
   useEffect(() => {
+    // 🔴 책이 아직 없는 렌더에서 기준선을 굳히지 않는다 (검수 지적 2026-08-01).
+    // DB 재열람(`/preview/:id`)은 fetch 전에 `storyPages=[]`로 **반드시 한 번 렌더**되고,
+    // 그 뒤에야 완성본 20장이 한꺼번에 들어온다. 여기서 그냥 ref를 채우면 기준선이
+    // `null`이 아니라 **빈 Set**으로 굳어, 다음 렌더에서 20장 전부가 "방금 도착"이 된다
+    // — 책장에서 완성본을 열 때마다 전 페이지가 페이드한다. (같은 계열의 사고가 이 파일의
+    // `dbBookLoaded` 게이트에 이미 한 번 기록돼 있다.)
+    if (storyPages.length === 0) return;
     const withImage = pagesWithImage(storyPages);
     const fresh = pickJustArrivedPages(seenImagePagesRef.current, withImage);
     seenImagePagesRef.current = withImage;
     if (fresh.length === 0) return;
     setJustArrivedPages((prev) => new Set([...prev, ...fresh]));
-    const timer = window.setTimeout(() => {
-      setJustArrivedPages((prev) => {
-        const next = new Set(prev);
-        for (const n of fresh) next.delete(n);
-        return next;
-      });
-    }, IMAGE_ARRIVAL_WINDOW_MS);
-    return () => window.clearTimeout(timer);
+    // 🔴 페이지마다 독립 타이머 + effect cleanup에서 취소하지 않는다 (검수 지적 2026-08-01).
+    // 타이머 1개 + `return () => clearTimeout(timer)` 구조였을 때: 창(700ms) 안에 storyPages가
+    // 또 바뀌면 React가 이전 cleanup을 먼저 돌려 **이전 타이머를 취소**하고, 새 effect는 새로
+    // 도착한 페이지만 스케줄한다 → 앞서 들어간 번호가 `justArrivedPages`에 영구히 남아
+    // 그 페이지로 넘어갈 때마다 애니메이션이 다시 재생된다(이 설계가 막으려던 바로 그 버그).
+    // 병렬 이미지 생성에서 700ms 안 연속 도착은 흔하다.
+    for (const n of fresh) {
+      const existing = arrivalTimersRef.current.get(n);
+      if (existing !== undefined) window.clearTimeout(existing);
+      const t = window.setTimeout(() => {
+        arrivalTimersRef.current.delete(n);
+        setJustArrivedPages((prev) => {
+          if (!prev.has(n)) return prev;
+          const next = new Set(prev);
+          next.delete(n);
+          return next;
+        });
+      }, IMAGE_ARRIVAL_WINDOW_MS);
+      arrivalTimersRef.current.set(n, t);
+    }
   }, [storyPages]);
 
   /**
@@ -2269,6 +2297,10 @@ const PreviewStory = () => {
    */
   const lastImagesDoneRef = useRef<number | null>(null);
   useEffect(() => {
+    // 🔴 위 [B]와 같은 이유로 빈 렌더에서 기준선을 굳히지 않는다 (검수 지적 2026-08-01).
+    // 그냥 두면 재열람에서 prev가 `null`이 아니라 **0**으로 굳어, 20장이 한꺼번에 들어오는
+    // 다음 렌더가 `0 → 20` 전환으로 읽혀 **책을 열 때마다 컨페티가 터진다.**
+    if (storyPages.length === 0) return;
     const done = imageProgress.imagesDone;
     const prev = lastImagesDoneRef.current;
     lastImagesDoneRef.current = done;
@@ -2291,7 +2323,9 @@ const PreviewStory = () => {
       () => setUnlockCelebration(false),
       UNLOCK_CELEBRATION_MS,
     );
-  }, [imageProgress.imagesDone, hasPaidDigital]);
+    // storyPages.length가 의존성에 있는 이유: 위 빈-렌더 가드가 그 값을 읽는다.
+    // 빼면 가드가 stale 클로저를 보게 되고, 그게 정확히 이 effect가 막으려는 사고다.
+  }, [imageProgress.imagesDone, hasPaidDigital, storyPages.length]);
 
   const readAloudPages = useMemo(
     () =>
