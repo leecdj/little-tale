@@ -82,8 +82,14 @@ test('라벨도 팔레트 display와 일치한다 (이모지만 뗀 형태)', ()
   const palette = readFileSync(PALETTE, 'utf8');
   const strip = stripLeadingEmoji;
   for (const { id, label } of readDemoSets().options) {
-    // 팔레트에서 이 id의 display를 찾는다
-    const m = palette.match(new RegExp(`id:\\s*"${id.replace(/\./g, '\\.')}"\\s*,\\s*display:\\s*"([^"]+)"`));
+    // 팔레트에서 이 id의 display를 찾는다.
+    // ⚠️ `id` 바로 뒤에 `display`가 온다고 가정하지 않는다 — 팔레트는 항목마다 필드 순서가
+    //    다르다(`nature.ep3.obstacle.a`는 사이에 `bookFrag`가 있다). 그래서 **그 객체 안**
+    //    (다음 `}` 전까지)에서 display를 찾는다. 종전 정규식은 순서를 전제해, 데이터가
+    //    맞는데도 "팔레트에서 못 찾음"으로 실패했다(2026-08-01).
+    const at = palette.indexOf(`id: "${id}"`);
+    const objEnd = at >= 0 ? palette.indexOf('}', at) : -1;
+    const m = at >= 0 ? palette.slice(at, objEnd).match(/display:\s*"([^"]+)"/) : null;
     assert.ok(m, `팔레트에서 display를 못 찾음: ${id}`);
     assert.equal(
       label,

@@ -18,9 +18,15 @@ import { cn } from '@/lib/utils';
  *    대신 (a) 뷰포트에 들어와야 시작하고 (b) reduced-motion이면 완성 상태로 정지한다.
  */
 
-/** 단계별 시작 시각(ms). 한 사이클 = 마지막 단계 + 여운. */
-const PHASE_AT = { question: 250, options: 950, picked: 2100, result: 2700 } as const;
-const CYCLE_MS = 5200;
+/**
+ * 단계별 시작 시각(ms). 한 사이클 = 마지막 단계 + 여운.
+ *
+ * [2026-08-01] 5.2s → 3.6s로 조였다(편집장 "좀더 빨리 움직이면 좋겠다").
+ * 줄인 건 **카드가 뜨고 골라지는 구간**이고, 결과 문장이 떠 있는 시간(1.65s)은 남겼다 —
+ * 그걸 더 줄이면 마지막 한 줄을 못 읽고 넘어간다. 3세트 합계 15.6s → 10.8s.
+ */
+const PHASE_AT = { question: 200, options: 700, picked: 1500, result: 1950 } as const;
+const CYCLE_MS = 3600;
 /**
  * 세트를 한 바퀴 돌면 멈춘다. 무한 반복은 **WCAG 2.2.2(Pause/Stop/Hide)** 위반이다 —
  * 5초 넘게 자동 갱신되는 콘텐츠엔 멈출 수단이 있어야 하는데, 랜딩에 정지 버튼을 두는 건
