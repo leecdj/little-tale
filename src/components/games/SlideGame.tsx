@@ -20,6 +20,7 @@ import {
   score01,
   slidePathAt,
   SLIDE_LEN,
+  SLIDE_TARGET,
   RING_SEGS,
   type SlideState,
 } from "./slideEngine";
@@ -257,8 +258,11 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
   const shakeAmp = reduced ? 0 : Math.max(0, spd - 0.35) * 5;
   const shakeX = Math.sin(tSec * 47) * shakeAmp;
   const shakeY = Math.cos(tSec * 41) * shakeAmp * 0.6;
-  // 온보딩(무언어) — 출발 전(탑 대기) 캐릭터 아래를 은은히 맥동("여길 밀어 출발!")
-  const showHint = !reduced && !snapshot.launched && !cleared;
+  // 온보딩(무언어) — 캐릭터 아래를 은은히 맥동("여길 밀어!").
+  // [GAM-P0-004] 출발 전까지가 아니라 **첫 링을 켤 때까지** 짚어 준다.
+  //   안 미는 아이에게 빈 칸 10개를 들이미는 대신 어디를 밀면 되는지 계속 보여준다 —
+  //   점수로 가르치지 않는다(무벌 원칙). 한 번 켜면 아이가 규칙을 안 것이므로 조용히 사라진다.
+  const showHint = !reduced && !cleared && snapshot.ringsHit === 0;
   const hintP = slidePathAt(Math.min(1, prog + 0.06));
 
   return (
@@ -326,14 +330,21 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         aria-hidden
       />
 
-      {/* 진행 게이지(왼쪽) + 씽 속도 게이지(오른쪽) */}
-      <div className="pointer-events-none absolute inset-x-6 top-4 z-20 flex gap-2">
-        <div className="h-4 flex-1 overflow-hidden rounded-full bg-[hsl(var(--paper)/0.25)]">
-          <div className="h-full rounded-full" style={{ width: `${Math.round(prog * 100)}%`, background: "linear-gradient(90deg, hsl(48 100% 62%), hsl(320 90% 68%))" }} />
-        </div>
-        <div className="relative h-4 w-24 overflow-hidden rounded-full bg-[hsl(var(--paper)/0.25)]">
-          <div className="h-full rounded-full transition-[width] duration-100" style={{ width: `${Math.round(spd * 100)}%`, background: "linear-gradient(90deg, hsl(200 92% 62%), hsl(320 92% 68%))" }} />
-        </div>
+      {/* [GAM-P0-004] 진행 표시: 불 켠 링 칸 — 로스터 공용 형식(sparkle·dodge·leaf와 같은 ○ 줄).
+          ⚠️ 이전엔 이 자리에 게이지 바 2개(진행·속도)였다. 둘 다 정보가 이미 화면에 있다 —
+             진행은 **무지개가 차오르는 것**이, 속도는 바람 줄기·흔들림·기울기가 말한다.
+             중복인 데다 로스터에서 혼자 다른 형식이라 "게임 UI"처럼 떠 보였다(감사 §C).
+          ⚠️ 칸 수는 SLIDE_TARGET(10)이라 좁은 폰에서도 여유롭다 — sparkle이 16칸에 284px를
+             쓰므로(14px·gap 4) 10칸은 ≈180px. 320px(SE)에서도 안전하다. */}
+      <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-center gap-1 rounded-full bg-[hsl(var(--ink)/0.22)] px-2 py-1 backdrop-blur-[2px]">
+        {Array.from({ length: SLIDE_TARGET }, (_, i) => (
+          <span
+            key={i}
+            className={`h-3.5 w-3.5 rounded-full border-2 border-[hsl(var(--paper)/0.7)] transition-colors ${
+              i < snapshot.ringsHit ? "bg-[hsl(var(--peach))]" : "bg-[hsl(var(--paper)/0.2)]"
+            }`}
+          />
+        ))}
       </div>
 
       {/* ── 속도 흔들림 래퍼: 미끄럼틀 통로·캐릭터·연출을 함께 진동 ── */}
@@ -376,8 +387,13 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
               <stop offset="100%" stopColor="hsl(320 92% 70%)" />
             </linearGradient>
           </defs>
-          {/* 통로 바닥(항상 보임) — 은은한 진주빛 마법 슬라이드 + 레일(가장자리) */}
-          <path d={FULL_BAND_D} fill="hsl(285 70% 92% / 0.42)" stroke="hsl(0 0% 100% / 0.7)" strokeWidth={2.2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {/* 통로 바닥(항상 보임) — 진주빛 마법 슬라이드.
+              ⚠️ 불투명도 0.42는 **너무 옅었다** — magicTower 배경이 장밋빛·금색이라 연보라 리본이
+                 배경에 녹아 슬라이드 형태가 안 읽혔다(감사 GAM-P0-003 실플레이). 0.42 → 0.78로 올리고
+                 바깥에 먹색 윤곽을 한 겹 깔아 어떤 배경에서도 "물체"로 서게 한다.
+                 주인공 테두리(heroRim)가 같은 이유로 쓰는 수법이다. */}
+          <path d={FULL_BAND_D} fill="none" stroke="hsl(272 45% 32% / 0.35)" strokeWidth={7} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={FULL_BAND_D} fill="hsl(288 78% 95% / 0.78)" stroke="hsl(0 0% 100% / 0.95)" strokeWidth={2.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {/* 탄 만큼 물드는 무지개 — 0..prog. 후광 + 본통로 + 중앙 광택 */}
           {prog > 0.001 && (
             <>
@@ -412,17 +428,36 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
               style={{ left: `${rp.x}%`, bottom: `${rp.y}%`, transform: "translate(-50%, 50%)", opacity: passed ? 0.15 : 1 }}
               aria-hidden
             >
+              {/* 빛의 관문 — **통과하는 것**이지 밟는 것이 아니다.
+                  ⚠️ 노랑 금지: magicTower 배경이 금색이라 노란 테두리가 묻혔다. 흰 코어 + 청록 후광(보색).
+                  ⚠️ 지름 46px는 통로 폭(≈62px)을 거의 채워 **징검다리 돌**로 읽혔다(실캡처 판정 2026-08-02).
+                     34px로 줄이고 안쪽에 아래 방향 갈매기를 넣어 "여기서 아래로 밀어"가 읽히게 한다. */}
               <span
-                className="block rounded-full"
+                className="flex items-center justify-center rounded-full"
                 style={{
-                  width: 46,
-                  height: 46,
-                  border: "4px solid hsl(48 100% 66%)",
-                  boxShadow: near ? "0 0 18px hsl(48 100% 70% / 0.9)" : "0 0 8px hsl(48 100% 70% / 0.5)",
-                  background: "radial-gradient(circle, hsl(48 100% 80% / 0.35), transparent 68%)",
+                  width: 34,
+                  height: 34,
+                  border: "3px solid hsl(0 0% 100% / 0.95)",
+                  boxShadow: near
+                    ? "0 0 18px hsl(190 95% 60% / 0.95), 0 0 5px hsl(272 45% 25% / 0.55)"
+                    : "0 0 9px hsl(190 90% 62% / 0.55), 0 0 3px hsl(272 45% 25% / 0.4)",
+                  background: "radial-gradient(circle, hsl(190 95% 80% / 0.34), transparent 70%)",
                   animation: near && !reduced ? "ringPulse 0.6s ease-in-out infinite" : undefined,
                 }}
-              />
+              >
+                {/* 아래 방향 갈매기 — 조작(아래로 밀기)을 무언어로 알린다 */}
+                <span
+                  style={{
+                    width: 10,
+                    height: 10,
+                    marginTop: -3,
+                    borderRight: "3px solid hsl(0 0% 100% / 0.9)",
+                    borderBottom: "3px solid hsl(0 0% 100% / 0.9)",
+                    transform: "rotate(45deg)",
+                    borderRadius: 2,
+                  }}
+                />
+              </span>
             </div>
           );
         })}

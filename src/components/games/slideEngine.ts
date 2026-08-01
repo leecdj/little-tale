@@ -24,16 +24,69 @@
  * 결정성: Math.random·Date.now 없음 — 링 위치는 상수, 물리는 t·speed에서만 파생(하네스 재현).
  */
 
-export const SLIDE_LEN = 16; // 바닥까지 세그먼트 수(가속을 느낄 만큼 길게)
+export const SLIDE_LEN = 40; // 바닥까지 세그먼트 수(가속을 느낄 만큼 길게)
 export const MIN_SPEED = 1.4; // 최소 속도(바닥 — 절대 멈추지 않는다)
 export const MAX_SPEED = 8; // 최고 속도 상한
-export const GRAVITY = 1.0; // 중력 가속(세그먼트/초^2) — 아래로 갈수록 저절로 빨라진다(완만히 느껴지게)
-export const DRAG = 0.34; // 공기저항(1/초) — passive terminal ≈ GRAVITY/DRAG ≈ 2.9
-export const SWIPE_BOOST = 1.5; // 한 번 밀 때 붙는 속도 — 여러 번 밀어야 빨라진다(가속을 느낀다)
+export const GRAVITY = 0.9; // 기본 기울기(세그먼트/초^2)
+export const DRAG = 0.72; // 공기저항(1/초) — 안 밀면 속도가 빠지므로 "계속 밀어야" 빠르다
+export const SWIPE_BOOST = 1.7; // 한 번 밀 때 붙는 속도 — 여러 번 밀어야 빨라진다(가속을 느낀다)
 export const RING_BOOST = 3.0; // 부스트 링을 맞춰 밀면 붙는 큰 속도
-export const RING_GRACE = 1.5; // 링에서 이만큼 안쪽이면 "맞춤"(세그먼트) — 관대(4~8세 타이밍)
-/** 부스트 링(기대감·스킬 표현) 위치 — 결정적. 지날 때 맞춰 밀면 큰 가속. 6개(사용자 요청 +50%, 촘촘히) */
-export const RING_SEGS = [3, 5.5, 8, 10.5, 13, 15] as const;
+/**
+ * 링에서 이만큼 안쪽이면 "맞춤"(세그먼트) — 관대(4~8세 타이밍).
+ *
+ * ⚠️ **좁히면 안 된다.** 연타 자동 만점을 수치로 막으려면 0.44 미만이어야 하는데(판정창 < 쿨다운 110ms),
+ *    그 값은 4~8세에게 가혹하고 무벌 원칙(ADR-0015)과 충돌한다. 실측으로 확인한 균형:
+ *      GRACE 0.8 → 보통 속도 플레이가 3/10 (다른 게임은 전부 16/16으로 끝나는데 slide만 3/10 = 아이에겐 실패)
+ *      GRACE 1.5 → 느긋 5/10 · 보통 이상 10/10  ← 채택
+ *    링은 **변별 장치가 아니라 수집 목표**다(GAM-P0-004 결정 ①). 변별은 속도·연출이 맡는다.
+ */
+export const RING_GRACE = 1.5;
+
+/**
+ * [GAM-P0-002] 유휴 보조 — **안 밀면 슬라이드가 저절로 가팔라진다.**
+ *
+ * ## 왜 필요했나
+ * 재설계로 속도만 5.7배(1.4→8) 올리고 트랙 길이는 등속 시절 16을 그대로 뒀더니
+ * **잘할수록 게임이 짧아졌다** — 신나서 연타하면 2.28초, 손을 안 대면 9.04초로 4배 차이.
+ * 몰입에 대한 보상이 "세상이 빨리 사라짐"이었다(게임 감사 2026-08-02).
+ *
+ * ## 왜 트랙만 늘리면 안 되나 (반증 완료)
+ * 물리만 만지면 "빠른 아이는 짧고 느린 아이는 길다"가 그대로다. 트랙을 늘리고 감속만
+ * 키운 3안(LEN 48·56·40)을 스윕했더니 연타는 6~8초로 좋아지는데 **주저하는 아이가
+ * 30~42초 갇혔다.** 4~8세에겐 그게 더 나쁘다 — 기각.
+ *
+ * ## 그래서 중력을 상수가 아니라 함수로
+ * 안 민 시간이 길수록 기울기가 커진다. 미는 아이는 자기 속도로 가고,
+ * **안 미는 아이는 세상이 밀어준다** — passive 최고속이 2.8 → 6.9로 올라
+ * 손을 안 대는 4세도 "씽~"을 느낀다. 벌이 아니라 보조라 무벌 원칙(ADR-0015)과 맞는다.
+ */
+export const GRAVITY_MAX = 5.0; // 유휴가 길 때 도달하는 최대 기울기
+export const IDLE_RAMP = 1.6; // 안 민 시간 1초당 중력 증가분
+
+/**
+ * 부스트 링 위치 — 결정적. 지날 때 맞춰 밀면 큰 가속.
+ *
+ * ⚠️ **개수는 화면이 정한다.** 경로는 화면 높이의 80%(≈675px @844)를 쓰고 통로 폭은 ≈62px다.
+ *    실캡처로 확인한 값(2026-08-02):
+ *      12개 → 간격 6px, 완전히 겹친다
+ *      10개 + 지름 46px → 간격 15px에 링이 통로 폭을 거의 채워, "통과하는 관문"이 아니라
+ *                         **징검다리 돌**로 읽힌다(실캡처 판정)
+ *      8개 + 지름 34px → 간격 ≈41px. 관문으로 읽히고 통로에 여백이 남는다  ← 채택
+ *    늘리고 싶으면 지름부터 줄이고 **반드시 캡처로 확인**하라. 숫자만 보고 늘리면 또 막힌다.
+ */
+export const RING_SEGS = [4.4, 8.9, 13.3, 17.8, 22.2, 26.7, 31.1, 35.6] as const;
+
+/**
+ * [GAM-P0-004] 아이가 셀 수 있는 목표 — "불 켠 링 N개".
+ *
+ * 로스터 8종 중 **slide만 목표 상수가 없었다**(sparkle·catch·echo·leaf 16 / dodge·rhythm 9 / lure 8).
+ * 클리어가 "바닥 도착"뿐이라 아이가 셀 수 있는 성취가 0이었다 — "밋밋함"의 절반이 이것이다.
+ *
+ * ⚠️ **게이트가 아니라 수집이다.** 링을 다 못 켜도 바닥에는 항상 도착한다(무벌).
+ *    다 켜야 통과하게 만들면 못 켜는 아이가 갇힌다.
+ */
+export const SLIDE_TARGET = RING_SEGS.length;
+
 /** 출발 자동 유예(ms) — 아이가 안 밀어도 이 시간 뒤엔 저절로 출발(접근성). 첫 밀기가 있으면 즉시 출발. */
 export const LAUNCH_GRACE = 2200;
 
@@ -43,6 +96,7 @@ export type SlideState = {
   t: number; // 누적 ms
   launched: boolean; // 출발했나 — 그 전엔 탑에서 대기(기대감·드롭). 첫 밀기 or LAUNCH_GRACE로 출발
   pos: number; // 캐릭터 위치(0..SLIDE_LEN), 실수
+  idle: number; // 마지막 밀기 이후 흐른 초 — 길수록 중력이 커진다(GRAVITY_MAX까지)
   speed: number; // 현재 속도(세그먼트/초)
   maxSpeed: number; // 최고 속도(별점·리플레이)
   rings: SlideRing[]; // 부스트 링(맞추면 hit)
@@ -58,6 +112,7 @@ export function createSlideState(): SlideState {
     t: 0,
     launched: false,
     pos: 0,
+    idle: 0,
     speed: 0, // 출발 전엔 정지(탑에서 대기)
     maxSpeed: 0,
     rings: RING_SEGS.map((seg) => ({ seg, hit: false })),
@@ -92,6 +147,7 @@ export function boost(s: SlideState): SlideState {
   return {
     ...s,
     launched: true, // 첫 밀기가 출발시킨다(드롭)
+    idle: 0, // 밀었으니 유휴 보조는 처음부터 다시 쌓인다
     speed,
     maxSpeed: Math.max(s.maxSpeed, speed),
     rings,
@@ -111,8 +167,11 @@ export function tick(s: SlideState, dtMs: number): SlideState {
     return { ...s, t, launched: true, speed: MIN_SPEED, maxSpeed: Math.max(s.maxSpeed, MIN_SPEED), justBoost: [], justRing: [] };
   }
   const dts = dtMs / 1000;
+  // 안 민 시간이 길수록 슬라이드가 가팔라진다 — 주저하는 아이가 갇히지 않게(GAM-P0-002).
+  const idle = s.idle + dts;
+  const gravity = Math.min(GRAVITY_MAX, GRAVITY + idle * IDLE_RAMP);
   // 중력으로 가속, 공기저항으로 상한(terminal). 안 밀어도 아래로 갈수록 빨라진다.
-  let speed = s.speed + GRAVITY * dts - DRAG * s.speed * dts;
+  let speed = s.speed + gravity * dts - DRAG * s.speed * dts;
   speed = clampSpeed(speed);
   let pos = s.pos + speed * dts;
   let landed = false;
@@ -122,7 +181,7 @@ export function tick(s: SlideState, dtMs: number): SlideState {
     landed = true;
     landSpeed = speed;
   }
-  return { ...s, t, pos, speed, maxSpeed: Math.max(s.maxSpeed, speed), landed, landSpeed, justBoost: [], justRing: [] };
+  return { ...s, t, idle, pos, speed, maxSpeed: Math.max(s.maxSpeed, speed), landed, landSpeed, justBoost: [], justRing: [] };
 }
 
 export function isCleared(s: SlideState): boolean {
