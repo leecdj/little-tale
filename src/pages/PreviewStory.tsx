@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { toEdgeCharacterPayload, worldMetaFromPreset, type StoryCreationData } from "@/lib/bookTypes";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useBgm } from "@/hooks/useBgm";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
@@ -265,6 +266,44 @@ const PreviewStory = () => {
   const [persona, setPersona] = useState<Persona>("grandma");
   const [readAloudPlaying, setReadAloudPlaying] = useState(false);
   const [readAloudPageNumber, setReadAloudPageNumber] = useState<number | null>(null);
+
+  /**
+   * 읽는 화면 BGM의 테마 — **한 번 정해지면 바꾸지 않는다.**
+   * `useBgm`의 effect 의존성은 `[active, theme]`라, 로드 도중 undefined→"nature"로 바뀌면
+   * 그 순간 트랙이 통째로 재생성된다(adventure 폴백이 잠깐 났다가 갈아끼워지는 소리).
+   * 두 로드 경로(DB 재열람 / 챗 직후 세션)가 각자 테마를 확정한 시점에 1회씩만 넣는다.
+   */
+  const [bgmTheme, setBgmTheme] = useState<string | null>(null);
+  /**
+   * 뮤트는 마운트 시 1회 판정 — 이 화면엔 챗 헤더 같은 토글 UI가 없어 도중에 바뀌지 않는다.
+   * 판정은 `playUnlockChime`과 **같은 키**를 읽는다(챗에서 끈 소리가 여기서 되살아나지 않게).
+   */
+  const [bgmMuted] = useState(() => readSfxMuted(localStorage));
+
+  /**
+   * [S1] 읽는 화면 앰비언트 BGM — 챗의 무대 BGM을 책까지 이어 붙인다.
+   *
+   * 왜: 챗은 `useBgm`으로 테마곡이 깔리는데 미리보기는 넘김음·해금차임뿐이라
+   * **음악 층이 통째로 비어 있었다**(2026-07-26 경험감사 ③ "챗→미리보기 BGM 하드컷,
+   * 이후 미리보기 전 구간 무음"). 그 감사의 개선방향 (c)는 "미리보기 잔잔한 BGM **또는**
+   * 최소 넘김 SFX"였고 S5가 뒤쪽만 실행했다 — 이건 남은 앞쪽이다. 결제 결정이 서는 화면에서
+   * 음악이 끊기면 챗의 몰입이 거기서 리셋된다.
+   *
+   * 에셋·볼륨·페이드 계약은 전부 기존 것을 그대로 쓴다(신규 에셋 0, `bgmCore` 무수정).
+   * - `active`: 테마 확정 후에만 — 위 `bgmTheme` 주석의 재생성 문제 때문.
+   * - `audible`: 이 화면엔 게임 같은 "물러날 이유"가 없어 상시 true(챗의 게임 브리지와 다름).
+   * - `ducked`: 읽어주기로 **실제 목소리가 나는 동안만** 낮춘다. 챗의 `shouldDuckBgm`은
+   *   "버블 시퀀스 진행 중"을 보는데 이 화면엔 버블이 없고, `readAloudPlaying`이 그 자체로
+   *   "지금 목소리가 난다"의 진실이라 그 판정을 대신할 게 없다.
+   */
+  useBgm({
+    active: bgmTheme !== null,
+    audible: true,
+    theme: bgmTheme ?? undefined,
+    ducked: readAloudPlaying,
+    muted: bgmMuted,
+    isMobile,
+  });
   // dev 전용 `?_popup=edit|pay-account|pay-checkout` — 실제 팝업을 그대로 연다(devPopupPreview.ts).
   // 제목·작가는 팝업 안에 그대로 찍히므로, 빈 문자열이면 줄바꿈·잘림을 검수할 수 없어 샘플을 넣는다.
   const devPopupKey = devPopup();
@@ -529,6 +568,9 @@ const PreviewStory = () => {
         setStoryPages(loaded);
         storyPagesRef.current = loaded; // 아래 배달·이미지 경로가 최신 스냅샷을 읽도록 동기 반영
         setDbBookLoaded(true); // 이 시점부터 빈 책 판정이 유효하다
+        // [S1] 재열람 경로의 BGM 테마 — 이 분기는 `storyData` state를 채우지 않고
+        // `storyPayloadRef`(ref)만 쓰므로 렌더가 테마를 볼 길이 여기 말고 없다.
+        if (typeof data.theme === "string" && data.theme) setBgmTheme(data.theme);
         // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
         // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
         // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
@@ -566,6 +608,10 @@ const PreviewStory = () => {
         parsedStoryData = JSON.parse(storedStoryData);
         storyPayloadRef.current = parsedStoryData;
         setStoryData(parsedStoryData);
+        // [S1] 챗 직후 경로의 BGM 테마 — 챗에서 울리던 그 트랙을 그대로 이어받는다.
+        if (typeof parsedStoryData?.theme === "string" && parsedStoryData.theme) {
+          setBgmTheme(parsedStoryData.theme);
+        }
         startHelperPortrait(parsedStoryData);
         resolvePaywallPortrait(parsedStoryData);
       } catch (error) {
