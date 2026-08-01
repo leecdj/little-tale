@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { AvatarPortrait } from "@/components/ui/AvatarPortrait";
-import { choiceCardArt, stripLeadingEmoji } from "@/lib/choiceCardArt";
+import { choiceCardArt, nextImgRetryDelayMs, stripLeadingEmoji } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
@@ -37,7 +37,20 @@ interface ChatBubbleProps {
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
 const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label: string }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+  // [T3 누락 호출부 2026-08-01] ChoiceCards·SummaryRecall은 T3(69f30195)에서 점증 재시도를
+  // 받았는데 이 미니 카드만 빠져 있었다 — 일회성 로드 실패(모바일 순단)가 곧바로 영구 글리프로
+  // 굳는다. 그런데 이 카드는 **스크롤백에 계속 남는** 유일한 카드라 아이 눈에 가장 오래 보인다:
+  // "고른 카드만 그림이 없다"로 보이는 자리가 여기다. 규약은 ChoiceCards와 동일하게 맞춘다
+  // (지연 재시도 2회 → 소진 후에만 글리프 = "절대 깨지지 않음" 계약 유지).
+  const [imgFails, setImgFails] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false); // 재시도 소진 → 글리프 확정
+  const [imgLoaded, setImgLoaded] = useState(false); // 성공 전 투명 — 깨진 아이콘 은폐
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
+  }, []);
   const tone = cardTone(theme);
   const art = choiceCardArt({ id });
   const showImage = art.kind === "image" && !imgFailed;
@@ -53,10 +66,22 @@ const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label
       <span className={cn("relative flex aspect-square w-full items-center justify-center", tone.tile)}>
         {showImage ? (
           <img
+            key={imgFails} // 실패마다 리마운트 → 브라우저가 재요청한다
             src={art.src}
             alt=""
-            className="h-full w-full object-cover"
-            onError={() => setImgFailed(true)}
+            className={cn(
+              "h-full w-full object-cover transition-opacity duration-200",
+              imgLoaded ? "opacity-100" : "opacity-0",
+            )}
+            onLoad={() => setImgLoaded(true)}
+            onError={() => {
+              const delay = nextImgRetryDelayMs(imgFails);
+              if (delay === null) {
+                setImgFailed(true); // 소진 — 글리프 확정
+                return;
+              }
+              retryTimerRef.current = setTimeout(() => setImgFails((n) => n + 1), delay);
+            }}
           />
         ) : (
           <GameGlyph name={themeGlyphName(theme)} className="h-12 w-12 drop-shadow-sm" />
