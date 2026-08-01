@@ -496,8 +496,10 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
             hero.ok ? (
               /* [B3] 주인공 테두리 — 배경·무지개 길·주인공이 전부 같은 명도의 파스텔이라 아이 자신의
                  캐릭터가 묻혔다. 흰 테두리 + 먹색 후광으로 어떤 배경에서도 주인공이 화면의 주인이 되게. */
+              /* [숨 쉬는 세계] 포털 중(active=false)엔 엔진이 멈춰 주인공이 얼어붙는다 —
+                 안쪽 img만 숨 쉬게 한다(래퍼 transform은 위치·tilt를 소유. index.css 주석 참조). */
               <img
-                src={hero.src} alt="" draggable={false} className="h-full w-auto"
+                src={hero.src} alt="" draggable={false} className={`h-full w-auto${active ? "" : " ww-idle-breathe"}`}
                 style={{ filter: heroRim("drop-shadow(0 4px 10px hsl(258 60% 6% / 0.55))") }}
               />
             ) : (

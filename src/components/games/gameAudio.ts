@@ -12,7 +12,8 @@
  */
 
 // .ts 확장 명시 — node --test(ESM)가 이 모듈을 테스트에서 import할 수 있게 (엔진들과 동일 패턴)
-import { portalIntroSchedule } from "./portalIntro.ts";
+import { portalPoolSchedule, portalRiseSchedule } from "./portalIntro.ts";
+import { PORTAL_POOL_MS, PORTAL_SPREAD_MS } from "./portalTiming.ts";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -78,6 +79,12 @@ export const __audio = { MASTER_GAIN, masterGainValue: () => master?.gain.value 
 function haptic(pattern: number | number[]): void {
   if (muted) return;
   if (typeof navigator === "undefined") return;
+  // ⚠️ Chrome은 **사용자 제스처 전** vibrate를 거부하면서 콘솔 경고를 남긴다(throw가 아니라
+  //    로그라 try/catch로 안 잡힌다 — 실캡처에서 경고 2건으로 드러났다, 2026-08-02).
+  //    실제 흐름에선 카드 탭이 제스처라 문제없지만, 자동화·프리렌더 경로에서 콘솔이 더러워진다.
+  //    `userActivation` 미지원 브라우저에선 그냥 진행한다(막으면 그 브라우저는 영영 안 떤다).
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (ua && !ua.hasBeenActive) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -213,7 +220,25 @@ export function sfxBeatTick(): void {
  *    음표 스케줄은 `portalIntro.ts`가 원본이고 테스트가 지킨다.
  */
 export function sfxPortalOpen(): void {
-  for (const n of portalIntroSchedule()) tone(n);
+  sfxPortalPool();
+  sfxPortalRise(PORTAL_SPREAD_MS, PORTAL_POOL_MS);
+}
+
+/**
+ * 전주 ① 뜸 — G 페달. 포털이 시작되는 순간 예약한다.
+ * 릴리즈 시각은 아이의 손에 달려 있어 이 시점엔 아직 모른다(§sfxPortalRise).
+ */
+export function sfxPortalPool(): void {
+  for (const n of portalPoolSchedule()) tone(n);
+}
+
+/**
+ * 전주 ②③ 릴리즈 + 상행 — 문이 **실제로 열리는 순간** 예약한다.
+ * `spreadMs`가 상행 음 개수를 정한다(일찍 밀수록 더 높이 올라간다).
+ * `delayMs`는 지금부터의 상대 시각이라 추가 오프셋 없이 그대로 흘려보낸다.
+ */
+export function sfxPortalRise(spreadMs: number, offsetMs = 0): void {
+  for (const n of portalRiseSchedule(spreadMs)) tone({ ...n, delayMs: n.delayMs + offsetMs });
 }
 
 /**
