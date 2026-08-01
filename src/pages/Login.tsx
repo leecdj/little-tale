@@ -397,34 +397,45 @@ const Login = () => {
             "스크롤해서 체크 → 다시 위로"로 사라진다.
             이메일 **로그인** 폼에는 붙이지 않는다(이미 동의한 계정으로 들어오는 경로).
             이메일 **가입** 폼은 아래에 자기 체크박스를 따로 갖는다 — 같은 state를 공유한다. */}
+        {/* 소셜 블록 — 동의와 버튼을 **한 카드로 묶는다** (편집장 판정 2026-08-01).
+            예전엔 체크박스가 위아래 같은 간격으로 떠 있어 무엇에 붙는 동의인지 안 읽혔고,
+            아래 이메일 **로그인**에도 걸리는 것처럼 보였다(그 경로는 동의가 필요 없다).
+            묶어두면 "이 동의는 이 두 버튼에 적용된다"가 보기만 해도 읽히고,
+            아래 이메일 카드와 대칭 구조가 되어 두 문(門)이 나란히 선다.
+
+            🔴 [ADR-0028] 소셜 = **계정이 지금 생기는 것**이므로 동의를 여기서 받는다.
+            예전엔 결제 화면에서만 받아, 소셜 가입자가 **동의 기록 0건**으로 서비스를 썼다.
+            체크박스가 버튼 **위**인 이유는 결제 화면이 이미 택한 것과 같다 — 아래에 두면
+            1탭의 이점이 "스크롤해서 체크 → 다시 위로"로 사라진다.
+            이메일 **가입** 폼은 아래 카드에 자기 체크박스를 갖는다(같은 state 공유). */}
         {mode === "login" && (kakaoEnabled || googleEnabled) && (
-          <div className="space-y-1.5">
+          <div className="bg-card rounded-xl border border-border/60 p-5 space-y-3">
             <TermsAgreementCheckbox
               checked={agreedTerms}
               onChange={(checked) => { setAgreedTerms(checked); if (socialError) setSocialError(""); }}
             />
             {socialError && <p className="text-xs text-destructive" aria-live="polite">{socialError}</p>}
+
+            {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
+                채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
+            {kakaoEnabled && (
+              <KakaoLoginButton
+                onClick={() => { void handleKakao(); }}
+                loading={pendingAction === "kakao"}
+                disabled={isSubmitting}
+              />
+            )}
+
+            {/* 구글 = **두 번째 문**. 게이트가 켜진 뒤 이 화면의 신규 가입 경로가 카카오 하나뿐이라
+                카카오가 없는 사용자가 제품에 못 들어왔다. 카카오 아래 — 주 사용자가 국내 부모다. */}
+            {googleEnabled && (
+              <GoogleLoginButton
+                onClick={() => { void handleGoogle(); }}
+                loading={pendingAction === "google"}
+                disabled={isSubmitting}
+              />
+            )}
           </div>
-        )}
-
-        {/* 카카오 1탭 — **linkIdentity**라 익명 세션의 uid가 보존된다(소실 없음).
-            채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
-        {mode === "login" && kakaoEnabled && (
-          <KakaoLoginButton
-            onClick={() => { void handleKakao(); }}
-            loading={pendingAction === "kakao"}
-            disabled={isSubmitting}
-          />
-        )}
-
-        {/* 구글 = **두 번째 문**. 게이트가 켜진 뒤 이 화면의 신규 가입 경로가 카카오 하나뿐이라
-            카카오가 없는 사용자가 제품에 못 들어왔다. 카카오 아래에 둔다 — 주 사용자가 국내 부모다. */}
-        {mode === "login" && googleEnabled && (
-          <GoogleLoginButton
-            onClick={() => { void handleGoogle(); }}
-            loading={pendingAction === "google"}
-            disabled={isSubmitting}
-          />
         )}
 
         {mode === "login" && (
