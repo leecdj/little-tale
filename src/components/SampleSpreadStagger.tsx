@@ -33,7 +33,7 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
   // 클린 샘플이 2장뿐인 동안은 정적 2-up으로 배치한다. 3장+ 확보 시 자동 복귀.
   if (images.length < 3) {
     return (
-      <div className="hidden md:flex justify-center gap-6">
+      <div className="hidden lg:flex justify-center gap-6">
         {images.map((src, i) => (
           <div key={i} className="w-[288px] rounded-2xl overflow-hidden border border-border/60 shadow-lg">
             <img src={src} alt={`동화책 샘플 ${i + 1}`} className="w-full aspect-square object-cover" loading="lazy" />
@@ -43,8 +43,17 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
     );
   }
 
+  // [2026-08-01] `md:block` → `lg:block`. md(768)에서 이 스택이 **뷰포트를 넘쳐
+  // 가로 스크롤을 만들었다**(실측: docScrollWidth 880 > 768, 카드가 -112~880).
+  //
+  // 이 레이아웃은 요구 최소 폭이 기하로 정해져 있다 — 카드 5장, 바깥 카드는 중앙에서
+  // `translateX(±2 × 180px)`, 카드 폭 288(중앙정렬이라 반폭 144).
+  //   → 한쪽 끝까지 180×2 + 144 = **504px**, 양쪽이면 **1008px**가 필요하다.
+  // md(768)는 그보다 240px 좁아 구조적으로 못 담는다. lg(1024)가 최소 조건이다.
+  // ⚠️ 카드 폭이나 180px 간격을 바꾸면 이 계산이 바뀐다 — 그때 브레이크포인트도 다시 잰다.
+  // 768~1023 구간은 아래 EmblaMobile(스와이프)이 맡는다.
   return (
-    <div className="relative hidden md:block h-[480px]" style={{ perspective: 1200 }}>
+    <div className="relative hidden lg:block h-[480px]" style={{ perspective: 1200 }}>
       {order.map((imgIdx, pos) => {
         const rel = pos - mid;
         const isCenter = rel === 0;
@@ -82,7 +91,7 @@ const StaggerDesktop = ({ images }: { images: string[] }) => {
 const EmblaMobile = ({ images }: { images: string[] }) => {
   const [ref] = useEmblaCarousel({ align: "center", loop: true });
   return (
-    <div className="md:hidden overflow-hidden" ref={ref}>
+    <div className="lg:hidden overflow-hidden" ref={ref}>
       <div className="flex -ml-3">
         {images.map((src, i) => (
           <div key={i} className="shrink-0 basis-[94%] min-w-0 pl-3">
