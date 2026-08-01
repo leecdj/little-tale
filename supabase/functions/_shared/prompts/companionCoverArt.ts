@@ -42,46 +42,46 @@ export const COVER_ART_BY_GOAL: Record<string, CoverArt> = {
   "magic.goal.0": { helpee: true },  // 아기 별 켜기 · 마법 숲/하늘 사탕성
   "magic.goal.1": { helpee: true },  // 요정 웃게 하기 · 마법 숲/마법사 탑
   "magic.goal.2": { helpee: true },  // 소원 꽃 피우기 · 마법사 탑/반짝 연못
-  "magic.goal.3": { prop: "the great door — a tall arched door of pale carved stone, its edges traced with faintly glowing golden runes, standing firmly shut" },  // 커다란 문 열기 · 반짝 연못/하늘 사탕성
+  // "magic.goal.3" — 커다란 문 열기 · 반짝 연못/하늘 사탕성 · 미등재: T7 p2에 the mossy door / the castle gate 가 이미 있다 (짝의 반대편이 구별을 담당)
 
   // ── nature ──
   "nature.goal.0": { prop: "the lucky clover — one four-leaf clover standing alone and prominent in the foreground, far larger than the grass around it, its leaves rimmed with a soft golden shimmer" },  // 네잎클로버 찾기 · 시냇가
   "nature.goal.1": { helpee: true },  // 아기 새 둥지 찾아주기 · 시냇가
   "nature.goal.2": { helpee: true },  // 반딧불이 만나기 · 꽃밭
-  "nature.goal.3": { prop: "the autumn leaves — a small gathered pile of red, orange, and yellow maple leaves, with two already threaded together into the start of a crown" },  // 단풍잎 왕관 만들기 · 큰 나무
-  "nature.goal.4": { prop: "the wish flower — one single flower far larger than every other bloom around it, a tall tightly-closed bud of deep violet with a bright inner glow, unmistakably different from the small open flowers filling the field" },  // 소원 꽃 깨우기 · 꽃밭
+  // "nature.goal.3" — 단풍잎 왕관 만들기 · 큰 나무 · 미등재: T7 p2에 the fallen-leaf drifts 가 이미 있다 (짝의 반대편이 구별을 담당)
+  // "nature.goal.4" — 소원 꽃 깨우기 · 꽃밭 · 미등재: T7 p2에 the wish flower 가 이미 있다 (짝의 반대편이 구별을 담당)
   "nature.goal.5": { helpee: true },  // 아기 부엉이 도와주기 · 큰 나무
   "nature.goal.6": { helpee: true },  // 고슴도치 구하기 · 단풍 언덕
-  "nature.goal.7": { prop: "the golden tree — one tall tree whose leaves are solid metallic gold and visibly glowing, standing alone and unmistakably brighter than the red and orange autumn trees around it" },  // 황금빛 나무 찾아가기 · 단풍 언덕
+  // "nature.goal.7" — 황금빛 나무 찾아가기 · 단풍 언덕 · 미등재: T7 p2에 the golden tree 가 이미 있다 (짝의 반대편이 구별을 담당)
 
   // ── family ──
   "family.goal.0": { prop: "the party things — a small bundle of party supplies tucked out of sight: three pastel balloons not yet inflated, a folded paper garland, and a tiny party hat" },  // 깜짝 파티 · 거실 소파
   "family.goal.1": { helpee: true },  // 곰인형 구하기 · 거실 소파
   "family.goal.2": { helpee: true },  // 호랑이 인형 구출 · 고소한 부엌
-  "family.goal.3": { prop: "the snack plate — a round white plate holding three golden cookies and a small cup, set ready to be carried" },  // 간식 배달 · 마당 그네
+  "family.goal.3": { prop: "the snack tray — one large round tray in the immediate foreground, piled high with golden cookies and a cup, unmistakably the centre of attention" },  // 간식 배달 · 마당 그네
   "family.goal.4": { prop: "the star cookies — a baking tray of star-shaped cookie dough cut and laid out ready for the oven, a small star cookie cutter resting beside it" },  // 별 쿠키 굽기 · 고소한 부엌
   "family.goal.5": { helpee: true },  // 무당벌레 구하기 · 마당 그네
   "family.goal.6": { prop: "the wish star — one large brilliant star hanging low and close in the night sky beyond the window, many times brighter than the rest, throwing a visible beam of soft light into the room" },  // 별님 소원 빌기 · 포근한 침대
-  "family.goal.7": { prop: "the star shard — a small palm-sized shard of pale crystal shaped like a broken star point, giving off a soft silver light where it fell" },  // 별 조각 비밀 찾기 · 포근한 침대
+  "family.goal.7": { prop: "the star shard — one large crystal shard shaped like a broken star point, lying in the immediate foreground and casting bright silver light across the floor" },  // 별 조각 비밀 찾기 · 포근한 침대
 
   // ── friendship ──
   "friendship.goal.0": { helpee: true },  // 새 친구랑 손잡기 · 놀이터
   "friendship.goal.1": { helpee: true },  // 속상한 친구 웃게 하기 · 놀이터
   "friendship.goal.2": { prop: "the sand bucket and spade — a small yellow bucket turned over with a red plastic spade stuck upright beside it, ready for building" },  // 모래성 쌓기 · 나무 아지트
-  "friendship.goal.3": { prop: "the shared snack — an open lunchbox holding two halves of a sandwich and a small bunch of grapes, set out ready to share" },  // 간식 나누기 · 잔디 운동장
+  "friendship.goal.3": { prop: "the shared snack — one large cherry-red lunchbox lying open in the immediate foreground on a small red checkered cloth, two sandwich halves and a bunch of purple grapes clearly visible, vivid against the green grass" },  // 간식 나누기 · 잔디 운동장
   "friendship.goal.4": { prop: "the empty third seat — three small wooden stools set in a circle with one of them empty, a blue cap left behind on the empty one" },  // 세 번째 친구 찾기 · 나무 아지트
-  "friendship.goal.5": { prop: "the spare team bib — one bright orange numbered team bib lying spread open and flat on the green grass in the foreground, large and clearly shaped like a sleeveless vest, the only one left unclaimed" },  // 팀에 껴 주기 · 잔디 운동장
+  "friendship.goal.5": { prop: "the spare jersey — one bright orange team jersey spread open flat in the immediate foreground, large and clearly shirt-shaped with a bold white number, the only one left unclaimed" },  // 팀에 껴 주기 · 잔디 운동장
   // "friendship.goal.6" — 다친 새 도와주기 · 소풍 언덕 · 미반영: 대상이 생물인데 helpee 미저작 → hero 단독 유지
   "friendship.goal.7": { prop: "the left-behind straw hat — one large straw sun hat with a red ribbon band, lying alone and prominent on the grass in the foreground, clearly forgotten by someone" },  // 돗자리 주인 찾기 · 소풍 언덕
 
   // ── growth ──
-  "growth.goal.0": { prop: "the picture book — one thick picture book lying open face-up, colorful illustrations on its pages and a ribbon bookmark trailing from the spine" },  // 책 읽기 · 도서관
+  "growth.goal.0": { prop: "the reading nook — a soft round cushion and a folded blanket set out on the floor, waiting for someone to sit and read" },  // 책 읽기 · 도서관
   "growth.goal.1": { prop: "the story notebook — an open blank notebook with a stubby pencil resting in the crease and a few loose character sketches beside it" },  // 이야기 만들기 · 도서관
   "growth.goal.2": { prop: "the little microphone — a small toy microphone on a short stand, waiting alone in a pool of warm light" },  // 노래하기 · 작은 무대
   "growth.goal.3": { prop: "the dance ribbon — a long swirling ribbon wand in bright pink and yellow, lying ready on the floor" },  // 춤추기 · 작은 무대
   "growth.goal.4": { prop: "the clay lump — a soft lump of terracotta clay on a wooden board with a small sculpting stick beside it, one thumbprint pressed into its side" },  // 찰흙 인형 만들기 · 미술 교실
-  "growth.goal.5": { prop: "the drawing set — a large sheet of blank white paper with an open box of chunky crayons beside it, three crayons rolled onto the paper" },  // 그림 그리기 · 미술 교실
-  "growth.goal.6": { prop: "the two-wheeled bicycle — a small bicycle with a mint-green frame and a woven front basket, parked upright and waiting, training wheels removed" },  // 두발자전거 타기 · 자전거 동산
+  "growth.goal.5": { prop: "the crayon box — a large open box of chunky crayons with several bright crayons spilled out beside it" },  // 그림 그리기 · 미술 교실
+  // "growth.goal.6" — 두발자전거 타기 · 자전거 동산 · 미등재: T7 p2에 the bicycle(보조바퀴 포함) 이 이미 있다 (짝의 반대편이 구별을 담당)
   "growth.goal.7": { prop: "the summit flag — one bright red triangular flag on a slim pole planted at the very top of the slope, clearly marking the goal" },  // 언덕 끝까지 오르기 · 자전거 동산
 };
 

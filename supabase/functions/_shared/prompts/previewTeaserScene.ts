@@ -36,6 +36,15 @@ import { coverArtFor } from "./companionCoverArt.ts";
 /** 티저 그림 장면의 페이지 앵커 = 책 p2(놀이). EMOTIONS[1]과 같은 무드를 쓴다. */
 const TEASER_PAGE = 2;
 const TEASER_EMOTION = "joyful";
+/**
+ * 표지에 조연이 설 때의 표정 — **명시하지 않으면 주인공과 같은 joyful로 폴백한다.**
+ * `HELPEE_EXPRESSION_BY_PAGE`는 p3부터 저작돼 있어 표지 앵커(p2)엔 프리셋이 없기 때문이다.
+ * 그런데 조연 목표는 거의 다 "도와주기·구출·웃게 하기"다 — 표지에서 그 조연이 이미 활짝
+ * 웃고 있으면 "내가 도와주기로 한 아이"라는 서사가 죽는다.
+ * `sad`가 아니라 `hopeful`인 이유: 표지는 4~8세가 가장 먼저 보는 그림이라 슬픔을 전면에
+ * 놓지 않는다. "도움이 필요하지만 기대에 찬" 얼굴이 목표를 말하면서도 밝다.
+ */
+const TEASER_HELPEE_EXPRESSION = "hopeful";
 
 const normSeed = (variationSeed: number): number => ((Math.trunc(variationSeed) % 4) + 4) % 4;
 
@@ -117,7 +126,13 @@ export function deterministicTeaserScene(input: {
     background,
     heroName,
     // helperName은 여전히 미전달 — 동료는 Q4에 정해지고 표지는 Q4 직후라 확정 전이다.
-    ...(helpeeName ? { helpeeName, helpeePages: [TEASER_PAGE] } : {}),
+    ...(helpeeName
+      ? {
+          helpeeName,
+          helpeePages: [TEASER_PAGE],
+          helpeeExpressions: { [TEASER_PAGE]: TEASER_HELPEE_EXPRESSION },
+        }
+      : {}),
     scenery: cols?.scenery,
     props,
   });
