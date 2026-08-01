@@ -91,7 +91,8 @@ export const StageBackdrop = ({ theme, scene }: StageBackdropProps) => {
               <img
                 src={imgSrc}
                 alt=""
-                // stage-air = 공기원근(채도 −28%·명도 +5%) — 배경을 뒤로 보낸다. blur 없음(형태 보존).
+                // stage-air = 공기원근(채도 −50%·명도 −12%) — 배경을 뒤로 보낸다. blur 없음(형태 보존).
+                // 명도를 **내리는** 이유(옛 +5%에서 뒤집힘)와 채도·명도가 한 쌍인 이유 = index.css 주석.
                 className="stage-air absolute inset-0 h-full w-full object-cover"
                 onError={(e) => {
                   // 실제 실패한 변형을 currentSrc로 판별 — wide(데스크탑)/scene/theme 중 해당 키만 기록.
