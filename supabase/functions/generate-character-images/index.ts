@@ -79,7 +79,15 @@ STRICT:
     (character.type === 'child'
       ? 'a young child with rosy cheeks and bright curious eyes'
       : character.type === 'rabbit'
-      ? 'an anthropomorphic rabbit with long fluffy ears standing upright'
+      // ⚠️ 구 문구 'long fluffy ears standing upright'는 **귀 4개**를 만들었다
+      //    (2026-08-01 실측: 같은 프롬프트 3/3 전부 결함 — 위로 선 귀 2개 + 늘어진 귀 2개).
+      //    원인은 수식 관계다. 형제 항목(cat·dog)은 "…ears, whiskers, standing upright"처럼
+      //    쉼표로 끊어 'standing upright'가 **자세**를 가리키지만, 토끼만 쉼표 없이 붙어
+      //    'ears standing upright'로 읽힌다. 그러면 "long fluffy"(늘어진 롭이어)와
+      //    "standing upright"(선 귀)가 **한 명사구 안에서 충돌**하고, 모델은 둘 다
+      //    만족시키려고 두 쌍을 그린다. 개수를 못박고 자세를 별개 절로 떼어 해소했다
+      //    (실측: 수정 문구 5/5 정상 2개). 같은 이유로 개수 없는 서술을 되돌리지 말 것.
+      ? 'an anthropomorphic rabbit with exactly two long ears held straight up, standing on two legs'
       : character.type === 'cat'
       ? 'an anthropomorphic cat with pointy ears, whiskers, standing upright'
       : character.type === 'dog'
@@ -108,6 +116,10 @@ STRICT:
 
   const isCustomType = !!character.customTypeDescription;
 
+  // ⚠️ VISUAL ANCHOR의 부위 중복 금지 줄은 **금지형으로만** 쓴다("두 개여야 한다"가 아니라
+  //    "두 번째 쌍은 안 된다"). 토끼 4귀(위 주석)를 막으려고 "exactly one pair of ears"처럼
+  //    요구형으로 쓰면 귀가 없는 종(dinosaur)에 없던 귀가 생긴다. 이 블록은 프리셋 10종이
+  //    전부 공유하므로, 한 종을 고치는 문장이 다른 종을 깨지 않게 금지형을 유지할 것.
   return `
 Children's picture book illustration of a main character.
 
@@ -142,6 +154,7 @@ VISUAL NOTES (STRICT):
 
 VISUAL ANCHOR (STRICT):
 - The character must have a distinctive, memorable appearance
+- No duplicated or extra body parts: never a second pair of ears, never extra ears/arms/legs/eyes
 - Soft pastel colors, warm lighting
 - Big sparkling eyes, friendly expression
 - Simple, clean background (solid pastel or subtle gradient)
