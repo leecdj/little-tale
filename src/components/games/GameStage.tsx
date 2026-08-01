@@ -65,7 +65,7 @@ import { sfxPortalPool, sfxPortalRise, sfxPortalClose, unlockGameAudio } from ".
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
-import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_GATE_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
+import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, CARD_BREATH_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -237,7 +237,18 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   const gentle = clearTone === "gentle";
 
   // ── [빛의 파문] 구멍 반지름 하나가 덮개 마스크와 밝은 띠를 함께 몬다 ──
-  const hole = useMotionValue(RIPPLE.hole[0]);
+  /**
+   * **드러난 면적**(0~1). 파문을 반지름이 아니라 면적으로 몬다.
+   *
+   * ## 왜 (2026-08-02 실측)
+   * 반지름을 선형·slow-in으로 몰면 **면적은 제곱으로 따라온다** — 초반이 거의 안 열린다.
+   * 실측: 2,000~2,500ms 동안 드러난 면적이 4%였고 2,500~3,500ms에 96%가 몰렸다.
+   * 사용자 판정도 같았다("4초가 긴 건 아닌데 느리다"). 길이가 아니라 **에너지가 한 곳에 몰린** 문제다.
+   * 면적을 선형으로 몰면 파문 2초 내내 세상이 **같은 속도로** 자란다.
+   * 반지름 = 끝값 × √면적 — 이 한 줄이 곡선 추측을 대신한다.
+   */
+  const reveal = useMotionValue(0);
+  const hole = useTransform(reveal, (v) => RIPPLE.hole[0] + (RIPPLE.hole[1] - RIPPLE.hole[0]) * Math.sqrt(v));
   /**
    * [삼킴] 박1 동안 카드 자리에서 자라나 이야기를 덮는 반지름. 파문(hole)의 역방향 —
    * 같은 기하를 쓰되 마스크의 안팎이 반대다(안쪽이 불투명).
@@ -264,8 +275,19 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
    * ⚠️ ref가 아니라 state — 대기 중에만 뜨는 「고인 빛」 렌더가 이 값을 봐야 한다.
    */
   const [spreadAt, setSpreadAt] = useState<number | null>(null);
-  /** 대기 창이 열렸나(박3~) — 「고인 빛」이 맥동하며 아이의 손을 기다리는 구간 */
-  const [gateOpen, setGateOpen] = useState(false);
+  /**
+   * 「고인 빛」이 떠 있나. **카드가 빛으로 풀리기 시작하는 박2(CARD_BREATH_MS)** 부터다 —
+   * 대기 창(PORTAL_GATE_MS)보다 앞이다.
+   *
+   * ## 왜 앞당겼나 (2026-08-02 실측)
+   * 삼킴(0~500ms)이 끝나고 파문이 실질적으로 시작할 때까지 **1,750ms 동안 화면이 정지**였다
+   * (250ms당 변화 0%가 일곱 칸 연속). 카드 페이드와 작은 글로우 맥동뿐이라 아무것도 자라지 않았다.
+   * 이제 빛이 박2부터 **계속 커지며** 그 구간을 채운다 — 카드가 풀린 빛이 고이는 그림이라
+   * 서사도 이어진다. 탭 가능 시각은 그대로 PORTAL_GATE_MS다(snapSpreadStart가 올려준다).
+   */
+  const [poolLit, setPoolLit] = useState(false);
+  /** 고인 빛의 성장(0~1) — 박2부터 자동 열림까지. 기다림이 "쌓임"으로 보이게 한다 */
+  const pool = useMotionValue(0);
   /** 포털이 시작된 시각(performance.now). 탭 시각을 경과 ms로 환산하는 기준 */
   const portalStartRef = useRef(0);
   /** 이중 발화 방지 — 탭과 자동 타이머가 같은 프레임에 겹칠 수 있다 */
@@ -284,7 +306,13 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
       ease: [0.32, 0, 0.67, 0],
     });
     const swDone = window.setTimeout(() => setSwallowed(true), PORTAL_CLOSE_MS);
-    return () => { cO.stop(); cS.stop(); cG.stop(); sw.stop(); window.clearTimeout(swDone); };
+    // [고인 빛] 카드가 풀리기 시작하는 박2부터 자동 열림까지 계속 커진다 — 죽은 구간을 채운다
+    const pl = animate(pool, 1, {
+      duration: (PORTAL_POOL_MS - CARD_BREATH_MS) / 1000,
+      delay: CARD_BREATH_MS / 1000,
+      ease: "linear",
+    });
+    return () => { cO.stop(); cS.stop(); cG.stop(); sw.stop(); pl.stop(); window.clearTimeout(swDone); };
     // 마운트 1회 의식
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -310,11 +338,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     const spreadMs = PORTAL_MS - at;
     setSpreadAt(at);
     sfxPortalRise(spreadMs, lead);
-    animate(hole, [RIPPLE.hole[0], RIPPLE.hole[1]], {
-      duration: spreadMs / 1000,
-      delay: lead / 1000,
-      ease: [0.42, 0.04, 0.26, 1],
-    });
+    // ⚠️ 면적을 **선형**으로 몬다(ease 없음). 곡선은 hole의 √ 변환이 이미 갖고 있다 —
+    //    여기에 ease를 또 얹으면 그 둘이 곱해져 다시 한쪽으로 몰린다.
+    animate(reveal, 1, { duration: spreadMs / 1000, delay: lead / 1000, ease: "linear" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced]);
 
@@ -328,6 +354,12 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   //   바깥이 투명해야 그 너머의 이야기 화면이 아직 보인다(그게 이 연출의 전부다).
   const swallowEdge = useTransform(swallow, (v) => v + RIPPLE.feather);
   const swallowMask = useMotionTemplate`radial-gradient(circle at ${at}, #000 ${swallow}%, transparent ${swallowEdge}%)`;
+
+  // [고인 빛] 반지름이 자란다 — 코어 3%→10%, 번짐 11%→34%. 파문(101%)에 비하면 여전히 작다:
+  //   덮개를 뚫는 게 아니라 그 위에서 빛이 모이는 그림이어야 한다.
+  const poolCore = useTransform(pool, (v) => 3 + v * 7);
+  const poolEdge = useTransform(pool, (v) => 11 + v * 23);
+  const poolBg = useMotionTemplate`radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--paper) / 0.6) ${poolCore}%, transparent ${poolEdge}%)`;
 
   const coverMask = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${hole}%, #000 ${holeEdge}%)`;
   const ringBg = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${ringIn}%, #fff ${ringPeak}%, hsl(var(--paper) / 0.55) ${ringOut}%, transparent ${ringFade}%)`;
@@ -375,8 +407,8 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     // reduced-motion은 450ms 하드컷이라 4초짜리 전주를 얹으면 게임 음악과 겹친다
     //   (이 경로는 지연도 걸지 않으므로 BGM이 즉시 시작한다).
     if (!reduced) sfxPortalPool();
-    // 대기 창 시작(박3) — 카드가 사라진 뒤부터 「고인 빛」이 아이의 손을 기다린다
-    const gate = window.setTimeout(() => setGateOpen(true), PORTAL_GATE_MS);
+    // 고인 빛 점등(박2) — 카드가 빛으로 풀리는 그 순간부터 빛이 고이기 시작한다
+    const gate = window.setTimeout(() => setPoolLit(true), CARD_BREATH_MS);
     // 자동 폴백 — 안 눌러도 열린다. 기다림을 벌하지 않는다(ADR-0015)
     const auto = window.setTimeout(pushDoor, PORTAL_POOL_MS);
     const t = window.setTimeout(() => setPhase("play"), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
@@ -515,7 +547,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
              맥동 주기는 1박(2×8분음표)이라 전주의 G 페달과 같은 시계 위에 있다.
              누르면 즉시, 안 누르면 박4 끝에 자동으로 열린다 — 기다림은 벌하지 않는다(ADR-0015).
              글자·아이콘 없음: 프리리더에게 읽히는 지시는 문턱이다. ── */}
-        {phase === "portal" && !reduced && gateOpen && spreadAt === null && (
+        {phase === "portal" && !reduced && poolLit && spreadAt === null && (
           <m.div
             data-fx="portal-gate"
             aria-hidden
@@ -523,9 +555,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             initial={{ opacity: 0.45 }}
             animate={{ opacity: [0.45, 1, 0.45] }}
             transition={{ duration: (PORTAL_SNAP_MS * 2) / 1000, repeat: Infinity, ease: "easeInOut" }}
-            style={{
-              background: `radial-gradient(circle at ${at}, hsl(var(--paper)) 0%, hsl(var(--paper) / 0.6) 3%, transparent 11%)`,
-            }}
+            // 맥동(opacity)은 1박 주기로 "기다리는 중"을, 성장(반지름)은 "쌓이는 중"을 말한다.
+            // 둘이 같이 있어야 대기가 정지가 아니라 축적으로 읽힌다.
+            style={{ background: poolBg }}
           />
         )}
 
