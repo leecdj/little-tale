@@ -57,7 +57,7 @@
  */
 import { GameGlyph } from "@/components/GameGlyph";
 import { trackFunnel } from "@/lib/funnelClient";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
@@ -278,7 +278,21 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   const coverMask = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${hole}%, #000 ${holeEdge}%)`;
   const ringBg = useMotionTemplate`radial-gradient(circle at ${at}, transparent ${ringIn}%, #fff ${ringPeak}%, hsl(var(--paper) / 0.55) ${ringOut}%, transparent ${ringFade}%)`;
 
-  const handleClear = useCallback(() => setPhase("clear"), []);
+  /**
+   * [계측 · GAM-P0-001] 완주. `game_started`와 짝으로 읽어 **완주율**을 낸다.
+   * ⚠️ **슬롯당 1회만** 센다 — "다시 하기"(handleReplay)로 몇 번을 더 깨도 `game_started`는
+   *    슬롯당 1회뿐이라, 안 막으면 완주율이 100%를 넘어 지표가 무의미해진다.
+   * ⚠️ `started - skipped`로 대체 불가 — 도중 이탈(앱 종료·새로고침)이 둘 다에 안 잡혀
+   *    조용히 완주로 계산된다. 완주는 자기 이벤트를 가져야 한다.
+   */
+  const clearTrackedRef = useRef(false);
+  const handleClear = useCallback(() => {
+    if (!clearTrackedRef.current) {
+      clearTrackedRef.current = true;
+      trackFunnel("game_cleared");
+    }
+    setPhase("clear");
+  }, []);
   // 스킵 = 조용히 이야기로 — 닫는 괄호 소리만 치고 즉시 복귀(게임은 장식, 답변은 그대로 확정)
   const handleSkip = useCallback(() => {
     // [계측] 건너뛰기. `game_started`와 짝으로 읽는다 — 이 둘의 비율이
