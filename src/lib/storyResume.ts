@@ -70,6 +70,29 @@ export function resolveRestoreChoicePrompt(
   return null;
 }
 
+/**
+ * 이 상태를 **저장할 가치가 있는가** — 이어할 것이 실제로 있는가.
+ *
+ * 배경(T4 2026-08-02): 자동저장은 `messages.length > 1`로 빈 상태를 걸러왔는데
+ * **수동 저장 2곳(나가기 확인 다이얼로그·"저장하기" 버튼)에는 게이트가 없었다.**
+ * 그래서 Q1 생성이 실패해 메시지 1개·카드 0개(탭할 것 없음)인 죽은 화면에서도
+ * 나가기만 누르면 그 상태가 로컬·DB에 기록됐다. 그 기록은 내 책장 '진행 중'에 뜨는데
+ * 이어하기를 하면 **저작본이 아닌 텍스트가 질문 자리에 앉고** 카드는 팔레트 id 없는
+ * 폴백으로 깔린다 — 편집장이 본 "질문도 우리 결정론 질문이 아님"의 성립 경로다.
+ *
+ * 저장을 막으면 자동복원 마커도 안 써지므로 **새로고침이 깨끗한 재시작**이 된다
+ * (죽은 기록을 되살리는 대신 Q1을 다시 생성). 즉 이 가드가 복구 경로이기도 하다.
+ *
+ * 기준은 자동저장과 **같게** 둔다(정책 하나) + 답변 신호를 더한다.
+ */
+export function hasResumableProgress(
+  messages: ResumeMessageLike[] | undefined | null,
+  answers: unknown[] | undefined | null,
+): boolean {
+  if ((answers?.length ?? 0) > 0) return true;
+  return (messages?.length ?? 0) > 1;
+}
+
 /** 캐시 vs DB 중 어느 쪽으로 복원할지. */
 export function pickResumeSource(
   cache: { cacheUpdatedAt: number } | null,

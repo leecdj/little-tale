@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickResumeSource, resolveAutoResumeStoryId, resolveRestoreChoicePrompt } from './storyResume.ts';
+import {
+  pickResumeSource,
+  resolveAutoResumeStoryId,
+  resolveRestoreChoicePrompt,
+  hasResumableProgress,
+} from './storyResume.ts';
 
 test('pickResumeSource: 캐시가 더 최신이면 cache', () => {
   assert.equal(pickResumeSource({ cacheUpdatedAt: 200 }, { dbUpdatedAt: 100 }), 'cache');
@@ -52,6 +57,7 @@ test('resolveAutoResumeStoryId: 필드 누락 마커 → null', () => {
 
 const Q = (text: string) => ({ text, isAI: true });
 const A = (text: string) => ({ text, isAI: false });
+const U = A;
 
 test('복원 판정: 마지막 AI 질문 텍스트를 돌려준다 (카드 0개 = 이야기 죽음 방지)', () => {
   const msgs = [Q('Q1 인사'), A('숲으로'), Q('Q2 어디로 갈까?')];
@@ -80,4 +86,23 @@ test('복원 판정: AI 질문이 없거나 빈 문자열이면 null', () => {
   assert.equal(resolveRestoreChoicePrompt([Q('   ')], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt([], [], 10), null);
   assert.equal(resolveRestoreChoicePrompt(undefined, undefined, 10), null);
+});
+
+// ── hasResumableProgress — 저장할 가치가 있는 상태인가 (T4) ──
+// 자동저장은 `messages.length > 1`로 걸러왔는데 **수동 저장 2곳(나가기 확인·저장 버튼)엔 게이트가
+// 없었다.** 그래서 Q1 생성이 실패해 메시지 1개(비저작 인사말)·카드 0개인 죽은 화면에서
+// 나가기만 눌러도 그 상태가 로컬·DB에 기록되고, 내 책장에 이어할 수 없는 항목으로 남았다.
+
+test('저장 가치: 답이 하나라도 있으면 저장한다', () => {
+  assert.equal(hasResumableProgress([Q('Q1'), U('숲으로')], [{}]), true);
+});
+
+test('저장 가치: 메시지가 2개 이상이면 저장한다 (자동저장 게이트와 같은 기준)', () => {
+  assert.equal(hasResumableProgress([Q('Q1'), U('숲으로')], []), true);
+});
+
+test('🔴 저장 가치: 메시지 1개 + 답 0개는 저장하지 않는다 — Q1 실패로 죽은 화면', () => {
+  assert.equal(hasResumableProgress([Q('앗, 잠깐 멈췄네. 다시 해볼까?')], []), false);
+  assert.equal(hasResumableProgress([], []), false);
+  assert.equal(hasResumableProgress(undefined, undefined), false);
 });
