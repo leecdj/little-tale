@@ -1,5 +1,5 @@
 /**
- * [조각 극장] 이미지 생성 대기 자리표시의 "내가 고른 조각" 순수 규칙 (B안, 편집장 확정 2026-08-02).
+ * [조각 극장] 이미지 생성 대기 자리표시의 "내가 고른 조각" 순수 규칙.
  *
  * 챗에서 아이가 고른 힌트 카드를 미리보기 이미지 대기 화면에 띄운다 — 표지~20페이지 전부,
  * 새 이미지 생성 0장(카드 아트는 로컬 /assets/choice-cards/{id}.webp 재사용).
@@ -9,9 +9,10 @@
  * (카드 선택 답변에만 마킹, StoryStudio handleSendMessage) + 표시 라벨(text, 선두 이모지 strip).
  * 타이핑 답변·게임 답변은 카드가 아니므로 제외.
  *
- * 선별 규칙(편집장 확정): **최대 5장** — 10장 전부는 산만(특히 모바일). 여정 뼈대 우선:
- * 시작(play) · 목표(goal) · 조력자(helper) · 위기(obstacle) · 마무리(celebrate/bye).
- * 뼈대에 없는 슬롯은 여정 순서대로 채우고, 최종 표시도 여정 순서를 유지한다.
+ * 선별 규칙(편집장 확정 2026-08-02 밤, 피치 마법진 개편과 함께): **마지막 5장** —
+ * Q6~Q10 구간에서 고른 카드들. 초기 구현의 여정 뼈대 선별(시작·목표·조력자·위기·마무리)은
+ * 폐기 — 결말에 가까운 선택일수록 "방금 내가 만든 것"이라 대기 화면의 소유감이 강하다.
+ * 게임·타이핑 턴이 섞여 카드가 5장 미만이면 있는 만큼만.
  */
 import { stripLeadingEmoji } from "./choiceCardArt.ts";
 
@@ -30,24 +31,11 @@ export interface TheaterSourceMessage {
   block?: string;
 }
 
-/** 무대에 동시에 올리는 조각 상한 — 배치 슬롯(PieceTheaterLoader) 수와 1:1. */
+/** 무대에 동시에 올리는 조각 상한 — 마법진 공전 슬롯 수와 1:1. */
 export const THEATER_MAX_PIECES = 5;
 
-/** 대기 문구 — 편집장 확정 원문("네" 없이 깔끔하게). 책 본문 유입 금지, UI 전용. */
-export const THEATER_CAPTION = "조각들이 모여 그림이 되고 있어…";
-
-/**
- * 여정 뼈대 판별 — 카드 id의 슬롯 세그먼트로 매칭한다(팔레트 id 규약:
- * `{theme}.play.N` / `{theme}.goal.N` / `{theme}.helper.N` / `{theme}.epN.obstacle.X` /
- * `{theme}.celebrate.N`·`{theme}.epN.byeN.X`). 순서 = 뼈대 우선순위.
- */
-const SKELETON_SLOTS: readonly RegExp[] = [
-  /\.play\./,
-  /\.goal\./,
-  /\.helper\./,
-  /\.obstacle\./,
-  /\.(celebrate\.|bye)/,
-];
+/** 대기 문구 — 편집장 확정 원문(2026-08-02, 말줄임표 없이). 책 본문 유입 금지, UI 전용. */
+export const THEATER_CAPTION = "조각들이 그림을 그리고 있어";
 
 /** 메시지 로그 → 조각 목록 (선택 순서 유지, 옛 summaryRecallCards와 동일 규칙). */
 export function theaterPiecesFromMessages(
@@ -64,28 +52,13 @@ export function theaterPiecesFromMessages(
 }
 
 /**
- * 뼈대 우선 최대 N장 선별. 뼈대 슬롯당 첫 매칭 1장 → 남은 자리는 여정 순서로
- * (아트가 있는 id 보유 조각 우선 — 극장은 시각 연출이라 글리프보다 그림이 낫다).
- * 반환은 **여정 순서**로 정렬 — 화면에서 아이가 고른 순서가 유지된다.
+ * 마지막 N장 선별 (편집장 확정: Q6~Q10 구간의 선택 = 카드 답변의 꼬리 5장).
+ * 반환은 여정 순서 그대로 — 화면에서 아이가 고른 순서가 유지된다.
  */
 export function selectTheaterPieces(
   pieces: readonly TheaterPiece[],
   max: number = THEATER_MAX_PIECES,
 ): TheaterPiece[] {
-  if (max <= 0 || pieces.length === 0) return [];
-  const picked = new Set<number>();
-  for (const slot of SKELETON_SLOTS) {
-    if (picked.size >= max) break;
-    const idx = pieces.findIndex((p, i) => !picked.has(i) && !!p.id && slot.test(p.id));
-    if (idx !== -1) picked.add(idx);
-  }
-  const filler = pieces
-    .map((p, i) => ({ p, i }))
-    .filter(({ i }) => !picked.has(i))
-    .sort((a, b) => Number(!!b.p.id) - Number(!!a.p.id) || a.i - b.i);
-  for (const { i } of filler) {
-    if (picked.size >= max) break;
-    picked.add(i);
-  }
-  return [...picked].sort((a, b) => a - b).map((i) => pieces[i]);
+  if (max <= 0) return [];
+  return pieces.slice(-max);
 }

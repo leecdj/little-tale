@@ -53,9 +53,9 @@ test("[배선④] 공유 뷰어는 조각을 넘기지 않는다 — 폴백 경�
   assert.ok(!shared.includes("pieces="), "SharedStory가 조각을 넘긴다 — 완성본 전용 화면 계약 위반");
 });
 
-test("[상한] 무대 슬롯 수 = THEATER_MAX_PIECES — 6번째 조각이 조용히 겹쳐 그려지지 않는다", () => {
+test("[상한] 로더·수렴 오버레이 모두 THEATER_MAX_PIECES로 자른다 — 6번째 조각이 조용히 겹쳐 그려지지 않는다", () => {
   const loader = readFileSync(join(srcDir, "components", "book", "PieceTheaterLoader.tsx"), "utf8");
-  const slotCount = (loader.match(/left: "\d+%"/g) ?? []).length;
-  assert.equal(slotCount, 5, `배치 슬롯이 ${slotCount}개 — THEATER_MAX_PIECES(5)와 1:1이어야 한다`);
-  assert.match(loader, /pieces\.slice\(0, SLOTS\.length\)/, "슬롯 상한 slice가 없다 — 6장 이상이 오면 겹친다");
+  const capped = (loader.match(/pieces\.slice\(0, THEATER_MAX_PIECES\)/g) ?? []).length;
+  assert.equal(capped, 2, `상한 slice가 ${capped}곳 — 로더·오버레이 2곳이어야 한다`);
+  assert.match(loader, /orbitSlots\(shown\.length\)/, "궤도 배치가 조각 수와 어긋난다 — 5장 미만이면 원이 비뚤어진다");
 });
