@@ -1,0 +1,162 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+import { libraryCardKind, type LibraryCardKind } from "./libraryCardKind.ts";
+import { dbRowToSavedStory, shouldOfferDbResume, excludeCompleted } from "./dbResume.ts";
+import type { InProgressRow } from "./storyPersistence.ts";
+
+/**
+ * [②-5 · ADR-0030] 카드 분할 **전수** 검사 — 한 책 = 정확히 한 카드.
+ *
+ * 카드 소스는 5개다: 진행 중 탭(previewReady · dbResume · 로컬 카드) + 완성 탭
+ * (completed · paidInProgress 슬롯). 각 소스의 판정은 순수 함수로 흩어져 있어
+ * (libraryCardKind / shouldOfferDbResume / dbRowToSavedStory / excludeCompleted)
+ * 개별 테스트는 있어도 "합쳤을 때 빈틈·겹침이 없다"는 보증이 없었다 — 실제로
+ * paid+로컬매핑 조합이 두 카드로 떴다(이 테스트가 잡은 결함, 같은 PR에서 수정).
+ *
+ * 방식: DB row 상태(status × payment × pages) × 로컬 매핑 유무를 전수 순회하며
+ * **실제 판정 함수들**로 각 소스의 노출 여부를 계산하고, 책당 카드 수가 계약과
+ * 일치하는지 센다. MyLibrary의 글루(제외 집합 구성·상호배제 배선)는 아래 소스
+ * 검사가 잠근다(previewReadyCardWiring과 같은 방침).
+ */
+
+/** dbRowToSavedStory가 통과시키는 최소 유효 row — 복원 필수 조각 전부 포함. */
+const validRow = (over: Partial<InProgressRow> & { pages?: unknown[] }): InProgressRow => ({
+  id: over.id ?? "row-1",
+  payment_status: over.payment_status ?? "unpaid",
+  dbUpdatedAt: 1,
+  row: {
+    messages: [{ text: "안녕!", isAI: true }],
+    current_question: 3,
+    character_data: { name: "별이", type: "rabbit" },
+    answers: [],
+    theme: "adventure",
+    pages: over.pages ?? [],
+    ...((over.row as Record<string, unknown>) ?? {}),
+  },
+});
+
+/**
+ * MyLibrary 배선을 순수 함수 합성으로 재현한 분할 판정.
+ * 글루가 소스와 어긋나면 아래 [배선] 테스트가 먼저 깨진다 — 이 재현이 몰래
+ * 낡는(테스트만 통과하는) 경로를 소스 계약이 막는다.
+ */
+function cardsFor(input: {
+  kind: LibraryCardKind;
+  row: InProgressRow;
+  hasLocalMapping: boolean;
+}): string[] {
+  const { kind, row, hasLocalMapping } = input;
+  const saved = hasLocalMapping ? [{ dbStoryId: row.id }] : [];
+  const cards: string[] = [];
+
+  // 완성 탭 두 소스 — DB 쿼리가 status/payment로 서로소를 보장하는 구조를 kind로 재현
+  if (kind === "completed") cards.push("completed");
+  if (kind === "paid-in-progress") cards.push("paid-slot");
+
+  // 진행 중 탭: previewReady (kind 판정 그대로)
+  if (kind === "preview-ready") cards.push("preview-ready");
+
+  // 진행 중 탭: dbResume — preview-ready가 아닐 때만(상호배제 배선) + 로컬 미매핑 + 채택 가능
+  if (
+    kind === "chat-in-progress" &&
+    shouldOfferDbResume(row.id, saved) &&
+    dbRowToSavedStory(row) !== null
+  ) {
+    cards.push("db-resume");
+  }
+
+  // 진행 중 탭: 로컬 카드 — 제외 집합(완성 + preview-ready + paid) 필터 후 생존분
+  const exclusion = new Set([
+    ...(kind === "completed" ? [row.id] : []),
+    ...(kind === "preview-ready" ? [row.id] : []),
+    ...(kind === "paid-in-progress" ? [row.id] : []),
+  ]);
+  if (excludeCompleted(saved, exclusion).length > 0) cards.push("local");
+
+  return cards;
+}
+
+test("🔴 [분할 전수] 모든 (상태 × 결제 × pages × 로컬매핑) 조합에서 한 책 = 카드 1장", () => {
+  const combos: Array<{ status: string; payment: string; pages: unknown[]; local: boolean }> = [];
+  for (const status of ["in-progress", "completed"]) {
+    for (const payment of ["unpaid", "paid"]) {
+      for (const pages of [[], [{ pageNumber: 1, text: "p1" }]]) {
+        for (const local of [true, false]) combos.push({ status, payment, pages, local });
+      }
+    }
+  }
+  assert.equal(combos.length, 16, "전수 조합 수가 계약과 다르다 — 축이 늘었으면 테스트를 확장할 것");
+
+  for (const c of combos) {
+    const row = validRow({ id: `bk-${c.status}-${c.payment}-${c.pages.length}-${c.local}`, payment_status: c.payment, pages: c.pages });
+    const kind = libraryCardKind({
+      status: c.status,
+      payment_status: c.payment,
+      pagesLength: c.pages.length,
+    });
+    const cards = cardsFor({ kind, row, hasLocalMapping: c.local });
+    assert.equal(
+      cards.length,
+      1,
+      `[${c.status}/${c.payment}/pages=${c.pages.length}/local=${c.local}] → kind=${kind}, cards=[${cards.join(",")}] — 정확히 1장이어야 한다`,
+    );
+  }
+});
+
+test("[분할 예외] 복원 불가(fail-closed) chat 행은 로컬 매핑 없으면 카드 0장 — 깨진 이어하기보다 안 보이는 쪽", () => {
+  // messages가 비어 dbRowToSavedStory가 null — dbResume 카드가 의도적으로 안 뜬다.
+  const broken: InProgressRow = { ...validRow({ id: "bk-broken" }), row: { messages: [], current_question: 3 } };
+  const kind = libraryCardKind({ status: "in-progress", payment_status: "unpaid", pagesLength: 0 });
+  assert.equal(kind, "chat-in-progress");
+  assert.deepEqual(cardsFor({ kind, row: broken, hasLocalMapping: false }), []);
+  // 같은 행도 로컬 기록이 살아 있으면 로컬 카드 1장으로 복구된다.
+  assert.deepEqual(cardsFor({ kind, row: broken, hasLocalMapping: true }), ["local"]);
+});
+
+// ── MyLibrary 글루 소스 계약 — 위 재현(cardsFor)이 실제 배선과 어긋나지 않게 잠근다 ──
+const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const codeOnly = (src: string) =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n");
+const library = codeOnly(readFileSync(join(srcDir, "pages", "MyLibrary.tsx"), "utf8"));
+
+test("🔴 [배선] 제외 집합이 3원(완성·preview-ready·paid)을 전부 포함한다", () => {
+  assert.match(
+    library,
+    /completedStorybooks\.map\(\(b\) => b\.id\)/,
+    "완성 책이 로컬 카드 제외 집합에 없다(T7 회귀)",
+  );
+  assert.match(
+    library,
+    /previewReady \? \[previewReady\.id\] : \[\]/,
+    "preview-ready 책이 제외 집합에 없다(②-2 회귀)",
+  );
+  assert.match(
+    library,
+    /\.\.\.paidInProgress\.map\(\(b\) => b\.id\)/,
+    "결제 완료 책이 제외 집합에 없다 — 같은 책이 '이어하기'+'그림 만드는 중' 두 카드로 뜬다(②-5)",
+  );
+});
+
+test("🔴 [배선] preview-ready 분기가 dbResume을 명시적으로 비운다 (상호배제)", () => {
+  assert.match(library, /setDbResume\(null\); \/\/ 같은 책이 챗 카드로도 뜨면 분할 위반/);
+});
+
+test("🔴 [배선] 완성 탭 뱃지·빈 상태 판정이 paidInProgress를 센다", () => {
+  assert.match(
+    library,
+    /completedStorybooks\.length \+ paidInProgress\.length/,
+    "completedCount가 paid 슬롯을 안 센다 — '그림 만드는 중'만 있는 탭이 뱃지 0 + CTA 실종",
+  );
+  assert.match(
+    library,
+    /completedStorybooks\.length === 0 && paidInProgress\.length === 0/,
+    "완성 탭 빈 상태 판정이 paid 슬롯을 무시한다",
+  );
+});

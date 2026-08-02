@@ -403,8 +403,13 @@ const MyLibrary = () => {
     () => new Set([
       ...completedStorybooks.map((b) => b.id),
       ...(previewReady ? [previewReady.id] : []),
+      // [②-5] 결제 완료 책(paid + in-progress)의 로컬 챗 기록도 거른다 — 안 거르면 같은
+      // 책이 진행 중 탭 "이어하기"(이미 끝난 챗)와 완성 탭 "그림 만드는 중" 두 카드로
+      // 동시에 뜬다. 결제 고객을 Q&A로 되돌리는 카드는 유해하다(dbRowToSavedStory의
+      // paid 거부와 같은 근거 — 그 가드는 채택 경로만 막고 기존 로컬 기록은 못 막았다).
+      ...paidInProgress.map((b) => b.id),
     ]),
-    [completedStorybooks, previewReady],
+    [completedStorybooks, previewReady, paidInProgress],
   );
   const inProgressStories = useMemo(
     () => excludeCompleted(stories, completedIds),
@@ -412,7 +417,9 @@ const MyLibrary = () => {
   );
 
   const inProgressCount = inProgressStories.length + (dbResume ? 1 : 0) + (previewReady ? 1 : 0);
-  const completedCount = completedStorybooks.length;
+  // [②-5] 완성 탭 뱃지·CTA 판정은 탭에 실제 렌더되는 카드 수와 같아야 한다 — paidInProgress를
+  // 빼면 "그림 만드는 중" 카드만 있는 탭이 뱃지 0 + 헤더 CTA 숨김(빈 상태 CTA도 없음)이 된다.
+  const completedCount = completedStorybooks.length + paidInProgress.length;
   /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
 
