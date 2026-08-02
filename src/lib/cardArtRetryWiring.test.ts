@@ -21,11 +21,11 @@ const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const codeOnly = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
-/** 카드 그림을 렌더하는 호출부 — 새 렌더러가 생기면 여기에 추가한다.
- *  (SummaryRecall은 회상 제거 2026-08-02로 삭제 — PR-2 조각 극장이 생기면 여기 추가할 것.) */
+/** 카드 그림을 렌더하는 호출부 — 새 렌더러가 생기면 여기에 추가한다. */
 const RENDERERS = [
   ["components", "ChoiceCards.tsx"],
   ["components", "ChatBubble.tsx"],
+  ["components", "book", "PieceTheaterLoader.tsx"],
 ] as const;
 
 for (const parts of RENDERERS) {

@@ -343,7 +343,15 @@ export interface StoryCreationData {
   /** API로 전달되는 캐릭터 페이로드 (BuiltInCharacter 또는 커스텀 캐릭터) */
   character?: { id?: unknown; name: string; description?: string; personality?: string; dream?: string; [key: string]: unknown };
   customCharacter?: Character | null;
-  messages?: Array<{ text: string; isAI: boolean }>;
+  /** 챗 로그 스냅샷 — hintCard(카드 선택 답변 마킹)·block은 조각 극장(pieceTheater)이,
+   *  previewImageUrl(https만 — dataURL은 sessionHandoff가 strip)은 표지 폴백이 읽는다. */
+  messages?: Array<{
+    text: string;
+    isAI: boolean;
+    hintCard?: { id?: string };
+    block?: string;
+    previewImageUrl?: string;
+  }>;
   answers?: Array<{ question: string; answer: string }>;
   currentQuestion?: number;
   factPack?: FactPack;

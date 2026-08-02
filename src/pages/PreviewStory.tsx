@@ -31,6 +31,7 @@ import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
 import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
+import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
@@ -757,6 +758,17 @@ const PreviewStory = () => {
         .map((p) => p.imageUrl as string),
     [storyPages],
   );
+
+  /**
+   * [조각 극장] 아이가 챗에서 고른 카드 → 이미지 대기 무대의 조각(≤5장, 뼈대 선별).
+   * 소스 = storyCreationData.messages(hintCard 마킹) — 챗 직후 경로에만 있다.
+   * DB 재열람(/preview/:id)은 메시지 로그가 없어 빈 배열 → BookPages가 기존 로더 폴백(회귀 0).
+   */
+  const theaterPieces = useMemo(
+    () => selectTheaterPieces(theaterPiecesFromMessages(storyData?.messages ?? [])),
+    [storyData],
+  );
+  const theaterTheme = typeof storyData?.theme === "string" ? storyData.theme : undefined;
 
   /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
   const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
@@ -2671,6 +2683,8 @@ const PreviewStory = () => {
                             isTextLocked={isTextLocked(page.number, FREE_PREVIEW_PAGES, hasPaidDigital)}
                             isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                             justArrived={justArrivedPages.has(page.number)}
+                            pieces={theaterPieces}
+                            theme={theaterTheme}
                             authorName={authorName}
                             storyTitle={storyTitle}
                             portraitUrl={paywallPortraitUrl}
@@ -2688,6 +2702,8 @@ const PreviewStory = () => {
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
                             justArrived={justArrivedPages.has(page.number)}
+                            pieces={theaterPieces}
+                            theme={theaterTheme}
                             onRetry={() => retryPageImage(page.number, page.imagePrompt)}
                           />,
                           <TextPage

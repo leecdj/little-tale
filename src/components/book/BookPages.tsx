@@ -16,11 +16,13 @@ import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
+import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
 import { GameGlyph } from "@/components/GameGlyph";
 import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { authorLetter } from "@/lib/authorLetter";
 import { coverByline } from "@/lib/paywallCopy";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
+import type { TheaterPiece } from "@/lib/pieceTheater";
 import { cn } from "@/lib/utils";
 
 // react-pageflip 페이지는 forwardRef 필수.
@@ -45,8 +47,11 @@ export const ImagePage = forwardRef<HTMLDivElement, {
   characterName?: string;
   /** [B] 이 삽화가 **방금 도착했나** — 켜진 동안만 develop-in을 건다(상시 금지, 아래 img 주석) */
   justArrived?: boolean;
+  /** [조각 극장] 아이가 챗에서 고른 조각(≤5장) — 있으면 생성 대기를 극장으로, 없으면 기존 로더(회귀 0) */
+  pieces?: readonly TheaterPiece[];
+  theme?: string;
   onRetry?: () => void;
-}>(({ page, isLocked, portraitUrl, characterName, justArrived, onRetry }, ref) => (
+}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry }, ref) => (
   <div ref={ref} className="book-page h-full">
     <div className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent pointer-events-none" />
@@ -79,7 +84,8 @@ export const ImagePage = forwardRef<HTMLDivElement, {
           )
         ) : page.isGeneratingImage ? (
           <div className="relative w-full h-full">
-            <ImageGenLoader />
+            {/* [조각 극장] 아이의 조각이 있으면 극장, 없으면(DB 재열람·공유 뷰어) 기존 로더 — 회귀 0 */}
+            {pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <ImageGenLoader />}
           </div>
         ) : page.imageUrl ? (
           /* [B] 삽화 도착 연출 — 자리표시(ImageGenLoader)에서 그림으로 **툭** 바뀌던 순간을
@@ -89,14 +95,18 @@ export const ImagePage = forwardRef<HTMLDivElement, {
              PreviewStory의 justArrivedPages 주석). react-pageflip이 안 보이는 페이지를
              display:none으로 두는데, CSS 애니메이션은 거기서 진행하지 않으므로 상시 클래스는
              "도착할 때"가 아니라 "그 페이지로 넘어갈 때마다" 재생된다. */
-          <img
-            src={page.imageUrl}
-            alt={`페이지 ${page.number} 삽화`}
-            className={cn(
-              "w-full h-full object-cover",
-              justArrived && "animate-develop-in motion-reduce:animate-none",
-            )}
-          />
+          <div className="relative w-full h-full">
+            <img
+              src={page.imageUrl}
+              alt={`페이지 ${page.number} 삽화`}
+              className={cn(
+                "w-full h-full object-cover",
+                justArrived && "animate-develop-in motion-reduce:animate-none",
+              )}
+            />
+            {/* [조각 극장] 도착 순간 1회 — 조각들이 그림 속으로 빨려 들어간다(수렴 0.6s < 창 700ms) */}
+            {justArrived && pieces && pieces.length > 0 && <PieceGatherOverlay pieces={pieces} theme={theme} />}
+          </div>
         ) : (
           <div className="w-full h-full p-4 sm:p-6 flex flex-col items-center justify-center gap-3 text-center">
             <IllustrationPlaceholder
@@ -212,9 +222,12 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   freeShotUrls?: string[];
   /** [B] 이 삽화가 **방금 도착했나** — ImagePage와 같은 계약 */
   justArrived?: boolean;
+  /** [조각 극장] ImagePage와 같은 계약 — 있으면 극장, 없으면 기존 로더 */
+  pieces?: readonly TheaterPiece[];
+  theme?: string;
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, justArrived, onPayClick, onRetry }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, justArrived, pieces, theme, onPayClick, onRetry }, ref) => {
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
@@ -258,17 +271,22 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
               <p className="text-xs leading-snug break-keep">이 장면도 곧 예쁜 그림이 돼요</p>
             </div>
           ) : page.isGeneratingImage ? (
-            <ImageGenLoader />
+            /* [조각 극장] ImagePage와 같은 분기 — 조각 있으면 극장, 없으면 기존 로더(회귀 0) */
+            pieces && pieces.length > 0 ? <PieceTheaterLoader pieces={pieces} theme={theme} /> : <ImageGenLoader />
           ) : page.imageUrl ? (
             /* [B] 모바일 펼침(SpreadPage)도 같은 도착 연출 — 위 ImagePage 주석 참조 */
-            <img
-              src={page.imageUrl}
-              alt={`페이지 ${page.number} 삽화`}
-              className={cn(
-                "w-full h-full object-cover object-center",
-                justArrived && "animate-develop-in motion-reduce:animate-none",
-              )}
-            />
+            <>
+              <img
+                src={page.imageUrl}
+                alt={`페이지 ${page.number} 삽화`}
+                className={cn(
+                  "w-full h-full object-cover object-center",
+                  justArrived && "animate-develop-in motion-reduce:animate-none",
+                )}
+              />
+              {/* [조각 극장] 도착 순간 1회 수렴 — ImagePage와 같은 계약 (컨테이너가 이미 relative) */}
+              {justArrived && pieces && pieces.length > 0 && <PieceGatherOverlay pieces={pieces} theme={theme} />}
+            </>
           ) : (
             <div className="w-full h-full p-3 flex flex-col items-center justify-center gap-2 text-center">
               <IllustrationPlaceholder

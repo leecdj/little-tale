@@ -236,6 +236,12 @@ export default {
           from: { opacity: "0", transform: "scale(1.03)" },
           to: { opacity: "1", transform: "none" },
         },
+        // [조각 극장] 삽화 도착 순간 — 떠 있던 조각들이 가운데로 빨려 들어가며 사라진다.
+        // to만 두는 이유: from은 각 조각의 인라인 슬롯 위치(left/top/rotate)가 제각각이라
+        // 요소별 현재값에서 출발해야 한다 — CSS 애니메이션은 to만 있으면 그렇게 동작한다.
+        "piece-gather": {
+          to: { left: "42%", top: "38%", transform: "scale(0.1)", opacity: "0" },
+        },
       },
       animation: {
         "rotate-hint": "rotate-hint 2.4s ease-in-out infinite",
@@ -259,6 +265,9 @@ export default {
         // linear인 이유: 손으로 쓰는 속도는 일정하다 — ease-out을 쓰면 끝에서 미끄러진다.
         "write-in": "write-in 0.8s linear both",
         "develop-in": "develop-in 0.5s cubic-bezier(0.2,0.7,0.3,1) both",
+        // 0.6s = justArrived 창(700ms) 안에 끝나는 최대 길이 — 창이 닫히면 오버레이가
+        // 언마운트되므로 그보다 길면 수렴이 중간에 끊겨 보인다.
+        "piece-gather": "piece-gather 0.6s cubic-bezier(0.6,-0.1,0.3,1) both",
       },
     },
   },
