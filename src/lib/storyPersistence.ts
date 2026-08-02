@@ -1,6 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
 import { readInvokeError } from './invokeError';
-import { pagesLengthOf } from './libraryCardKind';
 import type { CreateOrderResult } from './paymentOrder';
 export { isAlreadyPaidOrder } from './paymentOrder';
 export type { CreateOrderResult } from './paymentOrder';
@@ -31,40 +30,36 @@ function profileId(): string | null {
   return localStorage.getItem('anon_child_profile_id');
 }
 
-/** in-progress story row를 생성하거나(없으면) 기존 것을 반환. storyId 반환(없으면 null). */
-export async function getOrCreateInProgressStory(initial: ProgressPayload): Promise<string | null> {
+/**
+ * 새 이야기의 DB row를 **만든다**. storyId 반환(실패 시 null).
+ *
+ * 🔴 재사용을 없앴다 (2026-08-02, 감사 §F-③A 선행 ② 잔여 종결)
+ *
+ * 옛 이름은 `getOrCreate`였고, "프로필의 최신 unpaid in-progress row를 재사용"했다.
+ * 그 한 줄이 감사 P0-2의 본체다 — 이야기 A를 만들다 나간 뒤 B를 시작하면 **B가 A의 row를
+ * 이어받아 덮어썼다.** 로컬에는 A·B가 각각 남으므로 **두 기록이 한 DB row를 가리키고**,
+ * 그래서 A를 지우면 B의 내용·그림이 함께 사라진다(ADR-0012 §2의 근본 원인).
+ * `MyLibrary`가 진행중 삭제에서 `dbStoryId`를 **일부러 안 넘기는** 우회도 이것 때문이었다.
+ *
+ * 필터를 더 붙여 막을 수 없다는 것이 요점이다. 앞선 두 가드(`payment_status='unpaid'`,
+ * `pages === 0`)는 **재사용의 최악 사례만** 잘라냈을 뿐, "빈 진행중 책이 두 권"이라는
+ * 정상 상황에서는 여전히 한쪽을 덮었다. 재사용 자체가 전제 오류였다:
+ * **한 기록 = 한 row**여야 로컬↔DB가 1:1이 되고, 그래야 책장을 DB에서 읽을 수 있다.
+ *
+ * ✅ 이 변경으로 구조적으로 불가능해지는 것 — 앞선 가드들이 "필터로" 막던 것들:
+ *   · 돈 낸 책 row를 새 이야기가 덮어쓰기 → 그 뒤 409 already_paid로 **두 번째 책 무료**
+ *   · 미리보기 도달 row를 이어받아 "새 제목 + 헌 내용" 오염 카드
+ *   · 한 row를 공유하던 두 기록 → 한쪽 삭제 시 다른 쪽 소멸
+ *
+ * 대가: 시작하고 버린 챗이 빈 row로 남는다. 그건 **초안이지 결함이 아니고**, 30일 unpaid
+ * purge가 치운다(③-B에서 cron 배선). 덮어써서 지우는 것보다 남겨서 치우는 쪽이 안전하다.
+ *
+ * ⚠️ 동시 호출은 호출부의 `creatingDbRef`가 막는다(`StoryStudio.tsx`) — 그게 없으면
+ * 디바운스 두 발이 겹쳐 빈 row가 둘 생긴다.
+ */
+export async function createInProgressStory(initial: ProgressPayload): Promise<string | null> {
   const pid = profileId();
   if (!pid) return null;
-
-  // 이미 진행중인 게 있으면 재사용 (가장 최신)
-  //
-  // 🔴 `payment_status='unpaid'` 필수 — paid + in-progress는 **정상 상태**다(결제 후 본문
-  // 배달 중이거나, 배달 실패로 canMarkCompleted(4,20)=false라 in-progress로 고착된 책).
-  // 이 조건이 없으면 새 이야기가 **돈 낸 책 row를 재사용해 덮어쓴다.** 그러면:
-  //   ① 결제한 책이 소멸하고
-  //   ② 새 이야기를 결제할 때 create-payment-order가 그 row를 paid로 보고 409 already_paid를
-  //      반환 → 프런트가 "이미 산 책"으로 해석해 잠금을 풀어 **두 번째 책이 무료**가 된다.
-  // #651(이중과금 차단)은 "같은 row = 같은 책"을 전제하는데, 덮어쓰기가 그 전제를 깬다.
-  // 상세 = docs/audits/2026-07-30-payment-account-flow.md §B P0-4.
-  //
-  // ⚠️ 같은 필터를 loadInProgress에 넣지 말 것 — 거기는 **결제 상태 복원**이 소비자라
-  // (StoryStudio.tsx: payment_status==='paid'면 hasPaid 복원) paid row를 찾아야 한다.
-  const { data: existing, error: selErr } = await supabase
-    .from('stories')
-    .select('id, pages')
-    .eq('child_profile_id', pid)
-    .eq('status', 'in-progress')
-    .eq('payment_status', 'unpaid')
-    .order('last_saved_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (selErr) console.error('getOrCreateInProgressStory select failed', selErr);
-  // [ADR-0030 · P0-2 최소 가드] 미리보기 도달(pages ≥ 1) row는 재사용하지 않는다.
-  // 재사용하면 saveProgress가 제목·캐릭터·messages는 새 책으로 덮는데 **pages는 안 건드려**,
-  // 책장 preview-ready 카드가 "새 책 제목 + 헌 책 미리보기 텍스트"의 오염 카드가 된다(검수 실증).
-  // 그 책은 자기 row를 보존하고(덮어쓰기 소멸 방지 — 감사 P0-2), 새 이야기는 새 row로 간다.
-  // 잔여 절반("최신 in-progress" 휴리스틱 5곳 id 기반 정리)은 감사 §F-② 3번.
-  if (existing?.id && pagesLengthOf((existing as { pages?: unknown }).pages) === 0) return existing.id;
 
   const { data, error } = await supabase
     .from('stories')
