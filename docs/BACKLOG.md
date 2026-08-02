@@ -18,7 +18,7 @@
 | Marketing 감사 F1~F13·P1·P2 | P0·F 대부분 완료 · 잔여 = DEFER(F9·F11)·LATER(P2) | `docs/audits/2026-07-29-marketing-growth-audit.md` |
 | 게임 8종→24슬롯 | 코드 완료 · 아이 판정 통과(2026-07-30) · 잔여 = NEXT 9 | `docs/superpowers/specs/2026-07-20-game-8-roster.md` |
 | 감사킷 P0 (privacy·monetization·analytics) | 11건 중 2건 닫힘 · 잔여 9 = NOW 2 + 계획서 배치 3~6 | `docs/audits/2026-07-31-audit-p0-plan.md` |
-| 책장 영속성 감사 (상태모델·재진입) | P0-1 핫픽스 PR#812 검수 대기 · 잔여 = ②(NOW)·③(NEXT) | `docs/audits/2026-08-02-library-persistence-audit.md` |
+| 책장 영속성 감사 (상태모델·재진입) | P0-1 핫픽스 라이브(번들 실측) · 설계검토 반영 완료 · 잔여 = ②(NOW)·③(NEXT) | `docs/audits/2026-08-02-library-persistence-audit.md` |
 
 ## 🔥 NOW (≤5 — 이번 주, 담당 명시)
 
