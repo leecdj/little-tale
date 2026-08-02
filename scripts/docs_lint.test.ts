@@ -87,6 +87,28 @@ test("checkAdrIntegrity: 정상 체인·전수 등재 → 0", () => {
   assert.equal(checkAdrIntegrity(adrs, readme).length, 0);
 });
 
+test("checkAdrIntegrity: 번호 중복 검출 — 실사고 재현(두 브랜치가 각각 ADR-0030)", () => {
+  const adrs = [
+    { file: "0030-book-lifecycle.md", fm: { adr: "30", status: "accepted" } },
+    { file: "0030-anonymous-removed.md", fm: { adr: "30", status: "accepted" } },
+  ];
+  // README에 번호가 **한 번만** 있어도 둘 다 인덱스 검사를 통과한다 — 그래서 통과했었다.
+  const readme = "[ADR-0030](0030-book-lifecycle.md) [ADR-0030](0030-anonymous-removed.md)";
+  const out = checkAdrIntegrity(adrs, readme);
+  assert.equal(out.some((v) => v.includes("번호 중복")), true);
+  // 두 파일 이름이 모두 메시지에 있어야 어느 것을 고칠지 안다
+  assert.equal(out.some((v) => v.includes("0030-anonymous-removed.md") && v.includes("0030-book-lifecycle.md")), true);
+});
+
+test("checkAdrIntegrity: 음성 대조 — 번호가 다르면 중복 위반 0", () => {
+  const adrs = [
+    { file: "0030-book-lifecycle.md", fm: { adr: "30", status: "accepted" } },
+    { file: "0031-anonymous-removed.md", fm: { adr: "31", status: "accepted" } },
+  ];
+  const readme = "[ADR-0030](0030-book-lifecycle.md) [ADR-0031](0031-anonymous-removed.md)";
+  assert.equal(checkAdrIntegrity(adrs, readme).filter((v) => v.includes("번호 중복")).length, 0);
+});
+
 test("isAuthoritativeDoc: superpowers 이력은 제외, 최상위/decisions는 포함", () => {
   assert.equal(isAuthoritativeDoc("docs/BACKLOG.md"), true);
   assert.equal(isAuthoritativeDoc("docs/decisions/0001-x.md"), true);
