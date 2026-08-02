@@ -35,15 +35,59 @@ select
 
 > ⚠️ `u.id::text` 캐스팅이 필요하다 — `auth.users.id`는 `uuid`인데 `auth.refresh_tokens.user_id`는
 > `varchar`다(GoTrue 스키마). 캐스팅 없이 조인하면 `42883 operator does not exist: uuid = character varying`.
->
-> 왜 먼저인가: 이 두 숫자가 **③-B(옛 익명 계정 삭제)와 결제 시트 정리의 착수 시점**을 정한다.
-> 둘 다 0이면 바로 진행, 아니면 그 사람들이 만들던 책을 먼저 지켜야 한다. AI가 판정한다.
+
+- [x] 완료
+
+> **결과(2026-08-03)**: 익명계정 **73** · 살아있는세션 **73**. 예상(0)과 다르다 — 그래서 ①-b가 생겼다.
+> ⚠️ "살아있는세션 73"은 73명이 지금 쓴다는 뜻이 아니다. `refresh_tokens`는 **폐기되지 않았고
+> 30일 안에 갱신된 행**을 센다 — 계정 생성 시점에 한 번 만들어지므로, 최근 한 달 새 만들어진
+> 익명 계정이면 그 뒤 아무도 안 왔어도 세어진다.
+
+---
+
+### 🔴 ①-b 그 73개가 무엇을 들고 있는지 본다 · 2분 · [계정] — ②보다 먼저
+**준비물**: Supabase 대시보드 → SQL Editor
+1. 아래를 붙여넣고 실행
+2. 나온 한 줄을 그대로 알려주세요
+
+```sql
+with books as (
+  select
+    count(distinct u.id)                                          as 익명계정,
+    count(distinct u.id) filter (where s.id is not null)          as 책있는계정,
+    count(distinct u.id) filter (where s.payment_status = 'paid') as 유료계정,
+    count(s.id) filter (where s.status = 'completed')             as 완성책,
+    count(s.id) filter (where s.status = 'in-progress')           as 진행중책,
+    max(s.last_saved_at)                                          as 최근저장
+  from auth.users u
+  left join public.child_profiles cp on cp.parent_id = u.id
+  left join public.stories s on s.child_profile_id = cp.id
+  where u.is_anonymous
+),
+sess as (
+  select
+    count(*) filter (where r.updated_at > now() - interval '1 day')  as 하루내,
+    count(*) filter (where r.updated_at > now() - interval '7 days') as 7일내
+  from auth.refresh_tokens r
+  join auth.users u on u.id::text = r.user_id
+  where u.is_anonymous and not r.revoked
+)
+select * from books cross join sess;
+```
+
+✅ **통과**: 한 줄이 나왔다.
+❌ **실패면**: 에러 메시지를 그대로 알려주세요.
+
+> 🔴 **왜 삭제 전에 반드시 보는가**: `child_profiles`·`stories`가 `ON DELETE CASCADE`다
+> (`20251116143812_*.sql:4,21`). 익명 `auth.users`를 지우면 **그 계정의 책이 같이 사라진다.**
+> `유료계정`이 0이 아니면 **돈 낸 사람의 책을 지우는 것**이라 삭제는 즉시 중단이다.
+> `하루내`·`7일내`가 `진행중책`과 함께 크면 지금도 만들고 있는 사람이 있다는 뜻이다.
 
 - [ ] 완료
 
 ---
 
-### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①을 먼저
+### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①-b를 먼저
 **준비물**: Supabase 대시보드
 1. 왼쪽 **Authentication**(자물쇠 아이콘) → 사이드바 **CONFIGURATION** 그룹 → **Sign In / Providers**
 2. Email 섹션 안의 **Anonymous sign-ins** 토글을 끈다
@@ -54,8 +98,10 @@ select
 > 왜 지금인가: 코드에서 익명 세션 호출이 0건이 됐고 프로덕션 배포도 확인했다(2026-08-03).
 > 설정이 켜져 있는 한 API로 우회 생성이 가능하다. **순서를 뒤집으면(설정 먼저) 롤백 창이 사라진다.**
 >
-> ⚠️ 이 스위치는 **신규 익명 가입만** 막는다. 이미 브라우저에 있는 옛 익명 세션을 죽이는지는
-> 미검증이라, 그쪽은 ③-B의 계정 삭제가 담당한다(그래서 ①이 먼저다).
+> ⚠️ 이 스위치는 **신규 익명 가입만** 막는 것으로 보이지만, GoTrue가 **기존 익명 세션의 토큰
+> 갱신까지 거부하는지는 미검증**이다. 익명 계정 73개가 실재하는 것이 확인됐으므로(①),
+> 그중에 만들던 책이 있으면 토글 한 번이 그 사람들을 로그아웃시킬 수 있다 — ①-b가 먼저인 이유다.
+> 세션을 **확실히** 죽이는 수단은 ③-B의 `auth.users` 삭제(CASCADE)뿐이다.
 
 - [ ] 완료
 
