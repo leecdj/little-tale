@@ -52,4 +52,4 @@ INSERT한다 — **다중 in-progress row가 이제 의도된 정상 상태**(�
 - `/my-library`에 로그인 가드가 없어 비로그인 착지 시 스피너 8초 후 빈 상태(검토 경고 10).
   이번 범위 밖 — 관측되면 별건.
 
-PR: [#848](https://github.com/leecdj/wonder-words-ai/pull/848)
+PR: [#850](https://github.com/leecdj/wonder-words-ai/pull/850)
