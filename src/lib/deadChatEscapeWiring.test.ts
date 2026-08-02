@@ -49,6 +49,16 @@ test("🔴 [죽은 챗 탈출] 완주 저장본 복원이 제목 다이얼로그
   );
 });
 
+test("🔴 [id 고정] 복원의 결제·재유도 조회는 아는 책 id로 간다 — 최신 row 추측 금지", () => {
+  // 무인자 loadInProgress()는 "프로필 최신 in-progress" 휴리스틱 — row가 여럿이면
+  // 다른 책의 payment_status로 hasPaid를 켜고 다른 책의 fact_pack을 재적재한다(§F-② 3번).
+  assert.match(
+    studio,
+    /loadInProgress\(resume\.dbStoryId \?\? undefined\)/,
+    "복원 조회가 resume.dbStoryId로 고정되지 않았다",
+  );
+});
+
 test("🔴 [fact_pack 복원] 복원 경로가 DB row의 재유도 입력을 상태로 되살린다", () => {
   // 없으면 완주 복원 → 제목 확정 → 핸드오프가 null을 실어 무료 미리보기가 LLM 폴백으로
   // 조용히 강등된다(authoredPagesInRange([]) = null — 검수 실증).

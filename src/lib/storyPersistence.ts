@@ -236,18 +236,25 @@ export interface InProgressRow {
   row: Record<string, unknown>;
 }
 
-/** 이 프로필의 가장 최근 진행중 동화를 DB에서 로드 (복원용). */
-export async function loadInProgress(): Promise<InProgressRow | null> {
+/**
+ * 진행중 동화를 DB에서 로드 (복원용).
+ *
+ * [②-3 · ADR-0031 선행] `storyId`를 알면 **그 row를 정확히** 읽는다 — "프로필 최신" 휴리스틱은
+ * row가 여럿일 때(재사용 제외·재사용 폐기 이후의 정상 상태) **다른 책**의 payment_status로
+ * hasPaid를 세팅하고 다른 책의 fact_pack을 재적재한다(감사 §F-② 3번 잔여). id 없는 호출
+ * (책장 카드 후보 조회)만 최신 휴리스틱을 유지한다.
+ * ⚠️ payment_status 필터를 넣지 말 것 — 소비자가 결제 상태 복원이다(paidRowReuse 계약 2).
+ */
+export async function loadInProgress(storyId?: string): Promise<InProgressRow | null> {
   const pid = profileId();
   if (!pid) return null;
-  const { data } = await supabase
+  let query = supabase
     .from('stories')
     .select('*')
     .eq('child_profile_id', pid)
-    .eq('status', 'in-progress')
-    .order('last_saved_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .eq('status', 'in-progress');
+  query = storyId ? query.eq('id', storyId) : query.order('last_saved_at', { ascending: false });
+  const { data } = await query.limit(1).maybeSingle();
   if (!data) return null;
   const row = data as Record<string, unknown>;
   const savedAt = (row.last_saved_at as string) || (row.updated_at as string) || '';
