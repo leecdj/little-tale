@@ -51,6 +51,7 @@
 - [ADR-0028](0028-consent-at-signup-not-at-payment.md) — **약관 동의는 결제가 아니라 가입 시점**(ADR-0026이 만든 시차를 닫는다). 소셜 버튼 **위** 체크박스 + 리다이렉트 표식(sessionStorage·TTL 15분) → 앱 루트가 정식 세션 확인 후 기록. 소급 기록 금지(위조), 기존 소셜 가입자는 결제 시점에 계속 묻는다. 결제창 `requiresConsent`는 유지 — 새 가입자에겐 자동으로 사라진다
 - [ADR-0026](0026-login-before-chat-entry.md) — **채팅 진입에 로그인 요구·익명 우선 폐지**(ADR-0024 §4만 대체 — §1·§3은 유효, §2는 더 강해짐). 카카오 1탭+이메일 폴백, 카카오 이메일은 선택 동의·없으면 결제 시 1필드. 어른 확인 면제 없음. 단계적 flag → 마지막에 `signInAnonymously` 제거. 전환 영향은 미검증 가정
 - [ADR-0029](0029-social-login-flow-by-judgment.md) — **소셜 로그인은 `linkIdentity` 고정이 아니라 판정**(ADR-0026이 건 금지를 로그인 화면에서만 푼다). 잃을 것 0=`signin`(신규·재로그인 둘 다 동작)·있으면 `link`·판정불가는 보존 쪽. `redirectTo` 항상 지정, 복귀 실패는 앱 루트가 수신. 결제 화면은 `link` 고정 유지(표식으로 복귀만 보장). 근거=프로덕션 `identity_already_exists` 실측 — 소셜 가입자 전원 로그인 불가였다
+- [ADR-0030](0030-anonymous-removed-db-single-source.md) — **익명 세션 제거 + 책의 진실은 DB 하나**(ADR-0026 §4의 마지막 단계를 실행 확정하고 **순서를 ② 앞으로** 당긴다). ③을 A(토대: 익명 제거·`signUp` 전환·DB 단일소스·데이터 폐기)/B(purge cron·문서)로 분할. 근거=pre-launch 실고객 0 + 게이트 ON에서 소셜은 이미 `signInWithOAuth`(sprint-log의 "가입 전부 죽는다"는 하루 만에 낡음). 선행 조건 2개: **`track-funnel` 세션 없이 받기**(안 하면 랜딩 지표 3개가 0 — 고쳤던 버그 재생산) · **이메일 확인 설정 콘솔 확인**(`signUp` 전환이 가입을 막을 수 있다). 게이트 OFF 롤백 포기 수용
 
 ### games
 - [ADR-0015](0015-game-stake-not-punishment.md) — 미니게임 실수 정책 "스테이크≠벌"(칸 -1·바닥 0 허용, 게임오버·초기화 금지 — 운영 규칙 원본은 game-design 스킬 v2.1)
