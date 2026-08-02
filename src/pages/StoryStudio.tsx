@@ -44,7 +44,7 @@ import * as React from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { BuiltInCharacter } from "@/lib/characterModels";
-import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type StoryCreationData, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
+import { Character, toEdgeCharacterPayload, type StoryBible as BookStoryBible, type FactPack, type PageOutline, type ConsistencyChecks, type PortraitAppearance, createStoryBible } from "@/lib/bookTypes";
 import { pickRandomStyleIdx, generatePortrait } from "@/lib/portraitGeneration";
 import { saveStory, updateSavedStory, getSavedStories, SavedStory } from "@/lib/storyStorage";
 import {
@@ -449,43 +449,6 @@ const StoryStudio = () => {
     (location.state?.theme as string | undefined) ?? restoredStart?.theme;
   const storyLanguage = (location.state?.language as string | undefined) ?? restoredStart?.language;
   const storyLevel = (location.state?.level as string | undefined) ?? restoredStart?.level;
-  
-  // Check if returning from checkout with payment
-  useEffect(() => {
-    let resumeTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-    if (location.state?.hasPaid) {
-      setHasPaid(true);
-      sessionStorage.setItem('hasPaid', 'true');
-      
-      // Restore story state and continue conversation
-      const saved = sessionStorage.getItem('storyInProgress');
-      if (saved) {
-        try {
-          const data = JSON.parse(saved);
-          if (data.messages) setMessages(data.messages);
-          if (data.currentQuestion) {
-            setCurrentQuestion(data.currentQuestion);
-            setPiecesFilled(piecesForQuestion(data.currentQuestion)); // 이어하기: 트래커 초기 채움
-          }
-          if (data.answers) setAnswers(data.answers);
-          if (data.storyBible) setStoryBible(data.storyBible);
-          setIsLoading(false);
-          
-          // Resume: generate next question after payment
-          resumeTimeoutId = setTimeout(() => {
-            resumeAfterPayment(data);
-          }, 500);
-        } catch (e) {
-          console.error('Failed to restore story:', e);
-        }
-      }
-    }
-
-    return () => {
-      if (resumeTimeoutId) clearTimeout(resumeTimeoutId);
-    };
-  }, [location.state?.hasPaid]);
   
   const [messages, setMessages] = useState<Message[]>(() =>
     // dev `?_popup=teaser-done` — 티저 그림 공개(done) 카드를 실제 생성 없이 그대로 띄운다.
@@ -1714,129 +1677,6 @@ const StoryStudio = () => {
   };
 
   // Resume conversation after returning from payment
-  const resumeAfterPayment = async (data: StoryCreationData) => {
-    if (!character) return;
-    const nextQ = (data.currentQuestion || freeQuestionLimit) + 1;
-    setIsLoading(true);
-    try {
-      // [장면 대본] optionId round-trip: 저장된 answers(있으면 source/optionId 보존)를 우선 사용 —
-      // 구버전 세션(answers 미저장)만 messages 역파생 폴백(레거시, optionId 없음).
-      const previousAnswers =
-        Array.isArray(data.answers) && data.answers.length > 0
-          ? data.answers
-          : buildStoryQuestionPairsForApi((data.messages || []) as Message[], null);
-
-      const response = await fetchWithTimeout(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({
-            previousAnswers,
-            currentQuestionNumber: nextQ,
-            totalQuestions,
-            character: toEdgeCharacterPayload(character, customCharacter),
-            storyTheme: storyTheme || 'adventure',
-            storyLevel: storyLevel || 'sprout',
-            childName: isCompanionChatEnabled() ? (customCharacter?.authorName ?? undefined) : undefined,
-            variationSeed,
-          }),
-        },
-        45_000
-      );
-
-      if (response.ok) {
-        const responseData = await response.json();
-        const displayText = stripChoiceLines((responseData.question || "").trim());
-        const isLastQuestionTurn = nextQ === totalQuestions;
-        const questionTextForDisplay = isLastQuestionTurn
-          ? (isCompanionChatEnabled() ? displayText : `이제 마지막 질문이야. 천천히 마무리해보자!\n\n${displayText}`)
-          : displayText;
-        // [티저 프리페치] Q4 전달 경계로 복귀한 세션 — 오퍼는 아직(Q4 답변 후), 생성만 미리 착수.
-        //   dedup(previewSampleKey)이라 이미 착수됐으면 재사용, 추가 비용 0.
-        if (!hasPaid && nextQ === PREVIEW_AFTER_QUESTION && !hasShownPreviewSample && previousAnswers.length >= 3) {
-          void ensurePreviewSample(previousAnswers.slice(0, 3));
-        }
-        // [티저 오퍼] Q5 전달 경계로 복귀한 세션 — 이 경로는 보류 없이 질문과 오퍼를 함께 싣는다(기존 형태 유지).
-        const shouldOfferInlinePreview =
-          !hasPaid && nextQ === PREVIEW_OFFER_AFTER_QUESTION && !hasShownPreviewSample;
-        const previewQaOk =
-          shouldOfferInlinePreview && previousAnswers.length >= 3
-            ? previousAnswers.slice(0, 3)
-            : null;
-        previewEligibleAnswersRef.current = previewQaOk;
-        const previewOfferId = previewQaOk ? `preview-offer-${Date.now()}` : null;
-        if (previewQaOk) void ensurePreviewSample(previewQaOk);
-
-        setMessages((prev) => {
-          const nextMsgs: Message[] = [
-            ...prev,
-            buildAiQuestionMessage(
-              `ai-q-${nextQ}`,
-              questionTextForDisplay,
-              responseData.sayBubbles,
-            ),
-          ];
-          if (previewOfferId) {
-            nextMsgs.push({
-              id: previewOfferId,
-              // [카피 개인화] Q4=조력자 답변 반영 — 이미지 입력은 Q1~Q3 그대로.
-              text: buildPreviewOfferText(previousAnswers[PREVIEW_AFTER_QUESTION - 1]?.answer),
-              isAI: true,
-              block: "preview-offer",
-              previewPhase: "choice",
-            });
-          }
-          return nextMsgs;
-        });
-        setCurrentQuestion(nextQ);
-        prefetchBranchHints(displayText, previousAnswers, responseData.hints, responseData.hintType, Array.isArray(responseData.sayBubbles) ? responseData.sayBubbles : undefined);
-      } else {
-        let detail = "";
-        try {
-          const errBody = await response.json();
-          detail = typeof errBody?.error === "string" ? errBody.error : "";
-        } catch {
-          /* ignore */
-        }
-        toast({
-          title: "다음 질문을 불러오지 못했어요",
-          description:
-            detail ||
-            (response.status === 429
-              ? "요청이 너무 많아요. 잠시 후 다시 시도해주세요."
-              : response.status === 402
-                ? "AI 크레딧이 부족해요."
-                : `잠시 후 다시 시도해주세요. (${response.status})`),
-          variant: "destructive",
-        });
-        setMessages((prev) => [
-          ...prev,
-          {
-            text: "잠깐 연결이 끊겼어. 아래에 답을 한 번 더 보내주면 다시 이어갈게!",
-            isAI: true,
-          },
-        ]);
-      }
-    } catch (error) {
-      console.error('Error resuming story:', error);
-      toast({
-        title: "연결 오류",
-        description: "네트워크를 확인하고 잠시 후 다시 시도해주세요.",
-        variant: "destructive",
-      });
-      setMessages(prev => [...prev, {
-        text: '다음 장면으로 이어갈게. 답을 입력해줘!',
-        isAI: true,
-      }]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   // Generate first question on mount
   const generateFirstQuestion = async () => {
     // dev 팝업 검수 중에는 캐릭터 없이 들어오므로 홈으로 튕기면 팝업을 볼 수 없다.
@@ -2766,6 +2606,25 @@ const StoryStudio = () => {
       return () => clearTimeout(timeoutId);
     }
   }, [messages, currentQuestion, answers, isLoading]);
+
+  // [②-6 P1-5] 이탈 flush — 위 디바운스는 탭 종료·언마운트에서 **취소**된다(clearTimeout).
+  // 마지막 답변 후 1초 안에 떠나면 그 턴이 유실됐다. pagehide/visibilitychange(hidden)에서
+  // 로컬 저장만 동기 실행한다 — localStorage는 동기라 이 훅에서 안전하고, DB write는
+  // 비동기 fetch라 여기서 보장 불가(다음 방문의 디바운스가 로컬 기준으로 따라잡는다).
+  const flushRef = useRef<() => void>(() => {});
+  flushRef.current = () => {
+    if (messages.length > 1 && !isLoading) saveProgress();
+  };
+  useEffect(() => {
+    const flush = () => flushRef.current();
+    const onVis = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   // Get current stage for background
   const getCurrentStage = () => {

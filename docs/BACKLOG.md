@@ -18,7 +18,7 @@
 | Marketing 감사 F1~F13·P1·P2 | P0·F 대부분 완료 · 잔여 = DEFER(F9·F11)·LATER(P2) | `docs/audits/2026-07-29-marketing-growth-audit.md` |
 | 게임 8종→24슬롯 | 코드 완료 · 아이 판정 통과(2026-07-30) · 잔여 = NEXT 9 | `docs/superpowers/specs/2026-07-20-game-8-roster.md` |
 | 감사킷 P0 (privacy·monetization·analytics) | 11건 중 2건 닫힘 · 잔여 9 = NOW 2 + 계획서 배치 3~6 | `docs/audits/2026-07-31-audit-p0-plan.md` |
-| 책장 영속성 감사 (상태모델·재진입) | P0-1 핫픽스 라이브 · ②-0·1·2·4 완료(#816·#817·#819, 라이브 6단계 실측 PASS) · ②-3 프런트 절반 완료(loadInProgress id 고정) · 잔여 = ②-3 백엔드(resolveOwnedStoryId)·5·6·7(NOW) · ③-A·③-B(NEXT, **ADR-0031**로 익명 제거 확정) | `docs/audits/2026-08-02-library-persistence-audit.md` |
+| 책장 영속성 감사 (상태모델·재진입) | P0-1 핫픽스 라이브 · ②-0·1·2·4 완료(#816·#817·#819, 라이브 6단계 실측 PASS) · ②-3 프런트 절반 완료(loadInProgress id 고정) · ②-6·7 완료(체크리스트 전수 처분·진단 SQL 0건) · 잔여 = ②-5(카드 분할 완전성 재검) — ②-3 백엔드는 근거와 함께 ③-A로 이관 · ③-A·③-B(NEXT, **ADR-0031**로 익명 제거 확정) | `docs/audits/2026-08-02-library-persistence-audit.md` |
 
 ## 🔥 NOW (≤5 — 이번 주, 담당 명시)
 
@@ -92,7 +92,7 @@
 - [ ] **[이미지] 캐릭터 초상 후속 3건 (AI 메모리에서 승격, 검증됨·비긴급)** — 커버=첫페이지지 초상 아님 · 죽은 hasPaid 경로 · 미리보기 mutation 취약 (PR#7 검수 시 발견). (S)
 
 - [ ] **[결제] 승계 후속 — storage 이관과 삭제 계획 확장** — 인라인 승계(#678)는 `child_profile_id`만 옮기고 **파일은 옛 익명 uid 경로에 남긴다**(지우면 결제 직전 `backupPagesBeforeCheckout`이 옛 URL을 다시 써넣어 유료 책 앞 4장·표지가 404 — 설계검토 위험 1). 지금은 `claimed_from_user_id`에 옛 소유자만 기록해 둔 상태다. 잔여 = ①`buildStoryDeletionPlan`이 **두 프리픽스**를 계산하도록 확장(현재 1개라 승계된 책의 옛 파일이 삭제 계획 밖 = ADR-0012 "삭제됐다고 말하며 남는다") ②선택적으로 service role 복사. `[확인법]` 승계된 story 삭제 시 옛 프리픽스 객체도 0이 되는지. (M)
-- [ ] **[결제] 결제 flow P2 묶음 6건** — 감사 §B P2. 회원 탈퇴 기능 0건(처리방침이 "준비 중"이라 자인) · `PaymentSuccess` confirm 실패 화면에 **탈출구 없음**(재시도 버튼 외 링크 0) · Toss 성공 경로엔 축하 연출·차임·토스트가 없음(mock 분기에만 존재) · `pending`/`failed` 주문 무제한 누적(정리 루틴 없음) · `PaymentFail`이 원장을 취소로 전이시키지 않음 · `storyInProgress` 데드 리드. 진실 = `docs/audits/2026-07-30-payment-account-flow.md` §B P2. (M)
+- [ ] **[결제] 결제 flow P2 묶음 4건** — 감사 §B P2. 회원 탈퇴 기능 0건(처리방침이 "준비 중"이라 자인) · Toss 성공 경로엔 축하 연출·차임·토스트가 없음(mock 분기에만 존재) · `pending`/`failed` 주문 무제한 누적(정리 루틴 없음) · `PaymentFail`이 원장을 취소로 전이시키지 않음. (~~PaymentSuccess 탈출구~~·~~storyInProgress 데드 리드~~ = ② 배치에서 해소) 진실 = `docs/audits/2026-07-30-payment-account-flow.md` §B P2. (M)
 - [ ] **[데이터] `character-portraits` 영구 고아를 회수한다** — 조연 초상은 `crypto.randomUUID()`로 경로를 만들어 **어디에도 기록되지 않는다**(`helperPortrait.ts`). 스토리 삭제로도 계정 삭제로도 안 지워지고, 삭제 계획이 이를 자인한다(`storyDeletionPlan.ts:13-16`). 자동 정리 루틴 0건과 겹쳐 무기한 누적된다(감사 §B P1-3·P1-4). 선행 = 경로를 story에 기록하거나 GC 배치 설계. `[확인법]` 스토리 삭제 후 그 캐릭터 초상 객체 0. (M)
 
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
