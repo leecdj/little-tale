@@ -242,6 +242,17 @@ export default {
         "piece-gather": {
           to: { left: "42%", top: "38%", transform: "scale(0.1)", opacity: "0" },
         },
+        // [조각 극장 · 피치 마법진] 공전(래퍼)과 역회전(카드 수평 유지) — 둘은 같은 주기여야
+        // 카드가 기울지 않는다. 고리는 같은 keyframe을 빠른 주기로 재사용.
+        "piece-orbit": { to: { transform: "rotate(360deg)" } },
+        "piece-orbit-rev": { to: { transform: "rotate(-360deg)" } },
+        // 심장 박동 — 그림이 태어날 자리. 진폭은 box-shadow만(레이아웃 무영향).
+        "piece-core-pulse": {
+          "0%, 100%": { boxShadow: "0 0 22px 10px hsl(var(--peach) / 0.4)" },
+          "50%": { boxShadow: "0 0 42px 20px hsl(var(--peach) / 0.65)" },
+        },
+        // 도착 금빛 스윕 1회 — 결제 게이트 티저 공개와 같은 마무리 반짝.
+        "piece-finsweep": { to: { left: "120%" } },
       },
       animation: {
         "rotate-hint": "rotate-hint 2.4s ease-in-out infinite",
@@ -268,6 +279,13 @@ export default {
         // 0.6s = justArrived 창(700ms) 안에 끝나는 최대 길이 — 창이 닫히면 오버레이가
         // 언마운트되므로 그보다 길면 수렴이 중간에 끊겨 보인다.
         "piece-gather": "piece-gather 0.6s cubic-bezier(0.6,-0.1,0.3,1) both",
+        // 26s = "천천히 도는 의식" — 빠르면 로딩 스피너로 읽힌다. 고리(7s)는 시선을 끄는 쪽.
+        "piece-orbit": "piece-orbit 26s linear infinite",
+        "piece-orbit-rev": "piece-orbit-rev 26s linear infinite",
+        "piece-ring": "piece-orbit 7s linear infinite",
+        "piece-core": "piece-core-pulse 2.6s ease-in-out infinite",
+        // 0.18s 지연 + 0.45s = 0.63s 종료 — 수렴(0.6s)과 함께 justArrived 창(700ms) 안.
+        "piece-finsweep": "piece-finsweep 0.45s ease-in-out 0.18s both",
       },
     },
   },
