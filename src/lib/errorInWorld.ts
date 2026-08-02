@@ -52,3 +52,40 @@ export function toChildSafeMessage(err: unknown, fallback: string = CHILD_SAFE_F
   // 그 외 전부 — 원문 금지
   return fallback;
 }
+
+/**
+ * Q1 자동 재시도 지연. 즉시 재시도는 순단(엘리베이터·지하철·콜드스타트)을 못 넘고,
+ * 너무 길면 아이가 "멈췄다"고 느낀다 — 기존 TypingIndicator가 떠 있는 채로 흡수되는 길이.
+ */
+export const FIRST_QUESTION_AUTO_RETRY_DELAY_MS = 2000;
+
+/**
+ * Q1 생성 실패를 **조용히 한 번 다시 해볼 것인가**. false면 아이에게 재시도 버튼을 준다.
+ *
+ * 원칙 하나: **재시도로 풀릴 실패만 자동 재시도한다.**
+ * - 혼잡(429)은 2초 뒤에도 혼잡이고, 자동 재시도는 **부하를 더한다** → 즉시 버튼.
+ * - 크레딧 부족(402)은 재시도로 안 풀린다 → 즉시 버튼.
+ * - 모르는 실패도 재시도하지 않는다(fail-closed) — 정체를 모르는 것을 서버에 다시 던지느니
+ *   아이 손에 결정권을 주는 쪽이 안전하다.
+ *
+ * 상한 1회. 두 번째부터는 자동으로 매달리지 않고 버튼을 보여준다 —
+ * 자동 재시도가 길어지면 아이는 그냥 "안 되는 화면"을 오래 보는 것이다.
+ *
+ * ⚠️ 판정 순서 주의: **재시도 금지 패턴을 먼저** 본다. 나중에 보면 5xx 패턴이
+ *    `502`를 물듯이 넓은 정규식이 금지 대상을 먼저 삼킬 수 있다.
+ */
+export function shouldAutoRetryFirstQuestion(err: unknown, attempt: number): boolean {
+  if (attempt >= 1) return false;
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+
+  // ── 재시도 금지 (먼저 판정) ──
+  if (/rate.?limit|too many requests|\b429\b|overload/i.test(raw)) return false;
+  if (/\b402\b|credit|quota|insufficient/i.test(raw)) return false;
+
+  // ── 일시적 — 대부분이 여기 ──
+  if (/fail(ed)? to fetch|networkerror|network request|load failed|offline|err_internet/i.test(raw)) return true;
+  if (/timeout|timed out|abort/i.test(raw)) return true;
+  if (/\b5\d\d\b|server error|internal error|bad gateway|unavailable/i.test(raw)) return true;
+
+  return false;
+}

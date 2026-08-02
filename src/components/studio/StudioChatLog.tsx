@@ -7,6 +7,8 @@ import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { Button } from "@/components/ui/button";
+import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
 import { SummaryRecall } from "@/components/studio/SummaryRecall";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
@@ -51,11 +53,13 @@ interface StudioChatLogProps {
   onPreviewGenerate: (id: string) => void;
   onPreviewSkip: (id: string) => void;
   onPreviewContinue: (id: string) => void;
+  /** [T5] Q1 생성 실패 버블의 "응, 다시!" — 없으면 버튼을 안 그린다(중간 턴 실패엔 카드가 복원되므로 불필요) */
+  onRetryFirstQuestion?: () => void;
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, summaryRecallCards, onRecallFirstPassDone, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue } = props;
+    isLoading, summaryRecallCards, onRecallFirstPassDone, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue, onRetryFirstQuestion } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -165,7 +169,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
               );
             }
 
-            return (
+            const bubble = (
               <ChatBubble
                 key={msg.id ?? idx}
                 message={msg.text}
@@ -183,6 +187,38 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                 theme={theme}
               />
             );
+
+            /**
+             * [T5] Q1 생성 실패 버블에만 재시도 버튼. 이 화면엔 선택 카드도 입력창도 없어서
+             * 버튼이 없으면 그 자리가 막다른 골목이다(복구가 부모의 새로고침뿐이었다).
+             * `retryAction`으로 분기하는 이유 = `block: "retry-notice"`는 중간 턴 실패에도 쓰이는데
+             * 거긴 이전 카드가 복원되므로 버튼이 중복이 된다.
+             */
+            if (msg.retryAction === "first-question" && onRetryFirstQuestion) {
+              return (
+                <div key={msg.id ?? idx} className="flex flex-col gap-2">
+                  {bubble}
+                  {/* ⚠️ ChatBubble의 AI 행 구조(`flex gap-2.5 sm:gap-3` + 아바타)를 **그대로 미러**해서
+                      버튼이 말풍선 왼쪽 모서리에 정렬된다. 폭은 `AVATAR_SIZE`를 재사용 — 매직넘버를
+                      박으면 아바타 크기가 바뀔 때 조용히 어긋난다.
+                      가운데 정렬하면 안 된다: 넓은 뷰포트에서 버튼이 **아이 말풍선 영역**(우측·bg-primary·
+                      흰 글씨)으로 흘러가 "이미 말한 것"처럼 읽힌다(데스크탑 1440 실측). */}
+                  <div className="flex gap-2.5 sm:gap-3">
+                    <div aria-hidden className="shrink-0" style={{ width: AVATAR_SIZE }} />
+                    <Button
+                      type="button"
+                      size="lg"
+                      onClick={onRetryFirstQuestion}
+                      className="touch-target animate-pop shadow-md hover:shadow-lg"
+                    >
+                      응, 다시!
+                    </Button>
+                  </div>
+                </div>
+              );
+            }
+
+            return bubble;
           });
         })()}
 

@@ -26,6 +26,7 @@ const codeOnly = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
 const studio = codeOnly(readFileSync(join(srcDir, "pages", "StoryStudio.tsx"), "utf8"));
+const chatLog = codeOnly(readFileSync(join(srcDir, "components", "studio", "StudioChatLog.tsx"), "utf8"));
 
 test("[Q1 실패] 저작본 아닌 가짜 인사말을 질문 자리에 세우지 않는다", () => {
   assert.equal(
@@ -60,5 +61,33 @@ test("🔴 [빈 기록] 수동 저장도 자동저장과 같은 게이트를 통
     studio,
     /const saveProgress = \(\) => \{[\s\S]{0,400}?hasResumableProgress\(messages, answers\)/,
     "saveProgress에서 빈 기록 게이트가 빠졌다 — Q1 실패 화면이 다시 책장에 저장된다",
+  );
+});
+
+/**
+ * [T5] 실패 화면의 **재시도 어포던스**가 살아 있는지. 이게 없으면 Q1 실패가 다시
+ * 막다른 골목이 된다 — 화면엔 선택 카드도 입력창도 없어서 버튼이 유일한 출구다.
+ * 브라우저로 실증했지만(스크린샷), 배선이 조용히 끊기는 것은 그 검증이 못 막는다.
+ */
+test("🔴 [Q1 실패] 아이가 스스로 재시도할 버튼이 배선돼 있다", () => {
+  assert.match(studio, /retryAction: "first-question"/, "실패 메시지가 버튼을 요청하지 않는다");
+  assert.match(studio, /onRetryFirstQuestion=\{retryFirstQuestion\}/, "StudioChatLog에 재시도 핸들러가 안 넘어간다");
+  assert.match(chatLog, /msg\.retryAction === "first-question"/, "채팅 로그가 버튼 분기를 잃었다");
+  assert.match(chatLog, /응, 다시!/, "버튼 문구가 사라졌다");
+});
+
+test("[Q1 실패] 자동 재시도는 로딩을 끄지 않는다 — 껐다 켜면 화면이 깜빡인다", () => {
+  assert.match(
+    studio,
+    /if \(!autoRetryScheduled\) setIsLoading\(false\);/,
+    "finally가 무조건 로딩을 끈다 — 자동 재시도 중 빈 화면이 보인다",
+  );
+});
+
+test("[Q1 실패] 자동 재시도 타이머를 언마운트에서 정리한다", () => {
+  assert.match(
+    studio,
+    /firstQuestionRetryTimerRef\.current\) clearTimeout/,
+    "대기 중 나가면 죽은 타이머가 setState를 부른다",
   );
 });

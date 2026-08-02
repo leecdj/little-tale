@@ -70,3 +70,38 @@ test('fallback 기본값이 존재하고 아이 어조다', () => {
   assert.match(CHILD_SAFE_FALLBACK, /[가-힣]/);
   assert.equal(toChildSafeMessage(null), CHILD_SAFE_FALLBACK);
 });
+
+// ── shouldAutoRetryFirstQuestion — Q1 생성 실패 자동 재시도 판정 (T5) ──
+// 원칙 하나: **재시도로 풀릴 실패만 자동 재시도한다.**
+// 혼잡(429)은 2초 뒤에도 혼잡이고, 자동 재시도가 오히려 부하를 더한다 → 즉시 아이에게 버튼을 준다.
+import { shouldAutoRetryFirstQuestion, FIRST_QUESTION_AUTO_RETRY_DELAY_MS } from './errorInWorld.ts';
+
+test('자동 재시도: 일시적 실패는 재시도한다 (네트워크·시간초과·5xx)', () => {
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('Failed to fetch'), 0), true);
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('The operation was aborted'), 0), true);
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('Failed to generate first question (503)'), 0), true);
+});
+
+test('🔴 자동 재시도: 혼잡(429)은 재시도하지 않는다 — 2초 뒤에도 혼잡이고 부하만 더한다', () => {
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('429 rate limit'), 0), false);
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('Too Many Requests'), 0), false);
+});
+
+test('🔴 자동 재시도: 크레딧 부족(402)은 재시도해도 안 풀린다', () => {
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('402 credit'), 0), false);
+});
+
+test('자동 재시도: 상한 1회 — 두 번째부터는 아이에게 버튼을 준다', () => {
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('Failed to fetch'), 1), false);
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('Failed to fetch'), 2), false);
+});
+
+test('자동 재시도: 모르는 실패는 재시도하지 않는다 (fail-closed — 버튼이 더 안전하다)', () => {
+  assert.equal(shouldAutoRetryFirstQuestion(new Error('[object Object]'), 0), false);
+  assert.equal(shouldAutoRetryFirstQuestion(undefined, 0), false);
+  assert.equal(shouldAutoRetryFirstQuestion('그냥 문자열', 0), false);
+});
+
+test('자동 재시도 지연: 즉시 재시도는 순단을 못 넘는다 — 1~5초 사이', () => {
+  assert.ok(FIRST_QUESTION_AUTO_RETRY_DELAY_MS >= 1000 && FIRST_QUESTION_AUTO_RETRY_DELAY_MS <= 5000);
+});
