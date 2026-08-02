@@ -1,5 +1,5 @@
 ---
-adr: 0018
+adr: 0032
 status: accepted
 date: 2026-07-30
 topic: images

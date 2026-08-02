@@ -92,6 +92,23 @@ export function checkAdrIntegrity(
   adrs: { file: string; fm: Record<string, string> }[], readme: string,
 ): string[] {
   const out: string[] = [];
+
+  // 🔴 번호 중복 — 실사고(2026-08-02): 두 브랜치가 각각 ADR-0030을 만들어 둘 다 머지됐는데
+  // lint가 통과했다. 아래 `byNum` Map이 같은 키를 **조용히 덮어써서** 중복이 1건으로 접히고,
+  // 인덱스 검사도 번호 문자열만 보므로 README에 "ADR-0030"이 한 번만 있어도 둘 다 통과한다.
+  // 번호는 supersede 참조의 유일 식별자라, 중복이 남으면 그 체인이 어느 쪽을 가리키는지 모른다.
+  const numSeen = new Map<string, string[]>();
+  for (const a of adrs) {
+    const files = numSeen.get(a.fm.adr) ?? [];
+    files.push(a.file);
+    numSeen.set(a.fm.adr, files);
+  }
+  for (const [num, files] of numSeen) {
+    if (files.length > 1) {
+      out.push(`ADR-${num} 번호 중복 — ${files.sort().join(" · ")} (번호는 유일해야 한다)`);
+    }
+  }
+
   const byNum = new Map(adrs.map((a) => [a.fm.adr, a]));
   for (const a of adrs) {
     // supersede 양방향 — 정방향(supersedes→target.superseded-by)
