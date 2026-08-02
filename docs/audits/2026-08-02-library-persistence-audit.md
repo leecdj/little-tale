@@ -71,7 +71,7 @@
 0. ✅ **완료(PR #816)** — 선행: `hasPaid` 세션 오염 제거(P1-2 → ② 전제로 승격). 새 카드가 미결제 책의 `/preview/:id` 진입로를 신설하는데, 오염 상태에선 그 책이 **통째로 무료 개방**된다(sync effect 단조 상승 + `clearPerStorySession` 호출부 1곳뿐). 카드보다 먼저 닫았다. `dbStoryId`도 정리 목록에 추가.
 1. ✅ **완료(PR #817 — ADR-0030 + `libraryCardKind` 분기 전수 테스트)** — 상태모델 ADR. **CI 불변식은 소스 문자열 검사가 아니라 순수 카드 판정 함수의 분기 전수 테스트로**(문자열 검사 = 프록시·Goodhart 기각).
 2. ✅ **완료(PR #817)** — **미리보기 재진입 카드 — 판정 기준 = "DB pages ≥ 1"** (완주 마커·answers 완주 판정·신규 컬럼 전부 **기각** — answers는 빈 답변 제거·재시도 축소로 완주를 탐지 못하고, 마커 컬럼은 이 리포에서 가장 비싼 경로인 마이그레이션 필요. pages 기준이면 "빈 책 화면 + 결제 버튼"이 구조적으로 불가능). 동반 보강: ⑴ 무료 텍스트 영속을 삽화 업로드 성공과 분리(P1-3) — **4장만**(유료 본문 미결제 상주 금지), **imageUrl 포함**(카드 탭마다 삽화 재생성 방지 — 변동비 85%가 이미지) ⑵ 확정 제목을 **`title`+`final_title` 동시** write(한 책 두 이름 방지) ⑶ 체크섬 게이트(freePagesMatch) 영향은 배포 전후 `funnel_stages`(book_authored vs llm_fallback) 비율로 실측 — LLM 폴백 강등이 늘면 대조 정책 재조정.
-3. 🟡 **절반 완료(PR #817 — 재사용 제외 가드 선반영)** — row 덮어쓰기 방지(P0-2): pages ≥ 1 row는 `getOrCreateInProgressStory` 재사용 제외(검수 실증: 1·2만 선출시하면 "새 제목+헌 내용" 오염 카드 노출면이 생겨 같은 PR에 포함). **잔여 = "최신 in-progress" 휴리스틱 5곳을 id 기반으로 좁힌다**(`loadInProgress`·`storyOwnership.resolveOwnedStoryId`(payment 필터 없음)·StoryStudio hasPaid 복원이 `resume.dbStoryId`를 두고 최신 row를 읽는 것 포함) — 안 좁히면 row 다중화가 결제·해금 양쪽에서 오작동(#651 전제 파괴).
+3. ✅ **완료(PR #817 가드 → PR #835 근본 해소)** — row 덮어쓰기 방지(P0-2): pages ≥ 1 row는 `getOrCreateInProgressStory` 재사용 제외(검수 실증: 1·2만 선출시하면 "새 제목+헌 내용" 오염 카드 노출면이 생겨 같은 PR에 포함). ~~잔여 = 휴리스틱 5곳 id 기반 정리~~ **전부 닫힘**: `loadInProgress(storyId?)`(PR#822) · `resolveOwnedStoryId`의 `fallbackPaymentStatus` 필수 인자화(PR#824 — 결제 대상이 이미 산 책을 고르던 창) · **재사용 자체 폐기**(PR#835 — 필터로는 "빈 진행중 책 두 권"을 못 막는다는 것이 요점).
 4. ✅ **완료(PR #819 — 개정 승인 = 머지)** — 죽은 챗 탈출구(P0-3). **[개정 2026-08-02 2차 — 검수 지적으로 원안의 순환 공백 발견]** 원안은 "forward는 `/preview/:id` 단일, 제목 단계 챗 회귀 기각(근거: fact_pack 소실), pages=0 완주 책은 카드 없음"이었는데 이는 **pages=0 완주본에게 탈출구를 하나도 주지 않는다**(ADR-0030 Consequences는 "4번이 담당"이라 적어 서로를 가리키는 순환). 개정: ⑴ pages≥1 완주본 = #817이 구조 해결(preview-ready 카드 + 로컬 카드 필터) ⑵ **pages=0 완주본 = 복원 시 제목 다이얼로그 재개**(결정론 제목 폴백) — 기각 근거였던 fact_pack 소실은 **전제 3종**으로 해소한다: 자동저장 null 덮어쓰기 제거(undefined=보존) + 복원 시 DB row의 `fact_pack`/`outline_20`을 상태로 재적재(무료 미리보기 저작 경로 보존) + outline20은 length 판정(빈 배열 truthy 함정). null 덮어쓰기의 소비자 실재 확정 — `generate-story-pages:184`가 세션 소실 폴백으로 읽는다(P2 → ② 승격). **반전 승인 = 해당 PR 머지(편집장)** — PR 본문에 이 개정을 명시한다.
 5. ✅ **완료(2026-08-03 재검 — 결함 2건 발견·수정 + 전수 테스트)** — 카드 분할 완전성. 재검 결과: ⑴ **결함: paid+로컬매핑 = 두 카드** — 제외 집합(`completedIds`)이 완성·preview-ready만 담아, 결제 완료 책이 진행 중 탭 "이어하기"(끝난 챗)와 완성 탭 "그림 만드는 중"에 동시에 떴다(`dbRowToSavedStory`의 paid 거부는 채택 경로만 막고 기존 로컬 기록은 못 막음) → paidInProgress id를 제외 집합에 추가. ⑵ **결함: 완성 탭 뱃지·헤더 CTA가 paid 슬롯 미반영** — "그림 만드는 중" 카드만 있으면 뱃지 0 + `currentTabEmpty`가 참이 되어 헤더 CTA 숨김(빈 상태 CTA도 없어 "새 동화책" 진입로 실종) → `completedCount`에 합산. ⑶ 상호배제 전수 = `libraryCardPartition.test.ts` 신설 — (상태×결제×pages×로컬매핑) 16조합 전부 카드 1장 + fail-closed 예외(복원 불가 chat 행) 명시 + 글루 소스 계약 3종. ⑷ `waitForValue` 대칭 = ②-2에서 이미 반영 확인(`MyLibrary` 진행 중 태스크가 완성 탭과 같은 대기). ⑸ **purge 30일 정합 판정**: 현행 purge(`purgePlan.ts` `ABANDONED_AFTER_DAYS=30`)는 방치 미완성 이야기의 **TTS 스토리지 캐시만** 지운다 — 책 row·pages는 안 지우므로 카드의 재개 약속과 모순 없음(낭독만 재생성). ⚠️ ③-B가 **계정 단위 purge**를 붙이는 순간 이 판정은 무효 — 그때 카드에 보존 기간 문구를 함께 도입할 것(③-B 항목에 명시).
 6. ✅ **완료(체크리스트 전수 처분)** — 게이트·책장 방해요소: **구현 3건** = 이탈 flush(P1-5, pagehide/hidden 로컬 동기 저장) · PaymentSuccess dead-end 책장 출구(P1-6) · `storyInProgress` 死코드 제거(도달 불가 결제복귀 분기 ~120줄). **처분 3건** = 가입 왕복 TTL: 라이브 실측에서 가입→챗 복귀 ~1분(15분 여유 충분, 종결) · mock confirm 오마킹(P1-7): 프로덕션은 Toss 라이브 키라 휴면 경로 — ③-A(row 재사용 폐기)와 한 몸으로 이관 · 진행 카드 완주 표기: SQL ①=0건(완주+pages=0 실수요 0)으로 **기각(YAGNI)**.
@@ -91,7 +91,7 @@
    방문자 식별자는 **도입하지 않았다**(일자×단계 합계라 불필요 + PII 0 계약).
    실측: publishable key만 + 잘못된 stage → 401 → **400 `unknown stage`**(카운터 무오염 프로브 —
    레이트리밋 통과·화이트리스트 생존까지 한 번에 증명). 되돌림 방지 가드 2건 신설.
-2. 🟡 **절반 완료** — row 재사용 폐기. **Edge 쪽은 닫혔다(PR #824, 감사 ②-3 위험 1위)**:
+2. ✅ **완료(PR #835)** — row 재사용 폐기. **Edge 쪽은 닫혔다(PR #824, 감사 ②-3 위험 1위)**:
    `resolveOwnedStoryId`가 `payment_status`를 안 봐 **paid + in-progress가 결제 대상 후보로 섞이던
    창**(mock confirm = 현 프로덕션)을 닫았다 — 판정을 함수에 고정하지 않고 `fallbackPaymentStatus`
    **필수 인자**로 호출부에 넘겨(`generate-story-pages`는 `"any"` 유지 — `"paid"`로 좁히면 페이월이
@@ -100,7 +100,7 @@
    **잔여 = "최신 in-progress" 휴리스틱을 id 기반으로 좁히는 나머지**(`getOrCreateInProgressStory`의
    unpaid+pages=0 다중 row 선택 · `loadInProgress` 시그니처 · `MyLibrary` 카드). 이것이 닫혀야
    4번(DB 단일 소스)이 성립한다.
-3. **익명 제거** — `useAnonAuth` 폐지 · 이메일 가입을 `upgradeToEmailAccount`(`updateUser`)→`signUp`
+3. ✅ **완료(PR #833 본체 · #836 잔재)** — 익명 제거. `useAnonAuth` 폐지 · 이메일 가입을 `upgradeToEmailAccount`(`updateUser`)→`signUp`
    (✅ 안전 실측 = `mailer_autoconfirm: true` / ⚠️ `emailSignupWiring.test.ts:26-30`이 "`signUp` 쓰면
    실패"를 계약으로 잠가 둬 함께 뒤집어야 함) · `isAnonymous` 분기 정리 · 게이트 플래그 분기 제거
    (ADR-0031 §5 — 남기면 켜면 조용히 깨지는 스위치) · 결제 시트 계정 생성·승계 UI 제거
@@ -108,7 +108,7 @@
    Anonymous sign-ins 끄기(`anonymous_users: true` 실측 — 설정이 켜진 한 API로 우회 가능,
    순서를 뒤집으면 롤백 창이 사라진다).
    크기 = 소스 20 + 테스트 12파일이 걸리나 **동작이 바뀌는 곳은 4군데**, 나머지는 이미 죽은 가지.
-4. **책장 DB 단일 소스** — "다른 기기에서 만들던 이야기" 카드와 "채택" 단계 소멸(localStorage가 주
+4. ✅ **완료(PR #842)** — 책장 DB 단일 소스. "다른 기기에서 만들던 이야기" 카드와 "채택" 단계 소멸(localStorage가 주
    저장소이던 1세대 구조의 잔재 — 로그인 전제에선 계정에 붙은 책은 어느 기기든 그냥 내 책이다).
    10건 캡·브라우저 청소·기기 교체가 "책이 사라졌다"로 나타나는 경로가 닫힌다.
    ✅ **완료(2026-08-03)**. ~~스키마 확장 동반~~ → **마이그레이션 불필요로 판명**(ADR-0031 §4 정정):
@@ -116,9 +116,20 @@
    이어하기의 초상 재생성 스킵). 채택 폐지의 유일한 실제 결손은 `SavedStory.id`(타입 제약)였고
    `restoreFromSavedStory`의 조건문 하나로 해소했다.
 
-### ③-B 배치 — 마무리 (③-A·② 후)
+### ③-B 배치 — 마무리 (③-A 후) · **지금 착수하지 않는다(2026-08-03 판정)**
 
-레거시 익명 데이터 폐기(⚠️ ADR-0026의 "실고객 0" 실측은 2026-07-31 기준 — **폐기 직전 재확인 필수**,
-삭제 순서는 ADR-0024 §3 storage→DB) · purge cron 배선 · 문서 정합 마무리.
+**⑴ purge cron 배선 — 런칭 게이트로 미룬다.** `purge-storage`는 `stories` row까지 지우므로
+(`index.ts:140`) ③-A가 늘린 "버려진 빈 초안"을 이미 커버한다. 다만 그 함수는 **기본이 dry-run**이고
+(`{"apply": true}` 명시 필요) 주석이 그 이유를 못박는다 — *"삭제는 되돌릴 수 없다. 먼저 dry-run
+리포트를 사람이 보고, 숫자가 납득되면 그때 apply한다."* **자동 apply 크론은 그 사람 게이트를 없애는
+것**이라 설계 의도와 충돌한다. 그리고 지금은 사전 런칭이라 회수할 초안이 사실상 0이다.
+→ **트리거**: 실사용자가 생기는 시점(런칭). 그때 "dry-run 크론 + 리포트 통지 → 사람이 apply"로
+설계한다. 지금 만들면 검증할 데이터가 없어 크론이 도는지조차 확인이 안 된다.
+
+**⑵ 레거시 익명 데이터 폐기 — 파괴적 작업이라 사람 승인이 선행.** ADR-0026의 "실고객 0" 실측은
+2026-07-31 기준이고 **폐기 직전 재확인이 필수**다(그 판단이 뒤집히면 재로그인 불가라 영구 소멸).
+삭제 순서는 ADR-0024 §3(storage→DB). → 실행은 사람 확인 후.
+
+**⑶ 문서 정합** — 이 문서·BACKLOG는 ③-A 종결과 함께 갱신 완료.
 
 **닫음 기록 규칙**: 각 항목 종결 시 이 문서 체크 표시 + `docs/history/sprint-log/` 조각 1개(PR 링크).
