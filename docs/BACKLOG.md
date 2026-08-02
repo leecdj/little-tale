@@ -19,15 +19,13 @@
 | Marketing 감사 F1~F13·P1·P2 | P0·F 대부분 완료 · 잔여 = DEFER(F9·F11)·LATER(P2) | `docs/audits/2026-07-29-marketing-growth-audit.md` |
 | 게임 8종→24슬롯 | 코드 완료 · 아이 판정 통과(2026-07-30) · 잔여 = LATER(ST-G 2차 패스) | `docs/superpowers/specs/2026-07-20-game-8-roster.md` |
 | 감사킷 P0 (privacy·monetization·analytics) | 11건 중 3건 닫힘(이미지 예산 PR#811 포함) · 잔여 = NOW 5(사람 실측 묶음) + 계획서 배치 | `docs/audits/2026-07-31-audit-p0-plan.md` |
-| 책장 영속성 감사 (상태모델·재진입) | **② 배치 완료(2026-08-03 — ②-5 재검·전수 테스트로 종결)** · ③-A = NOW · ③-B = NEXT | `docs/audits/2026-08-02-library-persistence-audit.md` |
+| 책장 영속성 감사 (상태모델·재진입) | **②·③-A 완료(2026-08-03)** — 익명 세션 제거·책장 DB 단일화까지. 잔여 = 사람 1건(대시보드 스위치 → 실플레이 대기줄) · ③-B는 **런칭 게이트로 이연**(판단 근거는 계획서 §F-③B) | `docs/audits/2026-08-02-library-persistence-audit.md` |
 
 ## 🔥 NOW (≤5 — 이번 주, 담당 명시. 구성 = 재저작 지원 2 + 런칭 P0 3, 편집장 확정 2026-08-03)
 
 - [ ] **[QA] 실플레이 대기줄을 비운다** (사용자 실행 / AI가 절차 작성·수거) — 사람만 할 수 있는 확인(실기기 제스처·실제 결제·아이 관찰·외부 콘솔)을 **[`docs/PLAYTEST-QUEUE.md`](PLAYTEST-QUEUE.md)** 한 곳에 모았다. 소요시간 순 정렬이라 틈나는 만큼 위에서부터 고르면 된다 — 통과면 체크박스만, 실패면 한 줄. AI가 세션 시작 때 수거해 닫는다. ⚠️ **여기(BACKLOG)에 사람 몫을 다시 적지 않는다** — 두 곳에 적히면 실행 시트가 또 하나의 할일 목록이 된다. `[확인법]` 그 파일의 미완 항목 수가 줄어든다. (S)
 
 - [ ] **[재저작] 질문 워크북 잔여 2테마(friendship·nature)를 검수·적용한다** (사용자=엑셀 편집 **진행 중** / AI=apply·배포·실측) — 검수본 = `~/dev/wonder-words-ai/workbooks-v6/friendship-v6.xlsx`·`nature-v6.xlsx`(현행 팔레트 재생성분 — 이전 워크북 편집 금지, friendship 7/24 위기 비트 재작성 포함). 편집 후 AI가 `apply_workbook.ts` 적용 + Edge 3종 재배포 + 라이브 문구 대조. 이 작업이 챗 재저작 이니셔티브의 현재 배치다. `[확인법]` friendship·nature apply 커밋 존재 + 라이브 카드 문구 1건 대조. (M)
-
-- [ ] **[계정] 익명을 제거하고 책장을 DB 단일 소스로 만든다 (③-A)** (AI 실행 / 사람 몫 = 맨 끝 대시보드 1회) — 존폐는 **ADR-0031이 제거로 확정**(CEO "런칭 전 백지에서 시작"). 선행 ①은 닫혔고(track-funnel 세션 비의존) 선행 ②는 절반(잔여 = "최신 in-progress" 휴리스틱을 id로 좁히는 나머지: `getOrCreateInProgressStory`의 unpaid+pages=0 다중 선택·`loadInProgress` 시그니처·`MyLibrary` 카드). 본체 = `useAnonAuth` 폐지·`signUp` 전환(`mailer_autoconfirm: true` 실측으로 안전 / `emailSignupWiring.test.ts:26-30` 잠금 계약 함께 뒤집기)·게이트 플래그 분기 제거·"다른 기기" 카드와 채택 단계 소멸. ⚠️ **스키마 확장은 불필요로 판명**(ADR-0031 §4 정정 — 세 필드 모두 기존 폴백이 커버). 32파일이나 동작 변화 4군데. **사람 몫(맨 끝)**: 배포 후 대시보드에서 Anonymous sign-ins 끄기(순서 뒤집으면 롤백 창 소멸). ⚠️ in-progress row 공유·UNIQUE 레이스(NEXT)와 교차 — 설계 시 함께 본다. 진실 = `docs/audits/2026-08-02-library-persistence-audit.md` §F-③A. `[확인법]` 브라우저 저장소를 비워도 진행 중 목록이 그대로 + 비로그인 방문자가 세션을 갖지 않는다. (L)
 
 ## ⏭️ NEXT (≤15 — 다음 2~4주, 정의 완료)
 
