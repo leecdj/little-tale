@@ -27,11 +27,12 @@ test("6테마 48경로: 결정론 티저 전수 — 4문장·도입'가'·유도
         assert.equal((s.replace(/"[^"]*"/g, "❞").match(/\?/g) || []).length, 1, `${tag} 서술 물음표(훅) ≠ 1`);
         assert.equal((s.match(/"/g) || []).length, 2, `${tag} 대사(따옴표 쌍) ≠ 1개`);
         assert.equal(sentenceCount(s), 4, `${tag} 문장 수 ≠ 4`);
-        // magic은 구 저작이라 "하고 …"(비-'라고') 종결 허용, 나머지 5테마는 "라고 말했어요/외쳤어요" 필수
-        if (theme !== "magic") {
-          assert.ok(/라고 (말했어요|외쳤어요)/.test(s), `${tag} '라고 말했어요' 없음`);
-          assert.ok(!/하고 (말했|외쳤)/.test(s), `${tag} '하고 말했어요' 잔존`);
-        }
+        // [내레이터형 2026-08-02 편집장 확정] 보고체("라고 말했어요")는 금지 — 내레이터 낭독 톤으로 전환.
+        //   리듬 계약: 서술부(대사 제외)에 "~지요/~뭐예요/~거예요" 변주가 최소 1회 — 네 문장이
+        //   전부 "~었어요."로 끝나는 밋밋한 보고문으로 회귀하면 실패한다.
+        assert.ok(!/라고 (말했어요|외쳤어요)/.test(s), `${tag} 보고체('라고 말했어요') 회귀`);
+        const narrative = s.replace(/"[^"]*"/g, "❞");
+        assert.ok(/(지요|뭐예요|거예요)\./.test(narrative), `${tag} 내레이터 리듬 마커 없음`);
         assert.equal(deterministicTeaserProse({ theme, variationSeed: seed, goalOptionId: goal.id, heroName: HERO }), s);
       }
     }
