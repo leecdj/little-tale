@@ -84,13 +84,22 @@
 > 익명 자동 세션의 **존폐는 더 이상 열린 질문이 아니다** — ADR-0031이 **제거**로 확정했다
 > (CEO 2026-08-02 "런칭 전 백지에서 시작"). ②와의 순서는 자유이나 **아래 의존 2개는 반드시 선행**이다.
 
-1. **선행 — `track-funnel`을 세션 없이 받게 한다.** `verify_jwt = true`이고 `funnelClient.ts:84-104`가
-   5초 안에 세션이 안 서면 발화를 조용히 버린다 → 익명을 지우면 `landing_view`·`story_start_clicked`·
-   `chat_gate_blocked`가 **전부 0**이 된다. 하필 ADR-0026이 "최대 미검증 가정"이라 적은 전환 마찰을
-   재는 이벤트들이고, 같은 파일 주석이 이미 한 번 겪고 적어 둔 실패다("분모를 만들려다 분모만 없는 상태").
-2. **선행 — row 재사용 폐기(②-3 잔여와 동일 작업).** 지금 DB엔 프로필당 진행 중 row가 **1개뿐**이라
-   ("최신 in-progress" 휴리스틱 + `loadInProgress`의 `.limit(1)`) **"여러 진행 중 이야기"가 존재하지
-   않는다** — 4번(DB 단일 소스)이 성립할 수 없다. ②-3을 끝내는 것이 곧 이 선행이다.
+1. ✅ **완료(PR #827 — 머지·배포·실측)** — `track-funnel`을 세션 없이 받게 한다.
+   `getUser()` 요구를 `enforceRateLimit("funnel")`로 대체(세션 있으면 계정 축, 없으면 IP 축).
+   **`config.toml`은 안 건드렸다** — 실측으로 `verify_jwt=true`가 publishable key만으로 통과함을
+   확인(에러 *형식*으로 플랫폼/함수 게이트를 구분), 키 없는 호출은 여전히 플랫폼이 막는다.
+   방문자 식별자는 **도입하지 않았다**(일자×단계 합계라 불필요 + PII 0 계약).
+   실측: publishable key만 + 잘못된 stage → 401 → **400 `unknown stage`**(카운터 무오염 프로브 —
+   레이트리밋 통과·화이트리스트 생존까지 한 번에 증명). 되돌림 방지 가드 2건 신설.
+2. 🟡 **절반 완료** — row 재사용 폐기. **Edge 쪽은 닫혔다(PR #824, 감사 ②-3 위험 1위)**:
+   `resolveOwnedStoryId`가 `payment_status`를 안 봐 **paid + in-progress가 결제 대상 후보로 섞이던
+   창**(mock confirm = 현 프로덕션)을 닫았다 — 판정을 함수에 고정하지 않고 `fallbackPaymentStatus`
+   **필수 인자**로 호출부에 넘겨(`generate-story-pages`는 `"any"` 유지 — `"paid"`로 좁히면 페이월이
+   402→404로 바뀐다), 테스트 0건이던 파일에 6건 신설(음성 대조 포함). 프런트 복원 경로도
+   id 고정 완료(PR #822, 타 세션).
+   **잔여 = "최신 in-progress" 휴리스틱을 id 기반으로 좁히는 나머지**(`getOrCreateInProgressStory`의
+   unpaid+pages=0 다중 row 선택 · `loadInProgress` 시그니처 · `MyLibrary` 카드). 이것이 닫혀야
+   4번(DB 단일 소스)이 성립한다.
 3. **익명 제거** — `useAnonAuth` 폐지 · 이메일 가입을 `upgradeToEmailAccount`(`updateUser`)→`signUp`
    (✅ 안전 실측 = `mailer_autoconfirm: true` / ⚠️ `emailSignupWiring.test.ts:26-30`이 "`signUp` 쓰면
    실패"를 계약으로 잠가 둬 함께 뒤집어야 함) · `isAnonymous` 분기 정리 · 게이트 플래그 분기 제거
