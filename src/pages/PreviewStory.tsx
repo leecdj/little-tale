@@ -714,24 +714,26 @@ const PreviewStory = () => {
         const initialTargets = hasPaidNow ? pages : pages.slice(0, FREE_PREVIEW_PAGES);
         generateAllImages(initialTargets);
       } catch (error) {
+        // [P0-1 감사 2026-08-02] 플레이스홀더 책을 렌더하면 안 된다 — 이 화면은 결제 모달이
+        // 살아 있어, 체크아웃 직전 백업(backupPagesBeforeCheckout → mergePagesToDb)이 진짜
+        // 책의 본문·제목을 가짜 문단으로 **덮어쓴다**. 세션 사본이 깨졌으면 책장으로 보낸다.
         console.error("Error loading storybook:", error);
-        setStoryTitle("용의 비밀 정원");
-        setStoryPages(Array.from({ length: 20 }, (_, i) => ({
-          number: i + 1,
-          content: "옛날 옛적에, 아주 먼 마법의 땅에 작은 용이 살고 있었습니다. 이 용은 특별한 비밀을 간직한 정원을 지키고 있었어요.",
-        })));
+        toast({
+          title: "만들던 책을 찾지 못했어요",
+          description: "내 책장에서 이어서 열 수 있어요.",
+          variant: "destructive",
+        });
+        navigate("/my-library", { replace: true });
       }
     } else {
+      // [P0-1] 세션 소실(탭 종료·결제 실패 폴백·북마크 직행) — 위 catch와 같은 이유로
+      // 가짜 책 대신 책장 안내. replace라 뒤로가기가 깨진 미리보기로 되돌아오지 않는다.
       toast({
-        title: "동화책을 불러올 수 없습니다",
-        description: "스토리 스튜디오에서 먼저 이야기를 완성해주세요.",
+        title: "만들던 책을 찾지 못했어요",
+        description: "내 책장에서 이어서 열 수 있어요.",
         variant: "destructive",
       });
-      setStoryTitle("용의 비밀 정원");
-      setStoryPages(Array.from({ length: 20 }, (_, i) => ({
-        number: i + 1,
-        content: "옛날 옛적에, 아주 먼 마법의 땅에 작은 용이 살고 있었습니다. 이 용은 특별한 비밀을 간직한 정원을 지키고 있었어요.",
-      })));
+      navigate("/my-library", { replace: true });
     }
   }, [toast]);
 
