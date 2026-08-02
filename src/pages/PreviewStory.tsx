@@ -1458,7 +1458,7 @@ const PreviewStory = () => {
   // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   // loading을 함께 받는다 — 이걸 안 보면 세션 해석 전 창에 결제 시트가 잘못된 단계로 열린다(P0-5).
-  const { isAnonymous, loading: authLoading } = useAuth();
+  const { isAnonymous, isLoggedIn, loading: authLoading } = useAuth();
   /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
   const payModalPendingRef = useRef(false);
   const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
@@ -1510,9 +1510,17 @@ const PreviewStory = () => {
     // null이라 isAnonymous를 false로 계산하는데, 그 false를 믿고 열면 익명 사용자가 계정
     // 단계를 건너뛰고 결제한다 = 이메일 없는 유료 계정(복구 수단 0, ADR-0024 금지, one-way).
     // 죽은 버튼으로 만들지 않고 **예약**한다 — 확정되는 즉시 아래 effect가 연다(체감 지연 없음).
-    const gate = resolvePayGate({ authLoading, isAnonymous });
+    const gate = resolvePayGate({ authLoading, isAnonymous, isLoggedIn });
     if (gate === "wait") {
       payModalPendingRef.current = true;
+      return;
+    }
+    // [③-A 2026-08-03] 무세션은 시트를 열지 않고 로그인으로 보낸다. 옛 판정은 `isAnonymous`가
+    // user=null에서 false라 이 사람을 checkout으로 통과시켰다(fail-open). 결제 후 돌아올 자리를
+    // returnTo로 넘겨 흐름을 끊지 않는다 — 책 id가 없으면 책장으로.
+    if (gate === "login") {
+      const back = routeStoryId ? `/preview/${routeStoryId}` : "/my-library";
+      navigate(`/login?returnTo=${encodeURIComponent(back)}`);
       return;
     }
     setPayEmailError("");
