@@ -65,11 +65,16 @@
 
 ### ② 배치 — 상태모델 계약 + 재진입 구멍 (한 스프린, 브랜치 분리)
 
-1. **상태모델 ADR** — §B 상태 1~10을 계약으로 확정. 불변식: 모든 상태는 (책장 표시 · 재진입 경로 · 소실 조건)을 가진다. CI 소스 불변식 테스트로 "재진입 경로 없는 상태" 신설 차단.
-2. **미리보기 재진입 카드** — 책장에 "미리보기 완성·결제 대기" 상태 신설 → `/preview/:id` 링크. 전제 데이터 보강: 챗 완료 마커(또는 answers 완주 판정) + 확정 제목 DB 저장(P1-4) + 무료 텍스트를 삽화와 무관하게 병합(P1-3).
-3. **row 덮어쓰기 방지(P0-2)** — 완주(또는 미리보기 도달) row는 getOrCreateInProgressStory 재사용 대상에서 제외. 성공기준: 미리보기까지 간 책을 두고 새 이야기 시작 → 두 책이 각자 생존.
-4. **죽은 챗 탈출구(P0-3)** — 완주 저장본 이어하기 시 챗 대신 미리보기(또는 제목 확정 단계)로 forward.
-5. **게이트·책장 방해요소 체크리스트 (CEO 지시 — 전수 디버깅)**: `hasPaid` 오염(P1-2) · 가입 왕복 15분 TTL 실측 · PaymentSuccess dead-end(P1-6) · mock confirm 오마킹(P1-7) · `storyInProgress` 死코드 제거 · 이탈 flush(P1-5) · 진행 카드 완주 표기.
+> **개정 2026-08-02 (design-reviewer 위험 14건 반영)**. 원안 대비 바뀐 판단은 굵게 — 근거는 검토 리포트(심각 1~5·경고 6~13·참고 14).
+
+0. **선행: `hasPaid` 세션 오염 제거(P1-2 → ② 전제로 승격)** — 새 카드가 미결제 책의 `/preview/:id` 진입로를 신설하는데, 오염 상태에선 그 책이 **통째로 무료 개방**된다(sync effect 단조 상승 + `clearPerStorySession` 호출부 1곳뿐). 카드보다 먼저 닫는다. `dbStoryId`도 정리 목록에 추가.
+1. **상태모델 ADR** — §B 상태 1~10 계약 확정. **CI 불변식은 소스 문자열 검사가 아니라 순수 카드 판정 함수의 분기 전수 테스트로**(문자열 검사 = 프록시·Goodhart 기각). 기존 `paidRowReuse.test.ts` 가드가 리팩터 후에도 실제 쿼리를 보는지 재검 포함.
+2. **미리보기 재진입 카드 — 판정 기준 = "DB pages ≥ 1"** (완주 마커·answers 완주 판정·신규 컬럼 전부 **기각** — answers는 빈 답변 제거·재시도 축소로 완주를 탐지 못하고, 마커 컬럼은 이 리포에서 가장 비싼 경로인 마이그레이션 필요. pages 기준이면 "빈 책 화면 + 결제 버튼"이 구조적으로 불가능). 동반 보강: ⑴ 무료 텍스트 영속을 삽화 업로드 성공과 분리(P1-3) — **4장만**(유료 본문 미결제 상주 금지), **imageUrl 포함**(카드 탭마다 삽화 재생성 방지 — 변동비 85%가 이미지) ⑵ 확정 제목을 **`title`+`final_title` 동시** write(한 책 두 이름 방지) ⑶ 체크섬 게이트(freePagesMatch) 영향은 배포 전후 `funnel_stages`(book_authored vs llm_fallback) 비율로 실측 — LLM 폴백 강등이 늘면 대조 정책 재조정.
+3. **row 덮어쓰기 방지(P0-2)** — pages ≥ 1(미리보기 도달) row는 `getOrCreateInProgressStory` 재사용 제외. **같은 배치에서 "최신 in-progress" 휴리스틱 5곳을 id 기반으로 좁힌다**(`loadInProgress`·`storyOwnership.resolveOwnedStoryId`(payment 필터 없음)·StoryStudio hasPaid 복원이 `resume.dbStoryId`를 두고 최신 row를 읽는 것 포함) — 안 좁히면 row 다중화가 결제·해금 양쪽에서 오작동(#651 전제 파괴).
+4. **죽은 챗 탈출구(P0-3) — forward 대상은 `/preview/:id` 단일** (제목 단계로 챗 회귀는 **기각** — `fact_pack`/`outline_20`이 복원되지 않고 자동저장이 null로 덮어써 유료 재유도 입력이 소실된다. 이 null 덮어쓰기 자체도 이번에 수정: **소비자 실재 확정** — `generate-story-pages`가 읽는다, P2 → ② 승격). pages=0인 완주 책은 카드를 만들지 않는다(2번 판정과 일관).
+5. **카드 분할 완전성** — 신설 카드는 `shouldOfferDbResume`·`excludeCompleted`·paidInProgress와 **상호배제 조건을 명시**(한 책 두 카드 금지) · 빈 상태/카운트/헤더 CTA 반영 · 프로필 키 `waitForValue` 대칭 적용(직접 착지 레이스) · **purge 30일 정합**(카드 문구는 보관 약속 — 보존 기간을 카드 도입과 함께 명시).
+6. **게이트·책장 방해요소 체크리스트 (CEO 지시 — 전수 디버깅)**: 가입 왕복 15분 TTL 실측 · PaymentSuccess dead-end(P1-6) · mock confirm 오마킹(P1-7 — 3번의 id 기반 정리로 함께 해소) · `storyInProgress` 死코드 제거 · 이탈 flush(P1-5) · 진행 카드 완주 표기.
+7. **착수 진단 SQL 2건**(사용자 SQL Editor 1회): strong 잔존 row 유무 · "완주인데 pages=0" 빈도 — 심각도 2·3의 발생 빈도 실측.
 
 ### ③ 배치 — 계정/익명 정리 (② 후)
 
