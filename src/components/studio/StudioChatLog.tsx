@@ -9,10 +9,8 @@ import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
-import { SummaryRecall } from "@/components/studio/SummaryRecall";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
-import type { RecallCard } from "@/lib/summaryRecall";
 import type { BuiltInCharacter } from "@/lib/characterModels";
 import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
@@ -33,14 +31,6 @@ interface StudioChatLogProps {
   onStage?: boolean;
   isLoading: boolean;
   /**
-   * [S9] Q10 요약 대기 동안만 채워짐(StoryStudio finaleRecallActive) — 있고 1장 이상이면
-   * 하단 점 3개(TypingIndicator) 자리에서 조각 회상 슬라이드쇼(SummaryRecall)로 대체.
-   * 없거나 0장(타이핑만 한 세션)이면 기존 점 3개 그대로 — 회귀 0 폴백.
-   */
-  summaryRecallCards?: RecallCard[];
-  /** [S9] 회상 한 바퀴 완료 → 제목 다이얼로그 게이트 개방(StoryStudio). 통과만 한다. */
-  onRecallFirstPassDone?: () => void;
-  /**
    * [초상 탭-공개] 활성 아바타에 "열 수 있음" 신호를 띄울지 — StoryStudio가 판정
    * (shouldOfferPortraitReveal). 신호가 붙는 아바타는 숨쉬기와 **같은 하나**다:
    * 한 화면에 초대는 하나여야 아이가 어디를 눌러야 할지 헷갈리지 않는다.
@@ -59,7 +49,7 @@ interface StudioChatLogProps {
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, summaryRecallCards, onRecallFirstPassDone, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue, onRetryFirstQuestion } = props;
+    isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue, onRetryFirstQuestion } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -222,26 +212,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
           });
         })()}
 
-        {/* [S9] Q10 요약 대기(summaryRecallCards 有)는 점 3개 대신 조각 회상 — 같은 게이트라
-            버블 reveal 중 이중 표시 방지(#1/#2 규칙)와 isLoading 해제 시 자연 퇴장을 그대로 상속.
-            카드 0장(전부 타이핑 답변)이면 기존 점 3개 폴백. */}
-        {/* [2026-08-01] 회상의 렌더 조건에서 `isLoading`을 뺐다.
-            종전엔 `shouldShowChatLoadingIndicator`(= isLoading && !bubbleRevealActive) 아래에
-            있어서, 요약 fetch가 끝나 isLoading이 false가 되는 순간 회상이 **한 바퀴를 돌기도
-            전에 언마운트**됐다 — 요약이 빠르면 1초 만에 사라지던 그 증상의 실제 기계장치다.
-            이제 수명은 `summaryRecallCards` 유무(=StoryStudio의 finaleRecallActive)가 소유하고,
-            그 플래그는 회상 게이트가 끈다. `!bubbleRevealActive`는 유지 — 마무리 멘트 낭독 중엔
-            버블 reveal이 우선이라 회상은 낭독이 끝난 뒤부터 보인다(기존 순서 보존).
-            점 3개(TypingIndicator)의 조건은 종전 그대로 — 회귀 0. */}
-        {summaryRecallCards && summaryRecallCards.length > 0 && !bubbleRevealActive ? (
-          <SummaryRecall
-            cards={summaryRecallCards}
-            avatarUrl={aiAvatarUrl}
-            theme={theme}
-            onStage={onStage}
-            onFirstPassDone={onRecallFirstPassDone}
-          />
-        ) : shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) ? (
+        {/* [회상 제거 2026-08-02] 여기 있던 조각 회상(S9, SummaryRecall)을 걷어냈다 —
+            요약·제목이 결정론 즉답(실측 0.8~1.6s)이라 채울 대기가 없고, 같은 조각 연출이
+            미리보기 이미지 대기(조각 극장)로 이사했다. 로딩 표시는 종전 점 3개 그대로. */}
+        {shouldShowChatLoadingIndicator({ isLoading, bubbleRevealActive }) ? (
           /* [2026-08-01] 대기 인디케이터에는 탭-공개 링을 **걸지 않는다**(CEO 실사용 관찰).
              종전엔 여기에도 revealable을 넘겼는데, 이 아바타는 다음 AI 버블이 들어설 바로
              그 자리에 같은 48px 크롬으로 뜬다 — 아이 눈에는 "첫 버블에 링이 켜졌다가
