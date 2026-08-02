@@ -81,9 +81,18 @@ localStorage가 주 저장소이고 DB가 사본이었으므로, DB에만 있는
    없다. 즉 감사가 P0-2(=새 이야기가 만들던 책을 덮어씀, BACKLOG NEXT의 in-progress row 공유 결함)로
    따로 잡아 둔 그 결함은 **버그이자 이 정리 전체의 선행 조건**이다. 그것부터 고친다.
 
-   함께 필요한 스키마 확장: `stories`에 `story_level` 컬럼 부재 · `character_data`가
-   `avatarImageUrl`·`selectedArtStyleVariantIndex`를 싣지 않음(`bookTypes.ts:28-68`) —
-   확장하지 않으면 DB 단일화 후 이 값들이 영구 유실된다.
+   ~~함께 필요한 스키마 확장~~ **정정(2026-08-03 구현 중 확인) — 마이그레이션은 불필요했다.**
+   위 초안은 `bookTypes.ts:28-68`(`toEdgeCharacterPayload`가 세 필드를 안 담는다)만 보고
+   "확장 없이 단일화하면 영구 유실"이라 적었다. **이미 있는 폴백을 못 본 판단이다**:
+   · `storyLevel` — 소비부가 전부 `?? 'sprout'`이고 제품은 sprout 단일(ADR-0018)이라 항상 정답
+   · `avatarImageUrl` — `storyResume.ts:156-186`이 `storyBible.visualAnchor.selectedImageUrl`로
+     폴백한다(그 값은 매 저장마다 DB에 들어간다). 같은 파일 주석이 **"character_data에 초상 URL을
+     담아서도 안 된다"**고 명시하므로, 확장은 개선이 아니라 설계 위반이었을 것이다
+   · `selectedArtStyleVariantIndex` — 최초 캐릭터 생성에만 쓰이고, 이어하기는
+     `StoryStudio.tsx:595`가 초상 재생성을 통째로 스킵해 다시 읽을 일이 없다
+   → 컬럼 추가·GRANT 없이 DB 단일화를 완료했다. 값을 정말 보존해야 할 날이 와도
+   `character_data`는 스키마 미강제 JSONB이고 이미 클라 UPDATE 화이트리스트에 있어
+   `authorName`과 같은 패턴으로 얹으면 된다(마이그레이션 여전히 불필요).
 5. **게이트 OFF 롤백을 포기하고, 플래그 분기 자체를 코드에서 걷어낸다.** 익명을 지우면
    `VITE_CHAT_LOGIN_GATE=0`은 유효한 경로가 아니다 — 그 상태의 방문자는 세션이 없어
    `profileId()`가 계속 `null`이고 `getOrCreateInProgressStory`가 매번 `null`을 반환한다.

@@ -56,10 +56,21 @@ test("🔴 [판정] MyLibrary가 libraryCardKind로 카드를 정한다 — 인�
   );
 });
 
-test("🔴 [분할] preview-ready 책의 로컬 챗 카드를 거른다 — 한 책 두 카드 금지", () => {
-  assert.match(
-    library,
-    /previewReady \? \[previewReady\.id\] : \[\]/,
-    "preview-ready 책이 로컬 '이어하기' 카드로도 떠서 죽은 챗으로 유도된다",
+test("🔴 [분할] 진행중 카드의 소스는 DB 하나 — 한 책 두 카드가 구조적으로 불가능", () => {
+  // 🔴 [2026-08-03 강화] 옛 계약은 `previewReady ? [previewReady.id] : []` **필터의 존재**였다.
+  // 소스가 둘이었기 때문이다 — localStorage 배열(목록) + DB 단일행(preview-ready·다른기기).
+  // 같은 책이 양쪽에 있으면 두 카드가 되니 필터로 뺐다.
+  //
+  // 이제 소스가 DB 하나다(ADR-0031 §4). 한 row가 `libraryCardKind` 판정을 거쳐 **정확히 한 장**을
+  // 만든다 — 겹칠 목록이 없으므로 필터가 아니라 **구조가** 분할을 보장한다. 그래서 검사 대상을
+  // "필터의 존재"에서 **"두 번째 소스의 부재"**로 올린다.
+  assert.match(library, /loadAllInProgress\(/, "진행중 목록을 DB에서 읽지 않는다");
+  assert.ok(
+    !/excludeCompleted|shouldOfferDbResume/.test(library),
+    "로컬-DB 이중목록 조정 로직이 남아 있다 — 소스가 둘이면 한 책 두 카드가 다시 가능해진다",
+  );
+  assert.ok(
+    !/setDbResume|setPreviewReady/.test(library),
+    "별도 카드 state가 남아 있다 — 통합 목록 밖에서 카드를 또 만들면 분할이 깨진다",
   );
 });
