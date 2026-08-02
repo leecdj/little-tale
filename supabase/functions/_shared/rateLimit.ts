@@ -269,6 +269,156 @@ export async function enforceRateLimit(
   }
 }
 
+// ═══ [성공 축 2026-08-02] subject 예산은 시도가 아니라 성공을 센다 ═══
+//
+// ## 왜 (실장애 2026-08-02 새벽)
+// Gemini 선불 크레딧이 마르자 전 호출이 429가 됐다. 그때 이 파일의 enforceRateLimit이
+// **호출 앞에서** subject 버킷(`subj:img:{storyId}`, 만료 없음)을 올린다는 것이 문제로
+// 드러났다 — 장애 중 재시도가 60을 채운 책은 크레딧을 복구해도 **영구 429**로 남는다.
+// 외부 장애 한 번이 책 한 권을 영구히 죽이는 구조였다(그날은 pre-launch 새벽이라 피해 0).
+//
+// ## 설계
+// - **subject 축 = 성공(과금)만 센다.** 진입 시엔 조회만 하고, 성공 직후 recordSuccess()가
+//   올린다. 권당 청구 상한(60장 = 최악 ≈3,300원)은 그대로다 — 실패는 과금이 아니니까.
+// - **global·ip 축은 그대로 시도 기준.** 이 둘이 DoS·지갑 백스톱이고 일일/10분 키라
+//   자연 만료된다 — 영구 죽음 문제가 없다. 풀면 장애 중 재시도 폭주가 지갑을 태운다.
+// - 시도는 `att:{scope}:{subject}`에 계속 쌓인다(관측용 — 재시도량 = att − subj).
+// - 새 RPC 없음(마이그레이션 0건): 기존 increment_tts_counters를 그대로 쓰되, 성공 기록의
+//   남는 두 슬롯은 okday(일일 성공 수·funnel과 교차검증용)와 oksink(문서화된 싱크)로 채운다.
+//   ⚠️ 같은 키를 두 슬롯에 넣으면 그 버킷이 이중 증가한다 — 반드시 서로 다른 3키.
+//
+// ## 정확도 한계 (의도된 트레이드오프)
+// - 조회→성공기록 사이에 동시 요청이 끼면 한도를 동시성만큼(프런트 5) 넘길 수 있다 —
+//   청구 상한 용도로 무해해서 원자화(새 RPC) 대신 마이그레이션 0건을 택했다.
+// - recordSuccess 실패는 로그만 남긴다(미집계 방향 오차) — 생성이 이미 성공했는데
+//   카운트 때문에 응답을 죽이는 것이 더 나쁘다.
+
+/** 성공-축 가드 핸들 — blocked가 null이면 진행하고, 과금 성공 직후 recordSuccess()를 부른다. */
+export interface SuccessAxisGuard {
+  blocked: Response | null;
+  /** 과금이 실제로 일어난 직후 1회. 던지지 않는다(실패는 로그만). */
+  recordSuccess: () => Promise<void>;
+}
+
+/** tts_usage 단건 조회용 최소 인터페이스 — 테스트에서 가짜로 대체한다. */
+interface SelectClient {
+  from(table: string): {
+    select(cols: string): {
+      eq(col: string, val: string): {
+        maybeSingle(): Promise<{ data: { count: number } | null; error: { message: string } | null }>;
+      };
+    };
+  };
+}
+
+/**
+ * enforceRateLimit의 성공-축 변형. subject가 없으면 **현행과 동일하게** 동작하고
+ * recordSuccess는 no-op이다(계정/IP 일일 키는 자연 만료라 영구 죽음이 없다).
+ */
+export async function enforceRateLimitSuccessAxis(
+  supabase: RpcClient & SelectClient,
+  req: Request,
+  scope: string,
+  limits: Limits,
+  subject?: string | null,
+): Promise<SuccessAxisGuard> {
+  const noop = async () => {};
+  const subj = typeof subject === "string" && subject.trim() ? subject.trim() : null;
+  if (!subj) {
+    return { blocked: await enforceRateLimit(supabase, req, scope, limits, null), recordSuccess: noop };
+  }
+
+  const now = new Date();
+  const ip = clientIp(req);
+  const actor = actorFromAuthHeader(req.headers.get("Authorization"));
+  const second = actor ? actorWindowKey(actor, now, scope) : ipWindowKey(ip, now, scope);
+  const successKey = subjectKey(subj, scope);
+  const attemptKey = `att:${scope}:${subj}`;
+
+  try {
+    // 1) 시도 기록 + global·ip 축 판정(현행 유지 — 백스톱).
+    const { data, error } = await supabase.rpc("increment_tts_counters", {
+      p_global: globalDayKey(now, scope),
+      p_ip: second,
+      p_story: attemptKey,
+    });
+    if (error) {
+      console.error(`[rateLimit:${scope}] RPC failed, fail-closed:`, error.message);
+      return { blocked: limited(503, "RATE_LIMIT_UNAVAILABLE"), recordSuccess: noop };
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | { global_count: number; ip_count: number; story_count: number }
+      | undefined;
+    if (!row) {
+      console.error(`[rateLimit:${scope}] RPC returned no row, fail-closed`);
+      return { blocked: limited(503, "RATE_LIMIT_UNAVAILABLE"), recordSuccess: noop };
+    }
+    bumpBudgetAlarm(scope, row.global_count, limits.global);
+    // story 슬롯엔 att가 들어있다 — subject 판정은 아래 성공 버킷으로 하므로 여기선 무한 취급.
+    if (isRateLimited({ global: row.global_count, ip: row.ip_count, story: 0 }, limits)) {
+      console.warn(`[rateLimit:${scope}] blocked second=${second} att=${attemptKey} counts=`, row);
+      return { blocked: limited(429, "RATE_LIMITED"), recordSuccess: noop };
+    }
+
+    // 2) subject 축은 **성공 버킷 조회**로 판정 — 시도가 아니라 과금을 센다.
+    const { data: okRow, error: selErr } = await supabase
+      .from("tts_usage").select("count").eq("bucket", successKey).maybeSingle();
+    if (selErr) {
+      console.error(`[rateLimit:${scope}] success-bucket read failed, fail-closed:`, selErr.message);
+      return { blocked: limited(503, "RATE_LIMIT_UNAVAILABLE"), recordSuccess: noop };
+    }
+    const okCount = okRow?.count ?? 0; // 행 없음 = 첫 이미지
+    if (okCount >= limits.story) {
+      console.warn(`[rateLimit:${scope}] blocked subject=${successKey} success=${okCount}/${limits.story}`);
+      return { blocked: limited(429, "RATE_LIMITED"), recordSuccess: noop };
+    }
+
+    const recordSuccess = async () => {
+      try {
+        const d = new Date();
+        const { error: recErr } = await supabase.rpc("increment_tts_counters", {
+          p_global: `okday:${scope}:${dayStamp(d)}`, // 일일 성공 수 — image_generated 퍼널과 교차검증용
+          p_ip: `oksink:${scope}`,                   // RPC가 3키를 요구해 채우는 문서화된 싱크(무해한 누적 정수)
+          p_story: successKey,                        // ★ 운영 SQL·문서가 보는 그 키 — 이제 "성공한 장수"다
+        });
+        if (recErr) console.error(`[rateLimit:${scope}] recordSuccess failed (미집계 방향 오차):`, recErr.message);
+      } catch (e) {
+        console.error(`[rateLimit:${scope}] recordSuccess threw:`, e instanceof Error ? e.message : e);
+      }
+    };
+    return { blocked: null, recordSuccess };
+  } catch (e) {
+    console.error(`[rateLimit:${scope}] threw, fail-closed:`, e instanceof Error ? e.message : e);
+    return { blocked: limited(503, "RATE_LIMIT_UNAVAILABLE"), recordSuccess: noop };
+  }
+}
+
+/**
+ * guardPaidCall의 성공-축 판. env 없으면 fail-closed(blocked=503).
+ */
+export async function guardPaidCallSuccessAxis(
+  req: Request,
+  scope: string,
+  defaults: Limits,
+  envPrefix: string,
+  subject?: string | null,
+): Promise<SuccessAxisGuard> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) {
+    console.error(`[rateLimit:${scope}] env missing — fail closed`);
+    return { blocked: limited(503, "RATE_LIMIT_UNAVAILABLE"), recordSuccess: async () => {} };
+  }
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  return enforceRateLimitSuccessAxis(
+    createClient(url, key) as unknown as RpcClient & SelectClient,
+    req,
+    scope,
+    limitsFromEnv((k) => Deno.env.get(k), envPrefix, defaults),
+    subject,
+  );
+}
+
 /**
  * 편의 래퍼 — service_role 클라이언트 생성까지 대신한다. 호출부는 2줄로 끝난다.
  *

@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/constants.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { requiresPaidGate } from "../_shared/paymentGate.ts";
-import { guardPaidCall, IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
+import { guardPaidCallSuccessAxis, IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import { 
   buildCoverImagePrompt,
   buildPageImagePrompt 
@@ -171,14 +171,17 @@ serve(async (req) => {
     //    위 결제 게이트는 **유료 페이지만** 막는다(`requiresPaidGate`가 type!=="page"와
     //    무료 구간을 통과시킴) — 표지·초상은 무제한 생성 경로가 열려 있었다.
     //    Google Cloud 예산은 기본이 "알림"이지 차단이 아니라, 실질 방어선은 여기다.
-    const rlBlocked = await guardPaidCall(
+    // [성공 축 2026-08-02] storyId 예산은 시도가 아니라 **성공(과금)**을 센다 — 외부 장애 중
+    //   재시도가 책의 60장 예산을 태워 영구 429가 되던 결함의 수정(rateLimit.ts 상단 설계 주석).
+    //   global·ip 축은 그대로 시도 기준(지갑·DoS 백스톱).
+    const rl = await guardPaidCallSuccessAxis(
       req,
       "img",
       IMAGE_LIMITS_DEFAULT,
       "IMG_RL",
       typeof storyId === "string" ? storyId : undefined,
     );
-    if (rlBlocked) return rlBlocked;
+    if (rl.blocked) return rl.blocked;
 
     const imageStoryBible = visualAnchorBible ?? storyBible;
     const bookSetting = typeof setting === "string" && setting.trim() ? setting.trim() : undefined;
@@ -386,6 +389,11 @@ serve(async (req) => {
     //   해 왔는데, 그 추정이 조연 초상 선생성 시점 같은 비용 결정의 유일한 근거였다.
     //   PII 0 — 단계 이름 하나뿐이라 기존 퍼널 카운터와 같은 계약이다.
     bumpFunnel("image_generated");
+    // [성공 축] 과금이 실제로 일어난 유일한 지점 — 여기서만 storyId 성공 버킷이 오른다.
+    //   await 이유: Edge 런타임은 응답 반환 후 대기 중 promise를 보장하지 않는다. 이미지
+    //   생성(수십 초) 대비 RPC 1회(수십 ms)는 무시 가능하고, 놓친 카운트는 한도 초과 방향이라
+    //   비싸다. recordSuccess는 던지지 않는다(내부 로그 처리).
+    await rl.recordSuccess();
 
     return new Response(
       JSON.stringify({
