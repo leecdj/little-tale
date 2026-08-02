@@ -46,7 +46,11 @@ serve(async (req) => {
     }
 
     const admin = createClient(supabaseUrl, serviceKey);
-    const owned = await resolveOwnedStoryId(admin, user.id, body.storyId);
+    // storyId가 없으면 폴백이 대상을 정한다 — **이미 산 책은 후보에서 뺀다.**
+    // 넣으면 결제 끝난 책에 새 주문이 발급되고, 아래 409 `already_paid`가 그제야 막는다.
+    const owned = await resolveOwnedStoryId(admin, user.id, body.storyId, {
+      fallbackPaymentStatus: "unpaid",
+    });
     if (!owned.ok) {
       return errorResponse(owned.error, owned.httpStatus);
     }

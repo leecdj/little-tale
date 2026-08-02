@@ -166,7 +166,12 @@ serve(async (req) => {
       }
     } else {
       // ── 2-B. mock 모드 (TOSS_SECRET_KEY 없음, 현 프로덕션) — 소유권만 검증. 기존 동작 그대로. ──
-      const owned = await resolveOwnedStoryId(admin, user.id, storyId);
+      // 🔴 세션 소실로 storyId가 안 실려 오면 이 폴백이 **paid로 마킹할 책을 정한다.**
+      // 옛 코드는 결제 상태를 안 봐서 이미 산 책(paid + in-progress = 배달 중인 정상 상태)이
+      // 후보에 섞였다 — 돈은 A에 냈는데 B가 열리는 창이었다. 결제 대상은 정의상 unpaid다.
+      const owned = await resolveOwnedStoryId(admin, user.id, storyId, {
+        fallbackPaymentStatus: "unpaid",
+      });
       if (!owned.ok) {
         return errorResponse(owned.error, owned.httpStatus);
       }

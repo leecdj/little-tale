@@ -150,7 +150,15 @@ serve(async (req) => {
         return errorResponse("authentication required for paid story text", 401);
       }
       paidAdmin = createClient(supabaseUrl, serviceKey);
-      const owned = await resolveOwnedStoryId(paidAdmin, user.id, storyId);
+      // 여기만 `"any"`다 — **일부러** 좁히지 않는다.
+      // `"paid"`로 좁히면 미결제 책은 폴백에서 후보 자체가 사라져 404 "no in-progress story"가
+      // 나가는데, 이 경로의 올바른 응답은 아래 171행의 **402 "payment required"**(페이월)다.
+      // 즉 좁히는 순간 페이월이 404로 바뀐다. 결제 상태 판정은 이 함수가 아니라 171행이 한다.
+      // (잘못된 책을 고를 잔여 위험은 남지만 — 클라가 항상 storyId를 실어 보내고,
+      //  근본 해소는 storyId 필수화다. 감사 ②-3 우선순위 4위.)
+      const owned = await resolveOwnedStoryId(paidAdmin, user.id, storyId, {
+        fallbackPaymentStatus: "any",
+      });
       if (!owned.ok) return errorResponse(owned.error, owned.httpStatus);
       const { data: storyData, error: storyErr } = await paidAdmin
         .from("stories")
