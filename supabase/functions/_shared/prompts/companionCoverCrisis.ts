@@ -199,8 +199,9 @@ const CRISIS: CrisisTable = {
       {
         heroExpression: "worried",
         heroAction: "climbs up the soft clouds and holds out a hand toward the dimmed little star",
-        helpee: { kind: "palette", expression: "sad, glow faded", action: "huddles at the castle top with its light gone out" },
-        action: "성 꼭대기에서 아기 별이 빛을 잃은 채 시무룩하게 웅크리고 있어요. {주인공:이가} 구름을 딛고 올라가 아기 별에게 손을 내밀어요.",
+        // 48장 전수 렌더(2026-08-02)에서 별이 밝게 빛나는 채로 나옴 — 꺼진 상태를 색으로 명시.
+        helpee: { kind: "palette", expression: "sad, glow faded", action: "its light has gone OUT — dull matte grey-yellow with no glow, no sparkle, slumped over and hugging its knees at the castle top" },
+        action: "성 꼭대기에서 아기 별이 빛을 잃어 잿빛으로 시무룩하게 웅크리고 있어요. {주인공:이가} 구름을 딛고 올라가 아기 별에게 손을 내밀어요.",
         emotion: "worried",
       },
     ],
@@ -315,7 +316,8 @@ const CRISIS: CrisisTable = {
       {
         heroExpression: "worried",
         heroAction: "hops off the swing and kneels close to look at the flipped ladybug",
-        helpee: { kind: "palette", expression: "flustered, legs waving", action: "lies flipped on its back on a leaf, tiny legs wiggling in the air" },
+        // 48장 전수 렌더(2026-08-02)에서 뒤집힘이 안 나옴 — "등껍질이 잎에 닿고 배가 하늘"까지 명시.
+        helpee: { kind: "palette", expression: "flustered, legs waving", action: "lies UPSIDE-DOWN on a leaf — round red spotted shell against the leaf, cream belly facing the sky, all six tiny legs waving helplessly in the air" },
         action: "잎사귀 위 무당벌레가 발라당 뒤집힌 채 짧은 다리를 버둥거리고 있어요. {주인공:이가} 그네에서 내려와 무릎을 굽히고 들여다봐요.",
         emotion: "worried",
       },
