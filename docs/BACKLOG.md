@@ -3,6 +3,7 @@
 > **유입 규칙 (Definition of Ready)** — 못 채우면 여기 못 들어온다: ① 제목 = `[영역] …동사` 한 문장(≤60자) ② `[확인법]` 1개(비개발자 10초 대조) ③ 크기 S/M/L(XL은 계획서 파일로 분리) ④ 중복 grep 1회 ⑤ **진행 서사 금지** — "~했다/머지됨"은 `docs/history/sprint-log/README.md` 규칙대로 조각 파일 1개로.
 > **상한**: NOW 5 · NEXT 15 · LATER 30 — LATER 초과 시 신규 1 = 기존 1 DROP. **[x] 잔존 금지** — 닫으면 즉시 삭제 + `docs/history/sprint-log/` 조각 파일 1개(PR 링크 필수).
 > **리듬**: 주 1회 NOW 재설정 · 월 1회 NEXT 검토 · 분기 1회 전수 판정(각 항목 확인법 전수 실행).
+> **트리거**: 편집장이 마일스톤 완료를 선언하면(예: "챗 재저작 끝") AI는 **묻지 않고** DEFER의 `⏳` 토큰을 전수 스캔해 성립 항목을 승격·즉시 착수한다. 토큰 = `⏳재저작-챗` `⏳재저작-책` `⏳재저작-전체` `⏳Toss라이브` `⏳카카오` (스캔: `grep ⏳ docs/BACKLOG.md`).
 > **계층**: 감사·이니셔티브 서브태스크의 진실 = 계획서 파일. 여기엔 **포인터 1행 + 다음 배치**만.
 > 마지막 전수 판정: **2026-07-30**(`docs/audits/2026-07-30-backlog.md`) · 리프레시: **2026-08-03**(`docs/audits/2026-08-03-backlog.md` — 좀비 2 닫음 · NEXT 22→11 · 재저작 이니셔티브 등재).
 
@@ -10,7 +11,7 @@
 
 | 이니셔티브 | 상태 | 진실 |
 |---|---|---|
-| **6테마 재저작 (챗→책 20p→미리보기)** | **챗 재저작 진행 중(편집장)** — 완료 시 커플링 3종 갱신(`companionCoverArt`·`companionCoverCrisis`·`previewTeaserProse`) + DEFER 재유입(조연 43장·helper 지시서·uncast 2차·안전 judge·표지 저작 갱신) | 계획서 = NOW 2에서 작성 (그 전까지 이 행이 임시 진실) |
+| **6테마 재저작 (챗→책 20p→미리보기)** | **챗 재저작 진행 중(편집장)** — 완료 시 커플링 3종 갱신(`companionCoverArt`·`companionCoverCrisis`·`previewTeaserProse`) + DEFER 재유입(조연 43장·helper 지시서·uncast 2차·안전 judge·표지 저작 갱신) | `docs/superpowers/specs/2026-08-03-six-theme-rewrite-plan.md` |
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = LATER(QA 3건·후반 붕괴 원인 축) | `docs/superpowers/specs/2026-07-09-sprout-reliability-layered-roadmap.md` + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NEXT(tts 결제 검증·레이트리밋 계정 축)·DEFER(W3·W5) | `docs/audits/2026-07-28-security-remediation-plan.md` |
@@ -25,6 +26,7 @@
 - [ ] **[재저작] 질문 워크북 잔여 2테마(friendship·nature)를 검수·적용한다** (사용자=엑셀 편집 **진행 중** / AI=apply·배포·실측) — 검수본 = `~/dev/wonder-words-ai/workbooks-v6/friendship-v6.xlsx`·`nature-v6.xlsx`(현행 팔레트 재생성분 — 이전 워크북 편집 금지, friendship 7/24 위기 비트 재작성 포함). 편집 후 AI가 `apply_workbook.ts` 적용 + Edge 3종 재배포 + 라이브 문구 대조. 이 작업이 챗 재저작 이니셔티브의 현재 배치다. `[확인법]` friendship·nature apply 커밋 존재 + 라이브 카드 문구 1건 대조. (M)
 
 - [ ] **[재저작] 6테마 재저작 계획서를 작성한다** (AI 실행 / 편집장 승인) — **목표**: 이니셔티브의 진실 파일을 만든다. 담을 것 = ①범위·순서(챗→책 20p→미리보기) ②커플링 3종 갱신 절차(`companionCoverArt`·`companionCoverCrisis`(ADR-0033 원칙: 화자 제거·상태 아닌 행동·눈물 허용/공포 금지)·`previewTeaserProse`(내레이터 계약 — 테스트가 보고체 회귀를 차단)) ③재유입 목록(조연 43장·helper 지시서·uncast 2차·안전 judge 🔴·표지 미등재 6건 재판정) ④검수 파이프라인(워크북 왕복·검수 시트·렌더 하네스 — ⚠️ 렌더 하네스는 `traitByWorld.human` 선택 필수). `[확인법]` `docs/superpowers/specs/` 계획서 1건 + 이니셔티브 표가 그 파일을 가리킴. (S)
+- [ ] **[책장] ②-5 카드 분할 완전성을 재검해 ② 배치를 닫는다** (AI 실행) — 신설 카드의 상호배제 조건 명시(`shouldOfferDbResume`·`excludeCompleted`·paidInProgress — 한 책 두 카드 금지) · 빈 상태/카운트/헤더 CTA 반영 · 프로필 키 `waitForValue` 대칭 · purge 30일 정합(카드 문구 = 보관 약속). 진실 = `docs/audits/2026-08-02-library-persistence-audit.md` §F-② 5번. `[확인법]` 한 책이 책장에서 카드 2장으로 뜨는 조합 0(분할 조건 전수 테스트). (S)
 
 - [ ] **[계정] 익명을 제거하고 책장을 DB 단일 소스로 만든다 (③-A)** (AI 실행 / 사람 몫 = 맨 끝 대시보드 1회) — 존폐는 **ADR-0031이 제거로 확정**(CEO "런칭 전 백지에서 시작"). 선행 ①은 닫혔고(track-funnel 세션 비의존) 선행 ②는 절반(잔여 = "최신 in-progress" 휴리스틱을 id로 좁히는 나머지: `getOrCreateInProgressStory`의 unpaid+pages=0 다중 선택·`loadInProgress` 시그니처·`MyLibrary` 카드). 본체 = `useAnonAuth` 폐지·`signUp` 전환(`mailer_autoconfirm: true` 실측으로 안전 / `emailSignupWiring.test.ts:26-30` 잠금 계약 함께 뒤집기)·게이트 플래그 분기 제거·"다른 기기" 카드와 채택 단계 소멸·스키마 확장(`story_level`·`avatarImageUrl`·`selectedArtStyleVariantIndex`). 32파일이나 동작 변화 4군데. **사람 몫(맨 끝)**: 배포 후 대시보드에서 Anonymous sign-ins 끄기(순서 뒤집으면 롤백 창 소멸). ⚠️ in-progress row 공유·UNIQUE 레이스(NEXT)와 교차 — 설계 시 함께 본다. 진실 = `docs/audits/2026-08-02-library-persistence-audit.md` §F-③A. `[확인법]` 브라우저 저장소를 비워도 진행 중 목록이 그대로 + 비로그인 방문자가 세션을 갖지 않는다. (L)
 
@@ -41,7 +43,6 @@
 - [ ] **[전환] 페이월에 미리보기 1p 낭독 재생을 넣는다** — 게이트 본체 완료, 낭독만 잔여(실측 2026-08-03 grep 0 재확인). 호칭 문구는 UI 전용(`src/lib/paywallCopy.ts`) — 책 본문 유입 금지. `[확인법]` `grep -cE "audio|play|낭독" src/components/PaywallGate.tsx` ≥1. (S)
 - [ ] **[XP] SFX 팔레트 10곳을 배선한다 (S5④ 흡수 · 편집장 청취 확정 2026-08-03)** — 아이 손이 닿는 모든 곳이 소리로 대답한다(경험 품질 기준). 확정 팔레트·우선순위 = `docs/DESIGN.md` §12, 청취 원형 = `scripts/sound_board.html`. 현행 기반 = `sfxCore.ts`(mp3 5큐)·`paperFlipSfx.ts`·무대 합성인데 미리보기 flip cue는 여전히 0건(`PreviewStory.tsx:625`는 scene-complete뿐, 실측 재확인). ⚠️ 기존 확정(2026-07-12 card-select 단일 샘플)을 **대체하는 결정**임을 스프린에서 명시 기록. 뮤트 연동 필수 · 첫 터치 후 시작(브라우저 정책). 1순위 = 챗·책·완료(전환 직결) 7곳 → 2순위 = 입장·책장. `[확인법]` flip cue grep ≥1 + 뮤트 시 발화 0 + 1순위 7곳 배선. (M)
 - [ ] **[XP] 초상 탭-공개를 아이가 알아보는지 확인한다 (사람 게이트 — 어른 판정은 통과)** — ADR-0022 "시스템이 알리지 않고 아이가 연다". 편집장 실사용 판정 통과(2026-07-31) — 디자인 재론 닫힘. 미검증 = 4~8세가 어포던스(링 펄스 + 도착 후광 6초)를 "누를 수 있다"로 읽는가 — 못 읽으면 조용한 실패(로그 0). **성공기준**: 실아동 관찰에서 안내 없이 탭 발생 · 실패 시 폴백 A(다음 장면 경계 무대 등장) 전환. `[확인법]` 아이 관찰 기록 1건. (S)
-- [ ] **[정리] Cursor 사용 여부를 확정하고 지시 자산을 정합화한다** (사용자 확답 1줄) — 커널 작업 원칙 1이 Cursor에 역할을 배정하는데, 리포엔 `.cursor/commands/`(감사 커맨드 미러)만 있고 **AGENTS.md·절대룰 로드는 0**(실측 2026-08-03) = Cursor 세션은 절대룰을 모른 채 돈다. **성공기준**: 쓴다면 `AGENTS.md` 1장(커널 요약+절대룰 9) 신설 · 안 쓴다면 커널 원칙 1에서 Cursor 삭제 + `.cursor/` 처분 판정. `[확인법]` `ls AGENTS.md .cursorrules .cursor 2>/dev/null` 결과가 결정과 일치. (S)
 - [ ] **[접근성] `variant="default"` 버튼 대비를 AA(4.5:1)로 올린다** — `--primary`(hsl 12 80% 62%) 위 순백 = 3.0:1(16px semibold는 4.5:1 필요). 서베이 버튼만 개별 해소(PR#623), 토큰은 그대로. 후보 = `--primary-foreground` 짙은 잉크화 or `--primary` 명도 하향(브랜드 색 = 편집장 판정 필요). **성공기준**: default 호출부 전수 대비 ≥4.5 · 타 variant 회귀 0. `[확인법]` 브라우저 계산 색 대비 ≥4.5. (M)
 
 ## 🧊 LATER (≤30 — 할 의사 있음, 런칭 후/정의 미완)
@@ -80,14 +81,14 @@
 
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
 
-- [ ] **🔴 [안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마·런칭 전 필수)** — 조건: **챗 재저작 완료 직후**(지금 돌리면 재저작으로 두 번 돈다 — 2026-08-03 정합화). 키워드 스캔은 통과, 문맥 위험(모방·열·낙하·섭취·동물 취급·정서·낯선 사람) 미검증. 기준(P15)은 `companion-copy-review` 스킬 반영 완료 — 실행만 잔여(시트 8경로×6테마 ≈480턴). `[확인법]` 테마별 judge 리포트 6건. (L)
-- [ ] **[이미지] 조연 초상 43장을 사전 저작한다** — 조건: **6테마 재저작 완료**(helpee는 goal에 매달림 — 2026-08-03 편집장 확정으로 NEXT→DEFER). 판정 완료 상태: "굽지 않는" 안 기각(시그니처 소실 실측)·규모 43장(스타일 1종). 착수 조건 3(팔레트 `castId`·외형 해시 매니페스트+CI·dataURL 참조 전달)은 유효. **성공기준**: 룩업 미스 시 런타임 폴백(회귀 0) · 무료 1건 초상 호출 3→1. `[확인법]` 매니페스트 해시 테스트 + 육안 검수표. (L)
-- [ ] **[이미지] helper 미술 지시서 21종을 저작한다 ("엄마가 공주로" 방지)** — 조건: **6테마 재저작 완료**(같은 팔레트 저작 단위 — 2026-08-03 편집장 확정). 원인 확정 상태: helper `trait`이 미술 지시가 아니라 카드 문구(`companionCast.ts:73`), helper 21종은 팔레트에 `trait` 필드 자체가 없음. **성공기준**: 어른 호칭 helper가 어른 체구·복장 · kin은 주인공 종. `[확인법]` family 전 시드 렌더 육안. (M)
-- [ ] **[이미지] uncast 생물 helpee 승격 2차** — 조건: **6테마 재저작 완료**(goal 분리·`GOAL_PAIR_INDEX` 변경이 재저작과 정면 충돌 — 2026-08-03 편집장 확정). 잔여: magic s3A 젤리곰(goal.3 공유 오염) · 요정/아기별 교차(helpee 슬롯 구조 한계) · 미러 카메오. `[확인법]` 대상 에피소드 dry-run cast + 실렌더 육안. (M)
-- [ ] **[이미지] 표지 목표 반영 저작을 재저작본에 맞춰 갱신한다** — 조건: **6테마 책·질문 재저작 완료**(편집장이 완료 시 알림 — 2026-08-02 합의). 저작 테이블 = `companionCoverArt.ts` + `companionCoverCrisis.ts`(ADR-0033) + `previewTeaserProse.ts`(내레이터 계약 — 2026-08-03 커플링 추가). 재저작이 목표 카드·무대·시드를 건드리면 셋 다 갱신(두 번 일 — 수용된 비용). 잔여 3건: ①CI 지목 항목 갱신 ②바뀐 목표 이미지 재검증(색 대비 > 크기) ③미등재 6건 재판정(`friendship.goal.6`은 곤경 표지 cover-only로 이미 열림 — 본편 등장만 결정). 🔴 불변식: 참조 초상 없이 조연을 표지에 그리지 않는다. `[확인법]` `npm run verify`가 표지 가드에서 실패하지 않는다. (M)
-- [ ] **Toss 라이브 전환 — 키 2개 교체만 남았다** — 조건: **가맹 심사 통과(라이브 키 수령)**. 전환 = ①Supabase `TOSS_SECRET_KEY` ②Vercel `VITE_TOSS_CLIENT_KEY` ③프런트 재배포(`VITE_`는 번들에 박힘) ④결제 1건 실측 — **한 창에서**. 🔴 한쪽만 바꾸면 결제 전면 402(2026-07-31 실제 발생 — `docs/DEV-LESSONS.md` D3). 복구 = `supabase secrets unset TOSS_SECRET_KEY`. `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
-- [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: Toss 라이브. 보상 트리거 = 결제 완주 + dedupe 필수. ⚠️ 실효가 4,950원 = 실질 할인 — 광고 CAC 대비로만 정당화.
-- [ ] **F11 오퍼** — 조건: Toss 라이브.
+- [ ] **🔴 [안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마·런칭 전 필수)** — 조건: `⏳재저작-챗` **완료 선언 직후 자동 착수**(지금 돌리면 재저작으로 두 번 돈다). 키워드 스캔은 통과, 문맥 위험(모방·열·낙하·섭취·동물 취급·정서·낯선 사람) 미검증. 기준(P15)은 `companion-copy-review` 스킬 반영 완료 — 실행만 잔여(시트 8경로×6테마 ≈480턴). `[확인법]` 테마별 judge 리포트 6건. (L)
+- [ ] **[이미지] 조연 초상 43장을 사전 저작한다** — 조건: `⏳재저작-전체`(helpee는 goal에 매달림 — 2026-08-03 편집장 확정으로 NEXT→DEFER). 판정 완료 상태: "굽지 않는" 안 기각(시그니처 소실 실측)·규모 43장(스타일 1종). 착수 조건 3(팔레트 `castId`·외형 해시 매니페스트+CI·dataURL 참조 전달)은 유효. **성공기준**: 룩업 미스 시 런타임 폴백(회귀 0) · 무료 1건 초상 호출 3→1. `[확인법]` 매니페스트 해시 테스트 + 육안 검수표. (L)
+- [ ] **[이미지] helper 미술 지시서 21종을 저작한다 ("엄마가 공주로" 방지)** — 조건: `⏳재저작-전체`(같은 팔레트 저작 단위). 원인 확정 상태: helper `trait`이 미술 지시가 아니라 카드 문구(`companionCast.ts:73`), helper 21종은 팔레트에 `trait` 필드 자체가 없음. **성공기준**: 어른 호칭 helper가 어른 체구·복장 · kin은 주인공 종. `[확인법]` family 전 시드 렌더 육안. (M)
+- [ ] **[이미지] uncast 생물 helpee 승격 2차** — 조건: `⏳재저작-전체`(goal 분리·`GOAL_PAIR_INDEX` 변경이 재저작과 정면 충돌). 잔여: magic s3A 젤리곰(goal.3 공유 오염) · 요정/아기별 교차(helpee 슬롯 구조 한계) · 미러 카메오. `[확인법]` 대상 에피소드 dry-run cast + 실렌더 육안. (M)
+- [ ] **[이미지] 표지 목표 반영 저작을 재저작본에 맞춰 갱신한다** — 조건: `⏳재저작-책`(계획서 §2-③의 본체 — 책 완료 선언 시 자동 착수). 저작 테이블 = `companionCoverArt.ts` + `companionCoverCrisis.ts`(ADR-0033) + `previewTeaserProse.ts`(내레이터 계약 — 2026-08-03 커플링 추가). 재저작이 목표 카드·무대·시드를 건드리면 셋 다 갱신(두 번 일 — 수용된 비용). 잔여 3건: ①CI 지목 항목 갱신 ②바뀐 목표 이미지 재검증(색 대비 > 크기) ③미등재 6건 재판정(`friendship.goal.6`은 곤경 표지 cover-only로 이미 열림 — 본편 등장만 결정). 🔴 불변식: 참조 초상 없이 조연을 표지에 그리지 않는다. `[확인법]` `npm run verify`가 표지 가드에서 실패하지 않는다. (M)
+- [ ] **Toss 라이브 전환 — 키 2개 교체만 남았다** — 조건: `⏳Toss라이브` 가맹 심사 통과(라이브 키 수령). 전환 = ①Supabase `TOSS_SECRET_KEY` ②Vercel `VITE_TOSS_CLIENT_KEY` ③프런트 재배포(`VITE_`는 번들에 박힘) ④결제 1건 실측 — **한 창에서**. 🔴 한쪽만 바꾸면 결제 전면 402(2026-07-31 실제 발생 — `docs/DEV-LESSONS.md` D3). 복구 = `supabase secrets unset TOSS_SECRET_KEY`. `[확인법]` `grep -n "payments/confirm" supabase/functions/confirm-payment/index.ts` 실호출 존재(완료).
+- [ ] **리퍼럴 "친구 결제 완주 시 무료 1권"** — 조건: `⏳Toss라이브`. 보상 트리거 = 결제 완주 + dedupe 필수. ⚠️ 실효가 4,950원 = 실질 할인 — 광고 CAC 대비로만 정당화.
+- [ ] **F11 오퍼** — 조건: `⏳Toss라이브`.
 - [ ] **F4 Q1 카드 책 반영 비일관** — 조건: "Q1=챗 워밍업, 책 미반영" 결정(`companionBook.ts` 문서화)을 편집장이 뒤집을 때.
 - [ ] **STT 음성 답변** — 조건: Voice V2 착수 + 유아 발음 인식률 검증 통과.
 - [ ] **TTS 문장 타임스탬프 → 하이라이트 실동기** — 조건: Voice V2 (Decision C defer).
@@ -97,8 +98,8 @@
 - [ ] **미전환 무료 자산 수명주기(N일 후 삭제)** — 조건: 스토리지 증가 실측이 경보 수준 도달. 유료 책장 영구 약속 유지.
 - [ ] **가입 벽 위치를 데이터로 결정한다** — 조건: 퍼널 3단계 판단 가능 표본. ⚠️ 카운터는 일자×단계 합계 — 추세로만 읽기. 진실 = `docs/audits/2026-07-30-payment-account-flow.md` §D·§E.
 - [ ] **게스트 체크아웃 A/B** — 조건: ①커스텀 SMTP 선행 ②퍼널 데이터 ③4종 세트 동반(ADR-0024). 🔴 부분 도입 금지(이메일 없는 유료 계정은 one-way). 채택 시 처리방침 개정 필요 + CI 가드 미탐지.
-- [ ] **카카오 3B-2** — 조건: 비즈심사 통과. (열리면 게스트 체크아웃 CS 위험이 크게 준다.)
-- [ ] **UI 잔여 화면 개편 (캐릭터/StoryStudio/Preview)** — 조건: 카카오 후. 파운데이션·랜딩·토큰은 완료. 세부 폴리시 개별 착수 금지(개편에서 일괄).
+- [ ] **카카오 3B-2** — 조건: `⏳카카오` 비즈심사 통과. (열리면 게스트 체크아웃 CS 위험이 크게 준다.)
+- [ ] **UI 잔여 화면 개편 (캐릭터/StoryStudio/Preview)** — 조건: `⏳카카오` 후. 파운데이션·랜딩·토큰은 완료. 세부 폴리시 개별 착수 금지(개편에서 일괄).
 - [ ] **카드↔게임 배경 화풍 격차 근본 해결** — 조건: Phase4 파문 라이브 후에도 격차 체감(아이/편집장 판정). 방향 = 게임 풀배경 13종 카드 계열 재생성.
 - [ ] **앵커 충돌 가드 (동물 부위 중복)** — 조건: 커스텀 설명 경유 재현 1건 실증. 재현법 = 동물 프리셋 + 귀 언급 커스텀 설명 1권 렌더.
 - [ ] **다중 조연 2명+ (3번째 참조)** — 조건: 🟣 QA 3건(LATER) 종결. 4참조 희석 리스크 미검증.
