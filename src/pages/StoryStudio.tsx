@@ -68,7 +68,6 @@ import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, 
 import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
-import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
 import { prefetchPortrait, takePrefetchedPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
 import { isSummaryUsable, type SceneSpecLite } from "@/lib/previewAsync";
@@ -1090,12 +1089,13 @@ const StoryStudio = () => {
    * [SR-6] hintType 없으면 "direction" 폴백.
    */
   /**
-   * [초상 선생성 2026-07-20] story-questions 응답의 조연 정체(cast)로 조연 초상을 미리 그린다.
-   * 미리보기(PreviewStory)가 같은 입력이면 그대로 재사용해, 초상→페이지 직렬 대기를 없앤다.
+   * [초상 선생성 2026-07-20 → helpee 한정 2026-08-02] story-questions 응답의 조연 정체(cast)로
+   * **helpee** 초상만 미리 그린다 — 표지·무료 미리보기에 실제로 등장하는 조연은 helpee뿐이다
+   * (helper 무료 구간 등장 0/48 실측 → 결제 후 lazy 생성으로 이관, 무료 원가 −51원).
    *
-   * ⚠️ 입력(artStyle·world·heroSpeciesKo·humanForm)은 PreviewStory가 계산하는 것과
-   *    **정확히 같은 방식**이어야 한다 — 다르면 재사용되지 않고(입력 불일치 검사) 무의미해진다.
-   *    PreviewStory 쪽 대응 코드: `startHelperPortrait`.
+   * ⚠️ 입력(artStyle·world)은 PreviewStory가 계산하는 것과 **정확히 같은 방식**이어야 한다 —
+   *    다르면 재사용되지 않고(입력 불일치 검사) 무의미해진다.
+   *    PreviewStory 쪽 대응 코드: `startHelperPortrait` / `ensureHelperPortraitStarted`.
    * cast가 없으면(구 edge 배포 / 조력자 미확정) 아무 일도 안 한다 → 현행 동작.
    */
   const startPortraitPrefetch = (cast: unknown) => {
@@ -1105,23 +1105,12 @@ const StoryStudio = () => {
     const artStyle = anchor?.visualAnchor?.artStyle;
     const world = customCharacter?.characterType
       ?? (customCharacter?.type ? worldMetaFromPreset(customCharacter.type).characterType : undefined);
-    const heroSpeciesKo = customCharacter?.speciesKo
-      ?? (customCharacter?.type ? worldMetaFromPreset(customCharacter.type).speciesKo : undefined);
 
-    // helper — 세계관 컨텍스트를 함께 넘긴다(PreviewStory와 동일).
-    if (c.helper?.name) {
-      const inputs: PortraitInputs = {
-        name: c.helper.name, trait: c.helper.trait ?? "", artStyle, world, heroSpeciesKo,
-        humanForm: c.helper.humanForm,
-      };
-      prefetchPortrait<HelperPortrait>("helper", inputs, (i) =>
-        generateHelperPortrait(i.name, i.trait, i.artStyle, {
-          world: i.world,
-          heroSpeciesKo: i.heroSpeciesKo,
-          humanForm: i.humanForm,
-        } as HelperWorldContext),
-      );
-    }
+    // [helper 선생성 제거 2026-08-02] helper는 여기서 굽지 않는다 — 48조합 전수 실측에서
+    //   무료 구간(표지·p1~p4) 등장이 **0건**이었다(전부 p5 이후 = 결제 후에만 보인다).
+    //   무조건 굽던 시절엔 미전환 무료 유저 1명당 초상 1장(≈51원)이 전액 손실이었다.
+    //   생성은 PreviewStory가 결제 후 helper 등장 페이지를 그리기 직전에 lazy로 시작한다
+    //   (`ensureHelperPortraitStarted`). helpee는 표지·무료 구간에 실제로 나오므로 유지.
     // helpee — ⚠️ PreviewStory는 traitByWorld를 주인공 세계관으로 해석하고 **world 컨텍스트를
     //   넘기지 않는다**. 여기서 다르게 부르면 다른 초상이 나와 재사용이 무의미해진다.
     if (c.helpee?.name) {
