@@ -33,10 +33,13 @@ const studio = codeOnly(read("pages", "StoryStudio.tsx"));
 const preview = codeOnly(read("pages", "PreviewStory.tsx"));
 const paymentSuccess = codeOnly(read("pages", "PaymentSuccess.tsx"));
 const choiceCards = codeOnly(read("components", "ChoiceCards.tsx"));
+const home = codeOnly(read("pages", "HomePage.tsx"));
+const library = codeOnly(read("pages", "MyLibrary.tsx"));
 const uxSfx = read("lib", "uxSfx.ts");
 
-/** 확정 팔레트 10곳 중 이번 배치가 배선한 7곳과 그 소비처. */
+/** 확정 팔레트 10곳 전부와 그 소비처 — **10/10 배선 완료**(2026-08-03). */
 const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
+  ["app-enter", "sfxAppEnter", "HomePage", home],
   ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
   ["send", "sfxSend", "StoryStudio", studio],
   ["receive", "sfxReceive", "StoryStudio", studio],
@@ -45,10 +48,14 @@ const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
   ["wait-ambient", "startWaitAmbient", "PreviewStory", preview],
   ["book-complete", "sfxBookComplete", "PreviewStory", preview],
   ["payment-success", "sfxPaymentSuccess", "PaymentSuccess", paymentSuccess],
+  ["library-resume", "sfxLibraryResume", "MyLibrary", library],
 ];
 
-/** 아직 안 붙인 큐 — 2순위(입장·책장). 붙일 때 WIRED로 옮기면 이 목록이 저절로 줄어든다. */
-const NOT_YET_WIRED = ["app-enter", "library-resume"] as const;
+/**
+ * 아직 안 붙인 큐 — **지금은 없다.** 빈 배열이 곧 "팔레트 전량 라이브"의 증거다.
+ * 새 큐를 팔레트에 더하면서 배선을 미룰 땐 여기에 적는다(잊은 것과 미룬 것의 구분).
+ */
+const NOT_YET_WIRED: readonly string[] = [];
 
 test("🔴 [배선] 배선 선언된 큐는 실제 호출부가 있다 — orphan producer 0", () => {
   for (const [cue, fn, where, src] of WIRED) {

@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
 import { clearPerStorySession } from '@/lib/newStorySession';
+// [사운드 팔레트 ⑩ · DESIGN §12] 책장 카드 탭 = 팡파레 마중(재방문은 축제처럼)
+import { sfxLibraryResume } from '@/lib/uxSfx';
 import { libraryCardKind, pagesLengthOf } from '@/lib/libraryCardKind';
 import { firstPageImageUrlOf, resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
 import { deleteStoryEverywhere, loadAllInProgress } from '@/lib/storyPersistence';
@@ -529,11 +531,17 @@ const MyLibrary = () => {
                         ? `${card.title} 미리보기 이어서 보기`
                         : `${card.title} 이어 만들기`
                     }
-                    onOpen={() =>
-                      card.kind === 'preview-ready'
-                        ? navigate(`/preview/${card.id}`, { state: FROM_LIBRARY })
-                        : card.resume && handleContinue({ ...card.resume, dbStoryId: card.id })
-                    }
+                    onOpen={() => {
+                      // [사운드 팔레트 ⑩ · DESIGN §12] "팡파레 마중" — **재방문은 축제처럼**
+                      // 맞이한다(편집장 확정). 기다리던 캐릭터를 다시 만나러 가는 순간이라
+                      // 여정 전체에서 가장 화려한 축에 둔다. 탭(제스처) 안이라 오토플레이 통과.
+                      sfxLibraryResume();
+                      if (card.kind === 'preview-ready') {
+                        navigate(`/preview/${card.id}`, { state: FROM_LIBRARY });
+                      } else if (card.resume) {
+                        handleContinue({ ...card.resume, dbStoryId: card.id });
+                      }
+                    }}
                     menu={
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
