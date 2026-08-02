@@ -52,6 +52,7 @@ import {
   AUTO_RESUME_MARKER_KEY,
   resolveRestoreChoicePrompt,
   hasResumableProgress,
+  resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
 } from "@/lib/storyResume";
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
@@ -68,7 +69,6 @@ import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, 
 import { initialPreviewProgress, nextPreviewProgress, PREVIEW_STAGE } from "@/lib/previewProgress";
 import { worldMetaFromPreset } from "@/lib/bookTypes";
 import { generateHelperPortrait, type HelperPortrait } from "@/lib/helperPortrait";
-import type { HelperWorldContext } from "@/lib/helperPortraitPrompt";
 import { prefetchPortrait, takePrefetchedPortrait, type PortraitInputs, type PortraitRole } from "@/lib/portraitPrefetch";
 import { previewSampleKey, canReusePreviewSample } from "@/lib/previewSamplePrefetch";
 import { isSummaryUsable, type SceneSpecLite } from "@/lib/previewAsync";
@@ -154,8 +154,26 @@ export interface Message {
   previewImageUrl?: string;
   /** companion-native: 질문을 나눠 보여줄 버블 (히스토리 유지용) */
   sayBubbles?: string[];
+  /**
+   * [T2] 그 질문에 **실제로 표시한** 선택 카드 2장 — 이어하기가 이걸 그대로 되살린다.
+   *
+   * 메시지에 매다는 이유: `messages`는 localStorage와 DB `stories.messages`(JSONB) 양쪽에
+   * 이미 실려 다니므로 스키마 변경 0으로 두 이어하기 경로가 동시에 커버된다.
+   * (`SavedStory`에 별도 필드를 파면 로컬만 살고 DB 이어하기는 계속 폴백으로 떨어진다.)
+   * 없으면 = 이 필드 이전에 저장된 옛 기록 → 기존 폴백 경로 그대로.
+   */
+  choices?: ChoiceOption[];
   /** 티저 done 카드에서 "계속 이야기하기"를 이미 눌렀는지 (버튼 숨김용) */
   previewContinued?: boolean;
+}
+
+/** [T2] 이미 붙어 있는 카드와 같은가 — 같으면 메시지를 건드리지 않아 불필요한 리렌더·재저장이 없다. */
+function sameChoices(a: ChoiceOption[] | undefined, b: readonly ChoiceOption[]): boolean {
+  return (
+    !!a &&
+    a.length === b.length &&
+    a.every((o, i) => o.display === b[i].display && o.value === b[i].value && o.id === b[i].id)
+  );
 }
 
 function pickSayBubbles(raw: unknown): string[] | undefined {
@@ -1072,12 +1090,13 @@ const StoryStudio = () => {
    * [SR-6] hintType 없으면 "direction" 폴백.
    */
   /**
-   * [초상 선생성 2026-07-20] story-questions 응답의 조연 정체(cast)로 조연 초상을 미리 그린다.
-   * 미리보기(PreviewStory)가 같은 입력이면 그대로 재사용해, 초상→페이지 직렬 대기를 없앤다.
+   * [초상 선생성 2026-07-20 → helpee 한정 2026-08-02] story-questions 응답의 조연 정체(cast)로
+   * **helpee** 초상만 미리 그린다 — 표지·무료 미리보기에 실제로 등장하는 조연은 helpee뿐이다
+   * (helper 무료 구간 등장 0/48 실측 → 결제 후 lazy 생성으로 이관, 무료 원가 −51원).
    *
-   * ⚠️ 입력(artStyle·world·heroSpeciesKo·humanForm)은 PreviewStory가 계산하는 것과
-   *    **정확히 같은 방식**이어야 한다 — 다르면 재사용되지 않고(입력 불일치 검사) 무의미해진다.
-   *    PreviewStory 쪽 대응 코드: `startHelperPortrait`.
+   * ⚠️ 입력(artStyle·world)은 PreviewStory가 계산하는 것과 **정확히 같은 방식**이어야 한다 —
+   *    다르면 재사용되지 않고(입력 불일치 검사) 무의미해진다.
+   *    PreviewStory 쪽 대응 코드: `startHelperPortrait` / `ensureHelperPortraitStarted`.
    * cast가 없으면(구 edge 배포 / 조력자 미확정) 아무 일도 안 한다 → 현행 동작.
    */
   const startPortraitPrefetch = (cast: unknown) => {
@@ -1087,23 +1106,12 @@ const StoryStudio = () => {
     const artStyle = anchor?.visualAnchor?.artStyle;
     const world = customCharacter?.characterType
       ?? (customCharacter?.type ? worldMetaFromPreset(customCharacter.type).characterType : undefined);
-    const heroSpeciesKo = customCharacter?.speciesKo
-      ?? (customCharacter?.type ? worldMetaFromPreset(customCharacter.type).speciesKo : undefined);
 
-    // helper — 세계관 컨텍스트를 함께 넘긴다(PreviewStory와 동일).
-    if (c.helper?.name) {
-      const inputs: PortraitInputs = {
-        name: c.helper.name, trait: c.helper.trait ?? "", artStyle, world, heroSpeciesKo,
-        humanForm: c.helper.humanForm,
-      };
-      prefetchPortrait<HelperPortrait>("helper", inputs, (i) =>
-        generateHelperPortrait(i.name, i.trait, i.artStyle, {
-          world: i.world,
-          heroSpeciesKo: i.heroSpeciesKo,
-          humanForm: i.humanForm,
-        } as HelperWorldContext),
-      );
-    }
+    // [helper 선생성 제거 2026-08-02] helper는 여기서 굽지 않는다 — 48조합 전수 실측에서
+    //   무료 구간(표지·p1~p4) 등장이 **0건**이었다(전부 p5 이후 = 결제 후에만 보인다).
+    //   무조건 굽던 시절엔 미전환 무료 유저 1명당 초상 1장(≈51원)이 전액 손실이었다.
+    //   생성은 PreviewStory가 결제 후 helper 등장 페이지를 그리기 직전에 lazy로 시작한다
+    //   (`ensureHelperPortraitStarted`). helpee는 표지·무료 구간에 실제로 나오므로 유지.
     // helpee — ⚠️ PreviewStory는 traitByWorld를 주인공 세계관으로 해석하고 **world 컨텍스트를
     //   넘기지 않는다**. 여기서 다르게 부르면 다른 초상이 나와 재사용이 무의미해진다.
     if (c.helpee?.name) {
@@ -1149,15 +1157,37 @@ const StoryStudio = () => {
       setChoicesReady(true);
     }
 
+    /**
+     * [T2] 카드 확정 = 표시 + **마지막 AI 질문 메시지에 부착**. 부착이 여기인 이유:
+     * 카드는 질문 메시지를 만든 뒤 비동기로 확정되므로 `buildAiQuestionMessage` 시점엔 없다.
+     * 메시지에 붙여 두면 localStorage·DB(`stories.messages` JSONB) 양쪽에 그대로 실려
+     * 이어하기가 폴백 카드를 새로 만드는 대신 **아이가 보던 그 카드**를 되살린다.
+     */
+    const applyChoices = (options: [ChoiceOption, ChoiceOption], type: BranchHintType) => {
+      setBranchHintType(type);
+      setBranchHintOptions(options);
+      setBranchHintsFetching(false);
+      setMessages((prev) => {
+        for (let i = prev.length - 1; i >= 0; i--) {
+          const m = prev[i];
+          // block 있는 메시지(미리보기 카드·재시도 안내)는 질문이 아님 — 복원 판정과 같은 기준
+          if (!m.isAI || m.block) continue;
+          if (sameChoices(m.choices, options)) return prev; // 복원 경로: 이미 같은 카드
+          const next = [...prev];
+          next[i] = { ...m, choices: options };
+          return next;
+        }
+        return prev;
+      });
+    };
+
     // [SR-1] 인라인 hints 엄격 가드 — 응답에 정확히 2개 있을 때만 인라인 경로
     if (Array.isArray(inlineHints) && inlineHints.length === 2) {
       // toChoiceOptions: D1 {display,value}[] 또는 legacy string[] 모두 정규화
       const finalHints = toChoiceOptions(inlineHints);
       // [SR-6] hintType 세팅, 없으면 "direction" 폴백
       const finalType: BranchHintType = inlineHintType === "answer" ? "answer" : "direction";
-      setBranchHintType(finalType);
-      setBranchHintOptions(finalHints);
-      setBranchHintsFetching(false);
+      applyChoices(finalHints, finalType);
       return; // story-hints fetch skip
     }
 
@@ -1168,9 +1198,7 @@ const StoryStudio = () => {
     if (isCompanionChatEnabled() && (storyLevel || "sprout") === "sprout") {
       const fallbackQn = previousAnswersForCtx.length + 1;
       const beatFallback = companionFallbackChoices(fallbackQn, storyTheme || "adventure", variationSeed);
-      setBranchHintOptions([beatFallback[0], beatFallback[1]]);
-      setBranchHintType("direction");
-      setBranchHintsFetching(false);
+      applyChoices([beatFallback[0], beatFallback[1]], "direction");
       return; // story-hints fetch skip (OFF/Strong 경로 byte-동일 보존)
     }
 
@@ -1189,9 +1217,7 @@ const StoryStudio = () => {
     };
     void resolveBranchChoices(questionPlain, ctx).then((res) => {
       if (gen !== branchHintsRequestGenRef.current) return;
-      setBranchHintOptions([res.hintsList[0], res.hintsList[1]]);
-      setBranchHintType(res.hintType);
-      setBranchHintsFetching(false);
+      applyChoices([res.hintsList[0], res.hintsList[1]], res.hintType);
     });
   };
 
@@ -1995,7 +2021,16 @@ const StoryStudio = () => {
     // ⚠️ 질문 텍스트는 저장본을 쓴다 — 재생성하면 아이가 이미 본 질문이 바뀐다.
     const restoreQuestion = resolveRestoreChoicePrompt(resume.messages, resume.answers, totalQuestions);
     if (restoreQuestion) {
-      prefetchBranchHints(stripChoiceLines(restoreQuestion), resume.answers ?? []);
+      // [T2] 저장해 둔 카드를 인라인 hints로 되돌려준다 — 이게 없으면 `prefetchBranchHints`가
+      // 비상 폴백(`companionFallbackChoices`)을 새로 만드는데, 그 카드는 팔레트 id가 없어
+      // **그림이 사라진다**(`choiceCardArt`). 카드 없는 옛 기록은 null → 기존 폴백 그대로.
+      // ⚠️ sayBubbles는 일부러 안 넘긴다 — 아이가 이미 본 질문을 다시 연출할 이유가 없다.
+      const restoreChoices = resolveRestoreChoiceOptions(resume.messages, resume.answers, totalQuestions);
+      prefetchBranchHints(
+        stripChoiceLines(restoreQuestion),
+        resume.answers ?? [],
+        restoreChoices ?? undefined,
+      );
     }
   };
 
