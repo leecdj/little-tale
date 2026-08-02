@@ -64,3 +64,6 @@ deno.lock
 
 # 로컬 UI 검증 스크린샷 (커밋 대상 아님)
 .qa-shots/
+
+# 로컬 UI 검증 스크린샷 (커밋 대상 아님)
+.screenshots/

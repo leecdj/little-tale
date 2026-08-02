@@ -58,7 +58,13 @@ import {
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
 import { shouldDuckBgm } from "@/lib/bgmDucking";
 import { isTtsCircuitOpen } from "@/lib/ttsCircuit";
-import { RETRY_BUBBLE_TEXT, retrySayBubbles, toChildSafeMessage } from "@/lib/errorInWorld";
+import {
+  RETRY_BUBBLE_TEXT,
+  retrySayBubbles,
+  toChildSafeMessage,
+  shouldAutoRetryFirstQuestion,
+  FIRST_QUESTION_AUTO_RETRY_DELAY_MS,
+} from "@/lib/errorInWorld";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
@@ -147,6 +153,12 @@ export interface Message {
    *  (뜬금없는 등장 제거, 2026-07-31). 옛 저장본에 남아 있어도 block 있는 AI 메시지는
    *  질문으로 안 잡히므로 하위호환 안전. */
   block?: "preview-offer" | "retry-notice" | "portrait-reveal";
+  /**
+   * [T5] 이 실패 버블에 **재시도 버튼**을 붙인다. `block: "retry-notice"`만으로 분기하면 안 된다 —
+   * 그 블록은 중간 턴 실패(`recoverTurnInWorld`)에도 쓰이는데 거긴 이전 카드가 복원돼 버튼이 불필요하다.
+   * 지금 값은 Q1 하나뿐이지만, "어떤 재시도인가"를 이름으로 들고 있어야 나중에 섞이지 않는다.
+   */
+  retryAction?: "first-question";
   previewPhase?: PreviewOfferPhase;
   previewProgress?: number;
   previewProgressLabel?: string;
@@ -428,6 +440,17 @@ const StoryStudio = () => {
   const [needsStartGesture, setNeedsStartGesture] = useState(false);
   /** Q1 생성 1회 가드 — 관문 해제로 effect가 재실행되므로 ref 없이는 두 번 생성된다. */
   const didStartFirstQuestionRef = useRef(false);
+  /**
+   * [T5] Q1 생성 실패 복구용 3종.
+   * - `firstQuestionAttemptRef`: 자동 재시도 상한(1회) 카운터. 아이가 버튼을 누르면 0으로 되돌린다 —
+   *   직접 누른 재시도는 새로운 시도이므로 자동 1회를 다시 얻는 게 맞다.
+   * - `firstQuestionRetryTimerRef`: 언마운트 정리용(대기 중 나가면 죽은 타이머가 setState를 부른다).
+   * - `generateFirstQuestionRef`: 타이머·버튼이 **최신 클로저**를 부르게 한다. 직접 참조하면
+   *   선언 순서상 TDZ이고, deps에 넣으면 identity가 매 렌더 바뀐다(finishGame과 같은 패턴).
+   */
+  const firstQuestionAttemptRef = useRef(0);
+  const firstQuestionRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const generateFirstQuestionRef = useRef<(() => Promise<void>) | null>(null);
 
   // 캐릭터는 항상 커스텀이다 — 프리셋 6종과 `?character=` 폴백은 삭제됐다(2026-07-31).
   const customCharacter = (location.state?.character ?? restoredStart?.character) as Character | undefined;
@@ -1913,13 +1936,29 @@ const StoryStudio = () => {
      * 대신 이미 저작된 아이 채널 문구(`toChildSafeMessage` — 네트워크·시간초과·혼잡·5xx별 문구)를
      * `block: "retry-notice"`로 세운다. block이 붙으면 복원 판정이 질문으로 잡지 않으므로
      * 어떤 경로로 저장되더라도 다시는 질문 자리에 앉지 못한다(구조적 방어).
+     *
+     * [T5] 여기서 두 갈래다:
+     *  - 재시도로 풀릴 실패(네트워크·시간초과·5xx) → **아이 화면을 건드리지 않고** 2초 뒤 조용히 1회 재시도.
+     *    로딩(TypingIndicator)이 그대로 떠 있으므로 아이는 아무것도 눈치채지 못한다.
+     *  - 그 외(429 혼잡·402 크레딧·정체불명) → 실패 버블 + **재시도 버튼**(`retryAction`).
+     *    입력창이 없는 제품이라 버튼이 없으면 그 자리가 막다른 골목이 된다.
      */
+    let autoRetryScheduled = false;
     const showFirstQuestionFailure = (err: unknown) => {
+      if (shouldAutoRetryFirstQuestion(err, firstQuestionAttemptRef.current)) {
+        firstQuestionAttemptRef.current += 1;
+        autoRetryScheduled = true;
+        firstQuestionRetryTimerRef.current = setTimeout(() => {
+          void generateFirstQuestionRef.current?.();
+        }, FIRST_QUESTION_AUTO_RETRY_DELAY_MS);
+        return; // isLoading을 끄지 않는다 — 로딩 화면 그대로 유지가 이 경로의 핵심
+      }
       setMessages([{
         id: `ai-q1-retry-${Date.now()}`,
         text: toChildSafeMessage(err),
         isAI: true,
         block: "retry-notice" as const,
+        retryAction: "first-question",
       }]);
     };
 
@@ -1971,7 +2010,9 @@ const StoryStudio = () => {
           return;
         }
 
-        throw new Error("Failed to generate first question");
+        // [T5] 상태번호를 메시지에 실어야 `shouldAutoRetryFirstQuestion`이 5xx(일시)와
+        // 4xx(재시도 무의미)를 가릴 수 있다. 아이 화면엔 `toChildSafeMessage`가 걸러 나간다.
+        throw new Error(`Failed to generate first question (${response.status})`);
       }
 
       const data = await response.json();
@@ -1982,8 +2023,31 @@ const StoryStudio = () => {
       console.error("Error generating first question:", error);
       showFirstQuestionFailure(error);
     } finally {
-      setIsLoading(false);
+      // [T5] 자동 재시도를 걸어둔 경우엔 로딩을 끄지 않는다 — 끄면 아이가 빈 화면을 보고,
+      // 2초 뒤 질문이 튀어나오는 깜빡임이 된다. "아무 일도 없었던 것처럼"이 이 경로의 계약이다.
+      if (!autoRetryScheduled) setIsLoading(false);
     }
+  };
+
+  // [T5] 타이머·버튼이 최신 클로저를 부르도록 매 렌더 갱신 (finishGame ↔ handleSendMessageRef와 같은 패턴)
+  generateFirstQuestionRef.current = generateFirstQuestion;
+
+  // [T5] 대기 중인 자동 재시도 타이머는 언마운트에서 정리한다 — 안 하면 떠난 화면에 setState한다.
+  useEffect(() => () => {
+    if (firstQuestionRetryTimerRef.current) clearTimeout(firstQuestionRetryTimerRef.current);
+  }, []);
+
+  /**
+   * [T5] 아이가 "응, 다시!"를 눌렀다. 자동 재시도 카운터를 되돌리고 로딩부터 세운다 —
+   * `generateFirstQuestion`은 `isLoading` 초기값이 true인 전제로 짜여 있어 스스로 켜지 않는다.
+   */
+  const retryFirstQuestion = () => {
+    unlockAudioOnGesture(); // 탭 제스처 — 재생성된 Q1 음성이 iOS에서 막히지 않게
+    if (firstQuestionRetryTimerRef.current) clearTimeout(firstQuestionRetryTimerRef.current);
+    firstQuestionAttemptRef.current = 0;
+    setMessages([]);
+    setIsLoading(true);
+    void generateFirstQuestionRef.current?.();
   };
 
   /** 이어하기·새로고침 공용 복원 — Q1 재생성 없이 대화·앵커·결제상태 복원 */
@@ -3262,6 +3326,7 @@ const StoryStudio = () => {
             onRecallFirstPassDone={openRecallGate}
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
+            onRetryFirstQuestion={retryFirstQuestion}
             onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
             onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
             onPreviewContinue={(id) => {
