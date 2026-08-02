@@ -2077,7 +2077,39 @@ const StoryStudio = () => {
         setHasPaid(true);
         sessionStorage.setItem('hasPaid', 'true');
       }
+      // [②-4] 재유도 입력 복원 — SavedStory엔 fact_pack/outline_20이 없고(로컬 스키마 밖)
+      // 이 row 조회가 이미 그 값을 들고 온다(select *). 안 채우면 완주 복원 → 제목 확정 →
+      // 핸드오프가 null을 실어 **무료 미리보기가 조용히 LLM 폴백으로 강등**된다(검수 실증 —
+      // authoredPagesInRange([])=null). storyBible을 같은 함수가 복원하는 것과 동일 패턴.
+      // 상태에 이미 값이 있으면(정상 완주 직후) 덮지 않는다.
+      if (r?.row) {
+        const fp = r.row.fact_pack;
+        if (fp && typeof fp === 'object') setFactPack((prev) => prev ?? (fp as FactPack));
+        const ol = r.row.outline_20;
+        if (Array.isArray(ol) && ol.length > 0) {
+          setOutline20((prev) => (prev.length > 0 ? prev : (ol as PageOutline[])));
+        }
+      }
     });
+    // [②-4 · P0-3] 완주 저장본 복원 = 카드 0·자유입력 없음·탈출 0의 죽은 화면이었다(감사
+    // 2026-08-02). 피날레 게이트(회상·낭독 ref)는 복원 경로에 신호가 없어 영영 안 열린다 —
+    // 제목 다이얼로그를 직접 열어 여정을 되살린다(제목 확정 → 기존 핸드오프 → 미리보기).
+    // 제목 후보는 요약 응답이 없으니 결정론 폴백(2437행과 같은 소스)으로 채운다.
+    // "챗 회귀 기각"(설계검토 경고 10)의 근거였던 fact_pack 소실은 이 브랜치의 자동저장
+    // null 덮어쓰기 수정으로 해소됐다 — 미복원 상태의 저장이 이제 DB 값을 보존한다.
+    if ((resume.answers?.length ?? 0) >= totalQuestions) {
+      // 이름·테마는 컴포넌트 state가 아니라 **복원본에서** 읽는다 — state는 이 시점에 아직
+      // location.state 초기화 타이밍에 좌우될 수 있고, 복원본이 이 이야기의 진실이다.
+      const resumeName =
+        resume.customCharacter?.name ?? (resume.character as { name?: string } | undefined)?.name;
+      setTitleSuggestions((prev) =>
+        prev.length > 0
+          ? prev
+          : deterministicTitleSuggestions({ characterName: resumeName, theme: resume.storyTheme }),
+      );
+      setShowTitleSelection(true);
+      return; // 아래 카드 복원은 무의미 — 답할 질문이 남아 있지 않다
+    }
     // [P0-4] 선택 카드 복원 — 없으면 이어하기·새로고침 후 탭할 것이 0개가 되어 이야기가 죽는다.
     // 자유입력이 제거돼 있어(:2586 D2) 카드가 유일한 입력 수단이고, 카드를 채우는 유일한 함수
     // prefetchBranchHints의 호출부 4곳은 전부 "질문 생성 응답 직후"라 복원 경로엔 없었다.
@@ -2758,6 +2790,11 @@ const StoryStudio = () => {
     storyBible: (visualAnchorBibleRef.current ?? storyBible ?? null) as unknown as Json,
     // [ADR-0019] 재유도 결손 입력 — 결제 시 서버가 answers+seed로 본문을 재계산한다.
     variationSeed,
+    // [②-4] 상태에 **실제 값이 있을 때만** 싣는다 — 없는데 실으면 saveProgress가 DB 값을 지운다.
+    // ⚠️ outline20 기본값이 빈 배열이라 truthy 체크는 항상 참 = null 덮어쓰기 재발(검수 실증) —
+    // 반드시 length로 판정한다.
+    ...(factPack ? { factPack: factPack as unknown as Json } : {}),
+    ...(outline20.length > 0 ? { outline20: outline20 as unknown as Json } : {}),
   });
 
   /**
