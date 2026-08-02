@@ -16,38 +16,30 @@
  */
 
 /**
- * 게이트는 **항상 켜져 있다**(2026-08-02, [ADR-0031](../../docs/decisions/0031-anonymous-removed-db-single-source.md) §5).
+ * 게이트는 **조건 없이 켜져 있다** — 끄는 입력 자체가 없다
+ * (2026-08-02 [ADR-0031](../../docs/decisions/0031-anonymous-removed-db-single-source.md) §5,
+ * 2026-08-03 ③-A에서 잔여 인자 제거).
  *
- * 🔴 옛 구현은 `VITE_CHAT_LOGIN_GATE` 환경변수를 읽었고, 단계적으로 켜기 위한 롤백 스위치였다.
- * 익명 세션이 사라진 지금 **OFF는 유효한 설정이 아니다** — 그 상태의 방문자는 세션이 없어
- * `profileId()`가 계속 `null`이고 `getOrCreateInProgressStory`가 매번 `null`을 반환한다.
- * 즉 **채팅은 되는 것처럼 보이는데 아무것도 저장되지 않는 조용한 붕괴**이고,
- * 이 회귀를 잡는 테스트는 없다. 그래서 스위치를 남기지 않는다 — 남기면 "켜면 조용히 깨지는
- * 스위치"가 된다.
+ * 🔴 옛 구현은 `VITE_CHAT_LOGIN_GATE` 환경변수를 읽었고(단계적 롤아웃용 롤백 스위치),
+ * 그 다음 판은 `gateEnabled: boolean` 인자를 받았다. 익명 세션이 사라진 지금 **OFF는 유효한
+ * 설정이 아니다** — 그 상태의 방문자는 세션이 없어 `profileId()`가 계속 `null`이고
+ * `createInProgressStory`가 매번 `null`을 반환한다. 즉 **채팅은 되는 것처럼 보이는데
+ * 아무것도 저장되지 않는 조용한 붕괴**다. 그래서 스위치를 코드에서 지웠다 —
+ * 남기면 "켜면 조용히 깨지는 스위치"가 되고, 그 회귀를 잡는 테스트는 만들 수 없다.
  *
  * 전환 마찰이 문제로 드러나면 답은 플래그 되돌리기가 아니라 **게이트 위치 재설계**다
  * (ADR-0026 대안 D — Q1 답변 직후로 옮기기).
- *
- * ⚠️ 함수 형태는 유지한다. 호출부(`App.tsx`·`HomePage.tsx`·`Login.tsx`)와 그것들이 넘기는
- * `gateEnabled` 인자를 걷어내는 것은 `isAnonymous` 분기 정리와 한 배치이고, 그때까지
- * **여기 한 곳이 진실**이면 OFF 경로는 이미 도달 불가다.
  */
-export function isChatLoginGateEnabled(): boolean {
-  return true;
-}
 
 /** `wait` = 아직 판단하지 않는다(세션 확정 후 재시도). */
 export type ChatGateDecision = "wait" | "login" | "proceed";
 
 export function resolveChatEntryGate(input: {
-  /** flag OFF면 기존 동작(익명으로 바로 시작) */
-  gateEnabled: boolean;
   /** `useAuth().loading` — 세션 해석 진행 중 */
   authLoading: boolean;
   /** `useAuth().isLoggedIn` — loading 동안은 신뢰할 수 없다 */
   isLoggedIn: boolean;
 }): ChatGateDecision {
-  if (!input.gateEnabled) return "proceed";
   if (input.authLoading) return "wait";
   return input.isLoggedIn ? "proceed" : "login";
 }

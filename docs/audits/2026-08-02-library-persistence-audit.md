@@ -100,16 +100,32 @@
    **잔여 = "최신 in-progress" 휴리스틱을 id 기반으로 좁히는 나머지**(`getOrCreateInProgressStory`의
    unpaid+pages=0 다중 row 선택 · `loadInProgress` 시그니처 · `MyLibrary` 카드). 이것이 닫혀야
    4번(DB 단일 소스)이 성립한다.
-3. ✅ **완료(PR #833 본체 · #836 잔재)** — 익명 제거. `useAnonAuth` 폐지 · 이메일 가입을 `upgradeToEmailAccount`(`updateUser`)→`signUp`
+3. ✅ **완료(PR #833·#836 + 2026-08-03 잔여 3건)** — 익명 제거. `useAnonAuth` 폐지 · 이메일 가입을 `upgradeToEmailAccount`(`updateUser`)→`signUp`
    (✅ 안전 실측 = `mailer_autoconfirm: true` / ⚠️ `emailSignupWiring.test.ts:26-30`이 "`signUp` 쓰면
-   실패"를 계약으로 잠가 둬 함께 뒤집어야 함) · `isAnonymous` 분기 정리 · 게이트 플래그 분기 제거
-   (ADR-0031 §5 — 남기면 켜면 조용히 깨지는 스위치) · 결제 시트 계정 생성·승계 UI 제거
-   (`claim-story` RPC 자체는 존치). **끝에 사람 1건**: 코드 배포 **후** 대시보드에서
-   Anonymous sign-ins 끄기(`anonymous_users: true` 실측 — 설정이 켜진 한 API로 우회 가능,
-   순서를 뒤집으면 롤백 창이 사라진다).
-   크기 = 소스 20 + 테스트 12파일이 걸리나 **동작이 바뀌는 곳은 4군데**, 나머지는 이미 죽은 가지.
-4. ✅ **완료(PR #842)** — 책장 DB 단일 소스. "다른 기기에서 만들던 이야기" 카드와 "채택" 단계 소멸(localStorage가 주
-   저장소이던 1세대 구조의 잔재 — 로그인 전제에선 계정에 붙은 책은 어느 기기든 그냥 내 책이다).
+   실패"를 계약으로 잠가 둬 함께 뒤집어야 함).
+
+   **[개정 2026-08-03 — 설계검토가 원안의 판단 2개를 반증]**
+   ⑴ **게이트 플래그 제거는 "롤백 창 소멸"이 아니었다** — `isChatLoginGateEnabled()`는 이미
+      `return true` 하드코딩이고 환경변수를 안 읽었다(PR#833). 남은 건 항상 `true`가 흐르는
+      죽은 인자였고, 삭제는 **런타임 변화 0**. 테스트 계약 2건(상수 확인·OFF 분기 고정)은
+      "어떤 입력으로도 비로그인이 통과 못 한다" 전수 검사로 **대체**했다 — 옛 계약을 살려 두면
+      "끄는 경로"를 되살리는 부작용이 있었다.
+   ⑵ **`isAnonymous` 분기는 "제거"가 아니라 "fail-closed 교체"가 맞았다** — `useAuth.ts:30`의
+      `isAnonymous`는 `user=null`에서 `false`라, 옛 판정이 **무세션 방문자를 checkout으로
+      통과시키고 있었다**(원안이 "유일한 방어"라 부른 그 분기에 처음부터 구멍). 도달 경로 실재
+      (`/preview/:id`에 로그인 가드 0). 판정을 `wait → account → login → checkout` 네 갈래로
+      바꿔 그 구멍을 닫았다. ⚠️ `account`를 `login`보다 **먼저** 본다 — 익명은 `isLoggedIn`이
+      `false`라 순서를 뒤집으면 레거시 익명이 `claim-story` 승계를 잃는다.
+   ⑶ 따라서 **결제 시트 `account` 단계 UI 제거는 ③-B로 이관**(편집장 판정 2026-08-03).
+      지금 지우면 살아 있는 레거시 익명 세션이 계정 생성 없이 결제까지 간다(ADR-0024 §2 one-way).
+      함께 이관: `claim-story` 배포 처분 · `account_created` 퍼널 단계 대체 · ADR-0026 §2
+      이메일 1필드의 새 자리(카카오 OFF라 해당자 0).
+
+   **끝에 사람 2건(순서 고정)**: ① SQL로 잔존 익명 계정·세션 수 실측 → ② 대시보드
+   Anonymous sign-ins 끄기. ①이 먼저인 이유 = 그 수가 ③-B 착수 시점을 정한다.
+   ⚠️ 끄기는 **신규 익명 가입만** 막는다 — 기존 세션을 죽이는지는 미검증이고, 실제로 죽이는
+   확실한 수단은 ③-B의 `auth.users` 삭제(CASCADE)뿐이다. 절차 = `docs/PLAYTEST-QUEUE.md`.
+4. ✅ **완료(PR #842)** — 책장 DB 단일 소스. "다른 기기에서 만들던 이야기" 카드와 "채택" 단계 소멸(localStorage가 주   저장소이던 1세대 구조의 잔재 — 로그인 전제에선 계정에 붙은 책은 어느 기기든 그냥 내 책이다).
    10건 캡·브라우저 청소·기기 교체가 "책이 사라졌다"로 나타나는 경로가 닫힌다.
    ✅ **완료(2026-08-03)**. ~~스키마 확장 동반~~ → **마이그레이션 불필요로 판명**(ADR-0031 §4 정정):
    세 필드 모두 기존 폴백이 이미 커버한다(sprout 단일 폴백 · `storyBible.visualAnchor` 초상 ·
@@ -131,5 +147,16 @@
 삭제 순서는 ADR-0024 §3(storage→DB). → 실행은 사람 확인 후.
 
 **⑶ 문서 정합** — 이 문서·BACKLOG는 ③-A 종결과 함께 갱신 완료.
+
+**③-A에서 이관된 4건**(익명 계정이 0이 된 뒤에만 안전 — 2026-08-03):
+⑴ 결제 시트 `account` 단계 UI 제거(승계 입력 포함)
+⑵ `claim-story` 처분 — 호출부가 0이 되면 배포된 채 남는다(`supabase functions list`에 ACTIVE).
+   코드 존치 vs `functions delete` 판단. "배포목록 ≠ 리포" 사각의 전형
+⑶ `account_created` 퍼널 단계 대체 — 발화 2곳→1곳이라 `paywall_shown`↔`payment_started` 사이가
+   빈다. `clientFunnelWiring.test.ts`가 3단계를 계약으로 잠가 뒀으니 **테스트를 고치기 전에**
+   대체 단계를 정할 것(고치는 순간 계약이 조용히 바뀐다)
+⑷ ADR-0026 §2 "무이메일 계정은 결제 시점 이메일 1필드"의 새 자리 — 현재 유일한 입력이
+   `account` 단계 안에 있다(`PreviewStory.tsx` `payEmail`). 카카오가 OFF(`VITE_KAKAO_LOGIN`)라
+   오늘 해당자 0 → `⏳카카오`와 커플링
 
 **닫음 기록 규칙**: 각 항목 종결 시 이 문서 체크 표시 + `docs/history/sprint-log/` 조각 1개(PR 링크).
