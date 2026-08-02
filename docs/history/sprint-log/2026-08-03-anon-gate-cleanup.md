@@ -13,9 +13,17 @@
 `useAuth.ts:30`의 `isAnonymous`는 `!!user?.is_anonymous`라 **user가 null이면 false**다.
 즉 옛 판정 `isAnonymous ? "account" : "checkout"`은 익명만 잡고 **무세션 방문자를 checkout으로
 통과**시키고 있었다 — 그 파일 주석이 "이 분기가 유일한 방어"라 적어 둔 자리에 처음부터 구멍이
-있었다. `/preview/:id`에 로그인 가드가 없어 공유 링크·북마크로 도달 가능하고, Edge의
-`is_anonymous` 검사는 `claim-story` 하나뿐이라 백엔드도 안 막는다(오늘은 `create-payment-order`
-401이 우연히 막고 있을 뿐).
+있었다. `/preview/:id`에 로그인 가드가 없고, Edge의 `is_anonymous` 검사는 `claim-story` 하나뿐이라
+백엔드도 안 막는다(오늘은 `create-payment-order` 401이 우연히 막고 있을 뿐).
+
+⚠️ **도달 경로에 대한 정정(브라우저 실측 2026-08-03)**: 설계검토와 이 문서 초안은 "공유 링크·
+북마크로 직행"을 도달 경로로 적었으나, 실측에서 무세션 방문자의 `/preview/:id`는 **책장으로
+리다이렉트됐다**(RLS상 남의 row를 못 읽으므로 렌더 자체가 안 된다). 다만 쓴 id가 존재하지 않는
+uuid라 "무세션이라 못 읽은 것"과 "row가 없어서 못 읽은 것"을 **구분하지 못했다** — 신규 진입
+경로의 도달 가능성은 **미해결**로 둔다.
+확실히 남는 도달 경로는 **이미 렌더된 페이지에서 세션이 만료된 뒤 결제 CTA를 누르는 창**이다
+(그 상태에서 `isAnonymous=false`·`isLoggedIn=false` → 옛 판정은 checkout). 즉 이 수정의 값어치는
+"흔한 경로를 막았다"가 아니라 **"판정 함수가 모르는 상태를 통과시키지 않게 됐다"**이다.
 
 **⑶ BACKLOG NEXT "in-progress row 공유·UNIQUE 레이스"의 전제가 낡았다.**
 근거로 적힌 `getOrCreateInProgressStory`는 없어졌고 `createInProgressStory`가 조회 없이 항상
@@ -44,6 +52,15 @@ INSERT한다 — **다중 in-progress row가 이제 의도된 정상 상태**(�
 ⑴ 결제 시트 `account` 단계 UI 제거 ⑵ `claim-story` 배포 처분(호출부 0 → orphan)
 ⑶ `account_created` 퍼널 단계 대체(발화 2→1, 테스트 고치기 **전에** 대체 정할 것)
 ⑷ ADR-0026 §2 이메일 1필드의 새 자리(카카오 OFF라 해당자 0 — `⏳카카오` 커플링)
+
+## 브라우저 실측 (로컬 dev 8090, 세션 없는 격리 컨텍스트)
+
+| 확인 | 결과 |
+|---|---|
+| 비로그인 방문자가 세션을 갖는가 (③-A 확인법 후반) | ✅ `localStorage` **완전히 비어 있음** — 익명 세션 0 |
+| 게이트가 전과 같이 동작하는가 (커밋 A "런타임 변화 0") | ✅ `/story-studio/new` → `/login?returnTo=%2Fstory-studio%2Fnew` |
+| 무세션이 미리보기에서 결제에 닿는가 | ✅ `/preview/<모르는 id>` → `/my-library` 리다이렉트(결제 표면 노출 0) |
+| 무세션 결제 CTA → `/login` (커밋 B 본체) | ❌ **미실측** — 위 리다이렉트 때문에 CTA까지 도달을 못 만들었다 |
 
 ## 남은 위험
 
