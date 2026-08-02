@@ -15,11 +15,25 @@
  * 로그인 화면으로 튕긴다**(감사 P0-5가 결제 시트에서 낸 사고와 같은 창).
  */
 
-/** 게이트 flag. 배선이 다 끝나기 전까지 기본은 OFF — 켜는 것은 별도 결정이다. */
-export function isChatLoginGateEnabled(env?: { VITE_CHAT_LOGIN_GATE?: string }): boolean {
-  const raw = (env ?? (import.meta as unknown as { env?: Record<string, string> }).env ?? {})
-    .VITE_CHAT_LOGIN_GATE;
-  return raw === "1" || raw === "true";
+/**
+ * 게이트는 **항상 켜져 있다**(2026-08-02, [ADR-0031](../../docs/decisions/0031-anonymous-removed-db-single-source.md) §5).
+ *
+ * 🔴 옛 구현은 `VITE_CHAT_LOGIN_GATE` 환경변수를 읽었고, 단계적으로 켜기 위한 롤백 스위치였다.
+ * 익명 세션이 사라진 지금 **OFF는 유효한 설정이 아니다** — 그 상태의 방문자는 세션이 없어
+ * `profileId()`가 계속 `null`이고 `getOrCreateInProgressStory`가 매번 `null`을 반환한다.
+ * 즉 **채팅은 되는 것처럼 보이는데 아무것도 저장되지 않는 조용한 붕괴**이고,
+ * 이 회귀를 잡는 테스트는 없다. 그래서 스위치를 남기지 않는다 — 남기면 "켜면 조용히 깨지는
+ * 스위치"가 된다.
+ *
+ * 전환 마찰이 문제로 드러나면 답은 플래그 되돌리기가 아니라 **게이트 위치 재설계**다
+ * (ADR-0026 대안 D — Q1 답변 직후로 옮기기).
+ *
+ * ⚠️ 함수 형태는 유지한다. 호출부(`App.tsx`·`HomePage.tsx`·`Login.tsx`)와 그것들이 넘기는
+ * `gateEnabled` 인자를 걷어내는 것은 `isAnonymous` 분기 정리와 한 배치이고, 그때까지
+ * **여기 한 곳이 진실**이면 OFF 경로는 이미 도달 불가다.
+ */
+export function isChatLoginGateEnabled(): boolean {
+  return true;
 }
 
 /** `wait` = 아직 판단하지 않는다(세션 확정 후 재시도). */

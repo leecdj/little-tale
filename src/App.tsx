@@ -9,7 +9,6 @@ import { MotionProvider } from "@/components/MotionProvider";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { LoadingAnimation } from "@/components/LoadingAnimation";
-import { useAnonAuth } from "@/hooks/useAnonAuth";
 import { useOAuthReturn } from "@/hooks/useOAuthReturn";
 import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
 import { useAuth } from "@/hooks/useAuth";
@@ -99,11 +98,19 @@ const StoryStudioRoute = () => {
 
 const queryClient = new QueryClient();
 
-function AnonAuthInitializer() {
+/**
+ * 앱 루트에서 한 번만 도는 인증 부수효과들.
+ *
+ * 🔴 `useAnonAuth()`가 여기 있었다(2026-08-02 제거, ADR-0031). 방문자마다 익명 세션을 만들고
+ * 그 계정의 `child_profiles` row를 하나씩 남겼는데, 게이트 세상에서 **그 row는 아무도 쓰지
+ * 않는다** — 로그인 유저의 프로필 적재는 `useAuth`의 `onAuthStateChange`(실로그인마다)와
+ * `Login.tsx`의 가입·로그인 성공 직후가 각각 독립적으로 한다. 즉 제거로 잃는 것은 없고,
+ * 비로그인 방문자가 세션을 갖지 않게 된다.
+ */
+function AuthEffectsInitializer() {
   // 🔴 **가장 먼저** 돈다(트리에서 BrowserRouter보다 앞) — 소셜 왕복 실패를 여기서 잡아
   // 표식에 남겨야 로그인 화면이 그걸 읽고 배너를 띄운다. 순서가 뒤집히면 다시 침묵한다.
   useOAuthReturn();
-  useAnonAuth();
   // 소셜 로그인 왕복 후 동의 기록 마무리 (ADR-0028). 복귀 착지점이 로그인 화면이 아니라
   // returnTo(대개 /story-studio/new)라서 **앱 루트**여야 한다. 표식이 없으면 아무것도 안 한다.
   usePendingTermsConsent();
@@ -119,7 +126,7 @@ const App = () => (
     <CartProvider>
       <TooltipProvider>
         <MotionProvider>
-          <AnonAuthInitializer />
+          <AuthEffectsInitializer />
           <Toaster />
           <Sonner />
           <BrowserRouter>

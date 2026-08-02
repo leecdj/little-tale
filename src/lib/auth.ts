@@ -31,23 +31,63 @@ export async function ensureChildProfileForCurrentUser(): Promise<string | null>
   return id;
 }
 
-/** 익명→정식: 이메일+비번 추가 (user.id 불변 → 익명 때 만든 책 유지). 이메일 중복 등은 error로 반환. */
+/**
+ * 이메일 신규 가입 — **새 계정을 만든다**(`signUp`).
+ *
+ * 🔴 왜 `updateUser`가 아닌가 (2026-08-02, ADR-0031)
+ * 옛 코드는 `upgradeToEmailAccount`(=`updateUser`)로 **현재 익명 세션에 이메일을 얹었다.**
+ * 근거는 "이 화면에 오는 사람은 익명 세션을 갖고 있고, `signUp`은 새 계정이라 만들던 것이
+ * 남의 것이 된다"였다. 익명 세션이 사라지면 그 전제가 통째로 뒤집힌다 —
+ * **얹을 세션이 없어서 `updateUser`가 실패**하고, 보존할 익명 작업물도 존재하지 않는다.
+ * (같은 판단이 `Login.tsx`에도 이미 적혀 있었다: "게이트 단계에는 아직 만들어진 책이 없고".)
+ *
+ * ✅ 실측(2026-08-02, `GET /auth/v1/settings` + 실제 왕복): `mailer_autoconfirm: true`라
+ * 확인 메일 없이 **세션이 즉시 발급**된다 → 게이트가 요구한 로그인이 그 자리에서 완료된다.
+ *
+ * ⚠️ `session`을 함께 돌려준다. 훗날 이메일 확인이 켜지면 `signUp`은 **세션 없이** 성공을
+ * 반환하고, 그러면 "가입은 됐는데 채팅에 못 들어가는" 상태가 된다. 호출부가 그 경우를
+ * 성공으로 착각하지 않도록 사실을 그대로 넘긴다(침묵하는 실패를 만들지 않는다).
+ */
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean; error?: string; code?: string; hasSession?: boolean }> {
+  const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+  // `code`를 함께 돌려준다 — 호출부가 "이미 가입된 이메일"을 **영문 문구가 아니라 코드로**
+  // 판정할 수 있어야 한다. 문구는 언제든 바뀔 수 있고, 그때 실패 방향이 나쁘다.
+  if (error) return { ok: false, error: error.message, code: (error as { code?: string }).code };
+  return { ok: true, hasSession: !!data.session };
+}
+
+/**
+ * 익명→정식 승격 (`updateUser` — uid 보존).
+ *
+ * ⚠️ **결제 화면의 익명 분기 전용 잔재다.** 게이트 ON에서 그 분기는 도달 불가이고
+ * (`payStepGate`가 `isAnonymous`일 때만 `account` 단계를 연다), 익명이 사라지면 영구 사문화된다.
+ * 신규 가입은 위 `signUpWithEmail`을 쓴다. 이 함수 제거는 `isAnonymous` 분기 정리와 한 몸이라
+ * 후속 배치로 미룬다(ADR-0031 §작업 크기 — "이미 죽은 가지의 기계적 삭제").
+ */
 export async function upgradeToEmailAccount(
   email: string,
   password: string,
 ): Promise<{ ok: boolean; error?: string; code?: string }> {
   const { error } = await supabase.auth.updateUser({ email: email.trim(), password });
-  // `code`를 함께 돌려준다 — 호출부가 "이미 가입된 이메일"을 **영문 문구가 아니라 코드로**
-  // 판정할 수 있어야 한다. 실측(2026-07-30)에서 GoTrue는 `422 email_exists` +
-  // "A user with this email address has already been registered"를 준다. 문구는 언제든
-  // 바뀔 수 있고, 그때 실패 방향이 "익명 상태로 결제 진행"이라 나쁘다.
   if (error) return { ok: false, error: error.message, code: (error as { code?: string }).code };
   return { ok: true };
 }
 
-/** GoTrue가 "이미 가입된 이메일"이라고 답했는가. 코드 우선, 문구는 폴백. */
+/**
+ * GoTrue가 "이미 가입된 이메일"이라고 답했는가. 코드 우선, 문구는 폴백.
+ *
+ * 🔴 코드가 **둘**인 이유 — 호출 API마다 다르다(2026-08-02 라이브 실측):
+ *   - `updateUser` → `422 email_exists`
+ *   - `signUp`     → `422 user_already_exists` + "User already registered"
+ * `signUp` 전환 때 이걸 안 넣으면 판정이 **영문 문구 정규식으로 강등**된다 — 원저자가
+ * "문구는 언제든 바뀐다"며 코드 검사를 넣은 바로 그 취약함으로 되돌아간다. 그때 실패 방향은
+ * "이미 계정이 있는 사람에게 로그인 탭 대신 날 에러를 보여주는 것"이라 나쁘다.
+ */
 export function isEmailAlreadyRegistered(r: { error?: string; code?: string }): boolean {
-  if (r.code === "email_exists") return true;
+  if (r.code === "email_exists" || r.code === "user_already_exists") return true;
   return /already|registered|exists/i.test(r.error ?? "");
 }
 
