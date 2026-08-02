@@ -34,6 +34,12 @@ export const PER_STORY_SESSION_KEYS = [
    * (값은 q1VoicePrefetch가 매 시작 시 덮어쓰지만, 프리페치 조기 return 분기에서는 안 덮인다.)
    */
   "ttsSessionId",
+  /**
+   * [②-0] 직전 책의 DB row id. 지우지 않으면 새 이야기의 결제·복원 경로가
+   * (제목 확정이 덮어쓰기 전까지) **이전 책의 id**를 읽는 창이 남는다 —
+   * hasPaid와 한 쌍으로 움직이는 값이라 함께 지워야 쌍의 정합이 유지된다.
+   */
+  "dbStoryId",
 ] as const;
 
 /** sessionStorage 유사 객체(테스트 주입용) — removeItem만 쓴다. */
