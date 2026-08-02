@@ -1,7 +1,13 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE } from "@/lib/checkoutProduct";
-import { paywallParentFrame, lockedPageNumbers, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
+import {
+  paywallParentFrame,
+  lockedPageNumbers,
+  PAYWALL_CTA_ACTION,
+  LOCKED_JOURNEY_BEATS,
+  PAYWALL_ASSURANCE_LINE,
+} from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -124,8 +130,19 @@ export const PaywallCtaPanel = ({
         compact ? "text-[13px]" : "text-sm sm:text-base",
       )}
     >
-      <strong className="font-bold">{storyTitle ? `《${storyTitle}》` : "이 이야기"}</strong>
-      가 {totalPages}페이지로 완성됩니다.
+      {/* [소유 프레이밍 2026-08-02] "완성됩니다"(미래·상품)가 아니라 "완성돼 있어요"(현재·소유)로.
+          사실이다 — 본문 20페이지 글은 결정론 저작이라 이 시점에 이미 존재한다(그림만 결제 후 생성).
+          아이가 만든 물건이 이미 있고 일부만 열려 있다는 프레임 = 보유 효과(가진 것의 상실은
+          같은 크기 이득의 2배로 아프다). 화자는 계속 부모다(MON-P0-001). */}
+      {/* 제목 뒤에 "이야기는"을 붙여 은/는 조사 분기를 구조적으로 회피한다(《모험》는·《바다》은 둘 다 오문). */}
+      {storyTitle ? (
+        <>
+          <strong className="font-bold">《{storyTitle}》</strong> 이야기는
+        </>
+      ) : (
+        "이 이야기는"
+      )}{" "}
+      이미 {totalPages}페이지로 완성되어 있어요. 지금은 {freePages}쪽까지만 펼쳐져 있습니다.
     </p>
     <LockedPagesTeaser
       freePages={freePages}
@@ -134,6 +151,22 @@ export const PaywallCtaPanel = ({
       freeShotUrls={freeShotUrls}
       compact={compact}
     />
+    {/* [소유 프레이밍 2026-08-02] 잠긴 구간의 구조 비트 — "남은 16장"이라는 추상을
+        쪽수 붙은 구체로 바꾼다. 결말 노출 0 원칙 준수: 이 라벨들은 모든 책이 공유하는
+        구조 뼈대라 이 책의 사건·결말을 흘리지 않는다(라벨 계약 = paywallCopy.ts). */}
+    {LOCKED_JOURNEY_BEATS.some((b) => b.page > freePages) && (
+      <p
+        className={cn(
+          "text-center text-muted-foreground break-keep leading-relaxed",
+          compact ? "text-[10px]" : "text-[11px]",
+        )}
+      >
+        {LOCKED_JOURNEY_BEATS.filter((b) => b.page > freePages)
+          .map((b) => `${b.page}쪽 ${b.label}`)
+          .join(" · ")}
+        가 기다리고 있어요
+      </p>
+    )}
     {/* CTA 광택 — 전환 버튼 하나에만 얹어 정지 화면에서도 "여기를 누르는 것"임을 말하게 한다.
         ⚠️ animate-sheen을 쓰지 않는다: 그건 별도 하이라이트 레이어와 짝지어 설계된 클래스라
         (background-position만 이동), hero 버튼처럼 자체 그라데이션이 있는 면에 직접 얹으면
@@ -158,6 +191,11 @@ export const PaywallCtaPanel = ({
         수량 문구는 checkoutProduct.CHECKOUT_VALUE_LINE 단일 소스(하드코딩 금지). */}
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
       {paywallParentFrame(authorName)} · {CHECKOUT_VALUE_LINE}
+    </p>
+    {/* [보증 표면화 2026-08-02] 결제 시트의 RefundNotice(법적 단일 소스)를 결정 시점에
+        한 줄로 미리 보여준다 — 회사 귀책 보증 요약이며 만족 보장으로 확장 금지(paywallCopy.ts). */}
+    <p className={cn("text-muted-foreground/80 break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
+      {PAYWALL_ASSURANCE_LINE}
     </p>
   </div>
 );
