@@ -1998,7 +1998,9 @@ const StoryStudio = () => {
     if (resume.dbStoryId) dbStoryIdRef.current = resume.dbStoryId;
     setIsLoading(false);
     // Phase 2: 결제상태를 DB에서 복원 (탭 닫아 sessionStorage 소실돼도 결제완료면 게이트 재노출 방지)
-    void loadInProgress().then((r) => {
+    // [②-3] 아는 책은 id로 정확히 — 무인자 호출은 "프로필 최신 row" 휴리스틱이라, row가
+    // 여럿이면(재사용 제외 이후 정상 상태) **다른 책**의 결제·fact_pack을 이 책에 물려준다.
+    void loadInProgress(resume.dbStoryId ?? undefined).then((r) => {
       if (r?.payment_status === 'paid') {
         setHasPaid(true);
         sessionStorage.setItem('hasPaid', 'true');
