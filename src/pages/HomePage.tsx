@@ -4,7 +4,7 @@ import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
 import { savePendingStoryStart } from '@/lib/pendingStoryStart';
-import { isChatLoginGateEnabled, resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from '@/lib/chatEntryGate';
+import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from '@/lib/chatEntryGate';
 import { useAuth } from '@/hooks/useAuth';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
@@ -129,7 +129,6 @@ const HomePage = () => {
 
   const handleStep1Complete = useCallback(() => setStep(2), []);
   const { isLoggedIn, loading: authLoading } = useAuth();
-  const chatGateEnabled = isChatLoginGateEnabled();
   /**
    * 세션 해석이 끝나기 전에 시작을 누른 경우의 **예약**. 죽은 버튼으로 만들지 않고,
    * 확정되는 즉시 아래 effect가 이어서 진행한다(결제 시트의 `payModalPendingRef`와 같은 문법).
@@ -159,12 +158,12 @@ const HomePage = () => {
     // [계측] 챗 진입 **시도**. 게이트 판정 전에 찍어야 게이트 on/off 양쪽에서 같은 뜻이 된다
     // — 판정 후에 찍으면 게이트가 켜진 순간 분모 자체가 줄어 전후 비교가 불가능해진다.
     trackFunnel('story_start_clicked');
-    // ── 채팅 진입 로그인 게이트 (flag) ──
+    // ── 채팅 진입 로그인 게이트 (조건 없음 — ADR-0031 §5) ──
     // 저장되는 것은 로그인한 사람만 — 여기서 막으면 만들어지는 모든 것이 처음부터
     // 복구 가능한 계정에 붙는다. 선택값은 바로 위에서 이미 세션에 저장했으므로
     // 로그인 왕복 후 StoryStudio가 복원한다(pendingStoryStart).
     // `wait`는 세션 해석 중 — 판정을 미루지 않으면 **이미 로그인한 사람이 로그인 화면으로 튕긴다**.
-    const gate = resolveChatEntryGate({ gateEnabled: chatGateEnabled, authLoading, isLoggedIn });
+    const gate = resolveChatEntryGate({ authLoading, isLoggedIn });
     if (gate === 'wait') { pendingStartRef.current = { finalTheme, finalLanguage }; return; }
     if (gate === 'login') {
       // [계측] story_start_clicked 대비 비율 = 게이트 비용. 이게 없으면 "챗 시작이 줄었다"를
@@ -177,7 +176,7 @@ const HomePage = () => {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
     });
-  }, [navigate, character, chatGateEnabled, authLoading, isLoggedIn]);
+  }, [navigate, character, authLoading, isLoggedIn]);
   // 세션이 확정되면 예약된 시작을 이어서 진행한다(체감 지연 없이).
   useEffect(() => {
     if (authLoading || !pendingStartRef.current) return;

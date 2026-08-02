@@ -12,9 +12,7 @@ import { LoadingAnimation } from "@/components/LoadingAnimation";
 import { useOAuthReturn } from "@/hooks/useOAuthReturn";
 import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
 import { useAuth } from "@/hooks/useAuth";
-import {
-  isChatLoginGateEnabled, resolveChatEntryGate, CHAT_ENTRY_RETURN_TO,
-} from "@/lib/chatEntryGate";
+import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
 import Cart from "./pages/Cart";
@@ -80,11 +78,7 @@ const StoryStudioRoute = () => {
   // `:id?`라 `/story-studio`(id 없음)도 새 이야기다 — 둘 다 게이트 대상.
   const isNewStory = !id || id === "new";
   const gate = isNewStory
-    ? resolveChatEntryGate({
-        gateEnabled: isChatLoginGateEnabled(),
-        authLoading: loading,
-        isLoggedIn,
-      })
+    ? resolveChatEntryGate({ authLoading: loading, isLoggedIn })
     : "proceed";
 
   if (gate === "wait") return <RouteFallback />;
