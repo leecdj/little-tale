@@ -298,7 +298,7 @@ W0 사용자 전용(코드 0줄) ─→ W1 출혈 차단 ─→ W2 이야기 살
 **reduced-motion 잔여**: `LoadingAnimation.tsx`(무한 애니 9개)·`TypingIndicator.tsx:17,21,25`(무한 3개)·`ImageGenLoader.tsx:22` **전부 미게이트**. `.ww-card-shimmer`·`animate-rotate-hint`는 무한인데 `index.css` reduce 블록에 없고 호출부 클래스로만 방어돼 취약. 반대로 `.animate-float`·`.animate-wiggle`·`.animate-sheen`·`.animate-bounce-gentle`·`.animate-celebrate`는 **사용처 0건인 죽은 CSS**인데 reduce 블록 자리를 차지해 **블록이 실제보다 완전해 보이게** 만든다.
 (참고: `TestimonialsMarquee`는 레이아웃 폴백까지 갖춘 모범 사례, `WaveDivider`는 애니메이션 자체가 없음, JS confetti 2곳은 `disableForReducedMotion` 정상.)
 
-**세션·상태**: 탭 간 조정(`BroadcastChannel` 0건) · sessionStorage용 `storage` 리스너(동작 안 하는 코드) · "용의 비밀 정원" 가짜 책 폴백 제거 · 포그라운드 실패 재시도 버튼 · 익명 신원 기기 종속(`loadInProgress` orphan) · in-progress row 공유(BACKLOG 기인지).
+**세션·상태**: 탭 간 조정(`BroadcastChannel` 0건) · sessionStorage용 `storage` 리스너(동작 안 하는 코드) · ~~"용의 비밀 정원" 가짜 책 폴백 제거~~ **완료(2026-08-02 P0 격상 — 책장 리다이렉트로 대체, `previewSessionLossGuard.test.ts` 가드. 근거: 책장 전수 감사)** · 포그라운드 실패 재시도 버튼 · 익명 신원 기기 종속(`loadInProgress` orphan) · in-progress row 공유(BACKLOG 기인지).
 
 **위생**: `anon` 롤 UPDATE 회수 · gitleaks CI · dead code(`PopGame`·`chatPhase.ts`·`BookCelebration.tsx`·고아 에셋 2건) · lint 39건 정리 후 차단 승격(CI 주석이 "19개"로 stale) · **"24개 게임" 표기 정정**(엔진이 실제로 다르게 도는 조합은 12종).
 
