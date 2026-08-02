@@ -15,6 +15,7 @@ import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { libraryCardKind, pagesLengthOf } from '@/lib/libraryCardKind';
+import { firstPageImageUrlOf, resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
 import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, shouldOfferDbResume, excludeCompleted, type AdoptableStory } from '@/lib/dbResume';
 import { waitForValue } from '@/lib/waitForValue';
@@ -83,7 +84,11 @@ const MyLibrary = () => {
    * 판정은 libraryCardKind(pages ≥ 1) — 이 상태는 지금까지 어떤 카드도 없어서
    * "무료 4장까지 봤는데 책장에 없다"(감사 촉발 증상)가 났다.
    */
-  const [previewReady, setPreviewReady] = useState<{ id: string; title: string; savedAtMs: number } | null>(null);
+  const [previewReady, setPreviewReady] = useState<{
+    id: string; title: string; savedAtMs: number;
+    /** [정사각 카드] 이탈 시점을 따라가는 그림(삽화>초상>글리프)과 캐릭터 호명용 이름 */
+    art: LibraryCardArt; who?: string;
+  } | null>(null);
 
   useEffect(() => {
     // [S18] dev 전용 `?_shelf=1` — DB 없이 표지 그리드·입고 연출을 실컴포넌트로 검수.
@@ -157,7 +162,7 @@ const MyLibrary = () => {
             })
           : null;
         if (inprog && kind === 'preview-ready') {
-          const r = inprog.row as { final_title?: unknown; title?: unknown };
+          const r = inprog.row as { final_title?: unknown; title?: unknown; character_data?: { name?: unknown } | null };
           setPreviewReady({
             id: inprog.id,
             title:
@@ -165,6 +170,11 @@ const MyLibrary = () => {
               (typeof r.title === 'string' && r.title !== '새 이야기' && r.title) ||
               '나만의 동화책',
             savedAtMs: inprog.dbUpdatedAt,
+            art: resolveLibraryCardArt({
+              firstPageImageUrl: firstPageImageUrlOf(inprog.row.pages),
+              storyBible: inprog.row.story_bible,
+            }),
+            who: typeof r.character_data?.name === 'string' ? r.character_data.name : undefined,
           });
           setDbResume(null); // 같은 책이 챗 카드로도 뜨면 분할 위반(한 책 두 카드)
         } else {
@@ -466,100 +476,11 @@ const MyLibrary = () => {
         {/* In-Progress Stories */}
         {activeTab === 'in-progress' && (
           <div className="space-y-3">
-            {/* [②-2 · ADR-0030] 미리보기까지 간 미결제 책 — 재진입 카드. 이 상태는 지금까지
-                어떤 카드도 없어 "무료 4장 보고 나가면 책이 사라진 것처럼" 보였다(감사 촉발 증상).
-                챗으로 되돌리지 않는다 — 완주 챗 복원은 입력 수단이 없는 죽은 화면이다(P0-3).
-                삭제 메뉴는 일부러 없다 — dbResume 카드와 같은 이유(ADR-0012 §2 row 공유). */}
-            {!isLoadingInProgress && previewReady && (
-              <button
-                onClick={() => navigate(`/preview/${previewReady.id}`, { state: FROM_LIBRARY })}
-                className="w-full text-left bg-card border border-primary/30 rounded-2xl p-4 shadow-sm hover:border-primary/50 transition-colors touch-target"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold text-ink truncate">{previewReady.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      무료 미리보기가 준비됐어요 — 눌러서 이어보기
-                    </p>
-                  </div>
-                  {previewReady.savedAtMs > 0 && (
-                    <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                      {getRelativeTime(previewReady.savedAtMs)}
-                    </span>
-                  )}
-                </div>
-              </button>
-            )}
-            {/* [전환] DB에만 있는 진행분 — 다른 기기·로컬 소실분 이어하기.
-                삭제 메뉴는 일부러 없다: 이 카드엔 로컬 기록이 없고, DB row는 여러 로컬
-                기록이 공유할 수 있어(ADR-0012 §2) 여기서 지우면 남의 진행분이 죽는다. */}
-            {dbResume && (
-              <div className="bg-card rounded-xl border border-primary/30 transition-all overflow-hidden">
-                <div className="flex items-center gap-1.5 px-4 sm:px-5 pt-3 text-xs text-primary font-medium">
-                  <CloudDownload className="w-3.5 h-3.5" aria-hidden />
-                  다른 기기에서 만들던 이야기
-                </div>
-                <div className="flex items-center gap-3.5 p-4 sm:p-5 pt-2.5">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-primary/10 to-lilac/10 flex items-center justify-center flex-shrink-0">
-                    <CharacterGlyph
-                      name={characterGlyphName(dbResume.story.customCharacter?.type || '')}
-                      className="w-9 h-9 sm:w-11 sm:h-11"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
-                      {String(dbResume.story.storyTitle || '만드는 중인 이야기')}
-                    </h3>
-                    <div className="flex items-center gap-1.5 mt-0.5 flex-nowrap overflow-hidden">
-                      <span className="text-xs text-muted-foreground whitespace-nowrap truncate min-w-0">
-                        {String(dbResume.story.customCharacter?.name ?? '')}
-                      </span>
-                      <span className="text-muted-foreground/30 shrink-0">•</span>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                        {Math.min(dbResume.story.currentQuestion, getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout'))}
-                        /{getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')}
-                      </span>
-                      {dbResume.savedAtMs > 0 && (
-                        <>
-                          <span className="text-muted-foreground/30 shrink-0">•</span>
-                          <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                            {getRelativeTime(dbResume.savedAtMs)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <Button
-                      size="sm"
-                      onClick={handleContinueDb}
-                      className="h-11 px-3 rounded-xl bg-primary text-primary-foreground shadow-sm gap-1 text-xs sm:text-sm"
-                    >
-                      <PenLine className="w-4 h-4" aria-hidden />
-                      <span>이어하기</span>
-                    </Button>
-                  </div>
-                </div>
-                <div
-                  className="h-1.5 bg-muted/40"
-                  role="progressbar"
-                  aria-valuenow={Math.min(dbResume.story.currentQuestion, getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout'))}
-                  aria-valuemin={0}
-                  aria-valuemax={getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')}
-                  aria-label={`${dbResume.story.storyTitle || '만드는 중인 이야기'} 진행도`}
-                >
-                  <div
-                    className="h-full bg-gradient-to-r from-hero-from to-hero-to transition-all"
-                    style={{ width: `${Math.min(100, Math.round((dbResume.story.currentQuestion / getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')) * 100))}%` }}
-                  />
-                </div>
-              </div>
-            )}
-            {/* [S20] 진행 중 탭도 같은 규칙 — DB 진행분(dbResume) 조회가 끝나기 전엔
-                "없어요"를 말하지 않는다(타기기 진행분이 있는데 없다고 하는 것 방지). */}
+            {/* [정사각 카드 그리드 — 편집장 확정 2026-08-02] 시안 A: 풀블리드 그림 + 하단 스크림.
+                그림은 이탈 시점을 따라간다(삽화>초상>글리프 — libraryCardArt, 새 생성 0장).
+                밀도: 모바일 2열 · 태블릿 3열 · 데스크탑 4열. 행 카드(파일 목록 느낌)의 대체.
+                기존 계약 유지: preview-ready는 /preview/:id(FROM_LIBRARY), 로컬은 handleContinue
+                (세션 정리 포함), 삭제는 로컬 카드에만(ADR-0012 §2 — DB row 공유). */}
             {isLoadingInProgress ? (
               <LibrarySkeleton />
             ) : inProgressStories.length === 0 && !dbResume && !previewReady ? (
@@ -570,61 +491,64 @@ const MyLibrary = () => {
                 actionLabel="동화책 만들기"
               />
             ) : (
-              inProgressStories.map((story) => (
-                <div
-                  key={story.id}
-                  className="bg-card rounded-xl border border-border/60  hover: transition-all overflow-hidden"
-                >
-                  <div className="flex items-center gap-3.5 p-4 sm:p-5">
-                    {/* Character Avatar */}
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-primary/10 to-lilac/10 flex items-center justify-center flex-shrink-0">
-                      <CharacterGlyph name={characterArt(story)} className="w-9 h-9 sm:w-11 sm:h-11" />
-                    </div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      {/* 제목이 아직 없으면 캐릭터명으로 채우던 구 로직은 아래 부제(캐릭터명)와
-                          겹쳐 **같은 이름이 위아래로 두 번** 나왔다(2026-07-26 감사 B·2).
-                          제목이 없으면 "만드는 중인 이야기"로 — 부제가 누구 이야기인지 말해 준다. */}
-                      <h3 className="font-bold text-foreground text-sm sm:text-base truncate">
-                        {String(story.storyTitle || '만드는 중인 이야기')}
-                      </h3>
-                      {/* 한 줄 고정 — 좁은 칸에서 항목이 단어 중간에 끊기면 카드가 부서져 보인다.
-                          넘치면 줄을 늘리지 않고 조용히 잘린다(카드 높이를 지킨다). */}
-                      <div className="flex items-center gap-1.5 mt-0.5 flex-nowrap overflow-hidden">
-                        <span className="text-xs text-muted-foreground whitespace-nowrap truncate min-w-0">
-                          {String(story.character?.name ?? '')}
-                        </span>
-                        <span className="text-muted-foreground/30 shrink-0">•</span>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                          {Math.min(story.currentQuestion, totalQuestions(story))}/{totalQuestions(story)}
-                        </span>
-                        <span className="text-muted-foreground/30 shrink-0">•</span>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-                          {getRelativeTime(story.savedAt)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <Button
-                        size="sm"
-                        onClick={() => handleContinue(story)}
-                        /* 44px — 이전 h-9(36px)는 터치 타깃 최소치 미달이었다. */
-                        className="h-11 px-3 rounded-xl bg-primary text-primary-foreground shadow-sm gap-1 text-xs sm:text-sm"
-                      >
-                        {/* Play(▶)는 미리보기 하단의 "읽어줄게"(ReadAloudPlayer)와 같은 그림이라
-                            한 제품에서 ▶가 "소리내 읽기"와 "이어 만들기" 두 뜻으로 쓰였다.
-                            이어하기는 재생이 아니라 **계속 쓰는** 일이므로 연필로 분리한다. */}
-                        <PenLine className="w-4 h-4" aria-hidden />
-                        {/* 라벨을 항상 보인다 — 이전 `hidden sm:inline`은 모바일에서 라벨을 없애
-                            아이콘만 남겼다(라벨 없는 아이콘 버튼 = 접근성 안티패턴). */}
-                        <span>이어하기</span>
-                      </Button>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                {previewReady && (
+                  <SquareStoryCard
+                    art={previewReady.art}
+                    glyphName={characterGlyphName('')}
+                    who={previewReady.who}
+                    title={previewReady.title}
+                    ctaLabel="이어서 보기"
+                    metaLine={`무료 미리보기 · ${previewReady.savedAtMs > 0 ? getRelativeTime(previewReady.savedAtMs) : '준비됨'}`}
+                    ariaLabel={`${previewReady.title} 미리보기 이어서 보기`}
+                    onOpen={() => navigate(`/preview/${previewReady.id}`, { state: FROM_LIBRARY })}
+                  />
+                )}
+                {dbResume && (
+                  <SquareStoryCard
+                    art={resolveLibraryCardArt({
+                      customCharacter: dbResume.story.customCharacter,
+                      storyBible: dbResume.story.storyBible,
+                    })}
+                    glyphName={characterGlyphName(dbResume.story.customCharacter?.type || '')}
+                    who={dbResume.story.customCharacter?.name}
+                    title={String(dbResume.story.storyTitle || '만드는 중인 이야기')}
+                    badge={
+                      <span className="inline-flex items-center gap-1 rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-bold text-primary">
+                        <CloudDownload className="h-3 w-3" aria-hidden /> 다른 기기
+                      </span>
+                    }
+                    ctaLabel="이어 만들기"
+                    metaLine={`${Math.min(dbResume.story.currentQuestion, getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout'))}/${getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')}${dbResume.savedAtMs > 0 ? ` · ${getRelativeTime(dbResume.savedAtMs)}` : ''}`}
+                    progressPct={Math.min(100, Math.round((dbResume.story.currentQuestion / getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')) * 100))}
+                    ariaLabel={`${dbResume.story.storyTitle || '만드는 중인 이야기'} 이어 만들기 (다른 기기 진행분)`}
+                    onOpen={handleContinueDb}
+                  />
+                )}
+                {inProgressStories.map((story) => (
+                  <SquareStoryCard
+                    key={story.id}
+                    art={resolveLibraryCardArt({
+                      customCharacter: story.customCharacter,
+                      storyBible: story.storyBible,
+                    })}
+                    glyphName={characterArt(story)}
+                    who={typeof story.character?.name === 'string' ? story.character.name : undefined}
+                    title={String(story.storyTitle || '만드는 중인 이야기')}
+                    ctaLabel="이어 만들기"
+                    metaLine={`${Math.min(story.currentQuestion, totalQuestions(story))}/${totalQuestions(story)} · ${getRelativeTime(story.savedAt)}`}
+                    progressPct={Math.min(100, Math.round((story.currentQuestion / totalQuestions(story)) * 100))}
+                    ariaLabel={`${story.storyTitle || '만드는 중인 이야기'} 이어 만들기`}
+                    onOpen={() => handleContinue(story)}
+                    menu={
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-11 w-11 rounded-xl">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="카드 메뉴"
+                            className="h-9 w-9 rounded-full bg-ink/35 text-primary-foreground hover:bg-ink/50 hover:text-primary-foreground"
+                          >
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -633,11 +557,6 @@ const MyLibrary = () => {
                             onClick={() => setPendingDelete({
                               title: story.storyTitle || '이야기',
                               localStoryId: story.id,
-                              // ⚠️ dbStoryId를 **일부러 넘기지 않는다** (ADR-0012 개정).
-                              // getOrCreateInProgressStory가 프로필의 최신 in-progress
-                              // row를 무조건 재사용해, 여러 로컬 기록이 같은 row를
-                              // 가리킬 수 있다. 그 상태로 DB row를 지우면 다른 이야기의
-                              // 내용·그림이 함께 소멸한다. 진행중은 로컬 기록만 지운다.
                             })}
                             className="text-destructive focus:text-destructive gap-2"
                           >
@@ -646,31 +565,10 @@ const MyLibrary = () => {
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    </div>
-                  </div>
-
-                  {/*
-                    진행바 — 카드 **폭 전체**를 쓴다.
-                    글 칸 안(166px = 카드 폭의 46%)에 있을 땐 어중간하게 끊겨 보였고,
-                    이 자리엔 "N월 N일 저장됨" 한 줄을 담은 41px 밴드(카드 높이의 30%)가 있었다.
-                    가장 안 중요한 정보가 가장 큰 면적을 먹던 셈 — 날짜는 위 메타 줄로 옮겼다.
-                    4~8세는 "7/10"을 못 읽어도 길이는 읽는다: 책이 자란 만큼이 그대로 보인다.
-                  */}
-                  <div
-                    className="h-1.5 bg-muted/40"
-                    role="progressbar"
-                    aria-valuenow={Math.min(story.currentQuestion, totalQuestions(story))}
-                    aria-valuemin={0}
-                    aria-valuemax={totalQuestions(story)}
-                    aria-label={`${story.storyTitle || '만드는 중인 이야기'} 진행도`}
-                  >
-                    <div
-                      className="h-full bg-gradient-to-r from-hero-from to-hero-to transition-all"
-                      style={{ width: `${Math.min(100, Math.round((story.currentQuestion / totalQuestions(story)) * 100))}%` }}
-                    />
-                  </div>
-                </div>
-              ))
+                    }
+                  />
+                ))}
+              </div>
             )}
           </div>
         )}
@@ -871,6 +769,78 @@ const MyLibrary = () => {
     </div>
   );
 };
+
+/**
+ * [정사각 카드 — 편집장 확정 2026-08-02, 시안 A] 풀블리드 그림 + 하단 스크림 + 캐릭터 호명.
+ * 그림은 이탈 시점을 따라간다(삽화>초상>글리프 — 근거는 libraryCardArt.ts 주석).
+ * 카드 전체가 탭 타깃(button)이고, 삭제 메뉴는 그 위에 떠서 전파를 끊는다 —
+ * 메뉴를 누르려다 이어하기가 열리면 되돌릴 수 없는 삭제 흐름의 반대라 더 위험하다.
+ */
+const SquareStoryCard = ({
+  art, glyphName, who, title, ctaLabel, metaLine, ariaLabel, onOpen, badge, menu, progressPct,
+}: {
+  art: LibraryCardArt; glyphName: ReturnType<typeof characterGlyphName>; who?: string; title: string;
+  ctaLabel: string; metaLine: string; ariaLabel: string; onOpen: () => void;
+  badge?: React.ReactNode; menu?: React.ReactNode; progressPct?: number;
+}) => (
+  <div className="relative aspect-square overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-primary/15 to-lilac/20 shadow-sm">
+    {art.url ? (
+      <img
+        src={art.url}
+        alt=""
+        loading="lazy"
+        className={cn(
+          'absolute inset-0 h-full w-full object-cover',
+          // 초상은 3:4라 정사각에 넣으면 상하가 잘린다 — 얼굴이 사는 위쪽을 남긴다
+          art.kind === 'portrait' && 'object-top',
+        )}
+      />
+    ) : (
+      <div className="absolute inset-0 grid place-items-center">
+        <CharacterGlyph name={glyphName} className="h-1/2 w-1/2 opacity-80" />
+      </div>
+    )}
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={ariaLabel}
+      className="absolute inset-0 flex flex-col justify-end text-left"
+    >
+      <span className="w-full bg-gradient-to-t from-ink/85 via-ink/40 to-transparent px-3 pb-2.5 pt-12 text-primary-foreground">
+        {who && (
+          <span className="block truncate text-[11px] opacity-90">
+            {withSubjectParticle(who)} 기다리고 있어요
+          </span>
+        )}
+        <span className="block text-sm font-bold leading-snug line-clamp-2">{title}</span>
+        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold text-ink">
+          <PenLine className="h-3 w-3" aria-hidden />
+          {ctaLabel}
+        </span>
+        <span className="mt-1 block text-[10px] opacity-75">{metaLine}</span>
+      </span>
+    </button>
+    {badge && <div className="pointer-events-none absolute left-2 top-2">{badge}</div>}
+    {menu && (
+      // 메뉴 탭이 카드 열기로 새지 않게 전파 차단 (키보드 이벤트 포함)
+      <div
+        className="absolute right-1.5 top-1.5"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        {menu}
+      </div>
+    )}
+    {typeof progressPct === 'number' && (
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-ink/20" aria-hidden>
+        <div
+          className="h-full bg-gradient-to-r from-hero-from to-hero-to"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+    )}
+  </div>
+);
 
 /**
  * [S20 · 감사 P2 "가짜 빈 상태"] 조회 중 자리표시 — "없어요"와 "아직 모르겠어요"를
