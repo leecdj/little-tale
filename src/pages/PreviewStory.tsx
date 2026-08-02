@@ -622,6 +622,12 @@ const PreviewStory = () => {
         // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
         const dbPaid = (data.payment_status as string) === 'paid';
         setHasPaidDigital(dbPaid); /* [2026-07-08 결말노출 수정] 재열람도 결제 상태로만 판정 — 플래그 무관 */
+        // [②-0 hasPaid 스코프] 세션 hasPaid는 탭 전역이라 **다른 책**의 결제가 이 책에 전염된다 —
+        // 아래 단조 sync effect가 focus마다 true로 끌어올리므로, DB가 미결제라 말하는 지금
+        // 그 원천(stale 플래그)을 지운다. 이 책이 진짜 결제되면 confirm 경로가 다시 쓴다.
+        if (!dbPaid) {
+          try { sessionStorage.removeItem('hasPaid'); } catch { /* storage 접근 실패는 무해 */ }
+        }
         // self-heal로 재생성한 페이지를 이 책 row에 영속화하도록 dbStoryId를 현재 책 id로 (stale 방지)
         sessionStorage.setItem('dbStoryId', routeStoryId);
         // [ADR-0019] 결제됐는데 본문이 미완이면(Toss 복귀·과거 유실분) 서버 배달로 채운다 —

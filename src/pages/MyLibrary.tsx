@@ -13,6 +13,7 @@ import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
+import { clearPerStorySession } from '@/lib/newStorySession';
 import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, shouldOfferDbResume, excludeCompleted, type AdoptableStory } from '@/lib/dbResume';
 import { waitForValue } from '@/lib/waitForValue';
@@ -276,6 +277,11 @@ const MyLibrary = () => {
     // 클릭 제스처에서 오디오 언락 — HomePage.handleStartStory와 동일 패턴(SPA라 플래그가
     // 라우트 전환을 넘어 유지). 없으면 재개 첫 질문이 무음(첫 제스처 전 자동재생 차단).
     unlockAudioOnGesture();
+    // [②-0] 이어하기도 새 스튜디오 마운트다 — 직전 책의 hasPaid·표지·dbStoryId를 물려받으면
+    // 미결제 책이 결제본으로 열린다(newStorySession.ts P0-5의 책장 진입점 판 — 주석은 진입점이
+    // 둘이라 선언했는데 호출이 여기만 빠져 있었다). 이 책이 실제 결제본이면 StoryStudio 복원이
+    // DB payment_status에서 되살린다.
+    clearPerStorySession(typeof sessionStorage !== 'undefined' ? sessionStorage : undefined);
     navigate('/story-studio/new', {
       state: {
         character: story.customCharacter || story.character,
