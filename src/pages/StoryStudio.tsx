@@ -1816,8 +1816,17 @@ const StoryStudio = () => {
     void generateFirstQuestionRef.current?.();
   };
 
-  /** 이어하기·새로고침 공용 복원 — Q1 재생성 없이 대화·앵커·결제상태 복원 */
-  const restoreFromSavedStory = (resume: SavedStory) => {
+  /**
+   * 이어하기·새로고침 공용 복원 — Q1 재생성 없이 대화·앵커·결제상태 복원.
+   *
+   * `id`·`savedAt`을 **선택**으로 받는다(2026-08-03, ADR-0031 §4). 둘 다 localStorage 캐시의
+   * 산물이라 DB row에는 없다. 책장이 DB에서 바로 이어할 수 있으려면 그 둘 없이도 복원돼야 한다 —
+   * 없으면 첫 자동저장이 캐시를 만들며 채워 준다(아래 `resume.id` 가드 주석 참조).
+   */
+  const restoreFromSavedStory = (resume: Omit<SavedStory, 'id' | 'savedAt'> & {
+    id?: string;
+    savedAt?: number;
+  }) => {
     if (resume.messages?.length) setMessages(resume.messages);
     if (resume.currentQuestion) {
       setCurrentQuestion(resume.currentQuestion);
@@ -1830,9 +1839,20 @@ const StoryStudio = () => {
       visualAnchorBibleRef.current = resume.storyBible;
       setStoryBible(resume.storyBible as unknown as BookStoryBible);
     }
-    setCurrentStoryId(resume.id); // 같은 localStorage 동화를 이어서 업데이트
-    currentStoryIdRef.current = resume.id; // 매핑 보정이 읽는 ref 동기화
-    // [DB 채택 재개] 정확한 DB row를 알고 들어왔으면 자동저장을 그 row로 고정한다.
+    // 🔴 로컬 id는 **있을 때만** 잇는다 (2026-08-03, ADR-0031 §4).
+    //
+    // 이 값은 localStorage 캐시 레코드를 갱신할 대상을 고르는 데만 쓰인다. 없으면
+    // `saveProgress`의 else 분기가 첫 자동저장에서 `saveStory()`로 캐시를 새로 만들고
+    // 그때 `dbStoryIdRef`를 매핑으로 실어 준다 — 즉 **없어도 안전하게 자기 자리를 찾는다.**
+    //
+    // 이 한 줄이 책장의 "채택(adopt)" 단계를 없앤다. 전엔 DB row를 이어하려면 MyLibrary가
+    // `saveStory()`로 로컬 레코드를 먼저 만들어 id를 얻어야 했다(그게 `SavedStory.id` 필수
+    // 타입을 만족시키는 유일한 방법이었다). 이제 DB row를 그대로 넘길 수 있다.
+    if (resume.id) {
+      setCurrentStoryId(resume.id); // 같은 localStorage 캐시를 이어서 업데이트
+      currentStoryIdRef.current = resume.id; // 매핑 보정이 읽는 ref 동기화
+    }
+    // [DB 재개] 정확한 DB row를 알고 들어왔으면 자동저장을 그 row로 고정한다.
     // 이게 없으면 saveProgressToDb가 "프로필 최신 in-progress row" 휴리스틱으로 재추정하는데,
     // 그 휴리스틱은 공유 결함이 등록된 경로다(BACKLOG NEXT — in-progress row 공유·UNIQUE 레이스).
     if (resume.dbStoryId) dbStoryIdRef.current = resume.dbStoryId;

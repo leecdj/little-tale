@@ -262,6 +262,44 @@ export async function loadInProgress(storyId?: string): Promise<InProgressRow | 
 }
 
 /**
+ * 진행중 동화 **전부**를 DB에서 로드 (책장 목록용).
+ *
+ * 🔴 왜 `loadInProgress`와 따로인가 (2026-08-03, ADR-0031 §4)
+ * 저쪽은 **한 책을 정확히 복원**하는 것이 일이라 `.limit(1)`이 맞다. 여기는 **목록**이라
+ * 그 제한이 곧 결함이다 — 책장 진행중 탭이 localStorage를 소스로 쓰던 이유가 이것이었다
+ * (DB에서는 한 권밖에 못 가져오니 나머지를 로컬에서 채웠다). 그래서 "다른 기기에서 만들던
+ * 이야기"라는 **기기 개념의 카드**가 생겼다 — 로컬에 없고 DB에만 있는 그 한 권을 부르는 이름이다.
+ *
+ * 로그인이 전제인 지금 그 구분은 의미가 없다. 계정에 붙은 책은 어느 기기에서 만들었든 내 책이다.
+ *
+ * ⚠️ `payment_status` 필터를 넣지 않는다 — 분류는 `libraryCardKind`가 한다(paid는 완성 탭
+ * 슬롯 소관). 여기서 걸러 버리면 그 판정이 볼 것을 못 본다.
+ */
+export async function loadAllInProgress(): Promise<InProgressRow[]> {
+  const pid = profileId();
+  if (!pid) return [];
+  const { data, error } = await supabase
+    .from('stories')
+    .select('*')
+    .eq('child_profile_id', pid)
+    .eq('status', 'in-progress')
+    .order('last_saved_at', { ascending: false });
+  if (error) {
+    console.error('loadAllInProgress failed', error);
+    return [];
+  }
+  return ((data ?? []) as Record<string, unknown>[]).map((row) => {
+    const savedAt = (row.last_saved_at as string) || (row.updated_at as string) || '';
+    return {
+      id: row.id as string,
+      payment_status: (row.payment_status as string) ?? 'unpaid',
+      dbUpdatedAt: savedAt ? new Date(savedAt).getTime() : 0,
+      row,
+    };
+  });
+}
+
+/**
  * 스토리 완전 삭제 — DB row + 소유 스토리지 객체.
  *
  * ⚠️ 이 함수 이전의 삭제(`deleteSavedStory`)는 **localStorage만** 지우면서
