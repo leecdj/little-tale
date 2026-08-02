@@ -42,6 +42,9 @@ export interface ResumeMessageLike {
 /**
  * 복원 대상 질문 메시지 1개 — 텍스트 판정과 카드 판정이 **같은 메시지**를 봐야 하므로 공유한다.
  * (따로 훑으면 한쪽만 조건이 바뀌었을 때 질문과 카드가 어긋난다.)
+ *
+ * 게이트 2개가 여기 모여 있다 — 이 함수를 거치는 소비부는 전부 같은 판정을 받는다:
+ * 피날레 도달(아래) · **이미 답한 질문**(T3, 루프 안).
  */
 function findRestoreQuestionMessage(
   messages: ResumeMessageLike[] | undefined | null,
@@ -56,7 +59,14 @@ function findRestoreQuestionMessage(
   for (let i = msgs.length - 1; i >= 0; i--) {
     const m = msgs[i];
     // block 있는 메시지(미리보기 카드·재시도 안내)는 질문이 아님
-    if (m?.isAI && !m.block) return m;
+    if (m?.isAI && !m.block) {
+      // [T3] 이 질문 **뒤에** 아이 메시지가 있으면 이미 답한 질문이다 → 되살리면 중복 답변이 된다.
+      // (재시도 안내는 아이 메시지를 롤백하고 붙으므로 여기 안 걸린다 — 정상 복원.)
+      for (let j = i + 1; j < msgs.length; j++) {
+        if (msgs[j] && !msgs[j].isAI) return null;
+      }
+      return m;
+    }
   }
   return null;
 }
@@ -72,6 +82,19 @@ function findRestoreQuestionMessage(
  * ⚠️ Q10까지 답한 상태(피날레 대기)에서는 **되살리지 않는다.**
  * 그 시점의 마지막 AI 메시지는 마무리 멘트인데 `block`이 없어 질문으로 오인된다 →
  * 되살리면 11번째 답변이 기록되고 요약(summary)이 재실행된다(중복 과금 + answers 오염).
+ *
+ * ⚠️ **이미 답한 질문도 되살리지 않는다**(T3 2026-08-02). 답변 수 세기가 아니라
+ * "그 질문 뒤에 아이 메시지가 있는가"로 본다 — 이게 답변 완료의 직접 증거다.
+ *
+ * 재현 경로(유일하게 도달 가능한 상태): Q4에 답하면 `setAnswers`가 먼저 돌고 티저 오퍼
+ * (`block: "preview-offer"`)를 붙인 뒤 `setIsLoading(false)` + return 한다 →
+ * 자동저장이 그 상태를 기록하는데, 저장본의 마지막 **non-block** AI 메시지는 이미 답한 Q4다.
+ * 그대로 되살리면 아이가 같은 질문에 두 번 답하고 `answers`에 중복이 쌓인다(책 본문 입력 오염).
+ * ("답변 직후 다음 질문 대기" 상태는 `isLoading=true`라 자동저장 자체가 안 돈다.
+ *  게임(Q5)은 종료 시에야 답을 확정하므로 질문 뒤에 아이 메시지가 없다 → 정상 복원된다.)
+ *
+ * 카드를 안 깔아도 막다른 길이 아니다 — 그 상태엔 티저 오퍼 카드가 함께 복원되고,
+ * `flushPendingQuestionAfterPreview`는 ref가 비어도 `answers`에서 컨텍스트를 되만든다.
  */
 export function resolveRestoreChoicePrompt(
   messages: ResumeMessageLike[] | undefined | null,
