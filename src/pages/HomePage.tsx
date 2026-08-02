@@ -1,6 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
+// [사운드 팔레트 ① · DESIGN §12] 입장 로고음
+import { sfxAppEnter } from '@/lib/uxSfx';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
 import { savePendingStoryStart } from '@/lib/pendingStoryStart';
@@ -139,6 +141,12 @@ const HomePage = () => {
   const handleStartStory = useCallback((finalTheme: string, finalLanguage: string) => {
     // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
     unlockAudioOnGesture();
+    // [사운드 팔레트 ① · DESIGN §12] 입장 로고음 "별가루 상승" — 디즈니식 2초 입장 의식.
+    // 팔레트는 "앱에 들어오는 순간"이라 적었지만 **첫 로드에는 소리를 낼 수 없다**(오토플레이
+    // 정책). 그래서 의식을 **이야기가 시작되는 첫 제스처**에 건다 — 실제로 여기가 "세계에
+    // 들어가는" 순간이고, 랜딩을 스쳐 지나가는 방문자에게는 울리지 않아 남용도 안 된다.
+    // 게이트로 로그인 왕복을 하더라도 돌아와 다시 이 자리를 지나므로 의식이 유실되지 않는다.
+    sfxAppEnter();
     // 이야기 1권 범위 세션 키 정리 — navigate **전에** 해야 한다.
     // StoryStudio가 `useState(() => sessionStorage.getItem('hasPaid'))`로 마운트 시 1회 읽으므로,
     // 여기서 지우지 않으면 1권 결제 후 같은 탭의 2권째가 Q4 티저를 스킵하고
