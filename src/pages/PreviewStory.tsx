@@ -29,7 +29,8 @@ import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
-import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import type { Persona } from "@/lib/voicePersonas";
@@ -709,9 +710,11 @@ const PreviewStory = () => {
           isGeneratingImage: false
         }));
         setStoryPages(pages);
-        // Model C (Phase 3A): 무료 미리보기 구간(표지 + FREE_PREVIEW_PAGES장)만 즉시 생성. 나머지는 결제 후.
+        // Model C (Phase 3A): 무료 구간만 즉시 생성. [lazy 2026-08-02] 그중에서도 진입 즉시는
+        // eager 몫(1·2쪽)만 — 3·4쪽은 도달 기반 effect가 굽는다(previewLazyImages.ts 계약).
+        // 표지·1쪽 이탈자 몫의 3·4쪽(≈102원) 낭비 제거. 보여주는 장수는 불변.
         const hasPaidNow = sessionStorage.getItem("hasPaid") === "true";
-        const initialTargets = hasPaidNow ? pages : pages.slice(0, FREE_PREVIEW_PAGES);
+        const initialTargets = hasPaidNow ? pages : pages.slice(0, PREVIEW_EAGER_PAGES);
         generateAllImages(initialTargets);
       } catch (error) {
         // [P0-1 감사 2026-08-02] 플레이스홀더 책을 렌더하면 안 된다 — 이 화면은 결제 모달이
@@ -1063,13 +1066,16 @@ const PreviewStory = () => {
     // 생성 중 결제 등으로 추가 요청이 들어왔으면 최신 스냅샷(무료 imageUrl 반영)으로 나머지 생성
     if (genPendingRef.current) {
       genPendingRef.current = false;
-      void generateAllImages(storyPagesRef.current);
+      // [lazy 2026-08-02] 무료 스코프 안전벽 — 이 재실행은 원래 "결제 후 나머지 생성"용인데,
+      // lazy가 무료 중에도 pending을 세우므로 전체(20장)를 그대로 넘기면 유료 페이지로
+      // 402를 쏜다(선재 결함이 lazy로 상시화되는 것을 차단).
+      void generateAllImages(scopeTargetsForFree(storyPagesRef.current, hasPaidDigitalRef.current));
     } else if (willRetry) {
       // 일시적 Gemini 과부하(503)로 실패한 페이지를 잠시 후 재시도 (세션 앵커 유지 → 같은 캐릭터로 일관).
       // 최대 2회 지연 재시도로 무한루프 방지.
       retryPassRef.current += 1;
       window.setTimeout(() => {
-        if (isMountedRef.current) void generateAllImages(storyPagesRef.current);
+        if (isMountedRef.current) void generateAllImages(scopeTargetsForFree(storyPagesRef.current, hasPaidDigitalRef.current));
       }, 8000);
     }
   };
@@ -1341,6 +1347,25 @@ const PreviewStory = () => {
    *    setHasPaidDigital(dbPaid)를 하며 sessionStorage에 쓰지 않는다.
    */
   const hasPaidDigitalRef = useRef(hasPaidDigital);
+
+  // [lazy 2026-08-02] 도달 기반 무료 이미지 생성 — 3·4쪽은 독자가 가까워질 때 굽는다
+  //   (previewLazyImages.ts 계약: 도달 쪽수 +1 선행, 무료 경계 절대 불침범).
+  //   flip 인덱스는 시트 단위(데스크톱 = 쪽당 그림·글 2장)라 쪽수로 환산해 판정한다.
+  //   generateAllImages는 페이지 단위 디덥 + single-flight(pending)라 중복 호출에 안전하고,
+  //   그 pending 재실행은 scopeTargetsForFree가 무료 경계 안에 가둔다.
+  useEffect(() => {
+    if (hasPaidDigital) return; // 유료는 전량 생성 경로 그대로
+    const storyPageNow = flipIndexToStoryPage(
+      currentPage,
+      computeTotalFlipPages(STORYBOOK_PAGE_COUNT, mobileSpread),
+      mobileSpread,
+    );
+    if (freeImagePageCap(storyPageNow) <= PREVIEW_EAGER_PAGES) return; // eager 몫은 마운트가 이미 처리
+    const targets = lazyFreeTargets(storyPagesRef.current, storyPageNow);
+    if (targets.length) void generateAllImages(targets);
+    // generateAllImages는 비메모이즈 함수라 deps에서 뺀다(파일 관례) — 트리거는 도달·결제 상태다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, hasPaidDigital, mobileSpread]);
   useEffect(() => { hasPaidDigitalRef.current = hasPaidDigital; }, [hasPaidDigital]);
 
   // [F9] 재방문 시 공유 상태 복원 — 이게 없으면 이미 공유 중인 책에서도 "공유 끄기"가
