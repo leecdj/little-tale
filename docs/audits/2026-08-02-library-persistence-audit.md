@@ -111,8 +111,10 @@
 4. **책장 DB 단일 소스** — "다른 기기에서 만들던 이야기" 카드와 "채택" 단계 소멸(localStorage가 주
    저장소이던 1세대 구조의 잔재 — 로그인 전제에선 계정에 붙은 책은 어느 기기든 그냥 내 책이다).
    10건 캡·브라우저 청소·기기 교체가 "책이 사라졌다"로 나타나는 경로가 닫힌다.
-   스키마 확장 동반: `stories.story_level` 부재 · `character_data`가 `avatarImageUrl`·
-   `selectedArtStyleVariantIndex` 미탑재(`bookTypes.ts:28-68`) — 확장 없이 단일화하면 영구 유실.
+   ✅ **완료(2026-08-03)**. ~~스키마 확장 동반~~ → **마이그레이션 불필요로 판명**(ADR-0031 §4 정정):
+   세 필드 모두 기존 폴백이 이미 커버한다(sprout 단일 폴백 · `storyBible.visualAnchor` 초상 ·
+   이어하기의 초상 재생성 스킵). 채택 폐지의 유일한 실제 결손은 `SavedStory.id`(타입 제약)였고
+   `restoreFromSavedStory`의 조건문 하나로 해소했다.
 
 ### ③-B 배치 — 마무리 (③-A·② 후)
 

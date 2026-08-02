@@ -126,26 +126,36 @@ const codeOnly = (src: string) =>
     .join("\n");
 const library = codeOnly(readFileSync(join(srcDir, "pages", "MyLibrary.tsx"), "utf8"));
 
-test("🔴 [배선] 제외 집합이 3원(완성·preview-ready·paid)을 전부 포함한다", () => {
+test("🔴 [배선] 진행 중 목록이 소스에서 paid·완성본을 걸러낸다 (분할의 구조적 보장)", () => {
+  // 🔴 [2026-08-03 교체 — ADR-0031 §4] 옛 계약은 "제외 집합 3원(완성·preview-ready·paid)"이었다.
+  // 소스가 둘(localStorage 목록 + DB 단일행)이라 겹치는 것을 **빼는 필터**가 필요했고,
+  // PR#841이 거기에 paid를 추가해 "이어하기 + 그림 만드는 중" 두 카드 결함을 고쳤다.
+  //
+  // 소스가 DB 하나가 되면서 그 셋이 전부 **소스에서** 걸러진다 —
+  //  · 완성본: 조회가 status='in-progress'라 애초에 안 온다
+  //  · paid:   libraryCardKind가 paid-in-progress로 판정 → 아래 종류 필터가 버린다
+  //  · preview-ready: 같은 row가 한 장만 만들어지므로 겹칠 상대가 없다
+  // 즉 PR#841이 필터로 막은 결함을 **구조가** 막는다. 검사 대상을 그 구조로 올린다.
+  assert.match(library, /loadAllInProgress\(/, "진행중 목록을 DB에서 읽지 않는다");
   assert.match(
     library,
-    /completedStorybooks\.map\(\(b\) => b\.id\)/,
-    "완성 책이 로컬 카드 제외 집합에 없다(T7 회귀)",
+    /kind !== 'preview-ready' && kind !== 'chat-in-progress'/,
+    "종류 필터가 없다 — paid 책이 진행 중 탭에 섞여 '이어하기'로 뜬다(②-5 회귀)",
   );
-  assert.match(
-    library,
-    /previewReady \? \[previewReady\.id\] : \[\]/,
-    "preview-ready 책이 제외 집합에 없다(②-2 회귀)",
-  );
-  assert.match(
-    library,
-    /\.\.\.paidInProgress\.map\(\(b\) => b\.id\)/,
-    "결제 완료 책이 제외 집합에 없다 — 같은 책이 '이어하기'+'그림 만드는 중' 두 카드로 뜬다(②-5)",
+  assert.ok(
+    !/excludeCompleted|shouldOfferDbResume/.test(library),
+    "로컬-DB 이중목록 조정이 남아 있다 — 소스가 둘이면 겹침이 다시 가능해진다",
   );
 });
 
-test("🔴 [배선] preview-ready 분기가 dbResume을 명시적으로 비운다 (상호배제)", () => {
-  assert.match(library, /setDbResume\(null\); \/\/ 같은 책이 챗 카드로도 뜨면 분할 위반/);
+test("🔴 [배선] 한 row는 정확히 한 장 — 별도 카드 state가 없다 (상호배제)", () => {
+  // 옛 계약은 setDbResume(null)(preview-ready 분기가 챗 카드를 명시적으로 비움)이었다.
+  // 두 state가 각자 카드를 만들었기 때문이다. 이제 통합 목록 하나뿐이라 비울 대상이 없다 —
+  // 별도 state가 되살아나면 목록 밖에서 카드가 또 생겨 분할이 깨진다.
+  assert.ok(
+    !/setDbResume|setPreviewReady/.test(library),
+    "별도 카드 state가 남아 있다 — 통합 목록 밖에서 카드를 또 만들면 한 책 두 카드가 된다",
+  );
 });
 
 test("🔴 [배선] 완성 탭 뱃지·빈 상태 판정이 paidInProgress를 센다", () => {

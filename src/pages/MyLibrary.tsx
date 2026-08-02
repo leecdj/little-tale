@@ -12,12 +12,12 @@ import { Mascot } from '@/components/ui/Mascot';
 import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
-import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
+import { getSavedStories, deleteSavedStory, SavedStory } from '@/lib/storyStorage';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { libraryCardKind, pagesLengthOf } from '@/lib/libraryCardKind';
 import { firstPageImageUrlOf, resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
-import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
-import { dbRowToSavedStory, shouldOfferDbResume, excludeCompleted, type AdoptableStory } from '@/lib/dbResume';
+import { deleteStoryEverywhere, loadAllInProgress } from '@/lib/storyPersistence';
+import { dbRowToSavedStory, type AdoptableStory } from '@/lib/dbResume';
 import { waitForValue } from '@/lib/waitForValue';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -25,6 +25,9 @@ import {
   DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
 import { getQuestionCountForLevel, ENABLE_PHYSICAL_GOODS } from '@/lib/storyConstants';
+
+/** 제품은 sprout 단일(ADR-0018) — 진행중 카드의 분모. */
+const SPROUT_QUESTIONS = getQuestionCountForLevel('sprout');
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -78,17 +81,21 @@ const MyLibrary = () => {
    * "채택(adopt)"해 기존 이어하기 경로를 그대로 탄다. 로컬 기록이 이미 그 row를
    * 가리키면(dbStoryId 매핑) 제안하지 않는다. 매핑 규칙·fail-closed = src/lib/dbResume.ts.
    */
-  const [dbResume, setDbResume] = useState<{ rowId: string; story: AdoptableStory; savedAtMs: number } | null>(null);
   /**
-   * [②-2 · ADR-0030] 미리보기까지 간 미결제 책 — `/preview/:id` 재진입 카드.
-   * 판정은 libraryCardKind(pages ≥ 1) — 이 상태는 지금까지 어떤 카드도 없어서
-   * "무료 4장까지 봤는데 책장에 없다"(감사 촉발 증상)가 났다.
+   * 진행중 탭의 **단일 목록**. 소스는 DB 하나다(ADR-0031 §4).
+   * `kind`는 `libraryCardKind` 판정 결과 — 미리보기 준비됨 / 챗 이어하기 둘뿐이다
+   * (completed·paid는 그 판정이 걸러 완성 탭 소관으로 보낸다).
    */
-  const [previewReady, setPreviewReady] = useState<{
-    id: string; title: string; savedAtMs: number;
-    /** [정사각 카드] 이탈 시점을 따라가는 그림(삽화>초상>글리프)과 캐릭터 호명용 이름 */
-    art: LibraryCardArt; who?: string;
-  } | null>(null);
+  const [inProgressCards, setInProgressCards] = useState<Array<{
+    id: string;
+    kind: 'preview-ready' | 'chat-in-progress';
+    title: string;
+    savedAtMs: number;
+    art: LibraryCardArt;
+    who?: string;
+    answersCount: number;
+    resume: AdoptableStory | null;
+  }>>([]);
 
   useEffect(() => {
     // [S18] dev 전용 `?_shelf=1` — DB 없이 표지 그리드·입고 연출을 실컴포넌트로 검수.
@@ -141,54 +148,54 @@ const MyLibrary = () => {
      * 기다려 스켈레톤이 2배로 길어졌다(실측). 각 조회의 finally가 자기 탭만 연다.
      */
     const inProgressTask = (async () => {
-      // 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다
-      // (loadInProgress는 내부에서 프로필 없음/에러 시 null).
+      // 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다.
       try {
-        // [②-2 · 설계검토 경고 8] 완성 탭과 같은 프로필 키 대기 — 안 기다리면 /my-library 직접
-        // 착지에서 DB 카드(preview-ready·dbResume)가 "없음"으로 확정된다(재조회 트리거 0).
-        // 정상 경로(키 이미 준비)는 지연 0. storage 차단 환경은 waitForValue에 들어가지 않고
-        // 즉시 포기한다(완성 탭 주석의 근거 그대로). 구 코드가 대기를 뺀 이유(로컬 목록 지연)는
-        // preview-ready 카드가 전환 직결이 되면서 트레이드오프가 뒤집혔다.
+        // 프로필 키 대기 — 안 기다리면 /my-library 직접 착지에서 목록이 "없음"으로 확정된다
+        // (재조회 트리거 0). 정상 경로(키 이미 준비)는 지연 0.
         const profileStore = safeLocalStorage();
         if (profileStore) await waitForValue(() => profileStore.getItem('anon_child_profile_id'));
-        const inprog = await loadInProgress();
-        // [ADR-0030] 한 row = 정확히 한 카드(libraryCardKind 분할). paid는 완성 탭 슬롯 소관
-        // (dbResume도 기존부터 paid를 거부), pages≥1 = 미리보기 재진입, 그 외 = 챗 이어하기 제안.
-        const kind = inprog
-          ? libraryCardKind({
-              status: 'in-progress',
-              payment_status: inprog.payment_status,
-              pagesLength: pagesLengthOf(inprog.row.pages),
-            })
-          : null;
-        if (inprog && kind === 'preview-ready') {
-          const r = inprog.row as { final_title?: unknown; title?: unknown; character_data?: { name?: unknown } | null };
-          setPreviewReady({
-            id: inprog.id,
-            title:
-              (typeof r.final_title === 'string' && r.final_title) ||
-              (typeof r.title === 'string' && r.title !== '새 이야기' && r.title) ||
-              '나만의 동화책',
-            savedAtMs: inprog.dbUpdatedAt,
-            art: resolveLibraryCardArt({
-              firstPageImageUrl: firstPageImageUrlOf(inprog.row.pages),
-              storyBible: inprog.row.story_bible,
-            }),
-            who: typeof r.character_data?.name === 'string' ? r.character_data.name : undefined,
+
+        // 🔴 [ADR-0031 §4] 진행중 목록의 소스는 **DB 하나**다.
+        // 전엔 localStorage 배열이 목록이고 DB는 `.limit(1)`로 한 권만 봤다. 그래서 로컬에
+        // 없고 DB에만 있는 책을 "다른 기기에서 만들던 이야기"라는 **별도 카드**로 불렀고,
+        // 이어하려면 로컬로 복사하는 "채택" 단계를 거쳐야 했다. 로그인이 전제인 지금
+        // 그 구분은 의미가 없다 — 계정에 붙은 책은 어느 기기에서 만들었든 내 책이다.
+        const rows = await loadAllInProgress();
+        // [ADR-0030] 한 row = 정확히 한 카드. paid는 여기서 걸러져 완성 탭 슬롯으로 간다 —
+        // 즉 **이 목록엔 미결제만 남는다**(아래 삭제가 DB까지 지워도 안전한 구조적 근거).
+        const cards = rows.flatMap((r) => {
+          const kind = libraryCardKind({
+            status: 'in-progress',
+            payment_status: r.payment_status,
+            pagesLength: pagesLengthOf(r.row.pages),
           });
-          setDbResume(null); // 같은 책이 챗 카드로도 뜨면 분할 위반(한 책 두 카드)
-        } else {
-          setPreviewReady(null);
-          if (inprog && shouldOfferDbResume(inprog.id, saved)) {
-            const mapped = dbRowToSavedStory(inprog);
-            setDbResume(mapped ? { rowId: inprog.id, story: mapped, savedAtMs: inprog.dbUpdatedAt } : null);
-          } else {
-            setDbResume(null);
-          }
-        }
+          if (kind !== 'preview-ready' && kind !== 'chat-in-progress') return [];
+          const raw = r.row as { final_title?: unknown; title?: unknown; character_data?: { name?: unknown } | null };
+          const title =
+            (typeof raw.final_title === 'string' && raw.final_title) ||
+            (typeof raw.title === 'string' && raw.title !== '새 이야기' && raw.title) ||
+            (kind === 'preview-ready' ? '나만의 동화책' : '이야기');
+          // 챗 이어하기 카드는 복원 가능한 형태를 실제로 만들 수 있을 때만 띄운다(fail-closed) —
+          // 못 만들면 눌러도 빈 스튜디오가 열린다.
+          const resume = kind === 'chat-in-progress' ? dbRowToSavedStory(r) : null;
+          if (kind === 'chat-in-progress' && !resume) return [];
+          return [{
+            id: r.id,
+            kind,
+            title,
+            savedAtMs: r.dbUpdatedAt,
+            art: resolveLibraryCardArt({
+              firstPageImageUrl: firstPageImageUrlOf(r.row.pages),
+              storyBible: r.row.story_bible,
+            }),
+            who: typeof raw.character_data?.name === 'string' ? raw.character_data.name : undefined,
+            answersCount: Array.isArray(r.row.answers) ? r.row.answers.length : 0,
+            resume,
+          }];
+        });
+        setInProgressCards(cards);
       } catch {
-        setDbResume(null);
-        setPreviewReady(null);
+        setInProgressCards([]);
       } finally {
         setIsLoadingInProgress(false);
       }
@@ -321,7 +328,15 @@ const MyLibrary = () => {
     }
   };
 
-  const handleContinue = (story: SavedStory) => {
+  /**
+   * 이 DB row에 대응하는 **로컬 캐시** 기록 id. 삭제 시 캐시까지 함께 지우려고 찾는다 —
+   * 안 지우면 보이지 않는 고아 레코드가 남아 10건 캡을 갉아먹는다.
+   * 없으면 undefined(다른 기기에서 만든 책 등) — 그것도 정상이다.
+   */
+  const localIdForDbStory = (dbStoryId: string): string | undefined =>
+    stories.find((s) => s.dbStoryId === dbStoryId)?.id;
+
+  const handleContinue = (story: AdoptableStory & { id?: string; dbStoryId?: string }) => {
     // 클릭 제스처에서 오디오 언락 — HomePage.handleStartStory와 동일 패턴(SPA라 플래그가
     // 라우트 전환을 넘어 유지). 없으면 재개 첫 질문이 무음(첫 제스처 전 자동재생 차단).
     unlockAudioOnGesture();
@@ -342,27 +357,13 @@ const MyLibrary = () => {
   };
 
   /**
-   * DB 진행분 이어하기 — 로컬로 채택 후 기존 경로 재사용.
-   * saveStory가 실패(쿼터 등)하면 채택 없이 멈추고 알린다 — 반쯤 채택된 상태로
-   * 스튜디오에 들어가면 자동저장이 어느 기록을 갱신할지 모호해진다.
+   * 🔴 여기 `handleContinueDb`(채택)가 있었다 — 2026-08-03 제거(ADR-0031 §4).
+   *
+   * DB row를 이어하려면 `saveStory()`로 로컬 레코드를 먼저 만들어 id를 얻어야 했다.
+   * `restoreFromSavedStory`가 `SavedStory.id`(로컬 캐시의 산물)를 필수로 요구했기 때문이다.
+   * 그 요구를 선택으로 바꾸자(StoryStudio) 왕복 자체가 필요 없어졌다 — 이제 DB에서 만든
+   * 복원 형태를 `handleContinue`에 그대로 넘긴다. 로컬 캐시는 첫 자동저장이 사후에 만든다.
    */
-  const handleContinueDb = () => {
-    if (!dbResume) return;
-    try {
-      const localId = saveStory(dbResume.story);
-      const adopted = getSavedStory(localId);
-      if (!adopted) throw new Error('adopted story not found');
-      setDbResume(null);
-      handleContinue(adopted);
-    } catch (e) {
-      console.error('DB 진행분 채택 실패', e);
-      toast({
-        title: '이어하기를 준비하지 못했어요',
-        description: '잠시 후 다시 시도해 주세요.',
-        variant: 'destructive',
-      });
-    }
-  };
 
   const getRelativeTime = (timestamp: number) => {
     const diff = Date.now() - timestamp;
@@ -391,34 +392,36 @@ const MyLibrary = () => {
     characterGlyphName(story.customCharacter?.type || '');
 
   /**
-   * [T7] 진행 중 탭에 보일 로컬 기록 — 완성된 책은 뺀다.
-   * 완성돼도 로컬 SavedStory를 지우는 코드가 없어 같은 책이 두 탭에 동시에 떴다(CEO 실측).
-   * 근거·왜 삭제가 아니라 필터인지는 excludeCompleted 주석.
-   * ⚠️ 아래 완성됨 탭의 삭제 흐름(`stories.find(...)`)은 **원본 stories를 그대로 써야 한다** —
-   *    거기서 찾는 대상이 바로 여기서 걸러낸 그 기록이다(로컬 기록까지 지워야 완전 삭제).
+   * 🔴 여기 `completedIds` / `inProgressStories`(=`excludeCompleted`) 계산이 있었다
+   * — 2026-08-03 제거(ADR-0031 §4).
+   *
+   * 진행중 목록이 localStorage였을 때, 완성된 책의 로컬 기록이 안 지워져 **같은 책이 두 탭에
+   * 동시에 뜨는** 문제를 필터로 막던 자리다. 목록이 DB 소스가 된 지금은 `status='in-progress'`
+   * 조회 자체가 완성본을 배제하므로 필터할 대상이 없다 — 겹침이 **구조적으로 불가능**해졌다.
+   *
+   * ⚠️ 로컬 `stories`는 남는다. 완성 탭 삭제가 대응 로컬 기록을 함께 지우려고 찾고
+   * (`stories.find`), 진행중 삭제도 `localIdForDbStory`로 같은 일을 한다.
    */
-  const completedIds = useMemo(
-    // [②-2] preview-ready 카드가 뜬 책의 로컬 기록도 함께 거른다 — 안 거르면 같은 책이
-    // "10/10 이어하기"(죽은 챗행)와 "미리보기 준비됨" 두 카드로 동시에 뜬다(분할 위반).
-    () => new Set([
-      ...completedStorybooks.map((b) => b.id),
-      ...(previewReady ? [previewReady.id] : []),
-      // [②-5] 결제 완료 책(paid + in-progress)의 로컬 챗 기록도 거른다 — 안 거르면 같은
-      // 책이 진행 중 탭 "이어하기"(이미 끝난 챗)와 완성 탭 "그림 만드는 중" 두 카드로
-      // 동시에 뜬다. 결제 고객을 Q&A로 되돌리는 카드는 유해하다(dbRowToSavedStory의
-      // paid 거부와 같은 근거 — 그 가드는 채택 경로만 막고 기존 로컬 기록은 못 막았다).
-      ...paidInProgress.map((b) => b.id),
-    ]),
-    [completedStorybooks, previewReady, paidInProgress],
-  );
-  const inProgressStories = useMemo(
-    () => excludeCompleted(stories, completedIds),
-    [stories, completedIds],
-  );
-
-  const inProgressCount = inProgressStories.length + (dbResume ? 1 : 0) + (previewReady ? 1 : 0);
-  // [②-5] 완성 탭 뱃지·CTA 판정은 탭에 실제 렌더되는 카드 수와 같아야 한다 — paidInProgress를
-  // 빼면 "그림 만드는 중" 카드만 있는 탭이 뱃지 0 + 헤더 CTA 숨김(빈 상태 CTA도 없음)이 된다.
+  /**
+   * 🔴 여기 `completedIds` / `inProgressStories`(=`excludeCompleted`) 계산이 있었다
+   * — 2026-08-03 제거(ADR-0031 §4).
+   *
+   * 진행중 목록이 localStorage였을 때 **같은 책이 두 카드로 뜨는 것**을 필터로 막던 자리다.
+   * 세 종류를 걸렀다: 완성본(②-2) · preview-ready(②-2) · **결제 완료본(②-5, PR#841)**.
+   *
+   * 목록이 DB 소스가 된 지금 그 셋이 전부 **소스에서** 걸러진다:
+   * · 완성본 — 조회 자체가 `status='in-progress'`라 애초에 안 온다
+   * · preview-ready·paid — `libraryCardKind` 판정이 `paid-in-progress`를 진행중 목록에서
+   *   제외한다(위 `inProgressTask`의 `flatMap`이 그 종류를 버린다)
+   * 즉 겹침이 **구조적으로 불가능**해졌다 — PR#841이 필터로 고친 결함을 구조가 대신 막는다.
+   *
+   * ⚠️ 로컬 `stories`는 남는다. 완성 탭 삭제가 대응 로컬 기록을 함께 지우려고 찾고
+   * (`stories.find`), 진행중 삭제도 `localIdForDbStory`로 같은 일을 한다.
+   */
+  const inProgressCount = inProgressCards.length;
+  // [②-5 · PR#841 유지] 완성 탭 뱃지·CTA 판정은 그 탭에 실제 렌더되는 카드 수와 같아야 한다 —
+  // paidInProgress를 빼면 "그림 만드는 중" 카드만 있는 탭이 뱃지 0 + 헤더 CTA 숨김이 된다
+  // (빈 상태 CTA도 없어 새 동화책 진입로가 통째로 사라진다). 이 탭은 이번 변경 대상이 아니다.
   const completedCount = completedStorybooks.length + paidInProgress.length;
   /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
@@ -490,7 +493,7 @@ const MyLibrary = () => {
                 (세션 정리 포함), 삭제는 로컬 카드에만(ADR-0012 §2 — DB row 공유). */}
             {isLoadingInProgress ? (
               <LibrarySkeleton />
-            ) : inProgressStories.length === 0 && !dbResume && !previewReady ? (
+            ) : inProgressCards.length === 0 ? (
               <EmptyState
                 title="진행 중인 이야기가 없어요"
                 description="새 동화책을 만들어보세요!"
@@ -499,54 +502,38 @@ const MyLibrary = () => {
               />
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {previewReady && (
+                {/* 🔴 [ADR-0031 §4] 카드 블록이 셋이었다 — 미리보기 준비됨 / "다른 기기" / 로컬 진행중.
+                    셋으로 갈린 이유는 소스가 둘(localStorage 배열 + DB 단일행)이었기 때문이지
+                    사용자에게 의미가 있어서가 아니었다. 소스가 DB 하나가 되어 목록도 하나다.
+                    종류(미리보기 준비 vs 챗 진행중)는 `libraryCardKind`가 이미 판정해 뒀다. */}
+                {inProgressCards.map((card) => (
                   <SquareStoryCard
-                    art={previewReady.art}
+                    key={card.id}
+                    art={card.art}
                     glyphName={characterGlyphName('')}
-                    who={previewReady.who}
-                    title={previewReady.title}
-                    ctaLabel="이어서 보기"
-                    metaLine={`무료 미리보기 · ${previewReady.savedAtMs > 0 ? getRelativeTime(previewReady.savedAtMs) : '준비됨'}`}
-                    ariaLabel={`${previewReady.title} 미리보기 이어서 보기`}
-                    onOpen={() => navigate(`/preview/${previewReady.id}`, { state: FROM_LIBRARY })}
-                  />
-                )}
-                {dbResume && (
-                  <SquareStoryCard
-                    art={resolveLibraryCardArt({
-                      customCharacter: dbResume.story.customCharacter,
-                      storyBible: dbResume.story.storyBible,
-                    })}
-                    glyphName={characterGlyphName(dbResume.story.customCharacter?.type || '')}
-                    who={dbResume.story.customCharacter?.name}
-                    title={String(dbResume.story.storyTitle || '만드는 중인 이야기')}
-                    badge={
-                      <span className="inline-flex items-center gap-1 rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-bold text-primary">
-                        <CloudDownload className="h-3 w-3" aria-hidden /> 다른 기기
-                      </span>
+                    who={card.who}
+                    title={card.title}
+                    ctaLabel={card.kind === 'preview-ready' ? '이어서 보기' : '이어 만들기'}
+                    metaLine={
+                      card.kind === 'preview-ready'
+                        ? `무료 미리보기 · ${card.savedAtMs > 0 ? getRelativeTime(card.savedAtMs) : '준비됨'}`
+                        : `${Math.min(card.answersCount + 1, SPROUT_QUESTIONS)}/${SPROUT_QUESTIONS}${card.savedAtMs > 0 ? ` · ${getRelativeTime(card.savedAtMs)}` : ''}`
                     }
-                    ctaLabel="이어 만들기"
-                    metaLine={`${Math.min(dbResume.story.currentQuestion, getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout'))}/${getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')}${dbResume.savedAtMs > 0 ? ` · ${getRelativeTime(dbResume.savedAtMs)}` : ''}`}
-                    progressPct={Math.min(100, Math.round((dbResume.story.currentQuestion / getQuestionCountForLevel(dbResume.story.storyLevel ?? 'sprout')) * 100))}
-                    ariaLabel={`${dbResume.story.storyTitle || '만드는 중인 이야기'} 이어 만들기 (다른 기기 진행분)`}
-                    onOpen={handleContinueDb}
-                  />
-                )}
-                {inProgressStories.map((story) => (
-                  <SquareStoryCard
-                    key={story.id}
-                    art={resolveLibraryCardArt({
-                      customCharacter: story.customCharacter,
-                      storyBible: story.storyBible,
-                    })}
-                    glyphName={characterArt(story)}
-                    who={typeof story.character?.name === 'string' ? story.character.name : undefined}
-                    title={String(story.storyTitle || '만드는 중인 이야기')}
-                    ctaLabel="이어 만들기"
-                    metaLine={`${Math.min(story.currentQuestion, totalQuestions(story))}/${totalQuestions(story)} · ${getRelativeTime(story.savedAt)}`}
-                    progressPct={Math.min(100, Math.round((story.currentQuestion / totalQuestions(story)) * 100))}
-                    ariaLabel={`${story.storyTitle || '만드는 중인 이야기'} 이어 만들기`}
-                    onOpen={() => handleContinue(story)}
+                    progressPct={
+                      card.kind === 'preview-ready'
+                        ? 100
+                        : Math.min(100, Math.round((card.answersCount / SPROUT_QUESTIONS) * 100))
+                    }
+                    ariaLabel={
+                      card.kind === 'preview-ready'
+                        ? `${card.title} 미리보기 이어서 보기`
+                        : `${card.title} 이어 만들기`
+                    }
+                    onOpen={() =>
+                      card.kind === 'preview-ready'
+                        ? navigate(`/preview/${card.id}`, { state: FROM_LIBRARY })
+                        : card.resume && handleContinue({ ...card.resume, dbStoryId: card.id })
+                    }
                     menu={
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -560,10 +547,16 @@ const MyLibrary = () => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="rounded-xl">
+                          {/* 🔴 이제 DB까지 지운다. 전엔 로컬 기록만 지웠는데(ADR-0012 §2),
+                              근거는 "여러 로컬 기록이 한 DB row를 공유해 남의 책이 함께 죽는다"였다.
+                              row 재사용을 폐기해(#835) 공유가 구조적으로 불가능해졌고,
+                              목록이 DB 소스가 된 지금은 로컬만 지우면 **새로고침에 되살아난다**.
+                              결제된 책은 `libraryCardKind`가 위에서 걸러 이 목록에 오지 않는다. */}
                           <DropdownMenuItem
                             onClick={() => setPendingDelete({
-                              title: story.storyTitle || '이야기',
-                              localStoryId: story.id,
+                              title: card.title,
+                              dbStoryId: card.id,
+                              localStoryId: localIdForDbStory(card.id),
                             })}
                             className="text-destructive focus:text-destructive gap-2"
                           >
