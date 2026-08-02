@@ -35,6 +35,30 @@ export interface ResumeMessageLike {
   isAI: boolean;
   /** 미리보기 카드·재시도 안내 등 — 질문이 아님 */
   block?: unknown;
+  /** [T2] 그 질문에 실제로 표시했던 선택 카드 2장. 이어하기가 이걸 그대로 되살린다. */
+  choices?: unknown;
+}
+
+/**
+ * 복원 대상 질문 메시지 1개 — 텍스트 판정과 카드 판정이 **같은 메시지**를 봐야 하므로 공유한다.
+ * (따로 훑으면 한쪽만 조건이 바뀌었을 때 질문과 카드가 어긋난다.)
+ */
+function findRestoreQuestionMessage(
+  messages: ResumeMessageLike[] | undefined | null,
+  answers: unknown[] | undefined | null,
+  totalQuestions: number,
+): ResumeMessageLike | null {
+  const answered = answers?.length ?? 0;
+  // 피날레 도달 — 카드가 아니라 제목 선택이 이어져야 한다
+  if (totalQuestions > 0 && answered >= totalQuestions) return null;
+
+  const msgs = messages ?? [];
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    // block 있는 메시지(미리보기 카드·재시도 안내)는 질문이 아님
+    if (m?.isAI && !m.block) return m;
+  }
+  return null;
 }
 
 /**
@@ -54,20 +78,33 @@ export function resolveRestoreChoicePrompt(
   answers: unknown[] | undefined | null,
   totalQuestions: number,
 ): string | null {
-  const answered = answers?.length ?? 0;
-  // 피날레 도달 — 카드가 아니라 제목 선택이 이어져야 한다
-  if (totalQuestions > 0 && answered >= totalQuestions) return null;
+  const m = findRestoreQuestionMessage(messages, answers, totalQuestions);
+  if (!m) return null;
+  const t = typeof m.text === "string" ? m.text.trim() : "";
+  return t.length > 0 ? m.text : null;
+}
 
-  const msgs = messages ?? [];
-  for (let i = msgs.length - 1; i >= 0; i--) {
-    const m = msgs[i];
-    // block 있는 메시지(미리보기 카드·재시도 안내)는 질문이 아님
-    if (m?.isAI && !m.block) {
-      const t = typeof m.text === "string" ? m.text.trim() : "";
-      return t.length > 0 ? m.text : null;
-    }
-  }
-  return null;
+/**
+ * 복원할 **선택 카드 2장**. 되살릴 게 없으면 null(= 기존 폴백 경로 그대로).
+ *
+ * 배경(T2 2026-08-02): 이어하기 첫 턴만 카드에 그림이 없고 저작 문구도 아니었다.
+ * `SavedStory`에 카드가 없어서 복원이 카드를 **되살리는 게 아니라 새로 만들었기** 때문이다 —
+ * `prefetchBranchHints`가 인라인 hints 없이 불리면 `companionFallbackChoices`(비상 폴백)로
+ * 떨어지는데, 그 카드는 10개 역할 중 9개가 팔레트 `id`를 못 갖는다. `choiceCardArt`는 id가
+ * 없으면 글리프를 주므로 **그림이 사라진다.** 답을 하면 정상 파이프라인이 돌아 그 다음 턴부터
+ * 그림이 돌아왔다 — 그게 이 진단의 결정적 증거였다.
+ *
+ * ⚠️ 2장이 아니면 null(fail-closed) — 반쪽짜리 저장분을 흘려보내느니 항상 2장을 보장하는
+ *    폴백에 맡긴다. 입력창이 없어서 카드가 유일한 진행 수단이다.
+ */
+export function resolveRestoreChoiceOptions(
+  messages: ResumeMessageLike[] | undefined | null,
+  answers: unknown[] | undefined | null,
+  totalQuestions: number,
+): unknown[] | null {
+  const m = findRestoreQuestionMessage(messages, answers, totalQuestions);
+  const c = m?.choices;
+  return Array.isArray(c) && c.length === 2 ? c : null;
 }
 
 /**
