@@ -29,6 +29,9 @@ test("[표지 조연] story-questions가 표지용 조연을 별도 필드로 �
   assert.match(questions, /coverArtFor\(/, "표지 저작 테이블을 참조하지 않는다");
   assert.match(questions, /coverHelpee/, "coverHelpee 필드를 만들지 않는다");
   assert.match(questions, /\{ coverHelpee \}/, "응답에 coverHelpee를 싣지 않는다");
+  // [곤경 표지 2026-08-02] 팔레트에 없는 곤경 대상(사람 친구·다친 새)은 표지 전용 정의에서
+  // 온다 — 이 배선이 끊기면 해당 조합은 초상 프리페치가 없어 조연 없는 표지로 조용히 회귀한다.
+  assert.match(questions, /coverOnlyHelpeeFor\(/, "표지 전용 조연 정의를 참조하지 않는다");
 });
 
 test("[표지 조연] 🔴 프런트는 초상을 확보했을 때만 allowHelpee를 켠다", () => {

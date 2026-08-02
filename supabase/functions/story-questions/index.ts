@@ -34,6 +34,7 @@ import { deriveGameStateV2 } from "../_shared/prompts/companionGameState.ts";
 import { renderAuthoredTurn } from "../_shared/prompts/companionTemplates.ts";
 import { deriveCompanionCast } from "../_shared/prompts/companionCast.ts";
 import { coverArtFor } from "../_shared/prompts/companionCoverArt.ts";
+import { coverOnlyHelpeeFor } from "../_shared/prompts/companionCoverCrisis.ts";
 import { BEATS_SPROUT } from "../_shared/prompts/companionBeats.ts";
 import { buildGarnishPrompts } from "../_shared/prompts/companionQuestion.ts";
 import {
@@ -217,9 +218,12 @@ serve(async (req) => {
       //   (deriveCompanionCast에서 goalOpt가 소스, helper는 state.helperId로 분리).
       //   helper를 앞당기면 안 되는 이유(아이가 Q4에서 고르기 전엔 팔레트 기본값 폴백)와 무관하다.
       // 소비처는 표지 참조 초상 첨부 하나다 — **참조 없이 조연을 그리면 시그니처가 사라진다**(실측).
+      // [곤경 표지 2026-08-02] 팔레트에 없는 곤경 대상(사람 친구·다친 새)은 **표지 전용 정의**에서
+      //   온다 — 본편 팔레트를 건드리지 않아 영향 반경이 표지로 한정된다(companionCoverCrisis.ts).
+      //   프런트 프리페치는 {name, trait}만 쓰므로 두 출처의 모양이 호환된다.
       const coverHelpee = coverArtFor(stateV2.goalId)?.helpee
         ? (cast ?? deriveCompanionCast(theme, previousAnswers, seed, memChar.name)).helpee
-        : undefined;
+        : coverOnlyHelpeeFor(stateV2.goalId) ?? undefined;
       // [보안 7단계 P1-13] 질문 원문에는 subNameTokens로 **아이 실명이 치환**돼 있다
       // (팔레트에 {이름} 계열 토큰 111개). 내용 대신 길이만 남긴다 — 진단 가치는 유지된다.
       console.log("Generated question:", mapped.question.length, "chars");
