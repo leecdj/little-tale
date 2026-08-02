@@ -69,39 +69,24 @@ export type ClientFunnelStage =
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 
-/** 익명 로그인이 설 때까지 기다리는 상한. 넘으면 그 발화는 버린다(본 흐름 불가침). */
-const AUTH_WAIT_MS = 5000;
-
 /**
- * 세션이 설 때까지 기다린다. `track-funnel`은 `verify_jwt = true`라 세션 없이 부르면 401이다.
+ * 🔴 **세션을 기다리지 않는다** (2026-08-02 개정 — ADR-0031).
  *
- * 왜 필요한가 — `landing_view`를 붙이며 드러난 레이스:
- * 익명 로그인은 `useAnonAuth`(App 루트)가 하는데, **React는 자식 effect를 부모보다 먼저 돌린다.**
- * 즉 랜딩이 마운트되는 시점에 신규 방문자는 **항상 세션이 없다.** 그냥 쏘면 401이 되고
- * `trackFunnel`은 실패를 삼키므로, `landing_view`는 **정확히 세고 싶은 신규 방문자에게서만
- * 조용히 0**이 된다 — 분모를 만들려다 분모만 없는 상태가 된다.
+ * 옛 코드는 익명 로그인이 설 때까지 최대 5초 기다렸다가, 끝내 안 서면 그 발화를 **버렸다.**
+ * `track-funnel`이 유저 세션을 요구했기 때문이다. 그 전제가 두 번 바뀌었다:
+ *
+ * 1. **익명 세션이 사라진다**(ADR-0031). 기다려도 영영 안 선다 → 로그인 **전** 이벤트
+ *    (`landing_view`·`story_start_clicked`·`chat_gate_blocked`)가 **전부 조용히 0**이 된다.
+ *    하필 "가입 벽이 전환을 얼마나 깎는가"의 **분모와 이탈 지점**이 그 셋이다.
+ *    이 파일의 옛 주석이 이미 같은 실패를 겪고 적어 뒀다 — "분모를 만들려다 분모만 없는 상태".
+ * 2. **서버가 유저를 요구하지 않는다.** `track-funnel`은 이제 publishable key만으로 받고
+ *    스팸 상한은 레이트리밋이 맡는다. 플랫폼 `verify_jwt=true`는 그대로라 키 없는 호출은
+ *    여전히 막힌다.
+ *
+ * 그래서 기다림을 **통째로 걷어낸다.** 세션이 있으면 `supabase.functions.invoke`가 알아서
+ * 실어 보내고(→ 서버가 계정 축으로 셈), 없으면 publishable key로 나간다(→ IP 축).
+ * 어느 쪽이든 **발화가 버려지지 않는다.**
  */
-async function waitForSession(): Promise<boolean> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session) return true;
-
-  return new Promise<boolean>((resolve) => {
-    let settled = false;
-    let unsubscribe: (() => void) | null = null;
-    const finish = (ok: boolean) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      unsubscribe?.();
-      resolve(ok);
-    };
-    const timer = setTimeout(() => finish(false), AUTH_WAIT_MS);
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
-      if (s) finish(true);
-    });
-    unsubscribe = () => data.subscription.unsubscribe();
-  });
-}
 
 /** 유입 출처를 담아 두는 세션 키. 값은 `^[a-z0-9]{1,12}$`로 정제된 짧은 라벨뿐이다. */
 const SRC_KEY = 'funnel_src';
@@ -157,15 +142,19 @@ export function trackFunnel(stage: ClientFunnelStage): void {
     sessionStorage.setItem(key, '1');
 
     void (async () => {
-      // 세션이 끝내 안 서면 플래그를 **되돌린다** — 안 그러면 이 세션에서 영영 재시도가 없다.
-      if (!(await waitForSession())) {
-        sessionStorage.removeItem(key);
-        return;
-      }
       // ⚠️ `stage`가 아니라 `suffixed`를 보낸다 — 아니면 세션 가드만 광고별로 갈리고
       //    DB엔 합쳐진 값이 들어가 광고 분해가 통째로 안 된다(원래 이 줄이 그랬다).
-      await supabase.functions.invoke('track-funnel', { body: { stage: suffixed } });
-    })().then(() => undefined, () => undefined);
+      const { error } = await supabase.functions.invoke('track-funnel', { body: { stage: suffixed } });
+      // 실패하면 세션 1회 플래그를 **되돌린다** — 안 그러면 이 세션에서 영영 재시도가 없다.
+      // (옛 코드가 "세션 대기 실패"에만 걸던 되돌리기를 **전송 실패 전반**으로 넓힌다.
+      //  레이트리밋 429·일시적 네트워크 오류도 이제 재시도 여지를 남긴다.)
+      if (error) sessionStorage.removeItem(key);
+    })().catch(() => {
+      // 던져서 빠져나온 경로에서도 플래그를 남기지 않는다 — 계측은 본 흐름을 죽이지 않되,
+      // 조용한 영구 유실도 만들지 않는다. (`.catch`로 쓰는 이유: 런칭 가드가 요구하는
+      //  rejection 처리 형태이고, onOk가 던져도 함께 잡는다 — `launchCriticalGuards` 위험5.)
+      try { sessionStorage.removeItem(key); } catch { /* noop */ }
+    });
   } catch {
     /* 계측은 절대 본 흐름을 죽이지 않는다 */
   }
