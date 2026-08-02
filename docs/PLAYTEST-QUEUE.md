@@ -16,7 +16,31 @@
 
 ## ⚡ 5분 이하
 
-### 🔴 익명 로그인 스위치 끄기 · 1분 · [계정]
+### 🔴 ① 남아 있는 익명 계정 수 재기 · 2분 · [계정]
+**준비물**: Supabase 대시보드 → SQL Editor
+1. 아래를 붙여넣고 실행
+2. 나온 숫자 두 개를 그대로 알려주세요
+
+```sql
+select
+  (select count(*) from auth.users where is_anonymous) as 익명계정,
+  (select count(*) from auth.refresh_tokens r
+     join auth.users u on u.id = r.user_id
+    where u.is_anonymous and not r.revoked
+      and r.updated_at > now() - interval '30 days') as 살아있는세션;
+```
+
+✅ **통과**: 숫자 두 개를 봤다(0이든 아니든 통과).
+❌ **실패면**: 에러 메시지를 그대로 알려주세요.
+
+> 왜 먼저인가: 이 두 숫자가 **③-B(옛 익명 계정 삭제)와 결제 시트 정리의 착수 시점**을 정한다.
+> 둘 다 0이면 바로 진행, 아니면 그 사람들이 만들던 책을 먼저 지켜야 한다. AI가 판정한다.
+
+- [ ] 완료
+
+---
+
+### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①을 먼저
 **준비물**: Supabase 대시보드
 1. Authentication → Sign In / Providers → Email 아래 **Anonymous sign-ins** 찾기
 2. 끄기
@@ -26,6 +50,9 @@
 
 > 왜 지금인가: 코드에서 익명 세션 호출이 0건이 됐고 프로덕션 배포도 확인했다(2026-08-03).
 > 설정이 켜져 있는 한 API로 우회 생성이 가능하다. **순서를 뒤집으면(설정 먼저) 롤백 창이 사라진다.**
+>
+> ⚠️ 이 스위치는 **신규 익명 가입만** 막는다. 이미 브라우저에 있는 옛 익명 세션을 죽이는지는
+> 미검증이라, 그쪽은 ③-B의 계정 삭제가 담당한다(그래서 ①이 먼저다).
 
 - [ ] 완료
 
