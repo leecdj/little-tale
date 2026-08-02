@@ -25,7 +25,7 @@
 select
   (select count(*) from auth.users where is_anonymous) as 익명계정,
   (select count(*) from auth.refresh_tokens r
-     join auth.users u on u.id = r.user_id
+     join auth.users u on u.id::text = r.user_id
     where u.is_anonymous and not r.revoked
       and r.updated_at > now() - interval '30 days') as 살아있는세션;
 ```
@@ -33,6 +33,9 @@ select
 ✅ **통과**: 숫자 두 개를 봤다(0이든 아니든 통과).
 ❌ **실패면**: 에러 메시지를 그대로 알려주세요.
 
+> ⚠️ `u.id::text` 캐스팅이 필요하다 — `auth.users.id`는 `uuid`인데 `auth.refresh_tokens.user_id`는
+> `varchar`다(GoTrue 스키마). 캐스팅 없이 조인하면 `42883 operator does not exist: uuid = character varying`.
+>
 > 왜 먼저인가: 이 두 숫자가 **③-B(옛 익명 계정 삭제)와 결제 시트 정리의 착수 시점**을 정한다.
 > 둘 다 0이면 바로 진행, 아니면 그 사람들이 만들던 책을 먼저 지켜야 한다. AI가 판정한다.
 
@@ -42,8 +45,8 @@ select
 
 ### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①을 먼저
 **준비물**: Supabase 대시보드
-1. Authentication → Sign In / Providers → Email 아래 **Anonymous sign-ins** 찾기
-2. 끄기
+1. 왼쪽 **Authentication**(자물쇠 아이콘) → 사이드바 **CONFIGURATION** 그룹 → **Sign In / Providers**
+2. Email 섹션 안의 **Anonymous sign-ins** 토글을 끈다
 
 ✅ **통과**: 껐다. 그 뒤 `littletale.co.kr`을 새 시크릿 창으로 열어 랜딩이 정상이면 끝.
 ❌ **실패면**: 랜딩이 깨지거나 로그인이 안 되면 즉시 다시 켜고 알려주세요.
