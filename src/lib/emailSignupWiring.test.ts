@@ -13,8 +13,10 @@ import { validatePaymentAccountForm } from "./payments.ts";
  * 가려면 책을 만들어야 하고 책을 만들려면 로그인해야 한다. 둘 다 없는 사용자는 제품에 못 들어왔다.
  *
  * 🔴 지키는 것 3가지:
- *  ① `signUp`이 아니라 `upgradeToEmailAccount` — 전자는 **새 계정**을 만들어 익명 uid를
- *     갈아치우므로 만들던 것이 남의 것이 된다(소셜의 `linkIdentity`와 같은 규율, ADR-0026 §2).
+ *  ① **`signUp`**(신규 계정) — 2026-08-02 뒤집힘. 옛 계약은 `upgradeToEmailAccount`(updateUser)로
+ *     "익명 uid를 보존한다"였는데, 익명 세션이 사라지면(ADR-0031) **얹을 세션이 없어 실패**하고
+ *     보존할 익명 작업물도 존재하지 않는다. `Login.tsx`가 이미 그 사실을 적고 있었다 —
+ *     "게이트 단계에는 아직 만들어진 책이 없고".
  *  ② 동의 기록은 **계정이 생긴 뒤**에만 — 먼저 남기면 존재하지 않는 계정의 동의가 된다(유령 기록).
  *  ③ 검증은 결제 화면과 **같은 함수** — 복제하면 두 화면의 기준이 조용히 어긋난다.
  */
@@ -23,20 +25,39 @@ const code = readFileSync(loginPath, "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
 
-test("[가입] signUp이 아니라 upgradeToEmailAccount를 쓴다 — 익명 uid 보존", () => {
-  assert.match(code, /await upgradeToEmailAccount\(email, password\)/);
+test("[가입] signUpWithEmail(signUp)을 쓴다 — 얹을 익명 세션이 없다", () => {
+  assert.match(code, /await signUpWithEmail\(email, password\)/);
   assert.ok(
-    !/auth\.signUp\(/.test(code),
-    "signUp을 쓴다 — 새 계정이 만들어져 익명 uid가 갈아치워지고 만들던 것이 사라진다",
+    !/upgradeToEmailAccount\(/.test(code),
+    "updateUser 기반 승격을 쓴다 — 익명 세션이 없으므로 세션 없음 에러로 가입이 막힌다",
   );
 });
 
+test("[가입] 세션 없이 성공한 가입을 성공으로 취급하지 않는다 — 침묵하는 실패 금지", () => {
+  // `mailer_autoconfirm: true`인 현재는 signUp이 세션을 즉시 준다(실측 2026-08-02).
+  // 이메일 확인이 켜지면 세션 없이 성공이 오고, 그러면 "가입은 됐는데 채팅에 못 들어가는"
+  // 상태가 된다. 그때 조용히 넘어가면 사용자는 아무 일도 안 일어난 것처럼 본다.
+  assert.match(code, /up\.hasSession/, "세션 발급 여부를 확인하지 않는다");
+});
+
 test("[가입] 동의 기록은 계정 생성 **성공 뒤**에 온다 — 유령 동의 방지", () => {
-  const upgradeAt = code.indexOf("await upgradeToEmailAccount");
+  const signUpAt = code.indexOf("await signUpWithEmail");
   const recordAt = code.indexOf("await recordTermsAgreement()");
-  assert.ok(upgradeAt > 0, "가입 호출이 없다");
+  assert.ok(signUpAt > 0, "가입 호출이 없다");
   assert.ok(recordAt > 0, "동의 기록 호출이 없다");
-  assert.ok(recordAt > upgradeAt, "동의 기록이 계정 생성보다 먼저다 — 실패 시 유령 기록이 남는다");
+  assert.ok(recordAt > signUpAt, "동의 기록이 계정 생성보다 먼저다 — 실패 시 유령 기록이 남는다");
+});
+
+test("[가입] 중복 이메일 판정이 signUp의 코드를 안다 — 문구 정규식 강등 금지", () => {
+  // 🔴 라이브 실측(2026-08-02): API마다 코드가 다르다.
+  //   updateUser → `email_exists` / signUp → `user_already_exists`
+  // 후자를 안 넣으면 판정이 영문 문구 정규식으로 강등되고, 문구가 바뀌는 날
+  // "이미 가입된 이메일"인 사람이 로그인 탭 대신 날 에러를 본다.
+  const authSrc = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), "auth.ts"),
+    "utf8",
+  );
+  assert.match(authSrc, /user_already_exists/, "signUp의 중복 코드를 판정하지 않는다");
 });
 
 test("[가입] 검증은 결제 화면과 같은 함수를 쓴다 — 규칙 복제 금지", () => {

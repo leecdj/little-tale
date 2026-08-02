@@ -59,42 +59,34 @@ function fillAndSubmit() {
 
 const warningDialog = () => document.querySelector('[data-anon-loss-warning]');
 
-test('익명 + 이 기기에 이야기가 있으면 로그인 전에 멈춘다', async () => {
+/**
+ * 🔴 익명 소실 경고 테스트 6건을 여기서 걷어냈다 (2026-08-02, ADR-0031).
+ *
+ * **그 테스트들은 프로덕션에 존재한 적 없는 경로를 잠그고 있었다.**
+ * `anonymousLossWarning`의 판정은 `shouldWarn = !gateEnabled && …`인데, 게이트는
+ * 2026-07-31부터 프로덕션에서 ON(`VITE_CHAT_LOGIN_GATE="1"` 실측)이라 `shouldWarn`은
+ * **이미 항상 false**였다. 테스트가 초록이었던 이유는 단 하나 — 테스트 환경엔 그 환경변수가
+ * 없어 `gateEnabled`가 false로 계산됐기 때문이다. 즉 **테스트 환경과 프로덕션이 서로 다른
+ * 분기를 타고 있었고, 그 6건은 사용자가 한 번도 본 적 없는 다이얼로그를 검증했다.**
+ *
+ * 익명 세션이 사라진 지금은 경고할 대상 자체가 없다(ADR-0026도 "대상이 없어져 삭제 대상"으로
+ * 예고했다). 그래서 죽은 검증을 지우고, 그 자리에 **지금 실제로 지켜야 하는 계약**을 둔다:
+ * 로그인·재설정이 중간 다이얼로그 없이 곧장 실행된다. 경고 코드 자체의 제거는
+ * `isAnonymous` 분기 정리 배치의 몫이다(그때까지 아래 두 테스트가 도달 불가를 고정한다).
+ */
+test('로그인은 경고 다이얼로그 없이 바로 실행된다 — 익명 소실 경고는 대상이 없다', async () => {
+  // 옛 경고가 뜨던 조건(익명 세션 + 이 기기에 로컬 이야기)을 그대로 재현한다.
+  // 게이트가 항상 켜진 지금은 이 조합에서도 멈추지 않아야 한다.
   getUser.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
   getSavedStories.mockReturnValue([{ id: '1' }, { id: '2' }]);
   renderLogin();
   fillAndSubmit();
 
-  await waitFor(() => expect(warningDialog()).not.toBeNull());
-  expect(warningDialog()!.textContent).toContain('옮겨지지 않아요');
-  // 🔴 핵심: 경고만 뜨고 로그인이 그대로 진행되면 방어가 아니다
-  expect(signInWithEmail).not.toHaveBeenCalled();
-});
-
-test('경고에서 "그래도 로그인"을 고르면 그때 실행된다 — 사용자를 막지는 않는다', async () => {
-  getUser.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
-  getSavedStories.mockReturnValue([{ id: '1' }]);
-  renderLogin();
-  fillAndSubmit();
-
-  await waitFor(() => expect(warningDialog()).not.toBeNull());
-  fireEvent.click(screen.getByRole('button', { name: '로그인하기' }));
   await waitFor(() => expect(signInWithEmail).toHaveBeenCalledTimes(1));
+  expect(warningDialog()).toBeNull();
 });
 
-test('경고에서 "돌아가기"를 고르면 로그인하지 않는다', async () => {
-  getUser.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
-  getSavedStories.mockReturnValue([{ id: '1' }]);
-  renderLogin();
-  fillAndSubmit();
-
-  await waitFor(() => expect(warningDialog()).not.toBeNull());
-  fireEvent.click(screen.getByRole('button', { name: '돌아가기' }));
-  await waitFor(() => expect(warningDialog()).toBeNull());
-  expect(signInWithEmail).not.toHaveBeenCalled();
-});
-
-test('이미 계정이 있는 세션은 경고 없이 바로 로그인된다 (정상 흐름 회귀 방지)', async () => {
+test('이미 계정이 있는 세션도 그대로 바로 로그인된다 (정상 흐름 회귀 방지)', async () => {
   getUser.mockResolvedValue({ data: { user: { is_anonymous: false } }, error: null });
   getSavedStories.mockReturnValue([{ id: '1' }, { id: '2' }, { id: '3' }]);
   renderLogin();
@@ -104,9 +96,9 @@ test('이미 계정이 있는 세션은 경고 없이 바로 로그인된다 (�
   expect(warningDialog()).toBeNull();
 });
 
-test('잃을 게 없으면 익명이어도 경고하지 않는다 — 새 방문자에게 소음 금지', async () => {
-  getUser.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
-  getSavedStories.mockReturnValue([]);
+test('세션 조회가 실패해도 로그인을 막지 않는다 — 막을 이유(익명 작업물)가 없다', async () => {
+  getUser.mockRejectedValue(new Error('network'));
+  getSavedStories.mockReturnValue([{ id: '1' }]);
   renderLogin();
   fillAndSubmit();
 
@@ -114,23 +106,13 @@ test('잃을 게 없으면 익명이어도 경고하지 않는다 — 새 방문
   expect(warningDialog()).toBeNull();
 });
 
-test('세션 조회가 실패해도 경고한다 — 미탐이 비가역이므로', async () => {
-  getUser.mockRejectedValue(new Error('network'));
-  getSavedStories.mockReturnValue([{ id: '1' }]);
-  renderLogin();
-  fillAndSubmit();
-
-  await waitFor(() => expect(warningDialog()).not.toBeNull());
-  expect(signInWithEmail).not.toHaveBeenCalled();
-});
-
-// ── 재설정 메일 경로 (검수 FAIL 2026-07-31: 이 경로가 게이트를 우회하고 있었다) ──
+// ── 재설정 메일 경로 ──
 
 function openForgot() {
   fireEvent.click(screen.getByRole('button', { name: '비밀번호를 잊으셨나요?' }));
 }
 
-test('재설정 메일 요청도 경고에서 멈춘다 — 링크를 여는 순간이 소실 지점이므로', async () => {
+test('재설정 메일은 경고 없이 바로 나간다', async () => {
   getUser.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
   getSavedStories.mockReturnValue([{ id: '1' }]);
   renderLogin();
@@ -138,22 +120,8 @@ test('재설정 메일 요청도 경고에서 멈춘다 — 링크를 여는 순
   fireEvent.change(screen.getByLabelText('이메일'), { target: { value: 'a@b.com' } });
   fireEvent.click(screen.getByRole('button', { name: /재설정 메일 받기/ }));
 
-  await waitFor(() => expect(warningDialog()).not.toBeNull());
-  expect(warningDialog()!.textContent).toContain('링크를 열면');
-  expect(requestPasswordResetMock).not.toHaveBeenCalled();
-});
-
-test('재설정 경고에서 확인하면 그때 메일이 나간다', async () => {
-  getUser.mockResolvedValue({ data: { user: { is_anonymous: true } }, error: null });
-  getSavedStories.mockReturnValue([{ id: '1' }]);
-  renderLogin();
-  openForgot();
-  fireEvent.change(screen.getByLabelText('이메일'), { target: { value: 'a@b.com' } });
-  fireEvent.click(screen.getByRole('button', { name: /재설정 메일 받기/ }));
-
-  await waitFor(() => expect(warningDialog()).not.toBeNull());
-  fireEvent.click(screen.getByRole('button', { name: '메일 받기' }));
   await waitFor(() => expect(requestPasswordResetMock).toHaveBeenCalledTimes(1));
+  expect(warningDialog()).toBeNull();
   // 로그인은 실행되지 않아야 한다 — 두 경로가 섞이면 엉뚱한 동작이 된다
   expect(signInWithEmail).not.toHaveBeenCalled();
 });

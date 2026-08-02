@@ -13,7 +13,7 @@ import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import {
   signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser,
-  upgradeToEmailAccount, isEmailAlreadyRegistered,
+  signUpWithEmail, isEmailAlreadyRegistered,
 } from "@/lib/auth";
 import { validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
 import { markTermsConsentPending, clearPendingTermsConsent } from "@/lib/pendingTermsConsent";
@@ -193,12 +193,12 @@ const Login = () => {
   };
 
   /**
-   * 이메일로 회원가입 — **`upgradeToEmailAccount`**(updateUser)를 쓴다. `signUp`이 아니다.
+   * 이메일로 회원가입 — **`signUpWithEmail`**(signUp).
    *
-   * 🔴 카카오·구글의 `linkIdentity`와 **같은 이유**다: 이 화면에 오는 사람은 익명 세션을
-   * 갖고 있고(게이트가 보낸 경우 포함), `signUp`은 **새 계정**을 만들어 그 uid를 갈아치운다
-   * → 만들던 것이 남의 것이 된다. `updateUser`는 현재 유저에 이메일·비번을 얹어 uid를 보존한다.
-   * 결제 화면의 계정 생성과 같은 함수·같은 규율이다(`PreviewStory.tsx` handleAccountSubmit).
+   * 🔴 옛 코드는 `upgradeToEmailAccount`(updateUser)였다(2026-08-02 전환, ADR-0031).
+   * 근거는 "이 화면에 오는 사람은 익명 세션을 갖고 있고 `signUp`은 그 uid를 갈아치운다"였는데,
+   * **익명 세션이 사라지면 얹을 세션이 없어 `updateUser`가 실패**하고 보존할 익명 작업물도 없다.
+   * 아래 220행 주석이 이미 그 사실을 적고 있었다 — "게이트 단계에는 아직 만들어진 책이 없고".
    *
    * 검증(`validatePaymentAccountForm`)과 동의 기록(`recordTermsAgreement`)은 결제 화면 것을
    * **그대로 재사용**한다 — 규칙을 복제하면 두 화면의 기준이 조용히 어긋난다. 특히 동의 기록은
@@ -213,7 +213,7 @@ const Login = () => {
     setError("");
     beginAction("email");
 
-    const up = await upgradeToEmailAccount(email, password);
+    const up = await signUpWithEmail(email, password);
     if (!up.ok) {
       // 이미 가입된 이메일이면 **로그인 탭으로 보낸다.** 여기서는 결제 화면과 달리 승계가 필요 없다 —
       // 게이트 단계에는 아직 만들어진 책이 없고, 있더라도 아래 로그인 경로에 소실 경고가 걸려 있다.
@@ -223,6 +223,15 @@ const Login = () => {
       } else {
         setError(up.error || "가입에 실패했어요");
       }
+      endAction();
+      return;
+    }
+    // 🔴 가입은 됐는데 **세션이 없으면** 게이트를 못 넘는다 — 다음 화면에서 다시 로그인을 요구받는
+    // 상태이고, 그건 "성공했는데 아무 일도 안 일어난 것처럼 보이는" 침묵하는 실패다.
+    // 현재는 `mailer_autoconfirm: true`라 도달하지 않지만(실측 2026-08-02), 이메일 확인이
+    // 켜지는 순간 전원이 이 경로로 온다. 그때 조용히 깨지는 대신 사실을 말한다.
+    if (!up.hasSession) {
+      setError("가입은 됐지만 로그인이 완료되지 않았어요. 메일함에서 확인 메일을 열어주세요.");
       endAction();
       return;
     }

@@ -3,14 +3,17 @@ import assert from "node:assert/strict";
 import { isChatLoginGateEnabled, resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from "./chatEntryGate.ts";
 import { sanitizeReturnTo } from "./loginReturnTo.ts";
 
-test("flag 기본은 OFF — 배선이 끝나기 전엔 기존 동작", () => {
-  assert.equal(isChatLoginGateEnabled({}), false);
-  assert.equal(isChatLoginGateEnabled({ VITE_CHAT_LOGIN_GATE: "0" }), false);
-  assert.equal(isChatLoginGateEnabled({ VITE_CHAT_LOGIN_GATE: "1" }), true);
-  assert.equal(isChatLoginGateEnabled({ VITE_CHAT_LOGIN_GATE: "true" }), true);
+test("게이트는 항상 켜져 있다 — 환경변수로 끌 수 없다 (ADR-0031 §5)", () => {
+  // [2026-08-02 개정] 옛 계약은 "flag 기본 OFF"였다. 익명 세션이 사라진 지금 OFF는 유효한
+  // 설정이 아니다 — 그 상태의 방문자는 세션이 없어 채팅이 **되는 것처럼 보이면서 아무것도
+  // 저장되지 않는다.** 스위치를 남기면 "켜면 조용히 깨지는 스위치"가 되므로 무장 해제했다.
+  assert.equal(isChatLoginGateEnabled(), true);
 });
 
-test("flag OFF면 항상 통과 — 로딩 중이어도 기존 동작을 늦추지 않는다", () => {
+test("OFF 경로는 도달 불가지만 판정 함수 자체의 계약은 남는다", () => {
+  // `resolveChatEntryGate`는 순수 함수라 `gateEnabled: false`를 여전히 받을 수 있다.
+  // 실제로 그 값을 넘기는 곳은 없다(위 테스트가 보장) — 호출부에서 `gateEnabled` 인자를
+  // 걷어내는 것은 `isAnonymous` 분기 정리와 한 배치다. 그때까지 이 분기의 동작을 고정해 둔다.
   for (const authLoading of [true, false]) {
     for (const isLoggedIn of [true, false]) {
       assert.equal(resolveChatEntryGate({ gateEnabled: false, authLoading, isLoggedIn }), "proceed");
