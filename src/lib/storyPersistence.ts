@@ -100,8 +100,11 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
       current_question: p.currentQuestion,
       character_data: p.characterData ?? {},
       story_bible: p.storyBible ?? null,
-      fact_pack: p.factPack ?? null,
-      outline_20: p.outline20 ?? null,
+      // [②-4] fact_pack·outline_20은 **주어졌을 때만** 쓴다 — 구 코드는 매 자동저장마다
+      // null로 덮어써, 결제 배달의 DB 폴백(generate-story-pages:184 — 세션 소실 시 유일한
+      // 재유도 입력원)이 항상 죽어 있었다. undefined = 보존, 명시적 null = 의도적 클리어.
+      ...(p.factPack !== undefined ? { fact_pack: p.factPack } : {}),
+      ...(p.outline20 !== undefined ? { outline_20: p.outline20 } : {}),
       ...(typeof p.variationSeed === 'number' ? { variation_seed: p.variationSeed } : {}),
       last_saved_at: new Date().toISOString(),
     })
