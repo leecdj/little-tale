@@ -55,8 +55,11 @@ test("track-funnel Edge가 화이트리스트를 거쳐 bumpFunnel을 부른다"
     "화이트리스트 검증 없이 카운터를 올린다",
   );
   assert.ok(src.includes("bumpFunnel(stage)"), "bumpFunnel 호출 누락");
-  // 인증 없는 카운터 증가는 오염 표면 — getUser 확인이 있어야 한다.
-  assert.ok(src.includes("getUser()"), "유저 확인 없이 카운터를 연다");
+  // [2026-08-02 개정 — ADR-0031] 옛 단언은 `getUser()` 존재였다. 익명 세션이 사라지면
+  // 로그인 전 방문자는 유저가 없어 그 확인이 **분모를 통째로 401로 만든다.**
+  // 계약은 "유저 확인"이 아니라 **"인증 없는 무제한 증가를 열지 않는다"**였으므로,
+  // 그 자리를 레이트리밋이 대신하는지로 바꾼다(아래 세션 비의존 계약 절에서 상세 검사).
+  assert.ok(src.includes("enforceRateLimit("), "카운터 증가에 아무 상한이 없다");
 });
 
 test("PreviewStory가 3단계를 전부 발화한다", () => {
@@ -92,12 +95,14 @@ test("HomePage가 landing_view를 발화한다 (퍼널 분모)", () => {
   );
 });
 
-test("trackFunnel이 세션을 기다린 뒤 보낸다 (신규 방문자 401 방지)", () => {
-  // 익명 로그인은 App 루트 effect라 랜딩(자식) effect보다 **나중에** 돈다.
-  // 기다리지 않으면 landing_view는 신규 방문자에게서만 조용히 0이 된다 — 분모가 도로 사라진다.
+test("전송 실패 시 세션 1회 플래그를 되돌린다 — 영구 유실 금지", () => {
+  // [2026-08-02 개정 — ADR-0031] 옛 단언은 `onAuthStateChange`(세션 대기) 존재였다.
+  // 익명 세션이 사라지면 그 대기는 **영영 끝나지 않고** 로그인 전 이벤트를 통째로 버린다 —
+  // 막으려던 "분모가 사라지는 실패"를 대기 자체가 일으키는 쪽으로 뒤집힌다.
+  // 대기는 걷어내되(세션 비의존 절이 부활을 막는다) **되돌리기 계약은 남긴다**:
+  // 플래그만 세우고 전송이 실패하면 그 세션에선 영영 재시도가 없다.
   const src = read(join(repoRoot, "src/lib/funnelClient.ts"));
-  assert.ok(src.includes("onAuthStateChange"), "세션 대기 없이 발사한다 (신규 방문자 401)");
-  assert.ok(src.includes("removeItem"), "세션 실패 시 1회 플래그를 되돌리지 않아 재시도가 영영 막힌다");
+  assert.ok(src.includes("removeItem"), "전송 실패 시 1회 플래그를 되돌리지 않아 재시도가 영영 막힌다");
 });
 
 // ─── 챗 진입 게이트 계측 (ANL 후속) ──────────────────────────────────
@@ -139,4 +144,33 @@ test("chat_gate_returned가 StoryStudio 복원 경로에 있다", () => {
   const src = read(join(repoRoot, "src/pages/StoryStudio.tsx"));
   assert.ok(src.includes("trackFunnel('chat_gate_returned')"), "returned 발화 누락");
   assert.ok(src.includes("restoredStart"), "복원 결과와 연결되지 않았다");
+});
+
+// ── 세션 비의존 계약 (2026-08-02, ADR-0031) ────────────────────────────────
+//
+// 익명 세션이 사라지면 로그인 **전** 이벤트(landing_view·story_start_clicked·
+// chat_gate_blocked)는 영영 세션을 못 받는다. 옛 코드는 세션을 최대 5초 기다렸다가
+// 안 서면 그 발화를 **버렸으므로**, 익명 제거와 동시에 퍼널의 **분모와 이탈 지점**이
+// 조용히 0이 된다. 아래 두 테스트가 그 되돌림을 CI에서 막는다.
+
+test("클라가 세션을 기다리지 않는다 — 대기 로직 부활 금지", () => {
+  const src = read(join(repoRoot, "src/lib/funnelClient.ts"));
+  assert.ok(
+    !/waitForSession|AUTH_WAIT_MS|onAuthStateChange/.test(src),
+    "세션 대기가 되살아났다 — 익명 제거 후엔 로그인 전 이벤트가 통째로 버려진다",
+  );
+});
+
+test("서버가 유저 세션을 요구하지 않되 스팸 상한은 남아 있다", () => {
+  const src = read(join(fnRoot, "..", "functions", "track-funnel", "index.ts"));
+  // 음성 대조: "유저 없으면 401"이 남아 있으면 비로그인 발화가 전부 막힌다.
+  assert.ok(
+    !/getUser\(\)/.test(src),
+    "유저 확인이 남아 있다 — 비로그인 방문자의 발화가 401로 버려진다",
+  );
+  // 유저 요구를 걷어낸 자리는 **비워 두지 않는다** — 대체 상한이 반드시 있어야 한다.
+  assert.ok(
+    /enforceRateLimit\(/.test(src),
+    "유저 요구를 지우면서 대체 상한을 안 넣었다 — 카운터가 무제한으로 열린다",
+  );
 });
