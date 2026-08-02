@@ -87,6 +87,51 @@ test("🔴 [루프 정지] 앰비언트는 정지 핸들을 돌려주고, 소비
   );
 });
 
+test("🔴 [과다발화] 도착음 ④ — reveal이 멱등이다 (같은 버블을 두 번 알리지 않는다)", () => {
+  // 검수 2026-08-03: 첫 버블 eager reveal(2.5s) 뒤 TTS가 캡(6.5s) 안에 늦게 붙으면
+  // play().then()이 같은 idx로 onReveal을 또 쐈다 — 콜드 합성 4.5~5.5s라 흔한 창이다.
+  // count 소비자에겐 무해했으나 도착음이 붙은 뒤로는 소리가 두 번 난다.
+  const seq = codeOnly(read("hooks", "useBubbleSequencer.ts"));
+  const reveals = seq.match(/onReveal\(idx \+ 1\)/g) ?? [];
+  assert.ok(reveals.length >= 4, `onReveal 호출부가 ${reveals.length}곳 — 경로가 줄었으면 이 계약을 재작성할 것`);
+  // 모든 onReveal 호출이 revealedIdx 가드 안에 있어야 한다(가드 없는 호출 = 이중 발화 경로)
+  const unguarded = seq
+    .split("\n")
+    .map((l, i) => [l, i] as const)
+    .filter(([l]) => /onReveal\(idx \+ 1\)/.test(l))
+    .filter(([, i]) => {
+      const window = seq.split("\n").slice(Math.max(0, i - 4), i + 1).join("\n");
+      return !/revealedIdx\.has\(idx\)/.test(window);
+    });
+  assert.equal(
+    unguarded.length,
+    0,
+    `revealedIdx 가드 없는 onReveal ${unguarded.length}곳 — 도착음이 한 턴에 두 번 운다`,
+  );
+});
+
+test("🔴 [과다발화] 그림 완성음 ⑥ — 커밋마다가 아니라 디바운스로 한 번 운다", () => {
+  // 검수 2026-08-03: 초안은 effect 안에서 즉시 울렸는데, 생성 워커가 병렬이라 같은 700ms
+  // 창의 도착도 서로 다른 state commit이면 장마다 따로 울렸다(20장 = 20번).
+  assert.match(
+    preview,
+    /imageSfxTimerRef\.current = window\.setTimeout\([\s\S]{0,120}sfxImageReady\(\)/,
+    "sfxImageReady가 디바운스 타이머 밖에서 불린다 — 이미지마다 붓소리가 난다",
+  );
+  assert.match(
+    preview,
+    /if \(imageSfxTimerRef\.current !== null\) window\.clearTimeout\(imageSfxTimerRef\.current\)/,
+    "이전 예약을 취소하지 않으면 디바운스가 아니라 그냥 지연이다",
+  );
+});
+
+test("🔴 [언락] uxSfx 컨텍스트가 전역 제스처 언락과 함께 깨어난다 (orphan 금지)", () => {
+  // 검수 2026-08-03: unlockUxSfx가 호출부 0건이었다 — 제스처 밖에서 우는 큐(⑥⑦⑧)가
+  // 책장→/preview 직행 경로에서 통째로 죽는다.
+  const unlock = codeOnly(read("lib", "audioUnlock.ts"));
+  assert.match(unlock, /unlockUxSfx\(\)/, "전역 언락이 uxSfx 컨텍스트를 깨우지 않는다");
+});
+
 test("[대체] 카드 탭은 mp3 card-select를 겹쳐 울리지 않는다 (DESIGN §12 대체 결정)", () => {
   assert.ok(
     !/playSfx\?\.\("card-select"\)/.test(choiceCards),

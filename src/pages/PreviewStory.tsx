@@ -235,6 +235,13 @@ const UNLOCK_CELEBRATION_MS = 3800;
 const IMAGE_ARRIVAL_WINDOW_MS = 700;
 
 /**
+ * 그림 완성음(팔레트 ⑥) 디바운스 — 마지막 도착 이후 이만큼 조용하면 **한 번** 운다.
+ * 시각 창(700ms)보다 짧게 잡는다: 소리는 "방금 왔다"의 신호라 연출이 아직 도는 동안
+ * 울려야 붓질과 그림이 한 사건으로 읽힌다. 병렬 워커의 커밋 간격(수십~수백 ms)보다는 길다.
+ */
+const SFX_ARRIVAL_DEBOUNCE_MS = 400;
+
+/**
  * 해금 차임 — 결제 완료로 책이 전부 열리는 순간 1회.
  *
  * [사운드 팔레트 ⑨ · DESIGN §12] **"미니 팡파레"로 교체**(2026-08-03 편집장 청취 확정).
@@ -2374,10 +2381,17 @@ const PreviewStory = () => {
   const seenImagePagesRef = useRef<Set<number> | null>(null);
   /** 페이지별 해제 타이머 — 하나로 묶으면 아래 🔴 경쟁조건이 난다 */
   const arrivalTimersRef = useRef<Map<number, number>>(new Map());
+  /** 그림 완성음 디바운스 타이머(팔레트 ⑥) — 시각 타이머와 목적이 달라 별도로 둔다. */
+  const imageSfxTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
       for (const t of arrivalTimersRef.current.values()) window.clearTimeout(t);
       arrivalTimersRef.current.clear();
+      // 언마운트 시 붓소리 예약도 취소 — 안 그러면 다음 화면에서 뜬금없이 운다.
+      // ⚠️ 트레이드오프 수용(검수 2026-08-03): 마지막 도착 직후 400ms 안에 이탈하면 그 배치의
+      // 완성음이 아예 안 난다. "떠난 뒤에 우는 것"이 "안 우는 것"보다 나쁘다 — 다른 화면에서
+      // 이유 없이 나는 소리는 아이에게 무슨 일이 난 것으로 읽힌다. 장식음 1회 손실을 받는다.
+      if (imageSfxTimerRef.current !== null) window.clearTimeout(imageSfxTimerRef.current);
     },
     [],
   );
@@ -2393,11 +2407,19 @@ const PreviewStory = () => {
     const fresh = pickJustArrivedPages(seenImagePagesRef.current, withImage);
     seenImagePagesRef.current = withImage;
     if (fresh.length === 0) return;
-    // [사운드 팔레트 ⑥ · DESIGN §12] 그림 완성 = "붓 마무리". 기다림의 보상이라 도착 자체가
-    // 트리거다(시각 연출 `develop-in`과 같은 순간). ⚠️ **한 배치에 한 번만** — 병렬 생성이라
-    // 700ms 안에 여러 장이 함께 도착하는 것이 흔하고(바로 아래 주석의 그 상황), 장마다 울리면
-    // 붓소리가 20번 겹쳐 소음이 된다. fresh 묶음 = 한 번.
-    sfxImageReady();
+    // [사운드 팔레트 ⑥ · DESIGN §12] 그림 완성 = "붓 마무리". 도착 자체가 트리거다
+    // (시각 연출 `develop-in`과 같은 순간).
+    //
+    // 🔴 [검수 2026-08-03] **디바운스가 본체다.** 초안은 이 자리에서 바로 울렸는데, 그건
+    // "배치당 1회"가 아니라 **state commit당 1회**였다 — 생성 워커가 IMAGE_GEN_CONCURRENCY개
+    // 병렬로 돌며 각자 완료 시점에 setStoryPages를 부르므로, 같은 700ms 창에 도착해도 서로
+    // 다른 커밋이면 붓소리가 장마다 따로 난다(20장이면 20번). 도착이 잦아드는 순간 한 번만
+    // 울리도록 타이머를 갱신한다 — 마지막 도착 기준 SFX_ARRIVAL_DEBOUNCE_MS 무입력 = 1회.
+    if (imageSfxTimerRef.current !== null) window.clearTimeout(imageSfxTimerRef.current);
+    imageSfxTimerRef.current = window.setTimeout(() => {
+      imageSfxTimerRef.current = null;
+      sfxImageReady();
+    }, SFX_ARRIVAL_DEBOUNCE_MS);
     setJustArrivedPages((prev) => new Set([...prev, ...fresh]));
     // 🔴 페이지마다 독립 타이머 + effect cleanup에서 취소하지 않는다 (검수 지적 2026-08-01).
     // 타이머 1개 + `return () => clearTimeout(timer)` 구조였을 때: 창(700ms) 안에 storyPages가

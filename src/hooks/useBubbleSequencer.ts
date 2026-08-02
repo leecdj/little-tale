@@ -227,8 +227,11 @@ export function useBubbleSequencer({
           if (seqRef.current !== seq) return null;
           const displayMs = textOnlyDisplayMs(bubbles[idx]);
           void startPrefetch(idx + 1); // 다음 버블 합성 시작 (노출 시간이 레이턴시를 덮음)
-          revealedIdx.add(idx);
-          onReveal(idx + 1);
+          // reveal 멱등 — eager reveal(첫 버블 2.5s) 뒤 캡 만료로 여기 오면 두 번째 알림이 된다.
+          if (!revealedIdx.has(idx)) {
+            revealedIdx.add(idx);
+            onReveal(idx + 1);
+          }
           const t = setTimeout(() => gate.receive("timerFired"), displayMs);
           timerRefs.current.push(t);
           return t;
@@ -305,8 +308,8 @@ export function useBubbleSequencer({
           };
           el.onerror = () => {
             if (seqRef.current !== seq) return;
-            if (revealedAt === 0 && !advancedThis) {
-              // 재생 시작 전 로드 실패 — 텍스트는 반드시 보여준다
+            if (revealedAt === 0 && !advancedThis && !revealedIdx.has(idx)) {
+              // 재생 시작 전 로드 실패 — 텍스트는 반드시 보여준다 (단 이미 드러났으면 재알림 X)
               revealedIdx.add(idx);
               onReveal(idx + 1);
             }
@@ -329,8 +332,15 @@ export function useBubbleSequencer({
               }
               revealedAt = performance.now();
               void startPrefetch(idx + 1); // 다음 버블 합성 시작 (재생 시간이 레이턴시를 덮음)
-              revealedIdx.add(idx);
-              onReveal(idx + 1); // 재생 시작과 동시에 텍스트 reveal
+              // 🔴 [검수 2026-08-03] 이미 드러난 버블이면 **다시 알리지 않는다**.
+              // 첫 버블 eager reveal(2.5s) 뒤 TTS가 캡(6.5s) 안에 늦게 도착하면 여기가
+              // 같은 idx로 두 번째 onReveal을 쐈다 — 콜드 Typecast 합성이 4.5~5.5s라
+              // **흔한 창**이다. count만 쓰던 구 소비자에겐 무해했으나(같은 값 재설정),
+              // 도착음(uxSfx ④)이 붙은 뒤로는 소리가 두 번 난다. reveal은 **멱등**이어야 한다.
+              if (!revealedIdx.has(idx)) {
+                revealedIdx.add(idx);
+                onReveal(idx + 1); // 재생 시작과 동시에 텍스트 reveal
+              }
               // onended 미도착 안전망 — 이 타이머만 남기고 1.5s 페이스는 걸지 않는다
               const t = setTimeout(() => gate.receive("timerFired"), BUBBLE_SAFETY_CAP_MS);
               timerRefs.current.push(t);
