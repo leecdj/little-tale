@@ -63,6 +63,15 @@ const PaymentSuccess = () => {
         <Button className="min-h-11 px-6" onClick={() => void runConfirm()}>
           결제 확인 다시 시도
         </Button>
+        {/* [②-6 P1-6] 재시도가 영구 실패(세션 만료 401 등)면 이 화면이 유일한 출구였다 —
+            책장은 로그인 후 결제 상태를 DB에서 다시 읽으므로 항상 안전한 착지다. */}
+        <Button
+          variant="ghost"
+          className="min-h-11 px-6 text-muted-foreground"
+          onClick={() => navigate("/my-library")}
+        >
+          내 책장으로 가기
+        </Button>
       </div>
     );
   }
