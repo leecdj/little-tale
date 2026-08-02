@@ -233,3 +233,135 @@ test("계정 10분 창 경계가 IP 10분 창 경계와 같다 — 드리프트 
   const stamp = f.seen[0].p_ip.split(":").pop();
   assert.equal(stamp, ipWindowKey("1.2.3.4", new Date(), "img").split(":").pop());
 });
+
+// ═══ [성공 축 2026-08-02] subject 예산이 시도가 아니라 성공을 세는가 ═══
+//
+// 배경(실장애 2026-08-02 새벽): Gemini 선불 크레딧 소진 → 전 호출 429. 그때 enforceRateLimit이
+// 호출 **앞**에서 subject 버킷을 올려서, 장애 중 재시도가 쌓인 책은 크레딧 복구 후에도
+// 영구 429였다(subj 버킷 만료 없음). 아래는 그 재발을 막는 계약이다.
+
+import { enforceRateLimitSuccessAxis } from "./rateLimit.ts";
+
+/** rpc + tts_usage select를 둘 다 흉내내는 가짜 클라이언트. */
+function fakeSuccessClient(cfg: {
+  rpcCounts: { g: number; i: number; s: number };
+  successCount: number | null;          // subj 버킷 현재값 (null = 행 없음)
+  selectError?: string;
+}) {
+  const rpcSeen: Args[] = [];
+  const selectSeen: string[] = [];
+  return {
+    rpcSeen,
+    selectSeen,
+    client: {
+      rpc(_name: string, args: Args) {
+        rpcSeen.push(args);
+        return Promise.resolve({
+          data: [{ global_count: cfg.rpcCounts.g, ip_count: cfg.rpcCounts.i, story_count: cfg.rpcCounts.s }],
+          error: null,
+        });
+      },
+      from(_table: string) {
+        return {
+          select(_cols: string) {
+            return {
+              eq(_col: string, bucket: string) {
+                selectSeen.push(bucket);
+                return {
+                  maybeSingle() {
+                    if (cfg.selectError) return Promise.resolve({ data: null, error: { message: cfg.selectError } });
+                    return Promise.resolve({
+                      data: cfg.successCount === null ? null : { count: cfg.successCount },
+                      error: null,
+                    });
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    },
+  };
+}
+
+const REQ = new Request("https://x.test", { headers: { "x-forwarded-for": "1.2.3.4" } });
+const LIM = { global: 3000, ip: 90, story: 60 };
+
+test("[성공축] 진입 RPC는 subject를 att: 버킷으로 센다 — subj:는 건드리지 않는다", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 1, i: 1, s: 1 }, successCount: 0 });
+  await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  assert.equal(f.rpcSeen.length, 1);
+  assert.equal(f.rpcSeen[0].p_story, "att:img:S1", "시도는 att: 버킷으로 가야 한다");
+  assert.ok(!Object.values(f.rpcSeen[0]).includes("subj:img:S1"), "진입에서 subj:를 증가시키면 시도를 세는 옛 결함이다");
+});
+
+test("[성공축·핵심] 시도가 아무리 쌓여도 성공이 한도 미만이면 통과 — 장애 재시도가 책을 죽이지 않는다", async () => {
+  // 옛 코드라면 story_count(시도)=500에서 429. 새 계약: subj(성공)=3 < 60 → 통과.
+  const f = fakeSuccessClient({ rpcCounts: { g: 10, i: 5, s: 500 }, successCount: 3 });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  assert.equal(r.blocked, null, "성공 3장짜리 책이 시도 수 때문에 막혔다 — 영구 429 결함 재발");
+});
+
+test("[성공축] 성공이 한도에 닿으면 429 — 권당 청구 상한은 그대로다", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 10, i: 5, s: 500 }, successCount: 60 });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  assert.equal(r.blocked?.status, 429);
+});
+
+test("[성공축] subj 행이 아직 없으면(첫 이미지) 0으로 취급하고 통과", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 1, i: 1, s: 1 }, successCount: null });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  assert.equal(r.blocked, null);
+});
+
+test("[성공축] 성공 버킷 조회 실패는 fail-closed(503) — 못 세는 상태로 과금하지 않는다", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 1, i: 1, s: 1 }, successCount: 0, selectError: "boom" });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  assert.equal(r.blocked?.status, 503);
+});
+
+test("[성공축] global·ip 축은 여전히 시도 기준으로 막는다 — DoS·지갑 백스톱 불변", async () => {
+  // isRateLimited는 post-increment `>` 계약 — 3000번째는 통과, 3001번째부터 차단(현행과 동일).
+  const f = fakeSuccessClient({ rpcCounts: { g: 3001, i: 5, s: 1 }, successCount: 0 });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  assert.equal(r.blocked?.status, 429, "global 시도 한도가 풀리면 장애 중 재시도 폭주가 지갑을 태운다");
+});
+
+test("[성공축] recordSuccess가 subj: 버킷을 올린다 — 서로 다른 3키(RPC 계약)", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 1, i: 1, s: 1 }, successCount: 0 });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  await r.recordSuccess();
+  assert.equal(f.rpcSeen.length, 2, "성공 기록 RPC가 안 나갔다");
+  const args = f.rpcSeen[1];
+  assert.equal(args.p_story, "subj:img:S1", "성공은 subj: 버킷으로 가야 한다(운영 SQL·메모리가 이 키를 본다)");
+  assert.equal(new Set(Object.values(args)).size, 3, "같은 키를 두 슬롯에 넣으면 이중 증가한다(RPC 계약)");
+});
+
+test("[성공축] recordSuccess는 던지지 않는다 — 생성은 이미 성공했다, 카운트 실패로 응답을 죽이지 않는다", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 1, i: 1, s: 1 }, successCount: 0 });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, "S1");
+  (f.client as { rpc: unknown }).rpc = () => Promise.reject(new Error("down"));
+  await assert.doesNotReject(() => r.recordSuccess());
+});
+
+test("[성공축] subject가 없으면 현행과 동일 동작 + recordSuccess는 no-op", async () => {
+  const f = fakeSuccessClient({ rpcCounts: { g: 1, i: 1, s: 1 }, successCount: 0 });
+  const r = await enforceRateLimitSuccessAxis(f.client as never, REQ, "img", LIM, undefined);
+  assert.equal(r.blocked, null);
+  assert.equal(f.selectSeen.length, 0, "subject 없으면 성공 버킷 조회 자체가 없어야 한다");
+  assert.match(f.rpcSeen[0].p_story, /^(usrday|ipday):/, "subject 없으면 3축은 현행(계정/IP 일일)이다");
+  await r.recordSuccess();
+  assert.equal(f.rpcSeen.length, 1, "subject 없으면 성공 기록도 없다(일일 키는 자연 만료)");
+});
+
+test("[성공축·배선] generate-images가 성공 축 가드를 쓰고 성공 지점에서 기록한다", async () => {
+  const src = await import("node:fs").then((fs) =>
+    fs.readFileSync(new URL("../generate-images/index.ts", import.meta.url), "utf8"),
+  );
+  assert.ok(src.includes("guardPaidCallSuccessAxis("), "generate-images가 성공 축 가드로 이관되지 않았다");
+  const successBump = src.indexOf('bumpFunnel("image_generated")');
+  const record = src.indexOf(".recordSuccess()");
+  assert.ok(successBump > 0 && record > 0, "성공 지점(image_generated) 또는 recordSuccess 호출이 없다");
+  assert.ok(Math.abs(record - successBump) < 600, "recordSuccess는 성공 계측과 같은 지점(생성 성공 직후)에 있어야 한다");
+});
