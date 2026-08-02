@@ -8,7 +8,8 @@
  * - 카드 아트 = 로컬 /assets/choice-cards/{id}.webp 재사용 — 새 이미지 생성 0장, 추가 비용 0원.
  * - 로드 실패 재시도 규약 = ChoiceCards·ChatBubble과 동일(cardArtRetryWiring 계약):
  *   choiceCardArt + nextImgRetryDelayMs 점증 재시도, key={fails} 리마운트, 소진 후에만 글리프.
- * - 모션 감소: 떠다님(bob)·수렴(gather) 전부 정지 — 정적 조각 + 문구만.
+ * - 모션 감소: 떠다님(bob)은 정지(정적 조각+문구), 수렴 오버레이는 렌더 자체를 생략
+ *   (motion-reduce:hidden) — 도착 연출은 develop-in의 reduced 처리에 맡긴다.
  */
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
