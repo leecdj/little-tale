@@ -132,6 +132,26 @@ test("🔴 [과다발화] 그림 완성음 ⑥ — 커밋마다가 아니라 디
   );
 });
 
+test("🔴 [과다발화] 입장음 ① — 게이트 통과 뒤에서만 운다 (한 클릭 = 한 번)", () => {
+  // 검수 2026-08-03: 초안은 handleStartStory 맨 위에서 울렸다. gate==='wait'(세션 해석 중)로
+  // return하면 effect가 같은 함수를 다시 부르므로 **한 클릭에 두 번** 났고, gate==='login'으로
+  // 튕기는 사람에게도 "들어왔다"고 울렸다. 위치가 곧 계약이라 위치를 검사한다.
+  const lines = home.split("\n");
+  const gateAt = lines.findIndex((l) => /const gate = resolveChatEntryGate\(/.test(l));
+  const sfxAt = lines.findIndex((l) => /sfxAppEnter\(\)/.test(l));
+  assert.ok(gateAt >= 0, "게이트 판정을 못 찾았다 — 이 계약을 재작성할 것");
+  assert.ok(sfxAt >= 0, "입장음 호출이 사라졌다");
+  assert.ok(
+    sfxAt > gateAt,
+    "입장음이 게이트 판정보다 앞에 있다 — wait 재호출로 두 번 울리고, 로그인으로 튕기는 사람에게도 운다",
+  );
+  assert.equal(
+    lines.filter((l) => /sfxAppEnter\(\)/.test(l)).length,
+    1,
+    "입장음 호출부가 2곳 이상 — 경로마다 울면 한 클릭 한 번 계약이 깨진다",
+  );
+});
+
 test("🔴 [언락] uxSfx 컨텍스트가 전역 제스처 언락과 함께 깨어난다 (orphan 금지)", () => {
   // 검수 2026-08-03: unlockUxSfx가 호출부 0건이었다 — 제스처 밖에서 우는 큐(⑥⑦⑧)가
   // 책장→/preview 직행 경로에서 통째로 죽는다.

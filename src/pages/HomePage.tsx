@@ -141,12 +141,6 @@ const HomePage = () => {
   const handleStartStory = useCallback((finalTheme: string, finalLanguage: string) => {
     // 클릭 제스처에서 오디오 언락 — SPA라 플래그가 라우트 전환을 넘어 유지 → Q1 버블부터 자동재생 허용
     unlockAudioOnGesture();
-    // [사운드 팔레트 ① · DESIGN §12] 입장 로고음 "별가루 상승" — 디즈니식 2초 입장 의식.
-    // 팔레트는 "앱에 들어오는 순간"이라 적었지만 **첫 로드에는 소리를 낼 수 없다**(오토플레이
-    // 정책). 그래서 의식을 **이야기가 시작되는 첫 제스처**에 건다 — 실제로 여기가 "세계에
-    // 들어가는" 순간이고, 랜딩을 스쳐 지나가는 방문자에게는 울리지 않아 남용도 안 된다.
-    // 게이트로 로그인 왕복을 하더라도 돌아와 다시 이 자리를 지나므로 의식이 유실되지 않는다.
-    sfxAppEnter();
     // 이야기 1권 범위 세션 키 정리 — navigate **전에** 해야 한다.
     // StoryStudio가 `useState(() => sessionStorage.getItem('hasPaid'))`로 마운트 시 1회 읽으므로,
     // 여기서 지우지 않으면 1권 결제 후 같은 탭의 2권째가 Q4 티저를 스킵하고
@@ -181,6 +175,18 @@ const HomePage = () => {
       navigate(`/login?returnTo=${encodeURIComponent(CHAT_ENTRY_RETURN_TO)}`);
       return;
     }
+    // [사운드 팔레트 ① · DESIGN §12] 입장 로고음 "별가루 상승" — 디즈니식 2초 입장 의식.
+    //
+    // 팔레트 문구는 "앱에 들어오는 순간"이지만 **첫 로드에는 소리를 낼 수 없다**(오토플레이
+    // 정책, 제스처 필수). 그래서 의식을 실제로 세계에 들어가는 지점 — **진입이 확정된 직후,
+    // navigate 직전** — 에 건다.
+    //
+    // 🔴 [검수 2026-08-03] 위치가 계약이다. 초안은 이 함수 **맨 위**에서 울렸는데 그러면
+    // 두 경우에 잘못 운다: ⑴ `gate === 'wait'`(세션 해석 중)로 return하면 아래 effect가 같은
+    // 함수를 다시 부르므로 **한 번의 클릭에 입장음이 두 번** 난다(#849에서 잡은 도착음·붓소리와
+    // 같은 계열의 사고) ⑵ `gate === 'login'`으로 로그인 화면에 튕기는 사람에게도 "들어왔다"고
+    // 울린다. 게이트 통과 뒤로 내리면 둘 다 구조적으로 불가능해진다.
+    sfxAppEnter();
     navigate('/story-studio/new', {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
