@@ -56,6 +56,23 @@ test("getOrCreateInProgressStory는 결제된 row를 재사용하지 않는다",
   );
 });
 
+test("getOrCreateInProgressStory는 미리보기 도달(pages≥1) row를 재사용하지 않는다 (ADR-0030)", () => {
+  const body = fnBody("getOrCreateInProgressStory");
+  assert.match(
+    body,
+    /pagesLengthOf\(/,
+    "재사용 채택에 pages 길이 가드가 없다 — 새 이야기가 미리보기까지 간 책의 row를 이어받아 " +
+      "제목·캐릭터는 덮고 pages는 남겨, 책장 preview-ready 카드가 '새 제목 + 헌 내용' " +
+      "오염 카드가 된다(감사 P0-2 최소 가드 · 검수 2026-08-02 실증)",
+  );
+  assert.match(
+    body,
+    /=== 0\)? && |=== 0\) return existing\.id/,
+    "pages 가드가 '0일 때만 재사용' 방향이 아니다 — 방향이 뒤집히면 빈 row를 버리고 " +
+      "오염 row만 재사용하게 된다",
+  );
+});
+
 test("loadInProgress는 결제된 row를 계속 찾을 수 있어야 한다 (반대 방향 가드)", () => {
   const body = fnBody("loadInProgress");
   assert.doesNotMatch(

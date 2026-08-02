@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { readInvokeError } from './invokeError';
+import { pagesLengthOf } from './libraryCardKind';
 import type { CreateOrderResult } from './paymentOrder';
 export { isAlreadyPaidOrder } from './paymentOrder';
 export type { CreateOrderResult } from './paymentOrder';
@@ -50,7 +51,7 @@ export async function getOrCreateInProgressStory(initial: ProgressPayload): Prom
   // (StoryStudio.tsx: payment_status==='paid'면 hasPaid 복원) paid row를 찾아야 한다.
   const { data: existing, error: selErr } = await supabase
     .from('stories')
-    .select('id')
+    .select('id, pages')
     .eq('child_profile_id', pid)
     .eq('status', 'in-progress')
     .eq('payment_status', 'unpaid')
@@ -58,7 +59,12 @@ export async function getOrCreateInProgressStory(initial: ProgressPayload): Prom
     .limit(1)
     .maybeSingle();
   if (selErr) console.error('getOrCreateInProgressStory select failed', selErr);
-  if (existing?.id) return existing.id;
+  // [ADR-0030 · P0-2 최소 가드] 미리보기 도달(pages ≥ 1) row는 재사용하지 않는다.
+  // 재사용하면 saveProgress가 제목·캐릭터·messages는 새 책으로 덮는데 **pages는 안 건드려**,
+  // 책장 preview-ready 카드가 "새 책 제목 + 헌 책 미리보기 텍스트"의 오염 카드가 된다(검수 실증).
+  // 그 책은 자기 row를 보존하고(덮어쓰기 소멸 방지 — 감사 P0-2), 새 이야기는 새 row로 간다.
+  // 잔여 절반("최신 in-progress" 휴리스틱 5곳 id 기반 정리)은 감사 §F-② 3번.
+  if (existing?.id && pagesLengthOf((existing as { pages?: unknown }).pages) === 0) return existing.id;
 
   const { data, error } = await supabase
     .from('stories')

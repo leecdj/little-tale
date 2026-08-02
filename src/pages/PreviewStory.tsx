@@ -1217,6 +1217,29 @@ const PreviewStory = () => {
         title: bookTitle,
         pages: fg.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt })),
       }));
+      // [②-2 미리보기 영속] 무료 N장 텍스트+확정 제목을 **삽화와 무관하게 지금** DB에 남긴다.
+      // 이전엔 영속이 "삽화 업로드 성공"과 체크아웃 백업뿐이라, 삽화 전량 실패(이미지 지갑 429 등)
+      // 후 탭이 죽으면 무료 4장이 어디에도 없었다(감사 P1-3) — 그 결과가 "책장에서 미리보기
+      // 재진입 불가". 책장 preview-ready 카드(libraryCardKind: pages ≥ 1)가 이 write에 기댄다.
+      // merge_story_pages는 pageNumber 단위 병합이라 이후 삽화 URL·서버 배달분을 지우지 않는다.
+      // 제목은 title·final_title **동시** — 한쪽만 쓰면 카드와 뷰어가 같은 책을 두 이름으로 부른다.
+      const persistStoryId =
+        (typeof base.storyId === "string" && base.storyId) || sessionStorage.getItem("dbStoryId");
+      if (persistStoryId) {
+        void mergePagesToDb(
+          persistStoryId,
+          fg.map((p) => ({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt ?? null })),
+        ).then((ok) => {
+          if (!ok) console.error("[preview-persist] 무료 텍스트 병합 실패 — 치명 아님(카드만 못 뜬다)");
+        });
+        void supabase
+          .from("stories")
+          .update({ title: bookTitle, final_title: bookTitle })
+          .eq("id", persistStoryId)
+          .then(({ error }) => {
+            if (error) console.error("[preview-persist] 제목 저장 실패:", error.message);
+          });
+      }
     } catch (e) {
       console.error("[preview-async] 포그라운드 생성 실패:", e);
       if (isMountedRef.current) {
