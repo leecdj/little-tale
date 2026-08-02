@@ -13,7 +13,9 @@ import { choiceCardArt, nextImgRetryDelayMs, stripLeadingEmoji } from "@/lib/cho
 import { cardTone, type CardTone } from "@/lib/cardTone";
 import { fallbackGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
-import type { SfxCue } from "@/lib/sfxCore";
+import { vibrateForCue, type SfxCue } from "@/lib/sfxCore";
+// [사운드 팔레트 ② · DESIGN §12] 카드 탭 소리 — mp3 card-select를 대체한다.
+import { sfxCardTap } from "@/lib/uxSfx";
 
 /** 선택 확대 피드백이 보이는 시간 — 이후 onSelect(답변 전송) 실행 */
 const PICK_FEEDBACK_MS = 300;
@@ -136,7 +138,13 @@ export const ChoiceCards = ({
             if (pickedRef.current) return;
             pickedRef.current = true;
             setPickedValue(option.value);
-            playSfx?.("card-select");
+            // [사운드 팔레트 ② · DESIGN §12] 카드 탭 = "물방울"(합성).
+            // **2026-07-12의 card-select mp3 확정을 대체한다** — 편집장이 30안을 청취해 고른
+            // 결과이고, DESIGN §12가 대체임을 명시한다. mp3를 겹쳐 울리면 두 소리가 뭉개지므로
+            // `playSfx("card-select")`를 **부르지 않는다**. 대신 그 경로에 있던 햅틱만 직접 남긴다
+            // (진동은 음소거와 독립 — 무음 환경의 타격감. useSfx와 같은 정책).
+            vibrateForCue("card-select", navigator);
+            sfxCardTap();
             // 부모(handleSendMessage)가 같은 배치에서 그리드를 언마운트하면 확대+dim이
             // 한 프레임도 페인트되지 않음 → 전송을 한 박자 지연해 피드백을 먼저 보여준다
             pickTimerRef.current = setTimeout(() => onSelect(option), PICK_FEEDBACK_MS);

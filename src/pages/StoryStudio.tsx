@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { useSfx } from "@/hooks/useSfx";
+// [사운드 팔레트 · DESIGN §12] 확정 10곳 중 챗 3종(카드 탭 ②는 ChoiceCards 안에서 운다)
+import { sfxSend, sfxReceive } from "@/lib/uxSfx";
 import { useBgm } from "@/hooks/useBgm";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Progress } from "@/components/ui/progress";
@@ -887,6 +889,10 @@ const StoryStudio = () => {
       }
     },
     onReveal: (count) => {
+      // [사운드 팔레트 ④ · DESIGN §12] 친구(AI) 답 도착 — **첫 버블에만** 운다.
+      // 버블마다 울리면 한 턴에 2~4번이라 소리가 대화를 덮는다(보내기 ③과 방향 대비도 흐려진다).
+      // 낭독(TTS)이 켜진 경로에서도 도착음은 낭독 시작과 동시라 겹치지 않는다(reveal = play 시점).
+      if (count === 1) sfxReceive();
       setRevealedBubbleCount(count);
     },
   });
@@ -1997,6 +2003,9 @@ const StoryStudio = () => {
     unlockAudioOnGesture();
     const textToSend = message;
     if (!textToSend.trim()) return;
+    // [사운드 팔레트 ③ · DESIGN §12] 내 답이 날아가는 순간. 빈 입력 가드 **뒤**에 둔다 —
+    // 앞에 두면 아무 일도 안 일어난 탭에 소리가 나서 "눌렸다"는 거짓 신호가 된다.
+    sfxSend();
     // 선택지 카드는 항상 화면 하단 고정이라 위로 스크롤해 읽던 중에도 탭 가능 —
     // 답변하면 "다음이 궁금하다"는 의도로 보고 자동 스크롤을 강제 재개
     isNearBottomRef.current = true;
