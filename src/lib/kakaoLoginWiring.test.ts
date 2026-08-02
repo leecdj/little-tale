@@ -44,15 +44,20 @@ test("[결제화면] PreviewStory는 linkIdentity 고정 — 작업 중 세션 �
   );
 });
 
-test("[로그인화면] 두 흐름이 **모두** 있고, 고르는 것은 chooseSocialFlow다", () => {
+test("[로그인화면] 흐름은 signInWithOAuth 하나뿐 — link 갈래가 되살아나면 실패", () => {
+  // 🔴 [2026-08-02 교체] 옛 계약은 "두 흐름이 모두 있고 chooseSocialFlow가 고른다"였다.
+  // 두 갈래의 존재 이유는 "익명이 만들던 책을 지킬 것인가"였는데, 익명 세션이 사라져
+  // (ADR-0031) 지킬 것이 없다 — 판정이 상수로 무너졌고 link는 도달 불가가 됐다.
+  //
+  // 이제 지켜야 하는 것은 **link가 되살아나지 않는 것**이다. 되살아나면 ADR-0029가 고친
+  // 사고가 그대로 재발한다 — `linkIdentity`는 이미 그 소셜로 가입한 사람을 GoTrue가 항상
+  // 거절하고(identity_already_exists), 그 거절은 OAuth 왕복 뒤 서버 콜백에서 나므로
+  // 클라이언트 에러로 잡히지 않아 **소셜 가입자 전원이 침묵 속에 로그인 불가**였다.
   const code = read("pages/Login.tsx");
-  assert.match(code, /auth\.linkIdentity\(/, "link 경로가 없다 — 만들던 책이 있는 사람이 소실된다");
-  assert.match(code, /auth\.signInWithOAuth\(/, "signin 경로가 없다 — 재방문자가 로그인 불가(2026-08-01 사고)");
-  assert.match(code, /chooseSocialFlow\(/, "흐름 선택이 순수 판정을 거치지 않는다 — 조건이 흩어지면 조용히 어긋난다");
-  assert.match(
-    code,
-    /flow === "signin"[\s\S]{0,400}anonymousLossWarning\(/,
-    "signin 앞에 소실 경고가 없다 — 세션 교체로 이 기기의 책이 조용히 사라진다",
+  assert.match(code, /auth\.signInWithOAuth\(/, "signin 경로가 없다 — 소셜 로그인이 통째로 죽는다");
+  assert.ok(
+    !/auth\.linkIdentity\(/.test(code),
+    "로그인 화면에 linkIdentity가 되살아났다 — 재방문자가 다시 로그인 불가가 된다(2026-08-01 사고)",
   );
 });
 

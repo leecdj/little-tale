@@ -74,11 +74,14 @@ test("🔴 [ADR-0028] 소셜 연결이 **즉시 실패**하면 표식을 버린�
   // (가장 흔한 것이 already_linked_elsewhere). 표식이 남으면 같은 탭에서 이후 정식 세션이 서고
   // 새로고침이 한 번 더 나는 순간 앱 루트가 소비해 **이미 동의한 사용자의 동의 시각을 덮어쓴다.**
   const cleanups = socialBody.match(/abandonSocialConsent\(\)/g) ?? [];
-  // ⑴ err 분기 ⑵ catch 분기 ⑶ 소실 경고로 **떠나지 않고 되돌아가는** 분기 — 셋 다 필요하다.
-  // ⑶이 없으면 경고 팝업을 취소한 사용자에게 고아 표식이 남는다(2026-08-01 재로그인 경로 추가).
+  // ⑴ err 분기 ⑵ catch 분기 — **떠나지 못한 모든 경로**에서 정리해야 한다.
+  //
+  // [2026-08-02] 옛 계약은 3건이었다. ⑶은 "소실 경고로 떠나지 않고 되돌아가는 분기"였는데,
+  // 익명 소실 경고가 사라져(ADR-0031) 그 분기 자체가 없다. 남은 둘은 그대로 필수다 —
+  // 표식이 남으면 이후 정식 세션이 서는 순간 **이미 동의한 사용자의 동의 시각을 덮어쓴다.**
   assert.ok(
-    cleanups.length >= 3,
-    `startSocial의 실패 정리가 ${cleanups.length}건 — err·catch·소실경고취소 **셋 다** 필요하다`,
+    cleanups.length >= 2,
+    `startSocial의 실패 정리가 ${cleanups.length}건 — err·catch **둘 다** 필요하다`,
   );
   assert.match(login, /clearPendingTermsConsent\(/, "표식 취소 함수를 쓰지 않는다");
 });
