@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Mail, ArrowRight, BookOpen, Check } from "lucide-react";
+import { ArrowLeft, Mail, Check } from "lucide-react";
 import { Mascot } from "@/components/ui/Mascot";
 import { z } from "zod";
 import {
@@ -25,18 +25,14 @@ import {
 } from "@/lib/passwordFeedback";
 import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
-import { isChatLoginGateEnabled } from "@/lib/chatEntryGate";
 import { Footer } from "@/components/Footer";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { anonymousLossWarning, type AnonymousLossWarning, type AnonymousLossTrigger } from "@/lib/anonymousLossWarning";
 import { isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage } from "@/lib/kakaoAccount";
 import { isGoogleLoginEnabled, googleLinkMessage } from "@/lib/googleAccount";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
-import { getSavedStories } from "@/lib/storyStorage";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  chooseSocialFlow, socialReturnMessage, readSocialLoginMark,
+  socialReturnMessage, readSocialLoginMark,
   writeSocialLoginMark, clearSocialLoginMark, type SocialProvider,
 } from "@/lib/socialAuthFlow";
 
@@ -138,59 +134,36 @@ const Login = () => {
   const [socialError, setSocialError] = useState("");
 
   /**
-   * [감사 §B P0-2] 익명 상태에서 기존 계정으로 로그인하면 이 기기의 책이 **영구히** 사라진다
-   * (uid 교체 + `anon_child_profile_id` 덮어쓰기, 옛 익명 계정 재로그인 불가). 결제한 책도 포함된다.
+   * 🔴 여기 **익명 소실 경고**가 있었다(2026-08-02 제거, ADR-0031).
    *
-   * 경고를 **진입점이 아니라 로그인 화면 자체**에 둔다. 진입점은 지금 3곳이고(TopNav·StoryStudio
-   * 저장 다이얼로그·결제 시트 링크) 앞으로 늘어난다 — 링크마다 경고를 달면 새 링크가 조용히
-   * 우회한다. 도착지 한 곳에 두면 "경고를 안 거치는 경로"가 구조적으로 생기지 않는다.
+   * "익명 상태에서 기존 계정으로 로그인하면 이 기기의 책이 영구히 사라진다"를 막던 다이얼로그다.
+   * 익명 세션이 없어졌으므로 사라질 책도, 교체될 uid도 없다 — ADR-0026이 이미 "대상이 없어져
+   * 삭제 대상"으로 예고했다. 함께 사라진 것: `pendingLoss`·`pendingSocial` 상태,
+   * `currentIsAnonymous` 조회, 세 핸들러의 `lossAcknowledged` 인자, `chooseSocialFlow` 판정.
+   *
+   * ⚠️ 그 판정 테스트들은 **프로덕션에 없는 경로를 검증하고 있었다** — 게이트가 켜진 뒤
+   * `shouldWarn`은 이미 항상 false였고, 테스트 환경에만 flag가 없어 초록이었다(#833에서 확인).
    */
-  const [pendingLoss, setPendingLoss] = useState<
-    (AnonymousLossWarning & { trigger: AnonymousLossTrigger }) | null
-  >(null);
-  /** 소실 경고를 띄운 원인이 소셜 버튼이면 어느 provider였는가(확인 시 그 흐름을 이어간다). */
-  const [pendingSocial, setPendingSocial] = useState<SocialProvider | null>(null);
 
   /**
    * 🔴 소셜 왕복 **실패** 안내. `useOAuthReturn`(앱 루트)이 표식에 남긴 것을 여기서 소비한다.
    *
    * 이게 없던 동안 실패는 완전히 침묵했다 — 사용자는 "로그인을 눌렀는데 아무 말 없이
-   * 원래 화면, 여전히 로그아웃"만 봤다. `identity_already_exists`면 그 사람은 **이미 계정이
-   * 있는 사람**이므로 다음 탭은 연결(link)이 아니라 로그인(signin)이어야 한다.
+   * 원래 화면, 여전히 로그아웃"만 봤다.
+   *
+   * ⚠️ `forceSignIn`도 함께 사라졌다 — `identity_already_exists`를 받으면 "다음 탭은 link가
+   * 아니라 signin"으로 전환하던 플래그인데, 이제 **처음부터 언제나 signin**이라 전환할 것이 없다.
+   * 배너는 그대로 남긴다(사용자는 여전히 그 실패를 알아야 한다).
    */
   const [socialNotice, setSocialNotice] = useState("");
-  const [forceSignIn, setForceSignIn] = useState(false);
   useEffect(() => {
     const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
     const mark = readSocialLoginMark(store, Date.now());
     if (!mark?.failure) return;
     setSocialNotice(socialReturnMessage(mark.failure, mark.provider));
-    setForceSignIn(mark.failure === "identity_already_exists");
     // 1회 소비 — 남기면 다음 방문에도 같은 배너가 되살아난다(pendingTermsConsent와 같은 규율).
     clearSocialLoginMark(store);
   }, []);
-
-  /**
-   * 채팅 진입 게이트가 켜져 있는가. 같은 flag를 읽으므로 롤백 시 아래 전부가 자동 원상복구된다.
-   *
-   * 두 가지를 동시에 지배한다 —
-   * ⑴ "로그인 없이 만들기" CTA는 게이트가 켜지면 **거짓말이자 무한 루프**다(아래 CTA 주석).
-   * ⑵ 게이트가 켜지면 익명은 이야기를 만들 수 없으므로 **소실 경고·`link` 흐름의 전제가 무너진다**
-   *    (`anonymousLossWarning` / `chooseSocialFlow`의 `gateEnabled` 주석).
-   * 세 핸들러(`handleLogin`·`startSocial`·`handleForgot`)보다 **위**에 둔다 — 셋 다 이걸 읽는다.
-   */
-  const chatGateEnabled = isChatLoginGateEnabled();
-
-  /** 현재 세션이 익명인가. 조회 실패는 `null`(판정 불가) — 판정 로직이 경고 쪽으로 기운다. */
-  const currentIsAnonymous = async (): Promise<boolean | null> => {
-    try {
-      const { data, error: authErr } = await supabase.auth.getUser();
-      if (authErr || !data?.user) return null;
-      return data.user.is_anonymous === true;
-    } catch {
-      return null;
-    }
-  };
 
   /**
    * 이메일로 회원가입 — **`signUpWithEmail`**(signUp).
@@ -248,20 +221,11 @@ const Login = () => {
     navigate(returnTo ?? "/my-library", { replace: true });
   };
 
-  const handleLogin = async (opts?: { lossAcknowledged?: boolean }) => {
+  const handleLogin = async () => {
     const emailOk = z.string().trim().email().safeParse(email).success;
     if (!emailOk) { setError("올바른 이메일 주소를 입력해주세요"); return; }
     if (!password) { setError("비밀번호를 입력해주세요"); return; }
     setError("");
-
-    if (!opts?.lossAcknowledged) {
-      const warning = anonymousLossWarning({
-        isAnonymous: await currentIsAnonymous(),
-        localStoryCount: getSavedStories().length,
-        gateEnabled: chatGateEnabled,
-      });
-      if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "login" }); return; }
-    }
 
     beginAction("email");
     const res = await signInWithEmail(email, password);
@@ -313,51 +277,24 @@ const Login = () => {
   };
 
   /**
-   * 소셜 로그인/가입 — 카카오·구글 **공통**. 흐름은 `chooseSocialFlow`가 고른다.
+   * 소셜 로그인/가입 — 카카오·구글 **공통**. 언제나 `signInWithOAuth`다.
    *
-   * 🔴 옛 코드는 `linkIdentity` 고정이었다. 그건 "이 익명 유저에게 이 소셜을 **새로 붙여라**"라서
-   * **이미 그 소셜로 가입한 사람은 GoTrue가 항상 거절**한다(`identity_already_exists`).
-   * 그 거절은 OAuth 왕복 뒤 **서버 콜백**에서 나므로 아래 `err`로는 절대 안 잡히고, 앱은 그걸
-   * 읽지도 않아 완전히 침묵했다 → 소셜 가입자 전원이 로그인 불가(2026-08-01 프로덕션 실측).
-   * 전말과 실측 주소는 `socialAuthFlow.ts` 헤더에 있다.
+   * 🔴 옛 코드는 `linkIdentity`(익명 세션에 소셜을 덧붙이기) 고정이었고, 그건 **이미 그 소셜로
+   * 가입한 사람을 GoTrue가 항상 거절**하게 만들었다(`identity_already_exists`) — 소셜 가입자
+   * 전원이 로그인 불가였다(2026-08-01 프로덕션 실측). ADR-0029가 그걸 `chooseSocialFlow` 판정으로
+   * 바꿨고, 판정의 두 갈래는 "익명이 만들던 책을 지킬 것인가"였다.
    *
-   * - 만들던 책이 **있으면** `link`(uid 보존). 실패하면 `useOAuthReturn`이 잡아 이 화면으로
-   *   되돌리고, 그때 `forceSignIn`이 켜져 다음 탭이 `signin`이 된다.
-   * - 잃을 것이 **없으면** 처음부터 `signin` — 신규 가입과 재로그인이 **둘 다** 이 흐름으로 된다.
+   * **익명 세션이 사라진 지금 그 판정은 상수다**(ADR-0031). 지킬 익명 작업물이 없으므로 `link`
+   * 갈래는 도달하지 않고, 남는 것은 `signInWithOAuth` 하나다 — 신규 가입과 재로그인이 둘 다
+   * 이 흐름으로 된다. 판정 함수와 소실 경고를 여기서 걷어낸 이유다.
    *
    * `redirectTo`는 **항상** 지정한다. 안 주면 GoTrue가 Site URL(랜딩)로 보내서 성공해도
    * 엉뚱한 화면에 떨어진다 — TopNav 로그인이 정확히 그 상태였다.
    */
-  const startSocial = async (
-    provider: SocialProvider,
-    opts?: { lossAcknowledged?: boolean },
-  ) => {
+  const startSocial = async (provider: SocialProvider) => {
     if (!requireSocialConsent()) return;
     setSocialError("");
     setSocialNotice("");
-
-    const flow = chooseSocialFlow({
-      localStoryCount: getSavedStories().length,
-      forceSignIn,
-      gateEnabled: chatGateEnabled,
-    });
-
-    // `signin`은 세션을 **교체**한다 — 이 기기에서 만들던 책이 그 계정에서 보이지 않게 된다.
-    // 이메일 로그인에 이미 걸려 있는 것과 **같은 경고·같은 판정**을 쓴다(경로마다 다른 기준 금지).
-    // `link`에는 소실이 없으므로 묻지 않는다.
-    if (flow === "signin" && !opts?.lossAcknowledged) {
-      const warning = anonymousLossWarning({
-        isAnonymous: await currentIsAnonymous(),
-        localStoryCount: getSavedStories().length,
-        gateEnabled: chatGateEnabled,
-      });
-      if (warning.shouldWarn) {
-        abandonSocialConsent(); // 아직 떠나지 않는다 — 고아 표식을 남기지 않는다
-        setPendingSocial(provider);
-        setPendingLoss({ ...warning, trigger: "login" });
-        return;
-      }
-    }
 
     beginAction(provider);
     const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
@@ -368,12 +305,12 @@ const Login = () => {
     const message = provider === "kakao" ? kakaoLinkMessage : googleLinkMessage;
     const redirectTo = `${window.location.origin}${returnTo ?? "/my-library"}`;
     try {
-      const { error: err } =
-        flow === "signin"
-          ? await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
-          : await supabase.auth.linkIdentity({ provider, options: { redirectTo } });
+      const { error: err } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo },
+      });
       if (err) {
-        console.error(`[${provider}] ${flow} failed:`, err.message);
+        console.error(`[${provider}] signin failed:`, err.message);
         abandonSocialConsent();      // 떠나지 못했다 — 고아 표식을 남기지 않는다
         clearSocialLoginMark(store); // 같은 이유(왕복이 시작되지 않았다)
         setSocialError(message(classifyLinkError(err)));
@@ -381,7 +318,7 @@ const Login = () => {
       }
       // 성공이면 브라우저가 provider로 이동한다 — 이후 코드는 실행되지 않는다.
     } catch (e) {
-      console.error(`[${provider}] ${flow} threw:`, e instanceof Error ? e.message : e);
+      console.error(`[${provider}] signin threw:`, e instanceof Error ? e.message : e);
       abandonSocialConsent();
       clearSocialLoginMark(store);
       setSocialError(message("unknown"));
@@ -390,24 +327,16 @@ const Login = () => {
   };
 
   /**
-   * ⚠️ 재설정 메일도 **같은 소실 경로**다(검수 지적 2026-07-31). 링크를 열면 Supabase가
-   * `detectSessionInUrl`로 그 계정 세션을 세워 익명 세션을 대체한다 — 그 시점엔 우리 코드가
-   * 실행되기 전이라 **막을 수 없다.** 그래서 메일 요청이 제품 안에서의 마지막 방어 지점이다.
+   * 재설정 메일 발송.
+   *
+   * 🔴 여기 소실 경고가 하나 더 있었다(2026-07-31 검수가 "이 경로가 게이트를 우회한다"고 잡아
+   * 추가한 것). 근거는 "링크를 열면 Supabase가 그 계정 세션을 세워 **익명 세션을 대체**한다"였다.
+   * 익명 세션이 사라졌으므로 대체될 것이 없다 — 경고의 대상이 소멸했다(ADR-0031).
    */
-  const handleForgot = async (opts?: { lossAcknowledged?: boolean }) => {
+  const handleForgot = async () => {
     const emailOk = z.string().trim().email().safeParse(email).success;
     if (!emailOk) { setError("올바른 이메일 주소를 입력해주세요"); return; }
     setError("");
-
-    if (!opts?.lossAcknowledged) {
-      const warning = anonymousLossWarning({
-        isAnonymous: await currentIsAnonymous(),
-        localStoryCount: getSavedStories().length,
-        trigger: "password-reset",
-        gateEnabled: chatGateEnabled,
-      });
-      if (warning.shouldWarn) { setPendingLoss({ ...warning, trigger: "password-reset" }); return; }
-    }
 
     beginAction("email");
     const res = await requestPasswordReset(email);
@@ -443,26 +372,11 @@ const Login = () => {
           </div>
         )}
 
-        {/* 🔴 [2026-07-31] 채팅 진입 게이트가 켜지면 이 버튼은 **막다른 길**이다.
-            게이트가 보낸 사용자가 이걸 누르면 홈으로 갔다가 캐릭터를 다시 고르고 시작을 눌러
-            **다시 이 화면으로 돌아온다** — 무한 루프이고, 하필 화면에서 가장 크고 밝은 버튼이
-            그 함정이다(편집장 실사용 지적). 게이트가 켜진 동안 "로그인 없이"는 사실도 아니다.
-
-            flag OFF(롤백) 상태에서는 익명 우선 진입이 여전히 제품 기본 경로이므로 그대로 둔다 —
-            [6-3]의 위계 판단(주 CTA가 비활성 카카오 버튼이면 안 된다)은 그 경로에서 유효하다. */}
-        {mode === "login" && !chatGateEnabled && (
-          <Button
-            variant="hero"
-            size="lg"
-            className="w-full"
-            onClick={() => navigate("/")}
-          >
-            {/* Sparkles(✨) 금지 — 서비스 전역 미사용(2026-07-30 판정). 만들기 CTA는 BookOpen으로 통일. */}
-            <BookOpen className="w-4 h-4 mr-1.5" aria-hidden />
-            로그인 없이 바로 만들기
-            <ArrowRight className="w-4 h-4 ml-1" aria-hidden />
-          </Button>
-        )}
+        {/* 🔴 "로그인 없이 바로 만들기" CTA가 여기 있었다 (2026-08-02 제거, ADR-0031).
+            게이트가 켜진 뒤로는 **막다른 길**이었다 — 누르면 홈 → 캐릭터 재선택 → 시작 →
+            다시 이 화면으로 돌아오는 무한 루프이고, 하필 화면에서 가장 크고 밝은 버튼이
+            그 함정이었다(2026-07-31 편집장 실사용 지적). 그래서 flag로 숨겨 뒀는데,
+            익명 진입 자체가 사라졌으므로 되살아날 flag가 없다 — 조건째 걷어낸다. */}
 
         {/* 🔴 [ADR-0028] 소셜 = **계정이 지금 생기는 것**이므로 동의를 여기서 받는다.
             예전엔 결제 화면에서만 받아, 소셜 가입자가 **동의 기록 0건**으로 서비스를 썼다.
@@ -503,7 +417,7 @@ const Login = () => {
             />
             {socialError && <p className="text-xs text-destructive" aria-live="polite">{socialError}</p>}
 
-            {/* 카카오 1탭 — 흐름(연결/로그인)은 `startSocial`이 `chooseSocialFlow`로 고른다.
+            {/* 카카오 1탭 — `startSocial`이 언제나 `signInWithOAuth`로 보낸다(신규 가입·재로그인 공통).
                 채팅 진입 게이트가 보낸 사용자가 여기 도착하므로, 이게 없으면 게이트가 곧 타이핑 벽이 된다. */}
             {kakaoEnabled && (
               <KakaoLoginButton
@@ -633,51 +547,9 @@ const Login = () => {
 
       </div>
 
-      {/* 소실 경고 — 승계가 생기기 전까지의 유일한 방어(감사 §E 순위 3).
-          기본 동작은 **취소**다: 바깥 클릭·ESC로 닫히면 로그인은 진행되지 않는다. */}
-      <Dialog
-        open={pendingLoss !== null}
-        onOpenChange={(open) => { if (!open) { setPendingLoss(null); setPendingSocial(null); } }}
-      >
-        <DialogContent className="max-w-md rounded-2xl" data-anon-loss-warning>
-          <DialogHeader>
-            {/* pr-8 — 닫기(✕)가 우상단 절대배치라 긴 제목이 그 밑으로 파고든다(브라우저 실측) */}
-            <DialogTitle className="text-xl font-bold break-keep pr-8">{pendingLoss?.title}</DialogTitle>
-            <DialogDescription className="text-sm mt-2 leading-relaxed break-keep">
-              {pendingLoss?.description}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
-            {/* 주 행동 = **사용자가 하려던 일**(2026-07-31 편집장 지적). 이전에는 "돌아가기"가
-                가장 크고 밝은 버튼이라, 평범한 로그인을 막아 세우는 화면이 됐다. 사실은 알리되
-                길은 막지 않는다 — 되돌리기는 바로 아래 있다. */}
-            <Button
-              variant="hero" size="lg" className="w-full font-bold"
-              onClick={() => {
-                const trigger = pendingLoss?.trigger;
-                // 소셜이 원인이면 **그 provider의 흐름을 이어간다.** 여기서 handleLogin으로
-                // 떨어뜨리면 이메일·비번이 빈 채로 검증 에러가 떠서, 확인을 눌렀는데
-                // 아무 일도 안 일어난 것처럼 보인다.
-                const social = pendingSocial;
-                setPendingLoss(null);
-                setPendingSocial(null);
-                if (social) { void startSocial(social, { lossAcknowledged: true }); return; }
-                void (trigger === "password-reset"
-                  ? handleForgot({ lossAcknowledged: true })
-                  : handleLogin({ lossAcknowledged: true }));
-              }}
-            >
-              {pendingLoss?.confirmLabel}
-            </Button>
-            <Button
-              variant="ghost" size="lg" className="w-full text-muted-foreground"
-              onClick={() => setPendingLoss(null)}
-            >
-              {pendingLoss?.cancelLabel}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* 🔴 익명 소실 경고 다이얼로그가 여기 있었다 (2026-08-02 제거, ADR-0031).
+          로그인·소셜·재설정 세 경로를 멈춰 세우고 "이 기기의 책이 사라진다"를 알리던 화면이다.
+          익명 세션이 사라져 사라질 책이 없다 — 세 경로 모두 이제 곧장 실행된다. */}
 
       <Footer />
     </div>

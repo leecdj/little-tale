@@ -27,48 +27,19 @@
 export type SocialProvider = "kakao" | "google";
 
 /**
- * - `link`   = 지금 익명 세션에 소셜을 **덧붙인다**(uid 보존 → 만들던 책이 살아남는다).
- *              단, 그 소셜이 이미 다른 계정에 붙어 있으면 **반드시 실패**한다.
- * - `signin` = 그 소셜 계정으로 **로그인한다**(세션 교체). 신규면 가입, 기존이면 로그인 —
- *              **양쪽 다 정상 동작**한다. 대가는 현재 익명 세션의 작업이 끊긴다는 것뿐이다.
+ * 🔴 `SocialFlow` 타입과 `chooseSocialFlow` 판정이 여기 있었다 (2026-08-02 제거, ADR-0031).
+ *
+ * 판정은 "익명이 만들던 책을 지킬 것인가"의 두 갈래였다 — `link`(익명 uid에 소셜을 덧붙여
+ * 작업물 보존) vs `signin`(세션 교체). ADR-0029가 `linkIdentity` 고정 때문에 **소셜 가입자
+ * 전원이 로그인 불가**였던 사고를 고치며 도입한 것이다.
+ *
+ * 익명 세션이 사라지면 지킬 작업물이 없으므로 판정이 **상수로 무너진다** — 남는 답은 언제나
+ * `signInWithOAuth`다. 실제로 게이트가 켜진 뒤로는 이미 그랬다(`if (gateEnabled) return "signin"`).
+ * 그래서 함수를 지우고 `Login.tsx`가 `signInWithOAuth`를 직접 부른다.
+ *
+ * ⚠️ `linkIdentity` 자체는 **아직 살아 있다** — 결제 화면의 카카오 1탭(`PreviewStory`)이
+ * 직접 호출한다. 그쪽 정리는 결제 시트 익명 UI 제거와 한 배치다.
  */
-export type SocialFlow = "link" | "signin";
-
-/**
- * 어느 쪽으로 보낼 것인가.
- *
- * 🔴 비대칭이 판정 방향을 정한다(`anonymousLossWarning`과 같은 규율):
- * - 잃을 것이 **있는데** `signin`을 고르면 → 만들던 책이 영구 소실(되돌릴 수 없다).
- * - 잃을 것이 **없는데** `link`를 고르면 → 재방문자가 로그인 불가(위 사고).
- *
- * 그래서 **잃을 것이 실제로 없을 때만** `signin`으로 간다. 개수를 셀 수 없으면(손상·비정상)
- * "있다"고 보고 보존 쪽으로 기운다.
- *
- * `forceSignIn`은 왕복에서 `identity_already_exists`를 받고 돌아온 재시도다 —
- * 그 사람은 정의상 **이미 계정이 있는 사람**이므로 연결을 한 번 더 시도할 이유가 없다.
- *
- * 🔴 `gateEnabled`(채팅 진입 로그인 게이트)가 켜지면 위 비대칭의 **한쪽 항이 사라진다**
- * (2026-08-01 실사용 지적). 게이트의 계약이 "익명은 아무것도 만들 수 없다"이므로 익명 세션이
- * 잃을 것은 정의상 없고, `localStoryCount > 0`은 **로그인해서 만들고 로그아웃한 흔적**일 뿐이다
- * (`signOut()`이 `magicmo_saved_stories`를 안 지운다). 그런데 그걸 "잃을 것 있음"으로 읽어
- * `link`를 고르면 재방문자는 **매번** `identity_already_exists`로 튕기고 두 번 눌러야 한다 —
- * 로그아웃한 소셜 가입자 전원이 겪는 영구 마찰이다. 게이트 ON에서는 그래서 항상 `signin`이다.
- */
-export function chooseSocialFlow(input: {
-  /** 이 기기(localStorage)에 남아 있는 이야기 수. `getSavedStories().length`. */
-  localStoryCount: number;
-  /** 직전 왕복이 "이미 가입된 계정"으로 실패해 돌아온 재시도인가. */
-  forceSignIn?: boolean;
-  /** 채팅 진입 로그인 게이트가 켜져 있는가 — 켜져 있으면 익명이 만든 책은 존재하지 않는다. */
-  gateEnabled?: boolean;
-}): SocialFlow {
-  if (input.forceSignIn) return "signin";
-  if (input.gateEnabled) return "signin";
-  const raw = input.localStoryCount;
-  // 판정 불가(NaN·undefined)는 **있다**로 본다 — 보존이 안전한 실패 방향이다.
-  const count = Number.isFinite(raw) ? Math.max(0, Math.trunc(raw)) : 1;
-  return count > 0 ? "link" : "signin";
-}
 
 // ── OAuth 복귀 주소에 실린 실패 ─────────────────────────────────────────────
 

@@ -13,7 +13,6 @@ import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import {
-  chooseSocialFlow,
   parseOAuthError,
   classifyOAuthFailure,
   socialReturnMessage,
@@ -37,26 +36,10 @@ function fakeStore(initial: Record<string, string> = {}) {
   };
 }
 
-// ── chooseSocialFlow ──────────────────────────────────────────────────────
-
-test("잃을 것이 없으면 진짜 로그인 — 신규·기존 양쪽 다 동작하는 유일한 흐름", () => {
-  assert.equal(chooseSocialFlow({ localStoryCount: 0 }), "signin");
-});
-
-test("만들던 책이 있으면 연결 — uid 보존이 우선(소실은 되돌릴 수 없다)", () => {
-  assert.equal(chooseSocialFlow({ localStoryCount: 1 }), "link");
-  assert.equal(chooseSocialFlow({ localStoryCount: 7 }), "link");
-});
-
-test("'이미 가입됨'으로 돌아온 재시도는 책이 있어도 로그인 — 연결은 정의상 또 실패한다", () => {
-  assert.equal(chooseSocialFlow({ localStoryCount: 3, forceSignIn: true }), "signin");
-  assert.equal(chooseSocialFlow({ localStoryCount: 0, forceSignIn: true }), "signin");
-});
-
-test("개수를 셀 수 없으면 보존 쪽으로 기운다 — 안전한 실패 방향", () => {
-  assert.equal(chooseSocialFlow({ localStoryCount: NaN }), "link");
-  assert.equal(chooseSocialFlow({ localStoryCount: undefined as unknown as number }), "link");
-});
+// ── chooseSocialFlow는 제거됐다 (2026-08-02, ADR-0031) ─────────────────────
+// 판정의 두 갈래(link=익명 작업물 보존 / signin=세션 교체)는 익명 세션이 있을 때만
+// 의미가 있었다. 익명이 사라져 판정이 상수로 무너졌고, 남는 답은 언제나 signInWithOAuth다.
+// 관련 테스트 7건(순수 판정 4 + 게이트 ON/OFF 3)이 함께 사라졌다 — 검증할 분기가 없다.
 
 // ── parseOAuthError ───────────────────────────────────────────────────────
 
@@ -149,9 +132,8 @@ test("clear는 실제로 지운다 — 남으면 다음 로그인에 옛 배너�
 
 // ── 배선 가드 ─────────────────────────────────────────────────────────────
 
-test("[배선] Login이 chooseSocialFlow로 흐름을 고른다 — linkIdentity 고정이면 사고 재발", () => {
+test("[배선] Login에 진짜 로그인 경로가 있다", () => {
   const src = readFileSync(join(srcDir, "pages/Login.tsx"), "utf8");
-  assert.ok(src.includes("chooseSocialFlow"), "Login.tsx가 chooseSocialFlow를 쓰지 않는다");
   assert.ok(src.includes("signInWithOAuth"), "Login.tsx에 진짜 로그인 경로가 없다");
 });
 
@@ -205,38 +187,16 @@ test("[배선] TopNav 로그인이 돌아올 곳을 알려준다", () => {
   assert.ok(/\/login\?returnTo=/.test(src), "TopNav 로그인에 returnTo가 없다 — 성공해도 랜딩으로 간다");
 });
 
-// ── 채팅 진입 게이트 ON (2026-08-01 실사용 지적) ────────────────────────────
-// 로그아웃한 재방문자는 익명 세션 + 로컬 기록 N권이다(signOut이 기록을 안 지운다).
-// 그걸 "잃을 것 있음"으로 읽어 link를 고르면 GoTrue가 identity_already_exists로
-// 튕겨서 **매번 두 번 눌러야** 로그인된다. 게이트 ON에서는 익명이 만든 책이 없다.
-
-test("🔴 게이트 ON이면 로컬 기록이 있어도 로그인 — 2번 클릭의 근원을 끊는다", () => {
-  assert.equal(chooseSocialFlow({ localStoryCount: 7, gateEnabled: true }), "signin");
-});
-
-test("게이트 ON은 판정 불가(NaN)도 로그인 — 보존할 익명 작업이 정의상 없으므로", () => {
-  assert.equal(chooseSocialFlow({ localStoryCount: NaN, gateEnabled: true }), "signin");
-});
-
-test("게이트 OFF(롤백)에서는 옛 판정 그대로 — flag 하나로 완전 원복", () => {
-  for (const gateEnabled of [false, undefined]) {
-    assert.equal(
-      chooseSocialFlow({ localStoryCount: 2, gateEnabled }),
-      "link",
-      `gateEnabled=${gateEnabled}에서 link가 사라졌다 — 롤백 시 익명 작업이 소실된다`,
-    );
-  }
-});
-
-test("[배선] Login이 세 판정 전부에 게이트 flag를 넘긴다 — 하나만 빠져도 그 경로가 옛 동작", () => {
+test("[배선] Login의 소셜은 signInWithOAuth 하나뿐 — linkIdentity가 되살아나면 실패", () => {
+  // [2026-08-02 교체] 옛 계약은 "gateEnabled를 네 판정에 전부 주입할 것"이었다. 그 판정들이
+  // 모두 사라졌으므로(chooseSocialFlow · anonymousLossWarning ×3) 주입할 대상이 없다.
+  // 지금 지켜야 하는 것은 **로그인 화면에 link 갈래가 되살아나지 않는 것**이다 —
+  // 되살아나면 ADR-0029가 고친 사고(소셜 가입자 전원 로그인 불가)가 그대로 재발한다.
   const src = readFileSync(join(srcDir, "pages/Login.tsx"), "utf8");
-  assert.match(src, /const chatGateEnabled = isChatLoginGateEnabled\(\)/);
-  // chooseSocialFlow 1건 + anonymousLossWarning 3건(로그인·소셜·재설정) = 4건
-  const injected = src.match(/gateEnabled:\s*chatGateEnabled/g) ?? [];
-  assert.equal(
-    injected.length,
-    4,
-    `gateEnabled 주입이 ${injected.length}건이다 — chooseSocialFlow 1 + anonymousLossWarning 3 = 4여야 한다`,
+  assert.ok(src.includes("signInWithOAuth"), "Login.tsx에 진짜 로그인 경로가 없다");
+  assert.ok(
+    !/auth\.linkIdentity\(/.test(src),
+    "로그인 화면에 linkIdentity가 되살아났다 — 이미 그 소셜로 가입한 사람이 항상 거절된다",
   );
 });
 
