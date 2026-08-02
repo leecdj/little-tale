@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
 import { confirmPayment } from "@/lib/storyPersistence";
+// [사운드 팔레트 ⑧ · DESIGN §12] 결제 성공 차임
+import { sfxPaymentSuccess } from "@/lib/uxSfx";
 
 /**
  * Toss 결제창 성공 리다이렉트 착지 — 여기서 서버 승인(confirm-payment)을 마친다.
@@ -36,6 +38,12 @@ const PaymentSuccess = () => {
       setState("failed");
       return;
     }
+    // [사운드 팔레트 ⑧ · DESIGN §12] 결제 성공(부모) = "차임 2음(상행)". 토스 문법 —
+    // 짧고 확실하고 신뢰감. 아이 축하(⑨ 팡파레)는 책이 열리는 `/preview`에서 따로 울리므로
+    // 여기서 겹치지 않는다: 이 소리는 **부모에게 결제가 됐다**는 완료 신호다.
+    // ⚠️ 이 페이지는 Toss 리다이렉트 착지라 사용자 제스처가 없다 — 브라우저가 막으면
+    // 무음 통과하고, 대신 ⑨가 곧바로 이어진다(둘 다 실패해도 화면은 정상).
+    sfxPaymentSuccess();
     // mock 경로(handlePayment)와 동일한 세션 상태 — 이후 유료 이미지 요청이 게이트를 통과한다
     if (confirmed.storyId) sessionStorage.setItem("dbStoryId", confirmed.storyId);
     sessionStorage.setItem("hasPaid", "true");

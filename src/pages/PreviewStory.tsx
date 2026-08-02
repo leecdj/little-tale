@@ -82,7 +82,9 @@ import { previewShellLayoutClass } from "@/lib/previewShellLayout";
 import { serializePagesForDb as serializePages } from "@/lib/previewPageSerialize";
 import { BookCelebration } from "@/components/BookCelebration";
 import { playPaperFlip } from "@/lib/paperFlipSfx";
-import { pickSfxSrc, playbackRateForCue, readSfxMuted } from "@/lib/sfxCore";
+// [사운드 팔레트 · DESIGN §12] 책 구간 4종 — 넘김 하프 ⑤·그림 완성 ⑥·대기 앰비언트 ⑦·책 완성 ⑨.
+// sfxCore(mp3 레지스트리) 직접 사용은 여기서 사라졌다 — 해금음이 팡파레로 교체되면서.
+import { sfxPageFlipDew, sfxImageReady, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
 import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { cn } from "@/lib/utils";
@@ -233,23 +235,16 @@ const UNLOCK_CELEBRATION_MS = 3800;
 const IMAGE_ARRIVAL_WINDOW_MS = 700;
 
 /**
- * 해금 차임 — 결제 완료 순간 1회. 챗의 `scene-complete`(장면 완성음)를 재사용한다.
- * 새 에셋 없이도 의미 계열이 맞고("완성됐다"), 아이 귀엔 이미 학습된 소리다.
- * ⚠️ useSfx 훅을 쓰지 않는다 — 이 페이지는 챗 헤더 같은 뮤트 토글 UI가 없어 훅의
- * muted state가 필요 없고, 훅을 들이면 상태 하나가 더 는다. 뮤트 판정은 **같은 키**를
- * 직접 읽어 챗에서 끈 소리가 여기서 되살아나지 않게 한다(감사 P1 B-1과 같은 사고 방지).
- * 실패는 무음 통과.
+ * 해금 차임 — 결제 완료로 책이 전부 열리는 순간 1회.
+ *
+ * [사운드 팔레트 ⑨ · DESIGN §12] **"미니 팡파레"로 교체**(2026-08-03 편집장 청취 확정).
+ * 구현은 `scene-complete` mp3 재사용이었다 — 새 에셋을 안 만들려고 "장면 완성음"을 빌려
+ * 썼지만, 그 소리는 챗 중간에 이미 여러 번 들은 것이라 **여정 최대 순간이 중간 이벤트와
+ * 같은 소리**였다. 팔레트가 이 자리에 전용 팡파레를 배정하면서 그 절충이 끝났다.
+ * 뮤트·실패 정책은 uxSfx가 동일하게 지킨다(챗과 같은 키, 무음 통과).
  */
 function playUnlockChime(): void {
-  if (readSfxMuted(localStorage)) return;
-  try {
-    const audio = new Audio(pickSfxSrc("scene-complete"));
-    audio.volume = 0.55;
-    audio.playbackRate = playbackRateForCue("scene-complete");
-    void audio.play().catch(() => {});
-  } catch {
-    /* 무음 통과 */
-  }
+  sfxBookComplete();
 }
 
 type StoryPageRow = {
@@ -1334,6 +1329,10 @@ const PreviewStory = () => {
     // 넘김은 아이가 이 화면에서 가장 많이 하는 행동이라 여기에 촉감을 준다(챗 뮤트와 연동).
     // onFlip은 버튼·스와이프·코너 클릭 어느 경로로 넘겨도 오는 단일 지점이라 여기 한 곳이면 된다.
     playPaperFlip(e.data >= lastFlipIndexRef.current ? "next" : "prev");
+    // [사운드 팔레트 ⑤ · DESIGN §12] 확정안 B = "종이 + 하프 이슬". 종이 성분은 위 3겹 합성이
+    // 이미 내므로(보드 원형보다 정교 — 2026-08-01 재설계) **하프 두 방울만 덧댄다**.
+    // 편집장이 보드에서 지적한 "바람 쇳소리"는 보드 원형의 결함이었고 라이브 넘김음이 아니다.
+    sfxPageFlipDew();
     lastFlipIndexRef.current = e.data;
     setCurrentPage(e.data);
   }, []);
@@ -2324,6 +2323,23 @@ const PreviewStory = () => {
   );
 
   /**
+   * [사운드 팔레트 ⑦ · DESIGN §12] 생성 대기 앰비언트 = "마법 가루 아르페지오".
+   *
+   * 픽사 문법 — 수십 초의 기다림을 "책이 태어나는 중"으로 만든다. 트리거를 `isActive`에
+   * 매단 이유: 이 화면이 "그림 만드는 중" UI를 띄우는 조건과 **같은 신호**라 소리와 화면이
+   * 절대 어긋나지 않는다(별도 플래그를 만들면 둘이 갈라지는 순간이 생긴다).
+   *
+   * 🔴 정지가 본체다 — 루프라서 끄지 않으면 다음 화면까지 따라간다. cleanup이 ⑴생성 완료
+   * ⑵페이지 이탈(언마운트) 둘 다에서 돈다. 뮤트 중이면 startWaitAmbient가 소리를 안 내지만
+   * 타이머는 도므로 정지 계약은 동일하다.
+   */
+  useEffect(() => {
+    if (!imageProgress.isActive) return;
+    const stop = startWaitAmbient();
+    return stop;
+  }, [imageProgress.isActive]);
+
+  /**
    * 완성(완독) 카드 노출 판정 — "삽화 20장 전부"가 계약이다. 근거·회귀 사례는
    * computeCompletionCard 주석 참조(무료 배치의 done을 물려받아 거짓말하던 구 게이트).
    */
@@ -2377,6 +2393,11 @@ const PreviewStory = () => {
     const fresh = pickJustArrivedPages(seenImagePagesRef.current, withImage);
     seenImagePagesRef.current = withImage;
     if (fresh.length === 0) return;
+    // [사운드 팔레트 ⑥ · DESIGN §12] 그림 완성 = "붓 마무리". 기다림의 보상이라 도착 자체가
+    // 트리거다(시각 연출 `develop-in`과 같은 순간). ⚠️ **한 배치에 한 번만** — 병렬 생성이라
+    // 700ms 안에 여러 장이 함께 도착하는 것이 흔하고(바로 아래 주석의 그 상황), 장마다 울리면
+    // 붓소리가 20번 겹쳐 소음이 된다. fresh 묶음 = 한 번.
+    sfxImageReady();
     setJustArrivedPages((prev) => new Set([...prev, ...fresh]));
     // 🔴 페이지마다 독립 타이머 + effect cleanup에서 취소하지 않는다 (검수 지적 2026-08-01).
     // 타이머 1개 + `return () => clearTimeout(timer)` 구조였을 때: 창(700ms) 안에 storyPages가

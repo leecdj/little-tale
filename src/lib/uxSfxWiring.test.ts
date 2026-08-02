@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+import { UX_SFX_PALETTE, startWaitAmbient } from "./uxSfx.ts";
+
+/**
+ * [사운드 팔레트 · DESIGN §12] 확정 10곳의 producer↔consumer 배선 감시자.
+ *
+ * ## 왜 필요한가
+ * 소리 큐는 **조용히 죽는다** — 호출부가 사라져도 화면은 정상이고 에러도 없다.
+ * 이 리포에 이미 선례가 있다: `fragment-collect`는 레지스트리에만 남고 재생되지 않는다
+ * (sfxCore 주석). 팔레트는 편집장이 30안을 청취해 고른 결정이라, 배선이 조용히
+ * 끊기면 그 결정이 무효가 된 것을 아무도 모른다.
+ *
+ * ## 무엇을 잠그나
+ * ① 배선된 큐는 호출부가 실재한다(orphan producer 0)
+ * ② 아직 안 붙인 큐는 **명시적으로** 미배선이다(잊은 것과 미룬 것을 구분한다)
+ * ③ 뮤트 계약 — 팔레트는 챗과 같은 키를 읽는다(부모가 끈 소리가 되살아나지 않는다)
+ * ④ 앰비언트는 정지 핸들을 돌려준다(루프가 다음 화면까지 따라가지 않는다)
+ */
+const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (...p: string[]) => readFileSync(join(srcDir, ...p), "utf8");
+const codeOnly = (src: string) =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n");
+
+const studio = codeOnly(read("pages", "StoryStudio.tsx"));
+const preview = codeOnly(read("pages", "PreviewStory.tsx"));
+const paymentSuccess = codeOnly(read("pages", "PaymentSuccess.tsx"));
+const choiceCards = codeOnly(read("components", "ChoiceCards.tsx"));
+const uxSfx = read("lib", "uxSfx.ts");
+
+/** 확정 팔레트 10곳 중 이번 배치가 배선한 7곳과 그 소비처. */
+const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
+  ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
+  ["send", "sfxSend", "StoryStudio", studio],
+  ["receive", "sfxReceive", "StoryStudio", studio],
+  ["page-flip-dew", "sfxPageFlipDew", "PreviewStory", preview],
+  ["image-ready", "sfxImageReady", "PreviewStory", preview],
+  ["wait-ambient", "startWaitAmbient", "PreviewStory", preview],
+  ["book-complete", "sfxBookComplete", "PreviewStory", preview],
+  ["payment-success", "sfxPaymentSuccess", "PaymentSuccess", paymentSuccess],
+];
+
+/** 아직 안 붙인 큐 — 2순위(입장·책장). 붙일 때 WIRED로 옮기면 이 목록이 저절로 줄어든다. */
+const NOT_YET_WIRED = ["app-enter", "library-resume"] as const;
+
+test("🔴 [배선] 배선 선언된 큐는 실제 호출부가 있다 — orphan producer 0", () => {
+  for (const [cue, fn, where, src] of WIRED) {
+    assert.ok(
+      new RegExp(`${fn}\\s*\\(`).test(src),
+      `팔레트 '${cue}'(${fn})가 ${where}에서 호출되지 않는다 — 소리가 조용히 죽었다`,
+    );
+  }
+});
+
+test("🔴 [전수] 팔레트 10곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
+  const classified = new Set([...WIRED.map(([c]) => c), ...NOT_YET_WIRED]);
+  for (const cue of UX_SFX_PALETTE) {
+    assert.ok(classified.has(cue), `팔레트 '${cue}'가 어느 쪽으로도 분류되지 않았다 — 잊힌 큐`);
+  }
+  assert.equal(classified.size, UX_SFX_PALETTE.length, "분류 목록에 팔레트 밖 이름이 섞였다");
+});
+
+test("🔴 [뮤트] 팔레트는 챗과 같은 음소거 키를 읽는다 — 끈 소리가 되살아나지 않는다", () => {
+  assert.match(
+    uxSfx,
+    /import \{ readSfxMuted \} from "\.\/sfxCore\.ts"/,
+    "자체 뮤트 판정을 두면 챗 헤더 스위치와 갈라진다(감사 P1 B-1과 같은 사고)",
+  );
+  assert.match(uxSfx, /readSfxMuted\(localStorage\)/, "뮤트 판정 호출이 없다");
+});
+
+test("🔴 [루프 정지] 앰비언트는 정지 핸들을 돌려주고, 소비처가 그것을 cleanup으로 쓴다", () => {
+  const stop = startWaitAmbient();
+  assert.equal(typeof stop, "function", "정지 핸들이 함수가 아니다 — 루프를 끌 방법이 없다");
+  stop(); // 서버(비-DOM) 환경에서도 예외 없이 통과해야 한다
+  assert.match(
+    preview,
+    /const stop = startWaitAmbient\(\);\s*\n\s*return stop;/,
+    "PreviewStory가 정지 핸들을 effect cleanup으로 반환하지 않는다 — 앰비언트가 다음 화면까지 따라간다",
+  );
+});
+
+test("[대체] 카드 탭은 mp3 card-select를 겹쳐 울리지 않는다 (DESIGN §12 대체 결정)", () => {
+  assert.ok(
+    !/playSfx\?\.\("card-select"\)/.test(choiceCards),
+    "물방울과 mp3가 함께 울린다 — 두 소리가 뭉개진다(팔레트는 대체지 추가가 아니다)",
+  );
+  assert.match(
+    choiceCards,
+    /vibrateForCue\("card-select", navigator\)/,
+    "mp3를 뺀 자리에서 햅틱까지 사라졌다 — 진동은 음소거와 독립이라 유지해야 한다",
+  );
+});
