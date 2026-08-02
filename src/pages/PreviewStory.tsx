@@ -387,8 +387,21 @@ const PreviewStory = () => {
   const helpeeNameRef = useRef<string | null>(null);
   /** [SceneSpec] 페이지별 구조화 장면 — authored 경로에서 채움. 등장판정·요청 body의 단일 소스. */
   const sceneSpecsRef = useRef<Map<number, SceneSpecLite>>(new Map());
+  /**
+   * [helper lazy 2026-08-02] helper 초상 생성 입력 — 마운트에서 **생성하지 않고** 여기 보관만 한다.
+   * 근거: 48조합 전수 실측에서 helper의 무료 구간(표지·p1~p4) 등장 = 0건. 전부 p5 이후라
+   * 마운트 생성은 미전환 무료 유저에게 초상 1장(≈51원) 전액 손실이었다.
+   * 생성은 helper 등장 페이지를 그리기 직전 `ensureHelperPortraitStarted()`가 시작한다 —
+   * 결제 후 본문 생성은 병렬 배치라 초상 1장 선행이 벽시계에 거의 안 얹힌다.
+   */
+  const helperLazyCtxRef = useRef<
+    | ({ name: string; trait: string; artStyle?: string }
+        // 세계관 컨텍스트 타입은 생성 함수 시그니처에서 파생 — 좁은 타입("kin"|"peer" 등)을 잃지 않는다.
+        & NonNullable<Parameters<typeof generateHelperPortrait>[3]>)
+    | null
+  >(null);
   const startHelperPortrait = (payload: StoryCreationData | null) => {
-    if (helperPortraitRef.current || helpeePortraitRef.current) return; // 1회만
+    if (helperLazyCtxRef.current || helpeePortraitRef.current) return; // 1회만
     const anchor = payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined;
     const artStyle = anchor?.visualAnchor?.artStyle;
     // [주인공 세계관] helper·helpee가 공유한다 — customCharacter가 실제 type/characterType을 갖는
@@ -399,19 +412,12 @@ const PreviewStory = () => {
     const heroSpeciesKo = custom?.speciesKo ?? (custom?.type ? worldMetaFromPreset(custom.type).speciesKo : undefined);
     const helper = payload?.factPack?.keyCharacters?.find((c) => c.role === "helper");
     if (helper?.name) {
+      // 이름은 지금 기록(등장 판정의 이름-포함 폴백이 쓴다) — 생성은 lazy.
       helperNameRef.current = helper.name;
-      // 사람 호칭 조력자(엄마·선생님)가 동물 세계에서 사람으로 그려지던 결함 차단 — humanForm 없으면 문구 무변경.
-      // [초상 선생성 2026-07-20] 채팅 중(Q8) 미리 그려둔 게 있고 **입력이 정확히 일치**하면 재사용한다.
-      //   없거나 어긋나면 여기서 직접 생성 = 현행 동작. 설계 §4-A.
-      const helperInputs: PortraitInputs = {
+      helperLazyCtxRef.current = {
         name: helper.name, trait: helper.trait ?? "", artStyle,
         world: worldType, heroSpeciesKo, humanForm: helper.humanForm,
       };
-      helperPortraitRef.current =
-        takePrefetchedPortrait<HelperPortrait>("helper", helperInputs)
-        ?? generateHelperPortrait(helper.name, helper.trait ?? "", artStyle, {
-          world: worldType, heroSpeciesKo, humanForm: helper.humanForm,
-        });
     }
     const helpee = payload?.factPack?.keyCharacters?.find((c) => c.role === "helpee");
     if (helpee?.name) {
@@ -425,6 +431,26 @@ const PreviewStory = () => {
         takePrefetchedPortrait<HelperPortrait>("helpee", helpeeInputs)
         ?? generateHelperPortrait(helpee.name, helpeeTrait, artStyle);
     }
+  };
+  /**
+   * [helper lazy 2026-08-02] helper 초상 생성을 실제로 시작한다 — helper 등장 페이지(전수 실측상
+   * 전부 p5+ 유료 구간)를 그리기 직전에만 호출된다. Q8 선생성 재사용 시도는 유지한다
+   * (구버전 챗 세션이 남긴 프리페치가 있으면 공짜로 얻는다 — 없으면 null이라 무해).
+   * 멱등: 이미 시작했으면 재진입 없음.
+   */
+  const ensureHelperPortraitStarted = () => {
+    if (helperPortraitRef.current) return;
+    const ctx = helperLazyCtxRef.current;
+    if (!ctx) return;
+    const helperInputs: PortraitInputs = {
+      name: ctx.name, trait: ctx.trait, artStyle: ctx.artStyle,
+      world: ctx.world, heroSpeciesKo: ctx.heroSpeciesKo, humanForm: ctx.humanForm,
+    };
+    helperPortraitRef.current =
+      takePrefetchedPortrait<HelperPortrait>("helper", helperInputs)
+      ?? generateHelperPortrait(ctx.name, ctx.trait, ctx.artStyle, {
+        world: ctx.world, heroSpeciesKo: ctx.heroSpeciesKo, humanForm: ctx.humanForm,
+      });
   };
   /** 최신 storyPages 스냅샷 — async 결제 핸들러가 stale closure 대신 최신 imageUrl을 읽도록 */
   const storyPagesRef = useRef<StoryPageRow[]>([]);
@@ -749,6 +775,9 @@ const PreviewStory = () => {
     const pageNeedsHelper = castRefs
       ? castRefs.includes("helper")
       : !!helperName && imagePrompt.includes(helperName);
+    // [helper lazy 2026-08-02] 필요 페이지에서 처음으로 생성 시작 — 무료 구간엔 helper 페이지가
+    // 없으므로(0/48 실측) 이 줄은 결제 후에만 실행된다.
+    if (pageNeedsHelper) ensureHelperPortraitStarted();
     const helper = pageNeedsHelper && helperPortraitRef.current
       ? await helperPortraitRef.current.catch(() => null)
       : null;
