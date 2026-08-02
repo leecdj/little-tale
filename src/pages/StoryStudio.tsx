@@ -51,6 +51,7 @@ import {
   resolveAutoResumeStoryId,
   AUTO_RESUME_MARKER_KEY,
   resolveRestoreChoicePrompt,
+  hasResumableProgress,
   resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
 } from "@/lib/storyResume";
@@ -1902,6 +1903,26 @@ const StoryStudio = () => {
       return;
     }
 
+    /**
+     * [T4] Q1 생성 실패 화면. 예전엔 저작본이 아닌 가짜 인사말
+     * (`안녕! 나는 X야! … 어떤 일이 일어났으면 좋겠니?`)을 세웠는데, 그건 **질문처럼 생겼지만
+     * 질문이 아니어서** 두 가지로 해를 끼쳤다: ①아이가 보는 첫 문장이 저작 톤 밖이고
+     * ②`block`이 없어 이어하기 복원이 그걸 **질문으로 오인**했다(카드는 팔레트 id 없는 폴백으로
+     * 깔려 그림도 없었다) — 편집장이 본 "질문도 우리 결정론 질문이 아님"의 정체다.
+     *
+     * 대신 이미 저작된 아이 채널 문구(`toChildSafeMessage` — 네트워크·시간초과·혼잡·5xx별 문구)를
+     * `block: "retry-notice"`로 세운다. block이 붙으면 복원 판정이 질문으로 잡지 않으므로
+     * 어떤 경로로 저장되더라도 다시는 질문 자리에 앉지 못한다(구조적 방어).
+     */
+    const showFirstQuestionFailure = (err: unknown) => {
+      setMessages([{
+        id: `ai-q1-retry-${Date.now()}`,
+        text: toChildSafeMessage(err),
+        isAI: true,
+        block: "retry-notice" as const,
+      }]);
+    };
+
     try {
       const response = await fetchWithTimeout(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
@@ -1933,13 +1954,10 @@ const StoryStudio = () => {
             description: "요청이 너무 많습니다. 잠시 후 다시 시도해주세요.",
             variant: "warning",
           });
-          setMessages([{
-            text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
-            isAI: true,
-          }]);
+          showFirstQuestionFailure(new Error("429 rate limit"));
           return;
         }
-        
+
         if (response.status === 402) {
           toast({
             title: "AI 크레딧 부족",
@@ -1947,13 +1965,12 @@ const StoryStudio = () => {
             variant: "destructive",
             duration: 7000,
           });
-          setMessages([{
-            text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
-            isAI: true,
-          }]);
+          // 크레딧 부족은 재시도로 안 풀리지만, 아이 채널은 동일하게 "다시 해볼까?"다
+          // (어른 채널 = 위 토스트). 원문·상태번호는 절대 아이 화면에 안 나간다.
+          showFirstQuestionFailure(new Error("402 credit"));
           return;
         }
-        
+
         throw new Error("Failed to generate first question");
       }
 
@@ -1963,10 +1980,7 @@ const StoryStudio = () => {
       prefetchBranchHints(displayText, [], data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
     } catch (error) {
       console.error("Error generating first question:", error);
-      setMessages([{
-        text: `안녕! 나는 ${character.name}야! ${character.description}인 나와 함께 멋진 모험을 만들어보자! 어떤 일이 일어났으면 좋겠니?`,
-        isAI: true,
-      }]);
+      showFirstQuestionFailure(error);
     } finally {
       setIsLoading(false);
     }
@@ -2603,6 +2617,11 @@ const StoryStudio = () => {
   // Save progress to localStorage
   const saveProgress = () => {
     if (!character) return;
+    // [T4] 이어할 것이 없는 상태는 저장하지 않는다. 자동저장은 `messages.length > 1`로 이미
+    // 걸러왔지만 **수동 저장 2곳(나가기 확인·저장 버튼)엔 게이트가 없어**, Q1 생성이 실패해
+    // 메시지 1개·카드 0개인 죽은 화면도 기록됐다 → 내 책장에 이어할 수 없는 항목으로 남았다.
+    // 막으면 자동복원 마커도 안 써져 **새로고침이 깨끗한 재시작**이 된다(= 복구 경로).
+    if (!hasResumableProgress(messages, answers)) return;
 
     try {
       const currentStoryBible = (visualAnchorBibleRef.current ?? storyBible ?? undefined) as Record<string, unknown> | undefined;

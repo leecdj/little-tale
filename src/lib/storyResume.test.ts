@@ -4,6 +4,7 @@ import {
   pickResumeSource,
   resolveAutoResumeStoryId,
   resolveRestoreChoicePrompt,
+  hasResumableProgress,
   resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
 } from './storyResume.ts';
@@ -58,6 +59,7 @@ test('resolveAutoResumeStoryId: 필드 누락 마커 → null', () => {
 
 const Q = (text: string) => ({ text, isAI: true });
 const A = (text: string) => ({ text, isAI: false });
+const U = A;
 
 test('복원 판정: 마지막 AI 질문 텍스트를 돌려준다 (카드 0개 = 이야기 죽음 방지)', () => {
   const msgs = [Q('Q1 인사'), A('숲으로'), Q('Q2 어디로 갈까?')];
@@ -88,12 +90,31 @@ test('복원 판정: AI 질문이 없거나 빈 문자열이면 null', () => {
   assert.equal(resolveRestoreChoicePrompt(undefined, undefined, 10), null);
 });
 
+// ── hasResumableProgress — 저장할 가치가 있는 상태인가 (T4) ──
+// 자동저장은 `messages.length > 1`로 걸러왔는데 **수동 저장 2곳(나가기 확인·저장 버튼)엔 게이트가
+// 없었다.** 그래서 Q1 생성이 실패해 메시지 1개(비저작 인사말)·카드 0개인 죽은 화면에서
+// 나가기만 눌러도 그 상태가 로컬·DB에 기록되고, 내 책장에 이어할 수 없는 항목으로 남았다.
+
+test('저장 가치: 답이 하나라도 있으면 저장한다', () => {
+  assert.equal(hasResumableProgress([Q('Q1'), U('숲으로')], [{}]), true);
+});
+
+test('저장 가치: 메시지가 2개 이상이면 저장한다 (자동저장 게이트와 같은 기준)', () => {
+  assert.equal(hasResumableProgress([Q('Q1'), U('숲으로')], []), true);
+});
+
+test('🔴 저장 가치: 메시지 1개 + 답 0개는 저장하지 않는다 — Q1 실패로 죽은 화면', () => {
+  assert.equal(hasResumableProgress([Q('앗, 잠깐 멈췄네. 다시 해볼까?')], []), false);
+  assert.equal(hasResumableProgress([], []), false);
+  assert.equal(hasResumableProgress(undefined, undefined), false);
+});
+
 // ── 이미 답한 질문 재노출 가드 (T3) ──
 // 재현 경로: Q4에 답하면 `setAnswers`가 먼저 돌고 티저 오퍼(block: preview-offer)를 붙인 뒤
 // `setIsLoading(false)` + return 한다(StoryStudio.tsx). 그 순간 자동저장이 도는데, 저장본의
 // 마지막 **non-block** AI 메시지는 이미 답한 Q4다 → 복원이 Q4 카드를 다시 깔고,
 // 아이가 탭하면 같은 질문이 answers에 **중복 기록**된다(책 본문 입력 오염).
-const U = (text: string) => ({ text, isAI: false });
+// U는 위(:62)에서 A의 별칭으로 이미 선언됨 — 아이 메시지 헬퍼는 하나만 둔다.
 const BLK = (text: string) => ({ text, isAI: true, block: 'preview-offer' });
 
 test('🔴 답변 완료 가드: 질문 뒤에 아이 답변이 있으면 되살리지 않는다 (티저 오퍼 상태)', () => {
