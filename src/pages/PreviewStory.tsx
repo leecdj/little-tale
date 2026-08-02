@@ -2388,6 +2388,9 @@ const PreviewStory = () => {
       for (const t of arrivalTimersRef.current.values()) window.clearTimeout(t);
       arrivalTimersRef.current.clear();
       // 언마운트 시 붓소리 예약도 취소 — 안 그러면 다음 화면에서 뜬금없이 운다.
+      // ⚠️ 트레이드오프 수용(검수 2026-08-03): 마지막 도착 직후 400ms 안에 이탈하면 그 배치의
+      // 완성음이 아예 안 난다. "떠난 뒤에 우는 것"이 "안 우는 것"보다 나쁘다 — 다른 화면에서
+      // 이유 없이 나는 소리는 아이에게 무슨 일이 난 것으로 읽힌다. 장식음 1회 손실을 받는다.
       if (imageSfxTimerRef.current !== null) window.clearTimeout(imageSfxTimerRef.current);
     },
     [],
