@@ -1,0 +1,245 @@
+<title>리틀테일 사운드 보드</title>
+<style>
+  :root{
+    --bg:#faf6ee; --card:#ffffff; --ink:#2b2440; --sub:#6f668c; --line:#e8e1d3;
+    --accent:#e89b2c; --accent-soft:#fdeed3; --accent-ink:#7a4d00;
+    --pick:#4a3f7a; --pick-soft:#eceafa; --play:#2b2440; --play-ink:#faf6ee;
+    --chip1:#fde3e3; --chip1-ink:#8c2f2f; --chip2:#e3eefd; --chip2-ink:#2f568c;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171530; --card:#232048; --ink:#f0ecff; --sub:#a79fce; --line:#37326b;
+      --accent:#ffb84d; --accent-soft:#3a2f1a; --accent-ink:#ffd9a0;
+      --pick:#b9aaf5; --pick-soft:#2e2960; --play:#ffb84d; --play-ink:#171530;
+      --chip1:#4a2330; --chip1-ink:#ff9db0; --chip2:#1f3050; --chip2-ink:#9cc3ff;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#171530; --card:#232048; --ink:#f0ecff; --sub:#a79fce; --line:#37326b;
+    --accent:#ffb84d; --accent-soft:#3a2f1a; --accent-ink:#ffd9a0;
+    --pick:#b9aaf5; --pick-soft:#2e2960; --play:#ffb84d; --play-ink:#171530;
+    --chip1:#4a2330; --chip1-ink:#ff9db0; --chip2:#1f3050; --chip2-ink:#9cc3ff;
+  }
+  :root[data-theme="light"]{
+    --bg:#faf6ee; --card:#ffffff; --ink:#2b2440; --sub:#6f668c; --line:#e8e1d3;
+    --accent:#e89b2c; --accent-soft:#fdeed3; --accent-ink:#7a4d00;
+    --pick:#4a3f7a; --pick-soft:#eceafa; --play:#2b2440; --play-ink:#faf6ee;
+    --chip1:#fde3e3; --chip1-ink:#8c2f2f; --chip2:#e3eefd; --chip2-ink:#2f568c;
+  }
+  body{ background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Apple SD Gothic Neo","Pretendard",BlinkMacSystemFont,"Segoe UI",sans-serif;
+    line-height:1.55; margin:0; padding:0 16px 120px; }
+  .wrap{ max-width:760px; margin:0 auto; }
+  header{ padding:36px 0 8px; }
+  h1{ font-size:1.7rem; margin:0 0 6px; letter-spacing:-0.02em; text-wrap:balance; }
+  .lede{ color:var(--sub); font-size:.95rem; margin:0; }
+  .howto{ background:var(--accent-soft); color:var(--accent-ink); border-radius:12px;
+    padding:10px 14px; font-size:.9rem; margin:16px 0 4px; }
+  section{ margin-top:34px; }
+  .journey{ font-size:.78rem; font-weight:700; letter-spacing:.12em; color:var(--sub);
+    text-transform:uppercase; margin:0 0 4px; }
+  h2{ font-size:1.2rem; margin:0 0 2px; }
+  .loc{ background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:16px 16px 8px; margin-top:14px; }
+  .loc-head{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .loc-title{ font-weight:700; font-size:1.02rem; }
+  .chip{ font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:99px; white-space:nowrap; }
+  .chip.p1{ background:var(--chip1); color:var(--chip1-ink); }
+  .chip.p2{ background:var(--chip2); color:var(--chip2-ink); }
+  .loc-when{ color:var(--sub); font-size:.85rem; margin:2px 0 10px; }
+  .cand{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px dashed var(--line); }
+  .play{ flex:none; width:46px; height:46px; border-radius:50%; border:none; cursor:pointer;
+    background:var(--play); color:var(--play-ink); font-size:1.05rem; display:grid; place-items:center; }
+  .play:active{ transform:scale(.94); }
+  .play.on{ background:var(--accent); color:#fff; }
+  @media (prefers-reduced-motion: no-preference){
+    .play.on{ animation:pulse 1s ease-in-out infinite; }
+    @keyframes pulse{ 50%{ transform:scale(1.08);} }
+  }
+  .cand-body{ flex:1; min-width:0; }
+  .cand-name{ font-weight:600; font-size:.95rem; }
+  .cand-name .tag{ color:var(--sub); font-weight:700; margin-right:6px; }
+  .cand-desc{ color:var(--sub); font-size:.82rem; }
+  .sel{ flex:none; border:1.5px solid var(--line); background:none; color:var(--sub);
+    border-radius:99px; padding:7px 13px; font-size:.83rem; font-weight:600; cursor:pointer; }
+  .sel.on{ border-color:var(--pick); background:var(--pick-soft); color:var(--pick); }
+  #result{ display:none; background:var(--card); border:2px solid var(--accent); border-radius:16px;
+    padding:14px 16px; margin:22px 0 0; }
+  #result.show{ display:block; }
+  #result h3{ margin:0 0 6px; font-size:1rem; }
+  #result p{ color:var(--sub); font-size:.82rem; margin:0 0 10px; }
+  #result textarea{ width:100%; box-sizing:border-box; min-height:230px; font-size:.9rem; line-height:1.6;
+    font-family:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line);
+    border-radius:10px; padding:10px; resize:vertical; }
+  footer{ position:fixed; left:0; right:0; bottom:0; background:var(--card);
+    border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .bar{ max-width:760px; margin:0 auto; display:flex; align-items:center; gap:10px; }
+  #summary{ flex:1; font-size:.8rem; color:var(--sub); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #copy{ flex:none; border:none; border-radius:10px; padding:9px 14px; font-weight:700; font-size:.85rem;
+    background:var(--accent); color:#fff; cursor:pointer; }
+  #stop{ flex:none; border:1.5px solid var(--line); background:none; color:var(--sub);
+    border-radius:10px; padding:8px 11px; font-size:.85rem; cursor:pointer; }
+  button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+</style>
+<div class="wrap">
+  <header>
+    <h1>🎵 리틀테일 사운드 보드</h1>
+    <p class="lede">아이 손이 닿는 10개 순간 × 후보 3안 — 전부 합성음이라 실제 구현도 파일 0개 방식(무대 BGM과 동일)으로 갈 수 있어요.</p>
+    <div class="howto">▶ 를 누르면 소리가 나요 · 마음에 들면 <b>선택</b> · 다 고르면 아래 <b>결과 복사</b>를 눌러 채팅에 붙여넣어 주세요. (기기 소리 켜기!)</div>
+  </header>
+  <div id="board"></div>
+  <div id="result">
+    <h3>📋 내 선택 결과</h3>
+    <p>복사가 막히는 환경이면 이 글상자를 손으로 길게 눌러(또는 드래그해) 복사하거나, 스크린샷을 채팅에 올려주세요.</p>
+    <textarea id="resultText" readonly></textarea>
+  </div>
+</div>
+<footer><div class="bar">
+  <button id="stop" title="모든 소리 정지">⏹</button>
+  <div id="summary">아직 선택 없음 (0/10)</div>
+  <button id="copy">결과 보기</button>
+</div></footer>
+<script>
+let _ctx,_mg; const live=new Set();
+function ac(){ if(!_ctx){ _ctx=new (window.AudioContext||window.webkitAudioContext)(); _mg=_ctx.createGain(); _mg.gain.value=0.85; _mg.connect(_ctx.destination);} if(_ctx.state==='suspended')_ctx.resume(); return _ctx; }
+function reg(n){ live.add(n); n.onended=()=>live.delete(n); }
+function stopAll(){ live.forEach(n=>{try{n.stop();}catch(e){}}); live.clear();
+  document.querySelectorAll('.play.on').forEach(b=>b.classList.remove('on')); clearTimeout(window._pt); }
+function tone(o){ const c=ac(),t=c.currentTime+(o.at||0),dur=o.dur||0.3;
+  const osc=c.createOscillator(),g=c.createGain();
+  osc.type=o.type||'sine'; osc.frequency.setValueAtTime(o.f,t);
+  if(o.bend) osc.frequency.exponentialRampToValueAtTime(o.bend,t+dur*(o.bendT||1));
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(o.vol??0.35,t+(o.a??0.005));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g); g.connect(_mg); osc.start(t); osc.stop(t+dur+0.05); reg(osc); }
+function bell(o){ const v=o.vol??0.32,d=o.dur||1.0;
+  tone({f:o.f,at:o.at,dur:d,vol:v});
+  tone({f:o.f*2.4,at:o.at,dur:d*0.4,vol:v*0.25});
+  tone({f:o.f*4.1,at:o.at,dur:d*0.18,vol:v*0.1}); }
+function mbox(f,at,vol=0.28,d=0.9){ tone({f,at,dur:d,vol,a:0.002}); tone({f:f*3,at,dur:0.22,vol:vol*0.15,a:0.002}); }
+function nz(o){ const c=ac(),t=c.currentTime+(o.at||0),dur=o.dur||0.2;
+  const len=Math.ceil(c.sampleRate*dur)+1,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(); s.buffer=buf;
+  const f=c.createBiquadFilter(); f.type=o.ftype||'bandpass'; f.Q.value=o.q??1;
+  f.frequency.setValueAtTime(o.from||1500,t);
+  if(o.to) f.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+  const g=c.createGain(); g.gain.setValueAtTime(0.0001,t);
+  g.gain.linearRampToValueAtTime(o.vol??0.25,t+(o.a??0.01));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(f); f.connect(g); g.connect(_mg); s.start(t); s.stop(t+dur+0.02); reg(s); }
+
+const P={
+ 'ent-a':[1300,()=>{ [523,659,784,880,1047].forEach((f,i)=>tone({f,at:i*0.09,dur:0.35,vol:0.3})); tone({f:2093,at:0.45,dur:0.8,vol:0.12}); }],
+ 'ent-b':[1600,()=>{ bell({f:523,dur:1.4}); bell({f:659,at:0.12,dur:1.3,vol:0.26}); bell({f:784,at:0.24,dur:1.2,vol:0.22}); }],
+ 'ent-c':[1700,()=>{ mbox(1319,0); mbox(1047,0.28); mbox(1175,0.56); mbox(784,0.84,0.3,1.2); }],
+ 'card-a':[350,()=>{ tone({f:420,bend:880,dur:0.12,vol:0.5}); tone({f:880,at:0.1,dur:0.15,vol:0.2}); }],
+ 'card-b':[400,()=>{ tone({f:784,dur:0.3,vol:0.45,type:'triangle'}); tone({f:1568,dur:0.12,vol:0.15,type:'triangle'}); nz({from:3000,dur:0.03,vol:0.08}); }],
+ 'card-c':[350,()=>{ tone({f:950,bend:340,dur:0.2,vol:0.4}); tone({f:1900,bend:680,dur:0.14,vol:0.1}); }],
+ 'send-a':[300,()=>{ nz({from:700,to:3200,dur:0.2,vol:0.3,q:2}); }],
+ 'send-b':[400,()=>{ nz({from:900,to:2600,dur:0.28,vol:0.18,q:2}); tone({f:520,bend:1150,dur:0.26,vol:0.22}); }],
+ 'send-c':[350,()=>{ tone({f:880,dur:0.12,vol:0.35}); tone({f:1320,at:0.09,dur:0.16,vol:0.3}); }],
+ 'rcv-a':[600,()=>{ tone({f:659,dur:0.25,vol:0.3}); tone({f:523,at:0.16,dur:0.4,vol:0.28}); }],
+ 'rcv-b':[500,()=>{ [1568,1976,2349].forEach((f,i)=>tone({f,at:i*0.05,dur:0.3,vol:0.12})); }],
+ 'rcv-c':[300,()=>{ tone({f:290,bend:520,dur:0.14,vol:0.35}); }],
+ 'page-a':[550,()=>{ nz({ftype:'lowpass',from:1600,to:450,dur:0.32,vol:0.4,q:0.4,a:0.06});
+   nz({ftype:'lowpass',from:900,to:500,dur:0.07,vol:0.16,at:0.3,q:0.4}); tone({f:90,dur:0.15,vol:0.1,at:0.28}); }],
+ 'page-b':[700,()=>{ nz({ftype:'lowpass',from:1400,to:500,dur:0.3,vol:0.3,q:0.4,a:0.05});
+   mbox(784,0.12,0.1); mbox(1047,0.24,0.09); }],
+ 'page-c':[700,()=>{ nz({ftype:'lowpass',from:1400,to:700,dur:0.12,vol:0.26,q:0.4,a:0.03});
+   nz({ftype:'lowpass',from:1100,to:600,dur:0.12,vol:0.2,at:0.14,q:0.4,a:0.03}); tone({f:2637,at:0.22,dur:0.4,vol:0.05}); }],
+ 'img-a':[700,()=>{ [1047,1319,1568,2093].forEach((f,i)=>tone({f,at:i*0.06,dur:0.3,vol:0.25})); nz({from:5000,to:8000,dur:0.35,vol:0.05,q:0.7,at:0.1}); }],
+ 'img-b':[1200,()=>{ nz({from:2400,to:600,dur:0.3,vol:0.14}); [262,330,392].forEach(f=>tone({f,at:0.15,dur:0.9,vol:0.17,a:0.15,type:'triangle'})); }],
+ 'img-c':[1400,()=>{ bell({f:784,dur:0.8,vol:0.28}); bell({f:1047,at:0.14,dur:0.8,vol:0.24}); bell({f:1319,at:0.28,dur:1.0,vol:0.2}); }],
+ 'pay-a':[1100,()=>{ bell({f:880,dur:1.0,vol:0.35}); tone({f:150,dur:0.18,vol:0.3}); }],
+ 'pay-b':[800,()=>{ [523,659,784].forEach(f=>tone({f,dur:0.6,vol:0.2,a:0.04,type:'triangle'})); }],
+ 'pay-c':[1200,()=>{ bell({f:784,dur:0.5,vol:0.3}); bell({f:1047,at:0.16,dur:0.9,vol:0.3}); }],
+ 'done-a':[1400,()=>{ [392,523,659].forEach((f,i)=>tone({f,at:i*0.14,dur:0.13,vol:0.16,type:'sawtooth'}));
+   [523,659,784].forEach(f=>tone({f,at:0.45,dur:0.7,vol:0.13,type:'sawtooth'})); bell({f:1047,at:0.45,dur:0.9,vol:0.25}); }],
+ 'done-b':[1100,()=>{ [2093,1760,1568,1319,1047,880].forEach((f,i)=>tone({f,at:i*0.07,dur:0.4,vol:0.17})); nz({from:6000,to:9000,dur:0.4,vol:0.05,q:0.7}); }],
+ 'done-c':[2200,()=>{ mbox(1047,0); mbox(1319,0.3); mbox(1568,0.6); mbox(1319,0.9); mbox(1047,1.2,0.3,1.4); }],
+ 'lib-a':[2000,()=>{ [392,523,659,784].forEach((f,i)=>tone({f,at:i*0.09,dur:0.14,vol:0.2,type:'sawtooth'}));
+   [523,659,784,1047].forEach(f=>tone({f,at:0.4,dur:0.9,vol:0.12,type:'sawtooth'}));
+   [1047,1319,1568,2093].forEach((f,i)=>bell({f,at:0.42+i*0.09,dur:0.9,vol:0.2})); }],
+ 'lib-b':[2300,()=>{ tone({f:110,dur:0.3,vol:0.35});
+   [[0.05,1568],[0.4,1976],[0.75,2349]].forEach(p=>{ [0,1,2].forEach(i=>tone({f:p[1]+i*180,at:p[0]+i*0.04,dur:0.35,vol:0.16})); });
+   nz({from:5000,to:9000,dur:1.2,vol:0.06,q:0.6,at:0.1}); bell({f:1047,at:1.1,dur:1.0,vol:0.3}); }],
+ 'lib-c':[2200,()=>{ nz({from:400,to:3000,dur:0.5,vol:0.2,q:1.2});
+   [523,587,659,784,880,1047,1175,1319].forEach((f,i)=>tone({f,at:0.1+i*0.055,dur:0.3,vol:0.16}));
+   [523,659,784].forEach(f=>tone({f,at:0.65,dur:1.2,vol:0.15,a:0.08,type:'triangle'})); bell({f:2093,at:0.7,dur:1.2,vol:0.15}); }],
+ 'amb-a':[7200,()=>{ [523,659,784,1047,880,659,587,784,523,1047,784,659,523,587,659].forEach((f,i)=>tone({f,at:i*0.45,dur:0.8,vol:0.11})); tone({f:2093,at:2.2,dur:1,vol:0.05}); tone({f:2349,at:5.0,dur:1,vol:0.05}); }],
+ 'amb-b':[7200,()=>{ [262,392,523].forEach(f=>{ tone({f,dur:3.2,vol:0.11,a:1.2,type:'triangle'}); tone({f:f*1.005,dur:3.2,vol:0.08,a:1.2,type:'triangle'}); tone({f,at:3.5,dur:3.2,vol:0.11,a:1.2,type:'triangle'}); }); }],
+ 'amb-c':[7200,()=>{ mbox(1047,0,0.22); mbox(784,1.1,0.2); mbox(1319,2.2,0.2); mbox(880,3.4,0.2); mbox(1047,4.6,0.2); mbox(659,5.8,0.2,1.4); }],
+};
+
+const LOCS=[
+ {j:'여정 1 · 입장', id:'ent', t:'입장 로고음', chip:['p2','재방문·브랜드'], when:'앱에 들어오거나 책을 펼치는 순간 — 디즈니의 2초 의식. 매일 들어도 안 질려야 함.',
+  c:[['별가루 상승','다섯 음이 계단처럼 올라가요 — 게임 포털음과 같은 5음계 가족'],['따뜻한 종','세 개의 종이 겹치며 울려요 — 차분하고 격조 있게'],['동화책 오르골','오르골 자장가 한 소절 — 잠자리 그림책 느낌']]},
+ {j:'여정 2 · 이야기 만들기 (챗)', id:'card', t:'힌트 카드 탭', chip:['p1','전환 직결'], when:'아이가 이야기 방향 카드를 고르는 순간 — 가장 자주 나는 소리. 닌텐도 문법의 심장.',
+  c:[['통통 팝','음이 위로 통! 튀어요 — 경쾌하고 즉각적'],['나무 실로폰','실로폰 한 타 — 나무의 물성, 따뜻함'],['물방울','음이 아래로 똑 떨어져요 — 귀엽고 부드러움']]},
+ {j:'여정 2 · 이야기 만들기 (챗)', id:'send', t:'내 답 보내기', chip:['p1','전환 직결'], when:'아이 말풍선이 날아가는 순간.',
+  c:[['휙 (바람)','숨결 같은 바람 소리만 — 가장 절제'],['종이비행기','바람 + 음이 함께 날아올라요'],['방울 두 개','또록, 또록 — 소리가 위로 두 번']]},
+ {j:'여정 2 · 이야기 만들기 (챗)', id:'rcv', t:'친구(AI) 답 도착', chip:['p1','전환 직결'], when:'상대 말풍선이 도착하는 순간 — 보내기와 반대 방향 느낌이어야 구분됨.',
+  c:[['딩동 (내려가는 두 음)','부드럽게 미→도 — 클래식한 도착음'],['반짝','아주 작은 별가루 — 거의 안 들릴 만큼 조심스럽게'],['말풍선 팝 (낮게)','낮은 음이 뽁 — 보내기보다 무게감 있게']]},
+ {j:'여정 3 · 책 (미리보기·완독)', id:'page', t:'페이지 넘김', chip:['p1','전환 직결'], when:'책장을 넘길 때마다 — 진짜 종이책의 촉감을 귀로.',
+  c:[['비단결 스르륵','낮고 폭신한 종이 결 — 쇳소리 없이 부드럽게'],['종이 + 하프 이슬','종이 스침 위에 하프 두 방울 — 가장 예술적'],['나비 날갯짓','가볍게 팔랑, 팔랑 — 끝에 아주 희미한 반짝']]},
+ {j:'여정 3 · 책 (미리보기·완독)', id:'img', t:'그림 완성', chip:['p1','전환 직결'], when:'생성되던 삽화가 짠 하고 나타나는 순간 — 기다림의 보상.',
+  c:[['반짝 팡','별가루가 빠르게 팡! — 즉각적 놀라움'],['붓 마무리','붓이 스윽 지나가고 따뜻한 화음이 스며들어요'],['차임 3음','종 세 개가 차례로 — 격조 있는 완성']]},
+ {j:'여정 3 · 책 (미리보기·완독)', id:'amb', t:'생성 대기 앰비언트', chip:['p1','전환 직결'], when:'이미지 생성 수십 초 동안 깔리는 배경 — 픽사식 "책이 태어나는 중". 7초 미리듣기.',
+  c:[['마법 가루 아르페지오','5음계가 천천히 흩날려요 — 기대감'],['숨쉬는 패드','화음이 천천히 부풀었다 가라앉아요 — 명상적'],['오르골 자장가','드문드문 오르골 — 고요하고 따뜻함']]},
+ {j:'여정 4 · 완성과 보상', id:'pay', t:'결제 성공 (부모)', chip:['p1','전환·신뢰'], when:'부모가 결제를 마친 순간 — 토스 문법: 짧고, 확실하고, 신뢰감 있게.',
+  c:[['딩! + 낮은 안착','밝은 종 하나 + 바닥에 툭 안착 — 토스와 가장 유사'],['부드러운 화음','화음이 짧게 차오름 — 축하보다 안심'],['차임 2음 (상행)','솔→도 — 확신에 찬 완료']]},
+ {j:'여정 4 · 완성과 보상', id:'done', t:'책 완성 (아이 축하)', chip:['p1','전환·신뢰'], when:'20장 전체가 완성된 순간 — 이 여정 최대의 팡파레.',
+  c:[['미니 팡파레','트럼펫풍 3음 + 종 — 명확한 축하'],['별가루 폭죽','높은 곳에서 별가루가 쏟아져 내려요'],['오르골 엔딩','오르골이 천천히 이야기를 닫아요 — 감동·여운']]},
+ {j:'여정 5 · 다시 만나기 (책장)', id:'lib', t:'책장 카드 탭 (이어하기)', chip:['p2','재방문 · 축제처럼'], when:'기다리던 캐릭터를 다시 만나러 가는 순간 — 재방문은 축제처럼 화려하게 맞이한다 (편집장 확정 2026-08-02).',
+  c:[['팡파레 마중','트럼펫 팡파레 + 종들이 쏟아져요 — "주인공 입장!"'],['불꽃놀이','펑·펑·펑 별가루 폭죽 세 발 + 피날레 종'],['마법 대문 활짝','바람이 확 열리며 음계가 솟구치고 화음이 활짝 펴져요']]},
+];
+
+const KEY='lt-sound-picks';
+let sel={}; try{ sel=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const AB=['A','B','C'];
+const board=document.getElementById('board');
+let lastJ='';
+LOCS.forEach(loc=>{
+  if(loc.j!==lastJ){ const s=document.createElement('section');
+    s.innerHTML='<p class="journey">'+loc.j+'</p>'; board.appendChild(s); lastJ=loc.j; }
+  const box=document.createElement('div'); box.className='loc';
+  let h='<div class="loc-head"><span class="loc-title">'+loc.t+'</span>'+
+    '<span class="chip '+loc.chip[0]+'">'+loc.chip[1]+'</span></div>'+
+    '<p class="loc-when">'+loc.when+'</p>';
+  loc.c.forEach((c,i)=>{ const pid=loc.id+'-'+'abc'[i];
+    h+='<div class="cand"><button class="play" data-p="'+pid+'" aria-label="'+loc.t+' '+AB[i]+' 재생">▶</button>'+
+      '<div class="cand-body"><div class="cand-name"><span class="tag">'+AB[i]+'</span>'+c[0]+'</div>'+
+      '<div class="cand-desc">'+c[1]+'</div></div>'+
+      '<button class="sel" data-loc="'+loc.id+'" data-c="'+'abc'[i]+'">선택</button></div>'; });
+  box.innerHTML=h; board.lastElementChild.appendChild(box);
+});
+function refresh(){
+  document.querySelectorAll('.sel').forEach(b=>b.classList.toggle('on', sel[b.dataset.loc]===b.dataset.c));
+  const picks=LOCS.filter(l=>sel[l.id]);
+  const txt=picks.map(l=>{ const i='abc'.indexOf(sel[l.id]); return l.t+' = '+AB[i]+'('+l.c[i][0]+')'; });
+  document.getElementById('summary').textContent = picks.length ?
+    '('+picks.length+'/10) '+txt.join(' · ') : '아직 선택 없음 (0/10)';
+}
+board.addEventListener('click',e=>{
+  const p=e.target.closest('.play');
+  if(p){ stopAll(); const [ms,fn]=P[p.dataset.p]; fn(); p.classList.add('on');
+    window._pt=setTimeout(()=>p.classList.remove('on'),ms); return; }
+  const s=e.target.closest('.sel');
+  if(s){ sel[s.dataset.loc] = (sel[s.dataset.loc]===s.dataset.c) ? undefined : s.dataset.c;
+    try{ localStorage.setItem(KEY,JSON.stringify(sel)); }catch(e){}
+    refresh(); }
+});
+document.getElementById('stop').onclick=stopAll;
+document.getElementById('copy').onclick=async()=>{
+  const txt='[사운드 보드 선택]\n'+LOCS.map(l=>{ if(!sel[l.id]) return l.t+' = (미선택)';
+    const i='abc'.indexOf(sel[l.id]); return l.t+' = '+AB[i]+'('+l.c[i][0]+')'; }).join('\n');
+  const box=document.getElementById('result');
+  document.getElementById('resultText').value=txt;
+  box.classList.add('show'); box.scrollIntoView({behavior:'smooth',block:'center'});
+  try{ await navigator.clipboard.writeText(txt);
+    document.getElementById('copy').textContent='복사도 됨!';
+    setTimeout(()=>document.getElementById('copy').textContent='결과 보기',1500);
+  }catch(e){} };
+refresh();
+</script>
