@@ -15,6 +15,9 @@
 //  ③세션 키퍼(PR#607)의 무음 소스가 ~30ms mp3 루프(초당 ~33회 재시작 — 병적)였다
 //    ⇒ 런타임 생성 1초 무음 WAV로 교체.
 
+// 상대경로 + .ts 확장 — node --test(ESM)가 이 모듈을 import할 수 있게(리포 관례)
+import { unlockUxSfx } from "./uxSfx.ts";
+
 let unlocked = false;
 
 export function isAudioUnlocked(): boolean {
@@ -141,6 +144,10 @@ export function unlockAudioOnGesture(): void {
       }
     }
   } catch { /* ignore — 언락 부속은 전부 보너스 */ }
+  // [사운드 팔레트 · DESIGN §12] uxSfx는 자체 AudioContext를 쓴다(합성 그래프가 따로다).
+  // 여기서 함께 깨워 두지 않으면 **제스처 밖에서 우는 큐**(그림 완성·대기 앰비언트·결제 성공)가
+  // 첫 회에 통째로 죽는다 — 특히 책장→/preview 직행 경로(검수 2026-08-03).
+  try { unlockUxSfx(); } catch { /* 보너스 */ }
   markAudioUnlocked();
 }
 
