@@ -1,6 +1,13 @@
 import { supabase } from '@/integrations/supabase/client';
 
-/** 익명/정식 공통 — 현재 활성 child_profile id를 담는 localStorage 키 (useAnonAuth와 공유). */
+/**
+ * 현재 활성 child_profile id를 담는 localStorage 키.
+ *
+ * 🔴 **이름을 바꾸지 않는다.** `anon_`은 익명 시대의 잔재라 지금은 오해를 부르지만, 리터럴이
+ * 여러 곳에 흩어져 있고(`storyPersistence.ts`·`MyLibrary.tsx`·테스트) 무엇보다 **키 마이그레이션
+ * 코드가 없다** — 바꾸는 순간 기존 로그인 사용자의 브라우저에 옛 키만 남아 책장이 한 번 비어
+ * 보인다. 이름값보다 그 대가가 크다(③-A 2026-08-03 판정).
+ */
 export const CHILD_PROFILE_KEY = 'anon_child_profile_id';
 
 /** 현재 user의 child_profile id를 조회→없으면 생성. localStorage에도 적재. */

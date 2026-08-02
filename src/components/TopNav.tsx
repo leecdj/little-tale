@@ -17,7 +17,10 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
 
   const handleSignOut = async () => {
     await signOut();
-    // 전체 리로드 → useAnonAuth가 새 익명 세션 + child_profile 재생성 (client-nav면 재실행 안 됨)
+    // 🔴 전체 리로드를 유지한다 — 이유만 바뀌었다(③-A 2026-08-03).
+    // 옛 이유: `useAnonAuth`가 새 익명 세션 + child_profile을 재생성해야 했다(익명은 이제 없다).
+    // 지금 이유: client-nav로 나가면 로그아웃 전 계정의 React 상태(책장 목록·프로필 키·
+    // per-story 세션)가 그대로 남아 다음 사용자에게 보인다. 리로드가 그걸 한 번에 지운다.
     window.location.href = '/';
   };
 
