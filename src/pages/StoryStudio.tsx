@@ -68,7 +68,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { uploadPreviewCover, uploadAnchorImage } from "@/lib/uploadStoryImage";
 import { writeStoryHandoff, stripDataUrlPreviews } from "@/lib/sessionHandoff";
-import { getOrCreateInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
+import { createInProgressStory, saveProgress as dbSaveProgress, loadInProgress, type ProgressPayload } from "@/lib/storyPersistence";
 import { bookAnswers } from "@/lib/companionAnswers";
 import type { Json } from "@/integrations/supabase/types";
 import { getQuestionCountForLevel, FREE_QUESTION_LIMIT, PREVIEW_AFTER_QUESTION, PREVIEW_OFFER_AFTER_QUESTION, PORTRAIT_PREFETCH_AFTER_QUESTION } from "@/lib/storyConstants";
@@ -2553,7 +2553,7 @@ const StoryStudio = () => {
     if (!dbStoryIdRef.current && !creatingDbRef.current) {
       creatingDbRef.current = true;
       try {
-        dbStoryIdRef.current = await getOrCreateInProgressStory(payload);
+        dbStoryIdRef.current = await createInProgressStory(payload);
       } finally {
         creatingDbRef.current = false;
       }
@@ -2567,7 +2567,7 @@ const StoryStudio = () => {
     if (!dbStoryIdRef.current && !creatingDbRef.current) {
       creatingDbRef.current = true;
       try {
-        dbStoryIdRef.current = await getOrCreateInProgressStory(buildProgressPayload());
+        dbStoryIdRef.current = await createInProgressStory(buildProgressPayload());
       } finally {
         creatingDbRef.current = false;
       }

@@ -32,22 +32,33 @@ function stripComments(src: string): string {
 }
 
 // ── 위험 1 (점수 20) ─────────────────────────────────────────────
-// 런칭 차단 조건 #3. 이 필터가 사라지면 새 이야기가 **돈 낸 책 row를 덮어쓰고**,
-// 그 뒤 409 already_paid가 잠금을 풀어 **두 번째 책이 공짜**가 된다.
-// 근거: docs/audits/2026-07-30-payment-account-flow.md §B P0-4
-test("[위험1] getOrCreateInProgressStory는 unpaid row만 재사용한다 (두 번째 책 무료 방지)", () => {
+// 런칭 차단 조건 #3. 새 이야기가 **돈 낸 책 row를 덮어쓰면**, 그 뒤 409 already_paid가
+// 잠금을 풀어 **두 번째 책이 공짜**가 된다. 근거: 2026-07-30-payment-account-flow.md §B P0-4
+//
+// 🔴 [2026-08-02 강화] 옛 계약은 "재사용 쿼리에 `payment_status='unpaid'` 필터가 있을 것"이었다.
+// 재사용 자체를 없앴으므로(감사 §F-③A 선행 ② 잔여) 그 필터는 검사할 대상이 사라졌다.
+// **약화가 아니라 강화다** — 필터는 "위험한 재사용만" 걸러냈지만, 재사용이 없으면
+// 남의 row를 덮어쓰는 일 자체가 구조적으로 불가능하다. 그래서 검사 대상을
+// "필터의 존재"에서 **"재사용 조회의 부재"**로 올린다.
+test("[위험1] 새 이야기는 남의 row를 절대 재사용하지 않는다 (두 번째 책 무료 방지)", () => {
   const src = stripComments(lib("storyPersistence.ts"));
-  const fnStart = src.indexOf("export async function getOrCreateInProgressStory");
-  assert.ok(fnStart > 0, "getOrCreateInProgressStory를 찾지 못했다");
-  // 같은 파일의 loadInProgress까지 번지지 않도록 함수 본문 구간만 본다.
+  const fnStart = src.indexOf("export async function createInProgressStory");
+  assert.ok(
+    fnStart > 0,
+    "createInProgressStory를 찾지 못했다 — 재사용 없는 생성 함수가 사라졌거나 이름이 바뀌었다",
+  );
+  // 같은 파일의 다음 export까지 번지지 않도록 함수 본문 구간만 본다.
   const fnEnd = src.indexOf("export async function", fnStart + 10);
   const body = src.slice(fnStart, fnEnd > 0 ? fnEnd : undefined);
 
-  assert.match(
+  assert.doesNotMatch(
     body,
-    /\.eq\(\s*['"]payment_status['"]\s*,\s*['"]unpaid['"]\s*\)/,
-    "payment_status='unpaid' 필터가 사라졌다 — 결제한 책이 덮어써지고 두 번째 책이 무료가 된다",
+    /\.select\([^)]*\)[\s\S]*?\.eq\(\s*['"]status['"]\s*,\s*['"]in-progress['"]\s*\)/,
+    "기존 in-progress row를 조회한다 — 재사용이 되살아났다. 그 순간 A를 만들다 나간 뒤 B를 " +
+      "시작하면 B가 A의 row를 덮어쓰고(감사 P0-2), 결제된 row를 집으면 두 번째 책이 무료가 된다",
   );
+  // 생성은 반드시 남아 있어야 한다 — 조회도 없고 insert도 없으면 저장 자체가 죽는다.
+  assert.match(body, /\.insert\(/, "insert가 없다 — 새 이야기가 DB에 만들어지지 않는다");
 });
 
 // ── 위험 2 (점수 16) ─────────────────────────────────────────────

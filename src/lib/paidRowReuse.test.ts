@@ -6,10 +6,12 @@
  * 지킨다(`clientFunnelWiring.test.ts`·`securitySurface.test.ts`).
  *
  * 지키는 계약 2개 — **둘은 반대 방향이고, 둘 다 필요하다**:
- * 1. `getOrCreateInProgressStory`의 재사용 쿼리는 `payment_status='unpaid'`로 **걸러야** 한다.
- *    없으면 새 이야기가 결제한 책을 덮어쓰고, 그 뒤 409 already_paid가 잠금을 풀어
- *    **두 번째 책이 무료**가 된다(감사 §B P0-4).
- * 2. `loadInProgress`는 그 필터를 **걸면 안 된다**. 소비자가 결제 상태 복원이라
+ * 1. `createInProgressStory`는 기존 row를 **아예 조회하지 않는다**(항상 새로 만든다).
+ *    [2026-08-02 강화] 옛 계약은 "재사용 쿼리를 `payment_status='unpaid'`로 걸러라"였다.
+ *    그 필터는 재사용의 최악 사례(결제된 책 덮어쓰기 → 409로 두 번째 책 무료)만 잘라냈을 뿐,
+ *    "빈 진행중 책이 두 권"이라는 정상 상황에서는 여전히 한쪽을 덮었다(감사 P0-2 본체).
+ *    재사용이 없으면 그 위험은 필터가 아니라 **구조로** 불가능하다.
+ * 2. `loadInProgress`는 `payment_status` 필터를 **걸면 안 된다**. 소비자가 결제 상태 복원이라
  *    (`payment_status==='paid'` → hasPaid) paid row를 찾아야 한다. 여기에 필터를 넣으면
  *    탭을 닫았다 온 결제 유저에게 페이월이 다시 뜬다.
  *
@@ -46,31 +48,34 @@ function fnBody(name: string): string {
   return end >= 0 ? rest.slice(0, end) : rest;
 }
 
-test("getOrCreateInProgressStory는 결제된 row를 재사용하지 않는다", () => {
-  const body = fnBody("getOrCreateInProgressStory");
-  assert.match(
+/**
+ * 🔴 [2026-08-02] 재사용 자체를 없앴다 — 아래 두 테스트가 그 계약을 잠근다.
+ *
+ * 옛 테스트 2건은 "재사용 쿼리에 `payment_status='unpaid'` 필터가 있을 것"과
+ * "`pages === 0`일 때만 재사용할 것"을 요구했다. 둘 다 **재사용의 최악 사례만** 잘라냈고,
+ * "빈 진행중 책이 두 권"이라는 정상 상황에서는 여전히 한쪽을 덮었다(감사 P0-2 본체).
+ * 재사용이 사라지면 그 위험들은 필터가 아니라 **구조로** 불가능해진다 — 검사 대상을
+ * "필터의 존재"에서 "재사용 조회의 부재"로 올린 것이므로 **강화**다.
+ */
+test("새 이야기는 기존 row를 조회하지 않는다 — 덮어쓰기가 구조적으로 불가능", () => {
+  const body = fnBody("createInProgressStory");
+  assert.doesNotMatch(
     body,
-    /\.eq\(\s*['"]payment_status['"]\s*,\s*['"]unpaid['"]\s*\)/,
-    "재사용 쿼리에 payment_status='unpaid' 필터가 없다 — 새 이야기가 결제한 책을 덮어쓰고, " +
-      "이어서 409 already_paid가 잠금을 풀어 두 번째 책이 무료가 된다(감사 §B P0-4)",
+    /\.eq\(\s*['"]status['"]\s*,\s*['"]in-progress['"]\s*\)/,
+    "기존 in-progress row를 조회한다 — 재사용이 되살아났다. A를 만들다 나간 뒤 B를 시작하면 " +
+      "B가 A의 row를 덮어쓰고(감사 P0-2), 두 로컬 기록이 한 row를 가리켜 " +
+      "한쪽 삭제 시 다른 쪽이 소멸한다(ADR-0012 §2)",
+  );
+  assert.doesNotMatch(
+    body,
+    /maybeSingle\(\)/,
+    "단건 조회가 남아 있다 — 재사용 경로의 흔적",
   );
 });
 
-test("getOrCreateInProgressStory는 미리보기 도달(pages≥1) row를 재사용하지 않는다 (ADR-0030)", () => {
-  const body = fnBody("getOrCreateInProgressStory");
-  assert.match(
-    body,
-    /pagesLengthOf\(/,
-    "재사용 채택에 pages 길이 가드가 없다 — 새 이야기가 미리보기까지 간 책의 row를 이어받아 " +
-      "제목·캐릭터는 덮고 pages는 남겨, 책장 preview-ready 카드가 '새 제목 + 헌 내용' " +
-      "오염 카드가 된다(감사 P0-2 최소 가드 · 검수 2026-08-02 실증)",
-  );
-  assert.match(
-    body,
-    /=== 0\)? && |=== 0\) return existing\.id/,
-    "pages 가드가 '0일 때만 재사용' 방향이 아니다 — 방향이 뒤집히면 빈 row를 버리고 " +
-      "오염 row만 재사용하게 된다",
-  );
+test("새 이야기는 항상 insert한다 — 조회도 insert도 없으면 저장이 죽는다", () => {
+  const body = fnBody("createInProgressStory");
+  assert.match(body, /\.insert\(/, "insert가 사라졌다 — 새 이야기가 DB에 만들어지지 않는다");
 });
 
 test("loadInProgress는 결제된 row를 계속 찾을 수 있어야 한다 (반대 방향 가드)", () => {
@@ -85,6 +90,6 @@ test("loadInProgress는 결제된 row를 계속 찾을 수 있어야 한다 (반
 });
 
 test("insert 기본값은 여전히 unpaid다 (서버 트리거와 이중)", () => {
-  const body = fnBody("getOrCreateInProgressStory");
+  const body = fnBody("createInProgressStory");
   assert.match(body, /payment_status:\s*['"]unpaid['"]/, "신규 row의 payment_status 기본값이 사라졌다");
 });
