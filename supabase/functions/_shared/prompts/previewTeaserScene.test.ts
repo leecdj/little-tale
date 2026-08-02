@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { deterministicTeaserScene } from "./previewTeaserScene.ts";
-import { isValidSceneSpec } from "./companionSceneSpec.ts";
+import { isValidSceneSpec, SUBJECT_LOCK_NOTE } from "./companionSceneSpec.ts";
 import { normalizePreviewSceneSpec } from "./previewSceneSpec.ts";
 import { paletteV2For, goalPairForSeed } from "./companionPalette.ts";
+import { coverCrisisFor, coverOnlyHelpeeFor } from "./companionCoverCrisis.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
 
-test("전수 가드: 6테마 × 시드 0-3 × A/B 48조합이 hero-단독 게이트를 통과한다(LLM 미호출 조건)", () => {
+test("전수 가드: 초상 미확보(allowHelpee 미전달)면 48조합 모두 hero-단독을 유지한다(LLM 미호출 조건)", () => {
   // 이 가드가 깨지면 그 조합은 조용히 gpt-4o 폴백으로 되돌아간다 — 비용·지연이 되살아나므로
-  // "결정론이 실제로 적용되는가"를 CI가 지키게 한다.
+  // "결정론이 실제로 적용되는가"를 CI가 지키게 한다. 곤경 장면이 조연을 원해도 초상이 없으면
+  // 현행 놀이 경로로 폴백한다 — "참조 없는 조연 금지" 금지선의 전수 검증이기도 하다.
   let checked = 0;
   for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
     const goal = goalPairForSeed(theme, seed)[branch];
@@ -31,6 +33,71 @@ test("전수 가드: 6테마 × 시드 0-3 × A/B 48조합이 hero-단독 게이
     checked++;
   }
   assert.equal(checked, 48);
+});
+
+test("[곤경 표지] 초상 확보(allowHelpee=true) 시 48조합 전량이 곤경 장면을 방출한다", () => {
+  let withHelpee = 0, solo = 0;
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
+    const goal = goalPairForSeed(theme, seed)[branch];
+    const background = paletteV2For(theme).backgrounds[seed];
+    const crisis = coverCrisisFor(theme, seed, branch)!;
+    const r = deterministicTeaserScene({
+      theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이", background, allowHelpee: true,
+    });
+    const at = `${theme}/s${seed}/${branch}`;
+    assert.ok(r, `${at}: 미산출`);
+    assert.ok(isValidSceneSpec(r!.sceneSpec), `${at}: sceneSpec 형태 위반`);
+    // 곤경 장면이 실제로 적용됐는가 — 무드·주인공 표정이 저작 테이블과 일치해야 한다.
+    assert.equal(r!.sceneSpec.emotion, crisis.emotion, `${at}: 곤경 무드 미적용(놀이 표지로 회귀)`);
+    assert.equal(r!.sceneSpec.cast[0].expression, crisis.heroExpression, `${at}: 주인공 표정 미적용`);
+    assert.ok(!/까요\?|["“”]/.test(r!.sceneSpec.action), `${at}: 글자 오염원 유입`);
+    if (crisis.helpee) {
+      assert.equal(r!.sceneSpec.cast.length, 2, `${at}: 조연 곤경인데 cast에 조연이 없다`);
+      const h = r!.sceneSpec.cast[1];
+      assert.equal(h.ref, "helpee");
+      assert.equal(h.expression, crisis.helpee.expression, `${at}: 조연 표정 미적용`);
+      // 주체 잠금 — 조연의 울음·끼임이 주인공에게 옮겨 그려지는 것을 막는 본편 p11과 같은 장치.
+      assert.ok(h.action?.includes(SUBJECT_LOCK_NOTE), `${at}: 조연 주체 잠금 누락`);
+      assert.equal(r!.helpeeName, h.name, `${at}: helpeeName 반환 불일치(프런트가 초상을 못 찾는다)`);
+      // sceneDescription 폴백도 조연을 부정하면 안 된다(cast와 산문의 인물 수 일치).
+      assert.ok(r!.sceneDescription.includes("Exactly two characters"), `${at}: 폴백 산문이 조연을 부정`);
+      withHelpee++;
+    } else {
+      assert.equal(r!.sceneSpec.cast.length, 1, `${at}: 단독 장면인데 cast 초과`);
+      assert.equal(r!.helpeeName, undefined);
+      solo++;
+    }
+  }
+  // 조연 3원 분포 — 팔레트 17 + 표지 전용 3 = 20, 단독 28. 어긋나면 저작 정렬이 깨진 것.
+  assert.equal(withHelpee, 20);
+  assert.equal(solo, 28);
+});
+
+test("[곤경 표지] cover-only 조연(사람 친구·다친 새)은 표지 전용 정의의 이름으로 나온다", () => {
+  const cases: Array<[string, number, string]> = [
+    ["friendship", 2, "friendship.goal.5"],
+    ["friendship", 2, "friendship.goal.3"],
+    ["friendship", 3, "friendship.goal.6"],
+  ];
+  for (const [theme, seed, goalId] of cases) {
+    const background = paletteV2For(theme).backgrounds[seed];
+    const r = deterministicTeaserScene({
+      theme, variationSeed: seed, goalOptionId: goalId, heroName: "별이", background, allowHelpee: true,
+    })!;
+    const def = coverOnlyHelpeeFor(goalId)!;
+    assert.equal(r.helpeeName, def.name, `${goalId}: cover-only 이름 불일치`);
+    assert.equal(r.sceneSpec.cast[1]?.name, def.name);
+  }
+});
+
+test("[곤경 표지] 조연 곤경 조합은 초상 미확보 시 현행 놀이 표지로 폴백한다(참조 없는 조연 금지)", () => {
+  // adventure s0 b1 = 아기 토끼 구출(팔레트 조연). allowHelpee 없으면 곤경이 아니라 현행 놀이로.
+  const r = deterministicTeaserScene({
+    theme: "adventure", variationSeed: 0, goalOptionId: "adventure.goal.1", heroName: "별이", background: "숲속 산책길",
+  })!;
+  assert.equal(r.sceneSpec.cast.length, 1);
+  assert.equal(r.sceneSpec.emotion, "joyful", "폴백은 현행 놀이 표지여야 한다(무회귀)");
+  assert.equal(r.helpeeName, undefined);
 });
 
 test("레거시·미저작은 null → 호출부 LLM 폴백(무회귀)", () => {

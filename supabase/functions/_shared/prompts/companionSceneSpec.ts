@@ -135,7 +135,9 @@ const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = { 11: "surprised", 12:
 // 페이지 번호는 골든템플릿 v2 페이지맵 기준(p11 = 첫 위기 = helpee에게 사건 발생) — 내용이 아니라
 //   **역할 구조**만 고정하므로 테마가 달라도 성립한다.
 const SUBJECT_BY_PAGE: Partial<Record<number, SceneCastRef>> = { 11: "helpee" };
-const SUBJECT_LOCK_NOTE =
+/** [곤경 표지 2026-08-02] previewTeaserScene도 같은 주체 잠금 문구를 쓴다 — 표지 곤경 장면에서
+ *  조연의 울음·끼임이 주인공에게 옮겨 그려지는 것을 막는 근거가 본편과 동일하기 때문(export). */
+export const SUBJECT_LOCK_NOTE =
   "the events in SCENE ACTION happen to THIS character (NOT to the main character)";
 
 export function buildSceneSpecForPage(page: number, opts: {

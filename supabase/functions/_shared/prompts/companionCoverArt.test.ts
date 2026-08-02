@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COVER_ART_BY_GOAL, coverArtFor } from "./companionCoverArt.ts";
+import { coverCrisisFor } from "./companionCoverCrisis.ts";
 import { deterministicTeaserScene } from "./previewTeaserScene.ts";
 import { paletteV2For, goalPairForSeed, optionById } from "./companionPalette.ts";
 
@@ -62,20 +63,34 @@ test("[표지] helpee 저작은 팔레트에 실제 helpee가 있는 목표에�
   }
 });
 
-test("[표지] prop 목표는 실제로 sceneSpec.props에 상징물이 실린다", () => {
+test("[표지] prop 목표는 상징물(coverArt prop 또는 곤경 전용 소품)이 실제로 props에 실린다", () => {
+  // [곤경 표지 2026-08-02] 곤경 장면은 coverArt prop을 그대로 쓰거나(useCoverProp), 곤경 순간에
+  // 맞는 대체 서술(extraProps: 흩날리는 지도 조각·날아가는 연·무너진 모래성)로 목표를 싣는다.
+  // 계약의 본질은 "표지가 목표를 반영한다" — 어느 쪽이든 목표 전용 소품이 최소 1개 실려야 한다.
   let checked = 0;
   for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
     const goal = goalPairForSeed(theme, seed)[branch];
     const art = coverArtFor(goal.id);
     if (!art?.prop) continue;
+    const crisis = coverCrisisFor(theme, seed, branch);
     const r = deterministicTeaserScene({
       theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이",
       background: paletteV2For(theme).backgrounds[seed],
     });
     assert.ok(r, `${goal.id}: 티저 장면 미산출`);
+    const props = r!.sceneSpec.props ?? [];
+    // 곤경 장면이 조연으로 목표를 반영하는 조합(표지 전용 조연 등)은 소품이 필요 없다 —
+    // 여기(allowHelpee 미전달)서는 현행 폴백 경로가 여전히 상징물을 싣는지만 본다.
+    const goalProps = crisis?.helpee
+      ? [art.prop]
+      : [
+        ...(crisis?.useCoverProp || !crisis ? [art.prop] : []),
+        ...(crisis?.extraProps ?? []),
+      ];
+    assert.ok(goalProps.length > 0, `${goal.id} s${seed}: 곤경 장면에 목표 전용 소품이 저작되지 않았다`);
     assert.ok(
-      (r!.sceneSpec.props ?? []).includes(art.prop),
-      `${goal.id}: 목표 상징물이 props에 안 실렸다 — 표지가 목표를 반영하지 못한다`,
+      goalProps.some((p) => props.includes(p)),
+      `${goal.id} s${seed}: 목표 상징물이 props에 안 실렸다 — 표지가 목표를 반영하지 못한다`,
     );
     checked++;
   }
@@ -107,9 +122,11 @@ test("[표지] allowHelpee면 조연이 cast·helpeeName 양쪽에 실린다", (
   assert.equal(r!.sceneSpec.cast.length, 2);
   assert.equal(r!.sceneSpec.cast[1].ref, "helpee");
   assert.ok(r!.helpeeName, "helpeeName이 비었다 — 프런트가 참조를 못 붙인다");
-  // 🔴 표정: 명시 안 하면 주인공과 같은 joyful로 폴백한다(HELPEE_EXPRESSION_BY_PAGE는 p3부터).
-  //   "도와줘야 할 조연이 활짝 웃는 표지"가 되면 아이가 고른 목표의 서사가 죽는다.
-  assert.equal(r!.sceneSpec.cast[1].expression, "hopeful", "표지 조연 표정이 목표 서사와 어긋난다");
+  // 🔴 표정: [곤경 표지 2026-08-02] 조연 표정은 곤경 저작 테이블에서 온다 — 무드 폴백(주인공과
+  //   같은 표정)이 되살아나면 "도와줘야 할 조연이 주인공처럼 웃는 표지"가 되어 서사가 죽는다.
+  const crisis = coverCrisisFor("adventure", 0, 1);
+  assert.ok(crisis?.helpee, "adventure s0 b1 곤경 장면에 조연 저작이 없다");
+  assert.equal(r!.sceneSpec.cast[1].expression, crisis!.helpee!.expression, "표지 조연 표정이 곤경 저작과 어긋난다");
   assert.notEqual(
     r!.sceneSpec.cast[1].expression, r!.sceneSpec.cast[0].expression,
     "조연이 주인공과 같은 표정 — 무드 폴백이 되살아났다",
@@ -131,24 +148,39 @@ test("[표지] 🔴 prop이 그 무대의 기존 T7 소품과 겹치지 않는�
   const sig = (s: string) =>
     new Set(s.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)));
 
+  // [곤경 표지 2026-08-02] 곤경 장면은 coverArt prop을 장면에 안 실을 수 있다(useCoverProp=false,
+  // 흩날리는 지도 조각 같은 대체 서술). 가드의 대상은 원래 의도 그대로 **우리가 목표 반영으로
+  // 추가한 소품**(coverArt prop·곤경 extraProps)이다 — 이것이 장면의 다른 소품(무대 기존 T7
+  // 소품 또는 다른 추가 소품)과 같은 사물로 겹치면 모델이 둘 중 하나를 버리거나 섞는다.
+  // 무대 기존 소품끼리(뜨는 책↔뜨는 찻잔 등)는 별도 저작 영역이라 여기서 판정하지 않는다.
   const offenders: string[] = [];
   for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
     const goal = goalPairForSeed(theme, seed)[branch];
     const art = coverArtFor(goal.id);
-    if (!art?.prop) continue;
-    const r = deterministicTeaserScene({
-      theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이",
-      background: paletteV2For(theme).backgrounds[seed],
-    });
-    if (!r) continue;
-    const mine = sig(art.prop);
-    for (const other of (r.sceneSpec.props ?? []).filter((p) => p !== art.prop)) {
-      const shared = [...mine].filter((w) => sig(other).has(w));
-      // 2낱말 이상 겹치면 같은 사물일 개연성이 높다(우연 일치는 보통 1낱말).
-      if (shared.length >= 2) offenders.push(`${goal.id} s${seed}: [${shared.join(", ")}] ↔ "${other.slice(0, 60)}…"`);
+    const crisis = coverCrisisFor(theme, seed, branch);
+    for (const allowHelpee of [false, true]) {
+      const r = deterministicTeaserScene({
+        theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이",
+        background: paletteV2For(theme).backgrounds[seed], allowHelpee,
+      });
+      const props = r?.sceneSpec.props ?? [];
+      const goalAdded = new Set(
+        [art?.prop, ...(crisis?.extraProps ?? [])].filter((p): p is string => !!p && props.includes(p)),
+      );
+      for (const mine of goalAdded) {
+        for (const other of props.filter((p) => p !== mine)) {
+          // 추가 소품 짝은 한 번만 판정(중복 보고 방지) — Set 순회 순서 기준 앞선 쪽만.
+          if (goalAdded.has(other) && [...goalAdded].indexOf(other) < [...goalAdded].indexOf(mine)) continue;
+          const shared = [...sig(mine)].filter((w) => sig(other).has(w));
+          // 2낱말 이상 겹치면 같은 사물일 개연성이 높다(우연 일치는 보통 1낱말).
+          if (shared.length >= 2) {
+            offenders.push(`${goal.id} s${seed}${allowHelpee ? "+helpee" : ""}: [${shared.join(", ")}] "${mine.slice(0, 40)}…" ↔ "${other.slice(0, 40)}…"`);
+          }
+        }
+      }
     }
   }
-  assert.deepEqual(offenders, [], `무대 기존 소품과 겹치는 표지 상징물:\n  ${offenders.join("\n  ")}`);
+  assert.deepEqual(offenders, [], `목표 추가 소품이 장면의 다른 소품과 같은 사물로 겹친다:\n  ${offenders.join("\n  ")}`);
 });
 
 test("[표지] 🔴 모든 시드에서 목표 A/B 중 최소 한쪽은 표지 연출을 갖는다", () => {

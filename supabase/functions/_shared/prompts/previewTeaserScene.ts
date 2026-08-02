@@ -30,8 +30,10 @@
 import { epGoalIdx, optionById } from "./companionPalette.ts";
 import { deterministicTeaserProse } from "./previewTeaserProse.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
-import { buildSceneSpecForPage, type SceneSpec } from "./companionSceneSpec.ts";
+import { buildSceneSpecForPage, SUBJECT_LOCK_NOTE, type SceneSpec } from "./companionSceneSpec.ts";
 import { coverArtFor } from "./companionCoverArt.ts";
+import { coverCrisisFor, type CoverCrisisScene } from "./companionCoverCrisis.ts";
+import { subNameTokens } from "./companionTemplates.ts";
 
 /** 티저 그림 장면의 페이지 앵커 = 책 p2(놀이). EMOTIONS[1]과 같은 무드를 쓴다. */
 const TEASER_PAGE = 2;
@@ -110,6 +112,16 @@ export function deterministicTeaserScene(input: {
   const branch = epGoalIdx(theme, seed, goalOptionId);
   const cols = sceneColumnsFor(theme, seed, branch)?.[TEASER_PAGE];
 
+  // [곤경 표지 2026-08-02] 표지 = 곤경/계기의 순간(편집장 확정). 저작이 있으면 이 경로가
+  //   우선하고, 조연이 필요한데 초상이 없으면(allowHelpee=false) 아래 현행 놀이 경로로
+  //   폴백한다 — "참조 없는 조연 금지" 금지선은 그대로다.
+  const crisisScene = buildCrisisScene({
+    crisis: coverCrisisFor(theme, seed, branch as 0 | 1),
+    goalOptionId, heroName, background, allowHelpee,
+    scenery: cols?.scenery, baseProps: cols?.props,
+  });
+  if (crisisScene) return crisisScene;
+
   // [표지=목표 반영 2026-08-01] 아이가 고른 목표를 그림에 싣는다. 두 경로는 배타다.
   //   prop  = 목표 상징물만 얹는다(hero 단독 유지 · 이미지 순증 0)
   //   helpee= 목표가 생물 그 자체 → 조연을 표지에 세운다. **참조 초상 첨부가 전제**다
@@ -140,6 +152,92 @@ export function deterministicTeaserScene(input: {
   return {
     sceneSpec,
     sceneDescription: buildSceneDescription(heroName, cols?.scenery, props, helpeeName),
+    ...(helpeeName ? { helpeeName } : {}),
+  };
+}
+
+// ── [곤경 표지 2026-08-02] 곤경 장면 조립 ──
+
+/** 곤경 장면의 sceneSpec 기각 대비 산문 폴백 — 저작된 EN 행동으로 같은 순간을 서술한다
+ *  (현행 buildSceneDescription의 "playing happily"는 곤경 장면과 모순이라 재사용 불가). */
+function buildCrisisSceneDescription(
+  heroName: string, crisis: CoverCrisisScene, helpeeName: string | undefined,
+  scenery: string | undefined, props: string[] | undefined,
+): string {
+  const helpeeAction = crisis.helpee ? `${helpeeName} ${crisis.helpee.action}.` : "";
+  const parts = [
+    helpeeName
+      ? `Exactly two characters: ${heroName} and ${helpeeName}, each matching their attached reference portrait — no other characters anywhere.`
+      : `Exactly one protagonist: ${heroName}, matching the reference portrait — no other characters anywhere.`,
+    helpeeAction,
+    `${heroName} ${crisis.heroAction}.`,
+    scenery ? `Setting: ${scenery}.` : "",
+    props?.length ? `Fixed props (same official design every time): ${props.join("; ")}.` : "",
+    "Full-bleed 1:1 square storybook illustration, environmental background reaching all four edges, no text or letters anywhere.",
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
+/**
+ * 곤경 장면 조립 — 못 쓰는 조건이면 null(호출부가 현행 놀이+coverArt 경로로 폴백):
+ *   ① 미저작(crisis 없음) ② 조연 필요 + 초상 미확보(allowHelpee=false)
+ *   ③ palette 조연인데 팔레트에 helpee 정의가 없음(저작-팔레트 불일치 = 안전측 폴백)
+ */
+function buildCrisisScene(input: {
+  crisis: CoverCrisisScene | null;
+  goalOptionId: string;
+  heroName: string;
+  background: string;
+  allowHelpee?: boolean;
+  scenery?: string;
+  baseProps?: string[];
+}): { sceneSpec: SceneSpec; sceneDescription: string; helpeeName?: string } | null {
+  const { crisis, goalOptionId, heroName, background, allowHelpee, scenery, baseProps } = input;
+  if (!crisis) return null;
+
+  let helpeeName: string | undefined;
+  if (crisis.helpee) {
+    if (!allowHelpee) return null; // 초상 없이 조연 금지 — 현행 경로 폴백(무회귀)
+    helpeeName = crisis.helpee.kind === "cover-only"
+      ? crisis.helpee.name
+      : (optionById(goalOptionId) as { helpee?: { name?: string } } | undefined)?.helpee?.name?.trim() || undefined;
+    if (!helpeeName) return null; // ③ 저작-팔레트 불일치
+  }
+
+  const cast: SceneSpec["cast"] = [
+    { ref: "hero", name: heroName, expression: crisis.heroExpression, action: crisis.heroAction },
+  ];
+  if (crisis.helpee && helpeeName) {
+    cast.push({
+      ref: "helpee",
+      name: helpeeName,
+      expression: crisis.helpee.expression,
+      // 본편 p11과 같은 주체 잠금 — 조연의 울음·끼임이 주인공에게 옮겨 그려지는 것을 막는다.
+      action: `${crisis.helpee.action} — ${SUBJECT_LOCK_NOTE}`,
+    });
+  }
+
+  const cover = coverArtFor(goalOptionId);
+  const props = [
+    ...(baseProps ?? []),
+    ...(crisis.useCoverProp && cover?.prop ? [cover.prop] : []),
+    ...(crisis.extraProps ?? []),
+  ];
+
+  const sceneSpec: SceneSpec = {
+    version: 1,
+    cast,
+    action: subNameTokens(crisis.action, "", heroName),
+    place: background,
+    crowd: "none",
+    emotion: crisis.emotion,
+    ...(scenery ? { scenery } : {}),
+    ...(props.length ? { props } : {}),
+  };
+
+  return {
+    sceneSpec,
+    sceneDescription: buildCrisisSceneDescription(heroName, crisis, helpeeName, scenery, props),
     ...(helpeeName ? { helpeeName } : {}),
   };
 }
