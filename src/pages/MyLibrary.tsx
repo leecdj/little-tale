@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { getSavedStories, deleteSavedStory, saveStory, getSavedStory, SavedStory } from '@/lib/storyStorage';
 import { clearPerStorySession } from '@/lib/newStorySession';
+import { libraryCardKind, pagesLengthOf } from '@/lib/libraryCardKind';
 import { deleteStoryEverywhere, loadInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, shouldOfferDbResume, excludeCompleted, type AdoptableStory } from '@/lib/dbResume';
 import { waitForValue } from '@/lib/waitForValue';
@@ -77,6 +78,12 @@ const MyLibrary = () => {
    * 가리키면(dbStoryId 매핑) 제안하지 않는다. 매핑 규칙·fail-closed = src/lib/dbResume.ts.
    */
   const [dbResume, setDbResume] = useState<{ rowId: string; story: AdoptableStory; savedAtMs: number } | null>(null);
+  /**
+   * [②-2 · ADR-0030] 미리보기까지 간 미결제 책 — `/preview/:id` 재진입 카드.
+   * 판정은 libraryCardKind(pages ≥ 1) — 이 상태는 지금까지 어떤 카드도 없어서
+   * "무료 4장까지 봤는데 책장에 없다"(감사 촉발 증상)가 났다.
+   */
+  const [previewReady, setPreviewReady] = useState<{ id: string; title: string; savedAtMs: number } | null>(null);
 
   useEffect(() => {
     // [S18] dev 전용 `?_shelf=1` — DB 없이 표지 그리드·입고 연출을 실컴포넌트로 검수.
@@ -132,15 +139,46 @@ const MyLibrary = () => {
       // 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다
       // (loadInProgress는 내부에서 프로필 없음/에러 시 null).
       try {
+        // [②-2 · 설계검토 경고 8] 완성 탭과 같은 프로필 키 대기 — 안 기다리면 /my-library 직접
+        // 착지에서 DB 카드(preview-ready·dbResume)가 "없음"으로 확정된다(재조회 트리거 0).
+        // 정상 경로(키 이미 준비)는 지연 0. storage 차단 환경은 waitForValue에 들어가지 않고
+        // 즉시 포기한다(완성 탭 주석의 근거 그대로). 구 코드가 대기를 뺀 이유(로컬 목록 지연)는
+        // preview-ready 카드가 전환 직결이 되면서 트레이드오프가 뒤집혔다.
+        const profileStore = safeLocalStorage();
+        if (profileStore) await waitForValue(() => profileStore.getItem('anon_child_profile_id'));
         const inprog = await loadInProgress();
-        if (inprog && shouldOfferDbResume(inprog.id, saved)) {
-          const mapped = dbRowToSavedStory(inprog);
-          setDbResume(mapped ? { rowId: inprog.id, story: mapped, savedAtMs: inprog.dbUpdatedAt } : null);
+        // [ADR-0030] 한 row = 정확히 한 카드(libraryCardKind 분할). paid는 완성 탭 슬롯 소관
+        // (dbResume도 기존부터 paid를 거부), pages≥1 = 미리보기 재진입, 그 외 = 챗 이어하기 제안.
+        const kind = inprog
+          ? libraryCardKind({
+              status: 'in-progress',
+              payment_status: inprog.payment_status,
+              pagesLength: pagesLengthOf(inprog.row.pages),
+            })
+          : null;
+        if (inprog && kind === 'preview-ready') {
+          const r = inprog.row as { final_title?: unknown; title?: unknown };
+          setPreviewReady({
+            id: inprog.id,
+            title:
+              (typeof r.final_title === 'string' && r.final_title) ||
+              (typeof r.title === 'string' && r.title !== '새 이야기' && r.title) ||
+              '나만의 동화책',
+            savedAtMs: inprog.dbUpdatedAt,
+          });
+          setDbResume(null); // 같은 책이 챗 카드로도 뜨면 분할 위반(한 책 두 카드)
         } else {
-          setDbResume(null);
+          setPreviewReady(null);
+          if (inprog && shouldOfferDbResume(inprog.id, saved)) {
+            const mapped = dbRowToSavedStory(inprog);
+            setDbResume(mapped ? { rowId: inprog.id, story: mapped, savedAtMs: inprog.dbUpdatedAt } : null);
+          } else {
+            setDbResume(null);
+          }
         }
       } catch {
         setDbResume(null);
+        setPreviewReady(null);
       } finally {
         setIsLoadingInProgress(false);
       }
@@ -350,15 +388,20 @@ const MyLibrary = () => {
    *    거기서 찾는 대상이 바로 여기서 걸러낸 그 기록이다(로컬 기록까지 지워야 완전 삭제).
    */
   const completedIds = useMemo(
-    () => new Set(completedStorybooks.map((b) => b.id)),
-    [completedStorybooks],
+    // [②-2] preview-ready 카드가 뜬 책의 로컬 기록도 함께 거른다 — 안 거르면 같은 책이
+    // "10/10 이어하기"(죽은 챗행)와 "미리보기 준비됨" 두 카드로 동시에 뜬다(분할 위반).
+    () => new Set([
+      ...completedStorybooks.map((b) => b.id),
+      ...(previewReady ? [previewReady.id] : []),
+    ]),
+    [completedStorybooks, previewReady],
   );
   const inProgressStories = useMemo(
     () => excludeCompleted(stories, completedIds),
     [stories, completedIds],
   );
 
-  const inProgressCount = inProgressStories.length + (dbResume ? 1 : 0);
+  const inProgressCount = inProgressStories.length + (dbResume ? 1 : 0) + (previewReady ? 1 : 0);
   const completedCount = completedStorybooks.length;
   /** 보이는 탭이 비었나 — 비었으면 빈 상태 CTA가 유일한 1차 행동이 되도록 헤더 CTA를 숨긴다. */
   const currentTabEmpty = activeTab === 'in-progress' ? inProgressCount === 0 : completedCount === 0;
@@ -423,6 +466,33 @@ const MyLibrary = () => {
         {/* In-Progress Stories */}
         {activeTab === 'in-progress' && (
           <div className="space-y-3">
+            {/* [②-2 · ADR-0030] 미리보기까지 간 미결제 책 — 재진입 카드. 이 상태는 지금까지
+                어떤 카드도 없어 "무료 4장 보고 나가면 책이 사라진 것처럼" 보였다(감사 촉발 증상).
+                챗으로 되돌리지 않는다 — 완주 챗 복원은 입력 수단이 없는 죽은 화면이다(P0-3).
+                삭제 메뉴는 일부러 없다 — dbResume 카드와 같은 이유(ADR-0012 §2 row 공유). */}
+            {!isLoadingInProgress && previewReady && (
+              <button
+                onClick={() => navigate(`/preview/${previewReady.id}`, { state: FROM_LIBRARY })}
+                className="w-full text-left bg-card border border-primary/30 rounded-2xl p-4 shadow-sm hover:border-primary/50 transition-colors touch-target"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-ink truncate">{previewReady.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      무료 미리보기가 준비됐어요 — 눌러서 이어보기
+                    </p>
+                  </div>
+                  {previewReady.savedAtMs > 0 && (
+                    <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                      {getRelativeTime(previewReady.savedAtMs)}
+                    </span>
+                  )}
+                </div>
+              </button>
+            )}
             {/* [전환] DB에만 있는 진행분 — 다른 기기·로컬 소실분 이어하기.
                 삭제 메뉴는 일부러 없다: 이 카드엔 로컬 기록이 없고, DB row는 여러 로컬
                 기록이 공유할 수 있어(ADR-0012 §2) 여기서 지우면 남의 진행분이 죽는다. */}
@@ -492,7 +562,7 @@ const MyLibrary = () => {
                 "없어요"를 말하지 않는다(타기기 진행분이 있는데 없다고 하는 것 방지). */}
             {isLoadingInProgress ? (
               <LibrarySkeleton />
-            ) : inProgressStories.length === 0 && !dbResume ? (
+            ) : inProgressStories.length === 0 && !dbResume && !previewReady ? (
               <EmptyState
                 title="진행 중인 이야기가 없어요"
                 description="새 동화책을 만들어보세요!"
