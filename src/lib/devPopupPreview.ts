@@ -27,7 +27,6 @@ export type DevPopupKey =
   | "exit"
   | "save"
   | "teaser-done"
-  | "recall"
   | "edit"
   | "pay-account"
   | "pay-gate"
@@ -40,7 +39,6 @@ const KEYS: readonly DevPopupKey[] = [
   "exit",
   "save",
   "teaser-done",
-  "recall",
   "edit",
   "pay-account",
   "pay-gate",
@@ -105,15 +103,6 @@ export const DEV_POPUP_SAMPLE = {
   /** teaser-done: 티저 그림 공개(done) 카드 검수용 — 실제 생성 없이 팝인·빛 스윕만 본다 */
   teaserImageUrl: "/assets/choice-cards/adventure.advance.2.webp",
   teaserStoryText: "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠.",
-  /** recall(S9): Q10 요약 대기 조각 회상 검수용 — 실플로우 완주 없이 슬라이드쇼만 본다.
-   *  id·문구는 **실제 팔레트 원문**(companionPalette display, 선두 이모지 포함)을 그대로 —
-   *  인공 라벨을 쓰면 strip 규약 같은 실콘텐츠 결함이 검수를 통과한다(2026-07-30 리뷰 지적).
-   *  주입 경로도 실경로와 동일하게 summaryRecallCards()를 거친다(StoryStudio). */
-  recallMessages: [
-    { isAI: false, text: "💎 반짝이는 보물을 찾자!", hintCard: { id: "adventure.goal.0" } },
-    { isAI: false, text: "🐦 파랑새랑 같이 가자!", hintCard: { id: "adventure.helper.1" } },
-    { isAI: false, text: "🗺️ 조각을 자세히 보자!", hintCard: { id: "adventure.explore.2.a" } },
-    { isAI: false, text: "🌼 손잡고 천천히 걷자!", hintCard: { id: "adventure.rest.3" } },
-    { isAI: false, text: "📣 야호~ 하고 외치자!", hintCard: { id: "adventure.celebrate.0" } },
-  ],
+  // [회상 제거 2026-08-02] recall 키·recallMessages 샘플 삭제 — 조각 회상(S9)이 챗에서
+  // 빠졌다. 조각 연출 검수는 미리보기 조각 극장(PR-2) 쪽 시임으로 옮긴다.
 } as const;

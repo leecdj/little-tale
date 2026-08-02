@@ -37,7 +37,7 @@ interface ChatBubbleProps {
 
 /** 선택지 카드(ChoiceCard)와 동일 크롬의 미니 카드 — 채팅 히스토리용 (탭 불가·체크 없음) */
 const HintCardBody = ({ id, theme, label }: { id?: string; theme?: string; label: string }) => {
-  // [T3 누락 호출부 2026-08-01] ChoiceCards·SummaryRecall은 T3(69f30195)에서 점증 재시도를
+  // [T3 누락 호출부 2026-08-01] ChoiceCards는 T3(69f30195)에서 점증 재시도를
   // 받았는데 이 미니 카드만 빠져 있었다 — 일회성 로드 실패(모바일 순단)가 곧바로 영구 글리프로
   // 굳는다. 그런데 이 카드는 **스크롤백에 계속 남는** 유일한 카드라 아이 눈에 가장 오래 보인다:
   // "고른 카드만 그림이 없다"로 보이는 자리가 여기다. 규약은 ChoiceCards와 동일하게 맞춘다
