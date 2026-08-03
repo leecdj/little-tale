@@ -2769,7 +2769,7 @@ const PreviewStory = () => {
                        ⚠️ react-pageflip 자식에 falsy 금지 → 반드시 스프레드로. */
                     ...(hasAppendix
                       ? buildAppendixLeaves({
-                          words: appendixWords!.all,
+                          wordSet: appendixWords!,
                           theme: typeof storyData?.theme === "string" ? storyData.theme : "nature",
                           authorName,
                           mobileSpread,

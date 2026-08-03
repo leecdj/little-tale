@@ -1,11 +1,14 @@
 import type { ReactElement } from "react";
-import type { WordEntry } from "@/lib/appendix/appendixTypes";
+import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
+import { buildListenQuestions } from "@/lib/appendix/appendixQuestions";
+import { ListenAndFind } from "./ListenAndFind";
 import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
 
 export interface BuildAppendixLeavesArgs {
-  words: WordEntry[];
+  /** 낱말 5개 세트 — 문항 생성에 필요해서 배열이 아니라 세트를 받는다. */
+  wordSet: AppendixWordSet;
   theme: string;
   authorName: string;
   mobileSpread: boolean;
@@ -22,16 +25,22 @@ export interface BuildAppendixLeavesArgs {
  * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 `cloneElement(null)`로 크래시한다.
  */
 export function buildAppendixLeaves({
-  words, theme, authorName, mobileSpread,
+  wordSet, theme, authorName, mobileSpread,
 }: BuildAppendixLeavesArgs): ReactElement[] {
+  const words = wordSet.all;
   if (words.length === 0) return [];
+  const listenQuestions = buildListenQuestions(wordSet);
   return APPENDIX_SLOTS.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
     const stage = (
       <AppendixStage key={`apx-stage-${slot.index}`} words={words} theme={theme} grownUpTo={slot.index} />
     );
     const page = (
-      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} />
+      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName}>
+        {/* 슬롯 1만 활동이 있다. 나머지는 후속 계획서(2c 이후). `null`은 **자식 자리**라
+            안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
+        {slot.index === 1 ? <ListenAndFind questions={listenQuestions} /> : null}
+      </AppendixSlotPage>
     );
     if (!mobileSpread) return [stage, page];
     return [
