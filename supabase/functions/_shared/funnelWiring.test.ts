@@ -66,7 +66,7 @@ test("[F4] bumpFunnel의 두 번째 인자는 집계 축뿐이다 — PII 전달
   const keys = [...body.matchAll(/^\s*(\w+)\?:/gm)].map((m) => m[1]).sort();
   assert.deepEqual(
     keys,
-    ["hour", "market", "source", "variant"],
+    ["bookLang", "hour", "market", "source", "variant"],
     "FunnelDims에 집계 축이 아닌 키가 생겼다 — 개인 식별자가 들어오면 PII 0 계약이 깨진다",
   );
 

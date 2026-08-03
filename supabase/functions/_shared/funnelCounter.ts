@@ -24,8 +24,14 @@ export interface FunnelDims {
   source?: string;
   /** A/B 실험군. 배정은 클라이언트가 한다. */
   variant?: string;
-  /** 언어 기준 시장. 책 생성처럼 **서버가 언어를 아는** 이벤트는 여기에 실어 보낸다. */
+  /** **방문자**의 시장(브라우저 언어). "어느 나라를 열 가치가 있나"를 묻는 축. */
   market?: string;
+  /**
+   * 사용자가 고른 **책 언어**. `market`과 다른 축이다 — 이 제품은 채팅은 한국어로 하고
+   * 책만 다른 언어를 고를 수 있어서, 한국 방문자(`market: ko`)가 영어 책(`bookLang: en`)을
+   * 만들 수 있다. 섞으면 해외를 여는 순간 시장별 퍼널의 분모와 분자가 다른 사람을 가리킨다.
+   */
+  bookLang?: string;
 }
 
 export function bumpFunnel(stage: string, dims?: FunnelDims): void {
@@ -47,6 +53,7 @@ export function bumpFunnel(stage: string, dims?: FunnelDims): void {
         p_source: dims?.source ?? "direct",
         p_variant: dims?.variant ?? "none",
         p_market: dims?.market ?? "unknown",
+        p_book_lang: dims?.bookLang ?? "none",
       })
       /**
        * [운영 계기판 2026-08-04] 증가 결과가 임계에 닿으면 사람을 부른다.

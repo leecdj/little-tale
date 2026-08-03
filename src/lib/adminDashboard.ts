@@ -48,9 +48,18 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export interface HourlyRow { hour_utc: number; visits: number; previews: number; payments: number }
+/** **방문자** 시장(브라우저 언어). "어느 나라를 열 가치가 있나"를 묻는 축. */
 export interface MarketRow {
-  market: string; visits: number; previews: number; payments: number;
-  conversion: number | null; authored: number; fallback: number; fallback_rate: number | null;
+  market: string; visits: number; previews: number; payments: number; conversion: number | null;
+}
+/**
+ * 사용자가 고른 **책 언어**. `MarketRow`와 다른 축이다 — 이 제품은 채팅은 한국어로 하고
+ * 책만 다른 언어를 고를 수 있어서, 한국 방문자가 영어 책을 만들 수 있다.
+ * 해외를 안 열어도 데이터가 쌓이므로 **지금 당장 답이 나오는 쪽**이다.
+ */
+export interface BookLangRow {
+  book_lang: string; books: number; authored: number; fallback: number;
+  fallback_rate: number | null; share: number | null;
 }
 export interface UnitEconomics {
   days: number; buyers: number; repeat_buyers: number;
@@ -78,6 +87,7 @@ export const fetchHourlyStats  = (r: Range) => call<HourlyRow[]>('admin_hourly_s
 export const fetchSourceStats  = (r: Range) => call<SourceRow[]>('admin_source_stats', args(r, false));
 export const fetchErrorFeed    = (r: Range) => call<ErrorRow[]>('admin_error_feed', args(r, false));
 export const fetchMarketStats  = (r: Range) => call<MarketRow[]>('admin_market_stats', args(r, false));
+export const fetchBookLangStats = (r: Range) => call<BookLangRow[]>('admin_book_language_stats', args(r, false));
 export const fetchThemeStats   = (days: number) => call<ThemeRow[]>('admin_theme_stats', { p_days: days });
 export const fetchUnitEconomics = (days: number) => call<UnitEconomics>('admin_unit_economics', { p_days: days });
 
@@ -95,15 +105,18 @@ export const MARKET_UTC_OFFSET: Record<string, number> = {
 };
 
 /**
- * 언어별 저작 폴백률의 판정선. **글로벌 진출 판단의 핵심 숫자**다 —
- * 결정론 저작이 한국어 전용이라 다른 언어는 LLM 폴백으로 떨어지고,
- * 그만큼 품질이 내려가고 원가가 오른다(설계 §2 결론 2).
+ * 책 언어별 **수요** 판정선. "번역할 가치가 있나"의 답이다.
+ *
+ * ⚠️ 폴백률로 판정하지 **않는다.** 결정론 저작은 언어를 보지 않으므로
+ * (`companionBook.ts`에 language 분기 0건) 비한국어에서 폴백률 0%는 "잘 만들었다"가
+ * 아니라 **"고른 언어와 다른 언어로 나갔다"**는 뜻이다 — 번역이 붙기 전까지
+ * 그 열은 품질 신호가 아니다. 그래서 판정은 **비중(share)**으로만 한다.
  */
-export function marketReadiness(fallbackRate: number | null): Verdict {
-  if (fallbackRate == null || !Number.isFinite(fallbackRate)) return 'unknown';
-  if (fallbackRate < 5) return 'good';   // 사실상 저작 경로로 나간다 = 열 만하다
-  if (fallbackRate <= 30) return 'ok';   // 절반 이하 — 팔레트 재저작 검토 구간
-  return 'bad';                          // 대부분 폴백 = 그 언어는 아직 우리 제품이 아니다
+export function bookLangDemand(share: number | null): Verdict {
+  if (share == null || !Number.isFinite(share)) return 'unknown';
+  if (share >= 10) return 'good';  // 열 명 중 하나 이상 = 번역 우선순위 위로
+  if (share >= 3) return 'ok';     // 무시할 수 없는 꼬리
+  return 'bad';                    // 사실상 안 고른다 = 번역 우선순위 밖
 }
 
 // ── 읽는 규칙 (docs/DASHBOARD.md의 판정 표와 같은 값이어야 한다) ──────────────
