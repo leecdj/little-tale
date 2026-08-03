@@ -52,6 +52,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | 제품 컨텍스트 (타겟·가격·차별점·마케팅) | `docs/PRODUCT.md` |
 | **반복 실수 예방 · 반증·기각 원장(재론 금지)** | `docs/DEV-LESSONS.md` |
 | PM·진행 보고 형식 | `docs/AI-REPORTING.md` |
+| **계측 지표를 읽는다** (퍼널·예산 경보 쿼리) | `docs/DASHBOARD.md` — 코드가 이 문서를 참조한다(`launchCriticalGuards.test.ts`·`budgetAlarm.test.ts`). 스테이지 이름을 바꾸면 여기 쿼리도 함께 고친다 |
 | 개발 철학(왜) | `docs/PRINCIPLES.md` |
 | **코드 구조·현재 동작·상수값** | 문서 아님 — `ls`/`grep`/코드가 진실 |
 
