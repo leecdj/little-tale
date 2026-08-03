@@ -127,6 +127,23 @@ const TARGETS: Record<string, string> = {
   // growth 라벨↔그림 정합 (2026-07-23)
   "growth.cs18.s2": "the same red-haired child in a yellow raincoat and red boots on a small stage copying a teacher who shows a big deep-breathing gesture with both hands on her belly, a standing microphone nearby, the child breathing out and singing strongly, a few music notes, warm encouraging mood",
   "growth.ep2.bye1.a": "the same red-haired child in a yellow raincoat and red boots cheerfully tidying a bright art classroom, neatly putting paint brushes and art supplies back on a shelf, an easel with a small painting nearby, happy and proud",
+
+  // [3테마 최종 정합 2026-08-03] v7이 카드 문구를 바꿨는데 그림이 옛 행동에 남아 있던 것 +
+  //   워크북 v7 적용으로 행동이 새로 바뀐 것. 조사·띄어쓰기 변경분은 여기 없다(그림 무관).
+  "friendship.explore.2.b":
+    "the same red-haired child in a yellow raincoat and red boots standing on a grassy sports field and WAVING one hand HIGH in the air toward another child, smiling warmly; the other child sits alone a little apart on the grass and is just lifting their head to look back. ABSOLUTELY NO picnic basket, no snacks, no food anywhere",
+  "friendship.cs4.s0":
+    "the same red-haired child in a yellow raincoat and red boots HUGGING a sad friend with BOTH ARMS wrapped fully around them in a warm full embrace, cheek to cheek, both kneeling on sandy ground; a small light-brown puppy presses close against their side. The hug is the clear main action — not a hand on the shoulder",
+  "friendship.cs4.s1":
+    "the same red-haired child in a yellow raincoat and red boots HUGGING a sad friend tightly with BOTH ARMS fully wrapped around them in a warm full embrace, both kneeling on sandy ground; a small grey kitten with a mint bow nestles between them. The hug is the clear main action — not holding hands",
+  // [재롤 1회 2026-08-03] 1롤은 강아지가 새에게 달려드는 것처럼 읽혔고 정체불명 나무판이 끼어들었다.
+  //   → 강아지를 **정지 자세로 옆으로 서서 가로막는** 것으로 고정하고, 잡물 금지를 명시.
+  "friendship.cs10.s1":
+    "a small light-brown puppy with a rainbow bandana STANDING STILL and CALM, turned SIDEWAYS across a grassy slope so its body forms a gentle wall in front of a small round grey bird, all four legs planted firmly on the ground, looking gently down at the bird which has come to a stop right against its side; the same red-haired child in a yellow raincoat and red boots kneels behind, relieved and smiling. The puppy is NOT running, NOT jumping, NOT lunging — it is standing calmly as a barrier. ABSOLUTELY NO wooden plank, no board, no ramp, no fence, no motion speed lines, no objects on the ground",
+  "friendship.cs10.s2":
+    "a plump yellow duckling wearing a small pale-yellow sun hat SPREADING BOTH WINGS WIDE OPEN like open arms and CATCHING a small round grey bird that tumbles softly into its spread wings, on a green grassy hill; the same red-haired child in a yellow raincoat and red boots kneels beside, delighted. ABSOLUTELY NO nest, no grass nest, no basket",
+  "friendship.cs11.s3":
+    "a small light-brown puppy pushing its nose deep into TALL GREEN GRASS and parting the grass blades with its snout, searching; a small plain WHITE blank card is caught among the grass stems, completely blank with no writing at all; the same red-haired child in a yellow raincoat and red boots crouches beside pointing at it. ABSOLUTELY NO paw prints on the ground, no footprints",
 };
 
 /**

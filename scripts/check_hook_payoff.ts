@@ -55,7 +55,10 @@ for (const theme of themes) {
     const seeds = senses.map((_: string, i: number) => i)
       .filter((i: number) => rotatedPairV2(p.playActions, i).some((x: any) => x.id === o.id));
     const bad = seeds.filter((i: number) => mismatch(hm, modality(senses[i])));
-    const ehHook = /어[?!]/.test(String(o.result ?? ""));
+    // ⚠️ 앵커 필수 — 앵커 없이 `/어[?!]/`로 쓰면 종결어미 `-었어!`("시작했어!"·"풀었어!")까지 걸린다.
+    //    2026-08-03 실측: 이 줄 때문에 P16 적발 6경로가 전부 오탐이었다(lint_chat_copy에도 같은 버그가 있었다).
+    //    전환 감탄사 "어?"는 문장 첫머리이거나 공백·따옴표·괄호 뒤에만 온다.
+    const ehHook = /(^|[\s"'“”(])어[?!]/.test(String(o.result ?? ""));
     const ehSeeds = ehHook ? seeds.filter((i: number) => /^어[?!]/.test(senses[i])) : [];
     badSense += bad.length; badEh += ehSeeds.length;
     console.log(`    ${o.id.padEnd(22)} ${M[hm]}  ${o.bookFrag ? "bookFrag O" : "bookFrag X"}  노출시드[${seeds.join(",")}]`);

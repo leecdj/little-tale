@@ -61,6 +61,11 @@ type Finding = { where: string; rule: string; detail: string; text: string; hard
 
 const sentences = (s: string) => s.split(/(?<=[!?.…])\s*/).filter((x) => x.trim());
 const tail = (s: string) => { const p = sentences(s); return p[p.length - 1] ?? s; };
+/** 전환 감탄사 "어?" — **반드시 앵커가 있어야 한다.**
+ *  앵커 없이 `/어[?!]/`로 쓰면 종결어미 `-었어!`·`-겠어?`까지 걸려 오탐이 된다
+ *  (2026-08-03 실측: 계약 등급 15종이 전부 오탐, 진짜 위반 0건).
+ *  감탄사는 문장 첫머리이거나 공백·따옴표·괄호 뒤에만 온다. */
+const HOOK_EO = /(^|[\s"'“”(])어[?!]/;
 const AUDIO = /소리|들려|들리|울음|훌쩍|낑낑|부스럭|속닥|노랫|조용/;
 const VISUAL = /보여|보이|눈에 띄|반짝|빛나|깜빡|삐죽|꿈틀|움직여|숨었|기울어|놓여|매달려|닫혀|버둥/;
 const mod = (s: string) => { const a = AUDIO.test(s), v = VISUAL.test(s);
@@ -80,7 +85,7 @@ function lintPath(p: Path): Finding[] {
     }
     // P16 — 버블 사이 "어?" 중복 / P14 — 전환어 중복
     for (let k = 1; k < t.say.length; k++) {
-      if (/어[?!]/.test(t.say[k - 1]) && /^어[?!]/.test(t.say[k]))
+      if (HOOK_EO.test(t.say[k - 1]) && /^어[?!]/.test(t.say[k]))
         f.push({ where: at(t.q), rule: "P16 어? 중복", detail: "직전 버블이 이미 어?로 전환", text: t.say[k], hard: true });
       if (/그런데|근데/.test(tail(t.say[k - 1])) && /^(그런데|근데)/.test(t.say[k]))
         f.push({ where: at(t.q), rule: "P14 전환어 중복", detail: "직전이 이미 전환어", text: t.say[k], hard: true });
@@ -90,7 +95,8 @@ function lintPath(p: Path): Finding[] {
     //     예) Q5 "앞이 안 보여!"(시각) → Q6 "첨벙첨벙! 물장구 소리에…"(청각) = 아이 선택의 결과. 정상.
     //   계약이 걸리는 건 직전 버블이 **정체를 감춘 채 약속만 던진** 경우뿐이다("어? 저쪽에 뭔가 ~").
     const prev = p.turns[i - 1];
-    const promise = prev && /어[?!]|뭔가|무슨|저쪽|저 앞|저기/.test(tail(prev.say[prev.say.length - 1]));
+    const promise = prev && (HOOK_EO.test(tail(prev.say[prev.say.length - 1]))
+      || /뭔가|무슨|저쪽|저 앞|저기/.test(tail(prev.say[prev.say.length - 1])));
     if (prev && promise) {
       const h = mod(tail(prev.say[prev.say.length - 1])), y = mod(t.say[0]);
       if (h !== "neutral" && h !== "both" && y !== "neutral" && y !== "both" && h !== y)
@@ -126,6 +132,30 @@ function lintPath(p: Path): Finding[] {
   return f;
 }
 
+/**
+ * 팔레트 문자열 **전수** 순회 — 경로 렌더가 못 보는 곳까지 본다.
+ *
+ * [왜 경로 렌더로는 부족한가 2026-08-03 실측]
+ * `allPaths`는 all-A / all-B **극단 경로 48개**만 걷는다. 아이가 턴마다 섞어 고르면
+ * 닿는 문장 중 상당수가 그 48경로에 안 나온다. 실제로 `살포시`(voice-bible I3 금지)가
+ * `friendship.cs4.s0.result`에 살아 있었는데 DENY 게이트 적발이 **0건**이었다 —
+ * 규칙이 틀린 게 아니라 **보는 범위가 좁았다.**
+ * 그래서 DENY(계약 등급)만은 렌더가 아니라 저작 원본 전체에 건다.
+ */
+function* paletteStrings(node: unknown, ref = "", seen = new Set<unknown>()): Generator<{ ref: string; text: string }> {
+  if (typeof node === "string") { yield { ref, text: node }; return; }
+  if (!node || typeof node !== "object" || seen.has(node)) return;
+  seen.add(node);
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) yield* paletteStrings(node[i], `${ref}[${i}]`, seen);
+    return;
+  }
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    if (k === "id") continue; // 식별자는 아이가 보는 문장이 아니다
+    yield* paletteStrings(v, ref ? `${ref}.${k}` : k, seen);
+  }
+}
+
 const arg = process.argv[2] ?? "all";
 const themes = arg === "all" ? Object.keys(PALETTES_V2) : [arg];
 const paths = allPaths(themes);
@@ -147,4 +177,35 @@ for (const grp of [["🚨 계약 위반 (고쳐야 함)", hard], ["⚠️ 프록
     console.log(`  [${r.rule}] ${r.detail}  ×${r.n}경로  (${r.where} 외)\n     "${r.text}"`);
   if (grp[1].length > 40) console.log(`  … 외 ${grp[1].length - 40}종`);
 }
-console.log(`\n합계 — 계약 위반 ${hard.length}종 / 프록시 경고 ${rows.length - hard.length}종`);
+// ── DENY 소스 전수 (렌더 밖까지) ──────────────────────────────────────────
+const srcHits: Array<{ ref: string; text: string; why: string }> = [];
+for (const theme of themes) {
+  for (const { ref, text } of paletteStrings((PALETTES_V2 as Record<string, unknown>)[theme], theme)) {
+    for (const [re, why] of DENY) if (re.test(text)) srcHits.push({ ref, text, why });
+  }
+}
+console.log(`\n\n🚨 DENY 소스 전수 (48경로 밖 포함) — ${srcHits.length}건`);
+for (const h of srcHits) console.log(`  [${h.why}]  ${h.ref}\n     "${h.text}"`);
+
+// ── item ⊄ result (프록시) ────────────────────────────────────────────────
+// 팔레트 주석의 계약: "item은 result에 실제 등장하는 명사(mustInclude 커버)".
+// 문서에만 있고 코드가 안 봤다 — 워크북 편집이 result만 바꾸면 조용히 어긋난다(2026-08-03 실측 friendship 3건).
+// **프록시로 둔다**: 어긋나도 `deriveGameStateV2`에 대안 텍스트 폴백이 있어 출력이 깨지진 않는다(계약 아님).
+const itemMiss: string[] = [];
+for (const theme of themes) {
+  for (const [i, cs] of ((PALETTES_V2 as Record<string, { challengeSets?: Array<{ solutions?: Array<{ id: string; item: string; result?: string }> }> }>)[theme].challengeSets ?? []).entries()) {
+    for (const s of cs.solutions ?? []) {
+      const res = s.result ?? "";
+      const toks = String(s.item).split(/\s+/).filter((t) => t.length >= 2);
+      if (!(toks.length ? toks.some((t) => res.includes(t)) : res.includes(s.item)))
+        itemMiss.push(`  ${s.id} (cs${i})\n     item="${s.item}" 인데 result에 없음: "${res}"`);
+    }
+  }
+}
+if (itemMiss.length) {
+  console.log(`\n⚠️ item ⊄ result (프록시 — 콜백 소품이 결과문에 안 나옴) — ${itemMiss.length}건`);
+  console.log(itemMiss.join("\n"));
+}
+
+console.log(`\n합계 — 계약 위반 ${hard.length}종 / 프록시 경고 ${rows.length - hard.length}종 / DENY 소스 ${srcHits.length}건 / item⊄result ${itemMiss.length}건`);
+if (hard.length || srcHits.length) process.exitCode = 1;
