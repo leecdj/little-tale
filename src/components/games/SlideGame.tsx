@@ -152,6 +152,8 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
 
   const [snapshot, setSnapshot] = useState<SlideState>(stateRef.current);
   const [bursts, setBursts] = useState<Burst[]>([]);
+  /** 착지 충격(0=없음, 0.55~1=세기). 바닥에 **납작하게** 퍼지는 링 하나 — 방향이 있는 폭발 */
+  const [landShock, setLandShock] = useState(0);
   const [cleared, setCleared] = useState(false);
   const [flare, setFlare] = useState<{ id: number; big: boolean; x: number; y: number } | null>(null);
   const [hero, setHero] = useState<{ src: string; aspect: number; ok: boolean } | null>(null);
@@ -192,8 +194,16 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
     const big = next.justBoost[0]?.big ?? false;
     // 속도가 붙는 손맛 — 씽! 플레어 + 피치가 속도로 오른다
     setFlare({ id: ++burstIdRef.current, big, x: p.x, y: p.y });
-    const id = ++burstIdRef.current;
-    setBursts((b) => [...b.slice(-6), { id, xPct: p.x, yPct: p.y, combo: big ? 8 : Math.round(speed01(next) * 6) }]);
+    // 🔴 [2026-08-04 "하얀 원형 큰 것들"] 예전엔 **밀 때마다** 확산 링을 하나씩 쌓고 6개를
+    //    유지했다. `BurstFx`의 링은 흰 테두리(--paper)에 40+combo×6 px이고 ping이 2배로
+    //    부풀린다 — 최고 속도(combo 8)면 176px 흰 원 6개가 상시 떠 있었다. 5초에 47번 미는
+    //    게임에서 "한 번의 성공"용 충격파를 매 입력에 쓴 것이 어긋남이었다.
+    //    밀기의 피드백은 이미 **씽! 플레어 + 피치 상승 + 속도 자체**가 준다.
+    //    링은 **부스트 링 명중(big)에만**, 크기도 절반으로. 유지 개수도 6 → 2.
+    if (big) {
+      const id = ++burstIdRef.current;
+      setBursts((b) => [...b.slice(-2), { id, xPct: p.x, yPct: p.y, combo: 3 }]);
+    }
     // 햅틱은 링 명중(big)에만 — 밀기는 5초에 47회라 매번 떨면 손맛이 아니라 소음이다(gameAudio §햅틱 규율).
     sfxStar((big ? 1.25 : 0.95) + speed01(next) * 0.5, big);
     setSnapshot(stateRef.current);
@@ -271,15 +281,26 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         clearedRef.current = true;
         sfxClear();
         setCleared(true);
-        // 착지 폭발 — 착지 속도에 비례해 크게(빠를수록 화려)
-        const power = 4 + Math.round(score01(next) * 8);
+        // 착지 폭발 — 착지 속도에 비례해 크게(빠를수록 화려).
+        //
+        // 🔴 [2026-08-04] 예전엔 `BurstFx` 확산 링을 **최대 12개 동시에** 터뜨렸다(각 combo 8
+        //    → 88px 링이 ping으로 2배 = 176px). 두 가지가 어긋나 있었다:
+        //    ① 그 링은 **작은 성공 한 번**을 위한 장치인데 최대값을 12겹으로 쌓았고
+        //    ② 착지는 **아래로 쿵**인데 원이 사방으로 퍼져 방향이 없었다.
+        //    흰색(--paper)이라 마법 탑 배경 위에서 커다란 비눗방울로 읽혔다(편집장 판정).
+        //    이제 별가루는 적게(3), 충격은 전용 **납작한 링**(아래 landShock)이 맡는다.
+        const power = 2 + Math.round(score01(next) * 2);
         const burstList: Burst[] = Array.from({ length: power }, (_, i) => ({
           id: ++burstIdRef.current,
-          xPct: BOTTOM.x + Math.sin(i * 1.7) * 10,
-          yPct: BOTTOM.y + Math.abs(Math.cos(i * 1.3)) * 8,
-          combo: 8,
+          xPct: BOTTOM.x + Math.sin(i * 1.7) * 7,
+          // ⚠️ y는 **씬 기준 %**다 — 씬이 screens배 높으므로 그대로 두면 픽셀 흩어짐도 screens배가
+          //    된다(5% → 화면의 45%. 착지 불티가 화면 절반 위까지 날았다, 실캡처 2026-08-04).
+          //    바닥에 붙어야 착지다.
+          yPct: BOTTOM.y + (Math.abs(Math.cos(i * 1.3)) * 5) / SLIDE_SCREENS,
+          combo: 3,
         }));
         setBursts((b) => [...b.slice(-2), ...burstList]);
+        setLandShock(0.55 + score01(next) * 0.45);
         clearTimerRef.current = window.setTimeout(() => onClear(), 1800);
         return;
       }
@@ -629,6 +650,29 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         {/* 밀 때·링 명중·착지 반짝 폭발 */}
         <BurstFx bursts={reduced ? [] : bursts} />
 
+        {/* 착지 충격 — 바닥을 따라 **납작하게** 퍼진다(scaleY 0.3). 원이 아니라 타원이라
+            "아래로 쿵"의 방향이 읽히고, 색도 흰색이 아니라 무지개 트랙과 같은 계열이라
+            마법 탑 배경 위에서 비눗방울로 보이지 않는다. */}
+        {landShock > 0 && !reduced && (
+          <div
+            className="pointer-events-none absolute z-[29]"
+            style={{ left: `${BOTTOM.x}%`, bottom: `${BOTTOM.y}%`, transform: "translate(-50%, 50%)" }}
+            aria-hidden
+          >
+            <span
+              data-fx="land-shock"
+              className="block rounded-full"
+              style={{
+                width: `${52 * landShock}vw`,
+                height: `${52 * landShock}vw`,
+                border: "5px solid hsl(320 92% 74% / 0.9)",
+                boxShadow: "0 0 26px hsl(48 100% 76% / 0.75)",
+                animation: "slideLand 0.75s cubic-bezier(0.2,0.8,0.3,1) forwards",
+              }}
+            />
+          </div>
+        )}
+
         {/* 씽! 손맛 플레어 — 밀 때마다 캐릭터 옆에 팡 */}
         {flare && !reduced && (
           <div
@@ -653,6 +697,8 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
       <style>{`
         @keyframes slideHint { 0%,100% { transform: translateY(-7px) scale(0.85); opacity: 0.45 } 50% { transform: translateY(7px) scale(1.14); opacity: 0.95 } }
         @keyframes ringPulse { 0%,100% { transform: scale(0.9); opacity: 0.8 } 50% { transform: scale(1.15); opacity: 1 } }
+        /* 착지 충격 — 납작하게 퍼지며 사라진다. scaleY가 작아 "바닥을 따라" 퍼진다 */
+        @keyframes slideLand { 0% { transform: scale(0.12) scaleY(0.3); opacity: 0.95 } 100% { transform: scale(1) scaleY(0.3); opacity: 0 } }
         @keyframes slideFlare { 0% { transform: translate(-50%, 50%) scale(0.6); opacity: 0 } 30% { transform: translate(-50%, 20%) scale(1.15); opacity: 1 } 100% { transform: translate(-50%, -30%) scale(1); opacity: 0 } }
       `}</style>
 
