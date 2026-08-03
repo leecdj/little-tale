@@ -125,11 +125,11 @@
   },
   {
     "key": "adventure.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데 민들레 씨가 바람에 날려와 앞을 가려! 코끝이 간지러워, 에취!!"
+    "value": "앗, 그런데 민들레 씨가 바람에 날려와 앞을 가려! 코끝이 간지러워, 에취!"
   },
   {
     "key": "adventure.ep2.senseChat",
-    "value": "팔랑~ 지도 조각이 나뭇가지에 걸려있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어."
+    "value": "팔랑~ 지도 조각이 나뭇가지에 걸려 있어! 그런데 저기선 토끼가 코를 훌쩍이며 울고 있어."
   },
   {
     "key": "adventure.ep2.situationChat",
@@ -449,7 +449,7 @@
   },
   {
     "key": "friendship.ep0.obstaclePlay.bubbleChat",
-    "value": "앗,  그때 커다란 시소가 우리 앞을 가로막았어! 큰일이야, 어떻게 지나가지?"
+    "value": "앗, 그때 커다란 시소가 우리 앞을 가로막았어! 큰일이야, 어떻게 지나가지?"
   },
   {
     "key": "friendship.ep0.senseChat",
@@ -501,7 +501,7 @@
   },
   {
     "key": "friendship.ep2.climaxChat[1]",
-    "value": "간식이 모두에게 돌아갔어! 다같이 냠냠 먹으며 활짝 웃었어!"
+    "value": "간식이 모두에게 돌아갔어! 다 같이 냠냠 먹으며 활짝 웃었어!"
   },
   {
     "key": "friendship.ep2.echoChat[0]",
@@ -517,7 +517,7 @@
   },
   {
     "key": "friendship.ep2.glimpseChat[1]",
-    "value": "간식을 나누려는데...딱 한 개가 모잘라!"
+    "value": "간식을 나누려는데… 딱 한 개가 모자라!"
   },
   {
     "key": "friendship.ep2.obstaclePlay.bubbleChat",
