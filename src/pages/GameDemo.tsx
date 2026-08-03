@@ -107,6 +107,9 @@ const GameDemo = () => {
 
       <GameStage
         key={`${slotKey ?? id}-${cardIdx ?? "base"}-${runKey}`}
+        /* 🔴 검수 라우트라 계측을 보내지 않는다 — 여기 플레이가 집계되면 완주율이 오염된다
+           (짝이 되는 game_started가 없어 분모 없는 이벤트가 쌓인다, GameStage.countTelemetry). */
+        countTelemetry={false}
         // [Phase 2 검수 경로] slot+card 모드에선 실제 위기 카드 그림으로 포털 디졸브를 재현한다
         //   (팔레트 id 규약: {theme}.ep{seed}.obstacle.{a|b} — ep 인덱스 == seed).
         //   from 좌표는 챗이 없으니 생략 → 중앙에서 작게 시작해 커지는 변형.

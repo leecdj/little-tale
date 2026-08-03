@@ -29,6 +29,8 @@ type Props = {
   origin: { x: number; y: number };
   /** 탭한 카드의 뷰포트 좌표 — 없으면(폴백·데모) 원점 기준 기본 크기를 쓴다 */
   cardRect?: { x: number; y: number; w: number; h: number };
+  /** 탭한 카드의 그림 — 종이 판이 이것을 페이지에 **인쇄**한다(아래 ⑤ 주석) */
+  cardSrc?: string;
   /** 아이가 만든 캐릭터 — 시안 ②만 쓴다. 없으면 ②는 렌더하지 않는다(초상 생성 실패 경로) */
   characterSrc?: string;
 };
@@ -37,7 +39,7 @@ const POOL_S = PORTAL_POOL_MS / 1000;
 const BREATH_S = CARD_BREATH_MS / 1000;
 const TOTAL_S = PORTAL_MS / 1000;
 
-export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Props) => {
+export const PortalVariantFx = ({ variant, origin, cardRect, cardSrc, characterSrc }: Props) => {
   const reduced = useReducedMotion();
 
   /**
@@ -173,24 +175,76 @@ export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Pro
     );
   }
 
-  /* ⑤ 종이가 접힌다 — 종이 한 장이 화면을 쓸고 지나가며 세계가 펼쳐진다.
-        빛이 아니라 물건이 화면을 바꾼다. 미리보기의 책 넘김과 같은 세계관으로 잇는 시안. */
+  /**
+   * ⑤ 종이가 접힌다 **[확정 · 편집장 2026-08-04]** — 종이 한 장이 화면을 쓸고 지나가며
+   * 세계가 펼쳐진다. 빛이 아니라 **물건**이 화면을 바꾼다.
+   *
+   * ## 왜 이것이 이 제품의 문법인가
+   * "마법 빛 전환"은 아이 앱의 공용 관습이라 어디서 본 것처럼 보인다. 종이는 이 제품만의
+   * 물성이고, 미리보기의 책 넘김과 **같은 세계관**으로 이어진다 — 게임이 책 속의 한 장면이 된다.
+   *
+   * ## 두 박자로 넘어간다 (한 번에 덮지 않는다)
+   * ① **넘어온다**(0.5~1.2s): 모서리가 선 채(90°) 들어와 화면을 덮는다. 그 앞 0.5초는
+   *    카드가 숨을 들이켜는 시간이라 비워 둔다 — 종이가 카드를 곧바로 가리면 아이가 **자기가
+   *    무엇을 골랐는지 보지 못한 채** 화면이 바뀐다.
+   * ② **넘어간다**(2.0~2.9s): 문이 열리는 순간부터 반대로 돌아 나가고, 그 아래에서 덮개
+   *    마스크가 이미 벌어지고 있어 종이가 지나간 자리에 세계가 남는다.
+   *
+   * 빛 띠·고인 빛·불티는 이 판에서 **꺼진다**(GameStage). 종이와 빛이 같이 나면 두 문법이
+   * 겹쳐 둘 다 죽는다.
+   */
   return (
     <m.div
       aria-hidden
       className="pointer-events-none fixed inset-0 z-[47]"
       style={{
-        background: "linear-gradient(115deg, hsl(var(--paper)), hsl(40 40% 90%) 55%, hsl(var(--paper)))",
+        // 결: 아주 옅은 사선 줄 + 종이 톤 그라데이션. 균일한 단색은 종이가 아니라 판넬로 보인다
+        backgroundImage:
+          "repeating-linear-gradient(96deg, hsl(28 30% 20% / 0.022) 0 2px, transparent 2px 7px), linear-gradient(115deg, hsl(var(--paper)), hsl(38 42% 91%) 52%, hsl(var(--paper)))",
         transformOrigin: "left center",
-        boxShadow: "0 0 40px hsl(28 30% 20% / 0.35)",
+        // 넘어가는 쪽 모서리에 금테 — 미리보기 하드커버의 금색 링과 같은 토큰
+        borderRight: "2px solid hsl(var(--gold) / 0.55)",
+        boxShadow: "8px 0 34px hsl(28 30% 20% / 0.32)",
+        backfaceVisibility: "hidden",
       }}
-      initial={{ opacity: 0, rotateY: 0 }}
-      animate={{ opacity: [0, 1, 1, 0], rotateY: [0, 0, -118, -118] }}
+      initial={{ opacity: 0, rotateY: 90 }}
+      animate={{ opacity: [0, 1, 1, 1, 0, 0], rotateY: [90, 90, 0, 0, -118, -118] }}
       transition={{
         duration: TOTAL_S,
-        times: [0, BREATH_S / TOTAL_S, (POOL_S + 0.9) / TOTAL_S, 1],
+        // 0 → 카드의 숨(0.5s) → 덮음(1.2s) → 문 열림(2.0s) → 넘어감(2.9s) → 끝(4.0s)
+        // ⚠️ times는 반드시 1에서 끝난다 — 중간에서 끝내면 남은 구간의 동작이 모호해진다
+        times: [0, BREATH_S / TOTAL_S, 1.2 / TOTAL_S, POOL_S / TOTAL_S, (POOL_S + 0.9) / TOTAL_S, 1],
         ease: [0.45, 0, 0.25, 1],
       }}
-    />
+    >
+      {/* 🔴 **빈 종이는 죽은 화면이다.** 초안은 덮은 뒤 0.8초 동안 크림색 백지였다 —
+          소리(종이 결·접힘)는 그 구간을 채웠지만 그림이 비어, 우리가 고치려던 바로 그
+          "정지 2초"를 색만 바꿔 재현할 뻔했다(랩 캡처 2026-08-04).
+          그래서 아이가 **고른 카드를 페이지에 인쇄한다**: 카드가 있던 그 자리에, 책 삽화처럼
+          테두리를 두르고 앉는다. 종이가 넘어갈 때 그림도 함께 넘어가므로 "내가 고른 장면이
+          책장을 넘어 게임이 된다"가 한 동작으로 읽힌다. 그림이 없으면(폴백 카드) 생략된다. */}
+      {cardSrc && cardRect && (
+        <m.img
+          src={cardSrc}
+          alt=""
+          className="absolute rounded-lg object-cover"
+          style={{
+            left: cardRect.x,
+            top: cardRect.y,
+            width: cardRect.w,
+            height: cardRect.h,
+            border: "3px solid hsl(var(--gold) / 0.5)",
+            boxShadow: "0 6px 18px hsl(28 30% 20% / 0.22)",
+          }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 0, 1, 1, 1] }}
+          transition={{
+            duration: TOTAL_S,
+            times: [0, BREATH_S / TOTAL_S, 1.25 / TOTAL_S, POOL_S / TOTAL_S, 1],
+            ease: "easeOut",
+          }}
+        />
+      )}
+    </m.div>
   );
 };

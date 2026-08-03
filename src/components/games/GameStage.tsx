@@ -61,14 +61,14 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { m, useReducedMotion, useMotionValue, useMotionTemplate, useTransform, animate } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import confetti from "canvas-confetti";
-import { sfxPortalPool, sfxPortalRise, sfxPortalClose, unlockGameAudio } from "./gameAudio";
+import { sfxPortalPool, sfxPortalPaper, sfxPortalRise, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
 import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, CARD_BREATH_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
 import { motePositions } from "./portalMotes";
 import { PortalVariantFx } from "./PortalVariantFx";
-import type { PortalVariant } from "./portalVariants";
+import { DEFAULT_PORTAL_VARIANT, type PortalVariant } from "./portalVariants";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -171,6 +171,16 @@ type GameStageProps = {
    * 갈아 끼우는 곳은 `/lab` 하나뿐이다(`portalVariants.ts` 참조).
    */
   portalVariant?: PortalVariant;
+  /**
+   * 계측을 보낼 것인가. 기본 `true`(실제 이야기 경로).
+   *
+   * 🔴 하네스 라우트(`/lab`·`/play`·`/game-demo`)는 **반드시 false**다. 이 셸은 완주·건너뛰기를
+   * 서버로 보내는데(`game_cleared`·`game_skipped`), 검수 플레이가 그대로 집계되면 **완주율이
+   * 오염**된다 — 게다가 하네스에는 짝이 되는 `game_started`(StoryStudio가 보낸다)가 없어
+   * 분모 없는 이벤트가 쌓인다. 완주율은 "24슬롯이 몰입 장치인가 방해물인가"에 답하는 유일한
+   * 숫자라(GAM-P0-001) 검수로 더럽히면 그 판단이 불가능해진다.
+   */
+  countTelemetry?: boolean;
 };
 
 
@@ -237,7 +247,7 @@ function portalOrigin(from?: { x: number; y: number; w: number; h: number }): { 
 
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
   echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard,
-  portalVariant = "current" }: GameStageProps) => {
+  portalVariant = DEFAULT_PORTAL_VARIANT, countTelemetry = true }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
   /** 다시 하기 세대 — 바뀌면 게임이 remount돼 처음부터 시작한다(A3) */
@@ -403,20 +413,20 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
    */
   const clearTrackedRef = useRef(false);
   const handleClear = useCallback(() => {
-    if (!clearTrackedRef.current) {
+    if (!clearTrackedRef.current && countTelemetry) {
       clearTrackedRef.current = true;
       trackFunnel("game_cleared");
     }
     setPhase("clear");
-  }, []);
+  }, [countTelemetry]);
   // 스킵 = 조용히 이야기로 — 닫는 괄호 소리만 치고 즉시 복귀(게임은 장식, 답변은 그대로 확정)
   const handleSkip = useCallback(() => {
     // [계측] 건너뛰기. `game_started`와 짝으로 읽는다 — 이 둘의 비율이
     // "24슬롯이 몰입 장치인가 방해물인가"에 답하는 유일한 숫자다.
-    trackFunnel("game_skipped");
+    if (countTelemetry) trackFunnel("game_skipped");
     sfxPortalClose();
     onContinue?.();
-  }, [onContinue]);
+  }, [onContinue, countTelemetry]);
 
   // 한 번 더 — 같은 세계 안이라 포털 의식 없이 곧바로 플레이로. 게임은 새 key로 다시 태어난다.
   // 자동 복귀 타이머는 phase 변화로 아래 effect의 cleanup이 걷어간다(복귀가 새지 않는다).
@@ -450,7 +460,9 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     portalStartRef.current = performance.now();
     // reduced-motion은 450ms 하드컷이라 4초짜리 전주를 얹으면 게임 음악과 겹친다
     //   (이 경로는 지연도 걸지 않으므로 BGM이 즉시 시작한다).
-    if (!reduced) sfxPortalPool();
+    // 종이 판이면 뜸을 종이 소리가 채운다 — 구 저역 페달(98Hz)은 실기기에서 안 들려
+    //   앞 2초가 무음으로 읽혔다(편집장 지적 "첫음과 두 번째 음 사이 공백").
+    if (!reduced) (portalVariant === "paper" ? sfxPortalPaper : sfxPortalPool)();
     // 고인 빛 점등(박2) — 카드가 빛으로 풀리는 그 순간부터 빛이 고이기 시작한다
     const gate = window.setTimeout(() => setPoolLit(true), CARD_BREATH_MS);
     // 자동 폴백 — 안 눌러도 열린다. 기다림을 벌하지 않는다(ADR-0015)
@@ -578,12 +590,18 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
                 maskImage: coverMask,
               }}
             />
-            <m.div
-              data-fx="ripple-ring"
-              aria-hidden
-              className="pointer-events-none absolute inset-0 z-[45]"
-              style={{ background: ringBg }}
-            />
+            {/* 🔴 종이 판은 빛 띠를 걷는다 — 이 시안의 전제가 "빛이 아니라 물건이 화면을
+                바꾼다"이므로, 종이와 빛이 같이 나면 두 문법이 겹쳐 둘 다 죽는다.
+                덮개 마스크(위)는 남는다 — 세계를 드러내는 것은 여전히 그 구멍이고,
+                종이가 그 위를 쓸고 지나가며 "넘겨서 열렸다"로 읽히게 한다. */}
+            {portalVariant !== "paper" && (
+              <m.div
+                data-fx="ripple-ring"
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-[45]"
+                style={{ background: ringBg }}
+              />
+            )}
           </>
         )}
 
@@ -591,7 +609,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
              맥동 주기는 1박(2×8분음표)이라 전주의 G 페달과 같은 시계 위에 있다.
              누르면 즉시, 안 누르면 박4 끝에 자동으로 열린다 — 기다림은 벌하지 않는다(ADR-0015).
              글자·아이콘 없음: 프리리더에게 읽히는 지시는 문턱이다. ── */}
-        {phase === "portal" && !reduced && poolLit && spreadAt === null && (
+        {phase === "portal" && !reduced && portalVariant !== "paper" && poolLit && spreadAt === null && (
           <m.div
             data-fx="portal-gate"
             aria-hidden
@@ -612,6 +630,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             variant={portalVariant}
             origin={o}
             cardRect={portalCard?.from}
+            cardSrc={portalCard?.src}
             characterSrc={characterSrc}
           />
         )}
@@ -619,7 +638,7 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
         {/* ── [불티] 상행 음 하나 = 알갱이 하나. 그 음이 울리는 순간, 그 순간 밝은 띠가 있는 자리에.
              파문이 균일하게 자라기만 하고 **사건이 없던** 자리를 채운다 — 소리와 그림이 같은
              8분음표 격자·같은 반지름을 공유한다(신호=판정). 결정론이라 매번 같은 그림이다. ── */}
-        {phase === "portal" && !reduced && motes.map((mt) => (
+        {phase === "portal" && !reduced && portalVariant !== "paper" && motes.map((mt) => (
           <m.span
             key={mt.i}
             data-fx="portal-mote"
