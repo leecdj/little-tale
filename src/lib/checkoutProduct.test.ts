@@ -5,6 +5,8 @@ import {
   DIGITAL_PRICE_LABEL,
   checkoutDisplayName,
   checkoutOrderName,
+  checkoutAccountAddress,
+  CHECKOUT_ACCOUNT_NOTICE_TAIL,
   CHECKOUT_VALUE_STACK,
   CHECKOUT_VALUE_LINE,
 } from "./checkoutProduct.ts";
@@ -125,4 +127,33 @@ test("가격 라벨: 1000원 이상이면 천단위 구분자가 실제로 들�
     "구분자가 없다 — toLocaleString('ko-KR')이 실환경에서 동작하지 않는다(ICU 미탑재 등). " +
       "이 경우 페이월에 '₩9900'처럼 표시돼도 아무 테스트가 못 잡는다",
   );
+});
+
+/* ── 계정 주소 고지 (ADR-0031 §이메일 검증 오타 방어) ────────────────────────────── */
+
+test("계정 주소 고지: 주소가 없으면 아예 걸지 않는다 (빈 줄·undefined 노출 0)", () => {
+  assert.equal(checkoutAccountAddress(undefined), null);
+  assert.equal(checkoutAccountAddress(null), null);
+  assert.equal(checkoutAccountAddress("   "), null, "공백뿐인 주소로 고지가 뜨면 빈 강조가 남는다");
+  assert.equal(checkoutAccountAddress(" parent@example.com "), "parent@example.com");
+});
+
+test("🔒 계정 주소 고지가 '다른 계정으로 로그인'을 지시하지 않는다 (작업 소실 경로)", () => {
+  // 여기서 재로그인을 시키면 지금 만든 이야기가 그 계정에 없어 사라진다(승계는 별도 경로).
+  assert.ok(
+    !/로그인/.test(CHECKOUT_ACCOUNT_NOTICE_TAIL),
+    "재로그인 지시가 들어왔다 — 결제 직전 계정 전환은 진행 중인 이야기를 잃게 만든다",
+  );
+  assert.match(
+    CHECKOUT_ACCOUNT_NOTICE_TAIL,
+    /재설정 링크/,
+    "주소를 복구와 묶지 않으면 부모가 그 줄을 읽을 이유가 없다",
+  );
+});
+
+test("🔒 결제 시트가 계정 주소를 실제로 렌더한다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../pages/PreviewStory.tsx", import.meta.url), "utf8");
+  assert.match(src, /checkoutAccountAddress\(user\?\.email\)/, "계정 주소 고지 배선이 사라졌다");
+  assert.match(src, /CHECKOUT_ACCOUNT_NOTICE_TAIL/, "문구 단일 소스를 우회했다");
 });

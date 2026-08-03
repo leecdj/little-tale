@@ -25,6 +25,7 @@ import {
 } from "@/lib/passwordFeedback";
 import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo, classifyLoginIntent } from "@/lib/loginReturnTo";
+import { resetSentNotice } from "@/lib/resetPasswordErrors";
 import { CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
 import { readPendingHeroName } from "@/lib/pendingStoryStart";
 import { withSubjectParticle } from "@/lib/libraryCardArt";
@@ -183,6 +184,8 @@ const Login = () => {
    * 배너는 그대로 남긴다(사용자는 여전히 그 실패를 알아야 한다).
    */
   const [socialNotice, setSocialNotice] = useState("");
+  /** 재설정 메일 발송 확인 — 모드가 login으로 돌아가도 남아야 한다(위 렌더 주석 참조). */
+  const [resetNotice, setResetNotice] = useState("");
   useEffect(() => {
     const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
     const mark = readSocialLoginMark(store, Date.now());
@@ -369,6 +372,8 @@ const Login = () => {
     const res = await requestPasswordReset(email);
     endAction();
     if (!res.ok) { setError(res.error || "메일 발송에 실패했어요"); return; }
+    // `sentTo`(정규화된 주소)를 쓴다 — 화면 state를 그대로 쓰면 앞뒤 공백이 섞여 보인다.
+    setResetNotice(resetSentNotice(res.sentTo ?? email));
     toast({ title: "메일을 보냈어요", description: "비밀번호 재설정 링크를 이메일에서 확인해주세요." });
     setMode("login");
   };
@@ -387,6 +392,22 @@ const Login = () => {
       </header>
 
       <div className="max-w-md mx-auto px-4 py-8 space-y-5">
+        {/* 🔴 재설정 메일 발송 확인 — **토스트로만 두지 않는다.**
+            이 제품은 확인 메일을 강제하지 않기로 했으므로(ADR-0031 §이메일 검증) 오타 난 가입
+            주소를 사용자가 자각할 수 있는 지점이 **여기 하나뿐**이다. 그런데 부모는 이 문구를
+            읽고 곧바로 브라우저를 떠나 메일함으로 간다 — 5초 뒤 사라지는 토스트는 "어디로
+            보냈는지"를 되돌아볼 근거를 남기지 않는다. 돌아왔을 때도 남아 있어야 한다.
+            ⚠️ 소셜 카드 안의 `socialNotice` 슬롯을 재사용하지 않는다 — 그 블록은
+            `kakaoEnabled || googleEnabled`에 걸려 있어서 소셜을 끄면 안내가 통째로 사라진다. */}
+        {resetNotice && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="rounded-lg bg-primary/10 px-3 py-2.5 text-sm font-medium leading-relaxed text-foreground break-keep"
+          >
+            {resetNotice}
+          </p>
+        )}
         {/* [6-4] 브랜드 — 구 화면은 로고·마스코트 없이 폼만이라 랜딩과 같은 제품으로 안 읽혔다 */}
         {mode === "login" && (
           <div className="flex flex-col items-center gap-2 pb-1">

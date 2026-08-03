@@ -79,5 +79,26 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
   "내 책장 영구 저장 — 언제든 다시 읽기",
 ];
 
+/**
+ * 결제 시트 **계정 주소 고지** — ADR-0031 §이메일 검증이 오타 대책으로 지목한 바로 그 장치.
+ *
+ * 이 제품은 확인 메일을 강제하지 않는다(가입 시 = 게이트 차단, 결제 시 = 최고가 자리 마찰).
+ * 그 대가로 오타 난 주소가 계정에 그대로 남고, **비밀번호를 잊는 순간 산 책을 영구히 잃는다.**
+ * 대책은 "가장 비싼 자리에서 주소를 되읽어 주기" 하나뿐이다 — 여기가 그 자리다.
+ *
+ * ⚠️ 문구가 **행동을 지시하지 않는** 이유: 여기서 주소가 틀렸다고 "다른 계정으로 로그인하세요"를
+ * 시키면 지금 만든 이야기가 그 계정에 없어 **작업이 사라진다**(승계는 별도 경로 — BACKLOG LATER).
+ * 그래서 주소를 **복구와 묶어서** 보여주기만 한다 — 틀렸다는 자각이 목적이고, 그 자각이
+ * 결제 전에 문의로 이어지는 것이 책을 잃는 것보다 낫다.
+ */
+export const CHECKOUT_ACCOUNT_NOTICE_TAIL =
+  "계정 책장에 담겨요. 비밀번호를 잊으면 이 주소로 재설정 링크를 보내드려요.";
+
+/** 표시할 계정 주소 — 없으면(소셜 미제공 등) 고지 자체를 걸지 않는다. */
+export function checkoutAccountAddress(email?: string | null): string | null {
+  const trimmed = email?.trim();
+  return trimmed ? trimmed : null;
+}
+
 /** 페이월 게이트(책 안) 한 줄 압축형 — 게이트는 좁아서 스택 대신 이 줄을 쓴다. */
 export const CHECKOUT_VALUE_LINE = `본문 ${STORYBOOK_PAGE_COUNT}페이지·삽화 ${STORYBOOK_PAGE_COUNT}장 · 목소리 ${PERSONA_UI.length}종 낭독 · PDF · 평생 소장`;

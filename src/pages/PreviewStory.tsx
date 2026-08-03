@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Mascot } from "@/components/ui/Mascot";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
-import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName } from "@/lib/checkoutProduct";
+import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -1458,7 +1458,8 @@ const PreviewStory = () => {
   // Model C (Phase 3A): 인라인 mock 결제. /checkout으로 navigate 안 함 → PreviewStory 마운트 유지 →
   // 무료 페이지 이미지 보존, 결제 후 나머지만 생성. (Toss 실결제는 Phase 3D)
   // loading을 함께 받는다 — 이걸 안 보면 세션 해석 전 창에 결제 시트가 잘못된 단계로 열린다(P0-5).
-  const { isAnonymous, isLoggedIn, loading: authLoading } = useAuth();
+  // `user`는 결제 시트의 계정 주소 고지에만 쓴다(ADR-0031 오타 방어) — 게이트 판정은 아래 셋으로 한다.
+  const { user, isAnonymous, isLoggedIn, loading: authLoading } = useAuth();
   /** 세션 확정 전에 눌린 결제 CTA를 기억해 두는 자리 — 확정되면 아래 effect가 대신 연다. */
   const payModalPendingRef = useRef(false);
   const [showPayModal, setShowPayModal] = useState(devPopupKey?.startsWith("pay") ?? false);
@@ -3568,6 +3569,19 @@ const PreviewStory = () => {
 
                 {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
                 <RefundNotice />
+
+                {/* [ADR-0031 §이메일 검증] 오타 방어의 실물 — 근거는 checkoutProduct의 주석.
+                    결제 버튼 바로 위여야 한다: 상품 카드 옆에 두면 "무엇을 사는가"에 섞여 읽히고,
+                    주소는 **결제를 누르기 직전**에 봐야 자각으로 이어진다. */}
+                {checkoutAccountAddress(user?.email) && (
+                  <p className="text-xs leading-relaxed text-muted-foreground break-keep">
+                    이 책은{" "}
+                    <span className="font-semibold text-foreground break-all">
+                      {checkoutAccountAddress(user?.email)}
+                    </span>{" "}
+                    {CHECKOUT_ACCOUNT_NOTICE_TAIL}
+                  </p>
+                )}
 
                 {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
                     이미 현재 버전에 동의한 유저에게는 표시하지 않는다(재동의 강요 방지). */}

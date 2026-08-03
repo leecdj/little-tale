@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { resetRequestErrorMessage } from '@/lib/resetPasswordErrors';
 
 /**
  * 현재 활성 child_profile id를 담는 localStorage 키.
@@ -114,14 +115,28 @@ export async function signOut(): Promise<void> {
   localStorage.removeItem(CHILD_PROFILE_KEY);
 }
 
-/** 비밀번호 재설정 메일 발송 (착지: /reset-password). */
+/**
+ * 비밀번호 재설정 메일 발송 (착지: /reset-password).
+ *
+ * 반환하는 `sentTo`는 **화면에 그대로 보여줄 정규화된 주소**다. 이 제품에서 오타 난 가입 주소를
+ * 사용자가 자각할 수 있는 지점이 사실상 여기 하나뿐이라(ADR-0031 §이메일 검증 — 확인 메일을
+ * 강제하지 않기로 한 대가), 발송 성공 문구가 "어디로 보냈는지"를 반드시 되읽어 줘야 한다.
+ *
+ * ⚠️ 성공(ok:true)은 **발송 요청이 접수됐다**는 뜻이지 도달했다는 뜻이 아니다. GoTrue는 계정
+ * 열거 방지로 미가입 주소에도 200을 준다(실측 2026-08-03: 미가입 0.2s vs 실발송 2.6s).
+ */
 export async function requestPasswordReset(
   email: string,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; sentTo?: string }> {
+  const target = email.trim();
   const redirectTo = `${window.location.origin}/reset-password`;
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  const { error } = await supabase.auth.resetPasswordForEmail(target, { redirectTo });
+  if (error) {
+    // 공급자 원문은 콘솔로만 — ResetPassword.tsx:55가 정한 정책인데 이 함수만 누락돼 있었다.
+    console.error("[reset-password] send failed:", error.message);
+    return { ok: false, error: resetRequestErrorMessage(error.message) };
+  }
+  return { ok: true, sentTo: target };
 }
 
 // ── 승계(anon→기존 계정 로그인 시 진행중 책 이관)에 대한 메모 ─────────────────
