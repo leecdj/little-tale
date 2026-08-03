@@ -24,7 +24,7 @@ import {
   passwordLengthHint, passwordMatchHint, PASSWORD_MIN_LENGTH, type FieldHint,
 } from "@/lib/passwordFeedback";
 import { trackFunnel } from "@/lib/funnelClient";
-import { sanitizeReturnTo } from "@/lib/loginReturnTo";
+import { sanitizeReturnTo, classifyLoginIntent } from "@/lib/loginReturnTo";
 import { CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
 import { readPendingHeroName } from "@/lib/pendingStoryStart";
 import { withSubjectParticle } from "@/lib/libraryCardArt";
@@ -94,15 +94,12 @@ const Login = () => {
     sanitizeReturnTo(searchParams.get("returnTo")) ?? sanitizeReturnTo(markReturnToRef.current);
 
   /**
-   * **챗 진입 게이트에 막혀서 왔는가.** 이 화면의 도착 경로는 최소 셋이다 —
-   * ⑴ 헤더 "로그인" 직접 클릭 ⑵ 결제 시트 ⑶ **챗 진입 게이트**(ADR-0026, `HomePage`가
-   * `returnTo=/story-studio/new`로 보낸다). ⑶은 **볼 책이 없고 만들려고 온 사람**이라
-   * "계정에 있는 동화책" 문구가 자기 얘기가 아니다(실주행 2026-08-03).
-   *
-   * ⚠️ 판정을 `returnTo`로 하는 이유: 그 값이 **이미 그 맥락을 담고 있고** 별도 상태를
-   * 만들면 두 소스가 어긋난다. `CHAT_ENTRY_RETURN_TO`와 같은 값을 보는 게 계약이다.
+   * **왜 이 사람이 여기 섰는가.** 판정을 `returnTo`로 하는 이유: 그 값이 **이미 그 맥락을
+   * 담고 있고** 별도 상태를 만들면 두 소스가 어긋난다. 분류 규칙은 `loginReturnTo.ts`가
+   * 단일 소스다(테스트 동반) — 새 진입점이 생겨도 그 파일만 고친다.
    */
-  const isChatEntry = returnTo === CHAT_ENTRY_RETURN_TO;
+  const intent = classifyLoginIntent(returnTo, CHAT_ENTRY_RETURN_TO);
+  const isChatEntry = intent === "chat";
 
   /**
    * 챗 진입자가 방금 만든 **주인공 이름**. 없으면 `null`이고 문구가 이름 없이 폴백한다.
@@ -414,15 +411,24 @@ const Login = () => {
                   ⑴ 챗 진입 + 주인공 이름 있음 → **그 이름을 부른다.** 톡! 시작 화면과
                      같은 문장이라 벽이 아니라 이어짐으로 읽힌다.
                   ⑵ 챗 진입 + 이름 없음(TTL 만료·프라이빗 모드) → 이름 없이 같은 리듬.
-                  ⑶ 그 외(헤더 로그인·결제·재설정 복귀) → 책 보러 온 사람. "내 책장이
-                     기다리고 있어요". ⚠️ 감사 P1-1 제약 유지 — "만든 동화책을 보관"류는
-                     **이 기기의 책까지 옮겨준다**고 읽혀 기각됐다. "내 책장"은 계정의
-                     책장을 가리키고(헤더 라벨과 같은 말) 이관을 약속하지 않는다. */}
+                  ⑶ **결제 경로**(`/story-studio/preview`·`/preview/{id}`) → 가장 비싼 자리다.
+                     ⚠️ 익명 로그인이 꺼진 뒤로(ADR-0031) 미리보기까지 온 사람은 이미 로그인
+                     상태였다 — 즉 여기 서 있다는 건 **세션이 끊겼거나 링크로 직접 들어온**
+                     것이다. 그래서 "저장해 줄게요"가 아니라 **"돌아가요"**가 맞다.
+                     "만들던"(미완료)을 쓰는 것도 같은 이유 — 소유를 단정하지 않는다.
+                  ⑷ 그 외(헤더 로그인·재설정 복귀) → 책 보러 온 사람.
+
+                  ⚠️ 감사 P1-1 제약은 ⑶⑷ 모두에 유효하다 — "만든 동화책을 보관"류는
+                  **이 기기의 책까지 옮겨준다**고 읽혀 기각됐다. "내 책장"은 계정의 책장을
+                  가리키고(헤더 라벨과 같은 말), ⑶은 `returnTo`가 실제로 그 화면으로
+                  되돌리므로 "돌아가요"가 빈말이 아니다. */}
               {isChatEntry
                 ? heroName
                   ? `${withSubjectParticle(heroName)} 기다리고 있어요 · 로그인하면 바로 시작해요`
                   : "주인공이 기다리고 있어요 · 로그인하면 바로 시작해요"
-                : "내 책장이 기다리고 있어요"}
+                : intent === "pay"
+                  ? "만들던 책이 기다리고 있어요 · 로그인하면 이어서 볼게요"
+                  : "내 책장이 기다리고 있어요"}
             </p>
           </div>
         )}
