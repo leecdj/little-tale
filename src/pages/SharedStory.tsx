@@ -15,7 +15,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Mascot } from "@/components/ui/Mascot";
+import { BrandFace } from "@/components/ui/BrandFace";
 import {
   ImagePage,
   TextPage,
@@ -86,7 +86,7 @@ const SharedStory = () => {
     return (
       <div className="min-h-screen grid place-items-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <Mascot size={56} tone="companion" className="animate-bob" />
+          <BrandFace size={56} />
           <p className="text-sm text-muted-foreground">책을 펼치고 있어요…</p>
         </div>
       </div>
@@ -98,7 +98,7 @@ const SharedStory = () => {
     return (
       <div className="min-h-screen grid place-items-center bg-background px-6">
         <div className="text-center space-y-4 max-w-sm">
-          <Mascot size={64} tone="companion" />
+          <BrandFace size={64} />
           <h1 className="text-lg font-bold text-foreground break-keep">이 책은 지금 볼 수 없어요</h1>
           <p className="text-sm text-muted-foreground break-keep">
             링크가 만료되었거나 주소가 정확하지 않아요.

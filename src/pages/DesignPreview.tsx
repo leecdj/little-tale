@@ -9,6 +9,7 @@ import { PieceTracker } from "@/components/ui/PieceTracker";
 import { MomentReward } from "@/components/ui/MomentReward";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { Mascot } from "@/components/ui/Mascot";
+import { BrandFace, BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { AvatarPortrait, REVEAL_HINT_MS } from "@/components/ui/AvatarPortrait";
 import { StudioChatLog } from "@/components/studio/StudioChatLog";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
@@ -164,7 +165,7 @@ const DesignPreview = () => {
           <div className="flex h-full flex-col">
             <div className="flex-1 space-y-2 p-3">
               <ChatBubble isAI message="다음엔 어디로 가볼까?" />
-              <ChatBubble message="숲으로!" characterName="지우" />
+              <ChatBubble message="숲으로!" characterName="지우" authorFaceUrl={BRAND_FACE_URL} />
               <ChatBubble isAI message="좋아, 숲으로 살금살금 들어가자…" />
             </div>
             {/* 마스코트(리액션 앵커 위치) */}
@@ -249,7 +250,9 @@ const DesignPreview = () => {
         </div>
         <Input placeholder="예: 별이 ⭐" />
         <div className="flex items-center gap-3">
-          <Mascot /> <span className="text-sm text-muted-foreground">이야기 친구</span>
+          {/* 두 역할을 나란히 — 왼쪽 자리표 / 오른쪽 브랜드 얼굴(2026-08-03 계약, BrandFace.tsx) */}
+          <Mascot /> <span className="text-sm text-muted-foreground">자리표(초상 대기·주인공 미선택)</span>
+          <BrandFace /> <span className="text-sm text-muted-foreground">브랜드 얼굴(영구)</span>
         </div>
         <ProgressStars total={5} current={3} />
         <StoryFragments currentQuestion={5} />
@@ -258,11 +261,13 @@ const DesignPreview = () => {
 
       <section className="space-y-3">
         <h2 className="font-sans text-2xl">ChatBubble</h2>
+        {/* authorFaceUrl은 실제 챗(StudioChatLog)이 companion 경로에서 항상 넘긴다 — 여기서 빼면
+            검수 화면에서만 아이 쪽이 자리표로 보여 "얼굴=아이" 계약을 반대로 읽게 된다. */}
         <ChatBubble isAI message="안녕! 오늘은 어떤 이야기를 만들어 볼까?" />
-        <ChatBubble message="용이 나오는 이야기!" characterName="지우" />
+        <ChatBubble message="용이 나오는 이야기!" characterName="지우" authorFaceUrl={BRAND_FACE_URL} />
         {/* 힌트 카드 답변 — 카드(사진+글귀) 그대로. id 없으면 글리프 폴백 */}
-        <ChatBubble message="🥾 신발 끈 꽉 묶고 출발!" characterName="지우" hintCard={{ id: "adventure.advance.0" }} theme="adventure" />
-        <ChatBubble message="앞으로 가볼래!" characterName="지우" hintCard={{}} theme="magic" />
+        <ChatBubble message="🥾 신발 끈 꽉 묶고 출발!" characterName="지우" authorFaceUrl={BRAND_FACE_URL} hintCard={{ id: "adventure.advance.0" }} theme="adventure" />
+        <ChatBubble message="앞으로 가볼래!" characterName="지우" authorFaceUrl={BRAND_FACE_URL} hintCard={{}} theme="magic" />
       </section>
 
       <section className="space-y-3">
@@ -272,8 +277,7 @@ const DesignPreview = () => {
               author-face는 실존 자산(작가 아바타와 동일). 두 번째는 breathe 없이(스크롤백 기본값) 대조. */}
           <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="샘플 초상" breathe />
           <AvatarPortrait imageUrl="/characters/author-face.webp" zoom={false} alt="숨쉬기 없음 대조" />
-          <AvatarPortrait fallbackTone="companion" />
-          <AvatarPortrait fallbackTone="warm" />
+          <AvatarPortrait />
         </div>
         {/* 탭-공개 어포던스 실물 — 채팅에서 실제로 아이가 보는 모습.
             후광은 REVEAL_HINT_MS 동안만 뜨고 이후 링만 남는다. 그래서 **다시 보기**가 필요하다:

@@ -14,7 +14,6 @@ import { forwardRef } from "react";
 import { Lock, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
-import { Mascot } from "@/components/ui/Mascot";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
 import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
 import { GameGlyph } from "@/components/GameGlyph";

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Mail, Check } from "lucide-react";
-import { Mascot } from "@/components/ui/Mascot";
+import { BrandFace } from "@/components/ui/BrandFace";
 import { z } from "zod";
 import {
   signInWithEmail, requestPasswordReset, ensureChildProfileForCurrentUser,
@@ -390,7 +390,7 @@ const Login = () => {
         {/* [6-4] 브랜드 — 구 화면은 로고·마스코트 없이 폼만이라 랜딩과 같은 제품으로 안 읽혔다 */}
         {mode === "login" && (
           <div className="flex flex-col items-center gap-2 pb-1">
-            <Mascot size={56} tone="warm" />
+            <BrandFace size={56} />
             <p className="text-sm text-muted-foreground break-keep text-center">
               {/* [감사 P1-1] "만든 동화책을 보관"은 이 기기의 책까지 옮겨준다고 읽힌다 —
                   옮기는 기능이 없으므로 **계정에 있는 책**으로 범위를 좁힌다.

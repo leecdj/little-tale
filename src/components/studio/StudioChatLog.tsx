@@ -9,6 +9,7 @@ import { TypingIndicator } from "@/components/ui/TypingIndicator";
 import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
 import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
+import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
 import { shouldShowChatLoadingIndicator } from "@/lib/chatLoadingIndicator";
 import type { BuiltInCharacter } from "@/lib/characterModels";
@@ -16,8 +17,8 @@ import type { Character } from "@/lib/bookTypes";
 // 메시지 타입은 StoryStudio에서 export한 기존 타입을 그대로 import (이름 무변경)
 import type { Message } from "@/pages/StoryStudio";
 
-/** companion 모드 작가(아이) 아바타 = 힌트 메인 캐릭터 얼굴 (핑크 마스코트 대체) */
-const AUTHOR_FACE_URL = "/characters/author-face.webp";
+/** companion 모드 작가(아이) 아바타 = 브랜드 얼굴(힌트 823장의 주인공). 경로는 BrandFace가 단일 소스. */
+const AUTHOR_FACE_URL = BRAND_FACE_URL;
 
 interface StudioChatLogProps {
   messages: Message[];

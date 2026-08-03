@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Mascot, type MascotTone } from "@/components/ui/Mascot";
+import { Mascot } from "@/components/ui/Mascot";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,8 +28,6 @@ interface AvatarPortraitProps {
   /** 초상 이미지 URL. 없거나·아직 안 떴거나·실패하면 마스코트 폴백. */
   imageUrl?: string;
   alt?: string;
-  /** 초상 없을 때 폴백 마스코트 톤 — companion=민트(AI), warm=코랄(아이). */
-  fallbackTone?: MascotTone;
   /** 얼굴 줌 — 전신 장면 초상은 true(얼굴 확대), 이미 얼굴 프레임인 이미지(작가 얼굴)는 false. */
   zoom?: boolean;
   /**
@@ -53,7 +51,6 @@ interface AvatarPortraitProps {
 export const AvatarPortrait = ({
   imageUrl,
   alt = "",
-  fallbackTone = "companion",
   zoom = true,
   breathe = false,
   revealable = false,
@@ -86,7 +83,7 @@ export const AvatarPortrait = ({
 
   // URL이 없거나 로드 실패 = 초상을 기대할 수 없음 → 마스코트만 (기존 동작 유지)
   if (!imageUrl || status === "failed") {
-    return <Mascot size={size} tone={fallbackTone} className={className} />;
+    return <Mascot size={size} className={className} />;
   }
 
   const loaded = status === "loaded";
@@ -107,7 +104,7 @@ export const AvatarPortrait = ({
       style={{ width: size, height: size }}
     >
       {/* 초상이 실제로 그려지기 전까지 자리를 지킨다 — 빈 원 금지 */}
-      {!loaded && <Mascot size={size} tone={fallbackTone} className="absolute inset-0" />}
+      {!loaded && <Mascot size={size} className="absolute inset-0" />}
       <div
         className={cn(
           "absolute inset-0 rounded-full overflow-hidden border border-border/50 bg-white shadow-sm",

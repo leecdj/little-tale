@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
-import { Mascot } from '@/components/ui/Mascot';
+import { BrandFace } from '@/components/ui/BrandFace';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { isCompanionChatEnabled } from '@/lib/companionFlag';
 // [S14] 선택지 데이터·하이드레이션 로직은 순수 lib — 컴포넌트 테스트 인프라 부재 보완
@@ -111,7 +111,7 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
       {/* Header — compact, clean */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          <Mascot size={36} />
+          <BrandFace size={36} />
           <ProgressStars total={3} current={creationStep === 'name' ? 1 : 2} />
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.
