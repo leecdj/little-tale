@@ -12,6 +12,7 @@
 | 이니셔티브 | 상태 | 진실 |
 |---|---|---|
 | **6테마 재저작 (챗→책 20p→미리보기)** | **챗 재저작 진행 중(편집장)** — 완료 시 커플링 3종 갱신(`companionCoverArt`·`companionCoverCrisis`·`previewTeaserProse`) + DEFER 재유입(조연 43장·helper 지시서·uncast 2차·안전 judge·표지 저작 갱신) | `docs/superpowers/specs/2026-08-03-six-theme-rewrite-plan.md` |
+| **책 부록 5장 (4~8세 단어학습)** | 설계 v2 확정(5장·여정·시청각 기준) · **Phase 1 = 읽기 위치 바 착수** · 잔여 = Phase 2~4 계획 미작성. 본문 15p 재편과 **분리**돼 있다(불변식 6·S11이 본문 페이지 수 참조 0건을 강제) | `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` + `plans/2026-08-04-reading-position-bar.md` |
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = LATER(QA 3건·후반 붕괴 원인 축) | `docs/superpowers/specs/2026-07-09-sprout-reliability-layered-roadmap.md` + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NEXT(tts 결제 검증·레이트리밋 계정 축)·DEFER(W3·W5) | `docs/audits/2026-07-28-security-remediation-plan.md` |
@@ -90,6 +91,7 @@
 - [ ] **F4 Q1 카드 책 반영 비일관** — 조건: "Q1=챗 워밍업, 책 미반영" 결정(`companionBook.ts` 문서화)을 편집장이 뒤집을 때.
 - [ ] **STT 음성 답변** — 조건: Voice V2 착수 + 유아 발음 인식률 검증 통과.
 - [ ] **TTS 문장 타임스탬프 → 하이라이트 실동기** — 조건: Voice V2 (Decision C defer).
+- [ ] **[제품] 본문을 15p로 줄여 부록 5장과 합쳐 총 20p로 만든다** — 조건: `⏳재저작-책`(지금 착수하면 **진행 중인 6테마 책 재저작과 정면 충돌** — 20p 기준으로 저작 중인 것이 통째로 낭비된다). 사용자 구상(2026-08-04) = 본문 **15p** + 부록 **5장** = 총 20p, 무료 미리보기 **3p**. 실측(2026-08-04): `companionBook.ts` 명시적 페이지 슬롯 주석 **40개**(rawBeats 20 + v2Beats 20) · `outline20` **식별자**가 박힌 파일 **34개** · 결정론 산문 테이블 2종(p1·p2 = 테마×배경 / p3–20 = 테마×시드×분기) → **상수 변경이 아니라 Pixar 5막을 15장에 재배치하는 콘텐츠 재저작**이다(XL → 별도 스펙 필수). 🔴 **무료 4→3은 별도 잠금에 걸려 있다** — ADR-0019가 "무료 4장은 불변"을 명시하고(`docs/decisions/README.md:51`), 절대룰 #6이 무료 구간을 보호하며, 손익분기 4.66%도 4장 원가를 전제한다 → **ADR 개정이 선행**. ⚠️ 그리고 이 상수는 프론트/엣지 동시 배포를 놓치면 프로덕션이 깨진 이력이 있다(`docs/DEV-LESSONS.md:283` — 2→4 때 무료 3·4쪽이 402). **부록은 이 항목을 기다리지 않는다**(부록 스펙 불변식 6·S11). **성공기준**: 본문 15p 저작 완료 · 총 20p · 무료 3p · 회귀 0. `[확인법]` `grep -c "STORYBOOK_PAGE_COUNT = 15" src/lib/storyConstants.ts` 가 1. 진실 = `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` §10. (L)
 - [ ] **동화책 20p 심화 + quality agent** — 조건: 전환 데이터 확보 후 재평가.
 - [ ] **littletale-evals 48권 전수 확장** — 조건: full-book judge 파킹 해제 결정. `[확인법]` `wc -l littletale-evals/evals/cases.jsonl`.
 - [ ] **무료이탈 원가 재설계 (4장 전제)** — 조건: 실전환 데이터 확보. 🔒 무료 장수 되돌리기 금지. ✅ 스타일 1종화는 실측 안전(2026-08-01 — ART STYLE 블록이 매체 단일 권위).

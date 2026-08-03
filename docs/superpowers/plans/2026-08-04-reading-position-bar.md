@@ -10,8 +10,8 @@
 
 ## Global Constraints
 
-- **스펙 원본**: `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` §5.4. 이 계획은 그 스펙의 **Phase 1**이다.
-- **상수 분리(§5.3)는 이 계획에 포함하지 않는다.** Phase 1엔 부록 페이지가 없어 `TOTAL_BOOK_PAGES`의 소비자가 0이다 — 소비자 없는 producer는 orphan이다(`CLAUDE.md` 객관성 절). `STORYBOOK_PAGE_COUNT`를 **건드리지 않는다.**
+- **스펙 원본**: `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` §8.4. 이 계획은 그 스펙의 **Phase 1**이다.
+- **상수 분리(§8.3)는 이 계획에 포함하지 않는다.** Phase 1엔 부록 페이지가 없어 `TOTAL_BOOK_PAGES`의 소비자가 0이다 — 소비자 없는 producer는 orphan이다(`CLAUDE.md` 객관성 절). `STORYBOOK_PAGE_COUNT`를 **건드리지 않는다.**
 - **색·라운딩·그림자는 Tailwind/CSS 토큰만.** 컴포넌트에 하드코딩 hex 금지, 새 hex 발명 금지 (`docs/DESIGN.md` §0-1).
 - **UI에 렌더되는 이모지 금지** (`docs/DESIGN.md` §7.11 승격 조항).
 - **터치 타깃 ≥ 44px** (`docs/DESIGN.md`). 바 트랙 자체는 12px이므로 히트 영역을 패딩으로 확보한다.
@@ -87,10 +87,10 @@ test("왕복 보존: 모든 페이지에서 percent→page가 원래 페이지�
   }
 });
 
-test("왕복 보존: 부록 4장이 붙어도 표지~부록끝 전 구간에서 보존된다", () => {
-  for (let p = 0; p <= 24; p++) {
-    const pct = pageToBarPercent(p, 20, 4);
-    assert.equal(barPercentToPage(pct, 20, 4), p, `page ${p} 왕복 실패 (pct=${pct})`);
+test("왕복 보존: 부록 5장이 붙어도 표지~부록끝 전 구간에서 보존된다", () => {
+  for (let p = 0; p <= 25; p++) {
+    const pct = pageToBarPercent(p, 20, 5);
+    assert.equal(barPercentToPage(pct, 20, 5), p, `page ${p} 왕복 실패 (pct=${pct})`);
   }
 });
 
@@ -100,27 +100,27 @@ test("부록이 없으면 간극이 0이라 슬롯 폭이 1/(1+N)", () => {
 });
 
 test("부록이 있으면 슬롯 폭이 간극만큼 줄고, 부록 구간 시작 위치가 나온다", () => {
-  const w = barSlotWidth(20, 4);
-  assert.equal(w, (1 - APPENDIX_GAP_RATIO) / 25);
-  const start = appendixStartPercent(20, 4);
+  const w = barSlotWidth(20, 5);
+  assert.equal(w, (1 - APPENDIX_GAP_RATIO) / 26);
+  const start = appendixStartPercent(20, 5);
   assert.ok(start !== null);
   // 부록 첫 장(21)의 중심은 부록 구간 시작보다 오른쪽에 있다
-  assert.ok(pageToBarPercent(21, 20, 4) > start!);
+  assert.ok(pageToBarPercent(21, 20, 5) > start!);
 });
 
 test("간극 구간 탭: 왼쪽 절반은 본문 마지막, 오른쪽 절반은 부록 첫 장으로 스냅", () => {
-  const w = barSlotWidth(20, 4);
+  const w = barSlotWidth(20, 5);
   const storyEnd = (1 + 20) * w; // 본문 구간 오른쪽 끝(0~1)
   const leftOfGap = (storyEnd + APPENDIX_GAP_RATIO * 0.25) * 100;
   const rightOfGap = (storyEnd + APPENDIX_GAP_RATIO * 0.75) * 100;
-  assert.equal(barPercentToPage(leftOfGap, 20, 4), 20);
-  assert.equal(barPercentToPage(rightOfGap, 20, 4), 21);
+  assert.equal(barPercentToPage(leftOfGap, 20, 5), 20);
+  assert.equal(barPercentToPage(rightOfGap, 20, 5), 21);
 });
 
 test("범위 밖 percent는 clamp된다 — 바 밖을 눌러도 죽지 않는다", () => {
   assert.equal(barPercentToPage(-50, 20, 0), 0);
   assert.equal(barPercentToPage(150, 20, 0), 20);
-  assert.equal(barPercentToPage(150, 20, 4), 24);
+  assert.equal(barPercentToPage(150, 20, 5), 25);
 });
 
 test("미결제: 잠긴 페이지를 요청하면 CTA 게이트 페이지로 보낸다", () => {
@@ -164,7 +164,7 @@ Expected: FAIL — `Cannot find module './readingPosition.ts'`
  *
  * 슬롯 모델 — 표지(0) · 본문(1..N) · 부록(N+1..N+A)이 각각 같은 폭의 슬롯 하나를 갖는다.
  * 부록이 있으면 본문과 부록 사이에 `APPENDIX_GAP_RATIO`만큼 간극을 넣어 "떨어져 붙어 있다"를
- * 시각으로 만든다(스펙 §5.4).
+ * 시각으로 만든다(스펙 §8.4).
  *
  * ⚠️ 여기 나오는 페이지 번호는 **스토리 페이지**다 — flip 인덱스가 아니다.
  *    데스크탑은 본문 1페이지 = 2리프이므로 변환은 `previewFlipIndex.ts`가 한다.
@@ -275,7 +275,7 @@ Co-Authored-By: Claude Opus 5 (1M context) <noreply@anthropic.com>"
   export interface ReadingPositionBarProps {
     currentPage: number;        // 스토리 페이지 (flip 인덱스 아님)
     storyPageCount: number;
-    appendixCount?: number;     // 기본 0 — Phase 2가 4를 넘긴다
+    appendixCount?: number;     // 기본 0 — Phase 2가 5를 넘긴다
     freePreviewPages: number;
     hasPaid: boolean;
     onJump: (storyPage: number) => void;
@@ -351,9 +351,9 @@ test('부록이 0이면 부록 세그먼트를 그리지 않는다', () => {
   expect(container.querySelector('[data-testid="appendix-segment"]')).toBeNull();
 });
 
-test('음성 대조 — 부록이 4면 부록 세그먼트를 그린다', () => {
+test('음성 대조 — 부록이 5면 부록 세그먼트를 그린다', () => {
   const { container } = render(
-    <ReadingPositionBar {...baseProps({ appendixCount: 4 })} />,
+    <ReadingPositionBar {...baseProps({ appendixCount: 5 })} />,
   );
   expect(container.querySelector('[data-testid="appendix-segment"]')).not.toBeNull();
 });
@@ -673,13 +673,13 @@ gh pr create --base main --title "feat: 읽기 위치 바 (부록 Phase 1)" --bo
 
 ## 설계 근거
 
-`docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` §5.4 (Phase 1).
+`docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` §8.4 (Phase 1).
 
-부록 4장(Phase 2)이 이 바에 얹힐 예정이라 `appendixCount` prop을 미리 받되 **지금은 0**이다.
+부록 5장(Phase 2)이 이 바에 얹힐 예정이라 `appendixCount` prop을 미리 받되 **지금은 0**이다.
 
 ## 하지 않은 것
 
-- **삽화 진행바를 건드리지 않았다.** 그건 "그림이 몇 장 그려졌나"고 이건 "어디를 읽나"다 — 분모 20 유지(스펙 §2 F8).
+- **삽화 진행바를 건드리지 않았다.** 그건 "그림이 몇 장 그려졌나"고 이건 "어디를 읽나"다 — 분모 = 본문 페이지 수 유지(스펙 §2 F8).
 - **`STORYBOOK_PAGE_COUNT`를 쪼개지 않았다.** Phase 1엔 소비자가 없어 orphan이 된다.
 
 ## 검증
@@ -696,7 +696,7 @@ EOF
 
 ## Self-Review 결과
 
-**1. 스펙 커버리지 (Phase 1 범위 = §5.4 + §6 Phase 1 행)**
+**1. 스펙 커버리지 (Phase 1 범위 = §8.4 + §9 Phase 1 행)**
 
 | 스펙 요구 | 태스크 |
 |---|---|
