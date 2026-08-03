@@ -16,185 +16,71 @@
 
 ## ⚡ 5분 이하
 
-### 🔴 ① 남아 있는 익명 계정 수 재기 · 2분 · [계정]
-**준비물**: Supabase 대시보드 → SQL Editor
-1. 아래를 붙여넣고 실행
-2. 나온 숫자 두 개를 그대로 알려주세요
+### ✅ ~~① 계정 수 재기 · ①-b 무엇을 들고 있나 · ② 스위치 끄기~~ — **익명 정리 종결(2026-08-03)**
 
-```sql
-select
-  (select count(*) from auth.users where is_anonymous) as 익명계정,
-  (select count(*) from auth.refresh_tokens r
-     join auth.users u on u.id::text = r.user_id
-    where u.is_anonymous and not r.revoked
-      and r.updated_at > now() - interval '30 days') as 살아있는세션;
-```
+셋 다 끝났다. ①·①-b는 AI가 SQL 대신 admin users API 전수 페이징으로 쟀고,
+폐기까지 실행했다. ②는 편집장이 대시보드에서 껐다.
 
-✅ **통과**: 숫자 두 개를 봤다(0이든 아니든 통과).
-❌ **실패면**: 에러 메시지를 그대로 알려주세요.
+| | 정리 전 | 정리 후 |
+|---|---|---|
+| 익명 계정 | 73 | **0** |
+| 그들의 프로필 | 66 | 0 |
+| 그들의 책 | 3 (전부 미결제·제목 미확정 초안) | 0 |
+| **정식 계정** | 4 | **4** (무사) |
+| **결제본** | 1 (`번져도 괜찮아`) | **1** (무사) |
+| 결제 원장 | 1건 9,900원 | 1건 (무사) |
+| 익명 가입 API | 200 + 세션 발급 | **422 `anonymous_provider_disabled`** |
 
-> ⚠️ `u.id::text` 캐스팅이 필요하다 — `auth.users.id`는 `uuid`인데 `auth.refresh_tokens.user_id`는
-> `varchar`다(GoTrue 스키마). 캐스팅 없이 조인하면 `42883 operator does not exist: uuid = character varying`.
+삭제 순서는 ADR-0024 §3대로 storage → DB → auth. 안전장치 3개를 걸었다 —
+`is_anonymous === true`만 대상(정식 계정 구조적 제외) · **결제본이 하나라도 섞이면 전체 중단** ·
+삭제 전 스냅샷 JSON. dry-run으로 0건 확인 후 실행, 실패 0건.
 
-- [x] 완료
+**⚠️ 순서가 실제로 중요했다.** 폐기 직후 스위치가 아직 켜져 있을 때 프로덕션 익명 가입 API를
+찔러 보니 **200 + 세션이 발급됐다** — 지운 자리에 새로 생기고 있었다(그 프로브 계정은 즉시 삭제).
+스위치를 끄고 재확인해 422를 받았다. "코드 → 폐기 → 스위치" 순서를 지킨 이유가 이것이다.
 
-> **결과(2026-08-03)**: 익명계정 **73** · 살아있는세션 **73**. 예상(0)과 다르다 — 그래서 ①-b가 생겼다.
-> ⚠️ "살아있는세션 73"은 73명이 지금 쓴다는 뜻이 아니다. `refresh_tokens`는 **폐기되지 않았고
-> 30일 안에 갱신된 행**을 센다 — 계정 생성 시점에 한 번 만들어지므로, 최근 한 달 새 만들어진
-> 익명 계정이면 그 뒤 아무도 안 왔어도 세어진다.
+**유저 입장에서 바뀐 것은 없다.** 세션 없이 랜딩 워밍업·공유링크 열람·퍼널 계측이 전부 도달함을
+확인했다(401이 아니라 입력값 문제인 400/404). 전에는 랜딩만 방문해도 아무도 안 쓰는 계정이
+하나씩 쌓였고, 그게 73개까지 늘어난 것이었다.
+
+> 💡 세션 수를 SQL로 재야 할 일이 다시 생기면: `auth.users.id`는 `uuid`인데
+> `auth.refresh_tokens.user_id`는 `varchar`다(GoTrue 스키마) — `u.id::text` 캐스팅이 없으면
+> `42883 operator does not exist: uuid = character varying`로 막힌다(#851 실사고).
+>
+> 💡 대시보드에서 그 토글은 **Authentication → CONFIGURATION → Sign In / Providers →
+> `User Signups` 섹션의 `Allow anonymous sign-ins`**에 있다. Auth Providers 목록이 아니다.
+
+- [x] 완료 (①·①-b AI 실측·폐기 · ② 편집장 2026-08-03)
+
+> **①-c 스토리지 고아 실측(2026-08-03 14:14)** — DB는 깨끗해졌지만 **파일은 남았다**:
+> story-images **6**/44 · character-portraits **76**/90 · story-tts **125**/125 · 합 **207개**
+> (`story-tts/q9/` 2,743은 🚫 전 유저 공유 캐시라 대상 아님).
+> 낭독 100%는 오류가 아니다 — 2026-07-31 내용주소화 키 변경이 *"기존 페이지 mp3는 전부
+> orphan이 되고 GC 엣지가 없어 회수가 지연된다"*고 이미 예고했다(`ttsHelpers.ts:40`).
+> ⚠️ `storage.objects`를 SQL로 지우면 **레코드만 지워지고 파일은 남는다**(더 나쁜 고아).
+> 회수는 `purge-storage` 엣지로 — 기본 dry-run · `q9/` fail-closed · UUID 모양만 통과.
 
 ---
 
-### 🔴 ①-b 그 73개가 무엇을 들고 있는지 본다 (DB + 스토리지) · 2분 · [계정] — ②보다 먼저
-**준비물**: Supabase 대시보드 → SQL Editor
-1. 아래를 붙여넣고 실행
-2. 나온 한 줄을 그대로 알려주세요
+### 🔴 ③ purge 토큰 발급 명령 1회 실행 · 30초 · [계정]
+**준비물**: 터미널(리포 어디서든)
+1. 아래 한 줄을 그대로 붙여넣고 실행
+2. "완료"만 알려주세요 — **토큰 값은 채팅에 붙이지 마세요**
 
-```sql
-with anon as (
-  select id as uid from auth.users where is_anonymous
-),
-anon_stories as (
-  select s.id as sid, s.status, s.payment_status, s.last_saved_at, a.uid
-  from anon a
-  join public.child_profiles cp on cp.parent_id = a.uid
-  join public.stories s on s.child_profile_id = cp.id
-)
-select
-  (select count(*) from anon)                                           as 익명계정,
-  (select count(distinct uid) from anon_stories)                        as 책있는계정,
-  (select count(*) from anon_stories where payment_status = 'paid')     as 유료책,
-  (select count(*) from anon_stories where status = 'completed')        as 완성책,
-  (select count(*) from anon_stories where status = 'in-progress')      as 진행중책,
-  (select max(last_saved_at) from anon_stories)                         as 최근저장,
-  (select count(*) from auth.refresh_tokens r join anon a on a.uid::text = r.user_id
-     where not r.revoked and r.updated_at > now() - interval '7 days')  as 최근7일세션,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-images'
-     and split_part(o.name,'/',1) in (select uid::text from anon))      as 이미지객체,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
-     and split_part(o.name,'/',1) in (select sid::text from anon_stories)) as 낭독객체,
-  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits'
-     and split_part(o.name,'/',1) in (select uid::text from anon))      as 초상객체;
+```bash
+openssl rand -hex 24 > ~/.lt-purge-token && chmod 600 ~/.lt-purge-token && \
+supabase secrets set PURGE_TOKEN="$(cat ~/.lt-purge-token)" --project-ref your-project-ref
 ```
 
-✅ **통과**: 한 줄이 나왔다.
-❌ **실패면**: 에러 메시지를 그대로 알려주세요.
+✅ **통과**: `Finished supabase secrets set.` 이 뜬다.
+❌ **실패면**: 메시지를 그대로 알려주세요.
 
-> 💡 **대조용 참고값(미검증)**: 다른 세션이 같은 질문을 admin users API 전수 페이징으로 먼저
-> 재 본 적이 있다(2026-08-03, PR#853 — 그 PR은 구조가 낡아 닫혔다). 그때 값은 **익명 소유 책 3권 ·
-> 유료 0건**(셋 다 `in-progress`·제목 미확정 중간 초안)이었다. **이 SQL이 진실이다** — 참고값은
-> 방법이 다르고(REST vs SQL) 스토리지 고아를 못 본다. 결과가 크게 어긋나면 그때 방법 차이를
-> 먼저 의심하라는 용도로만 남긴다.
-
-> ⚠️ **별칭은 숫자로 시작하면 안 된다** — `as 7일내`는 `42601 trailing junk after numeric literal`로
-> 죽는다(Postgres 식별자 규칙). 그래서 `최근7일세션`처럼 글자로 시작하게 썼다.
+> 왜 사람이 하나: `supabase secrets set`이 AI 자동승인 정책에 차단돼 있다(우회하지 않았다).
+> 토큰을 `~/.lt-purge-token`에 남기는 이유 = AI가 **값을 화면에 띄우지 않고** 그 파일을 읽어
+> `purge-storage`를 호출하기 위해서다. 기존 토큰을 덮어써도 안전하다 — 그 시크릿을 쓰는
+> 소비처가 이 함수 하나뿐이고 cron 배선이 0이다(실측).
 >
-> 🔴 **왜 삭제 전에 반드시 보는가 ①**: `child_profiles`·`stories`가 `ON DELETE CASCADE`다
-> (`20251116143812_*.sql:4,21`). 익명 `auth.users`를 지우면 **그 계정의 책이 같이 사라진다.**
-> 런칭 전이라 소실 자체는 수용됐지만(편집장 확정 2026-08-03), `유료책`이 0이 아니면
-> 결제 원장과 어긋나므로 그때는 멈추고 보고한다.
->
-> 🔴 **왜 반드시 보는가 ② — 스토리지는 CASCADE가 아니다**: DB row만 지우면 이미지·낭독·초상
-> 파일이 **영구 고아**로 남는다(누구도 열거할 수 없고 용량만 먹는다). 경로 규약은
-> `story-images/{uid}/{storyId}/` · `story-tts/{storyId}/` · `character-portraits/{uid}/`
-> (`src/lib/storyDeletionPlan.ts`). 그래서 삭제 순서는 **스토리지 → DB**다(ADR-0024 §3).
-> 🚫 `story-tts/q9/`는 **전 유저 공유 캐시(1,372건)**라 절대 삭제 금지 — 위 쿼리는
-> 첫 경로 조각이 storyId인 것만 세므로 `q9/`가 걸리지 않는다.
-
-- [x] 완료
-
-> **결과(2026-08-03 14:05)**: 전부 **0** — 익명계정 0 · 책있는계정 0 · 유료책 0 · 완성책 0 ·
-> 진행중책 0 · 최근저장 null · 최근7일세션 0 · 이미지객체 0 · 낭독객체 0 · 초상객체 0.
->
-> **73 → 0의 원인 = 병행 세션이 그 사이 익명 73개를 삭제했다**(2026-08-03 오전, 편집장 승인).
-> 그 세션은 dry-run으로 대상을 확인하고 정식 계정 4개를 보호한 뒤 실행했고, 결제본
-> "번져도 괜찮아"(9,900원 confirmed)와 결제 원장이 무사함을 확인했다.
->
-> 🔴 **그 세션이 남긴 것 2가지**:
-> ⑴ **스위치가 아직 켜져 있어 프로브 호출 한 번에 익명 계정이 새로 생겼다**(그 계정은 즉시 삭제).
->    즉 ②는 "언젠가"가 아니라 **지금 닫아야 하는 구멍**이다 — 지우는 동안에도 새로 생긴다.
-> ⑵ **정식 계정 4개는 삭제 금지** — 결제본 1권 + 결제 원장이 붙어 있어 결제 실플레이(승계 왕복·
->    Toss 취소·완성 화면)의 준비물이다. 그 QA가 끝난 뒤 테스트 계정과 함께 정리한다.
->
-> ⚠️ **이 0을 "고아 없음"으로 읽으면 안 된다.** 스토리지 3개 열은 *익명 계정의 uid와 일치하는
-> 파일*을 세는데 대조 목록이 비었으므로 **무조건 0이 나온다**. 73개가 DB에서 삭제될 때
-> 스토리지를 먼저 치웠다는 기록은 없다(ADR-0024 §3의 순서는 storage→DB) → ①-c가 그걸 본다.
-
----
-
-### ①-c 주인 없는 스토리지 파일을 센다 · 2분 · [계정]
-**준비물**: Supabase 대시보드 → SQL Editor
-1. 아래를 붙여넣고 실행
-2. 나온 한 줄을 그대로 알려주세요
-
-```sql
-select
-  (select count(*) from storage.objects o where o.bucket_id = 'story-images')     as 이미지전체,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-images'
-     and split_part(o.name,'/',1) not in (select id::text from auth.users))       as 이미지고아,
-  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits') as 초상전체,
-  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits'
-     and split_part(o.name,'/',1) not in (select id::text from auth.users))       as 초상고아,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
-     and split_part(o.name,'/',1) <> 'q9')                                        as 낭독전체,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
-     and split_part(o.name,'/',1) <> 'q9'
-     and split_part(o.name,'/',1) not in (select id::text from public.stories))   as 낭독고아,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
-     and split_part(o.name,'/',1) = 'q9')                                         as q9공유캐시;
-```
-
-✅ **통과**: 한 줄이 나왔다.
-❌ **실패면**: 에러 메시지를 그대로 알려주세요.
-
-> 이건 **소유자 목록에 기대지 않는다** — "첫 경로 조각이 현존하는 uid/storyId가 아닌 파일"을
-> 직접 센다. 그래서 계정이 이미 지워진 뒤에도 남은 것을 볼 수 있다.
-> `q9공유캐시`는 **비교용 참고값**이다(전 유저 공유, 🚫 절대 삭제 금지). 고아 수치에 안 섞이게
-> 따로 뽑았다.
-
-- [x] 완료
-
-> **결과(2026-08-03 14:14)** — ①-b의 0과 정반대다. 고아는 **실재한다**:
->
-> | 버킷 | 전체 | 고아 |
-> |---|---|---|
-> | story-images | 44 | **6** |
-> | character-portraits | 90 | **76** |
-> | story-tts (q9 제외) | 125 | **125** (100%) |
-> | story-tts `q9/` 공유캐시 | 2,743 | — (🚫 삭제 금지) |
->
-> **낭독 100%는 오류가 아니다** — 경로 규약(`story-tts/{storyId}/`)을 코드로 재확인했고
-> (`_shared/tts/ttsHelpers.ts:14`, `_shared/purgePlan.ts` `isPurgeableTtsPrefix`), 2026-07-31
-> 내용주소화 키 변경이 *"기존 페이지 mp3는 전부 orphan이 되고, GC 엣지가 없어 회수가 스토리
-> 삭제 시점까지 미뤄진다"*고 이미 예고해 뒀다(`ttsHelpers.ts:40`). 익명 73 삭제가 그 위에 겹쳤다.
->
-> **회수 도구**: `purge-storage` 엣지가 ACTIVE(v2)이고 `PURGE_TOKEN`도 설정돼 있다(2026-07-31).
-> 기본 dry-run + `q9/` fail-closed 가드 + UUID 모양만 통과 — 손으로 SQL 지우는 것보다 안전하다.
-> ⚠️ 다만 **story-tts 전담**이라 `story-images`(6)·`character-portraits`(76)는 범위 밖이다.
-> ⚠️ `storage.objects`를 SQL로 지우면 **DB 레코드만 지워지고 실제 파일은 남는다**(더 나쁜 고아)
-> — 반드시 스토리지 API/엣지로 지울 것.
-
----
-
-### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①-b 완료로 **해제됨**
-**준비물**: Supabase 대시보드
-1. 왼쪽 **Authentication**(자물쇠 아이콘) → 사이드바 **CONFIGURATION** 그룹 → **Sign In / Providers**
-2. Providers 목록에서 **Email 카드를 클릭해 펼친다** — `Anonymous`라는 별도 항목이 없어서 헷갈리는 자리다
-3. 그 안의 **Allow anonymous sign-ins** 토글을 끄고 **Save**
-
-✅ **통과**: 껐다. 그 뒤 `littletale.co.kr`을 새 시크릿 창으로 열어 랜딩이 정상이면 끝.
-❌ **실패면**: 랜딩이 깨지거나 로그인이 안 되면 즉시 다시 켜고 알려주세요.
-
-> 왜 지금인가: 코드에서 익명 세션 호출이 0건이 됐고 프로덕션 배포도 확인했다(2026-08-03).
-> 설정이 켜져 있는 한 API로 우회 생성이 가능하다.
->
-> ✅ **막고 있던 위험이 사라졌다**: ①-b에서 익명 계정 **0** 확인(2026-08-03 14:05).
-> "토글이 기존 익명 세션의 토큰 갱신까지 막을지 모른다"가 유일한 보류 사유였는데,
-> **로그아웃될 사람이 존재하지 않는다.** 이제 끄면 신규 유입 경로만 닫힌다.
->
-> 🔴 **그리고 이건 지금 열려 있는 구멍이다** — 병행 세션이 프로브 호출 한 번으로 익명 계정을
-> **새로 만들어냈다**(즉시 삭제함, 2026-08-03). 코드가 안 만들어도 **API로는 여전히 만들어진다.**
-> 지우고 또 지워도 스위치가 켜져 있는 한 다시 생긴다.
+> 그다음은 AI가 한다: dry-run으로 대상 수 확인 → 편집장 승인 → apply → ①-c 재실행으로 0 확인.
 
 - [ ] 완료
 
