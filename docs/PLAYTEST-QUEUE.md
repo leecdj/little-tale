@@ -152,7 +152,27 @@ select
 > `q9공유캐시`는 **비교용 참고값**이다(전 유저 공유, 🚫 절대 삭제 금지). 고아 수치에 안 섞이게
 > 따로 뽑았다.
 
-- [ ] 완료
+- [x] 완료
+
+> **결과(2026-08-03 14:14)** — ①-b의 0과 정반대다. 고아는 **실재한다**:
+>
+> | 버킷 | 전체 | 고아 |
+> |---|---|---|
+> | story-images | 44 | **6** |
+> | character-portraits | 90 | **76** |
+> | story-tts (q9 제외) | 125 | **125** (100%) |
+> | story-tts `q9/` 공유캐시 | 2,743 | — (🚫 삭제 금지) |
+>
+> **낭독 100%는 오류가 아니다** — 경로 규약(`story-tts/{storyId}/`)을 코드로 재확인했고
+> (`_shared/tts/ttsHelpers.ts:14`, `_shared/purgePlan.ts` `isPurgeableTtsPrefix`), 2026-07-31
+> 내용주소화 키 변경이 *"기존 페이지 mp3는 전부 orphan이 되고, GC 엣지가 없어 회수가 스토리
+> 삭제 시점까지 미뤄진다"*고 이미 예고해 뒀다(`ttsHelpers.ts:40`). 익명 73 삭제가 그 위에 겹쳤다.
+>
+> **회수 도구**: `purge-storage` 엣지가 ACTIVE(v2)이고 `PURGE_TOKEN`도 설정돼 있다(2026-07-31).
+> 기본 dry-run + `q9/` fail-closed 가드 + UUID 모양만 통과 — 손으로 SQL 지우는 것보다 안전하다.
+> ⚠️ 다만 **story-tts 전담**이라 `story-images`(6)·`character-portraits`(76)는 범위 밖이다.
+> ⚠️ `storage.objects`를 SQL로 지우면 **DB 레코드만 지워지고 실제 파일은 남는다**(더 나쁜 고아)
+> — 반드시 스토리지 API/엣지로 지울 것.
 
 ---
 
