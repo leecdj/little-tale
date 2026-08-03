@@ -59,3 +59,35 @@ test("shouldOpenPaywallOnNext: 결제 완료면 어느 페이지에서도 모달
   assert.equal(shouldOpenPaywallOnNext(5, lastFree, true), false);
   assert.equal(shouldOpenPaywallOnNext(10, lastFree, true), false);
 });
+
+// ── 부록(Phase 2b) — 총 페이지가 본문+부록으로 늘어나도 매핑이 성립하는가 ──
+import { APPENDIX_PAGE_COUNT, STORYBOOK_PAGE_COUNT, TOTAL_BOOK_PAGES } from "./storyConstants.ts";
+
+test("상수 분리: 총 페이지 = 본문 + 부록. 본문 수는 부록 때문에 바뀌지 않는다(S7)", () => {
+  assert.equal(APPENDIX_PAGE_COUNT, 5);
+  assert.equal(TOTAL_BOOK_PAGES, STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT);
+});
+
+test("mobile: 부록을 포함한 총 페이지에서도 마지막 리프가 마지막 페이지로 매핑된다", () => {
+  const total = computeTotalFlipPages(TOTAL_BOOK_PAGES, true);
+  assert.equal(total, TOTAL_BOOK_PAGES + 2);
+  assert.equal(flipIndexToStoryPage(total - 1, total, true), TOTAL_BOOK_PAGES);
+  assert.equal(flipIndexToStoryPage(TOTAL_BOOK_PAGES, total, true), TOTAL_BOOK_PAGES);
+  assert.equal(flipIndexToStoryPage(21, total, true), 21); // 부록 1장
+});
+
+test("desktop: 부록을 포함해도 리프 짝 매핑이 유지된다", () => {
+  const total = computeTotalFlipPages(TOTAL_BOOK_PAGES, false);
+  assert.equal(total, TOTAL_BOOK_PAGES * 2 + 4);
+  assert.equal(flipIndexToStoryPage(42, total, false), 21); // 부록 1장 왼쪽 리프
+  assert.equal(flipIndexToStoryPage(43, total, false), 21); // 오른쪽 리프
+  assert.equal(flipIndexToStoryPage(total - 2, total, false), TOTAL_BOOK_PAGES); // 뒤표지
+  assert.equal(storyPageToFlipIndex(21, false), 42);
+});
+
+test("음성 대조: 본문만(부록 0)일 때 기존 동작이 그대로다 — 회귀 0", () => {
+  const total = computeTotalFlipPages(STORYBOOK_PAGE_COUNT, false);
+  assert.equal(flipIndexToStoryPage(total - 2, total, false), STORYBOOK_PAGE_COUNT);
+  const totalM = computeTotalFlipPages(STORYBOOK_PAGE_COUNT, true);
+  assert.equal(flipIndexToStoryPage(totalM - 1, totalM, true), STORYBOOK_PAGE_COUNT);
+});

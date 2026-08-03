@@ -1,0 +1,46 @@
+import type { ReactElement } from "react";
+import type { WordEntry } from "@/lib/appendix/appendixTypes";
+import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
+import { AppendixStage } from "./AppendixStage";
+import { AppendixSlotPage } from "./AppendixSlotPage";
+
+export interface BuildAppendixLeavesArgs {
+  words: WordEntry[];
+  theme: string;
+  authorName: string;
+  mobileSpread: boolean;
+}
+
+/**
+ * 부록 리프 배열.
+ *
+ * 데스크탑은 본문 1페이지 = 2리프이므로 부록도 그대로 따른다 —
+ * **왼쪽 = 무대, 오른쪽 = 그 슬롯**. 그래서 무대가 슬롯을 넘겨도 계속 곁에 있다(스펙 §4.3).
+ * 모바일은 한 리프에 무대와 슬롯을 세로로 담는다.
+ *
+ * ⚠️ 낱말이 없으면 **빈 배열**을 낸다 — 빈 부록을 그리면 무엇이 잘못됐는지 안 보인다.
+ * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 `cloneElement(null)`로 크래시한다.
+ */
+export function buildAppendixLeaves({
+  words, theme, authorName, mobileSpread,
+}: BuildAppendixLeavesArgs): ReactElement[] {
+  if (words.length === 0) return [];
+  return APPENDIX_SLOTS.flatMap((slot) => {
+    // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
+    const stage = (
+      <AppendixStage key={`apx-stage-${slot.index}`} words={words} theme={theme} grownUpTo={slot.index} />
+    );
+    const page = (
+      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} />
+    );
+    if (!mobileSpread) return [stage, page];
+    return [
+      <div key={`apx-m-${slot.index}`} className="book-page h-full font-sans">
+        <div className="flex h-full flex-col">
+          <div className="h-[46%] p-3">{stage}</div>
+          <div className="flex-1 min-h-0">{page}</div>
+        </div>
+      </div>,
+    ];
+  });
+}

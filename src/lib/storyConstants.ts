@@ -20,6 +20,16 @@ export function getQuestionCountForLevel(level: 'sprout' | 'strong'): number {
 export const STORYBOOK_PAGE_COUNT = 20;
 
 /**
+ * 본문 뒤에 붙는 부록 장수. 슬롯 = 만나기·의미·게임·인출·부모와.
+ * ⚠️ 이 값을 STORYBOOK_PAGE_COUNT에 더하지 말 것 — 저건 **본문·삽화·결제 카피**의 수다.
+ *    삽화 진행바 분모가 여기 오염되면 진행률이 영영 안 찬다(부록 스펙 S7 · F8).
+ */
+export const APPENDIX_PAGE_COUNT = 5;
+
+/** 플립북 리프 계산 전용 총 페이지 수. 읽기 위치·페이지 매핑만 이걸 쓴다. */
+export const TOTAL_BOOK_PAGES = STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT;
+
+/**
  * ⚠️ Model C(Phase 3A~): 질문은 전부 무료 — 이 상수는 **질문 결제게이트로 미사용**.
  *    결제는 PreviewStory(미리보기 후)에서. 아래 PREVIEW_* 두 경계만 유효.
  *    (구 의미: 무료 질문 한도. 호환 위해 상수/가드는 보존.)
