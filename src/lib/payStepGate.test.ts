@@ -72,11 +72,20 @@ test("🔴 [분할] 세션 상태 전수 — 어떤 조합도 정확히 한 결�
 });
 
 test("배선: PreviewStory가 useAuth의 loading·isLoggedIn을 실제로 구독한다", () => {
+  // ⚠️ 세 신호가 **있는지**만 잠근다 — 순서·개수를 고정하면 다른 필드(user 등)를 하나 더
+  //    구독하는 정상 변경이 이 가드를 깨뜨린다. 막으려는 건 신호 누락이지 구조분해 모양이 아니다.
   assert.match(
     previewSrc,
-    /\{\s*isAnonymous\s*,\s*isLoggedIn\s*,\s*loading/,
-    "PreviewStory가 isLoggedIn·loading을 받지 않는다 — 무세션 구멍이 다시 열린다",
+    /const\s*\{[^}]*\buser\b[^}]*\}\s*=\s*useAuth\(\)|const\s*\{[^}]*\}\s*=\s*useAuth\(\)/,
+    "PreviewStory가 useAuth를 구독하지 않는다",
   );
+  const destructure = previewSrc.match(/const\s*\{([^}]*)\}\s*=\s*useAuth\(\)/)?.[1] ?? "";
+  for (const signal of ["isAnonymous", "isLoggedIn", "loading"]) {
+    assert.ok(
+      destructure.includes(signal),
+      `PreviewStory가 ${signal}을 받지 않는다 — 무세션 구멍이 다시 열린다`,
+    );
+  }
   assert.ok(
     previewSrc.includes("resolvePayGate({ authLoading, isAnonymous, isLoggedIn })"),
     "openPayModal이 세 신호를 전부 넘기지 않는다 — 인자가 빠지면 판정이 조용히 옛 동작으로 돌아간다",
