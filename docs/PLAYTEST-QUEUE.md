@@ -52,6 +52,38 @@
 
 - [x] 완료 (①·①-b AI 실측·폐기 · ② 편집장 2026-08-03)
 
+> **①-c 스토리지 고아 실측(2026-08-03 14:14)** — DB는 깨끗해졌지만 **파일은 남았다**:
+> story-images **6**/44 · character-portraits **76**/90 · story-tts **125**/125 · 합 **207개**
+> (`story-tts/q9/` 2,743은 🚫 전 유저 공유 캐시라 대상 아님).
+> 낭독 100%는 오류가 아니다 — 2026-07-31 내용주소화 키 변경이 *"기존 페이지 mp3는 전부
+> orphan이 되고 GC 엣지가 없어 회수가 지연된다"*고 이미 예고했다(`ttsHelpers.ts:40`).
+> ⚠️ `storage.objects`를 SQL로 지우면 **레코드만 지워지고 파일은 남는다**(더 나쁜 고아).
+> 회수는 `purge-storage` 엣지로 — 기본 dry-run · `q9/` fail-closed · UUID 모양만 통과.
+
+---
+
+### 🔴 ③ purge 토큰 발급 명령 1회 실행 · 30초 · [계정]
+**준비물**: 터미널(리포 어디서든)
+1. 아래 한 줄을 그대로 붙여넣고 실행
+2. "완료"만 알려주세요 — **토큰 값은 채팅에 붙이지 마세요**
+
+```bash
+openssl rand -hex 24 > ~/.lt-purge-token && chmod 600 ~/.lt-purge-token && \
+supabase secrets set PURGE_TOKEN="$(cat ~/.lt-purge-token)" --project-ref your-project-ref
+```
+
+✅ **통과**: `Finished supabase secrets set.` 이 뜬다.
+❌ **실패면**: 메시지를 그대로 알려주세요.
+
+> 왜 사람이 하나: `supabase secrets set`이 AI 자동승인 정책에 차단돼 있다(우회하지 않았다).
+> 토큰을 `~/.lt-purge-token`에 남기는 이유 = AI가 **값을 화면에 띄우지 않고** 그 파일을 읽어
+> `purge-storage`를 호출하기 위해서다. 기존 토큰을 덮어써도 안전하다 — 그 시크릿을 쓰는
+> 소비처가 이 함수 하나뿐이고 cron 배선이 0이다(실측).
+>
+> 그다음은 AI가 한다: dry-run으로 대상 수 확인 → 편집장 승인 → apply → ①-c 재실행으로 0 확인.
+
+- [ ] 완료
+
 ---
 
 ### 결제 후 "만드는 중" 카드가 뜨는가 · 2분 · [결제]
