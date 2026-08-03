@@ -129,7 +129,6 @@ export const ChatBubble = ({
         <AvatarPortrait
           imageUrl={aiImageUrl}
           alt={aiName || "이야기 친구"}
-          fallbackTone="warm"
           breathe={breatheAvatar}
           revealable={revealAvatar}
           onReveal={onAvatarReveal}
@@ -183,12 +182,12 @@ export const ChatBubble = ({
         (characterImageUrl ? (
           <AvatarPortrait imageUrl={characterImageUrl} alt={characterName || "캐릭터"} />
         ) : (
-          /* 작가(아이) 아바타 — 얼굴 이미지 있으면 줌 없이(이미 얼굴), 없으면 코랄 마스코트 폴백 */
+          /* 작가(아이) 아바타 — 브랜드 얼굴이 있으면 줌 없이(이미 얼굴), 없으면 자리표 마스코트.
+             companion 경로에선 항상 얼굴이 온다(StudioChatLog). 폴백은 flag-OFF 롤백 경로용. */
           <AvatarPortrait
             imageUrl={authorFaceUrl}
             alt={characterName || "작가"}
             zoom={false}
-            fallbackTone="warm"
           />
         ))}
     </div>

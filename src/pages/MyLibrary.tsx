@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { FROM_LIBRARY } from '@/lib/previewEntry';
 import { TopNav } from '@/components/TopNav';
 import { CharacterGlyph } from '@/components/CharacterGlyph';
-import { Mascot } from '@/components/ui/Mascot';
+import { BrandFace } from '@/components/ui/BrandFace';
 import { characterGlyphName } from '@/lib/characterGlyphs';
 import { Button } from '@/components/ui/button';
 import { useAppNavigation } from '@/hooks/useNavigation';
@@ -882,7 +882,7 @@ const EmptyState = ({
   onAction: () => void; actionLabel: string;
 }) => (
   <div className="flex flex-col items-center text-center py-14 sm:py-20">
-    <Mascot size={76} tone="warm" className="mb-5" />
+    <BrandFace size={76} className="mb-5" />
     <h3 className="text-lg font-bold text-foreground mb-1.5">{title}</h3>
     <p className="text-sm text-muted-foreground mb-6">{description}</p>
     {/* 헤더 CTA와 같은 행동이므로 같은 생김새(variant="hero")를 쓴다 — 한 화면에 같은 일이 두 얼굴로 보이지 않게. */}

@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Mascot } from "@/components/ui/Mascot";
+import { BrandFace } from "@/components/ui/BrandFace";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
@@ -131,7 +131,7 @@ const FairyWaiting = ({ childName, phase, onRetry }: { childName?: string; phase
   }
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" aria-live="polite" role="status">
-      <Mascot size={56} tone="companion" />
+      <BrandFace size={56} />
       <div className="h-2 w-48 overflow-hidden rounded-full bg-muted/50">
         <div className="h-full w-full bg-gradient-to-r from-primary via-peach to-primary bg-[length:200%_100%] animate-shim" />
       </div>

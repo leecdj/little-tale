@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, Globe } from 'lucide-react';
 import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
-import { Mascot } from '@/components/ui/Mascot';
+import { BrandFace } from '@/components/ui/BrandFace';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -92,7 +92,7 @@ export const StoryDetailsCard = ({
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          <Mascot size={36} />
+          <BrandFace size={36} />
           <ProgressStars total={3} current={3} />
         </div>
         {/* [T6 2026-07-30 CEO] 부제 "어떤 이야기를 만들어볼까요?" 삭제 — 제목이 이미 무엇을

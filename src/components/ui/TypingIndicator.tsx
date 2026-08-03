@@ -22,7 +22,7 @@ interface TypingIndicatorProps {
 export const TypingIndicator = ({ className, avatarUrl, onStage = false }: TypingIndicatorProps) => (
   <div className={cn("flex items-center justify-start py-4 gap-2.5", className)}>
     {/* [S10] breathe: 대기 인디케이터는 항상 "지금 살아있는" 활성 아바타 — 숨쉬기 대상 */}
-    <AvatarPortrait imageUrl={avatarUrl} fallbackTone="warm" breathe />
+    <AvatarPortrait imageUrl={avatarUrl} breathe />
     {/* [2026-08-01] 말풍선 면을 ChatBubble(AI)와 **한 규칙으로** 맞춘다 — 재질·테두리·라운드 3개 전부.
         종전엔 무대에서 AI 버블만 유리(material-thick)고 이 "…"은 불투명 bg-card라, 같은 화자의
         같은 면이 "…"→첫 버블로 넘어가는 순간 배경이 바뀌었다. 라운드도 12/6이라 버블(18/5)과 달랐다.

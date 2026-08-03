@@ -84,10 +84,13 @@ export const ChoiceDemo = () => {
       <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px]">
         {/* 화자 표시 — 실제 챗과 같은 "이야기 친구".
             🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역). 이 역할의 기성 컴포넌트가
-            이미 있다 — ChatBubble·StudioChatLog가 쓰는 Mascot tone="companion". 새로 만들지 않는다.
+            이미 있다 — ChatBubble·StudioChatLog가 쓰는 Mascot. 새로 만들지 않는다.
+            ⚠️ 여기는 **자리표**라 BrandFace가 아니라 Mascot이다: 실제 챗에서 이 자리는
+            아이가 만든 캐릭터 초상이 차지한다(StudioChatLog `aiAvatarUrl`). 데모가 얼굴을
+            보여주면 진짜 화면과 어긋난다.
             animate={false}: 이 카드 안에서 이미 4단 시연이 움직이므로 아바타까지 흔들면 과하다. */}
         <div className="flex items-center gap-2 mb-3.5">
-          <Mascot tone="companion" size={26} animate={false} />
+          <Mascot size={26} animate={false} />
           <span className="text-xs text-muted-foreground">이야기 친구</span>
         </div>
 
