@@ -70,3 +70,7 @@ deno.lock
 
 # 브라우저 검증 스크린샷 (frontend 스킬) — 보고용 산출물이라 리포에 넣지 않는다
 .shots/
+
+# 카드 배경 교체 파이프라인 — 검수 시트는 재생성 가능(용량 큼)
+.card-anchors/sheet-*.html
+.card-anchors/failures.txt
