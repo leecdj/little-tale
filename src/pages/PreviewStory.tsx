@@ -31,6 +31,7 @@ import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
 import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -1319,6 +1320,21 @@ const PreviewStory = () => {
   // Total pages = cover + story pages + back cover
   // 데스크톱: 스토리 페이지당 그림+글 2장. 모바일 spread: 스토리 페이지당 1장.
   const mobileSpread = isMobile;
+
+  /**
+   * 읽기 위치 바 → 임의 페이지 점프.
+   *
+   * `setCurrentPage`를 낙관적으로 함께 갱신하는 이유는 `goToNext`(위)와 같다 —
+   * flipbook 콜백만 믿으면 currentPage 미러가 어긋나 CTA 게이트 판정이 틀어진다.
+   * onFlip이 도착하면 실제값으로 보정된다.
+   */
+  const handleBarJump = useCallback((storyPage: number) => {
+    const pf = flipBookRef.current?.pageFlip();
+    if (!pf) return;
+    const flipIndex = storyPageToFlipIndex(storyPage, mobileSpread);
+    pf.turnToPage(flipIndex);
+    setCurrentPage(flipIndex);
+  }, [mobileSpread]);
 
   /**
    * DB 조회가 끝났는가 — **복구 화면 판정을 로드 완료 이후로 미루는 게이트**.
@@ -2783,6 +2799,17 @@ const PreviewStory = () => {
                         )}
                       </p>
                     )}
+                    {/* 읽기 위치 — 삽화 진행바(위 텍스트)와 다른 정보다. 저건 "그림이 몇 장
+                        그려졌나", 이건 "어디를 읽나". `-my-2`는 히트 영역 py-4가 고정 바에서
+                        세로를 과하게 먹는 것을 상쇄한다(히트 영역 자체는 44px 유지). */}
+                    <ReadingPositionBar
+                      currentPage={readStoryPage}
+                      storyPageCount={STORYBOOK_PAGE_COUNT}
+                      freePreviewPages={FREE_PREVIEW_PAGES}
+                      hasPaid={hasPaidDigital}
+                      onJump={handleBarJump}
+                      className="-my-2"
+                    />
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
@@ -2908,6 +2935,15 @@ const PreviewStory = () => {
                       )
                     )}
                   </div>
+                  {/* 읽기 위치 — 위 진행바(삽화 완성)와 **다른 정보**다. 합치지 말 것:
+                      저건 "그림이 몇 장 그려졌나"(분모 = 본문 장수), 이건 "어디를 읽나". */}
+                  <ReadingPositionBar
+                    currentPage={readStoryPage}
+                    storyPageCount={STORYBOOK_PAGE_COUNT}
+                    freePreviewPages={FREE_PREVIEW_PAGES}
+                    hasPaid={hasPaidDigital}
+                    onJump={handleBarJump}
+                  />
                   {!hasPaidDigital && (
                     <p className="text-xs text-center text-muted-foreground">
                       무료 미리보기 {FREE_PREVIEW_PAGES}장 · <Lock className="inline w-3 h-3 -mt-0.5" aria-hidden /> {lockedPageCount}장 더

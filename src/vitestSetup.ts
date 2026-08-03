@@ -12,3 +12,20 @@ if (!Element.prototype.scrollIntoView) {
     /* 레이아웃 없음 — 호출만 삼킨다 */
   };
 }
+
+// 포인터 이벤트 — jsdom은 PointerEvent를 구현하지 않는다. 그래서 testing-library의
+// `fireEvent.pointerDown`이 일반 Event로 폴백하고 **clientX가 유실된다**(좌표로 위치를
+// 계산하는 UI가 NaN을 받는다 — ReadingPositionBar에서 실제로 잡혔다).
+// MouseEvent가 좌표를 이미 갖고 있으므로 그것을 상속해 채운다.
+if (typeof window !== "undefined" && !("PointerEvent" in window)) {
+  class PointerEventPolyfill extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    constructor(type: string, params: PointerEventInit = {}) {
+      super(type, params);
+      this.pointerId = params.pointerId ?? 0;
+      this.pointerType = params.pointerType ?? "mouse";
+    }
+  }
+  (window as unknown as { PointerEvent: unknown }).PointerEvent = PointerEventPolyfill;
+}
