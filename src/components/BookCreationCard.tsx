@@ -111,7 +111,9 @@ export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreati
       {/* Header — compact, clean */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          <BrandFace size={36} />
+          {/* 43 = 36 × 1.2 (편집장 판정 2026-08-03). 3단계 StoryDetailsCard와 같은 값을 쓴다 —
+              한쪽만 바꾸면 1·2단계와 3단계에서 얼굴이 커졌다 작아진다. */}
+          <BrandFace size={43} />
           <ProgressStars total={3} current={creationStep === 'name' ? 1 : 2} />
         </div>
         {/* 부제 삭제(사용자 판정 2026-07-31) — 제목이 이미 무엇을 하는 화면인지 말한다.

@@ -4,15 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
-/**
- * 브랜드 마크 = 힌트 카드 823장의 주인공 얼굴(2026-08-03 확정). 구 로고(주황 새)는 폐기 —
- * 앱 안에서는 얼굴, 상단바에서는 새라 브랜드 얼굴이 둘이었다.
- *
- * `public/`에 두는 이유: 같은 크롭을 파비콘·apple-touch-icon이 함께 쓴다(index.html).
- * `src/assets`로 옮기면 번들 해시가 붙어 head의 정적 경로와 소스가 갈린다.
- * 크롭 폭(1024 → 760)은 임의값이 아니라 16px 파비콘 가독 실측에서 고른 값이다.
- */
-const BRAND_MARK = '/brand/face-mark.webp';
+import { BrandFace } from '@/components/ui/BrandFace';
 
 interface TopNavProps {
   onNavigate: (section: string) => void;
@@ -41,11 +33,13 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             onClick={() => { navigate('/'); window.scrollTo(0, 0); }}
             className="flex items-center gap-2 group touch-target transition-transform duration-200 hover:scale-105"
           >
-            <img
-              src={BRAND_MARK}
-              alt="Little Tale"
-              className="w-8 h-8 rounded-xl object-cover border-2 border-primary shadow-sm group-hover:shadow-md transition-shadow"
-            />
+            {/* 앱 안 얼굴과 **같은 컴포넌트**를 쓴다 — 전에는 여기만 별도 자산(타이트 크롭)에
+                둥근 사각형 + 주황 링이라 같은 캐릭터가 다른 얼굴로 보였다. 크롬을 복제하지 않고
+                컴포넌트를 공유해야 한쪽만 어긋나는 일이 안 생긴다.
+                크기는 32px 유지 — 상단바 높이가 56px이라 카드와 같은 43px을 넣으면 바를 꽉 채운다.
+                alt는 BrandFace가 비운다(aria-hidden). 버튼 이름은 옆 "Little Tale" 텍스트가 준다 —
+                전엔 이미지 alt와 텍스트가 겹쳐 스크린리더가 이름을 두 번 읽었다. */}
+            <BrandFace size={32} className="group-hover:shadow-md transition-shadow" />
             <span className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
               Little Tale
             </span>

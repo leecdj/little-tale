@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mascot } from '@/components/ui/Mascot';
 import { CHOICE_DEMO_SETS, choiceCardSrc } from '@/lib/choiceDemoSets';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
+import { BrandFace } from '@/components/ui/BrandFace';
 import { cn } from '@/lib/utils';
 
 /**
@@ -82,31 +82,30 @@ export const ChoiceDemo = () => {
   return (
     <div ref={ref} className="w-full max-w-[420px] mx-auto">
       <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px]">
-        {/* 화자 표시 — 실제 챗과 같은 "이야기 친구".
-            🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역). 이 역할의 기성 컴포넌트가
-            이미 있다 — ChatBubble·StudioChatLog가 쓰는 Mascot. 새로 만들지 않는다.
-            ⚠️ 여기는 **자리표**라 BrandFace가 아니라 Mascot이다: 실제 챗에서 이 자리는
-            아이가 만든 캐릭터 초상이 차지한다(StudioChatLog `aiAvatarUrl`). 데모가 얼굴을
-            보여주면 진짜 화면과 어긋난다.
-            animate={false}: 이 카드 안에서 이미 4단 시연이 움직이므로 아바타까지 흔들면 과하다. */}
-        <div className="flex items-center gap-2 mb-3.5">
-          <Mascot size={26} animate={false} />
-          <span className="text-xs text-muted-foreground">이야기 친구</span>
-        </div>
-
         {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
             방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
             reduced-motion에선 애초에 완성 상태로 정지한다. */}
         <div>
-          <p
-            className={cn(
-              'inline-block max-w-[92%] rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5',
-              'text-[14.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
-              phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
-            )}
-          >
-            {set.question}
-          </p>
+          {/* 브랜드 얼굴 + 버블 (편집장 판정 2026-08-03). "이야기 친구" 라벨은 삭제 — 그림이 말한다.
+              ⚠️ 알고 고른 트레이드오프다: 챗 문법상 왼쪽 얼굴 = 말하는 사람이라 여기서는
+              빨간머리가 AI처럼 읽힌다. 앱 안 규칙(빨간머리 = 아이 본인, 아이는 오른쪽)과 반대다.
+              랜딩은 정확성보다 브랜드 노출을 택했다 — 되돌리려면 얼굴을 빼거나 Mascot으로 바꾼다.
+              🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역).
+              items-start: 버블이 두 줄이 돼도 얼굴은 첫 줄에 붙어 있어야 화자로 읽힌다. */}
+          <div className="flex items-start gap-2">
+            <BrandFace size={32} className="mt-0.5" />
+            <p
+              className={cn(
+                /* 꼬리는 왼쪽-아래(bl) — 실제 챗 ChatBubble의 AI 버블과 같은 관례다
+                   (`rounded-[18px_18px_18px_5px]`). 데모만 다른 모양을 쓰면 어긋난다. */
+                'min-w-0 rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5',
+                'text-[14.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
+                phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
+              )}
+            >
+              {set.question}
+            </p>
+          </div>
 
           <div
             className={cn(
