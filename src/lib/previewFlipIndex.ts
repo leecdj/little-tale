@@ -1,4 +1,3 @@
-import { STORYBOOK_PAGE_COUNT } from "./storyConstants.ts";
 
 // 데스크톱(가로 펼침)은 표지를 본문과 동일한 soft 넘김으로 만들기 위해 showCover=false +
 // 앞/뒤 블랭크 페이지를 쓴다(라이브러리가 showCover=true일 때 표지·뒤표지를 hard로 강제하기 때문).
@@ -6,20 +5,32 @@ import { STORYBOOK_PAGE_COUNT } from "./storyConstants.ts";
 // 모바일(세로 단일페이지, spreadMode=true)은 블랭크 없이도 표지·뒤표지가 낱장이 안 돼(짝수 총수)
 // soft로 넘어가므로 오프셋이 없다.
 
-/** flip 인덱스 → 스토리 페이지 번호 (표지=0, 본문 1..N) */
+/**
+ * 총 리프 수에서 페이지 수를 역산한다.
+ * `computeTotalFlipPages`의 역함수 — 모바일 `n+2`, 데스크탑 `n*2+4`.
+ *
+ * 왜 인자를 새로 받지 않는가: 이미 `totalFlipPages`를 받고 있고 거기에 답이 들어 있다.
+ * 상수를 직접 읽으면 **부록이 붙은 책에서 마지막 페이지가 본문 끝으로 잘린다.**
+ */
+function pageCountFromFlipTotal(totalFlipPages: number, spreadMode: boolean): number {
+  return spreadMode ? totalFlipPages - 2 : (totalFlipPages - 4) / 2;
+}
+
+/** flip 인덱스 → 스토리 페이지 번호 (표지=0, 본문 1..N, 부록 N+1..) */
 export function flipIndexToStoryPage(
   flipIndex: number,
   totalFlipPages: number,
   spreadMode: boolean,
 ): number {
+  const lastPage = pageCountFromFlipTotal(totalFlipPages, spreadMode);
   if (spreadMode) {
     if (flipIndex <= 0) return 0;
-    if (flipIndex >= totalFlipPages - 1) return STORYBOOK_PAGE_COUNT;
+    if (flipIndex >= totalFlipPages - 1) return lastPage;
     return flipIndex;
   }
   // 데스크톱: 리프 0(앞 블랭크)·1(표지) → 표지, 마지막 2칸(뒤표지·뒤 블랭크) → 마지막 페이지
   if (flipIndex <= 1) return 0;
-  if (flipIndex >= totalFlipPages - 2) return STORYBOOK_PAGE_COUNT;
+  if (flipIndex >= totalFlipPages - 2) return lastPage;
   return Math.floor(flipIndex / 2);
 }
 

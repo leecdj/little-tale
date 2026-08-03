@@ -30,8 +30,10 @@ import { BGM_READING_SCALE } from "@/lib/bgmCore";
 import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
-import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
+import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
+import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -479,7 +481,17 @@ const PreviewStory = () => {
     window.scrollTo(0, 0);
 
     // dev 시각 검수(`?_state=`)는 이미 주입된 상태가 진실 — DB·세션 로드가 덮어쓰면 검수가 불가능해진다.
-    if (devStateKey) { setDbBookLoaded(true); return; }
+    if (devStateKey) {
+      setDbBookLoaded(true);
+      // ⚠️ 단 `storyCreationData`는 **읽는다**. 그건 DB가 아니라 이미 주입된 세션 상태이고,
+      //    이게 없으면 거기서 파생되는 것(테마·factPack → 부록 낱말)이 dev 검수에서 영영 안 보인다.
+      //    (2026-08-04 실측: 부록이 dev 상태로 렌더되지 않던 원인이 이 조기 반환이었다.)
+      const devStoryData = sessionStorage.getItem("storyCreationData");
+      if (devStoryData) {
+        try { setStoryData(JSON.parse(devStoryData)); } catch { /* 깨진 주입은 무시 — 검수 화면을 막지 않는다 */ }
+      }
+      return;
+    }
 
     // Phase 3C: 책장에서 /preview/:id로 들어오면 DB에서 저장된 책 로드 (저장된 URL이라 재생성 0).
     if (routeStoryId && routeStoryId !== 'current') {
@@ -1332,6 +1344,22 @@ const PreviewStory = () => {
   const mobileSpread = isMobile;
 
   /**
+   * 부록 낱말 — 미저작 테마면 null이고, 그때는 부록을 **아예 안 끼운다**.
+   * 빈 부록을 그리면 낱말 0개 화면이 떠서 무엇이 잘못됐는지 안 보인다.
+   *
+   * ⚠️ `branch: 0` 고정은 이번 범위(2b)의 알려진 한계다 — 분기 값이 factPack에
+   *    실려 오는지 미확인. 2c에서 배선한다.
+   * ⚠️ 부록은 유료 구간이다. 무료 티저·CTA는 2d 범위라 지금은 결제자에게만 보인다.
+   */
+  const appendixWords = useMemo(() => {
+    const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
+    const background = backgroundFromFactPack(storyData?.factPack);
+    if (!theme || !background) return null;
+    return selectAppendixWords({ theme, background, branch: 0 });
+  }, [storyData?.theme, storyData?.factPack]);
+
+
+  /**
    * 읽기 위치 바 → 임의 페이지 점프.
    *
    * `setCurrentPage`를 낙관적으로 함께 갱신하는 이유는 `goToNext`(위)와 같다 —
@@ -1370,6 +1398,8 @@ const PreviewStory = () => {
    * ⚠️ sessionStorage("hasPaid")로 대체 불가 — DB 재열람 경로는 payment_status만 보고
    *    setHasPaidDigital(dbPaid)를 하며 sessionStorage에 쓰지 않는다.
    */
+  /** 부록은 유료 구간이다 — 무료 티저·CTA는 2d 범위. */
+  const hasAppendix = !!appendixWords && hasPaidDigital;
   const hasPaidDigitalRef = useRef(hasPaidDigital);
 
   // [lazy 2026-08-02] 도달 기반 무료 이미지 생성 — 3·4쪽은 독자가 가까워질 때 굽는다
@@ -1381,7 +1411,7 @@ const PreviewStory = () => {
     if (hasPaidDigital) return; // 유료는 전량 생성 경로 그대로
     const storyPageNow = flipIndexToStoryPage(
       currentPage,
-      computeTotalFlipPages(STORYBOOK_PAGE_COUNT, mobileSpread),
+      computeTotalFlipPages(hasAppendix ? TOTAL_BOOK_PAGES : STORYBOOK_PAGE_COUNT, mobileSpread),
       mobileSpread,
     );
     if (freeImagePageCap(storyPageNow) <= PREVIEW_EAGER_PAGES) return; // eager 몫은 마운트가 이미 처리
@@ -2640,8 +2670,13 @@ const PreviewStory = () => {
                      자식 구성(SpreadPage ↔ ImagePage/TextPage)을 통째로 교체한다. react-pageflip은
                      DOM을 직접 조작해 React 재조정과 충돌 → removeChild/insertBefore NotFoundError로
                      뷰어가 백지가 됐다(origin/main 재현 확인). key로 깨끗이 remount하고,
-                     startPage로 읽던 위치를 이어준다. */
-                  key={`${mobileSpread ? "spread" : "double"}-${controlsHidden ? "clean" : "full"}`}
+                     startPage로 읽던 위치를 이어준다.
+
+                     ⚠️ 부록(2026-08-04)도 같은 축이다. storyData는 마운트보다 늦게 로드되므로
+                     hasAppendix가 false→true로 바뀌며 자식이 44→54개로 **늘어난다**. key에
+                     안 넣으면 위 회전 크래시와 똑같은 insertBefore NotFoundError가 난다
+                     (브라우저 실측으로 재현했다 — 테스트는 못 잡는 종류). */
+                  key={`${mobileSpread ? "spread" : "double"}-${controlsHidden ? "clean" : "full"}-${hasAppendix ? "apx" : "noapx"}`}
                   ref={flipBookRef}
                   width={bookWidth}
                   height={bookHeight}
@@ -2730,6 +2765,17 @@ const PreviewStory = () => {
                           />,
                         ])),
 
+                    /* 부록 5장 — 본문 뒤, 뒤표지 앞. 낱말이 없으면 빈 배열이라 안 끼워진다.
+                       ⚠️ react-pageflip 자식에 falsy 금지 → 반드시 스프레드로. */
+                    ...(hasAppendix
+                      ? buildAppendixLeaves({
+                          words: appendixWords!.all,
+                          theme: typeof storyData?.theme === "string" ? storyData.theme : "nature",
+                          authorName,
+                          mobileSpread,
+                        })
+                      : []),
+
                     <BackCover key="backcover" title={storyTitle} author={authorName} />,
 
                     /* 데스크톱 전용 뒤 엔드페이퍼 — 뒤표지 짝 맞춤 */
@@ -2815,6 +2861,7 @@ const PreviewStory = () => {
                     <ReadingPositionBar
                       currentPage={readStoryPage}
                       storyPageCount={STORYBOOK_PAGE_COUNT}
+                      appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
                       freePreviewPages={FREE_PREVIEW_PAGES}
                       hasPaid={hasPaidDigital}
                       onJump={handleBarJump}
@@ -2950,6 +2997,7 @@ const PreviewStory = () => {
                   <ReadingPositionBar
                     currentPage={readStoryPage}
                     storyPageCount={STORYBOOK_PAGE_COUNT}
+                    appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
                     freePreviewPages={FREE_PREVIEW_PAGES}
                     hasPaid={hasPaidDigital}
                     onJump={handleBarJump}

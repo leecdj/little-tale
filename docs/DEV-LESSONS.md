@@ -521,6 +521,22 @@ Preview는 로그인 벽 + 커밋마다 주소 변경 + 브랜치 alias 404. 정
 
 ---
 
+## 🧩 react-pageflip: 리프 루트의 `style`은 라이브러리가 덮어쓴다 (2026-08-04)
+
+**두 번 물렸다.** 같은 뿌리에서 증상만 다르게 나왔다.
+
+1. **회전 크래시(2026-07-18)** — `mobileSpread`가 뒤집혀 자식 구성이 통째로 바뀌자 `removeChild/insertBefore NotFoundError`로 뷰어가 백지가 됐다. 고침 = `key`로 remount.
+2. **부록 무대 배경 소실(2026-08-04)** — `AppendixStage`가 리프 **루트**에 `style={{ backgroundImage }}`를 걸었다. 단위 테스트는 통과했는데 **화면엔 배경이 없었다.** 실측한 인라인이 `position:absolute; display:block; height:576px; left:4px; top:0px` — 라이브러리가 style 속성을 통째로 갈아끼운 것이다.
+
+**규칙 두 개**
+
+- **리프 루트에 인라인 `style`을 두지 않는다.** 시각 속성은 **안쪽 div**가 진다. 루트에는 `className`만.
+- **자식 배열의 길이가 마운트 뒤에 바뀌면 `key`에 그 축을 넣는다.** 부록은 `storyData`가 늦게 로드돼 자식이 44→54로 늘었고, key에 `hasAppendix`를 안 넣었더니 1번과 똑같은 `insertBefore` 크래시가 났다.
+
+**왜 테스트가 못 잡나** — jsdom에는 react-pageflip의 DOM 재배치가 없다. `style`이 살아 있고 자식 수도 안 변한다. **이 계열은 브라우저 실측 말고 잡을 방법이 없다**(`frontend` 스킬이 존재하는 이유).
+
+---
+
 ## 🚫 반증·기각 원장 (재론 금지 — 실패한 접근의 기록)
 
 > "어제 실패한 방법을 오늘 또 시도"를 막는 원장. 새 반증·기각이 나오면 **여기에 1줄 추가**한다(메모리 아님). 근거를 뒤집을 새 증거가 없는 한 재제안 금지.
