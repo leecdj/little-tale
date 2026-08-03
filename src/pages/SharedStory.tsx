@@ -98,7 +98,9 @@ const SharedStory = () => {
     return (
       <div className="min-h-screen grid place-items-center bg-background px-6">
         <div className="text-center space-y-4 max-w-sm">
-          <BrandFace size={64} />
+          {/* mx-auto 필수 — 부모의 text-center는 텍스트만 모은다. 얼굴은 폭이 정해진 블록이라
+              이게 없으면 글은 가운데, 얼굴만 왼쪽에 남는다(초록 마스코트 시절부터 있던 어긋남). */}
+          <BrandFace size={64} className="mx-auto" />
           <h1 className="text-lg font-bold text-foreground break-keep">이 책은 지금 볼 수 없어요</h1>
           <p className="text-sm text-muted-foreground break-keep">
             링크가 만료되었거나 주소가 정확하지 않아요.
