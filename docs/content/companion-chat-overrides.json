@@ -409,7 +409,7 @@
   },
   {
     "key": "friendship.cs6.crisisIntroChat",
-    "value": "파도에 성이 와르르! 꼭대기 깃발이 아슬아슬해!"
+    "value": "앗, 그럼에도 파도에 성이 와르르 부서질 거 같아! 꼭대기 깃발이 아슬아슬해!"
   },
   {
     "key": "friendship.cs7.crisisIntroChat",
@@ -417,11 +417,11 @@
   },
   {
     "key": "friendship.cs8.crisisIntroChat",
-    "value": "친구가 놀라 움찔 굳어 버렸어!"
+    "value": "친구가 움찔하며 다시 굳어 버렸어. 용기가 필요한 것 같아!"
   },
   {
     "key": "friendship.cs9.crisisIntroChat",
-    "value": "주머니도 텅, 바구니도 텅! 한 명만 간식을 못 받게 생겼어!"
+    "value": "주머니도 텅, 바구니도 텅 비었어! 혼자 있던 친구가 다시 고개를 숙였어."
   },
   {
     "key": "friendship.ep0.climaxChat[0]",
@@ -449,7 +449,7 @@
   },
   {
     "key": "friendship.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 친구와 놀러 가는데 커다란 시소가 앞에 나타났어!"
+    "value": "앗,  그때 커다란 시소가 우리 앞을 가로막았어! 큰일이야, 어떻게 지나가지?"
   },
   {
     "key": "friendship.ep0.senseChat",
@@ -461,7 +461,7 @@
   },
   {
     "key": "friendship.ep1.climaxChat[0]",
-    "value": "마지막 모래를 꾹 얹자 성이 우뚝 솟았어! 드디어 완성했어!"
+    "value": "마지막 모래를 꾹 얹자 성이 완성됐어!"
   },
   {
     "key": "friendship.ep1.climaxChat[1]",
@@ -469,11 +469,11 @@
   },
   {
     "key": "friendship.ep1.echoChat[0]",
-    "value": "그때 친구가 돌아왔어! \"우와, 모래성이 멋지다!\" 친구가 깃발을 다시 꽂자고 했어."
+    "value": "그때 친구가 돌아왔어! \"우와, 모래성 멋지다!\" 친구가 깃발을 다시 꽂자고 했어."
   },
   {
     "key": "friendship.ep1.echoChat[1]",
-    "value": "고마운 조개껍데기를 주워 와 낙서 옆에 나란히 놓았어!"
+    "value": "친구와 다시 만나서 모두 신이 났어! 친구가 무지개 빛깔 조개껍데기를 선물로 줬어."
   },
   {
     "key": "friendship.ep1.glimpseChat[0]",
@@ -485,7 +485,7 @@
   },
   {
     "key": "friendship.ep1.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 모래밭으로 가는 길에 다람쥐 가족이 나타났어. 길을 막고선 비켜주질 않아!"
+    "value": "앗, 그런데! 다람쥐 가족이 꼬리를 바짝 세우고 길을 딱 막았어!"
   },
   {
     "key": "friendship.ep1.senseChat",
@@ -497,11 +497,11 @@
   },
   {
     "key": "friendship.ep2.climaxChat[0]",
-    "value": "친구가 용기를 내서 공을 뻥 찼어! \"나이스!\" 팀 전체가 소리쳤어!"
+    "value": "친구가 크게 숨을 쉬더니 공을 향해 힘껏 달려가 뻥 찼어! \"나이스!\" 팀 전체가 소리쳤어!"
   },
   {
     "key": "friendship.ep2.climaxChat[1]",
-    "value": "간식이 모두에게 골고루 돌아갔어! 마지막 친구도 냠냠 활짝 웃었어!"
+    "value": "간식이 모두에게 돌아갔어! 다같이 냠냠 먹으며 활짝 웃었어!"
   },
   {
     "key": "friendship.ep2.echoChat[0]",
@@ -509,27 +509,27 @@
   },
   {
     "key": "friendship.ep2.echoChat[1]",
-    "value": "모두가 고맙다고 인사했어!"
+    "value": "\"같이 놀아서 정말 좋아!\" 친구가 환하게 웃으며 말했어."
   },
   {
     "key": "friendship.ep2.glimpseChat[0]",
-    "value": "팀에 오라고 했더니 친구가 머뭇머뭇, 대답을 못 해."
+    "value": "\"같이 공놀이 할래?\" 하고 물었지만 친구는 머뭇머뭇 망설였어."
   },
   {
     "key": "friendship.ep2.glimpseChat[1]",
-    "value": "간식을 나눠주는데 딱 한 개가 모자라! 마지막 친구가 시무룩해졌어."
+    "value": "간식을 나누려는데...딱 한 개가 모잘라!"
   },
   {
     "key": "friendship.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 잔디밭을 지나가는데 스프링클러가 촤아~ 물줄기로 앞을 막았어!"
+    "value": "앗, 그런데 스프링클러가 갑자기 촤아~ 물을 뿜으며 길을 막았어!"
   },
   {
     "key": "friendship.ep2.senseChat",
-    "value": "어? 저기서 팀을 나누는데, 한 친구만 자꾸 마지막에 남아."
+    "value": "어? 저기 운동장에 모인 친구들이 팀을 나누고 있어. 그런데 한 친구만 혼자 외롭게 있어."
   },
   {
     "key": "friendship.ep2.situationChat",
-    "value": "\"나는 맨날 마지막이야…\" 친구가 작은 목소리로 말했어."
+    "value": "\"나만 맨날 마지막에 혼자 남아…\" 친구가 작은 목소리로 말했어."
   },
   {
     "key": "friendship.ep3.climaxChat[0]",
@@ -557,11 +557,11 @@
   },
   {
     "key": "friendship.ep3.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데! 바람이 휘잉! 돗자리 위 물건들이 두둥실 떠올랐어!"
+    "value": "바람에 돗자리 위 물건들이 휙휙 날아가기 시작했어! 큰일이야, 물건들이 멀리 날아가고 있어!"
   },
   {
     "key": "friendship.ep3.senseChat",
-    "value": "어? 친구들이 모여서 뭔가를 걱정스럽게 보고 있어. 옆에는 빈 돗자리가 덩그러니 놓여 있어."
+    "value": "어? 친구들이 빈 돗자리에 모여서 무언가를 걱정스럽게 보고 있어."
   },
   {
     "key": "friendship.ep3.situationChat",
@@ -569,7 +569,7 @@
   },
   {
     "key": "friendship.ep3.situationChatByExplore[0]",
-    "value": "다친 새도 걱정되고, 저기 빈 돗자리 주인도 안 보여!"
+    "value": "어? 다친 새는 힘들어 보이고, 빈 돗자리에는 누군가 급하게 떠난 흔적이 있었어."
   },
   {
     "key": "friendship.ep3.situationChatByExplore[1]",
@@ -585,7 +585,7 @@
   },
   {
     "key": "friendship.greetingsChat[1]",
-    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리만의 나무 아지트야. 오늘은 친구랑 셋이서 놀기로 했어!"
+    "value": "안녕 {이름}! 나는 {주인공:이야}! 여긴 우리만의 나무 아지트야."
   },
   {
     "key": "friendship.greetingsChat[2]",

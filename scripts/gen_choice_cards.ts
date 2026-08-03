@@ -45,6 +45,15 @@ const TARGETS: Record<string, string> = {
     "the same red-haired child in a yellow raincoat and red boots running on foot and leaping HIGH and BIG over a patch of round grey pebbles on a bright green grassy hill, BOTH FEET off the ground mid big powerful jump, arms up with energy, a small red flag on the hill in the background; bold energetic mood. ABSOLUTELY NO bicycle, no bike, the child is on foot jumping",
   "growth.ep3.obstacle.b":
     "the same red-haired child in a yellow raincoat and red boots on foot doing small light gentle hops over a patch of round grey pebbles on a bright green grassy hill, feet in a little bounce, a careful cheerful expression, tiny bounce motion lines, a small red flag on the hill in the background; gentle careful mood. ABSOLUTELY NO bicycle, no bike, the child is on foot hopping",
+  // [v7 카피 채택 2026-08-03] friendship 행동 변경 4장 — display가 바뀌어 그림 동기화
+  "friendship.cs4.s0":
+    "the same characters from the reference image: the child warmly hugging a sad little friend around the shoulders while a small cream puppy nestles softly on the friend's lap, sitting together on playground sand, gentle caring cozy mood; the child is HUGGING the friend, NOT just approaching or walking",
+  "friendship.cs6.s1":
+    "the same characters from the reference image at a sandcastle: the child scooping and piling MORE sand onto the castle walls with both hands while a small brown sparrow taps a crumbling spot with its beak to point it out, gentle waves in the background, busy cheerful teamwork mood; NO flag being held or grabbed — the child is stacking sand",
+  "friendship.cs8.s1":
+    "the same characters from the reference image on a grassy playground field: a cute little yellow duckling flapping its wings wide and cheering loudly with an open beak, next to the child who claps and cheers toward their friend, small cheer motion lines and sparkles, bright encouraging mood; ABSOLUTELY NO soccer ball, NO ball, NO kicking — they are cheering and clapping",
+  "friendship.cs9.s1":
+    "the same characters from the reference image on a sunny grass field: the child and a cute little yellow duckling searching together through tall grass tufts, the duckling pointing its beak at ONE small found snack peeking out of the grass, curious happy searching mood; NO basket, NO pouring or dividing snacks — they are searching the surroundings and finding one snack",
   // [v7 카피 채택 2026-07-31] display "반대편에서 다가가자"→"바람이 멈출 때까지 기다리자" — 행동이 바뀌어 그림 동기화
   "family.ep2.mid0.b":
     "the same child from the reference image crouching low and waiting very still and quietly in a sunny backyard, one finger raised to lips in a hush gesture, patiently watching a big green leaf trembling in the wind with a tiny red ladybug holding on, soft curved wind motion lines around the leaf, warm patient gentle mood. The child is NOT walking and NOT sneaking, just calmly waiting in place",
