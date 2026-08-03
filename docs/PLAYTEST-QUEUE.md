@@ -82,7 +82,16 @@ supabase secrets set PURGE_TOKEN="$(cat ~/.lt-purge-token)" --project-ref your-p
 >
 > 그다음은 AI가 한다: dry-run으로 대상 수 확인 → 편집장 승인 → apply → ①-c 재실행으로 0 확인.
 
-- [ ] 완료
+- [x] 완료 (2026-08-03 · 토큰 동작 확인 HTTP 200)
+
+> **dry-run 결과가 SQL과 어긋나 apply를 중단했다** — 함수는 고아 **0**, SQL은 **125**.
+> 원인 규명: `story-tts` 최상위 프리픽스에 **UUID가 하나도 없다**(실측) —
+> `q9`(2,743·보호) · `q1pre-{uuid}`/`pre-{uuid}`(챗 세션마다 새로 생성) · `story_{ts}_{rand}`(로컬 id).
+> `purge-storage`는 UUID 모양만 후보로 인정하므로(`isPurgeableTtsPrefix`, "처음 보는 이름은 손대지
+> 않는다") 0이 **정확한 동작**이다. 그대로 apply했으면 `deletedObjects: 0` + "완료" 보고인데
+> 파일 125개는 그대로 남았을 것이다.
+> → 성격이 "잔재 청소"가 아니라 **구조적 누수 수정**으로 바뀌었다. BACKLOG
+> "[데이터] TTS 세션 네임스페이스 누수를 막고 고아 207개를 회수한다"로 이관. **사람 몫 없음**.
 
 ---
 
