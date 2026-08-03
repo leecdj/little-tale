@@ -47,7 +47,7 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
           style={{ backgroundImage: `url(${sceneBgSrc(theme)})` }}
         />
         {/* 낱말이 읽히도록 배경을 눌러 둔다 — 무대는 배경이지 주인공이 아니다 */}
-        <div className="absolute inset-0 rounded-2xl bg-card/35" aria-hidden />
+        <div className="absolute inset-0 rounded-2xl bg-card/50" aria-hidden />
         <ul className="relative flex h-full flex-col justify-center gap-3 px-6 py-8">
           {words.map((w, i) => (
             <li
