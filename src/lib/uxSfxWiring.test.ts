@@ -37,18 +37,25 @@ const home = codeOnly(read("pages", "HomePage.tsx"));
 const library = codeOnly(read("pages", "MyLibrary.tsx"));
 const uxSfx = read("lib", "uxSfx.ts");
 
-/** 확정 팔레트 10곳 전부와 그 소비처 — **10/10 배선 완료**(2026-08-03). */
+/** 확정 팔레트 7곳 전부와 그 소비처 — **7/7 배선 완료**(2026-08-03 정리 후). */
 const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
   ["app-enter", "sfxAppEnter", "HomePage", home],
   ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
-  ["send", "sfxSend", "StoryStudio", studio],
-  ["receive", "sfxReceive", "StoryStudio", studio],
   ["page-flip-dew", "sfxPageFlipDew", "PreviewStory", preview],
-  ["image-ready", "sfxImageReady", "PreviewStory", preview],
   ["wait-ambient", "startWaitAmbient", "PreviewStory", preview],
   ["book-complete", "sfxBookComplete", "PreviewStory", preview],
   ["payment-success", "sfxPaymentSuccess", "PaymentSuccess", paymentSuccess],
   ["library-resume", "sfxLibraryResume", "MyLibrary", library],
+];
+
+/**
+ * 폐지된 큐 — 되살아나면 편집장이 지운 소리가 조용히 돌아온 것이다(2026-08-03 청취 판정).
+ * "지웠다"를 코드가 아니라 테스트가 지킨다: 함수·호출부 어느 쪽이 부활해도 여기서 걸린다.
+ */
+const RETIRED: Array<[fn: string, where: string, src: string]> = [
+  ["sfxSend", "StoryStudio(보내기 ③)", studio],
+  ["sfxReceive", "StoryStudio(도착 ④)", studio],
+  ["sfxImageReady", "PreviewStory(그림 완성 ⑥)", preview],
 ];
 
 /**
@@ -66,7 +73,28 @@ test("🔴 [배선] 배선 선언된 큐는 실제 호출부가 있다 — orpha
   }
 });
 
-test("🔴 [전수] 팔레트 10곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
+test("🔴 [폐지] 지운 큐가 되살아나지 않는다 — 함수도 호출부도 0건", () => {
+  for (const [fn, where, src] of RETIRED) {
+    assert.ok(
+      !new RegExp(`export function ${fn}\\b`).test(uxSfx),
+      `${fn}이 uxSfx에 다시 정의됐다 — 폐지한 소리다(되살리려면 DESIGN §12부터 고칠 것)`,
+    );
+    assert.ok(
+      !new RegExp(`${fn}\\s*\\(`).test(src),
+      `${fn}이 ${where}에서 다시 불린다 — 편집장이 지운 소리가 돌아왔다`,
+    );
+  }
+});
+
+test("🔴 [폐지] 종이 넘김 3겹 합성은 사라졌다 — 넘김음은 하프 이슬 하나뿐", () => {
+  assert.ok(
+    !/playPaperFlip\s*\(/.test(preview),
+    "paperFlipSfx가 다시 배선됐다 — 넘김음이 두 겹이 되면 하프를 올린 이유가 사라진다",
+  );
+  assert.match(preview, /sfxPageFlipDew\(\)/, "넘김에 소리가 아예 없다 — 하프까지 사라졌다");
+});
+
+test("🔴 [전수] 팔레트 7곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
   const classified = new Set([...WIRED.map(([c]) => c), ...NOT_YET_WIRED]);
   for (const cue of UX_SFX_PALETTE) {
     assert.ok(classified.has(cue), `팔레트 '${cue}'가 어느 쪽으로도 분류되지 않았다 — 잊힌 큐`);
@@ -94,10 +122,10 @@ test("🔴 [루프 정지] 앰비언트는 정지 핸들을 돌려주고, 소비
   );
 });
 
-test("🔴 [과다발화] 도착음 ④ — reveal이 멱등이다 (같은 버블을 두 번 알리지 않는다)", () => {
+test("🔴 [멱등] reveal이 같은 버블을 두 번 알리지 않는다", () => {
   // 검수 2026-08-03: 첫 버블 eager reveal(2.5s) 뒤 TTS가 캡(6.5s) 안에 늦게 붙으면
   // play().then()이 같은 idx로 onReveal을 또 쐈다 — 콜드 합성 4.5~5.5s라 흔한 창이다.
-  // count 소비자에겐 무해했으나 도착음이 붙은 뒤로는 소리가 두 번 난다.
+  // 도착음 ④는 폐지됐지만(2026-08-03) revealedBubbleCount 자체가 이중 증가하면 안 된다.
   const seq = codeOnly(read("hooks", "useBubbleSequencer.ts"));
   const reveals = seq.match(/onReveal\(idx \+ 1\)/g) ?? [];
   assert.ok(reveals.length >= 4, `onReveal 호출부가 ${reveals.length}곳 — 경로가 줄었으면 이 계약을 재작성할 것`);
@@ -113,22 +141,7 @@ test("🔴 [과다발화] 도착음 ④ — reveal이 멱등이다 (같은 버�
   assert.equal(
     unguarded.length,
     0,
-    `revealedIdx 가드 없는 onReveal ${unguarded.length}곳 — 도착음이 한 턴에 두 번 운다`,
-  );
-});
-
-test("🔴 [과다발화] 그림 완성음 ⑥ — 커밋마다가 아니라 디바운스로 한 번 운다", () => {
-  // 검수 2026-08-03: 초안은 effect 안에서 즉시 울렸는데, 생성 워커가 병렬이라 같은 700ms
-  // 창의 도착도 서로 다른 state commit이면 장마다 따로 울렸다(20장 = 20번).
-  assert.match(
-    preview,
-    /imageSfxTimerRef\.current = window\.setTimeout\([\s\S]{0,120}sfxImageReady\(\)/,
-    "sfxImageReady가 디바운스 타이머 밖에서 불린다 — 이미지마다 붓소리가 난다",
-  );
-  assert.match(
-    preview,
-    /if \(imageSfxTimerRef\.current !== null\) window\.clearTimeout\(imageSfxTimerRef\.current\)/,
-    "이전 예약을 취소하지 않으면 디바운스가 아니라 그냥 지연이다",
+    `revealedIdx 가드 없는 onReveal ${unguarded.length}곳 — 버블 카운트가 한 턴에 두 번 오른다`,
   );
 });
 
@@ -153,8 +166,8 @@ test("🔴 [과다발화] 입장음 ① — 게이트 통과 뒤에서만 운다
 });
 
 test("🔴 [언락] uxSfx 컨텍스트가 전역 제스처 언락과 함께 깨어난다 (orphan 금지)", () => {
-  // 검수 2026-08-03: unlockUxSfx가 호출부 0건이었다 — 제스처 밖에서 우는 큐(⑥⑦⑧)가
-  // 책장→/preview 직행 경로에서 통째로 죽는다.
+  // 검수 2026-08-03: unlockUxSfx가 호출부 0건이었다 — 제스처 밖에서 우는 큐(⑦ 앰비언트·
+  // ⑧ 결제 성공)가 책장→/preview 직행 경로에서 통째로 죽는다.
   const unlock = codeOnly(read("lib", "audioUnlock.ts"));
   assert.match(unlock, /unlockUxSfx\(\)/, "전역 언락이 uxSfx 컨텍스트를 깨우지 않는다");
 });

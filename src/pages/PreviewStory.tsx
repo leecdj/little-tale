@@ -81,10 +81,9 @@ import { computePreviewImageProgress, computeCompletionCard } from "@/lib/previe
 import { previewShellLayoutClass } from "@/lib/previewShellLayout";
 import { serializePagesForDb as serializePages } from "@/lib/previewPageSerialize";
 import { BookCelebration } from "@/components/BookCelebration";
-import { playPaperFlip } from "@/lib/paperFlipSfx";
-// [사운드 팔레트 · DESIGN §12] 책 구간 4종 — 넘김 하프 ⑤·그림 완성 ⑥·대기 앰비언트 ⑦·책 완성 ⑨.
-// sfxCore(mp3 레지스트리) 직접 사용은 여기서 사라졌다 — 해금음이 팡파레로 교체되면서.
-import { sfxPageFlipDew, sfxImageReady, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
+// [사운드 팔레트 · DESIGN §12] 책 구간 3종 — 넘김 하프 ⑤·대기 앰비언트 ⑦·책 완성 ⑨.
+// 종이 넘김(paperFlipSfx)과 그림 완성 ⑥은 2026-08-03 폐지 — 편집장 청취 판정.
+import { sfxPageFlipDew, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
 import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { cn } from "@/lib/utils";
@@ -236,12 +235,6 @@ const UNLOCK_CELEBRATION_MS = 3800;
 const IMAGE_ARRIVAL_WINDOW_MS = 700;
 
 /**
- * 그림 완성음(팔레트 ⑥) 디바운스 — 마지막 도착 이후 이만큼 조용하면 **한 번** 운다.
- * 시각 창(700ms)보다 짧게 잡는다: 소리는 "방금 왔다"의 신호라 연출이 아직 도는 동안
- * 울려야 붓질과 그림이 한 사건으로 읽힌다. 병렬 워커의 커밋 간격(수십~수백 ms)보다는 길다.
- */
-const SFX_ARRIVAL_DEBOUNCE_MS = 400;
-
 /**
  * 해금 차임 — 결제 완료로 책이 전부 열리는 순간 1회.
  *
@@ -1330,18 +1323,12 @@ const PreviewStory = () => {
   /** 회전 remount 시 이어볼 위치 — 모드 무관 좌표인 "스토리 페이지"로 보관 (갱신은 아래 effect) */
   const lastStoryPageRef = useRef(0);
 
-  /** 넘김음의 방향 판정용 — 직전 페이지. onFlip은 결과 인덱스만 주고 방향은 안 준다. */
-  const lastFlipIndexRef = useRef(0);
   const handleFlip = useCallback((e: { data: number }) => {
-    // [감사 P0-1 ③] 미리보기 구간이 전 구간 무음이라 챗에서 넘어오는 순간 소리 절벽이었다.
-    // 넘김은 아이가 이 화면에서 가장 많이 하는 행동이라 여기에 촉감을 준다(챗 뮤트와 연동).
+    // [사운드 팔레트 ⑤ · DESIGN §12] 넘김음 = **하프 이슬만**(편집장 판정 2026-08-03).
+    // 종이 3겹 합성(paperFlipSfx)은 폐지했다 — 한 권에 스무 번 넘게 나는 마찰음이라
+    // 읽는 흐름을 계속 긁었다. 대신 하프를 2.4배 올려 그 자리를 혼자 채운다.
     // onFlip은 버튼·스와이프·코너 클릭 어느 경로로 넘겨도 오는 단일 지점이라 여기 한 곳이면 된다.
-    playPaperFlip(e.data >= lastFlipIndexRef.current ? "next" : "prev");
-    // [사운드 팔레트 ⑤ · DESIGN §12] 확정안 B = "종이 + 하프 이슬". 종이 성분은 위 3겹 합성이
-    // 이미 내므로(보드 원형보다 정교 — 2026-08-01 재설계) **하프 두 방울만 덧댄다**.
-    // 편집장이 보드에서 지적한 "바람 쇳소리"는 보드 원형의 결함이었고 라이브 넘김음이 아니다.
     sfxPageFlipDew();
-    lastFlipIndexRef.current = e.data;
     setCurrentPage(e.data);
   }, []);
 
@@ -2391,17 +2378,10 @@ const PreviewStory = () => {
   const seenImagePagesRef = useRef<Set<number> | null>(null);
   /** 페이지별 해제 타이머 — 하나로 묶으면 아래 🔴 경쟁조건이 난다 */
   const arrivalTimersRef = useRef<Map<number, number>>(new Map());
-  /** 그림 완성음 디바운스 타이머(팔레트 ⑥) — 시각 타이머와 목적이 달라 별도로 둔다. */
-  const imageSfxTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
       for (const t of arrivalTimersRef.current.values()) window.clearTimeout(t);
       arrivalTimersRef.current.clear();
-      // 언마운트 시 붓소리 예약도 취소 — 안 그러면 다음 화면에서 뜬금없이 운다.
-      // ⚠️ 트레이드오프 수용(검수 2026-08-03): 마지막 도착 직후 400ms 안에 이탈하면 그 배치의
-      // 완성음이 아예 안 난다. "떠난 뒤에 우는 것"이 "안 우는 것"보다 나쁘다 — 다른 화면에서
-      // 이유 없이 나는 소리는 아이에게 무슨 일이 난 것으로 읽힌다. 장식음 1회 손실을 받는다.
-      if (imageSfxTimerRef.current !== null) window.clearTimeout(imageSfxTimerRef.current);
     },
     [],
   );
@@ -2417,19 +2397,8 @@ const PreviewStory = () => {
     const fresh = pickJustArrivedPages(seenImagePagesRef.current, withImage);
     seenImagePagesRef.current = withImage;
     if (fresh.length === 0) return;
-    // [사운드 팔레트 ⑥ · DESIGN §12] 그림 완성 = "붓 마무리". 도착 자체가 트리거다
-    // (시각 연출 `develop-in`과 같은 순간).
-    //
-    // 🔴 [검수 2026-08-03] **디바운스가 본체다.** 초안은 이 자리에서 바로 울렸는데, 그건
-    // "배치당 1회"가 아니라 **state commit당 1회**였다 — 생성 워커가 IMAGE_GEN_CONCURRENCY개
-    // 병렬로 돌며 각자 완료 시점에 setStoryPages를 부르므로, 같은 700ms 창에 도착해도 서로
-    // 다른 커밋이면 붓소리가 장마다 따로 난다(20장이면 20번). 도착이 잦아드는 순간 한 번만
-    // 울리도록 타이머를 갱신한다 — 마지막 도착 기준 SFX_ARRIVAL_DEBOUNCE_MS 무입력 = 1회.
-    if (imageSfxTimerRef.current !== null) window.clearTimeout(imageSfxTimerRef.current);
-    imageSfxTimerRef.current = window.setTimeout(() => {
-      imageSfxTimerRef.current = null;
-      sfxImageReady();
-    }, SFX_ARRIVAL_DEBOUNCE_MS);
+    // 그림 완성음(팔레트 ⑥)은 2026-08-03 폐지 — 도착은 화면(`develop-in`)이 이미 말한다.
+    // 병렬 도착을 한 번으로 묶던 400ms 디바운스도 그 소리만의 장치였으므로 함께 지웠다.
     setJustArrivedPages((prev) => new Set([...prev, ...fresh]));
     // 🔴 페이지마다 독립 타이머 + effect cleanup에서 취소하지 않는다 (검수 지적 2026-08-01).
     // 타이머 1개 + `return () => clearTimeout(timer)` 구조였을 때: 창(700ms) 안에 storyPages가
