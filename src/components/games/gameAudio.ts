@@ -204,9 +204,13 @@ export function sfxClear(): void {
  * 2026-07-24): 아이가 눈으로만 타이밍을 잡아야 했다. 착지 시각은 렌더·판정이 공유하는
  * `nextBeatAt`과 같은 식에서 발화한다 — 들리는 것 = 눌러야 하는 순간(신호=판정 원칙).
  * 낮고 짧고 조용하게 — 안내지 알람이 아니다.
+ *
+ * 🔊 **2배**(편집장 판정 2026-08-03). 실측 −35.8dB로 게임 SFX 최저였는데, 이건 장식이 아니라
+ * **눌러야 할 순간을 알려주는 신호**다. 게임 음악(gameMusic 마스터 0.39)이 SFX 마스터(0.32)보다
+ * 크게 깔리는 화면이라 원래 값으로는 박자가 음악에 묻혔다. 여전히 "안내지 알람이 아닌" 크기.
  */
 export function sfxBeatTick(): void {
-  tone({ from: 940, to: 640, durMs: 70, type: "sine", gain: 0.2 });
+  tone({ from: 940, to: 640, durMs: 70, type: "sine", gain: 0.4 });
 }
 
 /**
@@ -244,8 +248,11 @@ export function sfxPortalRise(spreadMs: number, offsetMs = 0): void {
 /**
  * 포털 닫힘 — 게임→이야기 복귀의 **닫는 괄호**(여는 괄호의 역방향).
  * 부드럽게 내려앉는 스윕. 복귀 직후 챗의 result 음성이 이어받는다.
+ *
+ * 🔊 **1.6배**(편집장 판정 2026-08-03). 여는 괄호(포털 열림)는 4초를 들여 크게 여는데
+ * 닫는 괄호가 −35.8dB로 작아 의식이 한쪽만 들렸다. 음정·길이는 그대로.
  */
 export function sfxPortalClose(): void {
-  tone({ from: 1174, to: 392, durMs: 620, type: "sine", gain: 0.26 });
-  tone({ from: 784, durMs: 110, type: "triangle", gain: 0.2, delayMs: 500 });
+  tone({ from: 1174, to: 392, durMs: 620, type: "sine", gain: 0.41 });
+  tone({ from: 784, durMs: 110, type: "triangle", gain: 0.32, delayMs: 500 });
 }

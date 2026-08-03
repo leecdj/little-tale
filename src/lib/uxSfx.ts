@@ -11,7 +11,7 @@
  * DESIGN §12가 구현 방식을 스프린 결정으로 남겼다. 합성을 택한 근거 셋:
  *   ① 자산 0개 — 원가 구조상 변동비를 늘리지 않고, 번들·CDN 왕복도 없다.
  *   ② 원형 그대로 — 보드에서 들은 것이 곧 제품 소리다(mp3면 "비슷하게 만든 것"이 된다).
- *   ③ 선례 — 이 리포는 이미 `gameAudio.ts`(게임)·`paperFlipSfx.ts`(넘김음)를 합성으로 낸다.
+ *   ③ 선례 — 이 리포는 이미 `gameAudio.ts`(게임)를 합성으로 낸다.
  *
  * ## 계약
  * - **뮤트 키 공유**: `readSfxMuted`(챗 헤더 스위치와 같은 키). 부모가 끈 소리가 다른
@@ -109,41 +109,8 @@ function musicBox(c: AudioContext, f: number, at: number, vol = 0.28, d = 0.9): 
   tone(c, { f: f * 3, at, dur: 0.22, vol: vol * 0.15, a: 0.002 });
 }
 
-interface NoiseOpts {
-  at?: number;
-  dur?: number;
-  vol?: number;
-  ftype?: BiquadFilterType;
-  from: number;
-  to?: number;
-  q?: number;
-  a?: number;
-}
-
-function noise(c: AudioContext, o: NoiseOpts): void {
-  const t = c.currentTime + (o.at ?? 0);
-  const dur = o.dur ?? 0.2;
-  const len = Math.ceil(c.sampleRate * dur) + 1;
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-  const src = c.createBufferSource();
-  src.buffer = buf;
-  const f = c.createBiquadFilter();
-  f.type = o.ftype ?? "bandpass";
-  f.Q.value = o.q ?? 1;
-  f.frequency.setValueAtTime(o.from, t);
-  if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
-  const g = c.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(o.vol ?? 0.25, t + (o.a ?? 0.01));
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f);
-  f.connect(g);
-  g.connect(master!);
-  src.start(t);
-  src.stop(t + dur + 0.02);
-}
+/* 노이즈 헬퍼는 ⑥ 그림 완성(붓 스윕) 전용이었고, 그 큐가 폐지되며 함께 지웠다(2026-08-03).
+   되살릴 땐 git 이력에 원형이 있다 — 남겨 두면 호출부 0건의 죽은 코드가 된다. */
 
 /** 모든 큐의 공통 진입 — 뮤트·컨텍스트·예외를 한 곳에서 처리한다. */
 function play(fn: (c: AudioContext) => void): void {
@@ -173,53 +140,49 @@ export function sfxAppEnter(): void {
   });
 }
 
-/** ② 힌트 카드 탭 = C "물방울"(보드 card-c) — 하강 플링크. 가장 자주 나는 소리. */
+/**
+ * ② 힌트 카드 탭 = C "물방울"(보드 card-c) — 하강 플링크. 가장 자주 나는 소리.
+ *
+ * 🔊 **크기만 3.1배**(편집장 판정 2026-08-03). 주파수·벤드·길이는 보드 원형 그대로다 —
+ * 고른 소리는 그대로 두고 음량만 올린다. 이유: 실측에서 이 소리(−29.6dB)가 바로 앞의
+ * **카드 등장음**(−20.8dB)보다 9dB 작았다. 아이가 **누른** 소리가 화면이 **뜬** 소리보다
+ * 조용하면 "내가 했다"가 지워진다. 등장음을 −1.5dB 낮추고 이쪽을 올려 순서를 뒤집는다
+ * (등장 −22.3 / 탭 −19.7, 실측 기준). 등장음 쪽 노브는 `sfxCore.SFX_VOLUME`.
+ */
 export function sfxCardTap(): void {
   play((c) => {
-    tone(c, { f: 950, bend: 340, dur: 0.2, vol: 0.4 });
-    tone(c, { f: 1900, bend: 680, dur: 0.14, vol: 0.1 });
+    tone(c, { f: 950, bend: 340, dur: 0.2, vol: 1.24 });
+    tone(c, { f: 1900, bend: 680, dur: 0.14, vol: 0.31 });
   });
 }
 
-/** ③ 내 답 보내기 = C "방울 두 개"(보드 send-c) — 상승 플링크 ×2. */
-export function sfxSend(): void {
-  play((c) => {
-    tone(c, { f: 880, dur: 0.12, vol: 0.35 });
-    tone(c, { f: 1320, at: 0.09, dur: 0.16, vol: 0.3 });
-  });
-}
-
-/** ④ 친구(AI) 답 도착 = C "말풍선 팝(낮게)"(보드 rcv-c) — 보내기와 방향 대비. */
-export function sfxReceive(): void {
-  play((c) => {
-    tone(c, { f: 290, bend: 520, dur: 0.14, vol: 0.35 });
-  });
-}
+/*
+ * ③ 내 답 보내기 · ④ 친구(AI) 답 도착 — **폐지**(편집장 판정 2026-08-03).
+ * 한 턴에 네 소리(도착·등장·탭·보내기)가 겹쳐 대화가 소리로 덮였다. 남기는 쪽은
+ * "아이가 한 행동"(②)과 "이야기가 쌓였다"(조각·완성)이고, 주고받는 사실 자체는
+ * 화면(버블 등장)과 낭독이 이미 알린다. 되살릴 땐 git 이력에 원형 레시피가 있다.
+ */
 
 /**
  * ⑤ 페이지 넘김의 **하프 이슬** = B "종이 + 하프 이슬"(보드 page-b)의 하프 성분만.
  *
- * ⚠️ 종이 성분은 여기서 만들지 않는다 — 이미 `paperFlipSfx.ts`가 3겹(마찰·결·착지)으로
- * 내고 있고 그쪽이 보드 원형보다 정교하다(2026-08-01 재설계). 보드에서 편집장이 지적한
- * "바람 쇳소리"는 **보드 원형**의 결함이지 라이브 넘김음이 아니었다. 그래서 교체가 아니라
- * **덧댐**이다 — 확정안 B가 A와 다른 지점은 종이 위에 얹힌 하프 두 방울뿐이다.
+ * 🔊 **이제 넘김음의 전부다**(편집장 판정 2026-08-03). 종이 3겹 합성(`paperFlipSfx.ts`)을
+ * 폐지하면서 확정안 B의 "종이 + 하프"가 **하프만** 남았다. 종이가 덮어 주던 자리를 혼자
+ * 채워야 하므로 크기를 2.4배 올린다(−40.7 → −33dB, 실측 기준 = 옛 종이 소리와 같은 자리).
+ * 음정·타이밍은 보드 원형 그대로다.
  */
 export function sfxPageFlipDew(): void {
   play((c) => {
-    musicBox(c, 784, 0.12, 0.1);
-    musicBox(c, 1047, 0.24, 0.09);
+    musicBox(c, 784, 0.12, 0.24);
+    musicBox(c, 1047, 0.24, 0.22);
   });
 }
 
-/** ⑥ 그림 완성 = B "붓 마무리"(보드 img-b) — 붓 스윕 + 따뜻한 화음이 스며듦. */
-export function sfxImageReady(): void {
-  play((c) => {
-    noise(c, { from: 2400, to: 600, dur: 0.3, vol: 0.14 });
-    [262, 330, 392].forEach((f) =>
-      tone(c, { f, at: 0.15, dur: 0.9, vol: 0.17, a: 0.15, type: "triangle" }),
-    );
-  });
-}
+/*
+ * ⑥ 그림 완성("붓 마무리") — **폐지**(편집장 판정 2026-08-03).
+ * 20장이 도착하는 화면에서 장식음이었고, 그림이 뜨는 것은 화면이 이미 말한다.
+ * 폐지와 함께 PreviewStory의 400ms 디바운스 타이머도 사라진다(그 타이머는 이 소리만의 장치였다).
+ */
 
 /** ⑧ 결제 성공(부모) = C "차임 2음(상행)"(보드 pay-c) — 솔→도. 짧고 신뢰감(토스 문법). */
 export function sfxPaymentSuccess(): void {
@@ -263,6 +226,10 @@ export function sfxLibraryResume(): void {
  * 유일한 **루프** 큐다. 한 사이클(15음 × 0.45s ≈ 6.75s)을 스케줄하고 타이머로 이어 붙인다 —
  * 대기가 얼마나 길지 모르기 때문(이미지 생성 수십 초). 반드시 정지 핸들을 잡아 둘 것:
  * 화면을 떠나며 끄지 않으면 **다음 화면까지 따라간다**.
+ *
+ * 🔊 **크기 2배**(편집장 판정 2026-08-03). 실측 −41.3dB로 팔레트 최저였고, 이 화면에서
+ * 유일하게 "뭔가 일어나는 중"을 알리는 소리인데 배경음이 깔리면 통째로 묻혔다.
+ * 음표·사이클 길이는 그대로 — 루프라 음색을 건드리면 반복이 금방 거슬린다.
  */
 const AMBIENT_CYCLE_MS = 6750;
 const AMBIENT_NOTES = [
@@ -275,9 +242,9 @@ export function startWaitAmbient(): () => void {
   const cycle = () => {
     if (stopped) return;
     play((c) => {
-      AMBIENT_NOTES.forEach((f, i) => tone(c, { f, at: i * 0.45, dur: 0.8, vol: 0.11 }));
-      tone(c, { f: 2093, at: 2.2, dur: 1, vol: 0.05 });
-      tone(c, { f: 2349, at: 5.0, dur: 1, vol: 0.05 });
+      AMBIENT_NOTES.forEach((f, i) => tone(c, { f, at: i * 0.45, dur: 0.8, vol: 0.22 }));
+      tone(c, { f: 2093, at: 2.2, dur: 1, vol: 0.1 });
+      tone(c, { f: 2349, at: 5.0, dur: 1, vol: 0.1 });
     });
   };
   cycle();
@@ -292,14 +259,15 @@ export function startWaitAmbient(): () => void {
   };
 }
 
-/** 테스트·검수용 — 팔레트 전 큐의 이름과 호출부(문서 대조용). 런타임 미사용. */
+/**
+ * 테스트·검수용 — 팔레트 전 큐의 이름과 호출부(문서 대조용). 런타임 미사용.
+ * 2026-08-03 편집장 청취 정리로 10 → 7. 뺀 셋(send·receive·image-ready)은 폐지이지
+ * 미배선이 아니다 — 함수 자체가 없으므로 orphan producer가 남지 않는다.
+ */
 export const UX_SFX_PALETTE = [
   "app-enter",
   "card-tap",
-  "send",
-  "receive",
   "page-flip-dew",
-  "image-ready",
   "wait-ambient",
   "payment-success",
   "book-complete",

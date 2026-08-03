@@ -7,6 +7,7 @@ import {
   pickSfxSrc,
   playbackRateForCue,
   vibrateForCue,
+  volumeForCue,
   readSfxMuted,
   writeSfxMuted,
   type SfxCue,
@@ -20,7 +21,8 @@ export function useSfx() {
     if (readSfxMuted(localStorage)) return;
     try {
       const audio = new Audio(pickSfxSrc(cue));
-      audio.volume = 0.55;
+      // 큐별 볼륨 — 정책은 sfxCore.SFX_VOLUME이 원본(등장음만 낮다, 편집장 판정 2026-08-03)
+      audio.volume = volumeForCue(cue);
       // card-select 피치 변주 재개(사용자 확정 2026-07-14) — 샘플은 단일 유지, 정책은 sfxCore.playbackRateForCue.
       audio.playbackRate = playbackRateForCue(cue);
       void audio.play().catch(() => {});

@@ -24,6 +24,26 @@ export const SFX_VARIANTS: Record<SfxCue, string[]> = {
   "fragment-embed": ["/sfx/fragment-embed.mp3"],
 };
 
+/**
+ * 큐별 재생 볼륨 — 기본 0.55.
+ *
+ * 예전엔 `useSfx`가 모든 mp3에 0.55를 그대로 먹였다. 그 결과 **카드가 뜨는 소리**가
+ * **아이가 카드를 누르는 소리**(합성 ②)보다 9dB 컸다 — 손이 닿은 쪽이 더 조용한 역전.
+ * 편집장 판정(2026-08-03): 등장은 조금 낮추고 탭을 크게. 여기서 낮추는 건 등장 하나뿐이라
+ * 큐마다 값을 갖게 하고, 나머지는 기존 0.55를 유지한다(조각·장면 완성의 크기는 판정 대상이 아니었다).
+ */
+export const SFX_VOLUME: Record<SfxCue, number> = {
+  "card-appear": 0.46, // −1.5dB. "아주 조금만 작게"
+  "card-select": 0.55, // 미재생(합성 ②로 대체) — 되살릴 때를 위한 기준값
+  "scene-complete": 0.55,
+  "fragment-collect": 0.55, // 미재생
+  "fragment-embed": 0.55,
+};
+
+export function volumeForCue(cue: SfxCue): number {
+  return SFX_VOLUME[cue] ?? 0.55;
+}
+
 export function pickSfxSrc(cue: SfxCue, rand: () => number = Math.random): string {
   const variants = SFX_VARIANTS[cue];
   return variants[Math.min(variants.length - 1, Math.floor(rand() * variants.length))];
