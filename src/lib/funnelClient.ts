@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { activeExperiment, assignedArm } from '@/lib/experiments';
 
 /**
  * 결제 퍼널 3단계 보고 — 프런트에서만 관측 가능한 단계를 서버 카운터에 올린다.
@@ -159,6 +160,26 @@ function funnelMarket(): string {
   }
 }
 
+/**
+ * 지금 이 브라우저가 속한 **실험군**. 활성 실험이 없으면 `'none'`.
+ *
+ * 호출부(`trackFunnel(stage)`)는 실험의 존재를 모른다 — 알아야 한다면 실험을 켤 때마다
+ * 계측 호출 30곳을 고쳐야 하고, 한 곳만 놓쳐도 그 단계가 실험에서 빠져 퍼널이 어긋난다.
+ * 배정·판정 규칙은 `experiments.ts`가 단일 소스다(테스트 동반).
+ */
+function funnelVariant(): string {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    return assignedArm(
+      activeExperiment(today),
+      typeof localStorage !== 'undefined' ? localStorage : null,
+      Math.random(),
+    );
+  } catch {
+    return 'none';
+  }
+}
+
 export function trackFunnel(stage: ClientFunnelStage): void {
   try {
     // 세션 1회 가드 — sessionStorage에 단계 이름 플래그만 남는다(PII 아님).
@@ -183,7 +204,7 @@ export function trackFunnel(stage: ClientFunnelStage): void {
           hour: new Date().getUTCHours(),
           source: funnelSource(),
           market: funnelMarket(),
-          // variant는 A/B 인프라(P3)가 들어오면 채운다. 그때까지 서버가 'none'으로 접는다.
+          variant: funnelVariant(),
         },
       });
       // 실패하면 세션 1회 플래그를 **되돌린다** — 안 그러면 이 세션에서 영영 재시도가 없다.

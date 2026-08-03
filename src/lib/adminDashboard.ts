@@ -88,6 +88,13 @@ export const fetchSourceStats  = (r: Range) => call<SourceRow[]>('admin_source_s
 export const fetchErrorFeed    = (r: Range) => call<ErrorRow[]>('admin_error_feed', args(r, false));
 export const fetchMarketStats  = (r: Range) => call<MarketRow[]>('admin_market_stats', args(r, false));
 export const fetchBookLangStats = (r: Range) => call<BookLangRow[]>('admin_book_language_stats', args(r, false));
+
+/** 실험 결과 원수. 판정은 `experiments.ts`의 `experimentVerdict`가 한다(테스트 동반). */
+export interface ExperimentRow {
+  variant: string; visits: number; previews: number; paywalls: number; payments: number;
+}
+export const fetchExperimentResults = (from: string, to?: string | null) =>
+  call<ExperimentRow[]>('admin_experiment_results', { p_from: from, p_to: to || null });
 export const fetchThemeStats   = (days: number) => call<ThemeRow[]>('admin_theme_stats', { p_days: days });
 export const fetchUnitEconomics = (days: number) => call<UnitEconomics>('admin_unit_economics', { p_days: days });
 

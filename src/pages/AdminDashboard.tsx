@@ -22,12 +22,14 @@ import {
 } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import { activeExperiment, experimentVerdict } from '@/lib/experiments';
 import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
-  fetchUnitEconomics, hourInZone, bookLangDemand, MARKET_UTC_OFFSET, stageLabel, themeLabel,
-  type BookLangRow, type DailyRow, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  fetchUnitEconomics, fetchExperimentResults, hourInZone, bookLangDemand, MARKET_UTC_OFFSET,
+  stageLabel, themeLabel,
+  type BookLangRow, type DailyRow, type ExperimentRow, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
   type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
@@ -102,6 +104,7 @@ const AdminDashboard = () => {
   const [hourly, setHourly] = useState<HourlyRow[]>([]);
   const [markets, setMarkets] = useState<MarketRow[]>([]);
   const [bookLangs, setBookLangs] = useState<BookLangRow[]>([]);
+  const [expRows, setExpRows] = useState<ExperimentRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -143,6 +146,15 @@ const AdminDashboard = () => {
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
       setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl);
+
+      /**
+       * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
+       * 필터에 아무것도 안 걸려 빈 표가 뜨고, 보는 사람은 "실험이 실패했나"로 읽는다.
+       * 구간은 레지스트리의 기간을 그대로 쓴다 — 안 그러면 이전 실험의 'control'과
+       * 이번 실험의 'control'이 한 줄로 합쳐진다.
+       */
+      const exp = activeExperiment(new Date().toISOString().slice(0, 10));
+      setExpRows(exp ? await fetchExperimentResults(exp.startsOn, exp.endsOn ?? null) : []);
       setForbidden(false); setLoadError(null); setFetchedAt(Date.now());
     } catch (err) {
       if (!mounted.current) return;
@@ -529,6 +541,57 @@ const AdminDashboard = () => {
             </ResponsiveContainer>
           )}
         </Section>
+
+        {/* 실험 — 활성 실험이 없으면 섹션 자체를 띄우지 않는다. 빈 표는 "실패했나"로 읽힌다. */}
+        {expRows.length > 0 && (() => {
+          const stats = expRows.map((r) => ({
+            arm: r.variant,
+            // 분모는 **미리보기 도달**이다 — 페이월 앞의 진짜 분모(DASHBOARD.md ④와 같은 정의).
+            exposed: r.previews,
+            converted: r.payments,
+          }));
+          const v = experimentVerdict(stats);
+          return (
+            <Section title="실험" note="판정은 화면이 아니라 테스트된 규칙이 합니다.">
+              <div className={`mb-3 rounded-2xl border p-3 ${
+                v.kind === 'winner' ? 'border-secondary bg-card' : 'border-border bg-muted'
+              }`}>
+                <p className="text-xs font-bold text-foreground break-keep">
+                  {v.kind === 'winner'
+                    ? `승자: ${v.arm} (+${v.liftPct}% · 확신도 ${v.confidence}%)`
+                    : v.kind === 'no_difference' ? '차이 없음' : '아직 판단할 수 없습니다'}
+                </p>
+                {v.kind !== 'winner' && (
+                  <p className="mt-0.5 text-[11px] text-muted-foreground break-keep">{v.reason}</p>
+                )}
+              </div>
+              <div className="-mx-4 overflow-x-auto px-4">
+                <table className="w-full min-w-[420px] text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="py-1 text-left font-normal">군</th>
+                      <th className="py-1 text-right font-normal">미리보기</th>
+                      <th className="py-1 text-right font-normal">결제</th>
+                      <th className="py-1 text-right font-normal">전환율</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expRows.map((r) => (
+                      <tr key={r.variant} className="border-t border-border">
+                        <td className="py-1.5 font-bold text-foreground">{r.variant}</td>
+                        <td className="py-1.5 text-right text-foreground">{r.previews}</td>
+                        <td className="py-1.5 text-right text-foreground">{r.payments}</td>
+                        <td className="py-1.5 text-right font-bold text-foreground">
+                          {pct(r.previews ? Math.round((r.payments / r.previews) * 10000) / 100 : null)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Section>
+          );
+        })()}
 
         <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가).">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
