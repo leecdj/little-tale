@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
+  AlertTriangle, ArrowLeft, ChevronRight, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -80,13 +80,44 @@ function KpiCard({
   );
 }
 
-function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+/**
+ * 섹션은 **접힌 채로 시작한다**(`open`으로 열 것만 연다).
+ *
+ * 왜: 지표가 12개로 불면서 전부 펼쳐두면 폰에서 스크롤만 길어지고 아무것도 안 읽힌다.
+ * 계기판의 일은 "전부 보여주기"가 아니라 **"봐야 할 것을 위로 올리기"**다.
+ * `<details>`를 쓰는 이유는 접힘 상태가 브라우저 기본 동작이라 키보드·스크린리더가
+ * 그대로 동작하기 때문이다(직접 만든 토글은 그걸 다시 구현해야 한다).
+ */
+function Section({
+  title, note, children, open = false, right,
+}: {
+  title: string; note?: string; children: React.ReactNode; open?: boolean; right?: React.ReactNode;
+}) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-4">
-      <h2 className="text-sm font-bold text-foreground break-keep">{title}</h2>
-      {note && <p className="mt-0.5 text-[11px] text-muted-foreground break-keep">{note}</p>}
-      <div className="mt-3">{children}</div>
-    </section>
+    <details open={open} className="group rounded-2xl border border-border bg-card">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 p-4 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+          aria-hidden
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-foreground break-keep">{title}</span>
+          {note && <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground break-keep">{note}</span>}
+        </span>
+        {/* 접혀 있어도 핵심 값 하나는 보인다 — 열지 않고도 "봐야 하나"를 판단할 수 있게. */}
+        {right && <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">{right}</span>}
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
+  );
+}
+
+/** 지표 묶음의 경계. 12개가 한 줄로 이어지면 어디까지가 한 주제인지 안 보인다. */
+function GroupLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="px-1 pt-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+      {children}
+    </h2>
   );
 }
 
@@ -325,6 +356,43 @@ const AdminDashboard = () => {
           </div>
         )}
 
+        {/**
+         * 오늘의 세 줄. 나머지 지표 열두 개는 이 셋을 설명하려고 있는 것이다 —
+         * 살아남는가(전환율) · 스스로 자라는가(K) · 어디가 새는가.
+         * 이걸 위로 올리지 않으면 스크롤 어딘가에 묻혀서 아무도 안 본다.
+         */}
+        <section className="rounded-2xl border border-border bg-card p-4" aria-label="오늘의 요약">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <p className="text-[11px] text-muted-foreground">살아남는가 · 전환율</p>
+              <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[conversionVerdict(conversion)]}`}>
+                <VerdictIcon verdict={conversionVerdict(conversion)} />
+                {pct(conversion)}
+              </p>
+              <p className="text-[11px] text-muted-foreground">생사선 4.66% — 아래면 팔수록 손해</p>
+            </div>
+            <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+              <p className="text-[11px] text-muted-foreground">스스로 자라는가 · K</p>
+              <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[kFactorVerdict(viral?.k_factor ?? null)]}`}>
+                <VerdictIcon verdict={kFactorVerdict(viral?.k_factor ?? null)} />
+                {viral?.k_factor != null ? viral.k_factor : '—'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">광고로는 목표의 2.4%뿐</p>
+            </div>
+            <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+              <p className="text-[11px] text-muted-foreground">어디가 새는가</p>
+              <p className="mt-0.5 text-base font-bold text-foreground break-keep">
+                {drop ? `${stageLabel(drop.from)} → ${stageLabel(drop.to)}` : '—'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {drop ? `${Math.round(drop.lostPct)}% 이탈 — 가장 큰 구멍` : '데이터가 쌓이면 표시됩니다'}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <GroupLabel>퍼널</GroupLabel>
+
         {/* KPI 카드 — 클릭하면 아래 상세가 바뀐다 */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <KpiCard label="홈 방문" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
@@ -350,17 +418,8 @@ const AdminDashboard = () => {
           <KpiCard label="유입경로" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
         </div>
 
-        {drop && (
-          <div className="rounded-2xl border border-border bg-card p-3">
-            <p className="text-xs text-muted-foreground break-keep">
-              가장 크게 새는 곳: <span className="font-bold text-foreground">{stageLabel(drop.from)} → {stageLabel(drop.to)}</span>
-              {' '}({Math.round(drop.lostPct)}% 이탈)
-            </p>
-          </div>
-        )}
-
         {focus === 'funnel' && (
-          <Section title="퍼널" note="위에서 아래로 뚝 떨어지는 곳이 문제 지점입니다.">
+          <Section title="퍼널" note="위에서 아래로 뚝 떨어지는 곳이 문제 지점입니다." open>
             {funnel.length === 0 ? <Empty /> : (
               <ResponsiveContainer width="100%" height={Math.max(180, funnel.length * 30)}>
                 <BarChart data={funnel.map((r) => ({ ...r, label: stageLabel(r.stage) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
@@ -444,7 +503,8 @@ const AdminDashboard = () => {
         {/* 두 표를 나눈 이유: 이 제품은 채팅은 한국어로 하고 **책만** 다른 언어를 고른다.
             한국 방문자가 영어 책을 만들 수 있으므로 "어디서 왔나"와 "무엇을 원했나"는
             다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
-        <Section title="시장별 (방문자)" note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준.">
+        <GroupLabel>성장</GroupLabel>
+        <Section title="시장별 (방문자)" note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준." right={`${markets.length}개 시장`}>
           {markets.length === 0 ? <Empty /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
@@ -479,7 +539,7 @@ const AdminDashboard = () => {
           )}
         </Section>
 
-        <Section title="책 언어별 (선택)" note="번역할 가치가 있나 — 해외를 안 열어도 오늘부터 쌓입니다.">
+        <Section title="책 언어별 (선택)" note="번역할 가치가 있나 — 해외를 안 열어도 오늘부터 쌓입니다." right={bookLangs[0] ? `${bookLangs[0].book_lang} ${pct(bookLangs[0].share)}` : undefined}>
           {bookLangs.length === 0 ? <Empty /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
@@ -549,6 +609,8 @@ const AdminDashboard = () => {
         <Section
           title="바이럴"
           note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
+          right={viral?.k_factor != null ? `K ${viral.k_factor}` : undefined}
+          open
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <KpiCard
@@ -620,7 +682,8 @@ const AdminDashboard = () => {
           );
         })()}
 
-        <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가).">
+        <GroupLabel>돈</GroupLabel>
+        <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가)." right={unit ? won(unit.ltv_krw) : undefined}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} />
             <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`${unit?.repeat_buyers ?? 0}명`} />
@@ -633,7 +696,8 @@ const AdminDashboard = () => {
           </div>
         </Section>
 
-        <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다.">
+        <GroupLabel>문제</GroupLabel>
+        <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다." right={errors.length ? `${errors.length}건` : "0건"} open={errors.length > 0}>
           {errors.length === 0 ? (
             <p className="text-xs text-muted-foreground break-keep">기록된 실패가 없습니다.</p>
           ) : (
