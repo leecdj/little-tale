@@ -241,6 +241,33 @@ export function stripCodeFences(content: string): string {
   return content.replace(/^```[\s\S]*?^```/gm, "");
 }
 
+/**
+ * **감사 예산.** BACKLOG에는 층별 상한(NOW 5·NEXT 15·LATER 30)이 있는데 **감사 생산에는
+ * 상한이 없었다.** 그래서 압력이 전부 한쪽으로 흘렀다 — 2026-07-27~08-03 8일 동안 감사
+ * 리포트가 20건 생산됐고(총 24건), 그 산출물이 BACKLOG를 66항목까지 밀어 LATER가
+ * 30/30 포화에 이르렀다. 제품은 그 사이 런칭하지 않았다.
+ *
+ * 감사는 "해야 할 일"을 **늘리기만** 하고 줄이지 않는다. 그래서 편집장이 2026-08-03에
+ * **런칭 전 신규 감사 0(동결)**을 승인했다. 이 체크는 그 결정을 산문이 아니라
+ * **CI 차단**으로 만든다 — `checkKernelSize`가 커널 비대를 막는 것과 같은 모양이다.
+ *
+ * **계약이지 프록시가 아니다**(커널 §객관성 분류): 목표가 "감사 총량을 늘리지 않는다"이고
+ * 세는 값이 곧 그 총량이라 Goodhart 여지가 없다. 품질을 세지 않으므로 우회 유인도 없다.
+ *
+ * ⚠️ **막는 게 목적이지 영원히 금지하는 게 아니다.** 런칭 후 새 감사가 필요하면
+ * `max`를 올리는 커밋을 명시적으로 남긴다 — 그 한 줄이 "지금 감사를 하나 더 늘린다"는
+ * 의식적 결정의 기록이 된다. 몰래 늘어나는 것만 막는다.
+ */
+export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): string[] {
+  const n = auditFiles.length;
+  return n > max
+    ? [`docs/audits 리포트 ${n}건 > 예산 ${max}건 — 런칭 전 감사 동결(편집장 2026-08-03). 새 감사가 필요하면 checkAuditBudget의 max를 올리는 커밋을 남긴다`]
+    : [];
+}
+
+/** 2026-08-03 동결 시점의 실제 개수. 올리려면 의식적 커밋이 필요하다(위 주석). */
+export const AUDIT_BUDGET = 24;
+
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
 
@@ -270,6 +297,10 @@ export function runLint(): string[] {
   const adrs = collectAdrs("docs/decisions");
   const readme = readFileSync("docs/decisions/README.md", "utf8");
   violations.push(...checkAdrIntegrity(adrs, readme));
+
+  // 감사 예산 — `docs/audits/*.md` 최상위만 센다(patches/ 하위는 감사가 아니라 적용 스크립트).
+  violations.push(...checkAuditBudget(
+    docs.filter((d) => /^docs\/audits\/[^/]+\.md$/.test(d.path)).map((d) => d.path)));
 
   return violations;
 }
