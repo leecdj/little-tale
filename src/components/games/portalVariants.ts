@@ -38,9 +38,9 @@ export type PortalVariantInfo = {
 export const PORTAL_VARIANT_INFO: Record<PortalVariant, PortalVariantInfo> = {
   current: {
     id: "current",
-    label: "현행",
-    what: "빛이 고이고 파문이 퍼진다. 뜸 2초는 저역 페달뿐이라 대부분의 기기에서 무음·정지로 읽힌다.",
-    why: "기준선. 나머지 넷은 이 위에 덧댄 것이라, 바꾼 것만 정확히 비교된다.",
+    label: "구 연출 (빛)",
+    what: "빛이 고이고 파문이 퍼진다. 뜸 2초는 저역 페달뿐이라 대부분의 기기에서 무음·정지로 읽혔다.",
+    why: "2026-08-04 이전의 기본값. 되돌릴 곳이 필요해 남긴다 — GameStage의 portalVariant 기본값 한 줄이면 복귀한다.",
   },
   window: {
     id: "window",
@@ -68,11 +68,18 @@ export const PORTAL_VARIANT_INFO: Record<PortalVariant, PortalVariantInfo> = {
   },
   paper: {
     id: "paper",
-    label: "⑤ 종이가 접힌다",
-    what: "종이 한 장이 화면을 쓸고 지나가며 세계가 펼쳐진다. 빛이 아니라 물건이 화면을 바꾼다.",
-    why: "'마법 빛'은 아이 앱의 공용 관습이다. 종이는 이 제품만의 물성이고 미리보기 책과 이어진다.",
+    label: "⑤ 종이가 접힌다 [확정 · 현재 기본]",
+    what: "종이 한 장이 넘어와 화면을 덮고, 문이 열리는 순간 반대로 넘어가며 세계가 남는다. 빛 띠·고인 빛·불티는 이 판에서 꺼진다 — 소리도 저역 페달 대신 종이 결·접힘·펼침이 뜸 2초를 채운다.",
+    why: "'마법 빛'은 아이 앱의 공용 관습이다. 종이는 이 제품만의 물성이고 미리보기 책과 이어진다 — 게임이 책 속의 한 장면이 된다. 편집장 확정 2026-08-04.",
   },
 };
+
+/**
+ * 제품 기본 문턱 연출 — **되돌리기는 이 한 줄**이다(편집장 확정 2026-08-04: 종이).
+ * `GameStage`의 기본 prop과 `/lab`의 기본 선택이 모두 이 값을 읽는다 — 두 곳이 갈리면
+ * "랩에서 본 것 ≠ 아이가 볼 것"이 된다.
+ */
+export const DEFAULT_PORTAL_VARIANT: PortalVariant = "paper";
 
 export function isPortalVariant(v: string | null | undefined): v is PortalVariant {
   return !!v && (PORTAL_VARIANTS as readonly string[]).includes(v);

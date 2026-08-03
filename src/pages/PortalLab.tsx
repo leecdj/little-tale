@@ -33,6 +33,7 @@ import {
   PORTAL_VARIANTS,
   PORTAL_VARIANT_INFO,
   isPortalVariant,
+  DEFAULT_PORTAL_VARIANT,
   type PortalVariant,
 } from "@/components/games/portalVariants";
 import { FAIRY_COPY_SETS, type FairyCopySetId } from "@/lib/fairyWaitingCopy";
@@ -70,7 +71,9 @@ const isGameId = (v: string | null): v is GameId => GAMES.some((g) => g.id === v
 const PortalLab = () => {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "fairy" ? "fairy" : "portal";
-  const variant: PortalVariant = isPortalVariant(params.get("v")) ? (params.get("v") as PortalVariant) : "current";
+  /** 기본값은 **제품 기본값과 같아야 한다** — 랩이 자기 기본을 따로 들면
+   *  "랩에서 본 것 ≠ 아이가 볼 것"이 되어 비교의 전제가 무너진다(2026-08-04 실측으로 드러남). */
+  const variant: PortalVariant = isPortalVariant(params.get("v")) ? (params.get("v") as PortalVariant) : DEFAULT_PORTAL_VARIANT;
   const game: GameId = isGameId(params.get("game")) ? (params.get("game") as GameId) : "sparkle";
 
   const sfx = useSfx();
@@ -119,6 +122,8 @@ const PortalLab = () => {
           clearTone={GAME_CLEAR_TONE[game]}
           portalCard={entered}
           portalVariant={variant}
+          /* 🔴 랩 플레이는 집계하지 않는다 — 완주율은 아이의 진짜 플레이만 담아야 한다 */
+          countTelemetry={false}
           onContinue={() => {
             setEntered(null);
             setRunKey((k) => k + 1);

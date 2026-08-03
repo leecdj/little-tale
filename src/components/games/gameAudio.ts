@@ -155,6 +155,71 @@ function noise(durMs: number, gain = 0.35, lowpassHz = 1200): void {
   }
 }
 
+/**
+ * 종이 결 한 겹 — 하이패스(고정) + 로우패스(스윕) 직렬로 "종이 대역"만 남긴다.
+ * `noise()`는 로우패스 하나뿐이라 저역 럼블이 남아 종이가 아니라 바람으로 들린다.
+ */
+function paperBurst(o: { atMs: number; durMs: number; gain: number; hp: number; lpFrom: number; lpTo: number }): void {
+  const c = ensure();
+  if (!c || !master || muted) return;
+  try {
+    const t0 = c.currentTime + o.atMs / 1000;
+    const dur = o.durMs / 1000;
+    const frames = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, frames, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < frames; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const hp = c.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(o.hp, t0);
+    const lp = c.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(o.lpFrom, t0);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(60, o.lpTo), t0 + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(o.gain, t0 + Math.min(0.014, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+  } catch {
+    /* 무음 통과 */
+  }
+}
+
+/**
+ * 포털 뜸 — **종이 판**(편집장 확정 2026-08-04, 시안 ⑤ "종이가 접힌다").
+ *
+ * ## 무엇을 고치는가
+ * 구 뜸은 98Hz·196Hz 저역 페달 2초였다. 화성적으로는 도미넌트가 깔려 있었지만 **태블릿·
+ * 노트북 스피커가 그 대역을 못 낸다** — 실기기에서 앞 2초가 통째로 무음으로 들렸고,
+ * 편집장이 "첫음과 두 번째 음 사이 공백"으로 지적한 자리가 정확히 여기다.
+ * 이제 그 2초를 **종이 소리**가 채운다: 집어 들고 · 넘기고 · 접히고 · 펼쳐진다.
+ *
+ * ## 계약은 그대로
+ * 길이 2초(PORTAL_POOL_MS)·조성 무관(노이즈)·뒤이어 오는 펜타 상행과 다운비트는 불변이다.
+ * 저역 페달은 **한 겹만 남긴다** — 화성 뿌리가 사라지면 상행이 붕 뜬다. 다만 들리는 몸통은
+ * 이제 종이 쪽이다.
+ */
+export function sfxPortalPaper(): void {
+  // 화성 뿌리 — 들리진 않아도 상행이 올라설 바닥이다(구 페달의 절반 세기)
+  tone({ from: 98, durMs: 2050, type: "sine", gain: 0.13 });
+  tone({ from: 196, durMs: 2050, type: "triangle", gain: 0.06 });
+  // ① 집어 든다 — 짧은 마찰 두 겹(결)
+  paperBurst({ atMs: 40, durMs: 170, gain: 0.30, hp: 850, lpFrom: 5400, lpTo: 1500 });
+  paperBurst({ atMs: 95, durMs: 80, gain: 0.13, hp: 1600, lpFrom: 6200, lpTo: 2600 });
+  // ② 넘긴다 — 조금 길게, 대역을 낮춰 "두꺼운 장"
+  paperBurst({ atMs: 620, durMs: 240, gain: 0.26, hp: 700, lpFrom: 4200, lpTo: 1100 });
+  // ③ 접힌다 — 저역 "딱". 이게 없으면 종이가 아니라 바람이다
+  paperBurst({ atMs: 1180, durMs: 70, gain: 0.22, hp: 90, lpFrom: 620, lpTo: 220 });
+  tone({ from: 320, to: 180, durMs: 90, type: "triangle", gain: 0.16, delayMs: 1180 });
+  // ④ 펼쳐진다 — 문이 열리는 순간까지 밝아지며 상행에 손을 넘긴다
+  paperBurst({ atMs: 1560, durMs: 460, gain: 0.20, hp: 600, lpFrom: 1400, lpTo: 6000 });
+}
+
 /** 점프 — 위로 솟는 스윕 */
 export function sfxJump(): void {
   tone({ from: 320, to: 720, durMs: 170, type: "triangle", gain: 0.5 });
