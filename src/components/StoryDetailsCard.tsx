@@ -92,7 +92,8 @@ export const StoryDetailsCard = ({
       {/* Header */}
       <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          <BrandFace size={36} />
+          {/* 43 = 36 × 1.2 — 1·2단계 BookCreationCard와 같은 값(그쪽 주석 참조) */}
+          <BrandFace size={43} />
           <ProgressStars total={3} current={3} />
         </div>
         {/* [T6 2026-07-30 CEO] 부제 "어떤 이야기를 만들어볼까요?" 삭제 — 제목이 이미 무엇을

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mascot } from '@/components/ui/Mascot';
 import { CHOICE_DEMO_SETS, choiceCardSrc } from '@/lib/choiceDemoSets';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 import { cn } from '@/lib/utils';
@@ -82,17 +81,12 @@ export const ChoiceDemo = () => {
   return (
     <div ref={ref} className="w-full max-w-[420px] mx-auto">
       <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px]">
-        {/* 화자 표시 — 실제 챗과 같은 "이야기 친구".
-            🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역). 이 역할의 기성 컴포넌트가
-            이미 있다 — ChatBubble·StudioChatLog가 쓰는 Mascot. 새로 만들지 않는다.
-            ⚠️ 여기는 **자리표**라 BrandFace가 아니라 Mascot이다: 실제 챗에서 이 자리는
-            아이가 만든 캐릭터 초상이 차지한다(StudioChatLog `aiAvatarUrl`). 데모가 얼굴을
-            보여주면 진짜 화면과 어긋난다.
-            animate={false}: 이 카드 안에서 이미 4단 시연이 움직이므로 아바타까지 흔들면 과하다. */}
-        <div className="flex items-center gap-2 mb-3.5">
-          <Mascot size={26} animate={false} />
-          <span className="text-xs text-muted-foreground">이야기 친구</span>
-        </div>
+        {/* 🔴 화자 표시를 두지 않는다(2026-08-03 편집장 판정). 아바타 + "이야기 친구" 라벨이
+            있었는데, 이 데모의 일은 **선택이 이야기를 바꾼다**를 보여주는 것이지 누가 말하는지가
+            아니다. 그리고 아바타를 넣는 순간 좌우가 뜻을 갖는다 — 왼쪽 얼굴 = 말하는 사람이라
+            브랜드 얼굴(=아이 본인)을 거기 두면 "AI가 빨간머리 아이"로 읽힌다. 화자를 안 만들면
+            그 문제 자체가 없어진다. 다시 넣고 싶어지면 이 문단부터 읽을 것.
+            🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역) — 빈자리를 아이콘으로 메우지 않는다. */}
 
         {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
             방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
