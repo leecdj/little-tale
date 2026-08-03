@@ -212,6 +212,10 @@ export function score01(s: SlideState): number {
 export function slidePathAt(f01: number): { x: number; y: number } {
   const f = Math.max(0, Math.min(1, f01));
   const y = 88 - f * 80; // 위 88% → 아래 8%
-  const x = 50 + Math.sin(f * Math.PI * 2.2) * 22 * (1 - f * 0.35);
+  // 🔴 [2026-08-04] 곡선 밀도는 **트랙 길이를 따라간다.** 카메라 도입으로 세계가 9화면으로
+  //    펴지면서 2.2π(전 구간 1.1주기)가 한 화면 안에서는 거의 직선이 됐다 — 미끄럼틀이
+  //    직선 활강로로 보였다(실캡처). 주기를 올려 **한 화면에 곡선 하나**가 들어오게 한다.
+  //    진폭은 그대로라 통로가 화면 밖으로 나가지 않는다(x 28~72, 밴드 반폭 8 → 20~80).
+  const x = 50 + Math.sin(f * Math.PI * 9) * 22 * (1 - f * 0.35);
   return { x, y };
 }
