@@ -14,6 +14,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import {
   parseOAuthError,
+  isAuthEmailLanding,
   classifyOAuthFailure,
   socialReturnMessage,
   writeSocialLoginMark,
@@ -210,4 +211,40 @@ test("[배선] 라우트가 채팅 진입을 집행한다 — 홈 클릭만 막�
   );
   // authLoading 동안 리다이렉트하면 로그인한 사용자가 매번 튕긴다 — wait 분기 필수
   assert.match(src, /gate === "wait"/, "authLoading 대기 분기가 없다(로그인 사용자 튕김)");
+});
+
+/* ── 인증 메일 착지 경로 보호 (2026-08-03 실사고) ──────────────────────────────── */
+
+test("🔒 /reset-password는 소셜 복귀 처리가 가로채지 않는다", () => {
+  // 실측 재현: 만료된 재설정 링크가 이 주소로 되돌아온다.
+  //   https://littletale.co.kr/reset-password#error=access_denied&error_code=otp_expired
+  // 이걸 소셜 실패로 읽으면 비밀번호를 잊은 부모가 "소셜 로그인에 실패했어요"를 보고 막힌다.
+  assert.equal(isAuthEmailLanding("/reset-password"), true);
+  assert.equal(isAuthEmailLanding("/reset-password/"), true, "트레일링 슬래시도 같은 화면이다");
+  // 음성 대조 — 소셜이 실제로 돌아오는 경로는 계속 처리돼야 한다.
+  for (const p of ["/login", "/", "/my-library", "/story-studio/preview", "/reset-password-x"]) {
+    assert.equal(isAuthEmailLanding(p), false, `${p}까지 막으면 소셜 실패가 다시 침묵한다`);
+  }
+  assert.equal(isAuthEmailLanding(null), false);
+});
+
+test("🔒 훅이 그 경로에서 실제로 조기 반환한다 (판정만 있고 배선이 없으면 무의미)", () => {
+  const src = readFileSync(new URL("../hooks/useOAuthReturn.ts", import.meta.url), "utf8");
+  assert.match(
+    src,
+    /if\s*\(\s*isAuthEmailLanding\(window\.location\.pathname\)\s*\)\s*return;/,
+    "조기 반환이 사라졌다 — 만료된 재설정 링크가 다시 소셜 실패로 오분류된다",
+  );
+  // 조기 반환은 parseOAuthError **앞**이어야 한다. 뒤면 표식이 이미 쓰여 유령 배너가 남는다.
+  assert.ok(
+    src.indexOf("isAuthEmailLanding(") < src.indexOf("parseOAuthError("),
+    "조기 반환이 parseOAuthError 뒤로 밀렸다 — 소셜 실패 표식이 먼저 쓰인다",
+  );
+});
+
+test("🔒 만료 화면이 도달 가능하고 만료를 만료라고 말한다", () => {
+  const src = readFileSync(new URL("../pages/ResetPassword.tsx", import.meta.url), "utf8");
+  assert.match(src, /error_code"\)\s*===\s*"otp_expired"/, "만료 판정이 사라졌다");
+  assert.match(src, /링크가 만료됐어요/, "만료 전용 문구가 사라졌다");
+  assert.match(src, /새 링크 받기/, "여기서 나가는 길이 사라지면 막다른 화면이 된다");
 });

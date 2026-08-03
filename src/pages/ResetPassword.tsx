@@ -33,6 +33,17 @@ const ResetPassword = () => {
    * 이 화면은 결제 고객의 **유일한 계정 복구 경로**다(책은 계정에 묶여 있고 "평생 소장"을 약속한다).
    * 링크가 만료된 부모가 여기서 막히면 산 물건에 못 들어간다 → 폼을 아예 안 여는 것이 맞다.
    */
+  /**
+   * 만료된 링크로 들어왔는가. GoTrue가 `#error=access_denied&error_code=otp_expired`를 달아
+   * 이 주소로 되돌려보낸다(실측 2026-08-03 재현). **첫 렌더에 한 번만** 읽는다 — 해시는
+   * 이후 바뀌지 않고, 매 렌더 파싱하면 문구가 깜빡일 이유만 생긴다.
+   */
+  const [expired] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const h = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
+    return new URLSearchParams(h).get("error_code") === "otp_expired";
+  });
+
   useEffect(() => {
     const isRecoverySession = (session: { user?: { is_anonymous?: boolean } } | null): boolean =>
       !!session && session.user?.is_anonymous !== true;
@@ -72,19 +83,26 @@ const ResetPassword = () => {
 
       <div className="max-w-md mx-auto px-4 py-8">
         {!ready ? (
-          /* [PRD-P0-002] 막다른 화면을 만들지 않는다 — 여기서 나가는 길이 곧 계정 복구 경로다. */
+          /* [PRD-P0-002] 막다른 화면을 만들지 않는다 — 여기서 나가는 길이 곧 계정 복구 경로다.
+             🔴 이 화면은 2026-08-03까지 **도달 불가능한 죽은 코드**였다 — 만료 링크가 달고 오는
+             `#error=`를 `useOAuthReturn`이 소셜 실패로 오분류해 /login으로 밀어냈기 때문이다. */
           <div className="text-center text-sm text-muted-foreground space-y-3 py-10">
-            <p className="text-foreground font-semibold">재설정 링크를 확인할 수 없어요</p>
+            <p className="text-foreground font-semibold">
+              {expired ? "링크가 만료됐어요" : "재설정 링크를 확인할 수 없어요"}
+            </p>
             <p className="text-xs leading-relaxed">
-              메일로 받은 재설정 링크로 다시 들어와주세요.<br />
-              링크는 일정 시간이 지나면 만료돼요.
+              {expired ? (
+                <>비밀번호 재설정 링크는 한 시간 동안만 열려요.<br />아래에서 새 링크를 받으시면 돼요.</>
+              ) : (
+                <>메일로 받은 링크로 다시 들어와주세요.<br />링크는 한 시간이 지나면 만료돼요.</>
+              )}
             </p>
             <Button
               variant="hero"
               onClick={() => navigate("/login")}
               className="h-11 rounded-xl font-bold px-6"
             >
-              재설정 메일 다시 받기
+              새 링크 받기
             </Button>
           </div>
         ) : (
