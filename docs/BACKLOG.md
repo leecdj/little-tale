@@ -70,6 +70,8 @@
 - [ ] **[결제] 결제 flow P2 묶음 4건** — 회원 탈퇴 0건(처리방침 "준비 중" 자인) · Toss 성공 축하 연출 부재(mock 분기에만 존재) · `pending`/`failed` 주문 무제한 누적 · `PaymentFail` 원장 미전이. 진실 = `docs/audits/2026-07-30-payment-account-flow.md` §B P2. (M)
 - [ ] **[데이터] `character-portraits` 영구 고아를 회수한다** — 조연 초상 경로가 어디에도 기록 안 됨(`helperPortrait.ts` — `storyDeletionPlan.ts:13-16`이 자인). 선행 = 경로를 story에 기록 or GC 배치 설계. `[확인법]` 스토리 삭제 후 그 초상 객체 0. (M)
 
+- [ ] **[계측] 💡 게이트 `wait` 재호출이 퍼널을 이중계상하는지 실측한다** — `HomePage.handleStartStory`는 `gate === 'wait'`(세션 해석 중)면 예약만 하고 return하는데, **그 전에 이미** `trackFunnel('story_start_clicked')`·`prefetchQ1Voice`·`savePendingStoryStart`·`clearPerStorySession`을 실행한다. 세션 확정 후 effect가 같은 함수를 다시 부르므로 전부 2회 실행된다(입장음만 #856이 위치 이동으로 해소). 위험은 **분모 왜곡**이다 — `story_start_clicked`가 부풀면 `chat_gate_blocked` 대비 비율, 즉 "게이트 비용"이 실제보다 **낮게** 보인다(방향성 있는 왜곡). ⚠️ 규모 미측정 — `useAuth.loading`은 localStorage 조회라 창이 매우 좁고, 실사용자보다 자동화·빠른 재방문에서 걸릴 가능성이 크다. **실측이 착수 조건**: 크기를 모른 채 리팩터하면 과투자다. 해소안(실측 후) = `handleStartStory`를 "게이트 판정(순수)"과 "진입 부작용(1회성)"으로 분리. `[확인법]` 같은 세션에서 `story_start_clicked`가 수 초 내 2회 찍힌 빈도 1건 보고. (S)
+
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
 
 - [ ] **🔴 [안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마·런칭 전 필수)** — 조건: `⏳재저작-챗` **완료 선언 직후 자동 착수**(지금 돌리면 재저작으로 두 번 돈다). 키워드 스캔은 통과, 문맥 위험(모방·열·낙하·섭취·동물 취급·정서·낯선 사람) 미검증. 기준(P15)은 `companion-copy-review` 스킬 반영 완료 — 실행만 잔여(시트 8경로×6테마 ≈480턴). `[확인법]` 테마별 judge 리포트 6건. (L)
