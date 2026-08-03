@@ -146,8 +146,8 @@ test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 �
     assert.ok(new RegExp(`bumpFunnel\\("${stage}"[),]`).test(server),
       `서버 계측 ${stage}가 사라졌다 — 책 품질 경로 분해가 불가능해진다(docs/DASHBOARD.md ③)`);
     // 언어 축이 빠지면 "영어 책은 몇 %가 폴백인가"를 못 본다 = 글로벌 판단 근거 상실.
-    assert.ok(new RegExp(`bumpFunnel\\("${stage}", \\{ market:`).test(server),
-      `서버 계측 ${stage}에 market 축이 없다 — 언어별 저작 폴백률을 볼 수 없다`);
+    assert.ok(new RegExp(`bumpFunnel\\("${stage}", \\{ bookLang:`).test(server),
+      `서버 계측 ${stage}에 bookLang 축이 없다 — "번역할 가치가 있나"를 볼 수 없다`);
   }
 
   const preview = stripComments(at("pages", "PreviewStory.tsx"));
@@ -188,7 +188,7 @@ test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 �
   for (const c of bumpCalls) {
     assert.match(
       c,
-      /^bumpFunnel\("[a-z0-9_]{1,40}"(, \{ (hour|source|variant|market): [A-Za-z|| .]+ \})?\)$/,
+      /^bumpFunnel\("[a-z0-9_]{1,40}"(, \{ (hour|source|variant|market|bookLang): [A-Za-z|| .]+ \})?\)$/,
       `bumpFunnel에 리터럴 단계명·집계 축이 아닌 값이 들어갔다 — PII 유출 경로가 된다: ${c}`,
     );
     for (const banned of ["storyId", "userId", "email", "user.id", "childName"]) {

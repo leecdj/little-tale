@@ -25,9 +25,9 @@ import { useAuth } from '@/hooks/useAuth';
 import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
-  fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats, fetchUnitEconomics,
-  hourInZone, marketReadiness, MARKET_UTC_OFFSET, stageLabel, themeLabel,
-  type DailyRow, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
+  fetchUnitEconomics, hourInZone, bookLangDemand, MARKET_UTC_OFFSET, stageLabel, themeLabel,
+  type BookLangRow, type DailyRow, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
   type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
@@ -101,6 +101,7 @@ const AdminDashboard = () => {
   const [kpi, setKpi] = useState<KpiSummary | null>(null);
   const [hourly, setHourly] = useState<HourlyRow[]>([]);
   const [markets, setMarkets] = useState<MarketRow[]>([]);
+  const [bookLangs, setBookLangs] = useState<BookLangRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -129,7 +130,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -137,10 +138,11 @@ const AdminDashboard = () => {
         fetchHourlyStats({ ...r, days: Math.max(days, 14) }),
         fetchMarketStats({ ...r, days: Math.max(days, 30) }),
         fetchUnitEconomics(90),
+        fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
-      setHourly(h); setMarkets(m); setUnit(u);
+      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl);
       setForbidden(false); setLoadError(null); setFetchedAt(Date.now());
     } catch (err) {
       if (!mounted.current) return;
@@ -424,21 +426,21 @@ const AdminDashboard = () => {
           )}
         </Section>
 
-        <Section
-          title="시장별"
-          note="해외를 열 가치가 있나 — 전환율보다 먼저 볼 것은 폴백률입니다."
-        >
+        {/* 두 표를 나눈 이유: 이 제품은 채팅은 한국어로 하고 **책만** 다른 언어를 고른다.
+            한국 방문자가 영어 책을 만들 수 있으므로 "어디서 왔나"와 "무엇을 원했나"는
+            다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
+        <Section title="시장별 (방문자)" note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준.">
           {markets.length === 0 ? <Empty /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
-                <table className="w-full min-w-[520px] text-xs">
+                <table className="w-full min-w-[420px] text-xs">
                   <thead>
                     <tr className="text-muted-foreground">
                       <th className="py-1 text-left font-normal">시장</th>
                       <th className="py-1 text-right font-normal">방문</th>
+                      <th className="py-1 text-right font-normal">미리보기</th>
                       <th className="py-1 text-right font-normal">결제</th>
                       <th className="py-1 text-right font-normal">전환율</th>
-                      <th className="py-1 text-right font-normal">저작 폴백률</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -446,10 +448,41 @@ const AdminDashboard = () => {
                       <tr key={m.market} className="border-t border-border">
                         <td className="py-1.5 font-bold text-foreground">{m.market}</td>
                         <td className="py-1.5 text-right text-foreground">{m.visits}</td>
+                        <td className="py-1.5 text-right text-foreground">{m.previews}</td>
                         <td className="py-1.5 text-right text-foreground">{m.payments}</td>
-                        <td className="py-1.5 text-right text-foreground">{pct(m.conversion)}</td>
-                        <td className={`py-1.5 text-right font-bold ${VERDICT_CLASS[marketReadiness(m.fallback_rate)]}`}>
-                          {pct(m.fallback_rate)}
+                        <td className="py-1.5 text-right font-bold text-foreground">{pct(m.conversion)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
+                해외에 열기 전까지는 거의 <b className="text-foreground">ko 한 줄</b>입니다. 그게 정상이고,
+                여는 날부터 자동으로 채워집니다.
+              </p>
+            </>
+          )}
+        </Section>
+
+        <Section title="책 언어별 (선택)" note="번역할 가치가 있나 — 해외를 안 열어도 오늘부터 쌓입니다.">
+          {bookLangs.length === 0 ? <Empty /> : (
+            <>
+              <div className="-mx-4 overflow-x-auto px-4">
+                <table className="w-full min-w-[420px] text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="py-1 text-left font-normal">책 언어</th>
+                      <th className="py-1 text-right font-normal">권수</th>
+                      <th className="py-1 text-right font-normal">비중</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookLangs.map((b) => (
+                      <tr key={b.book_lang} className="border-t border-border">
+                        <td className="py-1.5 font-bold text-foreground">{b.book_lang}</td>
+                        <td className="py-1.5 text-right text-foreground">{b.books}</td>
+                        <td className={`py-1.5 text-right font-bold ${VERDICT_CLASS[bookLangDemand(b.share)]}`}>
+                          {pct(b.share)}
                         </td>
                       </tr>
                     ))}
@@ -457,9 +490,12 @@ const AdminDashboard = () => {
                 </table>
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
-                결정론 저작은 한국어 전용입니다. 다른 언어는 LLM 폴백으로 떨어져 품질이 내려가고
-                원가가 오릅니다 — 폴백률이 그 언어가 아직 우리 제품인지 아닌지를 말해줍니다.
-                팔레트 재저작(가장 비싼 일)을 시작하기 전에 이 숫자를 먼저 보세요.
+                한국 부모가 어떤 언어의 책을 원하는지입니다. 비중 10% 이상이면 그 언어 번역을
+                우선순위 위로 올릴 근거가 됩니다.
+                <br />
+                ⚠️ 지금은 <b className="text-foreground">고른 언어와 무관하게 한국어 책이 나갑니다</b> —
+                결정론 저작이 언어를 보지 않습니다. 그래서 이 표는 품질이 아니라 <b className="text-foreground">수요</b>만
+                읽는 데 씁니다.
               </p>
             </>
           )}
