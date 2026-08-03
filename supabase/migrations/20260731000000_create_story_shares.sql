@@ -28,6 +28,13 @@ alter table public.story_shares enable row level security;
 
 -- 소유자만 자기 링크를 **읽는다**(링크 복사·취소 UI가 필요로 함).
 -- ⚠️ `TO authenticated` 명시 — stories 정책의 TO 절 부재(감사 P2-4)를 이 테이블로 확대하지 않는다.
+--
+-- [2026-08-04] `drop ... if exists` 선행 — 이 파일에서 **유일하게 멱등하지 않던 문장**이다.
+-- Postgres는 `create policy`에 `if not exists`를 지원하지 않아, 이 표가 이미 있는 환경에서
+-- 재실행하면 "policy already exists"로 마이그레이션 전체가 실패했다(이 리포가 SQL Editor
+-- 복붙으로 운영돼 온 탓에 원격 이력이 비어 있고, `db push`는 이 파일부터 다시 민다).
+-- drop→create는 같은 트랜잭션 안이라 정책이 비는 순간이 없다. 정의는 아래 그대로 유지한다.
+drop policy if exists "Owners can view own share links" on public.story_shares;
 create policy "Owners can view own share links"
   on public.story_shares for select to authenticated
   using (
