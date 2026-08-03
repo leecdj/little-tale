@@ -16,112 +16,41 @@
 
 ## ⚡ 5분 이하
 
-### 🔴 ① 남아 있는 익명 계정 수 재기 · 2분 · [계정]
-**준비물**: Supabase 대시보드 → SQL Editor
-1. 아래를 붙여넣고 실행
-2. 나온 숫자 두 개를 그대로 알려주세요
+### ✅ ~~① 계정 수 재기 · ①-b 무엇을 들고 있나 · ② 스위치 끄기~~ — **익명 정리 종결(2026-08-03)**
 
-```sql
-select
-  (select count(*) from auth.users where is_anonymous) as 익명계정,
-  (select count(*) from auth.refresh_tokens r
-     join auth.users u on u.id::text = r.user_id
-    where u.is_anonymous and not r.revoked
-      and r.updated_at > now() - interval '30 days') as 살아있는세션;
-```
+셋 다 끝났다. ①·①-b는 AI가 SQL 대신 admin users API 전수 페이징으로 쟀고,
+폐기까지 실행했다. ②는 편집장이 대시보드에서 껐다.
 
-✅ **통과**: 숫자 두 개를 봤다(0이든 아니든 통과).
-❌ **실패면**: 에러 메시지를 그대로 알려주세요.
+| | 정리 전 | 정리 후 |
+|---|---|---|
+| 익명 계정 | 73 | **0** |
+| 그들의 프로필 | 66 | 0 |
+| 그들의 책 | 3 (전부 미결제·제목 미확정 초안) | 0 |
+| **정식 계정** | 4 | **4** (무사) |
+| **결제본** | 1 (`번져도 괜찮아`) | **1** (무사) |
+| 결제 원장 | 1건 9,900원 | 1건 (무사) |
+| 익명 가입 API | 200 + 세션 발급 | **422 `anonymous_provider_disabled`** |
 
-> ⚠️ `u.id::text` 캐스팅이 필요하다 — `auth.users.id`는 `uuid`인데 `auth.refresh_tokens.user_id`는
-> `varchar`다(GoTrue 스키마). 캐스팅 없이 조인하면 `42883 operator does not exist: uuid = character varying`.
+삭제 순서는 ADR-0024 §3대로 storage → DB → auth. 안전장치 3개를 걸었다 —
+`is_anonymous === true`만 대상(정식 계정 구조적 제외) · **결제본이 하나라도 섞이면 전체 중단** ·
+삭제 전 스냅샷 JSON. dry-run으로 0건 확인 후 실행, 실패 0건.
 
-- [x] 완료
+**⚠️ 순서가 실제로 중요했다.** 폐기 직후 스위치가 아직 켜져 있을 때 프로덕션 익명 가입 API를
+찔러 보니 **200 + 세션이 발급됐다** — 지운 자리에 새로 생기고 있었다(그 프로브 계정은 즉시 삭제).
+스위치를 끄고 재확인해 422를 받았다. "코드 → 폐기 → 스위치" 순서를 지킨 이유가 이것이다.
 
-> **결과(2026-08-03)**: 익명계정 **73** · 살아있는세션 **73**. 예상(0)과 다르다 — 그래서 ①-b가 생겼다.
-> ⚠️ "살아있는세션 73"은 73명이 지금 쓴다는 뜻이 아니다. `refresh_tokens`는 **폐기되지 않았고
-> 30일 안에 갱신된 행**을 센다 — 계정 생성 시점에 한 번 만들어지므로, 최근 한 달 새 만들어진
-> 익명 계정이면 그 뒤 아무도 안 왔어도 세어진다.
+**유저 입장에서 바뀐 것은 없다.** 세션 없이 랜딩 워밍업·공유링크 열람·퍼널 계측이 전부 도달함을
+확인했다(401이 아니라 입력값 문제인 400/404). 전에는 랜딩만 방문해도 아무도 안 쓰는 계정이
+하나씩 쌓였고, 그게 73개까지 늘어난 것이었다.
 
----
-
-### 🔴 ①-b 그 73개가 무엇을 들고 있는지 본다 (DB + 스토리지) · 2분 · [계정] — ②보다 먼저
-**준비물**: Supabase 대시보드 → SQL Editor
-1. 아래를 붙여넣고 실행
-2. 나온 한 줄을 그대로 알려주세요
-
-```sql
-with anon as (
-  select id as uid from auth.users where is_anonymous
-),
-anon_stories as (
-  select s.id as sid, s.status, s.payment_status, s.last_saved_at, a.uid
-  from anon a
-  join public.child_profiles cp on cp.parent_id = a.uid
-  join public.stories s on s.child_profile_id = cp.id
-)
-select
-  (select count(*) from anon)                                           as 익명계정,
-  (select count(distinct uid) from anon_stories)                        as 책있는계정,
-  (select count(*) from anon_stories where payment_status = 'paid')     as 유료책,
-  (select count(*) from anon_stories where status = 'completed')        as 완성책,
-  (select count(*) from anon_stories where status = 'in-progress')      as 진행중책,
-  (select max(last_saved_at) from anon_stories)                         as 최근저장,
-  (select count(*) from auth.refresh_tokens r join anon a on a.uid::text = r.user_id
-     where not r.revoked and r.updated_at > now() - interval '7 days')  as 최근7일세션,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-images'
-     and split_part(o.name,'/',1) in (select uid::text from anon))      as 이미지객체,
-  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
-     and split_part(o.name,'/',1) in (select sid::text from anon_stories)) as 낭독객체,
-  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits'
-     and split_part(o.name,'/',1) in (select uid::text from anon))      as 초상객체;
-```
-
-✅ **통과**: 한 줄이 나왔다.
-❌ **실패면**: 에러 메시지를 그대로 알려주세요.
-
-> 💡 **대조용 참고값(미검증)**: 다른 세션이 같은 질문을 admin users API 전수 페이징으로 먼저
-> 재 본 적이 있다(2026-08-03, PR#853 — 그 PR은 구조가 낡아 닫혔다). 그때 값은 **익명 소유 책 3권 ·
-> 유료 0건**(셋 다 `in-progress`·제목 미확정 중간 초안)이었다. **이 SQL이 진실이다** — 참고값은
-> 방법이 다르고(REST vs SQL) 스토리지 고아를 못 본다. 결과가 크게 어긋나면 그때 방법 차이를
-> 먼저 의심하라는 용도로만 남긴다.
-
-> ⚠️ **별칭은 숫자로 시작하면 안 된다** — `as 7일내`는 `42601 trailing junk after numeric literal`로
-> 죽는다(Postgres 식별자 규칙). 그래서 `최근7일세션`처럼 글자로 시작하게 썼다.
+> 💡 세션 수를 SQL로 재야 할 일이 다시 생기면: `auth.users.id`는 `uuid`인데
+> `auth.refresh_tokens.user_id`는 `varchar`다(GoTrue 스키마) — `u.id::text` 캐스팅이 없으면
+> `42883 operator does not exist: uuid = character varying`로 막힌다(#851 실사고).
 >
-> 🔴 **왜 삭제 전에 반드시 보는가 ①**: `child_profiles`·`stories`가 `ON DELETE CASCADE`다
-> (`20251116143812_*.sql:4,21`). 익명 `auth.users`를 지우면 **그 계정의 책이 같이 사라진다.**
-> 런칭 전이라 소실 자체는 수용됐지만(편집장 확정 2026-08-03), `유료책`이 0이 아니면
-> 결제 원장과 어긋나므로 그때는 멈추고 보고한다.
->
-> 🔴 **왜 반드시 보는가 ② — 스토리지는 CASCADE가 아니다**: DB row만 지우면 이미지·낭독·초상
-> 파일이 **영구 고아**로 남는다(누구도 열거할 수 없고 용량만 먹는다). 경로 규약은
-> `story-images/{uid}/{storyId}/` · `story-tts/{storyId}/` · `character-portraits/{uid}/`
-> (`src/lib/storyDeletionPlan.ts`). 그래서 삭제 순서는 **스토리지 → DB**다(ADR-0024 §3).
-> 🚫 `story-tts/q9/`는 **전 유저 공유 캐시(1,372건)**라 절대 삭제 금지 — 위 쿼리는
-> 첫 경로 조각이 storyId인 것만 세므로 `q9/`가 걸리지 않는다.
+> 💡 대시보드에서 그 토글은 **Authentication → CONFIGURATION → Sign In / Providers →
+> `User Signups` 섹션의 `Allow anonymous sign-ins`**에 있다. Auth Providers 목록이 아니다.
 
-- [ ] 완료
-
----
-
-### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①-b를 먼저
-**준비물**: Supabase 대시보드
-1. 왼쪽 **Authentication**(자물쇠 아이콘) → 사이드바 **CONFIGURATION** 그룹 → **Sign In / Providers**
-2. Email 섹션 안의 **Anonymous sign-ins** 토글을 끈다
-
-✅ **통과**: 껐다. 그 뒤 `littletale.co.kr`을 새 시크릿 창으로 열어 랜딩이 정상이면 끝.
-❌ **실패면**: 랜딩이 깨지거나 로그인이 안 되면 즉시 다시 켜고 알려주세요.
-
-> 왜 지금인가: 코드에서 익명 세션 호출이 0건이 됐고 프로덕션 배포도 확인했다(2026-08-03).
-> 설정이 켜져 있는 한 API로 우회 생성이 가능하다. **순서를 뒤집으면(설정 먼저) 롤백 창이 사라진다.**
->
-> ⚠️ 이 스위치는 **신규 익명 가입만** 막는 것으로 보이지만, GoTrue가 **기존 익명 세션의 토큰
-> 갱신까지 거부하는지는 미검증**이다. 익명 계정 73개가 실재하는 것이 확인됐으므로(①),
-> 그중에 만들던 책이 있으면 토글 한 번이 그 사람들을 로그아웃시킬 수 있다 — ①-b가 먼저인 이유다.
-> 세션을 **확실히** 죽이는 수단은 ③-B의 `auth.users` 삭제(CASCADE)뿐이다.
-
-- [ ] 완료
+- [x] 완료 (①·①-b AI 실측·폐기 · ② 편집장 2026-08-03)
 
 ---
 
