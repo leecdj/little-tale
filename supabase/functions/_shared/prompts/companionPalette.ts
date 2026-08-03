@@ -2822,7 +2822,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "friendship.cs5.s0", display: "🐶 강아지랑 끌어올리자!", value: "강아지랑 영차 끌어올리기", item: "영차",
             result: "강아지랑 영차! 친구 손을 꼭 잡고 올라올 수 있게 도와줬어!" },
-          { id: "friendship.cs5.s1", display: "🐱 고양이랑 끌어올리자!", value: "고양이랑 폭 받쳐 주기", item: "친구 손",
+          { id: "friendship.cs5.s1", display: "🐱 고양이랑 끌어올리자!", value: "고양이랑 영차 끌어올리기", item: "친구 손",
             result: "고양이랑 영차! 친구 손을 꼭 잡고 올라올 수 있게 도와줬어!" },
           { id: "friendship.cs5.s2", display: "🏖️ 강아지랑 모래 쿠션을 만들자!", value: "강아지랑 모래 쿠션 쌓아 주기", item: "모래 쿠션",
             result: "강아지가 푹신한 모래 쿠션을 만들어 줬어. 친구가 안전하게 내려올 수 있었어!" },
@@ -2908,7 +2908,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         crisisIntroChat: "그때 바람이 휭! 청진기 그림이 풀숲으로 날아가 버렸어!",
         crisisQuestion: "어떻게 하지?",
         solutions: [
-          { id: "friendship.cs11.s0", display: "🦆 오리랑 달려가서 찾자!", value: "아기 오리랑 날아간 이름표 찾기", item: "이름표",
+          { id: "friendship.cs11.s0", display: "🦆 오리랑 달려가서 찾자!", value: "아기 오리랑 날아간 그림 찾기", item: "그림",
             result: "아기 오리가 뒤뚱뒤뚱 달려가 바람에 떨어진 그림을 콕 물어 왔어!" },
           { id: "friendship.cs11.s1", display: "🐶 강아지랑 냄새로 찾자!", value: "강아지랑 냄새 길 따라가기", item: "냄새 길",
             result: "강아지가 킁킁 냄새를 따라 바람에 떨어진 그림을 콕 물어 왔어!" },
