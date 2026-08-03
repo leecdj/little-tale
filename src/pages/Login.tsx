@@ -26,6 +26,8 @@ import {
 import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
 import { CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
+import { readPendingHeroName } from "@/lib/pendingStoryStart";
+import { withSubjectParticle } from "@/lib/libraryCardArt";
 import { Footer } from "@/components/Footer";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import { isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage } from "@/lib/kakaoAccount";
@@ -101,6 +103,22 @@ const Login = () => {
    * 만들면 두 소스가 어긋난다. `CHAT_ENTRY_RETURN_TO`와 같은 값을 보는 게 계약이다.
    */
   const isChatEntry = returnTo === CHAT_ENTRY_RETURN_TO;
+
+  /**
+   * 챗 진입자가 방금 만든 **주인공 이름**. 없으면 `null`이고 문구가 이름 없이 폴백한다.
+   *
+   * ⚠️ `useState` 초기화로 **한 번만** 읽는다. 렌더마다 읽으면 소셜 왕복 중 세션이
+   * 비는 순간에 문구가 깜빡인다. 이름은 이 화면에 서 있는 동안 바뀌지 않는다.
+   * 이름이 아니라 **환영 문구 하나**를 위한 값이라 실패는 전부 조용한 폴백이다.
+   */
+  const [heroName] = useState<string | null>(() =>
+    isChatEntry
+      ? readPendingHeroName(
+          typeof sessionStorage !== "undefined" ? sessionStorage : null,
+          Date.now(),
+        )
+      : null,
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -386,11 +404,25 @@ const Login = () => {
                   들고 있으므로(이동에만 쓰이고 있었다) 문구도 같이 분기한다. */}
               {/* ⚠️ 문구는 **그 시점에 실재하는 것**만 말한다. 이 사람은 챗 진입 전이라
                   이야기를 아직 한 줄도 만들지 않았다 — "만드는 이야기"는 과장이다.
-                  세션에 실제로 보존되는 것은 `pending_story_start`의 주인공·테마·언어다
-                  (`savePendingStoryStart`, HomePage). 그래서 "주인공"으로 말한다. */}
+                  세션에 실제로 보존되는 것은 `pending_story_start`의 주인공·테마·언어다.
+
+                  🔴 [편집장 2026-08-03] **말투가 제품과 어긋났다.** 제품의 목소리는
+                  "별이가 기다리고 있어요"·"거의 다 왔어요"인데 이 화면만 "계정에 있는
+                  동화책을 책장에서 볼 수 있어요"라는 안내문이었다(DESIGN.md §339
+                  "카피는 아이 눈높이·다정한 말투"). 세 경우로 나눠 리듬을 맞춘다.
+
+                  ⑴ 챗 진입 + 주인공 이름 있음 → **그 이름을 부른다.** 톡! 시작 화면과
+                     같은 문장이라 벽이 아니라 이어짐으로 읽힌다.
+                  ⑵ 챗 진입 + 이름 없음(TTL 만료·프라이빗 모드) → 이름 없이 같은 리듬.
+                  ⑶ 그 외(헤더 로그인·결제·재설정 복귀) → 책 보러 온 사람. "내 책장이
+                     기다리고 있어요". ⚠️ 감사 P1-1 제약 유지 — "만든 동화책을 보관"류는
+                     **이 기기의 책까지 옮겨준다**고 읽혀 기각됐다. "내 책장"은 계정의
+                     책장을 가리키고(헤더 라벨과 같은 말) 이관을 약속하지 않는다. */}
               {isChatEntry
-                ? "로그인하면 고른 주인공 그대로 이야기를 시작해요"
-                : "로그인하면 계정에 있는 동화책을 책장에서 볼 수 있어요"}
+                ? heroName
+                  ? `${withSubjectParticle(heroName)} 기다리고 있어요 · 로그인하면 바로 시작해요`
+                  : "주인공이 기다리고 있어요 · 로그인하면 바로 시작해요"
+                : "내 책장이 기다리고 있어요"}
             </p>
           </div>
         )}

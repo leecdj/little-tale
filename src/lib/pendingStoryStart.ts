@@ -94,6 +94,39 @@ export function readPendingStoryStart(
   };
 }
 
+/** 화면에 띄울 이름의 상한. 커스텀 입력이라 길이를 믿지 않는다. */
+const HERO_NAME_MAX = 12;
+
+/**
+ * 저장된 시작 의도에서 **주인공 이름만** 꺼낸다. 없으면 `null`.
+ *
+ * 왜 있나: 챗 진입 게이트(ADR-0026)에 막혀 로그인 화면에 선 사람에게 그 이름을 불러
+ * 주기 위해서다 — "별이가 기다리고 있어요". 벽이 아니라 이어짐으로 읽히게 하는 장치이고,
+ * 제품이 이미 쓰는 문장이다(톡! 시작 화면과 동일).
+ *
+ * 🔴 **작가 이름(= 아이 이름)은 절대 꺼내지 않는다.** `character.authorName`이 같은
+ * 객체 안에 있지만 그건 실명이라 화면·책·로그 어디로도 새면 안 된다(childName 누수가드와
+ * 같은 계열). 여기서 꺼내는 것은 **지어낸 주인공 이름** 하나뿐이고, 이 함수가 그 경계다.
+ *
+ * fail-closed: 조금이라도 이상하면 `null`을 주고 호출부가 이름 없는 문구로 폴백한다 —
+ * 이름을 잘못 부르는 것이 안 부르는 것보다 나쁘다.
+ */
+export function readPendingHeroName(
+  store: Pick<Storage, "getItem"> | undefined | null,
+  nowMs: number,
+  ttlMs: number = PENDING_START_TTL_MS,
+): string | null {
+  const pending = readPendingStoryStart(store, nowMs, ttlMs);
+  if (!pending) return null;
+  const c = pending.character;
+  if (!c || typeof c !== "object") return null;
+  const name = (c as { name?: unknown }).name;
+  if (typeof name !== "string") return null;
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > HERO_NAME_MAX) return null;
+  return trimmed;
+}
+
 /** 소비했으면 지운다 — 남겨 두면 다음 이야기에 옛 선택이 끼어든다. */
 export function clearPendingStoryStart(store: WritableStore | undefined | null): void {
   try {

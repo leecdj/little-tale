@@ -21,6 +21,7 @@
  * 그 결정은 "이미 소리가 나는 흐름에 마찰을 더하지 말라"였고, 여기는 **소리가 안 나는 흐름**이다.
  */
 import { useRef } from "react";
+import { withSubjectParticle } from "@/lib/libraryCardArt";
 
 interface ChatStartGateProps {
   /** 아이가 고른 캐릭터 이름. 없으면 일반 문구로 떨어진다. */
@@ -52,7 +53,11 @@ export const ChatStartGate = ({ characterName, onStart }: ChatStartGateProps) =>
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-foreground/70 px-8 backdrop-blur-sm animate-fade-in"
     >
       <p className="break-keep text-center text-2xl font-bold leading-relaxed text-primary-foreground">
-        {name ? `${name}가 기다리고 있어요` : "친구가 기다리고 있어요"}
+        {/* 🔴 [2026-08-03] 조사가 하드코딩("가")이라 받침 있는 이름이 깨졌다 —
+            "달콩가 기다리고 있어요". 같은 문장을 로그인 화면에도 쓰게 되면서 발견했고,
+            한쪽만 고치면 두 화면이 어긋나므로 둘 다 `withSubjectParticle`로 통일한다.
+            (MyLibrary는 이미 이 헬퍼를 쓰고 있었다 — 세 화면 중 둘이 제각각이었던 것.) */}
+        {name ? `${withSubjectParticle(name)} 기다리고 있어요` : "친구가 기다리고 있어요"}
       </p>
       <button
         type="button"
