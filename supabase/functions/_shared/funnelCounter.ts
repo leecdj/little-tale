@@ -17,6 +17,27 @@ export function bumpFunnel(stage: string): void {
     if (!url || !key) return;
     const p = createClient(url, key)
       .rpc("increment_funnel_stage", { p_stage: stage })
+      /**
+       * [운영 계기판 2026-08-04] 증가 결과가 임계에 닿으면 사람을 부른다.
+       *
+       * 왜 여기인가: 카운터를 올리는 지점이 유일하게 "지금 몇 번째인지"를 아는 자리다.
+       * 나중에 배치로 훑으면 그때까지 아무도 모르고, 매 발생마다 보내면 장애 하나가
+       * 알림 100개가 된다. 판단은 `alertPolicy.ts`가, 배달은 `slackAlert.ts`가 한다.
+       *
+       * ⚠️ 원칙 1(PII 0)·2(본 흐름 불가침)는 그대로다 — 나가는 것은 단계 이름과 숫자뿐이고,
+       * 실패는 여기서도 삼킨다. RPC가 아직 옛 VOID 버전이면 data가 null이라 알림만 조용히
+       * 없다(마이그레이션 적용 전 무중단).
+       */
+      .then(({ data }) => {
+        const count = typeof data === "number" ? data : Number(data);
+        if (!Number.isFinite(count)) return;
+        return Promise.all([
+          import("./alertPolicy.ts"),
+          import("./slackAlert.ts"),
+        ]).then(([policy, slack]) => {
+          if (policy.shouldAlert(stage, count)) slack.sendSlackAlert(stage, count);
+        });
+      })
       .then(() => undefined, () => undefined);
     // 응답 반환 직전에 불려도 인스턴스 종료로 유실되지 않게 런타임에 수명 위임.
     // (지원 안 하는 런타임이면 그냥 fire-and-forget — 카운터 하나 유실은 무해.)
