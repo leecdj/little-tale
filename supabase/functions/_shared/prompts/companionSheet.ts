@@ -33,6 +33,51 @@ function poolSection(theme: string, title: string, kind: PoolKind): string {
 }
 
 /** 팔레트에서 테마 대본 시트 마크다운 생성 — 결정론(같은 팔레트 = 같은 시트). */
+/**
+ * 에피소드 선택지의 **결과문 전수** — 턴 시트가 A경로만 렌더해서 생기는 사각을 메운다.
+ *
+ * [왜 필요한가 2026-08-03 실측]
+ * 턴 시트는 시드×A경로만 걷는다. 카드 문구(display)는 두 장 다 찍히지만 **result는 고른 쪽만**
+ * 다음 턴 버블로 나타난다 → B선택지 결과문이 시트 어디에도 없었다. 테마당 12문장(전체의 5%)이
+ * 편집장 눈에 한 번도 안 보였고, family `잘 안보여` 오타가 그 사각에서 나왔다.
+ * 여기서 A/B를 나란히 찍어 "아이가 볼 수 있는 문장 = 시트에 있는 문장"을 성립시킨다.
+ */
+function episodeResultRows(ep: ReturnType<typeof episodeFor>): string[] {
+  const L: string[] = [];
+  const row = (slot: string, o: { display: string; result?: string }) =>
+    `| ${esc(slot)} | ${esc(o.display)} | ${esc(o.result ?? "(폴백)")} |`;
+  const rows: string[] = [];
+
+  if (ep.obstaclePlay) {
+    const op = ep.obstaclePlay;
+    L.push(`- 걸림돌(Q5 버블): ${op.bubbleChat ?? op.bubble}`);
+    L.push(`- 걸림돌 질문(Q5): ${op.question}`);
+    op.options?.forEach((o, k) => rows.push(row(`Q5 걸림돌 ${k === 0 ? "A" : "B"}`, o)));
+    op.echoes?.forEach((pair, bi) =>
+      pair.forEach((e, k) => rows.push(`| ${esc(`Q6 첫버블 (분기${bi}·${k === 0 ? "A" : "B"} 선택)`)} | — | ${esc(e)} |`)));
+  }
+  ep.mids?.forEach((m, bi) => {
+    L.push(`- 전진 질문(Q6, 분기${bi}): ${m.question}`);
+    m.options?.forEach((o, k) => rows.push(row(`Q6 전진 분기${bi}·${k === 0 ? "A" : "B"}`, o)));
+  });
+  ep.closing?.rest?.forEach((r, bi) => {
+    L.push(`- 여운 질문(Q9, 분기${bi}): ${r.question}`);
+    r.options?.forEach((o, k) => rows.push(row(`Q9 여운 분기${bi}·${k === 0 ? "A" : "B"}`, o)));
+  });
+  if (ep.situationChatByExplore?.length) {
+    ep.situationChatByExplore.forEach((s, k) =>
+      rows.push(`| ${esc(`Q3 상황 (접근${k === 0 ? "A" : "B"} 뒤)`)} | — | ${esc(s)} |`));
+  }
+
+  if (!rows.length) return L;
+  L.push("");
+  L.push("| 슬롯 | display(카드) | result / 버블 (A·B 전수) |");
+  L.push("|---|---|---|");
+  L.push(...rows);
+  L.push("");
+  return L;
+}
+
 export function buildCompanionSheet(theme: string): string {
   const p = paletteV2For(theme);
   const L: string[] = [];
@@ -115,6 +160,7 @@ export function buildCompanionSheet(theme: string): string {
       L.push(`- 여운(Q9 버블2): A "${ep.echoes[0]}" / B "${ep.echoes[1]}"`);
       L.push(`- 되짚기(Q10 버블): A "${ep.farewells[0]}" / B "${ep.farewells[1]}"`);
       L.push("");
+      L.push(...episodeResultRows(ep));
     }
   } else {
     L.push("### Q2 발견 명사쌍 (explorePairs — 시드별)");
