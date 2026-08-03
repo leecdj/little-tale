@@ -134,32 +134,43 @@ supabase secrets set PURGE_TOKEN="$(cat ~/.lt-purge-token)" --project-ref your-p
 
 ---
 
-### 🔴 스팸 판정의 원인을 헤더로 확정한다 · 1분 · [계정]
-**준비물**: 위 스팸함에 있는 그 메일
+### ✅ ~~스팸 판정의 원인을 헤더로 확정한다~~ — **AI 대행 완료(2026-08-03 17:25)**
 
-1. 메일 우측 상단 **⋮** → **원본 보기**(Show original)
-2. 새 창 맨 위에 표 형태로 뜨는 **SPF / DKIM / DMARC** 세 줄을 그대로 알려주세요
-   (또는 그 화면 스크린샷 1장)
+사람 몫이 아니었다. AI가 **mail-tester**로 직접 발송·수신해 전체 헤더를 읽었다
+(리포트: `mail-tester.com/test-ltale0803kq7`).
 
-**알려주실 것**: `SPF: PASS` / `DKIM: PASS` / `DMARC: PASS` 각각의 값
+| 항목 | 결과 |
+|---|---|
+| DMARC | `pass (p=none) header.from=littletale.co.kr` |
+| DKIM | `pass header.d=littletale.co.kr s=resend` (author 정렬) + amazonses 2차 서명 |
+| SPF | `Pass` (envelope `@send.littletale.co.kr`) |
+| SpamAssassin | **-0.1 / 5.0** — 콘텐츠 감점 없음 |
+| text/plain | **있음** (`multipart/alternative`) |
+| 종합 | **9/10 "Perfect, you can send"** |
 
-> 왜 필요한가: 인증 3종이 **PASS인데도 스팸**이면 원인은 **콘텐츠와 도메인 평판**이고
-> (영문 generic 재설정문 + 도메인 나이 31일 + 발송 이력 0), 하나라도 **FAIL이면 DNS 문제**다.
-> 둘은 조치가 완전히 다르다 — 추정으로 고치면 엉뚱한 것을 만진다.
-> 🚫 원본 전체를 붙여넣지 마세요 — 재설정 토큰이 들어 있습니다. **세 줄만** 필요합니다.
+**즉 인증도 콘텐츠도 원인이 아니다.** 남은 축 = **From 도메인(`littletale.co.kr`)과 메일 속 링크
+도메인(`littletale.supabase.co`)이 다르다** + 도메인 나이 31일 + 발송 이력 0.
+조치는 BACKLOG "[계정] 재설정 메일이 Gmail 피싱 경고를 받는다"로 이관.
 
-- [ ] 완료
+> 💡 다음에 메일 문제가 생기면 **사람에게 헤더를 요청하기 전에 mail-tester로 AI가 먼저 잰다.**
+> 주소는 `test-<임의문자열>@srv1.mail-tester.com`으로 직접 만들 수 있고(클라이언트 생성 방식),
+> 결과는 `mail-tester.com/test-<그 문자열>`에서 읽는다. 사람 왕복 0회.
 
 ---
 
 ### 🔴 테스트 계정 3개 삭제 · 2분 · [계정]
 **준비물**: Supabase 대시보드
 1. **Authentication → Users**
-2. 아래 세 계정을 찾아 삭제 (⋯ 메뉴 → Delete user)
+2. 아래 계정을 찾아 삭제 (⋯ 메뉴 → Delete user) — 전부 결제 이력 0, 지워도 잃는 것 없음
    - `lt-audit-0803@littletale-test.com` — 존재하지 않는 도메인. 2026-08-02 감사 때 만든 잔재
-   - `person3@example.com` — 첫 도달 테스트용(주소를 잘못 골라 폐기). 지금 지워도 된다
-   - `person5@example.com` — **위 재설정 메일 항목이 끝난 뒤에** 삭제
-     (현행 도달 검증용. 먼저 지우면 재발송이 안 된다)
+   - `person3@example.com` — 첫 도달 테스트용(주소를 잘못 골라 폐기)
+   - `person5@example.com` — 1차 실수신 검증용. Gmail "안전함"을 눌러 오염됐으므로
+     더 쓸 수 없다(재검증은 mail-tester + 제3 메일함으로)
+   - `test-ltale0803kq7@srv1.mail-tester.com` — mail-tester 판정용
+
+> ⚡ **이 항목은 `SUPABASE_SERVICE_ROLE_KEY`를 `.env`에 넣어주시면 AI가 대신 합니다.**
+> 지금 사람 몫인 유일한 이유가 그 키가 없어서다(admin users API 필요). 넣어주시면 이후
+> 테스트 계정 정리는 매번 AI가 치운다 — 이 항목 자체가 사라진다.
 
 ✅ **통과**: 두 계정이 목록에서 사라진다.
 
