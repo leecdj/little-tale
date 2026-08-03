@@ -58,6 +58,7 @@ const ORANGE = FILL("FFFAD4B4");   // 🟠 챗·책 공용 — 고치면 책도 
 const GRAY = FILL("FFF0F0F0");     // ⬜ 읽기전용
 const LINKED = FILL("FFE2F0D9");   // 🟢 자동연결 — 대표칸을 따라간다(수식)
 const BOOKCOL = FILL("FFEAF1F8");  // 📖 책 원문 참고
+const OVERLEN = FILL("FFFFC7CE");  // 🔴 길이 초과 경고(조건부 서식) — 게이트와 같은 숫자를 쓴다
 const HEAD = FILL("FF44546A");
 const THIN: ExcelJS.Border = { style: "thin", color: { argb: "FFBFBFBF" } };
 const GREEN_EDGE: ExcelJS.Border = { style: "medium", color: { argb: "FF3C8C40" } };
@@ -95,6 +96,8 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
     ["⬜ 회색", "읽기 전용. 여러 문장이 자동 조립된 칸이라 여기서는 못 고칩니다(메모에 어디서 고치는지 적어둠)."],
     ["🟢 연두", "자동연결 칸. 대표칸을 그대로 따라갑니다(수식) — 대표칸을 고치면 여기가 즉시 같이 바뀝니다."],
     ["★대표칸", "같은 문장이 여러 곳에 쓰일 때 **고칠 수 있는 단 한 곳**. 메모에 몇 곳이 따라오는지 적혀 있습니다."],
+    ["🔴 빨강", "길이 초과 경고. 타이핑하는 동안 켜집니다 — 버블·질문·결과문은 공백 빼고 50자, 카드는 이모지 뺀 뒤 18자."],
+    ["", "   빨간 채로 넘기면 반영할 때 테스트가 막습니다. 일부러 길게 쓰신 거면 그렇다고 말씀만 주세요(예외로 기록합니다)."],
     ["📖 책 원문 열", "기본 숨김. 챗 검수에는 필요 없어서 감춰 뒀습니다(열 머리글 우클릭 → 숨기기 취소로 볼 수 있음)."],
     ["", "⚠️ 챗을 고쳐도 동화책 문장이 따라 바뀌지는 않습니다 — 둘은 일부러 따로 씁니다(챗은 짧게, 책은 풍부하게)."],
     ["", "   책이 같이 바뀌는 경우는 🟠 주황 칸뿐입니다. 책 본문 다듬기는 별도 라운드로 진행합니다."],
@@ -190,6 +193,31 @@ export async function buildWorkbook(theme: string, outPath: string): Promise<{ r
     xl.getCell(COLUMNS.length).protection = { locked: true };
     xl.getCell(COLUMNS.length).fill = GRAY;
   });
+
+  // ── 길이 초과 경고 (조건부 서식) ────────────────────────────────────────
+  // [왜 2026-08-03] 게이트가 길이를 보는 건 **적용한 뒤**다. 편집장은 다 쓰고 넘긴 다음에야
+  //   "40자 넘었다"는 말을 들었고, 그때는 이미 문장을 되돌리거나 기준선을 올리는 선택뿐이었다.
+  //   실제로 워크북 v7 라운드에서 26문장이 그렇게 걸렸다. 원인은 "길다"가 아니라 **늦게 안다**이다.
+  //   → 쓰는 순간 셀이 빨개지면, 남는 건 "보고도 길게 쓴다"는 의식적 결정뿐이다(그건 막을 게 아니다).
+  //   숫자는 companionAuthoredRun.test.ts의 BUBBLE_MAX(50) · companionPalette.test.ts의 display 18자와
+  //   같아야 한다. 한쪽만 바꾸면 엑셀이 거짓말을 한다.
+  const last = rows.length + 1;
+  const warn = (cols: number[], f: (a: string) => string) => {
+    for (const col of cols) {
+      const L = colLetter(col);
+      ws.addConditionalFormatting({
+        ref: `${L}2:${L}${last}`,
+        rules: [{
+          type: "expression", priority: col, formulae: [f(`${L}2`)],
+          style: { fill: OVERLEN, font: { color: { argb: "FF9C0006" }, bold: true } },
+        }],
+      });
+    }
+  };
+  // 버블·질문·결과문 — 공백 제외 50자 (결과문은 다음 턴의 첫 버블이 된다)
+  warn([7, 9, 11, 13, 15], (a) => `LEN(SUBSTITUTE(${a}," ",""))>50`);
+  // 카드 — 선두 이모지를 뗀 뒤 18자 (빈 칸·공백 없는 값은 IFERROR로 무시)
+  warn([12, 14], (a) => `IFERROR(LEN(MID(${a},FIND(" ",${a})+1,999))>18,FALSE)`);
 
   // 📖 책 원문 열은 **숨긴다**(삭제 아님 — 지우면 열 번호가 밀려 apply가 엉뚱한 칸을 읽는다).
   //   챗 카피 검수 라운드에서는 소음이고, 🟠(챗·책 공용) 경고는 셀 주황색이 이미 담당한다.
