@@ -45,12 +45,34 @@ test("[F4] 퍼널 훅 4곳이 전부 배선돼 있다 (import + 호출)", () => 
   }
 });
 
-test("[F4] bumpFunnel은 stage 하나만 받는다 — PII 전달 경로 차단", () => {
+/**
+ * [F4 개정 2026-08-04] 옛 계약은 "인자가 stage 하나뿐"이었다. 차원화로 두 번째 인자가
+ * 생겼으므로 계약을 **인자 개수**가 아니라 **무엇이 들어갈 수 있는가**로 다시 쓴다.
+ *
+ * 원래 이 가드가 막으려던 것은 파라미터의 수가 아니라 **PII 유입 경로**다.
+ * 그래서 두 번째 인자의 타입(`FunnelDims`)이 허용 키만 갖는지를 직접 본다 —
+ * 여기에 `storyId`·`userId`가 추가되는 순간 처리방침의 존립 근거가 무너진다.
+ */
+test("[F4] bumpFunnel의 두 번째 인자는 집계 축뿐이다 — PII 전달 경로 차단", () => {
   const code = codeOnly(read("_shared/funnelCounter.ts"));
   assert.ok(
-    /export function bumpFunnel\(stage: string\): void/.test(code),
-    "시그니처가 (stage: string) => void가 아니다 — 파라미터를 늘리면 PII 유입 경로가 열린다",
+    /export function bumpFunnel\(stage: string, dims\?: FunnelDims\): void/.test(code),
+    "시그니처가 (stage, dims?: FunnelDims) => void가 아니다 — 임의 객체를 받으면 PII 경로가 열린다",
   );
+
+  // FunnelDims 인터페이스 본문의 키를 뽑아 허용 목록과 대조한다.
+  const decl = code.slice(code.indexOf("export interface FunnelDims"));
+  const body = decl.slice(decl.indexOf("{"), decl.indexOf("}"));
+  const keys = [...body.matchAll(/^\s*(\w+)\?:/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(
+    keys,
+    ["hour", "market", "source", "variant"],
+    "FunnelDims에 집계 축이 아닌 키가 생겼다 — 개인 식별자가 들어오면 PII 0 계약이 깨진다",
+  );
+
+  for (const banned of ["storyId", "userId", "email", "ip", "user_id", "story_id"]) {
+    assert.ok(!body.includes(banned), `FunnelDims가 ${banned}를 받는다 — PII 0 위반`);
+  }
   assert.ok(/\^\[a-z0-9_\]\{1,40\}\$/.test(code), "stage 키 상한 검증(^[a-z0-9_]{1,40}$)이 사라졌다");
 });
 
@@ -60,7 +82,26 @@ test("[F4] 엣지 RPC 이름과 마이그레이션 정의가 일치한다", () =
     join(fnRoot, "..", "migrations", "20260730000000_create_funnel_events.sql"),
     "utf8",
   );
-  assert.ok(/rpc\("increment_funnel_stage"/.test(edge), "엣지가 increment_funnel_stage를 호출하지 않는다");
+  // [차원화 2026-08-04] 엣지는 이제 5차원 RPC를 부른다. 이름이 어긋나면 계측이 조용히 죽으므로
+  // **엣지가 부르는 이름**과 **그 이름을 정의한 마이그레이션**을 함께 잠근다.
+  const dimMig = readFileSync(
+    join(fnRoot, "..", "migrations", "20260804020000_funnel_dimensions.sql"),
+    "utf8",
+  );
+  assert.ok(
+    /rpc\("increment_funnel_stage_dim"/.test(edge),
+    "엣지가 increment_funnel_stage_dim을 호출하지 않는다",
+  );
+  assert.ok(
+    /CREATE OR REPLACE FUNCTION public\.increment_funnel_stage_dim/.test(dimMig),
+    "차원 마이그레이션에 increment_funnel_stage_dim 정의가 없다",
+  );
+  // 구 1인자 버전은 **남아 있어야 한다** — 마이그레이션과 Edge 배포 사이 시차 동안
+  // 라이브 Edge가 옛 시그니처로 부른다. 지우면 그 창 동안 계측이 통째로 죽는다.
+  assert.ok(
+    /CREATE OR REPLACE FUNCTION public\.increment_funnel_stage\(p_stage TEXT\)/.test(dimMig),
+    "구 1인자 호환 버전이 사라졌다 — 배포 시차 동안 계측이 죽는다",
+  );
   assert.ok(
     /CREATE OR REPLACE FUNCTION public\.increment_funnel_stage/.test(mig),
     "마이그레이션에 increment_funnel_stage 정의가 없다",

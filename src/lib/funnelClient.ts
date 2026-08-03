@@ -133,29 +133,59 @@ export function captureFunnelSource(search: string): void {
   }
 }
 
-function sourceSuffix(): string {
+function funnelSource(): string {
   try {
-    const s = sessionStorage.getItem(SRC_KEY);
-    return s ? `__${s}` : '';
+    return sessionStorage.getItem(SRC_KEY) ?? 'direct';
   } catch {
-    return '';
+    return 'direct';
+  }
+}
+
+/**
+ * 이 방문자의 **시장**. 브라우저 언어에서 읽는다.
+ *
+ * ⚠️ 개인 식별자가 아니다 — `ko`·`en` 같은 두 글자로 접혀 서버 카운터의 집계 축이 될 뿐,
+ * 개인 프로필을 만들 수 없다(기기 지문 수집이 아니다). 목록 밖은 `other`로 접힌다.
+ *
+ * 왜 "책 언어"가 아니라 브라우저 언어인가: 퍼널의 앞쪽(방문·시작·이탈)은 **책이 생기기
+ * 전에** 일어나므로 그때 쓸 수 있는 시장 신호가 이것뿐이다. 책 언어가 진짜로 필요한
+ * 지표(언어별 저작 폴백률)는 **서버가 책을 만들 때** 직접 싣는다(generate-story-pages).
+ */
+function funnelMarket(): string {
+  try {
+    return (navigator?.language ?? '').toLowerCase().split(/[-_]/)[0] || 'unknown';
+  } catch {
+    return 'unknown';
   }
 }
 
 export function trackFunnel(stage: ClientFunnelStage): void {
   try {
-    // 출처가 있으면 단계를 광고별로 쪼갠다. 없으면(직접 유입) 기존 이름 그대로 —
-    // 즉 **기존 대시보드 쿼리는 그대로 동작한다**(광고 트래픽만 별도 행으로 늘어난다).
-    const suffixed = `${stage}${sourceSuffix()}`;
     // 세션 1회 가드 — sessionStorage에 단계 이름 플래그만 남는다(PII 아님).
-    const key = SENT_KEY_PREFIX + suffixed;
+    // 차원은 한 세션 안에서 변하지 않으므로 단계 이름만으로 키를 잡는다.
+    const key = SENT_KEY_PREFIX + stage;
     if (sessionStorage.getItem(key) === '1') return;
     sessionStorage.setItem(key, '1');
 
     void (async () => {
-      // ⚠️ `stage`가 아니라 `suffixed`를 보낸다 — 아니면 세션 가드만 광고별로 갈리고
-      //    DB엔 합쳐진 값이 들어가 광고 분해가 통째로 안 된다(원래 이 줄이 그랬다).
-      const { error } = await supabase.functions.invoke('track-funnel', { body: { stage: suffixed } });
+      /**
+       * [차원화 2026-08-04] 옛 코드는 `landing_view__insta`처럼 **단계 이름에 출처를
+       * 이어 붙여** 보냈다. 파서가 `__`를 하나만 읽으므로 유입경로와 실험군을 동시에
+       * 실을 수 없었다(설계 §3). 이제 축을 각자 보낸다.
+       *
+       * `hour`를 클라가 보내는 이유: 서버 이벤트는 서버 시각이 진실이지만, 이 호출은
+       * 사용자의 행동 시각이 진실이다. 다만 **UTC로 보낸다** — 로컬 시각을 보내면
+       * 시장별로 다른 시계가 한 컬럼에 섞여 시간대 차트가 무의미해진다.
+       */
+      const { error } = await supabase.functions.invoke('track-funnel', {
+        body: {
+          stage,
+          hour: new Date().getUTCHours(),
+          source: funnelSource(),
+          market: funnelMarket(),
+          // variant는 A/B 인프라(P3)가 들어오면 채운다. 그때까지 서버가 'none'으로 접는다.
+        },
+      });
       // 실패하면 세션 1회 플래그를 **되돌린다** — 안 그러면 이 세션에서 영영 재시도가 없다.
       // (옛 코드가 "세션 대기 실패"에만 걸던 되돌리기를 **전송 실패 전반**으로 넓힌다.
       //  레이트리밋 429·일시적 네트워크 오류도 이제 재시도 여지를 남긴다.)

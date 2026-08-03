@@ -14,7 +14,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { CLIENT_FUNNEL_STAGES, normalizeClientFunnelStage } from "./clientFunnelStages.ts";
+import {
+  CLIENT_FUNNEL_STAGES, CLIENT_FUNNEL_MARKETS, normalizeClientFunnelInput,
+  normalizeFunnelHour, normalizeFunnelSource, normalizeFunnelVariant, normalizeFunnelMarket,
+} from "./clientFunnelStages.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
@@ -38,31 +41,80 @@ test("[퍼널] 클라가 보내는 모든 단계가 서버 화이트리스트에
   );
 });
 
-test("[퍼널] 기본 단계는 그대로 통과, 미등록 단계는 거부", () => {
-  assert.equal(normalizeClientFunnelStage("paywall_shown"), "paywall_shown");
-  assert.equal(normalizeClientFunnelStage("hint_card_art_missing"), "hint_card_art_missing");
-  assert.equal(normalizeClientFunnelStage("bogus_stage"), null);
-  assert.equal(normalizeClientFunnelStage(123), null);
-  assert.equal(normalizeClientFunnelStage(null), null);
+// ── 차원 정규화 (2026-08-04) ────────────────────────────────────────────────
+// 옛 계약은 `landing_view__insta` **문자열 하나**였다. 파서가 `__`를 하나만 읽어
+// 유입경로와 실험군을 동시에 실을 수 없었다(설계 §3). 이제 축을 각자 본다.
+//
+// 🔴 관통하는 규칙 하나: **거부는 단계에만.** 차원이 이상하다고 카운트를 버리면
+//    분모가 사라져 퍼널 전체가 거짓말이 된다. 차원은 언제나 안전값으로 접는다.
+
+test("[퍼널] 등록된 단계는 통과하고 축은 기본값으로 채워진다", () => {
+  assert.deepEqual(normalizeClientFunnelInput({ stage: "paywall_shown" }), {
+    stage: "paywall_shown", hour: -1, source: "direct", variant: "none", market: "unknown",
+  });
 });
 
-test("[퍼널] 등록 출처는 접미사 유지 — 광고별 분해가 실제로 산다", () => {
-  assert.equal(normalizeClientFunnelStage("landing_view__insta"), "landing_view__insta");
-  assert.equal(normalizeClientFunnelStage("payment_started__kakao"), "payment_started__kakao");
+test("[퍼널] 미등록 단계는 거부 — 임의 문자열이 카운터 키가 되지 않는다", () => {
+  assert.equal(normalizeClientFunnelInput({ stage: "bogus_stage" }), null);
+  assert.equal(normalizeClientFunnelInput({ stage: 123 }), null);
+  assert.equal(normalizeClientFunnelInput(null), null);
+  assert.equal(normalizeClientFunnelInput({}), null);
 });
 
-test("[퍼널] 미등록 출처는 거부가 아니라 __other로 접는다", () => {
-  // 새 광고를 붙였는데 배포를 안 했다고 계측이 통째로 죽으면 목록의 존재 이유가 없다.
-  assert.equal(normalizeClientFunnelStage("landing_view__zzunknown"), "landing_view__other");
+test("[퍼널] 축이 전부 실려 오면 그대로 통과한다", () => {
+  assert.deepEqual(
+    normalizeClientFunnelInput({ stage: "landing_view", hour: 14, source: "insta", variant: "b", market: "ja" }),
+    { stage: "landing_view", hour: 14, source: "insta", variant: "b", market: "ja" },
+  );
+});
+
+test("🔴 [퍼널] 옛 `stage__source` 형태도 받는다 — 배포 시차 동안 구 프런트가 그렇게 보낸다", () => {
+  // 이걸 안 받으면 마이그레이션과 프런트 배포 사이에 유입 계측이 통째로 죽는다.
+  const r = normalizeClientFunnelInput({ stage: "landing_view__insta" });
+  assert.equal(r?.stage, "landing_view");
+  assert.equal(r?.source, "insta");
+});
+
+test("🔴 [퍼널] 축이 이상해도 카운트는 살린다 — 분모를 잃지 않는다", () => {
+  const r = normalizeClientFunnelInput({
+    stage: "landing_view", hour: 99, source: "!!!", variant: "A B C", market: 42,
+  });
+  assert.deepEqual(r, {
+    stage: "landing_view", hour: -1, source: "direct", variant: "none", market: "unknown",
+  });
+});
+
+test("[퍼널] 미등록 출처는 거부가 아니라 other로 접는다", () => {
+  // 새 광고를 붙였는데 배포를 안 했다고 계측이 죽으면 목록의 존재 이유가 없다.
+  assert.equal(normalizeFunnelSource("zzunknown"), "other");
   // 카디널리티 폭발 차단 — 임의 문자열이 그대로 카운터 키가 되지 않는다.
-  assert.equal(normalizeClientFunnelStage("landing_view__aaaaaaaaaaaa"), "landing_view__other");
+  assert.equal(normalizeFunnelSource("aaaaaaaaaaaaa"), "direct");
+  assert.equal(normalizeFunnelSource("insta"), "insta");
+  assert.equal(normalizeFunnelSource(undefined), "direct");
 });
 
-test("[퍼널] 접미사가 형식 불량이면 기본 단계로 떨어뜨린다(거부 아님)", () => {
-  assert.equal(normalizeClientFunnelStage("landing_view__"), "landing_view");
-  assert.equal(normalizeClientFunnelStage("landing_view__TOO_LONG_AND_UPPER"), "landing_view");
+test("[퍼널] 시장은 지역 접미사를 벗기고 목록 밖은 other로 접는다", () => {
+  assert.equal(normalizeFunnelMarket("ko-KR"), "ko");   // 브라우저가 지역을 달고 온다
+  assert.equal(normalizeFunnelMarket("en_US"), "en");
+  assert.equal(normalizeFunnelMarket("JA"), "ja");
+  assert.equal(normalizeFunnelMarket("de"), "other");   // 제품이 제공하지 않는 언어
+  assert.equal(normalizeFunnelMarket(""), "unknown");
+  assert.equal(normalizeFunnelMarket(null), "unknown");
+  // 목록이 제품의 5개 언어 + other와 어긋나면 화면의 시장 축이 조용히 갈린다.
+  assert.deepEqual([...CLIENT_FUNNEL_MARKETS], ["ko", "en", "ja", "zh", "es", "other"]);
 });
 
-test("[퍼널] 단계 이름이 미등록이면 접미사가 붙어도 거부", () => {
-  assert.equal(normalizeClientFunnelStage("bogus__insta"), null);
+test("[퍼널] 시각은 0~23만, 그 밖은 -1(미기록)", () => {
+  assert.equal(normalizeFunnelHour(0), 0);
+  assert.equal(normalizeFunnelHour(23), 23);
+  for (const bad of [-1, 24, 3.5, NaN, "abc", null, undefined]) {
+    assert.equal(normalizeFunnelHour(bad), -1, `${bad}`);
+  }
+});
+
+test("[퍼널] 실험군은 형식만 본다 — 레지스트리 대조는 선언한 쪽(클라)이 한다", () => {
+  assert.equal(normalizeFunnelVariant("control"), "control");
+  assert.equal(normalizeFunnelVariant("paywall_b"), "paywall_b");
+  assert.equal(normalizeFunnelVariant("A"), "none");        // 대문자 불가
+  assert.equal(normalizeFunnelVariant(undefined), "none");
 });

@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { bumpFunnel } from "../_shared/funnelCounter.ts";
-import { normalizeClientFunnelStage } from "../_shared/clientFunnelStages.ts";
+import { normalizeClientFunnelInput } from "../_shared/clientFunnelStages.ts";
 import { enforceRateLimit, type Limits } from "../_shared/rateLimit.ts";
 
 /**
@@ -79,13 +79,23 @@ serve(async (req) => {
     } catch {
       return errorResponse("invalid body", 400);
     }
-    // 접미사(`__insta`)까지 여기서 정규화한다 — 클라는 `landing_view__insta` 형태로 보내고,
-    // 미등록 출처는 `__other`로 접힌다(거부하면 그 유입의 계측이 통째로 사라진다).
-    const stage = normalizeClientFunnelStage((body as { stage?: unknown } | null)?.stage);
-    if (stage === null) return errorResponse("unknown stage", 400);
+    /**
+     * [차원화 2026-08-04] 단계와 **집계 축**을 함께 정규화한다.
+     *
+     * 거부는 단계에만 적용한다 — 차원 하나가 이상하다고 카운트를 버리면 분모가 사라져
+     * 퍼널 전체가 거짓말이 된다. 차원은 언제나 안전값으로 접힌다(`clientFunnelStages.ts`).
+     * 옛 `landing_view__insta` 형태도 계속 받는다: 배포 시차 동안 구 프런트가 그렇게 보낸다.
+     */
+    const input = normalizeClientFunnelInput(body);
+    if (input === null) return errorResponse("unknown stage", 400);
 
-    // ── 3. 카운터 (PII 0 — 넘기는 것은 단계 이름뿐) ──
-    bumpFunnel(stage);
+    // ── 3. 카운터 (PII 0 — 넘기는 것은 단계 이름과 집계 축뿐, 식별자 0) ──
+    bumpFunnel(input.stage, {
+      hour: input.hour,
+      source: input.source,
+      variant: input.variant,
+      market: input.market,
+    });
     return successResponse({ ok: true });
   } catch (e) {
     console.error("track-funnel failed", e);
