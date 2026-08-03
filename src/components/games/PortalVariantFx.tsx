@@ -198,9 +198,12 @@ export const PortalVariantFx = ({ variant, origin, cardRect, cardSrc, characterS
       aria-hidden
       className="pointer-events-none fixed inset-0 z-[47]"
       style={{
-        // 결: 아주 옅은 사선 줄 + 종이 톤 그라데이션. 균일한 단색은 종이가 아니라 판넬로 보인다
+        // 🔴 [2026-08-04] 종이 "결"로 넣었던 `repeating-linear-gradient(96deg, …)`를 걷었다.
+        //    96도는 거의 세로라 화면에서 **줄무늬 패턴**으로 읽혔다 — 종이의 질감이 아니라
+        //    무늬가 있는 벽지였다(편집장 판정). 문이 열리는 순간에 눈이 가야 할 곳은 무늬가
+        //    아니라 **열림 자체**다. 아주 옅은 크림 한 겹만 남긴다(균일하되 완전 평면은 아니게).
         backgroundImage:
-          "repeating-linear-gradient(96deg, hsl(28 30% 20% / 0.022) 0 2px, transparent 2px 7px), linear-gradient(115deg, hsl(var(--paper)), hsl(38 42% 91%) 52%, hsl(var(--paper)))",
+          "linear-gradient(118deg, hsl(42 52% 97%), hsl(40 46% 94%) 55%, hsl(42 52% 97%))",
         transformOrigin: "left center",
         // 넘어가는 쪽 모서리에 금테 — 미리보기 하드커버의 금색 링과 같은 토큰
         borderRight: "2px solid hsl(var(--gold) / 0.55)",
