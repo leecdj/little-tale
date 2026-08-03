@@ -131,7 +131,8 @@ const FairyWaiting = ({ childName, phase, onRetry }: { childName?: string; phase
   }
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" aria-live="polite" role="status">
-      <BrandFace size={56} />
+      {/* animate: 여긴 생성 대기 화면이라 얼굴도 숨쉬게 둔다(기본값은 고정 — BrandFace.tsx) */}
+      <BrandFace size={56} animate />
       <div className="h-2 w-48 overflow-hidden rounded-full bg-muted/50">
         <div className="h-full w-full bg-gradient-to-r from-primary via-peach to-primary bg-[length:200%_100%] animate-shim" />
       </div>

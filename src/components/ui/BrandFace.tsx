@@ -11,6 +11,11 @@ export const BRAND_FACE_URL = "/characters/author-face.webp";
 
 interface BrandFaceProps {
   size?: number;
+  /**
+   * 기본 **꺼짐**. 브랜드 얼굴은 확정된 것이라 가만히 있고, 흔들리는 쪽은 Mascot(자리표)다 —
+   * 모션이 "이 자리는 아직 기다리는 중"이라는 뜻을 갖는다(2026-08-03 편집장 판정).
+   * 켜는 곳은 **대기 화면뿐**: 거기서까지 멈추면 화면이 죽은 것처럼 읽힌다.
+   */
   animate?: boolean;
   className?: string;
 }
@@ -26,7 +31,7 @@ interface BrandFaceProps {
  * 토끼 초상이 도착하는 순간 얼굴이 바뀐다 → "빨간머리 = 나"라는 학습이 그 자리에서 깨진다.
  * 그래서 자리표에는 절대 쓰지 않는다. 반대로 영구 자리에 Mascot을 쓰면 브랜드가 자리표로 읽힌다.
  */
-export const BrandFace = ({ size = 40, animate = true, className }: BrandFaceProps) => (
+export const BrandFace = ({ size = 40, animate = false, className }: BrandFaceProps) => (
   <img
     src={BRAND_FACE_URL}
     alt=""

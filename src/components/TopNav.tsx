@@ -4,7 +4,15 @@ import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { signOut } from '@/lib/auth';
-import logo from '@/assets/logo.png';
+/**
+ * 브랜드 마크 = 힌트 카드 823장의 주인공 얼굴(2026-08-03 확정). 구 로고(주황 새)는 폐기 —
+ * 앱 안에서는 얼굴, 상단바에서는 새라 브랜드 얼굴이 둘이었다.
+ *
+ * `public/`에 두는 이유: 같은 크롭을 파비콘·apple-touch-icon이 함께 쓴다(index.html).
+ * `src/assets`로 옮기면 번들 해시가 붙어 head의 정적 경로와 소스가 갈린다.
+ * 크롭 폭(1024 → 760)은 임의값이 아니라 16px 파비콘 가독 실측에서 고른 값이다.
+ */
+const BRAND_MARK = '/brand/face-mark.webp';
 
 interface TopNavProps {
   onNavigate: (section: string) => void;
@@ -34,7 +42,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             className="flex items-center gap-2 group touch-target transition-transform duration-200 hover:scale-105"
           >
             <img
-              src={logo}
+              src={BRAND_MARK}
               alt="Little Tale"
               className="w-8 h-8 rounded-xl object-cover border-2 border-primary shadow-sm group-hover:shadow-md transition-shadow"
             />

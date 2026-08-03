@@ -86,7 +86,8 @@ const SharedStory = () => {
     return (
       <div className="min-h-screen grid place-items-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <BrandFace size={56} />
+          {/* animate: 책을 불러오는 대기 화면 — 기본값은 고정이라 여기서만 켠다 */}
+          <BrandFace size={56} animate />
           <p className="text-sm text-muted-foreground">책을 펼치고 있어요…</p>
         </div>
       </div>
