@@ -121,6 +121,15 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  /**
+   * [실사고 2026-08-04] 자격 실패 에러 **옆에** 재설정 문을 여는가.
+   *
+   * 왜 별도 상태인가 — 화면 하단의 "비밀번호를 잊으셨나요?"는 이미 있었지만,
+   * 회색 작은 글씨라 바로 옆 굵은 밑줄 "이메일로 가입하기"에 시선을 뺏긴다.
+   * 실제로 그 순환이 났다: 로그인 실패 → 가입 클릭 → "이미 가입된 이메일" → 로그인 실패…
+   * 링크의 존재가 아니라 **에러와의 연결**이 없던 것이 결함이라, 에러 옆에서 연다.
+   */
+  const [offerReset, setOfferReset] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   /**
@@ -223,6 +232,9 @@ const Login = () => {
       if (isEmailAlreadyRegistered(up)) {
         setMode("login");
         setError("이미 가입된 이메일이에요. 비밀번호로 로그인해 주세요.");
+        // 여기 온 사람은 **정의상 비밀번호를 모른다**(알았으면 가입을 누르지 않았다).
+        // 로그인 탭으로만 보내면 실패 → 가입 → 실패 순환의 출발점이 된다.
+        setOfferReset(true);
       } else {
         setError(up.error || "가입에 실패했어요");
         // [운영 계기판 2026-08-04] 진짜 가입 실패만 센다 — 위 "이미 가입된 이메일"은
@@ -261,12 +273,18 @@ const Login = () => {
     if (!emailOk) { setError("올바른 이메일 주소를 입력해주세요"); return; }
     if (!password) { setError("비밀번호를 입력해주세요"); return; }
     setError("");
+    setOfferReset(false); // 재시도할 땐 이전 실패의 안내를 걷는다
 
     beginAction("email");
     const res = await signInWithEmail(email, password);
     if (!res.ok) {
       const wrongCredential = /invalid|credential/i.test(res.error || "");
       setError(wrongCredential ? "이메일 또는 비밀번호가 올바르지 않아요" : (res.error || "로그인에 실패했어요"));
+      // 자격 실패일 때만 재설정을 권한다. 서버·네트워크 오류에 재설정을 권하면
+      // 멀쩡한 비밀번호를 바꾸게 만드는 **잘못된 처방**이다.
+      // ⚠️ GoTrue는 "오타"와 "미확인 계정"을 같은 메시지로 준다 — 앱은 둘을 구분할 수
+      //    없으므로, 두 경우 모두에게 통하는 문(재설정)을 여는 것이 유일하게 옳은 행동이다.
+      setOfferReset(wrongCredential);
       // 비밀번호 오타는 장애가 아니다 — 그것까지 세면 경보가 매일 울려 무시하게 된다.
       // 여기 잡히는 건 서버·네트워크 쪽 실패뿐이고, 그게 곧 "로그인이 통째로 죽었다"의 신호다.
       if (!wrongCredential) trackFunnel("err_login");
@@ -593,6 +611,20 @@ const Login = () => {
           )}
 
           {error && <p className="text-xs text-destructive">{error}</p>}
+
+          {/* [실사고 2026-08-04] 에러에 붙은 복구 행동. 문구가 "무엇이 잘못됐나"만 말하고
+              "그래서 무엇을 하나"를 말하지 않아 사용자가 가입↔로그인 사이를 돌았다.
+              이메일은 이미 입력돼 있으므로 다시 타이핑시키지 않는다. */}
+          {offerReset && mode === "login" && (
+            <button
+              type="button"
+              data-testid="reset-offer"
+              onClick={() => { setOfferReset(false); setError(""); setPassword(""); setMode("forgot"); }}
+              className="min-h-11 w-full rounded-xl border border-destructive/40 px-4 text-xs font-bold text-destructive hover:bg-destructive/5"
+            >
+              비밀번호가 기억나지 않으면 재설정 메일을 받으세요
+            </button>
+          )}
 
           <Button
             onClick={() => {
