@@ -9,7 +9,7 @@
   },
   {
     "key": "adventure.cs4.crisisIntroChat",
-    "value": "보물 앞에서 드르렁~ 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!"
+    "value": "보물 앞에서 곰이 낮잠 중이야! 바닥엔 낙엽이 잔뜩 깔렸어. 밟으면 곰이 깰지도 몰라!"
   },
   {
     "key": "adventure.cs5.crisisIntroChat",
@@ -41,7 +41,7 @@
   },
   {
     "key": "adventure.ep0.echoChat[0]",
-    "value": "상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!"
+    "value": "보물 상자에서 도토리 왕관이 나왔어! 나무 옆에서 토끼 집도 찾았어!"
   },
   {
     "key": "adventure.ep0.echoChat[1]",
@@ -161,7 +161,7 @@
   },
   {
     "key": "adventure.ep3.senseChat",
-    "value": "저기 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!"
+    "value": "어? 저기 뭔가 빛났어! 바위 뒤에선 훌쩍훌쩍 울음소리가 들려!"
   },
   {
     "key": "adventure.ep3.situationChat",
@@ -197,7 +197,7 @@
   },
   {
     "key": "family.cs11.crisisIntroChat",
-    "value": "여전히 글씨가 너무 흐릿해! 혼자서는 끝까지 읽기 어려울 것 같아!"
+    "value": "글씨가 너무 흐릿해! 혼자서는 끝까지 읽기 어려울 것 같아!"
   },
   {
     "key": "family.cs4.crisisIntroChat",
@@ -233,7 +233,7 @@
   },
   {
     "key": "family.ep0.echoChat[0]",
-    "value": "촛불도 불었어! 그러다 갑자기 강아지가 소파 밑으로 쏙! 잠시 뒤 곰인형을 물고 나왔어!"
+    "value": "촛불도 불었어! 그러다 갑자기 강아지가 소파 밑으로 쏙 가더니 곰인형을 물고 나왔어!"
   },
   {
     "key": "family.ep0.echoChat[1]",
@@ -273,7 +273,7 @@
   },
   {
     "key": "family.ep1.echoChat[1]",
-    "value": "호랑이 인형이 이제야 편안하게 누워 있어."
+    "value": "호랑이 인형이 이제야 편안하게 앉아 있어."
   },
   {
     "key": "family.ep1.glimpseChat[0]",
@@ -285,7 +285,7 @@
   },
   {
     "key": "family.ep1.obstaclePlay.bubbleChat",
-    "value": "부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라! 어떻게 하지?"
+    "value": "부엌에서 펑! 밀가루 봉투가 터졌어! 하얀 가루가 뿌옇게 떠올라!"
   },
   {
     "key": "family.ep1.senseChat",
@@ -357,7 +357,7 @@
   },
   {
     "key": "family.ep3.obstaclePlay.bubbleChat",
-    "value": "앗! 방 안이 깃털로 가득 차서 앞이 잘 안 보여! 큰일이야, 창가에 가야 하는데."
+    "value": "앗! 그때 베개가 터져서 방 안이 깃털로 가득 찼어! 앞이 잘 안 보여! 큰일이야!"
   },
   {
     "key": "family.ep3.senseChat",
@@ -365,7 +365,7 @@
   },
   {
     "key": "family.ep3.situationChat",
-    "value": "별 조각에 무언가 숨겨져 있나 봐! \"별님에게 소원을 빌어 볼까?\" 할머니가 속삭이셨어."
+    "value": "별 조각에는 비밀이 숨겨져 있는 것 같아. 할머니는 \"창밖 별님에게 소원을 빌어 볼까?\" 하고 살며시 속삭이셨어."
   },
   {
     "key": "family.farewellSignalChat",
@@ -397,7 +397,7 @@
   },
   {
     "key": "friendship.cs11.crisisIntroChat",
-    "value": "그때 바람이 휭! 흐릿한 이름표가 풀숲으로 날아가 버렸어!"
+    "value": "그때 바람이 휭! 청진기 그림이 풀숲으로 날아가 버렸어!"
   },
   {
     "key": "friendship.cs4.crisisIntroChat",
@@ -413,7 +413,7 @@
   },
   {
     "key": "friendship.cs7.crisisIntroChat",
-    "value": "발자국이 뚝 끊겼어! 대신 나무 위에서 부스럭 소리가 나!"
+    "value": "대신 나무 위에서 부스럭 소리가 나!"
   },
   {
     "key": "friendship.cs8.crisisIntroChat",
@@ -433,7 +433,7 @@
   },
   {
     "key": "friendship.ep0.echoChat[0]",
-    "value": "친구가 활짝 웃었어! 이제 같이 놀 시간이야."
+    "value": "친구가 활짝 웃었어!"
   },
   {
     "key": "friendship.ep0.echoChat[1]",
@@ -449,7 +449,7 @@
   },
   {
     "key": "friendship.ep0.obstaclePlay.bubbleChat",
-    "value": "앗, 그때 커다란 시소가 우리 앞을 가로막았어! 큰일이야, 어떻게 지나가지?"
+    "value": "앗, 그때 커다란 시소가 우리 앞을 가로막았어! 큰일이야."
   },
   {
     "key": "friendship.ep0.senseChat",
@@ -517,11 +517,11 @@
   },
   {
     "key": "friendship.ep2.glimpseChat[1]",
-    "value": "간식을 나누려는데… 딱 한 개가 모자라! 큰일이야, 어떻게 하면 좋을까?"
+    "value": "간식을 나누려는데… 딱 한 개가 모자라! 큰일이야."
   },
   {
     "key": "friendship.ep2.obstaclePlay.bubbleChat",
-    "value": "앗, 그런데 스프링클러가 갑자기 촤아~ 물을 뿜으며 길을 막았어! 물방울이 햇빛에 반짝였어."
+    "value": "앗, 그런데 스프링클러가 갑자기 촤아~ 물을 뿜으며 길을 막았어! 물방울이 햇빛에 반짝여."
   },
   {
     "key": "friendship.ep2.senseChat",
@@ -537,7 +537,7 @@
   },
   {
     "key": "friendship.ep3.climaxChat[1]",
-    "value": "드디어 돗자리 주인이 나타났어! 진짜 수의사 선생님이야! 다친 새를 보여 드렸어!"
+    "value": "어? 드디어 돗자리 주인이 나타났어! 진짜 수의사 선생님이야! 다친 새를 보여 드렸어!"
   },
   {
     "key": "friendship.ep3.echoChat[0]",
@@ -545,7 +545,7 @@
   },
   {
     "key": "friendship.ep3.echoChat[1]",
-    "value": "수의사 선생님이 고맙다며 도시락을 나눠 줬어!"
+    "value": "수의사 선생님이 새를 돌봐 줘서 고맙다며 도시락을 나눠 줬어!"
   },
   {
     "key": "friendship.ep3.glimpseChat[0]",

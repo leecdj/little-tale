@@ -142,6 +142,11 @@ const TARGETS: Record<string, string> = {
     "a small light-brown puppy with a rainbow bandana STANDING STILL and CALM, turned SIDEWAYS across a grassy slope so its body forms a gentle wall in front of a small round grey bird, all four legs planted firmly on the ground, looking gently down at the bird which has come to a stop right against its side; the same red-haired child in a yellow raincoat and red boots kneels behind, relieved and smiling. The puppy is NOT running, NOT jumping, NOT lunging — it is standing calmly as a barrier. ABSOLUTELY NO wooden plank, no board, no ramp, no fence, no motion speed lines, no objects on the ground",
   "friendship.cs10.s2":
     "a plump yellow duckling wearing a small pale-yellow sun hat SPREADING BOTH WINGS WIDE OPEN like open arms and CATCHING a small round grey bird that tumbles softly into its spread wings, on a green grassy hill; the same red-haired child in a yellow raincoat and red boots kneels beside, delighted. ABSOLUTELY NO nest, no grass nest, no basket",
+  // [엑셀 v7 2라운드 2026-08-03] display가 "힘을 모으자"(모호) → "끌어올리자"(구체)로 바뀌었다.
+  //   위기가 "정글짐 중간에서 친구 발이 미끄러짐"이라 끌어올리는 동작이 그림에 있어야 한다.
+  "friendship.cs5.s1":
+  //   [재롤 1회] 1롤은 주인공과 고양이가 각각 2개로 복제됐다(참조 이미지 아티팩트) → 개수를 못박는다.
+    "EXACTLY THREE characters in total and NO MORE: one red-haired child in a yellow raincoat and red boots, one brown-bobbed friend in a purple dress, and one grey kitten with a mint bow. Do NOT draw any duplicate or second copy of any character. The red-haired child kneels on top of a white jungle gym bar and PULLS the friend UP by both hands with a straining effortful face; the friend hangs just below the bar with both feet off the ground, looking up hopefully; the single kitten sits on the bar beside them watching. Both children are the SAME height and body size. Pulling upward is the clear main action",
   "friendship.cs11.s3":
     "a small light-brown puppy pushing its nose deep into TALL GREEN GRASS and parting the grass blades with its snout, searching; a small plain WHITE blank card is caught among the grass stems, completely blank with no writing at all; the same red-haired child in a yellow raincoat and red boots crouches beside pointing at it. ABSOLUTELY NO paw prints on the ground, no footprints",
 };
