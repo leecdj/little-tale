@@ -130,6 +130,12 @@ const Login = () => {
    * 링크의 존재가 아니라 **에러와의 연결**이 없던 것이 결함이라, 에러 옆에서 연다.
    */
   const [offerReset, setOfferReset] = useState(false);
+
+  // 소셜 버튼이 화면에 실제로 있는가. 문구가 "위 버튼으로"라고 가리키는데 버튼이 없으면
+  // 그게 더 나쁜 안내라, 안내 문구를 이 값으로 갈라 쓴다.
+  const kakaoEnabled = isKakaoLoginEnabled();
+  const googleEnabled = isGoogleLoginEnabled();
+  const socialAvailable = kakaoEnabled || googleEnabled;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   /**
@@ -231,7 +237,22 @@ const Login = () => {
       // 게이트 단계에는 아직 만들어진 책이 없고, 있더라도 아래 로그인 경로에 소실 경고가 걸려 있다.
       if (isEmailAlreadyRegistered(up)) {
         setMode("login");
-        setError("이미 가입된 이메일이에요. 비밀번호로 로그인해 주세요.");
+        /**
+         * 🔴 [실사고 2026-08-04] 옛 문구는 "비밀번호로 로그인해 주세요"였다.
+         *
+         * **구글·카카오로 가입한 사람에게 이건 불가능한 지시다** — 소셜 계정에는
+         * 비밀번호가 아예 없어서(GoTrue는 비밀번호 없는 identity를 만든다) 무엇을 넣어도
+         * `Invalid login credentials`가 돌아온다. 편집장이 실제로 이 상태에 갇혔다:
+         * 구글로 가입 → 같은 메일로 이메일 로그인 시도 → 영원히 실패.
+         *
+         * 어느 쪽으로 가입했는지 클라이언트는 알 수 없다(계정 열거 방지로 GoTrue가
+         * identity 목록을 익명에게 주지 않는다 — 그게 맞다). 그러니 **문 두 개를 다 가리킨다.**
+         */
+        setError(
+          socialAvailable
+            ? "이미 가입된 이메일이에요. 구글·카카오로 가입했다면 위 버튼으로, 아니면 비밀번호로 로그인해 주세요."
+            : "이미 가입된 이메일이에요. 비밀번호로 로그인해 주세요.",
+        );
         // 여기 온 사람은 **정의상 비밀번호를 모른다**(알았으면 가입을 누르지 않았다).
         // 로그인 탭으로만 보내면 실패 → 가입 → 실패 순환의 출발점이 된다.
         setOfferReset(true);
@@ -298,9 +319,6 @@ const Login = () => {
     // replace: 뒤로가기가 로그인 폼으로 되돌아가지 않게
     navigate(returnTo ?? "/my-library", { replace: true });
   };
-
-  const kakaoEnabled = isKakaoLoginEnabled();
-  const googleEnabled = isGoogleLoginEnabled();
 
   /**
    * 소셜 로그인 = **계정이 지금 생기는 것**이므로 동의를 먼저 받는다 (ADR-0028).
@@ -616,14 +634,25 @@ const Login = () => {
               "그래서 무엇을 하나"를 말하지 않아 사용자가 가입↔로그인 사이를 돌았다.
               이메일은 이미 입력돼 있으므로 다시 타이핑시키지 않는다. */}
           {offerReset && mode === "login" && (
-            <button
-              type="button"
-              data-testid="reset-offer"
-              onClick={() => { setOfferReset(false); setError(""); setPassword(""); setMode("forgot"); }}
-              className="min-h-11 w-full rounded-xl border border-destructive/40 px-4 text-xs font-bold text-destructive hover:bg-destructive/5"
-            >
-              비밀번호가 기억나지 않으면 재설정 메일을 받으세요
-            </button>
+            <div className="flex flex-col gap-1.5">
+              {/* 소셜 가입자에게는 이게 **유일하게 통하는 문**이다 — 그 계정엔 비밀번호가 없다.
+                  재설정보다 먼저 놓는 이유: 재설정은 비밀번호를 새로 만드는 우회로이고,
+                  소셜 버튼은 이미 가진 열쇠를 쓰는 정공법이라 그쪽이 먼저다. */}
+              {socialAvailable && (
+                <p className="text-xs text-muted-foreground break-keep">
+                  구글·카카오로 가입하셨다면 <b className="text-foreground">위 버튼</b>으로 로그인하세요.
+                  소셜 계정에는 비밀번호가 없어요.
+                </p>
+              )}
+              <button
+                type="button"
+                data-testid="reset-offer"
+                onClick={() => { setOfferReset(false); setError(""); setPassword(""); setMode("forgot"); }}
+                className="min-h-11 w-full rounded-xl border border-destructive/40 px-4 text-xs font-bold text-destructive hover:bg-destructive/5"
+              >
+                비밀번호가 기억나지 않으면 재설정 메일을 받으세요
+              </button>
+            </div>
           )}
 
           <Button
