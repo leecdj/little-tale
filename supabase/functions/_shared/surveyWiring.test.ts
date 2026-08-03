@@ -10,7 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "fs";
+import { readFileSync, readdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { COMMENT_MAX_LENGTH } from "./surveyComment.ts";
@@ -53,10 +53,13 @@ test("[선택서술] comment 검증은 surveyComment(_shared)만 — 엣지가 �
 
 test("[선택서술] 저장 표가 마이그레이션 정의와 일치하고 작성자 식별 컬럼이 없다", () => {
   assert.ok(/from\("survey_comments"\)/.test(code), "survey_comments insert가 없다");
-  const mig = readFileSync(
-    join(fnRoot, "..", "migrations", "20260801000000_create_survey_comments.sql"),
-    "utf8",
-  );
+  // 파일명이 아니라 **접미사**로 찾는다 — 이 가드가 지키는 것은 표의 정의이지 타임스탬프가
+  // 아니다. 실제로 2026-08-04에 버전 충돌(같은 날 두 파일이 20260801000000)을 풀려고
+  // 번호를 바꿨더니 이 테스트만 깨졌다. 다시 바뀌어도 가드는 살아 있어야 한다.
+  const migDir = join(fnRoot, "..", "migrations");
+  const migFile = readdirSync(migDir).find((f) => f.endsWith("_create_survey_comments.sql"));
+  assert.ok(migFile, "survey_comments 마이그레이션 파일을 찾지 못했다");
+  const mig = readFileSync(join(migDir, migFile), "utf8");
   assert.ok(/create table[\s\S]*public\.survey_comments/i.test(mig), "테이블 정의가 없다");
   // `--` 주석을 걷어내고 본다 — 주석은 "user_id를 두지 않는다"처럼 금지어를 **설명**하려고
   // 일부러 쓴다. 주석까지 검사하면 의도를 적을수록 게이트가 깨지는 역설이 된다.
