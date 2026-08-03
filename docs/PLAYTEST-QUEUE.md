@@ -117,8 +117,9 @@ supabase secrets set PURGE_TOKEN="$(cat ~/.lt-purge-token)" --project-ref your-p
 > ⚠️ `[비공개 메일]`은 쓰지 않는다 — "안전함"을 눌러 계정 전체가 오염됐다.
 > 그 함은 이제 무엇을 보내도 받은편지함으로 가서 개선 여부를 잴 수 없다(새 `+별칭`도 같은 계정이라 무효).
 >
-> ❌ **스팸이면**: 다음 후보는 Supabase Custom Domain(월 $35 · 카카오·구글 redirect URI 갱신 동반)이다.
-> 돈이 드는 결정이라 이 판정 결과를 보고 편집장이 정한다.
+> ❌ **스팸이면**: 다음 후보는 Supabase Custom Domain(**월 $10** · 조직은 이미 유료라 애드온만 추가).
+> 다만 돈보다 연쇄 변경이 크다 — 카카오·구글 redirect URI 갱신 + `VITE_SUPABASE_URL` 교체 + 프런트 재배포.
+> 이 판정 결과를 보고 편집장이 정한다.
 
 - [ ] 완료
 
