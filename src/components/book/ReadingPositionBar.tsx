@@ -101,9 +101,13 @@ export function ReadingPositionBar({
         className="relative h-3 w-full rounded-full bg-primary/10 shadow-[inset_0_1px_2px_hsl(var(--primary)/.08)]"
       >
         <div className="absolute inset-0 overflow-hidden rounded-full">
-          {/* 읽은 만큼 채워지는 구간 */}
+          {/* 읽은 만큼 채워지는 구간.
+              ⚠️ 데스크탑에서 이 바 **바로 위에 삽화 진행바가 있다.** 거기와 같은
+              `from-primary to-peach` 그라데이션을 쓰면 둘이 쌍둥이로 보여 무엇이
+              무엇인지 구분되지 않는다(브라우저 검증에서 실제로 그랬다).
+              채움은 조용한 단색으로 낮추고, 시선은 핸들이 가져간다. */}
           <div
-            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach transition-[width] duration-300 ease-out"
+            className="absolute inset-y-0 left-0 rounded-full bg-primary/30 transition-[width] duration-300 ease-out"
             style={{ width: `${handlePct}%` }}
           />
           {/* 부록 구간 — 본문과 간극을 두고 떨어져 붙는다 */}
