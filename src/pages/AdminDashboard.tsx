@@ -1,0 +1,404 @@
+/**
+ * AdminDashboard — 운영 계기판 (`/admin`).
+ *
+ * 왜 이 화면이 있나: 지금 운영 숫자를 보는 유일한 방법이 Supabase SQL Editor 복붙이고,
+ * 로그인이 통째로 죽어도 우리는 SQL을 돌리기 전까지 모른다. 폰으로 열어서 60초마다
+ * 최신을 보는 화면이 필요하다.
+ *
+ * 보안: 이 라우트는 프로덕션 번들에 들어가므로 **주소는 숨겨지지 않는다.**
+ * 데이터를 막는 것은 화면이 아니라 DB의 `assert_admin()`이다(RLS 정책 0 + SECURITY DEFINER).
+ * 즉 관리자가 아니면 이 페이지를 열어도 숫자가 한 개도 오지 않는다. 화면의 권한 표시는
+ * 편의일 뿐 방벽이 아니다 — 방벽을 화면에 두면 번들만 뜯어도 뚫린다.
+ *
+ * DESIGN.md 준수: 토큰만(하드코딩 hex 0) · 이모지 0(lucide) · 다크모드 없음 · 터치 타깃 ≥44px.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle, ArrowLeft, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
+} from 'lucide-react';
+import {
+  Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
+  fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchKpiSummary, fetchQualityStats,
+  fetchSourceStats, fetchThemeStats, stageLabel, themeLabel,
+  type DailyRow, type ErrorRow, type FunnelStageRow, type KpiSummary, type QualityStats,
+  type SourceRow, type ThemeRow, type Verdict,
+} from '@/lib/adminDashboard';
+
+const RANGES = [1, 7, 30] as const;
+const REFRESH_MS = 60_000;
+
+const VERDICT_CLASS: Record<Verdict, string> = {
+  good: 'text-secondary-foreground',
+  ok: 'text-foreground',
+  bad: 'text-destructive',
+  unknown: 'text-muted-foreground',
+};
+
+const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+const pct = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : `${n}%`);
+
+function VerdictIcon({ verdict }: { verdict: Verdict }) {
+  if (verdict === 'good') return <TrendingUp className="h-4 w-4" aria-hidden />;
+  if (verdict === 'bad') return <TrendingDown className="h-4 w-4" aria-hidden />;
+  return <Minus className="h-4 w-4" aria-hidden />;
+}
+
+function KpiCard({
+  label, value, sub, verdict = 'unknown', active, onClick,
+}: {
+  label: string; value: string; sub?: string; verdict?: Verdict; active?: boolean; onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      // 터치 타깃 ≥44px(접근성 §10). 선택된 카드는 테두리로만 구분한다 — 색을 바꾸면
+      // 판정색(빨강=나쁨)과 선택 표시가 섞여서 "빨간 게 나쁜 건지 눌린 건지" 모르게 된다.
+      className={`min-h-[76px] rounded-2xl border p-3 text-left transition-colors ${
+        active ? 'border-primary bg-card' : 'border-border bg-card hover:bg-muted'
+      }`}
+      aria-pressed={active}
+    >
+      <span className="block text-xs text-muted-foreground break-keep">{label}</span>
+      <span className={`mt-1 flex items-center gap-1 text-xl font-bold ${VERDICT_CLASS[verdict]}`}>
+        {verdict !== 'unknown' && <VerdictIcon verdict={verdict} />}
+        {value}
+      </span>
+      {sub && <span className="mt-0.5 block text-[11px] text-muted-foreground break-keep">{sub}</span>}
+    </button>
+  );
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4">
+      <h2 className="text-sm font-bold text-foreground break-keep">{title}</h2>
+      {note && <p className="mt-0.5 text-[11px] text-muted-foreground break-keep">{note}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+const AdminDashboard = () => {
+  const navigate = useNavigate();
+  const { isLoggedIn, loading: authLoading } = useAuth();
+
+  const [days, setDays] = useState<number>(7);
+  const [kpi, setKpi] = useState<KpiSummary | null>(null);
+  const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
+  const [themes, setThemes] = useState<ThemeRow[]>([]);
+  const [trend, setTrend] = useState<DailyRow[]>([]);
+  const [sources, setSources] = useState<SourceRow[]>([]);
+  const [errors, setErrors] = useState<ErrorRow[]>([]);
+  const [quality, setQuality] = useState<QualityStats | null>(null);
+
+  const [forbidden, setForbidden] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null);
+  const [tick, setTick] = useState(0); // "N초 전" 표시를 살아 있게 하는 시계
+  const [focus, setFocus] = useState<'funnel' | 'theme' | 'source'>('funnel');
+
+  const mounted = useRef(true);
+  useEffect(() => () => { mounted.current = false; }, []);
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    try {
+      // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
+      // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
+      const [k, f, t, d, s, e, q] = await Promise.all([
+        fetchKpiSummary(days), fetchFunnelStages(days), fetchThemeStats(Math.max(days, 30)),
+        fetchDailyTrend(Math.max(days, 14)), fetchSourceStats(Math.max(days, 14)),
+        fetchErrorFeed(Math.min(days, 3)), fetchQualityStats(days),
+      ]);
+      if (!mounted.current) return;
+      setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
+      setForbidden(false); setLoadError(null); setFetchedAt(Date.now());
+    } catch (err) {
+      if (!mounted.current) return;
+      if (err instanceof AdminForbiddenError) { setForbidden(true); setLoadError(null); }
+      else setLoadError(err instanceof Error ? err.message : '숫자를 불러오지 못했어요');
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
+  }, [days]);
+
+  useEffect(() => { if (isLoggedIn) void load(); }, [isLoggedIn, load]);
+
+  // 자동 갱신 — 폰을 켜두고 보는 화면이라 사람이 새로고침을 누르지 않아도 최신이어야 한다.
+  useEffect(() => {
+    if (!isLoggedIn || forbidden) return;
+    const id = setInterval(() => { void load(); }, REFRESH_MS);
+    return () => clearInterval(id);
+  }, [isLoggedIn, forbidden, load]);
+
+  // "N초 전"이 멈춰 있으면 화면이 죽은 건지 조용한 건지 구분이 안 된다.
+  useEffect(() => {
+    const id = setInterval(() => setTick((n) => n + 1), 5_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const criticals = useMemo(() => errors.filter((e) => e.severity === 'critical'), [errors]);
+  const warnings = useMemo(() => errors.filter((e) => e.severity === 'warning'), [errors]);
+
+  const conversion = useMemo(() => {
+    const prev = kpi?.funnel?.preview_reached ?? 0;
+    const paid = kpi?.funnel?.payment_confirmed ?? 0;
+    if (!prev) return null;
+    return Math.round((paid / prev) * 10_000) / 100;
+  }, [kpi]);
+
+  const drop = useMemo(() => biggestDropoff(funnel), [funnel]);
+
+  const ago = useMemo(() => {
+    void tick;
+    if (!fetchedAt) return '—';
+    const s = Math.max(0, Math.round((Date.now() - fetchedAt) / 1000));
+    return s < 60 ? `${s}초 전` : `${Math.round(s / 60)}분 전`;
+  }, [fetchedAt, tick]);
+
+  if (authLoading) {
+    return <div className="flex min-h-[100dvh] items-center justify-center bg-background text-sm text-muted-foreground">불러오는 중…</div>;
+  }
+
+  if (!isLoggedIn) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+        <ShieldAlert className="h-10 w-10 text-muted-foreground" aria-hidden />
+        <p className="text-sm text-muted-foreground break-keep">로그인이 필요한 화면입니다.</p>
+        <Button className="min-h-11 px-6" onClick={() => navigate('/login?returnTo=/admin')}>로그인</Button>
+      </div>
+    );
+  }
+
+  if (forbidden) {
+    // 무엇이 있는지·왜 막혔는지 말하지 않는다. 존재를 알려주는 것 자체가 정보다.
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-background px-6 text-center">
+        <ShieldAlert className="h-10 w-10 text-muted-foreground" aria-hidden />
+        <p className="text-sm text-muted-foreground break-keep">접근 권한이 없습니다.</p>
+        <Button variant="outline" className="min-h-11 px-6" onClick={() => navigate('/')}>홈으로</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[100dvh] bg-background pb-16">
+      {/* 헤더 — 스크롤해도 범위·갱신시각이 보여야 "지금 뭘 보고 있는지"를 잃지 않는다 */}
+      <header className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-2">
+          <button
+            type="button" onClick={() => navigate('/')}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-muted"
+            aria-label="홈으로"
+          >
+            <ArrowLeft className="h-5 w-5 text-foreground" aria-hidden />
+          </button>
+          <h1 className="text-base font-bold text-foreground">계기판</h1>
+          <div className="ml-auto flex items-center gap-1">
+            {RANGES.map((r) => (
+              <button
+                key={r} type="button" onClick={() => setDays(r)}
+                className={`min-h-11 rounded-full px-3 text-xs font-bold transition-colors ${
+                  days === r ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+                }`}
+                aria-pressed={days === r}
+              >
+                {r}일
+              </button>
+            ))}
+            <button
+              type="button" onClick={() => void load()} disabled={busy}
+              className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
+              aria-label="새로고침"
+            >
+              <RefreshCw className={`h-4 w-4 text-foreground ${busy ? 'animate-spin' : ''}`} aria-hidden />
+            </button>
+          </div>
+        </div>
+        <p className="mx-auto mt-1 max-w-5xl text-[11px] text-muted-foreground">{ago} 갱신 · 60초마다 자동</p>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-4 px-4 py-4">
+        {loadError && (
+          <div className="rounded-2xl border border-destructive bg-card p-3 text-sm text-destructive break-keep">
+            {loadError}
+          </div>
+        )}
+
+        {/* 경보 배너 — 화면에서 가장 먼저 보여야 하는 것. 심각도는 DB가 정한다 */}
+        {criticals.length > 0 && (
+          <div className="rounded-2xl border border-destructive bg-destructive/10 p-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-destructive" aria-hidden />
+              <p className="text-sm font-bold text-destructive break-keep">지금 사람이 봐야 합니다</p>
+            </div>
+            <ul className="mt-2 space-y-1">
+              {criticals.map((e) => (
+                <li key={`${e.day}-${e.stage}`} className="text-xs text-destructive break-keep">
+                  {stageLabel(e.stage)} — {e.total}명 ({e.day})
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {criticals.length === 0 && warnings.length > 0 && (
+          <div className="rounded-2xl border border-border bg-muted p-3">
+            <p className="text-xs text-muted-foreground break-keep">
+              지켜볼 것: {warnings.map((w) => `${stageLabel(w.stage)} ${w.total}명`).join(' · ')}
+            </p>
+          </div>
+        )}
+
+        {/* KPI 카드 — 클릭하면 아래 상세가 바뀐다 */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <KpiCard label="홈 방문" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="미리보기 도달" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard
+            label="전환율" value={pct(conversion)} verdict={conversionVerdict(conversion)}
+            sub={`생사선 4.66%`} onClick={() => setFocus('funnel')} active={focus === 'funnel'}
+          />
+          <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
+          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} />
+          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} />
+          <KpiCard
+            label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
+            sub={`${kpi?.images_today ?? 0}장`}
+          />
+          <KpiCard
+            label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
+            sub={`저작 ${quality?.authored ?? 0} · 폴백 ${quality?.fallback ?? 0}`}
+          />
+          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`완성 ${kpi?.stories?.completed ?? 0}`} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="진행 중 방치" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="테마 종류" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="유입경로" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
+        </div>
+
+        {drop && (
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <p className="text-xs text-muted-foreground break-keep">
+              가장 크게 새는 곳: <span className="font-bold text-foreground">{stageLabel(drop.from)} → {stageLabel(drop.to)}</span>
+              {' '}({Math.round(drop.lostPct)}% 이탈)
+            </p>
+          </div>
+        )}
+
+        {focus === 'funnel' && (
+          <Section title="퍼널" note="위에서 아래로 뚝 떨어지는 곳이 문제 지점입니다.">
+            {funnel.length === 0 ? <Empty /> : (
+              <ResponsiveContainer width="100%" height={Math.max(180, funnel.length * 30)}>
+                <BarChart data={funnel.map((r) => ({ ...r, label: stageLabel(r.stage) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <YAxis type="category" dataKey="label" width={92} stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                  <Bar dataKey="total" name="명" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </Section>
+        )}
+
+        {focus === 'theme' && (
+          <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일.">
+            {themes.length === 0 ? <Empty /> : (
+              <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
+                <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <YAxis type="category" dataKey="label" width={64} stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                  <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                  <Bar dataKey="started" name="시작" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]}>
+                    {themes.map((_, i) => <Cell key={i} fill="hsl(var(--primary))" />)}
+                  </Bar>
+                  <Bar dataKey="completed" name="완성" fill="hsl(var(--secondary))" radius={[0, 6, 6, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </Section>
+        )}
+
+        {focus === 'source' && (
+          <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다.">
+            {sources.length === 0 ? <Empty /> : (
+              <div className="-mx-4 overflow-x-auto px-4">
+                <table className="w-full min-w-[420px] text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="py-1 text-left font-normal">경로</th>
+                      <th className="py-1 text-right font-normal">방문</th>
+                      <th className="py-1 text-right font-normal">미리보기</th>
+                      <th className="py-1 text-right font-normal">결제</th>
+                      <th className="py-1 text-right font-normal">결제율</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sources.map((s) => (
+                      <tr key={s.source} className="border-t border-border">
+                        <td className="py-1.5 text-foreground">{s.source}</td>
+                        <td className="py-1.5 text-right text-foreground">{s.visits}</td>
+                        <td className="py-1.5 text-right text-foreground">{s.previews}</td>
+                        <td className="py-1.5 text-right text-foreground">{s.payments}</td>
+                        <td className="py-1.5 text-right font-bold text-foreground">{pct(s.conversion)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Section>
+        )}
+
+        <Section title="일별 추세" note="최근 14일. 방문·미리보기·결제.">
+          {trend.length === 0 ? <Empty /> : (
+            <ResponsiveContainer width="100%" height={200}>
+              <LineChart data={trend.map((r) => ({ ...r, label: r.day.slice(5) }))} margin={{ left: -16, right: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                <Line type="monotone" dataKey="visits" name="방문" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="previews" name="미리보기" stroke="hsl(var(--accent))" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="payments" name="결제" stroke="hsl(var(--secondary))" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </Section>
+
+        <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다.">
+          {errors.length === 0 ? (
+            <p className="text-xs text-muted-foreground break-keep">기록된 실패가 없습니다.</p>
+          ) : (
+            <ul className="space-y-1">
+              {errors.map((e) => (
+                <li key={`${e.day}-${e.stage}`} className="flex items-center justify-between gap-2 border-b border-border py-1.5 last:border-0">
+                  <span className={`text-xs break-keep ${e.severity === 'critical' ? 'font-bold text-destructive' : 'text-foreground'}`}>
+                    {stageLabel(e.stage)}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{e.total}명 · {e.day.slice(5)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+
+        <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
+          숫자는 개인을 추적하지 않는 일자×단계 집계입니다. 같은 사람인지 알 수 없으므로 전환율은
+          방향 판단용이고 소수점은 믿지 마세요. 재방문·기기별 성과는 원천적으로 볼 수 없습니다.
+        </p>
+      </main>
+    </div>
+  );
+};
+
+const Empty = () => <p className="text-xs text-muted-foreground break-keep">아직 데이터가 없습니다.</p>;
+
+export default AdminDashboard;

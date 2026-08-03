@@ -38,6 +38,13 @@ const SharedStory = lazy(() => import("./pages/SharedStory"));
 const GameDemo = lazy(() => import("./pages/GameDemo"));
 const PlayIndex = lazy(() => import("./pages/PlayIndex"));
 const PortalLab = lazy(() => import("./pages/PortalLab"));
+/**
+ * 운영 계기판 — 관리자 1명만 여는 화면. **반드시 lazy**여야 한다:
+ * recharts가 정적 임포트로 들어오면 차트 라이브러리가 전 사용자의 랜딩 번들에 실린다
+ * (GameDemo가 같은 이유로 lazy — 위 주석의 vite 경고 사례).
+ * 데이터 방벽은 이 lazy가 아니라 DB의 `assert_admin()`이다(AdminDashboard.tsx 상단 참조).
+ */
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 /**
  * [감사 C-3] 주요 여정 무거운 페이지 2종 route-lazy — 초기(랜딩) 번들에서 분리해
@@ -207,6 +214,19 @@ const App = () => (
                 element={
                   <Suspense fallback={null}>
                     <PortalLab />
+                  </Suspense>
+                }
+              />
+              {/* [운영 계기판] 관리자 전용. DEV 게이트를 두지 않는 이유: 폰으로 프로덕션 숫자를
+                  봐야 하는 화면이라 DEV에서만 열리면 존재 의미가 없다. 주소를 알아도 데이터는
+                  DB가 막는다(assert_admin — 이메일 allowlist). 폴백은 RouteFallback: 본인만
+                  보는 화면이라 흰 화면이어도 되지만, 60초 자동 갱신 중 청크 재요청이 있어
+                  깜빡임을 없애는 편이 판독에 낫다. */}
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<RouteFallback />}>
+                    <AdminDashboard />
                   </Suspense>
                 }
               />

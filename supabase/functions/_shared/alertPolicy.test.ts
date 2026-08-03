@@ -1,0 +1,125 @@
+/**
+ * alertPolicy.test.ts — 경보 판단 잠금.
+ *
+ * 경보가 틀리는 두 가지 실패는 성격이 다르고 둘 다 조용하다:
+ *  - **과다**: 매 발생마다 울리면 며칠 안에 알림을 끄게 된다. 그 뒤엔 진짜 장애도 못 본다.
+ *  - **침묵**: 임계를 놓치면 로그인이 죽은 채로 하룻밤이 지난다.
+ * 화면도 로그도 멀쩡한 종류의 실패라 테스트가 유일한 그물이다.
+ *
+ * 🔗 동기화 가드: 심각도 분류가 SQL(`admin_error_feed`)과 갈리면 **화면은 빨간데 Slack은
+ *    조용한**(또는 그 반대) 상태가 된다. 아래 마지막 테스트가 마이그레이션 파일을 직접
+ *    읽어 두 목록이 같은지 확인한다.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+import {
+  ALERT_THRESHOLDS,
+  CRITICAL_STAGES,
+  WARNING_STAGES,
+  baseStage,
+  severityOf,
+  shouldAlert,
+  alertHeadline,
+} from "./alertPolicy.ts";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+
+test("[경보] critical은 첫 한 명부터 부른다 — 결제·로그인은 1건도 사고다", () => {
+  assert.equal(shouldAlert("err_payment", 1), true);
+  assert.equal(shouldAlert("err_login", 1), true);
+  assert.equal(shouldAlert("budget_img_100", 1), true);
+});
+
+test("[경보] warning은 첫 건에 깨우지 않는다 — 그림 한 장 실패는 일상이다", () => {
+  assert.equal(shouldAlert("err_image", 1), false);
+  assert.equal(shouldAlert("err_image", 2), false);
+  assert.equal(shouldAlert("err_image", 3), true, "셋이 겹치면 패턴");
+});
+
+test("🔴 [경보] 임계를 넘긴 뒤에는 침묵한다 — `>=`로 쓰면 장애 하나가 알림 100개가 된다", () => {
+  // budgetAlarm이 같은 이유로 `===`를 쓴다. 그쪽 주석에 실패 사례가 있다.
+  for (const n of [2, 3, 4, 6, 19, 21, 99, 101]) {
+    assert.equal(shouldAlert("err_payment", n), false, `${n}에서 울리면 안 된다`);
+  }
+  for (const n of ALERT_THRESHOLDS.critical) {
+    assert.equal(shouldAlert("err_payment", n), true, `${n}에서는 울려야 한다`);
+  }
+});
+
+test("[경보] info는 절대 보내지 않는다 — 화면에서만 본다", () => {
+  for (const stage of ["error_shown", "image_retry_clicked", "landing_view", "book_completed"]) {
+    for (const n of [1, 3, 5, 20, 100]) {
+      assert.equal(shouldAlert(stage, n), false, `${stage}는 Slack으로 안 간다`);
+    }
+  }
+});
+
+test("[경보] 유입경로 접미사가 붙어도 같은 판단을 한다 — 정책은 광고별로 갈리지 않는다", () => {
+  assert.equal(baseStage("err_login__insta"), "err_login");
+  assert.equal(severityOf("err_login__insta"), "critical");
+  assert.equal(shouldAlert("err_login__insta", 1), true);
+});
+
+test("[경보] 잘못된 카운트는 침묵한다 — 0·음수·소수·NaN", () => {
+  for (const n of [0, -1, 1.5, NaN, Infinity]) {
+    assert.equal(shouldAlert("err_payment", n), false, `${n}`);
+  }
+});
+
+test("[경보] 문구는 원인이 아니라 **무엇이 막혔는지**를 앞세운다", () => {
+  const line = alertHeadline("err_payment", 3);
+  assert.match(line, /결제/, "무엇이 막혔는지가 먼저 나와야 한다");
+  assert.match(line, /3명/, "규모를 같이 보여준다");
+});
+
+test("🔴 [동기화] 심각도 분류가 admin_error_feed SQL과 같다 — 화면과 Slack이 갈리면 안 된다", () => {
+  const sql = readFileSync(
+    join(repoRoot, "supabase", "migrations", "20260804000000_admin_dashboard.sql"),
+    "utf8",
+  );
+  // admin_error_feed의 CASE 두 줄을 뽑아 목록을 비교한다.
+  const critLine = sql.match(/THEN 'critical'/) ? sql.slice(0, sql.indexOf("THEN 'critical'")) : "";
+  const warnLine = sql.match(/THEN 'warning'/) ? sql.slice(0, sql.indexOf("THEN 'warning'")) : "";
+  assert.ok(critLine && warnLine, "admin_error_feed의 심각도 CASE를 찾지 못했다");
+
+  const lastIn = (s: string) => {
+    const open = s.lastIndexOf("IN (");
+    return s.slice(open + 4);
+  };
+  const critSql = lastIn(critLine);
+  const warnSql = lastIn(warnLine);
+
+  for (const stage of CRITICAL_STAGES) {
+    assert.ok(critSql.includes(`'${stage}'`), `SQL critical 목록에 ${stage} 누락`);
+  }
+  for (const stage of WARNING_STAGES) {
+    assert.ok(warnSql.includes(`'${stage}'`), `SQL warning 목록에 ${stage} 누락`);
+  }
+  // 역방향 — SQL에만 있고 정책에 없는 단계가 있으면 Slack이 조용하다.
+  const sqlStages = (s: string) => [...s.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
+  for (const stage of sqlStages(critSql.slice(0, critSql.indexOf(")")))) {
+    assert.ok((CRITICAL_STAGES as readonly string[]).includes(stage), `정책 critical에 ${stage} 누락`);
+  }
+  for (const stage of sqlStages(warnSql.slice(0, warnSql.indexOf(")")))) {
+    assert.ok((WARNING_STAGES as readonly string[]).includes(stage), `정책 warning에 ${stage} 누락`);
+  }
+});
+
+test("🔴 [배선] bumpFunnel이 RPC 결과를 받아 정책을 태운다 — 안 그러면 경보가 통째로 죽는다", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "funnelCounter.ts"), "utf8");
+  assert.match(src, /shouldAlert/, "funnelCounter가 정책을 부르지 않는다");
+  assert.match(src, /sendSlackAlert/, "funnelCounter가 발송을 부르지 않는다");
+  // 반환값을 무시하면(옛 `.then(() => undefined)`) 카운트를 못 봐서 임계 판정이 불가능하다.
+  assert.match(src, /\.then\(\(\{ data \}\)/, "RPC 반환 카운트를 받지 않는다");
+});
+
+test("[PII] Slack으로 나가는 것은 단계 이름과 숫자뿐이다", () => {
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "slackAlert.ts"), "utf8");
+  for (const forbidden of ["email", "userId", "storyId", "user_id", "story_id"]) {
+    assert.ok(!src.includes(forbidden), `slackAlert.ts가 ${forbidden}를 참조한다 — PII 0 계약 위반`);
+  }
+  assert.match(src, /SLACK_WEBHOOK_URL/, "시크릿 이름이 바뀌면 알림이 조용히 죽는다");
+});
