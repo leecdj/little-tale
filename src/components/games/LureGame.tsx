@@ -251,7 +251,13 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
           className="pointer-events-none absolute z-10"
           // 9% → 15%. 폰 실검수 판정 2026-07-26: "꽃이나 도토리가 작아서 잘 안 보였어".
           // 9%는 390px에서 35px = 5.8mm — 다람쥐(101px) 옆에서 먼지처럼 보였다.
-          style={{ left: "50%", bottom: "30%", width: "15%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
+          //
+          // 🔴 [2026-08-04] 데스크탑 판정 "너무 크다"와 위 폰 판정이 정면으로 부딪혔다.
+          // 원인은 크기가 아니라 **단위**다 — 폭의 %는 화면이 넓어질수록 물리 크기가 같이
+          // 커진다(390px에서 59px이던 것이 1440px에서 216px). 그래서 짧은 변 기준(vh)으로
+          // 천장을 씌운다: 폰은 %가 이겨 예전 그대로, 데스크탑은 vh가 이겨 40%가량 줄어든다.
+          // 두 판정을 모두 만족하는 유일한 방법이고, 둘 중 하나를 버리지 않는다.
+          style={{ left: "50%", bottom: "30%", width: "min(15%, 8.5vh)", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
         >
           {/* 퍼지는 탭 링 — ⚠️ 옛 색(연노랑 hsl(45 90% 80%))은 **금빛 숲 배경과 사실상 같은 색**이라
               화면에서 안 보였다. 먹색으로 바꿔 밝은 세계에서 또렷하게 읽히게 한다. */}
@@ -294,7 +300,8 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
             className="pointer-events-none absolute z-10"
             // 7% → 11% → 14%(≈55px·9.1mm). 두 번 올렸다 — 크기만으로는 안 보였기 때문이다.
             // 진짜 원인은 **대비**였다(아래 targetRim). 폰 실검수 2026-07-26.
-            style={{ left: `${a.x}%`, bottom: `${a.y}%`, width: "14%", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
+            // vh 천장은 위 예고 도토리와 같은 이유 — 데스크탑에서만 줄어든다(2026-08-04).
+            style={{ left: `${a.x}%`, bottom: `${a.y}%`, width: "min(14%, 8vh)", aspectRatio: "1", transform: "translate(-50%, 50%)" }}
           >
             {foodSprite ? (
               <img
@@ -329,7 +336,12 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
             style={{
               left: `${sq.x}%`,
               bottom: `calc(${sq.y}% + ${bob + hop}px)`,
-              width: `${sqSize}%`,
+              // 🔴 [2026-08-04] 데스크탑 "너무 크다" — 폭의 %는 화면이 넓어질수록 물리 크기가
+              //    같이 커진다(390px에서 101px이던 다람쥐가 1440px에서 374px). vh 천장을
+              //    씌우면 폰은 %가 이겨 폰 판정(2026-07-26 "너무 작다")이 그대로 살아 있고
+              //    데스크탑만 줄어든다. **엔진 배치값(SQUIRREL_W)은 건드리지 않는다** —
+              //    줄 수·간격이 그 값으로 계산되므로, 렌더만 작아지면 간격이 넉넉해질 뿐이다.
+              width: `min(${sqSize}%, 15vh)`,
               aspectRatio: "1",
               transform: `translate(-50%, 50%) scaleX(${sq.x > sq.targetX ? -eat : eat}) scaleY(${eat})`,
               opacity: dim,

@@ -11,6 +11,7 @@ import {
   DECOY_COUNT,
   COMBO_MAX,
   HIT_R,
+  MIN_STONE_GAP,
   type EchoState,
 } from "./echoEngine.ts";
 
@@ -163,4 +164,27 @@ test("[T4] 움직이는 폭탄이 있어도 완주 가능 — 클리어 샷을 �
     s = tick(s, 16.67);
   }
   assert.ok(isCleared(s), "움직이는 폭탄 때문에 완주 불가(영구 블록)");
+});
+
+/**
+ * 🔴 [겹침] 편집장 실플레이 2026-08-04: "마지막 두 개가 너무 겹쳐 있어서 2개인지 몰랐어."
+ * 돌은 13% 폭으로 그려진다 — 중심 거리가 그보다 작으면 두 개가 한 덩어리로 보이고,
+ * 아이 눈에는 **길이 한 걸음 짧아진다**(탭 판정은 멀쩡해서 테스트도 사람도 놓쳤다).
+ */
+test("발광석 길: 연속한 두 돌이 최소 간격 이상 떨어져 있다 — 겹쳐 보이지 않는다", () => {
+  const s = createEchoState();
+  for (let i = 1; i < s.stones.length; i++) {
+    const d = Math.hypot(s.stones[i].x - s.stones[i - 1].x, s.stones[i].y - s.stones[i - 1].y);
+    assert.ok(
+      d >= MIN_STONE_GAP,
+      `돌 ${i}와 ${i - 1}의 거리 ${d.toFixed(1)} < ${MIN_STONE_GAP} — 화면에서 한 덩어리로 보인다`,
+    );
+  }
+});
+
+test("발광석 길: 전 돌이 화면 안에 있다 — 간격 보정이 길을 밖으로 밀지 않는다", () => {
+  for (const st of createEchoState().stones) {
+    assert.ok(st.x >= 6 && st.x <= 94, `돌 ${st.id} x=${st.x.toFixed(1)} 화면 밖`);
+    assert.ok(st.y >= 10 && st.y <= 90, `돌 ${st.id} y=${st.y.toFixed(1)} 화면 밖`);
+  }
 });

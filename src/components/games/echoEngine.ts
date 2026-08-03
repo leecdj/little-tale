@@ -81,6 +81,47 @@ function makeStone(i: number, n: number): Stone {
 }
 
 /**
+ * 연속한 두 돌의 최소 중심 거리(%). 돌은 13% 폭으로 그려지므로 이보다 가까우면 **두 개가
+ * 한 덩어리로 보인다.**
+ *
+ * ## 왜 필요했나 (편집장 실플레이 2026-08-04)
+ * "마지막 두 개 클릭해야 하는 게 너무 겹쳐 있어서 2개인지 몰랐어."
+ * 실측으로 재현된다 — 사인의 주기가 2π/0.72 ≈ 8.7스텝이라 i=14·15가 **골 근처**에 함께 놓여
+ * x가 22.9로 사실상 같아지고(차이 0.1%p 미만), 세로 간격은 68/15 ≈ 4.5%p뿐이다.
+ * 13% 폭 원 두 개가 중심 4.5% 간격 = 65% 겹침. 탭 판정은 `nextStone` 하나만 받으므로
+ * 기능은 멀쩡했지만, **아이 눈에 길이 하나 짧아 보인다** — 마지막 한 걸음이 사라지는 셈이다.
+ *
+ * 사인 주파수를 바꾸면 골의 위치만 옮겨 갈 뿐 같은 사고가 다른 인덱스에서 재발한다.
+ * 그래서 **곡선은 그대로 두고 최소 간격만 보장**한다: 너무 가까우면 그 돌을 곡선 반대편으로
+ * 밀어 낸다(결정적 — Math.random 없음, 문턱 의식과 같은 규율).
+ */
+export const MIN_STONE_GAP = 9;
+
+/** 곡선 진폭. 반대편으로 밀 때 이 값을 기준으로 되돌린다 */
+const STONE_AMP = 29;
+
+/**
+ * 최소 간격 보장 — 앞 돌과 너무 가까우면 x를 곡선 중심선 반대편으로 반사한다.
+ * 반사는 곡선의 모양(S자)을 유지하면서 붙은 두 점만 떼어 놓는다.
+ */
+function separateStones(stones: Stone[]): Stone[] {
+  const out = stones.map((s) => ({ ...s }));
+  for (let i = 1; i < out.length; i++) {
+    const prev = out[i - 1];
+    const cur = out[i];
+    if (Math.hypot(cur.x - prev.x, cur.y - prev.y) >= MIN_STONE_GAP) continue;
+    // 중심선(50) 기준 반사 — 진폭은 그대로라 길이 밖으로 나가지 않는다
+    const mirrored = 100 - cur.x;
+    // 반사해도 여전히 가까우면(중앙 근처였다는 뜻) 진폭만큼 옆으로 민다
+    cur.x =
+      Math.hypot(mirrored - prev.x, cur.y - prev.y) >= MIN_STONE_GAP
+        ? mirrored
+        : prev.x + (prev.x <= 50 ? STONE_AMP * 0.5 : -STONE_AMP * 0.5);
+  }
+  return out;
+}
+
+/**
  * [T4] 결정적 방해물(폭탄) — 화면에 흩어 **떠다니며** 발광석을 가린다(사용자 검수: "움직이며 막기").
  * 위치·이동 방향 모두 결정적(황금각). 만지면 안 되는 것이라 발광석 길과 겹치도록 넓게 흩는다.
  */
@@ -94,8 +135,9 @@ function makeDecoy(i: number): Stone {
 }
 
 export function createEchoState(): EchoState {
-  const stones: Stone[] = [];
-  for (let i = 0; i < ECHO_TARGET; i++) stones.push(makeStone(i, ECHO_TARGET));
+  const stones: Stone[] = separateStones(
+    Array.from({ length: ECHO_TARGET }, (_, i) => makeStone(i, ECHO_TARGET)),
+  );
   const decoys: Stone[] = [];
   for (let i = 0; i < DECOY_COUNT; i++) decoys.push(makeDecoy(i));
   return { t: 0, stones, decoys, lit: 0, combo: 0, misses: 0, justLit: [], justZapped: [], justEcho: [] };
