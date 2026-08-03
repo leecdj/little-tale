@@ -25,8 +25,10 @@ export const SHOT_SPEC = {
       "1": {
         name: "호랑이 인형 구하기",
         a2: {
-          shot: "a LOW upward close angle looking UP toward a high shelf / range-hood rail (the wide room is mostly out of frame)",
-          subject: "a small orange tiger plush toy stuck up high, hooked on the rail; below it a little wooden chair pushed close and a long wooden spoon leaning up toward it — a 'we'll reach it!' rescue-in-progress (NO people, just the props)",
+          // [스토리 동기화 2026-08-03] 팔레트 1753은 "**냉장고 위**에 대롱대롱 매달려 떨어질 것 같아" —
+          //   구 콘티(선반/후드 레일)는 챗 문장과 다른 장소였다. 냉장고로 교정 + 낙하 임박을 명시.
+          shot: "a LOW upward close angle looking UP at the TOP of a tall kitchen FRIDGE (the wide room is mostly out of frame)",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: a tall cream-and-mint rounded retro FRIDGE fills most of the frame, and on its very top edge a small orange tiger plush toy (black stripes, cream muzzle and belly, big round eyes) lies half over the edge slipping off, one paw dangling in mid-air — clearly about to fall at any moment; far below it a little wooden chair pushed close and a long wooden spoon leaning up toward it — a tense 'we'll catch you!' rescue-in-progress (NO people, just the props)",
         },
         a3: {
           shot: "a TIGHT close shot on the tabletop, shallow depth of field (background softly blurred)",
@@ -54,8 +56,11 @@ export const SHOT_SPEC = {
       "1": {
         name: "곰인형 구하기",
         a2: {
-          shot: "a LOW upward close angle looking UP toward the tall bookshelf top shelf (the wide room mostly out of frame)",
-          subject: "a soft brown teddy bear (round ears, cream muzzle and paw pads, a red ribbon at its neck, black button eyes) stuck up high on the top shelf wedged between books; below it a small cushioned stool pushed close — a 'we'll reach it!' rescue-in-progress (NO people, just the bear and props)",
+          // [스토리 동기화 2026-08-03] 팔레트 1663·1668·1700은 "**소파 밑**엔 곰인형 발이 삐죽 / 꽉 껴서 안 움직여 /
+          //   소파 밑이 깜깜해 손전등을 비춘다" — 구 콘티(책장 맨 위)는 장소가 통째로 달랐다.
+          //   무대 명도 주의: 어두운 건 소파 밑 틈뿐, 바닥·러그는 밝게 유지(stage-air가 −12% 더 깎는다).
+          shot: "a very LOW floor-level close shot at the front edge of the cream sofa, looking INTO the narrow gap underneath it (the wide room mostly out of frame)",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: the shadowed gap under the plush cream sofa runs across the middle of the frame, and out of that gap one cream paw pad and one round ear of a soft brown teddy bear (cream muzzle and paw pads, a red ribbon at its neck, black button eyes) stick OUT, the bear clearly wedged in tight UNDER the sofa and unable to move, the rest of it hidden in the shadow beneath (do NOT draw the bear sitting free on the floor in front of the sofa — most of it must be under there); a small torch lying on the warm wood floor throws a soft round golden beam into the gap with dust sparkles floating in the light — a 'we'll get you out!' rescue-in-progress (NO people, just the bear and props). Keep the floor, rug and sofa fabric bright and warm — only the narrow gap is shadowed.",
         },
         a3: {
           shot: "a TIGHT close shot on the sofa cushion, shallow depth of field (background softly blurred)",
@@ -74,7 +79,9 @@ export const SHOT_SPEC = {
         a2: {
           // 실외 강앵커: 참조 정원이 와이드 구도라 flash가 base 씬을 재현 → EXTREME 클로즈업·대상 대형·배경 블러 강제.
           shot: "an EXTREME CLOSE-UP macro shot filling the frame with a single garden leaf, the wide yard reduced to a soft honey-gold blur (very shallow depth of field)",
-          subject: "a little ladybug (a red domed shell with seven black dots, a black head with short antennae, six short legs, big round eyes) LARGE and front-and-center filling much of the frame, clearly flipped upside-down on its back with its six legs waving in the air looking a little stuck, a single blade of grass tilting in to help it flip back over — a gentle 'we'll help you up!' rescue-in-progress (NO people)",
+          // [렌더 실패 교정 2026-08-03] 콘티는 맞았는데 flash가 "뒤집힘"을 무시하고 등껍질이 위로 온 정상 자세를 그렸다
+          //   (모델이 무당벌레 = 등껍질 뷰라는 강한 사전확률을 가짐). → 무엇이 보이고 무엇이 안 보이는지를 못박는다.
+          subject: "a little ladybug lying BELLY-UP on its back on the leaf, LARGE and front-and-center filling much of the frame: its pale cream underside faces the viewer and its six thin black legs point straight UP into the air and wave helplessly, its black head with short antennae tilted back, big round eyes looking worried and asking for help; the red shell with black dots is UNDERNEATH against the leaf and shows only as a red rim around its body (do NOT draw the ladybug the usual way up with the spotted shell facing the viewer) — it clearly cannot turn itself over; a single blade of grass tilting in to help it flip back over — a gentle 'we'll help you up!' rescue-in-progress (NO people)",
         },
         a3: {
           shot: "a TIGHT close shot on a flower, shallow depth of field (background softly blurred)",
@@ -115,12 +122,17 @@ export const SHOT_SPEC = {
       "1": {
         name: "별 조각 비밀 찾기",
         a2: {
-          shot: "a LOW close shot on the bedroom floorboards by the rug (the wide room mostly out of frame)",
-          subject: "a small glowing star fragment — a chipped, softly shining golden star shard — resting on the floor with a faint trail of sparkle dust, a little magnifying glass leaning nearby as if investigating — a curious discovery-in-progress (NO people)",
+          // [스토리 동기화 2026-08-03] 팔레트 1957·1963은 "**베개 밑**에 별 조각 / 베개를 들춰 보니 빛이 새어 나온다" —
+          //   구 콘티(마룻바닥 + 돋보기)는 장소도 소품도 챗에 없던 것이었다.
+          shot: "a TIGHT close shot at pillow level on the head of the cozy bed (the wide room mostly out of frame)",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: a soft cream pillow fills most of the frame, one corner of it lifted just enough that a warm golden light spills OUT from underneath, and the tip of a small glowing golden star fragment peeks out from under the pillow; a faint trail of sparkle dust drifts up from the gap onto the quilt — a hushed 'something is hidden here' discovery-in-progress (NO people)",
         },
         a3: {
           shot: "a TIGHT close shot on the bedside stool, shallow depth of field (background softly blurred)",
-          subject: "the glowing star fragment opened front-and-center to reveal a soft swirl of magical sparkle-light and tiny floating stars spilling out, a warm wonder-glow — a 'secret revealed' payoff",
+          // [스토리 동기화 2026-08-03] 팔레트 2009는 "마지막 글자를 읽는 순간 별 조각이 **환하게 빛났어** — 별에서 온 편지".
+          //   구 콘티의 "opened(열려서)"를 flash가 **깨진 조각**으로 렌더했다 → 온전함을 명시하고, 글씨는 빛의 결로만
+          //   표현한다(STYLE_BASE의 NO letters와 충돌 회피).
+          subject: "the golden star fragment WHOLE and unbroken (not cracked, not shattered, not split apart) resting front-and-center and glowing brightly from within, a soft ribbon of shimmering light curling across its surface like handwriting made of light (no readable letters), tiny floating sparkles rising around it, a warm wonder-glow — a 'the secret lit up' payoff",
         },
       },
     },
@@ -175,8 +187,10 @@ export const SHOT_SPEC = {
       "1": {
         name: "소원 꽃 피우기",
         a2: {
-          shot: "an EXTREME CLOSE-UP macro shot on a mossy stone at the tower's base, the hills reduced to a soft peach blur (very shallow depth of field)",
-          subject: "a wish flower (a fist-sized pink flower with layered round petals, a light-green stem with two leaves, a small round face in its centre) LARGE and front-and-center, its petals still closed and drooping shyly, gentle magic sparkles coaxing it to open — a 'let's help you bloom!' moment (NO people, just the flower)",
+          // [스토리 동기화 2026-08-03] 팔레트 1119·1129는 "창문 앞 소원 꽃 **화분**이 **쿨쿨 잠들어** / 새근새근" —
+          //   구 콘티의 "shy하게 오므린"은 부끄러움이지 잠이 아니었다(데스크탑에서 특히 안 읽힘). 잠을 못박는다.
+          shot: "an EXTREME CLOSE-UP macro shot on the wish-flower's clay POT on the tower windowsill, the tower room reduced to a soft peach blur (very shallow depth of field)",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: a wish flower in a small clay pot LARGE and front-and-center filling much of the frame — the fist-sized pink flower with layered round petals and a small round face in its centre is FAST ASLEEP: its petals folded shut around the face like a blanket, its eyes closed in two soft curved sleeping lines, its whole bloom nodding heavily over to one side on a drooping light-green stem that arches out of the clay pot — the bloom stays firmly JOINED to the top of that stem and must never float free of it; ⚠️ show NO sleep bubbles and no floating props at all — sleep is carried ONLY by the shut eyes and the heavy nodding bloom (3연속 실측: 잠 방울을 넣으라고 하면 flash가 그 옆에 반드시 Zzz 글자를 그렸고, 글자 금지 지시로는 못 막았다 — 소품 자체를 뺀다); one thin ray of morning light and a few gentle magic sparkles reaching in to wake it — a 'let's wake you up!' moment (NO people, just the flower)",
         },
         a3: {
           shot: "a TIGHT close shot on the mossy stone, shallow depth of field (background softly blurred)",
@@ -193,8 +207,10 @@ export const SHOT_SPEC = {
       "0": {
         name: "소원 꽃 피우기",
         a2: {
-          shot: "an EXTREME CLOSE-UP macro shot on the grassy pond edge, the meadow reduced to a soft pastel blur (very shallow depth of field)",
-          subject: "a wish flower (a fist-sized pink flower with layered round petals, a light-green stem with two leaves, a small round face in its centre) LARGE and front-and-center, its petals still closed and drooping shyly, gentle sparkles coaxing it to open — a 'let's help you bloom!' moment (NO people, just the flower)",
+          // [스토리 동기화 2026-08-03] 팔레트 1217은 "**연잎 위** 소원 꽃이 **안 일어나**" — 물가 풀밭이 아니라 연잎 위,
+          //   그리고 shy가 아니라 잠. magic.1과 같은 잠 서술을 쓴다(같은 꽃, 같은 상태).
+          shot: "an EXTREME CLOSE-UP macro shot on one broad green LILY PAD floating on the still pond, the meadow reduced to a soft pastel blur (very shallow depth of field)",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: a wish flower sitting on a broad green lily pad LARGE and front-and-center filling much of the frame — the fist-sized pink flower with layered round petals and a small round face in its centre is FAST ASLEEP: its petals folded shut around the face like a blanket, its eyes closed in two soft curved sleeping lines, its whole bloom nodding heavily over to one side on a drooping light-green stem, three little round soap-like sleep bubbles drifting up beside it — plain empty bubbles only: do NOT draw the letter Z, do NOT draw \"Zzz\", no letters or symbols of any kind anywhere in the picture; still water and a few gentle sparkles around the pad coaxing it awake — a 'let's wake you up!' moment (NO people, just the flower)",
         },
         a3: {
           shot: "a TIGHT close shot on the pond edge, shallow depth of field (background softly blurred)",
@@ -347,7 +363,9 @@ export const SHOT_SPEC = {
         name: "다친 새 도와주기",
         a2: {
           shot: "an EXTREME CLOSE-UP macro shot on the grass under the tree, the meadow reduced to a soft golden blur (very shallow depth of field)",
-          subject: "a little round songbird (a small plump bird with soft brown-and-cream feathers, a tiny orange beak, big round eyes) LARGE and front-and-center sitting on the grass with one wing drooping a little looking hurt, a soft leaf and a few gentle sparkles gathering to help it — a gentle 'let's help you!' rescue-in-progress (NO people, just the little bird)",
+          // [감정 강화 2026-08-03] 목표 라벨이 "**다친 새** 도와주기"인데 구 콘티는 "a little hurt"라 렌더가 멀쩡한 새를 그렸다.
+          //   4~8세용이라 상처·피는 금지 — 다침은 **접히지 않는 날개 + 표정**으로만 전한다.
+          subject: "a little round songbird (soft brown-and-cream feathers, a tiny orange beak, big round eyes) LARGE and front-and-center sitting low on the grass, the little bird has TOPPLED over onto one side and is propped low against the grass, and the wing on that side lies SPLAYED FLAT OUT across the grass like a dropped paper fan — its feathers spread wide and touching the ground, stretched away from the body and plainly unable to fold back in — while the other wing stays folded small against its body; its eyes are wide and watery with the brows tilted up in the middle and its beak in a small worried line, its body hunched small — it plainly needs help (no blood, no wound, no bandage — the drooping wing and the face carry it); a soft green leaf laid beside it like a blanket and a few gentle sparkles gathering to help — a tender 'let's help you!' rescue-in-progress (NO people, just the little bird)",
         },
         a3: {
           shot: "a TIGHT close shot on the grass, shallow depth of field",
@@ -389,8 +407,13 @@ export const SHOT_SPEC = {
       "1": {
         name: "아기 새 둥지 찾아주기",
         a2: {
-          shot: "an EXTREME CLOSE-UP macro shot on a mossy branch, the forest reduced to a soft blur (very shallow depth of field)",
-          subject: "a tiny fluffy baby bird (soft downy feathers, a tiny orange beak, big round eyes) LARGE and front-and-center looking a little lost, a small woven twig nest resting nearby ready for it — a gentle 'let's find your nest!' rescue-in-progress (NO people, just the little bird and the nest)",
+          // [스토리 동기화 2026-08-03] 팔레트 4224·4231은 "**나무 위 둥지가 아슬아슬 기울어**져 새들이 집을 잃을 것 같아".
+          //   구 콘티는 땅 위 길 잃은 새 + 멀쩡한 빈 둥지라 위기가 사라졌다. 아기 새 색도 교정 —
+          //   helpee 정본(4587)은 "**노란 솜털** 아기 새"인데 라이브 그림은 파란 새였다.
+          // ⚠️ 3차 시도: "기울어진 둥지"를 직접 지시하면 flash가 매번 수평 둥지를 그렸다(모델의 강한 사전확률).
+          //    → 기울기를 둥지가 아니라 **부러져 처진 가지의 기하**에 실어 준다. 둥지는 그 경사면에 얹히면 따라 기운다.
+          shot: "a LOW upward close angle looking UP at a SNAPPED branch that sags steeply downward at a diagonal, the stream valley reduced to a soft blur (very shallow depth of field)",
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: the branch has cracked near the trunk and droops down a steep slope across the frame, and a small woven twig nest LARGE and front-and-center rests on that steep slope so it leans hard downhill, its low rim almost spilling and its base half off the wood, a few loose twigs pulling free and drifting down; clinging to its tilted rim a tiny YELLOW downy baby bird (plump round body, short orange beak, small wings tucked close, big round eyes) with its eyes wide and brows tilted up in alarm, leaning back from the drop — a tense 'we have to fix your nest!' rescue-in-progress (NO people, just the nest and the little bird)",
         },
         a3: {
           shot: "a TIGHT close shot on the branch, shallow depth of field",
@@ -498,7 +521,11 @@ export const SHOT_SPEC = {
         name: "토끼 집 데려다주기",
         a2: {
           shot: "an EXTREME CLOSE-UP macro shot on the stream bank, the valley reduced to a soft blur (very shallow depth of field)",
-          subject: "a small cream baby rabbit (white belly and paws, its two long ears standing UP tall and straight above its head (light-pink inside) — upright pointy bunny ears, both ears pointing UP, a sky-blue scarf, big round eyes) LARGE in frame standing on the bank looking hopefully up the path, where a tiny cozy burrow-house with a round wooden door glows warmly a little way ahead — a gentle 'let's take you home!' journey-in-progress (NO people, just the rabbit and its little house)",
+          // [감정 동기화 2026-08-03] 팔레트 461은 "우리 집은 무지개 폭포 옆인데 길을 잃었어…" 토끼가 **훌쩍였어**.
+          //   구 콘티의 "looking hopefully"는 챗의 감정을 뒤집었다 → 우는 얼굴로 교정.
+          //   ⚠️ 귀는 반드시 **위로 선 채** 유지(토끼 정본 디자인 앵커) — 슬픔은 얼굴로만 준다.
+          //   샷도 강앵커 이식: 이 슬롯은 EXTREME 클로즈업 지시를 무시하고 와이드 풍경으로 렌더됐었다.
+          subject: "THIS PICTURE OVERRIDES THE REFERENCE WIDE FRAMING: a small cream baby rabbit (white belly and paws, its two long ears standing UP tall and straight above its head with light-pink insides — upright pointy bunny ears, BOTH EARS POINTING UP, a sky-blue scarf) LARGE and front-and-center filling much of the frame, sitting on the stream bank and CRYING softly: its big round eyes brimming and glassy with one fat tear rolling down its cheek, brows tilted up in the middle, mouth a small wobbly frown, head lowered and shoulders slumped, its damp fur clumped from the water; far behind it, small and soft in the blurred distance, a tiny cozy burrow-house with a round wooden door glows warmly a long way off — a tender 'we'll take you home' moment (NO people, just the rabbit)",
         },
         a3: {
           shot: "a TIGHT close shot on the burrow-house by the stream, shallow depth of field",
@@ -538,7 +565,9 @@ export const SHOT_SPEC = {
         name: "연 되찾기",
         a2: {
           shot: "a LOW upward close angle looking UP into a tall tree at the hill's edge, the sky softly blurred behind",
-          subject: "a bright red diamond kite with a long wavy tail tangled in the high branches, its ribbons fluttering in the wind; below at the trunk a small cream baby rabbit (its two long ears standing UP tall and straight above its head, sky-blue scarf, big round eyes) gazing up at it hopefully — a 'we'll get your kite back!' rescue-in-progress (NO people, just the rabbit and the kite)",
+          // [감정 동기화 2026-08-03] 팔레트 561은 "바람이 내 연을 데려갔어…"라며 토끼가 **훌쩍여**.
+          //   "gazing up hopefully" → 우는 얼굴로 교정. 귀는 위로 선 채 유지(정본 앵커).
+          subject: "a bright red diamond kite with a long wavy tail tangled high in the branches, its ribbons fluttering helplessly in the wind, clearly far out of reach; below at the trunk a small cream baby rabbit (its two long ears standing UP tall and straight above its head, sky-blue scarf) looking up at it and CRYING: big round eyes brimming and glassy with a tear on its cheek, brows tilted up in the middle, mouth a small wobbly frown, one paw reaching uselessly up toward the kite — a tender 'we'll get your kite back!' rescue-in-progress (NO people, just the rabbit and the kite)",
         },
         a3: {
           shot: "a PUSH-IN three-quarter shot on the breezy hilltop, shallow depth of field",
@@ -714,7 +743,9 @@ export const SHOT_SPEC = {
         name: "고슴도치 구하기",
         a2: {
           shot: "an EXTREME CLOSE-UP macro shot on a pile of autumn leaves, the hills reduced to a soft golden blur (very shallow depth of field)",
-          subject: "a little hedgehog (a small round hedgehog with soft brown quills, a tiny pointed face, a little black nose and big round eyes) LARGE and front-and-center peeking out from a cozy pile of red and gold leaves looking a bit shy, a gentle sparkle beside it — a 'there you are, let's help you!' rescue-in-progress (NO people, just the hedgehog in the leaves)",
+          // [스토리 동기화 2026-08-03] 팔레트 4509·4536은 "낙엽에 **파묻힌** 고슴도치 / 낙엽 더미 밖으로 무사히 나왔어" —
+          //   구 콘티의 "a bit shy(수줍음)"는 곤경이 아니었다. 파묻힘 + 도움을 청하는 얼굴로 교정.
+          subject: "a little hedgehog BURIED in the leaf pile up to its shoulders and stuck, LARGE and front-and-center — only its cream face, its little black nose and one outstretched front paw reach out above the leaves (short brown quills just visible under the leaves behind), its big round eyes wide and pleading with the brows tilted up in the middle, mouth a small worried line, the paw reaching straight toward the viewer asking to be pulled out; drifts of red and gold leaves pressing in around it and a gentle sparkle beside it — a 'hold on, we'll get you out!' rescue-in-progress (NO people, just the hedgehog in the leaves)",
         },
         a3: {
           shot: "a TIGHT close shot on the leaf pile, shallow depth of field",
