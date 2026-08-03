@@ -50,11 +50,20 @@ test("track-funnel Edge가 화이트리스트를 거쳐 bumpFunnel을 부른다"
   // [2026-08-01] 검증기가 `isClientFunnelStage` → `normalizeClientFunnelStage`로 바뀌었다.
   //   출처 접미사(`__insta`)를 exact match로 거부하던 것이 광고 분해를 100% 죽이고 있었다.
   //   둘 중 무엇을 쓰든 "클라 문자열을 검증 없이 카운터 키로 쓰지 않는다"가 지켜야 할 계약이다.
+  // [2026-08-04 차원화] 검증기가 `normalizeClientFunnelInput`으로 한 번 더 바뀌었다.
+  //   이름이 무엇이든 계약은 하나다 — **클라 문자열을 검증 없이 카운터 키로 쓰지 않는다.**
   assert.ok(
-    src.includes("normalizeClientFunnelStage") || src.includes("isClientFunnelStage"),
+    src.includes("normalizeClientFunnelInput")
+      || src.includes("normalizeClientFunnelStage")
+      || src.includes("isClientFunnelStage"),
     "화이트리스트 검증 없이 카운터를 올린다",
   );
-  assert.ok(src.includes("bumpFunnel(stage)"), "bumpFunnel 호출 누락");
+  assert.ok(/bumpFunnel\(input\.stage|bumpFunnel\(stage\)/.test(src), "bumpFunnel 호출 누락");
+  // 정규화를 거친 값만 카운터로 간다 — 원본 body를 그대로 넘기면 검증이 무의미해진다.
+  assert.ok(
+    !/bumpFunnel\(\s*body/.test(src),
+    "정규화되지 않은 body가 카운터로 흘러간다",
+  );
   // [2026-08-02 개정 — ADR-0031] 옛 단언은 `getUser()` 존재였다. 익명 세션이 사라지면
   // 로그인 전 방문자는 유저가 없어 그 확인이 **분모를 통째로 401로 만든다.**
   // 계약은 "유저 확인"이 아니라 **"인증 없는 무제한 증가를 열지 않는다"**였으므로,

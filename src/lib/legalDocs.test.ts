@@ -161,9 +161,20 @@ const scanSources = (): Array<[string, string]> => {
 };
 
 /** 패턴에 걸린 파일:줄 목록 — 실패 메시지에 위치를 그대로 실어준다. */
+/**
+ * 이 가드가 지키는 것은 **사용자(아이·부모)에게서 무엇을 받는가**다.
+ * 운영자 전용 화면은 그 대상이 아니다 — 계기판의 조회 구간 입력은 아이의 생년월일이
+ * 아니라 "며칠부터 며칠까지 숫자를 볼까"이고, 아무것도 수집하지 않는다.
+ *
+ * ⚠️ 제외를 늘릴 때는 **"그 화면이 사용자로부터 수집하지 않는가"**를 근거로만 늘린다.
+ *    "오탐이 성가시다"는 근거가 아니다 — 이 목록이 커질수록 가드는 프록시로 전락한다.
+ */
+const OPERATOR_ONLY = ["pages/AdminDashboard.tsx"];
+
 const findHits = (pattern: RegExp): string[] => {
   const hits: string[] = [];
   for (const [rel, src] of scanSources()) {
+    if (OPERATOR_ONLY.some((p) => rel.endsWith(p))) continue;
     src.split("\n").forEach((line, i) => {
       if (pattern.test(line)) hits.push(`${rel}:${i + 1}  ${line.trim().slice(0, 90)}`);
     });

@@ -24,10 +24,12 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
-  fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchKpiSummary, fetchQualityStats,
-  fetchSourceStats, fetchThemeStats, stageLabel, themeLabel,
-  type DailyRow, type ErrorRow, type FunnelStageRow, type KpiSummary, type QualityStats,
-  type SourceRow, type ThemeRow, type Verdict,
+  fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
+  fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats, fetchUnitEconomics,
+  hourInZone, marketReadiness, MARKET_UTC_OFFSET, stageLabel, themeLabel,
+  type DailyRow, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
+  type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
 
 const RANGES = [1, 7, 30] as const;
@@ -90,7 +92,16 @@ const AdminDashboard = () => {
   const { isLoggedIn, loading: authLoading } = useAuth();
 
   const [days, setDays] = useState<number>(7);
+  // 임의 구간. 둘 다 채워야 적용된다 — 한쪽만으로는 "언제부터 언제까지"가 성립하지 않는다.
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  // 시장 필터. null = 전체. 이 값이 퍼널·품질·시간대에 함께 걸려야
+  // "일본 사람들은 어디서 이탈하나" 같은 질문이 성립한다.
+  const [market, setMarket] = useState<string | null>(null);
   const [kpi, setKpi] = useState<KpiSummary | null>(null);
+  const [hourly, setHourly] = useState<HourlyRow[]>([]);
+  const [markets, setMarkets] = useState<MarketRow[]>([]);
+  const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
   const [trend, setTrend] = useState<DailyRow[]>([]);
@@ -111,15 +122,25 @@ const AdminDashboard = () => {
   const load = useCallback(async () => {
     setBusy(true);
     try {
+      // 임의 구간은 **둘 다 있을 때만** 적용한다. 한쪽만 보내면 DB가 반대쪽을 기본값으로
+      // 채워서 사용자가 의도하지 않은 구간을 보게 된다.
+      const ranged = from && to;
+      const r: Range = { days, from: ranged ? from : null, to: ranged ? to : null, market };
+
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q] = await Promise.all([
-        fetchKpiSummary(days), fetchFunnelStages(days), fetchThemeStats(Math.max(days, 30)),
-        fetchDailyTrend(Math.max(days, 14)), fetchSourceStats(Math.max(days, 14)),
-        fetchErrorFeed(Math.min(days, 3)), fetchQualityStats(days),
+      const [k, f, t, d, s, e, q, h, m, u] = await Promise.all([
+        fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
+        fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
+        fetchSourceStats({ ...r, days: Math.max(days, 14) }),
+        fetchErrorFeed({ ...r, days: Math.min(days, 3) }), fetchQualityStats(r),
+        fetchHourlyStats({ ...r, days: Math.max(days, 14) }),
+        fetchMarketStats({ ...r, days: Math.max(days, 30) }),
+        fetchUnitEconomics(90),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
+      setHourly(h); setMarkets(m); setUnit(u);
       setForbidden(false); setLoadError(null); setFetchedAt(Date.now());
     } catch (err) {
       if (!mounted.current) return;
@@ -128,7 +149,7 @@ const AdminDashboard = () => {
     } finally {
       if (mounted.current) setBusy(false);
     }
-  }, [days]);
+  }, [days, from, to, market]);
 
   useEffect(() => { if (isLoggedIn) void load(); }, [isLoggedIn, load]);
 
@@ -223,7 +244,37 @@ const AdminDashboard = () => {
             </button>
           </div>
         </div>
-        <p className="mx-auto mt-1 max-w-5xl text-[11px] text-muted-foreground">{ago} 갱신 · 60초마다 자동</p>
+        <div className="mx-auto mt-1 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span>{ago} 갱신 · 60초마다 자동</span>
+          {/* 임의 구간 — 둘 다 채워야 적용된다. 프리셋 버튼은 그대로 두고 여기서만 덮어쓴다. */}
+          <label className="flex items-center gap-1">
+            <span className="sr-only">시작일</span>
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)}
+              className="rounded-lg border border-border bg-card px-1.5 py-0.5 text-[11px] text-foreground" />
+          </label>
+          <span aria-hidden>—</span>
+          <label className="flex items-center gap-1">
+            <span className="sr-only">종료일</span>
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)}
+              className="rounded-lg border border-border bg-card px-1.5 py-0.5 text-[11px] text-foreground" />
+          </label>
+          {(from || to) && (
+            <button type="button" onClick={() => { setFrom(''); setTo(''); }} className="underline">
+              구간 해제
+            </button>
+          )}
+          {/* 시장 필터 — 퍼널·품질·시간대에 함께 걸린다. 글로벌 판단의 조작 손잡이다. */}
+          <label className="flex items-center gap-1">
+            <span className="sr-only">시장</span>
+            <select
+              value={market ?? ''} onChange={(e) => setMarket(e.target.value || null)}
+              className="rounded-lg border border-border bg-card px-1.5 py-0.5 text-[11px] text-foreground"
+            >
+              <option value="">전체 시장</option>
+              {['ko', 'en', 'ja', 'zh', 'es', 'other'].map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-4">
@@ -371,6 +422,89 @@ const AdminDashboard = () => {
               </LineChart>
             </ResponsiveContainer>
           )}
+        </Section>
+
+        <Section
+          title="시장별"
+          note="해외를 열 가치가 있나 — 전환율보다 먼저 볼 것은 폴백률입니다."
+        >
+          {markets.length === 0 ? <Empty /> : (
+            <>
+              <div className="-mx-4 overflow-x-auto px-4">
+                <table className="w-full min-w-[520px] text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="py-1 text-left font-normal">시장</th>
+                      <th className="py-1 text-right font-normal">방문</th>
+                      <th className="py-1 text-right font-normal">결제</th>
+                      <th className="py-1 text-right font-normal">전환율</th>
+                      <th className="py-1 text-right font-normal">저작 폴백률</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {markets.map((m) => (
+                      <tr key={m.market} className="border-t border-border">
+                        <td className="py-1.5 font-bold text-foreground">{m.market}</td>
+                        <td className="py-1.5 text-right text-foreground">{m.visits}</td>
+                        <td className="py-1.5 text-right text-foreground">{m.payments}</td>
+                        <td className="py-1.5 text-right text-foreground">{pct(m.conversion)}</td>
+                        <td className={`py-1.5 text-right font-bold ${VERDICT_CLASS[marketReadiness(m.fallback_rate)]}`}>
+                          {pct(m.fallback_rate)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
+                결정론 저작은 한국어 전용입니다. 다른 언어는 LLM 폴백으로 떨어져 품질이 내려가고
+                원가가 오릅니다 — 폴백률이 그 언어가 아직 우리 제품인지 아닌지를 말해줍니다.
+                팔레트 재저작(가장 비싼 일)을 시작하기 전에 이 숫자를 먼저 보세요.
+              </p>
+            </>
+          )}
+        </Section>
+
+        <Section
+          title="시간대별"
+          note={`광고를 몇 시에 트나 — ${market && MARKET_UTC_OFFSET[market] !== undefined ? `${market} 현지시` : '한국 시각'} 기준.`}
+        >
+          {hourly.length === 0 ? <Empty /> : (
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart
+                data={hourly
+                  .map((h) => ({
+                    ...h,
+                    // 저장은 UTC 하나로 통일하고 환산은 읽는 쪽에서 한다 —
+                    // 그래야 시장을 바꿔도 같은 데이터가 그 시장의 시계로 읽힌다.
+                    label: `${hourInZone(h.hour_utc, MARKET_UTC_OFFSET[market ?? 'ko'] ?? 9)}시`,
+                    order: hourInZone(h.hour_utc, MARKET_UTC_OFFSET[market ?? 'ko'] ?? 9),
+                  }))
+                  .sort((a, b) => a.order - b.order)}
+                margin={{ left: -20, right: 8 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={10} interval={2} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
+                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                <Bar dataKey="visits" name="방문" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="payments" name="결제" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Section>
+
+        <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가).">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} />
+            <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`${unit?.repeat_buyers ?? 0}명`} />
+            <KpiCard label="LTV" value={won(unit?.ltv_krw ?? 0)} sub="1인 누적 결제" />
+            <KpiCard
+              label="가입→결제"
+              value={unit?.signup_to_pay_hours ? `${unit.signup_to_pay_hours}시간` : '—'}
+              sub="중앙값"
+            />
+          </div>
         </Section>
 
         <Section title="에러·경보" note="최근 3일. 여기가 비어 있으면 정상입니다.">

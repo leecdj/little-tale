@@ -141,8 +141,13 @@ test("[위험5] trackFunnel은 실패를 삼킨다 — 계측이 본 흐름을 �
 test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 대시보드가 조용히 0이 된다)", () => {
   const server = stripComments(at("..", "supabase", "functions", "generate-story-pages", "index.ts"));
   for (const stage of ["book_authored", "book_llm_fallback_checksum", "book_llm_fallback_nodata", "book_completed"]) {
-    assert.ok(server.includes(`bumpFunnel("${stage}")`),
+    // [차원화 2026-08-04] 이 넷은 이제 시장(책 언어)을 함께 싣는다 — `bumpFunnel("x", {…})`.
+    // 인자 뒤를 열어 두는 이유: 축이 더 붙어도 **배선 존재**라는 이 가드의 의도는 그대로다.
+    assert.ok(new RegExp(`bumpFunnel\\("${stage}"[),]`).test(server),
       `서버 계측 ${stage}가 사라졌다 — 책 품질 경로 분해가 불가능해진다(docs/DASHBOARD.md ③)`);
+    // 언어 축이 빠지면 "영어 책은 몇 %가 폴백인가"를 못 본다 = 글로벌 판단 근거 상실.
+    assert.ok(new RegExp(`bumpFunnel\\("${stage}", \\{ market:`).test(server),
+      `서버 계측 ${stage}에 market 축이 없다 — 언어별 저작 폴백률을 볼 수 없다`);
   }
 
   const preview = stripComments(at("pages", "PreviewStory.tsx"));
@@ -164,16 +169,30 @@ test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 �
   assert.ok(iCapture < iLanding,
     "출처 캡처가 landing_view보다 뒤에 있다 — 광고별 퍼널의 **분모**만 출처 없이 집계된다");
 
-  // 전송부가 접미사 붙은 이름을 보내야 한다. `stage`를 그대로 보내면 세션 가드만 갈리고
-  // DB엔 합쳐진 값이 들어가 광고 분해가 조용히 죽는다(실제로 그렇게 시작했다).
+  // [차원화 2026-08-04] 옛 계약은 "접미사 붙은 이름(`suffixed`)을 보낸다"였다. 축이
+  // 실컬럼이 됐으므로 계약을 **"출처가 실제로 실려 나가는가"**로 다시 쓴다 —
+  // 지키려던 것은 문자열 형태가 아니라 광고 분해가 DB에 도달하는 것이었다.
   const fc = stripComments(lib("funnelClient.ts"));
-  assert.match(fc, /invoke\('track-funnel',\s*\{\s*body:\s*\{\s*stage:\s*suffixed\s*\}\s*\}\)/,
-    "track-funnel 전송이 suffixed가 아닌 값을 보낸다 — 광고별 분해가 DB에 반영되지 않는다");
+  assert.match(fc, /invoke\('track-funnel'/, "track-funnel 전송이 사라졌다");
+  assert.match(fc, /source:\s*funnelSource\(\)/,
+    "전송 본문에 source가 없다 — 광고별 분해가 DB에 반영되지 않는다");
+  assert.match(fc, /market:\s*funnelMarket\(\)/,
+    "전송 본문에 market이 없다 — 시장별 퍼널을 볼 수 없다(글로벌 판단 근거 상실)");
+  assert.match(fc, /hour:\s*new Date\(\)\.getUTCHours\(\)/,
+    "시각이 UTC가 아니다 — 시장별로 다른 시계가 한 컬럼에 섞이면 시간대 차트가 무의미해진다");
 
   // PII 0 계약: 계측에 storyId·userId를 실으면 개인정보 처리방침과 충돌한다.
+  // [차원화 2026-08-04] 두 번째 인자를 허용하되 **집계 축만** 허용한다 — 계약은
+  // "인자가 하나"가 아니라 "개인 식별자가 들어가지 않는다"였다.
   const bumpCalls = server.match(/bumpFunnel\([^)]*\)/g) ?? [];
   for (const c of bumpCalls) {
-    assert.match(c, /^bumpFunnel\("[a-z0-9_]{1,40}"\)$/,
-      `bumpFunnel에 리터럴 단계명이 아닌 값이 들어갔다 — PII 유출 경로가 된다: ${c}`);
+    assert.match(
+      c,
+      /^bumpFunnel\("[a-z0-9_]{1,40}"(, \{ (hour|source|variant|market): [A-Za-z|| .]+ \})?\)$/,
+      `bumpFunnel에 리터럴 단계명·집계 축이 아닌 값이 들어갔다 — PII 유출 경로가 된다: ${c}`,
+    );
+    for (const banned of ["storyId", "userId", "email", "user.id", "childName"]) {
+      assert.ok(!c.includes(banned), `bumpFunnel 인자에 ${banned}가 있다 — PII 0 위반: ${c}`);
+    }
   }
 });

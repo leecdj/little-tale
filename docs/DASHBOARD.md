@@ -5,6 +5,15 @@
 
 ---
 
+> 🟢 **더 쉬운 길이 생겼습니다 — `littletale.co.kr/admin`.**
+> 폰으로 열면 아래 숫자가 전부 그려져 있고 60초마다 저절로 갱신됩니다.
+> 이 문서는 그 화면이 안 뜰 때의 **비상 경로**이자, 각 숫자를 어떻게 읽는지의 설명서입니다.
+>
+> ⚠️ **[2026-08-04 차원화]** 계측 표에 `hour`(UTC) · `source` · `variant` · `market` 컬럼이
+> 생겼습니다. 같은 단계가 시간·유입·시장별로 **여러 행**이 되므로, 아래 쿼리들은 전부
+> `SUM(count)` + `GROUP BY`로 합칩니다. 옛 `landing_view__insta` 접미사 방식은
+> 끝났습니다(파서가 `__`를 하나만 읽어 유입경로와 실험군을 동시에 볼 수 없었습니다).
+
 ## 어떻게 보나 — 3단계
 
 1. **Supabase 대시보드** 접속 → 프로젝트 `your-project-ref`
@@ -41,9 +50,10 @@ SELECT
     WHEN 'image_retry_clicked'   THEN '   [불만] 그림 다시 만들기 누름 😕'
     ELSE stage
   END AS 단계,
-  count AS 명수
+  SUM(count) AS 명수
 FROM funnel_events
 WHERE day = CURRENT_DATE
+GROUP BY stage
 ORDER BY
   CASE stage
     WHEN 'landing_view' THEN 1 WHEN 'story_start_clicked' THEN 2
@@ -86,7 +96,7 @@ WHERE bucket = 'global:img:' || TO_CHAR(NOW() AT TIME ZONE 'UTC', 'YYYY-MM-DD');
 한도의 **70% · 90% · 100%**에 닿는 순간이 자동으로 기록됩니다. 아래에 행이 뜨면 그날 그 선을 넘은 겁니다.
 
 ```sql
-SELECT day, stage AS 경보,
+SELECT day, stage AS 경보, SUM(count) AS 횟수,
   CASE stage
     WHEN 'budget_img_70'  THEN '⚠️ 그림 예산 70% — 지켜볼 것'
     WHEN 'budget_img_90'  THEN '🔴 90% — 오늘 안에 막힐 수 있음'
@@ -95,6 +105,7 @@ SELECT day, stage AS 경보,
   END AS 뜻
 FROM funnel_events
 WHERE stage LIKE 'budget_%' AND day >= CURRENT_DATE - 7
+GROUP BY day, stage
 ORDER BY day DESC, stage;
 ```
 
@@ -204,15 +215,16 @@ WHERE day >= CURRENT_DATE - 7;
 이름은 **영문 소문자·숫자 12자 이내**면 아무거나 됩니다. 정하신 뒤엔 바꾸지 마세요(바꾸면 이전 데이터와 안 이어집니다).
 
 ```sql
--- 광고별 성과. src를 안 붙인 직접 유입은 '(직접)'으로 묶인다.
+-- 광고별 성과. src를 안 붙인 직접 유입은 'direct'로 묶인다.
+-- [2026-08-04] 출처가 단계 이름의 접미사가 아니라 **`source` 컬럼**이 됐다.
 SELECT
-  COALESCE(NULLIF(SPLIT_PART(stage, '__', 2), ''), '(직접)') AS 유입경로,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'landing_view'     THEN count ELSE 0 END) AS 방문,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'preview_reached'  THEN count ELSE 0 END) AS 미리보기,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
+  source AS 유입경로,
+  SUM(CASE WHEN stage = 'landing_view'     THEN count ELSE 0 END) AS 방문,
+  SUM(CASE WHEN stage = 'preview_reached'  THEN count ELSE 0 END) AS 미리보기,
+  SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
   ROUND(
-    SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'payment_confirmed' THEN count ELSE 0 END) * 100.0
-    / NULLIF(SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'landing_view' THEN count ELSE 0 END), 0)
+    SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'landing_view' THEN count ELSE 0 END), 0)
   , 2) AS 방문대비_결제율_퍼센트
 FROM funnel_events
 WHERE day >= CURRENT_DATE - 14
@@ -230,11 +242,11 @@ ORDER BY 결제 DESC;
 
 ```sql
 SELECT
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'game_started' THEN count ELSE 0 END) AS 게임시작,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'game_skipped' THEN count ELSE 0 END) AS 건너뜀,
+  SUM(CASE WHEN stage = 'game_started' THEN count ELSE 0 END) AS 게임시작,
+  SUM(CASE WHEN stage = 'game_skipped' THEN count ELSE 0 END) AS 건너뜀,
   ROUND(
-    SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'game_skipped' THEN count ELSE 0 END) * 100.0
-    / NULLIF(SUM(CASE WHEN SPLIT_PART(stage,'__',1) IN ('game_started','game_skipped') THEN count ELSE 0 END), 0)
+    SUM(CASE WHEN stage = 'game_skipped' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage IN ('game_started','game_skipped') THEN count ELSE 0 END), 0)
   , 1) AS 건너뜀비율_퍼센트
 FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 ```
@@ -247,10 +259,10 @@ FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 
 ```sql
 SELECT
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'share_created'     THEN count ELSE 0 END) AS 공유,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'pdf_downloaded'    THEN count ELSE 0 END) AS PDF저장,
-  SUM(CASE WHEN SPLIT_PART(stage,'__',1) = 'error_shown'       THEN count ELSE 0 END) AS 오류겪음
+  SUM(CASE WHEN stage = 'payment_confirmed' THEN count ELSE 0 END) AS 결제,
+  SUM(CASE WHEN stage = 'share_created'     THEN count ELSE 0 END) AS 공유,
+  SUM(CASE WHEN stage = 'pdf_downloaded'    THEN count ELSE 0 END) AS PDF저장,
+  SUM(CASE WHEN stage = 'error_shown'       THEN count ELSE 0 END) AS 오류겪음
 FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 ```
 

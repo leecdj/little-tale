@@ -121,20 +121,75 @@ export function isClientFunnelStage(v: unknown): v is ClientFunnelStage {
 }
 
 /**
- * 클라가 보낸 값을 카운터 키로 정규화한다. 허용 밖이면 `null`(거부).
- *
- * - `paywall_shown`            → `paywall_shown`
- * - `landing_view__insta`      → `landing_view__insta`
- * - `landing_view__deadbeef99` → `landing_view__other` (미등록 출처는 접어서 살린다)
- * - `bogus_stage`              → `null`
+ * 시장(언어) 허용 목록 — 제품이 실제로 제공하는 5개 언어(`StoryDetailsCard`의 `LANGUAGES`).
+ * 그 밖은 `other`, 판별 전은 `unknown`. 브라우저 로케일은 임의 문자열이 올 수 있으므로
+ * 출처와 같은 이유로 **목록으로 접는다**(카디널리티 폭발 차단).
  */
-export function normalizeClientFunnelStage(v: unknown): string | null {
-  if (typeof v !== "string") return null;
-  const sep = v.indexOf("__");
-  if (sep < 0) return STAGE_SET.has(v) ? v : null;
-  const base = v.slice(0, sep);
-  const src = v.slice(sep + 2);
-  if (!STAGE_SET.has(base)) return null;
-  if (!src || !/^[a-z0-9]{1,12}$/.test(src)) return base; // 형식 불량 = 출처 없는 것으로 취급
-  return SOURCE_SET.has(src) ? `${base}__${src}` : `${base}__other`;
+export const CLIENT_FUNNEL_MARKETS = ["ko", "en", "ja", "zh", "es", "other"] as const;
+const MARKET_SET: ReadonlySet<string> = new Set(CLIENT_FUNNEL_MARKETS);
+
+/** 정규화된 계측 입력. 차원은 전부 **안전값으로 접힌다** — 거부하지 않는다. */
+export interface NormalizedFunnelInput {
+  stage: string;
+  /** 0~23 UTC. 판별 불가면 -1. */
+  hour: number;
+  source: string;
+  variant: string;
+  market: string;
+}
+
+/**
+ * 클라가 보낸 값을 카운터 입력으로 정규화한다. **단계가 허용 밖이면 `null`(거부).**
+ *
+ * [차원화 2026-08-04] 옛 형태는 `landing_view__insta` 문자열 하나였다. 파서가 `__`를
+ * 하나만 읽으므로 **유입경로와 실험군을 동시에 실을 수 없었다.** 이제 차원은 각자 온다.
+ * 옛 접미사 형태도 계속 받아 준다 — 배포 시차 동안 구 프런트가 그렇게 보내기 때문이다.
+ *
+ * 🔴 **거부는 단계에만 적용한다.** 차원 하나가 이상하다고 카운트를 통째로 버리면
+ *    분모가 사라져 퍼널 전체가 거짓말이 된다. 차원은 언제나 안전값으로 접는다.
+ */
+export function normalizeClientFunnelInput(raw: unknown): NormalizedFunnelInput | null {
+  const body = (raw ?? {}) as Record<string, unknown>;
+  const rawStage = typeof body.stage === "string" ? body.stage : null;
+  if (!rawStage) return null;
+
+  // 옛 `stage__source` 형태 수용 — 구 프런트가 배포 시차 동안 이렇게 보낸다.
+  const sep = rawStage.indexOf("__");
+  const stage = sep < 0 ? rawStage : rawStage.slice(0, sep);
+  const legacySrc = sep < 0 ? null : rawStage.slice(sep + 2);
+  if (!STAGE_SET.has(stage)) return null;
+
+  return {
+    stage,
+    hour: normalizeFunnelHour(body.hour),
+    source: normalizeFunnelSource(body.source ?? legacySrc),
+    variant: normalizeFunnelVariant(body.variant),
+    market: normalizeFunnelMarket(body.market),
+  };
+}
+
+export function normalizeFunnelHour(v: unknown): number {
+  // ⚠️ `Number(v)`로 뭉뚱그리면 `null`·`""`이 **0으로 접혀** 매일 자정에 가짜 봉우리가
+  //    생긴다(테스트가 실제로 잡았다). 시각은 "모른다"와 "0시"가 반드시 달라야 한다.
+  const n = typeof v === "number" ? v : typeof v === "string" && /^\d{1,2}$/.test(v) ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= 23 ? n : -1;
+}
+
+/** 미등록 출처는 거부가 아니라 `other`로 접는다 — 새 광고 붙였다고 계측이 죽으면 안 된다. */
+export function normalizeFunnelSource(v: unknown): string {
+  if (typeof v !== "string" || !/^[a-z0-9]{1,12}$/.test(v)) return "direct";
+  return SOURCE_SET.has(v) ? v : "other";
+}
+
+/** 실험군. 레지스트리 대조는 클라이언트(선언한 쪽)가 하고, 여기선 형식만 본다. */
+export function normalizeFunnelVariant(v: unknown): string {
+  return typeof v === "string" && /^[a-z0-9_]{1,24}$/.test(v) ? v : "none";
+}
+
+export function normalizeFunnelMarket(v: unknown): string {
+  if (typeof v !== "string") return "unknown";
+  // `ko-KR` → `ko`. 브라우저 로케일이 지역 접미사를 달고 온다.
+  const base = v.toLowerCase().split(/[-_]/)[0];
+  if (!/^[a-z]{2}$/.test(base)) return "unknown";
+  return MARKET_SET.has(base) ? base : "other";
 }

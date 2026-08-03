@@ -47,13 +47,64 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export const fetchKpiSummary   = (days: number) => call<KpiSummary>('admin_kpi_summary', { p_days: days });
-export const fetchFunnelStages = (days: number) => call<FunnelStageRow[]>('admin_funnel_stages', { p_days: days });
+export interface HourlyRow { hour_utc: number; visits: number; previews: number; payments: number }
+export interface MarketRow {
+  market: string; visits: number; previews: number; payments: number;
+  conversion: number | null; authored: number; fallback: number; fallback_rate: number | null;
+}
+export interface UnitEconomics {
+  days: number; buyers: number; repeat_buyers: number;
+  repeat_rate: number | null; ltv_krw: number; signup_to_pay_hours: number;
+}
+
+/**
+ * 조회 구간. `from`/`to`가 있으면 그게 이기고, 없으면 최근 `days`일.
+ * 판정은 DB(`admin_range`)가 한 곳에서 한다 — 화면과 AI 답변이 다른 구간을 보면 안 된다.
+ */
+export interface Range { days: number; from?: string | null; to?: string | null; market?: string | null }
+
+const args = (r: Range, withMarket = true) => ({
+  p_days: r.days,
+  p_from: r.from || null,
+  p_to: r.to || null,
+  ...(withMarket ? { p_market: r.market || null } : {}),
+});
+
+export const fetchKpiSummary   = (r: Range) => call<KpiSummary>('admin_kpi_summary', args(r));
+export const fetchFunnelStages = (r: Range) => call<FunnelStageRow[]>('admin_funnel_stages', args(r));
+export const fetchDailyTrend   = (r: Range) => call<DailyRow[]>('admin_daily_trend', args(r));
+export const fetchQualityStats = (r: Range) => call<QualityStats>('admin_quality_stats', args(r));
+export const fetchHourlyStats  = (r: Range) => call<HourlyRow[]>('admin_hourly_stats', args(r));
+export const fetchSourceStats  = (r: Range) => call<SourceRow[]>('admin_source_stats', args(r, false));
+export const fetchErrorFeed    = (r: Range) => call<ErrorRow[]>('admin_error_feed', args(r, false));
+export const fetchMarketStats  = (r: Range) => call<MarketRow[]>('admin_market_stats', args(r, false));
 export const fetchThemeStats   = (days: number) => call<ThemeRow[]>('admin_theme_stats', { p_days: days });
-export const fetchDailyTrend   = (days: number) => call<DailyRow[]>('admin_daily_trend', { p_days: days });
-export const fetchSourceStats  = (days: number) => call<SourceRow[]>('admin_source_stats', { p_days: days });
-export const fetchErrorFeed    = (days: number) => call<ErrorRow[]>('admin_error_feed', { p_days: days });
-export const fetchQualityStats = (days: number) => call<QualityStats>('admin_quality_stats', { p_days: days });
+export const fetchUnitEconomics = (days: number) => call<UnitEconomics>('admin_unit_economics', { p_days: days });
+
+/**
+ * UTC 시각 → 보는 사람의 현지 시각. 저장은 UTC 하나로 통일하고(글로벌이면 그래야
+ * 시장별 환산이 가능하다) **환산은 읽는 쪽에서** 한다.
+ */
+export function hourInZone(utcHour: number, offsetHours: number): number {
+  return ((utcHour + offsetHours) % 24 + 24) % 24;
+}
+
+/** 한국 기준 오프셋. 화면 기본값이고, 시장을 고르면 그 시장 오프셋으로 바뀐다. */
+export const MARKET_UTC_OFFSET: Record<string, number> = {
+  ko: 9, ja: 9, zh: 8, en: -5, es: 1,
+};
+
+/**
+ * 언어별 저작 폴백률의 판정선. **글로벌 진출 판단의 핵심 숫자**다 —
+ * 결정론 저작이 한국어 전용이라 다른 언어는 LLM 폴백으로 떨어지고,
+ * 그만큼 품질이 내려가고 원가가 오른다(설계 §2 결론 2).
+ */
+export function marketReadiness(fallbackRate: number | null): Verdict {
+  if (fallbackRate == null || !Number.isFinite(fallbackRate)) return 'unknown';
+  if (fallbackRate < 5) return 'good';   // 사실상 저작 경로로 나간다 = 열 만하다
+  if (fallbackRate <= 30) return 'ok';   // 절반 이하 — 팔레트 재저작 검토 구간
+  return 'bad';                          // 대부분 폴백 = 그 언어는 아직 우리 제품이 아니다
+}
 
 // ── 읽는 규칙 (docs/DASHBOARD.md의 판정 표와 같은 값이어야 한다) ──────────────
 
