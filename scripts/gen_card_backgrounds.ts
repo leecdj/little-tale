@@ -71,11 +71,33 @@ const STYLE_ONLY =
 const NO_HILL =
   `Do NOT draw a plain pastel gradient sky, a green grassy hill, or a small white cloud in the corner.`;
 
-// 🔴 파일럿 1차 실패 원인(2026-08-03): day 앵커에 검은 테두리 사각형이 생겼고, Stage B가 그 테두리까지
-//    복사해 그 구역 8장 전부에 액자가 박혔다. 앵커에 프레임이 생기면 카드 전량이 오염된다.
 const NO_FRAME =
   `The artwork must bleed all the way to all four edges. Do NOT draw a border, a frame, an outline, ` +
   `a rounded card shape, or any margin around the edge of the image.`;
+
+/**
+ * 🔴 편집장 반려(2026-08-04) — 카드가 "배경 위에 스티커를 붙인 것"으로 읽혀 기존 언덕만 못했다.
+ *
+ * 무엇이 틀렸나: 1차는 배경 판(앵커)을 따로 굽고 원본 카드를 그 위에 합성했다. 그러면서
+ *   "인물을 그대로 두고 흰 스티커 테두리를 유지하라"고 못 박았는데, 그 한 줄이 인물과 공간의
+ *   분리를 고정시켰다. 조명이 공유되지 않고 인물이 공간 안에 있지 않다.
+ *
+ * 기준선: 랜딩 시연 3세트(`src/lib/choiceDemoSets.ts`)의 카드들. 그중 동굴 2장은 재생성분이
+ *   아니라 **823장 원본 배치**에서 나왔다 — 처음부터 인물과 공간을 한 프롬프트로 함께 그린 것이다.
+ *   크리스탈 빛이 동굴 벽에 광선으로 뻗고 바닥에 빛 웅덩이가 생긴다. 합성으로는 도달할 수 없다.
+ *
+ * 그래서 2차는 앵커를 버린다. 장소는 **말로** 주고(a/b가 조금 달라도 된다 — 편집장 확정),
+ *   동작은 **참조 이미지**가 준다(동작을 말로 다시 쓰면 원본에서 멀어진다 — BG_FIX 2회 확인).
+ *   한 번의 생성으로 인물과 공간을 함께 그린다.
+ */
+const SCENE_RULES =
+  `Draw the child INSIDE this place, as one single illustration:\n` +
+  `- the child stands on the actual ground of the place and casts a real shadow onto it\n` +
+  `- the light and color of the place fall on the child and on everything they hold\n` +
+  `- the place continues behind and around them with real depth, not as a flat backdrop\n` +
+  `- ABSOLUTELY NO white sticker outline and NO cut-out edge around the child or the props. ` +
+  `The child is painted into the scene, never pasted on top of it.\n` +
+  `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud`;
 
 // ── 세계 앵커 (24세계 × 4구역) ────────────────────────────────────────────────
 // 배경을 말로 그리는 유일한 지점. 팔레트 backgrounds/sense/crisis를 근거로 저작.
@@ -246,6 +268,67 @@ const CRISIS: Record<string, [number, number]> = {
   "nature.0": [4, 5], "nature.1": [6, 7], "nature.2": [8, 9], "nature.3": [10, 11],
 };
 
+/**
+ * 배경을 넣을 12세계 (편집장 확정 2026-08-04 — 576장 전량이 아니라 절반).
+ *
+ * 세계 단위로 고른 이유: 한 판 안에서 배경↔언덕이 번갈아 나오면 혼란이 커진다. 고른 세계는
+ *   Q2부터 Q10까지 전부 배경을 갖고, 나머지 12세계는 통째로 언덕을 유지한다.
+ *   덤으로 "배경이 완주율을 올리나"를 12 대 12로 실측할 수 있다.
+ *
+ * 뺀 세계의 공통점: **배경 자체가 이미 초록 언덕**이라 바꿔도 얻는 게 없다 —
+ *   adventure.2 초록 언덕 · friendship.3 소풍 언덕 · growth.3 자전거 동산 · family.2 마당 그네.
+ *   나머지는 고른 세계와 장소가 겹쳐서 뺐다(magic.0 마법 숲 ↔ adventure.0 숲 등).
+ */
+const SELECTED = new Set([
+  "adventure.0", "adventure.3",   // 숲속 산책길 · 깜깜 동굴(랜딩 시연 세계)
+  "magic.1", "magic.3",           // 마법사 탑(실내) · 하늘 사탕성
+  "family.1", "family.3",         // 고소한 부엌(낮 실내) · 포근한 침대(밤 실내)
+  "friendship.0", "friendship.1", // 놀이터 · 나무 아지트
+  "growth.0", "growth.1",         // 도서관(랜딩 시연 세계) · 작은 무대
+  "nature.1", "nature.3",         // 꽃밭 · 단풍 언덕(랜딩 시연 세계)
+]);
+
+/**
+ * 손대지 않는 카드 — 랜딩 "선택 시연" 3세트(`src/lib/choiceDemoSets.ts`).
+ * 이미 목표 품질이고, 다시 구우면 랜딩이 함께 흔들린다.
+ */
+const KEEP = new Set([
+  "adventure.ep3.rest0.a", "adventure.ep3.rest0.b",
+  "nature.ep3.obstacle.a", "nature.ep3.obstacle.b",
+  "growth.ep0.obstacle.a", "growth.ep0.obstacle.b",
+]);
+
+/**
+ * 카드별 보정 지시 — 검수에서 "동작이 틀렸다"고 반려된 장만 여기 쌓인다.
+ *
+ * 왜 필요한가: 평소엔 참조 이미지가 동작을 준다(동작을 말로 다시 쓰면 원본에서 멀어진다).
+ *   그런데 **원본 카드부터 그 순간을 잘못 그린 경우**가 있다 — 그때만 말로 덮어쓴다.
+ *   예: magic.ep1.obstacle.b는 문구가 "손 번쩍 들고 슝 내려가자"인데 원본은 내려가지 않는다.
+ *
+ * 검수 아티팩트에서 복사해 온 반려 사유를 이 표로 옮긴 뒤 그 id만 --ids로 다시 굽는다.
+ */
+const NOTES: Record<string, string> = {
+  // [검수 1차 2026-08-04] 마법사 탑 계단이 미끄럼틀로 변한 순간 — b가 내려가지 않는다.
+  "magic.ep1.obstacle.b":
+    "the child is SLIDING DOWN a long spiral slide inside the wizard tower, already partway down it, " +
+    "both arms thrown high above their head, whooshing downward with a delighted open-mouthed laugh, " +
+    "speed lines trailing behind. They must clearly be in motion going DOWN the slide, not standing beside it",
+  // 하늘 사탕성 바닥이 온통 젤리 — b가 구르지 않는다.
+  "magic.ep3.obstacle.b":
+    "the child is ROLLING sideways across the wobbly jelly floor, body tipped over mid-roll with arms tucked in, " +
+    "curved motion arcs and little bounce marks around them showing they are tumbling along. " +
+    "They must clearly be mid-roll on their side, not standing or walking",
+  // 나무 아지트 가는 길 — 다람쥐 가족이 길을 막고 마주친 순간. 아지트 안이 아니라 길 위여야 한다.
+  "friendship.ep1.obstacle.a":
+    "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
+    "blocking the narrow path ahead, and the child crouches down on the path and holds out a flower petal " +
+    "toward them. Show the path continuing past the squirrels toward the tree",
+  "friendship.ep1.obstacle.b":
+    "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
+    "blocking the narrow path ahead, and the child crouches down and sets an acorn on the ground in front of " +
+    "them. Show the path continuing past the squirrels toward the tree",
+};
+
 type Zone = "day" | "crisisA" | "crisisB" | "dusk";
 
 /** 세계 하나가 가진 카드 24장 + 각 카드가 쓸 앵커 구역. */
@@ -327,58 +410,33 @@ function writeWebp(png: Buffer, outPath: string, cropPct = 0) {
   execFileSync("rm", ["-f", tmp]);
 }
 
-// ── Stage A: 앵커 ─────────────────────────────────────────────────────────────
-async function genAnchor(theme: string, seed: number, zone: Zone, force: boolean): Promise<string> {
-  const key = `${theme}.${seed}`;
-  const out = resolve(ANCHORS, `${key}.${zone}.webp`);
-  if (!force && existsSync(out)) return "skip";
-  const world = WORLDS[key];
-  if (!world) throw new Error(`${key}: WORLDS에 항목 없음`);
-  const prompt =
-    `${STYLE_ONLY}\n\n` +
-    `This is an EMPTY BACKGROUND PLATE for a children's story card. ` +
-    `Draw ONLY the setting — absolutely no people, no children, no adults, no animals, no creatures, ` +
-    `no characters of any kind, and nothing holding or wearing anything. The scene must be completely empty of living things.\n` +
-    `${NO_HILL}\n${NO_FRAME}\n\n` +
-    `Scene: ${world[zone]}.`;
-  const png = await callGemini([{ text: prompt }], `${key}.${zone}`);
-  mkdirSync(ANCHORS, { recursive: true });
-  writeWebp(png, out, 0.04);
-  return `${Math.round(png.length / 1024)}KB`;
-}
-
-// ── Stage B: 카드 배경 이식 ───────────────────────────────────────────────────
+// ── 카드 = 한 장면으로 다시 그리기 ────────────────────────────────────────────
+// 장소는 말로(WORLDS), 동작은 참조 이미지로. 한 번의 생성으로 인물과 공간을 함께 그린다.
 async function genCard(theme: string, seed: number, id: string, zone: Zone, force: boolean): Promise<string> {
   const out = resolve(CARDS, `${id}.new.webp`);
   if (!force && existsSync(out)) return "skip";
   const selfPath = resolve(CARDS, `${id}.webp`);
-  const anchorPath = resolve(ANCHORS, `${theme}.${seed}.${zone}.webp`);
   if (!existsSync(selfPath)) throw new Error(`원본 없음: ${id}.webp`);
-  if (!existsSync(anchorPath)) throw new Error(`앵커 없음: ${theme}.${seed}.${zone}.webp — 먼저 --anchors-only`);
-  // 동작을 말로 다시 쓰지 않는다(BG_FIX 교훈) — 배경만 갈아끼운다.
+  const place = WORLDS[`${theme}.${seed}`]?.[zone];
+  if (!place) throw new Error(`${theme}.${seed}.${zone}: WORLDS에 장소 없음`);
   const prompt =
     `${STYLE_ONLY}\n\n` +
-    `TWO reference images are attached.\n` +
-    `IMAGE 1 = the card being redrawn.\n` +
-    `IMAGE 2 = the background plate for this scene.\n\n` +
-    `Redraw IMAGE 1 with ONLY its background replaced by the setting of IMAGE 2.\n` +
-    `Keep from IMAGE 1, unchanged: the child character and their outfit, the pose, the facial expression, ` +
-    `the action they are doing, every prop they hold, and every companion animal or person beside them. ` +
-    `Keep them the same size and in the same place in the frame, seen from the same camera angle. ` +
-    `Keep the thin white die-cut sticker outline around the subject.\n` +
-    `Copy from IMAGE 2, exactly: the place, the background colors, the props and scenery, and the lighting. ` +
-    `The new background must fill the whole image behind the subject, all the way to all four edges.\n` +
-    `Erase completely every trace of IMAGE 1's old background — the green grassy mound the subject stands on, ` +
-    `the pale blue sky gradient, and the small white cloud must all be gone. The subject now stands on the ` +
-    `ground of IMAGE 2.\n` +
-    `${NO_HILL}\n${NO_FRAME}`;
+    `One reference image is attached. It shows a child, sometimes with a companion animal or person, ` +
+    `doing something with some props.\n\n` +
+    `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
+    `Keep from the reference, unchanged: the child's face and hair, their yellow raincoat and red boots, ` +
+    `every companion character, every prop, and exactly what they are all doing.\n\n` +
+    (NOTES[id]
+      // 원본 카드가 그 순간을 잘못 그린 경우에만 동작을 말로 덮어쓴다.
+      ? `IMPORTANT — the reference image gets this moment wrong. Keep the same characters and art style, ` +
+        `but draw this action instead: ${NOTES[id]}.\n\n`
+      : "") +
+    `${SCENE_RULES}\n${NO_FRAME}`;
   const png = await callGemini([
     { inlineData: { mimeType: "image/webp", data: readFileSync(selfPath).toString("base64") } },
-    { inlineData: { mimeType: "image/webp", data: readFileSync(anchorPath).toString("base64") } },
     { text: prompt },
   ], id);
-  // 카드도 2% 절단 — 앵커에 액자가 없어도 모델이 가끔 옅은 흰 라운드 테두리를 남긴다(파일럿 24장 중 2장).
-  // 앱은 카드 크롬(테두리)을 CSS로 그리므로 이미지 안의 테두리는 이중이 된다. 2%면 피사체는 안 잘린다.
+  // 2% 절단 — 모델이 가끔 옅은 흰 라운드 테두리를 남긴다. 앱은 카드 테두리를 CSS로 그리므로 이중이 된다.
   writeWebp(png, out, 0.02);
   return `${Math.round(png.length / 1024)}KB`;
 }
@@ -394,21 +452,35 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
 const ZONES: Zone[] = ["day", "crisisA", "crisisB", "dusk"];
 const failures: string[] = [];
 
-async function runWorld(theme: string, seed: number, opts: { anchorsOnly: boolean; force: boolean; zone?: Zone }) {
-  const key = `${theme}.${seed}`;
-  console.log(`\n▶ ${key}`);
-  const zones = opts.zone ? [opts.zone] : ZONES;
-  await pool(zones, 2, async (z) => {
-    try { console.log(`  ⚓ ${z} ${await genAnchor(theme, seed, z, opts.force)}`); }
-    catch (e) { failures.push(`${key}.${z}`); console.log(`  ❌ ${z}: ${(e as Error).message}`); }
-  });
-  if (opts.anchorsOnly) return;
-  const cards = cardsOf(theme, seed).filter((c) => !opts.zone || c.zone === opts.zone);
+/** 어떤 카드든 그 카드가 속한 세계·구역을 찾는다 (--ids로 낱장을 지정할 때 필요). */
+function findCard(id: string): { theme: string; seed: number; zone: Zone } | null {
+  const theme = id.split(".")[0];
+  for (let seed = 0; seed < 4; seed++) {
+    const hit = cardsOf(theme, seed).find((c) => c.id === id);
+    if (hit) return { theme, seed, zone: hit.zone };
+  }
+  return null;
+}
+
+async function runCards(list: Array<{ theme: string; seed: number; id: string; zone: Zone }>, force: boolean) {
   let done = 0;
-  await pool(cards, CONCURRENCY, async (c) => {
-    try { const n = await genCard(theme, seed, c.id, c.zone, opts.force); done++; console.log(`  ✅ ${c.id} (${n}) ${done}/${cards.length}`); }
-    catch (e) { failures.push(c.id); console.log(`  ❌ ${c.id}: ${(e as Error).message}`); }
+  await pool(list, CONCURRENCY, async (c) => {
+    try {
+      const n = await genCard(c.theme, c.seed, c.id, c.zone, force);
+      done++; console.log(`  ✅ ${c.id} (${n}) ${done}/${list.length}`);
+    } catch (e) { failures.push(c.id); console.log(`  ❌ ${c.id}: ${(e as Error).message}`); }
   });
+}
+
+async function runWorld(theme: string, seed: number, opts: { force: boolean; zone?: Zone }) {
+  const key = `${theme}.${seed}`;
+  if (!SELECTED.has(key)) { console.log(`\n▶ ${key} — 배경 대상 12세계가 아님, 건너뜀`); return; }
+  console.log(`\n▶ ${key}`);
+  const cards = cardsOf(theme, seed)
+    .filter((c) => !opts.zone || c.zone === opts.zone)
+    .filter((c) => !KEEP.has(c.id))
+    .map((c) => ({ theme, seed, id: c.id, zone: c.zone }));
+  await runCards(cards, opts.force);
 }
 
 // ── 검수 시트 ─────────────────────────────────────────────────────────────────
@@ -416,10 +488,6 @@ function sheet(theme: string, seed: number): string {
   const cards = cardsOf(theme, seed);
   const key = `${theme}.${seed}`;
   const uri = (p: string) => existsSync(p) ? `data:image/webp;base64,${readFileSync(p).toString("base64")}` : "";
-  const anchorRow = ZONES.map((z) => {
-    const src = uri(resolve(ANCHORS, `${key}.${z}.webp`));
-    return `<figure><img src="${src}" alt="${z}"><figcaption>⚓ ${z}</figcaption></figure>`;
-  }).join("");
   const rows = cards.map((c) => {
     const before = uri(resolve(CARDS, `${c.id}.webp`));
     const after = uri(resolve(CARDS, `${c.id}.new.webp`));
@@ -439,8 +507,8 @@ function sheet(theme: string, seed: number): string {
     figure{margin:0} figcaption{font-size:11px;color:#8a9098;margin-top:4px;text-align:center}
     img.missing{opacity:.25;filter:grayscale(1)}
   </style><h1>${key} — 배경 교체 검수</h1>
-  <p class="sub">위 = 앵커 4구역 · 아래 = 카드 24장 (왼쪽 지금 / 오른쪽 새로). 캐릭터·동작·소품이 그대로인지, 배경이 앵커와 같은지 본다.</p>
-  <div class="anchors">${anchorRow}</div>${rows}`;
+  <p class="sub">왼쪽 지금 / 오른쪽 새로. 인물이 공간 안에 있는지(조명·그림자 공유), 동작·소품이 그대로인지 본다.</p>
+  ${rows}`;
 }
 
 /**
@@ -487,7 +555,8 @@ const parseWorld = (s: string): [string, number] => {
   if (!WORLDS[`${t}.${n}`]) throw new Error(`알 수 없는 세계: ${s} (예: adventure:0)`);
   return [t, Number(n)];
 };
-const ALL: Array<[string, number]> = Object.keys(WORLDS).map((k) => {
+/** --all = 배경 대상 12세계만. 나머지 12세계는 기본 언덕 유지(편집장 확정). */
+const ALL: Array<[string, number]> = [...SELECTED].map((k) => {
   const i = k.lastIndexOf(".");
   return [k.slice(0, i), Number(k.slice(i + 1))];
 });
@@ -512,16 +581,27 @@ if (recropArg) {
     console.log(`교체 ${n}장`);
   } else { const [t, s] = parseWorld(applyArg); console.log(`교체 ${apply(t, s)}장`); }
 } else {
+  const idsArg = val("ids");
   const targets = worldArg ? [parseWorld(worldArg)] : flag("all") ? ALL : [];
-  if (!targets.length) {
-    console.log("사용법: --world <theme:seed> | --all | --sheet <theme:seed> | --apply <theme:seed|all>");
-    console.log(`세계 ${ALL.length}개 · 앵커 ${ALL.length * 4}장 · 카드 ${ALL.length * 24}장`);
+  if (!targets.length && !idsArg) {
+    console.log("사용법: --world <theme:seed> | --all | --ids <파일> | --sheet <theme:seed> | --apply <theme:seed|all>");
+    console.log(`배경 대상 ${ALL.length}세계 · 카드 ${ALL.length * 24 - KEEP.size}장 (랜딩 시연 ${KEEP.size}장 제외)`);
     process.exit(1);
   }
   const zoneArg = val("zone") as Zone | undefined;
   if (zoneArg && !ZONES.includes(zoneArg)) throw new Error(`--zone은 ${ZONES.join("|")} 중 하나`);
-  const opts = { anchorsOnly: flag("anchors-only"), force: flag("force"), zone: zoneArg };
+  const opts = { force: flag("force"), zone: zoneArg };
   const t0 = Date.now();
+  if (idsArg) {
+    const ids = readFileSync(idsArg, "utf8").split("\n").map((s) => s.trim()).filter(Boolean);
+    const list = ids.map((id) => {
+      const loc = findCard(id);
+      if (!loc) { failures.push(id); console.log(`  ❌ ${id}: 세계를 찾지 못함`); return null; }
+      return { ...loc, id };
+    }).filter(Boolean) as Array<{ theme: string; seed: number; id: string; zone: Zone }>;
+    console.log(`\n▶ 지정 ${list.length}장`);
+    await runCards(list, opts.force);
+  }
   for (const [t, s] of targets) await runWorld(t, s, opts);
   console.log(`\n── ${Math.round((Date.now() - t0) / 1000)}초 · 실패 ${failures.length}건`);
   if (failures.length) {
