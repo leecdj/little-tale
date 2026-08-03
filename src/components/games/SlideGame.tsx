@@ -370,7 +370,12 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         /* 먼 층 — 카메라의 12%만 따라온다. 속도가 붙으면 살짝 흐려진다(주인공엔 절대 안 건다) */
         style={{
           backgroundImage: `url(${bgSrc})`,
-          filter: `saturate(1.05) blur(${(reduced ? 0 : spd * 0.8).toFixed(2)}px)`,
+          // 🔴 [2026-08-04 가독성] `saturate(1.05)`로 배경을 **더 화려하게** 밀고 있었다.
+          //    실캡처: 마법 탑의 금색 아치·창·룬이 전부 고대비인데 트랙은 연분홍이라
+          //    **화면에서 가장 중요한 물체(트랙)가 배경보다 안 보였다.** 개념 시안이 실제
+          //    게임보다 재밌어 보인 이유가 이것이다 — 시안은 볼 게 3개뿐이라 길이 즉시 읽힌다.
+          //    자산은 건드리지 않는다(배경 vivid 원칙 유지). **런타임에서 뒤로 미는 것**뿐이다.
+          filter: `saturate(0.78) brightness(0.66) blur(${(reduced ? 0 : spd * 0.8).toFixed(2)}px)`,
           transform: `translateY(${(bgShift - spd * 1.5).toFixed(2)}%) scale(${(1 + spd * 0.02).toFixed(3)})`,
         }}
         aria-hidden
@@ -378,7 +383,8 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
       {/* 속도가 붙을수록 차오르는 따뜻한 광휘 */}
       <div
         className="pointer-events-none absolute inset-0 z-[1]"
-        style={{ background: "radial-gradient(120% 80% at 50% 42%, hsl(45 100% 82% / 0.28), transparent 62%)", opacity: 0.35 + prog * 0.4 }}
+        /* 배경을 뒤로 민 만큼 이 헤이즈도 줄인다 — 안 줄이면 눌러 놓고 다시 뿌옇게 덮는 셈 */
+        style={{ background: "radial-gradient(120% 80% at 50% 42%, hsl(45 100% 82% / 0.22), transparent 62%)", opacity: 0.16 + prog * 0.22 }}
         aria-hidden
       />
 
@@ -514,10 +520,11 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
                 한 토막만 나왔다 — 활강 초반이 통째로 형광 초록 슬랩이라 장밋빛 마법탑과 충돌했고,
                 아이는 "무지개"를 도착 직전에야 봤다. 이제 얼마나 칠했든 그 안에 무지개 전체가 든다. */}
             <linearGradient id="slideGlow" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(48 100% 66%)" />
-              <stop offset="34%" stopColor="hsl(140 80% 60%)" />
-              <stop offset="62%" stopColor="hsl(200 92% 62%)" />
-              <stop offset="100%" stopColor="hsl(320 92% 70%)" />
+              {/* 채도·명도를 올린다(2026-08-04) — 눌러 놓은 배경 위에서 이 길만 살아 있어야 한다 */}
+              <stop offset="0%" stopColor="hsl(48 100% 62%)" />
+              <stop offset="34%" stopColor="hsl(150 88% 52%)" />
+              <stop offset="62%" stopColor="hsl(200 96% 56%)" />
+              <stop offset="100%" stopColor="hsl(320 96% 64%)" />
             </linearGradient>
           </defs>
           {/* 통로 바닥(항상 보임) — 진주빛 마법 슬라이드.
@@ -525,8 +532,11 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
                  배경에 녹아 슬라이드 형태가 안 읽혔다(감사 GAM-P0-003 실플레이). 0.42 → 0.78로 올리고
                  바깥에 먹색 윤곽을 한 겹 깔아 어떤 배경에서도 "물체"로 서게 한다.
                  주인공 테두리(heroRim)가 같은 이유로 쓰는 수법이다. */}
-          <path d={FULL_BAND_D} fill="none" stroke="hsl(272 45% 32% / 0.35)" strokeWidth={7} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-          <path d={FULL_BAND_D} fill="hsl(288 78% 95% / 0.78)" stroke="hsl(0 0% 100% / 0.95)" strokeWidth={2.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          {/* 🔴 [2026-08-04 가독성] 윤곽을 진하게(0.35→0.62), 통로를 불투명하게(0.78→0.94).
+              배경을 뒤로 민 것과 한 쌍이다 — 배경만 누르고 트랙을 그대로 두면 화면이 그냥 어두워질 뿐,
+              **위계가 뒤집히지 않는다.** 트랙이 "빛나는 길"로 서야 다음에 갈 곳이 0.1초에 읽힌다. */}
+          <path d={FULL_BAND_D} fill="none" stroke="hsl(272 50% 22% / 0.62)" strokeWidth={9} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={FULL_BAND_D} fill="hsl(288 82% 96% / 0.94)" stroke="hsl(0 0% 100%)" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {/* 탄 만큼 물드는 무지개 — 0..prog. 후광 + 본통로 + 중앙 광택 */}
           {prog > 0.001 && (
             <>
