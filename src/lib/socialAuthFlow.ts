@@ -69,6 +69,29 @@ function pickCode(params: URLSearchParams): string | null {
 }
 
 /**
+ * 🔴 **인증 메일이 착지하는 경로** — 소셜 복귀 처리가 여기를 가로채면 안 된다.
+ *
+ * 실사고(2026-08-03): 만료된 비밀번호 재설정 링크를 누르면 GoTrue가 이렇게 되돌려보낸다 —
+ *   `https://littletale.co.kr/reset-password#error=access_denied&error_code=otp_expired`
+ * 그런데 `useOAuthReturn`은 주소에 `error`만 있으면 **무조건 소셜 복귀 실패**로 읽고
+ * `/login`으로 밀어냈다. 그래서 비밀번호를 잊은 부모가 **"소셜 로그인에 실패했어요"**라는
+ * 전혀 무관한 문구를 보고 막혔다. 소셜을 한 번도 안 쓴 사람에게도 그랬다.
+ *
+ * 더 나쁜 것: `ResetPassword.tsx`에 만료 안내 화면("재설정 메일 다시 받기")이 **이미 있는데
+ * 도달조차 못 했다** — 막다른 길을 막으려고 만든 화면이 죽어 있었다(감사 PRD-P0-002 무력화).
+ *
+ * 판정을 **경로**로 하는 이유: 에러 코드로 가르면 GoTrue가 코드를 하나 추가할 때마다 뚫린다.
+ * "이 화면은 자기 에러를 스스로 설명한다"가 안정적인 계약이다.
+ */
+export const AUTH_EMAIL_LANDING_PATHS = ["/reset-password"] as const;
+
+/** 위 경로인가. 쿼리·해시가 붙어 있어도 되도록 pathname만 받는다. */
+export function isAuthEmailLanding(pathname: string | null | undefined): boolean {
+  const p = (pathname ?? "").replace(/\/+$/, "") || "/";
+  return (AUTH_EMAIL_LANDING_PATHS as readonly string[]).includes(p);
+}
+
+/**
  * 복귀 주소에서 실패를 읽는다. 실패가 없으면 `null`.
  *
  * ⚠️ GoTrue `redirectErrors`는 같은 내용을 **쿼리와 프래그먼트 양쪽에** 싣는다.

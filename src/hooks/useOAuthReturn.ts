@@ -15,6 +15,7 @@
 import { useEffect } from "react";
 import {
   parseOAuthError,
+  isAuthEmailLanding,
   readSocialLoginMark,
   writeSocialLoginMark,
   clearSocialLoginMark,
@@ -28,6 +29,13 @@ export function useOAuthReturn() {
     if (typeof window === "undefined") return;
 
     const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
+
+    // 🔴 인증 메일 착지 경로는 **건드리지 않는다.** 만료된 재설정 링크도 `#error=`를 달고 오므로
+    // 여기서 걸러내지 않으면 "소셜 로그인에 실패했어요"로 오분류돼 `/login`으로 밀려난다
+    // (2026-08-03 실사고 — 근거·재현은 `socialAuthFlow.ts`의 AUTH_EMAIL_LANDING_PATHS 주석).
+    // 표식도 쓰지 않는다 — 쓰면 다음 로그인 화면에 유령 소셜 실패 배너가 뜬다.
+    if (isAuthEmailLanding(window.location.pathname)) return;
+
     const err = parseOAuthError(window.location.search, window.location.hash);
 
     // 성공 복귀(`?code=…`)·평범한 방문. **왕복이 끝났으므로 표식을 거둔다.**
