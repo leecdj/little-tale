@@ -9,7 +9,14 @@
     <meta name="description" content="AI 친구와 대화하며 아이가 직접 이야기를 만들고, 그림이 담긴 한 권의 동화책으로 완성돼요. 4~8세 맞춤, 무료로 시작하세요." />
     <meta name="author" content="Little Tale" />
     <link rel="canonical" href="https://littletale.co.kr/" />
+    <!-- 파비콘 = 브랜드 얼굴. 구 마크(주황 새)는 16px에서 붉은 얼룩으로 뭉개졌다(2026-08-03 실측:
+         16/32/48 렌더 대조). 둥근 머리 실루엣은 작은 크기에서 살아남는다.
+         .ico는 16/32/48 다중 해상도(전엔 64 하나뿐이라 브라우저가 매번 축소했다). -->
     <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <!-- 없으면 홈 화면에 추가할 때 아이콘 대신 화면 캡처가 박힌다 -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- --background: hsl(40 30% 97%) 근사값 — 브라우저 UI 틴트용 -->
     <meta name="theme-color" content="#FAF8F3" />
 
@@ -24,7 +31,9 @@
     <meta property="og:image" content="https://littletale.co.kr/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Little Tale로 만든 동화책 표지 그림" />
+    <!-- alt는 그림이 바뀌면 같이 바꾼다 — 구 문구("동화책 표지 그림")는 용 그림 시절 것이라
+         2026-08-03 카드 교체 후 사실과 달라졌다. -->
+    <meta property="og:image:alt" content="Little Tale — 동화를 만드는 아이. 노란 우비를 입은 아이가 두 팔을 들고 기뻐하는 그림" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Little Tale — 아이가 직접 만드는 나만의 동화책" />
