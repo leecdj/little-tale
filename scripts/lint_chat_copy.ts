@@ -187,5 +187,25 @@ for (const theme of themes) {
 console.log(`\n\n🚨 DENY 소스 전수 (48경로 밖 포함) — ${srcHits.length}건`);
 for (const h of srcHits) console.log(`  [${h.why}]  ${h.ref}\n     "${h.text}"`);
 
-console.log(`\n합계 — 계약 위반 ${hard.length}종 / 프록시 경고 ${rows.length - hard.length}종 / DENY 소스 ${srcHits.length}건`);
+// ── item ⊄ result (프록시) ────────────────────────────────────────────────
+// 팔레트 주석의 계약: "item은 result에 실제 등장하는 명사(mustInclude 커버)".
+// 문서에만 있고 코드가 안 봤다 — 워크북 편집이 result만 바꾸면 조용히 어긋난다(2026-08-03 실측 friendship 3건).
+// **프록시로 둔다**: 어긋나도 `deriveGameStateV2`에 대안 텍스트 폴백이 있어 출력이 깨지진 않는다(계약 아님).
+const itemMiss: string[] = [];
+for (const theme of themes) {
+  for (const [i, cs] of ((PALETTES_V2 as Record<string, { challengeSets?: Array<{ solutions?: Array<{ id: string; item: string; result?: string }> }> }>)[theme].challengeSets ?? []).entries()) {
+    for (const s of cs.solutions ?? []) {
+      const res = s.result ?? "";
+      const toks = String(s.item).split(/\s+/).filter((t) => t.length >= 2);
+      if (!(toks.length ? toks.some((t) => res.includes(t)) : res.includes(s.item)))
+        itemMiss.push(`  ${s.id} (cs${i})\n     item="${s.item}" 인데 result에 없음: "${res}"`);
+    }
+  }
+}
+if (itemMiss.length) {
+  console.log(`\n⚠️ item ⊄ result (프록시 — 콜백 소품이 결과문에 안 나옴) — ${itemMiss.length}건`);
+  console.log(itemMiss.join("\n"));
+}
+
+console.log(`\n합계 — 계약 위반 ${hard.length}종 / 프록시 경고 ${rows.length - hard.length}종 / DENY 소스 ${srcHits.length}건 / item⊄result ${itemMiss.length}건`);
 if (hard.length || srcHits.length) process.exitCode = 1;
