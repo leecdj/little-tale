@@ -45,43 +45,55 @@ select
 
 ---
 
-### 🔴 ①-b 그 73개가 무엇을 들고 있는지 본다 · 2분 · [계정] — ②보다 먼저
+### 🔴 ①-b 그 73개가 무엇을 들고 있는지 본다 (DB + 스토리지) · 2분 · [계정] — ②보다 먼저
 **준비물**: Supabase 대시보드 → SQL Editor
 1. 아래를 붙여넣고 실행
 2. 나온 한 줄을 그대로 알려주세요
 
 ```sql
-with books as (
-  select
-    count(distinct u.id)                                          as 익명계정,
-    count(distinct u.id) filter (where s.id is not null)          as 책있는계정,
-    count(distinct u.id) filter (where s.payment_status = 'paid') as 유료계정,
-    count(s.id) filter (where s.status = 'completed')             as 완성책,
-    count(s.id) filter (where s.status = 'in-progress')           as 진행중책,
-    max(s.last_saved_at)                                          as 최근저장
-  from auth.users u
-  left join public.child_profiles cp on cp.parent_id = u.id
-  left join public.stories s on s.child_profile_id = cp.id
-  where u.is_anonymous
+with anon as (
+  select id as uid from auth.users where is_anonymous
 ),
-sess as (
-  select
-    count(*) filter (where r.updated_at > now() - interval '1 day')  as 하루내,
-    count(*) filter (where r.updated_at > now() - interval '7 days') as 7일내
-  from auth.refresh_tokens r
-  join auth.users u on u.id::text = r.user_id
-  where u.is_anonymous and not r.revoked
+anon_stories as (
+  select s.id as sid, s.status, s.payment_status, s.last_saved_at, a.uid
+  from anon a
+  join public.child_profiles cp on cp.parent_id = a.uid
+  join public.stories s on s.child_profile_id = cp.id
 )
-select * from books cross join sess;
+select
+  (select count(*) from anon)                                           as 익명계정,
+  (select count(distinct uid) from anon_stories)                        as 책있는계정,
+  (select count(*) from anon_stories where payment_status = 'paid')     as 유료책,
+  (select count(*) from anon_stories where status = 'completed')        as 완성책,
+  (select count(*) from anon_stories where status = 'in-progress')      as 진행중책,
+  (select max(last_saved_at) from anon_stories)                         as 최근저장,
+  (select count(*) from auth.refresh_tokens r join anon a on a.uid::text = r.user_id
+     where not r.revoked and r.updated_at > now() - interval '7 days')  as 최근7일세션,
+  (select count(*) from storage.objects o where o.bucket_id = 'story-images'
+     and split_part(o.name,'/',1) in (select uid::text from anon))      as 이미지객체,
+  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
+     and split_part(o.name,'/',1) in (select sid::text from anon_stories)) as 낭독객체,
+  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits'
+     and split_part(o.name,'/',1) in (select uid::text from anon))      as 초상객체;
 ```
 
 ✅ **통과**: 한 줄이 나왔다.
 ❌ **실패면**: 에러 메시지를 그대로 알려주세요.
 
-> 🔴 **왜 삭제 전에 반드시 보는가**: `child_profiles`·`stories`가 `ON DELETE CASCADE`다
+> ⚠️ **별칭은 숫자로 시작하면 안 된다** — `as 7일내`는 `42601 trailing junk after numeric literal`로
+> 죽는다(Postgres 식별자 규칙). 그래서 `최근7일세션`처럼 글자로 시작하게 썼다.
+>
+> 🔴 **왜 삭제 전에 반드시 보는가 ①**: `child_profiles`·`stories`가 `ON DELETE CASCADE`다
 > (`20251116143812_*.sql:4,21`). 익명 `auth.users`를 지우면 **그 계정의 책이 같이 사라진다.**
-> `유료계정`이 0이 아니면 **돈 낸 사람의 책을 지우는 것**이라 삭제는 즉시 중단이다.
-> `하루내`·`7일내`가 `진행중책`과 함께 크면 지금도 만들고 있는 사람이 있다는 뜻이다.
+> 런칭 전이라 소실 자체는 수용됐지만(편집장 확정 2026-08-03), `유료책`이 0이 아니면
+> 결제 원장과 어긋나므로 그때는 멈추고 보고한다.
+>
+> 🔴 **왜 반드시 보는가 ② — 스토리지는 CASCADE가 아니다**: DB row만 지우면 이미지·낭독·초상
+> 파일이 **영구 고아**로 남는다(누구도 열거할 수 없고 용량만 먹는다). 경로 규약은
+> `story-images/{uid}/{storyId}/` · `story-tts/{storyId}/` · `character-portraits/{uid}/`
+> (`src/lib/storyDeletionPlan.ts`). 그래서 삭제 순서는 **스토리지 → DB**다(ADR-0024 §3).
+> 🚫 `story-tts/q9/`는 **전 유저 공유 캐시(1,372건)**라 절대 삭제 금지 — 위 쿼리는
+> 첫 경로 조각이 storyId인 것만 세므로 `q9/`가 걸리지 않는다.
 
 - [ ] 완료
 
