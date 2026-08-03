@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHOICE_DEMO_SETS, choiceCardSrc } from '@/lib/choiceDemoSets';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
+import { BrandFace } from '@/components/ui/BrandFace';
 import { cn } from '@/lib/utils';
 
 /**
@@ -81,26 +82,30 @@ export const ChoiceDemo = () => {
   return (
     <div ref={ref} className="w-full max-w-[420px] mx-auto">
       <div className="bg-card rounded-2xl border border-border shadow-lg p-4 sm:p-[18px]">
-        {/* 🔴 화자 표시를 두지 않는다(2026-08-03 편집장 판정). 아바타 + "이야기 친구" 라벨이
-            있었는데, 이 데모의 일은 **선택이 이야기를 바꾼다**를 보여주는 것이지 누가 말하는지가
-            아니다. 그리고 아바타를 넣는 순간 좌우가 뜻을 갖는다 — 왼쪽 얼굴 = 말하는 사람이라
-            브랜드 얼굴(=아이 본인)을 거기 두면 "AI가 빨간머리 아이"로 읽힌다. 화자를 안 만들면
-            그 문제 자체가 없어진다. 다시 넣고 싶어지면 이 문단부터 읽을 것.
-            🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역) — 빈자리를 아이콘으로 메우지 않는다. */}
-
         {/* aria-live를 쓰지 않는다 — 5.2초마다 전체를 다시 낭독하면 스크린리더 사용자에게
             방해가 된다(WCAG 2.2.2). 내용은 DOM에 그대로 있어 순차 탐색으로 읽을 수 있고,
             reduced-motion에선 애초에 완성 상태로 정지한다. */}
         <div>
-          <p
-            className={cn(
-              'inline-block max-w-[92%] rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5',
-              'text-[14.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
-              phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
-            )}
-          >
-            {set.question}
-          </p>
+          {/* 브랜드 얼굴 + 버블 (편집장 판정 2026-08-03). "이야기 친구" 라벨은 삭제 — 그림이 말한다.
+              ⚠️ 알고 고른 트레이드오프다: 챗 문법상 왼쪽 얼굴 = 말하는 사람이라 여기서는
+              빨간머리가 AI처럼 읽힌다. 앱 안 규칙(빨간머리 = 아이 본인, 아이는 오른쪽)과 반대다.
+              랜딩은 정확성보다 브랜드 노출을 택했다 — 되돌리려면 얼굴을 빼거나 Mascot으로 바꾼다.
+              🔴 Sparkles(✨) 금지(2026-07-30 판정, 서비스 전역).
+              items-start: 버블이 두 줄이 돼도 얼굴은 첫 줄에 붙어 있어야 화자로 읽힌다. */}
+          <div className="flex items-start gap-2">
+            <BrandFace size={32} className="mt-0.5" />
+            <p
+              className={cn(
+                /* 꼬리는 왼쪽-아래(bl) — 실제 챗 ChatBubble의 AI 버블과 같은 관례다
+                   (`rounded-[18px_18px_18px_5px]`). 데모만 다른 모양을 쓰면 어긋난다. */
+                'min-w-0 rounded-[14px] rounded-bl-[4px] bg-sky/30 px-3.5 py-2.5',
+                'text-[14.5px] leading-snug text-foreground break-keep transition-all duration-300 ease-out',
+                phase >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
+              )}
+            >
+              {set.question}
+            </p>
+          </div>
 
           <div
             className={cn(
