@@ -7,6 +7,7 @@ import { SelectableTile } from '@/components/ui/SelectableTile';
 import { ProgressStars } from '@/components/ui/ProgressStars';
 import { Mascot } from '@/components/ui/Mascot';
 import { CharacterPreviewPanel } from '@/components/ui/CharacterPreviewPanel';
+import { useAuth } from '@/hooks/useAuth';
 
 interface StoryDetailsCardProps {
   character: Character;
@@ -52,6 +53,8 @@ export const StoryDetailsCard = ({
 }: StoryDetailsCardProps) => {
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLanguage, setLocalLanguage] = useState(language || 'ko');
+  // 게이트 예고 문구를 로그인 안 한 사람에게만 보인다 (아래 렌더 주석 참조).
+  const { isLoggedIn, loading: authLoading } = useAuth();
 
   /**
    * [감사 PRD-P0-001] 시작 연타 가드.
@@ -154,6 +157,26 @@ export const StoryDetailsCard = ({
         </div>
 
         <div className="border-t border-border/50" />
+
+        {/*
+          🔴 [실주행 2026-08-03] **벽을 예고한다.** 챗 진입 게이트(ADR-0026)는 결정 사안이고
+          여기서 되돌리지 않는다 — 다만 그 결정은 게이트의 *위치*만 정했고 **고지**는 정하지 않았다.
+          실주행에서 확인한 순서가 문제다: 랜딩이 "지금 무료로 시작하기 · 카드 등록 없이 바로"라고
+          말해서 들어온 사람이 이름·종류·시그니처·색·테마·언어까지 **6개를 채운 뒤에야** 로그인
+          화면을 만난다. 투자한 다음에 오는 벽이라 이탈 비용이 가장 비싼 자리다.
+
+          ⚠️ 위치가 계약이다. 랜딩 최상단에 두면 **아직 아무것도 투자하지 않은 사람까지** 벽을
+          먼저 읽어 퍼널 입구가 깎인다. 그래서 **게이트 직전**(= 이 버튼 바로 위)에 둔다 —
+          놀라지 않게 하되 입구는 좁히지 않는다.
+          로그인한 사람에게는 해당 없는 문장이라 숨긴다(노이즈 금지).
+        */}
+        {!authLoading && !isLoggedIn && (
+          <p className="text-center text-xs text-muted-foreground break-keep">
+            {/* ⚠️ 이 시점에 실재하는 것만 말한다 — 아직 이야기는 시작도 안 했고,
+                세션이 들고 가는 것은 주인공·테마·언어다(`savePendingStoryStart`). */}
+            다음 화면에서 로그인해요 · 고른 주인공 그대로 이어가요
+          </p>
+        )}
 
         {/* Buttons */}
         <div className="flex gap-3">

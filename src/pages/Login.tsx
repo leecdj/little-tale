@@ -25,6 +25,7 @@ import {
 } from "@/lib/passwordFeedback";
 import { trackFunnel } from "@/lib/funnelClient";
 import { sanitizeReturnTo } from "@/lib/loginReturnTo";
+import { CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
 import { Footer } from "@/components/Footer";
 import { KakaoLoginButton } from "@/components/KakaoLoginButton";
 import { isKakaoLoginEnabled, classifyLinkError, kakaoLinkMessage } from "@/lib/kakaoAccount";
@@ -89,6 +90,17 @@ const Login = () => {
   }
   const returnTo =
     sanitizeReturnTo(searchParams.get("returnTo")) ?? sanitizeReturnTo(markReturnToRef.current);
+
+  /**
+   * **챗 진입 게이트에 막혀서 왔는가.** 이 화면의 도착 경로는 최소 셋이다 —
+   * ⑴ 헤더 "로그인" 직접 클릭 ⑵ 결제 시트 ⑶ **챗 진입 게이트**(ADR-0026, `HomePage`가
+   * `returnTo=/story-studio/new`로 보낸다). ⑶은 **볼 책이 없고 만들려고 온 사람**이라
+   * "계정에 있는 동화책" 문구가 자기 얘기가 아니다(실주행 2026-08-03).
+   *
+   * ⚠️ 판정을 `returnTo`로 하는 이유: 그 값이 **이미 그 맥락을 담고 있고** 별도 상태를
+   * 만들면 두 소스가 어긋난다. `CHAT_ENTRY_RETURN_TO`와 같은 값을 보는 게 계약이다.
+   */
+  const isChatEntry = returnTo === CHAT_ENTRY_RETURN_TO;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -366,8 +378,19 @@ const Login = () => {
             <Mascot size={56} tone="warm" />
             <p className="text-sm text-muted-foreground break-keep text-center">
               {/* [감사 P1-1] "만든 동화책을 보관"은 이 기기의 책까지 옮겨준다고 읽힌다 —
-                  옮기는 기능이 없으므로 **계정에 있는 책**으로 범위를 좁힌다. */}
-              로그인하면 계정에 있는 동화책을 책장에서 볼 수 있어요
+                  옮기는 기능이 없으므로 **계정에 있는 책**으로 범위를 좁힌다.
+                  🔴 [실주행 2026-08-03] 그런데 이 화면에 오는 경로는 하나가 아니다.
+                  챗 진입 게이트(ADR-0026)에 막혀 온 사람은 **볼 책이 없고 만들려고**
+                  왔는데 "계정에 있는 동화책을 볼 수 있어요"를 읽는다 — 자기 얘기가
+                  아니라서 로그인할 이유가 전달되지 않는다. `returnTo`가 이미 그 맥락을
+                  들고 있으므로(이동에만 쓰이고 있었다) 문구도 같이 분기한다. */}
+              {/* ⚠️ 문구는 **그 시점에 실재하는 것**만 말한다. 이 사람은 챗 진입 전이라
+                  이야기를 아직 한 줄도 만들지 않았다 — "만드는 이야기"는 과장이다.
+                  세션에 실제로 보존되는 것은 `pending_story_start`의 주인공·테마·언어다
+                  (`savePendingStoryStart`, HomePage). 그래서 "주인공"으로 말한다. */}
+              {isChatEntry
+                ? "로그인하면 고른 주인공 그대로 이야기를 시작해요"
+                : "로그인하면 계정에 있는 동화책을 책장에서 볼 수 있어요"}
             </p>
           </div>
         )}

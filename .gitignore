@@ -67,3 +67,6 @@ deno.lock
 
 # 로컬 UI 검증 스크린샷 (커밋 대상 아님)
 .screenshots/
+
+# 브라우저 검증 스크린샷 (frontend 스킬) — 보고용 산출물이라 리포에 넣지 않는다
+.shots/

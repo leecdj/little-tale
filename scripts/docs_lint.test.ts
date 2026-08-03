@@ -5,8 +5,25 @@ import {
   checkKernelSize, checkKernelNoStatus, checkBacklogMergedBranches,
   checkRelativeLinks, checkAdrIntegrity, checkDeletedDocRefs, parseFrontmatter,
   checkKernelDocRefs, checkDocPathRefs, isAuthoritativeDoc, runLint,
+  checkAuditBudget, AUDIT_BUDGET,
 } from "./docs_lint.ts";
 import { collectDocs, ACTIVE_CHECKS_PHASE1, stripCodeFences, collectAdrs } from "./docs_lint.ts";
+
+test("checkAuditBudget: 예산 초과 위반 — 런칭 전 감사 동결을 CI가 막는다", () => {
+  const files = (n: number) => Array.from({ length: n }, (_, i) => `docs/audits/2026-08-0${i % 9}-x${i}.md`);
+  assert.equal(checkAuditBudget(files(3), 3).length, 0, "예산과 같으면 통과");
+  assert.equal(checkAuditBudget(files(4), 3).length, 1, "하나만 늘어도 막힌다");
+  assert.match(checkAuditBudget(files(4), 3)[0], /감사 동결/, "왜 막혔는지가 메시지에 있어야 다음 사람이 안다");
+});
+
+test("checkAuditBudget: 현재 리포지토리가 예산 안에 있다 — 기본값이 실제와 어긋나면 즉시 깨진다", () => {
+  // 기본값(AUDIT_BUDGET)이 동결 시점 실개수와 맞는지 고정한다. 누가 감사를 몰래 늘리면
+  // 이 테스트가 아니라 runLint()가 먼저 울리지만, 반대로 **예산만 올려두고 감사는 안 늘린**
+  // 경우(=게이트 무력화)를 여기서 잡는다.
+  const actual = collectDocs("docs").filter((d) => /^docs\/audits\/[^/]+\.md$/.test(d.path));
+  assert.ok(actual.length <= AUDIT_BUDGET, `감사 ${actual.length}건 > 예산 ${AUDIT_BUDGET}`);
+  assert.ok(AUDIT_BUDGET - actual.length <= 2, `예산 ${AUDIT_BUDGET}이 실개수 ${actual.length}보다 과하게 크다 — 게이트가 헐거워졌다`);
+});
 
 test("checkKernelSize: 300줄 초과 위반", () => {
   const over = Array.from({ length: 301 }, () => "x").join("\n");
