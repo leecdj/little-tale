@@ -97,7 +97,19 @@ const SCENE_RULES =
   `- the place continues behind and around them with real depth, not as a flat backdrop\n` +
   `- ABSOLUTELY NO white sticker outline and NO cut-out edge around the child or the props. ` +
   `The child is painted into the scene, never pasted on top of it.\n` +
-  `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud`;
+  `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n` +
+  // 🔴 편집장 반려(검수 1차) — "물이 중복되잖아". 원본 카드는 배경이 없어서 인물이 딛는 물·흙·낙엽을
+  //    **인물과 한 덩어리로** 그려 넣었다. 그걸 소품으로 알고 보존하면 새 배경의 강물 위에
+  //    또 하나의 물결 덩어리가 얹혀 물이 두 겹이 된다(adventure.cs5.*·cs11.*에서 전수 발생).
+  `- CRITICAL: in the reference, whatever the child is standing on or in — a patch of water, a puddle, ` +
+  `a wave, a mound of soil, a pile of leaves, a slab of ground — is NOT a prop. It is leftover from the old ` +
+  `blank background. Delete it completely. The child must stand directly on, or wade directly in, the real ` +
+  `ground and water that already belong to this place. Never draw a second patch of water, ground or leaves ` +
+  `on top of the one the place already has.\n` +
+  // 🔴 편집장 반려 — "캐릭터가 우리 캐릭터가 아니야"(magic.cs6.s1에서 머리색이 갈색으로 바뀌고
+  //    없던 마법 지팡이가 생겼다). 캐릭터 일관성은 이 제품의 핵심 차별점이다(CLAUDE.md 절대룰 8).
+  `- the child is ALWAYS the same character: bright orange-red curly hair, a yellow raincoat, red rubber ` +
+  `boots. Never change the hair color, and never add an object the child was not already holding`;
 
 // ── 세계 앵커 (24세계 × 4구역) ────────────────────────────────────────────────
 // 배경을 말로 그리는 유일한 지점. 팔레트 backgrounds/sense/crisis를 근거로 저작.
@@ -110,7 +122,10 @@ const WORLDS: Record<string, World> = {
   "adventure.0": {
     day: "a sunny forest walking path, tall friendly trees on both sides, a winding trail of round smooth pebbles, leafy bushes and ferns, dappled sunlight through the leaves",
     crisisA: "a forest clearing in front of one huge old treasure tree with a dark round hollow in its trunk, soft moss and fallen leaves on the ground, warm afternoon light",
-    crisisB: "a forest path cut off by a swollen rushing stream after a sudden shower, wet dark tree trunks, rain-slick pebbles, a grey drizzly sky above the leaves",
+    // [검수 반려] "바닥이 징검돌이 필요한 곳이 아니잖아, 지금 흙이잖아" — 위기가 "불어난 개울이
+    //   길을 막음"인데 좁은 실개천에 흙바닥이 넓게 그려져 징검돌·얕은 곳 찾기가 성립하지 않았다.
+    //   장소 문장이 물의 **양**을 안 정해 준 게 원인. 길을 완전히 끊을 만큼으로 못 박는다.
+    crisisB: "a forest path completely cut off by a wide swollen stream after a sudden shower — the water fills the whole width of the frame from bank to bank and is clearly too wide and deep to simply walk across, only a few wet stepping stones break its surface, wet dark tree trunks on both banks, rain falling, a grey drizzly sky",
     dusk: "the same forest walking path at sunset, warm orange light between the tree trunks, long soft shadows across the pebble trail, a few fireflies starting to glow",
   },
   "adventure.1": {
@@ -141,7 +156,9 @@ const WORLDS: Record<string, World> = {
   "magic.1": {
     day: "the round stone room of a wizard's tower, a spiral staircase, arched windows, shelves of potion bottles and old books, a flowerpot on the windowsill, warm candlelight",
     crisisA: "the inside of a wizard's tower filled with bursts of glittering pink and gold dust popping in the air, stone walls and shelves half hidden behind the sparkle clouds",
-    crisisB: "a wizard's tower window with heavy dark storm clouds pressing outside, the round room dim and blue-grey, no sunbeam coming through the arch",
+    // [검수 1차 반려] 위기가 "먹구름이 해를 가림"이고 카드가 전부 구름을 밀어내는 동작이라
+    //   탑 안이 아니라 **탑 꼭대기 야외**여야 한다. 1차 저작이 실내로 잡은 게 오류였다.
+    crisisB: "the open stone balcony at the very top of a wizard's tower, high above the clouds, a low carved parapet, heavy grey storm clouds crowding in all around and overhead with the sun hidden behind them, a few gaps of blue sky",
     dusk: "the same wizard's tower room at sunset, deep orange light pouring through the arched window across the stone floor, candles lit, cozy warm shadows",
   },
   "magic.2": {
@@ -299,6 +316,66 @@ const KEEP = new Set([
 ]);
 
 /**
+ * 테마별 동료 4인 — `companionPalette.ts`의 `helpers[]` 순서와 label이 진실.
+ *
+ * 왜 필요한가: Q7 위기 카드의 문구는 동료를 지목하는데("🦉 부엉이랑 구름 틈 찾자")
+ *   **원본 그림에 그 동료가 없는 경우가 있다**(magic.cs7.s1·s2·s3 전수). 원본 카드 자체의
+ *   문구↔그림 불일치다. 편집장 확정(2026-08-04): **팔레트가 진실이고 그림을 팔레트에 맞춘다.**
+ *
+ * 누가 나와야 하는지는 텍스트를 읽을 필요가 없다 — 슬롯 인덱스가 정한다.
+ *   `solutionsForHelper`가 s0·s2를 동료A에, s1·s3을 동료B에 배정하고,
+ *   동료쌍은 `helperPairForSeed` = `rotatedPairV2(helpers, seed)` = [helpers[seed%4], helpers[(seed+1)%4]].
+ */
+const HELPERS: Record<string, string[]> = {
+  adventure: [
+    "a small brown-and-white puppy wearing a red bandana",
+    "a little round blue bird with a yellow scarf",
+    "a small red squirrel with a green satchel",
+    "a child explorer friend in a khaki safari hat with binoculars",
+  ],
+  magic: [
+    "a small white baby unicorn with a pastel mane",
+    "a round little owl with big eyes",
+    "a small round green baby dragon with tiny blue wings and a red scarf",
+    "a kindly old wizard grandmother in a pointed hat",
+  ],
+  family: [
+    "the child's mother", "the child's father",
+    "a small brown-and-white puppy", "the grandmother with grey hair in a bun and a floral cardigan",
+  ],
+  friendship: [
+    "a small brown-and-white puppy",
+    "a small grey kitten with a pale blue bow",
+    "a little brown sparrow",
+    "a small yellow duckling",
+  ],
+  growth: [
+    "a child friend the same age", "a kind teacher",
+    "a best-friend classmate the same age", "a dependable older brother",
+  ],
+  nature: [
+    "a small red squirrel", "a swallowtail butterfly",
+    "a little green frog", "a white rabbit with a green scarf",
+  ],
+};
+
+/** 이 cs 카드에 반드시 나와야 하는 동료. cs가 아니면 undefined. */
+function requiredHelper(theme: string, id: string): string | undefined {
+  const m = id.match(/\.cs(\d+)\.s(\d)$/);
+  if (!m) return undefined;
+  const set = Number(m[1]), slot = Number(m[2]);
+  const list = HELPERS[theme];
+  if (!list) return undefined;
+  for (let seed = 0; seed < 4; seed++) {
+    const pair = CRISIS[`${theme}.${seed}`];
+    if (!pair || (pair[0] !== set && pair[1] !== set)) continue;
+    const [a, b] = [list[seed % 4], list[(seed + 1) % 4]];
+    return slot === 0 || slot === 2 ? a : b;
+  }
+  return undefined;
+}
+
+/**
  * 카드별 보정 지시 — 검수에서 "동작이 틀렸다"고 반려된 장만 여기 쌓인다.
  *
  * 왜 필요한가: 평소엔 참조 이미지가 동작을 준다(동작을 말로 다시 쓰면 원본에서 멀어진다).
@@ -323,6 +400,26 @@ const NOTES: Record<string, string> = {
     "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
     "blocking the narrow path ahead, and the child crouches down on the path and holds out a flower petal " +
     "toward them. Show the path continuing past the squirrels toward the tree",
+  // [검수 1차 2026-08-04] 물 중복 — 아이가 옛 배경의 물결 덩어리에 얹혀 있었다. 진짜 개울 위여야 한다.
+  // 1차 보정으로도 안 빠져서 "파란 물결 도형"을 이름으로 지목해 금지한다.
+  "adventure.cs5.s1":
+    "the child rides on the back of the blue bird, and the bird is FLYING high in the air well above the " +
+    "stream, wings spread wide, clear open air beneath them. " +
+    "There must be NO blue wave shape, NO curling water crest and NO splash drawn underneath the bird — " +
+    "the only water in the whole picture is the flat stream far below on the ground",
+  // [검수 반려] "물통 같은 게 필요없잖아, 진짜 물만 필요하지" — 원본의 대야가 웅덩이 위에 남았다.
+  "adventure.cs11.s0":
+    "the child kneels on the rock ledge at the edge of the real cave pool and dips a fishing rod straight into " +
+    "that pool, the line going down into its dark water. There must be NO tub, NO basin, NO wooden rim and no " +
+    "second pool of any kind — only the one cave pool that already belongs to this place",
+  "adventure.cs11.s1":
+    "the dog paddles and swims INSIDE the real cave pool that already exists in this place, only its head and " +
+    "shoulders above the dark water, ripples spreading around it, while the child crouches on the rock ledge at " +
+    "the pool's edge. Only ONE body of water — the cave pool itself",
+  "adventure.cs11.s2":
+    "the child and the explorer friend crouch at the edge of the real cave pool and scoop water straight out of " +
+    "it with a wooden bowl, tipping it onto the rocks. Only ONE body of water — the cave pool itself. " +
+    "No basin, tub or second puddle anywhere",
   "friendship.ep1.obstacle.b":
     "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
     "blocking the narrow path ahead, and the child crouches down and sets an acorn on the ground in front of " +
@@ -426,6 +523,11 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
     `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
     `Keep from the reference, unchanged: the child's face and hair, their yellow raincoat and red boots, ` +
     `every companion character, every prop, and exactly what they are all doing.\n\n` +
+    // 팔레트가 진실 — 문구가 지목한 동료가 원본에 없으면 그려 넣는다(편집장 확정 2026-08-04).
+    (requiredHelper(theme, id)
+      ? `The companion in this scene must be ${requiredHelper(theme, id)}, helping the child with this action. ` +
+        `If the reference does not show them, add them; if it shows a different companion, replace it with this one.\n\n`
+      : "") +
     (NOTES[id]
       // 원본 카드가 그 순간을 잘못 그린 경우에만 동작을 말로 덮어쓴다.
       ? `IMPORTANT — the reference image gets this moment wrong. Keep the same characters and art style, ` +

@@ -12,7 +12,7 @@
  * 입력 목록의 각 id는 `{id}.webp`(지금)와 `{id}.new.webp`(새로)를 나란히 보여준다.
  * 새 파일이 없으면 "미생성"으로 흐리게 표시한다.
  */
-import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,6 +30,18 @@ if (!listPath || !outPath) {
 }
 const ids = readFileSync(listPath, "utf8").split("\n").map((s) => s.trim()).filter(Boolean);
 const title = titleArg ?? "카드 배경 검수";
+
+/**
+ * 표시 저장 키에 붙이는 빌드 도장 — 그림이 바뀌면 표시를 새로 시작한다.
+ *
+ * 왜: 반려된 장을 다시 구운 뒤 시트를 다시 만들면, 브라우저에 남은 옛 표시가 **이미 고친 카드에**
+ *   "다시"를 그대로 붙여 놓는다(실제 발생). 검수 중 새로고침은 유지하되, 그림이 바뀌면 초기화한다.
+ */
+const stamp = ids.reduce((h, id) => {
+  const p = resolve(CARDS, `${id}.new.webp`);
+  const t = existsSync(p) ? Math.floor(statSync(p).mtimeMs / 1000) : 0;
+  return (h * 31 + t) >>> 0;
+}, 7).toString(36);
 
 // ── 카드 문구 (팔레트가 진실) ─────────────────────────────────────────────────
 const src = readFileSync(PALETTE, "utf8");
@@ -61,9 +73,35 @@ const moment = (id: string) =>
   : /\.cs\d+\.s\d$/.test(id) ? "Q7 큰 위기"
   : /\.rest\d\./.test(id) ? "Q9 한숨 돌린다"
   : "Q10 작별";
+/** 세계별 Q7 위기 세트 [A분기, B분기] — companionPalette.ts의 crisisSingle. cs 카드를 제 세계로 되돌린다. */
+const CRISIS: Record<string, [number, number]> = {
+  "adventure.0": [4, 5], "adventure.1": [7, 6], "adventure.2": [8, 9], "adventure.3": [10, 11],
+  "magic.0": [4, 5], "magic.1": [6, 7], "magic.2": [8, 9], "magic.3": [10, 11],
+  "family.0": [4, 5], "family.1": [6, 7], "family.2": [8, 9], "family.3": [10, 11],
+  "friendship.0": [5, 4], "friendship.1": [6, 7], "friendship.2": [8, 9], "friendship.3": [10, 11],
+  "growth.0": [16, 17], "growth.1": [18, 19], "growth.2": [20, 21], "growth.3": [22, 23],
+  "nature.0": [4, 5], "nature.1": [6, 7], "nature.2": [8, 9], "nature.3": [10, 11],
+};
+const PLACE: Record<string, string> = {
+  "adventure.0": "숲속 산책길", "adventure.1": "시냇가", "adventure.2": "초록 언덕", "adventure.3": "깜깜 동굴",
+  "magic.0": "마법 숲", "magic.1": "마법사 탑", "magic.2": "반짝 연못", "magic.3": "하늘 사탕성",
+  "family.0": "거실 소파", "family.1": "고소한 부엌", "family.2": "마당 그네", "family.3": "포근한 침대",
+  "friendship.0": "놀이터", "friendship.1": "나무 아지트", "friendship.2": "잔디 운동장", "friendship.3": "소풍 언덕",
+  "growth.0": "도서관", "growth.1": "작은 무대", "growth.2": "미술 교실", "growth.3": "자전거 동산",
+  "nature.0": "시냇가", "nature.1": "꽃밭", "nature.2": "큰 나무", "nature.3": "단풍 언덕",
+};
 const worldOf = (id: string) => {
   const ep = id.match(/^([a-z]+)\.ep(\d)\./) ?? id.match(/^([a-z]+)\.explore\.(\d)\./);
-  return ep ? `${ep[1]}.${ep[2]}` : `${id.split(".")[0]}.cs`;
+  if (ep) return `${ep[1]}.${ep[2]}`;
+  const cs = id.match(/^([a-z]+)\.cs(\d+)\.s\d$/);
+  if (cs) {
+    const n = Number(cs[2]);
+    for (let s = 0; s < 4; s++) {
+      const pair = CRISIS[`${cs[1]}.${s}`];
+      if (pair && (pair[0] === n || pair[1] === n)) return `${cs[1]}.${s}`;
+    }
+  }
+  return id.split(".")[0];
 };
 
 /** 반려 사유 — 고르면 그대로 재생성 지시가 된다. */
@@ -165,6 +203,14 @@ figcaption{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-ali
 .memo{width:100%;margin-top:7px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);
  background:var(--panel);color:var(--ink);font-family:var(--sans);font-size:13px}
 .memo:focus{outline:2px solid var(--no);outline-offset:1px}
+/* 반려 목록 출력 — 아티팩트는 iframe 안이라 클립보드 API가 막힐 수 있다(실제 발생).
+   그래서 복사에 기대지 않고 **전체 선택된 텍스트 칸**을 띄운다. 이건 어디서든 된다. */
+.out{position:fixed;left:0;right:0;bottom:56px;background:var(--panel);border-top:1px solid var(--line);
+ padding:12px 20px 14px;z-index:21;box-shadow:0 -8px 24px -18px rgba(0,0,0,.5)}
+.out p{margin:0 0 7px;font-size:12.6px;color:var(--ink2)}
+.out p b{font-family:var(--mono);color:var(--ink)}
+.out textarea{width:100%;font-family:var(--mono);font-size:12px;line-height:1.55;padding:9px 11px;
+ border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical}
 .dock{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);
  padding:11px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:20;
  box-shadow:0 -8px 24px -18px rgba(0,0,0,.5)}
@@ -193,26 +239,28 @@ figcaption{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-ali
   </div>
 </header>
 ${[...groups.entries()].map(([w, list]) => {
-  const inner = list.map((id) => cardsHtml.split("\n").find((c) => c.includes(`data-id="${id}"`)) ?? "").join("");
-  return `<h2 class="wh">${w}<span>${list.length}장</span></h2><div class="grid">${
-    ids.filter((x) => worldOf(x) === w).map((id) => {
-      const start = cardsHtml.indexOf(`<article class="pc" data-id="${id}"`);
-      const end = cardsHtml.indexOf("</article>", start) + "</article>".length;
-      return cardsHtml.slice(start, end);
-    }).join("")
-  }</div>`;
+  const tiles = list.map((id) => {
+    const start = cardsHtml.indexOf(`<article class="pc" data-id="${id}"`);
+    const end = cardsHtml.indexOf("</article>", start) + "</article>".length;
+    return cardsHtml.slice(start, end);
+  }).join("");
+  return `<h2 class="wh">${PLACE[w] ?? w}<span>${w} · ${list.length}장</span></h2><div class="grid">${tiles}</div>`;
 }).join("\n")}
+</div>
+<div class="out" id="out" hidden>
+  <p>아래 칸이 이미 전체 선택돼 있다 — <b>⌘C</b>(윈도우는 Ctrl+C)로 복사하면 된다.</p>
+  <textarea id="outtext" readonly rows="6"></textarea>
 </div>
 <div class="dock">
   <span class="s ok">통과 <b id="nok">0</b></span>
   <span class="s no">다시 <b id="nno">0</b></span>
   <span class="sp"></span>
   <button class="btn" id="reset">전부 통과로</button>
-  <button class="btn pri" id="copy">반려 목록 복사</button>
+  <button class="btn pri" id="copy">반려 목록 꺼내기</button>
 </div>
 <script>
 (function(){
-  var KEY = 'cardreview:' + ${JSON.stringify(title)};
+  var KEY = 'cardreview:' + ${JSON.stringify(title)} + ':' + ${JSON.stringify(stamp)};
   var cards = Array.prototype.slice.call(document.querySelectorAll('.pc'));
   function state(){
     var out = {};
@@ -263,21 +311,22 @@ ${[...groups.entries()].map(([w, list]) => {
     refresh();
   });
   document.getElementById('copy').addEventListener('click', function(){
-    var btn = this;
     var lines = cards.filter(function(c){ return c.dataset.state === 'redo'; }).map(function(c){
       var chips = Array.prototype.slice.call(c.querySelectorAll('.chip[aria-pressed=true]')).map(function(b){return b.dataset.r;});
       var memo = c.querySelector('.memo').value.trim();
       return c.dataset.id + ' :: ' + (chips.join(',') || '-') + (memo ? ' :: ' + memo : '');
     });
     var text = lines.length ? lines.join('\\n') : '반려 없음 — 전부 통과';
-    function done(ok){ btn.textContent = ok ? ('복사됨 ' + lines.length + '장') : '복사 실패';
-      setTimeout(function(){ btn.textContent = '반려 목록 복사'; }, 1800); }
+    // 아티팩트는 iframe 안이라 클립보드 API가 막힐 수 있다. 그래서 칸을 띄우고 전체 선택해 둔다 —
+    // 클립보드가 되면 덤으로 복사까지 되고, 안 되면 사용자가 ⌘C만 누르면 된다.
+    var box = document.getElementById('out'), ta = document.getElementById('outtext');
+    ta.value = text; box.hidden = false;
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function(){done(true);}, function(){done(false);});
-    } else {
-      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(true); } catch(e){ done(false); }
-      document.body.removeChild(ta);
+      navigator.clipboard.writeText(text).then(function(){
+        var p = box.querySelector('p');
+        p.innerHTML = '복사했다 — 그대로 붙여넣으면 된다. (안 됐으면 아래 칸에서 <b>⌘C</b>)';
+      }, function(){});
     }
   });
   load(); refresh();
