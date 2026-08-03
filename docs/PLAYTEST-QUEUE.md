@@ -95,25 +95,80 @@ select
 > 🚫 `story-tts/q9/`는 **전 유저 공유 캐시(1,372건)**라 절대 삭제 금지 — 위 쿼리는
 > 첫 경로 조각이 storyId인 것만 세므로 `q9/`가 걸리지 않는다.
 
+- [x] 완료
+
+> **결과(2026-08-03 14:05)**: 전부 **0** — 익명계정 0 · 책있는계정 0 · 유료책 0 · 완성책 0 ·
+> 진행중책 0 · 최근저장 null · 최근7일세션 0 · 이미지객체 0 · 낭독객체 0 · 초상객체 0.
+>
+> **73 → 0의 원인 = 병행 세션이 그 사이 익명 73개를 삭제했다**(2026-08-03 오전, 편집장 승인).
+> 그 세션은 dry-run으로 대상을 확인하고 정식 계정 4개를 보호한 뒤 실행했고, 결제본
+> "번져도 괜찮아"(9,900원 confirmed)와 결제 원장이 무사함을 확인했다.
+>
+> 🔴 **그 세션이 남긴 것 2가지**:
+> ⑴ **스위치가 아직 켜져 있어 프로브 호출 한 번에 익명 계정이 새로 생겼다**(그 계정은 즉시 삭제).
+>    즉 ②는 "언젠가"가 아니라 **지금 닫아야 하는 구멍**이다 — 지우는 동안에도 새로 생긴다.
+> ⑵ **정식 계정 4개는 삭제 금지** — 결제본 1권 + 결제 원장이 붙어 있어 결제 실플레이(승계 왕복·
+>    Toss 취소·완성 화면)의 준비물이다. 그 QA가 끝난 뒤 테스트 계정과 함께 정리한다.
+>
+> ⚠️ **이 0을 "고아 없음"으로 읽으면 안 된다.** 스토리지 3개 열은 *익명 계정의 uid와 일치하는
+> 파일*을 세는데 대조 목록이 비었으므로 **무조건 0이 나온다**. 73개가 DB에서 삭제될 때
+> 스토리지를 먼저 치웠다는 기록은 없다(ADR-0024 §3의 순서는 storage→DB) → ①-c가 그걸 본다.
+
+---
+
+### ①-c 주인 없는 스토리지 파일을 센다 · 2분 · [계정]
+**준비물**: Supabase 대시보드 → SQL Editor
+1. 아래를 붙여넣고 실행
+2. 나온 한 줄을 그대로 알려주세요
+
+```sql
+select
+  (select count(*) from storage.objects o where o.bucket_id = 'story-images')     as 이미지전체,
+  (select count(*) from storage.objects o where o.bucket_id = 'story-images'
+     and split_part(o.name,'/',1) not in (select id::text from auth.users))       as 이미지고아,
+  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits') as 초상전체,
+  (select count(*) from storage.objects o where o.bucket_id = 'character-portraits'
+     and split_part(o.name,'/',1) not in (select id::text from auth.users))       as 초상고아,
+  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
+     and split_part(o.name,'/',1) <> 'q9')                                        as 낭독전체,
+  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
+     and split_part(o.name,'/',1) <> 'q9'
+     and split_part(o.name,'/',1) not in (select id::text from public.stories))   as 낭독고아,
+  (select count(*) from storage.objects o where o.bucket_id = 'story-tts'
+     and split_part(o.name,'/',1) = 'q9')                                         as q9공유캐시;
+```
+
+✅ **통과**: 한 줄이 나왔다.
+❌ **실패면**: 에러 메시지를 그대로 알려주세요.
+
+> 이건 **소유자 목록에 기대지 않는다** — "첫 경로 조각이 현존하는 uid/storyId가 아닌 파일"을
+> 직접 센다. 그래서 계정이 이미 지워진 뒤에도 남은 것을 볼 수 있다.
+> `q9공유캐시`는 **비교용 참고값**이다(전 유저 공유, 🚫 절대 삭제 금지). 고아 수치에 안 섞이게
+> 따로 뽑았다.
+
 - [ ] 완료
 
 ---
 
-### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①-b를 먼저
+### 🔴 ② 익명 로그인 스위치 끄기 · 1분 · [계정] — ①-b 완료로 **해제됨**
 **준비물**: Supabase 대시보드
 1. 왼쪽 **Authentication**(자물쇠 아이콘) → 사이드바 **CONFIGURATION** 그룹 → **Sign In / Providers**
-2. Email 섹션 안의 **Anonymous sign-ins** 토글을 끈다
+2. Providers 목록에서 **Email 카드를 클릭해 펼친다** — `Anonymous`라는 별도 항목이 없어서 헷갈리는 자리다
+3. 그 안의 **Allow anonymous sign-ins** 토글을 끄고 **Save**
 
 ✅ **통과**: 껐다. 그 뒤 `littletale.co.kr`을 새 시크릿 창으로 열어 랜딩이 정상이면 끝.
 ❌ **실패면**: 랜딩이 깨지거나 로그인이 안 되면 즉시 다시 켜고 알려주세요.
 
 > 왜 지금인가: 코드에서 익명 세션 호출이 0건이 됐고 프로덕션 배포도 확인했다(2026-08-03).
-> 설정이 켜져 있는 한 API로 우회 생성이 가능하다. **순서를 뒤집으면(설정 먼저) 롤백 창이 사라진다.**
+> 설정이 켜져 있는 한 API로 우회 생성이 가능하다.
 >
-> ⚠️ 이 스위치는 **신규 익명 가입만** 막는 것으로 보이지만, GoTrue가 **기존 익명 세션의 토큰
-> 갱신까지 거부하는지는 미검증**이다. 익명 계정 73개가 실재하는 것이 확인됐으므로(①),
-> 그중에 만들던 책이 있으면 토글 한 번이 그 사람들을 로그아웃시킬 수 있다 — ①-b가 먼저인 이유다.
-> 세션을 **확실히** 죽이는 수단은 ③-B의 `auth.users` 삭제(CASCADE)뿐이다.
+> ✅ **막고 있던 위험이 사라졌다**: ①-b에서 익명 계정 **0** 확인(2026-08-03 14:05).
+> "토글이 기존 익명 세션의 토큰 갱신까지 막을지 모른다"가 유일한 보류 사유였는데,
+> **로그아웃될 사람이 존재하지 않는다.** 이제 끄면 신규 유입 경로만 닫힌다.
+>
+> 🔴 **그리고 이건 지금 열려 있는 구멍이다** — 병행 세션이 프로브 호출 한 번으로 익명 계정을
+> **새로 만들어냈다**(즉시 삭제함, 2026-08-03). 코드가 안 만들어도 **API로는 여전히 만들어진다.**
+> 지우고 또 지워도 스위치가 켜져 있는 한 다시 생긴다.
 
 - [ ] 완료
 
