@@ -220,6 +220,59 @@ export function sfxPortalPaper(): void {
   paperBurst({ atMs: 1560, durMs: 460, gain: 0.20, hp: 600, lpFrom: 1400, lpTo: 6000 });
 }
 
+/**
+ * 활강 바람 — **속도가 나는 소리**. 미끄럼틀 전용.
+ *
+ * 게임필 문헌의 공통 처방 중 하나가 "속도에 따라 볼륨이 오르는 소리"다. 화면만으로는 속도가
+ * 절반만 전달된다 — 귀가 나머지를 채운다. 짧은 효과음이 아니라 **연속 루프**라 별도 핸들을
+ * 돌려주고, 화면을 떠날 때 반드시 끈다(앰비언트와 같은 규율: 정지가 본체다).
+ *
+ * 밴드패스를 속도에 따라 올린다 — 볼륨만 키우면 "커진 잡음"이고, 대역이 올라가야 "빨라진 바람"이다.
+ */
+export function startSlideWind(): { set: (v01: number) => void; stop: () => void } {
+  const noop = { set: () => {}, stop: () => {} };
+  const c = ensure();
+  if (!c || !master) return noop;
+  try {
+    const secs = 2;
+    const frames = Math.floor(c.sampleRate * secs);
+    const buf = c.createBuffer(1, frames, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < frames; i++) d[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 0.7;
+    bp.frequency.value = 420;
+    const g = c.createGain();
+    g.gain.value = 0;
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start();
+    let stopped = false;
+    return {
+      set: (v01) => {
+        if (stopped || muted) return;
+        const v = Math.max(0, Math.min(1, v01));
+        try {
+          const t = c.currentTime;
+          // 상한 0.22 — 낭독·음악 위에 얹히므로 존재감만. 무입력(v=0)이면 완전 무음.
+          g.gain.setTargetAtTime(v * v * 0.22, t, 0.12);
+          bp.frequency.setTargetAtTime(420 + v * 1500, t, 0.16);
+        } catch { /* 무음 통과 */ }
+      },
+      stop: () => {
+        if (stopped) return;
+        stopped = true;
+        try { g.gain.setTargetAtTime(0, c.currentTime, 0.08); src.stop(c.currentTime + 0.4); } catch { /* no-op */ }
+      },
+    };
+  } catch {
+    return noop;
+  }
+}
+
 /** 점프 — 위로 솟는 스윕 */
 export function sfxJump(): void {
   tone({ from: 320, to: 720, durMs: 170, type: "triangle", gain: 0.5 });

@@ -29,7 +29,7 @@ import { heroRim } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { GAME_FULLBG_SRC, type SlideArt } from "./gameAssets";
 import { cutoutSprite } from "./spriteCutout";
-import { unlockGameAudio, sfxStar, sfxClear } from "./gameAudio";
+import { unlockGameAudio, sfxStar, sfxClear, startSlideWind } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
 type SlideGameProps = {
@@ -51,6 +51,37 @@ const PATH_N = 48;
 const SLIDE_HALF = 8;
 /** 주인공 높이(뷰포트 높이 %) — 로스터 dodge/rhythm과 동일 방식(화면 크기 무관 일정) */
 const HERO_H = 12;
+
+/**
+ * [속도감 재설계 2026-08-04] **미끄럼틀이 차지하는 화면 수.**
+ *
+ * ## 왜 이 상수가 이 게임의 전부인가
+ * 두 번 고쳤는데도 "여전히 약하다"였던 근본 원인은 물리가 아니라 **카메라가 없다는 것**이었다.
+ * 트랙 전체가 한 화면(viewBox 0 0 100 100, y 88%→8%)에 그려져 있어, 속도를 5.7배(1.4→8) 올려도
+ * 주인공은 게임 내내 **화면 높이의 80%**만 이동했다 — 최고 속도로도 초당 16%다.
+ * 즉 가속·부스트·링·음악 템포가 전부 **눈에 안 보였다**.
+ *
+ * 벤치마크(Alto's Adventure)의 답은 명확하다: 패럴랙스는 "made trivial in 3D" —
+ * 스프라이트를 서로 다른 깊이에 놓고 **카메라**를 움직인다. 속도는 물리 변수가 아니라 카메라 변수다.
+ * 브라우저는 그 구조를 네이티브로 지원한다(perspective + translate3d) — 라이브러리 0개.
+ *
+ * 세계를 9화면 높이로 펴면 카메라 이동이 **화면의 720%**가 되어 최고 속도에서 ≈145%/s —
+ * 기존 16%/s의 9배다. 트랙 좌표계는 그대로다(모든 요소가 `slidePathAt`의 %를 쓰므로
+ * 씬이 높아지면 저절로 펴진다) — **엔진 수정 0**.
+ */
+const SLIDE_SCREENS = 9;
+/** 주인공이 머무는 화면 위치(아래에서 %) — 앞이 보여야 다음 링을 준비한다 */
+const CAM_ANCHOR = 34;
+/** 원근 거리(px). 작을수록 깊이 이동의 확대 효과가 커진다 */
+const CAM_PERSPECTIVE = 1100;
+/** 최고 속도에서 카메라가 뒤로 빠지는 거리(px) → 시야가 넓어진다(Alto의 zoom-out) */
+const CAM_PULL = 300;
+/** 속도선 — 결정적 배치(황금각). 좌우 가장자리에 몰아 주인공을 가리지 않는다 */
+const SPEED_LINES = Array.from({ length: 14 }, (_, i) => {
+  const g = (i * 0.618034) % 1;
+  const edge = i % 2 === 0 ? 4 + g * 26 : 70 + g * 26; // 중앙(30~70%)은 비운다
+  return { x: edge, seed: (i * 0.381966) % 1, len: 0.6 + ((i * 7) % 5) / 10, a: 0.5 + ((i * 3) % 5) / 10 };
+});
 
 /** 경로를 SVG d(선)로 — path.y는 하단%라 SVG(상단원점)에선 100-y. */
 function pathD(from01: number, to01: number): string {
@@ -121,10 +152,17 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
 
   const bgSrc = GAME_FULLBG_SRC[slideArt?.bg ?? "magicForest"];
 
+  /** 활강 바람 — 속도가 나는 소리. 루프라 **정지가 본체**다(화면을 떠나면 반드시 끈다). */
+  const windRef = useRef<{ set: (v: number) => void; stop: () => void } | null>(null);
   useEffect(() => {
     unlockGameAudio();
     startGameMusic();
-    return stopGameMusic;
+    windRef.current = startSlideWind();
+    return () => {
+      windRef.current?.stop();
+      windRef.current = null;
+      stopGameMusic();
+    };
   }, []);
 
   // 주인공 스티커 — 컷아웃(실패해도 게임은 계속. ok=false면 렌더가 깔끔한 스티커 프레임으로)
@@ -219,6 +257,8 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
       const spd = speed01(next);
       setMusicIntensity(0.3 + spd * 0.7);
       setMusicTempo(1 + spd * 0.5);
+      // 화면만으로는 속도가 절반만 전달된다 — 귀가 나머지를 채운다
+      windRef.current?.set(spd);
       setSnapshot(next);
 
       if (!clearedRef.current && isCleared(next)) {
@@ -266,6 +306,18 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
   const showHint = !reduced && !cleared && snapshot.ringsHit === 0;
   const hintP = slidePathAt(Math.min(1, prog + 0.06));
 
+  // ── [카메라] 주인공을 화면에 고정하고 **세계를 흘려보낸다** ──
+  //   모션 감소면 화면 1개 = 옛 고정 화면 그대로다(원근·이동 0 — 어지러움 경로를 만들지 않는다).
+  const screens = reduced ? 1 : SLIDE_SCREENS;
+  //   씬(높이 screens×100%)을 아래로 밀어 주인공을 CAM_ANCHOR에 놓는다.
+  //   씬 자신의 높이 기준 %라 화면 크기와 무관하다.
+  const camY = reduced ? 0 : heroP.y - CAM_ANCHOR / screens;
+  //   빠를수록 뒤로 — 시야가 넓어지는 것 자체가 속도로 읽힌다
+  const camZ = reduced ? 0 : -spd * CAM_PULL;
+  //   먼 배경은 조금만, 중간(반딧불)은 그 사이. 3층 깊이가 속도의 층을 만든다.
+  const bgShift = reduced ? 0 : -camY * 0.12;
+  const midShift = reduced ? 0 : -camY * 0.34;
+
   return (
     <div
       ref={boxRef}
@@ -282,7 +334,12 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
       {/* 배경 — vivid 꿈결 마법 탑. 속도가 붙으면 살짝 위로 밀려(하강 착시) */}
       <div
         className="pointer-events-none absolute inset-[-6%] z-0 bg-cover bg-center"
-        style={{ backgroundImage: `url(${bgSrc})`, filter: "saturate(1.05)", transform: `translateY(${-prog * 4 - spd * 1.5}%)` }}
+        /* 먼 층 — 카메라의 12%만 따라온다. 속도가 붙으면 살짝 흐려진다(주인공엔 절대 안 건다) */
+        style={{
+          backgroundImage: `url(${bgSrc})`,
+          filter: `saturate(1.05) blur(${(reduced ? 0 : spd * 1.6).toFixed(2)}px)`,
+          transform: `translateY(${(bgShift - spd * 1.5).toFixed(2)}%) scale(${(1 + spd * 0.04).toFixed(3)})`,
+        }}
         aria-hidden
       />
       {/* 속도가 붙을수록 차오르는 따뜻한 광휘 */}
@@ -296,7 +353,11 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
           ⚠️ `MOTES` 상수는 처음부터 있었는데 렌더가 없어 **죽은 코드**였다(감사 2026-08-02).
              슬라이드 통로(z-5)보다 뒤, 배경 광휘(z-1)보다 앞. 흔들림 래퍼 **밖** — 배경이 안 떨듯 세상도 안 떤다. */}
       {!reduced && (
-        <div className="pointer-events-none absolute inset-0 z-[2]" aria-hidden>
+        <div
+          className="pointer-events-none absolute inset-0 z-[2]"
+          style={{ transform: `translateY(${midShift.toFixed(2)}%)` }}
+          aria-hidden
+        >
           {MOTES.map((m, i) => {
             const y = (((m.baseY + tSec * m.drift) % 108) + 108) % 108 - 4; // 위로 천천히 떠오른다
             const x = m.x + Math.sin(tSec * 0.6 + m.ph) * m.amp;
@@ -348,8 +409,46 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         ))}
       </div>
 
-      {/* ── 속도 흔들림 래퍼: 미끄럼틀 통로·캐릭터·연출을 함께 진동 ── */}
-      <div className="absolute inset-0" style={{ transform: `translate(${shakeX}px, ${shakeY}px)` }}>
+      {/* ── 카메라: 흔들림 + 원근. 안쪽 씬이 화면 여러 개 높이라 세계가 지나간다 ── */}
+      <div
+        className="absolute inset-0"
+        style={{
+          transform: `translate(${shakeX}px, ${shakeY}px)`,
+          perspective: reduced ? undefined : CAM_PERSPECTIVE,
+          perspectiveOrigin: `50% ${100 - CAM_ANCHOR}%`,
+        }}
+      >
+        {/* 속도선 — 카메라 **안**, 씬 **밖**(화면 좌표계라 카메라와 함께 흔들리되 흐르진 않는다).
+            스쳐 지나가는 선이 있어야 "빠르다"가 몸으로 읽힌다. 속도가 0에 가까우면 아예 안 보인다. */}
+        {!reduced && spd > 0.18 && (
+          <div className="pointer-events-none absolute inset-0 z-[6]" aria-hidden>
+            {SPEED_LINES.map((L, i) => (
+              <span
+                key={`sl-${i}`}
+                className="absolute rounded-full"
+                style={{
+                  left: `${L.x}%`,
+                  top: `${((L.seed + tSec * (0.9 + spd * 2.6)) % 1.25) * 100 - 12}%`,
+                  width: 2,
+                  height: `${(6 + spd * 26) * L.len}vh`,
+                  background: "linear-gradient(180deg, transparent, hsl(0 0% 100% / 0.72), transparent)",
+                  opacity: Math.min(0.75, (spd - 0.18) * 1.5) * L.a,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* 씬 — 아래를 바닥에 붙이고 위로 screens배 뻗는다. 모든 자식이 `slidePathAt`의 %를
+            쓰므로 씬이 높아지면 트랙이 그만큼 **저절로** 펴진다(좌표 변환 0). */}
+        <div
+          className="absolute inset-x-0 bottom-0"
+          style={{
+            height: `${screens * 100}%`,
+            transform: `translate3d(0, ${camY.toFixed(3)}%, ${camZ.toFixed(1)}px)`,
+            transformStyle: "preserve-3d",
+          }}
+        >
         {/* 속도 줄기(바람) — 빠를수록 진하게, 아래로 흐른다 */}
         {!reduced && spd > 0.15 && (
           <div className="pointer-events-none absolute inset-0 z-[4]" aria-hidden>
@@ -489,7 +588,9 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         <div
           data-hero={snapshot.landed ? "land" : "ride"}
           className="pointer-events-none absolute z-10"
-          style={{ left: `${heroP.x}%`, bottom: `${heroP.y}%`, height: `${HERO_H}%`, transform: `translate(-50%, 30%) rotate(${tilt}deg)`, transformOrigin: "bottom center" }}
+                    /* ⚠️ 높이는 **vh**다 — 씬이 9배 높아졌으므로 `%`로 두면 주인공이 화면보다 커진다
+             (씬 기준 12% = 뷰포트 108%). 링·플랫폼 등 나머지는 이미 px/vw라 영향 없다. */
+          style={{ left: `${heroP.x}%`, bottom: `${heroP.y}%`, height: `${HERO_H}vh`, transform: `translate(-50%, 30%) rotate(${tilt}deg)`, transformOrigin: "bottom center" }}
           aria-hidden
         >
           {hero ? (
@@ -534,6 +635,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
             <span className="block h-16 w-16 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 78% / 0.65) 0%, hsl(48 100% 72% / 0.12) 46%, transparent 70%)", animation: "slideHint 1.2s ease-in-out infinite" }} />
           </div>
         )}
+        </div>
       </div>
 
       <style>{`
