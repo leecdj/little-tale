@@ -65,7 +65,18 @@ export type ClientFunnelStage =
   | 'hint_card_art_missing'
   | 'paywall_shown'
   | 'account_created'
-  | 'payment_started';
+  | 'payment_started'
+  /**
+   * [운영 계기판 2026-08-04] 실패를 **종류별로** 센다. 계약·PII 근거는 서버 화이트리스트
+   * (`_shared/clientFunnelStages.ts`)의 같은 블록 주석. 요약하면 세 가지다:
+   * 1. `error_shown` 하나로는 로그인이 깨졌는지 그림이 깨졌는지 구분할 수 없어 경보가 불가능.
+   * 2. 심각도는 화면이 아니라 DB(`admin_error_feed`)가 정한다 — 화면·Slack이 갈리면 안 된다.
+   * 3. **에러 메시지를 싣지 않는다.** 종류만. 메시지엔 이메일·스토리ID가 섞인다.
+   */
+  | 'err_login'
+  | 'err_payment'
+  | 'err_image'
+  | 'err_book';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 

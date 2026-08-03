@@ -1037,6 +1037,14 @@ const PreviewStory = () => {
         // 구 코드의 "default"는 성공 토스트와 같은 모양이라 "일부 빠졌다"는 신호가 안 갔다.
         variant: failed === targets.length ? "destructive" : "warning",
       });
+      /**
+       * [운영 계기판 2026-08-04] 그림 실패 경보.
+       *
+       * ⚠️ **자동 재시도가 남아 있으면 세지 않는다**(`willRetry`). 여기서 세면 self-heal로
+       * 곧 채워질 일시적 실패까지 경보가 되어, 정작 Gemini 지갑이 말라 전면 429가 된 날과
+       * 구분이 안 된다. 재시도를 다 쓰고도 실패한 것 = 사용자가 끝내 못 본 그림이다.
+       */
+      if (!willRetry) trackFunnel("err_image");
     }
 
     genInFlightRef.current = false;
@@ -1216,6 +1224,8 @@ const PreviewStory = () => {
       if (isMountedRef.current) {
         setPreviewTextGen("error");
         toast({ title: "동화책 생성에 실패했어요", description: "잠시 후 다시 시도해주세요.", variant: "destructive" });
+        // [운영 계기판 2026-08-04] 20분을 쓴 아이가 책을 못 받은 순간. 퍼널에서 가장 비싼 실패다.
+        trackFunnel("err_book");
       }
       return;
     }

@@ -78,6 +78,24 @@ export const CLIENT_FUNNEL_STAGES = [
    * 이었다는 뜻 — 그림 결손이 아니라 **챗 턴이 폴백으로 떨어졌다**는 신호다.
    */
   "hint_card_art_missing",
+  /**
+   * [운영 계기판 2026-08-04] 실패를 **종류별로** 센다.
+   *
+   * 왜 `error_shown` 하나로 부족한가: 그 단계는 코드 전체에서 한 곳(PreviewStory PDF 저장
+   * 실패)에서만 발화하고, 발화해도 **무슨 실패인지 구분이 없다**. 로그인이 통째로 깨져도
+   * 계기판에는 `error_shown: 3`만 뜬다 — 로그인인지 결제인지 그림인지 알 수 없으니
+   * 경보를 울릴 수도 없다. 3rd-party 에러 트래킹이 0건인 상태에서 이 다섯이 유일한 눈이다.
+   *
+   * 심각도는 DB(`admin_error_feed`)가 정한다 — 여기서 정하면 화면·알림 두 곳에서 갈린다.
+   * `err_login`·`err_payment`는 critical(돈과 계정이 막힌다), 나머지는 warning.
+   *
+   * ⚠️ PII 0 유지: 에러 **메시지를 싣지 않는다.** 메시지엔 이메일·스토리ID가 섞여 들어올 수
+   * 있고, 이 카운터는 처리방침 "추적 도구 미사용"의 존립 근거를 공유한다. 종류만 센다.
+   */
+  "err_login",
+  "err_payment",
+  "err_image",
+  "err_book",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];

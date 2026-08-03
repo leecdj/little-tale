@@ -225,6 +225,9 @@ const Login = () => {
         setError("이미 가입된 이메일이에요. 비밀번호로 로그인해 주세요.");
       } else {
         setError(up.error || "가입에 실패했어요");
+        // [운영 계기판 2026-08-04] 진짜 가입 실패만 센다 — 위 "이미 가입된 이메일"은
+        // 장애가 아니라 정상 상황이라 여기 밖이다(경보 노이즈 방지).
+        trackFunnel("err_login");
       }
       endAction();
       return;
@@ -235,6 +238,8 @@ const Login = () => {
     // 켜지는 순간 전원이 이 경로로 온다. 그때 조용히 깨지는 대신 사실을 말한다.
     if (!up.hasSession) {
       setError("가입은 됐지만 로그인이 완료되지 않았어요. 메일함에서 확인 메일을 열어주세요.");
+      // 위 주석의 "침묵하는 실패" — 화면엔 문구가 뜨지만 우리는 여전히 모른다. 계기판에도 올린다.
+      trackFunnel("err_login");
       endAction();
       return;
     }
@@ -260,7 +265,11 @@ const Login = () => {
     beginAction("email");
     const res = await signInWithEmail(email, password);
     if (!res.ok) {
-      setError(/invalid|credential/i.test(res.error || "") ? "이메일 또는 비밀번호가 올바르지 않아요" : (res.error || "로그인에 실패했어요"));
+      const wrongCredential = /invalid|credential/i.test(res.error || "");
+      setError(wrongCredential ? "이메일 또는 비밀번호가 올바르지 않아요" : (res.error || "로그인에 실패했어요"));
+      // 비밀번호 오타는 장애가 아니다 — 그것까지 세면 경보가 매일 울려 무시하게 된다.
+      // 여기 잡히는 건 서버·네트워크 쪽 실패뿐이고, 그게 곧 "로그인이 통째로 죽었다"의 신호다.
+      if (!wrongCredential) trackFunnel("err_login");
       endAction();
       return;
     }
@@ -344,6 +353,8 @@ const Login = () => {
         abandonSocialConsent();      // 떠나지 못했다 — 고아 표식을 남기지 않는다
         clearSocialLoginMark(store); // 같은 이유(왕복이 시작되지 않았다)
         setSocialError(message(classifyLinkError(err)));
+        // 소셜 로그인은 오타가 있을 수 없다 — 실패는 전부 우리 쪽 또는 provider 쪽 장애다.
+        trackFunnel("err_login");
         endAction();
       }
       // 성공이면 브라우저가 provider로 이동한다 — 이후 코드는 실행되지 않는다.
@@ -352,6 +363,7 @@ const Login = () => {
       abandonSocialConsent();
       clearSocialLoginMark(store);
       setSocialError(message("unknown"));
+      trackFunnel("err_login");
       endAction();
     }
   };

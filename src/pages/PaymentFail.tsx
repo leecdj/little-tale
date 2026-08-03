@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
+import { trackFunnel } from "@/lib/funnelClient";
 
 /**
  * Toss 결제창 실패/취소 리다이렉트 착지.
@@ -13,10 +14,20 @@ const PaymentFail = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const code = params.get("code");
     console.warn("[payment] toss fail redirect", {
-      code: params.get("code"),
+      code,
       message: params.get("message"),
     });
+    /**
+     * [운영 계기판 2026-08-04] 결제 실패 경보.
+     *
+     * ⚠️ **사용자 취소는 세지 않는다.** Toss는 결제창에서 뒤로 가기·닫기를 눌러도 이 페이지로
+     * 보내는데(`PAY_PROCESS_CANCELED`·`USER_CANCEL`), 그건 장애가 아니라 정상 이탈이다.
+     * 섞으면 경보가 매일 울려서 아무도 안 보게 된다 — 경보의 가치는 **울리지 않는 날**에 있다.
+     * 코드는 화면에 내보내지 않고(감사 W2-5) 카운터 종류 판정에만 쓴다.
+     */
+    if (code && !/CANCEL/i.test(code)) trackFunnel("err_payment");
   }, [params]);
 
   const backToPreview = () => {
