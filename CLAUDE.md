@@ -46,6 +46,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | UI 만들기·바꾸기 | `docs/DESIGN.md` |
 | **미니게임 설계·제작·리디자인** (감정 먼저 — 안전한 미니게임 금지) | **`game-design` 스킬** |
 | **새 아이디어·몰입/이탈/전환 발상** (안전한 개선 금지) | **`spark` 스킬** |
+| **의식의 흐름 요청을 계약으로** (판정·평가·구현지시·회고·우선순위·원인) | **`lane` 스킬** — user-level 단일 원본(`~/.claude/skills/lane/`), 리포에 사본 없음. §4 FULL/FAST lane과 다른 것 |
 | one-way 결정 확인·기록 | `docs/decisions/README.md` |
 | companion 챗·북 저작·검수 (방법론 먼저) | `docs/content/companion-authoring-playbook.md` + `voice-bible.md` + `companion-*.md` |
 | 제품 컨텍스트 (타겟·가격·차별점·마케팅) | `docs/PRODUCT.md` |
