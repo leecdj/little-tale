@@ -67,6 +67,8 @@ import { glyphConfettiShapes } from "@/lib/confettiShapes";
 import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
 import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, CARD_BREATH_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
 import { motePositions } from "./portalMotes";
+import { PortalVariantFx } from "./PortalVariantFx";
+import type { PortalVariant } from "./portalVariants";
 
 
 export type GameStagePhase = "portal" | "play" | "clear";
@@ -163,6 +165,12 @@ type GameStageProps = {
    * 없으면(폴백 카드·데모) 빛 블룸만으로 강하. from이 없으면 중앙에서 작게 시작해 커진다.
    */
   portalCard?: { src: string; from?: { x: number; y: number; w: number; h: number } } | null;
+  /**
+   * [시안 비교] 문턱 연출 후보. 기본 `current` = **아무것도 얹지 않는다**(라이브 경로 불변).
+   * 나머지는 파문 위에 레이어를 한 겹 덧댈 뿐이며, 타이밍·마스크·불티에는 손대지 않는다.
+   * 갈아 끼우는 곳은 `/lab` 하나뿐이다(`portalVariants.ts` 참조).
+   */
+  portalVariant?: PortalVariant;
 };
 
 
@@ -228,7 +236,8 @@ function portalOrigin(from?: { x: number; y: number; w: number; h: number }): { 
 }
 
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
-  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard }: GameStageProps) => {
+  echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard,
+  portalVariant = "current" }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
   /** 다시 하기 세대 — 바뀌면 게임이 remount돼 처음부터 시작한다(A3) */
@@ -593,6 +602,17 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             // 맥동(opacity)은 1박 주기로 "기다리는 중"을, 성장(반지름)은 "쌓이는 중"을 말한다.
             // 둘이 같이 있어야 대기가 정지가 아니라 축적으로 읽힌다.
             style={{ background: poolBg }}
+          />
+        )}
+
+        {/* ── [시안 레이어] `/lab`에서만 켜진다. `current`면 컴포넌트가 즉시 null을 돌려주므로
+             라이브 경로에는 노드도, 애니메이션도 추가되지 않는다. ── */}
+        {phase === "portal" && (
+          <PortalVariantFx
+            variant={portalVariant}
+            origin={o}
+            cardRect={portalCard?.from}
+            characterSrc={characterSrc}
           />
         )}
 

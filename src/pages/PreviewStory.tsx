@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
+import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
 import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
@@ -104,46 +105,8 @@ import {
   LetterPage,
 } from "@/components/book/BookPages";
 
-/**
- * 요정 대기 화면 — 미리보기 async split에서 첫 페이지가 준비되기 전(포그라운드 생성 중) 표시.
- * ⚠️ Lottie placeholder(CSS 애니). 화려한 bespoke 요정 비주얼은 §8.3 디자인 패스에서 교체 예정.
- */
-const FairyWaiting = ({ childName, phase, onRetry }: { childName?: string; phase: "foreground" | "background" | "error"; onRetry?: () => void }) => {
-  const who = childName?.trim() ? childName.trim() : "우리 아이";
-  if (phase === "error") {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-        {/* 생성 실패 = 고객이 가장 실망하는 순간이라 브랜드가 가장 필요한 자리.
-            OS마다 다르게 렌더되는 😢(48px) 대신 토큰 글리프로 (DESIGN.md §9 이모지 전면 금지). */}
-        <GameGlyph name="sparkle" className="h-12 w-12 opacity-50 saturate-0" />
-        <p className="text-base font-semibold text-foreground">동화책을 만들지 못했어요</p>
-        <p className="text-sm text-muted-foreground">잠시 후 다시 시도해주세요.</p>
-        {/* 복구 버튼 — 없으면 이 화면이 막다른 골목(수동 새로고침만이 탈출구인데 부모는 모른다. 감사 P0-2①) */}
-        {onRetry && (
-          <Button size="sm" variant="outline" className="mt-1" onClick={onRetry}>
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" aria-hidden />
-            다시 만들기
-          </Button>
-        )}
-      </div>
-    );
-  }
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 py-24 text-center" aria-live="polite" role="status">
-      {/* animate: 여긴 생성 대기 화면이라 얼굴도 숨쉬게 둔다(기본값은 고정 — BrandFace.tsx) */}
-      <BrandFace size={56} animate />
-      <div className="h-2 w-48 overflow-hidden rounded-full bg-muted/50">
-        <div className="h-full w-full bg-gradient-to-r from-primary via-peach to-primary bg-[length:200%_100%] animate-shim" />
-      </div>
-      <p className="text-base font-semibold text-foreground break-keep animate-twinkle">
-        요정이 {who}의 동화책을 쓰고 있어요…
-      </p>
-      <p className="text-sm text-muted-foreground break-keep">
-        {phase === "foreground" ? "첫 장면을 그리는 중이에요" : "나머지 이야기도 이어서 만들고 있어요"}
-      </p>
-    </div>
-  );
-};
+/* 요정 대기 화면은 `components/FairyWaiting.tsx`로 옮겼다(2026-08-03) — 문구 세트를 갈아
+   끼우며 비교해야 해서다(`/lab`). 여기서의 렌더 결과는 이전과 동일하다(기본 세트 = 현행). */
 
 function pickPortraitDataUrlFromPayload(payload: Record<string, unknown> | null | undefined): string | undefined {
   if (!payload) return undefined;
