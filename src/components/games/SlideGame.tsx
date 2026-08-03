@@ -74,10 +74,16 @@ const SLIDE_SCREENS = 9;
 const CAM_ANCHOR = 34;
 /** 원근 거리(px). 작을수록 깊이 이동의 확대 효과가 커진다 */
 const CAM_PERSPECTIVE = 1100;
-/** 최고 속도에서 카메라가 뒤로 빠지는 거리(px) → 시야가 넓어진다(Alto의 zoom-out) */
-const CAM_PULL = 300;
+/**
+ * 최고 속도에서 카메라가 뒤로 빠지는 거리(px) → 시야가 넓어진다(Alto의 zoom-out).
+ *
+ * 🔴 300 → 110 (어지러움 판정 2026-08-04). 이 값은 **순간 속도**를 따라가므로 밀 때마다
+ * 깊이가 출렁인다 — 스와이프 1회당 왕복 300px는 그 자체로 멀미다. 넓어지는 신호는
+ * 남기되 진폭을 3분의 1로 줄인다(속도감의 본체는 세계가 지나가는 것이지 줌이 아니다).
+ */
+const CAM_PULL = 110;
 /** 속도선 — 결정적 배치(황금각). 좌우 가장자리에 몰아 주인공을 가리지 않는다 */
-const SPEED_LINES = Array.from({ length: 14 }, (_, i) => {
+const SPEED_LINES = Array.from({ length: 9 }, (_, i) => {
   const g = (i * 0.618034) % 1;
   const edge = i % 2 === 0 ? 4 + g * 26 : 70 + g * 26; // 중앙(30~70%)은 비운다
   return { x: edge, seed: (i * 0.381966) % 1, len: 0.6 + ((i * 7) % 5) / 10, a: 0.5 + ((i * 3) % 5) / 10 };
@@ -296,7 +302,9 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
   const tilt = reduced ? 0 : Math.max(-26, Math.min(26, (ahead.x - heroP.x) * 1.4 + spd * 6));
   // 속도 흔들림(씽~ 진동) — 빠를수록. 결정적(t 파생)
   const tSec = snapshot.t / 1000;
-  const shakeAmp = reduced ? 0 : Math.max(0, spd - 0.35) * 5;
+  // 🔴 5 → 2 (어지러움 판정 2026-08-04). 정지 화면 시절엔 흔들림이 유일한 속도 신호였다.
+  //    이제 세계가 지나가므로 같은 진폭은 신호가 아니라 잡음이다(문헌 권고도 "keep minimal").
+  const shakeAmp = reduced ? 0 : Math.max(0, spd - 0.35) * 2;
   const shakeX = Math.sin(tSec * 47) * shakeAmp;
   const shakeY = Math.cos(tSec * 41) * shakeAmp * 0.6;
   // 온보딩(무언어) — 캐릭터 아래를 은은히 맥동("여길 밀어!").
@@ -315,8 +323,12 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
   //   빠를수록 뒤로 — 시야가 넓어지는 것 자체가 속도로 읽힌다
   const camZ = reduced ? 0 : -spd * CAM_PULL;
   //   먼 배경은 조금만, 중간(반딧불)은 그 사이. 3층 깊이가 속도의 층을 만든다.
-  const bgShift = reduced ? 0 : -camY * 0.12;
-  const midShift = reduced ? 0 : -camY * 0.34;
+  //
+  //   🔴 [2026-08-04 어지러움] 부호가 뒤집혀 있었다 — 카메라가 위로 스크롤하는데 배경이
+  //   **아래로** 흘렀다. 서로 반대 방향으로 흐르는 두 시야는 vection conflict의 교과서적
+  //   조건이고, 편집장 판정 "너무 어지럽다"의 주된 원인이다. 같은 방향·작은 크기가 패럴랙스다.
+  const bgShift = reduced ? 0 : camY * 0.12;
+  const midShift = reduced ? 0 : camY * 0.34;
 
   return (
     <div
@@ -337,8 +349,8 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
         /* 먼 층 — 카메라의 12%만 따라온다. 속도가 붙으면 살짝 흐려진다(주인공엔 절대 안 건다) */
         style={{
           backgroundImage: `url(${bgSrc})`,
-          filter: `saturate(1.05) blur(${(reduced ? 0 : spd * 1.6).toFixed(2)}px)`,
-          transform: `translateY(${(bgShift - spd * 1.5).toFixed(2)}%) scale(${(1 + spd * 0.04).toFixed(3)})`,
+          filter: `saturate(1.05) blur(${(reduced ? 0 : spd * 0.8).toFixed(2)}px)`,
+          transform: `translateY(${(bgShift - spd * 1.5).toFixed(2)}%) scale(${(1 + spd * 0.02).toFixed(3)})`,
         }}
         aria-hidden
       />
@@ -432,7 +444,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
                   width: 2,
                   height: `${(6 + spd * 26) * L.len}vh`,
                   background: "linear-gradient(180deg, transparent, hsl(0 0% 100% / 0.72), transparent)",
-                  opacity: Math.min(0.75, (spd - 0.18) * 1.5) * L.a,
+                  opacity: Math.min(0.4, (spd - 0.18) * 0.85) * L.a,
                 }}
               />
             ))}
