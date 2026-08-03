@@ -16,3 +16,34 @@ export function sanitizeReturnTo(raw: string | null | undefined): string | null 
   if (!v.startsWith("/") || v.startsWith("//") || v.includes("\\")) return null;
   return v;
 }
+
+/**
+ * **왜 이 사람이 로그인 화면에 섰는가.** 문구를 고르기 위한 분류이고, 이동에는 쓰지 않는다.
+ *
+ * `returnTo`는 이미 그 맥락을 담고 있는데(어디로 되돌릴지) 그동안 **이동에만** 쓰였다.
+ * 그래서 세 종류의 사람이 같은 한 문장을 읽었다(실주행 2026-08-03).
+ *
+ * - `chat`  — 주인공만 만들고 챗 진입 게이트(ADR-0026)에 막힌 사람. 볼 책이 0권이다.
+ * - `pay`   — 책을 만들어 놓고 결제하러 가는 사람. `PreviewStory`의 두 경로가 여기다.
+ *             ⚠️ 익명 로그인이 꺼진 뒤로는(ADR-0031) 미리보기에 도달한 사람이 이미
+ *             로그인 상태이므로, 이 경로가 열리는 건 **세션이 끊겼거나 링크로 직접
+ *             들어온 경우**다. 즉 "저장해 줄게요"가 아니라 "돌아가요"가 맞는 상황이다.
+ * - `library` — 그 외 전부(헤더 로그인·재설정 복귀·returnTo 없음). 책 보러 온 사람.
+ *
+ * 판정은 **경로 모양**으로 한다 — id가 붙는 `/preview/{uuid}`까지 잡아야 하고,
+ * 새 결제 진입점이 생겨도 같은 접두사를 쓰면 자동으로 포함된다.
+ */
+export type LoginIntent = "chat" | "pay" | "library";
+
+export function classifyLoginIntent(
+  returnTo: string | null | undefined,
+  chatEntryPath: string,
+): LoginIntent {
+  if (!returnTo) return "library";
+  if (returnTo === chatEntryPath) return "chat";
+  // `/story-studio/preview`(시트 안 "로그인 후 결제하기") · `/preview/{id}`(세션 끊김 복귀).
+  // ⚠️ `/preview` 단독·`/previewXYZ` 같은 형태는 결제 화면이 아니므로 경계까지 본다.
+  if (returnTo === "/story-studio/preview") return "pay";
+  if (returnTo === "/preview" || returnTo.startsWith("/preview/")) return "pay";
+  return "library";
+}
