@@ -8,8 +8,11 @@ test("authored Q1 — greeting + 낭독형 질문 + play 카드", async () => {
   assert.match(t.say[0], /^안녕 민준!/);
   assert.match(t.say[0], /별이/);
   assert.ok(t.say.length >= 2, "초대 버블(버블2) 필요");        // [안1] 인사 → 초대
-  assert.match(t.say[1], /같이/);
-  assert.match(t.questionBubble, /어떻게 출발할까\?$|어떻게 시작할까\?$/); // 짧은 출발 질문(경량)
+  // ⚠️ 계약은 "초대가 있다"이지 특정 낱말이 아니다 — 저작이 같이↔함께로 바뀌어도 계약은 산다
+  //   (2026-08-03 워크북 v7: "같이 가면"→"함께 가면"에 이 줄이 걸렸다. 문구를 못 박으면 저작이 게이트에 묶인다)
+  assert.match(t.say[1], /같이|함께/);
+  // 짧은 출발 질문(경량) — 어순은 저작 자유("어떻게 출발할까?" / "출발을 어떻게 할까?")
+  assert.match(t.questionBubble, /(어떻게 (출발|시작)할까|(출발|시작)을 어떻게 할까)\?$/);
   assert.equal(t.choices.length, 2);
   assert.match(t.choices[0].id, /^magic\.play\./);
 });
@@ -19,7 +22,8 @@ test("authored Q2 — 낌새 버블 + 접근 방식 선택 (정체 공개 없음
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 2, state: { lastOptionId: "magic.play.0", lastChoice: "셋 둘 하나 점프로 출발하기" } });
   assert.match(t.say[0], /폴짝/);                             // 직전 출발 result
-  assert.match(t.say[1], /우는 소리/);                         // 낌새 (소리만 — 정체는 Q3)
+  // 낌새는 **소리로만** 준다(우는/훌쩍이는/…) — 정체 공개 금지가 진짜 계약이고, 그건 아래 줄이 지킨다
+  assert.match(t.say[1], /소리/);
   assert.ok(!t.say.join(" ").includes("요정"), "Q2에서 정체 공개 금지");
   assert.equal(t.questionBubble, "어떻게 살펴볼까?");
   assert.match(t.choices[0].id, /^magic\.explore\./);
@@ -29,7 +33,9 @@ test("authored Q3 — 접근 결과(발견) + 상황 공개 + 상황형 질문",
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 3, state: { lastOptionId: "magic.explore.0.a", lastChoice: "살금살금 다가가 보기" } });
-  assert.match(t.say[0], /요정이 울고 있어/);                  // 접근 result = 발견 순간
+  // 접근 result = 발견 순간 — Q2가 감춘 정체(요정)가 여기서 드러나고, 우는 상태가 이어진다
+  assert.match(t.say[0], /요정/);
+  assert.match(t.say[0], /울|훌쩍/);
   assert.match(t.say[1], /아기 별이 하늘에서 떨어졌/);          // 상황 = 두 목표를 잇는 사건
   assert.match(t.questionBubble, /^민준아, 어떤 마법 모험을 떠날까?/);
 });
