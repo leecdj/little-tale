@@ -109,7 +109,11 @@ export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];
  * 계측이 통째로 죽으면(방금 그랬다) 목록의 존재 이유가 없어진다.
  */
 export const CLIENT_FUNNEL_SOURCES = [
-  "insta", "kakao", "naver", "blog", "yt", "band", "cafe", "mom", "x", "fb", "google", "other",
+  "insta", "kakao", "naver", "blog", "yt", "band", "cafe", "mom", "x", "fb", "google",
+  // [P5] 공유 링크를 타고 들어온 방문. **광고가 아니라 유기적 유입의 분자**라,
+  // 다른 출처와 같은 축에 있어야 "결제 1건이 새 방문 몇 명을 만드나"가 계산된다.
+  "share",
+  "other",
 ] as const;
 
 const STAGE_SET: ReadonlySet<string> = new Set(CLIENT_FUNNEL_STAGES);

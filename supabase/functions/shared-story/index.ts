@@ -4,6 +4,8 @@ import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { buildSharedStory, isWellFormedToken } from "../_shared/shareLink.ts";
 import { clientIpFromXff, globalDayKey, ipWindowKey, isRateLimited } from "../_shared/tts/rateLimit.ts";
+// [계측] PII 0 — 단계 이름만 보낸다. 토큰·스토리ID를 넘기지 않는다(funnelCounter.ts 원칙 1).
+import { bumpFunnel } from "../_shared/funnelCounter.ts";
 
 /**
  * shared-story — 공유 토큰으로 책을 **읽기 전용** 조회 (F9).
@@ -108,6 +110,19 @@ serve(async (req) => {
       })
       .eq("id", share.id)
       .then(() => undefined, () => undefined);
+
+    /**
+     * [바이럴 계측 2026-08-04 · P5] 공유 링크가 **열린** 횟수를 퍼널에도 올린다.
+     *
+     * `story_shares.view_count`가 이미 있는데 왜 또 세나 — 그건 **링크별** 카운터라
+     * 퍼널의 다른 단계와 나란히 놓고 비율을 낼 수 없다(테이블도 축도 다르다).
+     * 바이럴 계수는 "결제 1건이 새 방문 몇 명을 만드는가"라서 결제·방문과 **같은 축**에
+     * 있어야 계산된다.
+     *
+     * 왜 이게 목표의 주력 지표인가: 광고 예산 100만원/월로는 목표 매출의 2.4%밖에 못 산다
+     * (설계 §2). 나머지 97.6%는 유기적 유입이어야 하고, 그 유일한 측정 수단이 이 체인이다.
+     */
+    bumpFunnel("share_viewed");
 
     // ── 화이트리스트 조립 (DB row를 그대로 넘기지 않는다) ──
     return successResponse(buildSharedStory(story as Record<string, unknown>));

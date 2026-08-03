@@ -27,9 +27,10 @@ import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
-  fetchUnitEconomics, fetchExperimentResults, hourInZone, bookLangDemand, MARKET_UTC_OFFSET,
+  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, hourInZone, bookLangDemand,
+  kFactorVerdict, MARKET_UTC_OFFSET,
   stageLabel, themeLabel,
-  type BookLangRow, type DailyRow, type ExperimentRow, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  type BookLangRow, type DailyRow, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
   type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
@@ -105,6 +106,7 @@ const AdminDashboard = () => {
   const [markets, setMarkets] = useState<MarketRow[]>([]);
   const [bookLangs, setBookLangs] = useState<BookLangRow[]>([]);
   const [expRows, setExpRows] = useState<ExperimentRow[]>([]);
+  const [viral, setViral] = useState<ViralStats | null>(null);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -133,7 +135,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u, bl] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl, vr] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -142,10 +144,11 @@ const AdminDashboard = () => {
         fetchMarketStats({ ...r, days: Math.max(days, 30) }),
         fetchUnitEconomics(90),
         fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
+        fetchViralStats({ ...r, days: Math.max(days, 30) }),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
-      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl);
+      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr);
 
       /**
        * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
@@ -540,6 +543,30 @@ const AdminDashboard = () => {
               </BarChart>
             </ResponsiveContainer>
           )}
+        </Section>
+
+        {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다. */}
+        <Section
+          title="바이럴"
+          note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
+        >
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <KpiCard
+              label="K (자가증식)" value={viral?.k_factor != null ? String(viral.k_factor) : '—'}
+              verdict={kFactorVerdict(viral?.k_factor ?? null)} sub="1 이상이면 광고 없이 성장"
+            />
+            <KpiCard label="공유율" value={pct(viral?.share_rate ?? null)} sub={`결제 ${viral?.payments ?? 0} → 공유 ${viral?.shares ?? 0}`} />
+            <KpiCard label="링크당 열람" value={viral?.views_per_share != null ? `${viral.views_per_share}회` : '—'} sub={`총 ${viral?.views ?? 0}회`} />
+            <KpiCard label="열람→방문" value={pct(viral?.view_to_visit ?? null)} sub={`유입 ${viral?.referred_visits ?? 0}명`} />
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
+            네 칸을 왼쪽부터 읽으면 어디가 막혔는지 보입니다 — 공유율이 낮으면 공유 버튼이 문제고,
+            링크당 열람이 1 미만이면 만들어 놓고 안 보내는 것이며, 열람→방문이 낮으면 공유 화면의
+            CTA가 약한 겁니다.
+            <br />
+            ⚠️ 개인 식별자가 없어 코호트 추적이 아니라 <b className="text-foreground">같은 기간 비율</b>입니다.
+            방향 판단용이고 소수점은 믿지 마세요.
+          </p>
         </Section>
 
         {/* 실험 — 활성 실험이 없으면 섹션 자체를 띄우지 않는다. 빈 표는 "실패했나"로 읽힌다. */}

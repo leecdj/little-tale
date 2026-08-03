@@ -15,7 +15,7 @@ import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import {
-  CLIENT_FUNNEL_STAGES, CLIENT_FUNNEL_MARKETS, normalizeClientFunnelInput,
+  CLIENT_FUNNEL_STAGES, CLIENT_FUNNEL_MARKETS, CLIENT_FUNNEL_SOURCES, normalizeClientFunnelInput,
   normalizeFunnelHour, normalizeFunnelSource, normalizeFunnelVariant, normalizeFunnelMarket,
 } from "./clientFunnelStages.ts";
 
@@ -117,4 +117,26 @@ test("[퍼널] 실험군은 형식만 본다 — 레지스트리 대조는 선�
   assert.equal(normalizeFunnelVariant("paywall_b"), "paywall_b");
   assert.equal(normalizeFunnelVariant("A"), "none");        // 대문자 불가
   assert.equal(normalizeFunnelVariant(undefined), "none");
+});
+
+test("🔴 [P5] 공유 유입이 유입경로 목록에 있다 — 바이럴 계수의 분자다", () => {
+  // 이게 빠지면 공유 링크를 타고 온 방문이 'other'로 접혀 K가 항상 0으로 보인다.
+  // 광고가 목표의 2.4%뿐이라(설계 §2) K는 이 제품의 주력 지표다 — 조용히 죽으면 안 된다.
+  assert.equal(normalizeFunnelSource("share"), "share");
+  assert.ok((CLIENT_FUNNEL_SOURCES as readonly string[]).includes("share"));
+});
+
+test("🔴 [P5] 공유 뷰어 CTA가 출처를 달고 홈으로 보낸다 — 끊기면 K가 0이 된다", () => {
+  const viewer = readFileSync(join(repoRoot, "src", "pages", "SharedStory.tsx"), "utf8");
+  assert.match(viewer, /navigate\("\/\?src=share"\)/,
+    "공유 뷰어의 '만들기' CTA가 출처 없이 홈으로 보낸다 — 그 방문이 어디서 왔는지 알 수 없다");
+});
+
+test("🔴 [P5] shared-story가 열람을 퍼널에도 올린다 — 링크별 카운터로는 비율을 못 낸다", () => {
+  const edge = readFileSync(
+    join(repoRoot, "supabase", "functions", "shared-story", "index.ts"), "utf8");
+  assert.match(edge, /bumpFunnel\("share_viewed"\)/, "share_viewed 계측이 없다");
+  // PII 0 — 토큰·스토리ID가 계측으로 새면 공유 링크가 개인 추적 수단이 된다.
+  assert.ok(!/bumpFunnel\([^)]*token/.test(edge), "계측에 토큰이 실린다 — PII 0 위반");
+  assert.ok(!/bumpFunnel\([^)]*story/i.test(edge), "계측에 스토리 식별자가 실린다 — PII 0 위반");
 });
