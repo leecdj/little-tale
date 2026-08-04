@@ -13,36 +13,49 @@ const W = (id: string, word: string): WordEntry => ({
 const WORDS = [W('a', '졸졸졸'), W('b', '둥지'), W('c', '풀숲'), W('d', '주먹'), W('e', '다행')];
 
 test('낱말 다섯 개가 전부 무대에 놓인다', () => {
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
   expect(container.querySelectorAll('[data-testid="stage-word"]')).toHaveLength(5);
 });
 
 test('성장 단계가 낱말마다 data 속성으로 드러난다 — 무대가 곧 진행 표시다', () => {
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={3} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={3} />);
   for (const el of container.querySelectorAll('[data-testid="stage-word"]')) {
     expect(el.getAttribute('data-grown')).toBe('3');
   }
 });
 
 test('성장 단계는 1~5로 잘린다 — 범위 밖 값이 와도 깨지지 않는다', () => {
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={99} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={99} />);
   expect(container.querySelector('[data-testid="stage-word"]')!.getAttribute('data-grown')).toBe('5');
 });
 
 test('낱말이 없으면 무대를 그리지 않는다 — 빈 무대는 무엇이 잘못됐는지 안 보여준다', () => {
-  const { container } = render(<AppendixStage words={[]} theme="nature" grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={[]} slot={1} grownUpTo={1} />);
   expect(container.querySelector('[data-testid="appendix-stage"]')).toBeNull();
 });
 
-test('테마 배경을 배경 이미지로 쓴다 — 신규 이미지 생성 0(S9)', () => {
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={1} />);
-  const stage = container.querySelector<HTMLElement>('[data-testid="appendix-stage-bg"]')!;
-  expect(stage.style.backgroundImage).toContain('/assets/scenes/nature.webp');
+/**
+ * ⚠️ 옛 테스트("테마 배경을 쓴다 — 신규 이미지 0")는 **결정이 뒤집혀 지웠다**(2026-08-04).
+ * 테마 배경 한 장을 흰 막 아래 깔면 다섯 장을 넘겨도 그림이 안 바뀌고 거의 안 보인다 —
+ * 편집장 반려. 지금은 장마다 다른 여정 삽화를 쓴다.
+ */
+test('장마다 다른 여정 삽화가 걸린다 — 배경 한 장 반복이 사라진 자리', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
+  const img = container.querySelector<HTMLImageElement>('[data-testid="journey-art"] img')!;
+  expect(img.getAttribute('src')).toBe('/assets/appendix/journey-3.webp');
+});
+
+test('여정 레일이 지금 장을 짚는다 — 지나온 곳·지금·남은 곳', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
+  const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
+  expect(steps).toHaveLength(5);
+  expect(steps.map((s) => s.getAttribute('data-state')))
+    .toEqual(['done', 'done', 'now', 'todo', 'todo']);
 });
 
 test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "저게 지금 저기 있다"를 말한다', () => {
   setActiveWord('b');
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={1} linked />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
   const active = container.querySelector('[data-active="true"]')!;
   expect(active.textContent).toBe('둥지');
   expect(active.className).toContain('border-dashed');
@@ -51,19 +64,19 @@ test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "�
 
 test('맞힌 낱말은 색이 찬다 — 무대가 곧 진행 표시다(§4.1)', () => {
   markWordSolved('a'); markWordSolved('c');
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={1} linked />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
   expect(container.querySelectorAll('[data-solved="true"]')).toHaveLength(2);
 });
 
 test('linked가 아니면 버스 상태를 무시한다 — 슬롯 2~5 무대는 활동이 없다', () => {
   setActiveWord('b'); markWordSolved('a');
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={1} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
   expect(container.querySelector('[data-active="true"]')).toBeNull();
   expect(container.querySelector('[data-solved="true"]')).toBeNull();
 });
 
 test('낱말 테두리는 조각 토큰 색이다 — 새 hex 발명 0 (DESIGN.md §0-1)', () => {
-  const { container } = render(<AppendixStage words={WORDS} theme="nature" grownUpTo={5} />);
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={5} />);
   const first = container.querySelector<HTMLElement>('[data-testid="stage-word"]')!;
   expect(first.style.borderColor).toContain('var(--');
 });

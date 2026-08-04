@@ -9,6 +9,7 @@ import {
   type SupportLevel,
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
+import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { markSlotSolved, markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
 
 /**
@@ -146,9 +147,19 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
         <span data-testid="q-index">낱말 {qi + 1} / {questions.length}</span>
       </div>
 
-      <ul className="flex flex-col gap-2.5">
-        {choices.map((c) => (
-          <li key={c.id}>
+      {/*
+        격자 2×2 — 보기는 **3개 그대로**다(편집장 판정 2026-08-04 · 배치 B).
+        세로 목록에서는 카드가 가로로 길어 정사각 그림을 크게 못 키운다. 칸이 정사각이면
+        그림이 곧 카드가 된다. 보기를 4개로 늘리지 않은 이유: 4지선다는 4세에게 더 어렵고,
+        오답 때 보기를 줄이는 지원 단계(3→2)가 4→3이 되어 "줄었다"는 체감이 사라진다.
+        ⚠️ 3개일 때 마지막 칸은 두 칸을 걸쳐 **가운데**로 온다(왼쪽에 붙으면 정답 위치가 샌다).
+      */}
+      <ul className="grid grid-cols-2 gap-2.5">
+        {choices.map((c, i) => (
+          <li
+            key={c.id}
+            className={cn(choices.length === 3 && i === 2 && "col-span-2 mx-auto w-[calc(50%-0.3125rem)]")}
+          >
             <button
               type="button"
               data-testid="choice-card"
@@ -156,15 +167,25 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
               disabled={solved}
               className={cn(
                 // 클레이 언어(§6.1) + 터치 타깃 44px
-                "w-full min-h-[44px] rounded-2xl border-[3px] px-4 py-3 text-center text-base font-bold",
-                "border-border bg-card transition-transform duration-200 ease-out",
+                "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-2xl border-[3px] px-2 pb-1.5 pt-2",
+                "border-border bg-card text-center text-base font-bold",
+                "transition-transform duration-200 ease-out",
                 "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
                 "active:scale-[.98] disabled:opacity-70",
                 shouldNudgeAnswer(support) && c.id === q.answer.id && "animate-pulse border-primary",
                 solved && c.id === q.answer.id && "border-primary",
               )}
             >
-              {c.word}
+              {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다). */}
+              <img
+                src={wordArtSrc(c.id)}
+                alt=""
+                aria-hidden
+                loading="lazy"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+                className="w-full max-w-[4.6rem] aspect-square rounded-xl object-cover"
+              />
+              <span>{c.word}</span>
             </button>
           </li>
         ))}

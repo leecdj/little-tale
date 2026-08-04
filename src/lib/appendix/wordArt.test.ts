@@ -1,0 +1,66 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { wordArtSrc, journeyArtSrc } from "./wordArt.ts";
+import { selectAppendixWords } from "./selectAppendixWords.ts";
+import { allWordEntries } from "./wordDictionary.ts";
+
+const PUBLIC = resolve(import.meta.dirname, "../../../public");
+const fileFor = (src: string) => resolve(PUBLIC, src.replace(/^\//, ""));
+
+/** 저작이 끝난 테마만 여기 넣는다 — 파일럿은 friendship 하나다. */
+const ART_DONE_THEMES: Record<string, string[]> = {
+  friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+};
+
+/** 그 테마에서 선택기가 실제로 뽑는 낱말 전부(분기 A·B 합집합). */
+function reachable(theme: string, bgs: string[]) {
+  const m = new Map<string, ReturnType<typeof allWordEntries>[number]>();
+  for (const bg of bgs) {
+    for (const branch of [0, 1]) {
+      const set = selectAppendixWords({ theme, background: bg, branch });
+      if (!set) continue;
+      for (const w of set.all) m.set(w.id, w);
+    }
+  }
+  return [...m.values()];
+}
+
+test("경로 규칙 — id가 곧 파일명이다", () => {
+  assert.equal(wordArtSrc("d-play-songmaeum"), "/assets/appendix/d-play-songmaeum.webp");
+  assert.equal(journeyArtSrc(3), "/assets/appendix/journey-3.webp");
+});
+
+test("여정 삽화 번호는 1~5로 물린다 — 슬롯이 늘어도 404가 안 난다", () => {
+  assert.equal(journeyArtSrc(0), "/assets/appendix/journey-1.webp");
+  assert.equal(journeyArtSrc(9), "/assets/appendix/journey-5.webp");
+});
+
+test("여정 삽화 5장이 실제로 있다", () => {
+  const missing = [1, 2, 3, 4, 5].filter((n) => !existsSync(fileFor(journeyArtSrc(n))));
+  assert.deepEqual(missing, [], "없는 여정 삽화");
+});
+
+/**
+ * 🔴 **이 게이트가 "138장만 굽는다"는 결정을 지킨다.**
+ *
+ * 선택기가 뽑지 않는 낱말은 굽지 않기로 했다(결정 2-A, 2026-08-04). 그 절약이 성립하려면
+ * **뽑히는 것에는 반드시 그림이 있어야** 한다. 선택기 키가 바뀌어 도달 범위가 넓어지는 순간
+ * 여기가 붉어진다 — 그때 다시 실측할 필요 없이 목록이 그대로 나온다.
+ */
+test("저작이 끝난 테마는 도달 가능한 낱말 전부에 그림이 있다", () => {
+  for (const [theme, bgs] of Object.entries(ART_DONE_THEMES)) {
+    const missing = reachable(theme, bgs)
+      .filter((w) => !existsSync(fileFor(wordArtSrc(w.id))))
+      .map((w) => `${w.id}(${w.word})`);
+    assert.deepEqual(missing, [], `${theme}: 그림 없는 도달 낱말`);
+  }
+});
+
+test("음성 대조 — 사전 전체를 요구하지는 않는다(도달 불가 낱말은 굽지 않는다)", () => {
+  const all = allWordEntries();
+  const reached = new Set(Object.entries(ART_DONE_THEMES).flatMap(([t, b]) => reachable(t, b).map((w) => w.id)));
+  const notReached = all.filter((w) => !reached.has(w.id));
+  assert.ok(notReached.length > 0, "도달 불가 낱말이 0이면 이 절약 자체가 성립하지 않는다");
+});
