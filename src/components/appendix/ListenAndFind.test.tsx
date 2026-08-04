@@ -1,10 +1,11 @@
 import { test, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ListenAndFind } from './ListenAndFind';
+import { getAppendixProgress, resetAppendixProgress } from '@/lib/appendix/appendixBus';
 import type { ListenQuestion } from '@/lib/appendix/appendixQuestions';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); resetAppendixProgress(); });
 
 const W = (id: string, word: string): WordEntry => ({
   id, word, role: 'distinctive', pos: '명사', gloss: `${word}의 뜻이에요.`,
@@ -75,6 +76,37 @@ test('마지막 문항을 맞히면 onAllDone이 불린다', () => {
   pickText(container, '둥지');
   fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
   expect(onAllDone).toHaveBeenCalled();
+});
+
+test('스피커가 있고, 아직 안 눌렀으면 맥동한다 — 무언 어포던스(대신 눌러주진 않는다)', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  const sp = container.querySelector('[data-testid="speak"]')!;
+  expect(sp).toBeTruthy();
+  expect(sp.className).toContain('animate-pulse');
+});
+
+test('스피커를 한 번 누르면 맥동이 멈춘다 — 할 일을 알았으니 더 조르지 않는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  const sp = container.querySelector('[data-testid="speak"]')!;
+  fireEvent.click(sp);
+  expect(container.querySelector('[data-testid="speak"]')!.className).not.toContain('animate-pulse');
+});
+
+test('찾는 낱말을 버스에 올린다 — 무대가 그 자리를 비우는 신호다', () => {
+  render(<ListenAndFind questions={QS} />);
+  expect(getAppendixProgress().activeWordId).toBe('a');
+});
+
+test('맞히면 그 낱말이 버스에 오른다 — 무대에 색이 찬다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  pickText(container, '시냇물');
+  expect(getAppendixProgress().solvedWordIds).toContain('a');
+});
+
+test('오답은 버스에 안 오른다 — 무대가 잘못 채워지면 진행 표시가 거짓이 된다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  pickText(container, '둥지');
+  expect(getAppendixProgress().solvedWordIds).toHaveLength(0);
 });
 
 test('문항이 없으면 아무것도 그리지 않는다', () => {

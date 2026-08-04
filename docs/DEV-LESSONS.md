@@ -571,9 +571,12 @@ Preview는 로그인 벽 + 커밋마다 주소 변경 + 브랜치 alias 404. 정
 1. **회전 크래시(2026-07-18)** — `mobileSpread`가 뒤집혀 자식 구성이 통째로 바뀌자 `removeChild/insertBefore NotFoundError`로 뷰어가 백지가 됐다. 고침 = `key`로 remount.
 2. **부록 무대 배경 소실(2026-08-04)** — `AppendixStage`가 리프 **루트**에 `style={{ backgroundImage }}`를 걸었다. 단위 테스트는 통과했는데 **화면엔 배경이 없었다.** 실측한 인라인이 `position:absolute; display:block; height:576px; left:4px; top:0px` — 라이브러리가 style 속성을 통째로 갈아끼운 것이다.
 
-**규칙 두 개**
+3. **페이지 안 버튼이 페이지를 넘긴다(2026-08-04)** — 부록 슬롯 1의 스피커 버튼을 탭하니 **슬롯 2로 넘어갔다**(스크린샷으로 확인). 라이브러리가 컨테이너에 **네이티브** 리스너를 달아 눌림을 넘김으로 해석한다. 카드는 페이지 중앙이라 안 걸렸고 **상단의 버튼만** 걸렸다 — 그래서 "일부 버튼만 안 먹는" 형태로 나타난다.
+
+**규칙 세 개**
 
 - **리프 루트에 인라인 `style`을 두지 않는다.** 시각 속성은 **안쪽 div**가 진다. 루트에는 `className`만.
+- **인터랙션이 있는 영역은 네이티브 캡처로 격리한다** — `el.addEventListener("pointerdown", e => e.stopPropagation())`. **React의 `onPointerDown`으로는 못 막는다**: React 17+는 root에 위임하므로 컨테이너의 네이티브 리스너가 **먼저** 발화한다. (선례: `AppendixSlotPage`의 활동 영역.)
 - **자식 배열의 길이가 마운트 뒤에 바뀌면 `key`에 그 축을 넣는다.** 부록은 `storyData`가 늦게 로드돼 자식이 44→54로 늘었고, key에 `hasAppendix`를 안 넣었더니 1번과 똑같은 `insertBefore` 크래시가 났다.
 
 **왜 테스트가 못 잡나** — jsdom에는 react-pageflip의 DOM 재배치가 없다. `style`이 살아 있고 자식 수도 안 변한다. **이 계열은 브라우저 실측 말고 잡을 방법이 없다**(`frontend` 스킬이 존재하는 이유).

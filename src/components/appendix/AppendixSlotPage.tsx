@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
 
@@ -16,7 +16,30 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, children, className }, ref) => (
+  ({ slot, authorName, children, className }, ref) => {
+  const actRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * ⚠️ **활동 영역의 포인터를 플립북에서 격리한다.**
+   *
+   * react-pageflip은 컨테이너에 **네이티브** 리스너를 달아 눌림을 페이지 넘김으로 해석한다.
+   * React의 `onPointerDown={e => e.stopPropagation()}`으로는 못 막는다 — React 17+는
+   * root에 위임하므로 **컨테이너의 네이티브 리스너가 먼저** 발화한다.
+   *
+   * 브라우저 실측(2026-08-04): 스피커 버튼을 탭하면 슬롯 1이 사라지고 **슬롯 2로 넘어갔다**
+   * (스크린샷으로 확인 — 리프가 `display:none`이 됐다). 카드는 페이지 중앙이라 안 걸렸고
+   * 상단의 스피커만 걸렸다. jsdom엔 그 리스너가 없어 **테스트는 내내 초록이었다.**
+   */
+  useEffect(() => {
+    const el = actRef.current;
+    if (!el) return;
+    const stop = (e: Event) => e.stopPropagation();
+    const types = ["pointerdown", "mousedown", "touchstart"] as const;
+    for (const t of types) el.addEventListener(t, stop);
+    return () => { for (const t of types) el.removeEventListener(t, stop); };
+  }, []);
+
+  return (
     <div ref={ref} className={cn("book-page h-full font-sans", className)}>
       <div className="flex h-full flex-col gap-4 px-6 py-8">
         <header className="flex flex-col gap-1.5">
@@ -26,9 +49,10 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
           <h2 className="text-xl font-bold tracking-tight">{slot.title}</h2>
           <p className="text-sm text-muted-foreground">{narrationFor(slot, authorName)}</p>
         </header>
-        <div className="flex-1" data-testid="slot-activity">{children}</div>
+        <div ref={actRef} className="flex-1" data-testid="slot-activity">{children}</div>
       </div>
     </div>
-  ),
+  );
+  },
 );
 AppendixSlotPage.displayName = "AppendixSlotPage";

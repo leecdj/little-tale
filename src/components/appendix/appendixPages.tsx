@@ -33,13 +33,22 @@ export function buildAppendixLeaves({
   return APPENDIX_SLOTS.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
     const stage = (
-      <AppendixStage key={`apx-stage-${slot.index}`} words={words} theme={theme} grownUpTo={slot.index} />
+      <AppendixStage
+        key={`apx-stage-${slot.index}`}
+        words={words}
+        theme={theme}
+        grownUpTo={slot.index}
+        // 무대↔카드를 잇는다 — 슬롯 1에서만. 다른 슬롯은 활동이 없어 이을 것도 없다.
+        linked={slot.index === 1}
+      />
     );
     const page = (
       <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName}>
         {/* 슬롯 1만 활동이 있다. 나머지는 후속 계획서(2c 이후). `null`은 **자식 자리**라
             안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
-        {slot.index === 1 ? <ListenAndFind questions={listenQuestions} /> : null}
+        {slot.index === 1 ? (
+          <ListenAndFind questions={listenQuestions} />
+        ) : null}
       </AppendixSlotPage>
     );
     if (!mobileSpread) return [stage, page];
