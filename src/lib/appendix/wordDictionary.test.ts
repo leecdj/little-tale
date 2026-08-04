@@ -172,3 +172,16 @@ test("모든 경로에서 3음절 이상 낱말이 3개 이상 뽑힌다 — 조
     }
   }
 });
+
+// ── QA 하네스가 쓰는 목록 — 사전이 진실이다 ─────────────────────────────
+import { appendixBackgroundsFor, appendixThemes } from "./wordDictionary.ts";
+
+test("배경 목록을 사전 키에서 뽑는다 — PALETTES를 다시 적지 않는다", () => {
+  assert.deepEqual(appendixBackgroundsFor("magic"), ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"]);
+  assert.deepEqual(appendixBackgroundsFor("없는테마"), []);
+});
+
+test("테마 목록이 저작된 6개다", () => {
+  assert.equal(appendixThemes().length, 6);
+  for (const t of appendixThemes()) assert.equal(appendixBackgroundsFor(t).length, 4, `${t} 배경 수`);
+});

@@ -929,6 +929,22 @@ export function universalWords(): WordEntry[] {
   return UNIVERSAL;
 }
 
+/**
+ * 그 테마의 배경 목록 — **사전 키에서 직접 뽑는다.**
+ * `PALETTES`를 다시 적으면 두 곳이 어긋나는 순간 QA가 없는 배경을 고르게 된다.
+ */
+export function appendixBackgroundsFor(theme: string): string[] {
+  const prefix = `${theme}/`;
+  return Object.keys(DISTINCTIVE)
+    .filter((k) => k.startsWith(prefix))
+    .map((k) => k.slice(prefix.length));
+}
+
+/** 저작이 끝난 테마 목록 — 사전이 진실이다. */
+export function appendixThemes(): string[] {
+  return [...new Set(Object.keys(DISTINCTIVE).map((k) => k.split("/")[0]))];
+}
+
 export function allWordEntries(): WordEntry[] {
   return [...Object.values(DISTINCTIVE).flat(), ...UNIVERSAL];
 }
