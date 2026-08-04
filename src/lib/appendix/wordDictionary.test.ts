@@ -5,6 +5,17 @@ import { bookBodyProseFor } from "../../../supabase/functions/_shared/prompts/co
 
 const NATURE_BACKGROUNDS = ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"];
 
+/** 6테마 전량 — 저작이 끝난 테마만 여기 넣는다(미저작 테마는 빈 배열 반환이 정상). */
+const ALL_BACKGROUNDS: Record<string, string[]> = {
+  nature: NATURE_BACKGROUNDS,
+  // 저작이 끝나는 대로 한 줄씩 켠다. 켜는 순간 위 게이트 4종이 그 테마에 전부 걸린다.
+  // adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
+  // magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+  // family: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
+  // friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+  // growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
+};
+
 test("불변식 1: 모든 표제어에 gloss가 있다 — 없으면 그냥 또 하나의 유아 게임이다", () => {
   const missing = allWordEntries().filter((e) => !e.gloss || e.gloss.trim().length < 4);
   assert.deepEqual(missing.map((e) => e.id), [], "gloss 없는 표제어");
@@ -94,6 +105,58 @@ test("범용어도 nature 전 배경의 산문에 나온다 — 범용은 '아�
     const prose = [0, 1].flatMap((br) => bookBodyProseFor("nature", seed, br) ?? []).join(" ");
     for (const e of universalWords()) {
       assert.ok(prose.includes(e.word), `nature/${bg}: 범용어 "${e.word}"가 산문에 없다`);
+    }
+  }
+});
+
+// ── 6테마 확장 게이트 (Phase 2e) ─────────────────────────────────────────
+import { selectAppendixWords } from "./selectAppendixWords.ts";
+
+test("저작된 모든 테마가 배경 4곳 × 고유어 10개를 갖는다", () => {
+  for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
+    for (const bg of bgs) {
+      const ws = distinctiveWordsFor(theme, bg);
+      assert.equal(ws.length, 10, `${theme}/${bg} 고유어 ${ws.length}개`);
+    }
+  }
+});
+
+test("고유어는 그 배경의 책 산문에 실제로 나온다 — 전 테마", () => {
+  for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
+    bgs.forEach((bg, seed) => {
+      const prose = [0, 1].flatMap((br) => bookBodyProseFor(theme, seed, br) ?? []).join(" ");
+      for (const e of distinctiveWordsFor(theme, bg)) {
+        assert.ok(prose.includes(e.word), `${theme}/${bg}: "${e.word}"가 산문에 없다`);
+      }
+    });
+  }
+});
+
+test("범용어도 전 테마 전 배경의 산문에 나온다 — 범용은 '아무 데나 써도 되는 말'이 아니다", () => {
+  for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
+    bgs.forEach((bg, seed) => {
+      const prose = [0, 1].flatMap((br) => bookBodyProseFor(theme, seed, br) ?? []).join(" ");
+      for (const e of universalWords()) {
+        assert.ok(prose.includes(e.word), `${theme}/${bg}: 범용어 "${e.word}"가 산문에 없다`);
+      }
+    });
+  }
+});
+
+/**
+ * 🔴 U9 — **슬롯 3 조각 게임의 선행조건.**
+ * 조각 게임은 3음절 이상이어야 성립한다. 경로당 3개는 있어야 문항을 만든다.
+ * (실측 2026-08-04: 이 규칙 없이 저작했더니 `단풍 언덕/B`가 1개뿐이었다.)
+ */
+test("모든 경로에서 3음절 이상 낱말이 3개 이상 뽑힌다 — 조각 게임 성립 조건(U9)", () => {
+  for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
+    for (const bg of bgs) {
+      for (const branch of [0, 1]) {
+        const set = selectAppendixWords({ theme, background: bg, branch });
+        assert.ok(set, `${theme}/${bg}/${branch} 세트 없음`);
+        const long = set!.all.filter((w) => w.syllables.length >= 3);
+        assert.ok(long.length >= 3, `${theme}/${bg}/${branch}: 3음절+ ${long.length}개`);
+      }
     }
   }
 });
