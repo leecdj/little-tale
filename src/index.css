@@ -298,6 +298,43 @@
     transform-origin: bottom center;
   }
 
+  /* [미리보기 봉투 · 결정 1-E/3-A 2026-08-04] 기다림을 막대가 아니라 **빛**으로 센다.
+     `--parcel-lit`(0~1)은 진행률이고, 보간은 CSS가 맡는다 — 애니메이션이 아니라 **값**이라
+     reduced-motion에서도 "얼마나 됐는지"가 그대로 남는다(모션을 끄면 정보까지 사라지는 설계 금지).
+     ⚠️ 진행률을 빛으로만 말하지는 않는다 — 소비처가 role="progressbar" + 텍스트 라벨을 함께 든다. */
+  .ww-parcel {
+    --parcel-lit: 0;
+    box-shadow:
+      0 0 0 1px hsl(var(--gold) / 0.55),
+      0 0 calc(10px + 34px * var(--parcel-lit)) calc(2px + 8px * var(--parcel-lit))
+        hsl(45 92% 72% / calc(0.28 + 0.5 * var(--parcel-lit))),
+      0 12px 26px -14px hsl(28 40% 30% / 0.8);
+    transition: box-shadow 600ms ease-out;
+  }
+  /* 봉인이 숨쉰다 = "아직 안 열렸다"는 초대. 주기가 길어야(2.6s) 재촉이 아니라 초대로 읽힌다
+     (초상 탭-공개 펄스와 같은 규율). 대기 중(generating)에는 걸지 않는다 — 이미 열렸으므로
+     초대할 것이 없고, 빛이 이미 변하고 있어 두 신호가 겹치면 산만해진다. */
+  @keyframes ww-parcel-seal {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.07); opacity: 1; }
+  }
+  .ww-parcel-seal {
+    animation: ww-parcel-seal 2.6s ease-in-out infinite;
+  }
+  /* 반딧불 — 무대 빛입자(ww-stage-mote)와 같은 규율: 개당 주기를 길게(5.2s) 잡고 가시 구간을
+     절반 이하(46%)로 둬서 3마리여도 "대개 한 마리"로 보인다. 베이스 opacity 0 —
+     animation-delay 대기 중 정적 점으로 노출되는 것 방지(2026-07-30 프레임 계측과 같은 결함). */
+  @keyframes ww-parcel-mote {
+    0% { opacity: 0; transform: translateY(0) scale(1); }
+    12% { opacity: 0.85; }
+    46%, 100% { opacity: 0; transform: translateY(-72px) scale(0.6); }
+  }
+  .ww-parcel-mote {
+    opacity: 0;
+    animation: ww-parcel-mote 5.2s ease-in-out infinite;
+    background: radial-gradient(circle, hsl(var(--gold) / 0.95) 0%, hsl(var(--gold) / 0) 70%);
+  }
+
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
   .book-nook-bg {
     background:
@@ -449,6 +486,9 @@
     .animate-reveal-pulse,
     /* [게임 문턱] 주인공 숨쉬기 — reduced-motion에선 포털 자체가 450ms 하드컷이라 어차피 안 보인다 */
     .ww-idle-breathe,
+    /* [미리보기 봉투] 봉인 숨쉬기는 멈춘다 — 멈춰도 씰과 빛(--parcel-lit)이 남아
+       "열 수 있다"와 "얼마나 됐다"는 둘 다 전달된다. 반딧불은 컨테이너 motion-reduce:hidden. */
+    .ww-parcel-seal,
     /* 해금 축하 컨페티 — 소비처가 생겼으므로(결제 성공 오버레이) 감속 대상에 포함한다.
        그동안 dead 자산이라 이 목록에 없어도 실해가 없었다. */
     .animate-confetti-fall {

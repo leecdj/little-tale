@@ -25,6 +25,7 @@ import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDicti
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
+import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
 import { IllustrationRibbon } from "@/components/book/IllustrationRibbon";
 
@@ -69,6 +70,51 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
         customCharacter={undefined}
         theme="adventure"
         isLoading={isLoading}
+        messagesEndRef={endRef}
+        containerRef={containerRef}
+        onPreviewGenerate={() => {}}
+        onPreviewSkip={() => {}}
+        onPreviewContinue={() => {}}
+      />
+    </div>
+  );
+};
+
+/**
+ * [미리보기 봉투] 하네스 — 앞뒤에 진짜 말풍선을 두고 그 사이에 오퍼를 넣는다.
+ * 봉투만 따로 보면 늘 "달라 보인다" — 판정은 **말풍선과 나란히 놓았을 때** 성립한다.
+ */
+const ParcelHarness = ({ phase }: { phase: "choice" | "generating" | "done" }) => {
+  const endRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  return (
+    <div
+      className="h-[640px] rounded-xl border border-border/60 flex flex-col overflow-hidden"
+      data-parcel-harness={phase}
+    >
+      <StudioChatLog
+        messages={[
+          { id: "m1", text: "다리가 흔들려! 어떻게 건널까?", isAI: true },
+          { id: "m2", text: "기어서 건너!", isAI: false },
+          {
+            id: "teaser",
+            text: phase === "done" ? "" : "씩씩한 강아지랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?",
+            isAI: true,
+            block: "preview-offer",
+            previewPhase: phase,
+            previewProgress: phase === "generating" ? 62 : 100,
+            previewProgressLabel: phase === "generating" ? "그림을 그리고 있어!" : undefined,
+            previewImageUrl: phase === "done" ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined,
+            previewStoryText:
+              phase === "done" ? "다람쥐는 흔들리는 다리 앞에서 숨을 크게 들이쉬었어요." : undefined,
+          },
+        ]}
+        sayBubbles={[]}
+        revealedBubbleCount={0}
+        character={{ id: "custom", name: "루니", description: "", color: "", imageUrl: "/characters/author-face.webp" } as BuiltInCharacter}
+        customCharacter={undefined}
+        theme="adventure"
+        isLoading={false}
         messagesEndRef={endRef}
         containerRef={containerRef}
         onPreviewGenerate={() => {}}
@@ -540,6 +586,19 @@ const DesignPreview = () => {
         <div className="grid gap-3 sm:grid-cols-2">
           <IdleBreatheHarness isLoading />
           <IdleBreatheHarness isLoading={false} />
+        </div>
+      </section>
+
+      {/* [미리보기 봉투 2026-08-04] 실앱 경로(`/story-studio?_popup=teaser-*`)는 **로그인 게이트 뒤**라
+          (chatEntryGate는 조건 없이 켜져 있다) 계정 없이는 열 수 없다. 여기서는 진짜 StudioChatLog에
+          진짜 메시지를 넣어 세 단계를 나란히 본다 — 마크업 복제 0. 판정 질문은 하나다:
+          **앞뒤 말풍선과 같은 것으로 읽히는가, 다른 사물로 읽히는가.** */}
+      <section className="space-y-3">
+        <h2 className="font-sans text-2xl">미리보기 봉투 3단계 (제안 · 밝아짐 · 공개)</h2>
+        <div className="grid gap-3 lg:grid-cols-3">
+          {(["choice", "generating", "done"] as const).map((phase) => (
+            <ParcelHarness key={phase} phase={phase} />
+          ))}
         </div>
       </section>
 

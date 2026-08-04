@@ -18,14 +18,19 @@
  *
  * ## 사용
  *   /my-library?_popup=delete
- *   /story-studio?_popup=title | exit | save | teaser-done
+ *   /story-studio?_popup=title | exit | save | teaser-offer | teaser-wait | teaser-done
  *   /story-studio/preview?_popup=edit | pay-account | pay-gate | pay-checkout | pay-claim
+ *
+ * 티저 3종은 **한 사물의 세 단계**다(봉투 도착 → 밝아짐 → 그림 공개). 셋을 나란히 볼 수 있어야
+ * "말풍선이 아니라 하나의 사물로 읽히는가"를 판정할 수 있어서 done 하나로는 부족하다.
  */
 export type DevPopupKey =
   | "delete"
   | "title"
   | "exit"
   | "save"
+  | "teaser-offer"
+  | "teaser-wait"
   | "teaser-done"
   | "edit"
   | "pay-account"
@@ -38,6 +43,8 @@ const KEYS: readonly DevPopupKey[] = [
   "title",
   "exit",
   "save",
+  "teaser-offer",
+  "teaser-wait",
   "teaser-done",
   "edit",
   "pay-account",

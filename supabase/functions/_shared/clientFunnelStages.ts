@@ -108,6 +108,24 @@ export const CLIENT_FUNNEL_STAGES = [
    * PII 0: 세션당 1회, 값은 이 이름 하나. 어느 기기·어느 책인지는 싣지 않는다.
    */
   "bgm_silence_recovered",
+  /**
+   * [미리보기 봉투 2026-08-04 · 편집장 결정 5-A] 티저 오퍼 3단 — 무료→유료 퍼널의 **첫 후크**.
+   *
+   * 왜 지금 필요한가: 이 자리의 UI를 말풍선에서 봉투로 바꿨는데(결정 1-E), 지금까지 이 구간엔
+   * 계측이 **하나도 없었다**. `preview_reached`는 결제 후 미리보기 화면 도달이라 이 오퍼와
+   * 다른 사건이다. 즉 종전에는 "오퍼를 보고 몇 명이 그림을 봤나"를 셀 수단이 없었고,
+   * 그래서 UI를 바꿔도 좋아졌는지 나빠졌는지 판정할 수 없었다. A/B를 돌릴 트래픽이 없어
+   * 채택은 눈으로 하되(5-A), 판정 근거는 런칭 후 이 셋이 만든다.
+   *
+   * 읽는 법: `offered`가 분모, `opened`·`skipped`가 분자. **셋의 합이 안 맞는 만큼이
+   * 아무것도 안 하고 떠난 아이**다 — 봉투는 탭해야 열리므로 그 침묵이 이 디자인의 고유 위험이고,
+   * 여기서만 보인다. `opened` 대비 `preview_reached`(결제 후 도달)가 후크의 최종 효율.
+   *
+   * PII 0: 세션당 1회, 값은 이 이름들뿐. 어느 아이·어느 이야기인지는 싣지 않는다.
+   */
+  "teaser_offered",
+  "teaser_opened",
+  "teaser_skipped",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];

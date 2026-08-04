@@ -37,6 +37,9 @@ SELECT
     WHEN 'chat_gate_blocked'     THEN '  └ 로그인 벽에 막힘'
     WHEN 'chat_gate_returned'    THEN '  └ 로그인하고 돌아옴'
     WHEN 'chat_q1'               THEN '3. 첫 질문 답함'
+    WHEN 'teaser_offered'        THEN '   [후크] 그림 선물이 도착함 🎁'
+    WHEN 'teaser_opened'         THEN '   [후크]  └ 열어봄'
+    WHEN 'teaser_skipped'        THEN '   [후크]  └ 나중에 볼래'
     WHEN 'chat_q10'              THEN '4. 마지막 질문까지 감'
     WHEN 'preview_reached'       THEN '5. 미리보기 봄'
     WHEN 'paywall_shown'         THEN '6. 결제창 열림'
@@ -58,15 +61,19 @@ ORDER BY
   CASE stage
     WHEN 'landing_view' THEN 1 WHEN 'story_start_clicked' THEN 2
     WHEN 'chat_gate_blocked' THEN 3 WHEN 'chat_gate_returned' THEN 4
-    WHEN 'chat_q1' THEN 5 WHEN 'chat_q10' THEN 6
-    WHEN 'preview_reached' THEN 7 WHEN 'paywall_shown' THEN 8
-    WHEN 'account_created' THEN 9 WHEN 'payment_started' THEN 10
-    WHEN 'payment_confirmed' THEN 11 WHEN 'book_completed' THEN 12
+    WHEN 'chat_q1' THEN 5
+    WHEN 'teaser_offered' THEN 6 WHEN 'teaser_opened' THEN 7 WHEN 'teaser_skipped' THEN 8
+    WHEN 'chat_q10' THEN 9
+    WHEN 'preview_reached' THEN 10 WHEN 'paywall_shown' THEN 11
+    WHEN 'account_created' THEN 12 WHEN 'payment_started' THEN 13
+    WHEN 'payment_confirmed' THEN 14 WHEN 'book_completed' THEN 15
     ELSE 99
   END, stage;
 ```
 
 **읽는 법**: 위에서 아래로 숫자가 **뚝 떨어지는 곳**이 문제 지점입니다. 예를 들어 `5. 미리보기 봄`이 100인데 `6. 결제창 열림`이 5라면, 미리보기를 보고 95명이 그냥 나갔다는 뜻입니다.
+
+**[후크] 세 줄 읽는 법** (2026-08-04 신설): 채팅 중간에 그림 선물(봉투)이 도착하는 순간입니다. `도착함`이 분모, `열어봄`·`나중에 볼래`가 분자예요. **셋을 더해서 안 맞는 만큼이 아무것도 안 하고 떠난 아이**입니다 — 봉투는 눌러야 열리는 디자인이라 그 침묵이 이 화면의 고유 위험이고, 여기서만 보입니다. `열어봄`이 `도착함`의 절반을 밑돌면 봉투가 초대로 안 읽히고 있다는 뜻입니다.
 
 ---
 
