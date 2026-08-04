@@ -18,7 +18,7 @@ import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./c
 import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
 import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
-import { PAGE_15_FROM_20, remapPages } from "../pageMap15.ts";
+import { PAGE_15_FROM_20, remapPages, newPageOf } from "../pageMap15.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
@@ -382,7 +382,10 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               // 팔레트의 helpee.pages는 **옛 20장 번호**로 저작돼 있다(2026-08-04 전환).
               // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
               helpeePages: goalOpt.helpee?.pages ? remapPages(goalOpt.helpee.pages) : undefined,
-              helpeeExpressions: goalOpt.helpee?.expressions,
+              // 팔레트 expressions도 **옛 20장 키**다(helpee.pages와 같은 사정). 키를 새 쪽으로 옮긴다.
+              helpeeExpressions: goalOpt.helpee?.expressions
+                ? Object.fromEntries(Object.entries(goalOpt.helpee.expressions).map(([k, v]) => [newPageOf(Number(k)), v]))
+                : undefined,
               scenery: sceneCols?.[page]?.scenery,
               props: sceneCols?.[page]?.props,
             }),
