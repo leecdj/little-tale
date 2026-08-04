@@ -125,6 +125,15 @@ export default {
         "2xl": "var(--shadow-2xl)",
       },
       keyframes: {
+        /**
+         * 부록 슬롯 3 — **틀린 조각의 흔들림**. 이게 유일한 오답 피드백이다:
+         * 부정음·문구·차감 없음(`game-design` 스킬 "스테이크≠벌"). 되돌아가는 모션이 이미 말한다.
+         */
+        "wiggle": {
+          "0%, 100%": { transform: "translateX(0)" },
+          "25%": { transform: "translateX(-5px)" },
+          "75%": { transform: "translateX(5px)" },
+        },
         "rotate-hint": {
           "0%, 15%": { transform: "rotate(0deg)" },
           "45%, 70%": { transform: "rotate(-90deg)" },
@@ -255,6 +264,7 @@ export default {
         "piece-finsweep": { to: { left: "120%" } },
       },
       animation: {
+        "wiggle": "wiggle .3s ease-in-out",
         "rotate-hint": "rotate-hint 2.4s ease-in-out infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
