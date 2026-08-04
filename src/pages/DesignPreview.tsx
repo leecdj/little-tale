@@ -24,6 +24,7 @@ import { selectAppendixWords } from "@/lib/appendix/selectAppendixWords";
 import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
+import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -130,12 +131,26 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
  *    페이지 넘김 자체는 본문 QA의 몫이고, 여기서 볼 것은 **한 장 안에서 벌어지는 일**이다.
  */
 /**
- * 실제 책 페이지 후보 치수 — **정사각이다**(`flipbookDims.ts` `computeSquareFlipDims`가
- * `pageW === pageH`를 낸다). 480 = 상한(`maxSide`), 280 = 하한(`minSide`), 380 = 그 사이.
+ * 실제 책 페이지 치수 — **앱과 같은 함수로 유도한다**(숫자를 베끼지 않는다).
  *
- * ⚠️ 이 목록을 손으로 고르지 말 것. `computeSquareFlipDims`가 바뀌면 여기도 바뀐다.
+ * 두 번 틀리기 쉬운 자리다:
+ *  ① 페이지는 **정사각**이다(`computeSquareFlipDims`가 `pageW === pageH`를 낸다).
+ *  ② 데스크탑은 그 값에 `DESKTOP_BOOK_SCALE`을 곱한 **실제 픽셀**이 리프 크기다
+ *     (`PreviewStory.tsx:2374` → `width={bookWidth}`). CSS 변형이 아니라 진짜 크기라,
+ *     데스크탑 상한은 480이 아니라 **576**이다. 480으로 보고 판정하면 없는 압박을 본다.
  */
-const PAGE_SIZES = [480, 380, 280] as const;
+const VIEWPORTS = [
+  { label: "데스크탑 1440", vw: 1440, vh: 900, mobile: false },
+  { label: "노트북 1180", vw: 1180, vh: 780, mobile: false },
+  { label: "아이폰 390", vw: 390, vh: 844, mobile: true },
+  { label: "좁은 폰 320", vw: 320, vh: 568, mobile: true },
+] as const;
+
+/** 그 뷰포트에서 리프 한 장이 실제로 갖는 정사각 한 변(px). */
+function pageSideFor(v: (typeof VIEWPORTS)[number]): number {
+  const { pageW } = computeSquareFlipDims(v.vw, v.vh, v.mobile);
+  return v.mobile ? pageW : Math.round(pageW * DESKTOP_BOOK_SCALE);
+}
 
 /**
  * 이 프레임 안에서 **무엇이든 넘치면** px로 말한다.
@@ -207,9 +222,11 @@ const AppendixHarness = () => {
   const [paid, setPaid] = useState(true);
   const [slot, setSlot] = useState(1);
   const [nonce, setNonce] = useState(0);
-  const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
-  /** 데스크탑은 슬롯당 리프 2장(무대·슬롯), 모바일은 **한 장에 둘 다**. 규격이 달라 따로 본다. */
-  const [mobile, setMobile] = useState(false);
+  /** 뷰포트를 고르면 규격도 배치도 따라온다 — 데스크탑은 리프 2장, 모바일은 한 장에 둘 다. */
+  const [vpIndex, setVpIndex] = useState(0);
+  const viewport = VIEWPORTS[vpIndex];
+  const pageSize = pageSideFor(viewport);
+  const mobile = viewport.mobile;
 
   // 테마를 바꾸면 배경도 그 테마 것으로 — 안 맞는 조합이면 낱말이 0이 된다.
   const activeBg = backgrounds.includes(bg) ? bg : (backgrounds[0] ?? "");
@@ -268,16 +285,15 @@ const AppendixHarness = () => {
         ))}
       </div>
 
-      {/* 규격 — 실제 책 페이지 치수. 480=상한 · 280=하한(작은 화면에서 여기까지 줄어든다). */}
+      {/* 규격 — 손으로 고른 숫자가 아니라 `computeSquareFlipDims`가 그 뷰포트에 실제로 주는 값이다. */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
-        <span className="text-xs text-muted-foreground">페이지 규격</span>
-        {PAGE_SIZES.map((s) => (
-          <button key={s} type="button" className={`${pill} ${s === pageSize ? on : off}`}
-            onClick={() => setPageSize(s)}>{s}×{s}</button>
+        <span className="text-xs text-muted-foreground">뷰포트</span>
+        {VIEWPORTS.map((v, i) => (
+          <button key={v.label} type="button" className={`${pill} ${i === vpIndex ? on : off}`}
+            onClick={() => setVpIndex(i)}>
+            {v.label} · {pageSideFor(v)}px{v.mobile ? " · 1장" : " · 2장"}
+          </button>
         ))}
-        <button type="button" className={`${pill} ${mobile ? on : off}`} onClick={() => setMobile((m) => !m)}>
-          {mobile ? "모바일(1장)" : "데스크탑(2장)"}
-        </button>
       </div>
 
       {!wordSet ? (
