@@ -1,2 +1,7 @@
+# ⚠️ 브랜치 가드가 **맨 앞**이다 — 틀린 자리에 커밋하려는 것을 테스트 3분 뒤가 아니라
+#    즉시 알려야 한다. (2026-08-04 실사고: main 미러 `main-sync`에 커밋 → 다음
+#    `reset --hard`에 사라질 뻔했다. DEV-LESSONS M1 8번째.)
+node scripts/branch_guard.ts
+
 npm test
 npm run docs-lint
