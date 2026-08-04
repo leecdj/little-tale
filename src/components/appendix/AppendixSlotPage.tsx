@@ -5,6 +5,12 @@ import { narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney"
 export interface AppendixSlotPageProps {
   slot: AppendixSlot;
   authorName: string;
+  /**
+   * 페이지가 넉넉한가(`isRoomyPage`). **뷰포트가 아니라 페이지 한 변**이 기준이다 —
+   * 가로 폰은 뷰포트 932인데 페이지가 264px라, `sm:` 같은 뷰포트 분기를 쓰면
+   * 264px 페이지에 데스크탑 여백이 붙는다(실측 2026-08-04).
+   */
+  roomy: boolean;
   /** 활동은 2c에서 들어온다. 지금은 비어 있다. */
   children?: ReactNode;
   className?: string;
@@ -16,7 +22,7 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, children, className }, ref) => {
+  ({ slot, authorName, roomy, children, className }, ref) => {
   const actRef = useRef<HTMLDivElement>(null);
 
   /**
@@ -42,19 +48,21 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
   return (
     <div ref={ref} className={cn("book-page h-full font-sans", className)}>
       {/*
-        여백이 화면 크기를 따라간다 — 폰 페이지는 370px인데 `py-8`(32×2)만 **17%**를 먹었다.
-        데스크탑 페이지(576px)에서는 같은 여백이 11%라 넉넉하다. 한 값으로 고정하면 폰이 진다.
+        여백이 **페이지 크기**를 따라간다 — 264px 페이지에 `py-8`(32×2)이면 24%가 여백이다.
+        576px에서는 같은 값이 11%라 넉넉하다. 한 값으로 고정하면 좁은 페이지가 진다.
       */}
-      <div className="flex h-full flex-col gap-3 px-4 py-5 sm:gap-4 sm:px-6 sm:py-8">
-        <header className="flex flex-col gap-1 sm:gap-1.5">
+      <div className={cn("flex h-full flex-col", roomy ? "gap-4 px-6 py-8" : "gap-3 px-4 py-5")}>
+        <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
-            폰에서는 뺀다 — 같은 리프 위에 있는 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
-            데스크탑은 무대가 **다른 리프**라 이 줄이 오른쪽 면의 유일한 위치 표시다(그래서 남긴다).
+            좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
+            넓은 페이지는 무대가 **다른 리프**라 이 줄이 오른쪽 면의 유일한 위치 표시다(그래서 남긴다).
           */}
-          <span className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:block">
-            {slot.index} / 5 · {slot.layer}
-          </span>
-          <h2 className="text-lg font-bold tracking-tight sm:text-xl">{slot.title}</h2>
+          {roomy && (
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              {slot.index} / 5 · {slot.layer}
+            </span>
+          )}
+          <h2 className={cn("font-bold tracking-tight", roomy ? "text-xl" : "text-lg")}>{slot.title}</h2>
           <p className="text-sm text-muted-foreground">{narrationFor(slot, authorName)}</p>
         </header>
         {/*
