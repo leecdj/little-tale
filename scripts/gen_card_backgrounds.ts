@@ -1,35 +1,33 @@
 /**
- * gen_card_backgrounds.ts — 힌트 카드 576장의 배경을 "기본 언덕"에서 상황 배경으로 교체한다.
+ * gen_card_backgrounds.ts — 힌트 카드 282장의 배경을 "기본 언덕"에서 상황 배경으로 교체한다.
  *
  * 왜 새 스크립트인가: `gen_choice_cards.ts`는 **카드 한 장씩 손으로 장면을 저작**하는 도구다
- *   (TARGETS 표 = id → 영어 장면 설명). 576장에는 쓸 수 없다. 이 스크립트는 그 도구의 두 교훈을
- *   그대로 물려받되 규모를 바꾼다.
+ *   (TARGETS 표 = id → 영어 장면 설명). 수백 장에는 쓸 수 없다.
  *
- * 물려받은 교훈 (gen_choice_cards.ts BG_FIX 주석 · docs/DEV-LESSONS.md:180):
- *   ① 배경을 **말로 묘사하면** 모델이 매번 새로 그려서 형제 카드와 또 어긋난다
- *      → 배경은 **참조 이미지**로 준다. 말로 그리는 건 세계당 4번뿐.
- *   ② `gemini-2.5-flash-image`는 프롬프트 샷 지시를 무시하고 **참조의 프레이밍을 복사**한다
- *      → 그 성질을 역이용한다. 배경 참조를 붙이면 배경이 복사된다.
- *   ③ 기존 STYLE 상수에는 "파스텔 그라데이션 + 흰 구름"(= 언덕 배경)이 박혀 있다
- *      → 배경 교체 경로에서는 절대 쓰면 안 된다. 화풍 문장만 분리(STYLE_ONLY).
- *   ④ 배경을 맞추면 **구도까지 같아져** 선택지 구분을 잃는 함정이 있다(편집장 3차 판정)
- *      → 앵커를 **인물 없는 빈 배경 판**으로 굽는다. 베낄 인물이 없으면 구도가 오염되지 않는다.
+ * ⚠️ 1차(배경 판 + 합성)는 **폐기**됐다. 편집장 반려 — "배경 위에 스티커를 붙인 것" 같아
+ *   기존 언덕만 못했다. 경위와 대안은 아래 SCENE_RULES 주석에 있다.
  *
- * 2단계:
- *   Stage A — 앵커 96장. 세계(테마×시드) 하나당 4구역: day / crisisA / crisisB / dusk.
- *             유일하게 배경을 말로 그리는 지점. 인물·동물 0.
- *   Stage B — 카드 576장. 참조 2장 = ①원본 카드(캐릭터·동작·소품) ②앵커(배경).
- *             동작은 말로 다시 쓰지 않는다 — 원본에서 멀어진다(BG_FIX 2회 확인).
+ * 현재 방식 — 한 번의 생성으로 인물과 공간을 함께 그린다:
+ *   장소는 **말로**(WORLDS), 동작은 **참조 이미지**가 준다.
+ *   동작을 말로 다시 쓰면 원본에서 멀어진다(BG_FIX 2회 확인) — 원본이 그 순간을 잘못
+ *   그린 카드만 NOTES로 덮어쓴다.
  *
- * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 세계 단위 시트 검수 후 교체.
+ * 구역 5개: day(Q2·Q5) / mid(Q6) / crisisA(Q7 A분기) / crisisB(Q7 B분기) / dusk(Q9·Q10).
+ *   `mid`는 이야기가 움직이는 세계에만 저작한다(없으면 day로 폴백).
+ *
+ * 범위: SELECTED 12세계 × 24장 − KEEP 6장 = 282장. 나머지 12세계는 기본 언덕 유지.
+ *
+ * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 검수 시트 통과 후 --apply.
  *
  * 사용:
- *   node scripts/gen_card_backgrounds.ts --world adventure:0        # 파일럿(앵커4 + 카드24)
- *   node scripts/gen_card_backgrounds.ts --all                      # 24세계 전부
- *   node scripts/gen_card_backgrounds.ts --world nature:2 --anchors-only
- *   node scripts/gen_card_backgrounds.ts --sheet adventure:0        # 검수 시트 HTML
- *   node scripts/gen_card_backgrounds.ts --world adventure:0 --force  # 이미 만든 것도 다시
- *   node scripts/gen_card_backgrounds.ts --apply adventure:0        # .new.webp → 원본 교체
+ *   node scripts/gen_card_backgrounds.ts --world friendship:1       # 한 세계 24장
+ *   node scripts/gen_card_backgrounds.ts --all                      # 12세계 전부
+ *   node scripts/gen_card_backgrounds.ts --ids <파일> [--force]     # 목록의 id만 (반려분 재생성)
+ *   node scripts/gen_card_backgrounds.ts --world friendship:1 --zone mid
+ *   node scripts/gen_card_backgrounds.ts --apply friendship:1       # .new.webp → 원본 교체
+ *
+ * 검수는 `scripts/card_review_sheet.ts`가 만든 시트로 한다 — 반려 사유가
+ *   `id :: 사유 :: 메모`로 복사돼 NOTES로 옮겨진다.
  *
  * GEMINI_API_KEY 필요(.env — 메인 repo 또는 워크트리 상위).
  */
@@ -71,24 +69,78 @@ const STYLE_ONLY =
 const NO_HILL =
   `Do NOT draw a plain pastel gradient sky, a green grassy hill, or a small white cloud in the corner.`;
 
-// 🔴 파일럿 1차 실패 원인(2026-08-03): day 앵커에 검은 테두리 사각형이 생겼고, Stage B가 그 테두리까지
-//    복사해 그 구역 8장 전부에 액자가 박혔다. 앵커에 프레임이 생기면 카드 전량이 오염된다.
 const NO_FRAME =
   `The artwork must bleed all the way to all four edges. Do NOT draw a border, a frame, an outline, ` +
   `a rounded card shape, or any margin around the edge of the image.`;
+
+/**
+ * 🔴 편집장 반려(2026-08-04) — 카드가 "배경 위에 스티커를 붙인 것"으로 읽혀 기존 언덕만 못했다.
+ *
+ * 무엇이 틀렸나: 1차는 배경 판(앵커)을 따로 굽고 원본 카드를 그 위에 합성했다. 그러면서
+ *   "인물을 그대로 두고 흰 스티커 테두리를 유지하라"고 못 박았는데, 그 한 줄이 인물과 공간의
+ *   분리를 고정시켰다. 조명이 공유되지 않고 인물이 공간 안에 있지 않다.
+ *
+ * 기준선: 랜딩 시연 3세트(`src/lib/choiceDemoSets.ts`)의 카드들. 그중 동굴 2장은 재생성분이
+ *   아니라 **823장 원본 배치**에서 나왔다 — 처음부터 인물과 공간을 한 프롬프트로 함께 그린 것이다.
+ *   크리스탈 빛이 동굴 벽에 광선으로 뻗고 바닥에 빛 웅덩이가 생긴다. 합성으로는 도달할 수 없다.
+ *
+ * 그래서 2차는 앵커를 버린다. 장소는 **말로** 주고(a/b가 조금 달라도 된다 — 편집장 확정),
+ *   동작은 **참조 이미지**가 준다(동작을 말로 다시 쓰면 원본에서 멀어진다 — BG_FIX 2회 확인).
+ *   한 번의 생성으로 인물과 공간을 함께 그린다.
+ */
+const SCENE_RULES =
+  `Draw the child INSIDE this place, as one single illustration:\n` +
+  `- the child stands on the actual ground of the place and casts a real shadow onto it\n` +
+  `- the light and color of the place fall on the child and on everything they hold\n` +
+  `- the place continues behind and around them with real depth, not as a flat backdrop\n` +
+  `- ABSOLUTELY NO white sticker outline and NO cut-out edge around the child or the props. ` +
+  `The child is painted into the scene, never pasted on top of it.\n` +
+  `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n` +
+  // 🔴 편집장 반려(검수 1차) — "물이 중복되잖아". 원본 카드는 배경이 없어서 인물이 딛는 물·흙·낙엽을
+  //    **인물과 한 덩어리로** 그려 넣었다. 그걸 소품으로 알고 보존하면 새 배경의 강물 위에
+  //    또 하나의 물결 덩어리가 얹혀 물이 두 겹이 된다(adventure.cs5.*·cs11.*에서 전수 발생).
+  `- CRITICAL: in the reference, whatever the child is standing on or in — a patch of water, a puddle, ` +
+  `a wave, a mound of soil, a pile of leaves, a slab of ground — is NOT a prop. It is leftover from the old ` +
+  `blank background. Delete it completely. The child must stand directly on, or wade directly in, the real ` +
+  `ground and water that already belong to this place. Never draw a second patch of water, ground or leaves ` +
+  `on top of the one the place already has.\n` +
+  // 🔴 편집장 반려 — "캐릭터가 우리 캐릭터가 아니야"(magic.cs6.s1에서 머리색이 갈색으로 바뀌고
+  //    없던 마법 지팡이가 생겼다). 캐릭터 일관성은 이 제품의 핵심 차별점이다(CLAUDE.md 절대룰 8).
+  `- the child is ALWAYS the same character: bright orange-red curly hair, a yellow raincoat, red rubber ` +
+  `boots. Never change the hair color, and never add an object the child was not already holding\n` +
+  // 🔴 편집장 반려 — family.cs11.s3에 빨간 장화가 3개 그려졌다. 앉은 자세·가려진 다리에서 잘 난다.
+  `- anatomy must be correct: every person has exactly two arms and two legs, so exactly TWO red boots and ` +
+  `TWO hands are visible at most. Never draw a third leg, a third boot, an extra arm or an extra hand\n` +
+  // 🔴 편집장 반려 3회 — friendship.cs4.s0·s2·s3에서 **친구가 통째로 사라졌다**.
+  //    "모든 등장인물 유지"는 이미 위에 있는데 그것만으론 안 지켜진다. 개수로 못 박는다.
+  `- COUNT THE CHARACTERS: the new picture must contain exactly the same people and animals as the ` +
+  `reference — same number, same kind. If the reference shows the child with a friend, the new picture ` +
+  `shows the child WITH that friend. Never drop a character, and never leave the child alone`;
 
 // ── 세계 앵커 (24세계 × 4구역) ────────────────────────────────────────────────
 // 배경을 말로 그리는 유일한 지점. 팔레트 backgrounds/sense/crisis를 근거로 저작.
 //   day     = Q2 탐색 · Q5 걸림돌 · Q6 전진  (8장)
 //   crisisA = Q7 A분기 위기 (4장) · crisisB = Q7 B분기 위기 (4장)
 //   dusk    = Q9 여운 · Q10 작별 (8장) — 해질녘. 팔레트 farewellSignal("창밖이 노을빛")과 정합.
-type World = { day: string; crisisA: string; crisisB: string; dusk: string };
+/**
+ * 한 세계의 구역별 장소.
+ *
+ * ⚠️ `mid`(Q6 전진)는 **이야기가 움직이는 세계**에만 있다. 처음 설계는 Q2·Q5·Q6를 한 장소로 묶었는데
+ *   `friendship.1`이 반례였다 — 나무 아지트에서 시작해 **모래밭으로 이동**한다
+ *   (복선 "모래밭에 도착! 짓다 만 성이 파도에 무너져", Q9·Q10 "모래성 앞에서 인사").
+ *   Q6 카드가 "파도를 어떻게 막을까"인데 아지트가 배경이면 상황이 안 읽힌다.
+ *   새 세계를 넣을 땐 **복선(glimpses)과 Q9·Q10 질문**을 읽고 도착지가 바뀌는지 먼저 본다.
+ */
+type World = { day: string; mid?: string; midB?: string; crisisA: string; crisisB: string; dusk: string };
 const WORLDS: Record<string, World> = {
   // ── adventure ──
   "adventure.0": {
     day: "a sunny forest walking path, tall friendly trees on both sides, a winding trail of round smooth pebbles, leafy bushes and ferns, dappled sunlight through the leaves",
     crisisA: "a forest clearing in front of one huge old treasure tree with a dark round hollow in its trunk, soft moss and fallen leaves on the ground, warm afternoon light",
-    crisisB: "a forest path cut off by a swollen rushing stream after a sudden shower, wet dark tree trunks, rain-slick pebbles, a grey drizzly sky above the leaves",
+    // [검수 반려] "바닥이 징검돌이 필요한 곳이 아니잖아, 지금 흙이잖아" — 위기가 "불어난 개울이
+    //   길을 막음"인데 좁은 실개천에 흙바닥이 넓게 그려져 징검돌·얕은 곳 찾기가 성립하지 않았다.
+    //   장소 문장이 물의 **양**을 안 정해 준 게 원인. 길을 완전히 끊을 만큼으로 못 박는다.
+    crisisB: "a forest path completely cut off by a wide swollen stream after a sudden shower — the water fills the whole width of the frame from bank to bank and is clearly too wide and deep to simply walk across, only a few wet stepping stones break its surface, wet dark tree trunks on both banks, rain falling, a grey drizzly sky",
     dusk: "the same forest walking path at sunset, warm orange light between the tree trunks, long soft shadows across the pebble trail, a few fireflies starting to glow",
   },
   "adventure.1": {
@@ -119,7 +171,9 @@ const WORLDS: Record<string, World> = {
   "magic.1": {
     day: "the round stone room of a wizard's tower, a spiral staircase, arched windows, shelves of potion bottles and old books, a flowerpot on the windowsill, warm candlelight",
     crisisA: "the inside of a wizard's tower filled with bursts of glittering pink and gold dust popping in the air, stone walls and shelves half hidden behind the sparkle clouds",
-    crisisB: "a wizard's tower window with heavy dark storm clouds pressing outside, the round room dim and blue-grey, no sunbeam coming through the arch",
+    // [검수 1차 반려] 위기가 "먹구름이 해를 가림"이고 카드가 전부 구름을 밀어내는 동작이라
+    //   탑 안이 아니라 **탑 꼭대기 야외**여야 한다. 1차 저작이 실내로 잡은 게 오류였다.
+    crisisB: "the open stone balcony at the very top of a wizard's tower, high above the clouds, a low carved parapet, heavy grey storm clouds crowding in all around and overhead with the sun hidden behind them, a few gaps of blue sky",
     dusk: "the same wizard's tower room at sunset, deep orange light pouring through the arched window across the stone floor, candles lit, cozy warm shadows",
   },
   "magic.2": {
@@ -131,7 +185,9 @@ const WORLDS: Record<string, World> = {
   "magic.3": {
     day: "a candy castle floating in the sky, pink and mint candy towers, lollipop spires, a big closed candy gate, fluffy clouds far below, bright blue sky",
     crisisA: "the front gate of a sky candy castle, tall striped candy doors shut tight, a wide candy drawbridge in front, clouds drifting past the edges",
-    crisisB: "a steep glossy candy wall of a sky castle seen from below, slick shiny sugar surface with no handholds, the star-topped tower far above, clouds around",
+    // [I2 적용] 위기가 "미끌미끌해 꼭대기에 못 오름"이라 벽이 **못 오를 만큼**이어야 성립한다.
+    //   존재만 쓰면 모델이 낮고 오르기 쉬운 벽을 그린다.
+    crisisB: "a towering candy wall of a sky castle that fills almost the whole frame and rises far past the top edge, its glassy sugar surface glossy and dripping with no ledge or handhold anywhere, the star-topped tower tiny and far above, clouds drifting past below",
     dusk: "the same sky candy castle at sunset, the candy towers glowing amber and rose, the clouds below turned pink, first stars in a deepening sky",
   },
   // ── family ──
@@ -168,9 +224,15 @@ const WORLDS: Record<string, World> = {
   },
   "friendship.1": {
     day: "a wooden treehouse hideout in a big tree, plank walls and a rope ladder, carved words on a board, leaves all around, warm dappled light",
+    // [검수 반려] Q6부터 이야기가 모래밭으로 옮겨 간다 — "파도를 어떻게 막을까"가 Q6 질문이다.
+    mid: "a sandy beach below the hideout tree, a half-built sandcastle with a small flag on top, sea waves rolling in close over the wet sand, scattered shells, bright open sky",
+    // [검수 반려] B분기 Q6는 모래밭이 아니라 **발자국을 쫓는 길**이다 —
+    //   복선이 "나무 아래에서 발자국을 발견! 발자국이 여러 갈래로 갈라져 있어".
+    midB: "the shaded ground under the big hideout tree, where a trail of small bare footprints presses into the soft earth and then SPLITS into several branching paths that wander off between the roots and bushes in different directions, dappled light through the leaves",
     crisisA: "a sandy beach shore beside the hideout tree, a half-built sandcastle with a small flag, waves rolling closer, wet sand and sky",
     crisisB: "the leafy upper branches of the big hideout tree, thick green foliage, a broken line of footprints ending at the trunk below, sunlight through leaves",
-    dusk: "the same treehouse hideout at sunset, warm orange light through the leaves, the plank walls glowing amber, long shadows on the branches",
+    // [검수 반려] Q9·Q10 질문이 "모래성 앞에서 인사"다 — 아지트가 아니라 완성된 성 앞이다.
+    dusk: "the beach at sunset with the finished sandcastle standing tall, its little flag catching the last orange light, the sea glowing gold behind it, long soft shadows across the sand, the hideout tree small on the bank behind",
   },
   "friendship.2": {
     day: "a wide green grass field, painted white line markings, a goal at the far end, a picnic snack basket set on the grass at the side, bright open sky",
@@ -218,6 +280,8 @@ const WORLDS: Record<string, World> = {
   },
   "nature.1": {
     day: "a wide flower meadow in full bloom, waves of pink, yellow and white blossoms, tall grass between, soft green hills and a bright open sky",
+    // [검수 반려] B분기 Q6는 반딧불이를 찾는 길이라 **어둑한 곳**이어야 한다("어두운 곳을 찾자").
+    midB: "a shaded dusky corner at the edge of the flower meadow where tall grass and leafy shrubs close overhead, the light dim blue-green under them, a few faint yellow firefly glimmers deep in the shadow",
     crisisA: "a flower meadow close up on one large tightly closed bud, its petals sealed shut, surrounded by other open blossoms and green stems",
     crisisB: "a shadowy grass thicket at the edge of a flower meadow, dim green stalks and leaves, a few faint yellow glimmers hidden deep inside",
     dusk: "the same flower meadow at sunset, the blossoms glowing orange and rose, warm light across the grass, first fireflies rising",
@@ -246,7 +310,248 @@ const CRISIS: Record<string, [number, number]> = {
   "nature.0": [4, 5], "nature.1": [6, 7], "nature.2": [8, 9], "nature.3": [10, 11],
 };
 
-type Zone = "day" | "crisisA" | "crisisB" | "dusk";
+/**
+ * 배경을 넣을 12세계 (편집장 확정 2026-08-04 — 576장 전량이 아니라 절반).
+ *
+ * 세계 단위로 고른 이유: 한 판 안에서 배경↔언덕이 번갈아 나오면 혼란이 커진다. 고른 세계는
+ *   Q2부터 Q10까지 전부 배경을 갖고, 나머지 12세계는 통째로 언덕을 유지한다.
+ *   덤으로 "배경이 완주율을 올리나"를 12 대 12로 실측할 수 있다.
+ *
+ * 뺀 세계의 공통점: **배경 자체가 이미 초록 언덕**이라 바꿔도 얻는 게 없다 —
+ *   adventure.2 초록 언덕 · friendship.3 소풍 언덕 · growth.3 자전거 동산 · family.2 마당 그네.
+ *   나머지는 고른 세계와 장소가 겹쳐서 뺐다(magic.0 마법 숲 ↔ adventure.0 숲 등).
+ */
+const SELECTED = new Set([
+  "adventure.0", "adventure.3",   // 숲속 산책길 · 깜깜 동굴(랜딩 시연 세계)
+  "magic.1", "magic.3",           // 마법사 탑(실내) · 하늘 사탕성
+  "family.1", "family.3",         // 고소한 부엌(낮 실내) · 포근한 침대(밤 실내)
+  "friendship.0", "friendship.1", // 놀이터 · 나무 아지트
+  "growth.0", "growth.1",         // 도서관(랜딩 시연 세계) · 작은 무대
+  "nature.1", "nature.3",         // 꽃밭 · 단풍 언덕(랜딩 시연 세계)
+]);
+
+/**
+ * 손대지 않는 카드 — 랜딩 "선택 시연" 3세트(`src/lib/choiceDemoSets.ts`).
+ * 이미 목표 품질이고, 다시 구우면 랜딩이 함께 흔들린다.
+ */
+const KEEP = new Set([
+  "adventure.ep3.rest0.a", "adventure.ep3.rest0.b",
+  "nature.ep3.obstacle.a", "nature.ep3.obstacle.b",
+  "growth.ep0.obstacle.a", "growth.ep0.obstacle.b",
+]);
+
+/**
+ * 테마별 동료 4인 — `companionPalette.ts`의 `helpers[]` 순서와 label이 진실.
+ *
+ * 왜 필요한가: Q7 위기 카드의 문구는 동료를 지목하는데("🦉 부엉이랑 구름 틈 찾자")
+ *   **원본 그림에 그 동료가 없는 경우가 있다**(magic.cs7.s1·s2·s3 전수). 원본 카드 자체의
+ *   문구↔그림 불일치다. 편집장 확정(2026-08-04): **팔레트가 진실이고 그림을 팔레트에 맞춘다.**
+ *
+ * 누가 나와야 하는지는 텍스트를 읽을 필요가 없다 — 슬롯 인덱스가 정한다.
+ *   `solutionsForHelper`가 s0·s2를 동료A에, s1·s3을 동료B에 배정하고,
+ *   동료쌍은 `helperPairForSeed` = `rotatedPairV2(helpers, seed)` = [helpers[seed%4], helpers[(seed+1)%4]].
+ */
+const HELPERS: Record<string, string[]> = {
+  adventure: [
+    "a small brown-and-white puppy wearing a red bandana",
+    "a little round blue bird with a yellow scarf",
+    "a small red squirrel with a green satchel",
+    "a child explorer friend in a khaki safari hat with binoculars",
+  ],
+  magic: [
+    "a small white baby unicorn with a pastel mane",
+    "a round little owl with big eyes",
+    "a small round green baby dragon with tiny blue wings and a red scarf",
+    "a kindly old wizard grandmother in a pointed hat",
+  ],
+  family: [
+    "the child's mother", "the child's father",
+    "a small brown-and-white puppy", "the grandmother with grey hair in a bun and a floral cardigan",
+  ],
+  friendship: [
+    "a small brown-and-white puppy",
+    "a small grey kitten with a pale blue bow",
+    "a little brown sparrow",
+    "a small yellow duckling",
+  ],
+  growth: [
+    "a child friend the same age", "a kind teacher",
+    "a best-friend classmate the same age", "a dependable older brother",
+  ],
+  nature: [
+    "a small red squirrel", "a swallowtail butterfly",
+    "a little green frog", "a white rabbit with a green scarf",
+  ],
+};
+
+/** 이 cs 카드에 반드시 나와야 하는 동료. cs가 아니면 undefined. */
+function requiredHelper(theme: string, id: string): string | undefined {
+  const m = id.match(/\.cs(\d+)\.s(\d)$/);
+  if (!m) return undefined;
+  const set = Number(m[1]), slot = Number(m[2]);
+  const list = HELPERS[theme];
+  if (!list) return undefined;
+  for (let seed = 0; seed < 4; seed++) {
+    const pair = CRISIS[`${theme}.${seed}`];
+    if (!pair || (pair[0] !== set && pair[1] !== set)) continue;
+    const [a, b] = [list[seed % 4], list[(seed + 1) % 4]];
+    return slot === 0 || slot === 2 ? a : b;
+  }
+  return undefined;
+}
+
+/**
+ * 카드별 보정 지시 — 검수에서 "동작이 틀렸다"고 반려된 장만 여기 쌓인다.
+ *
+ * 왜 필요한가: 평소엔 참조 이미지가 동작을 준다(동작을 말로 다시 쓰면 원본에서 멀어진다).
+ *   그런데 **원본 카드부터 그 순간을 잘못 그린 경우**가 있다 — 그때만 말로 덮어쓴다.
+ *   예: magic.ep1.obstacle.b는 문구가 "손 번쩍 들고 슝 내려가자"인데 원본은 내려가지 않는다.
+ *
+ * 검수 아티팩트에서 복사해 온 반려 사유를 이 표로 옮긴 뒤 그 id만 --ids로 다시 굽는다.
+ */
+const NOTES: Record<string, string> = {
+  // [검수 1차 2026-08-04] 마법사 탑 계단이 미끄럼틀로 변한 순간 — b가 내려가지 않는다.
+  "magic.ep1.obstacle.b":
+    "the child is SLIDING DOWN a long spiral slide inside the wizard tower, already partway down it, " +
+    "both arms thrown high above their head, whooshing downward with a delighted open-mouthed laugh, " +
+    "speed lines trailing behind. They must clearly be in motion going DOWN the slide, not standing beside it",
+  // 하늘 사탕성 바닥이 온통 젤리 — b가 구르지 않는다.
+  "magic.ep3.obstacle.b":
+    "the child is ROLLING sideways across the wobbly jelly floor, body tipped over mid-roll with arms tucked in, " +
+    "curved motion arcs and little bounce marks around them showing they are tumbling along. " +
+    "They must clearly be mid-roll on their side, not standing or walking",
+  // 나무 아지트 가는 길 — 다람쥐 가족이 길을 막고 마주친 순간. 아지트 안이 아니라 길 위여야 한다.
+  "friendship.ep1.obstacle.a":
+    "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
+    "blocking the narrow path ahead, and the child crouches down on the path and holds out a flower petal " +
+    "toward them. Show the path continuing past the squirrels toward the tree",
+  // [검수 1차 2026-08-04] 물 중복 — 아이가 옛 배경의 물결 덩어리에 얹혀 있었다. 진짜 개울 위여야 한다.
+  // 1차 보정으로도 안 빠져서 "파란 물결 도형"을 이름으로 지목해 금지한다.
+  "adventure.cs5.s1":
+    "the child rides on the back of the blue bird, and the bird is FLYING high in the air well above the " +
+    "stream, wings spread wide, clear open air beneath them. " +
+    "There must be NO blue wave shape, NO curling water crest and NO splash drawn underneath the bird — " +
+    "the only water in the whole picture is the flat stream far below on the ground",
+  // [검수 반려] "물통 같은 게 필요없잖아, 진짜 물만 필요하지" — 원본의 대야가 웅덩이 위에 남았다.
+  "adventure.cs11.s0":
+    "the child kneels on the rock ledge at the edge of the real cave pool and dips a fishing rod straight into " +
+    "that pool, the line going down into its dark water. There must be NO tub, NO basin, NO wooden rim and no " +
+    "second pool of any kind — only the one cave pool that already belongs to this place",
+  "adventure.cs11.s1":
+    "the dog paddles and swims INSIDE the real cave pool that already exists in this place, only its head and " +
+    "shoulders above the dark water, ripples spreading around it, while the child crouches on the rock ledge at " +
+    "the pool's edge. Only ONE body of water — the cave pool itself",
+  "adventure.cs11.s2":
+    "the child and the explorer friend crouch at the edge of the real cave pool and scoop water straight out of " +
+    "it with a wooden bowl, tipping it onto the rocks. Only ONE body of water — the cave pool itself. " +
+    "No basin, tub or second puddle anywhere",
+  // [검수 2차 2026-08-04] family 시드3(포근한 침대) — 동작이 문구와 어긋난 장들.
+  // "아이가 좀 더 크게" — "LARGE, lower half" 로는 오히려 작아졌다(1회 실패).
+  //   비율 대신 **머리·발이 화면 어디에 닿는지**로 못 박으면 먹는다.
+  // + "인형이 떨어지는 것도 보여야지" — 이 카드의 위기는 "호랑이 인형이 냉장고 위에서 휙 떨어짐"이다.
+  //   이불을 까는 **이유**가 화면에 없으면 동작이 뜬금없어진다.
+  "family.cs7.s1":
+    "CLOSE-UP framing: the child kneels in the foreground spreading a soft quilt flat on the kitchen floor " +
+    "while the puppy tugs the far corner, and directly above them a striped orange tiger plush doll is " +
+    "TUMBLING DOWN through the air from the top of the fridge, mid-fall with little motion lines — they are " +
+    "spreading the quilt to catch it. The child must be BIG in the frame — the top of their head reaches " +
+    "the upper third of the image and their boots nearly touch the bottom edge",
+  // "의자가 없잖아" — 문구가 "의자 딛고 손 뻗자"인데 의자가 안 그려졌다.
+  "family.ep1.mid1.b":
+    "the child is STANDING UP ON a small wooden kitchen chair, both feet on its seat, stretching one arm high " +
+    "overhead toward the top of the fridge. The chair must be clearly visible under their feet",
+  "family.ep3.mid0.a":
+    "the child stands at the open bedroom window at night, both hands cupped around their mouth calling up " +
+    "to the grey clouds that hide the stars, head tilted back, a pleading hopeful face — clearly ASKING the " +
+    "clouds for something. The window is open with the night sky and clouds right there",
+  "family.ep3.bye0.a":
+    "the child stands at the bedroom window at night and WAVES goodbye with one arm raised high and the hand " +
+    "open, waving at a little star out in the night sky, a warm happy smile. The waving arm must be clearly raised",
+  "family.ep3.bye1.b":
+    "the child is LYING DOWN in bed with the quilt pulled all the way up over their chest and tucked under " +
+    "their chin, head on the pillow, only the face and one waving hand showing above the quilt, saying " +
+    "goodnight to a little star at the window. The child must be under the quilt, not sitting on top of the bed",
+  // [검수 3차 2026-08-04] friendship.0(놀이터) — 동작이 상황을 안 보여 준다.
+  //   공통 원인: 해결 동작만 그리고 **위기의 원인**(시소가 막음·친구가 미끄러짐·친구가 시무룩)이
+  //   화면에 없으면 왜 그러는지 안 읽힌다. Q7 카드는 그 세트의 사건을 함께 그린다.
+  "friendship.ep0.obstacle.b":
+    "the child is UP ON the seesaw plank itself, one foot on the raised end, mid-hop as they bound over it " +
+    "toward the far side — the seesaw is clearly blocking the way and the child is riding over it, not " +
+    "standing beside it",
+  "friendship.ep0.mid0.b":
+    "the child has just started across the jungle gym FIRST and is a little way ahead, gripping the bars and " +
+    "looking back over their shoulder at the friend who is still waiting at the near end, not yet climbing. " +
+    "It must read as the child going first to show the way",
+  "friendship.cs5.s0":
+    "the child is UP ON the jungle gym bars, braced with one arm hooked around a bar, reaching down to grip " +
+    "the hand of the friend who has slipped and is dangling below with feet off the bars, pulling them back " +
+    "up; the puppy barks encouragement from the ground. The height and the pulling-up must be obvious",
+  "friendship.cs5.s1":
+    "the child is UP ON the jungle gym bars, braced with one arm hooked around a bar, reaching down to grip " +
+    "the hand of the friend who has slipped and is dangling below, pulling them back up; the grey kitten " +
+    "clings to the bar beside them helping. The height and the pulling-up must be obvious",
+  "friendship.cs5.s3":
+    "the friend is dangling from the jungle gym bars about to fall, and the child leans in and firmly clasps " +
+    "their hand to steady them, the grey kitten beside them. The danger of falling must be visible so the " +
+    "reason for holding hands is clear",
+  "friendship.cs4.s0":
+    "the child is HUGGING the sad friend with both arms around their shoulders while the puppy presses close " +
+    "against them; the friend looks downcast but is NOT crying and has no tears",
+  "friendship.cs4.s2":
+    "the child sits quietly on the playground sand right beside the sad friend, hands in their lap, waiting " +
+    "patiently without speaking, the puppy curled at their feet. Both the child AND the friend must be in the " +
+    "picture. They sit directly on the playground's own sand — no separate patch or mound of sand under them",
+  "friendship.cs4.s3":
+    "the child crouches down to bring their face level with the sad friend's and looks straight into their " +
+    "eyes with a gentle smile, the grey kitten beside them. Both the child AND the friend must be in the picture",
+  "friendship.cs6.s3":
+    "the half-built sandcastle stands in the foreground close to the viewer with waves washing at its base, " +
+    "and the child and the sparrow lay a broad green leaf over it as a roof to shield it. The sandcastle must " +
+    "be clearly visible in front",
+  // [검수 4차 2026-08-04] growth.1(작은 무대) · nature(꽃밭·단풍 언덕)
+  "growth.explore.1.b":
+    "the child stands DOWN ON THE HALL FLOOR in front of the stage, looking UP at the raised stage from " +
+    "below with a hand shading their eyes, the stage edge above their head height. There must be only ONE " +
+    "stage — do not draw a second stage or platform on top of the stage",
+  // 1회 실패 — 커튼이 아이보다 작은 **탁자보**로 그려져 "넘는다"가 성립하지 않았다.
+  //   장애물의 크기를 인물 기준으로 못 박고, 재주넘기도 공중 회전으로 구체화한다.
+  "growth.ep1.obstacle.a":
+    "a huge heavy red stage curtain hangs from the ceiling all the way down to the floor and blocks the way " +
+    "to the stage — it is FAR TALLER THAN THE CHILD, running off the top of the frame, with one narrow gap " +
+    "parted between its folds and warm stage light spilling through. " +
+    "The child launches into a big showy MID-AIR SOMERSAULT toward that gap: completely upside down in the " +
+    "air with both feet above their head, body tucked in a tight ball, a sweeping circular motion arc and " +
+    "sparkles trailing the spin, well clear of the floor. " +
+    "ABSOLUTELY NO low table, no box, no draped tablecloth, no small hurdle — the obstacle is the towering " +
+    "curtain itself",
+  "growth.ep1.obstacle.b":
+    "the child is SPINNING through the folds of a long heavy red curtain, the fabric wrapping and flaring " +
+    "around them as they twirl out from between the panels, arms out, curved motion lines. It must read as " +
+    "squeezing out through the curtain, not standing in front of it",
+  "nature.ep1.mid1.a":
+    "the child crouches very still and quiet in the dim shaded grass, one finger to their lips, waiting " +
+    "patiently while faint firefly glimmers begin to appear in the shadows around them",
+  "nature.ep1.mid1.b":
+    "the child parts the tall grass with both hands and peers into a dark shaded hollow beneath the shrubs, " +
+    "searching for the darkest spot, faint firefly lights deeper inside",
+  "nature.cs6.s2":
+    "the child SCATTERS a handful of golden pollen over the closed flower bud, the pollen drifting down in a " +
+    "sparkling shower from their open hand, while the swallowtail butterfly beats its wings to spread it. " +
+    "The throwing and the falling pollen must both be visible",
+  // 2회 실패 — 원본의 둥근 낙엽 더미가 "원형 판" 모양으로 계속 따라왔다. 도형을 이름으로 금지한다.
+  "nature.ep3.mid1.a":
+    "a dip in the hillside is filled with loose autumn leaves, and the child kneels at its edge laying broad " +
+    "flat leaves across it one by one to make a stepping path over the dip. " +
+    "CRITICAL: do NOT draw any round disc, circular platform, raised ring, tub or basin shape holding the " +
+    "leaves. The dip is a natural hollow in the sloping ground and its edges blend straight into the hillside " +
+    "leaves around it, with no rim and no separate object",
+  "friendship.ep1.obstacle.b":
+    "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
+    "blocking the narrow path ahead, and the child crouches down and sets an acorn on the ground in front of " +
+    "them. Show the path continuing past the squirrels toward the tree",
+};
+
+type Zone = "day" | "mid" | "midB" | "crisisA" | "crisisB" | "dusk";
 
 /** 세계 하나가 가진 카드 24장 + 각 카드가 쓸 앵커 구역. */
 function cardsOf(theme: string, seed: number): Array<{ id: string; zone: Zone }> {
@@ -255,8 +560,10 @@ function cardsOf(theme: string, seed: number): Array<{ id: string; zone: Zone }>
   const push = (zone: Zone, ...ids: string[]) => ids.forEach((id) => out.push({ id, zone }));
   push("day", `${theme}.explore.${seed}.a`, `${theme}.explore.${seed}.b`);
   push("day", `${theme}.ep${seed}.obstacle.a`, `${theme}.ep${seed}.obstacle.b`);
-  push("day", `${theme}.ep${seed}.mid0.a`, `${theme}.ep${seed}.mid0.b`,
-    `${theme}.ep${seed}.mid1.a`, `${theme}.ep${seed}.mid1.b`);
+  // Q6는 이야기가 움직이는 세계에선 별도 장소(mid). 없으면 day로 떨어진다.
+  // Q6는 분기별로 목적지가 다를 수 있다(mid0=A분기 / mid1=B분기). 미저작이면 mid→day로 떨어진다.
+  push("mid", `${theme}.ep${seed}.mid0.a`, `${theme}.ep${seed}.mid0.b`);
+  push("midB", `${theme}.ep${seed}.mid1.a`, `${theme}.ep${seed}.mid1.b`);
   // Q7: 한 세트의 4장이 같은 위기 = 같은 구역. 화면 짝은 s0↔s2 · s1↔s3 (solutionsForHelper).
   push("crisisA", ...[0, 1, 2, 3].map((j) => `${theme}.cs${csA}.s${j}`));
   push("crisisB", ...[0, 1, 2, 3].map((j) => `${theme}.cs${csB}.s${j}`));
@@ -312,6 +619,48 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  *    있는데(2026-08-03 day 앵커 2회 연속), 앵커에 액자가 생기면 그 구역 카드 전량이 오염된다.
  *    프롬프트 부정이 안 먹으므로 결정론적으로 잘라낸다. 배경 판이라 4% 손실은 무해하다.
  */
+/**
+ * 사방 흰 여백의 두께를 잰다(픽셀). 여백이 없으면 0.
+ *
+ * 왜: 모델이 그림을 **흰 바탕 위 라운드 카드**로 그려 버릴 때가 있다(72장 중 2장, 여백 최대 8%).
+ *   "가장자리까지 채워라"는 프롬프트로 두 번 실패했다 → I4대로 후처리로 없앤다.
+ *   고정 %로 자르면 여백이 큰 장은 안 지워지고 멀쩡한 장은 내용이 잘린다. 그래서 **재서** 자른다.
+ */
+function whiteMargin(pngPath: string, w: number, h: number): number {
+  const tmpW = `${pngPath}.m.webp`, tmpP = `${pngPath}.m.ppm`;
+  try {
+    execFileSync("cwebp", ["-quiet", "-q", "90", pngPath, "-o", tmpW]);
+    execFileSync("dwebp", ["-quiet", "-ppm", tmpW, "-o", tmpP]);
+    const b = readFileSync(tmpP);
+    let p = 0; const f: string[] = [];
+    while (f.length < 4) {
+      while (b[p] === 0x20 || b[p] === 0x0a || b[p] === 0x0d || b[p] === 0x09) p++;
+      if (b[p] === 0x23) { while (b[p] !== 0x0a) p++; continue; }
+      const s = p; while (p < b.length && b[p] > 0x20) p++;
+      f.push(b.toString("ascii", s, p));
+    }
+    p++;
+    const W = Number(f[1]), H = Number(f[2]), off = p;
+    const white = (x: number, y: number) => {
+      const i = off + (y * W + x) * 3;
+      const mx = Math.max(b[i], b[i + 1], b[i + 2]), mn = Math.min(b[i], b[i + 1], b[i + 2]);
+      return mx > 236 && mx - mn < 16;
+    };
+    // 각 변에서 안쪽으로 들어가며 "그 줄의 90% 이상이 흰색"인 마지막 지점을 찾는다.
+    const rowWhite = (y: number) => { let n = 0; for (let x = 0; x < W; x += 4) if (white(x, y)) n++; return n / Math.ceil(W / 4) > 0.9; };
+    const colWhite = (x: number) => { let n = 0; for (let y = 0; y < H; y += 4) if (white(x, y)) n++; return n / Math.ceil(H / 4) > 0.9; };
+    const lim = Math.floor(Math.min(W, H) * 0.16);   // 16% 넘게 흰 건 여백이 아니라 그림이다
+    let t = 0; while (t < lim && rowWhite(t)) t++;
+    let bm = 0; while (bm < lim && rowWhite(H - 1 - bm)) bm++;
+    let l = 0; while (l < lim && colWhite(l)) l++;
+    let r = 0; while (r < lim && colWhite(W - 1 - r)) r++;
+    // 사방이 함께 비어 있을 때만 여백으로 본다(한쪽만 흰 건 눈밭·하늘일 수 있다).
+    const m = Math.min(t, bm, l, r);
+    return m >= 4 ? Math.round(m * (w / W)) : 0;
+  } catch { return 0; }
+  finally { execFileSync("rm", ["-f", tmpW, tmpP]); }
+}
+
 function writeWebp(png: Buffer, outPath: string, cropPct = 0) {
   const tmp = `${outPath}.tmp.png`;
   writeFileSync(tmp, png);
@@ -319,7 +668,10 @@ function writeWebp(png: Buffer, outPath: string, cropPct = 0) {
   if (cropPct > 0) {
     // PNG IHDR: 8바이트 시그니처 + 4길이 + 4타입 → 폭@16 높이@20 (big-endian)
     const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
-    const dx = Math.round(w * cropPct), dy = Math.round(h * cropPct);
+    // 잰 여백과 기본 안전 절단 중 큰 쪽으로 자른다.
+    const margin = whiteMargin(tmp, w, h);
+    const dx = Math.max(Math.round(w * cropPct), margin);
+    const dy = Math.max(Math.round(h * cropPct), margin);
     args.push("-crop", String(dx), String(dy), String(w - dx * 2), String(h - dy * 2));
   }
   args.push("-resize", String(CARD_PX), String(CARD_PX), tmp, "-o", outPath);
@@ -327,58 +679,40 @@ function writeWebp(png: Buffer, outPath: string, cropPct = 0) {
   execFileSync("rm", ["-f", tmp]);
 }
 
-// ── Stage A: 앵커 ─────────────────────────────────────────────────────────────
-async function genAnchor(theme: string, seed: number, zone: Zone, force: boolean): Promise<string> {
-  const key = `${theme}.${seed}`;
-  const out = resolve(ANCHORS, `${key}.${zone}.webp`);
-  if (!force && existsSync(out)) return "skip";
-  const world = WORLDS[key];
-  if (!world) throw new Error(`${key}: WORLDS에 항목 없음`);
-  const prompt =
-    `${STYLE_ONLY}\n\n` +
-    `This is an EMPTY BACKGROUND PLATE for a children's story card. ` +
-    `Draw ONLY the setting — absolutely no people, no children, no adults, no animals, no creatures, ` +
-    `no characters of any kind, and nothing holding or wearing anything. The scene must be completely empty of living things.\n` +
-    `${NO_HILL}\n${NO_FRAME}\n\n` +
-    `Scene: ${world[zone]}.`;
-  const png = await callGemini([{ text: prompt }], `${key}.${zone}`);
-  mkdirSync(ANCHORS, { recursive: true });
-  writeWebp(png, out, 0.04);
-  return `${Math.round(png.length / 1024)}KB`;
-}
-
-// ── Stage B: 카드 배경 이식 ───────────────────────────────────────────────────
+// ── 카드 = 한 장면으로 다시 그리기 ────────────────────────────────────────────
+// 장소는 말로(WORLDS), 동작은 참조 이미지로. 한 번의 생성으로 인물과 공간을 함께 그린다.
 async function genCard(theme: string, seed: number, id: string, zone: Zone, force: boolean): Promise<string> {
   const out = resolve(CARDS, `${id}.new.webp`);
   if (!force && existsSync(out)) return "skip";
   const selfPath = resolve(CARDS, `${id}.webp`);
-  const anchorPath = resolve(ANCHORS, `${theme}.${seed}.${zone}.webp`);
   if (!existsSync(selfPath)) throw new Error(`원본 없음: ${id}.webp`);
-  if (!existsSync(anchorPath)) throw new Error(`앵커 없음: ${theme}.${seed}.${zone}.webp — 먼저 --anchors-only`);
-  // 동작을 말로 다시 쓰지 않는다(BG_FIX 교훈) — 배경만 갈아끼운다.
+  // mid 미저작 세계는 day를 쓴다 — 이야기가 안 움직이는 세계가 대부분이다.
+  const w = WORLDS[`${theme}.${seed}`];
+  const place = w?.[zone] ?? (zone === "midB" ? w?.mid : undefined) ?? w?.day;
+  if (!place) throw new Error(`${theme}.${seed}.${zone}: WORLDS에 장소 없음`);
   const prompt =
     `${STYLE_ONLY}\n\n` +
-    `TWO reference images are attached.\n` +
-    `IMAGE 1 = the card being redrawn.\n` +
-    `IMAGE 2 = the background plate for this scene.\n\n` +
-    `Redraw IMAGE 1 with ONLY its background replaced by the setting of IMAGE 2.\n` +
-    `Keep from IMAGE 1, unchanged: the child character and their outfit, the pose, the facial expression, ` +
-    `the action they are doing, every prop they hold, and every companion animal or person beside them. ` +
-    `Keep them the same size and in the same place in the frame, seen from the same camera angle. ` +
-    `Keep the thin white die-cut sticker outline around the subject.\n` +
-    `Copy from IMAGE 2, exactly: the place, the background colors, the props and scenery, and the lighting. ` +
-    `The new background must fill the whole image behind the subject, all the way to all four edges.\n` +
-    `Erase completely every trace of IMAGE 1's old background — the green grassy mound the subject stands on, ` +
-    `the pale blue sky gradient, and the small white cloud must all be gone. The subject now stands on the ` +
-    `ground of IMAGE 2.\n` +
-    `${NO_HILL}\n${NO_FRAME}`;
+    `One reference image is attached. It shows a child, sometimes with a companion animal or person, ` +
+    `doing something with some props.\n\n` +
+    `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
+    `Keep from the reference, unchanged: the child's face and hair, their yellow raincoat and red boots, ` +
+    `every companion character, every prop, and exactly what they are all doing.\n\n` +
+    // 팔레트가 진실 — 문구가 지목한 동료가 원본에 없으면 그려 넣는다(편집장 확정 2026-08-04).
+    (requiredHelper(theme, id)
+      ? `The companion in this scene must be ${requiredHelper(theme, id)}, helping the child with this action. ` +
+        `If the reference does not show them, add them; if it shows a different companion, replace it with this one.\n\n`
+      : "") +
+    (NOTES[id]
+      // 원본 카드가 그 순간을 잘못 그린 경우에만 동작을 말로 덮어쓴다.
+      ? `IMPORTANT — the reference image gets this moment wrong. Keep the same characters and art style, ` +
+        `but draw this action instead: ${NOTES[id]}.\n\n`
+      : "") +
+    `${SCENE_RULES}\n${NO_FRAME}`;
   const png = await callGemini([
     { inlineData: { mimeType: "image/webp", data: readFileSync(selfPath).toString("base64") } },
-    { inlineData: { mimeType: "image/webp", data: readFileSync(anchorPath).toString("base64") } },
     { text: prompt },
   ], id);
-  // 카드도 2% 절단 — 앵커에 액자가 없어도 모델이 가끔 옅은 흰 라운드 테두리를 남긴다(파일럿 24장 중 2장).
-  // 앱은 카드 크롬(테두리)을 CSS로 그리므로 이미지 안의 테두리는 이중이 된다. 2%면 피사체는 안 잘린다.
+  // 2% 절단 — 모델이 가끔 옅은 흰 라운드 테두리를 남긴다. 앱은 카드 테두리를 CSS로 그리므로 이중이 된다.
   writeWebp(png, out, 0.02);
   return `${Math.round(png.length / 1024)}KB`;
 }
@@ -391,24 +725,38 @@ async function pool<T>(items: T[], n: number, fn: (t: T) => Promise<void>) {
   }));
 }
 
-const ZONES: Zone[] = ["day", "crisisA", "crisisB", "dusk"];
+const ZONES: Zone[] = ["day", "mid", "midB", "crisisA", "crisisB", "dusk"];
 const failures: string[] = [];
 
-async function runWorld(theme: string, seed: number, opts: { anchorsOnly: boolean; force: boolean; zone?: Zone }) {
-  const key = `${theme}.${seed}`;
-  console.log(`\n▶ ${key}`);
-  const zones = opts.zone ? [opts.zone] : ZONES;
-  await pool(zones, 2, async (z) => {
-    try { console.log(`  ⚓ ${z} ${await genAnchor(theme, seed, z, opts.force)}`); }
-    catch (e) { failures.push(`${key}.${z}`); console.log(`  ❌ ${z}: ${(e as Error).message}`); }
-  });
-  if (opts.anchorsOnly) return;
-  const cards = cardsOf(theme, seed).filter((c) => !opts.zone || c.zone === opts.zone);
+/** 어떤 카드든 그 카드가 속한 세계·구역을 찾는다 (--ids로 낱장을 지정할 때 필요). */
+function findCard(id: string): { theme: string; seed: number; zone: Zone } | null {
+  const theme = id.split(".")[0];
+  for (let seed = 0; seed < 4; seed++) {
+    const hit = cardsOf(theme, seed).find((c) => c.id === id);
+    if (hit) return { theme, seed, zone: hit.zone };
+  }
+  return null;
+}
+
+async function runCards(list: Array<{ theme: string; seed: number; id: string; zone: Zone }>, force: boolean) {
   let done = 0;
-  await pool(cards, CONCURRENCY, async (c) => {
-    try { const n = await genCard(theme, seed, c.id, c.zone, opts.force); done++; console.log(`  ✅ ${c.id} (${n}) ${done}/${cards.length}`); }
-    catch (e) { failures.push(c.id); console.log(`  ❌ ${c.id}: ${(e as Error).message}`); }
+  await pool(list, CONCURRENCY, async (c) => {
+    try {
+      const n = await genCard(c.theme, c.seed, c.id, c.zone, force);
+      done++; console.log(`  ✅ ${c.id} (${n}) ${done}/${list.length}`);
+    } catch (e) { failures.push(c.id); console.log(`  ❌ ${c.id}: ${(e as Error).message}`); }
   });
+}
+
+async function runWorld(theme: string, seed: number, opts: { force: boolean; zone?: Zone }) {
+  const key = `${theme}.${seed}`;
+  if (!SELECTED.has(key)) { console.log(`\n▶ ${key} — 배경 대상 12세계가 아님, 건너뜀`); return; }
+  console.log(`\n▶ ${key}`);
+  const cards = cardsOf(theme, seed)
+    .filter((c) => !opts.zone || c.zone === opts.zone)
+    .filter((c) => !KEEP.has(c.id))
+    .map((c) => ({ theme, seed, id: c.id, zone: c.zone }));
+  await runCards(cards, opts.force);
 }
 
 // ── 검수 시트 ─────────────────────────────────────────────────────────────────
@@ -416,10 +764,6 @@ function sheet(theme: string, seed: number): string {
   const cards = cardsOf(theme, seed);
   const key = `${theme}.${seed}`;
   const uri = (p: string) => existsSync(p) ? `data:image/webp;base64,${readFileSync(p).toString("base64")}` : "";
-  const anchorRow = ZONES.map((z) => {
-    const src = uri(resolve(ANCHORS, `${key}.${z}.webp`));
-    return `<figure><img src="${src}" alt="${z}"><figcaption>⚓ ${z}</figcaption></figure>`;
-  }).join("");
   const rows = cards.map((c) => {
     const before = uri(resolve(CARDS, `${c.id}.webp`));
     const after = uri(resolve(CARDS, `${c.id}.new.webp`));
@@ -439,8 +783,8 @@ function sheet(theme: string, seed: number): string {
     figure{margin:0} figcaption{font-size:11px;color:#8a9098;margin-top:4px;text-align:center}
     img.missing{opacity:.25;filter:grayscale(1)}
   </style><h1>${key} — 배경 교체 검수</h1>
-  <p class="sub">위 = 앵커 4구역 · 아래 = 카드 24장 (왼쪽 지금 / 오른쪽 새로). 캐릭터·동작·소품이 그대로인지, 배경이 앵커와 같은지 본다.</p>
-  <div class="anchors">${anchorRow}</div>${rows}`;
+  <p class="sub">왼쪽 지금 / 오른쪽 새로. 인물이 공간 안에 있는지(조명·그림자 공유), 동작·소품이 그대로인지 본다.</p>
+  ${rows}`;
 }
 
 /**
@@ -487,7 +831,8 @@ const parseWorld = (s: string): [string, number] => {
   if (!WORLDS[`${t}.${n}`]) throw new Error(`알 수 없는 세계: ${s} (예: adventure:0)`);
   return [t, Number(n)];
 };
-const ALL: Array<[string, number]> = Object.keys(WORLDS).map((k) => {
+/** --all = 배경 대상 12세계만. 나머지 12세계는 기본 언덕 유지(편집장 확정). */
+const ALL: Array<[string, number]> = [...SELECTED].map((k) => {
   const i = k.lastIndexOf(".");
   return [k.slice(0, i), Number(k.slice(i + 1))];
 });
@@ -512,16 +857,27 @@ if (recropArg) {
     console.log(`교체 ${n}장`);
   } else { const [t, s] = parseWorld(applyArg); console.log(`교체 ${apply(t, s)}장`); }
 } else {
+  const idsArg = val("ids");
   const targets = worldArg ? [parseWorld(worldArg)] : flag("all") ? ALL : [];
-  if (!targets.length) {
-    console.log("사용법: --world <theme:seed> | --all | --sheet <theme:seed> | --apply <theme:seed|all>");
-    console.log(`세계 ${ALL.length}개 · 앵커 ${ALL.length * 4}장 · 카드 ${ALL.length * 24}장`);
+  if (!targets.length && !idsArg) {
+    console.log("사용법: --world <theme:seed> | --all | --ids <파일> | --sheet <theme:seed> | --apply <theme:seed|all>");
+    console.log(`배경 대상 ${ALL.length}세계 · 카드 ${ALL.length * 24 - KEEP.size}장 (랜딩 시연 ${KEEP.size}장 제외)`);
     process.exit(1);
   }
   const zoneArg = val("zone") as Zone | undefined;
   if (zoneArg && !ZONES.includes(zoneArg)) throw new Error(`--zone은 ${ZONES.join("|")} 중 하나`);
-  const opts = { anchorsOnly: flag("anchors-only"), force: flag("force"), zone: zoneArg };
+  const opts = { force: flag("force"), zone: zoneArg };
   const t0 = Date.now();
+  if (idsArg) {
+    const ids = readFileSync(idsArg, "utf8").split("\n").map((s) => s.trim()).filter(Boolean);
+    const list = ids.map((id) => {
+      const loc = findCard(id);
+      if (!loc) { failures.push(id); console.log(`  ❌ ${id}: 세계를 찾지 못함`); return null; }
+      return { ...loc, id };
+    }).filter(Boolean) as Array<{ theme: string; seed: number; id: string; zone: Zone }>;
+    console.log(`\n▶ 지정 ${list.length}장`);
+    await runCards(list, opts.force);
+  }
   for (const [t, s] of targets) await runWorld(t, s, opts);
   console.log(`\n── ${Math.round((Date.now() - t0) / 1000)}초 · 실패 ${failures.length}건`);
   if (failures.length) {
