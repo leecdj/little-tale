@@ -11,6 +11,7 @@ import {
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { markSlotSolved, markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
+import { bookQuoteFor } from "@/lib/appendix/bookQuote";
 
 /**
  * 무엇을 단서로 주는가 — **이 하나가 슬롯을 가른다.**
@@ -25,6 +26,11 @@ export interface ListenAndFindProps {
   /** 기본 word(슬롯 1). 같은 화면을 세 번 쓰지 않으려고 단서만 바꾼다. */
   clue?: ClueKind;
   slotIndex?: number;
+  /**
+   * 맞힌 순간 **책의 그 문장**을 보여주기 위한 본문. 없으면(또는 못 찾으면) 뜻풀이로 물러선다.
+   * 슬롯 1에서만 넘긴다 — 뜻풀이의 집은 "의미" 층인 슬롯 2다.
+   */
+  pages?: readonly { number: number; content?: string }[];
   onAllDone?: () => void;
 }
 
@@ -40,7 +46,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
@@ -97,6 +103,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
 
   if (!q) return null;
   const choices = visibleChoices(q, support);
+  /** 맞힌 낱말이 책에서 처음 나온 문장. 본문을 안 받았거나 못 찾으면 `null` → 뜻풀이로 물러선다. */
+  const quote = pages ? bookQuoteFor(pages, q.answer.word) : null;
   // 들려주는 것 — 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   const clueText = clue === "gloss" ? q.answer.gloss : q.answer.word;
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
@@ -195,9 +203,29 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
       </ul>
 
       {solved && (
-        // 불변식 1 — 축하만 하고 넘어가지 않는다. 뜻을 한 번 더 말해준다(PEER-E).
+        /*
+          불변식 1 — 축하만 하고 넘어가지 않는다. 뜻을 한 번 더 **들려준다**(PEER-E, 위 `pick`).
+          화면은 **책의 그 문장**을 보여준다(편집장 판정 2026-08-04): 부록은 "네 책에서 낱말이
+          걸어 나왔어요"라고 주장하는데 아이가 보는 건 사전 뜻풀이뿐이라 **증거가 없었다**.
+          낱말이 책에 실재하는 것 자체는 `check_book_prose.ts` 차단 게이트가 이미 강제한다.
+
+          ⚠️ 소리는 **뜻풀이 그대로** 둔다 — 책 문장은 씨딩된 적이 없어(`seed_appendix_tts.ts`는
+             낱말·뜻풀이만 굽는다) 읽히면 유저당 실비가 붙고 실패 위험도 는다.
+             그래서 귀(뜻)와 눈(문장)이 다른 말을 한다. 4~8세는 글을 못 읽는 쪽이 많아
+             가르치는 일은 여전히 소리가 하고, 문장은 "내 책"이라는 **증거** 노릇을 한다.
+          ⚠️ 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문장을 지어내면 그 주장이 거짓이 된다.
+        */
         <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3">
-          <p className="text-sm">{q.answer.gloss}</p>
+          {quote ? (
+            <>
+              <p data-testid="book-quote" className="text-sm leading-snug">{quote.sentence}</p>
+              <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                내 책 {quote.page}쪽
+              </span>
+            </>
+          ) : (
+            <p className="text-sm">{q.answer.gloss}</p>
+          )}
           <button
             type="button"
             data-testid="next-question"

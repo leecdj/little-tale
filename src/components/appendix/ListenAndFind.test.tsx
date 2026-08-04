@@ -144,3 +144,35 @@ test('완주하면 **그 슬롯 번호**가 기록된다 — 슬롯 1이 아니�
   expect(getAppendixProgress().solvedSlots).toContain(4);
   expect(getAppendixProgress().solvedSlots).not.toContain(1);
 });
+
+/**
+ * 부록은 "네 책에서 낱말이 걸어 나왔어요"라고 주장하는데, 아이가 보는 건 사전 뜻풀이뿐이라
+ * **증거가 없었다**(편집장 질문 2026-08-04). 맞힌 순간 책의 그 문장을 보여준다.
+ */
+const PAGES = [
+  { number: 3, content: '숲이 조용했어요.\n시냇물이 졸졸 흘렀어요.' },
+  { number: 7, content: '둥지가 흔들렸어요.' },
+];
+
+test('정답을 맞히면 책의 그 문장과 쪽이 뜬다 — "내 책"이라는 주장의 증거', () => {
+  const { container } = render(<ListenAndFind questions={QS} pages={PAGES} />);
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="book-quote"]')!.textContent)
+    .toBe('시냇물이 졸졸 흘렀어요.');
+  expect(container.querySelector('[data-testid="book-quote-page"]')!.textContent)
+    .toContain('3쪽');
+});
+
+test('책에서 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문장을 지어내지 않는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} pages={[{ number: 3, content: '숲이 조용했어요.' }]} />);
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
+  expect(container.textContent).toContain('뜻이에요');
+});
+
+test('본문을 안 넘기면 지금까지처럼 뜻풀이만 나온다 — 슬롯 2·4는 그대로다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" />);
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
+  expect(container.textContent).toContain('뜻이에요');
+});

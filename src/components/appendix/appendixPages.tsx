@@ -52,12 +52,14 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | "onset" | undefined> = {
  * 슬롯 활동 — 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
  * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
  */
-function SlotActivity({ questions, slot, clue, hasPaid, onPayClick }: {
+function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages }: {
   questions: ReturnType<typeof buildListenQuestions>;
   slot: number;
   clue: "word" | "gloss" | "onset";
   hasPaid: boolean;
   onPayClick: () => void;
+  /** 슬롯 1에만 온다 — 맞힌 순간 책의 그 문장을 보여주려고. */
+  pages?: readonly { number: number; content?: string }[];
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
@@ -72,7 +74,7 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick }: {
             hasPaid={hasPaid} onPayClick={onPayClick} />
         </>
       ) : (
-        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} />
+        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} />
       )}
     </div>
   );
@@ -107,7 +109,9 @@ export function buildAppendixLeaves({
             `null`은 **자식 자리**라 안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
         {ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity questions={listenQuestions} slot={slot.index}
-            clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} />
+            clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick}
+            /* 슬롯 1(만나기)에만 — 뜻풀이의 집은 "의미" 층인 슬롯 2다. */
+            pages={slot.index === 1 ? storyPages : undefined} />
         ) : slot.index === 5 && isSlotUnlocked(5, hasPaid) ? (
           <ParentTalkCard words={words} authorName={authorName}
             pages={storyPages ?? []} onGoToPage={onGoToPage} />
