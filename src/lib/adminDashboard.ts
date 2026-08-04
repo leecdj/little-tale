@@ -95,6 +95,29 @@ export interface ExperimentRow {
 }
 export const fetchExperimentResults = (from: string, to?: string | null) =>
   call<ExperimentRow[]>('admin_experiment_results', { p_from: from, p_to: to || null });
+
+/**
+ * 바이럴 체인. **이 목표에서 가장 중요한 숫자**다 — 광고 예산으로는 목표의 2.4%밖에
+ * 못 사므로(설계 §2), 나머지는 여기서 나와야 한다.
+ */
+export interface ViralStats {
+  payments: number; shares: number; views: number;
+  referred_visits: number; referred_payments: number;
+  share_rate: number | null; views_per_share: number | null;
+  view_to_visit: number | null; k_factor: number | null;
+}
+export const fetchViralStats = (r: Range) => call<ViralStats>('admin_viral_stats', args(r, false));
+
+/**
+ * K 판정. 1 이상이면 광고 없이 자가증식한다 — 그 아래는 유입을 계속 사야 한다는 뜻.
+ * 0.2는 "결제 5건이 새 결제 1건을 만든다"로, 유의미한 보조 채널의 하한으로 잡았다.
+ */
+export function kFactorVerdict(k: number | null): Verdict {
+  if (k == null || !Number.isFinite(k)) return 'unknown';
+  if (k >= 1) return 'good';
+  if (k >= 0.2) return 'ok';
+  return 'bad';
+}
 export const fetchThemeStats   = (days: number) => call<ThemeRow[]>('admin_theme_stats', { p_days: days });
 export const fetchUnitEconomics = (days: number) => call<UnitEconomics>('admin_unit_economics', { p_days: days });
 
@@ -196,7 +219,8 @@ export const STAGE_LABEL: Record<string, string> = {
   game_started: '게임 시작',
   game_skipped: '게임 건너뜀',
   game_cleared: '게임 완주',
-  share_created: '공유함',
+  share_created: '공유 링크 만듦',
+  share_viewed: '공유 링크 열림',
   pdf_downloaded: 'PDF 저장',
   error_shown: '오류 화면 봄',
   image_retry_clicked: '그림 다시 만들기',
