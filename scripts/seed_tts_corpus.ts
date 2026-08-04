@@ -11,6 +11,11 @@
  *   node scripts/seed_tts_corpus.ts --run      # 실제 씨딩 (generate-tts 순차 호출, IP 한도 페이싱)
  *   node scripts/seed_tts_corpus.ts --run --fast  # 페이싱 축소(자체 IP 한도 상향 후에만)
  *   node scripts/seed_tts_corpus.ts --run --limit 3  # 배포 직후 엔드투엔드 스모크(소액)
+ *   node scripts/seed_tts_corpus.ts --run --labels-only  # 힌트 카드 라벨만 (버블 구간 건너뜀)
+ *
+ * --labels-only가 있는 이유: 버블 구간은 이미 씨딩됐어도 **재저작 때마다 미스로 되돌아온다**
+ *   (문구가 바뀌면 해시가 바뀐다 — v7 챗 재저작 2026-08-04). 라벨만 승인받은 실행에서
+ *   버블 미스가 딸려 들어가면 승인 안 한 크레딧을 태운다. 범위를 명시적으로 자른다.
  * 필요 env(.env): VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
  *
  * ⚠️ --run은 Typecast 크레딧을 실제로 소모한다(1크레딧=1글자). 열거 리포트로 규모 확인 후 실행.
@@ -21,6 +26,7 @@ import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/compan
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { normalizeTextForTts } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
 import { synthPlanForBubble } from "../supabase/functions/_shared/tts/emotionForText.ts";
+import { stripLeadingEmoji } from "../src/lib/choiceCardArt.ts";
 
 const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
 const SEEDS = [0, 1, 2, 3];
@@ -44,6 +50,13 @@ type SeedItem = { text: string; prev?: string; next?: string; mode: "smart" | "p
 const nameFree = new Map<string, SeedItem>(); // 캐시 해시 동등 키(모드별) → 원문 튜플
 let nameBoundCount = 0;
 let nameBoundChars = 0;
+/**
+ * 힌트 카드 라벨 — 버블과 **다른 항목**이다. 프런트는 탭 시 문맥 없이 라벨 문자열만 보내므로
+ * (ChoiceCards → onSpeakLabel(stripLeadingEmoji(display)) → useQuestionAudio) 캐시 키가 preset 해시다.
+ * 여기 없으면 아이가 스피커를 누른 그 자리에서 실합성이 일어난다 = 탭→소리 지연의 하한.
+ */
+const nameFreeLabels = new Map<string, SeedItem>();
+let labelNameBoundCount = 0;
 
 for (const theme of THEMES) {
   for (const seed of SEEDS) {
@@ -94,6 +107,17 @@ for (const theme of THEMES) {
             nameBoundChars += a.length;
           }
         }
+        // 카드 라벨: 문맥 없이(prev/next 미전달) 프런트가 보내는 문자열 그대로 — 선두 이모지 strip 포함.
+        // 이름이 든 라벨(A/B 렌더가 다름)은 유저별이라 씨딩 제외 = 첫 유저가 1회 대납(버블과 같은 정책).
+        for (let i = 0; i < tA.choices.length; i++) {
+          const label = stripLeadingEmoji(tA.choices[i].display).trim();
+          if (!label) continue;
+          if (label !== stripLeadingEmoji(tB.choices[i].display).trim()) { labelNameBoundCount++; continue; }
+          const norm = normalizeTextForTts(label);
+          if (!nameFreeLabels.has(norm)) {
+            nameFreeLabels.set(norm, { text: label, mode: synthPlanForBubble(norm, "", "").mode });
+          }
+        }
         for (const c of tA.choices) {
           nextFrontier.push([...answers, { question: tA.questionBubble, answer: c.value, optionId: c.id }]);
         }
@@ -104,12 +128,18 @@ for (const theme of THEMES) {
   }
 }
 
-const items = [...nameFree.values()];
-const totalChars = items.reduce((s, it) => s + it.text.length, 0);
-const smartCount = items.filter((it) => it.mode === "smart").length;
-console.log(`이름 미포함(씨딩 대상): ${items.length}건(문맥 튜플 dedupe, smart ${smartCount}·preset ${items.length - smartCount}), ${totalChars.toLocaleString()}자`);
+const bubbleItems = [...nameFree.values()];
+const labelItems = [...nameFreeLabels.values()];
+const labelsOnly = process.argv.includes("--labels-only");
+const items = labelsOnly ? labelItems : [...bubbleItems, ...labelItems];
+const totalChars = bubbleItems.reduce((s, it) => s + it.text.length, 0);
+const labelChars = labelItems.reduce((s, it) => s + it.text.length, 0);
+const smartCount = bubbleItems.filter((it) => it.mode === "smart").length;
+console.log(`이름 미포함(씨딩 대상): ${bubbleItems.length}건(문맥 튜플 dedupe, smart ${smartCount}·preset ${bubbleItems.length - smartCount}), ${totalChars.toLocaleString()}자`);
 console.log(`  (크레딧은 본문 기준 추정 — smart의 prev/next가 크레딧에 포함되는지 미확인: 첫 --run에서 잔량 대조)`);
+console.log(`힌트 카드 라벨(씨딩 대상, preset·문맥없음): ${labelItems.length}건, ${labelChars.toLocaleString()}자 — 이름 포함 ${labelNameBoundCount}건 제외`);
 console.log(`이름 포함(유저별 합성, 씨딩 제외): ${nameBoundCount}건 관측(중복 포함), ~${nameBoundChars.toLocaleString()}자`);
+if (labelsOnly) console.log(`--labels-only: 버블 ${bubbleItems.length}건을 건너뛰고 라벨 ${labelItems.length}건만 실행한다`);
 
 if (!process.argv.includes("--run")) {
   console.log("\n[dry] --run 을 붙이면 실제 씨딩. 샘플 5문장:");
