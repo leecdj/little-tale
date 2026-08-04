@@ -78,5 +78,24 @@ test("[미리보기 BGM] 소리를 끌 수단이 화면에 있다", () => {
   // BGM이 계속 나는 화면에서 끄는 버튼이 없는 건 결함이다(2026-08-01 편집장 지적).
   // 아이가 자는 옆에서 부모가 책을 보는 상황이 실재한다.
   assert.match(preview, /onClick=\{sfx\.toggleMuted\}/, "소리 끄기 토글이 없다");
-  assert.match(preview, /aria-label=\{sfx\.muted \? "소리 켜기" : "소리 끄기"\}/, "토글 상태가 접근성 라벨에 반영되지 않는다");
+  // 라벨 **문구**가 아니라 "상태에 따라 갈린다"만 고정한다 — 문구는 카피라 바뀔 수 있고,
+  // 계약은 "꺼짐/켜짐이 스크린리더에 구분돼 들린다"까지다(2026-08-04 문구 통일 때 갱신).
+  assert.match(
+    preview,
+    /aria-label=\{sfx\.muted \? "소리 켜기[^"]*" : "소리 끄기[^"]*"\}/,
+    "토글 상태가 접근성 라벨에 반영되지 않는다",
+  );
+});
+
+test("[미리보기 BGM] 배경음 버튼이 **챗과 같은 아이콘·색 상태**를 쓴다", () => {
+  // 2026-08-04 결정 1-A. 전에는 이 버튼이 스피커(Volume2)였는데, 챗에서 스피커는
+  // **읽어주기(TTS)**를 뜻한다 — 같은 그림이 두 화면에서 다른 것을 켜고 껐다.
+  // 색 상태도 없어서 켜졌는지 꺼졌는지 색으로 알 수 없었다.
+  assert.match(preview, /<Music className="w-4 h-4"/, "배경음 버튼이 챗과 같은 음표 아이콘이 아니다");
+  assert.doesNotMatch(preview, /<Volume2\b/, "스피커 아이콘이 남아 있다 — 챗에서 그건 읽어주기다");
+  assert.match(
+    preview,
+    /sfx\.muted \? "text-muted-foreground opacity-40" : "text-primary bg-primary\/5"/,
+    "챗과 같은 켜짐/꺼짐 색 상태가 없다",
+  );
 });
