@@ -129,6 +129,27 @@ export function checkProse(input: {
     });
   }
 
+  // ── BLOCK 2-c. 이웃 쪽이 같은 말로 열리는 것 ──
+  // 편집장 지적 2026-08-04(자연 s2A): p13 회수와 p14 되짚기가 둘 다 "돌아가는 길…"로 열려
+  // 같은 장면을 두 번 읽는 것처럼 됐다. 장면이 바뀌었는데 첫 문장이 안 바뀌면 안 바뀐 것으로 읽힌다.
+  // 슬롯을 걷어낸 뒤 첫 5자로 본다 — {주인공:이는}/{주인공:이가} 차이에 속지 않으려고.
+  const opener = (p: string) =>
+    (p.split("\n")[0] ?? "")
+      .replace(/%[A-Z0-9_가-힣]+%|\{주인공[^}]*\}/g, "")
+      .replace(/\s+/g, "")
+      .slice(0, 5);
+  // 어간까지 본다 — "돌아가려던 순간"과 "돌아가는 길"은 앞 5자가 달라도 같은 동작으로 읽힌다
+  // (편집장 지적 2026-08-04, 모험 s0B). 첫 3자가 겹치면 같은 시작으로 본다.
+  for (let i = 1; i < pages.length; i++) {
+    const a = opener(pages[i - 1]), b = opener(pages[i]);
+    if (a.length >= 3 && b.length >= 3 && a.slice(0, 3) === b.slice(0, 3)) {
+      out.push({
+        level: "BLOCK", gate: "이웃 쪽 같은 시작",
+        detail: `p${i}·p${i + 1} 모두 "${a.slice(0,3)}…" — 장면이 바뀌었으면 첫 문장도 바뀐다`,
+      });
+    }
+  }
+
   // ── BLOCK 3. 기존 계약 승계 ──
   if (full.includes("—")) out.push({ level: "BLOCK", gate: "대시", detail: "voice-bible K1 위반" });
   const leftBrace = full.match(/\{(?!주인공)[^}]*\}/g);
