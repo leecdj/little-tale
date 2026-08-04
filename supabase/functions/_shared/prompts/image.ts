@@ -142,13 +142,16 @@ export function buildSettingAnchorBlock(setting?: string): string {
   if (!s) return "";
   return `
 ================================
-SETTING — SINGLE AUTHORITY (same across all 20 pages)
+WORLD — SINGLE AUTHORITY (same across the whole book)
 ================================
-This whole book takes place in: ${s}
-This is the SINGLE authority for WHERE this page happens. If the SCENE text names a
-different place, IGNORE it and keep THIS setting. Only the framing, sub-location within
-this setting, camera angle, and action change page to page — never relocate to an
-unrelated place.
+This whole book takes place in the world of: ${s}
+This is the SINGLE authority for WHICH WORLD this page belongs to. If the SCENE text names an
+unrelated world (a city, a spaceship, another season), IGNORE it and keep THIS world.
+
+WITHIN this world the story MOVES. The scene description below says where THIS page happens —
+follow it exactly, even when it differs from earlier pages. A stream bank, the grass beside it,
+and the field across the water are all the same world seen from different places.
+Never relocate to an unrelated world; DO move to the place this page names.
 ================================`.trim();
 }
 
@@ -437,13 +440,15 @@ REFERENCE PORTRAIT: The first image in this request is the official character po
 Copy ONLY character design — face, body, outfit, signature item, colors, art style.
 Do NOT copy the portrait's plain white background, studio framing, or centered full-body layout.
 This page is a full-bleed 1:1 square illustration — scene background must fill all four edges.
-Only change pose, expression, framing, and action within the story's setting for this moment.
+Only change pose, expression, framing, and action — the character design stays identical.
+The location may differ from other pages; this page's scene description says where it happens.
 `
     : referenceImageUrl || storyBible?.visualAnchor?.selectedImageUrl
     ? `
 REFERENCE: Use the character design from the reference/cover image.
 Keep the same face, colors, features, and overall appearance.
-Only change the pose, expression, and framing to match this scene (keep the same setting).
+Only change the pose, expression, and framing to match this scene. Keep the same character
+design and art style; this page's scene description says where it happens.
 `
     : '';
 
@@ -495,7 +500,8 @@ ${styleBlock}
 ${consistencyBlock}
 
 CRITICAL: The main character must look IDENTICAL to all other pages.
-Same colors, same features, same design. Only the pose, expression, framing, and action should change (same setting).`;
+Same colors, same features, same design. The pose, expression, framing, action, and LOCATION
+change page to page — this page's scene description says where it happens.`;
 }
 
 /**
