@@ -289,6 +289,10 @@ const RECIPES: Record<string, Recipe> = {
   "n-stream-dungji": { kind: "object", subject: `a round woven twig nest holding three small pale-blue eggs, drawn LARGE; NO child, NO branch, NO bird` },
   "n-stream-jilpeok": { kind: "actor", subject: `the child pulling one red boot up out of thick brown mud with effort, the mud stretching and clinging to the sole, a surprised open-mouth grin; drawn LARGE; NO scenery` },
   "n-stream-clover": { kind: "object", subject: `a single green clover with exactly FOUR heart-shaped leaflets around one center, drawn LARGE; exactly four leaves, NOT three, NO child, NO grass` },
+  // [분기 사전 2026-08-04] 네잎클로버·둥지가 분기 전용이 되면서 풀에서 빠지자
+  //   결정론 선택기가 이 둘을 새로 뽑기 시작했다 — 사전 풀이 바뀌면 도달 낱말이 바뀐다.
+  "n-stream-aseul": { kind: "actor", subject: `the child balancing on ONE stepping stone in the middle of water, both arms stretched wide out to the sides, body tilted, one foot lifted, a wobbly worried-but-excited face; drawn LARGE; NO scenery, NO other stones` },
+  "n-stream-pulsup": { kind: "object", subject: `a dense thick clump of tall green grass blades growing close together, taller in the middle, drawn LARGE filling the frame; NO child, NO flowers, NO ground` },
   "n-stream-doldari": { kind: "object", subject: `a row of five flat grey stepping stones laid across blue water in a line, drawn LARGE; NO child, NO bank, NO trees` },
   "n-stream-chalbang": { kind: "actor", subject: `the child stomping both boots down into shallow water, round water droplets bursting up in a ring around the feet, a delighted face; drawn LARGE; NO scenery` },
   "n-flower-pallang": { kind: "object", subject: `a single light pink flower petal tumbling in the air, tilted, with three curved motion arcs trailing behind it showing it fluttering; drawn LARGE; NO child, NO flower, NO scenery` },
