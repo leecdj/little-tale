@@ -1934,6 +1934,12 @@ const StoryStudio = () => {
    *
    * 실패(네트워크·429·402)하면 기존 스냅샷 복원으로 강등한다 — 저장 카드가 있으면 그걸 되살리고,
    * 없으면 기존 폴백 카드가 깔린다. 즉 재생은 **개선이지 새 단일 장애점이 아니다.**
+   *
+   * ⚠️ 재현이 "완전 동일"인 전제는 **서버 `COMPANION_LLM`(양념) flag가 OFF**라는 것이다.
+   *    ON이면 say 버블 1개를 gpt-4o가 매번 새로 써서(`story-questions` garnish, max 60토큰)
+   *    아이가 봤던 문장과 미세하게 달라진다 — 질문·카드·순서는 그대로라 진행은 안전하지만,
+   *    "보던 그 화면"이라는 성질은 그만큼 약해진다. 이 flag를 켤 땐 재생 요청에 양념 생략
+   *    파라미터를 함께 넣어야 한다(현재 없음 = Edge 변경 필요).
    */
   const replayPendingTurn = async (
     resume: Omit<SavedStory, 'id' | 'savedAt'>,
@@ -1946,6 +1952,11 @@ const StoryStudio = () => {
     );
     // 이름조차 없는 저장분은 서버가 턴을 렌더할 수 없다 — 스냅샷 복원이 그나마 낫다.
     if (!characterPayload) { restoreSavedCards(resume); return; }
+    // [검수 #939] 테마는 **폴백하지 않는다**(fail-closed). 팔레트가 테마별로 갈리므로 기본값을
+    // 밀어 넣으면 아이가 만들던 세계와 **다른 테마의 턴**이 렌더된다 — 폴백 카드보다 나쁘다.
+    // (`storyTheme` state는 MyLibrary가 같은 기록에서 실어 보낸 값이라 2순위로만 쓴다.)
+    const replayTheme = resume.storyTheme || storyTheme;
+    if (!replayTheme) { restoreSavedCards(resume); return; }
     setIsLoading(true);
     try {
       const response = await fetchWithTimeout(
@@ -1961,7 +1972,7 @@ const StoryStudio = () => {
             currentQuestionNumber: plan.questionNumber,
             totalQuestions,
             character: characterPayload,
-            storyTheme: resume.storyTheme || storyTheme || "adventure",
+            storyTheme: replayTheme,
             storyLevel: resume.storyLevel || "sprout",
             childName: isCompanionChatEnabled() ? (resume.customCharacter?.authorName ?? undefined) : undefined,
             variationSeed:

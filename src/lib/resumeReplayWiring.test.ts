@@ -82,3 +82,19 @@ test("🔴 [시드 정합] 재생 요청 입력을 복원본에서 읽는다 (�
     "시드를 복원본에서 안 읽는다 — 틀린 시드로 재생하면 아이가 보던 배경·목표쌍이 바뀐다",
   );
 });
+
+test("🔴 [테마 fail-closed] 테마를 모르면 재생하지 않는다 (기본값 밀어넣기 금지)", () => {
+  const fn = studio.match(/const replayPendingTurn[\s\S]*?\n  };/)?.[0] ?? "";
+  assert.ok(
+    /const replayTheme = resume\.storyTheme \|\| storyTheme;/.test(fn),
+    "테마 해석이 없다",
+  );
+  assert.ok(
+    /if \(!replayTheme\) \{ restoreSavedCards\(resume\); return; \}/.test(fn),
+    "테마 미상일 때 재생을 막지 않는다 — 다른 테마의 턴이 렌더돼 아이가 만들던 세계가 바뀐다",
+  );
+  assert.ok(
+    !/storyTheme:.*"adventure"/.test(fn),
+    "요청에 테마 기본값을 밀어 넣는다 — fail-closed가 무력화된다",
+  );
+});
