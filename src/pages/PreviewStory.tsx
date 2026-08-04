@@ -1400,6 +1400,7 @@ const PreviewStory = () => {
    */
   /** 부록은 유료 구간이다 — 무료 티저·CTA는 2d 범위. */
   const hasAppendix = !!appendixWords && hasPaidDigital;
+
   const hasPaidDigitalRef = useRef(hasPaidDigital);
 
   // [lazy 2026-08-02] 도달 기반 무료 이미지 생성 — 3·4쪽은 독자가 가까워질 때 굽는다

@@ -9,6 +9,7 @@ import {
   type SupportLevel,
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
+import { markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
 
 export interface ListenAndFindProps {
   questions: ListenQuestion[];
@@ -31,6 +32,8 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
+  /** 스피커를 한 번이라도 눌렀나 — 어포던스 맥동을 멈추는 신호. */
+  const [touched, setTouched] = useState(false);
 
   const { play } = useAppendixAudio();
   const q = questions[qi];
@@ -41,7 +44,9 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
    * 카드를 탭해 소리를 들을 수 있으므로 활동이 막히지 않는다.
    */
   useEffect(() => {
-    if (q) void play(q.answer.word, { auto: true });
+    if (!q) return;
+    void play(q.answer.word, { auto: true });
+    setActiveWord(q.answer.id);
   }, [q, play]);
 
   const pick = useCallback(
@@ -49,6 +54,7 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
       if (!q || solved) return;
       if (id === q.answer.id) {
         setSolved(true);
+        markWordSolved(q.answer.id);
         // 불변식 1 — 맞힌 순간 뜻을 들려준다(PEER-E). 화면 문구와 짝이다.
         // ⚠️ 낱말은 **일부러 안 울린다**: 정답 순간에 낱말+뜻이 겹치면 과다발화다
         //    (§5 "한 사건에 한 소리"). 아이는 방금 그 낱말을 들었고 카드도 눌렀다.
@@ -72,6 +78,7 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
     setQi((i) => i + 1);
     setSupport(initialSupport());
     setSolved(false);
+    setTouched(false);
   }, [qi, questions.length, onAllDone]);
 
   if (!q) return null;
@@ -79,11 +86,43 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
 
   return (
     <div className="flex h-full flex-col gap-3">
-      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+      {/*
+        🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
+        가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
+
+        무언 어포던스(game-design 스킬): 아직 아무것도 안 눌렀을 때만 **은은히 맥동**한다.
+        "여길 만져"만 몸으로 말하고, **대신 눌러주지는 않는다**(AI 자동 시연 폐기, 2026-07-23).
+      */}
+      <div className="flex flex-col items-center gap-1.5 pt-1">
+        <button
+          type="button"
+          data-testid="speak"
+          /**
+           * ⚠️ 포인터 전파를 끊는다 — 이 버튼은 페이지 **상단**에 있어 react-pageflip이
+           * 모서리 근처 눌림으로 보고 페이지 넘김을 시작한다(브라우저 실측: 탭하면 리프가
+           * 사라졌다). 카드는 중앙~하단이라 같은 일이 안 난다.
+           */
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={() => { setTouched(true); void play(q.answer.word); }}
+          aria-label="낱말 다시 듣기"
+          className={cn(
+            "grid h-16 w-16 place-items-center rounded-full border-[3px] border-primary",
+            "bg-primary/10 text-3xl transition-transform duration-200 active:scale-95",
+            !touched && !solved && "animate-pulse",
+          )}
+        >
+          <span aria-hidden>🔊</span>
+        </button>
+        <span className="text-[11px] text-muted-foreground">
+          {solved ? "잘했어요" : support > 0 ? "천천히 들어 볼까요" : "듣고 골라 봐"}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-center text-[11px] text-muted-foreground">
         {/* 헤더가 이미 "1 / 5 · 만나기"(슬롯 번호)를 쓴다 — 같은 문자열이면 헷갈리므로
-            여기는 **무엇의 순번인지** 붙인다(브라우저 검수에서 잡혔다). */}
+            여기는 **무엇의 순번인지** 붙인다. */}
         <span data-testid="q-index">낱말 {qi + 1} / {questions.length}</span>
-        {support > 0 && !solved && <span>천천히 들어 볼까요</span>}
       </div>
 
       <ul className="flex flex-col gap-2.5">
