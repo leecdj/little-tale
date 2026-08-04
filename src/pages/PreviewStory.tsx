@@ -31,12 +31,11 @@ import { shouldCelebrateBookComplete } from "@/lib/bookCompleteCelebration";
 import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
 import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
-import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
+import { PageStrip } from "@/components/book/PageStrip";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
-import { IllustrationRibbon } from "@/components/book/IllustrationRibbon";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -97,7 +96,7 @@ import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/pay
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
 import { cn } from "@/lib/utils";
-import { devPopup, devPreviewState, devPreviewPages, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
@@ -298,7 +297,14 @@ const PreviewStory = () => {
   const devPopupKey = devPopup();
   /** dev 전용 `?_state=paid-complete|paid-partial` — 결제 후 완독 화면 시각 검수(devPopupPreview.ts) */
   const devStateKey = devPreviewState();
-  const devDoneImages = devStateKey === "paid-complete" ? STORYBOOK_PAGE_COUNT : STORYBOOK_PAGE_COUNT - 2;
+  const devPaid = isPaidDevState(devStateKey);
+  /** 이 검수 상태에서 몇 장이 그려져 있나. `free-*`는 무료 경계 안에서만 논다(실코드와 같은 범위). */
+  const devDoneImages =
+    devStateKey === "paid-complete" ? STORYBOOK_PAGE_COUNT
+    : devStateKey === "paid-partial" ? STORYBOOK_PAGE_COUNT - 2
+    : devStateKey === "free-done" ? FREE_PREVIEW_PAGES
+    : FREE_PREVIEW_PAGES - 2; // free-drawing — 굽는 중
+
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
   const [isSharing, setIsSharing] = useState(false);
   /** 취소 진행 상태 — 공유와 분리한다(같이 쓰면 취소 중에 "링크 만드는 중…"이 뜬다, 검수 지적). */
@@ -317,7 +323,11 @@ const PreviewStory = () => {
   const [authorName, setAuthorName] = useState(
     devPopupKey || devStateKey ? DEV_POPUP_SAMPLE.authorName : FALLBACK_AUTHOR_NAME,
   );
-  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>();
+  // dev 검수 상태는 표지도 채운다 — 비워 두면 스트립 첫 칸이 "표지가 아직 안 그려졌다"로 읽혀
+  // 실제와 다른 인상을 준다(표지는 본문보다 먼저 굽는다).
+  const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(
+    () => (devStateKey ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined),
+  );
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>(
     () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT) : []),
   );
@@ -339,8 +349,16 @@ const PreviewStory = () => {
     exhausted: boolean;
   }>(() =>
     devStateKey
-      // 검수 상태는 "유료 배치가 재시도까지 소진하고 끝난 직후" — partial 폴백이 실제로 열리는 조건.
-      ? { status: "done", total: STORYBOOK_PAGE_COUNT, succeeded: devDoneImages, failed: STORYBOOK_PAGE_COUNT - devDoneImages, paidScope: true, exhausted: true }
+      // paid = "유료 배치가 재시도까지 소진하고 끝난 직후"(partial 폴백이 실제로 열리는 조건).
+      // free-drawing = 아직 굽는 중이라 status:"running" — 스트립의 "그리는 중" 표현이 여기서 갈린다.
+      ? {
+          status: devStateKey === "free-drawing" ? "running" : "done",
+          total: devPaid ? STORYBOOK_PAGE_COUNT : FREE_PREVIEW_PAGES,
+          succeeded: devDoneImages,
+          failed: devPaid ? STORYBOOK_PAGE_COUNT - devDoneImages : 0,
+          paidScope: devPaid,
+          exhausted: devStateKey !== "free-drawing",
+        }
       : { status: "idle", total: 0, succeeded: 0, failed: 0, paidScope: false, exhausted: false },
   );
   const [characterName, setCharacterName] = useState("");
@@ -1458,7 +1476,9 @@ const PreviewStory = () => {
    */
   const [dbLoadError, setDbLoadError] = useState(false);
   const [hasPaidDigital, setHasPaidDigital] = useState(
-    () => !!devStateKey || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true"),
+    // ⚠️ `devPaid`지 `devStateKey`가 아니다 — free-* 키는 결제 플래그를 세우면 안 된다(그러면
+    //    미결제 화면을 띄우려던 키가 결제 화면을 띄운다).
+    () => devPaid || (typeof sessionStorage !== "undefined" && sessionStorage.getItem("hasPaid") === "true"),
   );
   /**
    * generateAllImages가 "이 배치가 유료 스코프인가"를 판정할 때 쓴다. state를 직접 읽으면
@@ -1483,10 +1503,9 @@ const PreviewStory = () => {
    */
   const [appendixLockedOpen, setAppendixLockedOpen] = useState(false);
 
-  /** 낱말놀이로 들어가는 문 — 리본 초대장과 트랙 이름표가 공유한다. */
-  const goToAppendix = useCallback(() => {
-    handleBarJump(appendixEntryPage(STORYBOOK_PAGE_COUNT));
-  }, [handleBarJump]);
+  /* [2026-08-04 재설계] 낱말놀이로 들어가는 문(`goToAppendix`)은 삭제했다 — 리본 초대장이
+     유일한 소비자였고, 이제 스트립의 낱말놀이 칸 자체가 그 문이다. 칸은 `onJump`를 직접
+     부르므로 별도 진입 함수가 소비자 없는 orphan이 된다. */
 
   const hasPaidDigitalRef = useRef(hasPaidDigital);
 
@@ -2663,22 +2682,11 @@ const PreviewStory = () => {
         />
         <div className="relative px-[2.5vw] sm:px-4 py-3 sm:py-10 short:py-2">
           <div className="flex flex-col items-center w-full">
-            {/* [2026-08-04 결정 2-B] 삽화 완성 리본 — **책 위**. 아래 읽기 트랙과는 다른
-                정보라(만들어지는 중 vs 어디를 읽나) 책을 사이에 두고 떼어놓는다. 예전엔 둘이
-                10px 간격으로 붙어 색으로만 구분됐다.
-                `short:hidden` — 가로 폰은 "스크롤 0으로 책+읽어주기"가 계약(DESIGN §8.3)이고
-                치수 역산(SHORT_CHROME_PX)이 이 요소를 모른다. 넣으면 책 상단이 잘린다. */}
-            {storyPages.length > 0 && (
-              <IllustrationRibbon
-                imagesDone={imageProgress.imagesDone}
-                badgeDenom={imageProgress.badgeDenom}
-                barPct={imageProgress.barPct}
-                isActive={imageProgress.isActive}
-                canInvite={hasAppendix}
-                onInvite={goToAppendix}
-                className="mb-3 short:hidden"
-              />
-            )}
+            {/* [2026-08-04 재설계] 여기 있던 **삽화 완성 리본이 사라졌다**. 진행 표시는 이제
+                책 아래 `PageStrip`의 칸이 맡는다 — 아직 안 그려진 쪽은 빈 칸이고, 구워지는
+                대로 그림이 들어찬다. 별도 진행 바가 말하던 걸 칸이 그 자리에서 말한다.
+                (책 위·아래로 갈라 두 바를 떼어놓던 결정 2-B도 함께 폐기 — 갈라야 할 물건이
+                애초에 하나로 합쳐졌다.) */}
             {/* [감사 P0-1] 책 착지 — 첫 공개 1회. 지금까지는 조건 렌더가 참이 되는 순간 책이
                 그냥 나타나, 여정 최대 감정("내 책이 태어났다")에 연출이 0이었다.
                 이 컨테이너는 key가 없어 크게보기 토글·회전에도 remount되지 않는다(자식
@@ -2949,27 +2957,22 @@ const PreviewStory = () => {
               >
                 {isMobile ? (
                   <>
-                    {/* 삽화 진행은 이제 **책 위 리본**이 전담한다(결정 2-B) — 여기 남은 건
-                        결제 경계 안내뿐이다. 전에는 이 한 줄이 두 정보를 번갈아 보여줘서,
-                        데스크탑에서 "바"였던 것이 모바일에선 "글씨"로 강등돼 있었다. */}
-                    {!hasPaidDigital && (
-                      <p className="text-[11px] text-center text-muted-foreground leading-snug inline-flex items-center justify-center gap-1 w-full">
-                        {`무료 미리보기 ${FREE_PREVIEW_PAGES}장 · `}
-                        <Lock className="w-3 h-3 shrink-0" aria-hidden />
-                        {`${lockedPageCount}장 더`}
-                      </p>
-                    )}
-                    {/* 읽기 위치 — 책 위 리본과 다른 정보다. 저건 "그림이 몇 장 그려졌나",
-                        이건 "어디를 읽나". `-my-1`은 트랙 히트 영역(py-2)이 고정 바에서
-                        세로를 과하게 먹는 것을 상쇄한다(히트 영역 자체는 유지). */}
-                    <ReadingPositionBar
+                    {/* [2026-08-04 재설계] 바 셋(삽화 진행 · 읽기 위치 · 부록 위치)과
+                        `무료 N장 · 🔒 M장 더` 안내줄이 **이 한 줄로 합쳐졌다.**
+                        칸 하나 = 쪽 하나라 목적지가 그림이고, 그래서 설명이 필요 없다 —
+                        아이는 "7쪽"이 아니라 "공룡 나오는 데"로 기억한다.
+                        `-my-1`은 칸의 py-1이 고정 바에서 세로를 더 먹는 것을 상쇄한다. */}
+                    <PageStrip
                       currentPage={readStoryPage}
                       storyPageCount={STORYBOOK_PAGE_COUNT}
+                      freePreviewPages={FREE_PREVIEW_PAGES}
+                      hasPaid={hasPaidDigital}
+                      pages={displayPages}
+                      coverImageUrl={coverImageUrl}
                       appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
                       appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                       freeAppendixSlots={FREE_APPENDIX_SLOT}
-                      freePreviewPages={FREE_PREVIEW_PAGES}
-                      hasPaid={hasPaidDigital}
+                      drawing={imageProgress.isActive}
                       onJump={handleBarJump}
                       onLockedAppendix={() => setAppendixLockedOpen(true)}
                       className="-my-1"
@@ -3042,28 +3045,28 @@ const PreviewStory = () => {
                   </>
                 ) : (
                   <>
-                {/* [2026-08-04 결정 2-B] 여기 있던 **삽화 완성 진행바가 책 위로 올라갔다**
-                    (`IllustrationRibbon`). 12px 바 두 개가 10px 간격으로 붙어 색으로만
-                    구분되던 구조를 없앤 것이고, 덤으로 잠금 표시 중복도 사라졌다 —
-                    예전엔 두 바가 각자 잠금 대시를 그렸는데 분모가 달라(본문 20 vs 본문+부록
-                    25) 같은 사실이 **가로로 어긋난 두 자리**에 나왔다. 이제 잠금은 아래
-                    읽기 트랙만 그린다. */}
+                {/* [2026-08-04 재설계] 바 셋(삽화 진행 · 읽기 위치 · 부록 위치)과
+                    `무료 N장 · 🔒 M장 더` 안내줄이 **이 한 줄로 합쳐졌다.** 얇은 12px 선은
+                    "여기 눌러라"를 아이에게 말하지 못했고, 목적지가 숫자라 어디로 가는지도
+                    모른 채 눌러야 했다. 칸이 그림이면 둘 다 사라진다. 잠금은 접힌 칸 하나가
+                    말하므로 안내 텍스트도 필요 없다. 상세 = `PageStrip.tsx` 헤더. */}
                 <div className="space-y-3">
-                  {/* 읽기 위치 — 책 위 리본과 **다른 정보**다. 합치지 말 것:
-                      저건 "그림이 몇 장 그려졌나", 이건 "어디를 읽나". */}
-                  <ReadingPositionBar
+                  <PageStrip
                     currentPage={readStoryPage}
                     storyPageCount={STORYBOOK_PAGE_COUNT}
+                    freePreviewPages={FREE_PREVIEW_PAGES}
+                    hasPaid={hasPaidDigital}
+                    pages={displayPages}
+                    coverImageUrl={coverImageUrl}
                     appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
                     appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                     freeAppendixSlots={FREE_APPENDIX_SLOT}
-                    freePreviewPages={FREE_PREVIEW_PAGES}
-                    hasPaid={hasPaidDigital}
+                    drawing={imageProgress.isActive}
                     onJump={handleBarJump}
                     onLockedAppendix={() => setAppendixLockedOpen(true)}
                   />
-                  {/* 해금 CTA — 리본이 떠난 자리를 대신한다. 전에는 삽화 바 오른쪽 배지 자리에
-                      끼어 있어 폭이 좁았다(h-9 · 잘림 위험). 이제 전폭을 쓴다. */}
+                  {/* 해금 CTA — 스트립이 "무엇이 잠겼나"를 보여주면, 이 버튼이 "어떻게 여나"를
+                      맡는다. 전폭을 쓴다(옛 배지 자리 h-9는 잘림 위험이 있었다). */}
                   {imageProgress.showUnlockCta && (
                     <Button
                       variant="hero"
@@ -3072,11 +3075,6 @@ const PreviewStory = () => {
                     >
                       {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
                     </Button>
-                  )}
-                  {!hasPaidDigital && (
-                    <p className="text-xs text-center text-muted-foreground">
-                      무료 미리보기 {FREE_PREVIEW_PAGES}장 · <Lock className="inline w-3 h-3 -mt-0.5" aria-hidden /> {lockedPageCount}장 더
-                    </p>
                   )}
                 </div>
 
