@@ -12,7 +12,7 @@
 | 이니셔티브 | 상태 | 진실 |
 |---|---|---|
 | **6테마 재저작 (챗→책 20p→미리보기)** | **챗 재저작 진행 중(편집장)** — 완료 시 커플링 3종 갱신(`companionCoverArt`·`companionCoverCrisis`·`previewTeaserProse`) + DEFER 재유입(조연 43장·helper 지시서·uncast 2차·안전 judge·표지 저작 갱신) | `docs/superpowers/specs/2026-08-03-six-theme-rewrite-plan.md` |
-| **책 부록 5장 (4~8세 단어학습)** | 설계 v2 확정(5장·여정·시청각 기준) · **Phase 1(읽기 위치 바) 완료**(PR#900 · 프로덕션 배포 READY 실측 · 이력 = `history/sprint-log/2026-08-04-reading-position-bar.md`) · 다음 = **Phase 2**(사전 + 슬롯 1 + 무대·CTA = 전환 가설 최소 단위, 계획 미작성). 본문 15p 재편과 **분리**돼 있다(불변식 6·S11이 본문 페이지 수 참조 0건을 강제) | `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` + `plans/2026-08-04-reading-position-bar.md` |
+| **책 부록 5장 (4~8세 단어학습)** | 설계 v2 확정(5장·여정·시청각 기준) · **Phase 1(읽기 위치 바) 완료**(PR#900 · 프로덕션 배포 READY 실측 · 이력 = `history/sprint-log/2026-08-04-reading-position-bar.md`) · **Phase 2a~2d 완료**(사전·슬롯 1·2·4·5·부록 지도) · **낱말 사전 6테마 전량 저작 완료**(PR#929·930·931·933·936 + growth = 250 표제어 = 고유 240 + 범용 10). 다음 = ⑴**슬롯 3 조각 게임**(선행조건 U9가 6테마 전 경로에서 성립 — `game-design` 스킬 먼저) ⑵**TTS 씨딩 `--run` 1회**(500건·6,856자, 캐시 히트는 0원) ⑶진입 아르페지오 중단(스펙 §7.2 ④ — 청취 판정이라 사람 몫). 본문 15p 재편과 **분리**돼 있다(불변식 6·S11이 본문 페이지 수 참조 0건을 강제) | `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` + `plans/2026-08-04-reading-position-bar.md` |
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = LATER(QA 3건·후반 붕괴 원인 축) | `docs/superpowers/specs/2026-07-09-sprout-reliability-layered-roadmap.md` + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NEXT(tts 결제 검증·레이트리밋 계정 축)·DEFER(W3·W5) | `docs/audits/2026-07-28-security-remediation-plan.md` |
