@@ -27,11 +27,11 @@ import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
-  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, hourInZone, bookLangDemand,
+  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
   kFactorVerdict, MARKET_UTC_OFFSET,
   stageLabel, themeLabel,
-  type BookLangRow, type DailyRow, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
-  type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
+  type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
 
@@ -176,6 +176,21 @@ function FunnelBars({
   );
 }
 
+/**
+ * 표 아래 한 줄 — **"그래서 무엇을 하나"**.
+ *
+ * 숫자만 있으면 보는 사람이 매번 해석을 새로 한다. 계기판이 하루 3분짜리가 되려면
+ * 해석이 화면에 붙어 있어야 한다 — 특히 이 화면을 보는 사람이 한 명뿐이고,
+ * 그 한 명이 매번 "이게 무슨 뜻이었지"를 다시 떠올려야 한다면 계기판이 아니라 숙제다.
+ */
+function Reading({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-3 border-t border-border pt-2.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
+      {children}
+    </p>
+  );
+}
+
 /** 지표 묶음의 경계. 12개가 한 줄로 이어지면 어디까지가 한 주제인지 안 보인다. */
 function GroupLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -202,6 +217,8 @@ const AdminDashboard = () => {
   const [bookLangs, setBookLangs] = useState<BookLangRow[]>([]);
   const [expRows, setExpRows] = useState<ExperimentRow[]>([]);
   const [viral, setViral] = useState<ViralStats | null>(null);
+  const [coverage, setCoverage] = useState<DimensionCoverage | null>(null);
+  const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -230,7 +247,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u, bl, vr] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov, qd] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -240,10 +257,12 @@ const AdminDashboard = () => {
         fetchUnitEconomics(90),
         fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
         fetchViralStats({ ...r, days: Math.max(days, 30) }),
+        fetchCoverage({ ...r, days: Math.max(days, 30) }),
+        fetchQuestionDropoff({ ...r, days: Math.max(days, 30) }),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
-      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr);
+      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setCoverage(cov); setQuestions(qd);
 
       /**
        * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
@@ -459,33 +478,81 @@ const AdminDashboard = () => {
 
         {/* KPI 카드 — 클릭하면 아래 상세가 바뀐다 */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <KpiCard label="홈 방문" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
-          <KpiCard label="미리보기 도달" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="홈 방문" sub="첫 화면을 본 사람" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
           <KpiCard
             label="전환율" value={pct(conversion)} verdict={conversionVerdict(conversion)}
             sub={`생사선 4.66%`} onClick={() => setFocus('funnel')} active={focus === 'funnel'}
           />
-          <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
-          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} />
-          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} />
+          <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`결제 실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
+          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub="결제 완료분 합계" />
+          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
           <KpiCard
             label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
-            sub={`${kpi?.images_today ?? 0}장`}
+            sub={`오늘 그린 ${kpi?.images_today ?? 0}장 · 장당 58원`}
           />
           <KpiCard
             label="책 품질 폴백" value={pct(quality?.fallback_rate ?? null)} verdict={fallbackVerdict(quality?.fallback_rate ?? null)}
-            sub={`저작 ${quality?.authored ?? 0} · 폴백 ${quality?.fallback ?? 0}`}
+            sub={`덜 좋은 방법으로 만든 비율 (${quality?.fallback ?? 0}/${(quality?.authored ?? 0) + (quality?.fallback ?? 0)})`}
           />
-          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`완성 ${kpi?.stories?.completed ?? 0}`} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="진행 중 방치" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="테마 종류" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="유입경로" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
+          <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`끝까지 간 책 ${kpi?.stories?.completed ?? 0}`} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
         </div>
 
         {focus === 'funnel' && (
-          <Section title="퍼널" note="칸 사이 숫자가 이탈률입니다. 가장 큰 구멍이 굵게 표시됩니다." open>
+          <>
+          <Section
+            title="퍼널 — 사람이 지나가는 순서"
+            note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
+            open
+          >
             <FunnelBars rows={funnel} worst={drop} />
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              여기 숫자는 <b className="text-foreground">사람 수</b>입니다(세션당 1회).
+              채팅 질문은 답할 때마다 세는 다른 척도라 아래 별도 표로 뺐습니다 — 섞으면
+              "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다.
+            </p>
           </Section>
+
+          <Section
+            title="질문별 이탈 — 몇 번째에서 지치나"
+            note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
+            right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
+          >
+            {questions.length === 0 ? <Empty what="채팅 답변" /> : (
+              <ol className="space-y-0">
+                {questions.map((row, i) => {
+                  const prev = questions[i - 1];
+                  const lost = prev && prev.answers > 0
+                    ? ((prev.answers - row.answers) / prev.answers) * 100 : null;
+                  return (
+                    <li key={row.q} className="flex items-center gap-2 py-1">
+                      <span className="w-8 shrink-0 text-[11px] text-muted-foreground">Q{row.q}</span>
+                      <span className="h-4 flex-1 overflow-hidden rounded-sm bg-muted">
+                        <span
+                          className="block h-4 rounded-sm bg-primary"
+                          style={{ width: `${Math.max(2, row.remaining_pct ?? 0)}%` }}
+                        />
+                      </span>
+                      <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-foreground">
+                        {row.answers}
+                      </span>
+                      <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground">
+                        {lost != null && lost > 0 ? `-${Math.round(lost)}%` : '—'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              Q1은 없습니다 — 서버가 일부러 Q2부터 셉니다(첫 질문은 화면 진입만으로도 올라
+              숫자가 오염됩니다). 그래서 <b className="text-foreground">Q2가 분모</b>입니다.
+            </p>
+          </Section>
+          </>
         )}
 
         {focus === 'theme' && (
@@ -506,6 +573,12 @@ const AdminDashboard = () => {
                 </BarChart>
               </ResponsiveContainer>
             )}
+            <Reading>
+              <b className="text-foreground">시작</b>은 그 테마로 만들기 시작한 책,
+              <b className="text-foreground"> 완성</b>은 끝까지 간 책입니다. 둘의 차이가 크면
+              그 테마의 이야기가 중간에 지치게 만든다는 뜻이라, 그 테마의 챗 흐름을 먼저 봅니다.
+              어느 테마가 인기인지는 <b className="text-foreground">시작</b>이 답합니다.
+            </Reading>
           </Section>
         )}
 
@@ -537,6 +610,12 @@ const AdminDashboard = () => {
                 </table>
               </div>
             )}
+            <Reading>
+              광고 링크를 <code>littletale.co.kr/?src=insta</code>처럼 만들면 여기서 갈립니다.
+              <b className="text-foreground"> 방문은 많은데 결제율이 0</b>이면 트래픽은 사는데
+              고객은 못 사는 광고라 끄는 게 맞습니다. <b className="text-foreground">direct</b>는
+              출처 표시 없이 들어온 방문입니다.
+            </Reading>
           </Section>
         )}
 
@@ -582,13 +661,43 @@ const AdminDashboard = () => {
               ))}
             </div>
           )}
+          <Reading>
+            셋이 같이 오르면 유입이 는 것이고, <b className="text-foreground">방문만 오르고
+            결제가 그대로면</b> 트래픽은 샀는데 제품이 못 받은 것입니다. 결제만 튀는 날은
+            대개 공유·입소문이라 <b className="text-foreground">바이럴</b> 표를 같이 봅니다.
+          </Reading>
         </Section>
 
         {/* 두 표를 나눈 이유: 이 제품은 채팅은 한국어로 하고 **책만** 다른 언어를 고른다.
             한국 방문자가 영어 책을 만들 수 있으므로 "어디서 왔나"와 "무엇을 원했나"는
             다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
         <GroupLabel>성장</GroupLabel>
-        <Section title="시장별 (방문자)" note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준." right={`${markets.length}개 시장`}>
+        <Section
+          title="시장별 (방문자)"
+          note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준."
+          right={coverage ? `계측 ${pct(coverage.market_coverage)}` : undefined}
+        >
+          {/**
+           * 🔴 커버리지를 표보다 **먼저** 보여준다.
+           *
+           * 차원은 2026-08-04에 붙었고, 그 이전 데이터는 축이 비어 있다. 이걸 안 알리면
+           * 표본 몇 건짜리 시장 표를 보고 **나라를 고르게 된다**. 못 잰 양을 드러내는 것이
+           * 숨기는 것보다 낫다 — 안 보이면 "왜 합계가 안 맞지"라는 더 나쁜 혼란이 온다.
+           *
+           * ⚠️ 'unknown'은 시장이 아니라 **측정 상태**라 표에서 뺐다(서버 이벤트는 방문자
+           * 언어를 모른다). 그래서 표가 비어도 계측이 고장난 게 아니다.
+           */}
+          {coverage && (coverage.market_coverage ?? 0) < 50 && (
+            <p className="mb-3 rounded-xl border border-border bg-muted p-2.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              <b className="text-foreground">이 표는 아직 판단 근거가 아닙니다.</b> 시장이 기록된
+              이벤트가 <b className="text-foreground">{pct(coverage.market_coverage)}</b>뿐입니다
+              (측정 이후 {coverage.measured}건 중 {coverage.market_tagged}건).
+              <br />
+              차원 계측은 2026-08-04에 붙었습니다 — 그 이전 {coverage.legacy}건은 축이 비어 있는 게
+              정상이고, 서버가 올리는 이벤트는 방문자 언어를 알 수 없습니다. 실제 방문자가
+              들어오면 채워집니다.
+            </p>
+          )}
           {markets.length === 0 ? <Empty what="방문" /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
@@ -688,6 +797,12 @@ const AdminDashboard = () => {
               </BarChart>
             </ResponsiveContainer>
           )}
+          <Reading>
+            <b className="text-foreground">방문이 몰리는 시간</b>에 광고를 트고, 결제 막대가 같이
+            서는 시간을 우선합니다(방문만 많고 결제가 없는 시간대는 구경만 하는 시간입니다).
+            저장은 UTC 하나로 하고 화면이 현지시로 바꿔 보여줍니다 — 위 시장 선택을 바꾸면
+            그 나라 시계로 다시 그려집니다.
+          </Reading>
         </Section>
 
         {/* 🔴 바이럴 — 이 목표에서 가장 중요한 숫자. 광고로는 목표의 2.4%밖에 못 산다. */}
@@ -767,6 +882,13 @@ const AdminDashboard = () => {
                   </tbody>
                 </table>
               </div>
+              <Reading>
+                판정 규칙은 둘입니다 — <b className="text-foreground">군당 전환 30건 이상</b>이고
+                차이가 <b className="text-foreground">우연으로 설명되지 않을 때</b>(95%)만 승자를
+                말합니다. 그 전에는 눈에 보이는 차이가 대부분 우연이라, 믿고 제품을 바꾸면
+                되돌릴 근거조차 안 남습니다. 분모는 <b className="text-foreground">미리보기 도달</b>
+                (페이월 앞의 진짜 분모)입니다.
+              </Reading>
             </Section>
           );
         })()}
@@ -774,15 +896,26 @@ const AdminDashboard = () => {
         <GroupLabel>돈</GroupLabel>
         <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가)." right={unit ? won(unit.ltv_krw) : undefined}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} />
-            <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`${unit?.repeat_buyers ?? 0}명`} />
+            <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} sub="한 번이라도 산 사람" />
+            <KpiCard label="재구매율" value={pct(unit?.repeat_rate ?? null)} sub={`2권 이상 산 사람 ${unit?.repeat_buyers ?? 0}명`} />
             <KpiCard label="LTV" value={won(unit?.ltv_krw ?? 0)} sub="1인 누적 결제" />
             <KpiCard
               label="가입→결제"
               value={unit?.signup_to_pay_hours ? `${unit.signup_to_pay_hours}시간` : '—'}
-              sub="중앙값"
+              sub="가입부터 첫 결제까지"
             />
           </div>
+          <Reading>
+            퍼널 카운터로는 원천적으로 못 보는 것들입니다 — 이건 <b className="text-foreground">결제
+            원장</b>에서 직접 셉니다(개인 행은 나가지 않고 집계만 합니다).
+            <br />
+            <b className="text-foreground">LTV</b> = 한 사람이 지금까지 쓴 총액. 단품 판매라
+            대부분 1권 값이고, 이 값이 객단가보다 뚜렷이 크면 재구매가 돌기 시작한 것입니다.
+            <b className="text-foreground"> 재구매율</b>이 광고비 상한을 정합니다 — 높을수록 한 명을
+            데려오는 데 더 써도 됩니다.
+            <b className="text-foreground"> 가입→결제</b>가 길어지면 결제 결심에 시간이 걸린다는
+            뜻이라, 미리보기에서 설득이 덜 됐는지 봅니다.
+          </Reading>
         </Section>
 
         <GroupLabel>문제</GroupLabel>
@@ -801,6 +934,12 @@ const AdminDashboard = () => {
               ))}
             </ul>
           )}
+          <Reading>
+            <b className="text-destructive">빨간 굵은 줄</b>은 로그인·결제가 막힌 것으로,
+            <b className="text-foreground"> 같은 순간 Slack으로도 갑니다</b>(한 명만 겪어도 즉시).
+            나머지는 지켜보는 항목이라 3명부터 알립니다. 숫자는 <b className="text-foreground">겪은
+            사람 수</b>이지 발생 횟수가 아닙니다 — 한 사람이 다섯 번 실패해도 1로 셉니다.
+          </Reading>
         </Section>
 
         <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">

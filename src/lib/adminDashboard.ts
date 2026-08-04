@@ -89,6 +89,29 @@ export const fetchErrorFeed    = (r: Range) => call<ErrorRow[]>('admin_error_fee
 export const fetchMarketStats  = (r: Range) => call<MarketRow[]>('admin_market_stats', args(r, false));
 export const fetchBookLangStats = (r: Range) => call<BookLangRow[]>('admin_book_language_stats', args(r, false));
 
+/**
+ * 계측 커버리지 — **"이 표를 믿어도 되나"**에 답한다.
+ *
+ * 차원(시장·책 언어)은 2026-08-04에 붙었다. 그 이전 데이터는 축이 비어 있는 게 정상이고,
+ * 이후에도 서버 이벤트는 방문자 언어를 모른다. 커버리지를 안 보여주면 표본 몇 건짜리
+ * 시장 표를 보고 **나라를 고르게 된다** — 숨기는 것보다 못 잰 양을 드러내는 편이 낫다.
+ */
+export interface DimensionCoverage {
+  total: number; measured: number; legacy: number;
+  market_tagged: number; market_coverage: number | null;
+  books: number; book_lang_tagged: number; book_lang_coverage: number | null;
+}
+export const fetchCoverage = (r: Range) => call<DimensionCoverage>('admin_dimension_coverage', args(r, false));
+
+/**
+ * 질문별 이탈 — **퍼널과 척도가 다르다.** 여기 숫자는 "답변 횟수"이지 세션 수가 아니다.
+ * 그래서 퍼널에 섞지 않고 따로 본다(섞으면 `chat_q2 34 > story_start_clicked 25`처럼
+ * 위아래가 모순된 순서가 나온다 — 실제로 그랬다).
+ * q1은 없다: 서버가 의도적으로 q2부터 센다("q1 카운트는 오염된다").
+ */
+export interface QuestionRow { q: number; answers: number; remaining_pct: number | null }
+export const fetchQuestionDropoff = (r: Range) => call<QuestionRow[]>('admin_question_dropoff', args(r));
+
 /** 실험 결과 원수. 판정은 `experiments.ts`의 `experimentVerdict`가 한다(테스트 동반). */
 export interface ExperimentRow {
   variant: string; visits: number; previews: number; paywalls: number; payments: number;
