@@ -46,7 +46,7 @@ test("authored 에피소드 B분기 — goal 선택에 따라 Q4·Q9·Q10 문장
   const q4b = renderAuthoredTurn({ ...base, q: 4, state: { goalId: "magic.goal.1", lastOptionId: "magic.goal.1", lastChoice: "우는 꼬마 요정을 웃게 하기" } });
   assert.match(q4b.say[0], /요정을 웃게 해 주자/);              // ep.goalResults[1]
   const q9b = renderAuthoredTurn({ ...base, q: 9, state: { goalId: "magic.goal.1", lastOptionId: "magic.celebrate.0", lastChoice: "엉덩이 춤을 추기" } });
-  assert.match(q9b.say[1], /아기 별도 반짝/);                   // ep.echoes[1] — B경로도 별이 닫힘 (수렴)
+  assert.match(q9b.say[1], /아기 별도 하늘로/);                 // ep.echoes[1] — B경로도 별이 닫힘 (수렴)
 });
 
 test("authored Q5 — 걸림돌·놀이(v2): 도구 없는 놀이 버블 + 선택", async () => {
@@ -64,7 +64,7 @@ test("authored Q7 — 단일 큰 위기(v2, 동료활약) + 위기 질문", asyn
   const { renderAuthoredTurn } = await import("./companionTemplates.ts");
   const base = { theme: "magic", seed: 0, childName: "민준", heroName: "별이" };
   const t = renderAuthoredTurn({ ...base, q: 7, state: { goalId: "magic.goal.0", lastOptionId: "magic.ep0.mid0.a", lastChoice: "후다닥 서두르기" } });
-  assert.match(t.say.join(" "), /하늘이 너무 높|날아오르지 못/);
+  assert.match(t.say.join(" "), /하늘이 여전히 너무 높|날지 못해/);
   assert.equal(t.questionBubble, "어떻게 아기 별을 하늘로 보내지?");
   assert.match(t.choices[0].id, /^magic\.cs4\./);
 });
