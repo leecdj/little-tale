@@ -101,14 +101,43 @@ test("buildPageImagePrompt: 주인공 얼굴 가림 방지 가드", () => {
   assert.match(prompt, /face must stay clearly visible/i);
 });
 
-test("buildPageImagePrompt: setting 전달 시 SETTING 단일권위 앵커 주입", () => {
+test("buildPageImagePrompt: setting 전달 시 WORLD 단일권위 앵커 주입", () => {
   const prompt = buildPageImagePrompt(
     character, 4, "Ruby at a busy playground.", undefined, minimalBible,
     { attachedReferencePortrait: true, theme: "adventure", setting: "숲속 시냇물" },
   );
-  assert.match(prompt, /SETTING — SINGLE AUTHORITY/);
+  assert.match(prompt, /WORLD — SINGLE AUTHORITY/);
   assert.match(prompt, /숲속 시냇물/);
-  assert.match(prompt, /IGNORE it and keep THIS setting/i);
+  assert.match(prompt, /IGNORE it and keep THIS world/i);
+});
+
+// ── [L2 2026-08-04] 세계는 고정, 장소는 이동 ──
+test("무대 앵커가 세계는 잠그되 장소 이동은 허용한다", () => {
+  const prompt = buildPageImagePrompt(
+    character, 6, "", undefined, minimalBible,
+    { attachedReferencePortrait: true, setting: "숲속 시냇물",
+      sceneSpec: { cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+        action: "징검다리를 건넜어요.", crowd: "none", emotion: "joyful",
+        scenery: "the far bank across the stream" } as never },
+  );
+  assert.match(prompt, /WITHIN this world the story MOVES/);
+  assert.match(prompt, /even when it differs from earlier pages/);
+  assert.match(prompt, /the far bank across the stream/, "그 쪽 무대가 프롬프트에 실려야 한다");
+});
+
+test("이동을 막던 옛 문구가 남아 있지 않다 — 무대 4단계의 선행 조건", () => {
+  const prompt = buildPageImagePrompt(
+    character, 6, "", undefined, minimalBible,
+    { attachedReferencePortrait: true, setting: "숲속 시냇물" },
+  );
+  for (const banned of [
+    "never relocate to an unrelated place",
+    "within the story's setting",
+    "(same setting)",
+    "keep the same setting",
+  ]) {
+    assert.ok(!prompt.includes(banned), `이동 금지 문구가 남아 있다: ${banned}`);
+  }
 });
 
 test("buildPageImagePrompt: setting 없으면 SETTING 블록 없음(회귀)", () => {
@@ -116,7 +145,7 @@ test("buildPageImagePrompt: setting 없으면 SETTING 블록 없음(회귀)", ()
     character, 4, "Ruby scene.", undefined, minimalBible,
     { attachedReferencePortrait: true, theme: "adventure" },
   );
-  assert.doesNotMatch(prompt, /SETTING — SINGLE AUTHORITY/);
+  assert.doesNotMatch(prompt, /WORLD — SINGLE AUTHORITY/);
 });
 
 test("buildPageImagePrompt: consistency 블록이 세팅 relocate 금지로 정정됨", () => {
@@ -133,7 +162,7 @@ test("buildCoverImagePrompt: setting 전달 시 앵커 주입", () => {
     character, "adventure", "루비", "Ruby on a hill.", minimalBible,
     { attachedReferencePortrait: true, setting: "숲속 시냇물" },
   );
-  assert.match(prompt, /SETTING — SINGLE AUTHORITY/);
+  assert.match(prompt, /WORLD — SINGLE AUTHORITY/);
   assert.match(prompt, /숲속 시냇물/);
 });
 
@@ -221,7 +250,7 @@ test("buildPageImagePrompt: sceneSpec와 setting 동시 전달 → SETTING 블�
     sceneSpec: spec,
     setting: "마법의 숲 속 작은 마을",
   });
-  assert.match(p, /SETTING — SINGLE AUTHORITY/, "sceneSpec 경로에서도 SETTING 단일권위 블록이 있어야 함");
+  assert.match(p, /WORLD — SINGLE AUTHORITY/, "sceneSpec 경로에서도 WORLD 단일권위 블록이 있어야 함");
   assert.match(p, /마법의 숲 속 작은 마을/, "setting 텍스트 본문 포함");
   assert.ok(p.includes("EXACTLY 1 CHARACTER"), "캐스트 블록도 여전히 방출");
 });

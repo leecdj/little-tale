@@ -1347,13 +1347,25 @@ const GROWTH_S3_B_COLS: EpisodeSceneColumns = {
 //    잔여 uncast 생물(꼬물이·어미 새·엄마 부엉이·형제 분기 카메오)은 여전히 action 텍스트 담당. ══
 
 // ── nature 시드0(시냇가) 공용 무대·소품 ──
-const NAT0_STREAM_DAY =
-  "a clear woodland stream bank in bright morning light — shallow sparkling water over smooth grey pebbles, " +
-  "soft grassy banks dotted with small wildflowers, one tall leafy tree rising beside the water";
-const NAT0_STREAM_DUSK =
-  "a clear woodland stream bank at dusk — soft orange evening light glinting on the water, " +
-  "soft grassy banks, one tall leafy tree rising beside the water";
-
+// ── [L2 무대 4단계 2026-08-04] nature 시드0 — 글의 4단계와 같은 단계 ──
+// 옛 정의는 DAY/DUSK 2단계였고 20장 중 17장이 같은 문자열이었다(그림이 닮는 직접 원인).
+// 이제 ①출발 ②첫 시도 장소 ③본 무대 ④귀로로 나누고, **단계마다 빛도 함께** 바꾼다.
+// ⚠️ 팔레트 5색은 고정이다 — 빛의 방향·세기만 바뀐다(편집장 확정: 색을 갈지 않고 각도를 갈아 끼움).
+const NAT0_S1_STREAM_MORNING =
+  "the near bank of a woodland stream in early morning light — shallow sparkling water over smooth grey pebbles, " +
+  "a row of flat stepping stones crossing to the far side, soft grassy bank dotted with tiny wildflowers, " +
+  "low golden light coming from the left, long soft shadows";
+const NAT0_S2_GRASS_PATCH =
+  "a small patch of clover growing in tall grass beside the stream bank, seen close to the ground — " +
+  "dense green clover leaves filling the lower half, tall grass blades leaning in from the sides, " +
+  "the stream visible as a bright ribbon behind, bright mid-morning light from above";
+const NAT0_S3_CLOVER_FIELD =
+  "a wide open clover field on the far side of the stream — a broad sweep of green clover reaching to a low ridge, " +
+  "one large pale boulder standing near the middle, tall grass walls at the edges, " +
+  "high midday light, short shadows, the stream no longer in view";
+const NAT0_S4_STREAM_EVENING =
+  "the near bank of the same woodland stream at evening — the same stepping stones now catching warm orange light, " +
+  "the water dark and calm, grass in soft shadow, low warm light coming from the right, long shadows the other way";
 const NAT0_STONES =
   "the stepping stones — a line of five flat, round grey stones crossing the shallow stream";
 const NAT0_NEST =
@@ -1372,52 +1384,52 @@ const NAT0_FEATHER = "the gift feather — one small soft cream-white feather";
 // ── nature 시드0 A분기(네잎클로버 찾기 — 위기: 풀숲 빽빽·길 잃을 뻔) ──
 // ⚠️ p2 물놀이(%PLAY_ACT%)·p8 대응(%OBSTACLE_ACT%)·p9 한 잎씩 보기(%MID_ACT%)·p13(%SOL1_ACT%)·p17(%CELEBRATE_ACT%)은 선택 변수 — 고정 불가.
 const NATURE_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES, NAT0_NEST] },
-  2: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES, NAT0_NEST] },
-  3: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_STONES] },
-  4: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_STONES] },
-  5: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_STONES] },
-  6: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES, NAT0_NEST] },
-  7: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES] },
-  8: { scenery: NAT0_STREAM_DAY, props: [NAT0_MUD] },
-  9: { scenery: NAT0_STREAM_DAY, props: [NAT0_CLOVER_FIELD] },
-  10: { scenery: NAT0_STREAM_DAY, props: [NAT0_CLOVER_FIELD] },
-  11: { scenery: NAT0_STREAM_DAY, props: [NAT0_TALL_GRASS, NAT0_CLOVER_FIELD] },
-  12: { scenery: NAT0_STREAM_DAY, props: [NAT0_TALL_GRASS] },
-  13: { scenery: NAT0_STREAM_DAY, props: [NAT0_TALL_GRASS] },
-  14: { scenery: NAT0_STREAM_DAY, props: [NAT0_ROCK, NAT0_CLOVER_FIELD] },
-  15: { scenery: NAT0_STREAM_DAY, props: [NAT0_ROCK, NAT0_CLOVER_FIELD] },
-  16: { scenery: NAT0_STREAM_DAY, props: [NAT0_FOURLEAF, NAT0_ROCK, NAT0_CLOVER_FIELD] },
-  17: { scenery: NAT0_STREAM_DAY, props: [NAT0_FOURLEAF, NAT0_ROCK] },
-  18: { scenery: NAT0_STREAM_DUSK, props: [NAT0_FOURLEAF, NAT0_NEST] },
-  19: { scenery: NAT0_STREAM_DUSK, props: [NAT0_FOURLEAF, NAT0_NEST, NAT0_STONES] },
-  20: { scenery: NAT0_STREAM_DUSK, props: [NAT0_FOURLEAF, NAT0_STONES] },
+  1: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
+  2: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
+  3: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
+  4: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
+  5: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
+  6: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_STONES, NAT0_NEST] },
+  7: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_STONES] },
+  8: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_MUD] },
+  9: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_CLOVER_FIELD] },
+  10: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_CLOVER_FIELD] },
+  11: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_TALL_GRASS, NAT0_CLOVER_FIELD] },
+  12: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_TALL_GRASS] },
+  13: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_TALL_GRASS] },
+  14: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_ROCK, NAT0_CLOVER_FIELD] },
+  15: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_ROCK, NAT0_CLOVER_FIELD] },
+  16: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_FOURLEAF, NAT0_ROCK, NAT0_CLOVER_FIELD] },
+  17: { scenery: NAT0_S3_CLOVER_FIELD, props: [NAT0_FOURLEAF, NAT0_ROCK] },
+  18: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_FOURLEAF, NAT0_NEST] },
+  19: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_FOURLEAF, NAT0_NEST, NAT0_STONES] },
+  20: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_FOURLEAF, NAT0_STONES] },
 };
 
 // ── nature 시드0 B분기(둥지 지키기 — 위기: 바람에 둥지 기울어짐) ──
 // 아기 새·어미 새 = 생물이라 props 금지(둥지·받침 가지·깃털만 pin). 기울기·낙하는 action이 담당.
 // p15–16 나뭇가지 받침은 프로즈 고정(%MID_ACT% 디폴트 "나뭇가지로 받치기"와 별개 — 선택과 무관하게 안전).
 const NATURE_S0_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES, NAT0_NEST] },
-  2: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES, NAT0_NEST] },
-  3: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_STONES] },
-  4: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  5: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  6: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_STONES] },
-  7: { scenery: NAT0_STREAM_DAY, props: [NAT0_STONES] },
-  8: { scenery: NAT0_STREAM_DAY, props: [NAT0_MUD] },
-  9: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  10: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  11: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  12: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  13: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  14: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST] },
-  15: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_BRANCH] },
-  16: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_BRANCH] },
-  17: { scenery: NAT0_STREAM_DAY, props: [NAT0_NEST, NAT0_BRANCH] },
-  18: { scenery: NAT0_STREAM_DUSK, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER, NAT0_FOURLEAF] },
-  19: { scenery: NAT0_STREAM_DUSK, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER] },
-  20: { scenery: NAT0_STREAM_DUSK, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER] },
+  1: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
+  2: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
+  3: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
+  4: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  5: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  6: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
+  7: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES] },
+  8: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_MUD] },
+  9: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  10: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  11: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  12: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  13: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  14: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
+  15: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_BRANCH] },
+  16: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_BRANCH] },
+  17: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_BRANCH] },
+  18: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER, NAT0_FOURLEAF] },
+  19: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER] },
+  20: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER] },
 };
 
 // ── nature 시드1(꽃밭) 공용 무대·소품 ──
