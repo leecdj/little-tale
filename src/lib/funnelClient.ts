@@ -87,7 +87,16 @@ export type ClientFunnelStage =
    * 계약·근거는 서버 화이트리스트(`_shared/clientFunnelStages.ts`)의 같은 블록 주석.
    * ⚠️ "안 들린다"가 아니라 **"복구가 발동했다"**를 센다 — 발동 자체가 결함의 흔적이다.
    */
-  | 'bgm_silence_recovered';
+  | 'bgm_silence_recovered'
+  /**
+   * [미리보기 봉투 2026-08-04 · 결정 5-A] 티저 오퍼 3단. 계약·근거는 서버 화이트리스트
+   * (`_shared/clientFunnelStages.ts`)의 같은 블록 주석.
+   * `teaser_offered`가 분모, `opened/skipped`가 분자다 — 셋의 합이 안 맞는 만큼이
+   * **아무것도 안 하고 떠난 아이**이고, 그게 봉투 UI가 만들어낸(또는 없앤) 이탈이다.
+   */
+  | 'teaser_offered'
+  | 'teaser_opened'
+  | 'teaser_skipped';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 

@@ -1,0 +1,146 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+
+/**
+ * 미리보기 "반딧불 봉투" 배선 가드 (편집장 결정 1-E · 2-B · 3-A · 4-B · 5-A, 2026-08-04)
+ *
+ * ## 왜 소스 검사인가
+ * 지키려는 계약이 전부 **호출 위치**와 **인자**다 — "합성을 어디서 착수했는가", "무엇을 넘기지
+ * 않았는가", "두 목록이 한 쌍인가". 렌더 테스트로는 위치를 볼 수 없고, 위치가 틀리면 화면은
+ * 멀쩡한데 목적만 조용히 사라진다(낭독이 5초 늦게 붙어도 소리는 나므로 아무도 모른다).
+ * `previewImagePersistWiring.test.ts`·`audioStartGateWiring.test.ts`와 같은 방침.
+ */
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+
+const studio = read("src/pages/StoryStudio.tsx");
+const narration = read("src/lib/teaserNarration.ts");
+const parcel = read("src/components/PreviewOfferParcel.tsx");
+const chatLog = read("src/components/studio/StudioChatLog.tsx");
+const gate = read("src/lib/ttsFallbackGate.ts");
+const clientStages = read("src/lib/funnelClient.ts");
+const serverStages = read("supabase/functions/_shared/clientFunnelStages.ts");
+
+// ── 2-B 낭독: "그림과 동시에"는 합성 시점이 만든다 ─────────────────────────────
+
+test("[2-B] 티저 낭독 합성은 산문이 확정되는 지점(이미지 호출 전)에서 착수한다", () => {
+  const prefetchAt = studio.indexOf("prefetchTeaserNarration(");
+  const imageCallAt = studio.indexOf("PREVIEW_STAGE.IMAGE");
+  assert.ok(prefetchAt > 0, "prefetchTeaserNarration 호출이 없다 — 낭독이 항상 늦게 붙는다");
+  assert.ok(imageCallAt > 0, "PREVIEW_STAGE.IMAGE 기준점이 사라졌다 — 이 테스트를 먼저 고칠 것");
+  assert.ok(
+    prefetchAt < imageCallAt,
+    "합성 착수가 이미지 생성보다 뒤다 — 이미지 대기(수십 초)가 합성을 덮어주지 못해 " +
+      "낭독이 그림보다 5초 늦게 붙는다(이 기능의 목적이 통째로 사라진다)",
+  );
+});
+
+test("[2-B] 재생은 프리페치된 텍스트만 — 여기서 합성을 새로 시작하지 않는다", () => {
+  const playBody = narration.slice(
+    narration.indexOf("export async function playTeaserNarration"),
+    narration.indexOf("export function stopTeaserNarration"),
+  );
+  assert.ok(playBody.length > 0, "playTeaserNarration이 사라졌다");
+  assert.ok(
+    !playBody.includes("synthesize("),
+    "재생 경로가 합성을 착수한다 — 낭독이 늦게 붙고, 산문이 빈 경우 폴백(rawScene = 영어 " +
+      "프롬프트 문자열)을 아이에게 읽어주게 된다",
+  );
+  assert.match(
+    playBody,
+    /pending\.text !== t/,
+    "프리페치 슬롯과 텍스트가 일치할 때만 재생하는 가드가 없다",
+  );
+});
+
+test("[2-B] 오퍼 카피는 여전히 무음 — 낭독 대상은 티저 산문 한 문장뿐", () => {
+  assert.match(
+    gate,
+    /if \(lastMessage\?\.block\) return null;/,
+    "block 붙은 메시지(티저 오퍼)를 무음으로 두는 가드가 사라졌다 — 오퍼 카피를 다시 읽어주면 " +
+      "봉투를 여는 순간에 목소리가 겹친다(2026-08-04 ccb0d47f가 되돌려진 것)",
+  );
+});
+
+test("[2-B] 다음 턴·이탈 시 낭독을 끊는다 — 두 목소리 금지", () => {
+  assert.ok(
+    studio.includes("stopTeaserNarration"),
+    "stopTeaserNarration 호출이 하나도 없다 — 티저 낭독이 다음 질문 버블 음성과 겹친다",
+  );
+  assert.match(
+    studio,
+    /useEffect\(\(\) => stopTeaserNarration, \[\]\)/,
+    "언마운트 정리가 없다 — 화면을 떠나도 낭독이 따라온다(유령 낭독)",
+  );
+});
+
+test("[2-B · 검수 FAIL 재현] '읽어주기 끄기'가 티저 낭독도 멈춘다", () => {
+  // 이 버튼은 bubbleSequencer.stop()·questionAudio.stop()을 부르지만 티저 낭독은 **다른
+  // 엘리먼트**(teaserNarration 모듈 전역)라 그 둘로는 멈추지 않는다. 셋이 한 블록에 있어야
+  // "즉시 중단"이라는 버튼의 약속이 참이 된다.
+  const offBranch = studio.slice(
+    studio.indexOf("bubbleSequencer.stop();"),
+    studio.indexOf("aria-pressed={readAloud}"),
+  );
+  assert.ok(offBranch.length > 0, "읽어주기 토글 OFF 분기를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.ok(
+    offBranch.includes("stopTeaserNarration()"),
+    "읽어주기를 꺼도 티저 낭독이 끝까지 흘러나온다 — 소리를 끈 아이에게 소리가 계속 난다",
+  );
+});
+
+// ── 1-E 봉투: 챗 크롬을 넘기지 않는다 ────────────────────────────────────────
+
+test("[1-E] 봉투는 아바타·이름표를 받지 않는다 — 말풍선 크롬 제거가 '다르다'의 실체", () => {
+  const call = chatLog.slice(
+    chatLog.indexOf("<PreviewOfferParcel"),
+    chatLog.indexOf("/>", chatLog.indexOf("<PreviewOfferParcel")),
+  );
+  assert.ok(call.length > 0, "PreviewOfferParcel 렌더가 없다");
+  assert.ok(!call.includes("aiName"), "aiName을 넘기고 있다 — 이름표가 붙으면 다시 말풍선이 된다");
+  assert.ok(!call.includes("aiImageUrl"), "aiImageUrl을 넘기고 있다 — 아바타가 붙으면 다시 말풍선이 된다");
+  assert.ok(
+    !parcel.includes("AvatarPortrait"),
+    "봉투 컴포넌트가 아바타를 그린다 — 챗 크롬을 지우는 것이 이 변경의 목적이다",
+  );
+});
+
+test("[4-B] 스킵은 남기되 약한 링크 — 아이에게 '안 볼 자유'는 남는다", () => {
+  assert.ok(parcel.includes("onSkip"), "스킵 경로가 사라졌다");
+  assert.match(parcel, /나중에 볼래/, "스킵 링크 문구가 없다");
+});
+
+// ── 3-A 빛: 진행률을 빛으로만 말하지 않는다 ──────────────────────────────────
+
+test("[3-A] 대기 단계는 빛과 함께 progressbar·텍스트 라벨을 든다", () => {
+  const generating = parcel.slice(
+    parcel.indexOf('phase === "generating"'),
+    parcel.indexOf('phase === "done"'),
+  );
+  assert.ok(generating.length > 0, "generating 분기가 없다");
+  assert.match(generating, /role="progressbar"/, "진행률이 빛으로만 표현된다 — 스크린리더에 정보 0");
+  assert.match(generating, /aria-valuenow=/, "aria-valuenow가 없어 진행률을 읽을 수 없다");
+  assert.match(generating, /previewProgressLabel/, "텍스트 라벨이 없다 — 저시력 사용자에게 색만 남는다");
+  assert.match(parcel, /--parcel-lit/, "빛의 세기를 진행률로 넘기는 배선이 없다(3-A의 실체)");
+});
+
+// ── 5-A 계측: 클라와 서버 화이트리스트는 한 쌍이다 ───────────────────────────
+
+test("[5-A] 티저 계측 3종이 클라·서버 양쪽 목록에 있다", () => {
+  for (const stage of ["teaser_offered", "teaser_opened", "teaser_skipped"]) {
+    assert.ok(
+      clientStages.includes(`'${stage}'`),
+      `클라 ClientFunnelStage에 ${stage}가 없다`,
+    );
+    assert.ok(
+      serverStages.includes(`"${stage}"`),
+      `서버 화이트리스트에 ${stage}가 없다 — 한쪽만 고치면 전부 400 "unknown stage"로 거부되고 ` +
+        `trackFunnel이 실패를 삼켜 "계측이 있는 줄 알고 0건"이 쌓인다(2026-08-01 실사고)`,
+    );
+    assert.ok(studio.includes(`trackFunnel("${stage}")`), `StoryStudio에서 ${stage}를 쏘지 않는다`);
+  }
+});

@@ -112,13 +112,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { readPendingStoryStart } from '@/lib/pendingStoryStart';
 import { trackFunnel } from '@/lib/funnelClient';
-import { devPopup, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { devPopup, DEV_POPUP_SAMPLE, type DevPopupKey } from "@/lib/devPopupPreview";
 import { shouldOfferPortraitReveal } from "@/lib/portraitReveal";
 import { PortraitRevealOverlay } from "@/components/studio/PortraitRevealOverlay";
 import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
+import {
+  prefetchTeaserNarration,
+  playTeaserNarration,
+  stopTeaserNarration,
+} from "@/lib/teaserNarration";
 
 type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
 
@@ -172,6 +177,47 @@ export interface Message {
   choices?: ChoiceOption[];
   /** 티저 done 카드에서 "계속 이야기하기"를 이미 눌렀는지 (버튼 숨김용) */
   previewContinued?: boolean;
+}
+
+/**
+ * dev 시각 검수용 티저 시드 — `?_popup=teaser-offer|teaser-wait|teaser-done`.
+ * 프로덕션에서는 `devPopup()`이 항상 null이라 빈 배열이다(죽은 코드).
+ * 세 단계를 각각 띄울 수 있어야 "봉투 하나가 세 얼굴을 갖는가"를 눈으로 볼 수 있다.
+ */
+function devPopupTeaserSeed(key: DevPopupKey | null): Message[] {
+  if (key === "teaser-offer") {
+    return [{
+      id: "dev-teaser",
+      text: buildPreviewOfferText("씩씩한 강아지랑 함께 가기"),
+      isAI: true,
+      block: "preview-offer",
+      previewPhase: "choice",
+    }];
+  }
+  if (key === "teaser-wait") {
+    return [{
+      id: "dev-teaser",
+      text: buildPreviewOfferText("씩씩한 강아지랑 함께 가기"),
+      isAI: true,
+      block: "preview-offer",
+      previewPhase: "generating",
+      previewProgress: 62,
+      previewProgressLabel: "그림을 그리고 있어!",
+    }];
+  }
+  if (key === "teaser-done") {
+    return [{
+      id: "dev-teaser",
+      text: "",
+      isAI: true,
+      block: "preview-offer",
+      previewPhase: "done",
+      previewProgress: 100,
+      previewImageUrl: DEV_POPUP_SAMPLE.teaserImageUrl,
+      previewStoryText: DEV_POPUP_SAMPLE.teaserStoryText,
+    }];
+  }
+  return [];
 }
 
 /** [T2] 이미 붙어 있는 카드와 같은가 — 같으면 메시지를 건드리지 않아 불필요한 리렌더·재저장이 없다. */
@@ -455,21 +501,10 @@ const StoryStudio = () => {
   const storyLevel = (location.state?.level as string | undefined) ?? restoredStart?.level;
   
   const [messages, setMessages] = useState<Message[]>(() =>
-    // dev `?_popup=teaser-done` — 티저 그림 공개(done) 카드를 실제 생성 없이 그대로 띄운다.
+    // dev `?_popup=teaser-offer|teaser-wait|teaser-done` — 봉투 3단계를 실제 생성 없이 그대로 띄운다.
     // 이 카드는 Q4 실플레이 + 이미지 생성을 거쳐야만 도달해 지금까지 화면 검수가 사실상 불가능했다
     // (팝업 7종을 같은 이유로 devPopupPreview가 이미 해결했다 — 같은 패턴·같은 DEV 가드).
-    devPopup() === "teaser-done"
-      ? [{
-          id: "dev-teaser",
-          text: "",
-          isAI: true,
-          block: "preview-offer",
-          previewPhase: "done",
-          previewProgress: 100,
-          previewImageUrl: DEV_POPUP_SAMPLE.teaserImageUrl,
-          previewStoryText: DEV_POPUP_SAMPLE.teaserStoryText,
-        } satisfies Message]
-      : [],
+    devPopupTeaserSeed(devPopup()),
   );
   const [isLoading, setIsLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(1);
@@ -914,9 +949,17 @@ const StoryStudio = () => {
     setChoicesReady(false);
     // 기존 질문 TTS 중단 (버블 TTS가 대체)
     questionAudio.stop();
+    // 새 턴이 시작되면 티저 낭독은 끝난 것으로 본다 — 두 목소리 금지(위 questionAudio.stop과 같은 이유).
+    stopTeaserNarration();
     bubbleSequencer.playBubbles(sayBubbles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayBubbles]);
+
+  /**
+   * [2-B] 티저 낭독 언마운트 정리 — 이 모듈은 DOM이 아니라 축복 엘리먼트로 재생하므로
+   * 화면을 떠나도 소리가 따라온다(useQuestionAudio S20과 같은 유령 낭독 경로).
+   */
+  useEffect(() => stopTeaserNarration, []);
 
   const lastSpokenRef = useRef<string>("");
   useEffect(() => {
@@ -1305,6 +1348,19 @@ const StoryStudio = () => {
         : "";
     if (!rawScene) throw new Error("프리뷰 데이터가 비어 있어요");
 
+    // [2-B 낭독 2026-08-04] 산문이 확정된 **바로 이 지점**에서 티저 낭독 합성을 착수한다.
+    //   아래 generate-images가 합성(콜드 4.5~5.5s)보다 길기 때문에, 그림이 뜨는 순간에는
+    //   음성이 이미 준비돼 있다 = "그림과 동시에". 그림이 뜬 뒤 합성을 시작하면 낭독은
+    //   항상 5초 늦게 붙는다(편집장이 관찰한 그 지연). 실패·미준비는 전부 무음 통과.
+    //   ⚠️ summaryStoryText가 빈 경우엔 하지 않는다 — 폴백(rawScene)은 영어 프롬프트 문자열이라
+    //      낭독 대상이 아니다(finishPreviewCard의 재생 조건도 같은 값을 본다).
+    prefetchTeaserNarration({
+      enabled: readAloud,
+      storyId: currentStoryId ?? ttsSessionIdRef.current,
+      childName: customCharacter?.authorName ?? undefined,
+      text: summaryStoryText,
+    });
+
     const previewSetting =
       typeof previewData?.setting === "string" && previewData.setting.trim()
         ? previewData.setting.trim()
@@ -1561,6 +1617,7 @@ const StoryStudio = () => {
   };
 
   const handlePreviewOfferSkip = (messageId: string) => {
+    trackFunnel("teaser_skipped"); // [5-A] 봉투를 안 열고 넘어간 아이 — offered 대비 비율이 이 UI의 비용
     setHasShownPreviewSample(true);
     // [편집장 2026-07-17] 거절 응답 버블("좋아! 계속 가보자!") 미노출 — 제안 카드를 조용히 거두고
     //   바로 다음 질문으로 (거절에 리액션을 달면 한 턴이 낭비된다).
@@ -1582,7 +1639,7 @@ const StoryStudio = () => {
       previewStoryText: result.storyText,
       previewImageUrl: result.imageUrl,
       // done 카드 캡션 제거(2026-07-22) — 그림+티저 산문만 보여준다. 빈 문자열로 이전 오퍼 문구를 비운다
-      //   (PreviewOfferBubble이 text 비면 헤더 <p>를 렌더하지 않음).
+      //   (PreviewOfferParcel이 text 비면 초대 <p>를 렌더하지 않음).
       text: "",
     });
     // [감사 P0-1] 첫 "내 이야기 그림" 공개 — 서비스가 파는 것(그림)의 첫 등장이자 무료→유료
@@ -1590,11 +1647,19 @@ const StoryStudio = () => {
     // (카드 탭)보다 낮았다. 조각이 트래커에 박히는 순간과 같은 '반짝'을 준다 — 에셋 추가 0
     // (기존 fragment-embed 재사용). 실패는 무음 통과(fail-open).
     sfx.play("fragment-embed");
+    // [2-B 낭독 2026-08-04] 그림이 확정된 이 순간에 티저 산문을 읽어준다. 합성은 파이프라인
+    //   중간(산문 확정 시점)에 이미 착수됐으므로 정상 경로에서는 대기가 없다 = 그림과 동시.
+    //   **오퍼 카피는 여전히 무음**이다(ttsFallbackGate) — 읽어주는 것은 이 한 문장뿐.
+    //   프리페치 안 된 텍스트(=산문이 비어 rawScene 폴백)는 모듈이 구조적으로 거른다.
+    void playTeaserNarration(result.storyText, readAloud);
     // 자동 진행 제거(2026-07-11): done 즉시 다음 질문이 밀고 들어와 그림 감상 시간이 0초였음
     // → "계속 이야기하기" 탭(onContinue)이 flushPendingQuestionAfterPreview를 호출한다.
   };
 
   const handlePreviewOfferGenerate = async (messageId: string) => {
+    trackFunnel("teaser_opened"); // [5-A] 봉투를 연 아이 — 이 후크의 분자
+    // 봉투 탭은 제스처다 — 여기서 언락해 두어야 티저 낭독(2-B)과 다음 질문 버블이 모바일에서 소리를 낸다.
+    unlockAudioOnGesture();
     const qa = previewEligibleAnswersRef.current;
     if (!qa || qa.length < 3) {
       toast({
@@ -2441,6 +2506,7 @@ const StoryStudio = () => {
             previewPhase: "choice",
           },
         ]);
+        trackFunnel("teaser_offered"); // [5-A] 이 후크의 분모 — opened/skipped와의 차이가 "침묵한 아이"
         setIsLoading(false);
         return;
       }
@@ -3165,6 +3231,11 @@ const StoryStudio = () => {
                   // 즉시 중단: 재생 중 오디오 정지 + 남은 버블 텍스트 전부 공개 + 선택지 표시
                   bubbleSequencer.stop();
                   questionAudio.stop();
+                  // 🔴 [검수 2026-08-04] 티저 낭독은 **별도 엘리먼트**로 재생된다(모듈 전역
+                  //   currentAudio). 위 두 stop()이 각자 들고 있는 엘리먼트와 다른 인스턴스라
+                  //   이 줄이 없으면 "읽어주기 끄기"를 눌러도 티저 낭독만 끝까지 흘러나온다 —
+                  //   버튼이 약속한 "즉시 중단"이 거짓이 된다.
+                  stopTeaserNarration();
                   if (sayBubbles.length > 0) {
                     setRevealedBubbleCount(sayBubbles.length);
                     setChoicesReady(true);
@@ -3262,6 +3333,9 @@ const StoryStudio = () => {
             onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
             onPreviewContinue={(id) => {
               unlockAudioOnGesture(); // 탭 제스처 — 다음 질문(Q5) 버블 자동재생 보장
+              // 티저 낭독이 아직 남아 있으면 여기서 끊는다 — 안 끊으면 다음 질문 버블 음성과
+              // 겹쳐 두 목소리가 된다(버블 시퀀서가 탭-스킵에서 pause하는 것과 같은 이유).
+              stopTeaserNarration();
               // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
               void flushPendingQuestionAfterPreview().then((ok) => {
                 if (ok) patchMessageById(id, { previewContinued: true });

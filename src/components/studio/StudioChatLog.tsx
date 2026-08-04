@@ -6,7 +6,7 @@
 import type { RefObject } from "react";
 import { ChatBubble } from "@/components/ChatBubble";
 import { TypingIndicator } from "@/components/ui/TypingIndicator";
-import { PreviewOfferBubble } from "@/components/PreviewOfferBubble";
+import { PreviewOfferParcel } from "@/components/PreviewOfferParcel";
 import { Button } from "@/components/ui/button";
 import { AVATAR_SIZE } from "@/components/ui/AvatarPortrait";
 import { BRAND_FACE_URL } from "@/components/ui/BrandFace";
@@ -90,7 +90,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
             if (msg.block === "preview-offer") {
               const phase = msg.previewPhase ?? "choice";
               return (
-                <PreviewOfferBubble
+                /* [1-E 2026-08-04] 아바타·이름표를 넘기지 않는다 — 이 순간은 말풍선이 아니라
+                   가운데 놓인 사물이다. 챗 크롬을 지우는 것이 "다르다"의 첫 번째 신호다. */
+                <PreviewOfferParcel
                   key={msg.id ?? `preview-${idx}`}
                   text={msg.text}
                   phase={phase}
@@ -99,8 +101,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   previewProgressLabel={msg.previewProgressLabel}
                   previewImageUrl={msg.previewImageUrl}
                   previewStoryText={msg.previewStoryText}
-                  aiName={companion ? (character?.name || "이야기 친구") : "이야기 친구"}
-                  aiImageUrl={aiAvatarUrl}
                   onGenerate={msg.id ? () => onPreviewGenerate(msg.id!) : undefined}
                   onSkip={msg.id ? () => onPreviewSkip(msg.id!) : undefined}
                   onContinue={msg.id && !msg.previewContinued ? () => onPreviewContinue(msg.id!) : undefined}
