@@ -7,7 +7,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkProse, endingForm, linesOf, ALLOWED_TOKENS } from "./check_book_prose.ts";
+import { checkProse, endingForm, linesOf, ALLOWED_TOKENS, checkCorpus } from "./check_book_prose.ts";
 
 /** 모든 차단 게이트를 통과하는 최소 산문 — nature/시냇가 20 표제어를 전부 담는다. */
 const CLEAN_PAGES = [
@@ -80,4 +80,36 @@ test("linesOf — 저작된 줄바꿈이 호흡의 단위다", () => {
 test("허용 토큰 목록이 companionBook.ts 치환과 같다", () => {
   assert.equal(ALLOWED_TOKENS.length, 8);
   assert.ok(ALLOWED_TOKENS.includes("%SOL1_ACT%"));
+});
+
+// ── 책 사이 검사 (2026-08-04 편집장 지적) ──
+// 한 권씩 보면 전부 통과하는데, 32권이 죄다 "이제 갈 시간이었어요."로 13장을 열고 있었다.
+test("checkCorpus — 13장 첫 줄이 겹치는 책이 있으면 차단한다", () => {
+  const dup = checkCorpus([
+    { label: "자연 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n뒷줄", "y", "z"] },
+    { label: "모험 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n다른 뒷줄", "y", "z"] },
+  ]);
+  assert.equal(dup.length, 1);
+  assert.equal(dup[0].gate, "13장 첫 줄 중복");
+  assert.match(dup[0].detail, /자연 s0A, 모험 s0A/);
+
+  // 음성 대조 — 첫 줄이 다르면 뒷줄이 같아도 통과한다
+  assert.deepEqual(
+    checkCorpus([
+      { label: "A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n같은 뒷줄", "y", "z"] },
+      { label: "B", pages: [...Array(12).fill("x"), "언덕을 내려가는 길이었어요.\n같은 뒷줄", "y", "z"] },
+    ]),
+    [],
+  );
+});
+
+test("저작된 후보 전권은 13장 첫 줄이 겹치지 않는다 — 실제 파일 대조", async () => {
+  const { readFileSync, readdirSync, existsSync } = await import("node:fs");
+  const dir = "docs/content/book-prose-candidates";
+  if (!existsSync(dir)) return; // 후보가 아직 없으면 건너뛴다
+  const books = readdirSync(dir).filter((f) => f.endsWith("-15p.json")).map((f) => {
+    const d = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as { label?: string; pages: string[] };
+    return { label: d.label ?? f, pages: d.pages };
+  });
+  assert.deepEqual(checkCorpus(books), [], "13장 첫 줄 중복");
 });
