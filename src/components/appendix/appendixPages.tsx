@@ -6,6 +6,7 @@ import { ListenAndFind } from "./ListenAndFind";
 import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
 import { AppendixMap } from "./AppendixMap";
+import { ParentTalkCard } from "./ParentTalkCard";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 
@@ -17,6 +18,9 @@ export interface BuildAppendixLeavesArgs {
   mobileSpread: boolean;
   hasPaid: boolean;
   onPayClick: () => void;
+  /** 슬롯 5(부모와)가 "나온 쪽"을 찾을 본문. 없으면 링크만 빠진다. */
+  storyPages?: readonly { number: number; content?: string }[];
+  onGoToPage?: (page: number) => void;
 }
 
 /**
@@ -74,7 +78,7 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick }: {
 }
 
 export function buildAppendixLeaves({
-  wordSet, theme, authorName, mobileSpread, hasPaid, onPayClick,
+  wordSet, theme, authorName, mobileSpread, hasPaid, onPayClick, storyPages, onGoToPage,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -100,6 +104,9 @@ export function buildAppendixLeaves({
         {ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity questions={listenQuestions} slot={slot.index}
             clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} />
+        ) : slot.index === 5 && isSlotUnlocked(5, hasPaid) ? (
+          <ParentTalkCard words={words} authorName={authorName}
+            pages={storyPages ?? []} onGoToPage={onGoToPage} />
         ) : !isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}
             hasPaid={hasPaid} onPayClick={onPayClick} />
