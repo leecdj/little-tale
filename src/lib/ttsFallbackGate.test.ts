@@ -114,28 +114,55 @@ test("(i) text는 trim되어 반환", () => {
   assert.equal(out, "안녕");
 });
 
-// ── [S16 · 감사 D-2] 티저 오퍼 발화 ─────────────────────────────────────────
+// ── 티저 오퍼 = 무음 (편집장 확정 2026-08-04, S16 낭독 철회) ──────────────────
 
-test("(S16-a) 오퍼: 직전 턴 sayBubbles 잔존(sayBubblesActive) 중에도 발화 → text", () => {
+test("(오퍼-1) 오퍼는 낭독하지 않는다 — 개인화 카피가 그림 등장 순간을 깨뜨렸다 → null", () => {
   const out = fallbackSpeechText({
     readAloud: true,
     companionOn: true,
     sayBubblesActive: true, // 티저 삽입 직후 — 직전 턴 버블이 남아 있는 실제 상태
-    lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+    lastMessage: {
+      text: "용기있는 다람쥐랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?",
+      block: "preview-offer",
+    },
     lastSpoken: "",
   });
-  assert.equal(out, "그림 한 장으로 먼저 볼래?");
+  assert.equal(out, null);
 });
 
-test("(S16-b) 오퍼 dedupe: 같은 오퍼 텍스트는 1회만 (phase 전환 재렌더에 재발화 금지)", () => {
-  const out = fallbackSpeechText({
-    readAloud: true,
-    companionOn: true,
-    sayBubblesActive: true,
-    lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
-    lastSpoken: "그림 한 장으로 먼저 볼래?",
-  });
-  assert.equal(out, null);
+test("(오퍼-2) 오퍼는 sayBubbles 잔존 여부와 무관하게 무음 → null", () => {
+  for (const sayBubblesActive of [true, false]) {
+    const out = fallbackSpeechText({
+      readAloud: true,
+      companionOn: true,
+      sayBubblesActive,
+      lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+      lastSpoken: "",
+    });
+    assert.equal(out, null, String(sayBubblesActive));
+  }
+});
+
+// 회귀 벽: 오퍼가 마지막일 때 **그 앞 질문**이 다시 낭독되면 안 된다(2026-07-12 버그 경로).
+// 오퍼를 lastSpeechCandidate 순회에서 빼는 방식으로 무음화하면 이 테스트가 깨진다.
+test("(오퍼-3) 오퍼가 마지막이면 앞 질문도 재낭독되지 않는다(벽 유지)", () => {
+  const msgs = [
+    { isAI: true, text: "Q4 질문" },
+    { isAI: false, text: "아이 답" },
+    { isAI: true, text: "오퍼", block: "preview-offer" },
+  ];
+  const candidate = lastSpeechCandidate(msgs);
+  assert.equal(candidate?.text, "오퍼"); // 앞 질문(Q4)이 아니라 오퍼에서 멈춘다
+  assert.equal(
+    fallbackSpeechText({
+      readAloud: true,
+      companionOn: true,
+      sayBubblesActive: false,
+      lastMessage: candidate,
+      lastSpoken: "", // 새로고침 재진입 = dedup 무력 상태
+    }),
+    null,
+  );
 });
 
 test("(S16-c) 불변식 유지: 오퍼라도 sayBubbles 보유면 재발화 금지(방어)", () => {
@@ -175,7 +202,7 @@ test("(S16-e) readAloud OFF면 오퍼도 무음", () => {
 
 // ── lastSpeechCandidate — 발화 후보 선택자 ──────────────────────────────────
 
-test("(S16-f) 후보: 마지막이 오퍼면 오퍼 반환", () => {
+test("(S16-f) 후보: 마지막이 오퍼면 오퍼 반환(발화용이 아니라 순회 종료용)", () => {
   const msgs = [
     { isAI: true, text: "Q4" },
     { isAI: false, text: "답" },
@@ -197,7 +224,7 @@ test("(S16-h) 후보: 사용자 메시지는 무시, AI 없으면 null", () => {
   assert.equal(lastSpeechCandidate([]), null);
 });
 
-test("(S16-i) OFF(비companion) 경로에서도 오퍼 발화 — companion 게이트 무관", () => {
+test("(S16-i) OFF(비companion) 경로에서도 오퍼 무음 — companion 게이트 무관", () => {
   const out = fallbackSpeechText({
     readAloud: true,
     companionOn: false,
@@ -205,5 +232,5 @@ test("(S16-i) OFF(비companion) 경로에서도 오퍼 발화 — companion 게�
     lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
     lastSpoken: "",
   });
-  assert.equal(out, "그림 한 장으로 먼저 볼래?");
+  assert.equal(out, null);
 });
