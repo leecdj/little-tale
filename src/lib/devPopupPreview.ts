@@ -70,12 +70,26 @@ export function devPopup(): DevPopupKey | null {
  * ⚠️ 픽스처가 결함을 가리지 않도록 **최소한만** 주입한다 — 결제 플래그·페이지·배치 종료 표식.
  *    게이트 판정(computeCompletionCard)·레이아웃·색은 전부 실코드가 그대로 계산한다.
  *
- * - `paid-complete`: 삽화 20장 전부 완성 → 완성 카드
- * - `paid-partial` : 배치가 재시도까지 소진하고 18장에서 멈춤 → 정직한 폴백 카드
+ * - `paid-complete` : 삽화 20장 전부 완성 → 완성 카드
+ * - `paid-partial`  : 배치가 재시도까지 소진하고 18장에서 멈춤 → 정직한 폴백 카드
+ * - `free-drawing`  : **미결제** · 무료 구간을 굽는 중 — 잠금·생성 표현이 동시에 보이는 상태
+ * - `free-done`     : **미결제** · 무료 구간 다 그림 — 결제 결정이 서는 그 화면
+ *
+ * 🔴 `free-*`가 이번에 추가됐다(2026-08-04). 그전엔 키가 paid 둘뿐이라 **미결제 화면을
+ *    브라우저로 띄울 경로가 0**이었다 — 잠금 표현이 단위 테스트로만 잠겨 있고 육안 미확인으로
+ *    남았다(읽기 위치 바 배치의 "미검증으로 남긴 것"). 미결제는 무료 구간 품질이 걸린 전환
+ *    구간이라(절대룰 #6) 검수 불가 상태로 두면 안 된다.
  */
-export type DevPreviewStateKey = "paid-complete" | "paid-partial";
+export type DevPreviewStateKey = "paid-complete" | "paid-partial" | "free-drawing" | "free-done";
 
-const STATE_KEYS: readonly DevPreviewStateKey[] = ["paid-complete", "paid-partial"];
+const STATE_KEYS: readonly DevPreviewStateKey[] = [
+  "paid-complete", "paid-partial", "free-drawing", "free-done",
+];
+
+/** 이 키가 결제자를 흉내내는가. `free-*`는 결제 플래그를 세우지 않는다. */
+export function isPaidDevState(key: DevPreviewStateKey | null): boolean {
+  return key === "paid-complete" || key === "paid-partial";
+}
 
 export function devPreviewState(): DevPreviewStateKey | null {
   if (!import.meta.env.DEV) return null;
@@ -83,6 +97,14 @@ export function devPreviewState(): DevPreviewStateKey | null {
   const raw = new URLSearchParams(window.location.search).get("_state");
   return raw && (STATE_KEYS as readonly string[]).includes(raw) ? (raw as DevPreviewStateKey) : null;
 }
+
+/** 검수용 삽화 4종 — 쪽마다 다른 URL이어야 한다(바로 아래 `devPreviewPages` 주석 참조). */
+const DEV_SAMPLE_SHOTS = [
+  "/assets/choice-cards/adventure.advance.0.webp",
+  "/assets/choice-cards/adventure.advance.1.webp",
+  "/assets/choice-cards/adventure.advance.2.webp",
+  "/assets/choice-cards/adventure.advance.3.webp",
+] as const;
 
 /** 검수용 20장 본문 — 실제와 같은 길이대여야 페이지 넘김·줄바꿈을 제대로 본다. */
 export function devPreviewPages(imagesDone: number, totalPages: number) {
@@ -92,7 +114,10 @@ export function devPreviewPages(imagesDone: number, totalPages: number) {
       "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠. 루비는 조심스럽게 손을 내밀었어요.",
     imagePrompt: "scene",
     // 실제 에셋을 쓴다 — 빈 사각형이면 카드 주변 여백·대비를 실물로 판정할 수 없다.
-    imageUrl: i < imagesDone ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined,
+    // ⚠️ **쪽마다 다른 URL**이어야 한다. 전 쪽에 같은 URL을 주면 페이월 티저 그리드(URL을 key로
+    //    쓴다)가 duplicate key 경고를 뿜어, 있지도 않은 결함처럼 보인다 — 프로덕션은 쪽마다
+    //    다른 Storage URL이라 재현되지 않는 **픽스처 아티팩트**다(2026-08-04 실측).
+    imageUrl: i < imagesDone ? DEV_SAMPLE_SHOTS[i % DEV_SAMPLE_SHOTS.length] : undefined,
     isGeneratingImage: false,
   }));
 }

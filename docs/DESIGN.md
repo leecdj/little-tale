@@ -207,7 +207,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 > **점(dot) 진행은 전부 이 컴포넌트로 교체.**
 - 채워진 별(`fill=primary`) = 완료, 흐린 별(`primary/20~30`) = 예정, 사이 연결선. 현재 위치 별은 `drop-shadow(0 0 5px hsl(12 80% 60%/.8))`로 빛남.
 - clip-path 별(아이콘 세트 확정 전 임시): `polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)`. → 확정 시 lucide `Star`(fill) 변형으로 교체(§9).
-- 용도: 캐릭터 3단계(1·2·3), 플립북(쪽수). AI 대화(sprout·companion)는 §7.8 StoryFragments로 대체 — Strong/OFF 경로만 별 유지.
+- 용도: 캐릭터 3단계(1·2·3). AI 대화(sprout·companion)는 §7.8 StoryFragments로 대체 — Strong/OFF 경로만 별 유지. **플립북 쪽수는 §8.3 `PageStrip`** — 별을 쓰지 않는다(점은 목적지가 숫자라 "어디로 가는지"를 못 말한다).
 
 ### 7.7 IllustrationPlaceholder **[추가]**
 실제 AI 코팅 교체 전 자리표시:
@@ -268,7 +268,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 > 아래는 화면별 **to-be 스펙**만 기술한다. 현재 코드가 스펙과 어디까지 일치하는지·잔여 구현 갭은 `docs/BACKLOG.md` §UI 잔여에서 추적한다.
 
-> 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 상단 진행은 §7.6 별 트레일(캐릭터·플립북) / §7.8 이야기 조각(AI 대화 sprout·companion)으로 표시.
+> 흐름: **캐릭터 만들기(3단계) → AI 대화(StoryStudio) → 플립북 읽기(PreviewStory)**. 진행 표시는 §7.6 별 트레일(캐릭터 3단계) / §7.8 이야기 조각(AI 대화 sprout·companion) / §8.3 페이지 스트립(플립북)으로 화면마다 다르다.
 
 ### 8.0 랜딩 (HomePage)
 - **Hero**: h1 `font-sans font-bold` + 신뢰배지 / 우측 `BookCreationCard`↔`StoryDetailsCard`.
@@ -295,8 +295,13 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 - **폰트**: 책 전역 `font-sans` (`PAGE_SHELL`, 표지, 본문, 뒷표지, `.drop-cap`). `font-serif` 사용 금지.
 - **무대**: 밝은 코랄·피치 `storybook-pattern` + 하드커버 보드(`--hardcover`, `--gold` 링). 책등 장식선 없음.
 - **표지**: 삽화 원본 그대로(하단 어두운 wash 없음), 제목·저자 하단 정렬.
-- **삽화 리본** (`computePreviewImageProgress`): 진행 바 + 우측 슬롯 — 무료 `🎨 그림 완성 중 · n/F` ↔ 전부 완료 시 `variant="hero"` 결제 버튼(배지 자리, ~1.2×). 보조문 `무료 미리보기 F장 · 🔒 N장 더`는 결제 전 항상. (F = `FREE_PREVIEW_PAGES`, 실제값은 코드가 진실 — 여기 숫자를 복제하지 않는다.)
-- **유료 후**: 같은 슬롯 `🎨 그림 완성 중 · N/20`.
+- **페이지 스트립** (`PageStrip` · 책 아래 한 줄) **[전면 개편 · 2026-08-04]**: 칸 하나 = 쪽 하나, 탭하면 그 쪽으로. **진행 표시는 이 하나뿐이다 — 별도 진행 바 금지.**
+  - 한 줄이 넷을 동시에 말한다: **진행**(지나온 칸) · **생성**(빈 칸이 그림으로 채워짐) · **잠금**(접힌 칸) · **부록**(`--sky` 칸 + `GameGlyph`).
+  - **잠긴 구간은 한 칸으로 접는다** — 미결제는 표지+무료F+접힌본문1+무료부록1+접힌부록1 = 8칸(가로 스크롤 0), 결제하면 전 칸이 펼쳐진다. 다 늘어놓으면 잠금 칸이 대부분이라 "자물쇠 벽"이 된다.
+  - 접힌 잠금 칸의 목적지 = 첫 잠긴 쪽(CTA 게이트) = `resolveJumpTarget`. **부록 칸은 이 함수를 지나지 않는다** — 무료 슬롯이 본문 무료 경계보다 뒤라 통과시키면 결제 게이트로 튕긴다.
+  - 칸은 `<button>` + roving tabindex(현재 칸만 탭 정지점, ←→ 이동). 좌표 계산 없음 = 스크롤과 탭이 안 싸운다.
+  - **폐기**: 삽화 완성 리본(책 위) · 읽기 위치 바 · 부록 위치 바 · 보조문 `무료 미리보기 F장 · 🔒 N장 더`. 얇은 12px 선은 "여기 눌러라"를 아이에게 말하지 못했고 목적지가 숫자라 어디로 가는지도 몰랐다.
+- **해금 CTA**: 스트립이 "무엇이 잠겼나", 이 버튼이 "어떻게 여나". `variant="hero"` 전폭(데스크탑). `computePreviewImageProgress`는 이 CTA 노출과 완독 카드 트리거로만 남는다 — 바를 그리지 않는다.
 - **컨트롤**: ReadAloudPlayer(`font-display`) + PersonaPicker + 플립 내비. 모바일 하단 고정 바.
 - **가로 폰 (읽기 모드) [확정 · 2026-07-18]**: 계약 = **스크롤 0으로 책+읽어주기가 한 화면**.
   - 치수: `computeSquareFlipDims`(폭≥768)는 vh<520에서 `(vh − SHORT_CHROME_PX 190) / DESKTOP_BOOK_SCALE`로 역산. 폭<768 소형 폰은 `computeMobileSpreadDims`가 `short` 예산(헤더 0·하단바 84·여백 16)으로 계산 — 하단바 56 과소계상이 책 상단을 12px 잘랐던 것 수정.
@@ -305,7 +310,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
   - 모바일 "새 이야기 만들기" CTA는 제거(세로·가로 공통) — 읽기 화면을 비운다.
   - **읽기 몰입 토글 [확정 · 2026-07-18]**: 모바일(세로·가로)에서 하단 읽기 도구를 접어 책을 키운다. 보이는 상태의 토글(`Maximize2`)은 **컨트롤 행 안 같은 라인**에 둬 별도 줄을 안 만들고, 숨긴 상태에서는 `도구 보기` pill이 우하단에 뜬다. 치수는 크롬 예산을 `44px`로 낮춰 역산 — react-pageflip은 init 시점 치수만 쓰므로 `key`에 토글 상태를 포함해 remount(위치는 `startPage`로 유지). 실측: 가로 264→385(+60%), 세로 541→605(+12%).
   - 실측: 932×430·844×390·667×375 모두 scrollHeight = 뷰포트, 읽어주기 노출. 회전 유도 §7.13.
-- TTS 문장 하이라이트·ProgressStars 쪽수·IllustrationPlaceholder(§7.7) 통일도 이 화면에 적용한다.
+- TTS 문장 하이라이트·IllustrationPlaceholder(§7.7) 통일도 이 화면에 적용한다.
 
 ---
 

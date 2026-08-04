@@ -1,0 +1,138 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { activeCellIndex, buildStrip, resolveJumpTarget, type StripCell } from "./pageStrip.ts";
+
+// 스트립은 "책을 칸으로 편 것"이다. 핵심 계약 셋:
+//   ① 미결제는 잠긴 구간이 **한 칸으로 접힌다**(자물쇠 벽 방지 = 스크롤 0)
+//   ② 무료 낱말놀이 슬롯은 잠금 밖에 있다(FREE_APPENDIX_SLOT과 모순 없음)
+//   ③ page를 가진 칸은 왼→오 단조 증가 — activeCellIndex의 스캔이 여기 기댄다
+//
+// ⚠️ 본문 장수·부록 장수는 인자다 — 20/5든 15/5든 같은 식이 성립해야 한다(스펙 S11).
+
+const paid = { storyPageCount: 20, freePreviewPages: 4, hasPaid: true, appendixCount: 5, appendixEntry: 21, freeAppendixSlots: 1 };
+const free = { ...paid, hasPaid: false };
+
+const kinds = (cells: readonly StripCell[]) => cells.map((c) => c.kind);
+const pagesOf = (cells: readonly StripCell[]) =>
+  cells.flatMap((c) => (c.kind === "locked-appendix" ? [] : [c.page]));
+
+/* ── 칸 구성 ─────────────────────────────────────────────── */
+
+test("결제자는 표지 + 본문 20 + 부록 5 = 26칸이 전부 펼쳐진다", () => {
+  const cells = buildStrip(paid);
+  assert.equal(cells.length, 26);
+  assert.equal(cells.filter((c) => c.kind === "page").length, 20);
+  assert.equal(cells.filter((c) => c.kind === "appendix").length, 5);
+  assert.equal(cells.filter((c) => c.kind.startsWith("locked")).length, 0);
+});
+
+test("미결제는 8칸으로 접힌다 — 표지+무료4+잠긴본문1+무료부록1+잠긴부록1", () => {
+  const cells = buildStrip(free);
+  assert.deepEqual(kinds(cells), [
+    "cover", "page", "page", "page", "page",
+    "locked-pages", "appendix", "locked-appendix",
+  ]);
+});
+
+test("접힌 잠긴 본문 칸이 남은 장수를 들고 있다 — 20 − 4 = 16", () => {
+  const locked = buildStrip(free).find((c) => c.kind === "locked-pages");
+  assert.equal(locked?.kind === "locked-pages" && locked.count, 16);
+});
+
+test("접힌 잠긴 본문 칸의 목적지 = 첫 잠긴 쪽(CTA 게이트) — resolveJumpTarget과 같은 자리", () => {
+  const locked = buildStrip(free).find((c) => c.kind === "locked-pages");
+  const dest = locked?.kind === "locked-pages" ? locked.page : -1;
+  assert.equal(dest, 5);
+  assert.equal(dest, resolveJumpTarget(12, 4, false));
+});
+
+test("무료 낱말놀이 슬롯은 잠금 밖이다 — 열린 칸 1 + 접힌 잠금 4", () => {
+  const cells = buildStrip(free);
+  const open = cells.filter((c) => c.kind === "appendix");
+  assert.equal(open.length, 1);
+  assert.equal(open[0].kind === "appendix" && open[0].page, 21); // 부록 첫 칸으로 실제 이동
+  const lockedApx = cells.find((c) => c.kind === "locked-appendix");
+  assert.equal(lockedApx?.kind === "locked-appendix" && lockedApx.count, 4);
+});
+
+test("본문 15장으로 바뀌어도 같은 식이 성립한다 — 상수에 결합돼 있지 않다", () => {
+  const cells = buildStrip({ ...free, storyPageCount: 15, freePreviewPages: 3, appendixEntry: 16 });
+  assert.deepEqual(kinds(cells), [
+    "cover", "page", "page", "page",
+    "locked-pages", "appendix", "locked-appendix",
+  ]);
+  const locked = cells.find((c) => c.kind === "locked-pages");
+  assert.equal(locked?.kind === "locked-pages" && locked.count, 12);
+});
+
+test("부록이 없으면 부록 칸이 아예 안 생긴다", () => {
+  const cells = buildStrip({ storyPageCount: 20, freePreviewPages: 4, hasPaid: true, appendixCount: 0 });
+  assert.equal(cells.length, 21);
+  assert.equal(cells.some((c) => c.kind.startsWith("appendix") || c.kind === "locked-appendix"), false);
+});
+
+test("appendixEntry가 없으면 appendixCount가 있어도 부록 칸을 안 만든다 — 목적지 없는 칸 금지", () => {
+  const cells = buildStrip({ ...paid, appendixEntry: undefined });
+  assert.equal(cells.some((c) => c.kind === "appendix"), false);
+});
+
+test("무료 구간이 본문보다 길어도 잠긴 칸을 만들지 않는다(음수 방어)", () => {
+  const cells = buildStrip({ ...free, freePreviewPages: 99 });
+  assert.equal(cells.some((c) => c.kind === "locked-pages"), false);
+  assert.equal(cells.filter((c) => c.kind === "page").length, 20);
+});
+
+test("page를 가진 칸은 왼→오 단조 증가한다 — activeCellIndex 스캔의 전제", () => {
+  for (const input of [paid, free, { ...free, storyPageCount: 15, appendixEntry: 16 }]) {
+    const pages = pagesOf(buildStrip(input));
+    for (let i = 1; i < pages.length; i++) {
+      assert.ok(pages[i] > pages[i - 1], `단조 위반: ${pages[i - 1]} → ${pages[i]}`);
+    }
+  }
+});
+
+/* ── 현재 칸 ─────────────────────────────────────────────── */
+
+test("결제자의 현재 쪽이 그 쪽의 칸을 가리킨다", () => {
+  const cells = buildStrip(paid);
+  assert.equal(activeCellIndex(cells, 0), 0); // 표지
+  assert.equal(activeCellIndex(cells, 7), 7); // 표지1 + 7쪽
+  assert.equal(activeCellIndex(cells, 23), 23); // 부록 3번째
+});
+
+test("미결제가 CTA 게이트 쪽(5)에 서면 접힌 잠금 칸이 현재 칸이 된다", () => {
+  const cells = buildStrip(free);
+  assert.equal(activeCellIndex(cells, 5), 5); // locked-pages 칸
+  assert.equal(cells[5].kind, "locked-pages");
+});
+
+test("미결제가 무료 부록 칸(21)에 있으면 그 칸이 현재 칸이다 — 접힌 잠금 칸이 아니다", () => {
+  const cells = buildStrip(free);
+  assert.equal(cells[activeCellIndex(cells, 21)].kind, "appendix");
+});
+
+test("현재 쪽이 모든 칸보다 크면 마지막 page 칸에 머문다 — locked-appendix로 새지 않는다", () => {
+  const cells = buildStrip(free);
+  assert.equal(cells[activeCellIndex(cells, 999)].kind, "appendix");
+});
+
+test("음수·표지 이전은 표지 칸으로 떨어진다", () => {
+  const cells = buildStrip(paid);
+  assert.equal(activeCellIndex(cells, -3), 0);
+});
+
+/* ── 점프 목적지 ─────────────────────────────────────────── */
+
+test("결제자는 요청한 쪽 그대로 간다", () => {
+  assert.equal(resolveJumpTarget(17, 4, true), 17);
+});
+
+test("미결제가 잠긴 쪽을 요청하면 CTA 게이트로 접힌다", () => {
+  assert.equal(resolveJumpTarget(17, 4, false), 5);
+  assert.equal(resolveJumpTarget(5, 4, false), 5);
+});
+
+test("미결제도 무료 범위 안은 그대로 간다", () => {
+  assert.equal(resolveJumpTarget(4, 4, false), 4);
+  assert.equal(resolveJumpTarget(0, 4, false), 0);
+});

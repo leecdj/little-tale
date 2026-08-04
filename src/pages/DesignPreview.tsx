@@ -26,8 +26,7 @@ import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
-import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
-import { IllustrationRibbon } from "@/components/book/IllustrationRibbon";
+import { PageStrip } from "@/components/book/PageStrip";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -39,6 +38,17 @@ const FONT_CANDIDATES = [
 
 const SWATCHES = ["bg-primary", "bg-secondary", "bg-accent", "bg-lilac", "bg-mint", "bg-peach", "bg-sky", "bg-paper border", "bg-ink"];
 const MOTIONS = ["animate-pop", "animate-bob", "animate-shim", "animate-twinkle", "animate-spin", "animate-flip"];
+
+/* ── 페이지 스트립 하네스 ────────────────────────────────────
+   실제 책 삽화는 세션마다 다른 Storage URL이라 갤러리에 못 박는다. 여기선 표지 에셋을
+   대신 쓴다 — 확인하려는 건 그림 자체가 아니라 **"그려진 칸 / 빈 칸 / 잠긴 칸"의 대비**다. */
+const STRIP_COVER = "/assets/covers/book-cover-1.webp";
+/** 앞 `drawn`장만 그려진 20쪽 — 나머지는 imageUrl이 없어 "그리는 중" 빈 칸이 된다. */
+const STRIP_PAGES = (drawn: number) =>
+  Array.from({ length: 20 }, (_, i) => ({
+    number: i + 1,
+    imageUrl: i < drawn ? `/assets/covers/book-cover-${(i % 4) + 1}.webp` : undefined,
+  }));
 
 /** [S10] StudioChatLog 합성 상태 하네스 — 숨쉬기 상호 배타 실측용(진짜 컴포넌트 + 샘플 데이터).
  *  loading: 직전 AI 버블 히스토리 + 하단 인디케이터 공존(리뷰 반례 시나리오) → 숨쉬기 1개(인디케이터)여야 함.
@@ -602,39 +612,42 @@ const DesignPreview = () => {
         </div>
       </section>
 
-      {/* [2026-08-04] 읽기 트랙 + 삽화 리본 — 미결제 상태는 `?_state=` 하네스로 못 연다(둘 다
-          paid). 잠금 표현이 이번 변경의 요점이라 여기서 세 상태를 나란히 본다. */}
+      {/* [2026-08-04 재설계] 페이지 스트립 — 미결제 상태는 `?_state=` 하네스로 못 연다(둘 다
+          paid). 잠금·생성 표현이 이번 변경의 요점이라 여기서 네 상태를 나란히 본다.
+          바 셋(삽화 리본 · 읽기 트랙 · 부록 트랙)이 이 한 줄로 합쳐졌다. */}
       <section className="space-y-3">
-        <h2 className="font-sans text-2xl">읽기 트랙 · 삽화 리본 (책 아래 / 책 위)</h2>
+        <h2 className="font-sans text-2xl">페이지 스트립 (책 아래)</h2>
         <div className="space-y-5 rounded-xl border border-border/60 bg-card p-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">① 그리는 중 · 미결제 — 리본 + 초대장</p>
-            <IllustrationRibbon imagesDone={9} badgeDenom={20} barPct={45} isActive canInvite onInvite={() => {}} />
-            <ReadingPositionBar
-              currentPage={3} storyPageCount={20} appendixCount={5} appendixEntry={21}
-              freePreviewPages={4} hasPaid={false} onJump={() => {}} onLockedAppendix={() => {}}
+            <p className="text-xs font-semibold text-muted-foreground">① 그리는 중 · 미결제 — 8칸(스크롤 0), 낱말놀이 칸 펄스</p>
+            <PageStrip
+              currentPage={3} storyPageCount={20} appendixCount={5} appendixEntry={21} freeAppendixSlots={1}
+              freePreviewPages={4} hasPaid={false} drawing pages={STRIP_PAGES(2)} coverImageUrl={STRIP_COVER}
+              onJump={() => {}} onLockedAppendix={() => {}}
             />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">② 다 그림 · 미결제 — 리본 없음(자동 소멸)</p>
-            <IllustrationRibbon imagesDone={20} badgeDenom={20} barPct={100} isActive={false} />
-            <ReadingPositionBar
-              currentPage={4} storyPageCount={20} appendixCount={5} appendixEntry={21}
-              freePreviewPages={4} hasPaid={false} onJump={() => {}} onLockedAppendix={() => {}}
+            <p className="text-xs font-semibold text-muted-foreground">② 다 그림 · 미결제 — 무료 4칸이 다 찼다</p>
+            <PageStrip
+              currentPage={4} storyPageCount={20} appendixCount={5} appendixEntry={21} freeAppendixSlots={1}
+              freePreviewPages={4} hasPaid={false} pages={STRIP_PAGES(4)} coverImageUrl={STRIP_COVER}
+              onJump={() => {}} onLockedAppendix={() => {}}
             />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">③ 결제 완료 — 잠금 0, 부록 안에서 읽는 중</p>
-            <ReadingPositionBar
-              currentPage={23} storyPageCount={20} appendixCount={5} appendixEntry={21}
-              freePreviewPages={4} hasPaid onJump={() => {}}
+            <p className="text-xs font-semibold text-muted-foreground">③ 결제 완료 — 26칸 펼침·가로 스크롤, 부록 안에서 읽는 중</p>
+            <PageStrip
+              currentPage={23} storyPageCount={20} appendixCount={5} appendixEntry={21} freeAppendixSlots={1}
+              freePreviewPages={4} hasPaid pages={STRIP_PAGES(13)} coverImageUrl={STRIP_COVER}
+              onJump={() => {}}
             />
           </div>
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-muted-foreground">④ 본문 15장 재저작 후(무료 3) — 같은 컴포넌트</p>
-            <ReadingPositionBar
-              currentPage={3} storyPageCount={15} appendixCount={5} appendixEntry={16}
-              freePreviewPages={3} hasPaid={false} onJump={() => {}} onLockedAppendix={() => {}}
+            <PageStrip
+              currentPage={3} storyPageCount={15} appendixCount={5} appendixEntry={16} freeAppendixSlots={1}
+              freePreviewPages={3} hasPaid={false} pages={STRIP_PAGES(3)} coverImageUrl={STRIP_COVER}
+              onJump={() => {}} onLockedAppendix={() => {}}
             />
           </div>
         </div>
