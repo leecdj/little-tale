@@ -25,6 +25,8 @@ import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDicti
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
+import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
+import { IllustrationRibbon } from "@/components/book/IllustrationRibbon";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -538,6 +540,44 @@ const DesignPreview = () => {
         <div className="grid gap-3 sm:grid-cols-2">
           <IdleBreatheHarness isLoading />
           <IdleBreatheHarness isLoading={false} />
+        </div>
+      </section>
+
+      {/* [2026-08-04] 읽기 트랙 + 삽화 리본 — 미결제 상태는 `?_state=` 하네스로 못 연다(둘 다
+          paid). 잠금 표현이 이번 변경의 요점이라 여기서 세 상태를 나란히 본다. */}
+      <section className="space-y-3">
+        <h2 className="font-sans text-2xl">읽기 트랙 · 삽화 리본 (책 아래 / 책 위)</h2>
+        <div className="space-y-5 rounded-xl border border-border/60 bg-card p-4">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-muted-foreground">① 그리는 중 · 미결제 — 리본 + 초대장</p>
+            <IllustrationRibbon imagesDone={9} badgeDenom={20} barPct={45} isActive canInvite onInvite={() => {}} />
+            <ReadingPositionBar
+              currentPage={3} storyPageCount={20} appendixCount={5} appendixEntry={21}
+              freePreviewPages={4} hasPaid={false} onJump={() => {}} onLockedAppendix={() => {}}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-muted-foreground">② 다 그림 · 미결제 — 리본 없음(자동 소멸)</p>
+            <IllustrationRibbon imagesDone={20} badgeDenom={20} barPct={100} isActive={false} />
+            <ReadingPositionBar
+              currentPage={4} storyPageCount={20} appendixCount={5} appendixEntry={21}
+              freePreviewPages={4} hasPaid={false} onJump={() => {}} onLockedAppendix={() => {}}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-muted-foreground">③ 결제 완료 — 잠금 0, 부록 안에서 읽는 중</p>
+            <ReadingPositionBar
+              currentPage={23} storyPageCount={20} appendixCount={5} appendixEntry={21}
+              freePreviewPages={4} hasPaid onJump={() => {}}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-muted-foreground">④ 본문 15장 재저작 후(무료 3) — 같은 컴포넌트</p>
+            <ReadingPositionBar
+              currentPage={3} storyPageCount={15} appendixCount={5} appendixEntry={16}
+              freePreviewPages={3} hasPaid={false} onJump={() => {}} onLockedAppendix={() => {}}
+            />
+          </div>
         </div>
       </section>
 

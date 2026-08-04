@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
@@ -35,7 +35,8 @@ import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
 import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
-import { appendixEntryPage } from "@/lib/appendix/appendixAccess";
+import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
+import { IllustrationRibbon } from "@/components/book/IllustrationRibbon";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -1475,6 +1476,18 @@ const PreviewStory = () => {
    */
   const hasAppendix = !!appendixWords;
 
+  /**
+   * [2026-08-04 결정 A-1] 잠긴 낱말놀이 칸을 눌렀을 때 여는 안내.
+   * 결제 시트를 곧장 열지 않는 이유 — **무엇이 잠겼는지 먼저 말한다.** 지금 결제 CTA는
+   * 책 이야기만 하고 있어서, 낱말놀이 4개가 같이 열린다는 걸 아무도 알려주지 않았다.
+   */
+  const [appendixLockedOpen, setAppendixLockedOpen] = useState(false);
+
+  /** 낱말놀이로 들어가는 문 — 리본 초대장과 트랙 이름표가 공유한다. */
+  const goToAppendix = useCallback(() => {
+    handleBarJump(appendixEntryPage(STORYBOOK_PAGE_COUNT));
+  }, [handleBarJump]);
+
   const hasPaidDigitalRef = useRef(hasPaidDigital);
 
   // [lazy 2026-08-02] 도달 기반 무료 이미지 생성 — 3·4쪽은 독자가 가까워질 때 굽는다
@@ -2614,15 +2627,25 @@ const PreviewStory = () => {
                 하단 바는 390px에서 이미 6개(이전·페르소나·반복·읽어줄게·다음·크게보기)로 꽉 차
                 7번째를 넣자 "읽어줄게" 라벨이 잘렸다. 헤더는 여백이 있고, 아이가 읽는 중에
                 실수로 누를 위치도 아니다(끄는 건 대개 부모의 판단이다). */}
+            {/* [2026-08-04 결정 1-A] 챗 헤더와 **같은 아이콘·같은 색 상태**로 맞춘다.
+                전에는 이 버튼이 스피커(Volume2)였는데, 챗에서 스피커는 **읽어주기(TTS)**를
+                뜻한다 — 같은 그림이 두 화면에서 다른 것을 켜고 껐다. 이건 배경음이므로
+                챗의 배경음 버튼과 같은 음표(Music)를 쓴다.
+                색도 챗 규칙 그대로: 켜짐 = 코랄 글씨 + 옅은 코랄 배경 / 꺼짐 = 회색 40%.
+                (전에는 상태별 색이 아예 없어 켜졌는지 꺼졌는지 색으로 알 수 없었다.)
+                aria-pressed도 챗과 같은 의미로 뒤집는다 — "눌림 = 소리 켜짐". */}
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm"
+              className={cn(
+                "h-9 w-9 p-0 rounded-xl touch-target short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm",
+                sfx.muted ? "text-muted-foreground opacity-40" : "text-primary bg-primary/5",
+              )}
               onClick={sfx.toggleMuted}
-              aria-pressed={sfx.muted}
-              aria-label={sfx.muted ? "소리 켜기" : "소리 끄기"}
+              aria-pressed={!sfx.muted}
+              aria-label={sfx.muted ? "소리 켜기 (배경음악·효과음)" : "소리 끄기 (배경음악·효과음)"}
             >
-              {sfx.muted ? <VolumeX className="w-4 h-4" aria-hidden /> : <Volume2 className="w-4 h-4" aria-hidden />}
+              <Music className="w-4 h-4" aria-hidden />
             </Button>
             <Button variant="ghost" size="sm" className="h-9 w-9 p-0 rounded-xl short:pointer-events-auto short:bg-card/70 short:backdrop-blur-sm" onClick={() => setIsEditDialogOpen(true)}>
               <Edit className="w-4 h-4" />
@@ -2640,6 +2663,22 @@ const PreviewStory = () => {
         />
         <div className="relative px-[2.5vw] sm:px-4 py-3 sm:py-10 short:py-2">
           <div className="flex flex-col items-center w-full">
+            {/* [2026-08-04 결정 2-B] 삽화 완성 리본 — **책 위**. 아래 읽기 트랙과는 다른
+                정보라(만들어지는 중 vs 어디를 읽나) 책을 사이에 두고 떼어놓는다. 예전엔 둘이
+                10px 간격으로 붙어 색으로만 구분됐다.
+                `short:hidden` — 가로 폰은 "스크롤 0으로 책+읽어주기"가 계약(DESIGN §8.3)이고
+                치수 역산(SHORT_CHROME_PX)이 이 요소를 모른다. 넣으면 책 상단이 잘린다. */}
+            {storyPages.length > 0 && (
+              <IllustrationRibbon
+                imagesDone={imageProgress.imagesDone}
+                badgeDenom={imageProgress.badgeDenom}
+                barPct={imageProgress.barPct}
+                isActive={imageProgress.isActive}
+                canInvite={hasAppendix}
+                onInvite={goToAppendix}
+                className="mb-3 short:hidden"
+              />
+            )}
             {/* [감사 P0-1] 책 착지 — 첫 공개 1회. 지금까지는 조건 렌더가 참이 되는 순간 책이
                 그냥 나타나, 여정 최대 감정("내 책이 태어났다")에 연출이 0이었다.
                 이 컨테이너는 key가 없어 크게보기 토글·회전에도 remount되지 않는다(자식
@@ -2908,34 +2947,30 @@ const PreviewStory = () => {
               >
                 {isMobile ? (
                   <>
-                    {(imageProgress.isActive || !hasPaidDigital) && (
+                    {/* 삽화 진행은 이제 **책 위 리본**이 전담한다(결정 2-B) — 여기 남은 건
+                        결제 경계 안내뿐이다. 전에는 이 한 줄이 두 정보를 번갈아 보여줘서,
+                        데스크탑에서 "바"였던 것이 모바일에선 "글씨"로 강등돼 있었다. */}
+                    {!hasPaidDigital && (
                       <p className="text-[11px] text-center text-muted-foreground leading-snug inline-flex items-center justify-center gap-1 w-full">
-                        {imageProgress.isActive ? (
-                          <>
-                            <Palette className="w-3 h-3 shrink-0" aria-hidden />
-                            {imageProgress.badgeText}
-                          </>
-                        ) : (
-                          <>
-                            {`무료 미리보기 ${FREE_PREVIEW_PAGES}장 · `}
-                            <Lock className="w-3 h-3 shrink-0" aria-hidden />
-                            {`${lockedPageCount}장 더`}
-                          </>
-                        )}
+                        {`무료 미리보기 ${FREE_PREVIEW_PAGES}장 · `}
+                        <Lock className="w-3 h-3 shrink-0" aria-hidden />
+                        {`${lockedPageCount}장 더`}
                       </p>
                     )}
-                    {/* 읽기 위치 — 삽화 진행바(위 텍스트)와 다른 정보다. 저건 "그림이 몇 장
-                        그려졌나", 이건 "어디를 읽나". `-my-2`는 히트 영역 py-4가 고정 바에서
-                        세로를 과하게 먹는 것을 상쇄한다(히트 영역 자체는 44px 유지). */}
+                    {/* 읽기 위치 — 책 위 리본과 다른 정보다. 저건 "그림이 몇 장 그려졌나",
+                        이건 "어디를 읽나". `-my-1`은 트랙 히트 영역(py-2)이 고정 바에서
+                        세로를 과하게 먹는 것을 상쇄한다(히트 영역 자체는 유지). */}
                     <ReadingPositionBar
                       currentPage={readStoryPage}
                       storyPageCount={STORYBOOK_PAGE_COUNT}
                       appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
                       appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
+                      freeAppendixSlots={FREE_APPENDIX_SLOT}
                       freePreviewPages={FREE_PREVIEW_PAGES}
                       hasPaid={hasPaidDigital}
                       onJump={handleBarJump}
-                      className="-my-2"
+                      onLockedAppendix={() => setAppendixLockedOpen(true)}
+                      className="-my-1"
                     />
                     <div className="flex items-center gap-2">
                       <Button
@@ -3005,74 +3040,37 @@ const PreviewStory = () => {
                   </>
                 ) : (
                   <>
-                {/* 삽화 완성 리본 — storyPages.imageUrl 기준 (읽기 쪽수와 분리) */}
+                {/* [2026-08-04 결정 2-B] 여기 있던 **삽화 완성 진행바가 책 위로 올라갔다**
+                    (`IllustrationRibbon`). 12px 바 두 개가 10px 간격으로 붙어 색으로만
+                    구분되던 구조를 없앤 것이고, 덤으로 잠금 표시 중복도 사라졌다 —
+                    예전엔 두 바가 각자 잠금 대시를 그렸는데 분모가 달라(본문 20 vs 본문+부록
+                    25) 같은 사실이 **가로로 어긋난 두 자리**에 나왔다. 이제 잠금은 아래
+                    읽기 트랙만 그린다. */}
                 <div className="space-y-3">
-                  <div className="flex items-center gap-3.5">
-                    <div className="relative flex-1 min-w-0">
-                      <div
-                        className="relative block w-full h-3 rounded-full bg-primary/10 shadow-[inset_0_1px_2px_hsl(var(--primary)/.08)]"
-                        role="progressbar"
-                        aria-valuenow={imageProgress.imagesDone}
-                        aria-valuemin={0}
-                        aria-valuemax={imageProgress.badgeDenom}
-                        aria-label={
-                          imageProgress.isActive
-                            ? `삽화 완성 ${imageProgress.imagesDone}/${imageProgress.badgeDenom}`
-                            : "삽화 완성 진행"
-                        }
-                      >
-                        <div className="absolute inset-0 rounded-full overflow-hidden">
-                          <div
-                            className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-peach transition-[width] duration-500 ease-out shadow-[inset_0_1px_0_hsl(var(--primary-foreground)/.35)]"
-                            style={{ width: `${imageProgress.barPct}%` }}
-                          />
-                          {!hasPaidDigital && (
-                            <div
-                              className="absolute inset-y-0 rounded-r-full bg-lilac/15 border-l border-dashed border-primary/25"
-                              style={{ left: `${imageProgress.lockZonePct}%`, right: 0 }}
-                              aria-hidden
-                            />
-                          )}
-                        </div>
-                      </div>
-                      {!hasPaidDigital && (
-                        <div
-                          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-card border border-primary/20 shadow-md grid place-items-center text-[10px] leading-none pointer-events-none"
-                          style={{ left: `${imageProgress.lockZonePct}%` }}
-                          aria-hidden
-                        >
-                          <Lock className="w-2.5 h-2.5" aria-hidden />
-                        </div>
-                      )}
-                    </div>
-                    {imageProgress.showUnlockCta ? (
-                      <Button
-                        variant="hero"
-                        className="shrink-0 h-9 px-3.5 sm:px-4 rounded-full text-[13px] sm:text-sm font-extrabold leading-tight whitespace-nowrap shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
-                        onClick={openPayModal}
-                      >
-                        {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
-                      </Button>
-                    ) : (
-                      imageProgress.showBadge &&
-                      imageProgress.badgeText && (
-                        <span className="shrink-0 text-[11px] font-semibold text-muted-foreground leading-snug">
-                          {imageProgress.badgeText}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  {/* 읽기 위치 — 위 진행바(삽화 완성)와 **다른 정보**다. 합치지 말 것:
-                      저건 "그림이 몇 장 그려졌나"(분모 = 본문 장수), 이건 "어디를 읽나". */}
+                  {/* 읽기 위치 — 책 위 리본과 **다른 정보**다. 합치지 말 것:
+                      저건 "그림이 몇 장 그려졌나", 이건 "어디를 읽나". */}
                   <ReadingPositionBar
                     currentPage={readStoryPage}
                     storyPageCount={STORYBOOK_PAGE_COUNT}
                     appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
                     appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
+                    freeAppendixSlots={FREE_APPENDIX_SLOT}
                     freePreviewPages={FREE_PREVIEW_PAGES}
                     hasPaid={hasPaidDigital}
                     onJump={handleBarJump}
+                    onLockedAppendix={() => setAppendixLockedOpen(true)}
                   />
+                  {/* 해금 CTA — 리본이 떠난 자리를 대신한다. 전에는 삽화 바 오른쪽 배지 자리에
+                      끼어 있어 폭이 좁았다(h-9 · 잘림 위험). 이제 전폭을 쓴다. */}
+                  {imageProgress.showUnlockCta && (
+                    <Button
+                      variant="hero"
+                      className="w-full rounded-full h-11 font-extrabold shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
+                      onClick={openPayModal}
+                    >
+                      {PAYWALL_CTA_ACTION} · {PRICE_LABEL}
+                    </Button>
+                  )}
                   {!hasPaidDigital && (
                     <p className="text-xs text-center text-muted-foreground">
                       무료 미리보기 {FREE_PREVIEW_PAGES}장 · <Lock className="inline w-3 h-3 -mt-0.5" aria-hidden /> {lockedPageCount}장 더
@@ -3372,6 +3370,46 @@ const PreviewStory = () => {
           )}
         </div>
       </main>
+
+      {/* [2026-08-04 결정 A-1] 잠긴 낱말놀이 칸을 눌렀을 때 — **그 자리에서** 무엇이 잠겼는지
+          말한다. 결제 시트를 곧장 열면 "왜"가 빠지고, 상시 문구로 알리면 평소 화면이 시끄럽다.
+          궁금해서 직접 누른 순간이 가장 정직한 자리다.
+          ⚠️ 잠긴 칸 탭은 **이동하지 않는다**(ReadingPositionBar가 onLockedAppendix로 가른다) —
+          잠긴 곳으로 밀어넣고 나서 사라고 하면 막다른 길이 된다. */}
+      <Dialog open={appendixLockedOpen} onOpenChange={setAppendixLockedOpen}>
+        <DialogContent className="sm:max-w-[380px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-left">
+              <Sparkles className="h-5 w-5 shrink-0 text-sky-foreground" aria-hidden />
+              낱말놀이가 {APPENDIX_PAGE_COUNT - FREE_APPENDIX_SLOT}개 더 기다리고 있어요
+            </DialogTitle>
+            <DialogDescription className="text-left break-keep">
+              책 {lockedPageCount}장이랑 같이 한 번에 열려요.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button
+              variant="hero"
+              size="lg"
+              className="w-full rounded-full font-extrabold touch-target-lg"
+              onClick={() => {
+                setAppendixLockedOpen(false);
+                openPayModal();
+              }}
+            >
+              책이랑 같이 열기 · {PRICE_LABEL}
+            </Button>
+            <Button
+              variant="ghost"
+              size="lg"
+              className="w-full rounded-full"
+              onClick={() => setAppendixLockedOpen(false)}
+            >
+              계속 읽을래요
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
