@@ -93,6 +93,7 @@ import { BookCelebration } from "@/components/BookCelebration";
 import { sfxPageFlipDew, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
 import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
+import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
 import { cn } from "@/lib/utils";
 import { devPopup, devPreviewState, devPreviewPages, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
@@ -1583,6 +1584,9 @@ const PreviewStory = () => {
    * [F9] 공유 — 발급(멱등: 살아있는 링크가 있으면 서버가 같은 토큰을 준다) → OS 공유 시트 또는
    * 클립보드. 모바일은 시트에서 카톡을 고를 수 있어 별도 SDK가 필요 없다.
    */
+  /** OS 공유 시트 보유 여부 — 렌더마다 navigator를 훑지 않도록 한 번만 잡는다. */
+  const hasNativeShare = useMemo(() => canNativeShare(), []);
+
   const handleShare = async () => {
     if (isSharing) return;
     setIsSharing(true);
@@ -3205,8 +3209,12 @@ const PreviewStory = () => {
                   ) : (
                     <Share2 className="w-4 h-4 mr-1 shrink-0" />
                   )}
+                  {/* [2026-08-04] 라벨은 **기기가 할 수 있는 일**로만 정한다. 옛 규칙은
+                      `activeShareUrl ? "링크 복사"`라, 링크가 한 번 만들어졌다는 이유만으로
+                      폰에서도 "링크 복사"로 굳었다 — 실제로는 그 탭도 OS 공유 시트(카톡·메시지)를
+                      여는데 버튼이 자기 일을 잘못 말했다(편집장 지적: "카톡으로 바로 공유가 안 되나"). */}
                   <span className="truncate">
-                    {isSharing ? "만드는 중…" : activeShareUrl ? "링크 복사" : "책 공유"}
+                    {shareButtonLabel({ nativeShare: hasNativeShare, isSharing })}
                   </span>
                 </Button>
 

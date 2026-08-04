@@ -23,6 +23,7 @@ import {
   CoverPage,
   BackCover,
   BlankPage,
+  LetterPage,
 } from "@/components/book/BookPages";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -169,7 +170,15 @@ const SharedStory = () => {
           >
             {/* ⚠️ react-pageflip은 자식을 cloneElement 하므로 falsy 자식이 크래시한다 — 배열 스프레드로만 조건부. */}
             {[
-              ...(!mobileSpread ? [<BlankPage key="front-blank" />] : []),
+              /* [2026-08-04] 앞 엔드페이퍼 = **리틀테일이 어린 작가에게 보내는 편지**.
+                 여긴 빈 종이였는데, 미리보기 화면은 같은 자리에 편지를 편다(PreviewStory
+                 "lead-letter"). 링크로 책을 받은 사람만 그 편지를 못 보고 있었다 —
+                 편지에 필요한 theme·authorName은 공유 응답에 **이미 실려 온다**
+                 (`buildSharedStory`). 즉 데이터가 아니라 렌더가 빠져 있었다.
+                 모바일은 미리보기와 동일하게 생략한다(한 장씩 넘기는 화면이라 짝이 없다). */
+              ...(!mobileSpread
+                ? [<LetterPage key="front-letter" theme={book.theme ?? undefined} authorName={author} />]
+                : []),
               <CoverPage
                 key="cover"
                 title={book.title}
