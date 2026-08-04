@@ -50,7 +50,7 @@ export function selectAppendixWords(input: {
   branch: number;
 }): AppendixWordSet | null {
   const { theme, background, branch } = input;
-  const distinctivePool = distinctiveWordsFor(theme, background);
+  const distinctivePool = distinctiveWordsFor(theme, background, branch as 0 | 1);
   const universalPool = universalWords();
   if (distinctivePool.length < DISTINCTIVE_COUNT) return null;
   if (universalPool.length < UNIVERSAL_COUNT) return null;

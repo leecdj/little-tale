@@ -16,6 +16,11 @@ import type { WordEntry } from "./appendixTypes.ts";
  *  - 낱말 자신을 뜻풀이에 쓰지 않는다.
  *  - 표제어는 **그 책 산문에 실제로 나오는 형태**여야 한다(테스트가 강제).
  *
+ * ⚠️ 분기 전용 표제어(`branch`)를 도입했다(2026-08-04) — 목표에 매달린 낱말만 꼬리표를 단다.
+ *    현재 시냇가 A=9 · B=9 · 단풍 언덕 A=10 · B=9로, **분기당 10에서 1씩 모자란다.**
+ *    보충 표제어(이슬·파닥파닥·우지끈)는 새 15장 산문에만 있어서, **15p 산문 교체와 같은 커밋**에
+ *    넣는다. 지금 넣으면 현행 20p 산문 실재 테스트가 붉어진다.
+ *
  * 후보 출처: `scripts/appendix_word_scan.ts` (책 산문 vs 챗 대사 대조).
  * gloss는 AI 초안이며 **사람 검수 대상**이다(커널 분담 조항).
  */
@@ -30,13 +35,13 @@ const NATURE_STREAM: WordEntry[] = [
     syllables: ["시", "냇", "물"], onsetKey: "시", partnerIds: ["n-stream-joljol"] },
   { id: "n-stream-clover", word: "네잎클로버", role: "distinctive", pos: "명사",
     gloss: "잎이 네 장 달린 풀이에요. 아주 드물어서 찾으면 기분이 좋아요.",
-    syllables: ["네", "잎", "클", "로", "버"], onsetKey: "네", partnerIds: ["n-stream-pulsup"] },
+    syllables: ["네", "잎", "클", "로", "버"], onsetKey: "네", partnerIds: ["n-stream-pulsup"], branch: 0 },
   { id: "n-stream-aseul", word: "아슬아슬", role: "distinctive", pos: "의태어",
     gloss: "떨어질 듯 말 듯 위태로워 보이는 모습이에요.",
     syllables: ["아", "슬", "아", "슬"], onsetKey: "아", partnerIds: ["n-stream-dungji"] },
   { id: "n-stream-dungji", word: "둥지", role: "distinctive", pos: "명사",
     gloss: "새가 알을 낳고 새끼를 기르려고 만든 집이에요.",
-    syllables: ["둥", "지"], onsetKey: "둥", partnerIds: ["n-stream-aseul"] },
+    syllables: ["둥", "지"], onsetKey: "둥", partnerIds: ["n-stream-aseul"], branch: 1 },
   { id: "n-stream-doldari", word: "돌다리", role: "distinctive", pos: "명사",
     gloss: "물 위에 돌을 놓아 건너다니게 만든 길이에요.",
     syllables: ["돌", "다", "리"], onsetKey: "돌", partnerIds: ["n-stream-sinaetmul"] },
@@ -132,7 +137,7 @@ const NATURE_AUTUMN: WordEntry[] = [
     syllables: ["쪼", "그", "려"], onsetKey: "쪼", partnerIds: ["n-hill-goseumdochi"] },
   { id: "n-hill-goseumdochi", word: "고슴도치", role: "distinctive", pos: "명사",
     gloss: "등에 뾰족한 가시가 잔뜩 난 작은 동물이에요.",
-    syllables: ["고", "슴", "도", "치"], onsetKey: "고", partnerIds: ["n-hill-jjogeuryeo"] },
+    syllables: ["고", "슴", "도", "치"], onsetKey: "고", partnerIds: ["n-hill-jjogeuryeo"], branch: 0 },
   { id: "n-hill-ungdeongi", word: "웅덩이", role: "distinctive", pos: "명사",
     gloss: "땅이 움푹 파여서 물이나 잎이 고이는 곳이에요.",
     syllables: ["웅", "덩", "이"], onsetKey: "웅", partnerIds: ["n-hill-kkokdaegi"] },
@@ -905,8 +910,19 @@ const UNIVERSAL: WordEntry[] = [
     syllables: ["다", "행", "이", "야"], onsetKey: "다", partnerIds: ["u-kungkwang"] },
 ];
 
-export function distinctiveWordsFor(theme: string, background: string): WordEntry[] {
-  return DISTINCTIVE[`${theme}/${background}`] ?? [];
+/**
+ * 그 배경의 고유어 풀. `branch`를 주면 **그 분기가 실제로 받는 책의 낱말만** 낸다
+ * — 분기 꼬리표가 붙은 표제어는 자기 분기에서만 나온다(WordEntry.branch 주석 참조).
+ * 생략하면 저작 전량(양 분기 합집합)을 낸다 — 검수·통계용.
+ */
+export function distinctiveWordsFor(
+  theme: string,
+  background: string,
+  branch?: 0 | 1,
+): WordEntry[] {
+  const pool = DISTINCTIVE[`${theme}/${background}`] ?? [];
+  if (branch === undefined) return pool;
+  return pool.filter((w) => w.branch === undefined || w.branch === branch);
 }
 
 export function universalWords(): WordEntry[] {
