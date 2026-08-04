@@ -20,7 +20,7 @@ import { libraryCardKind, pagesLengthOf } from '@/lib/libraryCardKind';
 import { firstPageImageUrlOf, resolveLibraryCardArt, withSubjectParticle, type LibraryCardArt } from '@/lib/libraryCardArt';
 import { deleteStoryEverywhere, loadAllInProgress } from '@/lib/storyPersistence';
 import { dbRowToSavedStory, type AdoptableStory } from '@/lib/dbResume';
-import { waitForValue } from '@/lib/waitForValue';
+import { resolveChildProfileId } from '@/lib/childProfile';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog, DialogContent, DialogHeader,
@@ -158,20 +158,27 @@ const MyLibrary = () => {
      * 순차 await + 단일 플래그였을 때는 진행 중 탭이 자기와 무관한 완성책 조회까지
      * 기다려 스켈레톤이 2배로 길어졌다(실측). 각 조회의 finally가 자기 탭만 연다.
      */
+    /**
+     * [2026-08-04] 프로필 id는 **한 번만** 구해서 두 탭이 나눠 쓴다.
+     * 전엔 각 탭이 따로 `waitForValue`로 localStorage 키를 폴링했다 — 실측에서
+     * `/auth/v1/user` 3회·`child_profiles` 2회 중복 왕복이 관측됐고, 키가 끝내 안 오는
+     * 경우엔 **Supabase 요청 0건인 채로 8.4초**를 태웠다(근거·수치는 childProfile.ts).
+     */
+    const profileIdPromise = resolveChildProfileId();
+
     const inProgressTask = (async () => {
       // 실패해도 책장은 정상 동작해야 하므로 조용히 넘긴다.
       try {
-        // 프로필 키 대기 — 안 기다리면 /my-library 직접 착지에서 목록이 "없음"으로 확정된다
-        // (재조회 트리거 0). 정상 경로(키 이미 준비)는 지연 0.
-        const profileStore = safeLocalStorage();
-        if (profileStore) await waitForValue(() => profileStore.getItem('anon_child_profile_id'));
+        // 프로필 적재를 **직접 기다린다**(폴링 아님). 이미 있으면 지연 0, 로그아웃이면 즉시 null.
+        const pid = await profileIdPromise;
+        if (!pid) { setInProgressCards([]); return; }
 
         // 🔴 [ADR-0031 §4] 진행중 목록의 소스는 **DB 하나**다.
         // 전엔 localStorage 배열이 목록이고 DB는 `.limit(1)`로 한 권만 봤다. 그래서 로컬에
         // 없고 DB에만 있는 책을 "다른 기기에서 만들던 이야기"라는 **별도 카드**로 불렀고,
         // 이어하려면 로컬로 복사하는 "채택" 단계를 거쳐야 했다. 로그인이 전제인 지금
         // 그 구분은 의미가 없다 — 계정에 붙은 책은 어느 기기에서 만들었든 내 책이다.
-        const rows = await loadAllInProgress();
+        const rows = await loadAllInProgress(pid);
         // [ADR-0030] 한 row = 정확히 한 카드. paid는 여기서 걸러져 완성 탭 슬롯으로 간다 —
         // 즉 **이 목록엔 미결제만 남는다**(아래 삭제가 DB까지 지워도 안전한 구조적 근거).
         const cards = rows.flatMap((r) => {
@@ -216,21 +223,16 @@ const MyLibrary = () => {
     const completedTask = (async () => {
       try {
         /**
-         * [감사 §B P0-5] 프로필 키를 **한 번만** 읽으면 안 된다. 적재가 비동기 2왕복이라
-         * (`useAuth` → `ensureChildProfileForCurrentUser`), `/my-library`에 직접 착지하면 키가 없는 상태로 조회가
-         * 끝나 "완성된 동화책이 없어요"로 **확정**된다(재조회 트리거 0 → 수동 새로고침 전까지 회복 불가).
-         * 준비될 때까지 기다리되 무한은 아니다 — 타임아웃(8s)이면 그냥 빈 상태로 간다
-         * (스켈레톤이 조금 더 보이는 쪽이 "책이 없어요" 거짓말보다 가볍다). 이미 준비된 정상 경로는 지연 0.
-         * ⚠️ 진행 중 탭에는 같은 대기를 붙이지 않는다 — 그쪽 스켈레톤은 **로컬 이야기 목록까지**
-         * 가리므로(:438) 대기가 흔한 경우의 첫 렌더를 늦춘다.
+         * [감사 §B P0-5 — 규칙은 그대로, 수단만 바뀜] 프로필 키를 **한 번만** 읽으면 안 된다.
+         * 적재가 비동기 2왕복이라 `/my-library`에 직접 착지하면 키가 없는 상태로 조회가 끝나
+         * "완성된 동화책이 없어요"로 **확정**된다(재조회 트리거 0 → 수동 새로고침 전까지 회복 불가).
+         *
+         * 🔴 그 규칙을 **폴링으로** 지키던 것이 2026-08-04의 8초 정체였다. 이제는 적재를
+         * 직접 실행하고 그 결과를 기다린다 — 준비돼 있으면 지연 0, 로그아웃이면 즉시 판정.
+         * null은 "없다"가 아니라 "모르겠다"이므로 여기서 books를 비우지 않고 그냥 빠진다.
          */
-        const store = safeLocalStorage();
-        // storage가 통째로 막힌 환경(프라이빗 모드 등)은 **기다려도 절대 안 채워진다** —
-        // 4초를 버리지 말고 즉시 빈 상태로 간다(검수 지적 2026-07-31).
-        const profileId = store
-          ? await waitForValue(() => store.getItem('anon_child_profile_id'))
-          : null;
-        if (!profileId) return; // 시간 내 준비 안 됨 — finally가 로딩을 연다
+        const profileId = await profileIdPromise;
+        if (!profileId) return; // 판정 불가 — finally가 로딩을 연다
         const { data } = await supabase
           .from('stories')
           .select('id, final_title, title, pages, cover_image_url, last_saved_at')
@@ -503,7 +505,7 @@ const MyLibrary = () => {
                 기존 계약 유지: preview-ready는 /preview/:id(FROM_LIBRARY), 로컬은 handleContinue
                 (세션 정리 포함), 삭제는 로컬 카드에만(ADR-0012 §2 — DB row 공유). */}
             {isLoadingInProgress ? (
-              <LibrarySkeleton />
+              <LibrarySkeleton variant="in-progress" />
             ) : inProgressCards.length === 0 ? (
               <EmptyState
                 title="진행 중인 이야기가 없어요"
@@ -627,7 +629,7 @@ const MyLibrary = () => {
             ))}
 
             {isLoadingCompleted ? (
-              <LibrarySkeleton />
+              <LibrarySkeleton variant="completed" />
             ) : completedStorybooks.length === 0 && paidInProgress.length === 0 ? (
               <EmptyState
                 title="완성된 동화책이 없어요"
@@ -920,24 +922,38 @@ const SquareStoryCard = ({
 
 /**
  * [S20 · 감사 P2 "가짜 빈 상태"] 조회 중 자리표시 — "없어요"와 "아직 모르겠어요"를
- * 시각적으로 구분한다. 카드 3장 골격만(문구 없음) — 로딩 문구는 곧 사라질 텍스트라
- * 읽히기 전에 없어지고, 골격은 "여기 무언가 온다"를 말없이 알린다.
+ * 시각적으로 구분한다. 골격만(문구 없음) — 로딩 문구는 곧 사라질 텍스트라 읽히기 전에
+ * 없어지고, 골격은 "여기 무언가 온다"를 말없이 알린다.
+ *
+ * 🔴 [2026-08-04] 모양이 **실제 목록과 같아야** 한다. 이 자리표시는 두 탭이 그리드가 된
+ * 뒤에도 가로 행 3개였다 — 로딩이 아니라 "다른 화면이 잘못 떴다"로 읽혀서, 편집장이
+ * 실제로 에러로 신고했다. 자리표시가 결과와 다른 모양이면 그건 위로가 아니라 오해다.
  */
-const LibrarySkeleton = () => (
-  <div className="space-y-3" aria-hidden data-library-skeleton>
-    {[0, 1, 2].map((i) => (
-      <div key={i} className="bg-card rounded-xl border border-border/60 p-4 sm:p-5">
-        <div className="flex items-center gap-3.5">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-muted/50 animate-pulse flex-shrink-0" />
-          <div className="flex-1 space-y-2">
-            <div className="h-4 w-2/5 rounded bg-muted/50 animate-pulse" />
-            <div className="h-3 w-1/4 rounded bg-muted/40 animate-pulse" />
-          </div>
-        </div>
-      </div>
-    ))}
-  </div>
-);
+const LibrarySkeleton = ({ variant }: { variant: 'in-progress' | 'completed' }) => {
+  const inProgress = variant === 'in-progress';
+  return (
+    <div
+      className={cn(
+        'grid',
+        inProgress
+          ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4'
+          : 'grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6',
+      )}
+      aria-hidden
+      data-library-skeleton
+    >
+      {(inProgress ? [0, 1, 2, 3] : [0, 1]).map((i) => (
+        <div
+          key={i}
+          className={cn(
+            'aspect-square animate-pulse rounded-2xl border border-border/60 bg-muted/40',
+            !inProgress && 'rounded-3xl',
+          )}
+        />
+      ))}
+    </div>
+  );
+};
 
 /**
  * 빈 책장 안내. 이모지(📝·📖 48px)를 쓰던 것을 토큰 글리프로 교체(DESIGN.md §9).

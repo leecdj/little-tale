@@ -13,7 +13,7 @@
  */
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { consumePendingTermsConsent } from "@/lib/pendingTermsConsent";
+import { consumePendingTermsConsent, hasPendingTermsConsentMark } from "@/lib/pendingTermsConsent";
 import { recordTermsAgreement } from "@/lib/legalConsent";
 
 export function usePendingTermsConsent() {
@@ -22,6 +22,17 @@ export function usePendingTermsConsent() {
 
     const finish = async () => {
       const store = typeof sessionStorage !== "undefined" ? sessionStorage : undefined;
+      /**
+       * 🔴 표식이 없으면 **여기서 끝난다 — 서버 왕복 0회**(2026-08-04).
+       * 이 훅은 앱 루트라 모든 페이지 로드에서 돈다. 전엔 표식 유무와 무관하게 `getUser()`를
+       * 먼저 쳤고, supabase-js가 auth 작업을 락으로 줄 세우는 탓에 그 왕복이 **그 페이지의
+       * 모든 데이터 조회 앞에 머리로 섰다**(책장 실측: stories 조회가 1271ms까지 시작 못 함).
+       * 소셜 복귀는 세션당 많아야 한 번인데 비용은 매 로드가 내고 있었다.
+       *
+       * ⚠️ 아래 "세션을 먼저 확인한다"는 규율은 그대로다 — 여기서는 **보기만** 하고(소비 아님),
+       * 소비는 여전히 세션 조회가 성공한 뒤에 한다.
+       */
+      if (!hasPendingTermsConsentMark(store)) return;
       // 세션을 **먼저** 확인한다 — 표식 소비가 세션 조회보다 앞서면, 조회가 실패했을 때
       // 표식만 사라지고 기록은 안 되는 조합이 생긴다.
       const { data, error } = await supabase.auth.getUser();

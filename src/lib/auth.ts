@@ -11,9 +11,40 @@ import { resetRequestErrorMessage } from '@/lib/resetPasswordErrors';
  */
 export const CHILD_PROFILE_KEY = 'anon_child_profile_id';
 
+/**
+ * 진행 중인 적재 1건. 이 함수는 **여러 마운트 지점에서 동시에** 불린다 —
+ * `useAuth`가 App·TopNav 등에 각각 걸려 있고(훅이라 인스턴스마다 구독한다),
+ * 거기에 책장의 `resolveChildProfileId`가 더해진다.
+ *
+ * 🔴 실측(2026-08-04, 프로덕션 빌드): 합치기 전 `/auth/v1/user`가 **4회 직렬**로 나갔다
+ * (875·1112·1293·1474ms — supabase-js가 auth 작업을 내부 락으로 줄 세운다) + `child_profiles`
+ * 3회. 프로필 키 도착이 2.25초로 밀렸고 그동안 책 조회는 시작조차 못 했다.
+ * 왕복을 한 벌로 합치는 자리는 호출부가 아니라 **공유 자원인 이 함수**다.
+ */
+let ensureInFlight: Promise<string | null> | null = null;
+
 /** 현재 user의 child_profile id를 조회→없으면 생성. localStorage에도 적재. */
-export async function ensureChildProfileForCurrentUser(): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
+export function ensureChildProfileForCurrentUser(): Promise<string | null> {
+  if (ensureInFlight) return ensureInFlight;
+  const run = runEnsureChildProfile();
+  ensureInFlight = run;
+  void run.finally(() => {
+    if (ensureInFlight === run) ensureInFlight = null;
+  });
+  return run;
+}
+
+async function runEnsureChildProfile(): Promise<string | null> {
+  /**
+   * 🔴 `getUser()`가 아니라 `getSession()`인 이유(2026-08-04): `getUser`는 **서버 왕복**으로
+   * 토큰을 검증한다. 여기서 필요한 건 "어느 계정의 프로필을 읽을까" 하나이고, 그 판정의
+   * 권위는 클라이언트가 아니라 **RLS**다 — `parent_id`를 위조해도 Postgres가 검증한 JWT의
+   * `auth.uid()`와 안 맞으면 조회·삽입이 막힌다. 즉 이 왕복은 안전을 더하지 않으면서
+   * 첫 조회를 그만큼 늦춘다. 만료 토큰이면 `getSession`이 갱신하고, 갱신 실패면 null이라
+   * 실패 방향도 같다.
+   */
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user;
   if (!user) return null;
   const { data: existing } = await supabase
     .from('child_profiles')

@@ -279,8 +279,10 @@ export async function loadInProgress(storyId?: string): Promise<InProgressRow | 
  * ⚠️ `payment_status` 필터를 넣지 않는다 — 분류는 `libraryCardKind`가 한다(paid는 완성 탭
  * 슬롯 소관). 여기서 걸러 버리면 그 판정이 볼 것을 못 본다.
  */
-export async function loadAllInProgress(): Promise<InProgressRow[]> {
-  const pid = profileId();
+export async function loadAllInProgress(explicitProfileId?: string | null): Promise<InProgressRow[]> {
+  // 호출부가 이미 프로필을 **확정해서** 넘겼으면 그것을 쓴다(책장). localStorage 재조회는
+  // "쓰는 쪽이 아직 안 썼을 수도 있는 값"을 다시 믿는 일이라, 확정된 값이 있으면 그게 우선이다.
+  const pid = explicitProfileId ?? profileId();
   if (!pid) return [];
   const { data, error } = await supabase
     .from('stories')
