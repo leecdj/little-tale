@@ -27,6 +27,8 @@ import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { PageStrip } from "@/components/book/PageStrip";
+import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
+import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { ImageSwapFlashHarness } from "./design/ImageSwapFlashHarness";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
@@ -626,41 +628,55 @@ const DesignPreview = () => {
         </div>
       </section>
 
-      {/* [2026-08-04 재설계] 페이지 스트립 — 미결제 상태는 `?_state=` 하네스로 못 연다(둘 다
-          paid). 잠금·생성 표현이 이번 변경의 요점이라 여기서 네 상태를 나란히 본다.
-          바 셋(삽화 리본 · 읽기 트랙 · 부록 트랙)이 이 한 줄로 합쳐졌다. */}
+      {/* [2026-08-04 재설계 · 2026-08-05 상수화] 페이지 스트립 — 미결제 상태는 `?_state=free-*`로도
+          열 수 있게 됐지만, **잠금·생성·부록 표현을 나란히 대조**하려면 여기가 여전히 유일한 자리다.
+          바 셋(삽화 리본 · 읽기 트랙 · 부록 트랙)이 이 한 줄로 합쳐졌다.
+
+          ⚠️ 장수를 하드코딩하지 않는다(커널 P1). 20→15 전환 때 이 갤러리만 20에 머물러
+             **제품과 다른 그림을 "정상"으로 보여줬다** — 검수 화면이 거짓말하면 검수가 거짓이 된다. */}
       <section className="space-y-3">
         <h2 className="font-sans text-2xl">페이지 스트립 (책 아래)</h2>
         <div className="space-y-5 rounded-xl border border-border/60 bg-card p-4">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">① 그리는 중 · 미결제 — 8칸(스크롤 0), 낱말놀이 칸 펄스</p>
+            <p className="text-xs font-semibold text-muted-foreground">
+              ① 그리는 중 · 미결제 — 접힘(스크롤 0), 낱말놀이 칸 펄스
+            </p>
             <PageStrip
-              currentPage={3} storyPageCount={20} appendixCount={5} appendixEntry={21} freeAppendixSlots={1}
-              freePreviewPages={4} hasPaid={false} drawing pages={STRIP_PAGES(2)} coverImageUrl={STRIP_COVER}
+              currentPage={FREE_PREVIEW_PAGES} storyPageCount={STORYBOOK_PAGE_COUNT}
+              appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
+              freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
+              hasPaid={false} drawing pages={STRIP_PAGES(FREE_PREVIEW_PAGES - 1)} coverImageUrl={STRIP_COVER}
               onJump={() => {}} onLockedAppendix={() => {}}
             />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">② 다 그림 · 미결제 — 무료 4칸이 다 찼다</p>
+            <p className="text-xs font-semibold text-muted-foreground">② 다 그림 · 미결제 — 무료 칸이 다 찼다</p>
             <PageStrip
-              currentPage={4} storyPageCount={20} appendixCount={5} appendixEntry={21} freeAppendixSlots={1}
-              freePreviewPages={4} hasPaid={false} pages={STRIP_PAGES(4)} coverImageUrl={STRIP_COVER}
+              currentPage={FREE_PREVIEW_PAGES} storyPageCount={STORYBOOK_PAGE_COUNT}
+              appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
+              freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
+              hasPaid={false} pages={STRIP_PAGES(FREE_PREVIEW_PAGES)} coverImageUrl={STRIP_COVER}
               onJump={() => {}} onLockedAppendix={() => {}}
             />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">③ 결제 완료 — 26칸 펼침·가로 스크롤, 부록 안에서 읽는 중</p>
+            <p className="text-xs font-semibold text-muted-foreground">③ 결제 완료 — 전 칸 펼침·가로 스크롤, 부록 안에서 읽는 중</p>
             <PageStrip
-              currentPage={23} storyPageCount={20} appendixCount={5} appendixEntry={21} freeAppendixSlots={1}
-              freePreviewPages={4} hasPaid pages={STRIP_PAGES(13)} coverImageUrl={STRIP_COVER}
+              currentPage={appendixEntryPage(STORYBOOK_PAGE_COUNT) + 2} storyPageCount={STORYBOOK_PAGE_COUNT}
+              appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={appendixEntryPage(STORYBOOK_PAGE_COUNT)}
+              freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={FREE_PREVIEW_PAGES}
+              hasPaid pages={STRIP_PAGES(STORYBOOK_PAGE_COUNT)} coverImageUrl={STRIP_COVER}
               onJump={() => {}}
             />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">④ 본문 15장 재저작 후(무료 3) — 같은 컴포넌트</p>
+            {/* 상수와 **다른** 장수를 일부러 넣는다 — 컴포넌트가 상수에 안 묶였다는 증거.
+                20장 시절 책이 책장에 남아 있어도 같은 스트립이 성립해야 한다. */}
+            <p className="text-xs font-semibold text-muted-foreground">④ 다른 장수(20장·무료4) — 같은 컴포넌트</p>
             <PageStrip
-              currentPage={3} storyPageCount={15} appendixCount={5} appendixEntry={16} freeAppendixSlots={1}
-              freePreviewPages={3} hasPaid={false} pages={STRIP_PAGES(3)} coverImageUrl={STRIP_COVER}
+              currentPage={3} storyPageCount={20} appendixCount={APPENDIX_PAGE_COUNT} appendixEntry={21}
+              freeAppendixSlots={FREE_APPENDIX_SLOT} freePreviewPages={4}
+              hasPaid={false} pages={STRIP_PAGES(3)} coverImageUrl={STRIP_COVER}
               onJump={() => {}} onLockedAppendix={() => {}}
             />
           </div>

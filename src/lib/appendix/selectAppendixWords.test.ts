@@ -67,3 +67,27 @@ test("backgroundFromFactPack: 없거나 모양이 다르면 null — 구세션 �
   assert.equal(backgroundFromFactPack({ keyLocations: [] }), null);
   assert.equal(backgroundFromFactPack({ keyLocations: [123] }), null);
 });
+
+/**
+ * 🔴 dev 검수 하네스 가드 (2026-08-05).
+ *
+ * `?_state=` 화면의 부록 칸은 `DEV_PREVIEW_STORY_META`가 켠다. 그 조합이 사전에 없으면
+ * `selectAppendixWords`가 **null을 반환해 조용히 부록이 꺼지고**, 검수자는 "부록이 원래
+ * 안 뜨는구나"로 읽는다 — 픽스처가 결함이 아니라 **기능의 부재를 정상처럼** 보이게 하는
+ * 함정이다(실제로 이 상태가 하루 있었다). 사전이 개편돼 조합이 사라지면 여기서 깨진다.
+ */
+test("dev 검수 픽스처의 테마/배경이 사전에 실재한다 — 부록이 조용히 꺼지지 않는다", async () => {
+  const { DEV_PREVIEW_STORY_META } = await import("../devPopupPreview.ts");
+  const background = backgroundFromFactPack(DEV_PREVIEW_STORY_META.factPack);
+  assert.ok(background, "픽스처 factPack에서 배경을 못 꺼냈다");
+  const words = selectAppendixWords({
+    theme: DEV_PREVIEW_STORY_META.theme,
+    background: background!,
+    branch: 0,
+  });
+  assert.ok(
+    words,
+    `사전에 없는 조합이다: ${DEV_PREVIEW_STORY_META.theme}/${background} — dev 검수 화면에서 부록이 사라진다`,
+  );
+  assert.equal(words!.all.length, 5);
+});

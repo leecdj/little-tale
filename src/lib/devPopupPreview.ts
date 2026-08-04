@@ -1,3 +1,5 @@
+import type { FactPack } from "@/lib/bookTypes";
+
 /**
  * devPopupPreview — dev 전용 팝업 시각 검수 훅. `?_popup=<key>`로 **실제 팝업을 그대로** 연다.
  *
@@ -97,6 +99,37 @@ export function devPreviewState(): DevPreviewStateKey | null {
   const raw = new URLSearchParams(window.location.search).get("_state");
   return raw && (STATE_KEYS as readonly string[]).includes(raw) ? (raw as DevPreviewStateKey) : null;
 }
+
+/**
+ * 검수용 이야기 메타 — **부록(낱말놀이)을 켜는 데 필요한 최소 입력**.
+ *
+ * `PreviewStory`의 `hasAppendix`는 `selectAppendixWords({theme, background})`가 낱말을
+ * 뽑아 주는지로 갈린다. 그 입력이 `storyData.theme` + `factPack.keyLocations[0]`이라,
+ * 이게 없으면 dev 검수 화면엔 **부록 칸이 아예 안 뜬다** — 스트립의 낱말놀이·잠긴 부록
+ * 표현을 브라우저로 볼 수 없었다(페이지 스트립 배치의 "미검증으로 남긴 것", 2026-08-04).
+ *
+ * ⚠️ 값은 **사전에 실재하는 키**여야 한다(`wordDictionary.ts`의 `<theme>/<background>`).
+ *    없는 조합을 넣으면 `selectAppendixWords`가 null을 반환해 조용히 부록이 꺼진다 —
+ *    픽스처가 "부록 없음"을 정상처럼 보이게 만드는 함정. `appendixThemes()` /
+ *    `appendixBackgroundsFor()`가 실재 목록의 진실이다.
+ *    샘플 책(《루비와 숲속 친구들》)·샘플 삽화(adventure.advance.*)와 결이 맞는 조합을 쓴다.
+ *
+ * ⚠️ `FactPack`은 필수 필드가 여럿이라 타입상 다 채운다. **부록 판정이 읽는 건
+ *    `keyLocations[0]` 하나뿐**이고 나머지는 형태를 맞추는 값이다 — 여기 값을 늘려
+ *    다른 화면까지 픽스처로 굴리지 말 것(픽스처가 결함을 가린다).
+ */
+export const DEV_PREVIEW_STORY_META: { theme: string; factPack: FactPack } = {
+  theme: "adventure",
+  factPack: {
+    keyLocations: ["숲속 산책길"], // ← 부록 판정이 읽는 유일한 값
+    protagonistGoal: "길 잃은 아기 여우를 집에 데려다주기",
+    dream: "숲의 모든 친구와 인사하기",
+    keyCharacters: [{ name: "아기 여우", role: "helpee", trait: "겁이 많다" }],
+    conflictSeed: "해가 지는데 길을 모른다",
+    childPreferences: { likes: ["여우"], dislikes: [] },
+    mustInclude: [],
+  },
+};
 
 /** 검수용 삽화 4종 — 쪽마다 다른 URL이어야 한다(바로 아래 `devPreviewPages` 주석 참조). */
 const DEV_SAMPLE_SHOTS = [
