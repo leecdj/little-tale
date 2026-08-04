@@ -69,7 +69,20 @@ const STYLE =
 /** 비명사 = 아이가 연기한다. 이 문장이 앵커를 이름으로 부른다(참조만 붙이면 딴 아이가 나온다). */
 const ACTOR =
   `Use the attached reference image as the guide for BOTH the art style AND the child character design. ` +
-  `Keep exactly the same child: red curly hair, yellow top, red rubber boots, same face. `;
+  `Keep exactly the same child: red curly hair, yellow top, red rubber boots, same face. ` +
+  /**
+   * ⚠️ **참조에서 가져올 것을 좁힌다** — 2026-08-04 실측으로 추가.
+   *
+   * "art style"만 말하면 모델이 그 안에 **포즈·배경·구도**까지 넣어 읽는다. 앵커
+   * (`nature.cs5.s1.webp`)는 *서서 팔을 올려 위를 보는 아이 + 녹색 언덕 + 지평선*인데,
+   * `journey-2`가 하필 그 포즈("카드를 귀 옆으로 **올려** 들고 고개를 기울임")라 앵커를
+   * 가장 세게 끌어왔다 → **3롤 연속** 언덕이 딸려 나왔다(STYLE의 `NO green hill`을 이기고).
+   * 나머지 4장은 포즈가 달라(웅크림·가슴 높이·눈 감음·앉아서) 같은 사고가 안 났다.
+   *
+   * 그래서 **무엇을 베끼지 말지**를 이름으로 부른다 — 금지어를 더 쌓는 것보다 이게 먹는다.
+   */
+  `Take from the reference ONLY the character's appearance and the drawing style. ` +
+  `IGNORE the reference's pose, its background, its ground and its composition completely. `;
 /**
  * 화면을 꽉 채우는 그림(하늘·눈밭 같은 **현상**) = **스티커 테두리를 두르지 않는다.**
  * 사물은 오려낸 스티커가 맞지만, 하늘을 오려내면 **흰 액자**가 생겨서 그것만 눈에 띈다
@@ -267,10 +280,16 @@ const RECIPES: Record<string, Recipe> = {
     `the child greeting five small round cute word-creatures with tiny arms and legs who are stepping out of ` +
     `an open picture book one after another in a line, the child crouching with an open welcoming hand and ` +
     `a delighted face; drawn LARGE; the creatures are blank and have no marks on them` },
+  /**
+   * ⚠️ **앉은 자세를 명시한다.** 자세를 안 쓰면 모델이 앵커의 *서서 걷는* 포즈를 가져오고,
+   *    발이 땅에 닿아야 하니 **언덕까지 같이 그린다**(3롤 연속 실측 2026-08-04).
+   *    승인본 512도 앉은 그림이었다 — 자세를 못박아 그 상태로 되돌린다.
+   */
   "journey-2": { kind: "actor", subject:
-    `the child holding one large blank rounded card up beside their ear with both hands and listening closely ` +
-    `to it with eyes wide in delight, head tilted toward the card, three tiny sparkles near the card edge; ` +
-    `the card is completely blank with nothing on it; drawn LARGE; NO white blobs, NO creatures, NO scenery`, },
+    `the child SITTING cross-legged on nothing, holding one large blank rounded card up beside their ear ` +
+    `with both hands and listening closely to it with eyes wide in delight, head tilted toward the card, ` +
+    `three tiny sparkles near the card edge; the card is completely blank with nothing on it; drawn LARGE; ` +
+    `NO white blobs, NO creatures, NO scenery, NO ground or hill under the child`, },
   "journey-4": { kind: "actor", subject:
     `the child holding five blank rounded cards spread out in one hand like a fan, the other hand touching ` +
     `their temple as they happily remember, eyes closed in a pleased smile; the cards are completely blank; ` +
