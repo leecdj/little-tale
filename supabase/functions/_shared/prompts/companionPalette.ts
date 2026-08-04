@@ -1290,8 +1290,8 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "magic.ep2.bye0.a", display: "🌸 꽃잎을 살살 쓰다듬자!", value: "꽃잎 살살 쓰다듬기" },
               { id: "magic.ep2.bye0.b", display: "👋 연못가에서 손 흔들자!", value: "연못가에서 손 흔들기" } ] },
             { question: "우리 어떻게 인사할까?", options: [
-              { id: "magic.ep2.bye1.a", display: "💧 무지개를 향해 손을 흔들자!", value: "물 톡톡 튀기며 인사하기" },
-              { id: "magic.ep2.bye1.b", display: "👋 서로 꼭 안아주자!", value: "연못가에서 손 흔들기" } ] },
+              { id: "magic.ep2.bye1.a", display: "💧 무지개를 향해 손을 흔들자!", value: "무지개를 향해 손 흔들기" },
+              { id: "magic.ep2.bye1.b", display: "👋 서로 꼭 안아주자!", value: "서로 꼭 안아 주기" } ] },
           ],
         },
         farewells: [
@@ -1564,7 +1564,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "magic.cs11.s0", display: "🔮 지팡이로 사다리를 만들자!", value: "할머니랑 지팡이 사다리 펴기", item: "사다리",
             result: "마법사 할머니의 지팡이가 쭈욱~ 사다리로 변해 꼭대기까지 쭉 뻗었어!" },
-          { id: "magic.cs11.s1", display: "🦄 무지개를 타고 가자!", value: "유니콘이랑 무지개 점프하기", item: "무지개",
+          { id: "magic.cs11.s1", display: "🦄 무지개를 타고 가자!", value: "유니콘이랑 무지개 타고 가기", item: "무지개",
             result: "유니콘이 뿔에서 무지개를 쭉 뻗어 꼭대기까지 이어줬어!" },
           { id: "magic.cs11.s2", display: "🪶 할머니랑 깃털처럼 날아보자!", value: "할머니랑 깃털 주문 외기", item: "주문",
             result: "마법사 할머니가 \"얍!\" 주문을 외치자 몸이 깃털처럼 가벼워져 꼭대기까지 떠올랐어!" },
@@ -3484,7 +3484,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
               { id: "growth.ep3.bye0.a", display: "🚲 다음 친구가 타게 세워 두자!", value: "다음 친구가 타게 세워 두기" },
               { id: "growth.ep3.bye0.b", display: "✋ 손잡이를 톡톡 두드리며 인사하자!", value: "손잡이 톡톡 두드리고 가기" } ] },
             { question: "내려가기 전에, 마지막으로 뭘 할까?", options: [
-              { id: "growth.ep3.bye1.a", display: "📣 다음에 또 오겠다고 약속하자!", value: "다음에 또 오겠다고 외치기" },
+              { id: "growth.ep3.bye1.a", display: "📣 다음에 또 오겠다고 약속하자!", value: "다음에 또 오겠다고 약속하기" },
               { id: "growth.ep3.bye1.b", display: "🌄 꼭대기 풍경을 눈에 담고 가자!", value: "꼭대기 풍경 눈에 담고 가기" } ] },
           ],
         },
@@ -4460,7 +4460,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { question: "단풍잎 왕관을 쓰고 무엇을 할까?", options: [
               { id: "nature.ep2.rest0.a", display: "👑 한 바퀴 빙 돌아 보자!", value: "왕관 쓰고 한 바퀴 돌기",
                 result: "빙~ 단풍잎이 팔랑팔랑 흔들렸어." },
-              { id: "nature.ep2.rest0.b", display: "🍁 우리가 써보자!", value: "친구한테 단풍잎 왕관 씌워 주기",
+              { id: "nature.ep2.rest0.b", display: "🍁 우리가 써보자!", value: "우리가 단풍잎 왕관 써 보기",
                 result: "짠! 숲의 주인공이 된 기분이야!" } ] },
             { question: "도토리 두 알로 뭘 해볼까?", options: [
               { id: "nature.ep2.rest1.a", display: "🎒 주머니에 하나씩 넣자!", value: "도토리 주머니에 하나씩 넣기",
@@ -4528,7 +4528,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             { id: "nature.ep3.mid0.b", bookFrag: "살살 낙엽을 조심조심 헤쳐 보았어요", display: "🖐️ 살살 낙엽을 헤치자!", value: "살살 낙엽을 헤치기", result: "낙엽을 살살 헤쳐 보니~ 고슴도치가 조심스레 모습을 드러내!" } ] },
           { question: "웅덩이를 어떻게 건널까?", options: [
             { id: "nature.ep3.mid1.a", bookFrag: "수북한 낙엽을 모아 다리를 놓았어요", display: "🍂 낙엽으로 다리를 만들자!", value: "낙엽 다리를 놓기", result: "낙엽 다리를 놓으려는데~" },
-            { id: "nature.ep3.mid1.b", bookFrag: "다람쥐가 아는 길로 빙 돌아갔어요", display: "🐿️ 돌을 밟고 건너가자!", value: "다람쥐 길로 돌아가기", result: "돌을 하나씩 밟아 가는데~" } ] } ],
+            { id: "nature.ep3.mid1.b", bookFrag: "돌을 하나씩 밟으며 건넜어요", display: "🐿️ 돌을 밟고 건너가자!", value: "돌을 하나씩 밟고 건너가기", result: "돌을 하나씩 밟아 가는데~" } ] } ],
         glimpses: [
           "분명 누군가 숨어 있어! 그런데 잎이 너무 수북해서 잘 보이지 않아.",
           "황금빛 나무가 눈앞까지 가까워졌어! 그런데 앞에 웅덩이가 길을 막고 있어!" ],
@@ -4697,7 +4697,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "개구리가 개굴개굴 노래를 부르자, 스르르~ 소원 꽃이 눈을 떴어!" },
           { id: "nature.cs6.s2", display: "🌷 호랑나비랑 꽃가루를 뿌리자!", value: "호랑나비랑 꽃가루 솔솔 뿌리기", item: "꽃가루",
             result: "호랑나비가 날개에 묻은 꽃가루를 솔솔 뿌려 주니, 잠든 꽃이 재채기하며 꽃잎을 열었어!" },
-          { id: "nature.cs6.s3", display: "💦 개구리랑 물방울을 뿌리자!", value: "개구리랑 물방울 살살 튀기기", item: "물방울",
+          { id: "nature.cs6.s3", display: "💦 개구리랑 물방울을 뿌리자!", value: "개구리랑 물방울 톡톡 뿌리기", item: "물방울",
             result: "개구리가 연못에서 가져온 물방울을 톡톡 뿌려 주니, 스르르~ 소원 꽃이 눈을 떴어!" } ] },
       { crisis: "반딧불이가 부끄러워 자꾸 숨음",
         crisisIntro: "반딧불이가 고개를 빼꼼 내밀었다가, 우리가 움직이자 또 잎사귀 뒤로 숨어 버렸어!",
@@ -4707,7 +4707,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
             result: "호랑나비랑 살랑살랑 춤을 추니, 반딧불이가 안심하고 모습을 보여 줬어!" },
           { id: "nature.cs7.s1", display: "🐸 개구리랑 인사하자!", value: "개구리랑 폴짝 인사하기", item: "인사",
             result: "개구리가 폴짝 다가가 \"안녕!\" 하고 인사하니, 반딧불이도 수줍게 다가왔어!" },
-          { id: "nature.cs7.s2", display: "🌸 호랑나비랑 꽃향기를 전해주자!", value: "호랑나비랑 꽃향기 모아 주기", item: "꽃향기",
+          { id: "nature.cs7.s2", display: "🌸 호랑나비랑 꽃향기를 전해주자!", value: "호랑나비랑 꽃향기 전해 주기", item: "꽃향기",
             result: "호랑나비가 향긋한 꽃향기를 전해 주니, 반딧불이가 살며시 날아왔어!" },
           { id: "nature.cs7.s3", display: "🌙 개구리랑 그늘을 만들자!", value: "개구리랑 나뭇잎 그늘 만들어 주기", item: "그늘",
             result: "개구리랑 나뭇잎으로 그늘을 만들어 주니, 반딧불이가 안심하고 다가왔어!" } ] },

@@ -549,6 +549,27 @@ const NOTES: Record<string, string> = {
     "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
     "blocking the narrow path ahead, and the child crouches down and sets an acorn on the ground in front of " +
     "them. Show the path continuing past the squirrels toward the tree",
+  // [엑셀 v7 2026-08-04] display의 행동이 바뀐 3장 — 원본이 이제 틀린 순간을 그린다.
+  //   나머지 6장은 언덕 세계라 gen_choice_cards.ts의 TARGETS로 굽는다.
+  // [재롤 2회] 1롤=개울을 만들어 냄(이 세계엔 물이 없다). 2롤=돌이 구덩이 **옆**에 놓여 건너는 게 아니었다.
+  //   형제 카드(mid1.a)와 같은 "낙엽이 잠긴 우묵한 곳"을 가로질러야 한다.
+  "nature.ep3.mid1.b":
+    "a wide sunken hollow filled with red and gold autumn leaves lies across the hillside, and a line of flat " +
+    "stepping stones runs straight THROUGH THE MIDDLE of that leaf hollow from one side to the other. " +
+    "The child is HALFWAY ACROSS, standing on a middle stone with leaves surrounding them on BOTH sides, " +
+    "one red boot planted and the other foot lifting to the next stone ahead, arms out for balance. " +
+    "CRITICAL: no stream, no river, no water anywhere. The stones must sit INSIDE the leaf hollow and the " +
+    "child must be surrounded by it, not standing on the rim beside it",
+  "nature.cs11.s3":
+    "a long green vine hangs across the gap and the squirrel grips it taut with both front paws to hold it " +
+    "steady, while the child holds the same vine with both hands and swings across the gap, feet off the " +
+    "ground, hair and coat streaming back with speed lines. They are CROSSING BY HOLDING THE VINE — this is " +
+    "not tightrope walking and nobody is balancing on top of a rope",
+  "magic.cs11.s1":
+    "the unicorn stands with its horn pointed upward and a wide bright rainbow arcs OUT OF THE HORN, sweeping " +
+    "up to the top of the castle like a ramp, and the child rides UP along that rainbow, seated on it and " +
+    "leaning forward with both arms raised in delight, sparkles trailing behind. The rainbow must clearly " +
+    "start at the horn and reach the top — nobody is jumping",
 };
 
 type Zone = "day" | "mid" | "midB" | "crisisA" | "crisisB" | "dusk";
