@@ -56,6 +56,27 @@ export function clearPendingTermsConsent(store: WritableStore | undefined | null
 }
 
 /**
+ * 표식이 **있는지만** 본다 — 소비하지 않고, 만료 판정도 하지 않는다(그건 소비 시점의 일).
+ *
+ * 🔴 왜 필요한가 (2026-08-04 실측): 앱 루트의 `usePendingTermsConsent`가 **모든 페이지 로드마다**
+ * 표식 유무와 무관하게 `supabase.auth.getUser()`(서버 왕복)를 먼저 쳤다. supabase-js는 auth
+ * 작업을 내부 락으로 줄 세우고 PostgREST 호출도 토큰을 얻으려 그 락을 거치므로, 그 한 번의
+ * 왕복이 **그 페이지의 모든 데이터 조회 앞에 머리로 선다**. 책장 실측에서 stories 조회가
+ * 그 왕복이 끝나는 1271ms까지 시작조차 못 했다(getUser 865ms + 406ms).
+ *
+ * 소셜 복귀는 세션당 많아야 한 번인데 비용은 매 로드가 냈다. 표식을 먼저 보면(동기·무료)
+ * 정상 경로의 왕복이 0이 된다. 원저자가 "세션을 먼저 확인한다"고 적은 규율은 **소비 순서**에
+ * 대한 것이라(표식만 사라지고 기록은 안 되는 조합 방지) 그대로 지켜진다 — 여기서는 보기만 한다.
+ */
+export function hasPendingTermsConsentMark(store: WritableStore | undefined | null): boolean {
+  try {
+    return !!store?.getItem(PENDING_CONSENT_KEY);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 표식이 살아 있으면 true를 주고 **지운다**(1회 소비).
  *
  * 만료·손상·부재는 전부 false. 지우는 것을 성공 경로와 묶는 이유: 남겨 두면 다음 로그인

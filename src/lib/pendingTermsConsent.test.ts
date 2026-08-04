@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   markTermsConsentPending, consumePendingTermsConsent, clearPendingTermsConsent,
+  hasPendingTermsConsentMark,
   PENDING_CONSENT_KEY, PENDING_CONSENT_TTL_MS,
 } from "./pendingTermsConsent.ts";
 
@@ -94,4 +95,26 @@ test("clearPendingTermsConsent: 저장소가 throw해도 흐름을 죽이지 않
   };
   assert.doesNotThrow(() => clearPendingTermsConsent(boom));
   assert.doesNotThrow(() => clearPendingTermsConsent(undefined));
+});
+
+/**
+ * [2026-08-04] 훑어보기는 **소비하지 않는다**. 이 구분이 깨지면 앱 루트의 첫 로드가
+ * 표식을 삼켜(그리고 기록은 못 하고) 동의가 유실된다 — 누락은 법적 결함이다.
+ */
+test("hasPendingTermsConsentMark: 있으면 true, 그리고 지우지 않는다", () => {
+  const s = memStore({ [PENDING_CONSENT_KEY]: "1000" });
+  assert.equal(hasPendingTermsConsentMark(s), true);
+  assert.equal(hasPendingTermsConsentMark(s), true, "훑어보기는 몇 번을 해도 값이 남아야 한다");
+  assert.equal(consumePendingTermsConsent(s, 1000), true, "소비는 여전히 가능해야 한다");
+  assert.equal(hasPendingTermsConsentMark(s), false, "소비한 뒤에는 없다");
+});
+
+test("hasPendingTermsConsentMark: 표식이 없으면 false — 정상 로드가 서버 왕복을 만들지 않는 근거", () => {
+  assert.equal(hasPendingTermsConsentMark(memStore({})), false);
+  assert.equal(hasPendingTermsConsentMark(undefined), false);
+});
+
+test("hasPendingTermsConsentMark: 저장소가 throw해도 false(프라이빗 모드)", () => {
+  const boom = { getItem() { throw new Error("blocked"); }, setItem() {}, removeItem() {} };
+  assert.equal(hasPendingTermsConsentMark(boom), false);
 });
