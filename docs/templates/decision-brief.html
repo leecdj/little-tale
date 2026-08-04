@@ -1,0 +1,553 @@
+<!--
+  결정 브리프 템플릿 (WORKFLOW.md §0.1.1)
+
+  쓰는 법:
+    1. 이 파일을 스크래치패드로 복사한다.
+    2. 아래 BRIEF / DECISIONS 두 상수만 갈아끼운다. 그 아래는 건드리지 않는다.
+    3. Artifact 툴로 발행하고, 편집장의 붙여넣기를 기다린다. 추정으로 진행하지 않는다.
+
+  이 파일은 Artifact 발행 전용이라 <!doctype>·<html>·<head>·<body>가 없다 — 발행 시 주입된다.
+-->
+<title>결정 브리프</title>
+
+<script>
+  // ─────────────────────────────────────────────────────────────
+  // 여기만 갈아끼운다
+  // ─────────────────────────────────────────────────────────────
+  const BRIEF = {
+    title: "결정 브리프 예시",
+    context: "이 템플릿 자체를 채택할 때 실제로 물었던 두 결정. 새 브리프를 만들 때 이 내용을 갈아끼운다.",
+    lane: "FAST",          // FULL | FAST — §4 규모 판단
+    stamp: "2026-08-04",
+  };
+
+  const DECISIONS = [
+    {
+      title: "규칙 원본 자리",
+      question: "결정 브리프 규칙을 어디에 두어야 매 세션 자동으로 발동하는가",
+      options: [
+        {
+          code: "A",
+          label: "커널 1줄 + WORKFLOW §0.1",
+          pros: "매 세션 자동 로드되는 유일한 문서가 커널이다 — 발동이 보장된다",
+          cons: "파일 두 개를 건드린다",
+          cost: "AI 세션 1번 미만",
+          revert: "쉬움",
+          recommended: true,
+          confidence: 85,
+        },
+        {
+          code: "B",
+          label: "AI-REPORTING.md",
+          pros: "'직관적 액션 플랜' 표가 이미 그 문서에 있다",
+          cons: "자동 로드되지 않아 구현 세션에서는 열리지 않는다 — 발동 실패",
+          cost: "AI 세션 1번 미만",
+          revert: "쉬움",
+        },
+        {
+          code: "C",
+          label: "새 문서 DECISION-UI.md",
+          pros: "규격을 길게 쓸 공간이 있다",
+          cons: "WORKFLOW §0.1과 규칙이 두 곳으로 갈린다 (권위 한 곳 위반)",
+          cost: "AI 세션 1번",
+          revert: "쉬움",
+        },
+      ],
+      disproof: "커널 한 줄로는 실제로 안 지켜질 수 있다. 가장 싼 확인 — 런칭까지 '물었어야 했는데 안 물은 케이스'를 3건만 센다. 넘으면 hook 리마인더로 승격한다.",
+    },
+    {
+      title: "기본 UI 기준선",
+      question: "결정을 무엇으로 렌더할 것인가 — 아티팩트는 선택값을 세션으로 돌려주지 못한다",
+      options: [
+        {
+          code: "A",
+          label: "카드 기본 + 아티팩트 예외",
+          pros: "클릭이 곧 다음 입력이라 왕복이 0이다",
+          cons: "옵션 4개 제한 · 이미지 비교 불가",
+          cost: "0",
+          revert: "쉬움",
+        },
+        {
+          code: "B",
+          label: "항상 아티팩트 + 복사 버튼",
+          pros: "옵션 수·시각 비교에 제한이 없다",
+          cons: "선택을 붙여넣어야 회수된다 — 결정마다 왕복 +1",
+          cost: "결정당 발행 수십 초",
+          revert: "쉬움",
+          recommended: true,
+          confidence: 100,
+          note: "편집장 판정 (2026-08-04)",
+        },
+      ],
+      disproof: "왕복 +1이 누적되면 '빠른 의사결정'이라는 원래 목적을 되레 갉아먹는다. 가장 싼 확인 — 다음 다섯 번의 브리프에서 발행부터 회신까지 걸린 시간을 재고, 카드였을 때보다 느리면 A로 되돌린다.",
+    },
+  ];
+  // ─────────────────────────────────────────────────────────────
+  // 아래는 건드리지 않는다
+  // ─────────────────────────────────────────────────────────────
+</script>
+
+<style>
+  :root {
+    --ground: #eceaf1;
+    --card: #ffffff;
+    --card-sunk: #f5f4f8;
+    --ink: #17161c;
+    --ink-soft: #56525f;
+    --ink-faint: #8a8695;
+    --rule: #d8d5e0;
+    --rule-strong: #17161c;
+    --verdict: #3a2e8c;
+    --verdict-wash: #ebe8f7;
+    --easy: #146b4e;
+    --hard: #9a3b12;
+
+    --sans: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #131218;
+      --card: #1c1b24;
+      --card-sunk: #232230;
+      --ink: #e9e7f0;
+      --ink-soft: #a29eb0;
+      --ink-faint: #726e80;
+      --rule: #34323f;
+      --rule-strong: #e9e7f0;
+      --verdict: #a99cf5;
+      --verdict-wash: #262239;
+      --easy: #6ec6a2;
+      --hard: #e0946a;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #131218;
+    --card: #1c1b24;
+    --card-sunk: #232230;
+    --ink: #e9e7f0;
+    --ink-soft: #a29eb0;
+    --ink-faint: #726e80;
+    --rule: #34323f;
+    --rule-strong: #e9e7f0;
+    --verdict: #a99cf5;
+    --verdict-wash: #262239;
+    --easy: #6ec6a2;
+    --hard: #e0946a;
+  }
+
+  :root[data-theme="light"] {
+    --ground: #eceaf1;
+    --card: #ffffff;
+    --card-sunk: #f5f4f8;
+    --ink: #17161c;
+    --ink-soft: #56525f;
+    --ink-faint: #8a8695;
+    --rule: #d8d5e0;
+    --rule-strong: #17161c;
+    --verdict: #3a2e8c;
+    --verdict-wash: #ebe8f7;
+    --easy: #146b4e;
+    --hard: #9a3b12;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 66rem;
+    margin: 0 auto;
+    padding: 3rem 1.25rem 8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+  }
+
+  /* ── header ─────────────────────────────────────────────── */
+  .masthead { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow .lane {
+    color: var(--verdict);
+    border: 1px solid currentColor;
+    border-radius: 2px;
+    padding: 0.1rem 0.4rem;
+    letter-spacing: 0.1em;
+  }
+
+  h1 {
+    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  .context {
+    color: var(--ink-soft);
+    max-width: 46rem;
+    font-size: 0.98rem;
+    margin: 0;
+  }
+
+  /* ── decision block ─────────────────────────────────────── */
+  .decision { display: flex; flex-direction: column; gap: 1rem; }
+
+  .decision-head {
+    display: flex;
+    gap: 0.85rem;
+    align-items: baseline;
+    border-top: 2px solid var(--rule-strong);
+    padding-top: 0.85rem;
+  }
+
+  .ordinal {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+    flex: none;
+  }
+
+  .decision-head h2 {
+    font-size: 1.22rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+
+  .decision-head .q {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+    margin-top: 0.2rem;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+    gap: 0.85rem;
+  }
+
+  .opt {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 1.05rem 1rem 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
+  }
+
+  .opt:hover { border-color: var(--ink-soft); }
+  .opt:focus-visible { outline: 2px solid var(--verdict); outline-offset: 2px; }
+
+  .opt[data-picked="true"] {
+    border-color: var(--rule-strong);
+    box-shadow: inset 0 0 0 1px var(--rule-strong);
+    background: var(--card);
+  }
+
+  .opt[data-rec="true"] { background: var(--verdict-wash); }
+
+  .opt-top { display: flex; align-items: flex-start; gap: 0.6rem; }
+
+  .code {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--ink-faint);
+    color: var(--ink-soft);
+    border-radius: 2px;
+    padding: 0.05rem 0.34rem;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .opt[data-picked="true"] .code {
+    background: var(--rule-strong);
+    border-color: var(--rule-strong);
+    color: var(--ground);
+  }
+
+  .opt-label {
+    font-weight: 650;
+    font-size: 1rem;
+    letter-spacing: -0.005em;
+    line-height: 1.35;
+  }
+
+  .rec-tab {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    background: var(--verdict);
+    color: var(--ground);
+    padding: 0.18rem 0.45rem;
+    border-radius: 0 3px 0 3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :root[data-theme="dark"] .rec-tab,
+  .rec-tab { color: var(--ground); }
+
+  .weigh { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; }
+
+  .weigh p { margin: 0; display: flex; gap: 0.5rem; align-items: flex-start; }
+
+  .weigh .sign {
+    font-family: var(--mono);
+    font-weight: 700;
+    flex: none;
+    width: 0.8rem;
+  }
+
+  .weigh .plus .sign { color: var(--easy); }
+  .weigh .minus .sign { color: var(--hard); }
+  .weigh .minus { color: var(--ink-soft); }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 0.6rem;
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    color: var(--ink-faint);
+  }
+
+  .facts b { font-weight: 600; color: var(--ink-soft); }
+  .facts .hard { color: var(--hard); }
+  .facts .easy { color: var(--easy); }
+
+  .note {
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    color: var(--verdict);
+  }
+
+  .disproof {
+    background: var(--card-sunk);
+    border-left: 2px solid var(--ink-faint);
+    padding: 0.7rem 0.9rem;
+    font-size: 0.87rem;
+    color: var(--ink-soft);
+    display: flex;
+    gap: 0.7rem;
+  }
+
+  .disproof .tag {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    flex: none;
+    padding-top: 0.15rem;
+  }
+
+  /* ── verdict bar ────────────────────────────────────────── */
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--card);
+    border-top: 2px solid var(--rule-strong);
+    padding: 0.7rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .tally {
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .tally b { color: var(--ink); font-weight: 700; }
+  .tally .pending { color: var(--ink-faint); }
+
+  .copy {
+    font: inherit;
+    font-weight: 650;
+    font-size: 0.9rem;
+    background: var(--rule-strong);
+    color: var(--ground);
+    border: 1px solid var(--rule-strong);
+    border-radius: 3px;
+    padding: 0.45rem 1.1rem;
+    cursor: pointer;
+    transition: opacity 0.12s;
+  }
+
+  .copy:hover { opacity: 0.85; }
+  .copy:focus-visible { outline: 2px solid var(--verdict); outline-offset: 2px; }
+  .copy[disabled] { opacity: 0.35; cursor: not-allowed; }
+
+  .fallback {
+    width: 100%;
+    max-width: 40rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    background: var(--card-sunk);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.5rem;
+    display: none;
+  }
+
+  .fallback[data-shown="true"] { display: block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<div class="page">
+  <header class="masthead">
+    <div class="eyebrow">
+      <span>결정 브리프</span>
+      <span class="lane" id="lane"></span>
+      <span id="stamp"></span>
+    </div>
+    <h1 id="title"></h1>
+    <p class="context" id="context"></p>
+  </header>
+  <main id="board"></main>
+</div>
+
+<div class="bar">
+  <div class="tally" id="tally"></div>
+  <button class="copy" id="copy" type="button">선택 복사</button>
+  <textarea class="fallback" id="fallback" rows="4" readonly></textarea>
+</div>
+
+<script>
+  (function () {
+    const picked = {};
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    document.getElementById("title").textContent = BRIEF.title;
+    document.getElementById("context").textContent = BRIEF.context;
+    document.getElementById("lane").textContent = BRIEF.lane;
+    document.getElementById("stamp").textContent = BRIEF.stamp;
+
+    document.getElementById("board").innerHTML = DECISIONS.map((d, i) => `
+      <section class="decision">
+        <div class="decision-head">
+          <span class="ordinal">${i + 1}</span>
+          <h2>${esc(d.title)}<span class="q">${esc(d.question)}</span></h2>
+        </div>
+        <div class="options">
+          ${d.options.map((o) => `
+            <button class="opt" type="button" data-d="${i}" data-o="${esc(o.code)}"
+                    data-rec="${!!o.recommended}" data-picked="false"
+                    aria-pressed="false">
+              ${o.recommended ? `<span class="rec-tab">추천 ${o.confidence}%</span>` : ""}
+              <span class="opt-top">
+                <span class="code">${i + 1}-${esc(o.code)}</span>
+                <span class="opt-label">${esc(o.label)}</span>
+              </span>
+              <span class="weigh">
+                <p class="plus"><span class="sign">+</span><span>${esc(o.pros)}</span></p>
+                <p class="minus"><span class="sign">−</span><span>${esc(o.cons)}</span></p>
+              </span>
+              ${o.note ? `<span class="note">${esc(o.note)}</span>` : ""}
+              <span class="facts">
+                <span><b>공수</b> ${esc(o.cost)}</span>
+                <span><b>되돌리기</b> <span class="${o.revert === "쉬움" ? "easy" : "hard"}">${esc(o.revert)}</span></span>
+              </span>
+            </button>`).join("")}
+        </div>
+        ${d.disproof ? `<div class="disproof"><span class="tag">반증</span><span>${esc(d.disproof)}</span></div>` : ""}
+      </section>`).join("");
+
+    function render() {
+      document.querySelectorAll(".opt").forEach((el) => {
+        const on = picked[el.dataset.d] === el.dataset.o;
+        el.dataset.picked = String(on);
+        el.setAttribute("aria-pressed", String(on));
+      });
+      document.getElementById("tally").innerHTML = DECISIONS.map((d, i) =>
+        picked[i] ? `<b>${i + 1}-${esc(picked[i])}</b>` : `<span class="pending">${i + 1}-미정</span>`
+      ).join(" · ");
+      document.getElementById("copy").disabled = Object.keys(picked).length === 0;
+    }
+
+    document.getElementById("board").addEventListener("click", (e) => {
+      const el = e.target.closest(".opt");
+      if (!el) return;
+      picked[el.dataset.d] = el.dataset.o;
+      render();
+    });
+
+    function verdictText() {
+      const head = "결정: " + DECISIONS.map((d, i) => picked[i] ? `${i + 1}-${picked[i]}` : `${i + 1}-미정`).join(" · ");
+      const body = DECISIONS.map((d, i) => {
+        const o = d.options.find((x) => x.code === picked[i]);
+        return `${i + 1}. ${d.title} → ${o ? `${o.code}) ${o.label}` : "미정"}`;
+      });
+      return [head, "", ...body].join("\n");
+    }
+
+    document.getElementById("copy").addEventListener("click", async (e) => {
+      const text = verdictText();
+      const btn = e.currentTarget;
+      const fb = document.getElementById("fallback");
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "복사됨 — 채팅에 붙여넣기";
+        fb.dataset.shown = "false";
+        setTimeout(() => { btn.textContent = "선택 복사"; }, 2600);
+      } catch (err) {
+        fb.value = text;
+        fb.dataset.shown = "true";
+        fb.select();
+        btn.textContent = "직접 복사하세요 ↓";
+      }
+    });
+
+    render();
+  })();
+</script>
