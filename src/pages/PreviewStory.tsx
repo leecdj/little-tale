@@ -32,6 +32,7 @@ import { pickJustArrivedPages, pagesWithImage } from "@/lib/imageArrival";
 import { useSfx } from "@/hooks/useSfx";
 import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT, TOTAL_BOOK_PAGES, ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
+import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
@@ -2532,7 +2533,11 @@ const PreviewStory = () => {
       {/* 가로 읽기 유도 오버레이 제거(2026-07-22 사용자 결정): 가로 전환 시 모바일 브라우저
           크롬(주소창 등)이 드러나 "우리 제품만 안 보이는" 지저분한 화면으로 유도돼 역효과.
           웹페이지가 브라우저 UI를 못 지우고 iOS Safari는 임의 요소 Fullscreen 미지원이라 싼 개선책 없음.
-          컴포넌트(RotateHintOverlay.tsx)는 보존 — 복원하려면 import + <RotateHintOverlay /> 한 줄. */}
+          컴포넌트(RotateHintOverlay.tsx)는 보존 — 복원하려면 import + <RotateHintOverlay /> 한 줄.
+          ⚠️ 아래 BigScreenHintOverlay는 그 부활이 아니다 — "돌려라"가 아니라 "더 큰 기기도 있다"로
+          축이 다르다(자세 X, 화면 크기 O). 회전 문구를 저기 넣으면 이 결정을 되살리는 것이다. */}
+      {/* 큰 화면 안내 — 책이 실제로 떠 있을 때만(로딩·요정 대기 중 노출 금지), 폰에서 세션 1회 */}
+      <BigScreenHintOverlay active={storyPages.length > 0} />
       {/* Header — simplified.
           가로 폰(short)에서는 "동화책만 깨끗하게" 위해 바를 띄워서 접는다:
           흐름에서 빼(absolute) 세로 공간 0, 배경·테두리·제목 제거하고 아이콘만 남김. */}
