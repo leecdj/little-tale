@@ -238,7 +238,17 @@ const AppendixHarness = () => {
     ? buildAppendixLeaves({
         wordSet, authorName: name, mobileSpread: mobile, hasPaid: paid,
         onPayClick: () => window.alert("[QA] 결제 시트 자리"),
-        storyPages: [], onGoToPage: () => {},
+        /*
+          맞힌 순간 "내 책 N쪽"이 뜨는지 보려면 본문이 있어야 한다. 실제 산문은 Edge
+          (`prompts/companionBookProse.ts`)에 있어 프런트 번들에 넣을 수 없다 —
+          그래서 **가짜**를 넣되 문장 안에 `[QA 샘플]`을 박아 진짜로 오인할 수 없게 한다.
+          여기서 볼 것은 문장 자체가 아니라 **어떻게 보이는지**(줄 수·넘침·쪽 배지)다.
+        */
+        storyPages: wordSet.all.map((w, i) => ({
+          number: i + 3,
+          content: `[QA 샘플] 그때 ${w.word} 소리가 들렸어요.`,
+        })),
+        onGoToPage: (p) => window.alert(`[QA] ${p}쪽으로 이동`),
       })
     : [];
   // 데스크탑은 슬롯당 리프 2개(무대, 슬롯) — 그 쌍을 나란히 놓는다. 모바일은 1개다.
