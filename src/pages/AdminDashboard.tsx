@@ -18,7 +18,7 @@ import {
   AlertTriangle, ArrowLeft, ChevronRight, RefreshCw, TrendingDown, TrendingUp, Minus, ShieldAlert,
 } from 'lucide-react';
 import {
-  Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -109,6 +109,70 @@ function Section({
       </summary>
       <div className="px-4 pb-4">{children}</div>
     </details>
+  );
+}
+
+/**
+ * 퍼널 — **이탈률이 주인공**이다.
+ *
+ * 왜 막대차트를 걷어냈나: 사람이 퍼널에서 알고 싶은 것은 각 단계의 숫자가 아니라
+ * **"어디서 잃는가"**다. 막대만 그리면 그 답을 보는 사람이 머리로 계산해야 한다
+ * (대시보드 설계 문헌이 공통으로 지적하는 지점 — 가장 큰 갭이 시각적 초점이어야 한다).
+ * 그래서 단계 **사이**에 이탈률을 적고, 가장 큰 구멍을 굵게 만든다.
+ *
+ * 색이 의미를 지지 않는다: 우리 차트 색은 흰 배경 대비 3:1 미만이라(팔레트 검증기 WARN)
+ * 색에 의미를 실으면 안 된다. **길이**가 값을 지고, **굵기·아이콘**이 강조를 진다.
+ */
+function FunnelBars({
+  rows, worst,
+}: {
+  rows: FunnelStageRow[];
+  worst: { from: string; to: string; lostPct: number } | null;
+}) {
+  const ordered = rows.filter((r) => r.rank < 99).sort((a, b) => a.rank - b.rank);
+  if (ordered.length === 0) return <Empty what="방문·질문·결제" />;
+  const top = Math.max(1, ordered[0].total);
+
+  return (
+    <ol className="space-y-0">
+      {ordered.map((r, i) => {
+        const next = ordered[i + 1];
+        const lost = next && r.total > 0 ? ((r.total - next.total) / r.total) * 100 : null;
+        const isWorst = !!(worst && worst.from === r.stage && next && worst.to === next.stage);
+        return (
+          <li key={r.stage}>
+            <div className="flex items-center gap-2 py-1">
+              <span className="w-24 shrink-0 text-[11px] text-muted-foreground break-keep">
+                {stageLabel(r.stage)}
+              </span>
+              <span className="h-5 flex-1 overflow-hidden rounded-sm bg-muted">
+                <span
+                  className="block h-5 rounded-sm bg-primary"
+                  style={{ width: `${Math.max(2, (r.total / top) * 100)}%` }}
+                />
+              </span>
+              {/* 대비가 낮은 색 위에 숫자를 얹지 않는다 — 막대 밖에 텍스트 토큰으로 적는다. */}
+              <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-foreground">
+                {r.total}
+              </span>
+            </div>
+            {lost != null && lost > 0 && (
+              <div className="flex items-center pl-24">
+                <span
+                  className={`flex items-center gap-1 text-[11px] tabular-nums ${
+                    isWorst ? 'font-bold text-destructive' : 'text-muted-foreground'
+                  }`}
+                >
+                  <TrendingDown className="h-3 w-3 shrink-0" aria-hidden />
+                  {Math.round(lost)}% 이탈
+                  {isWorst && <span className="font-normal break-keep">— 가장 큰 구멍</span>}
+                </span>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -419,30 +483,22 @@ const AdminDashboard = () => {
         </div>
 
         {focus === 'funnel' && (
-          <Section title="퍼널" note="위에서 아래로 뚝 떨어지는 곳이 문제 지점입니다." open>
-            {funnel.length === 0 ? <Empty /> : (
-              <ResponsiveContainer width="100%" height={Math.max(180, funnel.length * 30)}>
-                <BarChart data={funnel.map((r) => ({ ...r, label: stageLabel(r.stage) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <YAxis type="category" dataKey="label" width={92} stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                  <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
-                  <Bar dataKey="total" name="명" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
+          <Section title="퍼널" note="칸 사이 숫자가 이탈률입니다. 가장 큰 구멍이 굵게 표시됩니다." open>
+            <FunnelBars rows={funnel} worst={drop} />
           </Section>
         )}
 
         {focus === 'theme' && (
           <Section title="테마별" note="어떤 이야기를 가장 많이 골랐나 — 최근 30일.">
-            {themes.length === 0 ? <Empty /> : (
+            {themes.length === 0 ? <Empty what="테마 선택" /> : (
               <ResponsiveContainer width="100%" height={Math.max(180, themes.length * 36)}>
                 <BarChart data={themes.map((r) => ({ ...r, label: themeLabel(r.theme) }))} layout="vertical" margin={{ left: 8, right: 16 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
                   <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                   <YAxis type="category" dataKey="label" width={64} stroke="hsl(var(--muted-foreground))" fontSize={11} />
                   <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                  {/* 시리즈가 둘 이상이면 범례는 필수 — 정체가 색만으로 전달되면 안 된다. */}
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="started" name="시작" fill="hsl(var(--primary))" radius={[0, 6, 6, 0]}>
                     {themes.map((_, i) => <Cell key={i} fill="hsl(var(--primary))" />)}
                   </Bar>
@@ -455,7 +511,7 @@ const AdminDashboard = () => {
 
         {focus === 'source' && (
           <Section title="유입경로별" note="방문 대비 결제율이 높은 곳에 광고비를 몰면 됩니다.">
-            {sources.length === 0 ? <Empty /> : (
+            {sources.length === 0 ? <Empty what="광고 링크 유입" /> : (
               <div className="-mx-4 overflow-x-auto px-4">
                 <table className="w-full min-w-[420px] text-xs">
                   <thead>
@@ -484,19 +540,47 @@ const AdminDashboard = () => {
           </Section>
         )}
 
-        <Section title="일별 추세" note="최근 14일. 방문·미리보기·결제.">
-          {trend.length === 0 ? <Empty /> : (
-            <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={trend.map((r) => ({ ...r, label: r.day.slice(5) }))} margin={{ left: -16, right: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
-                <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
-                <Line type="monotone" dataKey="visits" name="방문" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="previews" name="미리보기" stroke="hsl(var(--accent))" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="payments" name="결제" stroke="hsl(var(--secondary))" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+        {/**
+         * 🔴 세 선을 한 차트에 겹치지 않는다 — **팔레트 검증기가 막았다.**
+         *
+         * 우리 `--accent`(하늘)와 `--secondary`(민트)는 정상 시력에서도 ΔE 8.5로,
+         * 하한(15)에 한참 못 미친다. 즉 "미리보기" 선과 "결제" 선이 **누구에게나** 같아 보인다.
+         * 색맹 이슈 이전의 문제이고, 범례를 달아도 해결되지 않는다(dataviz: normal-vision
+         * floor 미달은 보조 인코딩으로 면제되지 않는다 — 시리즈를 쪼개거나 facet하라).
+         *
+         * 그래서 **single-series 세 개**로 나눈다. 각 차트는 시리즈가 하나뿐이라 범례가
+         * 필요 없고(제목이 이름을 진다), 폰에서도 각각이 단순해 읽기 쉽다.
+         */}
+        <Section title="일별 추세" note="셋을 따로 그립니다 — 겹치면 선 색이 서로 구별되지 않습니다.">
+          {trend.length === 0 ? <Empty what="일별 방문·결제" /> : (
+            <div className="space-y-3">
+              {([
+                { key: 'visits' as const, label: '방문' },
+                { key: 'previews' as const, label: '미리보기' },
+                { key: 'payments' as const, label: '결제' },
+              ]).map((series) => (
+                <div key={series.key}>
+                  <p className="mb-0.5 flex items-baseline justify-between text-[11px]">
+                    <span className="text-muted-foreground">{series.label}</span>
+                    <span className="font-mono tabular-nums text-foreground">
+                      합계 {trend.reduce((a, b) => a + (b[series.key] ?? 0), 0)}
+                    </span>
+                  </p>
+                  <ResponsiveContainer width="100%" height={76}>
+                    <LineChart
+                      data={trend.map((r) => ({ ...r, label: r.day.slice(5) }))}
+                      margin={{ left: -30, right: 6, top: 4, bottom: 0 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                      <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={9} interval="preserveStartEnd" />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={9} width={34} allowDecimals={false} />
+                      <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                      <Line type="monotone" dataKey={series.key} name={series.label} stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              ))}
+            </div>
           )}
         </Section>
 
@@ -505,7 +589,7 @@ const AdminDashboard = () => {
             다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
         <GroupLabel>성장</GroupLabel>
         <Section title="시장별 (방문자)" note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준." right={`${markets.length}개 시장`}>
-          {markets.length === 0 ? <Empty /> : (
+          {markets.length === 0 ? <Empty what="방문" /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
                 <table className="w-full min-w-[420px] text-xs">
@@ -540,7 +624,7 @@ const AdminDashboard = () => {
         </Section>
 
         <Section title="책 언어별 (선택)" note="번역할 가치가 있나 — 해외를 안 열어도 오늘부터 쌓입니다." right={bookLangs[0] ? `${bookLangs[0].book_lang} ${pct(bookLangs[0].share)}` : undefined}>
-          {bookLangs.length === 0 ? <Empty /> : (
+          {bookLangs.length === 0 ? <Empty what="완성된 책" /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
                 <table className="w-full min-w-[420px] text-xs">
@@ -580,7 +664,7 @@ const AdminDashboard = () => {
           title="시간대별"
           note={`광고를 몇 시에 트나 — ${market && MARKET_UTC_OFFSET[market] !== undefined ? `${market} 현지시` : '한국 시각'} 기준.`}
         >
-          {hourly.length === 0 ? <Empty /> : (
+          {hourly.length === 0 ? <Empty what="시간대별 방문" /> : (
             <ResponsiveContainer width="100%" height={180}>
               <BarChart
                 data={hourly
@@ -598,6 +682,7 @@ const AdminDashboard = () => {
                 <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={10} interval={2} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={11} />
                 <Tooltip contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Bar dataKey="visits" name="방문" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="payments" name="결제" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -727,6 +812,15 @@ const AdminDashboard = () => {
   );
 };
 
-const Empty = () => <p className="text-xs text-muted-foreground break-keep">아직 데이터가 없습니다.</p>;
+/**
+ * 빈 상태는 **왜 비었는지**를 말한다. "데이터 없음"만 띄우면 보는 사람이
+ * "고장인가 / 아직인가"를 구분할 수 없다 — 런칭 전엔 대부분 비어 있으므로
+ * 이 문장이 화면에서 가장 자주 읽히는 문장이 된다.
+ */
+const Empty = ({ what }: { what?: string }) => (
+  <p className="text-xs text-muted-foreground break-keep">
+    아직 없습니다{what ? ` — ${what} 기록이 쌓이면 여기에 나타납니다.` : '.'}
+  </p>
+);
 
 export default AdminDashboard;
