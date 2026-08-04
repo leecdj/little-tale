@@ -18,6 +18,11 @@ import { ChatBubble } from "@/components/ChatBubble";
 import { ChoiceCards } from "@/components/ChoiceCards";
 import { GameGlyph } from "@/components/GameGlyph";
 import { GLYPH_NAMES } from "@/lib/gameGlyphs";
+import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
+import { selectAppendixWords } from "@/lib/appendix/selectAppendixWords";
+import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
+import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
+import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -111,6 +116,101 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
   );
 };
 
+
+/**
+ * [부록 QA 하네스] 테마·배경·분기를 골라 **실제 부록 다섯 장**을 그대로 렌더한다.
+ *
+ * 왜 여기인가: 부록은 책 맨 뒤에 있어서 실플레이로 도달하려면 책 한 권을 만들어야 한다.
+ * 그 비용 때문에 지금까지 아티팩트 모형으로만 봤는데, 모형은 **소리·이미지 로딩·터치 판정**을
+ * 검증하지 못한다. 여기서는 `buildAppendixLeaves`가 만든 **진짜 리프**를 그대로 놓는다 —
+ * 앱과 같은 컴포넌트·같은 오디오 훅·같은 이미지 경로다.
+ *
+ * ⚠️ 플립북(react-pageflip)만 없다. 리프를 나란히 놓고 슬롯을 버튼으로 넘긴다 —
+ *    페이지 넘김 자체는 본문 QA의 몫이고, 여기서 볼 것은 **한 장 안에서 벌어지는 일**이다.
+ */
+const AppendixHarness = () => {
+  const themes = appendixThemes();
+  const [theme, setTheme] = useState(themes[0] ?? "nature");
+  const backgrounds = appendixBackgroundsFor(theme);
+  const [bg, setBg] = useState(backgrounds[0] ?? "");
+  const [branch, setBranch] = useState(0);
+  const [name, setName] = useState("지호");
+  const [paid, setPaid] = useState(true);
+  const [slot, setSlot] = useState(1);
+  const [nonce, setNonce] = useState(0);
+
+  // 테마를 바꾸면 배경도 그 테마 것으로 — 안 맞는 조합이면 낱말이 0이 된다.
+  const activeBg = backgrounds.includes(bg) ? bg : (backgrounds[0] ?? "");
+  const wordSet = activeBg ? selectAppendixWords({ theme, background: activeBg, branch }) : null;
+
+  const restart = () => { resetAppendixProgress(); setNonce((n) => n + 1); };
+
+  const leaves = wordSet
+    ? buildAppendixLeaves({
+        wordSet, authorName: name, mobileSpread: false, hasPaid: paid,
+        onPayClick: () => window.alert("[QA] 결제 시트 자리"),
+        storyPages: [], onGoToPage: () => {},
+      })
+    : [];
+  // 데스크탑은 슬롯당 리프 2개(무대, 슬롯) — 그 쌍을 나란히 놓는다.
+  const left = leaves[(slot - 1) * 2];
+  const right = leaves[(slot - 1) * 2 + 1];
+
+  const pill = "rounded-full border px-3 py-1 text-xs transition-colors";
+  const on = "bg-foreground text-background border-foreground";
+  const off = "bg-background text-muted-foreground border-border";
+
+  return (
+    <section className="space-y-3">
+      <h2 className="font-sans text-2xl">부록 5장 — 실물 QA</h2>
+      <p className="text-muted-foreground text-sm">
+        실제 컴포넌트·오디오·그림 그대로다. 카드를 눌러 소리가 나는지, 조각이 붙는지, 잠긴 문이 어떻게 보이는지 확인한다.
+      </p>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        {themes.map((t) => (
+          <button key={t} type="button" className={`${pill} ${t === theme ? on : off}`}
+            onClick={() => { setTheme(t); setBg(appendixBackgroundsFor(t)[0] ?? ""); restart(); }}>{t}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        {backgrounds.map((b) => (
+          <button key={b} type="button" className={`${pill} ${b === activeBg ? on : off}`}
+            onClick={() => { setBg(b); restart(); }}>{b}</button>
+        ))}
+        {[0, 1].map((br) => (
+          <button key={br} type="button" className={`${pill} ${br === branch ? on : off}`}
+            onClick={() => { setBranch(br); restart(); }}>분기 {br === 0 ? "A" : "B"}</button>
+        ))}
+        <button type="button" className={`${pill} ${paid ? on : off}`} onClick={() => setPaid((p) => !p)}>
+          {paid ? "구매함" : "무료"}
+        </button>
+        <Input value={name} onChange={(e) => setName(e.target.value)} className="h-8 w-24 text-xs" />
+        <Button size="sm" variant="outline" onClick={restart}>처음부터</Button>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {APPENDIX_SLOTS.map((s) => (
+          <button key={s.index} type="button" className={`${pill} ${s.index === slot ? on : off}`}
+            onClick={() => setSlot(s.index)}>{s.index}. {s.title}</button>
+        ))}
+      </div>
+
+      {!wordSet ? (
+        <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          이 조합에 낱말이 없다 — 사전 키를 확인할 것.
+        </p>
+      ) : (
+        <div key={`${theme}/${activeBg}/${branch}/${nonce}`}
+          className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="min-h-[30rem] rounded-2xl border border-border bg-card p-4">{left}</div>
+          <div className="min-h-[30rem] rounded-2xl border border-border bg-card p-4">{right}</div>
+        </div>
+      )}
+    </section>
+  );
+};
+
 const DesignPreview = () => {
   const [showFinale, setShowFinale] = useState(false);
   // [초상 탭-공개] 도착 후광 재생용 — key를 올려 리마운트하면 REVEAL_HINT_MS 타이머가 되감긴다.
@@ -138,6 +238,8 @@ const DesignPreview = () => {
         <h1 className="font-sans text-3xl text-primary">/_design 프리뷰</h1>
         <p className="text-muted-foreground text-sm">파운데이션 검증용 임시 페이지 (DESIGN.md 대조)</p>
       </header>
+
+      <AppendixHarness />
 
       {/* [보상 순간 B 프로토] 조각 성장 + 중앙 순간 — 실제 앱 엔진(motion·토큰)으로 렌더 */}
       <section className="mx-auto max-w-3xl space-y-3">
