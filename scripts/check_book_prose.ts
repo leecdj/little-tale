@@ -102,6 +102,33 @@ export function checkProse(input: {
     out.push({ level: "BLOCK", gate: "미허용 토큰", detail: `${[...new Set(strayToken)].join(", ")} — 원시 문자열이 책에 샌다` });
   }
 
+  // ── BLOCK 2-b. 조력자 신체·소지품 지목 금지 ──
+  // %HELPER_%는 **시드마다 2종 중 아이가 고른 것**으로 치환된다(helperPairForSeed).
+  // 산문이 한쪽 종의 몸("내 코는", "네 날개 덕분에")이나 소지품("%HELPER_가% 든 등불")을
+  // 지목하면, 다른 쪽을 고른 아이의 책에서 곧바로 거짓이 된다
+  // (실측 2026-08-04: 호랑나비에게 코, 개구리에게 날개, 강아지에게 등불 — 12권 24줄).
+  // 두 후보가 **공유하지 않는 것은 쓰지 않는다**가 유일하게 안전한 규칙이다.
+  const HELPER_BODY = "코|날개|발톱|부리|귀|더듬이|지느러미|등불|지팡이|주머니";
+  const bodyHits = [
+    ...(full.match(new RegExp(`네\\s*(${HELPER_BODY})\\s*덕분`, "g")) ?? []),
+    ...(full.match(new RegExp(`내\\s*(${HELPER_BODY})(는|가|를|로)`, "g")) ?? []),
+    ...full
+      .split("\n")
+      // 이동 방식도 몸에 묶인다 — 다람쥐는 포르르 날아오지 못하고, 파랑새는 쪼르르 내려오지 못한다.
+      .filter((l) =>
+        l.includes("%HELPER_") &&
+        new RegExp(`${HELPER_BODY}|킁킁|냄새를 맡|포르르|쪼르르|팔랑팔랑|날아왔|날아올|헤엄`).test(l)
+      )
+      .map((l) => l.trim()),
+  ];
+  if (bodyHits.length) {
+    out.push({
+      level: "BLOCK",
+      gate: "조력자 신체",
+      detail: `${[...new Set(bodyHits)].join(" / ")} — 시드의 두 조력자가 공유하지 않는 몸·소지품`,
+    });
+  }
+
   // ── BLOCK 3. 기존 계약 승계 ──
   if (full.includes("—")) out.push({ level: "BLOCK", gate: "대시", detail: "voice-bible K1 위반" });
   const leftBrace = full.match(/\{(?!주인공)[^}]*\}/g);
