@@ -130,6 +130,13 @@ test('슬롯 4(첫소리)는 첫 글자를 화면에도 보여준다 — 소리�
   expect(container.textContent).toContain('이 소리로 시작해요');
 });
 
+test('풀고 나면 첫소리 단서가 접힌다 — 맞히는 데 쓰는 단서라 보상 자리를 뺏으면 안 된다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="onset-clue"]')).toBeNull();
+  expect(container.querySelector('[data-testid="next-question"]')).toBeTruthy();
+});
+
 test('슬롯 1은 첫소리 단서를 안 보여준다 — 그건 슬롯 4의 것이다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
   expect(container.querySelector('[data-testid="onset-clue"]')).toBeNull();
