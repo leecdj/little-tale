@@ -19,8 +19,20 @@
  * (구형 브라우저)일 때만 예전 MediaElement 하드루프로 폴백한다(갭 잔존하나 재생은 됨).
  */
 import { useEffect, useRef } from "react";
-import { getSharedAudioContext } from "@/lib/audioUnlock";
-import { bgmSrc, targetBgmVolume, stepToward, BGM_LOOP_CROSSFADE_S, loopStep, fadeStepFor, FADE_TICK_MS } from "@/lib/bgmCore";
+import { getSharedAudioContext, pokeAudioKeeper } from "@/lib/audioUnlock";
+import {
+  bgmSrc,
+  targetBgmVolume,
+  stepToward,
+  BGM_LOOP_CROSSFADE_S,
+  loopStep,
+  fadeStepFor,
+  FADE_TICK_MS,
+  needsAudioResume,
+  resyncNextStart,
+  isScheduleStalled,
+} from "@/lib/bgmCore";
+import { trackFunnel } from "@/lib/funnelClient";
 
 interface UseBgmOptions {
   /** 오디오 그래프 생존 여부 — 무대 모드에서만 마운트/디코드한다 */
@@ -140,11 +152,33 @@ export function useBgm({
     let nextStart = 0; // 다음 재생을 시작할 컨텍스트 시각(초)
     const live = new Set<AudioBufferSourceNode>();
 
+    /**
+     * "BGM이 실제로 죽었다가 복구 경로를 탔다"를 **한 세션에 한 번** 보고한다.
+     *
+     * 왜 계측을 붙이나: 같은 증상(모바일에서 노래만 안 들림)이 2026-07-30에 한 번 "해소"로
+     * 선언됐다가 돌아왔다(커밋 `772aa9ae`). 귀로만 판정하면 3회차가 온다. 이 카운터가 0에
+     * 수렴하는지가 이번 수정의 **검증 가능한 성공기준**이고, 남아 있다면 남은 경로가 있다는 뜻이다.
+     * 세션 1회 상한·실패 무시는 `trackFunnel`이 이미 보장한다.
+     */
+    const reportSilence = () => {
+      // ⚠️ 두 가드가 없으면 이 지표가 죽는다. ①`nextStart === 0` = 아직 한 번도 재생을 예약하지
+      //    않았다 = **첫 제스처 전의 정상 suspended**(결함 아님). ②`target <= 0` = 지금은 들릴
+      //    이유가 없다(음소거·게임 중). 둘을 빼면 거의 모든 세션이 1을 올려 신호가 사라진다.
+      if (nextStart === 0 || targetRef.current <= 0) return;
+      try { trackFunnel("bgm_silence_recovered"); } catch { /* 계측은 본 흐름을 죽이지 않는다 */ }
+    };
+
     // 룩어헤드 스케줄러: 앞으로 LOOKAHEAD_S 안에 시작할 재생을 하나씩 예약.
     // 각 재생은 트랙을 통째로 틀고, (길이 − 오버랩)마다 다음 재생이 시작돼 끝/시작이 0.3s 겹친다.
     const scheduleTick = () => {
       if (disposed || !buffer) return;
       const stepS = loopStep(buffer.duration, BGM_LOOP_CROSSFADE_S);
+      // 타이머가 얼어 있던 동안(백그라운드·화면잠금) 예약이 밀렸으면 지금 기준으로 다시 잡는다.
+      // 접지 않으면 과거 시각 N개가 한꺼번에 예약돼 같은 곡이 N겹으로 울린다(bgmCore 주석).
+      if (isScheduleStalled(nextStart, audioCtx.currentTime)) {
+        reportSilence();
+        nextStart = resyncNextStart(nextStart, audioCtx.currentTime);
+      }
       while (nextStart < audioCtx.currentTime + LOOKAHEAD_S) {
         const node = audioCtx.createBufferSource();
         node.buffer = buffer;
@@ -167,13 +201,36 @@ export function useBgm({
       }
     };
 
-    // iOS/autoplay: 컨텍스트가 suspended면 소리가 안 난다 → 즉시 + 제스처마다 resume 재시도.
+    // iOS/autoplay: 컨텍스트가 running이 아니면 소리가 안 난다 → 즉시 + 제스처마다 resume 재시도.
+    // ⚠️ 종전엔 `=== "suspended"`만 봤다 — Safari 전용 `"interrupted"`(낭독 HTMLAudio와 세션을
+    //    주고받을 때 여기로 간다)가 통째로 새어 나가 복구가 영영 시도되지 않았다(bgmCore 주석).
     const tryResume = () => {
       if (disposed) return;
-      if (audioCtx.state === "suspended") void audioCtx.resume().catch(() => {});
+      if (needsAudioResume(audioCtx.state)) {
+        reportSilence();
+        void audioCtx.resume().catch(() => {});
+      }
     };
     tryResume();
     document.addEventListener("pointerdown", tryResume);
+
+    // 상태 전이를 **즉시** 받는다 — 200ms 페이드 틱의 폴링보다 빠르고, 폴링이 얼어 있는
+    // 구간(백그라운드)에서도 복귀 순간에 한 번은 확실히 불린다.
+    const onStateChange = () => {
+      if (disposed) return;
+      if (targetRef.current > 0) tryResume();
+    };
+    audioCtx.addEventListener("statechange", onStateChange);
+
+    // 화면 복귀 — 얼어 있던 두 인터벌이 다시 돌기를 기다리지 않고 그 자리에서 되살린다.
+    // 키퍼(=세션을 미디어 모드에 붙드는 무음 루프)도 여기서 함께 확인한다.
+    const onVisible = () => {
+      if (disposed || document.visibilityState !== "visible") return;
+      pokeAudioKeeper();
+      tryResume();
+      scheduleTick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
     // mp3 → AudioBuffer 디코드(1회). 디코드 후 첫 재생 예약.
     void fetch(src)
@@ -197,8 +254,14 @@ export function useBgm({
       if (disposed) return;
       try {
         master.gain.value = stepToward(master.gain.value, targetRef.current, fadeStepFor(fastFadeRef.current));
-        if (targetRef.current > 0 && audioCtx.state === "suspended") {
-          void audioCtx.resume().catch(() => {});
+        if (targetRef.current > 0) {
+          // 세션 키퍼 생존 확인 — 얘가 죽으면 iOS가 오디오 세션을 강등해 **WebAudio만** 무음이
+          // 된다(낭독은 HTMLAudio라 계속 들린다). 새 타이머 없이 이 틱에 얹는다(audioUnlock 주석).
+          pokeAudioKeeper();
+          if (needsAudioResume(audioCtx.state)) {
+            reportSilence();
+            void audioCtx.resume().catch(() => {});
+          }
         }
       } catch {
         /* BGM은 가산점 */
@@ -210,6 +273,9 @@ export function useBgm({
       window.clearInterval(sched);
       window.clearInterval(fade);
       document.removeEventListener("pointerdown", tryResume);
+      document.removeEventListener("visibilitychange", onVisible);
+      // ⚠️ 공유 컨텍스트는 앱 수명이라 리스너를 떼지 않으면 마운트마다 쌓인다(누수).
+      try { audioCtx.removeEventListener("statechange", onStateChange); } catch { /* 이미 정리됨 */ }
       for (const node of live) {
         try {
           node.stop();
