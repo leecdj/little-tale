@@ -17,7 +17,13 @@ const headers: Array<{ key: string; value: string }> = vercel.headers?.[0]?.head
 const get = (k: string) => headers.find((h) => h.key.toLowerCase() === k.toLowerCase())?.value;
 
 test("SPA rewrite가 살아 있다 — 헤더 추가가 라우팅을 깨지 않았는지", () => {
-  assert.equal(vercel.rewrites?.[0]?.destination, "/index.html");
+  // [2026-08-04] 앵커를 **인덱스에서 source 대조로** 바꿨다. 공유 카드용 `/s/:token` 리라이트가
+  // catch-all보다 앞에 와야 하므로(shareOgHtml.test.ts가 그 순서를 잠근다) 0번 고정은 더 이상
+  // 성립하지 않는다. 지키려던 계약은 "SPA catch-all이 살아 있다"이지 "그게 첫 항목이다"가 아니다.
+  const catchAll = (vercel.rewrites ?? []).find(
+    (r: { source: string }) => r.source === "/(.*)",
+  );
+  assert.equal(catchAll?.destination, "/index.html");
 });
 
 test("클릭재킹 방어 2겹 — 약관 동의·결제 UI가 iframe에 낚이지 않게", () => {

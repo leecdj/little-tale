@@ -101,6 +101,31 @@ serve(async (req) => {
       return errorResponse("not found", 404);
     }
 
+    /**
+     * ── [공유 카드 2026-08-04] meta 전용 모드 — **세지 않고** 제목·표지만 돌려준다 ──
+     *
+     * 소비자는 `/s/:token`을 서빙하는 서버리스 함수 하나뿐이다. 그 함수는 메신저 크롤러가
+     * 읽을 og 태그를 채우려고 이걸 부른다.
+     *
+     * 🔴 **본문 경로를 재사용하면 안 되는 이유**: 아래 조회 계측이 `view_count`를 올리고
+     *    `share_viewed`를 발화한다. 크롤러 방문까지 그걸 태우면 **바이럴 계수(K)가 부풀려진다** —
+     *    카카오톡은 링크 하나를 여러 번 긁고, 그건 사람이 책을 연 것이 아니다.
+     *    지금 K는 광고를 대신할 유일한 채널이라 이 오염이 곧 잘못된 예산 판단이 된다.
+     *
+     * 자격 판정(살아있는 토큰 · paid · completed)은 위에서 이미 통과했으므로, 이 분기는
+     * 본문 경로와 **정확히 같은 문을 지난다** — 취소된 링크는 여기서도 404다.
+     * 노출 필드는 두 개뿐이고 둘 다 이미 공개 자산이다(표지는 public 버킷 URL).
+     */
+    if (url.searchParams.get("meta") === "1") {
+      return successResponse({
+        title:
+          (typeof story.final_title === "string" && story.final_title) ||
+          (typeof story.title === "string" && story.title) ||
+          null,
+        coverImageUrl: typeof story.cover_image_url === "string" ? story.cover_image_url : null,
+      });
+    }
+
     // ── 조회 계측 (탐지 프리미티브, 설계 §9-6) — 실패해도 본문은 돌려준다 ──
     admin
       .from("story_shares")
