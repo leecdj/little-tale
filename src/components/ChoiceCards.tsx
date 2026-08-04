@@ -325,11 +325,16 @@ const ChoiceCard = ({
           }}
           /* [2026-08-04 편집장] 헤더 배경음(Music) 버튼과 **같은 물건**으로 보이게 통일 —
              둘 다 "소리"를 다루는 아이콘 버튼인데 하나만 테두리+그림자 동그라미라 스티커처럼 떠 보였다.
-             맞춘 것: 크기(h-9+touch-target = 44px. 종전 36px로 헤더보다 작았고 DESIGN §10 ≥44px 위반)
-             · 모양(rounded-xl) · 아이콘(w-4) · 색(text-primary). 테두리·그림자는 제거.
+             맞춘 것: 모양(rounded-xl) · 색(text-primary). 테두리·그림자는 제거.
              ⚠️ 배경만 헤더와 다르다: 헤더의 bg-primary/5는 5% 불투명도라 **카드 그림 위에서
-             아이콘이 사라진다**(헤더는 단색 바탕 위). 대비를 사는 쪽을 택해 bg-card/95 유지. */
-          className="absolute left-1.5 top-1.5 z-20 flex h-9 w-9 touch-target items-center justify-center rounded-xl bg-card/95 text-primary transition-transform active:scale-90"
+             아이콘이 사라진다**(헤더는 단색 바탕 위). 대비를 사는 쪽을 택해 bg-card/95 유지.
+
+             크기는 **보이는 것과 닿는 것을 분리**한다(편집장 2차 판정 "배지는 너무 커"):
+             헤더와 같은 44px로 맞췄더니 카드 그림을 너무 가렸다. 그렇다고 눌리는 영역까지
+             줄이면 DESIGN §10(터치 타깃 ≥44px)을 어기고 — 이건 아이 손가락 얘기라 미감보다
+             앞선다. 그래서 시각 크기는 32px(h-8)로 줄이고 `after`로 히트 영역만 44px까지
+             넓힌다. 눈에는 작고 손에는 크다. `-inset-1.5` = 32+6*2 = 44px. */
+          className="absolute left-1.5 top-1.5 z-20 flex h-8 w-8 items-center justify-center rounded-xl bg-card/95 text-primary transition-transform active:scale-90 after:absolute after:-inset-1.5 after:content-['']"
         >
           <Volume2 className="h-4 w-4" />
         </button>

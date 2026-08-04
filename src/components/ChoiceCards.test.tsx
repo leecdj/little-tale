@@ -80,11 +80,14 @@ test('[힌트 낭독] disabled(로딩·게임 중)엔 데우지 않는다 — �
   expect(onPrefetchLabels).not.toHaveBeenCalled();
 });
 
-test('[힌트 낭독] 배지 터치 타깃 44px — 헤더 배경음 버튼과 같은 크기 (DESIGN §10)', () => {
+test('[힌트 낭독] 배지는 눈에 작고 손에 크다 — 시각 32px + 히트 영역 44px (DESIGN §10)', () => {
   renderCards();
-  // h-9(36px)만으로는 아동 기준 미달이었다. `.touch-target`이 min 44px를 세운다.
+  // 편집장 판정으로 시각 크기는 줄였지만(44px는 카드 그림을 너무 가렸다), 아이 손가락이
+  // 닿는 영역까지 같이 줄면 안 된다. `after:-inset-1.5`(32+6*2=44)가 그 분리를 담당한다 —
+  // 이 클래스가 지워지면 32px 타깃이 되어 조용히 규격 미달로 되돌아간다.
   for (const badge of screen.getAllByRole('button', { name: /들어보기/ })) {
-    expect(badge.className).toContain('touch-target');
+    expect(badge.className).toContain('h-8');
+    expect(badge.className).toContain("after:-inset-1.5");
     expect(badge.className).toContain('rounded-xl'); // 스티커형 rounded-full 회귀 방지
   }
 });

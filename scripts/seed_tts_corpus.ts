@@ -11,6 +11,11 @@
  *   node scripts/seed_tts_corpus.ts --run      # 실제 씨딩 (generate-tts 순차 호출, IP 한도 페이싱)
  *   node scripts/seed_tts_corpus.ts --run --fast  # 페이싱 축소(자체 IP 한도 상향 후에만)
  *   node scripts/seed_tts_corpus.ts --run --limit 3  # 배포 직후 엔드투엔드 스모크(소액)
+ *   node scripts/seed_tts_corpus.ts --run --labels-only  # 힌트 카드 라벨만 (버블 구간 건너뜀)
+ *
+ * --labels-only가 있는 이유: 버블 구간은 이미 씨딩됐어도 **재저작 때마다 미스로 되돌아온다**
+ *   (문구가 바뀌면 해시가 바뀐다 — v7 챗 재저작 2026-08-04). 라벨만 승인받은 실행에서
+ *   버블 미스가 딸려 들어가면 승인 안 한 크레딧을 태운다. 범위를 명시적으로 자른다.
  * 필요 env(.env): VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
  *
  * ⚠️ --run은 Typecast 크레딧을 실제로 소모한다(1크레딧=1글자). 열거 리포트로 규모 확인 후 실행.
@@ -125,7 +130,8 @@ for (const theme of THEMES) {
 
 const bubbleItems = [...nameFree.values()];
 const labelItems = [...nameFreeLabels.values()];
-const items = [...bubbleItems, ...labelItems];
+const labelsOnly = process.argv.includes("--labels-only");
+const items = labelsOnly ? labelItems : [...bubbleItems, ...labelItems];
 const totalChars = bubbleItems.reduce((s, it) => s + it.text.length, 0);
 const labelChars = labelItems.reduce((s, it) => s + it.text.length, 0);
 const smartCount = bubbleItems.filter((it) => it.mode === "smart").length;
@@ -133,6 +139,7 @@ console.log(`이름 미포함(씨딩 대상): ${bubbleItems.length}건(문맥 �
 console.log(`  (크레딧은 본문 기준 추정 — smart의 prev/next가 크레딧에 포함되는지 미확인: 첫 --run에서 잔량 대조)`);
 console.log(`힌트 카드 라벨(씨딩 대상, preset·문맥없음): ${labelItems.length}건, ${labelChars.toLocaleString()}자 — 이름 포함 ${labelNameBoundCount}건 제외`);
 console.log(`이름 포함(유저별 합성, 씨딩 제외): ${nameBoundCount}건 관측(중복 포함), ~${nameBoundChars.toLocaleString()}자`);
+if (labelsOnly) console.log(`--labels-only: 버블 ${bubbleItems.length}건을 건너뛰고 라벨 ${labelItems.length}건만 실행한다`);
 
 if (!process.argv.includes("--run")) {
   console.log("\n[dry] --run 을 붙이면 실제 씨딩. 샘플 5문장:");
