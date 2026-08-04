@@ -113,3 +113,34 @@ test('문항이 없으면 아무것도 그리지 않는다', () => {
   const { container } = render(<ListenAndFind questions={[]} />);
   expect(container.querySelector('[data-testid="choice-card"]')).toBeNull();
 });
+
+// ── 단서 종류(슬롯 2·4) — 카드는 같아도 **단서가 다르면 다른 활동이다** ──
+test('슬롯 2(뜻 알기)는 낱말이 아니라 뜻을 단서로 준다 — teach→test', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
+  expect(container.textContent).toContain('무슨 낱말일까요');
+  // 슬롯 1의 문구가 아니어야 한다 — 같은 화면을 세 번 쓰면 아이가 지루해한다
+  expect(container.textContent).not.toContain('듣고 골라 봐');
+});
+
+test('슬롯 4(첫소리)는 첫 글자를 화면에도 보여준다 — 소리를 못 들어도 단서가 남는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
+  const clue = container.querySelector('[data-testid="onset-clue"]');
+  expect(clue).toBeTruthy();
+  expect(clue!.textContent).toBe('시'); // 시냇물의 첫소리
+  expect(container.textContent).toContain('이 소리로 시작해요');
+});
+
+test('슬롯 1은 첫소리 단서를 안 보여준다 — 그건 슬롯 4의 것이다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  expect(container.querySelector('[data-testid="onset-clue"]')).toBeNull();
+});
+
+test('완주하면 **그 슬롯 번호**가 기록된다 — 슬롯 1이 아니라', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
+  pickText(container, '시냇물');
+  fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
+  pickText(container, '둥지');
+  fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
+  expect(getAppendixProgress().solvedSlots).toContain(4);
+  expect(getAppendixProgress().solvedSlots).not.toContain(1);
+});
