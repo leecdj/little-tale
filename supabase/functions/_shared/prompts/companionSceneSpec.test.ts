@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine } from "./companionSceneSpec.ts";
+import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine, SCENE_SHOTS, OBJECT_SHOT } from "./companionSceneSpec.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
 import { goalPairForSeed } from "./companionPalette.ts";
@@ -473,4 +473,34 @@ test("sceneSafe: 종결어미가 있는 한 어절 줄은 소리가 아니다", 
 test("isNonVisualLine — 형태로 판정한다", () => {
   for (const s of ['"잘 자!"', "사각.", "훅!", "슥슥.", "휘잉."]) assert.ok(isNonVisualLine(s), s);
   for (const s of ["웃었어요.", "바람이 불었지요.", "오늘은 할 일이 많은 날이에요."]) assert.ok(!isNonVisualLine(s), s);
+});
+
+// ── [S3] wire 검증 — 사물샷은 cast 0이 정상 ──
+const VALID_BASE = {
+  version: 1 as const, cast: [{ ref: "hero", name: "별이", expression: "joyful" }],
+  action: "웃었어요.", crowd: "none", emotion: "joyful",
+};
+
+test("사물샷일 때만 cast 0을 통과시킨다 — '실수로 빔'과 '인물 없는 장면'을 구분한다", () => {
+  assert.equal(isValidSceneSpec({ ...VALID_BASE, cast: [], shot: "object" }), true);
+  assert.equal(isValidSceneSpec({ ...VALID_BASE, cast: [] }), false, "샷 없이 cast 0은 여전히 부정한 페이로드");
+  assert.equal(isValidSceneSpec({ ...VALID_BASE, cast: [], shot: "close" }), false);
+});
+
+test("사물샷인데 인물이 있으면 기각한다", () => {
+  assert.equal(isValidSceneSpec({ ...VALID_BASE, shot: "object" }), false);
+});
+
+test("알 수 없는 샷 값은 기각한다 — 오타가 통과하면 CAMERA 블록이 조용히 안 실린다", () => {
+  assert.equal(isValidSceneSpec({ ...VALID_BASE, shot: "zoom" }), false);
+  assert.equal(isValidSceneSpec({ ...VALID_BASE, shot: 3 }), false);
+});
+
+test("샷이 없는 페이로드는 그대로 통과한다 — 무회귀", () => {
+  assert.equal(isValidSceneSpec(VALID_BASE), true);
+});
+
+test("SCENE_SHOTS는 7종이고 object를 포함한다", () => {
+  assert.equal(SCENE_SHOTS.size, 7);
+  assert.ok(SCENE_SHOTS.has(OBJECT_SHOT));
 });

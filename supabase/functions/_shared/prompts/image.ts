@@ -197,10 +197,41 @@ export type SceneSpecForPrompt = {
   /** [T7 결정론 컬럼] 배경·소품 고정 디스크립션 — companionSceneSpec.SceneSpec과 동형. 없으면 현행 방출(무회귀). */
   scenery?: string;
   props?: string[];
+  /** [S3] 카메라 — 없으면 CAMERA 블록 미탑재(현행 동작). */
+  shot?: string;
 };
 
 /** CAST MANIFEST — 등장인물 단일 소스. 참조 순번은 실제 첨부 순서를 따른다 — [hero, helper, helpee] 중
  *  첨부된 것만 순서대로 FIRST/SECOND/THIRD를 받는다(미첨부 슬롯은 순번을 소비하지 않음). */
+
+/**
+ * [S3 2026-08-04] 카메라 지시. **"카메라만 움직인다"를 매번 못 박는 것이 핵심** —
+ * 샷만 바꾸라고 하면 모델이 "다른 장면"으로 이해해 화풍·인물 디자인까지 흔든다.
+ * 설계: docs/superpowers/specs/2026-08-04-image-shot-system-design.md §5.4
+ */
+const SHOT_SENTENCE: Record<string, string> = {
+  establishing: "wide establishing shot from a distance — the setting is the subject; the character occupies roughly one fifth of the frame",
+  full: "full shot — the character's whole body is visible, mid-action",
+  medium: "medium shot from the waist up — face and hands both readable",
+  close: "close-up — the face (or the single object being held) fills much of the frame",
+  high: "high angle looking down — the character appears small and enclosed by the surroundings",
+  low: "low angle looking up — the subject towers over the viewer",
+  object: "still-life close-up of the object alone — NO characters anywhere in the frame",
+};
+
+export function buildCameraBlock(shot?: string): string {
+  const sentence = shot ? SHOT_SENTENCE[shot] : undefined;
+  if (!sentence) return "";
+  return `
+================================
+CAMERA — THIS PAGE ONLY
+================================
+${sentence}
+The art style, character design, palette, and setting stay EXACTLY the same as other pages.
+Only the camera changes.
+================================`.trim();
+}
+
 export function buildSceneBlock(
   spec: SceneSpecForPrompt,
   refs?: { heroAttached?: boolean; helperAttached?: boolean; helpeeAttached?: boolean },
@@ -229,7 +260,10 @@ export function buildSceneBlock(
   // 놀이터·교실 같은 장소 단어가 "붐비는 배경"이라는 시각적 상투를 강하게 부르므로,
   // 텅 빈 배경이 **의도**임을 명시하고 위반 예시를 열거해 못 박는다(NO_TEXT 블록과 같은 강도).
   const crowdLine =
-    spec.crowd === "distant-few"
+    spec.cast.length === 0
+      ? `BACKGROUND CROWD: NONE — no people, animals, or figures anywhere in the frame,
+including the far background. The frame contains the object and its surroundings only.`
+      : spec.crowd === "distant-few"
       ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
       : `BACKGROUND CROWD: NONE — beyond the SCENE CAST listed above, NO additional characters anywhere.
 "Additional" means anyone NOT on that numbered list. Every character ON the list must still be drawn.
@@ -259,22 +293,39 @@ Do NOT redesign, recolor, resize, or restyle these items. If the scene text impl
 different look, THIS list wins. Do not swap them for similar furniture or appliances.`);
   }
   const fixedVisuals = fixedVisualsParts.join("\n");
-  return `
+  // [S3] 표정 지시는 샷을 따른다 — 원경에서 "얼굴이 또렷해야 한다"고 하면 카메라 지시와 싸운다.
+  const moodBlock = spec.cast.length === 0
+    ? `PAGE MOOD: ${spec.emotion} — convey it through light, color, and the object's placement.`
+    : spec.shot === "establishing"
+    ? `PAGE MOOD: ${spec.emotion} — the character is small in the frame, so convey the emotion through
+SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the face.`
+    : `PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
+(picture-book exaggeration, never a neutral face). The main character's face must stay
+clearly visible and unobscured.`;
+  const cameraBlock = buildCameraBlock(spec.shot);
+  // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
+  const castBlock = spec.cast.length === 0
+    ? `================================
+SCENE CAST — NO CHARACTERS (STRICT)
 ================================
+This page shows the object alone. Render NO person, no animal, no creature, no hands,
+no silhouette, no reflection of anyone. The object itself is the entire subject.`
+    : `================================
 SCENE CAST — EXACTLY ${spec.cast.length} CHARACTER${spec.cast.length !== 1 ? "S" : ""} (STRICT)
 ================================
 This scene contains EXACTLY the characters listed below and NO ONE else.
 Do NOT invent or add any other character, animal, or person.
 Equally: do NOT omit anyone on this list — every numbered character MUST be visible in the frame.
-${lines.join("\n")}${subjectLock}
+${lines.join("\n")}${subjectLock}`;
+
+  return `
+${castBlock}
 ${crowdLine}
 
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
-${fixedVisuals ? `${fixedVisuals}\n` : ""}PAGE MOOD: ${spec.emotion} — make every listed character's expression unmistakable
-(picture-book exaggeration, never a neutral face). The main character's face must stay
-clearly visible and unobscured.
-================================`.trim();
+${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}`.trim();
 }
 
 // ============================================================
