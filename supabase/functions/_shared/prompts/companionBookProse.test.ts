@@ -17,7 +17,15 @@ const outFor = (theme: string, seed: number, bi: 0 | 1) => {
 //  (2) 짧은 체언 감탄(예: "이제 정말 준비 끝!")으로 끝날 때 — 시중 그림책 리듬 장치, 존댓말 서술은 그 앞에 있다.
 const JOND_END = /(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*$/;
 const narrationEnd = (s: string): string => {
-  const noQuote = s.trim().replace(/\s*["'“”「『][^"'“”」』]*["'”」』][.!?]*\s*$/, "").trim();
+  // [15장 전환 2026-08-04] 꼬리 대사를 **끝까지** 걷어낸다. 옛 구현은 한 줄만 벗겨서,
+  // 절정 페이지처럼 대사가 두 줄 연속이면(`"내가 해냈어!"` / `"해냈다!"`) 남은 대사를
+  // 서술문으로 오인해 반말로 판정했다. 규칙의 뜻은 "마지막 **서술문**을 본다"이다.
+  let noQuote = s.trim();
+  for (;;) {
+    const stripped = noQuote.replace(/\s*["'“”「『][^"'“”」』]*["'”」』][.!?]*\s*$/, "").trim();
+    if (stripped === noQuote) break;
+    noQuote = stripped;
+  }
   const parts = (noQuote || s.trim()).split(/(?<=[.!?])\s+/);
   let i = parts.length - 1;
   if (i > 0 && !JOND_END.test(parts[i].trim()) && /!$/.test(parts[i].trim())) i -= 1;

@@ -7,6 +7,7 @@ import { STYLE_KIT, THEME_CONFIG } from "../constants.ts";
 import type { MainCharacter, StoryTheme, ImageStoryBible } from "../types.ts";
 import { buildWorldBuildingPromptBlock } from "../worldBuilding.ts";
 import { buildPageLockSection } from "./pageLockSection.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import { createSideCharacter, buildSideCharacterLockBlocks } from "../pipeline/sideCharacterRegistry.ts";
 import type { PortraitAppearance } from "../pipelineTypes.ts";
 
@@ -395,7 +396,7 @@ ${coverStyleBlock}
 
 ${consistencyBlock}
 
-This is the COVER IMAGE that sets the character's visual identity for the entire 20-page book.
+This is the COVER IMAGE that sets the character's visual identity for the entire ${STORYBOOK_PAGE_COUNT}-page book.
 The character must be prominently featured and immediately recognizable.`;
 }
 
@@ -483,7 +484,7 @@ ${pageSceneDescription}
 EXPRESSION — MAKE THE EMOTION UNMISTAKABLE:
 Render the character's facial expression and body language to vividly express THIS page's emotion (moderately exaggerated, picture-book style — never a neutral or mild default face). Identity stays constant (face shape, features, skin tone, hair, outfit, colors), but the EXPRESSION and pose must change to match the emotion — do NOT copy the neutral expression from the reference portrait. The main character's face must stay clearly visible and unobscured — never let side characters, props, or objects cover it.`;
 
-  return `Create a children's storybook illustration for PAGE ${pageNumber} of 20.
+  return `Create a children's storybook illustration for PAGE ${pageNumber} of ${STORYBOOK_PAGE_COUNT}.
 
 ${characterBlock}
 ${lockSection ? "\n" + lockSection + "\n" : ""}

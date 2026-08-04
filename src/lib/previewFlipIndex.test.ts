@@ -73,14 +73,16 @@ test("mobile: 부록을 포함한 총 페이지에서도 마지막 리프가 마
   assert.equal(total, TOTAL_BOOK_PAGES + 2);
   assert.equal(flipIndexToStoryPage(total - 1, total, true), TOTAL_BOOK_PAGES);
   assert.equal(flipIndexToStoryPage(TOTAL_BOOK_PAGES, total, true), TOTAL_BOOK_PAGES);
-  assert.equal(flipIndexToStoryPage(21, total, true), 21); // 부록 1장
+  const firstAppendix = STORYBOOK_PAGE_COUNT + 1;
+  assert.equal(flipIndexToStoryPage(firstAppendix, total, true), firstAppendix); // 부록 1장
 });
 
 test("desktop: 부록을 포함해도 리프 짝 매핑이 유지된다", () => {
   const total = computeTotalFlipPages(TOTAL_BOOK_PAGES, false);
   assert.equal(total, TOTAL_BOOK_PAGES * 2 + 4);
-  assert.equal(flipIndexToStoryPage(42, total, false), 21); // 부록 1장 왼쪽 리프
-  assert.equal(flipIndexToStoryPage(43, total, false), 21); // 오른쪽 리프
+  const firstAppendix = STORYBOOK_PAGE_COUNT + 1;
+  assert.equal(flipIndexToStoryPage(firstAppendix * 2, total, false), firstAppendix); // 부록 1장 왼쪽 리프
+  assert.equal(flipIndexToStoryPage(firstAppendix * 2 + 1, total, false), firstAppendix); // 오른쪽 리프
   assert.equal(flipIndexToStoryPage(total - 2, total, false), TOTAL_BOOK_PAGES); // 뒤표지
   assert.equal(storyPageToFlipIndex(21, false), 42);
 });
