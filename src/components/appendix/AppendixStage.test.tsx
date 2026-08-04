@@ -100,6 +100,23 @@ test('슬롯 1을 마치면 다섯 낱말이 전부 또렷해진다 — 슬롯 2
   expect(container.querySelector('[data-revealed="false"]')).toBeNull();
 });
 
+/**
+ * 폰은 한 리프에 무대와 활동이 같이 들어간다. 삽화까지 담으면 활동이 페이지 밖으로 나간다
+ * (브라우저 실측 2026-08-04 · 아이폰 390: +216~432px). 레일만 남긴다.
+ */
+test('compact면 레일만 남고 삽화·낱말 무대는 접힌다 — 폰에서 활동이 페이지를 넘던 자리', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={2} grownUpTo={2} compact />);
+  expect(container.querySelector('[data-testid="journey-rail"]')).not.toBeNull();
+  expect(container.querySelector('[data-testid="journey-art"]')).toBeNull();
+  expect(container.querySelectorAll('[data-testid="stage-word"]')).toHaveLength(0);
+});
+
+test('compact가 아니면 삽화와 낱말 무대가 그대로 선다 — 데스크탑은 접지 않는다', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={2} grownUpTo={2} />);
+  expect(container.querySelector('[data-testid="journey-art"]')).not.toBeNull();
+  expect(container.querySelectorAll('[data-testid="stage-word"]')).toHaveLength(5);
+});
+
 test('낱말 테두리는 조각 토큰 색이다 — 새 hex 발명 0 (DESIGN.md §0-1)', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={5} />);
   const first = container.querySelector<HTMLElement>('[data-testid="stage-word"]')!;

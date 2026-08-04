@@ -4,18 +4,24 @@ import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { pieceColor } from "@/lib/rewardPieces";
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { stageGrowth } from "@/lib/appendix/appendixAccess";
-import { APPENDIX_SLOTS, narrationFor } from "@/lib/appendix/appendixJourney";
+import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { journeyArtSrc } from "@/lib/appendix/wordArt";
 
 export interface AppendixStageProps {
   words: WordEntry[];
   /** 지금 펼친 장(1~5). 레일과 삽화가 이 값을 따른다. */
   slot: number;
-  authorName?: string;
   /** 낱말이 자란 단계 1~5(스펙 §4.1). 슬롯을 지날 때마다 오른다. */
   grownUpTo: number;
   /** 활동↔무대 연결을 켤지. 슬롯 1만 true(다른 슬롯엔 활동이 없다). */
   linked?: boolean;
+  /**
+   * **레일만 남기고 접는다** — 폰 전용(편집장 판정 2026-08-04).
+   * 폰은 한 리프에 무대와 활동을 같이 담는데, 삽화까지 넣으면 활동이 페이지 밖으로 나간다
+   * (실측: 아이폰 390에서 +216~432px). 삽화·낱말 무대는 데스크탑의 강점으로 두고,
+   * §4.3 "장 사이에 끊김이 없다"는 여정 레일이 이어받는다.
+   */
+  compact?: boolean;
   className?: string;
 }
 
@@ -33,7 +39,7 @@ export interface AppendixStageProps {
  *     지금 카드로 나와 있는 낱말은 **자리가 빈다**. 세로를 아끼려고 가로로 흘린다.
  */
 export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
-  ({ words, slot, authorName = "", grownUpTo, linked, className }, ref) => {
+  ({ words, slot, grownUpTo, linked, compact, className }, ref) => {
     // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
     //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     const progress = useAppendixProgress();
@@ -43,19 +49,10 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     const activeWordId = linked ? progress.activeWordId : null;
     const solved = new Set(linked ? progress.solvedWordIds : []);
     const here = Math.min(5, Math.max(1, Math.round(slot)));
-    const current = APPENDIX_SLOTS[here - 1];
     if (words.length === 0) return null;
 
-    return (
-      <div ref={ref} data-testid="appendix-stage" className={cn("relative h-full w-full", className)}>
-      {/*
-        ⚠️ **레이아웃은 루트가 아니라 이 안쪽 div가 진다.**
-           react-pageflip은 리프 루트의 style 속성을 통째로 덮어쓴다(`position:absolute;
-           display:block; height:576px; …`). 루트에 flex를 걸면 `display:block`에 지워져
-           레일·삽화·무대가 세로로 흘러내린다. 배경을 안쪽 div에 두었던 것과 같은 이유다.
-      */}
-      <div className="absolute inset-0 flex min-h-0 flex-col gap-2.5">
-        {/* ① 여정 레일 — 다섯 칸 */}
+    /** ① 여정 레일 — 다섯 칸. 폰에서는 **이것만** 남는다(`compact`). */
+    const rail = (
         <ol data-testid="journey-rail" className="grid grid-cols-5 gap-1">
           {APPENDIX_SLOTS.map((s, i) => {
             const state = s.index === here ? "now" : s.index < here || progress.solvedSlots.includes(s.index) ? "done" : "todo";
@@ -91,6 +88,31 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
             );
           })}
         </ol>
+    );
+
+    /*
+      폰 — **레일만 남기고 접는다**(편집장 판정 2026-08-04).
+      한 리프에 무대와 활동을 같이 담는데 삽화까지 넣으면 활동이 페이지 밖으로 나간다
+      (실측 아이폰 390: +216~432px). 여기선 리프 루트가 아니라 셸 안쪽이라 `absolute`가 없다.
+    */
+    if (compact) {
+      return (
+        <div ref={ref} data-testid="appendix-stage" data-compact="true" className={cn("w-full", className)}>
+          {rail}
+        </div>
+      );
+    }
+
+    return (
+      <div ref={ref} data-testid="appendix-stage" className={cn("relative h-full w-full", className)}>
+      {/*
+        ⚠️ **레이아웃은 루트가 아니라 이 안쪽 div가 진다.**
+           react-pageflip은 리프 루트의 style 속성을 통째로 덮어쓴다(`position:absolute;
+           display:block; height:576px; …`). 루트에 flex를 걸면 `display:block`에 지워져
+           레일·삽화·무대가 세로로 흘러내린다. 배경을 안쪽 div에 두었던 것과 같은 이유다.
+      */}
+      <div className="absolute inset-0 flex min-h-0 flex-col gap-2.5">
+        {rail}
 
         {/* ② 지금 장의 삽화 — 없으면 조용히 빠지고 레일·무대는 그대로 선다 */}
         <div
@@ -108,11 +130,11 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
             onError={(e) => { e.currentTarget.style.display = "none"; }}
             className="h-full w-full object-cover"
           />
-          {/* 제목·서사를 그림 위에 얹는다 — 오른쪽 면 머리글과 겹치지만, 왼쪽만 봐도 지금 어디인지 안다 */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-card via-card/85 to-transparent px-3 pb-2 pt-6">
-            <p className="text-sm font-extrabold leading-tight">{current.title}</p>
-            <p className="text-[11px] text-muted-foreground">{narrationFor(current, authorName)}</p>
-          </div>
+          {/*
+            ⚠️ 제목·서사 오버레이를 **뺐다**(편집장 판정 2026-08-04).
+               오른쪽 면 머리글이 같은 두 줄을 이미 쓰고 있어 한 펼침에 똑같은 문장이 두 번 나왔다.
+               지금 어디인지는 위 여정 레일이 말한다 — 정보 손실 없이 그림만 커진다.
+          */}
         </div>
 
         {/* ③ 무대 */}
