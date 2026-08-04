@@ -63,17 +63,18 @@ export function linesOf(page: string): string[] {
 export function checkProse(input: {
   theme: string;
   background: string;
+  branch?: 0 | 1;
   pages: string[];      // p1..pN
   label?: string;
 }): Finding[] {
-  const { theme, background, pages } = input;
+  const { theme, background, branch, pages } = input;
   const out: Finding[] = [];
   const full = pages.join("\n");
   const lines = pages.flatMap(linesOf);
   const narration = lines.filter((l) => endingForm(l) !== "대사");
 
   // ── BLOCK 1. 부록 낱말 실재 (p1~15 전체가 아이가 읽는 책이다) ──
-  const dict = [...distinctiveWordsFor(theme, background), ...universalWords()];
+  const dict = [...distinctiveWordsFor(theme, background, branch), ...universalWords()];
   if (dict.length === 0) {
     out.push({ level: "WARN", gate: "낱말사전", detail: `${theme}/${background} 사전 없음 — 낱말 게이트 건너뜀` });
   } else {
@@ -216,20 +217,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let ok = true;
   if (argv[0] === "--file") {
     const { readFileSync } = await import("node:fs");
-    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; pages: string[]; label?: string };
+    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; branch?: 0 | 1; pages: string[]; label?: string };
     ok = report(c.label ?? argv[1], checkProse(c));
   } else if (argv[0] === "--all") {
     const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
     for (const t of THEMES) for (let s = 0; s < 4; s++) for (const b of [0, 1]) {
       const r = pagesFromRepo(t, s, b);
       if (!r) continue;
-      ok = report(`${t} s${s}${b ? "B" : "A"}`, checkProse({ theme: t, background: r.background, pages: r.pages })) && ok;
+      ok = report(`${t} s${s}${b ? "B" : "A"}`, checkProse({ theme: t, background: r.background, branch: b as 0 | 1, pages: r.pages })) && ok;
     }
   } else {
     const [t, s, b] = [argv[0], Number(argv[1] ?? 0), Number(argv[2] ?? 0)];
     const r = pagesFromRepo(t, s, b);
     if (!r) { console.error(`저작 없음: ${t} s${s} b${b}`); process.exit(1); }
-    ok = report(`${t} s${s}${b ? "B" : "A"} (현행 리포)`, checkProse({ theme: t, background: r.background, pages: r.pages }));
+    ok = report(`${t} s${s}${b ? "B" : "A"} (현행 리포)`, checkProse({ theme: t, background: r.background, branch: b as 0 | 1, pages: r.pages }));
   }
   process.exit(ok ? 0 : 1);
 }
