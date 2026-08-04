@@ -27,11 +27,11 @@ import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
-  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, hourInZone, bookLangDemand,
+  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
   kFactorVerdict, MARKET_UTC_OFFSET,
   stageLabel, themeLabel,
   type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
-  type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
+  type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
 
@@ -203,6 +203,7 @@ const AdminDashboard = () => {
   const [expRows, setExpRows] = useState<ExperimentRow[]>([]);
   const [viral, setViral] = useState<ViralStats | null>(null);
   const [coverage, setCoverage] = useState<DimensionCoverage | null>(null);
+  const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -231,7 +232,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov, qd] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -242,10 +243,11 @@ const AdminDashboard = () => {
         fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
         fetchViralStats({ ...r, days: Math.max(days, 30) }),
         fetchCoverage({ ...r, days: Math.max(days, 30) }),
+        fetchQuestionDropoff({ ...r, days: Math.max(days, 30) }),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
-      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setCoverage(cov);
+      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setCoverage(cov); setQuestions(qd);
 
       /**
        * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
@@ -461,15 +463,15 @@ const AdminDashboard = () => {
 
         {/* KPI 카드 — 클릭하면 아래 상세가 바뀐다 */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <KpiCard label="홈 방문" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
-          <KpiCard label="미리보기 도달" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="홈 방문" sub="첫 화면을 본 사람" value={String(kpi?.funnel?.landing_view ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
+          <KpiCard label="미리보기 도달" sub="표지가 실제로 뜬 사람" value={String(kpi?.funnel?.preview_reached ?? 0)} onClick={() => setFocus('funnel')} active={focus === 'funnel'} />
           <KpiCard
             label="전환율" value={pct(conversion)} verdict={conversionVerdict(conversion)}
             sub={`생사선 4.66%`} onClick={() => setFocus('funnel')} active={focus === 'funnel'}
           />
           <KpiCard label="결제 완료" value={String(kpi?.payment?.confirmed ?? 0)} sub={`실패 ${pct(kpi?.payment?.fail_rate ?? null)}`} />
-          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} />
-          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} />
+          <KpiCard label="매출" value={won(kpi?.payment?.revenue ?? 0)} sub="결제 완료분 합계" />
+          <KpiCard label="객단가" value={won(kpi?.payment?.aov ?? 0)} sub="결제 1건당 평균" />
           <KpiCard
             label="오늘 그림값" value={won(kpi?.cost_today_krw ?? 0)} verdict={costVerdict(kpi?.cost_today_krw ?? 0)}
             sub={`${kpi?.images_today ?? 0}장`}
@@ -479,15 +481,63 @@ const AdminDashboard = () => {
             sub={`저작 ${quality?.authored ?? 0} · 폴백 ${quality?.fallback ?? 0}`}
           />
           <KpiCard label="만든 책" value={String(kpi?.stories?.created ?? 0)} sub={`완성 ${kpi?.stories?.completed ?? 0}`} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="진행 중 방치" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="테마 종류" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
-          <KpiCard label="유입경로" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
+          <KpiCard label="진행 중 방치" sub="만들다 멈춘 책" value={String(kpi?.stories?.in_progress ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="테마 종류" sub="고른 테마 가짓수" value={String(kpi?.stories?.themes_used ?? 0)} onClick={() => setFocus('theme')} active={focus === 'theme'} />
+          <KpiCard label="유입경로" sub="광고 링크 종류" value={String(sources.length)} onClick={() => setFocus('source')} active={focus === 'source'} />
         </div>
 
         {focus === 'funnel' && (
-          <Section title="퍼널" note="칸 사이 숫자가 이탈률입니다. 가장 큰 구멍이 굵게 표시됩니다." open>
+          <>
+          <Section
+            title="퍼널 — 사람이 지나가는 순서"
+            note="한 사람당 한 번 세는 단계만 있습니다. 칸 사이 숫자가 이탈률입니다."
+            open
+          >
             <FunnelBars rows={funnel} worst={drop} />
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              여기 숫자는 <b className="text-foreground">사람 수</b>입니다(세션당 1회).
+              채팅 질문은 답할 때마다 세는 다른 척도라 아래 별도 표로 뺐습니다 — 섞으면
+              "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다.
+            </p>
           </Section>
+
+          <Section
+            title="질문별 이탈 — 몇 번째에서 지치나"
+            note="여기 숫자는 답변 횟수입니다(사람 수 아님). 첫 답변(Q2)을 100%로 봅니다."
+            right={questions.length ? `Q${questions[questions.length - 1]?.q}까지` : undefined}
+          >
+            {questions.length === 0 ? <Empty what="채팅 답변" /> : (
+              <ol className="space-y-0">
+                {questions.map((row, i) => {
+                  const prev = questions[i - 1];
+                  const lost = prev && prev.answers > 0
+                    ? ((prev.answers - row.answers) / prev.answers) * 100 : null;
+                  return (
+                    <li key={row.q} className="flex items-center gap-2 py-1">
+                      <span className="w-8 shrink-0 text-[11px] text-muted-foreground">Q{row.q}</span>
+                      <span className="h-4 flex-1 overflow-hidden rounded-sm bg-muted">
+                        <span
+                          className="block h-4 rounded-sm bg-primary"
+                          style={{ width: `${Math.max(2, row.remaining_pct ?? 0)}%` }}
+                        />
+                      </span>
+                      <span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-foreground">
+                        {row.answers}
+                      </span>
+                      <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground">
+                        {lost != null && lost > 0 ? `-${Math.round(lost)}%` : '—'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              Q1은 없습니다 — 서버가 일부러 Q2부터 셉니다(첫 질문은 화면 진입만으로도 올라
+              숫자가 오염됩니다). 그래서 <b className="text-foreground">Q2가 분모</b>입니다.
+            </p>
+          </Section>
+          </>
         )}
 
         {focus === 'theme' && (
