@@ -13,6 +13,17 @@ export function useQuestionAudio(
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const seqRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  /**
+   * 문장 → 합성된 mp3 URL. 이 캐시가 지연 해소의 본체다.
+   *
+   * 탭 경로는 원래 매번 `generate-tts` 왕복(+캐시 미스면 실합성 수 초)을 탔다. 힌트 카드
+   * 라벨은 씨딩 대상도 아니었으므로(scripts/seed_tts_corpus.ts는 버블·질문만 열거) 첫 탭은
+   * 사실상 항상 미스였다 — "눌렀는데 한참 뒤에 소리가 난다"의 원인.
+   * 카드가 뜰 때 prefetch가 여기를 채워두면 탭은 네트워크를 0회 탄다.
+   */
+  const urlCacheRef = useRef(new Map<string, string>());
+  /** 같은 문장의 중복 합성 방지 — 프리페치가 끝나기 전에 아이가 눌러도 요청은 하나. */
+  const inFlightRef = useRef(new Map<string, Promise<string | null>>());
 
   const stop = useCallback(() => {
     seqRef.current++;
@@ -37,42 +48,91 @@ export function useQuestionAudio(
     };
   }, []);
 
+  /** 문장 → mp3 URL. 캐시/진행중 요청이 있으면 재사용하고, 없을 때만 합성을 요청한다. */
+  const resolveAudioUrl = useCallback((text: string): Promise<string | null> => {
+    const cached = urlCacheRef.current.get(text);
+    if (cached) return Promise.resolve(cached);
+    const inFlight = inFlightRef.current.get(text);
+    if (inFlight) return inFlight;
+    // 연속 실패/429 세션 — 차단된 계정을 더 두드리지 않음. 허가 시 즉시 fetch(프로브 슬롯 점유).
+    const attempt = acquireTtsAttempt();
+    if (!attempt.allowed) return Promise.resolve(null);
+    // fetch 예외는 회로에 기록한다(프로브면 결과 유실 방지 — 예전엔 catch가 삼켜 30s 만료에만 의존했다).
+    const p = (async (): Promise<string | null> => {
+      let res: Response;
+      try {
+        res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-tts`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ storyId, kind: "question", persona: "child", text, childName }),
+        });
+      } catch {
+        recordTtsFailure(0, Date.now(), attempt.token); // 네트워크 예외 — 텍스트가 본질이라 조용히
+        return null;
+      }
+      if (!res.ok) { recordTtsFailure(res.status, Date.now(), attempt.token); return null; } // 조용히 무시(텍스트가 본질)
+      recordTtsSuccess(attempt.token);
+      const data = await res.json().catch(() => null);
+      const url = typeof (data as { audioUrl?: unknown } | null)?.audioUrl === "string"
+        ? (data as { audioUrl: string }).audioUrl
+        : null;
+      if (url) urlCacheRef.current.set(text, url);
+      return url;
+    })();
+    inFlightRef.current.set(text, p);
+    void p.finally(() => { inFlightRef.current.delete(text); });
+    return p;
+  }, [storyId, childName]);
+
+  /** URL 재생 — 축복 엘리먼트 1개를 재사용하므로 src 교체가 곧 이전 낭독 중단이다. */
+  const playUrl = useCallback((url: string, seq: number) => {
+    if (seq !== seqRef.current) return; // stale
+    let el = audioRef.current;
+    if (!el) { el = claimBlessedAudio(); audioRef.current = el; } // 축복 전용 대여(캐시 소비처) — iOS 재생 거부 방지(T2)
+    el.src = url;
+    // 엘리먼트가 하나뿐이라 src를 갈면 이전 재생은 onended 없이 사라진다 → seq 비교 없이 내려도
+    // 늦은 false가 새 재생을 덮을 수 없다. 반대로 seq로 막으면 **덕킹이 풀리지 않는다**(음악이 계속 작음).
+    el.onended = () => setIsPlaying(false);
+    el.play().then(() => {
+      if (seq === seqRef.current) { setIsPlaying(true); return; }
+      try { el.pause(); } catch { /* 이미 정리됨 */ } // 그 사이 stop()/언마운트 — 늦은 재생을 되돌린다
+      setIsPlaying(false);
+    }).catch(() => { /* graceful: 텍스트는 화면에 있음 */ });
+  }, []);
+
   const playQuestion = useCallback(async (text: string, auto: boolean) => {
     if (!enabled || !text.trim()) return;
     if (auto && !isAudioUnlocked()) return; // 모바일 자동재생 불가 → 탭 fallback
-    // 연속 실패/429 세션 — 차단된 계정을 더 두드리지 않음. 허가 시 즉시 fetch(프로브 슬롯 점유).
-    const attempt = acquireTtsAttempt();
-    if (!attempt.allowed) return;
     const seq = ++seqRef.current;
-    // fetch 예외는 회로에 기록한다(프로브면 결과 유실 방지 — 예전엔 아래 catch가 삼켜 30s
-    // 만료에만 의존했다). 재생 예외(play() 거부 등)는 합성 실패가 아니므로 기록하지 않는다.
-    let res: Response;
-    try {
-      res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-tts`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({ storyId, kind: "question", persona: "child", text, childName }),
-      });
-    } catch {
-      recordTtsFailure(0, Date.now(), attempt.token); // 네트워크 예외 — 텍스트가 본질이라 조용히
-      return;
-    }
-    try {
-      if (!res.ok) { recordTtsFailure(res.status, Date.now(), attempt.token); return; } // 조용히 무시(텍스트가 본질)
-      recordTtsSuccess(attempt.token);
-      const data = await res.json();
-      if (seq !== seqRef.current || typeof data?.audioUrl !== "string") return;
-      let el = audioRef.current;
-      if (!el) { el = claimBlessedAudio(); audioRef.current = el; } // 축복 전용 대여(캐시 소비처) — iOS 재생 거부 방지(T2)
-      el.src = data.audioUrl;
-      el.onended = () => { if (seq === seqRef.current) setIsPlaying(false); };
-      await el.play();
-      if (seq === seqRef.current) setIsPlaying(true);
-    } catch { /* graceful: 텍스트는 화면에 있음 */ }
-  }, [storyId, enabled, childName]);
+    // 프리페치가 이미 받아둔 문장이면 여기서 끝 — await 0회, 네트워크 0회.
+    const cached = urlCacheRef.current.get(text);
+    if (cached) { playUrl(cached, seq); return; }
+    const url = await resolveAudioUrl(text);
+    if (!url) return;
+    playUrl(url, seq);
+  }, [enabled, playUrl, resolveAudioUrl]);
 
-  return { playQuestion, stop, isPlaying };
+  /**
+   * 재생 없이 URL(+mp3 바이트)만 미리 확보 — 아이가 누르기 **전에** 지연을 다 써버린다.
+   *
+   * ⚠️ 순차 실행이다. 동시 다발 합성은 Typecast 이상행동 감지를 부른다(2026-07-11 403 인시던트,
+   * useBubbleSequencer가 같은 이유로 "한 번에 1건" 정책을 쓴다). 호출 시점도 같은 이유로
+   * **버블 낭독이 끝난 뒤**(카드 등장)여야 한다 — 버블 합성과 겹치면 그 버스트가 된다.
+   */
+  const prefetch = useCallback(async (texts: string[]) => {
+    if (!enabled) return;
+    for (const text of texts) {
+      if (!text.trim() || urlCacheRef.current.has(text)) continue;
+      const url = await resolveAudioUrl(text);
+      if (!url) return; // 회로 차단·실패 — 남은 문장을 더 두드리지 않는다
+      // URL만으로는 탭 시점에 mp3 다운로드(수백 ms)가 남는다. 바이트까지 브라우저 캐시에 올린다.
+      // (실패는 무해 — URL 캐시만으로도 왕복 1회가 사라진다.)
+      try { await fetch(url); } catch { /* 보너스 단계 */ }
+    }
+  }, [enabled, resolveAudioUrl]);
+
+  return { playQuestion, prefetch, stop, isPlaying };
 }

@@ -56,6 +56,12 @@ interface ChoiceCardsProps {
    * 렌더하고 탭 시 라벨을 읽어준다(카드 본체 탭=선택은 그대로). 이미지 카드엔 안 뜬다.
    */
   onSpeakLabel?: (label: string) => void;
+  /**
+   * 카드가 뜬 직후 라벨 낭독을 미리 데우는 통로 — 옵션 세트당 **1회**, 배열 통째로 넘긴다.
+   * 배열인 이유: 받는 쪽이 순차 합성으로 처리해야 한다(동시 버스트 = Typecast 403 인시던트).
+   * 탭 시점의 지연은 여기서 미리 소비된다 — 없으면 탭이 Edge 왕복+합성을 통째로 기다린다.
+   */
+  onPrefetchLabels?: (labels: string[]) => void;
 }
 
 export const ChoiceCards = ({
@@ -67,6 +73,7 @@ export const ChoiceCards = ({
   playSfx,
   anticipateGame = false,
   onSpeakLabel,
+  onPrefetchLabels,
 }: ChoiceCardsProps) => {
   const tone = cardTone(theme);
   // 탭 직후 확대 피드백용 — 부모가 selectedValue를 안 넘겨도 동작
@@ -115,6 +122,20 @@ export const ChoiceCards = ({
     }, IDLE_NUDGE_MS);
     return () => clearTimeout(t);
   }, [optionsKey, disabled, anticipateGame, options.length]);
+
+  // [지연] 카드 등장 = 라벨 낭독 프리페치 시점. 세트당 1회(등장 SFX와 같은 계약).
+  //   여기가 맞는 시점인 이유: 이 순간 버블 낭독이 끝나 TTS 파이프라인이 비어 있고,
+  //   아이가 그림을 훑고 스피커를 누르기까지의 몇 초가 곧 합성 시간이 된다.
+  //   disabled(로딩·게임 중)엔 배지 자체가 안 뜨므로 데우지 않는다.
+  const prefetchedKeyRef = useRef("");
+  useEffect(() => {
+    if (!onPrefetchLabels || disabled || options.length < 2) return;
+    if (optionsKey === prefetchedKeyRef.current) return;
+    prefetchedKeyRef.current = optionsKey;
+    onPrefetchLabels(options.map((o) => stripLeadingEmoji(o.display)));
+    // onPrefetchLabels는 부모에서 인라인 생성 — deps에 넣으면 매 렌더 재실행(세트당 1회 계약 파괴)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionsKey, disabled]);
 
   const activeValue = pickedValue ?? selectedValue;
 
@@ -302,7 +323,13 @@ const ChoiceCard = ({
             e.stopPropagation();
             onSpeakLabel(stripLeadingEmoji(option.display));
           }}
-          className="absolute left-1.5 top-1.5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-border/60 bg-card/95 text-foreground shadow-sm transition-transform active:scale-90"
+          /* [2026-08-04 편집장] 헤더 배경음(Music) 버튼과 **같은 물건**으로 보이게 통일 —
+             둘 다 "소리"를 다루는 아이콘 버튼인데 하나만 테두리+그림자 동그라미라 스티커처럼 떠 보였다.
+             맞춘 것: 크기(h-9+touch-target = 44px. 종전 36px로 헤더보다 작았고 DESIGN §10 ≥44px 위반)
+             · 모양(rounded-xl) · 아이콘(w-4) · 색(text-primary). 테두리·그림자는 제거.
+             ⚠️ 배경만 헤더와 다르다: 헤더의 bg-primary/5는 5% 불투명도라 **카드 그림 위에서
+             아이콘이 사라진다**(헤더는 단색 바탕 위). 대비를 사는 쪽을 택해 bg-card/95 유지. */
+          className="absolute left-1.5 top-1.5 z-20 flex h-9 w-9 touch-target items-center justify-center rounded-xl bg-card/95 text-primary transition-transform active:scale-90"
         >
           <Volume2 className="h-4 w-4" />
         </button>

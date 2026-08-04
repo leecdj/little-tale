@@ -961,6 +961,8 @@ const StoryStudio = () => {
     ducked: shouldDuckBgm({
       readAloud,
       bubbleSequenceActive: sayBubbles.length > 0 && !choicesReady,
+      // 힌트 카드 라벨·제목 후보 낭독 — 선택지가 열린 **뒤**라 위 조건에 안 걸린다.
+      voicePlaying: questionAudio.isPlaying,
       ttsCircuitOpen: isTtsCircuitOpen(),
       audioUnlocked: isAudioUnlocked(),
     }),
@@ -3316,6 +3318,12 @@ const StoryStudio = () => {
                                 void questionAudio.playQuestion(label, false);
                               }
                             : undefined
+                        }
+                        // [지연] 카드가 뜨는 순간 두 라벨을 순차로 미리 합성 — 탭은 캐시에서 즉시 난다.
+                        //   프리페치가 채우는 캐시와 위 playQuestion이 조회하는 캐시가 같아야 하므로
+                        //   문자열이 정확히 일치해야 한다(둘 다 stripLeadingEmoji(display) — ChoiceCards가 보장).
+                        onPrefetchLabels={
+                          readAloud ? (labels) => { void questionAudio.prefetch(labels); } : undefined
                         }
                         onSelect={(option) => {
                           // ── [게임 배선] 슬롯이 있으면 게임을 먼저 띄운다.

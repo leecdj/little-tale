@@ -21,6 +21,7 @@ import { renderAuthoredTurn } from "../supabase/functions/_shared/prompts/compan
 import { deriveGameStateV2, type QaPair } from "../supabase/functions/_shared/prompts/companionGameState.ts";
 import { normalizeTextForTts } from "../supabase/functions/_shared/tts/ttsHelpers.ts";
 import { synthPlanForBubble } from "../supabase/functions/_shared/tts/emotionForText.ts";
+import { stripLeadingEmoji } from "../src/lib/choiceCardArt.ts";
 
 const THEMES = ["adventure", "magic", "friendship", "family", "growth", "nature"];
 const SEEDS = [0, 1, 2, 3];
@@ -44,6 +45,13 @@ type SeedItem = { text: string; prev?: string; next?: string; mode: "smart" | "p
 const nameFree = new Map<string, SeedItem>(); // 캐시 해시 동등 키(모드별) → 원문 튜플
 let nameBoundCount = 0;
 let nameBoundChars = 0;
+/**
+ * 힌트 카드 라벨 — 버블과 **다른 항목**이다. 프런트는 탭 시 문맥 없이 라벨 문자열만 보내므로
+ * (ChoiceCards → onSpeakLabel(stripLeadingEmoji(display)) → useQuestionAudio) 캐시 키가 preset 해시다.
+ * 여기 없으면 아이가 스피커를 누른 그 자리에서 실합성이 일어난다 = 탭→소리 지연의 하한.
+ */
+const nameFreeLabels = new Map<string, SeedItem>();
+let labelNameBoundCount = 0;
 
 for (const theme of THEMES) {
   for (const seed of SEEDS) {
@@ -94,6 +102,17 @@ for (const theme of THEMES) {
             nameBoundChars += a.length;
           }
         }
+        // 카드 라벨: 문맥 없이(prev/next 미전달) 프런트가 보내는 문자열 그대로 — 선두 이모지 strip 포함.
+        // 이름이 든 라벨(A/B 렌더가 다름)은 유저별이라 씨딩 제외 = 첫 유저가 1회 대납(버블과 같은 정책).
+        for (let i = 0; i < tA.choices.length; i++) {
+          const label = stripLeadingEmoji(tA.choices[i].display).trim();
+          if (!label) continue;
+          if (label !== stripLeadingEmoji(tB.choices[i].display).trim()) { labelNameBoundCount++; continue; }
+          const norm = normalizeTextForTts(label);
+          if (!nameFreeLabels.has(norm)) {
+            nameFreeLabels.set(norm, { text: label, mode: synthPlanForBubble(norm, "", "").mode });
+          }
+        }
         for (const c of tA.choices) {
           nextFrontier.push([...answers, { question: tA.questionBubble, answer: c.value, optionId: c.id }]);
         }
@@ -104,11 +123,15 @@ for (const theme of THEMES) {
   }
 }
 
-const items = [...nameFree.values()];
-const totalChars = items.reduce((s, it) => s + it.text.length, 0);
-const smartCount = items.filter((it) => it.mode === "smart").length;
-console.log(`이름 미포함(씨딩 대상): ${items.length}건(문맥 튜플 dedupe, smart ${smartCount}·preset ${items.length - smartCount}), ${totalChars.toLocaleString()}자`);
+const bubbleItems = [...nameFree.values()];
+const labelItems = [...nameFreeLabels.values()];
+const items = [...bubbleItems, ...labelItems];
+const totalChars = bubbleItems.reduce((s, it) => s + it.text.length, 0);
+const labelChars = labelItems.reduce((s, it) => s + it.text.length, 0);
+const smartCount = bubbleItems.filter((it) => it.mode === "smart").length;
+console.log(`이름 미포함(씨딩 대상): ${bubbleItems.length}건(문맥 튜플 dedupe, smart ${smartCount}·preset ${bubbleItems.length - smartCount}), ${totalChars.toLocaleString()}자`);
 console.log(`  (크레딧은 본문 기준 추정 — smart의 prev/next가 크레딧에 포함되는지 미확인: 첫 --run에서 잔량 대조)`);
+console.log(`힌트 카드 라벨(씨딩 대상, preset·문맥없음): ${labelItems.length}건, ${labelChars.toLocaleString()}자 — 이름 포함 ${labelNameBoundCount}건 제외`);
 console.log(`이름 포함(유저별 합성, 씨딩 제외): ${nameBoundCount}건 관측(중복 포함), ~${nameBoundChars.toLocaleString()}자`);
 
 if (!process.argv.includes("--run")) {
