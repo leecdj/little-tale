@@ -167,18 +167,55 @@ export function sceneSafe(text: string): string {
   return s.replace(/\s+/g, " ").trim();
 }
 
-// ── v2 20p 캐스트 프리셋 (스펙 §설계2 — helpee 열은 PR#234 실등장 대조표와 일치) ──
-const HELPER_PAGES = new Set([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
-const HELPEE_PAGES_DEFAULT = [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20];
-const CROWD_BY_PAGE: Partial<Record<number, SceneCrowd>> = { 17: "distant-few" };
+// ── 15장 캐스트 프리셋 ──
+//
+// [15장 전환 2026-08-05] 아래 표는 전부 **옛 20장 쪽 번호**로 저작돼 있었다. 페이지 수만 줄이면
+// 표정·군중이 엉뚱한 쪽에 붙는다(옛 p10 "worried"가 새 p10 착지에 얹혀 안도해야 할 쪽이 걱정한다).
+// 매핑으로 접지 않고 **15장 역할에 직접 다시 저작**한다:
+//   1 무대 · 2 놀이 · 3 발견 · 4 곤경 · 5 결심조력자 · 6 이동 · 7 걸림돌 · 8 본무대
+//   9 위기 · 10 착지 · 11 절정 · 12 축하 · 13 회수 · 14 되짚기 · 15 작별
+const HELPER_PAGES = new Set([5, 6, 7, 8, 9, 10, 11, 12, 14]);
+const HELPEE_PAGES_DEFAULT = [3, 4, 5, 6, 8, 9, 10, 11, 12, 13];
+const CROWD_BY_PAGE: Partial<Record<number, SceneCrowd>> = { 12: "distant-few" }; // 축하 = 멀리 몇몇
+
+/**
+ * 쪽별 카메라 (2026-08-05).
+ *
+ * ## 왜 필요한가
+ * 샷 값(SHOT_VALUES)과 카메라 문장(image.ts SHOT_SENTENCE)은 만들어 뒀는데 **"몇 쪽이 어떤 샷인가"를
+ * 아무도 정하지 않아** 전 페이지가 같은 기본 샷으로 나갔다. 배경이 같은 책에서 카메라까지 같으면
+ * 15장이 한 장처럼 보인다 — 편집장이 "이미지가 비슷비슷하다"고 한 축의 절반이 여기다.
+ *
+ * ## 어떻게 골랐나
+ * 쪽 **역할**이 요구하는 거리다. 새 무대에 들어서는 쪽은 넓게(establishing), 마음이 움직이는 쪽은
+ * 가깝게(close), 몸이 움직이는 쪽은 전신(full), 위협은 아래에서 올려다본다(low).
+ * 같은 샷이 세 쪽 연속되지 않도록 배치했다 — 리듬이 죽는다.
+ */
+const SHOT_BY_PAGE: Partial<Record<number, SceneShot>> = {
+  1: "establishing", //  무대 도착 — 세상을 먼저 보여준다
+  2: "full",         //  놀이 — 온몸이 움직인다
+  3: "medium",       //  발견 — 다가가서 본다
+  4: "close",        //  곤경 — 표정이 사건이다
+  5: "medium",       //  결심·조력자 — 둘이 나란히
+  6: "full",         //  이동 — 걸어가는 몸
+  7: "full",         //  걸림돌 — 넘어지고 버티는 몸
+  8: "establishing", //  본 무대 — 새 장소를 다시 넓게
+  9: "low",          //  위기 — 아래에서 올려다봐 위협을 크게
+  10: "medium",      //  착지 — 함께 버티는 거리
+  11: "full",        //  절정 — 해내는 순간의 전신
+  12: "full",        //  축하 — 다 같이 뛴다
+  13: "close",       //  회수 — 손끝과 물건, 되찾은 감정
+  14: "medium",      //  되짚기 — 마주 보는 둘
+  15: "establishing",//  작별 — 저녁빛을 넓게
+};
 
 // 역할별 표정 규칙 (hero는 EMOTIONS[i] 그대로)
 const HELPEE_EXPRESSION_BY_PAGE: Record<number, string> = {
-  3: "sad", 4: "sad", 5: "hopeful", 10: "worried", 11: "scared", 12: "scared",
-  13: "relieved", 14: "hopeful", 15: "determined", 16: "joyful", 17: "joyful",
-  18: "joyful", 20: "peaceful",
+  3: "sad", 4: "sad", 5: "hopeful", 6: "hopeful", 8: "worried",
+  9: "scared", 10: "relieved", 11: "joyful", 12: "joyful", 13: "peaceful",
 };
-const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = { 11: "surprised", 12: "worried", 13: "determined" };
+// 조력자는 대체로 밝다(기본 cheerful). 위기에서 함께 놀라고, 착지에서 함께 버틴다.
+const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = { 9: "surprised", 10: "determined" };
 
 // ── 주체 잠금(SUBJECT LOCK) — 주객전도 방지 ──
 // 문제: SCENE ACTION은 산문이라 행위 주체가 문법으로만 표시된다. 주인공은 참조 초상이 붙어 가장
@@ -186,9 +223,9 @@ const HELPER_EXPRESSION_BY_PAGE: Record<number, string> = { 11: "surprised", 12:
 //   파일럿 실측(2026-07-18 A권 p11): beat는 "친구 발이 미끄러졌어"인데 **주인공이** 미끄러지는 그림.
 // 해법: 그 페이지 사건의 주체가 주인공이 아닌 경우, 해당 cast 멤버에 명시 action을 실어
 //   "이 사건은 이 인물에게 일어난다 + 주인공에게 옮기지 말 것"을 못 박는다(사전 명시 > 사후 재롤).
-// 페이지 번호는 골든템플릿 v2 페이지맵 기준(p11 = 첫 위기 = helpee에게 사건 발생) — 내용이 아니라
+// 페이지 번호는 15장 규격 기준(p9 = 위기 = helpee에게 사건 발생) — 내용이 아니라
 //   **역할 구조**만 고정하므로 테마가 달라도 성립한다.
-const SUBJECT_BY_PAGE: Partial<Record<number, SceneCastRef>> = { 11: "helpee" };
+const SUBJECT_BY_PAGE: Partial<Record<number, SceneCastRef>> = { 9: "helpee" };
 /** [곤경 표지 2026-08-02] previewTeaserScene도 같은 주체 잠금 문구를 쓴다 — 표지 곤경 장면에서
  *  조연의 울음·끼임이 주인공에게 옮겨 그려지는 것을 막는 근거가 본편과 동일하기 때문(export). */
 export const SUBJECT_LOCK_NOTE =
@@ -246,6 +283,8 @@ export function buildSceneSpecForPage(page: number, opts: {
     action: sceneSafe(opts.storyText?.trim() || opts.beat),
     place: opts.background,
     crowd: CROWD_BY_PAGE[page] ?? "none",
+    // 카메라 — 쪽 역할이 요구하는 거리. 미지정 쪽은 키를 생략해 현행 기본 샷을 유지한다.
+    ...(SHOT_BY_PAGE[page] ? { shot: SHOT_BY_PAGE[page] } : {}),
     emotion: opts.emotion,
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
     ...(opts.scenery ? { scenery: opts.scenery } : {}),

@@ -113,8 +113,8 @@ test("buildSceneSpecForPage: p1은 hero 단독, crowd none", () => {
   assert.equal(s.action.includes("("), false);
 });
 
-test("buildSceneSpecForPage: p11 위기 = hero+helper+helpee, 역할별 표정", () => {
-  const s = buildSceneSpecForPage(11, {
+test("buildSceneSpecForPage: p9 위기 = hero+helper+helpee, 역할별 표정", () => {
+  const s = buildSceneSpecForPage(9, {
     beat: `그런데 그때! 친구 발이 미끄러졌어! "조심해!" (긴장)`, emotion: "excited",
     background: "놀이터", heroName: "별이", helperName: "강아지", helpeeName: "새 친구",
   });
@@ -124,7 +124,7 @@ test("buildSceneSpecForPage: p11 위기 = hero+helper+helpee, 역할별 표정",
 });
 
 test("buildSceneSpecForPage: helpee 없는 goal → helpee 행 없음, helpeePages override 우선", () => {
-  const noHelpee = buildSceneSpecForPage(11, {
+  const noHelpee = buildSceneSpecForPage(9, {
     beat: "b", emotion: "excited", background: "숲", heroName: "별이", helperName: "부엉이",
   });
   assert.ok(!noHelpee.cast.some((c) => c.ref === "helpee"));
@@ -135,8 +135,8 @@ test("buildSceneSpecForPage: helpee 없는 goal → helpee 행 없음, helpeePag
   assert.ok(!overridden.cast.some((c) => c.ref === "helpee"), "override 밖 페이지는 미등장");
 });
 
-test("buildSceneSpecForPage: p17 축하만 distant-few", () => {
-  const p17 = buildSceneSpecForPage(17, { beat: "b", emotion: "proud", background: "놀이터", heroName: "별이" });
+test("buildSceneSpecForPage: 축하 쪽만 distant-few", () => {
+  const p17 = buildSceneSpecForPage(12, { beat: "b", emotion: "proud", background: "놀이터", heroName: "별이" });
   assert.equal(p17.crowd, "distant-few");
 });
 
@@ -335,7 +335,7 @@ test("sceneSafe: 의성어 제거 — 무생물 소리가 그림 속 글자로 �
   assert.equal(sceneSafe("씩씩하게 천천히 걸었다."), "씩씩하게 천천히 걸었다.");
 });
 
-test("buildSceneSpecForPage: 주체 잠금 — 첫 위기(p11)는 helpee에게 사건이 걸린다", () => {
+test("buildSceneSpecForPage: 주체 잠금 — 위기(p9)는 helpee에게 사건이 걸린다", () => {
   const opts = {
     beat: "정글짐 중간에서 친구 발이 미끄러졌어!",
     emotion: "surprised",
@@ -344,10 +344,10 @@ test("buildSceneSpecForPage: 주체 잠금 — 첫 위기(p11)는 helpee에게 �
     helperName: "강아지",
     helpeeName: "새 친구",
   };
-  const p11 = buildSceneSpecForPage(11, opts);
+  const p11 = buildSceneSpecForPage(9, opts);
   const helpee = p11.cast.find((c) => c.ref === "helpee");
   const hero = p11.cast.find((c) => c.ref === "hero");
-  assert.ok(helpee?.action, "p11 helpee에 주체 잠금이 실려야 한다");
+  assert.ok(helpee?.action, "위기 쪽 helpee에 주체 잠금이 실려야 한다");
   assert.equal(hero?.action, undefined, "주인공에는 잠금을 달지 않는다(사건 주체가 아님)");
 
   // 다른 페이지는 잠금 없음 — 프롬프트 무변경(회귀 0)
@@ -417,10 +417,10 @@ test("T7 전수 가드: 6테마 × 시드 0-3 × A/B 전 48 에피소드 — 전
 test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋 > 페이지 무드", () => {
   const base = { beat: "장면.", emotion: "joyful", background: "무대", heroName: "별이", helpeeName: "댕댕이" };
   // override가 프리셋(p11=scared)을 이긴다
-  const o = buildSceneSpecForPage(11, { ...base, helpeePages: [11], helpeeExpressions: { 11: "sound asleep" } });
+  const o = buildSceneSpecForPage(9, { ...base, helpeePages: [9], helpeeExpressions: { 9: "sound asleep" } });
   assert.equal(o.cast.find((c) => c.ref === "helpee")!.expression, "sound asleep");
   // override 없으면 프리셋
-  const p = buildSceneSpecForPage(11, { ...base, helpeePages: [11] });
+  const p = buildSceneSpecForPage(9, { ...base, helpeePages: [9] });
   assert.equal(p.cast.find((c) => c.ref === "helpee")!.expression, "scared");
   // 프리셋도 없는 페이지(p7)는 페이지 무드
   const m = buildSceneSpecForPage(7, { ...base, helpeePages: [7] });
@@ -505,4 +505,29 @@ test("샷이 없는 페이로드는 그대로 통과한다 — 무회귀", () =>
 test("SCENE_SHOTS는 7종이고 object를 포함한다", () => {
   assert.equal(SCENE_SHOTS.size, 7);
   assert.ok(SCENE_SHOTS.has(OBJECT_SHOT));
+});
+
+// ── 쪽별 카메라 (2026-08-05) ──
+// 샷 값만 있고 배치가 없어 전 페이지가 같은 기본 샷으로 나가던 것을 표로 못박았다.
+test("SHOT_BY_PAGE: 15쪽 전부 샷이 있고, 같은 샷이 세 쪽 연속되지 않는다", () => {
+  const shots = Array.from({ length: 15 }, (_, i) =>
+    buildSceneSpecForPage(i + 1, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot);
+  assert.equal(shots.filter(Boolean).length, 15, "샷 미지정 쪽이 있다");
+  for (const sh of shots) assert.ok(SCENE_SHOTS.has(sh!), `허용 밖 샷: ${sh}`);
+
+  let run = 1;
+  for (let i = 1; i < shots.length; i++) {
+    run = shots[i] === shots[i - 1] ? run + 1 : 1;
+    assert.ok(run <= 2, `p${i + 1}에서 "${shots[i]}"가 3쪽 연속 — 리듬이 죽는다`);
+  }
+});
+
+test("SHOT_BY_PAGE: 역할이 요구하는 거리 — 무대는 넓게, 마음은 가깝게", () => {
+  const shotAt = (p: number) =>
+    buildSceneSpecForPage(p, { beat: "b", emotion: "joyful", background: "시냇가", heroName: "별이" }).shot;
+  assert.equal(shotAt(1), "establishing", "p1 무대 도착 = 세상을 먼저 보여준다");
+  assert.equal(shotAt(8), "establishing", "p8 본 무대 = 새 장소를 다시 넓게");
+  assert.equal(shotAt(9), "low", "p9 위기 = 아래에서 올려다봐 위협을 크게");
+  assert.equal(shotAt(13), "close", "p13 회수 = 손끝과 물건");
+  assert.equal(shotAt(15), "establishing", "p15 작별 = 저녁빛을 넓게");
 });
