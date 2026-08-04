@@ -12,7 +12,89 @@
  * 🔴 조회수를 **세지 않는** meta 전용 엔드포인트를 쓴다(`?meta=1`). 크롤러 방문을 조회로
  *    세면 바이럴 계수(K)가 부풀려지고, K는 지금 광고를 대신하는 유일한 채널이다.
  */
-import { injectShareOg } from "../src/lib/shareOgHtml";
+/* ─────────────────────────────────────────────────────────────────────────────
+ * og 주입 로직은 **이 파일 안에 있어야 한다** (2026-08-04 프로덕션 500 실사고).
+ *
+ * 처음엔 `src/lib/shareOgHtml.ts`에서 import했는데, Vercel Node 빌더는 `api/*.ts`를
+ * **번들하지 않고 트랜스파일만** 한다 — 상대 import가 배포 패키지에 딸려 오지 않아
+ * 런타임에 `ERR_MODULE_NOT_FOUND: /var/task/src/lib/shareOgHtml`로 전 요청이 500이 됐다.
+ * (브랜치는 ignoreCommand로 빌드가 스킵돼 머지 전엔 재현되지 않는 부류다.)
+ *
+ * ⚠️ 이 파일 밖으로 로직을 다시 빼지 말 것. 테스트는 여기서 직접 import한다.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+export interface ShareOgMeta {
+  title?: string | null;
+  coverImageUrl?: string | null;
+  /** 공유 링크의 정규 주소 — 원본 `og:url`(홈)을 그대로 두면 크롤러가 홈으로 정규화한다. */
+  shareUrl?: string | null;
+}
+
+/** HTML 속성값으로 안전하게 — 따옴표 하나가 새면 태그가 깨져 카드 전체가 사라진다. */
+export function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/** `<meta property="og:title" content="...">` 형태의 content만 교체(태그가 없으면 무변경). */
+function replaceMeta(html: string, attr: "property" | "name", key: string, value: string): string {
+  const re = new RegExp(
+    `(<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s+content=")[^"]*(")`,
+    "i",
+  );
+  return re.test(html) ? html.replace(re, `$1${escapeAttr(value)}$2`) : html;
+}
+
+/** 표지 비율이 og 기본값(1200×630)과 달라 크롭되는 것을 막는다 — 치수 태그를 걷어낸다. */
+function dropImageDimensions(html: string): string {
+  return html
+    .replace(/\s*<meta\s+property="og:image:width"[^>]*>/gi, "")
+    .replace(/\s*<meta\s+property="og:image:height"[^>]*>/gi, "");
+}
+
+/**
+ * 껍데기 HTML에 이 책의 카드 정보를 주입한다.
+ *
+ * ⚠️ 실패할 수 없는 함수다 — 어떤 필드가 비어도 그 부분만 건너뛰고 **항상 유효한 HTML**을
+ *    돌려준다. 호출부(서버리스 함수)는 이 함수가 던지지 않는다는 전제로 폴백을 짠다.
+ */
+export function injectShareOg(html: string, meta: ShareOgMeta): string {
+  const title = typeof meta.title === "string" ? meta.title.trim() : "";
+  const cover = typeof meta.coverImageUrl === "string" ? meta.coverImageUrl.trim() : "";
+  const url = typeof meta.shareUrl === "string" ? meta.shareUrl.trim() : "";
+  let out = html;
+
+  if (title) {
+    const cardTitle = `${title} — Little Tale`;
+    // 설명은 제목을 되풀이하지 않는다 — 카드에 같은 문장이 두 줄로 겹쳐 보인다.
+    const description = "아이가 직접 만든 동화책이에요. 링크를 열면 처음부터 읽을 수 있어요.";
+    out = out.replace(/<title>[^<]*<\/title>/i, `<title>${escapeAttr(cardTitle)}</title>`);
+    out = replaceMeta(out, "property", "og:title", cardTitle);
+    out = replaceMeta(out, "name", "twitter:title", cardTitle);
+    out = replaceMeta(out, "property", "og:description", description);
+    out = replaceMeta(out, "name", "twitter:description", description);
+    out = replaceMeta(out, "name", "description", description);
+  }
+
+  if (cover.startsWith("https://")) {
+    out = dropImageDimensions(out);
+    out = replaceMeta(out, "property", "og:image", cover);
+    out = replaceMeta(out, "name", "twitter:image", cover);
+    out = replaceMeta(out, "property", "og:image:alt", title ? `${title} 표지` : "동화책 표지");
+  }
+
+  if (url) {
+    out = replaceMeta(out, "property", "og:url", url);
+    // 공유 카드는 한 권짜리 콘텐츠다 — 사이트 홈(website)이 아니라 article로 알린다.
+    out = replaceMeta(out, "property", "og:type", "article");
+  }
+
+  return out;
+}
+
 
 /** 크롤러를 오래 기다리게 하지 않는다 — 늦으면 카드가 아예 안 뜬다. */
 const META_TIMEOUT_MS = 2500;
@@ -51,7 +133,19 @@ async function fetchMeta(token: string): Promise<{ title?: string; coverImageUrl
   }
 }
 
-export default async function handler(req: Request): Promise<Response> {
+/**
+ * ⚠️ **웹 표준 핸들러 형태를 지킬 것** (`export default { fetch }`).
+ *
+ * `export default async function handler(req)`로 쓰면 Vercel Node 런타임이 이걸
+ * **`(req, res)` 노드 핸들러**로 읽는다. 그러면 req는 IncomingMessage라 `req.url`이
+ * 절대 URL이 아니라 `/api/share-og?token=…` 상대 경로가 되고, `new URL(req.url)`이
+ * 즉시 throw한다 — **공유 링크 전원이 500을 본다.** 폴백조차 못 탄다.
+ *
+ * `{ fetch }` 형태인 이유(named `GET` 대신): 메신저 크롤러는 GET 말고 **HEAD**로도 긁는다.
+ * 이 형태는 메서드 구분 없이 한 함수가 전부 받는다.
+ * 근거: Vercel Functions API reference — "Create Node.js functions using fetch".
+ */
+async function handleShareOg(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const origin = `${url.protocol}//${url.host}`;
 
@@ -86,3 +180,5 @@ export default async function handler(req: Request): Promise<Response> {
     { headers },
   );
 }
+
+export default { fetch: handleShareOg };

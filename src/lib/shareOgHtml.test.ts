@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { injectShareOg, escapeAttr } from './shareOgHtml.ts';
+// ⚠️ **api 파일에서 직접** import한다 — 로직이 그 안에 있어야 배포에 딸려 간다
+//    (src/lib로 빼면 Vercel이 트랜스파일만 해서 런타임 500. 2026-08-04 실사고).
+import { injectShareOg, escapeAttr } from '../../api/share-og.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** 실제 배포되는 껍데기로 검증한다 — 손으로 만든 픽스처는 태그 형태가 달라져도 통과한다. */
@@ -127,4 +129,26 @@ test('🔴 [폴백] 어떤 실패도 원본 껍데기로 떨어진다 (공유 �
   assert.match(fn, /if \(!meta\) return new Response\(shell/, '메타 실패 시 껍데기 폴백이 없다');
   assert.match(fn, /if \(!token\) return new Response\(shell/, '토큰 없을 때 껍데기 폴백이 없다');
   assert.match(fn, /catch \{\s*return null;/, 'fetchMeta가 예외를 삼키지 않는다 — 크롤러에 500이 간다');
+});
+
+test('🔴 [핸들러 형태] 웹 표준 fetch export를 쓴다 — (req,res) 형태면 전원이 500을 본다', () => {
+  // Vercel Node 런타임은 `export default async function handler(req)`를 **(req,res) 노드
+  // 핸들러**로 읽는다. 그러면 req.url이 상대 경로라 `new URL(req.url)`이 즉시 throw하고
+  // 폴백조차 못 탄다. 웹 표준 형태만 절대 URL을 준다.
+  // ⚠️ 주석을 걷어내고 본다 — 위 경고 주석이 금지 형태를 예시로 인용한다.
+  const fn = readFileSync(join(root, 'api', 'share-og.ts'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+  assert.match(fn, /export default \{ fetch: \w+ \}/, '웹 표준 fetch export가 아니다');
+  assert.doesNotMatch(fn, /export default async function/,
+    '(req,res) 노드 핸들러로 해석되는 형태다 — 공유 링크 전원이 500을 본다');
+});
+
+test('🔴 [자기완결] api 함수는 리포 내 상대 import를 갖지 않는다 (배포에 안 딸려 온다)', () => {
+  // 2026-08-04 프로덕션 실사고: `../src/lib/shareOgHtml` import가 배포 패키지에 없어
+  // ERR_MODULE_NOT_FOUND로 전 요청이 500. Vercel Node 빌더는 api/*.ts를 번들하지 않는다.
+  const fn = readFileSync(join(root, 'api', 'share-og.ts'), 'utf8');
+  const imports = fn.match(/^\s*import\s.+$/gm) ?? [];
+  const relative = imports.filter((l) => /from\s+['"][./]/.test(l));
+  assert.deepEqual(relative, [], `api 함수에 상대 import가 있다 — 런타임 500이 된다: ${relative.join(' / ')}`);
 });
