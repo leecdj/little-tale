@@ -1073,25 +1073,76 @@ const GRO0_STICKER = "the shiny sticker — one small sparkly gold star sticker 
 
 // ── growth 시드0 A분기(두꺼운 책 완독 — 위기: 글씨 빽빽·지침) ──
 // 자기성취형: helpee 없음. helper(친구)=cast — props 금지. p8 책수레는 프로즈 고정(넘는 방법만 %OBSTACLE_ACT%).
+// ── 무대 4단계 (2026-08-05) ─────────────────────────────────────────────
+// 같은 배경 안에서 **자리를 옮긴다.** 산문은 이미 옮겨 놓았는데(창가 자리·무대 한가운데·
+// 넓은 책상·평평한 길) 그림 지시가 안 따라가, 15장이 한 곳에서만 벌어졌다.
+// 배치는 p1-5 ①출발 자리 · p6-7 ②가는 길 · p8-12 ③본 무대 · p13-15 ④저녁으로 돌아옴.
+// ⚠️ 무문자 계약 유지 — 글자를 부정문으로 막지 말고 사물을 긍정으로 서술한다.
+const GRO0_AISLE =
+  "a narrow aisle between tall library bookshelves in soft morning daylight — honey-wood shelves rising on both sides, " +
+  "a light-wood floor, a thin sunbeam slanting down the aisle, a hushed enclosed mood";
+const GRO0_PASSAGE =
+  "the open passage where the library shelves end — a wide light-wood floor opening toward tall bright windows, " +
+  "a low wooden book cart standing in the middle, warm daylight spilling across the boards";
+const GRO0_WINDOW_SEAT =
+  "the window reading nook of the library — a small light-wood table set right against a tall sunlit window, " +
+  "two child-size chairs, warm daylight pouring over the tabletop, green treetops visible outside";
+
+const GRO1_AISLE =
+  "the aisle between the audience rows of a small theatre — rows of empty wooden seats on both sides, " +
+  "a dim hall, one warm spotlight glowing far ahead on the stage, a hushed expectant mood";
+const GRO1_STAGE_EDGE =
+  "the front edge of the small stage seen from beside it — three shallow wooden steps leading up, " +
+  "the polished stage floor beginning above, the dim seats behind, one warm light spilling from above";
+const GRO1_STAGE_CENTER =
+  "the very centre of the small stage — a bright round pool of warm spotlight on the polished wooden floor, " +
+  "the dark hall and rows of seats falling away into shadow beyond, a single strong beam from above";
+
+const GRO2_SHELF_CORNER =
+  "the supply corner of a bright art classroom — a tall wooden shelf of art materials along the wall, " +
+  "colourful paint jars and lumps of clay lined up, afternoon light from a side window, a busy cheerful mood";
+const GRO2_AISLE =
+  "the open floor between the art classroom shelves and the work tables — a wide wooden floor, " +
+  "stools pushed aside, afternoon light stretching across the boards toward the big table";
+const GRO2_BIG_DESK =
+  "the wide work table by the art classroom window — a big light-wood table with plenty of clear space, " +
+  "a water jar and brushes set at one corner, bright afternoon light flooding the tabletop";
+
+const GRO3_HILL_FOOT =
+  "the foot of the bicycle hill — a gravel path starting between low grassy banks, " +
+  "the green slope rising ahead, morning light, a wooden bicycle rack at the side";
+const GRO3_FLAT_PATH =
+  "the flat stretch of the bicycle park path — a smooth wide dirt path running level between mown grass, " +
+  "gentle open sky above, the hill rising in the distance behind";
+const GRO3_SLOPE =
+  "the middle of the uphill slope — the dirt path tilting steeply upward between grassy banks, " +
+  "the summit still far above, wide open sky, long morning shadows down the slope";
+const GRO3_OPEN_RUN =
+  "the far open stretch of the bicycle park path — the dirt path running straight across a wide mown meadow, "
+  "low grass on both sides, nothing but open sky ahead, bright midday light";
+const GRO3_SUMMIT =
+  "the summit of the bicycle hill — a small flat grassy top with the whole neighbourhood spread out far below, " +
+  "rooftops and treetops in the distance, wide bright sky all around";
+
 const GROWTH_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO0_LIB_DAY, props: [GRO0_SHELF] },
-  2: { scenery: GRO0_LIB_DAY, props: [GRO0_SHELF, GRO0_POPUP] },
-  3: { scenery: GRO0_LIB_DAY, props: [GRO0_SHELF, GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK] },
-  4: { scenery: GRO0_LIB_DAY, props: [GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK, GRO0_SHELF] },
-  5: { scenery: GRO0_LIB_DAY, props: [GRO0_BOOK, GRO0_SHELF] },
-  6: { scenery: GRO0_LIB_DAY, props: [GRO0_BOOK, GRO0_SHELF] },
-  7: { scenery: GRO0_LIB_DAY, props: [GRO0_BOOK, GRO0_SHELF] },
-  8: { scenery: GRO0_LIB_DAY, props: [GRO0_CART, GRO0_BOOK, GRO0_SHELF] },
-  9: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  10: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  11: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  12: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  13: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  14: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  15: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  16: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
-  17: { scenery: GRO0_LIB_DAY, props: [GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
-  18: { scenery: GRO0_LIB_DAY, props: [GRO0_BOOK, GRO0_STICKER, GRO0_NOTEBOOK, GRO0_DESK] },
+  1: { scenery: GRO0_AISLE, props: [GRO0_SHELF] },
+  2: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_POPUP] },
+  3: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK] },
+  4: { scenery: GRO0_AISLE, props: [GRO0_BOOK, GRO0_NOTEBOOK, GRO0_DESK, GRO0_SHELF] },
+  5: { scenery: GRO0_AISLE, props: [GRO0_BOOK, GRO0_SHELF] },
+  6: { scenery: GRO0_AISLE, props: [GRO0_BOOK, GRO0_SHELF] },
+  7: { scenery: GRO0_PASSAGE, props: [GRO0_BOOK, GRO0_SHELF] },
+  8: { scenery: GRO0_PASSAGE, props: [GRO0_CART, GRO0_BOOK, GRO0_SHELF] },
+  9: { scenery: GRO0_PASSAGE, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  10: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  11: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  12: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  14: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  15: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  16: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_BOOK, GRO0_SHELF] },
+  17: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
+  18: { scenery: GRO0_LIB_DUSK, props: [GRO0_BOOK, GRO0_STICKER, GRO0_NOTEBOOK, GRO0_DESK] },
   19: { scenery: GRO0_LIB_DUSK, props: [GRO0_BOOK, GRO0_STICKER, GRO0_DESK] },
   20: { scenery: GRO0_LIB_DUSK, props: [GRO0_BOOK, GRO0_STICKER, GRO0_SHELF] },
 };
@@ -1099,24 +1150,24 @@ const GROWTH_S0_A_COLS: EpisodeSceneColumns = {
 // ── growth 시드0 B분기(나만의 이야기 만들기 — 위기: 머릿속 하얘짐) ──
 // p16부터 공책→완성 이야기책(STORYBOOK)으로 상수 교체. p18은 형제 목표(두꺼운 책) 미러.
 const GROWTH_S0_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO0_LIB_DAY, props: [GRO0_SHELF] },
-  2: { scenery: GRO0_LIB_DAY, props: [GRO0_SHELF, GRO0_POPUP] },
-  3: { scenery: GRO0_LIB_DAY, props: [GRO0_SHELF, GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK] },
-  4: { scenery: GRO0_LIB_DAY, props: [GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
-  5: { scenery: GRO0_LIB_DAY, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
-  6: { scenery: GRO0_LIB_DAY, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
-  7: { scenery: GRO0_LIB_DAY, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
-  8: { scenery: GRO0_LIB_DAY, props: [GRO0_CART, GRO0_NOTEBOOK, GRO0_SHELF] },
-  9: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  10: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  11: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  12: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  13: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  14: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  15: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
-  16: { scenery: GRO0_LIB_DAY, props: [GRO0_DESK, GRO0_STORYBOOK, GRO0_SHELF] },
-  17: { scenery: GRO0_LIB_DAY, props: [GRO0_STORYBOOK, GRO0_DESK, GRO0_SHELF] },
-  18: { scenery: GRO0_LIB_DAY, props: [GRO0_STORYBOOK_SHELVED, GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
+  1: { scenery: GRO0_AISLE, props: [GRO0_SHELF] },
+  2: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_POPUP] },
+  3: { scenery: GRO0_AISLE, props: [GRO0_SHELF, GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK] },
+  4: { scenery: GRO0_AISLE, props: [GRO0_NOTEBOOK, GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
+  5: { scenery: GRO0_AISLE, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
+  6: { scenery: GRO0_AISLE, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
+  7: { scenery: GRO0_PASSAGE, props: [GRO0_NOTEBOOK, GRO0_SHELF] },
+  8: { scenery: GRO0_PASSAGE, props: [GRO0_CART, GRO0_NOTEBOOK, GRO0_SHELF] },
+  9: { scenery: GRO0_PASSAGE, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  10: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  11: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  12: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  13: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  14: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  15: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_NOTEBOOK, GRO0_SHELF] },
+  16: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_DESK, GRO0_STORYBOOK, GRO0_SHELF] },
+  17: { scenery: GRO0_WINDOW_SEAT, props: [GRO0_STORYBOOK, GRO0_DESK, GRO0_SHELF] },
+  18: { scenery: GRO0_LIB_DUSK, props: [GRO0_STORYBOOK_SHELVED, GRO0_BOOK, GRO0_DESK, GRO0_SHELF] },
   19: { scenery: GRO0_LIB_DUSK, props: [GRO0_STORYBOOK, GRO0_DESK, GRO0_SHELF] },
   20: { scenery: GRO0_LIB_DUSK, props: [GRO0_STORYBOOK, GRO0_SHELF] },
 };
@@ -1142,24 +1193,24 @@ const GRO1_SEATS = "the audience seats — neat rows of small red cushioned seat
 // ── growth 시드1 A분기(끝까지 노래 — 위기: 조명 눈부셔 가사 잊음) ──
 // helper(선생님)=cast. p8 커튼 자락은 프로즈 고정 장애물(넘는 방법만 %OBSTACLE_ACT%).
 const GROWTH_S1_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN] },
-  2: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN] },
-  3: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  4: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN, GRO1_SEATS] },
-  5: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  6: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  7: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  8: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN_DOWN, GRO1_MIC] },
-  9: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  10: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  11: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  12: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  13: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  14: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  15: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN] },
-  16: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN, GRO1_SEATS] },
-  17: { scenery: GRO1_STAGE_SHOW, props: [GRO1_MIC, GRO1_CURTAIN, GRO1_SEATS] },
-  18: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN, GRO1_SEATS] },
+  1: { scenery: GRO1_AISLE, props: [GRO1_CURTAIN] },
+  2: { scenery: GRO1_AISLE, props: [GRO1_CURTAIN] },
+  3: { scenery: GRO1_AISLE, props: [GRO1_MIC, GRO1_CURTAIN] },
+  4: { scenery: GRO1_AISLE, props: [GRO1_MIC, GRO1_CURTAIN, GRO1_SEATS] },
+  5: { scenery: GRO1_AISLE, props: [GRO1_MIC, GRO1_CURTAIN] },
+  6: { scenery: GRO1_AISLE, props: [GRO1_MIC, GRO1_CURTAIN] },
+  7: { scenery: GRO1_STAGE_EDGE, props: [GRO1_MIC, GRO1_CURTAIN] },
+  8: { scenery: GRO1_STAGE_EDGE, props: [GRO1_CURTAIN_DOWN, GRO1_MIC] },
+  9: { scenery: GRO1_STAGE_EDGE, props: [GRO1_MIC, GRO1_CURTAIN] },
+  10: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN] },
+  11: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN] },
+  12: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN] },
+  13: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN] },
+  14: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN] },
+  15: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN] },
+  16: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN, GRO1_SEATS] },
+  17: { scenery: GRO1_STAGE_CENTER, props: [GRO1_MIC, GRO1_CURTAIN, GRO1_SEATS] },
+  18: { scenery: GRO1_STAGE_AFTER, props: [GRO1_CURTAIN, GRO1_SEATS] },
   19: { scenery: GRO1_STAGE_AFTER, props: [GRO1_MIC, GRO1_CURTAIN] },
   20: { scenery: GRO1_STAGE_AFTER, props: [GRO1_MIC, GRO1_CURTAIN] },
 };
@@ -1167,24 +1218,24 @@ const GROWTH_S1_A_COLS: EpisodeSceneColumns = {
 // ── growth 시드1 B분기(끝까지 춤 — 위기: 스텝 꼬여 휘청) ──
 // p18은 형제 목표(노래) 미러 — 다른 친구가 마이크를 잡으므로 MIC 재등장.
 const GROWTH_S1_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN] },
-  2: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN] },
-  3: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  4: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN, GRO1_SEATS] },
-  5: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  6: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  7: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  8: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN_DOWN, GRO1_RIBBON] },
-  9: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  10: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  11: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  12: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  13: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  14: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  15: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN] },
-  16: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN, GRO1_SEATS] },
-  17: { scenery: GRO1_STAGE_SHOW, props: [GRO1_RIBBON, GRO1_CURTAIN, GRO1_SEATS] },
-  18: { scenery: GRO1_STAGE_SHOW, props: [GRO1_CURTAIN, GRO1_SEATS, GRO1_MIC] },
+  1: { scenery: GRO1_AISLE, props: [GRO1_CURTAIN] },
+  2: { scenery: GRO1_AISLE, props: [GRO1_CURTAIN] },
+  3: { scenery: GRO1_AISLE, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  4: { scenery: GRO1_AISLE, props: [GRO1_RIBBON, GRO1_CURTAIN, GRO1_SEATS] },
+  5: { scenery: GRO1_AISLE, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  6: { scenery: GRO1_AISLE, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  7: { scenery: GRO1_STAGE_EDGE, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  8: { scenery: GRO1_STAGE_EDGE, props: [GRO1_CURTAIN_DOWN, GRO1_RIBBON] },
+  9: { scenery: GRO1_STAGE_EDGE, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  10: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  11: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  12: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  13: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  14: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  15: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
+  16: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN, GRO1_SEATS] },
+  17: { scenery: GRO1_STAGE_CENTER, props: [GRO1_RIBBON, GRO1_CURTAIN, GRO1_SEATS] },
+  18: { scenery: GRO1_STAGE_AFTER, props: [GRO1_CURTAIN, GRO1_SEATS, GRO1_MIC] },
   19: { scenery: GRO1_STAGE_AFTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
   20: { scenery: GRO1_STAGE_AFTER, props: [GRO1_RIBBON, GRO1_CURTAIN] },
 };
@@ -1220,24 +1271,24 @@ const GRO2_RAINBOW_ON_WALL = `${GRO2_RAINBOW} (hung on the classroom wall)`;
 // ── growth 시드2 A분기(찰흙 인형 만들기 — 위기: 팔다리 자꾸 떨어짐) ──
 // helper(단짝 짝꿍)=cast. p2는 배경 공용 놀이(도화지+붓 그림) — 분기와 무관하게 고정 프로즈.
 const GROWTH_S2_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO2_ART_DAY, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_DESK] },
-  2: { scenery: GRO2_ART_DAY, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
-  3: { scenery: GRO2_ART_DAY, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS] },
-  4: { scenery: GRO2_ART_DAY, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
-  5: { scenery: GRO2_ART_DAY, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
-  6: { scenery: GRO2_ART_DAY, props: [GRO2_CLAY, GRO2_DESK, GRO2_SHELF] },
-  7: { scenery: GRO2_ART_DAY, props: [GRO2_CLAY, GRO2_DESK] },
-  8: { scenery: GRO2_ART_DAY, props: [GRO2_PUDDLE, GRO2_CLAY] },
-  9: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  10: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  11: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  12: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  13: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  14: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  15: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_CLAY] },
-  16: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_FIGURE] },
-  17: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_FIGURE] },
-  18: { scenery: GRO2_ART_DAY, props: [GRO2_FIGURE_SHELVED, GRO2_SHELF, GRO2_PAPER, GRO2_BRUSH] },
+  1: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_DESK] },
+  2: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
+  3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS] },
+  4: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
+  5: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_PAINTS, GRO2_SHELF] },
+  6: { scenery: GRO2_SHELF_CORNER, props: [GRO2_CLAY, GRO2_DESK, GRO2_SHELF] },
+  7: { scenery: GRO2_AISLE, props: [GRO2_CLAY, GRO2_DESK] },
+  8: { scenery: GRO2_AISLE, props: [GRO2_PUDDLE, GRO2_CLAY] },
+  9: { scenery: GRO2_AISLE, props: [GRO2_DESK, GRO2_CLAY] },
+  10: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_CLAY] },
+  11: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_CLAY] },
+  12: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_CLAY] },
+  13: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_CLAY] },
+  14: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_CLAY] },
+  15: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_CLAY] },
+  16: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_FIGURE] },
+  17: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_FIGURE] },
+  18: { scenery: GRO2_ART_DUSK, props: [GRO2_FIGURE_SHELVED, GRO2_SHELF, GRO2_PAPER, GRO2_BRUSH] },
   19: { scenery: GRO2_ART_DUSK, props: [GRO2_FIGURE, GRO2_DESK] },
   20: { scenery: GRO2_ART_DUSK, props: [GRO2_FIGURE, GRO2_DESK] },
 };
@@ -1245,24 +1296,24 @@ const GROWTH_S2_A_COLS: EpisodeSceneColumns = {
 // ── growth 시드2 B분기(그림 그리기 — 위기: 물 쏟아져 번짐) ──
 // 물통(JAR)은 p10–11만(엎기 전·엎는 순간). p16부터 완성 그림 상수. p18은 형제 목표(찰흙) 미러.
 const GROWTH_S2_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO2_ART_DAY, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_DESK] },
-  2: { scenery: GRO2_ART_DAY, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
-  3: { scenery: GRO2_ART_DAY, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS, GRO2_PAPER] },
-  4: { scenery: GRO2_ART_DAY, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_SHELF] },
-  5: { scenery: GRO2_ART_DAY, props: [GRO2_BRUSH, GRO2_PAPER, GRO2_DESK] },
-  6: { scenery: GRO2_ART_DAY, props: [GRO2_BRUSH, GRO2_PAPER, GRO2_DESK] },
-  7: { scenery: GRO2_ART_DAY, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
-  8: { scenery: GRO2_ART_DAY, props: [GRO2_PUDDLE, GRO2_PAPER] },
-  9: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_PAINTS] },
-  10: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_JAR] },
-  11: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_JAR] },
-  12: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
-  13: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
-  14: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
-  15: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_PAINTS] },
-  16: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_RAINBOW, GRO2_BRUSH] },
-  17: { scenery: GRO2_ART_DAY, props: [GRO2_DESK, GRO2_RAINBOW] },
-  18: { scenery: GRO2_ART_DAY, props: [GRO2_RAINBOW_ON_WALL, GRO2_CLAY, GRO2_DESK] },
+  1: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_DESK] },
+  2: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
+  3: { scenery: GRO2_SHELF_CORNER, props: [GRO2_SHELF, GRO2_CLAY, GRO2_PAINTS, GRO2_PAPER] },
+  4: { scenery: GRO2_SHELF_CORNER, props: [GRO2_PAINTS, GRO2_PAPER, GRO2_SHELF] },
+  5: { scenery: GRO2_SHELF_CORNER, props: [GRO2_BRUSH, GRO2_PAPER, GRO2_DESK] },
+  6: { scenery: GRO2_SHELF_CORNER, props: [GRO2_BRUSH, GRO2_PAPER, GRO2_DESK] },
+  7: { scenery: GRO2_AISLE, props: [GRO2_PAPER, GRO2_BRUSH, GRO2_DESK] },
+  8: { scenery: GRO2_AISLE, props: [GRO2_PUDDLE, GRO2_PAPER] },
+  9: { scenery: GRO2_AISLE, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_PAINTS] },
+  10: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_JAR] },
+  11: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_JAR] },
+  12: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
+  13: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
+  14: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH] },
+  15: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_PAPER, GRO2_BRUSH, GRO2_PAINTS] },
+  16: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_RAINBOW, GRO2_BRUSH] },
+  17: { scenery: GRO2_BIG_DESK, props: [GRO2_DESK, GRO2_RAINBOW] },
+  18: { scenery: GRO2_ART_DUSK, props: [GRO2_RAINBOW_ON_WALL, GRO2_CLAY, GRO2_DESK] },
   19: { scenery: GRO2_ART_DUSK, props: [GRO2_RAINBOW, GRO2_DESK] },
   20: { scenery: GRO2_ART_DUSK, props: [GRO2_RAINBOW, GRO2_DESK] },
 };
@@ -1293,24 +1344,24 @@ const GRO3_GRAVEL = "the gravel patch — a wide patch of round grey pebbles cov
 // ── growth 시드3 A분기(혼자 두발자전거 타기 — 위기: 잡아 주던 손 떨어짐) ──
 // helper(든든한 형)=cast. p3의 "언덕 위 지나가는 자전거들"·p18의 "언덕 오르는 친구들"은 crowd/cast 몫 — 미pin.
 const GROWTH_S3_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE, GRO3_RACK] },
-  2: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  3: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  4: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  5: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  6: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  7: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  8: { scenery: GRO3_PARK_DAY, props: [GRO3_GRAVEL, GRO3_BIKE] },
-  9: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  10: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  11: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  12: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  13: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  14: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  15: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  16: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  17: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  18: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
+  1: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE, GRO3_RACK] },
+  2: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  3: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  4: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  5: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  6: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  7: { scenery: GRO3_FLAT_PATH, props: [GRO3_BIKE] },
+  8: { scenery: GRO3_FLAT_PATH, props: [GRO3_GRAVEL, GRO3_BIKE] },
+  9: { scenery: GRO3_FLAT_PATH, props: [GRO3_BIKE] },
+  10: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  11: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  12: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  13: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  14: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  15: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  16: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  17: { scenery: GRO3_OPEN_RUN, props: [GRO3_BIKE] },
+  18: { scenery: GRO3_PARK_DUSK, props: [GRO3_BIKE] },
   19: { scenery: GRO3_PARK_DUSK, props: [GRO3_BIKE] },
   20: { scenery: GRO3_PARK_DUSK, props: [GRO3_BIKE] },
 };
@@ -1318,24 +1369,24 @@ const GROWTH_S3_A_COLS: EpisodeSceneColumns = {
 // ── growth 시드3 B분기(언덕 끝까지 오르기 — 위기: 다리 힘 빠짐) ──
 // p16–18=꼭대기(낮), p19–20=꼭대기(노을 — p20 프로즈 "꼭대기 위로 노을"). p18 미러(자전거 탄 친구)는 crowd 몫.
 const GROWTH_S3_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE, GRO3_RACK] },
-  2: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  3: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  4: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  5: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  6: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  7: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  8: { scenery: GRO3_PARK_DAY, props: [GRO3_GRAVEL, GRO3_BIKE] },
-  9: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  10: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  11: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  12: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  13: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  14: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  15: { scenery: GRO3_PARK_DAY, props: [GRO3_BIKE] },
-  16: { scenery: GRO3_TOP_DAY, props: [GRO3_BIKE] },
-  17: { scenery: GRO3_TOP_DAY, props: [GRO3_BIKE] },
-  18: { scenery: GRO3_TOP_DAY, props: [GRO3_BIKE] },
+  1: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE, GRO3_RACK] },
+  2: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  3: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  4: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  5: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  6: { scenery: GRO3_HILL_FOOT, props: [GRO3_BIKE] },
+  7: { scenery: GRO3_SLOPE, props: [GRO3_BIKE] },
+  8: { scenery: GRO3_SLOPE, props: [GRO3_GRAVEL, GRO3_BIKE] },
+  9: { scenery: GRO3_SLOPE, props: [GRO3_BIKE] },
+  10: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  11: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  12: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  13: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  14: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  15: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  16: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  17: { scenery: GRO3_SUMMIT, props: [GRO3_BIKE] },
+  18: { scenery: GRO3_TOP_DUSK, props: [GRO3_BIKE] },
   19: { scenery: GRO3_TOP_DUSK, props: [GRO3_BIKE] },
   20: { scenery: GRO3_TOP_DUSK, props: [GRO3_BIKE, GRO3_RACK] },
 };
@@ -1383,13 +1434,53 @@ const NAT0_FEATHER = "the gift feather — one small soft cream-white feather";
 
 // ── nature 시드0 A분기(네잎클로버 찾기 — 위기: 풀숲 빽빽·길 잃을 뻔) ──
 // ⚠️ p2 물놀이(%PLAY_ACT%)·p8 대응(%OBSTACLE_ACT%)·p9 한 잎씩 보기(%MID_ACT%)·p13(%SOL1_ACT%)·p17(%CELEBRATE_ACT%)은 선택 변수 — 고정 불가.
+// ── 무대 4단계 · 자연 (2026-08-05) ───────────────────────────────────────
+// s0A(NAT0_S1~S4)가 이미 4단계였고 나머지 7경로가 2단계였다. 같은 배치로 맞춘다.
+// p1-5 ①출발 자리 · p6-7 ②건너가는 길 · p8-12 ③본 무대 · p13-15 ④저녁으로 돌아옴.
+const NAT0_S2_STONES =
+  "the line of flat stepping stones crossing the shallow woodland stream — smooth grey stones just above " +
+  "sparkling water, the near bank behind and the far grassy bank ahead, bright morning light on the ripples";
+const NAT0_S3_BIG_TREE =
+  "the foot of a big old tree on the far side of the stream — a broad rough trunk rising out of soft grass, " +
+  "low branches spreading overhead, dappled sunlight falling through the leaves";
+
+const NAT1_PATH =
+  "a narrow path winding between tall flower stalks — blossoms rising higher than a child on both sides, " +
+  "a thin strip of soft earth underfoot, warm sunlight filtering down between the stems";
+const NAT1_INNER =
+  "the open heart of the flower field — a small sunlit clearing ringed by tall blossoms, " +
+  "soft grass in the middle, bright light pouring straight down, drifting petals in the air";
+const NAT1_SHADE =
+  "the shaded inner corner of the flower field — tall blossoms leaning together overhead, " +
+  "cool green shadow beneath, a few thin sunbeams slipping through, damp soft earth";
+
+const NAT2_ROOTS =
+  "the tangle of thick tree roots at the base of the big tree — broad roots arching over soft earth, " +
+  "gaps and hollows between them, dappled afternoon light across the bark";
+const NAT2_LEAF_MOUND =
+  "a deep drift of fallen leaves banked against the big tree — a wide mound of red and gold leaves, " +
+  "the trunk rising behind, warm afternoon light glowing through the leaf edges";
+const NAT2_BACK_HOLLOW =
+  "the shaded back of the big tree — the far side of the trunk with a round dark hollow low in the bark, " +
+  "cool green shade, moss along the roots, quiet filtered light";
+
+const NAT3_SLOPE =
+  "the middle of the maple hill slope — a winding path of packed earth running down between red and gold trees, " +
+  "fallen leaves drifted along both sides, low afternoon sun through the branches";
+const NAT3_DEEP_PILE =
+  "a deep hollow of piled autumn leaves at the bottom of the hill — a wide soft pool of red and gold leaves, " +
+  "bare branches arching above, warm slanting light";
+const NAT3_NEAR_TOP =
+  "the rocky shoulder just below the hilltop — flat stones stepping upward between low bushes, " +
+  "the golden crown of the hilltop tree glowing just above, wide bright sky beyond";
+
 const NATURE_S0_A_COLS: EpisodeSceneColumns = {
   1: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
   2: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
   3: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
   4: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
   5: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
-  6: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_STONES, NAT0_NEST] },
+  6: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES, NAT0_NEST] },
   7: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_STONES] },
   8: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_MUD] },
   9: { scenery: NAT0_S2_GRASS_PATCH, props: [NAT0_CLOVER_FIELD] },
@@ -1416,17 +1507,17 @@ const NATURE_S0_B_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
   5: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
   6: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_STONES] },
-  7: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_STONES] },
-  8: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_MUD] },
-  9: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
-  10: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
-  11: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
-  12: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
-  13: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
-  14: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST] },
-  15: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_BRANCH] },
-  16: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_BRANCH] },
-  17: { scenery: NAT0_S1_STREAM_MORNING, props: [NAT0_NEST, NAT0_BRANCH] },
+  7: { scenery: NAT0_S2_STONES, props: [NAT0_STONES] },
+  8: { scenery: NAT0_S2_STONES, props: [NAT0_MUD] },
+  9: { scenery: NAT0_S2_STONES, props: [NAT0_NEST] },
+  10: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST] },
+  11: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST] },
+  12: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST] },
+  13: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST] },
+  14: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST] },
+  15: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST, NAT0_BRANCH] },
+  16: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST, NAT0_BRANCH] },
+  17: { scenery: NAT0_S3_BIG_TREE, props: [NAT0_NEST, NAT0_BRANCH] },
   18: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER, NAT0_FOURLEAF] },
   19: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER] },
   20: { scenery: NAT0_S4_STREAM_EVENING, props: [NAT0_NEST, NAT0_BRANCH, NAT0_FEATHER] },
@@ -1462,17 +1553,17 @@ const NATURE_S1_A_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
   5: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
   6: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
-  7: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD_FAR] },
-  8: { scenery: NAT1_FIELD_DAY, props: [NAT1_SEED_DRIFT] },
-  9: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
-  10: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
-  11: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
-  12: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
-  13: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BUD] },
-  14: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_HALF] },
-  15: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_HALF] },
-  16: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BLOOM] },
-  17: { scenery: NAT1_FIELD_DAY, props: [NAT1_WISH_BLOOM] },
+  7: { scenery: NAT1_PATH, props: [NAT1_WISH_BUD_FAR] },
+  8: { scenery: NAT1_PATH, props: [NAT1_SEED_DRIFT] },
+  9: { scenery: NAT1_PATH, props: [NAT1_WISH_BUD] },
+  10: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
+  11: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
+  12: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
+  13: { scenery: NAT1_INNER, props: [NAT1_WISH_BUD] },
+  14: { scenery: NAT1_INNER, props: [NAT1_WISH_HALF] },
+  15: { scenery: NAT1_INNER, props: [NAT1_WISH_HALF] },
+  16: { scenery: NAT1_INNER, props: [NAT1_WISH_BLOOM] },
+  17: { scenery: NAT1_INNER, props: [NAT1_WISH_BLOOM] },
   18: { scenery: NAT1_FIELD_DUSK, props: [NAT1_WISH_BLOOM] },
   19: { scenery: NAT1_FIELD_DUSK, props: [NAT1_WISH_BLOOM] },
   20: { scenery: NAT1_FIELD_DUSK, props: [NAT1_WISH_BLOOM] },
@@ -1488,17 +1579,17 @@ const NATURE_S1_B_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT1_FIELD_DAY, props: [NAT1_BUSH] },
   5: { scenery: NAT1_FIELD_DAY, props: [NAT1_BUSH] },
   6: { scenery: NAT1_FIELD_DAY, props: [NAT1_BUSH] },
-  7: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  8: { scenery: NAT1_FIELD_DUSK, props: [NAT1_SEED_DRIFT] },
-  9: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  10: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  11: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  12: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  13: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  14: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  15: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  16: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
-  17: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
+  7: { scenery: NAT1_PATH, props: [NAT1_BUSH] },
+  8: { scenery: NAT1_PATH, props: [NAT1_SEED_DRIFT] },
+  9: { scenery: NAT1_PATH, props: [NAT1_BUSH] },
+  10: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  11: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  12: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  13: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  14: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  15: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  16: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
+  17: { scenery: NAT1_SHADE, props: [NAT1_BUSH] },
   18: { scenery: NAT1_FIELD_DUSK, props: [NAT1_WISH_BLOOM_FAR, NAT1_BUSH] },
   19: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
   20: { scenery: NAT1_FIELD_DUSK, props: [NAT1_BUSH] },
@@ -1529,17 +1620,17 @@ const NATURE_S2_A_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
   5: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
   6: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
-  7: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  8: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  9: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  10: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  11: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  12: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  13: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  14: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  15: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  16: { scenery: NAT2_TREE_DAY, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
-  17: { scenery: NAT2_TREE_DAY, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
+  7: { scenery: NAT2_ROOTS, props: [NAT2_LEAF_DRIFTS] },
+  8: { scenery: NAT2_ROOTS, props: [NAT2_LEAF_DRIFTS] },
+  9: { scenery: NAT2_ROOTS, props: [NAT2_LEAF_DRIFTS] },
+  10: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  11: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  12: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  13: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  14: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  15: { scenery: NAT2_LEAF_MOUND, props: [NAT2_LEAF_DRIFTS] },
+  16: { scenery: NAT2_LEAF_MOUND, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
+  17: { scenery: NAT2_LEAF_MOUND, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
   18: { scenery: NAT2_TREE_DUSK, props: [NAT2_CROWN, NAT2_HOLLOW] },
   19: { scenery: NAT2_TREE_DUSK, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
   20: { scenery: NAT2_TREE_DUSK, props: [NAT2_CROWN, NAT2_LEAF_DRIFTS] },
@@ -1554,17 +1645,17 @@ const NATURE_S2_B_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
   5: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
   6: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW, NAT2_LEAF_DRIFTS] },
-  7: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
-  8: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  9: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
-  10: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
-  11: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
-  12: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
-  13: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
-  14: { scenery: NAT2_TREE_DAY, props: [NAT2_HOLLOW] },
-  15: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  16: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
-  17: { scenery: NAT2_TREE_DAY, props: [NAT2_LEAF_DRIFTS] },
+  7: { scenery: NAT2_ROOTS, props: [NAT2_LEAF_DRIFTS, NAT2_HOLLOW] },
+  8: { scenery: NAT2_ROOTS, props: [NAT2_LEAF_DRIFTS] },
+  9: { scenery: NAT2_ROOTS, props: [NAT2_HOLLOW] },
+  10: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_HOLLOW] },
+  11: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_HOLLOW] },
+  12: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_HOLLOW] },
+  13: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_HOLLOW] },
+  14: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_HOLLOW] },
+  15: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_LEAF_DRIFTS] },
+  16: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_LEAF_DRIFTS] },
+  17: { scenery: NAT2_BACK_HOLLOW, props: [NAT2_LEAF_DRIFTS] },
   18: { scenery: NAT2_TREE_DUSK, props: [NAT2_ACORNS, NAT2_LEAF_DRIFTS] },
   19: { scenery: NAT2_TREE_DUSK, props: [NAT2_ACORNS, NAT2_LEAF_DRIFTS] },
   20: { scenery: NAT2_TREE_DUSK, props: [NAT2_ACORNS, NAT2_LEAF_DRIFTS] },
@@ -1596,17 +1687,17 @@ const NATURE_S3_A_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
   5: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
   6: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  7: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
-  8: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  9: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  10: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  11: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  12: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  13: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  14: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  15: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  16: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
-  17: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES] },
+  7: { scenery: NAT3_SLOPE, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
+  8: { scenery: NAT3_SLOPE, props: [NAT3_LEAF_PILES] },
+  9: { scenery: NAT3_SLOPE, props: [NAT3_LEAF_PILES] },
+  10: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  11: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  12: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  13: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  14: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  15: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  16: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
+  17: { scenery: NAT3_DEEP_PILE, props: [NAT3_LEAF_PILES] },
   18: { scenery: NAT3_HILL_DUSK, props: [NAT3_ACORN, NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
   19: { scenery: NAT3_HILL_DUSK, props: [NAT3_ACORN, NAT3_LEAF_PILES] },
   20: { scenery: NAT3_HILL_DUSK, props: [NAT3_ACORN, NAT3_LEAF_PILES] },
@@ -1621,17 +1712,17 @@ const NATURE_S3_B_COLS: EpisodeSceneColumns = {
   4: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
   5: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR] },
   6: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
-  7: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
-  8: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
-  9: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
-  10: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
-  11: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
-  12: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
-  13: { scenery: NAT3_HILL_DAY, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
-  14: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE, NAT3_LEAF_POOL] },
-  15: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE] },
-  16: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE] },
-  17: { scenery: NAT3_HILL_DAY, props: [NAT3_GOLD_TREE] },
+  7: { scenery: NAT3_SLOPE, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
+  8: { scenery: NAT3_SLOPE, props: [NAT3_LEAF_PILES, NAT3_GOLD_TREE_FAR] },
+  9: { scenery: NAT3_SLOPE, props: [NAT3_GOLD_TREE_FAR, NAT3_LEAF_PILES] },
+  10: { scenery: NAT3_NEAR_TOP, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
+  11: { scenery: NAT3_NEAR_TOP, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
+  12: { scenery: NAT3_NEAR_TOP, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
+  13: { scenery: NAT3_NEAR_TOP, props: [NAT3_LEAF_POOL, NAT3_GOLD_TREE] },
+  14: { scenery: NAT3_NEAR_TOP, props: [NAT3_GOLD_TREE, NAT3_LEAF_POOL] },
+  15: { scenery: NAT3_NEAR_TOP, props: [NAT3_GOLD_TREE] },
+  16: { scenery: NAT3_NEAR_TOP, props: [NAT3_GOLD_TREE] },
+  17: { scenery: NAT3_NEAR_TOP, props: [NAT3_GOLD_TREE] },
   18: { scenery: NAT3_HILL_DUSK, props: [NAT3_GOLD_LEAF, NAT3_GOLD_TREE, NAT3_LEAF_PILES] },
   19: { scenery: NAT3_HILL_DUSK, props: [NAT3_GOLD_LEAF, NAT3_GOLD_TREE] },
   20: { scenery: NAT3_HILL_DUSK, props: [NAT3_GOLD_LEAF, NAT3_GOLD_TREE] },

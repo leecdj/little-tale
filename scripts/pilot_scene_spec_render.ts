@@ -125,7 +125,20 @@ const promptContext: StorybookPromptContext = {
 
 console.log(`[gen] 책 생성 중… (${theme} s${seed} ${pickArg.toUpperCase()} · world=${world} · sceneSpec=${useSpec ? "ON" : "OFF"})`);
 const t0 = Date.now();
-const res = await fetch("https://api.openai.com/v1/chat/completions", {
+/**
+ * [15장 전환 2026-08-05] **저작된 책이면 GPT-4o를 부르지 않는다.**
+ *
+ * 이 파일럿은 책 본문이 LLM에서 오던 시절에 만들어져, 지금도 GPT-4o에게 "20페이지 동화책을
+ * 생성하세요"라고 시킨 뒤 그 글을 렌더했다. 프로덕션은 **LLM 0콜 결정론 저작**이라
+ * 아이가 실제로 보는 글과 **다른 글을 검수하게 된다**(그리고 15장이 아니라 20장이 나온다).
+ * 전 쪽에 storyText가 있으면 그것이 곧 프로덕션 산출물이므로 그대로 쓴다.
+ */
+const authoredRows = (book.outline20 as Array<{ page: number; storyText?: string }>);
+const fullyAuthored = authoredRows.length > 0 && authoredRows.every((r) => (r.storyText ?? "").trim().length > 0);
+if (fullyAuthored) {
+  console.log(`[gen] 저작본 사용 — GPT-4o 0콜 (${authoredRows.length}쪽)`);
+}
+const res = fullyAuthored ? null : await fetch("https://api.openai.com/v1/chat/completions", {
   method: "POST",
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_API_KEY}` },
   body: JSON.stringify({
@@ -140,14 +153,15 @@ const res = await fetch("https://api.openai.com/v1/chat/completions", {
   }),
   signal: AbortSignal.timeout(110_000),
 });
-if (!res.ok) { console.error("OpenAI error", res.status, await res.text()); process.exit(1); }
-const gptData = await res.json();
-const pages = JSON.parse(gptData.choices[0].message.tool_calls[0].function.arguments).pages as
-  Array<{ pageNumber: number; storyText: string; sceneDescription?: string }>;
+if (res && !res.ok) { console.error("OpenAI error", res.status, await res.text()); process.exit(1); }
+type PilotPage = { pageNumber: number; storyText: string; sceneDescription?: string };
+const pages: PilotPage[] = fullyAuthored
+  ? authoredRows.map((r) => ({ pageNumber: r.page, storyText: r.storyText! }))
+  : JSON.parse((await res!.json()).choices[0].message.tool_calls[0].function.arguments).pages;
 type Outline = { page: number; beat: string; emotion?: string; sceneSpec?: SceneSpec };
 const outline = book.outline20 as Outline[];
 const specCount = outline.filter((o) => o.sceneSpec).length;
-console.log(`[gen] pages=${pages.length} · sceneSpec 방출=${specCount}/20 (${Date.now() - t0}ms)`);
+console.log(`[gen] pages=${pages.length} · sceneSpec ${specCount}/${outline.length} (${Date.now() - t0}ms)`);
 if (useSpec && specCount === 0) { console.error("sceneSpec 0건 — v2 경로가 아님. 중단."); process.exit(1); }
 
 // ── StoryBible (populated visualAnchor — 폴백 회피) ──
