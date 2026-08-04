@@ -251,6 +251,31 @@ export function checkProse(input: {
   return out;
 }
 
+/**
+ * 책 **사이** 검사 — 한 권만 봐서는 안 보이는 결함.
+ *
+ * BLOCK 2-c가 한 권 안의 이웃 쪽을 보는 동안, 32권이 죄다 "이제 갈 시간이었어요."로
+ * 13장을 열고 있었다(편집장 지적 2026-08-04). 한 권씩 보면 전부 통과한다.
+ *
+ * 13장(회수)만 본다 — 여기는 각 책이 **제 감정을 착지시키는** 자리라 겹치면 템플릿으로 읽힌다.
+ * p1·p2·p7·p14·p15는 같은 시드 안에서 **일부러** 공유하므로 대상이 아니다.
+ */
+export function checkCorpus(books: Array<{ label: string; pages: string[] }>): Finding[] {
+  const byOpener = new Map<string, string[]>();
+  for (const b of books) {
+    const first = (b.pages[12] ?? "").split("\n")[0]?.trim();
+    if (!first) continue;
+    byOpener.set(first, [...(byOpener.get(first) ?? []), b.label]);
+  }
+  return [...byOpener.entries()]
+    .filter(([, labels]) => labels.length > 1)
+    .map(([opener, labels]) => ({
+      level: "BLOCK" as const,
+      gate: "13장 첫 줄 중복",
+      detail: `"${opener}" — ${labels.join(", ")}`,
+    }));
+}
+
 // ── CLI ─────────────────────────────────────────────────────────────────────
 function pagesFromRepo(theme: string, seed: number, branch: number): { pages: string[]; background: string } | null {
   const bg = paletteV2For(theme)?.backgrounds?.[seed];
@@ -276,7 +301,7 @@ const { pathToFileURL } = await import("node:url");
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const argv = process.argv.slice(2);
   if (argv.length === 0) {
-    console.log("사용: node scripts/check_book_prose.ts <theme> <seed> <branch> | --file <a.json> | --all");
+    console.log("사용: node scripts/check_book_prose.ts <theme> <seed> <branch> | --file <a.json> | --all | --corpus [dir]");
     process.exit(1);
     }
 
@@ -285,6 +310,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const { readFileSync } = await import("node:fs");
     const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; branch?: 0 | 1; pages: string[]; label?: string };
     ok = report(c.label ?? argv[1], checkProse(c));
+  } else if (argv[0] === "--corpus") {
+    // 후보 디렉터리 전권을 읽어 **책 사이** 결함을 본다.
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const dir = argv[1] ?? "docs/content/book-prose-candidates";
+    const books = readdirSync(dir).filter((f) => f.endsWith("-15p.json")).sort().map((f) => {
+      const d = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")) as { label?: string; pages: string[] };
+      return { label: d.label ?? f.replace("-15p.json", ""), pages: d.pages };
+    });
+    ok = report(`전권 대조 (${books.length}권)`, checkCorpus(books));
   } else if (argv[0] === "--all") {
     const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
     for (const t of THEMES) for (let s = 0; s < 4; s++) for (const b of [0, 1]) {
