@@ -52,10 +52,12 @@ export function endingForm(line: string): string {
 
 /** 줄 단위로 쪼갠다 — 저작된 줄바꿈이 있으면 그것이 호흡의 단위다. */
 export function linesOf(page: string): string[] {
-  return page
-    .split(/\n|(?<=[.!?…])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  // 저작된 줄바꿈이 있으면 **그것만**이 호흡의 단위다. 문장부호로 더 쪼개면
+  // 대사 안에서 갈라진다 — `"와! 꽃이 정말 많아."` 가 `"와!` + `꽃이 정말 많아.` 가 되고
+  // 뒤 조각이 서술문으로 오인돼 존댓말 게이트에 걸린다(2026-08-04 꽃밭 저작에서 실측).
+  const byBreak = page.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (byBreak.length > 1) return byBreak;
+  return page.split(/(?<=[.!?…])\s+/).map((s) => s.trim()).filter(Boolean);
 }
 
 export function checkProse(input: {
