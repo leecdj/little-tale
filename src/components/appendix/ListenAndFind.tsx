@@ -9,7 +9,7 @@ import {
   type SupportLevel,
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
-import { markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
+import { markSlotSolved, markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
 
 export interface ListenAndFindProps {
   questions: ListenQuestion[];
@@ -72,6 +72,8 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
 
   const goNext = useCallback(() => {
     if (qi + 1 >= questions.length) {
+      // 슬롯 1 완주 — 무대가 자라고 지도가 나타난다(§7.2 ②: 정점에 보여준다).
+      markSlotSolved(1);
       onAllDone?.();
       return;
     }

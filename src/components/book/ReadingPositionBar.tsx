@@ -16,6 +16,8 @@ export interface ReadingPositionBarProps {
   appendixCount?: number;
   freePreviewPages: number;
   hasPaid: boolean;
+  /** 부록 진입 페이지 — 무료 유저도 **슬롯 1에는** 갈 수 있게 한다(스펙 D8). */
+  appendixEntry?: number;
   onJump: (storyPage: number) => void;
   className?: string;
 }
@@ -35,6 +37,7 @@ export function ReadingPositionBar({
   appendixCount = 0,
   freePreviewPages,
   hasPaid,
+  appendixEntry,
   onJump,
   className,
 }: ReadingPositionBarProps) {
@@ -52,9 +55,9 @@ export function ReadingPositionBar({
       if (!rect || rect.width <= 0) return;
       const percent = ((clientX - rect.left) / rect.width) * 100;
       const requested = barPercentToPage(percent, storyPageCount, appendixCount);
-      onJump(resolveJumpTarget(requested, freePreviewPages, hasPaid));
+      onJump(resolveJumpTarget(requested, freePreviewPages, hasPaid, { appendixEntry }));
     },
-    [storyPageCount, appendixCount, freePreviewPages, hasPaid, onJump],
+    [storyPageCount, appendixCount, freePreviewPages, hasPaid, appendixEntry, onJump],
   );
 
   const handleKeyDown = useCallback(
@@ -63,9 +66,9 @@ export function ReadingPositionBar({
       e.preventDefault();
       const next = currentPage + (e.key === "ArrowRight" ? 1 : -1);
       const clamped = Math.min(lastPage, Math.max(0, next));
-      onJump(resolveJumpTarget(clamped, freePreviewPages, hasPaid));
+      onJump(resolveJumpTarget(clamped, freePreviewPages, hasPaid, { appendixEntry }));
     },
-    [currentPage, lastPage, freePreviewPages, hasPaid, onJump],
+    [currentPage, lastPage, freePreviewPages, hasPaid, appendixEntry, onJump],
   );
 
   const handlePointerDown = useCallback(

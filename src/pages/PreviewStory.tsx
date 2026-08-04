@@ -34,6 +34,7 @@ import { FREE_PREVIEW_PAGES, PREVIEW_EAGER_PAGES, STORYBOOK_PAGE_COUNT, APPENDIX
 import { ReadingPositionBar } from "@/components/book/ReadingPositionBar";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
+import { appendixEntryPage } from "@/lib/appendix/appendixAccess";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -1398,8 +1399,14 @@ const PreviewStory = () => {
    * ⚠️ sessionStorage("hasPaid")로 대체 불가 — DB 재열람 경로는 payment_status만 보고
    *    setHasPaidDigital(dbPaid)를 하며 sessionStorage에 쓰지 않는다.
    */
-  /** 부록은 유료 구간이다 — 무료 티저·CTA는 2d 범위. */
-  const hasAppendix = !!appendixWords && hasPaidDigital;
+  /**
+   * 부록은 **결제자 전용이 아니다** — 슬롯 1은 무료 티저다(스펙 D8).
+   *
+   * 2c까지는 `&& hasPaidDigital`이었는데, 그러면 본문 잠금에 막혀 무료 유저가
+   * 티저에 **도달할 경로가 0**이었다(실측 2026-08-04). 잠금은 슬롯 단위로 건다
+   * (`isSlotUnlocked`) — 부록의 존재 자체를 숨기지 않는다.
+   */
+  const hasAppendix = !!appendixWords;
 
   const hasPaidDigitalRef = useRef(hasPaidDigital);
 
@@ -2774,6 +2781,8 @@ const PreviewStory = () => {
                           theme: typeof storyData?.theme === "string" ? storyData.theme : "nature",
                           authorName,
                           mobileSpread,
+                          hasPaid: hasPaidDigital,
+                          onPayClick: openPayModal,
                         })
                       : []),
 
@@ -2863,6 +2872,7 @@ const PreviewStory = () => {
                       currentPage={readStoryPage}
                       storyPageCount={STORYBOOK_PAGE_COUNT}
                       appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
+                      appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                       freePreviewPages={FREE_PREVIEW_PAGES}
                       hasPaid={hasPaidDigital}
                       onJump={handleBarJump}
@@ -2999,6 +3009,7 @@ const PreviewStory = () => {
                     currentPage={readStoryPage}
                     storyPageCount={STORYBOOK_PAGE_COUNT}
                     appendixCount={hasAppendix ? APPENDIX_PAGE_COUNT : 0}
+                    appendixEntry={hasAppendix ? appendixEntryPage(STORYBOOK_PAGE_COUNT) : undefined}
                     freePreviewPages={FREE_PREVIEW_PAGES}
                     hasPaid={hasPaidDigital}
                     onJump={handleBarJump}

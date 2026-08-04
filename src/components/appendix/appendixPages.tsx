@@ -5,6 +5,9 @@ import { buildListenQuestions } from "@/lib/appendix/appendixQuestions";
 import { ListenAndFind } from "./ListenAndFind";
 import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
+import { AppendixMap } from "./AppendixMap";
+import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
+import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 
 export interface BuildAppendixLeavesArgs {
   /** 낱말 5개 세트 — 문항 생성에 필요해서 배열이 아니라 세트를 받는다. */
@@ -12,6 +15,8 @@ export interface BuildAppendixLeavesArgs {
   theme: string;
   authorName: string;
   mobileSpread: boolean;
+  hasPaid: boolean;
+  onPayClick: () => void;
 }
 
 /**
@@ -24,8 +29,36 @@ export interface BuildAppendixLeavesArgs {
  * ⚠️ 낱말이 없으면 **빈 배열**을 낸다 — 빈 부록을 그리면 무엇이 잘못됐는지 안 보인다.
  * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 `cloneElement(null)`로 크래시한다.
  */
+/**
+ * 슬롯 1 — 활동을 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
+ * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
+ */
+function SlotOneActivity({ questions, hasPaid, onPayClick }: {
+  questions: ReturnType<typeof buildListenQuestions>;
+  hasPaid: boolean;
+  onPayClick: () => void;
+}) {
+  const progress = useAppendixProgress();
+  const done = progress.solvedSlots.includes(1);
+  // 완주하면 활동을 **교체**한다 — 둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다
+  // (브라우저 실측 2026-08-04). 다 푼 활동을 계속 두는 것도 의미가 없다.
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
+      {done ? (
+        <>
+          <p className="text-sm font-semibold text-primary">다섯 낱말을 다 찾았어요!</p>
+          <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
+            hasPaid={hasPaid} onPayClick={onPayClick} />
+        </>
+      ) : (
+        <ListenAndFind questions={questions} />
+      )}
+    </div>
+  );
+}
+
 export function buildAppendixLeaves({
-  wordSet, theme, authorName, mobileSpread,
+  wordSet, theme, authorName, mobileSpread, hasPaid, onPayClick,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -37,7 +70,9 @@ export function buildAppendixLeaves({
         key={`apx-stage-${slot.index}`}
         words={words}
         theme={theme}
-        grownUpTo={slot.index}
+        // ⚠️ 슬롯 번호가 아니라 **푼 만큼** — 페이지만 넘겨도 자라던 것을 교정(2d).
+        //    무대가 곧 진행 표시라는 말(§4.1)이 참이려면 이래야 한다.
+        grownUpTo={stageGrowth(getAppendixProgress().solvedSlots)}
         // 무대↔카드를 잇는다 — 슬롯 1에서만. 다른 슬롯은 활동이 없어 이을 것도 없다.
         linked={slot.index === 1}
       />
@@ -47,7 +82,10 @@ export function buildAppendixLeaves({
         {/* 슬롯 1만 활동이 있다. 나머지는 후속 계획서(2c 이후). `null`은 **자식 자리**라
             안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
         {slot.index === 1 ? (
-          <ListenAndFind questions={listenQuestions} />
+          <SlotOneActivity questions={listenQuestions} hasPaid={hasPaid} onPayClick={onPayClick} />
+        ) : !isSlotUnlocked(slot.index, hasPaid) ? (
+          <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}
+            hasPaid={hasPaid} onPayClick={onPayClick} />
         ) : null}
       </AppendixSlotPage>
     );

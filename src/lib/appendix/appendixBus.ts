@@ -13,9 +13,9 @@
  */
 import { useSyncExternalStore } from "react";
 
-type State = { activeWordId: string | null; solvedWordIds: string[] };
+type State = { activeWordId: string | null; solvedWordIds: string[]; solvedSlots: number[] };
 
-let state: State = { activeWordId: null, solvedWordIds: [] };
+let state: State = { activeWordId: null, solvedWordIds: [], solvedSlots: [] };
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -41,10 +41,17 @@ export function markWordSolved(id: string): void {
   emit();
 }
 
+/** 슬롯을 끝까지 풀었다 — 무대가 한 단계 자라고 지도가 나타난다. */
+export function markSlotSolved(slot: number): void {
+  if (state.solvedSlots.includes(slot)) return;
+  state = { ...state, solvedSlots: [...state.solvedSlots, slot] };
+  emit();
+}
+
 /** 새 책·새 부록에 들어갈 때 — 이전 책의 진행이 남아 있으면 무대가 거짓말을 한다. */
 export function resetAppendixProgress(): void {
-  if (state.activeWordId === null && state.solvedWordIds.length === 0) return;
-  state = { activeWordId: null, solvedWordIds: [] };
+  if (state.activeWordId === null && state.solvedWordIds.length === 0 && state.solvedSlots.length === 0) return;
+  state = { activeWordId: null, solvedWordIds: [], solvedSlots: [] };
   emit();
 }
 
