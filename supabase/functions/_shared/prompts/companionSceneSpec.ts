@@ -13,6 +13,17 @@ export const SCENE_CAST_REFS: ReadonlySet<SceneCastRef> = new Set(CAST_REF_VALUE
 
 export type SceneCastMember = { ref: SceneCastRef; name: string; expression: string; action?: string };
 
+/**
+ * [S3 2026-08-04] 카메라. 그림책이 실제로 쓰는 만큼만 둔다 — 늘리면 저작이 흔들리고 모델이 헷갈린다.
+ * 설계: docs/superpowers/specs/2026-08-04-image-shot-system-design.md
+ */
+const SHOT_VALUES = ["establishing", "full", "medium", "close", "high", "low", "object"] as const;
+export type SceneShot = (typeof SHOT_VALUES)[number];
+export const SCENE_SHOTS: ReadonlySet<SceneShot> = new Set(SHOT_VALUES);
+
+/** 인물이 없는 샷 — cast 0이 **정상**인 유일한 경우. */
+export const OBJECT_SHOT: SceneShot = "object";
+
 const CROWD_VALUES = ["none", "distant-few"] as const;
 export type SceneCrowd = (typeof CROWD_VALUES)[number];
 /** isValidSceneSpec의 crowd 화이트리스트 — CROWD_VALUES에서 파생 */
@@ -33,6 +44,11 @@ export type SceneSpec = {
   scenery?: string;
   /** [T7 결정론 컬럼] 소품 고정 디스크립션(EN) — "이름 — 공식 디자인" 줄 목록. 없으면 현행(무회귀). */
   props?: string[];
+  /**
+   * [S3] 카메라. **없으면 프롬프트에 CAMERA 블록이 안 실린다**(현행 동작 = 무회귀).
+   * `"object"`이면 cast가 비어야 한다 — 사물만 있는 장이다.
+   */
+  shot?: SceneShot;
 };
 
 // ── wire-boundary 검증: generate-images/index.ts가 브라우저 제공 JSON(sceneSpec)을
@@ -66,10 +82,17 @@ export function isValidSceneSpec(input: unknown): boolean {
     emotion?: unknown;
     scenery?: unknown;
     props?: unknown;
+    shot?: unknown;
   };
+  // [S3] shot이 유효한 값이어야 한다(있을 때만). 오타가 조용히 통과하면 CAMERA 블록이 안 실린다.
+  if (s.shot !== undefined && !(typeof s.shot === "string" && SCENE_SHOTS.has(s.shot as SceneShot))) return false;
+  // 사물샷은 **cast 0이 정상**이다. 그 외에는 여전히 0을 부정한 페이로드로 본다 —
+  // "실수로 비었다"와 "인물이 없는 장면이다"를 구분해야 하므로 무조건 허용하지 않는다.
+  const objectShot = s.shot === OBJECT_SHOT;
   return (
     s.version === 1 &&
-    Array.isArray(s.cast) && s.cast.length > 0 && s.cast.every(isValidSceneCastMember) &&
+    Array.isArray(s.cast) && (objectShot ? s.cast.length === 0 : s.cast.length > 0) &&
+    s.cast.every(isValidSceneCastMember) &&
     typeof s.action === "string" &&
     (s.place === undefined || typeof s.place === "string") &&
     typeof s.crowd === "string" && SCENE_CROWDS.has(s.crowd as SceneCrowd) &&

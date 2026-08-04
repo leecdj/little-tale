@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock } from "./image.ts";
 import type { ImageStoryBible } from "../types.ts";
 
 const minimalBible: ImageStoryBible = {
@@ -371,4 +371,44 @@ test("buildSceneBlock[T7]: 공백뿐인 scenery·props 멤버는 방어적으로
   );
   assert.ok(!p.includes("FIXED SCENERY"), "공백 scenery는 방출하지 않는다");
   assert.match(p, /1\. the oven — a built-in oven/, "유효 멤버만 번호를 받는다");
+});
+
+// ── [S3 2026-08-04] 샷 필드 ──
+const SHOT_BASE = {
+  cast: [{ ref: "hero", name: "별이", expression: "determined" }],
+  action: "별이는 풀밭 앞에 쪼그려 앉았어요.",
+  place: "시냇가", crowd: "none", emotion: "determined",
+};
+
+test("샷이 없으면 CAMERA 블록이 안 실린다 — 미저작 경로 무회귀", () => {
+  const out = buildSceneBlock(SHOT_BASE);
+  assert.doesNotMatch(out, /CAMERA/);
+  assert.match(out, /face must stay\s*\nclearly visible/, "기존 표정 계약은 그대로");
+});
+
+test("샷이 있으면 '카메라만 움직인다'를 못 박는다 — 없으면 모델이 화풍까지 흔든다", () => {
+  const out = buildSceneBlock({ ...SHOT_BASE, shot: "close" });
+  assert.match(out, /CAMERA — THIS PAGE ONLY/);
+  assert.match(out, /Only the camera changes/);
+  assert.match(out, /art style, character design, palette, and setting stay EXACTLY the same/);
+});
+
+test("원경은 얼굴 대신 실루엣으로 감정을 낸다 — 얼굴 지시와 카메라가 싸우면 안 된다", () => {
+  const out = buildSceneBlock({ ...SHOT_BASE, shot: "establishing" });
+  assert.match(out, /SILHOUETTE and POSTURE/);
+  assert.doesNotMatch(out, /face must stay/, "원경에서 '얼굴이 또렷해야 한다'는 카메라 지시와 충돌한다");
+  assert.match(out, /one fifth of the frame/);
+});
+
+test("사물샷 — 인물 0명이 정상이고, 명단 참조 문구가 사라진다", () => {
+  const out = buildSceneBlock({ ...SHOT_BASE, cast: [], shot: "object" });
+  assert.match(out, /SCENE CAST — NO CHARACTERS/);
+  assert.doesNotMatch(out, /every numbered character MUST be visible/, "명단이 비었는데 '모두 그려라'는 모순");
+  assert.doesNotMatch(out, /face must stay/);
+  assert.match(out, /no people, animals, or figures anywhere/);
+});
+
+test("알 수 없는 샷 값은 CAMERA 블록을 만들지 않는다 — 조용히 이상한 문장을 넣지 않는다", () => {
+  assert.equal(buildCameraBlock("zoom"), "");
+  assert.equal(buildCameraBlock(undefined), "");
 });
