@@ -69,7 +69,9 @@ export function deriveCompanionCast(
     helper: {
       name: helperLabel,
       role: "helper",
-      trait: sub(helperOpt.value),
+      // [미술 지시 2026-08-04] 초상은 **외형**을 봐야 한다 — value는 챗 카드 문장이라
+      //   나이·체구·복장이 없어 모델이 지어낸다("엄마가 공주로"). art가 있으면 그걸 쓴다.
+      trait: sub(helperOpt.art ?? helperOpt.value),
       ...(helperOpt.humanForm ? { humanForm: helperOpt.humanForm } : {}),
     },
     ...(goalOpt.helpee

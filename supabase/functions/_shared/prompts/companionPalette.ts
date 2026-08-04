@@ -151,6 +151,17 @@ export type AuthoredOption = {
   bookFrag?: string;
   /** [브릿지 2026-07-07 편집장 판정] 질문 전에 이 대상이 장면에 등장하는 한 절 ("하늘의 별빛이 깜깜하게 꺼져 있어"). goal·helper 전용. */
   introFrag?: string;
+  /**
+   * [조력자 미술 지시 2026-08-04] **초상에만 실리는 외형 한 줄.** helper 전용.
+   *
+   * 왜 필요한가: 지금 초상은 `value`(챗 카드 문장)로 그려진다 — "다정한 엄마랑 함께 하기"에는
+   * 나이도 체구도 복장도 없어서 모델이 매번 지어낸다("엄마가 공주로" 실관측).
+   * 세계관·종은 `helperPortraitPrompt.ts`가 이미 처리하므로 여기엔 **종에 종속되지 않는**
+   * 것만 쓴다 — 체구·나이대·복장·색. 그래야 토끼 엄마에도 그대로 적용된다.
+   *
+   * 없으면 `value`로 폴백한다(무회귀).
+   */
+  art?: string;
   /** [Track2 증분2 2026-07-11] 캐릭터형 goal의 도움받는 인물(helpee) — 참조초상 일관성 대상. 사물/장소 goal은 없음. */
   helpee?: { name: string; trait: string;
     /** 이름이 범용("친구")이라 sceneDescription 포함 판정이 오탐인 테마용 — 저작 비트 구조상 등장 페이지 힌트.
@@ -783,13 +794,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 반짝돌을 찾아 주자! 조금만 기다려!" },
     ],
     helpers: [
-      { id: "adventure.helper.0", label: "강아지", introFrag: "강아지가 멍멍! 꼬리를 흔들며 달려왔어", qFrag: "씩씩한 강아지랑 같이 갈까", display: "🐶 강아지랑 같이 가자!", value: "씩씩한 강아지랑 함께 가기",
+      { id: "adventure.helper.0", art: "크림색 짧은 털 강아지 — 갈색 늘어진 귀, 통통한 몸, 빨간 목줄", label: "강아지", introFrag: "강아지가 멍멍! 꼬리를 흔들며 달려왔어", qFrag: "씩씩한 강아지랑 같이 갈까", display: "🐶 강아지랑 같이 가자!", value: "씩씩한 강아지랑 함께 가기",
         result: "강아지가 앞장서서 킁킁! 길 냄새를 맡아 줬어." },
-      { id: "adventure.helper.1", label: "파랑새", introFrag: "파랑새가 포르르 날아와 어깨에 앉았어", qFrag: "하늘을 나는 파랑새랑 같이 갈까", display: "🐦 파랑새랑 같이 가자!", value: "하늘을 나는 파랑새랑 함께 가기",
+      { id: "adventure.helper.1", art: "하늘색 작은 새 — 흰 배, 짧은 주황 부리, 동그란 몸", label: "파랑새", introFrag: "파랑새가 포르르 날아와 어깨에 앉았어", qFrag: "하늘을 나는 파랑새랑 같이 갈까", display: "🐦 파랑새랑 같이 가자!", value: "하늘을 나는 파랑새랑 함께 가기",
         result: "파랑새가 포르르! 하늘에서 길을 알려 줬어!" },
-      { id: "adventure.helper.2", label: "다람쥐", introFrag: "다람쥐가 포록 나무에서 내려왔어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
+      { id: "adventure.helper.2", art: "적갈색 다람쥐 — 크림색 배, 풍성한 꼬리, 목에 두른 파란 스카프", label: "다람쥐", introFrag: "다람쥐가 포록 나무에서 내려왔어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
         result: "다람쥐가 폴짝폴짝 앞장섰어! 숲길은 자기가 다 안대!" },
-      { id: "adventure.helper.3", humanForm: "peer", label: "모험가 친구", introFrag: "배낭을 멘 모험가 친구가 손을 흔들며 왔어", qFrag: "모험가 친구랑 같이 갈까", display: "🤠 모험가 친구랑 같이 가자!", value: "용감한 모험가 친구랑 함께 가기",
+      { id: "adventure.helper.3", art: "주인공 또래 아이 체구 — 챙 넓은 탐험 모자, 반바지, 작은 배낭", humanForm: "peer", label: "모험가 친구", introFrag: "배낭을 멘 모험가 친구가 손을 흔들며 왔어", qFrag: "모험가 친구랑 같이 갈까", display: "🤠 모험가 친구랑 같이 가자!", value: "용감한 모험가 친구랑 함께 가기",
         result: "모험가 친구가 배낭에서 망원경을 꺼내 줬어. 멀리까지 볼 수 있어 든든해!" },
     ],
     challengeSets: [
@@ -1422,13 +1433,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 커다란 문을 열러 가자! 우리가 다가가니까 문이 반짝반짝 두근거렸어!" },
     ],
     helpers: [
-      { id: "magic.helper.0", label: "아기 유니콘", introFrag: "아기 유니콘이 뚜벅뚜벅 걸어왔어", qFrag: "아기 유니콘 등에 타고 갈까", display: "🦄 아기 유니콘이랑 같이 가자!", value: "반짝이는 아기 유니콘이랑 함께 가기",
+      { id: "magic.helper.0", art: "흰 아기 유니콘 — 연분홍 갈기와 꼬리, 이마에 작은 금빛 뿔", label: "아기 유니콘", introFrag: "아기 유니콘이 뚜벅뚜벅 걸어왔어", qFrag: "아기 유니콘 등에 타고 갈까", display: "🦄 아기 유니콘이랑 같이 가자!", value: "반짝이는 아기 유니콘이랑 함께 가기",
         result: "아기 유니콘이 포근한 등을 내밀어 줬어! 함께하니 든든해!" },
-      { id: "magic.helper.1", label: "부엉이",  introFrag: "부엉이가 푸드덕 내려앉았어", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
+      { id: "magic.helper.1", art: "연갈색 부엉이 — 크고 동그란 노란 눈, 둥근 얼굴, 짧은 부리", label: "부엉이",  introFrag: "부엉이가 푸드덕 내려앉았어", qFrag: "부엉이랑 부엉부엉 노래하며 갈까", display: "🦉 부엉이랑 같이 가자!", value: "지혜로운 부엉이랑 함께 가기",
         result: "부엉이가 날아와 앞장섰어! 부엉부엉 노래하니까 벌써부터 신나!" },
-      { id: "magic.helper.2", label: "아기 용", introFrag: "아기 용이 포르르 날아왔어", qFrag: "아기 용이랑 하늘하늘 날아갈까", display: "🐲 아기 용이랑 같이 가자!", value: "귀여운 아기 용이랑 함께 가기",
+      { id: "magic.helper.2", art: "연두색 아기 용 — 짧고 통통한 날개, 둥근 배, 작은 등지느러미", label: "아기 용", introFrag: "아기 용이 포르르 날아왔어", qFrag: "아기 용이랑 하늘하늘 날아갈까", display: "🐲 아기 용이랑 같이 가자!", value: "귀여운 아기 용이랑 함께 가기",
         result: "아기 용이 신나서 꼬리를 살랑살랑! 함께 가니까 마음이 든든해!" },
-      { id: "magic.helper.3", humanForm: "peer", label: "마법사 할머니",  introFrag: "마법사 할머니가 빗자루를 타고 슝 나타났어", qFrag: "할머니 빗자루 타고 두둥실 날아갈까", display: "🔮 마법사 할머니랑 같이 가자!", value: "다정한 마법사 할머니랑 함께 가기",
+      { id: "magic.helper.3", art: "어른 체구 — 은발, 별무늬가 있는 긴 로브, 챙 넓은 뾰족 모자", humanForm: "peer", label: "마법사 할머니",  introFrag: "마법사 할머니가 빗자루를 타고 슝 나타났어", qFrag: "할머니 빗자루 타고 두둥실 날아갈까", display: "🔮 마법사 할머니랑 같이 가자!", value: "다정한 마법사 할머니랑 함께 가기",
         result: "마법사 할머니가 지팡이를 톡 두드리자 빛이 우리 주위를 감쌌어! 함께라서 정말 든든해!" },
     ],
     challengeSets: [
@@ -2079,13 +2090,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 별 조각의 비밀을 찾아보자! 무슨 이야기일까?" },
     ],
     helpers: [
-      { id: "family.helper.0", humanForm: "kin", label: "엄마", introFrag: "엄마가 빼꼼 고개를 내밀었어", qFrag: "엄마랑 손잡고 같이 할까", display: "👩 엄마랑 같이 하자!", value: "다정한 엄마랑 함께 하기",
+      { id: "family.helper.0", art: "어른 체구 — 단정한 단발, 편안한 홈웨어에 앞치마", humanForm: "kin", label: "엄마", introFrag: "엄마가 빼꼼 고개를 내밀었어", qFrag: "엄마랑 손잡고 같이 할까", display: "👩 엄마랑 같이 하자!", value: "다정한 엄마랑 함께 하기",
         result: "엄마가 우리 머리를 쓰다듬어 줬어." },
-      { id: "family.helper.1", humanForm: "kin", label: "아빠", introFrag: "아빠가 성큼성큼 다가왔어", qFrag: "아빠 목말을 타고 같이 할까", display: "👨 아빠랑 같이 하자!", value: "든든한 아빠랑 함께 하기",
+      { id: "family.helper.1", art: "어른 체구 — 짧은 머리, 편안한 셔츠와 바지", humanForm: "kin", label: "아빠", introFrag: "아빠가 성큼성큼 다가왔어", qFrag: "아빠 목말을 타고 같이 할까", display: "👨 아빠랑 같이 하자!", value: "든든한 아빠랑 함께 하기",
         result: "아빠가 우리 머리를 쓰다듬어 줬어." },
-      { id: "family.helper.2", label: "강아지", introFrag: "강아지가 꼬리를 살랑살랑 흔들며 달려왔어", qFrag: "강아지랑 같이 갈까", display: "🐶 강아지랑 같이 하자!", value: "귀여운 강아지랑 함께 하기",
+      { id: "family.helper.2", art: "크림색 짧은 털 강아지 — 갈색 늘어진 귀, 통통한 몸, 빨간 목줄", label: "강아지", introFrag: "강아지가 꼬리를 살랑살랑 흔들며 달려왔어", qFrag: "강아지랑 같이 갈까", display: "🐶 강아지랑 같이 하자!", value: "귀여운 강아지랑 함께 하기",
         result: "강아지가 신나서 빙글빙글 돌아!" },
-      { id: "family.helper.3", humanForm: "kin", label: "할머니", introFrag: "할머니가 방긋 웃으며 오셨어", qFrag: "할머니랑 도란도란 같이 할까", display: "👵 할머니랑 같이 하자!", value: "포근한 할머니랑 함께 하기",
+      { id: "family.helper.3", art: "어른 체구 — 은발을 뒤로 묶고, 포근한 가디건, 동그란 안경", humanForm: "kin", label: "할머니", introFrag: "할머니가 방긋 웃으며 오셨어", qFrag: "할머니랑 도란도란 같이 할까", display: "👵 할머니랑 같이 하자!", value: "포근한 할머니랑 함께 하기",
         result: "할머니가 우리 손을 꼭 잡아 주셨어." },
     ],
     challengeSets: [
@@ -2755,13 +2766,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 돗자리 주인을 찾아보자! 단서를 하나씩 살펴볼까?" },
     ],
     helpers: [
-      { id: "friendship.helper.0", label: "강아지", introFrag: "강아지가 멍멍! 신나서 달려왔어", qFrag: "강아지랑 같이 할까", display: "🐶 강아지랑 같이 하자!", value: "꼬리 흔드는 강아지랑 함께 하기",
+      { id: "friendship.helper.0", art: "크림색 짧은 털 강아지 — 갈색 늘어진 귀, 통통한 몸, 빨간 목줄", label: "강아지", introFrag: "강아지가 멍멍! 신나서 달려왔어", qFrag: "강아지랑 같이 할까", display: "🐶 강아지랑 같이 하자!", value: "꼬리 흔드는 강아지랑 함께 하기",
         result: "강아지가 꼬리를 살랑살랑 흔들며 우리와 함께 할 준비를 하고 있어." },
-      { id: "friendship.helper.1", label: "아기 고양이", introFrag: "아기 고양이가 야옹, 살금살금 다가왔어", qFrag: "아기 고양이랑 같이 할까", display: "🐱 아기 고양이랑 같이 하자!", value: "야옹야옹 아기 고양이랑 함께 하기",
+      { id: "friendship.helper.1", art: "흰 아기 고양이 — 회색 줄무늬 꼬리, 분홍 코, 동그란 눈", label: "아기 고양이", introFrag: "아기 고양이가 야옹, 살금살금 다가왔어", qFrag: "아기 고양이랑 같이 할까", display: "🐱 아기 고양이랑 같이 하자!", value: "야옹야옹 아기 고양이랑 함께 하기",
         result: "아기 고양이가 부드럽게 몸을 비비며 우리와 함께할 준비를 했어! 부드러운 털이 참 포근해." },
-      { id: "friendship.helper.2", label: "참새", introFrag: "참새가 짹짹! 포르르 날아와 앉았어", qFrag: "참새랑 같이 할까", display: "🐦 참새랑 같이 하자!", value: "짹짹 참새랑 함께 하기",
+      { id: "friendship.helper.2", art: "갈색 작은 참새 — 줄무늬 날개, 짧은 부리, 통통한 몸", label: "참새", introFrag: "참새가 짹짹! 포르르 날아와 앉았어", qFrag: "참새랑 같이 할까", display: "🐦 참새랑 같이 하자!", value: "짹짹 참새랑 함께 하기",
         result: "참새가 짹짹! 하늘을 날며, 우리에게 반갑게 인사했어!" },
-      { id: "friendship.helper.3", label: "아기 오리", introFrag: "아기 오리가 뒤뚱뒤뚱 걸어왔어", qFrag: "아기 오리랑 같이 할까", display: "🦆 아기 오리랑 같이 하자!", value: "뒤뚱뒤뚱 아기 오리랑 함께 하기",
+      { id: "friendship.helper.3", art: "노란 아기 오리 — 주황 부리와 물갈퀴, 솜털 같은 몸", label: "아기 오리", introFrag: "아기 오리가 뒤뚱뒤뚱 걸어왔어", qFrag: "아기 오리랑 같이 할까", display: "🦆 아기 오리랑 같이 하자!", value: "뒤뚱뒤뚱 아기 오리랑 함께 하기",
         result: "아기 오리가 뒤뚱뒤뚱 다가와 우리 곁에 섰어." },
     ],
     challengeSets: [
@@ -3659,13 +3670,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
       ]
     ],
     helpers: [
-      { id: "growth.helper.0", humanForm: "peer", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🧒 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
+      { id: "growth.helper.0", art: "주인공 또래 아이 체구 — 밝은 색 티셔츠, 짧은 머리", humanForm: "peer", label: "친구", introFrag: "친구가 손을 흔들며 달려왔어", qFrag: "응원해 주는 친구랑 같이 할까", display: "🧒 친구랑 같이 하자!", value: "응원해 주는 친구랑 함께 하기",
         result: "친구가 옆에서 파이팅! 외쳐 줬어. 용기가 두 배야!" },
-      { id: "growth.helper.1", humanForm: "peer", label: "선생님", introFrag: "선생님이 방긋 웃으며 다가오셨어", qFrag: "다정한 선생님이랑 같이 할까", display: "👩‍🏫 선생님이랑 같이 하자!", value: "다정한 선생님이랑 함께 하기",
+      { id: "growth.helper.1", art: "어른 체구 — 단정한 옷차림, 목에 건 이름표", humanForm: "peer", label: "선생님", introFrag: "선생님이 방긋 웃으며 다가오셨어", qFrag: "다정한 선생님이랑 같이 할까", display: "👩‍🏫 선생님이랑 같이 하자!", value: "다정한 선생님이랑 함께 하기",
         result: "친구가 옆에서 '파이팅!' 외쳐 줬어. 용기가 두 배야! 함께라면 못할 게 없을 것 같아!" },
-      { id: "growth.helper.2", humanForm: "peer", label: "단짝 짝꿍", introFrag: "단짝 짝꿍이 콩콩 뛰어왔어", qFrag: "단짝 짝꿍이랑 같이 할까", display: "👫 짝꿍이랑 같이 하자!", value: "단짝 짝꿍이랑 함께 하기",
+      { id: "growth.helper.2", art: "주인공 또래 아이 체구 — 주인공과 같은 모양의 가방을 멘 모습", humanForm: "peer", label: "단짝 짝꿍", introFrag: "단짝 짝꿍이 콩콩 뛰어왔어", qFrag: "단짝 짝꿍이랑 같이 할까", display: "👫 짝꿍이랑 같이 하자!", value: "단짝 짝꿍이랑 함께 하기",
         result: "짝꿍이 손을 꼭 잡아 줬어. 마음이 든든해! 정말 힘이 솟아나!" },
-      { id: "growth.helper.3", humanForm: "peer", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "👦 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
+      { id: "growth.helper.3", art: "주인공보다 머리 하나 큰 아이 체구 — 헐렁한 후드 티", humanForm: "peer", label: "든든한 형", introFrag: "든든한 형이 성큼성큼 와서 엄지를 척 들었어", qFrag: "든든한 형이랑 같이 할까", display: "👦 형이랑 같이 하자!", value: "든든한 형이랑 함께 하기",
         result: "형이 손을 꼭 잡아 줬어. 마음이 든든해!" },
     ],
     challengeSets: [
@@ -4614,13 +4625,13 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "좋아, 황금빛 나무를 찾아가자! 저 멀리 반짝임을 따라가 볼까?" },
     ],
     helpers: [
-      { id: "nature.helper.0", label: "다람쥐", introFrag: "다람쥐가 도토리를 안고 포록 나타났어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
+      { id: "nature.helper.0", art: "적갈색 다람쥐 — 크림색 배, 풍성한 꼬리, 목에 두른 파란 스카프", label: "다람쥐", introFrag: "다람쥐가 도토리를 안고 포록 나타났어", qFrag: "재빠른 다람쥐랑 같이 갈까", display: "🐿️ 다람쥐랑 같이 가자!", value: "재빠른 다람쥐랑 함께 가기",
         result: "다람쥐가 숲길을 잘 안다며 폴짝폴짝 앞장서 달려갔어!" },
-      { id: "nature.helper.1", label: "호랑나비", introFrag: "호랑나비가 팔랑팔랑 날아와 우리 머리 위를 빙글빙글 돌아", qFrag: "호랑나비랑 팔랑팔랑 같이 갈까", display: "🦋 호랑나비랑 같이 가자!", value: "팔랑팔랑 호랑나비랑 함께 가기",
+      { id: "nature.helper.1", art: "노랑과 검정 줄무늬 날개의 호랑나비 — 가늘고 긴 더듬이", label: "호랑나비", introFrag: "호랑나비가 팔랑팔랑 날아와 우리 머리 위를 빙글빙글 돌아", qFrag: "호랑나비랑 팔랑팔랑 같이 갈까", display: "🦋 호랑나비랑 같이 가자!", value: "팔랑팔랑 호랑나비랑 함께 가기",
         result: "호랑나비가 팔랑팔랑, 날개짓으로 길을 알려줬어!" },
-      { id: "nature.helper.2", label: "개구리", introFrag: "개구리가 폴짝 뛰어나와 개굴 인사했어", qFrag: "개구리랑 폴짝폴짝 같이 갈까", display: "🐸 개구리랑 같이 가자!", value: "폴짝폴짝 개구리랑 함께 가기",
+      { id: "nature.helper.2", art: "연두색 개구리 — 크림색 배, 크고 동그란 눈, 물갈퀴 발", label: "개구리", introFrag: "개구리가 폴짝 뛰어나와 개굴 인사했어", qFrag: "개구리랑 폴짝폴짝 같이 갈까", display: "🐸 개구리랑 같이 가자!", value: "폴짝폴짝 개구리랑 함께 가기",
         result: "개구리가 개굴개굴 노래하며 따라와! 신나는 산책이야!" },
-      { id: "nature.helper.3", label: "토끼", introFrag: "토끼가 깡총깡총 뛰어왔어", qFrag: "토끼랑 깡총깡총 같이 갈까", display: "🐇 토끼랑 같이 가자!", value: "깡총깡총 토끼랑 함께 가기",
+      { id: "nature.helper.3", art: "흰 토끼 — 길게 선 두 귀, 귀 안쪽은 연분홍, 짧고 동그란 꼬리", label: "토끼", introFrag: "토끼가 깡총깡총 뛰어왔어", qFrag: "토끼랑 깡총깡총 같이 갈까", display: "🐇 토끼랑 같이 가자!", value: "깡총깡총 토끼랑 함께 가기",
         result: "토끼가 귀를 쫑긋 세우고 앞장서 줬어!" },
     ],
     challengeSets: [
