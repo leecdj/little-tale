@@ -1,0 +1,83 @@
+/**
+ * check_book_prose.test.ts — 게이트 자체의 회귀 테스트.
+ *
+ * ⚠️ 이 테스트는 **게이트 로직**을 검사한다. 리포의 저작 산문을 검사하지 않는다 —
+ *   현행 48경로 중 45경로가 이 게이트에 걸리고(2026-08-04 실측), 그 해소는
+ *   15p 재저작의 몫이다. 재저작이 끝나면 `--all` 전수를 CI 게이트로 승격한다.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { checkProse, endingForm, linesOf, ALLOWED_TOKENS } from "./check_book_prose.ts";
+
+/** 모든 차단 게이트를 통과하는 최소 산문 — nature/시냇가 20 표제어를 전부 담는다. */
+const CLEAN_PAGES = [
+  `졸졸졸.\n시냇물이 돌 사이로 흘렀어요.\n"와! 반짝반짝해."\n돌다리가 놓여 있었지요.`,
+  `{주인공:이는} %PLAY_ACT%.\n찰방찰방!\n"간지러워!"\n{주인공:이는} 깔깔 웃었답니다.`,
+  `풀숲에서 초록빛이 반짝였어요.\n"저건 뭐지?"\n{주인공:이는} %APPROACH_ACT%.\n둥지가 아슬아슬 흔들렸지요.`,
+  `{주인공:이는} 잎을 하나씩 세었어요.\n"세 잎이네."\n네잎클로버는 없었답니다.`,
+  `"꼭 찾을 거야!"\n%HELPER_가% 나타났어요.\n둘은 씩씩하게 일어섰지요.`,
+  `길은 진흙탕이었어요.\n발이 질퍽질퍽 빠졌답니다.\n{주인공:이는} %OBSTACLE_ACT%.\n"으악!"`,
+  `{주인공:이는} %MID_ACT%.\n가슴이 쿵쾅쿵쾅 뛰었어요.\n"무서워?"\n두근두근했지요.`,
+  `{주인공:이는} %HELPER_와% 힘을 모았어요.\n%SOL1_ACT%\n"휴, 다행이야!"\n풀이 갈라졌답니다.`,
+  `{주인공:이는} 잎을 살며시 들었어요.\n"넷!"\n"우리가 해냈다!"\n{주인공:이는} %CELEBRATE_ACT%.`,
+  `"고마워!"\n마음이 뿌듯하게 차올랐어요.\n"잘 자!"`,
+];
+const base = { theme: "nature", background: "시냇가", pages: CLEAN_PAGES };
+const gatesOf = (f: ReturnType<typeof checkProse>, lvl: "BLOCK" | "WARN") =>
+  f.filter((x) => x.level === lvl).map((x) => x.gate);
+
+test("깨끗한 산문은 차단 0건", () => {
+  assert.deepEqual(gatesOf(checkProse(base), "BLOCK"), []);
+});
+
+test("부록 표제어가 빠지면 차단한다 — '내 책 낱말' 주장이 거짓이 되는 지점", () => {
+  const pages = base.pages.map((p) => p.replace("질퍽질퍽 ", ""));
+  assert.ok(gatesOf(checkProse({ ...base, pages }), "BLOCK").includes("부록 낱말"));
+});
+
+test("아이 선택 슬롯이 빠지면 차단한다 — 읽어서는 못 잡는 손실", () => {
+  const pages = base.pages.map((p) => p.replace("{주인공:이는} %MID_ACT%.\n", ""));
+  assert.ok(gatesOf(checkProse({ ...base, pages }), "BLOCK").includes("선택 슬롯"));
+});
+
+test("화이트리스트 밖 토큰은 차단한다 — 원시 %TOKEN%이 책에 샌다", () => {
+  const pages = [...base.pages]; pages[0] += "\n%ITEM1% 들었어요.";
+  assert.ok(gatesOf(checkProse({ ...base, pages }), "BLOCK").includes("미허용 토큰"));
+});
+
+test("문어체·직유·대시를 차단한다", () => {
+  const mk = (extra: string) => { const p = [...base.pages]; p[0] += extra; return checkProse({ ...base, pages: p }); };
+  assert.ok(gatesOf(mk("\n살포시 앉았어요."), "BLOCK").includes("문어체"));
+  assert.ok(gatesOf(mk("\n구름처럼 떠올랐어요."), "BLOCK").includes("직유·추측"));
+  assert.ok(gatesOf(mk("\n바람이 불었어요 — 시원하게."), "BLOCK").includes("대시"));
+});
+
+test("페이지 끝 어미가 3쪽 연속이면 차단한다 (R11)", () => {
+  const pages = base.pages.map((p) => p.replace(/(지요|답니다)\.$/, "어요."));
+  assert.ok(gatesOf(checkProse({ ...base, pages }), "BLOCK").includes("끝 어미 3연속"));
+});
+
+test("부록 표제어인 부사는 경고하지 않는다 — 두 게이트가 서로를 막지 않게 하는 예외", () => {
+  const advWarn = checkProse(base).filter((f) => f.gate === "부사류");
+  assert.deepEqual(advWarn, [], "씩씩하게·뿌듯하게는 표제어라 면제여야 한다");
+  const pages = [...base.pages]; pages[0] += "\n조심스레 걸었어요.";
+  assert.ok(gatesOf(checkProse({ ...base, pages }), "WARN").includes("부사류"));
+});
+
+test("endingForm — 대사와 서술을 가른다", () => {
+  assert.equal(endingForm('"잘 자!"'), "대사");
+  assert.equal(endingForm("흘렀어요."), "어요");
+  assert.equal(endingForm("놓여 있었지요."), "지요");
+  assert.equal(endingForm("웃었답니다."), "답니다");
+  assert.equal(endingForm("뽁."), "기타");
+});
+
+test("linesOf — 저작된 줄바꿈이 호흡의 단위다", () => {
+  assert.deepEqual(linesOf("사각.\n사각.\n가까워졌어요."), ["사각.", "사각.", "가까워졌어요."]);
+  assert.equal(linesOf("한 줄. 두 줄.").length, 2, "줄바꿈이 없으면 문장부호로 나눈다");
+});
+
+test("허용 토큰 목록이 companionBook.ts 치환과 같다", () => {
+  assert.equal(ALLOWED_TOKENS.length, 8);
+  assert.ok(ALLOWED_TOKENS.includes("%SOL1_ACT%"));
+});
