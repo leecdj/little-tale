@@ -11,8 +11,19 @@ import {
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { markSlotSolved, markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
 
+/**
+ * 무엇을 단서로 주는가 — **이 하나가 슬롯을 가른다.**
+ *   word  = 낱말 소리 (슬롯 1 만나기)
+ *   gloss = 뜻을 먼저 들려주고 묻는다 (슬롯 2 의미 — teach→test)
+ *   onset = 첫소리만 준다 (슬롯 4 인출 — 음운 변별)
+ */
+export type ClueKind = "word" | "gloss" | "onset";
+
 export interface ListenAndFindProps {
   questions: ListenQuestion[];
+  /** 기본 word(슬롯 1). 같은 화면을 세 번 쓰지 않으려고 단서만 바꾼다. */
+  clue?: ClueKind;
+  slotIndex?: number;
   onAllDone?: () => void;
 }
 
@@ -28,7 +39,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
@@ -45,9 +56,9 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
    */
   useEffect(() => {
     if (!q) return;
-    void play(q.answer.word, { auto: true });
+    void play(clue === "gloss" ? q.answer.gloss : q.answer.word, { auto: true });
     setActiveWord(q.answer.id);
-  }, [q, play]);
+  }, [q, play, clue]);
 
   const pick = useCallback(
     (id: string, word: string) => {
@@ -73,7 +84,7 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
   const goNext = useCallback(() => {
     if (qi + 1 >= questions.length) {
       // 슬롯 1 완주 — 무대가 자라고 지도가 나타난다(§7.2 ②: 정점에 보여준다).
-      markSlotSolved(1);
+      markSlotSolved(slotIndex);
       onAllDone?.();
       return;
     }
@@ -81,10 +92,13 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
     setSupport(initialSupport());
     setSolved(false);
     setTouched(false);
-  }, [qi, questions.length, onAllDone]);
+  }, [qi, questions.length, onAllDone, slotIndex]);
 
   if (!q) return null;
   const choices = visibleChoices(q, support);
+  // 들려주는 것 — 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
+  const clueText = clue === "gloss" ? q.answer.gloss : q.answer.word;
+  const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
 
   return (
     <div className="flex h-full flex-col gap-3">
@@ -106,7 +120,7 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
            */
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => { setTouched(true); void play(q.answer.word); }}
+          onClick={() => { setTouched(true); void play(clueText); }}
           aria-label="낱말 다시 듣기"
           className={cn(
             "grid h-16 w-16 place-items-center rounded-full border-[3px] border-primary",
@@ -116,8 +130,13 @@ export function ListenAndFind({ questions, onAllDone }: ListenAndFindProps) {
         >
           <span aria-hidden>🔊</span>
         </button>
+        {clue === "onset" && (
+          <span className="text-2xl font-extrabold text-primary" data-testid="onset-clue">
+            {q.answer.onsetKey}
+          </span>
+        )}
         <span className="text-[11px] text-muted-foreground">
-          {solved ? "잘했어요" : support > 0 ? "천천히 들어 볼까요" : "듣고 골라 봐"}
+          {solved ? "잘했어요" : support > 0 ? "천천히 들어 볼까요" : clueLabel}
         </span>
       </div>
 

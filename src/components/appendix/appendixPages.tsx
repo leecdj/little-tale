@@ -30,28 +30,44 @@ export interface BuildAppendixLeavesArgs {
  * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 `cloneElement(null)`로 크래시한다.
  */
 /**
- * 슬롯 1 — 활동을 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
+ * 슬롯 → 단서 종류. **카드는 같아도 단서가 다르면 다른 활동이다** — 같은 화면을 세 번
+ * 반복하면 아이가 슬롯 2에서 지루해한다(결정 브리프의 반증 시나리오).
+ *
+ * 3(게임)·5(부모)는 여기 없다 — 별도 계획서.
+ * ⚠️ 슬롯 2의 "짝꿍말 찾기"(스펙 §3.1 활동 ④)는 **데이터가 안 받쳐준다** — 뽑힌 5개 세트
+ *    안에 partnerIds의 짝꿍이 없다(8경로 전수 실측 2026-08-04). 뜻 알기만 쓴다.
+ */
+const ACTIVITY_CLUE: Record<number, "word" | "gloss" | "onset" | undefined> = {
+  1: "word",   // 만나기 — 낱말 소리를 듣고 찾는다
+  2: "gloss",  // 의미 — 뜻을 먼저 들려주고 묻는다(teach→test)
+  4: "onset",  // 인출 — 첫소리만 주고 떠올리게 한다(음운 변별 = 6세 급발달)
+};
+
+/**
+ * 슬롯 활동 — 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
  * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
  */
-function SlotOneActivity({ questions, hasPaid, onPayClick }: {
+function SlotActivity({ questions, slot, clue, hasPaid, onPayClick }: {
   questions: ReturnType<typeof buildListenQuestions>;
+  slot: number;
+  clue: "word" | "gloss" | "onset";
   hasPaid: boolean;
   onPayClick: () => void;
 }) {
   const progress = useAppendixProgress();
-  const done = progress.solvedSlots.includes(1);
+  const done = progress.solvedSlots.includes(slot);
   // 완주하면 활동을 **교체**한다 — 둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다
   // (브라우저 실측 2026-08-04). 다 푼 활동을 계속 두는 것도 의미가 없다.
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
       {done ? (
         <>
-          <p className="text-sm font-semibold text-primary">다섯 낱말을 다 찾았어요!</p>
+          <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
             hasPaid={hasPaid} onPayClick={onPayClick} />
         </>
       ) : (
-        <ListenAndFind questions={questions} />
+        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} />
       )}
     </div>
   );
@@ -81,8 +97,9 @@ export function buildAppendixLeaves({
       <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName}>
         {/* 슬롯 1만 활동이 있다. 나머지는 후속 계획서(2c 이후). `null`은 **자식 자리**라
             안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
-        {slot.index === 1 ? (
-          <SlotOneActivity questions={listenQuestions} hasPaid={hasPaid} onPayClick={onPayClick} />
+        {ACTIVITY_CLUE[slot.index] ? (
+          <SlotActivity questions={listenQuestions} slot={slot.index}
+            clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} />
         ) : !isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}
             hasPaid={hasPaid} onPayClick={onPayClick} />
