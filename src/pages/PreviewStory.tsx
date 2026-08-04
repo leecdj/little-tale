@@ -2788,6 +2788,9 @@ const PreviewStory = () => {
                           mobileSpread,
                           hasPaid: hasPaidDigital,
                           onPayClick: openPayModal,
+                          storyPages: displayPages,
+                          // 부모가 "N쪽 보기"를 누르면 그 쪽으로 — §1.2의 반복 읽기가 여기서 난다.
+                          onGoToPage: handleBarJump,
                         })
                       : []),
 
