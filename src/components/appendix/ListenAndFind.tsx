@@ -148,18 +148,18 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
       </div>
 
       {/*
-        격자 2×2 — 보기는 **3개 그대로**다(편집장 판정 2026-08-04 · 배치 B).
-        세로 목록에서는 카드가 가로로 길어 정사각 그림을 크게 못 키운다. 칸이 정사각이면
-        그림이 곧 카드가 된다. 보기를 4개로 늘리지 않은 이유: 4지선다는 4세에게 더 어렵고,
-        오답 때 보기를 줄이는 지원 단계(3→2)가 4→3이 되어 "줄었다"는 체감이 사라진다.
-        ⚠️ 3개일 때 마지막 칸은 두 칸을 걸쳐 **가운데**로 온다(왼쪽에 붙으면 정답 위치가 샌다).
+        보기는 **3개 그대로**다(편집장 판정 2026-08-04 · 배치 B). 4지선다는 4세에게 더 어렵고,
+        오답 때 보기를 줄이는 지원 단계(3→2)가 4→3이 되면 "줄었다"는 체감이 사라진다.
+
+        ⚠️ **한 줄로 눕힌다**(2026-08-04 · 2×2에서 교체). 책 페이지는 늘어나지 않는 정사각이라
+           (`flipbookDims.ts`) 세로가 유일한 희소 자원인데, 2×2는 그 세로를 두 줄로 쓰면서
+           정작 가로는 버리고 있었다 — 브라우저 실측(480×480): 카드 폭 **209px인데 그림은 74px**.
+           한 줄로 눕히면 세로 253px → 142px(-111px)이고 그림은 74px → 100px로 **커진다**.
+           지원 단계로 보기가 2개가 되면 두 칸이 되어 카드가 더 커진다 — 쉬워진 게 몸으로 보인다.
       */}
-      <ul className="grid grid-cols-2 gap-2.5">
-        {choices.map((c, i) => (
-          <li
-            key={c.id}
-            className={cn(choices.length === 3 && i === 2 && "col-span-2 mx-auto w-[calc(50%-0.3125rem)]")}
-          >
+      <ul className={cn("grid gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {choices.map((c) => (
+          <li key={c.id}>
             <button
               type="button"
               data-testid="choice-card"
@@ -176,14 +176,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
                 solved && c.id === q.answer.id && "border-primary",
               )}
             >
-              {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다). */}
+              {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다).
+                  상한을 6.5rem로 올렸다 — 한 줄 배치로 칸이 좁아져 폭이 실질 상한이 됐고,
+                  4.6rem 고정은 넓은 페이지에서 그림만 작게 남기던 원인이었다. */}
               <img
                 src={wordArtSrc(c.id)}
                 alt=""
                 aria-hidden
                 loading="lazy"
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
-                className="w-full max-w-[4.6rem] aspect-square rounded-xl object-cover"
+                className="w-full max-w-[6.5rem] aspect-square rounded-xl object-cover"
               />
               <span>{c.word}</span>
             </button>
