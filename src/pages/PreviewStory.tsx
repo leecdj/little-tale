@@ -74,6 +74,7 @@ import {
 import { writeSocialLoginMark, clearSocialLoginMark } from "@/lib/socialAuthFlow";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
+import { mergeCastPortrait, readCastPortrait, type CastRef } from "@/lib/castPortraits";
 import { resolvePageImagePrompt } from "@/lib/pageImagePrompt";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import {
@@ -367,6 +368,54 @@ const PreviewStory = () => {
         & NonNullable<Parameters<typeof generateHelperPortrait>[3]>)
     | null
   >(null);
+  /**
+   * [ADR-0034 1단] 조연 초상을 **책에 남긴다**. 지금까지 ref에만 있어서 세션이 끝나면 사라졌고,
+   * 그래서 재열람 self-heal이 조연을 **참조 없이** 그렸다(같은 책에서 얼굴이 바뀐다).
+   *
+   * fire-and-forget · 실패해도 그림 생성을 막지 않는다. 저장할 값이 아니면(dataURL·중복)
+   * `mergeCastPortrait`가 null을 주고 여기서 조용히 끝난다 — 의미 없는 write를 안 만든다.
+   */
+  const persistCastPortrait = (ref: CastRef, name: string, portrait: { url: string; appearance?: unknown } | null) => {
+    const storyId = sessionStorage.getItem("dbStoryId");
+    if (!storyId || !portrait?.url) return;
+    const bible = (storyPayloadRef.current?.visualAnchorBible ?? storyPayloadRef.current?.storyBible) as
+      | unknown as Record<string, unknown> | undefined;
+    const next = mergeCastPortrait(bible, { ref, name, imageUrl: portrait.url, appearance: portrait.appearance });
+    if (!next) return;
+    // 메모리 사본도 같이 갱신 — 이 세션의 다음 페이지가 DB 왕복 없이 같은 값을 본다.
+    if (storyPayloadRef.current) {
+      (storyPayloadRef.current as unknown as Record<string, unknown>).visualAnchorBible = next;
+      (storyPayloadRef.current as unknown as Record<string, unknown>).storyBible = next;
+    }
+    void supabase
+      .from("stories")
+      .update({ story_bible: next as unknown as Json })
+      .eq("id", storyId)
+      .then(({ error }) => {
+        if (error) console.warn("[cast] 조연 초상 영속 실패(무해):", error.message);
+      });
+  };
+
+  /** 저장된 조연 초상을 이번 세션의 ref로 되살린다 — 있으면 재생성 0회로 참조가 붙는다. */
+  const seedCastPortraitsFromBible = (bible: Record<string, unknown> | undefined) => {
+    const helper = readCastPortrait(bible, "helper");
+    if (helper && !helperPortraitRef.current) {
+      helperNameRef.current = helper.name;
+      helperPortraitRef.current = Promise.resolve({
+        url: helper.imageUrl,
+        appearance: helper.appearance as HelperPortrait["appearance"],
+      });
+    }
+    const helpee = readCastPortrait(bible, "helpee");
+    if (helpee && !helpeePortraitRef.current) {
+      helpeeNameRef.current = helpee.name;
+      helpeePortraitRef.current = Promise.resolve({
+        url: helpee.imageUrl,
+        appearance: helpee.appearance as HelperPortrait["appearance"],
+      });
+    }
+  };
+
   const startHelperPortrait = (payload: StoryCreationData | null) => {
     if (helperLazyCtxRef.current || helpeePortraitRef.current) return; // 1회만
     const anchor = payload?.visualAnchorBible as { visualAnchor?: { artStyle?: string } } | undefined;
@@ -397,6 +446,8 @@ const PreviewStory = () => {
       helpeePortraitRef.current =
         takePrefetchedPortrait<HelperPortrait>("helpee", helpeeInputs)
         ?? generateHelperPortrait(helpee.name, helpeeTrait, artStyle);
+      // [ADR-0034 1단] 초상이 도착하면 책에 남긴다 — 다음 열람·서버가 참조로 쓴다.
+      void helpeePortraitRef.current.then((p) => persistCastPortrait("helpee", helpee.name, p)).catch(() => undefined);
     }
   };
   /**
@@ -418,6 +469,8 @@ const PreviewStory = () => {
       ?? generateHelperPortrait(ctx.name, ctx.trait, ctx.artStyle, {
         world: ctx.world, heroSpeciesKo: ctx.heroSpeciesKo, humanForm: ctx.humanForm,
       });
+    // [ADR-0034 1단] 초상이 도착하면 책에 남긴다 — 다음 열람·서버가 참조로 쓴다.
+    void helperPortraitRef.current.then((p) => persistCastPortrait("helper", ctx.name, p)).catch(() => undefined);
   };
   /** 최신 storyPages 스냅샷 — async 결제 핸들러가 stale closure 대신 최신 imageUrl을 읽도록 */
   const storyPagesRef = useRef<StoryPageRow[]>([]);
@@ -552,6 +605,9 @@ const PreviewStory = () => {
           visualAnchorBible: data.story_bible,
         } as unknown as StoryCreationData;
         resolvePaywallPortrait(storyPayloadRef.current);
+        // [ADR-0034 1단] 저장된 조연 초상을 되살린다 — 이게 없으면 재열람 self-heal이
+        // 조연을 **참조 없이** 그려 같은 책 안에서 얼굴이 바뀐다(절대룰 #8).
+        seedCastPortraitsFromBible(data.story_bible as Record<string, unknown> | undefined);
         // 재열람 게이트 초상 캡션·alt 개인화 (character_data.name — toEdgeCharacterPayload가 저장)
         const dbCharacterName = (data.character_data as { name?: string } | null)?.name;
         if (typeof dbCharacterName === "string" && dbCharacterName.trim()) {
