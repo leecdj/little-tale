@@ -2783,7 +2783,6 @@ const PreviewStory = () => {
                     ...(hasAppendix
                       ? buildAppendixLeaves({
                           wordSet: appendixWords!,
-                          theme: typeof storyData?.theme === "string" ? storyData.theme : "nature",
                           authorName,
                           mobileSpread,
                           hasPaid: hasPaidDigital,
