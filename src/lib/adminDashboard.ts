@@ -104,7 +104,16 @@ export interface ViralStats {
   payments: number; shares: number; views: number;
   referred_visits: number; referred_payments: number;
   share_rate: number | null; views_per_share: number | null;
-  view_to_visit: number | null; k_factor: number | null;
+  view_to_visit: number | null;
+  /** 근사 K(같은 기간 비율). 귀속이 없던 시절의 지표 — 비교용. */
+  k_factor: number | null;
+  /**
+   * 🔴 귀속 K — "이 결제가 낳은 결제". 결제 원장 기준이라 중복 계수가 없다.
+   * 세션을 넘긴 결제(링크 보고 3일 뒤)는 놓치므로 근사 K보다 **낮게** 나오는 것이 정상이고,
+   * 두 값의 차이가 곧 "귀속이 얼마나 새는가"다.
+   */
+  k_attributed: number | null;
+  paid_orders: number; attributed_payments: number;
 }
 export const fetchViralStats = (r: Range) => call<ViralStats>('admin_viral_stats', args(r, false));
 

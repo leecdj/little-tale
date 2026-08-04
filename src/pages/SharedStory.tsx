@@ -224,7 +224,7 @@ const SharedStory = () => {
           <p className="text-sm text-muted-foreground break-keep">
             이 책은 아이가 직접 대답하며 만들었어요.
           </p>
-          <Button variant="hero" size="lg" onClick={() => navigate("/?src=share")} className="rounded-full touch-target-lg font-bold">
+          <Button variant="hero" size="lg" onClick={() => navigate(`/?src=share${token ? `&ref=${encodeURIComponent(token)}` : ""}`)} className="rounded-full touch-target-lg font-bold">
             <Plus className="w-4 h-4 mr-1.5" />
             우리 아이 동화책 만들기
           </Button>

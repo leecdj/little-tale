@@ -373,9 +373,9 @@ const AdminDashboard = () => {
             </div>
             <div className="border-t border-border pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
               <p className="text-[11px] text-muted-foreground">스스로 자라는가 · K</p>
-              <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[kFactorVerdict(viral?.k_factor ?? null)]}`}>
-                <VerdictIcon verdict={kFactorVerdict(viral?.k_factor ?? null)} />
-                {viral?.k_factor != null ? viral.k_factor : '—'}
+              <p className={`mt-0.5 flex items-baseline gap-1.5 text-2xl font-bold ${VERDICT_CLASS[kFactorVerdict(viral?.k_attributed ?? null)]}`}>
+                <VerdictIcon verdict={kFactorVerdict(viral?.k_attributed ?? null)} />
+                {viral?.k_attributed != null ? viral.k_attributed : '—'}
               </p>
               <p className="text-[11px] text-muted-foreground">광고로는 목표의 2.4%뿐</p>
             </div>
@@ -609,13 +609,14 @@ const AdminDashboard = () => {
         <Section
           title="바이럴"
           note="결제 → 공유 → 열림 → 방문 → 결제. 광고가 못 채우는 97.6%가 여기서 나와야 합니다."
-          right={viral?.k_factor != null ? `K ${viral.k_factor}` : undefined}
+          right={viral?.k_attributed != null ? `K ${viral.k_attributed}` : undefined}
           open
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <KpiCard
-              label="K (자가증식)" value={viral?.k_factor != null ? String(viral.k_factor) : '—'}
-              verdict={kFactorVerdict(viral?.k_factor ?? null)} sub="1 이상이면 광고 없이 성장"
+              label="K (귀속)" value={viral?.k_attributed != null ? String(viral.k_attributed) : '—'}
+              verdict={kFactorVerdict(viral?.k_attributed ?? null)}
+              sub={`결제 ${viral?.paid_orders ?? 0} 중 ${viral?.attributed_payments ?? 0}건`}
             />
             <KpiCard label="공유율" value={pct(viral?.share_rate ?? null)} sub={`결제 ${viral?.payments ?? 0} → 공유 ${viral?.shares ?? 0}`} />
             <KpiCard label="링크당 열람" value={viral?.views_per_share != null ? `${viral.views_per_share}회` : '—'} sub={`총 ${viral?.views ?? 0}회`} />
@@ -626,8 +627,11 @@ const AdminDashboard = () => {
             링크당 열람이 1 미만이면 만들어 놓고 안 보내는 것이며, 열람→방문이 낮으면 공유 화면의
             CTA가 약한 겁니다.
             <br />
-            ⚠️ 개인 식별자가 없어 코호트 추적이 아니라 <b className="text-foreground">같은 기간 비율</b>입니다.
-            방향 판단용이고 소수점은 믿지 마세요.
+            <b className="text-foreground">K는 결제 원장 귀속 기준</b>입니다 — "이 결제가 어느 공유
+            링크에서 왔나"를 직접 기록합니다(방문자 식별자를 만들지 않고, 링크 ID만 씁니다).
+            <br />
+            ⚠️ 링크를 보고 <b className="text-foreground">며칠 뒤</b> 결제하면 세션이 끊겨 귀속에서
+            빠집니다. 그래서 실제 K는 이 값보다 조금 높습니다 — 하한선으로 읽으세요.
           </p>
         </Section>
 

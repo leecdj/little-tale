@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { funnelReferral } from '@/lib/funnelClient';
 import { readInvokeError } from './invokeError';
 import type { CreateOrderResult } from './paymentOrder';
 export { isAlreadyPaidOrder } from './paymentOrder';
@@ -133,7 +134,10 @@ export async function mergePagesToDb(
  */
 export async function createPaymentOrder(storyId?: string): Promise<CreateOrderResult> {
   const { data, error } = await supabase.functions.invoke('create-payment-order', {
-    body: { storyId: storyId ?? undefined },
+    // [공유 귀속 2026-08-04] 이 세션을 데려온 공유 링크를 함께 넘긴다. 서버가 토큰을
+    // share id로 바꿔 원장에 남긴다 — 그래야 K가 "같은 기간 비율"이 아니라
+    // **"이 결제가 낳은 결제"**가 된다. 없으면 undefined로 빠지고 결제는 그대로 진행된다.
+    body: { storyId: storyId ?? undefined, referredByShare: funnelReferral() },
   });
   if (error) {
     // 🔴 409 already_paid는 "실패"가 아니라 **다른 행동을 하라는 신호**다 — 이미 산 책이니
