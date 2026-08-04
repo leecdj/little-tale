@@ -81,21 +81,51 @@ export function isValidSceneSpec(input: unknown): boolean {
   );
 }
 
-// 순수 의성어(소리) — 그림에 그릴 대상이 없어 모델이 **글자로 써버린다**.
-// 파일럿 실측(2026-07-18, friendship s0 40장): 글자 오염 3건이 전부 "끼익끼익"(그네 소리)에서 나왔다
-//   — A권 p3 "Squeak" · A권 p4 "kii-eek, ki-eek" · B권 p18 "squeak~squeek".
-// 같은 p3에 있던 "훌쩍훌쩍"(우는 소리)은 유출되지 않았다: 얼굴로 표현되는 소리는 글자가 되지 않고,
-//   무생물(그네)에 붙은 소리만 글자가 된다. 그래서 의태어(반짝반짝·살금살금·폴짝폴짝 = 시각 정보)는
-//   유지한다 — 지우면 그림이 되레 빈약해진다. 산문(storyText)은 이 함수를 타지 않으므로 낭독 호흡은 무영향.
+/**
+ * 소리·대사는 **그림에 줄 게 없다.** 그런데 장면 텍스트에 남겨 두면 모델이 글자로 써 버린다
+ * (편집장 실관측 2026-08-04: 생성 이미지에 "knock knock" 타이포 — 한국어 의성어를 영어로
+ *  옮겨 그린 것이다). NO_TEXT_BLOCK이 "글자 0"을 절대 명령으로 걸어 두는데도 샌다 —
+ * **말로 막는 것보다 입력에서 빼는 것이 확실하다.**
+ *
+ * 옛 방식은 의성어 15개 **고정 목록**이었다. 새 15장 산문은 줄바꿈으로 호흡을 저작해
+ * `뽁.` `사각.` `훅!` `슥슥.` `짤랑짤랑.` 같은 **소리 한 줄**이 훨씬 많아졌고, 목록으로는 못 따라간다.
+ * 그래서 목록이 아니라 **형태**로 판정한다:
+ *   ① 인용부호로 시작하는 줄 = 대사 → 통째로 제거 (감정은 `emotion` 필드가 따로 나른다)
+ *   ② 한 어절이고 종결어미가 없는 줄 = 소리 → 통째로 제거
+ * 의태어가 문장 **안**에 있는 것은 남긴다 — `살랑살랑 흔들렸어요`는 시각 정보라 그림을 풍성하게 한다.
+ */
+const SENTENCE_END = /(요|다|죠|까|네|군|야|어|지)[.!?…~]*$/;
+
+/**
+ * **문장 안**에 박힌 무생물 소리. 줄 단위 제거가 못 잡는 자리라 목록이 여전히 필요하다 —
+ * 둘은 대체가 아니라 병행이다(2026-08-04 회귀로 확인: 목록을 빼자 "그네가 끼익끼익"이 다시 통과).
+ *
+ * 파일럿 실측(2026-07-18, friendship s0 40장): 글자 오염 3건이 전부 "끼익끼익"(그네 소리)에서 나왔다.
+ * 같은 p3의 "훌쩍훌쩍"(우는 소리)은 유출되지 않았다 — **얼굴로 표현되는 소리는 글자가 되지 않고,
+ * 무생물에 붙은 소리만 글자가 된다.** 그래서 의태어(반짝반짝·살금살금 = 시각 정보)는 유지한다.
+ */
 const SOUND_WORDS = [
   "끼익끼익", "끼익", "삐걱삐걱", "삐걱", "멍멍", "야옹", "짹짹", "댕댕",
   "킁킁", "쿨쿨", "짝짝", "냠냠", "쨍그랑", "우당탕", "빵빵",
+  // [15장 산문 2026-08-04] 새로 쓰인 무생물 소리 — 문장 안에 놓이면 같은 위험이다.
+  "짤랑짤랑", "우지끈",
 ] as const;
 const SOUND_WORD_RE = new RegExp(`(${SOUND_WORDS.join("|")})[!?~,.]*\\s*`, "g");
 
-/** 인용부호(글자 오염원)·연출지시 괄호·메타라벨·의성어 제거. 내용은 유지. */
+/** 그 줄이 그림에 줄 정보가 없는가 — 대사이거나 소리 한 마디인가. */
+export function isNonVisualLine(line: string): boolean {
+  const t = line.trim();
+  if (!t) return true;
+  if (/^["“”„‟'']/.test(t)) return true;                       // 대사
+  const bare = t.replace(/[.!?…~,]+$/g, "");
+  return bare.split(/\s+/).length === 1 && !SENTENCE_END.test(bare); // 소리 한 마디
+}
+
 export function sceneSafe(text: string): string {
-  let s = text ?? "";
+  // 줄 단위 선별이 먼저다 — 저작된 줄바꿈이 곧 호흡의 단위이므로 여기서 소리·대사를 통째로 뺀다.
+  let s = (text ?? "").includes("\n")
+    ? (text ?? "").split("\n").filter((l) => !isNonVisualLine(l)).join(" ")
+    : (text ?? "");
   // 연출지시 괄호 — 안쪽부터 반복 제거해 중첩을 해소한 뒤, 닫히지 않은 괄호는 끝까지 제거.
   // (반드시 위기라벨 제거보다 먼저: 괄호 안에 !?. 가 섞여 있으면 아래 문장경계 매칭이 오작동한다)
   let prev: string;
@@ -106,9 +136,10 @@ export function sceneSafe(text: string): string {
   s = s.replace(/\([^)]*$/g, "");
   // 위기 메타라벨 — 문장 경계까지만 제거(라벨 뒤 서사는 보존)
   s = s.replace(/(첫|두) 번째\s*위기:[^.!?]*[.!?]?/g, "");
-  // 인용부호(글자 오염원) — 스트레이트 " 및 커브드 “ ” „ ‟ 전부
   s = s.replace(/["“”„‟]/g, "");
-  // 의성어(글자 오염원) — 뒤따르는 문장부호까지 함께 제거
+  // 줄바꿈이 없는 옛 산문(한 문단)은 위 줄 선별을 못 탄다 — 인용부 안 대사를 통째로 뺀다.
+  s = s.replace(/["“”„‟][^"“”„‟]*["“”„‟]/g, " ");
+  // 문장 안 무생물 소리 — 뒤따르는 문장부호까지 함께 제거
   s = s.replace(SOUND_WORD_RE, "");
   return s.replace(/\s+/g, " ").trim();
 }
@@ -142,6 +173,17 @@ export const SUBJECT_LOCK_NOTE =
 
 export function buildSceneSpecForPage(page: number, opts: {
   beat: string;
+  /**
+   * [D19 2026-08-04] **아이가 읽는 글.** 있으면 이것이 장면의 진실이고, beat는 폴백이다.
+   *
+   * 왜 바꿨나: `beat`는 LLM에게 주는 **장면 지시서**이고 아이가 읽는 것은 `storyText`다.
+   *   둘은 다른 글이며 **960쪽 중 749쪽에서 실제로 달랐다**(실측 2026-08-04).
+   *   예) p5 글 "풀밭 앞에 쪼그려 앉았어요" ↔ 그림 "큰 소리로 외친다. 풀숲을 조심조심 뒤져 보자!"
+   *   결정론 산문을 아무리 잘 써도 그림이 다른 순간을 그리면 책이 어긋난다.
+   *
+   * 미저작 경로(storyText 없음)는 beat로 폴백 — 현행과 동일하게 동작한다(무회귀).
+   */
+  storyText?: string;
   emotion: string;
   background: string;
   heroName: string;
@@ -177,7 +219,8 @@ export function buildSceneSpecForPage(page: number, opts: {
   return {
     version: 1,
     cast,
-    action: sceneSafe(opts.beat),
+    // D19 — 아이가 읽는 글이 곧 그려진다. 미저작이면 beat 폴백.
+    action: sceneSafe(opts.storyText?.trim() || opts.beat),
     place: opts.background,
     crowd: CROWD_BY_PAGE[page] ?? "none",
     emotion: opts.emotion,

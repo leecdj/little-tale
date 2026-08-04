@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec } from "./companionSceneSpec.ts";
+import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine } from "./companionSceneSpec.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, type QaPair } from "./companionGameState.ts";
 import { goalPairForSeed } from "./companionPalette.ts";
@@ -423,4 +423,54 @@ test("uncast 2차: helpee 표정 우선순위 — 팔레트 override > 프리셋
   // 프리셋도 없는 페이지(p7)는 페이지 무드
   const m = buildSceneSpecForPage(7, { ...base, helpeePages: [7] });
   assert.equal(m.cast.find((c) => c.ref === "helpee")!.expression, "joyful");
+});
+
+// ── [D19 2026-08-04] 그림이 보는 글 = 아이가 읽는 글 ──
+test("storyText가 있으면 action은 storyText다 — beat가 아니다", () => {
+  const spec = buildSceneSpecForPage(5, {
+    beat: "그 모습을 본 별이는 마음먹고 큰 소리로 외친다. 풀숲을 조심조심 뒤져 보자!",
+    storyText: "별이는 풀밭 앞에 쪼그려 앉았어요. \"꼭 찾아낼 거야!\"",
+    emotion: "determined", background: "시냇가", heroName: "별이",
+  });
+  assert.match(spec.action, /쪼그려 앉았어요/);
+  assert.doesNotMatch(spec.action, /뒤져 보자/, "beat의 다른 동작이 그림에 새면 안 된다");
+});
+
+test("storyText가 없으면 beat로 폴백한다 — 미저작 경로 무회귀", () => {
+  const spec = buildSceneSpecForPage(5, {
+    beat: "별이가 큰 소리로 외친다.",
+    emotion: "determined", background: "시냇가", heroName: "별이",
+  });
+  assert.match(spec.action, /큰 소리로 외친다/);
+});
+
+test("빈 storyText는 없는 것으로 본다 — 공백만 저작된 칸이 그림을 비우지 않게", () => {
+  const spec = buildSceneSpecForPage(5, {
+    beat: "별이가 외친다.", storyText: "   ",
+    emotion: "determined", background: "시냇가", heroName: "별이",
+  });
+  assert.match(spec.action, /외친다/);
+});
+
+// ── [글자 오염 2026-08-04] 편집장 실관측: 생성 이미지에 "knock knock" 타이포 ──
+test("sceneSafe: 소리 한 줄은 통째로 뺀다 — 15장 산문은 줄바꿈으로 소리를 저작한다", () => {
+  const out = sceneSafe("건너편 길은 진흙탕이었어요.\n뽁.\n뽁.\n발이 질퍽질퍽 빠졌어요.");
+  assert.doesNotMatch(out, /뽁/, "소리 줄이 남으면 모델이 글자로 그린다");
+  assert.match(out, /진흙탕/);
+  assert.match(out, /질퍽질퍽/, "문장 안 의태어는 시각 정보라 남는다");
+});
+
+test("sceneSafe: 대사 줄은 통째로 뺀다 — 인용부호만 지우면 내용이 남아 글자가 된다", () => {
+  const out = sceneSafe('고개를 돌렸어요.\n"어디로 가야 하지?"\n가슴이 쿵쾅쿵쾅 뛰었어요.');
+  assert.doesNotMatch(out, /어디로 가야/, "대사 내용이 남으면 말풍선 글자가 된다");
+  assert.match(out, /쿵쾅쿵쾅/);
+});
+
+test("sceneSafe: 종결어미가 있는 한 어절 줄은 소리가 아니다", () => {
+  assert.match(sceneSafe("별이가 왔어요.\n웃었어요."), /웃었어요/);
+});
+
+test("isNonVisualLine — 형태로 판정한다", () => {
+  for (const s of ['"잘 자!"', "사각.", "훅!", "슥슥.", "휘잉."]) assert.ok(isNonVisualLine(s), s);
+  for (const s of ["웃었어요.", "바람이 불었지요.", "오늘은 할 일이 많은 날이에요."]) assert.ok(!isNonVisualLine(s), s);
 });
