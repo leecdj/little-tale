@@ -70,12 +70,23 @@ const STYLE =
 const ACTOR =
   `Use the attached reference image as the guide for BOTH the art style AND the child character design. ` +
   `Keep exactly the same child: red curly hair, yellow top, red rubber boots, same face. `;
+/**
+ * 화면을 꽉 채우는 그림(하늘·눈밭 같은 **현상**) = **스티커 테두리를 두르지 않는다.**
+ * 사물은 오려낸 스티커가 맞지만, 하늘을 오려내면 **흰 액자**가 생겨서 그것만 눈에 띈다
+ * (편집장 지적 2026-08-04: "그냥 하얀색 edge가 나와서 이상한 거야").
+ */
+const FILL =
+  `Use the attached reference image ONLY as the guide for art style (outlines, shading, pastel palette). ` +
+  `This artwork FILLS the entire square edge to edge with no border of any kind. ` +
+  `Do NOT draw a white sticker outline, do NOT draw a die-cut edge, do NOT leave any margin or frame. ` +
+  `Do NOT include the child or any person. `;
+
 /** 명사 = 사물 단독. 아이가 끼어들면 카드에서 주제가 흐려진다. */
 const OBJECT =
   `Use the attached reference image ONLY as the guide for art style (outlines, shading, pastel palette, ` +
   `white die-cut sticker outline). Do NOT include the child or any person. `;
 
-type Recipe = { kind: "actor" | "object"; subject: string };
+type Recipe = { kind: "actor" | "object" | "fill"; subject: string };
 
 /**
  * 낱말 → 장면. **이 표가 저작물이다.**
@@ -343,15 +354,15 @@ const RECIPES: Record<string, Recipe> = {
   "f-sofa-pangpare": { kind: "object", subject: `a golden curved trumpet horn tilted upward with small colourful confetti bits bursting from its bell; drawn LARGE; NO child, NO rays, NO scenery` },
 
   /**
-   * 2롤 반려. 빛은 사물이 아니라 **무엇에 닿았는지**로 보이는데, 내가 해·광선·바깥 풍경을
-   * 전부 막아서 **빛의 방향을 만들 것이 하나도 안 남았다**(아이가 분홍 바탕에 서 있을 뿐).
-   * → 창틀 하나만 허용한다. 뜻에 꼭 필요한 소품은 "NO props"의 예외다(덩그러니의 돗자리와 같다).
+   * v1(하늘 색층)이 뜻에는 맞았고, 이상해 보인 것은 **흰 다이컷 테두리**였다
+   * (편집장 2026-08-04). 하늘처럼 화면을 채우는 현상에 스티커 외곽선을 두르면 흰 액자가 된다.
+   * → 개념은 v1 그대로, `kind: "fill"`로 테두리만 걷는다. (창틀 시도 v3는 폐기 — 더 나빠졌다.)
    */
-  "f-sofa-jeonyeokbit": { kind: "actor", subject:
-    `the child standing in profile right beside a simple square window frame, the whole side of the face, ` +
-    `arm and clothes nearest the window lit in strong warm orange while the far side falls into cool ` +
-    `blue-grey shade, and one long shadow stretching from the feet away from the window across the floor; ` +
-    `the window shows only flat warm orange colour; NO sun, NO rays, NO beams, NO view, NO landscape` },
+  "f-sofa-jeonyeokbit": { kind: "fill", subject:
+    `an evening sky filling the whole picture, made of wide soft horizontal bands of colour stacked from ` +
+    `top to bottom, deep lavender blending down through rose into a warm coral and amber glow at the bottom, ` +
+    `with three small flat rounded clouds tinted warm orange drifting across; calm and quiet; ` +
+    `NO sun, NO sun disc, NO rays, NO beams, NO child, NO ground, NO horizon line` },
   "f-sofa-jeobeok": { kind: "actor", subject: `the child walking with big heavy deliberate steps, one leg raised high mid-stride and planted firmly, two dark footprint marks left behind; drawn LARGE; NO scenery` },
   "f-sofa-ppiik": { kind: "object", subject: `a round balloon with its neck pinched between two fingertips and a thin stream of air escaping from the opening, three small wavy marks at the neck; drawn LARGE; NO child's face, NO scenery` },
   "f-sofa-kkomjjak": { kind: "actor", subject: `the child frozen completely still, body stiff and upright, both arms locked straight down at the sides, eyes wide open, not moving at all; drawn LARGE; NO motion lines, NO scenery` },
@@ -418,7 +429,7 @@ if (!existsSync(ANCHOR)) throw new Error(`앵커 없음: ${ANCHOR}`);
 const anchorB64 = readFileSync(ANCHOR).toString("base64");
 
 async function gen(id: string, r: Recipe): Promise<string> {
-  const lead = r.kind === "actor" ? ACTOR : OBJECT;
+  const lead = r.kind === "actor" ? ACTOR : r.kind === "fill" ? FILL : OBJECT;
   /**
    * ⚠️ 배경 금지를 **맨 끝에 한 번 더** 둔다. STYLE 안에만 두면 앵커의 초록 언덕이 간헐적으로
    *    새어 나온다(덩그러니 실측 2026-08-04 — 같은 규칙인데 어떤 롤은 지키고 어떤 롤은 안 지켰다).
