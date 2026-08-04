@@ -97,7 +97,7 @@ import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/pay
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
 import { cn } from "@/lib/utils";
-import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
+import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
@@ -365,7 +365,11 @@ const PreviewStory = () => {
   const [characterName, setCharacterName] = useState("");
   /** 결제 게이트용 캐릭터 초상(표시 전용) — resolvePaywallPortrait가 채움 */
   const [paywallPortraitUrl, setPaywallPortraitUrl] = useState<string | undefined>();
-  const [storyData, setStoryData] = useState<StoryCreationData | null>(null);
+  // dev 검수 상태는 이야기 메타(테마·배경)도 채운다 — 이게 없으면 `hasAppendix`가 false라
+  // 스트립의 낱말놀이·잠긴 부록 칸을 브라우저로 볼 수 없다(devPopupPreview.ts 주석).
+  const [storyData, setStoryData] = useState<StoryCreationData | null>(
+    () => (devStateKey ? { ...DEV_PREVIEW_STORY_META } : null),
+  );
   /** 이미지 요청 시점에 React state(storyData)가 아직 비어 있을 수 있어, 파싱 직후 동기로 채움 */
   const storyPayloadRef = useRef<StoryCreationData | null>(null);
   /** [Track2 1b·증분2] 사이드(helper·helpee) 초상 — mount에 1회 병렬 시작, 등장 페이지만 await. 실패=null(현행 폴백). */
