@@ -3,6 +3,10 @@
   "ignoreCommand": "[ -n \"$VERCEL_GIT_COMMIT_REF\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
   "rewrites": [
     {
+      "source": "/s/:token",
+      "destination": "/api/share-og?token=:token"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
