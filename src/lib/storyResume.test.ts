@@ -7,7 +7,11 @@ import {
   hasResumableProgress,
   resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
+  resolveReplayPlan,
+  dropReplayedQuestion,
+  hasUnconsumedPreviewOffer,
 } from './storyResume.ts';
+import { PREVIEW_OFFER_AFTER_QUESTION } from './storyConstants.ts';
 
 test('pickResumeSource: 캐시가 더 최신이면 cache', () => {
   assert.equal(pickResumeSource({ cacheUpdatedAt: 200 }, { dbUpdatedAt: 100 }), 'cache');
@@ -214,4 +218,79 @@ test('🔴 [공유 게이트] 답변 완료 상태에서는 카드도 되살리�
   const msgs = [QC('Q4 누구랑 갈까?', CARDS), U('토끼랑'), BLK('그림 보여줄까?')];
   assert.equal(resolveRestoreChoicePrompt(msgs, [{}, {}, {}, {}], 10), null);
   assert.equal(resolveRestoreChoiceOptions(msgs, [{}, {}, {}, {}], 10), null);
+});
+
+// ── resolveReplayPlan / dropReplayedQuestion — 미답변 턴 서버 재생 (안 C, 2026-08-04) ──
+// 스냅샷 복원을 대체하는 계획 수립. 답변 수 + 1이 곧 "아직 답하지 않은 턴"이다.
+// 상수는 복제하지 않고 원본을 읽는다 — 경계가 옮겨가면 이 테스트가 함께 따라간다.
+const OFFER_Q = PREVIEW_OFFER_AFTER_QUESTION;
+
+test('재생 계획: 답변 수 + 1을 다시 요청하고, 저장분의 그 질문은 걷어낸다', () => {
+  const msgs = [Q('Q1'), U('숲으로'), Q('Q2 어디로 갈까?')];
+  const plan = resolveReplayPlan(msgs, [{}], 10, OFFER_Q);
+  assert.deepEqual(plan, { questionNumber: 2, dropIndex: 2 });
+  assert.deepEqual(dropReplayedQuestion(msgs, plan!.dropIndex), [Q('Q1'), U('숲으로')]);
+});
+
+test('🔴 재생 계획: 이미 답한 질문만 남은 저장본도 다음 턴을 만든다 — 결함2(카드 0장) 해소', () => {
+  // 질문 대기 중 수동 저장(나가기·저장 버튼) = 마지막 AI 질문 뒤에 아이 답변이 있는 상태.
+  // T3 가드가 스냅샷 복원을 막아 탭할 카드가 0장이던 죽은 화면 — 재생은 Q3을 새로 받아온다.
+  const msgs = [Q('Q1'), U('숲으로'), Q('Q2'), U('토끼랑')];
+  const plan = resolveReplayPlan(msgs, [{}, {}], 10, OFFER_Q);
+  assert.deepEqual(plan, { questionNumber: 3, dropIndex: null });
+  // dropIndex null = 걷어낼 질문 없음 → 저장분 그대로 두고 새 턴만 덧붙인다
+  assert.deepEqual(dropReplayedQuestion(msgs, null), msgs);
+});
+
+test('🔴 재생 금지: 미리보기 오퍼 경계(다음 질문 = OFFER_Q)에서는 재생하지 않는다 — 전환 후크 보호', () => {
+  // Q4까지 답한 상태. 재생하면 오퍼를 건너뛰고 Q5를 배달해 무료 미리보기 후크가 사라진다.
+  const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?')];
+  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}, {}], 10, OFFER_Q), null);
+});
+
+test('🔴 재생 금지: 미소비 오퍼가 남아 있으면 경계 밖이어도 재생하지 않는다', () => {
+  // 오퍼 카드가 살아 있는 한 다음 질문 배달은 flushPendingQuestionAfterPreview 소관이다.
+  const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?')];
+  assert.equal(hasUnconsumedPreviewOffer(msgs), true);
+  assert.equal(resolveReplayPlan(msgs, [{}, {}, {}], 10, 99), null);
+});
+
+test('재생 허용: 오퍼가 소비된 뒤(다음 질문 배달됨)에는 정상 재생', () => {
+  const msgs = [Q('Q4'), U('토끼랑'), BLK('그림 보여줄까?'), Q('Q5 게임 질문')];
+  assert.equal(hasUnconsumedPreviewOffer(msgs), false);
+  assert.deepEqual(resolveReplayPlan(msgs, [{}, {}, {}, {}], 10, 99), {
+    questionNumber: 5,
+    dropIndex: 3,
+  });
+});
+
+test('🔴 재생 금지: 완주 저장본은 제목 선택이 이어져야 한다 (재생하면 11번째 질문)', () => {
+  const msgs = [Q('Q10 마지막'), U('안녕!')];
+  assert.equal(resolveReplayPlan(msgs, Array(10).fill({}), 10, OFFER_Q), null);
+});
+
+test('재생 계획: 답변 0개(Q1 화면)면 1번 턴을 재생한다', () => {
+  assert.deepEqual(resolveReplayPlan([Q('Q1 인사')], [], 10, OFFER_Q), {
+    questionNumber: 1,
+    dropIndex: 0,
+  });
+});
+
+test('걷어내기: 질문 뒤에 남은 재시도 안내(block)까지 함께 자른다 — 재생된 질문이 마지막이어야 카드가 붙는다', () => {
+  const msgs = [Q('Q3 질문'), { text: '다시 해볼까?', isAI: true, block: 'retry-notice' }];
+  const plan = resolveReplayPlan(msgs, [{}, {}], 10, OFFER_Q);
+  assert.deepEqual(plan, { questionNumber: 3, dropIndex: 0 });
+  assert.deepEqual(dropReplayedQuestion(msgs, plan!.dropIndex), []);
+});
+
+test('걷어내기: 범위 밖 인덱스는 원본 유지 (저장분과 화면이 어긋나도 파괴 금지)', () => {
+  const msgs = [Q('Q1'), U('숲으로')];
+  assert.deepEqual(dropReplayedQuestion(msgs, 9), msgs);
+  assert.deepEqual(dropReplayedQuestion(msgs, -1), msgs);
+});
+
+test('미소비 오퍼: 오퍼가 아예 없으면 false (일반 턴 재생 막지 않음)', () => {
+  assert.equal(hasUnconsumedPreviewOffer([Q('Q2'), U('숲으로')]), false);
+  assert.equal(hasUnconsumedPreviewOffer([]), false);
+  assert.equal(hasUnconsumedPreviewOffer(null), false);
 });

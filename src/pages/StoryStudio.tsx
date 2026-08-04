@@ -56,6 +56,8 @@ import {
   hasResumableProgress,
   resolveRestoreChoiceOptions,
   resolveCharacterPortraitUrl,
+  resolveReplayPlan,
+  dropReplayedQuestion,
 } from "@/lib/storyResume";
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
 import { shouldDuckBgm } from "@/lib/bgmDucking";
@@ -1901,6 +1903,116 @@ const StoryStudio = () => {
       setShowTitleSelection(true);
       return; // 아래 카드 복원은 무의미 — 답할 질문이 남아 있지 않다
     }
+    // [안 C 2026-08-04] **답변만 진실로 삼는다** — 아직 답하지 않은 턴은 저장분에서 걷어내고
+    // 서버에서 그 턴을 다시 렌더한다(결정론 조립이라 아이가 봤던 질문·버블·카드와 동일).
+    // 재생 불가 상태(완주·미리보기 오퍼 경계)와 재요청 실패는 아래 스냅샷 복원으로 강등된다.
+    //
+    // ⚠️ **companion ON일 때만** 재생한다. 이 설계의 근거가 "서버 조립이 결정론"인데, 그 성질은
+    //    companion 경로에만 있다(OFF/Strong은 gpt-4o가 질문을 새로 쓴다) — OFF에서 재생하면
+    //    아이가 보던 질문이 **다른 문장으로 바뀌고** 유료 호출까지 붙는다. OFF는 스냅샷 그대로.
+    const replay = isCompanionChatEnabled()
+      ? resolveReplayPlan(
+          resume.messages,
+          resume.answers,
+          totalQuestions,
+          PREVIEW_OFFER_AFTER_QUESTION,
+        )
+      : null;
+    if (replay) {
+      void replayPendingTurn(resume, replay);
+      return;
+    }
+    restoreSavedCards(resume);
+  };
+
+  /**
+   * [안 C] 미답변 턴 **서버 재생**. 성공하면 저장분의 그 질문을 걷어내고 방금 받은 턴으로 갈아끼운다.
+   *
+   * ⚠️ 요청 입력은 컴포넌트 state가 아니라 **복원본에서** 읽는다. `restoreFromSavedStory`가 방금
+   *    호출한 setState(변주시드 등)는 이 클로저에 아직 반영되지 않아, state를 읽으면 **다른 시드로**
+   *    턴이 렌더된다(= 아이가 보던 배경·목표쌍이 바뀐다. dbResume.ts ADR-0020과 같은 사고).
+   *
+   * 실패(네트워크·429·402)하면 기존 스냅샷 복원으로 강등한다 — 저장 카드가 있으면 그걸 되살리고,
+   * 없으면 기존 폴백 카드가 깔린다. 즉 재생은 **개선이지 새 단일 장애점이 아니다.**
+   */
+  const replayPendingTurn = async (
+    resume: Omit<SavedStory, 'id' | 'savedAt'>,
+    plan: { questionNumber: number; dropIndex: number | null },
+  ) => {
+    const qa = resume.answers ?? [];
+    const characterPayload = toEdgeCharacterPayload(
+      resume.character as { id?: unknown; name: string } | null | undefined,
+      resume.customCharacter,
+    );
+    // 이름조차 없는 저장분은 서버가 턴을 렌더할 수 없다 — 스냅샷 복원이 그나마 낫다.
+    if (!characterPayload) { restoreSavedCards(resume); return; }
+    setIsLoading(true);
+    try {
+      const response = await fetchWithTimeout(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/story-questions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({
+            previousAnswers: qa,
+            currentQuestionNumber: plan.questionNumber,
+            totalQuestions,
+            character: characterPayload,
+            storyTheme: resume.storyTheme || storyTheme || "adventure",
+            storyLevel: resume.storyLevel || "sprout",
+            childName: isCompanionChatEnabled() ? (resume.customCharacter?.authorName ?? undefined) : undefined,
+            variationSeed:
+              typeof resume.variationSeed === "number"
+                ? ((resume.variationSeed % 4) + 4) % 4
+                : undefined,
+          }),
+        },
+        45_000,
+      );
+      if (!response.ok) throw new Error(`story-questions ${response.status}`);
+      const data = await response.json();
+      const displayText = stripChoiceLines((data.question || "").trim());
+      if (!displayText) throw new Error("empty question");
+
+      setMessages((prev) => [
+        ...dropReplayedQuestion(prev, plan.dropIndex),
+        buildAiQuestionMessage(`ai-q-${plan.questionNumber}`, displayText, data.sayBubbles),
+      ]);
+      setCurrentQuestion(plan.questionNumber);
+      setPiecesFilled(piecesForQuestion(plan.questionNumber));
+      prefetchBranchHints(
+        displayText,
+        qa,
+        data.hints,
+        data.hintType,
+        Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined,
+      );
+      if (plan.questionNumber >= PORTRAIT_PREFETCH_AFTER_QUESTION) startPortraitPrefetch(data.cast);
+      if (data.coverHelpee) startPortraitPrefetch({ helpee: data.coverHelpee });
+    } catch (error) {
+      // 강등 — 저장분이 그대로 이어진다(카드는 저장분 → 폴백 순).
+      console.warn("[resume] 턴 재생 실패 — 스냅샷 복원으로 강등:", error);
+      restoreSavedCards(resume);
+      // 저장분에도 되살릴 질문이 없으면(= 질문 대기 중 저장된 기록) 카드가 0장이라 탭할 것이 없다.
+      // 여기서 폴백 카드를 깔면 **이미 답한 질문에 두 번째 답이 기록**되므로(T3 가드가 막는 바로 그것)
+      // 카드 대신 어른 채널로 알린다 — 재진입하면 재생을 다시 시도한다(기록은 멀쩡하다).
+      if (!resolveRestoreChoicePrompt(resume.messages, resume.answers, totalQuestions)) {
+        toast({
+          title: "이야기를 불러오지 못했어요",
+          description: "네트워크를 확인하고 책장에서 다시 이어주세요.",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /** 저장분 스냅샷으로 카드를 되살리는 기존 경로 — 재생 불가·재생 실패의 강등 대상. */
+  const restoreSavedCards = (resume: Omit<SavedStory, 'id' | 'savedAt'>) => {
     // [P0-4] 선택 카드 복원 — 없으면 이어하기·새로고침 후 탭할 것이 0개가 되어 이야기가 죽는다.
     // 자유입력이 제거돼 있어(:2586 D2) 카드가 유일한 입력 수단이고, 카드를 채우는 유일한 함수
     // prefetchBranchHints의 호출부 4곳은 전부 "질문 생성 응답 직후"라 복원 경로엔 없었다.
