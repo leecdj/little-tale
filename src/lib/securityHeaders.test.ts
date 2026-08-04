@@ -37,7 +37,7 @@ test("HSTS: preload는 넣지 않는다 — 서브도메인 전수 HTTPS 확인 
   assert.ok(!/preload/.test(hsts), "preload가 들어갔다 — 되돌리기 어려운 one-way 결정");
 });
 
-test("CSP는 Report-Only로만 — enforce하면 PDF 다운로드(인라인 스타일)가 깨진다", () => {
+test("CSP는 Report-Only로만 — enforce하면 Tailwind 런타임 인라인 스타일이 깨진다", () => {
   assert.ok(get("Content-Security-Policy-Report-Only"), "Report-Only CSP가 없다");
   assert.ok(
     !get("Content-Security-Policy"),
@@ -59,10 +59,10 @@ test("CSP의 Supabase 오리진이 실제 프로젝트와 일치 — 어긋나�
   }
 });
 
-test("style-src 'unsafe-inline'은 제거 불가 — Tailwind 런타임 + jsPDF 인라인 스타일 의존", () => {
+test("style-src 'unsafe-inline'은 제거 불가 — Tailwind 런타임 인라인 스타일 의존", () => {
   const csp = get("Content-Security-Policy-Report-Only") ?? "";
   const styleSrc = csp.split(";").find((s) => s.trim().startsWith("style-src")) ?? "";
-  assert.match(styleSrc, /'unsafe-inline'/, "빼면 PDF 다운로드가 깨진다");
+  assert.match(styleSrc, /'unsafe-inline'/, "빼면 Tailwind 런타임 스타일이 깨진다");
 });
 
 test("script-src에 'unsafe-eval'/'unsafe-inline'이 없다 — 외부 스크립트 0건이라 불필요", () => {

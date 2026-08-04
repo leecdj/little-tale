@@ -151,7 +151,11 @@ test("[위험6] 계기판 스테이지 4종이 배선돼 있다 (사라지면 �
   }
 
   const preview = stripComments(at("pages", "PreviewStory.tsx"));
-  for (const stage of ["preview_reached", "image_retry_clicked", "share_created", "pdf_downloaded", "error_shown"]) {
+  // [2026-08-04] `pdf_downloaded`를 이 목록에서 뺐다 — PDF 기능 자체를 걷어냈으므로
+  // "발화가 사라지면 안 된다"는 계약이 더 이상 성립하지 않는다(이벤트 키는 과거 구간
+  // 표시를 위해 `funnelClient.ts`에 은퇴 표시와 함께 남아 있다). 이 가드가 지키는 것은
+  // **살아 있는 기능의 계측**이지 키의 존재가 아니다.
+  for (const stage of ["preview_reached", "image_retry_clicked", "share_created", "error_shown"]) {
     assert.ok(preview.includes(`trackFunnel("${stage}")`),
       `프런트 계측 ${stage}가 사라졌다 — 전환율 분모 또는 가치 실현·실패 신호를 잃는다`);
   }

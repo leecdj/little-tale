@@ -253,7 +253,8 @@ export const STAGE_LABEL: Record<string, string> = {
   game_cleared: '게임 완주',
   share_created: '공유 링크 만듦',
   share_viewed: '공유 링크 열림',
-  pdf_downloaded: 'PDF 저장',
+  // 은퇴(2026-08-04 기능 제거) — 과거 구간 표시용으로만 남는다
+  pdf_downloaded: 'PDF 저장(종료)',
   error_shown: '오류 화면 봄',
   image_retry_clicked: '그림 다시 만들기',
   hint_card_art_missing: '힌트 카드 폴백',

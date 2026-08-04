@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
-import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Palette, Loader2, Share2, Volume2, VolumeX } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
@@ -296,7 +296,6 @@ const PreviewStory = () => {
   const devStateKey = devPreviewState();
   const devDoneImages = devStateKey === "paid-complete" ? STORYBOOK_PAGE_COUNT : STORYBOOK_PAGE_COUNT - 2;
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(devPopupKey === "edit");
-  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   /** 취소 진행 상태 — 공유와 분리한다(같이 쓰면 취소 중에 "링크 만드는 중…"이 뜬다, 검수 지적). */
   const [isRevoking, setIsRevoking] = useState(false);
@@ -325,7 +324,7 @@ const PreviewStory = () => {
    * - `paidScope`: 이 배치가 **유료 스코프**에서 시작됐나. 없으면 무료 4장 배치의 종료 상태를
    *   결제 직후 화면이 물려받아 "이미지 0장인데 완성됐어요"를 띄운다(2026-07-30 실사고).
    * - `exhausted`: 재시도 예약 없이 끝났나 = **더 만들 계획이 없다.** 영구 실패 시에도
-   *   책장·PDF·공유 진입로를 열어주기 위한 정직한 폴백의 근거.
+   *   책장·공유 진입로를 열어주기 위한 정직한 폴백의 근거.
    */
   const [imageGenStats, setImageGenStats] = useState<{
     status: "idle" | "running" | "done";
@@ -510,6 +509,12 @@ const PreviewStory = () => {
           //   "불러오는 중" 자리표시가 **영구 고착**된다(토스트는 몇 초 뒤 사라져 막다른 길).
           //   에러를 상태로 올려 재시도 버튼이 있는 화면을 준다.
           setDbLoadError(true);
+          // [계측 2026-08-04] 사용자에게 **보인** 실패. 3rd-party 에러 트래킹이 0건이라
+          // 이게 "사람이 겪었나"의 유일한 신호다(launchCriticalGuards 위험6).
+          // 원래 이 화면의 발화점은 PDF 저장 실패였는데, 그 기능을 걷어내며 함께 사라졌다 —
+          // 책이 안 열리는 것은 그보다 훨씬 무거운 실패라 여기가 제자리다.
+          trackFunnel("error_shown");
+          trackFunnel("err_book");
           toast({ title: "잠시 후 다시 시도해주세요", description: "동화책을 불러오지 못했어요", variant: "destructive" });
           return;
         }
@@ -1617,23 +1622,6 @@ const PreviewStory = () => {
     }
   };
 
-  const handleDownloadPdf = async () => {
-    setIsDownloadingPdf(true);
-    try {
-      const { generateStoryPdf } = await import("@/lib/generateStoryPdf");
-      await generateStoryPdf(storyPagesRef.current, storyTitle, storyPagesRef.current[0]?.imageUrl);
-      // [계측] 성공한 뒤에만 센다 — await 앞에서 세면 실패한 다운로드도 "가치 실현"으로 잡힌다.
-      trackFunnel("pdf_downloaded");
-    } catch (e) {
-      console.error("PDF 생성 실패:", e);
-      // [계측] 사용자에게 **보인** 실패. 서버 로그와 달리 "사람이 겪었나"를 센다.
-      trackFunnel("error_shown");
-      toast({ title: "PDF 생성 실패", description: "잠시 후 다시 시도해주세요.", variant: "destructive" });
-    } finally {
-      setIsDownloadingPdf(false);
-    }
-  };
-
   // 익명 유저 계정 생성(1단계) — 성공 시 결제 시트로 전환. 스토리 소유권 유지를 위해
   // 새 세션 로그인이 아니라 upgradeToEmailAccount(updateUser)로 익명 user.id를 보존한다.
   const kakaoEnabled = isKakaoLoginEnabled();
@@ -2524,7 +2512,7 @@ const PreviewStory = () => {
      * **결제한 모바일 사용자를 가둬 놓고 있었다.** 완성 섹션은 2026-07-11부터 모바일에도
      * 렌더되는데(`hasPaidDigital || !isMobile`), 11일 뒤 들어온 이 고정이 그 유일한 도달
      * 경로(페이지 스크롤)를 막았다 — 카드는 DOM에 있는데 스크롤이 차단돼
-     * **내 책장·PDF 저장·책 공유·서베이가 전부 손에 닿지 않았다**(390×844 실측:
+     * **내 책장·책 공유·서베이가 전부 손에 닿지 않았다**(390×844 실측:
      * scrollHeight 1683 / clientHeight 736, 유일한 출구는 히스토리 back).
      *
      * 그래서 **결제 후에만** 잠금을 푼다. 07-22의 의도는 그대로 지켜진다:
@@ -3178,7 +3166,7 @@ const PreviewStory = () => {
                     같은 화면 하단 고정 툴바의 "읽어줄게요"가 hero라, 여기도 hero면 오렌지 2개가
                     세로로 인접해 위계가 사라진다(편집장 지적 — PostPaySurvey.tsx 주석의 같은 건).
                     [2026-07-31 CEO 확정] sky 테두리+25% 워시도 뺀다 — 파란 버튼 하나만 톤이 달라
-                    아래 PDF·공유와 한 묶음으로 안 읽혔다. 셋 다 **같은 outline 색**으로 통일하고,
+                    아래 공유와 한 묶음으로 안 읽혔다. 같은 outline 색으로 통일하고,
                     위계는 색이 아니라 **크기**가 만든다(h-12 전폭 vs h-11 반폭)
                     — DESIGN.md §"굵기 대신 크기·색·여백".
                     🚫 mint/secondary/sky 금지 — 민트는 AI 아바타 전용, sky는 위 이유로 기각. */}
@@ -3199,40 +3187,25 @@ const PreviewStory = () => {
                   </Button>
                 )}
 
-                {/* 보조 액션 — 나란히. 전폭 버튼으로 두면 주 CTA와 무게가 같아져 위계가 사라진다. */}
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={handleDownloadPdf}
-                    disabled={isDownloadingPdf}
-                    className="rounded-full h-11 text-[13px] font-semibold"
-                  >
-                    {/* PDF는 이미지 20장을 합치므로 가장 오래 걸린다 — 아이콘을 스피너로 바꿔
-                        "돌고 있음"을 아이콘으로도 말한다(라벨만 바뀌면 멈춘 걸로 읽힌다). */}
-                    {isDownloadingPdf ? (
-                      <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
-                    ) : (
-                      <Download className="w-4 h-4 mr-1 shrink-0" />
-                    )}
-                    <span className="truncate">{isDownloadingPdf ? "만드는 중…" : "PDF 저장"}</span>
-                  </Button>
-                  {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10). */}
-                  <Button
-                    variant="outline"
-                    onClick={handleShare}
-                    disabled={isSharing || isRevoking}
-                    className="rounded-full h-11 text-[13px] font-semibold"
-                  >
-                    {isSharing ? (
-                      <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
-                    ) : (
-                      <Share2 className="w-4 h-4 mr-1 shrink-0" />
-                    )}
-                    <span className="truncate">
-                      {isSharing ? "만드는 중…" : activeShareUrl ? "링크 복사" : "책 공유"}
-                    </span>
-                  </Button>
-                </div>
+                {/* 보조 액션 — PDF 저장을 걷어낸 뒤(2026-08-04) 공유 하나만 남았다.
+                    2열 그리드를 그대로 두면 반쪽 버튼이 왼쪽에 붙어 잘린 레이아웃처럼 보이므로
+                    전폭으로 되돌린다. 위계는 위 CTA와 **크기**로 유지된다(h-12 vs h-11). */}
+                {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10). */}
+                <Button
+                  variant="outline"
+                  onClick={handleShare}
+                  disabled={isSharing || isRevoking}
+                  className="w-full rounded-full h-11 text-[13px] font-semibold"
+                >
+                  {isSharing ? (
+                    <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
+                  ) : (
+                    <Share2 className="w-4 h-4 mr-1 shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isSharing ? "만드는 중…" : activeShareUrl ? "링크 복사" : "책 공유"}
+                  </span>
+                </Button>
 
                 {/* 부가 정보는 액션 아래 작게 — 위에 두면 버튼까지 시선이 늦게 닿는다. */}
                 {/* [T1] 구 문구 "그림은 계속 만들어지고 있어요"는 이 카드가 생성 중에도 뜨던
@@ -3559,7 +3532,7 @@ const PreviewStory = () => {
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화와 PDF를 완성해 내 책장에 저장합니다.
+                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
                 </DialogDescription>
               </DialogHeader>
               <ParentalGate onVerified={() => setAdultVerified(true)} />
@@ -3583,7 +3556,7 @@ const PreviewStory = () => {
                     체크리스트로 이미 말하고 있어 중복이었다. a11y용으로만 남긴다
                     (Radix Dialog는 Description이 없으면 aria-describedby 경고를 낸다). */}
                 <DialogDescription className="sr-only">
-                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화와 PDF를 완성해 내 책장에 저장합니다.
+                  전체 {STORYBOOK_PAGE_COUNT}페이지 삽화를 완성해 내 책장에 저장합니다.
                 </DialogDescription>
               </DialogHeader>
               {/* grid-cols-[minmax(0,1fr)] — DialogContent와 같은 이유(그 주석 참조). 중첩 grid라

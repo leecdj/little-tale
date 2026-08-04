@@ -122,7 +122,7 @@ export type CompletionCardState = null | { kind: "complete" } | { kind: "partial
  *   배치 상태는 프록시다 — 계약(존재=목표)은 `imagesDone >= totalPages` 하나뿐이므로 그걸 쓴다.
  *
  * 폴백(partial)이 필요한 이유: Gemini 503 등으로 몇 장이 영구 실패하면 imagesDone이 영원히
- * totalPages에 못 닿아 **돈 낸 사람의 책장·PDF·공유 진입로가 전부 막힌다.** 그래서 "더 만들
+ * totalPages에 못 닿아 **돈 낸 사람의 책장·공유 진입로가 전부 막힌다.** 그래서 "더 만들
  * 계획이 없음(batchExhausted)"이 확정되면 정직한 다른 문구로 카드를 연다.
  * `batchPaidScope`가 없으면 무료 배치의 종료 상태를 물려받아 결제 직후 또 거짓말을 한다.
  */
