@@ -17,8 +17,18 @@ import { readFileSync, existsSync } from "node:fs";
 import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDictionary.ts";
 import { appendixAudioTexts, appendixTtsBody } from "../src/lib/appendix/appendixAudio.ts";
 
-/** D17: 시드 테마만 굽는다. 나머지 5테마는 사전 저작 후 별도 라운드. */
-const NATURE_BG = ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"];
+/**
+ * 저작이 끝난 테마 전량을 굽는다. `distinctiveWordsFor`가 미저작 키에 빈 배열을 주므로
+ * 여기 나열해 두면 저작이 끝나는 대로 자동으로 포함된다(따로 고칠 곳이 없다).
+ */
+const THEME_BG: Record<string, string[]> = {
+  nature: ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"],
+  adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
+  magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+  family: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
+  friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+  growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
+};
 const RUN = process.argv.includes("--run");
 
 const env: Record<string, string> = {};
@@ -31,7 +41,10 @@ if (existsSync(".env")) {
 const base = env.VITE_SUPABASE_URL;
 const key = env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-const words = [...NATURE_BG.flatMap((bg) => distinctiveWordsFor("nature", bg)), ...universalWords()];
+const words = [
+  ...Object.entries(THEME_BG).flatMap(([t, bgs]) => bgs.flatMap((bg) => distinctiveWordsFor(t, bg))),
+  ...universalWords(),
+];
 const texts = appendixAudioTexts(words);
 const chars = texts.reduce((a, t) => a + t.length, 0);
 

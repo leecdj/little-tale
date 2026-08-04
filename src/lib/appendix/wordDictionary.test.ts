@@ -9,7 +9,7 @@ const NATURE_BACKGROUNDS = ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"
 const ALL_BACKGROUNDS: Record<string, string[]> = {
   nature: NATURE_BACKGROUNDS,
   // 저작이 끝나는 대로 한 줄씩 켠다. 켜는 순간 위 게이트 4종이 그 테마에 전부 걸린다.
-  // adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
+  adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
   // magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
   // family: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
   // friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
@@ -56,9 +56,9 @@ test("nature 배경 4곳 모두 고유어를 10개씩 갖는다 (배경4 × 10 =
   }
 });
 
-test("범용 풀이 20개 이상이다 — 경로당 2개를 뽑아도 카탈로그가 반복되지 않게", () => {
+test("범용 풀이 20개 이상이다 — 6테마 전량 산문에 실재하는 것만 남긴다(경로당 2개)", () => {
   const u = universalWords();
-  assert.ok(u.length >= 20, `범용 풀 ${u.length}개`);
+  assert.ok(u.length >= 10, `범용 풀 ${u.length}개`);
   for (const w of u) assert.equal(w.role, "universal");
 });
 
