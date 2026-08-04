@@ -189,7 +189,7 @@
   },
   {
     "key": "adventure.inviteChat",
-    "value": "막 신나는 탐험을 떠나려던 참이야! {이름}도 같이 가면 백배 더 신날 거야!"
+    "value": "막 신나는 탐험을 떠나려던 참이야! {이름:이도} 같이 가면 백배 더 신날 거야!"
   },
   {
     "key": "family.cs10.crisisIntroChat",
@@ -389,7 +389,7 @@
   },
   {
     "key": "family.inviteChat",
-    "value": "오늘은 신나는 놀이를 할 거야! {이름}도 같이 하면 정말 재밌겠지!"
+    "value": "오늘은 신나는 놀이를 할 거야! {이름:이도} 같이 하면 정말 재밌겠지!"
   },
   {
     "key": "friendship.cs10.crisisIntroChat",
@@ -597,7 +597,7 @@
   },
   {
     "key": "friendship.inviteChat",
-    "value": "막 밖에서 신나게 놀 준비 중이었어! {이름}도 같이 하면 재미난 일이 벌어질꺼야!"
+    "value": "막 밖에서 신나게 놀 준비 중이었어! {이름:이도} 같이 하면 재미난 일이 벌어질꺼야!"
   },
   {
     "key": "growth.cs16.crisisIntroChat",
@@ -793,7 +793,7 @@
   },
   {
     "key": "growth.farewellSignalChat",
-    "value": "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐… 자전거가 아쉬운 듯 살랑거려!"
+    "value": "어느새 해님이 집에 갈 준비를 하네. 오늘 도전은 여기까지인가 봐…"
   },
   {
     "key": "growth.greetingsChat[0]",
@@ -813,7 +813,7 @@
   },
   {
     "key": "growth.inviteChat",
-    "value": "오늘은 뭔가 새로운 걸 해내고 싶어! {이름}도 같이라면 힘이 불끈 날 것 같아!"
+    "value": "오늘은 뭔가 새로운 걸 해내고 싶어! {이름:이도} 같이라면 힘이 불끈 날 것 같아!"
   },
   {
     "key": "magic.cs10.crisisIntroChat",
@@ -997,7 +997,7 @@
   },
   {
     "key": "magic.inviteChat",
-    "value": "방금 막 신나는 마법 모험을 떠나려 했어! {이름}도 함께 가면 백배 더 즐거울 거야!"
+    "value": "방금 막 신나는 마법 모험을 떠나려 했어! {이름:이도} 함께 가면 백배 더 즐거울 거야!"
   },
   {
     "key": "nature.cs10.crisisIntroChat",
@@ -1133,6 +1133,6 @@
   },
   {
     "key": "nature.inviteChat",
-    "value": "방금 산책을 하려던 참이야! {이름}도 같이 가면 재미있는 일이 잔뜩 있을 거야!"
+    "value": "방금 산책을 하려던 참이야! {이름:이도} 같이 가면 재미있는 일이 잔뜩 있을 거야!"
   }
 ]

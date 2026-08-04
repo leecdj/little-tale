@@ -440,3 +440,35 @@ test("아이 노출 필드에 미치환 토큰 0 — subNameTokens 미지원 토
   }
   assert.deepEqual(leaks, [], `미치환 토큰 노출:\n${leaks.join("\n")}`);
 });
+
+// ── 맨 토큰 뒤 조사 금지 (2026-08-04 편집장 지적) ──
+// `{이름}`/`{주인공}`은 이름을 **그대로** 꽂는다. 뒤에 조사를 손으로 붙이면 받침 규칙이 죽는다:
+//   "{이름}도" → 주은도(✗ 주은이도) · parentTalk의 "{이름}이도" → 하나이도(✗ 하나도)
+// 조사가 필요하면 반드시 조사쌍 토큰(`{이름:이도}` 등)을 써서 josa()가 결정하게 한다.
+test("맨 이름 토큰 뒤에 조사를 손으로 붙이지 않는다 — 받침 규칙이 죽는다", () => {
+  const BARE_JOSA = /\{(?:이름|주인공)\}(?:이|가|은|는|을|를|도|와|과|랑|아|야)/;
+  const bad: string[] = [];
+  const walk = (node: unknown, path: string) => {
+    if (typeof node === "string") {
+      if (BARE_JOSA.test(node)) bad.push(`${path}: ${node.slice(0, 60)}`);
+      return;
+    }
+    if (Array.isArray(node)) return node.forEach((v, i) => walk(v, `${path}[${i}]`));
+    if (node && typeof node === "object") {
+      for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
+    }
+  };
+  walk(PALETTES_V2, "PALETTES_V2");
+  walk(PALETTES, "PALETTES");
+  assert.deepEqual(bad, [], `맨 토큰+조사:\n${bad.join("\n")}`);
+});
+
+test("책 조립의 우리→주인공 치환도 조사쌍을 쓴다 — 무받침 이름에서 깨지지 않는다", async () => {
+  const { subNameTokens } = await import("./companionTemplates.ts");
+  // bookSafe/bookVoiceResult가 "우리도"를 바꾼 결과가 그대로 책에 들어간다.
+  for (const heroName of ["반짝", "루나"]) {
+    const rendered = subNameTokens("{주인공:이도} 폴짝 뛰었어요.", "민준", heroName);
+    assert.ok(!rendered.includes("{"), `미치환: ${rendered}`);
+    assert.equal(rendered, heroName === "반짝" ? "반짝이도 폴짝 뛰었어요." : "루나도 폴짝 뛰었어요.");
+  }
+});

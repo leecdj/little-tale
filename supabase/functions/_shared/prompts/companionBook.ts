@@ -49,7 +49,7 @@ function bookSafe(s: string | undefined): string {
   // "네가 " 아이 지칭은 어절 시작에서만 매치 — "그네가"(family s3·friendship s0 무대) 오탐 방지 (2026-07-08 발견).
   if (t.includes("{이름") || t.includes("네 덕분") || /(^|[^가-힣])네가\s/.test(t)) return "";
   return t.replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
-    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
+    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공:이도}")
     .replace(/우리 손/g, "{주인공} 손");
 }
 
@@ -66,7 +66,7 @@ function bookVoiceResult(raw: string | undefined): string {
   const kept = parts.filter((s) => !(s.includes("{이름") || s.includes("네 덕분") || /(^|[^가-힣])네가\s/.test(s)));
   let t = kept.join(" ")
     .replace(/우리가/g, "{주인공:이가}").replace(/우리는/g, "{주인공:이는}")
-    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공}도")
+    .replace(/우리를/g, "{주인공:을를}").replace(/우리한테/g, "{주인공}한테").replace(/우리도/g, "{주인공:이도}")
     .replace(/우리 손/g, "{주인공} 손");
   t = t
     // [2026-07-13] ㅆ받침 과거형 전반(-왔다·-넜다·-랐다·-았다·-었다…) → 존댓말. 육안 검수에서 "나왔다!"·"건넜다!" 잔재 발견.
