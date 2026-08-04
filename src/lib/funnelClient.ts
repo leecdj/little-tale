@@ -102,6 +102,12 @@ const SENT_KEY_PREFIX = 'funnel_sent_';
 
 /** 유입 출처를 담아 두는 세션 키. 값은 `^[a-z0-9]{1,12}$`로 정제된 짧은 라벨뿐이다. */
 const SRC_KEY = 'funnel_src';
+/**
+ * 공유 링크 귀속 토큰. **개인 식별자가 아니다** — 부모가 만든 링크의 ID이지
+ * 방문자의 신분증이 아니라, "이 결제가 어느 링크에서 왔나"만 답한다.
+ * 서버는 이 토큰을 저장하지 않는다(share id로 바꿔 넣는다 — 토큰은 책을 여는 비밀이다).
+ */
+const REF_KEY = 'funnel_ref';
 
 /**
  * 유입 출처 라벨을 세션에 기억한다. **랜딩에서 한 번만** 부른다.
@@ -129,8 +135,22 @@ export function captureFunnelSource(search: string): void {
     // 먼저 기록된 출처를 이긴다 — 세션 중 링크를 다시 타도 최초 유입이 진실이다.
     if (sessionStorage.getItem(SRC_KEY)) return;
     sessionStorage.setItem(SRC_KEY, clean);
+
+    // 공유 귀속 토큰도 같은 자리에서 줍는다(`?src=share&ref=<token>`).
+    // 출처와 함께 와야 의미가 있으므로 같은 가드 안에 둔다.
+    const ref = new URLSearchParams(search).get('ref');
+    if (ref && /^[A-Za-z0-9_-]{16,128}$/.test(ref)) sessionStorage.setItem(REF_KEY, ref);
   } catch {
     /* 계측은 절대 본 흐름을 죽이지 않는다 */
+  }
+}
+
+/** 이 세션을 데려온 공유 링크 토큰. 없으면 undefined. 결제 발급 때 서버로 넘긴다. */
+export function funnelReferral(): string | undefined {
+  try {
+    return sessionStorage.getItem(REF_KEY) ?? undefined;
+  } catch {
+    return undefined;
   }
 }
 

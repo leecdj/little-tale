@@ -4,6 +4,8 @@ import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
 import { DIGITAL_STORY_PRICE_KRW } from "../_shared/pricing.ts";
+// 공유 귀속 — 토큰 형식 검증만 재사용한다(비밀은 저장하지 않고 share id로 바꾼다).
+import { isWellFormedToken } from "../_shared/shareLink.ts";
 
 /**
  * create-payment-order — 결제창을 열기 *전에* 서버가 주문 원장을 발급한다.
@@ -38,7 +40,7 @@ serve(async (req) => {
       return errorResponse("unauthorized", 401);
     }
 
-    let body: { storyId?: string } = {};
+    let body: { storyId?: string; referredByShare?: string } = {};
     try {
       body = await req.json();
     } catch {
@@ -125,12 +127,37 @@ serve(async (req) => {
       });
     }
 
+    /**
+     * [공유 귀속 2026-08-04 · P5] 이 결제를 데려온 공유 링크를 기록한다.
+     *
+     * 왜 방문자 식별자를 만들지 않는가: 필요한 것은 "이 방문자가 누구인가"가 아니라
+     * **"이 결제가 어느 링크에서 왔나"**다. 토큰은 부모가 만든 링크의 ID이지
+     * 방문자의 신분증이 아니라, 처리방침의 "행태 추적 도구 미사용"을 건드리지 않는다.
+     *
+     * 🔴 **토큰이 아니라 share id를 저장한다.** 토큰은 그 자체로 책을 여는 비밀이라
+     * (평문 저장), 두 번째 테이블에 복제하면 유출면이 두 배가 된다.
+     *
+     * 실패는 전부 조용한 null이다 — 귀속은 있으면 좋은 정보이지 결제의 조건이 아니다.
+     * 여기서 400을 던지면 잘못된 ref 하나가 **결제를 막는다**.
+     */
+    let referredByShare: string | null = null;
+    if (isWellFormedToken(body.referredByShare)) {
+      const { data: refShare } = await admin
+        .from("story_shares")
+        .select("id")
+        .eq("token", body.referredByShare)
+        .is("revoked_at", null)
+        .maybeSingle();
+      referredByShare = (refShare as { id?: string } | null)?.id ?? null;
+    }
+
     const { data: order, error: insErr } = await admin
       .from("payment_orders")
       .insert({
         story_id: owned.storyId,
         user_id: user.id,
         amount: DIGITAL_STORY_PRICE_KRW,
+        ...(referredByShare ? { referred_by_share: referredByShare } : {}),
       })
       .select("id")
       .single();

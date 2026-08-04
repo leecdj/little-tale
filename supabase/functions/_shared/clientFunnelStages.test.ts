@@ -128,8 +128,11 @@ test("🔴 [P5] 공유 유입이 유입경로 목록에 있다 — 바이럴 계
 
 test("🔴 [P5] 공유 뷰어 CTA가 출처를 달고 홈으로 보낸다 — 끊기면 K가 0이 된다", () => {
   const viewer = readFileSync(join(repoRoot, "src", "pages", "SharedStory.tsx"), "utf8");
-  assert.match(viewer, /navigate\("\/\?src=share"\)/,
+  assert.match(viewer, /navigate\(`\/\?src=share/,
     "공유 뷰어의 '만들기' CTA가 출처 없이 홈으로 보낸다 — 그 방문이 어디서 왔는지 알 수 없다");
+  // [귀속 2026-08-04] 출처만으로는 "어느 링크였나"를 모른다 — K가 근사치에 머문다.
+  assert.match(viewer, /&ref=\$\{encodeURIComponent\(token\)\}/,
+    "CTA가 공유 토큰을 넘기지 않는다 — 결제 귀속이 끊겨 K가 기간 비율로 되돌아간다");
 });
 
 test("🔴 [P5] shared-story가 열람을 퍼널에도 올린다 — 링크별 카운터로는 비율을 못 낸다", () => {
@@ -139,4 +142,19 @@ test("🔴 [P5] shared-story가 열람을 퍼널에도 올린다 — 링크별 �
   // PII 0 — 토큰·스토리ID가 계측으로 새면 공유 링크가 개인 추적 수단이 된다.
   assert.ok(!/bumpFunnel\([^)]*token/.test(edge), "계측에 토큰이 실린다 — PII 0 위반");
   assert.ok(!/bumpFunnel\([^)]*story/i.test(edge), "계측에 스토리 식별자가 실린다 — PII 0 위반");
+});
+
+test("🔴 [귀속] 서버는 공유 **토큰이 아니라 id**를 저장한다 — 토큰은 책을 여는 비밀이다", () => {
+  const edge = readFileSync(
+    join(repoRoot, "supabase", "functions", "create-payment-order", "index.ts"), "utf8");
+  assert.match(edge, /isWellFormedToken\(body\.referredByShare\)/, "토큰 형식 검증이 없다");
+  assert.match(edge, /\.select\("id"\)[\s\S]{0,120}\.eq\("token", body\.referredByShare\)/,
+    "토큰 → share id 변환이 없다");
+  assert.ok(
+    !/referred_by_share:\s*body\./.test(edge),
+    "토큰을 원장에 그대로 넣는다 — 비밀이 두 테이블에 복제되어 유출면이 두 배가 된다",
+  );
+  // 귀속은 결제의 조건이 아니다 — 잘못된 ref 하나가 결제를 막으면 안 된다.
+  assert.ok(!/referredByShare[\s\S]{0,160}errorResponse/.test(edge),
+    "잘못된 ref가 결제를 막는다 — 귀속은 있으면 좋은 정보이지 결제의 조건이 아니다");
 });
