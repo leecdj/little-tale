@@ -13,6 +13,8 @@
 |---|---|---|
 | **6테마 재저작 (챗→책 20p→미리보기)** | **챗 재저작 진행 중(편집장)** — 완료 시 커플링 3종 갱신(`companionCoverArt`·`companionCoverCrisis`·`previewTeaserProse`) + DEFER 재유입(조연 43장·helper 지시서·uncast 2차·안전 judge·표지 저작 갱신) | `docs/superpowers/specs/2026-08-03-six-theme-rewrite-plan.md` |
 | **책 부록 5장 (4~8세 단어학습)** | 설계 v2 확정(5장·여정·시청각 기준) · **Phase 1(읽기 위치 바) 완료**(PR#900 · 프로덕션 배포 READY 실측 · 이력 = `history/sprint-log/2026-08-04-reading-position-bar.md`) · **Phase 2a~2d 완료**(사전·슬롯 1·2·4·5·부록 지도) · **낱말 사전 6테마 전량 저작 완료**(PR#929·930·931·933·936 + growth = 250 표제어 = 고유 240 + 범용 10). 다음 = ⑴**슬롯 3 조각 게임**(선행조건 U9가 6테마 전 경로에서 성립 — `game-design` 스킬 먼저) ⑵**TTS 씨딩 `--run` 1회**(500건·6,856자, 캐시 히트는 0원) ⑶진입 아르페지오 중단(스펙 §7.2 ④ — 청취 판정이라 사람 몫). 본문 15p 재편과 **분리**돼 있다(불변식 6·S11이 본문 페이지 수 참조 0건을 강제) | `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` + `plans/2026-08-04-reading-position-bar.md` |
+| **6테마 재저작 (챗→책 20p→미리보기)** | **①챗 종결(편집장 선언 2026-08-04 · 6테마 v7 라이브)** — 이력 = `history/sprint-log/2026-08-04-chat-rewrite-closed.md` · **②책 20p = 별도 세션에서 진행**(편집장 지정) · ③미리보기는 `⏳재저작-책` 대기 | `docs/superpowers/specs/2026-08-03-six-theme-rewrite-plan.md` |
+| **책 부록 5장 (4~8세 단어학습)** | 설계 v2 확정(5장·여정·시청각 기준) · **Phase 1(읽기 위치 바) 완료**(PR#900 · 프로덕션 배포 READY 실측 · 이력 = `history/sprint-log/2026-08-04-reading-position-bar.md`) · 다음 = **Phase 2**(사전 + 슬롯 1 + 무대·CTA = 전환 가설 최소 단위, 계획 미작성). 본문 15p 재편과 **분리**돼 있다(불변식 6·S11이 본문 페이지 수 참조 0건을 강제) | `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` + `plans/2026-08-04-reading-position-bar.md` |
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = LATER(QA 3건·후반 붕괴 원인 축) | `docs/superpowers/specs/2026-07-09-sprout-reliability-layered-roadmap.md` + `2026-07-17-scene-spec-image-pipeline-design.md` |
 | P3 strong 확장 | ❌ 폐기 (ADR-0018 — 재개 없음) | `docs/decisions/0018-strong-retired-sprout-unified.md` |
 | 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = NEXT(tts 결제 검증·레이트리밋 계정 축)·DEFER(W3·W5) | `docs/audits/2026-07-28-security-remediation-plan.md` |
@@ -25,7 +27,7 @@
 
 - [ ] **[QA] 실플레이 대기줄을 비운다** (사용자 실행 / AI가 절차 작성·수거) — 사람만 할 수 있는 확인(실기기 제스처·실제 결제·아이 관찰·외부 콘솔)을 **[`docs/PLAYTEST-QUEUE.md`](PLAYTEST-QUEUE.md)** 한 곳에 모았다. 소요시간 순 정렬이라 틈나는 만큼 위에서부터 고르면 된다 — 통과면 체크박스만, 실패면 한 줄. AI가 세션 시작 때 수거해 닫는다. ⚠️ **여기(BACKLOG)에 사람 몫을 다시 적지 않는다** — 두 곳에 적히면 실행 시트가 또 하나의 할일 목록이 된다. `[확인법]` 그 파일의 미완 항목 수가 줄어든다. (S)
 
-- [ ] **[재저작] 질문 워크북 잔여 2테마(friendship·nature)를 검수·적용한다** (사용자=엑셀 편집 **진행 중** / AI=apply·배포·실측) — 검수본 = `~/dev/wonder-words-ai/workbooks-v6/friendship-v6.xlsx`·`nature-v6.xlsx`(현행 팔레트 재생성분 — 이전 워크북 편집 금지, friendship 7/24 위기 비트 재작성 포함). 편집 후 AI가 `apply_workbook.ts` 적용 + Edge 3종 재배포 + 라이브 문구 대조. 이 작업이 챗 재저작 이니셔티브의 현재 배치다. `[확인법]` friendship·nature apply 커밋 존재 + 라이브 카드 문구 1건 대조. (M)
+- [ ] **[안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마 · 런칭 전 필수)** (AI 실행) — **[DEFER→NOW 2026-08-04 · `⏳재저작-챗` 선언으로 개시]** 🔴 키워드 스캔은 통과했으나 **문맥 위험이 미검증**이다(모방·열·낙하·섭취·동물 취급·정서·낯선 사람). 기준(P15)은 `companion-copy-review` 스킬에 반영 완료 — 남은 것은 실행뿐(8경로 × 6테마 ≈ 480턴). 하네스는 몰입 재채점(`gpt_immersion_audit.ts`)과 같은 모양으로 만든다 — 경로 전체를 한 번에 심사하고 테마별 리포트를 낸다. ⚠️ 심판 프롬프트에 **스키마 반향 방지**를 넣는다(몰입 채점에서 지적 49건 중 15건이 지시문 되뱉기였다 — 그대로 두면 없는 위험을 세게 된다). **성공기준**: 6테마 리포트 존재 · 위험 판정건은 카피 수정 PR로 닫힘. `[확인법]` 테마별 judge 리포트 6건. (L)
 
 - [ ] **[신뢰] 처리방침이 약속한 영수증 발송이 코드에 0건이다** — 근거: `PrivacyPolicy.tsx:53`이 *"결제 단계에서 영수증 발송용으로 직접 입력받습니다"*라고 **이미 사용자에게 고지 중**인데 발송 코드가 없다(grep 0). `checkoutProduct.ts:14`가 같은 종류의 허위 표시를 한 번 제거한 이력이 있다(마케팅 감사 F3 — "결제 후 이메일로 링크 발송"). 즉 **고지는 남고 기능만 없는** 상태다. 선행이던 SMTP는 해소됐다(위 항목). 조치 = `confirm-payment` 또는 `toss-webhook`에서 공급자 API 호출 → **Edge 변경이므로 머지 후 WORKFLOW §8.0 배포 절차 동반**. ⚠️ 대안은 기능이 아니라 **고지 문구 수정**(처리방침 개정 = 편집장 판정). **성공기준**: 결제 1건 → 영수증 메일 1통 실수신 · 중복 발송 0. `[확인법]` `grep -rn "resend\|Resend" supabase/functions/` ≥1 + 실수신 1통. (M)
 
@@ -80,7 +82,7 @@
 
 ## ⏸️ DEFER (조건 성립 전 착수 금지 — 조건 없는 DEFER는 DROP이다)
 
-- [ ] **🔴 [안전] 콘텐츠 안전성 judge를 테마당 1회 돌린다 (6테마·런칭 전 필수)** — 조건: `⏳재저작-챗` **완료 선언 직후 자동 착수**(지금 돌리면 재저작으로 두 번 돈다). 키워드 스캔은 통과, 문맥 위험(모방·열·낙하·섭취·동물 취급·정서·낯선 사람) 미검증. 기준(P15)은 `companion-copy-review` 스킬 반영 완료 — 실행만 잔여(시트 8경로×6테마 ≈480턴). `[확인법]` 테마별 judge 리포트 6건. (L)
+> `⏳재저작-챗` 항목은 **전량 소진**됐다(2026-08-04 선언). 안전 judge는 NOW로 승격, 카드 그림 재생성은 PR#934로 종결, TTS 재씨딩은 불필요(문구를 고치면 그 문장만 캐시 미스로 자동 재합성 — `seed_tts_corpus.ts` 주석).
 - [ ] **[이미지] 조연 초상 43장을 사전 저작한다** — 조건: `⏳재저작-전체`(helpee는 goal에 매달림 — 2026-08-03 편집장 확정으로 NEXT→DEFER). 판정 완료 상태: "굽지 않는" 안 기각(시그니처 소실 실측)·규모 43장(스타일 1종). 착수 조건 3(팔레트 `castId`·외형 해시 매니페스트+CI·dataURL 참조 전달)은 유효. **성공기준**: 룩업 미스 시 런타임 폴백(회귀 0) · 무료 1건 초상 호출 3→1. `[확인법]` 매니페스트 해시 테스트 + 육안 검수표. (L)
 - [ ] **[이미지] helper 미술 지시서 21종을 저작한다 ("엄마가 공주로" 방지)** — 조건: `⏳재저작-전체`(같은 팔레트 저작 단위). 원인 확정 상태: helper `trait`이 미술 지시가 아니라 카드 문구(`companionCast.ts:73`), helper 21종은 팔레트에 `trait` 필드 자체가 없음. **성공기준**: 어른 호칭 helper가 어른 체구·복장 · kin은 주인공 종. `[확인법]` family 전 시드 렌더 육안. (M)
 - [ ] **[이미지] uncast 생물 helpee 승격 2차** — 조건: `⏳재저작-전체`(goal 분리·`GOAL_PAIR_INDEX` 변경이 재저작과 정면 충돌). 잔여: magic s3A 젤리곰(goal.3 공유 오염) · 요정/아기별 교차(helpee 슬롯 구조 한계) · 미러 카메오. `[확인법]` 대상 에피소드 dry-run cast + 실렌더 육안. (M)
