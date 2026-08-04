@@ -162,10 +162,12 @@ const RECIPES: Record<string, Recipe> = {
     `the child dashing away in a sudden burst, both feet off the ground, arms pumping, a startled excited face, ` +
     `with a small puff of dust cloud left behind at the take-off point and short motion streaks; ` +
     `drawn LARGE; NO scenery, NO other characters` },
-  "d-hide-sareureuk": { kind: "object", subject:
-    `a soft cloth curtain sliding gently to one side, its lower edge trailing in a smooth quiet curve, ` +
-    `with two thin light motion lines following it; the cloth fills most of the frame; ` +
-    `calm quiet feeling; NO child, NO people, NO window frame, NO scenery` },
+
+  // 1차: 천 조각만 그렸더니 **스치며 지나간다**가 안 읽혔다(반려·내가 먼저 표시했던 것).
+  "d-hide-sareureuk": { kind: "actor", subject:
+    `the child gently drawing a soft blanket sideways off a bed with one hand, the fabric flowing smoothly ` +
+    `past in one long quiet curve, the child watching it slide with a soft calm face and a finger of the ` +
+    `other hand raised to the lips to stay quiet; drawn LARGE; NO scenery` },
 
   // ── friendship / 잔디 운동장 ───────────────────────────────────────────
   "d-field-jandibat": { kind: "object", subject:
@@ -339,7 +341,17 @@ const RECIPES: Record<string, Recipe> = {
 
   // ── family ────────────────────────────────────────────────────────────
   "f-sofa-pangpare": { kind: "object", subject: `a golden curved trumpet horn tilted upward with small colourful confetti bits bursting from its bell; drawn LARGE; NO child, NO rays, NO scenery` },
-  "f-sofa-jeonyeokbit": { kind: "object", subject: `an evening sky made of wide soft horizontal bands of colour stacked top to bottom, deep lavender blending down through rose into a warm amber glow; NO sun, NO sun disc, NO rays, NO beams, NO child, NO ground` },
+
+  /**
+   * 2롤 반려. 빛은 사물이 아니라 **무엇에 닿았는지**로 보이는데, 내가 해·광선·바깥 풍경을
+   * 전부 막아서 **빛의 방향을 만들 것이 하나도 안 남았다**(아이가 분홍 바탕에 서 있을 뿐).
+   * → 창틀 하나만 허용한다. 뜻에 꼭 필요한 소품은 "NO props"의 예외다(덩그러니의 돗자리와 같다).
+   */
+  "f-sofa-jeonyeokbit": { kind: "actor", subject:
+    `the child standing in profile right beside a simple square window frame, the whole side of the face, ` +
+    `arm and clothes nearest the window lit in strong warm orange while the far side falls into cool ` +
+    `blue-grey shade, and one long shadow stretching from the feet away from the window across the floor; ` +
+    `the window shows only flat warm orange colour; NO sun, NO rays, NO beams, NO view, NO landscape` },
   "f-sofa-jeobeok": { kind: "actor", subject: `the child walking with big heavy deliberate steps, one leg raised high mid-stride and planted firmly, two dark footprint marks left behind; drawn LARGE; NO scenery` },
   "f-sofa-ppiik": { kind: "object", subject: `a round balloon with its neck pinched between two fingertips and a thin stream of air escaping from the opening, three small wavy marks at the neck; drawn LARGE; NO child's face, NO scenery` },
   "f-sofa-kkomjjak": { kind: "actor", subject: `the child frozen completely still, body stiff and upright, both arms locked straight down at the sides, eyes wide open, not moving at all; drawn LARGE; NO motion lines, NO scenery` },
@@ -355,16 +367,31 @@ const RECIPES: Record<string, Recipe> = {
   "f-yard-choinjong": { kind: "object", subject: `a round doorbell button on a square mounting plate, the button slightly raised; drawn LARGE and centered; NO child, NO door, NO scenery` },
   "f-yard-chagok": { kind: "actor", subject: `the child carefully placing one folded cloth on top of a neat stack of folded cloths, all edges lined up evenly; drawn LARGE; NO scenery` },
   "f-yard-padak": { kind: "object", subject: `a small brown bird with both wings spread wide mid-flap, with two curved motion arcs at each wingtip; drawn LARGE; NO child, NO branch, NO scenery` },
-  "f-bed-nunbora": { kind: "object", subject: `dense white snowflakes blowing hard sideways in a swirl with long curved wind lines sweeping through them; drawn LARGE filling the frame; NO child, NO ground, NO trees` },
+
+  // 1차: 눈발만 흩날리게 그렸더니 **날씨 배경**처럼 보였다(반려). 눈보라는 **맞는 사람**이 있어야 읽힌다.
+  "f-bed-nunbora": { kind: "actor", subject:
+    `the child leaning hard into a storm of blowing snow, one arm raised to shield the face, scarf and hair ` +
+    `whipped sideways by the wind, thick white snowflakes streaking past diagonally all around them; ` +
+    `drawn LARGE; NO ground, NO trees, NO houses` },
   "f-bed-poljjak": { kind: "actor", subject: `the child hopping upward with both feet off the ground and knees tucked, arms swinging up, two small bounce arcs beneath the feet; drawn LARGE; NO scenery` },
   "f-bed-deongdara": { kind: "actor", subject: `the child and a small cute animal side by side doing exactly the same pose, both raising the same arm at the same angle, the child copying along; drawn LARGE; NO scenery` },
   "f-bed-nunkkeopul": { kind: "actor", subject: `a close view of the child's sleepy face with the eyelids drooping halfway down over the eyes, heavy and about to close; drawn LARGE; NO scenery` },
   "f-bed-euneunhi": { kind: "object", subject: `a small bedside lamp giving a soft round pool of warm light around itself, dim and gentle; drawn LARGE; NO rays, NO beams, NO child, NO scenery` },
-  "f-bed-yunanhi": { kind: "object", subject: `one big bright star noticeably larger than four small dim stars scattered around it, the big one clearly standing out; drawn LARGE; NO rays, NO child, NO scenery` },
+
+  // 1차: 큰 별 하나와 작은 별들로 그렸더니 **그냥 밤하늘**이 됐다(반려). "훨씬 더"는 **놀라는 반응**이 진다.
+  "f-bed-yunanhi": { kind: "actor", subject:
+    `the child holding up one enormous flower in one hand while three tiny ordinary flowers sit in the other ` +
+    `hand, looking back and forth between them with wide astonished eyes and an open mouth at how much ` +
+    `bigger that one is; drawn LARGE; NO scenery` },
 
   // ── growth ────────────────────────────────────────────────────────────
   "g-lib-meomchit": { kind: "actor", subject: `the child stopping abruptly mid-step, one foot still lifted in the air, body pulled back, eyes wide as if something just caught their attention; drawn LARGE; NO scenery` },
-  "g-lib-gilmok": { kind: "object", subject: `a narrow path that passes between two short stone posts, the way pinching in at that point; drawn LARGE; NO child, NO trees, NO landscape` },
+
+  // 1차: 기둥 사이 길만 그렸더니 **왜 중요한 자리인지**가 안 보였다(반려). 길목은 **막힌 몸**이 설명한다.
+  "g-lib-gilmok": { kind: "actor", subject:
+    `the child standing in a narrow gap between two big grey rocks, both hands touching the rock on each ` +
+    `side because the gap is only just wide enough, looking ahead through the opening; it is clearly the ` +
+    `only way past; drawn LARGE; NO path, NO trees, NO landscape` },
   "g-lib-saehayan": { kind: "object", subject: `a smooth untouched surface of fresh white snow with soft gentle mounds, completely clean and very white; drawn LARGE filling the frame; NO child, NO footprints, NO trees` },
   "g-lib-ppigeudeok": { kind: "object", subject: `an old wooden cart wheel with worn spokes and a rusty axle, tilted mid-turn, with two short jagged creak marks beside the axle; drawn LARGE; NO child, NO cart, NO scenery` },
   "g-lib-iyagichaek": { kind: "object", subject: `an open storybook standing upright with both pages blank and one small colourful blank picture panel on a page; nothing is written anywhere; drawn LARGE; NO child, NO shelf` },
