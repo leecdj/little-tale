@@ -89,3 +89,28 @@ test("잠금 구간 시작 위치: 결제자는 null, 미결제는 무료 마지
   assert.ok(pct! > pageToBarPercent(4, 20, 0));
   assert.ok(pct! < pageToBarPercent(5, 20, 0));
 });
+
+// ── 부록 티저(Phase 2d) — 무료 유저의 도달 경로 ──
+test("무료 유저도 **부록 슬롯 1**로는 점프할 수 있다 — 없으면 티저에 도달할 길이 0이다", () => {
+  assert.equal(resolveJumpTarget(21, 4, false, { appendixEntry: 21 }), 21);
+});
+
+test("무료 유저의 부록 슬롯 2 이상 점프는 슬롯 1로 모인다 — 잠긴 곳으로 안 보낸다", () => {
+  for (const p of [22, 23, 24, 25]) {
+    assert.equal(resolveJumpTarget(p, 4, false, { appendixEntry: 21 }), 21, `${p}쪽`);
+  }
+});
+
+test("무료 유저의 **본문** 잠금 구간은 그대로 CTA 게이트로 — 기존 정책 불변", () => {
+  assert.equal(resolveJumpTarget(12, 4, false, { appendixEntry: 21 }), 5);
+});
+
+test("결제자는 어디로든 그대로", () => {
+  assert.equal(resolveJumpTarget(24, 4, true, { appendixEntry: 21 }), 24);
+});
+
+test("음성 대조: appendixEntry가 없으면 예전과 완전히 같다(회귀 0)", () => {
+  assert.equal(resolveJumpTarget(21, 4, false), 5);
+  assert.equal(resolveJumpTarget(12, 4, false), 5);
+  assert.equal(resolveJumpTarget(4, 4, false), 4);
+});

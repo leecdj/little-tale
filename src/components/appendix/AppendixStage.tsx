@@ -4,6 +4,7 @@ import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { pieceColor } from "@/lib/rewardPieces";
 import { sceneBgSrc } from "@/lib/sceneProgress";
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { stageGrowth } from "@/lib/appendix/appendixAccess";
 
 export interface AppendixStageProps {
   words: WordEntry[];
@@ -25,10 +26,14 @@ export interface AppendixStageProps {
  */
 export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
   ({ words, theme, grownUpTo, linked, className }, ref) => {
-    const grown = Math.min(5, Math.max(1, Math.round(grownUpTo)));
+    // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
+    //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     // ⚠️ props가 아니라 **외부 스토어**를 구독한다 — 상위 상태로 올리면 플립북 자식 배열이
     //    재생성돼 react-pageflip이 DOM을 뒤엎는다(`appendixBus.ts` 주석 참조).
     const progress = useAppendixProgress();
+    const grown = linked
+      ? stageGrowth(progress.solvedSlots)
+      : Math.min(5, Math.max(1, Math.round(grownUpTo)));
     const activeWordId = linked ? progress.activeWordId : null;
     const solved = new Set(linked ? progress.solvedWordIds : []);
     // 낱말이 없으면 그리지 않는다 — 빈 무대는 무엇이 잘못됐는지 안 보여준다.

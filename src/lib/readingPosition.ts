@@ -72,8 +72,18 @@ export function lockZoneStartPercent(
  * 미결제가 잠긴 페이지를 요청하면 **본문 깊숙이 밀어넣지 않고 CTA 게이트 페이지**로 보낸다
  * — 기존 `shouldOpenPaywallOnNext` 정책(마지막 무료 다음 장이 CTA)과 같은 자리다.
  */
-export function resolveJumpTarget(requestedPage: number, freePreviewPages: number, hasPaid: boolean): number {
+export function resolveJumpTarget(
+  requestedPage: number,
+  freePreviewPages: number,
+  hasPaid: boolean,
+  opts: { appendixEntry?: number } = {},
+): number {
   if (hasPaid) return requestedPage;
+  const { appendixEntry } = opts;
+  // 부록 티저(스펙 D8 · §7.2 ⑥) — 무료 유저도 **슬롯 1에는** 갈 수 있어야 한다.
+  // 이게 없으면 본문 잠금(무료 N쪽 이후)에 막혀 티저에 **도달할 경로가 0**이다(실측 2026-08-04).
+  // 부록 안쪽(슬롯 2~5)을 눌러도 슬롯 1로 모은다 — 잠긴 곳으로 보내지 않는다.
+  if (appendixEntry !== undefined && requestedPage >= appendixEntry) return appendixEntry;
   if (requestedPage > freePreviewPages) return freePreviewPages + 1;
   return requestedPage;
 }
