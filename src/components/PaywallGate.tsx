@@ -20,23 +20,31 @@ import { cn } from "@/lib/utils";
  *
  * 그림이 아직 하나도 없으면(생성 중) 스트립을 그리지 않는다. 가짜로 채우지 않는다.
  * 결말 노출 0 원칙은 그대로 — 잠긴 페이지의 산문·삽화는 여전히 렌더하지 않는다.
+ *
+ * ## 왜 URL이 아니라 쪽번호를 받나 (2026-08-04)
+ * 예전 prop은 `freeShotUrls: string[]`이었고, 그래서 타일이 **자기가 몇 쪽인지 몰랐다.**
+ * 목록은 "그림이 도착한 쪽"만 걸러 담기 때문에 **배열 인덱스 ≠ 쪽번호**인데, alt 텍스트가
+ * `i + 1`쪽이라고 단언했다 — 2쪽이 아직 없고 3쪽이 먼저 도착하면 3쪽 그림에 "2쪽"이라 읽혔다
+ * (무료 3·4쪽은 도달 기반이라 순서가 뒤집힐 수 있다, `previewLazyImages.ts`).
+ * key도 URL이라 같은 쪽을 재시도해 URL이 바뀌면 타일이 통째로 remount됐다(등장 모션 재생).
+ * 쪽번호가 이 타일의 진짜 정체다 — 둘 다 그걸로 고친다.
  */
 export const LockedPagesTeaser = ({
   freePages,
   totalPages,
   storyTitle,
-  freeShotUrls = [],
+  freeShots = [],
   compact,
 }: {
   freePages: number;
   totalPages: number;
   storyTitle?: string;
-  /** 무료 구간에서 **실제로 생성 완료된** 삽화 URL만. 미완성은 호출부가 걸러 넘긴다. */
-  freeShotUrls?: string[];
+  /** 무료 구간에서 **실제로 생성 완료된** 삽화만(쪽번호 동반). 미완성은 호출부가 걸러 넘긴다. */
+  freeShots?: readonly { page: number; url: string }[];
   compact?: boolean;
 }) => {
   const lockedCount = lockedPageNumbers(freePages, totalPages).length;
-  const shots = freeShotUrls.filter(Boolean).slice(0, 4);
+  const shots = freeShots.filter((s) => !!s?.url).slice(0, 4);
   if (lockedCount === 0 || shots.length === 0) return null;
   const title = storyTitle?.trim();
   return (
@@ -50,15 +58,18 @@ export const LockedPagesTeaser = ({
         {/* [감사 P0-1] 아이 여정 내내 보상 모션이 화려하다가, 정작 부모가 지갑을 여는 화면에서
             모션이 0이었다(전환 레버가 모션 사각지대). 이미 받은 그림이 하나씩 놓이는 stagger로
             "여기까지 네가 만든 것"을 시간 축으로 보여준다 — 기존 pop 재사용, 1회 재생. */}
-        {shots.map((url, i) => (
+        {shots.map(({ page, url }, i) => (
           <div
-            key={url}
+            /* key = 쪽번호. URL이면 같은 쪽을 재시도할 때마다 타일이 remount돼 등장 모션이
+               혼자 다시 튄다. 순서(i)여도 안 되는 건 아니지만, 쪽번호가 이 타일의 정체다. */
+            key={page}
             className="aspect-[3/4] rounded-md overflow-hidden border border-black/[0.06] bg-card shadow-sm animate-pop"
             style={{ animationDelay: `${i * 90}ms` }}
           >
             <img
               src={url}
-              alt={`이미 받은 ${i + 1}쪽 그림`}
+              /* `i + 1`이 아니다 — 목록은 도착한 쪽만 담아서 인덱스와 쪽번호가 어긋난다. */
+              alt={`이미 받은 ${page}쪽 그림`}
               className="w-full h-full object-cover"
             />
           </div>
@@ -109,7 +120,7 @@ export const PaywallCtaPanel = ({
   totalPages,
   onPayClick,
   compact,
-  freeShotUrls,
+  freeShots,
 }: {
   /** 부모 프레임 subcopy("{이름}의 책")에만 쓴다 — 말풍선 호칭으로 되살리지 말 것(MON-P0-001) */
   authorName?: string;
@@ -117,7 +128,7 @@ export const PaywallCtaPanel = ({
   freePages: number;
   totalPages: number;
   onPayClick?: () => void;
-  freeShotUrls?: string[];
+  freeShots?: readonly { page: number; url: string }[];
   compact?: boolean;
 }) => (
   <div className={cn("flex flex-col items-center w-full", compact ? "gap-2.5" : "gap-3.5")}>
@@ -148,7 +159,7 @@ export const PaywallCtaPanel = ({
       freePages={freePages}
       totalPages={totalPages}
       storyTitle={storyTitle}
-      freeShotUrls={freeShotUrls}
+      freeShots={freeShots}
       compact={compact}
     />
     {/* [소유 프레이밍 2026-08-02] 잠긴 구간의 구조 비트 — "남은 16장"이라는 추상을
