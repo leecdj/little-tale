@@ -150,6 +150,24 @@ export function checkProse(input: {
     }
   }
 
+  // ── BLOCK 2-d. 표제어를 억지로 붙여 만든 비문 ──
+  // 부록 표제어 20개를 **반드시** 넣어야 하니, 저작이 막히면 아무 동사에나 붙이게 된다.
+  // 편집장 지적 2026-08-04: "셋 다 배부르게 웃었답니다" — 배부르게는 먹는 말이다.
+  // 전수(648문장)에서 나온 확정 오류만 박는다. 일반적 어색함은 잡지 못한다 —
+  // 그건 규칙이 아니라 읽어서 판정할 일이고, 프록시 게이트로 만들면 Goodhart가 된다.
+  const MISFIT: Array<[RegExp, string]> = [
+    [/배부르게\s*(웃|뛰|걸)/, "배부르게 = 먹는 말"],
+    [/씩씩하게\s*(기다|앉|누워)/, "씩씩하게 = 나아가는 말"],
+    [/뭉게뭉게\s*(흩어|사라|꺼)/, "뭉게뭉게 = 피어오르는 모양"],
+    [/눈부시게\s*(매달|놓여|쌓여)/, "눈부시게 = 빛남을 꾸민다"],
+    [/(잎|잎사귀|천|종이)\s*[^\n。.!?]{0,14}버둥버둥/, "버둥버둥 = 팔다리 있는 것"],
+    [/짤랑짤랑[,\s][^\n]{0,8}(잎|낙엽)/, "짤랑짤랑 = 씨앗·방울 소리"],
+  ];
+  const misfit = MISFIT.filter(([re]) => re.test(full)).map(([re, why]) => `${full.match(re)?.[0]?.trim()} (${why})`);
+  if (misfit.length) {
+    out.push({ level: "BLOCK", gate: "표제어 억지 결합", detail: misfit.join(" / ") });
+  }
+
   // ── BLOCK 3. 기존 계약 승계 ──
   if (full.includes("—")) out.push({ level: "BLOCK", gate: "대시", detail: "voice-bible K1 위반" });
   const leftBrace = full.match(/\{(?!주인공)[^}]*\}/g);
