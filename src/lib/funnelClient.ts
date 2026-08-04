@@ -81,7 +81,13 @@ export type ClientFunnelStage =
   | 'err_login'
   | 'err_payment'
   | 'err_image'
-  | 'err_book';
+  | 'err_book'
+  /**
+   * [2026-08-04] BGM이 죽었다가 복구 경로를 탔다(iOS 오디오 세션 강등·스케줄러 정지).
+   * 계약·근거는 서버 화이트리스트(`_shared/clientFunnelStages.ts`)의 같은 블록 주석.
+   * ⚠️ "안 들린다"가 아니라 **"복구가 발동했다"**를 센다 — 발동 자체가 결함의 흔적이다.
+   */
+  | 'bgm_silence_recovered';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 

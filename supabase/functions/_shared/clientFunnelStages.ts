@@ -96,6 +96,18 @@ export const CLIENT_FUNNEL_STAGES = [
   "err_payment",
   "err_image",
   "err_book",
+  /**
+   * [2026-08-04] **BGM이 죽었다가 복구 경로를 탔다** — 모바일 "노래만 안 들린다"의 유일한 눈.
+   *
+   * 왜 자기 이벤트가 필요한가: 같은 증상이 2026-07-30에 한 번 진단·수정되고 "해소"로
+   * 선언됐다가(커밋 `772aa9ae`) 돌아왔다. 그 왕복 내내 판정 수단은 **편집장의 귀** 하나였다 —
+   * 재현 조건(iOS 오디오 세션 강등)이 실기기·타이밍 의존이라 개발자가 재현할 수 없기 때문이다.
+   * 이 카운터가 0에 수렴하는지가 이번 수정의 검증 가능한 성공기준이고, 남아 있으면
+   * **아직 못 막은 경로가 있다**는 뜻이다(귀로는 그 구분이 안 된다).
+   *
+   * PII 0: 세션당 1회, 값은 이 이름 하나. 어느 기기·어느 책인지는 싣지 않는다.
+   */
+  "bgm_silence_recovered",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];

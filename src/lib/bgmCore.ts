@@ -108,3 +108,59 @@ export const FADE_STEP_FAST = 0.15;
 export function fadeStepFor(fast: boolean): number {
   return fast ? FADE_STEP_FAST : FADE_STEP;
 }
+
+// ─────────────────────────────────────────────────────────────
+// iOS 세션 강등 복구 — "노래만 안 들린다"의 뿌리 (2026-08-04)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * 이 상태면 소리가 안 난다 = resume을 시도해야 한다.
+ *
+ * ## 왜 `"suspended"`만으로는 부족한가
+ * 종전 `useBgm`의 자가치유 조건은 `state === "suspended"` **하나뿐**이었다. 그런데
+ * **Safari는 표준 3상태(suspended/running/closed) 밖에 `"interrupted"`를 쓴다** — 전화·Siri·
+ * 알람·타 앱 재생, 그리고 **HTMLAudio(낭독)와 WebAudio(BGM)가 오디오 세션을 주고받을 때**
+ * 컨텍스트가 이 상태로 간다. 이 값은 위 가드에 걸리지 않으므로 **복구가 영영 시도되지 않았다.**
+ *
+ * 이 결함의 증상은 이미 한 번 관측됐다 — 커밋 `772aa9ae`(2026-07-30) "모바일에서 TTS가 읽는
+ * 동안에만 배경음이 들림 / 원인: BGM=WebAudio(iOS 세션 강등에 걸림) vs TTS=HTMLAudio".
+ * 그때 처방(무음 키퍼)은 **강등을 덜 일어나게** 했을 뿐, 일어난 뒤 **돌아오는 길**은 없었다.
+ * 낭독을 켠 세션에서 "노래만 안 들린다"(낭독은 들린다)가 정확히 이 비대칭의 모양이다.
+ *
+ * `closed`는 제외한다 — 되살릴 수 없고, resume()이 예외를 던진다.
+ */
+export function needsAudioResume(state: string): boolean {
+  return state === "suspended" || state === "interrupted";
+}
+
+/**
+ * 스케줄이 이만큼(초) 과거로 밀렸으면 "멈춰 있었다"고 본다.
+ * 250ms 틱의 정상 지터(수십 ms)와 **타이머가 통째로 얼어붙은 것**을 가르는 선이다.
+ */
+export const BGM_STALL_S = 2;
+
+/** 다음 재생 시각이 현재보다 이만큼 뒤처졌나 = 스케줄러가 멈춰 있었나 */
+export function isScheduleStalled(nextStart: number, now: number): boolean {
+  return now - nextStart >= BGM_STALL_S;
+}
+
+/**
+ * 다음 재생 시각 재동기화 — **과거로 밀린 스케줄을 지금 기준으로 다시 잡는다.**
+ *
+ * ## 왜 필요한가
+ * 스케줄러는 다음 루프를 `LOOKAHEAD_S`(1초) 앞에서만 예약한다(`useBgm`). 그런데 예약을 거는
+ * `setInterval`은 iOS가 백그라운드·화면잠금에서 **얼린다.** 그동안 세션 키퍼가 미디어 세션을
+ * 살려 두므로 `AudioContext.currentTime`은 계속 가고, 현재 버퍼가 끝나면 **다음이 없어 조용해진다.**
+ * 트랙이 30~90초이므로(실측: growth·magic 90.0s) 무음은 배경 전환 뒤 최대 90초가 지나 시작한다 —
+ * **원인과 증상의 거리가 멀어 "랜덤으로 안 들린다"로 보인다.**
+ *
+ * 복귀하면 더 나빠진다: `while (nextStart < now + 1)`이 한참 과거의 시각으로 **N개를 한꺼번에**
+ * 예약하고, WebAudio는 과거 시각을 "즉시"로 해석하므로 같은 곡 N겹이 동시에 울린다
+ * (300초 이탈 · adventure 46.6초 트랙 = 7겹).
+ *
+ * 그래서 예약 루프에 들어가기 **전에** 한 번 접는다. 밀리지 않았으면(정상) 그대로 통과시킨다 —
+ * 정상 경로의 크로스페이드 이음매는 건드리지 않는다.
+ */
+export function resyncNextStart(nextStart: number, now: number, leadS = 0.05): number {
+  return nextStart >= now ? nextStart : now + leadS;
+}

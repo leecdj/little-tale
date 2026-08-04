@@ -14,6 +14,10 @@ import {
   BGM_LOOP_CROSSFADE_S,
   FADE_STEP,
   FADE_TICK_MS,
+  needsAudioResume,
+  isScheduleStalled,
+  resyncNextStart,
+  BGM_STALL_S,
 } from "./bgmCore.ts";
 import { PORTAL_POOL_MS } from "../components/games/portalTiming.ts";
 
@@ -99,4 +103,54 @@ test("빠른 페이드는 데스크탑·모바일 모두 뜸(PORTAL_POOL_MS) 안
 
 test("느린 페이드는 기존 값 그대로 — 낭독 덕킹·일반 전환의 부드러움을 안 건드린다", () => {
   assert.equal(fadeStepFor(false), FADE_STEP);
+});
+
+// ── iOS 세션 강등 복구 (2026-08-04) — "모바일에서 노래만 안 들린다" ──
+
+test("[복구] Safari 전용 'interrupted'도 resume 대상이다 — 종전엔 통째로 샜다", () => {
+  // 🔴 이게 이 수정의 심장이다. 종전 조건은 `state === "suspended"` 하나뿐이라,
+  //    전화·Siri·타 앱 재생, 그리고 **낭독(HTMLAudio)과 BGM(WebAudio)이 오디오 세션을
+  //    주고받을 때** 가는 "interrupted"에서 복구가 영영 시도되지 않았다.
+  assert.equal(needsAudioResume("interrupted"), true);
+  assert.equal(needsAudioResume("suspended"), true);
+  // running은 이미 소리가 나는 중 — 부르면 불필요한 resume + 계측 오염
+  assert.equal(needsAudioResume("running"), false);
+  // closed는 되살릴 수 없다. resume()이 예외를 던지므로 반드시 제외해야 한다.
+  assert.equal(needsAudioResume("closed"), false);
+});
+
+test("[복구] 스케줄 정지 판정 — 정상 지터는 스톨이 아니다", () => {
+  // 250ms 틱의 정상 지터(수십~수백 ms)를 스톨로 세면 계측이 노이즈가 되고 재동기화가 남발된다.
+  assert.equal(isScheduleStalled(10.0, 10.2), false); // 0.2s 지연 = 정상
+  assert.equal(isScheduleStalled(10.0, 11.9), false); // 1.9s = 아직 임계 아래
+  assert.equal(isScheduleStalled(10.0, 12.0), true); // 임계 도달 = 타이머가 얼었다
+  assert.equal(isScheduleStalled(10.0, 310.0), true); // 5분 백그라운드
+  assert.equal(BGM_STALL_S, 2);
+});
+
+test("[복구] 재동기화는 밀린 스케줄만 접는다 — 정상 예약은 손대지 않는다", () => {
+  // 정상: 다음 재생이 미래에 있다 → 그대로 통과(크로스페이드 이음매 불변)
+  assert.equal(resyncNextStart(10.5, 10.0), 10.5);
+  assert.equal(resyncNextStart(10.0, 10.0), 10.0); // 경계 = 지금 = 그대로
+  // 비정상: 과거로 밀렸다 → 지금 기준으로 다시 잡는다
+  assert.ok(Math.abs(resyncNextStart(10.0, 310.0) - 310.05) < 1e-9);
+});
+
+test("[복구] 재동기화가 없으면 복귀 시 같은 곡이 N겹으로 울린다 (회귀 잠금)", () => {
+  // 이 테스트가 지키는 것: `while (nextStart < now + LOOKAHEAD)`에 들어가기 **전에** 접는다는 계약.
+  // WebAudio는 과거 시각의 start()를 "즉시"로 해석하므로, 접지 않으면 밀린 만큼 동시 발음이 된다.
+  const LOOKAHEAD_S = 1.0; // useBgm과 같은 값(그쪽이 원본, 여기선 시나리오 재현용)
+  const stepS = loopStep(46.6, BGM_LOOP_CROSSFADE_S); // adventure.mp3 실측 46.6초
+  const now = 300; // 5분간 백그라운드 — 그동안 setInterval이 얼었다
+  const countScheduled = (start: number) => {
+    let n = 0;
+    let next = start;
+    while (next < now + LOOKAHEAD_S && n < 100) {
+      n++;
+      next += stepS;
+    }
+    return n;
+  };
+  assert.ok(countScheduled(0) >= 7, "재동기화 없이는 7겹 이상이 한꺼번에 예약된다");
+  assert.equal(countScheduled(resyncNextStart(0, now)), 1, "재동기화 후에는 정확히 1개");
 });

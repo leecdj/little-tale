@@ -107,6 +107,35 @@ export function claimBlessedAudio(): HTMLAudioElement {
 
 // ── ③ 세션 키퍼 — 무음 루프로 iOS 오디오 세션을 미디어 모드에 고정 (PR#607) ──
 let keeper: HTMLAudioElement | null = null;
+/** 마지막 키퍼 재가동 시도 시각(ms) — 200ms 페이드 틱에서 불려도 실제 시도는 드물게 */
+let lastPokeMs = 0;
+/** 재가동 시도 최소 간격(ms). 실패가 반복돼도 초당 1회를 넘기지 않는다. */
+const KEEPER_POKE_INTERVAL_MS = 2000;
+
+/**
+ * 키퍼가 죽어 있으면 되살린다 — **BGM이 살아 있는 동안 주기적으로 불린다**(`useBgm`의 페이드 틱).
+ *
+ * ## 왜 visibilitychange만으로는 부족한가
+ * 키퍼는 iOS 오디오 세션을 미디어 모드에 붙들어 WebAudio(BGM)가 강등되지 않게 하는 유일한
+ * 장치다(커밋 `772aa9ae`). 그런데 종전엔 되살아나는 계기가 **`visibilitychange` 하나뿐**이었다.
+ * 키퍼는 그 밖의 이유로도 멈춘다 — iOS 세션 인터럽션, 다른 미디어에 세션을 뺏김, 메모리 압박.
+ * 그 경우 화면은 계속 보이므로 `visibilitychange`가 영영 안 오고, **세션이 강등된 채로 남아
+ * 그 세션 내내 BGM만 무음**이 된다(낭독은 HTMLAudio라 계속 들린다 = 관측된 비대칭).
+ *
+ * 새 타이머를 만들지 않는다 — 이미 200ms마다 도는 BGM 페이드 틱에 얹는다. 대부분의 호출은
+ * `paused` 불리언 하나만 보고 끝나고, 실제 재생 시도는 위 간격으로 스로틀한다.
+ * 언락 전(키퍼 없음)에는 아무 일도 하지 않는다 — 제스처 없는 재생은 어차피 거부된다.
+ */
+export function pokeAudioKeeper(nowMs = Date.now()): void {
+  if (!keeper || !keeper.paused) return;
+  if (nowMs - lastPokeMs < KEEPER_POKE_INTERVAL_MS) return;
+  lastPokeMs = nowMs;
+  try {
+    void keeper.play().catch(() => {});
+  } catch {
+    /* 키퍼는 보조 장치 — 실패해도 본 흐름은 간다 */
+  }
+}
 
 /**
  * 첫 제스처 핸들러에서 호출 — 키퍼 시작 + 공유 컨텍스트 언락 + 풀 축복 + 플래그 set.
@@ -159,6 +188,7 @@ export function resetAudioUnlockForTest(): void {
   poolIdx = 0;
   keeper = null;
   silentSrc = null;
+  lastPokeMs = 0;
 }
 
 /** 리스너를 달 대상(테스트 주입용) — `document`가 이 모양을 만족한다. */
