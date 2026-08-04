@@ -2837,6 +2837,8 @@ const PreviewStory = () => {
                           wordSet: appendixWords!,
                           authorName,
                           mobileSpread,
+                          // 여백 분기의 축 — 뷰포트가 아니라 **리프 한 변의 실제 px**.
+                          pageSide: bookHeight,
                           hasPaid: hasPaidDigital,
                           onPayClick: openPayModal,
                           storyPages: displayPages,

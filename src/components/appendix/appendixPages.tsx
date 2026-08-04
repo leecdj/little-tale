@@ -11,12 +11,24 @@ import { SyllableStack } from "./SyllableStack";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 
 import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { isRoomyPage } from "@/lib/appendix/pageSize";
 
 export interface BuildAppendixLeavesArgs {
   /** 낱말 5개 세트 — 문항 생성에 필요해서 배열이 아니라 세트를 받는다. */
   wordSet: AppendixWordSet;
   authorName: string;
   mobileSpread: boolean;
+  /**
+   * 리프 한 변의 실제 px(`computeSquareFlipDims` × `DESKTOP_BOOK_SCALE`).
+   *
+   * ⚠️ **여백을 뷰포트로 나누면 안 된다.** 책 페이지 크기는 뷰포트가 아니라 저 함수가 정한다 —
+   *    가로 폰(932×430)은 뷰포트가 932인데 페이지는 **264px**다. `sm:`(≥640) 같은 뷰포트
+   *    분기를 쓰면 264px 페이지에 데스크탑 여백(48/64px)이 붙어 내용이 페이지 밖으로 나간다
+   *    (실측 2026-08-04). 그래서 축을 **페이지 크기**로 바꿨다.
+   *    덤: 하네스가 폰을 그릴 때도 같은 값을 넣으므로 **본 대로가 진짜다**(뷰포트 분기는
+   *    데스크탑 창에서 QA하면 영영 거짓말을 한다).
+   */
+  pageSide: number;
   hasPaid: boolean;
   onPayClick: () => void;
   /** 슬롯 5(부모와)가 "나온 쪽"을 찾을 본문. 없으면 링크만 빠진다. */
@@ -52,7 +64,7 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | "onset" | undefined> = {
  * 슬롯 활동 — 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
  * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
  */
-function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages }: {
+function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy }: {
   questions: ReturnType<typeof buildListenQuestions>;
   slot: number;
   clue: "word" | "gloss" | "onset";
@@ -60,6 +72,7 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages }: {
   onPayClick: () => void;
   /** 슬롯 1에만 온다 — 맞힌 순간 책의 그 문장을 보여주려고. */
   pages?: readonly { number: number; content?: string }[];
+  roomy: boolean;
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
@@ -74,17 +87,18 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages }: {
             hasPaid={hasPaid} onPayClick={onPayClick} />
         </>
       ) : (
-        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} />
+        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} roomy={roomy} />
       )}
     </div>
   );
 }
 
 export function buildAppendixLeaves({
-  wordSet, authorName, mobileSpread, hasPaid, onPayClick, storyPages, onGoToPage,
+  wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
+  const roomy = isRoomyPage(pageSide);
   const listenQuestions = buildListenQuestions(wordSet);
   return APPENDIX_SLOTS.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
@@ -104,16 +118,16 @@ export function buildAppendixLeaves({
       />
     );
     const page = (
-      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName}>
+      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy}>
         {/* 1·2·4 = 단서만 다른 듣고-찾기 · 3 = 짝꿍 찾기 · 5 = 부모 카드.
             `null`은 **자식 자리**라 안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
         {ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity questions={listenQuestions} slot={slot.index}
-            clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick}
+            clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
             /* 슬롯 1(만나기)에만 — 뜻풀이의 집은 "의미" 층인 슬롯 2다. */
             pages={slot.index === 1 ? storyPages : undefined} />
         ) : slot.index === 5 && isSlotUnlocked(5, hasPaid) ? (
-          <ParentTalkCard words={words} authorName={authorName}
+          <ParentTalkCard words={words} authorName={authorName} roomy={roomy}
             pages={storyPages ?? []} onGoToPage={onGoToPage} />
         ) : !isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}

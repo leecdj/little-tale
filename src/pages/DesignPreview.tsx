@@ -236,7 +236,7 @@ const AppendixHarness = () => {
 
   const leaves = wordSet
     ? buildAppendixLeaves({
-        wordSet, authorName: name, mobileSpread: mobile, hasPaid: paid,
+        wordSet, authorName: name, mobileSpread: mobile, pageSide: pageSize, hasPaid: paid,
         onPayClick: () => window.alert("[QA] 결제 시트 자리"),
         /*
           맞힌 순간 "내 책 N쪽"이 뜨는지 보려면 본문이 있어야 한다. 실제 산문은 Edge

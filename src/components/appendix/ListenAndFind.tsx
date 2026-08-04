@@ -31,6 +31,8 @@ export interface ListenAndFindProps {
    * 슬롯 1에서만 넘긴다 — 뜻풀이의 집은 "의미" 층인 슬롯 2다.
    */
   pages?: readonly { number: number; content?: string }[];
+  /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
+  roomy?: boolean;
   onAllDone?: () => void;
 }
 
@@ -46,7 +48,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
@@ -110,7 +112,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
 
   return (
-    <div className="flex h-full flex-col gap-2 sm:gap-3">
+    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : "gap-2")}>
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -132,8 +134,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           onClick={() => { setTouched(true); void play(clueText); }}
           aria-label="낱말 다시 듣기"
           className={cn(
-            // 폰에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
-            "grid h-14 w-14 place-items-center rounded-full border-[3px] border-primary sm:h-16 sm:w-16",
+            // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
+            "grid place-items-center rounded-full border-[3px] border-primary",
+            roomy ? "h-16 w-16" : "h-14 w-14",
             "bg-primary/10 text-3xl transition-transform duration-200 active:scale-95",
             !touched && !solved && "animate-pulse",
           )}
@@ -194,7 +197,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 aria-hidden
                 loading="lazy"
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
-                className="w-full max-w-[4.5rem] aspect-square rounded-xl object-cover sm:max-w-[6.5rem]"
+                className={cn("w-full aspect-square rounded-xl object-cover", roomy ? "max-w-[6.5rem]" : "max-w-[4.5rem]")}
               />
               <span>{c.word}</span>
             </button>
