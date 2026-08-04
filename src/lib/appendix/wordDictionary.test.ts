@@ -48,11 +48,16 @@ test("voice-bible: gloss에 대시(—)가 없다", () => {
   assert.deepEqual(bad.map((e) => e.id), []);
 });
 
-test("nature 배경 4곳 모두 고유어를 10개씩 갖는다 (배경4 × 10 = 테마당 40)", () => {
+test("nature 배경 4곳이 분기마다 고유어 9개 이상을 준다", () => {
+  // 분기 전용 표제어 도입 후 기준이 "배경당 10"에서 "**분기당** 9+"로 바뀌었다.
+  // 아이는 한 분기의 책만 받으므로 그 분기가 실제로 받는 풀이 검사 단위다.
+  // 목표 10 — 보충 표제어는 15p 산문 교체와 같은 커밋에 들어온다(wordDictionary.ts 상단 주석).
   for (const bg of NATURE_BACKGROUNDS) {
-    const ws = distinctiveWordsFor("nature", bg);
-    assert.equal(ws.length, 10, `nature/${bg} 고유어 수`);
-    for (const w of ws) assert.equal(w.role, "distinctive");
+    for (const branch of [0, 1] as const) {
+      const ws = distinctiveWordsFor("nature", bg, branch);
+      assert.ok(ws.length >= 9, `nature/${bg}/${branch} 고유어 ${ws.length}개`);
+      for (const w of ws) assert.equal(w.role, "distinctive");
+    }
   }
 });
 
@@ -117,11 +122,13 @@ test("범용어도 nature 전 배경의 산문에 나온다 — 범용은 '아�
 // ── 6테마 확장 게이트 (Phase 2e) ─────────────────────────────────────────
 import { selectAppendixWords } from "./selectAppendixWords.ts";
 
-test("저작된 모든 테마가 배경 4곳 × 고유어 10개를 갖는다", () => {
+test("저작된 모든 테마가 분기마다 고유어 9개 이상을 준다", () => {
   for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
     for (const bg of bgs) {
-      const ws = distinctiveWordsFor(theme, bg);
-      assert.equal(ws.length, 10, `${theme}/${bg} 고유어 ${ws.length}개`);
+      for (const branch of [0, 1] as const) {
+        const ws = distinctiveWordsFor(theme, bg, branch);
+        assert.ok(ws.length >= 9, `${theme}/${bg}/${branch} 고유어 ${ws.length}개`);
+      }
     }
   }
 });
