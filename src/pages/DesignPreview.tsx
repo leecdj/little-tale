@@ -27,6 +27,7 @@ import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { PageStrip } from "@/components/book/PageStrip";
+import { ImageSwapFlashHarness } from "./design/ImageSwapFlashHarness";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -407,6 +408,19 @@ const DesignPreview = () => {
     document.head.appendChild(link);
     return () => { document.head.removeChild(link); };
   }, []);
+
+  // [진단] 삽화 src 교체 흰 프레임 — 계측 전용 화면. 이 페이지의 다른 하네스들은 무한 CSS
+  // 애니를 돌려서(twinkle·bob 등) 같은 문서에 두면 rAF 샘플이 흔들린다. `?flash=raw|decoded`로
+  // **한 번에 하나만** 띄우고 자동 실행한다.
+  const flashMode = new URLSearchParams(window.location.search).get("flash");
+  if (flashMode === "raw" || flashMode === "decoded") {
+    return (
+      <div className="min-h-screen bg-background p-5 space-y-4 max-w-3xl mx-auto">
+        <h1 className="font-sans text-2xl text-primary">삽화 src 교체 — 빈 프레임 계측 ({flashMode})</h1>
+        <ImageSwapFlashHarness mode={flashMode} autoStart />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-5 sm:p-8 space-y-10 max-w-3xl mx-auto">

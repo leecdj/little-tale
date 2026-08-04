@@ -74,6 +74,7 @@ import {
 import { writeSocialLoginMark, clearSocialLoginMark } from "@/lib/socialAuthFlow";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
+import { preloadDecoded } from "@/lib/imageSwap";
 import { mergeCastPortrait, readCastPortrait, type CastRef } from "@/lib/castPortraits";
 import { resolvePageImagePrompt } from "@/lib/pageImagePrompt";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
@@ -2099,6 +2100,33 @@ const PreviewStory = () => {
     serializePages(storyPagesRef.current, uploadedUrls);
 
   /**
+   * 🔴 삽화 URL 교체(`data:` → Storage https)는 **새 그림을 디코드한 뒤에만** 한다.
+   *
+   * 왜 (브라우저 실측 2026-08-04, `/_design?flash=raw|decoded` 하네스):
+   * 같은 `<img>`의 src를 바꾸는 순간 브라우저는 옛 그림을 **즉시 버린다**
+   * (`complete && naturalWidth>0`가 true→false로 떨어진다 — 스펙의 pending-request 보존이
+   * 여기선 일어나지 않는다). 새 URL은 브라우저가 한 번도 받은 적이 없어 항상 왕복이 생기고,
+   * 교체는 react-pageflip이 `display:none`으로 둔 페이지에서 일어나므로 로드가 미뤄진다
+   * → 그 페이지로 **돌아올 때** 받기 시작하고 그 동안 뒤에 깔린 연한 워시가 드러난다.
+   * 대조 실험(교체만 빼고 동일): 왕복해도 빈 프레임 0 / 교체하면 24프레임(199ms).
+   *
+   * 계약: 디코드가 끝난 다음에 state를 바꾼다. 실패·지연(3s)이면 그냥 바꾼다(현행 동작 폴백).
+   * ⚠️ **await하지 않는다** — 영속화 루프(업로드·DB sync)를 이 대기로 늦추면 안 된다.
+   * 중복 업로드 방지는 URL이 아니라 `persistedRef` 선점이 맡으므로(세 호출부 모두 그렇다)
+   * 교체가 늦어도 같은 장을 두 번 올리지 않는다.
+   */
+  const commitPersistedImageUrl = useCallback((pageNumber: number, url: string) => {
+    void preloadDecoded(url).then(() => {
+      if (!isMountedRef.current) return;
+      setStoryPages((prev) => {
+        const next = prev.map((pg) => (pg.number === pageNumber ? { ...pg, imageUrl: url } : pg));
+        storyPagesRef.current = next; // 동기 갱신 — 영속화 루프가 최신 스냅샷을 보도록
+        return next;
+      });
+    });
+  }, []);
+
+  /**
    * 🔴 결제창으로 **떠나기 전에** 책을 DB에 넣어둔다.
    *
    * Toss는 리다이렉트라 앱이 언마운트되고, 돌아온 `/preview/:id`는 **DB의 pages만** 읽는다
@@ -2157,13 +2185,9 @@ const PreviewStory = () => {
     }
     for (const r of done) if (r) out.set(r.number, r.url);
     // 메모리도 URL로 치환 — 결제 후 effect가 같은 data:를 또 올리지 않게(중복 업로드 방지).
-    if (out.size > 0) {
-      setStoryPages((prev) => {
-        const next = prev.map((pg) => (out.has(pg.number) ? { ...pg, imageUrl: out.get(pg.number)! } : pg));
-        storyPagesRef.current = next;
-        return next;
-      });
-    }
+    // 교체 자체는 디코드 후에 일어난다(commitPersistedImageUrl 주석). 중복 업로드는 위 `persistedRef`
+    // 선점이 이미 막고 있으므로 교체가 몇백 ms 늦어도 이 목적은 그대로 지켜진다.
+    for (const [pageNumber, url] of out) commitPersistedImageUrl(pageNumber, url);
     return out;
   };
 
@@ -2257,11 +2281,7 @@ const PreviewStory = () => {
             if (r.ok) {
               persistedRef.current.add(p.number);
               uploaded.set(p.number, r.publicUrl);
-              setStoryPages((prev) => {
-                const next = prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg));
-                storyPagesRef.current = next; // 동기 갱신 — 다음 while 회차가 최신 스냅샷을 보도록
-                return next;
-              });
+              commitPersistedImageUrl(p.number, r.publicUrl);
             } else {
               failed = true;
               break;
@@ -2323,9 +2343,7 @@ const PreviewStory = () => {
             const r = await uploadStoryImage(p.imageUrl!, user.id, storyId, p.number);
             if (r.ok) {
               uploaded.push({ pageNumber: p.number, content: p.content, imagePrompt: p.imagePrompt ?? null, imageUrl: r.publicUrl });
-              setStoryPages((prev) =>
-                prev.map((pg) => (pg.number === p.number ? { ...pg, imageUrl: r.publicUrl } : pg)),
-              );
+              commitPersistedImageUrl(p.number, r.publicUrl);
             } else {
               persistedRef.current.delete(p.number);
               halted = true; // 업로드 실패 — 다음 이미지 도착(effect 재트리거)이 자연 재시도
