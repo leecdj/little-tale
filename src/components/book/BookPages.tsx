@@ -147,9 +147,9 @@ export const TextPage = forwardRef<HTMLDivElement, {
   authorName?: string;
   storyTitle?: string;
   /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
-  freeShotUrls?: string[];
+  freeShots?: readonly { page: number; url: string }[];
   onPayClick?: () => void;
-}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShotUrls, onPayClick }, ref) => {
+}>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick }, ref) => {
   const firstChar = page.content.trim().charAt(0) || "";
   const restContent = page.content.trim().slice(firstChar.length);
 
@@ -175,7 +175,7 @@ export const TextPage = forwardRef<HTMLDivElement, {
               storyTitle={storyTitle}
               freePages={FREE_PREVIEW_PAGES}
               totalPages={STORYBOOK_PAGE_COUNT}
-              freeShotUrls={freeShotUrls}
+              freeShots={freeShots}
               onPayClick={onPayClick}
             />
           </div>
@@ -218,7 +218,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   portraitUrl?: string;
   characterName?: string;
   /** 결제 게이트 증거 스트립용 — 이미 생성된 무료 구간 삽화 URL */
-  freeShotUrls?: string[];
+  freeShots?: readonly { page: number; url: string }[];
   /** [B] 이 삽화가 **방금 도착했나** — ImagePage와 같은 계약 */
   justArrived?: boolean;
   /** [조각 극장] ImagePage와 같은 계약 — 있으면 극장, 없으면 기존 로더 */
@@ -226,7 +226,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   theme?: string;
   onPayClick?: () => void;
   onRetry?: () => void;
-}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShotUrls, justArrived, pieces, theme, onPayClick, onRetry }, ref) => {
+}>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry }, ref) => {
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
@@ -242,7 +242,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
                 storyTitle={storyTitle}
                 freePages={FREE_PREVIEW_PAGES}
                 totalPages={STORYBOOK_PAGE_COUNT}
-                freeShotUrls={freeShotUrls}
+                freeShots={freeShots}
                 onPayClick={onPayClick}
                 compact
               />

@@ -810,11 +810,13 @@ const PreviewStory = () => {
    * 결제 게이트 증거 스트립 — 무료 구간에서 **생성이 끝난** 삽화만.
    * 생성 중(isGeneratingImage)·실패분은 제외한다. 게이트는 없는 걸 그리지 않는다.
    */
-  const freeShotUrls = useMemo(
+  const freeShots = useMemo(
     () =>
       storyPages
         .filter((p) => p.number <= FREE_PREVIEW_PAGES && !!p.imageUrl)
-        .map((p) => p.imageUrl as string),
+        // 쪽번호를 같이 넘긴다 — 목록은 **도착한 쪽만** 담아서 인덱스가 쪽번호가 아니다.
+        // (무료 3·4쪽은 도달 기반 생성이라 순서가 뒤집힐 수 있다, previewLazyImages.ts)
+        .map((p) => ({ page: p.number, url: p.imageUrl as string })),
     [storyPages],
   );
 
@@ -2847,7 +2849,7 @@ const PreviewStory = () => {
                             storyTitle={storyTitle}
                             portraitUrl={paywallPortraitUrl}
                             characterName={characterName}
-                            freeShotUrls={freeShotUrls}
+                            freeShots={freeShots}
                             onPayClick={openPayModal}
                             onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                           />
@@ -2872,7 +2874,7 @@ const PreviewStory = () => {
                             isReadAloudHighlight={readAloudPlaying && readAloudPageNumber === page.number}
                             authorName={authorName}
                             storyTitle={storyTitle}
-                            freeShotUrls={freeShotUrls}
+                            freeShots={freeShots}
                             onPayClick={openPayModal}
                           />,
                         ])),

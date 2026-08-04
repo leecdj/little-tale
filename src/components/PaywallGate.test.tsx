@@ -14,7 +14,11 @@ import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
  * 진실이고(커널 P1), 테스트가 숫자를 복제하면 상수를 바꿨을 때 **테스트만 옳고 제품이 틀린**
  * 상태가 된다.
  */
-const SHOTS = ['/a.webp', '/b.webp', '/c.webp'];
+const SHOTS = [
+  { page: 1, url: '/a.webp' },
+  { page: 2, url: '/b.webp' },
+  { page: 3, url: '/c.webp' },
+];
 
 afterEach(cleanup);
 
@@ -24,12 +28,59 @@ test('미결제 구간: 받은 그림 + 남은 장수를 보여준다', () => {
     <LockedPagesTeaser
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={SHOTS}
+      freeShots={SHOTS}
     />,
   );
   const locked = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
   expect(screen.getByText(`+${locked}`)).toBeTruthy();
   expect(screen.getAllByRole('img').length).toBe(SHOTS.length);
+});
+
+/**
+ * 🔴 회귀 가드 — 예전엔 alt가 배열 인덱스(`i + 1`쪽)였다.
+ *
+ * 목록은 **그림이 도착한 쪽만** 담는다. 무료 3·4쪽은 도달 기반 생성이라 순서가 뒤집힐 수
+ * 있고(`previewLazyImages.ts`), 한 쪽만 실패해도 구멍이 난다. 그러면 인덱스는 쪽번호가
+ * 아니게 되고, 화면은 **3쪽 그림을 "2쪽"이라고 읽어 준다.**
+ * 인덱스를 다시 쓰면 이 테스트만 깨진다(음성 대조).
+ */
+test('쪽이 건너뛰어져 도착해도 alt가 진짜 쪽번호를 말한다 — 인덱스가 아니다', () => {
+  render(
+    <LockedPagesTeaser
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      // 2쪽이 아직 안 왔다 — 인덱스 기준이면 3쪽 그림이 "2쪽"으로 읽힌다
+      freeShots={[{ page: 1, url: '/a.webp' }, { page: 3, url: '/c.webp' }]}
+    />,
+  );
+  expect(screen.getByAltText('이미 받은 1쪽 그림')).toBeTruthy();
+  expect(screen.getByAltText('이미 받은 3쪽 그림')).toBeTruthy();
+  expect(screen.queryByAltText('이미 받은 2쪽 그림')).toBeNull();
+});
+
+/**
+ * 같은 쪽을 재시도하면 URL이 바뀐다. key가 URL이던 때는 그때마다 타일이 remount돼
+ * 등장 모션(animate-pop)이 그 칸만 다시 튀었다. key가 쪽번호면 src만 갈린다.
+ */
+test('같은 쪽의 URL이 바뀌어도 타일이 remount되지 않는다 (key = 쪽번호)', () => {
+  const { rerender, container } = render(
+    <LockedPagesTeaser
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShots={[{ page: 1, url: '/old.webp' }]}
+    />,
+  );
+  const before = container.querySelector('img')?.parentElement;
+  rerender(
+    <LockedPagesTeaser
+      freePages={FREE_PREVIEW_PAGES}
+      totalPages={STORYBOOK_PAGE_COUNT}
+      freeShots={[{ page: 1, url: '/new.webp' }]}
+    />,
+  );
+  const after = container.querySelector('img')?.parentElement;
+  expect(after).toBe(before); // 같은 DOM 노드 = remount 없음
+  expect(container.querySelector('img')?.getAttribute('src')).toBe('/new.webp');
 });
 
 // ── 전이 2: 결제 후 해금 → 페이월 잔재가 0이어야 한다 ──────────────────────────
@@ -38,7 +89,7 @@ test('결제 후(잠긴 장 0): 티저를 아예 그리지 않는다', () => {
     <LockedPagesTeaser
       freePages={STORYBOOK_PAGE_COUNT}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={SHOTS}
+      freeShots={SHOTS}
     />,
   );
   // 잠긴 게 없으면 "남은 N장"도 그림 스트립도 남으면 안 된다 — 산 책에 결제 잔재 0.
@@ -56,7 +107,7 @@ test('삽화 생성 실패·미완: 가짜로 채우지 않고 통째로 숨긴�
     <LockedPagesTeaser
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={[]}
+      freeShots={[]}
     />,
   );
   expect(container.firstChild).toBeNull();
@@ -67,7 +118,7 @@ test('삽화 URL이 전부 빈 문자열이어도 숨긴다 (falsy 필터가 살
     <LockedPagesTeaser
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={['', '', '']}
+      freeShots={[{ page: 1, url: '' }, { page: 2, url: '' }, { page: 3, url: '' }]}
     />,
   );
   expect(container.firstChild).toBeNull();
@@ -79,7 +130,7 @@ test('결제 CTA: 가격 라벨이 checkoutProduct 단일 소스와 일치한다
     <PaywallCtaPanel
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={SHOTS}
+      freeShots={SHOTS}
     />,
   );
   const cta = screen.getByRole('button');
@@ -99,7 +150,7 @@ test('페이월은 아이를 호명하지 않는다 (in-world 호칭 0)', () => 
       storyTitle="구름 위의 토끼"
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={SHOTS}
+      freeShots={SHOTS}
     />,
   );
   // "작가님"은 챗에서 아이를 부르던 in-world 호칭 — 페이월로 새어들면 화자가 캐릭터가 된다
@@ -115,7 +166,7 @@ test('페이월에 캐릭터 초상이 없다 (화자 신호 0)', () => {
       storyTitle="구름 위의 토끼"
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={SHOTS}
+      freeShots={SHOTS}
     />,
   );
   expect(screen.queryByAltText(/초상/)).toBeNull();
@@ -126,7 +177,7 @@ test('페이월 CTA는 부모 어휘를 쓴다 (결제 시트 타이틀과 통�
     <PaywallCtaPanel
       freePages={FREE_PREVIEW_PAGES}
       totalPages={STORYBOOK_PAGE_COUNT}
-      freeShotUrls={SHOTS}
+      freeShots={SHOTS}
     />,
   );
   const cta = screen.getByRole('button');
