@@ -110,6 +110,17 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   // 들려주는 것 — 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   const clueText = clue === "gloss" ? q.answer.gloss : q.answer.word;
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
+  /**
+   * **좁은 페이지에서 풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
+   *
+   * 쌓으면 폰(371px)에서 `다음` 버튼이 **화면 밖 147px**로 밀린다(실측 2026-08-04).
+   * 아이는 맞히고 칭찬까지 들었는데 누를 게 없다 — 4세는 그림책 페이지 안을 스크롤하지 않는다.
+   * 같은 실수를 한 단계 위에서 이미 했다: `SlotActivity`가 완주 시 활동을 지도로 **교체**하며
+   * 남긴 주석이 "둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다"다.
+   *
+   * 넓은 페이지(576)는 쌓아도 들어가므로 그대로 둔다 — 고를 수 있는 것이 더 오래 보이는 편이 낫다.
+   */
+  const collapsed = solved && !roomy;
 
   return (
     <div className={cn("flex h-full flex-col", roomy ? "gap-3" : "gap-2")}>
@@ -136,14 +147,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           className={cn(
             // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
             "grid place-items-center rounded-full border-[3px] border-primary",
-            roomy ? "h-16 w-16" : "h-14 w-14",
+            // 풀고 나면 스피커는 제 할 일을 했다 — 좁은 페이지에서 한 치수 더 접어 보상에 자리를 준다.
+            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10 text-xl" : "h-14 w-14",
             "bg-primary/10 text-3xl transition-transform duration-200 active:scale-95",
             !touched && !solved && "animate-pulse",
           )}
         >
           <span aria-hidden>🔊</span>
         </button>
-        {clue === "onset" && (
+        {/* 첫소리 단서는 **맞히는 데** 쓰는 것이다 — 풀고 나면 소음이라 접는다(`다음`에 자리를 준다). */}
+        {clue === "onset" && !solved && (
           <span className="text-2xl font-extrabold text-primary" data-testid="onset-clue">
             {q.answer.onsetKey}
           </span>
@@ -153,11 +166,13 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         </span>
       </div>
 
+      {!collapsed && (
       <div className="flex items-center justify-center text-[11px] text-muted-foreground">
         {/* 헤더가 이미 "1 / 5 · 만나기"(슬롯 번호)를 쓴다 — 같은 문자열이면 헷갈리므로
             여기는 **무엇의 순번인지** 붙인다. */}
         <span data-testid="q-index">낱말 {qi + 1} / {questions.length}</span>
       </div>
+      )}
 
       {/*
         보기는 **3개 그대로**다(편집장 판정 2026-08-04 · 배치 B). 4지선다는 4세에게 더 어렵고,
@@ -169,6 +184,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            한 줄로 눕히면 세로 253px → 142px(-111px)이고 그림은 74px → 100px로 **커진다**.
            지원 단계로 보기가 2개가 되면 두 칸이 되어 카드가 더 커진다 — 쉬워진 게 몸으로 보인다.
       */}
+      {!collapsed && (
       <ul className={cn("grid gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {choices.map((c) => (
           <li key={c.id}>
@@ -204,6 +220,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           </li>
         ))}
       </ul>
+      )}
 
       {solved && (
         /*
@@ -219,16 +236,39 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           ⚠️ 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문장을 지어내면 그 주장이 거짓이 된다.
         */
         <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3">
-          {quote ? (
-            <>
-              <p data-testid="book-quote" className="text-sm leading-snug">{quote.sentence}</p>
-              <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
-                내 책 {quote.page}쪽
-              </span>
-            </>
-          ) : (
-            <p className="text-sm">{q.answer.gloss}</p>
-          )}
+          {/*
+            카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
+            그게 보상의 전부다. 그래서 맞힌 낱말 그림만 작게 데려온다(줄 높이 안에 들어간다).
+          */}
+          {/*
+            카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
+            그게 보상의 전부다. 그래서 맞힌 낱말 그림만 **글 옆에** 데려온다.
+            제 줄을 주면 48px이 더 들고, 폰에서는 그 48px이 `다음` 버튼을 화면 밖으로 민다.
+          */}
+          <div className="flex items-start gap-2">
+            {collapsed && (
+              <img
+                src={wordArtSrc(q.answer.id)}
+                alt=""
+                aria-hidden
+                data-testid="solved-word-art"
+                onError={(e) => { e.currentTarget.style.display = "none"; }}
+                className="h-10 w-10 shrink-0 rounded-lg object-cover"
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              {quote ? (
+                <>
+                  <p data-testid="book-quote" className="text-sm leading-snug">{quote.sentence}</p>
+                  <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                    내 책 {quote.page}쪽
+                  </span>
+                </>
+              ) : (
+                <p className="text-sm">{q.answer.gloss}</p>
+              )}
+            </div>
+          </div>
           <button
             type="button"
             data-testid="next-question"
