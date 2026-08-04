@@ -120,6 +120,20 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
           {words.map((w, i) => {
             const isActive = w.id === activeWordId;
             const isSolved = solved.has(w.id);
+            /**
+             * **아직 만나지 않은 낱말은 읽히면 안 된다** — 스펙 §4.1 슬롯 1이
+             * "작고 흐린 **실루엣** → 또렷해짐"이다.
+             *
+             * 이전 구현은 `opacity-60 + saturate(.5)`였는데 그건 흐린 게 아니라 **연한** 것이라
+             * 글자가 그대로 읽혔다(편집장 QA 2026-08-04: "왜 왼쪽에 미리 단어가 있는거야").
+             * 두 가지가 깨진다:
+             *   ① 낱말을 만나는 사건이 사라진다 — 이미 거기 있으면 "걸어 나왔다"가 거짓말이 된다.
+             *   ② §9 전환 레버가 죽는다 — "슬롯 1은 낱말이 아직 흐린 실루엣이라 무대가
+             *      비어 있는 걸 보고 끝내기 어렵다"가 무료 이탈을 막는 장치인데, 다 보이면 무력하다.
+             *
+             * 슬롯 2부터는 `grown >= 2`라 전부 또렷하다 — 그때는 이미 만난 낱말이다.
+             */
+            const revealed = grown >= 2 || isSolved;
             return (
               <li
                 key={w.id}
@@ -127,21 +141,33 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 data-grown={String(grown)}
                 data-active={String(isActive)}
                 data-solved={String(isSolved)}
+                data-revealed={String(revealed)}
                 className={cn(
                   "rounded-xl border-2 px-2.5 py-0.5 text-center text-sm font-bold",
                   "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
-                  "transition-[opacity,filter] duration-300 ease-out",
-                  grown >= 2 ? "bg-card opacity-100" : "bg-card/70 opacity-60",
+                  "transition-[opacity,background-color] duration-300 ease-out",
+                  revealed ? "bg-card opacity-100" : "bg-card/70 opacity-70",
                   isActive && "border-dashed bg-transparent text-transparent shadow-none",
-                  isSolved && "opacity-100 shadow-[0_0_0_3px_hsl(var(--primary)/.14)]",
+                  isSolved && "shadow-[0_0_0_3px_hsl(var(--primary)/.14)]",
                 )}
                 style={{
                   borderColor: pieceColor(i),
                   backgroundColor: isSolved ? `color-mix(in srgb, ${pieceColor(i)} 18%, hsl(var(--card)))` : undefined,
-                  filter: grown >= 2 || isSolved ? undefined : "saturate(.5)",
                 }}
               >
-                {w.word}
+                {/*
+                  흐림은 **글자에만** 건다. `<li>`에 filter를 걸면 테두리·그림자까지 뭉개져
+                  자리 자체가 흐려지는데, 자리는 또렷해야 "여기 뭔가 올 것"이 읽힌다.
+                */}
+                <span
+                  data-testid="stage-word-text"
+                  className={cn(
+                    "block transition-[filter,transform] duration-500 ease-out",
+                    !revealed && "scale-90 blur-[4px]",
+                  )}
+                >
+                  {w.word}
+                </span>
               </li>
             );
           })}

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import { selectAppendixWords } from "@/lib/appendix/selectAppendixWords";
 import { appendixBackgroundsFor, appendixThemes } from "@/lib/appendix/wordDictionary";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
+import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 
 const SAMPLE = "루비가 반짝이는 숲으로 살금살금 들어갔어요. 무엇을 만나게 될까요?";
 
@@ -128,6 +130,88 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
  * ⚠️ 플립북(react-pageflip)만 없다. 리프를 나란히 놓고 슬롯을 버튼으로 넘긴다 —
  *    페이지 넘김 자체는 본문 QA의 몫이고, 여기서 볼 것은 **한 장 안에서 벌어지는 일**이다.
  */
+/**
+ * 실제 책 페이지 치수 — **앱과 같은 함수로 유도한다**(숫자를 베끼지 않는다).
+ *
+ * 두 번 틀리기 쉬운 자리다:
+ *  ① 페이지는 **정사각**이다(`computeSquareFlipDims`가 `pageW === pageH`를 낸다).
+ *  ② 데스크탑은 그 값에 `DESKTOP_BOOK_SCALE`을 곱한 **실제 픽셀**이 리프 크기다
+ *     (`PreviewStory.tsx:2374` → `width={bookWidth}`). CSS 변형이 아니라 진짜 크기라,
+ *     데스크탑 상한은 480이 아니라 **576**이다. 480으로 보고 판정하면 없는 압박을 본다.
+ */
+const VIEWPORTS = [
+  { label: "데스크탑 1440", vw: 1440, vh: 900, mobile: false },
+  { label: "노트북 1180", vw: 1180, vh: 780, mobile: false },
+  { label: "아이폰 390", vw: 390, vh: 844, mobile: true },
+  { label: "좁은 폰 320", vw: 320, vh: 568, mobile: true },
+] as const;
+
+/** 그 뷰포트에서 리프 한 장이 실제로 갖는 정사각 한 변(px). */
+function pageSideFor(v: (typeof VIEWPORTS)[number]): number {
+  const { pageW } = computeSquareFlipDims(v.vw, v.vh, v.mobile);
+  return v.mobile ? pageW : Math.round(pageW * DESKTOP_BOOK_SCALE);
+}
+
+/**
+ * 이 프레임 안에서 **무엇이든 넘치면** px로 말한다.
+ *
+ * 왜 필요한가: 부록은 늘어나는 웹 페이지가 아니라 **고정된 종이 한 장**이다. 하네스가
+ * 늘어나는 상자에 그리면 QA는 실제로 없는 공간을 보고 판정한다 — 2026-08-04에 그렇게 됐다
+ * (오른쪽이 커지자 grid stretch가 왼쪽까지 128px 늘렸고, `object-cover` 삽화가 확대돼
+ * "클릭하면 그림이 줌인된다"는 결함으로 보였다. 실제 책에선 안 나는 현상이다).
+ *
+ * 자식 전부를 훑는 이유: 넘침은 프레임이 아니라 **안쪽 스크롤러**에서 먼저 난다
+ * (`SlotActivity`가 `overflow-y-auto`라 조용히 스크롤로 흡수해 버린다).
+ */
+function usePageOverflow(ref: RefObject<HTMLElement>) {
+  const [over, setOver] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      let worst = 0;
+      for (const n of [el, ...el.querySelectorAll<HTMLElement>("*")]) {
+        worst = Math.max(worst, n.scrollHeight - n.clientHeight);
+      }
+      setOver(worst);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const mo = new MutationObserver(measure);
+    mo.observe(el, { childList: true, subtree: true, attributes: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [ref]);
+  return over;
+}
+
+/** 리프 하나를 **실제 페이지 치수 그대로** 담는 액자. 늘어나지 않는다 — 그게 요점이다. */
+const PageFrame = ({ size, label, children }: { size: number; label: string; children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const over = usePageOverflow(ref);
+  return (
+    <div className="flex shrink-0 flex-col gap-1">
+      <div className="flex items-center justify-between gap-3 text-[11px]">
+        <span className="text-muted-foreground">{label}</span>
+        <span data-testid="fit-badge" className={over > 0 ? "font-bold text-destructive" : "text-muted-foreground"}>
+          {over > 0 ? `넘침 ${over}px` : `들어감 · ${size}×${size}`}
+        </span>
+      </div>
+      <div
+        ref={ref}
+        data-testid="page-frame"
+        style={{ width: size, height: size }}
+        className={cn(
+          "shrink-0 overflow-hidden rounded-2xl border-2 bg-card",
+          over > 0 ? "border-destructive" : "border-border",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
 const AppendixHarness = () => {
   const themes = appendixThemes();
   const [theme, setTheme] = useState(themes[0] ?? "nature");
@@ -138,6 +222,11 @@ const AppendixHarness = () => {
   const [paid, setPaid] = useState(true);
   const [slot, setSlot] = useState(1);
   const [nonce, setNonce] = useState(0);
+  /** 뷰포트를 고르면 규격도 배치도 따라온다 — 데스크탑은 리프 2장, 모바일은 한 장에 둘 다. */
+  const [vpIndex, setVpIndex] = useState(0);
+  const viewport = VIEWPORTS[vpIndex];
+  const pageSize = pageSideFor(viewport);
+  const mobile = viewport.mobile;
 
   // 테마를 바꾸면 배경도 그 테마 것으로 — 안 맞는 조합이면 낱말이 0이 된다.
   const activeBg = backgrounds.includes(bg) ? bg : (backgrounds[0] ?? "");
@@ -147,14 +236,14 @@ const AppendixHarness = () => {
 
   const leaves = wordSet
     ? buildAppendixLeaves({
-        wordSet, authorName: name, mobileSpread: false, hasPaid: paid,
+        wordSet, authorName: name, mobileSpread: mobile, hasPaid: paid,
         onPayClick: () => window.alert("[QA] 결제 시트 자리"),
         storyPages: [], onGoToPage: () => {},
       })
     : [];
-  // 데스크탑은 슬롯당 리프 2개(무대, 슬롯) — 그 쌍을 나란히 놓는다.
-  const left = leaves[(slot - 1) * 2];
-  const right = leaves[(slot - 1) * 2 + 1];
+  // 데스크탑은 슬롯당 리프 2개(무대, 슬롯) — 그 쌍을 나란히 놓는다. 모바일은 1개다.
+  const left = mobile ? leaves[slot - 1] : leaves[(slot - 1) * 2];
+  const right = mobile ? undefined : leaves[(slot - 1) * 2 + 1];
 
   const pill = "rounded-full border px-3 py-1 text-xs transition-colors";
   const on = "bg-foreground text-background border-foreground";
@@ -196,15 +285,34 @@ const AppendixHarness = () => {
         ))}
       </div>
 
+      {/* 규격 — 손으로 고른 숫자가 아니라 `computeSquareFlipDims`가 그 뷰포트에 실제로 주는 값이다. */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3">
+        <span className="text-xs text-muted-foreground">뷰포트</span>
+        {VIEWPORTS.map((v, i) => (
+          <button key={v.label} type="button" className={`${pill} ${i === vpIndex ? on : off}`}
+            onClick={() => setVpIndex(i)}>
+            {v.label} · {pageSideFor(v)}px{v.mobile ? " · 1장" : " · 2장"}
+          </button>
+        ))}
+      </div>
+
       {!wordSet ? (
         <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
           이 조합에 낱말이 없다 — 사전 키를 확인할 것.
         </p>
       ) : (
-        <div key={`${theme}/${activeBg}/${branch}/${nonce}`}
-          className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <div className="min-h-[30rem] rounded-2xl border border-border bg-card p-4">{left}</div>
-          <div className="min-h-[30rem] rounded-2xl border border-border bg-card p-4">{right}</div>
+        /*
+          ⚠️ **액자를 절대 늘리지 않는다.** 이전엔 `grid md:grid-cols-2` + `min-h-[30rem]`이었는데,
+             grid가 두 칸 높이를 맞추는 바람에 오른쪽이 자라면 왼쪽도 같이 자랐다(실측 +128px).
+             실제 책은 정사각 고정이라 그런 일이 없다 — 하네스만의 거짓말이었다.
+          max-w-3xl을 벗어나 화면 폭을 쓴다: 480 두 장 = 968px라 3xl(768px) 안에선 못 본다.
+        */
+        <div key={`${theme}/${activeBg}/${branch}/${nonce}/${pageSize}/${mobile}`}
+          className="relative left-1/2 w-screen -translate-x-1/2 px-5">
+          <div className="mx-auto flex w-fit max-w-full items-start gap-3 overflow-x-auto pb-2">
+            <PageFrame size={pageSize} label={mobile ? "모바일 — 한 장에 둘 다" : "왼쪽 — 무대"}>{left}</PageFrame>
+            {right ? <PageFrame size={pageSize} label="오른쪽 — 슬롯">{right}</PageFrame> : null}
+          </div>
         </div>
       )}
     </section>

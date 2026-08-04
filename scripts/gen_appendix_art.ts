@@ -465,7 +465,19 @@ async function gen(id: string, r: Recipe): Promise<string> {
   const stem = existsSync(resolve(OUT, `${id}.webp`)) ? `${id}.new` : id;
   const png = resolve(OUT, `${stem}.png`);
   writeFileSync(png, Buffer.from(b64, "base64"));
-  execSync(`cwebp -quiet -q 82 -resize 512 512 "${png}" -o "${resolve(OUT, `${stem}.webp`)}"`);
+  /**
+   * 굽는 크기는 **화면에서 쓰이는 크기에서 역산한다** — 한 값으로 통일하면 한쪽이 반드시 틀린다.
+   *
+   * 브라우저 실측(2026-08-04 · 데스크탑 1440, DPR 2):
+   *   여정 삽화 → 페이지를 거의 채운다. 566×479 CSS = **1,132px 소스 필요**한데 512로 구워
+   *               **2.21배 업스케일**이 걸려 있었다(데스크탑에서 뭉개 보이는 원인).
+   *   낱말 그림 → 카드 안 104 CSS = 208px 필요. 512는 이미 2.5배 여유다.
+   *
+   * 그래서 여정 삽화만 **모델이 준 해상도를 그대로 쓴다**(-resize 없음). 낱말은 512 유지 —
+   * 145장이라 용량이 곧 첫 로딩이고, 키워도 화면에서 보이지 않는다.
+   */
+  const resizeArg = id.startsWith("journey-") ? "" : "-resize 512 512 ";
+  execSync(`cwebp -quiet -q 82 ${resizeArg}"${png}" -o "${resolve(OUT, `${stem}.webp`)}"`);
   execSync(`rm -f "${png}"`);
   const kb = Math.round(readFileSync(resolve(OUT, `${stem}.webp`)).length / 1024);
   return `${stem}.webp ${kb}KB ${Date.now() - t0}ms`;

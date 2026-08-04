@@ -75,6 +75,31 @@ test('linked가 아니면 버스 상태를 무시한다 — 슬롯 2~5 무대는
   expect(container.querySelector('[data-solved="true"]')).toBeNull();
 });
 
+/**
+ * 스펙 §4.1 슬롯 1 = "작고 흐린 **실루엣** → 또렷해짐".
+ * 회귀 대상: `opacity-60`만 걸어 두면 글자가 그대로 읽혀 낱말을 만나는 사건이 사라진다
+ * (편집장 QA 2026-08-04 — "왜 왼쪽에 미리 단어가 있는거야").
+ */
+test('슬롯 1에서 아직 못 만난 낱말은 흐려서 못 읽는다 — 미리 보여주면 만나는 사건이 사라진다', () => {
+  markWordSolved('a');
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
+  const byId = (id: string) => container.querySelector(`[data-testid="stage-word"][data-solved="${id === 'a'}"]`)!;
+  // 맞힌 낱말은 또렷하다
+  expect(byId('a').getAttribute('data-revealed')).toBe('true');
+  // 아직 못 만난 낱말은 흐림이 걸린다 — 글자 span에만
+  const hidden = [...container.querySelectorAll('[data-revealed="false"]')];
+  expect(hidden.length).toBe(4);
+  for (const el of hidden) {
+    expect(el.querySelector('[data-testid="stage-word-text"]')!.className).toContain('blur-');
+  }
+});
+
+test('슬롯 1을 마치면 다섯 낱말이 전부 또렷해진다 — 슬롯 2는 이미 만난 낱말이다', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={2} grownUpTo={2} />);
+  expect(container.querySelectorAll('[data-revealed="true"]')).toHaveLength(5);
+  expect(container.querySelector('[data-revealed="false"]')).toBeNull();
+});
+
 test('낱말 테두리는 조각 토큰 색이다 — 새 hex 발명 0 (DESIGN.md §0-1)', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={5} />);
   const first = container.querySelector<HTMLElement>('[data-testid="stage-word"]')!;

@@ -49,7 +49,14 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
           <h2 className="text-xl font-bold tracking-tight">{slot.title}</h2>
           <p className="text-sm text-muted-foreground">{narrationFor(slot, authorName)}</p>
         </header>
-        <div ref={actRef} className="flex-1" data-testid="slot-activity">{children}</div>
+        {/*
+          ⚠️ `min-h-0`이 없으면 **활동이 조용히 잘린다.** flex 아이템의 기본값은
+             `min-height:auto`라 내용보다 작아지지 못한다 → 자식(`SlotActivity`)의
+             `overflow-y-auto`가 영영 발동하지 못하고, 대신 이 칸이 자라 페이지 밖으로 넘친다.
+             책 페이지는 고정 정사각이라(`flipbookDims.ts`) 넘친 만큼 **잘려서 안 보인다**.
+             브라우저 실측(2026-08-04 · 480×480): 넘침 33px → `min-h-0` 넣으니 0, 자식이 스크롤로 흡수.
+        */}
+        <div ref={actRef} className="min-h-0 flex-1" data-testid="slot-activity">{children}</div>
       </div>
     </div>
   );
