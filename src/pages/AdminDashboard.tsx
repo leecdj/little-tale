@@ -27,10 +27,10 @@ import {
   AdminForbiddenError, biggestDropoff, conversionVerdict, costVerdict, fallbackVerdict,
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
-  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, hourInZone, bookLangDemand,
+  fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, hourInZone, bookLangDemand,
   kFactorVerdict, MARKET_UTC_OFFSET,
   stageLabel, themeLabel,
-  type BookLangRow, type DailyRow, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
   type MarketRow, type QualityStats, type Range, type SourceRow, type ThemeRow,
   type UnitEconomics, type Verdict,
 } from '@/lib/adminDashboard';
@@ -202,6 +202,7 @@ const AdminDashboard = () => {
   const [bookLangs, setBookLangs] = useState<BookLangRow[]>([]);
   const [expRows, setExpRows] = useState<ExperimentRow[]>([]);
   const [viral, setViral] = useState<ViralStats | null>(null);
+  const [coverage, setCoverage] = useState<DimensionCoverage | null>(null);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
   const [funnel, setFunnel] = useState<FunnelStageRow[]>([]);
   const [themes, setThemes] = useState<ThemeRow[]>([]);
@@ -230,7 +231,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u, bl, vr] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -240,10 +241,11 @@ const AdminDashboard = () => {
         fetchUnitEconomics(90),
         fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
         fetchViralStats({ ...r, days: Math.max(days, 30) }),
+        fetchCoverage({ ...r, days: Math.max(days, 30) }),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
-      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr);
+      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setCoverage(cov);
 
       /**
        * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
@@ -588,7 +590,32 @@ const AdminDashboard = () => {
             한국 방문자가 영어 책을 만들 수 있으므로 "어디서 왔나"와 "무엇을 원했나"는
             다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
         <GroupLabel>성장</GroupLabel>
-        <Section title="시장별 (방문자)" note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준." right={`${markets.length}개 시장`}>
+        <Section
+          title="시장별 (방문자)"
+          note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준."
+          right={coverage ? `계측 ${pct(coverage.market_coverage)}` : undefined}
+        >
+          {/**
+           * 🔴 커버리지를 표보다 **먼저** 보여준다.
+           *
+           * 차원은 2026-08-04에 붙었고, 그 이전 데이터는 축이 비어 있다. 이걸 안 알리면
+           * 표본 몇 건짜리 시장 표를 보고 **나라를 고르게 된다**. 못 잰 양을 드러내는 것이
+           * 숨기는 것보다 낫다 — 안 보이면 "왜 합계가 안 맞지"라는 더 나쁜 혼란이 온다.
+           *
+           * ⚠️ 'unknown'은 시장이 아니라 **측정 상태**라 표에서 뺐다(서버 이벤트는 방문자
+           * 언어를 모른다). 그래서 표가 비어도 계측이 고장난 게 아니다.
+           */}
+          {coverage && (coverage.market_coverage ?? 0) < 50 && (
+            <p className="mb-3 rounded-xl border border-border bg-muted p-2.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              <b className="text-foreground">이 표는 아직 판단 근거가 아닙니다.</b> 시장이 기록된
+              이벤트가 <b className="text-foreground">{pct(coverage.market_coverage)}</b>뿐입니다
+              (측정 이후 {coverage.measured}건 중 {coverage.market_tagged}건).
+              <br />
+              차원 계측은 2026-08-04에 붙었습니다 — 그 이전 {coverage.legacy}건은 축이 비어 있는 게
+              정상이고, 서버가 올리는 이벤트는 방문자 언어를 알 수 없습니다. 실제 방문자가
+              들어오면 채워집니다.
+            </p>
+          )}
           {markets.length === 0 ? <Empty what="방문" /> : (
             <>
               <div className="-mx-4 overflow-x-auto px-4">
