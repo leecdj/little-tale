@@ -77,7 +77,25 @@ test('escapeAttr: 속성 이스케이프 5종', () => {
 /**
  * 이 기능은 **라우팅 한 줄**에 매달려 있다. catch-all이 앞서면 공유 링크가 다시 앱 껍데기로
  * 넘어가 카드가 조용히 홈페이지로 되돌아간다 — 화면은 멀쩡해서 아무도 모른다.
+ *
+ * `vercel.json`은 주석을 허용하지 않으므로(넣으면 배포가 스키마 오류로 죽는다) 그 규칙의
+ * 근거는 여기가 보관한다: **`/s/:token` → `api/share-og.ts`가 반드시 catch-all보다 먼저 온다.**
  */
+test('🔴 [스키마] vercel.json rewrite에 허용되지 않은 키를 넣지 않는다', () => {
+  // 🔴 실사고(2026-08-04): 설명을 달려고 `_comment`를 넣었더니 **CI는 전부 통과하고
+  //    Vercel 배포만 스키마 오류로 실패**했다. vercel.json은 주석을 허용하지 않는다 —
+  //    라우팅의 "왜"는 이 파일(위 doc 주석)이 보관한다. 이 가드는 그 사고를 CI로 당긴다.
+  const ALLOWED = new Set(['source', 'destination', 'has', 'missing', 'statusCode']);
+  const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as {
+    rewrites: Array<Record<string, unknown>>;
+  };
+  for (const r of vercel.rewrites) {
+    for (const k of Object.keys(r)) {
+      assert.ok(ALLOWED.has(k), `rewrite에 허용되지 않은 키 "${k}" — Vercel 배포가 스키마 오류로 실패한다`);
+    }
+  }
+});
+
 test('🔴 [라우팅] /s/:token 리라이트가 catch-all보다 먼저 온다', () => {
   const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as {
     rewrites: Array<{ source: string; destination: string }>;
