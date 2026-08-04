@@ -74,6 +74,7 @@ import {
 import { writeSocialLoginMark, clearSocialLoginMark } from "@/lib/socialAuthFlow";
 import { useAuth } from "@/hooks/useAuth";
 import { uploadStoryImage } from "@/lib/uploadStoryImage";
+import { resolvePageImagePrompt } from "@/lib/pageImagePrompt";
 import { computeSquareFlipDims, computeMobileSpreadDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import {
   computeLastFreeFlipIndex,
@@ -550,10 +551,13 @@ const PreviewStory = () => {
         if (typeof dbCharacterName === "string" && dbCharacterName.trim()) {
           setCharacterName(dbCharacterName.trim());
         }
+        // [P0 2026-08-04] 지시문이 null이면 **본문으로 폴백**한다 — 없으면 그 페이지는 자동 복구
+        // 필터에서도, 수동 재시도에서도 빠져 영구히 안 그려진다(그 책은 공유 자격도 못 채운다).
+        // 읽는 쪽에서 채우므로 이미 null로 저장된 기존 책도 그 자리에서 되살아난다.
         let loaded = dbPages.map((p) => ({
           number: p.pageNumber,
           content: p.content,
-          imagePrompt: p.imagePrompt || undefined,
+          imagePrompt: resolvePageImagePrompt(p),
           imageUrl: p.imageUrl || undefined,
           isGeneratingImage: false,
         }));
@@ -576,7 +580,7 @@ const PreviewStory = () => {
               loaded = cached.pages.map((p) => ({
                 number: p.pageNumber,
                 content: p.content,
-                imagePrompt: p.imagePrompt || undefined,
+                imagePrompt: resolvePageImagePrompt(p),
                 imageUrl: undefined,
                 isGeneratingImage: false,
               }));
@@ -2750,7 +2754,7 @@ const PreviewStory = () => {
                             characterName={characterName}
                             freeShotUrls={freeShotUrls}
                             onPayClick={openPayModal}
-                            onRetry={() => retryPageImage(page.number, page.imagePrompt)}
+                            onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                           />
                         ))
                       : displayPages.flatMap((page) => [
@@ -2763,7 +2767,7 @@ const PreviewStory = () => {
                             justArrived={justArrivedPages.has(page.number)}
                             pieces={theaterPieces}
                             theme={theaterTheme}
-                            onRetry={() => retryPageImage(page.number, page.imagePrompt)}
+                            onRetry={page.imagePrompt ? () => retryPageImage(page.number, page.imagePrompt) : undefined}
                           />,
                           <TextPage
                             key={`txt-${page.number}`}
