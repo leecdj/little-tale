@@ -10,7 +10,7 @@ const ALL_BACKGROUNDS: Record<string, string[]> = {
   nature: NATURE_BACKGROUNDS,
   // 저작이 끝나는 대로 한 줄씩 켠다. 켜는 순간 위 게이트 4종이 그 테마에 전부 걸린다.
   adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
-  // magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+  magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
   // family: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
   // friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
   // growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
@@ -71,8 +71,13 @@ test("고유어와 범용어의 id 공간이 겹치지 않는다", () => {
   }
 });
 
+/**
+ * ⚠️ 여기에 **미저작 테마 이름을 쓰지 말 것.** 그 테마를 저작하는 순간 이 테스트가 붉어져서,
+ * 저작자가 "게이트가 깨졌다"고 오해하고 손대게 된다(magic 저작 때 실제로 걸렸다).
+ * 영원히 존재하지 않을 키로 검사한다.
+ */
 test("없는 키는 빈 배열 — 미저작 테마가 예외를 던지지 않는다", () => {
-  assert.deepEqual(distinctiveWordsFor("magic", "마법 숲"), []);
+  assert.deepEqual(distinctiveWordsFor("없는테마", "마법 숲"), []);
   assert.deepEqual(distinctiveWordsFor("nature", "없는배경"), []);
 });
 

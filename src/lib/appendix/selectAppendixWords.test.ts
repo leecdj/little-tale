@@ -42,8 +42,9 @@ test("같은 배경의 A·B는 고유어가 완전히 같지 않다 — 분기 �
   }
 });
 
+/** ⚠️ 미저작 테마 이름을 쓰지 말 것 — 그 테마를 저작하면 붉어진다(`wordDictionary.test.ts` 같은 주석 참고). */
 test("음성 대조: 미저작 테마는 null — 조용히 빈 세트를 내지 않는다", () => {
-  assert.equal(selectAppendixWords({ theme: "magic", background: "마법 숲", branch: 0 }), null);
+  assert.equal(selectAppendixWords({ theme: "없는테마", background: "마법 숲", branch: 0 }), null);
   assert.equal(selectAppendixWords({ theme: "nature", background: "없는배경", branch: 0 }), null);
 });
 
