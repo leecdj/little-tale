@@ -46,11 +46,11 @@ export interface ResumeMessageLike {
  * 게이트 2개가 여기 모여 있다 — 이 함수를 거치는 소비부는 전부 같은 판정을 받는다:
  * 피날레 도달(아래) · **이미 답한 질문**(T3, 루프 안).
  */
-function findRestoreQuestionMessage(
+function findRestoreQuestionIndex(
   messages: ResumeMessageLike[] | undefined | null,
   answers: unknown[] | undefined | null,
   totalQuestions: number,
-): ResumeMessageLike | null {
+): number | null {
   const answered = answers?.length ?? 0;
   // 피날레 도달 — 카드가 아니라 제목 선택이 이어져야 한다
   if (totalQuestions > 0 && answered >= totalQuestions) return null;
@@ -65,10 +65,19 @@ function findRestoreQuestionMessage(
       for (let j = i + 1; j < msgs.length; j++) {
         if (msgs[j] && !msgs[j].isAI) return null;
       }
-      return m;
+      return i;
     }
   }
   return null;
+}
+
+function findRestoreQuestionMessage(
+  messages: ResumeMessageLike[] | undefined | null,
+  answers: unknown[] | undefined | null,
+  totalQuestions: number,
+): ResumeMessageLike | null {
+  const i = findRestoreQuestionIndex(messages, answers, totalQuestions);
+  return i === null ? null : (messages ?? [])[i];
 }
 
 /**
@@ -128,6 +137,92 @@ export function resolveRestoreChoiceOptions(
   const m = findRestoreQuestionMessage(messages, answers, totalQuestions);
   const c = m?.choices;
   return Array.isArray(c) && c.length === 2 ? c : null;
+}
+
+/**
+ * 아직 **소비되지 않은 미리보기 오퍼**가 저장분에 들어 있는가.
+ *
+ * 오퍼(`block: "preview-offer"`)는 Q4 답변 직후 다음 질문을 보류하고 뜨는 전환 후크다.
+ * 아이가 "계속 이야기하기"를 탭하면 `flushPendingQuestionAfterPreview`가 그제서야 다음 질문을
+ * 배달한다 — 즉 오퍼 뒤에 **block 없는 AI 질문**이 있으면 이미 소비된 것이다.
+ *
+ * ⚠️ 재생(replay) 경로가 이걸 보고 비켜서야 한다. 안 그러면 이어하기가 오퍼를 건너뛰고
+ *    다음 질문을 바로 배달해 **무료 미리보기 후크가 통째로 사라진다**(결제 전 유일한 전환 지점).
+ */
+export function hasUnconsumedPreviewOffer(
+  messages: ResumeMessageLike[] | undefined | null,
+): boolean {
+  const msgs = messages ?? [];
+  let offerAt = -1;
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    if (msgs[i]?.block === 'preview-offer') { offerAt = i; break; }
+  }
+  if (offerAt === -1) return false;
+  for (let j = offerAt + 1; j < msgs.length; j++) {
+    const m = msgs[j];
+    if (m?.isAI && !m.block) return false; // 다음 질문이 이미 배달됨 = 소비됨
+  }
+  return true;
+}
+
+/** 미답변 턴 재생 계획 (안 C). null이면 재생하지 않고 기존 복원 경로를 쓴다. */
+export interface ReplayPlan {
+  /** 서버에 다시 요청할 질문 번호 (1-based) — 답변 수 + 1이 곧 미답변 턴이다. */
+  questionNumber: number;
+  /** 화면에서 걷어낼 저장분 질문 메시지의 인덱스. null = 저장분에 그 질문이 없다(재요청만). */
+  dropIndex: number | null;
+}
+
+/**
+ * **답변만 진실로 삼는 복원**(안 C, 2026-08-04) — 아직 답하지 않은 턴을 통째로 버리고
+ * 서버에서 그 턴을 다시 렌더할 계획을 세운다.
+ *
+ * 왜 스냅샷 복원을 대체하는가: 챗 한 턴은 서버에서 **완전 결정론**으로 조립된다
+ * (`story-questions/index.ts` `renderAuthoredTurn` — 챗 턴 LLM 0콜). (테마·시드·답변)만 있으면
+ * 아이가 봤던 질문 버블도 카드 2장도 그대로 재현된다. 그래서 "저장된 카드를 되살린다"는
+ * 스냅샷 방식은 필연이 아니라 **선택**이었고, 그 선택이 두 결함을 낳았다:
+ *
+ *  1. `choices` 저장은 2026-08-02(16a49100)부터다 → 그 전 기록은 전부 폴백 카드
+ *     (`companionFallbackChoices` — 팔레트 id가 없어 **그림이 사라진다**).
+ *  2. 질문을 기다리는 중에 수동 저장(나가기·저장 버튼)하면 "이미 답한 질문"이 마지막 AI
+ *     메시지가 되어 T3 가드가 복원을 막는다 → 탭할 카드 **0장**(입력창이 없어 이야기가 죽는다).
+ *
+ * 답변 수 + 1을 다시 요청하면 둘 다 사라진다 — 1번은 저작 카드가 서버에서 오고, 2번은
+ * 애초에 "다음 턴"이 정확히 그 미배달 질문이다.
+ *
+ * ⚠️ 두 상태에서는 재생하지 않는다(호출부가 기존 경로 유지):
+ *  · **완주**(answered ≥ totalQuestions) — 질문이 아니라 제목 선택이 이어져야 한다.
+ *  · **미리보기 오퍼 경계**(다음 번호 = previewOfferAtQuestion) 또는 미소비 오퍼 잔존 —
+ *    재생하면 전환 후크를 건너뛴다.
+ */
+export function resolveReplayPlan(
+  messages: ResumeMessageLike[] | undefined | null,
+  answers: unknown[] | undefined | null,
+  totalQuestions: number,
+  previewOfferAtQuestion: number,
+): ReplayPlan | null {
+  const answered = answers?.length ?? 0;
+  if (totalQuestions > 0 && answered >= totalQuestions) return null;
+  const questionNumber = answered + 1;
+  if (questionNumber === previewOfferAtQuestion) return null;
+  if (hasUnconsumedPreviewOffer(messages)) return null;
+  return {
+    questionNumber,
+    dropIndex: findRestoreQuestionIndex(messages, answers, totalQuestions),
+  };
+}
+
+/**
+ * 재생 성공 시 화면에서 걷어낼 범위 — 미답변 질문 **이후 전부**.
+ *
+ * 인덱스 하나만 빼지 않고 뒤를 통째로 자르는 이유: 그 뒤에 남는 block 메시지는 재시도 안내
+ * (`retry-notice` — 방금 재배달하므로 낡았다)뿐이고, 재생된 질문이 **배열의 마지막**이어야
+ * 카드 부착(`applyChoices`가 마지막 non-block AI 메시지를 찾는다)과 버블 순서가 맞는다.
+ * 미소비 오퍼는 `resolveReplayPlan`이 이미 걸러 여기 도달하지 않는다.
+ */
+export function dropReplayedQuestion<T>(messages: readonly T[], dropIndex: number | null): T[] {
+  if (dropIndex === null || dropIndex < 0 || dropIndex >= messages.length) return [...messages];
+  return messages.slice(0, dropIndex);
 }
 
 /**
