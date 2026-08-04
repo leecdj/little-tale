@@ -1,0 +1,233 @@
+/**
+ * check_book_prose.ts — 책 산문 저작 게이트.
+ *
+ * 왜: 편집장 저작 ↔ 검수 왕복을 사람 눈으로 5회 돌린 결과, **읽어서는 못 잡는 손실**이
+ *   매 판본마다 나왔다(선택 슬롯 증발 · 부록 표제어 소실 · 어미 뭉침). 저작보다 게이트가 먼저다.
+ *
+ * 사용:
+ *   node scripts/check_book_prose.ts nature 0 0          # 리포 저작 테이블 검사
+ *   node scripts/check_book_prose.ts --file cand.json    # 후보 산문 검사
+ *   node scripts/check_book_prose.ts --all               # 48경로 전수
+ *
+ * 후보 파일 형태: { theme, background, branch, pages: string[] }  (pages[0] = p1)
+ *
+ * 차단(BLOCK) = 이거 깨지면 제품이 거짓말을 하거나 테스트가 붉어진다.
+ * 경고(WARN)  = 문체 드리프트 감시. 좋은 예외를 죽이지 않으려고 차단하지 않는다.
+ */
+import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDictionary.ts";
+import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
+import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
+
+export type Finding = { level: "BLOCK" | "WARN"; gate: string; detail: string };
+
+/** companionBook.ts fillSlots/fillChoiceSlots가 치환하는 토큰 전부. 목록 밖은 원시 문자열로 샌다. */
+export const ALLOWED_TOKENS = [
+  "%PLAY_ACT%", "%APPROACH_ACT%", "%OBSTACLE_ACT%", "%MID_ACT%", "%CELEBRATE_ACT%",
+  "%SOL1_ACT%", "%HELPER_가%", "%HELPER_와%",
+] as const;
+
+/** p2에만 오는 슬롯을 뺀 '본문이 반드시 가져야 하는' 아이 선택 슬롯. */
+const BODY_SLOTS = ALLOWED_TOKENS.filter((t) => t !== "%PLAY_ACT%");
+
+/** voice-bible I4 문어체 + 편집장 지적(2026-08-04) 누적. */
+const ARCHAIC = ["사뿐히", "살포시", "은은하게", "고즈넉", "나부시"];
+
+/** 직유·추측 종결 — 4~8세에겐 장면을 한 겹 멀게 한다. */
+const HEDGE = /[가-힣]+처럼\s|것 같았어요|같았답니다|듯했어요/g;
+
+/** 종결 어미 분류. 대사 줄은 별도. */
+export function endingForm(line: string): string {
+  const s = line.trim();
+  if (/^[""'"]/.test(s)) return "대사";
+  const t = s.replace(/[.!?…""'"]+$/g, "");
+  if (/답니다$/.test(t)) return "답니다";
+  if (/지요$/.test(t)) return "지요";
+  if (/(예요|이에요)$/.test(t)) return "예요";
+  if (/네요$/.test(t)) return "네요";
+  if (/(군요|는군요)$/.test(t)) return "군요";
+  if (/[아어여]요$/.test(t)) return "어요";
+  if (/(습니다|입니다)$/.test(t)) return "합쇼";
+  return "기타";
+}
+
+/** 줄 단위로 쪼갠다 — 저작된 줄바꿈이 있으면 그것이 호흡의 단위다. */
+export function linesOf(page: string): string[] {
+  return page
+    .split(/\n|(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function checkProse(input: {
+  theme: string;
+  background: string;
+  pages: string[];      // p1..pN
+  label?: string;
+}): Finding[] {
+  const { theme, background, pages } = input;
+  const out: Finding[] = [];
+  const full = pages.join("\n");
+  const lines = pages.flatMap(linesOf);
+  const narration = lines.filter((l) => endingForm(l) !== "대사");
+
+  // ── BLOCK 1. 부록 낱말 실재 (p1~15 전체가 아이가 읽는 책이다) ──
+  const dict = [...distinctiveWordsFor(theme, background), ...universalWords()];
+  if (dict.length === 0) {
+    out.push({ level: "WARN", gate: "낱말사전", detail: `${theme}/${background} 사전 없음 — 낱말 게이트 건너뜀` });
+  } else {
+    const missing = dict.filter((w) => !full.includes(w.word));
+    if (missing.length) {
+      out.push({
+        level: "BLOCK", gate: "부록 낱말",
+        detail: `${missing.length}/${dict.length} 소실 → ${missing.map((w) => w.word).join(", ")}`,
+      });
+    }
+    // 조각 게임(부록 슬롯 3) 성립 조건 — 3음절 이상이 3개 이상 살아 있어야 한다.
+    const long = dict.filter((w) => w.syllables.length >= 3 && full.includes(w.word));
+    if (long.length < 3) {
+      out.push({ level: "BLOCK", gate: "3음절+", detail: `살아있는 3음절+ 낱말 ${long.length}개 (필요 3)` });
+    }
+  }
+
+  // ── BLOCK 2. 아이 선택 슬롯 — 확장하다 흘리면 아이의 선택이 책에서 사라진다 ──
+  const lostSlots = BODY_SLOTS.filter((t) => !full.includes(t));
+  if (lostSlots.length) {
+    out.push({ level: "BLOCK", gate: "선택 슬롯", detail: `${lostSlots.join(", ")} 없음 — 아이 선택이 책에 반영되지 않는다` });
+  }
+  const strayToken = full.match(/%[A-Z0-9_가-힣]+%/g)?.filter((t) => !ALLOWED_TOKENS.includes(t as never));
+  if (strayToken?.length) {
+    out.push({ level: "BLOCK", gate: "미허용 토큰", detail: `${[...new Set(strayToken)].join(", ")} — 원시 문자열이 책에 샌다` });
+  }
+
+  // ── BLOCK 3. 기존 계약 승계 ──
+  if (full.includes("—")) out.push({ level: "BLOCK", gate: "대시", detail: "voice-bible K1 위반" });
+  const leftBrace = full.match(/\{(?!주인공)[^}]*\}/g);
+  if (leftBrace?.length) out.push({ level: "BLOCK", gate: "토큰 누수", detail: leftBrace.join(", ") });
+  const archaic = ARCHAIC.filter((w) => full.includes(w));
+  if (archaic.length) out.push({ level: "BLOCK", gate: "문어체", detail: `${archaic.join(", ")} — voice-bible I4` });
+  const hedge = full.match(HEDGE);
+  if (hedge?.length) out.push({ level: "BLOCK", gate: "직유·추측", detail: `${[...new Set(hedge)].join(" / ")} (${hedge.length}건)` });
+
+  // ── BLOCK 4. 존댓말 종결 — 서술문 기준(대사·체언 감탄은 면제) ──
+  const banmal = narration.filter((l) => {
+    const t = l.replace(/[.!?…""'"]+$/g, "");
+    if (/[가-힣]$/.test(t) === false) return false;              // 의성어·체언 종결
+    return /(다|어|아|지|네|야|군|까)$/.test(t) && !/(니다|답니다)$/.test(t)
+      && !/[아어여]요$/.test(t) && !/지요$/.test(t) && !/(예요|이에요|네요|군요)$/.test(t)
+      && t.length > 6;                                          // "뽁." 류 짧은 체언 제외
+  });
+  if (banmal.length) out.push({ level: "BLOCK", gate: "존댓말", detail: `${banmal.length}줄 — 예: "${banmal[0]}"` });
+
+  // ── BLOCK 5. 페이지 끝 어미 3쪽 연속 (R11) ──
+  //   편집장이 실제로 걸린 지점이 여기다("첫 3장이 다 ~답니다"). 페이지 **안**의 연속은
+  //   "~어요 중심" 저작과 충돌하므로 4연속부터 경고로만 본다(아래 WARN).
+  const lastForms = pages.map((p) => { const ls = linesOf(p); return endingForm(ls[ls.length - 1] ?? ""); });
+  for (let i = 2; i < lastForms.length; i++) {
+    if (lastForms[i] !== "대사" && lastForms[i] === lastForms[i - 1] && lastForms[i] === lastForms[i - 2]) {
+      out.push({ level: "BLOCK", gate: "끝 어미 3연속", detail: `p${i - 1}~p${i + 1} 모두 ${lastForms[i]}` });
+    }
+  }
+  // 페이지 안 같은 어미 4연속 — 경고
+  for (const [i, page] of pages.entries()) {
+    const ls = linesOf(page).filter((l) => endingForm(l) !== "대사");
+    let run = 1;
+    for (let k = 1; k < ls.length; k++) {
+      const a = endingForm(ls[k]), b = endingForm(ls[k - 1]);
+      if (a === b && a !== "기타") {
+        run++;
+        if (run >= 4) { out.push({ level: "WARN", gate: "어미 4연속", detail: `p${i + 1} — ${a} ×${run}` }); break; }
+      } else run = 1;
+    }
+  }
+
+  // ── WARN 1. 어미 편중 ──
+  const tally = new Map<string, number>();
+  for (const l of narration) tally.set(endingForm(l), (tally.get(endingForm(l)) ?? 0) + 1);
+  const [topForm, topN] = [...tally].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  const share = topN / Math.max(1, narration.length);
+  if (share > 0.6) {
+    out.push({ level: "WARN", gate: "어미 편중", detail: `${topForm} ${(share * 100).toFixed(0)}% (권장 ≤60%) — 다른 어미로 분산` });
+  }
+
+  // ── WARN 2. 문장 리듬 ──
+  const avg = lines.reduce((a, l) => a + l.length, 0) / Math.max(1, lines.length);
+  if (avg > 20) out.push({ level: "WARN", gate: "문장 길이", detail: `평균 ${avg.toFixed(1)}자 (권장 ≤20)` });
+  const shortRatio = lines.filter((l) => l.replace(/["'\s]/g, "").length <= 10).length / Math.max(1, lines.length);
+  if (shortRatio < 0.3) out.push({ level: "WARN", gate: "짧은 문장", detail: `${(shortRatio * 100).toFixed(0)}% (권장 ≥30%)` });
+
+  // ── WARN 3. 부사류 — 단 부록 표제어는 면제(가르치기로 한 단어다) ──
+  const dictWords = new Set(dict.map((w) => w.word));
+  const advs = (full.match(/[가-힣]{1,3}(하게|스레|스럽게)(?=[\s.,!?])/g) ?? []).filter((a) => !dictWords.has(a));
+  if (advs.length) out.push({ level: "WARN", gate: "부사류", detail: `${[...new Set(advs)].join(", ")} — 표제어가 아니면 동작으로 바꾼다` });
+
+  // ── WARN 4. 대사 없는 쪽 ──
+  const silent = pages.map((p, i) => [i + 1, linesOf(p).some((l) => /["""]/.test(l))] as const)
+    .filter(([, has]) => !has).map(([n]) => `p${n}`);
+  if (silent.length) out.push({ level: "WARN", gate: "대사 없는 쪽", detail: silent.join(", ") });
+
+  // ── WARN 5. 고아 명사 — 심지도 갚지도 않는 살 (R9 보조) ──
+  const STOP = new Set("주인공 그때 오늘 하루 마음 소리 얼굴 순간 모습 생각 자리 사이 위로 아래 앞 뒤 옆 안 밖 곳 것 수 때 말 눈 손 발 물 빛 길 집 밤 낮 이것 저것 여기 저기".split(" "));
+  const nouns = new Map<string, number>();
+  for (const p of pages) {
+    const raw = p.replace(/%[A-Z0-9_가-힣]+%|\{[^}]+\}|["""][^"""]*["""]/g, " ");
+    const found = new Set((raw.match(/[가-힣]{2,5}(?=[이가은는을를에의도와과로]|\s|\.|,)/g) ?? []).filter((w) => !STOP.has(w)));
+    for (const n of found) nouns.set(n, (nouns.get(n) ?? 0) + 1);
+  }
+  const orphans = [...nouns].filter(([, c]) => c === 1).length;
+  const ratio = orphans / Math.max(1, nouns.size);
+  if (ratio > 0.85) {
+    out.push({ level: "WARN", gate: "고아 명사", detail: `${(ratio * 100).toFixed(0)}% — 한 번 쓰고 버리는 명사가 많다(R9)` });
+  }
+
+  return out;
+}
+
+// ── CLI ─────────────────────────────────────────────────────────────────────
+function pagesFromRepo(theme: string, seed: number, branch: number): { pages: string[]; background: string } | null {
+  const bg = paletteV2For(theme)?.backgrounds?.[seed];
+  const body = bookBodyProseFor(theme, seed, branch);
+  if (!bg || !body) return null;
+  const p1 = introProseFor(theme, bg) ?? "";
+  const p2 = playProseFor(theme, bg) ?? "";
+  return { pages: [p1, p2, ...body].filter(Boolean), background: bg };
+}
+
+function report(label: string, findings: Finding[]): boolean {
+  const blocks = findings.filter((f) => f.level === "BLOCK");
+  const warns = findings.filter((f) => f.level === "WARN");
+  const mark = blocks.length ? "❌" : warns.length ? "⚠️ " : "✅";
+  console.log(`\n${mark} ${label}  —  차단 ${blocks.length} · 경고 ${warns.length}`);
+  for (const f of blocks) console.log(`   ❌ [${f.gate}] ${f.detail}`);
+  for (const f of warns) console.log(`   ⚠️  [${f.gate}] ${f.detail}`);
+  return blocks.length === 0;
+}
+
+// CLI는 직접 실행할 때만 — 테스트가 이 모듈을 import하면 실행되면 안 된다.
+const { pathToFileURL } = await import("node:url");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const argv = process.argv.slice(2);
+  if (argv.length === 0) {
+    console.log("사용: node scripts/check_book_prose.ts <theme> <seed> <branch> | --file <a.json> | --all");
+    process.exit(1);
+    }
+
+  let ok = true;
+  if (argv[0] === "--file") {
+    const { readFileSync } = await import("node:fs");
+    const c = JSON.parse(readFileSync(argv[1], "utf8")) as { theme: string; background: string; pages: string[]; label?: string };
+    ok = report(c.label ?? argv[1], checkProse(c));
+  } else if (argv[0] === "--all") {
+    const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
+    for (const t of THEMES) for (let s = 0; s < 4; s++) for (const b of [0, 1]) {
+      const r = pagesFromRepo(t, s, b);
+      if (!r) continue;
+      ok = report(`${t} s${s}${b ? "B" : "A"}`, checkProse({ theme: t, background: r.background, pages: r.pages })) && ok;
+    }
+  } else {
+    const [t, s, b] = [argv[0], Number(argv[1] ?? 0), Number(argv[2] ?? 0)];
+    const r = pagesFromRepo(t, s, b);
+    if (!r) { console.error(`저작 없음: ${t} s${s} b${b}`); process.exit(1); }
+    ok = report(`${t} s${s}${b ? "B" : "A"} (현행 리포)`, checkProse({ theme: t, background: r.background, pages: r.pages }));
+  }
+  process.exit(ok ? 0 : 1);
+}
