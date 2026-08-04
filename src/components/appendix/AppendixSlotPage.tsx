@@ -41,12 +41,20 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
 
   return (
     <div ref={ref} className={cn("book-page h-full font-sans", className)}>
-      <div className="flex h-full flex-col gap-4 px-6 py-8">
-        <header className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      {/*
+        여백이 화면 크기를 따라간다 — 폰 페이지는 370px인데 `py-8`(32×2)만 **17%**를 먹었다.
+        데스크탑 페이지(576px)에서는 같은 여백이 11%라 넉넉하다. 한 값으로 고정하면 폰이 진다.
+      */}
+      <div className="flex h-full flex-col gap-3 px-4 py-5 sm:gap-4 sm:px-6 sm:py-8">
+        <header className="flex flex-col gap-1 sm:gap-1.5">
+          {/*
+            폰에서는 뺀다 — 같은 리프 위에 있는 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
+            데스크탑은 무대가 **다른 리프**라 이 줄이 오른쪽 면의 유일한 위치 표시다(그래서 남긴다).
+          */}
+          <span className="hidden text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:block">
             {slot.index} / 5 · {slot.layer}
           </span>
-          <h2 className="text-xl font-bold tracking-tight">{slot.title}</h2>
+          <h2 className="text-lg font-bold tracking-tight sm:text-xl">{slot.title}</h2>
           <p className="text-sm text-muted-foreground">{narrationFor(slot, authorName)}</p>
         </header>
         {/*

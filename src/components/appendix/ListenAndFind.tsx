@@ -102,7 +102,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full flex-col gap-2 sm:gap-3">
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -124,7 +124,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
           onClick={() => { setTouched(true); void play(clueText); }}
           aria-label="낱말 다시 듣기"
           className={cn(
-            "grid h-16 w-16 place-items-center rounded-full border-[3px] border-primary",
+            // 폰에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
+            "grid h-14 w-14 place-items-center rounded-full border-[3px] border-primary sm:h-16 sm:w-16",
             "bg-primary/10 text-3xl transition-transform duration-200 active:scale-95",
             !touched && !solved && "animate-pulse",
           )}
@@ -185,7 +186,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, onAllDo
                 aria-hidden
                 loading="lazy"
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
-                className="w-full max-w-[6.5rem] aspect-square rounded-xl object-cover"
+                className="w-full max-w-[4.5rem] aspect-square rounded-xl object-cover sm:max-w-[6.5rem]"
               />
               <span>{c.word}</span>
             </button>

@@ -92,12 +92,13 @@ export function buildAppendixLeaves({
         words={words}
         // 레일과 삽화가 이 값을 따른다 — 장을 넘길 때마다 왼쪽 그림이 바뀐다.
         slot={slot.index}
-        authorName={authorName}
         // ⚠️ 슬롯 번호가 아니라 **푼 만큼** — 페이지만 넘겨도 자라던 것을 교정(2d).
         //    무대가 곧 진행 표시라는 말(§4.1)이 참이려면 이래야 한다.
         grownUpTo={stageGrowth(getAppendixProgress().solvedSlots)}
         // 무대↔카드를 잇는다 — 슬롯 1에서만. 다른 슬롯은 활동이 없어 이을 것도 없다.
         linked={slot.index === 1}
+        // 폰은 한 리프에 무대와 활동이 같이 들어간다 — 레일만 남긴다(아래 주석).
+        compact={mobileSpread}
       />
     );
     const page = (
@@ -130,8 +131,13 @@ export function buildAppendixLeaves({
     return [
       <div key={`apx-m-${slot.index}`} className="book-page h-full font-sans">
         <div className="flex h-full flex-col">
-          <div className="h-[46%] p-3">{stage}</div>
-          <div className="flex-1 min-h-0">{page}</div>
+          {/*
+            ⚠️ 무대에 **높이를 주지 않는다** — 레일만 있으므로 제 높이만 쓰고 나머지는 활동이 갖는다.
+               `h-[46%]`가 활동에 54%만 주던 것이 폰에서 +216~432px 넘치던 원인이다
+               (실측 2026-08-04 · 아이폰 390). 삽화·낱말 무대는 `compact`가 접는다.
+          */}
+          <div className="shrink-0 px-5 pt-5">{stage}</div>
+          <div className="min-h-0 flex-1">{page}</div>
         </div>
       </div>,
     ];
