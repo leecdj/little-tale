@@ -287,9 +287,14 @@ const ChoiceCard = ({
         {stripLeadingEmoji(option.display)}
       </span>
     </m.button>
-      {/* [S15] 폴백 카드 라벨 낭독 배지 — 글리프 폴백 + 핸들러 有 + 선택 전에만.
-          이미지 카드는 그림이 의미를 전달하므로 배지 없음(시각 소음 회피). */}
-      {!showImage && onSpeakLabel && !anySelected && !disabled && (
+      {/* 라벨 낭독 배지 — 핸들러 有 + 선택 전에만.
+          [2026-08-04 편집장] **이미지 카드에도 붙인다** — S15의 "그림이 의미를 전달하므로
+          이미지 카드엔 배지 없음(시각 소음 회피)"을 뒤집는다. 그림은 *무엇을* 고르는지는
+          말해도 라벨 문장(예: "몰래 따라가 볼까")까지 말하지 못하고, 그 문장이 곧 이야기의
+          갈래다. 비독해 아동에게 갈래 하나가 통째로 안 읽히는 비용 > 배지 하나의 시각 소음.
+          ⚠️ 노출 게이트는 그대로 `onSpeakLabel` 유무다 — 호출부가 읽어주기 OFF면 넘기지
+          않으므로(StoryStudio) 소리를 끈 아이 화면엔 새 배지가 생기지 않는다. */}
+      {onSpeakLabel && !anySelected && !disabled && (
         <button
           type="button"
           aria-label={`"${stripLeadingEmoji(option.display)}" 들어보기`}
