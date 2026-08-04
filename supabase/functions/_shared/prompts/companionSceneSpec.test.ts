@@ -1,4 +1,5 @@
 import test from "node:test";
+import { remapPages } from "../pageMap15.ts";
 import assert from "node:assert/strict";
 import { sceneSafe, buildSceneSpecForPage, isValidSceneSpec, isNonVisualLine, SCENE_SHOTS, OBJECT_SHOT } from "./companionSceneSpec.ts";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
@@ -51,8 +52,9 @@ test("전수 가드: helpee가 있는 책은 cast의 helpee 등장 페이지가 
     // 기존 length>0 만으로는 pages 오기입(1차 p9 누락류)을 못 잡는다(설명 "정확히 일치"와 구현 불일치였음).
     const goalOpt = goalPairForSeed(theme, seed)[pick];
     if (goalOpt.helpee?.pages?.length) {
-      assert.deepEqual(castPages, [...goalOpt.helpee.pages].sort((a, b) => a - b),
-        `${theme}/s${seed}/${pick}: cast 등장 페이지 ≠ 팔레트 pages`);
+      // [15장 전환 2026-08-04] 팔레트 pages는 **옛 20장 번호**다. 조립부와 같은 표를 통과시켜 비교한다.
+      assert.deepEqual(castPages, remapPages(goalOpt.helpee.pages),
+        `${theme}/s${seed}/${pick}: cast 등장 페이지 ≠ 팔레트 pages(15장 재매핑)`);
     }
     checked++;
   }

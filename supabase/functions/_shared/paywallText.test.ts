@@ -3,6 +3,8 @@
  * 스펙 R10(재유도 = 요약 출력 동일성)·strip·병합·게이트 판정.
  */
 import { test } from "node:test";
+import { STORYBOOK_PAGE_COUNT } from "./storyPageCount.ts";
+import { FREE_PREVIEW_PAGES } from "./paymentGate.ts";
 import assert from "node:assert/strict";
 import {
   stripPaidStoryText,
@@ -30,13 +32,13 @@ function playAnswers(theme: string, seed: number, pick: 0 | 1): QaPair[] {
   return answers;
 }
 
-test("stripPaidStoryText: p5~20 storyText 제거, p1~4·beat·sceneSpec 유지", () => {
+test("stripPaidStoryText: 무료 경계 너머 storyText 제거, 무료 구간·beat·sceneSpec 유지", () => {
   const book = buildAuthoredBookOutputs({ theme: "magic", variationSeed: 1, allAnswers: playAnswers("magic", 1, 0), heroName: "별이" });
   const { outline, strippedCount } = stripPaidStoryText(book.outline20);
-  assert.equal(outline.length, 20);
-  assert.equal(strippedCount, 16);
+  assert.equal(outline.length, STORYBOOK_PAGE_COUNT);
+  assert.equal(strippedCount, STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES);
   for (const row of outline as Array<{ page: number; storyText?: string; beat?: string; sceneSpec?: unknown }>) {
-    if (row.page > 4) assert.equal(row.storyText, undefined, `p${row.page} storyText 잔존`);
+    if (row.page > FREE_PREVIEW_PAGES) assert.equal(row.storyText, undefined, `p${row.page} storyText 잔존`);
     else assert.ok((row.storyText ?? "").length > 0, `p${row.page} 무료 구간 storyText 소실`);
     assert.ok((row.beat ?? "").length > 0, `p${row.page} beat 소실`);
   }
@@ -54,10 +56,10 @@ test("stripPaidStoryText: storyText 없는 레거시 outline은 무변화(no-op)
 test("requiresTextPaidGate: 범위 없음=게이트(fail-closed) · 무료 범위=통과 · 유료 겹침=게이트", () => {
   assert.equal(requiresTextPaidGate(undefined), true);
   assert.equal(requiresTextPaidGate(null), true);
-  assert.equal(requiresTextPaidGate({ start: 1, end: 4 }), false);
+  assert.equal(requiresTextPaidGate({ start: 1, end: FREE_PREVIEW_PAGES }), false);
   assert.equal(requiresTextPaidGate({ start: 1, end: 2 }), false);
-  assert.equal(requiresTextPaidGate({ start: 5, end: 20 }), true);
-  assert.equal(requiresTextPaidGate({ start: 1, end: 20 }), true);
+  assert.equal(requiresTextPaidGate({ start: FREE_PREVIEW_PAGES + 1, end: STORYBOOK_PAGE_COUNT }), true);
+  assert.equal(requiresTextPaidGate({ start: 1, end: STORYBOOK_PAGE_COUNT }), true);
   assert.equal(requiresTextPaidGate({ start: 1, end: 5 }), true);
 });
 
@@ -85,7 +87,7 @@ test("freePagesMatch: 무료 구간 일치=ok · 한 글자라도 다르면 거�
   assert.equal(freePagesMatch(llmFg, rederivedFree).ok, false);
 });
 
-test("R10 계약: 재유도 = 요약 시점 outline20과 storyText 동일 (전 테마·시드 표본)", () => {
+test("R10 계약: 재유도 = 요약 시점 본문과 storyText 동일 (전 테마·시드 표본)", () => {
   for (const [theme, seed, pick] of [["adventure", 0, 0], ["magic", 1, 1], ["nature", 2, 0], ["growth", 3, 1]] as const) {
     const answers = playAnswers(theme, seed, pick);
     // 요약 시점(chat-summary-titles companion 분기)과 같은 호출
@@ -93,10 +95,10 @@ test("R10 계약: 재유도 = 요약 시점 outline20과 storyText 동일 (전 �
     // 결제 시점 — stories row 컬럼만으로 재유도
     const rederived = rederiveAuthoredPages(
       { theme, variation_seed: seed, answers, character_data: { name: "별이" } },
-      { start: 5, end: 20 },
+      { start: FREE_PREVIEW_PAGES + 1, end: STORYBOOK_PAGE_COUNT },
     );
     assert.ok(rederived, `${theme}/s${seed} 재유도 실패`);
-    assert.equal(rederived!.length, 16);
+    assert.equal(rederived!.length, STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES);
     for (const row of rederived!) {
       const src = summaryOutline.find((o) => o.page === row.pageNumber) as { storyText?: string; sceneSpec?: unknown };
       assert.equal(row.content, src.storyText, `${theme}/s${seed} p${row.pageNumber} 본문 불일치`);

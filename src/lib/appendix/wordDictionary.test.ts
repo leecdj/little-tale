@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { allWordEntries, distinctiveWordsFor, universalWords } from "./wordDictionary.ts";
-import { bookBodyProseFor } from "../../../supabase/functions/_shared/prompts/companionBookProse.ts";
+import { bookBodyProseFor, introProseFor, playProseFor } from "../../../supabase/functions/_shared/prompts/companionBookProse.ts";
 
 const NATURE_BACKGROUNDS = ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"];
 
@@ -94,9 +94,21 @@ const SEED_BY_BACKGROUND: Record<string, number> = {
   "시냇가": 0, "꽃밭": 1, "큰 나무": 2, "단풍 언덕": 3,
 };
 
+
+/**
+ * 그 아이가 실제로 읽는 **책 전체**(p1~p15)를 잇는다.
+ * [15장 전환 2026-08-04] 본문(p3~)만 훑던 옛 방식은 p1·p2에 사는 표제어를 놓친다 —
+ * 부록이 "네 책에서 나온 낱말"이라고 주장하는 범위는 본문이 아니라 책이다.
+ */
+const wholeBook = (theme: string, bg: string, seed: number): string =>
+  [0, 1]
+    .flatMap((br) => [introProseFor(theme, bg, br), playProseFor(theme, bg, br), ...(bookBodyProseFor(theme, seed, br) ?? [])])
+    .filter(Boolean)
+    .join(" ");
+
 test("고유어는 그 배경의 책 산문에 실제로 나온다 — '내 책 낱말'이라는 주장의 근거", () => {
   for (const [bg, seed] of Object.entries(SEED_BY_BACKGROUND)) {
-    const prose = [0, 1].flatMap((br) => bookBodyProseFor("nature", seed, br) ?? []).join(" ");
+    const prose = wholeBook("nature", bg, seed);
     for (const e of distinctiveWordsFor("nature", bg)) {
       assert.ok(prose.includes(e.word), `nature/${bg}: "${e.word}"가 산문에 없다`);
     }
@@ -112,7 +124,7 @@ test("고유어는 그 배경의 책 산문에 실제로 나온다 — '내 책 
  */
 test("범용어도 nature 전 배경의 산문에 나온다 — 범용은 '아무 데나 써도 되는 말'이 아니다", () => {
   for (const [bg, seed] of Object.entries(SEED_BY_BACKGROUND)) {
-    const prose = [0, 1].flatMap((br) => bookBodyProseFor("nature", seed, br) ?? []).join(" ");
+    const prose = wholeBook("nature", bg, seed);
     for (const e of universalWords()) {
       assert.ok(prose.includes(e.word), `nature/${bg}: 범용어 "${e.word}"가 산문에 없다`);
     }
@@ -136,7 +148,7 @@ test("저작된 모든 테마가 분기마다 고유어 9개 이상을 준다", 
 test("고유어는 그 배경의 책 산문에 실제로 나온다 — 전 테마", () => {
   for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
     bgs.forEach((bg, seed) => {
-      const prose = [0, 1].flatMap((br) => bookBodyProseFor(theme, seed, br) ?? []).join(" ");
+      const prose = wholeBook(theme, bg, seed);
       for (const e of distinctiveWordsFor(theme, bg)) {
         assert.ok(prose.includes(e.word), `${theme}/${bg}: "${e.word}"가 산문에 없다`);
       }
@@ -147,7 +159,7 @@ test("고유어는 그 배경의 책 산문에 실제로 나온다 — 전 테�
 test("범용어도 전 테마 전 배경의 산문에 나온다 — 범용은 '아무 데나 써도 되는 말'이 아니다", () => {
   for (const [theme, bgs] of Object.entries(ALL_BACKGROUNDS)) {
     bgs.forEach((bg, seed) => {
-      const prose = [0, 1].flatMap((br) => bookBodyProseFor(theme, seed, br) ?? []).join(" ");
+      const prose = wholeBook(theme, bg, seed);
       for (const e of universalWords()) {
         assert.ok(prose.includes(e.word), `${theme}/${bg}: 범용어 "${e.word}"가 산문에 없다`);
       }

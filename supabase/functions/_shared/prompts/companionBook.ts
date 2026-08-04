@@ -17,6 +17,8 @@ import { introProseFor, playProseFor, bookBodyProseFor } from "./companionBookPr
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { deriveCompanionCast } from "./companionCast.ts";
 import { assignPageRoles } from "../pipeline/storyStructure.ts";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
+import { PAGE_15_FROM_20, remapPages } from "../pageMap15.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
@@ -111,11 +113,21 @@ export function bookTitlesFor(theme: string, seed: number, bi: 0 | 1): [string, 
 
 const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 5 };
 /** 긴장 곡선 — [골든템플릿 v2 재보정 2026-07-17] 위기도입 p11·위기외침 p12·절정 p16(v2Beats 맵)과 정렬. 옛 rawBeats(위기 p9/p13·절정 p15) 기준이던 것을 교정. */
-const TENSION: number[] = [2, 2, 3, 5, 5, 4, 4, 3, 4, 6, 8, 9, 6, 5, 7, 10, 5, 3, 2, 2];
+/**
+ * 15장 감정·긴장 곡선 (2026-08-04 전환).
+ *
+ * 옛 20칸을 접지 않고 **다시 저작했다** — 매핑으로 접으면 새 p10(착지=안도)에 옛 p14의
+ * "excited"가 얹히는 식으로 곡선이 어긋난다. 쪽 역할에 직접 맞춘다:
+ *   1 무대 · 2 놀이 · 3 발견 · 4 곤경 · 5 결심 · 6 이동 · 7 걸림돌 · 8 본무대
+ *   9 위기 · 10 착지 · 11 절정 · 12 축하 · 13 회수 · 14 되짚기 · 15 작별
+ * 계약: 절정(p11)이 **단독 최고점**, 착지(p10) < 절정, 위기(p9) > 본무대(p8).
+ * p7 걸림돌은 까르르 웃는 장면이라 부정 감정을 쓰지 않는다.
+ */
+const TENSION: number[] = [2, 2, 3, 5, 5, 4, 3, 5, 8, 6, 10, 5, 4, 3, 2];
 const EMOTIONS: string[] = [
-  "peaceful", "joyful", "curious", "surprised", "determined", "joyful", "excited",
-  "joyful", "brave", "worried", "surprised", "worried", "relieved", "excited",
-  "determined", "triumphant", "joyful", "content", "proud", "peaceful",
+  "peaceful", "joyful", "curious", "worried", "determined",
+  "excited", "joyful", "brave", "surprised", "relieved",
+  "triumphant", "joyful", "content", "proud", "peaceful",
 ];
 
 export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
@@ -235,12 +247,34 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     /* p19 되짚기+고마움 */ joinBits("하루를 마무리하며 {주인공:이는} 오늘 있었던 일을 하나씩 떠올린다.", `${helperLabel}에게 "정말 고마워!" 하고 인사한다.`, "마음이 뿌듯하게 차오른다"),
     /* p20 작별+훅 */ joinBits(bookSafe(ep?.bookEnding?.[bi]) || joinBits(bookSafe(farewellSignalFor(theme)) || "어느새 하늘이 저녁빛으로 물든다.", "{주인공:이는} 오늘을 가슴에 안고 포근하게 하루를 닫는다"), `("잘 자" 같은 짧은 인사 한마디는 대사로 허용)`),
   ];
-  const beats = (isV2 ? v2Beats : rawBeats).map((b, i) => ep?.beatOverrides?.[i + 1]?.[bi] ?? b);
+  /**
+   * 옛 20비트 → 15장 (2026-08-04 전환).
+   *
+   * 비트는 **역할**로 맞췄다. 새 15장 규격은
+   *   도입·놀이·발견·곤경·결심조력자·이동·걸림돌·본무대·위기·착지·절정·축하·회수·되짚기·작별
+   * 이고, 옛 20비트에서 같은 역할을 하던 쪽을 골랐다. 버려지는 비트(조력자등장·전진·위기외침·
+   * 위기넘김·절정직전)는 새 규격이 이웃 쪽에 합쳐 놓은 것들이다.
+   * beatOverrides도 **옛 페이지 번호**로 저작돼 있어 같은 표를 통과시킨다.
+   */
+  const legacyBeats = isV2 ? v2Beats : rawBeats;
+  /**
+   * mustInclude 커버리지 계약이 옛 두 쪽에 나뉘어 있다 —
+   *   옛 13(착지) = 아이가 고른 **도구**(sol1.item) · 옛 14(위기넘김) = **목표**(goalLabel) "코앞이다"
+   * 새 p10(착지)은 그 둘을 한 쪽에 담으므로 비트도 **이어 붙인다.** 하나만 고르면 아이가
+   * 고른 것 중 하나가 책에서 사라진다(2026-08-04 실측: 13만 쓰면 목표, 14만 쓰면 도구가 빠졌다).
+   */
+  const MERGED_INTO_P10 = 14;
+  const beats = PAGE_15_FROM_20.map((legacyPage) => {
+    const base = ep?.beatOverrides?.[legacyPage]?.[bi] ?? legacyBeats[legacyPage - 1];
+    if (legacyPage !== 13) return base;
+    const merged = ep?.beatOverrides?.[MERGED_INTO_P10]?.[bi] ?? legacyBeats[MERGED_INTO_P10 - 1];
+    return [base, merged].filter(Boolean).join(" ");
+  });
 
   // ── 결정론 최종 산문(storyText) — rawBeats 병렬. null=미저작(→소비자 LLM 폴백). ──
   // 존댓말 저작, 팔레트 슬롯 유지, 연출지시/메타라벨 없음. Phase B에서 페이지·테마별로 채운다.
   // 인덱스 = page-1. sub()로 {주인공}·이름 치환은 방출 시 일괄 적용.
-  const rawProse: Array<string | null> = new Array(rawBeats.length).fill(null);
+  const rawProse: Array<string | null> = new Array(beats.length).fill(null);
   // [선택 반영 2026-07-13] 아이가 고른 카드의 행동을 책 본문에 주입. bookFrag(저작) > result 존댓말변환 > value.
   //   턴(0-based): Q1 출발=0 · Q2 접근=1 · Q5 걸림돌=4 · Q6 전진=5 · Q8 축하=7.
   const actOf = (turn: number, kind: RegExp, fallback: string): string => {
@@ -265,11 +299,12 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     .replaceAll("%CELEBRATE_ACT%", actOf(7, /\.celebrate\.\d$/, "폴짝폴짝 뛰며 기뻐했어요"));
 
   // p1(도입)·p2(놀이) 저작 — (theme, background)별 테이블. 미저작이면 null 유지(→ 소비자 LLM 폴백).
-  const introP = introProseFor(theme, state.background);
-  const playP = playProseFor(theme, state.background);
+  // p1은 분기마다 마지막 줄이 다르고(아이가 고른 목표를 가리킨다), 가족 s1·s2는 p2까지 갈린다.
+  const introP = introProseFor(theme, state.background, bi);
+  const playP = playProseFor(theme, state.background, bi);
   if (introP) rawProse[0] = introP;
   if (playP) rawProse[1] = fillChoiceSlots(playP);
-  // p3-20(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
+  // p3-15(본문) 저작 — (theme, seed, branch) 테이블. 조력자·도구 슬롯은 josa 정확히 주입(이미지-텍스트 정합).
   //   미저작 (seed,branch)=null → 해당 범위 폴백.
   // [2026-07-30 감사 F3] %ITEM1%/%ITEM1_을%/%ITEM2%/%ITEM2_을%/%SOL2_ACT% 치환 삭제 —
   //   골든템플릿 v2 전면 적용 후 48개 저작 배열 어디에도 없는 죽은 토큰(센서스 0건).
@@ -313,7 +348,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   const dist = getPageDistribution("strong");
   const phaseOf = (page: number): ChatPhase =>
     (Object.entries(dist).find(([, pages]) => pages.includes(page))?.[0] ?? "F") as ChatPhase;
-  const roles = assignPageRoles(20);
+  const roles = assignPageRoles(STORYBOOK_PAGE_COUNT);
   // [북 세계 규칙] childName 미사용 — 잔존 {이름} 토큰은 방어적으로 주인공으로 치환 (가드가 아이 이름 유출 0을 강제).
   const sub = (s: string) => subNameTokens(s, hero, hero);
   // 조연 정체 — story-questions(초상 선생성)와 **같은 함수**로 파생한다. companionCast.ts 주석 참조.
@@ -329,7 +364,7 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       page, phase, beat: sub(beat), emotion: EMOTIONS[i],
       storyAct: ACT_BY_PHASE[phase], tensionLevel: TENSION[i],
       visualMood: page <= 3 ? "setup" : page <= 13 ? "rising" : page <= 17 ? "climax" : "resolution",
-      nextPageHook: page % 2 === 0 && page < 20,
+      nextPageHook: page % 2 === 0 && page < STORYBOOK_PAGE_COUNT,
       pageRole: roles[i], causalLink: CAUSAL[i],
       ...(rawProse[i] ? { storyText: sub(rawProse[i]!) } : {}),
       // [SceneSpec 2026-07-17] 이미지 경로 전용 구조화 장면 — beat(산문·검수용)와 병렬. v2만.
@@ -344,7 +379,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               heroName: hero,
               helperName: helperLabel,
               helpeeName: goalOpt.helpee?.name,
-              helpeePages: goalOpt.helpee?.pages,
+              // 팔레트의 helpee.pages는 **옛 20장 번호**로 저작돼 있다(2026-08-04 전환).
+              // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
+              helpeePages: goalOpt.helpee?.pages ? remapPages(goalOpt.helpee.pages) : undefined,
               helpeeExpressions: goalOpt.helpee?.expressions,
               scenery: sceneCols?.[page]?.scenery,
               props: sceneCols?.[page]?.props,

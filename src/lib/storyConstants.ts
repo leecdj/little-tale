@@ -16,8 +16,10 @@ export function getQuestionCountForLevel(level: 'sprout' | 'strong'): number {
   return level === 'sprout' ? SPROUT_QUESTION_COUNT : STRONG_QUESTION_COUNT;
 }
 
-/** 완성 동화책 본문 페이지 수(제품/Outline20 기준). 질문 개수와 혼동 금지 */
-export const STORYBOOK_PAGE_COUNT = 20;
+/** 완성 동화책 본문 페이지 수. 질문 개수와 혼동 금지.
+ *  20 → 15 (2026-08-04) — 20장은 배경이 반복돼 그림이 비슷해졌고, 챗에서 얻은 뼈대로는
+ *  분량이 늘수록 내용이 옅어졌다. 48경로 산문을 15장 규격으로 전량 재저작한 뒤 바꾼다. */
+export const STORYBOOK_PAGE_COUNT = 15;
 
 /**
  * 본문 뒤에 붙는 부록 장수. 슬롯 = 만나기·의미·게임·인출·부모와.
@@ -56,7 +58,7 @@ export const PREVIEW_OFFER_AFTER_QUESTION = PREVIEW_AFTER_QUESTION + 1;
  * 이 수만큼 PreviewStory에서 즉시 생성, 나머지는 결제 후 생성.
  * 비용: 무료 N장 ≈ $0.025~0.05 × N / 유저 (전환 투자).
  */
-export const FREE_PREVIEW_PAGES = 4;
+export const FREE_PREVIEW_PAGES = 3;  // 4 → 3 (2026-08-04, 15장 전환과 한 묶음)
 
 /**
  * [lazy 2026-08-02] 미리보기 진입 즉시 굽는 무료 페이지 수. 나머지 무료 페이지(3·4)는

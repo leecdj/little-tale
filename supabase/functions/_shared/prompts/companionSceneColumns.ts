@@ -1924,6 +1924,15 @@ const SCENE_COLUMNS: Record<string, Record<number, Array<EpisodeSceneColumns | n
 };
 
 /** 저작된 에피소드의 페이지 컬럼 테이블 — 미저작이면 null(현행 프롬프트 유지). */
+
 export function sceneColumnsFor(theme: string, seed: number, branch: number): EpisodeSceneColumns | null {
-  return SCENE_COLUMNS[theme]?.[seed]?.[branch] ?? null;
-}
+  const legacy = SCENE_COLUMNS[theme]?.[seed]?.[branch];
+  if (!legacy) return null;
+  const out: EpisodeSceneColumns = {};
+  for (let p = 1; p <= PAGE_COUNT_15; p++) {
+    const col = legacy[legacyPageOf(p)];
+    if (col) out[p] = col;
+  }
+  return out;
+}import { PAGE_COUNT_15, legacyPageOf } from "../pageMap15.ts";
+

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { requiresPaidGate, shouldMockApprove, FREE_PREVIEW_PAGES } from "./paymentGate.ts";
 
-test("FREE_PREVIEW_PAGES: 클라 상수(4)와 일치", () => {
-  assert.equal(FREE_PREVIEW_PAGES, 4);
+test("FREE_PREVIEW_PAGES: 클라 상수와 일치 — 값은 storyPageCountSync가 강제한다", () => {
+  assert.equal(FREE_PREVIEW_PAGES, 3);
 });
 
 test("requiresPaidGate: cover/초상(type!=='page')은 무검증", () => {
@@ -12,16 +12,15 @@ test("requiresPaidGate: cover/초상(type!=='page')은 무검증", () => {
   assert.equal(requiresPaidGate(undefined, 5), false);
 });
 
-test("requiresPaidGate: 무료 미리보기 구간(1~4)은 무검증", () => {
+test("requiresPaidGate: 무료 미리보기 구간은 무검증", () => {
   assert.equal(requiresPaidGate("page", 1), false);
   assert.equal(requiresPaidGate("page", 2), false);
   assert.equal(requiresPaidGate("page", 3), false);
-  assert.equal(requiresPaidGate("page", 4), false);
 });
 
-test("requiresPaidGate: 유료 페이지(5~)는 게이트", () => {
-  assert.equal(requiresPaidGate("page", 5), true);
-  assert.equal(requiresPaidGate("page", 20), true);
+test("requiresPaidGate: 무료 경계 너머는 게이트", () => {
+  assert.equal(requiresPaidGate("page", FREE_PREVIEW_PAGES + 1), true);
+  assert.equal(requiresPaidGate("page", 15), true);
 });
 
 test("requiresPaidGate: 경계 정확성 — FREE_PREVIEW_PAGES는 무료, +1은 게이트", () => {

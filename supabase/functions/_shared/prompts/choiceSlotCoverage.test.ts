@@ -17,22 +17,28 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "fs";
-import { join, dirname } from "path";
-import { fileURLToPath } from "url";
-
-const src = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "companionBookProse.ts"),
-  "utf8",
-);
+import { bookBodyProseFor, introProseFor, playProseFor } from "./companionBookProse.ts";
+import { paletteV2For } from "./companionPalette.ts";
 
 const THEMES = ["ADVENTURE", "FAMILY", "FRIENDSHIP", "GROWTH", "MAGIC", "NATURE"] as const;
 
-/** 배열 이름 → 본문. `const THEME_S{n}_{A|B}: string[] = [ … ];` */
+/**
+ * 경로 이름 → 본문 전체.
+ *
+ * [15장 전환 2026-08-04] 옛 구현은 companionBookProse.ts를 **소스로 파싱**해
+ * `const THEME_S0_A: string[]` 를 찾았다. 그 파일이 이제 생성물(gen_book_prose.ts)이라
+ * 이름 붙은 상수가 없다 — **접근자로 읽는다.** 파싱이 조용히 비는 위험은
+ * "48개여야 한다"는 아래 단정이 그대로 막는다.
+ */
 function arrays(): Map<string, string> {
   const out = new Map<string, string>();
-  const re = /^const ([A-Z]+_S\d_[AB]): string\[\] = \[([\s\S]*?)^\];/gm;
-  for (const m of src.matchAll(re)) out.set(m[1], m[2]);
+  for (const T of THEMES) {
+    const theme = T.toLowerCase();
+    for (let s = 0; s < 4; s++) for (const [bi, br] of [[0, "A"], [1, "B"]] as const) {
+      const body = bookBodyProseFor(theme, s, bi);
+      if (body?.length) out.set(`${T}_S${s}_${br}`, body.join("\n"));
+    }
+  }
   return out;
 }
 
@@ -70,14 +76,25 @@ const SUBSTITUTED_TOKENS = new Set([
   "%HELPER_가%", "%HELPER_와%", "%SOL1_ACT%",
 ]);
 
+
+/** 48경로 × 15장 전문 — 아이가 읽는 문자열 전부. */
+function wholeCorpus(): string {
+  const parts: string[] = [];
+  for (const T of THEMES) {
+    const theme = T.toLowerCase();
+    const bgs = paletteV2For(theme)?.backgrounds ?? [];
+    for (let s = 0; s < 4; s++) for (const bi of [0, 1] as const) {
+      parts.push(introProseFor(theme, bgs[s], bi) ?? "", playProseFor(theme, bgs[s], bi) ?? "");
+      parts.push(...(bookBodyProseFor(theme, s, bi) ?? []));
+    }
+  }
+  return parts.join("\n");
+}
+
 test("저작 템플릿의 %TOKEN%은 전부 치환 화이트리스트 안에 있다 — 밖이면 원시 토큰이 책에 샌다", () => {
-  // 주석 제거: 각 줄을 첫 `//` 앞까지만 취한다(트레일링 주석의 토큰 언급도 오탐 방지).
-  // 이 파일의 저작 문자열엔 리터럴 `//`가 없어 안전 — 생기면 이 필터부터 고칠 것.
-  const nonComment = src
-    .split("\n")
-    .map((line) => line.split("//")[0])
-    .join("\n");
-  const found = new Set(nonComment.match(/%[A-Z][A-Z0-9_]*[가-힣]{0,3}%/g) ?? []);
+  // [15장 전환 2026-08-04] 소스 파싱 → 접근자. 주석을 걷어낼 필요가 없어졌다 —
+  // 이제 **아이가 실제로 읽는 문자열만** 본다(p1·p2 포함, %PLAY_ACT%가 거기 산다).
+  const found = new Set(wholeCorpus().match(/%[A-Z][A-Z0-9_]*[가-힣]{0,3}%/g) ?? []);
   const unknown = [...found].filter((t) => !SUBSTITUTED_TOKENS.has(t));
   assert.deepEqual(unknown, [], `치환 안 되는 토큰 발견(책에 원시 노출됨): ${unknown.join(", ")}`);
 });

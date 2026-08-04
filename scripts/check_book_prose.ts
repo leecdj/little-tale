@@ -170,8 +170,27 @@ export function checkProse(input: {
 
   // ── BLOCK 3. 기존 계약 승계 ──
   if (full.includes("—")) out.push({ level: "BLOCK", gate: "대시", detail: "voice-bible K1 위반" });
-  const leftBrace = full.match(/\{(?!주인공)[^}]*\}/g);
-  if (leftBrace?.length) out.push({ level: "BLOCK", gate: "토큰 누수", detail: leftBrace.join(", ") });
+  // 화이트리스트 밖 중괄호 토큰은 전부 차단 — **{주인공…}도 예외가 아니다.**
+  // 옛 규칙은 `(?!주인공)`으로 주인공 토큰을 통째로 빼 줬고, 그래서 `{주인공:이가 }`처럼
+  // **닫는 괄호 앞에 공백이 낀 오타**를 못 잡았다(2026-08-04 실측 2건). subNameTokens의
+  // 정규식과 한 글자라도 다르면 치환이 안 되고 원시 토큰이 그대로 아이 화면에 뜬다.
+  const NAME_TOKENS = new Set([
+    "{주인공}", "{주인공:이가}", "{주인공:이는}", "{주인공:을를}", "{주인공:이야}", "{주인공:과와}",
+    "{이름}", "{이름:호격}", "{이름:이가}", "{이름:이도}",
+  ]);
+  const leftBrace = (full.match(/\{[^}]*\}/g) ?? []).filter((t) => !NAME_TOKENS.has(t));
+  if (leftBrace.length) {
+    out.push({ level: "BLOCK", gate: "토큰 누수", detail: `${[...new Set(leftBrace)].join(", ")} — subNameTokens가 못 바꾼다` });
+  }
+
+  // 기존 검수 계약 승계(companionBookProse.test.ts) — 저작 게이트가 먼저 잡도록 옮겨 온다.
+  const CONVENTION: Array<[RegExp, string]> = [
+    [/코앞이었/, "즉시성은 현재형 — '코앞이에요'"],
+    [/이제 든든/, "군더더기 — '든든했어요'로"],
+    [/호랑이(?!\s*인형)[를가은는도와과랑의야]/, "이미지 오해 방지 — 항상 '호랑이 인형'"],
+  ];
+  const conv = CONVENTION.filter(([re]) => re.test(full)).map(([re, why]) => `${full.match(re)?.[0]} (${why})`);
+  if (conv.length) out.push({ level: "BLOCK", gate: "검수 계약", detail: conv.join(" / ") });
   const archaic = ARCHAIC.filter((w) => full.includes(w));
   if (archaic.length) out.push({ level: "BLOCK", gate: "문어체", detail: `${archaic.join(", ")} — voice-bible I4` });
   const hedge = full.match(HEDGE);
@@ -281,8 +300,8 @@ function pagesFromRepo(theme: string, seed: number, branch: number): { pages: st
   const bg = paletteV2For(theme)?.backgrounds?.[seed];
   const body = bookBodyProseFor(theme, seed, branch);
   if (!bg || !body) return null;
-  const p1 = introProseFor(theme, bg) ?? "";
-  const p2 = playProseFor(theme, bg) ?? "";
+  const p1 = introProseFor(theme, bg, branch) ?? "";
+  const p2 = playProseFor(theme, bg, branch) ?? "";
   return { pages: [p1, p2, ...body].filter(Boolean), background: bg };
 }
 

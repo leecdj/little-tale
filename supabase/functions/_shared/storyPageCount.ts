@@ -8,4 +8,4 @@
  * storyPageCountSync.test.ts가 두 파일을 읽어 CI에서 강제한다(pricing.ts와 같은 패턴).
  * 변경 시 두 곳을 같은 커밋에서 바꿀 것.
  */
-export const STORYBOOK_PAGE_COUNT = 20;
+export const STORYBOOK_PAGE_COUNT = 15;

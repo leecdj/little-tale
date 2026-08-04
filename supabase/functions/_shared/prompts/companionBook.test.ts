@@ -2,6 +2,7 @@
  * companionBook.test.ts — [북 연동 spec 2026-07-08 §①] 요약/제목 접근자 + 이름 치환.
  */
 import { test } from "node:test";
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import assert from "node:assert/strict";
 import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs } from "./companionBook.ts";
 import { bookBodyProseFor } from "./companionBookProse.ts";
@@ -61,10 +62,10 @@ function playAnswers(theme: string, seed: number, pick: 0 | 1): QaPair[] {
   return answers;
 }
 
-test("buildAuthoredBookOutputs: 20행·phase 분배·V2 필드 완전체·토큰 잔존 0", () => {
+test("buildAuthoredBookOutputs: 15행·phase 분배·V2 필드 완전체·토큰 잔존 0", () => {
   const allAnswers = playAnswers("magic", 1, 0);
   const book = buildAuthoredBookOutputs({ theme: "magic", variationSeed: 1, allAnswers, childName: "민준", heroName: "별이" });
-  assert.equal(book.outline20.length, 20);
+  assert.equal(book.outline20.length, STORYBOOK_PAGE_COUNT);
   const dist = getPageDistribution("strong");
   for (const row of book.outline20 as Array<{ page: number; phase: string; beat: string; pageRole?: string; causalLink?: string; tensionLevel?: number }>) {
     assert.ok(dist[row.phase as keyof typeof dist].includes(row.page), `p${row.page} phase ${row.phase} 분배 불일치`);
@@ -146,7 +147,8 @@ test("[북 연동] 저작 bookIntro/bookEnding이 p1/p20 비트에 실제 반영
     }
     if (!ep.beatOverrides?.[20]) {
       const ending = subNameTokens(ep.bookEnding[bi], "별이", "별이");
-      assert.ok(beats[19].beat.includes(ending), `${theme}/s${seed}/${pick} p20에 저작 결말 미반영: ${beats[19].beat}`);
+      const last = beats.length - 1; // [15장 전환] 마지막 쪽 = p15
+      assert.ok(beats[last].beat.includes(ending), `${theme}/s${seed}/${pick} 마지막 쪽에 저작 결말 미반영: ${beats[last].beat}`);
     }
   }
 });
@@ -191,10 +193,12 @@ test("storyText: 저작된 페이지는 존댓말 산문 방출 + {주인공} �
   assert.ok(p1.storyText && p1.storyText.length > 0, "p1 storyText 존재");
   assert.ok(!p1.storyText.includes("{"), "미치환 토큰 없음");
   assert.ok(p1.storyText.includes("별이"), "{주인공} → 별이 치환");
-  assert.ok(/(요|죠|지요|어요|예요)[.!?"']*\s*$/.test(p1.storyText.trim().split(/(?<=[.!?])\s+/).pop()!), "존댓말 종결");
-  // 시드0은 p1–20 전부 저작 → p20도 존댓말 산문 방출·치환 (family·adventure 공통)
-  const p20 = out.outline20.find((o: any) => o.page === 20);
-  assert.ok(p20.storyText && p20.storyText.includes("별이") && !p20.storyText.includes("{"), "family s0 p20 저작 방출");
+  assert.ok(/(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*\s*$/.test(p1.storyText.trim().split(/(?<=[.!?])\s+/).pop()!), "존댓말 종결");
+  // 시드0은 p1–15 전부 저작 → 마지막 쪽도 존댓말 산문 방출·치환 (family·adventure 공통)
+  const p20 = out.outline20.find((o: any) => o.page === STORYBOOK_PAGE_COUNT);
+  // [15장 전환] 마지막 쪽(작별)은 주인공 이름을 부르지 않는 저작이라 이름 포함을 요구하지 않는다.
+  // 치환 동작 증명은 위 p1이 이미 한다 — 여기서 보는 건 "저작 산문이 방출되고 토큰이 안 남는가".
+  assert.ok(p20.storyText && p20.storyText.length > 0 && !p20.storyText.includes("{"), "family s0 마지막 쪽 저작 방출");
   // [골든템플릿 v2] adventure s0는 v2 이관 — p1/p2(도입·놀이) 프로즈는 유지, 본문(p3-20)은 step5 재저작 대기(현재 beats).
   const adv = buildAuthoredBookOutputs({ theme: "adventure", variationSeed: 0, allAnswers: [], heroName: "별이" });
   const advP1 = adv.outline20.find((o: any) => o.page === 1);
@@ -241,7 +245,10 @@ test("[증분2→Step7②] friendship helpee 등장 페이지 — 전달 경로�
   assert.equal(h!.appearancePages, undefined, "죽은 폴백 통로는 더 이상 방출하지 않는다");
   const ol = out.outline20 as Array<{ page: number; sceneSpec?: { cast?: Array<{ ref: string }> } }>;
   const castPages = ol.filter((o) => o.sceneSpec?.cast?.some((c) => c.ref === "helpee")).map((o) => o.page);
-  assert.deepEqual(castPages, [3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20], "cast 기준 실등장(v2)");
+  // [15장 전환 2026-08-04] 팔레트 helpee.pages는 옛 20장 번호라 remapPages를 거친다(pageMap15.ts).
+  // 옛 [3,4,5,10,11,12,13,14,15,16,17,18,20] → 새 번호. 조연이 빠지지 않았는지 **개수와 구간**으로 본다.
+  assert.deepEqual(castPages, [3, 4, 5, 8, 9, 10, 11, 12, 13, 15], "cast 기준 실등장(v2, 15장)");
+  assert.ok(castPages.includes(3) && castPages.includes(15), "조연이 발견 쪽과 마지막 쪽에 모두 남는다");
 });
 
 test("[traitByWorld] friendship helpee — keyCharacters에 2벌 패스스루", () => {
@@ -308,22 +315,23 @@ test("EMOTIONS/TENSION: v2 페이지맵 정렬 — 놀이 페이지는 밝고, �
   const EMOTIONS_FOR_TEST = rows.map((r) => r.emotion);
   const TENSION_FOR_TEST = rows.map((r) => r.tensionLevel);
 
-  // p8 걸림돌·놀이 = 까르르 웃는 장면 → 부정 감정 금지
-  assert.ok(!["worried", "scared", "sad"].includes(EMOTIONS_FOR_TEST[7]), "p8 놀이 장면에 부정 감정 금지");
-  // p11 위기도입("그런데 그때!" 깜짝 멈춤) → 놀람 계열
-  assert.equal(EMOTIONS_FOR_TEST[10], "surprised");
-  // p16 절정 = 긴장 최고점 (단독 최대)
-  assert.equal(Math.max(...TENSION_FOR_TEST), TENSION_FOR_TEST[15]);
-  assert.equal(TENSION_FOR_TEST.filter((t) => t === TENSION_FOR_TEST[15]).length, 1, "절정이 단독 최고점");
-  // p15 절정직전 < p16 절정 (한 장 이르게 터지지 않는다 — 이번 회귀의 핵심)
-  assert.ok(TENSION_FOR_TEST[14] < TENSION_FOR_TEST[15]);
-  assert.notEqual(EMOTIONS_FOR_TEST[14], "triumphant");
-  // 위기 구간(p11-12)이 직전 전진 구간(p9)보다 긴장 높다
-  assert.ok(TENSION_FOR_TEST[10] > TENSION_FOR_TEST[8]);
-  assert.ok(TENSION_FOR_TEST[11] > TENSION_FOR_TEST[8]);
-  // p13 착지 = 휴, 다행이야 감정(beat의 "휴, 다행이야" 지시와 정렬)
-  assert.equal(EMOTIONS_FOR_TEST[12], "relieved");
+  // [15장 전환 2026-08-04] 쪽 번호가 바뀌었다 — 역할로 다시 짚는다(pageMap15.ts).
+  //   p7 걸림돌 · p9 위기 · p10 착지 · p11 절정
+  // p7 걸림돌·놀이 = 까르르 웃는 장면 → 부정 감정 금지
+  assert.ok(!["worried", "scared", "sad"].includes(EMOTIONS_FOR_TEST[6]), "p7 놀이 장면에 부정 감정 금지");
+  // p9 위기도입("그런데 그때!" 깜짝 멈춤) → 놀람 계열
+  assert.equal(EMOTIONS_FOR_TEST[8], "surprised");
+  // p11 절정 = 긴장 최고점 (단독 최대)
+  assert.equal(Math.max(...TENSION_FOR_TEST), TENSION_FOR_TEST[10]);
+  assert.equal(TENSION_FOR_TEST.filter((t) => t === TENSION_FOR_TEST[10]).length, 1, "절정이 단독 최고점");
+  // p10 착지 < p11 절정 (한 장 이르게 터지지 않는다 — 이번 회귀의 핵심)
+  assert.ok(TENSION_FOR_TEST[9] < TENSION_FOR_TEST[10]);
+  assert.notEqual(EMOTIONS_FOR_TEST[9], "triumphant");
+  // 위기(p9)가 직전 본무대(p8)보다 긴장 높다
+  assert.ok(TENSION_FOR_TEST[8] > TENSION_FOR_TEST[7]);
+  // p10 착지 = 휴, 다행이야 감정(beat의 "휴, 다행이야" 지시와 정렬)
+  assert.equal(EMOTIONS_FOR_TEST[9], "relieved");
   // 길이 불변
-  assert.equal(EMOTIONS_FOR_TEST.length, 20);
-  assert.equal(TENSION_FOR_TEST.length, 20);
+  assert.equal(EMOTIONS_FOR_TEST.length, STORYBOOK_PAGE_COUNT);
+  assert.equal(TENSION_FOR_TEST.length, STORYBOOK_PAGE_COUNT);
 });
