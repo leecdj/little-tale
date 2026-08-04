@@ -7,7 +7,7 @@ test("🔴 회귀 잠금: 결제한 모바일 사용자의 스크롤을 막으�
   assert.equal(
     shellBlocksScroll(cls),
     false,
-    "모바일·결제 후에 overflow-hidden을 다시 넣으면 내 책장·PDF·공유·서베이가 전부 도달 불가가 된다",
+    "모바일·결제 후에 overflow-hidden을 다시 넣으면 내 책장·공유·서베이가 전부 도달 불가가 된다",
   );
 });
 

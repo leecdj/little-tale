@@ -75,7 +75,7 @@ export function checkoutOrderName(storyTitle?: string): string {
 export const CHECKOUT_VALUE_STACK: readonly string[] = [
   `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`,
   `${PERSONA_UI.length}가지 목소리로 끝까지 읽어주기`,
-  "PDF 다운로드",
+  "링크 하나로 가족에게 보내기",
   "내 책장 영구 저장 — 언제든 다시 읽기",
 ];
 
@@ -101,4 +101,4 @@ export function checkoutAccountAddress(email?: string | null): string | null {
 }
 
 /** 페이월 게이트(책 안) 한 줄 압축형 — 게이트는 좁아서 스택 대신 이 줄을 쓴다. */
-export const CHECKOUT_VALUE_LINE = `본문 ${STORYBOOK_PAGE_COUNT}페이지·삽화 ${STORYBOOK_PAGE_COUNT}장 · 목소리 ${PERSONA_UI.length}종 낭독 · PDF · 평생 소장`;
+export const CHECKOUT_VALUE_LINE = `본문 ${STORYBOOK_PAGE_COUNT}페이지·삽화 ${STORYBOOK_PAGE_COUNT}장 · 목소리 ${PERSONA_UI.length}종 낭독 · 링크 공유 · 평생 소장`;
