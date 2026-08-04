@@ -34,3 +34,11 @@ test('falsy 자식이 없다 — react-pageflip은 cloneElement(null)로 크래�
   const leaves = buildAppendixLeaves({ wordSet: SET(WORDS), theme: 'nature', authorName: '지우', mobileSpread: true, hasPaid: true, onPayClick: () => {} });
   expect(leaves.every(Boolean)).toBe(true);
 });
+
+test('아직 안 만든 슬롯도 빈 화면이 아니다 — 결제자가 제목만 있는 페이지를 만나면 안 된다', () => {
+  const leaves = buildAppendixLeaves({ wordSet: SET(WORDS), theme: 'nature', authorName: '지우',
+    mobileSpread: false, hasPaid: true, onPayClick: () => {} });
+  // 리프 배열이 falsy 없이 10장(무대5+슬롯5) 그대로여야 한다
+  expect(leaves).toHaveLength(10);
+  expect(leaves.every(Boolean)).toBe(true);
+});
