@@ -337,6 +337,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
         ? {
             sceneSpec: buildSceneSpecForPage(page, {
               beat: sub(beat),
+              // [D19] 결정론 산문이 있으면 그림도 그것을 본다(없으면 beat 폴백).
+              storyText: rawProse[i] ? sub(rawProse[i]!) : undefined,
               emotion: EMOTIONS[i],
               background: state.background,
               heroName: hero,
