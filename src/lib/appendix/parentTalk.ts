@@ -33,15 +33,28 @@ export const TALK_PROMPTS: readonly TalkPrompt[] = [
   {
     kind: "distancing",
     label: "내 삶과 잇기",
-    question: "{이름}이도 그런 적 있어?",
+    question: "{이름:이도} 그런 적 있어?",
   },
 ] as const;
 
-/** 질문의 이름 자리를 채운다. 이름이 없으면 토큰만 지운다(문장은 그대로 성립). */
+/** `_shared/koreanJosa.ts` josa('이도/도')의 FE 미러(소스는 _shared가 진실 — FE 런타임 import 선례 없음).
+ *  받침 있는 이름은 접미 '이'를 포함한다("주은이도"), 없으면 그냥 붙인다("하나도").
+ *  비한글 종결은 원본과 동일하게 받침형("이도")으로 폴백. */
+function withIdo(name: string): string {
+  const c = name.charCodeAt(name.length - 1);
+  const isHangul = c >= 0xac00 && c <= 0xd7a3;
+  const noBatchim = isHangul && (c - 0xac00) % 28 === 0;
+  return `${name}${noBatchim ? "도" : "이도"}`;
+}
+
+/** 질문의 이름 자리를 채운다. 이름이 없으면 **조사까지 함께** 지운다 —
+ *  토큰만 지우면 "도 그런 적 있어?"가 남는다(2026-08-04 실측, 라이브 결함). */
 export function talkQuestionFor(prompt: TalkPrompt, authorName: string): string {
   const name = authorName.trim();
-  if (!name) return prompt.question.replace(/\{이름\}이?\s*/g, "").trim();
-  return prompt.question.replace(/\{이름\}/g, name);
+  if (!name) return prompt.question.replace(/\{이름(?::[가-힣]+)?\}(?:이?도)?\s*/g, "").trim();
+  return prompt.question
+    .replace(/\{이름:이도\}/g, withIdo(name))
+    .replace(/\{이름\}/g, name);
 }
 
 /** 본문에서 그 낱말이 **처음 나오는** 쪽. 없으면 null. */

@@ -56,3 +56,20 @@ test("본문이 비어도 죽지 않는다 — 무료/복원 경로에서 pages�
   assert.equal(rows.length, 5);
   for (const r of rows) assert.equal(r.page, null);
 });
+
+// ── 이름 조사 (2026-08-04 편집장 지적) ──
+// 옛 템플릿은 "{이름}이도"로 접미 '이'를 **손으로** 박아 놨다. 받침 없는 이름에서 곧바로 깨진다.
+test("이름 조사 — 받침 있으면 '이도', 없으면 '도'", () => {
+  const p = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
+  assert.equal(talkQuestionFor(p, "주은"), "주은이도 그런 적 있어?");
+  assert.equal(talkQuestionFor(p, "민준"), "민준이도 그런 적 있어?");
+  assert.equal(talkQuestionFor(p, "하나"), "하나도 그런 적 있어?");   // 옛 코드: "하나이도"
+  assert.equal(talkQuestionFor(p, "루아"), "루아도 그런 적 있어?");
+});
+
+test("이름이 없으면 조사까지 함께 지운다 — 토큰만 지우면 '도 그런 적 있어?'가 남는다", () => {
+  const p = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
+  const q = talkQuestionFor(p, "");
+  assert.equal(q, "그런 적 있어?");
+  assert.ok(!q.startsWith("도"), `조사 잔재: ${q}`);
+});

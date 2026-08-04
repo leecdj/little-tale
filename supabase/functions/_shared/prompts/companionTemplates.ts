@@ -38,6 +38,8 @@ export function subNameTokens(s: string, childName: string, heroName: string): s
   return s.replace(/\{이름:호격\}/g, josa(childName, "아/야"))
     .replace(/\{주인공:이야\}/g, josa(heroName, "이야/야"))
     .replace(/\{이름:이가\}/g, josa(childName, "이가/가"))
+    .replace(/\{이름:이도\}/g, josa(childName, "이도/도"))
+    .replace(/\{주인공:이도\}/g, josa(heroName, "이도/도"))
     .replace(/\{주인공:과와\}/g, josa(heroName, "과/와"))
     .replace(/\{주인공:이가\}/g, josa(heroName, "이가/가"))
     .replace(/\{주인공:이는\}/g, josa(heroName, "이는/는"))
