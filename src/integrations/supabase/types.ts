@@ -154,6 +154,17 @@ export type Database = {
           messages: Json
           music_metadata: Json | null
           outline_20: Json | null
+          /**
+           * ⚠️ 물리 컬럼이 아니라 **PostgREST 계산 필드**다
+           * (migration 20260804110000 — `public.page_count(stories)`).
+           * `supabase gen types`는 이걸 `Functions` 아래로 내보내는데, supabase-js의
+           * select 문자열 파서는 `Row`만 본다 — 여기 없으면 `page_count`를 넣은 select가
+           * 통째로 `SelectQueryError`가 된다. 그래서 손으로 잇는다.
+           *
+           * **옵셔널인 이유**: `select('*')`는 계산 필드를 돌려주지 않는다. 필수로 적으면
+           * `*` 조회 결과에 대해 타입이 거짓말을 한다.
+           */
+          page_count?: number
           pages: Json | null
           payment_status: string
           status: string

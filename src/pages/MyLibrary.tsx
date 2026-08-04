@@ -233,33 +233,57 @@ const MyLibrary = () => {
          */
         const profileId = await profileIdPromise;
         if (!profileId) return; // 판정 불가 — finally가 로딩을 연다
-        const { data } = await supabase
-          .from('stories')
-          .select('id, final_title, title, pages, cover_image_url, last_saved_at')
-          .eq('child_profile_id', profileId)
-          .eq('status', 'completed')
-          .order('last_saved_at', { ascending: false });
-        const books = (data || []).map((s) => ({
+
+        /**
+         * 🔴 [2026-08-04 실측] 이 탭의 스켈레톤 길이를 정하는 것은 **바이트가 아니라 왕복 횟수**다.
+         * 프로덕션 PostgREST 왕복 = median 185ms · p90 452ms (n=20, 커넥션 재사용).
+         * 아래 두 조회는 **서로의 결과를 전혀 쓰지 않는데** 순차 await로 묶여 있었다 —
+         * 완성 목록은 첫 조회만으로 그릴 수 있는데도 두 번째 왕복까지 스켈레톤을 세웠다.
+         * 병렬로 띄우면 이 탭의 대기가 2왕복 → 1왕복이 된다(≈185ms, p90 ≈452ms 단축).
+         *
+         * ⚠️ 그래도 **로딩 플래그는 하나로 둔다**(먼저 온 쪽을 먼저 열지 않는다).
+         *    빈 상태 판정이 두 결과를 함께 본다(`completed 0 && paid 0`, 아래 렌더 :633).
+         *    완성 조회만 열어버리면 "완성 0 + paid 아직 미도착"인 순간에
+         *    **"완성된 동화책이 없어요"가 번쩍인 뒤 결제한 책이 나타난다** — 이 파일이
+         *    반복해서 막아온 P0-5/P0-3 "가짜 빈 상태"의 재발이다.
+         *
+         * 🔴 완성 조회에서 `pages`를 뺐다. 20장 본문 JSONB(약 25KB/권)를 통째로 받아
+         *    **길이 하나**만 쓰고 버리고 있었다 — 응답 25,674 B → 435 B(59배, SQL 실측).
+         *    개수는 PostgREST 계산 필드 `page_count`로 받는다
+         *    (migration 20260804110000 — 배열이 아니면 0, 옛 `Array.isArray` 분기와 동의).
+         */
+        const [completedRes, paidRes] = await Promise.all([
+          supabase
+            .from('stories')
+            .select('id, final_title, title, page_count, cover_image_url, last_saved_at')
+            .eq('child_profile_id', profileId)
+            .eq('status', 'completed')
+            .order('last_saved_at', { ascending: false }),
+          // [감사 P0-3] 결제 완료 + 아직 완성 전. Toss 결제는 이 상태를 **정상적으로** 만든다
+          // (결제 직후 본문·삽화가 채워지는 동안이 전부 이 구간). 그런데 완성 탭은
+          // status='completed'만 보고, 이어하기 카드는 paid면 null을 돌려주므로
+          // 어디에도 안 나타났다 — 그래서 "책이 안 보여서 다시 결제"가 실제로 발생했다(#651 원장).
+          // 기존 두 필터는 각각 이유가 있어(입고 연출 / 챗 회귀 방지) **건드리지 않고** 슬롯만 더한다.
+          supabase
+            .from('stories')
+            .select('id, final_title, title, last_saved_at')
+            .eq('child_profile_id', profileId)
+            .eq('status', 'in-progress')
+            .eq('payment_status', 'paid')
+            .order('last_saved_at', { ascending: false }),
+        ]);
+
+        const books = (completedRes.data || []).map((s) => ({
           id: s.id,
           title: s.final_title || s.title || '나만의 동화책',
-          pages: Array.isArray(s.pages) ? (s.pages as unknown[]).length : 0,
+          // 계산 필드가 아직 안 붙은 배포본(스키마 캐시 갱신 직전)에서도 화면이 죽지 않도록
+          // 숫자가 아니면 0으로 떨어뜨린다 — 옛 `Array.isArray(...) ? length : 0`과 같은 fail-soft.
+          pages: typeof s.page_count === 'number' ? s.page_count : 0,
           coverUrl: s.cover_image_url,
         }));
         setCompletedStorybooks(books);
 
-        // [감사 P0-3] 결제 완료 + 아직 완성 전. Toss 결제는 이 상태를 **정상적으로** 만든다
-        // (결제 직후 본문·삽화가 채워지는 동안이 전부 이 구간). 그런데 완성 탭은
-        // status='completed'만 보고, 이어하기 카드는 paid면 null을 돌려주므로
-        // 어디에도 안 나타났다 — 그래서 "책이 안 보여서 다시 결제"가 실제로 발생했다(#651 원장).
-        // 기존 두 필터는 각각 이유가 있어(입고 연출 / 챗 회귀 방지) **건드리지 않고** 슬롯만 더한다.
-        const { data: paidRows } = await supabase
-          .from('stories')
-          .select('id, final_title, title, last_saved_at')
-          .eq('child_profile_id', profileId)
-          .eq('status', 'in-progress')
-          .eq('payment_status', 'paid')
-          .order('last_saved_at', { ascending: false });
-        setPaidInProgress((paidRows || []).map((r) => ({
+        setPaidInProgress((paidRes.data || []).map((r) => ({
           id: r.id,
           title: r.final_title || r.title || '나만의 동화책',
         })));

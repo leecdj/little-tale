@@ -561,6 +561,13 @@ guided-chat이 리포 삭제 6주 뒤에도 프로덕션 ACTIVE·무인증 200(�
 ### M5. Vercel Preview 링크로 정성 판정 금지
 Preview는 로그인 벽 + 커밋마다 주소 변경 + 브랜치 alias 404. 정성 판정은 "영향 0" 증명 후 머지해서 littletale.co.kr에서.
 
+### M5b. PostgREST 계산 필드는 `types.ts`에 **손으로** 이어야 한다 — 재생성하면 사라진다
+`supabase gen types`는 계산 필드를 `Functions` 아래로 내보내는데, supabase-js의 select 문자열
+파서는 `Tables.<t>.Row`만 본다 — Row에 없으면 그 필드를 넣은 select가 통째로 `SelectQueryError`가
+되고 **같은 select의 다른 컬럼까지 전부** TS2339로 무너진다(원인이 엉뚱해 보인다).
+현재 손으로 이어 둔 것: `stories.Row.page_count?: number` (migration `20260804110000`).
+`gen types` 재생성 시 **다시 넣어라**. 옵셔널인 이유 = `select('*')`는 계산 필드를 안 돌려준다.
+
 ### M6. 머지했는데 배포를 안 한다 — **자동배포 OFF의 대가**, AI가 매번 갚아야 한다
 
 - **무슨 일(2026-07-30 19:30, 사용자 지적)**: #635(초상 탭-공개)·#639(칩)·#643(각주)를 머지하고
