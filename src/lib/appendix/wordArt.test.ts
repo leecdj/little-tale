@@ -9,9 +9,17 @@ import { allWordEntries } from "./wordDictionary.ts";
 const PUBLIC = resolve(import.meta.dirname, "../../../public");
 const fileFor = (src: string) => resolve(PUBLIC, src.replace(/^\//, ""));
 
-/** 저작이 끝난 테마만 여기 넣는다 — 파일럿은 friendship 하나다. */
+/**
+ * 그림 저작이 끝난 테마. 6테마 전량(2026-08-04) — friendship 파일럿 뒤 나머지 5테마 104장.
+ * 새 테마가 생기면 그림을 구운 뒤 여기 한 줄을 추가한다.
+ */
 const ART_DONE_THEMES: Record<string, string[]> = {
+  nature: ["시냇가", "꽃밭", "큰 나무", "단풍 언덕"],
+  adventure: ["숲속 산책길", "시냇가", "초록 언덕", "깜깜 동굴"],
+  magic: ["마법 숲", "마법사 탑", "반짝 연못", "하늘 사탕성"],
+  family: ["거실 소파", "고소한 부엌", "마당 그네", "포근한 침대"],
   friendship: ["놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕"],
+  growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
 };
 
 /** 그 테마에서 선택기가 실제로 뽑는 낱말 전부(분기 A·B 합집합). */
@@ -58,9 +66,15 @@ test("저작이 끝난 테마는 도달 가능한 낱말 전부에 그림이 있
   }
 });
 
+/**
+ * 🔴 절약의 반대쪽 — **굽지 않기로 한 것을 굽지 않았는지**도 지킨다.
+ * 6테마가 다 저작된 지금, 도달 불가 낱말이 0이 되면 "138장만"이라는 결정 자체가 사라진 것이다.
+ * 실측(2026-08-04): 사전 250 · 도달 138 · 도달 불가 112.
+ */
 test("음성 대조 — 사전 전체를 요구하지는 않는다(도달 불가 낱말은 굽지 않는다)", () => {
   const all = allWordEntries();
   const reached = new Set(Object.entries(ART_DONE_THEMES).flatMap(([t, b]) => reachable(t, b).map((w) => w.id)));
   const notReached = all.filter((w) => !reached.has(w.id));
+  assert.equal(reached.size, 138, "도달 낱말 수가 바뀌었다 — 그림 규모를 다시 재야 한다");
   assert.ok(notReached.length > 0, "도달 불가 낱말이 0이면 이 절약 자체가 성립하지 않는다");
 });
