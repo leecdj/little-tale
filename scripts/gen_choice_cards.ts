@@ -149,6 +149,22 @@ const TARGETS: Record<string, string> = {
     "EXACTLY THREE characters in total and NO MORE: one red-haired child in a yellow raincoat and red boots, one brown-bobbed friend in a purple dress, and one grey kitten with a mint bow. Do NOT draw any duplicate or second copy of any character. The red-haired child kneels on top of a white jungle gym bar and PULLS the friend UP by both hands with a straining effortful face; the friend hangs just below the bar with both feet off the ground, looking up hopefully; the single kitten sits on the bar beside them watching. Both children are the SAME height and body size. Pulling upward is the clear main action",
   "friendship.cs11.s3":
     "a small light-brown puppy pushing its nose deep into TALL GREEN GRASS and parting the grass blades with its snout, searching; a small plain WHITE blank card is caught among the grass stems, completely blank with no writing at all; the same red-haired child in a yellow raincoat and red boots crouches beside pointing at it. ABSOLUTELY NO paw prints on the ground, no footprints",
+  // [엑셀 v7 growth·nature·magic 2026-08-04] display의 행동이 바뀐 6장 — 언덕 배경 세계(신배경 12세계 밖).
+  //   나머지 3장(nature.ep3.mid1.b · nature.cs11.s3 · magic.cs11.s1)은 신배경 세계라
+  //   gen_card_backgrounds.ts의 NOTES로 굽는다 — 여기서 구우면 배경이 언덕으로 되돌아간다.
+  "nature.cs4.s2":
+    "the same brown squirrel from the reference image placing acorns one by one in a LINE along the ground to mark a trail, a row of 4-5 acorns already laid out receding into the distance like a path of markers, the squirrel setting down the newest acorn with both front paws; the same red-haired child in a yellow raincoat and red boots crouches beside watching happily. The acorns must clearly form a TRAIL leading away, not a scattered pile",
+  "nature.ep2.rest0.b":
+    "the same red-haired child in a yellow jacket and red boots now WEARING the maple-leaf crown on their OWN head, both hands still touching the crown they just put on, chin lifted with a proud delighted grin like the star of the forest; the same brown squirrel sits beside them looking up and cheering with both paws raised. The crown is ON THE CHILD'S HEAD — the squirrel is NOT wearing it and the child is NOT putting it on anyone else",
+  // [재롤 1회] 1롤은 배경을 밤(짙은 남색)으로 바꿨다 — 형제 카드(cs4.s0~s2)는 전부 낮 하늘이라 한 묶음에서 튄다.
+  "magic.cs4.s3":
+    "BACKGROUND MUST MATCH THE SIBLING CARDS: a soft pastel sky-blue gradient sky with one small fluffy white cloud and a green grassy hill at the bottom — bright daytime, ABSOLUTELY NOT a dark or navy night sky. In front of it: the same brown owl from the reference image hovering with both wings sweeping wide, curved wind lines spiralling UPWARD from its wingbeat, and a small smiling baby star being carried UP by that rising breeze, already high above the owl and clearly rising with an upward motion trail beneath it; the same red-haired child in a yellow raincoat and red boots watches from below with both arms raised. The star rises UPWARD — it is not falling and nobody is riding anything",
+  "magic.cs8.s1":
+    "the same wizard grandmother from this world — a kind smiling old woman in a pointed hat and long robe — sweeping her wand forward so that a path of round green lotus leaves UNFURLS across the water ahead of them, leaves popping into place one after another into the distance with small sparkles; the same red-haired child in a yellow raincoat and red boots stands beside her looking ahead in wonder. The grandmother MUST be present and casting; the lotus leaves form a stepping path across the water",
+  "magic.ep2.bye1.a":
+    "the same red-haired child in a yellow raincoat and red boots standing at the pond edge and waving one arm high TOWARD A BIG BRIGHT RAINBOW arcing across the sky above the pond, head tilted up toward the rainbow with a warm goodbye smile; the little smiling water-drop characters stay in the pond below waving back. ABSOLUTELY NO water being splashed or kicked — the child is waving up at the rainbow",
+  "magic.ep2.bye1.b":
+    "the same red-haired child in a yellow raincoat and red boots crouching down at the pond edge and HUGGING one big smiling water-drop character with both arms wrapped around it, cheek to cheek, both with eyes happily closed in a warm farewell embrace; the other little water drops gather close around them. The child is HUGGING — not standing and not waving",
 };
 
 /**
