@@ -7,9 +7,9 @@ import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
 import { AppendixMap } from "./AppendixMap";
 import { ParentTalkCard } from "./ParentTalkCard";
-import { PairFind } from "./PairFind";
+import { SyllableStack } from "./SyllableStack";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
-import { partnerPairIn } from "@/lib/appendix/selectAppendixWords";
+
 import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 
 export interface BuildAppendixLeavesArgs {
@@ -84,8 +84,6 @@ export function buildAppendixLeaves({
   const words = wordSet.all;
   if (words.length === 0) return [];
   const listenQuestions = buildListenQuestions(wordSet);
-  // 짝이 없으면 null — 슬롯 3이 안내 카드로 갈아끼운다(억지 짝은 활동의 전제를 거짓으로 만든다).
-  const pair = partnerPairIn(wordSet);
   return APPENDIX_SLOTS.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
     const stage = (
@@ -115,25 +113,16 @@ export function buildAppendixLeaves({
         ) : !isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}
             hasPaid={hasPaid} onPayClick={onPayClick} />
-        ) : pair ? (
-          /*
-           * 슬롯 3 — **짝꿍 찾기**. 폐기됐던 활동인데 6테마 저작 뒤 재실측하니
-           * 48경로 중 31경로(65%)에서 성립한다(`partnerPairIn` 주석).
-           */
-          <PairFind pair={pair} others={words.filter((w) => w.id !== pair[0].id && w.id !== pair[1].id)}
-            slotIndex={slot.index} />
         ) : (
           /*
-           * 짝이 없는 나머지 경로(48 중 17). **빈 화면을 두지 않는다** — 결제자가 제목만 있는
-           * 빈 페이지를 만나는 건 결함이다. 여기 들어갈 것은 조각 게임이고, 선행조건인 U9는
-           * 6테마 전 경로에서 이미 성립한다(48경로 전부 3음절+ 3개 이상, 실측 2026-08-04).
+           * 슬롯 3 — **글자 쌓기**(편집장 판정 2026-08-04, `game-design` 스킬 게이트 통과).
+           * 음절 조각을 앞에서부터 차례로 탭해 낱말을 세운다. 틀려도 벌이 없다(흔들림만).
+           *
+           * ⚠️ 폴백이 없다 — U9(경로당 3음절+ 3개)가 **48경로 전부**에서 판을 보장한다
+           *    (`syllableStack.test.ts`가 그걸 잡는다). 짝꿍 찾기는 31/48이라 폴백이 필요했지만
+           *    이건 아니다.
            */
-          <div data-testid="slot-coming" className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <p className="text-sm font-semibold">여기는 곧 열려요</p>
-            <p className="text-xs text-muted-foreground">
-              낱말을 조각내어 맞추는 놀이를 준비하고 있어요.
-            </p>
-          </div>
+          <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`} slotIndex={slot.index} />
         )}
       </AppendixSlotPage>
     );
