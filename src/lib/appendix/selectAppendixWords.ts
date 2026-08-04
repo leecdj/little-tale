@@ -62,27 +62,6 @@ export function selectAppendixWords(input: {
 }
 
 /**
- * 뽑힌 다섯 안에서 **짝꿍이 둘 다 들어온** 첫 쌍. 없으면 null.
- *
- * 활동 ④(짝꿍말 찾기)는 한 번 폐기됐다 — "세트 안에 짝꿍이 없다"(8경로 실측 2026-08-04).
- * 그러나 그건 nature·adventure만 있던 시점의 데이터고, **6테마 저작 뒤 재실측하니
- * 48경로 중 31경로(65%)에서 성립한다.** 그래서 되살렸다.
- *
- * ⚠️ 나머지 17경로에서는 **null이 정상**이다. 호출부가 다른 활동으로 갈아끼운다 —
- *    억지로 아무 낱말이나 짝으로 붙이면 "짝꿍"이라는 말 자체가 거짓이 된다.
- */
-export function partnerPairIn(set: AppendixWordSet): [WordEntry, WordEntry] | null {
-  const byId = new Map(set.all.map((w) => [w.id, w]));
-  for (const w of set.all) {
-    for (const pid of w.partnerIds) {
-      const partner = byId.get(pid);
-      if (partner && partner.id !== w.id) return [w, partner];
-    }
-  }
-  return null;
-}
-
-/**
  * `factPack`에서 배경을 꺼낸다.
  * 근거: `companionBook.ts:359` `keyLocations: [state.background]`.
  */
