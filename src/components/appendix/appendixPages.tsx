@@ -110,7 +110,22 @@ export function buildAppendixLeaves({
         ) : !isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}
             hasPaid={hasPaid} onPayClick={onPayClick} />
-        ) : null}
+        ) : (
+          /*
+           * 아직 안 만든 슬롯(=3 게임). **빈 화면을 두지 않는다** — 결제자가 제목만 있는
+           * 빈 페이지를 만나는 건 결함이다.
+           *
+           * ⚠️ 게임은 지금 데이터로 **성립하지 않는다**(실측 2026-08-04): 조각 게임은 3음절
+           *    이상이 필요한데 `단풍 언덕/B` 경로는 3음절+ 낱말이 **1개뿐**이다. 사전 저작에
+           *    음절 규칙을 넣는 게 선행이다.
+           */
+          <div data-testid="slot-coming" className="flex h-full flex-col items-center justify-center gap-2 text-center">
+            <p className="text-sm font-semibold">여기는 곧 열려요</p>
+            <p className="text-xs text-muted-foreground">
+              낱말을 조각내어 맞추는 놀이를 준비하고 있어요.
+            </p>
+          </div>
+        )}
       </AppendixSlotPage>
     );
     if (!mobileSpread) return [stage, page];
