@@ -40,8 +40,10 @@ const env = Object.fromEntries(
 const KEY = env.OPENAI_API_KEY;
 if (!KEY) throw new Error("OPENAI_API_KEY 없음(.env)");
 
-const [theme, ...onlyKeys] = process.argv.slice(2);
-if (!theme) { console.error("사용: npx tsx scripts/gpt_rewrite_books.ts <theme> [s0A ...]"); process.exit(1); }
+const rawArgs = process.argv.slice(2);
+const CLARITY = rawArgs.includes("--clarity");
+const [theme, ...onlyKeys] = rawArgs.filter((a) => !a.startsWith("--"));
+if (!theme) { console.error("사용: npx tsx scripts/gpt_rewrite_books.ts <theme> [s0A ...] [--clarity]"); process.exit(1); }
 
 const ROLES = ["무대", "놀이", "발견", "문제", "결심", "이동", "작은 위기+해결", "전진·단서", "큰 위기", "해결", "절정", "보상", "회수", "성장", "작별"];
 
@@ -91,6 +93,26 @@ const STAGE2_SYS = `아래 원고에 기계 계약만 입혀라. **원고의 문
 5. 문어체(살포시·사뿐히·은은하게) 금지, "~것 같았어요/듯했어요" 금지.
 
 JSON만: {"pages":["p1 전문", ... 15개]}`;
+
+/** 이해성 패스(--clarity) — 편집장 실지적 2026-08-06 07:37에서 일반화한 3결함만 최소 수정.
+ * 재저작이 아니다: 문장이 이미 좋다는 판정 위에서, 4~8세가 인과를 못 따라가는 지점만 잇는다. */
+const CLARITY_SYS = `너는 4~8세 이해성 검사원이다. 아래 동화 원고의 문장은 이미 좋다(간결·가독) — 문체를 바꾸지 마라.
+오직 아래 3가지 결함만 찾아, **걸린 쪽만 최소로** 고쳐라. 안 걸린 쪽은 글자 하나 바꾸지 말고 그대로 반환한다.
+
+1. 원인 없는 결과: 사건이 일어나는데 그 원인이 되는 성질이 글에 없다.
+   예: "이끼가 초록초록했어요 → 앗, 내 발이 춤춰!" — 아이는 초록색과 미끄러짐을 못 잇는다.
+   고침: 사건 앞에 원인 성질을 심는다("이끼가 미끌미끌했어요"). 색·모양 묘사만으로 사건을 일으키지 않는다.
+2. 장면 도약: 다른 대상·장소·소리로 넘어가는데 연결어가 없다.
+   예: "발끝에 빨간 조각들이 톡 걸렸지요. / 풀숲에서 낑낑 소리가 났어요." — 갑자기 낑낑?
+   고침: "그때/그러자/그런데" 같은 연결어 한 단어를 문장 앞에 더한다.
+3. 부름 비약: 인물이 A를 보고 B라고 부르는데 A→B 연결이 글에 없다.
+   예: 빨간 조각을 보고 "어? 너는 누구 꼬리니?" — 조각이 왜 꼬리인지 아이는 모른다.
+   고침: 연결 한 조각을 심거나("조각이 살랑 움직였지요"), 부름을 눈에 보이는 것에 맞춘다.
+
+지켜라: %…%·{…} 토큰 원형 그대로 · 이야기·구조·등장 순서·낱말 유지 · 쪽당 4~7줄, 공백 제외 90자 ·
+서술은 존댓말(~어요/~지요/~답니다), 대사와 서술을 한 줄에 안 섞음 · 대시(—)·"~처럼" 직유 금지.
+
+JSON만: {"pages":["p1 전문(줄바꿈 \\n)", ... 15개]}`;
 
 type Cand = { theme: string; background: string; branch: 0 | 1; label?: string; pages: string[] };
 
@@ -160,16 +182,25 @@ ${refPages.map((p, i) => `[p${i + 1} · ${ROLES[i]}]\n${p}`).join("\n\n")}`;
   let pages: string[] | null = null;
   let lastErr = "";
   try {
-    // 1단 창작
-    const draft = await callGpt([
-      { role: "system", content: STAGE1_SYS },
-      { role: "user", content: stage1User },
-    ]);
-    // 2단 계약 맞춤 (+게이트 재시도)
-    const messages: Array<{ role: string; content: string }> = [
-      { role: "system", content: STAGE2_SYS },
-      { role: "user", content: `필수 낱말: ${keepWords.join(", ")}\n\n## 원고\n${draft.map((p, i) => `[p${i + 1}]\n${p}`).join("\n\n")}` },
-    ];
+    let messages: Array<{ role: string; content: string }>;
+    if (CLARITY) {
+      // 이해성 패스 — 창작 없음, 현재 원고(토큰 포함)를 최소 수정
+      messages = [
+        { role: "system", content: CLARITY_SYS },
+        { role: "user", content: `## 원고\n${cand.pages.map((p, i) => `[p${i + 1} · ${ROLES[i]}]\n${p}`).join("\n\n")}` },
+      ];
+    } else {
+      // 1단 창작
+      const draft = await callGpt([
+        { role: "system", content: STAGE1_SYS },
+        { role: "user", content: stage1User },
+      ]);
+      // 2단 계약 맞춤 (+게이트 재시도)
+      messages = [
+        { role: "system", content: STAGE2_SYS },
+        { role: "user", content: `필수 낱말: ${keepWords.join(", ")}\n\n## 원고\n${draft.map((p, i) => `[p${i + 1}]\n${p}`).join("\n\n")}` },
+      ];
+    }
     for (let attempt = 0; attempt <= MAX_RETRY; attempt++) {
       try {
         const out = await callGpt(messages);
