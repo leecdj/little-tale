@@ -581,7 +581,10 @@ const PreviewStory = () => {
       // 원문) 등 화면에 불필요한 필드를 소유자 브라우저로 흘린다. 미래에 본문을 담는 컬럼이
       // 생겨도 자동 유출되지 않도록 화이트리스트로 좁힌다(shared-story Edge와 같은 패턴).
       supabase.from('stories')
-        .select('pages, final_title, title, cover_image_url, character_data, theme, language, story_bible, payment_status')
+        /* `fact_pack`은 **부록의 생명줄**이다 — `selectAppendixWords`의 배경 입력이
+           `factPack.keyLocations[0]`이라, 안 읽어 오면 낱말이 null이 되고 부록 5장이
+           책에서 통째로 빠진다(2026-08-05 결제 후 실종 사고 · 아래 setStoryData 주석). */
+        .select('pages, final_title, title, cover_image_url, character_data, theme, language, story_bible, fact_pack, payment_status')
         .eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
         /* 일시 오류는 내쫓지 않는다 — not-found(진짜 삭제)만 리다이렉트 */
         if (error) {
@@ -681,9 +684,35 @@ const PreviewStory = () => {
         setStoryPages(loaded);
         storyPagesRef.current = loaded; // 아래 배달·이미지 경로가 최신 스냅샷을 읽도록 동기 반영
         setDbBookLoaded(true); // 이 시점부터 빈 책 판정이 유효하다
-        // [S1] 재열람 경로의 BGM 테마 — 이 분기는 `storyData` state를 채우지 않고
-        // `storyPayloadRef`(ref)만 쓰므로 렌더가 테마를 볼 길이 여기 말고 없다.
+        // [S1] 재열람 경로의 BGM 테마 — 챗에서 울리던 그 트랙을 그대로 이어받는다.
         if (typeof data.theme === "string" && data.theme) setBgmTheme(data.theme);
+        /**
+         * 🔴 **재열람 경로도 `storyData`를 채운다**(2026-08-05 · 편집장 "결제했는데 부록이 안 보여").
+         *
+         * 이 분기는 `storyPayloadRef`(ref)만 채우고 state는 건드리지 않았다. ref는 렌더가
+         * 못 읽으므로, **렌더에서 파생되는 것**이 이 경로에서 전부 죽어 있었다:
+         *   - `appendixWords`(→ `hasAppendix`)가 `storyData.theme` + `factPack`을 읽는다
+         *     → 둘 다 null → 부록 5장이 책에 **끼워지지도 않았다**.
+         *   - 표지 앞 편지(`LetterPage theme`)도 테마를 잃고 기본값으로 떨어졌다.
+         *
+         * 왜 결제 직후에 터졌나 — 결제 전 미리보기는 세션 경로(아래)라 `storyCreationData`로
+         * state가 차 있었다. `/payment/success`가 `/preview/:id`로 보내는 순간 **이 분기**로
+         * 갈아타면서 부록이 사라진다. 즉 "결제하면 없어진다"로 보였지만 축은 결제가 아니라
+         * **재열람 경로**다(책장에서 다시 열어도 같았다).
+         *
+         * ⚠️ 덮어쓰지 않고 **채운다**(`prev` 우선) — 세션 경로가 이미 채운 값이 더 두껍다
+         *    (messages·character 등). 여기 있는 건 DB 화이트리스트 두 조각뿐이다.
+         */
+        /* Json(넓은 타입) → FactPack. `backgroundFromFactPack`은 `keyLocations`가 문자열
+           배열인지 **런타임에** 확인하므로, 모양이 다른 값이 와도 부록이 조용히 꺼질 뿐이다. */
+        const dbFactPack = (data.fact_pack ?? null) as unknown as StoryCreationData["factPack"] | null;
+        if ((typeof data.theme === "string" && data.theme) || dbFactPack) {
+          setStoryData((prev) => ({
+            ...(prev ?? {}),
+            ...(typeof data.theme === "string" && data.theme && !prev?.theme ? { theme: data.theme } : {}),
+            ...(dbFactPack && !prev?.factPack ? { factPack: dbFactPack } : {}),
+          }));
+        }
         // ③ 결제상태 정합(one-way door): 재열람 잠금해제는 flag 무관하게 payment_status='paid' 단일 기준으로 판정한다.
         // status='completed'는 결제 여부를 의미하지 않음(flag OFF 레거시 경로는 결제 전에 완성표시가 먼저 찍힘) —
         // status로 잠금해제하면 미결제 유저에게 완성책이 노출된다. payment_status 기록은 payment-success 경로(setPaid) 책임.
@@ -851,8 +880,12 @@ const PreviewStory = () => {
     saveTheaterPieces(routeStoryId && routeStoryId !== "current" ? routeStoryId : sessionStorage.getItem("dbStoryId"), theaterPieces);
   }, [theaterPieces, routeStoryId]);
   /**
-   * 무대 색·글리프 폴백용 테마. DB 재열람 경로는 `storyData`가 비므로 `bgmTheme`을 쓴다 —
-   * 그 분기가 `setBgmTheme(data.theme)`로 테마를 확정해 두는 유일한 자리다.
+   * 무대 색·글리프 폴백용 테마.
+   *
+   * ⚠️ `bgmTheme` 폴백을 **남겨 둔다**. 2026-08-05부터는 DB 재열람 분기도 `storyData`를
+   *    채우지만(위 `setStoryData` 주석), 그건 DB 응답 **이후**다 — 그 사이 렌더가 반드시
+   *    한 번 있고, 폴백이 없으면 그 창에서 무대 색이 기본값으로 번쩍인다.
+   *    `setBgmTheme(data.theme)`은 같은 분기에서 더 일찍 확정된다.
    */
   const theaterTheme =
     (typeof storyData?.theme === "string" ? storyData.theme : undefined) ?? bgmTheme ?? undefined;

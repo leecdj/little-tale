@@ -7,6 +7,7 @@ import { useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { stageGrowth } from "@/lib/appendix/appendixAccess";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { journeyArtSrc } from "@/lib/appendix/wordArt";
+import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 
 export interface AppendixStageProps {
   words: WordEntry[];
@@ -44,6 +45,12 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
     //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     const progress = useAppendixProgress();
+    /**
+     * ⚠️ **무대 면도 격리한다.** 이 면은 볼 것만 있고 누를 것이 없어 넘김을 남겨 둘 뻔했는데,
+     *    그러면 한 펼침의 왼쪽 절반이 "누르면 판이 사라지는 곳"으로 남는다 — 아이에게 그
+     *    경계는 보이지 않는다. 부록 다섯 장은 통째로 놀이판이다(`useFlipIsolation` 주석).
+     */
+    const leafRef = useFlipIsolation<HTMLDivElement>();
     const grown = linked
       ? stageGrowth(progress.solvedSlots)
       : Math.min(5, Math.max(1, Math.round(grownUpTo)));
@@ -106,7 +113,7 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     if (compact) {
       return (
         <div ref={ref} data-testid="appendix-stage" data-compact="true" className={cn("w-full", className)}>
-          {rail}
+          <div ref={leafRef}>{rail}</div>
         </div>
       );
     }
@@ -122,7 +129,7 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
         🔴 데스크탑에서는 이 무대가 **펼침의 왼쪽 종이**다 — 본문과 같은 셸을 두른다(2026-08-05).
            오른쪽(슬롯 페이지)만 종이고 왼쪽은 맨 배경이면 한 펼침이 두 재질로 갈린다.
       */}
-      <div className={cn(PAGE_SHELL, "absolute inset-0 flex min-h-0 flex-col gap-2.5 p-4")}>
+      <div ref={leafRef} className={cn(PAGE_SHELL, "absolute inset-0 flex min-h-0 flex-col gap-2.5 p-4")}>
         {rail}
 
         {/* ② 지금 장의 삽화 — 없으면 조용히 빠지고 레일·무대는 그대로 선다 */}

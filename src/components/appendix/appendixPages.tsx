@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { forwardRef, type ReactElement } from "react";
+import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { buildListenQuestions } from "@/lib/appendix/appendixQuestions";
@@ -212,14 +213,27 @@ export function buildAppendixLeaves({
       </AppendixSlotPage>
     );
     if (!mobileSpread) return [stage, page];
-    return [
-      <div key={`apx-m-${slot.index}`} className="book-page h-full font-sans">
-        {/*
-          🔴 폰은 **한 리프에 종이 한 장**이다(2026-08-05). 레일과 활동을 같이 담으므로 셸을
-             여기서 두르고 `AppendixSlotPage`는 `withShell={false}`로 그 안에 얹는다 —
-             둘 다 두르면 테두리·그림자가 두 겹이 된다.
-        */}
-        <div className={cn(PAGE_SHELL, "flex h-full flex-col")}>
+    return [<MobileAppendixLeaf key={`apx-m-${slot.index}`} stage={stage} page={page} />];
+  });
+}
+
+/**
+ * 폰의 부록 리프 — **한 리프에 종이 한 장**(2026-08-05). 레일과 활동을 같이 담으므로 셸을
+ * 여기서 두르고 `AppendixSlotPage`는 `withShell={false}`로 그 안에 얹는다 — 둘 다 두르면
+ * 테두리·그림자가 두 겹이 된다.
+ *
+ * 컴포넌트로 뽑은 이유는 **훅**이다 — 이 셸도 눌림을 플립북에서 격리해야 하는데
+ * (`useFlipIsolation`), `buildAppendixLeaves`는 훅을 부를 수 없는 평범한 함수다.
+ * 리프 루트는 react-pageflip이 style을 덮어쓰므로 격리는 안쪽 셸에 건다.
+ *
+ * react-pageflip 계약: 리프 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
+ */
+const MobileAppendixLeaf = forwardRef<HTMLDivElement, { stage: ReactElement; page: ReactElement }>(
+  ({ stage, page }, ref) => {
+    const leafRef = useFlipIsolation<HTMLDivElement>();
+    return (
+      <div ref={ref} className="book-page h-full font-sans">
+        <div ref={leafRef} className={cn(PAGE_SHELL, "flex h-full flex-col")}>
           {/*
             ⚠️ 무대에 **높이를 주지 않는다** — 레일만 있으므로 제 높이만 쓰고 나머지는 활동이 갖는다.
                `h-[46%]`가 활동에 54%만 주던 것이 폰에서 +216~432px 넘치던 원인이다
@@ -228,7 +242,8 @@ export function buildAppendixLeaves({
           <div className="shrink-0 px-5 pt-5">{stage}</div>
           <div className="min-h-0 flex-1">{page}</div>
         </div>
-      </div>,
-    ];
-  });
-}
+      </div>
+    );
+  },
+);
+MobileAppendixLeaf.displayName = "MobileAppendixLeaf";

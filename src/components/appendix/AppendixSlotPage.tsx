@@ -1,7 +1,8 @@
-import { forwardRef, useEffect, useRef, type ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { PAGE_SHELL } from "@/components/book/BookPages";
 import { narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
+import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 
 export interface AppendixSlotPageProps {
   slot: AppendixSlot;
@@ -32,27 +33,16 @@ export interface AppendixSlotPageProps {
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
   ({ slot, authorName, roomy, withShell = true, children, className }, ref) => {
-  const actRef = useRef<HTMLDivElement>(null);
-
   /**
-   * ⚠️ **활동 영역의 포인터를 플립북에서 격리한다.**
+   * ⚠️ **이 면의 포인터를 플립북에서 격리한다** — 활동 상자가 아니라 **면 전체**다.
    *
-   * react-pageflip은 컨테이너에 **네이티브** 리스너를 달아 눌림을 페이지 넘김으로 해석한다.
-   * React의 `onPointerDown={e => e.stopPropagation()}`으로는 못 막는다 — React 17+는
-   * root에 위임하므로 **컨테이너의 네이티브 리스너가 먼저** 발화한다.
-   *
-   * 브라우저 실측(2026-08-04): 스피커 버튼을 탭하면 슬롯 1이 사라지고 **슬롯 2로 넘어갔다**
-   * (스크린샷으로 확인 — 리프가 `display:none`이 됐다). 카드는 페이지 중앙이라 안 걸렸고
-   * 상단의 스피커만 걸렸다. jsdom엔 그 리스너가 없어 **테스트는 내내 초록이었다.**
+   * 2026-08-04에는 활동 상자(`slot-activity`)만 격리했다. 그때 근거는 "카드는 페이지
+   * 중앙이라 안 걸린다"였는데, 상자 **밖**(머리글·여백)은 그대로 넘김 영역이었다 —
+   * 브라우저 실측 2026-08-05: 상자 25px 아래를 누르니 낱말놀이 2 → 3으로 넘어갔다.
+   * 부록은 읽는 장이 아니라 노는 장이라, 놀이판 위 어디를 눌러도 판이 사라지면 안 된다.
+   * 사고 경위·대안은 `useFlipIsolation` 주석.
    */
-  useEffect(() => {
-    const el = actRef.current;
-    if (!el) return;
-    const stop = (e: Event) => e.stopPropagation();
-    const types = ["pointerdown", "mousedown", "touchstart"] as const;
-    for (const t of types) el.addEventListener(t, stop);
-    return () => { for (const t of types) el.removeEventListener(t, stop); };
-  }, []);
+  const leafRef = useFlipIsolation<HTMLDivElement>();
 
   return (
     <div ref={ref} className={cn("book-page h-full font-sans", className)}>
@@ -66,7 +56,7 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
         여백이 **페이지 크기**를 따라간다 — 264px 페이지에 `py-8`(32×2)이면 24%가 여백이다.
         576px에서는 같은 값이 11%라 넉넉하다. 한 값으로 고정하면 좁은 페이지가 진다.
       */}
-      <div className={cn(withShell && PAGE_SHELL, "flex h-full flex-col", roomy ? "gap-4 px-6 py-8" : "gap-3 px-4 py-5")}>
+      <div ref={leafRef} className={cn(withShell && PAGE_SHELL, "flex h-full flex-col", roomy ? "gap-4 px-6 py-8" : "gap-3 px-4 py-5")}>
         <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
@@ -92,7 +82,7 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
              책 페이지는 고정 정사각이라(`flipbookDims.ts`) 넘친 만큼 **잘려서 안 보인다**.
              브라우저 실측(2026-08-04 · 480×480): 넘침 33px → `min-h-0` 넣으니 0, 자식이 스크롤로 흡수.
         */}
-        <div ref={actRef} className="min-h-0 flex-1" data-testid="slot-activity">{children}</div>
+        <div className="min-h-0 flex-1" data-testid="slot-activity">{children}</div>
       </div>
     </div>
   );
