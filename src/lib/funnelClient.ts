@@ -89,13 +89,18 @@ export type ClientFunnelStage =
    */
   | 'bgm_silence_recovered'
   /**
-   * [미리보기 봉투 2026-08-04 · 결정 5-A] 티저 오퍼 3단. 계약·근거는 서버 화이트리스트
+   * [미리보기 봉투 2026-08-04 · 결정 5-A] 티저 오퍼 계측. 계약·근거는 서버 화이트리스트
    * (`_shared/clientFunnelStages.ts`)의 같은 블록 주석.
-   * `teaser_offered`가 분모, `opened/skipped`가 분자다 — 셋의 합이 안 맞는 만큼이
-   * **아무것도 안 하고 떠난 아이**이고, 그게 봉투 UI가 만들어낸(또는 없앤) 이탈이다.
+   * `teaser_offered`가 분모, `opened`가 분자다 — 그 차이가 **그림을 못 본 아이**이고,
+   * `failed`는 그중 우리 잘못인 몫이다.
+   *
+   * ⚠️ [1-C 2026-08-05] 선택 단계가 사라져 `teaser_skipped`는 더 이상 발사되지 않는다.
+   *    타입·화이트리스트에는 **남겨 둔다** — 캐시된 옛 번들이 아직 쏘고 있고, 서버에서 빼면
+   *    그 요청이 400 "unknown stage"가 된다(2026-08-01 실사고와 같은 모양).
    */
   | 'teaser_offered'
   | 'teaser_opened'
+  | 'teaser_failed'
   | 'teaser_skipped';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';

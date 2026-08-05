@@ -41,8 +41,6 @@ interface StudioChatLogProps {
   messagesEndRef: RefObject<HTMLDivElement>;
   /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
   containerRef: RefObject<HTMLDivElement>;
-  onPreviewGenerate: (id: string) => void;
-  onPreviewSkip: (id: string) => void;
   onPreviewContinue: (id: string) => void;
   /** [T5] Q1 생성 실패 버블의 "응, 다시!" — 없으면 버튼을 안 그린다(중간 턴 실패엔 카드가 복원되므로 불필요) */
   onRetryFirstQuestion?: () => void;
@@ -50,7 +48,7 @@ interface StudioChatLogProps {
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewGenerate, onPreviewSkip, onPreviewContinue, onRetryFirstQuestion } = props;
+    isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewContinue, onRetryFirstQuestion } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -88,7 +86,9 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
 
           return messages.map((msg, idx) => {
             if (msg.block === "preview-offer") {
-              const phase = msg.previewPhase ?? "choice";
+              /* 저장분 정규화 — 옛 세션은 `choice`(2026-08-05 이전)를 들고 있고, 그 단계는
+                 이제 없다. done이 아닌 값은 전부 대기로 본다(StoryStudio가 복원 시 재착수한다). */
+              const phase = msg.previewPhase === "done" ? "done" : "generating";
               return (
                 /* [1-E 2026-08-04] 아바타·이름표를 넘기지 않는다 — 이 순간은 말풍선이 아니라
                    가운데 놓인 사물이다. 챗 크롬을 지우는 것이 "다르다"의 첫 번째 신호다. */
@@ -96,13 +96,10 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   key={msg.id ?? `preview-${idx}`}
                   text={msg.text}
                   phase={phase}
-                  messageId={msg.id}
                   previewProgress={msg.previewProgress}
                   previewProgressLabel={msg.previewProgressLabel}
                   previewImageUrl={msg.previewImageUrl}
                   previewStoryText={msg.previewStoryText}
-                  onGenerate={msg.id ? () => onPreviewGenerate(msg.id!) : undefined}
-                  onSkip={msg.id ? () => onPreviewSkip(msg.id!) : undefined}
                   onContinue={msg.id && !msg.previewContinued ? () => onPreviewContinue(msg.id!) : undefined}
                 />
               );

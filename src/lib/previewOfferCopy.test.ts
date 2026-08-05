@@ -16,20 +16,29 @@ test("비해당 답변은 null → 제네릭 카피 폴백 (폴백 카드·구�
   assert.equal(helperPhraseFromAnswer(undefined), null);
   assert.equal(
     buildPreviewOfferText(undefined),
-    "지금까지 만든 이야기를 그림 한 장으로 미리 볼까?",
-    "폴백은 기존 문구와 byte-동일해야 한다(회귀 0)",
+    "지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!",
   );
 });
 
 test("개인화 카피: 받침 유무에 따라 랑/이랑", () => {
   assert.equal(
     buildPreviewOfferText("씩씩한 강아지랑 함께 가기"),
-    "씩씩한 강아지랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?",
+    "씩씩한 강아지랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!",
   );
   assert.equal(
     buildPreviewOfferText("다정한 선생님이랑 함께 하기"),
-    "다정한 선생님이랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?",
+    "다정한 선생님이랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!",
   );
+});
+
+test("[1-C 2026-08-05] 오퍼 문구는 물음이 아니라 도착 예고다", () => {
+  // 선택 버튼이 사라져 "…볼까?"에 답할 곳이 없다. 물음표로 끝나면 아이는 답할 것을 찾다가
+  // 편지가 혼자 열리는 걸 본다(대답 없는 질문 = 죽은 턴).
+  for (const answer of [undefined, "씩씩한 강아지랑 함께 가기"]) {
+    const text = buildPreviewOfferText(answer);
+    assert.ok(!text.includes("?"), `물음표가 남아 있다: ${text}`);
+    assert.ok(/!$/.test(text), `도착 예고의 끝맺음이 아니다: ${text}`);
+  }
 });
 
 test("정적 소스 가드: 전 테마 helpers[].value가 전부 추출 가능하다 — 저작 규칙 드리프트 검출", () => {

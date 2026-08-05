@@ -47,9 +47,7 @@ function baseProps(over: Partial<Parameters<typeof StudioChatLog>[0]> = {}) {
     onPortraitReveal: () => {},
     messagesEndRef: createRef<HTMLDivElement>(),
     containerRef: createRef<HTMLDivElement>(),
-    onPreviewGenerate: () => {},
-    onPreviewSkip: () => {},
-    onPreviewContinue: () => {},
+        onPreviewContinue: () => {},
     ...over,
   } as Parameters<typeof StudioChatLog>[0];
 }

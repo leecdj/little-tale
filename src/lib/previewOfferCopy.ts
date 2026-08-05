@@ -30,10 +30,17 @@ export function helperPhraseFromAnswer(answer: string | undefined | null): strin
   return phrase.length >= 2 ? phrase : null;
 }
 
-/** 오퍼 카드 문구 — 조력자 추출 성공 시 개인화, 실패 시 제네릭(기존 문구 그대로). */
+/**
+ * 오퍼 카드 문구 — 조력자 추출 성공 시 개인화, 실패 시 제네릭.
+ *
+ * [2026-08-05 선언형 전환] 옛 문구는 "…볼까?"였다. 아이가 봉투를 탭해야 열리던 시절엔
+ * 그 물음에 **버튼이라는 대답**이 있었다. 선택 단계를 없앤 지금(결정 1-C) 물음만 남으면
+ * 아이는 답할 곳을 찾다가 편지가 혼자 열리는 걸 본다 — 물음이 아니라 **도착 예고**여야 한다.
+ * P1/P9(완결형 서술어)·P6(쉬운 어휘: 그림·편지) 충족, 다음 장면(봉투 착지)과 이어진다.
+ */
 export function buildPreviewOfferText(q4Answer: string | undefined | null): string {
   const phrase = helperPhraseFromAnswer(q4Answer);
   return phrase
-    ? `${withRang(phrase)} 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?`
-    : "지금까지 만든 이야기를 그림 한 장으로 미리 볼까?";
+    ? `${withRang(phrase)} 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!`
+    : "지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!";
 }
