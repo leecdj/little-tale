@@ -474,6 +474,11 @@ const RECIPES: Record<string, Recipe> = {
   "f-yard-daemun": { kind: "object", subject: `a tall double gate of a house standing closed, with two matching panels meeting in the middle and a round handle on each, painted soft green; drawn LARGE and centered; NO child, NO wall, NO scenery` },
   "d-picnic-dotjari": { kind: "object", subject: `a checkered picnic mat spread out flat and seen from above, red and white squares, one corner folded slightly back; drawn LARGE and centered; NO child, NO food, NO basket, NO grass` },
   "g-art-jureureuk": { kind: "object", subject: `a single line of blue paint running straight down and pooling into a round drip at its lower end, showing liquid sliding down; drawn LARGE and centered; NO child, NO brush, NO paper, NO scenery` },
+
+  // ── [uncast 정리 2026-08-05] 3라운드 ────────────────────────────────────────
+  "m-pond-munjibang": { kind: "object", subject: `a low wooden door sill bar lying across the bottom of an open doorway, a single smooth plank raised slightly above the floor, warm honey-brown; drawn LARGE and centered; NO child, NO door panel, NO wall, NO scenery` },
+  "m-castle-satangseong": { kind: "object", subject: `a small fairy-tale castle built out of candy, with two round towers topped by swirled lollipop roofs and a striped candy-cane gate, pastel pink and mint; drawn LARGE and centered; NO child, NO ground, NO clouds, NO scenery` },
+  "m-castle-deolkeong": { kind: "object", subject: `a heavy closed door shaking once, with three short curved shake marks on each side of it showing a single hard rattle; drawn LARGE and centered; NO child, NO wall, NO scenery` },
 };
 
 mkdirSync(OUT, { recursive: true });

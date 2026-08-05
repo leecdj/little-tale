@@ -373,7 +373,7 @@ const MAGIC_TOWER: WordEntry[] = [
 
 // ── magic / 반짝 연못 (시드 2) ───────────────────────────────────────────
 const MAGIC_POND: WordEntry[] = [
-  { id: "m-pond-sideul", word: "시들시들", role: "distinctive", pos: "의태어",
+  { id: "m-pond-sideul", branch: 0, word: "시들시들", role: "distinctive", pos: "의태어",
     gloss: "풀이나 꽃이 물이 모자라 힘없이 축 처지는 모습이에요.",
     syllables: ["시", "들", "시", "들"], onsetKey: "시", partnerIds: ["m-pond-ikki"] },
   { id: "m-pond-josim", word: "조심조심", role: "distinctive", pos: "부사",
@@ -412,6 +412,12 @@ const MAGIC_POND: WordEntry[] = [
   { id: "m-pond-mulbit", word: "물빛", role: "distinctive", pos: "명사", branch: 0,
     gloss: "물이 머금은 맑고 푸르스름한 빛깔이에요.",
     syllables: ["물", "빛"], onsetKey: "물", partnerIds: ["m-pond-mulgyeol"] },
+  // [uncast 정리 2026-08-05] 안 고른 목표의 인물을 산문에서 걷어내며 그 인물에 매달린
+  //   표제어도 분기 전용이 됐다. 남는 분기 풀은 새 산문에 실재하는 낱말로 9개까지 채운다.
+  // 3음절 이상으로 고른다 — 조각 게임(부록 슬롯 3)이 경로마다 3음절+ 3개를 요구한다(U9).
+  { id: "m-pond-munjibang", word: "문지방", role: "distinctive", pos: "명사", branch: 1,
+    gloss: "문 아래에 가로로 댄 나무 턱이에요. 넘어서 드나들어요.",
+    syllables: ["문", "지", "방"], onsetKey: "문", partnerIds: ["m-pond-jamulsoe"] },
   { id: "m-pond-yeonip", word: "연잎", role: "distinctive", pos: "명사", branch: 0,
     gloss: "연꽃의 넓고 동그란 잎이에요. 물 위에 둥둥 떠 있어요.",
     syllables: ["연", "잎"], onsetKey: "연", partnerIds: ["m-pond-hangaunde"] },
@@ -437,13 +443,24 @@ const MAGIC_CASTLE: WordEntry[] = [
   { id: "m-castle-kkamkkam", word: "깜깜하게", role: "distinctive", pos: "부사",
     gloss: "빛이 하나도 없어 아무것도 안 보일 만큼 어둡게라는 뜻이에요.",
     syllables: ["깜", "깜", "하", "게"], onsetKey: "깜", partnerIds: ["m-castle-pareureu"] },
-  { id: "m-castle-pareureu", word: "파르르", role: "distinctive", pos: "의태어",
+  // [uncast 정리 2026-08-05] 안 고른 목표의 인물을 산문에서 걷어내며 그 인물에 매달린
+  //   표제어도 분기 전용이 됐다. 남는 분기 풀은 새 산문에 실재하는 낱말로 9개까지 채운다.
+  { id: "m-castle-sonjabi", word: "손잡이", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "문이나 물건을 잡고 열거나 들라고 달린 부분이에요.",
+    syllables: ["손", "잡", "이"], onsetKey: "손", partnerIds: ["m-castle-seongbyeok"] },
+  { id: "m-castle-satangseong", word: "사탕성", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "사탕으로 지은 커다란 성이에요.",
+    syllables: ["사", "탕", "성"], onsetKey: "사", partnerIds: ["m-castle-sonjabi"] },
+  { id: "m-castle-deolkeong", word: "덜커덩", role: "distinctive", pos: "의태어", branch: 0,
+    gloss: "무겁고 단단한 것이 한 번 크게 흔들리는 소리예요.",
+    syllables: ["덜", "커", "덩"], onsetKey: "덜", partnerIds: ["m-castle-sonjabi"] },
+  { id: "m-castle-pareureu", branch: 1, word: "파르르", role: "distinctive", pos: "의태어",
     gloss: "춥거나 놀라서 몸이 가늘게 떨리는 모습이에요.",
     syllables: ["파", "르", "르"], onsetKey: "파", partnerIds: ["m-castle-mokdori"] },
-  { id: "m-castle-kkoreureuk", word: "꼬르륵", role: "distinctive", pos: "의태어",
+  { id: "m-castle-kkoreureuk", branch: 1, word: "꼬르륵", role: "distinctive", pos: "의태어",
     gloss: "배가 고플 때 배 속에서 나는 소리예요.",
     syllables: ["꼬", "르", "륵"], onsetKey: "꼬", partnerIds: ["m-castle-baebureuge"] },
-  { id: "m-castle-ppuing", word: "뿌잉뿌잉", role: "distinctive", pos: "의태어",
+  { id: "m-castle-ppuing", branch: 1, word: "뿌잉뿌잉", role: "distinctive", pos: "의태어",
     gloss: "말랑한 것이 눌렸다가 되튀어 오를 때 나는 소리예요.",
     syllables: ["뿌", "잉", "뿌", "잉"], onsetKey: "뿌", partnerIds: ["m-castle-mikkeul"] },
   { id: "m-castle-mokdori", branch: 1, word: "목도리", role: "distinctive", pos: "명사",

@@ -18,6 +18,7 @@
 - [ADR-0006](0006-companion-full-authored.md) — 완전 사전저작 전환
 - [ADR-0007](0007-growth-per-background-goal-pairs.md) — growth 배경별 전용 목표쌍(회전 폐지)
 - [ADR-0010](0010-companion-chat-only-override.md) — 챗 전용 텍스트 오버라이드(`*Chat` 필드, 챗≠북 이원 렌더 · 북 불변)
+- [ADR-0038](0038-book-tells-only-the-chosen-goal.md) — **동화책은 아이가 고른 목표의 이야기만 담는다**(교차 회수 폐기). p4가 안 고른 목표의 씨앗을 심고 p13이 거두던 `보상+반대목표 회수` 규격을 버리고, 코퍼스에 이미 있던 **자기 회수**("아침엔 ~하던 그 자리를 다시")로 통일. **챗은 안 고친다**(편집장 확정, 재론 금지) — 챗 Q9의 교차 회수는 남고 책만 갈린다. 부수 계약 둘: ①책에 이름이 나오는 인물은 반드시 cast에 있고 그 역도 성립(유령·uncast 양방향 검사) ②`selectAppendixWords`는 **풀 크기로 보폭을 정하므로** 사전을 건드리면 뽑히는 낱말이 통째로 바뀐다 — 부록 그림 규모가 따라 움직인다(래칫 137→140, 그림 22장)
 - [ADR-0020](0020-db-resume-seed-recovery.md) — DB 이어하기 시드 복원: 1차 goal 역복원(유일 매칭만)·2차 row.id 해시 폴백(Act1 씬 변경 감수), 시드 컬럼 추가는 기각
 
 ### images
