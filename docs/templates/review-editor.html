@@ -1,0 +1,198 @@
+<title>편집판 — 고치면 아래에 쌓입니다</title>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     review-editor.html — 편집장이 **고쳐서 돌려주는** 아티팩트 템플릿.
+
+     쓰는 법: 이 파일을 스크래치패드로 복사 → 아래 META·GROUPS만 갈아끼우고
+              Artifact로 발행. 렌더·변경감지·회수 형식은 템플릿이 전부 한다.
+
+     언제 쓰나: 저작물(카피·제목·요약·문구)을 **전수로 검수받을 때**.
+       읽기 전용 표로 내면 편집장이 "3번째 줄 그거 좀 바꿔줘"를 손으로 타이핑하게 된다.
+       그게 왕복 비용의 대부분이었다(2026-08-05 실측 — 제목 144 + 요약 48).
+
+     안 쓰는 경우: 결정 판정(→ decision-brief.html) · 순수 현황 보고(그래프·표로 충분).
+
+     ⚠️ navigator.clipboard는 이 아티팩트 런타임에서 동작하지 않는다(2026-08-05 실측).
+        그래서 [전체 선택]으로 Range를 잡아 주고 편집장이 ⌘C를 누른다. 복사 버튼 금지.
+     ═══════════════════════════════════════════════════════════════════════ -->
+
+<script id="data" type="application/json">
+{
+  "meta": {
+    "eyebrow": "편집판 · 예시 12칸",
+    "title": "고칠 곳에 바로 쓰세요",
+    "lede": "지금 라이브에 올라가 있는 문장이 칸에 들어 있습니다. <b>칸 안에서 고치면 아래에 쌓입니다.</b> 안 건드린 건 안 쌓입니다.",
+    "tokenNote": "{주인공:이는}"
+  },
+  "groups": [
+    {
+      "title": "모험",
+      "sets": [
+        {
+          "id": "adventure s0A",
+          "label": "숲속 산책길",
+          "fields": [
+            { "slot": "요약", "rows": 3, "value": "여기에 현재 문장이 들어갑니다." },
+            { "slot": "제목1", "hint": "부름", "value": "여기에 현재 제목이 들어갑니다." }
+          ]
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+  :root{--ink:#17302C;--ink-soft:#48605A;--ink-faint:#7D918B;--paper:#F3F5F2;--paper-2:#E8EDE7;
+    --line:#D2DAD3;--gold:#9C6C15;--gold-soft:#F0E4CB;--ok:#37624A;--ok-soft:#DFEBE2;--flag:#9E3628;--flag-soft:#F6E2DE;
+    --sans:-apple-system,BlinkMacSystemFont,'Pretendard','Apple SD Gothic Neo','Segoe UI','Noto Sans KR',sans-serif;
+    --serif:'AppleMyungjo','Nanum Myeongjo','Songti SC','Batang',serif;
+    --mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,monospace;}
+  @media (prefers-color-scheme:dark){:root{--ink:#DFE7E1;--ink-soft:#A2B3AC;--ink-faint:#6F827B;--paper:#101E1B;
+    --paper-2:#172A26;--line:#2A403A;--gold:#D6A644;--gold-soft:#2E2716;--ok:#8CC7A2;--ok-soft:#1A2E22;--flag:#E08878;--flag-soft:#33201C;}}
+  :root[data-theme="dark"]{--ink:#DFE7E1;--ink-soft:#A2B3AC;--ink-faint:#6F827B;--paper:#101E1B;--paper-2:#172A26;
+    --line:#2A403A;--gold:#D6A644;--gold-soft:#2E2716;--ok:#8CC7A2;--ok-soft:#1A2E22;--flag:#E08878;--flag-soft:#33201C;}
+  :root[data-theme="light"]{--ink:#17302C;--ink-soft:#48605A;--ink-faint:#7D918B;--paper:#F3F5F2;--paper-2:#E8EDE7;
+    --line:#D2DAD3;--gold:#9C6C15;--gold-soft:#F0E4CB;--ok:#37624A;--ok-soft:#DFEBE2;--flag:#9E3628;--flag-soft:#F6E2DE;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:920px;margin:0 auto;padding:48px 22px 300px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin:0 0 10px}
+  h1{font-size:27px;line-height:1.3;margin:0 0 12px;letter-spacing:-.02em;text-wrap:balance}
+  .lede{font-size:16px;color:var(--ink-soft);margin:0 0 20px;max-width:62ch;text-wrap:pretty}
+  .lede b{color:var(--ink);font-weight:650}
+  .how{border-left:2px solid var(--gold);background:var(--gold-soft);padding:13px 16px;border-radius:0 3px 3px 0;font-size:14px;margin-bottom:38px}
+  .how ol{margin:6px 0 0;padding-left:20px}
+  .how code{font-family:var(--mono);font-size:12.5px;background:var(--paper);padding:1px 5px;border-radius:2px}
+  h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);font-weight:700;
+    margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .th{margin-bottom:40px}
+  .set{border:1px solid var(--line);border-radius:4px;margin-bottom:14px;overflow:hidden}
+  .meta{display:flex;gap:11px;align-items:baseline;padding:8px 14px;background:var(--paper-2);border-bottom:1px solid var(--line)}
+  .meta b{font-family:var(--mono);font-size:11.5px;color:var(--gold);font-weight:600}
+  .meta span{font-size:12.5px;font-weight:600}
+  .row{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:start;padding:9px 14px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .row i{font-style:normal;font-size:11.5px;color:var(--ink-faint);font-weight:700;padding-top:9px;line-height:1.4}
+  .row i em{font-style:normal;display:block;font-size:10px;color:var(--gold);font-weight:600;letter-spacing:.04em}
+  textarea{width:100%;font-family:var(--serif);font-size:15px;line-height:1.7;color:var(--ink);
+    background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:7px 10px;resize:vertical;
+    overflow:hidden;min-height:38px}
+  textarea:focus{outline:2px solid var(--gold);outline-offset:-1px;border-color:var(--gold)}
+  textarea.dirty{background:var(--ok-soft);border-color:var(--ok)}
+  textarea.warn{background:var(--flag-soft);border-color:var(--flag)}
+  @media (max-width:620px){.row{grid-template-columns:1fr;gap:4px}.row i{padding-top:0}}
+  .tray{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--ink-soft);
+    box-shadow:0 -8px 24px rgba(0,0,0,.12);z-index:20}
+  .tray-inner{max-width:920px;margin:0 auto;padding:0 22px 14px}
+  .tray-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0 8px;flex-wrap:wrap}
+  .tray-head span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);font-weight:700}
+  .tray-head .n{font-family:var(--mono);font-size:12px;color:var(--gold);font-weight:600}
+  button{font-family:var(--sans);font-size:12.5px;font-weight:650;background:var(--paper);color:var(--ink);
+    border:1px solid var(--ink-soft);border-radius:3px;padding:6px 13px;cursor:pointer}
+  button:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .tray pre{margin:0;padding:12px 14px;background:var(--paper-2);border:1px solid var(--line);border-radius:3px;
+    font-family:var(--mono);font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;
+    max-height:30vh;overflow-y:auto;user-select:text;-webkit-user-select:text;min-height:72px}
+  .tray pre:empty::before{content:"위 칸을 고치면 여기에 쌓입니다. 다 고친 뒤 [아래 글 전체 선택]을 누르고 복사해서 보내주세요.";color:var(--ink-faint)}
+  .warnline{color:var(--flag);font-size:12px;margin:6px 0 0}
+</style>
+
+<div class="wrap" id="root"></div>
+
+<div class="tray">
+  <div class="tray-inner">
+    <div class="tray-head">
+      <span>고친 것</span>
+      <span class="n" id="n">0개</span>
+      <button id="sel">아래 글 전체 선택</button>
+    </div>
+    <pre id="tray" aria-live="polite"></pre>
+    <p class="warnline" id="warn" hidden></p>
+  </div>
+</div>
+
+<script>
+  var DATA = JSON.parse(document.getElementById('data').textContent);
+  var root = document.getElementById('root');
+  var tray = document.getElementById('tray');
+  var nEl = document.getElementById('n');
+  var warnEl = document.getElementById('warn');
+
+  function esc(x) {
+    return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // ── 렌더 ──────────────────────────────────────────────────────────────
+  var m = DATA.meta || {};
+  var html = '<p class="eyebrow">' + esc(m.eyebrow || '편집판') + '</p>'
+    + '<h1>' + esc(m.title || '고칠 곳에 바로 쓰세요') + '</h1>'
+    + '<p class="lede">' + (m.lede || '') + '</p>'
+    + '<div class="how"><b>쓰는 법</b><ol>'
+    + '<li>고치고 싶은 칸을 눌러 그 자리에서 수정합니다. 고친 칸은 <b>초록</b>으로 바뀝니다.</li>'
+    + '<li>다 고쳤으면 화면 아래 <b>[아래 글 전체 선택]</b>을 누르고 복사(⌘C)해서 보내주세요.</li>'
+    + (m.tokenNote
+        ? '<li><code>' + esc(m.tokenNote) + '</code> 같은 중괄호 토큰은 <b>그대로 두세요</b>'
+          + ' — 이름이 들어가는 자리입니다. 지우면 칸이 <b>빨강</b>으로 경고합니다.</li>'
+        : '')
+    + '</ol></div>';
+
+  (DATA.groups || []).forEach(function (g) {
+    html += '<section class="th"><h2>' + esc(g.title) + '</h2>';
+    (g.sets || []).forEach(function (s) {
+      html += '<div class="set"><div class="meta"><b>' + esc(s.id) + '</b>'
+        + (s.label ? '<span>' + esc(s.label) + '</span>' : '') + '</div>';
+      (s.fields || []).forEach(function (f) {
+        html += '<label class="row"><i>' + esc(f.slot)
+          + (f.hint ? '<em>' + esc(f.hint) + '</em>' : '') + '</i>'
+          + '<textarea data-id="' + esc(s.id) + '" data-slot="' + esc(f.slot) + '"'
+          + ' rows="' + (f.rows || 1) + '">' + esc(f.value || '') + '</textarea></label>';
+      });
+      html += '</div>';
+    });
+    html += '</section>';
+  });
+  root.innerHTML = html;
+
+  // ── 변경 감지 · 회수 ──────────────────────────────────────────────────
+  var fields = Array.prototype.slice.call(document.querySelectorAll('textarea[data-id]'));
+  fields.forEach(function (f) {
+    f.dataset.orig = f.value;
+    fit(f);
+    f.addEventListener('input', function () { fit(f); render(); });
+  });
+
+  function fit(f) { f.style.height = 'auto'; f.style.height = (f.scrollHeight + 2) + 'px'; }
+
+  function render() {
+    var lines = [], lost = [];
+    fields.forEach(function (f) {
+      var v = f.value.trim(), o = f.dataset.orig.trim();
+      var changed = v !== o;
+      f.classList.toggle('dirty', changed);
+      // 원문에 있던 토큰이 편집본에서 사라지면 경고 — 이름 자리가 죽는다
+      var dropped = changed && /\{[^}]+\}/.test(o) && !/\{[^}]+\}/.test(v);
+      f.classList.toggle('warn', dropped);
+      if (dropped) lost.push(f.dataset.id + ' ' + f.dataset.slot);
+      if (changed && v) lines.push(f.dataset.id + ' ' + f.dataset.slot + ' = ' + v);
+    });
+    tray.textContent = lines.join('\n');
+    nEl.textContent = lines.length + '개';
+    warnEl.hidden = lost.length === 0;
+    if (lost.length) warnEl.textContent = '⚠️ 이름 토큰이 사라진 칸: ' + lost.join(', ') + ' — 그대로 보내면 되묻습니다.';
+  }
+
+  // navigator.clipboard는 이 런타임에서 막혀 있다 — Range를 잡아 주고 사용자가 ⌘C
+  document.getElementById('sel').addEventListener('click', function () {
+    if (!tray.textContent) return;
+    var r = document.createRange();
+    r.selectNodeContents(tray);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+    tray.focus();
+  });
+
+  render();
+</script>
