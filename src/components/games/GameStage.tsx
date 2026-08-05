@@ -630,7 +630,6 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             variant={portalVariant}
             origin={o}
             cardRect={portalCard?.from}
-            cardSrc={portalCard?.src}
             characterSrc={characterSrc}
           />
         )}

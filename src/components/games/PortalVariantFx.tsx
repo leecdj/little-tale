@@ -27,10 +27,8 @@ type Props = {
   variant: PortalVariant;
   /** 파문 원점(뷰포트 %) — GameStage가 카드 중심에서 계산한 그 값 */
   origin: { x: number; y: number };
-  /** 탭한 카드의 뷰포트 좌표 — 없으면(폴백·데모) 원점 기준 기본 크기를 쓴다 */
+  /** 탭한 카드의 뷰포트 좌표 — 없으면(폴백·데모) 원점 기준 기본 크기를 쓴다. 시안 ①만 쓴다 */
   cardRect?: { x: number; y: number; w: number; h: number };
-  /** 탭한 카드의 그림 — 종이 판이 이것을 페이지에 **인쇄**한다(아래 ⑤ 주석) */
-  cardSrc?: string;
   /** 아이가 만든 캐릭터 — 시안 ②만 쓴다. 없으면 ②는 렌더하지 않는다(초상 생성 실패 경로) */
   characterSrc?: string;
 };
@@ -39,7 +37,7 @@ const POOL_S = PORTAL_POOL_MS / 1000;
 const BREATH_S = CARD_BREATH_MS / 1000;
 const TOTAL_S = PORTAL_MS / 1000;
 
-export const PortalVariantFx = ({ variant, origin, cardRect, cardSrc, characterSrc }: Props) => {
+export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Props) => {
   const reduced = useReducedMotion();
 
   /**
@@ -192,6 +190,24 @@ export const PortalVariantFx = ({ variant, origin, cardRect, cardSrc, characterS
    *
    * 빛 띠·고인 빛·불티는 이 판에서 **꺼진다**(GameStage). 종이와 빛이 같이 나면 두 문법이
    * 겹쳐 둘 다 죽는다.
+   *
+   * ## 종이 위에 카드를 인쇄하지 않는다 **[편집장 판정 2026-08-05 — 이전 결정 뒤집음]**
+   * 한때 이 종이는 아이가 고른 카드를 페이지에 다시 **인쇄**했다("빈 종이는 죽은 화면이다").
+   * 그런데 그 장치가 정작 **카드를 두 장으로 만들었다** — 원본(GameStage `portal-pool`)이 꺼지는
+   * 동안 인쇄본이 켜지는데, 그 인쇄본이 얹힌 이 종이가 아직 **90°로 서 있어** 화면에 폭이 없다.
+   *
+   * 실측(390×844, 현행 빌드): 원본 0.18 / 인쇄본 0.82인 818ms에 종이는 35°로 눌려 있었고,
+   * 인쇄본이 또렷해지는 것은 종이가 평평해지는 1218ms였다. 불투명도만 보면 합이 계속 ≈1인
+   * 크로스페이드라 **빈 프레임은 0장**인데도, 아이 눈에는 카드가 사라졌다가 **금테를 두르고
+   * 다시 나타났다.** 종이가 `transformOrigin: left center`라 인쇄본은 제자리에서 이어받는 게
+   * 아니라 옆에서 스윙해 들어오는 것도 같은 이유다.
+   *
+   * 편집장 판정: **"안 보여줘야 한다."** 카드는 원본 한 장만 보이고 깔끔하게 사라진다.
+   *
+   * ⚠️ 알고 받는 대가 — 종이가 덮은 뒤(1.2s) 문이 열릴 때(2.0s)까지 **약 800ms가 빈 크림 페이지**다.
+   *    옛 주석이 막으려던 바로 그 구간이 되살아난다. 이 창을 채워야 한다면 카드를 되돌리지 말고
+   *    **종이 자신의 것**(접힘 자국·페이지 번호·삽화 테두리)으로 채운다 — 카드를 다시 그리는
+   *    순간 위의 두 장 문제가 그대로 재발한다.
    */
   return (
     <m.div
@@ -219,35 +235,6 @@ export const PortalVariantFx = ({ variant, origin, cardRect, cardSrc, characterS
         times: [0, BREATH_S / TOTAL_S, 1.2 / TOTAL_S, POOL_S / TOTAL_S, (POOL_S + 0.9) / TOTAL_S, 1],
         ease: [0.45, 0, 0.25, 1],
       }}
-    >
-      {/* 🔴 **빈 종이는 죽은 화면이다.** 초안은 덮은 뒤 0.8초 동안 크림색 백지였다 —
-          소리(종이 결·접힘)는 그 구간을 채웠지만 그림이 비어, 우리가 고치려던 바로 그
-          "정지 2초"를 색만 바꿔 재현할 뻔했다(랩 캡처 2026-08-04).
-          그래서 아이가 **고른 카드를 페이지에 인쇄한다**: 카드가 있던 그 자리에, 책 삽화처럼
-          테두리를 두르고 앉는다. 종이가 넘어갈 때 그림도 함께 넘어가므로 "내가 고른 장면이
-          책장을 넘어 게임이 된다"가 한 동작으로 읽힌다. 그림이 없으면(폴백 카드) 생략된다. */}
-      {cardSrc && cardRect && (
-        <m.img
-          src={cardSrc}
-          alt=""
-          className="absolute rounded-lg object-cover"
-          style={{
-            left: cardRect.x,
-            top: cardRect.y,
-            width: cardRect.w,
-            height: cardRect.h,
-            border: "3px solid hsl(var(--gold) / 0.5)",
-            boxShadow: "0 6px 18px hsl(28 30% 20% / 0.22)",
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0, 1, 1, 1] }}
-          transition={{
-            duration: TOTAL_S,
-            times: [0, BREATH_S / TOTAL_S, 1.25 / TOTAL_S, POOL_S / TOTAL_S, 1],
-            ease: "easeOut",
-          }}
-        />
-      )}
-    </m.div>
+    />
   );
 };
