@@ -162,6 +162,22 @@ const waitForLetterArrival = (shownAt: number): Promise<void> => {
  */
 const COVER_HELPEE_WAIT_MS = 6000;
 
+/**
+ * 티저 뒤 다음 질문 배달의 결과 (ADR-0037).
+ *
+ * boolean이 아닌 이유는 호출부가 **재시도로 풀릴 실패인지**를 갈라야 하기 때문이다.
+ * 세 갈래가 서로 다른 대응을 부른다:
+ *  - `ok`            성공 — 끝.
+ *  - `busy`          실패가 아니라 **다른 호출이 처리 중**. 아무것도 하지 않는다(그 호출이 결과를 낸다).
+ *  - `error` 유무    자동 재시도 판정의 입력(`shouldAutoRetryFirstQuestion`). 없으면 정체 불명 =
+ *                    자동 재시도 금지(fail-closed) — 모르는 실패를 서버에 다시 던지지 않는다.
+ */
+interface FlushResult {
+  ok: boolean;
+  busy?: boolean;
+  error?: unknown;
+}
+
 export interface Message {
   id?: string;
   text: string;
@@ -1505,23 +1521,31 @@ const StoryStudio = () => {
     };
   };
 
-  /** 오퍼 뒤 보류된 다음 질문(Q5) 해제 — 성공 여부 반환. 실패 복구는 호출부
+  /** 오퍼 뒤 보류된 다음 질문(Q5) 해제 — 결과 반환. 실패 복구는 호출부
    * (`deliverNextQuestionAfterPreview` — 조용한 1회 재시도 → 재시도 버튼) 소관이다(ADR-0037).
+   *
+   * 🔴 `error`를 함께 돌려주는 이유: 호출부가 **재시도로 풀릴 실패인지** 판정해야 한다
+   *    (`shouldAutoRetryFirstQuestion`). boolean만 주면 혼잡(429)에도 자동 재시도가 돌아
+   *    부하를 더한다 — 이 리포가 T5에서 이미 금지한 것이다(errorInWorld.ts).
+   * `busy`는 실패가 아니라 **이미 다른 호출이 처리 중**이라는 뜻이다. 이걸 실패로 세면
+   *    더블탭에서 선행 호출이 성공하는 동안 재시도 안내가 떠 버린다.
+   *
    * ctx 소스 2단: ① ref(세션 내 캐시) ② answers 상태 재구성 — 이어하기/새로고침 재진입 시
-   * ref가 소실돼 "계속하기" 버튼이 무반응이 되는 고아 상태 방지 (2026-07-11 리뷰 지적). */
-  const flushPendingQuestionAfterPreview = React.useCallback(async (): Promise<boolean> => {
-    if (flushingPendingQuestionRef.current) return false; // 더블탭 이중 fetch 가드
+   * ref가 소실돼 진행이 무반응이 되는 고아 상태 방지 (2026-07-11 리뷰 지적). */
+  const flushPendingQuestionAfterPreview = React.useCallback(async (): Promise<FlushResult> => {
+    if (flushingPendingQuestionRef.current) return { ok: false, busy: true }; // 더블탭 이중 fetch 가드
     const nextAlreadyDelivered = messages.some((m) => m.id === `ai-q-${PREVIEW_OFFER_AFTER_QUESTION}`);
     const ctx =
       pendingQuestionAfterPreviewRef.current ??
       (!nextAlreadyDelivered && answers.length >= PREVIEW_OFFER_AFTER_QUESTION - 1
         ? answers.slice(0, PREVIEW_OFFER_AFTER_QUESTION - 1)
         : null);
-    if (!ctx) return nextAlreadyDelivered; // 이미 Q5가 있으면 "성공"으로 간주해 버튼만 정리
+    if (!ctx) return { ok: nextAlreadyDelivered }; // 이미 Q5가 있으면 "성공" — 진행 상태만 정리
     pendingQuestionAfterPreviewRef.current = null;
     if (!character) {
       pendingQuestionAfterPreviewRef.current = ctx;
-      return false;
+      // 정체 불명으로 남긴다 = 자동 재시도 금지(fail-closed) — 캐릭터가 없는 건 2초로 안 풀린다.
+      return { ok: false };
     }
 
     flushingPendingQuestionRef.current = true;
@@ -1584,7 +1608,9 @@ const StoryStudio = () => {
             variant: "destructive",
           });
         }
-        return false;
+        // 상태코드를 실어 보낸다 — 호출부의 자동 재시도 판정이 이 숫자를 읽는다
+        //   (`shouldAutoRetryFirstQuestion`: 429·402는 금지, 5xx는 허용).
+        return { ok: false, error: new Error(`HTTP ${response.status}`) };
       }
 
       const data = await response.json();
@@ -1598,7 +1624,7 @@ const StoryStudio = () => {
       prefetchBranchHints(displayText, ctx, data.hints, data.hintType, Array.isArray(data.sayBubbles) ? data.sayBubbles : undefined);
       // Sprint 3.3 진단 — full latency (TTFB + parse)
       console.info(`[FE story-questions Q${nextQuestion}] TOTAL=${(performance.now() - tStart).toFixed(0)}ms`);
-      return true;
+      return { ok: true };
     } catch (error) {
       pendingQuestionAfterPreviewRef.current = ctx;
       console.error("flushPendingQuestionAfterPreview:", error);
@@ -1607,7 +1633,7 @@ const StoryStudio = () => {
         description: toChildSafeMessage(error, "네트워크를 확인해주세요."),
         variant: "destructive",
       });
-      return false;
+      return { ok: false, error };
     } finally {
       flushingPendingQuestionRef.current = false;
       setIsLoading(false);
@@ -1743,16 +1769,26 @@ const StoryStudio = () => {
    *    않아 **버튼이 그대로 남았다** — 그게 유일한 수동 재시도였다. 버튼을 없앤 지금 이 갈래가
    *    없으면 429·402·네트워크 실패에서 아이는 그림 앞에 갇히고 복구는 부모의 새로고침뿐이다.
    *
-   * T5(Q1 생성 실패)가 이미 세운 정책을 그대로 가져온다:
-   *  - 1회는 **조용히** 다시(아이 화면을 건드리지 않는다 — 토스트는 flush가 이미 띄웠다)
-   *  - 그래도 안 되면 **재시도 버블 + 버튼**. 입력창이 없는 제품이라 버튼이 없으면 막다른 골목이다.
+   * T5(Q1 생성 실패)의 정책을 **판정까지 그대로** 가져온다 — 지연 상수뿐 아니라
+   * `shouldAutoRetryFirstQuestion`(오류 유형 판정)까지 공유한다:
+   *  - **재시도로 풀릴 실패만**(네트워크·시간초과·5xx) 1회 조용히 다시. 아이 화면은 안 건드린다
+   *    (토스트는 flush가 이미 띄웠다).
+   *  - 혼잡(429)·크레딧(402)·정체불명은 **즉시 버튼**. 2초 뒤에도 혼잡이고, 자동 재시도는
+   *    부하를 더한다(errorInWorld.ts가 T5에서 세운 원칙 — 여기서 어기면 같은 서버를 두 곳에서
+   *    다르게 대하는 것이 된다).
+   *  - 어느 쪽이든 마지막은 **재시도 버블 + 버튼**. 입력창이 없는 제품이라 버튼이 없으면
+   *    막다른 골목이다.
+   *
+   * ⚠️ `busy`는 실패가 아니다 — 다른 호출이 처리 중이라는 뜻이라 그 호출에 결과를 맡기고 빠진다.
+   *    실패로 세면 더블탭에서 선행 호출이 성공하는 동안 재시도 안내가 떠 버린다.
    */
-  const deliverNextQuestionAfterPreview = async (attempt = 1): Promise<void> => {
-    const ok = await flushPendingQuestionAfterPreview();
-    if (ok) return;
-    if (attempt === 1) {
+  const deliverNextQuestionAfterPreview = async (attempt = 0): Promise<void> => {
+    const result = await flushPendingQuestionAfterPreview();
+    if (result.ok || result.busy) return;
+    // attempt는 `shouldAutoRetryFirstQuestion`의 계약(0회차만 자동)에 맞춘 0-base다.
+    if (shouldAutoRetryFirstQuestion(result.error, attempt)) {
       previewAdvanceRetryTimerRef.current = window.setTimeout(() => {
-        void deliverNextQuestionAfterPreview(2);
+        void deliverNextQuestionAfterPreview(attempt + 1);
       }, FIRST_QUESTION_AUTO_RETRY_DELAY_MS);
       return;
     }
