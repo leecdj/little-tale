@@ -17,6 +17,7 @@
  * (`companionBookProse.ts`는 생성물 — 손대지 않는다). ②③④는 TS 테이블이라 AST로 문자열만 바꾼다.
  */
 import { readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { PAGE_15_ROLES, PAGE_COUNT_15 } from "../supabase/functions/_shared/pageMap15.ts";
 import { paletteV2For, goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 import { coverCrisisFor, type CoverCrisisScene } from "../supabase/functions/_shared/prompts/companionCoverCrisis.ts";
@@ -197,4 +198,41 @@ export const SHEET = {
   cover: "표지",
   teaser: "티저",
   readme: "README",
+  /** 숨김 — 워크북을 만든 시점의 저작값 지문. apply의 3자 대조용(사람이 볼 것 아님). */
+  baseline: "_기준",
 } as const;
+
+// ── 기준값(baseline) — 왜 필요한가 ──────────────────────────────────────────
+//
+// 🔴 2026-08-05 실사고: 워크북을 뽑아 둔 사이 **다른 작업이 저작을 바꿨다**(`8d3b8395` 제목
+//    표시 순서 변경). 옛 워크북으로 반영하자 편집장이 **건드리지도 않은 칸**이 옛 값으로
+//    되돌아갔다 — 머지된 변경이 조용히 사라진 것이다.
+//
+// 원인은 "무엇을 고쳤나"를 **리포 현재값과 비교**해 판정한 것이다. 워크북이 만들어진 시점의
+// 값을 모르면 "편집장이 고친 것"과 "그 사이 리포가 바뀐 것"을 구별할 수 없다.
+//
+// 그래서 워크북은 제 생성 시점의 값 지문을 숨김 시트에 싣고, apply는 **3자 대조**를 한다:
+//   기준(워크북 생성 시점) · 편집장(시트 현재) · 리포(지금 저작)
+//     편집장 == 기준            → 안 고쳤다 → **쓰지 않는다**(리포가 바뀌었어도 그대로 둔다)
+//     편집장 != 기준, 리포 == 기준 → 안전하게 반영
+//     편집장 != 기준, 리포 != 기준 → 충돌 → 그 권 보류(워크북을 다시 뽑아야 한다)
+
+/** 편집 가능한 칸 하나. gen이 지문을 굽고 apply가 대조한다. */
+export type EditableCell = { rowKey: string; slot: string; value: string };
+
+/** 네 시트의 노란 칸 전부 — gen과 apply가 같은 목록을 쓴다. */
+export function editableCells(theme: string): EditableCell[] {
+  const out: EditableCell[] = [];
+  for (const r of bodyRows(theme)) out.push({ rowKey: r.rowKey, slot: "prose", value: r.prose });
+  for (const r of titleRows(theme)) r.titles.forEach((t, i) => out.push({ rowKey: r.key, slot: `t${i}`, value: t }));
+  for (const r of coverRows(theme)) out.push({ rowKey: r.key, slot: "action", value: r.action });
+  for (const r of teaserRows(theme)) out.push({ rowKey: r.key, slot: "text", value: r.text });
+  return out;
+}
+
+/** 값 지문. 원문을 그대로 싣지 않는 이유 = 파일이 두 배가 되고, 대조는 같은지만 보면 된다. */
+export const fingerprint = (value: string): string =>
+  createHash("sha256").update(normalizeCell(value), "utf8").digest("hex").slice(0, 16);
+
+/** 엑셀을 오가며 생기는 무해한 차이(줄끝 CRLF·꼬리 공백)를 지문에서 지운다. */
+export const normalizeCell = (value: string): string => value.replace(/\r\n/g, "\n").replace(/\s+$/, "");

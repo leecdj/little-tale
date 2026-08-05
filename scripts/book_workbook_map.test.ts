@@ -17,6 +17,7 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import {
   THEMES, SOURCES, bodyRows, titleRows, coverRows, teaserRows, loadCandidate, booksOf,
+  editableCells, fingerprint, normalizeCell,
 } from "./book_workbook_map.ts";
 import { findConstObject, resolveStringNode } from "./ts_string_edit.ts";
 import { PAGE_COUNT_15 } from "../supabase/functions/_shared/pageMap15.ts";
@@ -77,6 +78,35 @@ test("② ref 실효 — 티저 48경로", () => {
   );
   assert.equal(refs.length, THEMES.length * BOOKS_PER_THEME);
   assertRefs(SOURCES.teaser, "TEASERS", refs);
+});
+
+// ── ④ 3자 대조의 전제 ───────────────────────────────────────────────────────
+// 🔴 2026-08-05 실사고: 옛 워크북으로 반영하자 편집장이 **건드리지도 않은 칸**이 옛 값으로
+//    되돌아갔다(다른 세션이 머지한 제목 순서 변경 `8d3b8395`가 사라질 뻔했다). 원인은
+//    "리포 현재값과 다르면 편집"이라는 판정이었다. 아래 둘이 그 판정의 전제를 지킨다.
+
+test("④ 편집 칸 전수 — 네 시트의 노란 칸이 빠짐없이 기준값에 오른다", () => {
+  for (const theme of THEMES) {
+    const cells = editableCells(theme);
+    const expected =
+      bodyRows(theme).length +            // 본문 쪽마다 1칸
+      titleRows(theme).length * 3 +       // 제목 3칸
+      coverRows(theme).length +           // 표지 1칸
+      teaserRows(theme).length;           // 티저 1칸
+    assert.equal(cells.length, expected, `${theme} 편집 칸 수`);
+
+    // 키(행키::칸)가 유일해야 지문이 서로를 덮어쓰지 않는다.
+    const keys = cells.map((c) => `${c.rowKey}::${c.slot}`);
+    assert.equal(new Set(keys).size, keys.length, `${theme} 편집 칸 키 중복`);
+  }
+});
+
+test("④ 지문 — 무해한 차이는 같게, 실제 수정은 다르게 본다", () => {
+  const s = "졸졸졸~\n시냇물이 흘렀어요.";
+  assert.equal(fingerprint(s), fingerprint(s.replace(/\n/g, "\r\n")), "엑셀 CRLF가 수정으로 잡히면 안 된다");
+  assert.equal(fingerprint(s), fingerprint(s + "  \n"), "꼬리 공백이 수정으로 잡히면 안 된다");
+  assert.notEqual(fingerprint(s), fingerprint(s.replace("졸졸졸", "졸졸")), "실제 수정은 달라야 한다");
+  assert.equal(normalizeCell("a\r\nb  "), "a\nb", "정규화 계약");
 });
 
 test("③ 본문 정합 — 후보 JSON(저작 원본) == companionBookProse(생성물)", () => {
