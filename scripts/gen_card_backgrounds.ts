@@ -308,7 +308,9 @@ const WORLDS: Record<string, World> = {
     // [검수 반려 2026-08-05 · 4장] "배경이 이상해 상단에 뭐가 있는 거야, 거실처럼 보여야지" —
     //   소파 **밑면**만 저작했더니 화면 위쪽이 정체불명의 덩어리가 됐다. 카드 4장이 전부 소파를
     //   들거나 미는 동작이라 바닥에 엎드린 시점이 아니라 **거실에 서서 보는 시점**이어야 한다.
-    crisisB: "a cozy living room seen from normal standing height so the room reads at once — the fabric sofa in full view with its wooden legs and the narrow shadowy gap underneath it, a rug in front, a low wooden table, a wall with a window and warm daylight behind. The whole upper half of the picture is ordinary living room: wall, window, shelves. Never show only the underside of the sofa filling the frame",
+    // [검수 반려 2차] "책상은 없애야 해" — 1차 수정에서 넣은 낮은 탁자가 소파 앞을 가로막아
+    //   소파 밑 틈이 안 보였다. 이 위기는 소파 **밑**이 보여야 성립하므로 탁자를 뺀다.
+    crisisB: "a cozy living room seen from normal standing height so the room reads at once — the fabric sofa in full view with its wooden legs and the narrow shadowy gap underneath it left completely clear and unobstructed, a rug in front of it, a wall with a window and warm daylight behind. The whole upper half of the picture is ordinary living room: wall, window, shelves. There is no table, no desk and no furniture of any kind standing in front of the sofa. Never show only the underside of the sofa filling the frame",
     dusk: "the same living room in the evening, a warm lamp on, deep orange sunset light through the window, soft shadows across the sofa and rug",
   },
   "family.1": {
@@ -480,9 +482,6 @@ const KEEP = new Set([
   "adventure.ep3.rest0.a", "adventure.ep3.rest0.b",
   "nature.ep3.obstacle.a", "nature.ep3.obstacle.b",
   "growth.ep0.obstacle.a", "growth.ep0.obstacle.b",
-  // [검수 철회 2026-08-05] "그림 자체가 이상해 우리 톤앤매너랑 안 맞아 그냥 심플한 언덕으로 두자".
-  //   두 장은 배경을 넣지 않고 원본 언덕을 유지한다 — 재롤 2회 뒤 편집장이 접었다.
-  "growth.cs23.s3", "growth.ep3.bye1.a",
 ]);
 
 /**
@@ -763,9 +762,21 @@ const NOTES: Record<string, string> = {
     "the child and the older brother stand on that path catching their breath together, hands on knees. " +
     "The path and the hill are one place: the path lies ON the slope and follows it. Do NOT draw a separate " +
     "stretch of road and a separate hill side by side, and do NOT draw a second slope",
-  // 🔴 growth.cs23.s3 · growth.ep3.bye1.a — 배경 교체 **철회**(편집장 2026-08-05):
-  //   "그림 자체가 이상해 우리 톤앤매너랑 안 맞아 그냥 심플한 언덕으로 두자". 두 장은 원본(언덕)을
-  //   그대로 둔다. NOTES를 지운 게 아니라 아예 대상에서 뺐다 — SKIP 참조.
+  // 🔴 두 장은 판정이 세 번 뒤집혔다(2026-08-05): ①"언덕이 2개" → ②"톤앤매너 안 맞아 심플한
+  //   언덕으로 두자"(철회) → ③원본을 다시 보고 "이상해, 전수 재생성 배경적용해서". 결론은 배경을
+  //   넣되 **채우지 않는 것** — ②가 걸린 건 언덕이 아니라 요란함이었다. 단순·정갈을 못 박는다.
+  "growth.cs23.s3":
+    "keep this picture SIMPLE and calm. One single smooth grassy hill, one clear bike path running up it, a " +
+    "small red flag at the crest, a soft open sky and a quiet band of distant hills — and nothing else. " +
+    "The child and their friend stand on the path pointing up toward the flag as they set their goal. " +
+    "There is exactly ONE hill: delete any small green mound under their feet, it is leftover from the old " +
+    "blank background. Do NOT crowd the picture with extra bushes, rocks, flowers, clouds, birds or scenery",
+  "growth.ep3.bye1.a":
+    "keep this picture SIMPLE and calm. One single smooth grassy hill seen from its crest, one clear bike " +
+    "path, the small red flag, a soft warm sunset sky and a quiet band of distant hills — and nothing else. " +
+    "The child stands at the top with one arm raised, promising to come back. " +
+    "There is exactly ONE hill: delete any small green mound under their feet, it is leftover from the old " +
+    "blank background. Do NOT crowd the picture with extra bushes, rocks, flowers, clouds, birds or scenery",
 
   // ── [검수 반려 2026-08-05 · 자연 2차] ───────────────────────────────────────
   // 둥지 네 장은 같은 결함이다: 원본이 인물 옆에 둥지·나뭇가지를 **따로** 그려 놨는데 그걸 소품으로
@@ -807,10 +818,14 @@ const NOTES: Record<string, string> = {
     "there is no caterpillar and no grub anywhere in this picture — remove it completely. The child simply " +
     "stands under the great autumn tree and waves goodbye with one hand raised",
   // 가족 — 두 장 다 "곰인형을 꺼내려고 미는" 느낌이 없었다.
+  //   [재롤 1회] 곰인형이 소파 밑에 없고 앞에 책상이 놓여 틈이 가려졌다. 위치를 못 박는다.
   "family.cs5.s1":
-    "there is exactly ONE father. He and the child are PUSHING the stuck teddy bear out from under the sofa — " +
-    "the father's arm is thrust into the gap under the sofa, shoving the bear along, and the bear is visibly " +
-    "sliding out the other side. The pushing effort must be readable: leaning weight, braced feet",
+    "there is exactly ONE father. The teddy bear is STUCK IN THE NARROW GAP UNDERNEATH THE SOFA — wedged in " +
+    "that shadowy space between the rug and the sofa's underside, with part of it poking out so we can see it " +
+    "is under there. The father lies or crouches at one end with his arm thrust into that gap, PUSHING the " +
+    "bear along, and the child helps beside him; the pushing effort is readable in their leaning weight and " +
+    "braced feet. The bear must never be sitting out in the open on the floor, on the sofa or in someone's " +
+    "hands. There is no table, no desk and no other furniture in front of the sofa blocking the gap",
   "family.cs5.s2":
     "the mother and the child are PUSHING the stuck teddy bear out from under the sofa with a broom — the " +
     "broom head is shoved deep into the gap beneath the sofa and the teddy bear is being driven along by it, " +
