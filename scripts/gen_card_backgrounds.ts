@@ -982,13 +982,27 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  *    프롬프트 부정이 안 먹으므로 결정론적으로 잘라낸다. 배경 판이라 4% 손실은 무해하다.
  */
 /**
- * 사방 흰 여백의 두께를 잰다(픽셀). 여백이 없으면 0.
+ * 흰 여백의 두께를 **변마다 따로** 잰다(픽셀). 여백이 없으면 전부 0.
  *
  * 왜: 모델이 그림을 **흰 바탕 위 라운드 카드**로 그려 버릴 때가 있다(72장 중 2장, 여백 최대 8%).
  *   "가장자리까지 채워라"는 프롬프트로 두 번 실패했다 → I4대로 후처리로 없앤다.
  *   고정 %로 자르면 여백이 큰 장은 안 지워지고 멀쩡한 장은 내용이 잘린다. 그래서 **재서** 자른다.
+ *
+ * ⚠️ 2026-08-05 실측 — 예전 판은 네 변을 재고 `Math.min`으로 합쳤다("사방이 함께 비어 있을 때만
+ *   여백"). 그런데 실패한 5장 중 4장은 **한 축에만** 흰 띠가 있는 레터박스였다
+ *   (family.ep3.bye0.a = 좌우 60px·상하 0). min이 0이 되어 측정이 통째로 무력화되고, 남은 건
+ *   기본 2% 절단뿐이라 60px 액자가 그대로 살아 나갔다. 여백은 **변마다 독립**이어야 한다.
+ *
+ * 대신 "흰 하늘·눈밭을 여백으로 오인"은 다음 두 관문으로 막는다:
+ *   ① 액자 판정 — 마주보는 한 쌍이 함께 비었거나(레터박스) 네 모서리 중 3곳 이상이 희어야 액자로 본다.
+ *      한쪽 변만 흰 그림(위가 하늘)은 여기서 걸러져 한 픽셀도 자르지 않는다.
+ *   ② 상한 16% — 그보다 두꺼우면 여백이 아니라 그림이다.
+ * 둥근 모서리는 두께로 안 잡히므로(변은 꽉 찼는데 모서리만 희다) 자른 뒤 모서리를 **다시 확인**하며
+ * 깨끗해질 때까지 넓힌다 — 반지름을 계산하지 않고 결과로 판정한다.
  */
-function whiteMargin(pngPath: string, w: number, h: number): number {
+type Margins = { t: number; b: number; l: number; r: number };
+
+function whiteMargins(pngPath: string, w: number, h: number): Margins {
   const tmpW = `${pngPath}.m.webp`, tmpP = `${pngPath}.m.ppm`;
   try {
     execFileSync("cwebp", ["-quiet", "-q", "90", pngPath, "-o", tmpW]);
@@ -1013,28 +1027,61 @@ function whiteMargin(pngPath: string, w: number, h: number): number {
     const colWhite = (x: number) => { let n = 0; for (let y = 0; y < H; y += 4) if (white(x, y)) n++; return n / Math.ceil(H / 4) > 0.9; };
     const lim = Math.floor(Math.min(W, H) * 0.16);   // 16% 넘게 흰 건 여백이 아니라 그림이다
     let t = 0; while (t < lim && rowWhite(t)) t++;
-    let bm = 0; while (bm < lim && rowWhite(H - 1 - bm)) bm++;
+    let b_ = 0; while (b_ < lim && rowWhite(H - 1 - b_)) b_++;
     let l = 0; while (l < lim && colWhite(l)) l++;
     let r = 0; while (r < lim && colWhite(W - 1 - r)) r++;
-    // 사방이 함께 비어 있을 때만 여백으로 본다(한쪽만 흰 건 눈밭·하늘일 수 있다).
-    const m = Math.min(t, bm, l, r);
-    return m >= 4 ? Math.round(m * (w / W)) : 0;
-  } catch { return 0; }
+
+    // 모서리가 둥근가 — 잘라낸 사각형의 네 귀퉁이 **삼각형**(i+j<=K)을 본다.
+    // ⚠️ 정사각 블록으로 재면 안 된다: 둥근 모서리가 남기는 흰 자국은 얇은 삼각형이라
+    //   블록의 90%를 절대 못 채운다 → 아직 흰데 "깨끗함"으로 통과한다(2026-08-05 실측,
+    //   nature.ep1.mid1.a가 이 오판으로 흰 귀퉁이를 그대로 달고 나갔다).
+    const K = Math.max(5, Math.round(Math.min(W, H) * 0.012));
+    const cornerWhite = (m: Margins) => {
+      const x0 = m.l, y0 = m.t, x1 = W - 1 - m.r, y1 = H - 1 - m.b;
+      return ([[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]] as const).map(([ox, oy, sx, sy]) => {
+        let n = 0, tot = 0;
+        for (let i = 0; i <= K; i++) for (let j = 0; j + i <= K; j++) { tot++; if (white(ox + sx * i, oy + sy * j)) n++; }
+        return n / tot >= 0.6;
+      });
+    };
+
+    // ① 액자인가 — 마주보는 쌍이 함께 비었거나(레터박스) 모서리 3곳 이상이 희거나.
+    const paired = (t >= 4 && b_ >= 4) || (l >= 4 && r >= 4);
+    const nCorner = cornerWhite({ t: 0, b: 0, l: 0, r: 0 }).filter(Boolean).length;
+    if (!paired && nCorner < 3) return { t: 0, b: 0, l: 0, r: 0 };
+
+    // ② 둥근 모서리가 남아 있으면 사방을 함께 넓히며 다시 확인한다.
+    const m: Margins = { t, b: b_, l, r };
+    while (cornerWhite(m).some(Boolean) && Math.max(m.t, m.b, m.l, m.r) < lim) {
+      m.t += 2; m.b += 2; m.l += 2; m.r += 2;
+    }
+    const k = w / W;
+    return { t: Math.round(m.t * k), b: Math.round(m.b * k), l: Math.round(m.l * k), r: Math.round(m.r * k) };
+  } catch { return { t: 0, b: 0, l: 0, r: 0 }; }
   finally { execFileSync("rm", ["-f", tmpW, tmpP]); }
 }
 
-function writeWebp(png: Buffer, outPath: string, cropPct = 0) {
+/**
+ * @param minPct 변마다 최소로 잘라낼 비율(생성 직후 0.02 — 잰 여백이 0이어도 얇은 흔적을 턴다).
+ *   `--trim`처럼 이미 승인된 그림을 손볼 때는 0을 줘서 **잰 만큼만** 자른다(공연히 확대하지 않는다).
+ */
+function writeWebp(png: Buffer, outPath: string, opts: { minPct?: number; trim?: boolean } = {}) {
   const tmp = `${outPath}.tmp.png`;
   writeFileSync(tmp, png);
   const args = ["-quiet", "-q", "82"];
-  if (cropPct > 0) {
+  if (opts.trim) {
     // PNG IHDR: 8바이트 시그니처 + 4길이 + 4타입 → 폭@16 높이@20 (big-endian)
     const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
-    // 잰 여백과 기본 안전 절단 중 큰 쪽으로 자른다.
-    const margin = whiteMargin(tmp, w, h);
-    const dx = Math.max(Math.round(w * cropPct), margin);
-    const dy = Math.max(Math.round(h * cropPct), margin);
-    args.push("-crop", String(dx), String(dy), String(w - dx * 2), String(h - dy * 2));
+    const m = whiteMargins(tmp, w, h);
+    const floorX = Math.round(w * (opts.minPct ?? 0)), floorY = Math.round(h * (opts.minPct ?? 0));
+    const l = Math.max(m.l, floorX), r = Math.max(m.r, floorX);
+    const t = Math.max(m.t, floorY), b = Math.max(m.b, floorY);
+    // 변마다 다르게 자르면 정사각이 깨진다 → 남은 사각형 안에서 가운데를 정사각으로 다시 딴다.
+    const cw = w - l - r, ch = h - t - b;
+    const s = Math.min(cw, ch);
+    if (s > 0 && (l || r || t || b || cw !== ch)) {
+      args.push("-crop", String(l + Math.floor((cw - s) / 2)), String(t + Math.floor((ch - s) / 2)), String(s), String(s));
+    }
   }
   args.push("-resize", String(CARD_PX), String(CARD_PX), tmp, "-o", outPath);
   execFileSync("cwebp", args);
@@ -1080,7 +1127,7 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
     { text: prompt },
   ], id);
   // 2% 절단 — 모델이 가끔 옅은 흰 라운드 테두리를 남긴다. 앱은 카드 테두리를 CSS로 그리므로 이중이 된다.
-  writeWebp(png, out, 0.02);
+  writeWebp(png, out, { minPct: 0.02, trim: true });
   return `${Math.round(png.length / 1024)}KB`;
 }
 
@@ -1177,6 +1224,34 @@ function recrop(theme: string, seed: number, pct: number): number {
   return n;
 }
 
+/**
+ * 이미 적용된 원본에서 흰 액자만 **잘라낸다** — 다시 굽지 않는다.
+ *
+ * 왜 재생성이 아니라 절단인가: 액자는 그림의 잘못이 아니라 가장자리의 잘못이다. 편집장이 이미
+ * 통과시킨 장면을 주사위에 다시 맡기면 멀쩡한 그림까지 바뀐다. 잘라내면 그 그림 그대로 남는다.
+ * 결과는 `{id}.new.webp`로 나가고 원본은 --apply 전까지 그대로다.
+ */
+function trimCards(ids: string[]): Array<{ id: string; before: string; after: string; ok: boolean }> {
+  return ids.map((id) => {
+    const src = resolve(CARDS, `${id}.webp`);
+    if (!existsSync(src)) throw new Error(`원본 없음: ${id}.webp`);
+    const tmp = resolve(CARDS, `${id}.trim.png`);
+    execFileSync("dwebp", ["-quiet", src, "-o", tmp]);
+    const png = readFileSync(tmp);
+    const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+    const m = whiteMargins(tmp, w, h);
+    execFileSync("rm", ["-f", tmp]);
+    const out = resolve(CARDS, `${id}.new.webp`);
+    writeWebp(png, out, { trim: true });
+    return {
+      id,
+      before: `${w}x${h}`,
+      after: `여백 상${m.t} 하${m.b} 좌${m.l} 우${m.r}`,
+      ok: m.t + m.b + m.l + m.r > 0,
+    };
+  });
+}
+
 // ── .new.webp → 원본 교체 ─────────────────────────────────────────────────────
 function apply(theme: string, seed: number): number {
   let n = 0;
@@ -1213,7 +1288,17 @@ const applyArg = val("apply");
 const worldArg = val("world");
 const recropArg = val("recrop");
 
-if (recropArg) {
+const trimArg = val("trim");
+
+if (trimArg) {
+  // --trim "id,id,…" 또는 --trim <ids 파일>
+  const ids = (existsSync(trimArg) ? readFileSync(trimArg, "utf8").split("\n") : trimArg.split(","))
+    .map((s) => s.trim()).filter(Boolean);
+  for (const r of trimCards(ids)) {
+    console.log(`  ${r.ok ? "✂️ " : "⏭️ "} ${r.id} — ${r.ok ? r.after : "흰 액자 없음(그대로 복사)"}`);
+  }
+  console.log(`\n${ids.length}장 → .new.webp (검수 후 --apply)`);
+} else if (recropArg) {
   const [t, s] = parseWorld(recropArg);
   console.log(`재절단 ${recrop(t, s, Number(val("pct") ?? 0.02))}장`);
 } else if (sheetArg) {
