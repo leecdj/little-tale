@@ -119,6 +119,7 @@ import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
+import { LETTER_SEQUENCE_MS } from "@/lib/previewLetterTiming";
 import {
   prefetchTeaserNarration,
   playTeaserNarration,
@@ -129,16 +130,13 @@ import {
 type PreviewOfferPhase = "generating" | "done";
 
 /**
- * 편지가 화면에 머무는 **최소 시간**(ms) — 비행 760ms(`ww-parcel-arrive`) + 앉은 뒤 한 박자.
- * 이보다 짧게 열면 아이는 편지를 본 적이 없다. 이 값이 0이면 프리페치가 끝나 있는 흔한 경우에
- * 그림이 그냥 튀어나온다 — 그게 옛 동작이고, 3-B가 바꾸려는 것이 바로 그것이다.
- * ⚠️ CSS `ww-parcel-arrive` 길이와 한 쌍 — 비행보다 짧으면 날아오다 말고 열린다.
+ * 말 → 편지 → 그림이 **순서대로** 일어나도록, 카드가 뜬 뒤 그림 공개까지 기다리는 최소 시간.
+ * 값과 근거는 `lib/previewLetterTiming.ts` 하나에 있다(화면도 같은 파일을 읽는다).
+ * 이보다 짧게 열면 아이는 편지를 본 적이 없다 — 프리페치가 끝나 있는 흔한 경우에 그림이
+ * 그냥 튀어나오던 것이 옛 동작이고, 결정 1-A·3-B가 바꾼 것이 바로 그것이다.
  */
-const LETTER_MIN_MS = 1100;
-
-/** 편지가 도착 장면을 마칠 때까지만 기다린다(이미 지났으면 즉시 통과). */
 const waitForLetterArrival = (shownAt: number): Promise<void> => {
-  const left = LETTER_MIN_MS - (Date.now() - shownAt);
+  const left = LETTER_SEQUENCE_MS - (Date.now() - shownAt);
   return left > 0 ? new Promise((res) => setTimeout(res, left)) : Promise.resolve();
 };
 
@@ -1688,7 +1686,13 @@ const StoryStudio = () => {
    *    뒤라 티저 낭독(2-B)·다음 질문 버블은 그대로 소리를 낸다. 제스처 콜스택 밖에서 부르면
    *    iOS가 거부하므로 "부르면 손해는 없다"가 아니라 **부르지 않는 것이 맞다**.
    */
-  const handlePreviewOfferGenerate = async (messageId: string, attempt = 1, progressFloor = 0) => {
+  const handlePreviewOfferGenerate = async (
+    messageId: string,
+    attempt = 1,
+    progressFloor = 0,
+    /** 카드가 화면에 붙은 시각 — 재시도가 순서 대기를 처음부터 다시 세지 않도록 넘겨받는다. */
+    cardShownAt?: number,
+  ) => {
     if (attempt === 1) drivenPreviewCardsRef.current.add(messageId); // 복원 감시가 같은 카드를 또 몰지 않도록
     const qa = previewEligibleAnswersRef.current;
     if (!qa || qa.length < 3) {
@@ -1702,11 +1706,11 @@ const StoryStudio = () => {
     const promise = ensurePreviewSample(qa);
 
     // 이미 완성돼 있으면(프리페치가 Q4 답변 시간 안에 끝난 흔한 경우) 곧장 결과로 — 다만
-    // **편지가 도착하는 장면만큼은 보장한다**(LETTER_MIN_MS). 그림이 0초 만에 튀어나오면
-    // 아이는 편지를 본 적이 없고, 이 자리의 사건성이 사라진다. 비용은 최대 1.1초이며
-    // 그 대가로 "내 편지가 왔다"가 매번 일어난다(편집장 결정 3-B, 2026-08-05).
+    // **말 → 편지 → 그림의 순서만큼은 보장한다**(LETTER_SEQUENCE_MS). 그림이 0초 만에
+    // 튀어나오면 아이는 편지를 본 적이 없고, 이 자리의 사건성이 사라진다.
+    // 비용은 최대 2초이며 그 대가로 "내 편지가 왔다"가 매번 일어난다(결정 1-A·3-B).
     // (resolved 프라미스의 .then은 마이크로태스크라 setTimeout(0) 매크로태스크보다 먼저 실행된다.)
-    const shownAt = Date.now();
+    const shownAt = cardShownAt ?? Date.now();
     const ready = await Promise.race([
       promise.then((r) => r, () => null),
       new Promise<undefined>((res) => setTimeout(() => res(undefined), 0)),
@@ -1756,7 +1760,9 @@ const StoryStudio = () => {
       // [1-C] 자동 재시도 1회 — 편지는 이미 화면에 떠 있으므로 아이 눈에는 계속 기다리는 것뿐이다.
       //   진행률은 되감지 않는다(단조 증가 계약) — 새 크롤이 현재 값에서 이어 붙는다.
       if (attempt === 1) {
-        await handlePreviewOfferGenerate(messageId, 2, crawl);
+        // 편지는 이미 그만큼 화면에 있었다 — `shownAt`을 넘겨 순서 대기를 다시 세지 않는다
+        // (안 넘기면 재시도 성공 후 2초를 더 기다려 편지가 멈춘 것처럼 보인다).
+        await handlePreviewOfferGenerate(messageId, 2, crawl, shownAt);
         return;
       }
       abandonPreviewCard(messageId);

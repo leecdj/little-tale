@@ -166,12 +166,61 @@ test("[1-C] 복원된 미완성 카드를 다시 몬다 — 막다른 카드 금
   );
 });
 
+// ── 1-A 말이 먼저, 편지가 나중 (2026-08-05 편집장 실사용 지적) ───────────────
+
+test("[1-A] 편지는 문구보다 늦게 붙는다 — 동시에 뜨면 '튀어나온다'로 읽힌다", () => {
+  assert.match(
+    parcel,
+    /phase === "generating" && letterVisible/,
+    "대기 분기가 letterVisible 게이트를 안 통과한다 — 문구와 봉투가 다시 동시에 뜬다",
+  );
+  assert.match(parcel, /setLetterVisible\(true\), ANNOUNCE_MS/, "문구 다음 박자를 만드는 타이머가 없다");
+});
+
+test("[1-A] 시간 계약은 한 곳 — 화면과 파이프라인이 같은 파일을 읽는다", () => {
+  // 양쪽에 숫자를 따로 적으면 한쪽만 고칠 때 편지가 뜨자마자 열리거나(문구만 보고 지나감)
+  // 다 열린 뒤에도 화면이 멈춰 있다. 어긋나도 타입·테스트가 안 잡는 조용한 실패다.
+  assert.match(parcel, /from "@\/lib\/previewLetterTiming"/, "봉투가 타이밍 단일 소스를 안 읽는다");
+  assert.match(studio, /from "@\/lib\/previewLetterTiming"/, "핸들러가 타이밍 단일 소스를 안 읽는다");
+  assert.ok(
+    !/const (ANNOUNCE_MS|LETTER_MIN_MS|LETTER_SEQUENCE_MS)\s*=/.test(studio),
+    "핸들러가 타이밍 상수를 따로 선언한다 — 단일 소스가 깨졌다",
+  );
+});
+
+// ── 2-B 글자는 판 없이 (2026-08-05) ─────────────────────────────────────────
+
+test("[2-B] 티저 산문에 판을 깔지 않는다 — 글자 자체로 도드라진다", () => {
+  const done = parcel.slice(parcel.indexOf('{phase === "done"'));
+  const line = done.slice(done.indexOf("previewStoryText ?"), done.indexOf("onContinue &&"));
+  assert.ok(line.length > 0, "티저 산문 렌더를 찾지 못했다");
+  assert.ok(!/bg-paper|bg-card|rounded-xl border/.test(line), "산문 뒤에 판이 다시 깔렸다");
+  assert.match(line, /ww-teaser-line/, "글자 강조 규칙이 빠졌다 — 판도 없고 강조도 없으면 그냥 묻힌다");
+});
+
+// ── 3-A 편지 크기 (2026-08-05) ──────────────────────────────────────────────
+
+test("[3-A] 편지는 그림보다 작다 — 열릴 때 커져야 '사건'이 된다", () => {
+  const w = /const LETTER_W = "([^"]+)"/.exec(parcel);
+  assert.ok(w, "편지 폭 상수가 없다 — 대기와 개봉이 다른 크기면 봉투가 제자리에서 안 부푼다");
+  const desktop = /sm:max-w-\[([\d.]+)rem\]/.exec(w![1]);
+  assert.ok(desktop, "데스크톱 상한이 없다");
+  assert.ok(
+    Number(desktop![1]) < 24,
+    `편지 상한(${desktop![1]}rem)이 그림(24rem) 이상이다 — 열려도 크기가 안 변한다`,
+  );
+  // 두 자리(대기·개봉)가 같은 상수를 쓰는지
+  assert.equal((parcel.match(/\$\{LETTER_W\}/g) ?? []).length, 2, "폭 상수를 쓰는 자리가 2곳이 아니다");
+});
+
 // ── 3-A 빛: 진행률을 빛으로만 말하지 않는다 ──────────────────────────────────
 
 test("[3-A] 대기 단계는 빛과 함께 progressbar·텍스트 라벨을 든다", () => {
+  // ⚠️ JSX 분기 마커로 자른다 — `phase === "done"`은 훅(useState 초기값)에도 나오므로
+  //    단순 indexOf로 자르면 범위가 뒤집힌다(2026-08-05 실제로 깨졌다).
   const generating = parcel.slice(
-    parcel.indexOf('phase === "generating"'),
-    parcel.indexOf('phase === "done"'),
+    parcel.indexOf('{phase === "generating"'),
+    parcel.indexOf('{phase === "done"'),
   );
   assert.ok(generating.length > 0, "generating 분기가 없다");
   assert.match(generating, /role="progressbar"/, "진행률이 빛으로만 표현된다 — 스크린리더에 정보 0");
