@@ -6,7 +6,9 @@ import { allWordEntries } from './appendix/wordDictionary.ts';
 import { APPENDIX_SLOTS } from './appendix/appendixJourney.ts';
 import { promptForWord, talkQuestionFor } from './appendix/parentTalk.ts';
 import { APPENDIX_WORD_BANNED_PHRASES } from './checkoutProduct.ts';
-import { DEMO_WORD, DEMO_CHOICES, DEMO_QUOTE, DEMO_TALK, DEMO_BEATS } from './appendixDemoBeats.ts';
+import {
+  DEMO_WORD, DEMO_CHOICES, DEMO_QUOTE, DEMO_TALK, DEMO_TALK_MORE, DEMO_BEATS, DEMO_STAGE_WORDS,
+} from './appendixDemoBeats.ts';
 
 /**
  * 랜딩 낱말놀이 시연이 **조용히 낡는 것**을 막는 계약 테스트.
@@ -117,6 +119,39 @@ test('부모 질문이 실제 질문 생성기의 출력과 같다', () => {
   );
 });
 
+test('무대 낱말이 다섯이고 전부 사전·그림이 실재한다', () => {
+  // 실제 세트 크기 = 5 (스펙 D11: 고유 3 + 범용 2 — `selectAppendixWords.ts`).
+  // 셋만 세우면 시연이 제품보다 작게 말한다(편집장 지시 2026-08-06).
+  assert.equal(DEMO_STAGE_WORDS.length, 5);
+  assert.ok(DEMO_STAGE_WORDS.some((w) => w.id === DEMO_WORD.id), '주인공 낱말이 무대에 없다');
+  const ids = new Set(DEMO_STAGE_WORDS.map((w) => w.id));
+  assert.equal(ids.size, 5, '무대 낱말이 중복된다');
+  for (const w of DEMO_STAGE_WORDS) {
+    const entry = entryFor(w.id);
+    assert.ok(entry, `사전에 없는 무대 낱말 id: ${w.id}`);
+    assert.equal(entry!.word, w.word, `무대 낱말이 사전과 다르다: ${w.id}`);
+    assert.ok(existsSync(resolve(ART_DIR, `${w.id}.webp`)), `무대 낱말 그림 없음: ${w.id}.webp`);
+  }
+});
+
+test('추가 질문 둘이 실제 질문 생성기의 출력과 같다', () => {
+  // "질문들도 다양하게"(편집장 2026-08-06)의 근거가 **생성기 출력**이어야 시연이다 —
+  // 지어낸 변주면 광고다. 낱말은 무대 다섯 안에서 고른다(화면 정합).
+  assert.ok(DEMO_TALK_MORE.length >= 2, '다양함을 보여주려면 둘은 있어야 한다');
+  for (const m of DEMO_TALK_MORE) {
+    assert.ok(DEMO_STAGE_WORDS.some((w) => w.word === m.word), `무대에 없는 낱말의 질문: ${m.word}`);
+    assert.notEqual(m.word, DEMO_WORD.word, '주인공 낱말 질문은 DEMO_TALK가 원본이다 — 중복 금지');
+    const entry = allWordEntries().find((w) => w.word === m.word);
+    assert.ok(entry, `사전에 없는 낱말: ${m.word}`);
+    const prompt = promptForWord({ word: entry!.word, pos: entry!.pos });
+    assert.equal(
+      talkQuestionFor(prompt, '', { word: entry!.word, pos: entry!.pos }),
+      m.question,
+      `질문 생성기가 바뀌었다 — 랜딩 추가 질문(${m.word})도 함께 갱신할 것`,
+    );
+  }
+});
+
 test('비트 장 이름이 부록 여정의 이름과 같다', () => {
   for (const beat of DEMO_BEATS) {
     const slot = APPENDIX_SLOTS.find((s) => s.index === beat.slot);
@@ -173,6 +208,7 @@ test('랜딩에 나가는 부록 문구가 낱말 출처를 거짓으로 말하�
   const rendered = [
     ...DEMO_BEATS.map((b) => b.cue),
     DEMO_TALK.question,
+    ...DEMO_TALK_MORE.map((m) => m.question),
     DEMO_WORD.gloss,
     // 컴포넌트/섹션이 직접 쓰는 액자 문구 — 데이터가 아니라 JSX 리터럴이라 따로 훑는다.
     ...literalsIn(resolve(ROOT, 'src/components/AppendixDemo.tsx')),
@@ -195,7 +231,9 @@ test('시연 문자열에 이모지가 없다 (DESIGN.md §9)', () => {
     DEMO_WORD.gloss,
     DEMO_TALK.label,
     DEMO_TALK.question,
+    ...DEMO_TALK_MORE.flatMap((m) => [m.word, m.question]),
     ...DEMO_CHOICES.map((c) => c.word),
+    ...DEMO_STAGE_WORDS.map((c) => c.word),
     ...DEMO_BEATS.flatMap((b) => [b.title, b.cue]),
   ];
   for (const s of strings) assert.ok(!emoji.test(s), `이모지가 들어 있다: "${s}"`);

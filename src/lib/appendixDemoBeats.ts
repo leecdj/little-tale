@@ -60,6 +60,22 @@ export const DEMO_CHOICES: readonly DemoWord[] = [
 ];
 
 /**
+ * 무대(왼쪽 종이)에 서는 낱말 — **다섯**. 실제 부록 세트가 책마다 낱말 다섯이라
+ * (`selectAppendixWords`), 셋만 세우면 시연이 제품보다 작게 말하는 셈이다
+ * (편집장 지시 2026-08-06 "낱말 5개 있는 거 보여주고").
+ *
+ * 다섯의 조건은 `DEMO_WORD`와 같다: 사전 실재 + 그림 실재(같은 a-forest 부류).
+ * 보기 3장(`DEMO_CHOICES`)과 별개다 — 보기 수는 실제 활동의 CHOICE_COUNT를 따른다.
+ */
+export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
+  { id: 'a-forest-poksin', word: '폭신한' },
+  { id: 'a-forest-keodaran', word: '커다란' },
+  { id: 'a-forest-balgeoreum', word: '발걸음' },
+  { id: 'a-forest-joyakdol', word: '조약돌' },
+  { id: 'a-forest-iyagi', word: '이야기' },
+];
+
+/**
  * 책 문장 — `companionBookProse.ts`의 adventure 1페이지 첫 줄을 `clozeFor`와 같은 방식으로
  * 쪼갠 것("폭신한 낙엽이 산책길에 깔렸어요.").
  *
@@ -88,6 +104,17 @@ export const DEMO_TALK = {
   label: '찾아오기',
   question: '집에서 폭신한 것을 하나만 찾아와 볼까?',
 } as const;
+
+/**
+ * 질문이 낱말마다 달라진다는 것을 보여주는 **추가 질문 둘** — 무대 낱말 중 명사 둘의
+ * 실제 생성기 출력이다(`talkQuestionFor(promptForWord(entry), '', entry)` — 명사라
+ * fetch 갈래의 "생각나는 물건" 틀이 골라진 결과. 편집장 지시 2026-08-06 "질문들도 다양하게").
+ * 대조 테스트가 생성기와의 일치를 매번 확인한다 — 지어낸 문장이면 시연이 아니라 광고다.
+ */
+export const DEMO_TALK_MORE: readonly { word: string; question: string }[] = [
+  { word: '조약돌', question: '조약돌이 생각나는 물건, 집에서 하나만 찾아와 볼까?' },
+  { word: '이야기', question: '이야기가 생각나는 물건, 집에서 하나만 찾아와 볼까?' },
+];
 
 /**
  * 네 비트 = 부록 **전부**다(2026-08-06).
