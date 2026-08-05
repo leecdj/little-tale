@@ -263,18 +263,12 @@ export function sfxPaymentSuccess(): void {
   });
 }
 
-/** ⑨ 책 완성(아이 축하) = A "미니 팡파레"(보드 done-a) — 3음 팡파레 + 종. 여정 최대. */
-export function sfxBookComplete(): void {
-  play((c) => {
-    [392, 523, 659].forEach((f, i) =>
-      tone(c, { f, at: i * 0.14, dur: 0.13, vol: 0.16, type: "sawtooth" }),
-    );
-    [523, 659, 784].forEach((f) =>
-      tone(c, { f, at: 0.45, dur: 0.7, vol: 0.13, type: "sawtooth" }),
-    );
-    bell(c, { f: 1047, at: 0.45, dur: 0.9, vol: 0.25 });
-  });
-}
+/*
+ * ⑨ 책 완성(해금 팡파레) — **폐지**(편집장 판정 2026-08-05).
+ * 동화책 화면은 **배경음악만** 흐르는 곳이다. 결제 완료 순간엔 이미 컨페티(BookCelebration)와
+ * 토스트가 사건을 말하고, 그 직전에 결제 성공음 ⑧이 부모 쪽에서 한 번 울린다 —
+ * 팡파레는 같은 사건의 세 번째 화자였다. 함수째 지운다(RETIRED 계약, ① 주석 참조).
+ */
 
 /** ⑩ 책장 카드 탭(이어하기) = A "팡파레 마중"(보드 lib-a) — 재방문은 축제처럼. */
 export function sfxLibraryResume(): void {
@@ -291,57 +285,24 @@ export function sfxLibraryResume(): void {
   });
 }
 
-/**
- * ⑦ 생성 대기 앰비언트 = A "마법 가루 아르페지오"(보드 amb-a) — 5음계가 천천히 흩날린다.
- *
- * 유일한 **루프** 큐다. 한 사이클(15음 × 0.45s ≈ 6.75s)을 스케줄하고 타이머로 이어 붙인다 —
- * 대기가 얼마나 길지 모르기 때문(이미지 생성 수십 초). 반드시 정지 핸들을 잡아 둘 것:
- * 화면을 떠나며 끄지 않으면 **다음 화면까지 따라간다**.
- *
- * 🔊 **크기 2배**(편집장 판정 2026-08-03). 실측 −41.3dB로 팔레트 최저였고, 이 화면에서
- * 유일하게 "뭔가 일어나는 중"을 알리는 소리인데 배경음이 깔리면 통째로 묻혔다.
- * 음표·사이클 길이는 그대로 — 루프라 음색을 건드리면 반복이 금방 거슬린다.
+/*
+ * ⑦ 생성 대기 앰비언트("마법 가루 아르페지오") — **폐지**(편집장 판정 2026-08-05).
+ * 팔레트 유일의 루프 큐였고, 하필 **배경음악이 깔린 화면 위에서** 수십 초를 함께 울렸다.
+ * 동화책 화면의 소리 층은 배경음악 하나로 정리한다 — 기다림은 화면(조각 극장)이 말한다.
+ * 루프였던 만큼 정지 핸들·cleanup 계약도 함께 사라진다(uxSfxWiring의 [루프 정지] 테스트).
  */
-const AMBIENT_CYCLE_MS = 6750;
-const AMBIENT_NOTES = [
-  523, 659, 784, 1047, 880, 659, 587, 784, 523, 1047, 784, 659, 523, 587, 659,
-];
-
-export function startWaitAmbient(): () => void {
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let stopped = false;
-  const cycle = () => {
-    if (stopped) return;
-    play((c) => {
-      AMBIENT_NOTES.forEach((f, i) => tone(c, { f, at: i * 0.45, dur: 0.8, vol: 0.22 }));
-      tone(c, { f: 2093, at: 2.2, dur: 1, vol: 0.1 });
-      tone(c, { f: 2349, at: 5.0, dur: 1, vol: 0.1 });
-    });
-  };
-  cycle();
-  try {
-    timer = setInterval(cycle, AMBIENT_CYCLE_MS);
-  } catch {
-    /* 타이머 실패 = 1회만 울리고 끝 — 무해 */
-  }
-  return () => {
-    stopped = true;
-    if (timer) clearInterval(timer);
-  };
-}
 
 /**
  * 테스트·검수용 — 팔레트 전 큐의 이름과 호출부(문서 대조용). 런타임 미사용.
- * 2026-08-03 편집장 청취 정리로 10 → 7, 2026-08-05 입장음 ① 폐지로 **6**.
- * 뺀 넷(app-enter·send·receive·image-ready)은 폐지이지 미배선이 아니다 —
- * 함수 자체가 없으므로 orphan producer가 남지 않는다.
+ * 2026-08-03 편집장 청취 정리로 10 → 7, 2026-08-05 입장음 ① 폐지로 6,
+ * 같은 날 **동화책 화면 = 배경음악만** 판정으로 ⑦ 앰비언트·⑨ 팡파레가 빠져 **4**.
+ * 뺀 여섯(app-enter·send·receive·image-ready·wait-ambient·book-complete)은 폐지이지
+ * 미배선이 아니다 — 함수 자체가 없으므로 orphan producer가 남지 않는다.
  */
 export const UX_SFX_PALETTE = [
   "card-tap",
   "page-flip",
-  "wait-ambient",
   "payment-success",
-  "book-complete",
   "library-resume",
 ] as const;
 export type UxSfxCue = (typeof UX_SFX_PALETTE)[number];
