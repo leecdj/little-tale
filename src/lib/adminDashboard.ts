@@ -294,6 +294,7 @@ export const STAGE_LABEL: Record<string, string> = {
   game_started: '게임 시작',
   game_skipped: '게임 건너뜀',
   game_cleared: '게임 완주',
+  game_error_skipped: '게임 오류 스킵',
   share_created: '공유 링크 만듦',
   share_viewed: '공유 링크 열림',
   // 은퇴(2026-08-04 기능 제거) — 과거 구간 표시용으로만 남는다
