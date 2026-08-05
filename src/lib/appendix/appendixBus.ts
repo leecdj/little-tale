@@ -13,9 +13,24 @@
  */
 import { useSyncExternalStore } from "react";
 
-type State = { activeWordId: string | null; solvedWordIds: string[]; solvedSlots: number[] };
+type State = {
+  activeWordId: string | null;
+  solvedWordIds: string[];
+  solvedSlots: number[];
+  /**
+   * 부록 목소리가 **지금 나고 있는가** — 읽는 화면 BGM이 이걸 보고 물러선다.
+   *
+   * 왜 여기 사는가: 부록 오디오는 리프 안쪽 컴포넌트(`useAppendixAudio`)가 울리는데
+   * BGM은 `PreviewStory`가 쥐고 있다. 사이에 props를 놓으면 상위 상태가 바뀌고,
+   * 그러면 플립북 자식 배열이 교체돼 리프가 죽는다(이 파일 머리말의 사고). 버스가 유일한 길이다.
+   *
+   * 종전엔 `ducked: readAloudPlaying`뿐이라 **낱말 소리와 배경음악이 그대로 겹쳤다**
+   * (사용자 보고 2026-08-05 "부록 소리도 나오고 노래도 같이 겹쳐진다").
+   */
+  voicePlaying: boolean;
+};
 
-let state: State = { activeWordId: null, solvedWordIds: [], solvedSlots: [] };
+let state: State = { activeWordId: null, solvedWordIds: [], solvedSlots: [], voicePlaying: false };
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -48,10 +63,26 @@ export function markSlotSolved(slot: number): void {
   emit();
 }
 
+/**
+ * 부록 목소리 재생 상태 — BGM 더킹의 유일한 신호(위 `voicePlaying` 주석).
+ *
+ * ⚠️ 소리를 내는 훅 인스턴스가 여럿이라 **카운터**로 센다. 불리언이면 두 목소리가 겹쳤을 때
+ *    먼저 끝난 쪽이 false로 덮어써서 아직 말하는 중인데 BGM이 올라온다.
+ */
+let voiceCount = 0;
+export function setAppendixVoicePlaying(playing: boolean): void {
+  voiceCount = Math.max(0, voiceCount + (playing ? 1 : -1));
+  const next = voiceCount > 0;
+  if (state.voicePlaying === next) return;
+  state = { ...state, voicePlaying: next };
+  emit();
+}
+
 /** 새 책·새 부록에 들어갈 때 — 이전 책의 진행이 남아 있으면 무대가 거짓말을 한다. */
 export function resetAppendixProgress(): void {
   if (state.activeWordId === null && state.solvedWordIds.length === 0 && state.solvedSlots.length === 0) return;
-  state = { activeWordId: null, solvedWordIds: [], solvedSlots: [] };
+  // 목소리 상태는 재생 중인 엘리먼트가 진실이라 여기서 건드리지 않는다(카운터가 스스로 0으로 내려온다).
+  state = { ...state, activeWordId: null, solvedWordIds: [], solvedSlots: [] };
   emit();
 }
 

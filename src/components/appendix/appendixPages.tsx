@@ -6,6 +6,7 @@ import { ListenAndFind } from "./ListenAndFind";
 import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
 import { AppendixMap } from "./AppendixMap";
+import { AppendixLockedCard } from "./AppendixLockedCard";
 import { ParentTalkCard } from "./ParentTalkCard";
 import { SyllableStack } from "./SyllableStack";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
@@ -34,6 +35,14 @@ export interface BuildAppendixLeavesArgs {
   /** 슬롯 5(부모와)가 "나온 쪽"을 찾을 본문. 없으면 링크만 빠진다. */
   storyPages?: readonly { number: number; content?: string }[];
   onGoToPage?: (page: number) => void;
+  /**
+   * 지금 **펼쳐져 있는** 부록 슬롯(1~5). 아니면 null.
+   *
+   * 🔴 이게 없으면 부록 음성이 책 진입에서 한꺼번에 터진다 — react-pageflip이 모든 리프를
+   *    DOM에 상주시키므로 활동은 아이가 부록을 열지 않아도 마운트돼 있다. 상세 =
+   *    `ListenAndFind`의 `active` 주석(실측 2026-08-05: 조작 0회에 generate-tts 30건).
+   */
+  activeSlot?: number | null;
 }
 
 /**
@@ -64,7 +73,7 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | "onset" | undefined> = {
  * 슬롯 활동 — 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
  * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
  */
-function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy }: {
+function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy, active }: {
   questions: ReturnType<typeof buildListenQuestions>;
   slot: number;
   clue: "word" | "gloss" | "onset";
@@ -73,6 +82,8 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
   /** 슬롯 1에만 온다 — 맞힌 순간 책의 그 문장을 보여주려고. */
   pages?: readonly { number: number; content?: string }[];
   roomy: boolean;
+  /** 지금 펼쳐져 있는 장인가 — 자동재생 허가(`ListenAndFind`의 `active` 주석). */
+  active: boolean;
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
@@ -87,7 +98,7 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
             hasPaid={hasPaid} onPayClick={onPayClick} />
         </>
       ) : (
-        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} roomy={roomy} />
+        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} roomy={roomy} active={active} />
       )}
     </div>
   );
@@ -95,11 +106,14 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
 
 export function buildAppendixLeaves({
   wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
+  activeSlot = null,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
   const roomy = isRoomyPage(pageSide);
   const listenQuestions = buildListenQuestions(wordSet);
+  /** 잠긴 장이 몇 개인가 — CTA 문구가 "낱말놀이 N개 열기"로 구체적이려면 필요하다. */
+  const lockedSlotCount = APPENDIX_SLOTS.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
   return APPENDIX_SLOTS.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
     const stage = (
@@ -119,19 +133,29 @@ export function buildAppendixLeaves({
     );
     const page = (
       <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy}>
-        {/* 1·2·4 = 단서만 다른 듣고-찾기 · 3 = 짝꿍 찾기 · 5 = 부모 카드.
-            `null`은 **자식 자리**라 안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다. */}
-        {ACTIVITY_CLUE[slot.index] ? (
+        {/*
+          🔴 **잠금 판정이 맨 앞이다**(2026-08-05 · 실측 RC-2).
+             종전엔 `ACTIVITY_CLUE[slot]` 분기가 먼저였다. 슬롯 1·2·4가 전부 그 표에 있으므로
+             **미결제인데 활동 셋이 그대로 렌더**됐다 — 스트립은 "🔒 4"라고 말하는데 실제로는
+             3개가 열려 있었다(브라우저 실측: 미결제 화면에 스피커 버튼 3개). 스펙 D8은
+             무료 = 슬롯 1 하나이고, 편집장 확정(2026-08-05)도 같다.
+             잠긴 장은 이제 활동이 아니라 **무엇이 잠겼는지 보여주는 CTA 카드**가 선다.
+
+          그 아래는 종전 그대로 — 1·2·4 = 단서만 다른 듣고-찾기 · 3 = 글자 쌓기 · 5 = 부모 카드.
+          `null`은 **자식 자리**라 안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다.
+        */}
+        {!isSlotUnlocked(slot.index, hasPaid) ? (
+          <AppendixLockedCard slot={slot} words={words} lockedCount={lockedSlotCount}
+            onPayClick={onPayClick} roomy={roomy} />
+        ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity questions={listenQuestions} slot={slot.index}
             clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
+            active={activeSlot === slot.index}
             /* 슬롯 1(만나기)에만 — 뜻풀이의 집은 "의미" 층인 슬롯 2다. */
             pages={slot.index === 1 ? storyPages : undefined} />
-        ) : slot.index === 5 && isSlotUnlocked(5, hasPaid) ? (
+        ) : slot.index === 5 ? (
           <ParentTalkCard words={words} authorName={authorName} roomy={roomy}
             pages={storyPages ?? []} onGoToPage={onGoToPage} />
-        ) : !isSlotUnlocked(slot.index, hasPaid) ? (
-          <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={getAppendixProgress().solvedSlots}
-            hasPaid={hasPaid} onPayClick={onPayClick} />
         ) : (
           /*
            * 슬롯 3 — **글자 쌓기**(편집장 판정 2026-08-04, `game-design` 스킬 게이트 통과).

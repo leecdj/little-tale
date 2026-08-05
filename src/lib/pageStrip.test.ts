@@ -136,3 +136,29 @@ test("미결제도 무료 범위 안은 그대로 간다", () => {
   assert.equal(resolveJumpTarget(4, 4, false), 4);
   assert.equal(resolveJumpTarget(0, 4, false), 0);
 });
+
+/**
+ * 🔴 잠긴 낱말놀이에 서 있을 때(2026-08-05 · 실측). 탭으로는 못 가지만 `다음`·스와이프로는
+ *    도달한다 — 그때 스트립이 **슬롯 1**을 눌린 것으로 표시하면 위치가 거짓말이 된다.
+ */
+test("잠긴 낱말놀이 쪽에 서 있으면 접힌 잠금 칸이 현재 위치다", () => {
+  const cells = buildStrip({
+    storyPageCount: 15, freePreviewPages: 3, hasPaid: false,
+    appendixCount: 5, appendixEntry: 16, freeAppendixSlots: 1,
+  });
+  const lockedIdx = cells.findIndex((c) => c.kind === "locked-appendix");
+  assert.ok(lockedIdx > 0);
+  assert.equal(activeCellIndex(cells, 16), cells.findIndex((c) => c.kind === "appendix")); // 무료 슬롯 1
+  assert.equal(activeCellIndex(cells, 17), lockedIdx); // 잠긴 슬롯 2
+  assert.equal(activeCellIndex(cells, 20), lockedIdx); // 잠긴 슬롯 5
+});
+
+test("본문에 서 있으면 접힌 낱말놀이 칸이 현재 위치가 되지 않는다 — 회귀 0", () => {
+  const cells = buildStrip({
+    storyPageCount: 15, freePreviewPages: 3, hasPaid: false,
+    appendixCount: 5, appendixEntry: 16, freeAppendixSlots: 1,
+  });
+  assert.equal(activeCellIndex(cells, 0), 0);
+  assert.equal(activeCellIndex(cells, 2), 2);
+  assert.equal(activeCellIndex(cells, 4), cells.findIndex((c) => c.kind === "locked-pages"));
+});

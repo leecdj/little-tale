@@ -102,11 +102,34 @@ export function buildStrip(input: StripInput): StripCell[] {
  */
 export function activeCellIndex(cells: readonly StripCell[], currentPage: number): number {
   let active = 0;
+  /** 마지막으로 받아들인 **열린 낱말놀이** 칸의 쪽 — 접힌 잠금 칸의 구간을 여기서 역산한다. */
+  let lastOpenAppendixPage: number | null = null;
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
-    if (cell.kind === "locked-appendix") continue; // page가 없다 — 현재 위치가 될 수 없다
+    if (cell.kind === "locked-appendix") {
+      /*
+        🔴 접힌 잠금 칸에는 `page`가 없지만, **그 뒤 쪽에 서 있을 수는 있다**(2026-08-05).
+           탭으로는 못 가도 `다음`·스와이프로 잠긴 슬롯에 도달하기 때문이다. 종전엔 그냥
+           건너뛰어서, 잠긴 슬롯 2를 펼치고 있는데 스트립은 **슬롯 1**을 눌린 것으로 표시했다
+           — 아이가 보는 위치와 스트립이 말하는 위치가 달랐다. `locked-pages`는 이미
+           같은 상황을 "여기부터 잠김" 칸으로 표시한다(이 함수 머리말) — 그 규칙을 맞춘다.
+
+        ⚠️ **구간 밖까지 삼키지는 않는다.** 잠긴 슬롯은 열린 마지막 낱말놀이 쪽 다음부터
+           `count`장뿐이다. 범위를 안 두면 책 밖의 쪽 번호(계산 사고·복원 중간 상태)까지
+           이 칸으로 빨려 들어가 "마지막 page 칸에 머문다"는 기존 계약이 깨진다.
+        ⚠️ 열린 낱말놀이 칸이 하나도 없으면(무료 슬롯 0) 역산할 근거가 없어 종전대로 건너뛴다.
+           제품값은 `FREE_APPENDIX_SLOT = 1`이라 이 갈래는 라이브에서 나지 않는다.
+      */
+      if (lastOpenAppendixPage !== null &&
+          currentPage > lastOpenAppendixPage &&
+          currentPage <= lastOpenAppendixPage + cell.count) {
+        active = i;
+      }
+      continue;
+    }
     if (cell.page > currentPage) break;
     active = i;
+    if (cell.kind === "appendix") lastOpenAppendixPage = cell.page;
   }
   return active;
 }

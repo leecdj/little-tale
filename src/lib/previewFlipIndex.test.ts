@@ -4,6 +4,7 @@ import {
   computeLastFreeFlipIndex,
   computeTotalFlipPages,
   flipIndexToStoryPage,
+  freeAppendixFlipRange,
   shouldOpenPaywallOnNext,
   storyPageToFlipIndex,
 } from "./previewFlipIndex.ts";
@@ -92,4 +93,45 @@ test("음성 대조: 본문만(부록 0)일 때 기존 동작이 그대로다 �
   assert.equal(flipIndexToStoryPage(total - 2, total, false), STORYBOOK_PAGE_COUNT);
   const totalM = computeTotalFlipPages(STORYBOOK_PAGE_COUNT, true);
   assert.equal(flipIndexToStoryPage(totalM - 1, totalM, true), STORYBOOK_PAGE_COUNT);
+});
+
+/**
+ * 🔴 무료 부록 슬롯 게이트(2026-08-05 · 실측 RC-5).
+ *
+ * 부록 리프는 전부 본문 무료 경계보다 뒤에 있어 `actualFlipPage > lastFreeFlipPage`가
+ * **무료 슬롯 1에서도 참**이었다 — 아이가 무료 낱말놀이에서 `다음`을 누르면 결제 모달이 떴다.
+ */
+test("무료 부록 구간: 모바일은 슬롯 하나 = 리프 하나", () => {
+  const entry = STORYBOOK_PAGE_COUNT + 1;
+  const range = freeAppendixFlipRange({ appendixEntryPage: entry, freeSlots: 1, spreadMode: true });
+  assert.deepEqual(range, { start: entry, end: entry });
+});
+
+test("무료 부록 구간: 데스크탑은 슬롯 하나 = 리프 둘(무대+슬롯)", () => {
+  const entry = STORYBOOK_PAGE_COUNT + 1;
+  const range = freeAppendixFlipRange({ appendixEntryPage: entry, freeSlots: 1, spreadMode: false });
+  assert.deepEqual(range, { start: entry * 2, end: entry * 2 + 1 });
+});
+
+test("무료 부록 슬롯에서는 '다음'이 결제 모달을 열지 않는다", () => {
+  const entry = STORYBOOK_PAGE_COUNT + 1;
+  const lastFree = computeLastFreeFlipIndex(3, true);
+  const range = freeAppendixFlipRange({ appendixEntryPage: entry, freeSlots: 1, spreadMode: true });
+  assert.equal(shouldOpenPaywallOnNext(entry, lastFree, false, range), false); // 무료 슬롯 1
+  assert.equal(shouldOpenPaywallOnNext(entry + 1, lastFree, false, range), true); // 잠긴 슬롯 2
+});
+
+test("본문 게이트는 그대로다 — 부록 구간을 넘겨도 회귀 0", () => {
+  const entry = STORYBOOK_PAGE_COUNT + 1;
+  const lastFree = computeLastFreeFlipIndex(3, true);
+  const range = freeAppendixFlipRange({ appendixEntryPage: entry, freeSlots: 1, spreadMode: true });
+  assert.equal(shouldOpenPaywallOnNext(lastFree, lastFree, false, range), false); // 마지막 무료 쪽 → CTA로 넘어간다
+  assert.equal(shouldOpenPaywallOnNext(lastFree + 1, lastFree, false, range), true); // CTA 쪽에서 더 넘기면 모달
+  assert.equal(shouldOpenPaywallOnNext(entry, lastFree, true, range), false); // 결제자는 언제나 통과
+});
+
+test("부록이 없으면(null) 종전 판정 그대로다", () => {
+  assert.equal(shouldOpenPaywallOnNext(9, 3, false, null), true);
+  assert.equal(shouldOpenPaywallOnNext(2, 3, false, null), false);
+  assert.equal(freeAppendixFlipRange({ appendixEntryPage: 16, freeSlots: 0, spreadMode: true }), null);
 });

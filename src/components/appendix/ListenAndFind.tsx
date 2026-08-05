@@ -33,6 +33,19 @@ export interface ListenAndFindProps {
   pages?: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
+  /**
+   * 지금 **펼쳐져 있는** 장인가 — 자동재생의 유일한 허가다.
+   *
+   * 🔴 react-pageflip은 모든 리프를 DOM에 상주시킨다. 그래서 이 컴포넌트는 아이가 부록을
+   *    열지 않아도 마운트돼 있고, 종전에는 마운트 즉시 자동재생이 울렸다. 미결제라도 슬롯
+   *    1·2·4가 동시에 살아 있었으므로 **책에 들어서는 순간 세 목소리가 겹쳐 났다**
+   *    (브라우저 실측 2026-08-05: 조작 0회에 `generate-tts` 30건, 낱말·뜻풀이 교대 반복).
+   *    사용자 보고 그대로다 — "동화책 진입하면 부록 음성이 바로 나온다".
+   *
+   * 기본값을 `true`로 두지 않는다 — 안 넘기면 조용한 쪽이 안전하다(소리는 스피커 탭으로
+   * 언제든 난다). 넘겨받은 장이 아닐 때는 카드 탭 소리도 날 일이 없다(안 보이므로).
+   */
+  active?: boolean;
   onAllDone?: () => void;
 }
 
@@ -48,7 +61,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, active = false, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
@@ -63,11 +76,23 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    * 자동재생은 오디오 잠금이 풀린 뒤에만 울린다(모바일 정책). 안 울려도 아이는
    * 카드를 탭해 소리를 들을 수 있으므로 활동이 막히지 않는다.
    */
+  const answerId = q?.answer.id ?? null;
+  /** 들려줄 말 — 단서 종류가 고른다. **값**이라 렌더마다 바뀌지 않는다(아래 deps 주석). */
+  const cueText = q ? (clue === "gloss" ? q.answer.gloss : q.answer.word) : "";
+
   useEffect(() => {
-    if (!q) return;
-    void play(clue === "gloss" ? q.answer.gloss : q.answer.word, { auto: true });
-    setActiveWord(q.answer.id);
-  }, [q, play, clue]);
+    if (!answerId) return;
+    // 펼쳐진 장에서만 운다 — 안 그러면 책에 들어서는 순간 세 슬롯이 동시에 말한다(`active` 주석).
+    if (!active) return;
+    void play(cueText, { auto: true });
+    setActiveWord(answerId);
+    /*
+      ⚠️ deps가 **값**이어야 한다(`q` 객체가 아니라 `cueText`·`answerId`).
+         `questions`는 `buildAppendixLeaves`가 렌더마다 새로 만드는 배열이라(`buildListenQuestions`)
+         `q`의 identity가 매 렌더 바뀐다 → 종전엔 같은 낱말을 **렌더 수만큼 다시 재생**했다
+         (실측: 진입 몇 초에 30건). 값으로 바꾸면 낱말이 진짜 바뀔 때만 한 번 운다.
+    */
+  }, [answerId, cueText, active, play]);
 
   const pick = useCallback(
     (id: string, word: string) => {
@@ -108,7 +133,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   /** 맞힌 낱말이 책에서 처음 나온 문장. 본문을 안 받았거나 못 찾으면 `null` → 뜻풀이로 물러선다. */
   const quote = pages ? bookQuoteFor(pages, q.answer.word) : null;
   // 들려주는 것 — 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
-  const clueText = clue === "gloss" ? q.answer.gloss : q.answer.word;
+  // (같은 값을 자동재생 effect도 쓴다 — 위 `cueText`. 두 벌로 두면 어긋난다.)
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
   /**
    * **좁은 페이지에서 풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
@@ -142,7 +167,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            */
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => { setTouched(true); void play(clueText); }}
+          onClick={() => { setTouched(true); void play(cueText); }}
           aria-label="낱말 다시 듣기"
           className={cn(
             // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
