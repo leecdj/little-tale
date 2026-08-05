@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { GameGlyph } from "@/components/GameGlyph";
+import { ANNOUNCE_MS } from "@/lib/previewLetterTiming";
 
 /**
  * PreviewOfferParcel — 미리보기 오퍼의 "반딧불 봉투" (편집장 결정 1-E · 3-A · 4-B, 2026-08-04)
@@ -54,6 +55,15 @@ const STARS = [
 
 /** 봉투가 열리는 연출의 길이 — CSS `ww-parcel-open`과 한 쌍이다(둘 중 하나만 바꾸면 어긋난다). */
 const OPEN_MS = 520;
+
+/**
+ * 편지 폭 — 모바일은 화면의 62%(≈240px), 데스크톱은 300px(편집장 결정 3-A, 2026-08-05).
+ *
+ * ⚠️ 상한을 그림(24rem=384px)보다 **작게** 유지한다. 같아지면 편지가 열려도 크기가 안 변해
+ * 개봉이 "더 커지는 사건"이 아니라 단순 교체로 읽힌다(360px 안이 이 이유로 밀렸다).
+ * 대기와 개봉 오버레이가 **같은 값**을 써야 봉투가 제자리에서 부푼다 — 그래서 상수다.
+ */
+const LETTER_W = "w-[62%] max-w-[15rem] sm:max-w-[18.75rem]";
 
 /**
  * 편지 본체 — 도착·대기가 같은 사물을 공유하고 빛의 세기만 다르다.
@@ -143,6 +153,19 @@ export const PreviewOfferParcel = ({
    */
   const sawGenerating = useRef(phase === "generating");
   if (phase === "generating") sawGenerating.current = true;
+  /**
+   * [결정 1-A] 말이 먼저, 편지가 나중. 카드가 붙는 순간 봉투까지 같이 뜨면 "말한 것"과
+   * "온 것"이 동시라 편지가 튀어나온 것으로 읽힌다(2026-08-05 편집장 실사용 지적).
+   * 문구만 먼저 두고 ANNOUNCE_MS 뒤에 봉투를 붙인다 — 지연이 아니라 **순서**를 만드는 것이다.
+   * 이미 done으로 복원된 카드는 기다릴 것이 없다.
+   */
+  const [letterVisible, setLetterVisible] = useState(phase === "done");
+  useEffect(() => {
+    if (phase !== "generating" || letterVisible) return;
+    const id = window.setTimeout(() => setLetterVisible(true), ANNOUNCE_MS);
+    return () => window.clearTimeout(id);
+  }, [phase, letterVisible]);
+
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     if (phase !== "done" || !sawGenerating.current) return;
@@ -159,10 +182,10 @@ export const PreviewOfferParcel = ({
         </p>
       ) : null}
 
-      {phase === "generating" && (
+      {phase === "generating" && letterVisible && (
         <>
           <div
-            className="ww-parcel-arrive w-[62%] max-w-[15rem]"
+            className={`ww-parcel-arrive ${LETTER_W}`}
             role="progressbar"
             aria-valuenow={Math.round(previewProgress)}
             aria-valuemin={0}
@@ -203,17 +226,18 @@ export const PreviewOfferParcel = ({
                 aria-hidden
                 className="pointer-events-none absolute inset-0 flex items-center justify-center motion-reduce:hidden"
               >
-                <span className="ww-parcel-open block w-[62%] max-w-[15rem]">
+                <span className={`ww-parcel-open block ${LETTER_W}`}>
                   <Parcel lit={1} breathing={false} />
                 </span>
               </span>
             )}
           </div>
           {previewStoryText ? (
-            /* [2026-08-05] 티저 산문이 챗 배경 위에 그냥 얹혀 있어 그림에 밀렸다. 종이 위에
-               올려 **읽는 자리**로 만든다 — 봉투와 같은 종이+금 언어라 편지에서 꺼낸 쪽지로 읽힌다.
-               색은 토큰만(paper·gold) — DESIGN.md 하드코딩 금지. */
-            <p className="rounded-xl border border-gold/35 bg-paper px-4 py-3 text-center text-base leading-relaxed text-foreground shadow-[0_2px_10px_-6px_hsl(28_40%_30%/0.55)] break-keep">
+            /* [결정 2-B 2026-08-05] 하얀 패널을 뺀다 — 판을 깔면 글자가 아니라 **판**이 보이고,
+               그림 바로 아래에 또 하나의 사각형이 생겨 시선이 둘로 갈렸다(편집장 실사용 지적).
+               배경 없이 글자 자체로 도드라지게 한다: 굵기 + 종이색 밑빛 + 옅은 그림자
+               (그림책 표지 글자의 문법). 규칙은 `.ww-teaser-line` 한 곳에 있다. */
+            <p className="ww-teaser-line break-keep text-center text-[17px] font-bold leading-relaxed text-foreground sm:text-lg">
               {previewStoryText}
             </p>
           ) : null}
