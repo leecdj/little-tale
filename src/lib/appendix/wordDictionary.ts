@@ -82,7 +82,7 @@ const NATURE_FLOWERS: WordEntry[] = [
   { id: "n-flower-seureureu", word: "스르르", role: "distinctive", pos: "의태어",
     gloss: "소리 없이 부드럽게 풀리거나 열리는 모습이에요.",
     syllables: ["스", "르", "르"], onsetKey: "스", partnerIds: ["n-flower-kkotip"] },
-  { id: "n-flower-banditbul", word: "반딧불이", role: "distinctive", pos: "명사",
+  { id: "n-flower-banditbul", branch: 1, word: "반딧불이", role: "distinctive", pos: "명사",
     gloss: "밤에 꽁무니에서 빛을 내며 나는 작은 벌레예요.",
     syllables: ["반", "딧", "불", "이"], onsetKey: "반", partnerIds: ["n-flower-kkambak"] },
   { id: "n-flower-eoseureum", word: "어스름", role: "distinctive", pos: "명사",
@@ -185,9 +185,12 @@ const ADV_FOREST: WordEntry[] = [
   { id: "a-forest-iyagi", word: "이야기", role: "distinctive", pos: "명사",
     gloss: "겪은 일이나 지어낸 일을 말로 들려주는 거예요.",
     syllables: ["이", "야", "기"], onsetKey: "이", partnerIds: ["a-forest-doran"] },
+  // [교차목표 정리 2026-08-05] 아기 토끼는 **B분기(아기 토끼 구출)의 인물**이다.
+  // A분기(보물 찾기) 산문에서 토끼를 걷어냈으므로 이 표제어도 B에만 붙인다 —
+  // 안 붙이면 A권 산문에 없는 낱말을 부록이 요구해 저작 게이트가 막는다.
   { id: "a-forest-tokkine", word: "토끼네", role: "distinctive", pos: "명사",
     gloss: "토끼가 사는 집이나 토끼네 식구를 말해요.",
-    syllables: ["토", "끼", "네"], onsetKey: "토", partnerIds: ["a-forest-dagagan"] },
+    syllables: ["토", "끼", "네"], onsetKey: "토", partnerIds: ["a-forest-dagagan"], branch: 1 },
   { id: "a-forest-dagagan", word: "다가간", role: "distinctive", pos: "동사",
     gloss: "가까이 걸어서 간 거예요.",
     syllables: ["다", "가", "간"], onsetKey: "다", partnerIds: ["a-forest-tokkine"] },
@@ -269,7 +272,9 @@ const ADV_CAVE: WordEntry[] = [
   { id: "a-cave-meari", word: "메아리", role: "distinctive", pos: "명사",
     gloss: "소리가 부딪쳐 되돌아오는 거예요.",
     syllables: ["메", "아", "리"], onsetKey: "메", partnerIds: ["a-cave-banjjakdol"] },
-  { id: "a-cave-banjjakdol", word: "반짝돌", role: "distinctive", pos: "명사",
+  // [교차목표 정리 2026-08-05] 반짝돌은 **B분기(반짝돌 찾기)의 물건**이다. A분기(수정 방 찾기)
+  //   산문에서 걷어냈으므로 B에만 붙인다. (같은 사정 = a-forest-tokkine)
+  { id: "a-cave-banjjakdol", word: "반짝돌", role: "distinctive", pos: "명사", branch: 1,
     gloss: "빛을 받으면 반짝 빛나는 돌이에요.",
     syllables: ["반", "짝", "돌"], onsetKey: "반", partnerIds: ["a-cave-meari"] },
   { id: "a-cave-eoreun", word: "어른어른", role: "distinctive", pos: "의태어",
@@ -374,16 +379,16 @@ const MAGIC_POND: WordEntry[] = [
   { id: "m-pond-josim", word: "조심조심", role: "distinctive", pos: "부사",
     gloss: "다치거나 망가뜨릴까 봐 아주 살피면서 하는 모습이에요.",
     syllables: ["조", "심", "조", "심"], onsetKey: "조", partnerIds: ["m-pond-mungori"] },
-  { id: "m-pond-jamulsoe", word: "자물쇠", role: "distinctive", pos: "명사",
+  { id: "m-pond-jamulsoe", branch: 1, word: "자물쇠", role: "distinctive", pos: "명사",
     gloss: "문이나 상자를 잠가서 아무나 못 열게 하는 물건이에요.",
     syllables: ["자", "물", "쇠"], onsetKey: "자", partnerIds: ["m-pond-mungori"] },
-  { id: "m-pond-munjigi", word: "문지기", role: "distinctive", pos: "명사",
+  { id: "m-pond-munjigi", branch: 1, word: "문지기", role: "distinctive", pos: "명사",
     gloss: "문 앞을 지키면서 드나드는 것을 살피는 이예요.",
     syllables: ["문", "지", "기"], onsetKey: "문", partnerIds: ["m-pond-jamulsoe"] },
-  { id: "m-pond-mungori", word: "문고리", role: "distinctive", pos: "명사",
+  { id: "m-pond-mungori", branch: 1, word: "문고리", role: "distinctive", pos: "명사",
     gloss: "문을 열고 닫을 때 손으로 잡는 부분이에요.",
     syllables: ["문", "고", "리"], onsetKey: "문", partnerIds: ["m-pond-kkiik"] },
-  { id: "m-pond-kkiik", word: "끼이익", role: "distinctive", pos: "의태어",
+  { id: "m-pond-kkiik", branch: 1, word: "끼이익", role: "distinctive", pos: "의태어",
     gloss: "무거운 문이 천천히 열릴 때 길게 나는 소리예요.",
     syllables: ["끼", "이", "익"], onsetKey: "끼", partnerIds: ["m-pond-munteum"] },
   { id: "m-pond-jeomanchi", word: "저만치", role: "distinctive", pos: "부사",
@@ -395,7 +400,25 @@ const MAGIC_POND: WordEntry[] = [
   { id: "m-pond-ikki", word: "이끼", role: "distinctive", pos: "명사",
     gloss: "축축한 돌이나 나무에 붙어 자라는 아주 작고 푸른 풀이에요.",
     syllables: ["이", "끼"], onsetKey: "이", partnerIds: ["m-pond-sideul"] },
-  { id: "m-pond-munteum", word: "문틈", role: "distinctive", pos: "명사",
+  // [교차목표 정리 2026-08-05] 문 어휘(자물쇠·문지기·문고리·끼이익·문틈)는 **B분기(커다란 문 열기)**의
+  //   물건이다. A분기(소원 꽃 피우기) 산문에서 문 서브플롯을 걷어냈으므로 B에만 붙인다.
+  //   그만큼 줄어든 A 풀은 아래 두 낱말로 채운다(둘 다 새 A 산문에 실재).
+  //   같은 사정 = a-forest-tokkine · a-cave-banjjakdol · m-castle-mokdori.
+  // [교차목표 정리 2026-08-05] 분기 보충 — 안 고른 목표 전용 표제어에 꼬리표를 달면서 줄어든
+  //   그 분기의 풀을 새 산문에 실재하는 낱말로 9개까지 채운다(테스트: 분기마다 고유어 9개 이상).
+  { id: "m-pond-mulgyeol", word: "물결", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "바람이나 움직임에 물이 오르내리며 생기는 주름이에요.",
+    syllables: ["물", "결"], onsetKey: "물", partnerIds: ["m-pond-yeonip"] },
+  { id: "m-pond-mulbit", word: "물빛", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "물이 머금은 맑고 푸르스름한 빛깔이에요.",
+    syllables: ["물", "빛"], onsetKey: "물", partnerIds: ["m-pond-mulgyeol"] },
+  { id: "m-pond-yeonip", word: "연잎", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "연꽃의 넓고 동그란 잎이에요. 물 위에 둥둥 떠 있어요.",
+    syllables: ["연", "잎"], onsetKey: "연", partnerIds: ["m-pond-hangaunde"] },
+  { id: "m-pond-bitgaru", word: "빛가루", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "빛이 아주 작은 알갱이처럼 반짝이며 날리는 거예요.",
+    syllables: ["빛", "가", "루"], onsetKey: "빛", partnerIds: ["m-pond-yeonip"] },
+  { id: "m-pond-munteum", branch: 1, word: "문틈", role: "distinctive", pos: "명사",
     gloss: "문과 문틀 사이에 생긴 좁은 사이예요.",
     syllables: ["문", "틈"], onsetKey: "문", partnerIds: ["m-pond-kkiik"] },
 ];
@@ -423,7 +446,7 @@ const MAGIC_CASTLE: WordEntry[] = [
   { id: "m-castle-ppuing", word: "뿌잉뿌잉", role: "distinctive", pos: "의태어",
     gloss: "말랑한 것이 눌렸다가 되튀어 오를 때 나는 소리예요.",
     syllables: ["뿌", "잉", "뿌", "잉"], onsetKey: "뿌", partnerIds: ["m-castle-mikkeul"] },
-  { id: "m-castle-mokdori", word: "목도리", role: "distinctive", pos: "명사",
+  { id: "m-castle-mokdori", branch: 1, word: "목도리", role: "distinctive", pos: "명사",
     gloss: "추울 때 목에 둘러 따뜻하게 하는 물건이에요.",
     syllables: ["목", "도", "리"], onsetKey: "목", partnerIds: ["m-castle-pareureu"] },
   { id: "m-castle-simsul", word: "심술", role: "distinctive", pos: "명사",
@@ -473,13 +496,18 @@ const FAM_KITCHEN: WordEntry[] = [
   { id: "f-kitchen-jomul", word: "조물조물", role: "distinctive", pos: "의태어",
     gloss: "작은 것을 손가락으로 자꾸 주무르는 모습이에요.",
     syllables: ["조", "물", "조", "물"], onsetKey: "조", partnerIds: ["f-kitchen-banjuk"] },
-  { id: "f-kitchen-daerong", word: "대롱대롱", role: "distinctive", pos: "의태어",
+  // [교차목표 정리 2026-08-05] 분기 보충 — 안 고른 목표 전용 표제어에 꼬리표를 달면서 줄어든
+  //   그 분기의 풀을 새 산문에 실재하는 낱말로 9개까지 채운다(테스트: 분기마다 고유어 9개 이상).
+  { id: "f-kitchen-jugeok", word: "주걱", role: "distinctive", pos: "명사", branch: 0,
+    gloss: "밥이나 반죽을 뜨고 젓는 납작한 도구예요.",
+    syllables: ["주", "걱"], onsetKey: "주", partnerIds: ["f-kitchen-banjuk"] },
+  { id: "f-kitchen-daerong", branch: 1, word: "대롱대롱", role: "distinctive", pos: "의태어",
     gloss: "작은 것이 매달린 채 가볍게 흔들리는 모습이에요.",
     syllables: ["대", "롱", "대", "롱"], onsetKey: "대", partnerIds: ["f-kitchen-witae"] },
   { id: "f-kitchen-noreut", word: "노릇노릇", role: "distinctive", pos: "의태어",
     gloss: "잘 구워져서 먹음직한 노란빛이 도는 모습이에요.",
     syllables: ["노", "릇", "노", "릇"], onsetKey: "노", partnerIds: ["f-kitchen-gosohan"] },
-  { id: "f-kitchen-witae", word: "위태위태", role: "distinctive", pos: "부사",
+  { id: "f-kitchen-witae", branch: 1, word: "위태위태", role: "distinctive", pos: "부사",
     gloss: "곧 떨어지거나 넘어질 것 같아 마음이 조마조마한 모습이에요.",
     syllables: ["위", "태", "위", "태"], onsetKey: "위", partnerIds: ["f-kitchen-daerong"] },
   { id: "f-kitchen-saekkamake", word: "새까맣게", role: "distinctive", pos: "부사",
@@ -504,7 +532,15 @@ const FAM_KITCHEN: WordEntry[] = [
 
 // ── family / 마당 그네 (시드 2) ──────────────────────────────────────────
 const FAM_YARD: WordEntry[] = [
-  { id: "f-yard-beodung", word: "버둥버둥", role: "distinctive", pos: "의태어",
+  // [교차목표 정리 2026-08-05] 분기 보충 — 안 고른 목표 전용 표제어에 꼬리표를 달면서 줄어든
+  //   그 분기의 풀을 새 산문에 실재하는 낱말로 9개까지 채운다(테스트: 분기마다 고유어 9개 이상).
+  { id: "f-yard-jeopsi", word: "접시", role: "distinctive", pos: "명사", branch: 1,
+    gloss: "음식을 담는 넓적하고 얕은 그릇이에요.",
+    syllables: ["접", "시"], onsetKey: "접", partnerIds: ["f-yard-teotbat"] },
+  { id: "f-yard-daemun", word: "대문", role: "distinctive", pos: "명사", branch: 1,
+    gloss: "집으로 드나드는 큰 문이에요.",
+    syllables: ["대", "문"], onsetKey: "대", partnerIds: ["f-yard-jeopsi"] },
+  { id: "f-yard-beodung", branch: 0, word: "버둥버둥", role: "distinctive", pos: "의태어",
     gloss: "빠져나오려고 팔다리를 자꾸 마구 움직이는 모습이에요.",
     syllables: ["버", "둥", "버", "둥"], onsetKey: "버", partnerIds: ["f-yard-mudangbeolle"] },
   { id: "f-yard-chagok", word: "차곡차곡", role: "distinctive", pos: "부사",
@@ -516,7 +552,7 @@ const FAM_YARD: WordEntry[] = [
   { id: "f-yard-padak", word: "파닥파닥", role: "distinctive", pos: "의태어",
     gloss: "날개를 빠르게 자꾸 치는 모습이에요.",
     syllables: ["파", "닥", "파", "닥"], onsetKey: "파", partnerIds: ["f-yard-mudangbeolle"] },
-  { id: "f-yard-mudangbeolle", word: "무당벌레", role: "distinctive", pos: "명사",
+  { id: "f-yard-mudangbeolle", branch: 0, word: "무당벌레", role: "distinctive", pos: "명사",
     gloss: "등이 동그랗고 점이 박힌 작고 빨간 곤충이에요.",
     syllables: ["무", "당", "벌", "레"], onsetKey: "무", partnerIds: ["f-yard-jeommunui"] },
   { id: "f-yard-otmaemusae", word: "옷매무새", role: "distinctive", pos: "명사",
@@ -528,7 +564,7 @@ const FAM_YARD: WordEntry[] = [
   { id: "f-yard-kkachibal", word: "까치발", role: "distinctive", pos: "명사",
     gloss: "발뒤꿈치를 들고 발끝으로 서는 거예요.",
     syllables: ["까", "치", "발"], onsetKey: "까", partnerIds: ["f-yard-choinjong"] },
-  { id: "f-yard-jeommunui", word: "점무늬", role: "distinctive", pos: "명사",
+  { id: "f-yard-jeommunui", branch: 0, word: "점무늬", role: "distinctive", pos: "명사",
     gloss: "동그란 점이 찍혀서 생긴 무늬예요.",
     syllables: ["점", "무", "늬"], onsetKey: "점", partnerIds: ["f-yard-mudangbeolle"] },
   { id: "f-yard-teotbat", word: "텃밭", role: "distinctive", pos: "명사",
@@ -686,7 +722,7 @@ const FRD_PICNIC: WordEntry[] = [
   { id: "d-picnic-deonggeureoni", word: "덩그러니", role: "distinctive", pos: "부사",
     gloss: "둘레에 아무것도 없이 혼자만 남아 있는 모습이에요.",
     syllables: ["덩", "그", "러", "니"], onsetKey: "덩", partnerIds: ["d-picnic-dotjari"] },
-  { id: "d-picnic-namutgaji", word: "나뭇가지", role: "distinctive", pos: "명사",
+  { id: "d-picnic-namutgaji", branch: 0, word: "나뭇가지", role: "distinctive", pos: "명사",
     gloss: "나무의 줄기에서 갈라져 뻗어 나온 부분이에요.",
     syllables: ["나", "뭇", "가", "지"], onsetKey: "나", partnerIds: ["d-picnic-suuisa"] },
   { id: "d-picnic-dudungsil", word: "두둥실", role: "distinctive", pos: "의태어",
@@ -698,7 +734,12 @@ const FRD_PICNIC: WordEntry[] = [
   { id: "d-picnic-dotjari", word: "돗자리", role: "distinctive", pos: "명사",
     gloss: "바닥에 펴고 앉으라고 짜서 만든 깔개예요.",
     syllables: ["돗", "자", "리"], onsetKey: "돗", partnerIds: ["d-picnic-deonggeureoni"] },
-  { id: "d-picnic-suuisa", word: "수의사", role: "distinctive", pos: "명사",
+  // [교차목표 정리 2026-08-05] 분기 보충 — 안 고른 목표 전용 표제어에 꼬리표를 달면서 줄어든
+  //   그 분기의 풀을 새 산문에 실재하는 낱말로 9개까지 채운다(테스트: 분기마다 고유어 9개 이상).
+  { id: "d-picnic-dosirak", word: "도시락", role: "distinctive", pos: "명사", branch: 1,
+    gloss: "밖에서 먹으려고 그릇에 싸 온 밥이에요.",
+    syllables: ["도", "시", "락"], onsetKey: "도", partnerIds: ["d-picnic-dotjari"] },
+  { id: "d-picnic-suuisa", branch: 0, word: "수의사", role: "distinctive", pos: "명사",
     gloss: "아픈 동물을 치료해 주는 사람이에요.",
     syllables: ["수", "의", "사"], onsetKey: "수", partnerIds: ["d-picnic-antakkapge"] },
   { id: "d-picnic-kkomkkomhi", word: "꼼꼼히", role: "distinctive", pos: "부사",
@@ -790,13 +831,18 @@ const GRW_ARTROOM: WordEntry[] = [
     syllables: ["도", "화", "지"], onsetKey: "도", partnerIds: ["g-art-butkkeut"] },
   // ⚠️ 뜻풀이를 `폭신한`(a-forest-poksin)과 다르게 쓴다 — 같으면 TTS 텍스트가 겹쳐
   //    씨딩 대상이 표제어×2에서 줄고, `appendixAudio.test.ts`의 불변식이 깨진다.
-  { id: "g-art-mallanghan", word: "말랑한", role: "distinctive", pos: "형용사",
+  // [교차목표 정리 2026-08-05] 분기 보충 — 안 고른 목표 전용 표제어에 꼬리표를 달면서 줄어든
+  //   그 분기의 풀을 새 산문에 실재하는 낱말로 9개까지 채운다(테스트: 분기마다 고유어 9개 이상).
+  { id: "g-art-mulgam", word: "물감", role: "distinctive", pos: "명사", branch: 1,
+    gloss: "물에 풀어서 색을 칠하는 재료예요.",
+    syllables: ["물", "감"], onsetKey: "물", partnerIds: ["g-art-dohwaji"] },
+  { id: "g-art-mallanghan", branch: 0, word: "말랑한", role: "distinctive", pos: "형용사",
     gloss: "누르면 쏙 들어갔다가 도로 올라오는 느낌이에요.",
     syllables: ["말", "랑", "한"], onsetKey: "말", partnerIds: ["g-art-chalheuk"] },
   { id: "g-art-geunsahan", word: "근사한", role: "distinctive", pos: "형용사",
     gloss: "보기에 아주 멋지고 그럴듯한 모습이에요.",
     syllables: ["근", "사", "한"], onsetKey: "근", partnerIds: ["g-art-dohwaji"] },
-  { id: "g-art-paldari", word: "팔다리", role: "distinctive", pos: "명사",
+  { id: "g-art-paldari", branch: 0, word: "팔다리", role: "distinctive", pos: "명사",
     gloss: "두 팔과 두 다리를 함께 이르는 말이에요.",
     syllables: ["팔", "다", "리"], onsetKey: "팔", partnerIds: ["g-art-chalheuk"] },
   { id: "g-art-chalheuk", word: "찰흙", role: "distinctive", pos: "명사",

@@ -212,15 +212,16 @@ test("[증분2] 캐릭터형 goal은 keyCharacters에 helpee 방출, 사물 goal
   });
   const kc1 = (withHelpee.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
   assert.ok(kc1.some((c) => c.role === "helpee" && c.name === "아기 토끼"), "goal.1 → helpee 아기 토끼");
-  // [uncast 승격 2026-07-30] adventure 사물 goal들엔 동행 토끼 helpee가 배정됐다(CEO 실발견 —
-  // 프로즈에 동행·발화하는 생물의 그림 누락 수정). 음성 케이스는 여전히 helpee가 없는
-  // 자기성취형 goal(growth)로 유지 — "helpee는 팔레트가 단일 소스"라는 계약 자체는 불변.
-  const promoted = buildAuthoredBookOutputs({
+  // [교차목표 정리 2026-08-05] **2026-07-30의 uncast 승격을 되돌렸다.** 그때는 사물 goal의
+  // 산문에도 아기 토끼가 동행·발화해서 cast에 올렸다. 지금은 편집장 판정으로 **사물 goal의 책에서
+  // 토끼를 통째로 걷어냈으므로**, cast에 남겨 두면 그림 파이프라인이 본문에 없는 토끼를 그린다
+  // ("목록의 캐릭터는 반드시 그린다" 계약). 그래서 이 테스트가 제 이름대로 돌아왔다 — 사물 goal은 미방출.
+  const objectGoal = buildAuthoredBookOutputs({
     theme: "adventure", variationSeed: 0, heroName: "별이",
     allAnswers: [{ question: "q", answer: "보물 찾기", optionId: "adventure.goal.0" }],
   });
-  const kcP = (promoted.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
-  assert.ok(kcP.some((c) => c.role === "helpee" && c.name === "아기 토끼"), "승격된 사물 goal → 동행 토끼 helpee");
+  const kcP = (objectGoal.factPack as { keyCharacters: Array<{ name: string; role: string }> }).keyCharacters;
+  assert.ok(!kcP.some((c) => c.role === "helpee"), "사물 goal(보물 찾기)은 helpee 미방출 — 본문에 토끼가 없다");
   const noHelpee = buildAuthoredBookOutputs({
     theme: "growth", variationSeed: 0, heroName: "별이",
     allAnswers: [{ question: "q", answer: "책 한 권 끝까지 읽기", optionId: "growth.goal.0" }],
