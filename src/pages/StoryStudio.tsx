@@ -2054,11 +2054,16 @@ const StoryStudio = () => {
     // 첫 질문 생성(=LLM 호출)도 건너뛴다 — 검수 대상은 팝업이지 챗이 아니다.
     if (devPopupKey) return;
     if (!character) {
-      toast({
-        title: "캐릭터를 찾을 수 없습니다",
-        description: "캐릭터를 먼저 선택해주세요.",
-        variant: "destructive",
-      });
+      /**
+       * 🔴 **조용히 홈으로 보낸다 — 빨간 토스트를 띄우지 않는다**(편집장 2026-08-05).
+       *
+       * 여기 오는 사람은 잘못한 게 없다. 폰이 꺼졌다 켜졌거나, 어제 열어 둔 링크를 다시
+       * 눌렀거나, 주소를 직접 쳤을 뿐이다(`location.state`도 `pendingStoryStart`도 없는 상태).
+       * 그 사람에게 랜딩 위에 "캐릭터를 찾을 수 없습니다"를 띄우면, **처음 보는 화면에서
+       * 실패부터 읽는다** — 홈은 그 자체가 "여기서 시작하세요"라서 안내가 필요 없다.
+       *
+       * 없어진 것은 문구뿐이고 이동은 그대로다(가드는 유지).
+       */
       navigate('/');
       return;
     }
@@ -3554,7 +3559,8 @@ const StoryStudio = () => {
               }}
               aria-pressed={readAloud}
               aria-label={readAloud ? "읽어주기 끄기" : "읽어주기 켜기"}
-              className={`h-9 w-9 p-0 rounded-xl touch-target ${readAloud ? "text-primary bg-primary/5" : "text-muted-foreground opacity-40"}`}
+              // 🔴 hover 색을 **상태 색으로 고정**한다 — 이유는 아래 배경음 버튼 주석 참조.
+              className={`h-9 w-9 p-0 rounded-xl touch-target ${readAloud ? "text-primary bg-primary/5 hover:text-primary hover:bg-primary/10" : "text-muted-foreground opacity-40 hover:text-muted-foreground hover:bg-muted/50"}`}
             >
               {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </Button>
@@ -3564,7 +3570,20 @@ const StoryStudio = () => {
               onClick={sfx.toggleMuted}
               aria-label={sfx.muted ? "소리 켜기 (배경음악·효과음)" : "소리 끄기 (배경음악·효과음)"}
               aria-pressed={!sfx.muted}
-              className={`h-9 w-9 p-0 rounded-xl touch-target ${sfx.muted ? "text-muted-foreground opacity-40" : "text-primary bg-primary/5"}`}
+              /**
+               * 🔴 [2026-08-05 편집장 "소리랑 배경음 버튼 색이 다르다"] hover 색을 **상태 색으로
+               * 고정**한다.
+               *
+               * `variant="ghost"`는 `hover:bg-muted/50 hover:text-foreground`를 달고 온다.
+               * 데스크탑에선 커서가 떠나면 풀리지만, **터치 기기는 탭한 요소가 :hover에 붙잡힌다**
+               * (다른 곳을 탭할 때까지). 그래서 아이가 이 버튼을 켜 놓고도 **회색+짙은 글씨**로
+               * 보였다 — 옆 읽어주기 버튼은 코랄인데 이쪽만 꺼진 것처럼 보이는, 정확히 그 증상.
+               * (CDP 실측: 커서를 올린 채 `color: rgb(59,50,43)` → 치우면 `rgb(236,112,81)`.)
+               *
+               * hover를 상태와 같은 색으로 덮으면 `cn`(tailwind-merge)이 ghost의 hover를 지운다.
+               * 배경만 5%→10%로 살짝 짙어져 데스크탑 피드백은 남고, **색은 절대 거짓말하지 않는다.**
+               */
+              className={`h-9 w-9 p-0 rounded-xl touch-target ${sfx.muted ? "text-muted-foreground opacity-40 hover:text-muted-foreground hover:bg-muted/50" : "text-primary bg-primary/5 hover:text-primary hover:bg-primary/10"}`}
             >
               <Music className="w-4 h-4" />
             </Button>
