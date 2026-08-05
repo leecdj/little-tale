@@ -2,7 +2,14 @@
  * [게임화 · 보상 순간 B] 이야기 조각 트래커 — 하단 중앙(선택카드 위 줄, 아이 시선 안).
  * **채울 자리 5개가 처음부터 보인다**(빈 슬롯도 또렷한 홈). 조각이 채워질수록 커지고·연결선이
  * 그려지고·발광이 강해진다(화려함 escalation). 4개 차면 "거의 다!" (하나 남음=Q10),
- * 5개 다 차면 금빛 맥동 — 5번째는 Q10에서 채워지며 조각들이 수렴해 책이 태어난다(SceneInterstitial).
+ * 5개 다 차면 **마지막 조각 색으로** 맥동 — 5번째는 Q10에서 채워지며 조각들이 수렴해
+ * 책이 태어난다(SceneInterstitial).
+ *
+ * 🔴 **완성 색을 여기 적지 않는다**(2026-08-05). 종전엔 주석도 코드도 "금빛"으로 박혀 있었다.
+ *    조각 색 순서가 무지개로 바뀌자(`rewardPieces.ts`) **gem은 하늘색인데 그 gem을 감싸는
+ *    완성 배지·발광만 금색으로 남아** 한 컴포넌트 안에서 색이 어긋났다. 이 파일엔 테스트가
+ *    없어서 CI도, 부록 범위였던 브라우저 검증도 못 잡았다(리뷰어가 잡았다).
+ *    완성 색은 언제나 `FINALE_TOKEN` = 마지막 조각 색이다 — 한 곳에서 끌어온다.
  *
  * 힌트카드와 자리 안 겹침(위 줄) — 게다가 조각 모임은 선택 '후'라 힌트카드가 사라진 뒤다(시간 분리).
  * fly-to 대상: 각 슬롯 gem에 [data-reward-slot={i}] — MomentReward가 실측해 조각을 '꽂는다'.
@@ -10,7 +17,7 @@
  */
 import { m } from "motion/react";
 import { cn } from "@/lib/utils";
-import { GEM_PATH, pieceColor, pieceGlow, TOTAL_PIECES } from "@/lib/rewardPieces";
+import { FINALE_TOKEN, GEM_PATH, pieceColor, pieceGlow, TOTAL_PIECES } from "@/lib/rewardPieces";
 
 interface PieceTrackerProps {
   /** 채워진 조각 수 0~5. */
@@ -55,7 +62,8 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
         style={{
           color: "hsl(var(--foreground) / 0.82)",
           background: "hsl(var(--card) / 0.9)",
-          borderColor: all ? "hsl(var(--gold) / 0.55)" : "hsl(var(--primary) / 0.28)",
+          // 완성 테두리 = **마지막 조각 색**(위 주석). 색 이름을 여기 박으면 순서가 바뀔 때 어긋난다.
+          borderColor: all ? `hsl(var(${FINALE_TOKEN}) / 0.55)` : "hsl(var(--primary) / 0.28)",
           boxShadow: "0 1px 4px hsl(var(--ink) / 0.12)",
         }}
         initial={false}
@@ -75,7 +83,8 @@ export const PieceTracker = ({ completed, className }: PieceTrackerProps) => {
         style={{
           background: "hsl(var(--card) / 0.42)",
           boxShadow: "0 1px 6px hsl(var(--ink) / 0.08)",
-          ...(all ? { filter: "drop-shadow(0 0 12px hsl(var(--gold) / 0.6))" } : {}),
+          // 완성 발광도 마지막 조각 색 — gem은 그 색으로 그려지는데 발광만 다른 색이면 어긋나 보인다.
+          ...(all ? { filter: `drop-shadow(0 0 12px hsl(var(${FINALE_TOKEN}) / 0.6))` } : {}),
         }}
         role="progressbar"
         aria-valuenow={done}
