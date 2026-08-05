@@ -17,22 +17,44 @@
  *   2) 세보기:  node scripts/reset_all_user_data.ts
  *   3) 지우기:  node scripts/reset_all_user_data.ts --execute
  *   4) 끝나면 `.env`에서 그 줄을 지운다.
+ *
+ * 부가 플래그:
+ *   --inspect          계정·결제 원장을 먼저 눈으로 본다(무엇을 지우는지 판단용).
+ *   --accept-unknown   스키마 대조가 낯선 테이블을 찾아도 진행한다(아래 checkSchemaDrift).
  */
 import { readFileSync } from "fs";
+import { tablesFromOpenApi, unknownTables } from "./reset_schema_guard.ts";
 
 const EXECUTE = process.argv.includes("--execute");
+/** 스키마 대조가 낯선 테이블을 찾았을 때, 그걸 **알고도** 진행한다는 명시적 승인. */
+const ACCEPT_UNKNOWN = process.argv.includes("--accept-unknown");
 
-/** 삭제 순서 = 참조 역순. 앞이 먼저 지워져야 뒤가 안 걸린다. */
+/**
+ * 삭제 순서 = 참조 역순. 앞이 먼저 지워져야 뒤가 안 걸린다.
+ * ⚠️ 여기 없는 테이블은 **살아남는다.** 그걸 사람이 기억하게 두지 않으려고 아래
+ * `checkSchemaDrift`가 DB에 실제로 있는 테이블과 대조한다.
+ */
 const TABLES = [
   "story_shares",
   "payment_orders",
   "survey_comments",
   "funnel_events",
+  // emotion_journals → child_profiles 참조. stories와 같은 층이라 여기 둔다.
+  // (2026-08-05 추가 — 그전까지 목록에 없어서 **유일하게 살아남던 테이블**이다.)
+  "emotion_journals",
   "stories",
   "child_profiles",
   "profiles",
   "tts_usage",
 ];
+
+/**
+ * 사용자 데이터가 **아니라서** 일부러 안 지우는 테이블. 비워 두지 말고 이유를 적는다 —
+ * 이 목록이 곧 "왜 안 지우나"에 대한 답이고, 스키마 대조가 여기 있는 이름은 조용히 넘긴다.
+ */
+const NOT_USER_DATA: Record<string, string> = {
+  // 지금은 없다. 시드 코퍼스·설정표를 테이블로 옮기게 되면 여기에 이름과 이유를 적는다.
+};
 
 const BUCKETS = [
   { name: "character-portraits", keepPrefixes: [] as string[] },
@@ -91,6 +113,21 @@ async function anyColumn(table: string): Promise<string | null> {
   if (!rows.length) return null; // 빈 테이블 — 지울 것이 없다
   const notNull = Object.keys(rows[0]).find((k) => rows[0][k] !== null);
   return notNull ?? Object.keys(rows[0])[0] ?? null;
+}
+
+/**
+ * 스키마 대조 — **이 스크립트가 낡았는지를 DB에게 묻는다.**
+ * 판정 로직은 `reset_schema_guard.ts`(순수·테스트 동반)에 있고, 여기서는 조회만 한다.
+ *
+ * 조회 실패는 `checked: false`로 구분한다 — 그걸 "모르는 테이블 0개"로 뭉개면
+ * 네트워크 문제가 "전부 알고 있다"로 둔갑한다.
+ */
+async function checkSchemaDrift(): Promise<{ unknown: string[]; checked: boolean }> {
+  const r = await rest("/rest/v1/");
+  if (!r.ok) return { unknown: [], checked: false };
+  const exposed = tablesFromOpenApi(await r.json());
+  if (!exposed) return { unknown: [], checked: false };
+  return { unknown: unknownTables(exposed, TABLES, Object.keys(NOT_USER_DATA)), checked: true };
 }
 
 async function clearTable(table: string): Promise<string> {
@@ -195,6 +232,16 @@ for (const b of BUCKETS) {
 console.log("\n■ DB 테이블");
 for (const t of TABLES) console.log(`  ${t.padEnd(22)} ${String(await countRows(t)).padStart(6)}행`);
 
+// 목록이 DB보다 낡았는지 **DB에게 묻는다.** 사람이 기억할 일로 남기지 않는다.
+const drift = await checkSchemaDrift();
+if (!drift.checked) {
+  console.log("\n  ⚠️ 스키마 대조를 못 했습니다(REST 스펙 조회 실패). 목록이 최신인지 직접 확인하세요.");
+} else if (drift.unknown.length) {
+  console.log(`\n  ⚠️ 이 스크립트가 모르는 테이블 ${drift.unknown.length}개 — **지워지지 않고 남습니다**`);
+  for (const t of drift.unknown) console.log(`     · ${t}`);
+  console.log("     고침: TABLES에 추가하거나, 사용자 데이터가 아니면 NOT_USER_DATA에 이유와 함께 적으세요.");
+}
+
 const users = await listUsers();
 const anon = users.filter((u) => u.is_anonymous).length;
 console.log(`\n■ 계정  총 ${users.length}개  (익명 ${anon} · 정식 ${users.length - anon})`);
@@ -202,6 +249,17 @@ console.log(`\n■ 계정  총 ${users.length}개  (익명 ${anon} · 정식 ${u
 if (!EXECUTE) {
   console.log("\n지우려면: node scripts/reset_all_user_data.ts --execute");
   process.exit(0);
+}
+
+/**
+ * 낯선 테이블이 있으면 **여기서 멈춘다.**
+ * 경고만 하고 지나가면 아무도 안 읽는다(경고는 스크롤 위로 사라진다). 다만 급할 때
+ * 막히면 안 되므로 탈출구는 플래그 하나다 — "봤고, 알고도 진행한다"는 기록이 된다.
+ */
+if (drift.unknown.length && !ACCEPT_UNKNOWN) {
+  console.log("\n⛔ 멈춥니다 — 위 테이블은 이 스크립트가 모르는 것이라 지워지지 않고 남습니다.");
+  console.log("   목록을 고치거나, 남겨도 된다고 판단했으면 --accept-unknown 를 붙여 다시 실행하세요.");
+  process.exit(1);
 }
 
 // 순서가 계약이다: 스토리지 → DB → 계정.
