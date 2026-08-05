@@ -280,9 +280,10 @@ function crowdFor(page: number, theme?: string, seed?: number, background?: stri
 export function buildSceneSpecForPage(page: number, opts: {
   /** [V1] 그 시드의 곁가지 생물(critterFor). 없으면 블록 미탑재. */
   critter?: string;
-  /** [W1] 군중 판정에 쓴다 — 저작된 군중 쪽은 (theme, seed)로 찾는다. */
+  /** [W1·G1] 군중 판정과 내면 외화 조회에 쓴다. */
   theme?: string;
   seed?: number;
+  branch?: number;
   beat: string;
   /**
    * [D19 2026-08-04] **아이가 읽는 글.** 있으면 이것이 장면의 진실이고, beat는 폴백이다.
@@ -341,5 +342,8 @@ export function buildSceneSpecForPage(page: number, opts: {
     ...(opts.scenery ? { scenery: opts.scenery } : {}),
     ...(opts.props?.length ? { props: opts.props } : {}),
     ...(opts.critter ? { critter: opts.critter } : {}),
+    ...(opts.theme !== undefined ? { theme: opts.theme } : {}),
+    ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
+    ...(opts.branch !== undefined ? { branch: opts.branch } : {}),
   };
 }
