@@ -1,5 +1,8 @@
 import { test, expect, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { readFileSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { PieceTheaterLoader } from './PieceTheaterLoader';
 import { THEATER_CAPTION, type TheaterPiece } from '@/lib/pieceTheater';
 
@@ -43,4 +46,26 @@ test('🔴 [연출②] 무대의 글자는 대기 문구 한 줄뿐이다', () =
   const texts = [...container.querySelectorAll('p, span')]
     .filter((el) => el.children.length === 0 && (el.textContent ?? '').trim().length > 0);
   expect(texts.map((el) => el.textContent?.trim())).toEqual([THEATER_CAPTION]);
+});
+
+test('🔴 [연출③] 지연 애니메이션(장막·물결)은 fill-mode backwards — delay 전 기본 스타일이 새면 흰 칸이 된다', () => {
+  const { container } = render(<PieceTheaterLoader pieces={PIECES} theme="adventure" />);
+  // 장막: 불투명 bg-paper라 backwards가 빠지면 자기 delay(0~2.1s)까지 카드를 통째로 덮는다
+  // (2026-08-06 CDP 픽셀 실측 — 편집장 스크린샷의 "흰 빈 칸"의 실체)
+  const veils = [...container.querySelectorAll<HTMLElement>('.animate-piece-flare-veil')];
+  expect(veils.length).toBe(PIECES.length);
+  for (const v of veils) expect(v.style.animationFillMode).toBe('backwards');
+  // 물결: delay 전 정지 링이 그대로 보이는 같은 결함
+  const ripples = [...container.querySelectorAll<HTMLElement>('.animate-piece-ripple')];
+  expect(ripples.length).toBeGreaterThan(0);
+  for (const r of ripples) expect(r.style.animationFillMode).toBe('backwards');
+});
+
+test('🔴 [연출④] 캐시된 이미지(onLoad 유실)도 마운트 즉시 정착해 세트가 열린다', () => {
+  // jsdom의 img는 complete=false라 여기선 ref 배선의 존재만 소스로 잠근다 —
+  // 타이밍 실측(1.5s 상한까지 비가시)은 2026-08-06 CDP 시계열이 근거.
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'PieceTheaterLoader.tsx'), 'utf8');
+  expect(src).toMatch(/el\.complete && el\.naturalWidth > 0\) settle\(\)/);
+  // 리셋은 렌더 중 동기여야 한다 — effect 리셋은 자식 ref 정착을 지운다
+  expect(src).toMatch(/prevCount !== count/);
 });

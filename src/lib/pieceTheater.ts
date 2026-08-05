@@ -14,7 +14,7 @@
  * 폐기 — 결말에 가까운 선택일수록 "방금 내가 만든 것"이라 대기 화면의 소유감이 강하다.
  * 게임·타이핑 턴이 섞여 카드가 5장 미만이면 있는 만큼만.
  */
-import { stripLeadingEmoji } from "./choiceCardArt.ts";
+import { choiceCardArt, stripLeadingEmoji } from "./choiceCardArt.ts";
 
 export interface TheaterPiece {
   /** choice-cards/{id}.webp 아트 키 — 없으면 렌더가 테마 글리프로 폴백 */
@@ -61,4 +61,22 @@ export function selectTheaterPieces(
 ): TheaterPiece[] {
   if (max <= 0) return [];
   return pieces.slice(-max);
+}
+
+/**
+ * 무대에 오를 조각들의 카드 아트 URL — **사전 디코드 대상 목록** (편집장 지시 2026-08-06).
+ *
+ * 카드 webp는 로컬 정적 에셋인데도 무대가 화면에 뜨는 순간에야 <img>가 네트워크 요청을
+ * 시작해, 첫 열람에서 조각이 한 장씩 늦게 도착했다("하나, 둘, 셋" — 동시 공개 게이트의
+ * 1.5s 상한을 넘기면 순차 팝인). 조각이 확정되는 즉시 이 목록을 preloadDecoded로 데워
+ * 두면 무대의 첫 프레임부터 5장이 함께 선다. 글리프 폴백 조각(아트 키 없음)은 기다릴
+ * 파일이 없으므로 목록에서 뺀다. 상한은 무대와 동일(THEATER_MAX_PIECES).
+ */
+export function theaterArtUrls(pieces: readonly TheaterPiece[]): string[] {
+  const urls: string[] = [];
+  for (const piece of pieces.slice(0, THEATER_MAX_PIECES)) {
+    const art = choiceCardArt({ id: piece.id });
+    if (art.kind === "image") urls.push(art.src);
+  }
+  return urls;
 }
