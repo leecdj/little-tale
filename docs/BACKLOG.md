@@ -56,6 +56,7 @@
 - [ ] **[이미지] 🟣 실플레이 QA 3건을 측정부터 재개한다** — ⓑ helpee 초상 실패 조용한 null 폴백(`PreviewStory.tsx:980`) ⓒ 포즈 드리프트 · 하얀 엣지 · 그림 속 글자(LLM 경로). 측정 하네스 재사용(`scripts/poc_side_char_consistency.ts`), 픽스는 별도 브랜치. `[확인법]` 측정 리포트 존재. (M)
 - [ ] **[정리] 미머지 잔존 브랜치 47개를 판정한다** (사용자 판정 / AI 실행) — 2026-08-03 실측 70→47(8/2 머지 소화). PR 없는 실험 + MERGED 고아 화석 혼재 — 삭제하면 작업이 사라지므로 일괄 금지, 살릴 것은 cherry-pick. **성공기준**: 미머지 잔존 ≤10. `[확인법]` `git branch -r --no-merged origin/main | wc -l` ≤10. (M)
 - [ ] **[XP] Experience S20 배치3(모바일 스와이프 넘김)을 설계부터 착수한다** — **선행 = 경계 페이월 설계**(무료 구간에서 어디까지 넘기나 — 설계 없이 붙이면 아이가 유료 페이지로 밀고 들어간다). **성공기준**: 무료 구간 스와이프 + 경계 페이월 시트, 유료 선행 노출 0. 진실 = `docs/audits/2026-07-26-experience-audit-plan.md`. (M)
+- [ ] **[XP] 그림 생성이 끝내 실패하면 이야기가 무음으로 끊긴다** — **[신규 2026-08-05 · ADR-0037 검수 중 발견, 이 변경의 회귀 아님]** `abandonPreviewCard`(`StoryStudio.tsx`)는 티저 이미지가 재시도까지 실패하면 **카드를 지우고** `void flushPendingQuestionAfterPreview()`로 다음 질문을 부른다 — 그런데 그 배달이 실패해도 아무도 안 본다(`void`). 성공 경로는 ADR-0037에서 재시도 갈래를 붙였지만 이쪽은 안 붙였다. 성격이 더 나쁘다: **카드까지 사라져 화면에 흔적이 0**이라 아이도 부모도 무슨 일이 있었는지 모른다(성공 경로는 최소한 그림이 남는다). 조치 = 같은 `deliverNextQuestionAfterPreview`를 태운다. **성공기준**: 이미지 실패 + 배달 실패에서 "응, 다시!" 버블이 뜬다. `[확인법]` `grep -n "void flushPendingQuestionAfterPreview" src/pages/StoryStudio.tsx` 0건. (S)
 - [ ] **[품질] companion 챗 카피 후속** — Q9 꼬리 다양화 · `seed_tts_corpus` 씨딩 단위 vs 런타임 키 불일치 확인. (S)
 - [ ] **[품질] sprout 북 폴리시 P2~P4** — 이미지 대사스트립·legacy 경계·자가치유 게이팅·존댓말 가드·호칭/premise/축하 디테일. (M)
 - [ ] **[품질] choice-consistency 전수 감사 + 자동 게이트** — 96 crisisSingle 중 ~12개만 대조됨. 게이트 후보 = goal×해결책 렌더 후 미선택 오브젝트 언급 검사. (L)

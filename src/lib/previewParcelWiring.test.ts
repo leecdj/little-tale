@@ -332,8 +332,16 @@ test("[0037] 배달이 끝내 실패해도 탈출구가 있다 — 버튼이 하
     studio.indexOf("const retryPreviewAdvance"),
   );
   assert.ok(deliver.length > 0, "배달 헬퍼를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
-  assert.match(deliver, /if \(ok\) return/, "flush 성공 여부를 안 본다 — 실패가 그대로 삼켜진다");
-  assert.match(deliver, /attempt === 1/, "T5와 달리 조용한 1회 자동 재시도가 없다");
+  assert.match(
+    deliver,
+    /shouldAutoRetryFirstQuestion\(result\.error, attempt\)/,
+    "오류 유형을 안 보고 자동 재시도한다 — 혼잡(429)에 재시도를 얹어 부하를 더한다(T5가 금지한 것)",
+  );
+  assert.match(
+    deliver,
+    /result\.ok \|\| result\.busy/,
+    "`busy`(다른 호출 처리 중)를 실패로 센다 — 더블탭에서 선행 호출이 성공하는 동안 안내가 뜬다",
+  );
   assert.match(deliver, /retryAction: "preview-advance"/, "끝내 실패했을 때의 재시도 버블이 없다");
   // 버튼이 실제로 그려지는지 — 배선이 빠지면 버블만 뜨고 탈출구가 없다.
   assert.match(chatLog, /msg\.retryAction === "preview-advance"/, "챗 로그가 이 재시도를 안 그린다");
