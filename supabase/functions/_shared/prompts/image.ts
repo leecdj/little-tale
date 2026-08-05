@@ -376,8 +376,56 @@ and never touches the characters. It is simply there, living its own quiet life.
 ================================`.trim();
 }
 
-export function buildLightBlock(page?: number): string {
-  const sentence = page ? LIGHT_BY_PAGE[page] : undefined;
+/**
+ * LIGHT_BY_PAGE는 "아침에 시작해 저녁에 끝나는 하루"를 가정한다. 대부분 맞지만 **밤에 시작하는
+ * 이야기가 있다.** 가족 시드0은 "거실에 저녁빛이 길게 들어왔어요"로 열고, 시드3은
+ * "창밖 별들이 유난히 초롱초롱했어요"로 연다. 거기에 "early morning"을 얹으면 그림이 글과 싸운다.
+ * 전수 대조로 확인된 어긋남 = 가족 s0·s3 4경로(2026-08-05). 나머지 44경로는 기본 곡선이 맞다.
+ *
+ * 키 = `${theme}:s{seed}` — 분기는 같은 시각을 공유한다(같은 저녁·같은 밤).
+ */
+const LIGHT_CURVE: Record<string, readonly string[]> = {
+  // 거실 저녁 → 어둑한 복도 → 캄캄한 창고 → 램프 켠 거실 → 잠자리
+  "family:s0": [
+    "early evening — low orange light slanting in long bars across the floor, warm and golden",
+    "early evening — the same low orange light, warm on every surface it touches",
+    "early evening — the orange light deepening, shadows stretching longer",
+    "evening — the light thinning now, the far corners going soft and shadowy",
+    "evening — dimmer still, only a warm rim of light left at the window",
+    "evening — very little daylight left, the room lit mostly from a doorway behind",
+    "evening — dim, shapes readable but colours muted, warm glow only where light spills in",
+    "evening — nearly dark, one small light source close by and deep shadow beyond it",
+    "evening — dark, a single small beam picking out only what it touches",
+    "evening — still dark, the small beam steadier now, shapes emerging around it",
+    "evening — indoor lamps on, warm pools of yellow light, the window gone deep blue",
+    "evening — the same warm lamplight, bright and cheerful, night outside",
+    "night — steady soft lamplight, the window fully dark, the room hushed",
+    "night — lamps dimmed low, warm and quiet, long soft shadows",
+    "night — only a small bedside glow left, everything deep, soft, and still",
+  ],
+  // 밤 침실 하나로 끝나는 이야기 — 시각이 아니라 **하늘이** 바뀐다(별 → 눈보라 → 큰 별 → 달).
+  "family:s3": [
+    "night — cool blue moonlight at the window, a warm low lamp inside, stars sharp outside",
+    "night — the same blue-and-amber mix, cosy and dim",
+    "night — dim, one small warm glow close by, everything past it deep blue",
+    "night — the same close glow against deep blue dark",
+    "night — cool moonlight strong at the window, the room warm and dim behind",
+    "night — quiet blue light, edges of the room lost in the dark",
+    "night — the same hushed blue, one warm point of light nearby",
+    "night — starlight and moonlight reaching the sill, the rest of the room dark",
+    "night — the window gone white and glaring with storm, the room suddenly colourless",
+    "night — storm light still cold and bright at the window, the room in cold shadow",
+    "night — one brilliant star burning through the cleared window, a strong cool beam across the room",
+    "night — bright silver starlight filling the whole room, soft and shimmering",
+    "night — gentle steady starlight, calm and warm at the edges",
+    "deep night — soft moonlight, everything quiet and still",
+    "deep night — only faint moonglow left, the room dim, warm, and ready for sleep",
+  ],
+};
+
+export function buildLightBlock(page?: number, theme?: string, seed?: number): string {
+  const curve = theme !== undefined && seed !== undefined ? LIGHT_CURVE[`${theme}:s${seed}`] : undefined;
+  const sentence = page ? (curve?.[page - 1] ?? LIGHT_BY_PAGE[page]) : undefined;
   if (!sentence) return "";
   return `
 ================================
@@ -417,9 +465,11 @@ export function buildImaginationBlock(page?: number): string {
 IMAGINED — THIS PAGE ONLY
 ================================
 On this page the characters are wondering aloud about something they have not seen yet.
-Render what they imagine as a soft translucent daydream floating in the air above or beside them —
-glowing, semi-transparent, clearly not solid, like a thought made visible.
-Draw ONLY what the SCENE ACTION text actually names as imagined. Invent nothing else.
+Render what they imagine as soft glowing shapes hanging free in the air above or beside them,
+semi-transparent and clearly not solid, their edges fading softly away into the room.
+The shapes float bare in the open air: the air around them is simply the room, drawn as it already is.
+Draw ONLY the objects the SCENE ACTION text names as imagined — copy them exactly, add nothing.
+If SCENE ACTION names no such object, draw no daydream at all and render the page normally.
 The characters themselves stay fully solid and real, still doing what SCENE ACTION says.
 Keep it gentle and small enough that the real scene is still the main subject.
 ================================`.trim();
@@ -517,7 +567,7 @@ SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the fac
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.`;
   const cameraBlock = buildCameraBlock(spec.shot);
-  const lightBlock = buildLightBlock(spec.page);
+  const lightBlock = buildLightBlock(spec.page, spec.theme, spec.seed);
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);
   const scaleBlock = buildScaleBlock(spec.page);

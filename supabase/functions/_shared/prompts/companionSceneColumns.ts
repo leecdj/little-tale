@@ -29,6 +29,34 @@ const KITCHEN_DAY =
 const KITCHEN_DUSK =
   "a cozy home kitchen at dusk — warm cream walls, light-wood cabinets and counter, " +
   "soft orange evening light glowing through the window above the counter";
+const KITCHEN_NIGHT =
+  "the cozy home kitchen at night — warm cream walls and light-wood cabinets sunk in shadow, " +
+  "the window above the counter gone dark, only one small light still on";
+// 부엌은 방 하나뿐이라 **장소가 아니라 보는 자리**가 무대를 바꾼다 — 조리대·오븐 벽·냉장고 앞·식탁.
+const KITCHEN_COUNTER =
+  "close in at the kitchen counter — the light-wood worktop filling the lower frame, " +
+  "cabinet doors and the herb-pot window right behind, the rest of the room out of view";
+const KITCHEN_COUNTER_FLOURY =
+  "close in at the kitchen counter with flour spilled underfoot — the light-wood worktop above, " +
+  "a dusting of white powder across the floorboards catching the light";
+const KITCHEN_SHELF =
+  "looking up at the open kitchen shelf — light-wood shelving high on the warm cream wall, " +
+  "the ceiling close above and the counter far below";
+const KITCHEN_OVEN_WALL =
+  "down at the oven wall of the kitchen — the built-in oven under the light-wood counter filling the frame, " +
+  "warm cream cabinet doors either side, the floor close and shining";
+const KITCHEN_OVEN_SMOKE =
+  "down at the oven wall of the kitchen with thin grey smoke curling out — the built-in oven glowing orange " +
+  "behind its round glass, the air above it hazy and the cabinets dimmed";
+const KITCHEN_FRIDGE_UP =
+  "looking steeply up the front of the tall refrigerator — the cream ceiling close above it, " +
+  "the top of the fridge in deep shadow, the kitchen floor far below";
+const KITCHEN_FRIDGE_TOP =
+  "up level with the top of the refrigerator — the dusty flat top edge-on in the foreground, " +
+  "the kitchen counter and floor small and far below, the ceiling very close";
+const KITCHEN_TABLE =
+  "at the kitchen table — a round light-wood table filling the frame, " +
+  "cream walls and cabinets soft and out of focus behind it";
 
 // 소품 공식 디자인 — 문자열 동일성이 곧 일관성. 수정 시 전 페이지에 동시 반영된다.
 const FRIDGE =
@@ -50,54 +78,58 @@ const MITTS = "the oven mitts — a pair of plain yellow quilted oven mitts";
 const COOKIES = "the star cookies — golden-brown star-shaped cookies";
 const CHAIR = "the cushion chair — a small child-size chair with a soft peach cushion";
 
-// ── family 시드1 A분기(별 쿠키 굽기 — 위기: 오븐 타이머 실종) ──
-// ⚠️ p10-13의 오븐 타이머와 %SOL1_ACT% 아이템은 챗 선택 변수라 정적 고정 불가 — cast/action이 담당.
+// ── family 시드1 A분기(별 쿠키 굽기 — 위기: 오븐이 탄다) ──
+// 부엌 한 방이라 **보는 자리**로 무대를 나눈다: 식탁(p1-2) → 선반·냉장고 올려다봄(p3-5) →
+// 조리대 반죽(p6-7) → 오븐 벽·연기(p8-10) → 식탁 접시(p11-12) → 저녁·밤(p13-15).
+// ⚠️ 오븐 타이머와 %SOL1_ACT% 아이템은 챗 선택 변수라 정적 고정 불가 — cast/action이 담당.
 const FAMILY_S1_A_COLS: EpisodeSceneColumns = {
   1: { scenery: KITCHEN_DAY, props: [FRIDGE, CUTTERS, OVEN] },
   2: { scenery: KITCHEN_DAY, props: [BOWL, FLOUR, FRIDGE] },
-  3: { scenery: KITCHEN_DAY, props: [FRIDGE, TIGER_ON_FRIDGE, CUTTERS] },
-  4: { scenery: KITCHEN_DAY, props: [FRIDGE, TIGER_ON_FRIDGE] },
-  5: { scenery: KITCHEN_DAY, props: [CUTTERS, FRIDGE, TIGER_ON_FRIDGE] },
-  6: { scenery: KITCHEN_DAY, props: [FRIDGE, TIGER_ON_FRIDGE] },
-  7: { scenery: KITCHEN_DAY, props: [BOWL, FLOUR, FRIDGE, TIGER_ON_FRIDGE] },
-  8: { scenery: KITCHEN_DAY, props: [FLOUR, FRIDGE, TIGER_ON_FRIDGE] },
-  9: { scenery: KITCHEN_DAY, props: [BOWL, CUTTERS, FRIDGE, TIGER_ON_FRIDGE] },
-  10: { scenery: KITCHEN_DAY, props: [OVEN, FRIDGE, TIGER_ON_FRIDGE] },
-  11: { scenery: KITCHEN_DAY, props: [OVEN, FRIDGE, TIGER_ON_FRIDGE] },
-  12: { scenery: KITCHEN_DAY, props: [OVEN, FRIDGE, TIGER_ON_FRIDGE] },
-  13: { scenery: KITCHEN_DAY, props: [OVEN, FRIDGE, TIGER_ON_FRIDGE] },
-  14: { scenery: KITCHEN_DAY, props: [OVEN, FRIDGE, TIGER_ON_FRIDGE] },
-  15: { scenery: KITCHEN_DAY, props: [OVEN, MITTS, FRIDGE, TIGER_ON_FRIDGE] },
-  16: { scenery: KITCHEN_DAY, props: [OVEN, COOKIES, MITTS] },
-  17: { scenery: KITCHEN_DAY, props: [COOKIES, FRIDGE, TIGER_ON_FRIDGE] },
+  3: { scenery: KITCHEN_SHELF, props: [CUTTERS] },
+  4: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE, TIGER_ON_FRIDGE] },
+  5: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE, TIGER_ON_FRIDGE] },
+  6: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE, TIGER_ON_FRIDGE] },
+  7: { scenery: KITCHEN_COUNTER, props: [BOWL, FLOUR] },
+  8: { scenery: KITCHEN_COUNTER_FLOURY, props: [BOWL, FLOUR] },
+  9: { scenery: KITCHEN_COUNTER_FLOURY, props: [BOWL, FLOUR] },
+  10: { scenery: KITCHEN_OVEN_WALL, props: [OVEN, CUTTERS] },
+  11: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
+  12: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
+  13: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
+  14: { scenery: KITCHEN_OVEN_SMOKE, props: [OVEN] },
+  15: { scenery: KITCHEN_OVEN_WALL, props: [OVEN, MITTS, COOKIES] },
+  16: { scenery: KITCHEN_TABLE, props: [COOKIES] },
+  17: { scenery: KITCHEN_TABLE, props: [COOKIES] },
   18: { scenery: KITCHEN_DUSK, props: [COOKIES, TIGER, FRIDGE] },
   19: { scenery: KITCHEN_DUSK, props: [COOKIES, TIGER, FRIDGE] },
-  20: { scenery: KITCHEN_DUSK, props: [COOKIES, TIGER, FRIDGE] },
+  20: { scenery: KITCHEN_NIGHT, props: [COOKIES] },
 };
 
-// ── family 시드1 B분기(호랑이 인형 구출 — 위기: 냉장고 위에서 낙하) ──
-// 호랑이 인형 = helpee(cast·초상 락 소유) → props에서 제외(위 규칙). 위치·낙하는 action이 담당.
+// ── family 시드1 B분기(호랑이 인형 구출 — 위기: 의자가 기우뚱) ──
+// 무대 4단계: 식탁(p1-2) → 냉장고 올려다봄(p3-5) → 의자·미끄러운 바닥(p6-7) →
+// 냉장고 꼭대기 눈높이(p8-10) → 식탁(p11-12) → 저녁·밤(p13-15). 높이가 곧 긴장이다.
+// 호랑이 인형 = helpee(cast·초상 락) → props 제외. 위치·낙하는 action이 담당.
 const FAMILY_S1_B_COLS: EpisodeSceneColumns = {
   1: { scenery: KITCHEN_DAY, props: [FRIDGE, CUTTERS, OVEN] },
   2: { scenery: KITCHEN_DAY, props: [BOWL, FLOUR, FRIDGE] },
-  3: { scenery: KITCHEN_DAY, props: [FRIDGE, CUTTERS] },
-  4: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  5: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  6: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  7: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  8: { scenery: KITCHEN_DAY, props: [FLOUR, FRIDGE] },
-  9: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  10: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  11: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  12: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  13: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  14: { scenery: KITCHEN_DAY, props: [FRIDGE] },
-  15: { scenery: KITCHEN_DAY, props: [CHAIR, FRIDGE] },
-  16: { scenery: KITCHEN_DAY, props: [CHAIR, FRIDGE] },
-  17: { scenery: KITCHEN_DAY, props: [CHAIR, FRIDGE] },
-  18: { scenery: KITCHEN_DUSK, props: [OVEN, COOKIES] },
+  3: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE] },
+  4: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE] },
+  5: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE] },
+  6: { scenery: KITCHEN_FRIDGE_UP, props: [FRIDGE] },
+  7: { scenery: KITCHEN_COUNTER, props: [CHAIR, FRIDGE] },
+  8: { scenery: KITCHEN_COUNTER_FLOURY, props: [CHAIR, FLOUR] },
+  9: { scenery: KITCHEN_COUNTER_FLOURY, props: [CHAIR, FLOUR] },
+  10: { scenery: KITCHEN_FRIDGE_TOP, props: [FRIDGE, CHAIR] },
+  11: { scenery: KITCHEN_FRIDGE_TOP, props: [FRIDGE, CHAIR] },
+  12: { scenery: KITCHEN_FRIDGE_TOP, props: [FRIDGE, CHAIR] },
+  13: { scenery: KITCHEN_FRIDGE_TOP, props: [FRIDGE, CHAIR] },
+  14: { scenery: KITCHEN_FRIDGE_TOP, props: [FRIDGE, CHAIR] },
+  15: { scenery: KITCHEN_FRIDGE_TOP, props: [FRIDGE, CHAIR] },
+  16: { scenery: KITCHEN_TABLE, props: [CHAIR] },
+  17: { scenery: KITCHEN_TABLE, props: [CHAIR] },
+  18: { scenery: KITCHEN_DUSK, props: [COOKIES, FRIDGE] },
   19: { scenery: KITCHEN_DUSK, props: [COOKIES, FRIDGE] },
-  20: { scenery: KITCHEN_DUSK, props: [FRIDGE] },
+  20: { scenery: KITCHEN_NIGHT, props: [COOKIES] },
 };
 
 // ═══ [adventure 초안 통합 — T7 S2] ═══
@@ -1746,6 +1778,24 @@ const FAM0_LIVING_DAY =
 const FAM0_LIVING_DUSK =
   "a cozy home living room at dusk — warm cream walls, a polished honey-wood floor, " +
   "soft orange evening light glowing through the wide window";
+// 산문은 거실에 머물지 않는다 — **복도를 건너 창고까지 갔다가 돌아온다**(p6 "마룻바닥을 살금살금
+// 건너갔어요" · p8 "창고 문 앞에 닿았어요" · p9 "창고가 캄캄해졌답니다"). 무대가 전 쪽 "거실"이면
+// 그림이 글과 어긋난다(2026-08-05 실측). 아래 4개가 그 여정이다.
+const FAM0_HALL =
+  "the home hallway just off the living room — the same polished honey-wood floorboards running away " +
+  "into shadow, plain cream walls, two closed doors, dim now that the evening light no longer reaches";
+const FAM0_STORE =
+  "the home storeroom — a small windowless room lined floor to ceiling with plain wooden shelves, " +
+  "stacked cardboard boxes and folded blankets, dusty and dim";
+const FAM0_STORE_DARK =
+  "the home storeroom gone dark — the plain wooden shelves and stacked boxes now only dim blue-grey shapes, " +
+  "everything unlit except the small patch one beam happens to touch";
+const FAM0_LIVING_LAMP =
+  "the cozy home living room at night with the lamps lit — warm cream walls, a polished honey-wood floor, " +
+  "pools of soft yellow lamplight, and the wide window gone deep blue";
+const FAM0_BEDROOM =
+  "a small cozy child's bedroom at night — warm cream walls, a low bed with a soft thick quilt, " +
+  "one small bedside glow, and the doorway opening onto the darkened living room beyond";
 
 const FAM0_SOFA =
   "the sofa — one big butter-yellow fabric sofa with rounded armrests and two cream cushions, " +
@@ -1772,56 +1822,56 @@ const FAM0_PAPER =
 const FAM0_BOX = "the cardboard box — a plain light-brown cardboard box with open flaps";
 const FAM0_LIGHT = "the flashlight — a small rounded yellow flashlight casting a soft round beam";
 
-// ── family 시드0 A분기(강아지 댕댕이 깜짝 생일 파티 — 위기: 풍선 날아감) ──
-// ⚠️ 댕댕이(강아지)는 cast도 아니고 생물이라 props 금지 — p16–20 드리프트는 cast/action 몫.
-//   p13 %SOL1_ACT%·p9 %MID_ACT%는 선택 변수 — 정적 고정 불가.
+// ── family 시드0 A분기(강아지 댕댕이 깜짝 생일 파티) ──
+// 무대 4단계: 거실 저녁(p1-5) → 복도(p6-7) → 창고·캄캄(p8-9) → 복도 귀로(p10) → 램프 켠 거실(p11-14) → 침실(p15).
+// ⚠️ 댕댕이(강아지)는 cast도 아니고 생물이라 props 금지 — 드리프트는 cast/action 몫.
 const FAMILY_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  2: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  3: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
-  4: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
-  5: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
-  6: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  7: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  8: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  9: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  10: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  11: { scenery: FAM0_LIVING_DAY, props: [FAM0_BOX, FAM0_BALLOONS, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  12: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  13: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  14: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  15: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  16: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  17: { scenery: FAM0_LIVING_DAY, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR_UNDER] },
-  18: { scenery: FAM0_LIVING_DUSK, props: [FAM0_BEAR, FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA] },
-  19: { scenery: FAM0_LIVING_DUSK, props: [FAM0_BEAR, FAM0_BALLOONS, FAM0_SOFA] },
-  20: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR] },
+  1: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  2: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  3: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
+  4: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
+  5: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
+  6: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA, FAM0_BEAR_UNDER] },
+  7: { scenery: FAM0_HALL, props: [] },
+  8: { scenery: FAM0_HALL, props: [] },
+  9: { scenery: FAM0_HALL, props: [] },
+  10: { scenery: FAM0_STORE, props: [FAM0_BOX, FAM0_LIGHT] },
+  11: { scenery: FAM0_STORE_DARK, props: [FAM0_LIGHT] },
+  12: { scenery: FAM0_STORE_DARK, props: [FAM0_LIGHT] },
+  13: { scenery: FAM0_HALL, props: [FAM0_BOX] },
+  14: { scenery: FAM0_HALL, props: [FAM0_BOX] },
+  15: { scenery: FAM0_HALL, props: [FAM0_BOX] },
+  16: { scenery: FAM0_LIVING_LAMP, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA] },
+  17: { scenery: FAM0_LIVING_LAMP, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA] },
+  18: { scenery: FAM0_LIVING_LAMP, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR] },
+  19: { scenery: FAM0_LIVING_LAMP, props: [FAM0_BALLOONS, FAM0_PAPER, FAM0_SOFA, FAM0_BEAR] },
+  20: { scenery: FAM0_BEDROOM, props: [FAM0_BEAR] },
 };
 
-// ── family 시드0 B분기(곰인형 구출 — 위기: 소파 다리 낌) ──
-// 곰인형 = helpee(cast·초상 락) → props 제외. 손전등은 p7·p10 프로즈 리터럴이라 pin.
-// p9 %MID_ACT%(디폴트 '막대로 살살 밀기')의 막대는 선택 변수 — pin 금지.
+// ── family 시드0 B분기(곰인형 구출 — 창고 손전등을 가지러 간다) ──
+// 무대 4단계: 거실 저녁(p1-5) → 복도(p6-7) → 창고·캄캄(p8-9) → 램프 켠 거실(p10-14) → 침실(p15).
+// 곰인형 = helpee(cast·초상 락) → props 제외. 손전등은 프로즈 리터럴이라 pin.
 const FAMILY_S0_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  2: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  3: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  4: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  5: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  6: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  7: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  8: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  9: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  10: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  11: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  12: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  13: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA, FAM0_LIGHT] },
-  14: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  15: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  16: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  17: { scenery: FAM0_LIVING_DAY, props: [FAM0_SOFA] },
-  18: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
-  19: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
-  20: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  1: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  2: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  3: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  4: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  5: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  6: { scenery: FAM0_LIVING_DUSK, props: [FAM0_SOFA] },
+  7: { scenery: FAM0_HALL, props: [] },
+  8: { scenery: FAM0_HALL, props: [] },
+  9: { scenery: FAM0_HALL, props: [] },
+  10: { scenery: FAM0_STORE, props: [] },
+  11: { scenery: FAM0_STORE_DARK, props: [FAM0_LIGHT] },
+  12: { scenery: FAM0_STORE_DARK, props: [FAM0_LIGHT] },
+  13: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA, FAM0_LIGHT] },
+  14: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA, FAM0_LIGHT] },
+  15: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA, FAM0_LIGHT] },
+  16: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA, FAM0_LIGHT] },
+  17: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA, FAM0_LIGHT] },
+  18: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA] },
+  19: { scenery: FAM0_LIVING_LAMP, props: [FAM0_SOFA] },
+  20: { scenery: FAM0_BEDROOM, props: [] },
 };
 
 // ── family 시드2(마당 그네) 공용 무대·소품 상수 ──
@@ -1837,6 +1887,20 @@ const FAM2_LANE_DAY =
 const FAM2_LANE_DUSK =
   "the lane back home at sunset — green hedges and low wooden fences glowing in orange-pink light";
 
+// 산문은 마당에 서 있지 않고 **텃밭 이랑으로 들어갔다가 바람을 맞는다**(p6 "텃밭을 살폈지요" ·
+// p7 "비 온 뒤라 푹푹 꺼졌지요" · p9 "바람이 점점 거세졌어요"). 그 셋을 무대로 분리한다.
+const FAM2_PATCH_CLOSE =
+  "down among the rows of the vegetable patch — broad green leaves filling most of the frame, " +
+  "dark crumbly soil below, the lawn and fence small and far behind";
+const FAM2_PATCH_MUD =
+  "down among the rows of the vegetable patch after rain — the soil dark, soft and pitted with footprints, " +
+  "leaves heavy and glossy, stacked clay pots leaning at the row's end";
+const FAM2_PATCH_WIND =
+  "down among the rows of the vegetable patch in a gust — every leaf blown over and showing its pale " +
+  "underside, loose petals and grit streaking sideways through the air";
+const FAM2_YARD_KITCHEN_WIN =
+  "the sunny home backyard beside the house wall — soft green lawn, the big leafy tree, and the kitchen " +
+  "window close by with warm steam curling out of it";
 const FAM2_SWING =
   "the swing — a wooden-plank swing hanging on two sturdy ropes from a thick branch of the big tree";
 const FAM2_PATCH =
@@ -1853,29 +1917,30 @@ const FAM2_GATE =
   "the neighbor's gate — a tall dark-green wooden gate with a round white doorbell button set high on one post";
 const FAM2_CANDY = "the candies — a few small round candies in shiny colorful wrappers, every wrapper smooth and blank";
 
-// ── family 시드2 A분기(무당벌레 구출 — 위기: 개미 떼) ──
-// 무당벌레 = helpee(cast) → props 제외. 개미 떼·조력자 강아지도 생물/cast — props 금지.
-// p13 %SOL1_ACT%(디폴트 '흙더미') 흙더미는 선택 변수 — pin 금지.
+// ── family 시드2 A분기(무당벌레 구출 — 위기: 바람) ──
+// 무대 4단계: 마당 그네(p1-2) → 텃밭 이랑 근접(p3-6) → 비 온 뒤 진흙(p7) → 바람 부는 이랑(p8-10) →
+// 마당·부엌 창(p11-12) → 저녁 마당(p13-15). 산문이 텃밭 안으로 들어가므로 눈높이도 따라 내려간다.
+// 무당벌레 = helpee(cast) → props 제외. 조력자 강아지도 cast — props 금지.
 const FAMILY_S2_A_COLS: EpisodeSceneColumns = {
   1: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH] },
   2: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING] },
-  3: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH, FAM2_LEAF] },
-  4: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF, FAM2_SWING] },
-  5: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  6: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH] },
-  7: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  8: { scenery: FAM2_YARD_DAY, props: [FAM2_SPRINKLER, FAM2_PATCH] },
-  9: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  10: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  11: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  12: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  13: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  14: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  15: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  16: { scenery: FAM2_YARD_DAY, props: [FAM2_PATCH, FAM2_LEAF] },
-  17: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH] },
-  18: { scenery: FAM2_YARD_DUSK, props: [FAM2_BASKET_EMPTY, FAM2_PATCH] },
-  19: { scenery: FAM2_YARD_DUSK, props: [FAM2_SWING, FAM2_PATCH] },
+  3: { scenery: FAM2_PATCH_CLOSE, props: [FAM2_LEAF] },
+  4: { scenery: FAM2_PATCH_CLOSE, props: [FAM2_LEAF] },
+  5: { scenery: FAM2_PATCH_CLOSE, props: [FAM2_LEAF] },
+  6: { scenery: FAM2_PATCH_CLOSE, props: [FAM2_LEAF] },
+  7: { scenery: FAM2_PATCH_CLOSE, props: [FAM2_LEAF, FAM2_PATCH] },
+  8: { scenery: FAM2_PATCH_MUD, props: [FAM2_PATCH] },
+  9: { scenery: FAM2_PATCH_MUD, props: [FAM2_PATCH] },
+  10: { scenery: FAM2_PATCH_CLOSE, props: [FAM2_LEAF] },
+  11: { scenery: FAM2_PATCH_WIND, props: [FAM2_LEAF] },
+  12: { scenery: FAM2_PATCH_WIND, props: [FAM2_LEAF] },
+  13: { scenery: FAM2_PATCH_WIND, props: [FAM2_LEAF] },
+  14: { scenery: FAM2_PATCH_WIND, props: [FAM2_LEAF] },
+  15: { scenery: FAM2_PATCH_WIND, props: [FAM2_LEAF] },
+  16: { scenery: FAM2_YARD_DAY, props: [FAM2_SWING, FAM2_PATCH] },
+  17: { scenery: FAM2_YARD_KITCHEN_WIN, props: [FAM2_BASKET_EMPTY] },
+  18: { scenery: FAM2_YARD_DUSK, props: [FAM2_LEAF, FAM2_PATCH] },
+  19: { scenery: FAM2_YARD_DUSK, props: [FAM2_LEAF, FAM2_PATCH] },
   20: { scenery: FAM2_YARD_DUSK, props: [FAM2_SWING, FAM2_PATCH] },
 };
 
@@ -1920,6 +1985,22 @@ const FAM3_ROOM_STARLIT =
   "the cozy bedroom at night — warm cream walls, brilliant starlight streaming through the wide " +
   "window and pooling on the bed, a deep-blue starry sky outside";
 
+// 방 하나짜리 밤 이야기 — **하늘과 이불이** 무대를 바꾼다(p2 이불 동굴 · p8 창틀 · p9 눈보라 · p10 바닥).
+const FAM3_BLANKET_CAVE =
+  "inside a cave made of bedding — the puffy white duvet arched close overhead glowing faintly from the " +
+  "light passing through it, the mattress soft and shadowed below, the room only a bright slit at the edge";
+const FAM3_SILL =
+  "close in at the bedroom windowsill — the pale wooden sill running across the frame, the wide dark " +
+  "window above it full of sharp stars, the room behind warm and out of focus";
+const FAM3_SILL_BLIZZARD =
+  "close in at the bedroom windowsill during a snowstorm — the window beyond gone flat white with " +
+  "driving snow, the sill and glass cold and colourless, the warm room behind almost lost";
+const FAM3_FLOOR_DARK =
+  "down on the bedroom floor in the dark — honey-wood boards close and shining faintly, the bed frame " +
+  "looming above at the edge of the frame, everything beyond in deep blue shadow";
+const FAM3_SILL_BIGSTAR =
+  "close in at the bedroom windowsill with one enormous star outside — the window filled by a single " +
+  "brilliant star, its cool light laid in a hard bright bar across the sill and into the room";
 const FAM3_BED = "the bed — a low honey-wood bed with a puffy cloud-white duvet";
 const FAM3_PILLOWS = "the pillows — plump white pillows with soft rounded corners";
 // 별 조각 = 두 분기 공용 개체(A 회수·B 본선) — 같은 문자열. B의 '작은 글씨'는 NO TEXT 계약과
@@ -1957,30 +2038,31 @@ const FAMILY_S3_A_COLS: EpisodeSceneColumns = {
   20: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_STAR_SILL, FAM3_PILLOWS] },
 };
 
-// ── family 시드3 B분기(별 조각 비밀 찾기 — 위기: 글씨 흐릿+졸음) ──
-// helpee 없음. p10 %MID_ACT%(디폴트 '돋보기')의 돋보기는 선택 변수 — pin 금지.
-// 헤더 코멘트의 케이크·풍선은 챗 위기 팔레트 선택지 — 프로즈 원문에 없음 → pin 대상 아님.
+// ── family 시드3 B분기(별 조각의 비밀 — 위기: 눈보라) ──
+// 방 하나뿐인 밤 이야기라 **하늘과 이불이** 무대를 바꾼다: 침실 밤(p1) → 이불 동굴(p2) →
+// 베개 앞(p3-5) → 창틀(p6·p8) → 눈보라(p9) → 캄캄한 바닥(p10) → 큰 별·별빛 방(p11-14) → 잠자리(p15).
+// 별 조각 = 소품(helpee 없음). 눈보라 두 쪽은 소품 0 — 하얗게 지워지는 것이 그 쪽의 사건이다.
 const FAMILY_S3_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: FAM3_ROOM_EVE, props: [FAM3_BED, FAM3_PILLOWS] },
-  2: { scenery: FAM3_ROOM_EVE, props: [FAM3_BED, FAM3_PILLOWS] },
-  3: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR_UNDER] },
+  1: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS] },
+  2: { scenery: FAM3_BLANKET_CAVE, props: [] },
+  3: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   4: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   5: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
   6: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
-  7: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
-  8: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_FEATHERS, FAM3_PILLOWS] },
-  9: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
-  10: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR] },
-  11: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR, FAM3_PILLOWS] },
-  12: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR] },
-  13: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR] },
-  14: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR] },
-  15: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR] },
-  16: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR] },
-  17: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_STAR, FAM3_PILLOWS] },
-  18: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_STAR_SILL] },
-  19: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_PILLOWS] },
-  20: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_STAR, FAM3_PILLOWS] },
+  7: { scenery: FAM3_SILL, props: [FAM3_STAR] },
+  8: { scenery: FAM3_SILL, props: [FAM3_FEATHERS] },
+  9: { scenery: FAM3_SILL, props: [FAM3_FEATHERS] },
+  10: { scenery: FAM3_SILL, props: [FAM3_STAR_SILL] },
+  11: { scenery: FAM3_SILL_BLIZZARD, props: [] },
+  12: { scenery: FAM3_SILL_BLIZZARD, props: [] },
+  13: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
+  14: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
+  15: { scenery: FAM3_FLOOR_DARK, props: [FAM3_STAR] },
+  16: { scenery: FAM3_SILL_BIGSTAR, props: [FAM3_STAR_SILL] },
+  17: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_STAR_SILL] },
+  18: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR_SILL] },
+  19: { scenery: FAM3_ROOM_STARLIT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR_SILL] },
+  20: { scenery: FAM3_ROOM_NIGHT, props: [FAM3_BED, FAM3_PILLOWS, FAM3_STAR] },
 };
 
 // [theme][seed] → [bi0, bi1] — bookBodyProseFor와 동일 키잉

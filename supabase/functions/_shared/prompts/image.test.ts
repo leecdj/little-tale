@@ -460,12 +460,45 @@ test("LIGHT — 15쪽 전부 빛이 있고 하루가 앞으로 간다", () => {
   assert.equal(buildLightBlock(undefined), "", "쪽 없으면 현행(빈 문자열)");
 });
 
+/**
+ * 기본 곡선은 "아침에 시작하는 하루"다. 밤에 시작하는 이야기에 그걸 얹으면 그림이 글과 싸운다 —
+ * 가족 시드0은 "거실에 저녁빛이 길게 들어왔어요", 시드3은 "창밖 별들이 유난히 초롱초롱했어요"로 연다.
+ * 전수 대조로 확인된 어긋남 = 그 4경로뿐이고, 나머지 44경로는 기본 곡선이 맞다(2026-08-05).
+ */
+test("LIGHT — 밤에 시작하는 이야기는 아침이라고 말하지 않는다", () => {
+  for (const seed of [0, 3]) for (const br of [0, 1]) {
+    const p1 = buildLightBlock(1, "family", seed);
+    assert.doesNotMatch(p1, /morning/, `family s${seed} p1이 아침이라고 말한다`);
+    assert.match(p1, /evening|night/, `family s${seed} p1은 저녁이거나 밤이어야 한다`);
+    // 곡선을 갈아 끼워도 15쪽 전부 채워져야 한다 — 중간이 비면 그 쪽만 다른 하루가 된다.
+    for (let p = 1; p <= 15; p++) {
+      assert.ok(buildLightBlock(p, "family", seed), `family s${seed} p${p} 빛 없음`);
+    }
+    assert.match(buildLightBlock(15, "family", seed), /night/, `family s${seed} p15는 밤`);
+  }
+  // 나머지는 손대지 않는다 — 기본 곡선과 완전히 같아야 한다(무회귀).
+  for (const theme of ["nature", "adventure", "magic", "growth", "friendship"]) {
+    for (let seed = 0; seed < 4; seed++) for (let p = 1; p <= 15; p++) {
+      assert.equal(buildLightBlock(p, theme, seed), buildLightBlock(p), `${theme} s${seed} p${p} 회귀`);
+    }
+  }
+  for (const seed of [1, 2]) {
+    assert.equal(buildLightBlock(1, "family", seed), buildLightBlock(1), `family s${seed}는 대상 아님`);
+  }
+});
+
 test("IMAGINED — 상상 쪽은 p6 하나뿐이고, 본문에 나온 것만 그린다", () => {
   assert.ok(buildImaginationBlock(6), "p6(이동)에 상상 블록");
   for (const p of [1, 5, 7, 11, 15]) assert.equal(buildImaginationBlock(p), "", `p${p}엔 없어야 한다`);
   const b = buildImaginationBlock(6);
   assert.match(b, /translucent|transparent/, "환상은 반투명");
-  assert.match(b, /Invent nothing else/, "본문 밖을 지어내지 않는다 — 그림≠본문 방지");
+  assert.match(b, /copy them exactly, add nothing/, "본문 밖을 지어내지 않는다 — 그림≠본문 방지");
+  // 2026-08-05 실측: 옛 문구 "like a thought made visible"이 **생각 풍선**을 불렀다(전역 가드가
+  // 금지한 것). 부정으로 막는 대신 형태를 긍정으로 못박는다 — 테두리 없이 공중에 떠 있다.
+  assert.match(b, /hanging free in the air/, "형태를 긍정으로 지정해야 풍선이 안 생긴다");
+  assert.doesNotMatch(b, /thought made visible/, "'생각'이라는 말이 풍선을 부른다");
+  // 본문이 사물을 안 꼽으면 지어내지 말고 그냥 그리라는 탈출구가 있어야 한다.
+  assert.match(b, /draw no daydream at all/, "지어내기의 대안이 없으면 모델은 지어낸다");
 });
 
 // ── 곁가지 생물 (2026-08-05) — V1 ──
