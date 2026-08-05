@@ -480,6 +480,9 @@ const KEEP = new Set([
   "adventure.ep3.rest0.a", "adventure.ep3.rest0.b",
   "nature.ep3.obstacle.a", "nature.ep3.obstacle.b",
   "growth.ep0.obstacle.a", "growth.ep0.obstacle.b",
+  // [검수 철회 2026-08-05] "그림 자체가 이상해 우리 톤앤매너랑 안 맞아 그냥 심플한 언덕으로 두자".
+  //   두 장은 배경을 넣지 않고 원본 언덕을 유지한다 — 재롤 2회 뒤 편집장이 접었다.
+  "growth.cs23.s3", "growth.ep3.bye1.a",
 ]);
 
 /**
@@ -755,24 +758,68 @@ const NOTES: Record<string, string> = {
     "the child is RESTING partway up the slope — stopped, standing off the bike or sitting on the grass " +
     "beside it, one hand on the handlebar, catching their breath with a puffing face and a small smile. The " +
     "rest itself must be readable: they are clearly not pedalling or pushing at this moment",
-  "growth.cs22.s3":
-    "the child looks straight AHEAD at a landmark far up the track — a single tree standing at the top of the " +
-    "slope, with a small red flag near it — and rides toward it with their eyes fixed on that tree. The tree " +
-    "must be in the picture and must be what the child is looking at. Do NOT have the child look at another " +
-    "person, at a companion or at the viewer",
   "growth.cs23.s2":
     "one single continuous bike path runs up the grassy slope from the bottom of the frame to the crest, and " +
     "the child and the older brother stand on that path catching their breath together, hands on knees. " +
     "The path and the hill are one place: the path lies ON the slope and follows it. Do NOT draw a separate " +
     "stretch of road and a separate hill side by side, and do NOT draw a second slope",
-  "growth.cs23.s3":
-    "there is exactly ONE hill in this picture. The child and their friend stand on the real slope, pointing " +
-    "up toward the flag at its crest as they set their goal. Delete any small green mound drawn under their " +
-    "feet — it is leftover from the old blank background, not a prop. Never draw two hills",
-  "growth.ep3.bye1.a":
-    "there is exactly ONE hill in this picture. The child stands at the top of that single slope with one arm " +
-    "raised, promising to come back. Delete any small green mound under their feet — it is leftover from the " +
-    "old blank background. Never draw a second hill or a mound on top of the hill",
+  // 🔴 growth.cs23.s3 · growth.ep3.bye1.a — 배경 교체 **철회**(편집장 2026-08-05):
+  //   "그림 자체가 이상해 우리 톤앤매너랑 안 맞아 그냥 심플한 언덕으로 두자". 두 장은 원본(언덕)을
+  //   그대로 둔다. NOTES를 지운 게 아니라 아예 대상에서 뺐다 — SKIP 참조.
+
+  // ── [검수 반려 2026-08-05 · 자연 2차] ───────────────────────────────────────
+  // 둥지 네 장은 같은 결함이다: 원본이 인물 옆에 둥지·나뭇가지를 **따로** 그려 놨는데 그걸 소품으로
+  //   보존해서, 나무 위 둥지와 별개로 둥지가 하나 더 생겼다. 이야기는 "나무 위 둥지가 기울어
+  //   아기 새가 떨어질 것 같다"이므로 아이가 **나무로 올라가 그 둥지에 닿아야** 성립한다.
+  "nature.ep0.mid1.a":
+    "there is exactly ONE nest in this picture and it is UP IN THE TREE, resting on a branch of the leafy " +
+    "tree that leans over the stream. The child has climbed up into the branches beside it and props a forked " +
+    "stick under the tilted nest to hold it steady, with the baby birds inside. Never draw a second nest on " +
+    "the ground, in the child's hands or anywhere else, and never draw a loose branch floating separately",
+  "nature.ep0.mid1.b":
+    "there is exactly ONE nest in this picture and it is UP IN THE TREE, on a branch of the leafy tree that " +
+    "leans over the stream. The child has climbed up beside it and ties the tilted nest to the branch with a " +
+    "green vine, wrapping the vine around branch and nest together. Never draw a second nest on the ground or " +
+    "in the child's hands, and never draw a loose branch floating separately",
+  "nature.cs5.s1":
+    "the child is CLIMBING UP THE TREE, following the swallowtail butterfly that flutters ahead of them, and " +
+    "has almost reached the tilted nest on the high branch — one hand stretched toward it, feet braced on the " +
+    "trunk and a lower branch. The nest with the baby birds is up there on the branch, the only nest in the " +
+    "picture. Never draw a separate loose branch beside the child, and never draw a second nest",
+  "nature.cs5.s2":
+    "the child has CLIMBED UP INTO THE TREE together with the red squirrel and reached the tilted nest on the " +
+    "high branch, and the two of them are wedging a forked stick under the nest to prop it level again. " +
+    "The nest with the baby birds sits on the branch — it is the only nest in the picture. Never draw a " +
+    "separate loose branch lying beside the child, and never draw a second nest",
+  "nature.ep2.obstacle.b":
+    "the child LEAPS INTO the deep pile of autumn leaves — body in mid-air over the drift, arms thrown up and " +
+    "legs kicked out, leaves bursting upward all around them from the impact. The jump must be readable: " +
+    "they are diving into the leaves, not standing beside them",
+  "nature.ep2.mid0.b":
+    "a big spider web must be clearly visible and easy to read: a wide silvery web strung between two branches " +
+    "close to the viewer, its spokes and rings drawn distinctly against the darker background, with the child " +
+    "reaching up to borrow a strand of its silk. The web is a main element of the picture, not a faint detail",
+  "nature.cs8.s3":
+    "the white rabbit SWEEPS the scattered autumn leaves with its own big fluffy tail, using the tail like a " +
+    "broom — the tail is low and pressed to the ground, mid-swing, gathering the leaves into a heap with " +
+    "little motion lines behind it. The sweeping action must be obvious",
+  "nature.ep2.bye0.b":
+    "there is no caterpillar and no grub anywhere in this picture — remove it completely. The child simply " +
+    "stands under the great autumn tree and waves goodbye with one hand raised",
+  // 가족 — 두 장 다 "곰인형을 꺼내려고 미는" 느낌이 없었다.
+  "family.cs5.s1":
+    "there is exactly ONE father. He and the child are PUSHING the stuck teddy bear out from under the sofa — " +
+    "the father's arm is thrust into the gap under the sofa, shoving the bear along, and the bear is visibly " +
+    "sliding out the other side. The pushing effort must be readable: leaning weight, braced feet",
+  "family.cs5.s2":
+    "the mother and the child are PUSHING the stuck teddy bear out from under the sofa with a broom — the " +
+    "broom head is shoved deep into the gap beneath the sofa and the teddy bear is being driven along by it, " +
+    "already sliding out into view. The pushing effort must be readable, not a tidy sweeping pose",
+  // 성장 — 마스코트 외의 사람이 늘어났다.
+  "growth.cs22.s3":
+    "there is exactly ONE human being in this picture: the child on the bike. Any other companion must be an " +
+    "animal mascot, never another child or grown-up. The child looks straight ahead at a single tree standing " +
+    "further up the track with a small red flag near it, riding toward it with their eyes on that tree",
 
   // ── [검수 반려 2026-08-05 · 배치 2 마법] ────────────────────────────────────
   // cs5 세 장은 같은 결함이다: 위기가 "우는 요정을 웃게 하기"인데 **웃을 요정이 그림에 없다**.
@@ -1119,6 +1166,9 @@ function recrop(theme: string, seed: number, pct: number): number {
 function apply(theme: string, seed: number): number {
   let n = 0;
   for (const c of cardsOf(theme, seed)) {
+    // KEEP은 교체하지 않는다 — 이미 구워 둔 .new.webp가 남아 있어도 원본을 덮으면 안 된다
+    //   (2026-08-05 철회분처럼 굽고 나서 KEEP에 들어오는 경우가 있다).
+    if (KEEP.has(c.id)) continue;
     const nw = resolve(CARDS, `${c.id}.new.webp`);
     if (!existsSync(nw)) continue;
     renameSync(nw, resolve(CARDS, `${c.id}.webp`));
