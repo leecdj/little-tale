@@ -7,13 +7,17 @@
  * 조각들이 가운데로 빨려 들어가고 금빛 스윕이 한 번 그림을 훑는다.
  *
  * [2026-08-05 연출 증강] "너무 심플하다"(편집장) — 무대에 사건이 없었다. 26초 등속 공전은
- * 아무 일도 일어나지 않는 화면이라 기다림이 그대로 기다림으로 읽힌다. 세 겹을 얹었다:
+ * 아무 일도 일어나지 않는 화면이라 기다림이 그대로 기다림으로 읽힌다. 두 겹을 얹었다:
  *   ① 심장이 물결을 내보내고(piece-ripple), 그 물결이 고리에 닿는 순간 조각이 부푼다
  *      (piece-flare, 같은 2.6s 주기 — 신호와 반응이 한 식을 공유해야 인과로 읽힌다).
  *   ② 빛훑기(회전 쐐기)와 두 겹 고리·안개 오라로 무대가 계속 숨쉰다.
- *   ③ **조각의 말이 심장 위로 떠오른다** — `piece.label`은 지금까지 만들어만 지고 화면에
- *      한 번도 안 쓰였다(orphan). 아이가 챗에서 고른 그 문장이 그림이 되는 동안 하나씩
- *      불린다. 새로 쓴 카피 0 — 전부 팔레트가 이미 승인한 카드 문구다.
+ *
+ * ⚠️ **글자는 대기 문구 한 줄뿐이다** — 여기에 두 번째 텍스트를 넣지 말 것.
+ *    한때 조각의 이름(`piece.label` = 아이가 챗에서 고른 카드 문구)을 심장 위에 띄웠다가
+ *    편집장이 뺐다(2026-08-05). 문구 자체는 승인된 카피였지만 **작은 정사각 화면에 글이
+ *    둘이면 4~8세의 시선이 갈린다** — 카드 문구는 "고르는 말"이지 "읽는 말"이 아니다.
+ *    조각의 소유감은 글자가 아니라 **아이가 고른 그림 5장이 도는 것**으로 이미 전달된다.
+ *    (그래서 `piece.label`은 다시 화면 소비처가 없다. 이건 방치가 아니라 결정이다.)
  *
  * - 대상: 표지~마지막 페이지 전부의 이미지 대기(무료 lazy + 결제 후 나머지) — BookPages의
  *   ImageGenLoader 자리 두 곳(데스크톱 ImagePage·모바일 SpreadPage)이 조각이 있을 때만 이걸 쓴다.
@@ -21,7 +25,7 @@
  * - 카드 아트 = 로컬 /assets/choice-cards/{id}.webp 재사용 — 새 이미지 생성 0장, 추가 비용 0원.
  * - 로드 실패 재시도 규약 = ChoiceCards·ChatBubble과 동일(cardArtRetryWiring 계약):
  *   choiceCardArt + nextImgRetryDelayMs 점증 재시도, key={fails} 리마운트, 소진 후에만 글리프.
- * - 모션 감소: 순회·고리·훑기·오라·심장·물결·별 전부 정지(정적 마법진 + 문구), 떠오르는 말과
+ * - 모션 감소: 순회·고리·훑기·오라·심장·물결·별 전부 정지(정적 마법진 + 문구), 물결과
  *   수렴 오버레이는 렌더 자체를 생략 — 도착 연출은 develop-in의 reduced 처리에 맡긴다.
  * - 색은 전부 디자인 토큰(hsl(var(--peach)) 등)과 tailwind 유틸 — 하드코딩 hex 없음(DESIGN.md).
  * - 성능: 이 화면은 **삽화 여러 장을 굽는 동안** 돈다. 실행 중인 애니메이션 42개 중 41개가
@@ -38,9 +42,6 @@ import { GameGlyph } from "@/components/GameGlyph";
 import { THEATER_CAPTION, THEATER_MAX_PIECES, type TheaterPiece } from "@/lib/pieceTheater";
 // 궤도 기하는 tailwind의 piece-tour 키프레임과 **같은 파일**에서 온다 — 반지름을 여기 다시 적지 않는다.
 import { ORBIT, PIECE_W, TOUR_MS, PULSE_MS, orbitOffset, slotAngle } from "@/lib/pieceTheaterGeometry";
-
-/** 조각의 말 한 줄이 떠 있는 시간(ms) — tailwind `piece-word` 길이와 같아야 끊김이 없다. */
-const PIECE_WORD_MS = 3400;
 
 /**
  * n장의 궤도 정지 위치 — left/top은 조각의 좌상단이므로 반폭을 빼서 중심을 궤도 위에 둔다.
@@ -156,39 +157,6 @@ interface PieceTheaterProps {
   pieces: readonly TheaterPiece[];
   theme?: string;
 }
-
-/**
- * 조각의 말 — 한 문장씩 심장 위로 떠올랐다 스민다.
- *
- * 라벨은 팔레트가 승인한 카드 문구 그대로(선두 이모지는 pieceTheater에서 이미 strip).
- * 아이가 타이핑한 답변은 조각이 아니므로 여기에 올 수 없다 — theaterPiecesFromMessages가
- * `hintCard`가 붙은 턴만 담는다. 즉 이 자리에 임의 입력이 새어 나올 경로가 없다.
- */
-const PieceWords = ({ pieces }: { pieces: readonly TheaterPiece[] }) => {
-  /** 조각 인덱스가 아니라 **누적 틱**을 센다 — 조각이 1장이어도 tick은 계속 올라가
-   *  key가 바뀌고, 말이 한 번 뜨고 영영 사라지는 대신 계속 다시 떠오른다. */
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => n + 1), PIECE_WORD_MS);
-    return () => clearInterval(id);
-  }, []);
-  const label = pieces.length ? pieces[tick % pieces.length]?.label : undefined;
-  if (!label) return null;
-  return (
-    <span
-      key={tick} // 리마운트 = piece-word 1회 재생. 다음 조각으로 넘어가는 신호가 된다.
-      aria-hidden
-      className="pointer-events-none absolute z-10 block max-w-[74%] -translate-x-1/2 animate-piece-word text-balance text-center text-[0.8rem] font-bold leading-tight text-foreground/90 break-keep motion-reduce:hidden"
-      style={{
-        left: `${ORBIT.cx}%`,
-        top: `${ORBIT.cy - 13}%`,
-        textShadow: "0 1px 10px hsl(var(--paper)), 0 0 18px hsl(var(--paper))",
-      }}
-    >
-      {label}
-    </span>
-  );
-};
 
 /** 대기 상태 — 피치 마법진 위를 조각들이 공전한다. 부모 컨테이너는 relative (absolute inset-0). */
 export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
@@ -349,8 +317,6 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
           </span>
         </span>
       ))}
-      {/* 조각의 말 — 아이가 고른 문장이 하나씩 떠오른다 */}
-      <PieceWords pieces={shown} />
       {/* 대기 문구 — 편집장 확정 원문은 그대로 두고 **자리만** 무대에 얹는다.
           바닥에 깔린 빛 받침이 없으면 글자가 배경 위에 얹힌 자막처럼 떠 보인다.
           글자 자체는 빛이 왼→오로 한 번씩 훑고 지나가며(shim) 살아 있음을 보인다. */}

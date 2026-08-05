@@ -316,12 +316,6 @@ export default {
           "0%": { backgroundPosition: "160% 0" },
           "60%, 100%": { backgroundPosition: "-60% 0" },
         },
-        // 조각의 말이 심장 위로 떠올랐다 스민다 — 아이가 챗에서 고른 그 문장.
-        "piece-word": {
-          "0%": { opacity: "0", transform: "translate(-50%, 10px) scale(0.94)" },
-          "16%, 68%": { opacity: "1", transform: "translate(-50%, 0) scale(1)" },
-          "100%": { opacity: "0", transform: "translate(-50%, -14px) scale(1)" },
-        },
         // 도착 금빛 스윕 1회 — 결제 게이트 티저 공개와 같은 마무리 반짝.
         "piece-finsweep": { to: { left: "120%" } },
       },
@@ -370,9 +364,6 @@ export default {
         "piece-flare-veil": "piece-flare-veil 2.6s ease-in-out infinite",
         // 기본 주기. 알마다 인라인 animationDuration으로 흔든다(3.4~5.2s).
         "piece-mote": "piece-mote 4s ease-in-out infinite",
-        // 한 조각의 말이 뜨고 지는 1회. 다음 조각으로 넘기는 건 JS(PIECE_WORD_MS와 같은 값) —
-        // key가 바뀌며 리마운트되므로 무한 반복이 아니라 1회여야 한다.
-        "piece-word": "piece-word 3.4s ease-in-out both",
         // 0.18s 지연 + 0.45s = 0.63s 종료 — 수렴(0.6s)과 함께 justArrived 창(700ms) 안.
         "piece-finsweep": "piece-finsweep 0.45s ease-in-out 0.18s both",
       },
