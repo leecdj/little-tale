@@ -39,6 +39,7 @@ import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAc
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
+import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
@@ -94,7 +95,7 @@ import { serializePagesForDb as serializePages } from "@/lib/previewPageSerializ
 import { BookCelebration } from "@/components/BookCelebration";
 // [사운드 팔레트 · DESIGN §12] 책 구간 3종 — 넘김 하프 ⑤·대기 앰비언트 ⑦·책 완성 ⑨.
 // 종이 넘김(paperFlipSfx)과 그림 완성 ⑥은 2026-08-03 폐지 — 편집장 청취 판정.
-import { sfxPageFlip, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
+import { sfxPageFlip } from "@/lib/uxSfx";
 import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
@@ -208,19 +209,12 @@ const UNLOCK_CELEBRATION_MS = 3800;
  */
 const IMAGE_ARRIVAL_WINDOW_MS = 700;
 
-/**
-/**
- * 해금 차임 — 결제 완료로 책이 전부 열리는 순간 1회.
- *
- * [사운드 팔레트 ⑨ · DESIGN §12] **"미니 팡파레"로 교체**(2026-08-03 편집장 청취 확정).
- * 구현은 `scene-complete` mp3 재사용이었다 — 새 에셋을 안 만들려고 "장면 완성음"을 빌려
- * 썼지만, 그 소리는 챗 중간에 이미 여러 번 들은 것이라 **여정 최대 순간이 중간 이벤트와
- * 같은 소리**였다. 팔레트가 이 자리에 전용 팡파레를 배정하면서 그 절충이 끝났다.
- * 뮤트·실패 정책은 uxSfx가 동일하게 지킨다(챗과 같은 키, 무음 통과).
+/*
+ * 해금 차임(사운드 팔레트 ⑨) — **폐지**(편집장 판정 2026-08-05).
+ * 이 화면의 소리 층은 **배경음악 하나**로 정리했다. 해금 순간은 컨페티(BookCelebration)와
+ * 토스트가 이미 말하고, 부모 쪽에선 결제 성공음 ⑧이 직전에 울린다 — 팡파레는 세 번째 화자였다.
+ * 시각 연출(setUnlockCelebration)은 그대로 남는다. 사라진 것은 소리뿐이다.
  */
-function playUnlockChime(): void {
-  sfxBookComplete();
-}
 
 type StoryPageRow = {
   number: number;
@@ -832,14 +826,36 @@ const PreviewStory = () => {
 
   /**
    * [조각 극장] 아이가 챗에서 고른 카드 → 이미지 대기 무대의 조각(≤5장, 뼈대 선별).
-   * 소스 = storyCreationData.messages(hintCard 마킹) — 챗 직후 경로에만 있다.
-   * DB 재열람(/preview/:id)은 메시지 로그가 없어 빈 배열 → BookPages가 기존 로더 폴백(회귀 0).
+   *
+   * 소스는 **둘**이다:
+   *   ⑴ `storyCreationData.messages`(hintCard 마킹) — 챗 직후 경로.
+   *   ⑵ `theaterPieceStore`(localStorage, 책 id 키) — 결제 후/재열람 경로. `/preview/:id`
+   *      분기는 `storyData`를 채우지 않으므로(아래 DB 로드 주석) ⑴만 보면 **삽화가 가장
+   *      오래 도는 구간에서 조각이 0장**이 된다(편집장 보고 2026-08-05: "결제 후엔 예전
+   *      로더가 나온다"). 그 구간을 ⑵가 받는다.
+   * 둘 다 없으면 빈 배열 → BookPages가 기존 `ImageGenLoader`로 폴백(회귀 0).
    */
-  const theaterPieces = useMemo(
-    () => selectTheaterPieces(theaterPiecesFromMessages(storyData?.messages ?? [])),
-    [storyData],
-  );
-  const theaterTheme = typeof storyData?.theme === "string" ? storyData.theme : undefined;
+  const theaterPieces = useMemo(() => {
+    const fromChat = selectTheaterPieces(theaterPiecesFromMessages(storyData?.messages ?? []));
+    if (fromChat.length > 0) return fromChat;
+    const storedId =
+      routeStoryId && routeStoryId !== "current" ? routeStoryId : sessionStorage.getItem("dbStoryId");
+    return loadTheaterPieces(storedId);
+  }, [storyData, routeStoryId]);
+  /**
+   * 챗 경로에서 온 조각을 이 책의 키로 남긴다 — 결제 복귀·재열람이 위 ⑵로 되살린다.
+   * 저장은 id만(개인정보 최소화 근거는 `theaterPieceStore` 주석), 빈 목록은 덮어쓰지 않는다.
+   */
+  useEffect(() => {
+    if (theaterPieces.length === 0) return;
+    saveTheaterPieces(routeStoryId && routeStoryId !== "current" ? routeStoryId : sessionStorage.getItem("dbStoryId"), theaterPieces);
+  }, [theaterPieces, routeStoryId]);
+  /**
+   * 무대 색·글리프 폴백용 테마. DB 재열람 경로는 `storyData`가 비므로 `bgmTheme`을 쓴다 —
+   * 그 분기가 `setBgmTheme(data.theme)`로 테마를 확정해 두는 유일한 자리다.
+   */
+  const theaterTheme =
+    (typeof storyData?.theme === "string" ? storyData.theme : undefined) ?? bgmTheme ?? undefined;
 
   /** 단일 API 호출 — 성공 시 imageUrl, 실패 시 throw (재시도는 호출 측) */
   const fetchPageImageOnce = useCallback(async (pageNumber: number, imagePrompt: string): Promise<string> => {
@@ -1035,6 +1051,24 @@ const PreviewStory = () => {
       exhausted: false,
     });
 
+    /**
+     * [대기열 표시 2026-08-05] 배치가 맡은 페이지 **전부**를 시작 시점에 "생성 중"으로 세운다.
+     *
+     * 종전엔 워커가 실제로 집어간 페이지에만 `isGeneratingImage:true`가 붙었다(:1077).
+     * 워커는 `IMAGE_GEN_CONCURRENCY`(5)개뿐이라, 결제 후 12장을 굽는 동안 **줄 서 있는
+     * 7장은 `false` + `imageUrl` 없음** → BookPages의 마지막 분기(= "그림이 잠깐 쉬어가고
+     * 있어요" + "다시 그리기")로 떨어졌다. 아직 시작도 안 한 페이지가 **실패 화면**을 띄운
+     * 것이다(편집장 보고: "10페이지부터 다시 생성하기 버튼이 나온다").
+     * 줄 서 있음과 실패는 다른 상태이므로 화면도 달라야 한다 — 대기열은 대기 화면을 쓴다.
+     *
+     * 개별 해제는 종전과 같다(성공 :1095 / 전패 :1118). 아래 배치 종료 뒤 남은 플래그를
+     * 한 번 정리해, 조기 이탈·스킵으로 켜진 채 남는 경우를 막는다.
+     */
+    const queuedNumbers = new Set(targets.map((p) => p.number));
+    setStoryPages((prev) =>
+      prev.map((p) => (queuedNumbers.has(p.number) && !p.imageUrl ? { ...p, isGeneratingImage: true } : p)),
+    );
+
     let nextIndex = 0;
     let succeeded = 0;
     let failed = 0;
@@ -1133,6 +1167,20 @@ const PreviewStory = () => {
     console.info("[preview-img-diag] all workers done", { succeeded, failed, isMounted: isMountedRef.current });
 
     if (!isMountedRef.current) { genInFlightRef.current = false; return; }
+
+    // [대기열 표시] 배치가 세운 플래그 정리 — 그림도 못 받았고 아직 켜져 있는 페이지를 내린다.
+    // ⚠️ `inFlightPagesRef`에 남은 번호는 건드리지 않는다: 수동 재시도·다른 배치가 **지금
+    //    그리고 있는** 페이지라, 여기서 끄면 진행 중인 그림이 실패 화면으로 뒤집힌다.
+    setStoryPages((prev) =>
+      prev.map((p) =>
+        queuedNumbers.has(p.number) &&
+        p.isGeneratingImage &&
+        !p.imageUrl &&
+        !inFlightPagesRef.current.has(p.number)
+          ? { ...p, isGeneratingImage: false }
+          : p,
+      ),
+    );
 
     // 아래 재시도 분기와 **같은 술어**를 한 번만 계산한다 — 갈라지면 "끝났다"고 말해 놓고
     // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
@@ -2104,11 +2152,9 @@ const PreviewStory = () => {
     // 순간)의 피드백이 toast 한 줄이라, 챗 중간의 장면 완성(컨페티 더블 버스트)보다 감정
     // 설계가 역전돼 있었다. 만들어두고 소비처가 0건이던 BookCelebration을 여기에 쓴다
     // (신규 에셋 0). 비차단 오버레이(pointer-events-none)라 그동안 책을 계속 읽을 수 있다.
+    // 축하는 **시각만**이다 — 해금 차임은 2026-08-05 폐지(위 모듈 주석). 뮤트 여부와 무관하게
+    // 이 화면에서 나는 소리는 배경음악뿐이다.
     setUnlockCelebration(true);
-    // 차임 — 컨페티(시각)와 짝. 새 에셋을 만들지 않고 `scene-complete`를 재사용한다:
-    // 챗에서 "한 장면이 완성됐다"에 쓰는 소리라 "책이 다 열렸다"와 의미 계열이 같고,
-    // 아이 귀엔 이미 학습된 완성음이다. 뮤트는 챗과 같은 키를 읽어 존중한다.
-    playUnlockChime();
     unlockCelebrationTimerRef.current = window.setTimeout(
       () => setUnlockCelebration(false),
       UNLOCK_CELEBRATION_MS,
@@ -2509,22 +2555,12 @@ const PreviewStory = () => {
     [storyPages, hasPaidDigital, imageGenStats.status],
   );
 
-  /**
-   * [사운드 팔레트 ⑦ · DESIGN §12] 생성 대기 앰비언트 = "마법 가루 아르페지오".
-   *
-   * 픽사 문법 — 수십 초의 기다림을 "책이 태어나는 중"으로 만든다. 트리거를 `isActive`에
-   * 매단 이유: 이 화면이 "그림 만드는 중" UI를 띄우는 조건과 **같은 신호**라 소리와 화면이
-   * 절대 어긋나지 않는다(별도 플래그를 만들면 둘이 갈라지는 순간이 생긴다).
-   *
-   * 🔴 정지가 본체다 — 루프라서 끄지 않으면 다음 화면까지 따라간다. cleanup이 ⑴생성 완료
-   * ⑵페이지 이탈(언마운트) 둘 다에서 돈다. 뮤트 중이면 startWaitAmbient가 소리를 안 내지만
-   * 타이머는 도므로 정지 계약은 동일하다.
+  /*
+   * [사운드 팔레트 ⑦] 생성 대기 앰비언트 — **폐지**(편집장 판정 2026-08-05).
+   * 이 화면엔 이미 테마 배경음악이 흐르는데(위 `useBgm`) 그 위에 루프 아르페지오가
+   * 수십 초를 겹쳐 울렸다. 기다림은 소리가 아니라 화면(조각 극장)이 말한다.
+   * `imageProgress.isActive`는 여전히 화면(진행 리본·조각 극장)이 쓴다 — 사라진 건 소리뿐이다.
    */
-  useEffect(() => {
-    if (!imageProgress.isActive) return;
-    const stop = startWaitAmbient();
-    return stop;
-  }, [imageProgress.isActive]);
 
   /**
    * 완성(완독) 카드 노출 판정 — "삽화 20장 전부"가 계약이다. 근거·회귀 사례는
@@ -2638,8 +2674,7 @@ const PreviewStory = () => {
     ) {
       return;
     }
-    setUnlockCelebration(true);
-    playUnlockChime();
+    setUnlockCelebration(true); // 소리 없음 — 해금 차임 폐지(2026-08-05, 모듈 상단 주석)
     if (unlockCelebrationTimerRef.current !== null) {
       window.clearTimeout(unlockCelebrationTimerRef.current);
     }

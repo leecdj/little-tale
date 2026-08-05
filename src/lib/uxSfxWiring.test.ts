@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { UX_SFX_PALETTE, startWaitAmbient } from "./uxSfx.ts";
+import { UX_SFX_PALETTE } from "./uxSfx.ts";
 
 /**
- * [사운드 팔레트 · DESIGN §12] 확정 10곳의 producer↔consumer 배선 감시자.
+ * [사운드 팔레트 · DESIGN §12] 확정 큐의 producer↔consumer 배선 감시자.
  *
  * ## 왜 필요한가
  * 소리 큐는 **조용히 죽는다** — 호출부가 사라져도 화면은 정상이고 에러도 없다.
@@ -18,7 +18,7 @@ import { UX_SFX_PALETTE, startWaitAmbient } from "./uxSfx.ts";
  * ① 배선된 큐는 호출부가 실재한다(orphan producer 0)
  * ② 아직 안 붙인 큐는 **명시적으로** 미배선이다(잊은 것과 미룬 것을 구분한다)
  * ③ 뮤트 계약 — 팔레트는 챗과 같은 키를 읽는다(부모가 끈 소리가 되살아나지 않는다)
- * ④ 앰비언트는 정지 핸들을 돌려준다(루프가 다음 화면까지 따라가지 않는다)
+ * ④ 루프 큐가 0개다(2026-08-05 앰비언트 ⑦ 폐지 — 다음 화면까지 따라갈 소리가 없다)
  */
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p: string[]) => readFileSync(join(srcDir, ...p), "utf8");
@@ -37,12 +37,10 @@ const home = codeOnly(read("pages", "HomePage.tsx"));
 const library = codeOnly(read("pages", "MyLibrary.tsx"));
 const uxSfx = read("lib", "uxSfx.ts");
 
-/** 확정 팔레트 6곳 전부와 그 소비처 — **6/6 배선 완료**(2026-08-05 입장음 ① 폐지 후). */
+/** 확정 팔레트 4곳 전부와 그 소비처 — **4/4 배선 완료**(2026-08-05 ⑦⑨ 폐지 후). */
 const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
   ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
   ["page-flip", "sfxPageFlip", "PreviewStory", preview],
-  ["wait-ambient", "startWaitAmbient", "PreviewStory", preview],
-  ["book-complete", "sfxBookComplete", "PreviewStory", preview],
   ["payment-success", "sfxPaymentSuccess", "PaymentSuccess", paymentSuccess],
   ["library-resume", "sfxLibraryResume", "MyLibrary", library],
 ];
@@ -57,6 +55,13 @@ const RETIRED: Array<[fn: string, where: string, src: string]> = [
   ["sfxImageReady", "PreviewStory(그림 완성 ⑥)", preview],
   // 2026-08-05 편집장: 챗 진입은 무대 BGM이 이미 열어 준다 — 그 위에 겹치던 입장음 ① 폐지.
   ["sfxAppEnter", "HomePage(입장 로고음 ①)", home],
+  /*
+   * 2026-08-05 편집장: **동화책 화면은 배경음악만.** 읽는 화면에 BGM을 깐 뒤로 ⑦(대기
+   * 앰비언트 루프)과 ⑨(해금 팡파레)가 그 위에 겹쳤다 — 기다림은 조각 극장이, 해금은
+   * 컨페티·토스트가 이미 말한다. 넘김음 ⑤는 남는다(아이 손이 만든 소리).
+   */
+  ["startWaitAmbient", "PreviewStory(생성 대기 앰비언트 ⑦)", preview],
+  ["sfxBookComplete", "PreviewStory(해금 팡파레 ⑨)", preview],
 ];
 
 /**
@@ -114,7 +119,7 @@ test("🔴 [원형] 넘김음에 착지·음이 섞이지 않았다 (후보 ③ 
   );
 });
 
-test("🔴 [전수] 팔레트 6곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
+test("🔴 [전수] 팔레트 4곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
   const classified = new Set([...WIRED.map(([c]) => c), ...NOT_YET_WIRED]);
   for (const cue of UX_SFX_PALETTE) {
     assert.ok(classified.has(cue), `팔레트 '${cue}'가 어느 쪽으로도 분류되지 않았다 — 잊힌 큐`);
@@ -131,14 +136,15 @@ test("🔴 [뮤트] 팔레트는 챗과 같은 음소거 키를 읽는다 — �
   assert.match(uxSfx, /readSfxMuted\(localStorage\)/, "뮤트 판정 호출이 없다");
 });
 
-test("🔴 [루프 정지] 앰비언트는 정지 핸들을 돌려주고, 소비처가 그것을 cleanup으로 쓴다", () => {
-  const stop = startWaitAmbient();
-  assert.equal(typeof stop, "function", "정지 핸들이 함수가 아니다 — 루프를 끌 방법이 없다");
-  stop(); // 서버(비-DOM) 환경에서도 예외 없이 통과해야 한다
-  assert.match(
-    preview,
-    /const stop = startWaitAmbient\(\);\s*\n\s*return stop;/,
-    "PreviewStory가 정지 핸들을 effect cleanup으로 반환하지 않는다 — 앰비언트가 다음 화면까지 따라간다",
+/**
+ * [루프 정지] 테스트는 **사라졌다** — 지키던 대상(앰비언트 루프 ⑦)이 2026-08-05에 폐지됐다.
+ * 루프 큐가 다시 생기면 이 계약도 함께 되살릴 것: 정지 핸들 반환 + 소비처의 cleanup 반환.
+ * 그 전까지 팔레트에 루프는 0개이므로 "다음 화면까지 따라가는 소리"의 위험 자체가 없다.
+ */
+test("🔴 [무루프] 팔레트에 루프 큐가 없다 — 화면을 떠나도 따라올 소리가 없다", () => {
+  assert.ok(
+    !/setInterval\s*\(/.test(codeOnly(uxSfx)),
+    "uxSfx에 반복 타이머가 생겼다 — 루프 큐라면 정지 핸들·cleanup 계약을 함께 되살려야 한다",
   );
 });
 

@@ -33,7 +33,7 @@
  *   1개뿐이다 — 페인트는 하되 레이아웃은 건드리지 않는 작은 글자 영역이다(CDP 실측).
  *   filter·box-shadow 애니메이션은 쓰지 않는다(레이어 재래스터화 — tailwind piece-flare 주석).
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { choiceCardArt, nextImgRetryDelayMs } from "@/lib/choiceCardArt";
 import { cardTone } from "@/lib/cardTone";
@@ -94,13 +94,57 @@ const SPARKS = Array.from({ length: 16 }, (_, i) => ({
 /** 심장이 내보내는 물결 3장 — 한 주기를 3등분해 겹치게 시차를 준다. */
 const RIPPLES = [0, PULSE_MS / 3, (PULSE_MS * 2) / 3];
 
+/**
+ * 조각 한 세트의 **동시 공개** 게이트 (편집장 판정 2026-08-05).
+ *
+ * 종전엔 카드마다 자기 `imgLoaded`로 페이드했다 — 5장의 webp가 각자 도착하는 순서대로
+ * **하나씩 열려** 무대가 "차오르는" 화면이 됐다. 조각은 아이가 고른 것들이 **한 벌**이므로
+ * 세트가 다 준비된 뒤 한꺼번에 열린다.
+ *
+ * `settle`은 성공(onLoad)·최종 실패(글리프 확정) 둘 다에서 온다 — 한 장이 끝내 안 와도
+ * 세트가 열려야 하기 때문. 그마저 늦으면 상한 타이머가 연다(느린 한 장이 나머지를 인질로
+ * 잡지 않는다). 실패 카드는 글리프를 보이므로 빈칸이 남지 않는다.
+ */
+const REVEAL_MAX_WAIT_MS = 1500;
+
+function useSetReveal(count: number) {
+  const [settled, setSettled] = useState(0);
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    setSettled(0);
+    setTimedOut(false);
+    const id = setTimeout(() => setTimedOut(true), REVEAL_MAX_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [count]);
+  const onSettled = useCallback(() => setSettled((n) => n + 1), []);
+  return { revealed: timedOut || settled >= count, onSettled };
+}
+
 /** 미니 카드 한 장 — 재시도·글리프 폴백은 ChatBubble HintCardBody와 동일 규약.
- *  `veil` = 빛 장막의 animation-delay(대기 무대에서만 넘어온다. 도착 수렴엔 없다). */
-const TheaterMini = ({ piece, theme, veil }: { piece: TheaterPiece; theme?: string; veil?: string }) => {
+ *  `veil` = 빛 장막의 animation-delay(대기 무대에서만 넘어온다. 도착 수렴엔 없다).
+ *  `revealed`/`onSettled` = 세트 동시 공개 계약(위 useSetReveal 주석). */
+const TheaterMini = ({
+  piece,
+  theme,
+  veil,
+  revealed,
+  onSettled,
+}: {
+  piece: TheaterPiece;
+  theme?: string;
+  veil?: string;
+  revealed: boolean;
+  onSettled: () => void;
+}) => {
   const [imgFails, setImgFails] = useState(0);
   const [imgFailed, setImgFailed] = useState(false); // 재시도 소진 → 글리프 확정
-  const [imgLoaded, setImgLoaded] = useState(false); // 성공 전 투명 — 깨진 아이콘 은폐
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settledRef = useRef(false); // 세트 카운트는 카드당 정확히 1회 (재시도·중복 onLoad 방어)
+  const settle = useCallback(() => {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    onSettled();
+  }, [onSettled]);
   useEffect(() => {
     return () => {
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
@@ -109,6 +153,11 @@ const TheaterMini = ({ piece, theme, veil }: { piece: TheaterPiece; theme?: stri
   const tone = cardTone(theme);
   const art = choiceCardArt({ id: piece.id });
   const showImage = art.kind === "image" && !imgFailed;
+  // 아트 키가 없어 처음부터 글리프인 카드는 기다릴 <img>가 없다 — 즉시 정착시켜야
+  // 나머지 카드가 이 카드 때문에 상한 타이머까지 묶이지 않는다.
+  useEffect(() => {
+    if (!showImage) settle();
+  }, [showImage, settle]);
 
   return (
     <span
@@ -132,14 +181,16 @@ const TheaterMini = ({ piece, theme, veil }: { piece: TheaterPiece; theme?: stri
           src={art.src}
           alt=""
           className={cn(
+            // 투명도는 **세트**가 정한다 — 카드별로 열면 5장이 순차 노출된다(useSetReveal 주석)
             "h-full w-full rounded-lg object-cover transition-opacity duration-200",
-            imgLoaded ? "opacity-100" : "opacity-0",
+            revealed ? "opacity-100" : "opacity-0",
           )}
-          onLoad={() => setImgLoaded(true)}
+          onLoad={settle}
           onError={() => {
             const delay = nextImgRetryDelayMs(imgFails);
             if (delay === null) {
               setImgFailed(true); // 소진 — 글리프 확정
+              settle(); // 이 카드는 더 기다릴 게 없다 — 세트를 붙잡지 않는다
               return;
             }
             retryTimerRef.current = setTimeout(() => setImgFails((n) => n + 1), delay);
@@ -161,6 +212,7 @@ interface PieceTheaterProps {
 /** 대기 상태 — 피치 마법진 위를 조각들이 공전한다. 부모 컨테이너는 relative (absolute inset-0). */
 export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
   const shown = pieces.slice(0, THEATER_MAX_PIECES);
+  const { revealed, onSettled } = useSetReveal(shown.length);
   return (
     <div
       className="absolute inset-0 overflow-hidden"
@@ -313,7 +365,13 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
               animationDelay: `${(PULSE_MS / shown.length) * i}ms`,
             }}
           >
-            <TheaterMini piece={piece} theme={theme} veil={`${(PULSE_MS / shown.length) * i}ms`} />
+            <TheaterMini
+              piece={piece}
+              theme={theme}
+              veil={`${(PULSE_MS / shown.length) * i}ms`}
+              revealed={revealed}
+              onSettled={onSettled}
+            />
           </span>
         </span>
       ))}
@@ -352,6 +410,9 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
 export const PieceGatherOverlay = ({ pieces, theme }: PieceTheaterProps) => {
   const shown = pieces.slice(0, THEATER_MAX_PIECES);
   const slots = orbitSlots(shown.length);
+  // 대기 무대와 **같은 동시 공개 계약**. 여기 오는 시점엔 카드가 이미 캐시돼 있어 한 프레임에
+  // 다 정착한다 — 그래도 계약을 갈라 놓지 않는다(한쪽만 고치면 조용히 어긋난다).
+  const { revealed, onSettled } = useSetReveal(shown.length);
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden" aria-hidden>
       {shown.map((piece, i) => (
@@ -360,7 +421,7 @@ export const PieceGatherOverlay = ({ pieces, theme }: PieceTheaterProps) => {
           className="absolute block animate-piece-gather"
           style={{ left: slots[i].left, top: slots[i].top, width: `${PIECE_W}%` }}
         >
-          <TheaterMini piece={piece} theme={theme} />
+          <TheaterMini piece={piece} theme={theme} revealed={revealed} onSettled={onSettled} />
         </span>
       ))}
       {/* 금빛 스윕 1회 — 결제 게이트 티저 공개와 같은 마무리 반짝 */}
