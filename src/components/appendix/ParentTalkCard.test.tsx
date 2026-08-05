@@ -12,8 +12,9 @@ const W = (id: string, word: string): WordEntry => ({
 });
 const MIMETIC = (id: string, word: string): WordEntry => ({ ...W(id, word), pos: '의태어' });
 const ADV = (id: string, word: string): WordEntry => ({ ...W(id, word), pos: '부사' });
+const EXCL = (id: string, word: string): WordEntry => ({ ...W(id, word), pos: '감탄사' });
 /** 품사가 갈래를 정하므로(`kindForPos`) 셋이 다 나오게 섞어 둔다 — 명사·의태어·부사. */
-const WORDS = [W('a', '시냇물'), W('b', '둥지'), MIMETIC('c', '찰방찰방'), W('d', '주먹'), ADV('e', '도무지')];
+const WORDS = [W('a', '시냇물'), W('b', '둥지'), MIMETIC('c', '찰방찰방'), ADV('d', '도무지'), EXCL('e', '고마워')];
 const PAGES = [{ number: 3, content: '졸졸졸 시냇물이 흘렀어요.' }, { number: 5, content: '둥지가 기울었어요.' }];
 
 const P = (o = {}) => ({ words: WORDS, authorName: '지우', pages: PAGES, ...o });
@@ -73,7 +74,9 @@ test('정답이 있는 질문을 하지 않는다 — "어디서 나왔는지 �
 
 test('아이 이름이 질문에 들어간다', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
-  pick(container, 4); // 도무지 = 부사 → 이야기하기(이름이 들어가는 갈래)
+  /* 🔴 이름이 실리는 갈래는 **감탄사**뿐이다(감사 EDU-P0-004 이후) — 부사는
+     `"도무지"라는 말, 언제 쓰면 좋을까?`로 가서 이름 자리가 없다. */
+  pick(container, 4); // 고마워 = 감탄사 → 이야기하기
   expect(container.textContent).toContain('지우');
 });
 

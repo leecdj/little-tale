@@ -36,7 +36,7 @@ import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
-import { useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { resetAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
 import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
@@ -1571,6 +1571,26 @@ const PreviewStory = () => {
    *    실려 오는지 미확인. 2c에서 배선한다.
    * ⚠️ 부록은 유료 구간이다. 무료 티저·CTA는 2d 범위라 지금은 결제자에게만 보인다.
    */
+  /**
+   * 🔴 **새 책에 들어오면 부록 진행을 비운다**(감사 FLOW-P0-001 · 2026-08-06).
+   *
+   * `appendixBus`의 상태는 **모듈 전역**이고(`appendixBus.ts:50`) SPA라 라우트를 옮겨도 살아
+   * 남는다. 비우는 함수는 처음부터 있었는데 **제품 코드가 아무도 부르지 않았다** — QA
+   * 하네스(`DesignPreview`)만 썼다. 그래서 한 세션에서 A책 부록을 끝내고 B책을 열면
+   * A의 `solvedSlots`가 그대로 남고, `SlotActivity`가 그걸 보고 **활동 대신 완료 지도**를
+   * 그린다(`appendixPages.tsx:131`). 즉 **두 번째 책의 부록은 열자마자 "다 했어요"** 였다.
+   *
+   * 책장 → 다른 책 열기가 정확히 이 경로라, 산 사람이 두 번째 책에서 유료 기능을 못 썼다.
+   * 회귀는 `appendixCrossBook.test.tsx`가 A책 완주 → B책 렌더로 잡는다.
+   *
+   * ⚠️ deps는 **보고 있는 책의 id**다. `routeStoryId`가 없는 세션 경로(방금 만든 책)에서는
+   *    `'current'`로 고정되므로 그 안에서는 안 비운다 — 같은 책을 읽는 동안 진행이 날아가면
+   *    그게 더 큰 사고다.
+   */
+  useEffect(() => {
+    resetAppendixProgress();
+  }, [routeStoryId]);
+
   const appendixWords = useMemo(() => {
     const theme = typeof storyData?.theme === "string" ? storyData.theme : "";
     const background = backgroundFromFactPack(storyData?.factPack);
