@@ -1,5 +1,34 @@
 import type { Config } from "tailwindcss";
 
+/**
+ * [조각 극장] 조각 한 장의 궤도 순회 — **회전을 쓰지 않는다**.
+ *
+ * 옛 구조는 래퍼를 rotate(360deg)로 돌리고 카드를 rotate(-360deg)로 되돌려 수평을 지켰다.
+ * 두 애니메이션이 같은 시각에 시작한다는 가정 위에 서 있어서, 둘 중 하나만 재시작하면
+ * (리마운트·HMR·display:none 복귀) 위상이 어긋나 **카드가 영구히 뒤집힌 채 돈다** —
+ * 개발 서버에서 실측(5장 중 4장 net -179.6°). 카드는 아이가 고른 그림이라 뒤집히면 안 된다.
+ *
+ * 새 구조: 카드마다 **무대와 같은 크기의 상자**를 씌우고 그 상자만 translate로 옮긴다.
+ * %는 상자(=무대) 기준이라 원이 무대 비율을 따라가고, 회전이 0이므로 카드는 **구조적으로**
+ * 항상 똑바로 선다. 애니메이션도 카드당 1개뿐이라 위상이 어긋날 짝 자체가 없다.
+ * 카드별 시작 위치는 음수 animation-delay로 나눠 준다(같은 keyframe 재사용).
+ *
+ * 12각형 보간이지만 사그마(r·(1-cos15°))가 반지름의 3.4% ≈ 무대의 1.2%라 원으로 읽힌다.
+ */
+const pieceTourFrames = (() => {
+  const STEPS = 12;
+  const R_X = 34; // 무대 폭 대비 % — PieceTheaterLoader의 ORBIT.r과 같은 값
+  const R_Y = 31; // 무대 높이 대비 % — 옛 r*0.92를 그대로 이어받는다
+  const frames: Record<string, { transform: string }> = {};
+  for (let i = 0; i <= STEPS; i++) {
+    const rad = ((-90 + (360 / STEPS) * i) * Math.PI) / 180;
+    const x = (R_X * Math.cos(rad)).toFixed(2);
+    const y = (R_Y * Math.sin(rad)).toFixed(2);
+    frames[`${((i / STEPS) * 100).toFixed(4)}%`] = { transform: `translate(${x}%, ${y}%)` };
+  }
+  return frames;
+})();
+
 export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
@@ -251,14 +280,51 @@ export default {
         "piece-gather": {
           to: { left: "42%", top: "38%", transform: "scale(0.1)", opacity: "0" },
         },
-        // [조각 극장 · 피치 마법진] 공전(래퍼)과 역회전(카드 수평 유지) — 둘은 같은 주기여야
-        // 카드가 기울지 않는다. 고리는 같은 keyframe을 빠른 주기로 재사용.
+        // [조각 극장 · 피치 마법진] 고리·빛훑기의 회전. 카드는 이제 여기 타지 않는다(pieceTourFrames 주석).
         "piece-orbit": { to: { transform: "rotate(360deg)" } },
-        "piece-orbit-rev": { to: { transform: "rotate(-360deg)" } },
-        // 심장 박동 — 그림이 태어날 자리. 진폭은 box-shadow만(레이아웃 무영향).
+        "piece-orbit-ccw": { to: { transform: "rotate(-360deg)" } },
+        // 조각 순회 — 회전 0, translate만(무대 크기 상자 기준). 생성 = pieceTourFrames.
+        "piece-tour": pieceTourFrames,
+        // 심장 박동 — 그림이 태어날 자리. 후광 레이어의 scale/opacity만 건드린다.
+        // box-shadow 애니메이션(옛 구현)은 매 프레임 페인트를 다시 만든다 — 삽화 5장을
+        // 굽는 동안 도는 화면이라 합성기에서 끝나는 transform/opacity로 바꿨다.
         "piece-core-pulse": {
-          "0%, 100%": { boxShadow: "0 0 22px 10px hsl(var(--peach) / 0.4)" },
-          "50%": { boxShadow: "0 0 42px 20px hsl(var(--peach) / 0.65)" },
+          "0%, 100%": { transform: "translate(-50%, -50%) scale(1)", opacity: "0.55" },
+          "50%": { transform: "translate(-50%, -50%) scale(1.45)", opacity: "0.9" },
+        },
+        // 심장이 내보내는 물결 — 마법진을 훑고 사라진다. 3장이 시차를 두고 겹친다.
+        "piece-ripple": {
+          "0%": { transform: "translate(-50%, -50%) scale(0.15)", opacity: "0" },
+          "18%": { opacity: "0.5" },
+          "100%": { transform: "translate(-50%, -50%) scale(2.5)", opacity: "0" },
+        },
+        // 안개 오라 — 크게 숨쉬며 도는 색면. 회전+scale이라 blur 필터 없이 부드럽다.
+        "piece-aura": {
+          "0%, 100%": { transform: "rotate(0deg) scale(1)" },
+          "50%": { transform: "rotate(180deg) scale(1.18)" },
+        },
+        // 심장의 별빛 광채 — 천천히 돌며 크기가 숨쉰다. 박동(2.6s)과 다른 주기여야
+        // 두 겹이 한 덩어리로 굳지 않고 빛이 일렁이는 것처럼 보인다.
+        "piece-glint": {
+          "0%, 100%": { transform: "rotate(0deg) scale(0.82)", opacity: "0.4" },
+          "50%": { transform: "rotate(180deg) scale(1.12)", opacity: "0.8" },
+        },
+        // 조각이 빛을 머금는 순간 — 물결이 지나갈 때 살짝 부풀고 후광이 밝아진다.
+        "piece-flare": {
+          "0%, 62%, 100%": { transform: "scale(1)", filter: "brightness(1)" },
+          "76%": { transform: "scale(1.09)", filter: "brightness(1.13)" },
+        },
+        // 대기 문구를 훑는 빛 — background-position만 움직인다(글자는 제자리).
+        // 쉬는 구간(60%~100%)을 길게 둬서 "계속 번쩍이는 배너"가 아니라 가끔 빛나는 글자가 된다.
+        "piece-caption": {
+          "0%": { backgroundPosition: "160% 0" },
+          "60%, 100%": { backgroundPosition: "-60% 0" },
+        },
+        // 조각의 말이 심장 위로 떠올랐다 스민다 — 아이가 챗에서 고른 그 문장.
+        "piece-word": {
+          "0%": { opacity: "0", transform: "translate(-50%, 10px) scale(0.94)" },
+          "16%, 68%": { opacity: "1", transform: "translate(-50%, 0) scale(1)" },
+          "100%": { opacity: "0", transform: "translate(-50%, -14px) scale(1)" },
         },
         // 도착 금빛 스윕 1회 — 결제 게이트 티저 공개와 같은 마무리 반짝.
         "piece-finsweep": { to: { left: "120%" } },
@@ -290,10 +356,24 @@ export default {
         // 언마운트되므로 그보다 길면 수렴이 중간에 끊겨 보인다.
         "piece-gather": "piece-gather 0.6s cubic-bezier(0.6,-0.1,0.3,1) both",
         // 26s = "천천히 도는 의식" — 빠르면 로딩 스피너로 읽힌다. 고리(7s)는 시선을 끄는 쪽.
-        "piece-orbit": "piece-orbit 26s linear infinite",
-        "piece-orbit-rev": "piece-orbit-rev 26s linear infinite",
+        // piece-tour는 카드마다 음수 delay로 위상을 나눈다(인라인 style) — 주기는 하나여야
+        // 조각들이 같은 원 위에서 등간격을 지킨다.
+        "piece-tour": "piece-tour 26s linear infinite",
         "piece-ring": "piece-orbit 7s linear infinite",
+        "piece-ring-slow": "piece-orbit-ccw 17s linear infinite",
+        // 빛훑기 — 무대 전체를 도는 넓은 쐐기. 고리보다 느려야 "훑는다"로 읽힌다.
+        "piece-sweep": "piece-orbit 9s linear infinite",
+        "piece-aura": "piece-aura 14s ease-in-out infinite",
+        "piece-glint": "piece-glint 8.5s ease-in-out infinite",
+        "piece-caption": "piece-caption 5.2s ease-in-out infinite",
         "piece-core": "piece-core-pulse 2.6s ease-in-out infinite",
+        // 물결 주기 2.6s = 심장 박동과 같다. 3장 시차(0 / .87 / 1.73s)는 인라인 delay.
+        "piece-ripple": "piece-ripple 2.6s ease-out infinite",
+        // 조각 반짝임도 같은 2.6s — 물결이 고리에 닿는 76% 지점에서 부푼다.
+        "piece-flare": "piece-flare 2.6s ease-in-out infinite",
+        // 한 조각의 말이 뜨고 지는 1회. 다음 조각으로 넘기는 건 JS(PIECE_WORD_MS와 같은 값) —
+        // key가 바뀌며 리마운트되므로 무한 반복이 아니라 1회여야 한다.
+        "piece-word": "piece-word 3.4s ease-in-out both",
         // 0.18s 지연 + 0.45s = 0.63s 종료 — 수렴(0.6s)과 함께 justArrived 창(700ms) 안.
         "piece-finsweep": "piece-finsweep 0.45s ease-in-out 0.18s both",
       },

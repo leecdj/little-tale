@@ -27,6 +27,9 @@ import { resetAppendixProgress } from "@/lib/appendix/appendixBus";
 import { computeSquareFlipDims, DESKTOP_BOOK_SCALE } from "@/lib/flipbookDims";
 import { DEV_POPUP_SAMPLE } from "@/lib/devPopupPreview";
 import { PageStrip } from "@/components/book/PageStrip";
+import { PieceTheaterLoader, PieceGatherOverlay } from "@/components/book/PieceTheaterLoader";
+import { ImageGenLoader } from "@/components/ImageGenLoader";
+import type { TheaterPiece } from "@/lib/pieceTheater";
 import { STORYBOOK_PAGE_COUNT, FREE_PREVIEW_PAGES, APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { ImageSwapFlashHarness } from "./design/ImageSwapFlashHarness";
@@ -381,6 +384,54 @@ const AppendixHarness = () => {
   );
 };
 
+/* ── 조각 극장 하네스 ────────────────────────────────────
+   대기(PieceTheaterLoader)와 도착(PieceGatherOverlay)을 실앱과 같은 정사각 페이지 안에서 본다.
+   조각 5장 = 실앱의 "Q6~Q10 마지막 5장"을 흉내낸 실제 카드 에셋 id. */
+const THEATER_SAMPLE: TheaterPiece[] = [
+  { id: "adventure.advance.2", label: "숲길로 더 깊이 들어가기" },
+  { id: "adventure.celebrate.0", label: "친구와 손뼉 마주치기" },
+  { id: "adventure.advance.0", label: "지도를 펼쳐 보기" },
+  { id: "adventure.celebrate.2", label: "노래를 부르며 걷기" },
+  { id: "adventure.advance.3", label: "반짝이는 돌 줍기" },
+];
+
+const TheaterHarness = () => {
+  const [count, setCount] = useState(5);
+  const [arrivedKey, setArrivedKey] = useState(0); // >0이면 도착 오버레이 1회 재생
+  const pieces = THEATER_SAMPLE.slice(0, count);
+  return (
+    <section className="space-y-3">
+      <h2 className="font-sans text-2xl">조각 극장 — 삽화 대기 자리표시</h2>
+      <p className="text-muted-foreground text-sm">
+        실앱에선 무료 1~3쪽 lazy 생성·결제 후 나머지 굽는 동안에만 뜬다. 조각 0장 경로(공유 뷰어·DB 재열람)는 오른쪽 폴백.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {[5, 3, 1].map((n) => (
+          <Button key={n} size="sm" variant={count === n ? "hero" : "outline"} onClick={() => setCount(n)}>
+            조각 {n}장
+          </Button>
+        ))}
+        <Button size="sm" variant="outline" onClick={() => setArrivedKey((k) => k + 1)}>
+          삽화 도착 연출 ▶
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="relative aspect-square w-[22rem] max-w-full overflow-hidden rounded-xl border border-border/60 bg-card">
+          <PieceTheaterLoader pieces={pieces} theme="adventure" />
+          {arrivedKey > 0 && (
+            <div key={arrivedKey} className="absolute inset-0">
+              <PieceGatherOverlay pieces={pieces} theme="adventure" />
+            </div>
+          )}
+        </div>
+        <div className="relative aspect-square w-[16rem] max-w-full overflow-hidden rounded-xl border border-border/60 bg-card">
+          <ImageGenLoader />
+        </div>
+      </div>
+    </section>
+  );
+};
+
 const DesignPreview = () => {
   const [showFinale, setShowFinale] = useState(false);
   // [초상 탭-공개] 도착 후광 재생용 — key를 올려 리마운트하면 REVEAL_HINT_MS 타이머가 되감긴다.
@@ -423,6 +474,11 @@ const DesignPreview = () => {
       </header>
 
       <AppendixHarness />
+
+      {/* [조각 극장] 이미지 대기 자리표시 — 실앱에선 챗 완주 + 삽화 생성 중에만 잠깐 뜨는
+          자리라 검수가 사실상 불가능했다. 진짜 컴포넌트를 진짜 책 페이지 비율(정사각)에 넣는다.
+          도착 연출(PieceGatherOverlay)은 justArrived 700ms 창에서만 살아 있으므로 버튼으로 되감는다. */}
+      <TheaterHarness />
 
       {/* [보상 순간 B 프로토] 조각 성장 + 중앙 순간 — 실제 앱 엔진(motion·토큰)으로 렌더 */}
       <section className="mx-auto max-w-3xl space-y-3">
