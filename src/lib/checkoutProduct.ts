@@ -80,6 +80,28 @@ export function checkoutOrderName(storyTitle?: string): string {
  *    아니라 그 책의 세계에 맞춰 고르는 구조라, 그 표현은 허위가 된다(F3 교훈).
  * 🔒 부록 수량은 본문과 **다른 상수**다(APPENDIX_PAGE_COUNT). 15를 복제하지 말 것.
  */
+/**
+ * 부록 낱말의 출처를 **거짓으로 말하는** 표현들. 이 문자열이 소비자 화면에 나가면 허위 표시다.
+ *
+ * 근거(F3 교훈 · 편집장 결정 2026-08-05): 낱말은 본문에서 추출하는 게 아니라 테마·배경·분기로
+ * `selectAppendixWords`가 **먼저 고른다**. 승인된 대체 표현은 위 스택의 **"이 책 전용"**.
+ *
+ * 🔴 여기가 **유일한 원본**이다(2026-08-06 신설). 종전엔 이 목록이 `checkoutProduct.test.ts`
+ *    안에만 있어서 결제 시트 밖에서는 아무도 못 봤고, 실제로 랜딩 부록 섹션이 같은 문구를
+ *    다시 심었다(검수에서 잡힘). 새 소비자 화면에 부록 문구를 쓰면 이 목록으로 잰다.
+ *
+ * ⚠️ **목록을 임의로 늘리지 말 것 — 이건 편집장 판정이다.** 리포 안에 반대 방향의 근거가 있다:
+ *    `wordDictionary.test.ts`는 "부록 낱말이 그 책 산문에 실제로 나온다"를 **테스트로 강제**하고
+ *    (`appendixTypes.ts`의 `branch` 필드가 존재하는 이유가 그것), 그 주장을 지키려 만들어졌다.
+ *    다만 그 게이트는 **nature 테마만** 돈다(`wholeBook("nature", …)`) — 나머지 5테마는 미검증이다.
+ *    즉 "책에서 나온"이 참인지는 아직 6테마 전체로 증명되지 않았다. 판정 전까지 목록은 이대로 둔다.
+ */
+export const APPENDIX_WORD_BANNED_PHRASES: readonly string[] = [
+  "책에 나온",
+  "책 속 낱말",
+  "이야기에 나온",
+];
+
 export const CHECKOUT_VALUE_STACK: readonly string[] = [
   `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`,
   `교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`,

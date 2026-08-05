@@ -9,6 +9,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
+import { APPENDIX_PAGE_COUNT } from '@/lib/storyConstants';
 import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
@@ -17,6 +18,7 @@ import { SampleSpreadStagger } from '@/components/SampleSpreadStagger';
 import { WaveDivider } from '@/components/WaveDivider';
 import { MomentsList } from '@/components/MomentsList';
 import { ChoiceDemo } from '@/components/ChoiceDemo';
+import { AppendixDemo } from '@/components/AppendixDemo';
 import { Footer } from '@/components/Footer';
 import { useInViewOnce } from '@/hooks/useInViewOnce';
 
@@ -522,6 +524,42 @@ const HomePage = () => {
           </div>
           {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
           <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
+        </div>
+      </section>
+
+      {/* ========== APPENDIX DEMO — 책을 덮은 다음에 남는 것 ========== */}
+      {/* [2026-08-06] 랜딩의 세 번째 시연. 순서가 곧 제품의 순서다:
+          ①민트 섹션 = 아이가 **말한다**(ChoiceDemo) → ②위 섹션 = 그게 **책이 된다** →
+          ③여기 = 그 책에서 **낱말이 남는다**. 부록은 그전까지 랜딩 노출이 0건이었다.
+
+          🔴 형식이 ①과 달라야 한다(편집장 결정 1-B). ①은 세로로 자라고 여기는 제자리에서
+             갈아 끼워진다 — 근거·구현은 `AppendixDemo.tsx` 헤더 주석.
+
+          배경은 위 샘플 섹션과 같은 기본(크림)으로 둔다. 새 팔레트를 하나 더 쓰면
+          바로 아래 sky/20과 3연속 색이 되고, lilac은 coral 라인과 충돌해 폐기된 전례가 있다
+          (2026-07-30 판정). 두 섹션을 가르는 일은 카드(bg-card + 그림자)가 한다. */}
+      <section className="px-4 sm:px-6 pb-12 sm:pb-16">
+        <div className="max-w-[1100px] mx-auto">
+          <div className="text-center mb-8 sm:mb-10">
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
+              책을 덮으면, 낱말이 남아요
+            </h2>
+            {/* 부모에게 하는 말이다 — 이 섹션이 파는 것은 "재미"가 아니라 "남는 것"이다.
+                마지막 장이 부모 몫이라는 사실을 여기서 미리 말한다(시연 넷째 비트가 그것).
+
+                🔴 **"책에 나온 낱말"로 쓰지 말 것.** 부록 낱말은 본문에서 추출하는 게 아니라
+                   테마·배경·분기로 먼저 고른다(`selectAppendixWords`) — 그 표현은 허위 표시라
+                   결제 시트에서 이미 한 번 제거됐다(F3 · 편집장 결정 2026-08-05).
+                   이 줄이 처음엔 "내 책에 나온 낱말로"였고 검수에서 잡혔다(2026-08-06).
+                   승인된 표현은 "이 책 전용"이며, 금지어 원본은 `checkoutProduct.ts`의
+                   `APPENDIX_WORD_BANNED_PHRASES` 하나다. */}
+            {/* 🔒 장 수는 **상수 참조만** — 숫자를 문구에 복제하면 상수가 바뀔 때 랜딩만 낡는다
+                (`checkoutProduct.ts`의 가치 스택이 같은 규율을 쓴다). */}
+            <p className="text-sm text-muted-foreground break-keep">
+              이 책 전용 낱말로 노는 낱말놀이 {APPENDIX_PAGE_COUNT}장이 책 뒤에 붙어요. 마지막 장은 부모님과 함께 나누는 질문이에요.
+            </p>
+          </div>
+          <AppendixDemo />
         </div>
       </section>
 

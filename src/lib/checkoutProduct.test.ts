@@ -10,6 +10,7 @@ import {
   CHECKOUT_VALUE_STACK,
   CHECKOUT_VALUE_LINE,
   CHECKOUT_VOLUME_PAREN,
+  APPENDIX_WORD_BANNED_PHRASES,
 } from "./checkoutProduct.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
@@ -91,7 +92,9 @@ test("가치 스택: 게이트가 약속한 낱말놀이 부록이 결제 시트
     "결제 시트 가치 스택에 '낱말놀이 N장'이 없다 — 게이트가 약속한 것을 시트가 명세하지 않는다");
   // 🔴 F3 교훈: 부록 낱말은 본문에서 **추출**하는 게 아니라 테마·배경으로 고른다
   //    (selectAppendixWords). "책에 나온 낱말"류는 허위 표시다.
-  for (const banned of ["책에 나온", "책 속 낱말", "이야기에 나온"]) {
+  // ⚠️ 목록을 여기 다시 쓰지 말 것 — 종전엔 이 파일 안에만 있어서 결제 시트 밖에서는
+  //    아무도 못 봤고, 랜딩이 같은 문구를 다시 심었다(2026-08-06). 이제 원본은 모듈에 있다.
+  for (const banned of APPENDIX_WORD_BANNED_PHRASES) {
     assert.ok(!stack.includes(banned),
       `부록 문구 "${banned}"는 허위 — 낱말은 본문 추출이 아니라 테마·배경 기반 선택이다`);
   }
