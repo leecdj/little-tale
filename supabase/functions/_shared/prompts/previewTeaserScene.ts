@@ -7,11 +7,15 @@
  *   결정론으로 대체 가능해졌다(비용 실사 2026-07-30 진단 ②).
  *
  * 설계 — **신규 저작 0**:
- *   - beat = 이미 저작된 티저 산문의 **첫 문장**. 티저 4문장 구조는 ①무대에서 노는 주인공
- *     ②"그때…" 곤경(대사) ③결심 ④유도 질문인데, 그림에 안전한 것은 ①뿐이다:
+ *   - beat = 저작된 **무대 도입 문장**(`teaserStageBeat`). 옛 티저 4문장 구조는 ①무대에서 노는
+ *     주인공 ②"그때…" 곤경(대사) ③결심 ④유도 질문인데, 그림에 안전한 것은 ①뿐이었다:
  *     ②는 아직 초상이 없는 생물(요정·아기 토끼…)을 서술해 참조 없는 인물 창작을 부르고
  *     (previewSceneSpec의 hero-단독 게이트가 존재하는 바로 그 이유), ④는 독자에게 던지는
  *     질문이라 장면이 아니다. 후크는 카드의 글이 지고, 그림은 "무대에서 노는 내 주인공"을 준다.
+ *     ⚠️ [짧은 티저 2026-08-05] 아이가 읽는 산문이 2문장으로 줄면서 ①문장은 화면에서 사라졌다.
+ *     그래도 **그림은 그대로 둔다** — ①문장 24개가 `previewTeaserProse.STAGE_OPENINGS`에 원문
+ *     그대로 남아 `teaserStageBeat()`로 들어온다. 여기서 산문을 잘라 쓰던 `firstSentence`를
+ *     걷어낸 이유이자, 48조합 바이트 동일이 성립하는 지점이다.
  *   - scenery/props = T7 컬럼의 **p2(놀이)** — 첫 문장이 서술하는 바로 그 장면이고,
  *     책 p2와 같은 무대·소품 락을 공유해 티저와 본편이 시각적으로 이어진다.
  *   - cast = hero 단독(helper/helpee 이름 미전달) — p2는 HELPER_PAGES·HELPEE_PAGES 밖이라
@@ -28,7 +32,7 @@
  * 미저작 키·레거시(goalOptionId 없음)는 null → 호출부가 현행 LLM 폴백(무회귀).
  */
 import { epGoalIdx, optionById } from "./companionPalette.ts";
-import { deterministicTeaserProse } from "./previewTeaserProse.ts";
+import { deterministicTeaserProse, teaserStageBeat } from "./previewTeaserProse.ts";
 import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import { buildSceneSpecForPage, SUBJECT_LOCK_NOTE, type SceneSpec } from "./companionSceneSpec.ts";
 import { coverArtFor } from "./companionCoverArt.ts";
@@ -49,13 +53,6 @@ const TEASER_EMOTION = "joyful";
 const TEASER_HELPEE_EXPRESSION = "hopeful";
 
 const normSeed = (variationSeed: number): number => ((Math.trunc(variationSeed) % 4) + 4) % 4;
-
-/** 첫 문장만 — 종결 어미(…요./…다.) 기준. 못 자르면 전체를 쓰지 않고 null(안전측 폴백). */
-function firstSentence(prose: string): string | null {
-  const m = prose.match(/^[^.!?]*[.!?]/);
-  const s = m?.[0]?.trim();
-  return s && s.length >= 8 ? s : null;
-}
 
 /** sceneSpec이 기각될 때를 대비한 산문 폴백(프런트 계약상 비면 티저 전체가 실패한다).
  *  ⚠️ helpeeName이 있으면 "주인공 단독" 문장을 쓰면 안 된다 — 폴백이 cast를 부정해버린다. */
@@ -105,7 +102,7 @@ export function deterministicTeaserScene(input: {
   // 글과 같은 소스를 쓴다 — 티저 산문이 미저작인 조합은 그림도 결정론화하지 않는다(짝 유지).
   const prose = deterministicTeaserProse({ theme, variationSeed, goalOptionId, heroName });
   if (!prose) return null;
-  const beat = firstSentence(prose);
+  const beat = teaserStageBeat({ theme, variationSeed, heroName });
   if (!beat) return null;
 
   const seed = normSeed(variationSeed);
