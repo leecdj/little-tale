@@ -414,6 +414,13 @@ test("[제목] 테마별 후보 기준 — 호칭·길이·조각·부정어·�
         // 호칭 작법 — 이름은 소유격이 아니라 역할·별명 뒤에 온다("숲속 보물 사냥꾼 {주인공}").
         // "{주인공}의 ○○"가 어색하다는 판정이라 선두 금지로 굳힌다.
         assert.ok(!named[0].startsWith("{주인공"), `${tag} 이름이 선두다 — 소유격 대신 [역할] {주인공} 형태로: "${named[0]}"`);
+        // [표시 순서 2026-08-05 편집장 지시] 부름 → 사물 → 호칭.
+        //   배열 순서가 곧 완주 팝업의 후보 순서다(StoryStudio가 titleSuggestions를 그대로 map).
+        //   호칭이 맨 뒤인지는 이름 토큰 위치로 정확히 잴 수 있다. 0번(부름)과 1번(사물)의
+        //   구분은 "청유 ~자"와 명사 "상자"를 정규식으로 못 가르므로, 물음표 위치만 계약으로 건다.
+        assert.ok(titles[2].includes("{주인공"), `${tag} 마지막이 호칭이 아니다: "${titles[2]}"`);
+        assert.ok(!titles[0].includes("{주인공") && !titles[1].includes("{주인공"), `${tag} 앞 두 자리에 이름이 있다`);
+        assert.ok(!titles[1].endsWith("?"), `${tag} 질문은 첫 자리 몫인데 사물 자리에 왔다: "${titles[1]}"`);
         for (const t of titles) {
           assert.ok(!isFragment(t), `${tag} 말이 끝나지 않는 제목: "${t}"`);
           const n = syllables(t);
