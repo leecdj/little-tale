@@ -109,6 +109,15 @@ export function checkProse(input: {
     out.push({ level: "BLOCK", gate: "미허용 토큰", detail: `${[...new Set(strayToken)].join(", ")} — 원시 문자열이 책에 샌다` });
   }
 
+  // ── BLOCK 2-a2. 조력자 합류 = p5 고정 (전 48권 불변식, 2026-08-06 실측 48/48) ──
+  // p1~p4는 조력자 미등장 구간: p1·p2는 빌드가 %HELPER%를 치환하지 않아 원시 토큰이 책에 새고
+  // (companionBookProse.test.ts 누수 게이트), p3·p4에 등장하면 크램핑(후속 소재 유출)이다.
+  for (let i = 0; i < 4 && i < pages.length; i++) {
+    if (pages[i].includes("%HELPER")) {
+      out.push({ level: "BLOCK", gate: "조력자 조기 등장", detail: `p${i + 1}에 %HELPER% — 조력자 합류는 p5(결심)부터` });
+    }
+  }
+
   // ── BLOCK 2-b. 조력자 신체·소지품 지목 금지 ──
   // %HELPER_%는 **시드마다 2종 중 아이가 고른 것**으로 치환된다(helperPairForSeed).
   // 산문이 한쪽 종의 몸("내 코는", "네 날개 덕분에")이나 소지품("%HELPER_가% 든 등불")을
