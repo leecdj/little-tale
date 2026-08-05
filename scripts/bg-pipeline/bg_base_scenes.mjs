@@ -75,6 +75,38 @@ export const BASE_SPEC = {
     //   가득 채운다) → 프레임 채움·정면·근접을 명시. 코너(양쪽 벽이 보이는 상자 시점) 금지.
     wideNote: "The reference is a tall portrait crop of this room; paint the SAME room as a WIDE 16:9 view. Keep a FLAT front-on view of ONE wall (do NOT show a room corner with two side walls meeting). Come CLOSE — the round window is LARGE and high in the frame and the bed is big in the lower half — and DRESS THE WHOLE WIDTH so no bare wall is left: the same room simply continues out to both edges with more of its own cozy bedtime things (a string of pastel star garland across the wall, a soft toy basket, a small armchair or floor cushion, a potted plant, a few stacked books, a hanging paper moon), and the wooden floor and rug run right out to the left and right edges of the picture.",
   },
+  /**
+   * friendship 시드0(놀이터) 도입 — **결손 소품 보강**(2026-08-05, 도입 씬 24개 전수 검수).
+   * 챗 첫 비트가 "저기 **모래밭**에 처음 보는 친구가 혼자 앉아 있어! **모래성**을 쌓다가 잠시 멈춘 것
+   * 같아"(senseChat)인데 모바일·데스크탑 **둘 다 모래밭이 없었다** — 미끄럼틀·그네·잔디뿐이라 아이가
+   * "저기"라고 들은 곳이 화면에 없다. 목표 한쪽(친구 웃게 하기)의 후속 비트도 모래성을 딛는다.
+   * 두 종횡비 각각을 자기 참조로 둔다(refWide 미지정) — 구도·소품이 이미 서로 달라 승인된 각 화면을
+   * 보존하고 모래밭만 더한다.
+   */
+  "friendship-1": {
+    ref: "friendship-1",
+    keepPlace: true,
+    world: "a sunny grassy park playground — a yellow slide with a blue ladder, a wooden swing set with red seats, a winding sandy path, round green trees and bushes, small smiling flowers, soft green hills, a smiling sun, a pale mint-cream sky",
+    change: "ADD A SANDPIT that was missing: a low square SANDBOX with a wooden plank rim, filled with pale golden sand, sitting on the grass in the FOREGROUND off to one side (not dead centre, not overlapping the slide). In the sand sits a HALF-BUILT SANDCASTLE — two little sand towers, one of them clearly unfinished — with a small bucket turned over beside it and a tiny spade stuck in the sand. Keep everything else in the picture exactly as in the reference. NO people.",
+    // 모바일 아래 1/4은 스크림·선택지 카드가 덮는다 — 이야기의 무대인 모래밭을 바닥 구석에 두면 안 보인다.
+    mobileNote: "Put the sandbox in the middle-lower area of the picture, level with the foot of the slide and WHOLLY inside the frame (do NOT push it into the very bottom corner and do NOT let it run off the edge) — the bottom quarter of this picture is covered by UI, so the sandcastle must sit above that.",
+    // 1차 desktop 렌더가 채도를 통째로 빼먹고 해의 광선을 지웠다 → 색·해를 명시적으로 고정.
+    wideNote: "Keep the reference's WIDE 16:9 composition and every existing element in place; put the new sandbox in the open grass in the LEFT HALF of the frame but clearly to the RIGHT of the little blue pond, so the WHOLE pond stays visible beside it (the sandbox must not cover, touch or replace the pond) and the swing set stays clear. MATCH THE REFERENCE'S COLOURS EXACTLY — the same fresh saturated greens, and the SAME bright golden-yellow smiling sun WITH its radiating rays (do NOT wash the picture out, do NOT turn the sun into a pale flat circle).",
+  },
+  /**
+   * friendship 시드2(잔디 운동장) — **데스크탑만** 결손 보강(2026-08-05, 같은 검수).
+   * 챗 첫 비트가 "저기 **운동장**에 모인 친구들이 팀을 나누고 있어"인데 `friendship-3-wide`에는 골대도
+   * 공도 선도 없어 **그냥 빈 들판**이었다(모바일 `friendship-3`에는 골대·공이 있다) → 장소 정체성이
+   * 데스크탑에서만 사라진다. 모바일은 정상이라 건드리지 않는다(`only: "d"`).
+   */
+  "friendship-3": {
+    ref: "friendship-3",
+    only: "d",                                 // 모바일은 이미 골대·공이 있다 — 재저작 대상 아님
+    keepPlace: true,
+    world: "a wide grassy sports field at golden hour — rolling green turf, round bushes, small smiling flowers, a warm coral sunset sky with a smiling sun low on the horizon and a few birds",
+    change: "ADD THE THINGS THAT MAKE THIS A SPORTS FIELD, which are missing: a white SOCCER GOAL with a net standing on the turf in the mid-distance, seen slightly from the side, and a white-and-black SOCCER BALL resting on the grass a little in front of it. Add one faint pale mown line curving across the turf. Keep the sky, the sun, the bushes, the flowers and the whole composition exactly as in the reference. NO people.",
+    wideNote: "Keep the reference's WIDE 16:9 composition; place the goal in the LEFT-of-centre middle ground where the turf is open, clear of the sun (the sun must not sit behind the net), at a size that reads clearly from across a room but leaves the sky and the horizon untouched. MATCH THE REFERENCE'S COLOURS EXACTLY — the same vivid coral-pink sunset sky and saturated greens (do NOT wash the picture out).",
+  },
 };
 
 async function one(aspect, refFile, prompt, out) {
@@ -97,7 +129,8 @@ for (const k of process.argv.slice(2)) {
   const head = spec.keepPlace
     ? `${STYLE_KEEP}\n\nTHE PLACE (unchanged): ${spec.world}\nCHANGE: ${spec.change}`
     : `${STYLE_BASE}\n\nTHE PLACE TO PAINT: ${spec.world}`;
-  await one("3:4", `${spec.ref}.webp`, head, `p-${k}-m.png`);
-  await one("16:9", `${spec.refWide ?? `${spec.ref}-wide`}.webp`, spec.wideNote ? `${head}\nFRAMING: ${spec.wideNote}` : head, `p-${k}-d.png`);
+  // `only: "m"|"d"` — 한쪽 종횡비만 결손인 경우(정상인 쪽을 흔들지 않는다).
+  if (spec.only !== "d") await one("3:4", `${spec.ref}.webp`, spec.mobileNote ? `${head}\nFRAMING: ${spec.mobileNote}` : head, `p-${k}-m.png`);
+  if (spec.only !== "m") await one("16:9", `${spec.refWide ?? `${spec.ref}-wide`}.webp`, spec.wideNote ? `${head}\nFRAMING: ${spec.wideNote}` : head, `p-${k}-d.png`);
 }
 console.log("done");
