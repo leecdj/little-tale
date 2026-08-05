@@ -7,6 +7,9 @@ import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
 import { AppendixMap } from "./AppendixMap";
 import { AppendixLockedCard } from "./AppendixLockedCard";
+import { WordWalkIn } from "./WordWalkIn";
+import { narrationFor } from "@/lib/appendix/appendixJourney";
+import { useState } from "react";
 import { ParentTalkCard } from "./ParentTalkCard";
 import { SyllableStack } from "./SyllableStack";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
@@ -80,7 +83,20 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | "onset" | undefined> = {
  * 슬롯 활동 — 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
  * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
  */
-function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy, active }: {
+/**
+ * ① **낱말이 책에서 걸어 나온다** — 부록 1장을 처음 펼친 순간 딱 한 번.
+ *
+ * 책 한 권에 한 번만 뜨게 세션에 기록한다. 넘겨 올 때마다 나오면 그때부터는 연출이 아니라
+ * 방해다. 키에 작가 이름을 넣는 이유: 같은 세션에서 다른 책을 열면 그 책에서는 다시 봐야 한다.
+ */
+function walkInSeen(key: string): boolean {
+  try { return sessionStorage.getItem(`lt-apx-walkin-${key}`) === "1"; } catch { return true; }
+}
+function markWalkInSeen(key: string): void {
+  try { sessionStorage.setItem(`lt-apx-walkin-${key}`, "1"); } catch { /* 사파리 프라이빗 등 — 연출 한 번 더 나올 뿐 */ }
+}
+
+function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy, active, walkIn }: {
   questions: ReturnType<typeof buildListenQuestions>;
   slot: number;
   clue: "word" | "gloss" | "onset";
@@ -91,13 +107,25 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
   roomy: boolean;
   /** 지금 펼쳐져 있는 장인가 — 자동재생 허가(`ListenAndFind`의 `active` 주석). */
   active: boolean;
+  /** 진입 연출을 띄울 자리(슬롯 1에만 온다). `null`이면 연출 없음. */
+  walkIn: { key: string; narration: string } | null;
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
+  // 연출은 **펼친 뒤에** 시작한다 — 안 보이는 리프에서 타이머가 돌면 아이가 오기 전에 끝난다.
+  const [introDone, setIntroDone] = useState(() => !walkIn || walkInSeen(walkIn.key));
+  const showIntro = !!walkIn && active && !introDone && !done;
   // 완주하면 활동을 **교체**한다 — 둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다
   // (브라우저 실측 2026-08-04). 다 푼 활동을 계속 두는 것도 의미가 없다.
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
+    <div className="relative flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
+      {showIntro && (
+        <WordWalkIn
+          words={questions.map((item) => item.answer)}
+          narration={walkIn.narration}
+          onDone={() => { setIntroDone(true); markWalkInSeen(walkIn.key); }}
+        />
+      )}
       {done ? (
         <>
           <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>
@@ -160,6 +188,8 @@ export function buildAppendixLeaves({
           <SlotActivity questions={listenQuestions} slot={slot.index}
             clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
             active={activeSlot === slot.index}
+            /* ① 진입 연출은 슬롯 1에만 — 부록의 첫 문장을 화면이 실행하는 자리다. */
+            walkIn={slot.index === 1 ? { key: `${authorName}/${words[0]?.id ?? "x"}`, narration: narrationFor(slot, authorName) } : null}
             /* 슬롯 1(만나기)에만 — 뜻풀이의 집은 "의미" 층인 슬롯 2다. */
             pages={slot.index === 1 ? storyPages : undefined} />
         ) : slot.index === 5 ? (

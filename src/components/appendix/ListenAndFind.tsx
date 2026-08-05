@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { confettiColors } from "@/lib/confettiColors";
 import { WordArtZoom } from "./WordArtZoom";
+import { CollectedWords } from "./CollectedWords";
+import { WordWalkIn } from "./WordWalkIn";
 import type { ListenQuestion } from "@/lib/appendix/appendixQuestions";
 import {
   initialSupport,
@@ -14,7 +16,7 @@ import {
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
-import { markSlotSolved, markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
+import { markSlotSolved, markWordSolved, setActiveWord, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { bookQuoteFor } from "@/lib/appendix/bookQuote";
 
 /**
@@ -74,6 +76,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
 
   const { play } = useAppendixAudio();
   const q = questions[qi];
+  /** 모은 낱말 줄이 읽는 진행 — 버스가 진실이다(같은 값을 무대도 쓴다). */
+  const progress = useAppendixProgress();
+  /** 자리 다섯의 순서 = 문항 순서. 문항이 곧 이 책의 낱말 다섯이다. */
+  const answers = questions.map((item) => item.answer);
+  /**
+   * ⑤ 첫 정답에서 그림이 스스로 한 번 커진다 — **슬롯당 1회.** 매번이면 다음 문항으로 가는
+   *    길을 막고, 아예 없으면 확대 기능을 아무도 모른다(어포던스 0개였다).
+   */
+  const [autoZoomKey, setAutoZoomKey] = useState<string | null>(null);
+  const zoomShownRef = useRef(false);
 
   /**
    * 문항이 바뀌면 목표 낱말을 들려준다 — **이게 "듣고" 찾기의 '듣고'다.**
@@ -123,6 +135,11 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           });
         } catch {
           /* 파티클은 가산점 — 실패해도 활동은 그대로다 */
+        }
+        // ⑤ 이 슬롯의 **첫** 정답에서만 그림이 스스로 커진다(위 주석).
+        if (!zoomShownRef.current) {
+          zoomShownRef.current = true;
+          setAutoZoomKey(q.answer.id);
         }
         // 불변식 1 — 맞힌 순간 뜻을 들려준다(PEER-E). 화면 문구와 짝이다.
         // ⚠️ 낱말은 **일부러 안 울린다**: 정답 순간에 낱말+뜻이 겹치면 과다발화다
@@ -220,12 +237,22 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         </span>
       </div>
 
+      {/*
+        🔴 숫자 카운터("낱말 1 / 5")를 **모은 낱말 자리**로 바꾼다(개선안 ③·④ · 2026-08-05).
+           "1 / 5"는 글자와 숫자를 읽을 수 있는 사람의 진행 표시다. 이 활동의 주 사용자는
+           통글자도 아직인 4~8세인데, 그 아이도 **내 것이 몇 개인지는 센다.**
+        ⚠️ **쌓지 않고 바꾼다.** 폰(371px)에서 활동이 페이지 밖으로 밀려 `다음` 버튼이 사라졌던
+           사고가 두 번 있었다(2026-08-04). 새 층을 얹는 대신 있던 줄을 대체하는 것이 이 배치의
+           안전 조건이다. 접힌 상태(좁은 페이지 + 정답)는 종전처럼 자리를 보상에 넘긴다.
+        ④ 지금 찾는 자리만 숨을 쉰다 — 소리를 내는 쪽은 안 건드렸다(오디오 경로는 방금 고친 참).
+      */}
       {!collapsed && (
-      <div className="flex items-center justify-center text-[11px] text-muted-foreground">
-        {/* 헤더가 이미 "1 / 5 · 만나기"(슬롯 번호)를 쓴다 — 같은 문자열이면 헷갈리므로
-            여기는 **무엇의 순번인지** 붙인다. */}
-        <span data-testid="q-index">낱말 {qi + 1} / {questions.length}</span>
-      </div>
+        <CollectedWords
+          words={answers}
+          solvedIds={progress.solvedWordIds}
+          activeId={q.answer.id}
+          className={roomy ? "px-6" : "px-3"}
+        />
       )}
 
       {/*
@@ -316,7 +343,13 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                  그리고 이제 **탭하면 커진다** — 부록 안에서 그림을 크게 볼 유일한 길이었다.
             */}
             <div data-testid="solved-word-art" className={cn("shrink-0", collapsed ? "h-10 w-10" : "h-14 w-14")}>
-              <WordArtZoom wordId={q.answer.id} word={q.answer.word} className="h-full w-full border-primary/40" />
+              <WordArtZoom
+                wordId={q.answer.id}
+                word={q.answer.word}
+                className="h-full w-full border-primary/40"
+                /* ⑤ 첫 정답이면 스스로 열렸다 닫힌다 — 그 뒤로는 탭해야 열린다. */
+                autoOpenKey={autoZoomKey === q.answer.id ? autoZoomKey : null}
+              />
             </div>
             <div className="min-w-0 flex-1">
               {quote ? (

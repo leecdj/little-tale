@@ -61,11 +61,31 @@ test('보기가 줄어도 정답 카드는 남는다', () => {
   expect(container.textContent).toContain('시냇물');
 });
 
-test('정답을 맞히면 다음 문항으로 넘어간다', () => {
+/**
+ * 🔴 진행 표시가 **숫자에서 그림으로** 바뀌었다(2026-08-05 · 개선안 ③).
+ *    "낱말 1 / 5"는 글자와 숫자를 읽는 사람의 표시다. 이제 자리 다섯 중 채워진 칸이 진행이고,
+ *    지금 찾는 자리가 목표로 표시된다(④). 옛 `q-index`는 그 줄을 **대체**했으므로 사라졌다.
+ */
+test('정답을 맞히면 다음 문항으로 넘어간다 — 모은 자리가 하나 차고 목표가 옮겨간다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
+  const slots = () => [...container.querySelectorAll('[data-testid="collected-slot"]')];
+  expect(slots().filter((s) => s.getAttribute('data-filled') === 'true')).toHaveLength(0);
+  expect(slots()[0].getAttribute('data-target')).toBe('true');
+
   pickText(container, '시냇물');
   fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
-  expect(container.querySelector('[data-testid="q-index"]')!.textContent).toContain('2');
+
+  expect(slots().filter((s) => s.getAttribute('data-filled') === 'true')).toHaveLength(1);
+  // 목표는 다음 낱말로 옮겨간다 — 채워진 자리는 더 이상 목표가 아니다
+  expect(slots()[0].getAttribute('data-target')).toBe('false');
+  expect(slots()[1].getAttribute('data-target')).toBe('true');
+});
+
+test('자리는 이 책의 낱말 수만큼이다 — 카운터 줄을 쌓지 않고 대체했다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  expect(container.querySelectorAll('[data-testid="collected-slot"]')).toHaveLength(QS.length);
+  // 옛 숫자 카운터가 남아 있으면 같은 정보가 두 줄이 된다(세로가 유일한 희소 자원)
+  expect(container.querySelector('[data-testid="q-index"]')).toBeNull();
 });
 
 test('다음 문항에서 지원 단계가 처음으로 돌아간다 — 앞 문항의 실수가 따라오지 않는다', () => {
@@ -214,4 +234,21 @@ test('정답에만 반짝인다 — 오답은 벌도 축포도 없다(불변식 
   expect(confettiSpy).toHaveBeenCalledTimes(1);
   // 모션 민감 사용자에게는 라이브러리가 스스로 물러선다(DESIGN §6).
   expect(confettiSpy.mock.calls[0][0]).toMatchObject({ disableForReducedMotion: true });
+});
+
+/**
+ * ⑤ 확대는 만들어 놓고 **아무도 모르는 상태**였다(어포던스 0개). 첫 정답에서 스스로 한 번
+ *    열려 보상이자 사용법이 되게 한다. **슬롯당 1회** — 매번이면 다음으로 가는 길을 막는다.
+ */
+test('첫 정답에서만 그림이 스스로 열린다 — 두 번째 정답은 조용하다', async () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  pickText(container, '시냇물');
+  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeTruthy();
+  // 스스로 열린 것은 스스로 닫힌다 — 안 닫히면 `다음` 버튼을 덮어 아이가 갇힌다
+  await new Promise((r) => setTimeout(r, 1300));
+  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeNull();
+
+  fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
+  pickText(container, '둥지');
+  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeNull();
 });

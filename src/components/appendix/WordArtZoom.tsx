@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,17 @@ export interface WordArtZoomProps {
   className?: string;
   /** 썸네일 테두리 색(조각 토큰) — 없으면 기본 테두리. */
   borderColor?: string;
+  /**
+   * **스스로 한 번 열린다** — 첫 정답의 보상 겸 사용법 시연(개선안 ⑤).
+   *
+   * 확대는 만들어 놓고 **아무도 모르는 상태**였다(어포던스 0개). 툴팁·손가락 아이콘을 얹는 대신
+   * 첫 정답에서 그림이 스스로 커졌다 돌아오게 해 **보상이 곧 사용법**이 되게 한다.
+   * ⚠️ 값이 바뀔 때 1회만 발동하고, `autoCloseMs` 뒤 스스로 닫힌다 — 안 닫히면 `다음` 버튼을
+   *    덮어 아이가 갇힌다(폰에서 `다음`이 화면 밖으로 밀렸던 사고와 같은 종류).
+   */
+  autoOpenKey?: string | number | null;
+  /** 스스로 열렸을 때 닫히기까지. 기본 1.1초 — 보고 알아채기엔 충분하고 진행을 막지는 않는다. */
+  autoCloseMs?: number;
 }
 
 /**
@@ -31,9 +42,23 @@ export interface WordArtZoomProps {
  * ⚠️ 그림이 없으면 **버튼 자체가 평범한 이미지로 물러선다**(`onError`) — 없는 그림을 크게 보여줘야
  *    할 이유가 없다. 낱말은 글자로 남는다(`wordArt.ts`와 같은 규율).
  */
-export function WordArtZoom({ wordId, word, className, borderColor }: WordArtZoomProps) {
+export function WordArtZoom({ wordId, word, className, borderColor, autoOpenKey = null, autoCloseMs = 1100 }: WordArtZoomProps) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
+  const autoFiredRef = useRef<string | number | null>(null);
+
+  /**
+   * 스스로 열기 — `autoOpenKey`가 **새 값으로 바뀐 순간** 한 번(개선안 ⑤).
+   * 모션을 줄여 달라고 한 사용자에게는 발동하지 않는다(갑자기 화면이 덮이는 건 모션 이상이다).
+   */
+  useEffect(() => {
+    if (autoOpenKey === null || autoFiredRef.current === autoOpenKey) return;
+    autoFiredRef.current = autoOpenKey;
+    if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setOpen(true);
+    const t = setTimeout(() => setOpen(false), Math.max(300, autoCloseMs));
+    return () => clearTimeout(t);
+  }, [autoOpenKey, autoCloseMs]);
 
   // 크게 본 채로 페이지가 넘어가면 오버레이만 남는다 — 언마운트 시 반드시 닫는다.
   useEffect(() => () => setOpen(false), []);

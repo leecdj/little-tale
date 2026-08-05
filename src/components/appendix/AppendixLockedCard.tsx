@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import type { AppendixSlot } from "@/lib/appendix/appendixJourney";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { WordArtZoom } from "./WordArtZoom";
+import { LockedSlotDemo } from "./LockedSlotDemo";
 import { pieceColor } from "@/lib/rewardPieces";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 
@@ -66,8 +67,19 @@ export function AppendixLockedCard({
         ))}
       </ul>
 
+      {/*
+        ② **이 장이 무슨 곳인지 3초 무음으로 돌린다**(2026-08-05). 잠긴 넷이 전부 같은 화면이라
+           넘길 이유가 없었고, 넷을 사는 이유도 하나로 뭉개져 있었다. 잠금 화면이 보통 하는 일은
+           *가리는* 것인데 여기서는 *돌려 보여준다*. 보기만 한다(`pointer-events-none`).
+      */}
+      <LockedSlotDemo slotIndex={slot.index} words={words} roomy={roomy} />
+
+      {/*
+        문구도 장마다 다르다 — 종전 `이 낱말들이 여기서 또 놀아요`는 네 장이 돌려 쓰던 한 문장이고
+        무엇을 하는 곳인지 말하지 않았다(편집장 지적). 이제 위 데모가 보여주는 것과 같은 말을 한다.
+      */}
       <p className={cn("shrink-0 text-center font-bold leading-snug break-keep", roomy ? "text-base" : "text-sm")}>
-        이 낱말들이 여기서 또 놀아요
+        {slot.lockedTeaser}
       </p>
 
       {/*
