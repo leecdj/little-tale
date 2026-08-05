@@ -3411,13 +3411,15 @@ const PreviewStory = () => {
 
                 {/* 보조 액션 — PDF 저장을 걷어낸 뒤(2026-08-04) 공유 하나만 남았다.
                     2열 그리드를 그대로 두면 반쪽 버튼이 왼쪽에 붙어 잘린 레이아웃처럼 보이므로
-                    전폭으로 되돌린다. 위계는 위 CTA와 **크기**로 유지된다(h-12 vs h-11). */}
+                    전폭으로 되돌린다. 위계는 위 CTA와 **높이·굵기**로 유지된다(h-12 extrabold vs
+                    h-11 semibold). 글자 크기는 위 "내 책장에서 보기"(size lg=text-base)와 동일
+                    — 전폭 버튼 두 개가 세로로 붙는데 글자만 작으면 오조립처럼 읽힌다(편집장 2026-08-06). */}
                 {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10). */}
                 <Button
                   variant="outline"
                   onClick={handleShare}
                   disabled={isSharing || isRevoking}
-                  className="w-full rounded-full h-11 text-[13px] font-semibold"
+                  className="w-full rounded-full h-11 text-base font-semibold"
                 >
                   {isSharing ? (
                     <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />
