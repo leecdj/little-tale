@@ -20,6 +20,9 @@ import {
   rotatedPairV2,
 } from "./companionPalette.ts";
 import type { ChallengeSet } from "./companionPalette.ts";
+// 제목 판정 규칙은 워크북 게이트(scripts/apply_book_workbook.ts)와 **같은 원본**을 쓴다 —
+// 두 벌이 되면 엑셀이 테스트와 다른 말을 한다.
+import { renderTitle, syllables, isFragment, NEGATIVE_WORDS } from "./titleRules.ts";
 
 // ── coreStems replica (beatEnricher.ts そのまま copy) ──────────────────────
 function coreStems(phrase: string): string[] {
@@ -375,30 +378,8 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
 //  "세 후보가 서로 다른 순간을 가리키는가"와 "그림이 한 장 떠오르는가"는 코드가 판정할 수 없다.
 //  대리지표를 지어내지 않고 사람 검수로 남긴다 — 아래는 기계가 확정할 수 있는 것만 건다.
 
-/** 제목 길이 측정용 표준 이름 — 실제 이름은 1~4음절이라 저작 시점의 기준값을 고정한다. */
-const NAME_STANDIN = "루비";
-const renderTitle = (t: string) =>
-  t.replace(/\{주인공:이가\}/g, `${NAME_STANDIN}가`).replace(/\{주인공[^}]*\}/g, NAME_STANDIN);
-const syllables = (t: string) => renderTitle(t).replace(/[^가-힣]/g, "").length;
-
-/** K4 — '-아/어도' 연결어미 종결인가. '도' 앞 음절이 받침 없는 ㅏㅐㅑㅒㅓㅔㅕㅖㅘㅙㅚㅝㅞ 계열일 때만.
- *  명사 '지도'(ㅣ)·'포도'(ㅗ)·'창고'는 걸리지 않는다 — 잡으려는 건 "떨려도·밀려와도·기우뚱해도". */
-const EOMI_JUNGSEONG = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 14, 15];
-function endsWithEodo(word: string): boolean {
-  if (!/도$/.test(word) || word.length < 2) return false;
-  const c = word.charCodeAt(word.length - 2);
-  if (c < 0xac00 || c > 0xd7a3) return false;
-  return (c - 0xac00) % 28 === 0 && EOMI_JUNGSEONG.includes(Math.floor((c - 0xac00) / 28) % 21);
-}
-/** K4 — 소리 내어 읽으면 문장이 끝나는가. 후보는 탭하면 낭독된다(StoryStudio.tsx). */
-function isFragment(title: string): boolean {
-  const last = renderTitle(title).replace(/[!?~,.]/g, "").trim().split(/\s+/).pop() ?? "";
-  return /(까지|에서|으며|면서|고서)$/.test(last) || endsWithEodo(last);
-}
-
-/** 부정·결핍어 — 편집장이 기각한 23개 중 9개에 있었고 채택 13개엔 0개였다.
- *  아이가 표지에서 만나는 첫 문장이므로 결핍이 아니라 앞으로 나아가는 말로 짓는다. */
-const NEGATIVE_WORDS = /(안 |못 |없|잃|혼자|않|말고|아니)/;
+//  규칙 본체(NAME_STANDIN·renderTitle·syllables·isFragment·NEGATIVE_WORDS)는 ./titleRules.ts —
+//  엑셀 워크북 게이트가 같은 함수를 import한다(복제 금지).
 
 test("[제목] 테마별 후보 기준 — 호칭·길이·조각·부정어·첫어절", () => {
   for (const theme of BOOK_AUTHORED_THEMES) {

@@ -280,6 +280,17 @@ export function deterministicTeaserProse(input: {
 }
 
 /**
+ * 저작 원문(토큰 미치환) — 엑셀 워크북 왕복 전용.
+ *
+ * `deterministicTeaserProse`는 이름을 치환해서 돌려주므로 편집 왕복의 기준값이 될 수 없다
+ * (치환본을 되돌려 넣으면 `{주인공:이는}` 자리가 특정 이름으로 굳는다). 워크북은 여기서 원문을 읽고
+ * 같은 문자열을 AST로 되돌려 넣는다.
+ */
+export function rawTeaserProse(theme: string, seed: number, branch: 0 | 1): string | null {
+  return TEASERS[theme]?.[normSeed(seed)]?.[branch] ?? null;
+}
+
+/**
  * 그림 beat — 무대에서 노는 주인공 한 문장. **아이에게 보이지 않는다**(그림 지시서 전용).
  *
  * 티저 산문이 2문장으로 짧아지기 전(2026-08-05)까지 `previewTeaserScene.ts`는 산문의 첫 문장을
