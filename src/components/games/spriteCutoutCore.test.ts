@@ -159,6 +159,15 @@ test("classifyBackground — 4모서리가 비슷하면(순백·파스텔 단색
   assert.equal(classifyBackground(pastel), "uniformBg");
 });
 
+test("classifyBackground — 모서리 한 픽셀의 노이즈 반점에 흔들리지 않는다", () => {
+  const buf = makeBuffer(240, 320, WHITE);
+  // (0,0) 딱 한 픽셀에 압축 노이즈성 반점(흰색과 거리 95) — 패치 평균이면 묻힌다
+  buf.data[0] = 200;
+  buf.data[1] = 200;
+  buf.data[2] = 200;
+  assert.equal(classifyBackground(buf), "uniformBg");
+});
+
 test("classifyBackground — 모서리끼리 다르면(그라데이션 카드) gradient", () => {
   const w = 240;
   const h = 320;

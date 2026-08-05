@@ -33,13 +33,35 @@ const CORNER_UNIFORM_MAX = 24;
 /**
  * 배경 유형 자가 판별 — 초상 진입점(`cutoutPortraitSprite`)이 카드류 입력을 받아도
  * 안전하게 gradient 경로로 보낸다. 4모서리 색이 서로 CORNER_UNIFORM_MAX 안이면 균일 배경.
+ * 단일 픽셀이 아니라 **모서리 3×3 패치 평균**으로 잰다 — 생성물 코너의 압축 노이즈
+ * 한 점이 판별을 뒤집으면 고친 버그가 그 이미지에서만 조용히 재발한다(리뷰어 경고).
  */
 export function classifyBackground(buf: PixelBuffer): CutoutMode {
   const { data: d, width: w, height: h } = buf;
-  const corners = [0, (w - 1), (h - 1) * w, (h - 1) * w + (w - 1)];
+  const patch = (x0: number, y0: number): [number, number, number] => {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let n = 0;
+    for (let dy = 0; dy < 3; dy++) {
+      for (let dx = 0; dx < 3; dx++) {
+        const x = Math.min(w - 1, x0 + dx);
+        const y = Math.min(h - 1, y0 + dy);
+        const p = (y * w + x) * 4;
+        r += d[p];
+        g += d[p + 1];
+        b += d[p + 2];
+        n++;
+      }
+    }
+    return [r / n, g / n, b / n];
+  };
+  const corners = [patch(0, 0), patch(w - 3, 0), patch(0, h - 3), patch(w - 3, h - 3)];
   for (let i = 0; i < corners.length; i++) {
     for (let j = i + 1; j < corners.length; j++) {
-      if (colorDist(d, corners[i] * 4, corners[j] * 4) > CORNER_UNIFORM_MAX) return "gradient";
+      const [r1, g1, b1] = corners[i];
+      const [r2, g2, b2] = corners[j];
+      if (Math.hypot(r1 - r2, g1 - g2, b1 - b2) > CORNER_UNIFORM_MAX) return "gradient";
     }
   }
   return "uniformBg";
