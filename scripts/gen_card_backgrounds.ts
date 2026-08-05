@@ -5,7 +5,7 @@
  *   (TARGETS 표 = id → 영어 장면 설명). 수백 장에는 쓸 수 없다.
  *
  * ⚠️ 1차(배경 판 + 합성)는 **폐기**됐다. 편집장 반려 — "배경 위에 스티커를 붙인 것" 같아
- *   기존 언덕만 못했다. 경위와 대안은 아래 SCENE_RULES 주석에 있다.
+ *   기존 언덕만 못했다. 경위와 대안은 아래 sceneRules() 주석에 있다.
  *
  * 현재 방식 — 한 번의 생성으로 인물과 공간을 함께 그린다:
  *   장소는 **말로**(WORLDS), 동작은 **참조 이미지**가 준다.
@@ -67,9 +67,6 @@ const STYLE_ONLY =
   `Warm pastel palette. Square 1:1 framing. Cheerful, cozy, for ages 4-8. ` +
   `Absolutely no text, no letters, no words, no captions anywhere in the image.`;
 
-const NO_HILL =
-  `Do NOT draw a plain pastel gradient sky, a green grassy hill, or a small white cloud in the corner.`;
-
 const NO_FRAME =
   `The artwork must bleed all the way to all four edges. Do NOT draw a border, a frame, an outline, ` +
   `a rounded card shape, or any margin around the edge of the image.`;
@@ -89,14 +86,37 @@ const NO_FRAME =
  *   동작은 **참조 이미지**가 준다(동작을 말로 다시 쓰면 원본에서 멀어진다 — BG_FIX 2회 확인).
  *   한 번의 생성으로 인물과 공간을 함께 그린다.
  */
-const SCENE_RULES =
+/**
+ * 🔴 검수 반려(2026-08-05) — "배경이 언덕이잖아 기본언덕 여전히"(adventure.cs8.s1). 재롤해도 같았다.
+ *
+ * 원인은 변동이 아니라 **프롬프트 자기모순**이었다. 아래 규칙은 원본의 채움용 언덕을 지우려고
+ *   "초록 언덕 둔덕·파스텔 하늘·구석 구름을 그리지 마라"고 못 박는다. 그런데 2차로 연 세계 중
+ *   다섯은 **장소 자체가 초록 언덕**이다(adventure.2 "a wide breezy green hilltop with a big open sky").
+ *   장소는 언덕을 그리라 하고 규칙은 언덕을 그리지 말라 하니, 모델이 모순을 만나 익숙한 쪽 —
+ *   원본의 빈 언덕 — 으로 무너진다.
+ *
+ * 그래서 언덕이 **본래 장소인** 세계에는 금지가 아니라 **채우라는 요구**를 준다. 채움용 언덕과
+ *   이야기의 언덕을 가르는 건 언덕의 유무가 아니라 땅의 질감·소품·원경의 깊이다.
+ */
+const HILL_NATIVE = new Set(["adventure.2", "family.2", "friendship.2", "friendship.3", "growth.3"]);
+
+const sceneRules = (hillNative: boolean) =>
   `Draw the child INSIDE this place, as one single illustration:\n` +
   `- the child stands on the actual ground of the place and casts a real shadow onto it\n` +
   `- the light and color of the place fall on the child and on everything they hold\n` +
   `- the place continues behind and around them with real depth, not as a flat backdrop\n` +
   `- ABSOLUTELY NO white sticker outline and NO cut-out edge around the child or the props. ` +
   `The child is painted into the scene, never pasted on top of it.\n` +
-  `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n` +
+  (hillNative
+    // 장소가 언덕인 세계 — 언덕은 남기되 "장소"로 읽히게 만든다.
+    ? `- this place really is outdoors on green ground, so the grass belongs here — but it must read as THIS ` +
+      `place and not as an empty backdrop. Give the ground real texture and depth: tufts and blades, worn ` +
+      `patches, small stones, wildflowers. Draw every single thing named in the place description above, ` +
+      `clearly and at a readable size. Put a real landscape in the distance behind them. ` +
+      `CRITICAL: do NOT draw the child standing on a bare smooth green mound against a flat pastel gradient ` +
+      `sky with one small white cloud in the corner and nothing else in the frame — that empty filler hill is ` +
+      `exactly what this picture is replacing\n`
+    : `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n`) +
   // 🔴 편집장 반려(검수 1차) — "물이 중복되잖아". 원본 카드는 배경이 없어서 인물이 딛는 물·흙·낙엽을
   //    **인물과 한 덩어리로** 그려 넣었다. 그걸 소품으로 알고 보존하면 새 배경의 강물 위에
   //    또 하나의 물결 덩어리가 얹혀 물이 두 겹이 된다(adventure.cs5.*·cs11.*에서 전수 발생).
@@ -150,7 +170,10 @@ const WORLDS: Record<string, World> = {
     //   "콰르릉… 폭포 소리가 커지고 있어"(B)다. mid 미저작이면 day(그냥 시냇가)로 떨어져 전진이 안 읽힌다.
     mid: "a stream bank further upstream where thin white mist is just beginning to roll in low over the water, the reeds fading soft at the edges, a hint of falling water somewhere ahead",
     midB: "a stream path close to a waterfall, fine spray hanging in the air, the water running faster and whiter over the stones, the pale shape of a big falls rising just beyond the trees ahead",
-    crisisA: "a stream bank swallowed in thick white morning fog, the water fading into pale mist, dim tree silhouettes, only a few steps of the bank visible",
+    // [검수 반려 2026-08-05] "배경이 꽉차지 않음" — 안개가 네 모서리를 하얗게 지워 그림이 화면을 못 채웠다.
+    //   NO_FRAME은 테두리를 금지하지만 안개는 테두리가 아니라 **장소 그 자체**라 걸리지 않는다.
+    //   안개의 범위를 중경으로 못 박고, 앞쪽 땅·물·풀은 끝까지 그리게 한다.
+    crisisA: "a stream bank in thick white morning fog: the fog is a wall of mist in the MIDDLE DISTANCE that swallows the far bank and leaves only dim tree silhouettes, while the near ground stays fully drawn and fully colored right out to all four edges — wet dark pebbles, damp soil, green reeds and the running water in the foreground all sharp and saturated. The corners and edges of the picture are filled with this near ground, never with empty white haze",
     crisisB: "big wet mossy boulders behind a small waterfall, water spray in the air, slick dark green rock surfaces, a narrow ledge along the stream",
     // [2026-08-05 감사] Q9·Q10은 시냇가가 아니라 **무지개 폭포 앞**이다 — "폭포 앞에서 뭘 해 볼까"(Q9 A),
     //   "토끼 가족이 배웅 나왔어"(Q10 A), "토끼 집도 찾았어"(Q10 B, 집이 폭포 옆). friendship.1과 같은 유형의 오류.
@@ -588,6 +611,26 @@ const NOTES: Record<string, string> = {
     "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
     "blocking the narrow path ahead, and the child crouches down and sets an acorn on the ground in front of " +
     "them. Show the path continuing past the squirrels toward the tree",
+  // [검수 반려 2026-08-05 · 재롤 3회] "배경이 언덕이잖아 기본언덕 여전히". 장소만으로는 안 됐다 —
+  //   원본 구성(빈 언덕에 기둥 하나 + 스티커 인물)이 매 롤 그대로 따라왔다. 형제 카드 cs8.s0은 한 롤에
+  //   제대로 나왔으므로 세계·구역 문제가 아니라 **이 참조 이미지의 구성**이 원인이다. 구성을 못 박는다.
+  "adventure.cs8.s1":
+    "look UP into the leafy crown of one tall broad tree: thick green foliage fills the upper half of the " +
+    "frame with patches of sky between the leaves, and the magpie nest sits wedged high in a fork of the " +
+    "branches with the magpie on its rim. The child and the explorer friend stand together at the foot of the " +
+    "trunk down below, and the child swings a coiled rope upward toward the nest. " +
+    "CRITICAL: the tree is a full leafy tree, never a bare pole or a stick, and its canopy must be visible",
+  // [검수 반려 2026-08-05] "파랑새랑 진짜 날아가는거처럼" — 문구는 "파랑새랑 날아가자!"인데
+  //   원본·1롤 모두 아이가 미끄러운 바위를 밟고 건너는 중이었다. 미끄러운 바위를 **넘어가는** 방법이
+  //   날아가는 것이므로, 발이 땅에 닿아 있으면 카드가 성립하지 않는다.
+  //   [재롤 1회] 1롤은 여전히 한 발이 바위에 닿아 있었다 — "공중"만으로는 부족해 **간격**을 못 박는다.
+  "adventure.cs6.s2":
+    "the child is FLYING through the air. BOTH red boots are high up in the empty air with a wide clear gap of " +
+    "open space between the boots and the wet boulders far below — nothing touches the child's feet, and no " +
+    "rock is under or beside them. Their arms are spread wide, coat and hair streaming back with the speed, and " +
+    "the little blue bird flies alongside them. Draw the mossy boulders and the waterfall BELOW and BEHIND, " +
+    "seen from above as the child soars past. Do NOT show the child standing, stepping, crouching or balancing " +
+    "on any rock, and do NOT let a boot rest on anything",
   // [엑셀 v7 2026-08-04] display의 행동이 바뀐 3장 — 원본이 이제 틀린 순간을 그린다.
   //   나머지 6장은 언덕 세계라 gen_choice_cards.ts의 TARGETS로 굽는다.
   // [재롤 2회] 1롤=개울을 만들어 냄(이 세계엔 물이 없다). 2롤=돌이 구덩이 **옆**에 놓여 건너는 게 아니었다.
@@ -755,8 +798,12 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
     `One reference image is attached. It shows a child, sometimes with a companion animal or person, ` +
     `doing something with some props.\n\n` +
     `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
+    // ⚠️ NOTES가 있는 카드에서는 "동작을 그대로 유지"를 빼야 한다 — 뺴지 않으면 프롬프트가 스스로
+    //   모순된다("동작 그대로" vs "이 동작 말고 저걸 그려라"). 실측(2026-08-05 adventure.cs6.s2):
+    //   구성만 바꾸는 NOTES는 통과하지만 **자세를 바꾸는** NOTES는 이 문장에 3롤 연속 막혔다.
     `Keep from the reference, unchanged: the child's face and hair, their yellow raincoat and red boots, ` +
-    `every companion character, every prop, and exactly what they are all doing.\n\n` +
+    `every companion character, and every prop` +
+    (NOTES[id] ? `.\n\n` : `, and exactly what they are all doing.\n\n`) +
     // 팔레트가 진실 — 문구가 지목한 동료가 원본에 없으면 그려 넣는다(편집장 확정 2026-08-04).
     (requiredHelper(theme, id)
       ? `The companion in this scene must be ${requiredHelper(theme, id)}, helping the child with this action. ` +
@@ -767,7 +814,7 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
       ? `IMPORTANT — the reference image gets this moment wrong. Keep the same characters and art style, ` +
         `but draw this action instead: ${NOTES[id]}.\n\n`
       : "") +
-    `${SCENE_RULES}\n${NO_FRAME}`;
+    `${sceneRules(HILL_NATIVE.has(`${theme}.${seed}`))}\n${NO_FRAME}`;
   const png = await callGemini([
     { inlineData: { mimeType: "image/webp", data: readFileSync(selfPath).toString("base64") } },
     { text: prompt },
