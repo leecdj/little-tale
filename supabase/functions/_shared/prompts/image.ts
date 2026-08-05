@@ -384,7 +384,29 @@ and never touches the characters. It is simply there, living its own quiet life.
  *
  * 키 = `${theme}:s{seed}` — 분기는 같은 시각을 공유한다(같은 저녁·같은 밤).
  */
+/** 오후에 열고 해 질 녘에 닫는 반나절 — "놀이터에 오후 햇살이 내려앉았어요" 같은 도입. */
+const AFTERNOON_CURVE: readonly string[] = [
+  "early afternoon — bright light from high on one side, short crisp shadows, the air warm and clear",
+  "early afternoon — the same high bright light, colours strong",
+  "afternoon — the light tilting, shadows starting to lean",
+  "afternoon — the same tilted light, warm and steady",
+  "mid afternoon — light lower and warmer, shadows lengthening across the ground",
+  "mid afternoon — the same warm lowering light",
+  "late afternoon — golden light coming in low from one side, long soft shadows",
+  "late afternoon — the same golden light, everything edged in warm rim-light",
+  "late afternoon — deepening gold, the shadows now very long",
+  "early sunset — the light turned orange, colours rich and warm",
+  "sunset — deep orange light very low, long dramatic shadows, amber air",
+  "sunset — the same deep orange, the sky behind flaring pink",
+  "dusk — the orange fading out, cool blue creeping into the shadows",
+  "dusk — the last colour gone from the sky, everything soft and blue-grey",
+  "evening — blue twilight with warm lamps or windows glowing, quiet and dim",
+];
+
 const LIGHT_CURVE: Record<string, readonly string[]> = {
+  // 오후에 열리는 이야기 — 도입 산문이 "오후 햇살"이라고 못박는다.
+  "friendship:s0": AFTERNOON_CURVE,
+  "growth:s2": AFTERNOON_CURVE,
   // 거실 저녁 → 어둑한 복도 → 캄캄한 창고 → 램프 켠 거실 → 잠자리
   "family:s0": [
     "early evening — low orange light slanting in long bars across the floor, warm and golden",

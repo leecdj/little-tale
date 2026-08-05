@@ -476,14 +476,21 @@ test("LIGHT — 밤에 시작하는 이야기는 아침이라고 말하지 않�
     }
     assert.match(buildLightBlock(15, "family", seed), /night/, `family s${seed} p15는 밤`);
   }
-  // 나머지는 손대지 않는다 — 기본 곡선과 완전히 같아야 한다(무회귀).
-  for (const theme of ["nature", "adventure", "magic", "growth", "friendship"]) {
-    for (let seed = 0; seed < 4; seed++) for (let p = 1; p <= 15; p++) {
-      assert.equal(buildLightBlock(p, theme, seed), buildLightBlock(p), `${theme} s${seed} p${p} 회귀`);
-    }
+  // 오후에 여는 이야기도 아침이라고 말하면 안 된다 — "놀이터에 오후 햇살이 내려앉았어요".
+  for (const [theme, seed] of [["friendship", 0], ["growth", 2]] as const) {
+    assert.match(buildLightBlock(1, theme, seed), /afternoon/, `${theme} s${seed} p1은 오후`);
+    assert.match(buildLightBlock(15, theme, seed), /evening|twilight/, `${theme} s${seed} p15는 저녁`);
+    for (let p = 1; p <= 15; p++) assert.ok(buildLightBlock(p, theme, seed), `${theme} s${seed} p${p} 빛 없음`);
   }
-  for (const seed of [1, 2]) {
-    assert.equal(buildLightBlock(1, "family", seed), buildLightBlock(1), `family s${seed}는 대상 아님`);
+  // 나머지는 손대지 않는다 — 기본 곡선과 완전히 같아야 한다(무회귀).
+  const OVERRIDDEN = new Set(["family:s0", "family:s3", "friendship:s0", "growth:s2"]);
+  for (const theme of ["nature", "adventure", "magic", "growth", "friendship", "family"]) {
+    for (let seed = 0; seed < 4; seed++) {
+      if (OVERRIDDEN.has(`${theme}:s${seed}`)) continue;
+      for (let p = 1; p <= 15; p++) {
+        assert.equal(buildLightBlock(p, theme, seed), buildLightBlock(p), `${theme} s${seed} p${p} 회귀`);
+      }
+    }
   }
 });
 
@@ -573,4 +580,31 @@ test("저작 지시문은 글자를 그리라고 말할 수 없다 — 부정 �
     }
   }
   assert.deepEqual(offenders, [], `글자를 그리라고 지시하는 저작문:\n${offenders.join("\n")}`);
+});
+
+/**
+ * 2026-08-05 전수 저작 완료 — 48/48 경로가 무대를 4단계 이상 갖는다.
+ * 이 가드가 없으면 조용히 되돌아간다: 무대는 한 문자열로 뭉뚱그리기 쉽고, 그렇게 되면
+ * 그림이 산문과 어긋난다(가족 s0은 창고 장면을 12쪽 내내 "거실"로 그리고 있었다).
+ * 4는 **하한선**이지 목표가 아니다 — 실제 저작은 경로당 4~10단계다.
+ */
+test("무대 4단계 — 48경로 전부, 그리고 출발·본무대·마무리가 서로 다르다", () => {
+  const thin: string[] = [];
+  for (const theme of ["growth", "nature", "adventure", "magic", "family", "friendship"]) {
+    for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
+      const path = `${theme} s${seed}${br ? "B" : "A"}`;
+      const cols = sceneColumnsFor(theme, seed, br);
+      assert.ok(cols, `${path} 무대 테이블 없음`);
+      const byPage: (string | undefined)[] = [];
+      for (let p = 1; p <= 15; p++) byPage.push(cols?.[p]?.scenery);
+      assert.equal(byPage.filter(Boolean).length, 15, `${path} 무대 미지정 쪽이 있다`);
+      const stages = new Set(byPage);
+      if (stages.size < 4) thin.push(`${path}: ${stages.size}단계`);
+      // 출발(p1)과 위기(p9)가 같은 무대면 이야기가 한 자리에 멈춰 있는 것이다.
+      // p15는 검사하지 않는다 — **제자리로 돌아오는 것이 이 책들의 형태**이고(가족 s3은 침실 하나로
+      // 열고 닫는다), 그 쪽의 변화는 무대가 아니라 빛 곡선이 진다.
+      assert.notEqual(byPage[0], byPage[8], `${path}: 출발과 위기가 같은 무대`);
+    }
+  }
+  assert.deepEqual(thin, [], `무대가 4단계 미만인 경로:\n${thin.join("\n")}`);
 });
