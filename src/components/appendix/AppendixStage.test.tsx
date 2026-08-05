@@ -2,7 +2,7 @@ import { test, expect, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { AppendixStage } from './AppendixStage';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
-import { markWordSolved, resetAppendixProgress, setActiveWord } from '@/lib/appendix/appendixBus';
+import { markSlotSolved, markWordSolved, resetAppendixProgress, setActiveWord } from '@/lib/appendix/appendixBus';
 
 afterEach(() => { cleanup(); resetAppendixProgress(); });
 
@@ -45,12 +45,37 @@ test('장마다 다른 여정 삽화가 걸린다 — 배경 한 장 반복이 �
   expect(img.getAttribute('src')).toBe('/assets/appendix/journey-3.webp');
 });
 
-test('여정 레일이 지금 장을 짚는다 — 지나온 곳·지금·남은 곳', () => {
+/**
+ * 🔴 계약이 뒤집혔다(2026-08-05). 종전엔 **넘겨 지나가기만 해도** 앞 칸이 `done`이었다.
+ *    그러면 아무것도 안 한 아이의 레일이 다 끝낸 아이의 레일과 같아진다 — 무대(`stageGrowth`)는
+ *    이미 "슬롯 번호가 아니라 **푼 만큼**"으로 교정돼 있었고(§4.1), 레일만 옛 규율에 남아 있었다.
+ *    이제 불은 **실제로 끝낸 칸만** 켜진다. 그래야 색이 성취를 뜻하고, 꺼진 칸이 잠금을 말한다.
+ */
+test('여정 레일: 넘겨 지나가는 것만으로는 불이 안 켜진다 — 지금 칸은 자세로만 표시', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps).toHaveLength(5);
   expect(steps.map((s) => s.getAttribute('data-state')))
-    .toEqual(['done', 'done', 'now', 'todo', 'todo']);
+    .toEqual(['todo', 'todo', 'now', 'todo', 'todo']);
+});
+
+test('여정 레일: 끝낸 칸에만 불이 켜진다 — 무지개는 모으는 것이다', () => {
+  markSlotSolved(1);
+  markSlotSolved(2);
+  const { container } = render(<AppendixStage words={WORDS} slot={4} grownUpTo={1} />);
+  const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
+  expect(steps.map((s) => s.getAttribute('data-state')))
+    .toEqual(['done', 'done', 'todo', 'now', 'todo']);
+  // 켜진 칸만 색이 박힌다 — 꺼진 칸은 인라인 색이 없다(중립 토큰).
+  expect(steps[0].getAttribute('style')).toContain('background-color');
+  expect(steps[2].getAttribute('style') ?? '').not.toContain('background-color');
+});
+
+test('레일은 그 장의 이름을 말한다 — 머리글과 같은 한 이름', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
+  const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
+  expect(steps.map((s) => s.textContent))
+    .toEqual(['1듣고 찾기', '2뜻 알기', '3글자 쌓기', '4기억하기', '5질문하기']);
 });
 
 test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "저게 지금 저기 있다"를 말한다', () => {

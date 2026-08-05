@@ -38,6 +38,11 @@ export interface BuildAppendixLeavesArgs {
   storyPages?: readonly { number: number; content?: string }[];
   onGoToPage?: (page: number) => void;
   /**
+   * 아직 안 열린 **본문** 쪽수 — 잠금 카드 문구가 "책이랑 같이"를 수량으로 말하는 근거.
+   * 상수를 여기서 읽지 않는다(부록 코드에 본문 쪽수 하드코딩 0건 · 스펙 S11).
+   */
+  lockedPageCount?: number;
+  /**
    * 지금 **펼쳐져 있는** 부록 슬롯(1~5). 아니면 null.
    *
    * 🔴 이게 없으면 부록 음성이 책 진입에서 한꺼번에 터진다 — react-pageflip이 모든 리프를
@@ -108,7 +113,7 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
 
 export function buildAppendixLeaves({
   wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
-  activeSlot = null,
+  activeSlot = null, lockedPageCount = 0,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -150,7 +155,7 @@ export function buildAppendixLeaves({
         */}
         {!isSlotUnlocked(slot.index, hasPaid) ? (
           <AppendixLockedCard slot={slot} words={words} lockedCount={lockedSlotCount}
-            onPayClick={onPayClick} roomy={roomy} />
+            lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
         ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity questions={listenQuestions} slot={slot.index}
             clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}

@@ -2969,6 +2969,8 @@ const PreviewStory = () => {
                           onGoToPage: handleBarJump,
                           // 펼친 장에서만 낱말 소리가 나게 — 없으면 진입에서 세 슬롯이 동시에 말한다.
                           activeSlot: activeAppendixSlot,
+                          // 잠금 카드 문구가 "책이랑 같이"를 수량으로 말한다 — 부록만 파는 것처럼 안 읽히게.
+                          lockedPageCount,
                         })
                       : []),
 

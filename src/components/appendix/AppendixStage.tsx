@@ -52,11 +52,23 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     const here = Math.min(5, Math.max(1, Math.round(slot)));
     if (words.length === 0) return null;
 
-    /** ① 여정 레일 — 다섯 칸. 폰에서는 **이것만** 남는다(`compact`). */
+    /**
+     * ① 여정 레일 — 다섯 칸. 폰에서는 **이것만** 남는다(`compact`).
+     *
+     * 🔴 **무지개는 처음부터 있으면 소음, 모으면 보상이다**(편집장 판정 2026-08-05 "색이 조잡해").
+     *    종전엔 다섯 칸이 처음부터 다섯 색 테두리를 달고 있었다. 40px 띠 안에서 색 다섯이 서로
+     *    경쟁하니 조잡했고, 무엇보다 **색이 아무 말도 하지 않았다** — 아무것도 안 한 아이의
+     *    레일과 다 끝낸 아이의 레일이 거의 같았다.
+     *    지금은 **끝낸 칸만 불이 켜진다.** 회색 넷 사이에 색 하나가 켜지면 남은 넷이 저절로
+     *    "아직 안 한 곳"으로 읽힌다 — 잠금 문구 없이 잠금이 보이고(전환), 다 모으면 무지개가
+     *    완성된다(보상). 색은 그대로 조각 토큰이라 **새 hex 0**이다.
+     */
     const rail = (
         <ol data-testid="journey-rail" className="grid grid-cols-5 gap-1">
           {APPENDIX_SLOTS.map((s, i) => {
-            const state = s.index === here ? "now" : s.index < here || progress.solvedSlots.includes(s.index) ? "done" : "todo";
+            /** 불이 켜졌는가 = **실제로 끝냈는가.** 페이지만 넘긴 것은 안 켜진다(§4.1과 같은 규율). */
+            const lit = progress.solvedSlots.includes(s.index);
+            const state = lit ? "done" : s.index === here ? "now" : "todo";
             return (
               <li
                 key={s.index}
@@ -65,25 +77,20 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 className={cn(
                   "flex flex-col items-center gap-0 rounded-[10px] border-2 px-0.5 py-1 text-center",
                   "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
-                  "transition-[background-color,transform] duration-300 ease-out",
-                  state === "todo" && "bg-card opacity-50",
-                  state === "done" && "bg-card",
-                  state === "now" && "-translate-y-0.5",
+                  "transition-[background-color,border-color,transform,opacity] duration-500 ease-out",
+                  // 아직 안 켜진 칸은 **색이 없다** — 테두리도 배경도 중립. 그래야 켜진 칸이 산다.
+                  !lit && "border-border bg-card",
+                  state === "todo" && "opacity-55",
+                  // 지금 보고 있는 칸은 색이 아니라 **자세**로 말한다(색은 성취의 몫).
+                  state === "now" && "-translate-y-0.5 border-foreground/25",
                 )}
-                style={{
-                  borderColor: pieceColor(i),
-                  // 지금 칸만 색이 꽉 찬다 — 지나온 칸은 옅게. 새 hex 없이 조각 토큰만 쓴다.
-                  backgroundColor:
-                    state === "now" ? pieceColor(i)
-                    : state === "done" ? `color-mix(in srgb, ${pieceColor(i)} 22%, hsl(var(--card)))`
-                    : undefined,
-                }}
+                style={lit ? { borderColor: pieceColor(i), backgroundColor: pieceColor(i) } : undefined}
               >
-                <span className={cn("text-[10px] font-bold tabular-nums", state === "now" ? "text-white" : "text-muted-foreground")}>
+                <span className={cn("text-[10px] font-bold tabular-nums", lit ? "text-white" : "text-muted-foreground")}>
                   {s.index}
                 </span>
-                <span className={cn("text-[10px] font-bold leading-tight", state === "now" && "text-white")}>
-                  {s.layer}
+                <span className={cn("text-[10px] font-bold leading-tight", lit && "text-white")}>
+                  {s.title}
                 </span>
               </li>
             );

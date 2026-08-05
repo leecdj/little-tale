@@ -72,9 +72,14 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.
             넓은 페이지는 무대가 **다른 리프**라 이 줄이 오른쪽 면의 유일한 위치 표시다(그래서 남긴다).
           */}
+          {/*
+            🔴 **이름은 아래 제목 한 번뿐이다**(2026-08-05). 종전엔 여기 "1 / 5 · 만나기"가 있고
+               바로 아래 "듣고 찾기"가 또 있어, 한 장에 그 장을 가리키는 말이 **두 개** 떴다
+               (게다가 왼쪽 레일이 같은 이름을 세 번째로 말하고 있었다). 쪽수만 남긴다.
+          */}
           {roomy && (
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              {slot.index} / 5 · {slot.layer}
+            <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-muted-foreground">
+              {slot.index} / 5
             </span>
           )}
           <h2 className={cn("font-bold tracking-tight", roomy ? "text-xl" : "text-lg")}>{slot.title}</h2>
