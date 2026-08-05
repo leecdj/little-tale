@@ -5,6 +5,8 @@ import { isValidSceneSpec, SUBJECT_LOCK_NOTE } from "./companionSceneSpec.ts";
 import { normalizePreviewSceneSpec } from "./previewSceneSpec.ts";
 import { paletteV2For, goalPairForSeed } from "./companionPalette.ts";
 import { coverCrisisFor, coverOnlyHelpeeFor } from "./companionCoverCrisis.ts";
+import { deterministicTeaserProse, teaserStageBeat } from "./previewTeaserProse.ts";
+import { subNameTokens } from "./companionTemplates.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
 
@@ -112,6 +114,40 @@ test("레거시·미저작은 null → 호출부 LLM 폴백(무회귀)", () => {
     null,
     "미저작 테마는 null",
   );
+});
+
+test("[짧은 티저 2026-08-05] 그림 beat는 산문이 아니라 STAGE_OPENINGS에서 온다(그림 불변)", () => {
+  // 아이가 읽는 산문이 2문장으로 줄었을 때 그림까지 따라 바뀌면 안 된다 — 표지 48장은
+  // 이미 검수를 통과한 자산이다. action의 출처는 두 갈래이고, **어느 쪽도 짧은 산문이 아니다**:
+  //   · 조연 없는 곤경(28) → 곤경 테이블의 action
+  //   · 조연 곤경 + 초상 미확보(20) → 놀이 경로 = STAGE_OPENINGS의 무대 도입 문장
+  // 여기가 깨지면 산문을 고칠 때마다 표지가 소리 없이 바뀐다.
+  let viaCrisis = 0, viaBeat = 0;
+  for (const theme of THEMES) for (let seed = 0; seed < 4; seed++) for (const branch of [0, 1] as const) {
+    const goal = goalPairForSeed(theme, seed)[branch];
+    const background = paletteV2For(theme).backgrounds[seed];
+    const crisis = coverCrisisFor(theme, seed, branch)!;
+    // allowHelpee 미전달 = 조연 곤경이면 놀이 경로로 폴백 — beat가 실제로 쓰이는 경로다.
+    const r = deterministicTeaserScene({
+      theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이", background,
+    })!;
+    const beat = teaserStageBeat({ theme, variationSeed: seed, heroName: "별이" })!;
+    const prose = deterministicTeaserProse({ theme, variationSeed: seed, goalOptionId: goal.id, heroName: "별이" })!;
+    const at = `${theme}/s${seed}/${branch}`;
+    // sceneSafe가 문장부호를 다듬으므로 완전 일치가 아니라 "출처의 앞머리가 살아 있는가"로 본다.
+    const head = (s: string) => subNameTokens(s, "", "별이").slice(0, 12);
+    if (crisis.helpee) {
+      assert.ok(r.sceneSpec.action.startsWith(head(beat)), `${at}: 놀이 경로 action이 무대 도입 문장에서 오지 않는다 — ${r.sceneSpec.action}`);
+      viaBeat++;
+    } else {
+      assert.ok(r.sceneSpec.action.startsWith(head(crisis.action)), `${at}: 곤경 경로 action이 곤경 테이블에서 오지 않는다 — ${r.sceneSpec.action}`);
+      viaCrisis++;
+    }
+    // 산문 테이블은 어느 경로에도 소비되지 않는다 — 훅 문장이 새면 그림에 글자 지시가 들어간다.
+    assert.ok(!r.sceneSpec.action.includes(prose.split(/(?<=[.!?])\s+/)[1]), `${at}: 산문 훅이 그림 지시서로 유입`);
+  }
+  assert.equal(viaCrisis, 28);
+  assert.equal(viaBeat, 20);
 });
 
 test("티저 장면은 책 p2(놀이)와 같은 무대·소품 락을 공유한다", () => {
