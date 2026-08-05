@@ -70,6 +70,16 @@ export interface BuildAppendixLeavesArgs {
    *    `ListenAndFind`의 `active` 주석(실측 2026-08-05: 조작 0회에 generate-tts 30건).
    */
   activeSlot?: number | null;
+  /**
+   * 책 문장 TTS의 스토리 스코프(슬롯 1 "듣고 찾기"가 문장을 읽어준다 · 2026-08-06).
+   *
+   * ⚠️ **childName이 빠지면 안 된다.** 작가(아이)는 본문에 안 나오지만(ADR-0027) **주인공
+   *    이름은 아이가 자유 입력**이라 제 이름을 붙인 책의 문장엔 실명이 실린다. generate-tts는
+   *    `childName`으로 그 문장을 전역 `q9/`가 아니라 `{storyId}/` 스코프에 떨어뜨린다
+   *    (보안 8단계 P0-4 — membership oracle·삭제권). 못 넘기면 컴포넌트가 문장 단서 자체를
+   *    포기하고 낱말 단서로 물러선다(새는 것보다 낫다). 상세 = `appendixAudio.ts` 주석.
+   */
+  tts?: { storyId?: string | null; childName?: string | null };
 }
 
 /**
@@ -90,8 +100,15 @@ export interface BuildAppendixLeavesArgs {
  * ✅ 활동 ④(짝꿍말 찾기)는 **되살아났다**(2026-08-04). 폐기 사유였던 "세트 안에 짝꿍이 없다"는
  *    8경로만 있던 시점 실측이고, 6테마 저작 뒤 48경로 중 31경로에서 성립한다 → 슬롯 3.
  */
-const ACTIVITY_CLUE: Record<number, "word" | "gloss" | "onset" | undefined> = {
-  1: "word",   // 만나기 — 낱말 소리를 듣고 찾는다
+const ACTIVITY_CLUE: Record<number, "sentence" | "word" | "gloss" | "onset" | undefined> = {
+  /**
+   * 🔴 슬롯 1의 단서가 낱말 → **책 문장**이 됐다(편집장 2026-08-06 "문장이 나와서 듣고
+   *    찾는 식이어야 한다"). 낱말만 들려주고 낱말 카드를 고르게 하면 슬롯 2·4와 같은 화면이
+   *    세 번 반복된다 — 문장을 들려주고 "그 안에 나온 낱말"을 찾게 하면 슬롯 1만의 일이 생기고,
+   *    "네 책에서 낱말이 걸어 나왔어요"라는 서사가 처음부터 소리로 실행된다.
+   *    문장이 없거나(pages 미제공) TTS 스코프가 없으면 컴포넌트가 낱말 단서로 물러선다.
+   */
+  1: "sentence",
   2: "gloss",  // 의미 — 뜻을 먼저 들려주고 묻는다(teach→test)
   4: "onset",  // 인출 — 첫소리만 주고 떠올리게 한다(음운 변별 = 6세 급발달)
 };
@@ -113,19 +130,23 @@ function markWalkInSeen(key: string): void {
   try { sessionStorage.setItem(`lt-apx-walkin-${key}`, "1"); } catch { /* 사파리 프라이빗 등 — 연출 한 번 더 나올 뿐 */ }
 }
 
-function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy, active, walkIn }: {
+function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy, active, walkIn, onSlotSelect, tts }: {
   questions: ReturnType<typeof buildListenQuestions>;
   slot: number;
-  clue: "word" | "gloss" | "onset";
+  clue: "sentence" | "word" | "gloss" | "onset";
   hasPaid: boolean;
   onPayClick: () => void;
-  /** 슬롯 1·2에 온다 — 맞힌 순간 책의 그 문장을 보여주려고(1=문장 그대로 · 2=빈칸). */
+  /** 슬롯 1·2에 온다 — 슬롯 1은 문장을 **단서로 읽어주고**, 슬롯 2는 맞힌 순간 빈칸을 판다. */
   pages?: readonly { number: number; content?: string }[];
   roomy: boolean;
   /** 지금 펼쳐져 있는 장인가 — 자동재생 허가(`ListenAndFind`의 `active` 주석). */
   active: boolean;
   /** 진입 연출을 띄울 자리(슬롯 1에만 온다). `null`이면 연출 없음. */
   walkIn: { key: string; narration: string } | null;
+  /** 완료 지도(로드맵)가 열린 다른 장으로 이동할 길 — 레일과 같은 환산을 받는다. */
+  onSlotSelect?: (slot: number) => void;
+  /** 책 문장 TTS의 스토리 스코프 — 없으면 슬롯 1이 낱말 단서로 물러선다(`ListenAndFind`). */
+  tts?: { storyId?: string | null; childName?: string | null };
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
@@ -147,10 +168,11 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
         <>
           <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
-            hasPaid={hasPaid} onPayClick={onPayClick} />
+            hasPaid={hasPaid} onPayClick={onPayClick}
+            onSlotSelect={onSlotSelect} currentSlot={slot} />
         </>
       ) : (
-        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} roomy={roomy} active={active} />
+        <ListenAndFind questions={questions} clue={clue} slotIndex={slot} pages={pages} roomy={roomy} active={active} tts={tts} />
       )}
     </div>
   );
@@ -158,13 +180,17 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
 
 export function buildAppendixLeaves({
   wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
-  appendixEntry, onLockedSlot, activeSlot = null, lockedPageCount = 0,
+  appendixEntry, onLockedSlot, activeSlot = null, lockedPageCount = 0, tts,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
   const roomy = isRoomyPage(pageSide);
   /** 잠긴 장이 몇 개인가 — CTA 문구가 "낱말놀이 N개 열기"로 구체적이려면 필요하다. */
   const lockedSlotCount = APPENDIX_SLOTS.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
+  /* 슬롯 → 쪽 환산 — 레일과 완료 로드맵이 **같은 식**을 쓴다(두 벌이면 어긋난다). */
+  const slotNav = onGoToPage && appendixEntry !== undefined
+    ? (target: number) => onGoToPage(appendixEntry + target - 1)
+    : undefined;
   return APPENDIX_SLOTS.flatMap((slot) => {
     // 낱말은 슬롯을 지날수록 자란다 — 슬롯 번호가 곧 성장 단계다(스펙 §4.1).
     const stage = (
@@ -180,12 +206,10 @@ export function buildAppendixLeaves({
         linked={slot.index === 1}
         // 폰은 한 리프에 무대와 활동이 같이 들어간다 — 레일만 남긴다(아래 주석).
         compact={mobileSpread}
-        /* 레일 = 부록 안의 유일한 이동 수단(`AppendixStage`의 `onSlotSelect` 주석).
+        /* 레일 = 부록 안의 이동 수단(`AppendixStage`의 `onSlotSelect` 주석).
            환산은 읽기 위치 바와 같은 식이라 두 곳이 어긋날 수 없다. */
         hasPaid={hasPaid}
-        onSlotSelect={onGoToPage && appendixEntry !== undefined
-          ? (target) => onGoToPage(appendixEntry + target - 1)
-          : undefined}
+        onSlotSelect={slotNav}
         onLockedSelect={onLockedSlot}
       />
     );
@@ -213,11 +237,16 @@ export function buildAppendixLeaves({
           <SlotActivity questions={buildListenQuestions(wordSet, slot.index)} slot={slot.index}
             clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
             active={activeSlot === slot.index}
+            /* 완료 로드맵이 열린 장으로 이동하는 길 — 레일과 같은 환산(slotNav). */
+            onSlotSelect={slotNav}
+            /* 책 문장 TTS 스코프(슬롯 1) — childName 없이는 문장을 읽지 않는다(위 tts 주석). */
+            tts={tts}
             /* ① 진입 연출은 슬롯 1에만 — 부록의 첫 문장을 화면이 실행하는 자리다. */
             walkIn={slot.index === 1 ? { key: `${authorName}/${words[0]?.id ?? "x"}`, narration: narrationFor(slot, authorName) } : null}
-            /* 슬롯 1은 문장을 그대로, 슬롯 2는 그 문장에 **빈칸**을 판다(`ListenAndFind`의 `pages` 주석).
-               슬롯 4는 안 준다 — 셋이 같은 보상을 주면 다시 "같은 화면 세 번"이다. 거기 단서는
-               첫소리라 아이가 못 들은 것이 **뜻**이고, 그래서 보상도 뜻풀이가 맞다. */
+            /* 슬롯 1은 문장을 **단서로 읽어주고**, 슬롯 2는 맞힌 순간 그 문장에 **빈칸**을 판다
+               (`ListenAndFind`의 `pages` 주석). 슬롯 4는 안 준다 — 셋이 같은 보상을 주면 다시
+               "같은 화면 세 번"이다. 거기 단서는 첫소리라 아이가 못 들은 것이 **뜻**이고,
+               그래서 보상도 뜻풀이가 맞다. */
             pages={slot.index === 1 || slot.index === 2 ? storyPages : undefined} />
         ) : slot.index === 5 ? (
           <ParentTalkCard words={words} authorName={authorName} roomy={roomy}

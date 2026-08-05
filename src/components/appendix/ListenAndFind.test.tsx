@@ -311,11 +311,60 @@ test('오답은 그 카드의 낱말을 읽어줄 뿐 — 뜻풀이가 새어 �
   expect(playSpy).not.toHaveBeenCalledWith('시냇물의 뜻이에요.');
 });
 
-test('슬롯 1은 종전 그대로 문장을 보여준다 — 빈칸은 슬롯 2의 것이다', () => {
+test('낱말 단서(word)는 종전 그대로 문장을 보여준다 — 빈칸은 슬롯 2의 것이다', () => {
   const { container } = render(<ListenAndFind questions={QS} slotIndex={1} pages={PAGES} />);
   pickText(container, '시냇물');
   expect(container.querySelector('[data-testid="cloze-blank"]')).toBeNull();
   expect(container.querySelector('[data-testid="book-quote"]')!.textContent).toBe('시냇물이 졸졸 흘렀어요.');
+});
+
+/**
+ * ── 슬롯 1 — **문장 단서**(편집장 2026-08-06 "문장이 나와서 듣고 찾는 식이어야 한다") ──
+ * 책 문장을 읽어주고 그 안에 나온 낱말을 찾는다. 문장은 씨딩돼 있지 않고 아이 이름이
+ * 들어갈 수 있어 **스토리 스코프로만** 재생한다(P0-4). 스코프·문장이 없으면 word로 물러선다.
+ */
+const TTS = { storyId: 'story-1', childName: '지우' };
+
+test('문장 단서: 스피커가 책 문장을 스토리 스코프로 읽어준다', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="sentence" slotIndex={1} pages={PAGES} tts={TTS} />,
+  );
+  expect(container.textContent).toContain('문장에 나온 낱말을 찾아 봐');
+  playSpy.mockClear();
+  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('시냇물이 졸졸 흘렀어요.', { scoped: true });
+});
+
+test('문장 단서: 정답 순간 찾아낸 낱말이 문장 안에서 칠해지고, 소리는 뜻을 가르친다', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="sentence" slotIndex={1} pages={PAGES} tts={TTS} />,
+  );
+  playSpy.mockClear();
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="book-sentence"]')!.textContent).toBe('시냇물이 졸졸 흘렀어요.');
+  expect(container.querySelector('[data-testid="sentence-hit"]')!.textContent).toBe('시냇물');
+  // 빈칸(슬롯 2의 놀이)이 아니라 하이라이트다 — 이미 답을 찾았으니 감출 것이 없다.
+  expect(container.querySelector('[data-testid="cloze-blank"]')).toBeNull();
+  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
+});
+
+test('문장이 없으면 낱말 단서로 물러선다 — 활동이 막히지 않는다', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="sentence" slotIndex={1}
+      pages={[{ number: 3, content: '숲이 조용했어요.' }]} tts={TTS} />,
+  );
+  expect(container.textContent).toContain('듣고 골라 봐');
+  expect(container.textContent).not.toContain('문장에 나온 낱말을 찾아 봐');
+});
+
+test('스토리 스코프가 없으면 문장을 읽지 않는다 — 이름 문장이 전역 캐시로 새면 안 된다(P0-4)', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="sentence" slotIndex={1} pages={PAGES} />,
+  );
+  expect(container.textContent).toContain('듣고 골라 봐');
+  playSpy.mockClear();
+  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('시냇물', { scoped: false });
 });
 
 

@@ -59,16 +59,41 @@ test('여정 레일: 넘겨 지나가는 것만으로는 불이 안 켜진다 �
     .toEqual(['todo', 'todo', 'now', 'todo', 'todo']);
 });
 
-test('여정 레일: 끝낸 칸에만 불이 켜진다 — 무지개는 모으는 것이다', () => {
+test('여정 레일: 끝낸 칸만 가득 찬다 — 채움이 성취를 말한다', () => {
   markSlotSolved(1);
   markSlotSolved(2);
   const { container } = render(<AppendixStage words={WORDS} slot={4} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.getAttribute('data-state')))
     .toEqual(['done', 'done', 'todo', 'now', 'todo']);
-  // 켜진 칸만 색이 박힌다 — 꺼진 칸은 인라인 색이 없다(중립 토큰).
+  // 끝낸 칸만 배경이 가득 찬다 — 남은 칸은 윤곽뿐(테두리 색은 아래 사전 배정 테스트가 잠근다).
   expect(steps[0].getAttribute('style')).toContain('background-color');
   expect(steps[2].getAttribute('style') ?? '').not.toContain('background-color');
+});
+
+/**
+ * 🔴 재판정(편집장 2026-08-06 — 2026-08-05 "모으면 보상"을 뒤집음): 색은 **사전 배정**이다.
+ *    다섯 칸이 처음부터 제 무지개 색 테두리를 달아야 "여기 다섯 놀이가 있다"가 읽히고,
+ *    상태는 채움(가득/옅음/윤곽)으로만 말한다. 하루 만에 두 번 뒤집힌 항목이라 잠근다.
+ */
+test('여정 레일: 아무것도 안 한 칸도 제 색 테두리를 단다 — 색 사전 배정(2026-08-06 재판정)', () => {
+  const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
+  const steps = [...container.querySelectorAll<HTMLElement>('[data-testid="rail-step"]')];
+  const borders = steps.map((s) => s.style.borderColor);
+  for (const b of borders) expect(b).not.toBe('');
+  // 다섯 칸이 서로 다른 색이다 — 한 색 반복이면 메뉴판이 아니다.
+  expect(new Set(borders).size).toBe(5);
+  // 지금 칸은 옅게 차고(now), 남은 칸은 배경이 없다(윤곽만).
+  expect(steps[2].getAttribute('style')).toContain('background-color');
+  expect(steps[0].getAttribute('style') ?? '').not.toContain('background-color');
+});
+
+test('여정 레일: 어떤 상태도 칸을 움직이거나 흐리지 않는다 — 정렬 계약(2026-08-06)', () => {
+  markSlotSolved(1);
+  const { container } = render(<AppendixStage words={WORDS} slot={2} grownUpTo={1} />);
+  for (const s of container.querySelectorAll('[data-testid="rail-step"]')) {
+    expect(s.className).not.toMatch(/translate-y|opacity-55/);
+  }
 });
 
 test('레일은 그 장의 이름을 말한다 — 머리글과 같은 한 이름', () => {

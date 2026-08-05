@@ -21,11 +21,14 @@ import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
 
 /**
  * 무엇을 단서로 주는가 — **이 하나가 슬롯을 가른다.**
- *   word  = 낱말 소리 (슬롯 1 만나기)
- *   gloss = 뜻을 먼저 들려주고 묻는다 (슬롯 2 의미 — teach→test)
- *   onset = 첫소리만 준다 (슬롯 4 인출 — 음운 변별)
+ *   sentence = **책의 그 문장**을 읽어주고, 그 안에 나온 낱말을 찾는다 (슬롯 1 만나기 —
+ *              편집장 2026-08-06 "문장이 나와서 듣고 찾는 식이어야 한다". 문장·TTS 스코프가
+ *              없으면 word로 물러선다 — 활동이 막히는 것보다 낫다)
+ *   word     = 낱말 소리 (sentence의 폴백)
+ *   gloss    = 뜻을 먼저 들려주고 묻는다 (슬롯 2 의미 — teach→test)
+ *   onset    = 첫소리만 준다 (슬롯 4 인출 — 음운 변별)
  */
-export type ClueKind = "word" | "gloss" | "onset";
+export type ClueKind = "sentence" | "word" | "gloss" | "onset";
 
 export interface ListenAndFindProps {
   questions: ListenQuestion[];
@@ -47,6 +50,16 @@ export interface ListenAndFindProps {
   pages?: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
+  /**
+   * 책 문장 TTS의 스토리 스코프 — `clue="sentence"`일 때만 쓴다.
+   *
+   * ⚠️ 문장은 낱말·뜻풀이와 달리 **씨딩돼 있지 않고, 주인공 이름(아이 자유 입력 —
+   *    제 이름을 붙일 수 있다)이 실릴 수 있다.** storyId가 없으면 문장 단서를 **포기하고
+   *    word로 물러선다**(`useAppendixAudio`의 scoped 가드와 이중 방어) — 이름 실린 문장이
+   *    전역 q9/ 캐시에 새는 것(P0-4)보다 문장 없는 듣고-찾기가 낫다.
+   *    근거·한계 상세 = `appendixAudio.ts`의 `appendixStoryTtsBody` 주석.
+   */
+  tts?: { storyId?: string | null; childName?: string | null };
   /**
    * 지금 **펼쳐져 있는** 장인가 — 자동재생의 유일한 허가다.
    *
@@ -75,15 +88,24 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, active = false, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, active = false, tts, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
   /** 스피커를 한 번이라도 눌렀나 — 어포던스 맥동을 멈추는 신호. */
   const [touched, setTouched] = useState(false);
 
-  const { play } = useAppendixAudio();
+  const { play } = useAppendixAudio(true, tts);
   const q = questions[qi];
+  /** 찾을 낱말이 책에서 처음 나온 문장 — sentence **단서**와 정답 보상 양쪽이 쓴다. */
+  const quote = q && pages ? bookQuoteFor(pages, q.answer.word) : null;
+  /**
+   * sentence 단서의 성립 조건 — 그 낱말의 책 문장이 실재하고, 스토리 스코프가 있어야 한다.
+   * 아니면 **word로 물러선다**(활동이 막히는 것도, 이름 문장이 전역 캐시로 새는 것도 안 된다).
+   */
+  const effClue: ClueKind = clue === "sentence" && (!quote || !tts?.storyId) ? "word" : clue;
+  /** 문장은 스토리 스코프로 재생한다(`useAppendixAudio`의 scoped) — 낱말·뜻풀이는 전역 그대로. */
+  const cueScoped = effClue === "sentence";
   /** 모은 낱말 줄이 읽는 진행 — 버스가 진실이다(같은 값을 무대도 쓴다). */
   const progress = useAppendixProgress();
   /** 자리 다섯의 순서 = 문항 순서. 문항이 곧 이 책의 낱말 다섯이다. */
@@ -123,13 +145,15 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    */
   const answerId = q?.answer.id ?? null;
   /** 들려줄 말 — 단서 종류가 고른다. **값**이라 렌더마다 바뀌지 않는다(아래 deps 주석). */
-  const cueText = q ? (clue === "gloss" ? q.answer.gloss : q.answer.word) : "";
+  const cueText = q
+    ? (effClue === "sentence" ? quote!.sentence : effClue === "gloss" ? q.answer.gloss : q.answer.word)
+    : "";
 
   useEffect(() => {
     if (!answerId) return;
     // 펼쳐진 장에서만 운다 — 안 그러면 책에 들어서는 순간 세 슬롯이 동시에 말한다(`active` 주석).
     if (!active) return;
-    void play(cueText, { auto: true });
+    void play(cueText, { auto: true, scoped: cueScoped });
     setActiveWord(answerId);
     /*
       ⚠️ deps가 **값**이어야 한다(`q` 객체가 아니라 `cueText`·`answerId`).
@@ -137,7 +161,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
          `q`의 identity가 매 렌더 바뀐다 → 종전엔 같은 낱말을 **렌더 수만큼 다시 재생**했다
          (실측: 진입 몇 초에 30건). 값으로 바꾸면 낱말이 진짜 바뀔 때만 한 번 운다.
     */
-  }, [answerId, cueText, active, play]);
+  }, [answerId, cueText, cueScoped, active, play]);
 
   const pick = useCallback(
     (id: string, word: string) => {
@@ -167,14 +191,14 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         }
         /*
           불변식 1 — 맞힌 순간 **아이가 아직 못 들은 쪽**을 들려준다(PEER-E). 한 사건에 한 소리(§5).
-            슬롯 1·4: 단서가 낱말·첫소리였다 → **뜻**을 들려준다(종전 그대로).
+            슬롯 1(문장)·4(첫소리): 단서가 뜻이 아니었다 → **뜻**을 들려준다.
             슬롯 2  : 단서가 이미 뜻이었다 → **낱말**을 들려준다. 종전엔 여기서도 뜻을 울려
                       한 문항에 같은 뜻풀이가 두 번 났다(위 `pages` 주석의 "같은 말 세 번").
                       teach→test의 test가 닫히는 소리는 뜻이 아니라 **그 뜻의 이름**이다.
-          ⚠️ 둘 다 씨딩된 클립이라(`seed_appendix_tts.ts`가 낱말·뜻풀이를 굽는다) 어느 쪽을
-             울려도 **유저당 실비 0**이다. 새 텍스트를 읽히지 않는 것이 이 선택의 조건이다.
+          ⚠️ 정답 소리는 둘 다 씨딩된 클립이다(`seed_appendix_tts.ts`가 낱말·뜻풀이를 굽는다) —
+             **유저당 실비 0.** 문장(단서)만 스토리 스코프 합성이고, 그 비용은 단서 쪽에서 진다.
         */
-        void play(clue === "gloss" ? q.answer.word : q.answer.gloss);
+        void play(effClue === "gloss" ? q.answer.word : q.answer.gloss);
         return;
       }
       // 오답 카드는 **탭하면 그 낱말을 읽어준다** — 글자를 못 읽는 4세가 소리로 판별하는 길(§3.2).
@@ -183,7 +207,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       // 오답 = 벌이 아니라 도움이 세지는 것. 부정음·문구 없음(불변식 2).
       setSupport((s) => nextSupport(s));
     },
-    [q, solved, play, clue],
+    [q, solved, play, effClue],
   );
 
   const goNext = useCallback(() => {
@@ -201,16 +225,24 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
 
   if (!q) return null;
   const choices = visibleChoices(q, support);
-  /** 맞힌 낱말이 책에서 처음 나온 문장. 본문을 안 받았거나 못 찾으면 `null` → 뜻풀이로 물러선다. */
-  const quote = pages ? bookQuoteFor(pages, q.answer.word) : null;
   /**
    * 슬롯 2에서만 문장에 **빈칸을 판다**. 낱말이 곧 문장 전체인 자리("해냈다!")는 `null`이 되어
    * 아래에서 문장을 그대로 보여준다 — 실측 240건 중 34건(14.2%)이 그렇다(`clozeFor` 주석).
    */
-  const cloze = quote && clue === "gloss" ? clozeFor(quote, q.answer.word) : null;
-  // 들려주는 것 — 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
+  const cloze = quote && effClue === "gloss" ? clozeFor(quote, q.answer.word) : null;
+  /**
+   * 슬롯 1(문장 단서)의 보상 — 방금 **귀로 들은** 문장이 눈앞에 서고, 찾아낸 낱말이 그 안에서
+   * 칠해진다("네가 찾은 낱말이 여기 있었어"). 빈칸이 아니라 **하이라이트**다 — 빈칸 놀이는
+   * 슬롯 2의 것이고, 여기서는 이미 답을 찾았으니 감출 것이 없다.
+   * 낱말이 곧 문장 전체면 `null` → 아래 quote 분기가 문장을 그대로 보여준다.
+   */
+  const hit = quote && effClue === "sentence" ? clozeFor(quote, q.answer.word) : null;
+  // 들려주는 것 — 문장 / 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   // (같은 값을 자동재생 effect도 쓴다 — 위 `cueText`. 두 벌로 두면 어긋난다.)
-  const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
+  const clueLabel = effClue === "sentence" ? "문장에 나온 낱말을 찾아 봐"
+    : effClue === "gloss" ? "무슨 낱말일까요"
+    : effClue === "onset" ? "이 소리로 시작해요"
+    : "듣고 골라 봐";
   /**
    * **풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
    *
@@ -250,8 +282,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            */
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => { setTouched(true); void play(cueText); }}
-          aria-label="낱말 다시 듣기"
+          onClick={() => { setTouched(true); void play(cueText, { scoped: cueScoped }); }}
+          aria-label={effClue === "sentence" ? "문장 다시 듣기" : "낱말 다시 듣기"}
           className={cn(
             // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
             "grid place-items-center rounded-full border-[3px] border-primary text-primary",
@@ -269,7 +301,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : "h-7 w-7")} strokeWidth={2} aria-hidden />
         </button>
         {/* 첫소리 단서는 **맞히는 데** 쓰는 것이다 — 풀고 나면 소음이라 접는다(`다음`에 자리를 준다). */}
-        {clue === "onset" && !solved && (
+        {effClue === "onset" && !solved && (
           <span className="text-2xl font-extrabold text-primary" data-testid="onset-clue">
             {q.answer.onsetKey}
           </span>
@@ -451,7 +483,30 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               </div>
             </div>
             <div className="min-w-0 flex-1">
-              {cloze ? (
+              {hit ? (
+                /*
+                  슬롯 1 — 방금 귀로 들은 문장이 눈앞에 서고, **찾아낸 낱말이 그 안에서 칠해진다.**
+                  귀(문장)와 눈(문장)이 같은 말을 하는 유일한 슬롯이다 — 단서가 이미 책이었으니까.
+                  뜻은 소리가 가르친다(`pick`의 gloss 재생). 넓은 페이지에서만 글로도 한 줄 —
+                  좁은 페이지는 세로가 희소 자원이라 소리에 맡긴다(이 파일이 늘 하는 선택).
+                */
+                <>
+                  <p data-testid="book-sentence" className="text-sm leading-snug">
+                    {hit.before}
+                    <span
+                      data-testid="sentence-hit"
+                      className="mx-0.5 inline-block rounded-md bg-primary/25 px-1 font-bold text-primary animate-pop motion-reduce:animate-none"
+                    >
+                      {hit.word}
+                    </span>
+                    {hit.after}
+                  </p>
+                  <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                    내 책 {hit.page}쪽
+                  </span>
+                  {roomy && <p className="text-xs text-muted-foreground">{q.answer.gloss}</p>}
+                </>
+              ) : cloze ? (
                 /*
                   슬롯 2 — **낱말이 제 문장으로 돌아가 앉는다.**
                   ⚠️ 낱말 글자는 처음부터 여기 있고 색만 투명이다. 채울 때 새로 끼워 넣으면
