@@ -445,6 +445,35 @@ const RECIPES: Record<string, Recipe> = {
   "g-bike-eondeokgil": { kind: "object", subject: `a path winding in a smooth S-curve up over a rounded rise and disappearing over the top, drawn LARGE; NO child, NO trees, NO sky` },
   "g-bike-dubal": { kind: "object", subject: `a bicycle with exactly two wheels seen from the side, with handlebars, a saddle and pedals, and NO training wheels; drawn LARGE; NO child, NO scenery` },
   "g-bike-ttallang": { kind: "object", subject: `a small round bicycle bell with a thumb lever, tilted mid-ring, with three short curved sound marks beside it; drawn LARGE; NO child, NO handlebar, NO scenery` },
+
+  // ── [교차목표 정리 2026-08-05] 새로 도달한 12개 ────────────────────────────
+  // 왜 늘었나: 안 고른 목표 전용 표제어(토끼네·반짝돌·문 어휘 5·목도리·수의사·나뭇가지·
+  //   대롱대롱·위태위태·무당벌레·버둥버둥·점무늬·말랑한·팔다리·반딧불이)에 분기 꼬리표를 달자
+  //   그 분기의 풀이 줄었고, **선택기가 풀 크기로 보폭을 정하므로 뽑히는 낱말이 바뀌었다.**
+  //   wordArt.test.ts의 래칫이 정확히 이걸 잡으라고 있는 게이트다(2026-08-04 선례와 같은 사정).
+  "n-flower-eoseureum": { kind: "actor", subject: `the child standing with one flat hand shading the eyes, peering ahead into dim blue-grey half-light with a calm squinting expression, the whole figure softly dimmed as if the light has just gone down; drawn LARGE; NO sun, NO lamp, NO scenery` },
+  "n-flower-seureureu": { kind: "actor", subject: `the child's eyes drifting slowly closed, lids half down, head tilting gently to one side with a peaceful sleepy smile, three small curved motion arcs beside the head showing the slow gentle drift; upper body only, drawn LARGE; NO bed, NO pillow, NO scenery` },
+  "a-forest-keodaran": { kind: "actor", subject: `the child at the bottom of the frame holding up one enormous green leaf that is many times bigger than they are and fills most of the frame, eyes wide with amazement at how big it is; drawn LARGE; NO tree, NO other objects, NO scenery` },
+  "a-forest-balgeoreum": { kind: "object", subject: `a pair of small shoe-shaped footprints pressed into soft ground, one clearly set ahead of the other so they read as a single stride, warm brown with visible sole treads; drawn LARGE and centered; NO child, NO people, NO scenery` },
+  "a-cave-geuryeojyeo": { kind: "object", subject: `a flat grey stone slab with a simple star scratched onto its face in pale white lines, the drawing clearly marked on the stone surface; drawn LARGE and centered; NO child, NO cave, NO scenery` },
+  "a-cave-degul": { kind: "object", subject: `a small round grey stone tilted mid-roll with three curved motion arcs trailing behind it showing it tumbling along; drawn LARGE and centered; NO child, NO ground, NO scenery` },
+  "m-pond-jeomanchi": { kind: "actor", subject: `the child at one side of the frame pointing with one straight arm toward a single small round ball placed far away at the opposite side, a wide empty gap between them showing the distance, curious expression; drawn LARGE; NO other characters, NO scenery` },
+  "m-castle-ppuing": { kind: "actor", subject: `the child scrunching their face into a small pretend cry with both fists rubbing the eyes, mouth open in a little wail, two tiny teardrops at the corners; upper body only, drawn LARGE; NO other characters, NO scenery` },
+  "f-kitchen-jomul": { kind: "actor", subject: `the child squeezing a lump of pale dough between both hands, fingers pressing in and leaving small dimples in it, concentrating happily; upper body only, drawn LARGE; NO bowl, NO table, NO scenery` },
+  "f-yard-kkachibal": { kind: "actor", subject: `the child standing on tiptoe with both heels lifted high off the ground and one arm stretched straight up reaching for something above, body stretched tall, determined face; drawn LARGE; NO shelf, NO objects, NO scenery` },
+  "g-art-chalheuk": { kind: "object", subject: `a single lump of soft grey-brown modelling clay standing alone, finger dents pressed into its surface and one small pinched-off piece resting beside it; drawn LARGE and centered; NO child, NO table, NO tools` },
+  "g-art-manjijak": { kind: "actor", subject: `the child turning a small round object over and over between the fingers of both hands, looking down at it thoughtfully, two small curved motion arcs beside the hands showing the fiddling; upper body only, drawn LARGE; NO scenery` },
+
+  // ── [교차목표 정리 2026-08-05, 2차] 분기 보충 표제어로 새로 도달한 8개 ──────
+  //   줄어든 분기 풀을 9개로 채우려고 표제어를 더했더니 다시 보폭이 바뀌었다(래칫 재발화).
+  "m-pond-yeonip": { kind: "object", subject: `a single round flat lily pad with one narrow notch cut into its edge, floating on its own, deep green with fine radiating veins; drawn LARGE and centered; NO child, NO flower, NO water, NO scenery` },
+  "m-pond-bitgaru": { kind: "object", subject: `a loose scatter of tiny glowing golden specks drifting together in a soft cluster, each speck a small four-point sparkle; drawn LARGE and centered; NO child, NO wand, NO scenery` },
+  "m-pond-mulbit": { kind: "object", subject: `a smooth pool of clear blue-green water seen from directly above, its surface catching pale light in soft bands of colour; drawn LARGE and filling the frame; NO child, NO fish, NO plants, NO scenery` },
+  "f-kitchen-jugeok": { kind: "object", subject: `a wooden cooking spatula with a flat paddle head and a straight handle, standing upright and tilted slightly, warm honey-brown wood; drawn LARGE and centered; NO child, NO pot, NO food, NO scenery` },
+  "f-yard-otmaemusae": { kind: "actor", subject: `the child tugging the hem of their shirt straight with both hands and lifting the chin, tidying themselves up neatly before going somewhere, a pleased tidy expression; upper body only, drawn LARGE; NO mirror, NO scenery` },
+  "f-yard-daemun": { kind: "object", subject: `a tall double gate of a house standing closed, with two matching panels meeting in the middle and a round handle on each, painted soft green; drawn LARGE and centered; NO child, NO wall, NO scenery` },
+  "d-picnic-dotjari": { kind: "object", subject: `a checkered picnic mat spread out flat and seen from above, red and white squares, one corner folded slightly back; drawn LARGE and centered; NO child, NO food, NO basket, NO grass` },
+  "g-art-jureureuk": { kind: "object", subject: `a single line of blue paint running straight down and pooling into a round drip at its lower end, showing liquid sliding down; drawn LARGE and centered; NO child, NO brush, NO paper, NO scenery` },
 };
 
 mkdirSync(OUT, { recursive: true });
