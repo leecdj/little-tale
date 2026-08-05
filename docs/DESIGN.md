@@ -218,7 +218,7 @@ Input `h-12 rounded-xl border-input bg-card px-4 text-base`, 포커스 `ring-2 r
 
 - `src/components/ui/PieceTracker.tsx` — **하단 중앙**(선택카드 위 줄, 아이 시선 안) 조각 5개 트래커. 채울 자리 5개가 처음부터 보이고(빈 슬롯 홈), 채울수록 gem이 **커지고·연결선이 그려지고·발광이 강해진다**(escalation). 4/5="거의 다 왔어요", 5/5="이야기가 완성돼요"(부드러운 카드 알약, 이모지 없음 — 톤앤매너). fly-to 대상 = 각 슬롯 `[data-reward-slot]`.
 - `src/components/ui/MomentReward.tsx` — 장면 완성 순간 **화면 중앙(마스코트 근처)에서 조각이 팡**(파티클 버스트 + 링 웨이브 + "이야기 조각!"/"마지막 조각!" 라벨) → 트래커 슬롯으로 곡선 비행 → 착지 폭발(수집음+슬롯 채움). 1~1.5초 **비블로킹**(풀스크린 금지 — 반복 피로). 5번째(Q10)는 착지 후 §7.9 책 탄생으로 이어진다.
-- **색/개수 단일소스**: `src/lib/rewardPieces.ts`(`TOTAL_PIECES=5`, `pieceColor`: sky→mint→peach→coral→gold, `GEM_PATH`). 새 hex 금지(토큰만).
+- **색/개수 단일소스**: `src/lib/rewardPieces.ts`(`TOTAL_PIECES=5`, `pieceColor`: **무지개 순** coral(빨)→peach(주)→gold(노)→mint(초)→sky(파), `GEM_PATH`). 새 hex 금지(토큰만) — 무지개 "남·하" 토큰은 만들지 않았다(조각이 다섯이라 빨주노초파로 채워진다 · 편집장 D2-A 2026-08-05). ⚠️ 이 배열은 부록 낱말 카드와 **챗 조각 트래커·장면 보상·Q10 책 탄생이 공유**한다 — 순서를 바꾸면 피날레 색도 함께 바뀐다(`FINALE_TOKEN`이 배열 끝에서 파생).
 - **위치 계약**: 힌트카드와 자리 안 겹침(위 줄) + 조각 모임은 선택 '후'라 힌트카드가 사라진 뒤(시간 분리). 헤더엔 질문 수 텍스트 + 읽어주기·음악·저장 버튼(하단 읽어주기 전용 바 제거).
 - 구 `StoryBook.tsx`(코너 성장 책)는 제품 경로에서 미사용(§7.9 피날레는 완성 표지 래스터를 계속 사용) — `/_design` 갤러리에만 잔존, 후속 정리 대상.
 

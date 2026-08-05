@@ -9,13 +9,25 @@ import { test, expect, afterEach, vi } from 'vitest';
  */
 const confettiSpy = vi.fn();
 vi.mock('canvas-confetti', () => ({ default: (...args: unknown[]) => confettiSpy(...args) }));
+
+/**
+ * 🔴 **소리를 재는 유일한 창**(2026-08-05 · reviewer 지적으로 신설).
+ *    이 컴포넌트가 무엇을 읽어주는지는 스펙 §3.7 불변식 1이 정한 계약인데, 종전엔 그것을
+ *    검증하는 테스트가 **하나도 없었다.** 슬롯 2가 정답 순간에 gloss 대신 word를 준다는
+ *    예외를 넣으면서, 그 예외가 조용히 되돌아가지 않게 여기서 인자를 고정한다.
+ *    jsdom엔 오디오 재생이 없으므로(`HTMLMediaElement.play` 미구현) 훅째로 대역을 세운다.
+ */
+const playSpy = vi.fn();
+vi.mock('@/hooks/useAppendixAudio', () => ({
+  useAppendixAudio: () => ({ play: (...args: unknown[]) => { playSpy(...args); return Promise.resolve(); } }),
+}));
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { ListenAndFind } from './ListenAndFind';
 import { getAppendixProgress, resetAppendixProgress } from '@/lib/appendix/appendixBus';
 import type { ListenQuestion } from '@/lib/appendix/appendixQuestions';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
 
-afterEach(() => { cleanup(); resetAppendixProgress(); confettiSpy.mockClear(); });
+afterEach(() => { cleanup(); resetAppendixProgress(); confettiSpy.mockClear(); playSpy.mockClear(); });
 
 const W = (id: string, word: string): WordEntry => ({
   id, word, role: 'distinctive', pos: '명사', gloss: `${word}의 뜻이에요.`,
@@ -262,6 +274,43 @@ test('낱말이 곧 문장 전체면 빈칸 없이 문장 그대로 — 채울 �
   expect(container.querySelector('[data-testid="book-quote"]')!.textContent).toBe('시냇물!');
 });
 
+/**
+ * ── 정답 순간에 무엇을 들려주나 (스펙 §3.7 불변식 1) ──────────────────────────
+ * 규칙은 "항상 gloss"가 아니라 **"아이가 아직 못 들은 쪽"** 이다.
+ * 낱말·gloss 둘 다 씨딩돼 있어(`appendixAudio.ts`) 어느 쪽을 울려도 유저당 실비는 0이다.
+ */
+test('슬롯 1: 단서가 낱말이었으니 정답 순간엔 뜻을 들려준다', () => {
+  const { container } = render(<ListenAndFind questions={QS} slotIndex={1} />);
+  playSpy.mockClear();
+  pickText(container, '시냇물');
+  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
+  expect(playSpy).not.toHaveBeenCalledWith('시냇물');
+});
+
+test('슬롯 2: 단서가 이미 뜻이었으니 정답 순간엔 낱말을 들려준다 — 같은 말을 두 번 하지 않는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />);
+  playSpy.mockClear();
+  pickText(container, '시냇물');
+  expect(playSpy).toHaveBeenCalledWith('시냇물');
+  expect(playSpy).not.toHaveBeenCalledWith('시냇물의 뜻이에요.');
+});
+
+test('슬롯 4: 단서가 첫소리였으니 정답 순간엔 뜻을 들려준다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
+  playSpy.mockClear();
+  pickText(container, '시냇물');
+  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
+});
+
+test('오답은 그 카드의 낱말을 읽어줄 뿐 — 뜻풀이가 새어 나가면 정답이 공짜가 된다(불변식 2)', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
+  playSpy.mockClear();
+  pickText(container, '둥지'); // 오답
+  expect(playSpy).toHaveBeenCalledWith('둥지');
+  expect(playSpy).not.toHaveBeenCalledWith('시냇물');
+  expect(playSpy).not.toHaveBeenCalledWith('시냇물의 뜻이에요.');
+});
+
 test('슬롯 1은 종전 그대로 문장을 보여준다 — 빈칸은 슬롯 2의 것이다', () => {
   const { container } = render(<ListenAndFind questions={QS} slotIndex={1} pages={PAGES} />);
   pickText(container, '시냇물');
@@ -281,18 +330,43 @@ test('정답에만 반짝인다 — 오답은 벌도 축포도 없다(불변식 
 });
 
 /**
- * ⑤ 확대는 만들어 놓고 **아무도 모르는 상태**였다(어포던스 0개). 첫 정답에서 스스로 한 번
- *    열려 보상이자 사용법이 되게 한다. **슬롯당 1회** — 매번이면 다음으로 가는 길을 막는다.
+ * 🔴 **화면을 덮는 자동 확대는 폐지됐다**(편집장 D3-A · 2026-08-05).
+ *    종전엔 첫 정답에서 전체화면 포털이 1.1초 열려 "탭하면 커진다"를 가르쳤는데,
+ *    검수에서 **"카드 위에 또 이미지가 생기는 에러"** 로 읽혔다. 사용법을 가르치려던 장치가
+ *    오작동으로 읽히면 목적이 뒤집힌 것이다. 이제 그림은 **제자리에서** 부풀었다 내려앉고,
+ *    전체화면은 아이가 직접 탭했을 때만 열린다.
+ *    이 테스트는 그 폐지가 되돌아오지 않게 못박는다.
  */
-test('첫 정답에서만 그림이 스스로 열린다 — 두 번째 정답은 조용하다', async () => {
+test('정답을 맞혀도 화면을 덮는 오버레이가 열리지 않는다 — 에러로 읽히던 연출', async () => {
   const { container } = render(<ListenAndFind questions={QS} />);
   pickText(container, '시냇물');
-  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeTruthy();
-  // 스스로 열린 것은 스스로 닫힌다 — 안 닫히면 `다음` 버튼을 덮어 아이가 갇힌다
-  await new Promise((r) => setTimeout(r, 1300));
   expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeNull();
+  // 자동으로 열리는 것이 없으니 시간이 지나도 그대로다(종전엔 1.1초 뒤 스스로 닫혔다).
+  await new Promise((r) => setTimeout(r, 300));
+  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeNull();
+});
 
-  fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
-  pickText(container, '둥지');
-  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeNull();
+/**
+ * 🔴 상자는 고정, **그림만 안에서** 커진다. 상자째 키우면 변형이 조상의 스크롤 범위에 더해져
+ *    폰 4→19px · 데스크탑 0→119px로 넘쳤다(실측 2026-08-05). 바깥 상자의 `overflow-hidden`이
+ *    그 경로를 끊는다 — 이 두 줄이 함께 있어야 연출이 종이를 안 넘는다.
+ */
+test('맞힌 그림은 제자리에서 부풀었다 내려앉는다 — 바깥 상자는 고정이라 페이지를 안 넘는다', async () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  pickText(container, '시냇물');
+  const box = () => container.querySelector('[data-testid="solved-word-art"]')!;
+  const inner = () => container.querySelector('[data-testid="solved-word-art-inner"]')!;
+  expect(box().className).toContain('overflow-hidden'); // 넘칠 경로를 끊는 줄
+  expect(box().className).toContain('h-14');            // 상자 크기는 안 변한다
+  expect(inner().className).toContain('scale-[1.6]');
+  await new Promise((r) => setTimeout(r, 120));
+  expect(inner().className).toContain('scale-100');
+  expect(box().className).toContain('h-14');            // 부푼 뒤에도 상자는 그대로
+});
+
+test('그림을 직접 탭하면 그때는 크게 열린다 — 확대 기능 자체는 살아 있다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  pickText(container, '시냇물');
+  fireEvent.click(container.querySelector('[data-testid="solved-word-art"] button')!);
+  expect(document.querySelector('[data-testid="word-art-overlay"]')).toBeTruthy();
 });

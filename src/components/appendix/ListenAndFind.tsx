@@ -89,11 +89,21 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   /** 자리 다섯의 순서 = 문항 순서. 문항이 곧 이 책의 낱말 다섯이다. */
   const answers = questions.map((item) => item.answer);
   /**
-   * ⑤ 첫 정답에서 그림이 스스로 한 번 커진다 — **슬롯당 1회.** 매번이면 다음 문항으로 가는
-   *    길을 막고, 아예 없으면 확대 기능을 아무도 모른다(어포던스 0개였다).
+   * ⑤ 맞힌 그림이 **제자리에서 부풀었다 내려앉는다**(편집장 D3-A · 2026-08-05).
+   *
+   * 🔴 종전에는 첫 정답에서 `WordArtZoom`이 **화면 전체를 덮는 포털**을 1.1초 열었다.
+   *    목적은 "그림을 탭하면 커진다"는 걸 아무도 모르던 문제를 보상으로 알려주는 것이었는데,
+   *    편집장 검수에서 **"카드 위에 또 이미지가 생기는 에러 같은 것"** 으로 읽혔다.
+   *    사용법을 가르치려던 장치가 오작동으로 읽히면 목적이 뒤집힌 것이다 — 그래서 폐지한다.
+   *    탭해서 크게 보기는 그대로 산다(`WordArtZoom` 자체는 유지 · 자동으로 열지만 않는다).
    */
-  const [autoZoomKey, setAutoZoomKey] = useState<string | null>(null);
-  const zoomShownRef = useRef(false);
+  const [artLanded, setArtLanded] = useState(false);
+  useEffect(() => {
+    if (!solved) { setArtLanded(false); return; }
+    // 다음 프레임에 목표 크기로 — 같은 프레임에 바꾸면 전이가 없던 일이 된다.
+    const t = setTimeout(() => setArtLanded(true), 40);
+    return () => clearTimeout(t);
+  }, [solved]);
   /**
    * 빈칸이 **잠깐 비어 있다가** 낱말이 앉는다(슬롯 2). 그 0.5초가 이 연출의 전부다 —
    * 곧바로 채우면 그냥 문장이 뜬 것이고, 아이는 자기 낱말이 돌아간 것을 못 본다.
@@ -155,11 +165,6 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         } catch {
           /* 파티클은 가산점 — 실패해도 활동은 그대로다 */
         }
-        // ⑤ 이 슬롯의 **첫** 정답에서만 그림이 스스로 커진다(위 주석).
-        if (!zoomShownRef.current) {
-          zoomShownRef.current = true;
-          setAutoZoomKey(q.answer.id);
-        }
         /*
           불변식 1 — 맞힌 순간 **아이가 아직 못 들은 쪽**을 들려준다(PEER-E). 한 사건에 한 소리(§5).
             슬롯 1·4: 단서가 낱말·첫소리였다 → **뜻**을 들려준다(종전 그대로).
@@ -207,16 +212,23 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   // (같은 값을 자동재생 effect도 쓴다 — 위 `cueText`. 두 벌로 두면 어긋난다.)
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
   /**
-   * **좁은 페이지에서 풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
+   * **풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
    *
    * 쌓으면 폰(371px)에서 `다음` 버튼이 **화면 밖 147px**로 밀린다(실측 2026-08-04).
    * 아이는 맞히고 칭찬까지 들었는데 누를 게 없다 — 4세는 그림책 페이지 안을 스크롤하지 않는다.
    * 같은 실수를 한 단계 위에서 이미 했다: `SlotActivity`가 완주 시 활동을 지도로 **교체**하며
    * 남긴 주석이 "둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다"다.
    *
-   * 넓은 페이지(576)는 쌓아도 들어가므로 그대로 둔다 — 고를 수 있는 것이 더 오래 보이는 편이 낫다.
+   * 🔴 **넓은 페이지도 마찬가지다 — 종전 주석이 틀렸다**(실측으로 반증 2026-08-05).
+   *    여기엔 "넓은 페이지(576)는 쌓아도 들어가므로 그대로 둔다"고 적혀 있었는데, 재 보니
+   *    데스크탑 정답 화면에서 보기 카드가 **199px인데 담긴 칸은 65px**이었다(카드 높이는
+   *    칸 폭이 정하는 정사각 그림이 쥐고 있어서 칸이 줄어도 안 줄어든다). `content-center`라
+   *    위아래로 흘러넘쳐 **카드가 책 문장과 `다음` 버튼을 122px 덮고 있었다.**
+   *    "들어간다"는 판정은 **진입 화면만** 보고 내린 것이었고 정답 화면은 아무도 안 쟀다.
+   *    폰에서 하던 그대로 넓은 쪽에서도 바꾼다 — 다 푼 활동을 계속 두는 값어치보다
+   *    보상이 가려지는 대가가 크다.
    */
-  const collapsed = solved && !roomy;
+  const collapsed = solved;
 
   return (
     <div className={cn("flex h-full flex-col", roomy ? "gap-3" : "gap-2")}>
@@ -314,14 +326,35 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               disabled={solved}
               style={{ animationDelay: `${i * 60}ms` }}
               className={cn(
-                // 클레이 언어(§6.1) + 터치 타깃 44px
-                "flex w-full min-h-[44px] flex-col items-center justify-center gap-1.5 rounded-2xl border-[3px] p-2",
-                "border-border bg-card text-center text-base font-bold",
-                "transition-transform duration-200 ease-out animate-pop motion-reduce:animate-none",
-                "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
+                /*
+                  🔴 **선을 얇게, 대신 그림자로 세운다**(편집장 D4-B · 2026-08-05).
+                     종전은 `border-[3px]` + 클레이 그림자(안쪽 하이라이트 + 아래 단차)였다.
+                     같은 3px이 카드 크기에 따라 전혀 다르게 읽힌 것이 문제였다 — 데스크탑
+                     169px 카드에서 1.8%인 선이 슬롯 5의 62px 카드에서는 **폭의 4.8%**였다.
+                     선은 크기를 따라가지 않으므로, 두께로 입체를 만들면 작은 카드일수록 촌스러워진다.
+                     그림자는 크기와 무관하게 같은 깊이로 읽히므로 그쪽으로 옮긴다.
+                  ⚠️ 그림자는 **토큰 매핑된 유틸리티만** 쓴다(`shadow-md`/`lg` → `--shadow-*`,
+                     tailwind.config.ts). 임의 hex 그림자 금지(DESIGN.md).
+                */
+                "flex w-full min-h-[44px] flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] p-2",
+                "border-border bg-card text-center text-base font-bold shadow-md",
+                /*
+                  선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
+                  테두리색·그림자·크기가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
+                */
+                "transition-[border-color,box-shadow] duration-200 ease-out",
+                "animate-pop motion-reduce:animate-none",
                 "active:scale-[.98] disabled:opacity-70",
                 shouldNudgeAnswer(support) && c.id === q.answer.id && "animate-pulse border-primary",
-                solved && c.id === q.answer.id && "border-primary",
+                /*
+                  맞힌 카드는 **테두리 두께를 바꾸지 않고** 링과 그림자로 도드라진다.
+                  ⚠️ 처음엔 `border-[3px] -translate-y-0.5`로 굵혀 띄웠는데, 넓은 페이지에서
+                     보기 카드가 커지자 그리드가 **134px 넘쳤다**(실측 2026-08-05 · 576px).
+                     넓은 쪽은 카드와 보상이 같은 화면에 쌓이므로(`collapsed` 아님) 카드가 1px만
+                     커져도 갈 곳이 없다. `ring`은 레이아웃 밖에 그려지고 `translate`는 조상의
+                     스크롤 범위에 더해지므로, 링과 그림자만 남긴다.
+                */
+                solved && c.id === q.answer.id && "border-primary shadow-lg ring-2 ring-primary/45",
               )}
             >
               {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다). */}
@@ -361,10 +394,6 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         <div className={cn("flex flex-col gap-2 rounded-xl bg-primary/10 px-4", collapsed ? "py-2" : "py-3")}>
           {/*
             카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
-            그게 보상의 전부다. 그래서 맞힌 낱말 그림만 작게 데려온다(줄 높이 안에 들어간다).
-          */}
-          {/*
-            카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
             그게 보상의 전부다. 그래서 맞힌 낱말 그림만 **글 옆에** 데려온다.
             제 줄을 주면 48px이 더 들고, 폰에서는 그 48px이 `다음` 버튼을 화면 밖으로 민다.
           */}
@@ -374,14 +403,52 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                  페이지)에서만 나왔는데, 그림이야말로 글 못 읽는 아이가 받는 보상 그 자체다.
                  그리고 이제 **탭하면 커진다** — 부록 안에서 그림을 크게 볼 유일한 길이었다.
             */}
-            <div data-testid="solved-word-art" className={cn("shrink-0", collapsed ? "h-10 w-10" : "h-14 w-14")}>
-              <WordArtZoom
-                wordId={q.answer.id}
-                word={q.answer.word}
-                className="h-full w-full border-primary/40"
-                /* ⑤ 첫 정답이면 스스로 열렸다 닫힌다 — 그 뒤로는 탭해야 열린다. */
-                autoOpenKey={autoZoomKey === q.answer.id ? autoZoomKey : null}
-              />
+            {/*
+              ⑤ **제자리에서 부풀었다 내려앉는다**(D3-A) — 화면을 덮지 않으므로 오작동으로 안 읽힌다.
+                 `origin-left`라 왼쪽 끝에 못 박힌 채 오른쪽·위로만 자라고, 문장을 잠깐 스쳤다 비켜난다.
+                 크기(`h-10`/`h-14`)는 그대로다 — 레이아웃은 안 움직이고 **변형만** 움직이므로
+                 부푸는 동안에도 `다음` 버튼이 밀리지 않는다(폰에서 버튼이 밀려났던 사고와 같은 종류).
+            */}
+            {/*
+              🔴 **상자는 고정, 그림만 안에서 커진다.**
+                 처음엔 상자째 `scale`을 걸었더니 넘침이 폰 4→19px · 데스크탑 0→119px로 뛰었다
+                 (실측 2026-08-05). 변형은 레이아웃을 안 바꾸지만 **조상의 스크롤 범위에는 더해진다** —
+                 늘어나지 않는 종이 한 장에서는 그게 곧 "페이지 밖으로 나갔다"로 읽힌다
+                 (하네스가 자손 전부의 `scrollHeight - clientHeight` 최악을 잡는다).
+                 바깥에서 잘라 내면 커지는 것은 보이면서 **넘칠 경로 자체가 없어진다.**
+            */}
+            {/*
+              ⚠️ 크기와 연출은 **페이지 넓이**(`roomy`)가 정한다 — 풀었는지(`collapsed`)가 아니다.
+                 둘을 한 변수로 묶었더니 "정답이면 카드를 바꾼다"를 넓은 쪽까지 넓히는 순간
+                 그림까지 같이 작아지고 연출이 죽었다(2026-08-05).
+            */}
+            <div
+              data-testid="solved-word-art"
+              className={cn("shrink-0 overflow-hidden rounded-xl", roomy ? "h-14 w-14" : "h-10 w-10")}
+            >
+              <div
+                data-testid="solved-word-art-inner"
+                className={cn(
+                  "h-full w-full",
+                  /*
+                    ⚠️ **좁은 페이지에서는 부풀리지 않는다.** `overflow-hidden`은 눈으로만 자르고
+                       `scrollHeight`는 그대로라(하네스가 그걸 잰다) 폰에서 넘침이 4→18px로 늘었다
+                       (실측 2026-08-05). 종이 한 장은 늘어나지 않으므로 폰에서는 연출보다 들어가는
+                       것이 먼저다 — 이 파일이 좁은 페이지에서 늘 하는 선택이다.
+                  */
+                  roomy && [
+                    "transition-transform duration-500 ease-out motion-reduce:transition-none",
+                    artLanded ? "scale-100" : "scale-[1.6]",
+                  ],
+                )}
+              >
+                <WordArtZoom
+                  wordId={q.answer.id}
+                  word={q.answer.word}
+                  className="h-full w-full border-primary/40"
+                  /* 자동으로 열지 않는다 — 탭했을 때만 크게 보기(D3-A). */
+                />
+              </div>
             </div>
             <div className="min-w-0 flex-1">
               {cloze ? (
