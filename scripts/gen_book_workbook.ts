@@ -21,7 +21,7 @@ import { mkdirSync, statSync, existsSync } from "node:fs";
 import {
   THEMES, THEME_KO, SHEET, PREVIEW_HERO,
   bodyRows, titleRows, coverRows, teaserRows, previewOf,
-  editableCells, fingerprint,
+  editableCells, fingerprint, bodyMasters,
 } from "./book_workbook_map.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 
@@ -32,7 +32,11 @@ const GRAY = FILL("FFF0F0F0");     // ⬜ 읽기전용
 const CTX = FILL("FFEAF1F8");      // 📖 맥락(읽기전용)
 const HEAD = FILL("FF44546A");
 const BOOKHEAD = FILL("FFD9E2F3");  // 권이 바뀌는 첫 행 표시
+const LINKED = FILL("FFE2F0D9");   // 🟢 자동연결 — 대표칸을 따라간다(수식)
 const THIN: ExcelJS.Border = { style: "thin", color: { argb: "FFBFBFBF" } };
+const GREEN_EDGE: ExcelJS.Border = { style: "medium", color: { argb: "FF3C8C40" } };
+/** 열 번호 → 엑셀 열 문자. */
+const colLetter = (n: number): string => String.fromCharCode(64 + n);
 const TOPRULE: ExcelJS.Border = { style: "medium", color: { argb: "FF44546A" } };
 
 type ColDef = { header: string; key: string; width: number; edit?: boolean };
@@ -65,6 +69,7 @@ function paint(ws: ExcelJS.Worksheet, cols: ColDef[], rowIdx: number, opts: { ne
 }
 
 export async function buildBookWorkbook(theme: string, outPath: string): Promise<Record<string, number>> {
+  let linked = 0, masterCount = 0;
   const body = bodyRows(theme);
   const titles = titleRows(theme);
   const covers = coverRows(theme);
@@ -85,6 +90,9 @@ export async function buildBookWorkbook(theme: string, outPath: string): Promise
     ["🟡 노랑", "여기만 고칩니다. 마음껏 고쳐도 됩니다."],
     ["⬜ 회색", "읽기 전용(권 정보·쪽 역할). 여기서는 못 고칩니다."],
     ["📖 파랑", "맥락. 이름을 넣어 본 미리보기와 표지 영어 그림 지시입니다 — 읽기 전용."],
+    ["🟢 연두", "자동연결 칸. 같은 시드의 A/B 두 권이 **같은 문장**을 씁니다(놀이·걸림돌·되짚기·작별 쪽)."],
+    ["", "   초록 테두리 대표칸 한 곳만 고치면 짝이 함께 바뀝니다 — 같은 문장을 두 번 고치지 않습니다."],
+    ["", "   두 권을 서로 다르게 쓰고 싶으시면 말씀만 주세요(연결을 끊고 따로 열어 드립니다)."],
     ["", ""],
     ["본문 고칠 때", "① 한 칸이 한 쪽입니다. 칸 안에서 줄바꿈은 Alt+Enter(맥: Option+Enter)"],
     ["", "② 줄을 더하거나 지워도 됩니다 — 쪽 안에서는 자유입니다"],
@@ -122,12 +130,36 @@ export async function buildBookWorkbook(theme: string, outPath: string): Promise
   const ws = wb.addWorksheet(SHEET.body, { views: [{ state: "frozen", xSplit: 6, ySplit: 1 }] });
   ws.columns = bodyCols.map((c) => ({ header: c.header, key: c.key, width: c.width }));
   styleHeader(ws);
+
+  // 공유 쪽 — 대표칸 하나만 고치게 하고 나머지는 수식으로 따라가게 한다(두 번 고치기·조용한 갈라짐 방지).
+  const masters = bodyMasters(theme);
+  const rowIndexOf = new Map(body.map((r, i) => [r.rowKey, i + 2]));
+  const PROSE_COL = bodyCols.findIndex((c) => c.key === "prose") + 1;
+
   body.forEach((r, i) => {
+    const m = masters.get(r.rowKey)!;
+    const isFollower = m.masterKey !== r.rowKey;
     ws.addRow({
       rowKey: r.rowKey, seed: r.seed, background: r.background, goal: r.goal,
       page: r.page, role: r.role, prose: r.prose, preview: r.preview,
     });
-    paint(ws, bodyCols, i + 2, { newBook: r.page === 1 });
+    const excelRow = i + 2;
+    paint(ws, bodyCols, excelRow, { newBook: r.page === 1 });
+
+    const cell = ws.getRow(excelRow).getCell(PROSE_COL);
+    if (isFollower) {
+      // 🟢 자동연결 — 대표칸을 가리키는 수식. 직접 입력하면 링크가 끊기므로 잠근다.
+      const mRow = rowIndexOf.get(m.masterKey)!;
+      cell.value = { formula: `${colLetter(PROSE_COL)}${mRow}`, result: r.prose };
+      cell.fill = LINKED;
+      cell.protection = { locked: true };
+      cell.border = { ...cell.border, left: GREEN_EDGE, right: GREEN_EDGE };
+      linked++;
+    } else if (m.followers.length) {
+      // ★대표칸 — 고치면 짝이 함께 바뀐다.
+      cell.border = { ...cell.border, left: GREEN_EDGE, right: GREEN_EDGE };
+      masterCount++;
+    }
   });
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: bodyCols.length } };
   await ws.protect("", { selectLockedCells: true, selectUnlockedCells: true, autoFilter: true, formatColumns: true });
@@ -220,7 +252,7 @@ export async function buildBookWorkbook(theme: string, outPath: string): Promise
 
   wb.calcProperties.fullCalcOnLoad = true;
   await wb.xlsx.writeFile(outPath);
-  return { 본문: body.length, 제목: titles.length, 표지: covers.length, 티저: teasers.length };
+  return { 본문: body.length, 고칠칸: body.length - linked, 자동연결: linked, 제목: titles.length, 표지: covers.length, 티저: teasers.length };
 }
 
 // ── CLI ─────────────────────────────────────────────────────────────────────

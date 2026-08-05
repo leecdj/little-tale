@@ -20,7 +20,7 @@ import { dirname, basename, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import {
   SHEET, SOURCES, THEMES, bodyRows, titleRows, coverRows, teaserRows,
-  loadCandidate, candPath, previewOf, fingerprint, normalizeCell,
+  loadCandidate, candPath, previewOf, fingerprint, normalizeCell, bodyMasters, pageKey,
   type Branch, type Candidate,
 } from "./book_workbook_map.ts";
 import { findConstObject, resolveStringNode, literalFor, applySplices, type Splice } from "./ts_string_edit.ts";
@@ -237,6 +237,28 @@ teaserSheet.eachRow((xl, i) => {
   e.where.push("티저");
   e.kinds.add("teaser");
 });
+
+// ── 공유 쪽 전파 ────────────────────────────────────────────────────────────
+// 대표칸(★)을 고치면 그 문장을 함께 쓰는 짝 쪽도 같이 바꾼다. 안 하면 A분기만 새 문장이 되고
+// B분기는 옛 문장으로 남아 **워크북에서는 하나로 보이던 것이 리포에서 갈라진다**.
+{
+  const masters = bodyMasters(theme);
+  const rowOf = new Map(body.map((r) => [r.rowKey, r]));
+  for (const e of [...edits.values()]) {
+    for (const [page, text] of [...e.pages]) {
+      const info = masters.get(pageKey(e.theme, e.seed, e.branch, page));
+      if (!info?.followers.length) continue;
+      for (const fk of info.followers) {
+        const f = rowOf.get(fk);
+        if (!f) continue;
+        const fe = bookOf(f.key);
+        fe.pages.set(f.page, text);
+        fe.where.push(`본문 p${f.page} (대표칸 ${e.key} p${page} 따라감)`);
+        fe.kinds.add("body");
+      }
+    }
+  }
+}
 
 // 충돌한 권은 편집분이 있어도 반영하지 않는다 — 판정 대상에 올려 사유를 보여 준다.
 for (const key of conflicts.keys()) bookOf(key);

@@ -17,7 +17,7 @@ import ts from "typescript";
 import { readFileSync } from "node:fs";
 import {
   THEMES, SOURCES, bodyRows, titleRows, coverRows, teaserRows, loadCandidate, booksOf,
-  editableCells, fingerprint, normalizeCell,
+  editableCells, fingerprint, normalizeCell, bodyMasters,
 } from "./book_workbook_map.ts";
 import { findConstObject, resolveStringNode } from "./ts_string_edit.ts";
 import { PAGE_COUNT_15 } from "../supabase/functions/_shared/pageMap15.ts";
@@ -131,4 +131,30 @@ test("③ 본문 정합 — 후보 JSON(저작 원본) == companionBookProse(생
     }
   }
   assert.equal(checked, THEMES.length * BOOKS_PER_THEME);
+});
+
+// ── ⑤ 공유 쪽(대표칸) ───────────────────────────────────────────────────────
+// 실측 2026-08-05: 720쪽 = 유니크 623 + 중복 97. 중복을 두 칸으로 보여 주면 같은 문장을
+// 두 번 고쳐야 하고, 다르게 고치면 조용히 갈라진다. 대표칸이 그 둘을 한 칸으로 묶는다.
+
+test("⑤ 대표칸 — 같은 문장을 쓰는 쪽은 한 곳으로 묶인다", () => {
+  let followers = 0;
+  for (const theme of THEMES) {
+    const rows = bodyRows(theme);
+    const masters = bodyMasters(theme);
+    const proseOf = new Map(rows.map((r) => [r.rowKey, r.prose]));
+
+    for (const r of rows) {
+      const info = masters.get(r.rowKey);
+      assert.ok(info, `${r.rowKey}: 대표칸 정보 없음`);
+      // 대표와 따라가는 쪽은 반드시 같은 문장이어야 한다 — 아니면 엉뚱한 칸을 잇는다.
+      assert.equal(proseOf.get(info!.masterKey), r.prose, `${r.rowKey}: 대표칸과 문장이 다르다`);
+      if (info!.masterKey !== r.rowKey) followers++;
+    }
+    // 대표칸 자신은 따라가는 목록에 없다(자기 참조 수식 = 순환).
+    for (const [key, info] of masters) {
+      assert.ok(!info.followers.includes(info.masterKey), `${key}: 대표칸이 자기를 따라간다`);
+    }
+  }
+  assert.equal(followers, 97, "공유 쪽 수가 바뀌었다 — 저작이 바뀌었으면 이 숫자를 갱신할 것");
 });

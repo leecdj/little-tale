@@ -217,6 +217,33 @@ export const SHEET = {
 //     편집장 != 기준, 리포 == 기준 → 안전하게 반영
 //     편집장 != 기준, 리포 != 기준 → 충돌 → 그 권 보류(워크북을 다시 뽑아야 한다)
 
+// ── 공유 쪽(대표칸) ─────────────────────────────────────────────────────────
+//
+// 실측 2026-08-05: 720쪽 중 **유니크 문장은 623개**다. 97쌍이 같은 문장을 쓰는데
+// **전부 같은 시드의 A/B 분기**이고(시드를 건너뛴 공유 0), p2(놀이)·p7(걸림돌)·
+// p14(되짚기)·p15(작별)에 몰려 있다 — 무대가 같고 목표와 무관한 쪽이라 일부러 공유한 것이다.
+//
+// 이걸 두 칸으로 보여 주면 편집장이 같은 문장을 두 번 고쳐야 하고, 다르게 고치면
+// **조용히 갈라진다**(A는 고쳐지고 B는 옛 문장으로 남는다). 챗 워크북이 같은 문제를
+// 대표칸(★)+자동연결(🟢 수식)로 풀었다 — 책도 같은 모양으로 한다.
+//
+// 대표칸 = 그 문장이 처음 나오는 쪽(A분기). 나머지는 수식으로 따라가고 잠근다.
+
+export type MasterInfo = { masterKey: string; followers: string[] };
+
+/** 행키 → 그 문장의 대표 행키. 대표칸 자신도 자기를 가리킨다. */
+export function bodyMasters(theme: string): Map<string, MasterInfo> {
+  const byText = new Map<string, string[]>();
+  for (const r of bodyRows(theme)) byText.set(r.prose, [...(byText.get(r.prose) ?? []), r.rowKey]);
+
+  const out = new Map<string, MasterInfo>();
+  for (const keys of byText.values()) {
+    const [masterKey, ...followers] = keys;   // bodyRows 순서 = 시드→분기→쪽이라 A가 먼저다
+    for (const k of keys) out.set(k, { masterKey, followers });
+  }
+  return out;
+}
+
 /** 편집 가능한 칸 하나. gen이 지문을 굽고 apply가 대조한다. */
 export type EditableCell = { rowKey: string; slot: string; value: string };
 
