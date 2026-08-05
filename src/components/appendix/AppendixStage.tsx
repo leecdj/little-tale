@@ -4,7 +4,7 @@ import { PAGE_SHELL } from "@/components/book/BookPages";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { pieceColor } from "@/lib/rewardPieces";
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
-import { stageGrowth } from "@/lib/appendix/appendixAccess";
+import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { journeyArtSrc } from "@/lib/appendix/wordArt";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
@@ -24,6 +24,19 @@ export interface AppendixStageProps {
    * §4.3 "장 사이에 끊김이 없다"는 여정 레일이 이어받는다.
    */
   compact?: boolean;
+  /**
+   * 🔴 레일 칸을 누르면 **그 놀이로 간다**(편집장 결정 2026-08-05).
+   *
+   * 종전엔 다섯 칸이 진행 표시만 하고 눌러도 아무 일이 없었다(실측: `<li>`·onClick 없음·
+   * `cursor:auto`). 그런데 책 전체에서 탭 넘김을 없앤 뒤로는 **부록 안에서 앞뒤로 갈 길이
+   * 화면에 하나도 없었다** — 부록 지도의 열린 문은 `disabled`이고(`AppendixMap`), 남은 건
+   * 책 바깥의 하단 화살표뿐이었다. 이미 그려져 있는 이 다섯 칸이 그 길이다.
+   */
+  onSlotSelect?: (slot: number) => void;
+  /** 잠긴 칸을 눌렀을 때. `AppendixMap`의 잠긴 문과 **같은 동작**(첫 탭에 결제 안내). */
+  onLockedSelect?: () => void;
+  /** 잠금 판정용 — 없으면 전 칸이 열린 것으로 본다(공유 뷰어 등 잠금 개념이 없는 곳). */
+  hasPaid?: boolean;
   className?: string;
 }
 
@@ -41,7 +54,7 @@ export interface AppendixStageProps {
  *     지금 카드로 나와 있는 낱말은 **자리가 빈다**. 세로를 아끼려고 가로로 흘린다.
  */
 export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
-  ({ words, slot, grownUpTo, linked, compact, className }, ref) => {
+  ({ words, slot, grownUpTo, linked, compact, onSlotSelect, onLockedSelect, hasPaid = true, className }, ref) => {
     // ⚠️ 성장도 **버스에서 직접 읽는다.** 인자로 받으면 `buildAppendixLeaves` 호출 시점에
     //    한 번 계산돼 정적 값이 되고, 아이가 풀어도 무대가 안 자란다(실측 2026-08-04).
     const progress = useAppendixProgress();
@@ -76,15 +89,31 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
             /** 불이 켜졌는가 = **실제로 끝냈는가.** 페이지만 넘긴 것은 안 켜진다(§4.1과 같은 규율). */
             const lit = progress.solvedSlots.includes(s.index);
             const state = lit ? "done" : s.index === here ? "now" : "todo";
+            const unlocked = isSlotUnlocked(s.index, hasPaid);
+            /* 지금 보고 있는 칸은 갈 곳이 없다 — 누르면 아무 일이 없는 버튼을 만들지 않는다. */
+            const goes = !!onSlotSelect && unlocked && s.index !== here;
+            const knocks = !unlocked && !!onLockedSelect;
+            const acts = goes || knocks;
             return (
-              <li
-                key={s.index}
+              <li key={s.index}>
+              <button
+                type="button"
                 data-testid="rail-step"
                 data-state={state}
+                data-acts={String(acts)}
+                disabled={!acts}
+                aria-current={s.index === here ? "step" : undefined}
+                aria-label={`${s.index}번째 놀이 ${s.title}${unlocked ? "" : " (잠김)"}`}
+                onClick={acts ? () => (goes ? onSlotSelect!(s.index) : onLockedSelect!()) : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-0 rounded-[10px] border-2 px-0.5 py-1 text-center",
+                  "relative flex w-full flex-col items-center gap-0 rounded-[10px] border-2 px-0.5 py-1 text-center",
                   "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
                   "transition-[background-color,border-color,transform,opacity] duration-500 ease-out",
+                  /* ⚠️ 손가락 자리는 **레이아웃 밖에서** 넓힌다. 칸은 40px인데(실측) 44px 최소치를
+                     `min-h`로 맞추면 세로가 4px 자라고, 폰에서는 그 4px이 활동을 페이지 밖으로
+                     민 전례가 두 번 있다. `::after`는 자리를 안 먹으면서 누를 곳만 넓힌다. */
+                  acts && "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+                  acts && "cursor-pointer active:scale-[.97]",
                   // 아직 안 켜진 칸은 **색이 없다** — 테두리도 배경도 중립. 그래야 켜진 칸이 산다.
                   !lit && "border-border bg-card",
                   state === "todo" && "opacity-55",
@@ -99,6 +128,7 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 <span className={cn("text-[10px] font-bold leading-tight", lit && "text-white")}>
                   {s.title}
                 </span>
+              </button>
               </li>
             );
           })}

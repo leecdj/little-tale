@@ -12,6 +12,7 @@
  */
 import { Fragment, forwardRef } from "react";
 import { Lock, RefreshCw } from "lucide-react";
+import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { Button } from "@/components/ui/button";
 import { IllustrationPlaceholder } from "@/components/ui/IllustrationPlaceholder";
 import { ImageGenLoader } from "@/components/ImageGenLoader";
@@ -54,6 +55,19 @@ export function BookProse({ content, className }: { content: string; className?:
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
+/**
+ * 🔴 **책 안을 눌러도 페이지가 넘어가지 않는다**(편집장 결정 2026-08-05).
+ *
+ * 종전엔 넓은 화면에서만 "책 아무 데나 클릭 = 다음 장"이었다. 그런데
+ *  ① **폰에서는 원래 안 됐고**(`useMouseEvents={!isMobile}` = false — 터치·클릭 둘 다 실측 확인),
+ *  ② 부록(놀이판)에서는 그게 **오작동**이었다(카드를 노렸는데 책이 넘어감).
+ * 그래서 규칙이 기기마다·장마다 갈렸다. 이제 **전 기기·전 페이지가 같다** — 넘기는 것은
+ * 하단 화살표와 읽기 위치 바다. 넘김 애니메이션은 그대로다(그 둘은 프로그램 호출이라
+ * `disableFlipByClick` 가드를 안 만난다 — 브라우저 실측 2026-08-05).
+ *
+ * ⚠️ 리프 **루트**가 아니라 이 셸에 건다. 루트는 react-pageflip이 style을 덮어쓰고
+ *    `ref`도 그쪽이 쓴다(DEV-LESSONS "리프 루트의 style").
+ */
 export const PAGE_SHELL =
   "h-full relative overflow-hidden rounded-lg border border-black/[0.06] font-sans " +
   "bg-gradient-to-br from-paper via-white to-paper " +
@@ -78,9 +92,11 @@ export const ImagePage = forwardRef<HTMLDivElement, {
   pieces?: readonly TheaterPiece[];
   theme?: string;
   onRetry?: () => void;
-}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry }, ref) => (
+}>(({ page, isLocked, portraitUrl, characterName, justArrived, pieces, theme, onRetry }, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
+  return (
   <div ref={ref} className="book-page h-full">
-    <div className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
+    <div ref={leafRef} className={`${PAGE_SHELL_LEFT} flex items-center justify-center overflow-hidden`}>
       <div className="absolute left-0 top-0 bottom-0 w-2.5 z-10 bg-gradient-to-r from-amber-200/35 to-transparent pointer-events-none" />
       <div className="w-full h-full overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12 flex items-center justify-center">
         {isLocked ? (
@@ -161,7 +177,8 @@ export const ImagePage = forwardRef<HTMLDivElement, {
       </div>
     </div>
   </div>
-));
+  );
+});
 ImagePage.displayName = "ImagePage";
 
 /**
@@ -178,9 +195,10 @@ export const TextPage = forwardRef<HTMLDivElement, {
   freeShots?: readonly { page: number; url: string }[];
   onPayClick?: () => void;
 }>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick }, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
   <div ref={ref} className="book-page h-full">
-    <div className={`${PAGE_SHELL_RIGHT} flex flex-col`}>
+    <div ref={leafRef} className={`${PAGE_SHELL_RIGHT} flex flex-col`}>
       <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-gradient-to-l from-amber-200/35 to-transparent pointer-events-none" />
       <div
         className={cn(
@@ -250,12 +268,13 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
   onPayClick?: () => void;
   onRetry?: () => void;
 }>(({ page, isImageLocked, isTextLocked, isReadAloudHighlight, authorName, storyTitle, portraitUrl, characterName, freeShots, justArrived, pieces, theme, onPayClick, onRetry }, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
   const bodyText = page.content.trim();
 
   if (isTextLocked) {
     return (
       <div ref={ref} className="book-page h-full">
-        <div className={`${PAGE_SHELL} flex flex-col h-full`}>
+        <div ref={leafRef} className={`${PAGE_SHELL} flex flex-col h-full`}>
           {/* 결제 게이트: 모바일 = 안내 카드 + 티저 + CTA 한 페이지.
               [MON-P0-001] 초상 아바타·말풍선 제거 — 아이에게 말을 거는 화자를 없앤다. */}
           <div className="flex-1 min-h-0 flex flex-col items-center justify-center px-5 py-4 overflow-y-auto overscroll-contain">
@@ -283,7 +302,7 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
 
   return (
     <div ref={ref} className="book-page h-full">
-      <div className={`${PAGE_SHELL} flex flex-col h-full`}>
+      <div ref={leafRef} className={`${PAGE_SHELL} flex flex-col h-full`}>
         <div className="w-full aspect-square shrink-0 relative overflow-hidden bg-gradient-to-br from-lilac/12 via-sky/10 to-mint/12">
           {isImageLocked ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground/70 px-4 text-center">
@@ -359,9 +378,12 @@ SpreadPage.displayName = "SpreadPage";
 // → showCover={false} + 데스크톱 앞/뒤 BlankPage(짝 맞춤)로 표지·뒤표지가 hard 낱장이 안 되게 한다.
 // (넘김 트리거 자체는 disableFlipByClick={false}가 보장 — 그 prop 주석 참조.)
 export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: string; coverImageUrl?: string }>(
-  ({ title, author, coverImageUrl }, ref) => (
+  ({ title, author, coverImageUrl }, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
+  return (
     <div ref={ref} className="book-page h-full font-sans">
       <div
+        ref={leafRef}
         className="h-full flex flex-col items-center justify-end font-sans bg-gradient-to-br from-primary/20 via-lilac/20 to-peach/20 p-6 sm:p-10 relative rounded-lg border border-black/[0.06]
         shadow-[inset_0_1px_0_rgba(255,255,255,0.5),4px_0_28px_-8px_rgba(0,0,0,0.15),0_14px_36px_-10px_rgba(0,0,0,0.2)] overflow-hidden"
       >
@@ -418,15 +440,19 @@ export const CoverPage = forwardRef<HTMLDivElement, { title: string; author: str
         )}
       </div>
     </div>
-  ),
+  );
+  },
 );
 CoverPage.displayName = "CoverPage";
 
 // Back cover — 시각 축하만 (CTA는 완성 섹션). data-density 미지정 이유는 CoverPage 주석 참조.
 export const BackCover = forwardRef<HTMLDivElement, { title: string; author: string }>(
-  ({ title, author }, ref) => (
+  ({ title, author }, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
+  return (
     <div ref={ref} className="book-page h-full font-sans">
       <div
+        ref={leafRef}
         className="h-full grid place-items-center rounded-lg overflow-hidden text-center text-white relative font-sans
           bg-gradient-to-br from-primary to-peach
           shadow-[0_16px_40px_hsl(var(--primary)/.34)]"
@@ -458,7 +484,8 @@ export const BackCover = forwardRef<HTMLDivElement, { title: string; author: str
         </div>
       </div>
     </div>
-  ),
+  );
+  },
 );
 BackCover.displayName = "BackCover";
 
@@ -467,11 +494,14 @@ BackCover.displayName = "BackCover";
 // 모바일(세로 단일페이지)은 총 페이지가 짝수라 블랭크 없이도 soft — 그래서 렌더하지 않는다.
 // props 타입에 인덱스 시그니처가 있으면(Record<string, never>) JSX의 key가 그 시그니처에
 // 걸려 타입에러(TS2322) — 인덱스 시그니처 없는 빈 객체(Record<never, never>)로 둔다.
-export const BlankPage = forwardRef<HTMLDivElement, Record<never, never>>((_props, ref) => (
+export const BlankPage = forwardRef<HTMLDivElement, Record<never, never>>((_props, ref) => {
+  const leafRef = useFlipIsolation<HTMLDivElement>();
+  return (
   <div ref={ref} className="book-page h-full font-sans" aria-hidden>
-    <div className={PAGE_SHELL} />
+    <div ref={leafRef} className={PAGE_SHELL} />
   </div>
-));
+  );
+});
 BlankPage.displayName = "BlankPage";
 
 /**
@@ -487,10 +517,11 @@ BlankPage.displayName = "BlankPage";
  */
 export const LetterPage = forwardRef<HTMLDivElement, { theme?: string; authorName: string }>(
   ({ theme, authorName }, ref) => {
+    const leafRef = useFlipIsolation<HTMLDivElement>();
     const letter = authorLetter(theme, authorName);
     return (
       <div ref={ref} className="book-page h-full font-sans">
-        <div className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
+        <div ref={leafRef} className={cn(PAGE_SHELL, "flex flex-col items-center justify-center px-10 py-12 text-center")}>
           {/* peach 색 워시 — 종이 자체를 물들인다(면지 관습). 강도 근거는 헤더 주석. */}
           <div className="pointer-events-none absolute inset-0 bg-peach/25" aria-hidden />
           <div
