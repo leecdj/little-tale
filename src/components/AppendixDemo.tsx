@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Check, Volume2 } from 'lucide-react';
 import {
   DEMO_BEATS,
   DEMO_CHOICES,
   DEMO_QUOTE,
+  DEMO_STAGE_WORDS,
   DEMO_TALK,
+  DEMO_TALK_MORE,
   DEMO_WORD,
   appendixArtSrc,
 } from '@/lib/appendixDemoBeats';
@@ -24,6 +26,12 @@ import { cn } from '@/lib/utils';
  *    이다(`appendixPages.tsx`의 `buildAppendixLeaves` — "왼쪽 = 무대, 오른쪽 = 그 슬롯").
  *    이 시연이 그 펼침을 그대로 세운다. 종이도 같은 종이다(`pageShell.ts` — 본문·부록과 동일 셸).
  *    종전의 단일 카드(낱말 칩 + 무대 교체)는 "교육이 된다"가 구조로 안 읽혀 반려됐다.
+ *
+ * 🔴 **표면은 제품보다 앞서간다**(편집장 지시 2026-08-06 2차 — "실제 부록과 같을 필요는 없어,
+ *    부록도 디자인 개선할 거라"). 구조(펼침·레일·무대·활동)는 제품을 따르되, 마감은 랜딩이
+ *    개선 방향을 먼저 세운다: **두꺼운 색 테두리 + 옅은 채움 조합 금지**(편집장 "촌스러움" 판정),
+ *    베벨(inset) 그림자 금지. 상태는 테두리가 아니라 **채움 강도**로 말하고, 무지개 정체성은
+ *    작은 점·배지에만 남긴다. 색은 여전히 조각 토큰만(`pieceColor` — 새 hex 0).
  *
  * 🔴 **채팅 시연(`ChoiceDemo`)과 축이 달라야 한다**(편집장 결정 1-B, 2026-08-06 유지).
  *    채팅은 **세로로 자란다**(버블 → 카드 → 결과가 아래로 쌓인다). 여기는 **책이 제자리에서
@@ -133,15 +141,9 @@ export const AppendixDemo = () => {
           <Rail beat={beat} step={step} />
 
           {/* 지금 장의 삽화 — 넷을 겹쳐 두고 크로스페이드. 없는 그림은 조용히 빠지고
-              레일·무대는 그대로 선다(실제 무대와 같은 규율 — 깨진 이미지 아이콘 금지). */}
-          <div
-            className={cn(
-              'relative min-h-0 flex-1 overflow-hidden rounded-2xl border-[3px] bg-card',
-              'shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]',
-              'transition-[border-color] duration-500 ease-out',
-            )}
-            style={{ borderColor: pieceColor(beat) }}
-          >
+              레일·무대는 그대로 선다(깨진 이미지 아이콘 금지). 틀은 중립 헤어라인 —
+              색 테두리를 두르지 않는다(진행은 레일이 말하고, 그림은 그림이 말한다). */}
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-black/[0.06] bg-card shadow-sm">
             {DEMO_BEATS.map((_, i) => (
               <img
                 key={i}
@@ -157,31 +159,35 @@ export const AppendixDemo = () => {
             ))}
           </div>
 
-          {/* 무대 — 실제 무대처럼 낱말 칩이 무지개 테두리로 선다. 주인공만 색이 찬다(위 heroLit).
+          {/* 무대 — 이 책의 낱말 **다섯**(실제 세트 크기). 테두리 없는 알약 + 낱말마다
+              제 조각색 점 하나가 무지개 정체성을 조용히 말한다. 주인공만 색이 찬다(heroLit).
               "이 책 전용 낱말"은 랜딩 카피다(승인 표현 — 출처를 "책에 나온"으로 쓰면 금지어). */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[10.5px] font-semibold tracking-wide text-muted-foreground">
-              이 책 전용 낱말
+              이 책 전용 낱말 {DEMO_STAGE_WORDS.length}개
             </span>
-            <ul className="flex flex-wrap gap-1.5">
-              {DEMO_CHOICES.map((c, i) => {
+            <ul className="flex flex-wrap gap-1">
+              {DEMO_STAGE_WORDS.map((c, i) => {
                 const lit = c.id === DEMO_WORD.id && heroLit;
                 return (
                   <li
                     key={c.id}
                     className={cn(
-                      'rounded-xl border-2 bg-card px-2.5 py-0.5 text-sm font-bold',
-                      'shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]',
-                      'transition-[background-color,color] duration-300 ease-out',
+                      'flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-bold leading-none',
+                      'transition-colors duration-300 ease-out',
                       lit ? 'text-foreground' : 'text-muted-foreground',
                     )}
                     style={{
-                      borderColor: pieceColor(i),
                       backgroundColor: lit
-                        ? `color-mix(in srgb, ${pieceColor(i)} 18%, hsl(var(--card)))`
-                        : undefined,
+                        ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
+                        : 'hsl(var(--muted) / .5)',
                     }}
                   >
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: pieceColor(i) }}
+                      aria-hidden
+                    />
                     {c.word}
                   </li>
                 );
@@ -244,17 +250,17 @@ const PageHeader = ({ index }: { index: number }) => (
 );
 
 /**
- * 여정 레일 — 실제 무대의 그 레일(`AppendixStage`): 칸마다 제 무지개 색 테두리(색 = 조각
- * 토큰, 새 hex 0), 상태는 높이가 아니라 **채움**으로 말한다. 끝낸 장 = 색으로 가득 참 ·
- * 지금 장 = 색이 옅게 참 · 남은 장 = 윤곽만. 시연에선 각 장의 결과 단계에서 그 칸이 찬다 —
- * 한 바퀴가 끝나면 네 칸이 전부 차 있다("낱말이 남았다"가 레일에도 남는다).
+ * 여정 레일 — 네 장의 진행. **테두리 없는 알약**이다(편집장 판정 2026-08-06: 두꺼운 색
+ * 테두리 + 옅은 채움 = 촌스러움). 상태는 채움 강도와 배지가 말한다:
+ * 끝낸 장 = 그 장의 조각색 배지에 **체크** + 옅은 색 채움 · 지금 장 = 색 배지에 번호 +
+ * 더 옅은 채움 · 남은 장 = 회색. 한 바퀴가 끝나면 네 배지가 전부 체크다.
  *
  * ⚠️ 칸 수를 클래스에 박지 않는다(`grid-cols-4` 금지) — 실제 레일이 같은 이유로 style을
  *    쓴다("장수가 바뀌었을 때 빈 칸 하나가 따라다녔다").
  */
 const Rail = ({ beat, step }: { beat: number; step: number }) => (
   <ol
-    className="grid gap-1"
+    className="grid gap-1.5"
     style={{ gridTemplateColumns: `repeat(${DEMO_BEATS.length}, minmax(0, 1fr))` }}
   >
     {DEMO_BEATS.map((b, i) => {
@@ -264,27 +270,31 @@ const Rail = ({ beat, step }: { beat: number; step: number }) => (
         <li
           key={b.slot}
           className={cn(
-            'flex flex-col items-center rounded-[10px] border-2 px-0.5 py-1 text-center',
-            'shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]',
-            'transition-[background-color,border-color] duration-500 ease-out',
+            'flex items-center justify-center gap-1 rounded-full px-1 py-1.5',
+            'transition-colors duration-500 ease-out',
+            done || now ? 'text-foreground' : 'text-muted-foreground/80',
           )}
           style={{
-            borderColor: pieceColor(i),
             backgroundColor: done
-              ? pieceColor(i)
+              ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
               : now
-                ? `color-mix(in srgb, ${pieceColor(i)} 22%, hsl(var(--card)))`
-                : undefined,
+                ? `color-mix(in srgb, ${pieceColor(i)} 9%, hsl(var(--card)))`
+                : 'hsl(var(--muted) / .45)',
           }}
         >
-          {/* 번호 = 연속 위치(1~4) — 슬롯 원번호를 찍으면 1·2·3·5로 결번이 보인다(`PageHeader` 주석) */}
-          <span className={cn('text-[10px] font-bold tabular-nums', done ? 'text-white' : 'text-muted-foreground')}>
-            {i + 1}
+          {/* 배지 — 무지개 정체성이 남는 유일한 자리. 번호 = 연속 위치(`PageHeader` 주석). */}
+          <span
+            className={cn(
+              'grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums',
+              'transition-colors duration-500 ease-out',
+              done || now ? 'text-white' : 'bg-muted-foreground/20 text-muted-foreground',
+            )}
+            style={done || now ? { backgroundColor: pieceColor(i) } : undefined}
+          >
+            {done ? <Check className="h-2.5 w-2.5" strokeWidth={3.5} aria-hidden /> : i + 1}
           </span>
-          {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다(실제 레일과 동일) */}
-          <span className={cn('whitespace-nowrap text-[10px] font-bold leading-tight', done ? 'text-white' : 'text-foreground')}>
-            {b.title}
-          </span>
+          {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다 */}
+          <span className="whitespace-nowrap text-[10.5px] font-bold leading-none">{b.title}</span>
         </li>
       );
     })}
@@ -311,8 +321,10 @@ const WordArt = ({ id, className }: { id: string; className?: string }) => {
 };
 
 /** 비트마다 활동 위에 붙는 안내문 — 실제 활동 화면의 그 문장이다. */
-const Cue = ({ index }: { index: number }) => (
-  <span className="block text-[11px] tracking-wide text-primary">{DEMO_BEATS[index].cue}</span>
+const Cue = ({ index, className }: { index: number; className?: string }) => (
+  <span className={cn('block text-[11px] font-semibold tracking-wide text-primary', className)}>
+    {DEMO_BEATS[index].cue}
+  </span>
 );
 
 const BeatBody = ({ index, step }: { index: number; step: number }) => {
@@ -323,31 +335,33 @@ const BeatBody = ({ index, step }: { index: number; step: number }) => {
   return <TalkBeat index={index} step={step} />;
 };
 
-/** 듣고 찾기 — 소리를 듣고 낱말 카드를 고른다. */
+/**
+ * 듣고 찾기 — 소리를 듣고 낱말 카드를 고른다.
+ *
+ * 스피커 버튼이 **중앙의 주인공**이다(편집장 지시 2026-08-06 — "소리듣기 버튼도 중앙에").
+ * 윤곽선 원이 아니라 **가득 찬 원 + 색 그림자**(DESIGN.md §5 아이 대상 컬러 CTA 관례).
+ * 소리는 내지 않는다 — 랜딩에서 TTS를 부르면 무인증 Edge 호출이고, 자동재생은 어차피
+ * 브라우저가 막는다. "소리가 난다"는 사실만 퍼지는 링으로 말한다.
+ */
 const ListenBeat = ({ index, step }: { index: number; step: number }) => (
-  <div>
-    <div className="flex items-center gap-2.5">
-      {/* 스피커가 이 활동의 주인공이다(실제 부록에서도 가장 큰 요소). 소리는 내지 않는다 —
-          랜딩에서 TTS를 부르면 무인증 Edge 호출이고, 자동재생은 어차피 브라우저가 막는다.
-          그래서 "소리가 난다"는 사실만 링으로 말한다. */}
-      <span className="relative grid place-items-center w-10 h-10 shrink-0">
-        <span
-          className={cn(
-            'absolute inset-0 rounded-full border-2 border-primary/40',
-            step >= 1 && 'animate-ping',
-          )}
-          aria-hidden
-        />
-        <span className="relative grid place-items-center w-10 h-10 rounded-full border-[3px] border-primary text-primary">
-          <Volume2 className="w-4 h-4" aria-hidden />
-        </span>
+  <div className="flex flex-col items-center text-center">
+    <span className="relative grid h-12 w-12 place-items-center">
+      <span
+        className={cn(
+          'absolute inset-0 rounded-full border-2 border-primary/30',
+          step >= 1 && 'animate-ping',
+        )}
+        aria-hidden
+      />
+      <span className="relative grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30">
+        <Volume2 className="h-5 w-5" aria-hidden />
       </span>
-      <Cue index={index} />
-    </div>
+    </span>
+    <Cue index={index} className="mt-2" />
     {/* max-w: 종이 폭이 넓어져도 카드 한 장이 정사각으로 솟지 않게 묶는다 — 네 장의 키를 맞춘다 */}
     <div
       className={cn(
-        'grid grid-cols-3 gap-2.5 mt-3.5 max-w-[360px] transition-all duration-300 ease-out',
+        'grid grid-cols-3 gap-2.5 mt-3 w-full max-w-[340px] transition-all duration-300 ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
       )}
     >
@@ -357,10 +371,11 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
           <div
             key={c.id}
             className={cn(
-              'rounded-xl overflow-hidden bg-card border-2 shadow-md transition-all duration-300 ease-out',
-              step >= 2 && chosen && 'border-primary -translate-y-1 scale-[1.02]',
-              step >= 2 && !chosen && 'opacity-40 border-transparent',
-              step < 2 && 'border-transparent',
+              /* 선택 = 두꺼운 테두리가 아니라 **가는 링 + 들림 + 나머지 흐림**. */
+              'overflow-hidden rounded-xl border border-black/[0.06] bg-card shadow-sm',
+              'transition-all duration-300 ease-out',
+              step >= 2 && chosen && 'ring-2 ring-primary shadow-md -translate-y-1',
+              step >= 2 && !chosen && 'opacity-40 saturate-50',
             )}
           >
             <WordArt id={c.id} className="w-full aspect-square" />
@@ -388,7 +403,7 @@ const GlossBeat = ({ index, step }: { index: number; step: number }) => (
     </p>
     <div
       className={cn(
-        'mt-4 rounded-xl bg-muted px-3.5 py-3 transition-all duration-[400ms] ease-out',
+        'mt-4 rounded-2xl bg-muted/60 px-4 py-3 transition-all duration-[400ms] ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
@@ -419,20 +434,24 @@ const GlossBeat = ({ index, step }: { index: number; step: number }) => (
   </div>
 );
 
-/** 글자 쌓기 — 흩어진 글자 조각을 앞에서부터 차례로 쌓는다. */
+/**
+ * 글자 쌓기 — 흩어진 글자 조각을 앞에서부터 차례로 쌓는다.
+ * 중앙 정렬 — 놀이 비트 둘(듣고 찾기·글자 쌓기)은 판이 무대처럼 가운데 선다.
+ * 읽기 비트 둘(뜻 알기·질문하기)은 문장이라 왼쪽에서 시작한다.
+ */
 const StackBeat = ({ index, step }: { index: number; step: number }) => (
-  <div>
+  <div className="flex flex-col items-center text-center">
     <Cue index={index} />
-    {/* 왼쪽 정렬 — 이 종이의 다른 장(안내문·뜻·책 문장·질문)이 전부 왼쪽에서 시작한다. */}
-    <div className="mt-4 flex gap-2.5">
+    <div className="mt-3.5 flex gap-2">
       {DEMO_WORD.syllables.map((s, i) => (
-        <span key={i} className="relative grid place-items-center w-[52px] h-[52px] sm:w-[58px] sm:h-[58px]">
-          {/* 빈칸은 늘 있다 — 조각이 "어디로 가야 하는지"를 말한다(무언 어포던스). */}
-          <span className="absolute inset-0 rounded-xl border-2 border-dashed border-border" aria-hidden />
+        <span key={i} className="relative grid place-items-center w-[52px] h-[52px] sm:w-[56px] sm:h-[56px]">
+          {/* 빈칸은 늘 있다 — 조각이 "어디로 가야 하는지"를 말한다. 점선 테두리 대신
+              옅은 채움 한 장(테두리 규율은 파일 머리 주석). */}
+          <span className="absolute inset-0 rounded-2xl bg-muted/60" aria-hidden />
           {/* 조각은 위에서 기울어진 채 떨어져 제자리에 앉는다. 앞 글자부터 순서대로. */}
           <span
             className={cn(
-              'relative grid place-items-center w-full h-full rounded-xl bg-secondary/25 border-2 border-secondary/50',
+              'relative grid h-full w-full place-items-center rounded-2xl bg-secondary/30 shadow-sm',
               'text-xl sm:text-2xl font-bold text-foreground transition-all duration-500 ease-out',
               step >= 1 ? 'opacity-100 translate-y-0 rotate-0' : 'opacity-0 -translate-y-4 -rotate-6',
             )}
@@ -445,7 +464,7 @@ const StackBeat = ({ index, step }: { index: number; step: number }) => (
     </div>
     <p
       className={cn(
-        'mt-4 text-sm text-muted-foreground transition-opacity duration-300',
+        'mt-3.5 text-sm font-semibold text-muted-foreground transition-opacity duration-300',
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
@@ -464,22 +483,34 @@ const TalkBeat = ({ index, step }: { index: number; step: number }) => (
         질문 바로 위에 붙는다(`ParentTalkCard`). 위에도 두면 한 화면에 같은 이름이 두 번 뜬다. */}
     <div
       className={cn(
-        'rounded-xl border border-border bg-muted px-3.5 py-3.5 transition-all duration-[400ms] ease-out',
+        'rounded-2xl bg-muted/60 px-4 py-3.5 transition-all duration-[400ms] ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <span className="block text-[10.5px] font-semibold tracking-wide text-primary mb-1.5">
+      <span className="mb-1.5 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-primary">
         {DEMO_BEATS[index].cue}
       </span>
       <p className="text-[15px] leading-relaxed text-foreground break-keep">{DEMO_TALK.question}</p>
     </div>
-    <p
+    {/* 질문은 낱말마다 달라진다 — 다른 낱말 둘의 실제 생성기 출력(편집장 지시 "질문들도 다양하게").
+        결과 단계에서만 편다 — 처음부터 셋이 서 있으면 주인공 질문이 묻힌다. */}
+    <div
       className={cn(
-        'mt-3 text-xs leading-relaxed text-muted-foreground break-keep transition-opacity duration-300',
+        'mt-2 flex flex-col gap-1.5 transition-opacity duration-300',
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
-      정답이 없어요. 아이가 화면을 벗어나 집에서 낱말을 찾아오는 것이 이 장의 목적이에요.
-    </p>
+      <span className="text-[10.5px] font-semibold text-muted-foreground">
+        다른 낱말은 이런 질문이 돼요
+      </span>
+      {DEMO_TALK_MORE.map((m) => (
+        <p key={m.word} className="rounded-xl bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground break-keep">
+          {m.question}
+        </p>
+      ))}
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-keep">
+        정답이 없어요. 아이가 화면을 벗어나 집에서 낱말을 찾아오는 것이 이 장의 목적이에요.
+      </p>
+    </div>
   </div>
 );
