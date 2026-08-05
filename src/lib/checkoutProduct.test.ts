@@ -146,6 +146,25 @@ test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 �
   }
 });
 
+/**
+ * [2026-08-05 편집장 결정 E1] "평생 소장"·"영구 저장"은 **회사 존속을 약속하는 말**이라
+ * 우리 통제 밖이고, 서버 밖에 남는 사본도 없다(PDF 저장은 2026-08-04 제거, 되살리지 않기로 확정).
+ * 지킬 수 있는 말로 바꿨다 — 되돌아오면 여기서 잡는다.
+ * 🔒 이 금지를 풀려면 **다운로드 제공이 먼저**다. 그때는 "소장"이 사실이 되므로 이 테스트를 지운다.
+ */
+test("결제 카피가 존속을 약속하지 않는다 — '평생/영구'는 지킬 수 없는 말", () => {
+  const all = [...CHECKOUT_VALUE_STACK, CHECKOUT_VOLUME_PAREN, CHECKOUT_VALUE_LINE].join(" / ");
+  for (const banned of ["평생", "영구", "영원"]) {
+    assert.ok(
+      !all.includes(banned),
+      `결제 카피에 "${banned}"가 있다 — 회사 존속을 약속하는 말이다. 다운로드를 제공하기 전엔 금지`,
+    );
+  }
+  // 대체 축이 살아 있는지도 함께 잠근다 — 그냥 빼기만 하면 가치 주장이 사라진다.
+  assert.ok(all.includes("한 번 결제로 끝"), "구독 아님(일회성) 축이 사라졌다");
+  assert.ok(all.includes("다시 읽기 무제한"), "열람 무제한 축이 사라졌다");
+});
+
 test("가치 스택: 미제공 항목 미포함 — 언어는 책 생성 시 1개 선택이라 '5개 언어'는 허위(F3 교훈)", () => {
   const joined = [...CHECKOUT_VALUE_STACK, CHECKOUT_VOLUME_PAREN, CHECKOUT_VALUE_LINE].join(" / ");
   assert.ok(!joined.includes("언어"), "결제 가치 스택에 언어 항목 없음");
