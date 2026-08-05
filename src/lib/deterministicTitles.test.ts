@@ -18,10 +18,28 @@ test("deterministicTitleSuggestions: 결정론 — 같은 입력이면 같은 �
   assert.deepEqual(a, b);
 });
 
-test("deterministicTitleSuggestions: 이름 포함 — 아이가 만든 캐릭터가 제목에 산다", () => {
+test("deterministicTitleSuggestions: 이름은 셋 중 하나에만 — 아이 캐릭터는 살되 문법 3종으로 굳지 않는다 (K2)", () => {
+  // [2026-08-05] 옛 규칙은 "셋 전부 이름 포함"이었다. 저작 팔레트와 잣대를 맞춘다 —
+  // 이름이 모든 후보 앞에 붙으면 세 후보가 "이름형 하나를 세 번" 고르는 꼴이 된다.
   const out = deterministicTitleSuggestions({ characterName: "루비", theme: "adventure" });
-  assert.ok(out.every((t) => t.includes("루비")));
+  assert.equal(out.filter((t) => t.includes("루비")).length, 1);
   assert.ok(out.some((t) => t.includes("모험")));
+});
+
+test("deterministicTitleSuggestions: 폴백도 제목 기준을 지킨다 — 조각 종결 없음·6~11음절·첫 어절 비중복 (K4·K5)", () => {
+  for (const theme of [...THEMES, "unknown-theme"]) {
+    for (const characterName of ["루비", undefined]) {
+      const out = deterministicTitleSuggestions({ characterName, theme });
+      const tag = `${theme}/${characterName ?? "무명"}`;
+      assert.equal(new Set(out.map((t) => t.split(/\s+/)[0])).size, 3, `${tag} 첫 어절 중복: ${out.join(" | ")}`);
+      for (const t of out) {
+        const last = t.replace(/[!?~,.]/g, "").trim().split(/\s+/).pop() ?? "";
+        assert.ok(!/(까지|에서|으며|면서|고서)$/.test(last), `${tag} 조각 종결: "${t}"`);
+        const n = t.replace(/[^가-힣]/g, "").length;
+        assert.ok(n >= 6 && n <= 11, `${tag} ${n}음절: "${t}"`);
+      }
+    }
+  }
 });
 
 test("deterministicTitleSuggestions: 이름 없으면 이름 없는 형태로 폴백 (어색한 '의' 없음)", () => {

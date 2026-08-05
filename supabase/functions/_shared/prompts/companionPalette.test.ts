@@ -366,6 +366,81 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
   }
 });
 
+// ── [제목 기준 K1–K7 · 2026-08-05] 완주 팝업 제목 후보 게이트 ──
+//  K1(세 후보 = 무대·고비·결말) · K3(그림이 한 장 떠오르는가)는 코드가 판정할 수 없다.
+//  대리지표를 지어내지 않고 사람 검수로 남긴다 — 아래는 기계가 확정할 수 있는 것만 건다.
+//  옛 제목이 이 게이트를 통과했다면 붙일 이유가 없었다: 조각 7건·길이 6건·완전중복 5건을 실제로 잡는다.
+
+/** 제목 길이 측정용 표준 이름 — 실제 이름은 1~4음절이라 저작 시점의 기준값을 고정한다. */
+const NAME_STANDIN = "루비";
+const renderTitle = (t: string) =>
+  t.replace(/\{주인공:이가\}/g, `${NAME_STANDIN}가`).replace(/\{주인공[^}]*\}/g, NAME_STANDIN);
+const syllables = (t: string) => renderTitle(t).replace(/[^가-힣]/g, "").length;
+
+/** K4 — '-아/어도' 연결어미 종결인가. '도' 앞 음절이 받침 없는 ㅏㅐㅑㅒㅓㅔㅕㅖㅘㅙㅚㅝㅞ 계열일 때만.
+ *  명사 '지도'(ㅣ)·'포도'(ㅗ)·'창고'는 걸리지 않는다 — 잡으려는 건 "떨려도·밀려와도·기우뚱해도". */
+const EOMI_JUNGSEONG = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 14, 15];
+function endsWithEodo(word: string): boolean {
+  if (!/도$/.test(word) || word.length < 2) return false;
+  const c = word.charCodeAt(word.length - 2);
+  if (c < 0xac00 || c > 0xd7a3) return false;
+  return (c - 0xac00) % 28 === 0 && EOMI_JUNGSEONG.includes(Math.floor((c - 0xac00) / 28) % 21);
+}
+/** K4 — 소리 내어 읽으면 문장이 끝나는가. 후보는 탭하면 낭독된다(StoryStudio.tsx). */
+function isFragment(title: string): boolean {
+  const last = renderTitle(title).replace(/[!?~,.]/g, "").trim().split(/\s+/).pop() ?? "";
+  return /(까지|에서|으며|면서|고서)$/.test(last) || endsWithEodo(last);
+}
+
+test("[제목 K2·K4·K5·K6] 테마별 제목 후보 기준", () => {
+  for (const theme of BOOK_AUTHORED_THEMES) {
+    const p = paletteV2For(theme);
+    const firstWords: string[] = [];
+    let nameNotLeading = 0;
+    for (const [si, ep] of p.episodes!.entries()) {
+      for (const bi of [0, 1] as const) {
+        const titles = ep.titles![bi];
+        const tag = `${theme} s${si}/${bi}`;
+        // K2 — 이름 토큰 1~2개, 최소 1개는 이름 없음(기존 규칙 유지), 자리는 고정하지 않는다
+        const named = titles.filter((t) => t.includes("{주인공"));
+        assert.ok(named.length >= 1 && named.length <= 2, `${tag} K2 이름 토큰 ${named.length}개 (1~2 아님)`);
+        if (named.length > 0 && !named.some((t) => t.startsWith("{주인공"))) nameNotLeading++;
+        for (const t of titles) {
+          // K4 — 부사절 조각 종결 금지
+          assert.ok(!isFragment(t), `${tag} K4 말이 끝나지 않는 제목: "${t}"`);
+          // K5 — 6~11음절
+          const n = syllables(t);
+          assert.ok(n >= 6 && n <= 11, `${tag} K5 ${n}음절 (6~11 벗어남): "${t}"`);
+          const head = t.split(/\s+/)[0];
+          if (!head.startsWith("{주인공")) firstWords.push(head.replace(/[!?,]/g, ""));
+        }
+      }
+    }
+    // K6 — 테마 안에서 첫 어절(의성어·감탄사 포함) 재사용 금지. 성장 테마의 "짠," ×3이 이 규칙에 걸렸다.
+    const dup = [...new Set(firstWords.filter((f, i) => firstWords.indexOf(f) !== i))];
+    assert.equal(dup.length, 0, `${theme} K6 테마 내 첫 어절 중복: ${dup.join(", ")}`);
+    // K2 — 이름이 늘 맨 앞에 오면 세 후보가 "이름형/상황형/감탄형" 문법 고르기로 굳는다
+    assert.ok(nameNotLeading >= 3, `${theme} K2 이름이 선두가 아닌 세트 ${nameNotLeading}/8 (3 미만)`);
+  }
+});
+
+test("[제목 K7] 144개 중 글자까지 같은 제목 0", () => {
+  const seen = new Map<string, string>();
+  for (const theme of BOOK_AUTHORED_THEMES) {
+    for (const [si, ep] of paletteV2For(theme).episodes!.entries()) {
+      for (const bi of [0, 1] as const) {
+        for (const t of ep.titles![bi]) {
+          const where = `${theme} s${si}/${bi}`;
+          const prev = seen.get(t);
+          assert.equal(prev, undefined, `K7 완전중복 "${t}" — ${prev} ↔ ${where}`);
+          seen.set(t, where);
+        }
+      }
+    }
+  }
+  assert.equal(seen.size, 144, `제목 총량 ${seen.size} (144 아님)`);
+});
+
 test("[K2] Q10 작별 — farewellQuestion에 '시간' 재언급 금지 (farewellSignal이 전담)", () => {
   for (const theme of ["adventure", "magic", "family", "friendship", "growth", "nature"]) {
     const f = paletteV2For(theme).frames?.farewellQuestion;
