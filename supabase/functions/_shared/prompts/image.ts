@@ -203,6 +203,8 @@ export type SceneSpecForPrompt = {
   props?: string[];
   /** [S3] 카메라 — 없으면 CAMERA 블록 미탑재(현행 동작). */
   shot?: string;
+  /** [V1] 곁가지 생물 — 없으면 HIDDEN FRIEND 블록 미탑재(현행 동작). */
+  critter?: string;
   /** [빛 2026-08-05] 쪽 번호 — 하루의 흐름을 얹는 데 쓴다. 없으면 LIGHT 블록 미탑재(현행 동작). */
   page?: number;
 };
@@ -259,6 +261,29 @@ const LIGHT_BY_PAGE: Partial<Record<number, string>> = {
 };
 
 /** 그 쪽의 빛. 미지정이면 빈 문자열 — 현행(모델 기본값)과 동일하게 동작한다. */
+
+/**
+ * 곁가지 생물 (2026-08-05) — V1.
+ *
+ * 15장 내내 같은 작은 존재가 배경 어딘가에 있다. 아이가 매 쪽 찾는 재미를 만든다.
+ * **사건에 관여시키지 않는 것**이 핵심 — 도우러 오거나 방해하면 조연이 되고, 그러면
+ * 산문에 없는 사건을 그림이 만들어 버린다(그림≠본문).
+ */
+export function buildCritterBlock(critter?: string): string {
+  if (!critter) return "";
+  return `
+================================
+HIDDEN FRIEND — EVERY PAGE
+================================
+Somewhere in the background of this page, place ${critter}.
+It lives here and appears on every page of the book — always the same creature, same design.
+Put it in a DIFFERENT spot than an obvious centre: tucked at an edge, half behind something,
+small enough that a child has to look for it. Roughly one twentieth of the frame or less.
+It is only part of the scenery: it never helps, never blocks, never reacts to the story,
+and never touches the characters. It is simply there, living its own quiet life.
+================================`.trim();
+}
+
 export function buildLightBlock(page?: number): string {
   const sentence = page ? LIGHT_BY_PAGE[page] : undefined;
   if (!sentence) return "";
@@ -394,6 +419,7 @@ clearly visible and unobscured.`;
   const cameraBlock = buildCameraBlock(spec.shot);
   const lightBlock = buildLightBlock(spec.page);
   const imaginationBlock = buildImaginationBlock(spec.page);
+  const critterBlock = buildCritterBlock(spec.critter);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
   const castBlock = spec.cast.length === 0
     ? `================================
@@ -416,7 +442,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}`.trim();
 }
 
 // ============================================================

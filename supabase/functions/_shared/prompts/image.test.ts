@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock } from "./image.ts";
 import type { ImageStoryBible } from "../types.ts";
 
 const minimalBible: ImageStoryBible = {
@@ -465,4 +465,15 @@ test("IMAGINED — 상상 쪽은 p6 하나뿐이고, 본문에 나온 것만 그
   const b = buildImaginationBlock(6);
   assert.match(b, /translucent|transparent/, "환상은 반투명");
   assert.match(b, /Invent nothing else/, "본문 밖을 지어내지 않는다 — 그림≠본문 방지");
+});
+
+// ── 곁가지 생물 (2026-08-05) — V1 ──
+// 실내는 무대·빛·카메라를 다 고쳐도 조용하다(성장은 위기 4개가 전부 내면 상태).
+// 사건과 무관하게 살아 있는 것을 배경에 둬서 "찾는 재미"를 만든다.
+test("HIDDEN FRIEND — 곁가지 생물은 배경이지 배역이 아니다", () => {
+  const b = buildCritterBlock("a small grey mouse peeking out from between the books");
+  assert.match(b, /never helps, never blocks/, "사건에 관여하면 조연이 된다 — 그림≠본문");
+  assert.match(b, /every page/, "15장 내내 같은 존재");
+  assert.match(b, /has to look for it/, "찾는 재미가 목적");
+  assert.equal(buildCritterBlock(undefined), "", "없으면 현행(빈 문자열)");
 });
