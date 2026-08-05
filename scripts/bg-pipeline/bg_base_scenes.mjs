@@ -1,7 +1,13 @@
 /** 도입(base) 씬 결손분 생성 — adventure 시드2·growth 전 시드 (Stage 0 감사에서 확인된 결손, BACKLOG §선택 반영 배경).
- * 사용: node bg_base_scenes.mjs <sceneKey…>   (sceneKey = adventure-6 | growth-6 | growth-7 | growth-8 | growth-9)
+ * 사용: node bg_base_scenes.mjs <sceneKey…>   (sceneKey = adventure-6 | growth-6 | growth-7 | growth-8 | growth-9 | family-5)
  * 씬 번호 6+인 이유: 기존 1~5(질문-순환 플립 자산)를 안 건드리고 SEED_SCENE_MAP이 문자열 키로 참조(클램프 우회).
  * 규격은 goal 파이프라인과 동일: 모바일 flash 3:4 / 데스크탑 flash 16:9 → 2× 업스케일(bg_gen_from_spec.mjs 헤더 참조).
+ *
+ * 두 모드:
+ *  - 기본(신규 장소)     = 참조는 **화풍만**, 장소는 world대로 새로 그린다.
+ *  - `keepPlace: true`  = 참조의 **그 방/그 장소를 그대로** 두고 `change`가 말한 것만 바꾼다(시간대 교정 등).
+ *    기존 1~5 자산은 챗 스토리보다 먼저 저작돼 이야기와 어긋난 것이 있다 — 방을 새로 그리면 act2/act3
+ *    goal 배경(같은 방)과 연속성이 깨지므로 장소 보존이 필수다.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -13,6 +19,14 @@ const STYLE_BASE = `Children's picture-book BACKGROUND illustration for a kids a
 Use the SAME flat art style, gentle pastel palette and soft lighting as the attached reference image — but paint a COMPLETELY DIFFERENT PLACE described below (do NOT copy the reference's landscape or objects; only its art style).
 This is a calm ESTABLISHING WIDE VIEW of the place — inviting, storybook-cozy, at eye level.
 NO people, NO children, NO faces on characters or objects except a smiling sun/moon if the sky is visible. NO text, NO letters, NO numbers anywhere (book covers and spines are plain colours, signs are blank).
+Full bleed edge-to-edge, calm and readable behind chat UI.`;
+
+/** keepPlace 모드 — 참조의 장소를 **보존**하고 CHANGE만 반영. (화풍·가구·배치 유지 = act2/act3 연속성 보호) */
+const STYLE_KEEP = `Children's picture-book BACKGROUND illustration for a kids app (ages 4-8).
+REPAINT THE EXACT SAME PLACE shown in the attached reference image — the same room, the same furniture in the same positions, the same flat art style, line quality and pastel palette. Do NOT invent a different room and do NOT rearrange it.
+Change ONLY what the CHANGE note below asks for; everything else must stay as in the reference.
+This is a calm ESTABLISHING WIDE VIEW of the place at eye level.
+NO people, NO children, NO faces on characters or objects except a smiling moon in the sky. NO text, NO letters, NO numbers anywhere.
 Full bleed edge-to-edge, calm and readable behind chat UI.`;
 
 /** 도입 씬 = 그 시드 이야기의 '장소'만 (목표-중립, D2). 팔레트 시드 장소 주석과 1:1. */
@@ -42,6 +56,25 @@ export const BASE_SPEC = {
     ref: "growth-2",
     world: "a gentle grassy practice hill in a park — a smooth curving light dirt path rolling up the soft green slope, a small cheerful red bicycle with two wheels standing on its kickstand at the bottom of the path (no rider), a tiny triangular pennant flag on a short pole at the hilltop, round bushes, tulips and little flowers, a smiling sun and fluffy clouds, fresh encouraging morning light",
   },
+  /**
+   * family 시드3(포근한 침대) 도입 — **시간대 교정**(2026-08-05).
+   * 챗 첫 비트가 "창밖엔 별들이 유난히 초롱초롱해"(companionPalette senseChat, 시드3)인데 데스크탑
+   * `family-5-wide`는 해 뜬 낮 하늘(수평선의 해·새·꽃)이었다 — act2/act3 goal 배경(`family-s3-g*`)은
+   * 전부 밤이라 도입만 낮이었다. 모바일 `family-5`도 창 아래쪽이 밝은 노을이라 밤이 약했다.
+   * 방·가구·화풍은 그대로 두고 하늘만 밤으로(keepPlace) — 같은 방을 쓰는 act2/act3와 연속성 유지.
+   * 데스크탑 참조를 `family-5`(모바일)로 잡는 이유: 구 `family-5-wide`는 방 구성·화풍이 통째로 다른
+   * 계열(굵은 아웃라인·다른 가구)이라 참조로 쓰면 그 이탈을 그대로 물려받는다.
+   */
+  "family-5": {
+    ref: "family-5",
+    refWide: "family-5",                     // 3:4 원본을 16:9의 참조로 (구 -wide는 화풍 이탈본이라 승계 금지)
+    keepPlace: true,
+    world: "a cozy child's bedroom at bedtime — a big round window with soft yellow curtains on a dark wooden rod, a small wooden bed with a pastel patchwork quilt, a smiling cream pillow, a mushroom-shaped night lamp glowing on a little wooden stool, a low bookshelf with colourful books and a teddy bear, warm wood floor, a soft cloud-shaped cream rug, tiny stars stencilled on the warm cream walls, drifting sparkles",
+    change: "IT IS NIGHT. Through the round window the sky is a deep blue-violet STARRY NIGHT sky — a smiling crescent moon and MANY bright twinkling stars scattered right across the whole window (the stars are the point of this picture), with only a thin warm peach glow left along the very bottom horizon. There is NO sun, NO daylight, NO blue day sky and NO birds. Inside, the room stays warm, cozy and BRIGHT enough to read chat text over — lit by the glowing mushroom night lamp and soft moonlight (do NOT make the room dark, murky or navy).",
+    // 데스크탑 1차 렌더가 방을 멀리서 잡아 벽 여백만 넓었다(family-3-wide 등 기존 -wide 도입 씬은 방이 프레임을
+    //   가득 채운다) → 프레임 채움·정면·근접을 명시. 코너(양쪽 벽이 보이는 상자 시점) 금지.
+    wideNote: "The reference is a tall portrait crop of this room; paint the SAME room as a WIDE 16:9 view. Keep a FLAT front-on view of ONE wall (do NOT show a room corner with two side walls meeting). Come CLOSE — the round window is LARGE and high in the frame and the bed is big in the lower half — and DRESS THE WHOLE WIDTH so no bare wall is left: the same room simply continues out to both edges with more of its own cozy bedtime things (a string of pastel star garland across the wall, a soft toy basket, a small armchair or floor cushion, a potted plant, a few stacked books, a hanging paper moon), and the wooden floor and rug run right out to the left and right edges of the picture.",
+  },
 };
 
 async function one(aspect, refFile, prompt, out) {
@@ -61,8 +94,10 @@ async function one(aspect, refFile, prompt, out) {
 for (const k of process.argv.slice(2)) {
   const spec = BASE_SPEC[k];
   if (!spec) { console.error("no spec for", k); continue; }
-  const prompt = `${STYLE_BASE}\n\nTHE PLACE TO PAINT: ${spec.world}`;
-  await one("3:4", `${spec.ref}.webp`, prompt, `p-${k}-m.png`);
-  await one("16:9", `${spec.ref}-wide.webp`, prompt, `p-${k}-d.png`);
+  const head = spec.keepPlace
+    ? `${STYLE_KEEP}\n\nTHE PLACE (unchanged): ${spec.world}\nCHANGE: ${spec.change}`
+    : `${STYLE_BASE}\n\nTHE PLACE TO PAINT: ${spec.world}`;
+  await one("3:4", `${spec.ref}.webp`, head, `p-${k}-m.png`);
+  await one("16:9", `${spec.refWide ?? `${spec.ref}-wide`}.webp`, spec.wideNote ? `${head}\nFRAMING: ${spec.wideNote}` : head, `p-${k}-d.png`);
 }
 console.log("done");

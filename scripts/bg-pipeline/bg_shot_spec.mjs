@@ -104,8 +104,11 @@ export const SHOT_SPEC = {
   },
 
   "family.3": {
-    ref: "family-5",                         // 해질녘 침실 (도입 씬 = 스타일/세계 참조)
-    world: "a cozy dusk bedroom — a round window glowing with a sunset-to-night sky, a smiling crescent moon and scattered stars, soft yellow curtains, a small wooden bed with a pastel patchwork quilt, a mushroom-shaped night lamp on a stool, a little bookshelf, warm wood floor, drifting sparkles, a dreamy warm-pastel bedtime palette",
+    ref: "family-5",                         // 밤 침실 (도입 씬 = 스타일/세계 참조)
+    // [시간대 교정 2026-08-05] 챗 첫 비트가 "창밖엔 별들이 유난히 초롱초롱해"(팔레트 시드3 senseChat)라
+    //   도입부터 밤이다. 구 문구는 "dusk / sunset-to-night"였고 데스크탑 도입 자산은 아예 해 뜬 낮이었다
+    //   (bg_base_scenes.mjs "family-5" keepPlace로 재저작). 밤 하늘 = act1·act2·act3 공통 전제.
+    world: "a cozy night-time bedroom — a round window filled with a deep blue-violet STARRY NIGHT sky, a smiling crescent moon and many twinkling stars (only a thin warm peach glow at the very bottom horizon), soft yellow curtains, a small wooden bed with a pastel patchwork quilt, a mushroom-shaped night lamp glowing on a stool, a little bookshelf, warm wood floor, drifting sparkles, a dreamy warm-pastel bedtime palette kept bright enough to read chat text over",
     goals: {
       "0": {
         name: "별님 소원 빌기",
