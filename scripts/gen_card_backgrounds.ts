@@ -614,23 +614,32 @@ const NOTES: Record<string, string> = {
   // [검수 반려 2026-08-05 · 재롤 3회] "배경이 언덕이잖아 기본언덕 여전히". 장소만으로는 안 됐다 —
   //   원본 구성(빈 언덕에 기둥 하나 + 스티커 인물)이 매 롤 그대로 따라왔다. 형제 카드 cs8.s0은 한 롤에
   //   제대로 나왔으므로 세계·구역 문제가 아니라 **이 참조 이미지의 구성**이 원인이다. 구성을 못 박는다.
+  //   [재롤 2회] 2롤은 나무가 화면을 다 먹고 인물이 발치에 조그맣게 남았다 — 편집장 "너무 캐릭터들이
+  //   작다". 카드는 아이가 고르는 **행동**을 읽는 그림이라 인물이 주인공 크기여야 한다. 크기를 못 박는다.
   "adventure.cs8.s1":
-    "look UP into the leafy crown of one tall broad tree: thick green foliage fills the upper half of the " +
-    "frame with patches of sky between the leaves, and the magpie nest sits wedged high in a fork of the " +
-    "branches with the magpie on its rim. The child and the explorer friend stand together at the foot of the " +
-    "trunk down below, and the child swings a coiled rope upward toward the nest. " +
-    "CRITICAL: the tree is a full leafy tree, never a bare pole or a stick, and its canopy must be visible",
+    "the child and the explorer friend stand together in the FOREGROUND, drawn LARGE and close to the viewer: " +
+    "they fill the lower two thirds of the frame and their heads reach past the middle of the picture, faces " +
+    "big and clearly readable. The child swings a coiled rope upward. Behind and above them one tall tree " +
+    "rises, and the magpie nest with the magpie on its rim sits wedged in a fork among thick green leaves near " +
+    "the top edge of the frame. " +
+    "CRITICAL: the two characters are the biggest things in the picture — never shrink them to small figures " +
+    "at the foot of the tree. The tree is a full leafy tree with a thick trunk and branches that carry its " +
+    "leaves, never a bare pole with a blob of foliage floating above it. And there must be NO white outline, " +
+    "no pale halo and no cut-out edge around either character — they are painted into the scene",
   // [검수 반려 2026-08-05] "파랑새랑 진짜 날아가는거처럼" — 문구는 "파랑새랑 날아가자!"인데
   //   원본·1롤 모두 아이가 미끄러운 바위를 밟고 건너는 중이었다. 미끄러운 바위를 **넘어가는** 방법이
   //   날아가는 것이므로, 발이 땅에 닿아 있으면 카드가 성립하지 않는다.
-  //   [재롤 1회] 1롤은 여전히 한 발이 바위에 닿아 있었다 — "공중"만으로는 부족해 **간격**을 못 박는다.
+  //   [재롤 2회] 1롤=한 발이 바위에 닿아 있었다("공중"만으론 부족 — 간격을 못 박았다).
+  //   2롤=나란히 날았다. 편집장 "파랑새를 **타고** 날아가도록" — 동행이 아니라 탑승이다.
   "adventure.cs6.s2":
-    "the child is FLYING through the air. BOTH red boots are high up in the empty air with a wide clear gap of " +
-    "open space between the boots and the wet boulders far below — nothing touches the child's feet, and no " +
-    "rock is under or beside them. Their arms are spread wide, coat and hair streaming back with the speed, and " +
-    "the little blue bird flies alongside them. Draw the mossy boulders and the waterfall BELOW and BEHIND, " +
-    "seen from above as the child soars past. Do NOT show the child standing, stepping, crouching or balancing " +
-    "on any rock, and do NOT let a boot rest on anything",
+    "the child RIDES ON THE BACK of the little blue bird through the air, sitting astride it with both hands " +
+    "holding on and both red boots tucked up against the bird's sides. The bird is drawn large enough to carry " +
+    "the child comfortably, its wings spread wide in flight. They fly through the middle of the scene while the " +
+    "wet mossy boulders, the falling water and the dark rock walls fill the whole picture behind and below " +
+    "them, running right out to all four edges. Do NOT show the child standing, stepping or balancing on a " +
+    "rock, do NOT let a boot rest on anything, and do NOT draw the bird merely flying alongside — the child " +
+    "must be sitting on the bird. Do NOT leave a large area of empty flat sky, and do NOT draw the rocks as a " +
+    "small floating island with white edges — they are the real ground of this place",
   // [엑셀 v7 2026-08-04] display의 행동이 바뀐 3장 — 원본이 이제 틀린 순간을 그린다.
   //   나머지 6장은 언덕 세계라 gen_choice_cards.ts의 TARGETS로 굽는다.
   // [재롤 2회] 1롤=개울을 만들어 냄(이 세계엔 물이 없다). 2롤=돌이 구덩이 **옆**에 놓여 건너는 게 아니었다.
