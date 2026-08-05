@@ -22,7 +22,7 @@ import {
 import type { ChallengeSet } from "./companionPalette.ts";
 // 제목 판정 규칙은 워크북 게이트(scripts/apply_book_workbook.ts)와 **같은 원본**을 쓴다 —
 // 두 벌이 되면 엑셀이 테스트와 다른 말을 한다.
-import { renderTitle, syllables, isFragment, NEGATIVE_WORDS } from "./titleRules.ts";
+import { checkTitleSet, checkSummary } from "./titleRules.ts";
 
 // ── coreStems replica (beatEnricher.ts そのまま copy) ──────────────────────
 function coreStems(phrase: string): string[] {
@@ -368,61 +368,31 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
         assert.ok(!s.includes("{이름"), `${bookTheme} s${si}/${bi} 북 필드에 아이 이름 토큰: ${s}`);
         assert.ok(!s.includes("네 덕분"), `${bookTheme} s${si}/${bi} 북 필드에 챗 공 돌리기: ${s}`);
       }
-      // 제목: 3개, 첫 어절 비중복, ≥1개는 주인공 슬롯 없음
-      assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `${bookTheme} s${si}/${bi} 제목 첫어절 중복`);
-      assert.ok(titles.some((t) => !t.includes("{주인공")), `${bookTheme} s${si}/${bi} 무슬롯 제목 없음`);
+      // 제목 규칙은 아래 [제목·요약 게이트]가 titleRules로 전담한다.
+      // 여기 있던 "첫 어절 비중복"·"무슬롯 제목 ≥1"은 2026-08-05 편집장 전수 편집으로 폐기됐다
+      // (핵심 명사 반복이 작법의 성질 · 제목엔 주인공 토큰이 아예 0건). 근거 = titleRules.ts 머리주석.
+      assert.equal(titles.length, 3, `${bookTheme} s${si}/${bi} 제목 ${titles.length}개`);
     }
   }
 });
 
-// ── [제목 기준 · 2026-08-05 편집장 보정] 완주 팝업 제목 후보 게이트 ──
-//  작법 6종(사물·대사·질문·뒤집기·청유·호칭)을 테마별 6후보로 내고 편집장이 13개를 골랐다.
-//  그 선택에서 규칙을 역산했다 — 아래 수치는 36후보 대비 실측이다:
-//    · 호칭 5/6 채택, 대사 0/6 → 세 후보 중 하나는 반드시 `[역할] {주인공}`, 대사 작법은 폐기
-//    · 부정·결핍어는 채택 13개 중 0건, 기각 23개 중 9건 → 금지어로 승격
-//    · 느낌표·의성어 시작은 "유치하다"로 전량 기각 → 금지
-//  "세 후보가 서로 다른 순간을 가리키는가"와 "그림이 한 장 떠오르는가"는 코드가 판정할 수 없다.
-//  대리지표를 지어내지 않고 사람 검수로 남긴다 — 아래는 기계가 확정할 수 있는 것만 건다.
+// ── [제목·요약 게이트 · 2026-08-05 편집장 전수 편집 반영] ──────────────────
+//  규칙 본체와 폐기 이력은 ./titleRules.ts가 원본이다(워크북 게이트가 같은 함수를 import).
+//  여기서는 팔레트 전수에 그 규칙을 먹이고, 세트 밖 규칙(144개 완전중복)만 따로 본다.
+//  "세 후보가 서로 다른 순간을 가리키는가"·"결과형이 테마당 1개인가"는 코드가 못 잰다 —
+//  대리지표를 지어내지 않고 사람 검수로 남긴다.
 
-//  규칙 본체(NAME_STANDIN·renderTitle·syllables·isFragment·NEGATIVE_WORDS)는 ./titleRules.ts —
-//  엑셀 워크북 게이트가 같은 함수를 import한다(복제 금지).
-
-test("[제목] 테마별 후보 기준 — 호칭·길이·조각·부정어·첫어절", () => {
+test("[제목·요약] 팔레트 전수 — titleRules 계약", () => {
   for (const theme of BOOK_AUTHORED_THEMES) {
-    const p = paletteV2For(theme);
-    const firstWords: string[] = [];
-    for (const [si, ep] of p.episodes!.entries()) {
+    for (const [si, ep] of paletteV2For(theme).episodes!.entries()) {
       for (const bi of [0, 1] as const) {
-        const titles = ep.titles![bi];
         const tag = `${theme} s${si}/${bi}`;
-        // 이름은 정확히 하나에만 — 셋 다 붙으면 "이름형 하나를 세 번" 고르는 꼴이 된다
-        const named = titles.filter((t) => t.includes("{주인공"));
-        assert.equal(named.length, 1, `${tag} 이름 토큰 ${named.length}개 (정확히 1개여야)`);
-        // 호칭 작법 — 이름은 소유격이 아니라 역할·별명 뒤에 온다("숲속 보물 사냥꾼 {주인공}").
-        // "{주인공}의 ○○"가 어색하다는 판정이라 선두 금지로 굳힌다.
-        assert.ok(!named[0].startsWith("{주인공"), `${tag} 이름이 선두다 — 소유격 대신 [역할] {주인공} 형태로: "${named[0]}"`);
-        // [표시 순서 2026-08-05 편집장 지시] 부름 → 사물 → 호칭.
-        //   배열 순서가 곧 완주 팝업의 후보 순서다(StoryStudio가 titleSuggestions를 그대로 map).
-        //   호칭이 맨 뒤인지는 이름 토큰 위치로 정확히 잴 수 있다. 0번(부름)과 1번(사물)의
-        //   구분은 "청유 ~자"와 명사 "상자"를 정규식으로 못 가르므로, 물음표 위치만 계약으로 건다.
-        assert.ok(titles[2].includes("{주인공"), `${tag} 마지막이 호칭이 아니다: "${titles[2]}"`);
-        assert.ok(!titles[0].includes("{주인공") && !titles[1].includes("{주인공"), `${tag} 앞 두 자리에 이름이 있다`);
-        assert.ok(!titles[1].endsWith("?"), `${tag} 질문은 첫 자리 몫인데 사물 자리에 왔다: "${titles[1]}"`);
-        for (const t of titles) {
-          assert.ok(!isFragment(t), `${tag} 말이 끝나지 않는 제목: "${t}"`);
-          const n = syllables(t);
-          assert.ok(n >= 6 && n <= 11, `${tag} ${n}음절 (6~11 벗어남): "${t}"`);
-          assert.ok(!NEGATIVE_WORDS.test(t), `${tag} 부정·결핍어: "${t}"`);
-          assert.ok(!t.includes("!"), `${tag} 느낌표 — "유치하다" 판정으로 금지: "${t}"`);
-          const head = t.split(/\s+/)[0];
-          if (!head.startsWith("{주인공")) firstWords.push(head.replace(/[!?,]/g, ""));
-        }
-        assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `${tag} 세트 내 첫 어절 중복`);
+        const tErrs = checkTitleSet(ep.titles![bi]);
+        assert.equal(tErrs.length, 0, `${tag} 제목 — ${tErrs.join(" · ")}`);
+        const sErrs = checkSummary(ep.summaries![bi]);
+        assert.equal(sErrs.length, 0, `${tag} 요약 — ${sErrs.join(" · ")}`);
       }
     }
-    // 테마 안에서 첫 어절 재사용 금지 — 옛 성장 테마의 "짠," ×3이 이 규칙에 걸렸다
-    const dup = [...new Set(firstWords.filter((f, i) => firstWords.indexOf(f) !== i))];
-    assert.equal(dup.length, 0, `${theme} 테마 내 첫 어절 중복: ${dup.join(", ")}`);
   }
 });
 

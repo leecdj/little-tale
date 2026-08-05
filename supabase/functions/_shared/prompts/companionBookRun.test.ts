@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { buildAuthoredBookOutputs } from "./companionBook.ts";
+import { checkTitleSet } from "./titleRules.ts";
 
 const THEMES = ["adventure", "magic", "family", "friendship", "growth", "nature"];
 const BANNED = ["선택", "골라", "무서", "안도감", "{이름}", "{주인공}", "undefined", "null"];
@@ -35,7 +36,9 @@ test("전수: 48경로 북 산출물 — 조립 무결", () => {
       for (const b of BANNED) assert.ok(!s.includes(b), `${tag} 금지어 "${b}": ${s}`);
       assert.ok(!s.includes("—") && !s.includes("–"), `${tag} 대시 [K1]: ${s}`);
     }
-    assert.equal(new Set(book.titleSuggestions.map((t) => t.split(/\s+/)[0])).size, 3, `${tag} 제목 첫어절 중복`);
+    // 제목 규칙은 titleRules가 원본 — "첫어절 비중복"은 2026-08-05 편집장 전수 편집으로 폐기됐다.
+    const titleErrs = checkTitleSet(book.titleSuggestions);
+    assert.equal(titleErrs.length, 0, `${tag} 제목 — ${titleErrs.join(" · ")}`);
 
     // outline: 전 쪽·빈 비트 0·토큰 잔존 0·커버리지 1.0
     assert.equal(book.outline20.length, STORYBOOK_PAGE_COUNT, tag);
