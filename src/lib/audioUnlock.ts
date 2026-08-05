@@ -105,6 +105,43 @@ export function claimBlessedAudio(): HTMLAudioElement {
   return el;
 }
 
+// ── ②-b 효과음 전용 축복 풀 — 낭독 풀과 **분리한다** ─────────────────────────
+/**
+ * 왜 별도 풀인가 (2026-08-05):
+ * ⑴ mp3 효과음(`useSfx`)은 원래 `new Audio()`를 썼다. 그 파일 헤더는 "탭 시점 재생
+ *    (제스처 내)이라 별도 언락 불필요"를 전제로 적혀 있는데, **조각 착지음
+ *    (`fragment-embed`)과 장면 완성음(`scene-complete`)은 탭이 아니라 탭 +1.8초 뒤
+ *    MomentReward의 애니메이션 완료 콜백/안전망 타이머에서 운다.** 제스처 밖에서
+ *    태어난 엘리먼트의 play()는 iOS가 거부한다 — 이 파일 ②가 존재하는 바로 그 이유다.
+ *    (증상: "조각을 모았는데 소리가 안 난다".)
+ * ⑵ 그렇다고 낭독 풀(`acquireBlessedAudio`)을 같이 쓰면 **대여가 곧 pause**라서,
+ *    효과음 한 번이 재생 중인 버블 낭독을 끊는다(두 목소리 방지 장치가 거꾸로 문다).
+ *    그래서 회전 풀을 따로 둔다.
+ *
+ * 크기 2 = 겹칠 수 있는 최대(등장음 + 조각 착지음). 부족하면 가장 오래된 것이 잘리는데,
+ * 효과음은 0.15~0.9초라 실질 충돌이 없다.
+ */
+const SFX_POOL_SIZE = 2;
+let sfxPool: HTMLAudioElement[] = [];
+let sfxIdx = 0;
+
+/**
+ * 효과음용 축복 엘리먼트 대여(라운드로빈). **언락 전이면 null** — 호출부가
+ * `new Audio()`로 떨어져 종전 동작을 유지한다(소리는 가산점, 실패는 무음 통과).
+ */
+export function acquireBlessedSfx(): HTMLAudioElement | null {
+  if (sfxPool.length === 0) return null;
+  const el = sfxPool[sfxIdx++ % sfxPool.length];
+  try {
+    el.pause();
+    el.onended = null;
+    el.onerror = null;
+    el.currentTime = 0;
+    el.loop = false;
+  } catch { /* ignore */ }
+  return el;
+}
+
 // ── ③ 세션 키퍼 — 무음 루프로 iOS 오디오 세션을 미디어 모드에 고정 (PR#607) ──
 let keeper: HTMLAudioElement | null = null;
 /** 마지막 키퍼 재가동 시도 시각(ms) — 200ms 페이드 틱에서 불려도 실제 시도는 드물게 */
@@ -172,6 +209,17 @@ export function unlockAudioOnGesture(): void {
         pool.push(el);
       }
     }
+    // 효과음 전용 풀 — 낭독 풀과 분리(대여 = pause라 섞으면 목소리가 잘린다, ②-b 주석)
+    if (sfxPool.length === 0) {
+      for (let i = 0; i < SFX_POOL_SIZE; i++) {
+        const el = new Audio(silent);
+        void el
+          .play()
+          .then(() => el.pause())
+          .catch(() => {});
+        sfxPool.push(el);
+      }
+    }
   } catch { /* ignore — 언락 부속은 전부 보너스 */ }
   // [사운드 팔레트 · DESIGN §12] uxSfx는 자체 AudioContext를 쓴다(합성 그래프가 따로다).
   // 여기서 함께 깨워 두지 않으면 **제스처 밖에서 우는 큐**(그림 완성·대기 앰비언트·결제 성공)가
@@ -186,6 +234,8 @@ export function resetAudioUnlockForTest(): void {
   sharedCtx = null;
   pool = [];
   poolIdx = 0;
+  sfxPool = [];
+  sfxIdx = 0;
   keeper = null;
   silentSrc = null;
   lastPokeMs = 0;
