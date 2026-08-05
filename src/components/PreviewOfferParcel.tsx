@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Button } from "@/components/ui/button";
 import { GameGlyph } from "@/components/GameGlyph";
 import { ANNOUNCE_MS } from "@/lib/previewLetterTiming";
 
@@ -22,6 +21,14 @@ import { ANNOUNCE_MS } from "@/lib/previewLetterTiming";
  * 탭하지 않은 아이는 이 제품이 파는 것을 **한 번도 못 보고** 결제 화면까지 간다.
  * 그래서 봉투는 부르지 않아도 온다 — 탭 의식 대신 **도착 연출**이 그 사건을 맡는다.
  *
+ * ## 왜 진행 버튼("계속 이야기하기")이 사라졌나 (ADR-0037, 2026-08-05)
+ * 같은 논리의 마지막 한 걸음이다. 편지를 열라고도 안 시키면서 **닫으라고는 시키고 있었다** —
+ * 그림을 다 본 아이가 다음으로 가려면 어른 말이 적힌 버튼을 눌러야 했다. 이제 카드는 끝을
+ * 스스로 안다: 산문 낭독이 끝나면(소리가 없으면 읽을 만큼 지나면) `StoryStudio`가 다음 질문을
+ * 배달한다. 2026-07-11에 자동 진행을 지웠던 이유는 "감상 시간 0초"였는데, 그 결함은 **즉시**
+ * 넘어간 것이지 자동이라서가 아니었다 — 그래서 이번엔 "다 본 시점"이 신호다.
+ * 되살리려면 그 ADR을 supersede할 것. 시간 계약 = `lib/previewLetterTiming.ts`.
+ *
  * ⚠️ 빛만으로 진행률을 말하지 않는다 — `generating`은 `role="progressbar"`와 텍스트 라벨을
  *    함께 들고 있다. 저시력·스크린리더 사용자에게 "얼마나 됐는지"가 색으로만 남으면 안 된다.
  */
@@ -36,8 +43,6 @@ export interface PreviewOfferParcelProps {
   previewProgressLabel?: string;
   previewImageUrl?: string;
   previewStoryText?: string;
-  /** done 카드의 "계속 이야기하기" — 아이가 그림을 다 보고 직접 다음 질문으로 (자동 진행 X) */
-  onContinue?: () => void;
 }
 
 /** 반딧불 3마리 — 개수가 늘면 "가끔 하나 떠오름"이 "입자 효과"가 된다(과자극 경계, S10과 같은 규율). */
@@ -144,7 +149,6 @@ export const PreviewOfferParcel = ({
   previewProgressLabel,
   previewImageUrl,
   previewStoryText,
-  onContinue,
 }: PreviewOfferParcelProps) => {
   /**
    * 열리는 연출은 **기다림을 본 아이에게만** 보여준다. 복원(새로고침·책장 이어하기)으로 이미
@@ -241,11 +245,7 @@ export const PreviewOfferParcel = ({
               {previewStoryText}
             </p>
           ) : null}
-          {onContinue && (
-            <Button type="button" className="rounded-xl font-semibold" onClick={onContinue}>
-              계속 이야기하기
-            </Button>
-          )}
+          {/* [ADR-0037] 여기에 있던 진행 버튼이 사라졌다 — 사유는 파일 머리 주석. */}
         </div>
       )}
     </div>

@@ -85,7 +85,6 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
         isLoading={isLoading}
         messagesEndRef={endRef}
         containerRef={containerRef}
-        onPreviewContinue={() => {}}
       />
     </div>
   );
@@ -128,7 +127,6 @@ const ParcelHarness = ({ phase }: { phase: "generating" | "done" }) => {
         isLoading={false}
         messagesEndRef={endRef}
         containerRef={containerRef}
-        onPreviewContinue={() => {}}
       />
     </div>
   );
@@ -159,7 +157,6 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
         onPortraitReveal={() => { setOpen(true); setOpened(true); }}
         messagesEndRef={endRef}
         containerRef={containerRef}
-        onPreviewContinue={() => {}}
       />
       {/* 실제 공개 오버레이 — 하네스가 진짜 컴포넌트를 띄운다(목업 복제 금지 원칙) */}
       {open && (

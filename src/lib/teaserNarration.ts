@@ -88,26 +88,45 @@ export function prefetchTeaserNarration(
  *  2. 파이프라인은 산문이 비면 `rawScene`(영어 프롬프트 문자열)을 폴백으로 돌려준다 —
  *     그건 프리페치 대상이 아니므로, 이 규칙이 **영어 프롬프트를 아이에게 읽어주는 사고를
  *     구조적으로 막는다**(호출부가 따로 판별할 필요가 없다).
+ *
+ * ## 반환값이 계약이다 (ADR-0037)
+ * "계속 이야기하기" 버튼이 사라진 뒤로, **낭독의 끝이 곧 다음 질문의 시작**이다. 그래서 이
+ * 함수는 재생을 시작했는지(`true`)를 호출부에 돌려준다 — `false`면 이 카드에는 끝을 알릴
+ * 소리가 없다는 뜻이고, 호출부가 읽기 시간 폴백으로 갈아탄다. 돌려주지 않으면 소리가 안 나는
+ * 아이(읽어주기 OFF·TTS 실패·오디오 잠김)는 **버튼도 없는 카드 앞에서 이야기가 끝난다.**
  */
-export async function playTeaserNarration(text: string, enabled: boolean): Promise<void> {
+export async function playTeaserNarration(
+  text: string,
+  enabled: boolean,
+  onEnded?: () => void,
+): Promise<boolean> {
   const t = text.trim();
-  if (!enabled || !t) return;
+  if (!enabled || !t) return false;
   // 언락 전이면 자동재생이 거부된다 — 조용히 포기한다(텍스트는 화면에 있다).
   // 봉투 탭이 제스처라 이 경로에서는 대개 이미 언락돼 있다.
-  if (!isAudioUnlocked()) return;
+  if (!isAudioUnlocked()) return false;
   const pending = slot;
-  if (!pending || pending.text !== t) return;
+  if (!pending || pending.text !== t) return false;
   const seq = ++playSeq;
   const url = await pending.promise;
-  if (!url || seq !== playSeq) return;
+  if (!url || seq !== playSeq) return false;
   const el = acquireBlessedAudio(); // 제스처 안에서 축복된 엘리먼트 — iOS 재생 거부 방지(T2)
   currentAudio = el;
   el.src = url;
+  // `seq !== playSeq`면 그 사이 stop()이나 다음 재생이 있었다는 뜻 — 지나간 낭독의 끝으로
+  // 다음 질문을 열지 않는다(버블 시퀀서의 `isContinuationValid`와 같은 이유).
+  // 풀 엘리먼트는 다음 대여 때 `onended`가 지워지므로 여기서 걷어낼 것이 남지 않는다.
+  el.onended = () => {
+    if (seq === playSeq) onEnded?.();
+  };
   try {
     await el.play();
   } catch {
     /* 재생 거부 — 텍스트가 본질이므로 조용히 지나간다 */
+    el.onended = null;
+    return false;
   }
+  return true;
 }
 
 /** 재생 중단 + 늦은 합성 무효화. 다음 질문으로 넘어가거나 화면을 떠날 때 호출한다. */

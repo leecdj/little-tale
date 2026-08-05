@@ -20,6 +20,19 @@
  * ⚠️ 옛 값(문구 0s·편지 0.9s·그림 2.0s)은 **그림이 이미 준비된 흔한 경우**에 편지가 어둡게
  *    1초 스쳐 지나갔다 — 진행률 패치가 없어 빛이 바닥값(0.2)에 머물렀기 때문이다.
  *    그래서 지금은 그 경우에도 빛을 끝까지 올린다(`glowToFull`, StoryStudio).
+ *
+ * ## 그림이 열린 **뒤** — 다음 질문까지 (편집장 확정 2026-08-05, ADR-0037)
+ * ```
+ *   그림 공개 + 티저 산문 낭독 시작
+ *     ├ 낭독이 끝난다(audioEnded)              → 다음 질문
+ *     ├ 낭독이 없다(읽어주기 OFF·TTS 실패·오디오 잠김)
+ *     │   → teaserReadMs(산문) 뒤              → 다음 질문
+ *     └ 낭독이 시작됐는데 끝을 못 알린다(브라우저 stall)
+ *         → TEASER_STALL_CAP_MS 뒤            → 다음 질문
+ * ```
+ * 세 경로 중 **가장 먼저 오는 것**이 이긴다(`createBubbleGate`, 멱등). 셋을 다 두는 이유는
+ * 버블 시퀀서와 같다 — **체인은 반드시 완주한다**. 하나라도 빠지면 그 경로의 아이는
+ * 버튼도 없는 카드 앞에서 이야기가 끝난다.
  */
 
 /** 아이가 탭한 뒤 문구가 뜨기까지 — 이 동안 화면엔 타이핑 점만 있다. */
@@ -58,3 +71,40 @@ export function letterGlowProgress(now: number, shownAt: number): number {
   const t = (now - letterGlowStart(shownAt)) / LETTER_GLOW_MS;
   return Math.round(20 + 80 * Math.min(1, Math.max(0, t)));
 }
+
+// ── 그림이 열린 뒤: 다음 질문까지의 시간 (ADR-0037) ──────────────────────────
+
+/** 그림만 보는 시간 — 글자 수와 무관하게 늘 얹는다. 산문이 짧아도 그림은 봐야 한다. */
+const TEASER_LOOK_MS = 2500;
+
+/** 한 글자당 읽는 시간. 4~8세는 대개 **어른이 읽어준다**(읽어주기를 껐다면 더욱). */
+const TEASER_MS_PER_CHAR = 130;
+
+/** 아래·위 한계 — 산문이 비정상적으로 짧거나 길어도 체류 시간이 극단으로 가지 않게 한다. */
+const TEASER_READ_MIN_MS = 4000;
+const TEASER_READ_MAX_MS = 11000;
+
+/**
+ * 낭독이 **없는** 경로에서 산문 앞에 머무는 시간.
+ *
+ * 기준은 낭독 경로다 — 2문장 티저(≈50자)를 소리로 들으면 대략 9~10초다(`b946e9cf`로
+ * 4문장→2문장 재저작). 소리가 없다고 그 절반만 머물면 같은 자리에서 두 아이가 전혀 다른
+ * 속도를 겪는다. 그래서 이 곡선은 낭독 길이를 **닮게** 잡았다(50자 → 9.0초).
+ *
+ * ⚠️ 이 값이 0에 가까워지면 2026-07-11에 지웠던 결함이 그대로 돌아온다("done 즉시 다음
+ *    질문이 밀고 들어와 그림 감상 시간이 0초"). 하한(`TEASER_READ_MIN_MS`)이 그 방어다.
+ */
+export function teaserReadMs(text: string): number {
+  const n = text.trim().length;
+  if (n === 0) return TEASER_READ_MIN_MS;
+  const ms = TEASER_LOOK_MS + n * TEASER_MS_PER_CHAR;
+  return Math.min(TEASER_READ_MAX_MS, Math.max(TEASER_READ_MIN_MS, ms));
+}
+
+/**
+ * 낭독이 **시작됐는데 끝을 못 알리는** 경우의 안전망(브라우저 stall·탭 백그라운드 등).
+ *
+ * 버블 시퀀서의 `BUBBLE_SAFETY_CAP_MS`와 같은 목적이고 같은 값이다. 정상 경로에서는 절대
+ * 도달하지 않는다 — 여기 걸린다는 것은 `ended`가 유실됐다는 뜻이고, 그때도 이야기는 이어진다.
+ */
+export const TEASER_STALL_CAP_MS = 30000;

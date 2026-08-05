@@ -58,6 +58,7 @@ import {
   resolveCharacterPortraitUrl,
   resolveReplayPlan,
   dropReplayedQuestion,
+  hasUnconsumedPreviewOffer,
 } from "@/lib/storyResume";
 import { shouldGuardStudioExit, shouldInterceptBrowserBack } from "@/lib/studioExitGuard";
 import { shouldDuckBgm } from "@/lib/bgmDucking";
@@ -122,10 +123,13 @@ import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 import {
   LETTER_GLOW_MS,
   LETTER_SEQUENCE_MS,
+  TEASER_STALL_CAP_MS,
   TEXT_DELAY_MS,
   letterGlowProgress,
   letterGlowStart,
+  teaserReadMs,
 } from "@/lib/previewLetterTiming";
+import { startPreviewAdvance, type PreviewAdvanceHandle } from "@/lib/previewAdvance";
 import {
   prefetchTeaserNarration,
   playTeaserNarration,
@@ -177,7 +181,7 @@ export interface Message {
    * 그 블록은 중간 턴 실패(`recoverTurnInWorld`)에도 쓰이는데 거긴 이전 카드가 복원돼 버튼이 불필요하다.
    * 지금 값은 Q1 하나뿐이지만, "어떤 재시도인가"를 이름으로 들고 있어야 나중에 섞이지 않는다.
    */
-  retryAction?: "first-question";
+  retryAction?: "first-question" | "preview-advance";
   previewPhase?: PreviewOfferPhase;
   previewProgress?: number;
   previewProgressLabel?: string;
@@ -194,8 +198,6 @@ export interface Message {
    * 없으면 = 이 필드 이전에 저장된 옛 기록 → 기존 폴백 경로 그대로.
    */
   choices?: ChoiceOption[];
-  /** 티저 done 카드에서 "계속 이야기하기"를 이미 눌렀는지 (버튼 숨김용) */
-  previewContinued?: boolean;
 }
 
 /**
@@ -703,6 +705,13 @@ const StoryStudio = () => {
   const pendingQuestionAfterPreviewRef = useRef<Array<{ question: string; answer: string }> | null>(null);
   /** flushPendingQuestionAfterPreview 진행 중 가드 — 더블탭 이중 fetch 방지 */
   const flushingPendingQuestionRef = useRef(false);
+  /**
+   * [ADR-0037] 그림이 열린 뒤 다음 질문을 여는 **문**. 버튼이 사라진 자리를 이 게이트가 맡는다.
+   * 판정 로직은 `lib/previewAdvance.ts`(주입 가능·테스트가 네 경로를 실제로 실행한다).
+   */
+  const previewAdvanceRef = useRef<PreviewAdvanceHandle | null>(null);
+  /** 배달 실패 후 조용한 1회 재시도 타이머 — 언마운트에서 걷어야 유령 fetch가 안 남는다. */
+  const previewAdvanceRetryTimerRef = useRef<number | null>(null);
   const [hasShownPreviewSample, setHasShownPreviewSample] = useState(false);
   const [hasPaid, setHasPaid] = useState(() => sessionStorage.getItem('hasPaid') === 'true');
 
@@ -975,6 +984,9 @@ const StoryStudio = () => {
     questionAudio.stop();
     // 새 턴이 시작되면 티저 낭독은 끝난 것으로 본다 — 두 목소리 금지(위 questionAudio.stop과 같은 이유).
     stopTeaserNarration();
+    // [ADR-0037] 다음 질문이 이미 왔다 = 게이트는 할 일을 마쳤다. 남은 타이머를 걷지 않으면
+    //   상한(30s)이 뒤늦게 터져 질문을 한 번 더 배달한다.
+    clearPreviewAdvance();
     bubbleSequencer.playBubbles(sayBubbles);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sayBubbles]);
@@ -984,6 +996,13 @@ const StoryStudio = () => {
    * 화면을 떠나도 소리가 따라온다(useQuestionAudio S20과 같은 유령 낭독 경로).
    */
   useEffect(() => stopTeaserNarration, []);
+
+  /**
+   * [ADR-0037] 진행 게이트 언마운트 정리 — 위와 같은 이유의 타이머판이다. 남겨두면 화면을
+   * 떠난 뒤 상한 타이머가 터져 `flushPendingQuestionAfterPreview`가 돈다(유령 질문 + 유령 fetch).
+   */
+  useEffect(() => clearPreviewAdvance, []);
+
 
   const lastSpokenRef = useRef<string>("");
   useEffect(() => {
@@ -1486,7 +1505,8 @@ const StoryStudio = () => {
     };
   };
 
-  /** 오퍼 뒤 보류된 다음 질문(Q5) 해제 — 성공 여부 반환 (onContinue가 성공 시에만 버튼을 숨긴다).
+  /** 오퍼 뒤 보류된 다음 질문(Q5) 해제 — 성공 여부 반환. 실패 복구는 호출부
+   * (`deliverNextQuestionAfterPreview` — 조용한 1회 재시도 → 재시도 버튼) 소관이다(ADR-0037).
    * ctx 소스 2단: ① ref(세션 내 캐시) ② answers 상태 재구성 — 이어하기/새로고침 재진입 시
    * ref가 소실돼 "계속하기" 버튼이 무반응이 되는 고아 상태 방지 (2026-07-11 리뷰 지적). */
   const flushPendingQuestionAfterPreview = React.useCallback(async (): Promise<boolean> => {
@@ -1679,9 +1699,96 @@ const StoryStudio = () => {
     //   중간(산문 확정 시점)에 이미 착수됐으므로 정상 경로에서는 대기가 없다 = 그림과 동시.
     //   **오퍼 카피는 여전히 무음**이다(ttsFallbackGate) — 읽어주는 것은 이 한 문장뿐.
     //   프리페치 안 된 텍스트(=산문이 비어 rawScene 폴백)는 모듈이 구조적으로 거른다.
-    void playTeaserNarration(result.storyText, readAloud);
-    // 자동 진행 제거(2026-07-11): done 즉시 다음 질문이 밀고 들어와 그림 감상 시간이 0초였음
-    // → "계속 이야기하기" 탭(onContinue)이 flushPendingQuestionAfterPreview를 호출한다.
+    // [ADR-0037] 그 낭독의 **끝이 곧 다음 질문의 시작**이다 — 버튼은 여기서 사라졌다.
+    armPreviewAdvance(result.storyText);
+  };
+
+  /**
+   * [ADR-0037] 그림이 열린 뒤 다음 질문까지 — "계속 이야기하기" 버튼을 대신하는 게이트.
+   *
+   * ## 왜 신호가 셋인가
+   * 2026-07-11에 자동 진행을 지운 이유는 **감상 시간이 0초**였기 때문이지 자동 진행 자체가
+   * 아니었다. 그래서 이번엔 "즉시"가 아니라 **아이가 다 본 시점**에 연다. 그 시점을 아는
+   * 가장 정확한 신호가 낭독의 끝이고, 소리가 없는 아이에게는 읽기 시간이 그 대역이다.
+   *
+   *   audioEnded  낭독이 끝났다 — 가장 정확하다(정상 경로)
+   *   timerFired  소리가 없다(읽어주기 OFF·TTS 실패·오디오 잠김) → `teaserReadMs`
+   *               또는 낭독이 시작됐는데 끝을 못 알린다 → `TEASER_STALL_CAP_MS`
+   *
+   * 게이트는 멱등이라(`createBubbleGate`) 어느 것이 먼저 와도 배달은 1회다. 버블 시퀀서와
+   * 같은 불변식을 이 자리에도 건다 — **체인은 반드시 완주한다.** 하나라도 빠지면 그 경로의
+   * 아이는 버튼도 없는 카드 앞에서 이야기가 끝난다.
+   */
+  const armPreviewAdvance = (storyText: string) => {
+    clearPreviewAdvance(); // 복원 재무장 등으로 두 벌이 겹치지 않게(타이머 누수 방지)
+    previewAdvanceRef.current = startPreviewAdvance({
+      playNarration: (onEnded) => playTeaserNarration(storyText, readAloud, onEnded),
+      readMs: teaserReadMs(storyText),
+      stallCapMs: TEASER_STALL_CAP_MS,
+      setTimer: (fn, ms) => window.setTimeout(fn, ms),
+      clearTimer: (id) => window.clearTimeout(id),
+      onAdvance: () => {
+        previewAdvanceRef.current = null;
+        // 다음 질문 버블도 소리를 낸다 — 티저가 남아 있으면 두 목소리가 된다(2-B와 같은 이유).
+        stopTeaserNarration();
+        void deliverNextQuestionAfterPreview();
+      },
+    });
+  };
+
+  /**
+   * [ADR-0037 · 검수 FAIL 반영] 다음 질문 배달 **+ 실패 복구**.
+   *
+   * 🔴 버튼이 하던 두 번째 일: 옛 `onContinue`는 flush가 실패하면 `previewContinued`를 세우지
+   *    않아 **버튼이 그대로 남았다** — 그게 유일한 수동 재시도였다. 버튼을 없앤 지금 이 갈래가
+   *    없으면 429·402·네트워크 실패에서 아이는 그림 앞에 갇히고 복구는 부모의 새로고침뿐이다.
+   *
+   * T5(Q1 생성 실패)가 이미 세운 정책을 그대로 가져온다:
+   *  - 1회는 **조용히** 다시(아이 화면을 건드리지 않는다 — 토스트는 flush가 이미 띄웠다)
+   *  - 그래도 안 되면 **재시도 버블 + 버튼**. 입력창이 없는 제품이라 버튼이 없으면 막다른 골목이다.
+   */
+  const deliverNextQuestionAfterPreview = async (attempt = 1): Promise<void> => {
+    const ok = await flushPendingQuestionAfterPreview();
+    if (ok) return;
+    if (attempt === 1) {
+      previewAdvanceRetryTimerRef.current = window.setTimeout(() => {
+        void deliverNextQuestionAfterPreview(2);
+      }, FIRST_QUESTION_AUTO_RETRY_DELAY_MS);
+      return;
+    }
+    setMessages((prev) => {
+      // 버튼을 여러 번 눌러 실패해도 안내가 쌓이지 않게 — 항상 한 장만 남는다.
+      const withoutNotice = prev.filter((m) => m.retryAction !== "preview-advance");
+      return [
+        ...withoutNotice,
+        {
+          id: `preview-advance-retry-${Date.now()}`,
+          // 실패 원인은 flush 안에서 토스트로 이미 말했다. 여기 문구는 **아이 채널**이라
+          // 원문·상태코드가 새지 않는 고정 문장을 쓴다(errorInWorld 화이트리스트 규율).
+          text: toChildSafeMessage(null),
+          isAI: true,
+          block: "retry-notice" as const,
+          retryAction: "preview-advance" as const,
+        },
+      ];
+    });
+  };
+
+  /** 재시도 버튼 — 안내를 걷고 처음부터 다시 배달한다(다시 실패하면 안내가 되돌아온다). */
+  const retryPreviewAdvance = () => {
+    unlockAudioOnGesture(); // 탭 제스처 — 다음 질문 버블 자동재생 보장
+    setMessages((prev) => prev.filter((m) => m.retryAction !== "preview-advance"));
+    void deliverNextQuestionAfterPreview();
+  };
+
+  /** 게이트 해제 — 화면을 떠나거나, 다음 턴이 왔거나, 다시 무장할 때. 남은 타이머는 유령 질문이 된다. */
+  const clearPreviewAdvance = () => {
+    previewAdvanceRef.current?.cancel();
+    previewAdvanceRef.current = null;
+    if (previewAdvanceRetryTimerRef.current !== null) {
+      window.clearTimeout(previewAdvanceRetryTimerRef.current);
+      previewAdvanceRetryTimerRef.current = null;
+    }
   };
 
   /**
@@ -1872,6 +1979,37 @@ const StoryStudio = () => {
     void handlePreviewOfferGenerate(stale.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저라 넣으면 매 렌더 재실행된다(가드는 drivenPreviewCardsRef)
   }, [messages, answers, devPopupKey]);
+
+  /**
+   * [ADR-0037 복원 방어] **이미 열렸지만 아직 소비되지 않은** 편지 카드를 다시 몬다.
+   *
+   * 위 감시가 막는 것은 `generating`으로 멈춘 카드다. 버튼이 있던 시절엔 `done` 카드가 복원돼도
+   * 탭이 탈출구였다 — 그 버튼을 없앤 지금, **그림까지 다 나온 카드**가 새 막다른 지점이다
+   * (아이가 그림을 보다가 새로고침하면 정확히 이 상태가 저장된다). 진행 게이트는 메모리에만
+   * 있었으므로 탭과 함께 죽는다.
+   *
+   * "소비됨"의 판정은 저장 필드가 아니라 **메시지 배열**이 진실이다(`hasUnconsumedPreviewOffer`):
+   * 오퍼 뒤에 block 없는 AI 질문이 있으면 이미 배달된 것이다. 플래그를 따로 저장하면 자동저장이
+   * 그 순간에 안 돌았을 때 조용히 어긋난다.
+   *
+   * 복원 경로에는 낭독 슬롯이 없다(모듈 전역이 새로고침과 함께 비었다) → `armPreviewAdvance`가
+   * 알아서 읽기 시간 폴백으로 떨어진다.
+   */
+  useEffect(() => {
+    if (devPopupKey) return;
+    const opened = messages.find(
+      (msg) =>
+        msg.block === "preview-offer" &&
+        msg.previewPhase === "done" &&
+        !!msg.id &&
+        !drivenPreviewCardsRef.current.has(msg.id), // 이 세션이 몬 카드 = 게이트가 이미 살아 있다
+    );
+    if (!opened?.id) return;
+    if (!hasUnconsumedPreviewOffer(messages)) return; // 다음 질문이 이미 있다 = 소비됨
+    drivenPreviewCardsRef.current.add(opened.id); // 매 렌더 재무장 방지
+    armPreviewAdvance(opened.previewStoryText ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저(가드는 drivenPreviewCardsRef)
+  }, [messages, devPopupKey]);
 
   // Resume conversation after returning from payment
   // Generate first question on mount
@@ -3368,6 +3506,10 @@ const StoryStudio = () => {
                   //   이 줄이 없으면 "읽어주기 끄기"를 눌러도 티저 낭독만 끝까지 흘러나온다 —
                   //   버튼이 약속한 "즉시 중단"이 거짓이 된다.
                   stopTeaserNarration();
+                  // [ADR-0037] 낭독을 끊으면 `ended`가 영영 안 온다 — 진행 게이트가 상한(30s)만
+                  //   바라보게 되어 아이는 버튼도 없는 카드 앞에 30초 갇힌다. 소리를 끈 아이는
+                  //   이제 **읽는 아이**이므로 읽기 시간 폴백으로 갈아탄다.
+                  previewAdvanceRef.current?.armReading();
                   if (sayBubbles.length > 0) {
                     setRevealedBubbleCount(sayBubbles.length);
                     setChoicesReady(true);
@@ -3461,16 +3603,7 @@ const StoryStudio = () => {
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
             onRetryFirstQuestion={retryFirstQuestion}
-            onPreviewContinue={(id) => {
-              unlockAudioOnGesture(); // 탭 제스처 — 다음 질문(Q5) 버블 자동재생 보장
-              // 티저 낭독이 아직 남아 있으면 여기서 끊는다 — 안 끊으면 다음 질문 버블 음성과
-              // 겹쳐 두 목소리가 된다(버블 시퀀서가 탭-스킵에서 pause하는 것과 같은 이유).
-              stopTeaserNarration();
-              // 성공 시에만 버튼 숨김 — 실패하면 토스트 후 재시도 가능 (2026-07-11 리뷰 지적)
-              void flushPendingQuestionAfterPreview().then((ok) => {
-                if (ok) patchMessageById(id, { previewContinued: true });
-              });
-            }}
+            onRetryPreviewAdvance={retryPreviewAdvance}
           />
 
           {/* [보상 순간 B] 이야기 조각 트래커 — 하단 중앙, 입력영역 바로 위(아이 시선 안). 슬롯 5개.

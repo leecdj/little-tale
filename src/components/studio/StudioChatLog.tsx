@@ -41,14 +41,16 @@ interface StudioChatLogProps {
   messagesEndRef: RefObject<HTMLDivElement>;
   /** 스크롤 컨테이너 자체 ref — 바닥 근접 판정(자동 스크롤 게이팅)용 */
   containerRef: RefObject<HTMLDivElement>;
-  onPreviewContinue: (id: string) => void;
   /** [T5] Q1 생성 실패 버블의 "응, 다시!" — 없으면 버튼을 안 그린다(중간 턴 실패엔 카드가 복원되므로 불필요) */
   onRetryFirstQuestion?: () => void;
+  /** [ADR-0037] 티저 뒤 다음 질문 배달 실패의 "응, 다시!" — 진행 버튼이 사라진 자리의 유일한 탈출구 */
+  onRetryPreviewAdvance?: () => void;
 }
 
 export const StudioChatLog = (props: StudioChatLogProps) => {
   const { messages, sayBubbles, revealedBubbleCount, character, customCharacter, theme, onStage = false,
-    isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onPreviewContinue, onRetryFirstQuestion } = props;
+    isLoading, portraitRevealable = false, onPortraitReveal, messagesEndRef, containerRef, onRetryFirstQuestion,
+    onRetryPreviewAdvance } = props;
   const companion = isCompanionChatEnabled();
   // AI 말풍선·로딩 인디케이터(입력 중 "...") 공용 — 캐릭터 생성 후엔 둘 다 마스코트 대신 초상
   const aiAvatarUrl = companion ? character?.imageUrl : undefined;
@@ -100,7 +102,6 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                   previewProgressLabel={msg.previewProgressLabel}
                   previewImageUrl={msg.previewImageUrl}
                   previewStoryText={msg.previewStoryText}
-                  onContinue={msg.id && !msg.previewContinued ? () => onPreviewContinue(msg.id!) : undefined}
                 />
               );
             }
@@ -182,7 +183,15 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
              * `retryAction`으로 분기하는 이유 = `block: "retry-notice"`는 중간 턴 실패에도 쓰이는데
              * 거긴 이전 카드가 복원되므로 버튼이 중복이 된다.
              */
-            if (msg.retryAction === "first-question" && onRetryFirstQuestion) {
+            // [ADR-0037] 티저 뒤 다음 질문 배달이 끝내 실패한 자리. 진행 버튼을 없앤 뒤로
+            //   이 버블이 유일한 탈출구다 — 위 T5와 같은 이유, 같은 모양.
+            const retryHandler =
+              msg.retryAction === "first-question"
+                ? onRetryFirstQuestion
+                : msg.retryAction === "preview-advance"
+                  ? onRetryPreviewAdvance
+                  : undefined;
+            if (retryHandler) {
               return (
                 <div key={msg.id ?? idx} className="flex flex-col gap-2">
                   {bubble}
@@ -196,7 +205,7 @@ export const StudioChatLog = (props: StudioChatLogProps) => {
                     <Button
                       type="button"
                       size="lg"
-                      onClick={onRetryFirstQuestion}
+                      onClick={retryHandler}
                       className="touch-target animate-pop shadow-md hover:shadow-lg"
                     >
                       응, 다시!
