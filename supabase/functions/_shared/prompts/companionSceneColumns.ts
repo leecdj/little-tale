@@ -151,6 +151,21 @@ const ADV0_TRAIL_DUSK =
   "a forest walking trail at sunset — warm orange light slanting between the trees, " +
   "the sky glowing peach above the treetops, the pebble-dotted path catching the last light";
 
+// A분기 산문은 산책길에 머물지 않는다 — **조약돌 언덕길을 올라 보물 나무까지 갔다가 내려온다**
+// (p6 "언덕길을 하나씩 올라갔어요" · p8 "보물 나무 앞이었어요" · p13 "꼭대기에 서자 아래가 훤히").
+const ADV0_HILL_PATH =
+  "a pebbled path climbing a wooded hillside — the trail rising steeply between tall trunks, pale " +
+  "sparkling pebbles set into the dirt, the forest floor already dropping away below";
+const ADV0_LEAF_DRIFT =
+  "a deep drift of fallen leaves across the hill path — golden-brown leaves heaped past knee height, " +
+  "the trail vanishing under them, tree trunks standing close on both sides";
+const ADV0_TREE_CLEARING =
+  "a clearing around one enormous old tree — the huge mossy trunk filling most of the frame, its roots " +
+  "spreading wide across bare ground, high branches closing over the space like a roof";
+const ADV0_HILLTOP =
+  "the open top of the wooded hill at evening — the forest spread out far below, treetops running away " +
+  "into distance, warm low light and one small point of firelight showing among the trees";
+
 const ADV0_LEAF_PILE = "the leaf pile — one big fluffy mound of golden-brown fallen leaves beside the path";
 const ADV0_TREASURE_TREE =
   "the treasure tree — a huge old tree with a wide mossy trunk and a small round hollow near its base";
@@ -164,29 +179,30 @@ const ADV0_CLOVER_HOME =
   "and a small round wooden door";
 
 // ── adventure 시드0 A분기(보물 찾기 — 위기: 곰 낮잠) ──
-// helpee 없음(아기 토끼는 프로즈에만 등장 — cast 밖 + 생물이라 pin 불가, 액션 텍스트 담당). 곰도 생물 = pin 금지.
-// ⚠️ p13 이끼 길 = %SOL1_ACT% 변수라 pin 금지. 왕관은 dry 액션 기준 p18 개봉부터.
+// 무대 4단계: 산책길(p1-5) → 조약돌 언덕길(p6) → 낙엽 더미(p7) → 보물 나무 빈터(p8-12) →
+//   언덕 꼭대기에서 본 토끼네 불빛(p13) → 저녁 산책길(p14-15).
+// ⚠️ 곰·아기 토끼 = 생물이라 pin 금지 — cast/action 몫.
 const ADVENTURE_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: ADV0_TRAIL_DAY },
-  2: { scenery: ADV0_TRAIL_DAY },
-  3: { scenery: ADV0_TRAIL_DAY },
-  4: { scenery: ADV0_TRAIL_DAY },
-  5: { scenery: ADV0_TRAIL_DAY },
-  6: { scenery: ADV0_TRAIL_DAY },
-  7: { scenery: ADV0_TRAIL_DAY },
-  8: { scenery: ADV0_TRAIL_DAY, props: [ADV0_LEAF_PILE] },
-  9: { scenery: ADV0_TRAIL_DAY },
-  10: { scenery: ADV0_TRAIL_DAY },
-  11: { scenery: ADV0_TRAIL_DAY, props: [ADV0_TREASURE_TREE] },
-  12: { scenery: ADV0_TRAIL_DAY, props: [ADV0_TREASURE_TREE] },
-  13: { scenery: ADV0_TRAIL_DAY, props: [ADV0_TREASURE_TREE] },
-  14: { scenery: ADV0_TRAIL_DAY, props: [ADV0_TREASURE_TREE] },
-  15: { scenery: ADV0_TRAIL_DAY, props: [ADV0_TREASURE_TREE] },
-  16: { scenery: ADV0_TRAIL_DAY, props: [ADV0_TREASURE_TREE, ADV0_CHEST] },
-  17: { scenery: ADV0_TRAIL_DAY, props: [ADV0_CHEST] },
-  18: { scenery: ADV0_TRAIL_DAY, props: [ADV0_CHEST, ADV0_ACORN_CROWN] },
-  19: { scenery: ADV0_TRAIL_DUSK, props: [ADV0_CHEST, ADV0_ACORN_CROWN] },
-  20: { scenery: ADV0_TRAIL_DUSK, props: [ADV0_CHEST, ADV0_ACORN_CROWN] },
+  1: { scenery: ADV0_TRAIL_DAY, props: [ADV0_LEAF_PILE] },
+  2: { scenery: ADV0_TRAIL_DAY, props: [ADV0_LEAF_PILE] },
+  3: { scenery: ADV0_TRAIL_DAY, props: [] },
+  4: { scenery: ADV0_TRAIL_DAY, props: [] },
+  5: { scenery: ADV0_TRAIL_DAY, props: [] },
+  6: { scenery: ADV0_TRAIL_DAY, props: [] },
+  7: { scenery: ADV0_HILL_PATH, props: [] },
+  8: { scenery: ADV0_LEAF_DRIFT, props: [ADV0_LEAF_PILE] },
+  9: { scenery: ADV0_LEAF_DRIFT, props: [ADV0_LEAF_PILE] },
+  10: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  11: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  12: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  13: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  14: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  15: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE] },
+  16: { scenery: ADV0_TREE_CLEARING, props: [ADV0_TREASURE_TREE, ADV0_CHEST] },
+  17: { scenery: ADV0_TREE_CLEARING, props: [ADV0_CHEST, ADV0_ACORN_CROWN] },
+  18: { scenery: ADV0_HILLTOP, props: [ADV0_CLOVER_HOME] },
+  19: { scenery: ADV0_TRAIL_DUSK, props: [] },
+  20: { scenery: ADV0_TRAIL_DUSK, props: [] },
 };
 
 // ── adventure 시드0 B분기(토끼 집 찾아 주기 — 위기: 소나기 개울) ──
@@ -231,6 +247,24 @@ const ADV1_FALLS_GROTTO =
   "a hidden grotto behind the waterfall — dark wet rock walls, a shimmering curtain of falling water " +
   "closing the entrance, soft watery light";
 
+// B분기 산문은 물가에 서 있지 않다 — **물길을 거슬러 올라 큰 바위를 돌면 폭포가 나온다**
+// (p6 "물길을 따라 하나씩 올라갔어요" · p8 "커다란 바위 앞에 닿았어요" · p11 "하얀 물줄기가 하늘에서").
+const ADV1_REEDS =
+  "a stand of tall reeds at the stream's edge — green stems crowding close and arching overhead, " +
+  "shallow clear water and pebbles underfoot, sunlight broken into stripes";
+const ADV1_UPSTREAM =
+  "following the stream up into the hills — the water narrowing and quickening between mossy banks, " +
+  "boulders getting larger ahead, wooded slopes rising close on both sides";
+const ADV1_MOSSY_STONES =
+  "down close on moss-slick stepping stones in the stream — green-furred rock tops just above the water, " +
+  "clear current sliding fast between them, spray beading on every surface";
+const ADV1_BIG_ROCK =
+  "the face of one enormous boulder blocking the stream valley — grey stone streaked with wet moss filling " +
+  "the frame, water rushing past its foot, a bright gap of sky at its shoulder";
+const ADV1_FALLS_BASE =
+  "the foot of a tall white waterfall — a column of falling water crashing into a churning pool, spray " +
+  "hanging in the air as bright mist, wet black rock and ferns all around";
+
 const ADV1_LEAF_BOAT = "the leaf boat — one big curled green leaf shaped like a little boat";
 const ADV1_LEAF_BOAT_AFLOAT = `${ADV1_LEAF_BOAT} (afloat on the stream)`;
 const ADV1_FALLS =
@@ -270,30 +304,31 @@ const ADVENTURE_S1_A_COLS: EpisodeSceneColumns = {
   20: { scenery: ADV1_STREAM_DUSK, props: [ADV1_FALLS, ADV1_RABBIT_HOME, ADV1_LEAF_BOAT] },
 };
 
-// ── adventure 시드1 B분기(무지개 구슬 찾기 — 위기: 미끌 바위) ──
-// helpee 없음(아기 토끼는 프로즈에만 — 생물 pin 금지). ⚠️ p13 바위 사이 비밀 길 = %SOL1_ACT% 변수.
-// p16만 폭포 뒤 그로토(물커튼 통과), p17부터 다시 폭포 바깥.
+// ── adventure 시드1 B분기(무지개 폭포 찾기 — 위기: 물살이 세짐) ──
+// 무대 4단계: 시냇가(p1-2) → 갈대밭(p3-5) → 물길 거슬러 오름(p6) → 이끼 낀 징검돌(p7) →
+//   커다란 바위(p8-10) → 폭포 아래(p11-13) → 저녁 시냇가(p14-15).
+// ⚠️ 아기 토끼·물고기 = 생물이라 pin 금지 — cast/action 몫.
 const ADVENTURE_S1_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: ADV1_STREAM_DAY },
-  2: { scenery: ADV1_STREAM_DAY },
-  3: { scenery: ADV1_STREAM_DAY, props: [ADV1_LEAF_BOAT_AFLOAT] },
-  4: { scenery: ADV1_STREAM_DAY, props: [ADV1_LEAF_BOAT_AFLOAT] },
-  5: { scenery: ADV1_STREAM_DAY },
-  6: { scenery: ADV1_STREAM_DAY },
-  7: { scenery: ADV1_STREAM_DAY },
-  8: { scenery: ADV1_STREAM_DAY },
-  9: { scenery: ADV1_STREAM_DAY },
-  10: { scenery: ADV1_STREAM_DAY },
-  11: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS, ADV1_WET_ROCKS] },
-  12: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS, ADV1_WET_ROCKS] },
-  13: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS, ADV1_WET_ROCKS] },
-  14: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS, ADV1_WET_ROCKS] },
-  15: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS] },
-  16: { scenery: ADV1_FALLS_GROTTO, props: [ADV1_RAINBOW_ORB] },
-  17: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS, ADV1_RAINBOW_ORB] },
-  18: { scenery: ADV1_STREAM_DAY, props: [ADV1_FALLS, ADV1_RAINBOW_ORB] },
-  19: { scenery: ADV1_STREAM_DUSK, props: [ADV1_RAINBOW_ORB] },
-  20: { scenery: ADV1_STREAM_DUSK, props: [ADV1_RAINBOW_ORB] },
+  1: { scenery: ADV1_STREAM_DAY, props: [ADV1_LEAF_BOAT_AFLOAT] },
+  2: { scenery: ADV1_STREAM_DAY, props: [ADV1_LEAF_BOAT_AFLOAT] },
+  3: { scenery: ADV1_REEDS, props: [] },
+  4: { scenery: ADV1_REEDS, props: [] },
+  5: { scenery: ADV1_REEDS, props: [] },
+  6: { scenery: ADV1_REEDS, props: [] },
+  7: { scenery: ADV1_UPSTREAM, props: [ADV1_LEAF_BOAT_AFLOAT] },
+  8: { scenery: ADV1_MOSSY_STONES, props: [] },
+  9: { scenery: ADV1_MOSSY_STONES, props: [] },
+  10: { scenery: ADV1_BIG_ROCK, props: [] },
+  11: { scenery: ADV1_BIG_ROCK, props: [] },
+  12: { scenery: ADV1_BIG_ROCK, props: [] },
+  13: { scenery: ADV1_BIG_ROCK, props: [] },
+  14: { scenery: ADV1_BIG_ROCK, props: [] },
+  15: { scenery: ADV1_BIG_ROCK, props: [] },
+  16: { scenery: ADV1_FALLS_BASE, props: [ADV1_FALLS] },
+  17: { scenery: ADV1_FALLS_BASE, props: [ADV1_FALLS] },
+  18: { scenery: ADV1_FALLS_BASE, props: [ADV1_FALLS, ADV1_RABBIT_HOME] },
+  19: { scenery: ADV1_STREAM_DUSK, props: [] },
+  20: { scenery: ADV1_STREAM_DUSK, props: [] },
 };
 
 // ═══════════════════════════════════════════════════════════════════
@@ -305,6 +340,24 @@ const ADV2_HILL_DAY =
   "a few white clouds drifting, small wildflowers dotting the slope";
 const ADV2_HILL_DUSK =
   "the green hill at sunset — the grass glowing warm gold, the sky washed in orange and pink above the ridge";
+
+// 산문은 언덕 아래에서 **꼭대기까지 올라간다**(p6 "비탈을 하나씩 올라갔어요" · p8 "언덕 꼭대기에
+// 닿았어요" · p9 "조각이 나무 꼭대기에 걸렸답니다"). 오름과 높이가 무대다.
+const ADV2_HILL_FOOT =
+  "the grassy foot of a wide green hill — dandelion clocks standing thick and white across the slope, " +
+  "the ridge line high above against open sky";
+const ADV2_HILL_SLOPE =
+  "partway up the steep side of the green hill — the slope tilting hard across the frame, dandelion seeds " +
+  "streaming off downwind, the land already small and far below";
+const ADV2_THORN_WALL =
+  "a wall of tangled thorn scrub across the hill path — dark bristling branches woven shut from side to " +
+  "side, only narrow gaps of daylight showing through, the slope rising steep beyond";
+const ADV2_HILLTOP =
+  "the bare open crown of the green hill — grass cropped short and combed flat by wind, boulders half " +
+  "sunk in the turf, sky filling most of the frame and the land falling away on every side";
+const ADV2_TALL_TREE =
+  "looking steeply up the one tall tree on the hilltop — the trunk rising away out of frame, branches " +
+  "thinning against bright sky high above, the grass small and far below";
 
 const ADV2_MAP_PIECES =
   "the treasure-map pieces — torn pieces of cream parchment with ragged edges, showing a simple " +
@@ -319,55 +372,57 @@ const ADV2_MAGPIE_NEST = "the magpie nest — a round woven twig nest perched at
 const ADV2_THORN_BUSH = "the thorn bush — a tangled dark-green bush bristling with long sharp thorns";
 const ADV2_GOLDEN_KEY = "the golden key — an old-fashioned shiny golden key with a star-shaped handle";
 
-// ── adventure 시드2 A분기(지도 조각 모으기 — 위기: 까치 둥지) ──
-// helpee 없음(아기 토끼는 프로즈에만 — 생물 pin 금지). 까치도 생물 = 둥지(사물)만 pin.
-// ⚠️ p13 다람쥐가 까치에게 부탁 = %SOL1_ACT% 변수. p8 민들레 홀씨 = 1페이지 일과성(액션 담당).
+// ── adventure 시드2 A분기(지도 조각 모으기 — 위기: 바람이 마지막 조각을 날림) ──
+// 무대 4단계: 언덕 아래(p1-5) → 비탈(p6) → 가시 덤불(p7) → 꼭대기(p8) → 높은 나무 올려다봄(p9-10) →
+//   맞춰진 지도(p11-12) → 나무 꼭대기 연 회수(p13) → 저녁 언덕(p14-15).
+// ⚠️ 지도 = NO TEXT 계약: 글자 없는 그림 지도로만 서술.
 const ADVENTURE_S2_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: ADV2_HILL_DAY },
-  2: { scenery: ADV2_HILL_DAY },
-  3: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES, ADV2_KITE_FAR] },
-  4: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES, ADV2_KITE_FAR] },
-  5: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES] },
-  6: { scenery: ADV2_HILL_DAY },
-  7: { scenery: ADV2_HILL_DAY },
-  8: { scenery: ADV2_HILL_DAY },
-  9: { scenery: ADV2_HILL_DAY },
-  10: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES] },
-  11: { scenery: ADV2_HILL_DAY, props: [ADV2_MAGPIE_NEST] },
-  12: { scenery: ADV2_HILL_DAY, props: [ADV2_MAGPIE_NEST] },
-  13: { scenery: ADV2_HILL_DAY, props: [ADV2_MAGPIE_NEST, ADV2_MAP_PIECES] },
-  14: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES] },
-  15: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES] },
-  16: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_WHOLE, ADV2_GOLDEN_KEY] },
-  17: { scenery: ADV2_HILL_DAY, props: [ADV2_GOLDEN_KEY] },
-  18: { scenery: ADV2_HILL_DAY, props: [ADV2_GOLDEN_KEY, ADV2_RED_KITE] },
-  19: { scenery: ADV2_HILL_DUSK, props: [ADV2_GOLDEN_KEY] },
-  20: { scenery: ADV2_HILL_DUSK, props: [ADV2_GOLDEN_KEY] },
+  1: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
+  2: { scenery: ADV2_HILL_FOOT, props: [] },
+  3: { scenery: ADV2_HILL_FOOT, props: [] },
+  4: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
+  5: { scenery: ADV2_HILL_FOOT, props: [ADV2_MAP_PIECES] },
+  6: { scenery: ADV2_HILL_FOOT, props: [] },
+  7: { scenery: ADV2_HILL_SLOPE, props: [] },
+  8: { scenery: ADV2_THORN_WALL, props: [ADV2_THORN_BUSH] },
+  9: { scenery: ADV2_THORN_WALL, props: [ADV2_THORN_BUSH] },
+  10: { scenery: ADV2_HILLTOP, props: [ADV2_MAP_PIECES] },
+  11: { scenery: ADV2_TALL_TREE, props: [] },
+  12: { scenery: ADV2_TALL_TREE, props: [] },
+  13: { scenery: ADV2_TALL_TREE, props: [] },
+  14: { scenery: ADV2_TALL_TREE, props: [] },
+  15: { scenery: ADV2_TALL_TREE, props: [] },
+  16: { scenery: ADV2_HILLTOP, props: [ADV2_MAP_WHOLE] },
+  17: { scenery: ADV2_HILLTOP, props: [ADV2_MAP_WHOLE] },
+  18: { scenery: ADV2_TALL_TREE, props: [ADV2_RED_KITE] },
+  19: { scenery: ADV2_HILL_DUSK, props: [] },
+  20: { scenery: ADV2_HILL_DUSK, props: [] },
 };
 
-// ── adventure 시드2 B분기(빨간 연 되찾기 — 위기: 가시나무) ──
-// helpee=아기 토끼(cast) → pin 금지. ⚠️ p13 다람쥐 매듭 풀기 = %SOL1_ACT% 변수.
+// ── adventure 시드2 B분기(빨간 연 되찾기 — 위기: 연이 나무 꼭대기에 걸림) ──
+// 무대 4단계: 언덕 아래(p1-5) → 비탈(p6) → 가시 덤불(p7) → 꼭대기(p8) → 높은 나무 올려다봄(p9-10) →
+//   연이 다시 뜬 하늘(p11-13) → 저녁 언덕(p14-15).
 const ADVENTURE_S2_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: ADV2_HILL_DAY },
-  2: { scenery: ADV2_HILL_DAY },
-  3: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES, ADV2_KITE_FAR] },
-  4: { scenery: ADV2_HILL_DAY, props: [ADV2_MAP_PIECES, ADV2_KITE_FAR] },
-  5: { scenery: ADV2_HILL_DAY, props: [ADV2_KITE_FAR] },
-  6: { scenery: ADV2_HILL_DAY },
-  7: { scenery: ADV2_HILL_DAY, props: [ADV2_KITE_FAR] },
-  8: { scenery: ADV2_HILL_DAY },
-  9: { scenery: ADV2_HILL_DAY },
-  10: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE] },
-  11: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE, ADV2_THORN_BUSH] },
-  12: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE, ADV2_THORN_BUSH] },
-  13: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE, ADV2_THORN_BUSH] },
-  14: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE, ADV2_THORN_BUSH] },
-  15: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE] },
-  16: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE] },
-  17: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE] },
-  18: { scenery: ADV2_HILL_DAY, props: [ADV2_RED_KITE, ADV2_MAP_PIECES] },
-  19: { scenery: ADV2_HILL_DUSK },
-  20: { scenery: ADV2_HILL_DUSK, props: [ADV2_KITE_FAR, ADV2_MAP_PIECES] },
+  1: { scenery: ADV2_HILL_FOOT, props: [ADV2_RED_KITE] },
+  2: { scenery: ADV2_HILL_FOOT, props: [] },
+  3: { scenery: ADV2_HILL_FOOT, props: [] },
+  4: { scenery: ADV2_HILL_FOOT, props: [ADV2_RED_KITE] },
+  5: { scenery: ADV2_HILL_FOOT, props: [ADV2_RED_KITE] },
+  6: { scenery: ADV2_HILL_FOOT, props: [] },
+  7: { scenery: ADV2_HILL_SLOPE, props: [] },
+  8: { scenery: ADV2_THORN_WALL, props: [ADV2_THORN_BUSH] },
+  9: { scenery: ADV2_THORN_WALL, props: [ADV2_THORN_BUSH] },
+  10: { scenery: ADV2_HILLTOP, props: [ADV2_RED_KITE] },
+  11: { scenery: ADV2_TALL_TREE, props: [] },
+  12: { scenery: ADV2_TALL_TREE, props: [] },
+  13: { scenery: ADV2_TALL_TREE, props: [] },
+  14: { scenery: ADV2_TALL_TREE, props: [] },
+  15: { scenery: ADV2_TALL_TREE, props: [] },
+  16: { scenery: ADV2_HILLTOP, props: [ADV2_RED_KITE] },
+  17: { scenery: ADV2_HILLTOP, props: [ADV2_RED_KITE] },
+  18: { scenery: ADV2_HILLTOP, props: [ADV2_RED_KITE] },
+  19: { scenery: ADV2_HILL_DUSK, props: [] },
+  20: { scenery: ADV2_HILL_DUSK, props: [] },
 };
 
 // ═══════════════════════════════════════════════════════════════════
@@ -460,315 +515,390 @@ const ADVENTURE_S3_B_COLS: EpisodeSceneColumns = {
 // ═══════════════════════════════════════════════════════════════════
 
 // ── magic 시드0(마법 숲) 공용 무대·소품 상수 ──
-// 프로즈 광원 전이: p1–9 아침 → p10 "하늘이/숲이 점점…"(분기별 상이) → p16 "캄캄하던 밤하늘이 환하게"(밤).
-const MAG0_FOREST_DAY =
-  "a sparkling magic forest in soft morning light — tall friendly trees with tiny warm lights glowing along their branches, " +
-  "golden light-dust drifting in the air, a mossy winding path between the trunks";
-const MAG0_FOREST_DIM = // A분기 p10–15: 아기 별 부재로 하늘이 어두워짐
-  "the sparkling magic forest under a darkening sky — daylight fading into deep dusky blue, " +
-  "the tiny lights on the tree branches glowing brighter against the gloom, long soft shadows on the mossy path";
-const MAG0_FOREST_GREY = // B분기 p10–15: 요정 울음으로 숲이 잿빛
-  "the sparkling magic forest drained of color — leaves and moss faded to hushed ash-grey, " +
-  "the tiny lights on the tree branches dimmed to a faint glow, a still and quiet hush over the path";
-const MAG0_FOREST_NIGHT = // 양분기 p16–20: 별빛 밤(프로즈 명시)
-  "the magic forest at night under a wide starry sky — deep-blue darkness filled with bright twinkling stars, " +
-  "the tiny lights on the tree branches glowing warmly, silver starlight washing the mossy path";
+// ⚠️ 2026-08-05 재저작: 옛 산문의 소품(뛰는 버섯·눈물 웅덩이)과 무대(잿빛 숲·밤 숲)가 남아 있었다.
+//   지금 산문은 **넝쿨 문 → 가장 높은 나무/빈터 → 나뭇잎 더미**로 가고, 끝은 밤이 아니라 저녁이다.
+//   무대 4단계도 여기서 같이 저작한다 — 산문이 숲 안에서 실제로 이동한다.
+const MAG0_FOREST_MIST =
+  "a sparkling magic forest under low silver mist — tall friendly trees with tiny warm lights along their " +
+  "branches, the mist lying in soft bands between the trunks, a mossy path fading away into it";
+const MAG0_DUSTPATH =
+  "a mossy path climbing deeper into the magic forest — the trunks crowding closer and taller on both sides, " +
+  "the ground rising ahead, tiny warm branch-lights strung overhead like a tunnel";
+const MAG0_VINE_GATE =
+  "a tall old gate deep in the magic forest, completely overgrown — thick green vines woven right across the " +
+  "opening, tiny warm lights caught in the tangle, the path beyond only glimpsed through the gaps";
+const MAG0_TALL_TREE =
+  "the crown of the tallest tree in the magic forest — wide branches spreading out high above the mist, " +
+  "the whole forest a soft blue-green sea far below, open sky all around";
+const MAG0_CLEARING =
+  "a round open clearing in the magic forest — a ring of grass with the trees standing back on every side, " +
+  "the mist thinner here, soft light falling straight down into the circle";
+const MAG0_LEAF_PILE =
+  "a deep drift of fallen leaves on the forest floor — dry curled leaves heaped knee-high in shadow, " +
+  "the trees dark and close overhead, only a little light reaching down";
+const MAG0_FOREST_BRIGHT =
+  "the magic forest lit up all at once — every branch-light blazing warm and the mist glowing from within, " +
+  "the mossy path bright underfoot, light reaching all the way between the far trunks";
+const MAG0_FOREST_EVE =
+  "the magic forest at evening — deep orange light low between the trunks, the mist settled and still, " +
+  "the tiny branch-lights warm against the gathering blue";
 
-const MAG0_MUSHROOM = // p4 "버섯 뒤에는 꼬마 요정" — 발견 장소 고정물
+const MAG0_STARDUST =
+  "the star-dust — scattered specks of pale-gold glittering dust lying along the mossy ground";
+const MAG0_MUSHROOM =
   "the big mushroom — one large knee-high mushroom with a rounded red cap, white dots, and a thick cream stem";
-const MAG0_JUMP_MUSHROOMS = // p8 걸림돌 세계(프로즈 고정 — 아이 선택은 대응 행동뿐)
-  "the jump mushrooms — a cluster of springy round mushrooms with puffy pink-and-white striped caps crowding the path";
-const MAG0_TEAR_PUDDLE = // B p10 "눈물이 뚝뚝 떨어져 작은 웅덩이" — 프로즈 고정
-  "the tear puddle — a small clear puddle of fairy tears shimmering pale blue on the mossy ground";
 
-// ── magic 시드0 A분기(아기 별 켜기 — 위기: 하늘이 너무 높음) ──
-// helpee=아기 별(cast) → props 제외. ⚠️ 꼬마 요정(p3–5·18)은 프로즈 등장하지만 uncast 생물 → 핀 불가(드리프트 잔존).
-// p13 무지개 다리 = %SOL1_ACT% 변수 → 핀 금지.
+// ── magic 시드0 A분기(아기 별 제자리에 올리기 — 위기: 바람에 떨어뜨림) ──
+// 무대 4단계: 안개 숲(p1-5) → 오르는 별가루 길(p6) → 넝쿨 문(p7) → 가장 높은 나무(p8-9) →
+//   나뭇잎 더미(p10) → 환해진 숲(p11-13) → 저녁 숲(p14-15).
+// helpee=아기 별(cast) → props 제외. 꼬마 요정은 uncast 생물 → 핀 불가(드리프트 잔존).
 const MAGIC_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG0_FOREST_DAY },
-  2: { scenery: MAG0_FOREST_DAY },
-  3: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  4: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  5: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  6: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  7: { scenery: MAG0_FOREST_DAY },
-  8: { scenery: MAG0_FOREST_DAY, props: [MAG0_JUMP_MUSHROOMS] },
-  9: { scenery: MAG0_FOREST_DAY },
-  10: { scenery: MAG0_FOREST_DIM },
-  11: { scenery: MAG0_FOREST_DIM },
-  12: { scenery: MAG0_FOREST_DIM },
-  13: { scenery: MAG0_FOREST_DIM },
-  14: { scenery: MAG0_FOREST_DIM },
-  15: { scenery: MAG0_FOREST_DIM },
-  16: { scenery: MAG0_FOREST_NIGHT },
-  17: { scenery: MAG0_FOREST_NIGHT },
-  18: { scenery: MAG0_FOREST_NIGHT },
-  19: { scenery: MAG0_FOREST_NIGHT },
-  20: { scenery: MAG0_FOREST_NIGHT },
+  1: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  2: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  3: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  4: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  5: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  6: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  7: { scenery: MAG0_DUSTPATH, props: [MAG0_STARDUST] },
+  8: { scenery: MAG0_VINE_GATE },
+  9: { scenery: MAG0_VINE_GATE },
+  10: { scenery: MAG0_TALL_TREE },
+  11: { scenery: MAG0_TALL_TREE },
+  12: { scenery: MAG0_TALL_TREE },
+  13: { scenery: MAG0_LEAF_PILE },
+  14: { scenery: MAG0_LEAF_PILE },
+  15: { scenery: MAG0_LEAF_PILE },
+  16: { scenery: MAG0_FOREST_BRIGHT, props: [MAG0_STARDUST] },
+  17: { scenery: MAG0_FOREST_BRIGHT, props: [MAG0_STARDUST] },
+  18: { scenery: MAG0_FOREST_BRIGHT },
+  19: { scenery: MAG0_FOREST_EVE, props: [MAG0_STARDUST] },
+  20: { scenery: MAG0_FOREST_EVE, props: [MAG0_STARDUST] },
 };
 
-// ── magic 시드0 B분기(요정 웃게 하기 — 위기: 엉엉 울음·숲 잿빛) ──
-// helpee=꼬마 요정(cast) → props 제외. ⚠️ 아기 별(p18·20) uncast 생물 → 핀 불가.
-// p13 눈물 웅덩이 무지개 = %SOL1_ACT% 변수 → 무지개는 핀 금지(웅덩이 자체는 p10 프로즈 고정이라 핀).
+// ── magic 시드0 B분기(꼬마 요정 웃게 하기 — 위기: 바람에 떨어뜨림) ──
+// 무대 4단계: 안개 숲·버섯(p1-5) → 깊어지는 별가루 길(p6) → 넝쿨 문(p7) → 동그란 빈터(p8-9) →
+//   나뭇잎 더미(p10) → 웃음꽃 핀 빈터(p11-12) → 환해진 숲(p13) → 저녁 숲(p14-15).
+// helpee=꼬마 요정(cast) → props 제외. 아기 별은 uncast 생물 → 핀 불가.
 const MAGIC_S0_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG0_FOREST_DAY },
-  2: { scenery: MAG0_FOREST_DAY },
-  3: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  4: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  5: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  6: { scenery: MAG0_FOREST_DAY, props: [MAG0_MUSHROOM] },
-  7: { scenery: MAG0_FOREST_DAY },
-  8: { scenery: MAG0_FOREST_DAY, props: [MAG0_JUMP_MUSHROOMS] },
-  9: { scenery: MAG0_FOREST_DAY },
-  10: { scenery: MAG0_FOREST_GREY, props: [MAG0_TEAR_PUDDLE] },
-  11: { scenery: MAG0_FOREST_GREY, props: [MAG0_TEAR_PUDDLE] },
-  12: { scenery: MAG0_FOREST_GREY, props: [MAG0_TEAR_PUDDLE] },
-  13: { scenery: MAG0_FOREST_GREY, props: [MAG0_TEAR_PUDDLE] },
-  14: { scenery: MAG0_FOREST_GREY },
-  15: { scenery: MAG0_FOREST_GREY },
-  16: { scenery: MAG0_FOREST_NIGHT },
-  17: { scenery: MAG0_FOREST_NIGHT },
-  18: { scenery: MAG0_FOREST_NIGHT },
-  19: { scenery: MAG0_FOREST_NIGHT },
-  20: { scenery: MAG0_FOREST_NIGHT },
+  1: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST, MAG0_MUSHROOM] },
+  2: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST] },
+  3: { scenery: MAG0_FOREST_MIST, props: [MAG0_STARDUST, MAG0_MUSHROOM] },
+  4: { scenery: MAG0_FOREST_MIST, props: [MAG0_MUSHROOM] },
+  5: { scenery: MAG0_FOREST_MIST, props: [MAG0_MUSHROOM] },
+  6: { scenery: MAG0_FOREST_MIST, props: [MAG0_MUSHROOM] },
+  7: { scenery: MAG0_DUSTPATH, props: [MAG0_STARDUST] },
+  8: { scenery: MAG0_VINE_GATE },
+  9: { scenery: MAG0_VINE_GATE },
+  10: { scenery: MAG0_CLEARING },
+  11: { scenery: MAG0_CLEARING },
+  12: { scenery: MAG0_CLEARING },
+  13: { scenery: MAG0_LEAF_PILE },
+  14: { scenery: MAG0_LEAF_PILE },
+  15: { scenery: MAG0_LEAF_PILE },
+  16: { scenery: MAG0_CLEARING, props: [MAG0_STARDUST] },
+  17: { scenery: MAG0_CLEARING, props: [MAG0_STARDUST] },
+  18: { scenery: MAG0_FOREST_BRIGHT },
+  19: { scenery: MAG0_FOREST_EVE, props: [MAG0_STARDUST] },
+  20: { scenery: MAG0_FOREST_EVE, props: [MAG0_STARDUST] },
 };
 
 // ── magic 시드1(마법사 탑) 공용 무대·소품 상수 ──
-// 광원: p20 "탑 창문으로 노을"(양분기) / B p10–13 먹구름으로 실내 어둑 → p14 "구름 사이로 햇살" 복귀.
+// 탑은 **수직으로 오르는** 이야기다(p6 "계단을 하나씩 올라갔어요" · p8 "꼭대기 방/창가에 닿았어요").
+// 전 쪽을 한 방으로 두면 그 상승이 그림에서 사라진다 — 아래 방·계단·꼭대기를 무대로 가른다.
 const MAG1_TOWER_DAY =
-  "inside a tall wizard's tower in soft morning light — warm grey stone walls, a spiral staircase winding upward, " +
-  "round windows letting in gentle sunbeams, small candles flickering on the steps, one wide stone windowsill under a round window";
-const MAG1_TOWER_DIM = // B p10–13: 먹구름이 해를 가림
-  "inside the tall wizard's tower gone dim — heavy dark clouds outside the round windows, " +
-  "the stone walls washed in grey-blue shadow, the small candles on the steps glowing brighter";
-const MAG1_TOWER_DUSK = // 양분기 p20
-  "inside the tall wizard's tower at sunset — warm orange evening light pouring through the round windows, " +
-  "the stone walls glowing amber, the small candles twinkling on the steps";
+  "the round lower room of a wizard's tower in morning sunlight — curved stone walls, a tall arched window, " +
+  "worn wooden floorboards, and everyday objects drifting weightlessly in the air";
+const MAG1_SILL =
+  "close in at the tower's stone windowsill — the deep sill running across the frame, the arched window " +
+  "above it full of morning sky, the curved stone room behind soft and out of focus";
+const MAG1_STAIRS =
+  "a crooked spiral staircase winding up inside the wizard's tower — every step a different height and depth, " +
+  "curved stone wall on one side and open drop on the other, objects drifting past in the stairwell";
+const MAG1_TOP_ROOM =
+  "the small round room at the very top of the wizard's tower — crowded wooden shelves curving around the " +
+  "walls, a low ceiling of bare beams, one round window looking out over open sky";
+const MAG1_TOP_DARK =
+  "the top room of the wizard's tower gone dark — storm cloud filling the round window, the crowded shelves " +
+  "reduced to dim shapes, the whole room drained to cold blue-grey";
+const MAG1_TOP_SUN =
+  "the top room of the wizard's tower flooded with sun — the storm gone from the round window, hard bright " +
+  "light falling across the curving shelves and the bare-beam ceiling";
+const MAG1_TOWER_DUSK =
+  "the round lower room of the wizard's tower at sunset — curved stone walls washed orange through the tall " +
+  "arched window, the drifting objects settled and still on floor and sill";
 
-// 떠다니는 책·찻잔 = 무대 정체성 앵커(p1 place·p7 프로즈 고정). NO TEXT 계약 → 표지는 무지(blank).
+// 떠다니는 책·찻잔 = 무대 정체성 앵커(p1 프로즈 고정). NO TEXT 계약 → 표지는 무지(blank).
 const MAG1_BOOKS =
   "the floating books — a few small hardcover books with blank pastel covers (dusty blue, cream, sage), hovering in mid-air";
-const MAG1_TEACUPS =
-  "the floating teacups — round white teacups with gold rims on little saucers, hovering in mid-air";
-const MAG1_BOOKS_CHAOS = `${MAG1_BOOKS} (whirling wildly around the room)`; // A p11–13 딸꾹 반짝가루 난장
-const MAG1_TEACUPS_CHAOS = `${MAG1_TEACUPS} (tumbling and swooping through the air)`;
-
-// 소원 꽃 — A분기에서만 소품(helpee=요정). 디자인은 팔레트 trait(주먹만 한 분홍 꽃·겹겹 둥근 꽃잎·
-// 연둣빛 줄기 잎 두 장·가운데 동그란 얼굴)과 정렬 — B분기 helpee(초상 락)와 같은 개체로 보이게(family 호랑이 전례).
+const MAG1_SPOONS =
+  "the floating spoons — plain round-bowled silver spoons, hovering and slowly turning in mid-air";
+// 소원 꽃 — B분기 본선(A는 p13 회수). 디자인은 팔레트 trait와 정렬.
 const MAG1_WISHFLOWER_CORE =
   "a fist-sized pink flower in a small terracotta pot, layered round petals, a light-green stem with two leaves";
 const MAG1_WISHFLOWER_ASLEEP =
-  `the wish-flower — ${MAG1_WISHFLOWER_CORE}, its petals folded shut into a drowsy nodding bud (on the stone windowsill)`;
+  `the wish-flower — ${MAG1_WISHFLOWER_CORE}, its petals folded shut into a drowsy nodding bud`;
 const MAG1_WISHFLOWER_BLOOM =
-  `the wish-flower — ${MAG1_WISHFLOWER_CORE}, its petals open wide around a tiny round smiling face (on the stone windowsill)`;
+  `the wish-flower — ${MAG1_WISHFLOWER_CORE}, its petals open wide around a tiny round smiling face`;
+const MAG1_LAUGHBOX =
+  "the laughter box — a small square wooden box with rounded corners and a simple brass clasp, its lid ajar";
+const MAG1_FEATHER =
+  "the feather — one long soft white feather, its edges catching the light";
 
-// ── magic 시드1 A분기(요정 웃게 하기 — 위기: 딸꾹질 반짝가루) ──
-// helpee=꼬마 요정(cast) → props 제외. p8 계단→미끄럼틀 변형은 action이 담당(scenery 상수 유지).
+// ── magic 시드1 A분기(꼬마 요정 딸꾹질 멈추기 — 위기: 먹구름) ──
+// 무대 4단계: 아래 방(p1-2) → 창턱(p3-5) → 뒤죽박죽 계단(p6-7) → 꼭대기 방(p8) →
+//   먹구름 캄캄(p9-10) → 햇빛 쏟아진 꼭대기(p11-12) → 창턱 소원 꽃(p13) → 노을 방(p14-15).
+// helpee=꼬마 요정(cast) → props 제외.
 const MAGIC_S1_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  2: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  3: { scenery: MAG1_TOWER_DAY, props: [MAG1_WISHFLOWER_ASLEEP, MAG1_BOOKS, MAG1_TEACUPS] },
-  4: { scenery: MAG1_TOWER_DAY, props: [MAG1_WISHFLOWER_ASLEEP, MAG1_BOOKS, MAG1_TEACUPS] },
-  5: { scenery: MAG1_TOWER_DAY, props: [MAG1_WISHFLOWER_ASLEEP, MAG1_BOOKS, MAG1_TEACUPS] },
-  6: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  7: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  8: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  9: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  10: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  11: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS_CHAOS, MAG1_TEACUPS_CHAOS] },
-  12: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS_CHAOS, MAG1_TEACUPS_CHAOS] },
-  13: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS_CHAOS, MAG1_TEACUPS_CHAOS] },
-  14: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  15: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  16: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  17: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  18: { scenery: MAG1_TOWER_DAY, props: [MAG1_WISHFLOWER_BLOOM, MAG1_BOOKS, MAG1_TEACUPS] },
-  19: { scenery: MAG1_TOWER_DAY, props: [MAG1_WISHFLOWER_BLOOM, MAG1_BOOKS, MAG1_TEACUPS] },
-  20: { scenery: MAG1_TOWER_DUSK, props: [MAG1_WISHFLOWER_BLOOM, MAG1_BOOKS, MAG1_TEACUPS] },
+  1: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_SPOONS] },
+  2: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_SPOONS] },
+  3: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  4: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  5: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  6: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  7: { scenery: MAG1_STAIRS, props: [MAG1_BOOKS] },
+  8: { scenery: MAG1_STAIRS, props: [MAG1_BOOKS] },
+  9: { scenery: MAG1_STAIRS, props: [MAG1_BOOKS] },
+  10: { scenery: MAG1_TOP_ROOM },
+  11: { scenery: MAG1_TOP_DARK },
+  12: { scenery: MAG1_TOP_DARK },
+  13: { scenery: MAG1_TOP_DARK, props: [MAG1_LAUGHBOX] },
+  14: { scenery: MAG1_TOP_DARK, props: [MAG1_LAUGHBOX] },
+  15: { scenery: MAG1_TOP_DARK, props: [MAG1_LAUGHBOX] },
+  16: { scenery: MAG1_TOP_SUN, props: [MAG1_LAUGHBOX, MAG1_FEATHER] },
+  17: { scenery: MAG1_TOP_SUN, props: [MAG1_FEATHER] },
+  18: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_BLOOM] },
+  19: { scenery: MAG1_TOWER_DUSK, props: [MAG1_BOOKS, MAG1_SPOONS] },
+  20: { scenery: MAG1_TOWER_DUSK, props: [MAG1_WISHFLOWER_BLOOM, MAG1_BOOKS, MAG1_SPOONS] },
 };
 
-// ── magic 시드1 B분기(소원 꽃 깨우기 — 위기: 먹구름) ──
-// helpee=소원 꽃(cast·초상 락) → props 전면 제외. ⚠️ 꼬마 요정(p3–5·18) uncast 생물 → 핀 불가.
-// p13 햇살 길 = %SOL1_ACT% 변수 → 핀 금지(p14+ 햇살 복귀는 프로즈 고정이라 scenery=DAY로 처리).
+// ── magic 시드1 B분기(소원 꽃 피우기 — 위기: 먹구름) ──
+// 무대 4단계: 아래 방(p1-2) → 창턱 시든 화분(p3-5) → 계단(p6-7) → 꼭대기 창가(p8) →
+//   먹구름 캄캄(p9-10) → 햇빛·활짝 핀 꽃(p11-13) → 노을 방(p14-15).
+// helpee=꼬마 요정(cast) → props 제외. 소원 꽃은 이 분기 본선 소품.
 const MAGIC_S1_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  2: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  3: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  4: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  5: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  6: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  7: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  8: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  9: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  10: { scenery: MAG1_TOWER_DIM, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  11: { scenery: MAG1_TOWER_DIM, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  12: { scenery: MAG1_TOWER_DIM, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  13: { scenery: MAG1_TOWER_DIM, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  14: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  15: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  16: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  17: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  18: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  19: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_TEACUPS] },
-  20: { scenery: MAG1_TOWER_DUSK, props: [MAG1_BOOKS, MAG1_TEACUPS] },
+  1: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_SPOONS] },
+  2: { scenery: MAG1_TOWER_DAY, props: [MAG1_BOOKS, MAG1_SPOONS] },
+  3: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  4: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  5: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  6: { scenery: MAG1_SILL, props: [MAG1_WISHFLOWER_ASLEEP] },
+  7: { scenery: MAG1_STAIRS, props: [MAG1_BOOKS, MAG1_WISHFLOWER_ASLEEP] },
+  8: { scenery: MAG1_STAIRS, props: [MAG1_BOOKS, MAG1_WISHFLOWER_ASLEEP] },
+  9: { scenery: MAG1_STAIRS, props: [MAG1_BOOKS] },
+  10: { scenery: MAG1_TOP_ROOM, props: [MAG1_WISHFLOWER_ASLEEP] },
+  11: { scenery: MAG1_TOP_DARK, props: [MAG1_WISHFLOWER_ASLEEP] },
+  12: { scenery: MAG1_TOP_DARK, props: [MAG1_WISHFLOWER_ASLEEP] },
+  13: { scenery: MAG1_TOP_DARK, props: [MAG1_WISHFLOWER_ASLEEP] },
+  14: { scenery: MAG1_TOP_DARK, props: [MAG1_WISHFLOWER_ASLEEP] },
+  15: { scenery: MAG1_TOP_DARK, props: [MAG1_WISHFLOWER_ASLEEP] },
+  16: { scenery: MAG1_TOP_SUN, props: [MAG1_WISHFLOWER_BLOOM] },
+  17: { scenery: MAG1_TOP_SUN, props: [MAG1_WISHFLOWER_BLOOM] },
+  18: { scenery: MAG1_TOP_SUN, props: [MAG1_WISHFLOWER_BLOOM] },
+  19: { scenery: MAG1_TOWER_DUSK, props: [MAG1_BOOKS, MAG1_SPOONS] },
+  20: { scenery: MAG1_TOWER_DUSK, props: [MAG1_WISHFLOWER_BLOOM, MAG1_BOOKS, MAG1_SPOONS] },
 };
 
 // ── magic 시드2(반짝 연못) 공용 무대·소품 상수 ──
-// 말하는 물방울들은 uncast 생물 → 소품 금지, 연못 정체성(공중의 반짝 물방울)으로만 scenery에 흡수.
-const MAG2_POND_DAY =
-  "a clear sparkling pond in soft morning light — silvery ripples on the water, tiny glittering droplets leaping above the surface, " +
-  "faint little rainbows shimmering in the spray, grassy banks dotted with smooth pebbles";
-const MAG2_POND_DUSK = // 양분기 p20 "연못에 노을이 어릴 때"
-  "the sparkling pond at sunset — the water glowing warm orange and pink, glittering droplets catching the last light, " +
-  "the grassy banks resting in soft evening shadow";
+// 산문은 물가에 서 있지 않고 **연잎을 밟고 한가운데까지 건너간다**(p6 "연잎을 하나씩 밟으며" ·
+// p8 "연못 한가운데에 닿았어요" · p9 "연잎이 저만치 떠내려갔답니다"). 그 건넘이 무대다.
+// ⚠️ 2026-08-05 재저작: 옛 산문의 물방울 걸림돌·무지개 미끄럼틀·씨앗은 지금 본문에 없다.
+const MAG2_POND_EDGE =
+  "the grassy edge of a sparkling pond in morning light — still water spreading out like a mirror, " +
+  "reeds and soft grass in the foreground, lily pads stepping away toward the middle";
+const MAG2_DOOR_PLACE =
+  "an old stone doorway standing alone at the pond's edge, thick with moss — the door filling most of the " +
+  "frame, water and reeds close around its foot, the pond bright behind";
+const MAG2_PADS_ACROSS =
+  "out on the lily pads over open water — round green pads laid in a line across the mirror-still pond, " +
+  "the grassy bank already small and far behind, water on every side";
+const MAG2_POND_MIDDLE =
+  "the very middle of the sparkling pond — open water all the way to every shore, the sky doubled perfectly " +
+  "in the surface, a few lily pads floating close by";
+const MAG2_POND_ROUGH =
+  "the middle of the pond with the water shaken up — rings and ridges racing outward across the surface, " +
+  "the mirrored sky broken into shards, lily pads drifting apart";
+const MAG2_POND_BRIGHT =
+  "the sparkling pond lit up all at once — light spreading out over the water in rings, the whole surface " +
+  "glowing, reeds and far bank sharp and bright";
+const MAG2_POND_DUSK =
+  "the sparkling pond at evening — deep orange light lying flat across still water, reeds dark against it, " +
+  "the first faint stars showing in the mirrored sky";
 
-const MAG2_LILYPAD = // 양분기 공통 무대 고정물(문자열 동일 = 분기 간 같은 개체)
-  "the great lily pad — one broad round green lily pad with a gently upturned rim, floating near the middle of the pond";
+const MAG2_LILYPAD =
+  "the lily pads — broad round flat-green lily pads floating on the water, each big enough to stand on";
 const MAG2_DOOR_CORE =
-  "one huge arched stone door on the far bank, thickly covered in soft green moss, " +
-  "a big round keyhole at its center, framed by old grey stones";
+  "a tall weathered stone doorway thick with green moss, a heavy iron ring set in its middle";
 const MAG2_DOOR = `the mossy door — ${MAG2_DOOR_CORE}, firmly shut`;
-const MAG2_DOOR_AJAR = `the mossy door — ${MAG2_DOOR_CORE}, opened just a crack with warm golden light spilling out`; // A p18–20
-const MAG2_DOOR_OPEN = `the mossy door — ${MAG2_DOOR_CORE}, standing wide open with warm golden light pouring out`; // B p16–20
-const MAG2_BUBBLES = // p8 걸림돌 세계(프로즈 고정)
-  "the rainbow bubbles — a crowd of big glossy bubbles shimmering with soft rainbow colors, blocking the path along the bank";
-const MAG2_SLIDE = // B p16 "하늘 사탕성까지 무지개 미끄럼틀"
-  "the rainbow slide — a smooth glossy slide striped in rainbow colors, arcing from the open door up into the sky";
-// B분기 전용: helpee 미배정이라 잠든 소원 꽃 = 순수 소품. 디자인은 팔레트 trait 정렬(A분기 helpee와 동일 개체).
+const MAG2_DOOR_OPEN = `the mossy door — ${MAG2_DOOR_CORE}, standing wide open with warm golden light pouring out`;
 const MAG2_FLOWER_ASLEEP =
-  "the sleeping wish-flower — a fist-sized pink flower with layered round petals folded shut into a drowsy nodding bud, " +
-  "on a light-green stem with two leaves (asleep on the great lily pad)";
-const MAG2_SEED = // B p18 "문 안쪽 선반에서 소원 꽃 씨앗이 반짝"
-  "the wish-flower seed — one acorn-sized pale-pink seed glowing softly on a small stone shelf just inside the doorway";
+  "the wish-flower — a fist-sized pink flower on a light-green stem, its petals folded shut and its head drooping low";
+const MAG2_FLOWER_BLOOM =
+  "the wish-flower — a fist-sized pink flower on a light-green stem, its layered petals open wide and its head lifted";
 
-// ── magic 시드2 A분기(소원 꽃 깨우기 — 위기: 연못 한가운데) ──
-// helpee=소원 꽃(cast) → 꽃은 props 금지, 연잎만 핀. p13 용 태워 주기 = %SOL1_ACT% 변수 → 핀 금지.
+// ── magic 시드2 A분기(소원 꽃 피우기 — 위기: 물결에 연잎이 떠내려감) ──
+// 무대 4단계: 물가(p1-2) → 이끼 낀 문(p3-5) → 연잎 징검다리(p6-7) → 연못 한가운데(p8) →
+//   흔들리는 물결(p9) → 한가운데(p10) → 환해진 연못(p11-12) → 열린 문(p13) → 저녁 연못(p14-15).
+// 문지기는 문 안이라 안 보인다 — uncast 생물이라 핀 불가.
 const MAGIC_S2_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  2: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  3: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  4: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  5: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  6: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  7: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  8: { scenery: MAG2_POND_DAY, props: [MAG2_BUBBLES, MAG2_LILYPAD] },
-  9: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  10: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  11: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  12: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  13: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  14: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  15: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  16: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD] },
-  17: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_DOOR] },
-  18: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR_AJAR, MAG2_LILYPAD] },
-  19: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR_AJAR, MAG2_LILYPAD] },
-  20: { scenery: MAG2_POND_DUSK, props: [MAG2_DOOR_AJAR, MAG2_LILYPAD] },
+  1: { scenery: MAG2_POND_EDGE, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
+  2: { scenery: MAG2_POND_EDGE, props: [MAG2_LILYPAD] },
+  3: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  4: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR, MAG2_FLOWER_ASLEEP] },
+  5: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  6: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  7: { scenery: MAG2_PADS_ACROSS, props: [MAG2_LILYPAD] },
+  8: { scenery: MAG2_PADS_ACROSS, props: [MAG2_LILYPAD] },
+  9: { scenery: MAG2_PADS_ACROSS, props: [MAG2_LILYPAD] },
+  10: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
+  11: { scenery: MAG2_POND_ROUGH, props: [MAG2_LILYPAD] },
+  12: { scenery: MAG2_POND_ROUGH, props: [MAG2_LILYPAD] },
+  13: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
+  14: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
+  15: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
+  16: { scenery: MAG2_POND_BRIGHT, props: [MAG2_FLOWER_BLOOM, MAG2_LILYPAD] },
+  17: { scenery: MAG2_POND_BRIGHT, props: [MAG2_FLOWER_BLOOM, MAG2_LILYPAD] },
+  18: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR_OPEN] },
+  19: { scenery: MAG2_POND_DUSK, props: [MAG2_LILYPAD] },
+  20: { scenery: MAG2_POND_DUSK, props: [MAG2_LILYPAD] },
 };
 
-// ── magic 시드2 B분기(커다란 문 열기 — 위기: 이끼 낀 자물쇠) ──
-// helpee 없음 → 잠든 소원 꽃 = 순수 소품으로 핀(family A분기 호랑이 전례).
-// p13 꼬리로 문 밀기 = %SOL1_ACT% 변수. ⚠️ 문지기 물방울들(p18) uncast 생물 → 핀 불가.
+// ── magic 시드2 B분기(문 열쇠 찾기 — 위기: 물결에 연잎이 떠내려감) ──
+// 무대 4단계: 물가·문(p1-5) → 연잎 징검다리(p6-7) → 한가운데 물속 더듬기(p8) → 흔들리는 물결(p9) →
+//   한가운데(p10) → 열린 문(p11-13) → 저녁 연못(p14-15).
+// helpee 없음 → 잠든 소원 꽃 = 순수 소품. 문지기는 uncast 생물 → 핀 불가.
 const MAGIC_S2_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP, MAG2_DOOR] },
-  2: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP, MAG2_DOOR] },
-  3: { scenery: MAG2_POND_DAY, props: [MAG2_LILYPAD, MAG2_FLOWER_ASLEEP, MAG2_DOOR] },
-  4: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  5: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  6: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  7: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  8: { scenery: MAG2_POND_DAY, props: [MAG2_BUBBLES, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  9: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  10: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR] },
-  11: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR] },
-  12: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR] },
-  13: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR] },
-  14: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR] },
-  15: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR] },
-  16: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR_OPEN, MAG2_SLIDE] },
-  17: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR_OPEN, MAG2_SLIDE] },
-  18: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR_OPEN, MAG2_SEED, MAG2_LILYPAD, MAG2_FLOWER_ASLEEP] },
-  19: { scenery: MAG2_POND_DAY, props: [MAG2_DOOR_OPEN, MAG2_SLIDE] },
-  20: { scenery: MAG2_POND_DUSK, props: [MAG2_DOOR_OPEN, MAG2_SLIDE] },
+  1: { scenery: MAG2_POND_EDGE, props: [MAG2_LILYPAD, MAG2_DOOR] },
+  2: { scenery: MAG2_POND_EDGE, props: [MAG2_LILYPAD] },
+  3: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  4: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR, MAG2_FLOWER_ASLEEP] },
+  5: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  6: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR] },
+  7: { scenery: MAG2_PADS_ACROSS, props: [MAG2_LILYPAD] },
+  8: { scenery: MAG2_PADS_ACROSS, props: [MAG2_LILYPAD] },
+  9: { scenery: MAG2_PADS_ACROSS, props: [MAG2_LILYPAD] },
+  10: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
+  11: { scenery: MAG2_POND_ROUGH, props: [MAG2_LILYPAD] },
+  12: { scenery: MAG2_POND_ROUGH, props: [MAG2_LILYPAD] },
+  13: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
+  14: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
+  15: { scenery: MAG2_POND_MIDDLE, props: [MAG2_LILYPAD] },
+  16: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR_OPEN] },
+  17: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR_OPEN] },
+  18: { scenery: MAG2_DOOR_PLACE, props: [MAG2_DOOR_OPEN, MAG2_FLOWER_BLOOM] },
+  19: { scenery: MAG2_POND_DUSK, props: [MAG2_LILYPAD] },
+  20: { scenery: MAG2_POND_DUSK, props: [MAG2_LILYPAD] },
 };
 
 // ── magic 시드3(하늘 사탕성) 공용 무대·소품 상수 ──
-const MAG3_CASTLE_DAY =
-  "the sky candy castle on puffy cotton-candy clouds in soft daylight — glossy candy-striped walls in pink and white, " +
-  "one tall round tower with a swirled icing roof, chocolate-brown paths winding between white cloud banks, a clear pastel sky";
-const MAG3_CASTLE_DUSK = // 양분기 p20 "사탕성에 노을이 어릴 때"
-  "the sky candy castle at sunset — the candy walls and cotton-candy clouds glowing warm orange and pink in the low evening light";
+// 산문은 성문 앞에 서 있지 않고 **구름 계단으로 성벽 꼭대기까지 올라간다**(p6 "구름 계단을 하나씩
+// 올라갔어요" · p8 "성벽 꼭대기에 닿았어요" · p9 "발밑 구름이 스르르 흩어졌답니다"). 그 높이가 무대다.
+const MAG3_GATE_PLACE =
+  "the foot of a candy castle in the sky — a glossy strawberry-pink sugar wall curving up out of sight, " +
+  "the ground a slick shining sheet of hard candy, banks of cloud piled all around";
+const MAG3_CLOUD_STAIRS =
+  "a staircase of packed cloud spiralling up the outside of the candy castle — each step soft and slightly " +
+  "sunken, the glossy pink wall close on one side, open sky and empty air on the other";
+const MAG3_WALL_TOP =
+  "the top of the candy castle wall — a broad sugar parapet running away in both directions, the cloud floor " +
+  "far below, open blue sky and the castle's high towers all around";
+const MAG3_WALL_TOP_WIND =
+  "the top of the candy castle wall in a hard wind — cloud torn into streaming ribbons and pulling apart " +
+  "below the parapet, the sky scoured pale, nothing solid past the wall's edge";
+const MAG3_CANDY_GARDEN =
+  "the candy garden inside the castle gate — trees of spun sugar and swirled lollipops standing in rows, " +
+  "paths of coloured sprinkles, everything shining and impossibly bright";
+const MAG3_CASTLE_DUSK =
+  "the candy castle at evening — deep orange light lying along the glossy pink walls, the clouds below turned " +
+  "rose and violet, the whole castle warm and quiet";
 
 const MAG3_GATE_CORE =
-  "one huge arched castle gate with double doors of golden cookie, white icing trim along the arch, and round peppermint-swirl studs";
+  "a huge arched gate of pale swirled sugar with a big spiral lollipop handle at its centre";
 const MAG3_GATE = `the castle gate — ${MAG3_GATE_CORE}, firmly shut`;
 const MAG3_GATE_OPEN = `the castle gate — ${MAG3_GATE_CORE}, standing wide open with a bright glittering candy land shining beyond`;
-const MAG3_JELLY_ROAD = // p8 걸림돌 세계(프로즈 고정 "바닥이 온통 젤리")
-  "the jelly road — a stretch of the path paved with wobbly translucent fruit-jelly blocks in red, orange and green";
-const MAG3_SCARF = // B p15 "솜사탕을 뭉쳐 목도리를 만들었어요" — 프로즈 고정
-  "the cotton-candy scarf — one fluffy pale-pink cotton-candy scarf, soft and cloud-like";
+const MAG3_STAR_ORNAMENT =
+  "the tower star — a big five-pointed star ornament fixed at the very top of the tallest tower, its surface dull and unlit";
+const MAG3_STAR_ORNAMENT_LIT = `${MAG3_STAR_ORNAMENT.replace("its surface dull and unlit", "blazing warm and bright")}`;
+const MAG3_SCARF =
+  "the scarf — one long soft knitted scarf in warm colours, its ends fringed";
+const MAG3_CANDIES =
+  "the candies — a few small round candies in shiny colourful wrappers, every wrapper smooth and blank";
 
-// ── magic 시드3 A분기(성문 열기 — 위기: 배고픈 젤리곰) ──
-// helpee 없음. ⚠️ 아기 별(p3–4·18·20)과 젤리곰(p11–18, 위기 중심)은 uncast 생물 → 핀 불가 = 본 에피소드 최대 드리프트 잔존.
-// p13 지팡이 솜사탕 구름 = %SOL1_ACT% 변수 → 핀 금지.
+// ── magic 시드3 A분기(성문 열기 — 위기: 바람에 구름 계단이 흩어짐) ──
+// 무대 4단계: 성문 앞 사탕 바닥(p1-5) → 구름 계단(p6-7) → 성벽 꼭대기(p8) → 바람(p9) →
+//   꼭대기(p10) → 열린 성문·사탕 정원(p11-12) → 꼭대기 별(p13) → 저녁 사탕성(p14-15).
+// helpee=아기 별(cast) → props 제외.
 const MAGIC_S3_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  2: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  3: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  4: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  5: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  6: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  7: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  8: { scenery: MAG3_CASTLE_DAY, props: [MAG3_JELLY_ROAD, MAG3_GATE] },
-  9: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  10: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  11: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  12: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  13: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  14: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  15: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  16: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE_OPEN] },
-  17: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE_OPEN] },
-  18: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE_OPEN] },
-  19: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE_OPEN] },
-  20: { scenery: MAG3_CASTLE_DUSK, props: [MAG3_GATE_OPEN] },
+  1: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  2: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  3: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT] },
+  4: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT] },
+  5: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  6: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  7: { scenery: MAG3_CLOUD_STAIRS },
+  8: { scenery: MAG3_CLOUD_STAIRS },
+  9: { scenery: MAG3_CLOUD_STAIRS },
+  10: { scenery: MAG3_WALL_TOP },
+  11: { scenery: MAG3_WALL_TOP_WIND },
+  12: { scenery: MAG3_WALL_TOP_WIND },
+  13: { scenery: MAG3_WALL_TOP },
+  14: { scenery: MAG3_WALL_TOP },
+  15: { scenery: MAG3_WALL_TOP },
+  16: { scenery: MAG3_CANDY_GARDEN, props: [MAG3_GATE_OPEN] },
+  17: { scenery: MAG3_CANDY_GARDEN, props: [MAG3_CANDIES] },
+  18: { scenery: MAG3_WALL_TOP, props: [MAG3_CANDIES, MAG3_SCARF] },
+  19: { scenery: MAG3_CASTLE_DUSK },
+  20: { scenery: MAG3_CASTLE_DUSK, props: [MAG3_STAR_ORNAMENT_LIT] },
 };
 
-// ── magic 시드3 B분기(아기 별 켜기 — 위기: 미끌미끌 사탕 벽) ──
-// helpee=아기 별(cast) → props 제외. p13 지팡이 사다리 = %SOL1_ACT% 변수 → 핀 금지.
-// 목도리는 p15(주인공 제작)만 핀 — p16부터 cast(아기 별) 착용 = cast 소유물 → 제외.
+// ── magic 시드3 B분기(아기 별 다시 켜기 — 위기: 바람에 구름 계단이 흩어짐) ──
+// 무대 4단계: 성문 앞(p1-5) → 구름 계단(p6-7) → 성벽 꼭대기(p8) → 바람(p9) → 꼭대기(p10-12) →
+//   별빛이 흘러 열린 성문(p13) → 저녁 사탕성(p14-15).
+// helpee=아기 별(cast) → props 제외. 목도리는 p11 프로즈 리터럴이라 pin.
 const MAGIC_S3_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  2: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  3: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  4: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  5: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  6: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  7: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  8: { scenery: MAG3_CASTLE_DAY, props: [MAG3_JELLY_ROAD] },
-  9: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  10: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  11: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  12: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  13: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  14: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE] },
-  15: { scenery: MAG3_CASTLE_DAY, props: [MAG3_SCARF] },
-  16: { scenery: MAG3_CASTLE_DAY },
-  17: { scenery: MAG3_CASTLE_DAY },
-  18: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE_OPEN] },
-  19: { scenery: MAG3_CASTLE_DAY, props: [MAG3_GATE_OPEN] },
-  20: { scenery: MAG3_CASTLE_DUSK, props: [MAG3_GATE_OPEN] },
+  1: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT] },
+  2: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  3: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE, MAG3_STAR_ORNAMENT] },
+  4: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  5: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  6: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE] },
+  7: { scenery: MAG3_CLOUD_STAIRS },
+  8: { scenery: MAG3_CLOUD_STAIRS },
+  9: { scenery: MAG3_CLOUD_STAIRS },
+  10: { scenery: MAG3_WALL_TOP, props: [MAG3_CANDIES] },
+  11: { scenery: MAG3_WALL_TOP_WIND },
+  12: { scenery: MAG3_WALL_TOP_WIND },
+  13: { scenery: MAG3_WALL_TOP, props: [MAG3_CANDIES] },
+  14: { scenery: MAG3_WALL_TOP, props: [MAG3_CANDIES] },
+  15: { scenery: MAG3_WALL_TOP, props: [MAG3_CANDIES] },
+  16: { scenery: MAG3_WALL_TOP, props: [MAG3_CANDIES, MAG3_SCARF] },
+  17: { scenery: MAG3_WALL_TOP },
+  18: { scenery: MAG3_GATE_PLACE, props: [MAG3_GATE_OPEN] },
+  19: { scenery: MAG3_CASTLE_DUSK },
+  20: { scenery: MAG3_CASTLE_DUSK, props: [MAG3_STAR_ORNAMENT_LIT] },
 };
-
 // ═══ [friendship 초안 통합 — T7 S2] ═══
 // ── friendship 시드0(놀이터) 공용 무대·소품 상수 ──
-// 무대: 지형·빛·분위기만 — 소품 디자인 금지(props가 단일 진실). 놀이기구는 전부 props.
-const FRI0_PLAYGROUND_DAY =
-  "a cheerful neighborhood playground in bright morning light — soft pale sand ground, " +
-  "a low green hedge and leafy trees around the edge, clear blue sky";
+// 산문은 **모래밭에서 그네로 건너간다**(p6 "그네 쪽으로 하나씩 걸어갔어요" · p7 "그넷줄이 너무 높이
+// 달려 있었지요" · p11 "둘이 함께 하늘로 올라갔답니다"). 그 이동과 **높이**가 무대다.
+// 도입은 아침이 아니라 오후다("놀이터에 오후 햇살이 내려앉았어요") — 빛 곡선도 그에 맞춘다.
+const FRI0_SANDPIT =
+  "down at the sand pit of a neighbourhood playground in afternoon light — soft pale sand filling the " +
+  "lower frame with footprints pressed into it, a low green hedge and leafy trees standing back behind";
+const FRI0_SWING_PATH =
+  "the open sandy ground between the playground equipment — a line of small footprints running away " +
+  "across the pale sand toward the swings, hedge and trees around the edge, warm afternoon light";
+const FRI0_SWING_UP =
+  "looking steeply up at the playground swing frame — the sky-blue A-frame rising overhead against open " +
+  "sky, the ropes hanging down long and far above reach, the sand small and bright below";
+const FRI0_SWING_AIR =
+  "high in the air on the playground swings — the whole playground spread out small below, treetops and " +
+  "hedge at eye level, wide open sky all around";
 const FRI0_PLAYGROUND_DUSK =
-  "a cheerful neighborhood playground at sunset — soft pale sand ground, a low green hedge " +
-  "around the edge, warm orange evening light and a pink-orange sky";
+  "the neighbourhood playground at sunset — soft pale sand, a low green hedge around the edge, " +
+  "warm orange light lying flat across the ground and a pink-orange sky";
+const FRI0_PLAYGROUND_LIT =
+  "the neighbourhood playground after sundown — the sand gone blue-grey, lamps just come on around the " +
+  "edge casting warm pools of light, the sky deep and clear above";
 
 // 소품 공식 디자인 — 문자열 동일성이 곧 일관성.
 const FRI0_SLIDE =
@@ -777,65 +907,60 @@ const FRI0_SLIDE =
 const FRI0_SWING =
   "the swing set — a swing set with a sky-blue A-shaped frame and two flat honey-brown " +
   "wooden seats hanging on ropes";
-// 텅 빈 그네 = 우정 훅 복선(p3-4) — 위치·상태 꼬리표가 서사상 중요.
+// 텅 빈 그네 = 우정 훅 복선(p1·p4) — 위치·상태 꼬리표가 서사상 중요.
 const FRI0_SWING_FAR = `${FRI0_SWING} (empty, swaying gently at a distance)`;
-const FRI0_SEESAW =
-  "the seesaw — one long mint-green wooden seesaw plank on a low red metal base, " +
-  "with a round handle at each end";
-const FRI0_JUNGLEGYM =
-  "the jungle gym — a climbing frame of smooth sky-blue and sunny-yellow metal bars " +
-  "with evenly spaced rungs to cross";
 
-// ── friendship 시드0 A분기(새 친구랑 손잡기 — 위기: 정글짐에서 발 미끄러짐) ──
-// ⚠️ helpee=새 친구(cast·초상 락) → props 금지. p8 시소·p10-16 정글짐은 프로즈 고정 문자열이라 pin.
-//    %PLAY_ACT%(p2)·%APPROACH_ACT%(p3)·%OBSTACLE_ACT%(p8)·%MID_ACT%(p9)·%SOL1_ACT%(p13)·%CELEBRATE_ACT%(p17)의 사물은 pin 안 함.
+// ── friendship 시드0 A분기(혼자 앉은 친구와 손잡기 — 위기: 그네가 크게 흔들림) ──
+// 무대 4단계: 모래밭(p1-5) → 그네로 가는 길(p6) → 그넷줄 올려다봄(p7) → 그네(p8-10) →
+//   함께 오른 하늘(p11-12) → 멈춘 그네(p13) → 노을·불 켜진 놀이터(p14-15).
+// 친구·아이들은 전부 사람이라 pin 불가 — cast/action 몫.
 const FRIENDSHIP_S0_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  2: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  3: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  4: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  5: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  6: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  7: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  8: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SEESAW, FRI0_SLIDE] },
-  9: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SEESAW, FRI0_SWING] },
-  10: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SWING_FAR] },
-  11: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  12: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  13: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  14: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  15: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  16: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  17: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_JUNGLEGYM, FRI0_SLIDE] },
-  18: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING, FRI0_JUNGLEGYM] },
+  1: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
+  2: { scenery: FRI0_SANDPIT, props: [FRI0_SLIDE] },
+  3: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  4: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  5: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  6: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  7: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING_FAR] },
+  8: { scenery: FRI0_SWING_UP, props: [FRI0_SWING] },
+  9: { scenery: FRI0_SWING_UP, props: [FRI0_SWING] },
+  10: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  11: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  12: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  13: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  14: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  15: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  16: { scenery: FRI0_SWING_AIR, props: [FRI0_SWING] },
+  17: { scenery: FRI0_SWING_AIR, props: [FRI0_SWING] },
+  18: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
   19: { scenery: FRI0_PLAYGROUND_DUSK, props: [FRI0_SWING, FRI0_SLIDE] },
-  20: { scenery: FRI0_PLAYGROUND_DUSK, props: [FRI0_SWING, FRI0_JUNGLEGYM] },
+  20: { scenery: FRI0_PLAYGROUND_LIT, props: [FRI0_SWING, FRI0_SLIDE] },
 };
 
-// ── friendship 시드0 B분기(속상한 친구 웃게 하기 — 위기: 더 시무룩해짐→속마음) ──
-// ⚠️ helpee=속상한 친구(cast) → props 금지. 위기(p10-13)는 감정 위기라 고정 사물 없음 —
-//    그네(p15-16 절정·p18 회수)가 프로즈 고정. %SOL1_ACT%(무릎 안기기 등)는 cast 행동이라 pin 없음.
+// ── friendship 시드0 B분기(속상한 친구 웃게 하기 — 위기: 그네가 크게 흔들림) ──
+// 무대 4단계: 모래밭(p1-5) → 그네로 가는 길(p6) → 그넷줄 올려다봄(p7) → 그네(p8-12) →
+//   나란히 흔들리는 그네(p13) → 노을·불 켜진 놀이터(p14-15).
 const FRIENDSHIP_S0_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  2: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  3: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  4: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  5: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  6: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  7: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SLIDE, FRI0_SWING] },
-  8: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SEESAW, FRI0_SWING] },
-  9: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SEESAW, FRI0_SWING] },
-  10: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  11: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  12: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  13: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  14: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
-  15: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING, FRI0_SLIDE] },
-  16: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING, FRI0_SLIDE] },
-  17: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING, FRI0_SLIDE] },
-  18: { scenery: FRI0_PLAYGROUND_DAY, props: [FRI0_SWING, FRI0_SLIDE] },
+  1: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR, FRI0_SLIDE] },
+  2: { scenery: FRI0_SANDPIT, props: [FRI0_SLIDE] },
+  3: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  4: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  5: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  6: { scenery: FRI0_SANDPIT, props: [FRI0_SWING_FAR] },
+  7: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING_FAR] },
+  8: { scenery: FRI0_SWING_UP, props: [FRI0_SWING] },
+  9: { scenery: FRI0_SWING_UP, props: [FRI0_SWING] },
+  10: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  11: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  12: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  13: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  14: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  15: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  16: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  17: { scenery: FRI0_SWING_PATH, props: [FRI0_SWING] },
+  18: { scenery: FRI0_SWING_AIR, props: [FRI0_SWING] },
   19: { scenery: FRI0_PLAYGROUND_DUSK, props: [FRI0_SWING, FRI0_SLIDE] },
-  20: { scenery: FRI0_PLAYGROUND_DUSK, props: [FRI0_SWING, FRI0_SLIDE] },
+  20: { scenery: FRI0_PLAYGROUND_LIT, props: [FRI0_SWING, FRI0_SLIDE] },
 };
 
 // ── friendship 시드1(나무 아지트) 공용 무대·소품 상수 ──
@@ -857,6 +982,17 @@ const FRI1_SHORE_DAY =
 const FRI1_SHORE_DUSK =
   "the sandy shore at sunset — soft pale sand and calm foamy waves glowing " +
   "in warm orange evening light";
+
+// B분기는 아지트에 머물지 않는다 — 사다리를 내려 발자국을 따라 **물가 모래밭 바위**까지 간다.
+const FRI1_SHORE_BUSY =
+  "the sandy shore below the hideout tree, busy with children — soft pale sand crossed with many footprints, " +
+  "small figures playing further along the water's edge, bright daylight and calm foamy waves";
+const FRI1_SHORE_ROCKS =
+  "a cluster of low grey rocks at the far end of the sandy shore — the rocks close and large in the frame, " +
+  "damp sand and shallow water around their feet, the hideout tree small and distant behind";
+const FRI1_SAND_HOLE =
+  "down inside a collapsing hollow in the shore sand — loose pale sand sliding down the sloped walls all " +
+  "around, the rim high above at eye level, only a strip of bright sky beyond it";
 
 const FRI1_LADDER =
   "the ladder — a simple wooden ladder with two long rails and rounded rungs, " +
@@ -901,30 +1037,32 @@ const FRIENDSHIP_S1_A_COLS: EpisodeSceneColumns = {
   20: { scenery: FRI1_SHORE_DUSK, props: [FRI1_CASTLE, FRI1_FLAG, FRI1_SHELLS] },
 };
 
-// ── friendship 시드1 B분기(세 번째 친구 찾기 — 위기: 발자국 끊김·나무 위 부스럭) ──
-// helpee 없음. p16의 새 친구는 cast 밖 인물 — props 금지(사람), action이 담당.
-// 발자국은 프로즈 p10 고정 문자열이라 pin(주인 디자인은 담지 않는다).
+// ── friendship 시드1 B분기(세 번째 친구 찾기 — 위기: 모래가 무너짐) ──
+// 무대 4단계: 아지트 위(p1-4) → 나무 밑 사다리(p5-6) → 북적이는 모래밭(p7) → 헐거운 사다리(p8-9) →
+//   물가 바위(p10) → 무너진 모래 구덩이(p11-12) → 바위 뒤(p13-14) → 아지트(p15) →
+//   아래 모래밭 모래성 회수(p18=새 p13) → 저녁 아지트(p14-15).
+// ⚠️ 낙서 판자·이름표류 = 글자 소품이라 pin 금지(NO TEXT 계약). 사람은 전부 cast/action 몫.
 const FRIENDSHIP_S1_B_COLS: EpisodeSceneColumns = {
   1: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
   2: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
-  3: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER] },
-  4: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER] },
-  5: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER] },
-  6: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER, FRI1_SHELLS] },
-  7: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
-  8: { scenery: FRI1_GROVE_DAY, props: [FRI1_LEAF_CURTAIN, FRI1_LADDER] },
-  9: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  10: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  11: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  12: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  13: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  14: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  15: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  16: { scenery: FRI1_GROVE_DAY, props: [FRI1_FOOTPRINTS, FRI1_LADDER] },
-  17: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER, FRI1_FOOTPRINTS] },
-  18: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_SHELLS, FRI1_LADDER] },
-  19: { scenery: FRI1_HIDEOUT_DUSK, props: [FRI1_SHELLS, FRI1_LADDER] },
-  20: { scenery: FRI1_HIDEOUT_DUSK, props: [FRI1_SHELLS, FRI1_LADDER] },
+  3: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
+  4: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
+  5: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER, FRI1_FOOTPRINTS] },
+  6: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER, FRI1_FOOTPRINTS] },
+  7: { scenery: FRI1_SHORE_BUSY, props: [FRI1_FOOTPRINTS] },
+  8: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER] },
+  9: { scenery: FRI1_GROVE_DAY, props: [FRI1_LADDER] },
+  10: { scenery: FRI1_SHORE_ROCKS, props: [FRI1_FOOTPRINTS] },
+  11: { scenery: FRI1_SAND_HOLE, props: [] },
+  12: { scenery: FRI1_SAND_HOLE, props: [] },
+  13: { scenery: FRI1_SHORE_ROCKS, props: [] },
+  14: { scenery: FRI1_SHORE_ROCKS, props: [] },
+  15: { scenery: FRI1_SHORE_ROCKS, props: [] },
+  16: { scenery: FRI1_SHORE_ROCKS, props: [] },
+  17: { scenery: FRI1_HIDEOUT_DAY, props: [FRI1_LADDER] },
+  18: { scenery: FRI1_SHORE_DAY, props: [FRI1_CASTLE, FRI1_SHELLS] },
+  19: { scenery: FRI1_HIDEOUT_DUSK, props: [FRI1_LADDER] },
+  20: { scenery: FRI1_HIDEOUT_DUSK, props: [FRI1_LADDER] },
 };
 
 // ── friendship 시드2(잔디 운동장) 공용 무대·소품 상수 ──
@@ -936,6 +1074,23 @@ const FRI2_FIELD_DUSK =
   "the grass sports field at sunset — the green lawn glowing under warm orange light, " +
   "long soft shadows, a pink-orange sky";
 
+// 평평한 운동장이라 장소가 아니라 **자리와 물**이 무대를 바꾼다 — 가운데·줄 끝·젖은 잔디·물벼락.
+const FRI2_FIELD_CENTER =
+  "the middle of a wide mown grass field — short green lawn running away flat in every direction, " +
+  "a distant line of leafy trees, white clouds in an open sky";
+const FRI2_FIELD_EDGE =
+  "the far edge of the grass field where the lawn meets the trees — long uncut grass in the foreground, " +
+  "the open field bright behind, the tree line close and shady";
+const FRI2_FIELD_WET =
+  "down close on the grass field soaked with dew — every blade beaded and shining, the ground dark and " +
+  "slick underfoot, the open field stretching away bright beyond";
+const FRI2_FIELD_SPRAY =
+  "the grass field under sprinkler jets — tall fans of water arcing up and crossing overhead, the air full " +
+  "of flying droplets catching the light, the lawn dark and streaming";
+const FRI2_FIELD_DRYING =
+  "the grass field after the water stops — the lawn glittering wet under strong sun, thin steam lifting " +
+  "off the grass, puddles bright as mirrors";
+
 const FRI2_BALL = "the ball — one white soccer ball with sky-blue pentagon patches";
 const FRI2_BASKET =
   "the snack basket — a round woven wicker basket with two curved handles and " +
@@ -944,56 +1099,57 @@ const FRI2_BASKET_EDGE = `${FRI2_BASKET} (set at the edge of the field)`;
 const FRI2_SPRINKLER =
   "the sprinkler — a small silver garden sprinkler on the grass, shooting tall arcs of clear water";
 
-// ── friendship 시드2 A분기(팀에 껴 주기 — 위기: 친구가 굳고 다들 실망) ──
-// helpee 없음. 간식 바구니는 p3-4 복선용 고정(B 목표 훅) — 이후는 가장자리 앵커로만.
-// p16 공 뻥 참 = 프로즈 고정이라 공 pin. %SOL1_ACT%(응원가 등)는 pin 없음.
+// ── friendship 시드2 A분기(팀에 껴 주기 — 위기: 스프링클러 물벼락) ──
+// 무대 4단계: 운동장 가운데(p1-2) → 줄 끝 가장자리(p3-5) → 젖은 잔디(p7) → 물벼락(p9-10) →
+//   마르는 잔디(p11-12) → 간식 바구니 회수(p13) → 노을 운동장(p14-15).
+// 아이들·팀원은 전부 사람 → pin 불가(cast/action 몫). 간식 바구니는 p1·p13 프로즈 고정.
 const FRIENDSHIP_S2_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  2: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  3: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET_EDGE, FRI2_BALL] },
-  4: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET_EDGE, FRI2_BALL] },
-  5: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL, FRI2_BASKET_EDGE] },
-  6: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL, FRI2_BASKET_EDGE] },
-  7: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  8: { scenery: FRI2_FIELD_DAY, props: [FRI2_SPRINKLER, FRI2_BALL] },
-  9: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  10: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  11: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  12: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  13: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  14: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  15: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  16: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  17: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  18: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
+  1: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL, FRI2_BASKET_EDGE] },
+  2: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
+  3: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
+  4: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
+  5: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
+  6: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET_EDGE] },
+  7: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
+  8: { scenery: FRI2_FIELD_WET, props: [] },
+  9: { scenery: FRI2_FIELD_WET, props: [] },
+  10: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
+  11: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER] },
+  12: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER] },
+  13: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER] },
+  14: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER] },
+  15: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER] },
+  16: { scenery: FRI2_FIELD_DRYING, props: [FRI2_BALL] },
+  17: { scenery: FRI2_FIELD_DRYING, props: [FRI2_BALL] },
+  18: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BASKET] },
   19: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BALL] },
   20: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BALL] },
 };
 
-// ── friendship 시드2 B분기(간식 나누기 — 위기: 간식 딱 하나 모자람) ──
-// helpee 없음. 바구니가 주역 소품 — 내용물 수량(소복→텅)은 상태라 action이 담당, 디자인만 고정.
-// p13 "풀숲에서 간식 한 톨" = %SOL1_ACT% 치환분 → pin 금지.
+// ── friendship 시드2 B분기(간식 골고루 나누기 — 위기: 스프링클러 물벼락) ──
+// 무대 4단계: 운동장 가운데(p1-2) → 바구니가 있는 가장자리(p3-5) → 젖은 잔디(p7) → 물벼락(p9-10) →
+//   마르는 잔디(p11-12) → 줄 끝 친구 회수(p13) → 노을 운동장(p14-15).
 const FRIENDSHIP_S2_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  2: { scenery: FRI2_FIELD_DAY, props: [FRI2_BALL] },
-  3: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET_EDGE, FRI2_BALL] },
-  4: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET, FRI2_BALL] },
-  5: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET, FRI2_BALL] },
-  6: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  7: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  8: { scenery: FRI2_FIELD_DAY, props: [FRI2_SPRINKLER, FRI2_BASKET] },
-  9: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  10: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  11: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  12: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  13: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  14: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  15: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  16: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  17: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  18: { scenery: FRI2_FIELD_DAY, props: [FRI2_BASKET] },
-  19: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BASKET] },
-  20: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BASKET, FRI2_BALL] },
+  1: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BASKET_EDGE, FRI2_BALL] },
+  2: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BALL] },
+  3: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
+  4: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
+  5: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
+  6: { scenery: FRI2_FIELD_EDGE, props: [FRI2_BASKET] },
+  7: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BASKET] },
+  8: { scenery: FRI2_FIELD_WET, props: [FRI2_BASKET] },
+  9: { scenery: FRI2_FIELD_WET, props: [FRI2_BASKET] },
+  10: { scenery: FRI2_FIELD_CENTER, props: [FRI2_BASKET] },
+  11: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER, FRI2_BASKET] },
+  12: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER, FRI2_BASKET] },
+  13: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER, FRI2_BASKET] },
+  14: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER, FRI2_BASKET] },
+  15: { scenery: FRI2_FIELD_SPRAY, props: [FRI2_SPRINKLER, FRI2_BASKET] },
+  16: { scenery: FRI2_FIELD_DRYING, props: [FRI2_BASKET] },
+  17: { scenery: FRI2_FIELD_DRYING, props: [FRI2_BASKET] },
+  18: { scenery: FRI2_FIELD_EDGE, props: [] },
+  19: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BALL] },
+  20: { scenery: FRI2_FIELD_DUSK, props: [FRI2_BALL] },
 };
 
 // ── friendship 시드3(소풍 언덕) 공용 무대·소품 상수 ──
@@ -1006,67 +1162,86 @@ const FRI3_HILL_DUSK =
   "the grassy picnic hill at sunset — green slopes washed in warm orange light " +
   "under a pink-orange sky";
 
+// 산문은 언덕 위에 머물지 않는다 — **비탈을 내려가 나무 그늘·울타리까지 간다**(p6 "비탈을 하나씩
+// 내려갔어요" · p8 "나무 그늘/울타리 앞에 닿았어요"). 오르내림이 무대다.
+const FRI3_HILL_TOP =
+  "the open crown of a grassy picnic hill — soft green slopes falling away on every side, the land spread " +
+  "out small and far below, wide sky and small white clouds above";
+const FRI3_SLOPE =
+  "partway down the steep grassy side of the picnic hill — the slope tilting sharply across the frame, " +
+  "grass laid flat by the breeze, the foot of the hill still far below";
+const FRI3_TREE_SHADE =
+  "under a big tree at the foot of the picnic hill — cool dappled shade on flattened grass, thick trunk " +
+  "close at one side, the sunlit slope rising bright behind";
+const FRI3_GRASS_CLOSE =
+  "down inside deep meadow grass — tall stems crowding close on every side and arching overhead, " +
+  "only broken light reaching the soil, the world beyond hidden";
+const FRI3_FENCE =
+  "at the low wooden fence along the bottom of the picnic hill — weathered grey rails running across the " +
+  "frame, tufted grass at their feet, the green slope rising away behind";
+
 const FRI3_MATS =
   "the picnic mats — a few small colorful picnic mats (yellow, green, red) spread " +
   "here and there on the grass";
 const FRI3_EMPTY_MAT =
-  "the empty picnic mat — one sky-blue and white checked picnic mat lying flat on the grass";
+  "the empty picnic mat — one sky-blue and white checked picnic mat spread open and smooth, its corners squared";
 const FRI3_LUNCHBOX =
   "the lunchbox — a pale-yellow two-tier lunchbox with rounded corners and a white lid, " +
   "sitting on the empty picnic mat";
 const FRI3_BASKET =
   "the bird basket — a small round woven basket lined with a soft cream cloth";
 
-// ── friendship 시드3 A분기(다친 새 도와주기 — 위기: 새가 언덕 아래로 굴러 도망) ──
-// helpee 없음(dry keyCharacters에 helpee 부재 — 다친 새는 cast 밖 생물, 수의사 선생님은 사람 → 둘 다 pin 불가).
-// 폭신한 바구니(p15-16)는 프로즈 고정이라 pin. p9 "빵 조각" = 아이 선택 변수 → pin 금지.
+// ── friendship 시드3 A분기(다친 새 도와주기 — 위기: 바람에 풀숲으로 떨어짐) ──
+// 무대 4단계: 언덕 꼭대기(p1-5) → 미끄러운 비탈(p6-7) → 나무 그늘(p8) → 깊은 풀숲(p9) →
+//   나무 그늘 부목(p10-12) → 울타리 옆 빈 돗자리 회수(p13) → 노을 언덕(p14-15).
+// ⚠️ 다친 새·나비 = 생물이라 pin 금지. 수의사·아이들 = 사람이라 pin 금지 — 전부 cast/action 몫.
 const FRIENDSHIP_S3_A_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  2: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  3: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_MATS] },
-  4: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
-  5: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
-  6: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
-  7: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
-  8: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
-  9: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
-  10: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  11: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  12: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  13: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  14: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  15: { scenery: FRI3_HILL_DAY, props: [FRI3_BASKET, FRI3_MATS] },
-  16: { scenery: FRI3_HILL_DAY, props: [FRI3_BASKET, FRI3_MATS] },
-  17: { scenery: FRI3_HILL_DAY, props: [FRI3_BASKET, FRI3_MATS] },
-  18: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_BASKET] },
-  19: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS, FRI3_BASKET] },
-  20: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS, FRI3_BASKET] },
+  1: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  2: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS] },
+  3: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  4: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  5: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  6: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  7: { scenery: FRI3_SLOPE, props: [] },
+  8: { scenery: FRI3_SLOPE, props: [] },
+  9: { scenery: FRI3_SLOPE, props: [] },
+  10: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  11: { scenery: FRI3_GRASS_CLOSE, props: [] },
+  12: { scenery: FRI3_GRASS_CLOSE, props: [] },
+  13: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  14: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  15: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  16: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  17: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  18: { scenery: FRI3_FENCE, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  19: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
+  20: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
 };
 
-// ── friendship 시드3 B분기(돗자리 주인 찾기 — 위기: 이름표까지 날아감) ──
-// helpee 없음. 이름표(p10-13)는 글자 소품 → pin 금지(디자인 드리프트는 알려진 한계).
-// 도시락은 p4·p18·p20 프로즈 고정 — 회수·작별 장면 앵커.
+// ── friendship 시드3 B분기(돗자리 주인 찾기 — 위기: 바람에 돗자리가 날아감) ──
+// 무대 4단계: 언덕 꼭대기 빈 돗자리(p1-5) → 미끄러운 비탈(p6-7) → 울타리 앞(p8) → 바람(p9) →
+//   울타리(p10) → 돗자리 자리(p11-12) → 언덕 아래 나무 그늘 새 회수(p13) → 노을 언덕(p14-15).
 const FRIENDSHIP_S3_B_COLS: EpisodeSceneColumns = {
-  1: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  2: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS] },
-  3: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_MATS] },
-  4: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
-  5: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  6: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_MATS] },
-  7: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  8: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
-  9: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  10: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  11: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  12: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  13: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  14: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  15: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  16: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
-  17: { scenery: FRI3_HILL_DAY, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
-  18: { scenery: FRI3_HILL_DAY, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
-  19: { scenery: FRI3_HILL_DUSK, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
-  20: { scenery: FRI3_HILL_DUSK, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX, FRI3_MATS] },
+  1: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  2: { scenery: FRI3_HILL_TOP, props: [FRI3_MATS, FRI3_EMPTY_MAT] },
+  3: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  4: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  5: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  6: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  7: { scenery: FRI3_SLOPE, props: [] },
+  8: { scenery: FRI3_SLOPE, props: [] },
+  9: { scenery: FRI3_SLOPE, props: [] },
+  10: { scenery: FRI3_FENCE, props: [] },
+  11: { scenery: FRI3_SLOPE, props: [FRI3_EMPTY_MAT] },
+  12: { scenery: FRI3_SLOPE, props: [FRI3_EMPTY_MAT] },
+  13: { scenery: FRI3_FENCE, props: [FRI3_EMPTY_MAT] },
+  14: { scenery: FRI3_FENCE, props: [FRI3_EMPTY_MAT] },
+  15: { scenery: FRI3_FENCE, props: [FRI3_EMPTY_MAT] },
+  16: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  17: { scenery: FRI3_HILL_TOP, props: [FRI3_EMPTY_MAT, FRI3_LUNCHBOX] },
+  18: { scenery: FRI3_TREE_SHADE, props: [FRI3_BASKET] },
+  19: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
+  20: { scenery: FRI3_HILL_DUSK, props: [FRI3_MATS] },
 };
 
 // ═══ [growth 초안 통합 — T7 S2] ═══
