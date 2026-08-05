@@ -46,7 +46,9 @@ export function ParentTalkCard({
   const pickedAt = rows.findIndex((r) => r.id === pickedId);
   const picked = pickedAt >= 0 ? rows[pickedAt] : null;
   /**
-   * 낱말 → 질문. 저작을 새로 하지 않는다 — 있는 CROWD 3종을 낱말 순서로 돌려 배정한다.
+   * 낱말 → 질문. CROWD 3갈래를 낱말 순서로 돌려 배정하되, 질문 문장은
+   * **고른 그 낱말로** 만든다(`talkQuestionFor` — 편집장 지적 2026-08-06: 종전엔
+   * 무엇을 골라도 낱말과 무관한 같은 질문이 나와 고르는 의미가 없었다).
    * 다섯 낱말이면 떠올리기·상상하기·내 삶과 잇기가 2·2·1로 갈린다.
    */
   const prompt = picked ? TALK_PROMPTS[pickedAt % TALK_PROMPTS.length] : null;
@@ -127,7 +129,7 @@ export function ParentTalkCard({
           </div>
           <div>
             <span className="block text-[10px] font-semibold text-primary">{prompt.label}</span>
-            <span className="block text-sm leading-snug">{talkQuestionFor(prompt, authorName)}</span>
+            <span className="block text-sm leading-snug">{talkQuestionFor(prompt, authorName, picked)}</span>
           </div>
           {/* 못 찾은 쪽은 링크를 숨긴다 — 거짓 링크보다 없는 게 낫다 */}
           {picked.page !== null && onGoToPage && (

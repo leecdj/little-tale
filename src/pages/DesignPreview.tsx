@@ -304,6 +304,8 @@ const AppendixHarness = () => {
           content: `[QA 샘플] 그때 ${w.word} 소리가 들렸어요.`,
         })),
         onGoToPage: (p) => window.alert(`[QA] ${p}쪽으로 이동`),
+        /* 슬롯 1 문장 듣기용 스코프 — 가짜 문장 10개가 QA 전용 폴더에만 합성되게 한다. */
+        tts: { storyId: "design-qa", childName: name },
       })
     : [];
   // 데스크탑은 슬롯당 리프 2개(무대, 슬롯) — 그 쌍을 나란히 놓는다. 모바일은 1개다.

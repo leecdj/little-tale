@@ -75,18 +75,19 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     /**
      * ① 여정 레일 — 다섯 칸. 폰에서는 **이것만** 남는다(`compact`).
      *
-     * 🔴 **무지개는 처음부터 있으면 소음, 모으면 보상이다**(편집장 판정 2026-08-05 "색이 조잡해").
-     *    종전엔 다섯 칸이 처음부터 다섯 색 테두리를 달고 있었다. 40px 띠 안에서 색 다섯이 서로
-     *    경쟁하니 조잡했고, 무엇보다 **색이 아무 말도 하지 않았다** — 아무것도 안 한 아이의
-     *    레일과 다 끝낸 아이의 레일이 거의 같았다.
-     *    지금은 **끝낸 칸만 불이 켜진다.** 회색 넷 사이에 색 하나가 켜지면 남은 넷이 저절로
-     *    "아직 안 한 곳"으로 읽힌다 — 잠금 문구 없이 잠금이 보이고(전환), 다 모으면 무지개가
-     *    완성된다(보상). 색은 그대로 조각 토큰이라 **새 hex 0**이다.
+     * 🔴 **색은 사전 배정, 높이는 전부 같다**(편집장 재판정 2026-08-06 — 2026-08-05
+     *    "모으면 보상" 판정을 뒤집음). 켜진 칸만 색을 주던 동안 두 가지가 깨졌다:
+     *    ① "선택됐을 때 어떤 건 더 높고 어떤 건 낮다" — `now`의 `-translate-y-0.5`와
+     *       `todo`의 `opacity-55`가 겹쳐 다섯 칸이 줄이 안 맞아 보였다.
+     *    ② 회색 넷은 "여기 다섯 놀이가 있다"를 말하지 못했다 — 색이 곧 메뉴판이다.
+     *    지금은 다섯 칸이 **처음부터 제 무지개 색 테두리**를 달고(색 = 조각 토큰, 새 hex 0),
+     *    상태는 높이가 아니라 **채움**으로 말한다: 끝낸 칸 = 색으로 가득 참 ·
+     *    지금 칸 = 색이 옅게 참 · 남은 칸 = 윤곽만. 어떤 상태도 칸을 움직이지 않는다.
      */
     const rail = (
         <ol data-testid="journey-rail" className="grid grid-cols-5 gap-1">
           {APPENDIX_SLOTS.map((s, i) => {
-            /** 불이 켜졌는가 = **실제로 끝냈는가.** 페이지만 넘긴 것은 안 켜진다(§4.1과 같은 규율). */
+            /** 가득 켜졌는가 = **실제로 끝냈는가.** 페이지만 넘긴 것은 안 켜진다(§4.1과 같은 규율). */
             const lit = progress.solvedSlots.includes(s.index);
             const state = lit ? "done" : s.index === here ? "now" : "todo";
             const unlocked = isSlotUnlocked(s.index, hasPaid);
@@ -108,24 +109,27 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 className={cn(
                   "relative flex w-full flex-col items-center gap-0 rounded-[10px] border-2 px-0.5 py-1 text-center",
                   "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
-                  "transition-[background-color,border-color,transform,opacity] duration-500 ease-out",
+                  "transition-[background-color,border-color] duration-500 ease-out",
                   /* ⚠️ 손가락 자리는 **레이아웃 밖에서** 넓힌다. 칸은 40px인데(실측) 44px 최소치를
                      `min-h`로 맞추면 세로가 4px 자라고, 폰에서는 그 4px이 활동을 페이지 밖으로
                      민 전례가 두 번 있다. `::after`는 자리를 안 먹으면서 누를 곳만 넓힌다. */
                   acts && "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
                   acts && "cursor-pointer active:scale-[.97]",
-                  // 아직 안 켜진 칸은 **색이 없다** — 테두리도 배경도 중립. 그래야 켜진 칸이 산다.
-                  !lit && "border-border bg-card",
-                  state === "todo" && "opacity-55",
-                  // 지금 보고 있는 칸은 색이 아니라 **자세**로 말한다(색은 성취의 몫).
-                  state === "now" && "-translate-y-0.5 border-foreground/25",
                 )}
-                style={lit ? { borderColor: pieceColor(i), backgroundColor: pieceColor(i) } : undefined}
+                style={{
+                  borderColor: pieceColor(i),
+                  backgroundColor: lit
+                    ? pieceColor(i)
+                    : state === "now"
+                      ? `color-mix(in srgb, ${pieceColor(i)} 22%, hsl(var(--card)))`
+                      : undefined,
+                }}
               >
                 <span className={cn("text-[10px] font-bold tabular-nums", lit ? "text-white" : "text-muted-foreground")}>
                   {s.index}
                 </span>
-                <span className={cn("text-[10px] font-bold leading-tight", lit && "text-white")}>
+                {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 다시 어긋난다. */}
+                <span className={cn("whitespace-nowrap text-[10px] font-bold leading-tight", lit && "text-white")}>
                   {s.title}
                 </span>
               </button>

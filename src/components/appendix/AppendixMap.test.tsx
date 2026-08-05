@@ -57,6 +57,44 @@ test('푼 슬롯이 표시된다 — 무엇을 했는지가 보여야 남은 것
   expect(container.querySelector('[data-testid="map-door"]')!.getAttribute('data-solved')).toBe('true');
 });
 
+// ── 로드맵 계약(편집장 2026-08-06 "진짜 로드맵처럼 다 이어져야 한다") ──
+test('문 다섯이 길로 이어진다 — 연결선 4개, 끝낸 문 뒤의 길에만 불이 켜진다', () => {
+  const { container } = render(<AppendixMap {...P({ solvedSlots: [1] })} />);
+  const links = [...container.querySelectorAll('[data-testid="map-link"]')];
+  expect(links).toHaveLength(4);
+  expect(links[0].getAttribute('data-lit')).toBe('true');
+  for (const l of links.slice(1)) expect(l.getAttribute('data-lit')).toBe('false');
+});
+
+test('열린 문을 누르면 그 장으로 간다 — 로드맵은 목차가 아니라 이동 수단이다', () => {
+  const onSlotSelect = vi.fn();
+  const { container } = render(
+    <AppendixMap {...P({ hasPaid: true, onSlotSelect, currentSlot: 1 })} />,
+  );
+  fireEvent.click(container.querySelectorAll('[data-testid="map-door"]')[2]);
+  expect(onSlotSelect).toHaveBeenCalledWith(3);
+});
+
+test('지금 서 있는 장의 문은 눌리지 않는다 — 아무 일 없는 버튼을 만들지 않는다', () => {
+  const onSlotSelect = vi.fn();
+  const { container } = render(
+    <AppendixMap {...P({ hasPaid: true, onSlotSelect, currentSlot: 1 })} />,
+  );
+  fireEvent.click(container.querySelectorAll('[data-testid="map-door"]')[0]);
+  expect(onSlotSelect).not.toHaveBeenCalled();
+});
+
+test('잠긴 문은 이동이 아니라 CTA다 — onSlotSelect가 있어도 결제 안내가 우선한다', () => {
+  const onSlotSelect = vi.fn();
+  const onPayClick = vi.fn();
+  const { container } = render(
+    <AppendixMap {...P({ onPayClick, onSlotSelect, currentSlot: 1 })} />,
+  );
+  fireEvent.click(container.querySelector('[data-locked="true"]')!);
+  expect(onPayClick).toHaveBeenCalledTimes(1);
+  expect(onSlotSelect).not.toHaveBeenCalled();
+});
+
 test('열린 문은 눌러도 CTA를 열지 않는다 — 이미 할 수 있는 것을 팔지 않는다', () => {
   const onPayClick = vi.fn();
   const { container } = render(<AppendixMap {...P({ onPayClick })} />);

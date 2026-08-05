@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appendixTtsBody, appendixAudioTexts } from "./appendixAudio.ts";
+import { appendixStoryTtsBody, appendixTtsBody, appendixAudioTexts } from "./appendixAudio.ts";
 import { allWordEntries, distinctiveWordsFor, universalWords } from "./wordDictionary.ts";
 
 test("TTS 본문은 kind=question·persona=child — 전역 캐시(q9/) 조건이다", () => {
@@ -13,6 +13,21 @@ test("TTS 본문은 kind=question·persona=child — 전역 캐시(q9/) 조건�
 test("아이 이름을 담지 않는다 — 담으면 storyId 폴더로 떨어져 전역 캐시가 깨진다", () => {
   const b = appendixTtsBody("졸졸졸");
   assert.ok(!("childName" in b));
+});
+
+// ── 책 문장 바디(슬롯 1 문장 듣기 · 2026-08-06) ──
+test("책 문장 바디 — 진짜 스토리 id와 childName을 담는다(P0-4: 이름 문장은 스토리 스코프로)", () => {
+  const b = appendixStoryTtsBody("코코는 까르르 웃었지요.", "story-1", "지우");
+  assert.equal(b.storyId, "story-1");
+  assert.equal(b.childName, "지우");
+  assert.equal(b.kind, "question");
+  assert.equal(b.persona, "child");
+});
+
+test("childName이 비면 필드 자체를 뺀다 — 빈 문자열을 이름 판정에 흘리지 않는다", () => {
+  assert.ok(!("childName" in appendixStoryTtsBody("문장.", "story-1", "")));
+  assert.ok(!("childName" in appendixStoryTtsBody("문장.", "story-1", "  ")));
+  assert.ok(!("childName" in appendixStoryTtsBody("문장.", "story-1", null)));
 });
 
 test("굽는 텍스트 = 낱말 + 뜻풀이 두 벌", () => {

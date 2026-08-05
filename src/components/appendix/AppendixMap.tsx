@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppendixSlot } from "@/lib/appendix/appendixJourney";
 import { isSlotUnlocked } from "@/lib/appendix/appendixAccess";
@@ -9,6 +10,14 @@ export interface AppendixMapProps {
   solvedSlots: readonly number[];
   hasPaid: boolean;
   onPayClick: () => void;
+  /**
+   * 열린 다른 장으로 **간다** — 로드맵은 목차가 아니라 이동 수단이다(편집장 2026-08-06).
+   * 종전엔 열린 문이 `disabled`라 "이미 할 수 있는 것"이 죽은 버튼으로 서 있었다.
+   * 없으면(공유 뷰어 등 이동 개념이 없는 곳) 종전처럼 표시만 한다.
+   */
+  onSlotSelect?: (slot: number) => void;
+  /** 이 지도가 서 있는 장 — 제자리로 가는 버튼을 만들지 않는다(레일과 같은 규율). */
+  currentSlot?: number;
 }
 
 /**
@@ -24,13 +33,18 @@ export interface AppendixMapProps {
 const NUDGE_BEFORE_CTA = 1;
 
 /**
- * 부록 지도 — 슬롯 1을 끝낸 **정점에** 나타난다(스펙 §7.2 ②).
+ * 부록 지도 — 슬롯을 끝낸 **정점에** 나타난다(스펙 §7.2 ②).
  *
- * 처음부터 보여주면 목차(정보)지만, 낱말이 무대에 심긴 뒤에 나타나면 욕망이다.
- * 잠긴 문은 **흐리지 않는다** — 흐림은 "품질이 낮다"는 신호다. 닫힌 채 은은히 맥동한다(§7.2 ③).
- * 탭해도 부정음·거부 문구가 없다. 세 번 두드리면 CTA가 올라온다 — **아이가 조르는 걸 부모가 본다.**
+ * 🔴 **목록이 아니라 길이다**(편집장 판정 2026-08-06 "진짜 로드맵처럼 다 이어져야 한다").
+ *    종전엔 문 다섯이 떨어진 카드 다섯으로 쌓여 있었다 — "1/5, 2/5…"는 읽는 사람의 진행
+ *    표시지, 4~8세에게 "다음이 이어진다"를 말하지 못했다. 지금은 번호 매듭 다섯을 세로
+ *    연결선이 잇고, **끝낸 매듭 뒤의 길에만 색이 칠해진다** — 걸어온 길이 무지개가 되고
+ *    남은 길은 회색으로 "아직"을 말한다. 색은 조각 토큰 그대로다(새 hex 0).
+ *
+ * 잠긴 문은 **흐리지 않는다** — 흐림은 "품질이 낮다"는 신호다(§7.2 ③).
+ * 잠긴 문을 탭하면 부정음·거부 문구 없이 곧장 결제 안내가 선다(위 NUDGE 주석).
  */
-export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick }: AppendixMapProps) {
+export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSelect, currentSlot }: AppendixMapProps) {
   const [knocks, setKnocks] = useState(0);
   const solved = new Set(solvedSlots);
 
@@ -41,40 +55,75 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick }: Appendi
   };
 
   return (
-    <ul className="flex flex-col gap-2" data-testid="appendix-map">
+    <ol className="flex flex-col" data-testid="appendix-map">
       {slots.map((s, i) => {
+        const color = pieceColor(i);
         const unlocked = isSlotUnlocked(s.index, hasPaid);
+        const isDone = solved.has(s.index);
+        const isHere = s.index === currentSlot;
+        /* 지금 서 있는 장은 갈 곳이 없다 — 누르면 아무 일이 없는 버튼을 만들지 않는다. */
+        const goes = unlocked && !!onSlotSelect && !isHere;
+        const knocks_ = !unlocked;
+        const acts = goes || knocks_;
         return (
-          <li key={s.index}>
+          <li key={s.index} className="flex items-stretch gap-2.5">
+            {/* 길 — 번호 매듭과, 다음 매듭으로 이어지는 선. 선은 자리를 먹는 유일한 세로 여백이다. */}
+            <div className="flex w-8 shrink-0 flex-col items-center">
+              <span
+                data-testid="map-node"
+                aria-hidden
+                className={cn(
+                  "grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 text-[12px] font-bold tabular-nums",
+                  isDone ? "text-white" : "bg-card text-muted-foreground",
+                )}
+                style={{ borderColor: color, backgroundColor: isDone ? color : undefined }}
+              >
+                {isDone ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                  : unlocked ? s.index
+                  : <Lock className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />}
+              </span>
+              {i < slots.length - 1 && (
+                <span
+                  data-testid="map-link"
+                  data-lit={String(isDone)}
+                  aria-hidden
+                  className={cn("w-1 min-h-1.5 flex-1 rounded-full", !isDone && "bg-border")}
+                  style={isDone ? { backgroundColor: color } : undefined}
+                />
+              )}
+            </div>
             <button
               type="button"
               data-testid="map-door"
               data-locked={String(!unlocked)}
-              data-solved={String(solved.has(s.index))}
-              onClick={unlocked ? undefined : knock}
-              disabled={unlocked}
+              data-solved={String(isDone)}
+              onClick={acts ? () => (goes ? onSlotSelect!(s.index) : knock()) : undefined}
+              disabled={!acts}
               className={cn(
-                "w-full min-h-[44px] rounded-2xl border-[3px] px-4 py-2.5 text-left",
+                "mb-1.5 min-h-[44px] flex-1 rounded-2xl border-[1.5px] px-3 py-1.5 text-left",
                 "bg-card transition-transform duration-200 ease-out active:scale-[.99]",
-                "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
+                "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
                 // 잠긴 문은 흐리지 않는다(§7.2 ③). 맥동은 **가장 큰 문 하나만** —
                 // 넷을 다 움직이면 "한 화면에 최대 2개"(§6.2)를 어긴다.
-                !unlocked && "cursor-pointer",
+                acts && "cursor-pointer",
                 !unlocked && s.index === 3 && "animate-pulse",
-                unlocked && "opacity-100",
               )}
-              style={{ borderColor: pieceColor(i) }}
+              style={{
+                borderColor: color,
+                backgroundColor: isDone ? `color-mix(in srgb, ${color} 12%, hsl(var(--card)))` : undefined,
+              }}
             >
-              {/* 이름은 하나뿐이다 — `layer`는 2026-08-05에 폐기했다(제목과 중복). */}
-              <span className="block text-[11px] tabular-nums text-muted-foreground">{s.index} / 5</span>
               <span className="block text-sm font-bold">{s.title}</span>
-              {solved.has(s.index) && (
-                <span className="block text-[11px] text-primary">방금 했어요</span>
-              )}
+              {isDone ? (
+                <span className="block text-[11px] text-primary">{isHere ? "방금 했어요" : "했어요"}</span>
+              ) : !unlocked ? (
+                /* 문 뒤에 뭐가 있는지 한 줄 — 잠긴 넷이 하나로 뭉개지지 않게(레일 잠금 카드와 같은 문장). */
+                <span className="block truncate text-[11px] text-muted-foreground">{s.lockedTeaser}</span>
+              ) : null}
             </button>
           </li>
         );
       })}
-    </ul>
+    </ol>
   );
 }
