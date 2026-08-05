@@ -37,9 +37,8 @@ const home = codeOnly(read("pages", "HomePage.tsx"));
 const library = codeOnly(read("pages", "MyLibrary.tsx"));
 const uxSfx = read("lib", "uxSfx.ts");
 
-/** 확정 팔레트 7곳 전부와 그 소비처 — **7/7 배선 완료**(2026-08-03 정리 후). */
+/** 확정 팔레트 6곳 전부와 그 소비처 — **6/6 배선 완료**(2026-08-05 입장음 ① 폐지 후). */
 const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
-  ["app-enter", "sfxAppEnter", "HomePage", home],
   ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
   ["page-flip-dew", "sfxPageFlipDew", "PreviewStory", preview],
   ["wait-ambient", "startWaitAmbient", "PreviewStory", preview],
@@ -56,6 +55,8 @@ const RETIRED: Array<[fn: string, where: string, src: string]> = [
   ["sfxSend", "StoryStudio(보내기 ③)", studio],
   ["sfxReceive", "StoryStudio(도착 ④)", studio],
   ["sfxImageReady", "PreviewStory(그림 완성 ⑥)", preview],
+  // 2026-08-05 편집장: 챗 진입은 무대 BGM이 이미 열어 준다 — 그 위에 겹치던 입장음 ① 폐지.
+  ["sfxAppEnter", "HomePage(입장 로고음 ①)", home],
 ];
 
 /**
@@ -94,7 +95,7 @@ test("🔴 [폐지] 종이 넘김 3겹 합성은 사라졌다 — 넘김음은 �
   assert.match(preview, /sfxPageFlipDew\(\)/, "넘김에 소리가 아예 없다 — 하프까지 사라졌다");
 });
 
-test("🔴 [전수] 팔레트 7곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
+test("🔴 [전수] 팔레트 6곳이 배선 또는 미배선으로 **전부** 분류된다", () => {
   const classified = new Set([...WIRED.map(([c]) => c), ...NOT_YET_WIRED]);
   for (const cue of UX_SFX_PALETTE) {
     assert.ok(classified.has(cue), `팔레트 '${cue}'가 어느 쪽으로도 분류되지 않았다 — 잊힌 큐`);
@@ -145,25 +146,14 @@ test("🔴 [멱등] reveal이 같은 버블을 두 번 알리지 않는다", () 
   );
 });
 
-test("🔴 [과다발화] 입장음 ① — 게이트 통과 뒤에서만 운다 (한 클릭 = 한 번)", () => {
-  // 검수 2026-08-03: 초안은 handleStartStory 맨 위에서 울렸다. gate==='wait'(세션 해석 중)로
-  // return하면 effect가 같은 함수를 다시 부르므로 **한 클릭에 두 번** 났고, gate==='login'으로
-  // 튕기는 사람에게도 "들어왔다"고 울렸다. 위치가 곧 계약이라 위치를 검사한다.
-  const lines = home.split("\n");
-  const gateAt = lines.findIndex((l) => /const gate = resolveChatEntryGate\(/.test(l));
-  const sfxAt = lines.findIndex((l) => /sfxAppEnter\(\)/.test(l));
-  assert.ok(gateAt >= 0, "게이트 판정을 못 찾았다 — 이 계약을 재작성할 것");
-  assert.ok(sfxAt >= 0, "입장음 호출이 사라졌다");
-  assert.ok(
-    sfxAt > gateAt,
-    "입장음이 게이트 판정보다 앞에 있다 — wait 재호출로 두 번 울리고, 로그인으로 튕기는 사람에게도 운다",
-  );
-  assert.equal(
-    lines.filter((l) => /sfxAppEnter\(\)/.test(l)).length,
-    1,
-    "입장음 호출부가 2곳 이상 — 경로마다 울면 한 클릭 한 번 계약이 깨진다",
-  );
-});
+/*
+ * [삭제 2026-08-05] "입장음 ① — 게이트 통과 뒤에서만 운다" 위치 계약 테스트.
+ * 입장음이 폐지되면서 지킬 위치가 없어졌다(위 RETIRED가 부활 자체를 막는다).
+ * 되살릴 때 필요한 지식은 잃지 않게 여기 남긴다: **호출 위치가 곧 계약이었다.**
+ * handleStartStory 맨 위에서 울리면 ⑴ gate==='wait'(세션 해석 중) return → effect가
+ * 같은 함수를 다시 불러 **한 클릭에 두 번** ⑵ gate==='login'으로 튕기는 사람에게도
+ * "들어왔다"고 운다. 다시 넣는다면 반드시 게이트 판정 **뒤**, navigate 직전이어야 한다.
+ */
 
 test("🔴 [언락] uxSfx 컨텍스트가 전역 제스처 언락과 함께 깨어난다 (orphan 금지)", () => {
   // 검수 2026-08-03: unlockUxSfx가 호출부 0건이었다 — 제스처 밖에서 우는 큐(⑦ 앰비언트·
