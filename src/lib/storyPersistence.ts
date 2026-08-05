@@ -25,6 +25,14 @@ export interface ProgressPayload {
    * GRANT 부재로 update 전체가 실패하므로 숫자일 때만 싣는다(saveProgress).
    */
   variationSeed?: number | null;
+  /**
+   * 캐릭터 화풍 슬롯(0–2). **사용자가 고른 값이 아니라 StoryStudio의 무작위 배정**이라
+   * (`pickRandomStyleIdx`), 화풍별 결제율이 교란 없는 실험으로 읽힌다.
+   * ⚠️ variationSeed와 같은 이유로 **숫자일 때만** 싣는다 — 마이그레이션 20260805000000의
+   * `GRANT UPDATE (art_style_index)` 이전에 이 키를 보내면 update 전체가 실패한다.
+   * 이어하기 세션은 값을 안 실어 DB의 원래 배정을 보존한다(0으로 덮어쓰면 통계가 왜곡된다).
+   */
+  artStyleIndex?: number | null;
 }
 
 function profileId(): string | null {
@@ -75,6 +83,7 @@ export async function createInProgressStory(initial: ProgressPayload): Promise<s
       current_question: initial.currentQuestion ?? 1,
       status: 'in-progress',
       payment_status: 'unpaid',
+      ...(typeof initial.artStyleIndex === 'number' ? { art_style_index: initial.artStyleIndex } : {}),
     })
     .select('id')
     .single();
@@ -102,6 +111,7 @@ export async function saveProgress(storyId: string, p: ProgressPayload): Promise
       ...(p.factPack !== undefined ? { fact_pack: p.factPack } : {}),
       ...(p.outline20 !== undefined ? { outline_20: p.outline20 } : {}),
       ...(typeof p.variationSeed === 'number' ? { variation_seed: p.variationSeed } : {}),
+      ...(typeof p.artStyleIndex === 'number' ? { art_style_index: p.artStyleIndex } : {}),
       last_saved_at: new Date().toISOString(),
     })
     .eq('id', storyId);

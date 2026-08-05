@@ -138,6 +138,7 @@ export type Database = {
         Row: {
           animation_metadata: Json | null
           answers: Json
+          art_style_index: number | null
           character_data: Json
           chat_phase: string | null
           chat_summary: string | null
@@ -177,6 +178,7 @@ export type Database = {
         Insert: {
           animation_metadata?: Json | null
           answers: Json
+          art_style_index?: number | null
           character_data: Json
           chat_phase?: string | null
           chat_summary?: string | null
@@ -205,6 +207,7 @@ export type Database = {
         Update: {
           animation_metadata?: Json | null
           answers?: Json
+          art_style_index?: number | null
           character_data?: Json
           chat_phase?: string | null
           chat_summary?: string | null

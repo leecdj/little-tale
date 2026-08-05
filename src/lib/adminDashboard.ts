@@ -154,6 +154,41 @@ export const fetchThemeStats   = (days: number) => call<ThemeRow[]>('admin_theme
 export const fetchUnitEconomics = (days: number) => call<UnitEconomics>('admin_unit_economics', { p_days: days });
 
 /**
+ * 화풍별 결제율. **취향 조사가 아니라 무작위 배정 실험**이다 — 화풍은 사용자가 고르지 않고
+ * `StoryStudio`가 무작위로 준다(src/lib/artStyle.ts 머리말). 판정 규칙은 그쪽에 있다.
+ *
+ * `style_index: null` 줄은 컬럼 도입(2026-08-05) 이전 책이다. 빼지 않고 함께 돌려받아
+ * **커버리지를 드러낸다** — 분모가 조용히 줄면 얇은 표를 두꺼운 표로 착각한다.
+ */
+export interface ArtStyleRow {
+  style_index: number | null; books: number; paid: number;
+  conversion: number | null; share: number | null;
+}
+export const fetchArtStyleStats = (r: Range) => call<ArtStyleRow[]>('admin_art_style_stats', args(r, false));
+
+/**
+ * 사용자 축 — **정식 가입만** 센다. 이 제품은 익명 인증이라 계정 대부분이 익명 세션이고,
+ * 그걸 "신규 유저"로 세면 퍼널의 홈 방문과 같은 말이 된다(결정 브리프 2026-08-05 §4-A).
+ *
+ * `providers`는 **누적** 기준이다 — 가입이 하루 몇 건인 시기에 구간으로 쪼개면 전부 0이 되어
+ * "카카오가 되긴 하나"조차 못 읽는다.
+ */
+export interface UserStats {
+  days: number; since: string;
+  signups: number; signups_prev: number;
+  total_real: number; active: number;
+  providers: Record<string, number>;
+  generated_at: string;
+}
+export const fetchUserStats = (r: Range) => call<UserStats>('admin_user_stats', args(r, false));
+
+/** 로그인 방식 기계이름 → 사람 말. 모르는 값은 그대로 보여준다(조용히 감추지 않는다). */
+export const PROVIDER_LABEL: Record<string, string> = {
+  kakao: '카카오', email: '이메일', google: '구글', apple: '애플',
+};
+export const providerLabel = (p: string) => PROVIDER_LABEL[p] ?? p;
+
+/**
  * UTC 시각 → 보는 사람의 현지 시각. 저장은 UTC 하나로 통일하고(글로벌이면 그래야
  * 시장별 환산이 가능하다) **환산은 읽는 쪽에서** 한다.
  */
