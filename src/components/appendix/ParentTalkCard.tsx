@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { TALK_PROMPTS, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
 import { pieceColor } from "@/lib/rewardPieces";
+import { wordArtSrc } from "@/lib/appendix/wordArt";
 
 export interface ParentTalkCardProps {
   words: readonly WordEntry[];
@@ -27,79 +29,114 @@ export function ParentTalkCard({
   words, authorName, pages, onGoToPage, roomy = true, className,
 }: ParentTalkCardProps) {
   const rows = todayWords(words, pages);
+  /**
+   * 🔴 **오늘의 질문은 아이가 고른다**(2026-08-05 · 편집장 B안).
+   *
+   * 종전엔 부모용 질문 3줄과 낱말 5줄이 **한 화면에 전부 쌓여** 있었다. 결과 둘:
+   *   ① 폰(371px)에서 이 장만 +162px 넘쳤다 — 부록 다섯 장 중 최악이었다.
+   *   ② 부록의 마지막 장인데 **아이가 할 일이 하나도 없었다.** 앞 네 장을 아이가 다 하고
+   *      와서, 정작 "이야기 나누는 장"에서는 관객이 된다.
+   * 낱말을 고르는 일 하나를 아이에게 돌려주면 질문은 **한 번에 하나만** 서면 되고,
+   * 넘침은 그 구조 변경의 부산물로 사라진다(문구를 줄여서 고친 게 아니다).
+   *
+   * ⚠️ 채점은 여전히 없다(스펙 §3.5) — 고르는 것에 정답·오답이 없다. 무엇을 고르든
+   *    질문이 하나 열릴 뿐이고, 그 질문에 답하는 사람은 화면이 아니라 부모와 아이다.
+   */
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const pickedAt = rows.findIndex((r) => r.id === pickedId);
+  const picked = pickedAt >= 0 ? rows[pickedAt] : null;
+  /**
+   * 낱말 → 질문. 저작을 새로 하지 않는다 — 있는 CROWD 3종을 낱말 순서로 돌려 배정한다.
+   * 다섯 낱말이면 떠올리기·상상하기·내 삶과 잇기가 2·2·1로 갈린다.
+   */
+  const prompt = picked ? TALK_PROMPTS[pickedAt % TALK_PROMPTS.length] : null;
+  /**
+   * 좁은 페이지(폰 한 장 = 371px)에서 **고르고 나면 픽커가 자리를 양보한다.**
+   * 안 그러면 픽커 107 + 질문 패널 142 > 가용 202px이라 59px이 페이지 밖으로 나간다
+   * (브라우저 실측 2026-08-05 · `/_design` 폰 프리셋). 한 단계 위 `ListenAndFind`가
+   * 같은 자리에서 같은 선택을 한다(`collapsed` — 보상을 카드 아래에 쌓지 않고 카드와 바꾼다).
+   * 지우지 않고 **줄이는** 이유: 아이가 다른 낱말로 갈아탈 길은 남아 있어야 한다.
+   */
+  const compact = !roomy && picked !== null;
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col gap-4 overflow-y-auto", className)}>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          같이 이야기해 보세요
-        </h3>
-        <ul className="flex flex-col gap-2">
-          {TALK_PROMPTS.map((p) => (
-            <li key={p.kind} className="rounded-xl bg-primary/8 px-3.5 py-1.5">
-              <span className="block text-[10px] font-semibold text-primary">{p.label}</span>
-              <span className="block text-sm">{talkQuestionFor(p, authorName)}</span>
+    <div className={cn("flex h-full min-h-0 flex-col overflow-y-auto", compact ? "gap-2" : "gap-3", className)}>
+      <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
+        {!compact && (
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            오늘의 낱말 다섯 · 아이가 하나를 고르게 해 주세요
+          </h3>
+        )}
+        {/*
+          ⚠️ 다섯을 **한 줄로 눕힌다.** 세로가 이 페이지의 유일한 희소 자원이다
+             (`flipbookDims.ts` — 페이지는 늘어나지 않는 정사각). 카드가 곧 터치 타깃이라
+             44px은 그림 크기만으로 이미 넘는다.
+        */}
+        <ul className="grid grid-cols-5 gap-1.5">
+          {rows.map((r, i) => (
+            <li key={r.id} data-testid="today-word" className="min-w-0">
+              <button
+                type="button"
+                data-testid="pick-word"
+                aria-pressed={r.id === pickedId}
+                onClick={() => setPickedId(r.id)}
+                className={cn(
+                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border-[3px] bg-card p-1",
+                  "transition-transform duration-200 active:scale-[.97]",
+                  r.id === pickedId ? "border-primary" : "border-border",
+                )}
+                style={r.id === pickedId ? undefined : { borderBottomColor: pieceColor(i) }}
+              >
+                {/* 글자를 못 읽는 아이가 고를 수 있게 — 없으면 조용히 빠진다(글자는 남는다). */}
+                <img
+                  src={wordArtSrc(r.id)}
+                  alt=""
+                  aria-hidden
+                  loading="lazy"
+                  onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  className={cn("w-full rounded-lg object-cover", compact ? "h-7" : "aspect-square")}
+                />
+                <span className="w-full truncate text-center text-[11px] font-bold">{r.word}</span>
+              </button>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          오늘의 낱말 다섯 · 평소에 한 번씩 써 보세요
-        </h3>
-        {/*
-          ⚠️ **행 전체가 탭 영역이다**(2026-08-04). 이전에는 16px 글자 옆에 `min-h-[44px]`
-             버튼을 따로 달아 행이 60px가 됐고, 다섯 행이 300px — 페이지(576) 안에 못 들어갔다
-             (실측 넘침 178px). 행을 눌러 그 쪽으로 가게 하면 **행 자체가 44px 타깃**이라
-             접근성을 안 깎고 높이만 준다. 넓으면 2열로 흘려 세 줄로 접는다.
-        */}
-        {/*
-          좁은 페이지(폰 한 장 = 371px)에서는 **뜻풀이를 접고 2열로 흘린다.**
-          다섯 줄에 뜻까지 담으면 부모 카드만 +262px 넘친다(실측 2026-08-04).
-          뜻은 아이가 이미 슬롯 1·2에서 들었고, 부모에게 급한 것은 **어느 낱말이 어느 쪽인가**다.
-        */}
-        <ul className="grid grid-cols-2 gap-1.5">
-          {rows.map((r, i) => {
-            const jump = r.page !== null && onGoToPage ? () => onGoToPage(r.page!) : undefined;
-            const body = (
-              <>
-                <span className="shrink-0 text-sm font-bold">{r.word}</span>
-                {roomy && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{r.gloss}</span>}
-                {!roomy && <span className="flex-1" />}
-                {/* 못 찾은 쪽은 링크를 숨긴다 — 거짓 링크보다 없는 게 낫다 */}
-                {r.page !== null && onGoToPage && (
-                  <span data-testid="go-to-page-label" className="shrink-0 text-[11px] font-semibold text-primary">
-                    {r.page}쪽
-                  </span>
-                )}
-              </>
-            );
-            return (
-              <li key={r.id} data-testid="today-word">
-                {jump ? (
-                  <button
-                    type="button"
-                    data-testid="go-to-page"
-                    onClick={jump}
-                    className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border-l-[3px] bg-card px-3 text-left"
-                    style={{ borderLeftColor: pieceColor(i) }}
-                  >
-                    {body}
-                  </button>
-                ) : (
-                  <div
-                    className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border-l-[3px] bg-card px-3"
-                    style={{ borderLeftColor: pieceColor(i) }}
-                  >
-                    {body}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {/*
+        고르기 전에는 **빈 자리를 그대로 둔다.** 미리 질문 하나를 띄워 두면 아이가 고르는 일이
+        장식이 되고, 부모는 이미 뜬 질문을 읽어 버린다. 안내는 부모에게 한 줄이면 족하다.
+      */}
+      {picked && prompt ? (
+        <section
+          data-testid="picked-talk"
+          className={cn("flex flex-col rounded-xl bg-primary/10 px-3.5", compact ? "gap-1.5 py-2" : "gap-2 py-3")}
+        >
+          <div className="flex items-baseline gap-2">
+            <span className="text-base font-extrabold">{picked.word}</span>
+            {roomy && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{picked.gloss}</span>}
+          </div>
+          <div>
+            <span className="block text-[10px] font-semibold text-primary">{prompt.label}</span>
+            <span className="block text-sm leading-snug">{talkQuestionFor(prompt, authorName)}</span>
+          </div>
+          {/* 못 찾은 쪽은 링크를 숨긴다 — 거짓 링크보다 없는 게 낫다 */}
+          {picked.page !== null && onGoToPage && (
+            <button
+              type="button"
+              data-testid="go-to-page"
+              onClick={() => onGoToPage(picked.page!)}
+              className="self-end min-h-[44px] rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
+            >
+              <span data-testid="go-to-page-label">{picked.page}쪽 다시 읽기</span>
+            </button>
+          )}
+        </section>
+      ) : (
+        <p className="rounded-xl bg-primary/8 px-3.5 py-3 text-sm text-muted-foreground">
+          낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 나눌 이야기가 열려요.
+        </p>
+      )}
     </div>
   );
 }

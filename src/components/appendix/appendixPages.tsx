@@ -146,7 +146,6 @@ export function buildAppendixLeaves({
   const words = wordSet.all;
   if (words.length === 0) return [];
   const roomy = isRoomyPage(pageSide);
-  const listenQuestions = buildListenQuestions(wordSet);
   /** 잠긴 장이 몇 개인가 — CTA 문구가 "낱말놀이 N개 열기"로 구체적이려면 필요하다. */
   const lockedSlotCount = APPENDIX_SLOTS.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
   return APPENDIX_SLOTS.flatMap((slot) => {
@@ -185,13 +184,17 @@ export function buildAppendixLeaves({
           <AppendixLockedCard slot={slot} words={words} lockedCount={lockedSlotCount}
             lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
         ) : ACTIVITY_CLUE[slot.index] ? (
-          <SlotActivity questions={listenQuestions} slot={slot.index}
+          /* ⚠️ 문항은 **슬롯마다 따로** 만든다 — 한 배열을 셋이 공유하면 정답 자리가
+             슬롯 1·4에서 똑같아져 아이가 소리를 안 듣고 통과한다(`buildListenQuestions` 주석). */
+          <SlotActivity questions={buildListenQuestions(wordSet, slot.index)} slot={slot.index}
             clue={ACTIVITY_CLUE[slot.index]!} hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
             active={activeSlot === slot.index}
             /* ① 진입 연출은 슬롯 1에만 — 부록의 첫 문장을 화면이 실행하는 자리다. */
             walkIn={slot.index === 1 ? { key: `${authorName}/${words[0]?.id ?? "x"}`, narration: narrationFor(slot, authorName) } : null}
-            /* 슬롯 1(만나기)에만 — 뜻풀이의 집은 "의미" 층인 슬롯 2다. */
-            pages={slot.index === 1 ? storyPages : undefined} />
+            /* 슬롯 1은 문장을 그대로, 슬롯 2는 그 문장에 **빈칸**을 판다(`ListenAndFind`의 `pages` 주석).
+               슬롯 4는 안 준다 — 셋이 같은 보상을 주면 다시 "같은 화면 세 번"이다. 거기 단서는
+               첫소리라 아이가 못 들은 것이 **뜻**이고, 그래서 보상도 뜻풀이가 맞다. */
+            pages={slot.index === 1 || slot.index === 2 ? storyPages : undefined} />
         ) : slot.index === 5 ? (
           <ParentTalkCard words={words} authorName={authorName} roomy={roomy}
             pages={storyPages ?? []} onGoToPage={onGoToPage} />
