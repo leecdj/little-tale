@@ -15,17 +15,16 @@
  *   배경이 색으로 분리되고 아웃라인이 자연스러운 stop edge가 된다 = 이 기법의 이상 조건.
  *   근거: https://github.com/binarymax/floodfill.js/
  *
+ * ## 두 진입점 (2026-08-06 파스텔 잠식 수정 — 픽셀 로직·모드 설명은 `spriteCutoutCore.ts`)
+ * - `cutoutSprite` = gradient 모드. **카드/정적 에셋**(그라데이션 배경 + 흰 아웃라인) 전용.
+ * - `cutoutPortraitSprite` = uniformBg 모드. **캐릭터 초상**(순백 배경, 아웃라인 없음) 전용.
+ *   초상을 gradient 모드로 돌리면 파스텔 몸통이 잠식된다 — 히어로 배선을 되돌리지 말 것.
+ *
  * 런타임 매 프레임이 아니라 **1회 전처리 후 캐시**한다.
  */
 
-/**
- * 색 거리 허용치. 62로 시작했더니 흰 아웃라인을 뚫고 캐릭터 내부까지 먹어
- * 파편만 남았다(2026-07-18 브라우저 검증). 보수적으로 낮춘다 — 배경이 조금 남는 편이
- * 캐릭터가 사라지는 것보다 낫다.
- */
-const TOLERANCE = 26;
-/** 시드(모서리) 색에서 이만큼 벗어나면 배경이 아니다 — 그라데이션 추적의 폭주를 막는 안전벨트 */
-const SEED_MAX_DRIFT = 96;
+import { classifyBackground, removeBackgroundInPlace, type CutoutMode } from "./spriteCutoutCore";
+
 /**
  * 이 비율 이상 지워지면 캐릭터까지 먹은 것으로 보고 실패 처리(기본값).
  * ⚠️ 이 가드는 **카드 캐릭터 초상**(프레임을 꽉 채움) 기준이다. 얇은 게임 장애물
@@ -33,8 +32,6 @@ const SEED_MAX_DRIFT = 96;
  *    (2026-07-21 시소 94% 실측). 그래서 호출부가 스프라이트별로 덮을 수 있게 인자화했다.
  */
 const MAX_REMOVED_RATIO = 0.86;
-/** 경계 소프트닝 폭(px) — 계단현상 완화 */
-const FEATHER = 2;
 
 const cache = new Map<string, Promise<CutoutResult>>();
 
@@ -45,87 +42,6 @@ export type CutoutResult = {
   aspect: number;
   ok: boolean;
 };
-
-function colorDist(d: Uint8ClampedArray, a: number, b: number): number {
-  const dr = d[a] - d[b];
-  const dg = d[a + 1] - d[b + 1];
-  const db = d[a + 2] - d[b + 2];
-  return Math.sqrt(dr * dr + dg * dg + db * db);
-}
-
-/**
- * 네 모서리에서 시드해 배경을 지운다.
- * 그라데이션 배경을 따라가야 하므로 **시드 색이 아니라 직전 픽셀 색과 비교**한다.
- */
-function removeBackground(ctx: CanvasRenderingContext2D, w: number, h: number, maxRemoved: number): boolean {
-  const img = ctx.getImageData(0, 0, w, h);
-  const d = img.data;
-  const visited = new Uint8Array(w * h);
-  const stack: number[] = [];
-
-  /** 시드 색들 — 모서리에서 채취. 이 색들에서 너무 멀어지면 확장을 멈춘다 */
-  const seeds: number[] = [];
-
-  const push = (x: number, y: number, fromIdx: number) => {
-    if (x < 0 || y < 0 || x >= w || y >= h) return;
-    const p = y * w + x;
-    if (visited[p]) return;
-    // ① 직전 픽셀과 가까울 것 (그라데이션 추적)
-    if (colorDist(d, p * 4, fromIdx * 4) > TOLERANCE) return;
-    // ② 그래도 시드 색에서 너무 멀어지지 않을 것 (폭주 방지 — 캐릭터 내부로 못 넘어간다)
-    if (!seeds.some((s0) => colorDist(d, p * 4, s0 * 4) <= SEED_MAX_DRIFT)) return;
-    visited[p] = 1;
-    stack.push(p);
-  };
-
-  for (const [sx, sy] of [
-    [0, 0],
-    [w - 1, 0],
-    [0, h - 1],
-    [w - 1, h - 1],
-  ]) {
-    const p = sy * w + sx;
-    seeds.push(p);
-    if (!visited[p]) {
-      visited[p] = 1;
-      stack.push(p);
-    }
-  }
-
-  while (stack.length) {
-    const p = stack.pop() as number;
-    const x = p % w;
-    const y = (p / w) | 0;
-    push(x + 1, y, p);
-    push(x - 1, y, p);
-    push(x, y + 1, p);
-    push(x, y - 1, p);
-  }
-
-  // 너무 많이 지워졌으면 캐릭터까지 먹은 것 — 원본을 보존하고 실패를 알린다
-  let removed = 0;
-  for (let p = 0; p < w * h; p++) if (visited[p]) removed++;
-  if (removed / (w * h) > maxRemoved) return false;
-
-  // 알파 0 처리 + 경계 페더링 — 지워진 픽셀에 인접한 남은 픽셀의 알파를 낮춘다
-  for (let p = 0; p < w * h; p++) if (visited[p]) d[p * 4 + 3] = 0;
-  for (let pass = 0; pass < FEATHER; pass++) {
-    const soft: number[] = [];
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const p = y * w + x;
-        if (d[p * 4 + 3] === 0) continue;
-        const neighborsClear =
-          d[(p - 1) * 4 + 3] === 0 || d[(p + 1) * 4 + 3] === 0 || d[(p - w) * 4 + 3] === 0 || d[(p + w) * 4 + 3] === 0;
-        if (neighborsClear) soft.push(p);
-      }
-    }
-    for (const p of soft) d[p * 4 + 3] = Math.round(d[p * 4 + 3] * 0.55);
-  }
-
-  ctx.putImageData(img, 0, 0);
-  return true;
-}
 
 /** 불투명 픽셀의 바운딩 박스 — 여백을 잘라 스프라이트가 박스를 꽉 채우게 한다 */
 function opaqueBounds(ctx: CanvasRenderingContext2D, w: number, h: number) {
@@ -148,12 +64,8 @@ function opaqueBounds(ctx: CanvasRenderingContext2D, w: number, h: number) {
   return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }
 
-/**
- * 캐릭터 이미지에서 배경을 제거한 알파 스프라이트를 만든다.
- * 실패(CORS·미지원·전부 지워짐)하면 원본 src를 그대로 돌려준다 — 게임은 계속된다.
- */
-export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO): Promise<CutoutResult> {
-  const key = `${src}|${maxRemoved}`;
+function cutout(src: string, maxRemoved: number, mode: CutoutMode | "auto"): Promise<CutoutResult> {
+  const key = `${src}|${maxRemoved}|${mode}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -179,7 +91,14 @@ export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO
         if (!ctx) return resolve(natFallback);
         ctx.drawImage(img, 0, 0, w, h);
 
-        if (!removeBackground(ctx, w, h, maxRemoved)) return resolve(natFallback);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const buf = { data: imgData.data, width: w, height: h };
+        const resolvedMode = mode === "auto" ? classifyBackground(buf) : mode;
+        if (!removeBackgroundInPlace(buf, resolvedMode, maxRemoved)) {
+          return resolve(natFallback);
+        }
+        ctx.putImageData(imgData, 0, 0);
+
         const b = opaqueBounds(ctx, w, h);
         // 캐릭터가 통째로 지워졌거나 거의 안 지워졌으면 실패로 본다
         if (!b || b.w < w * 0.15 || b.h < h * 0.15 || (b.w > w * 0.98 && b.h > h * 0.98)) {
@@ -203,4 +122,22 @@ export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO
 
   cache.set(key, task);
   return task;
+}
+
+/**
+ * 카드/정적 에셋에서 배경을 제거한 알파 스프라이트를 만든다(gradient 모드).
+ * 실패(CORS·미지원·전부 지워짐)하면 원본 src를 그대로 돌려준다 — 게임은 계속된다.
+ */
+export function cutoutSprite(src: string, maxRemoved: number = MAX_REMOVED_RATIO): Promise<CutoutResult> {
+  return cutout(src, maxRemoved, "gradient");
+}
+
+/**
+ * **캐릭터 초상**에서 배경을 제거한다 — 배경 유형을 자가 판별(auto)한다.
+ * 순백/파스텔 단색 배경(생성 규약) → uniformBg(파스텔 몸통 보호 + 잠식 가드),
+ * 그라데이션 배경(데모의 카드 입력·레거시) → 기존 gradient 경로 그대로.
+ * 히어로/포털은 반드시 이걸 쓴다. 실패 시 원본 폴백 동일.
+ */
+export function cutoutPortraitSprite(src: string): Promise<CutoutResult> {
+  return cutout(src, MAX_REMOVED_RATIO, "auto");
 }
