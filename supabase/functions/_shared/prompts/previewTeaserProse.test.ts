@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deterministicTeaserProse, teaserStageBeat } from "./previewTeaserProse.ts";
-import { goalPairForSeed, epGoalIdx } from "./companionPalette.ts";
+import { goalPairForSeed, epGoalIdx, paletteV2For } from "./companionPalette.ts";
 
 const HERO = "코코"; // 받침 없음 → "코코가" / "코코는"
 const AUTHORED = ["magic", "adventure", "family", "friendship", "nature", "growth"];
@@ -63,14 +63,14 @@ test("6테마 48경로: 짧은 티저 전수 — 2문장·≤56자·대사0·훅
 });
 
 test("branch 정렬: goalPair 순서 = epGoalIdx = 테이블 인덱스 (아기별/요정 등 목표 일치)", () => {
-  // seed0: goalPair[0]=아기별 켜기 → 티저에 '아기 별'; goalPair[1]=요정 웃게 → '요정을 웃게'
+  // seed0: goalPair[0]=아기별 켜기 → 티저 훅에 '아기 별'; goalPair[1]=요정 웃게 → '요정을 웃게'
   const [gA, gB] = goalPairForSeed("magic", 0);
   assert.equal(epGoalIdx("magic", 0, gA.id), 0);
   assert.equal(epGoalIdx("magic", 0, gB.id), 1);
   const a = deterministicTeaserProse({ theme: "magic", variationSeed: 0, goalOptionId: gA.id, heroName: HERO })!;
   const b = deterministicTeaserProse({ theme: "magic", variationSeed: 0, goalOptionId: gB.id, heroName: HERO })!;
-  assert.ok(a.includes("아기 별을 다시 켰을까요?"), `seed0 branch0 목표 불일치: ${a}`);
-  assert.ok(b.includes("요정을 웃게 했을까요?"), `seed0 branch1 목표 불일치: ${b}`);
+  assert.ok(a.includes("꺼진 아기 별을 켜 줬을까요?"), `seed0 branch0 목표 불일치: ${a}`);
+  assert.ok(b.includes("우는 요정을 웃게 했을까요?"), `seed0 branch1 목표 불일치: ${b}`);
 });
 
 test("받침 있는 이름: '별' → 훅 조사 '별이는'", () => {
@@ -108,4 +108,77 @@ test("[그림 불변] teaserStageBeat: 24개(테마×seed) 모두 있고 seed �
     }
   }
   assert.equal(teaserStageBeat({ theme: "nonesuch", variationSeed: 0, heroName: HERO }), null);
+});
+
+// ── [챗 근거 2026-08-05] 상황 문장의 명사는 그 경로의 챗에 실재해야 한다 ──
+
+/**
+ * 이 테스트가 존재하는 이유 = 실사고. 첫 저작이 상황 문장을 **그림 지시서**(companionCoverCrisis)
+ * 에서 뽑는 바람에 챗에 없는 소품(밀짚모자·의자·간식 바구니)과 챗에 없는 목표(둥지 되찾기)가
+ * 아이 화면에 나갔다(편집장 전수 지적). 사람 눈으로만 잡히던 것을 CI가 잡게 한다.
+ *
+ * 판정: 상황 문장의 각 어절에서 조사를 벗겨(접두 1자까지) 그 경로 **챗 묶음**의 부분문자열인지 본다.
+ * 대조 대상은 **사물·인물 명사**뿐 — 서술어(…요/다/며/고/…)와 기능어·의태어는 제외한다.
+ */
+const FUNC_WORDS = new Set(
+  ("과연 그 저 이 무언가 무슨 하나 한 두 만 것 우리 다 더 또 채 위 밑 안 앞 뒤 옆 속 아래 사이 " +
+   "저기 여기 정말 아주 멀리 나란히 혼자 같이 다시 자꾸 계속 맨날 급하게 가득 커다란 작은 높은 " +
+   "붉은 새하얀 알록달록 반짝 반짝반짝 훌쩍 훌쩍훌쩍 쿵쿵 꽁꽁 쏙 딱 우뚝 수북하게 눈부신 " +
+   "눈부시게 희미하게 아슬아슬 새근새근 부스럭부스럭 꿈틀꿈틀 팔랑팔랑 초롱초롱 쿨쿨").split(" "),
+);
+/** 챗에 없지만 저작 승인된 표현 — 새 사물이 아니라 상태 서술이다(추가 시 편집장 확인 필요). */
+const ALLOWED_OFF_CHAT = new Set(["꿈쩍도", "꽂혀", "솟아", "듯"]);
+const isPredicate = (w: string) => w.length > 1 && /(요|다|며|고|지|게|자|니|서|어|여|아|은|던|들|줄)$/.test(w);
+
+test("[챗 근거] 상황 문장의 명사는 48경로 전부 그 경로 챗에 실재한다 (지어내기 0)", () => {
+  for (const theme of AUTHORED) {
+    for (let seed = 0; seed < 4; seed++) {
+      const p = paletteV2For(theme);
+      const ep = p.episodes?.[seed];
+      const pair = goalPairForSeed(theme, seed);
+      pair.forEach((goal) => {
+        // 아이가 Q1~Q4에서 실제로 읽은 글 전부 — 이 밖의 명사는 지어낸 것이다.
+        const bundle = [
+          p.backgrounds[seed], p.inviteChat ?? p.invite?.bubble,
+          ep?.senseChat, ep?.sense, ep?.senseQuestion,
+          ...(ep?.approaches ?? []).map((a) => a.display),
+          ep?.situationChat, ep?.situation, ...(ep?.situationChatByExplore ?? []),
+          ep?.goalQuestion, goal.display, goal.value, goal.label, goal.introFrag,
+          ...(ep?.goalResultsChat ?? []), ...(ep?.goalResults ?? []),
+        ].filter(Boolean).join(" ");
+        const s = deterministicTeaserProse({ theme, variationSeed: seed, goalOptionId: goal.id, heroName: HERO })!;
+        const situation = s.split(/(?<=[.!?])\s+/)[0];
+        for (const raw of situation.split(/\s+/)) {
+          const w = raw.replace(/[.,!?~…]/g, "");
+          if (!w || FUNC_WORDS.has(w) || ALLOWED_OFF_CHAT.has(w) || isPredicate(w)) continue;
+          let found = false;
+          for (let n = w.length; n >= 1 && !found; n--) found = bundle.includes(w.slice(0, n));
+          assert.ok(found, `${theme} s${seed} ${goal.id}: 챗에 없는 말 "${w}" — ${situation}`);
+        }
+      });
+    }
+  }
+});
+
+test("[챗 근거] 훅은 아이가 탭한 목표 카드의 말을 되짚는다", () => {
+  // 아이가 Q3에서 탭한 **그 카드**의 말이 훅에 살아 있어야 한다. 훅이 다른 목표를 말하면
+  // 아이는 자기가 고르지 않은 이야기를 미리보기로 받는다.
+  // ⚠️ 이 가드가 잡는 것: 목표가 **통째로 다른** 경우. 못 잡는 것: 명사는 같은데 **동사가
+  //    바뀐** 경우("둥지를 살펴보자" → "둥지를 되찾아 줬을까요" 실사고). 한국어 어간 일치를
+  //    형태소 분석 없이 판정할 수 없어서다 — 동사 층위는 seed 주석의 카드·챗 원문과 사람 검수가 진다.
+  for (const theme of AUTHORED) {
+    for (let seed = 0; seed < 4; seed++) {
+      for (const goal of goalPairForSeed(theme, seed)) {
+        const s = deterministicTeaserProse({ theme, variationSeed: seed, goalOptionId: goal.id, heroName: HERO })!;
+        const hook = s.split(/(?<=[.!?])\s+/)[1];
+        const words = (goal.display.match(/[가-힣]+/g) ?? []).filter((w) => w.length >= 2);
+        if (!words.length) continue;
+        const echoed = words.some((w) => {
+          for (let n = w.length; n >= 2; n--) if (hook.includes(w.slice(0, n))) return true;
+          return false;
+        });
+        assert.ok(echoed, `${theme} s${seed} ${goal.id}: 훅이 카드«${goal.display}»를 안 받는다 — ${hook}`);
+      }
+    }
+  }
 });
