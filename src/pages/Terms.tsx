@@ -16,7 +16,8 @@
  */
 import { Link } from "react-router-dom";
 import { LegalLayout, LegalList, LegalSection } from "@/components/LegalLayout";
-import { BUSINESS_INFO } from "@/components/Footer";
+import { BUSINESS_INFO } from "@/lib/businessInfo";
+import { supportMailtoUrl } from "@/lib/support";
 
 const Terms = () => (
   <LegalLayout title="이용약관">
@@ -146,8 +147,13 @@ const Terms = () => (
       <LegalList
         items={[
           <>
-            환불은 아래 제12조의 문의처(<span className="break-all">{BUSINESS_INFO.email}</span>)로
-            신청하실 수 있습니다.
+            {/* 🔴 링크여야 한다 — 이 조항이 환불 신청 경로를 지정하는 곳이다. 주소가 텍스트뿐이면
+                소비자가 눈으로 옮겨 적어야 하고, 그건 권리 행사에 마찰을 얹는 것이다(2026-08-05). */}
+            환불은 아래 제12조의 문의처(
+            <a href={supportMailtoUrl({ topic: "refund" })} className="break-all underline underline-offset-2">
+              {BUSINESS_INFO.email}
+            </a>
+            )로 신청하실 수 있습니다.
           </>,
           "회사는 환불 사유를 확인한 날부터 3영업일 이내에 결제 수단과 동일한 방법으로 대금을 환급하며, 동일한 방법으로 환급이 불가능한 경우에는 사전에 협의된 방법으로 환급합니다.",
           "회사가 정당한 사유 없이 환급을 지연한 경우에는 관련 법령에 따른 지연이자를 지급합니다.",
@@ -198,8 +204,10 @@ const Terms = () => (
         items={[
           <>
             서비스 이용과 관련한 문의 및 불만은{" "}
-            <span className="break-all">{BUSINESS_INFO.email}</span>로 접수하실 수 있으며, 회사는
-            신속하게 처리합니다.
+            <a href={supportMailtoUrl()} className="break-all underline underline-offset-2">
+              {BUSINESS_INFO.email}
+            </a>
+            로 접수하실 수 있으며, 회사는 신속하게 처리합니다.
           </>,
           "회사와 이용자 사이에 분쟁이 발생한 경우 양 당사자는 신의성실의 원칙에 따라 협의하여 해결하도록 노력합니다.",
           "협의가 이루어지지 않는 경우 이용자는 한국소비자원 또는 전자거래분쟁조정위원회에 분쟁조정을 신청할 수 있습니다.",

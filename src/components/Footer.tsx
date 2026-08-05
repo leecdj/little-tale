@@ -1,37 +1,28 @@
 /**
  * 사업자 정보 푸터 — 카카오 비즈 심사 + 전자상거래법 표기용.
  *
- * ⚠️ 아래 BUSINESS_INFO 값을 "사업자등록증과 글자 하나까지 동일하게" 채우세요.
- *    카카오 비즈앱 입력값과도 일치해야 심사를 통과합니다.
- *    - 통신판매업 신고 전이면 mailOrderNumber는 "" 로 두면 그 줄이 자동으로 숨겨집니다.
- *    - 값 채운 뒤 배포(Vercel)되면 그 URL로 카카오 재심사 넣으면 됩니다.
+ * ⚠️ 값 자체는 `lib/businessInfo.ts`가 단일 소스다(그쪽에 옮긴 이유도 그 파일 주석에).
+ *    여기는 **표기**만 담당한다.
  */
 
 import { Link } from "react-router-dom";
-
-/**
- * 사업자 정보 단일 소스 — Footer와 법정 페이지(약관·처리방침)가 함께 읽는다.
- * 개인정보 보호책임자·문의처를 법정 페이지에 다시 적으면 값이 갈라지므로 여기서만 관리한다.
- */
-export const BUSINESS_INFO = {
-  companyName: "리필(Refeel)",
-  representative: "이주은",
-  registrationNumber: "694-01-04225",
-  mailOrderNumber: "제2026-서울마포-0612호",
-  address: "[비공개 주소]",
-  phone: "", // 비우면 그 줄 자동 숨김
-  email: "[비공개 메일]", // 문의 이메일
-};
+import { BUSINESS_INFO } from "@/lib/businessInfo";
+import { supportMailtoUrl } from "@/lib/support";
 
 export const Footer = () => {
-  const allRows: Array<[string, string]> = [
+  /**
+   * 세 번째 칸 = 링크 주소(없으면 그냥 텍스트).
+   * 🔴 문의 줄은 반드시 링크여야 한다 — 약관 제8조 ③이 "환불은 문의처로 신청"이라
+   *    적어 두는데, 주소가 텍스트뿐이면 소비자가 눈으로 옮겨 적어야 한다(2026-08-05).
+   */
+  const allRows: Array<[string, string, string?]> = [
     ["상호", BUSINESS_INFO.companyName],
     ["대표자", BUSINESS_INFO.representative],
     ["사업자등록번호", BUSINESS_INFO.registrationNumber],
     ["통신판매업신고번호", BUSINESS_INFO.mailOrderNumber],
     ["주소", BUSINESS_INFO.address],
     ["전화", BUSINESS_INFO.phone],
-    ["문의", BUSINESS_INFO.email],
+    ["문의", BUSINESS_INFO.email, supportMailtoUrl()],
   ];
   const rows = allRows.filter(([, value]) => value !== "");
 
@@ -40,10 +31,18 @@ export const Footer = () => {
       <div className="mx-auto max-w-3xl space-y-3">
         <p className="font-sans text-base font-semibold text-secondary">Little Tale</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-          {rows.map(([label, value]) => (
+          {rows.map(([label, value, href]) => (
             <div key={label} className="flex gap-2 leading-relaxed">
               <dt className="shrink-0 text-secondary/55">{label}</dt>
-              <dd className="text-secondary/90">{value}</dd>
+              <dd className="text-secondary/90">
+                {href ? (
+                  <a href={href} className="underline underline-offset-2 hover:text-secondary">
+                    {value}
+                  </a>
+                ) : (
+                  value
+                )}
+              </dd>
             </div>
           ))}
         </dl>

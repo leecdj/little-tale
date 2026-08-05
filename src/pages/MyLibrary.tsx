@@ -44,6 +44,7 @@ import {
 import { devPopup, DEV_POPUP_SAMPLE } from '@/lib/devPopupPreview';
 import { m } from 'motion/react';
 import { newlyArrivedBookIds, markBooksSeen, LIBRARY_SEEN_KEY } from '@/lib/libraryArrival';
+import { supportMailtoUrl } from '@/lib/support';
 
 /** [S18] localStorage 접근 안전 래퍼 — 프라이빗 모드·차단 환경에서 throw하지 않는다 */
 const safeLocalStorage = (): Storage | undefined => {
@@ -873,6 +874,21 @@ const MyLibrary = () => {
           아래로 끌었다(390px 실측). 사업자 정보 고지는 랜딩(HomePage)·로그인·약관·개인정보
           페이지가 계속 담당한다 — 이 페이지에서만 뺀다. 상태별로 붙였다 뗐다 하면 같은
           페이지가 달라 보이므로 조건부로 두지 않았다. */}
+
+      {/* ⚠️ 위의 "푸터 없음"을 되돌리는 게 아니다 — 사업자 정보 블록이 아니라 **링크 한 줄**이다.
+          책을 산 부모가 돌아오는 곳은 여기인데, 푸터가 없어서 이 페이지에서는 약관으로도
+          문의처로도 가는 길이 없었다(2026-08-05). 약관 8조 ③이 환불 신청 경로로 지정한
+          주소이므로 닿는 길이 최소 하나는 있어야 한다.
+          🔒 조건부로 두지 않는다 — 위 주석의 이유(상태별로 붙였다 뗐다 하면 같은 페이지가
+             달라 보인다)가 이 줄에도 그대로 적용된다. */}
+      <p className="pb-2 pt-6 text-center text-[11px] text-muted-foreground">
+        <a
+          href={supportMailtoUrl({ topic: "general" })}
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          결제·환불 문의
+        </a>
+      </p>
     </div>
   );
 };

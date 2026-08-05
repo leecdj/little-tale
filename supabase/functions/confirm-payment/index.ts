@@ -179,6 +179,12 @@ serve(async (req) => {
     }
 
     // ── 3. paid 마킹 (service role) ──
+    //
+    // 🔴 이 UPDATE는 **단방향이 의도다**(편집장 확정 2026-08-05, 결정 D3).
+    // 환불해도 열람 권한을 회수하지 않는다 — 돈만 돌려주고 책은 남긴다. 회수는 아이에게서
+    // 책을 뺏는 그림이라, 9,900원짜리 한 권에서 그 브랜드 손상이 남용 손실보다 크다.
+    // 남용 상한은 "재량 환불 계정당 1회"가 CS 기준에서 건다(docs/REFUND-OPS.md §3).
+    // ⚠️ 되돌리는 경로가 없는 것을 **버그로 보고 고치지 말 것** — 뒤집으려면 문서부터 고친다.
     const { error: updErr } = await admin
       .from("stories")
       .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })

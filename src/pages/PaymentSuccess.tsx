@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
 import { confirmPayment } from "@/lib/storyPersistence";
+import { supportMailtoUrl } from "@/lib/support";
 // [사운드 팔레트 ⑧ · DESIGN §12] 결제 성공 차임
 import { sfxPaymentSuccess } from "@/lib/uxSfx";
 
@@ -80,6 +81,15 @@ const PaymentSuccess = () => {
         >
           내 책장으로 가기
         </Button>
+        {/* 🔴 여기가 "돈은 나갔는데 책이 안 열린" 바로 그 순간이다 — 제품 전체에서 문의가
+            가장 절실한 자리인데, 재시도와 책장 말고 사람에게 닿는 길이 없었다(2026-08-05).
+            약관 8조 ②는 이 상황(기술 장애로 열람 불가)을 **전액 환불 사유**로 규정한다. */}
+        <a
+          href={supportMailtoUrl({ topic: "payment" })}
+          className="text-xs text-muted-foreground underline underline-offset-4"
+        >
+          계속 안 되면 문의하기
+        </a>
       </div>
     );
   }
