@@ -41,7 +41,7 @@ import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/pr
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
-import type { Persona } from "@/lib/voicePersonas";
+import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
 import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
 import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
@@ -246,7 +246,9 @@ const PreviewStory = () => {
   /** 읽기 몰입 — 모바일(세로·가로)에서 하단 컨트롤을 접어 책을 키운다 (2026-07-18 사용자 요청) */
   const [controlsHidden, setControlsHidden] = useState(false);
   // 읽어주기: 페르소나(연속재생·페이지 인덱스는 ReadAloudPlayer가 내부 관리, onPageChange로 책장 넘김)
-  const [persona, setPersona] = useState<Persona>("grandma");
+  // 기본값은 노출 순서의 첫 항목을 따른다(voicePersonas.DEFAULT_PERSONA) — 목록 첫 칸과
+  // 처음 들리는 목소리가 갈리지 않게. 하드코딩("grandma")으로 되돌리지 말 것.
+  const [persona, setPersona] = useState<Persona>(DEFAULT_PERSONA);
   const [readAloudPlaying, setReadAloudPlaying] = useState(false);
   const [readAloudPageNumber, setReadAloudPageNumber] = useState<number | null>(null);
 

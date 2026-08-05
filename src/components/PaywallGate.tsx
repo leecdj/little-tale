@@ -5,7 +5,6 @@ import {
   paywallParentFrame,
   lockedPageNumbers,
   PAYWALL_CTA_ACTION,
-  LOCKED_JOURNEY_BEATS,
   PAYWALL_ASSURANCE_LINE,
 } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
@@ -162,22 +161,10 @@ export const PaywallCtaPanel = ({
       freeShots={freeShots}
       compact={compact}
     />
-    {/* [소유 프레이밍 2026-08-02] 잠긴 구간의 구조 비트 — "남은 16장"이라는 추상을
-        쪽수 붙은 구체로 바꾼다. 결말 노출 0 원칙 준수: 이 라벨들은 모든 책이 공유하는
-        구조 뼈대라 이 책의 사건·결말을 흘리지 않는다(라벨 계약 = paywallCopy.ts). */}
-    {LOCKED_JOURNEY_BEATS.some((b) => b.page > freePages) && (
-      <p
-        className={cn(
-          "text-center text-muted-foreground break-keep leading-relaxed",
-          compact ? "text-[10px]" : "text-[11px]",
-        )}
-      >
-        {LOCKED_JOURNEY_BEATS.filter((b) => b.page > freePages)
-          .map((b) => `${b.page}쪽 ${b.label}`)
-          .join(" · ")}
-        가 기다리고 있어요
-      </p>
-    )}
+    {/* [2026-08-05 편집장 결정] 잠긴 구간 "구조 비트" 티저 한 줄(쪽수 + 분위기 라벨 나열)을
+        삭제했다. 게이트가 이미 증거 스트립·수량 줄로 두 번 말해 세 번째 줄이 겹쳤고, 쪽수는
+        Edge storyStructure를 손으로 베낀 미러라 15장 전환·재저작마다 어긋날 자리였다.
+        되살리려면 상수(paywallCopy)부터 복원한다 — 문구 하드코딩 금지(paywallCopy.test.ts가 막는다). */}
     {/* CTA 광택 — 전환 버튼 하나에만 얹어 정지 화면에서도 "여기를 누르는 것"임을 말하게 한다.
         ⚠️ animate-sheen을 쓰지 않는다: 그건 별도 하이라이트 레이어와 짝지어 설계된 클래스라
         (background-position만 이동), hero 버튼처럼 자체 그라데이션이 있는 면에 직접 얹으면

@@ -11,7 +11,7 @@ import {
   CHECKOUT_VALUE_LINE,
 } from "./checkoutProduct.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
-import { STORYBOOK_PAGE_COUNT } from "./storyConstants.ts";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
 
 test("checkoutDisplayName: 제목+실명 → 《제목》 — {이름} 작가의 동화책", () => {
@@ -70,6 +70,25 @@ test("가치 스택: 수량이 상수를 따른다 (복제 금지 불변식)", (
   assert.ok(joined.includes(`${STORYBOOK_PAGE_COUNT}장`), "삽화 수 = STORYBOOK_PAGE_COUNT");
   assert.ok(joined.includes(`${PERSONA_UI.length}가지`) || joined.includes(`${PERSONA_UI.length}종`),
     "목소리 수 = PERSONA_UI.length");
+  // 부록 수량은 본문과 **다른 상수**다 — includes("5페이지")로 재면 "15페이지"에도 걸려
+  // 통과해 버리므로, 라벨까지 붙은 완전 문구로 잰다. 항목 안쪽 공백은 NBSP다(아래 테스트).
+  assert.ok(CHECKOUT_VALUE_LINE.includes(`낱말놀이\u00A0${APPENDIX_PAGE_COUNT}페이지`),
+    "낱말놀이 수 = APPENDIX_PAGE_COUNT (본문 페이지 수를 복제하지 말 것)");
+});
+
+/**
+ * 왜 테스트인가: 이 줄은 390px 게이트 안에서 접힌다. 항목 안쪽 공백을 일반 공백으로 두면
+ * 한국어 `break-keep`이 그 자리에서 줄을 끊어 마지막 줄에 "소장" 한 단어만 남는다
+ * (2026-08-05 브라우저 실측). 줄바꿈은 항목과 항목 사이에서만 일어나야 한다.
+ */
+test("가치 한 줄: 줄바꿈 지점은 항목 사이뿐 — 항목 안쪽은 NBSP로 묶는다", () => {
+  const SEP = "\u0020·\u0020";
+  const segments = CHECKOUT_VALUE_LINE.split(SEP);
+  assert.ok(segments.length >= 4, "항목 구분자가 사라졌다 — 한 덩어리로 붙으면 줄바꿈이 아예 못 일어난다");
+  for (const seg of segments) {
+    assert.ok(!seg.includes("\u0020"),
+      `항목 "${seg}"에 일반 공백이 있다 — 그 자리에서 줄이 끊겨 단어 고아가 생긴다(NBSP로 묶을 것)`);
+  }
 });
 
 test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 거짓이 된다 (2026-07-31 편집장 결정)", () => {

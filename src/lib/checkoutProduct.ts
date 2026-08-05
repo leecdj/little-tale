@@ -1,4 +1,4 @@
-import { STORYBOOK_PAGE_COUNT } from "./storyConstants.ts";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { PERSONA_UI } from "./voicePersonas.ts";
 
@@ -100,5 +100,26 @@ export function checkoutAccountAddress(email?: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
-/** 페이월 게이트(책 안) 한 줄 압축형 — 게이트는 좁아서 스택 대신 이 줄을 쓴다. */
-export const CHECKOUT_VALUE_LINE = `본문 ${STORYBOOK_PAGE_COUNT}페이지·삽화 ${STORYBOOK_PAGE_COUNT}장 · 목소리 ${PERSONA_UI.length}종 낭독 · 링크 공유 · 평생 소장`;
+/**
+ * 페이월 게이트(책 안) 한 줄 압축형 — 게이트는 좁아서 스택 대신 이 줄을 쓴다.
+ * 앞에 `paywallParentFrame(authorName)`("{이름}의 책")이 붙어 렌더된다(PaywallGate).
+ *
+ * [2026-08-05 편집장 결정] "삽화 N장" → "낱말놀이 N페이지". 게이트는 책 **안**에 있어
+ * 삽화는 바로 위 증거 스트립이 이미 그림으로 보여주고 있고, 낱말놀이는 이 줄 말고는
+ * 어디서도 값으로 세어주지 않았다(결제 시트 `CHECKOUT_VALUE_STACK`은 삽화를 계속 센다).
+ * 🔒 수량은 상수 참조만 — 두 숫자는 서로 다른 상수다(본문 ≠ 부록). 하드코딩 금지.
+ */
+/**
+ * 항목 **안쪽** 공백 — 일반 공백을 쓰면 안 되는 자리다.
+ * 한국어 `break-keep`은 "공백에서만 줄을 끊는다"라, 항목 안 공백이 그대로 개행 지점이 된다.
+ * 390px 실측(2026-08-05)에서 "··· 평생 / 소장"으로 갈라져 마지막 줄에 "소장" 한 단어만 남았다.
+ * NBSP로 묶으면 줄은 항목과 항목 사이(" · ")에서만 끊긴다. 일반 공백으로 되돌리지 말 것.
+ */
+const NB = " ";
+
+export const CHECKOUT_VALUE_LINE = [
+  `본문${NB}${STORYBOOK_PAGE_COUNT}페이지·낱말놀이${NB}${APPENDIX_PAGE_COUNT}페이지`,
+  `목소리${NB}${PERSONA_UI.length}종${NB}낭독`,
+  `링크${NB}공유`,
+  `평생${NB}소장`,
+].join(" · ");

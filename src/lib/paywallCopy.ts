@@ -44,23 +44,13 @@ export function paywallParentFrame(authorName?: string): string {
   return `${name}의 책`;
 }
 
-/**
- * [소유 프레이밍 2026-08-02] 잠긴 구간의 **이야기 구조 비트** — 스포일러 없이 상실을 구체화한다.
- *
- * 왜: "남은 16장"은 추상이라 잃는 느낌이 없다. 그렇다고 페이지 제목·산문을 보여주면
- * **결말 노출 0 원칙**(PaywallGate 참조)을 깬다. 구조 비트는 **모든 책이 공유하는 뼈대**라
- * 무엇을 말해도 이 책의 결말을 흘리지 않으면서, 쪽수가 붙어 구체적으로 읽힌다.
- *
- * ⚠️ 쪽수의 진실은 `supabase/functions/_shared/pipeline/storyStructure.ts`다(절대룰 #7 —
- *    수정 금지, 여기는 **미러**). 프런트 번들이 Edge 코드를 import할 수 없어 값을 복제하고,
- *    동기화는 `paywallCopy.test.ts`의 교차 import 가드가 강제한다(어긋나면 CI RED).
- * ⚠️ 라벨은 결말 중립을 유지할 것 — "누가 이긴다/찾는다" 같은 사건 서술 금지.
+/*
+ * [2026-08-05 편집장 결정] `LOCKED_JOURNEY_BEATS`(잠긴 구간 구조 비트 티저) 삭제.
+ * 페이월 게이트에서 그 줄을 걷어내 소비자가 0이 됐고, 쪽수는 Edge storyStructure를
+ * 손으로 베낀 미러라 15장 전환·재저작마다 어긋날 자리였다(삭제 시점 값은 12/15/19로,
+ * 15페이지 책에서 19쪽은 이미 존재하지 않았다). 되살릴 땐 미러 동기화 가드
+ * (paywallCopy.test.ts의 storyStructure 교차 import)도 함께 복원할 것.
  */
-export const LOCKED_JOURNEY_BEATS = [
-  { page: 12, label: "가장 어두운 순간" },
-  { page: 15, label: "가장 빛나는 순간" },
-  { page: 19, label: "따뜻한 마무리" },
-] as const;
 
 /**
  * 페이월 보증 한 줄 — 결제 **결정 시점**에 안심을 준다.

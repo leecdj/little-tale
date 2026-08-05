@@ -69,36 +69,17 @@ test("페이월 CTA 문구가 두 호출부에서 같은 상수를 쓴다", () =
   }
 });
 
-// ── [소유 프레이밍 2026-08-02] 구조 비트 미러 + 보증 문구 경계 ──
+// ── 보증 문구 경계 ──
+// (구조 비트 티저 3종 가드는 2026-08-05 삭제 — LOCKED_JOURNEY_BEATS 자체가 사라졌다.
+//  페이월에서 쪽수 티저를 되살릴 땐 그 가드들도 함께 복원할 것: paywallCopy.ts 주석 참조.)
 
-test("LOCKED_JOURNEY_BEATS 쪽수는 storyStructure(Edge 단일 소스)의 미러다", async () => {
-  // 프런트 번들은 Edge 코드를 import할 수 없어 값을 복제한다 — 이 테스트가 동기화를 강제한다.
-  // storyStructure가 바뀌면(재저작 등) 여기가 RED가 되고, paywallCopy의 미러를 갱신해야 한다.
-  const beats = await import("./paywallCopy.ts").then((m) => m.LOCKED_JOURNEY_BEATS);
-  const ss = await import("../../supabase/functions/_shared/pipeline/storyStructure.ts");
-  assert.deepEqual(
-    beats.map((b) => b.page),
-    [ss.DARKEST_PAGE, ss.CLIMAX_PAGE, ss.CIRCLE_BACK_PAGE],
-    "쪽수 미러가 storyStructure와 어긋났다 — paywallCopy.LOCKED_JOURNEY_BEATS를 갱신할 것",
-  );
-});
-
-test("구조 비트는 전부 무료 구간 밖이다 (무료 쪽수를 '기다린다'고 팔면 거짓)", async () => {
-  const { LOCKED_JOURNEY_BEATS } = await import("./paywallCopy.ts");
-  const { FREE_PREVIEW_PAGES } = await import("./storyConstants.ts");
-  for (const b of LOCKED_JOURNEY_BEATS) {
-    assert.ok(b.page > FREE_PREVIEW_PAGES, `${b.page}쪽(${b.label})은 무료 구간 안이다 — 티저에서 빼거나 필터를 확인할 것`);
-  }
-});
-
-test("구조 비트 라벨은 결말 중립이다 (사건 서술 금지 — 결말 노출 0 원칙)", async () => {
-  const { LOCKED_JOURNEY_BEATS } = await import("./paywallCopy.ts");
-  // 사건을 서술하는 동사·명사가 라벨에 들어오면 특정 책의 결말을 흘리기 시작한다.
-  const SPOILER_WORDS = ["찾", "구하", "이기", "만나", "돌아오", "성공", "발견"];
-  for (const b of LOCKED_JOURNEY_BEATS) {
-    for (const w of SPOILER_WORDS) {
-      assert.ok(!b.label.includes(w), `라벨 "${b.label}"에 사건 서술("${w}")이 들어왔다 — 구조 비트는 분위기까지만`);
-    }
+test("페이월 게이트에 쪽수 구조 비트가 하드코딩되지 않는다 (삭제한 티저의 부활 경로 차단)", () => {
+  const src = readFileSync(new URL("../../src/components/PaywallGate.tsx", import.meta.url), "utf8");
+  for (const banned of ["가장 어두운 순간", "가장 빛나는 순간", "따뜻한 마무리"]) {
+    assert.ok(
+      !src.includes(banned),
+      `PaywallGate에 구조 비트 문구("${banned}")가 하드코딩됐다 — 되살리려면 상수부터 복원할 것`,
+    );
   }
 });
 
