@@ -531,3 +531,26 @@ test("SHOT_BY_PAGE: 역할이 요구하는 거리 — 무대는 넓게, 마음�
   assert.equal(shotAt(13), "close", "p13 회수 = 손끝과 물건");
   assert.equal(shotAt(15), "establishing", "p15 작별 = 저녁빛을 넓게");
 });
+
+// ── 무대 4단계 (2026-08-05) ──
+// 배경이 2개뿐이면 같은 곳을 15번 그린다 — 편집장 렌더 검수에서 확인된 "이미지가 비슷하다"의 원인.
+// 저작이 끝난 테마는 **4단계 이상**이고, 전환 자리가 규격(p1-5 / p6-7 / p8-12 / p13-15)을 따른다.
+test("무대 4단계 — 저작 완료 테마는 15장이 네 곳을 지난다", async () => {
+  const { sceneColumnsFor } = await import("./companionSceneColumns.ts");
+  for (const theme of ["nature", "growth"]) {
+    for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
+      const cols = sceneColumnsFor(theme, seed, br)!;
+      const seq = Array.from({ length: 15 }, (_, i) => cols[i + 1]?.scenery);
+      const tag = `${theme} s${seed}${br ? "B" : "A"}`;
+      assert.equal(new Set(seq).size, 4, `${tag}: 무대 ${new Set(seq).size}개 (4 기대)`);
+      // 전환 자리 — 이동(p6)과 본 무대(p8)와 돌아옴(p13)에서만 바뀐다.
+      assert.notEqual(seq[5], seq[4], `${tag}: p6에서 무대가 안 바뀐다(이동)`);
+      assert.notEqual(seq[7], seq[6], `${tag}: p8에서 무대가 안 바뀐다(본 무대)`);
+      assert.notEqual(seq[12], seq[11], `${tag}: p13에서 무대가 안 바뀐다(돌아옴)`);
+      // 그 밖의 쪽에서는 안 바뀐다 — 한 장면 안에서 배경이 튀면 같은 책으로 안 읽힌다.
+      for (const i of [1, 2, 3, 4, 6, 8, 9, 10, 11, 13, 14]) {
+        assert.equal(seq[i], seq[i - 1], `${tag}: p${i + 1}에서 무대가 튄다`);
+      }
+    }
+  }
+});
