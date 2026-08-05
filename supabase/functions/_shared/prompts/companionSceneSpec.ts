@@ -24,7 +24,10 @@ export const SCENE_SHOTS: ReadonlySet<SceneShot> = new Set(SHOT_VALUES);
 /** 인물이 없는 샷 — cast 0이 **정상**인 유일한 경우. */
 export const OBJECT_SHOT: SceneShot = "object";
 
-const CROWD_VALUES = ["none", "distant-few"] as const;
+// [W1 2026-08-05] "nearby-group" 추가 — 산문이 부른 사람들이 **장면에 참여**하는 쪽이 있다.
+//   우정 s2 p11 "아이들이 이름을 크게 불러 줬지요"는 멀리 흐릿해선 안 된다.
+//   distant-few(먼 배경)와 다르다: 가까이 있고 반응하지만, 얼굴은 흐리게 두어 주인공을 안 가린다.
+const CROWD_VALUES = ["none", "distant-few", "nearby-group"] as const;
 export type SceneCrowd = (typeof CROWD_VALUES)[number];
 /** isValidSceneSpec의 crowd 화이트리스트 — CROWD_VALUES에서 파생 */
 export const SCENE_CROWDS: ReadonlySet<SceneCrowd> = new Set(CROWD_VALUES);
@@ -231,9 +234,55 @@ const SUBJECT_BY_PAGE: Partial<Record<number, SceneCastRef>> = { 9: "helpee" };
 export const SUBJECT_LOCK_NOTE =
   "the events in SCENE ACTION happen to THIS character (NOT to the main character)";
 
+/**
+ * 군중 (2026-08-05) — W1·W2.
+ *
+ * ## 무엇이 잘못돼 있었나
+ * 군중은 **책당 p12(축하) 한 쪽**만 켜져 있었고, 기본값 `none`의 프롬프트가
+ * "The setting is EMPTY… draw it deserted"라고 아주 세게 못박는다(옛 파일럿에서 배경 동물이
+ * 새던 걸 막느라 강해진 문구). 그래서 **산문이 사람을 불러도 그림이 비웠다** —
+ *   "잔디밭에 아이들이 소복하게 모여 있었어요"(우정 s2A p6) → 텅 빈 잔디밭
+ *   "관객석에서 우레 같은 손뼉이 터졌답니다"(성장 s1 p11, 절정) → 빈 객석
+ * 48권 전수에서 이 충돌이 14쪽. 그리고 26/48권은 등장인물이 주인공+조력자 둘뿐이다.
+ *
+ * ## W1 — 산문이 부른 쪽
+ * 그 쪽 본문에 사람 무리가 실제로 나오는 자리만 켠다(아래 표). 저작이 근거다.
+ *
+ * ## W2 — 공공장소는 원래 사람이 있다
+ * 놀이터·운동장·도서관·무대는 사람이 오가는 곳이다. 멀리 작게 상시 배치해
+ * "세상에 사람이 산다"를 만든다. 집·야생·마법 공간은 대상이 아니다.
+ */
+const CROWD_PAGES: Record<string, Record<number, Partial<Record<number, SceneCrowd>>>> = {
+  friendship: {
+    1: { 6: "nearby-group" },                                        // 모래밭이 아이들로 북적북적
+    2: { 1: "nearby-group", 6: "nearby-group", 11: "nearby-group" }, // 팀을 나눔 · 소복하게 모임 · 이름을 불러 줌
+    3: { 1: "nearby-group", 3: "nearby-group" },                     // 옹기종기 모여 앉음 · 아이들 사이에서 소리
+  },
+  growth: {
+    1: { 11: "nearby-group" },                                       // 관객석에서 우레 같은 손뼉 — 절정
+  },
+};
+
+/** W2 대상 — 사람이 오가는 곳(배경 이름 기준). 집·야생·마법 공간은 뺀다. */
+const PUBLIC_PLACES = new Set([
+  "놀이터", "나무 아지트", "잔디 운동장", "소풍 언덕",   // 우정
+  "도서관", "작은 무대", "미술 교실", "자전거 동산",     // 성장
+]);
+
+/** 그 쪽의 군중. W1(저작) > W2(공공장소 상시) > 기존 축하 쪽 > none. */
+function crowdFor(page: number, theme?: string, seed?: number, background?: string): SceneCrowd {
+  const authored = theme !== undefined && seed !== undefined ? CROWD_PAGES[theme]?.[seed]?.[page] : undefined;
+  if (authored) return authored;
+  if (background && PUBLIC_PLACES.has(background)) return "distant-few";
+  return CROWD_BY_PAGE[page] ?? "none";
+}
+
 export function buildSceneSpecForPage(page: number, opts: {
   /** [V1] 그 시드의 곁가지 생물(critterFor). 없으면 블록 미탑재. */
   critter?: string;
+  /** [W1] 군중 판정에 쓴다 — 저작된 군중 쪽은 (theme, seed)로 찾는다. */
+  theme?: string;
+  seed?: number;
   beat: string;
   /**
    * [D19 2026-08-04] **아이가 읽는 글.** 있으면 이것이 장면의 진실이고, beat는 폴백이다.
@@ -284,7 +333,7 @@ export function buildSceneSpecForPage(page: number, opts: {
     // D19 — 아이가 읽는 글이 곧 그려진다. 미저작이면 beat 폴백.
     action: sceneSafe(opts.storyText?.trim() || opts.beat),
     place: opts.background,
-    crowd: CROWD_BY_PAGE[page] ?? "none",
+    crowd: crowdFor(page, opts.theme, opts.seed, opts.background),
     // 카메라 — 쪽 역할이 요구하는 거리. 미지정 쪽은 키를 생략해 현행 기본 샷을 유지한다.
     ...(SHOT_BY_PAGE[page] ? { shot: SHOT_BY_PAGE[page] } : {}),
     emotion: opts.emotion,

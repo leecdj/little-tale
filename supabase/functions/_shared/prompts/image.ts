@@ -377,6 +377,14 @@ export function buildSceneBlock(
     spec.cast.length === 0
       ? `BACKGROUND CROWD: NONE — no people, animals, or figures anywhere in the frame,
 including the far background. The frame contains the object and its surroundings only.`
+      : spec.crowd === "nearby-group"
+      // [W1 2026-08-05] 산문이 부른 사람들이 **장면에 참여**하는 쪽. 멀리 흐릿(distant-few)과 다르다 —
+      //   "아이들이 이름을 크게 불러 줬지요"를 먼 배경으로 그리면 그 문장이 거짓이 된다.
+      //   대신 얼굴은 흐리게 둬서 참조 초상이 있는 주인공·조력자를 가리지 않는다.
+      ? `BACKGROUND CROWD: a small group of other children is present in this scene, close enough to be part of it —
+they react to what happens (watching, clapping, calling out) but stay behind and around the SCENE CAST.
+Keep their faces soft and unfocused, and never let them overlap or hide the listed cast.
+They are extras, not characters: no one in this group gets a detailed face or a name.`
       : spec.crowd === "distant-few"
       ? "BACKGROUND CROWD: a few tiny, blurred figures far in the distance are allowed — no faces, no focus."
       : `BACKGROUND CROWD: NONE — beyond the SCENE CAST listed above, NO additional characters anywhere.
