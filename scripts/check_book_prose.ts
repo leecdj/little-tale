@@ -109,6 +109,15 @@ export function checkProse(input: {
     out.push({ level: "BLOCK", gate: "미허용 토큰", detail: `${[...new Set(strayToken)].join(", ")} — 원시 문자열이 책에 샌다` });
   }
 
+  // ── BLOCK 2-a2. 조력자 합류 = p5 고정 (전 48권 불변식, 2026-08-06 실측 48/48) ──
+  // p1~p4는 조력자 미등장 구간: p1·p2는 빌드가 %HELPER%를 치환하지 않아 원시 토큰이 책에 새고
+  // (companionBookProse.test.ts 누수 게이트), p3·p4에 등장하면 크램핑(후속 소재 유출)이다.
+  for (let i = 0; i < 4 && i < pages.length; i++) {
+    if (pages[i].includes("%HELPER")) {
+      out.push({ level: "BLOCK", gate: "조력자 조기 등장", detail: `p${i + 1}에 %HELPER% — 조력자 합류는 p5(결심)부터` });
+    }
+  }
+
   // ── BLOCK 2-b. 조력자 신체·소지품 지목 금지 ──
   // %HELPER_%는 **시드마다 2종 중 아이가 고른 것**으로 치환된다(helperPairForSeed).
   // 산문이 한쪽 종의 몸("내 코는", "네 날개 덕분에")이나 소지품("%HELPER_가% 든 등불")을
@@ -272,6 +281,20 @@ export function checkProse(input: {
   const ratio = orphans / Math.max(1, nouns.size);
   if (ratio > 0.85) {
     out.push({ level: "WARN", gate: "고아 명사", detail: `${(ratio * 100).toFixed(0)}% — 한 번 쓰고 버리는 명사가 많다(R9)` });
+  }
+
+  // ── BLOCK 6. 분량 예산 — 편집장 v2 (2026-08-06: 쪽당 4~7줄 · 공백 제외 90자, 1차 다이어트 과함 판정으로 사이값) ──
+  // 실측: 시중 4~8세 그림책(사과가 쿵·달님 안녕 급) 쪽당 ~30~70자인데 우리 책은 ~106자로
+  // 1.5~2배 — "너무 길고 어렵다"(편집장). 지금까지 모든 저작 장치(후렴·단서·감정 비트·
+  // 필수 낱말)가 더하기만 했고 총량 상한이 없어서 부푼 것이다. 목표는 3~6줄·80자,
+  // 게이트는 숨통(1줄·12자)을 두고 차단한다 — 목표 초과~상한 사이는 경고.
+  for (const [i, page] of pages.entries()) {
+    const n = linesOf(page).length;
+    const chars = page.replace(/[\s%{}A-Z_:가-힣]*?%|\{[^}]+\}/g, "").replace(/\s/g, "").length;
+    if (n > 8) out.push({ level: "BLOCK", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 — 목표 4~7, 상한 8` });
+    else if (n > 7) out.push({ level: "WARN", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 (목표 ≤7)` });
+    if (chars > 102) out.push({ level: "BLOCK", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 — 목표 ≤90, 상한 102` });
+    else if (chars > 90) out.push({ level: "WARN", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 (목표 ≤90)` });
   }
 
   // ── WARN 6. 소품 명사 과반복 (구조 기준 §3-④ · 2026-08-05) ──
