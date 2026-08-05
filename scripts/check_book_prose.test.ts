@@ -31,8 +31,12 @@ test("깨끗한 산문은 차단 0건", () => {
 });
 
 test("부록 표제어가 빠지면 차단한다 — '내 책 낱말' 주장이 거짓이 되는 지점", () => {
-  const pages = base.pages.map((p) => p.replace("질퍽질퍽 ", ""));
-  assert.ok(gatesOf(checkProse({ ...base, pages }), "BLOCK").includes("부록 낱말"));
+  // [구조 기준 §3-② 2026-08-05] 게이트가 풀 20개 → **뽑힌 5개**로 좁혀졌다(균질화 해제).
+  // 그래서 뽑히지 않는 낱말(질퍽질퍽)을 지워도 통과하고, 뽑힌 낱말(찰방찰방)을 지우면 막힌다.
+  const passing = base.pages.map((p) => p.replace("질퍽질퍽 ", ""));
+  assert.ok(!gatesOf(checkProse({ ...base, pages: passing }), "BLOCK").some((g) => g.startsWith("부록 낱말")));
+  const failing = base.pages.map((p) => p.replace("찰방찰방!", "첨벙!"));
+  assert.ok(gatesOf(checkProse({ ...base, pages: failing }), "BLOCK").includes("부록 낱말(뽑힌 5)"));
 });
 
 test("아이 선택 슬롯이 빠지면 차단한다 — 읽어서는 못 잡는 손실", () => {
@@ -86,8 +90,8 @@ test("허용 토큰 목록이 companionBook.ts 치환과 같다", () => {
 // 한 권씩 보면 전부 통과하는데, 32권이 죄다 "이제 갈 시간이었어요."로 13장을 열고 있었다.
 test("checkCorpus — 13장 첫 줄이 겹치는 책이 있으면 차단한다", () => {
   const dup = checkCorpus([
-    { label: "자연 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n뒷줄", "y", "z"] },
-    { label: "모험 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n다른 뒷줄", "y", "z"] },
+    { label: "자연 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n뒷줄", "y", "z1"] },
+    { label: "모험 s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n다른 뒷줄", "y", "z2"] },
   ]);
   assert.equal(dup.length, 1);
   assert.equal(dup[0].gate, "13장 첫 줄 중복");
@@ -96,8 +100,27 @@ test("checkCorpus — 13장 첫 줄이 겹치는 책이 있으면 차단한다",
   // 음성 대조 — 첫 줄이 다르면 뒷줄이 같아도 통과한다
   assert.deepEqual(
     checkCorpus([
-      { label: "A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n같은 뒷줄", "y", "z"] },
-      { label: "B", pages: [...Array(12).fill("x"), "언덕을 내려가는 길이었어요.\n같은 뒷줄", "y", "z"] },
+      { label: "A s0A", pages: [...Array(12).fill("x"), "집으로 돌아가는 길이었어요.\n같은 뒷줄", "y", "z1"] },
+      { label: "B s0A", pages: [...Array(12).fill("x"), "언덕을 내려가는 길이었어요.\n같은 뒷줄", "y", "z2"] },
+    ]),
+    [],
+  );
+});
+
+test("checkCorpus — 15장 첫 줄은 테마가 다르면 차단, 같은 테마 안은 허용 (구조 기준 §3-③)", () => {
+  // 다른 테마가 같은 클로징으로 열림 = 공용 틀이 새는 것 → 차단
+  const cross = checkCorpus([
+    { label: "adventure s2A", pages: [...Array(12).fill("x"), "a", "y", "언덕에 저녁빛이 내려앉았어요.\n잘 자!"] },
+    { label: "friendship s3A", pages: [...Array(12).fill("x"), "b", "y", "언덕에 저녁빛이 내려앉았어요.\n잘 가!"] },
+  ]);
+  assert.equal(cross.length, 1);
+  assert.equal(cross[0].gate, "15장 첫 줄 테마 간 중복");
+
+  // 같은 테마 안(같은 시드 A/B 공유)은 저작 재량 → 통과
+  assert.deepEqual(
+    checkCorpus([
+      { label: "adventure s0A", pages: [...Array(12).fill("x"), "a", "y", "산책길에 저녁빛이 내려앉았어요."] },
+      { label: "adventure s0B", pages: [...Array(12).fill("x"), "b", "y", "산책길에 저녁빛이 내려앉았어요."] },
     ]),
     [],
   );

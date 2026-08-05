@@ -15,6 +15,7 @@
  * 경고(WARN)  = 문체 드리프트 감시. 좋은 예외를 죽이지 않으려고 차단하지 않는다.
  */
 import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDictionary.ts";
+import { selectAppendixWords } from "../src/lib/appendix/selectAppendixWords.ts";
 import { bookBodyProseFor, introProseFor, playProseFor } from "../supabase/functions/_shared/prompts/companionBookProse.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 
@@ -73,20 +74,26 @@ export function checkProse(input: {
   const lines = pages.flatMap(linesOf);
   const narration = lines.filter((l) => endingForm(l) !== "대사");
 
-  // ── BLOCK 1. 부록 낱말 실재 (p1~15 전체가 아이가 읽는 책이다) ──
+  // ── BLOCK 1. 부록 낱말 실재 — **뽑힌 5개만** (구조 기준 §3-② · 2026-08-05) ──
+  // 옛 게이트는 풀 전체(고유 10 + 범용 10)를 **모든 책**에 요구했다. 그래서 "쿵쾅쿵쾅·
+  // 씩씩하게·다행이야"가 48권 전부에 있었다 — 부록이 실제로 쓰는 건 권당 5개
+  // (selectAppendixWords)뿐인데 게이트가 프록시로 넓어져 문체를 균질화했다(Goodhart).
+  // 계약의 실체는 "부록이 보여 주는 낱말은 그 책에 있다"이므로 뽑힌 5개만 요구한다.
+  // 풀 전체의 진실성(그림·gloss가 낡지 않게)은 wordDictionary.test.ts의 A∪B 연합 게이트가 지킨다.
   const dict = [...distinctiveWordsFor(theme, background, branch), ...universalWords()];
-  if (dict.length === 0) {
+  const sel = selectAppendixWords({ theme, background, branch: branch ?? 0 });
+  if (!sel) {
     out.push({ level: "WARN", gate: "낱말사전", detail: `${theme}/${background} 사전 없음 — 낱말 게이트 건너뜀` });
   } else {
-    const missing = dict.filter((w) => !full.includes(w.word));
+    const missing = sel.all.filter((w) => !full.includes(w.word));
     if (missing.length) {
       out.push({
-        level: "BLOCK", gate: "부록 낱말",
-        detail: `${missing.length}/${dict.length} 소실 → ${missing.map((w) => w.word).join(", ")}`,
+        level: "BLOCK", gate: "부록 낱말(뽑힌 5)",
+        detail: `${missing.length}/5 소실 → ${missing.map((w) => w.word).join(", ")}`,
       });
     }
-    // 조각 게임(부록 슬롯 3) 성립 조건 — 3음절 이상이 3개 이상 살아 있어야 한다.
-    const long = dict.filter((w) => w.syllables.length >= 3 && full.includes(w.word));
+    // 조각 게임(부록 슬롯 3) 성립 조건 — 뽑힌 5개 중 3음절 이상이 3개 이상 살아 있어야 한다.
+    const long = sel.all.filter((w) => w.syllables.length >= 3 && full.includes(w.word));
     if (long.length < 3) {
       out.push({ level: "BLOCK", gate: "3음절+", detail: `살아있는 3음절+ 낱말 ${long.length}개 (필요 3)` });
     }
@@ -267,6 +274,26 @@ export function checkProse(input: {
     out.push({ level: "WARN", gate: "고아 명사", detail: `${(ratio * 100).toFixed(0)}% — 한 번 쓰고 버리는 명사가 많다(R9)` });
   }
 
+  // ── WARN 6. 소품 명사 과반복 (구조 기준 §3-④ · 2026-08-05) ──
+  // 편집장 실지적: 조약돌이 한 권에서 5쪽 등장 — 설계 안 된 반복은 후렴이 아니라 소음이다.
+  // 위 nouns 집계는 **대사(따옴표)를 걷어낸 서술문**만 세므로 후렴(외침·대사)은 자동 면제된다.
+  // 조사 붙은 어절("토끼가")과 어간("토끼")이 따로 잡히므로 꼬리 조사 1자를 떼어 합산하고,
+  // 인물·수사·기능어(아기·둘·셋 등)는 소품이 아니라 뺀다. 기준 문서는 "3쪽+"라 했지만
+  // 목표 사물(보물·연·지도)은 서사상 3~4쪽에 정당하게 걸린다 — 5쪽 이상만 경고(자문용, 차단 아님).
+  const NOT_PROP = new Set("아기 토끼 둘은 셋은 하나씩 커다란 무언가 이번 그때 아침 저녁 하늘 바람 소리 빨간 노란 파란 초록 하얀 까만".split(" "));
+  const JOSA_TAIL = /[이가은는을를에의도와과로]$/;
+  const stems = new Map<string, number>();
+  for (const [n, c] of nouns) {
+    let stem = n;
+    if (stem.length >= 3 && JOSA_TAIL.test(stem)) stem = stem.slice(0, -1);
+    if (NOT_PROP.has(stem) || NOT_PROP.has(n) || STOP.has(stem)) continue;
+    stems.set(stem, Math.max(stems.get(stem) ?? 0, c));
+  }
+  const crowded = [...stems].filter(([, c]) => c >= 5).map(([n, c]) => `${n}(${c}쪽)`);
+  if (crowded.length) {
+    out.push({ level: "WARN", gate: "소품 반복", detail: `${crowded.join(", ")} — 후렴이 아니면 반복은 소음이다` });
+  }
+
   return out;
 }
 
@@ -286,13 +313,34 @@ export function checkCorpus(books: Array<{ label: string; pages: string[] }>): F
     if (!first) continue;
     byOpener.set(first, [...(byOpener.get(first) ?? []), b.label]);
   }
-  return [...byOpener.entries()]
+  const out: Finding[] = [...byOpener.entries()]
     .filter(([, labels]) => labels.length > 1)
     .map(([opener, labels]) => ({
       level: "BLOCK" as const,
       gate: "13장 첫 줄 중복",
       detail: `"${opener}" — ${labels.join(", ")}`,
     }));
+
+  // ── 15장(작별) 첫 줄 — 테마 간 중복 차단 (구조 기준 §3-③·§5 · 2026-08-05) ──
+  // "저녁빛이 내려앉았어요…잘 자!"가 전 테마 공용 틀이었다(편집장 지적 "마지막 페이지도 그렇고").
+  // 클로징은 테마 전용 문형이므로 **다른 테마끼리** 같은 첫 줄이면 템플릿이 새는 것이다.
+  // 같은 테마 안(특히 같은 시드 A/B)의 공유는 저작 재량으로 남긴다.
+  const byP15 = new Map<string, Set<string>>();
+  for (const b of books) {
+    const first = (b.pages[14] ?? "").split("\n")[0]?.trim();
+    if (!first) continue;
+    const theme = b.label.split(/[\s.]/)[0];
+    byP15.set(first, (byP15.get(first) ?? new Set()).add(theme));
+  }
+  for (const [opener, themes] of byP15) {
+    if (themes.size > 1) {
+      out.push({
+        level: "BLOCK", gate: "15장 첫 줄 테마 간 중복",
+        detail: `"${opener}" — ${[...themes].join(", ")}`,
+      });
+    }
+  }
+  return out;
 }
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
