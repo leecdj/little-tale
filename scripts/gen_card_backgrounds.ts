@@ -115,19 +115,32 @@ function cardContext(theme: string, id: string): string {
   const cs = id.match(/^[a-z]+\.cs(\d+)\.s\d$/);
   const moment = cs ? CRISIS_Q.get(`${theme}.cs${cs[1]}`) : undefined;
   if (!caption && !moment) return "";
+  // 🔴 회귀(2026-08-05 자연 배치 36/48) — 한글 문구를 따옴표로 주자 모델이 그걸 **말풍선으로 그렸다**.
+  //   화풍 규칙에 "글자 금지"가 있어도, 그릴 글자를 손에 쥐여 주면 진다. 이모지를 떼고, 이 덩어리가
+  //   그림 재료가 아니라 지시라는 것을 앞뒤로 못 박는다. 금지는 프롬프트 맨 끝에서 한 번 더 한다.
+  const plain = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").trim();
   return (
+    `--- BACKGROUND INFORMATION FOR YOU. THIS IS NOT SOMETHING TO DRAW. ---\n` +
     `This picture is a choice card — a child taps it to choose what to do next in the story.\n` +
-    (caption ? `Its caption reads (Korean): "${caption}"\n` : ``) +
-    (moment ? `The moment in the story is: "${moment}"\n` : ``) +
-    `Every character the caption and the moment refer to must be visible in the picture — if the caption or ` +
-    `the moment names someone the reference image does not show, draw them in. What the caption describes ` +
-    `must be readable at a glance.\n\n`
+    (caption ? `What this choice means: ${plain(caption)}\n` : ``) +
+    (moment ? `What is happening right now: ${plain(moment)}\n` : ``) +
+    `Use these two lines ONLY to work out who has to be in the picture and what is going on. If they name ` +
+    `someone the reference image does not show, draw that character in.\n` +
+    `These lines are Korean notes written for you. They must NEVER appear in the artwork — no speech bubble, ` +
+    `no caption, no label, no sign, no writing of any kind.\n` +
+    `--- END OF BACKGROUND INFORMATION ---\n\n`
   );
 }
 
 const NO_FRAME =
   `The artwork must bleed all the way to all four edges. Do NOT draw a border, a frame, an outline, ` +
   `a rounded card shape, or any margin around the edge of the image.`;
+
+/** 맨 끝에 한 번 더 — 화풍 규칙(맨 앞)의 금지만으론 카드 문구를 준 뒤에 졌다(자연 배치 36/48). */
+const NO_TEXT =
+  `FINALLY, AND MOST IMPORTANTLY — NO WRITING: the finished picture contains no letters, no words, no ` +
+  `numbers, no speech bubbles, no thought bubbles, no captions, no labels, no signs and no banners, in ` +
+  `Korean or in any other language. Nothing in this image is readable as text.`;
 
 /**
  * 🔴 편집장 반려(2026-08-04) — 카드가 "배경 위에 스티커를 붙인 것"으로 읽혀 기존 언덕만 못했다.
@@ -173,7 +186,13 @@ const sceneRules = (hillNative: boolean) =>
       `clearly and at a readable size. Put a real landscape in the distance behind them. ` +
       `CRITICAL: do NOT draw the child standing on a bare smooth green mound against a flat pastel gradient ` +
       `sky with one small white cloud in the corner and nothing else in the frame — that empty filler hill is ` +
-      `exactly what this picture is replacing\n`
+      `exactly what this picture is replacing\n` +
+      // 🔴 검수 반려(growth.3, 3장) "언덕이 2개가 있어 기존 언덕을 가져와서" — 원본이 인물과 함께
+      //   그려 넣은 둔덕이 새 언덕 **위에** 또 얹혔다. 개수로 못 박아야 빠진다.
+      `- there is exactly ONE hill or slope of ground in this picture. The child stands directly on the real ` +
+      `ground of this place, never on a second smaller green mound of their own drawn on top of it. If the ` +
+      `reference shows a little mound under the child's feet, delete it — it is leftover from the old blank ` +
+      `background, not a prop\n`
     : `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n`) +
   // 🔴 편집장 반려(검수 1차) — "물이 중복되잖아". 원본 카드는 배경이 없어서 인물이 딛는 물·흙·낙엽을
   //    **인물과 한 덩어리로** 그려 넣었다. 그걸 소품으로 알고 보존하면 새 배경의 강물 위에
@@ -286,7 +305,10 @@ const WORLDS: Record<string, World> = {
   "family.0": {
     day: "a cozy living room, a soft fabric sofa, a low wooden table, a rug, a wall calendar with a red star sticker, warm daylight from a window",
     crisisA: "a cozy living room ceiling and upper wall, a balloon drifting up near the ceiling light, the sofa and shelves seen from below, warm indoor light",
-    crisisB: "the underside of a living room sofa, wooden sofa legs and a narrow shadowy gap above the rug, dust-soft floor, warm dim indoor light",
+    // [검수 반려 2026-08-05 · 4장] "배경이 이상해 상단에 뭐가 있는 거야, 거실처럼 보여야지" —
+    //   소파 **밑면**만 저작했더니 화면 위쪽이 정체불명의 덩어리가 됐다. 카드 4장이 전부 소파를
+    //   들거나 미는 동작이라 바닥에 엎드린 시점이 아니라 **거실에 서서 보는 시점**이어야 한다.
+    crisisB: "a cozy living room seen from normal standing height so the room reads at once — the fabric sofa in full view with its wooden legs and the narrow shadowy gap underneath it, a rug in front, a low wooden table, a wall with a window and warm daylight behind. The whole upper half of the picture is ordinary living room: wall, window, shelves. Never show only the underside of the sofa filling the frame",
     dusk: "the same living room in the evening, a warm lamp on, deep orange sunset light through the window, soft shadows across the sofa and rug",
   },
   "family.1": {
@@ -699,6 +721,59 @@ const NOTES: Record<string, string> = {
     "must be sitting on the bird. Do NOT leave a large area of empty flat sky, and do NOT draw the rocks as a " +
     "small floating island with white edges — they are the real ground of this place",
 
+  // ── [검수 반려 2026-08-05 · 가족] ───────────────────────────────────────────
+  "family.explore.0.a":
+    "the child looks straight AT THE TEDDY BEAR — head turned and eyes clearly aimed at it — while it lies " +
+    "wedged in the narrow gap under the sofa with one paw sticking out. The child is crouching or leaning " +
+    "down toward it. Do NOT have the child look at the viewer or off to one side",
+  "family.cs5.s1":
+    "there is exactly ONE father in this picture. He and the child are together pushing the stuck teddy bear " +
+    "out from under the sofa. Never draw two fathers, a twin, or a second grown man anywhere in the frame",
+  "family.cs5.s3":
+    "the father and the child LIFT THE WHOLE SOFA — their hands grip the sofa's own frame near its wooden " +
+    "legs and one side of the sofa is tilted up off the rug, with the stuck teddy bear visible in the gap " +
+    "underneath. They are NOT holding a cushion, a pillow or a blanket — the thing being lifted is the sofa " +
+    "itself, and it must clearly be off the floor",
+  "family.ep2.obstacle.b":
+    "the spray of water from the watering can arcs across the path and the sunlight turns it into a RAINBOW — " +
+    "the falling water itself is rainbow-coloured, a curved band of red, orange, yellow, green, blue and " +
+    "violet water. The child is slipping through a gap in that rainbow-coloured spray, passing between its " +
+    "bands with the water arcing over and around them. The rainbow and the water are the same thing, not two " +
+    "separate objects",
+  "family.ep2.mid1.b":
+    "draw the WHOLE body of the grown-up giving the shoulder ride — head, torso, both legs and both feet " +
+    "standing on the ground — with the child sitting on their shoulders reaching up toward the high doorbell. " +
+    "Frame the picture so nobody is cropped: the grown-up's feet and the ground under them are inside the " +
+    "picture. Never cut the grown-up off at the waist or below",
+  "family.cs9.s2":
+    "the ball must be clearly visible: a bright round ball rolling along the ground between the child and the " +
+    "neighbour's dog, with the child's hand just released from it. The ball is large enough to read at a " +
+    "glance and is not hidden behind anyone",
+
+  // ── [검수 반려 2026-08-05 · 성장] ───────────────────────────────────────────
+  "growth.ep3.mid1.b":
+    "the child is RESTING partway up the slope — stopped, standing off the bike or sitting on the grass " +
+    "beside it, one hand on the handlebar, catching their breath with a puffing face and a small smile. The " +
+    "rest itself must be readable: they are clearly not pedalling or pushing at this moment",
+  "growth.cs22.s3":
+    "the child looks straight AHEAD at a landmark far up the track — a single tree standing at the top of the " +
+    "slope, with a small red flag near it — and rides toward it with their eyes fixed on that tree. The tree " +
+    "must be in the picture and must be what the child is looking at. Do NOT have the child look at another " +
+    "person, at a companion or at the viewer",
+  "growth.cs23.s2":
+    "one single continuous bike path runs up the grassy slope from the bottom of the frame to the crest, and " +
+    "the child and the older brother stand on that path catching their breath together, hands on knees. " +
+    "The path and the hill are one place: the path lies ON the slope and follows it. Do NOT draw a separate " +
+    "stretch of road and a separate hill side by side, and do NOT draw a second slope",
+  "growth.cs23.s3":
+    "there is exactly ONE hill in this picture. The child and their friend stand on the real slope, pointing " +
+    "up toward the flag at its crest as they set their goal. Delete any small green mound drawn under their " +
+    "feet — it is leftover from the old blank background, not a prop. Never draw two hills",
+  "growth.ep3.bye1.a":
+    "there is exactly ONE hill in this picture. The child stands at the top of that single slope with one arm " +
+    "raised, promising to come back. Delete any small green mound under their feet — it is leftover from the " +
+    "old blank background. Never draw a second hill or a mound on top of the hill",
+
   // ── [검수 반려 2026-08-05 · 배치 2 마법] ────────────────────────────────────
   // cs5 세 장은 같은 결함이다: 위기가 "우는 요정을 웃게 하기"인데 **웃을 요정이 그림에 없다**.
   //   원본 823장부터 없었고(이 파이프라인이 만든 결함이 아니다) 장면 규칙의 "등장인물 수를 세라"가
@@ -937,7 +1012,7 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
       ? `IMPORTANT — the reference image gets this moment wrong. Keep the same characters and art style, ` +
         `but draw this action instead: ${NOTES[id]}.\n\n`
       : "") +
-    `${sceneRules(HILL_NATIVE.has(`${theme}.${seed}`))}\n${NO_FRAME}`;
+    `${sceneRules(HILL_NATIVE.has(`${theme}.${seed}`))}\n${NO_FRAME}\n${NO_TEXT}`;
   const png = await callGemini([
     { inlineData: { mimeType: "image/webp", data: readFileSync(selfPath).toString("base64") } },
     { text: prompt },
