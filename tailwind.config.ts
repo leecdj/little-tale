@@ -1,33 +1,10 @@
 import type { Config } from "tailwindcss";
-
-/**
- * [조각 극장] 조각 한 장의 궤도 순회 — **회전을 쓰지 않는다**.
- *
- * 옛 구조는 래퍼를 rotate(360deg)로 돌리고 카드를 rotate(-360deg)로 되돌려 수평을 지켰다.
- * 두 애니메이션이 같은 시각에 시작한다는 가정 위에 서 있어서, 둘 중 하나만 재시작하면
- * (리마운트·HMR·display:none 복귀) 위상이 어긋나 **카드가 영구히 뒤집힌 채 돈다** —
- * 개발 서버에서 실측(5장 중 4장 net -179.6°). 카드는 아이가 고른 그림이라 뒤집히면 안 된다.
- *
- * 새 구조: 카드마다 **무대와 같은 크기의 상자**를 씌우고 그 상자만 translate로 옮긴다.
- * %는 상자(=무대) 기준이라 원이 무대 비율을 따라가고, 회전이 0이므로 카드는 **구조적으로**
- * 항상 똑바로 선다. 애니메이션도 카드당 1개뿐이라 위상이 어긋날 짝 자체가 없다.
- * 카드별 시작 위치는 음수 animation-delay로 나눠 준다(같은 keyframe 재사용).
- *
- * 12각형 보간이지만 사그마(r·(1-cos15°))가 반지름의 3.4% ≈ 무대의 1.2%라 원으로 읽힌다.
- */
-const pieceTourFrames = (() => {
-  const STEPS = 12;
-  const R_X = 34; // 무대 폭 대비 % — PieceTheaterLoader의 ORBIT.r과 같은 값
-  const R_Y = 31; // 무대 높이 대비 % — 옛 r*0.92를 그대로 이어받는다
-  const frames: Record<string, { transform: string }> = {};
-  for (let i = 0; i <= STEPS; i++) {
-    const rad = ((-90 + (360 / STEPS) * i) * Math.PI) / 180;
-    const x = (R_X * Math.cos(rad)).toFixed(2);
-    const y = (R_Y * Math.sin(rad)).toFixed(2);
-    frames[`${((i / STEPS) * 100).toFixed(4)}%`] = { transform: `translate(${x}%, ${y}%)` };
-  }
-  return frames;
-})();
+// [조각 극장] 궤도 기하는 src/lib/pieceTheoryGeometry 하나가 진실 — 반지름을 여기 다시 적지 않는다.
+// (초판은 34/31을 config와 컴포넌트에 각각 적어 뒀다. 한쪽만 고치면 도착 순간 조각이 점프하고
+//  물결↔반짝임 인과가 조용히 깨진다 — 화면은 계속 그럴듯해서 아무도 모른다.)
+// 확장자 `.ts`를 붙이는 이유: 이 파일을 node:test 러너(pieceTheaterGeometry.test.ts)가 그대로
+// import 해서 "config의 궤도 = 기하 단일소스"를 대조한다. Node ESM은 확장자 없는 경로를 못 푼다.
+import { pieceTourFrames } from "./src/lib/pieceTheaterGeometry.ts";
 
 export default {
   darkMode: ["class"],
@@ -284,7 +261,7 @@ export default {
         "piece-orbit": { to: { transform: "rotate(360deg)" } },
         "piece-orbit-ccw": { to: { transform: "rotate(-360deg)" } },
         // 조각 순회 — 회전 0, translate만(무대 크기 상자 기준). 생성 = pieceTourFrames.
-        "piece-tour": pieceTourFrames,
+        "piece-tour": pieceTourFrames(),
         // 심장 박동 — 그림이 태어날 자리. 후광 레이어의 scale/opacity만 건드린다.
         // box-shadow 애니메이션(옛 구현)은 매 프레임 페인트를 다시 만든다 — 삽화 5장을
         // 굽는 동안 도는 화면이라 합성기에서 끝나는 transform/opacity로 바꿨다.
@@ -309,10 +286,29 @@ export default {
           "0%, 100%": { transform: "rotate(0deg) scale(0.82)", opacity: "0.4" },
           "50%": { transform: "rotate(180deg) scale(1.12)", opacity: "0.8" },
         },
-        // 조각이 빛을 머금는 순간 — 물결이 지나갈 때 살짝 부풀고 후광이 밝아진다.
+        // 조각이 빛을 머금는 순간 — 물결이 지나갈 때 살짝 부푼다.
+        // ⚠️ filter: brightness를 쓰지 않는다(검수 지적). 이 화면은 삽화 여러 장을 굽는 동안
+        //    도는데, filter는 transform/opacity와 달리 매 프레임 레이어를 다시 래스터화해
+        //    구형 iOS Safari에서 GPU 메모리를 압박한 전례가 있다. 밝기 대신 조각 위에 겹친
+        //    빛 장막(piece-flare-veil, opacity만)이 같은 "머금는다"를 합성기 안에서 만든다.
         "piece-flare": {
-          "0%, 62%, 100%": { transform: "scale(1)", filter: "brightness(1)" },
-          "76%": { transform: "scale(1.09)", filter: "brightness(1.13)" },
+          "0%, 62%, 100%": { transform: "scale(1)" },
+          "76%": { transform: "scale(1.09)" },
+        },
+        // 빛 장막 — 조각 위에 겹친 흰 오버레이의 투명도만 움직인다(페인트 없음).
+        "piece-flare-veil": {
+          "0%, 62%, 100%": { opacity: "0" },
+          "76%": { opacity: "0.28" },
+        },
+        // 별가루 한 알 — 부유(translateY)와 반짝임(opacity·scale)을 **한 애니메이션**에 담는다.
+        // 옛 구현은 animate-float 상자 안에 animate-twinkle 알갱이를 넣어 별 하나가 노드 2개·
+        // 애니메이션 2개를 썼다(16알 = 32개). 한 겹 주기 안에서 opacity가 두 번 오르내리게 해
+        // 같은 "제각각 반짝인다"를 절반 비용으로 만든다. 알마다 duration·delay가 달라 격자로 안 보인다.
+        "piece-mote": {
+          "0%, 100%": { transform: "translateY(0) scale(0.8)", opacity: "0.25" },
+          "25%": { opacity: "1" },
+          "50%": { transform: "translateY(-9px) scale(1.1)", opacity: "0.4" },
+          "75%": { opacity: "0.95" },
         },
         // 대기 문구를 훑는 빛 — background-position만 움직인다(글자는 제자리).
         // 쉬는 구간(60%~100%)을 길게 둬서 "계속 번쩍이는 배너"가 아니라 가끔 빛나는 글자가 된다.
@@ -371,6 +367,9 @@ export default {
         "piece-ripple": "piece-ripple 2.6s ease-out infinite",
         // 조각 반짝임도 같은 2.6s — 물결이 고리에 닿는 76% 지점에서 부푼다.
         "piece-flare": "piece-flare 2.6s ease-in-out infinite",
+        "piece-flare-veil": "piece-flare-veil 2.6s ease-in-out infinite",
+        // 기본 주기. 알마다 인라인 animationDuration으로 흔든다(3.4~5.2s).
+        "piece-mote": "piece-mote 4s ease-in-out infinite",
         // 한 조각의 말이 뜨고 지는 1회. 다음 조각으로 넘기는 건 JS(PIECE_WORD_MS와 같은 값) —
         // key가 바뀌며 리마운트되므로 무한 반복이 아니라 1회여야 한다.
         "piece-word": "piece-word 3.4s ease-in-out both",

@@ -24,7 +24,10 @@
  * - 모션 감소: 순회·고리·훑기·오라·심장·물결·별 전부 정지(정적 마법진 + 문구), 떠오르는 말과
  *   수렴 오버레이는 렌더 자체를 생략 — 도착 연출은 develop-in의 reduced 처리에 맡긴다.
  * - 색은 전부 디자인 토큰(hsl(var(--peach)) 등)과 tailwind 유틸 — 하드코딩 hex 없음(DESIGN.md).
- * - 애니메이션은 전부 transform/opacity(합성기) — 이 화면은 삽화 여러 장을 굽는 동안 돈다.
+ * - 성능: 이 화면은 **삽화 여러 장을 굽는 동안** 돈다. 실행 중인 애니메이션 42개 중 41개가
+ *   transform/opacity(합성기 전담)이고, 예외는 대기 문구 한 줄을 훑는 background-position
+ *   1개뿐이다 — 페인트는 하되 레이아웃은 건드리지 않는 작은 글자 영역이다(CDP 실측).
+ *   filter·box-shadow 애니메이션은 쓰지 않는다(레이어 재래스터화 — tailwind piece-flare 주석).
  */
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -33,22 +36,11 @@ import { cardTone } from "@/lib/cardTone";
 import { themeGlyphName } from "@/lib/gameGlyphs";
 import { GameGlyph } from "@/components/GameGlyph";
 import { THEATER_CAPTION, THEATER_MAX_PIECES, type TheaterPiece } from "@/lib/pieceTheater";
+// 궤도 기하는 tailwind의 piece-tour 키프레임과 **같은 파일**에서 온다 — 반지름을 여기 다시 적지 않는다.
+import { ORBIT, PIECE_W, TOUR_MS, PULSE_MS, orbitOffset, slotAngle } from "@/lib/pieceTheaterGeometry";
 
-/** 마법진 궤도 기하(무대 대비 %) — 심장·고리·조각이 같은 중심을 공유해야 원이 맞는다.
- *  r/ry는 tailwind.config.ts의 pieceTourFrames(R_X·R_Y)와 **같은 값이어야** 한다 —
- *  순회는 keyframe이, 도착 수렴(PieceGatherOverlay)은 여기 slots가 그린다. */
-const ORBIT = { cx: 50, cy: 45, r: 34, ry: 31 } as const;
-/** 조각 폭(무대 대비 %) — 5장이 궤도에서 서로 겹치지 않는 최대치. */
-const PIECE_W = 20;
-/** 한 바퀴 도는 시간(ms) — tailwind `piece-tour` 주기와 짝. 카드별 음수 delay를 여기서 나눈다. */
-const TOUR_MS = 26000;
-/** 심장 박동 = 물결 = 조각 반짝임의 공통 주기(ms) — tailwind piece-core/ripple/flare와 짝. */
-const PULSE_MS = 2600;
 /** 조각의 말 한 줄이 떠 있는 시간(ms) — tailwind `piece-word` 길이와 같아야 끊김이 없다. */
 const PIECE_WORD_MS = 3400;
-
-/** i번째 조각의 출발 각도(도) — 균등 분산(-90°부터 시계방향). 5장 미만이어도 원이 균형 잡힌다. */
-const slotAngle = (i: number, count: number) => -90 + (360 / count) * i;
 
 /**
  * n장의 궤도 정지 위치 — left/top은 조각의 좌상단이므로 반폭을 빼서 중심을 궤도 위에 둔다.
@@ -56,10 +48,10 @@ const slotAngle = (i: number, count: number) => -90 + (360 / count) * i;
  */
 function orbitSlots(count: number) {
   return Array.from({ length: count }, (_, i) => {
-    const rad = (slotAngle(i, count) * Math.PI) / 180;
+    const { x, y } = orbitOffset(slotAngle(i, count));
     return {
-      left: `${ORBIT.cx + ORBIT.r * Math.cos(rad) - PIECE_W / 2}%`,
-      top: `${ORBIT.cy + ORBIT.ry * Math.sin(rad) - PIECE_W / 2}%`,
+      left: `${ORBIT.cx + x - PIECE_W / 2}%`,
+      top: `${ORBIT.cy + y - PIECE_W / 2}%`,
     };
   });
 }
@@ -73,8 +65,8 @@ function orbitSlots(count: number) {
  * (CSS 캐스케이드: animation > 일반 author 선언) 순회에 영향이 없다.
  */
 const restingTransform = (i: number, count: number) => {
-  const rad = (slotAngle(i, count) * Math.PI) / 180;
-  return `translate(${(ORBIT.r * Math.cos(rad)).toFixed(2)}%, ${(ORBIT.ry * Math.sin(rad)).toFixed(2)}%)`;
+  const { x, y } = orbitOffset(slotAngle(i, count));
+  return `translate(${x.toFixed(2)}%, ${y.toFixed(2)}%)`;
 };
 
 /**
@@ -94,15 +86,16 @@ const SPARKS = Array.from({ length: 16 }, (_, i) => ({
   tone: i % 3,
   /** 1/3은 뾰족한 별빛, 나머지는 둥근 알갱이 */
   star: i % 3 === 0,
-  /** 떠다니는 폭도 나눠 준다 — 전부 같은 진폭이면 격자로 보인다 */
-  float: 2.6 + (i % 3) * 0.9,
+  /** 주기도 나눠 준다 — 전부 같은 박자면 격자로 보인다 */
+  dur: `${3.4 + (i % 4) * 0.6}s`,
 }));
 
 /** 심장이 내보내는 물결 3장 — 한 주기를 3등분해 겹치게 시차를 준다. */
 const RIPPLES = [0, PULSE_MS / 3, (PULSE_MS * 2) / 3];
 
-/** 미니 카드 한 장 — 재시도·글리프 폴백은 ChatBubble HintCardBody와 동일 규약. */
-const TheaterMini = ({ piece, theme }: { piece: TheaterPiece; theme?: string }) => {
+/** 미니 카드 한 장 — 재시도·글리프 폴백은 ChatBubble HintCardBody와 동일 규약.
+ *  `veil` = 빛 장막의 animation-delay(대기 무대에서만 넘어온다. 도착 수렴엔 없다). */
+const TheaterMini = ({ piece, theme, veil }: { piece: TheaterPiece; theme?: string; veil?: string }) => {
   const [imgFails, setImgFails] = useState(0);
   const [imgFailed, setImgFailed] = useState(false); // 재시도 소진 → 글리프 확정
   const [imgLoaded, setImgLoaded] = useState(false); // 성공 전 투명 — 깨진 아이콘 은폐
@@ -119,10 +112,19 @@ const TheaterMini = ({ piece, theme }: { piece: TheaterPiece; theme?: string }) 
   return (
     <span
       className={cn(
-        "grid aspect-square w-full place-items-center overflow-hidden rounded-xl border-2 bg-card p-1 shadow-lg",
+        "relative grid aspect-square w-full place-items-center overflow-hidden rounded-xl border-2 bg-card p-1 shadow-lg",
         tone.border,
       )}
     >
+      {/* 빛 장막 — 물결이 닿는 순간 조각이 밝아진 것처럼 보이게 한다(opacity만, filter 금지 주석 참조).
+          veil은 순회 상자가 아니라 카드 자체에 얹혀야 카드 모서리를 따라 잘린다. */}
+      {veil ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-paper animate-piece-flare-veil motion-reduce:hidden"
+          style={{ animationDelay: veil }}
+        />
+      ) : null}
       {showImage ? (
         <img
           key={imgFails} // 실패마다 리마운트 → 브라우저가 재요청한다
@@ -223,30 +225,28 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
             "conic-gradient(from 0deg, transparent 0 58%, hsl(var(--paper) / 0.5) 74%, hsl(var(--peach) / 0.28) 82%, transparent 92%)",
         }}
       />
-      {/* 별가루 — 결제 게이트 반짝임과 같은 twinkle 문법 위에 느린 부유를 얹는다 */}
+      {/* 별가루 — 부유와 반짝임을 한 애니메이션(piece-mote)에 담는다. 별 하나 = 노드 1개 */}
       {SPARKS.map((s, i) => (
         <span
           key={i}
           aria-hidden
-          className="absolute block animate-float motion-reduce:animate-none"
-          style={{ left: s.left, top: s.top, animationDuration: `${s.float}s`, animationDelay: s.delay }}
-        >
-          <span
-            className={cn(
-              "block animate-twinkle motion-reduce:animate-none",
-              s.star ? "" : "rounded-full",
-              s.tone === 0 ? "bg-gold" : s.tone === 1 ? "bg-primary/75" : "bg-lilac",
-            )}
-            style={{
-              width: s.size,
-              height: s.size,
-              animationDelay: s.delay,
-              clipPath: s.star ? SPARKLE_CLIP : undefined,
-              // 별빛은 clip-path가 그림자를 잘라먹으므로 발광은 둥근 알갱이에만 건다
-              boxShadow: s.star ? undefined : "0 0 9px 3px hsl(var(--peach) / 0.6)",
-            }}
-          />
-        </span>
+          className={cn(
+            "absolute block animate-piece-mote motion-reduce:animate-none",
+            s.star ? "" : "rounded-full",
+            s.tone === 0 ? "bg-gold" : s.tone === 1 ? "bg-primary/75" : "bg-lilac",
+          )}
+          style={{
+            left: s.left,
+            top: s.top,
+            width: s.size,
+            height: s.size,
+            animationDuration: s.dur,
+            animationDelay: s.delay,
+            clipPath: s.star ? SPARKLE_CLIP : undefined,
+            // 별빛은 clip-path가 그림자를 잘라먹으므로 발광은 둥근 알갱이에만 건다
+            boxShadow: s.star ? undefined : "0 0 9px 3px hsl(var(--peach) / 0.6)",
+          }}
+        />
       ))}
       {/* 심장이 내보내는 물결 3장 — 마법진을 훑고 사라진다. 조각의 반짝임과 같은 주기(PULSE_MS) */}
       {RIPPLES.map((delay) => (
@@ -345,7 +345,7 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
               animationDelay: `${(PULSE_MS / shown.length) * i}ms`,
             }}
           >
-            <TheaterMini piece={piece} theme={theme} />
+            <TheaterMini piece={piece} theme={theme} veil={`${(PULSE_MS / shown.length) * i}ms`} />
           </span>
         </span>
       ))}
