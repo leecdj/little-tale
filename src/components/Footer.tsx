@@ -7,7 +7,7 @@
 
 import { Link } from "react-router-dom";
 import { BUSINESS_INFO } from "@/lib/businessInfo";
-import { supportMailtoUrl } from "@/lib/support";
+import { KAKAO_CHAT_URL, supportMailtoUrl } from "@/lib/support";
 
 export const Footer = () => {
   /**
@@ -23,6 +23,7 @@ export const Footer = () => {
     ["주소", BUSINESS_INFO.address],
     ["전화", BUSINESS_INFO.phone],
     ["문의", BUSINESS_INFO.email, supportMailtoUrl()],
+    ["카카오톡 문의", "1:1 채팅하기", KAKAO_CHAT_URL],
   ];
   const rows = allRows.filter(([, value]) => value !== "");
 
@@ -36,7 +37,14 @@ export const Footer = () => {
               <dt className="shrink-0 text-secondary/55">{label}</dt>
               <dd className="text-secondary/90">
                 {href ? (
-                  <a href={href} className="underline underline-offset-2 hover:text-secondary">
+                  /* 외부 링크(카카오)는 새 탭 — 장바구니·미리보기 도중 문의를 눌러도
+                     진행 중인 화면을 잃지 않게. mailto는 탭 전환이 없어 해당 없음. */
+                  <a
+                    href={href}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                    rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                    className="underline underline-offset-2 hover:text-secondary"
+                  >
                     {value}
                   </a>
                 ) : (

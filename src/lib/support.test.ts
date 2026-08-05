@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "fs";
-import { SUPPORT_EMAIL, supportMailtoUrl } from "./support.ts";
+import { KAKAO_CHAT_URL, SUPPORT_EMAIL, supportMailtoUrl } from "./support.ts";
 import { BUSINESS_INFO } from "./businessInfo.ts";
 
 const src = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
@@ -61,6 +61,12 @@ test("문의 진입점이 실제로 배선돼 있다 — producer만 있고 cons
   for (const [name, rel] of consumers) {
     assert.match(src(rel), /supportMailtoUrl\(/, `${name}에 문의 진입점이 없다`);
   }
+});
+
+test("카카오톡 채팅 진입점: 단일 소스에서 파생되고 푸터에 배선돼 있다", () => {
+  assert.equal(KAKAO_CHAT_URL, `${BUSINESS_INFO.kakaoChannelUrl}/chat`, "채널 주소 단일 소스에서 파생돼야 한다");
+  assert.ok(KAKAO_CHAT_URL.startsWith("https://pf.kakao.com/"), "카카오 채널 도메인이 아니다");
+  assert.match(src("../components/Footer.tsx"), /KAKAO_CHAT_URL/, "푸터에 카카오 문의 진입점이 없다");
 });
 
 /**

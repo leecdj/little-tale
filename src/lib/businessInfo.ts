@@ -27,4 +27,9 @@ export const BUSINESS_INFO = {
    */
   phone: "[비공개 전화번호]",
   email: "[비공개 메일]", // 문의처 — 약관 제12조와 같은 값
+  /**
+   * 카카오톡 채널 홈 — 2026-08-05 개설("Little Tale (리틀테일)"), 비즈니스 채널 인증 심사 중.
+   * 1:1 채팅 진입은 `/chat`을 붙인 딥링크 — 파생은 `lib/support.ts`가 한다(여기 복제 금지).
+   */
+  kakaoChannelUrl: "https://pf.kakao.com/_vxmaBX",
 };
