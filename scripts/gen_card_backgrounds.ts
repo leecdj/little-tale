@@ -5,7 +5,7 @@
  *   (TARGETS 표 = id → 영어 장면 설명). 수백 장에는 쓸 수 없다.
  *
  * ⚠️ 1차(배경 판 + 합성)는 **폐기**됐다. 편집장 반려 — "배경 위에 스티커를 붙인 것" 같아
- *   기존 언덕만 못했다. 경위와 대안은 아래 SCENE_RULES 주석에 있다.
+ *   기존 언덕만 못했다. 경위와 대안은 아래 sceneRules() 주석에 있다.
  *
  * 현재 방식 — 한 번의 생성으로 인물과 공간을 함께 그린다:
  *   장소는 **말로**(WORLDS), 동작은 **참조 이미지**가 준다.
@@ -15,7 +15,8 @@
  * 구역 5개: day(Q2·Q5) / mid(Q6) / crisisA(Q7 A분기) / crisisB(Q7 B분기) / dusk(Q9·Q10).
  *   `mid`는 이야기가 움직이는 세계에만 저작한다(없으면 day로 폴백).
  *
- * 범위: SELECTED 12세계 × 24장 − KEEP 6장 = 282장. 나머지 12세계는 기본 언덕 유지.
+ * 범위: SELECTED 24세계 × 24장 − KEEP 6장 = 570장.
+ *   1차 2026-08-04 = 12세계 282장 적용 완료 / 2차 2026-08-05 = 남은 12세계 288장(SELECTED 주석 참조).
  *
  * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 검수 시트 통과 후 --apply.
  *
@@ -66,12 +67,80 @@ const STYLE_ONLY =
   `Warm pastel palette. Square 1:1 framing. Cheerful, cozy, for ages 4-8. ` +
   `Absolutely no text, no letters, no words, no captions anywhere in the image.`;
 
-const NO_HILL =
-  `Do NOT draw a plain pastel gradient sky, a green grassy hill, or a small white cloud in the corner.`;
+/**
+ * 카드가 무슨 카드인지 — 문구와 그 순간의 사건.
+ *
+ * 왜 넣나(편집장 확정 2026-08-05): 배치 2 검수에서 "웃겨야 하는데 상황이 이상해"·"무지개가
+ *   있어야 해"가 연달아 나왔다. 프롬프트가 모델에게 **장소와 참조 그림만** 주고 그 카드가 무슨
+ *   선택지인지는 한 번도 안 알려줬기 때문이다 — 웃길 대상(요정)이 참조에 없으면 모델은 알 길이 없다.
+ *
+ * ⚠️ 8/4 교훈("동작을 말로 다시 쓰면 원본에서 멀어진다", 2회 확인)과 충돌하지 않게 **맥락으로만**
+ *   준다: 누가 화면에 있어야 하는지와 무엇이 읽혀야 하는지까지. 동작을 새로 지시하는 것은
+ *   지금처럼 NOTES가 맡는다.
+ *
+ * 팔레트를 텍스트로 읽어 뽑는다 — card_review_sheet.ts와 같은 방식(Deno 모듈을 안 부른다).
+ */
+const PALETTE_SRC = readFileSync(resolve(ROOT, "supabase/functions/_shared/prompts/companionPalette.ts"), "utf8");
+
+const DISPLAY = new Map<string, string>();
+for (const m of PALETTE_SRC.matchAll(/"?id"?:\s*"([a-z]+\.[^"]+)"/g)) {
+  const win = PALETTE_SRC.slice(m.index!, m.index! + 700);
+  const d = win.match(/"?display"?:\s*"((?:[^"\\]|\\.)*)"/);
+  if (d && !DISPLAY.has(m[1])) DISPLAY.set(m[1], d[1]);
+}
+for (const m of PALETTE_SRC.matchAll(/sol\("([a-z]+)",\s*(\d+),\s*([01]),\s*"((?:[^"\\]|\\.)*)"/g)) {
+  DISPLAY.set(`${m[1]}.cs${m[2]}.s${m[3]}`, m[4]);
+}
+
+/**
+ * `theme.cs<번호>` → 그 위기의 질문.
+ *
+ * ⚠️ 세트를 **세지 않는다**. 두 가지가 발목을 잡는다: 저작 형식이 섞여 있고(growth의 V2 세트는
+ *   JSON 따옴표 `"crisis":`, 나머지는 `crisis:`), growth의 세트 번호는 0이 아니라 16에서 시작한다.
+ *   대신 각 질문 바로 뒤에 오는 **솔루션 id**(`growth.cs20.s0` / `sol("adventure", 8, …)`)에서
+ *   번호를 읽는다 — id가 진실이므로 형식·오프셋과 무관하다.
+ */
+const CRISIS_Q = new Map<string, string>();
+for (const q of PALETTE_SRC.matchAll(/"?crisisQuestion"?:\s*"((?:[^"\\]|\\.)*)"/g)) {
+  const ahead = PALETTE_SRC.slice(q.index!, q.index! + 4000);
+  const byId = ahead.match(/"?id"?:\s*"([a-z]+)\.cs(\d+)\.s\d"/);
+  const bySol = ahead.match(/sol\("([a-z]+)",\s*(\d+),/);
+  const hit = byId ?? bySol;
+  if (hit) CRISIS_Q.set(`${hit[1]}.cs${hit[2]}`, q[1]);
+}
+
+/** 이 카드가 무슨 선택지이고 어떤 순간인지 — 등장인물 누락을 막는 유일한 단서다. */
+function cardContext(theme: string, id: string): string {
+  const caption = DISPLAY.get(id);
+  const cs = id.match(/^[a-z]+\.cs(\d+)\.s\d$/);
+  const moment = cs ? CRISIS_Q.get(`${theme}.cs${cs[1]}`) : undefined;
+  if (!caption && !moment) return "";
+  // 🔴 회귀(2026-08-05 자연 배치 36/48) — 한글 문구를 따옴표로 주자 모델이 그걸 **말풍선으로 그렸다**.
+  //   화풍 규칙에 "글자 금지"가 있어도, 그릴 글자를 손에 쥐여 주면 진다. 이모지를 떼고, 이 덩어리가
+  //   그림 재료가 아니라 지시라는 것을 앞뒤로 못 박는다. 금지는 프롬프트 맨 끝에서 한 번 더 한다.
+  const plain = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").trim();
+  return (
+    `--- BACKGROUND INFORMATION FOR YOU. THIS IS NOT SOMETHING TO DRAW. ---\n` +
+    `This picture is a choice card — a child taps it to choose what to do next in the story.\n` +
+    (caption ? `What this choice means: ${plain(caption)}\n` : ``) +
+    (moment ? `What is happening right now: ${plain(moment)}\n` : ``) +
+    `Use these two lines ONLY to work out who has to be in the picture and what is going on. If they name ` +
+    `someone the reference image does not show, draw that character in.\n` +
+    `These lines are Korean notes written for you. They must NEVER appear in the artwork — no speech bubble, ` +
+    `no caption, no label, no sign, no writing of any kind.\n` +
+    `--- END OF BACKGROUND INFORMATION ---\n\n`
+  );
+}
 
 const NO_FRAME =
   `The artwork must bleed all the way to all four edges. Do NOT draw a border, a frame, an outline, ` +
   `a rounded card shape, or any margin around the edge of the image.`;
+
+/** 맨 끝에 한 번 더 — 화풍 규칙(맨 앞)의 금지만으론 카드 문구를 준 뒤에 졌다(자연 배치 36/48). */
+const NO_TEXT =
+  `FINALLY, AND MOST IMPORTANTLY — NO WRITING: the finished picture contains no letters, no words, no ` +
+  `numbers, no speech bubbles, no thought bubbles, no captions, no labels, no signs and no banners, in ` +
+  `Korean or in any other language. Nothing in this image is readable as text.`;
 
 /**
  * 🔴 편집장 반려(2026-08-04) — 카드가 "배경 위에 스티커를 붙인 것"으로 읽혀 기존 언덕만 못했다.
@@ -88,14 +157,43 @@ const NO_FRAME =
  *   동작은 **참조 이미지**가 준다(동작을 말로 다시 쓰면 원본에서 멀어진다 — BG_FIX 2회 확인).
  *   한 번의 생성으로 인물과 공간을 함께 그린다.
  */
-const SCENE_RULES =
+/**
+ * 🔴 검수 반려(2026-08-05) — "배경이 언덕이잖아 기본언덕 여전히"(adventure.cs8.s1). 재롤해도 같았다.
+ *
+ * 원인은 변동이 아니라 **프롬프트 자기모순**이었다. 아래 규칙은 원본의 채움용 언덕을 지우려고
+ *   "초록 언덕 둔덕·파스텔 하늘·구석 구름을 그리지 마라"고 못 박는다. 그런데 2차로 연 세계 중
+ *   다섯은 **장소 자체가 초록 언덕**이다(adventure.2 "a wide breezy green hilltop with a big open sky").
+ *   장소는 언덕을 그리라 하고 규칙은 언덕을 그리지 말라 하니, 모델이 모순을 만나 익숙한 쪽 —
+ *   원본의 빈 언덕 — 으로 무너진다.
+ *
+ * 그래서 언덕이 **본래 장소인** 세계에는 금지가 아니라 **채우라는 요구**를 준다. 채움용 언덕과
+ *   이야기의 언덕을 가르는 건 언덕의 유무가 아니라 땅의 질감·소품·원경의 깊이다.
+ */
+const HILL_NATIVE = new Set(["adventure.2", "family.2", "friendship.2", "friendship.3", "growth.3"]);
+
+const sceneRules = (hillNative: boolean) =>
   `Draw the child INSIDE this place, as one single illustration:\n` +
   `- the child stands on the actual ground of the place and casts a real shadow onto it\n` +
   `- the light and color of the place fall on the child and on everything they hold\n` +
   `- the place continues behind and around them with real depth, not as a flat backdrop\n` +
   `- ABSOLUTELY NO white sticker outline and NO cut-out edge around the child or the props. ` +
   `The child is painted into the scene, never pasted on top of it.\n` +
-  `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n` +
+  (hillNative
+    // 장소가 언덕인 세계 — 언덕은 남기되 "장소"로 읽히게 만든다.
+    ? `- this place really is outdoors on green ground, so the grass belongs here — but it must read as THIS ` +
+      `place and not as an empty backdrop. Give the ground real texture and depth: tufts and blades, worn ` +
+      `patches, small stones, wildflowers. Draw every single thing named in the place description above, ` +
+      `clearly and at a readable size. Put a real landscape in the distance behind them. ` +
+      `CRITICAL: do NOT draw the child standing on a bare smooth green mound against a flat pastel gradient ` +
+      `sky with one small white cloud in the corner and nothing else in the frame — that empty filler hill is ` +
+      `exactly what this picture is replacing\n` +
+      // 🔴 검수 반려(growth.3, 3장) "언덕이 2개가 있어 기존 언덕을 가져와서" — 원본이 인물과 함께
+      //   그려 넣은 둔덕이 새 언덕 **위에** 또 얹혔다. 개수로 못 박아야 빠진다.
+      `- there is exactly ONE hill or slope of ground in this picture. The child stands directly on the real ` +
+      `ground of this place, never on a second smaller green mound of their own drawn on top of it. If the ` +
+      `reference shows a little mound under the child's feet, delete it — it is leftover from the old blank ` +
+      `background, not a prop\n`
+    : `- no green grassy mound under their feet, no plain pastel sky gradient, no small white cloud\n`) +
   // 🔴 편집장 반려(검수 1차) — "물이 중복되잖아". 원본 카드는 배경이 없어서 인물이 딛는 물·흙·낙엽을
   //    **인물과 한 덩어리로** 그려 넣었다. 그걸 소품으로 알고 보존하면 새 배경의 강물 위에
   //    또 하나의 물결 덩어리가 얹혀 물이 두 겹이 된다(adventure.cs5.*·cs11.*에서 전수 발생).
@@ -145,12 +243,23 @@ const WORLDS: Record<string, World> = {
   },
   "adventure.1": {
     day: "a bright stream bank, clear water running over smooth stones, reeds and small wildflowers along the edge, a fallen log crossing the water, sunny sky above distant trees",
-    crisisA: "a stream bank swallowed in thick white morning fog, the water fading into pale mist, dim tree silhouettes, only a few steps of the bank visible",
+    // [2026-08-05 감사] 이 세계는 **무지개 폭포로 이동**한다 — Q6 복선이 "저기서 폭포 소리가 들려"(A)
+    //   "콰르릉… 폭포 소리가 커지고 있어"(B)다. mid 미저작이면 day(그냥 시냇가)로 떨어져 전진이 안 읽힌다.
+    mid: "a stream bank further upstream where thin white mist is just beginning to roll in low over the water, the reeds fading soft at the edges, a hint of falling water somewhere ahead",
+    midB: "a stream path close to a waterfall, fine spray hanging in the air, the water running faster and whiter over the stones, the pale shape of a big falls rising just beyond the trees ahead",
+    // [검수 반려 2026-08-05] "배경이 꽉차지 않음" — 안개가 네 모서리를 하얗게 지워 그림이 화면을 못 채웠다.
+    //   NO_FRAME은 테두리를 금지하지만 안개는 테두리가 아니라 **장소 그 자체**라 걸리지 않는다.
+    //   안개의 범위를 중경으로 못 박고, 앞쪽 땅·물·풀은 끝까지 그리게 한다.
+    crisisA: "a stream bank in thick white morning fog: the fog is a wall of mist in the MIDDLE DISTANCE that swallows the far bank and leaves only dim tree silhouettes, while the near ground stays fully drawn and fully colored right out to all four edges — wet dark pebbles, damp soil, green reeds and the running water in the foreground all sharp and saturated. The corners and edges of the picture are filled with this near ground, never with empty white haze",
     crisisB: "big wet mossy boulders behind a small waterfall, water spray in the air, slick dark green rock surfaces, a narrow ledge along the stream",
-    dusk: "the same stream bank at sunset, the water gold and pink with reflected sky, warm light on the reeds, soft long shadows on the stones",
+    // [2026-08-05 감사] Q9·Q10은 시냇가가 아니라 **무지개 폭포 앞**이다 — "폭포 앞에서 뭘 해 볼까"(Q9 A),
+    //   "토끼 가족이 배웅 나왔어"(Q10 A), "토끼 집도 찾았어"(Q10 B, 집이 폭포 옆). friendship.1과 같은 유형의 오류.
+    dusk: "the foot of a tall rainbow waterfall at sunset, the falling water glowing gold and rose, a bright rainbow arcing through the spray, wet stones and reeds along the pool below, long soft shadows",
   },
   "adventure.2": {
     day: "a wide breezy green hilltop with a big open sky, tall grass bending in the wind, a few scattered rocks and one lone tree, distant rolling hills",
+    // [2026-08-05 감사] B분기 Q6 복선이 "빨간 연이 나무 쪽으로 점점 끌려가고 있어"다 — 목적지가 나무·가시덤불 쪽.
+    midB: "a windy hillside sloping toward one lone tree with a dark tangle of thorny brambles at its foot, the tall grass all bent one way by the wind, wide open sky",
     crisisA: "the top branches of one tall tree on a hill seen from below, a messy magpie nest wedged high in the fork, leaves and sky all around",
     crisisB: "a thicket of thorny brambles on a windy hillside, tangled dark branches with sharp thorns, dry grass around the base, open sky behind",
     dusk: "the same green hilltop at sunset, the whole sky orange and rose, grass glowing warm, long shadows running down the slope",
@@ -180,7 +289,9 @@ const WORLDS: Record<string, World> = {
     day: "a sparkling magic pond, round lily pads on still bright water, glowing water droplets floating above the surface, mossy stones and a big mossy door at the far bank",
     crisisA: "a wide magic pond seen from the near bank, one lily pad far out in the very middle of the water, unreachable open water between, sparkling surface",
     crisisB: "a huge old stone door at a pond edge, thick green moss packed into its keyhole and seams, damp stone, water lapping at its base",
-    dusk: "the same magic pond at sunset, the water glowing rose and gold, lily pads dark against the light, gentle sparkles rising from the surface",
+    // [2026-08-05 감사] Q9·Q10이 분기별로 다른 곳이다 — A는 연못가 소원 꽃, B는 **열린 문 너머 무지개 미끄럼틀**.
+    //   dusk는 세계당 한 곳뿐이라(구역 설계) 두 분기가 다 성립하도록 연못가에 활짝 열린 문을 함께 둔다.
+    dusk: "the same magic pond at sunset, the water glowing rose and gold, lily pads dark against the light, and at the far bank the huge mossy stone door standing wide open with a shimmer of rainbow light spilling out through it",
   },
   "magic.3": {
     day: "a candy castle floating in the sky, pink and mint candy towers, lollipop spires, a big closed candy gate, fluffy clouds far below, bright blue sky",
@@ -194,7 +305,12 @@ const WORLDS: Record<string, World> = {
   "family.0": {
     day: "a cozy living room, a soft fabric sofa, a low wooden table, a rug, a wall calendar with a red star sticker, warm daylight from a window",
     crisisA: "a cozy living room ceiling and upper wall, a balloon drifting up near the ceiling light, the sofa and shelves seen from below, warm indoor light",
-    crisisB: "the underside of a living room sofa, wooden sofa legs and a narrow shadowy gap above the rug, dust-soft floor, warm dim indoor light",
+    // [검수 반려 2026-08-05 · 4장] "배경이 이상해 상단에 뭐가 있는 거야, 거실처럼 보여야지" —
+    //   소파 **밑면**만 저작했더니 화면 위쪽이 정체불명의 덩어리가 됐다. 카드 4장이 전부 소파를
+    //   들거나 미는 동작이라 바닥에 엎드린 시점이 아니라 **거실에 서서 보는 시점**이어야 한다.
+    // [검수 반려 2차] "책상은 없애야 해" — 1차 수정에서 넣은 낮은 탁자가 소파 앞을 가로막아
+    //   소파 밑 틈이 안 보였다. 이 위기는 소파 **밑**이 보여야 성립하므로 탁자를 뺀다.
+    crisisB: "a cozy living room seen from normal standing height so the room reads at once — the fabric sofa in full view with its wooden legs and the narrow shadowy gap underneath it left completely clear and unobstructed, a rug in front of it, a wall with a window and warm daylight behind. The whole upper half of the picture is ordinary living room: wall, window, shelves. There is no table, no desk and no furniture of any kind standing in front of the sofa. Never show only the underside of the sofa filling the frame",
     dusk: "the same living room in the evening, a warm lamp on, deep orange sunset light through the window, soft shadows across the sofa and rug",
   },
   "family.1": {
@@ -205,9 +321,14 @@ const WORLDS: Record<string, World> = {
   },
   "family.2": {
     day: "a sunny backyard with a wooden swing hanging from a tree, green grass, a low flower bed, a fence, big leafy plants, bright blue sky",
+    // [2026-08-05 감사] B분기 Q6는 마당이 아니라 **옆집 대문 앞**이다 — "초인종을 어떻게 누르지"가 Q6 질문이고
+    //   복선이 "옆집에 도착했어. 그런데 대문이 높아서 초인종에 손이 안 닿아".
+    midB: "the front of a neighbour's house seen from the street side, a tall wooden gate with a doorbell button set high up out of reach on the post, a low hedge and flowerpots beside it, warm afternoon light",
     crisisA: "a backyard flower bed close up, broad green leaves and soil, a thin line of tiny ants marching along a stem, grass blades all around",
-    crisisB: "a backyard fence with the neighbour's yard just beyond, a wooden gate slightly ajar, grass and shrubs, warm afternoon light",
-    dusk: "the same backyard at sunset, the swing still, orange light across the grass, long tree shadows, warm glowing sky over the fence",
+    crisisB: "a neighbour's tall wooden front gate seen from outside, the doorbell high on the post, a hedge and flowerpots to the sides, the gate just beginning to swing open, warm afternoon light",
+    // [2026-08-05 감사] Q10 B가 "대문 앞에서 손을 흔들자"(옆집 할아버지)라 마당만으로는 안 읽힌다.
+    //   dusk는 세계당 한 곳뿐이라 마당 해질녘에 옆집 대문이 함께 보이게 둔다.
+    dusk: "the same backyard at sunset, the swing still, orange light across the grass, long tree shadows, and the neighbour's wooden gate visible just past the low fence, warm glowing sky above",
   },
   "family.3": {
     day: "a cozy bedroom at night, a soft bed with a thick quilt and pillows, a small nightstand, a window full of bright stars, gentle blue moonlight",
@@ -237,13 +358,17 @@ const WORLDS: Record<string, World> = {
   "friendship.2": {
     day: "a wide green grass field, painted white line markings, a goal at the far end, a picnic snack basket set on the grass at the side, bright open sky",
     crisisA: "the middle of a green grass sports field, open trampled grass, the goal small in the distance, wide bright sky, nothing else around",
-    crisisB: "a picnic snack basket on the grass at the edge of a field, a checked cloth, a few snacks left inside, green grass all around",
+    // [2026-08-05 감사] 위기가 "주머니도 텅, 바구니도 텅 비었어"인데 1차 저작이 "간식이 몇 개 남아 있다"였다 —
+    //   바구니가 차 있으면 "어떻게 하지"가 성립하지 않는다. 비어 있음을 못 박는다.
+    crisisB: "a picnic snack basket lying open and completely empty on the grass at the edge of a field, only a rumpled checked cloth inside and a few crumbs, green grass all around",
     dusk: "the same grass field at sunset, the whole field washed gold and orange, long shadows stretching from the goal, glowing sky",
   },
   "friendship.3": {
     day: "a grassy picnic hill, a checked picnic blanket spread flat on the grass, a basket, wildflowers, a wide sunny sky over rolling green",
     crisisA: "a grassy hill slope seen from partway up, the grass running steeply down away from the viewer, small bushes below, wide bright sky",
-    crisisB: "a windy picnic hilltop, grass and wildflowers bent hard sideways, small things tumbling through the air, wide breezy sky",
+    // [2026-08-05 감사] 위기가 "청진기 그림이 풀숲으로 날아가 버렸어"고 해법 4장이 전부 **풀숲을 뒤진다** —
+    //   뒤질 풀숲이 그림에 없으면 동작이 성립하지 않는다.
+    crisisB: "the edge of a windy picnic hill where a thick patch of tall grass and weeds grows waist-high, the stalks bent hard sideways by the wind, a loose sheet of paper tumbling down into the grass, wide breezy sky",
     dusk: "the same picnic hill at sunset, the blanket and basket glowing warm, orange sky over the rolling grass, long soft shadows",
   },
   // ── growth ──
@@ -267,7 +392,9 @@ const WORLDS: Record<string, World> = {
   },
   "growth.3": {
     day: "a grassy bike hill with a smooth paved path curving over it, a small red flag at the top, low bushes at the sides, wide bright sky",
-    crisisA: "a paved bike path across a grassy hill seen close to the ground, the path curving ahead, grass on both sides, open sky",
+    // [2026-08-05 감사] 위기가 "자전거 길이 너무 울퉁불퉁해!"인데 1차 저작은 매끈한 포장길이었다 —
+    //   길이 매끈하면 "어떻게 해야 안 넘어질까"가 성립하지 않는다.
+    crisisA: "a rough bumpy bike track across a grassy hill seen low and close to the ground, the packed dirt path ahead lumpy and uneven with ruts, stones and hard bumps, grass on both sides, open sky",
     crisisB: "a steep uphill stretch of a paved bike path, the slope rising away from the viewer, grass banks either side, the flag small at the crest",
     dusk: "the same bike hill at sunset, the paved path glowing warm, the flag lit orange at the top, long shadows down the grass slope",
   },
@@ -311,23 +438,40 @@ const CRISIS: Record<string, [number, number]> = {
 };
 
 /**
- * 배경을 넣을 12세계 (편집장 확정 2026-08-04 — 576장 전량이 아니라 절반).
+ * 배경을 넣을 세계 — **24세계 전부**(편집장 확정 2026-08-05).
  *
- * 세계 단위로 고른 이유: 한 판 안에서 배경↔언덕이 번갈아 나오면 혼란이 커진다. 고른 세계는
- *   Q2부터 Q10까지 전부 배경을 갖고, 나머지 12세계는 통째로 언덕을 유지한다.
- *   덤으로 "배경이 완주율을 올리나"를 12 대 12로 실측할 수 있다.
+ * 1차(2026-08-04)는 절반인 12세계만 했다. 세계 단위로 고른 이유는 지금도 유효하다:
+ *   한 판 안에서 배경↔언덕이 번갈아 나오면 혼란이 커지므로, 한 세계는 Q2부터 Q10까지 전부
+ *   배경을 갖거나 전부 언덕이거나 둘 중 하나여야 한다.
  *
- * 뺀 세계의 공통점: **배경 자체가 이미 초록 언덕**이라 바꿔도 얻는 게 없다 —
- *   adventure.2 초록 언덕 · friendship.3 소풍 언덕 · growth.3 자전거 동산 · family.2 마당 그네.
- *   나머지는 고른 세계와 장소가 겹쳐서 뺐다(magic.0 마법 숲 ↔ adventure.0 숲 등).
+ * 🔴 왜 뒤집었나 — 1차의 제외 근거가 실물로 반증됐다. 근거는 "**배경 자체가 이미 초록 언덕**이라
+ *   바꿔도 얻는 게 없다"(adventure.2 초록 언덕 · friendship.3 소풍 언덕 · growth.3 자전거 동산 ·
+ *   family.2 마당 그네)였다. 그런데 남겨 둔 카드는 "언덕 **배경**"이 아니라 **빈 언덕 위에 흰
+ *   테두리로 오려낸 스티커를 얹은 그림**이다. 세계가 언덕인 것과, 그 순간의 소품·사건이 그림에
+ *   들어 있는 것은 다른 문제였다 — adventure.cs8(까치 둥지)조차 나무 한 그루에 스티커 다람쥐뿐이라
+ *   지도 조각·가시덤불·둥지가 하나도 안 읽힌다. 편집장이 실사용 중 발견(연날리는 토끼 = adventure.2).
+ *
+ * ⚠️ 잃는 것: "배경이 완주율을 올리나"의 12 대 12 대조군이 사라진다. 계측으로 답을 얻으려면
+ *   1차 적용(2026-08-04)과 2차 적용 사이의 완주율을 시계열로 비교하는 수밖에 없다.
+ *
+ * 2차로 여는 12세계는 굽기 전에 팔레트와 전수 대조했다(2026-08-05) — mid/midB 누락 3건,
+ *   장소 오저작 4건을 WORLDS에서 먼저 고쳤다. 각 [2026-08-05 감사] 주석 참조.
  */
 const SELECTED = new Set([
+  // ── 1차 2026-08-04 적용분 ──
   "adventure.0", "adventure.3",   // 숲속 산책길 · 깜깜 동굴(랜딩 시연 세계)
   "magic.1", "magic.3",           // 마법사 탑(실내) · 하늘 사탕성
   "family.1", "family.3",         // 고소한 부엌(낮 실내) · 포근한 침대(밤 실내)
   "friendship.0", "friendship.1", // 놀이터 · 나무 아지트
   "growth.0", "growth.1",         // 도서관(랜딩 시연 세계) · 작은 무대
   "nature.1", "nature.3",         // 꽃밭 · 단풍 언덕(랜딩 시연 세계)
+  // ── 2차 2026-08-05 — 언덕으로 남겨 뒀던 12세계 ──
+  "adventure.1", "adventure.2",   // 시냇가→무지개 폭포 · 초록 언덕(연날리기)
+  "magic.0", "magic.2",           // 마법 숲 · 반짝 연못
+  "family.0", "family.2",         // 거실 소파 · 마당 그네→옆집 대문
+  "friendship.2", "friendship.3", // 잔디 운동장 · 소풍 언덕
+  "growth.2", "growth.3",         // 미술 교실 · 자전거 동산
+  "nature.0", "nature.2",         // 시냇가 · 큰 나무
 ]);
 
 /**
@@ -549,6 +693,203 @@ const NOTES: Record<string, string> = {
     "this happens ON THE FOREST PATH leading up to the treehouse, not inside it: a family of squirrels sits " +
     "blocking the narrow path ahead, and the child crouches down and sets an acorn on the ground in front of " +
     "them. Show the path continuing past the squirrels toward the tree",
+  // [검수 반려 2026-08-05 · 재롤 3회] "배경이 언덕이잖아 기본언덕 여전히". 장소만으로는 안 됐다 —
+  //   원본 구성(빈 언덕에 기둥 하나 + 스티커 인물)이 매 롤 그대로 따라왔다. 형제 카드 cs8.s0은 한 롤에
+  //   제대로 나왔으므로 세계·구역 문제가 아니라 **이 참조 이미지의 구성**이 원인이다. 구성을 못 박는다.
+  //   [재롤 2회] 2롤은 나무가 화면을 다 먹고 인물이 발치에 조그맣게 남았다 — 편집장 "너무 캐릭터들이
+  //   작다". 카드는 아이가 고르는 **행동**을 읽는 그림이라 인물이 주인공 크기여야 한다. 크기를 못 박는다.
+  "adventure.cs8.s1":
+    "the child and the explorer friend stand together in the FOREGROUND, drawn LARGE and close to the viewer: " +
+    "they fill the lower two thirds of the frame and their heads reach past the middle of the picture, faces " +
+    "big and clearly readable. The child swings a coiled rope upward. Behind and above them one tall tree " +
+    "rises, and the magpie nest with the magpie on its rim sits wedged in a fork among thick green leaves near " +
+    "the top edge of the frame. " +
+    "CRITICAL: the two characters are the biggest things in the picture — never shrink them to small figures " +
+    "at the foot of the tree. The tree is a full leafy tree with a thick trunk and branches that carry its " +
+    "leaves, never a bare pole with a blob of foliage floating above it. And there must be NO white outline, " +
+    "no pale halo and no cut-out edge around either character — they are painted into the scene",
+  // [검수 반려 2026-08-05] "파랑새랑 진짜 날아가는거처럼" — 문구는 "파랑새랑 날아가자!"인데
+  //   원본·1롤 모두 아이가 미끄러운 바위를 밟고 건너는 중이었다. 미끄러운 바위를 **넘어가는** 방법이
+  //   날아가는 것이므로, 발이 땅에 닿아 있으면 카드가 성립하지 않는다.
+  //   [재롤 2회] 1롤=한 발이 바위에 닿아 있었다("공중"만으론 부족 — 간격을 못 박았다).
+  //   2롤=나란히 날았다. 편집장 "파랑새를 **타고** 날아가도록" — 동행이 아니라 탑승이다.
+  "adventure.cs6.s2":
+    "the child RIDES ON THE BACK of the little blue bird through the air, sitting astride it with both hands " +
+    "holding on and both red boots tucked up against the bird's sides. The bird is drawn large enough to carry " +
+    "the child comfortably, its wings spread wide in flight. They fly through the middle of the scene while the " +
+    "wet mossy boulders, the falling water and the dark rock walls fill the whole picture behind and below " +
+    "them, running right out to all four edges. Do NOT show the child standing, stepping or balancing on a " +
+    "rock, do NOT let a boot rest on anything, and do NOT draw the bird merely flying alongside — the child " +
+    "must be sitting on the bird. Do NOT leave a large area of empty flat sky, and do NOT draw the rocks as a " +
+    "small floating island with white edges — they are the real ground of this place",
+
+  // ── [검수 반려 2026-08-05 · 가족] ───────────────────────────────────────────
+  "family.explore.0.a":
+    "the child looks straight AT THE TEDDY BEAR — head turned and eyes clearly aimed at it — while it lies " +
+    "wedged in the narrow gap under the sofa with one paw sticking out. The child is crouching or leaning " +
+    "down toward it. Do NOT have the child look at the viewer or off to one side",
+  "family.cs5.s1":
+    "there is exactly ONE father in this picture. He and the child are together pushing the stuck teddy bear " +
+    "out from under the sofa. Never draw two fathers, a twin, or a second grown man anywhere in the frame",
+  "family.cs5.s3":
+    "the father and the child LIFT THE WHOLE SOFA — their hands grip the sofa's own frame near its wooden " +
+    "legs and one side of the sofa is tilted up off the rug, with the stuck teddy bear visible in the gap " +
+    "underneath. They are NOT holding a cushion, a pillow or a blanket — the thing being lifted is the sofa " +
+    "itself, and it must clearly be off the floor",
+  "family.ep2.obstacle.b":
+    "the spray of water from the watering can arcs across the path and the sunlight turns it into a RAINBOW — " +
+    "the falling water itself is rainbow-coloured, a curved band of red, orange, yellow, green, blue and " +
+    "violet water. The child is slipping through a gap in that rainbow-coloured spray, passing between its " +
+    "bands with the water arcing over and around them. The rainbow and the water are the same thing, not two " +
+    "separate objects",
+  "family.ep2.mid1.b":
+    "draw the WHOLE body of the grown-up giving the shoulder ride — head, torso, both legs and both feet " +
+    "standing on the ground — with the child sitting on their shoulders reaching up toward the high doorbell. " +
+    "Frame the picture so nobody is cropped: the grown-up's feet and the ground under them are inside the " +
+    "picture. Never cut the grown-up off at the waist or below",
+  "family.cs9.s2":
+    "the ball must be clearly visible: a bright round ball rolling along the ground between the child and the " +
+    "neighbour's dog, with the child's hand just released from it. The ball is large enough to read at a " +
+    "glance and is not hidden behind anyone",
+
+  // ── [검수 반려 2026-08-05 · 성장] ───────────────────────────────────────────
+  "growth.ep3.mid1.b":
+    "the child is RESTING partway up the slope — stopped, standing off the bike or sitting on the grass " +
+    "beside it, one hand on the handlebar, catching their breath with a puffing face and a small smile. The " +
+    "rest itself must be readable: they are clearly not pedalling or pushing at this moment",
+  "growth.cs23.s2":
+    "one single continuous bike path runs up the grassy slope from the bottom of the frame to the crest, and " +
+    "the child and the older brother stand on that path catching their breath together, hands on knees. " +
+    "The path and the hill are one place: the path lies ON the slope and follows it. Do NOT draw a separate " +
+    "stretch of road and a separate hill side by side, and do NOT draw a second slope",
+  // 🔴 두 장은 판정이 세 번 뒤집혔다(2026-08-05): ①"언덕이 2개" → ②"톤앤매너 안 맞아 심플한
+  //   언덕으로 두자"(철회) → ③원본을 다시 보고 "이상해, 전수 재생성 배경적용해서". 결론은 배경을
+  //   넣되 **채우지 않는 것** — ②가 걸린 건 언덕이 아니라 요란함이었다. 단순·정갈을 못 박는다.
+  "growth.cs23.s3":
+    "keep this picture SIMPLE and calm. One single smooth grassy hill, one clear bike path running up it, a " +
+    "small red flag at the crest, a soft open sky and a quiet band of distant hills — and nothing else. " +
+    "The child and their friend stand on the path pointing up toward the flag as they set their goal. " +
+    "There is exactly ONE hill: delete any small green mound under their feet, it is leftover from the old " +
+    "blank background. Do NOT crowd the picture with extra bushes, rocks, flowers, clouds, birds or scenery",
+  "growth.ep3.bye1.a":
+    "keep this picture SIMPLE and calm. One single smooth grassy hill seen from its crest, one clear bike " +
+    "path, the small red flag, a soft warm sunset sky and a quiet band of distant hills — and nothing else. " +
+    "The child stands at the top with one arm raised, promising to come back. " +
+    "There is exactly ONE hill: delete any small green mound under their feet, it is leftover from the old " +
+    "blank background. Do NOT crowd the picture with extra bushes, rocks, flowers, clouds, birds or scenery",
+
+  // ── [검수 반려 2026-08-05 · 자연 2차] ───────────────────────────────────────
+  // 둥지 네 장은 같은 결함이다: 원본이 인물 옆에 둥지·나뭇가지를 **따로** 그려 놨는데 그걸 소품으로
+  //   보존해서, 나무 위 둥지와 별개로 둥지가 하나 더 생겼다. 이야기는 "나무 위 둥지가 기울어
+  //   아기 새가 떨어질 것 같다"이므로 아이가 **나무로 올라가 그 둥지에 닿아야** 성립한다.
+  "nature.ep0.mid1.a":
+    "there is exactly ONE nest in this picture and it is UP IN THE TREE, resting on a branch of the leafy " +
+    "tree that leans over the stream. The child has climbed up into the branches beside it and props a forked " +
+    "stick under the tilted nest to hold it steady, with the baby birds inside. Never draw a second nest on " +
+    "the ground, in the child's hands or anywhere else, and never draw a loose branch floating separately",
+  "nature.ep0.mid1.b":
+    "there is exactly ONE nest in this picture and it is UP IN THE TREE, on a branch of the leafy tree that " +
+    "leans over the stream. The child has climbed up beside it and ties the tilted nest to the branch with a " +
+    "green vine, wrapping the vine around branch and nest together. Never draw a second nest on the ground or " +
+    "in the child's hands, and never draw a loose branch floating separately",
+  "nature.cs5.s1":
+    "the child is CLIMBING UP THE TREE, following the swallowtail butterfly that flutters ahead of them, and " +
+    "has almost reached the tilted nest on the high branch — one hand stretched toward it, feet braced on the " +
+    "trunk and a lower branch. The nest with the baby birds is up there on the branch, the only nest in the " +
+    "picture. Never draw a separate loose branch beside the child, and never draw a second nest",
+  "nature.cs5.s2":
+    "the child has CLIMBED UP INTO THE TREE together with the red squirrel and reached the tilted nest on the " +
+    "high branch, and the two of them are wedging a forked stick under the nest to prop it level again. " +
+    "The nest with the baby birds sits on the branch — it is the only nest in the picture. Never draw a " +
+    "separate loose branch lying beside the child, and never draw a second nest",
+  "nature.ep2.obstacle.b":
+    "the child LEAPS INTO the deep pile of autumn leaves — body in mid-air over the drift, arms thrown up and " +
+    "legs kicked out, leaves bursting upward all around them from the impact. The jump must be readable: " +
+    "they are diving into the leaves, not standing beside them",
+  "nature.ep2.mid0.b":
+    "a big spider web must be clearly visible and easy to read: a wide silvery web strung between two branches " +
+    "close to the viewer, its spokes and rings drawn distinctly against the darker background, with the child " +
+    "reaching up to borrow a strand of its silk. The web is a main element of the picture, not a faint detail",
+  "nature.cs8.s3":
+    "the white rabbit SWEEPS the scattered autumn leaves with its own big fluffy tail, using the tail like a " +
+    "broom — the tail is low and pressed to the ground, mid-swing, gathering the leaves into a heap with " +
+    "little motion lines behind it. The sweeping action must be obvious",
+  "nature.ep2.bye0.b":
+    "there is no caterpillar and no grub anywhere in this picture — remove it completely. The child simply " +
+    "stands under the great autumn tree and waves goodbye with one hand raised",
+  // 가족 — 두 장 다 "곰인형을 꺼내려고 미는" 느낌이 없었다.
+  //   [재롤 1회] 곰인형이 소파 밑에 없고 앞에 책상이 놓여 틈이 가려졌다. 위치를 못 박는다.
+  "family.cs5.s1":
+    "there is exactly ONE father. The teddy bear is STUCK IN THE NARROW GAP UNDERNEATH THE SOFA — wedged in " +
+    "that shadowy space between the rug and the sofa's underside, with part of it poking out so we can see it " +
+    "is under there. The father lies or crouches at one end with his arm thrust into that gap, PUSHING the " +
+    "bear along, and the child helps beside him; the pushing effort is readable in their leaning weight and " +
+    "braced feet. The bear must never be sitting out in the open on the floor, on the sofa or in someone's " +
+    "hands. There is no table, no desk and no other furniture in front of the sofa blocking the gap",
+  "family.cs5.s2":
+    "the mother and the child are PUSHING the stuck teddy bear out from under the sofa with a broom — the " +
+    "broom head is shoved deep into the gap beneath the sofa and the teddy bear is being driven along by it, " +
+    "already sliding out into view. The pushing effort must be readable, not a tidy sweeping pose",
+  // 성장 — 마스코트 외의 사람이 늘어났다.
+  "growth.cs22.s3":
+    "there is exactly ONE human being in this picture: the child on the bike. Any other companion must be an " +
+    "animal mascot, never another child or grown-up. The child looks straight ahead at a single tree standing " +
+    "further up the track with a small red flag near it, riding toward it with their eyes on that tree",
+
+  // ── [검수 반려 2026-08-05 · 배치 2 마법] ────────────────────────────────────
+  // cs5 세 장은 같은 결함이다: 위기가 "우는 요정을 웃게 하기"인데 **웃을 요정이 그림에 없다**.
+  //   원본 823장부터 없었고(이 파이프라인이 만든 결함이 아니다) 장면 규칙의 "등장인물 수를 세라"가
+  //   오히려 그 부재를 보존한다. 요정 생김새는 팔레트 magic.goal.1 helpee가 진실.
+  "magic.cs5.s0":
+    "the crying little fairy — finger-sized, pale pink bobbed hair, a pale lilac dress, translucent butterfly " +
+    "wings — must be in the picture, and the child lifts ONE ENORMOUS bright rainbow that arcs right across " +
+    "the whole width of the sky above them and fills the upper half of the frame. The fairy looks up at it and " +
+    "begins to smile. The rainbow is the main event of the picture, never a small ribbon off in a corner",
+  "magic.cs5.s1":
+    "the crying little fairy — finger-sized, pale pink bobbed hair, a pale lilac dress, translucent butterfly " +
+    "wings — sits in front of the child and the round owl, and the two of them are CLOWNING to make her laugh: " +
+    "the owl hangs upside down from a branch flapping its wings and pulling a silly face while the child pulls " +
+    "a funny face too, and the fairy is bursting into a giggle. Something funny must clearly be happening — " +
+    "never just the child and the owl standing side by side doing nothing",
+  "magic.cs5.s2":
+    "the small white baby unicorn leans in and TICKLES the crying little fairy with the tip of its horn, and " +
+    "the fairy squirms and laughs. The fairy is finger-sized with pale pink bobbed hair, a pale lilac dress " +
+    "and translucent butterfly wings. The child stands beside them laughing. " +
+    "CRITICAL: the horn and the pastel mane belong to the UNICORN only — the child is an ordinary child with " +
+    "orange-red curly hair and must NEVER be given a horn, a mane, or any other unicorn feature",
+  // 물가 두 장 — 카드는 물가를 **빙 돌아가는·바깥에서 길을 찾는** 행동인데 물가에 서 있었다.
+  "magic.ep2.mid0.a":
+    "the child RUNS ALONG A GRASSY PATH THAT CURVES AROUND THE OUTSIDE OF THE POND, on dry ground well back " +
+    "from the water, with the whole pond off to one side so it reads as going the long way around it. " +
+    "Do NOT show the child standing at the water's edge or in the water",
+  "magic.ep2.mid0.b":
+    "the child stands on dry ground OUTSIDE the pond, back from the water's edge, shading their eyes and " +
+    "looking ahead at a shorter path that cuts across the grass around the pond. The pond is visible to one " +
+    "side. Do NOT show the child standing at the water's edge or in the water",
+  // 🔴 "물이 중복되잖아" 재발 — 장면 규칙에 이미 있지만 이 카드에서 뚫렸다. 카드 단위로 다시 막는다.
+  "magic.cs8.s2":
+    "the green baby dragon stretches its long tail ACROSS THE REAL POND of this scene to make a bridge — one " +
+    "end on the near bank, the far end reaching the lily pad out in the middle of the open water — and the " +
+    "child steps onto the tail. " +
+    // [재롤 1회] "한 개의 물만"이라고 써도 남았다 — 참조에 박힌 그 타원을 모델이 **소품으로 보존**한다.
+    //   도형을 이름으로 지목해야 지워진다(nature.ep3.mid1.a에서 같은 교훈: "원형 판"을 이름으로 금지).
+    "CRITICAL: in the reference image there is a small flat OVAL POOL of water drawn on the ground under the " +
+    "characters, with a rim around it. That oval is NOT a prop — it is leftover from the old blank background. " +
+    "DELETE it completely: no oval, no rim, no separate little pool, no puddle anywhere in the foreground. " +
+    "There is exactly ONE body of water in this picture, the big pond that fills the scene, and the dragon's " +
+    "tail bridges that pond and nothing else",
+  "magic.cs8.s3":
+    "the child and the wizard grandmother RIDE INSIDE one big floating soap bubble, sitting in it as it drifts " +
+    "through the air over the open water toward the lily pad in the middle of the pond. The bubble is large " +
+    "enough to hold them both. Do NOT show them standing on the bank merely looking at bubbles",
+  // 무지개 두 장 — Q9·Q10 버블이 "무지개 미끄럼틀"·"무지개"를 등장시키는데 그림에 없었다.
+  "magic.ep2.rest1.a":
+    "a big shimmering RAINBOW SLIDE runs through the picture, spilling out through the open mossy door and " +
+    "curving away into the distance. The child leans forward and peers along it toward its far end, following " +
+    "it with their gaze. The slide must be clearly drawn and must be the thing the child is looking at",
+  "magic.ep2.bye1.a":
+    "a big bright RAINBOW arcs across the picture above the pond, and the child waves goodbye toward it with " +
+    "one arm raised high. The rainbow must be large, clearly visible and unmistakable",
   // [엑셀 v7 2026-08-04] display의 행동이 바뀐 3장 — 원본이 이제 틀린 순간을 그린다.
   //   나머지 6장은 언덕 세계라 gen_choice_cards.ts의 TARGETS로 굽는다.
   // [재롤 2회] 1롤=개울을 만들어 냄(이 세계엔 물이 없다). 2롤=돌이 구덩이 **옆**에 놓여 건너는 게 아니었다.
@@ -716,8 +1057,13 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
     `One reference image is attached. It shows a child, sometimes with a companion animal or person, ` +
     `doing something with some props.\n\n` +
     `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
+    cardContext(theme, id) +
+    // ⚠️ NOTES가 있는 카드에서는 "동작을 그대로 유지"를 빼야 한다 — 뺴지 않으면 프롬프트가 스스로
+    //   모순된다("동작 그대로" vs "이 동작 말고 저걸 그려라"). 실측(2026-08-05 adventure.cs6.s2):
+    //   구성만 바꾸는 NOTES는 통과하지만 **자세를 바꾸는** NOTES는 이 문장에 3롤 연속 막혔다.
     `Keep from the reference, unchanged: the child's face and hair, their yellow raincoat and red boots, ` +
-    `every companion character, every prop, and exactly what they are all doing.\n\n` +
+    `every companion character, and every prop` +
+    (NOTES[id] ? `.\n\n` : `, and exactly what they are all doing.\n\n`) +
     // 팔레트가 진실 — 문구가 지목한 동료가 원본에 없으면 그려 넣는다(편집장 확정 2026-08-04).
     (requiredHelper(theme, id)
       ? `The companion in this scene must be ${requiredHelper(theme, id)}, helping the child with this action. ` +
@@ -728,7 +1074,7 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
       ? `IMPORTANT — the reference image gets this moment wrong. Keep the same characters and art style, ` +
         `but draw this action instead: ${NOTES[id]}.\n\n`
       : "") +
-    `${SCENE_RULES}\n${NO_FRAME}`;
+    `${sceneRules(HILL_NATIVE.has(`${theme}.${seed}`))}\n${NO_FRAME}\n${NO_TEXT}`;
   const png = await callGemini([
     { inlineData: { mimeType: "image/webp", data: readFileSync(selfPath).toString("base64") } },
     { text: prompt },
@@ -835,6 +1181,9 @@ function recrop(theme: string, seed: number, pct: number): number {
 function apply(theme: string, seed: number): number {
   let n = 0;
   for (const c of cardsOf(theme, seed)) {
+    // KEEP은 교체하지 않는다 — 이미 구워 둔 .new.webp가 남아 있어도 원본을 덮으면 안 된다
+    //   (2026-08-05 철회분처럼 굽고 나서 KEEP에 들어오는 경우가 있다).
+    if (KEEP.has(c.id)) continue;
     const nw = resolve(CARDS, `${c.id}.new.webp`);
     if (!existsSync(nw)) continue;
     renameSync(nw, resolve(CARDS, `${c.id}.webp`));
@@ -852,7 +1201,8 @@ const parseWorld = (s: string): [string, number] => {
   if (!WORLDS[`${t}.${n}`]) throw new Error(`알 수 없는 세계: ${s} (예: adventure:0)`);
   return [t, Number(n)];
 };
-/** --all = 배경 대상 12세계만. 나머지 12세계는 기본 언덕 유지(편집장 확정). */
+/** --all = SELECTED 전부(2026-08-05부터 24세계). 1차 적용분은 .new.webp가 없어 다시 구워지므로,
+ *  2차 작업은 --all이 아니라 세계별 --world로 돌린다. */
 const ALL: Array<[string, number]> = [...SELECTED].map((k) => {
   const i = k.lastIndexOf(".");
   return [k.slice(0, i), Number(k.slice(i + 1))];
