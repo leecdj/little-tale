@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock } from "./image.ts";
+import { sceneColumnsFor } from "./companionSceneColumns.ts";
 import type { ImageStoryBible } from "../types.ts";
 
 const minimalBible: ImageStoryBible = {
@@ -505,4 +506,38 @@ test("FEELING MADE VISIBLE — 성장 8권에 저작돼 있고, 다른 테마는
   }
   assert.equal(buildInnerVisionBlock(undefined, undefined, undefined, undefined), "");
   assert.match(buildInnerVisionBlock("growth", 0, 0, 4), /translucent/, "감정은 반투명 — 진짜와 구분");
+});
+
+/**
+ * 무문자 계약은 부정으로만 걸려 있다(NO_TEXT_BLOCK = "no letters, no words").
+ * 그런데 저작 지시문이 긍정으로 "the letters lift off the page"라고 말하면 **긍정이 이긴다** —
+ * 2026-08-05 growth s0A p4 실렌더에 알파벳 O·D·Y·R·B가 그대로 그려졌다.
+ * 부정 가드는 긍정 지시를 막지 못하므로, 저작 쪽에서 글자·문자 물체를 **지목 자체를 막는다.**
+ * 대상 = 우리가 손으로 쓴 지시문(금지 문구인 NO_TEXT_BLOCK 자체는 대상 아님).
+ */
+const TEXT_OBJECT = /\b(letters?|words?|writing|written|text|alphabet|handwriting|signs?|labels?|posters?)\b/i;
+
+test("저작 지시문은 글자를 그리라고 말할 수 없다 — 부정 가드가 긍정 지시를 못 이긴다", () => {
+  const offenders: string[] = [];
+  const check = (where: string, s: string) => {
+    const hit = s.match(TEXT_OBJECT);
+    if (hit) offenders.push(`${where}: "${hit[0]}" — ${s.slice(0, 80)}`);
+  };
+  for (const theme of ["growth", "nature", "adventure", "magic", "family", "friendship"]) {
+    for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
+      const path = `${theme} s${seed}${br ? "B" : "A"}`;
+      // 외화 지시문 — 블록 골격(translucent 등)이 아니라 저작한 한 줄만 본다.
+      for (let page = 1; page <= 15; page++) {
+        const vision = buildInnerVisionBlock(theme, seed, br, page);
+        if (vision) check(`${path} p${page} 외화`, vision.split("\n")[3] ?? "");
+      }
+      // 무대·소품 저작 — 무대 4단계가 계속 들어오는 중이라 여기가 다음 유입 경로다.
+      const cols = sceneColumnsFor(theme, seed, br);
+      for (const [page, row] of Object.entries(cols ?? {})) {
+        if (row?.scenery) check(`${path} p${page} 무대`, row.scenery);
+        for (const prop of row?.props ?? []) check(`${path} p${page} 소품`, prop);
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `글자를 그리라고 지시하는 저작문:\n${offenders.join("\n")}`);
 });
