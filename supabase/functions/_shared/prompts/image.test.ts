@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock } from "./image.ts";
 import type { ImageStoryBible } from "../types.ts";
 
 const minimalBible: ImageStoryBible = {
@@ -440,4 +440,29 @@ test("사물샷 — 인물 0명이 정상이고, 명단 참조 문구가 사라�
 test("알 수 없는 샷 값은 CAMERA 블록을 만들지 않는다 — 조용히 이상한 문장을 넣지 않는다", () => {
   assert.equal(buildCameraBlock("zoom"), "");
   assert.equal(buildCameraBlock(undefined), "");
+});
+
+// ── 빛·상상 (2026-08-05) ──
+// 실측: 15장에서 실제로 변하는 축이 감정 12·소품 11·카메라 5·장소 4인데 **빛은 1**이었다.
+// storyBible 경로는 조명을 아예 안 줘서 모델 기본값(황금시간대)으로 15장이 통일됐다.
+test("LIGHT — 15쪽 전부 빛이 있고 하루가 앞으로 간다", () => {
+  const lines = Array.from({ length: 15 }, (_, i) => buildLightBlock(i + 1));
+  assert.equal(lines.filter(Boolean).length, 15, "빛 미지정 쪽이 있다");
+  assert.match(lines[0], /morning/, "p1은 아침");
+  assert.match(lines[14], /evening|twilight/, "p15는 저녁");
+  // 같은 문장이 세 쪽 연속이면 시간이 멈춘 것으로 읽힌다.
+  let run = 1;
+  for (let i = 1; i < lines.length; i++) {
+    run = lines[i] === lines[i - 1] ? run + 1 : 1;
+    assert.ok(run <= 2, `p${i + 1}에서 빛이 3쪽 연속 같다`);
+  }
+  assert.equal(buildLightBlock(undefined), "", "쪽 없으면 현행(빈 문자열)");
+});
+
+test("IMAGINED — 상상 쪽은 p6 하나뿐이고, 본문에 나온 것만 그린다", () => {
+  assert.ok(buildImaginationBlock(6), "p6(이동)에 상상 블록");
+  for (const p of [1, 5, 7, 11, 15]) assert.equal(buildImaginationBlock(p), "", `p${p}엔 없어야 한다`);
+  const b = buildImaginationBlock(6);
+  assert.match(b, /translucent|transparent/, "환상은 반투명");
+  assert.match(b, /Invent nothing else/, "본문 밖을 지어내지 않는다 — 그림≠본문 방지");
 });
