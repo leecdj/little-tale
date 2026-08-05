@@ -67,6 +67,64 @@ const STYLE_ONLY =
   `Warm pastel palette. Square 1:1 framing. Cheerful, cozy, for ages 4-8. ` +
   `Absolutely no text, no letters, no words, no captions anywhere in the image.`;
 
+/**
+ * 카드가 무슨 카드인지 — 문구와 그 순간의 사건.
+ *
+ * 왜 넣나(편집장 확정 2026-08-05): 배치 2 검수에서 "웃겨야 하는데 상황이 이상해"·"무지개가
+ *   있어야 해"가 연달아 나왔다. 프롬프트가 모델에게 **장소와 참조 그림만** 주고 그 카드가 무슨
+ *   선택지인지는 한 번도 안 알려줬기 때문이다 — 웃길 대상(요정)이 참조에 없으면 모델은 알 길이 없다.
+ *
+ * ⚠️ 8/4 교훈("동작을 말로 다시 쓰면 원본에서 멀어진다", 2회 확인)과 충돌하지 않게 **맥락으로만**
+ *   준다: 누가 화면에 있어야 하는지와 무엇이 읽혀야 하는지까지. 동작을 새로 지시하는 것은
+ *   지금처럼 NOTES가 맡는다.
+ *
+ * 팔레트를 텍스트로 읽어 뽑는다 — card_review_sheet.ts와 같은 방식(Deno 모듈을 안 부른다).
+ */
+const PALETTE_SRC = readFileSync(resolve(ROOT, "supabase/functions/_shared/prompts/companionPalette.ts"), "utf8");
+
+const DISPLAY = new Map<string, string>();
+for (const m of PALETTE_SRC.matchAll(/"?id"?:\s*"([a-z]+\.[^"]+)"/g)) {
+  const win = PALETTE_SRC.slice(m.index!, m.index! + 700);
+  const d = win.match(/"?display"?:\s*"((?:[^"\\]|\\.)*)"/);
+  if (d && !DISPLAY.has(m[1])) DISPLAY.set(m[1], d[1]);
+}
+for (const m of PALETTE_SRC.matchAll(/sol\("([a-z]+)",\s*(\d+),\s*([01]),\s*"((?:[^"\\]|\\.)*)"/g)) {
+  DISPLAY.set(`${m[1]}.cs${m[2]}.s${m[3]}`, m[4]);
+}
+
+/**
+ * `theme.cs<번호>` → 그 위기의 질문.
+ *
+ * ⚠️ 세트를 **세지 않는다**. 두 가지가 발목을 잡는다: 저작 형식이 섞여 있고(growth의 V2 세트는
+ *   JSON 따옴표 `"crisis":`, 나머지는 `crisis:`), growth의 세트 번호는 0이 아니라 16에서 시작한다.
+ *   대신 각 질문 바로 뒤에 오는 **솔루션 id**(`growth.cs20.s0` / `sol("adventure", 8, …)`)에서
+ *   번호를 읽는다 — id가 진실이므로 형식·오프셋과 무관하다.
+ */
+const CRISIS_Q = new Map<string, string>();
+for (const q of PALETTE_SRC.matchAll(/"?crisisQuestion"?:\s*"((?:[^"\\]|\\.)*)"/g)) {
+  const ahead = PALETTE_SRC.slice(q.index!, q.index! + 4000);
+  const byId = ahead.match(/"?id"?:\s*"([a-z]+)\.cs(\d+)\.s\d"/);
+  const bySol = ahead.match(/sol\("([a-z]+)",\s*(\d+),/);
+  const hit = byId ?? bySol;
+  if (hit) CRISIS_Q.set(`${hit[1]}.cs${hit[2]}`, q[1]);
+}
+
+/** 이 카드가 무슨 선택지이고 어떤 순간인지 — 등장인물 누락을 막는 유일한 단서다. */
+function cardContext(theme: string, id: string): string {
+  const caption = DISPLAY.get(id);
+  const cs = id.match(/^[a-z]+\.cs(\d+)\.s\d$/);
+  const moment = cs ? CRISIS_Q.get(`${theme}.cs${cs[1]}`) : undefined;
+  if (!caption && !moment) return "";
+  return (
+    `This picture is a choice card — a child taps it to choose what to do next in the story.\n` +
+    (caption ? `Its caption reads (Korean): "${caption}"\n` : ``) +
+    (moment ? `The moment in the story is: "${moment}"\n` : ``) +
+    `Every character the caption and the moment refer to must be visible in the picture — if the caption or ` +
+    `the moment names someone the reference image does not show, draw them in. What the caption describes ` +
+    `must be readable at a glance.\n\n`
+  );
+}
+
 const NO_FRAME =
   `The artwork must bleed all the way to all four edges. Do NOT draw a border, a frame, an outline, ` +
   `a rounded card shape, or any margin around the edge of the image.`;
@@ -862,6 +920,7 @@ async function genCard(theme: string, seed: number, id: string, zone: Zone, forc
     `One reference image is attached. It shows a child, sometimes with a companion animal or person, ` +
     `doing something with some props.\n\n` +
     `Redraw it as a single new illustration set in this place:\n${place}.\n\n` +
+    cardContext(theme, id) +
     // ⚠️ NOTES가 있는 카드에서는 "동작을 그대로 유지"를 빼야 한다 — 뺴지 않으면 프롬프트가 스스로
     //   모순된다("동작 그대로" vs "이 동작 말고 저걸 그려라"). 실측(2026-08-05 adventure.cs6.s2):
     //   구성만 바꾸는 NOTES는 통과하지만 **자세를 바꾸는** NOTES는 이 문장에 3롤 연속 막혔다.
