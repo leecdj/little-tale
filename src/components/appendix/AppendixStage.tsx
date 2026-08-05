@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
+import { PAGE_SHELL } from "@/components/book/BookPages";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { pieceColor } from "@/lib/rewardPieces";
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -104,14 +105,17 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     }
 
     return (
-      <div ref={ref} data-testid="appendix-stage" className={cn("relative h-full w-full", className)}>
+      <div ref={ref} data-testid="appendix-stage" className={cn("book-page relative h-full w-full font-sans", className)}>
       {/*
         ⚠️ **레이아웃은 루트가 아니라 이 안쪽 div가 진다.**
            react-pageflip은 리프 루트의 style 속성을 통째로 덮어쓴다(`position:absolute;
            display:block; height:576px; …`). 루트에 flex를 걸면 `display:block`에 지워져
            레일·삽화·무대가 세로로 흘러내린다. 배경을 안쪽 div에 두었던 것과 같은 이유다.
+
+        🔴 데스크탑에서는 이 무대가 **펼침의 왼쪽 종이**다 — 본문과 같은 셸을 두른다(2026-08-05).
+           오른쪽(슬롯 페이지)만 종이고 왼쪽은 맨 배경이면 한 펼침이 두 재질로 갈린다.
       */}
-      <div className="absolute inset-0 flex min-h-0 flex-col gap-2.5">
+      <div className={cn(PAGE_SHELL, "absolute inset-0 flex min-h-0 flex-col gap-2.5 p-4")}>
         {rail}
 
         {/* ② 지금 장의 삽화 — 없으면 조용히 빠지고 레일·무대는 그대로 선다 */}

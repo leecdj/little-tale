@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
 import type { AppendixSlot } from "@/lib/appendix/appendixJourney";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
-import { journeyArtSrc, wordArtSrc } from "@/lib/appendix/wordArt";
+import { journeyArtSrc } from "@/lib/appendix/wordArt";
+import { WordArtZoom } from "./WordArtZoom";
 import { pieceColor } from "@/lib/rewardPieces";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 
@@ -60,17 +61,9 @@ export function AppendixLockedCard({ slot, words, lockedCount, onPayClick, roomy
       {/* ② 이 책의 낱말 — 잠긴 장에서도 **같은 다섯**이 논다는 증거. 새 에셋 0. */}
       <ul className="flex shrink-0 items-center justify-center gap-1.5">
         {words.slice(0, 5).map((w, i) => (
-          <li key={w.id}>
-            <img
-              src={wordArtSrc(w.id)}
-              alt=""
-              aria-hidden
-              loading="lazy"
-              data-testid="locked-word-art"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
-              className={cn("rounded-lg border-2 object-cover", roomy ? "h-11 w-11" : "h-9 w-9")}
-              style={{ borderColor: pieceColor(i) }}
-            />
+          <li key={w.id} data-testid="locked-word-art" className={cn(roomy ? "h-11 w-11" : "h-9 w-9")}>
+            {/* 잠긴 장에서도 그림은 **크게 볼 수 있다** — 파는 물건을 손에 못 쥐게 할 이유가 없다. */}
+            <WordArtZoom wordId={w.id} word={w.word} className="h-full w-full" borderColor={pieceColor(i)} />
           </li>
         ))}
       </ul>
