@@ -103,12 +103,16 @@ export function bookSummaryFor(theme: string, seed: number, bi: 0 | 1): string {
   return `${situation} {주인공:이가} ${josa(g.label, "을/를")} 해내러 길을 나섰지. 씩씩하게 위기를 넘고 마침내 해냈어! 반짝이는 하루가 그림책 한 권이 됐어.`;
 }
 
-/** 제목 3개 — 경로(시드×branch) 소유. 미저작 폴백: goal label 변형 3종(주인공 슬롯 — 아이 이름 금지). */
+/** 제목 3개 — 경로(시드×branch) 소유. 미저작 폴백: goal label 변형 3종.
+ *  ⚠️ 폴백도 titleRules.checkTitleSet을 지켜야 한다 — 옛 폴백은 `{주인공}의 …`라 "제목에 이름 토큰 없음"
+ *  계약을 어겼다. 도달 불가라고 넘겼다가 reviewer가 반박했고 근거가 맞았다: 이 리포는 요약과 제목이
+ *  **다른 커밋으로 갈라져 며칠 공존한 이력**이 있어(2026-08-05 b6a1a7a9↔28da73c9) 부분 저작 상태가 실재한다.
+ *  조사는 붙이지 않는다 — g.label이 "보물 찾기"(무받침)·"아기 토끼 구출"(받침)로 갈려 쉼표로 피한다. */
 export function bookTitlesFor(theme: string, seed: number, bi: 0 | 1): [string, string, string] {
   const ep = episodeFor(theme, seed);
   if (ep?.titles) return ep.titles[bi];
   const g = goalPairForSeed(theme, seed)[bi];
-  return [`{주인공}의 ${g.label}`, `반짝반짝 ${g.label}`, `신나는 ${g.label}`];
+  return [`${g.label}, 해낼 수 있을까?`, `오늘의 ${g.label}`, `${g.label} 대작전`];
 }
 
 const ACT_BY_PHASE: Record<string, 1 | 2 | 3 | 4 | 5> = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 5 };
