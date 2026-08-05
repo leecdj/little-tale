@@ -14,7 +14,7 @@ import { GEM_PATH, pieceColor, pieceGlow } from "@/lib/rewardPieces";
 export const MOMENT_DURATION_MS = 1500;
 
 interface MomentRewardProps {
-  /** 방금 완성한 장면(1~5) = 채울 조각. 5는 Q10(gold) — 더 화려하게. */
+  /** 방금 완성한 장면(1~5) = 채울 조각. 5는 Q10(피날레) — 더 화려하게. */
   sceneIndex: number;
   /** 조각이 트래커 슬롯에 꽂히는 순간(비행 종료) — 수집음·트래커 fill 트리거. */
   onLanded?: () => void;
@@ -29,7 +29,7 @@ const GemSvg = ({ index }: { index: number }) => (
 
 export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
   const idx = Math.min(4, Math.max(0, sceneIndex - 1));
-  const grand = idx >= 4; // 5번째(Q10 gold) = 더 화려
+  const grand = idx >= 4; // 5번째(Q10 피날레 조각) = 더 화려
   const color = pieceColor(idx);
   const anchorRef = useRef<HTMLDivElement>(null);
   // 중앙 앵커 → 트래커 슬롯 델타. 측정 전엔 비행 보류(플래시 방지).
@@ -106,7 +106,9 @@ export const MomentReward = ({ sceneIndex, onLanded }: MomentRewardProps) => {
                흰 테두리가 배경에 먹혀 사라진다 — sky 조각색 vs 흰 배경 = **1.69:1**(2026-07-26
                감사에서 문제였던 바로 그 수치대). 키라인은 blur가 0이라 "얼룩"이 아니라 "선"으로
                읽혀 ②의 기각 사유에 걸리지 않는다.
-            검증: 장면 3종(밝은 아침·절정·노을) × 조각색 sky/gold 전수 렌더 + 흰 말풍선 위 B/C 대조.
+            검증: 장면 3종(밝은 아침·절정·노을) × 조각색 **양 끝**(가장 밝은 것·가장 어두운 것) 전수
+            렌더 + 흰 말풍선 위 B/C 대조. ⚠️ 색 이름을 적지 않는다 — `pieceColor` 순서가 바뀌면
+            여기 적힌 이름이 거짓이 된다(2026-08-05 무지개 재배열).
             ⚠️ 키라인을 빼려면 흰 말풍선 위 케이스부터 다시 풀 것. blur 그림자로 되돌리는 건 기각된 길. */}
         <m.span
           className="absolute left-1/2 whitespace-nowrap text-[20px] font-extrabold tracking-tight"

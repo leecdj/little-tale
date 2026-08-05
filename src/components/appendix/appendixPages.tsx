@@ -102,7 +102,7 @@ function SlotActivity({ questions, slot, clue, hasPaid, onPayClick, pages, roomy
   clue: "word" | "gloss" | "onset";
   hasPaid: boolean;
   onPayClick: () => void;
-  /** 슬롯 1에만 온다 — 맞힌 순간 책의 그 문장을 보여주려고. */
+  /** 슬롯 1·2에 온다 — 맞힌 순간 책의 그 문장을 보여주려고(1=문장 그대로 · 2=빈칸). */
   pages?: readonly { number: number; content?: string }[];
   roomy: boolean;
   /** 지금 펼쳐져 있는 장인가 — 자동재생 허가(`ListenAndFind`의 `active` 주석). */

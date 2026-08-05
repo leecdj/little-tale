@@ -81,11 +81,20 @@ export function ParentTalkCard({
                 aria-pressed={r.id === pickedId}
                 onClick={() => setPickedId(r.id)}
                 className={cn(
-                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border-[3px] bg-card p-1",
-                  "transition-transform duration-200 active:scale-[.97]",
-                  r.id === pickedId ? "border-primary" : "border-border",
+                  // 선은 얇게·그림자로 입체(D4-B) — 62px 카드에서 3px은 폭의 4.8%였다(`ListenAndFind` 주석).
+                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border-[1.5px] bg-card p-1 shadow-md",
+                  "transition-[border-color,box-shadow] duration-200 ease-out active:scale-[.97]",
+                  /*
+                    고른 것만 링과 그림자로 도드라진다. ⚠️ 테두리를 굵히거나 `translate`로 띄우지
+                    않는다 — 상자 크기가 바뀌거나 변형이 조상의 스크롤 범위에 더해지면 늘어나지
+                    않는 종이 한 장에서 그대로 넘침이 된다(`ListenAndFind` 같은 자리 주석).
+                  */
+                  r.id === pickedId
+                    ? "border-primary shadow-lg ring-2 ring-primary/45"
+                    : "border-border",
                 )}
-                style={r.id === pickedId ? undefined : { borderBottomColor: pieceColor(i) }}
+                /* 안 고른 카드는 아래 선만 제 무지개 색 — 다섯이 나란한 다섯으로 보이게(D1·D2). */
+                style={r.id === pickedId ? undefined : { borderBottomColor: pieceColor(i), borderBottomWidth: "3px" }}
               >
                 {/* 글자를 못 읽는 아이가 고를 수 있게 — 없으면 조용히 빠진다(글자는 남는다). */}
                 <img

@@ -61,6 +61,11 @@ export interface BookCloze {
  * 실측(2026-08-05 · 48경로 × 5낱말 = 240건): 문장 성립 240/240 · **빈칸 성립 206(85.8%)**
  * · 낱말이 곧 문장 34건(14.2%). 문맥이 있는 다른 문장을 우선 고르는 규칙도 재봤으나
  * 52건 중 8건만 회복돼 `bookQuoteFor`의 "가장 앞 쪽" 규칙을 건드릴 값어치가 없었다.
+ *
+ * ⚠️ **첫 번째 자리만 판다**(`indexOf`). 같은 문장에 그 낱말이 두 번 나오면 뒤엣것은 글자로 남는다.
+ *    고치지 않은 이유는 게으름이 아니라 실측이다 — 저작된 48경로 240건에서 **해당 0건**이다
+ *    (2026-08-05). 저작이 바뀌어 생기면 그때 `replaceAll` 계열로 바꾸면 되고, 그 전에는
+ *    "여러 빈칸 중 어디에 앉히나"라는 없는 문제를 푸는 코드가 된다.
  */
 export function clozeFor(quote: BookQuote, word: string): BookCloze | null {
   const at = quote.sentence.indexOf(word);
