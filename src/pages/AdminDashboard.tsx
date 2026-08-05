@@ -697,7 +697,18 @@ const AdminDashboard = () => {
           note="가입 벽을 넘은 사람만 — 익명 세션은 세지 않습니다(방문은 퍼널이 답합니다)."
           right={users ? `누적 ${users.total_real}` : undefined}
         >
-          {!users ? <Empty what="가입" /> : (
+          {users && users.available === false && (
+            /* "0명"과 "못 읽음"을 같은 화면으로 만들지 않는다 — 계측이 조용히 죽는 것이 최악이다.
+               DB가 예외를 삼켜 계기판 전체는 살렸고(마이그레이션 20260805130000), 여기서
+               그 사실을 드러낸다. */
+            <p className="rounded-xl border border-border bg-muted p-2.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
+              <b className="text-foreground">가입자 수를 읽지 못했습니다.</b> 아래 숫자는 0이 아니라
+              <b className="text-foreground"> 측정 실패</b>입니다 — 계정 정보 접근 권한 문제일 수 있습니다.
+              <br />
+              다른 표(퍼널·결제·화풍)는 이 문제와 무관하게 정상입니다.
+            </p>
+          )}
+          {!users || users.available === false ? <Empty what="가입" /> : (
             <>
               <div className="grid grid-cols-3 gap-2">
                 <KpiCard
