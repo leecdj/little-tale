@@ -257,6 +257,7 @@ ORDER BY 결제 DESC;
 SELECT
   SUM(CASE WHEN stage = 'game_started' THEN count ELSE 0 END) AS 게임시작,
   SUM(CASE WHEN stage = 'game_skipped' THEN count ELSE 0 END) AS 건너뜀,
+  SUM(CASE WHEN stage = 'game_error_skipped' THEN count ELSE 0 END) AS 오류스킵,
   ROUND(
     SUM(CASE WHEN stage = 'game_skipped' THEN count ELSE 0 END) * 100.0
     / NULLIF(SUM(CASE WHEN stage IN ('game_started','game_skipped') THEN count ELSE 0 END), 0)
@@ -265,6 +266,14 @@ FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 ```
 
 **30% 초과** → 게임이 방해물일 수 있습니다. 24슬롯 재검토 신호.
+
+**오류스킵은 축이 다릅니다** — 건너뜀은 아이의 선택이지만, 오류스킵은 **우리 잘못**(게임
+코드 조각 로드 실패·렌더 예외)으로 게임이 소리 없이 사라진 세션입니다(2026-08-06 신설 —
+그 전에는 이 일이 일어나도 아무 데도 안 찍혔습니다). 일시 실패는 자동 재시도가 살려내므로
+여기 찍히는 것은 재시도로도 못 살린 몫입니다. **게임시작 대비 몇 %라도 꾸준히 찍히면**
+배포 직후 구버전 탭 문제(청크 404)가 실사용자에게도 닿고 있다는 뜻 — 자동 새로고침 등
+다음 단계를 결정할 신호입니다. ⚠️ `source = 'aitest'` 행은 배포 검증용 AI 테스트 발화이니
+셀 때 빼세요.
 
 ---
 
