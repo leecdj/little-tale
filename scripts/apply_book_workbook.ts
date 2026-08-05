@@ -15,11 +15,13 @@
  */
 import ExcelJS from "exceljs";
 import ts from "typescript";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from "node:fs";
+import { dirname, basename, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import {
   SHEET, SOURCES, THEMES, bodyRows, titleRows, coverRows, teaserRows,
-  loadCandidate, candPath, previewOf, type Branch, type Candidate,
+  loadCandidate, candPath, previewOf, fingerprint, normalizeCell,
+  type Branch, type Candidate,
 } from "./book_workbook_map.ts";
 import { findConstObject, resolveStringNode, literalFor, applySplices, type Splice } from "./ts_string_edit.ts";
 import { cellText } from "./xlsx_cell.ts";
@@ -81,6 +83,46 @@ const firstKey = String(bodySheet.getRow(2).getCell(1).value ?? "");
 const theme = firstKey.split(".")[0];
 if (!theme) { console.error("❌ 본문 시트가 비었다"); process.exit(1); }
 
+// ── 기준값(3자 대조의 축) ───────────────────────────────────────────────────
+// 없으면 반영하지 않는다. 기준이 없으면 "편집장이 고친 것"과 "그 사이 저작이 바뀐 것"을
+// 구별할 수 없고, 그 상태로 쓰면 머지된 변경이 조용히 되돌아간다(2026-08-05 실사고).
+const baseSheet = wb.getWorksheet(SHEET.baseline);
+if (!baseSheet) {
+  console.error("❌ 기준값 시트가 없다 — 이 워크북은 3자 대조를 못 한다(옛 판본)");
+  console.error("   고친 내용이 있으면 손으로 옮기고, 워크북을 다시 뽑아 주세요:");
+  console.error(`     node scripts/gen_book_workbook.ts ${theme} <폴더> --force`);
+  process.exit(1);
+}
+const baseline = new Map<string, string>();
+baseSheet.eachRow((r, i) => {
+  if (i === 1) return;
+  baseline.set(`${String(r.getCell(1).value ?? "").trim()}::${String(r.getCell(2).value ?? "").trim()}`,
+    String(r.getCell(3).value ?? "").trim());
+});
+
+type Cmp = "unchanged" | "edited" | "conflict";
+
+/**
+ * 3자 대조 — 기준(워크북 생성 시점) · 편집장(시트) · 리포(지금 저작).
+ *
+ * "리포 현재값과 다르면 편집" 으로 판정하면 안 된다. 워크북을 뽑아 둔 사이 다른 작업이
+ * 저작을 바꿨을 때, 편집장이 **건드리지도 않은 칸**을 옛 값으로 되돌려 쓰기 때문이다.
+ */
+function compare(rowKey: string, slot: string, sheetValue: string, repoValue: string): Cmp {
+  const base = baseline.get(`${rowKey}::${slot}`);
+  if (base === undefined) return "conflict";              // 기준에 없는 칸 — 알 수 없으면 막는다
+  const sheetSame = fingerprint(sheetValue) === base;
+  const repoSame = fingerprint(repoValue) === base;
+  if (sheetSame) return "unchanged";                      // 편집장이 안 고쳤다 → 손대지 않는다
+  return repoSame ? "edited" : "conflict";                // 고쳤는데 리포도 움직였으면 충돌
+}
+
+/** 충돌 칸 — 권 단위 보류 사유로 올린다. */
+const conflicts = new Map<string, string[]>();
+const noteConflict = (bookKey: string, what: string): void => {
+  conflicts.set(bookKey, [...(conflicts.get(bookKey) ?? []), what]);
+};
+
 const edits = new Map<string, BookEdit>();
 const bookOf = (key: string): BookEdit => {
   let e = edits.get(key);
@@ -124,8 +166,10 @@ bodySheet.eachRow((xl, i) => {
   const src = bodyByKey.get(key)!;
   const got = cellText(xl.getCell(7).value);
   if (got === null) return;
-  const norm = got.replace(/\r\n/g, "\n").replace(/\s+$/, "");
-  if (norm === src.prose.replace(/\s+$/, "")) return;
+  const norm = normalizeCell(got);
+  const verdict = compare(src.rowKey, "prose", norm, src.prose);
+  if (verdict === "unchanged") return;
+  if (verdict === "conflict") { noteConflict(src.key, `본문 p${src.page}`); return; }
   const e = bookOf(src.key);
   e.pages.set(src.page, norm);
   e.where.push(`본문 p${src.page}`);
@@ -143,7 +187,10 @@ titleSheet.eachRow((xl, i) => {
   const src = titleByKey.get(key)!;
   for (let t = 0; t < 3; t++) {
     const got = cellText(xl.getCell(4 + t).value);
-    if (got === null || got === src.titles[t]) continue;
+    if (got === null) continue;
+    const verdict = compare(key, `t${t}`, got.trim(), src.titles[t]);
+    if (verdict === "unchanged") continue;
+    if (verdict === "conflict") { noteConflict(key, `제목 ${t + 1}`); continue; }
     const e = bookOf(key);
     e.titles.set(t, got.trim());
     e.where.push(`제목 ${t + 1}`);
@@ -161,7 +208,10 @@ coverSheet.eachRow((xl, i) => {
   const key = String(xl.getCell(1).value ?? "").trim();
   const src = coverByKey.get(key)!;
   const got = cellText(xl.getCell(4).value);
-  if (got === null || got.trim() === src.action) return;
+  if (got === null) return;
+  const verdict = compare(key, "action", got.trim(), src.action);
+  if (verdict === "unchanged") return;
+  if (verdict === "conflict") { noteConflict(key, "표지"); return; }
   const e = bookOf(key);
   e.cover = got.trim();
   e.where.push("표지");
@@ -178,12 +228,18 @@ teaserSheet.eachRow((xl, i) => {
   const key = String(xl.getCell(1).value ?? "").trim();
   const src = teaserByKey.get(key)!;
   const got = cellText(xl.getCell(4).value);
-  if (got === null || got.trim() === src.text) return;
+  if (got === null) return;
+  const verdict = compare(key, "text", got.trim(), src.text);
+  if (verdict === "unchanged") return;
+  if (verdict === "conflict") { noteConflict(key, "티저"); return; }
   const e = bookOf(key);
   e.teaser = got.trim();
   e.where.push("티저");
   e.kinds.add("teaser");
 });
+
+// 충돌한 권은 편집분이 있어도 반영하지 않는다 — 판정 대상에 올려 사유를 보여 준다.
+for (const key of conflicts.keys()) bookOf(key);
 
 if (!edits.size) { console.log("변경 없음."); process.exit(0); }
 
@@ -202,6 +258,16 @@ function pagesAfter(e: BookEdit): string[] {
 for (const e of [...edits.values()].sort((a, b) => a.key.localeCompare(b.key))) {
   const reasons: string[] = [];
   const warns: string[] = [];
+
+  // 3자 대조 충돌 — 워크북을 뽑아 둔 사이 저작이 바뀐 자리를 편집장도 고쳤다.
+  // 둘 중 무엇이 옳은지는 기계가 못 정한다(둘 다 의도된 변경이다) → 사람에게 돌린다.
+  const clash = conflicts.get(e.key);
+  if (clash?.length) {
+    reasons.push(
+      `${[...new Set(clash)].join(", ")}: 워크북을 만든 뒤 그 자리의 저작이 바뀌었다 — ` +
+      `다른 작업과 충돌한다. 워크북을 다시 뽑아(--force) 고친 내용을 옮겨 주세요`,
+    );
+  }
 
   // 토큰 보존 — 네 갈래 공통. 사라지면 그 권 보류.
   const cand = loadCandidate(e.theme, e.seed, e.branch);
@@ -449,6 +515,18 @@ for (const p of Object.values(pending)) {
 if (bodyTouched.length) {
   console.log("\n🔁 companionBookProse.ts 재생성 (엔진이 읽는 테이블은 생성물이다)");
   execFileSync("npx", ["tsx", "scripts/gen_book_prose.ts"], { stdio: "inherit" });
+}
+
+// 편집장이 고친 워크북을 남긴다 — 챗 워크북의 `_applied-YYYYMMDD/` 관례와 같은 모양.
+//   왜: 워크북은 리포 밖이라 git이 못 되살린다. 다음 재생성이 덮기 전에 "무엇을 반영했는지"의
+//   원본을 남겨야 되돌아볼 수 있다(gen의 덮어쓰기 차단과 한 쌍).
+{
+  const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const dir = join(dirname(file), `_applied-${stamp}`);
+  mkdirSync(dir, { recursive: true });
+  const kept = join(dir, basename(file));
+  copyFileSync(file, kept);
+  console.log(`\n📦 반영한 워크북 보관 — ${kept}`);
 }
 
 console.log(`\n✅ 반영 완료 — ${applied.length}권`);

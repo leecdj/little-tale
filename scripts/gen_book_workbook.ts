@@ -21,6 +21,7 @@ import { mkdirSync, statSync, existsSync } from "node:fs";
 import {
   THEMES, THEME_KO, SHEET, PREVIEW_HERO,
   bodyRows, titleRows, coverRows, teaserRows, previewOf,
+  editableCells, fingerprint,
 } from "./book_workbook_map.ts";
 import { paletteV2For } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 
@@ -208,6 +209,15 @@ export async function buildBookWorkbook(theme: string, outPath: string): Promise
   });
   await wte.protect("", { selectLockedCells: true, selectUnlockedCells: true, formatColumns: true });
 
+  // ── 기준값 지문 (숨김) ──
+  //   "편집장이 고친 것"과 "그 사이 저작이 바뀐 것"을 구별하는 유일한 근거다.
+  //   이 시트가 없으면 apply는 반영을 거부한다(fail-closed) — book_workbook_map.ts의 3자 대조 주석 참고.
+  const wbase = wb.addWorksheet(SHEET.baseline);
+  wbase.columns = [{ header: "행키", width: 20 }, { header: "칸", width: 8 }, { header: "지문", width: 20 }];
+  for (const c of editableCells(theme)) wbase.addRow([c.rowKey, c.slot, fingerprint(c.value)]);
+  wbase.state = "veryHidden";                       // 엑셀 UI에서 숨기기 취소로도 안 보인다
+  await wbase.protect("", { selectLockedCells: false });
+
   wb.calcProperties.fullCalcOnLoad = true;
   await wb.xlsx.writeFile(outPath);
   return { 본문: body.length, 제목: titles.length, 표지: covers.length, 티저: teasers.length };
@@ -215,7 +225,8 @@ export async function buildBookWorkbook(theme: string, outPath: string): Promise
 
 // ── CLI ─────────────────────────────────────────────────────────────────────
 const arg = process.argv[2] ?? "nature";
-const dest = process.argv[3];
+const dest = process.argv[3] && !process.argv[3].startsWith("--") ? process.argv[3] : undefined;
+const force = process.argv.includes("--force");
 const themes = arg === "all" ? [...THEMES] : [arg];
 
 for (const theme of themes) {
@@ -228,11 +239,28 @@ for (const theme of themes) {
 const isDir = dest ? (existsSync(dest) && statSync(dest).isDirectory()) || themes.length > 1 : false;
 if (isDir && dest) mkdirSync(dest, { recursive: true });
 
-for (const theme of themes) {
+// 🔴 **덮어쓰기 차단** — 워크북은 리포 밖이라 git이 못 되살린다.
+//   저작 원본은 언제든 `git checkout`으로 복구되지만, 편집장이 몇 시간 고친 xlsx를
+//   재생성이 덮으면 그 노동은 사라진다. 그래서 이미 있는 파일 위에는 쓰지 않는다.
+//   (반영을 먼저 하거나, 버려도 되면 --force.)
+const targets = themes.map((theme) => ({
+  theme,
   // 파일명은 챗 워크북과 같은 순서(테마 먼저) — 한 폴더에서 섞여도 정렬이 맞는다.
-  const out = !dest ? `${theme}-book.xlsx`
+  out: !dest ? `${theme}-book.xlsx`
     : isDir ? `${dest.replace(/\/$/, "")}/${theme}-book.xlsx`
-    : dest;
+    : dest,
+}));
+
+const existing = targets.filter((t) => existsSync(t.out));
+if (existing.length && !force) {
+  console.error(`❌ 이미 있는 워크북을 덮어쓰지 않는다 (${existing.length}개) — 편집장이 고치는 중일 수 있다`);
+  for (const t of existing) console.error(`   ${t.out}`);
+  console.error("\n   고친 게 있으면 먼저 반영:  node scripts/apply_book_workbook.ts <파일.xlsx>");
+  console.error("   고친 게 없으면 다시 뽑기:  같은 명령에 --force");
+  process.exit(1);
+}
+
+for (const { theme, out } of targets) {
   const stat = await buildBookWorkbook(theme, out);
   console.log(`${out} — ${Object.entries(stat).map(([k, v]) => `${k} ${v}행`).join(" · ")}`);
 }
