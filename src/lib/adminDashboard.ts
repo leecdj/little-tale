@@ -175,6 +175,14 @@ export const fetchArtStyleStats = (r: Range) => call<ArtStyleRow[]>('admin_art_s
  */
 export interface UserStats {
   days: number; since: string;
+  /**
+   * 🔴 `false` = 숫자가 0인 게 아니라 **auth.users를 못 읽었다**는 뜻.
+   * 이 함수는 이 리포에서 처음으로 auth.users를 직접 읽으므로, 권한·스키마 변경으로 죽을 수
+   * 있다. 계기판은 부분 실패를 허용하지 않아(Promise.all) 예외가 새면 **계기판 전체가**
+   * 안 뜨므로, DB가 예외를 삼키고 이 플래그로 알린다(마이그레이션 20260805130000).
+   * 화면은 이때 숫자를 보여주지 않는다 — "0명"과 "못 읽음"이 같은 화면이 되면 안 된다.
+   */
+  available?: boolean;
   signups: number; signups_prev: number;
   total_real: number; active: number;
   providers: Record<string, number>;
