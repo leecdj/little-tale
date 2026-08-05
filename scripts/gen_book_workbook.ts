@@ -5,6 +5,14 @@
  * 저작 원본이 단일 진실 · 워크북은 생성물. 편집장이 노란 칸만 고치고
  * `node scripts/apply_book_workbook.ts <파일>` 로 되돌려 넣는다.
  *
+ * ## 어디에 두나 — `~/dev/wonder-words-ai-workbooks-book/`
+ *
+ * **리포 안에 넣지 않는다.** 워크북은 바이너리 생성물이라 diff가 안 되고, 저작 원본과 어긋난
+ * 사본이 돌아다닌다. 실제로 한 번 커밋됐다가 "무관 워크북 파일 오커밋 제거(브랜치 오염)"로
+ * 지워졌다(`fa2fa7c3`). 챗 워크북도 리포 밖 형제 폴더(`~/dev/wonder-words-ai-workbooks-v7/`)에
+ * 살고 `_applied-YYYYMMDD/` · `_backup-…/` 로 판본을 관리한다 — 책도 같은 자리에 같은 모양으로 둔다.
+ * (2026-08-05: 한 번 Desktop에 뽑았다가 "두 군데로 갈리면 어느 게 최신인지 꼬인다" — 편집장 지적으로 이관.)
+ *
  * 시트 4장 = 한 권을 고칠 때 함께 어긋나는 것들을 한 파일에 둔다(결정 2-B):
  *   본문(120행 = 8권 × 15쪽) · 제목(8행 × 3) · 표지(8행) · 티저(8행)
  */
@@ -221,8 +229,9 @@ const isDir = dest ? (existsSync(dest) && statSync(dest).isDirectory()) || theme
 if (isDir && dest) mkdirSync(dest, { recursive: true });
 
 for (const theme of themes) {
-  const out = !dest ? `book-workbook-${theme}.xlsx`
-    : isDir ? `${dest.replace(/\/$/, "")}/book-workbook-${theme}.xlsx`
+  // 파일명은 챗 워크북과 같은 순서(테마 먼저) — 한 폴더에서 섞여도 정렬이 맞는다.
+  const out = !dest ? `${theme}-book.xlsx`
+    : isDir ? `${dest.replace(/\/$/, "")}/${theme}-book.xlsx`
     : dest;
   const stat = await buildBookWorkbook(theme, out);
   console.log(`${out} — ${Object.entries(stat).map(([k, v]) => `${k} ${v}행`).join(" · ")}`);
