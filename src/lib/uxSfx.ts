@@ -132,13 +132,13 @@ function play(fn: (c: AudioContext) => void): void {
 // 확정 팔레트 (DESIGN §12) — 보드 후보 id를 주석에 남긴다
 // ─────────────────────────────────────────────────────────────
 
-/** ① 입장 로고음 = A "별가루 상승"(보드 ent-a) — 5음계 상승. 게임 포털음과 같은 가족. */
-export function sfxAppEnter(): void {
-  play((c) => {
-    [523, 659, 784, 880, 1047].forEach((f, i) => tone(c, { f, at: i * 0.09, dur: 0.35, vol: 0.3 }));
-    tone(c, { f: 2093, at: 0.45, dur: 0.8, vol: 0.12 });
-  });
-}
+/*
+ * ① 입장 로고음("별가루 상승") — **폐지**(편집장 판정 2026-08-05).
+ * 챗 진입 순간은 무대 BGM(테마별 곡)이 이미 열어 준다. 그 위에 5음계 상승이 겹쳐
+ * 한 사건을 두 소리가 나눠 말했다 — ③④⑥을 뺀 것과 같은 사유(한 사건에 한 소리).
+ * 함수째 지운다(호출부만 지우면 orphan producer가 남는다 — uxSfxWiring RETIRED 계약).
+ * 되살릴 땐 git 이력에 원형 레시피가 있다.
+ */
 
 /**
  * ② 힌트 카드 탭 = C "물방울"(보드 card-c) — 하강 플링크. 가장 자주 나는 소리.
@@ -261,11 +261,11 @@ export function startWaitAmbient(): () => void {
 
 /**
  * 테스트·검수용 — 팔레트 전 큐의 이름과 호출부(문서 대조용). 런타임 미사용.
- * 2026-08-03 편집장 청취 정리로 10 → 7. 뺀 셋(send·receive·image-ready)은 폐지이지
- * 미배선이 아니다 — 함수 자체가 없으므로 orphan producer가 남지 않는다.
+ * 2026-08-03 편집장 청취 정리로 10 → 7, 2026-08-05 입장음 ① 폐지로 **6**.
+ * 뺀 넷(app-enter·send·receive·image-ready)은 폐지이지 미배선이 아니다 —
+ * 함수 자체가 없으므로 orphan producer가 남지 않는다.
  */
 export const UX_SFX_PALETTE = [
-  "app-enter",
   "card-tap",
   "page-flip-dew",
   "wait-ambient",

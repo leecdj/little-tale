@@ -1,8 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
-// [사운드 팔레트 ① · DESIGN §12] 입장 로고음
-import { sfxAppEnter } from '@/lib/uxSfx';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
 import { savePendingStoryStart } from '@/lib/pendingStoryStart';
@@ -175,18 +173,13 @@ const HomePage = () => {
       navigate(`/login?returnTo=${encodeURIComponent(CHAT_ENTRY_RETURN_TO)}`);
       return;
     }
-    // [사운드 팔레트 ① · DESIGN §12] 입장 로고음 "별가루 상승" — 디즈니식 2초 입장 의식.
-    //
-    // 팔레트 문구는 "앱에 들어오는 순간"이지만 **첫 로드에는 소리를 낼 수 없다**(오토플레이
-    // 정책, 제스처 필수). 그래서 의식을 실제로 세계에 들어가는 지점 — **진입이 확정된 직후,
-    // navigate 직전** — 에 건다.
-    //
-    // 🔴 [검수 2026-08-03] 위치가 계약이다. 초안은 이 함수 **맨 위**에서 울렸는데 그러면
-    // 두 경우에 잘못 운다: ⑴ `gate === 'wait'`(세션 해석 중)로 return하면 아래 effect가 같은
-    // 함수를 다시 부르므로 **한 번의 클릭에 입장음이 두 번** 난다(#849에서 잡은 도착음·붓소리와
-    // 같은 계열의 사고) ⑵ `gate === 'login'`으로 로그인 화면에 튕기는 사람에게도 "들어왔다"고
-    // 울린다. 게이트 통과 뒤로 내리면 둘 다 구조적으로 불가능해진다.
-    sfxAppEnter();
+    // [폐지 2026-08-05 편집장] 여기 있던 **입장 로고음 ①**("별가루 상승")을 뺀다.
+    //   챗에 들어서는 순간은 이미 **무대 BGM**(useBgm, 테마별 곡)이 열어 준다. 그 위에
+    //   5음계 상승이 겹치면서 "세계에 들어왔다" 하나를 두 소리가 나눠 말하고 있었다 —
+    //   팔레트 자기 규칙(한 사건에 한 소리)에 어긋난다. 계속 울리는 배경음을 남기고,
+    //   한 번 울고 마는 효과음을 뺀다. 되살릴 땐 git 이력에 레시피가 있다.
+    //   ⚠️ 이 자리는 "게이트 통과 뒤"라는 계약이 붙어 있던 곳이다(한 클릭 = 한 번).
+    //      다시 소리를 넣는다면 반드시 이 위치여야 한다.
     navigate('/story-studio/new', {
       state: { character, theme: finalTheme, language: finalLanguage, level: defaultStoryLevel, variationSeed },
       // storyBible 제거 — StoryStudio가 랜덤 스타일로 구성 + 초상 백그라운드 생성
