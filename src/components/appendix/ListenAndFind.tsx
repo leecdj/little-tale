@@ -26,9 +26,11 @@ import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
  *              없으면 word로 물러선다 — 활동이 막히는 것보다 낫다)
  *   word     = 낱말 소리 (sentence의 폴백)
  *   gloss    = 뜻을 먼저 들려주고 묻는다 (슬롯 2 의미 — teach→test)
- *   onset    = 첫소리만 준다 (슬롯 4 인출 — 음운 변별)
+ *
+ * ⚠️ `onset`(첫소리)은 **지웠다**(편집장 결정 1-D · 2026-08-06) — 슬롯 4가 이 컴포넌트를
+ *    떠나 `WordPaint`(낱말 쓰기)가 됐다. 첫소리 데이터(`onsetKey`)는 사전에 남는다.
  */
-export type ClueKind = "sentence" | "word" | "gloss" | "onset";
+export type ClueKind = "sentence" | "word" | "gloss";
 
 export interface ListenAndFindProps {
   questions: ListenQuestion[];
@@ -191,7 +193,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         }
         /*
           불변식 1 — 맞힌 순간 **아이가 아직 못 들은 쪽**을 들려준다(PEER-E). 한 사건에 한 소리(§5).
-            슬롯 1(문장)·4(첫소리): 단서가 뜻이 아니었다 → **뜻**을 들려준다.
+            슬롯 1(문장·낱말 폴백): 단서가 뜻이 아니었다 → **뜻**을 들려준다.
             슬롯 2  : 단서가 이미 뜻이었다 → **낱말**을 들려준다. 종전엔 여기서도 뜻을 울려
                       한 문항에 같은 뜻풀이가 두 번 났다(위 `pages` 주석의 "같은 말 세 번").
                       teach→test의 test가 닫히는 소리는 뜻이 아니라 **그 뜻의 이름**이다.
@@ -237,11 +239,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    * 낱말이 곧 문장 전체면 `null` → 아래 quote 분기가 문장을 그대로 보여준다.
    */
   const hit = quote && effClue === "sentence" ? clozeFor(quote, q.answer.word) : null;
-  // 들려주는 것 — 문장 / 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
+  // 들려주는 것 — 문장 / 낱말 / 뜻. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   // (같은 값을 자동재생 effect도 쓴다 — 위 `cueText`. 두 벌로 두면 어긋난다.)
   const clueLabel = effClue === "sentence" ? "문장에 나온 낱말을 찾아 봐"
     : effClue === "gloss" ? "무슨 낱말일까요"
-    : effClue === "onset" ? "이 소리로 시작해요"
     : "듣고 골라 봐";
   /**
    * **풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
@@ -300,12 +301,6 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           */}
           <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : "h-7 w-7")} strokeWidth={2} aria-hidden />
         </button>
-        {/* 첫소리 단서는 **맞히는 데** 쓰는 것이다 — 풀고 나면 소음이라 접는다(`다음`에 자리를 준다). */}
-        {effClue === "onset" && !solved && (
-          <span className="text-2xl font-extrabold text-primary" data-testid="onset-clue">
-            {q.answer.onsetKey}
-          </span>
-        )}
         <span className="text-[11px] text-muted-foreground">
           {solved ? "잘했어요" : support > 0 ? "천천히 들어 볼까요" : clueLabel}
         </span>

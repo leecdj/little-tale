@@ -45,20 +45,18 @@ test("결정론: 같은 입력 두 번은 완전히 같다", () => {
   assert.deepEqual(buildListenQuestions(SET()), buildListenQuestions(SET()));
 });
 
-test("슬롯 1·2·4의 정답 자리가 서로 다르다 — 같으면 아이가 소리를 안 듣고 위치로 통과한다", () => {
+test("슬롯 1·2의 정답 자리가 서로 다르다 — 같으면 아이가 소리를 안 듣고 위치로 통과한다", () => {
+  // 슬롯 4는 이 문항을 떠났다(편집장 결정 1-D · 2026-08-06 — `WordPaint` 낱말 쓰기로 교체).
   const at = (slot: number) =>
     buildListenQuestions(SET(), slot).map((q) => q.choices.findIndex((c) => c.id === q.answer.id));
-  const [s1, s2, s4] = [at(1), at(2), at(4)];
+  const [s1, s2] = [at(1), at(2)];
   assert.notDeepEqual(s1, s2, `슬롯 1과 2가 같은 배치: ${s1}`);
-  // 🔴 이 줄이 이 테스트의 이유다 — 슬롯 번호를 그대로 더하면 4 % 3 === 1 이라 여기서 걸린다.
-  assert.notDeepEqual(s1, s4, `슬롯 1과 4가 같은 배치: ${s1}`);
-  assert.notDeepEqual(s2, s4, `슬롯 2와 4가 같은 배치: ${s2}`);
 });
 
 test("슬롯이 달라도 보기 낱말 자체는 같은 다섯이다 — 변별 대상은 그 책의 다섯이어야 한다", () => {
   const ids = (slot: number) =>
     buildListenQuestions(SET(), slot).map((q) => [...q.choices.map((c) => c.id)].sort().join(","));
-  assert.deepEqual(ids(1), ids(4));
+  assert.deepEqual(ids(1), ids(2));
 });
 
 test("모든 정답에 뜻풀이가 있다 — 정답 순간의 확장 발화(불변식 1·S4)", () => {
