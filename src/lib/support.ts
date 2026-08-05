@@ -22,6 +22,13 @@ import { BUSINESS_INFO } from "./businessInfo.ts";
 /** 문의 주소 — 약관 제12조 문의처와 **같은 값**이어야 한다(support.test.ts가 잠근다). */
 export const SUPPORT_EMAIL = BUSINESS_INFO.email;
 
+/**
+ * 카카오톡 1:1 채팅 진입점. 채널 홈이 아니라 **채팅 딥링크**를 쓴다 — 문의를 누른
+ * 사람의 목적은 대화지 채널 구경이 아니다. 모바일은 카카오톡 앱, PC는 QR 안내로
+ * 이어지며 그 분기는 카카오가 처리한다(우리 쪽 분기 금지).
+ */
+export const KAKAO_CHAT_URL = `${BUSINESS_INFO.kakaoChannelUrl}/chat`;
+
 export type SupportTopic = "refund" | "payment" | "general";
 
 const SUBJECT: Record<SupportTopic, string> = {
