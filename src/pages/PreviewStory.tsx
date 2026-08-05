@@ -2960,7 +2960,12 @@ const PreviewStory = () => {
                   useMouseEvents={!isMobile}
                   swipeDistance={28}
                   clickEventForward={true}
-                  showPageCorners={!isMobile}
+                  /* 🔴 **false**(2026-08-05) — 모서리 접힘은 이제 **거짓말**이다.
+                     리프가 눌림을 격리하면서(`useFlipIsolation`) 코너를 눌러도 안 넘어가는데,
+                     이 연출은 `mousemove`(window)로 살아 있어 계속 접힌다. 브라우저 실측:
+                     격리 후에도 접힘 발생 — "잡아서 넘겨"라고 말해 놓고 안 넘어가는
+                     어포던스가 남는다. 넘김은 하단 화살표·읽기 위치 바 하나로 말한다. */
+                  showPageCorners={false}
                   /* false여야 이전 버튼(flipPrev)·표지 넘김이 애니메이션한다. true면 세로모드에서
                      flipPrev의 좌측 코너가 isPointOnCorners를 통과 못 해 무반응(→ 예전엔 이전이 즉시 점프였음).
                      모바일은 useMouseEvents=false라 탭/스와이프 핸들러 자체가 없어 탭 오작동 위험은 없다. */
@@ -3036,6 +3041,10 @@ const PreviewStory = () => {
                           storyPages: displayPages,
                           // 부모가 "N쪽 보기"를 누르면 그 쪽으로 — §1.2의 반복 읽기가 여기서 난다.
                           onGoToPage: handleBarJump,
+                          // 레일이 슬롯 → 쪽으로 환산할 기준. 읽기 위치 바에 넘기는 값과 **같은 것**을 쓴다.
+                          appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
+                          // 잠긴 칸은 결제가 아니라 **안내** — 읽기 위치 바의 잠긴 칸과 같은 손잡이(결정 A-1).
+                          onLockedSlot: () => setAppendixLockedOpen(true),
                           // 펼친 장에서만 낱말 소리가 나게 — 없으면 진입에서 세 슬롯이 동시에 말한다.
                           activeSlot: activeAppendixSlot,
                           // 잠금 카드 문구가 "책이랑 같이"를 수량으로 말한다 — 부록만 파는 것처럼 안 읽히게.
