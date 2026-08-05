@@ -65,9 +65,8 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick }: Appendi
               )}
               style={{ borderColor: pieceColor(i) }}
             >
-              <span className="block text-[11px] text-muted-foreground">
-                {s.index} / 5 · {s.layer}
-              </span>
+              {/* 이름은 하나뿐이다 — `layer`는 2026-08-05에 폐기했다(제목과 중복). */}
+              <span className="block text-[11px] tabular-nums text-muted-foreground">{s.index} / 5</span>
               <span className="block text-sm font-bold">{s.title}</span>
               {solved.has(s.index) && (
                 <span className="block text-[11px] text-primary">방금 했어요</span>
