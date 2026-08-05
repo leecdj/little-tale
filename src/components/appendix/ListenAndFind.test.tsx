@@ -9,7 +9,7 @@ import { test, expect, afterEach, vi } from 'vitest';
  */
 const confettiSpy = vi.fn();
 vi.mock('canvas-confetti', () => ({ default: (...args: unknown[]) => confettiSpy(...args) }));
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { ListenAndFind } from './ListenAndFind';
 import { getAppendixProgress, resetAppendixProgress } from '@/lib/appendix/appendixBus';
 import type { ListenQuestion } from '@/lib/appendix/appendixQuestions';
@@ -218,11 +218,55 @@ test('책에서 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문
   expect(container.textContent).toContain('뜻이에요');
 });
 
-test('본문을 안 넘기면 지금까지처럼 뜻풀이만 나온다 — 슬롯 2·4는 그대로다', () => {
-  const { container } = render(<ListenAndFind questions={QS} clue="gloss" />);
+test('본문을 안 넘기면 뜻풀이로 물러선다 — 슬롯 4가 이 경로다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
   pickText(container, '시냇물');
   expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
   expect(container.textContent).toContain('뜻이에요');
+});
+
+/**
+ * ── 슬롯 2 — 맞힌 낱말이 **제 문장으로 돌아가 앉는다** ─────────────────────────
+ * 종전 슬롯 2는 한 문항에 같은 뜻풀이를 세 번 냈다(단서 소리 · 정답 소리 · 화면 글).
+ * 보상 자리에 새 정보가 0이었다 — 그 자리를 책 문장이 가져간다.
+ */
+test('슬롯 2는 문장에 빈칸을 판다 — 앞뒤 맥락은 그대로 남는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />);
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="book-cloze"]')!.textContent).toBe('시냇물이 졸졸 흘렀어요.');
+  expect(container.querySelector('[data-testid="cloze-blank"]')!.textContent).toBe('시냇물');
+  expect(container.querySelector('[data-testid="book-quote-page"]')!.textContent).toContain('3쪽');
+});
+
+test('빈칸은 잠깐 비어 있다가 채워진다 — 곧바로 채우면 낱말이 돌아간 것을 아이가 못 본다', () => {
+  vi.useFakeTimers();
+  try {
+    const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />);
+    pickText(container, '시냇물');
+    const blank = () => container.querySelector('[data-testid="cloze-blank"]')!;
+    expect(blank().className).toContain('text-transparent');
+    act(() => { vi.advanceTimersByTime(600); });
+    expect(blank().className).not.toContain('text-transparent');
+    expect(blank().className).toContain('bg-primary/25');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('낱말이 곧 문장 전체면 빈칸 없이 문장 그대로 — 채울 자리가 없는 빈칸은 놀이가 아니다', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={[{ number: 5, content: '시냇물!' }]} />,
+  );
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="cloze-blank"]')).toBeNull();
+  expect(container.querySelector('[data-testid="book-quote"]')!.textContent).toBe('시냇물!');
+});
+
+test('슬롯 1은 종전 그대로 문장을 보여준다 — 빈칸은 슬롯 2의 것이다', () => {
+  const { container } = render(<ListenAndFind questions={QS} slotIndex={1} pages={PAGES} />);
+  pickText(container, '시냇물');
+  expect(container.querySelector('[data-testid="cloze-blank"]')).toBeNull();
+  expect(container.querySelector('[data-testid="book-quote"]')!.textContent).toBe('시냇물이 졸졸 흘렀어요.');
 });
 
 

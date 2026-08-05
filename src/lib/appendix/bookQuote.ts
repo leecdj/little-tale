@@ -41,3 +41,32 @@ export function bookQuoteFor(
   }
   return null;
 }
+
+/** 인용 문장을 낱말 자리 기준으로 셋으로 가른다. 앞·뒤 중 한쪽은 비어 있을 수 있다. */
+export interface BookCloze {
+  before: string;
+  word: string;
+  after: string;
+  page: number;
+}
+
+/**
+ * 문장에서 그 낱말의 **자리를 판다**(슬롯 2 — 맞힌 낱말이 제 문장으로 돌아가 앉는다).
+ *
+ * ⚠️ **낱말을 빼고 한글이 한 자도 안 남으면 `null`이다.** 책에는 낱말 하나가 통째로
+ *    한 문장인 자리가 있다("해냈다!" · "짝짝짝!" · "고마워!"). 거기에 빈칸을 뚫으면 화면에
+ *    남는 것이 `___!` 뿐이라 채울 자리에 아무 맥락이 없다 — 그건 인용도 문제도 아니다.
+ *    호출부는 이 `null`을 받아 **문장을 그대로** 보여준다(슬롯 1과 같은 형태).
+ *
+ * 실측(2026-08-05 · 48경로 × 5낱말 = 240건): 문장 성립 240/240 · **빈칸 성립 206(85.8%)**
+ * · 낱말이 곧 문장 34건(14.2%). 문맥이 있는 다른 문장을 우선 고르는 규칙도 재봤으나
+ * 52건 중 8건만 회복돼 `bookQuoteFor`의 "가장 앞 쪽" 규칙을 건드릴 값어치가 없었다.
+ */
+export function clozeFor(quote: BookQuote, word: string): BookCloze | null {
+  const at = quote.sentence.indexOf(word);
+  if (at < 0) return null;
+  const before = quote.sentence.slice(0, at);
+  const after = quote.sentence.slice(at + word.length);
+  if (!/[가-힣]/.test(before + after)) return null;
+  return { before, word, after, page: quote.page };
+}

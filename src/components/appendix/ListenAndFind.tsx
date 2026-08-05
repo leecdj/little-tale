@@ -17,7 +17,7 @@ import {
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { markSlotSolved, markWordSolved, setActiveWord, useAppendixProgress } from "@/lib/appendix/appendixBus";
-import { bookQuoteFor } from "@/lib/appendix/bookQuote";
+import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
 
 /**
  * 무엇을 단서로 주는가 — **이 하나가 슬롯을 가른다.**
@@ -34,7 +34,15 @@ export interface ListenAndFindProps {
   slotIndex?: number;
   /**
    * 맞힌 순간 **책의 그 문장**을 보여주기 위한 본문. 없으면(또는 못 찾으면) 뜻풀이로 물러선다.
-   * 슬롯 1에서만 넘긴다 — 뜻풀이의 집은 "의미" 층인 슬롯 2다.
+   *
+   * 슬롯 1·2에 넘긴다 — 같은 문장을 **다르게** 쓴다:
+   *   슬롯 1(만나기) = 문장을 그대로 보여준다("네 책에 이렇게 나왔어").
+   *   슬롯 2(뜻 알기) = 그 낱말 자리를 비워 두고 맞힌 낱말이 **거기 가서 앉는다**.
+   *
+   * 🔴 슬롯 2에 이게 없던 동안 그 화면은 **같은 말을 세 번** 했다(2026-08-05):
+   *    단서로 뜻풀이를 들려주고 → 맞히면 뜻풀이를 또 들려주고 → 화면에도 뜻풀이를 썼다.
+   *    보상 자리에 새 정보가 0이었다. 뜻풀이의 집이 슬롯 2인 것은 맞지만, 그 집은
+   *    **단서 자리**지 보상 자리가 아니다.
    */
   pages?: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
@@ -86,6 +94,17 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    */
   const [autoZoomKey, setAutoZoomKey] = useState<string | null>(null);
   const zoomShownRef = useRef(false);
+  /**
+   * 빈칸이 **잠깐 비어 있다가** 낱말이 앉는다(슬롯 2). 그 0.5초가 이 연출의 전부다 —
+   * 곧바로 채우면 그냥 문장이 뜬 것이고, 아이는 자기 낱말이 돌아간 것을 못 본다.
+   * 글자는 처음부터 DOM에 있고 색만 투명이라 **채워질 때 문장이 흔들리지 않는다.**
+   */
+  const [blankFilled, setBlankFilled] = useState(false);
+  useEffect(() => {
+    if (!solved) { setBlankFilled(false); return; }
+    const t = setTimeout(() => setBlankFilled(true), 480);
+    return () => clearTimeout(t);
+  }, [solved]);
 
   /**
    * 문항이 바뀌면 목표 낱말을 들려준다 — **이게 "듣고" 찾기의 '듣고'다.**
@@ -141,10 +160,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           zoomShownRef.current = true;
           setAutoZoomKey(q.answer.id);
         }
-        // 불변식 1 — 맞힌 순간 뜻을 들려준다(PEER-E). 화면 문구와 짝이다.
-        // ⚠️ 낱말은 **일부러 안 울린다**: 정답 순간에 낱말+뜻이 겹치면 과다발화다
-        //    (§5 "한 사건에 한 소리"). 아이는 방금 그 낱말을 들었고 카드도 눌렀다.
-        void play(q.answer.gloss);
+        /*
+          불변식 1 — 맞힌 순간 **아이가 아직 못 들은 쪽**을 들려준다(PEER-E). 한 사건에 한 소리(§5).
+            슬롯 1·4: 단서가 낱말·첫소리였다 → **뜻**을 들려준다(종전 그대로).
+            슬롯 2  : 단서가 이미 뜻이었다 → **낱말**을 들려준다. 종전엔 여기서도 뜻을 울려
+                      한 문항에 같은 뜻풀이가 두 번 났다(위 `pages` 주석의 "같은 말 세 번").
+                      teach→test의 test가 닫히는 소리는 뜻이 아니라 **그 뜻의 이름**이다.
+          ⚠️ 둘 다 씨딩된 클립이라(`seed_appendix_tts.ts`가 낱말·뜻풀이를 굽는다) 어느 쪽을
+             울려도 **유저당 실비 0**이다. 새 텍스트를 읽히지 않는 것이 이 선택의 조건이다.
+        */
+        void play(clue === "gloss" ? q.answer.word : q.answer.gloss);
         return;
       }
       // 오답 카드는 **탭하면 그 낱말을 읽어준다** — 글자를 못 읽는 4세가 소리로 판별하는 길(§3.2).
@@ -153,7 +178,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       // 오답 = 벌이 아니라 도움이 세지는 것. 부정음·문구 없음(불변식 2).
       setSupport((s) => nextSupport(s));
     },
-    [q, solved, play],
+    [q, solved, play, clue],
   );
 
   const goNext = useCallback(() => {
@@ -173,6 +198,11 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const choices = visibleChoices(q, support);
   /** 맞힌 낱말이 책에서 처음 나온 문장. 본문을 안 받았거나 못 찾으면 `null` → 뜻풀이로 물러선다. */
   const quote = pages ? bookQuoteFor(pages, q.answer.word) : null;
+  /**
+   * 슬롯 2에서만 문장에 **빈칸을 판다**. 낱말이 곧 문장 전체인 자리("해냈다!")는 `null`이 되어
+   * 아래에서 문장을 그대로 보여준다 — 실측 240건 중 34건(14.2%)이 그렇다(`clozeFor` 주석).
+   */
+  const cloze = quote && clue === "gloss" ? clozeFor(quote, q.answer.word) : null;
   // 들려주는 것 — 낱말 / 뜻 / 첫소리. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   // (같은 값을 자동재생 effect도 쓴다 — 위 `cueText`. 두 벌로 두면 어긋난다.)
   const clueLabel = clue === "gloss" ? "무슨 낱말일까요" : clue === "onset" ? "이 소리로 시작해요" : "듣고 골라 봐";
@@ -326,7 +356,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
              가르치는 일은 여전히 소리가 하고, 문장은 "내 책"이라는 **증거** 노릇을 한다.
           ⚠️ 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문장을 지어내면 그 주장이 거짓이 된다.
         */
-        <div className="flex flex-col gap-2 rounded-xl bg-primary/10 px-4 py-3">
+        /* 좁은 페이지에서 보상 여백을 한 치수 줄인다 — 책 문장은 뜻풀이보다 한 줄 길어서
+           (실측 2026-08-05: 뜻풀이 1줄 → 문장 2줄) 종전 여백 그대로면 +7px이 페이지 밖으로 나간다. */
+        <div className={cn("flex flex-col gap-2 rounded-xl bg-primary/10 px-4", collapsed ? "py-2" : "py-3")}>
           {/*
             카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
             그게 보상의 전부다. 그래서 맞힌 낱말 그림만 작게 데려온다(줄 높이 안에 들어간다).
@@ -352,7 +384,35 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               />
             </div>
             <div className="min-w-0 flex-1">
-              {quote ? (
+              {cloze ? (
+                /*
+                  슬롯 2 — **낱말이 제 문장으로 돌아가 앉는다.**
+                  ⚠️ 낱말 글자는 처음부터 여기 있고 색만 투명이다. 채울 때 새로 끼워 넣으면
+                     문장 폭이 바뀌어 한 줄이 두 줄로 접히고, 좁은 페이지(371)에서 그 한 줄이
+                     `다음` 버튼을 밀어낸다. 스크린리더에는 처음부터 완성된 문장으로 읽힌다 —
+                     빈칸은 눈으로 하는 놀이지 낭독의 대상이 아니다.
+                */
+                <>
+                  <p data-testid="book-cloze" className="text-sm leading-snug">
+                    {cloze.before}
+                    <span
+                      data-testid="cloze-blank"
+                      className={cn(
+                        "mx-0.5 inline-block rounded-md px-1 font-bold transition-colors duration-300",
+                        blankFilled
+                          ? "bg-primary/25 text-primary animate-pop motion-reduce:animate-none"
+                          : "border-b-[3px] border-dashed border-primary/60 text-transparent",
+                      )}
+                    >
+                      {cloze.word}
+                    </span>
+                    {cloze.after}
+                  </p>
+                  <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                    내 책 {cloze.page}쪽
+                  </span>
+                </>
+              ) : quote ? (
                 <>
                   <p data-testid="book-quote" className="text-sm leading-snug">{quote.sentence}</p>
                   <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
