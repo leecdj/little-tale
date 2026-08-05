@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initStack, tapPiece, isStackDone, stackTargetFor, filledSyllables } from "./syllableStack.ts";
+import { initStackAt, initStackFor, tapPiece, isStackDone, stackWordsFor, filledSyllables } from "./syllableStack.ts";
 import { selectAppendixWords } from "./selectAppendixWords.ts";
 import type { AppendixWordSet, WordEntry } from "./appendixTypes.ts";
 
@@ -19,17 +19,29 @@ const ALL_BG: Record<string, string[]> = {
   growth: ["도서관", "작은 무대", "미술 교실", "자전거 동산"],
 };
 
-test("목표는 3음절 이상 중 가장 짧은 것 — 5음절은 4~5세에게 길다", () => {
-  const t = stackTargetFor(SET([W("a", "돌"), W("b", "네잎클로버"), W("c", "둥지"), W("d", "조약돌")]));
-  assert.equal(t?.word, "조약돌");
+/**
+ * 🔴 판은 **다섯 낱말 전부**다(편집장 결정 2026-08-06). 종전엔 `stackTargetFor`가 하나만
+ *    골라서 이 장만 문항이 하나였다("하나만 되고 그다음 건 안 되더라").
+ */
+test("두 음절 이상인 낱말은 전부 판이 된다 — 세트 순서 그대로", () => {
+  const ws = stackWordsFor(SET([W("a", "돌"), W("b", "네잎클로버"), W("c", "둥지"), W("d", "조약돌")]));
+  assert.deepEqual(ws.map((w) => w.word), ["네잎클로버", "둥지", "조약돌"], "1음절만 빠진다");
 });
 
-test("3음절 미만뿐이면 null — 호출부가 다른 활동으로 갈아끼운다", () => {
-  assert.equal(stackTargetFor(SET([W("a", "둥지"), W("b", "돌")])), null);
+test("음절이 전부 같은 낱말도 판에 남는다 — 쉬어 가는 칸이지 결함이 아니다", () => {
+  const ws = stackWordsFor(SET([W("a", "짝짝짝"), W("b", "조약돌")]));
+  assert.deepEqual(ws.map((w) => w.word), ["짝짝짝", "조약돌"]);
+});
+
+test("n번째 판을 세운다 — 범위를 넘으면 null(그 장이 끝났다는 신호)", () => {
+  const set = SET([W("a", "조약돌"), W("b", "둥지")]);
+  assert.equal(initStackAt(set, "k", 0)!.word.word, "조약돌");
+  assert.equal(initStackAt(set, "k", 1)!.word.word, "둥지");
+  assert.equal(initStackAt(set, "k", 2), null);
 });
 
 test("조각을 순서대로 탭하면 완성된다", () => {
-  let s = initStack(SET([W("a", "조약돌")]), "k")!;
+  let s = initStackFor(W("a", "조약돌"), "k");
   assert.equal(isStackDone(s), false);
   for (const syl of s.word.syllables) {
     const p = s.pieces.find((x) => !x.placed && x.syllable === syl)!;
@@ -40,7 +52,7 @@ test("조각을 순서대로 탭하면 완성된다", () => {
 });
 
 test("틀린 조각은 아무것도 잃지 않는다 — 벌 금지(스테이크≠벌)", () => {
-  const s0 = initStack(SET([W("a", "조약돌")]), "k")!;
+  const s0 = initStackFor(W("a", "조약돌"), "k");
   const wrong = s0.pieces.find((p) => p.syllable !== s0.word.syllables[0])!;
   const s1 = tapPiece(s0, wrong.id);
   assert.equal(s1.filled, 0, "진행이 깎이면 벌이다");
@@ -49,7 +61,7 @@ test("틀린 조각은 아무것도 잃지 않는다 — 벌 금지(스테이크
 });
 
 test("틀린 뒤에도 맞는 조각을 누르면 그대로 진행된다 — 판이 초기화되지 않는다", () => {
-  let s = initStack(SET([W("a", "조약돌")]), "k")!;
+  let s = initStackFor(W("a", "조약돌"), "k");
   const wrong = s.pieces.find((p) => p.syllable !== s.word.syllables[0])!;
   s = tapPiece(s, wrong.id);
   const right = s.pieces.find((p) => p.syllable === s.word.syllables[0])!;
@@ -60,7 +72,7 @@ test("틀린 뒤에도 맞는 조각을 누르면 그대로 진행된다 — 판
 
 /** 같은 음절이 둘 이상인 낱말 — 값으로 찾으면 엉뚱한 조각이 사라진다. */
 test("중복 음절은 **탭한 그 조각**이 놓인다 (씩씩하게)", () => {
-  let s = initStack(SET([W("u", "씩씩하게")]), "k")!;
+  let s = initStackFor(W("u", "씩씩하게"), "k");
   const first = s.pieces.filter((p) => p.syllable === "씩")[0];
   s = tapPiece(s, first.id);
   assert.equal(s.pieces.find((p) => p.id === first.id)!.placed, true);
@@ -68,7 +80,7 @@ test("중복 음절은 **탭한 그 조각**이 놓인다 (씩씩하게)", () =>
 });
 
 test("완성 뒤 탭은 무시된다 — 완성 화면이 뒤집히지 않는다", () => {
-  let s = initStack(SET([W("a", "조약돌")]), "k")!;
+  let s = initStackFor(W("a", "조약돌"), "k");
   for (const syl of s.word.syllables) {
     s = tapPiece(s, s.pieces.find((x) => !x.placed && x.syllable === syl)!.id);
   }
@@ -77,15 +89,9 @@ test("완성 뒤 탭은 무시된다 — 완성 화면이 뒤집히지 않는다
 });
 
 test("결정론 — 같은 씨앗이면 배치가 같다(불변식 5, Math.random 금지)", () => {
-  const a = initStack(SET([W("a", "네잎클로버")]), "same")!;
-  const b = initStack(SET([W("a", "네잎클로버")]), "same")!;
+  const a = initStackFor(W("a", "네잎클로버"), "same");
+  const b = initStackFor(W("a", "네잎클로버"), "same");
   assert.deepEqual(a.pieces.map((p) => p.id), b.pieces.map((p) => p.id));
-});
-
-test("음절이 전부 같은 낱말은 목표가 되지 않는다 — 아무거나 눌러도 맞으면 게임이 아니다", () => {
-  const t = stackTargetFor(SET([W("a", "짝짝짝"), W("b", "조약돌")]));
-  assert.equal(t?.word, "조약돌");
-  assert.equal(stackTargetFor(SET([W("a", "짝짝짝")])), null, "그것뿐이면 판을 세우지 않는다");
 });
 
 /**
@@ -102,7 +108,7 @@ test("섞인 조각이 원래 순서와 같지 않다 — 음절이 전부 다�
       for (const branch of [0, 1]) {
         const set = selectAppendixWords({ theme, background: bg, branch });
         if (!set) continue;
-        const s = initStack(set, `${theme}/${bg}/${branch}`);
+        const s = initStackAt(set, `${theme}/${bg}/${branch}`, 0);
         if (!s) { bad.push(`${theme}/${bg}/${branch}: 목표 없음`); continue; }
         const allDistinct = new Set(s.word.syllables).size === s.word.syllables.length;
         if (!allDistinct) continue;
@@ -114,17 +120,20 @@ test("섞인 조각이 원래 순서와 같지 않다 — 음절이 전부 다�
   assert.deepEqual(bad, []);
 });
 
-/** U9(경로당 3음절+ 3개)가 이 게임의 선행조건이었다 — 실제로 48경로 전부에서 판이 서는지. */
-test("48경로 전부에서 판이 선다 — U9가 지키던 약속", () => {
+/** 🔴 48경로 전부에서 **다섯 판**이 서는가 — 이 장만 문항이 하나로 줄면 여정이 끊긴다. */
+test("48경로 전부에서 낱말 다섯이 모두 판이 된다", () => {
+  const bad: string[] = [];
   let paths = 0;
   for (const [theme, bgs] of Object.entries(ALL_BG)) {
     for (const bg of bgs) {
       for (const branch of [0, 1]) {
         paths++;
         const set = selectAppendixWords({ theme, background: bg, branch })!;
-        assert.ok(initStack(set, "k"), `${theme}/${bg}/${branch}: 판이 안 선다`);
+        const n = stackWordsFor(set).length;
+        if (n !== set.all.length) bad.push(`${theme}/${bg}/${branch}: ${n}/${set.all.length}판`);
       }
     }
   }
   assert.equal(paths, 48);
+  assert.deepEqual(bad, [], "1음절 낱말이 섞이면 그 경로만 판이 넷이 된다");
 });

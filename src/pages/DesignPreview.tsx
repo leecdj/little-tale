@@ -318,7 +318,7 @@ const AppendixHarness = () => {
 
   return (
     <section className="space-y-3">
-      <h2 className="font-sans text-2xl">부록 5장 — 실물 QA</h2>
+      <h2 className="font-sans text-2xl">부록 {APPENDIX_PAGE_COUNT}장 — 실물 QA</h2>
       <p className="text-muted-foreground text-sm">
         실제 컴포넌트·오디오·그림 그대로다. 카드를 눌러 소리가 나는지, 조각이 붙는지, 잠긴 문이 어떻게 보이는지 확인한다.
       </p>

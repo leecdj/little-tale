@@ -3,6 +3,7 @@ import { render, cleanup } from '@testing-library/react';
 import { AppendixStage } from './AppendixStage';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
 import { markSlotSolved, markWordSolved, resetAppendixProgress, setActiveWord } from '@/lib/appendix/appendixBus';
+import { APPENDIX_SLOTS } from '@/lib/appendix/appendixJourney';
 
 afterEach(() => { cleanup(); resetAppendixProgress(); });
 
@@ -54,9 +55,9 @@ test('장마다 다른 여정 삽화가 걸린다 — 배경 한 장 반복이 �
 test('여정 레일: 넘겨 지나가는 것만으로는 불이 안 켜진다 — 지금 칸은 자세로만 표시', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
-  expect(steps).toHaveLength(5);
+  expect(steps).toHaveLength(APPENDIX_SLOTS.length);
   expect(steps.map((s) => s.getAttribute('data-state')))
-    .toEqual(['todo', 'todo', 'now', 'todo', 'todo']);
+    .toEqual(['todo', 'todo', 'now', 'todo']);
 });
 
 test('여정 레일: 끝낸 칸만 가득 찬다 — 채움이 성취를 말한다', () => {
@@ -65,7 +66,7 @@ test('여정 레일: 끝낸 칸만 가득 찬다 — 채움이 성취를 말한�
   const { container } = render(<AppendixStage words={WORDS} slot={4} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.getAttribute('data-state')))
-    .toEqual(['done', 'done', 'todo', 'now', 'todo']);
+    .toEqual(['done', 'done', 'todo', 'now']);
   // 끝낸 칸만 배경이 가득 찬다 — 남은 칸은 윤곽뿐(테두리 색은 아래 사전 배정 테스트가 잠근다).
   expect(steps[0].getAttribute('style')).toContain('background-color');
   expect(steps[2].getAttribute('style') ?? '').not.toContain('background-color');
@@ -82,7 +83,7 @@ test('여정 레일: 아무것도 안 한 칸도 제 색 테두리를 단다 —
   const borders = steps.map((s) => s.style.borderColor);
   for (const b of borders) expect(b).not.toBe('');
   // 다섯 칸이 서로 다른 색이다 — 한 색 반복이면 메뉴판이 아니다.
-  expect(new Set(borders).size).toBe(5);
+  expect(new Set(borders).size).toBe(APPENDIX_SLOTS.length);
   // 지금 칸은 옅게 차고(now), 남은 칸은 배경이 없다(윤곽만).
   expect(steps[2].getAttribute('style')).toContain('background-color');
   expect(steps[0].getAttribute('style') ?? '').not.toContain('background-color');
@@ -100,11 +101,11 @@ test('레일은 그 장의 이름을 말한다 — 머리글과 같은 한 이�
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.textContent))
-    .toEqual(['1듣고 찾기', '2뜻 알기', '3글자 쌓기', '4낱말 쓰기', '5질문하기']);
+    .toEqual(APPENDIX_SLOTS.map((s) => `${s.index}${s.title}`));
 });
 
 test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "저게 지금 저기 있다"를 말한다', () => {
-  setActiveWord('b');
+  setActiveWord(1, 'b');
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
   const active = container.querySelector('[data-active="true"]')!;
   expect(active.textContent).toBe('둥지');
@@ -113,13 +114,13 @@ test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "�
 });
 
 test('맞힌 낱말은 색이 찬다 — 무대가 곧 진행 표시다(§4.1)', () => {
-  markWordSolved('a'); markWordSolved('c');
+  markWordSolved(1, 'a'); markWordSolved(1, 'c');
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
   expect(container.querySelectorAll('[data-solved="true"]')).toHaveLength(2);
 });
 
-test('linked가 아니면 버스 상태를 무시한다 — 슬롯 2~5 무대는 활동이 없다', () => {
-  setActiveWord('b'); markWordSolved('a');
+test('linked가 아니면 버스 상태를 무시한다 — 슬롯 1 밖의 무대는 활동이 없다', () => {
+  setActiveWord(1, 'b'); markWordSolved(1, 'a');
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
   expect(container.querySelector('[data-active="true"]')).toBeNull();
   expect(container.querySelector('[data-solved="true"]')).toBeNull();
@@ -131,7 +132,7 @@ test('linked가 아니면 버스 상태를 무시한다 — 슬롯 2~5 무대는
  * (편집장 QA 2026-08-04 — "왜 왼쪽에 미리 단어가 있는거야").
  */
 test('슬롯 1에서 아직 못 만난 낱말은 흐려서 못 읽는다 — 미리 보여주면 만나는 사건이 사라진다', () => {
-  markWordSolved('a');
+  markWordSolved(1, 'a');
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
   const byId = (id: string) => container.querySelector(`[data-testid="stage-word"][data-solved="${id === 'a'}"]`)!;
   // 맞힌 낱말은 또렷하다

@@ -16,21 +16,21 @@ import {
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
-import { markSlotSolved, markWordSolved, setActiveWord, useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
 
 /**
  * 무엇을 단서로 주는가 — **이 하나가 슬롯을 가른다.**
- *   sentence = **책의 그 문장**을 읽어주고, 그 안에 나온 낱말을 찾는다 (슬롯 1 만나기 —
- *              편집장 2026-08-06 "문장이 나와서 듣고 찾는 식이어야 한다". 문장·TTS 스코프가
- *              없으면 word로 물러선다 — 활동이 막히는 것보다 낫다)
- *   word     = 낱말 소리 (sentence의 폴백)
- *   gloss    = 뜻을 먼저 들려주고 묻는다 (슬롯 2 의미 — teach→test)
+ *   word  = 낱말 소리를 들려주고 그 낱말을 찾는다 (슬롯 1 · 맞히면 **책 문장**이 보상)
+ *   gloss = 뜻을 들려주고 **그림으로** 고르게 한다 (슬롯 2 — teach→test)
  *
- * ⚠️ `onset`(첫소리)은 **지웠다**(편집장 결정 1-D · 2026-08-06) — 슬롯 4가 이 컴포넌트를
- *    떠나 `WordPaint`(낱말 쓰기)가 됐다. 첫소리 데이터(`onsetKey`)는 사전에 남는다.
+ * 🔴 `sentence`(책 문장을 단서로 읽어주기)는 **지웠다**(편집장 지시 2026-08-06).
+ *    하루 전에 넣은 것을 되돌린 것인데, 판정은 명확했다 — 버튼은 낱말을 읽고, 문장은
+ *    **맞힌 뒤에** 온다. 단서가 문장이면 버튼이 무엇을 하는지 아이가 못 잡고, 문장이
+ *    보상이면 "네 책에 이렇게 나왔어"가 성취의 자리에 선다.
+ * ⚠️ `onset`(첫소리)도 앞서 지워졌다 — 그 슬롯 자체가 없어졌다.
  */
-export type ClueKind = "sentence" | "word" | "gloss";
+export type ClueKind = "word" | "gloss";
 
 export interface ListenAndFindProps {
   questions: ListenQuestion[];
@@ -38,96 +38,74 @@ export interface ListenAndFindProps {
   clue?: ClueKind;
   slotIndex?: number;
   /**
-   * 맞힌 순간 **책의 그 문장**을 보여주기 위한 본문. 없으면(또는 못 찾으면) 뜻풀이로 물러선다.
+   * 맞힌 순간 **책의 그 문장**을 보여주기 위한 본문. 없으면(또는 못 찾으면) 조용히 빠진다.
    *
    * 슬롯 1·2에 넘긴다 — 같은 문장을 **다르게** 쓴다:
-   *   슬롯 1(만나기) = 문장을 그대로 보여준다("네 책에 이렇게 나왔어").
-   *   슬롯 2(뜻 알기) = 그 낱말 자리를 비워 두고 맞힌 낱말이 **거기 가서 앉는다**.
-   *
-   * 🔴 슬롯 2에 이게 없던 동안 그 화면은 **같은 말을 세 번** 했다(2026-08-05):
-   *    단서로 뜻풀이를 들려주고 → 맞히면 뜻풀이를 또 들려주고 → 화면에도 뜻풀이를 썼다.
-   *    보상 자리에 새 정보가 0이었다. 뜻풀이의 집이 슬롯 2인 것은 맞지만, 그 집은
-   *    **단서 자리**지 보상 자리가 아니다.
+   *   슬롯 1 = 문장을 그대로 보여주고 **읽어준다**("네 책에 이렇게 나왔어").
+   *   슬롯 2 = 그 낱말 자리를 비워 두고 맞힌 낱말이 **거기 가서 앉는다**.
    */
   pages?: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
   /**
-   * 책 문장 TTS의 스토리 스코프 — `clue="sentence"`일 때만 쓴다.
+   * 책 문장 TTS의 스토리 스코프 — 슬롯 1의 **정답 보상**(문장 낭독)에만 쓴다.
    *
    * ⚠️ 문장은 낱말·뜻풀이와 달리 **씨딩돼 있지 않고, 주인공 이름(아이 자유 입력 —
-   *    제 이름을 붙일 수 있다)이 실릴 수 있다.** storyId가 없으면 문장 단서를 **포기하고
-   *    word로 물러선다**(`useAppendixAudio`의 scoped 가드와 이중 방어) — 이름 실린 문장이
-   *    전역 q9/ 캐시에 새는 것(P0-4)보다 문장 없는 듣고-찾기가 낫다.
+   *    제 이름을 붙일 수 있다)이 실릴 수 있다.** storyId가 없으면 문장을 **읽지 않는다**
+   *    (`useAppendixAudio`의 scoped 가드와 이중 방어) — 이름 실린 문장이 전역 q9/ 캐시에
+   *    새는 것(P0-4)보다 조용한 보상이 낫다. 문장은 글자로는 그대로 뜬다.
    *    근거·한계 상세 = `appendixAudio.ts`의 `appendixStoryTtsBody` 주석.
    */
   tts?: { storyId?: string | null; childName?: string | null };
-  /**
-   * 지금 **펼쳐져 있는** 장인가 — 자동재생의 유일한 허가다.
-   *
-   * 🔴 react-pageflip은 모든 리프를 DOM에 상주시킨다. 그래서 이 컴포넌트는 아이가 부록을
-   *    열지 않아도 마운트돼 있고, 종전에는 마운트 즉시 자동재생이 울렸다. 미결제라도 슬롯
-   *    1·2·4가 동시에 살아 있었으므로 **책에 들어서는 순간 세 목소리가 겹쳐 났다**
-   *    (브라우저 실측 2026-08-05: 조작 0회에 `generate-tts` 30건, 낱말·뜻풀이 교대 반복).
-   *    사용자 보고 그대로다 — "동화책 진입하면 부록 음성이 바로 나온다".
-   *
-   * 기본값을 `true`로 두지 않는다 — 안 넘기면 조용한 쪽이 안전하다(소리는 스피커 탭으로
-   * 언제든 난다). 넘겨받은 장이 아닐 때는 카드 탭 소리도 날 일이 없다(안 보이므로).
-   */
-  active?: boolean;
   onAllDone?: () => void;
 }
 
 /**
- * 슬롯 1 — **소리 듣고 찾기**(스펙 D16).
+ * 슬롯 1·2 — **듣고 찾기 / 뜻 알기**(스펙 D16).
  *
  * 왜 이 활동인가: 낱말 오디오만으로 **100% 성립**한다(문장 빈칸은 65%). 그리고
  * **글자를 못 읽는 4세도 카드를 탭해 소리로 판별**한다 — 그게 통글자 학습 그 자체다(§3.2).
  *
- * 소리 예산(§5): 카드 탭은 **낱말 TTS만**(SFX 없음) · 오답은 **무음**(카드가 되돌아가는
- * 모션이 이미 말한다) · 새 SFX 0.
+ * 🔴 **이 화면은 스스로 말하지 않는다**(편집장 지시 2026-08-06 — "소리는 저 버튼을 눌러야만
+ *    나올 수 있는 거예요"). 종전엔 문항이 바뀔 때마다 단서를 자동재생했다. 그 자동재생이
+ *    결제 직후 생성 화면에서 "부록이 혼자 말한다"로 나타났고, 맥동·반짝임과 합쳐져
+ *    "혼자 엄청 움직인다"가 됐다. 지금 소리가 나는 경로는 **아이가 누른 것 셋뿐**이다:
+ *      ① 스피커 버튼 → 단서(낱말 또는 뜻)
+ *      ② 오답 카드 탭 → 그 카드의 낱말(소리로 변별하는 길 — 글 못 읽는 4세의 유일한 단서)
+ *      ③ 정답 카드 탭 → 슬롯 1은 **책 문장**, 슬롯 2는 **낱말**
  *
+ * 소리 예산(§5): 새 SFX 0 · 오답은 부정음 없음 · 한 사건에 한 소리.
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, active = false, tts, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, tts, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
-  /** 스피커를 한 번이라도 눌렀나 — 어포던스 맥동을 멈추는 신호. */
-  const [touched, setTouched] = useState(false);
 
   const { play } = useAppendixAudio(true, tts);
   const q = questions[qi];
-  /** 찾을 낱말이 책에서 처음 나온 문장 — sentence **단서**와 정답 보상 양쪽이 쓴다. */
+  /** 찾을 낱말이 책에서 처음 나온 문장 — 슬롯 1의 정답 보상(눈+귀)과 슬롯 2의 빈칸이 쓴다. */
   const quote = q && pages ? bookQuoteFor(pages, q.answer.word) : null;
   /**
-   * sentence 단서의 성립 조건 — 그 낱말의 책 문장이 실재하고, 스토리 스코프가 있어야 한다.
-   * 아니면 **word로 물러선다**(활동이 막히는 것도, 이름 문장이 전역 캐시로 새는 것도 안 된다).
+   * 책 문장을 **읽어줄 수 있는가** — 문장이 실재하고 스토리 스코프가 있어야 한다.
+   * 없으면 글자로만 보여준다(이름 실린 문장이 전역 캐시로 새면 안 된다 · P0-4).
    */
-  const effClue: ClueKind = clue === "sentence" && (!quote || !tts?.storyId) ? "word" : clue;
-  /** 문장은 스토리 스코프로 재생한다(`useAppendixAudio`의 scoped) — 낱말·뜻풀이는 전역 그대로. */
-  const cueScoped = effClue === "sentence";
-  /** 모은 낱말 줄이 읽는 진행 — 버스가 진실이다(같은 값을 무대도 쓴다). */
+  const canSpeakQuote = !!quote && !!tts?.storyId;
+  const effClue: ClueKind = clue;
+  /** 모은 낱말 줄이 읽는 진행 — **이 장의** 것만 센다(`solvedWordsIn` 주석). */
   const progress = useAppendixProgress();
   /** 자리 다섯의 순서 = 문항 순서. 문항이 곧 이 책의 낱말 다섯이다. */
   const answers = questions.map((item) => item.answer);
-  /**
-   * ⑤ 맞힌 그림이 **제자리에서 부풀었다 내려앉는다**(편집장 D3-A · 2026-08-05).
+  /*
+   * 🔴 **맞힌 그림의 자동 확대 연출도 폐지됐다**(결정 1-B · 2026-08-06).
    *
-   * 🔴 종전에는 첫 정답에서 `WordArtZoom`이 **화면 전체를 덮는 포털**을 1.1초 열었다.
-   *    목적은 "그림을 탭하면 커진다"는 걸 아무도 모르던 문제를 보상으로 알려주는 것이었는데,
-   *    편집장 검수에서 **"카드 위에 또 이미지가 생기는 에러 같은 것"** 으로 읽혔다.
-   *    사용법을 가르치려던 장치가 오작동으로 읽히면 목적이 뒤집힌 것이다 — 그래서 폐지한다.
-   *    탭해서 크게 보기는 그대로 산다(`WordArtZoom` 자체는 유지 · 자동으로 열지만 않는다).
+   * 이력: ①전체화면 포털(1.1초) → 오작동으로 읽혀 폐기 → ②제자리에서 1.6배로 부풀었다
+   * 내려앉기(D3-A) → 이번에 **그것도 폐기**. 이유는 같다 — 아이가 아무것도 안 했는데
+   * 화면이 저 혼자 움직인다. 게다가 `overflow-hidden`은 눈으로만 자르고 `scrollHeight`는
+   * 그대로라 늘어나지 않는 종이에서 넘침으로 잡혔다(실측 2026-08-06: 데스크탑 +4 · 폰 +21).
+   * 탭해서 크게 보기는 그대로 산다(`WordArtZoom` 자체는 유지).
    */
-  const [artLanded, setArtLanded] = useState(false);
-  useEffect(() => {
-    if (!solved) { setArtLanded(false); return; }
-    // 다음 프레임에 목표 크기로 — 같은 프레임에 바꾸면 전이가 없던 일이 된다.
-    const t = setTimeout(() => setArtLanded(true), 40);
-    return () => clearTimeout(t);
-  }, [solved]);
   /**
    * 빈칸이 **잠깐 비어 있다가** 낱말이 앉는다(슬롯 2). 그 0.5초가 이 연출의 전부다 —
    * 곧바로 채우면 그냥 문장이 뜬 것이고, 아이는 자기 낱말이 돌아간 것을 못 본다.
@@ -140,37 +118,29 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
     return () => clearTimeout(t);
   }, [solved]);
 
-  /**
-   * 문항이 바뀌면 목표 낱말을 들려준다 — **이게 "듣고" 찾기의 '듣고'다.**
-   * 자동재생은 오디오 잠금이 풀린 뒤에만 울린다(모바일 정책). 안 울려도 아이는
-   * 카드를 탭해 소리를 들을 수 있으므로 활동이 막히지 않는다.
-   */
   const answerId = q?.answer.id ?? null;
-  /** 들려줄 말 — 단서 종류가 고른다. **값**이라 렌더마다 바뀌지 않는다(아래 deps 주석). */
-  const cueText = q
-    ? (effClue === "sentence" ? quote!.sentence : effClue === "gloss" ? q.answer.gloss : q.answer.word)
-    : "";
+  /** 스피커가 들려줄 말 — 단서 종류가 고른다. 슬롯 1 = 낱말 · 슬롯 2 = 뜻. */
+  const cueText = q ? (effClue === "gloss" ? q.answer.gloss : q.answer.word) : "";
 
+  /**
+   * 🔴 **자동재생은 없다**(편집장 지시 2026-08-06). 여기 있던 effect는 문항이 바뀔 때마다
+   *    단서를 저 혼자 읽었다. 지금 이 effect가 하는 일은 **무대에 지금 찾는 낱말이 누구인지
+   *    알리는 것뿐**이다 — 소리는 한 줄도 내지 않는다.
+   *
+   * ⚠️ deps가 **값**이어야 한다(`q` 객체가 아니라 `answerId`). `questions`는
+   *    `buildAppendixLeaves`가 렌더마다 새로 만드는 배열이라 `q`의 identity가 매 렌더 바뀐다.
+   */
   useEffect(() => {
     if (!answerId) return;
-    // 펼쳐진 장에서만 운다 — 안 그러면 책에 들어서는 순간 세 슬롯이 동시에 말한다(`active` 주석).
-    if (!active) return;
-    void play(cueText, { auto: true, scoped: cueScoped });
-    setActiveWord(answerId);
-    /*
-      ⚠️ deps가 **값**이어야 한다(`q` 객체가 아니라 `cueText`·`answerId`).
-         `questions`는 `buildAppendixLeaves`가 렌더마다 새로 만드는 배열이라(`buildListenQuestions`)
-         `q`의 identity가 매 렌더 바뀐다 → 종전엔 같은 낱말을 **렌더 수만큼 다시 재생**했다
-         (실측: 진입 몇 초에 30건). 값으로 바꾸면 낱말이 진짜 바뀔 때만 한 번 운다.
-    */
-  }, [answerId, cueText, cueScoped, active, play]);
+    setActiveWord(slotIndex, answerId);
+  }, [answerId, slotIndex]);
 
   const pick = useCallback(
     (id: string, word: string) => {
       if (!q || solved) return;
       if (id === q.answer.id) {
         setSolved(true);
-        markWordSolved(q.answer.id);
+        markWordSolved(slotIndex, q.answer.id);
         /*
           🔴 맞힌 순간이 **눈에도 남는다**(2026-08-05 · 편집장 "이펙트 있게").
              종전엔 카드 테두리 색만 바뀌어, 아이가 해낸 일이 화면에서 0.2초 만에 사라졌다.
@@ -193,14 +163,22 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         }
         /*
           불변식 1 — 맞힌 순간 **아이가 아직 못 들은 쪽**을 들려준다(PEER-E). 한 사건에 한 소리(§5).
-            슬롯 1(문장·낱말 폴백): 단서가 뜻이 아니었다 → **뜻**을 들려준다.
-            슬롯 2  : 단서가 이미 뜻이었다 → **낱말**을 들려준다. 종전엔 여기서도 뜻을 울려
-                      한 문항에 같은 뜻풀이가 두 번 났다(위 `pages` 주석의 "같은 말 세 번").
-                      teach→test의 test가 닫히는 소리는 뜻이 아니라 **그 뜻의 이름**이다.
-          ⚠️ 정답 소리는 둘 다 씨딩된 클립이다(`seed_appendix_tts.ts`가 낱말·뜻풀이를 굽는다) —
-             **유저당 실비 0.** 문장(단서)만 스토리 스코프 합성이고, 그 비용은 단서 쪽에서 진다.
+
+          🔴 슬롯 1의 보상이 뜻 → **책 문장**으로 바뀌었다(편집장 지시 2026-08-06:
+             "성벽 카드를 누르면 그 동화책에서 나왔던 문장을 읽어주는 거야. 여기서는
+             이 단어의 뜻을 말하는 게 아니야"). 뜻풀이는 슬롯 2의 것이고, 슬롯 1에서는
+             소리로도 글자로도 나오지 않는다.
+             문장을 못 읽는 경우(문장 없음·스토리 스코프 없음)에는 **조용히 넘어간다** —
+             이름 실린 문장이 전역 캐시로 새는 것보다 낫고, 문장은 글자로 그대로 뜬다.
+          슬롯 2 : 단서가 이미 뜻이었으니 **낱말**을 들려준다 — teach→test의 test가 닫히는
+             소리는 뜻이 아니라 그 뜻의 **이름**이다.
+
+          ⚠️ 슬롯 2의 정답 소리는 씨딩된 클립이라 **유저당 실비 0**이다
+             (`seed_appendix_tts.ts`가 낱말·뜻풀이를 굽는다). 슬롯 1의 문장만 스토리 스코프
+             합성이고, 그 비용은 **아이가 맞힌 순간에만** 든다(종전엔 문항마다 자동으로 울렸다).
         */
-        void play(effClue === "gloss" ? q.answer.word : q.answer.gloss);
+        if (effClue === "gloss") void play(q.answer.word);
+        else if (canSpeakQuote) void play(quote!.sentence, { scoped: true });
         return;
       }
       // 오답 카드는 **탭하면 그 낱말을 읽어준다** — 글자를 못 읽는 4세가 소리로 판별하는 길(§3.2).
@@ -209,7 +187,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       // 오답 = 벌이 아니라 도움이 세지는 것. 부정음·문구 없음(불변식 2).
       setSupport((s) => nextSupport(s));
     },
-    [q, solved, play, effClue],
+    [q, solved, play, effClue, slotIndex, canSpeakQuote, quote],
   );
 
   const goNext = useCallback(() => {
@@ -222,7 +200,6 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
     setQi((i) => i + 1);
     setSupport(initialSupport());
     setSolved(false);
-    setTouched(false);
   }, [qi, questions.length, onAllDone, slotIndex]);
 
   if (!q) return null;
@@ -233,17 +210,19 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    */
   const cloze = quote && effClue === "gloss" ? clozeFor(quote, q.answer.word) : null;
   /**
-   * 슬롯 1(문장 단서)의 보상 — 방금 **귀로 들은** 문장이 눈앞에 서고, 찾아낸 낱말이 그 안에서
+   * 슬롯 1의 보상 — 맞힌 순간 **귀로 듣는 그 문장**이 눈앞에 서고, 찾아낸 낱말이 그 안에서
    * 칠해진다("네가 찾은 낱말이 여기 있었어"). 빈칸이 아니라 **하이라이트**다 — 빈칸 놀이는
    * 슬롯 2의 것이고, 여기서는 이미 답을 찾았으니 감출 것이 없다.
    * 낱말이 곧 문장 전체면 `null` → 아래 quote 분기가 문장을 그대로 보여준다.
    */
-  const hit = quote && effClue === "sentence" ? clozeFor(quote, q.answer.word) : null;
-  // 들려주는 것 — 문장 / 낱말 / 뜻. 카드는 같아도 **단서가 다르면 다른 활동이다.**
-  // (같은 값을 자동재생 effect도 쓴다 — 위 `cueText`. 두 벌로 두면 어긋난다.)
-  const clueLabel = effClue === "sentence" ? "문장에 나온 낱말을 찾아 봐"
-    : effClue === "gloss" ? "무슨 낱말일까요"
-    : "듣고 골라 봐";
+  const hit = quote && effClue === "word" ? clozeFor(quote, q.answer.word) : null;
+  // 들려주는 것 — 낱말 / 뜻. 카드는 같아도 **단서가 다르면 다른 활동이다.**
+  const clueLabel = effClue === "gloss" ? "무슨 낱말일까요" : "듣고 골라 봐";
+  /**
+   * 보기 카드에 **글자를 빼는가** — 슬롯 2(뜻 알기)만 그렇다(편집장 결정 2-A · 2026-08-06).
+   * 뜻을 듣고 **그림으로** 고르는 것이 이 장의 몸짓이고, 그래야 슬롯 1과 다른 판이 된다.
+   */
+  const pictureOnly = effClue === "gloss";
   /**
    * **풀면 화면이 정리된다** — 보상을 카드 아래에 *쌓지 않고* 카드와 *바꾼다*.
    *
@@ -269,8 +248,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
 
-        무언 어포던스(game-design 스킬): 아직 아무것도 안 눌렀을 때만 **은은히 맥동**한다.
-        "여길 만져"만 몸으로 말하고, **대신 눌러주지는 않는다**(AI 자동 시연 폐기, 2026-07-23).
+        🔴 **맥동을 뺐다**(편집장 결정 1-B · 2026-08-06 — "그냥 심플하게 버튼만, 아무런
+           이펙트 두지 말고"). 종전엔 아직 안 눌렀을 때 `animate-pulse`로 숨을 쉬어
+           "여길 만져"를 몸으로 말했는데, 편집장에게는 그것이 **혼자 반짝거리는 고장**으로
+           읽혔다. 버튼은 크기(56~64px)와 색으로만 선다.
       */}
       <div className="flex flex-col items-center gap-1.5 pt-1">
         <button
@@ -283,15 +264,14 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            */
           onPointerDown={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
-          onClick={() => { setTouched(true); void play(cueText, { scoped: cueScoped }); }}
-          aria-label={effClue === "sentence" ? "문장 다시 듣기" : "낱말 다시 듣기"}
+          onClick={() => { void play(cueText); }}
+          aria-label={effClue === "gloss" ? "뜻 다시 듣기" : "낱말 다시 듣기"}
           className={cn(
             // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
             "grid place-items-center rounded-full border-[3px] border-primary text-primary",
             // 풀고 나면 스피커는 제 할 일을 했다 — 좁은 페이지에서 한 치수 더 접어 보상에 자리를 준다.
             roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-14 w-14",
             "bg-primary/10 transition-transform duration-200 active:scale-95",
-            !touched && !solved && "animate-pulse",
           )}
         >
           {/*
@@ -313,13 +293,18 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         ⚠️ **쌓지 않고 바꾼다.** 폰(371px)에서 활동이 페이지 밖으로 밀려 `다음` 버튼이 사라졌던
            사고가 두 번 있었다(2026-08-04). 새 층을 얹는 대신 있던 줄을 대체하는 것이 이 배치의
            안전 조건이다. 접힌 상태(좁은 페이지 + 정답)는 종전처럼 자리를 보상에 넘긴다.
-        ④ 지금 찾는 자리만 숨을 쉰다 — 소리를 내는 쪽은 안 건드렸다(오디오 경로는 방금 고친 참).
+        🔴 **이 장에서 모은 것만 센다**(2026-08-06). 종전엔 진행 버스가 전역 하나라 슬롯 1을
+           끝낸 아이가 슬롯 2를 펼치면 **다섯 칸이 이미 꽉 차** 있었다(편집장: "왜 사전에 사진이
+           선택되어 있는 거야"). 장마다 빈 다섯 칸에서 시작한다(`solvedWordsIn`).
       */}
       {!collapsed && (
         <CollectedWords
           words={answers}
-          solvedIds={progress.solvedWordIds}
+          solvedIds={solvedWordsIn(progress, slotIndex)}
           activeId={q.answer.id}
+          /* 폰(371px)에서는 정사각 다섯 칸이 64px을 먹어 보기 카드를 페이지 밖으로 민다
+             (실측 2026-08-06: 슬롯 1 +90px). 납작 모드는 그 줄을 32px로 접는다. */
+          dense={!roomy}
           className={roomy ? "px-6" : "px-3"}
         />
       )}
@@ -343,9 +328,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            `flex-1`을 준 것도 같은 이유: 카드가 세로로 남는 자리를 그림이 먹는다.
         `pop`(stagger)은 §6 등장 모션 — 박스가 있는 그리드 아이템의 표준이다.
       */
-      <ul className={cn("grid min-h-0 flex-1 content-center gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+      /*
+        ⚠️ 폰(371px)에서는 **칸이 카드 높이를 정한다**. 넓은 페이지처럼 `aspect-square` 그림이
+           높이를 쥐면 3열 기준 그림만 110px이 되어 카드가 페이지 밖으로 79~90px 나갔다
+           (실측 2026-08-04·2026-08-06 · 같은 자리에서 두 번). `content-center` 대신
+           `items-stretch`로 칸에 꽉 채우고, 그림이 남는 세로를 먹는다.
+      */
+      <ul className={cn("grid min-h-0 flex-1 gap-2", roomy ? "content-center" : "items-stretch",
+        choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {choices.map((c, i) => (
-          <li key={c.id} className="min-h-0">
+          <li key={c.id} className="min-h-0 h-full">
             <button
               type="button"
               data-testid="choice-card"
@@ -364,6 +356,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      tailwind.config.ts). 임의 hex 그림자 금지(DESIGN.md).
                 */
                 "flex w-full min-h-[44px] flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] p-2",
+                !roomy && "h-full",
                 "border-border bg-card text-center text-base font-bold shadow-md",
                 /*
                   선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
@@ -372,7 +365,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 "transition-[border-color,box-shadow] duration-200 ease-out",
                 "animate-pop motion-reduce:animate-none",
                 "active:scale-[.98] disabled:opacity-70",
-                shouldNudgeAnswer(support) && c.id === q.answer.id && "animate-pulse border-primary",
+                /* 🔴 정답 유도 맥동을 뺐다(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
+                   전부 제거). 3단계 지원은 여전히 살아 있고, **보기를 3 → 2로 줄이는 것**으로만
+                   돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다. */
+                shouldNudgeAnswer(support) && c.id === q.answer.id && "border-primary",
                 /*
                   맞힌 카드는 **테두리 두께를 바꾸지 않고** 링과 그림자로 도드라진다.
                   ⚠️ 처음엔 `border-[3px] -translate-y-0.5`로 굵혀 띄웠는데, 넓은 페이지에서
@@ -384,19 +380,34 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 solved && c.id === q.answer.id && "border-primary shadow-lg ring-2 ring-primary/45",
               )}
             >
-              {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다). */}
+              {/*
+                글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다.
+                ⚠️ 슬롯 2에서는 글자가 없으므로 그림이 **유일한** 단서다 — 그림이 실재하는지는
+                   `wordArt.test.ts`가 도달 가능한 낱말 전수로 이미 잡고 있다.
+              */}
               <img
                 src={wordArtSrc(c.id)}
-                alt=""
-                aria-hidden
+                alt={pictureOnly ? c.word : ""}
+                aria-hidden={pictureOnly ? undefined : true}
                 loading="lazy"
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
                 /* 정사각 에셋이라 `object-cover`로도 잘리지 않는다 — 칸 폭을 그대로 그림이 먹는다.
                    `flex-1 + object-contain`으로 늘리면 카드가 세로로 길어지고 그림 위아래에
                    레터박스(빈 흰 면)가 생긴다 — 실측 253px 카드 안에 그림 201px. */
-                className="w-full rounded-xl object-cover aspect-square"
+                /* ⚠️ 좁은 페이지에서는 **그림 높이에 상한**을 둔다. `aspect-square`만 두면 칸 폭이
+                   그대로 높이가 되어(폰 3열 ≈ 110px) 카드가 페이지 밖으로 나간다(실측 +90px).
+                   상한이 걸리면 그림은 폭을 유지한 채 위아래만 잘린다(정사각 에셋이라 손실 적다). */
+                className={cn("w-full rounded-xl object-cover", roomy ? "aspect-square" : "min-h-0 flex-1")}
               />
-              <span className="shrink-0">{c.word}</span>
+              {/*
+                🔴 **슬롯 2는 그림으로 고른다**(편집장 결정 2-A · 2026-08-06 — "뜻을 말해주면
+                   사진으로 선택하는 거지"). 글자를 빼면 두 가지가 동시에 해결된다:
+                   ① 1장과 2장이 **다른 판**으로 보인다(종전엔 소리만 다르고 화면이 같았다).
+                   ② 뜻을 듣고 그림을 고르는 일이 되어, 글 못 읽는 4세도 온전히 제 힘으로 푼다.
+                   낱말의 **글자**는 맞힌 뒤 보상(책 문장의 빈칸)에서 제자리에 앉으며 나온다 —
+                   6~8세가 글자를 볼 기회는 거기서 돌아온다.
+              */}
+              {!pictureOnly && <span className="shrink-0">{c.word}</span>}
             </button>
           </li>
         ))}
@@ -405,20 +416,20 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
 
       {solved && (
         /*
-          불변식 1 — 축하만 하고 넘어가지 않는다. 뜻을 한 번 더 **들려준다**(PEER-E, 위 `pick`).
-          화면은 **책의 그 문장**을 보여준다(편집장 판정 2026-08-04): 부록은 "네 책에서 낱말이
-          걸어 나왔어요"라고 주장하는데 아이가 보는 건 사전 뜻풀이뿐이라 **증거가 없었다**.
-          낱말이 책에 실재하는 것 자체는 `check_book_prose.ts` 차단 게이트가 이미 강제한다.
+          불변식 1 — 축하만 하고 넘어가지 않는다. 화면은 **책의 그 문장**을 보여준다: 부록은
+          "네 책에서 낱말이 걸어 나왔어요"라고 주장하는데 아이가 보는 게 사전 뜻풀이뿐이면
+          **증거가 없다**. 낱말이 책에 실재하는 것 자체는 `check_book_prose.ts` 차단 게이트가
+          이미 강제한다.
 
-          ⚠️ 소리는 **뜻풀이 그대로** 둔다 — 책 문장은 씨딩된 적이 없어(`seed_appendix_tts.ts`는
-             낱말·뜻풀이만 굽는다) 읽히면 유저당 실비가 붙고 실패 위험도 는다.
-             그래서 귀(뜻)와 눈(문장)이 다른 말을 한다. 4~8세는 글을 못 읽는 쪽이 많아
-             가르치는 일은 여전히 소리가 하고, 문장은 "내 책"이라는 **증거** 노릇을 한다.
+          🔴 **보상이 커졌다**(편집장 지시 2026-08-06 — "선택이 되었을 때 카드가 너무 작고,
+             책에서 어떤 글이 나왔는지도 크기가 너무 작아. 잘 보여야 돼"). 종전 그림 56px ·
+             문장 `text-sm`(14px)에서, 넓은 페이지 기준 그림 96px · 문장 `text-lg`(18px)로 올린다.
+             자리는 카드를 접어서 만든다(`collapsed`) — 새 층을 쌓지 않는 것이 이 페이지의 규율이다.
           ⚠️ 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문장을 지어내면 그 주장이 거짓이 된다.
         */
         /* 좁은 페이지에서 보상 여백을 한 치수 줄인다 — 책 문장은 뜻풀이보다 한 줄 길어서
            (실측 2026-08-05: 뜻풀이 1줄 → 문장 2줄) 종전 여백 그대로면 +7px이 페이지 밖으로 나간다. */
-        <div className={cn("flex flex-col gap-2 rounded-xl bg-primary/10 px-4", collapsed ? "py-2" : "py-3")}>
+        <div className={cn("flex flex-col rounded-xl bg-primary/10", roomy ? "gap-2 px-4 py-3" : "gap-1.5 px-3 py-2")}>
           {/*
             카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
             그게 보상의 전부다. 그래서 맞힌 낱말 그림만 **글 옆에** 데려온다.
@@ -451,42 +462,33 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
             */}
             <div
               data-testid="solved-word-art"
-              className={cn("shrink-0 overflow-hidden rounded-xl", roomy ? "h-14 w-14" : "h-10 w-10")}
+              /*
+                ⚠️ `flex`여야 한다 — `WordArtZoom`의 뿌리가 `<button>`(인라인 블록)이라 블록 문맥에
+                   두면 **글꼴 디센더 4px**이 상자 아래 붙어 그대로 넘침이 된다(실측 2026-08-06).
+                `overflow-clip` — hidden은 스크롤 컨테이너를 만들어 `scrollHeight`가 남는다.
+              */
+              className={cn("flex shrink-0 overflow-clip rounded-xl", roomy ? "h-24 w-24" : "h-11 w-11")}
             >
-              <div
-                data-testid="solved-word-art-inner"
-                className={cn(
-                  "h-full w-full",
-                  /*
-                    ⚠️ **좁은 페이지에서는 부풀리지 않는다.** `overflow-hidden`은 눈으로만 자르고
-                       `scrollHeight`는 그대로라(하네스가 그걸 잰다) 폰에서 넘침이 4→18px로 늘었다
-                       (실측 2026-08-05). 종이 한 장은 늘어나지 않으므로 폰에서는 연출보다 들어가는
-                       것이 먼저다 — 이 파일이 좁은 페이지에서 늘 하는 선택이다.
-                  */
-                  roomy && [
-                    "transition-transform duration-500 ease-out motion-reduce:transition-none",
-                    artLanded ? "scale-100" : "scale-[1.6]",
-                  ],
-                )}
-              >
-                <WordArtZoom
-                  wordId={q.answer.id}
-                  word={q.answer.word}
-                  className="h-full w-full border-primary/40"
-                  /* 자동으로 열지 않는다 — 탭했을 때만 크게 보기(D3-A). */
-                />
-              </div>
+              {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
+                  사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}
+              <WordArtZoom
+                wordId={q.answer.id}
+                word={q.answer.word}
+                className="h-full w-full border-primary/40"
+              />
             </div>
             <div className="min-w-0 flex-1">
               {hit ? (
                 /*
-                  슬롯 1 — 방금 귀로 들은 문장이 눈앞에 서고, **찾아낸 낱말이 그 안에서 칠해진다.**
-                  귀(문장)와 눈(문장)이 같은 말을 하는 유일한 슬롯이다 — 단서가 이미 책이었으니까.
-                  뜻은 소리가 가르친다(`pick`의 gloss 재생). 넓은 페이지에서만 글로도 한 줄 —
-                  좁은 페이지는 세로가 희소 자원이라 소리에 맡긴다(이 파일이 늘 하는 선택).
+                  슬롯 1 — **책 문장이 눈과 귀에 동시에 온다**(`pick`이 같은 문장을 읽어준다).
+                  찾아낸 낱말은 그 안에서 칠해진다("네가 찾은 낱말이 여기 있었어").
+
+                  🔴 **뜻풀이는 여기서 나오지 않는다**(편집장 지시 2026-08-06 — "여기서는 이
+                     단어의 뜻을 말하는 게 아니야"). 종전엔 넓은 페이지에서 문장 아래 뜻을 한 줄
+                     더 썼는데, 그러면 1장이 2장(뜻 알기)의 일을 미리 해 버린다. 뜻의 집은 2장이다.
                 */
                 <>
-                  <p data-testid="book-sentence" className="text-sm leading-snug">
+                  <p data-testid="book-sentence" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>
                     {hit.before}
                     <span
                       data-testid="sentence-hit"
@@ -496,10 +498,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                     </span>
                     {hit.after}
                   </p>
-                  <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-primary", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {hit.page}쪽
                   </span>
-                  {roomy && <p className="text-xs text-muted-foreground">{q.answer.gloss}</p>}
                 </>
               ) : cloze ? (
                 /*
@@ -510,7 +511,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      빈칸은 눈으로 하는 놀이지 낭독의 대상이 아니다.
                 */
                 <>
-                  <p data-testid="book-cloze" className="text-sm leading-snug">
+                  <p data-testid="book-cloze" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>
                     {cloze.before}
                     <span
                       data-testid="cloze-blank"
@@ -525,19 +526,23 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                     </span>
                     {cloze.after}
                   </p>
-                  <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-primary", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {cloze.page}쪽
                   </span>
                 </>
               ) : quote ? (
                 <>
-                  <p data-testid="book-quote" className="text-sm leading-snug">{quote.sentence}</p>
-                  <span data-testid="book-quote-page" className="text-[11px] font-semibold text-primary">
+                  <p data-testid="book-quote" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>{quote.sentence}</p>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-primary", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {quote.page}쪽
                   </span>
                 </>
               ) : (
-                <p className="text-sm">{q.answer.gloss}</p>
+                /* 문장을 못 찾은 자리 — 슬롯 2에서만 뜻으로 물러선다. 슬롯 1은 뜻을 말하지
+                   않기로 했으므로(위 주석) 낱말 글자만 크게 세운다. */
+                effClue === "gloss"
+                  ? <p className={cn(roomy ? "text-base" : "text-sm")}>{q.answer.gloss}</p>
+                  : <p className={cn("font-extrabold", roomy ? "text-xl" : "text-lg")}>{q.answer.word}</p>
               )}
             </div>
           </div>

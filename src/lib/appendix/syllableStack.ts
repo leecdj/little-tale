@@ -41,28 +41,22 @@ function hash(s: string): number {
 }
 
 /**
- * 목표 낱말 고르기 — 세트에서 **3음절 이상 중 가장 짧은 것**.
+ * 🔴 **다섯 낱말 전부가 판이 된다**(편집장 결정 2026-08-06).
  *
- * 3음절 하한: 2음절은 조각이 둘뿐이라 순서를 알아낼 것이 없다(U9가 경로당 3개 이상을 보장한다).
- * 가장 짧은 것: 5음절(`네잎클로버`·`두발자전거`)은 4~5세에게 길다 — 첫 경험은 짧은 쪽이 낫다.
- * 동점이면 id 사전순으로 끊는다(결정론).
+ * 종전엔 이 함수(`stackTargetFor`)가 세트에서 **낱말 하나**만 골랐다 — 3음절 이상 중 가장
+ * 짧은 것. 그래서 이 장만 문항이 하나였고, 편집장 실측에서 "하나만 되고 그다음 건 안 되더라"로
+ * 보고됐다. 다른 장이 전부 다섯 문항인데 여기만 하나면 "다섯 낱말의 여정"이 3장에서 끊긴다.
  *
- * ⚠️ **음절이 전부 같은 낱말은 뺀다**(`짝짝짝`·`쿵쿵쿵`류 — 테스트가 잡았다, 2026-08-04).
- *    조각 셋이 똑같으면 아무거나 눌러도 맞아서 **순서라는 게 아예 없다.** 게임이 아니라
- *    버튼 누르기 반복이 되고, 그건 `game-design` 스킬의 금지 항목이다.
- *    (의성어가 많은 사전이라 이런 낱말이 실제로 있다 — 48경로 중 2곳에서 뽑혔다.)
+ * 이제 순서는 **세트 순서 그대로**다(슬롯 1·2의 문항 순서와 같다 — 모은 낱말 다섯 칸이
+ * 세 장에서 같은 자리를 가리켜야 한다).
+ *
+ * ⚠️ **음절이 전부 같은 낱말**(`쿵쿵쿵`류)은 순서라는 게 없어서 아무 조각이나 맞는다.
+ *    빼지 않는다 — 다섯을 다 세우는 것이 이 장의 약속이고, 벌이 없는 판에서 쉬운 낱말 하나는
+ *    **쉬어 가는 칸**이지 결함이 아니다(종전엔 이 이유로 그런 낱말을 통째로 배제했다).
+ * ⚠️ 2음절도 판이 된다 — 조각 둘의 순서도 4세에게는 순서다(`shuffle`이 원래 순서를 막는다).
  */
-export function stackTargetFor(set: AppendixWordSet): WordEntry | null {
-  const long = set.all.filter(
-    (w) => w.syllables.length >= 3 && new Set(w.syllables).size >= 2,
-  );
-  if (long.length === 0) return null;
-  return long.reduce((best, w) => {
-    if (w.syllables.length !== best.syllables.length) {
-      return w.syllables.length < best.syllables.length ? w : best;
-    }
-    return w.id < best.id ? w : best;
-  });
+export function stackWordsFor(set: AppendixWordSet): readonly WordEntry[] {
+  return set.all.filter((w) => w.syllables.length >= 2);
 }
 
 /**
@@ -87,10 +81,15 @@ function shuffle(syllables: readonly string[], seed: string): StackPiece[] {
   }));
 }
 
-export function initStack(set: AppendixWordSet, seed: string): StackState | null {
-  const word = stackTargetFor(set);
-  if (!word) return null;
+/** 낱말 하나로 판을 세운다. 씨앗에 낱말 id를 섞어 **낱말마다 다른 배치**가 나오게 한다. */
+export function initStackFor(word: WordEntry, seed: string): StackState {
   return { word, pieces: shuffle(word.syllables, `${seed}/${word.id}`), filled: 0, shakeId: null };
+}
+
+/** 세트의 n번째 판. 범위를 벗어나면 null(마지막 낱말을 세우면 그 장이 끝난다). */
+export function initStackAt(set: AppendixWordSet, seed: string, index: number): StackState | null {
+  const word = stackWordsFor(set)[index];
+  return word ? initStackFor(word, seed) : null;
 }
 
 /**

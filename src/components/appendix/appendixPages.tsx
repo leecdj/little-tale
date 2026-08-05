@@ -1,6 +1,6 @@
 import { forwardRef, type ReactElement, type ReactNode } from "react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
-import type { AppendixWordSet, WordEntry } from "@/lib/appendix/appendixTypes";
+import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { buildListenQuestions } from "@/lib/appendix/appendixQuestions";
 import { ListenAndFind } from "./ListenAndFind";
@@ -8,12 +8,8 @@ import { AppendixStage } from "./AppendixStage";
 import { AppendixSlotPage } from "./AppendixSlotPage";
 import { AppendixMap } from "./AppendixMap";
 import { AppendixLockedCard } from "./AppendixLockedCard";
-import { WordWalkIn } from "./WordWalkIn";
-import { narrationFor } from "@/lib/appendix/appendixJourney";
-import { useState } from "react";
 import { ParentTalkCard } from "./ParentTalkCard";
 import { SyllableStack } from "./SyllableStack";
-import { WordPaint } from "./WordPaint";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 
 import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -63,16 +59,14 @@ export interface BuildAppendixLeavesArgs {
    * 상수를 여기서 읽지 않는다(부록 코드에 본문 쪽수 하드코딩 0건 · 스펙 S11).
    */
   lockedPageCount?: number;
-  /**
-   * 지금 **펼쳐져 있는** 부록 슬롯(1~5). 아니면 null.
-   *
-   * 🔴 이게 없으면 부록 음성이 책 진입에서 한꺼번에 터진다 — react-pageflip이 모든 리프를
-   *    DOM에 상주시키므로 활동은 아이가 부록을 열지 않아도 마운트돼 있다. 상세 =
-   *    `ListenAndFind`의 `active` 주석(실측 2026-08-05: 조작 0회에 generate-tts 30건).
+  /*
+   * 🔴 `activeSlot`은 **없앴다**(2026-08-06). 그 인자는 "펼쳐진 장에서만 자동재생이 울리게"
+   *    하는 게이트였는데, 이제 **자동재생 자체가 0**이다(편집장 지시 "소리는 버튼을 눌러야만").
+   *    소리는 아이가 스피커나 카드를 누를 때만 나므로, 안 보이는 리프는 애초에 말할 일이 없다.
+   *    회귀는 `appendixSilence.test.tsx`가 소스에서 자동재생 흔적을 찾아 막는다.
    */
-  activeSlot?: number | null;
   /**
-   * 책 문장 TTS의 스토리 스코프(슬롯 1 "듣고 찾기"가 문장을 읽어준다 · 2026-08-06).
+   * 책 문장 TTS의 스토리 스코프(슬롯 1 "듣고 찾기"가 맞힌 순간 책 문장을 읽어준다 · 2026-08-06).
    *
    * ⚠️ **childName이 빠지면 안 된다.** 작가(아이)는 본문에 안 나오지만(ADR-0027) **주인공
    *    이름은 아이가 자유 입력**이라 제 이름을 붙인 책의 문장엔 실명이 실린다. generate-tts는
@@ -94,81 +88,58 @@ export interface BuildAppendixLeavesArgs {
  * ⚠️ 반환 배열에 falsy가 섞이면 react-pageflip이 `cloneElement(null)`로 크래시한다.
  */
 /**
- * 슬롯 → 단서 종류. **카드는 같아도 단서가 다르면 다른 활동이다** — 같은 화면을 세 번
- * 반복하면 아이가 슬롯 2에서 지루해한다(결정 브리프의 반증 시나리오).
+ * 슬롯 → 단서 종류. **카드는 같아도 단서가 다르면 다른 활동이다.**
  *
- * 3(짝꿍)·5(부모)는 여기 없다 — 단서가 아니라 다른 활동이다.
- * ✅ 활동 ④(짝꿍말 찾기)는 **되살아났다**(2026-08-04). 폐기 사유였던 "세트 안에 짝꿍이 없다"는
- *    8경로만 있던 시점 실측이고, 6테마 저작 뒤 48경로 중 31경로에서 성립한다 → 슬롯 3.
+ * 3(글자 쌓기)·4(질문하기)는 여기 없다 — 단서가 아니라 다른 활동이다.
  */
-const ACTIVITY_CLUE: Record<number, "sentence" | "word" | "gloss" | undefined> = {
+const ACTIVITY_CLUE: Record<number, "word" | "gloss" | undefined> = {
   /**
-   * 🔴 슬롯 1의 단서가 낱말 → **책 문장**이 됐다(편집장 2026-08-06 "문장이 나와서 듣고
-   *    찾는 식이어야 한다"). 낱말만 들려주고 낱말 카드를 고르게 하면 다른 슬롯과 같은 화면이
-   *    반복된다 — 문장을 들려주고 "그 안에 나온 낱말"을 찾게 하면 슬롯 1만의 일이 생기고,
-   *    "네 책에서 낱말이 걸어 나왔어요"라는 서사가 처음부터 소리로 실행된다.
-   *    문장이 없거나(pages 미제공) TTS 스코프가 없으면 컴포넌트가 낱말 단서로 물러선다.
+   * 🔴 슬롯 1의 단서가 **다시 낱말**이다(편집장 지시 2026-08-06 — 하루 만의 반전).
    *
-   * 슬롯 4는 이 표에서 **빠졌다**(편집장 결정 1-D · 2026-08-06) — 첫소리(onset) 3지선다가
-   * "같은 화면 세 번째 반복"으로 반려되고 `WordPaint`(낱말 쓰기)가 그 자리에 선다.
+   *    어제는 책 문장을 단서로 읽어주고 그 안의 낱말을 찾게 했는데, 편집장 판정은
+   *    **"버튼을 누르면 낱말을 읽어주고, 카드를 누르면 그 책 문장을 읽어준다"** 이다.
+   *    즉 문장은 **단서가 아니라 보상**으로 자리를 옮겼다. 그래야
+   *      ① 버튼이 무엇을 하는지가 한 낱말로 분명해지고("성벽"),
+   *      ② 맞힌 뒤에 "네 책에 이렇게 나왔어"라는 증거가 소리로 온다.
+   *    뜻풀이는 이 장에서 **아예 나오지 않는다** — 그건 슬롯 2의 일이다.
    */
-  1: "sentence",
-  2: "gloss",  // 의미 — 뜻을 먼저 들려주고 묻는다(teach→test)
+  1: "word",
+  2: "gloss",  // 의미 — 뜻을 먼저 들려주고 **그림으로** 고르게 한다(결정 2-A)
 };
 
 /**
  * 슬롯 활동 — 끝내면 **그 자리에서** 지도가 나타난다(§7.2 ②).
  * 처음부터 보여주면 목차(정보)고, 낱말이 심긴 뒤에 나타나면 욕망이다.
- */
-/**
- * ① **낱말이 책에서 걸어 나온다** — 부록 1장을 처음 펼친 순간 딱 한 번.
  *
- * 책 한 권에 한 번만 뜨게 세션에 기록한다. 넘겨 올 때마다 나오면 그때부터는 연출이 아니라
- * 방해다. 키에 작가 이름을 넣는 이유: 같은 세션에서 다른 책을 열면 그 책에서는 다시 봐야 한다.
+ * 🔴 **진입 연출(`WordWalkIn`)을 뺐다**(편집장 지시 2026-08-06 — "부록이 혼자서 엄청 움직인다").
+ *    부록 1장을 펼치면 낱말 다섯이 3초 동안 저 혼자 걸어 들어왔다. 아이가 아무것도 안 했는데
+ *    화면이 움직이는 것을 이 개편에서 전부 없앤다(같은 판정으로 자동재생·맥동·반짝임도 나갔다).
+ *    펼치면 **바로 활동**이다.
  */
-function walkInSeen(key: string): boolean {
-  try { return sessionStorage.getItem(`lt-apx-walkin-${key}`) === "1"; } catch { return true; }
-}
-function markWalkInSeen(key: string): void {
-  try { sessionStorage.setItem(`lt-apx-walkin-${key}`, "1"); } catch { /* 사파리 프라이빗 등 — 연출 한 번 더 나올 뿐 */ }
-}
-
-function SlotActivity({ slot, hasPaid, onPayClick, active, walkIn, onSlotSelect, words, children }: {
+function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, children }: {
   slot: number;
   hasPaid: boolean;
   onPayClick: () => void;
-  /** 지금 펼쳐져 있는 장인가 — 진입 연출 시작 허가(자동재생 허가는 각 활동이 따로 받는다). */
-  active: boolean;
-  /** 진입 연출을 띄울 자리(슬롯 1에만 온다). `null`이면 연출 없음. */
-  walkIn: { key: string; narration: string } | null;
+  /** 완료 로드맵이 남는 세로를 여백·글자로 돌려받을지 — 페이지 한 변이 기준(`isRoomyPage`). */
+  roomy: boolean;
   /** 완료 지도(로드맵)가 열린 다른 장으로 이동할 길 — 레일과 같은 환산을 받는다. */
   onSlotSelect?: (slot: number) => void;
-  /** 진입 연출(WordWalkIn)이 세울 낱말들. */
-  words: readonly WordEntry[];
-  /** 그 장의 활동 — 슬롯 1·2 = ListenAndFind, 슬롯 4 = WordPaint(결정 1-D · 2026-08-06). */
+  /** 그 장의 활동 — 슬롯 1·2 = ListenAndFind. */
   children: ReactNode;
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
-  // 연출은 **펼친 뒤에** 시작한다 — 안 보이는 리프에서 타이머가 돌면 아이가 오기 전에 끝난다.
-  const [introDone, setIntroDone] = useState(() => !walkIn || walkInSeen(walkIn.key));
-  const showIntro = !!walkIn && active && !introDone && !done;
   // 완주하면 활동을 **교체**한다 — 둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다
   // (브라우저 실측 2026-08-04). 다 푼 활동을 계속 두는 것도 의미가 없다.
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-3 overflow-y-auto">
-      {showIntro && (
-        <WordWalkIn
-          words={words}
-          narration={walkIn.narration}
-          onDone={() => { setIntroDone(true); markWalkInSeen(walkIn.key); }}
-        />
-      )}
+    <div className={cn("relative flex h-full min-h-0 flex-col overflow-y-auto", roomy ? "gap-3" : "gap-1.5")}>
       {done ? (
         <>
-          <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>
+          {/* ⚠️ 폰(371px)에서는 이 한 줄과 여백이 지도를 30px 밀어냈다(실측 2026-08-06).
+                 넓은 쪽에서만 축하 줄을 세운다 — 좁은 쪽은 지도의 "방금 했어요"가 같은 말을 한다. */}
+          {roomy && <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>}
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
-            hasPaid={hasPaid} onPayClick={onPayClick}
+            hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
             onSlotSelect={onSlotSelect} currentSlot={slot} />
         </>
       ) : children}
@@ -178,7 +149,7 @@ function SlotActivity({ slot, hasPaid, onPayClick, active, walkIn, onSlotSelect,
 
 export function buildAppendixLeaves({
   wordSet, authorName, mobileSpread, pageSide, hasPaid, onPayClick, storyPages, onGoToPage,
-  appendixEntry, onLockedSlot, activeSlot = null, lockedPageCount = 0, tts,
+  appendixEntry, onLockedSlot, lockedPageCount = 0, tts,
 }: BuildAppendixLeavesArgs): ReactElement[] {
   const words = wordSet.all;
   if (words.length === 0) return [];
@@ -217,13 +188,13 @@ export function buildAppendixLeaves({
         withShell={!mobileSpread}>
         {/*
           🔴 **잠금 판정이 맨 앞이다**(2026-08-05 · 실측 RC-2).
-             종전엔 `ACTIVITY_CLUE[slot]` 분기가 먼저였다. 슬롯 1·2·4가 전부 그 표에 있으므로
-             **미결제인데 활동 셋이 그대로 렌더**됐다 — 스트립은 "🔒 4"라고 말하는데 실제로는
-             3개가 열려 있었다(브라우저 실측: 미결제 화면에 스피커 버튼 3개). 스펙 D8은
+             종전엔 `ACTIVITY_CLUE[slot]` 분기가 먼저였다. 그 표에 든 슬롯이 전부
+             **미결제인데 활동 그대로 렌더**됐다 — 스트립은 잠겼다고 말하는데 실제로는
+             열려 있었다(브라우저 실측: 미결제 화면에 스피커 버튼 3개). 스펙 D8은
              무료 = 슬롯 1 하나이고, 편집장 확정(2026-08-05)도 같다.
              잠긴 장은 이제 활동이 아니라 **무엇이 잠겼는지 보여주는 CTA 카드**가 선다.
 
-          그 아래는 종전 그대로 — 1·2·4 = 단서만 다른 듣고-찾기 · 3 = 글자 쌓기 · 5 = 부모 카드.
+          그 아래 — 1·2 = 단서만 다른 듣고-찾기 · 3 = 글자 쌓기 · 4 = 질문하기(부모 카드).
           `null`은 **자식 자리**라 안전하다 — react-pageflip이 크래시하는 건 리프 배열의 falsy다.
         */}
         {!isSlotUnlocked(slot.index, hasPaid) ? (
@@ -231,27 +202,20 @@ export function buildAppendixLeaves({
             lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
         ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            active={activeSlot === slot.index} onSlotSelect={slotNav} words={words}
-            /* ① 진입 연출은 슬롯 1에만 — 부록의 첫 문장을 화면이 실행하는 자리다. */
-            walkIn={slot.index === 1 ? { key: `${authorName}/${words[0]?.id ?? "x"}`, narration: narrationFor(slot, authorName) } : null}>
+            onSlotSelect={slotNav} roomy={roomy}>
             {/* ⚠️ 문항은 **슬롯마다 따로** 만든다 — 한 배열을 공유하면 정답 자리가 겹쳐
                아이가 소리를 안 듣고 통과한다(`buildListenQuestions` 주석).
-               슬롯 1은 문장을 **단서로 읽어주고**, 슬롯 2는 맞힌 순간 그 문장에 **빈칸**을 판다. */}
+               슬롯 1은 낱말을 들려주고 맞히면 **책 문장**을 읽어주고, 슬롯 2는 뜻을 들려주고
+               **그림으로만** 고르게 한다(편집장 결정 2-A · 2026-08-06). */}
             <ListenAndFind questions={buildListenQuestions(wordSet, slot.index)}
               clue={ACTIVITY_CLUE[slot.index]!} slotIndex={slot.index}
-              pages={storyPages} roomy={roomy} active={activeSlot === slot.index} tts={tts} />
+              pages={storyPages} roomy={roomy} tts={tts} />
           </SlotActivity>
         ) : slot.index === 4 ? (
           /*
-           * 슬롯 4 — **낱말 쓰기**(칠해서 깨우기). 편집장 결정 1-D(2026-08-06, 결정 브리프).
-           * "기억하기"(첫소리 3지선다)는 같은 화면 세 번째 반복 + 교육 정체 불명으로 반려됐다.
-           * 감정 5줄·수치 기준 = `WordPaint` 머리 주석.
+           * 슬롯 4 — **질문하기**(집에서 찾아오기). 편집장 결정 2026-08-06.
+           * 종전 슬롯 4 "낱말 쓰기"(WordPaint)는 폐지됐고, 질문하기가 5번에서 여기로 왔다.
            */
-          <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            active={activeSlot === slot.index} onSlotSelect={slotNav} words={words} walkIn={null}>
-            <WordPaint words={words} slotIndex={slot.index} roomy={roomy} active={activeSlot === slot.index} />
-          </SlotActivity>
-        ) : slot.index === 5 ? (
           <ParentTalkCard words={words} authorName={authorName} roomy={roomy}
             pages={storyPages ?? []} onGoToPage={onGoToPage} />
         ) : (
@@ -263,7 +227,11 @@ export function buildAppendixLeaves({
            *    (`syllableStack.test.ts`가 그걸 잡는다). 짝꿍 찾기는 31/48이라 폴백이 필요했지만
            *    이건 아니다.
            */
-          <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`} slotIndex={slot.index} />
+          <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
+            onSlotSelect={slotNav} roomy={roomy}>
+            <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`}
+              slotIndex={slot.index} roomy={roomy} />
+          </SlotActivity>
         )}
       </AppendixSlotPage>
     );

@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { allWordEntries } from './appendix/wordDictionary.ts';
 import { APPENDIX_SLOTS } from './appendix/appendixJourney.ts';
-import { TALK_PROMPTS, talkQuestionFor } from './appendix/parentTalk.ts';
+import { promptForWord, talkQuestionFor } from './appendix/parentTalk.ts';
 import { APPENDIX_WORD_BANNED_PHRASES } from './checkoutProduct.ts';
 import { DEMO_WORD, DEMO_CHOICES, DEMO_QUOTE, DEMO_TALK, DEMO_BEATS } from './appendixDemoBeats.ts';
 
@@ -108,10 +108,10 @@ test('책 문장의 빈칸이 주인공 낱말이다 (엉뚱한 낱말에 구멍
 
 test('부모 질문이 실제 질문 생성기의 출력과 같다', () => {
   const entry = entryFor(DEMO_WORD.id)!;
-  const prompt = TALK_PROMPTS.find((p) => p.label === DEMO_TALK.label);
-  assert.ok(prompt, `TALK_PROMPTS에 없는 label: ${DEMO_TALK.label}`);
+  const prompt = promptForWord({ word: entry.word, pos: entry.pos });
+  assert.equal(prompt.label, DEMO_TALK.label, '갈래가 바뀌었다 — 랜딩 라벨도 함께 갱신할 것');
   assert.equal(
-    talkQuestionFor(prompt!, '', { word: entry.word, pos: entry.pos }),
+    talkQuestionFor(prompt, '', { word: entry.word, pos: entry.pos }),
     DEMO_TALK.question,
     '질문 생성기가 바뀌었다 — 랜딩 문구도 함께 갱신할 것',
   );
@@ -125,9 +125,10 @@ test('비트 장 이름이 부록 여정의 이름과 같다', () => {
   }
 });
 
-test('비트가 슬롯 4를 쓰지 않는다 (슬롯 1과 화면이 같아 랜딩에서 중복이다)', () => {
-  assert.ok(!DEMO_BEATS.some((b) => b.slot === 4), '슬롯 4가 들어왔다 — 근거는 appendixDemoBeats.ts 주석');
-  assert.equal(DEMO_BEATS.length, 4);
+/** 🔴 4장 축소(2026-08-06) 후로 랜딩은 부록의 **전부**를 보여준다 — 고르지 않으므로 빠뜨릴 수 없다. */
+test('비트가 부록 네 장을 빠짐없이 보여준다', () => {
+  assert.deepEqual(DEMO_BEATS.map((b) => b.slot), APPENDIX_SLOTS.map((s) => s.index));
+  assert.equal(DEMO_BEATS.length, APPENDIX_SLOTS.length);
 });
 
 test('비트 안내문이 실제 화면 문자열이다', () => {
@@ -135,8 +136,8 @@ test('비트 안내문이 실제 화면 문자열이다', () => {
   const stack = readFileSync(SYLLABLE_STACK, 'utf8');
   const sources: Record<number, string> = { 1: listen, 2: listen, 3: stack };
   for (const beat of DEMO_BEATS) {
-    // 슬롯 5의 안내문은 TALK_PROMPTS label이라 위 테스트가 이미 대조했다.
-    if (beat.slot === 5) continue;
+    // 질문하기 장의 안내문은 TALK_PROMPTS label이라 위 테스트가 이미 대조했다.
+    if (!(beat.slot in sources)) continue;
     assert.ok(
       sources[beat.slot]?.includes(`"${beat.cue}"`),
       `화면에 없는 안내문(슬롯 ${beat.slot}): "${beat.cue}" — 지어낸 문장이면 시연이 아니라 광고다`,

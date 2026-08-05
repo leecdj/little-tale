@@ -1,7 +1,7 @@
 import { forwardRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { PAGE_SHELL } from "@/components/book/BookPages";
-import { narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
+import { APPENDIX_SLOTS, narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 
 export interface AppendixSlotPageProps {
@@ -69,7 +69,8 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
           */}
           {roomy && (
             <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-muted-foreground">
-              {slot.index} / 5
+              {/* ⚠️ 장수를 숫자로 박지 않는다 — 5장에서 4장으로 줄었을 때 여기만 낡았다(2026-08-06). */}
+              {slot.index} / {APPENDIX_SLOTS.length}
             </span>
           )}
           <h2 className={cn("font-bold tracking-tight", roomy ? "text-xl" : "text-lg")}>{slot.title}</h2>

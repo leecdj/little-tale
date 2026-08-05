@@ -2,14 +2,18 @@ import { test, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ParentTalkCard } from './ParentTalkCard';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
+import { getAppendixProgress, resetAppendixProgress, solvedWordsIn } from '@/lib/appendix/appendixBus';
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); resetAppendixProgress(); });
 
 const W = (id: string, word: string): WordEntry => ({
   id, word, role: 'distinctive', pos: '명사', gloss: `${word}의 뜻이에요.`,
   syllables: word.split(''), onsetKey: word[0], partnerIds: [],
 });
-const WORDS = [W('a', '시냇물'), W('b', '둥지'), W('c', '풀숲'), W('d', '주먹'), W('e', '다행')];
+const MIMETIC = (id: string, word: string): WordEntry => ({ ...W(id, word), pos: '의태어' });
+const ADV = (id: string, word: string): WordEntry => ({ ...W(id, word), pos: '부사' });
+/** 품사가 갈래를 정하므로(`kindForPos`) 셋이 다 나오게 섞어 둔다 — 명사·의태어·부사. */
+const WORDS = [W('a', '시냇물'), W('b', '둥지'), MIMETIC('c', '찰방찰방'), W('d', '주먹'), ADV('e', '도무지')];
 const PAGES = [{ number: 3, content: '졸졸졸 시냇물이 흘렀어요.' }, { number: 5, content: '둥지가 기울었어요.' }];
 
 const P = (o = {}) => ({ words: WORDS, authorName: '지우', pages: PAGES, ...o });
@@ -30,33 +34,56 @@ test('오늘의 낱말 다섯이 고를 수 있게 서 있다', () => {
 test('고르기 전에는 질문이 뜨지 않는다 — 아이가 여는 것이다', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
   expect(container.querySelector('[data-testid="picked-talk"]')).toBeNull();
-  expect(container.textContent).not.toContain('떠올리기');
+  expect(container.textContent).not.toContain('찾아오기');
 });
 
-test('낱말을 고르면 그 낱말의 질문 하나가 열린다 — 한 화면에 하나만', () => {
+test('낱말을 고르면 그 낱말의 심부름 하나가 열린다 — 한 화면에 하나만', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
   pick(container, 0);
   expect(container.querySelector('[data-testid="picked-talk"]')).toBeTruthy();
-  expect(container.textContent).toContain('떠올리기');
+  expect(container.textContent).toContain('찾아오기');
   // 세 개가 한꺼번에 서지 않는다 — 그게 이 장이 폰에서 넘치던 이유였다
-  expect(container.textContent).not.toContain('상상하기');
-  expect(container.textContent).not.toContain('내 삶과 잇기');
+  expect(container.textContent).not.toContain('해 보기');
+  expect(container.textContent).not.toContain('이야기하기');
 });
 
-test('낱말마다 다른 질문이 걸린다 — 다섯을 다 골라도 같은 말만 나오지 않는다', () => {
+/**
+ * 🔴 갈래는 **품사**가 정한다(2026-08-06). 종전엔 고른 자리(`pickedAt % 3`)로 돌렸는데,
+ *    그러면 `찰방찰방`(소리)에 "집에서 찾아와 볼까?"가 걸린다.
+ */
+test('품사가 갈래를 고른다 — 명사는 찾아오기, 의태어는 해 보기', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
-  pick(container, 0);
-  expect(container.textContent).toContain('떠올리기');
-  pick(container, 1);
-  expect(container.textContent).toContain('상상하기');
-  pick(container, 2);
-  expect(container.textContent).toContain('내 삶과 잇기');
+  pick(container, 0); // 시냇물 = 명사
+  expect(container.textContent).toContain('찾아오기');
+  expect(container.textContent).toContain('찾아와 볼까');
+  pick(container, 2); // 찰방찰방 = 의태어
+  expect(container.textContent).toContain('해 보기');
+  expect(container.textContent).toContain('흉내를 한 번');
+  expect(container.textContent).not.toContain('찾아와 볼까');
+});
+
+/** 🔴 되돌아가기 방지 — 인출 시험 문구가 이 장에 다시 서면 안 된다. */
+test('정답이 있는 질문을 하지 않는다 — "어디서 나왔는지 기억나?" 금지', () => {
+  const { container } = render(<ParentTalkCard {...P()} />);
+  for (let i = 0; i < 5; i++) {
+    pick(container, i);
+    expect(container.textContent).not.toMatch(/기억나|어디서 나왔|무슨 뜻/);
+  }
 });
 
 test('아이 이름이 질문에 들어간다', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
-  pick(container, 2); // '내 삶과 잇기' = 이름이 들어가는 질문
+  pick(container, 4); // 도무지 = 부사 → 이야기하기(이름이 들어가는 갈래)
   expect(container.textContent).toContain('지우');
+});
+
+/** 🔴 부록의 끝(결정 3-A) — 정답이 없는 장이라 **참여가 곧 완주**다. */
+test('낱말을 하나라도 고르면 이 장이 완주로 기록된다 — 부록에 끝이 생긴다', () => {
+  const { container } = render(<ParentTalkCard {...P()} slotIndex={4} />);
+  expect(getAppendixProgress().solvedSlots).not.toContain(4);
+  pick(container, 0);
+  expect(getAppendixProgress().solvedSlots).toContain(4);
+  expect(solvedWordsIn(getAppendixProgress(), 4)).toContain('a');
 });
 
 test('고른 낱말의 뜻이 부모에게 함께 보인다 — 부모가 설명해 줄 수 있어야 한다', () => {
