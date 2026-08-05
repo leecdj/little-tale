@@ -72,7 +72,10 @@ export const DEMO_STAGE_WORDS: readonly DemoWord[] = [
   { id: 'a-forest-keodaran', word: '커다란' },
   { id: 'a-forest-balgeoreum', word: '발걸음' },
   { id: 'a-forest-joyakdol', word: '조약돌' },
-  { id: 'a-forest-iyagi', word: '이야기' },
+  /* 동사 하나를 일부러 넣는다 — 아래 `DEMO_TALK_MORE`가 "질문이 갈래째 달라진다"를
+     보여주려면 품사가 다른 낱말이 무대에 있어야 한다(명사 둘이면 같은 틀이 두 번 나온다 —
+     편집장 지적 2026-08-06 "예시 질문 2개가 너무 비슷"). */
+  { id: 'a-forest-dagagan', word: '다가간' },
 ];
 
 /**
@@ -106,14 +109,16 @@ export const DEMO_TALK = {
 } as const;
 
 /**
- * 질문이 낱말마다 달라진다는 것을 보여주는 **추가 질문 둘** — 무대 낱말 중 명사 둘의
- * 실제 생성기 출력이다(`talkQuestionFor(promptForWord(entry), '', entry)` — 명사라
- * fetch 갈래의 "생각나는 물건" 틀이 골라진 결과. 편집장 지시 2026-08-06 "질문들도 다양하게").
- * 대조 테스트가 생성기와의 일치를 매번 확인한다 — 지어낸 문장이면 시연이 아니라 광고다.
+ * 질문이 낱말마다 달라진다는 것을 보여주는 **추가 질문 둘** — 실제 생성기 출력이다
+ * (`talkQuestionFor(promptForWord(entry), '', entry)`). 편집장 지시 2026-08-06 "질문들도
+ * 다양하게" + 같은 날 재지적 "예시 2개가 너무 비슷" → **갈래가 다른 둘**로 뽑는다:
+ * 조약돌(명사 → 찾아오기 "생각나는 물건" 틀) · 다가간(동사 → 해 보기 틀). 명사 둘이면
+ * 같은 틀이 두 번 나와 다양함이 안 보인다. 대조 테스트가 생성기와의 일치를 매번 확인한다 —
+ * 지어낸 문장이면 시연이 아니라 광고다.
  */
 export const DEMO_TALK_MORE: readonly { word: string; question: string }[] = [
   { word: '조약돌', question: '조약돌이 생각나는 물건, 집에서 하나만 찾아와 볼까?' },
-  { word: '이야기', question: '이야기가 생각나는 물건, 집에서 하나만 찾아와 볼까?' },
+  { word: '다가간', question: '"다가간" 하는 걸 한 번만 해 볼까?' },
 ];
 
 /**

@@ -44,8 +44,10 @@ import { cn } from '@/lib/utils';
  *    - 제품 구조(코드가 원본): 쪽 머리글(쪽수 + 장 이름 — `AppendixSlotPage`), 여정 레일·무대
  *      칩의 무지개 테두리(`AppendixStage` — 색은 `pieceColor` 같은 함수), 여정 삽화(`journeyArtSrc`).
  *      번호는 보여주는 네 장 기준 연속 위치다 — 근거는 `PageHeader` 주석.
- *    - 랜딩 카피(제품 화면에 없는 문장, 여기서 새로 쓴 것): 무대 위 "이 책 전용 낱말"과
- *      질문 장의 마지막 한 줄. 금지어 가드는 `appendixDemoBeats.test.ts`가 이 파일을 훑는다.
+ *    - 랜딩 카피(제품이 만드는 문장이 아닌 것, 여기서 쓴 것): 질문하기 장의 **아이 대답
+ *      버블 한 줄**("찾았다! …" — 편집장 지시의 경험 연출, 경계 상세는 `TalkBeat` 주석)과
+ *      "다른 낱말은 이런 질문이 돼요" 안내 한 줄. 금지어 가드는 `appendixDemoBeats.test.ts`가
+ *      이 파일의 렌더 리터럴을 훑는다.
  *
  * 🔴 부록 낱말의 출처를 "책에 나온"으로 말하지 말 것 — 허위 표시다. 금지어 원본은
  *    `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`, 가드는 `appendixDemoBeats.test.ts`.
@@ -137,7 +139,7 @@ export const AppendixDemo = () => {
             실제 `AppendixStage`의 3단 구성 그대로다. aria-hidden: 레일의 장 이름은 오른쪽
             머리글이, 낱말은 활동 카드가 전부 다시 말한다 — 스크린리더에 같은 걸 두 번 읽히지
             않는다(그림은 어차피 장식이다). */}
-        <div className={cn(PAGE_SHELL_LEFT, 'hidden sm:flex w-1/2 flex-col gap-2.5 p-4')} aria-hidden>
+        <div className={cn(PAGE_SHELL_LEFT, 'hidden sm:flex w-1/2 flex-col gap-3 p-5')} aria-hidden>
           <Rail beat={beat} step={step} />
 
           {/* 지금 장의 삽화 — 넷을 겹쳐 두고 크로스페이드. 없는 그림은 조용히 빠지고
@@ -159,41 +161,44 @@ export const AppendixDemo = () => {
             ))}
           </div>
 
-          {/* 무대 — 이 책의 낱말 **다섯**(실제 세트 크기). 테두리 없는 알약 + 낱말마다
-              제 조각색 점 하나가 무지개 정체성을 조용히 말한다. 주인공만 색이 찬다(heroLit).
-              "이 책 전용 낱말"은 랜딩 카피다(승인 표현 — 출처를 "책에 나온"으로 쓰면 금지어). */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[10.5px] font-semibold tracking-wide text-muted-foreground">
-              이 책 전용 낱말 {DEMO_STAGE_WORDS.length}개
-            </span>
-            <ul className="flex flex-wrap gap-1">
-              {DEMO_STAGE_WORDS.map((c, i) => {
-                const lit = c.id === DEMO_WORD.id && heroLit;
-                return (
-                  <li
-                    key={c.id}
-                    className={cn(
-                      'flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-bold leading-none',
-                      'transition-colors duration-300 ease-out',
-                      lit ? 'text-foreground' : 'text-muted-foreground',
-                    )}
-                    style={{
-                      backgroundColor: lit
-                        ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
-                        : 'hsl(var(--muted) / .5)',
-                    }}
-                  >
+          {/* 무대 — 이 책의 낱말 **다섯**(실제 세트 크기), **가운데** 선다(편집장 2026-08-06).
+              설명 라벨은 없다(같은 날 삭제 지시 — 위 섹션 부제가 이미 말한다). 주인공 낱말만
+              제 그림(`WordArt`)을 달고 색이 찬다(heroLit) — 나머지는 점 하나가 제 조각색을
+              조용히 말하는 알약이다. */}
+          <ul className="flex flex-wrap items-center justify-center gap-1.5">
+            {DEMO_STAGE_WORDS.map((c, i) => {
+              const hero = c.id === DEMO_WORD.id;
+              const lit = hero && heroLit;
+              return (
+                <li
+                  key={c.id}
+                  className={cn(
+                    'flex items-center rounded-full font-bold leading-none',
+                    'transition-colors duration-300 ease-out',
+                    hero ? 'gap-1.5 py-1 pl-1 pr-2.5 text-[13px]' : 'gap-1 px-2.5 py-1.5 text-[12px]',
+                    lit ? 'text-foreground' : 'text-muted-foreground',
+                  )}
+                  style={{
+                    backgroundColor: lit
+                      ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
+                      : 'hsl(var(--muted) / .5)',
+                  }}
+                >
+                  {hero ? (
+                    /* 주인공은 그림째 — "낱말이 걸어 나왔다"의 실체(편집장 "폭신한 그림도"). */
+                    <WordArt id={c.id} className="h-7 w-7 rounded-full" />
+                  ) : (
                     <span
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
                       style={{ backgroundColor: pieceColor(i) }}
                       aria-hidden
                     />
-                    {c.word}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                  )}
+                  {c.word}
+                </li>
+              );
+            })}
+          </ul>
         </div>
 
         {/* ── 오른쪽 종이: 활동 장 (쪽 머리글 + 활동) ──────────────────────────
@@ -203,22 +208,24 @@ export const AppendixDemo = () => {
             장마다 종이 키가 출렁이면 "책"이 깨진다. 모바일은 스택에 min-h를 준다. */}
         <div className={cn(PAGE_SHELL_RIGHT, 'w-full sm:w-1/2 flex flex-col')}>
           {/* 폰 접기: 실제 제품처럼 레일만 남는다(파일 머리 주석) */}
-          <div className="sm:hidden px-4 pt-4">
+          <div className="sm:hidden px-5 pt-5">
             <Rail beat={beat} step={step} />
           </div>
-          <div className="relative flex-1 min-h-[320px] sm:min-h-0">
+          <div className="relative flex-1 min-h-[330px] sm:min-h-0">
             {DEMO_BEATS.map((b, i) => (
               <div
                 key={b.slot}
                 className={cn(
-                  'absolute inset-0 flex flex-col px-5 py-4 sm:px-6 sm:py-5',
+                  'absolute inset-0 flex flex-col px-6 py-5',
                   'transition-opacity duration-300 ease-out',
                   i === beat ? 'opacity-100' : 'opacity-0 pointer-events-none',
                 )}
               >
                 <PageHeader index={i} />
-                {/* justify-center: 키 작은 장을 종이 가운데 앉힌다 — 위로 몰리면 아래가 빈 칸이 된다 */}
-                <div className="min-h-0 flex-1 flex flex-col justify-center">
+                {/* 머리글 바로 아래에서 시작한다 — 세로 가운데에 띄우면 머리글과 활동 사이가
+                    장마다 다르게 벌어져 "스페이싱이 이상하다"로 읽혔다(편집장 2026-08-06).
+                    책 조판처럼 위에서 아래로, 남는 여백은 바닥에 모은다. */}
+                <div className="min-h-0 flex-1 pt-4">
                   <BeatBody index={i} step={i === beat ? step : 0} />
                 </div>
               </div>
@@ -477,26 +484,47 @@ const StackBeat = ({ index, step }: { index: number; step: number }) => (
  * 마지막 장 — 부모가 아이에게 건네는 **심부름**. 여기만 아이가 아니라 부모의 자리다.
  * (2026-08-06: 이 장이 인출 시험에서 "집에서 찾아오기"로 바뀌었다 — `parentTalk.ts`.)
  */
+/**
+ * 🔴 **말풍선 대화다**(편집장 지시 2026-08-06 3차 — "엄마랑 애가 진짜 말풍선으로 대답하는
+ *    것처럼, 경험을 파는 거야"). 질문 카드를 읽히는 게 아니라 **그 질문이 만드는 대화**를
+ *    보여준다.
+ *    - 부모 버블(왼쪽·중립) = 실제 생성기 질문(제품 자산 — `DEMO_TALK`).
+ *    - 아이 버블(오른쪽·primary) = **연출된 대답**(랜딩 카피 — 제품이 만드는 문장이 아니다.
+ *      편집장이 명시 지시한 경험 연출이라 경계를 여기 적는다). 자리·색은 앱 챗 관례 그대로 —
+ *      아이 = 오른쪽 primary(`DESIGN.md` §7 사용자 버블).
+ *    - 꼬리 모양도 앱 관례(`ChatBubble`): 왼쪽 화자 bl 꼬리 · 오른쪽 화자 br 꼬리.
+ */
 const TalkBeat = ({ index, step }: { index: number; step: number }) => (
-  <div>
-    {/* 🔴 여기만 `Cue`를 위에 두지 않는다 — 이 장의 안내문은 실제 화면에서 **카드 안**,
-        질문 바로 위에 붙는다(`ParentTalkCard`). 위에도 두면 한 화면에 같은 이름이 두 번 뜬다. */}
+  <div className="flex flex-col gap-2">
+    {/* 안내문(갈래 이름)은 실제 화면처럼 대화 위에 작게 — 한 자리에 하나. */}
+    <span className="inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-primary">
+      {DEMO_BEATS[index].cue}
+    </span>
     <div
       className={cn(
-        'rounded-2xl bg-muted/60 px-4 py-3.5 transition-all duration-[400ms] ease-out',
+        'mr-8 w-fit rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3.5 py-2.5 transition-all duration-300 ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      <span className="mb-1.5 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-primary">
-        {DEMO_BEATS[index].cue}
-      </span>
-      <p className="text-[15px] leading-relaxed text-foreground break-keep">{DEMO_TALK.question}</p>
+      <p className="text-[13px] sm:text-[14px] leading-relaxed text-foreground break-keep">
+        {DEMO_TALK.question}
+      </p>
     </div>
-    {/* 질문은 낱말마다 달라진다 — 다른 낱말 둘의 실제 생성기 출력(편집장 지시 "질문들도 다양하게").
-        결과 단계에서만 편다 — 처음부터 셋이 서 있으면 주인공 질문이 묻힌다. */}
     <div
       className={cn(
-        'mt-2 flex flex-col gap-1.5 transition-opacity duration-300',
+        'ml-8 w-fit self-end rounded-[16px] rounded-br-[4px] bg-primary px-3.5 py-2.5 shadow-sm transition-all duration-300 ease-out',
+        step >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
+      )}
+    >
+      <p className="text-[13px] sm:text-[14px] leading-relaxed text-primary-foreground break-keep">
+        찾았다! 폭신폭신 내 베개!
+      </p>
+    </div>
+    {/* 질문은 낱말마다 갈래째 달라진다 — 다른 낱말 둘의 실제 생성기 출력.
+        한 줄 강제(편집장 "글들은 한 줄을 넘지 않도록") — 좁은 폰에서는 끝이 줄어든다. */}
+    <div
+      className={cn(
+        'mt-1 flex flex-col gap-1 transition-opacity duration-300',
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
@@ -504,13 +532,13 @@ const TalkBeat = ({ index, step }: { index: number; step: number }) => (
         다른 낱말은 이런 질문이 돼요
       </span>
       {DEMO_TALK_MORE.map((m) => (
-        <p key={m.word} className="rounded-xl bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground break-keep">
+        <p
+          key={m.word}
+          className="overflow-hidden text-ellipsis whitespace-nowrap rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3 py-1.5 text-[11px] sm:text-xs text-muted-foreground"
+        >
           {m.question}
         </p>
       ))}
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground break-keep">
-        정답이 없어요. 아이가 화면을 벗어나 집에서 낱말을 찾아오는 것이 이 장의 목적이에요.
-      </p>
     </div>
   </div>
 );

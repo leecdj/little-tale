@@ -535,10 +535,11 @@ const HomePage = () => {
           🔴 형식이 ①과 달라야 한다(편집장 결정 1-B). ①은 세로로 자라고 여기는 제자리에서
              갈아 끼워진다 — 근거·구현은 `AppendixDemo.tsx` 헤더 주석.
 
-          배경은 위 샘플 섹션과 같은 기본(크림)으로 둔다. 새 팔레트를 하나 더 쓰면
-          바로 아래 sky/20과 3연속 색이 되고, lilac은 coral 라인과 충돌해 폐기된 전례가 있다
-          (2026-07-30 판정). 두 섹션을 가르는 일은 카드(bg-card + 그림자)가 한다. */}
-      <section className="px-4 sm:px-6 pb-12 sm:pb-16">
+          배경 = **sky(파랑)**. 종전 크림이었는데 편집장 색 재배치(2026-08-06)로 과정 섹션이
+          쓰던 파랑을 이 섹션이 받았다 — 과정은 피치, "왜"는 보라로 내려간다. wave fill은
+          반드시 인접 섹션 배경과 같은 값(이 파일 공통 규칙). */}
+      <WaveDivider fillClass="fill-sky/20" />
+      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -565,10 +566,15 @@ const HomePage = () => {
 
       {/* [4-2 섹션 리듬] 팔레트를 섹션마다 나눠 준다 — 구 상태는 3개 섹션이 전부 같은
           bg-secondary/15(민트) 하나여서 "색을 다루는 제품이 색이 없다"로 읽혔다(감사 L·4).
-          wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다. */}
-      <WaveDivider fillClass="fill-sky/20" />
+          wave fill은 반드시 인접 섹션 배경과 같은 값이어야 이음매가 안 보인다.
+          [2026-08-06 색 재배치] 낱말놀이=파랑 · 과정=피치 · 왜=보라(편집장 지시 — lilac
+          기각 전례(2026-07-30)는 부록 섹션 배경 건이었고, 이번엔 명시 지시라 뒤집힘). */}
+      <WaveDivider fillClass="fill-sky/20" flip />
       {/* ========== HOW IT WORKS — Visual, numbered steps ========== */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
+      {/* 배경 = 기본(크림) — 샘플("이런 동화책이 완성돼요") 섹션과 같은 바탕(편집장 정정
+          2026-08-06: "피치 톤"은 배경을 칠하라는 게 아니라 그 크림 바탕 느낌을 말한 것.
+          bg-peach/25를 칠했더니 "너무 주황" 반려). 콘텐츠 강조만 은은한 피치 계열. */}
+      <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
             <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
@@ -580,8 +586,8 @@ const HomePage = () => {
           </div>
 
           <div className="relative">
-            {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 */}
-            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-secondary/40" aria-hidden />
+            {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 — 섹션이 피치가 되며 선도 피치 계열 */}
+            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-peach/40" aria-hidden />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
               {[
@@ -592,16 +598,18 @@ const HomePage = () => {
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
                   {i < arr.length - 1 && (
-                    <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-secondary/40" aria-hidden />
+                    <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-peach/40" aria-hidden />
                   )}
-                  {/* 번호 원 — 은은한 민트 링 + 그림자 (모바일 축소) */}
-                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-4 sm:ring-[5px] ring-mint/20 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-secondary-foreground">
+                  {/* 번호 원 — 피치 링 + 그림자. 번호 글자는 코랄(primary) — peach-foreground는
+                      흰색이라 밝은 배경 텍스트로 못 쓴다(index.css). 코랄·피치는 같은 웜 계열
+                      (CTA 그라데이션이 그 한 쌍이다). */}
+                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-4 sm:ring-[5px] ring-peach/30 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-primary">
                     {item.num}
                   </div>
                   <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
                     <h3 className="text-[15px] font-semibold text-foreground mb-1">{item.title}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                    <span className="inline-block mt-3 text-xs font-medium rounded-full bg-secondary/20 text-secondary-foreground px-2.5 py-0.5">
+                    <span className="inline-block mt-3 text-xs font-medium rounded-full bg-peach/20 text-foreground/70 px-2.5 py-0.5">
                       {item.meta}
                     </span>
                   </div>
@@ -611,17 +619,20 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-      <WaveDivider fillClass="fill-sky/20" flip />
+      <WaveDivider fillClass="fill-lilac/20" />
       {/* ========== WHY LITTLE TALE — 차별 메커니즘 × 부모 벤핏 통합 ========== */}
       {/* "AI 동화" 클레임은 이미 흔하다 — 벤핏 주장 앞에 "어떻게"(메커니즘)를 먼저 보여줘야
           믿긴다(2026-07-29 마케팅 감사 F7). 카피는 전부 실구현 이내: 캐릭터 일관성=참조 그림
           방식(Vision appearance lock 미배선이라 언급 금지), 질문=대화식 책읽기 프레임 실적용,
-          구조=5장면 팔레트. 배경=기본(크림) — lilac 시도는 coral 라인과 충돌해 폐기(2026-07-30 판정).
-          구 "왜 부모님들이 선택할까요?" 벤핏 4카드는 이 카드들에 결과 문장으로 녹였다(같은 날 판정):
+          구조=5장면 팔레트.
+          배경 = **lilac(보라)** + 내부 강조도 보라 계열(편집장 색 재배치 2026-08-06).
+          구 "lilac은 coral 라인과 충돌" 폐기(2026-07-30)는 크림 배경 위 코랄 룰 시절 얘기 —
+          이번엔 룰·아이브로우까지 보라로 함께 가서 그 충돌 자체가 없다.
+          구 "왜 부모님들이 선택할까요?" 벤핏 4카드는 이 카드들에 결과 문장으로 녹였다:
           창의력→카드1 · 읽기습관/언어→카드3 · 가족추억→카드4 · 안전보장→그리드 하단 노트. */}
       {/* [2026-07-31] 섹션 세로 패딩 64 → 88(데스크탑). "답답하다" 판정의 절반은 섹션 자체가
           숨 쉴 곳이 없다는 것이었다 — 실측 밀도 0.94(세로 624px 중 584px가 텍스트 블록). */}
-      <section className="px-4 sm:px-6 py-12 sm:py-[88px]">
+      <section className="px-4 sm:px-6 py-12 sm:py-[88px] bg-lilac/20">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-6 sm:mb-8">
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
@@ -662,7 +673,7 @@ const HomePage = () => {
                 title: '아이가 대답하며 만들어요',
                 lead: '부모가 대신 입력하지 않아요. 아이가 질문에 답하고 장면을 고르며 세상에 하나뿐인 이야기가 돼요.',
                 benefit: '창의력 발달',
-                icon: <MessagesSquare className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
+                icon: <MessagesSquare className="w-[14px] h-[14px] text-lilac-foreground" strokeWidth={1.75} />,
               },
               {
                 eyebrow: '그림 일관성',
@@ -670,7 +681,7 @@ const HomePage = () => {
                 // "참조 그림으로 고정해"가 딱딱하다는 판정 → "기준으로 삼아"로 평이하게.
                 lead: '아이가 만든 주인공 그림을 기준으로 삼아, 첫 장부터 마지막 장까지 같은 모습으로 그려져요.',
                 benefit: '그림책 완성도',
-                icon: <ImageIcon className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
+                icon: <ImageIcon className="w-[14px] h-[14px] text-lilac-foreground" strokeWidth={1.75} />,
               },
               {
                 // 칩 두 조각(읽기 습관 / 언어)을 리드가 각각 책임진다 — "더 자주 펼치고" · "다른 언어로도".
@@ -679,7 +690,7 @@ const HomePage = () => {
                 title: '질문이 곧 성장이에요',
                 lead: '발달심리의 대화식 책읽기를 반영한 질문이에요. 내가 만든 책이라 더 자주 펼치고, 다른 언어로도 즐겨요.',
                 benefit: '읽기 습관 · 언어',
-                icon: <GraduationCap className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
+                icon: <GraduationCap className="w-[14px] h-[14px] text-lilac-foreground" strokeWidth={1.75} />,
               },
               {
                 // 구 칩 "가족 추억"의 근거는 삭제된 서포트 줄에만 있었다("오래도록 간직할 가족의 특별한
@@ -692,7 +703,7 @@ const HomePage = () => {
                 // 셋을 전부 절로 맞추고 종결어미로 닫는다. "함께"가 공동 저자 프레임도 받는다.
                 lead: '이야기가 시작되고, 문제가 생기고, 함께 해결해요. 다섯 장면이 탄탄해서 끝까지 지루하지 않아요.',
                 benefit: '끝까지 읽는 재미',
-                icon: <BookOpenCheck className="w-[14px] h-[14px] text-primary" strokeWidth={1.75} />,
+                icon: <BookOpenCheck className="w-[14px] h-[14px] text-lilac-foreground" strokeWidth={1.75} />,
               },
             ].map((item, i) => (
               <div
@@ -714,7 +725,9 @@ const HomePage = () => {
                   style={{ animationDelay: `${i * 70}ms` }}
                   className={cn(
                     'w-0.5 self-stretch rounded-full origin-top',
-                    'bg-[linear-gradient(hsl(var(--primary))_0_20px,hsl(var(--primary)/0.16)_20px_100%)]',
+                    /* 룰도 보라 — lilac-foreground(진보라)가 이 섹션의 강조색이다(코랄 룰은
+                       크림 배경 시절 것). */
+                    'bg-[linear-gradient(hsl(var(--lilac-foreground))_0_20px,hsl(var(--lilac-foreground)/0.16)_20px_100%)]',
                     whyInView ? 'animate-draw-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
                   )}
                 />
@@ -724,7 +737,7 @@ const HomePage = () => {
                     whyInView ? 'animate-rise-in motion-reduce:animate-none' : 'opacity-0 motion-reduce:opacity-100',
                   )}
                 >
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-primary mb-1">
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-lilac-foreground mb-1">
                     {item.icon}
                     {item.eyebrow}
                   </p>
@@ -733,12 +746,11 @@ const HomePage = () => {
                   <p className="mt-3 text-sm sm:text-[15px] text-foreground/80 leading-[1.78] break-keep max-w-[38ch]">
                     {item.lead}
                   </p>
-                  {/* [2026-07-31] 칩에서 세이지(초록)를 뺐다 — 이 섹션은 크림 바탕에 코랄(아이브로우·룰)
-                      한 색으로 가는데 칩만 초록이라 두 색이 섞여 보인다는 판정. 초록은 아래 mint 섹션의
-                      색이고 여기서 미리 쓰면 섹션 색 리듬이 흐려진다.
-                      코랄로 바꾸면 아이브로우와 같은 색이 되어 위계가 무너지므로, **따뜻한 중립**
-                      (--muted 사막모래 계열)으로 간다. 토큰만 사용(DESIGN.md 하드코딩 hex 금지). */}
-                  <span className="inline-block mt-3.5 text-[11px] rounded-full bg-muted text-muted-foreground px-2.5 py-1">
+                  {/* [2026-08-06] 칩도 보라 계열 — 섹션이 lilac이 되며 "한 섹션 한 색" 규율을
+                      보라로 통일한다(룰·아이브로우·칩 전부 lilac-foreground/lilac 톤).
+                      이력: 세이지 칩(초록 섞임 판정) → 중립 --muted(2026-07-31) → 보라(색 재배치).
+                      토큰만 사용(DESIGN.md 하드코딩 hex 금지). */}
+                  <span className="inline-block mt-3.5 text-[11px] rounded-full bg-lilac/25 text-lilac-foreground px-2.5 py-1">
                     {item.benefit}
                   </span>
                 </div>
@@ -759,7 +771,7 @@ const HomePage = () => {
           </div>
         </div>
       </section>
-
+      <WaveDivider fillClass="fill-lilac/20" flip />
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
