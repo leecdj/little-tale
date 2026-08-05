@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
 import { GEM_PATH, pieceColor } from "@/lib/rewardPieces";
 import { PORTAL_MS, PORTAL_POOL_MS, CARD_BREATH_MS } from "./portalTiming";
-import { cutoutSprite } from "./spriteCutout";
+import { cutoutPortraitSprite } from "./spriteCutout";
 import type { PortalVariant } from "./portalVariants";
 
 type Props = {
@@ -50,7 +50,7 @@ export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Pro
   useEffect(() => {
     if (variant !== "hero" || !characterSrc) return;
     let alive = true;
-    void cutoutSprite(characterSrc).then((r) => {
+    void cutoutPortraitSprite(characterSrc).then((r) => {
       // ok=false면 배경이 안 잘린 원본이다 — 검은 사각형이 되느니 시안을 렌더하지 않는다
       if (alive) setHeroSrc(r.ok ? r.src : null);
     });

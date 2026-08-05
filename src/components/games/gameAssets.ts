@@ -278,7 +278,7 @@ export type GameVariantParams = {
 /**
  * 게임 장애물 스프라이트의 컷아웃 삭제 상한 — 카드 초상 기본값(0.86)보다 높다.
  * 얇은 장애물(시소 판 등)은 배경 green이 정당하게 90%+라 기본 가드에 오판 실패한다
- * (2026-07-21 시소 94% 실측). 캐릭터 초상은 `cutoutSprite` 기본값을 그대로 쓴다.
+ * (2026-07-21 시소 94% 실측). 캐릭터 초상은 `cutoutPortraitSprite`(uniformBg 모드)를 쓴다.
  */
 const GAME_SPRITE_MAX_REMOVED = 0.97;
 

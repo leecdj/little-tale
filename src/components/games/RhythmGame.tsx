@@ -59,7 +59,7 @@ import { targetRim } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { clamp01, idleBob } from "./juiceMath";
 import { useGameSprites, GAME_FULLBG_SRC, type GameSpriteKey, type RhythmArt, type LoadedSprite } from "./gameAssets";
-import { cutoutSprite } from "./spriteCutout";
+import { cutoutPortraitSprite } from "./spriteCutout";
 import { unlockGameAudio, sfxStar, sfxHit, sfxClear, sfxBeatTick } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
@@ -149,7 +149,7 @@ export const RhythmGame = memo(({ active = true, onClear, onSkip, characterSrc, 
   useEffect(() => {
     if (!characterSrc) return;
     let alive = true;
-    void cutoutSprite(characterSrc).then((r) => {
+    void cutoutPortraitSprite(characterSrc).then((r) => {
       if (alive) setHero({ src: r.src, aspect: r.aspect });
     });
     return () => {
