@@ -14,19 +14,56 @@ import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
 import { useAuth } from "@/hooks/useAuth";
 import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+/**
+ * 🔴 [2026-08-05] **세션 안에서 눌러서 가는 화면은 정적, 밖에서 착지하는 화면은 lazy.**
+ *
+ * 전엔 페이지 13개가 전부 정적이라, 어느 화면에 착지하든 자기가 안 볼 페이지까지 다 받았다 —
+ * 실물책 게이트로 라우트조차 없는 Cart·BookShop·GoodsShop과 DEV 전용 DesignPreview까지
+ * 프로덕션 번들에 실려 있었다. 3G급(400kbps·RTT 300ms·CPU 4x) 실측: 엔트리 JS 295KB가 다
+ * 내려오는 데 **8,260ms**, 그동안 **Supabase 요청 0건** — 화면이 데이터를 부르지도 못하고 기다린다.
+ *
+ * ## 가르는 기준은 "엔트리 크기"가 아니라 **동선**이다 (실측이 직관을 두 번 뒤집었다)
+ * "많이 뺄수록 좋다"로 시작해 MyLibrary·Login까지 lazy로 돌렸다. 엔트리는 실제로 더 줄었다
+ * (242KB → 215KB). 그런데 같은 하네스로 **탭 전이**를 재니 둘 다 참사였다:
+ *
+ *   3G급 · 세션 안 전이          정적일 때    lazy로 뺐을 때
+ *   홈 → "내 책장"                  27ms       4,186ms
+ *   홈 → "로그인"                   27ms   6,955~11,854ms   ← 로그아웃 신규 유입 전원이 지난다
+ *
+ * 원인은 청크 크기가 아니다(Login 청크군은 20KB뿐). **느린 회선에서는 홈의 idle 프리로드
+ * (StoryStudio·PreviewStory, 합쳐 250KB)가 대역을 다 먹고 있어서, 그 뒤에 줄 선 청크는
+ * 크기와 무관하게 초 단위로 밀린다.** 그래서 프리로드로 상쇄하려는 시도도 실패했다.
+ *
+ * 👉 **규칙: 세션 안에서 탭으로 가는 뜨거운 라우트를 lazy로 돌리기 전에 그 전이를 재라.**
+ *    엔트리 바이트만 보고 판단하면 반드시 틀린다. (수치·하네스 = PR 본문)
+ *
+ * 정적으로 남긴 셋 — 홈(유입 최상단) · 내 책장(헤더에서 상시 눌림) · 로그인(게이트가 여정
+ * 한복판에서 부른다). 나머지는 전부 **밖에서 착지**하는 화면이라 세션 내 전이가 없다:
+ * 결제 복귀 2종(Toss 리다이렉트) · 비밀번호 재설정(메일 링크) · 실물책 3종·디자인 검수(라우트
+ * 자체가 없음) · 404.
+ *
+ * 약관·처리방침은 경계선이라 따로 확인했다: 퍼널 안(가입 동의)에서는 `target="_blank"`로
+ * 열려 **새 탭 콜드 로드**이므로 이 전이 비용이 안 붙는다(`TermsConsent.tsx`). 같은 탭
+ * 이동은 둘뿐이다 — 푸터(실측 2.1s)와 약관 본문 안의 처리방침 링크(`Terms.tsx`, 이때는
+ * `LegalLayout`이 이미 로드돼 있어 증분이 4.6KB뿐). 둘 다 "문서를 연다"는 의도적 행동이라 감수한다.
+ * ⚠️ 이 둘을 퍼널 안에서 **같은 탭 이동**으로 바꾸는 순간 이 판단이 깨진다.
+ *
+ * ⚠️ lazy 라우트는 **반드시 Suspense 안**이어야 한다(아래 `<Routes>`를 감싼다) —
+ *    없으면 청크 받는 동안 React가 던져 흰 화면이 된다(감사 C-3이 막아온 바로 그 화면).
+ */
 import HomePage from "./pages/HomePage";
-import Cart from "./pages/Cart";
-import BookShop from "./pages/BookShop";
-import GoodsShop from "./pages/GoodsShop";
 import MyLibrary from "./pages/MyLibrary";
 import Login from "./pages/Login";
-import ResetPassword from "./pages/ResetPassword";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import Terms from "./pages/Terms";
-import DesignPreview from "./pages/DesignPreview";
-import PaymentSuccess from "./pages/PaymentSuccess";
-import PaymentFail from "./pages/PaymentFail";
-import NotFound from "./pages/NotFound";
+const Cart = lazy(() => import("./pages/Cart"));
+const BookShop = lazy(() => import("./pages/BookShop"));
+const GoodsShop = lazy(() => import("./pages/GoodsShop"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const DesignPreview = lazy(() => import("./pages/DesignPreview"));
+const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
+const PaymentFail = lazy(() => import("./pages/PaymentFail"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 /**
  * 게임 데모는 **어디서도 링크되지 않는 정성 판정용 라우트**다.
@@ -135,6 +172,12 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <ScrollToTop />
+            {/* 라우트 공통 Suspense 경계 — 위 lazy 페이지들이 청크를 받는 동안 걸린다.
+                이게 없으면 React가 던져 **흰 화면**이 된다. 폴백은 개별 라우트가 이미 쓰던
+                `RouteFallback`과 같은 것을 쓴다(감사 C-3: 잠깐이라도 비면 흰 화면 재발).
+                안쪽 라우트가 각자 가진 Suspense는 그대로 둔다 — 최근접 경계가 이기므로
+                게임 라우트의 의도적 `fallback={null}`이 이 폴백으로 바뀌지 않는다. */}
+            <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/my-library" element={<MyLibrary />} />
@@ -232,6 +275,7 @@ const App = () => (
               />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </Suspense>
           </BrowserRouter>
         </MotionProvider>
       </TooltipProvider>
