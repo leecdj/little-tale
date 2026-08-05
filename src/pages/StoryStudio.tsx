@@ -609,7 +609,12 @@ const StoryStudio = () => {
 
   // Task 2: 백그라운드 초상 생성용 refs
   const portraitUuidRef = useRef<string>(crypto.randomUUID());
-  const portraitStyleIdxRef = useRef<number>(0);
+  /**
+   * 이 세션에서 **배정된** 화풍 슬롯. null = 아직 배정 전이거나 이어하기 세션(아래 effect를
+   * 건너뛴다). 0으로 초기화하지 않는 이유: 이어하기 때 0이 들어 있으면 자동저장이 DB의 원래
+   * 배정을 3D(0)로 덮어써 화풍별 결제율이 통째로 0번에 쏠린다.
+   */
+  const portraitStyleIdxRef = useRef<number | null>(null);
   const portraitPromiseRef = useRef<Promise<string> | null>(null);
 
   /** 초상 URL(+Vision 외모 JSON)을 시각앵커·캐릭터에 전파(P0 일관성. 텍스트 LOCK 관통 — appearance는 있을 때만 병합). */
@@ -1304,7 +1309,8 @@ const StoryStudio = () => {
       catch { /* 백그라운드 실패 → 아래 폴백 */ }
     }
     // 폴백: 지금 생성(기존 미리보기 로딩 UI가 대기 표시)
-    const styleIdx = portraitStyleIdxRef.current;
+    // 배정 전(null)이면 종전과 같은 기본 슬롯 0 — 이 경로는 화풍 통계에 기록하지 않는다.
+    const styleIdx = portraitStyleIdxRef.current ?? 0;
     const { url, appearance } = await generatePortrait(customCharacter, portraitUuidRef.current, styleIdx);
     patchPortraitUrl(url, appearance);
   }, [customCharacter, patchPortraitUrl]);
@@ -3057,6 +3063,9 @@ const StoryStudio = () => {
     storyBible: (visualAnchorBibleRef.current ?? storyBible ?? null) as unknown as Json,
     // [ADR-0019] 재유도 결손 입력 — 결제 시 서버가 answers+seed로 본문을 재계산한다.
     variationSeed,
+    // 화풍 슬롯은 **이 세션이 배정했을 때만** 싣는다. 이어하기는 null이라 안 실리고,
+    // 그래야 DB에 남아 있는 원래 배정이 보존된다(storyPersistence의 같은 규칙).
+    ...(portraitStyleIdxRef.current !== null ? { artStyleIndex: portraitStyleIdxRef.current } : {}),
     // [②-4] 상태에 **실제 값이 있을 때만** 싣는다 — 없는데 실으면 saveProgress가 DB 값을 지운다.
     // ⚠️ outline20 기본값이 빈 배열이라 truthy 체크는 항상 참 = null 덮어쓰기 재발(검수 실증) —
     // 반드시 length로 판정한다.

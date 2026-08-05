@@ -29,11 +29,15 @@ import {
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
   kFactorVerdict, MARKET_UTC_OFFSET,
+  fetchArtStyleStats, fetchUserStats, providerLabel,
   stageLabel, themeLabel,
-  type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
+  type ArtStyleRow, type BookLangRow, type DailyRow, type DimensionCoverage, type ExperimentRow, type ViralStats, type ErrorRow, type FunnelStageRow, type HourlyRow, type KpiSummary,
   type MarketRow, type QualityStats, type QuestionRow, type Range, type SourceRow, type ThemeRow,
-  type UnitEconomics, type Verdict,
+  type UnitEconomics, type UserStats, type Verdict,
 } from '@/lib/adminDashboard';
+import {
+  ART_STYLE_MIN_BOOKS_PER_ARM, artStyleCoverage, artStyleLabel, artStyleReadiness,
+} from '@/lib/artStyle';
 
 const RANGES = [1, 7, 30] as const;
 const REFRESH_MS = 60_000;
@@ -226,6 +230,8 @@ const AdminDashboard = () => {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [errors, setErrors] = useState<ErrorRow[]>([]);
   const [quality, setQuality] = useState<QualityStats | null>(null);
+  const [artStyles, setArtStyles] = useState<ArtStyleRow[]>([]);
+  const [users, setUsers] = useState<UserStats | null>(null);
 
   const [forbidden, setForbidden] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -247,7 +253,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov, qd] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov, qd, ast, usr] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -259,10 +265,16 @@ const AdminDashboard = () => {
         fetchViralStats({ ...r, days: Math.max(days, 30) }),
         fetchCoverage({ ...r, days: Math.max(days, 30) }),
         fetchQuestionDropoff({ ...r, days: Math.max(days, 30) }),
+        // ⚠️ 이 둘은 마이그레이션 20260805000000이 적용된 뒤에만 존재한다. 위 주석대로
+        // 부분 실패를 허용하지 않으므로, **DB에 먼저 적용하고 프런트를 배포**해야 한다
+        // (거꾸로 하면 계기판 전체가 뜨지 않는다).
+        fetchArtStyleStats({ ...r, days: Math.max(days, 30) }),
+        fetchUserStats({ ...r, days: Math.max(days, 30) }),
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
       setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setCoverage(cov); setQuestions(qd);
+      setArtStyles(ast); setUsers(usr);
 
       /**
        * 실험 결과는 **활성 실험이 있을 때만** 조회한다. 없는데 조회하면 `variant<>'none'`
@@ -672,6 +684,69 @@ const AdminDashboard = () => {
             한국 방문자가 영어 책을 만들 수 있으므로 "어디서 왔나"와 "무엇을 원했나"는
             다른 축이다. 한 표에 섞으면 해외를 여는 순간 분모와 분자가 다른 사람을 가리킨다. */}
         <GroupLabel>성장</GroupLabel>
+
+        {/**
+         * 사용자 — **정식 가입만** 센다.
+         *
+         * 이 제품은 익명 인증을 쓴다. 계정 수를 그대로 세면 대부분이 익명 세션이라
+         * "신규 유저"가 사실상 홈 방문 수와 같은 말이 되고, 정작 궁금한 **"가입 벽까지 온
+         * 사람"**이 그 숫자에 묻힌다. 그래서 익명은 이 표에 없다 — 방문은 퍼널이 답한다.
+         */}
+        <Section
+          title="사용자 (정식 가입)"
+          note="가입 벽을 넘은 사람만 — 익명 세션은 세지 않습니다(방문은 퍼널이 답합니다)."
+          right={users ? `누적 ${users.total_real}` : undefined}
+        >
+          {!users ? <Empty what="가입" /> : (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                <KpiCard
+                  label="신규 가입"
+                  value={String(users.signups)}
+                  sub={`직전 동기간 ${users.signups_prev}`}
+                />
+                <KpiCard label="누적" value={String(users.total_real)} sub="정식 계정 전체" />
+                <KpiCard
+                  label="이 구간 로그인"
+                  value={String(users.active)}
+                  sub="가입일과 무관 — 재방문"
+                />
+              </div>
+
+              {/* 누적 기준인 이유: 가입이 하루 몇 건인 시기에 구간으로 쪼개면 전부 0이 되어
+                  "카카오가 되긴 하나"조차 못 읽는다. */}
+              <p className="mt-3 mb-1 text-[11px] font-bold text-foreground">로그인 방식 (누적)</p>
+              {Object.keys(users.providers).length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">아직 정식 가입이 없습니다.</p>
+              ) : (
+                <div className="-mx-4 overflow-x-auto px-4">
+                  <table className="w-full min-w-[280px] text-xs">
+                    <tbody>
+                      {Object.entries(users.providers)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([p, n]) => (
+                          <tr key={p} className="border-t border-border">
+                            <td className="py-1.5 font-bold text-foreground">{providerLabel(p)}</td>
+                            <td className="py-1.5 text-right text-foreground">{n}</td>
+                            <td className="py-1.5 text-right text-muted-foreground">
+                              {pct(users.total_real > 0 ? Math.round((n * 1000) / users.total_real) / 10 : null)}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <Reading>
+                <b className="text-foreground">신규 가입</b>이 직전 동기간보다 늘면 유입이 아니라
+                <b className="text-foreground"> 가입까지의 설득</b>이 좋아진 것입니다 — 방문이 그대로인데
+                가입만 늘었다면 특히 그렇습니다. <b className="text-foreground">로그인 방식</b>은 카카오를
+                넣은 효과가 실제로 있는지를 봅니다. 이메일만 쌓이면 카카오 버튼이 안 보이거나 안 눌리는 것입니다.
+              </Reading>
+            </>
+          )}
+        </Section>
+
         <Section
           title="시장별 (방문자)"
           note="어느 나라를 열 가치가 있나 — 브라우저 언어 기준."
@@ -894,6 +969,84 @@ const AdminDashboard = () => {
         })()}
 
         <GroupLabel>돈</GroupLabel>
+        {/**
+         * 화풍별 결제율 — 이 계기판에서 **유일하게 인과를 읽을 수 있는 표**다.
+         *
+         * 화풍은 사용자가 고르지 않는다. `StoryStudio`가 무작위로 배정한다
+         * (src/pages/StoryStudio.tsx:681). 무작위 배정이라 "크레용을 고르는 사람"과
+         * "3D를 고르는 사람"이 애초에 다른 사람일 가능성이 없고, 따라서 결제율 차이를
+         * 화풍 탓으로 돌릴 수 있다. 다른 표(테마별·시장별)는 전부 사용자가 고른 축이라
+         * 상관관계까지만 말할 수 있다.
+         *
+         * 🔴 그래서 더더욱 **표본 게이트가 필수**다. 인과를 읽을 수 있다는 말은
+         * 얇은 표본으로 화풍을 갈아엎기 딱 좋다는 뜻이기도 하다. 판정은 화면이 아니라
+         * 테스트된 규칙(`artStyleReadiness`)이 한다.
+         */}
+        <Section
+          title="화풍별 결제율"
+          note="화풍은 무작위로 배정됩니다 — 취향 조사가 아니라 실험입니다."
+          right={artStyles.length ? pct(artStyleCoverage(artStyles)) : undefined}
+        >
+          {artStyles.length === 0 ? <Empty what="책" /> : (
+            <>
+              {artStyleReadiness(artStyles) !== 'readable' && (
+                <p className="mb-3 rounded-xl border border-border bg-muted p-2.5 text-[11px] leading-relaxed text-muted-foreground break-keep">
+                  <b className="text-foreground">아직 판정 근거가 아닙니다.</b>{' '}
+                  {artStyleReadiness(artStyles) === 'too_few_books'
+                    ? `화풍마다 최소 ${ART_STYLE_MIN_BOOKS_PER_ARM}권은 쌓여야 비교가 성립합니다.`
+                    : '권수는 찼지만 결제가 아직 얇습니다 — 결제 몇 건 차이로 순위가 뒤집힙니다.'}
+                  <br />
+                  숫자는 참고로만 보고, <b className="text-foreground">이 표를 근거로 화풍을 빼거나
+                  고정하지 마세요.</b>
+                </p>
+              )}
+              <div className="-mx-4 overflow-x-auto px-4">
+                <table className="w-full min-w-[380px] text-xs">
+                  <thead>
+                    <tr className="text-muted-foreground">
+                      <th className="py-1 text-left font-normal">화풍</th>
+                      <th className="py-1 text-right font-normal">권수</th>
+                      <th className="py-1 text-right font-normal">비중</th>
+                      <th className="py-1 text-right font-normal">결제</th>
+                      <th className="py-1 text-right font-normal">결제율</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {artStyles.map((a) => (
+                      <tr key={a.style_index ?? 'none'} className="border-t border-border">
+                        <td className="py-1.5 font-bold text-foreground">{artStyleLabel(a.style_index)}</td>
+                        <td className="py-1.5 text-right text-foreground">{a.books}</td>
+                        <td className="py-1.5 text-right text-muted-foreground">{pct(a.share)}</td>
+                        <td className="py-1.5 text-right text-foreground">{a.paid}</td>
+                        {/* 판정 가능할 때만 색을 칠한다 — 얇은 표본에 색을 칠하면 그 색이 결론이 된다. */}
+                        <td
+                          className={`py-1.5 text-right font-bold ${
+                            artStyleReadiness(artStyles) === 'readable'
+                              ? VERDICT_CLASS[conversionVerdict(a.conversion)]
+                              : 'text-foreground'
+                          }`}
+                        >
+                          {pct(a.conversion)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Reading>
+                화풍은 아이가 고르는 게 아니라 <b className="text-foreground">무작위로 배정</b>됩니다.
+                그래서 이 표의 차이는 "그 화풍을 좋아하는 사람이 원래 잘 사더라"가 아니라
+                <b className="text-foreground"> 화풍이 결제를 바꿨다</b>로 읽을 수 있습니다 — 계기판에서
+                유일하게 인과를 말할 수 있는 표입니다.
+                <br />
+                <b className="text-foreground">미기록</b> 줄은 2026-08-05 이전에 만들어진 책입니다.
+                그 시절엔 배정을 저장하지 않았습니다. 리셋 이후에도 미기록이 늘어난다면 저장 배선이
+                끊긴 것이니 그때는 숫자가 아니라 코드를 봐야 합니다.
+              </Reading>
+            </>
+          )}
+        </Section>
+
         <Section title="단위경제" note="최근 90일 · 거래 원장 기준(퍼널 카운터로는 원천 불가)." right={unit ? won(unit.ltv_krw) : undefined}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <KpiCard label="구매자 수" value={String(unit?.buyers ?? 0)} sub="한 번이라도 산 사람" />
