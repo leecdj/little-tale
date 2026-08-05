@@ -6,6 +6,7 @@ import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import assert from "node:assert/strict";
 import { bookSummaryFor, bookTitlesFor, buildAuthoredBookOutputs } from "./companionBook.ts";
 import { bookBodyProseFor } from "./companionBookProse.ts";
+import { checkTitleSet } from "./titleRules.ts";
 import { subNameTokens, renderAuthoredTurn } from "./companionTemplates.ts";
 import { deriveGameStateV2, deriveInjectedMustIncludeV2, type QaPair } from "./companionGameState.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
@@ -38,15 +39,12 @@ test("bookSummaryFor: 미저작 테마도 비어있지 않은 결정론 문장 (
   }
 });
 
-test("bookTitlesFor: 3개, 첫 어절 비중복, 아이 이름 토큰 0 + ≥1개는 주인공 슬롯 없음", () => {
+test("bookTitlesFor: titleRules 계약 통과 (규칙 원본은 titleRules.ts)", () => {
+  // 여기 있던 "첫 어절 비중복"·"무슬롯 제목 ≥1"은 2026-08-05 편집장 전수 편집으로 폐기됐다.
+  // 규칙을 세 파일에 복제하지 않고 checkTitleSet 하나로 모은다 — 폐기 이력은 titleRules.ts 머리주석.
   for (const theme of ["adventure", "magic"]) for (let seed = 0; seed < 4; seed++) for (const bi of [0, 1] as const) {
-    const ts = bookTitlesFor(theme, seed, bi);
-    assert.equal(ts.length, 3);
-    const firsts = ts.map((t) => t.split(/\s+/)[0]);
-    assert.equal(new Set(firsts).size, 3, `${theme}/s${seed}/${bi} 제목 첫 어절 중복: ${firsts}`);
-    // [북 세계 규칙] 책 제목에 아이 이름 금지 — 주인공 슬롯만 허용
-    for (const t of ts) assert.ok(!t.includes("{이름"), `${theme}/s${seed}/${bi} 제목에 아이 이름 토큰: ${t}`);
-    assert.ok(ts.some((t) => !t.includes("{주인공")), `${theme}/s${seed}/${bi} 무슬롯 제목 없음`);
+    const errs = checkTitleSet(bookTitlesFor(theme, seed, bi));
+    assert.equal(errs.length, 0, `${theme}/s${seed}/${bi} — ${errs.join(" · ")}`);
   }
 });
 

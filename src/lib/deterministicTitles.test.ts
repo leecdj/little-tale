@@ -26,17 +26,19 @@ test("deterministicTitleSuggestions: 이름은 셋 중 하나에만 — 아이 �
   assert.ok(out.some((t) => t.includes("모험")));
 });
 
-test("deterministicTitleSuggestions: 폴백도 제목 기준을 지킨다 — 조각 종결 없음·6~11음절·첫 어절 비중복 (K4·K5)", () => {
+test("deterministicTitleSuggestions: 폴백도 제목 기준을 지킨다 — 질문형 1개·6~16음절·첫 어절 비중복", () => {
   for (const theme of [...THEMES, "unknown-theme"]) {
     for (const characterName of ["루비", undefined]) {
       const out = deterministicTitleSuggestions({ characterName, theme });
       const tag = `${theme}/${characterName ?? "무명"}`;
       assert.equal(new Set(out.map((t) => t.split(/\s+/)[0])).size, 3, `${tag} 첫 어절 중복: ${out.join(" | ")}`);
+      assert.ok(out.some((x) => x.trim().endsWith("?")), `${tag} 질문형 없음: ${out.join(" | ")}`);
       for (const t of out) {
         const last = t.replace(/[!?~,.]/g, "").trim().split(/\s+/).pop() ?? "";
         assert.ok(!/(까지|에서|으며|면서|고서)$/.test(last), `${tag} 조각 종결: "${t}"`);
         const n = t.replace(/[^가-힣]/g, "").length;
-        assert.ok(n >= 6 && n <= 11, `${tag} ${n}음절: "${t}"`);
+        // 상한은 titleRules.ts와 같은 16음절 — 질문형이 길다
+        assert.ok(n >= 6 && n <= 16, `${tag} ${n}음절: "${t}"`);
       }
     }
   }
