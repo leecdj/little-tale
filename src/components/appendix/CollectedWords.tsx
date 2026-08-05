@@ -10,6 +10,12 @@ export interface CollectedWordsProps {
   solvedIds: readonly string[];
   /** 지금 찾고 있는 낱말 id — 그 자리가 숨을 쉰다(개선안 ④). */
   activeId?: string | null;
+  /**
+   * **납작 모드** — 정사각(≈57px) 대신 고정 32px 줄. 좁은 페이지(304px)에서 세로가 활동
+   * 자체를 짓누를 때 쓴다(실측 2026-08-06: 낱말 쓰기 캔버스가 11px로 눌려 판이 안 섰다).
+   * `ParentTalkCard`의 compact(h-7)와 같은 종류의 선택이다.
+   */
+  dense?: boolean;
   className?: string;
 }
 
@@ -31,7 +37,7 @@ export interface CollectedWordsProps {
  * 오디오 경로는 방금 고친 참이라(진입 자동재생 30건 → 0건) 같은 배치에서 다시 건드리지 않는다.
  * 여기서 얻는 것은 "지금 이 자리를 채우는 중"이라는 **눈의 신호**다.
  */
-export function CollectedWords({ words, solvedIds, activeId, className }: CollectedWordsProps) {
+export function CollectedWords({ words, solvedIds, activeId, dense = false, className }: CollectedWordsProps) {
   const solved = new Set(solvedIds);
   const five = words.slice(0, 5);
   if (five.length === 0) return null;
@@ -52,7 +58,8 @@ export function CollectedWords({ words, solvedIds, activeId, className }: Collec
             data-filled={String(isSolved)}
             data-target={String(isTarget)}
             className={cn(
-              "relative aspect-square overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out",
+              "relative overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out",
+              dense ? "h-8" : "aspect-square",
               // 빈 홈은 **점선**이다 — "여기 뭔가 올 자리"를 색 없이 말한다.
               isSolved ? "border-solid bg-card" : "border-dashed bg-card/40",
               isTarget && "animate-breathe motion-reduce:animate-none",

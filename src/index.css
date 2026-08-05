@@ -535,6 +535,15 @@
   }
   .apx-demo-cover { animation: apx-demo-cover 3.2s ease-in-out infinite; }
 
+  /* 슬롯 4 낱말 쓰기(결정 1-D · 2026-08-06) — 유령 글자 위로 색 글자가 왼쪽부터 차오른다.
+     "칠해서 깨운다"를 붓 없이 폭 하나로 흉내낸다(순수 CSS — LockedSlotDemo 안전 규율). */
+  @keyframes apx-demo-paint {
+    0%, 10%   { width: 0; }
+    62%, 82%  { width: 100%; }
+    96%, 100% { width: 0; }
+  }
+  .apx-demo-paint { animation: apx-demo-paint 3.2s ease-in-out infinite; }
+
   @keyframes apx-demo-ask {
     0%, 8%    { opacity: 0; transform: translateY(4px); }
     20%, 52%  { opacity: 1; transform: translateY(0); }
@@ -559,6 +568,7 @@
     .apx-demo-gloss,
     .apx-demo-stack,
     .apx-demo-cover,
+    .apx-demo-paint,
     .apx-demo-ask,
     .apx-demo-answer,
     .animate-shim,

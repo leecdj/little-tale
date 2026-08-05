@@ -85,12 +85,20 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
     );
   }
 
-  // ── 4 기억하기 — 낱말이 덮였다가 다시 나타난다 ──
+  // ── 4 낱말 쓰기 — 유령 글자가 색으로 차오른다(칠해서 깨우기 · 결정 1-D 2026-08-06) ──
   if (slotIndex === 4) {
+    const demoText = w.word;
+    const textCls = cn("font-extrabold leading-none", roomy ? "text-3xl" : "text-2xl");
     return stage(
-      <div className={cn("relative", box)}>
-        <img src={wordArtSrc(w.id)} alt="" onError={hide} className="h-full w-full rounded-xl border-2 object-cover" style={{ borderColor: pieceColor(3) }} />
-        <span className="apx-demo-cover absolute inset-0 rounded-xl bg-lilac/70" />
+      <div className="relative">
+        {/* 바닥: 유령(윤곽만) — 실제 활동의 시작 화면과 같은 그림 */}
+        <span aria-hidden className={cn(textCls, "text-transparent")} style={{ WebkitTextStroke: "1.5px hsl(var(--muted-foreground))" }}>
+          {demoText}
+        </span>
+        {/* 위: 색 글자가 왼쪽부터 차오른다 — "칠한다"의 무음 요약 */}
+        <span aria-hidden className="apx-demo-paint absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap">
+          <span className={textCls} style={{ color: pieceColor(3) }}>{demoText}</span>
+        </span>
       </div>,
     );
   }

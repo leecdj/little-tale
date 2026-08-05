@@ -100,7 +100,7 @@ test('레일은 그 장의 이름을 말한다 — 머리글과 같은 한 이�
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.textContent))
-    .toEqual(['1듣고 찾기', '2뜻 알기', '3글자 쌓기', '4기억하기', '5질문하기']);
+    .toEqual(['1듣고 찾기', '2뜻 알기', '3글자 쌓기', '4낱말 쓰기', '5질문하기']);
 });
 
 test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "저게 지금 저기 있다"를 말한다', () => {

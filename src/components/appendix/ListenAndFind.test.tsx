@@ -175,33 +175,17 @@ test('슬롯 2(뜻 알기)는 낱말이 아니라 뜻을 단서로 준다 — te
   expect(container.textContent).not.toContain('듣고 골라 봐');
 });
 
-test('슬롯 4(첫소리)는 첫 글자를 화면에도 보여준다 — 소리를 못 들어도 단서가 남는다', () => {
-  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
-  const clue = container.querySelector('[data-testid="onset-clue"]');
-  expect(clue).toBeTruthy();
-  expect(clue!.textContent).toBe('시'); // 시냇물의 첫소리
-  expect(container.textContent).toContain('이 소리로 시작해요');
-});
-
-test('풀고 나면 첫소리 단서가 접힌다 — 맞히는 데 쓰는 단서라 보상 자리를 뺏으면 안 된다', () => {
-  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
-  pickText(container, '시냇물');
-  expect(container.querySelector('[data-testid="onset-clue"]')).toBeNull();
-  expect(container.querySelector('[data-testid="next-question"]')).toBeTruthy();
-});
-
-test('슬롯 1은 첫소리 단서를 안 보여준다 — 그건 슬롯 4의 것이다', () => {
-  const { container } = render(<ListenAndFind questions={QS} />);
-  expect(container.querySelector('[data-testid="onset-clue"]')).toBeNull();
-});
-
+/**
+ * ⚠️ `onset`(첫소리) 단서 테스트들은 **지웠다**(편집장 결정 1-D · 2026-08-06) —
+ *    슬롯 4가 이 컴포넌트를 떠나 `WordPaint`(낱말 쓰기)가 됐다.
+ */
 test('완주하면 **그 슬롯 번호**가 기록된다 — 슬롯 1이 아니라', () => {
-  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
   pickText(container, '시냇물');
   fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
   pickText(container, '둥지');
   fireEvent.click(container.querySelector('[data-testid="next-question"]')!);
-  expect(getAppendixProgress().solvedSlots).toContain(4);
+  expect(getAppendixProgress().solvedSlots).toContain(2);
   expect(getAppendixProgress().solvedSlots).not.toContain(1);
 });
 
@@ -230,8 +214,8 @@ test('책에서 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문
   expect(container.textContent).toContain('뜻이에요');
 });
 
-test('본문을 안 넘기면 뜻풀이로 물러선다 — 슬롯 4가 이 경로다', () => {
-  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
+test('본문을 안 넘기면 뜻풀이로 물러선다 — 복원 경로에서 pages가 없을 수 있다', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
   pickText(container, '시냇물');
   expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
   expect(container.textContent).toContain('뜻이에요');
@@ -293,13 +277,6 @@ test('슬롯 2: 단서가 이미 뜻이었으니 정답 순간엔 낱말을 들�
   pickText(container, '시냇물');
   expect(playSpy).toHaveBeenCalledWith('시냇물');
   expect(playSpy).not.toHaveBeenCalledWith('시냇물의 뜻이에요.');
-});
-
-test('슬롯 4: 단서가 첫소리였으니 정답 순간엔 뜻을 들려준다', () => {
-  const { container } = render(<ListenAndFind questions={QS} clue="onset" slotIndex={4} />);
-  playSpy.mockClear();
-  pickText(container, '시냇물');
-  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
 });
 
 test('오답은 그 카드의 낱말을 읽어줄 뿐 — 뜻풀이가 새어 나가면 정답이 공짜가 된다(불변식 2)', () => {

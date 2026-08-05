@@ -11,11 +11,11 @@ const CHOICE_COUNT = 3;
 /**
  * 슬롯 → 정답 자리를 몇 칸 어긋나게 할 것인가.
  *
- * ⚠️ **슬롯 번호를 그대로 더하면 안 된다** — 듣고-찾기를 쓰는 슬롯은 1·2·4인데
- *    `4 % 3 === 1`이라 슬롯 4가 슬롯 1과 **다시 같은 배치**가 된다. 그래서 표로 둔다.
- *    슬롯 1은 0 — 지금 라이브와 같은 배치를 유지한다(바꿀 이유가 없다).
+ * ⚠️ **슬롯 번호를 그대로 더하면 안 된다** — 슬롯끼리 배치가 겹치면 아이가 위치를 외워
+ *    소리를 안 듣고 통과한다. 그래서 표로 둔다. 슬롯 1은 0 — 라이브와 같은 배치 유지.
+ *    슬롯 4는 표에서 **빠졌다**(편집장 결정 1-D · 2026-08-06 — `WordPaint` 낱말 쓰기로 교체).
  */
-const SLOT_SHIFT: Readonly<Record<number, number>> = { 1: 0, 2: 1, 4: 2 };
+const SLOT_SHIFT: Readonly<Record<number, number>> = { 1: 0, 2: 1 };
 
 function slotShift(slotIndex: number): number {
   return SLOT_SHIFT[slotIndex] ?? 0;
