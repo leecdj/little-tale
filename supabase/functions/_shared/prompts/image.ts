@@ -205,6 +205,10 @@ export type SceneSpecForPrompt = {
   shot?: string;
   /** [V1] 곁가지 생물 — 없으면 HIDDEN FRIEND 블록 미탑재(현행 동작). */
   critter?: string;
+  /** [G1] 내면 외화 조회용 — 없으면 블록 미탑재. */
+  theme?: string;
+  seed?: number;
+  branch?: number;
   /** [빛 2026-08-05] 쪽 번호 — 하루의 흐름을 얹는 데 쓴다. 없으면 LIGHT 블록 미탑재(현행 동작). */
   page?: number;
 };
@@ -269,6 +273,94 @@ const LIGHT_BY_PAGE: Partial<Record<number, string>> = {
  * **사건에 관여시키지 않는 것**이 핵심 — 도우러 오거나 방해하면 조연이 되고, 그러면
  * 산문에 없는 사건을 그림이 만들어 버린다(그림≠본문).
  */
+/**
+ * 크기가 마음을 말한다 (2026-08-05) — G2.
+ *
+ * 막혔을 때 아이가 작아지고 세계가 커진다. 해냈을 때 아이가 프레임을 채운다.
+ * 그림책이 감정을 말하는 가장 오래된 방법이고, 카메라(shot)와 달리 **주인공의 상대 크기**를 정한다.
+ * 쪽 역할에만 의존하므로 전 테마에 그대로 듣는다.
+ */
+const SCALE_BY_PAGE: Partial<Record<number, string>> = {
+  4: "the child is small against what they are facing — the thing they must deal with looms larger than them",
+  9: "the child is at their smallest in the whole book — the world towers, the moment is bigger than they are",
+  11: "the child fills the frame — this is the biggest they appear in the whole book",
+};
+
+/** 그 쪽의 상대 크기. 미지정이면 빈 문자열(현행 동작). */
+export function buildScaleBlock(page?: number): string {
+  const sentence = page ? SCALE_BY_PAGE[page] : undefined;
+  if (!sentence) return "";
+  return `
+================================
+SCALE — THIS PAGE ONLY
+================================
+${sentence}
+This is about the character's SIZE IN THE FRAME, not the camera distance — keep the camera as specified.
+The character design itself never changes; only how much of the frame they take up.
+================================`.trim();
+}
+
+/**
+ * 마음이 눈에 보인다 (2026-08-05) — G1·G3.
+ *
+ * ## 왜
+ * 성장 테마는 위기 4개가 **전부 내면 상태**다(낱말에 막힘·헷갈림·안 떠오름·엉킴).
+ * 다른 테마는 4/4가 몸으로 일어나는 사건인데 성장만 0/4다 — 그래서 그림이 조용하다.
+ *
+ * ## 왜 위기를 안 바꾸나
+ * "낱말에 막힘"을 "책장이 넘어감"으로 바꾸면 시각적이 되지만 **그건 더 이상 성장 이야기가
+ * 아니다.** 내면의 도전이 이 테마의 정체성이다. 없애는 대신 **보이게** 만든다.
+ *
+ * ## 근거는 산문에 있다
+ * "글자가 눈앞에서 흔들렸지요" · "손과 발이 따로 놀았답니다" · "모양이 자꾸 뭉개졌지요" —
+ * 저작이 이미 내면을 몸으로 써 놓았고 그림만 안 쓰고 있었다. 없는 걸 지어내지 않는다.
+ *
+ * 키 = `${theme}:s{seed}{A|B}:p{page}`
+ */
+const INNER_VISION: Record<string, string> = {
+  // ── 도서관 · 책 한 권 끝까지 읽기 ──
+  "growth:s0A:p4": "the letters lift off the page and tangle into a soft knot of thread in the air above the book",
+  "growth:s0A:p9": "the pages already read drift up and scatter like pale butterflies, carrying the place away",
+  "growth:s0A:p11": "the story pours out of the closed book and fills the room — a dragon, a boat, stars, all soft and glowing",
+  // ── 도서관 · 나만의 이야기 만들기 ──
+  "growth:s0B:p4": "a thought-cloud hangs above the child, completely empty and grey",
+  "growth:s0B:p9": "the words already written lift off the paper and blow away like loose petals",
+  "growth:s0B:p11": "the written words rise off the page and bloom into tiny glowing scenes above the notebook",
+  // ── 작은 무대 · 노래 ──
+  "growth:s1A:p4": "music notes are caught in the child's throat, glowing faintly, unable to come out",
+  "growth:s1A:p9": "the few notes that escaped scatter into the dark and fade",
+  "growth:s1A:p11": "notes and warm light pour out and ripple across the whole stage and into the seats",
+  // ── 작은 무대 · 춤 ──
+  "growth:s1B:p4": "faint ribbons of light around the feet cross and tangle with each other",
+  "growth:s1B:p9": "the glowing beat-dots that mark the rhythm scatter apart in the dark",
+  "growth:s1B:p11": "a bright ribbon of light circles the child, tracing the spin they just made",
+  // ── 미술 교실 · 찰흙 ──
+  "growth:s2A:p4": "the shape being made slumps and runs off the hands like soft melting clay",
+  "growth:s2A:p11": "a small warm light comes into the finished figure's eyes, as if it just woke up",
+  // ── 미술 교실 · 그림 ──
+  "growth:s2B:p4": "the first brush stroke crawls off the paper and wriggles away like a loose thread",
+  "growth:s2B:p11": "the painted shapes lift a little off the paper and float just above it, glowing",
+  // ── 자전거 동산 ──
+  "growth:s3A:p11": "the wheels leave a bright glowing trail on the path behind them",
+  "growth:s3B:p11": "the path already climbed glows behind and below, all the way down to the foot of the hill",
+};
+
+/** 그 쪽의 내면 외화. 미저작이면 빈 문자열(현행 동작 — 전 테마 무회귀). */
+export function buildInnerVisionBlock(theme?: string, seed?: number, branch?: number, page?: number): string {
+  if (theme === undefined || seed === undefined || branch === undefined || page === undefined) return "";
+  const vision = INNER_VISION[`${theme}:s${seed}${branch ? "B" : "A"}:p${page}`];
+  if (!vision) return "";
+  return `
+================================
+FEELING MADE VISIBLE — THIS PAGE ONLY
+================================
+${vision}
+Draw it as a soft, translucent, glowing thing — clearly not solid, part of the feeling rather than the room.
+The child and the real setting stay fully solid and real, still doing what SCENE ACTION says.
+Keep it small enough that the child is still the subject of the page.
+================================`.trim();
+}
+
 export function buildCritterBlock(critter?: string): string {
   if (!critter) return "";
   return `
@@ -428,6 +520,8 @@ clearly visible and unobscured.`;
   const lightBlock = buildLightBlock(spec.page);
   const imaginationBlock = buildImaginationBlock(spec.page);
   const critterBlock = buildCritterBlock(spec.critter);
+  const scaleBlock = buildScaleBlock(spec.page);
+  const innerBlock = buildInnerVisionBlock(spec.theme, spec.seed, spec.branch, spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
   const castBlock = spec.cast.length === 0
     ? `================================
@@ -450,7 +544,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}${critterBlock ? `\n\n${critterBlock}` : ""}${scaleBlock ? `\n\n${scaleBlock}` : ""}${innerBlock ? `\n\n${innerBlock}` : ""}`.trim();
 }
 
 // ============================================================

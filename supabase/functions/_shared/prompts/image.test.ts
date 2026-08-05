@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock } from "./image.ts";
+import { buildCoverImagePrompt, buildPageImagePrompt, buildSceneBlock, buildCameraBlock, buildLightBlock, buildImaginationBlock, buildCritterBlock, buildScaleBlock, buildInnerVisionBlock } from "./image.ts";
 import type { ImageStoryBible } from "../types.ts";
 
 const minimalBible: ImageStoryBible = {
@@ -476,4 +476,33 @@ test("HIDDEN FRIEND — 곁가지 생물은 배경이지 배역이 아니다", (
   assert.match(b, /every page/, "15장 내내 같은 존재");
   assert.match(b, /has to look for it/, "찾는 재미가 목적");
   assert.equal(buildCritterBlock(undefined), "", "없으면 현행(빈 문자열)");
+});
+
+// ── G1·G2·G3 (2026-08-05) ──
+// 성장은 위기 4개가 전부 내면 상태라 그림이 조용했다(다른 테마는 4/4가 몸으로 일어나는 사건).
+// 위기를 바꾸는 대신 **내면을 보이게** 만든다 — 그게 이 테마의 정체성이다.
+test("SCALE — 곤경·위기는 작게, 절정은 크게", () => {
+  assert.match(buildScaleBlock(4), /small against/);
+  assert.match(buildScaleBlock(9), /smallest in the whole book/);
+  assert.match(buildScaleBlock(11), /fills the frame/);
+  for (const p of [1, 2, 6, 13, 15]) assert.equal(buildScaleBlock(p), "", `p${p}엔 없어야 한다`);
+  assert.match(buildScaleBlock(11), /not the camera distance/, "카메라와 다른 축임을 못박는다");
+});
+
+test("FEELING MADE VISIBLE — 성장 8권에 저작돼 있고, 다른 테마는 현행", () => {
+  // 성장 8경로 전부 최소 한 쪽은 외화가 있다(절정 p11).
+  for (let seed = 0; seed < 4; seed++) for (const br of [0, 1]) {
+    assert.ok(buildInnerVisionBlock("growth", seed, br, 11), `growth s${seed}${br ? "B" : "A"} p11 외화 없음`);
+  }
+  // 내면이 위기인 시드(도서관·무대)는 곤경·위기 쪽도 있다.
+  for (const seed of [0, 1]) for (const br of [0, 1]) {
+    assert.ok(buildInnerVisionBlock("growth", seed, br, 4), `growth s${seed} p4`);
+    assert.ok(buildInnerVisionBlock("growth", seed, br, 9), `growth s${seed} p9`);
+  }
+  // 다른 테마는 안 건드린다 — 위기가 이미 몸으로 일어난다.
+  for (const theme of ["nature", "adventure", "magic", "family", "friendship"]) {
+    assert.equal(buildInnerVisionBlock(theme, 0, 0, 4), "", `${theme}은 대상이 아니다`);
+  }
+  assert.equal(buildInnerVisionBlock(undefined, undefined, undefined, undefined), "");
+  assert.match(buildInnerVisionBlock("growth", 0, 0, 4), /translucent/, "감정은 반투명 — 진짜와 구분");
 });
