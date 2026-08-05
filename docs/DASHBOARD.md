@@ -268,6 +268,35 @@ FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 
 ---
 
+## ⑥-2 낱말놀이(부록)를 여는가, 끝내는가
+
+부록은 **유료 전용 가치이자 무료 1장 = 전환 후크**입니다. 2026-08-06 감사 전까지 계측이
+한 줄도 없어서, 몇 명이 열고 몇 명이 끝내는지 아무도 몰랐습니다.
+
+```sql
+SELECT
+  SUM(CASE WHEN stage = 'appendix_opened'       THEN count ELSE 0 END) AS 부록도달,
+  SUM(CASE WHEN stage = 'appendix_slot_cleared' THEN count ELSE 0 END) AS 한장이라도완주,
+  SUM(CASE WHEN stage = 'appendix_finished'     THEN count ELSE 0 END) AS 네장전부완주,
+  ROUND(
+    SUM(CASE WHEN stage = 'appendix_slot_cleared' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'appendix_opened' THEN count ELSE 0 END), 0)
+  , 1) AS 첫장완주율_퍼센트
+FROM funnel_events WHERE day >= CURRENT_DATE - 14;
+```
+
+읽는 법 — **두 숫자가 서로 다른 것을 말합니다**:
+
+- **부록도달이 낮다** → 부록까지 오는 길이 문제입니다(책을 끝까지 안 넘기거나, 읽기 위치 바의
+  낱말놀이 칸을 아무도 안 누른다). 고칠 곳은 **진입**이지 부록 안이 아닙니다.
+- **첫장완주율이 낮다** → 열긴 여는데 활동이 재미없거나 어렵습니다. 고칠 곳은 **활동**입니다.
+- **네장전부완주가 첫장 대비 급락** → 네 장이 하나의 여정으로 안 읽힙니다. 장수를 의심하세요.
+
+⚠️ 세션당 1회만 세므로 **어느 장이 어려운지는 이 셋으로 알 수 없습니다.** 분모가 먼저 서고
+나서 볼 문제입니다.
+
+---
+
 ## ⑦ 산 사람이 실제로 쓰나 (가치 실현)
 
 ```sql

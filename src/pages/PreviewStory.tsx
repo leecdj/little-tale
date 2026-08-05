@@ -36,7 +36,7 @@ import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
-import { resetAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { restoreAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
 import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
@@ -1588,7 +1588,18 @@ const PreviewStory = () => {
    *    그게 더 큰 사고다.
    */
   useEffect(() => {
-    resetAppendixProgress();
+    /*
+      🔴 비우고 **되살린다**(감사 EXP-P1-005 · 2026-08-06). `restoreAppendixProgress`는
+         안에서 먼저 리셋하므로 위의 두 목적이 한 호출로 만족된다:
+           ① 책이 바뀌면 이전 책 진행이 안 남는다(FLOW-P0-001)
+           ② 새로고침이면 그 책의 진행이 돌아온다(스무 번의 상호작용이 안 사라진다)
+      ⚠️ 세션 경로(방금 만든 책)는 `routeStoryId`가 없어 `dbStoryId`로 떨어진다 —
+         그쪽이 저장 키의 진실이다(`StoryStudio`가 미리보기 이동 직전에 넘긴다).
+    */
+    const bookId = routeStoryId && routeStoryId !== "current"
+      ? routeStoryId
+      : sessionStorage.getItem("dbStoryId");
+    restoreAppendixProgress(bookId);
   }, [routeStoryId]);
 
   const appendixWords = useMemo(() => {
@@ -2607,6 +2618,19 @@ const PreviewStory = () => {
   // 🔒 힌트 — '다음'이 결제 유도(모달)를 열 때만. 정책상 CTA 페이지(lastFreeFlipPage 초과)에서 발화.
   const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips);
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
+
+  /**
+   * 🔴 **부록에 도달했다**(감사 ANL-P0-003 · 2026-08-06) — 부록 퍼널의 **분모**.
+   *
+   * 왜 여기인가: 부록으로 들어오는 길이 셋이다(페이지 넘김 · 읽기 위치 바 탭 · 레일 탭).
+   * 손잡이마다 심으면 하나를 빠뜨리는 순간 분모가 조용히 작아진다 — 그래서 손잡이가 아니라
+   * **읽고 있는 쪽**으로 판정한다. 어떤 길로 왔든 부록 쪽에 서면 한 번 찍힌다.
+   * (`trackFunnel`이 세션 1회 가드라 넘길 때마다 발화하지 않는다.)
+   */
+  useEffect(() => {
+    if (!hasAppendix) return;
+    if (readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT)) trackFunnel("appendix_opened");
+  }, [hasAppendix, readStoryPage]);
   /*
    * 🔴 `activeAppendixSlot`은 **없앴다**(2026-08-06). 그 값의 유일한 쓰임은 "펼쳐진 장에서만
    *    자동재생이 울리게" 하는 게이트였는데, 부록에서 **자동재생 자체가 사라졌다**

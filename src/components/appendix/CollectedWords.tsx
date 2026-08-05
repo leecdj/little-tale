@@ -59,8 +59,14 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
             className={cn(
               "relative overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out",
               dense ? "h-8" : "aspect-square",
-              // 빈 홈은 **점선**이다 — "여기 뭔가 올 자리"를 색 없이 말한다.
-              isSolved ? "border-solid bg-card" : "border-dashed bg-card/40",
+              /*
+                🔴 **빈 홈을 점선에서 옅은 채움으로 바꿨다**(감사 AES-P2-012 · 2026-08-06).
+                   글자 쌓기(슬롯 3)에서는 이 줄 바로 아래에 **또 하나의 점선 줄**(조각이 들어갈
+                   빈칸)이 온다. 둘 다 점선이면 "모은 곳"과 "채울 곳"이 같은 것으로 읽힌다
+                   (데스크탑 1440 실측 — 점선 5칸 + 점선 4칸이 세로로 인접).
+                   모은 자리는 **채워질 곳이 아니라 쌓이는 곳**이므로 실선 + 옅은 바탕으로 가른다.
+              */
+              isSolved ? "border-solid bg-card" : "border-solid border-border/50 bg-muted/40",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                  전부 제거). 지금 찾는 자리는 **정지한 색 테두리**로만 말한다(아래 style). */
             )}

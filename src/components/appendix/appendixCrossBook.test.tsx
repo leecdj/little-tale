@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 vi.mock('canvas-confetti', () => ({ default: () => {} }));
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { buildAppendixLeaves } from './appendixPages';
-import { getAppendixProgress, resetAppendixProgress } from '@/lib/appendix/appendixBus';
+import { getAppendixProgress, resetAppendixProgress, restoreAppendixProgress, solvedWordsIn } from '@/lib/appendix/appendixBus';
 import type { AppendixWordSet, WordEntry } from '@/lib/appendix/appendixTypes';
 
 /**
@@ -43,7 +43,7 @@ const leaves = (wordSet: AppendixWordSet) => buildAppendixLeaves({
   hasPaid: true, onPayClick: () => {},
 });
 
-afterEach(() => { cleanup(); resetAppendixProgress(); });
+afterEach(() => { cleanup(); resetAppendixProgress(); sessionStorage.clear(); });
 
 /**
  * ⚠️ 컨테이너에는 **네 장이 한꺼번에** 들어 있다(react-pageflip이 리프를 전부 상주시키는
@@ -113,16 +113,52 @@ test('리셋하면 B책 부록이 정상으로 선다 — 고침의 계약', () 
 });
 
 /**
- * 🔴 **배선 게이트** — 위 사실을 제품에서 무해하게 만드는 것은 `PreviewStory`의 리셋 한 줄뿐이다.
+ * 🔴 **배선 게이트** — 위 사실을 제품에서 무해하게 만드는 것은 `PreviewStory`의 한 줄뿐이다.
  *    렌더 테스트로는 그 한 줄이 지워진 것을 못 잡는다(부록 레이어만 보면 동작이 같다).
- *    그래서 **소스에서** 확인한다 — 보고 있는 책 id가 바뀔 때 비우는가.
+ *    그래서 **소스에서** 확인한다 — 보고 있는 책 id가 바뀔 때 진행을 갈아끼우는가.
+ *
+ *    ⚠️ 계약이 한 번 바뀌었다(2026-08-06): 처음엔 `resetAppendixProgress()`만 불렀는데,
+ *       EXP-P1-005(새로고침 복구)를 넣으면서 `restoreAppendixProgress(bookId)`로 옮겼다.
+ *       그쪽이 **안에서 먼저 리셋**하므로 두 목적이 한 호출로 만족된다(아래 테스트가 그걸 잠근다).
  *
  *    이 게이트가 붉어졌다면 두 번째 책의 부록이 다시 잠긴 것이다. 지우지 말고 원인을 찾을 것.
  */
-test('PreviewStory가 책이 바뀔 때 부록 진행을 비운다 — FLOW-P0-001 배선 게이트', () => {
+test('PreviewStory가 책이 바뀔 때 부록 진행을 갈아끼운다 — FLOW-P0-001 배선 게이트', () => {
   const src = readFileSync('src/pages/PreviewStory.tsx', 'utf8');
-  expect(src, 'resetAppendixProgress import가 사라졌다').toContain('resetAppendixProgress');
+  expect(src, 'restoreAppendixProgress import가 사라졌다').toContain('restoreAppendixProgress');
   // 호출이 **effect 안**에 있고 deps가 책 id여야 한다 — 마운트 1회로는 라우트 이동을 못 잡는다.
-  const effect = /useEffect\(\(\) => \{\s*resetAppendixProgress\(\);\s*\}, \[routeStoryId\]\);/;
-  expect(effect.test(src), 'routeStoryId를 deps로 하는 리셋 effect가 없다').toBe(true);
+  expect(/restoreAppendixProgress\(bookId\);\s*\}, \[routeStoryId\]\);/.test(src),
+    'routeStoryId를 deps로 하는 복구 effect가 없다').toBe(true);
+});
+
+/**
+ * 🔴 **복구가 리셋을 포함한다** — 이 성질이 깨지면 위 배선이 있어도 FLOW-P0-001이 되살아난다.
+ *    저장본이 없는 책(=처음 여는 책)으로 복구를 부르면 이전 책의 진행이 남으면 안 된다.
+ */
+test('다른 책으로 복구하면 이전 책 진행이 남지 않는다 — 저장소가 버그를 굳히지 않게', () => {
+  const a = render(<>{leaves(BOOK_A)}</>);
+  finishSlotOne(a.container);
+  expect(getAppendixProgress().solvedSlots).toContain(1);
+  a.unmount();
+
+  restoreAppendixProgress('another-book-id'); // 저장본 없는 다른 책
+
+  expect(getAppendixProgress().solvedSlots).toHaveLength(0);
+  const b = render(<>{leaves(BOOK_B)}</>);
+  expect(leafOf(b.container, 1).querySelectorAll('[data-testid="choice-card"]')).toHaveLength(3);
+});
+
+/** 🔴 같은 책으로 돌아오면(새로고침) 진행이 살아난다 — EXP-P1-005. */
+test('새로고침해도 그 책의 진행이 돌아온다 (EXP-P1-005)', () => {
+  restoreAppendixProgress('book-a');       // 이 책을 연다
+  const a = render(<>{leaves(BOOK_A)}</>);
+  finishSlotOne(a.container);
+  a.unmount();
+
+  resetAppendixProgress();                  // 새로고침 = 메모리가 비워진 상태
+  expect(getAppendixProgress().solvedSlots).toHaveLength(0);
+
+  expect(restoreAppendixProgress('book-a'), '저장본을 못 찾았다').toBe(true);
+  expect(getAppendixProgress().solvedSlots).toContain(1);
+  expect(solvedWordsIn(getAppendixProgress(), 1)).toHaveLength(5);
 });

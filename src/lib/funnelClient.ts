@@ -44,6 +44,18 @@ export type ClientFunnelStage =
    * 둘 다 0이면 "결제는 했는데 아무도 쓰지 않는" 상태 — 환불·불만의 선행 신호.
    * `share_created`는 유일한 무료 유입 채널의 분자이기도 하다.
    */
+  /**
+   * [부록 감사 2026-08-06 · ANL-P0-003] 부록(낱말놀이) 3단 — **부록의 유일한 눈**.
+   *
+   * 부록은 유료 전용 가치이자 무료 1장 = 전환 후크인데 계측이 0건이었다. 게임이
+   * `game_started/skipped/cleared` 셋을 갖는 것과 같은 이유로 셋이 필요하다 —
+   * 완주는 뺄셈으로 대체할 수 없다(도중 이탈이 어디에도 안 잡힌다).
+   *   opened → 분모 · slot_cleared → 활동이 재미있나 · finished → 네 장이 한 여정인가
+   * ⚠️ 세션 1회 가드라 슬롯별로는 안 갈린다(서버 화이트리스트의 같은 블록 주석).
+   */
+  | 'appendix_opened'
+  | 'appendix_slot_cleared'
+  | 'appendix_finished'
   | 'share_created'
   /**
    * ⚠️ **은퇴한 이벤트**(2026-08-04 PDF 기능 제거). 새 세션에서는 절대 발화하지 않는다.

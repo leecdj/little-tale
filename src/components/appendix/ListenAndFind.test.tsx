@@ -376,6 +376,25 @@ test('슬롯 2: 보기 카드에 글자가 없다 — 그림으로 고른다', (
   }
 });
 
+/**
+ * 🔴 **그림이 안 뜨면 글자로 되돌린다**(감사 A11Y-P1-006 · 2026-08-06).
+ *    슬롯 2는 글자를 뺐으므로 그림이 유일한 단서다 — 로드 실패 시 카드가 빈 상자가 되어
+ *    고를 근거가 0이 된다. 자산 존재는 게이트가 보장하지만 네트워크 실패는 런타임 사건이다.
+ */
+test('슬롯 2: 그림이 실패한 카드만 글자가 돌아온다 — 빈 카드를 만들지 않는다', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />,
+  );
+  const all = cards(container);
+  expect(all.every((c) => c.textContent?.trim() === '')).toBe(true); // 처음엔 전부 그림만
+
+  fireEvent.error(all[0].querySelector('img')!);                     // 한 장만 실패
+
+  const after = cards(container);
+  expect(after[0].textContent?.trim(), '실패한 카드에 글자가 안 돌아왔다').not.toBe('');
+  expect(after[1].textContent?.trim(), '멀쩡한 카드까지 글자가 켜졌다').toBe('');
+});
+
 test('슬롯 1: 보기 카드에는 글자가 남는다 — 통글자 학습의 자리다', () => {
   const { container } = render(<ListenAndFind questions={QS} clue="word" slotIndex={1} />);
   expect(cards(container).some((c) => c.textContent?.includes('시냇물'))).toBe(true);
