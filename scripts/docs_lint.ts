@@ -265,8 +265,15 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
     : [];
 }
 
-/** 2026-08-03 동결 시점의 실제 개수. 올리려면 의식적 커밋이 필요하다(위 주석). */
-export const AUDIT_BUDGET = 24;
+/**
+ * 2026-08-03 동결 시점의 실제 개수 24. 올리려면 의식적 커밋이 필요하다(위 주석).
+ *
+ * 24 → 25 (2026-08-06): **편집장 지시로 부록 전 경로 감사 1건**
+ * (`docs/audits/2026-08-06-appendix-flow.md`). 동결을 푸는 게 아니라 **한 건만** 늘린다 —
+ * 그 감사가 P0 셋을 찾았고(두 번째 책 부록 잠김 · 낱말↔책 분기 불일치 · 계측 0),
+ * 그중 둘은 같은 브랜치에서 고쳤다. 다음 감사는 다시 이 줄을 올려야 한다.
+ */
+export const AUDIT_BUDGET = 25;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;

@@ -12,6 +12,8 @@
  * 상태는 세션 한정이고 영속하지 않는다(스펙 비목표 — 재방문 시 초기화).
  */
 import { useSyncExternalStore } from "react";
+import { trackFunnel } from "@/lib/funnelClient";
+import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 
 type State = {
   /**
@@ -81,6 +83,7 @@ export function markWordSolved(slot: number, id: string): void {
   const cur = state.solvedWordsBySlot[slot] ?? [];
   if (cur.includes(id)) return;
   state = { ...state, solvedWordsBySlot: { ...state.solvedWordsBySlot, [slot]: [...cur, id] } };
+  persist(boundStoryId);
   emit();
 }
 
@@ -89,10 +92,22 @@ export function solvedWordsIn(s: Pick<State, "solvedWordsBySlot">, slot: number)
   return s.solvedWordsBySlot[slot] ?? [];
 }
 
-/** 슬롯을 끝까지 풀었다 — 무대가 한 단계 자라고 지도가 나타난다. */
+/**
+ * 슬롯을 끝까지 풀었다 — 무대가 한 단계 자라고 지도가 나타난다.
+ *
+ * 🔴 **계측이 여기 사는 이유**(감사 ANL-P0-003 · 2026-08-06): 완주를 기록하는 자리가
+ *    이 함수 하나뿐이라(듣고 찾기·뜻 알기·글자 쌓기·질문하기가 전부 여기로 온다),
+ *    각 활동에 흩뿌리면 새 활동을 만들 때마다 빠뜨린다. **진실이 한 곳이면 계측도 한 곳.**
+ * ⚠️ `trackFunnel`은 세션 1회 가드라 슬롯별로 안 갈린다 — 그건 의도다(단계 이름에 슬롯
+ *    번호를 실으면 목록이 폭발한다). 여기서 세는 것은 "한 장이라도 끝냈나"와 "끝까지 갔나".
+ */
 export function markSlotSolved(slot: number): void {
   if (state.solvedSlots.includes(slot)) return;
   state = { ...state, solvedSlots: [...state.solvedSlots, slot] };
+  trackFunnel("appendix_slot_cleared");
+  // 마지막 장까지 갔다 = 네 장이 하나의 여정으로 성립했다는 유일한 증거.
+  if (state.solvedSlots.length >= APPENDIX_SLOTS.length) trackFunnel("appendix_finished");
+  persist(boundStoryId);
   emit();
 }
 
@@ -119,6 +134,68 @@ export function resetAppendixProgress(): void {
   // 목소리 상태는 재생 중인 엘리먼트가 진실이라 여기서 건드리지 않는다(카운터가 스스로 0으로 내려온다).
   state = { ...state, activeWordBySlot: {}, solvedWordsBySlot: {}, solvedSlots: [] };
   emit();
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 세션 복구 (감사 EXP-P1-005 · 2026-08-06)
+ *
+ * 🔴 **새로고침 한 번에 스무 번의 상호작용이 사라졌다.** 진행은 메모리에만 있었고
+ *    (`grep -rn "localStorage|supabase" src/lib/appendix/` → 0건) 스펙은 "진행도 영속 = 비목표"
+ *    라고 적었다. 그 판단은 설계 시점(5장 × 5문항, 아직 구현 전)에는 타당했지만 지금 부록은
+ *    **4장 × 5낱말 = 20회**이고, 4~8세는 앱을 벗어났다 돌아오는 일이 잦다. 잃는 양이 커졌다.
+ *
+ * DB까지 가지 않는 이유: 세션 안에서 되살아나면 충분하고, DB는 스키마·RLS·삭제권이 딸려 온다.
+ * `sessionStorage`는 탭을 닫으면 사라지므로 "재방문 시 초기화"라는 스펙의 비목표도 지켜진다.
+ *
+ * ⚠️ **키에 책 id가 들어간다.** 안 그러면 FLOW-P0-001(두 번째 책이 첫 책의 진행을 물려받는
+ *    사고)을 저장소가 되살린다 — 그 버그를 디스크에 굳히는 셈이다.
+ * ⚠️ 저장에 담는 것은 **id뿐**이다(낱말 id·슬롯 번호). 아이 이름·문장은 담지 않는다.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+const SAVE_PREFIX = "lt-apx-progress-";
+/** 저장 대상은 **진행 셋**뿐이다 — 지금 찾는 낱말·목소리 상태는 화면이 다시 정한다. */
+type Saved = Pick<State, "solvedWordsBySlot" | "solvedSlots">;
+
+/** 이 책의 진행을 저장한다. 실패는 무해하다(사파리 프라이빗 등) — 복구가 안 될 뿐이다. */
+function persist(storyId: string | null): void {
+  if (!storyId) return;
+  try {
+    const payload: Saved = {
+      solvedWordsBySlot: state.solvedWordsBySlot,
+      solvedSlots: state.solvedSlots,
+    };
+    sessionStorage.setItem(SAVE_PREFIX + storyId, JSON.stringify(payload));
+  } catch { /* 저장 실패 = 복구 불가. 활동 자체는 그대로 돈다 */ }
+}
+
+/** 지금 진행을 어느 책에 저장할 것인가 — 호출부가 한 번 알려주면 그 뒤로는 버스가 알아서 쓴다. */
+let boundStoryId: string | null = null;
+
+/**
+ * 새로고침 뒤 그 책의 진행을 되살린다. **책이 바뀌면 되살리지 않고 비운다**(FLOW-P0-001).
+ *
+ * 반환값은 되살렸는지 여부 — 호출부가 로그·테스트에서 쓸 수 있다.
+ */
+export function restoreAppendixProgress(storyId: string | null): boolean {
+  boundStoryId = storyId;
+  resetAppendixProgress();
+  if (!storyId) return false;
+  try {
+    const raw = sessionStorage.getItem(SAVE_PREFIX + storyId);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Partial<Saved>;
+    // ⚠️ 형태를 믿지 않는다 — 저장본은 옛 버전일 수 있다(슬롯 5장 시절 등).
+    const slots = Array.isArray(parsed.solvedSlots)
+      ? parsed.solvedSlots.filter((n): n is number => typeof n === "number") : [];
+    const words = parsed.solvedWordsBySlot && typeof parsed.solvedWordsBySlot === "object"
+      ? parsed.solvedWordsBySlot as Record<number, string[]> : {};
+    if (slots.length === 0 && Object.keys(words).length === 0) return false;
+    state = { ...state, solvedSlots: slots, solvedWordsBySlot: words };
+    emit();
+    return true;
+  } catch {
+    return false; // 깨진 저장본은 없는 것으로 친다 — 처음부터 하면 된다
+  }
 }
 
 export function getAppendixProgress(): State {

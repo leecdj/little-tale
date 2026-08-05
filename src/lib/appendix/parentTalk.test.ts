@@ -71,19 +71,38 @@ test("조사가 받침을 따른다 — 이/가", () => {
   assert.ok(talkQuestionFor(promptForWord(b), "지우", b).includes("둥지가"));
 });
 
+/**
+ * 🔴 **부사에 "언제 그랬는지"를 붙이면 비문이다**(감사 EDU-P0-004 · 2026-08-06).
+ *    실측 비문: `언제 "수북이" 그랬는지` · `언제 "새하얗게" 그랬는지` · `언제 "깜깜하게" 그랬는지`.
+ *    이 갈래는 실제 출제의 32%라 조용히 넘길 크기가 아니다.
+ */
+test("부사는 '언제 그랬는지'를 받지 않는다 — 쓰임을 묻는 틀로 간다", () => {
+  for (const w of ["수북이", "새하얗게", "깜깜하게", "하나씩", "도무지"]) {
+    const e = { word: w, pos: "부사" };
+    const q = talkQuestionFor(promptForWord(e), "주은", e);
+    assert.equal(q, `"${w}"라는 말, 언제 쓰면 좋을까?`);
+    assert.ok(!q.includes("그랬는지"), `부사에 비문 틀이 붙었다: ${q}`);
+  }
+});
+
+test("감탄사는 '하고 말했는지' — 발화를 묻는다", () => {
+  const e = { word: "고마워", pos: "감탄사" };
+  assert.equal(talkQuestionFor(promptForWord(e), "주은", e), '주은이도 언제 "고마워" 하고 말했는지 이야기해 줄래?');
+});
+
 // ── 이름 조사 (2026-08-04 편집장 지적) ──
 // 옛 템플릿은 "{이름}이도"로 접미 '이'를 **손으로** 박아 놨다. 받침 없는 이름에서 곧바로 깨진다.
 test("이름 조사 — 받침 있으면 '이도', 없으면 '도'", () => {
-  const adv = { word: "도무지", pos: "부사" };
-  const q = (name: string) => talkQuestionFor(promptForWord(adv), name, adv);
-  assert.equal(q("주은"), '주은이도 언제 "도무지" 그랬는지 이야기해 줄래?');
-  assert.equal(q("하나"), '하나도 언제 "도무지" 그랬는지 이야기해 줄래?'); // 옛 코드: "하나이도"
+  const e = { word: "고마워", pos: "감탄사" };
+  const q = (name: string) => talkQuestionFor(promptForWord(e), name, e);
+  assert.equal(q("주은"), '주은이도 언제 "고마워" 하고 말했는지 이야기해 줄래?');
+  assert.equal(q("하나"), '하나도 언제 "고마워" 하고 말했는지 이야기해 줄래?'); // 옛 코드: "하나이도"
 });
 
 test("이름이 없으면 조사까지 함께 지운다 — 토큰만 지우면 '도 …'가 남는다", () => {
-  const adv = { word: "도무지", pos: "부사" };
-  const q = talkQuestionFor(promptForWord(adv), "", adv);
-  assert.equal(q, '언제 "도무지" 그랬는지 이야기해 줄래?');
+  const e = { word: "고마워", pos: "감탄사" };
+  const q = talkQuestionFor(promptForWord(e), "", e);
+  assert.equal(q, '언제 "고마워" 하고 말했는지 이야기해 줄래?');
   assert.ok(!q.startsWith("도"), `조사 잔재: ${q}`);
   assert.ok(!q.includes("{이름"), `토큰 잔재: ${q}`);
 });

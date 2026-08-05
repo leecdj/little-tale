@@ -82,6 +82,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
+  /**
+   * 🔴 **그림이 안 뜬 카드는 글자로 되돌린다**(감사 A11Y-P1-006 · 2026-08-06).
+   *
+   * 결정 2-A로 슬롯 2 카드에서 글자를 뺐는데, 그림 로드가 실패하면 `onError`가 그림을 숨기므로
+   * 카드가 **완전히 빈 상자**가 된다 — 슬롯 1은 글자가 남아 활동이 계속되지만 슬롯 2는
+   * 고를 근거가 하나도 없어 찍기가 된다. 자산 존재는 게이트가 보장하지만(`wordArt.test.ts`)
+   * **네트워크 실패는 런타임 사건**이라 게이트 밖이다.
+   * 카드 **단위**로 기억한다 — 한 장이 실패했다고 나머지 글자까지 켜면 그건 다른 화면이 된다.
+   */
+  const [brokenArt, setBrokenArt] = useState<ReadonlySet<string>>(() => new Set());
 
   const { play } = useAppendixAudio(true, tts);
   const q = questions[qi];
@@ -390,7 +400,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 alt={pictureOnly ? c.word : ""}
                 aria-hidden={pictureOnly ? undefined : true}
                 loading="lazy"
-                onError={(e) => { e.currentTarget.style.display = "none"; }}
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                  setBrokenArt((prev) => (prev.has(c.id) ? prev : new Set(prev).add(c.id)));
+                }}
                 /* 정사각 에셋이라 `object-cover`로도 잘리지 않는다 — 칸 폭을 그대로 그림이 먹는다.
                    `flex-1 + object-contain`으로 늘리면 카드가 세로로 길어지고 그림 위아래에
                    레터박스(빈 흰 면)가 생긴다 — 실측 253px 카드 안에 그림 201px. */
@@ -407,7 +420,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    낱말의 **글자**는 맞힌 뒤 보상(책 문장의 빈칸)에서 제자리에 앉으며 나온다 —
                    6~8세가 글자를 볼 기회는 거기서 돌아온다.
               */}
-              {!pictureOnly && <span className="shrink-0">{c.word}</span>}
+              {(!pictureOnly || brokenArt.has(c.id)) && <span className="shrink-0">{c.word}</span>}
             </button>
           </li>
         ))}

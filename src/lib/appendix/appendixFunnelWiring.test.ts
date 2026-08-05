@@ -1,0 +1,83 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+/**
+ * 🔴 **부록 계측 배선 게이트**(감사 ANL-P0-003 · 2026-08-06).
+ *
+ * 계측은 **네 곳이 한 쌍**이라 하나만 어긋나도 조용히 죽는다:
+ *   ① 클라 타입(`ClientFunnelStage`) ② 서버 화이트리스트(`clientFunnelStages.ts`)
+ *   ③ 실제 발사 지점 ④ 읽는 곳(`DASHBOARD.md` 쿼리)
+ *
+ * ②가 빠지면 서버가 400 "unknown stage"로 거부하는데 `trackFunnel`이 실패를 삼켜서
+ * **"계측이 있는 줄 알고 0건"이 쌓인다** — 2026-08-01에 실제로 그랬다.
+ * ④가 빠지면 숫자는 쌓이는데 아무도 안 본다(producer만 있고 consumer 0 = orphan).
+ *
+ * 그래서 넷을 한 테스트가 같이 잡는다. 부록 계측을 지우려면 이 파일이 먼저 붉어진다.
+ */
+
+const read = (p: string) => readFileSync(p, "utf8");
+const clientStages = read("src/lib/funnelClient.ts");
+const serverStages = read("supabase/functions/_shared/clientFunnelStages.ts");
+const bus = read("src/lib/appendix/appendixBus.ts");
+const preview = read("src/pages/PreviewStory.tsx");
+const dashboard = read("docs/DASHBOARD.md");
+
+const STAGES = ["appendix_opened", "appendix_slot_cleared", "appendix_finished"] as const;
+
+test("부록 3단이 클라·서버 양쪽 목록에 있다 — 한쪽만 고치면 전부 400으로 거부된다", () => {
+  for (const stage of STAGES) {
+    assert.ok(clientStages.includes(`'${stage}'`), `클라 ClientFunnelStage에 ${stage}가 없다`);
+    assert.ok(
+      serverStages.includes(`"${stage}"`),
+      `서버 화이트리스트에 ${stage}가 없다 — trackFunnel이 400을 삼켜 "계측이 있는 줄 알고 0건"이 쌓인다`,
+    );
+  }
+});
+
+/**
+ * 발사 지점이 **왜 거기여야 하는가**까지 잠근다.
+ *
+ * - `opened`는 **읽고 있는 쪽**으로 판정한다. 부록에 들어오는 길이 셋이라(페이지 넘김 ·
+ *   읽기 위치 바 · 무대 레일) 손잡이마다 심으면 하나 빠뜨리는 순간 분모가 조용히 작아진다.
+ * - `slot_cleared`/`finished`는 **버스의 완주 기록 한 곳**에서 쏜다. 네 장이 전부 그 함수로
+ *   모이므로, 활동마다 흩뿌리면 새 활동을 만들 때 빠뜨린다.
+ */
+test("발사 지점이 손잡이가 아니라 진실의 자리다", () => {
+  assert.ok(
+    preview.includes('trackFunnel("appendix_opened")'),
+    "PreviewStory가 appendix_opened를 쏘지 않는다 — 부록 퍼널의 분모가 사라진다",
+  );
+  assert.match(
+    preview,
+    /readStoryPage >= appendixEntryPage\(STORYBOOK_PAGE_COUNT\)/,
+    "도달 판정이 **읽는 쪽** 기준이 아니다 — 손잡이별로 심으면 진입 경로 하나가 빠진다",
+  );
+  assert.ok(
+    bus.includes('trackFunnel("appendix_slot_cleared")'),
+    "markSlotSolved가 slot_cleared를 안 쏜다",
+  );
+  assert.ok(
+    bus.includes('trackFunnel("appendix_finished")'),
+    "마지막 장 완주를 안 쏜다 — 완주는 뺄셈으로 대체할 수 없다(game_cleared 신설 때와 같은 이유)",
+  );
+});
+
+/** 장수를 숫자로 박으면 4→5장에서 `finished`가 영영 안 찍힌다. 상수를 읽어야 한다. */
+test("완주 판정이 장수 상수를 읽는다 — 숫자를 박지 않는다", () => {
+  assert.match(
+    bus,
+    /state\.solvedSlots\.length >= APPENDIX_SLOTS\.length/,
+    "완주 판정에 장수가 하드코딩됐다 — 장수가 바뀌면 finished가 조용히 안 찍힌다",
+  );
+});
+
+/** 숫자가 쌓이는데 읽는 곳이 없으면 그건 계측이 아니다(orphan). */
+test("계기판에 읽는 쿼리가 있다 — 세 단계 전부", () => {
+  for (const stage of STAGES) {
+    assert.ok(
+      dashboard.includes(stage),
+      `DASHBOARD.md에 ${stage} 쿼리가 없다 — 숫자는 쌓이는데 아무도 안 본다`,
+    );
+  }
+});
