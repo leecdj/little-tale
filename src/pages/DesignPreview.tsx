@@ -85,8 +85,6 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
         isLoading={isLoading}
         messagesEndRef={endRef}
         containerRef={containerRef}
-        onPreviewGenerate={() => {}}
-        onPreviewSkip={() => {}}
         onPreviewContinue={() => {}}
       />
     </div>
@@ -97,7 +95,7 @@ const IdleBreatheHarness = ({ isLoading }: { isLoading: boolean }) => {
  * [미리보기 봉투] 하네스 — 앞뒤에 진짜 말풍선을 두고 그 사이에 오퍼를 넣는다.
  * 봉투만 따로 보면 늘 "달라 보인다" — 판정은 **말풍선과 나란히 놓았을 때** 성립한다.
  */
-const ParcelHarness = ({ phase }: { phase: "choice" | "generating" | "done" }) => {
+const ParcelHarness = ({ phase }: { phase: "generating" | "done" }) => {
   const endRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   return (
@@ -111,7 +109,7 @@ const ParcelHarness = ({ phase }: { phase: "choice" | "generating" | "done" }) =
           { id: "m2", text: "기어서 건너!", isAI: false },
           {
             id: "teaser",
-            text: phase === "done" ? "" : "씩씩한 강아지랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?",
+            text: phase === "done" ? "" : "씩씩한 강아지랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!",
             isAI: true,
             block: "preview-offer",
             previewPhase: phase,
@@ -130,8 +128,6 @@ const ParcelHarness = ({ phase }: { phase: "choice" | "generating" | "done" }) =
         isLoading={false}
         messagesEndRef={endRef}
         containerRef={containerRef}
-        onPreviewGenerate={() => {}}
-        onPreviewSkip={() => {}}
         onPreviewContinue={() => {}}
       />
     </div>
@@ -163,8 +159,6 @@ const PortraitRevealHarness = ({ loading = false }: { loading?: boolean }) => {
         onPortraitReveal={() => { setOpen(true); setOpened(true); }}
         messagesEndRef={endRef}
         containerRef={containerRef}
-        onPreviewGenerate={() => {}}
-        onPreviewSkip={() => {}}
         onPreviewContinue={() => {}}
       />
       {/* 실제 공개 오버레이 — 하네스가 진짜 컴포넌트를 띄운다(목업 복제 금지 원칙) */}
@@ -620,9 +614,9 @@ const DesignPreview = () => {
           진짜 메시지를 넣어 세 단계를 나란히 본다 — 마크업 복제 0. 판정 질문은 하나다:
           **앞뒤 말풍선과 같은 것으로 읽히는가, 다른 사물로 읽히는가.** */}
       <section className="space-y-3">
-        <h2 className="font-sans text-2xl">미리보기 봉투 3단계 (제안 · 밝아짐 · 공개)</h2>
+        <h2 className="font-sans text-2xl">미리보기 편지 2단계 (도착·대기 · 공개)</h2>
         <div className="grid gap-3 lg:grid-cols-3">
-          {(["choice", "generating", "done"] as const).map((phase) => (
+          {(["generating", "done"] as const).map((phase) => (
             <ParcelHarness key={phase} phase={phase} />
           ))}
         </div>

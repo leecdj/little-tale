@@ -311,9 +311,12 @@
       0 12px 26px -14px hsl(28 40% 30% / 0.8);
     transition: box-shadow 600ms ease-out;
   }
-  /* 봉인이 숨쉰다 = "아직 안 열렸다"는 초대. 주기가 길어야(2.6s) 재촉이 아니라 초대로 읽힌다
-     (초상 탭-공개 펄스와 같은 규율). 대기 중(generating)에는 걸지 않는다 — 이미 열렸으므로
-     초대할 것이 없고, 빛이 이미 변하고 있어 두 신호가 겹치면 산만해진다. */
+  /* 봉인이 숨쉰다 = "아직 안 열렸다"는 신호. 주기가 길어야(2.6s) 재촉이 아니라 초대로 읽힌다
+     (초상 탭-공개 펄스와 같은 규율).
+     ⚠️ [결정 3-B 2026-08-05] 이전 주석은 "대기 중(generating)에는 걸지 않는다 — 이미 열렸으므로"
+     였다. 그 전제(탭해서 열었다)가 사라졌다 — 선택 단계를 없애 봉투는 **봉인된 채로 도착**한다.
+     아직 안 열린 것이 사실이므로 대기 내내 숨쉬고, 완료 순간에 열린다. 빛(--parcel-lit)과
+     겹치지만 씰의 진폭(1.07)이 작아 산만하지 않다 — 하나는 "얼마나", 하나는 "아직"을 말한다. */
   @keyframes ww-parcel-seal {
     0%, 100% { transform: scale(1); opacity: 0.92; }
     50% { transform: scale(1.07); opacity: 1; }
@@ -333,6 +336,31 @@
     opacity: 0;
     animation: ww-parcel-mote 5.2s ease-in-out infinite;
     background: radial-gradient(circle, hsl(var(--gold) / 0.95) 0%, hsl(var(--gold) / 0) 70%);
+  }
+  /* [결정 3-B 2026-08-05] 편지가 **날아와 앉는다**. 아이가 부르지 않았는데 온 것이라
+     도착 자체가 사건이어야 한다 — 그냥 나타나면 "로딩 그림"으로 읽힌다.
+     오른쪽 아래에서 비스듬히 올라와 살짝 지나쳤다가 제자리에 눕는다(무게감).
+     ⚠️ 1회 등장이지만 **킬리스트에 넣는다** — animate-pop(scale 0.85→1)·book-landing(16px)과
+     달리 이동량이 화면 절반에 가깝고 회전까지 있어, 전정기관 민감 사용자에게는 "등장"이 아니라
+     "날아다님"이다. 꺼도 편지는 그 자리에 그대로 나타나므로 잃는 정보가 0이다. */
+  @keyframes ww-parcel-arrive {
+    0% { transform: translate3d(38%, 46%, 0) rotate(9deg) scale(0.72); opacity: 0; }
+    38% { opacity: 1; }
+    68% { transform: translate3d(0, -4%, 0) rotate(-2.2deg) scale(1.03); opacity: 1; }
+    100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+  }
+  .ww-parcel-arrive {
+    animation: ww-parcel-arrive 760ms cubic-bezier(0.2, 0.7, 0.3, 1) 1 both;
+  }
+  /* 열리는 순간 — 봉투가 한 번 부풀며 금빛이 번지고 사라진다. 그림(animate-pop)이 같은
+     자리에서 올라오므로 둘이 겹쳐 "편지가 그림이 됐다"로 읽힌다. 1회 재생 후 소멸. */
+  @keyframes ww-parcel-open {
+    0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+    45% { transform: scale(1.12); opacity: 1; filter: brightness(1.9); }
+    100% { transform: scale(1.34); opacity: 0; filter: brightness(2.4); }
+  }
+  .ww-parcel-open {
+    animation: ww-parcel-open 520ms ease-out 1 both;
   }
 
   /* Flipbook reading nook — twilight (primary·lilac·ink 토큰, 우드 아님) */
@@ -489,6 +517,8 @@
     /* [미리보기 봉투] 봉인 숨쉬기는 멈춘다 — 멈춰도 씰과 빛(--parcel-lit)이 남아
        "열 수 있다"와 "얼마나 됐다"는 둘 다 전달된다. 반딧불은 컨테이너 motion-reduce:hidden. */
     .ww-parcel-seal,
+    /* [미리보기 편지] 도착 비행 — 이동량이 커서 1회 등장이어도 감속 대상(위 keyframes 주석) */
+    .ww-parcel-arrive,
     /* 해금 축하 컨페티 — 소비처가 생겼으므로(결제 성공 오버레이) 감속 대상에 포함한다.
        그동안 dead 자산이라 이 목록에 없어도 실해가 없었다. */
     .animate-confetti-fall {

@@ -117,14 +117,20 @@ export const CLIENT_FUNNEL_STAGES = [
    * 그래서 UI를 바꿔도 좋아졌는지 나빠졌는지 판정할 수 없었다. A/B를 돌릴 트래픽이 없어
    * 채택은 눈으로 하되(5-A), 판정 근거는 런칭 후 이 셋이 만든다.
    *
-   * 읽는 법: `offered`가 분모, `opened`·`skipped`가 분자. **셋의 합이 안 맞는 만큼이
-   * 아무것도 안 하고 떠난 아이**다 — 봉투는 탭해야 열리므로 그 침묵이 이 디자인의 고유 위험이고,
-   * 여기서만 보인다. `opened` 대비 `preview_reached`(결제 후 도달)가 후크의 최종 효율.
+   * 읽는 법: `offered`가 분모, `opened`가 분자(= 그림을 실제로 본 아이).
+   * `opened` 대비 `preview_reached`(결제 후 도달)가 후크의 최종 효율.
+   *
+   * ⚠️ [결정 1-C 2026-08-05] 선택 단계를 없앴다 — 편지는 탭 없이 도착하고 스스로 열린다.
+   *    그래서 "탭하지 않은 침묵"이라는 위험이 사라진 대신, `offered - opened`의 정체가
+   *    **생성 실패**로 바뀌었다. 그 몫을 `teaser_failed`가 직접 센다.
+   *    `teaser_skipped`는 발사되지 않지만 목록에 **남긴다** — 캐시된 옛 번들이 아직 쏘고 있고,
+   *    여기서 빼면 그 요청이 400 "unknown stage"가 된다(2026-08-01 실사고와 같은 모양).
    *
    * PII 0: 세션당 1회, 값은 이 이름들뿐. 어느 아이·어느 이야기인지는 싣지 않는다.
    */
   "teaser_offered",
   "teaser_opened",
+  "teaser_failed",
   "teaser_skipped",
 ] as const;
 

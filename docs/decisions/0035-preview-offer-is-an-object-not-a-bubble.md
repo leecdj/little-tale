@@ -1,10 +1,10 @@
 ---
 adr: 0035
-status: accepted
+status: superseded
 date: 2026-08-04
 topic: dialogue — 미리보기 오퍼(무료→유료 첫 후크)
 supersedes:
-superseded-by:
+superseded-by: 0036
 ---
 
 # ADR-0035: 미리보기 오퍼는 말풍선이 아니라 열어보는 사물이다

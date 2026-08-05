@@ -125,7 +125,22 @@ import {
   stopTeaserNarration,
 } from "@/lib/teaserNarration";
 
-type PreviewOfferPhase = "choice" | "generating" | "done" | "skipped";
+/** [결정 1-C 2026-08-05] `choice`·`skipped` 제거 — 아이가 열지 않아도 편지는 온다. */
+type PreviewOfferPhase = "generating" | "done";
+
+/**
+ * 편지가 화면에 머무는 **최소 시간**(ms) — 비행 760ms(`ww-parcel-arrive`) + 앉은 뒤 한 박자.
+ * 이보다 짧게 열면 아이는 편지를 본 적이 없다. 이 값이 0이면 프리페치가 끝나 있는 흔한 경우에
+ * 그림이 그냥 튀어나온다 — 그게 옛 동작이고, 3-B가 바꾸려는 것이 바로 그것이다.
+ * ⚠️ CSS `ww-parcel-arrive` 길이와 한 쌍 — 비행보다 짧으면 날아오다 말고 열린다.
+ */
+const LETTER_MIN_MS = 1100;
+
+/** 편지가 도착 장면을 마칠 때까지만 기다린다(이미 지났으면 즉시 통과). */
+const waitForLetterArrival = (shownAt: number): Promise<void> => {
+  const left = LETTER_MIN_MS - (Date.now() - shownAt);
+  return left > 0 ? new Promise((res) => setTimeout(res, left)) : Promise.resolve();
+};
 
 /**
  * [표지=목표 반영] 표지를 만들기 전에 **조연 초상을 기다리는 상한**(ms).
@@ -182,7 +197,8 @@ export interface Message {
 /**
  * dev 시각 검수용 티저 시드 — `?_popup=teaser-offer|teaser-wait|teaser-done`.
  * 프로덕션에서는 `devPopup()`이 항상 null이라 빈 배열이다(죽은 코드).
- * 세 단계를 각각 띄울 수 있어야 "봉투 하나가 세 얼굴을 갖는가"를 눈으로 볼 수 있다.
+ * 세 얼굴을 각각 띄울 수 있어야 "편지 하나가 도착·대기·개봉을 잇는가"를 눈으로 볼 수 있다.
+ * (`teaser-offer` = 막 도착한 순간 = 진행률 바닥. 선택 단계는 2026-08-05에 사라졌다.)
  */
 function devPopupTeaserSeed(key: DevPopupKey | null): Message[] {
   if (key === "teaser-offer") {
@@ -191,7 +207,9 @@ function devPopupTeaserSeed(key: DevPopupKey | null): Message[] {
       text: buildPreviewOfferText("씩씩한 강아지랑 함께 가기"),
       isAI: true,
       block: "preview-offer",
-      previewPhase: "choice",
+      previewPhase: "generating",
+      previewProgress: 8,
+      previewProgressLabel: "편지가 도착했어!",
     }];
   }
   if (key === "teaser-wait") {
@@ -663,6 +681,8 @@ const StoryStudio = () => {
 
   /** 티저 오퍼(Q4 답 직후)에 쓸 Q&A 스냅샷 (답 3개 — 내용은 항상 Q1~Q3) */
   const previewEligibleAnswersRef = useRef<Array<{ question: string; answer: string; optionId?: string }> | null>(null);
+  /** 이번 세션에서 이미 몰기 시작한 티저 카드 id — 복원 감시(아래 effect)의 중복 착수 방지. */
+  const drivenPreviewCardsRef = useRef<Set<string>>(new Set());
   /**
    * [티저 선생성 2026-07-20 → 타이밍 이동 2026-07-22] Q3에 답한 직후 착수하고, 오퍼는 Q4 답변
    * 후에 띄운다 — Q4를 읽고 답하는 시간이 생성(~18-23초)을 흡수해 오퍼 탭 시 즉시 공개된다.
@@ -1616,21 +1636,25 @@ const StoryStudio = () => {
     return promise;
   };
 
-  const handlePreviewOfferSkip = (messageId: string) => {
-    trackFunnel("teaser_skipped"); // [5-A] 봉투를 안 열고 넘어간 아이 — offered 대비 비율이 이 UI의 비용
+  /**
+   * [결정 1-C 2026-08-05] 끝내 그림을 못 만든 경우 — **조용히** 카드를 거두고 다음 질문으로.
+   *
+   * 옛 실패 경로는 빨간 토스트를 띄우고 카드를 `choice`로 되돌렸다. 선택 단계가 사라진 지금
+   * 되돌릴 곳이 없고, 무엇보다 **아이에게 에러를 읽히는 것 자체가 이 자리에서 가장 나쁜 결과**다
+   * (그림이 없으면 없는 대로 이야기는 계속돼야 한다). 표지는 이 실패와 무관하게 재시도된다.
+   */
+  const abandonPreviewCard = (messageId: string) => {
+    trackFunnel("teaser_failed"); // 편지를 끝내 못 받은 아이 — offered 대비 비율이 이 경로의 실패율
     setHasShownPreviewSample(true);
-    // [편집장 2026-07-17] 거절 응답 버블("좋아! 계속 가보자!") 미노출 — 제안 카드를 조용히 거두고
-    //   바로 다음 질문으로 (거절에 리액션을 달면 한 턴이 낭비된다).
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
     void flushPendingQuestionAfterPreview();
-    // [표지 보장] 삽화 미리보기를 스킵해도 그 결과 이미지가 책 표지로 쓰인다.
-    //   Q3 답 직후(프리페치 경계) 이미 착수됐으면 그 프라미스를 재사용(중복 생성 X).
-    const qa = previewEligibleAnswersRef.current;
-    if (qa && qa.length >= 3) void ensurePreviewSample(qa);
   };
 
   /** 미리보기 결과를 카드에 확정 표시 (성공 경로 공통). */
   const finishPreviewCard = (messageId: string, result: { storyText: string; imageUrl: string }) => {
+    // [5-A · 1-C 개정] 이 후크의 분자. 탭이 사라졌으므로 "열었다"의 뜻이 **탭 → 실제로 그림을 봤다**로
+    //   옮겨간다(offered 대비 비율이 곧 "편지가 도착한 아이 중 그림까지 본 비율").
+    trackFunnel("teaser_opened");
     setHasShownPreviewSample(true);
     patchMessageById(messageId, {
       previewPhase: "done",
@@ -1656,30 +1680,42 @@ const StoryStudio = () => {
     // → "계속 이야기하기" 탭(onContinue)이 flushPendingQuestionAfterPreview를 호출한다.
   };
 
-  const handlePreviewOfferGenerate = async (messageId: string) => {
-    trackFunnel("teaser_opened"); // [5-A] 봉투를 연 아이 — 이 후크의 분자
-    // 봉투 탭은 제스처다 — 여기서 언락해 두어야 티저 낭독(2-B)과 다음 질문 버블이 모바일에서 소리를 낸다.
-    unlockAudioOnGesture();
+  /**
+   * 편지를 띄우고 그림이 올 때까지 지킨다 — 아이의 탭 없이 **카드가 뜨는 즉시** 호출된다(1-C).
+   *
+   * ⚠️ 오디오 언락을 여기서 하지 않는다. 옛 경로는 봉투 탭이 제스처였지만 이제 탭이 없다 —
+   *    대신 **직전 Q4 답변**(`handleSendMessage` 첫 줄 `unlockAudioOnGesture()`)이 이미 언락한
+   *    뒤라 티저 낭독(2-B)·다음 질문 버블은 그대로 소리를 낸다. 제스처 콜스택 밖에서 부르면
+   *    iOS가 거부하므로 "부르면 손해는 없다"가 아니라 **부르지 않는 것이 맞다**.
+   */
+  const handlePreviewOfferGenerate = async (messageId: string, attempt = 1, progressFloor = 0) => {
+    if (attempt === 1) drivenPreviewCardsRef.current.add(messageId); // 복원 감시가 같은 카드를 또 몰지 않도록
     const qa = previewEligibleAnswersRef.current;
     if (!qa || qa.length < 3) {
-      toast({
-        title: "아직 프리뷰를 만들 수 없어요",
-        description: "질문/답을 3번까지 진행한 뒤 다시 시도해줘.",
-        variant: "warning",
-      });
+      // 아이에게 보여줄 것이 없다 — 안내 대신 조용히 접고 이야기를 잇는다(1-C와 같은 원칙).
+      console.warn("[preview] 답이 3개 미만이라 티저를 만들지 못했다");
+      abandonPreviewCard(messageId);
       return;
     }
 
     // [티저 선생성] Q3 답 직후(프리페치 경계) 착수된 프라미스를 재사용(없으면 지금 착수 = 폴백).
     const promise = ensurePreviewSample(qa);
 
-    // 이미 완성돼 있으면 진행바를 아예 안 띄우고 즉시 결과로 — best case.
+    // 이미 완성돼 있으면(프리페치가 Q4 답변 시간 안에 끝난 흔한 경우) 곧장 결과로 — 다만
+    // **편지가 도착하는 장면만큼은 보장한다**(LETTER_MIN_MS). 그림이 0초 만에 튀어나오면
+    // 아이는 편지를 본 적이 없고, 이 자리의 사건성이 사라진다. 비용은 최대 1.1초이며
+    // 그 대가로 "내 편지가 왔다"가 매번 일어난다(편집장 결정 3-B, 2026-08-05).
     // (resolved 프라미스의 .then은 마이크로태스크라 setTimeout(0) 매크로태스크보다 먼저 실행된다.)
+    const shownAt = Date.now();
     const ready = await Promise.race([
       promise.then((r) => r, () => null),
       new Promise<undefined>((res) => setTimeout(() => res(undefined), 0)),
     ]);
-    if (ready) { finishPreviewCard(messageId, ready); return; }
+    if (ready) {
+      await waitForLetterArrival(shownAt);
+      finishPreviewCard(messageId, ready);
+      return;
+    }
 
     // 진행 중 — 라벨·진행률 모두 **파이프라인의 실단계**가 진실이다(previewProgress.ts).
     //   실단계 체크포인트(45 이야기 합성 · 55 이미지 시작 · 95 완료)가 바닥을 끌어올리고,
@@ -1689,7 +1725,9 @@ const StoryStudio = () => {
     //   구 크롤의 거짓을 없앤다.
     const liveStage = () => previewSamplePrefetchRef.current?.stage ?? { label: "", progress: 0 };
     const liveLabel = () => liveStage().label || "그림 그리는 중이에요…";
-    let crawl = initialPreviewProgress(liveStage().progress);
+    // 재시도는 **되감지 않는다** — 아이 눈에 편지가 다시 어두워지면 "처음부터"로 읽힌다
+    // (진행률 단조 증가 계약, previewProgress.ts). 새 파이프라인이 그 값을 따라잡을 때까지 멈춰 있다.
+    let crawl = Math.max(progressFloor, initialPreviewProgress(liveStage().progress));
     patchMessageById(messageId, {
       previewPhase: "generating",
       previewProgress: Math.round(crawl),
@@ -1708,18 +1746,20 @@ const StoryStudio = () => {
 
     try {
       const result = await promise;
+      await waitForLetterArrival(shownAt);
       finishPreviewCard(messageId, result);
     } catch (e) {
-      // [W2-5] String(e)는 비-Error에서 "[object Object]"를 만든다 — 매퍼로 위임
-      const msg = toChildSafeMessage(e, "삽화를 만들지 못했어요. 다시 시도해주세요.");
-      toast({ title: "삽화 미리보기 생성 실패", description: msg, variant: "destructive" });
-      // 실패한 프라미스는 캐시에서 비워, 재시도 시 새로 생성되게 한다.
+      console.warn(`[preview] 티저 생성 실패(${attempt}회차):`, e);
+      // 실패한 프라미스는 캐시에서 비워, 재시도가 새로 생성되게 한다.
       previewSamplePrefetchRef.current = null;
-      patchMessageById(messageId, {
-        previewPhase: "choice",
-        previewProgress: 0,
-        previewProgressLabel: undefined,
-      });
+      window.clearInterval(progressIv);
+      // [1-C] 자동 재시도 1회 — 편지는 이미 화면에 떠 있으므로 아이 눈에는 계속 기다리는 것뿐이다.
+      //   진행률은 되감지 않는다(단조 증가 계약) — 새 크롤이 현재 값에서 이어 붙는다.
+      if (attempt === 1) {
+        await handlePreviewOfferGenerate(messageId, 2, crawl);
+        return;
+      }
+      abandonPreviewCard(messageId);
     } finally {
       window.clearInterval(progressIv);
     }
@@ -1744,10 +1784,46 @@ const StoryStudio = () => {
         text: buildPreviewOfferText(answers[PREVIEW_AFTER_QUESTION - 1]?.answer),
         isAI: true,
         block: "preview-offer",
-        previewPhase: "choice",
+        previewPhase: "generating",
       },
     ]);
+    // 라이브와 같은 문법 — 검수 화면에서도 편지가 스스로 도착하고 스스로 열린다.
+    void handlePreviewOfferGenerate(id);
   };
+
+  /**
+   * [1-C 복원 방어] 아직 안 열린 편지 카드를 **다시 몬다**.
+   *
+   * 새로고침·책장 이어하기로 돌아오면 저장분에 미완성 오퍼 카드가 그대로 남는다(`generating`,
+   * 또는 2026-08-05 이전 세션의 `choice`). 그 카드를 굴리던 프라미스는 그 탭과 함께 죽었으므로
+   * 아무도 다시 시작하지 않는다 — 예전엔 "나중에 볼래" 링크가 유일한 탈출구였고, 그 링크를
+   * 없앤 지금 되살리지 않으면 **막다른 카드**가 된다(선택 단계를 지운 값이 여기서 청구된다).
+   *
+   * `previewEligibleAnswersRef`는 복원되지 않으므로 답변 상태에서 다시 만든다.
+   */
+  useEffect(() => {
+    // dev 팝업(`?_popup=teaser-*`)은 **정지 화면을 보라고** 심은 시드다 — 되살리면 그 자리에서
+    // 파이프라인이 돌아 검수 대상이 사라진다(생성 성공 시 done, 실패 시 카드 제거).
+    if (devPopupKey) return;
+    const stale = messages.find(
+      (msg) =>
+        msg.block === "preview-offer" &&
+        msg.previewPhase !== "done" &&
+        !!msg.id &&
+        !drivenPreviewCardsRef.current.has(msg.id),
+    );
+    if (!stale?.id) return;
+    const qa = previewEligibleAnswersRef.current ?? answers.slice(0, 3);
+    if (qa.length < 3) {
+      // 재료가 없다 = 되살릴 수 없다. 막다른 카드로 두느니 접고 이야기를 잇는다.
+      console.warn("[preview] 복원된 티저 카드를 되살릴 답변이 부족하다");
+      abandonPreviewCard(stale.id);
+      return;
+    }
+    previewEligibleAnswersRef.current = qa;
+    void handlePreviewOfferGenerate(stale.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 핸들러는 매 렌더 새 클로저라 넣으면 매 렌더 재실행된다(가드는 drivenPreviewCardsRef)
+  }, [messages, answers, devPopupKey]);
 
   // Resume conversation after returning from payment
   // Generate first question on mount
@@ -2503,11 +2579,15 @@ const StoryStudio = () => {
             text: buildPreviewOfferText(q4Answer),
             isAI: true,
             block: "preview-offer",
-            previewPhase: "choice",
+            previewPhase: "generating",
           },
         ]);
-        trackFunnel("teaser_offered"); // [5-A] 이 후크의 분모 — opened/skipped와의 차이가 "침묵한 아이"
+        trackFunnel("teaser_offered"); // [5-A] 이 후크의 분모 — opened와의 차이가 "그림을 못 본 아이"
         setIsLoading(false);
+        // [1-C 2026-08-05] 묻지 않고 바로 착수한다 — 편지가 도착하는 그 순간이 곧 생성 시작이다.
+        //   대개 프리페치가 이미 끝나 있어(Q3 착수) 즉시 `done`으로 넘어간다. 그때는 편지가
+        //   비행 프레임만 스치고 그림으로 열린다 — 없던 대기를 새로 만들지 않는다.
+        void handlePreviewOfferGenerate(previewOfferId);
         return;
       }
 
@@ -3329,8 +3409,6 @@ const StoryStudio = () => {
             messagesEndRef={messagesEndRef}
             containerRef={chatContainerRef}
             onRetryFirstQuestion={retryFirstQuestion}
-            onPreviewGenerate={(id) => void handlePreviewOfferGenerate(id)}
-            onPreviewSkip={(id) => handlePreviewOfferSkip(id)}
             onPreviewContinue={(id) => {
               unlockAudioOnGesture(); // 탭 제스처 — 다음 질문(Q5) 버블 자동재생 보장
               // 티저 낭독이 아직 남아 있으면 여기서 끊는다 — 안 끊으면 다음 질문 버블 음성과

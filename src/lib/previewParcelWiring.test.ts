@@ -109,9 +109,61 @@ test("[1-E] 봉투는 아바타·이름표를 받지 않는다 — 말풍선 크
   );
 });
 
-test("[4-B] 스킵은 남기되 약한 링크 — 아이에게 '안 볼 자유'는 남는다", () => {
-  assert.ok(parcel.includes("onSkip"), "스킵 경로가 사라졌다");
-  assert.match(parcel, /나중에 볼래/, "스킵 링크 문구가 없다");
+// ── 1-C 편지는 부르지 않아도 온다 (2026-08-05, 4-B를 대체) ───────────────────
+
+test("[1-C] 선택 단계가 없다 — 탭해야 그림을 보는 경로는 사라졌다", () => {
+  // 4-B("나중에 볼래" 약한 링크)를 편집장이 뒤집은 결정이다. 그림은 어차피 Q3부터 구워지고
+  // (표지로 쓰인다) 탭이 아끼는 원가는 0인데, 탭하지 않은 아이는 이 제품이 파는 것을
+  // 한 번도 못 보고 결제 화면까지 간다.
+  // 폐지 사유는 파일 머리 주석이 들고 있다(왜 뒤집혔는지가 사라지면 다음 사람이 되돌린다) —
+  // 검사 대상은 **렌더되는 본문**뿐이다.
+  const body = parcel.slice(parcel.indexOf("export const PreviewOfferParcel"));
+  assert.ok(body.length > 0, "PreviewOfferParcel 정의를 찾지 못했다");
+  assert.ok(!body.includes("onSkip"), "스킵 경로가 되살아났다");
+  assert.ok(!body.includes("onGenerate"), "탭-생성 경로가 되살아났다");
+  assert.ok(!/나중에 볼래|눌러서 열어봐/.test(body), "선택 단계 문구가 남아 있다");
+  assert.ok(!/"choice"|'choice'/.test(body), "choice 단계가 남아 있다");
+});
+
+test("[1-C] 카드가 뜨는 즉시 생성이 착수된다 — 아이의 탭을 기다리지 않는다", () => {
+  const offerBlock = studio.slice(
+    studio.indexOf('previewPhase: "generating",\n          },\n        ]);'),
+    studio.indexOf("// Call AI to generate next question"),
+  );
+  assert.ok(offerBlock.length > 0, "티저 오퍼 삽입 지점을 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.match(
+    offerBlock,
+    /handlePreviewOfferGenerate\(previewOfferId\)/,
+    "카드만 띄우고 착수하지 않는다 — 편지가 영원히 안 열린다",
+  );
+});
+
+test("[1-C] 실패는 아이에게 에러가 아니라 침묵이다 + 자동 재시도 1회", () => {
+  const gen = studio.slice(
+    studio.indexOf("const handlePreviewOfferGenerate"),
+    studio.indexOf("const openDevPreviewOffer"),
+  );
+  assert.ok(gen.length > 0, "handlePreviewOfferGenerate를 찾지 못했다");
+  assert.ok(
+    !/variant: "destructive"/.test(gen),
+    "실패 토스트가 되살아났다 — 그림이 없어도 이야기는 계속돼야 하고, 아이에게 에러를 읽히지 않는다",
+  );
+  assert.match(gen, /attempt === 1/, "자동 재시도 분기가 없다");
+  assert.match(gen, /abandonPreviewCard\(messageId\)/, "끝내 실패했을 때 카드를 접는 경로가 없다");
+});
+
+test("[1-C] 복원된 미완성 카드를 다시 몬다 — 막다른 카드 금지", () => {
+  // 스킵 링크가 유일한 탈출구였다. 그 링크를 없앤 만큼 되살리는 경로가 반드시 있어야 한다.
+  assert.match(
+    studio,
+    /drivenPreviewCardsRef/,
+    "복원 감시의 중복 착수 가드가 없다",
+  );
+  assert.match(
+    studio,
+    /msg\.previewPhase !== "done"/,
+    "미완성 카드를 찾아 되살리는 감시가 없다 — 새로고침하면 편지가 영원히 안 열린다",
+  );
 });
 
 // ── 3-A 빛: 진행률을 빛으로만 말하지 않는다 ──────────────────────────────────
@@ -130,8 +182,10 @@ test("[3-A] 대기 단계는 빛과 함께 progressbar·텍스트 라벨을 든�
 
 // ── 5-A 계측: 클라와 서버 화이트리스트는 한 쌍이다 ───────────────────────────
 
-test("[5-A] 티저 계측 3종이 클라·서버 양쪽 목록에 있다", () => {
-  for (const stage of ["teaser_offered", "teaser_opened", "teaser_skipped"]) {
+test("[5-A] 티저 계측 3종이 클라·서버 양쪽 목록에 있고 실제로 발사된다", () => {
+  // skipped는 1-C로 발사가 멎었지만 **목록에는 남는다**(캐시된 옛 번들 400 방지) — 그래서
+  // 여기서 검사하는 셋은 "지금 쏘는 것"이다. 목록 잔존은 아래 별도 테스트가 지킨다.
+  for (const stage of ["teaser_offered", "teaser_opened", "teaser_failed"]) {
     assert.ok(
       clientStages.includes(`'${stage}'`),
       `클라 ClientFunnelStage에 ${stage}가 없다`,
@@ -143,4 +197,11 @@ test("[5-A] 티저 계측 3종이 클라·서버 양쪽 목록에 있다", () =>
     );
     assert.ok(studio.includes(`trackFunnel("${stage}")`), `StoryStudio에서 ${stage}를 쏘지 않는다`);
   }
+});
+
+test("[5-A] 발사가 멎은 teaser_skipped도 화이트리스트에는 남아 있다", () => {
+  // 캐시된 옛 번들이 아직 쏜다. 서버에서 빼는 순간 그 요청이 400 "unknown stage"가 되고,
+  // trackFunnel이 실패를 삼켜 조용히 사라진다(2026-08-01 실사고와 같은 모양).
+  assert.ok(serverStages.includes('"teaser_skipped"'), "서버 화이트리스트에서 teaser_skipped를 뺐다");
+  assert.ok(clientStages.includes("'teaser_skipped'"), "클라 타입에서 teaser_skipped를 뺐다");
 });

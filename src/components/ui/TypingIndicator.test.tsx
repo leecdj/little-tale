@@ -25,9 +25,7 @@ function logProps(over: Partial<Parameters<typeof StudioChatLog>[0]> = {}) {
     isLoading: true,
     messagesEndRef: createRef<HTMLDivElement>(),
     containerRef: createRef<HTMLDivElement>(),
-    onPreviewGenerate: () => {},
-    onPreviewSkip: () => {},
-    onPreviewContinue: () => {},
+        onPreviewContinue: () => {},
     ...over,
   } as Parameters<typeof StudioChatLog>[0];
 }
