@@ -42,7 +42,7 @@ import { ComboBadge } from "./ComboBadge";
 import { unlockGameAudio, sfxJump, sfxLand, sfxHit, sfxStar, sfxClear } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 import { GAME_FULLBG_SRC, useGameSprites, useGameBackgrounds, type GameSpriteKey, type LoadedSprite, type ObstacleArt, type GameVariantParams, type DodgeGlow } from "./gameAssets";
-import { cutoutSprite } from "./spriteCutout";
+import { cutoutPortraitSprite } from "./spriteCutout";
 // DESIGN.md §9 — 시스템 컨트롤 아이콘은 lucide 단일 세트(이모지 금지)
 import { ArrowBigDown, ArrowBigUp } from "lucide-react";
 
@@ -192,7 +192,7 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
   useEffect(() => {
     if (!characterSrc) return;
     let alive = true;
-    void cutoutSprite(characterSrc).then((r) => {
+    void cutoutPortraitSprite(characterSrc).then((r) => {
       if (alive) setHero({ src: r.src, aspect: r.aspect });
     });
     return () => {

@@ -3225,9 +3225,8 @@ const StoryStudio = () => {
               {titleSuggestions.length > 0 && (
                 <div className="space-y-2 mb-4">
                   {titleSuggestions.map((title, idx) => (
-                    // [S17 · 감사 D-3] 후보 탭 = 선택 + **낭독**. 감정 정점 직후 화면인데
-                    //   TTS 배선이 0이라 비독해 아동은 제목 3개를 판독할 수 없었다.
-                    //   탭은 명시적 제스처라 auto 게이트 불필요(playQuestion auto=false).
+                    // 후보 탭 = 선택만. 탭 낭독(S17 감사 D-3, 비독해 아동용 TTS)은
+                    // 편집장 결정으로 폐지(2026-08-06) — 되살리려면 편집장 재확인 먼저.
                     <SelectableTile
                       key={idx}
                       layout="chip"
@@ -3235,10 +3234,6 @@ const StoryStudio = () => {
                       onClick={() => {
                         setSelectedTitle(title);
                         setCustomTitle('');
-                        if (readAloud) {
-                          unlockAudioOnGesture();
-                          void questionAudio.playQuestion(title, false);
-                        }
                       }}
                       icon={<BookOpen className="w-4 h-4 text-primary flex-shrink-0" />}
                       label={title}

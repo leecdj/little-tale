@@ -556,7 +556,7 @@ const HomePage = () => {
             {/* 🔒 장 수는 **상수 참조만** — 숫자를 문구에 복제하면 상수가 바뀔 때 랜딩만 낡는다
                 (`checkoutProduct.ts`의 가치 스택이 같은 규율을 쓴다). */}
             <p className="text-sm text-muted-foreground break-keep">
-              이 책 전용 낱말로 노는 낱말놀이 {APPENDIX_PAGE_COUNT}장이 책 뒤에 붙어요. 마지막 장은 부모님과 함께 나누는 질문이에요.
+              이 책 전용 낱말로 노는 낱말놀이 {APPENDIX_PAGE_COUNT}장이 책 뒤에 붙어요. 마지막 장은 그 낱말을 집에서 찾아보는 시간이에요.
             </p>
           </div>
           <AppendixDemo />

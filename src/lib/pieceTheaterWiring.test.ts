@@ -53,6 +53,15 @@ test("[배선④] 공유 뷰어는 조각을 넘기지 않는다 — 폴백 경�
   assert.ok(!shared.includes("pieces="), "SharedStory가 조각을 넘긴다 — 완성본 전용 화면 계약 위반");
 });
 
+test("🔴 [배선⑤] PreviewStory가 조각 카드 아트를 사전 디코드한다 — 무대가 뜬 뒤에야 받기 시작하면 순차 팝인 회귀", () => {
+  assert.match(preview, /theaterArtUrls\(theaterPieces\)/, "카드 아트 사전 디코드 목록 배선이 사라졌다 (편집장 지시 2026-08-06)");
+  assert.match(
+    preview,
+    /for \(const url of theaterArtUrls\(theaterPieces\)\) void preloadDecoded\(url\)/,
+    "사전 디코드 실행(preloadDecoded)이 목록에 배선돼 있지 않다",
+  );
+});
+
 test("[상한] 로더·수렴 오버레이 모두 THEATER_MAX_PIECES로 자른다 — 6번째 조각이 조용히 겹쳐 그려지지 않는다", () => {
   const loader = readFileSync(join(srcDir, "components", "book", "PieceTheaterLoader.tsx"), "utf8");
   const capped = (loader.match(/pieces\.slice\(0, THEATER_MAX_PIECES\)/g) ?? []).length;

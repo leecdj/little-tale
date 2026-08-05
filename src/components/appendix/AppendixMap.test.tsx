@@ -7,12 +7,12 @@ afterEach(() => cleanup());
 
 const P = (o = {}) => ({ slots: APPENDIX_SLOTS, solvedSlots: [1], hasPaid: false, onPayClick: vi.fn(), ...o });
 
-test('다섯 문을 전부 보여준다 — 무엇이 남았는지가 정보다', () => {
+test('문을 전부 보여준다 — 무엇이 남았는지가 정보다', () => {
   const { container } = render(<AppendixMap {...P()} />);
-  expect(container.querySelectorAll('[data-testid="map-door"]')).toHaveLength(5);
+  expect(container.querySelectorAll('[data-testid="map-door"]')).toHaveLength(APPENDIX_SLOTS.length);
 });
 
-test('무료 유저에게 슬롯 1은 열림, 2~5는 잠김으로 표시된다', () => {
+test('무료 유저에게 슬롯 1은 열림, 나머지는 잠김으로 표시된다', () => {
   const { container } = render(<AppendixMap {...P()} />);
   const doors = [...container.querySelectorAll('[data-testid="map-door"]')];
   expect(doors[0].getAttribute('data-locked')).toBe('false');
@@ -26,19 +26,11 @@ test('잠긴 문에 blur를 쓰지 않는다 — 흐림은 품질이 낮다는 �
   }
 });
 
-test('맥동하는 문은 하나뿐이다 — 넷을 다 움직이면 "한 화면 최대 2개"(§6.2) 위반', () => {
-  const { container } = render(<AppendixMap {...P()} />);
-  const pulsing = [...container.querySelectorAll('[data-testid="map-door"]')]
-    .filter((d) => d.className.includes('animate-pulse'));
-  expect(pulsing).toHaveLength(1);
+test('맥동하는 문이 하나도 없다 — 로드맵은 저 혼자 깜빡이지 않는다(2026-08-06)', () => {
+  const { container } = render(<AppendixMap slots={APPENDIX_SLOTS} solvedSlots={[]} hasPaid={false} onPayClick={() => {}} />);
+  expect([...container.querySelectorAll('[class*="animate-pulse"]')]).toHaveLength(0);
 });
 
-/**
- * 🔴 계약이 뒤집혔다(2026-08-05 · 편집장 지적). 종전은 "세 번 눌러야 CTA"였는데, 부모가
- *    실제로 본 것은 **두 번 눌러도 아무 일이 없는 화면**이었다 — 4~8세에게 무반응 버튼은
- *    유도가 아니라 고장이다. §7.2 ⑤가 막으려던 것은 거부 문구·부정음이지 지연이 아니고,
- *    그 둘은 지금도 없다.
- */
 test('잠긴 문은 첫 탭에 CTA를 연다 — 안 눌리는 버튼을 두 번 두지 않는다', () => {
   const onPayClick = vi.fn();
   const { container } = render(<AppendixMap {...P({ onPayClick })} />);
@@ -58,10 +50,10 @@ test('푼 슬롯이 표시된다 — 무엇을 했는지가 보여야 남은 것
 });
 
 // ── 로드맵 계약(편집장 2026-08-06 "진짜 로드맵처럼 다 이어져야 한다") ──
-test('문 다섯이 길로 이어진다 — 연결선 4개, 끝낸 문 뒤의 길에만 불이 켜진다', () => {
+test('문이 길로 이어진다 — 연결선은 문보다 하나 적고, 끝낸 문 뒤의 길에만 불이 켜진다', () => {
   const { container } = render(<AppendixMap {...P({ solvedSlots: [1] })} />);
   const links = [...container.querySelectorAll('[data-testid="map-link"]')];
-  expect(links).toHaveLength(4);
+  expect(links).toHaveLength(APPENDIX_SLOTS.length - 1);
   expect(links[0].getAttribute('data-lit')).toBe('true');
   for (const l of links.slice(1)) expect(l.getAttribute('data-lit')).toBe('false');
 });

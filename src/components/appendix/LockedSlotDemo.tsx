@@ -4,7 +4,7 @@ import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { pieceColor } from "@/lib/rewardPieces";
 
 export interface LockedSlotDemoProps {
-  /** 잠긴 장 번호(2~5). 이 값이 무슨 데모를 돌릴지 정한다. */
+  /** 잠긴 장 번호(2~4). 이 값이 무슨 데모를 돌릴지 정한다. */
   slotIndex: number;
   /** 이 책의 낱말 — 데모도 **아이의 낱말**로 돈다(견본 데이터 금지). */
   words: readonly WordEntry[];
@@ -52,15 +52,17 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
 
   if (!w) return null;
 
-  // ── 2 뜻 알기 — 낱말이 서고, 그 아래로 뜻이 들어왔다 나간다(teach→test) ──
+  /*
+    ── 2 뜻 알기 — **뜻만** 들어왔다 나간다 ──
+    🔴 그림을 뺐다(편집장 지시 2026-08-06 — "뜻과 그림이 또 하단에 있어서 같은 이미지가
+       중복되잖아. 하단에는 같은 이미지 없이 이쁘게 그냥 뜻만 있으면 돼").
+       바로 위 낱말 카드 줄(`AppendixLockedCard`)에 같은 그림이 이미 서 있었다.
+  */
   if (slotIndex === 2) {
     return stage(
-      <div className="flex flex-col items-center gap-1">
-        <img src={wordArtSrc(w.id)} alt="" onError={hide} className={cn(box, "rounded-xl border-2 object-cover")} style={{ borderColor: pieceColor(0) }} />
-        <span className="apx-demo-gloss max-w-[14rem] truncate rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-          {w.gloss}
-        </span>
-      </div>,
+      <span className="apx-demo-gloss max-w-[16rem] rounded-full bg-primary/10 px-3.5 py-1 text-center text-xs font-semibold leading-snug text-primary">
+        {w.gloss}
+      </span>,
     );
   }
 
@@ -85,25 +87,7 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
     );
   }
 
-  // ── 4 낱말 쓰기 — 유령 글자가 색으로 차오른다(칠해서 깨우기 · 결정 1-D 2026-08-06) ──
-  if (slotIndex === 4) {
-    const demoText = w.word;
-    const textCls = cn("font-extrabold leading-none", roomy ? "text-3xl" : "text-2xl");
-    return stage(
-      <div className="relative">
-        {/* 바닥: 유령(윤곽만) — 실제 활동의 시작 화면과 같은 그림 */}
-        <span aria-hidden className={cn(textCls, "text-transparent")} style={{ WebkitTextStroke: "1.5px hsl(var(--muted-foreground))" }}>
-          {demoText}
-        </span>
-        {/* 위: 색 글자가 왼쪽부터 차오른다 — "칠한다"의 무음 요약 */}
-        <span aria-hidden className="apx-demo-paint absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap">
-          <span className={textCls} style={{ color: pieceColor(3) }}>{demoText}</span>
-        </span>
-      </div>,
-    );
-  }
-
-  // ── 5 질문하기 — 말풍선 둘이 번갈아 뜬다(부모와 아이) ──
+  // ── 4 질문하기 — 말풍선 둘이 번갈아 뜬다(부모와 아이) ──
   return stage(
     <div className="flex w-full max-w-[15rem] flex-col gap-1.5 px-4">
       <span className="apx-demo-ask self-start rounded-2xl rounded-bl-sm bg-sky/30 px-3 py-1 text-[11px] font-semibold">

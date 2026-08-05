@@ -23,7 +23,7 @@ vi.mock('@/hooks/useAppendixAudio', () => ({
 }));
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { ListenAndFind } from './ListenAndFind';
-import { getAppendixProgress, resetAppendixProgress } from '@/lib/appendix/appendixBus';
+import { activeWordIn, getAppendixProgress, resetAppendixProgress, solvedWordsIn } from '@/lib/appendix/appendixBus';
 import type { ListenQuestion } from '@/lib/appendix/appendixQuestions';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
 
@@ -37,16 +37,19 @@ const A = W('a', '시냇물'), B = W('b', '둥지'), C = W('c', '풀숲');
 const QS: ListenQuestion[] = [{ answer: A, choices: [A, B, C] }, { answer: B, choices: [B, C, A] }];
 
 const cards = (c: HTMLElement) => [...c.querySelectorAll('[data-testid="choice-card"]')];
-const pickText = (c: HTMLElement, t: string) =>
-  fireEvent.click(cards(c).find((el) => el.textContent?.includes(t))!);
+/** 슬롯 2 카드에는 **글자가 없다**(결정 2-A) — 그림의 alt로 찾는다. 슬롯 1은 글자 그대로. */
+const findCard = (c: HTMLElement, t: string) => cards(c).find(
+  (el) => el.textContent?.includes(t) || el.querySelector('img')?.getAttribute('alt') === t,
+)!;
+const pickText = (c: HTMLElement, t: string) => fireEvent.click(findCard(c, t));
 
 test('보기 카드가 3장 뜬다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
   expect(cards(container)).toHaveLength(3);
 });
 
-test('정답을 고르면 뜻풀이가 화면에 나온다 — 불변식 1(S4)', () => {
-  const { container, getByText } = render(<ListenAndFind questions={QS} />);
+test('슬롯 2: 정답을 고르면 뜻풀이가 화면에 나온다 — 불변식 1(S4)', () => {
+  const { container, getByText } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
   pickText(container, '시냇물');
   expect(getByText(/시냇물의 뜻이에요/)).toBeTruthy();
 });
@@ -59,7 +62,7 @@ test('오답을 골라도 "틀렸어요"가 안 나온다 — 오답 개념 없�
 
 test('오답 2번이면 보기가 3 → 2로 준다 (지원 2단계)', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
-  const wrong = () => cards(container).find((el) => !el.textContent?.includes('시냇물'))!;
+  const wrong = () => cards(container).find((el) => el !== findCard(container, '시냇물'))!;
   fireEvent.click(wrong());
   fireEvent.click(wrong());
   expect(cards(container)).toHaveLength(2);
@@ -67,7 +70,7 @@ test('오답 2번이면 보기가 3 → 2로 준다 (지원 2단계)', () => {
 
 test('보기가 줄어도 정답 카드는 남는다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
-  const wrong = () => cards(container).find((el) => !el.textContent?.includes('시냇물'))!;
+  const wrong = () => cards(container).find((el) => el !== findCard(container, '시냇물'))!;
   fireEvent.click(wrong());
   fireEvent.click(wrong());
   expect(container.textContent).toContain('시냇물');
@@ -102,7 +105,7 @@ test('자리는 이 책의 낱말 수만큼이다 — 카운터 줄을 쌓지 �
 
 test('다음 문항에서 지원 단계가 처음으로 돌아간다 — 앞 문항의 실수가 따라오지 않는다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
-  const wrong = () => cards(container).find((el) => !el.textContent?.includes('시냇물'))!;
+  const wrong = () => cards(container).find((el) => el !== findCard(container, '시냇물'))!;
   fireEvent.click(wrong());
   fireEvent.click(wrong()); // 보기 2장으로 줄어든 상태
   pickText(container, '시냇물');
@@ -120,46 +123,61 @@ test('마지막 문항을 맞히면 onAllDone이 불린다', () => {
   expect(onAllDone).toHaveBeenCalled();
 });
 
-test('스피커가 있고, 아직 안 눌렀으면 맥동한다 — 무언 어포던스(대신 눌러주진 않는다)', () => {
+test('스피커는 있다 — 소리를 켜는 유일한 손잡이다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
-  const sp = container.querySelector('[data-testid="speak"]')!;
-  expect(sp).toBeTruthy();
-  expect(sp.className).toContain('animate-pulse');
-});
-
-test('스피커를 한 번 누르면 맥동이 멈춘다 — 할 일을 알았으니 더 조르지 않는다', () => {
-  const { container } = render(<ListenAndFind questions={QS} />);
-  const sp = container.querySelector('[data-testid="speak"]')!;
-  fireEvent.click(sp);
-  expect(container.querySelector('[data-testid="speak"]')!.className).not.toContain('animate-pulse');
-});
-
-test('펼친 장에서 찾는 낱말을 버스에 올린다 — 무대가 그 자리를 비우는 신호다', () => {
-  render(<ListenAndFind questions={QS} active />);
-  expect(getAppendixProgress().activeWordId).toBe('a');
+  expect(container.querySelector('[data-testid="speak"]')).toBeTruthy();
 });
 
 /**
- * 🔴 회귀 잠금(2026-08-05) — react-pageflip은 모든 리프를 DOM에 상주시키므로 이 컴포넌트는
- *    아이가 그 장을 열지 않아도 마운트돼 있다. `active` 없이 말을 걸면
- *    ① 책 진입에서 슬롯 1·2·4의 자동재생이 겹쳐 나고(실측 generate-tts 30건)
- *    ② 안 보이는 슬롯이 `activeWordId`를 덮어써 무대가 엉뚱한 자리를 비운다.
+ * 🔴 **버튼을 눌러야만 소리가 난다**(편집장 결정 1-B · 2026-08-06).
+ *
+ * 종전엔 ①문항이 바뀔 때마다 단서를 자동재생하고 ②스피커가 안 눌린 동안 맥동했다.
+ * 결제 직후 생성 화면에서 그 둘이 "부록이 혼자 말하고 혼자 움직인다"로 보고됐다.
+ * 이제 렌더만으로는 **아무 소리도 나지 않고**, 버튼에는 어떤 애니메이션 클래스도 없다.
  */
-test('펼치지 않은 장은 조용하다 — 버스도 건드리지 않는다', () => {
+test('렌더만으로는 한 소리도 나지 않는다 — 자동재생 폐지', () => {
   render(<ListenAndFind questions={QS} />);
-  expect(getAppendixProgress().activeWordId).toBeNull();
+  expect(playSpy).not.toHaveBeenCalled();
 });
 
-test('맞히면 그 낱말이 버스에 오른다 — 무대에 색이 찬다', () => {
+test('스피커에 맥동·반짝임 클래스가 없다 — 버튼은 크기와 색으로만 선다', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
+  const sp = container.querySelector('[data-testid="speak"]')!;
+  expect(sp.className).not.toMatch(/animate-(pulse|breathe|twinkle|bounce|ping)/);
+});
+
+test('스피커를 눌러야 단서가 난다 — 슬롯 1은 낱말', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('시냇물');
+});
+
+test('찾는 낱말을 버스에 올린다 — 무대가 그 자리를 비우는 신호다', () => {
+  render(<ListenAndFind questions={QS} />);
+  expect(activeWordIn(getAppendixProgress(), 1)).toBe('a');
+});
+
+test('맞히면 그 낱말이 **그 장의** 자리에 오른다 — 무대에 색이 찬다', () => {
+  const { container } = render(<ListenAndFind questions={QS} slotIndex={1} />);
   pickText(container, '시냇물');
-  expect(getAppendixProgress().solvedWordIds).toContain('a');
+  expect(solvedWordsIn(getAppendixProgress(), 1)).toContain('a');
+});
+
+/**
+ * 🔴 진행은 **장마다 따로**다(2026-08-06 · 편집장 "왜 사전에 사진이 선택되어 있는 거야").
+ *    전역 하나로 두면 슬롯 1을 끝낸 아이가 슬롯 2를 펼쳤을 때 다섯 칸이 이미 꽉 차 있다.
+ */
+test('한 장에서 모은 것이 다른 장의 자리를 채우지 않는다', () => {
+  const { container } = render(<ListenAndFind questions={QS} slotIndex={1} />);
+  pickText(container, '시냇물');
+  expect(solvedWordsIn(getAppendixProgress(), 1)).toContain('a');
+  expect(solvedWordsIn(getAppendixProgress(), 2)).toHaveLength(0);
 });
 
 test('오답은 버스에 안 오른다 — 무대가 잘못 채워지면 진행 표시가 거짓이 된다', () => {
-  const { container } = render(<ListenAndFind questions={QS} />);
+  const { container } = render(<ListenAndFind questions={QS} slotIndex={1} />);
   pickText(container, '둥지');
-  expect(getAppendixProgress().solvedWordIds).toHaveLength(0);
+  expect(solvedWordsIn(getAppendixProgress(), 1)).toHaveLength(0);
 });
 
 test('문항이 없으면 아무것도 그리지 않는다', () => {
@@ -201,23 +219,25 @@ const PAGES = [
 test('정답을 맞히면 책의 그 문장과 쪽이 뜬다 — "내 책"이라는 주장의 증거', () => {
   const { container } = render(<ListenAndFind questions={QS} pages={PAGES} />);
   pickText(container, '시냇물');
-  expect(container.querySelector('[data-testid="book-quote"]')!.textContent)
+  expect(container.querySelector('[data-testid="book-sentence"]')!.textContent)
     .toBe('시냇물이 졸졸 흘렀어요.');
   expect(container.querySelector('[data-testid="book-quote-page"]')!.textContent)
     .toContain('3쪽');
 });
 
-test('책에서 못 찾으면 조용히 뜻풀이로 돌아간다 — 없는 문장을 지어내지 않는다', () => {
+/** 🔴 슬롯 1은 뜻으로 물러서지 않는다(2026-08-06) — 뜻의 집은 슬롯 2다. 낱말 글자만 남는다. */
+test('슬롯 1: 책에서 못 찾으면 낱말만 크게 선다 — 없는 문장을 지어내지 않고, 뜻도 말하지 않는다', () => {
   const { container } = render(<ListenAndFind questions={QS} pages={[{ number: 3, content: '숲이 조용했어요.' }]} />);
   pickText(container, '시냇물');
-  expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
-  expect(container.textContent).toContain('뜻이에요');
+  expect(container.querySelector('[data-testid="book-sentence"]')).toBeNull();
+  expect(container.textContent).not.toContain('뜻이에요');
+  expect(container.textContent).toContain('시냇물');
 });
 
-test('본문을 안 넘기면 뜻풀이로 물러선다 — 복원 경로에서 pages가 없을 수 있다', () => {
-  const { container } = render(<ListenAndFind questions={QS} />);
+test('슬롯 2: 본문을 안 넘기면 뜻풀이로 물러선다 — 복원 경로에서 pages가 없을 수 있다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
   pickText(container, '시냇물');
-  expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
+  expect(container.querySelector('[data-testid="book-cloze"]')).toBeNull();
   expect(container.textContent).toContain('뜻이에요');
 });
 
@@ -263,14 +283,6 @@ test('낱말이 곧 문장 전체면 빈칸 없이 문장 그대로 — 채울 �
  * 규칙은 "항상 gloss"가 아니라 **"아이가 아직 못 들은 쪽"** 이다.
  * 낱말·gloss 둘 다 씨딩돼 있어(`appendixAudio.ts`) 어느 쪽을 울려도 유저당 실비는 0이다.
  */
-test('슬롯 1: 단서가 낱말이었으니 정답 순간엔 뜻을 들려준다', () => {
-  const { container } = render(<ListenAndFind questions={QS} slotIndex={1} />);
-  playSpy.mockClear();
-  pickText(container, '시냇물');
-  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
-  expect(playSpy).not.toHaveBeenCalledWith('시냇물');
-});
-
 test('슬롯 2: 단서가 이미 뜻이었으니 정답 순간엔 낱말을 들려준다 — 같은 말을 두 번 하지 않는다', () => {
   const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />);
   playSpy.mockClear();
@@ -288,11 +300,11 @@ test('오답은 그 카드의 낱말을 읽어줄 뿐 — 뜻풀이가 새어 �
   expect(playSpy).not.toHaveBeenCalledWith('시냇물의 뜻이에요.');
 });
 
-test('낱말 단서(word)는 종전 그대로 문장을 보여준다 — 빈칸은 슬롯 2의 것이다', () => {
+test('슬롯 1은 문장을 하이라이트로 보여준다 — 빈칸은 슬롯 2의 것이다', () => {
   const { container } = render(<ListenAndFind questions={QS} slotIndex={1} pages={PAGES} />);
   pickText(container, '시냇물');
   expect(container.querySelector('[data-testid="cloze-blank"]')).toBeNull();
-  expect(container.querySelector('[data-testid="book-quote"]')!.textContent).toBe('시냇물이 졸졸 흘렀어요.');
+  expect(container.querySelector('[data-testid="book-sentence"]')!.textContent).toBe('시냇물이 졸졸 흘렀어요.');
 });
 
 /**
@@ -302,19 +314,23 @@ test('낱말 단서(word)는 종전 그대로 문장을 보여준다 — 빈칸�
  */
 const TTS = { storyId: 'story-1', childName: '지우' };
 
-test('문장 단서: 스피커가 책 문장을 스토리 스코프로 읽어준다', () => {
+test('슬롯 1: 스피커는 **낱말**을 읽는다 — 문장이 아니다(편집장 지시 2026-08-06)', () => {
   const { container } = render(
-    <ListenAndFind questions={QS} clue="sentence" slotIndex={1} pages={PAGES} tts={TTS} />,
+    <ListenAndFind questions={QS} clue="word" slotIndex={1} pages={PAGES} tts={TTS} />,
   );
-  expect(container.textContent).toContain('문장에 나온 낱말을 찾아 봐');
+  expect(container.textContent).toContain('듣고 골라 봐');
   playSpy.mockClear();
   fireEvent.click(container.querySelector('[data-testid="speak"]')!);
-  expect(playSpy).toHaveBeenCalledWith('시냇물이 졸졸 흘렀어요.', { scoped: true });
+  expect(playSpy).toHaveBeenCalledWith('시냇물');
 });
 
-test('문장 단서: 정답 순간 찾아낸 낱말이 문장 안에서 칠해지고, 소리는 뜻을 가르친다', () => {
+/**
+ * 🔴 슬롯 1의 보상 = **책 문장**(편집장 지시 2026-08-06: "성벽 카드를 누르면 그 동화책에서
+ *    나왔던 문장을 읽어주는 거야. 여기서는 이 단어의 뜻을 말하는 게 아니야").
+ */
+test('슬롯 1: 정답 카드를 누르면 그 책 문장을 읽어주고 화면에도 세운다', () => {
   const { container } = render(
-    <ListenAndFind questions={QS} clue="sentence" slotIndex={1} pages={PAGES} tts={TTS} />,
+    <ListenAndFind questions={QS} clue="word" slotIndex={1} pages={PAGES} tts={TTS} />,
   );
   playSpy.mockClear();
   pickText(container, '시냇물');
@@ -322,31 +338,51 @@ test('문장 단서: 정답 순간 찾아낸 낱말이 문장 안에서 칠해�
   expect(container.querySelector('[data-testid="sentence-hit"]')!.textContent).toBe('시냇물');
   // 빈칸(슬롯 2의 놀이)이 아니라 하이라이트다 — 이미 답을 찾았으니 감출 것이 없다.
   expect(container.querySelector('[data-testid="cloze-blank"]')).toBeNull();
-  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
+  expect(playSpy).toHaveBeenCalledWith('시냇물이 졸졸 흘렀어요.', { scoped: true });
 });
 
-test('문장이 없으면 낱말 단서로 물러선다 — 활동이 막히지 않는다', () => {
+test('슬롯 1: 뜻은 소리로도 글자로도 나오지 않는다 — 뜻의 집은 슬롯 2다', () => {
   const { container } = render(
-    <ListenAndFind questions={QS} clue="sentence" slotIndex={1}
-      pages={[{ number: 3, content: '숲이 조용했어요.' }]} tts={TTS} />,
+    <ListenAndFind questions={QS} clue="word" slotIndex={1} pages={PAGES} tts={TTS} />,
   );
-  expect(container.textContent).toContain('듣고 골라 봐');
-  expect(container.textContent).not.toContain('문장에 나온 낱말을 찾아 봐');
+  playSpy.mockClear();
+  pickText(container, '시냇물');
+  expect(playSpy).not.toHaveBeenCalledWith('시냇물의 뜻이에요.');
+  expect(container.textContent).not.toContain('시냇물의 뜻이에요');
 });
 
 test('스토리 스코프가 없으면 문장을 읽지 않는다 — 이름 문장이 전역 캐시로 새면 안 된다(P0-4)', () => {
   const { container } = render(
-    <ListenAndFind questions={QS} clue="sentence" slotIndex={1} pages={PAGES} />,
+    <ListenAndFind questions={QS} clue="word" slotIndex={1} pages={PAGES} />,
   );
-  expect(container.textContent).toContain('듣고 골라 봐');
   playSpy.mockClear();
-  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
-  expect(playSpy).toHaveBeenCalledWith('시냇물', { scoped: false });
+  pickText(container, '시냇물');
+  // 글자로는 그대로 뜨지만 소리는 나지 않는다.
+  expect(container.querySelector('[data-testid="book-sentence"]')).toBeTruthy();
+  expect(playSpy).not.toHaveBeenCalled();
 });
 
+/**
+ * 🔴 슬롯 2 = **그림으로 고른다**(편집장 결정 2-A · 2026-08-06). 글자가 카드에 없어야
+ *    1장과 다른 판이 되고, 글 못 읽는 4세가 온전히 제 힘으로 푼다.
+ */
+test('슬롯 2: 보기 카드에 글자가 없다 — 그림으로 고른다', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />,
+  );
+  for (const card of cards(container)) {
+    expect(card.textContent?.trim()).toBe('');
+    expect(card.querySelector('img')).toBeTruthy();
+  }
+});
+
+test('슬롯 1: 보기 카드에는 글자가 남는다 — 통글자 학습의 자리다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="word" slotIndex={1} />);
+  expect(cards(container).some((c) => c.textContent?.includes('시냇물'))).toBe(true);
+});
 
 test('정답에만 반짝인다 — 오답은 벌도 축포도 없다(불변식 2)', () => {
-  const { container } = render(<ListenAndFind questions={QS} active />);
+  const { container } = render(<ListenAndFind questions={QS} />);
   pickText(container, '둥지'); // 오답
   expect(confettiSpy).not.toHaveBeenCalled();
   pickText(container, '시냇물'); // 정답
@@ -373,21 +409,20 @@ test('정답을 맞혀도 화면을 덮는 오버레이가 열리지 않는다 �
 });
 
 /**
- * 🔴 상자는 고정, **그림만 안에서** 커진다. 상자째 키우면 변형이 조상의 스크롤 범위에 더해져
- *    폰 4→19px · 데스크탑 0→119px로 넘쳤다(실측 2026-08-05). 바깥 상자의 `overflow-hidden`이
- *    그 경로를 끊는다 — 이 두 줄이 함께 있어야 연출이 종이를 안 넘는다.
+ * 🔴 **맞힌 그림은 저 혼자 움직이지 않는다**(결정 1-B · 2026-08-06).
+ *    이력: 전체화면 포털 → 제자리 1.6배 확대(D3-A) → **둘 다 폐기**. 아이가 아무것도 안 했는데
+ *    화면이 움직이는 것을 이 개편에서 전부 없앴고, 변형은 늘어나지 않는 종이에서 넘침으로도
+ *    잡혔다(실측: 데스크탑 +4 · 폰 +21). 크기만 커지고 **가만히** 선다.
  */
-test('맞힌 그림은 제자리에서 부풀었다 내려앉는다 — 바깥 상자는 고정이라 페이지를 안 넘는다', async () => {
+test('맞힌 그림은 커지되 움직이지 않는다 — 확대 연출 폐지', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
   pickText(container, '시냇물');
-  const box = () => container.querySelector('[data-testid="solved-word-art"]')!;
-  const inner = () => container.querySelector('[data-testid="solved-word-art-inner"]')!;
-  expect(box().className).toContain('overflow-hidden'); // 넘칠 경로를 끊는 줄
-  expect(box().className).toContain('h-14');            // 상자 크기는 안 변한다
-  expect(inner().className).toContain('scale-[1.6]');
-  await new Promise((r) => setTimeout(r, 120));
-  expect(inner().className).toContain('scale-100');
-  expect(box().className).toContain('h-14');            // 부푼 뒤에도 상자는 그대로
+  const box = container.querySelector('[data-testid="solved-word-art"]')!;
+  expect(box.className).toContain('h-24');      // 넓은 페이지 보상 크기(2026-08-06 확대)
+  expect(box.className).toContain('overflow-clip'); // hidden은 스크롤 컨테이너를 만든다
+  expect(box.className).not.toMatch(/scale-|transition-transform|animate-/);
+  // 안쪽 래퍼는 연출과 함께 사라졌다 — 빈 블록이 디센더 4px을 만들고 있었다.
+  expect(container.querySelector('[data-testid="solved-word-art-inner"]')).toBeNull();
 });
 
 test('그림을 직접 탭하면 그때는 크게 열린다 — 확대 기능 자체는 살아 있다', () => {

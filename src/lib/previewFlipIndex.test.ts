@@ -65,7 +65,7 @@ test("shouldOpenPaywallOnNext: 결제 완료면 어느 페이지에서도 모달
 import { APPENDIX_PAGE_COUNT, STORYBOOK_PAGE_COUNT, TOTAL_BOOK_PAGES } from "./storyConstants.ts";
 
 test("상수 분리: 총 페이지 = 본문 + 부록. 본문 수는 부록 때문에 바뀌지 않는다(S7)", () => {
-  assert.equal(APPENDIX_PAGE_COUNT, 5);
+  assert.equal(APPENDIX_PAGE_COUNT, 4);
   assert.equal(TOTAL_BOOK_PAGES, STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT);
 });
 

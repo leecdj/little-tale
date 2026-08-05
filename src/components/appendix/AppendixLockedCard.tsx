@@ -30,8 +30,11 @@ export interface AppendixLockedCardProps {
  *    **왼쪽 면이 이미 그 삽화**다. 같은 그림이 한 화면에 두 번 뜨면 파는 게 뭔지 흐려진다.
  *
  * ## 그래서 지금 (편집장 지시 "그림 필요없잖아 · 낱말 카드가 빛나거나")
- * 화면에 남는 건 **아이의 낱말 다섯**뿐이다. 잠금은 자물쇠(금지)가 아니라 **아직 안 켜진 불**로
- * 말한다 — 빛이 카드를 왼쪽부터 하나씩 훑고 지나간다(§6 `twinkle`, stagger). 예고지 거부가 아니다.
+ * 화면에 남는 건 **아이의 낱말 다섯**뿐이다.
+ *
+ * 🔴 **빛(twinkle)은 껐다**(편집장 지시 2026-08-06 — "저기는 다섯 개 그림이 너무 요란스럽게
+ *    움직여, CTA 화면인데 너무 크게 움직이고"). 파는 화면에서 상품이 흔들리면 예고가 아니라
+ *    소음이다. 다섯은 이제 **가만히** 선다 — 무엇이 잠겼는지는 아래 데모가 말한다.
  *
  * 문구도 부록만 팔지 않는다: `낱말놀이 4개 열기 · ₩9,900`은 **부록이 9,900원**으로 읽혔는데
  * 실제로는 책과 한 묶음이다. 남은 쪽수와 낱말놀이 수를 **둘 다** 세어 준다.
@@ -59,8 +62,7 @@ export function AppendixLockedCard({
           <li
             key={w.id}
             data-testid="locked-word-art"
-            style={{ animationDelay: `${i * 260}ms` }}
-            className="relative aspect-square rounded-xl animate-twinkle motion-reduce:animate-none"
+            className="relative aspect-square rounded-xl"
           >
             <WordArtZoom wordId={w.id} word={w.word} className="h-full w-full" borderColor={pieceColor(i)} />
           </li>

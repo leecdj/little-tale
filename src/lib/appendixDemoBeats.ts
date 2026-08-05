@@ -76,26 +76,28 @@ export const DEMO_QUOTE = {
 } as const;
 
 /**
- * 슬롯 5(질문하기)가 이 낱말에 대해 실제로 만드는 질문.
- * `talkQuestionFor(TALK_PROMPTS[2], '', { word: '폭신한', pos: '형용사' })`의 반환값이다 —
- * 형용사 틀("우리 곁에서 N 것을 같이 찾아볼까?")이 골라진 결과.
- * 랜딩엔 아이 이름이 없으므로 이름 없는 형태가 맞다.
+ * 마지막 장(질문하기)이 이 낱말에 대해 실제로 만드는 질문.
+ * `talkQuestionFor(promptForWord(entry), '', …)`의 반환값이다 — 형용사라 **찾아오기** 갈래가
+ * 골라진 결과. 랜딩엔 아이 이름이 없으므로 이름 없는 형태가 맞다.
+ *
+ * 🔴 2026-08-06에 이 장이 **인출 시험 → 집에서 찾아오기**로 바뀌면서 문구도 함께 옮겼다
+ *    (근거 = `parentTalk.ts` 머리 주석). 위 테스트가 생성기와의 일치를 매번 대조한다.
  */
 export const DEMO_TALK = {
-  /** `TALK_PROMPTS[2].label` */
-  label: '내 삶과 잇기',
-  question: '우리 곁에서 폭신한 것을 같이 찾아볼까?',
+  /** 갈래는 **낱말의 품사**가 정한다(`promptForWord`) — 폭신한 = 형용사 → 찾아오기. */
+  label: '찾아오기',
+  question: '집에서 폭신한 것을 하나만 찾아와 볼까?',
 } as const;
 
 /**
- * 네 비트 — 부록 다섯 장 중 **넷**이다.
+ * 네 비트 = 부록 **전부**다(2026-08-06).
  *
- * 🔴 슬롯 4(기억하기)를 뺀 이유: 1·2·4는 **같은 엔진**이고 단서만 다르다
- *    (`appendixPages.tsx`의 `ACTIVITY_CLUE`). 화면이 슬롯 1과 똑같은 카드 3장 그리드라
- *    랜딩에 나란히 두면 같은 그림을 두 번 보여주는 셈이 된다. 8초 안에서 그건 낭비다.
+ * 종전엔 다섯 장 중 넷만 골라 왔다 — 슬롯 4(기억하기/낱말 쓰기)가 슬롯 1과 같은 화면이라
+ * 랜딩에서 같은 그림을 두 번 보여주는 셈이었기 때문이다. 이제 그 장이 제품에서 사라져
+ * **랜딩이 부록의 전부를 보여준다**(고르지 않았다 = 빠뜨린 것이 없다).
  *
  * `title`은 `appendixJourney.ts`의 장 이름, `cue`는 `ListenAndFind`의 `clueLabel` /
- * 슬롯 5는 `TALK_PROMPTS`의 label. 전부 화면에 실제로 뜨는 문자열이다.
+ * 슬롯 4는 `TALK_PROMPTS`의 label. 전부 화면에 실제로 뜨는 문자열이다.
  */
 export interface DemoBeat {
   /** 부록 슬롯 번호 — 레일 표시와 테스트 대조에 쓴다 */
@@ -108,7 +110,7 @@ export const DEMO_BEATS: readonly DemoBeat[] = [
   { slot: 1, title: '듣고 찾기', cue: '듣고 골라 봐' },
   { slot: 2, title: '뜻 알기', cue: '무슨 낱말일까요' },
   { slot: 3, title: '글자 쌓기', cue: '앞에서부터 차례로 눌러 봐' },
-  { slot: 5, title: '질문하기', cue: DEMO_TALK.label },
+  { slot: 4, title: '질문하기', cue: DEMO_TALK.label },
 ];
 
 /** 부록 그림 경로 — `wordArt.ts`의 `wordArtSrc`와 같은 규칙(public/ 아래라 절대경로). */

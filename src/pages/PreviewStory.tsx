@@ -38,7 +38,7 @@ import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/sele
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
-import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
+import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
 import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
@@ -645,13 +645,20 @@ const PreviewStory = () => {
         // [P0 2026-08-04] 지시문이 null이면 **본문으로 폴백**한다 — 없으면 그 페이지는 자동 복구
         // 필터에서도, 수동 재시도에서도 빠져 영구히 안 그려진다(그 책은 공유 자격도 못 채운다).
         // 읽는 쪽에서 채우므로 이미 null로 저장된 기존 책도 그 자리에서 되살아난다.
-        let loaded = dbPages.map((p) => ({
-          number: p.pageNumber,
-          content: p.content,
-          imagePrompt: resolvePageImagePrompt(p),
-          imageUrl: p.imageUrl || undefined,
-          isGeneratingImage: false,
-        }));
+        // [대기 ≠ 실패 2026-08-06] 그릴 예정인 페이지(지시문 있고 그림 없음)는 **처음부터 대기**로
+        // 세운다. false로 두면 생성 착수 전까지 — 특히 결제 후 본문 배달(deliverPaidText, 최대 수 분)을
+        // 기다리는 동안 — BookPages 마지막 분기(실패 화면 + "다시 그리기")가 새어 나온다.
+        // 착수 못 한 채 끝나는 경우의 플래그 회수는 generateAllImages 배치 종료 정리가 맡는다.
+        let loaded = dbPages.map((p) => {
+          const imagePrompt = resolvePageImagePrompt(p);
+          return {
+            number: p.pageNumber,
+            content: p.content,
+            imagePrompt,
+            imageUrl: p.imageUrl || undefined,
+            isGeneratingImage: !!imagePrompt && !p.imageUrl,
+          };
+        });
         // 🔴 2겹 안전장치 — DB가 비었는데 이 탭에 사본이 남아 있으면 그걸 쓴다.
         // ⚠️ ADR-0019(C안: 본문은 서버가 보관·결제 후 배달)로 이관하면 sessionStorage 본문
         //    자체가 사라지므로 **이 폴백은 제거 대상**이다. 지금은 결제 유실을 막는 핫픽스.
@@ -668,13 +675,17 @@ const PreviewStory = () => {
             const sameBook = canRestoreFromSession(cached?.storyId, routeStoryId);
             if (cached?.pages?.length && sameBook) {
               console.warn("[preview] DB pages 비어 있음 — 세션 사본으로 복구", cached.pages.length);
-              loaded = cached.pages.map((p) => ({
-                number: p.pageNumber,
-                content: p.content,
-                imagePrompt: resolvePageImagePrompt(p),
-                imageUrl: undefined,
-                isGeneratingImage: false,
-              }));
+              loaded = cached.pages.map((p) => {
+                const imagePrompt = resolvePageImagePrompt(p);
+                return {
+                  number: p.pageNumber,
+                  content: p.content,
+                  imagePrompt,
+                  imageUrl: undefined,
+                  // 위 DB 매핑과 같은 계약(대기 ≠ 실패) — 사본 복구 직후도 실패 화면이 새면 안 된다.
+                  isGeneratingImage: !!imagePrompt,
+                };
+              });
               if (cached.title) setStoryTitle(cached.title);
             }
           } catch {
@@ -879,6 +890,16 @@ const PreviewStory = () => {
     if (theaterPieces.length === 0) return;
     saveTheaterPieces(routeStoryId && routeStoryId !== "current" ? routeStoryId : sessionStorage.getItem("dbStoryId"), theaterPieces);
   }, [theaterPieces, routeStoryId]);
+  /**
+   * [조각 극장] 카드 아트 **사전 디코드** (편집장 지시 2026-08-06 — "사전에 저장해서 바로 뜨게").
+   * 무대가 뜨고 나서야 webp를 받기 시작하면 첫 열람에서 조각이 한 장씩 늦게 도착한다
+   * (동시 공개 게이트 1.5s 상한 초과 시 순차 팝인 — `useSetReveal` 주석). 조각이 확정되는
+   * 즉시 디코드까지 마쳐 두면 무대 첫 프레임부터 5장이 함께 선다. 실패는 무해(기존
+   * onError 재시도·글리프 폴백이 그대로 받는다) — 그래서 결과를 기다리지 않는다.
+   */
+  useEffect(() => {
+    for (const url of theaterArtUrls(theaterPieces)) void preloadDecoded(url);
+  }, [theaterPieces]);
   /**
    * 무대 색·글리프 폴백용 테마.
    *
@@ -1201,26 +1222,35 @@ const PreviewStory = () => {
 
     if (!isMountedRef.current) { genInFlightRef.current = false; return; }
 
+    // 아래 정리·토스트·재시도 분기가 전부 **같은 술어**를 본다 — 갈라지면 "끝났다"고 말해 놓고
+    // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
+    const willRetry = genPendingRef.current || (failed > 0 && retryPassRef.current < 2);
+
     // [대기열 표시] 배치가 세운 플래그 정리 — 그림도 못 받았고 아직 켜져 있는 페이지를 내린다.
     // ⚠️ `inFlightPagesRef`에 남은 번호는 건드리지 않는다: 수동 재시도·다른 배치가 **지금
     //    그리고 있는** 페이지라, 여기서 끄면 진행 중인 그림이 실패 화면으로 뒤집힌다.
-    setStoryPages((prev) =>
-      prev.map((p) =>
-        queuedNumbers.has(p.number) &&
-        p.isGeneratingImage &&
-        !p.imageUrl &&
-        !inFlightPagesRef.current.has(p.number)
-          ? { ...p, isGeneratingImage: false }
-          : p,
-      ),
-    );
+    // ⚠️ [대기 ≠ 실패 2026-08-06] 재시도 패스가 예약돼 있으면(`willRetry`) 내리지 **않는다** —
+    //    내리면 8초 창 동안 실패 화면("다시 그리기")이 떴다가 다음 패스 시작에 대기로 되돌아가는
+    //    깜빡임이 생긴다. 예약된 재시도는 실패가 아니라 대기다. 다음 패스가 같은 스코프
+    //    (scopeTargetsForFree)로 다시 세우므로 잔여 플래그는 그 배치의 정리가 회수한다.
+    if (!willRetry) {
+      setStoryPages((prev) =>
+        prev.map((p) =>
+          queuedNumbers.has(p.number) &&
+          p.isGeneratingImage &&
+          !p.imageUrl &&
+          !inFlightPagesRef.current.has(p.number)
+            ? { ...p, isGeneratingImage: false }
+            : p,
+        ),
+      );
+    }
 
-    // 아래 재시도 분기와 **같은 술어**를 한 번만 계산한다 — 갈라지면 "끝났다"고 말해 놓고
-    // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
-    const willRetry = genPendingRef.current || (failed > 0 && retryPassRef.current < 2);
     setImageGenStats((prev) => ({ ...prev, status: "done", exhausted: !willRetry }));
 
-    if (failed > 0) {
+    // [대기 ≠ 실패 2026-08-06] 실패 토스트도 재시도 소진 후에만 — 자동 재시도로 곧 채워질 것을
+    // "건너뛰었어요"라고 알리면 대기 화면과 모순된 신호가 된다(아래 err_image 게이트와 같은 근거).
+    if (failed > 0 && !willRetry) {
       toast({
         title: "일부 삽화를 건너뛰었어요",
         description: succeeded > 0
@@ -1237,7 +1267,7 @@ const PreviewStory = () => {
        * 곧 채워질 일시적 실패까지 경보가 되어, 정작 Gemini 지갑이 말라 전면 429가 된 날과
        * 구분이 안 된다. 재시도를 다 쓰고도 실패한 것 = 사용자가 끝내 못 본 그림이다.
        */
-      if (!willRetry) trackFunnel("err_image");
+      trackFunnel("err_image");
     }
 
     genInFlightRef.current = false;
@@ -1335,8 +1365,12 @@ const PreviewStory = () => {
       //   함수형 업데이트 패턴으로 라이브 플래그를 보존한다 — 함수형 업데이트는 큐 순서로
       //   체이닝되므로 배치·지연 타이밍과 무관하게 prev가 974/990의 라이브 상태를 담는다.
       //   fg=1~FREE_PREVIEW_PAGES, bg=(FREE+1)~STORYBOOK_PAGE_COUNT라 번호 겹침 없음.
+      // [대기 ≠ 실패 2026-08-06] 배달된 유료 페이지는 삽화 착수 전까지 **대기**로 세운다 — 이 함수는
+      // 결제 후 전용이라 전부 곧 generateAllImages 대상이다. false로 병합하면 dbCompleteStory 왕복
+      // 등 착수까지의 틈에 실패 화면("다시 그리기")이 샌다(DB 로드 매핑과 같은 계약).
+      const bgPending = bg.map((r) => (r.imagePrompt && !r.imageUrl ? { ...r, isGeneratingImage: true } : r));
       setStoryPages((prev) => {
-        const live = mergePagesByNumber(prev, bg);
+        const live = mergePagesByNumber(prev, bgPending);
         storyPagesRef.current = live;
         return live;
       });
@@ -1442,6 +1476,12 @@ const PreviewStory = () => {
           if (isMountedRef.current) setPreviewTextGen("error");
         }
       }
+      // 🔴 [검수 2026-08-06] 배달분 이미지 생성 트리거 — deliverPaidText는 새 페이지를
+      // "대기(isGeneratingImage:true)"로 병합하므로, 이 호출이 없으면 그 페이지들은 어떤
+      // 배치에도 안 걸린 채 영구 로더가 된다(수동 "다시 그리기" 버튼은 실패 분기에만 있다).
+      // deliverPaidText의 다른 두 호출부(retryBackgroundText·completePaidBookInBackground)와
+      // 같은 후속 계약. 부분 배달(1차 성공분)도 이미지가 이어지도록 catch 밖에서 무조건 실행.
+      if (isMountedRef.current) void generateAllImages(storyPagesRef.current);
     }
   }, [callGenerateStoryPages, deliverPaidText, toast]);
 
@@ -2547,19 +2587,12 @@ const PreviewStory = () => {
   // 🔒 힌트 — '다음'이 결제 유도(모달)를 열 때만. 정책상 CTA 페이지(lastFreeFlipPage 초과)에서 발화.
   const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips);
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
-  /**
-   * 지금 펼친 부록 슬롯(1~5) — 아니면 null.
-   *
-   * 🔴 이 값이 있어야 **부록 음성이 그 장에서만 울린다.** react-pageflip은 모든 리프를 DOM에
-   *    상주시키므로, 활동 컴포넌트는 아이가 부록을 열지 않아도 마운트돼 있다. 그래서 종전에는
-   *    책에 들어서는 순간 슬롯 1·2·4의 자동재생이 **동시에** 터졌다(실측: 조작 0회에
-   *    generate-tts 30건, 낱말·뜻풀이가 겹쳐 들림). 상세 = `ListenAndFind`의 `active`.
+  /*
+   * 🔴 `activeAppendixSlot`은 **없앴다**(2026-08-06). 그 값의 유일한 쓰임은 "펼쳐진 장에서만
+   *    자동재생이 울리게" 하는 게이트였는데, 부록에서 **자동재생 자체가 사라졌다**
+   *    (편집장 지시 "소리는 버튼을 눌러야만 나온다"). 소리는 아이가 스피커·카드를 누를 때만
+   *    나므로 안 보이는 리프는 말할 일이 없다 — 게이트가 지킬 것이 없어졌다.
    */
-  const activeAppendixSlot = useMemo(() => {
-    if (!hasAppendix) return null;
-    const slot = readStoryPage - appendixEntryPage(STORYBOOK_PAGE_COUNT) + 1;
-    return slot >= 1 && slot <= APPENDIX_PAGE_COUNT ? slot : null;
-  }, [hasAppendix, readStoryPage]);
   const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
 
   // 읽던 위치를 모드 무관 좌표로 보관. deps에 mobileSpread를 넣지 않는 게 핵심 —
@@ -3045,11 +3078,9 @@ const PreviewStory = () => {
                           appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
                           // 잠긴 칸은 결제가 아니라 **안내** — 읽기 위치 바의 잠긴 칸과 같은 손잡이(결정 A-1).
                           onLockedSlot: () => setAppendixLockedOpen(true),
-                          // 펼친 장에서만 낱말 소리가 나게 — 없으면 진입에서 세 슬롯이 동시에 말한다.
-                          activeSlot: activeAppendixSlot,
                           // 잠금 카드 문구가 "책이랑 같이"를 수량으로 말한다 — 부록만 파는 것처럼 안 읽히게.
                           lockedPageCount,
-                          /* 슬롯 1 문장 듣기의 TTS 스코프 — childName이 있어야 이름 문장이
+                          /* 슬롯 1 보상(책 문장 낭독)의 TTS 스코프 — childName이 있어야 이름 문장이
                              전역 q9/가 아니라 이 스토리 폴더로 간다(P0-4 · appendixPages 주석). */
                           tts: { storyId: sessionStorage.getItem("dbStoryId"), childName: authorName },
                         })
@@ -3411,13 +3442,15 @@ const PreviewStory = () => {
 
                 {/* 보조 액션 — PDF 저장을 걷어낸 뒤(2026-08-04) 공유 하나만 남았다.
                     2열 그리드를 그대로 두면 반쪽 버튼이 왼쪽에 붙어 잘린 레이아웃처럼 보이므로
-                    전폭으로 되돌린다. 위계는 위 CTA와 **크기**로 유지된다(h-12 vs h-11). */}
+                    전폭으로 되돌린다. 위계는 위 CTA와 **높이·굵기**로 유지된다(h-12 extrabold vs
+                    h-11 semibold). 글자 크기는 위 "내 책장에서 보기"(size lg=text-base)와 동일
+                    — 전폭 버튼 두 개가 세로로 붙는데 글자만 작으면 오조립처럼 읽힌다(편집장 2026-08-06). */}
                 {/* [F9] 공유 — 한 번 눌러 링크가 손에 들어온다. 다이얼로그·경고문 없음(설계 §10). */}
                 <Button
                   variant="outline"
                   onClick={handleShare}
                   disabled={isSharing || isRevoking}
-                  className="w-full rounded-full h-11 text-[13px] font-semibold"
+                  className="w-full rounded-full h-11 text-base font-semibold"
                 >
                   {isSharing ? (
                     <Loader2 className="w-4 h-4 mr-1 animate-spin shrink-0" aria-hidden />

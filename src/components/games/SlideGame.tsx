@@ -28,7 +28,7 @@ import { BurstFx, type Burst } from "./BurstFx";
 import { heroRim } from "./spriteLegibility";
 import { SkipButton } from "./SkipButton";
 import { GAME_FULLBG_SRC, type SlideArt } from "./gameAssets";
-import { cutoutSprite } from "./spriteCutout";
+import { cutoutPortraitSprite } from "./spriteCutout";
 import { unlockGameAudio, sfxStar, sfxClear, startSlideWind } from "./gameAudio";
 import { startGameMusic, stopGameMusic, setMusicIntensity, setMusicTempo } from "./gameMusic";
 
@@ -177,7 +177,7 @@ export const SlideGame = memo(({ active = true, onClear, onSkip, characterSrc, s
   useEffect(() => {
     if (!characterSrc) return;
     let alive = true;
-    void cutoutSprite(characterSrc).then((r) => {
+    void cutoutPortraitSprite(characterSrc).then((r) => {
       if (alive) setHero({ src: r.src, aspect: r.aspect, ok: r.ok });
     });
     return () => {

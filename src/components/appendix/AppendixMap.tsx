@@ -18,6 +18,14 @@ export interface AppendixMapProps {
   onSlotSelect?: (slot: number) => void;
   /** 이 지도가 서 있는 장 — 제자리로 가는 버튼을 만들지 않는다(레일과 같은 규율). */
   currentSlot?: number;
+  /**
+   * 페이지가 넉넉한가(`isRoomyPage`) — 뷰포트가 아니라 **페이지 한 변**이 기준이다.
+   *
+   * 🔴 장이 다섯에서 넷으로 줄면서 이 지도에 세로가 한 칸분 남았다(편집장 지시 2026-08-06:
+   *    "4단계로 줄어드니까 데스크탑은 스페이싱을 더 주고 글자 크기를 더 키우든가 해야 합니다").
+   *    남은 자리를 여백과 글자에 돌려준다 — 폰은 종전 그대로다(거기선 세로가 여전히 빠듯하다).
+   */
+  roomy?: boolean;
 }
 
 /**
@@ -44,7 +52,7 @@ const NUDGE_BEFORE_CTA = 1;
  * 잠긴 문은 **흐리지 않는다** — 흐림은 "품질이 낮다"는 신호다(§7.2 ③).
  * 잠긴 문을 탭하면 부정음·거부 문구 없이 곧장 결제 안내가 선다(위 NUDGE 주석).
  */
-export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSelect, currentSlot }: AppendixMapProps) {
+export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSelect, currentSlot, roomy = false }: AppendixMapProps) {
   const [knocks, setKnocks] = useState(0);
   const solved = new Set(solvedSlots);
 
@@ -68,26 +76,27 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
         return (
           <li key={s.index} className="flex items-stretch gap-2.5">
             {/* 길 — 번호 매듭과, 다음 매듭으로 이어지는 선. 선은 자리를 먹는 유일한 세로 여백이다. */}
-            <div className="flex w-8 shrink-0 flex-col items-center">
+            <div className={cn("flex shrink-0 flex-col items-center", roomy ? "w-11" : "w-8")}>
               <span
                 data-testid="map-node"
                 aria-hidden
                 className={cn(
-                  "grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 text-[12px] font-bold tabular-nums",
+                  "grid shrink-0 place-items-center rounded-full border-2 font-bold tabular-nums",
+                  roomy ? "h-11 w-11 text-base" : "h-8 w-8 text-[12px]",
                   isDone ? "text-white" : "bg-card text-muted-foreground",
                 )}
                 style={{ borderColor: color, backgroundColor: isDone ? color : undefined }}
               >
-                {isDone ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                {isDone ? <Check className={roomy ? "h-6 w-6" : "h-4 w-4"} strokeWidth={3} aria-hidden />
                   : unlocked ? s.index
-                  : <Lock className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />}
+                  : <Lock className={roomy ? "h-5 w-5" : "h-3.5 w-3.5"} strokeWidth={2.5} aria-hidden />}
               </span>
               {i < slots.length - 1 && (
                 <span
                   data-testid="map-link"
                   data-lit={String(isDone)}
                   aria-hidden
-                  className={cn("w-1 min-h-1.5 flex-1 rounded-full", !isDone && "bg-border")}
+                  className={cn("min-h-1.5 flex-1 rounded-full", roomy ? "w-1.5" : "w-1", !isDone && "bg-border")}
                   style={isDone ? { backgroundColor: color } : undefined}
                 />
               )}
@@ -100,25 +109,36 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
               onClick={acts ? () => (goes ? onSlotSelect!(s.index) : knock()) : undefined}
               disabled={!acts}
               className={cn(
-                "mb-1.5 min-h-[44px] flex-1 rounded-2xl border-[1.5px] px-3 py-1.5 text-left",
+                "min-h-[44px] flex-1 rounded-2xl border-[1.5px] text-left",
+                roomy ? "mb-3 px-4 py-3" : "mb-1.5 px-3 py-1.5",
                 "bg-card transition-transform duration-200 ease-out active:scale-[.99]",
                 "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
-                // 잠긴 문은 흐리지 않는다(§7.2 ③). 맥동은 **가장 큰 문 하나만** —
-                // 넷을 다 움직이면 "한 화면에 최대 2개"(§6.2)를 어긴다.
+                // 잠긴 문은 흐리지 않는다(§7.2 ③).
+                /* 🔴 **맥동을 뺐다**(편집장 지시 2026-08-06 — "3단계는 저게 계속 깜빡깜빡거려,
+                   혼자서 왜 그런지 모르겠어요"). 종전엔 잠긴 문 하나(3번)만 맥동해 결제를
+                   유도했는데, 딱 하나만 움직이니 의도가 안 읽히고 **고장으로 보였다.** */
                 acts && "cursor-pointer",
-                !unlocked && s.index === 3 && "animate-pulse",
               )}
               style={{
                 borderColor: color,
                 backgroundColor: isDone ? `color-mix(in srgb, ${color} 12%, hsl(var(--card)))` : undefined,
               }}
             >
-              <span className="block text-sm font-bold">{s.title}</span>
-              {isDone ? (
-                <span className="block text-[11px] text-primary">{isHere ? "방금 했어요" : "했어요"}</span>
+              <span className={cn("block font-bold", roomy ? "text-lg" : "text-sm")}>{s.title}</span>
+              {/*
+                ⚠️ 폰(371px)에서는 **둘째 줄을 접는다.** 문 넷이 두 줄씩이면 지도가 207px이 되어
+                   담는 칸(202px)을 넘긴다(실측 2026-08-06 +37px). 잠긴 장이 무엇을 하는 곳인지는
+                   그 장을 펼쳤을 때 `AppendixLockedCard`가 같은 문장으로 다시 말한다.
+              */}
+              {!roomy ? null : isDone ? (
+                <span className={cn("block text-primary", roomy ? "text-sm" : "text-[11px]")}>
+                  {isHere ? "방금 했어요" : "했어요"}
+                </span>
               ) : !unlocked ? (
-                /* 문 뒤에 뭐가 있는지 한 줄 — 잠긴 넷이 하나로 뭉개지지 않게(레일 잠금 카드와 같은 문장). */
-                <span className="block truncate text-[11px] text-muted-foreground">{s.lockedTeaser}</span>
+                /* 문 뒤에 뭐가 있는지 한 줄 — 잠긴 장들이 하나로 뭉개지지 않게(레일 잠금 카드와 같은 문장). */
+                <span className={cn("block truncate text-muted-foreground", roomy ? "text-sm" : "text-[11px]")}>
+                  {s.lockedTeaser}
+                </span>
               ) : null}
             </button>
           </li>
