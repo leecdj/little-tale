@@ -3428,8 +3428,17 @@ const StoryStudio = () => {
           />
 
           {/* [보상 순간 B] 이야기 조각 트래커 — 하단 중앙, 입력영역 바로 위(아이 시선 안). 슬롯 5개.
-              MomentReward가 [data-reward-slot] 실측해 조각을 꽂는다. 무대 모드 전용. */}
-          {isStageMode && <PieceTracker completed={piecesFilled} className="pb-1 pt-0.5" />}
+              MomentReward가 [data-reward-slot] 실측해 조각을 꽂는다. 무대 모드 전용.
+
+              🔴 pb-4의 이유(2026-08-05 실측, 390×844): 카드를 고르면 그 카드가 **중심 기준 1.1배**로
+              커진다(ChoiceCards PICK_SCALE). 위로 자라는 양 = 카드 높이 × 0.05이고, 카드 높이는
+              라벨 줄수에 따라 ~156~360px이라 위로 최대 ~18px 침범한다. 종전 여백은
+              pb-1(4px) + 입력영역 py-3(12px) = **16px**뿐이라, 커진 카드 윗변이 트래커 칩
+              (반투명 알약, z-20)을 2~5px 파고들었다 — 카드가 칩 **밑으로** 들어가 보인다.
+              pb-4로 28px을 확보해 카드 높이 560px까지 안전하다.
+              short:(가로 저높이)는 카드가 flex-row라 높이가 ~96px뿐이라 pb-1 유지(밀도 우선).
+              ⚠️ PICK_SCALE을 올리면 이 여백도 같이 올려야 한다. */}
+          {isStageMode && <PieceTracker completed={piecesFilled} className="pb-4 short:pb-1 pt-0.5" />}
 
           {/* Input Area — safe-bottom for iPhone notch */}
           {/* D2: 자유입력 제거 — 선택지 카드(choice buttons)가 유일한 입력 수단 */}
