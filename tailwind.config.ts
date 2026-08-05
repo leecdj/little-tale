@@ -85,6 +85,7 @@ export default {
         },
         paper: "hsl(var(--paper))",
         ink: "hsl(var(--ink))",
+        "book-dialogue": "hsl(var(--book-dialogue))",
         hardcover: {
           DEFAULT: "hsl(var(--hardcover))",
           hi: "hsl(var(--hardcover-hi))",
