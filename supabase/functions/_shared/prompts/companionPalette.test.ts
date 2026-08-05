@@ -366,10 +366,14 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
   }
 });
 
-// ── [제목 기준 K1–K7 · 2026-08-05] 완주 팝업 제목 후보 게이트 ──
-//  K1(세 후보 = 무대·고비·결말) · K3(그림이 한 장 떠오르는가)는 코드가 판정할 수 없다.
+// ── [제목 기준 · 2026-08-05 편집장 보정] 완주 팝업 제목 후보 게이트 ──
+//  작법 6종(사물·대사·질문·뒤집기·청유·호칭)을 테마별 6후보로 내고 편집장이 13개를 골랐다.
+//  그 선택에서 규칙을 역산했다 — 아래 수치는 36후보 대비 실측이다:
+//    · 호칭 5/6 채택, 대사 0/6 → 세 후보 중 하나는 반드시 `[역할] {주인공}`, 대사 작법은 폐기
+//    · 부정·결핍어는 채택 13개 중 0건, 기각 23개 중 9건 → 금지어로 승격
+//    · 느낌표·의성어 시작은 "유치하다"로 전량 기각 → 금지
+//  "세 후보가 서로 다른 순간을 가리키는가"와 "그림이 한 장 떠오르는가"는 코드가 판정할 수 없다.
 //  대리지표를 지어내지 않고 사람 검수로 남긴다 — 아래는 기계가 확정할 수 있는 것만 건다.
-//  옛 제목이 이 게이트를 통과했다면 붙일 이유가 없었다: 조각 7건·길이 6건·완전중복 5건을 실제로 잡는다.
 
 /** 제목 길이 측정용 표준 이름 — 실제 이름은 1~4음절이라 저작 시점의 기준값을 고정한다. */
 const NAME_STANDIN = "루비";
@@ -392,35 +396,39 @@ function isFragment(title: string): boolean {
   return /(까지|에서|으며|면서|고서)$/.test(last) || endsWithEodo(last);
 }
 
-test("[제목 K2·K4·K5·K6] 테마별 제목 후보 기준", () => {
+/** 부정·결핍어 — 편집장이 기각한 23개 중 9개에 있었고 채택 13개엔 0개였다.
+ *  아이가 표지에서 만나는 첫 문장이므로 결핍이 아니라 앞으로 나아가는 말로 짓는다. */
+const NEGATIVE_WORDS = /(안 |못 |없|잃|혼자|않|말고|아니)/;
+
+test("[제목] 테마별 후보 기준 — 호칭·길이·조각·부정어·첫어절", () => {
   for (const theme of BOOK_AUTHORED_THEMES) {
     const p = paletteV2For(theme);
     const firstWords: string[] = [];
-    let nameNotLeading = 0;
     for (const [si, ep] of p.episodes!.entries()) {
       for (const bi of [0, 1] as const) {
         const titles = ep.titles![bi];
         const tag = `${theme} s${si}/${bi}`;
-        // K2 — 이름 토큰 1~2개, 최소 1개는 이름 없음(기존 규칙 유지), 자리는 고정하지 않는다
+        // 이름은 정확히 하나에만 — 셋 다 붙으면 "이름형 하나를 세 번" 고르는 꼴이 된다
         const named = titles.filter((t) => t.includes("{주인공"));
-        assert.ok(named.length >= 1 && named.length <= 2, `${tag} K2 이름 토큰 ${named.length}개 (1~2 아님)`);
-        if (named.length > 0 && !named.some((t) => t.startsWith("{주인공"))) nameNotLeading++;
+        assert.equal(named.length, 1, `${tag} 이름 토큰 ${named.length}개 (정확히 1개여야)`);
+        // 호칭 작법 — 이름은 소유격이 아니라 역할·별명 뒤에 온다("숲속 보물 사냥꾼 {주인공}").
+        // "{주인공}의 ○○"가 어색하다는 판정이라 선두 금지로 굳힌다.
+        assert.ok(!named[0].startsWith("{주인공"), `${tag} 이름이 선두다 — 소유격 대신 [역할] {주인공} 형태로: "${named[0]}"`);
         for (const t of titles) {
-          // K4 — 부사절 조각 종결 금지
-          assert.ok(!isFragment(t), `${tag} K4 말이 끝나지 않는 제목: "${t}"`);
-          // K5 — 6~11음절
+          assert.ok(!isFragment(t), `${tag} 말이 끝나지 않는 제목: "${t}"`);
           const n = syllables(t);
-          assert.ok(n >= 6 && n <= 11, `${tag} K5 ${n}음절 (6~11 벗어남): "${t}"`);
+          assert.ok(n >= 6 && n <= 11, `${tag} ${n}음절 (6~11 벗어남): "${t}"`);
+          assert.ok(!NEGATIVE_WORDS.test(t), `${tag} 부정·결핍어: "${t}"`);
+          assert.ok(!t.includes("!"), `${tag} 느낌표 — "유치하다" 판정으로 금지: "${t}"`);
           const head = t.split(/\s+/)[0];
           if (!head.startsWith("{주인공")) firstWords.push(head.replace(/[!?,]/g, ""));
         }
+        assert.equal(new Set(titles.map((t) => t.split(/\s+/)[0])).size, 3, `${tag} 세트 내 첫 어절 중복`);
       }
     }
-    // K6 — 테마 안에서 첫 어절(의성어·감탄사 포함) 재사용 금지. 성장 테마의 "짠," ×3이 이 규칙에 걸렸다.
+    // 테마 안에서 첫 어절 재사용 금지 — 옛 성장 테마의 "짠," ×3이 이 규칙에 걸렸다
     const dup = [...new Set(firstWords.filter((f, i) => firstWords.indexOf(f) !== i))];
-    assert.equal(dup.length, 0, `${theme} K6 테마 내 첫 어절 중복: ${dup.join(", ")}`);
-    // K2 — 이름이 늘 맨 앞에 오면 세 후보가 "이름형/상황형/감탄형" 문법 고르기로 굳는다
-    assert.ok(nameNotLeading >= 3, `${theme} K2 이름이 선두가 아닌 세트 ${nameNotLeading}/8 (3 미만)`);
+    assert.equal(dup.length, 0, `${theme} 테마 내 첫 어절 중복: ${dup.join(", ")}`);
   }
 });
 
