@@ -1044,7 +1044,8 @@ const GRO0_LIB_DAY =
   "a quiet cozy library hall in soft morning daylight — warm cream walls and a light-wood floor, " +
   "tall windows letting gentle sunbeams in, a hushed peaceful mood";
 const GRO0_LIB_DUSK =
-  "a quiet cozy library hall at dusk — warm cream walls and a light-wood floor, " +
+  "the vast library hall at dusk — bookshelves climbing out of sight into the dark ceiling, a light-wood floor "
+  "stretching far in every direction, " +
   "soft orange evening light glowing through the tall windows, a hushed sleepy mood";
 
 // 소품 공식 디자인 — 문자열 동일성이 곧 일관성. 책·책장류는 전부 무문자(NO TEXT 계약).
@@ -1073,39 +1074,47 @@ const GRO0_STICKER = "the shiny sticker — one small sparkly gold star sticker 
 
 // ── growth 시드0 A분기(두꺼운 책 완독 — 위기: 글씨 빽빽·지침) ──
 // 자기성취형: helpee 없음. helper(친구)=cast — props 금지. p8 책수레는 프로즈 고정(넘는 방법만 %OBSTACLE_ACT%).
+// [V2 공간 확장 2026-08-05] 실내 무대는 **비현실적으로 크게** 쓴다. 도서관이 재미없는 건
+// '현실 그대로'라서다(편집장 지적) — 스케일 하나만 과장해도 마법 같은 곳이 된다.
+// 아이는 작게, 세계는 크게. 실외 무대는 이미 하늘·들판이 넓어 그대로 둔다.
 // ── 무대 4단계 (2026-08-05) ─────────────────────────────────────────────
 // 같은 배경 안에서 **자리를 옮긴다.** 산문은 이미 옮겨 놓았는데(창가 자리·무대 한가운데·
 // 넓은 책상·평평한 길) 그림 지시가 안 따라가, 15장이 한 곳에서만 벌어졌다.
 // 배치는 p1-5 ①출발 자리 · p6-7 ②가는 길 · p8-12 ③본 무대 · p13-15 ④저녁으로 돌아옴.
 // ⚠️ 무문자 계약 유지 — 글자를 부정문으로 막지 말고 사물을 긍정으로 서술한다.
 const GRO0_AISLE =
-  "a narrow aisle between tall library bookshelves in soft morning daylight — honey-wood shelves rising on both sides, " +
+  "a narrow aisle between impossibly tall library bookshelves in soft morning daylight — honey-wood shelves rising "
+  "on both sides far higher than any room should allow, their tops fading into soft shadow overhead, " +
   "a light-wood floor, a thin sunbeam slanting down the aisle, a hushed enclosed mood";
 const GRO0_PASSAGE =
-  "the open passage where the library shelves end — a wide light-wood floor opening toward tall bright windows, " +
+  "the open passage where the towering library shelves end — a wide light-wood floor opening toward windows "
+  "three times a child height, " +
   "a low wooden book cart standing in the middle, warm daylight spilling across the boards";
 const GRO0_WINDOW_SEAT =
-  "the window reading nook of the library — a small light-wood table set right against a tall sunlit window, " +
+  "the window reading nook of the library — a small light-wood table dwarfed by one enormous sunlit window "
+  "that fills the whole wall, " +
   "two child-size chairs, warm daylight pouring over the tabletop, green treetops visible outside";
 
 const GRO1_AISLE =
-  "the aisle between the audience rows of a small theatre — rows of empty wooden seats on both sides, " +
+  "the aisle between the audience rows — rows of empty wooden seats sweeping away on both sides farther than "
+  "seems possible, " +
   "a dim hall, one warm spotlight glowing far ahead on the stage, a hushed expectant mood";
 const GRO1_STAGE_EDGE =
   "the front edge of the small stage seen from beside it — three shallow wooden steps leading up, " +
   "the polished stage floor beginning above, the dim seats behind, one warm light spilling from above";
 const GRO1_STAGE_CENTER =
-  "the very centre of the small stage — a bright round pool of warm spotlight on the polished wooden floor, " +
+  "the very centre of the stage — one bright round pool of warm spotlight on a polished floor that stretches "
+  "away into total darkness on every side, the child small in the middle of it, " +
   "the dark hall and rows of seats falling away into shadow beyond, a single strong beam from above";
 
 const GRO2_SHELF_CORNER =
-  "the supply corner of a bright art classroom — a tall wooden shelf of art materials along the wall, " +
+  "the supply corner of the art classroom — a wooden shelf of art materials towering up past the top of the frame, " +
   "colourful paint jars and lumps of clay lined up, afternoon light from a side window, a busy cheerful mood";
 const GRO2_AISLE =
   "the open floor between the art classroom shelves and the work tables — a wide wooden floor, " +
   "stools pushed aside, afternoon light stretching across the boards toward the big table";
 const GRO2_BIG_DESK =
-  "the wide work table by the art classroom window — a big light-wood table with plenty of clear space, " +
+  "the work table by the art classroom window — a table so wide it runs off both sides of the frame, " +
   "a water jar and brushes set at one corner, bright afternoon light flooding the tabletop";
 
 const GRO3_HILL_FOOT =
@@ -2015,6 +2024,65 @@ const SCENE_COLUMNS: Record<string, Record<number, Array<EpisodeSceneColumns | n
 };
 
 /** 저작된 에피소드의 페이지 컬럼 테이블 — 미저작이면 null(현행 프롬프트 유지). */
+
+/**
+ * 곁가지 생물 (2026-08-05) — V1.
+ *
+ * ## 왜
+ * 실내 테마는 무대·빛·카메라를 다 고쳐도 조용하다. 특히 성장은 **위기 4개가 전부 내면**이라
+ * (낱말에 막힘·순서가 엉킴) 그릴 사건이 없다. 그래서 **사건과 무관하게 살아 있는 것**을 배경에 둔다.
+ *
+ * 시드마다 작은 존재 하나가 15장 내내 어딘가에 있다. 아이가 매 쪽 찾는다 —
+ * 4~8세가 가장 좋아하는 장치이고, 읽을 이유가 하나 더 생긴다.
+ *
+ * ## 규칙
+ * · 사건에 **관여하지 않는다** — 도우러 오지도, 방해하지도 않는다(그러면 조연이 된다)
+ * · 캐스트가 아니다 — 참조 초상이 없고, 표정·행동 지시를 받지 않는다
+ * · 조력자·조연과 **종이 겹치지 않게** 골랐다(다람쥐·토끼·무당벌레 등은 이미 배역이다)
+ */
+const CRITTER: Record<string, readonly string[]> = {
+  nature: [
+    "a single small blue dragonfly",
+    "one tiny white butterfly",
+    "a small round beetle with a glossy shell",
+    "one little brown songbird",
+  ],
+  adventure: [
+    "a small garden snail with a swirled shell",
+    "one tiny green frog",
+    "a small green grasshopper",
+    "a single firefly with a soft green glow",
+  ],
+  magic: [
+    "a thumb-sized glowing light sprite",
+    "a small wind-up mouse with a brass key on its back",
+    "one tiny fish made of clear water-light",
+    "a line of small ants carrying candy crumbs",
+  ],
+  family: [
+    "a small cloth doll tucked between the sofa cushions",
+    "one sparrow perched outside on the window ledge",
+    "a garden snail among the flower pots",
+    "a small stuffed toy peeking out from under the bed",
+  ],
+  friendship: [
+    "a small tabby cat resting under the slide",
+    "a tiny woodpecker on a nearby branch",
+    "one small cricket in the grass",
+    "a line of tiny ants near the picnic spot",
+  ],
+  growth: [
+    "a small grey mouse peeking out from between the books",
+    "a small black cat hiding behind the stage curtain",
+    "one pale moth resting near the window",
+    "a small wild rabbit at the edge of the path",
+  ],
+};
+
+/** 그 시드의 곁가지 생물. 없으면 null(현행 동작 — 블록 미탑재). */
+export function critterFor(theme: string, seed: number): string | null {
+  return CRITTER[theme]?.[seed] ?? null;
+}
 
 export function sceneColumnsFor(theme: string, seed: number, branch: number): EpisodeSceneColumns | null {
   const legacy = SCENE_COLUMNS[theme]?.[seed]?.[branch];

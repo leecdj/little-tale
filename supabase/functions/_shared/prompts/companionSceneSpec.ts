@@ -232,6 +232,8 @@ export const SUBJECT_LOCK_NOTE =
   "the events in SCENE ACTION happen to THIS character (NOT to the main character)";
 
 export function buildSceneSpecForPage(page: number, opts: {
+  /** [V1] 그 시드의 곁가지 생물(critterFor). 없으면 블록 미탑재. */
+  critter?: string;
   beat: string;
   /**
    * [D19 2026-08-04] **아이가 읽는 글.** 있으면 이것이 장면의 진실이고, beat는 폴백이다.
@@ -289,5 +291,6 @@ export function buildSceneSpecForPage(page: number, opts: {
     // 키 자체를 생략해 미저작 에피소드의 wire 페이로드를 현행과 동일하게 유지
     ...(opts.scenery ? { scenery: opts.scenery } : {}),
     ...(opts.props?.length ? { props: opts.props } : {}),
+    ...(opts.critter ? { critter: opts.critter } : {}),
   };
 }

@@ -21,7 +21,7 @@ import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 import { PAGE_15_FROM_20, remapPages, newPageOf } from "../pageMap15.ts";
 import { getPageDistribution } from "../pipeline/outlineComposer.ts";
 import { buildSceneSpecForPage } from "./companionSceneSpec.ts";
-import { sceneColumnsFor } from "./companionSceneColumns.ts";
+import { sceneColumnsFor, critterFor } from "./companionSceneColumns.ts";
 import { josa } from "../koreanJosa.ts";
 import type { StoryAnalysis } from "../pipelineTypes.ts";
 import type { ChatPhase } from "../types.ts";
@@ -379,6 +379,8 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               heroName: hero,
               helperName: helperLabel,
               helpeeName: goalOpt.helpee?.name,
+              // [V1] 곁가지 생물 — 사건과 무관하게 배경에 사는 작은 존재(시드당 1종).
+              critter: critterFor(theme, seed) ?? undefined,
               // 팔레트의 helpee.pages는 **옛 20장 번호**로 저작돼 있다(2026-08-04 전환).
               // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
               helpeePages: goalOpt.helpee?.pages ? remapPages(goalOpt.helpee.pages) : undefined,

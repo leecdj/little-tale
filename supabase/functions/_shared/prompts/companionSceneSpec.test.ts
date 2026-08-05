@@ -554,3 +554,20 @@ test("무대 4단계 — 저작 완료 테마는 15장이 네 곳을 지난다",
     }
   }
 });
+
+test("critterFor — 24시드 전부 곁가지 생물이 있고, 배역과 종이 겹치지 않는다", async () => {
+  const { critterFor } = await import("./companionSceneColumns.ts");
+  const seen = new Set<string>();
+  for (const theme of ["nature", "adventure", "magic", "family", "friendship", "growth"]) {
+    for (let seed = 0; seed < 4; seed++) {
+      const c = critterFor(theme, seed);
+      assert.ok(c, `${theme} s${seed}: 곁가지 생물 없음`);
+      assert.ok(!seen.has(c!), `중복: ${c}`);
+      seen.add(c!);
+      // 조력자·조연으로 이미 쓰는 종은 배경에 두지 않는다 — 아이가 헷갈린다.
+      assert.doesNotMatch(c!, /squirrel|butterfly.*helper|baby rabbit|ladybug|owl|duckling/,
+        `${theme} s${seed}: 배역과 겹치는 종 — ${c}`);
+    }
+  }
+  assert.equal(seen.size, 24);
+});
