@@ -1,9 +1,13 @@
 /**
  * titleRules.ts — 완주 팝업 제목·요약의 **기계 판정 규칙** 한 곳.
  *
- * 왜 테스트 밖으로 나왔나: 규칙이 `companionPalette.test.ts` 안에만 있으면, 편집장이 엑셀에서
- * 제목을 고칠 때 워크북이 같은 규칙을 **복제**해야 한다. 두 벌이 되면 한쪽만 고쳤을 때 엑셀이
- * 거짓말을 한다. 그래서 규칙은 여기 하나, 테스트와 워크북 게이트가 함께 import한다.
+ * 왜 테스트 밖으로 나왔나: 같은 규칙이 세 테스트 파일에 복제돼 있었고, 편집장 편집으로 규칙이
+ * 바뀌자 세 곳을 다 고쳐야 했다. 규칙은 여기 하나, 소비부가 import한다.
+ *
+ * **현재 소비부는 테스트 3곳뿐이다** — companionPalette.test · companionBook.test · companionBookRun.test.
+ * 워크북(`scripts/apply_book_workbook.ts`)은 이 규칙을 쓰지 않는다: 책 워크북은 page 본문만
+ * `check_book_prose.ts`로 검증하고, 챗 워크북 EDITABLE_SLOTS에 titles·summaries가 없다.
+ * 엑셀에서 제목을 고치는 흐름이 생기면 그때 여기를 import하면 된다 — **지금은 연동돼 있지 않다.**
  *
  * ⚠️ 런타임 코드가 아니다 — 판정 전용이라 Edge 번들에 들어가지 않는다.
  *
@@ -52,7 +56,7 @@ function checkTitle(t: string): string[] {
   return errs;
 }
 
-/** 제목 3개 한 세트의 기계 판정 — 테스트와 워크북 게이트가 같은 목록을 쓴다.
+/** 제목 3개 한 세트의 기계 판정 — 소비부(테스트 3곳)가 같은 목록을 쓴다.
  *  세트 밖 규칙(144개 완전중복)은 호출부가 전권을 들고 판정한다. */
 export function checkTitleSet(titles: readonly string[]): string[] {
   const errs: string[] = [];

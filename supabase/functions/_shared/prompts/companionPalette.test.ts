@@ -20,7 +20,7 @@ import {
   rotatedPairV2,
 } from "./companionPalette.ts";
 import type { ChallengeSet } from "./companionPalette.ts";
-// 제목 판정 규칙은 워크북 게이트(scripts/apply_book_workbook.ts)와 **같은 원본**을 쓴다 —
+// 제목 판정 규칙의 단일 원본은 ./titleRules.ts다 (워크북은 아직 이 규칙을 쓰지 않는다) —
 // 두 벌이 되면 엑셀이 테스트와 다른 말을 한다.
 import { checkTitleSet, checkSummary } from "./titleRules.ts";
 
@@ -377,7 +377,7 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
 });
 
 // ── [제목·요약 게이트 · 2026-08-05 편집장 전수 편집 반영] ──────────────────
-//  규칙 본체와 폐기 이력은 ./titleRules.ts가 원본이다(워크북 게이트가 같은 함수를 import).
+//  규칙 본체와 폐기 이력은 ./titleRules.ts가 원본이다(소비부 = 이 파일 + companionBook(.Run).test).
 //  여기서는 팔레트 전수에 그 규칙을 먹이고, 세트 밖 규칙(144개 완전중복)만 따로 본다.
 //  "세 후보가 서로 다른 순간을 가리키는가"·"결과형이 테마당 1개인가"는 코드가 못 잰다 —
 //  대리지표를 지어내지 않고 사람 검수로 남긴다.
