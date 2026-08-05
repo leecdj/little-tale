@@ -14,7 +14,7 @@
  *         제9조에 그 한계를 사실대로 적는다.
  */
 import { LegalLayout, LegalList, LegalSection, LegalTable } from "@/components/LegalLayout";
-import { BUSINESS_INFO } from "@/components/Footer";
+import { BUSINESS_INFO } from "@/lib/businessInfo";
 
 const PrivacyPolicy = () => (
   <LegalLayout title="개인정보 처리방침">
