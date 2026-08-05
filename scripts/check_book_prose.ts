@@ -274,7 +274,7 @@ export function checkProse(input: {
     out.push({ level: "WARN", gate: "고아 명사", detail: `${(ratio * 100).toFixed(0)}% — 한 번 쓰고 버리는 명사가 많다(R9)` });
   }
 
-  // ── BLOCK 6. 분량 예산 — 편집장 A안 (2026-08-06: 쪽당 3~6줄 · 공백 제외 80자) ──
+  // ── BLOCK 6. 분량 예산 — 편집장 v2 (2026-08-06: 쪽당 4~7줄 · 공백 제외 90자, 1차 다이어트 과함 판정으로 사이값) ──
   // 실측: 시중 4~8세 그림책(사과가 쿵·달님 안녕 급) 쪽당 ~30~70자인데 우리 책은 ~106자로
   // 1.5~2배 — "너무 길고 어렵다"(편집장). 지금까지 모든 저작 장치(후렴·단서·감정 비트·
   // 필수 낱말)가 더하기만 했고 총량 상한이 없어서 부푼 것이다. 목표는 3~6줄·80자,
@@ -282,10 +282,10 @@ export function checkProse(input: {
   for (const [i, page] of pages.entries()) {
     const n = linesOf(page).length;
     const chars = page.replace(/[\s%{}A-Z_:가-힣]*?%|\{[^}]+\}/g, "").replace(/\s/g, "").length;
-    if (n > 7) out.push({ level: "BLOCK", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 — 목표 3~6, 상한 7` });
-    else if (n > 6) out.push({ level: "WARN", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 (목표 ≤6)` });
-    if (chars > 92) out.push({ level: "BLOCK", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 — 목표 ≤80, 상한 92` });
-    else if (chars > 80) out.push({ level: "WARN", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 (목표 ≤80)` });
+    if (n > 8) out.push({ level: "BLOCK", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 — 목표 4~7, 상한 8` });
+    else if (n > 7) out.push({ level: "WARN", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 (목표 ≤7)` });
+    if (chars > 102) out.push({ level: "BLOCK", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 — 목표 ≤90, 상한 102` });
+    else if (chars > 90) out.push({ level: "WARN", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 (목표 ≤90)` });
   }
 
   // ── WARN 6. 소품 명사 과반복 (구조 기준 §3-④ · 2026-08-05) ──
