@@ -1,12 +1,7 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE, CHECKOUT_VOLUME_PAREN } from "@/lib/checkoutProduct";
-import {
-  paywallParentFrame,
-  lockedPageNumbers,
-  PAYWALL_CTA_ACTION,
-  PAYWALL_ASSURANCE_LINE,
-} from "@/lib/paywallCopy";
+import { paywallParentFrame, lockedPageNumbers, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -192,10 +187,8 @@ export const PaywallCtaPanel = ({
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
       {paywallParentFrame(authorName)} {CHECKOUT_VOLUME_PAREN} · {CHECKOUT_VALUE_LINE}
     </p>
-    {/* [보증 표면화 2026-08-02] 결제 시트의 RefundNotice(법적 단일 소스)를 결정 시점에
-        한 줄로 미리 보여준다 — 회사 귀책 보증 요약이며 만족 보장으로 확장 금지(paywallCopy.ts). */}
-    <p className={cn("text-muted-foreground/80 break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
-      {PAYWALL_ASSURANCE_LINE}
-    </p>
+    {/* [2026-08-05 편집장 결정] 보증 한 줄(PAYWALL_ASSURANCE_LINE)을 여기서 걷어냈다 —
+        한 탭 뒤 결제 시트의 RefundNotice가 법적 단일 소스이고, 그 사이 간격이 3초라
+        같은 약속을 두 번 말하는 값을 하지 못했다. 근거·복원 조건 = paywallCopy.ts의 묘비 주석. */}
   </div>
 );
