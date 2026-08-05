@@ -41,7 +41,7 @@ const uxSfx = read("lib", "uxSfx.ts");
 const WIRED: Array<[cue: string, fn: string, where: string, src: string]> = [
   ["app-enter", "sfxAppEnter", "HomePage", home],
   ["card-tap", "sfxCardTap", "ChoiceCards", choiceCards],
-  ["page-flip-dew", "sfxPageFlipDew", "PreviewStory", preview],
+  ["page-flip", "sfxPageFlip", "PreviewStory", preview],
   ["wait-ambient", "startWaitAmbient", "PreviewStory", preview],
   ["book-complete", "sfxBookComplete", "PreviewStory", preview],
   ["payment-success", "sfxPaymentSuccess", "PaymentSuccess", paymentSuccess],
@@ -86,12 +86,31 @@ test("🔴 [폐지] 지운 큐가 되살아나지 않는다 — 함수도 호출
   }
 });
 
-test("🔴 [폐지] 종이 넘김 3겹 합성은 사라졌다 — 넘김음은 하프 이슬 하나뿐", () => {
+/**
+ * 넘김음은 **한 소스**여야 한다. 옛 `paperFlipSfx.playPaperFlip`이 다시 붙으면 한 번 넘길 때
+ * 두 소리가 겹쳐, 편집장이 조용해서 고른 안(실크 스와이프)이 조용하지 않게 된다.
+ */
+test("🔴 [단일] 넘김음은 uxSfx 하나에서만 난다 — 옛 종이 3겹이 겹치지 않는다", () => {
   assert.ok(
     !/playPaperFlip\s*\(/.test(preview),
-    "paperFlipSfx가 다시 배선됐다 — 넘김음이 두 겹이 되면 하프를 올린 이유가 사라진다",
+    "paperFlipSfx가 다시 배선됐다 — 넘김음이 두 겹이 되면 '가장 조용한 안'을 고른 이유가 사라진다",
   );
-  assert.match(preview, /sfxPageFlipDew\(\)/, "넘김에 소리가 아예 없다 — 하프까지 사라졌다");
+  assert.match(preview, /sfxPageFlip\(\)/, "넘김에 소리가 아예 없다");
+});
+
+/**
+ * [2026-08-05 편집장 청취 확정] 넘김음 = 후보 ③ 실크 스와이프 = **마찰만**.
+ * 착지(저역 툭)나 음(하프·차임)이 섞이면 다른 후보가 된다 — 고른 소리가 조용히 바뀌는 것을
+ * 막는다. 이 테스트가 재는 것은 파라미터 값이 아니라 **층의 종류**다.
+ */
+test("🔴 [원형] 넘김음에 착지·음이 섞이지 않았다 (후보 ③ = 마찰 한 겹)", () => {
+  const body = uxSfx.slice(uxSfx.indexOf("export function sfxPageFlip"));
+  const fn = body.slice(0, body.indexOf("\n}") + 2);
+  assert.ok(fn.includes("burst("), "마찰(노이즈) 층이 사라졌다 — 넘김음이 다시 음만 남았다");
+  assert.ok(
+    !/\b(tone|bell)\s*\(/.test(fn),
+    "넘김음에 오실레이터 음이 들어왔다 — 편집장이 고른 것은 착지도 음도 없는 마찰뿐이다",
+  );
 });
 
 test("🔴 [전수] 팔레트 7곳이 배선 또는 미배선으로 **전부** 분류된다", () => {

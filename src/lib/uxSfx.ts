@@ -103,14 +103,62 @@ function bell(c: AudioContext, o: { f: number; at?: number; dur?: number; vol?: 
   tone(c, { f: o.f * 4.1, at: o.at, dur: d * 0.18, vol: v * 0.1 });
 }
 
-/** 오르골 한 음 — 기음 + 3배음, 아주 빠른 어택. */
-function musicBox(c: AudioContext, f: number, at: number, vol = 0.28, d = 0.9): void {
-  tone(c, { f, at, dur: d, vol, a: 0.002 });
-  tone(c, { f: f * 3, at, dur: 0.22, vol: vol * 0.15, a: 0.002 });
+/* 오르골 헬퍼(`musicBox`)는 ⑤ 넘김음의 하프 성분 전용이었고, ⑤가 종이 마찰로 바뀌며
+   호출부가 0이 되어 지웠다(2026-08-05). 되살릴 땐 git 이력에 원형이 있다. */
+
+/**
+ * 필터된 노이즈 한 겹 — 종이·마찰 계열의 재료. (⑥ 붓 스윕과 함께 지웠다가 ⑤가 종이로
+ * 돌아오며 되살렸다. 지금 호출부는 `sfxPageFlip` 하나다.)
+ *
+ * `hp`는 고정, `lp`는 스윕 — 이 직렬 조합이 밴드패스 하나보다 "종이 대역"을 잘 만든다.
+ * 밴드패스 한 겹으로 냈던 옛 버전은 대역이 안 좁혀져 "치익"으로 들렸다(2026-08-01 판정).
+ */
+function burst(
+  c: AudioContext,
+  o: { at: number; dur: number; peak: number; hp: number; lpFrom: number; lpTo: number; a?: number },
+): void {
+  const t = c.currentTime + o.at;
+  const src = c.createBufferSource();
+  src.buffer = noise(c);
+
+  const hp = c.createBiquadFilter();
+  hp.type = "highpass";
+  hp.frequency.setValueAtTime(o.hp, t);
+
+  const lp = c.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(o.lpFrom, t);
+  lp.frequency.exponentialRampToValueAtTime(o.lpTo, t + o.dur);
+
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(o.peak, t + Math.min(o.a ?? 0.012, o.dur * 0.3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+
+  src.connect(hp);
+  hp.connect(lp);
+  lp.connect(g);
+  g.connect(master!);
+  src.start(t);
+  src.stop(t + o.dur + 0.02);
 }
 
-/* 노이즈 헬퍼는 ⑥ 그림 완성(붓 스윕) 전용이었고, 그 큐가 폐지되며 함께 지웠다(2026-08-03).
-   되살릴 땐 git 이력에 원형이 있다 — 남겨 두면 호출부 0건의 죽은 코드가 된다. */
+/** 화이트 노이즈 1회 생성 후 재사용 — 넘김마다 새로 만들면 GC 압력만 는다. */
+let noiseBuffer: AudioBuffer | null = null;
+function noise(c: AudioContext): AudioBuffer {
+  if (noiseBuffer && noiseBuffer.sampleRate === c.sampleRate) return noiseBuffer;
+  const len = Math.ceil(c.sampleRate * 0.5);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  noiseBuffer = buf;
+  return buf;
+}
+
+/** ±ratio 랜덤 배율 — 같은 소리가 반복되면 기계로 들린다(15장을 넘기는 화면이다). */
+function jitter(ratio: number): number {
+  return 1 + (Math.random() * 2 - 1) * ratio;
+}
 
 /** 모든 큐의 공통 진입 — 뮤트·컨텍스트·예외를 한 곳에서 처리한다. */
 function play(fn: (c: AudioContext) => void): void {
@@ -164,17 +212,40 @@ export function sfxCardTap(): void {
  */
 
 /**
- * ⑤ 페이지 넘김의 **하프 이슬** = B "종이 + 하프 이슬"(보드 page-b)의 하프 성분만.
+ * ⑤ 페이지 넘김 = **실크 스와이프**(넘김음 보드 후보 ③, 편집장 청취 확정 2026-08-05).
  *
- * 🔊 **이제 넘김음의 전부다**(편집장 판정 2026-08-03). 종이 3겹 합성(`paperFlipSfx.ts`)을
- * 폐지하면서 확정안 B의 "종이 + 하프"가 **하프만** 남았다. 종이가 덮어 주던 자리를 혼자
- * 채워야 하므로 크기를 2.4배 올린다(−40.7 → −33dB, 실측 기준 = 옛 종이 소리와 같은 자리).
- * 음정·타이밍은 보드 원형 그대로다.
+ * ## 무엇이 바뀌었나
+ * 직전까지 이 자리는 **하프 두 음뿐**이었다(오르골 솔→도). 원래 확정안은 "종이 + 하프"였는데
+ * 종이 합성(`paperFlipSfx.ts`)이 폐지되며 하프만 남았고, 그래서 넘김이 **책이 아니라
+ * 알림처럼** 들렸다("책 넘기는 소리 이상해" — 편집장 2026-08-05). 후보 5안을 직접 듣고
+ * 고른 것이 이 안이다.
+ *
+ * ## 왜 이 안인가 (고르지 않은 넷과의 차이)
+ * 넘김음은 **한 번이 아니라 15번+** 울린다 — 본문 15장에 낱말놀이가 붙고, 아이는 앞뒤로
+ * 오간다. 그래서 판정 기준이 "한 번 들을 때 그럴듯한가"가 아니라 "열다섯 번째에 거슬리지
+ * 않는가"였다. 종이 3겹(①)·하프 결합(②)·보드북 착지(④)는 전부 **착지 타격**이 있어 존재감이
+ * 크고, 바람(⑤)은 공기 스윕이 길다. 이 안은 **마찰 한 겹뿐 — 착지도 음도 없다.**
+ *
+ * ## 레시피 (보드 원형 그대로 — 임의 "개선" 금지)
+ * ① 결(본체) 0.22s · hp 620 · lp 2400→780. 어택을 0.022s로 **늦춰** 타격을 없앤다
+ *   (0.012s 기본값이면 스치는 게 아니라 치는 소리가 된다).
+ * ② 겹 0.05s 뒤 0.11s · 더 위 대역(hp 1100). 종이가 한 장이 아니라 여러 겹임을 만든다.
+ * 밝은 쪽을 일찍 자른다(lp 상한 2400) — 그 위가 남으면 옛 실패 모드인 "치익"이 된다.
+ * 매 호출 ±8% 변주: 같은 파형이 15번 반복되면 종이가 아니라 기계로 들린다.
  */
-export function sfxPageFlipDew(): void {
+export function sfxPageFlip(): void {
   play((c) => {
-    musicBox(c, 784, 0.12, 0.24);
-    musicBox(c, 1047, 0.24, 0.22);
+    const j = jitter(0.08);
+    burst(c, { at: 0, dur: 0.22 * j, peak: 0.2, hp: 620, lpFrom: 2400 * j, lpTo: 780 * j, a: 0.022 });
+    burst(c, {
+      at: 0.05 * j,
+      dur: 0.11 * j,
+      peak: 0.07,
+      hp: 1100,
+      lpFrom: 3000 * j,
+      lpTo: 1200 * j,
+      a: 0.02,
+    });
   });
 }
 
@@ -267,7 +338,7 @@ export function startWaitAmbient(): () => void {
 export const UX_SFX_PALETTE = [
   "app-enter",
   "card-tap",
-  "page-flip-dew",
+  "page-flip",
   "wait-ambient",
   "payment-success",
   "book-complete",

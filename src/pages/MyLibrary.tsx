@@ -354,6 +354,21 @@ const MyLibrary = () => {
       }
       if (pendingDelete.dbStoryId) {
         setCompletedStorybooks((prev) => prev.filter((b) => b.id !== pendingDelete.dbStoryId));
+        /**
+         * 🔴 [2026-08-05] 진행중 목록에서 빼는 이 줄이 없었다 — **화면에 보이는 목록**은
+         * `stories`(로컬)가 아니라 `inProgressCards`(DB 소스)인데, 위 두 줄이 지우는 것은
+         * 로컬 배열과 완성 목록뿐이었다. 그래서 진행중 카드를 지우면 "삭제되었습니다"
+         * 토스트만 뜨고 **카드는 그 자리에 남았고**, 새로고침해야 사라졌다(편집장 보고).
+         *
+         * 왜 이 자리인가: `inProgressCards`는 ADR-0031 §4로 목록의 소스가 DB 한 곳이 되면서
+         * 신설된 state인데, 삭제 경로는 그 이전의 두 배열만 손보던 코드 그대로였다 —
+         * producer(새 state)는 늘었는데 consumer(삭제)가 따라오지 않은 자리다.
+         *
+         * 재조회(loadStories)를 부르지 않는 이유: 한 왕복(≈185ms) 동안 카드가 남아 있고,
+         * 지운 것이 사라지는 데 네트워크가 필요하면 오프라인에서 되살아난 것처럼 보인다.
+         * 지운 사실은 이미 서버에서 확정됐으므로(위 errors 게이트 통과) 화면만 맞춘다.
+         */
+        setInProgressCards((prev) => prev.filter((c) => c.id !== pendingDelete.dbStoryId));
       }
       toast({ title: '삭제되었습니다' });
     } catch (e) {

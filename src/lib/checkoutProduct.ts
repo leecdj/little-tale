@@ -102,12 +102,14 @@ export function checkoutAccountAddress(email?: string | null): string | null {
 
 /**
  * 페이월 게이트(책 안) 한 줄 압축형 — 게이트는 좁아서 스택 대신 이 줄을 쓴다.
- * 앞에 `paywallParentFrame(authorName)`("{이름}의 책")이 붙어 렌더된다(PaywallGate).
+ * 앞에 `paywallParentFrame(authorName)` + `CHECKOUT_VOLUME_PAREN`이 붙어 렌더된다
+ * (PaywallGate): `지우의 책 (본문 15장 + 낱말놀이 5장) · 목소리 5종 낭독 · …`.
  *
- * [2026-08-05 편집장 결정] "삽화 N장" → "낱말놀이 N페이지". 게이트는 책 **안**에 있어
+ * [2026-08-05 편집장 결정 ①] "삽화 N장" → "낱말놀이 N". 게이트는 책 **안**에 있어
  * 삽화는 바로 위 증거 스트립이 이미 그림으로 보여주고 있고, 낱말놀이는 이 줄 말고는
  * 어디서도 값으로 세어주지 않았다(결제 시트 `CHECKOUT_VALUE_STACK`은 삽화를 계속 센다).
- * 🔒 수량은 상수 참조만 — 두 숫자는 서로 다른 상수다(본문 ≠ 부록). 하드코딩 금지.
+ * [2026-08-05 편집장 결정 ②] 그 분량은 이 줄에서 빠져 `CHECKOUT_VOLUME_PAREN`으로 갔다 —
+ * 이유는 그쪽 주석. 여기 남는 것은 **혜택**뿐이다.
  */
 /**
  * 항목 **안쪽** 공백 — 일반 공백을 쓰면 안 되는 자리다.
@@ -117,8 +119,24 @@ export function checkoutAccountAddress(email?: string | null): string | null {
  */
 const NB = " ";
 
+/**
+ * 소유 프레이밍에 붙는 **분량 괄호** — `paywallParentFrame`이 만든 "{이름}의 책" 바로 뒤에
+ * 온다: `지우의 책 (본문 15장 + 낱말놀이 5장) · 목소리 …`.
+ *
+ * [2026-08-05 편집장 결정 ②] 전엔 분량이 " · " 나열의 **첫 항목**이었다("지우의 책 ·
+ * 본문 15페이지·낱말놀이 5페이지 · 목소리 …"). 그래서 분량이 목소리·공유·소장과 **같은
+ * 층위의 혜택**으로 읽혔고, 구분자가 두 종류(` · `와 `·`)로 섞여 어디까지가 한 항목인지도
+ * 흐렸다. 분량은 혜택이 아니라 **그 책이 무엇인지**를 말한다 — 괄호로 내려 이름에 붙인다.
+ * 단위도 "페이지" → "장"(책은 장으로 센다).
+ *
+ * 🔒 두 숫자는 서로 다른 상수다(본문 ≠ 부록). 하드코딩 금지.
+ * 🔒 괄호 안은 **전부 NBSP** — 아래 NB 주석의 이유가 그대로 적용된다. 한 덩어리로 붙어야
+ *    "(본문 15장 +" / "낱말놀이 5장)"으로 갈라지지 않는다.
+ */
+export const CHECKOUT_VOLUME_PAREN =
+  `(본문${NB}${STORYBOOK_PAGE_COUNT}장${NB}+${NB}낱말놀이${NB}${APPENDIX_PAGE_COUNT}장)`;
+
 export const CHECKOUT_VALUE_LINE = [
-  `본문${NB}${STORYBOOK_PAGE_COUNT}페이지·낱말놀이${NB}${APPENDIX_PAGE_COUNT}페이지`,
   `목소리${NB}${PERSONA_UI.length}종${NB}낭독`,
   `링크${NB}공유`,
   `평생${NB}소장`,

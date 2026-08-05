@@ -9,6 +9,7 @@ import {
   CHECKOUT_ACCOUNT_NOTICE_TAIL,
   CHECKOUT_VALUE_STACK,
   CHECKOUT_VALUE_LINE,
+  CHECKOUT_VOLUME_PAREN,
 } from "./checkoutProduct.ts";
 import { FALLBACK_AUTHOR_NAME } from "./paywallCopy.ts";
 import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "./storyConstants.ts";
@@ -65,25 +66,44 @@ test("checkoutOrderName: 제목 없으면 기본 상품명 · Toss 100자 상한
 });
 
 test("가치 스택: 수량이 상수를 따른다 (복제 금지 불변식)", () => {
-  const joined = CHECKOUT_VALUE_STACK.join(" / ") + " / " + CHECKOUT_VALUE_LINE;
+  const joined = [...CHECKOUT_VALUE_STACK, CHECKOUT_VOLUME_PAREN, CHECKOUT_VALUE_LINE].join(" / ");
   assert.ok(joined.includes(`${STORYBOOK_PAGE_COUNT}페이지`), "페이지 수 = STORYBOOK_PAGE_COUNT");
   assert.ok(joined.includes(`${STORYBOOK_PAGE_COUNT}장`), "삽화 수 = STORYBOOK_PAGE_COUNT");
   assert.ok(joined.includes(`${PERSONA_UI.length}가지`) || joined.includes(`${PERSONA_UI.length}종`),
     "목소리 수 = PERSONA_UI.length");
-  // 부록 수량은 본문과 **다른 상수**다 — includes("5페이지")로 재면 "15페이지"에도 걸려
-  // 통과해 버리므로, 라벨까지 붙은 완전 문구로 잰다. 항목 안쪽 공백은 NBSP다(아래 테스트).
-  assert.ok(CHECKOUT_VALUE_LINE.includes(`낱말놀이\u00A0${APPENDIX_PAGE_COUNT}페이지`),
+  // 부록 수량은 본문과 **다른 상수**다 — includes("5장")으로 재면 "15장"에도 걸려
+  // 통과해 버리므로, 라벨까지 붙은 완전 문구로 잰다. 괄호 안 공백은 NBSP다(아래 테스트).
+  assert.ok(CHECKOUT_VOLUME_PAREN.includes(`낱말놀이\u00A0${APPENDIX_PAGE_COUNT}장`),
     "낱말놀이 수 = APPENDIX_PAGE_COUNT (본문 페이지 수를 복제하지 말 것)");
+  assert.ok(CHECKOUT_VOLUME_PAREN.includes(`본문\u00A0${STORYBOOK_PAGE_COUNT}장`),
+    "본문 수 = STORYBOOK_PAGE_COUNT");
+});
+
+/**
+ * [2026-08-05 편집장 결정 ②] 분량은 **혜택이 아니다**. 한 줄에서 분량이 목소리·공유·소장과
+ * 같은 층위로 나열되면 "그 책이 무엇인가"와 "무엇이 딸려 오는가"가 섞인다. 되돌아오면
+ * (혜택 줄에 분량을 다시 넣으면) 이 테스트가 잡는다.
+ */
+test("가치 한 줄: 분량은 혜택 나열에 없다 — 이름 뒤 괄호가 진다", () => {
+  for (const banned of ["본문", "낱말놀이", "페이지"]) {
+    assert.ok(!CHECKOUT_VALUE_LINE.includes(banned),
+      `혜택 줄에 분량 표현 "${banned}"가 있다 — 분량은 CHECKOUT_VOLUME_PAREN 몫이다`);
+  }
+  assert.ok(CHECKOUT_VOLUME_PAREN.startsWith("(") && CHECKOUT_VOLUME_PAREN.endsWith(")"),
+    "괄호가 아니면 이름 뒤에 붙었을 때 혜택 항목과 다시 구분이 안 된다");
 });
 
 /**
  * 왜 테스트인가: 이 줄은 390px 게이트 안에서 접힌다. 항목 안쪽 공백을 일반 공백으로 두면
  * 한국어 `break-keep`이 그 자리에서 줄을 끊어 마지막 줄에 "소장" 한 단어만 남는다
  * (2026-08-05 브라우저 실측). 줄바꿈은 항목과 항목 사이에서만 일어나야 한다.
+ *
+ * 분량 괄호도 같은 문단에 렌더되므로 같은 규칙을 받는다 — 통째로 NBSP라 **한 항목**이다
+ * ("(본문 15장 +" / "낱말놀이 5장)"으로 갈라지면 안 된다).
  */
 test("가치 한 줄: 줄바꿈 지점은 항목 사이뿐 — 항목 안쪽은 NBSP로 묶는다", () => {
   const SEP = "\u0020·\u0020";
-  const segments = CHECKOUT_VALUE_LINE.split(SEP);
+  const segments = [CHECKOUT_VOLUME_PAREN, ...CHECKOUT_VALUE_LINE.split(SEP)];
   assert.ok(segments.length >= 4, "항목 구분자가 사라졌다 — 한 덩어리로 붙으면 줄바꿈이 아예 못 일어난다");
   for (const seg of segments) {
     assert.ok(!seg.includes("\u0020"),
@@ -100,6 +120,7 @@ test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 �
     checkoutOrderName("루비와 숲속 친구들"),
     checkoutOrderName(undefined),
     ...CHECKOUT_VALUE_STACK,
+    CHECKOUT_VOLUME_PAREN,
     CHECKOUT_VALUE_LINE,
   ].join(" / ");
   for (const banned of ["첫 책", "첫책", "첫 동화책", "첫 번째 책", "생애 첫"]) {
@@ -108,7 +129,7 @@ test("순번 주장 금지 — '첫 책/첫 동화책'은 두 번째 책에서 �
 });
 
 test("가치 스택: 미제공 항목 미포함 — 언어는 책 생성 시 1개 선택이라 '5개 언어'는 허위(F3 교훈)", () => {
-  const joined = CHECKOUT_VALUE_STACK.join(" / ") + " / " + CHECKOUT_VALUE_LINE;
+  const joined = [...CHECKOUT_VALUE_STACK, CHECKOUT_VOLUME_PAREN, CHECKOUT_VALUE_LINE].join(" / ");
   assert.ok(!joined.includes("언어"), "결제 가치 스택에 언어 항목 없음");
   assert.ok(!joined.includes("이메일"), "이메일 발송 문구 없음(F3 재발 방지)");
 });
