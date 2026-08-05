@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE } from "@/lib/checkoutProduct";
+import { DIGITAL_PRICE_LABEL, CHECKOUT_VALUE_LINE, CHECKOUT_VOLUME_PAREN } from "@/lib/checkoutProduct";
 import {
   paywallParentFrame,
   lockedPageNumbers,
@@ -186,9 +186,11 @@ export const PaywallCtaPanel = ({
       {PAYWALL_CTA_ACTION} · {DIGITAL_PRICE_LABEL}
     </Button>
     {/* [F8] 가치 스택 압축형 — "그림·읽어주기" 같은 무수량 나열 대신 수량으로 말한다.
-        수량 문구는 checkoutProduct.CHECKOUT_VALUE_LINE 단일 소스(하드코딩 금지). */}
+        수량 문구는 checkoutProduct 단일 소스(하드코딩 금지).
+        [2026-08-05 결정 ②] 분량은 혜택 나열에서 빠져 이름 뒤 **괄호**로 붙는다 —
+        "지우의 책 (본문 15장 + 낱말놀이 5장) · 목소리 …"(근거 = CHECKOUT_VOLUME_PAREN 주석). */}
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
-      {paywallParentFrame(authorName)} · {CHECKOUT_VALUE_LINE}
+      {paywallParentFrame(authorName)} {CHECKOUT_VOLUME_PAREN} · {CHECKOUT_VALUE_LINE}
     </p>
     {/* [보증 표면화 2026-08-02] 결제 시트의 RefundNotice(법적 단일 소스)를 결정 시점에
         한 줄로 미리 보여준다 — 회사 귀책 보증 요약이며 만족 보장으로 확장 금지(paywallCopy.ts). */}

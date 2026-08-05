@@ -94,7 +94,7 @@ import { serializePagesForDb as serializePages } from "@/lib/previewPageSerializ
 import { BookCelebration } from "@/components/BookCelebration";
 // [사운드 팔레트 · DESIGN §12] 책 구간 3종 — 넘김 하프 ⑤·대기 앰비언트 ⑦·책 완성 ⑨.
 // 종이 넘김(paperFlipSfx)과 그림 완성 ⑥은 2026-08-03 폐지 — 편집장 청취 판정.
-import { sfxPageFlipDew, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
+import { sfxPageFlip, sfxBookComplete, startWaitAmbient } from "@/lib/uxSfx";
 import { FALLBACK_AUTHOR_NAME, coverByline, PAYWALL_CTA_ACTION } from "@/lib/paywallCopy";
 import { createShareLink, revokeShareLink, getActiveShareUrl, shareOrCopy } from "@/lib/shareLink";
 import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
@@ -1416,7 +1416,7 @@ const PreviewStory = () => {
     // 종이 3겹 합성(paperFlipSfx)은 폐지했다 — 한 권에 스무 번 넘게 나는 마찰음이라
     // 읽는 흐름을 계속 긁었다. 대신 하프를 2.4배 올려 그 자리를 혼자 채운다.
     // onFlip은 버튼·스와이프·코너 클릭 어느 경로로 넘겨도 오는 단일 지점이라 여기 한 곳이면 된다.
-    sfxPageFlipDew();
+    sfxPageFlip();
     setCurrentPage(e.data);
   }, []);
 
