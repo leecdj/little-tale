@@ -203,6 +203,8 @@ export type SceneSpecForPrompt = {
   props?: string[];
   /** [S3] 카메라 — 없으면 CAMERA 블록 미탑재(현행 동작). */
   shot?: string;
+  /** [빛 2026-08-05] 쪽 번호 — 하루의 흐름을 얹는 데 쓴다. 없으면 LIGHT 블록 미탑재(현행 동작). */
+  page?: number;
 };
 
 /** CAST MANIFEST — 등장인물 단일 소스. 참조 순번은 실제 첨부 순서를 따른다 — [hero, helper, helpee] 중
@@ -222,6 +224,89 @@ const SHOT_SENTENCE: Record<string, string> = {
   low: "low angle looking up — the subject towers over the viewer",
   object: "still-life close-up of the object alone — NO characters anywhere in the frame",
 };
+
+/**
+ * 쪽별 빛 (2026-08-05).
+ *
+ * ## 왜 필요한가
+ * 우리 경로(storyBible 있음)는 **조명을 아예 지시하지 않았다** — IMAGE_STYLE_TEMPLATE의
+ * `Lighting:` 한 줄은 bible이 없을 때만 쓰인다. 그래서 15장이 모델 기본값(황금시간대)으로
+ * 통일돼 나왔다. 아침 장면과 저녁 장면이 같은 빛으로 그려진다.
+ *
+ * ## 왜 특히 실내에서 큰가
+ * 실외는 장소를 옮기면 하늘·풀·물이 통째로 바뀐다. 실내는 벽·바닥·가구가 그대로라
+ * 자리를 옮겨도 같은 방으로 보인다 — 그런데 **실내야말로 빛이 가장 크게 바뀌는 곳**이다.
+ * 창으로 드는 각도 하나로 같은 방이 아침·정오·노을·밤이 된다.
+ *
+ * 하루의 흐름을 15장에 얹는다. 팔레트·캐릭터 색은 건드리지 않는다 — 빛만 움직인다.
+ */
+const LIGHT_BY_PAGE: Partial<Record<number, string>> = {
+  1: "early morning — low warm light coming from one side, long soft shadows stretching across the ground",
+  2: "early morning — the same low side light, bright and clear, shadows still long",
+  3: "mid morning — the light has risen, shorter shadows, clean bright air",
+  4: "mid morning — the same risen light, soft and even",
+  5: "late morning — bright open light from above, small tight shadows",
+  6: "midday — strong light straight overhead, crisp small shadows",
+  7: "midday — the same overhead light, bright and flat",
+  8: "early afternoon — the light tilting again, shadows beginning to lean",
+  9: "afternoon — slanted light, longer leaning shadows, slightly deeper colours",
+  10: "afternoon — the same slanted light, warm and steady",
+  11: "late afternoon — rich golden light low from one side, long dramatic shadows",
+  12: "late afternoon — the same golden light, warm and glowing",
+  13: "sunset — deep orange light very low, very long shadows, warm amber air",
+  14: "dusk — the last orange glow fading, cool blue creeping into the shadows",
+  15: "evening — soft blue twilight with a warm glow from lamps or windows, quiet and dim",
+};
+
+/** 그 쪽의 빛. 미지정이면 빈 문자열 — 현행(모델 기본값)과 동일하게 동작한다. */
+export function buildLightBlock(page?: number): string {
+  const sentence = page ? LIGHT_BY_PAGE[page] : undefined;
+  if (!sentence) return "";
+  return `
+================================
+LIGHT — THIS PAGE ONLY
+================================
+${sentence}
+This is the same day moving forward: the time of day advances page by page.
+The art style, character design, palette, and setting stay EXACTLY the same as other pages.
+Only the light changes.
+================================`.trim();
+}
+
+/**
+ * 상상 장면 (2026-08-05).
+ *
+ * ## 왜 p6인가 — 저작이 이미 거기 있다
+ * 48경로 **전부** p6(이동)에서 아이와 조력자가 "그게 어떻게 생겼을까?" 하고 상상한다:
+ *   "무슨 이야기일까?" / "용이 나올지도 몰라!"   "열쇠는 얼마나 클까?" / "내 손만 할지도 몰라!"
+ * 지금은 그 쪽 그림이 **걸어가는 두 아이**만 그린다. 대화에 나온 것을 공중에 띄우면
+ * 같은 쪽이 완전히 다른 그림이 된다 — 그림책의 고전 기법이고 4~8세가 가장 좋아한다.
+ *
+ * ## 왜 실내에서 특히 큰가
+ * 실내는 장소를 옮겨도 벽·바닥이 그대로다. 상상은 **방 안에 없던 것**을 가져오므로
+ * 장소 제약을 통째로 벗어난다. 가족·성장(실내 시드 3/4)이 가장 크게 받는다.
+ *
+ * ## 왜 한 쪽만인가
+ * 매 쪽 상상을 띄우면 무엇이 진짜인지 흐려지고 산만해진다. 한 권에 한 번이라 특별하다.
+ * 그림≠본문이 되지 않도록, **그 쪽 대화에 실제로 나온 것만** 그리라고 못박는다.
+ */
+const IMAGINATION_PAGES = new Set([6]);
+
+/** 그 쪽이 상상 쪽이면 환상 블록. 아니면 빈 문자열(현행 동작). */
+export function buildImaginationBlock(page?: number): string {
+  if (!page || !IMAGINATION_PAGES.has(page)) return "";
+  return `
+================================
+IMAGINED — THIS PAGE ONLY
+================================
+On this page the characters are wondering aloud about something they have not seen yet.
+Render what they imagine as a soft translucent daydream floating in the air above or beside them —
+glowing, semi-transparent, clearly not solid, like a thought made visible.
+Draw ONLY what the SCENE ACTION text actually names as imagined. Invent nothing else.
+The characters themselves stay fully solid and real, still doing what SCENE ACTION says.
+Keep it gentle and small enough that the real scene is still the main subject.
+================================`.trim();
+}
 
 export function buildCameraBlock(shot?: string): string {
   const sentence = shot ? SHOT_SENTENCE[shot] : undefined;
@@ -307,6 +392,8 @@ SILHOUETTE and POSTURE rather than facial detail. Do not zoom in to show the fac
 (picture-book exaggeration, never a neutral face). The main character's face must stay
 clearly visible and unobscured.`;
   const cameraBlock = buildCameraBlock(spec.shot);
+  const lightBlock = buildLightBlock(spec.page);
+  const imaginationBlock = buildImaginationBlock(spec.page);
   // [S3] 사물샷 — 인물이 0명인 정상 장면. "명단의 모두를 그려라"가 성립하지 않으므로 블록을 갈아 끼운다.
   const castBlock = spec.cast.length === 0
     ? `================================
@@ -329,7 +416,7 @@ ${crowdLine}
 SCENE ACTION: ${spec.action}
 ${spec.place ? `PLACE: ${spec.place}` : ""}
 ${fixedVisuals ? `${fixedVisuals}\n` : ""}${moodBlock}
-================================${cameraBlock ? `\n\n${cameraBlock}` : ""}`.trim();
+================================${cameraBlock ? `\n\n${cameraBlock}` : ""}${lightBlock ? `\n\n${lightBlock}` : ""}${imaginationBlock ? `\n\n${imaginationBlock}` : ""}`.trim();
 }
 
 // ============================================================
@@ -473,7 +560,8 @@ RENDERING: The "ART STYLE (CONSISTENT ACROSS ALL PAGES)" block above is the SING
   );
 
   const sceneSection = options?.sceneSpec
-    ? `${settingBlock ? settingBlock + "\n\n" : ""}${buildSceneBlock(options.sceneSpec, {
+    // 쪽 번호를 실어 보낸다 — 하루의 흐름(LIGHT)을 그 쪽에 맞춘다.
+    ? `${settingBlock ? settingBlock + "\n\n" : ""}${buildSceneBlock({ ...options.sceneSpec, page: pageNumber }, {
         heroAttached: options?.attachedReferencePortrait,
         helperAttached: options?.helperReferenceAttached,
         helpeeAttached: options?.helpeeReferenceAttached,
