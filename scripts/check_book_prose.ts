@@ -274,6 +274,20 @@ export function checkProse(input: {
     out.push({ level: "WARN", gate: "고아 명사", detail: `${(ratio * 100).toFixed(0)}% — 한 번 쓰고 버리는 명사가 많다(R9)` });
   }
 
+  // ── BLOCK 6. 분량 예산 — 편집장 A안 (2026-08-06: 쪽당 3~6줄 · 공백 제외 80자) ──
+  // 실측: 시중 4~8세 그림책(사과가 쿵·달님 안녕 급) 쪽당 ~30~70자인데 우리 책은 ~106자로
+  // 1.5~2배 — "너무 길고 어렵다"(편집장). 지금까지 모든 저작 장치(후렴·단서·감정 비트·
+  // 필수 낱말)가 더하기만 했고 총량 상한이 없어서 부푼 것이다. 목표는 3~6줄·80자,
+  // 게이트는 숨통(1줄·12자)을 두고 차단한다 — 목표 초과~상한 사이는 경고.
+  for (const [i, page] of pages.entries()) {
+    const n = linesOf(page).length;
+    const chars = page.replace(/[\s%{}A-Z_:가-힣]*?%|\{[^}]+\}/g, "").replace(/\s/g, "").length;
+    if (n > 7) out.push({ level: "BLOCK", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 — 목표 3~6, 상한 7` });
+    else if (n > 6) out.push({ level: "WARN", gate: "분량(줄)", detail: `p${i + 1} ${n}줄 (목표 ≤6)` });
+    if (chars > 92) out.push({ level: "BLOCK", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 — 목표 ≤80, 상한 92` });
+    else if (chars > 80) out.push({ level: "WARN", gate: "분량(글자)", detail: `p${i + 1} ${chars}자 (목표 ≤80)` });
+  }
+
   // ── WARN 6. 소품 명사 과반복 (구조 기준 §3-④ · 2026-08-05) ──
   // 편집장 실지적: 조약돌이 한 권에서 5쪽 등장 — 설계 안 된 반복은 후렴이 아니라 소음이다.
   // 위 nouns 집계는 **대사(따옴표)를 걷어낸 서술문**만 세므로 후렴(외침·대사)은 자동 면제된다.
