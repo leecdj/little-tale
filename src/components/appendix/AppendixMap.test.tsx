@@ -33,13 +33,16 @@ test('맥동하는 문은 하나뿐이다 — 넷을 다 움직이면 "한 화�
   expect(pulsing).toHaveLength(1);
 });
 
-test('잠긴 문을 세 번 눌러야 CTA가 뜬다 — 한 번에 결제창을 열지 않는다(§7.2 ⑤)', () => {
+/**
+ * 🔴 계약이 뒤집혔다(2026-08-05 · 편집장 지적). 종전은 "세 번 눌러야 CTA"였는데, 부모가
+ *    실제로 본 것은 **두 번 눌러도 아무 일이 없는 화면**이었다 — 4~8세에게 무반응 버튼은
+ *    유도가 아니라 고장이다. §7.2 ⑤가 막으려던 것은 거부 문구·부정음이지 지연이 아니고,
+ *    그 둘은 지금도 없다.
+ */
+test('잠긴 문은 첫 탭에 CTA를 연다 — 안 눌리는 버튼을 두 번 두지 않는다', () => {
   const onPayClick = vi.fn();
   const { container } = render(<AppendixMap {...P({ onPayClick })} />);
   const locked = container.querySelector('[data-locked="true"]')!;
-  fireEvent.click(locked);
-  fireEvent.click(locked);
-  expect(onPayClick).not.toHaveBeenCalled();
   fireEvent.click(locked);
   expect(onPayClick).toHaveBeenCalledTimes(1);
 });

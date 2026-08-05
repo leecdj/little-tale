@@ -67,7 +67,45 @@ export function shouldOpenPaywallOnNext(
   actualFlipPage: number,
   lastFreeFlipPage: number,
   hasPaidDigital: boolean,
+  /**
+   * 무료로 열려 있는 **부록** 리프 구간(`freeAppendixFlipRange`). 없으면 종전과 동일.
+   *
+   * 🔴 왜 필요한가(2026-08-05 실측): 부록 리프는 전부 본문 무료 경계보다 뒤에 있어
+   *    `actualFlipPage > lastFreeFlipPage`가 **무료 슬롯 1에서도 참**이 된다 —
+   *    아이가 무료 낱말놀이를 하다 `다음`을 누르면 결제 모달이 떴다. 게이트가
+   *    "본문 무료 경계" 하나만 알고 부록의 무료 슬롯을 몰랐던 것이다.
+   *
+   * 정책은 본문과 **같은 모양**으로 둔다: 무료 구간 안에서는 통과하고, 그 다음 한 장
+   * (= 잠긴 첫 슬롯 = CTA 자리)까지는 넘겨서 보여준 뒤, 거기서 더 넘기면 모달.
+   */
+  freeAppendixFlips?: { start: number; end: number } | null,
 ): boolean {
   if (hasPaidDigital) return false;
+  if (freeAppendixFlips && actualFlipPage >= freeAppendixFlips.start && actualFlipPage <= freeAppendixFlips.end) {
+    return false;
+  }
   return actualFlipPage > lastFreeFlipPage;
+}
+
+/**
+ * 무료 부록 슬롯이 차지하는 **리프 인덱스 구간** — `shouldOpenPaywallOnNext`가 쓴다.
+ *
+ * 모바일은 슬롯 하나 = 리프 하나, 데스크탑은 슬롯 하나 = 무대+슬롯 **두 리프**다
+ * (`buildAppendixLeaves`). 그 차이를 여기 한 곳에 가둔다.
+ *
+ * `freeSlots <= 0`이거나 부록이 없으면 `null` — 호출부가 종전 판정 그대로 간다.
+ */
+export function freeAppendixFlipRange(opts: {
+  /** 부록이 시작되는 **스토리 페이지**(= 본문 쪽수 + 1). */
+  appendixEntryPage: number;
+  /** 무료로 열리는 슬롯 수(`FREE_APPENDIX_SLOT`). */
+  freeSlots: number;
+  spreadMode: boolean;
+}): { start: number; end: number } | null {
+  if (!Number.isFinite(opts.appendixEntryPage) || opts.freeSlots <= 0) return null;
+  const start = storyPageToFlipIndex(opts.appendixEntryPage, opts.spreadMode);
+  const lastFreePage = opts.appendixEntryPage + opts.freeSlots - 1;
+  // 데스크탑은 그 슬롯의 오른쪽 면(+1)까지가 같은 슬롯이다.
+  const end = storyPageToFlipIndex(lastFreePage, opts.spreadMode) + (opts.spreadMode ? 0 : 1);
+  return { start, end };
 }

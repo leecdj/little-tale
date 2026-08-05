@@ -36,6 +36,7 @@ import { BigScreenHintOverlay } from "@/components/BigScreenHintOverlay";
 import { buildAppendixLeaves } from "@/components/appendix/appendixPages";
 import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/selectAppendixWords";
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
+import { useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
 import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
 import { PersonaPicker } from "@/components/PersonaPicker";
@@ -82,6 +83,7 @@ import {
   computeLastFreeFlipIndex,
   computeTotalFlipPages,
   flipIndexToStoryPage,
+  freeAppendixFlipRange,
   shouldOpenPaywallOnNext,
   storyPageToFlipIndex,
 } from "@/lib/previewFlipIndex";
@@ -266,6 +268,8 @@ const PreviewStory = () => {
    */
   const sfx = useSfx();
   const bgmMuted = sfx.muted;
+  /** 부록 낱말 목소리가 나는 중인가 — BGM 더킹의 두 번째 신호(아래 `useBgm` 주석). */
+  const appendixVoicePlaying = useAppendixProgress().voicePlaying;
 
   /**
    * [S1] 읽는 화면 앰비언트 BGM — 챗의 무대 BGM을 책까지 이어 붙인다.
@@ -279,15 +283,17 @@ const PreviewStory = () => {
    * 에셋·볼륨·페이드 계약은 전부 기존 것을 그대로 쓴다(신규 에셋 0, `bgmCore` 무수정).
    * - `active`: 테마 확정 후에만 — 위 `bgmTheme` 주석의 재생성 문제 때문.
    * - `audible`: 이 화면엔 게임 같은 "물러날 이유"가 없어 상시 true(챗의 게임 브리지와 다름).
-   * - `ducked`: 읽어주기로 **실제 목소리가 나는 동안만** 낮춘다. 챗의 `shouldDuckBgm`은
-   *   "버블 시퀀스 진행 중"을 보는데 이 화면엔 버블이 없고, `readAloudPlaying`이 그 자체로
+   * - `ducked`: **실제 목소리가 나는 동안만** 낮춘다. 챗의 `shouldDuckBgm`은
+   *   "버블 시퀀스 진행 중"을 보는데 이 화면엔 버블이 없고, 재생 플래그가 그 자체로
    *   "지금 목소리가 난다"의 진실이라 그 판정을 대신할 게 없다.
+   *   🔴 목소리는 **둘**이다 — 읽어주기(`readAloudPlaying`)와 **부록 낱말**(`appendixVoice`).
+   *      종전엔 앞쪽만 봐서 낱말 소리가 배경음악과 그대로 겹쳤다(사용자 보고 2026-08-05).
    */
   useBgm({
     active: bgmTheme !== null,
     audible: true,
     theme: bgmTheme ?? undefined,
-    ducked: readAloudPlaying,
+    ducked: readAloudPlaying || appendixVoicePlaying,
     muted: bgmMuted,
     isMobile,
     // 챗보다 낮게 — 책은 20분을 이 아래에서 읽는다(bgmCore의 BGM_READING_SCALE 주석)
@@ -1558,7 +1564,24 @@ const PreviewStory = () => {
       : padWithLockedPlaceholders(storyPages, STORYBOOK_PAGE_COUNT)),
     [storyPages],
   );
-  const totalBookPages = computeTotalFlipPages(displayPages.length, mobileSpread);
+  /**
+   * 🔴 **부록 리프도 세어야 한다**(2026-08-05 · 실측 3증상의 단일 뿌리).
+   *
+   * 종전은 `displayPages.length`(본문 15장)만 넘겨 17리프라고 답했는데, 실제 플립북은
+   * 표지+본문15+**부록5**+뒤표지 = 22리프다(데스크탑 44). 그 5장 차이가 부록에서만
+   * 셋을 한꺼번에 깨뜨렸다 — 브라우저 실측(390×844 · 미결제):
+   *   ① `다음` 버튼이 부록 진입 즉시 `disabled` — `currentPage >= totalBookPages-1`이 16>=16
+   *   ② `readStoryPage`가 15로 클램프돼(`flipIndexToStoryPage`의 마지막-리프 분기) 스트립이
+   *      **"잠긴 12장" 칸을 선택 표시** — 아이는 낱말놀이를 열었는데 자물쇠가 눌려 있었다
+   *   ③ 같은 클램프로 PersonaPicker가 `locked`(15 > 무료 3) — 부록에서 목소리를 못 바꿨다
+   *
+   * 같은 파일 위쪽(lazy 이미지 effect)은 이미 올바른 총수를 쓰고 있었다 — 한 파일에 진실이
+   * 둘이었던 것이 사고의 형태다. 여기를 고쳐 **총수의 원본을 하나로** 만든다.
+   */
+  const totalBookPages = computeTotalFlipPages(
+    displayPages.length + (hasAppendix ? APPENDIX_PAGE_COUNT : 0),
+    mobileSpread,
+  );
 
   useEffect(() => {
     // 단조(monotonic): 결제됨으로 올리기만 한다. 책장에서 연 완성책은 DB 로드가 hasPaidDigital=true로
@@ -2431,9 +2454,34 @@ const PreviewStory = () => {
   const bookHeight = isMobile ? flipDims.pageH : Math.round(flipDims.pageH * DESKTOP_BOOK_SCALE);
 
   const lastFreeFlipPage = computeLastFreeFlipIndex(FREE_PREVIEW_PAGES, mobileSpread);
+  /** 무료로 열려 있는 부록 슬롯의 리프 구간 — 게이트가 이걸 모르면 무료 슬롯에서 결제 모달이 뜬다(RC-5). */
+  const freeAppendixFlips = useMemo(
+    () =>
+      hasAppendix
+        ? freeAppendixFlipRange({
+            appendixEntryPage: appendixEntryPage(STORYBOOK_PAGE_COUNT),
+            freeSlots: FREE_APPENDIX_SLOT,
+            spreadMode: mobileSpread,
+          })
+        : null,
+    [hasAppendix, mobileSpread],
+  );
   // 🔒 힌트 — '다음'이 결제 유도(모달)를 열 때만. 정책상 CTA 페이지(lastFreeFlipPage 초과)에서 발화.
-  const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital);
+  const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips);
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
+  /**
+   * 지금 펼친 부록 슬롯(1~5) — 아니면 null.
+   *
+   * 🔴 이 값이 있어야 **부록 음성이 그 장에서만 울린다.** react-pageflip은 모든 리프를 DOM에
+   *    상주시키므로, 활동 컴포넌트는 아이가 부록을 열지 않아도 마운트돼 있다. 그래서 종전에는
+   *    책에 들어서는 순간 슬롯 1·2·4의 자동재생이 **동시에** 터졌다(실측: 조작 0회에
+   *    generate-tts 30건, 낱말·뜻풀이가 겹쳐 들림). 상세 = `ListenAndFind`의 `active`.
+   */
+  const activeAppendixSlot = useMemo(() => {
+    if (!hasAppendix) return null;
+    const slot = readStoryPage - appendixEntryPage(STORYBOOK_PAGE_COUNT) + 1;
+    return slot >= 1 && slot <= APPENDIX_PAGE_COUNT ? slot : null;
+  }, [hasAppendix, readStoryPage]);
   const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
 
   // 읽던 위치를 모드 무관 좌표로 보관. deps에 mobileSpread를 넣지 않는 게 핵심 —
@@ -2617,7 +2665,9 @@ const PreviewStory = () => {
     // 게이트 판정은 엔진의 실측 페이지(getCurrentPageIndex)로 — 낙관적 미러 currentPage는
     // 연타·왕복 시 desync돼 게이트가 엉뚱한 페이지에서 발화하던 버그의 원인이었다.
     const actualPage = flipBookRef.current?.pageFlip()?.getCurrentPageIndex() ?? currentPage;
-    if (shouldOpenPaywallOnNext(actualPage, lastFreeFlipPage, hasPaidDigital)) {
+    // 무료 부록 슬롯은 본문 무료 경계 **뒤에** 있다 — 그 구간을 알려주지 않으면
+    // 무료 낱말놀이에서 `다음`이 결제 모달로 튕긴다(2026-08-05 진단 RC-5).
+    if (shouldOpenPaywallOnNext(actualPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips)) {
       openPayModal();
       return;
     }
@@ -2915,6 +2965,8 @@ const PreviewStory = () => {
                           storyPages: displayPages,
                           // 부모가 "N쪽 보기"를 누르면 그 쪽으로 — §1.2의 반복 읽기가 여기서 난다.
                           onGoToPage: handleBarJump,
+                          // 펼친 장에서만 낱말 소리가 나게 — 없으면 진입에서 세 슬롯이 동시에 말한다.
+                          activeSlot: activeAppendixSlot,
                         })
                       : []),
 

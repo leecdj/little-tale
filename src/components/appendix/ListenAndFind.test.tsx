@@ -92,9 +92,20 @@ test('스피커를 한 번 누르면 맥동이 멈춘다 — 할 일을 알았�
   expect(container.querySelector('[data-testid="speak"]')!.className).not.toContain('animate-pulse');
 });
 
-test('찾는 낱말을 버스에 올린다 — 무대가 그 자리를 비우는 신호다', () => {
-  render(<ListenAndFind questions={QS} />);
+test('펼친 장에서 찾는 낱말을 버스에 올린다 — 무대가 그 자리를 비우는 신호다', () => {
+  render(<ListenAndFind questions={QS} active />);
   expect(getAppendixProgress().activeWordId).toBe('a');
+});
+
+/**
+ * 🔴 회귀 잠금(2026-08-05) — react-pageflip은 모든 리프를 DOM에 상주시키므로 이 컴포넌트는
+ *    아이가 그 장을 열지 않아도 마운트돼 있다. `active` 없이 말을 걸면
+ *    ① 책 진입에서 슬롯 1·2·4의 자동재생이 겹쳐 나고(실측 generate-tts 30건)
+ *    ② 안 보이는 슬롯이 `activeWordId`를 덮어써 무대가 엉뚱한 자리를 비운다.
+ */
+test('펼치지 않은 장은 조용하다 — 버스도 건드리지 않는다', () => {
+  render(<ListenAndFind questions={QS} />);
+  expect(getAppendixProgress().activeWordId).toBeNull();
 });
 
 test('맞히면 그 낱말이 버스에 오른다 — 무대에 색이 찬다', () => {
