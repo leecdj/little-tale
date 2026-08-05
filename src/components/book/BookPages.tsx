@@ -10,7 +10,7 @@
  *
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
-import { forwardRef } from "react";
+import { Fragment, forwardRef } from "react";
 import { Lock, RefreshCw } from "lucide-react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,36 @@ import { PaywallCtaPanel } from "@/components/PaywallGate";
 import { authorLetter } from "@/lib/authorLetter";
 import { coverByline } from "@/lib/paywallCopy";
 import { FREE_PREVIEW_PAGES, STORYBOOK_PAGE_COUNT } from "@/lib/storyConstants";
+import { proseLines, proseSegments } from "@/lib/bookProse";
 import type { TheaterPiece } from "@/lib/pieceTheater";
 import { cn } from "@/lib/utils";
+
+/**
+ * 책 본문 조판 — 데스크톱(TextPage)·모바일(SpreadPage)이 **같은 규칙**을 쓴다.
+ *
+ * 화면별로 나누지 않는 이유(실측): 한 줄에 들어가는 글자 수가 폰 ≈21자 · 데스크톱 ≈20자로
+ * 거의 같다(폰 370px/17px, 데스크톱 576px/23px). 저작 줄 중앙값이 15자라 어느 쪽이든
+ * 대부분의 줄이 접히지 않고 그대로 앉는다. 다른 건 글자 크기뿐이다.
+ *
+ * 줄 사이 `mt-[0.28em]`은 **저작된 줄바꿈과 자동 줄바꿈(wrap)을 눈으로 구분**시킨다 —
+ * 줄간격만으로는 둘이 똑같이 보여 호흡이 뭉갠다. 그래서 줄간격은 1.55로 좁히고(리듬은
+ * 줄바꿈이 만든다) 저작 줄 사이에만 여백을 준다.
+ */
+export function BookProse({ content, className }: { content: string; className?: string }) {
+  return (
+    <p className={className}>
+      {proseLines(content).map((line, i) => (
+        <span key={i} className={cn("block", i > 0 && "mt-[0.28em]")}>
+          {proseSegments(line).map((seg, j) =>
+            seg.dialogue
+              ? <span key={j} className="text-book-dialogue">{seg.text}</span>
+              : <Fragment key={j}>{seg.text}</Fragment>,
+          )}
+        </span>
+      ))}
+    </p>
+  );
+}
 
 // react-pageflip 페이지는 forwardRef 필수.
 // Model C 펼침(spread): 왼쪽=그림 페이지(ImagePage), 오른쪽=글 페이지(TextPage).
@@ -168,9 +196,6 @@ export const TextPage = forwardRef<HTMLDivElement, {
   onPayClick?: () => void;
 }>(({ page, isLocked, isReadAloudHighlight, authorName, storyTitle, freeShots, onPayClick }, ref) => {
   const leafRef = useFlipIsolation<HTMLDivElement>();
-  const firstChar = page.content.trim().charAt(0) || "";
-  const restContent = page.content.trim().slice(firstChar.length);
-
   return (
   <div ref={ref} className="book-page h-full">
     <div ref={leafRef} className={`${PAGE_SHELL_RIGHT} flex flex-col`}>
@@ -198,15 +223,13 @@ export const TextPage = forwardRef<HTMLDivElement, {
             />
           </div>
         ) : (
-          <p
+          <BookProse
+            content={page.content}
             className={cn(
-              "text-[26px] sm:text-[25px] leading-[1.85] text-foreground/90 text-center break-keep transition-colors duration-300",
+              "text-[23px] leading-[1.55] text-foreground/90 text-center break-keep transition-colors duration-300",
               isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
             )}
-          >
-            {firstChar && <span className="drop-cap">{firstChar}</span>}
-            {restContent}
-          </p>
+          />
         )}
       </div>
       <div className="flex-shrink-0 text-center pb-4">
@@ -220,7 +243,7 @@ export const TextPage = forwardRef<HTMLDivElement, {
 });
 TextPage.displayName = "TextPage";
 
-/** 모바일 — 위 1:1 그림 + 아래 글(스크롤). 드롭캡 없음(데스크톱 TextPage만 유지) */
+/** 모바일 — 위 1:1 그림 + 아래 글(스크롤). 본문 조판은 TextPage와 같은 `BookProse` */
 export const SpreadPage = forwardRef<HTMLDivElement, {
   page: {
     number: number;
@@ -328,14 +351,13 @@ export const SpreadPage = forwardRef<HTMLDivElement, {
               컨테이너에 걸면 본문이 길 때 위쪽이 잘려 스크롤로도 못 올라간다.
               auto 마진은 여유가 있을 때만 중앙 정렬하고, 넘치면 0으로 접혀 정상 스크롤된다. */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 flex flex-col">
-            <p
+            <BookProse
+              content={bodyText}
               className={cn(
-                "my-auto text-base leading-[1.75] text-foreground/90 text-center break-keep transition-colors duration-300",
+                "my-auto text-[17px] leading-[1.55] text-foreground/90 text-center break-keep transition-colors duration-300",
                 isReadAloudHighlight && "bg-primary/10 rounded-lg px-2 py-1",
               )}
-            >
-              {bodyText}
-            </p>
+            />
           </div>
           <div className="flex-shrink-0 text-center pb-2 pt-0.5">
             <span className="text-[10px] text-muted-foreground/55 tracking-wide">

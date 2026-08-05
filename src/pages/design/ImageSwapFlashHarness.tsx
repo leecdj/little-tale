@@ -31,8 +31,14 @@ const PAGE_COUNT = 4;
 const FLIP_MS = 780;
 const SETTLE_MS = 1300; // flip 780 + 여유
 
+/**
+ * 본문 픽스처는 **저작본과 같은 모양**이어야 한다 — 한 줄 = 한 호흡의 줄바꿈 + 따옴표 대사.
+ * 한 문장짜리 인공 픽스처를 쓰면 조판 결함(줄바꿈이 공백으로 접히던 것·대사 색)이 여기서
+ * 안 보인다. 저작본 원문은 Edge(`prompts/companionBookProse.ts`)가 진실이라 복제하지 않고,
+ * 모양만 같은 QA 샘플을 쓴다.
+ */
 const SAMPLE_TEXT =
-  "루비는 숲길 끝에서 반짝이는 무언가를 보았어요. 가까이 가 보니, 작은 여우가 웅크리고 있었죠.";
+  `[QA 샘플] 루비는 숲길 끝에서 반짝이는 무언가를 보았어요.\n가까이 가 보니 작은 여우가 웅크리고 있었죠.\n"괜찮아?"\n루비가 조심스럽게 물었어요.\n여우가 고개를 들었답니다.`;
 
 type HarnessPage = { number: number; content: string; imageUrl?: string; isGeneratingImage?: boolean };
 

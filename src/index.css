@@ -90,6 +90,13 @@
     --paper: 40 50% 98%;
     --ink: 28 30% 22%;
 
+    /* 책 본문 대사 색 — primary와 같은 계열을 어둡게 내린 값.
+       primary(12 80% 62%) 그대로는 종이(--paper) 위 대비가 2.91:1이라 본문 어느 크기에서도
+       AA 미달이다(일반 4.5:1 · 큰 글자 3:1 둘 다). 이 값은 5.87:1 — 전 크기 통과.
+       지문과 크기·굵기는 동일하고 색만 다르다. 기준면은 흰색이 아니라 **paper**다:
+       책 판면이 `from-paper via-white to-paper` 그라데이션이라 가장 어두운 쪽이 최악값. */
+    --book-dialogue: 12 72% 40%;
+
     /* Story Preview — hardcover binding + warm stage (PreviewStory only) */
     --hardcover: 14 42% 34%;
     --hardcover-hi: 16 48% 44%;
@@ -389,17 +396,9 @@
     background-size: 52px 52px;
   }
 
-  .drop-cap {
-    float: left;
-    margin: 0.06em 0.12em 0 0;
-    /* tailwind.config.ts의 fontFamily.sans와 동일해야 한다 — 여기만 옛 서체로 남으면
-       플립북 첫 글자(드롭캡)만 다른 서체로 찍힌다. 스택 변경 시 양쪽 같이 고칠 것. */
-    font-family: Quicksand, "Gowun Dodum", ui-sans-serif, system-ui, sans-serif;
-    font-size: 2.45em;
-    line-height: 0.82;
-    font-weight: 700;
-    color: hsl(var(--primary));
-  }
+  /* .drop-cap 삭제 [2026-08-05 편집장 승인] — `float:left`가 본문 `text-center`와 싸워
+     첫 글자만 왼쪽 끝으로 튀고 그 사이가 벌어졌다. 드롭캡은 왼쪽 정렬에서만 성립하는
+     장치이고, 책 본문은 가운데 정렬을 유지하기로 했으므로 되살리지 않는다. */
 
   /**
    * 반투명 머티리얼 3단 [2026-07-26 확정].
