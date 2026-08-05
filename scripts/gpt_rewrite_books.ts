@@ -24,6 +24,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkProse, type Finding } from "./check_book_prose.ts";
 import { selectAppendixWords } from "../src/lib/appendix/selectAppendixWords.ts";
+import { distinctiveWordsFor, universalWords } from "../src/lib/appendix/wordDictionary.ts";
 import { goalPairForSeed } from "../supabase/functions/_shared/prompts/companionPalette.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,6 +70,18 @@ const SYSTEM = (themeSig: string) => `너는 4~8세 그림책 전문 작가다. 
 - 서술문은 존댓말(~어요/~지요/~답니다), 대사는 자유. 대시(—) 금지, "~처럼" 직유 금지, "~것 같았어요/듯했어요" 금지.
 - 짧은 문장을 30% 이상 섞는다(의성어 한 단어 줄 환영). 쪽의 마지막 서술 어미가 3쪽 연속 같으면 안 된다.
 - 쪽당 4~9줄. 모든 쪽에 대사 최소 1줄. **서술과 대사를 한 줄에 섞지 않는다** — 대사는 반드시 제 줄에 따로.
+
+## 편집장 스타일 델타 v1 (실편집 3권 대조 추출 — **최우선. 아래 원칙과 충돌하면 델타가 이긴다**)
+D1. 쪽을 다이어트하라 — 감정 필러("가슴이 두근두근" 류 남발)·중복 미시동작·풍경 마무리 줄을 잘라 쪽당 4~8줄.
+D2. 구호를 기계적으로 3회 반복하지 마라 — 후렴은 이야기 장치로 자연스러울 때만(열쇠 주문·부름). 아니면 소리 크기 대비(졸졸→콸콸→콰아아)나 단서 점층으로 반복감을 만들라.
+D3. 진행은 대사로 — 의도 선언("건널 길을 우리가 만들자.") → 행동 → 확인("이제 집이 가까운 것 같아!").
+D4. 관찰과 발견을 한 문장으로 — "젖은 흙 길을 보니 작은 발자국이 있었어요" 식 인과 압축.
+D5. 단서는 사슬로 진화 — 앞 쪽 단서가 다음 쪽에서 또렷해지거나 새 단서를 낳는다(발자국→흐려짐→또렷→표시 조각→지붕).
+D6. 쉬운 낱말만 — 홈✗ 구멍✓. 같은 사물은 한 낱말로 통일(자국/발자국 혼용 금지).
+D7. 장애물은 그 쪽 안에서 선언→행동→확인 3박자로 해결.
+D8. 감정 변화는 대비 컷 — "아침엔 울고 있던 아기 토끼가\n지금은 환하게 웃고 있었답니다" 줄바꿈 대비.
+D9. 보상의 의미는 대사로 — "아기 토끼를 찾아 준 마음을 담았어."
+D10. p15 훅은 그 책의 모티프로 — "내일은 어떤 발자국이 기다릴까?" (제네릭 훅 금지).
 
 ## Story UX Principles v1.0 (편집장 확정 — 전부 지킨다. 원본: docs/content/story-ux-principles.md)
 1. 무대(p1~p2)에서는 목표를 보여주지 않는다 — 세계 경험만. **p1에서 사건이 이미 벌어져 있으면 안 된다**(사람들이 걱정하며 모여 있기 등 금지). p2는 평화로운 놀이.
@@ -145,10 +158,17 @@ for (const key of keys) {
   const branch: 0 | 1 = key.endsWith("B") ? 1 : 0;
   const goal = (goalPairForSeed(theme, seed)[branch] as { label?: string })?.label ?? "";
   const words = selectAppendixWords({ theme, background: cand.background, branch })?.all.map((w) => w.word) ?? [];
+  // 연합 게이트(A∪B) 보존 — 원문에 실재하는 사전 낱말은 전부 유지 목록에 올린다.
+  // 권별 게이트는 뽑힌 5개만 보지만, 사전 쪽 테스트는 배경 연합으로 전 낱말을 요구한다(실측 14건 소실 사고).
+  const orig = cand.pages.join("\n");
+  const keepWords = [...new Set([
+    ...words,
+    ...[...distinctiveWordsFor(theme, cand.background), ...universalWords()].map((w) => w.word).filter((w) => orig.includes(w)),
+  ])];
 
   const user = `## 이 권의 정보
 - 테마 ${theme} · 무대 "${cand.background}" · 아이가 고른 목표 "${goal}"
-- 필수 낱말(그 표기 그대로 실재): ${words.join(", ")}
+- 필수 낱말(그 표기 그대로, 어느 쪽엔가 반드시 실재): ${keepWords.join(", ")}
 
 ## 원문 15쪽 (역할 순서대로 — 이걸 기준 안에서 재저작하라. 잘 된 쪽은 그대로 둬도 된다)
 ${cand.pages.map((p, i) => `[p${i + 1} · ${ROLES[i]}]\n${p}`).join("\n\n")}`;
