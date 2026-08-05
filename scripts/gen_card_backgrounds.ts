@@ -640,6 +640,61 @@ const NOTES: Record<string, string> = {
     "rock, do NOT let a boot rest on anything, and do NOT draw the bird merely flying alongside — the child " +
     "must be sitting on the bird. Do NOT leave a large area of empty flat sky, and do NOT draw the rocks as a " +
     "small floating island with white edges — they are the real ground of this place",
+
+  // ── [검수 반려 2026-08-05 · 배치 2 마법] ────────────────────────────────────
+  // cs5 세 장은 같은 결함이다: 위기가 "우는 요정을 웃게 하기"인데 **웃을 요정이 그림에 없다**.
+  //   원본 823장부터 없었고(이 파이프라인이 만든 결함이 아니다) 장면 규칙의 "등장인물 수를 세라"가
+  //   오히려 그 부재를 보존한다. 요정 생김새는 팔레트 magic.goal.1 helpee가 진실.
+  "magic.cs5.s0":
+    "the crying little fairy — finger-sized, pale pink bobbed hair, a pale lilac dress, translucent butterfly " +
+    "wings — must be in the picture, and the child lifts ONE ENORMOUS bright rainbow that arcs right across " +
+    "the whole width of the sky above them and fills the upper half of the frame. The fairy looks up at it and " +
+    "begins to smile. The rainbow is the main event of the picture, never a small ribbon off in a corner",
+  "magic.cs5.s1":
+    "the crying little fairy — finger-sized, pale pink bobbed hair, a pale lilac dress, translucent butterfly " +
+    "wings — sits in front of the child and the round owl, and the two of them are CLOWNING to make her laugh: " +
+    "the owl hangs upside down from a branch flapping its wings and pulling a silly face while the child pulls " +
+    "a funny face too, and the fairy is bursting into a giggle. Something funny must clearly be happening — " +
+    "never just the child and the owl standing side by side doing nothing",
+  "magic.cs5.s2":
+    "the small white baby unicorn leans in and TICKLES the crying little fairy with the tip of its horn, and " +
+    "the fairy squirms and laughs. The fairy is finger-sized with pale pink bobbed hair, a pale lilac dress " +
+    "and translucent butterfly wings. The child stands beside them laughing. " +
+    "CRITICAL: the horn and the pastel mane belong to the UNICORN only — the child is an ordinary child with " +
+    "orange-red curly hair and must NEVER be given a horn, a mane, or any other unicorn feature",
+  // 물가 두 장 — 카드는 물가를 **빙 돌아가는·바깥에서 길을 찾는** 행동인데 물가에 서 있었다.
+  "magic.ep2.mid0.a":
+    "the child RUNS ALONG A GRASSY PATH THAT CURVES AROUND THE OUTSIDE OF THE POND, on dry ground well back " +
+    "from the water, with the whole pond off to one side so it reads as going the long way around it. " +
+    "Do NOT show the child standing at the water's edge or in the water",
+  "magic.ep2.mid0.b":
+    "the child stands on dry ground OUTSIDE the pond, back from the water's edge, shading their eyes and " +
+    "looking ahead at a shorter path that cuts across the grass around the pond. The pond is visible to one " +
+    "side. Do NOT show the child standing at the water's edge or in the water",
+  // 🔴 "물이 중복되잖아" 재발 — 장면 규칙에 이미 있지만 이 카드에서 뚫렸다. 카드 단위로 다시 막는다.
+  "magic.cs8.s2":
+    "the green baby dragon stretches its long tail ACROSS THE REAL POND of this scene to make a bridge — one " +
+    "end on the near bank, the far end reaching the lily pad out in the middle of the open water — and the " +
+    "child steps onto the tail. " +
+    // [재롤 1회] "한 개의 물만"이라고 써도 남았다 — 참조에 박힌 그 타원을 모델이 **소품으로 보존**한다.
+    //   도형을 이름으로 지목해야 지워진다(nature.ep3.mid1.a에서 같은 교훈: "원형 판"을 이름으로 금지).
+    "CRITICAL: in the reference image there is a small flat OVAL POOL of water drawn on the ground under the " +
+    "characters, with a rim around it. That oval is NOT a prop — it is leftover from the old blank background. " +
+    "DELETE it completely: no oval, no rim, no separate little pool, no puddle anywhere in the foreground. " +
+    "There is exactly ONE body of water in this picture, the big pond that fills the scene, and the dragon's " +
+    "tail bridges that pond and nothing else",
+  "magic.cs8.s3":
+    "the child and the wizard grandmother RIDE INSIDE one big floating soap bubble, sitting in it as it drifts " +
+    "through the air over the open water toward the lily pad in the middle of the pond. The bubble is large " +
+    "enough to hold them both. Do NOT show them standing on the bank merely looking at bubbles",
+  // 무지개 두 장 — Q9·Q10 버블이 "무지개 미끄럼틀"·"무지개"를 등장시키는데 그림에 없었다.
+  "magic.ep2.rest1.a":
+    "a big shimmering RAINBOW SLIDE runs through the picture, spilling out through the open mossy door and " +
+    "curving away into the distance. The child leans forward and peers along it toward its far end, following " +
+    "it with their gaze. The slide must be clearly drawn and must be the thing the child is looking at",
+  "magic.ep2.bye1.a":
+    "a big bright RAINBOW arcs across the picture above the pond, and the child waves goodbye toward it with " +
+    "one arm raised high. The rainbow must be large, clearly visible and unmistakable",
   // [엑셀 v7 2026-08-04] display의 행동이 바뀐 3장 — 원본이 이제 틀린 순간을 그린다.
   //   나머지 6장은 언덕 세계라 gen_choice_cards.ts의 TARGETS로 굽는다.
   // [재롤 2회] 1롤=개울을 만들어 냄(이 세계엔 물이 없다). 2롤=돌이 구덩이 **옆**에 놓여 건너는 게 아니었다.
