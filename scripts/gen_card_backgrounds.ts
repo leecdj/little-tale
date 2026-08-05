@@ -15,7 +15,8 @@
  * 구역 5개: day(Q2·Q5) / mid(Q6) / crisisA(Q7 A분기) / crisisB(Q7 B분기) / dusk(Q9·Q10).
  *   `mid`는 이야기가 움직이는 세계에만 저작한다(없으면 day로 폴백).
  *
- * 범위: SELECTED 12세계 × 24장 − KEEP 6장 = 282장. 나머지 12세계는 기본 언덕 유지.
+ * 범위: SELECTED 24세계 × 24장 − KEEP 6장 = 570장.
+ *   1차 2026-08-04 = 12세계 282장 적용 완료 / 2차 2026-08-05 = 남은 12세계 288장(SELECTED 주석 참조).
  *
  * 안전: 결과는 원본을 덮지 않고 `{id}.new.webp`로 낸다 → 검수 시트 통과 후 --apply.
  *
@@ -145,12 +146,20 @@ const WORLDS: Record<string, World> = {
   },
   "adventure.1": {
     day: "a bright stream bank, clear water running over smooth stones, reeds and small wildflowers along the edge, a fallen log crossing the water, sunny sky above distant trees",
+    // [2026-08-05 감사] 이 세계는 **무지개 폭포로 이동**한다 — Q6 복선이 "저기서 폭포 소리가 들려"(A)
+    //   "콰르릉… 폭포 소리가 커지고 있어"(B)다. mid 미저작이면 day(그냥 시냇가)로 떨어져 전진이 안 읽힌다.
+    mid: "a stream bank further upstream where thin white mist is just beginning to roll in low over the water, the reeds fading soft at the edges, a hint of falling water somewhere ahead",
+    midB: "a stream path close to a waterfall, fine spray hanging in the air, the water running faster and whiter over the stones, the pale shape of a big falls rising just beyond the trees ahead",
     crisisA: "a stream bank swallowed in thick white morning fog, the water fading into pale mist, dim tree silhouettes, only a few steps of the bank visible",
     crisisB: "big wet mossy boulders behind a small waterfall, water spray in the air, slick dark green rock surfaces, a narrow ledge along the stream",
-    dusk: "the same stream bank at sunset, the water gold and pink with reflected sky, warm light on the reeds, soft long shadows on the stones",
+    // [2026-08-05 감사] Q9·Q10은 시냇가가 아니라 **무지개 폭포 앞**이다 — "폭포 앞에서 뭘 해 볼까"(Q9 A),
+    //   "토끼 가족이 배웅 나왔어"(Q10 A), "토끼 집도 찾았어"(Q10 B, 집이 폭포 옆). friendship.1과 같은 유형의 오류.
+    dusk: "the foot of a tall rainbow waterfall at sunset, the falling water glowing gold and rose, a bright rainbow arcing through the spray, wet stones and reeds along the pool below, long soft shadows",
   },
   "adventure.2": {
     day: "a wide breezy green hilltop with a big open sky, tall grass bending in the wind, a few scattered rocks and one lone tree, distant rolling hills",
+    // [2026-08-05 감사] B분기 Q6 복선이 "빨간 연이 나무 쪽으로 점점 끌려가고 있어"다 — 목적지가 나무·가시덤불 쪽.
+    midB: "a windy hillside sloping toward one lone tree with a dark tangle of thorny brambles at its foot, the tall grass all bent one way by the wind, wide open sky",
     crisisA: "the top branches of one tall tree on a hill seen from below, a messy magpie nest wedged high in the fork, leaves and sky all around",
     crisisB: "a thicket of thorny brambles on a windy hillside, tangled dark branches with sharp thorns, dry grass around the base, open sky behind",
     dusk: "the same green hilltop at sunset, the whole sky orange and rose, grass glowing warm, long shadows running down the slope",
@@ -180,7 +189,9 @@ const WORLDS: Record<string, World> = {
     day: "a sparkling magic pond, round lily pads on still bright water, glowing water droplets floating above the surface, mossy stones and a big mossy door at the far bank",
     crisisA: "a wide magic pond seen from the near bank, one lily pad far out in the very middle of the water, unreachable open water between, sparkling surface",
     crisisB: "a huge old stone door at a pond edge, thick green moss packed into its keyhole and seams, damp stone, water lapping at its base",
-    dusk: "the same magic pond at sunset, the water glowing rose and gold, lily pads dark against the light, gentle sparkles rising from the surface",
+    // [2026-08-05 감사] Q9·Q10이 분기별로 다른 곳이다 — A는 연못가 소원 꽃, B는 **열린 문 너머 무지개 미끄럼틀**.
+    //   dusk는 세계당 한 곳뿐이라(구역 설계) 두 분기가 다 성립하도록 연못가에 활짝 열린 문을 함께 둔다.
+    dusk: "the same magic pond at sunset, the water glowing rose and gold, lily pads dark against the light, and at the far bank the huge mossy stone door standing wide open with a shimmer of rainbow light spilling out through it",
   },
   "magic.3": {
     day: "a candy castle floating in the sky, pink and mint candy towers, lollipop spires, a big closed candy gate, fluffy clouds far below, bright blue sky",
@@ -205,9 +216,14 @@ const WORLDS: Record<string, World> = {
   },
   "family.2": {
     day: "a sunny backyard with a wooden swing hanging from a tree, green grass, a low flower bed, a fence, big leafy plants, bright blue sky",
+    // [2026-08-05 감사] B분기 Q6는 마당이 아니라 **옆집 대문 앞**이다 — "초인종을 어떻게 누르지"가 Q6 질문이고
+    //   복선이 "옆집에 도착했어. 그런데 대문이 높아서 초인종에 손이 안 닿아".
+    midB: "the front of a neighbour's house seen from the street side, a tall wooden gate with a doorbell button set high up out of reach on the post, a low hedge and flowerpots beside it, warm afternoon light",
     crisisA: "a backyard flower bed close up, broad green leaves and soil, a thin line of tiny ants marching along a stem, grass blades all around",
-    crisisB: "a backyard fence with the neighbour's yard just beyond, a wooden gate slightly ajar, grass and shrubs, warm afternoon light",
-    dusk: "the same backyard at sunset, the swing still, orange light across the grass, long tree shadows, warm glowing sky over the fence",
+    crisisB: "a neighbour's tall wooden front gate seen from outside, the doorbell high on the post, a hedge and flowerpots to the sides, the gate just beginning to swing open, warm afternoon light",
+    // [2026-08-05 감사] Q10 B가 "대문 앞에서 손을 흔들자"(옆집 할아버지)라 마당만으로는 안 읽힌다.
+    //   dusk는 세계당 한 곳뿐이라 마당 해질녘에 옆집 대문이 함께 보이게 둔다.
+    dusk: "the same backyard at sunset, the swing still, orange light across the grass, long tree shadows, and the neighbour's wooden gate visible just past the low fence, warm glowing sky above",
   },
   "family.3": {
     day: "a cozy bedroom at night, a soft bed with a thick quilt and pillows, a small nightstand, a window full of bright stars, gentle blue moonlight",
@@ -237,13 +253,17 @@ const WORLDS: Record<string, World> = {
   "friendship.2": {
     day: "a wide green grass field, painted white line markings, a goal at the far end, a picnic snack basket set on the grass at the side, bright open sky",
     crisisA: "the middle of a green grass sports field, open trampled grass, the goal small in the distance, wide bright sky, nothing else around",
-    crisisB: "a picnic snack basket on the grass at the edge of a field, a checked cloth, a few snacks left inside, green grass all around",
+    // [2026-08-05 감사] 위기가 "주머니도 텅, 바구니도 텅 비었어"인데 1차 저작이 "간식이 몇 개 남아 있다"였다 —
+    //   바구니가 차 있으면 "어떻게 하지"가 성립하지 않는다. 비어 있음을 못 박는다.
+    crisisB: "a picnic snack basket lying open and completely empty on the grass at the edge of a field, only a rumpled checked cloth inside and a few crumbs, green grass all around",
     dusk: "the same grass field at sunset, the whole field washed gold and orange, long shadows stretching from the goal, glowing sky",
   },
   "friendship.3": {
     day: "a grassy picnic hill, a checked picnic blanket spread flat on the grass, a basket, wildflowers, a wide sunny sky over rolling green",
     crisisA: "a grassy hill slope seen from partway up, the grass running steeply down away from the viewer, small bushes below, wide bright sky",
-    crisisB: "a windy picnic hilltop, grass and wildflowers bent hard sideways, small things tumbling through the air, wide breezy sky",
+    // [2026-08-05 감사] 위기가 "청진기 그림이 풀숲으로 날아가 버렸어"고 해법 4장이 전부 **풀숲을 뒤진다** —
+    //   뒤질 풀숲이 그림에 없으면 동작이 성립하지 않는다.
+    crisisB: "the edge of a windy picnic hill where a thick patch of tall grass and weeds grows waist-high, the stalks bent hard sideways by the wind, a loose sheet of paper tumbling down into the grass, wide breezy sky",
     dusk: "the same picnic hill at sunset, the blanket and basket glowing warm, orange sky over the rolling grass, long soft shadows",
   },
   // ── growth ──
@@ -267,7 +287,9 @@ const WORLDS: Record<string, World> = {
   },
   "growth.3": {
     day: "a grassy bike hill with a smooth paved path curving over it, a small red flag at the top, low bushes at the sides, wide bright sky",
-    crisisA: "a paved bike path across a grassy hill seen close to the ground, the path curving ahead, grass on both sides, open sky",
+    // [2026-08-05 감사] 위기가 "자전거 길이 너무 울퉁불퉁해!"인데 1차 저작은 매끈한 포장길이었다 —
+    //   길이 매끈하면 "어떻게 해야 안 넘어질까"가 성립하지 않는다.
+    crisisA: "a rough bumpy bike track across a grassy hill seen low and close to the ground, the packed dirt path ahead lumpy and uneven with ruts, stones and hard bumps, grass on both sides, open sky",
     crisisB: "a steep uphill stretch of a paved bike path, the slope rising away from the viewer, grass banks either side, the flag small at the crest",
     dusk: "the same bike hill at sunset, the paved path glowing warm, the flag lit orange at the top, long shadows down the grass slope",
   },
@@ -311,23 +333,40 @@ const CRISIS: Record<string, [number, number]> = {
 };
 
 /**
- * 배경을 넣을 12세계 (편집장 확정 2026-08-04 — 576장 전량이 아니라 절반).
+ * 배경을 넣을 세계 — **24세계 전부**(편집장 확정 2026-08-05).
  *
- * 세계 단위로 고른 이유: 한 판 안에서 배경↔언덕이 번갈아 나오면 혼란이 커진다. 고른 세계는
- *   Q2부터 Q10까지 전부 배경을 갖고, 나머지 12세계는 통째로 언덕을 유지한다.
- *   덤으로 "배경이 완주율을 올리나"를 12 대 12로 실측할 수 있다.
+ * 1차(2026-08-04)는 절반인 12세계만 했다. 세계 단위로 고른 이유는 지금도 유효하다:
+ *   한 판 안에서 배경↔언덕이 번갈아 나오면 혼란이 커지므로, 한 세계는 Q2부터 Q10까지 전부
+ *   배경을 갖거나 전부 언덕이거나 둘 중 하나여야 한다.
  *
- * 뺀 세계의 공통점: **배경 자체가 이미 초록 언덕**이라 바꿔도 얻는 게 없다 —
- *   adventure.2 초록 언덕 · friendship.3 소풍 언덕 · growth.3 자전거 동산 · family.2 마당 그네.
- *   나머지는 고른 세계와 장소가 겹쳐서 뺐다(magic.0 마법 숲 ↔ adventure.0 숲 등).
+ * 🔴 왜 뒤집었나 — 1차의 제외 근거가 실물로 반증됐다. 근거는 "**배경 자체가 이미 초록 언덕**이라
+ *   바꿔도 얻는 게 없다"(adventure.2 초록 언덕 · friendship.3 소풍 언덕 · growth.3 자전거 동산 ·
+ *   family.2 마당 그네)였다. 그런데 남겨 둔 카드는 "언덕 **배경**"이 아니라 **빈 언덕 위에 흰
+ *   테두리로 오려낸 스티커를 얹은 그림**이다. 세계가 언덕인 것과, 그 순간의 소품·사건이 그림에
+ *   들어 있는 것은 다른 문제였다 — adventure.cs8(까치 둥지)조차 나무 한 그루에 스티커 다람쥐뿐이라
+ *   지도 조각·가시덤불·둥지가 하나도 안 읽힌다. 편집장이 실사용 중 발견(연날리는 토끼 = adventure.2).
+ *
+ * ⚠️ 잃는 것: "배경이 완주율을 올리나"의 12 대 12 대조군이 사라진다. 계측으로 답을 얻으려면
+ *   1차 적용(2026-08-04)과 2차 적용 사이의 완주율을 시계열로 비교하는 수밖에 없다.
+ *
+ * 2차로 여는 12세계는 굽기 전에 팔레트와 전수 대조했다(2026-08-05) — mid/midB 누락 3건,
+ *   장소 오저작 4건을 WORLDS에서 먼저 고쳤다. 각 [2026-08-05 감사] 주석 참조.
  */
 const SELECTED = new Set([
+  // ── 1차 2026-08-04 적용분 ──
   "adventure.0", "adventure.3",   // 숲속 산책길 · 깜깜 동굴(랜딩 시연 세계)
   "magic.1", "magic.3",           // 마법사 탑(실내) · 하늘 사탕성
   "family.1", "family.3",         // 고소한 부엌(낮 실내) · 포근한 침대(밤 실내)
   "friendship.0", "friendship.1", // 놀이터 · 나무 아지트
   "growth.0", "growth.1",         // 도서관(랜딩 시연 세계) · 작은 무대
   "nature.1", "nature.3",         // 꽃밭 · 단풍 언덕(랜딩 시연 세계)
+  // ── 2차 2026-08-05 — 언덕으로 남겨 뒀던 12세계 ──
+  "adventure.1", "adventure.2",   // 시냇가→무지개 폭포 · 초록 언덕(연날리기)
+  "magic.0", "magic.2",           // 마법 숲 · 반짝 연못
+  "family.0", "family.2",         // 거실 소파 · 마당 그네→옆집 대문
+  "friendship.2", "friendship.3", // 잔디 운동장 · 소풍 언덕
+  "growth.2", "growth.3",         // 미술 교실 · 자전거 동산
+  "nature.0", "nature.2",         // 시냇가 · 큰 나무
 ]);
 
 /**
@@ -852,7 +891,8 @@ const parseWorld = (s: string): [string, number] => {
   if (!WORLDS[`${t}.${n}`]) throw new Error(`알 수 없는 세계: ${s} (예: adventure:0)`);
   return [t, Number(n)];
 };
-/** --all = 배경 대상 12세계만. 나머지 12세계는 기본 언덕 유지(편집장 확정). */
+/** --all = SELECTED 전부(2026-08-05부터 24세계). 1차 적용분은 .new.webp가 없어 다시 구워지므로,
+ *  2차 작업은 --all이 아니라 세계별 --world로 돌린다. */
 const ALL: Array<[string, number]> = [...SELECTED].map((k) => {
   const i = k.lastIndexOf(".");
   return [k.slice(0, i), Number(k.slice(i + 1))];
