@@ -319,13 +319,13 @@ The character design itself never changes; only how much of the frame they take 
  */
 const INNER_VISION: Record<string, string> = {
   // ── 도서관 · 책 한 권 끝까지 읽기 ──
-  "growth:s0A:p4": "the letters lift off the page and tangle into a soft knot of thread in the air above the book",
+  "growth:s0A:p4": "fine glowing threads rise out of the open book and tangle into a soft knot in the air above it",
   "growth:s0A:p9": "the pages already read drift up and scatter like pale butterflies, carrying the place away",
   "growth:s0A:p11": "the story pours out of the closed book and fills the room — a dragon, a boat, stars, all soft and glowing",
   // ── 도서관 · 나만의 이야기 만들기 ──
   "growth:s0B:p4": "a thought-cloud hangs above the child, completely empty and grey",
-  "growth:s0B:p9": "the words already written lift off the paper and blow away like loose petals",
-  "growth:s0B:p11": "the written words rise off the page and bloom into tiny glowing scenes above the notebook",
+  "growth:s0B:p9": "loose pages lift off the notebook and blow away like pale petals",
+  "growth:s0B:p11": "tiny glowing scenes bloom into the air just above the open notebook — small soft shapes of light",
   // ── 작은 무대 · 노래 ──
   "growth:s1A:p4": "music notes are caught in the child's throat, glowing faintly, unable to come out",
   "growth:s1A:p9": "the few notes that escaped scatter into the dark and fade",
