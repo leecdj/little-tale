@@ -38,7 +38,7 @@ import { selectAppendixWords, backgroundFromFactPack } from "@/lib/appendix/sele
 import { appendixEntryPage, FREE_APPENDIX_SLOT } from "@/lib/appendix/appendixAccess";
 import { useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { lazyFreeTargets, freeImagePageCap, scopeTargetsForFree } from "@/lib/previewLazyImages";
-import { theaterPiecesFromMessages, selectTheaterPieces } from "@/lib/pieceTheater";
+import { theaterPiecesFromMessages, selectTheaterPieces, theaterArtUrls } from "@/lib/pieceTheater";
 import { loadTheaterPieces, saveTheaterPieces } from "@/lib/theaterPieceStore";
 import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
@@ -645,13 +645,20 @@ const PreviewStory = () => {
         // [P0 2026-08-04] 지시문이 null이면 **본문으로 폴백**한다 — 없으면 그 페이지는 자동 복구
         // 필터에서도, 수동 재시도에서도 빠져 영구히 안 그려진다(그 책은 공유 자격도 못 채운다).
         // 읽는 쪽에서 채우므로 이미 null로 저장된 기존 책도 그 자리에서 되살아난다.
-        let loaded = dbPages.map((p) => ({
-          number: p.pageNumber,
-          content: p.content,
-          imagePrompt: resolvePageImagePrompt(p),
-          imageUrl: p.imageUrl || undefined,
-          isGeneratingImage: false,
-        }));
+        // [대기 ≠ 실패 2026-08-06] 그릴 예정인 페이지(지시문 있고 그림 없음)는 **처음부터 대기**로
+        // 세운다. false로 두면 생성 착수 전까지 — 특히 결제 후 본문 배달(deliverPaidText, 최대 수 분)을
+        // 기다리는 동안 — BookPages 마지막 분기(실패 화면 + "다시 그리기")가 새어 나온다.
+        // 착수 못 한 채 끝나는 경우의 플래그 회수는 generateAllImages 배치 종료 정리가 맡는다.
+        let loaded = dbPages.map((p) => {
+          const imagePrompt = resolvePageImagePrompt(p);
+          return {
+            number: p.pageNumber,
+            content: p.content,
+            imagePrompt,
+            imageUrl: p.imageUrl || undefined,
+            isGeneratingImage: !!imagePrompt && !p.imageUrl,
+          };
+        });
         // 🔴 2겹 안전장치 — DB가 비었는데 이 탭에 사본이 남아 있으면 그걸 쓴다.
         // ⚠️ ADR-0019(C안: 본문은 서버가 보관·결제 후 배달)로 이관하면 sessionStorage 본문
         //    자체가 사라지므로 **이 폴백은 제거 대상**이다. 지금은 결제 유실을 막는 핫픽스.
@@ -668,13 +675,17 @@ const PreviewStory = () => {
             const sameBook = canRestoreFromSession(cached?.storyId, routeStoryId);
             if (cached?.pages?.length && sameBook) {
               console.warn("[preview] DB pages 비어 있음 — 세션 사본으로 복구", cached.pages.length);
-              loaded = cached.pages.map((p) => ({
-                number: p.pageNumber,
-                content: p.content,
-                imagePrompt: resolvePageImagePrompt(p),
-                imageUrl: undefined,
-                isGeneratingImage: false,
-              }));
+              loaded = cached.pages.map((p) => {
+                const imagePrompt = resolvePageImagePrompt(p);
+                return {
+                  number: p.pageNumber,
+                  content: p.content,
+                  imagePrompt,
+                  imageUrl: undefined,
+                  // 위 DB 매핑과 같은 계약(대기 ≠ 실패) — 사본 복구 직후도 실패 화면이 새면 안 된다.
+                  isGeneratingImage: !!imagePrompt,
+                };
+              });
               if (cached.title) setStoryTitle(cached.title);
             }
           } catch {
@@ -879,6 +890,16 @@ const PreviewStory = () => {
     if (theaterPieces.length === 0) return;
     saveTheaterPieces(routeStoryId && routeStoryId !== "current" ? routeStoryId : sessionStorage.getItem("dbStoryId"), theaterPieces);
   }, [theaterPieces, routeStoryId]);
+  /**
+   * [조각 극장] 카드 아트 **사전 디코드** (편집장 지시 2026-08-06 — "사전에 저장해서 바로 뜨게").
+   * 무대가 뜨고 나서야 webp를 받기 시작하면 첫 열람에서 조각이 한 장씩 늦게 도착한다
+   * (동시 공개 게이트 1.5s 상한 초과 시 순차 팝인 — `useSetReveal` 주석). 조각이 확정되는
+   * 즉시 디코드까지 마쳐 두면 무대 첫 프레임부터 5장이 함께 선다. 실패는 무해(기존
+   * onError 재시도·글리프 폴백이 그대로 받는다) — 그래서 결과를 기다리지 않는다.
+   */
+  useEffect(() => {
+    for (const url of theaterArtUrls(theaterPieces)) void preloadDecoded(url);
+  }, [theaterPieces]);
   /**
    * 무대 색·글리프 폴백용 테마.
    *
@@ -1201,26 +1222,35 @@ const PreviewStory = () => {
 
     if (!isMountedRef.current) { genInFlightRef.current = false; return; }
 
+    // 아래 정리·토스트·재시도 분기가 전부 **같은 술어**를 본다 — 갈라지면 "끝났다"고 말해 놓고
+    // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
+    const willRetry = genPendingRef.current || (failed > 0 && retryPassRef.current < 2);
+
     // [대기열 표시] 배치가 세운 플래그 정리 — 그림도 못 받았고 아직 켜져 있는 페이지를 내린다.
     // ⚠️ `inFlightPagesRef`에 남은 번호는 건드리지 않는다: 수동 재시도·다른 배치가 **지금
     //    그리고 있는** 페이지라, 여기서 끄면 진행 중인 그림이 실패 화면으로 뒤집힌다.
-    setStoryPages((prev) =>
-      prev.map((p) =>
-        queuedNumbers.has(p.number) &&
-        p.isGeneratingImage &&
-        !p.imageUrl &&
-        !inFlightPagesRef.current.has(p.number)
-          ? { ...p, isGeneratingImage: false }
-          : p,
-      ),
-    );
+    // ⚠️ [대기 ≠ 실패 2026-08-06] 재시도 패스가 예약돼 있으면(`willRetry`) 내리지 **않는다** —
+    //    내리면 8초 창 동안 실패 화면("다시 그리기")이 떴다가 다음 패스 시작에 대기로 되돌아가는
+    //    깜빡임이 생긴다. 예약된 재시도는 실패가 아니라 대기다. 다음 패스가 같은 스코프
+    //    (scopeTargetsForFree)로 다시 세우므로 잔여 플래그는 그 배치의 정리가 회수한다.
+    if (!willRetry) {
+      setStoryPages((prev) =>
+        prev.map((p) =>
+          queuedNumbers.has(p.number) &&
+          p.isGeneratingImage &&
+          !p.imageUrl &&
+          !inFlightPagesRef.current.has(p.number)
+            ? { ...p, isGeneratingImage: false }
+            : p,
+        ),
+      );
+    }
 
-    // 아래 재시도 분기와 **같은 술어**를 한 번만 계산한다 — 갈라지면 "끝났다"고 말해 놓고
-    // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
-    const willRetry = genPendingRef.current || (failed > 0 && retryPassRef.current < 2);
     setImageGenStats((prev) => ({ ...prev, status: "done", exhausted: !willRetry }));
 
-    if (failed > 0) {
+    // [대기 ≠ 실패 2026-08-06] 실패 토스트도 재시도 소진 후에만 — 자동 재시도로 곧 채워질 것을
+    // "건너뛰었어요"라고 알리면 대기 화면과 모순된 신호가 된다(아래 err_image 게이트와 같은 근거).
+    if (failed > 0 && !willRetry) {
       toast({
         title: "일부 삽화를 건너뛰었어요",
         description: succeeded > 0
@@ -1237,7 +1267,7 @@ const PreviewStory = () => {
        * 곧 채워질 일시적 실패까지 경보가 되어, 정작 Gemini 지갑이 말라 전면 429가 된 날과
        * 구분이 안 된다. 재시도를 다 쓰고도 실패한 것 = 사용자가 끝내 못 본 그림이다.
        */
-      if (!willRetry) trackFunnel("err_image");
+      trackFunnel("err_image");
     }
 
     genInFlightRef.current = false;
@@ -1335,8 +1365,12 @@ const PreviewStory = () => {
       //   함수형 업데이트 패턴으로 라이브 플래그를 보존한다 — 함수형 업데이트는 큐 순서로
       //   체이닝되므로 배치·지연 타이밍과 무관하게 prev가 974/990의 라이브 상태를 담는다.
       //   fg=1~FREE_PREVIEW_PAGES, bg=(FREE+1)~STORYBOOK_PAGE_COUNT라 번호 겹침 없음.
+      // [대기 ≠ 실패 2026-08-06] 배달된 유료 페이지는 삽화 착수 전까지 **대기**로 세운다 — 이 함수는
+      // 결제 후 전용이라 전부 곧 generateAllImages 대상이다. false로 병합하면 dbCompleteStory 왕복
+      // 등 착수까지의 틈에 실패 화면("다시 그리기")이 샌다(DB 로드 매핑과 같은 계약).
+      const bgPending = bg.map((r) => (r.imagePrompt && !r.imageUrl ? { ...r, isGeneratingImage: true } : r));
       setStoryPages((prev) => {
-        const live = mergePagesByNumber(prev, bg);
+        const live = mergePagesByNumber(prev, bgPending);
         storyPagesRef.current = live;
         return live;
       });
@@ -1442,6 +1476,12 @@ const PreviewStory = () => {
           if (isMountedRef.current) setPreviewTextGen("error");
         }
       }
+      // 🔴 [검수 2026-08-06] 배달분 이미지 생성 트리거 — deliverPaidText는 새 페이지를
+      // "대기(isGeneratingImage:true)"로 병합하므로, 이 호출이 없으면 그 페이지들은 어떤
+      // 배치에도 안 걸린 채 영구 로더가 된다(수동 "다시 그리기" 버튼은 실패 분기에만 있다).
+      // deliverPaidText의 다른 두 호출부(retryBackgroundText·completePaidBookInBackground)와
+      // 같은 후속 계약. 부분 배달(1차 성공분)도 이미지가 이어지도록 catch 밖에서 무조건 실행.
+      if (isMountedRef.current) void generateAllImages(storyPagesRef.current);
     }
   }, [callGenerateStoryPages, deliverPaidText, toast]);
 

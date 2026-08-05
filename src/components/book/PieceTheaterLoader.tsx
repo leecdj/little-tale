@@ -110,9 +110,19 @@ const REVEAL_MAX_WAIT_MS = 1500;
 function useSetReveal(count: number) {
   const [settled, setSettled] = useState(0);
   const [timedOut, setTimedOut] = useState(false);
-  useEffect(() => {
+  /**
+   * 🔴 카운트가 바뀌면 **렌더 중 동기 리셋** (React "props 변화에 따른 state 보정" 패턴).
+   * effect로 리셋하면 순서가 자식 커밋(ref) → 자식 effect → 부모 effect라, 캐시 이미지의
+   * 즉시 정착(TheaterMini imgRef — 캐시면 onLoad가 안 온다)이 리셋에 지워져 세트가
+   * 매번 1.5s 상한 타이머까지 비가시로 남는다(CDP 시계열 실측 2026-08-06).
+   */
+  const [prevCount, setPrevCount] = useState(count);
+  if (prevCount !== count) {
+    setPrevCount(count);
     setSettled(0);
     setTimedOut(false);
+  }
+  useEffect(() => {
     const id = setTimeout(() => setTimedOut(true), REVEAL_MAX_WAIT_MS);
     return () => clearTimeout(id);
   }, [count]);
@@ -158,6 +168,19 @@ const TheaterMini = ({
   useEffect(() => {
     if (!showImage) settle();
   }, [showImage, settle]);
+  /**
+   * 🔴 캐시된 이미지는 onLoad가 **오지 않을 수 있다** (CDP 실측 2026-08-06: 리마운트 시
+   * 5장 전부 `complete=true`인데 load 핸들러 미발화 → 세트가 1.5s 상한 타이머까지 전원
+   * 비가시). 사전 디코드(PreviewStory)로 캐시를 데워도 이게 남으면 매 마운트 1.5s 지연이
+   * 그대로고, 도착 수렴(PieceGatherOverlay, 700ms 창)은 카드가 통째로 안 보인다.
+   * 마운트 시점에 이미 디코드돼 있으면 ref에서 바로 정착시킨다(중복은 settledRef가 막는다).
+   */
+  const imgRef = useCallback(
+    (el: HTMLImageElement | null) => {
+      if (el && el.complete && el.naturalWidth > 0) settle();
+    },
+    [settle],
+  );
 
   return (
     <span
@@ -167,17 +190,22 @@ const TheaterMini = ({
       )}
     >
       {/* 빛 장막 — 물결이 닿는 순간 조각이 밝아진 것처럼 보이게 한다(opacity만, filter 금지 주석 참조).
-          veil은 순회 상자가 아니라 카드 자체에 얹혀야 카드 모서리를 따라 잘린다. */}
+          veil은 순회 상자가 아니라 카드 자체에 얹혀야 카드 모서리를 따라 잘린다.
+          🔴 fill-mode backwards 필수 — 없으면 양수 delay 동안 키프레임이 아직 안 붙어 **기본
+          스타일(불투명 bg-paper)이 카드를 통째로 덮는다**. 카드별 delay가 0~2.1s로 퍼져 있어
+          마운트 첫 2초간 뒤쪽 조각들이 "흰 빈 칸"으로 보였다(CDP 픽셀 실측 2026-08-06 —
+          DOM은 5장 전부 opacity 1인데 화면엔 흰 칸, 편집장 스크린샷과 동일 패턴). */}
       {veil ? (
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-paper animate-piece-flare-veil motion-reduce:hidden"
-          style={{ animationDelay: veil }}
+          style={{ animationDelay: veil, animationFillMode: "backwards" }}
         />
       ) : null}
       {showImage ? (
         <img
           key={imgFails} // 실패마다 리마운트 → 브라우저가 재요청한다
+          ref={imgRef}
           src={art.src}
           alt=""
           className={cn(
@@ -268,7 +296,8 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
           }}
         />
       ))}
-      {/* 심장이 내보내는 물결 3장 — 마법진을 훑고 사라진다. 조각의 반짝임과 같은 주기(PULSE_MS) */}
+      {/* 심장이 내보내는 물결 3장 — 마법진을 훑고 사라진다. 조각의 반짝임과 같은 주기(PULSE_MS)
+          fill-mode backwards — veil과 같은 이유(위 주석): delay 전 기본 스타일(정지 링)이 그대로 보인다. */}
       {RIPPLES.map((delay) => (
         <span
           key={delay}
@@ -280,6 +309,7 @@ export const PieceTheaterLoader = ({ pieces, theme }: PieceTheaterProps) => {
             width: `${ORBIT.r * 2}%`,
             height: `${ORBIT.ry * 2}%`,
             animationDelay: `${delay}ms`,
+            animationFillMode: "backwards",
           }}
         />
       ))}

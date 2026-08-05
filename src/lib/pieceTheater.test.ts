@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   theaterPiecesFromMessages,
   selectTheaterPieces,
+  theaterArtUrls,
   THEATER_MAX_PIECES,
   THEATER_CAPTION,
   type TheaterPiece,
@@ -76,4 +77,24 @@ test("[선별] 초기 구현의 뼈대 선별로 회귀하지 않는다 — 앞�
 
 test("[문구] 확정 원문 그대로 — 말줄임표 없이", () => {
   assert.equal(THEATER_CAPTION, "조각들이 그림을 그리고 있어");
+});
+
+// ── 사전 디코드 목록 (편집장 지시 2026-08-06 — 무대가 뜨기 전에 카드 아트를 데워 둔다) ──
+
+test("[사전로드] 아트 키 있는 조각만 카드 webp 경로로 — 글리프 폴백 조각은 기다릴 파일이 없다", () => {
+  const urls = theaterArtUrls([
+    { id: "nature.ep0.mid0.a", label: "" },
+    { id: undefined, label: "글리프 폴백" },
+    { id: "nature.cs4.s0", label: "" },
+  ]);
+  assert.deepEqual(urls, [
+    "/assets/choice-cards/nature.ep0.mid0.a.webp",
+    "/assets/choice-cards/nature.cs4.s0.webp",
+  ]);
+});
+
+test("[사전로드] 상한은 무대와 동일(THEATER_MAX_PIECES) — 무대에 안 오를 조각을 미리 받지 않는다", () => {
+  const seven: TheaterPiece[] = Array.from({ length: 7 }, (_, i) => ({ id: `t.${i}`, label: "" }));
+  assert.equal(theaterArtUrls(seven).length, THEATER_MAX_PIECES);
+  assert.deepEqual(theaterArtUrls([]), []);
 });

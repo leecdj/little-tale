@@ -79,14 +79,17 @@ test("[배선] 도달 기반 lazy effect가 존재하고 currentPage를 구독�
 test("[배선·선재결함] pending·재시도 재실행이 무료 스코프를 지난다 — 402 폭풍 방지", () => {
   const scoped = (preview.match(/scopeTargetsForFree\(storyPagesRef\.current/g) ?? []).length;
   assert.ok(scoped >= 2, `재실행 2곳(pending·8초 재시도)이 스코프를 지나야 한다 — 현재 ${scoped}곳`);
-  // 무스코프 전량 호출은 **결제 후 전용 경로 2곳만** 허용된다:
+  // 무스코프 전량 호출은 **결제 후 전용 경로 3곳만** 허용된다:
   //   ① retryBackgroundText — hasPaid 게이트 안(유료 본문 배달 재시도)
   //   ② 결제 잠금해제 직후 나머지 페이지 생성
-  // 셋째가 생기면 이 테스트가 터진다 — 그 호출이 무료 모드에 닿는지(402 폭풍) 반드시 판정할 것.
+  //   ③ generateTextPagesAsync의 결제-후-재생성 분기 — hasPaid 게이트 안. 판정(2026-08-06 검수):
+  //      deliverPaidText가 배달 페이지를 '대기'로 병합하는데 이 분기만 후속 트리거가 없어
+  //      영구 로더가 됐다(previewQueuedPagesWiring '대기 ≠ 실패 ④'가 이제 후속을 강제한다).
+  // 넷째가 생기면 이 테스트가 터진다 — 그 호출이 무료 모드에 닿는지(402 폭풍) 반드시 판정할 것.
   const unscoped = (preview.match(/generateAllImages\(storyPagesRef\.current\)/g) ?? []).length;
   assert.equal(
     unscoped,
-    2,
-    `무스코프 전량 재실행이 ${unscoped}곳 — 허용된 결제 후 2곳 외의 호출은 무료 모드 402 폭풍 후보다`,
+    3,
+    `무스코프 전량 재실행이 ${unscoped}곳 — 허용된 결제 후 3곳 외의 호출은 무료 모드 402 폭풍 후보다`,
   );
 });

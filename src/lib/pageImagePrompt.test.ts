@@ -62,9 +62,13 @@ test('🔴 [배선] DB 로드가 지시문 폴백을 거친다', () => {
     !/imagePrompt: p\.imagePrompt \|\| undefined/.test(preview),
     '옛 규칙(p.imagePrompt || undefined)이 남아 있다 — 지시문 null 페이지가 다시 영구 미완이 된다',
   );
+  // [대기 ≠ 실패 2026-08-06] 매핑이 대기 플래그도 같은 지시문으로 계산하면서 변수 경유
+  // (`const imagePrompt = resolvePageImagePrompt(p)`)로 바뀌었다 — 계약은 "폴백을 거친다"이므로
+  // 형태와 무관하게 호출 자체를 본다. 옛 규칙 회귀는 위 첫 단언이 계속 잡는다.
+  const resolveCalls = (preview.match(/resolvePageImagePrompt\(p\)/g) ?? []).length;
   assert.ok(
-    preview.includes('imagePrompt: resolvePageImagePrompt(p)'),
-    'DB/세션 사본 로드가 resolvePageImagePrompt를 안 쓴다',
+    resolveCalls >= 2,
+    `DB/세션 사본 두 매핑이 resolvePageImagePrompt를 거쳐야 한다 (발견 ${resolveCalls}곳)`,
   );
 });
 
