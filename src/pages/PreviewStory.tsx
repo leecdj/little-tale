@@ -2587,19 +2587,12 @@ const PreviewStory = () => {
   // 🔒 힌트 — '다음'이 결제 유도(모달)를 열 때만. 정책상 CTA 페이지(lastFreeFlipPage 초과)에서 발화.
   const showLockOnNext = shouldOpenPaywallOnNext(currentPage, lastFreeFlipPage, hasPaidDigital, freeAppendixFlips);
   const readStoryPage = flipIndexToStoryPage(currentPage, totalBookPages, mobileSpread);
-  /**
-   * 지금 펼친 부록 슬롯(1~5) — 아니면 null.
-   *
-   * 🔴 이 값이 있어야 **부록 음성이 그 장에서만 울린다.** react-pageflip은 모든 리프를 DOM에
-   *    상주시키므로, 활동 컴포넌트는 아이가 부록을 열지 않아도 마운트돼 있다. 그래서 종전에는
-   *    책에 들어서는 순간 슬롯 1·2·4의 자동재생이 **동시에** 터졌다(실측: 조작 0회에
-   *    generate-tts 30건, 낱말·뜻풀이가 겹쳐 들림). 상세 = `ListenAndFind`의 `active`.
+  /*
+   * 🔴 `activeAppendixSlot`은 **없앴다**(2026-08-06). 그 값의 유일한 쓰임은 "펼쳐진 장에서만
+   *    자동재생이 울리게" 하는 게이트였는데, 부록에서 **자동재생 자체가 사라졌다**
+   *    (편집장 지시 "소리는 버튼을 눌러야만 나온다"). 소리는 아이가 스피커·카드를 누를 때만
+   *    나므로 안 보이는 리프는 말할 일이 없다 — 게이트가 지킬 것이 없어졌다.
    */
-  const activeAppendixSlot = useMemo(() => {
-    if (!hasAppendix) return null;
-    const slot = readStoryPage - appendixEntryPage(STORYBOOK_PAGE_COUNT) + 1;
-    return slot >= 1 && slot <= APPENDIX_PAGE_COUNT ? slot : null;
-  }, [hasAppendix, readStoryPage]);
   const lockedPageCount = STORYBOOK_PAGE_COUNT - FREE_PREVIEW_PAGES;
 
   // 읽던 위치를 모드 무관 좌표로 보관. deps에 mobileSpread를 넣지 않는 게 핵심 —
@@ -3085,11 +3078,9 @@ const PreviewStory = () => {
                           appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
                           // 잠긴 칸은 결제가 아니라 **안내** — 읽기 위치 바의 잠긴 칸과 같은 손잡이(결정 A-1).
                           onLockedSlot: () => setAppendixLockedOpen(true),
-                          // 펼친 장에서만 낱말 소리가 나게 — 없으면 진입에서 세 슬롯이 동시에 말한다.
-                          activeSlot: activeAppendixSlot,
                           // 잠금 카드 문구가 "책이랑 같이"를 수량으로 말한다 — 부록만 파는 것처럼 안 읽히게.
                           lockedPageCount,
-                          /* 슬롯 1 문장 듣기의 TTS 스코프 — childName이 있어야 이름 문장이
+                          /* 슬롯 1 보상(책 문장 낭독)의 TTS 스코프 — childName이 있어야 이름 문장이
                              전역 q9/가 아니라 이 스토리 폴더로 간다(P0-4 · appendixPages 주석). */
                           tts: { storyId: sessionStorage.getItem("dbStoryId"), childName: authorName },
                         })

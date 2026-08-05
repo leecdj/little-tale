@@ -1,16 +1,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { APPENDIX_SLOTS, narrationFor } from "./appendixJourney.ts";
+import { APPENDIX_PAGE_COUNT } from "../storyConstants.ts";
 
-test("슬롯이 정확히 5개이고 index가 1..5로 이어진다", () => {
-  assert.equal(APPENDIX_SLOTS.length, 5);
-  assert.deepEqual(APPENDIX_SLOTS.map((s) => s.index), [1, 2, 3, 4, 5]);
+test("슬롯이 정확히 4개이고 index가 1..4로 이어진다 (2026-08-06 · 낱말 쓰기 폐지)", () => {
+  assert.equal(APPENDIX_SLOTS.length, 4);
+  assert.deepEqual(APPENDIX_SLOTS.map((s) => s.index), [1, 2, 3, 4]);
 });
 
-test("슬롯 3은 게임, 슬롯 5는 부모와 — 스펙이 고정한 두 자리", () => {
+/** 장수의 진실은 상수 하나다 — 둘이 어긋나면 페이지 매핑과 결제 카피가 서로 다른 말을 한다. */
+test("APPENDIX_PAGE_COUNT와 여정 배열 길이가 같다", () => {
+  assert.equal(APPENDIX_SLOTS.length, APPENDIX_PAGE_COUNT);
+});
+
+test("슬롯 3은 게임, 마지막은 부모와 — 스펙이 고정한 두 자리", () => {
   // 이름은 화면을 따라 바뀐다(아래 계약). 고정된 것은 **자리**다.
   assert.equal(APPENDIX_SLOTS[2].title, "글자 쌓기");
-  assert.equal(APPENDIX_SLOTS[4].title, "질문하기");
+  assert.equal(APPENDIX_SLOTS[APPENDIX_SLOTS.length - 1].title, "질문하기");
+});
+
+/**
+ * 🔴 여정 삽화는 **자리가 아니라 정체를 따른다**(2026-08-06).
+ *    질문하기가 5번 → 4번으로 오면서, 삽화를 자리로 고르면 낱말 쓰기용 그림이 붙는다.
+ */
+test("질문하기 장의 삽화는 부모와 아이 그림(journey-5)이다", () => {
+  const talk = APPENDIX_SLOTS[APPENDIX_SLOTS.length - 1];
+  assert.equal(talk.art, 5);
+  // 나머지는 제 자리 번호 그대로여야 레일과 그림이 어긋나지 않는다.
+  for (const s of APPENDIX_SLOTS.slice(0, -1)) assert.equal(s.art, s.index);
 });
 
 /**
@@ -28,17 +45,17 @@ test("장 이름은 아이 말이고 하나뿐이다 — 술어 금지 · 별도
     // `layer`가 되살아나면 같은 장의 이름이 다시 둘이 된다.
     assert.ok(!("layer" in s), `슬롯 ${s.index}에 layer가 되살아났다`);
   }
-  // 다섯이 서로 달라야 레일이 진행을 말한다.
-  assert.equal(new Set(APPENDIX_SLOTS.map((s) => s.title)).size, 5);
+  // 넷이 서로 달라야 레일이 진행을 말한다.
+  assert.equal(new Set(APPENDIX_SLOTS.map((s) => s.title)).size, APPENDIX_SLOTS.length);
 });
 
-test("서사 5줄이 전부 있고 아이 이름 자리를 갖는다", () => {
+test("서사가 장마다 있고 처음과 끝은 아이 이름 자리를 갖는다", () => {
   for (const s of APPENDIX_SLOTS) {
     assert.ok(s.narration.length >= 8, `슬롯 ${s.index} 서사 없음`);
   }
   // 발단·결말은 아이를 부른다
   assert.ok(APPENDIX_SLOTS[0].narration.includes("{이름}"));
-  assert.ok(APPENDIX_SLOTS[4].narration.includes("{이름}"));
+  assert.ok(APPENDIX_SLOTS[APPENDIX_SLOTS.length - 1].narration.includes("{이름}"));
 });
 
 test("voice-bible: 서사에 대시(—)가 없고 전부 존댓말로 끝난다", () => {

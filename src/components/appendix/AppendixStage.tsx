@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { PAGE_SHELL } from "@/components/book/BookPages";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { pieceColor } from "@/lib/rewardPieces";
-import { useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { activeWordIn, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { journeyArtSrc } from "@/lib/appendix/wordArt";
@@ -67,9 +67,14 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     const grown = linked
       ? stageGrowth(progress.solvedSlots)
       : Math.min(5, Math.max(1, Math.round(grownUpTo)));
-    const activeWordId = linked ? progress.activeWordId : null;
-    const solved = new Set(linked ? progress.solvedWordIds : []);
-    const here = Math.min(5, Math.max(1, Math.round(slot)));
+    const activeWordId = linked ? activeWordIn(progress, 1) : null;
+    /* 무대에 색이 차는 것은 **슬롯 1에서 모은 낱말**이다(`linked`는 슬롯 1에서만 true).
+       진행 버스가 슬롯별로 갈린 뒤로 이 값도 그 장을 명시해야 한다(`solvedWordsIn`). */
+    const solved = new Set(linked ? solvedWordsIn(progress, 1) : []);
+    const here = Math.min(APPENDIX_SLOTS.length, Math.max(1, Math.round(slot)));
+    /* 삽화는 **자리가 아니라 그 장의 정체**를 따른다 — 슬롯 4(질문하기)의 그림은 journey-5다
+       (`appendixJourney.ts`의 `art` 주석). 자리로 고르면 낱말 쓰기용 그림이 붙는다. */
+    const hereArt = APPENDIX_SLOTS.find((s) => s.index === here)?.art ?? here;
     if (words.length === 0) return null;
 
     /**
@@ -85,7 +90,13 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
      *    지금 칸 = 색이 옅게 참 · 남은 칸 = 윤곽만. 어떤 상태도 칸을 움직이지 않는다.
      */
     const rail = (
-        <ol data-testid="journey-rail" className="grid grid-cols-5 gap-1">
+        /* ⚠️ 칸 수를 **클래스에 박지 않는다** — 장수가 5에서 4로 줄었을 때 `grid-cols-5`가 남아
+           빈 칸 하나가 따라다녔다. Tailwind는 동적 클래스를 못 만드므로 style로 준다. */
+        <ol
+          data-testid="journey-rail"
+          className="grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${APPENDIX_SLOTS.length}, minmax(0, 1fr))` }}
+        >
           {APPENDIX_SLOTS.map((s, i) => {
             /** 가득 켜졌는가 = **실제로 끝냈는가.** 페이지만 넘긴 것은 안 켜진다(§4.1과 같은 규율). */
             const lit = progress.solvedSlots.includes(s.index);
@@ -176,7 +187,7 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
           style={{ borderColor: pieceColor(here - 1) }}
         >
           <img
-            src={journeyArtSrc(here)}
+            src={journeyArtSrc(hereArt)}
             alt=""
             aria-hidden
             onError={(e) => { e.currentTarget.style.display = "none"; }}

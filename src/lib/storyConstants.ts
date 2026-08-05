@@ -22,11 +22,13 @@ export function getQuestionCountForLevel(level: 'sprout' | 'strong'): number {
 export const STORYBOOK_PAGE_COUNT = 15;
 
 /**
- * 본문 뒤에 붙는 부록 장수. 슬롯 = 만나기·의미·게임·인출·부모와.
+ * 본문 뒤에 붙는 부록 장수. 슬롯 = 듣고 찾기 · 뜻 알기 · 글자 쌓기 · 질문하기.
+ * 5 → 4 (2026-08-06) — "낱말 쓰기"를 뺐다(편집장 결정). 장의 정체는 `appendixJourney.ts`가 진실이고
+ * 이 값은 그 배열의 길이와 같아야 한다(`appendixJourney.test.ts`가 잡는다).
  * ⚠️ 이 값을 STORYBOOK_PAGE_COUNT에 더하지 말 것 — 저건 **본문·삽화·결제 카피**의 수다.
  *    삽화 진행바 분모가 여기 오염되면 진행률이 영영 안 찬다(부록 스펙 S7 · F8).
  */
-export const APPENDIX_PAGE_COUNT = 5;
+export const APPENDIX_PAGE_COUNT = 4;
 
 /** 플립북 리프 계산 전용 총 페이지 수. 읽기 위치·페이지 매핑만 이걸 쓴다. */
 export const TOTAL_BOOK_PAGES = STORYBOOK_PAGE_COUNT + APPENDIX_PAGE_COUNT;

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
-import { TALK_PROMPTS, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
+import { promptForWord, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
+import { markSlotSolved, markWordSolved } from "@/lib/appendix/appendixBus";
 import { pieceColor } from "@/lib/rewardPieces";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 
@@ -13,20 +14,31 @@ export interface ParentTalkCardProps {
   roomy?: boolean;
   /** "나온 쪽으로 가기" — 부모가 그 쪽을 다시 읽어준다(§1.2 반복 읽기). */
   onGoToPage?: (page: number) => void;
+  /** 이 장의 번호 — 완주를 어느 칸에 기록할지(레일·로드맵이 그 값을 읽는다). */
+  slotIndex?: number;
   className?: string;
 }
 
 /**
- * 슬롯 5 — **부모와 함께**(스펙 §3.5).
+ * 슬롯 4 — **부록의 마지막 장**(스펙 §3.5. 5번이었다가 낱말 쓰기 폐지로 4번이 됐다).
  *
  * 여기엔 **정답도 채점도 없다.** §1.2의 child-analytic talk 효과는 아이가 말할 때 나오고,
  * 앱이 3지선다로 채점하는 건 토론이 아니라 시험이기 때문이다.
+ *
+ * 🔴 **질문이 집으로 나간다**(편집장 결정 2026-08-06). 종전 질문은 `"성벽"이 책 어디서
+ *    나왔는지 기억나?` 였고 편집장 판정은 "너무 교육식이어서 애들 기억도 못 할 것 같은데"였다.
+ *    이제 낱말은 **집 안에서 찾아오거나, 몸으로 해 보거나, 이야기하는** 것이 된다 —
+ *    아이가 화면 밖으로 나가는 것이 이 장의 목적이다. 근거 = `parentTalk.ts` 머리 주석.
+ *
+ * 🔴 **여기가 부록의 끝이다**(결정 3-A). 종전엔 이 장에 완주 개념이 없어 네 장을 다 해도
+ *    아무 일도 일어나지 않았다. 낱말을 하나라도 고르면 이 장이 끝난 것으로 기록하고
+ *    (정답이 없는 장이니 참여가 곧 완주다), 다섯 카드가 곧 **오늘 모은 낱말 다섯**이 된다.
  *
  * 화면의 주인이 아이가 아니라 **부모**라 어투가 다르다 — 안내문은 해요체
  * (`docs/PRODUCT.md` 부모 카피 규칙), 질문은 부모가 아이에게 건네는 말이다.
  */
 export function ParentTalkCard({
-  words, authorName, pages, onGoToPage, roomy = true, className,
+  words, authorName, pages, onGoToPage, roomy = true, slotIndex = 4, className,
 }: ParentTalkCardProps) {
   const rows = todayWords(words, pages);
   /**
@@ -46,12 +58,20 @@ export function ParentTalkCard({
   const pickedAt = rows.findIndex((r) => r.id === pickedId);
   const picked = pickedAt >= 0 ? rows[pickedAt] : null;
   /**
-   * 낱말 → 질문. CROWD 3갈래를 낱말 순서로 돌려 배정하되, 질문 문장은
-   * **고른 그 낱말로** 만든다(`talkQuestionFor` — 편집장 지적 2026-08-06: 종전엔
-   * 무엇을 골라도 낱말과 무관한 같은 질문이 나와 고르는 의미가 없었다).
-   * 다섯 낱말이면 떠올리기·상상하기·내 삶과 잇기가 2·2·1로 갈린다.
+   * 낱말 → 질문. 갈래는 **그 낱말의 품사**가 정한다(`promptForWord`).
+   *
+   * 🔴 종전엔 세 갈래를 낱말 **순서**로 돌려 배정했다(`pickedAt % 3`). 그러면 `찰방찰방`에
+   *    "집에서 찾아와 볼까?"가 걸리는 식으로 품사와 어긋난 심부름이 나온다. 무엇을 시킬 수
+   *    있는지는 자리가 아니라 낱말이 정한다.
    */
-  const prompt = picked ? TALK_PROMPTS[pickedAt % TALK_PROMPTS.length] : null;
+  const prompt = picked ? promptForWord(picked) : null;
+
+  /** 고르는 순간 이 장은 끝난 것으로 친다 — 정답이 없는 장이라 **참여가 곧 완주**다(결정 3-A). */
+  const pick = (id: string) => {
+    setPickedId(id);
+    markWordSolved(slotIndex, id);
+    markSlotSolved(slotIndex);
+  };
   /**
    * 좁은 페이지(폰 한 장 = 371px)에서 **고르고 나면 픽커가 자리를 양보한다.**
    * 안 그러면 픽커 107 + 질문 패널 142 > 가용 202px이라 59px이 페이지 밖으로 나간다
@@ -66,7 +86,7 @@ export function ParentTalkCard({
       <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
         {!compact && (
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-            오늘의 낱말 다섯 · 아이가 하나를 고르게 해 주세요
+오늘 모은 낱말 다섯 · 아이가 하나를 고르게 해 주세요
           </h3>
         )}
         {/*
@@ -81,7 +101,7 @@ export function ParentTalkCard({
                 type="button"
                 data-testid="pick-word"
                 aria-pressed={r.id === pickedId}
-                onClick={() => setPickedId(r.id)}
+                onClick={() => pick(r.id)}
                 className={cn(
                   // 선은 얇게·그림자로 입체(D4-B) — 62px 카드에서 3px은 폭의 4.8%였다(`ListenAndFind` 주석).
                   "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border-[1.5px] bg-card p-1 shadow-md",
@@ -145,7 +165,7 @@ export function ParentTalkCard({
         </section>
       ) : (
         <p className="rounded-xl bg-primary/8 px-3.5 py-3 text-sm text-muted-foreground">
-          낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 나눌 이야기가 열려요.
+낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.
         </p>
       )}
     </div>

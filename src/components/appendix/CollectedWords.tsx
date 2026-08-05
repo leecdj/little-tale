@@ -32,10 +32,9 @@ export interface CollectedWordsProps {
  * 밀려 `다음` 버튼이 사라졌던 사고가 두 번 있었으므로(2026-08-04), 새 층을 쌓지 않는 것이
  * 이 컴포넌트의 설계 제약이다. 칸 크기도 좁은 페이지에서 한 치수 접는다.
  *
- * ## ④ 찾는 낱말이 자기를 부른다
- * 아직 안 채워진 **지금 목표 자리**만 숨을 쉰다(`breathe`). 소리를 내는 쪽은 그대로 두었다 —
- * 오디오 경로는 방금 고친 참이라(진입 자동재생 30건 → 0건) 같은 배치에서 다시 건드리지 않는다.
- * 여기서 얻는 것은 "지금 이 자리를 채우는 중"이라는 **눈의 신호**다.
+ * ## ④ 찾는 낱말의 자리가 표시된다
+ * 아직 안 채워진 **지금 목표 자리**만 제 색 테두리를 단다. 움직이지 않는다 —
+ * 맥동은 2026-08-06에 부록 전체에서 걷어냈다(결정 1-B).
  */
 export function CollectedWords({ words, solvedIds, activeId, dense = false, className }: CollectedWordsProps) {
   const solved = new Set(solvedIds);
@@ -62,7 +61,8 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
               dense ? "h-8" : "aspect-square",
               // 빈 홈은 **점선**이다 — "여기 뭔가 올 자리"를 색 없이 말한다.
               isSolved ? "border-solid bg-card" : "border-dashed bg-card/40",
-              isTarget && "animate-breathe motion-reduce:animate-none",
+              /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
+                 전부 제거). 지금 찾는 자리는 **정지한 색 테두리**로만 말한다(아래 style). */
             )}
             style={{ borderColor: isSolved || isTarget ? pieceColor(i) : undefined }}
           >

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TALK_PROMPTS, firstPageWithWord, talkQuestionFor, todayWords } from "./parentTalk.ts";
+import { TALK_PROMPTS, firstPageWithWord, kindForPos, promptForWord, talkQuestionFor, todayWords } from "./parentTalk.ts";
 import { selectAppendixWords } from "./selectAppendixWords.ts";
 import { allWordEntries } from "./wordDictionary.ts";
 
@@ -13,77 +13,90 @@ const PAGES = [
 const NOUN = { word: "풀숲", pos: "명사" };
 const MIMETIC = { word: "찰방찰방", pos: "의태어" };
 
-test("CROWD 세 갈래가 다 있다 — 회상·열린질문·내 삶 잇기(스펙 §3.5)", () => {
-  assert.deepEqual(TALK_PROMPTS.map((p) => p.kind), ["recall", "open", "distancing"]);
+/**
+ * 🔴 **마지막 장은 시험이 아니라 심부름이다**(편집장 결정 2026-08-06).
+ *    종전 갈래는 `recall`·`open`·`distancing`이었고 그중 recall이
+ *    `"성벽"이 책 어디서 나왔는지 기억나?` 같은 **정답 있는 질문**을 냈다.
+ */
+test("세 갈래는 아이가 몸으로 하는 일이다 — 찾아오기·해 보기·이야기하기", () => {
+  assert.deepEqual(TALK_PROMPTS.map((p) => p.kind), ["fetch", "act", "share"]);
+  assert.deepEqual(TALK_PROMPTS.map((p) => p.label), ["찾아오기", "해 보기", "이야기하기"]);
 });
 
-/**
- * 🔴 핵심 계약(편집장 2026-08-06) — **질문이 고른 낱말을 문다.**
- * 종전엔 무엇을 골라도 낱말과 무관한 같은 3문장이 나와 고르는 의미가 없었다.
- */
-test("세 갈래 전부 질문 안에 그 낱말이 들어간다", () => {
-  for (const p of TALK_PROMPTS) {
-    const q = talkQuestionFor(p, "지우", NOUN);
-    assert.ok(q.includes("풀숲"), `${p.kind}: ${q}`);
-    assert.match(q, /[?？]$/, `${p.kind} 물음표 없음: ${q}`);
+/** 🔴 되돌아가기 방지 — 인출 시험 문구가 되살아나면 여기서 붉어진다. */
+test("어떤 낱말도 '기억나?' 류의 정답 있는 질문을 받지 않는다 — 전 표제어", () => {
+  const 시험어 = ["기억나", "어디서 나왔", "무슨 뜻", "맞혀", "골라 보", "정답"];
+  for (const e of allWordEntries()) {
+    const q = talkQuestionFor(promptForWord(e), "주은", e);
+    for (const bad of 시험어) {
+      assert.ok(!q.includes(bad), `시험 문구(${bad}): ${e.word} → ${q}`);
+    }
   }
 });
 
-test("품사가 틀을 고른다 — 의태어는 흉내, 명사는 경험을 묻는다", () => {
-  const d = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
-  assert.equal(talkQuestionFor(d, "지우", MIMETIC), '지우도 "찰방찰방" 흉내 내 볼 수 있어?');
-  assert.equal(talkQuestionFor(d, "지우", NOUN), "지우도 풀숲을 본 적 있어? 어디서 봤어?");
+test("품사가 갈래를 고른다 — 사물은 찾아오고, 소리는 해 본다", () => {
+  assert.equal(kindForPos("명사"), "fetch");
+  assert.equal(kindForPos("형용사"), "fetch");
+  assert.equal(kindForPos("의태어"), "act");
+  assert.equal(kindForPos("동사"), "act");
+  assert.equal(kindForPos("부사"), "share");
 });
 
-test("조사가 받침을 따른다 — 을/를 · 이/가 · 으로/로", () => {
-  const d = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
-  assert.ok(talkQuestionFor(d, "지우", { word: "둥지", pos: "명사" }).includes("둥지를"));
-  assert.ok(talkQuestionFor(d, "지우", NOUN).includes("풀숲을"));
-  const r = TALK_PROMPTS.find((x) => x.kind === "recall")!;
-  assert.ok(talkQuestionFor(r, "지우", NOUN).includes('"풀숲"이'));
-  assert.ok(talkQuestionFor(r, "지우", { word: "둥지", pos: "명사" }).includes('"둥지"가'));
-  const o = TALK_PROMPTS.find((x) => x.kind === "open")!;
-  assert.ok(talkQuestionFor(o, "지우", NOUN).includes('"풀숲"으로'));
-  assert.ok(talkQuestionFor(o, "지우", { word: "둥지", pos: "명사" }).includes('"둥지"로'));
-  // ㄹ 받침은 "로"다
-  assert.ok(talkQuestionFor(o, "지우", { word: "시냇물", pos: "명사" }).includes('"시냇물"로'));
+test("질문이 그 낱말을 문다 — 명사는 집에서 찾아오게 한다", () => {
+  assert.equal(
+    talkQuestionFor(promptForWord(NOUN), "지우", NOUN),
+    "풀숲이 생각나는 물건, 집에서 하나만 찾아와 볼까?",
+  );
 });
 
-test("부사처럼 틀이 어긋나는 품사는 쓰임을 묻는다 — 품사 어긋난 문장을 내지 않는다", () => {
-  const d = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
-  const q = talkQuestionFor(d, "지우", { word: "도무지", pos: "부사" });
-  assert.equal(q, '"도무지"라는 말은 언제 쓰면 좋을까?');
+test("의태어는 찾아오게 하지 않는다 — 소리는 물건이 아니다", () => {
+  const q = talkQuestionFor(promptForWord(MIMETIC), "지우", MIMETIC);
+  assert.equal(q, '"찰방찰방" 흉내를 한 번 내 볼까?');
+  assert.ok(!q.includes("찾아와"), `소리를 찾아오게 했다: ${q}`);
+});
+
+test("형용사는 그 성질을 가진 것을 찾아온다", () => {
+  const adj = { word: "폭신한", pos: "형용사" };
+  assert.equal(talkQuestionFor(promptForWord(adj), "지우", adj), "집에서 폭신한 것을 하나만 찾아와 볼까?");
+});
+
+test("동사는 그 행동을 해 본다", () => {
+  const v = { word: "깡충", pos: "동사" };
+  assert.equal(talkQuestionFor(promptForWord(v), "지우", v), '"깡충" 하는 걸 한 번만 해 볼까?');
+});
+
+test("조사가 받침을 따른다 — 이/가", () => {
+  assert.ok(talkQuestionFor(promptForWord(NOUN), "지우", NOUN).includes("풀숲이"));
+  const b = { word: "둥지", pos: "명사" };
+  assert.ok(talkQuestionFor(promptForWord(b), "지우", b).includes("둥지가"));
 });
 
 // ── 이름 조사 (2026-08-04 편집장 지적) ──
 // 옛 템플릿은 "{이름}이도"로 접미 '이'를 **손으로** 박아 놨다. 받침 없는 이름에서 곧바로 깨진다.
 test("이름 조사 — 받침 있으면 '이도', 없으면 '도'", () => {
-  const d = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
-  assert.equal(talkQuestionFor(d, "주은", NOUN), "주은이도 풀숲을 본 적 있어? 어디서 봤어?");
-  assert.equal(talkQuestionFor(d, "민준", NOUN), "민준이도 풀숲을 본 적 있어? 어디서 봤어?");
-  assert.equal(talkQuestionFor(d, "하나", NOUN), "하나도 풀숲을 본 적 있어? 어디서 봤어?"); // 옛 코드: "하나이도"
-  assert.equal(talkQuestionFor(d, "루아", NOUN), "루아도 풀숲을 본 적 있어? 어디서 봤어?");
+  const adv = { word: "도무지", pos: "부사" };
+  const q = (name: string) => talkQuestionFor(promptForWord(adv), name, adv);
+  assert.equal(q("주은"), '주은이도 언제 "도무지" 그랬는지 이야기해 줄래?');
+  assert.equal(q("하나"), '하나도 언제 "도무지" 그랬는지 이야기해 줄래?'); // 옛 코드: "하나이도"
 });
 
 test("이름이 없으면 조사까지 함께 지운다 — 토큰만 지우면 '도 …'가 남는다", () => {
-  const d = TALK_PROMPTS.find((x) => x.kind === "distancing")!;
-  const q = talkQuestionFor(d, "", NOUN);
-  assert.equal(q, "풀숲을 본 적 있어? 어디서 봤어?");
+  const adv = { word: "도무지", pos: "부사" };
+  const q = talkQuestionFor(promptForWord(adv), "", adv);
+  assert.equal(q, '언제 "도무지" 그랬는지 이야기해 줄래?');
   assert.ok(!q.startsWith("도"), `조사 잔재: ${q}`);
   assert.ok(!q.includes("{이름"), `토큰 잔재: ${q}`);
 });
 
-/** 전 사전 표제어 × 3갈래 — 틀이 어떤 품사를 못 받으면 여기서 무너진다(저작 전수 검증). */
-test("사전 전 표제어 × 3갈래: 토큰 잔재 없음 · 물음표 종결 · 낱말 포함", () => {
+/** 전 사전 표제어 — 틀이 어떤 품사를 못 받으면 여기서 무너진다(저작 전수 검증). */
+test("사전 전 표제어: 토큰 잔재 없음 · 물음표 종결 · 낱말 포함", () => {
   const entries = allWordEntries();
   assert.ok(entries.length >= 200, `표제어 수 이상: ${entries.length}`);
   for (const e of entries) {
-    for (const p of TALK_PROMPTS) {
-      const q = talkQuestionFor(p, "주은", e);
-      assert.ok(!q.includes("{"), `토큰 잔재: ${e.word}/${p.kind}: ${q}`);
-      assert.match(q, /[?？]$/, `물음표 없음: ${e.word}/${p.kind}: ${q}`);
-      assert.ok(q.includes(e.word), `낱말 누락: ${e.word}/${p.kind}: ${q}`);
-    }
+    const q = talkQuestionFor(promptForWord(e), "주은", e);
+    assert.ok(!q.includes("{"), `토큰 잔재: ${e.word}: ${q}`);
+    assert.match(q, /[?？]$/, `물음표 없음: ${e.word}: ${q}`);
+    assert.ok(q.includes(e.word), `낱말 누락: ${e.word}: ${q}`);
   }
 });
 

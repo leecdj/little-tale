@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
-import { initStack, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
+import { initStackAt, stackWordsFor, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
 import { pieceColor } from "@/lib/rewardPieces";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
-import { markSlotSolved, markWordSolved, setActiveWord } from "@/lib/appendix/appendixBus";
-import { BurstFx, type Burst } from "@/components/games/BurstFx";
+import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
+import { CollectedWords } from "./CollectedWords";
 
 export interface SyllableStackProps {
   wordSet: AppendixWordSet;
   /** 결정론 씨앗 — 같은 경로면 늘 같은 배치(불변식 5). */
   seed: string;
   slotIndex?: number;
+  /** 페이지가 넉넉한가(`isRoomyPage`) — 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
+  roomy?: boolean;
   onDone?: () => void;
 }
 
@@ -23,25 +25,39 @@ export interface SyllableStackProps {
  *  ① 흩어진 순서를 내가 알아내 낱말이 완성되는 뿌듯함
  *  ② 탭 하나 (드래그 0 · 멀티터치 0)
  *  ③ 맞는 조각이 빈칸으로 들어가며 그 자리 색이 켜진다
- *  ④ 마지막 칸이 채워지면 낱말이 커지고 그림이 팡 + 낭독 1회
+ *  ④ 마지막 칸이 채워지면 낱말·뜻이 서고 낭독 1회
+ *     (🔴 파티클(`BurstFx`)은 뺐다 — 아이가 안 건드려도 화면이 튀는 것을 이 개편에서 전부
+ *      없앴고(결정 1-B), 그 층이 늘어나지 않는 종이의 스크롤 범위를 96px 늘리고 있었다.)
  *  ⑤ 무대의 그 낱말이 조각 색으로 물든다(무대가 곧 진행 표시 — §4.1)
  *
- * 이전과 무엇이 다른가: 부록 1·2·4는 전부 **고르기**, 여기는 **쌓기**다. 기존 8엔진 중
- * 순서를 요구하는 것은 없다(rhythm=박자, echo=재현). 화면도 카드 격자가 아니라 빈칸 줄이다.
+ * 이전과 무엇이 다른가: 부록 1·2는 **고르기**, 여기는 **쌓기**다. 화면도 카드 격자가 아니라
+ * 빈칸 줄이다.
+ *
+ * 🔴 **다섯 낱말을 차례로 세운다**(편집장 결정 2026-08-06). 종전엔 세트에서 낱말 **하나**만
+ *    뽑아 그것만 세우고 장이 끝났다 — 실측 보고가 "하나만 되고 그다음 건 안 되더라"였다.
+ *    다른 장이 전부 다섯인데 여기만 하나면 다섯 낱말의 여정이 이 장에서 끊긴다.
+ * 🔴 **그림이 판 안에 있다**(같은 판정 — "글자 밑에 사진이 있어야 사진을 보고 글자 맞추기를
+ *    하지"). 종전엔 다 맞힌 뒤에야 그림이 나왔다. 무엇을 세우는 중인지 모르는 채로 순서를
+ *    맞히는 것은 글 읽는 아이만 할 수 있는 일이다.
  *
  * 수치 기준(스킬 v2): 탭 타깃 **≥44px**(2cm 권고의 실용 하한) · 정밀 드래그 0 ·
- * 시각+청각 동시 발화 · 무언 어포던스(다음 조각이 아니라 **빈칸**이 맥동) · **무벌**.
+ * 시각+청각 동시 발화 · **무벌**. 맥동(무언 어포던스)은 2026-08-06에 걷어냈다 —
+ * 부록에서 아이가 안 건드렸는데 움직이는 것은 전부 폐지(결정 1-B).
  */
-export function SyllableStack({ wordSet, seed, slotIndex = 3, onDone }: SyllableStackProps) {
-  const [state, setState] = useState<StackState | null>(() => initStack(wordSet, seed));
-  const [bursts, setBursts] = useState<Burst[]>([]);
+export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDone }: SyllableStackProps) {
+  const words = stackWordsFor(wordSet);
+  /** 지금 몇 번째 낱말인가 — 다섯을 차례로 세운다. */
+  const [wi, setWi] = useState(0);
+  const [state, setState] = useState<StackState | null>(() => initStackAt(wordSet, seed, 0));
   const { play } = useAppendixAudio();
+  const progress = useAppendixProgress();
   const done = state ? isStackDone(state) : false;
+  const last = wi + 1 >= words.length;
 
   // 무대의 그 낱말을 짚어 준다 — 왼쪽 면에서 자리가 빈다(슬롯 1과 같은 장치).
   useEffect(() => {
-    if (state && !done) setActiveWord(state.word.id);
-  }, [state, done]);
+    if (state && !done) setActiveWord(slotIndex, state.word.id);
+  }, [state, done, slotIndex]);
 
   const onTap = useCallback((pieceId: string) => {
     setState((prev) => {
@@ -52,45 +68,65 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, onDone }: Syllable
       if (advanced && isStackDone(next)) {
         // 불변식 1 — 완성은 소리로도 말한다. 낱말 1회만(뜻은 글자로 아래 뜬다 · §5 한 사건에 한 소리).
         void play(next.word.word);
-        markWordSolved(next.word.id);
-        setActiveWord(null);
-        markSlotSolved(slotIndex);
-        setBursts((bs) => [...bs, { id: Date.now(), xPct: 50, yPct: 58, combo: next.filled }]);
-        onDone?.();
+        markWordSolved(slotIndex, next.word.id);
+        setActiveWord(slotIndex, null);
       }
       return next;
     });
-  }, [play, slotIndex, onDone]);
+  }, [play, slotIndex]);
+
+  /** 다음 낱말로 — 마지막이면 이 장을 닫는다(다른 장의 `다음` 버튼과 같은 규율). */
+  const goNext = useCallback(() => {
+    if (last) {
+      markSlotSolved(slotIndex);
+      onDone?.();
+      return;
+    }
+    const at = wi + 1;
+    setWi(at);
+    setState(initStackAt(wordSet, seed, at));
+  }, [last, wi, wordSet, seed, slotIndex, onDone]);
 
   if (!state) return null;
   const { word, pieces } = state;
   const placed = filledSyllables(state);
 
   return (
-    <div className="relative flex h-full flex-col gap-3" data-testid="syllable-stack">
-      <BurstFx bursts={bursts} />
+    <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : "gap-2")} data-testid="syllable-stack">
+      <p className="shrink-0 text-center text-[11px] text-muted-foreground">
+        {done ? "다 맞췄어요" : "앞에서부터 차례로 눌러 봐"}
+      </p>
 
-      <div className="flex flex-col items-center gap-1 pt-1">
-        <p className="text-[11px] text-muted-foreground">
-          {done ? "다 맞췄어요" : "앞에서부터 차례로 눌러 봐"}
-        </p>
-      </div>
+      {/* 모은 낱말 다섯 — 슬롯 1·2와 **같은 줄**이라 세 장의 진행이 한 언어로 읽힌다. */}
+      <CollectedWords
+        words={words}
+        solvedIds={solvedWordsIn(progress, slotIndex)}
+        activeId={done ? null : word.id}
+        dense={!roomy}
+        className={roomy ? "px-6" : "px-3"}
+      />
 
-      {/* 빈칸 줄 — 왼쪽부터 채워진다. 다음 칸만 은은히 맥동한다(무언 어포던스 최대치). */}
-      <ol className="flex flex-wrap justify-center gap-1.5" data-testid="stack-holes">
+      {/*
+        빈칸 줄 — 왼쪽부터 채워진다.
+        🔴 **글자를 키웠다**(편집장 지시 2026-08-06 "좀 더 글자를 키워야 하고").
+           종전 칸 44px·글자 18px에서 넓은 페이지 기준 칸 64px·글자 30px로 올린다.
+      */}
+      <ol className="flex shrink-0 flex-wrap justify-center gap-1.5" data-testid="stack-holes">
         {word.syllables.map((syl, i) => {
           const filled = i < placed.length;
-          const isNext = !done && i === placed.length;
           return (
             <li
               key={i}
               data-testid="stack-hole"
               data-filled={String(filled)}
               className={cn(
-                "grid h-11 min-w-[2.4rem] place-items-center rounded-xl border-[3px] px-2 text-lg font-extrabold",
-                "transition-[background-color,transform] duration-200 ease-out",
+                "grid place-items-center rounded-xl border-[3px] px-2 font-extrabold",
+                /* ⚠️ 폰에서 다 세우면 한 치수 접는다 — 완성 패널이 들어올 자리를 만든다
+                   (실측 2026-08-06 +19px). 세운 낱말은 바로 아래 패널이 글자로 다시 말한다. */
+                roomy ? "h-16 min-w-[3.5rem] text-3xl"
+                  : done ? "h-9 min-w-[2.1rem] text-base" : "h-11 min-w-[2.4rem] text-lg",
+                "transition-[background-color] duration-200 ease-out",
                 filled ? "bg-card" : "border-dashed border-border bg-transparent",
-                isNext && "animate-pulse",
               )}
               style={filled ? {
                 borderColor: pieceColor(i),
@@ -103,46 +139,88 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, onDone }: Syllable
         })}
       </ol>
 
-      {/* 흩어진 조각 — 놓인 것은 자리를 지키되 흐려진다(사라지면 몇 개였는지 잊는다) */}
-      <ul className="flex flex-wrap justify-center gap-2 pt-1">
-        {pieces.map((p, i) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              data-testid="stack-piece"
-              data-placed={String(p.placed)}
-              onClick={() => onTap(p.id)}
-              disabled={p.placed || done}
-              aria-label={p.syllable}
-              className={cn(
-                // 터치 타깃 ≥44px — 아동 미스율이 급등하는 하한(스킬 수치 기준 v2)
-                "grid h-14 min-w-[3.25rem] place-items-center rounded-2xl border-[3px] px-3 text-xl font-extrabold",
-                "bg-card transition-transform duration-200 ease-out active:scale-[.96]",
-                "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
-                p.placed && "opacity-30",
-                // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)
-                state.shakeId === p.id && "animate-wiggle",
-              )}
-              style={{ borderColor: p.placed ? "hsl(var(--border))" : pieceColor(i) }}
-            >
-              {p.syllable}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/*
+        🔴 **글자 밑에 그림**(편집장 지시 2026-08-06). 무엇을 세우는 중인지 그림이 말해 주므로
+           글을 못 읽는 4세도 순서를 추론할 근거가 생긴다 — 종전엔 다 맞힌 뒤에야 그림이 떴다.
+        ⚠️ 없으면 조용히 빠진다(`wordArt.ts`의 규율) — 그래도 조각 글자는 화면에 있다.
+      */}
+      {/*
+        ⚠️ 폰에서는 **다 세우면 그림이 물러난다.** 완성 패널(낱말·뜻·다음)이 들어오면 세로가
+           27px 모자란다(실측 2026-08-06). 그림의 일은 "무엇을 세우는 중인가"를 말하는 것이라
+           다 세운 뒤에는 할 일이 끝났다 — 넓은 페이지에서는 자리가 있으므로 그대로 둔다.
+      */}
+      {(roomy || !done) && (
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        <img
+          src={wordArtSrc(word.id)}
+          alt=""
+          aria-hidden
+          data-testid="stack-word-art"
+          loading="lazy"
+          onError={(e) => { e.currentTarget.style.display = "none"; }}
+          /* ⚠️ 폰에서는 **남는 세로만큼만** 차지한다. 고정 높이를 주면 조각 줄을 페이지 밖으로
+             민다(실측 2026-08-06 +18px). `max-h-full`이라 판이 좁아지면 그림이 먼저 줄어든다. */
+          /* ⚠️ **남는 세로만큼만** 차지한다(넓은 쪽도 마찬가지). 고정 높이를 주면 완성 패널이
+             떴을 때 조각 줄·보상이 페이지 밖으로 밀린다(실측 2026-08-06: 완성 화면 +33px). */
+          className={cn("aspect-square h-full w-auto rounded-2xl object-cover", roomy ? "max-h-32" : "max-h-12")}
+        />
+      </div>
+      )}
 
-      {done && (
-        <div className="flex flex-col items-center gap-2 rounded-xl bg-primary/10 px-4 py-3">
-          <img
-            src={wordArtSrc(word.id)}
-            alt=""
-            aria-hidden
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
-            className="aspect-square w-20 rounded-xl object-cover"
-          />
-          <p className="text-base font-extrabold">{word.word}</p>
-          <p className="text-center text-sm">{word.gloss}</p>
+      {done ? (
+        /* 다 세운 낱말 — 뜻이 여기서 한 줄로 붙고, `다음`이 그 아래 선다(다른 장과 같은 자리). */
+        <div className={cn("flex shrink-0 flex-col rounded-xl bg-primary/10",
+          roomy ? "gap-1.5 px-4 py-3" : "gap-1 px-3 py-2")}>
+          {/* ⚠️ 폰에서는 낱말과 뜻이 **한 줄**이다 — 두 줄이면 `다음` 버튼(44px 터치 하한)이
+                 페이지 밖으로 밀린다(실측 2026-08-06 +11px). 넓은 쪽은 두 줄 그대로. */}
+          {roomy ? (
+            <>
+              <p className="text-xl font-extrabold">{word.word}</p>
+              <p className="text-base leading-snug">{word.gloss}</p>
+            </>
+          ) : (
+            <p className="text-xs leading-snug">
+              <span className="font-extrabold">{word.word}</span> {word.gloss}
+            </p>
+          )}
+          <button
+            type="button"
+            data-testid="next-word"
+            onClick={goNext}
+            className="self-end min-h-[44px] rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+          >
+            {last ? "다 했어요" : "다음"}
+          </button>
         </div>
+      ) : (
+        /* 흩어진 조각 — 놓인 것은 자리를 지키되 흐려진다(사라지면 몇 개였는지 잊는다) */
+        <ul className="flex shrink-0 flex-wrap justify-center gap-2">
+          {pieces.map((p, i) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                data-testid="stack-piece"
+                data-placed={String(p.placed)}
+                onClick={() => onTap(p.id)}
+                disabled={p.placed}
+                aria-label={p.syllable}
+                className={cn(
+                  // 터치 타깃 ≥44px — 아동 미스율이 급등하는 하한(스킬 수치 기준 v2)
+                  "grid place-items-center rounded-2xl border-[3px] px-3 font-extrabold",
+                  roomy ? "h-16 min-w-[3.75rem] text-2xl" : "h-14 min-w-[3.25rem] text-xl",
+                  "bg-card transition-transform duration-200 ease-out active:scale-[.96]",
+                  "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
+                  p.placed && "opacity-30",
+                  // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)
+                  state.shakeId === p.id && "animate-wiggle",
+                )}
+                style={{ borderColor: p.placed ? "hsl(var(--border))" : pieceColor(i) }}
+              >
+                {p.syllable}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

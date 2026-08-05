@@ -58,16 +58,16 @@ test('연출은 이 책의 낱말 다섯으로 돈다 — 견본 데이터 금�
 
 /* ── ② 잠긴 장 데모 ───────────────────────────────────────── */
 
-test('잠긴 장마다 다른 데모가 돈다 — 넷이 같은 화면이던 자리', () => {
+test('잠긴 장마다 다른 데모가 돈다 — 셋이 같은 화면이던 자리', () => {
   const kinds = new Set<string>();
-  for (const slot of [2, 3, 4, 5]) {
+  for (const slot of APPENDIX_SLOTS.slice(1).map((s) => s.index)) {
     const { container } = render(<LockedSlotDemo slotIndex={slot} words={WORDS} roomy />);
     const demo = container.querySelector('[data-testid="locked-slot-demo"]')!;
     expect(demo.getAttribute('data-slot')).toBe(String(slot));
     kinds.add(demo.innerHTML);
     cleanup();
   }
-  expect(kinds.size).toBe(4);
+  expect(kinds.size).toBe(APPENDIX_SLOTS.length - 1);
 });
 
 /**
@@ -84,7 +84,7 @@ test('데모는 만질 수 없다 — 보기만 한다', () => {
 
 /* ── 잠금 카드 문구 ───────────────────────────────────────── */
 
-test('잠긴 장마다 다른 말을 한다 — 네 장이 한 문장을 돌려 쓰던 자리', () => {
+test('잠긴 장마다 다른 말을 한다 — 여러 장이 한 문장을 돌려 쓰던 자리', () => {
   const seen = new Set<string>();
   for (const slot of APPENDIX_SLOTS.slice(1)) {
     const { container } = render(
@@ -95,7 +95,7 @@ test('잠긴 장마다 다른 말을 한다 — 네 장이 한 문장을 돌려 
     seen.add(line.textContent ?? '');
     cleanup();
   }
-  expect(seen.size).toBe(4);
+  expect(seen.size).toBe(APPENDIX_SLOTS.length - 1);
   // 폐기된 옛 문구가 되살아나지 않는다
   expect([...seen].some((t) => t.includes('여기서 또 놀아요'))).toBe(false);
 });
