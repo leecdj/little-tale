@@ -1,11 +1,21 @@
 import { test, expect, afterEach, vi } from 'vitest';
+
+/**
+ * canvas-confetti는 jsdom에서 **테스트가 끝난 뒤** 터진다 — `requestAnimationFrame` 콜백이
+ * 캔버스 2D 컨텍스트(jsdom엔 없다)를 만지므로, 컴포넌트의 try/catch(동기)가 못 잡는다.
+ * 전역 캔버스 가짜를 깔면 "테스트에선 되는데 실기기에서 안 되는" 통과를 만드므로
+ * (`vitestSetup.ts`의 원칙: 깨진 것만 채운다) **여기서만** 모듈을 대역으로 바꾼다.
+ * 덤: 정답에만 터지는지를 실제로 잴 수 있게 된다(아래 계약 테스트).
+ */
+const confettiSpy = vi.fn();
+vi.mock('canvas-confetti', () => ({ default: (...args: unknown[]) => confettiSpy(...args) }));
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ListenAndFind } from './ListenAndFind';
 import { getAppendixProgress, resetAppendixProgress } from '@/lib/appendix/appendixBus';
 import type { ListenQuestion } from '@/lib/appendix/appendixQuestions';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
 
-afterEach(() => { cleanup(); resetAppendixProgress(); });
+afterEach(() => { cleanup(); resetAppendixProgress(); confettiSpy.mockClear(); });
 
 const W = (id: string, word: string): WordEntry => ({
   id, word, role: 'distinctive', pos: '명사', gloss: `${word}의 뜻이에요.`,
@@ -193,4 +203,15 @@ test('본문을 안 넘기면 지금까지처럼 뜻풀이만 나온다 — 슬�
   pickText(container, '시냇물');
   expect(container.querySelector('[data-testid="book-quote"]')).toBeNull();
   expect(container.textContent).toContain('뜻이에요');
+});
+
+
+test('정답에만 반짝인다 — 오답은 벌도 축포도 없다(불변식 2)', () => {
+  const { container } = render(<ListenAndFind questions={QS} active />);
+  pickText(container, '둥지'); // 오답
+  expect(confettiSpy).not.toHaveBeenCalled();
+  pickText(container, '시냇물'); // 정답
+  expect(confettiSpy).toHaveBeenCalledTimes(1);
+  // 모션 민감 사용자에게는 라이브러리가 스스로 물러선다(DESIGN §6).
+  expect(confettiSpy.mock.calls[0][0]).toMatchObject({ disableForReducedMotion: true });
 });

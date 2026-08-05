@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import confetti from "canvas-confetti";
+import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { confettiColors } from "@/lib/confettiColors";
+import { WordArtZoom } from "./WordArtZoom";
 import type { ListenQuestion } from "@/lib/appendix/appendixQuestions";
 import {
   initialSupport,
@@ -100,6 +104,26 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       if (id === q.answer.id) {
         setSolved(true);
         markWordSolved(q.answer.id);
+        /*
+          🔴 맞힌 순간이 **눈에도 남는다**(2026-08-05 · 편집장 "이펙트 있게").
+             종전엔 카드 테두리 색만 바뀌어, 아이가 해낸 일이 화면에서 0.2초 만에 사라졌다.
+             수단은 새로 만들지 않는다 — 챗·게임이 이미 쓰는 `canvas-confetti` 그대로다
+             (색 = 토큰 런타임 참조, reduced-motion 자동 비활성 · DESIGN §6).
+             양은 게임(90)보다 적게 — 책 페이지 안의 작은 성취라 축포가 아니라 반짝임이다.
+        */
+        try {
+          confetti({
+            particleCount: 46,
+            spread: 62,
+            startVelocity: 26,
+            origin: { y: 0.62 },
+            colors: confettiColors(),
+            scalar: 0.9,
+            disableForReducedMotion: true,
+          });
+        } catch {
+          /* 파티클은 가산점 — 실패해도 활동은 그대로다 */
+        }
         // 불변식 1 — 맞힌 순간 뜻을 들려준다(PEER-E). 화면 문구와 짝이다.
         // ⚠️ 낱말은 **일부러 안 울린다**: 정답 순간에 낱말+뜻이 겹치면 과다발화다
         //    (§5 "한 사건에 한 소리"). 아이는 방금 그 낱말을 들었고 카드도 눌렀다.
@@ -171,14 +195,19 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           aria-label="낱말 다시 듣기"
           className={cn(
             // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
-            "grid place-items-center rounded-full border-[3px] border-primary",
+            "grid place-items-center rounded-full border-[3px] border-primary text-primary",
             // 풀고 나면 스피커는 제 할 일을 했다 — 좁은 페이지에서 한 치수 더 접어 보상에 자리를 준다.
-            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10 text-xl" : "h-14 w-14",
-            "bg-primary/10 text-3xl transition-transform duration-200 active:scale-95",
+            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-14 w-14",
+            "bg-primary/10 transition-transform duration-200 active:scale-95",
             !touched && !solved && "animate-pulse",
           )}
         >
-          <span aria-hidden>🔊</span>
+          {/*
+            🔴 이모지 🔊 → lucide(DESIGN §9 "이모지 전면 금지 · 시스템 아이콘은 lucide 단일 세트").
+               이모지는 OS마다 다른 3D 글리프로 렌더돼 **어떤 그림이 나올지 우리가 못 정하고**
+               팔레트도 안 따른다 — 이 활동의 주인공 버튼이 제품 밖 그래픽이었다(2026-08-05).
+          */}
+          <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : "h-7 w-7")} strokeWidth={2} aria-hidden />
         </button>
         {/* 첫소리 단서는 **맞히는 데** 쓰는 것이다 — 풀고 나면 소음이라 접는다(`다음`에 자리를 준다). */}
         {clue === "onset" && !solved && (
@@ -210,37 +239,47 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            지원 단계로 보기가 2개가 되면 두 칸이 되어 카드가 더 커진다 — 쉬워진 게 몸으로 보인다.
       */}
       {!collapsed && (
-      <ul className={cn("grid gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-        {choices.map((c) => (
-          <li key={c.id}>
+      /*
+        🔴 **그림이 칸을 채운다**(2026-08-05 · 편집장 "그림 칸도 이상해요").
+           종전엔 `max-w-[6.5rem]`(104px) 상한이 걸려 있어, 카드가 137px로 넓어져도 그림은
+           104px에 멈추고 좌우가 빈 채로 남았다(브라우저 실측 390px 폭). 상한은 2×2 그리드
+           시절의 잔재다 — 한 줄 배치에서는 **칸 폭 자체가 이미 상한**이라 이중으로 조일 이유가 없다.
+           `flex-1`을 준 것도 같은 이유: 카드가 세로로 남는 자리를 그림이 먹는다.
+        `pop`(stagger)은 §6 등장 모션 — 박스가 있는 그리드 아이템의 표준이다.
+      */
+      <ul className={cn("grid min-h-0 flex-1 content-center gap-2", choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {choices.map((c, i) => (
+          <li key={c.id} className="min-h-0">
             <button
               type="button"
               data-testid="choice-card"
               onClick={() => pick(c.id, c.word)}
               disabled={solved}
+              style={{ animationDelay: `${i * 60}ms` }}
               className={cn(
                 // 클레이 언어(§6.1) + 터치 타깃 44px
-                "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-2xl border-[3px] px-2 pb-1.5 pt-2",
+                "flex w-full min-h-[44px] flex-col items-center justify-center gap-1.5 rounded-2xl border-[3px] p-2",
                 "border-border bg-card text-center text-base font-bold",
-                "transition-transform duration-200 ease-out",
+                "transition-transform duration-200 ease-out animate-pop motion-reduce:animate-none",
                 "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
                 "active:scale-[.98] disabled:opacity-70",
                 shouldNudgeAnswer(support) && c.id === q.answer.id && "animate-pulse border-primary",
                 solved && c.id === q.answer.id && "border-primary",
               )}
             >
-              {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다).
-                  상한을 6.5rem로 올렸다 — 한 줄 배치로 칸이 좁아져 폭이 실질 상한이 됐고,
-                  4.6rem 고정은 넓은 페이지에서 그림만 작게 남기던 원인이었다. */}
+              {/* 글자를 못 읽는 4세의 **두 번째 단서**. 없으면 조용히 빠진다(글자는 남는다). */}
               <img
                 src={wordArtSrc(c.id)}
                 alt=""
                 aria-hidden
                 loading="lazy"
                 onError={(e) => { e.currentTarget.style.display = "none"; }}
-                className={cn("w-full aspect-square rounded-xl object-cover", roomy ? "max-w-[6.5rem]" : "max-w-[4.5rem]")}
+                /* 정사각 에셋이라 `object-cover`로도 잘리지 않는다 — 칸 폭을 그대로 그림이 먹는다.
+                   `flex-1 + object-contain`으로 늘리면 카드가 세로로 길어지고 그림 위아래에
+                   레터박스(빈 흰 면)가 생긴다 — 실측 253px 카드 안에 그림 201px. */
+                className="w-full rounded-xl object-cover aspect-square"
               />
-              <span>{c.word}</span>
+              <span className="shrink-0">{c.word}</span>
             </button>
           </li>
         ))}
@@ -271,16 +310,14 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
             제 줄을 주면 48px이 더 들고, 폰에서는 그 48px이 `다음` 버튼을 화면 밖으로 민다.
           */}
           <div className="flex items-start gap-2">
-            {collapsed && (
-              <img
-                src={wordArtSrc(q.answer.id)}
-                alt=""
-                aria-hidden
-                data-testid="solved-word-art"
-                onError={(e) => { e.currentTarget.style.display = "none"; }}
-                className="h-10 w-10 shrink-0 rounded-lg object-cover"
-              />
-            )}
+            {/*
+              🔴 맞힌 그림은 **넓은 페이지에서도 남는다**(2026-08-05). 종전엔 `collapsed`(좁은
+                 페이지)에서만 나왔는데, 그림이야말로 글 못 읽는 아이가 받는 보상 그 자체다.
+                 그리고 이제 **탭하면 커진다** — 부록 안에서 그림을 크게 볼 유일한 길이었다.
+            */}
+            <div data-testid="solved-word-art" className={cn("shrink-0", collapsed ? "h-10 w-10" : "h-14 w-14")}>
+              <WordArtZoom wordId={q.answer.id} word={q.answer.word} className="h-full w-full border-primary/40" />
+            </div>
             <div className="min-w-0 flex-1">
               {quote ? (
                 <>

@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { PAGE_SHELL } from "@/components/book/BookPages";
 import { narrationFor, type AppendixSlot } from "@/lib/appendix/appendixJourney";
 
 export interface AppendixSlotPageProps {
@@ -11,6 +12,14 @@ export interface AppendixSlotPageProps {
    * 264px 페이지에 데스크탑 여백이 붙는다(실측 2026-08-04).
    */
   roomy: boolean;
+  /**
+   * 흰 종이 셸(`PAGE_SHELL`)을 **자기가 두르는가**.
+   *
+   * 데스크탑은 이 컴포넌트가 곧 리프라 스스로 두른다(기본값). 폰은 한 리프에 레일과 활동이
+   * 같이 들어가므로 **바깥 래퍼가 종이 한 장**을 두르고 여기는 그 안에 얹힌다 — 안 그러면
+   * 종이 위에 종이가 겹쳐 테두리가 두 겹으로 보인다.
+   */
+  withShell?: boolean;
   /** 활동은 2c에서 들어온다. 지금은 비어 있다. */
   children?: ReactNode;
   className?: string;
@@ -22,7 +31,7 @@ export interface AppendixSlotPageProps {
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**(`BookPages.tsx:11`).
  */
 export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps>(
-  ({ slot, authorName, roomy, children, className }, ref) => {
+  ({ slot, authorName, roomy, withShell = true, children, className }, ref) => {
   const actRef = useRef<HTMLDivElement>(null);
 
   /**
@@ -48,10 +57,16 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
   return (
     <div ref={ref} className={cn("book-page h-full font-sans", className)}>
       {/*
+        🔴 **부록도 본문과 같은 종이 위에 선다**(2026-08-05 · 편집장 지적 "부록만 안 예쁘다").
+           본문 페이지는 전부 `PAGE_SHELL`(흰 종이 그라데이션 + 페이지 그림자 + 모서리)을 쓰는데
+           부록만 스타일이 없는 `book-page`(CSS 정의가 없는 죽은 클래스)뿐이었다 —
+           DOM 실측: `from-paper` 요소가 본문 15개 / 부록 **0개**. 그래서 같은 책을 넘기는데
+           부록에서만 종이가 사라지고 배경색 판이 나왔다. 셸을 공유하면 그 이질감이 사라진다.
+
         여백이 **페이지 크기**를 따라간다 — 264px 페이지에 `py-8`(32×2)이면 24%가 여백이다.
         576px에서는 같은 값이 11%라 넉넉하다. 한 값으로 고정하면 좁은 페이지가 진다.
       */}
-      <div className={cn("flex h-full flex-col", roomy ? "gap-4 px-6 py-8" : "gap-3 px-4 py-5")}>
+      <div className={cn(withShell && PAGE_SHELL, "flex h-full flex-col", roomy ? "gap-4 px-6 py-8" : "gap-3 px-4 py-5")}>
         <header className={cn("flex flex-col", roomy ? "gap-1.5" : "gap-1")}>
           {/*
             좁은 페이지에서는 뺀다 — 그때는 리프가 하나라 여정 레일이 "{index} {layer}"를 이미 칸으로 말한다.

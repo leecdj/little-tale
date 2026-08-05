@@ -13,6 +13,8 @@ import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 
 import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { isRoomyPage } from "@/lib/appendix/pageSize";
+import { cn } from "@/lib/utils";
+import { PAGE_SHELL } from "@/components/book/BookPages";
 
 export interface BuildAppendixLeavesArgs {
   /** 낱말 5개 세트 — 문항 생성에 필요해서 배열이 아니라 세트를 받는다. */
@@ -132,7 +134,9 @@ export function buildAppendixLeaves({
       />
     );
     const page = (
-      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy}>
+      <AppendixSlotPage key={`apx-slot-${slot.index}`} slot={slot} authorName={authorName} roomy={roomy}
+        /* 폰은 위 래퍼가 종이를 두른다 — 겹치지 않게 여기서는 뺀다. */
+        withShell={!mobileSpread}>
         {/*
           🔴 **잠금 판정이 맨 앞이다**(2026-08-05 · 실측 RC-2).
              종전엔 `ACTIVITY_CLUE[slot]` 분기가 먼저였다. 슬롯 1·2·4가 전부 그 표에 있으므로
@@ -172,7 +176,12 @@ export function buildAppendixLeaves({
     if (!mobileSpread) return [stage, page];
     return [
       <div key={`apx-m-${slot.index}`} className="book-page h-full font-sans">
-        <div className="flex h-full flex-col">
+        {/*
+          🔴 폰은 **한 리프에 종이 한 장**이다(2026-08-05). 레일과 활동을 같이 담으므로 셸을
+             여기서 두르고 `AppendixSlotPage`는 `withShell={false}`로 그 안에 얹는다 —
+             둘 다 두르면 테두리·그림자가 두 겹이 된다.
+        */}
+        <div className={cn(PAGE_SHELL, "flex h-full flex-col")}>
           {/*
             ⚠️ 무대에 **높이를 주지 않는다** — 레일만 있으므로 제 높이만 쓰고 나머지는 활동이 갖는다.
                `h-[46%]`가 활동에 54%만 주던 것이 폰에서 +216~432px 넘치던 원인이다
