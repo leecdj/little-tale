@@ -104,8 +104,8 @@ serve(async (req) => {
         childName,
         heroName: (character as MainCharacter | null)?.name,
       });
-      // [보안 7단계 P1-13] 제목에는 주인공 이름이 확정적으로 들어간다
-      // (프롬프트 가이드 "주인공 이름 포함" + 저작 경로 bookTitlesFor().map(sub)). 개수만 남긴다.
+      // [보안 7단계 P1-13] 제목·요약에 아이가 만든 캐릭터 이름이 들어갈 수 있어 **개수만** 남긴다.
+      // (2026-08-05 정정: 제목에서는 이름 토큰이 빠졌지만 요약엔 그대로라 로깅 정책은 유지.)
       console.log("[book-authored] deterministic outputs:", JSON.stringify({
         titleCount: book.titleSuggestions?.length ?? 0,
       }));
