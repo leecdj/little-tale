@@ -286,16 +286,34 @@ serve(async (req) => {
     // fail-open 실패라 async로 옮김. chat-summary는 titles+outline20(요약 beat)+factPack+storyBible만
     // 빠르게 반환한다. spec: docs/superpowers/specs/2026-07-03-preview-async-2page-flow.md §5.1.
 
+    // [토큰 누수 안전망 2026-08-05] LLM이 만든 제목·요약에서 중괄호 문자를 벗긴다.
+    //   왜: 이 앱에서 `{...}`는 살아 있는 치환 문법이다. 프롬프트로 "중괄호 쓰지 말 것"을
+    //   지시했지만 **지시는 게이트가 아니다** — 이 분기엔 titleSuggestions 검사가 하나도 없고,
+    //   제목은 표지·책장·공유링크에 남는 영구 자산이라 한 번 새면 계속 보인다.
+    //   전례: 2026-07-18 결정론 경로에서 미지원 토큰 `{주인공:이를}`이 완주 팝업에 그대로
+    //   노출됐다(companionPalette.test.ts "토큰 누수 가드"). 그쪽은 전수 테스트를 얻었지만
+    //   자유 생성인 이 경로는 방어가 프롬프트뿐이었다.
+    //   왜 중괄호 "문자만" 지우나: `{인물}의 반짝돌`을 통째로 지우면 "의 반짝돌"이라는 비문이
+    //   되지만, 괄호만 벗기면 "인물의 반짝돌"로 문법이 산다. 정확도가 아니라 안 깨지는 게 목적.
+    //   ⚠️ companionNative(결정론) 분기는 여기 오지 않는다 — 그쪽 토큰은 이미 sub()로 치환됐다.
+    const stripBraces = (s: string) => s.replace(/[{}]/g, "");
+    const safeTitles = Array.isArray(result.titleSuggestions)
+      ? result.titleSuggestions.map((t) => (typeof t === "string" ? stripBraces(t) : t))
+      : result.titleSuggestions;
+    const safeSummary = typeof result.summary_ko === "string" ? stripBraces(result.summary_ko) : result.summary_ko;
+
     // Add storyBible + analysis to result
     // [ADR-0019] 레거시 LLM outline엔 storyText가 없어 strip은 no-op이지만, 미래에 이 분기가
     // 본문을 싣게 되어도 유료 범위가 새지 않도록 같은 초크포인트를 통과시킨다(방어 심층).
     const enhancedResult = {
       ...result,
+      titleSuggestions: safeTitles,
+      summary_ko: safeSummary,
       outline20: stripPaidStoryText(result.outline20 as Array<Record<string, unknown>> | undefined).outline,
       storyBible,
       storyAnalysis,
       // Legacy compatibility: keep summary as alias
-      summary: result.summary_ko
+      summary: safeSummary
     };
 
     console.log("=== Enhanced Summary Generated ===");
