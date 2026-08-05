@@ -4,9 +4,11 @@ import {
   ANNOUNCE_MS,
   LETTER_GLOW_MS,
   LETTER_SEQUENCE_MS,
+  TEASER_STALL_CAP_MS,
   TEXT_DELAY_MS,
   letterGlowProgress,
   letterGlowStart,
+  teaserReadMs,
 } from "./previewLetterTiming.ts";
 
 /**
@@ -55,4 +57,34 @@ test("단조 증가 — 되감기지 않는다", () => {
 
 test("창을 넘겨도 100에서 멈춘다 — 100을 넘겨 주장하지 않는다", () => {
   assert.equal(letterGlowProgress(999_999, 0), 100);
+});
+
+// ── 그림이 열린 뒤: 읽기 시간 (ADR-0037) ────────────────────────────────────
+
+test("소리가 없어도 그림 앞에 머문다 — 2026-07-11의 '감상 시간 0초'가 돌아오지 않는다", () => {
+  // 이 하한이 무너지면 done 직후 다음 질문이 밀고 들어오던 그 결함이 그대로 재현된다.
+  for (const text of ["", " ", "짧다"]) {
+    assert.ok(teaserReadMs(text) >= 4000, `"${text}"에서 체류가 ${teaserReadMs(text)}ms로 너무 짧다`);
+  }
+});
+
+test("읽기 시간은 낭독 길이를 닮는다 — 2문장(≈50자)이면 9초 안팎", () => {
+  // 기준: 티저는 2문장(b946e9cf 재저작)이고 소리로 들으면 9~10초다. 소리가 없다고
+  // 절반만 머물면 같은 자리에서 두 아이가 전혀 다른 속도를 겪는다.
+  const ms = teaserReadMs("가".repeat(50));
+  assert.ok(ms >= 8000 && ms <= 10000, `50자 체류가 ${ms}ms — 낭독(9~10초)과 어긋난다`);
+});
+
+test("길이에 따라 늘지만 상한에서 멈춘다 — 산문이 길어도 아이를 붙잡아 두지 않는다", () => {
+  assert.ok(teaserReadMs("가".repeat(30)) < teaserReadMs("가".repeat(60)), "길수록 오래 머물지 않는다");
+  assert.equal(teaserReadMs("가".repeat(500)), teaserReadMs("가".repeat(1000)), "상한이 없다");
+  assert.ok(teaserReadMs("가".repeat(1000)) <= 11000, "상한이 11초를 넘는다");
+});
+
+test("stall 상한은 읽기 시간보다 확실히 길다 — 낭독을 문장 중간에 자르지 않는다", () => {
+  // 상한이 읽기 시간에 가까우면 낭독이 정상 재생 중인데 상한이 먼저 터져 두 목소리가 된다.
+  assert.ok(
+    TEASER_STALL_CAP_MS > teaserReadMs("가".repeat(1000)) * 2,
+    `상한(${TEASER_STALL_CAP_MS}ms)이 최대 읽기 시간에 너무 가깝다`,
+  );
 });

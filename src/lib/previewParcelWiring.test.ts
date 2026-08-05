@@ -219,10 +219,137 @@ test("[1-A] 시간 계약은 한 곳 — 화면과 파이프라인이 같은 파
 
 test("[2-B] 티저 산문에 판을 깔지 않는다 — 글자 자체로 도드라진다", () => {
   const done = parcel.slice(parcel.indexOf('{phase === "done"'));
-  const line = done.slice(done.indexOf("previewStoryText ?"), done.indexOf("onContinue &&"));
-  assert.ok(line.length > 0, "티저 산문 렌더를 찾지 못했다");
+  const at = done.indexOf("previewStoryText ?");
+  assert.ok(at > 0, "티저 산문 렌더를 찾지 못했다");
+  const line = done.slice(at, done.indexOf(") : null}", at));
   assert.ok(!/bg-paper|bg-card|rounded-xl border/.test(line), "산문 뒤에 판이 다시 깔렸다");
   assert.match(line, /ww-teaser-line/, "글자 강조 규칙이 빠졌다 — 판도 없고 강조도 없으면 그냥 묻힌다");
+});
+
+// ── ADR-0037 버튼이 사라지고 카드가 스스로 끝난다 (2026-08-05) ───────────────
+
+test("[0037] done 카드에 '계속 이야기하기' 버튼이 없다", () => {
+  // [1-C]와 같은 방침 — 폐지 사유는 파일 머리 주석이 들고 있고, 검사 대상은 **렌더되는 본문**뿐이다.
+  const body = parcel.slice(parcel.indexOf("export const PreviewOfferParcel"));
+  assert.ok(!/계속 이야기하기/.test(body), "버튼 문구가 되살아났다 — ADR-0037을 supersede할 것");
+  assert.ok(!/<Button/.test(body), "진행 버튼이 되살아났다");
+  assert.ok(!/onContinue/.test(body), "onContinue 배선이 되살아났다");
+  const call = chatLog.slice(
+    chatLog.indexOf("<PreviewOfferParcel"),
+    chatLog.indexOf("/>", chatLog.indexOf("<PreviewOfferParcel")),
+  );
+  assert.ok(!call.includes("onContinue"), "챗 로그가 아직 onContinue를 넘긴다");
+});
+
+test("[0037] 낭독의 끝이 다음 질문을 연다 — 그것이 버튼을 대신한다", () => {
+  // 판정 자체(세 신호·멱등·해제)는 `previewAdvance.test.ts`가 **실행해서** 지킨다.
+  // 여기서 지키는 것은 그 판정에 **무엇을 물렸는가** — 배선이 틀리면 로직이 맞아도 화면은 멈춘다.
+  const arm = studio.slice(
+    studio.indexOf("const armPreviewAdvance"),
+    studio.indexOf("const clearPreviewAdvance"),
+  );
+  assert.ok(arm.length > 0, "armPreviewAdvance를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.match(arm, /startPreviewAdvance\(\{/, "진행 게이트를 안 쓴다");
+  assert.match(arm, /playNarration:.*playTeaserNarration\(storyText, readAloud, onEnded\)/s,
+    "낭독을 게이트에 물리지 않는다 — 끝나도 다음 질문이 안 온다");
+  assert.match(arm, /flushPendingQuestionAfterPreview/, "게이트가 다음 질문을 배달하지 않는다");
+  assert.match(arm, /stopTeaserNarration\(\)/, "배달 전에 낭독을 안 끊는다 — 다음 질문 버블과 두 목소리");
+});
+
+test("[0037] 소리가 없는 아이도 반드시 다음으로 간다 — 막다른 카드 금지", () => {
+  // 이 배선이 이 변경의 최대 위험이다. 읽어주기 OFF·TTS 실패·오디오 잠김에서는 `ended`가
+  // 영영 오지 않는데, 버튼도 없으므로 폴백이 없으면 그 아이의 이야기는 거기서 끝난다.
+  const arm = studio.slice(
+    studio.indexOf("const armPreviewAdvance"),
+    studio.indexOf("const clearPreviewAdvance"),
+  );
+  assert.match(arm, /readMs: teaserReadMs\(storyText\)/, "소리 없는 경로의 읽기 시간을 안 넘긴다");
+  assert.match(arm, /stallCapMs: TEASER_STALL_CAP_MS/, "낭독이 끝을 못 알릴 때의 상한을 안 넘긴다");
+  // 상수를 여기 직접 적으면 시간 계약 단일 소스가 깨진다(ADR-0036 1-A와 같은 이유).
+  assert.ok(
+    !/readMs: \d|stallCapMs: \d/.test(arm),
+    "핸들러가 시간 숫자를 직접 적는다 — previewLetterTiming 단일 소스가 깨졌다",
+  );
+});
+
+test("[0037] 게이트가 재생 시작 여부로 폴백을 고른다 — 낭독을 문장 중간에 끊지 않는다", () => {
+  const adv = read("src/lib/previewAdvance.ts");
+  assert.match(adv, /createBubbleGate/, "멱등 게이트를 안 쓴다 — 신호가 겹치면 질문이 두 번 배달된다");
+  assert.match(adv, /if \(!started\) armReading\(\)/,
+    "재생 시작 여부를 안 보고 폴백을 건다 — 낭독 중에 다음 질문이 밀고 들어온다(두 목소리)");
+  assert.match(adv, /\.catch\(\(\) => armReading\(\)\)/,
+    "재생 경로가 던지면 아이가 카드 앞에 갇힌다");
+});
+
+test("[0037] 재생 시작 여부를 낭독 모듈이 돌려준다 — 폴백 판단의 유일한 근거", () => {
+  assert.match(
+    narration,
+    /export async function playTeaserNarration\([\s\S]*?\): Promise<boolean>/,
+    "playTeaserNarration이 재생 시작 여부를 안 돌려준다 — 호출부가 폴백을 고를 수 없다",
+  );
+  assert.match(narration, /el\.onended = \(\) => \{/, "낭독 종료 콜백 배선이 없다");
+  assert.match(
+    narration,
+    /if \(seq === playSeq\) onEnded\?\.\(\)/,
+    "지나간 낭독의 끝이 다음 질문을 연다 — stop() 뒤 늦게 온 ended를 걸러야 한다",
+  );
+});
+
+test("[0037] 읽어주기를 끄면 읽기 시간으로 갈아탄다 — 상한(30s)에 갇히지 않는다", () => {
+  const offBranch = studio.slice(
+    studio.indexOf("bubbleSequencer.stop();"),
+    studio.indexOf("aria-pressed={readAloud}"),
+  );
+  assert.ok(offBranch.length > 0, "읽어주기 토글 OFF 분기를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.match(
+    offBranch,
+    /previewAdvanceRef\.current\?\.armReading\(\)/,
+    "낭독만 끊고 재무장을 안 한다 — 소리를 끈 아이가 버튼 없는 카드 앞에 30초 갇힌다",
+  );
+});
+
+test("[0037] 이미 열린 카드로 복원돼도 되살아난다 — 새 막다른 지점 방어", () => {
+  // 버튼이 있던 시절엔 done 카드가 복원돼도 탭이 탈출구였다. 그림을 보다 새로고침하면
+  // 정확히 이 상태가 저장되는데, 게이트는 메모리에만 있었으므로 탭과 함께 죽는다.
+  assert.match(
+    studio,
+    /msg\.previewPhase === "done" &&/,
+    "done 카드를 되살리는 복원 감시가 없다",
+  );
+  assert.match(
+    studio,
+    /hasUnconsumedPreviewOffer\(messages\)/,
+    "'소비됨' 판정을 메시지 배열에서 안 한다 — 저장 플래그는 자동저장이 안 돌면 어긋난다",
+  );
+});
+
+test("[0037] 배달이 끝내 실패해도 탈출구가 있다 — 버튼이 하던 두 번째 일", () => {
+  // 옛 `onContinue`는 flush 실패 시 `previewContinued`를 안 세워 **버튼이 남았다** — 그게
+  // 유일한 수동 재시도였다. 버튼을 없앤 지금 이 갈래가 없으면 429·402·네트워크 실패에서
+  // 아이는 그림 앞에 갇히고 복구가 부모의 새로고침뿐이 된다(검수 FAIL로 실제 잡힌 결함).
+  const deliver = studio.slice(
+    studio.indexOf("const deliverNextQuestionAfterPreview"),
+    studio.indexOf("const retryPreviewAdvance"),
+  );
+  assert.ok(deliver.length > 0, "배달 헬퍼를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.match(deliver, /if \(ok\) return/, "flush 성공 여부를 안 본다 — 실패가 그대로 삼켜진다");
+  assert.match(deliver, /attempt === 1/, "T5와 달리 조용한 1회 자동 재시도가 없다");
+  assert.match(deliver, /retryAction: "preview-advance"/, "끝내 실패했을 때의 재시도 버블이 없다");
+  // 버튼이 실제로 그려지는지 — 배선이 빠지면 버블만 뜨고 탈출구가 없다.
+  assert.match(chatLog, /msg\.retryAction === "preview-advance"/, "챗 로그가 이 재시도를 안 그린다");
+  assert.match(studio, /onRetryPreviewAdvance=\{retryPreviewAdvance\}/, "재시도 핸들러를 안 넘긴다");
+  // 안내가 쌓이면 아이 화면이 같은 말로 도배된다.
+  assert.match(deliver, /filter\(\(m\) => m\.retryAction !== "preview-advance"\)/, "안내 중복 제거가 없다");
+});
+
+test("[0037] 게이트 타이머는 언마운트에서 걷힌다 — 유령 질문 금지", () => {
+  assert.match(
+    studio,
+    /useEffect\(\(\) => clearPreviewAdvance, \[\]\)/,
+    "언마운트 정리가 없다 — 화면을 떠난 뒤 상한 타이머가 터져 질문이 배달된다",
+  );
+  const clear = studio.slice(studio.indexOf("const clearPreviewAdvance"));
+  assert.match(clear.slice(0, 400), /cancel\(\)/, "타이머를 실제로 걷지 않는다");
 });
 
 // ── 3-A 편지 크기 (2026-08-05) ──────────────────────────────────────────────
