@@ -28,6 +28,13 @@ export const PAGE_15_FROM_20: readonly number[] = [1, 2, 3, 4, 5, 7, 8, 10, 11, 
 /** 새 페이지 수 — 배열 길이가 곧 계약이다. */
 export const PAGE_COUNT_15 = PAGE_15_FROM_20.length;
 
+/** 15쪽 각각이 맡은 일 (위 주석의 역할 목록과 같은 것 — 저작 워크북이 쪽마다 이 이름을 보여준다).
+ *  문서 주석만으로는 코드가 읽을 수 없어 상수로 둔다. 순서를 바꾸면 위 매핑도 함께 바꿔야 한다. */
+export const PAGE_15_ROLES: readonly string[] = [
+  "무대 도착", "놀이", "발견", "곤경", "결심·조력자", "이동", "걸림돌", "본무대",
+  "위기", "착지", "절정", "축하", "회수", "되짚기", "작별",
+];
+
 /** 새 n쪽 → 옛 쪽. 범위 밖이면 그대로 돌려준다. */
 export function legacyPageOf(page15: number): number {
   return PAGE_15_FROM_20[page15 - 1] ?? page15;
