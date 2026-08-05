@@ -11,6 +11,7 @@
  * react-pageflip 계약: 페이지 컴포넌트는 **forwardRef 필수**.
  */
 import { Fragment, forwardRef } from "react";
+import { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT } from "./pageShell";
 import { Lock, RefreshCw } from "lucide-react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
 import { Button } from "@/components/ui/button";
@@ -65,19 +66,10 @@ export function BookProse({ content, className }: { content: string; className?:
  * 하단 화살표와 읽기 위치 바다. 넘김 애니메이션은 그대로다(그 둘은 프로그램 호출이라
  * `disableFlipByClick` 가드를 안 만난다 — 브라우저 실측 2026-08-05).
  *
- * ⚠️ 리프 **루트**가 아니라 이 셸에 건다. 루트는 react-pageflip이 style을 덮어쓰고
- *    `ref`도 그쪽이 쓴다(DEV-LESSONS "리프 루트의 style").
+ * 종이 셸 문자열은 `pageShell.ts`로 나갔다(랜딩 시연이 이 무거운 모듈 없이 같은 종이를
+ * 쓰기 위해 — 그쪽 주석 참조). 기존 소비자를 위해 여기서 재수출한다.
  */
-export const PAGE_SHELL =
-  "h-full relative overflow-hidden rounded-lg border border-black/[0.06] font-sans " +
-  "bg-gradient-to-br from-paper via-white to-paper " +
-  "shadow-[inset_0_1px_0_rgba(255,255,255,0.6),4px_0_24px_-6px_rgba(0,0,0,0.12),0_12px_32px_-8px_rgba(0,0,0,0.18)]";
-
-export const PAGE_SHELL_LEFT =
-  PAGE_SHELL + " shadow-[inset_-18px_0_24px_-14px_rgba(0,0,0,0.4)]";
-
-export const PAGE_SHELL_RIGHT =
-  PAGE_SHELL + " shadow-[inset_18px_0_24px_-14px_rgba(0,0,0,0.4)]";
+export { PAGE_SHELL, PAGE_SHELL_LEFT, PAGE_SHELL_RIGHT };
 
 /** 왼쪽 페이지 — 1:1 삽화가 정사각 페이지를 꽉 채움 (object-cover) */
 export const ImagePage = forwardRef<HTMLDivElement, {
