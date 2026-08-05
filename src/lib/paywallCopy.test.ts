@@ -83,12 +83,39 @@ test("페이월 게이트에 쪽수 구조 비트가 하드코딩되지 않는�
   }
 });
 
-test("페이월 보증은 귀책 보증까지만 — 만족 보장('마음에 안 들면')으로 확장 금지", async () => {
-  // 약관(TermsConsent §3-4b)이 청약철회 **제한**을 원용한다 — 페이월이 만족 보장을 약속하면
-  // 약관과 모순되는 이중 메시지가 된다. 만족 보장 도입 = 약관 개정이 따르는 별도 결정.
-  const { PAYWALL_ASSURANCE_LINE } = await import("./paywallCopy.ts");
-  assert.ok(PAYWALL_ASSURANCE_LINE.includes("전액 환불"), "보증 핵심(전액 환불)이 사라졌다");
+/**
+ * [2026-08-05] 이 가드는 `PAYWALL_ASSURANCE_LINE`(게이트 보증 한 줄)에 걸려 있었다.
+ * 그 상수를 지우면서 **가드를 같이 지우지 않고 살아남은 소비자로 옮긴다** — 환불 문구는
+ * 이제 `TermsConsent.RefundNotice` 한 곳뿐이고, 만족 보장 금지 이유는 그대로다.
+ * (상수 삭제 경위·복원 조건 = paywallCopy.ts의 묘비 주석.)
+ */
+test("환불 문구는 귀책 보증까지만 — 만족 보장('마음에 안 들면')으로 확장 금지", () => {
+  // 약관(TermsConsent §3-4b)이 청약철회 **제한**을 원용한다 — 결제 화면이 만족 보장을
+  // 약속하면 약관과 모순되는 이중 메시지가 된다. 만족 보장 도입 = 약관 개정이 따르는 별도 결정.
+  const consent = readFileSync(
+    new URL("../../src/components/TermsConsent.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.ok(consent.includes("전액 환불"), "귀책 보증(전액 환불)이 사라졌다 — 약관 8조 ②와 어긋난다");
+  assert.ok(consent.includes("환불이 제한"), "청약철회 제한 표시가 사라졌다 — 17조 6항 요건 ①");
+  assert.ok(consent.includes("무료 미리보기"), "시험 사용 안내가 사라졌다 — 17조 6항 요건 ②");
   for (const banned of ["마음에", "만족", "이유 없이", "무조건"]) {
-    assert.ok(!PAYWALL_ASSURANCE_LINE.includes(banned), `보증이 만족 보장으로 확장됐다("${banned}") — 약관 개정 없이 금지`);
+    assert.ok(
+      !consent.includes(banned),
+      `환불 문구가 만족 보장으로 확장됐다("${banned}") — 약관 개정 없이 금지`,
+    );
   }
+});
+
+/**
+ * 삭제한 보증 줄이 **상수 없이 하드코딩으로** 되살아나는 경로를 막는다
+ * (같은 파일의 구조 비트 티저가 겪은 일 — 위 테스트 참조).
+ */
+test("페이월 게이트에 환불 문구가 되살아나지 않는다 (결제 시트가 단일 소스)", () => {
+  const src = readFileSync(
+    new URL("../../src/components/PaywallGate.tsx", import.meta.url),
+    "utf8",
+  );
+  const code = src.replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}/g, ""); // 주석(묘비 포함) 제외
+  assert.ok(!code.includes("환불"), "게이트에 환불 문구가 하드코딩됐다 — RefundNotice가 단일 소스다");
 });

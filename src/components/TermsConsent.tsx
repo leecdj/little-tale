@@ -16,13 +16,20 @@ import { Link } from "react-router-dom";
  *
  * 🔒 무료 미리보기 **페이지 수를 여기에 숫자로 쓰지 않는다.** 수량은 화면이 진실이다.
  *    (약관에 수량을 박으면 상수 변경이 약관 개정이 되어 전 유저 재동의가 발생한다.)
+ *
+ * [2026-08-05 편집장 결정] 121자 → 65자로 압축. 법이 요구하는 건 "명확한 표시"지 "긴 설명"이
+ * 아니다. 세 요소는 **하나도 빼지 않았다** — 빼면 요건이 무너지거나 약관과 어긋난다:
+ *   ① 회사 귀책 시 전액 환불 (약관 8조 ②와 일치해야 함)
+ *   ② 제공 개시 후 환불 제한 (17조 6항이 요구하는 바로 그 표시)
+ *   ③ 무료 미리보기 안내 (17조 6항 ②요건 = 시험 사용 제공을 소비자에게 알리는 부분)
+ * ⚠️ 더 줄이려면 ③부터가 아니라 **줄이지 말 것** — 셋 다 각자 이유가 있다.
  */
 export const RefundNotice = () => (
   <p className="rounded-lg bg-muted/50 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-    책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는{" "}
-    <strong className="text-foreground/80">전액 환불</strong>해 드립니다. 결제 완료 즉시 전체
-    동화책이 열리므로 그 외에는 <strong className="text-foreground/80">환불이 제한</strong>됩니다 —
-    무료 미리보기로 미리 확인해 주세요.
+    책이 잘못 만들어지면 <strong className="text-foreground/80">전액 환불</strong>해 드려요.
+    결제하면 전체가 바로 열려 그 외에는{" "}
+    <strong className="text-foreground/80">환불이 제한</strong>되니, 무료 미리보기로 먼저
+    확인해 주세요.
   </p>
 );
 

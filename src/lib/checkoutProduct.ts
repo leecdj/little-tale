@@ -71,9 +71,18 @@ export function checkoutOrderName(storyTitle?: string): string {
  * 🔴 실제 제공물만(F3 교훈). "5개 언어"는 넣지 않는다 — 언어는 책 생성 시 1개를
  *    고르는 구조라(StoryDetailsCard "완성된 책은 선택한 언어로") 이 결제가 5개
  *    언어를 제공하는 게 아니다. 넣으면 허위 표시가 된다.
+ *
+ * [2026-08-05 편집장 결정] 낱말놀이 부록 항목 추가. 페이월 게이트는 `CHECKOUT_VOLUME_PAREN`
+ * 으로 "(본문 15장 + 낱말놀이 5장)"이라 **약속하는데**, 정작 무엇을 사는지 항목으로 세어 주는
+ * 결제 시트에서 부록이 빠져 있었다 — 게이트가 판 것과 시트가 명세한 것이 달랐다.
+ * 🔒 "이 책 전용"은 사실이다: 낱말은 테마·배경·분기로 결정론 선택돼 책마다 다르다
+ *    (`selectAppendixWords`). "책에 나온 낱말"로는 쓰지 말 것 — 본문에서 추출하는 게
+ *    아니라 그 책의 세계에 맞춰 고르는 구조라, 그 표현은 허위가 된다(F3 교훈).
+ * 🔒 부록 수량은 본문과 **다른 상수**다(APPENDIX_PAGE_COUNT). 15를 복제하지 말 것.
  */
 export const CHECKOUT_VALUE_STACK: readonly string[] = [
   `본문 ${STORYBOOK_PAGE_COUNT}페이지 + 삽화 ${STORYBOOK_PAGE_COUNT}장, 전체 공개`,
+  `교육 부록 낱말놀이 ${APPENDIX_PAGE_COUNT}장 — 이 책 전용`,
   `${PERSONA_UI.length}가지 목소리로 끝까지 읽어주기`,
   "링크 하나로 가족에게 보내기",
   "내 책장 영구 저장 — 언제든 다시 읽기",
@@ -90,9 +99,15 @@ export const CHECKOUT_VALUE_STACK: readonly string[] = [
  * 시키면 지금 만든 이야기가 그 계정에 없어 **작업이 사라진다**(승계는 별도 경로 — BACKLOG LATER).
  * 그래서 주소를 **복구와 묶어서** 보여주기만 한다 — 틀렸다는 자각이 목적이고, 그 자각이
  * 결제 전에 문의로 이어지는 것이 책을 잃는 것보다 낫다.
+ *
+ * [2026-08-05 편집장 결정] 47자 → 30자 압축. 다만 **복구 커플링은 남긴다** —
+ * 처음 판정은 "뒤 문장(재설정 링크)은 문제가 생긴 뒤에 알아도 되니 삭제"였는데,
+ * `checkoutProduct.test.ts`의 🔒 가드가 그 반대를 이미 잠가 두고 있었다:
+ * **주소를 복구와 묶지 않으면 부모가 그 줄을 읽을 이유가 없다.** 맞는 지적이다 —
+ * 맨 주소 한 줄은 "그냥 표시"로 읽히고 스캔당해, 오타 자각이라는 이 장치의 목적 자체가 죽는다.
+ * 그래서 지우는 대신 같은 뜻을 짧게 말한다. 두 가드(재로그인 금지 · 복구 커플링) 모두 유효.
  */
-export const CHECKOUT_ACCOUNT_NOTICE_TAIL =
-  "계정 책장에 담겨요. 비밀번호를 잊으면 이 주소로 재설정 링크를 보내드려요.";
+export const CHECKOUT_ACCOUNT_NOTICE_TAIL = "책장에 저장돼요. 비밀번호 재설정 링크도 이 주소로 갑니다.";
 
 /** 표시할 계정 주소 — 없으면(소셜 미제공 등) 고지 자체를 걸지 않는다. */
 export function checkoutAccountAddress(email?: string | null): string | null {

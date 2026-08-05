@@ -4,7 +4,7 @@ import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock,
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
 import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
-import { CheckoutValueStack, CheckoutParentNote } from "@/components/CheckoutValueStack";
+import { CheckoutValueStack } from "@/components/CheckoutValueStack";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useState, useEffect, useRef, useCallback, forwardRef, useMemo } from "react";
@@ -3768,9 +3768,6 @@ const PreviewStory = () => {
                     <CheckoutValueStack />
                   </div>
                 </div>
-
-                {/* [F8] 부모 대상 설득 문단(발달 근거) — 보증은 아래 RefundNotice가 담당(중복 금지) */}
-                <CheckoutParentNote />
 
                 {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
                 <RefundNotice />
