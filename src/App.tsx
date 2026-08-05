@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, type ComponentType } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { CartProvider } from "@/contexts/CartContext";
 import { MotionProvider } from "@/components/MotionProvider";
@@ -14,6 +14,49 @@ import { usePendingTermsConsent } from "@/hooks/usePendingTermsConsent";
 import { useAuth } from "@/hooks/useAuth";
 import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from "@/lib/chatEntryGate";
 import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
+import { shouldReloadForChunkError, CHUNK_RELOAD_KEY } from "@/lib/chunkReloadCore";
+
+/**
+ * 🔴 route-lazy 청크를 못 받았을 때 **그 자리에서** 복구한다.
+ *
+ * 배포가 나가면 열려 있던 탭이 참조하는 옛 청크 URL이 사라진다. 그것도 404가 아니라
+ * SPA fallback이 `200 + text/html`을 돌려주므로(프로덕션 실측 4/4) JS 자리에 HTML이 와서
+ * 모듈 로드가 깨진다. 로컬 재현에서 확인한 결과:
+ *   `Failed to fetch dynamically imported module: …/Terms-XXXX.js` → AppErrorBoundary 고착
+ * 그리고 거기 "다시 해보기"로는 **회복되지 않는다** — React의 `lazy`가 거부된 promise를
+ * 물고 있어 boundary만 리셋해봐야 같은 에러가 다시 난다. 실탈출구는 전체 재적재뿐이다.
+ *
+ * 위험의 크기: main 머지가 최근 24시간 78회(≈18분 간격)인데 책 만들기 세션은 5~15분이다.
+ * 세션과 배포가 겹치는 것이 예외가 아니라 정상이다.
+ *
+ * ⚠️ **왜 `window`의 `vite:preloadError`에 전역으로 걸지 않는가** (검수에서 잡힌 설계 결함):
+ *    그 이벤트는 라우트 청크뿐 아니라 **모든** 동적 import 실패에 발화한다 — 게임 프리페치
+ *    (`registry.ts`: "실패는 조용히 통과 — 프리페치는 가산점")·홈 idle 프리로드·Toss SDK까지.
+ *    전역으로 걸면 아이가 아무것도 안 눌렀는데 **챗 도중 화면이 통째로 재적재된다.**
+ *    그 경로들의 계약은 "조용히 실패하고 이야기는 계속"이므로 건드리면 안 된다.
+ *    그래서 개입 지점을 **라우트 청크 로드 실패 한 곳**으로 좁힌다.
+ *
+ * 재적재를 결정하면 **던지지 않고 영영 pending인 promise를 돌려준다.** 던지면 재적재가
+ * 시작되기 전 한 프레임 동안 에러 화면이 번쩍인다 — Suspense를 유지하면 사용자는
+ * `RouteFallback`(브랜드 로딩)을 보다가 그대로 새 화면에 착지한다.
+ * 판정(억제 창·오프라인·fail-closed)은 `chunkReloadCore.ts`가 진다.
+ */
+const lazyRoute = <T extends ComponentType<unknown>>(factory: () => Promise<{ default: T }>) =>
+  lazy(() =>
+    factory().catch((err: unknown) => {
+      const ok = shouldReloadForChunkError({
+        now: () => Date.now(),
+        read: () => sessionStorage.getItem(CHUNK_RELOAD_KEY),
+        write: (v) => sessionStorage.setItem(CHUNK_RELOAD_KEY, v),
+        isOnline: () => navigator.onLine,
+      });
+      // 재적재하지 않기로 했으면 원래 에러를 그대로 올린다 — AppErrorBoundary가 받아
+      // "처음으로" 탈출구를 준다(기존 동작). 삼키면 진단 정보까지 사라진다.
+      if (!ok) throw err;
+      window.location.reload();
+      return new Promise<{ default: T }>(() => {});
+    }),
+  );
 /**
  * 🔴 [2026-08-05] **세션 안에서 눌러서 가는 화면은 정적, 밖에서 착지하는 화면은 lazy.**
  *
@@ -54,16 +97,16 @@ import { ENABLE_PHYSICAL_GOODS } from "@/lib/storyConstants";
 import HomePage from "./pages/HomePage";
 import MyLibrary from "./pages/MyLibrary";
 import Login from "./pages/Login";
-const Cart = lazy(() => import("./pages/Cart"));
-const BookShop = lazy(() => import("./pages/BookShop"));
-const GoodsShop = lazy(() => import("./pages/GoodsShop"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
-const Terms = lazy(() => import("./pages/Terms"));
-const DesignPreview = lazy(() => import("./pages/DesignPreview"));
-const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
-const PaymentFail = lazy(() => import("./pages/PaymentFail"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const Cart = lazyRoute(() => import("./pages/Cart"));
+const BookShop = lazyRoute(() => import("./pages/BookShop"));
+const GoodsShop = lazyRoute(() => import("./pages/GoodsShop"));
+const ResetPassword = lazyRoute(() => import("./pages/ResetPassword"));
+const PrivacyPolicy = lazyRoute(() => import("./pages/PrivacyPolicy"));
+const Terms = lazyRoute(() => import("./pages/Terms"));
+const DesignPreview = lazyRoute(() => import("./pages/DesignPreview"));
+const PaymentSuccess = lazyRoute(() => import("./pages/PaymentSuccess"));
+const PaymentFail = lazyRoute(() => import("./pages/PaymentFail"));
+const NotFound = lazyRoute(() => import("./pages/NotFound"));
 
 /**
  * 게임 데모는 **어디서도 링크되지 않는 정성 판정용 라우트**다.
@@ -71,17 +114,17 @@ const NotFound = lazy(() => import("./pages/NotFound"));
  * 실제로 `registry.ts`의 lazy를 무력화하고 있었다(vite 경고, 2026-07-19).
  */
 /* 공유 뷰어(F9) — 링크를 받은 사람만 여는 화면이라 본 번들에서 분리한다(lazy). */
-const SharedStory = lazy(() => import("./pages/SharedStory"));
-const GameDemo = lazy(() => import("./pages/GameDemo"));
-const PlayIndex = lazy(() => import("./pages/PlayIndex"));
-const PortalLab = lazy(() => import("./pages/PortalLab"));
+const SharedStory = lazyRoute(() => import("./pages/SharedStory"));
+const GameDemo = lazyRoute(() => import("./pages/GameDemo"));
+const PlayIndex = lazyRoute(() => import("./pages/PlayIndex"));
+const PortalLab = lazyRoute(() => import("./pages/PortalLab"));
 /**
  * 운영 계기판 — 관리자 1명만 여는 화면. **반드시 lazy**여야 한다:
  * recharts가 정적 임포트로 들어오면 차트 라이브러리가 전 사용자의 랜딩 번들에 실린다
  * (GameDemo가 같은 이유로 lazy — 위 주석의 vite 경고 사례).
  * 데이터 방벽은 이 lazy가 아니라 DB의 `assert_admin()`이다(AdminDashboard.tsx 상단 참조).
  */
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminDashboard = lazyRoute(() => import("./pages/AdminDashboard"));
 
 /**
  * [감사 C-3] 주요 여정 무거운 페이지 2종 route-lazy — 초기(랜딩) 번들에서 분리해
@@ -89,8 +132,8 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
  * 정상 동선(홈→생성→챗)에선 청크 fetch 대기가 사실상 0. StudioChatLog의
  * `import type { Message }`는 타입 전용이라 lazy와 무관(빌드에서 소거).
  */
-const StoryStudio = lazy(() => import("./pages/StoryStudio"));
-const PreviewStory = lazy(() => import("./pages/PreviewStory"));
+const StoryStudio = lazyRoute(() => import("./pages/StoryStudio"));
+const PreviewStory = lazyRoute(() => import("./pages/PreviewStory"));
 
 /** lazy 라우트 청크 로딩 폴백 — 흰 화면 금지(스플래시와 같은 이유), 토큰은 이 시점엔 로드됨 */
 const RouteFallback = () => (
