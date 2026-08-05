@@ -381,6 +381,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
               helpeeName: goalOpt.helpee?.name,
               // [V1] 곁가지 생물 — 사건과 무관하게 배경에 사는 작은 존재(시드당 1종).
               critter: critterFor(theme, seed) ?? undefined,
+              // [W1] 저작된 군중 쪽 조회에 쓴다.
+              theme,
+              seed,
               // 팔레트의 helpee.pages는 **옛 20장 번호**로 저작돼 있다(2026-08-04 전환).
               // 버려진 쪽은 remapPages가 가장 가까운 남은 쪽에 붙인다 — 안 그러면 조연이 책에서 증발한다.
               helpeePages: goalOpt.helpee?.pages ? remapPages(goalOpt.helpee.pages) : undefined,

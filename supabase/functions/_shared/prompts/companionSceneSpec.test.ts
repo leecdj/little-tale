@@ -102,14 +102,16 @@ test("sceneSafe: 실제 코퍼스 패턴 — 괄호 안 인용부호(느낌표 �
   );
 });
 
-test("buildSceneSpecForPage: p1은 hero 단독, crowd none", () => {
+test("buildSceneSpecForPage: p1은 hero 단독 — 공공장소는 배경에만 사람", () => {
   const s = buildSceneSpecForPage(1, {
     beat: "놀이터. 별이가 폴짝 들어선다 (도입)", emotion: "peaceful",
     background: "놀이터", heroName: "별이", helperName: "강아지",
     helpeeName: "새 친구",
   });
   assert.deepEqual(s.cast.map((c) => c.ref), ["hero"]);
-  assert.equal(s.crowd, "none");
+  // [W2 2026-08-05] 놀이터는 사람이 오가는 곳이라 배경에 멀리 몇몇이 있다.
+  //   캐스트는 여전히 주인공 하나 — "배경에 사람"과 "등장인물"은 다른 층이다.
+  assert.equal(s.crowd, "distant-few");
   assert.equal(s.action.includes("("), false);
 });
 
@@ -570,4 +572,28 @@ test("critterFor — 24시드 전부 곁가지 생물이 있고, 배역과 종�
     }
   }
   assert.equal(seen.size, 24);
+});
+
+// ── 군중 (2026-08-05) — W1·W2 ──
+// 실측: 군중이 켜진 쪽이 책당 1쪽(p12)뿐이었고, 기본값 none의 프롬프트가 "일부러 비워라"라고
+// 세게 못박아 **산문이 부른 사람들을 그림이 지웠다**(48권 전수 14쪽).
+test("W1 — 산문이 사람 무리를 부른 쪽은 장면에 참여하는 군중이다", () => {
+  const at = (theme: string, seed: number, page: number, background: string) =>
+    buildSceneSpecForPage(page, { beat: "b", emotion: "joyful", background, heroName: "별이", theme, seed }).crowd;
+  // "아이들이 이름을 크게 불러 줬지요" — 멀리 흐릿하면 그 문장이 거짓이 된다.
+  assert.equal(at("friendship", 2, 11, "잔디 운동장"), "nearby-group");
+  // "관객석에서 우레 같은 손뼉이 터졌답니다" — 절정인데 빈 객석이었다.
+  assert.equal(at("growth", 1, 11, "작은 무대"), "nearby-group");
+  assert.equal(at("friendship", 2, 6, "잔디 운동장"), "nearby-group");
+});
+
+test("W2 — 공공장소는 배경에 사람이 산다, 집·야생은 그대로 비어 있다", () => {
+  const at = (theme: string, seed: number, page: number, background: string) =>
+    buildSceneSpecForPage(page, { beat: "b", emotion: "joyful", background, heroName: "별이", theme, seed }).crowd;
+  assert.equal(at("growth", 0, 3, "도서관"), "distant-few", "도서관은 사람이 오간다");
+  assert.equal(at("friendship", 0, 3, "놀이터"), "distant-few", "놀이터도");
+  // 집·야생·마법 공간은 대상이 아니다 — 여기까지 채우면 "둘만의 모험"이 사라진다.
+  assert.equal(at("family", 0, 3, "거실 소파"), "none", "집은 비어 있다");
+  assert.equal(at("nature", 0, 3, "시냇가"), "none", "야생도");
+  assert.equal(at("magic", 0, 3, "마법 숲"), "none");
 });
