@@ -508,11 +508,60 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* ──────────────────────────────────────────────────────────────
+     [부록 잠금 데모] 잠긴 장이 "여기선 이런 걸 해"를 3초 무음으로 돌린다.
+     새 키프레임 넷은 **잠긴 장 안에서만** 쓴다 — 활동을 자동재생하면 상태·오디오·버스가
+     딸려 와 잠긴 장이 진행을 기록해 버리므로, 실제 로직 대신 순수 CSS로 흉내 낸다.
+     전부 `pointer-events:none` 위에서 돌고 소리는 0이다. reduced-motion은 아래에서 정지.
+     ⚠️ 데모는 약속이다 — 활동을 바꾸면 여기도 같이 바꾼다(LockedSlotDemo 주석).
+     ────────────────────────────────────────────────────────────── */
+  @keyframes apx-demo-gloss {
+    0%, 12%   { opacity: 0; transform: translateY(6px); }
+    28%, 72%  { opacity: 1; transform: translateY(0); }
+    88%, 100% { opacity: 0; transform: translateY(6px); }
+  }
+  .apx-demo-gloss { animation: apx-demo-gloss 3.2s ease-in-out infinite; }
+
+  @keyframes apx-demo-stack {
+    0%, 8%    { opacity: 0; transform: translateY(14px) rotate(-6deg); }
+    24%, 66%  { opacity: 1; transform: translateY(0) rotate(0deg); }
+    84%, 100% { opacity: 0; transform: translateY(14px) rotate(6deg); }
+  }
+  .apx-demo-stack { animation: apx-demo-stack 3.2s ease-in-out infinite; }
+
+  @keyframes apx-demo-cover {
+    0%, 14%   { opacity: 0; }
+    30%, 62%  { opacity: 1; }
+    78%, 100% { opacity: 0; }
+  }
+  .apx-demo-cover { animation: apx-demo-cover 3.2s ease-in-out infinite; }
+
+  @keyframes apx-demo-ask {
+    0%, 8%    { opacity: 0; transform: translateY(4px); }
+    20%, 52%  { opacity: 1; transform: translateY(0); }
+    64%, 100% { opacity: 0; transform: translateY(4px); }
+  }
+  .apx-demo-ask { animation: apx-demo-ask 3.2s ease-in-out infinite; }
+
+  @keyframes apx-demo-answer {
+    0%, 44%   { opacity: 0; transform: translateY(4px); }
+    58%, 84%  { opacity: 1; transform: translateY(0); }
+    94%, 100% { opacity: 0; transform: translateY(4px); }
+  }
+  .apx-demo-answer { animation: apx-demo-answer 3.2s ease-in-out infinite; }
+
   /* 접근성: 장식용 무한 반복 모션만 정지 (DESIGN.md §6).
      animate-spin(로딩 스피너)·fade-in(등장)은 기능성이라 제외 — reduced-motion에서도 유지. */
   @media (prefers-reduced-motion: reduce) {
     .animate-bob,
     .animate-breathe,
+    /* [부록 잠금 데모] 무한 루프라 정지 — 멈추면 첫 프레임(낱말·조각)이 그대로 서서
+       '무엇이 있는지'는 여전히 읽힌다. */
+    .apx-demo-gloss,
+    .apx-demo-stack,
+    .apx-demo-cover,
+    .apx-demo-ask,
+    .apx-demo-answer,
     .animate-shim,
     .animate-twinkle,
     .animate-marquee,
