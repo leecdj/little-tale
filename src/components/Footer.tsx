@@ -27,8 +27,10 @@ export const Footer = () => {
   ];
   const rows = allRows.filter(([, value]) => value !== "");
 
+  // 배경 = 진초록 토큰의 80% — 원색(155 50% 15%)은 "너무 진하다" 반려(편집장 2026-08-06).
+  // 크림 페이지 위 알파 블렌딩이라 명도 ~15%→31%로 오르되 초록 정체성은 남는다(새 hex 0).
   return (
-    <footer className="bg-secondary-foreground px-5 py-10 text-xs text-secondary/80">
+    <footer className="bg-secondary-foreground/80 px-5 py-10 text-xs text-secondary/80">
       <div className="mx-auto max-w-3xl space-y-3">
         <p className="font-sans text-base font-semibold text-secondary">Little Tale</p>
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
