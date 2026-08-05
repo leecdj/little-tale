@@ -3856,7 +3856,14 @@ const StoryStudio = () => {
               D8의 1회성 가드가 뚫릴 수 있다(복귀의 닫는 괄호는 소리(sfxPortalClose)가 담당, ADR-0016). */}
       {gameSlot !== null && (
         <div className="fixed inset-0 z-50">
-          <GameErrorBoundary onError={finishGame}>
+          <GameErrorBoundary
+            onError={() => {
+              // [계측 2026-08-06] 오류 스킵은 아이가 누른 건너뛰기(game_skipped)와 다른 축 —
+              // 우리 잘못(렌더 예외·청크 404)의 몫을 따로 센다. 계측 후 기존 정책 그대로 진행.
+              trackFunnel("game_error_skipped");
+              finishGame();
+            }}
+          >
             <GameStage
               sparkleArt={gameSlot.sparkleArt}
               rhythmArt={gameSlot.rhythmArt}

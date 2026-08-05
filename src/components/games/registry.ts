@@ -43,6 +43,35 @@ export const GAME_LOADERS = {
 } satisfies Record<GameId, () => Promise<unknown>>;
 
 /**
+ * [조용한 스킵 방어 2026-08-06] 로드 실패 시 **1회 재시도**.
+ * 게임 청크는 카드 탭 순간 처음 필요해지는데, 일시 네트워크 실패 하나로
+ * GameErrorBoundary가 게임을 통째로 건너뛴다 — 아이에겐 "게임이 안 나옴"이다.
+ *
+ * ⚠️ 같은 URL을 다시 `import()`하는 것으로는 안 된다 — Chrome은 실패한 동적 임포트를
+ * 모듈 맵에 캐시해 재시도가 **네트워크를 아예 안 탄다**(2026-08-06 CDP 차단 E2E 실측:
+ * 프리페치 실패 후 탭 시점 로드+재시도가 요청 0건으로 즉시 실패). 그래서 실패 에러
+ * 메시지에 담긴 청크 URL에 쿼리를 붙여 **모듈 맵을 우회**해 새로 받는다.
+ * URL을 못 뽑는 브라우저(Safari 등 — 메시지에 URL이 없다)는 원 로더를 한 번 더 부르지만,
+ * 실패 캐싱은 WHATWG module map 스펙 차원이라 **회생하지 못할 수 있다**(미검증 — 검수 경고).
+ * 그 경우에도 손해는 1.2초 지연뿐이고 기존 스킵 경로는 그대로다.
+ * 재배포로 청크가 사라진 404는 이걸로도 안 살아나며, 그 몫은 `game_error_skipped`
+ * 계측이 드러낸다(StoryStudio의 GameErrorBoundary onError).
+ */
+export async function loadWithRetry<T>(load: () => Promise<T>, delayMs = 1200): Promise<T> {
+  try {
+    return await load();
+  } catch (err) {
+    await new Promise((r) => setTimeout(r, delayMs));
+    const url = err instanceof Error ? /https?:\/\/[^\s'")]+/.exec(err.message)?.[0] : null;
+    if (url) {
+      const busted = `${url}${url.includes("?") ? "&" : "?"}retry=${Date.now()}`;
+      return import(/* @vite-ignore */ busted) as Promise<T>;
+    }
+    return load();
+  }
+}
+
+/**
  * 청크를 미리 받아둔다. 실패는 조용히 통과 — 프리페치는 가산점이고,
  * 실제 로드는 `Suspense`가, 실패는 `GameErrorBoundary`가 받는다.
  */
@@ -71,14 +100,14 @@ export function prefetchImage(src: string): void {
  * `Record<GameId, ...>`이므로 게임을 추가하면서 등록을 빠뜨리면 typecheck가 잡는다.
  */
 export const GAME_REGISTRY: Record<GameId, ComponentType<GameComponentProps>> = {
-  sparkle: lazy(() => GAME_LOADERS.sparkle().then((m) => ({ default: m.SparkleGame }))),
-  dodge: lazy(() => GAME_LOADERS.dodge().then((m) => ({ default: m.DodgeGame }))),
-  lure: lazy(() => GAME_LOADERS.lure().then((m) => ({ default: m.LureGame }))),
-  rhythm: lazy(() => GAME_LOADERS.rhythm().then((m) => ({ default: m.RhythmGame }))),
-  echo: lazy(() => GAME_LOADERS.echo().then((m) => ({ default: m.EchoGame }))),
-  catch: lazy(() => GAME_LOADERS.catch().then((m) => ({ default: m.CatchGame }))),
-  leaf: lazy(() => GAME_LOADERS.leaf().then((m) => ({ default: m.LeafGame }))),
-  slide: lazy(() => GAME_LOADERS.slide().then((m) => ({ default: m.SlideGame }))),
+  sparkle: lazy(() => loadWithRetry(() => GAME_LOADERS.sparkle()).then((m) => ({ default: m.SparkleGame }))),
+  dodge: lazy(() => loadWithRetry(() => GAME_LOADERS.dodge()).then((m) => ({ default: m.DodgeGame }))),
+  lure: lazy(() => loadWithRetry(() => GAME_LOADERS.lure()).then((m) => ({ default: m.LureGame }))),
+  rhythm: lazy(() => loadWithRetry(() => GAME_LOADERS.rhythm()).then((m) => ({ default: m.RhythmGame }))),
+  echo: lazy(() => loadWithRetry(() => GAME_LOADERS.echo()).then((m) => ({ default: m.EchoGame }))),
+  catch: lazy(() => loadWithRetry(() => GAME_LOADERS.catch()).then((m) => ({ default: m.CatchGame }))),
+  leaf: lazy(() => loadWithRetry(() => GAME_LOADERS.leaf()).then((m) => ({ default: m.LeafGame }))),
+  slide: lazy(() => loadWithRetry(() => GAME_LOADERS.slide()).then((m) => ({ default: m.SlideGame }))),
 };
 
 export function gameComponentFor(id: GameId): ComponentType<GameComponentProps> {
