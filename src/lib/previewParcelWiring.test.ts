@@ -177,6 +177,33 @@ test("[1-A] 편지는 문구보다 늦게 붙는다 — 동시에 뜨면 '튀어
   assert.match(parcel, /setLetterVisible\(true\), ANNOUNCE_MS/, "문구 다음 박자를 만드는 타이머가 없다");
 });
 
+test("[1-A 2차] 문구도 한 박자 뒤에 붙는다 — 답하자마자 들이대지 않는다", () => {
+  const offerBlock = studio.slice(
+    studio.indexOf("const previewOfferId = `preview-offer-"),
+    studio.indexOf('trackFunnel("teaser_offered")'),
+  );
+  assert.ok(offerBlock.length > 0, "티저 오퍼 삽입 지점을 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.match(
+    offerBlock,
+    /setTimeout\(res, TEXT_DELAY_MS\)/,
+    "카드가 답변 직후 즉시 붙는다 — 아이가 방금 고른 것을 볼 새가 없다",
+  );
+});
+
+test("[1-A 2차] 그림이 이미 준비돼 있어도 편지는 빛난다 — 어둡게 스쳐 지나가지 않는다", () => {
+  // 라이브 지적의 실체: 프리페치가 끝나 있으면 진행률을 한 번도 패치하지 않아 편지가
+  // 바닥값(lit 0.2)으로 떠 있다가 그냥 열렸다. 빠른 경로에도 빛의 상승이 있어야 한다.
+  const gen = studio.slice(
+    studio.indexOf("const handlePreviewOfferGenerate"),
+    studio.indexOf("const openDevPreviewOffer"),
+  );
+  assert.match(gen, /if \(ready\) \{\s*await glowToFull\(/, "빠른 경로가 빛을 올리지 않고 곧장 연다");
+  const helper = studio.slice(studio.indexOf("const glowToFull"), studio.indexOf("const handlePreviewOfferGenerate"));
+  assert.ok(helper.length > 0, "glowToFull 정의를 찾지 못했다");
+  assert.match(helper, /letterGlowProgress\(now, shownAt\)/, "빛이 곡선 함수로 올라가지 않는다");
+  assert.match(helper, /letterGlowStart\(shownAt\)/, "편지가 앉는 시각을 계약에서 읽지 않는다");
+});
+
 test("[1-A] 시간 계약은 한 곳 — 화면과 파이프라인이 같은 파일을 읽는다", () => {
   // 양쪽에 숫자를 따로 적으면 한쪽만 고칠 때 편지가 뜨자마자 열리거나(문구만 보고 지나감)
   // 다 열린 뒤에도 화면이 멈춰 있다. 어긋나도 타입·테스트가 안 잡는 조용한 실패다.

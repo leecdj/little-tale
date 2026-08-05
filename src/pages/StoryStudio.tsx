@@ -119,7 +119,13 @@ import { deterministicTitleSuggestions } from "@/lib/deterministicTitles";
 import { m } from "motion/react";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
-import { LETTER_SEQUENCE_MS } from "@/lib/previewLetterTiming";
+import {
+  LETTER_GLOW_MS,
+  LETTER_SEQUENCE_MS,
+  TEXT_DELAY_MS,
+  letterGlowProgress,
+  letterGlowStart,
+} from "@/lib/previewLetterTiming";
 import {
   prefetchTeaserNarration,
   playTeaserNarration,
@@ -1679,6 +1685,42 @@ const StoryStudio = () => {
   };
 
   /**
+   * [2차 조정 2026-08-05] **그림이 이미 준비된 경우에도 편지가 빛나게 한다.**
+   *
+   * 증상: 프리페치가 Q4 답변 시간 안에 끝나면(흔한 경우) 이 경로로 들어와 진행률을 한 번도
+   * 패치하지 않았다 — 편지는 바닥값(`lit` 0.2)으로 어둡게 떠 있다가 그냥 열렸다.
+   * 아이 눈엔 "편지가 스쳐 지나간다"였고, 편집장이 라이브에서 정확히 그걸 지적했다.
+   *
+   * 그래서 여기서 빛을 **끝까지 올린다**. 정직성 계약(3-A: 빛 = 진행률)을 어기지 않는다 —
+   * 실제 진행률은 이미 100인데 20에서 시작해 올리므로 **과장이 아니라 절제**다.
+   * 편지가 앉는 시점(ANNOUNCE_MS)부터 LETTER_GLOW_MS에 걸쳐 오른다.
+   *
+   * 라벨은 건드리지 않는다(undefined) — 컴포넌트 기본 문구가 그대로 쓰인다.
+   */
+  const glowToFull = (messageId: string, shownAt: number): Promise<void> => {
+    const startAt = letterGlowStart(shownAt); // 편지가 화면에 앉는 순간
+    const endAt = startAt + LETTER_GLOW_MS;
+    if (Date.now() >= endAt) return Promise.resolve(); // 이미 지났으면 그대로 연다
+    return new Promise((resolve) => {
+      const tick = () => {
+        const now = Date.now();
+        patchMessageById(messageId, {
+          previewPhase: "generating",
+          previewProgress: letterGlowProgress(now, shownAt),
+        });
+        if (now >= endAt) {
+          window.clearInterval(iv);
+          resolve();
+        }
+      };
+      // 120ms = 밝기 변화가 연속으로 보이는 하한(CSS transition 600ms가 사이를 메운다).
+      // 더 촘촘히 patch하면 messages 배열 전체가 그만큼 자주 다시 그려진다.
+      const iv = window.setInterval(tick, 120);
+      tick();
+    });
+  };
+
+  /**
    * 편지를 띄우고 그림이 올 때까지 지킨다 — 아이의 탭 없이 **카드가 뜨는 즉시** 호출된다(1-C).
    *
    * ⚠️ 오디오 언락을 여기서 하지 않는다. 옛 경로는 봉투 탭이 제스처였지만 이제 탭이 없다 —
@@ -1716,7 +1758,7 @@ const StoryStudio = () => {
       new Promise<undefined>((res) => setTimeout(() => res(undefined), 0)),
     ]);
     if (ready) {
-      await waitForLetterArrival(shownAt);
+      await glowToFull(messageId, shownAt);
       finishPreviewCard(messageId, ready);
       return;
     }
@@ -2578,6 +2620,10 @@ const StoryStudio = () => {
         const previewOfferId = `preview-offer-${Date.now()}`;
         // [카피 개인화] Q4=조력자 답변(pendingAnswers 4번째)을 문구에만 반영 — 이미지 입력은 Q1~Q3 그대로.
         const q4Answer = previousAnswers[PREVIEW_AFTER_QUESTION - 1]?.answer;
+        // [2차 조정 2026-08-05] 답하자마자 문구가 붙으면 아이가 방금 고른 것을 볼 새가 없다.
+        //   한 박자 쉰다 — `isLoading`이 아직 true라 그 동안 **타이핑 점**이 남아,
+        //   빈 화면이 아니라 "친구가 뭔가 쓰는 중"으로 읽힌다.
+        await new Promise((res) => setTimeout(res, TEXT_DELAY_MS));
         setMessages((prev) => [
           ...prev,
           {
