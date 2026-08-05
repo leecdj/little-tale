@@ -347,6 +347,12 @@ test(`[북 연동] ${bookTheme} 북 필드 저작 완전성 + 루브릭`, () => 
       }
       // [편집장 정정 2026-07-08 2차] 요약 = 직관 우선 — 수식 압축 대신 사건별 문장 분리 (4-5문장+그림책 마무리, 최대 6 세그먼트)
       assert.ok(summary.split(/[.!?…]/).filter((x) => x.trim()).length <= 6, `${bookTheme} s${si}/${bi} 요약 6세그먼트 초과`);
+      // [요약 축약 2026-08-05 편집장 지시] 완주 팝업에서 제목 후보 위에 뜨는 본문이라 길면 안 읽힌다.
+      //   전수 재저작으로 평균 25% 줄였다(기존 113~176자 → 89~120자). 길이 대역을 걸어 되돌아가는 걸 막는다.
+      //   토큰은 2음절 이름으로 환산해 센다 — 실제 이름 길이에 따라 ±2자는 흔들린다.
+      const sumLen = summary.replace(/\{[^}]*\}/g, "루비").length;
+      assert.ok(sumLen >= 85 && sumLen <= 125, `${bookTheme} s${si}/${bi} 요약 ${sumLen}자 (85~125 벗어남)`);
+      assert.ok(/그림책이 됐어\.$/.test(summary), `${bookTheme} s${si}/${bi} 요약 마무리 문형 이탈: "${summary.slice(-20)}"`);
       // 조력자 label 금지 = 선택 종속 노출 방지 — 단 에피소드 소유 인물(family 엄마/아빠/할머니 등
       // situation·goalQuestion·climaxes에 이미 등장)은 이야기의 실체라 허용.
       const epOwn = JSON.stringify([ep.situation, ep.goalQuestion, ep.goalResults, ep.climaxes, ep.echoes]);
