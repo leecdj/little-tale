@@ -443,10 +443,11 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
         <Volume2 className="h-5 w-5" aria-hidden />
       </span>
     </span>
-    {/* max-w: 종이 폭이 넓어져도 카드 한 장이 정사각으로 솟지 않게 묶는다 — 네 장의 키를 맞춘다 */}
+    {/* 스피커와 보기 사이 — 소리와 그림은 **다른 일**이라 붙여 두면 한 덩어리로 읽힌다
+        (편집장 지시 2026-08-06 "음성이랑 사진 사이 공백이 너무 작고"). */}
     <div
       className={cn(
-        'grid grid-cols-3 gap-2.5 mt-5 w-full max-w-[340px] transition-all duration-300 ease-out',
+        'grid grid-cols-3 gap-2.5 mt-8 w-full max-w-[340px] transition-all duration-300 ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2.5',
       )}
     >
@@ -475,6 +476,8 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
         );
       })}
     </div>
+    {/* ⚠️ 쪽수 안내("내 책 N쪽에서 만나요")를 여기 붙였다가 **뺐다**(편집장 지시 2026-08-06 4차).
+        같은 정보를 2장이 문장째로 보여주므로 1장에 미리 적으면 같은 말이 두 번이다. */}
   </div>
 );
 
@@ -482,14 +485,19 @@ const ListenBeat = ({ index, step }: { index: number; step: number }) => (
 const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => (
   /* 왼쪽 정렬 — 문장을 읽는 장이다(편집장 "왼쪽 정렬은 맞아"). */
   <div className="w-full">
-    <p
+    {/* 🔴 **뜻을 눈으로 먼저 보여준다**(편집장 지시 2026-08-06 — "그 뜻이 무엇인지 시각적으로
+        더 강조"). 이 장이 파는 것은 "낱말의 뜻을 배운다"인데 종전엔 설명 문장 한 줄이 전부라
+        글로만 말하고 있었다. 그 낱말의 그림을 옆에 세우면 뜻이 **보이고** 나서 읽힌다.
+        그림은 주인공 낱말의 제 그림이다(`appendixArtSrc` — 보기 카드가 쓰는 그 파일). */}
+    <div
       className={cn(
-        'text-sm leading-relaxed text-foreground break-keep transition-all duration-300 ease-out',
+        'flex items-center gap-3.5 transition-all duration-300 ease-out',
         step >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
       )}
     >
-      {DEMO_WORD.gloss}
-    </p>
+      <WordArt id={DEMO_WORD.id} className="h-[68px] w-[68px] shrink-0 rounded-xl" />
+      <p className="text-sm leading-relaxed text-foreground break-keep">{DEMO_WORD.gloss}</p>
+    </div>
     <div
       className={cn(
         'mt-4 rounded-xl bg-muted/60 px-4 py-3.5 transition-all duration-[400ms] ease-out',
@@ -498,20 +506,43 @@ const GlossBeat = ({ index: _index, step }: { index: number; step: number }) => 
     >
       <p className="text-sm leading-relaxed text-foreground break-keep">
         {DEMO_QUOTE.before}
-        {/* 빈칸과 낱말이 **한 요소**다 — 낱말은 처음부터 자리에 있고 색만 투명하다.
-            채워질 때 문장이 한 글자도 밀리지 않고, 밑줄도 글자 베이스라인에 정확히 붙는다.
-            실제 활동(`ListenAndFind`의 `cloze-blank`)이 쓰는 기법과 같다.
-            🔴 두 요소를 겹치는 방식(inline-grid)은 베이스라인이 어긋나 반려된 전례가 있다. */}
+        {/* 빈칸과 낱말이 **한 자리**다 — 낱말은 처음부터 그 자리에 있고 위에 층만 얹힌다.
+            채워질 때 문장이 한 글자도 밀리지 않고 밑줄도 베이스라인에 정확히 붙는다.
+            🔴 두 요소를 겹치는 방식(inline-grid)은 베이스라인이 어긋나 반려된 전례가 있다.
+
+            ⚠️ **채움이 뚝 끊겨 보이던 것을 고쳤다**(편집장 지시 2026-08-06 "글자 채워지는 게
+               이상해, 좀 끊기는 기분"). 종전엔 `bg + 글자색`이 300ms 만에 한꺼번에 바뀌고
+               점선 밑줄은 같은 순간 사라져, 세 가지가 동시에 튀었다.
+               지금은 **잉크가 왼쪽에서 차오른다**: 채움이 700ms에 걸쳐 가로로 자라고(scale-x),
+               밑줄은 그동안 천천히 사라지며, 글자는 마지막에 색을 얻는다. */}
         <span
-          className={cn(
-            'mx-0.5 inline-block rounded-md px-1 text-center align-baseline font-bold transition-colors duration-300 ease-out',
-            step >= 2
-              ? 'bg-primary/20 text-book-dialogue'
-              : 'border-b-[3px] border-dashed border-primary/60 text-transparent',
-          )}
+          className="relative mx-0.5 inline-block px-1 text-center align-baseline font-bold"
           style={{ minWidth: `${DEMO_QUOTE.word.length + 0.25}em` }}
         >
-          {DEMO_QUOTE.word}
+          <span
+            aria-hidden
+            className={cn(
+              'absolute inset-0 origin-left rounded-md bg-primary/20',
+              'transition-transform duration-700 ease-out',
+              step >= 2 ? 'scale-x-100' : 'scale-x-0',
+            )}
+          />
+          <span
+            aria-hidden
+            className={cn(
+              'absolute inset-x-0 bottom-0 border-b-[3px] border-dashed border-primary/60',
+              'transition-opacity duration-500 ease-out',
+              step >= 2 ? 'opacity-0' : 'opacity-100',
+            )}
+          />
+          <span
+            className={cn(
+              'relative transition-colors duration-500 ease-out',
+              step >= 2 ? 'text-book-dialogue' : 'text-transparent',
+            )}
+          >
+            {DEMO_QUOTE.word}
+          </span>
         </span>
         {DEMO_QUOTE.after}
       </p>
@@ -613,17 +644,24 @@ const TalkBeat = ({ index: _index, step }: { index: number; step: number }) => (
         step >= 2 ? 'opacity-100' : 'opacity-0',
       )}
     >
-      <span className="text-[10.5px] font-semibold text-foreground/70">
-        다른 낱말은 이런 질문이 돼요
+      <span className="text-[10.5px] font-semibold tracking-wide text-foreground/70">
+        이런 질문도 있어요
       </span>
-      {DEMO_TALK_MORE.map((m) => (
-        <p
-          key={m.word}
-          className="overflow-hidden text-ellipsis whitespace-nowrap rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3 py-1.5 text-[11px] sm:text-xs text-foreground/70"
-        >
-          {m.question}
-        </p>
-      ))}
+      {/* 🔴 한 줄 강제(`text-ellipsis`)를 걷어냈다 — 좁은 폰에서 질문 끝이 잘렸다(700px 실촬영).
+          대신 **낱말 칩 + 질문** 두 칸으로 갈라 어느 낱말의 질문인지 눈으로 먼저 잡히게 한다
+          (편집장 지시 2026-08-06 "이런 질문도 있어요 식으로, 아래 질문 더 깔끔하게"). */}
+      <ul className="flex flex-col gap-1.5">
+        {DEMO_TALK_MORE.map((m) => (
+          <li key={m.word} className="flex items-start gap-2 rounded-[12px] bg-muted/40 px-3 py-2">
+            <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 text-[10px] font-bold text-foreground/80">
+              {m.word}
+            </span>
+            <span className="text-[11px] sm:text-xs leading-relaxed text-foreground/70 break-keep">
+              {m.question}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   </div>
 );

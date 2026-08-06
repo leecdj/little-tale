@@ -134,8 +134,8 @@ export const DEMO_TALK = {
  * 고마워(감탄사 → 이야기하기).
  */
 export const DEMO_TALK_MORE: readonly { word: string; question: string }[] = [
-  { word: '두근두근', question: '"두근두근" 흉내를 한 번 내 볼까?' },
-  { word: '고마워', question: '언제 "고마워" 하고 말했는지 이야기해 줄래?' },
+  { word: '두근두근', question: '무엇을 할 때 두근두근해?' },
+  { word: '고마워', question: '누구에게 "고마워!" 하고 말해 본 적이 있어?' },
 ];
 
 /**

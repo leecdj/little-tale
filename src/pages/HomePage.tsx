@@ -297,7 +297,7 @@ const HomePage = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-secondary" />
-                  <span>약 20분 소요</span>
+                  <span>약 10분 소요</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Heart className="w-4 h-4 text-secondary" />
@@ -406,7 +406,7 @@ const HomePage = () => {
           왜 이 자리인가: Meta 콜드 트래픽 부모의 첫 질문은 "이게 뭐 하는 건데?"인데,
           3단계 다이어그램보다 **시연이 그걸 훨씬 빨리 증명**한다. 그리고 주장(선언문) →
           결과물(샘플) → 방법(과정) → 근거(왜)로 계단이 선다.
-          대가: "3단계·약 20분"이라는 불안 해소 정보가 아래로 밀린다. 다만 **"약 20분 소요"는
+          대가: "3단계·약 10분"이라는 불안 해소 정보가 아래로 밀린다. 다만 **"약 10분 소요"는
           히어로 배지에 이미 있어** 손실이 작다고 봤다(그 배지를 빼면 이 판단이 흔들린다).
 
           논지 순서도 맞다: 선언문이 **주장**이고 "왜"의 4카드가 **근거**인데,
@@ -540,7 +540,9 @@ const HomePage = () => {
       <WaveDivider fillClass="fill-sky/20" />
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
         <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-8 sm:mb-10">
+          {/* 제목-시연 간격 +50%(32/40 → 48/60px, 편집장 2026-08-06). 부제가 없어 제목이
+              바로 시연에 붙었고, 그래서 시연이 제목의 일부처럼 읽혔다. */}
+          <div className="text-center mb-12 sm:mb-[60px]">
             {/* 부제 없음 — 설명은 시연이 한다(편집장 2026-08-06: 부제 삭제, 제목은 "덮어도").
                 🔴 이 섹션 카피에 "책에 나온 낱말" 금지 — 부록 낱말은 본문 추출이 아니라
                    테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
@@ -563,7 +565,10 @@ const HomePage = () => {
       {/* 배경 = 기본(크림) — 샘플("이런 동화책이 완성돼요") 섹션과 같은 바탕(편집장 정정
           2026-08-06: "피치 톤"은 배경을 칠하라는 게 아니라 그 크림 바탕 느낌을 말한 것.
           bg-peach/25를 칠했더니 "너무 주황" 반려). 콘텐츠 강조만 은은한 피치 계열. */}
-      <section className="px-4 sm:px-6 py-12 sm:py-16">
+      {/* 세로 여백 +50%(48/64 → 72/96px, 편집장 2026-08-06 "이 섹션이 너무 컴팩트함 —
+          배경 자체도 다른 섹션에 비해서 컴팩트"). 네 단계가 짧은 글이라 같은 패딩이어도
+          위아래가 조여 보였다. */}
+      <section className="px-4 sm:px-6 py-[72px] sm:py-24">
         <div className="max-w-[1100px] mx-auto">
           {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06) */}
           <div className="text-center mb-12 sm:mb-16">
@@ -575,11 +580,13 @@ const HomePage = () => {
 
           <div className="relative">
             {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 — 섹션이 피치가 되며 선도 피치 계열 */}
-            <div className="hidden lg:block absolute top-7 left-[12.5%] right-[12.5%] h-0.5 bg-peach/40" aria-hidden />
+            {/* 원이 커지면 중심도 내려간다 — 68px 원의 중심은 34px. 값을 원 크기와 함께 옮길 것. */}
+            <div className="hidden lg:block absolute top-[34px] left-[12.5%] right-[12.5%] h-0.5 bg-peach/40" aria-hidden />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-9 sm:gap-y-10 sm:gap-x-8 lg:gap-x-12">
+            {/* 칸 사이도 함께 넓힌다 — 원만 키우고 간격을 두면 넷이 서로 붙어 보인다. */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-12 sm:gap-y-14 sm:gap-x-10 lg:gap-x-14">
               {[
-                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 20분' },
+                { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 10분' },
                 { num: '2', title: '동화책이 완성돼요', desc: '장면마다 아름다운 그림이 담긴 우리 아이만의 동화책이 완성돼요.', meta: '자동 생성' },
                 { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 읽어 주고, 선택한 언어로 동화책을 즐길 수 있어요.', meta: '5개 언어 지원' },
                 /* 4번째 = 교육 부록(편집장 카피 확정 2026-08-06 09:12). 상세는 아래 낱말놀이 섹션이 잇는다. */
@@ -588,18 +595,21 @@ const HomePage = () => {
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
                   {i < arr.length - 1 && (
-                    <div className="sm:hidden absolute left-6 top-14 -bottom-9 w-0.5 -translate-x-1/2 bg-peach/40" aria-hidden />
+                    <div className="sm:hidden absolute left-7 top-14 -bottom-12 w-0.5 -translate-x-1/2 bg-peach/40" aria-hidden />
                   )}
                   {/* 번호 원 — 피치 링 + 그림자. 번호 글자는 코랄(primary) — peach-foreground는
                       흰색이라 밝은 배경 텍스트로 못 쓴다(index.css). 코랄·피치는 같은 웜 계열
                       (CTA 그라데이션이 그 한 쌍이다). */}
-                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-[3px] sm:ring-4 ring-peach/30 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-primary">
+                  {/* 원도 키운다 — 번호 넷이 이 섹션의 뼈대인데 56px에서는 글 옆의 장식처럼
+                      보였다(편집장 "1,2,3,4 자체도 컴팩트함"). ⚠️ 위 가로 연결선의 `top`이
+                      원 지름의 절반이다 — 크기를 바꾸면 그 값도 같이 옮긴다. */}
+                  <div className="relative z-10 flex-shrink-0 w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-full bg-card ring-4 sm:ring-[5px] ring-peach/30 shadow-md flex items-center justify-center text-2xl sm:text-[28px] font-bold text-primary">
                     {item.num}
                   </div>
-                  <div className="flex-1 sm:mt-5 sm:max-w-[15rem]">
-                    <h3 className="text-[15px] font-semibold text-foreground mb-1.5">{item.title}</h3>
+                  <div className="flex-1 sm:mt-6 sm:max-w-[15rem]">
+                    <h3 className="text-base font-semibold text-foreground mb-2">{item.title}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-                    <span className="inline-block mt-4 text-xs font-medium rounded-full bg-peach/20 text-foreground/70 px-2.5 py-0.5">
+                    <span className="inline-block mt-5 text-xs font-medium rounded-full bg-peach/20 text-foreground/70 px-3 py-1">
                       {item.meta}
                     </span>
                   </div>
@@ -774,7 +784,7 @@ const HomePage = () => {
               { q: '어떤 연령대에 적합한가요?', a: '4~8세 아이들에게 가장 잘 맞아요. AI 친구가 쉬운 말로 질문하고, 아이가 선택하며 이야기를 만들어요.' },
               { q: '얼마인가요? 어디까지 무료인가요?', a: `캐릭터 만들기부터 이야기 만들기(질문 전부), 표지와 앞부분 미리보기까지 무료예요. 마음에 들면 그때 전체 동화책(모든 그림·읽어주기·책장 저장·링크 공유)을 ${DIGITAL_PRICE_LABEL}에 열 수 있어요. 카드 등록 없이 시작해요.` },
               { q: '부모가 함께해야 하나요?', a: '아이 혼자서도 즐길 수 있어요. AI 친구가 질문을 읽어주고 선택을 도와줘요.' },
-              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 20분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
+              { q: '책이 완성되기까지 얼마나 걸리나요?', a: '약 10분 정도 걸려요. 중간에 멈춰도 답할 때마다 자동으로 저장되니, 책장의 "만들던 이야기"에서 언제든 이어서 만들 수 있어요.' },
               { q: 'AI가 만드는 내용이 안전한가요?', a: '네. 아이 눈높이에 맞춘 안전한 콘텐츠만 생성되도록 설계되어 있어요.' },
               { q: '그림 속 주인공이 페이지마다 달라지지 않나요?', a: '주인공의 모습을 참조 그림으로 고정해, 모든 페이지에서 같은 모습으로 그려지도록 만들고 있어요. 무료 미리보기에서 직접 확인해 보세요.' },
               { q: '환불이 되나요?', a: '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 전체 책이 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.' },

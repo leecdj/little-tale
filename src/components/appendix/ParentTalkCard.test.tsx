@@ -52,14 +52,16 @@ test('낱말을 고르면 그 낱말의 심부름 하나가 열린다 — 한 �
  * 🔴 갈래는 **품사**가 정한다(2026-08-06). 종전엔 고른 자리(`pickedAt % 3`)로 돌렸는데,
  *    그러면 `찰방찰방`(소리)에 "집에서 찾아와 볼까?"가 걸린다.
  */
-test('품사가 갈래를 고른다 — 명사는 찾아오기, 의태어는 해 보기', () => {
+test('품사가 갈래를 고른다 — 명사는 찾아오기, 의태어는 이야기하기', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
   pick(container, 0); // 시냇물 = 명사
   expect(container.textContent).toContain('찾아오기');
   expect(container.textContent).toContain('찾아와 볼까');
+  /* 🔴 의태어는 2026-08-06에 해 보기 → 이야기하기로 옮겼다(편집장 결정).
+     흉내를 시키는 대신 "무엇을 할 때 그러는지"를 묻는다. */
   pick(container, 2); // 찰방찰방 = 의태어
-  expect(container.textContent).toContain('해 보기');
-  expect(container.textContent).toContain('흉내를 한 번');
+  expect(container.textContent).toContain('이야기하기');
+  expect(container.textContent).toContain('무엇을 할 때');
   expect(container.textContent).not.toContain('찾아와 볼까');
 });
 
@@ -72,12 +74,18 @@ test('정답이 있는 질문을 하지 않는다 — "어디서 나왔는지 �
   }
 });
 
-test('아이 이름이 질문에 들어간다', () => {
+/* 🔴 **이제 어떤 갈래도 아이 이름을 싣지 않는다**(편집장 문안 교체 2026-08-06).
+   이름이 들어가던 유일한 자리가 감탄사였는데, 그 문장이
+   `누구에게 "고마워!" 하고 말해 본 적이 있어?`로 바뀌며 이름 자리가 사라졌다.
+   이름 조사 처리(`withIdo`)는 `parentTalk.test.ts`가 함수 단위로 계속 지킨다 —
+   이름을 쓰는 틀이 다시 생겼을 때 같은 함정(‘하나이도’)을 밟지 않기 위해서다. */
+test('질문은 아이 이름 없이도 완결된다 — 토큰 잔재가 없다', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
-  /* 🔴 이름이 실리는 갈래는 **감탄사**뿐이다(감사 EDU-P0-004 이후) — 부사는
-     `"도무지"라는 말, 언제 쓰면 좋을까?`로 가서 이름 자리가 없다. */
-  pick(container, 4); // 고마워 = 감탄사 → 이야기하기
-  expect(container.textContent).toContain('지우');
+  for (let i = 0; i < 5; i++) {
+    pick(container, i);
+    expect(container.textContent).not.toContain('{이름');
+    expect(container.textContent).not.toMatch(/(^|\s)도\s/);
+  }
 });
 
 /** 🔴 부록의 끝(결정 3-A) — 정답이 없는 장이라 **참여가 곧 완주**다. */
