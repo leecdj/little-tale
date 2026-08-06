@@ -77,15 +77,16 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
           <li key={s.index} className="flex items-stretch gap-2.5">
             {/* 길 — 번호 매듭과, 다음 매듭으로 이어지는 선. 선은 자리를 먹는 유일한 세로 여백이다. */}
             <div className={cn("flex shrink-0 flex-col items-center", roomy ? "w-11" : "w-8")}>
+              {/* 매듭 = 색 배지(부록 재마감 2026-08-06 — 레일 배지와 같은 언어. 결정 1-A의
+                  "배지는 항상 제 조각색"이 여기도 걸린다. 색 테두리 + 흰 판은 폐지). */}
               <span
                 data-testid="map-node"
                 aria-hidden
                 className={cn(
-                  "grid shrink-0 place-items-center rounded-full border-2 font-bold tabular-nums",
+                  "grid shrink-0 place-items-center rounded-full font-bold tabular-nums text-white",
                   roomy ? "h-11 w-11 text-base" : "h-8 w-8 text-[12px]",
-                  isDone ? "text-white" : "bg-card text-muted-foreground",
                 )}
-                style={{ borderColor: color, backgroundColor: isDone ? color : undefined }}
+                style={{ backgroundColor: color }}
               >
                 {isDone ? <Check className={roomy ? "h-6 w-6" : "h-4 w-4"} strokeWidth={3} aria-hidden />
                   : unlocked ? s.index
@@ -109,20 +110,18 @@ export function AppendixMap({ slots, solvedSlots, hasPaid, onPayClick, onSlotSel
               onClick={acts ? () => (goes ? onSlotSelect!(s.index) : knock()) : undefined}
               disabled={!acts}
               className={cn(
-                "min-h-[44px] flex-1 rounded-2xl border-[1.5px] text-left",
+                /* 🔴 색 테두리 + 베벨 → **중립 헤어라인 + 그림자, 상태는 채움**(부록 재마감
+                   2026-08-06 — 시연 언어). 끝낸 문만 제 조각색이 옅게 찬다. */
+                "min-h-[44px] flex-1 rounded-2xl border border-black/[0.06] text-left shadow-sm",
                 roomy ? "mb-3 px-4 py-3" : "mb-1.5 px-3 py-1.5",
                 "bg-card transition-transform duration-200 ease-out active:scale-[.99]",
-                "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
                 // 잠긴 문은 흐리지 않는다(§7.2 ③).
                 /* 🔴 **맥동을 뺐다**(편집장 지시 2026-08-06 — "3단계는 저게 계속 깜빡깜빡거려,
                    혼자서 왜 그런지 모르겠어요"). 종전엔 잠긴 문 하나(3번)만 맥동해 결제를
                    유도했는데, 딱 하나만 움직이니 의도가 안 읽히고 **고장으로 보였다.** */
                 acts && "cursor-pointer",
               )}
-              style={{
-                borderColor: color,
-                backgroundColor: isDone ? `color-mix(in srgb, ${color} 12%, hsl(var(--card)))` : undefined,
-              }}
+              style={isDone ? { backgroundColor: `color-mix(in srgb, ${color} 16%, hsl(var(--card)))` } : undefined}
             >
               <span className={cn("block font-bold", roomy ? "text-lg" : "text-sm")}>{s.title}</span>
               {/*

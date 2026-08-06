@@ -80,14 +80,14 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
     /**
      * ① 여정 레일 — 다섯 칸. 폰에서는 **이것만** 남는다(`compact`).
      *
-     * 🔴 **색은 사전 배정, 높이는 전부 같다**(편집장 재판정 2026-08-06 — 2026-08-05
-     *    "모으면 보상" 판정을 뒤집음). 켜진 칸만 색을 주던 동안 두 가지가 깨졌다:
-     *    ① "선택됐을 때 어떤 건 더 높고 어떤 건 낮다" — `now`의 `-translate-y-0.5`와
-     *       `todo`의 `opacity-55`가 겹쳐 다섯 칸이 줄이 안 맞아 보였다.
-     *    ② 회색 넷은 "여기 다섯 놀이가 있다"를 말하지 못했다 — 색이 곧 메뉴판이다.
-     *    지금은 다섯 칸이 **처음부터 제 무지개 색 테두리**를 달고(색 = 조각 토큰, 새 hex 0),
-     *    상태는 높이가 아니라 **채움**으로 말한다: 끝낸 칸 = 색으로 가득 참 ·
-     *    지금 칸 = 색이 옅게 참 · 남은 칸 = 윤곽만. 어떤 상태도 칸을 움직이지 않는다.
+     * 🔴 **테두리 없는 알약 + 색 배지**(부록 재마감 2026-08-06 — 랜딩 시연 `AppendixDemo`가
+     *    마감 표준. "두꺼운 색 테두리 + 옅은 채움 = 촌스러움" 판정, 베벨 그림자도 함께 폐지).
+     *    상태는 칸을 움직이지 않고 **채움 강도**로만 말한다: 끝낸 칸 = 옅은 색 채움 ·
+     *    지금 칸 = 더 옅은 채움 · 남은 칸 = 회색. 배지 숫자는 어떤 상태에서도 유지된다.
+     * 🔴 **배지는 처음부터 제 조각색이다**(결정 1-A · 2026-08-06). 종전 판정 "색이 곧
+     *    메뉴판"(다섯 칸 사전 채색)을 시연이 허용한 유일한 무지개 자리(점·배지)로 옮긴 것 —
+     *    회색 넷은 "여기 놀이 다섯이 있다"를 말하지 못한다는 그 이유는 그대로 산다.
+     *    높이 불변 규율(-translate-y·opacity-55 금지)은 종전 그대로다.
      */
     const rail = (
         /* ⚠️ 칸 수를 **클래스에 박지 않는다** — 장수가 5에서 4로 줄었을 때 `grid-cols-5`가 남아
@@ -118,9 +118,12 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 aria-label={`${s.index}번째 놀이 ${s.title}${unlocked ? "" : " (잠김)"}`}
                 onClick={acts ? () => (goes ? onSlotSelect!(s.index) : onLockedSelect!()) : undefined}
                 className={cn(
-                  "relative flex w-full flex-col items-center gap-0 rounded-[10px] border-2 px-0.5 py-1 text-center",
-                  "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
-                  "transition-[background-color,border-color] duration-500 ease-out",
+                  /* 배지는 왼쪽 고정, 이름은 남는 칸의 가운데(편집장 지시 2026-08-06 3차 —
+                     `justify-center`는 이름 길이에 따라 배지가 좌우로 밀린다). 남은 칸 글자는
+                     `foreground/80`까지만 — 대비 실측 근거는 시연 레일 주석. */
+                  "relative flex w-full items-center gap-1 rounded-full px-1.5 py-1.5",
+                  "transition-colors duration-500 ease-out",
+                  lit || state === "now" ? "text-foreground" : "text-foreground/80",
                   /* ⚠️ 손가락 자리는 **레이아웃 밖에서** 넓힌다. 칸은 40px인데(실측) 44px 최소치를
                      `min-h`로 맞추면 세로가 4px 자라고, 폰에서는 그 4px이 활동을 페이지 밖으로
                      민 전례가 두 번 있다. `::after`는 자리를 안 먹으면서 누를 곳만 넓힌다. */
@@ -128,19 +131,27 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                   acts && "cursor-pointer active:scale-[.97]",
                 )}
                 style={{
-                  borderColor: pieceColor(i),
                   backgroundColor: lit
-                    ? pieceColor(i)
+                    ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
                     : state === "now"
-                      ? `color-mix(in srgb, ${pieceColor(i)} 22%, hsl(var(--card)))`
-                      : undefined,
+                      ? `color-mix(in srgb, ${pieceColor(i)} 9%, hsl(var(--card)))`
+                      : "hsl(var(--muted) / .45)",
                 }}
               >
-                <span className={cn("text-[10px] font-bold tabular-nums", lit ? "text-white" : "text-muted-foreground")}>
+                {/* 배지 — 무지개가 남는 유일한 자리(결정 1-A: 남은 칸도 제 조각색).
+                    🔴 체크 없음, **숫자 유지**(편집장 지시 2026-08-06 3차 — "체크표시 필요없고
+                    1234 유지". 진행은 채움 강도가 이미 말한다). */}
+                <span
+                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-white"
+                  style={{ backgroundColor: pieceColor(i) }}
+                  aria-hidden
+                >
                   {s.index}
                 </span>
-                {/* ⚠️ 줄바꿈 금지 — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 다시 어긋난다. */}
-                <span className={cn("whitespace-nowrap text-[10px] font-bold leading-tight", lit && "text-white")}>
+                {/* ⚠️ 한 줄 강제(truncate) — 제목이 두 줄로 접히는 칸만 키가 자라 줄이 어긋난다.
+                    leading은 none이 아니라 tight — 한글 글리프가 1em 라인박스를 1px 넘겨
+                    하네스 넘침 검사(scrollHeight)에 걸린다(실측 2026-08-06). */}
+                <span className="min-w-0 flex-1 truncate text-center text-[10.5px] font-bold leading-tight">
                   {s.title}
                 </span>
               </button>
@@ -177,14 +188,12 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
       <div ref={leafRef} className={cn(PAGE_SHELL, "absolute inset-0 flex min-h-0 flex-col gap-2.5 p-4")}>
         {rail}
 
-        {/* ② 지금 장의 삽화 — 없으면 조용히 빠지고 레일·무대는 그대로 선다 */}
+        {/* ② 지금 장의 삽화 — 없으면 조용히 빠지고 레일·무대는 그대로 선다.
+            틀은 중립 헤어라인(시연과 동일) — 색 테두리를 두르지 않는다(부록 재마감 2026-08-06:
+            진행은 레일이 말하고, 그림은 그림이 말한다). */}
         <div
           data-testid="journey-art"
-          className={cn(
-            "relative min-h-0 flex-1 overflow-hidden rounded-2xl border-[3px] bg-card",
-            "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
-          )}
-          style={{ borderColor: pieceColor(here - 1) }}
+          className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-black/[0.06] bg-card shadow-sm"
         >
           <img
             src={journeyArtSrc(hereArt)}
@@ -228,20 +237,28 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                 data-solved={String(isSolved)}
                 data-revealed={String(revealed)}
                 className={cn(
-                  "rounded-xl border-2 px-2.5 py-0.5 text-center text-sm font-bold",
-                  "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_2px_0_hsl(var(--foreground)/.10)]",
-                  "transition-[opacity,background-color] duration-300 ease-out",
-                  revealed ? "bg-card opacity-100" : "bg-card/70 opacity-70",
-                  isActive && "border-dashed bg-transparent text-transparent shadow-none",
-                  isSolved && "shadow-[0_0_0_3px_hsl(var(--primary)/.14)]",
+                  /* 테두리 없는 알약, **글자만**(부록 재마감 2026-08-06 — 시연 무대와 같은 언어.
+                     조각색 점은 3차 지시로 뺐다: "동그라미 있는데 없애고 글자만"). 맞힌 낱말만
+                     옅은 색 채움 + 또렷한 글자. 글자색 대비 실측 근거는 시연 `StageWords` 주석. */
+                  /* leading-tight(none 아님) — 한글 글리프가 1em 라인박스를 2px 넘겨 하네스
+                     넘침 검사에 걸린다(레일 제목과 같은 실측). */
+                  "rounded-full px-2.5 py-1 text-center text-sm font-bold leading-tight",
+                  "transition-[opacity,background-color,color] duration-300 ease-out",
+                  revealed ? "opacity-100" : "opacity-70",
+                  isSolved ? "text-foreground" : "text-foreground/70",
+                  /* 자리 비움 = 글자만 투명(알약 자리는 남는다) — 빈칸을 점선으로 파던 언어는 폐지. */
+                  isActive && "text-transparent",
                 )}
                 style={{
-                  borderColor: pieceColor(i),
-                  backgroundColor: isSolved ? `color-mix(in srgb, ${pieceColor(i)} 18%, hsl(var(--card)))` : undefined,
+                  backgroundColor: isActive
+                    ? "hsl(var(--muted) / .3)"
+                    : isSolved
+                      ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
+                      : "hsl(var(--muted) / .5)",
                 }}
               >
                 {/*
-                  흐림은 **글자에만** 건다. `<li>`에 filter를 걸면 테두리·그림자까지 뭉개져
+                  흐림은 **글자에만** 건다. `<li>`에 filter를 걸면 알약 채움까지 뭉개져
                   자리 자체가 흐려지는데, 자리는 또렷해야 "여기 뭔가 올 것"이 읽힌다.
                 */}
                 <span

@@ -60,33 +60,34 @@ test('여정 레일: 넘겨 지나가는 것만으로는 불이 안 켜진다 �
     .toEqual(['todo', 'todo', 'now', 'todo']);
 });
 
-test('여정 레일: 끝낸 칸만 가득 찬다 — 채움이 성취를 말한다', () => {
+test('여정 레일: 채움 강도가 상태를 말한다 — 끝낸 칸 16% · 지금 칸 9% · 남은 칸 회색(부록 재마감 2026-08-06)', () => {
   markSlotSolved(1);
   markSlotSolved(2);
   const { container } = render(<AppendixStage words={WORDS} slot={4} grownUpTo={1} />);
   const steps = [...container.querySelectorAll('[data-testid="rail-step"]')];
   expect(steps.map((s) => s.getAttribute('data-state')))
     .toEqual(['done', 'done', 'todo', 'now']);
-  // 끝낸 칸만 배경이 가득 찬다 — 남은 칸은 윤곽뿐(테두리 색은 아래 사전 배정 테스트가 잠근다).
-  expect(steps[0].getAttribute('style')).toContain('background-color');
-  expect(steps[2].getAttribute('style') ?? '').not.toContain('background-color');
+  // 상태 = 채움 강도(시연 레일과 같은 언어). 어떤 칸도 테두리를 달지 않는다.
+  expect(steps[0].getAttribute('style')).toContain('16%');
+  expect(steps[3].getAttribute('style')).toContain('9%');
+  expect(steps[2].getAttribute('style')).toContain('--muted');
 });
 
 /**
- * 🔴 재판정(편집장 2026-08-06 — 2026-08-05 "모으면 보상"을 뒤집음): 색은 **사전 배정**이다.
- *    다섯 칸이 처음부터 제 무지개 색 테두리를 달아야 "여기 다섯 놀이가 있다"가 읽히고,
- *    상태는 채움(가득/옅음/윤곽)으로만 말한다. 하루 만에 두 번 뒤집힌 항목이라 잠근다.
+ * 🔴 재재판정(부록 재마감 · 결정 1-A · 2026-08-06): "색이 곧 메뉴판"(사전 배정)은 살아 있되,
+ *    그 자리가 **테두리 → 배지**로 옮겨졌다(시연이 허용한 유일한 무지개 자리 = 점·배지).
+ *    칸의 색 테두리는 폐지("두꺼운 색 테두리 + 옅은 채움 = 촌스러움").
+ *    하루 안에 세 번 움직인 항목이라 최종 상태를 잠근다.
  */
-test('여정 레일: 아무것도 안 한 칸도 제 색 테두리를 단다 — 색 사전 배정(2026-08-06 재판정)', () => {
+test('여정 레일: 배지는 처음부터 제 조각색, 칸 테두리는 없다 — 결정 1-A(2026-08-06)', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={3} grownUpTo={1} />);
   const steps = [...container.querySelectorAll<HTMLElement>('[data-testid="rail-step"]')];
-  const borders = steps.map((s) => s.style.borderColor);
-  for (const b of borders) expect(b).not.toBe('');
-  // 다섯 칸이 서로 다른 색이다 — 한 색 반복이면 메뉴판이 아니다.
-  expect(new Set(borders).size).toBe(APPENDIX_SLOTS.length);
-  // 지금 칸은 옅게 차고(now), 남은 칸은 배경이 없다(윤곽만).
-  expect(steps[2].getAttribute('style')).toContain('background-color');
-  expect(steps[0].getAttribute('style') ?? '').not.toContain('background-color');
+  // 칸 자체는 테두리 없는 알약이다.
+  for (const s of steps) expect(s.style.borderColor).toBe('');
+  // 배지(첫 span)는 남은 칸도 제 조각색 — 서로 다른 색이어야 메뉴판이다.
+  const badges = steps.map((s) => (s.querySelector('span') as HTMLElement).style.backgroundColor);
+  for (const b of badges) expect(b).not.toBe('');
+  expect(new Set(badges).size).toBe(APPENDIX_SLOTS.length);
 });
 
 test('여정 레일: 어떤 상태도 칸을 움직이거나 흐리지 않는다 — 정렬 계약(2026-08-06)', () => {
@@ -109,7 +110,8 @@ test('지금 찾는 낱말은 무대에서 자리가 빈다 — 소리 없이 "�
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={1} linked />);
   const active = container.querySelector('[data-active="true"]')!;
   expect(active.textContent).toBe('둥지');
-  expect(active.className).toContain('border-dashed');
+  /* 자리 비움 = 글자만 투명(부록 재마감 2026-08-06 — 점선 빈칸 언어 폐지, 자리·점은 남는다) */
+  expect(active.className).toContain('text-transparent');
   expect(container.querySelectorAll('[data-active="true"]')).toHaveLength(1);
 });
 
@@ -168,8 +170,9 @@ test('compact가 아니면 삽화와 낱말 무대가 그대로 선다 — 데�
   expect(container.querySelectorAll('[data-testid="stage-word"]')).toHaveLength(5);
 });
 
-test('낱말 테두리는 조각 토큰 색이다 — 새 hex 발명 0 (DESIGN.md §0-1)', () => {
+test('낱말 알약은 채움도 토큰이다 — 새 hex 발명 0, 색 테두리 0 (부록 재마감 2026-08-06)', () => {
   const { container } = render(<AppendixStage words={WORDS} slot={1} grownUpTo={5} />);
   const first = container.querySelector<HTMLElement>('[data-testid="stage-word"]')!;
-  expect(first.style.borderColor).toContain('var(--');
+  expect(first.style.backgroundColor).toContain('var(--');
+  expect(first.style.borderColor).toBe('');
 });

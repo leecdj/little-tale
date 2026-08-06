@@ -33,8 +33,9 @@ export interface CollectedWordsProps {
  * 이 컴포넌트의 설계 제약이다. 칸 크기도 좁은 페이지에서 한 치수 접는다.
  *
  * ## ④ 찾는 낱말의 자리가 표시된다
- * 아직 안 채워진 **지금 목표 자리**만 제 색 테두리를 단다. 움직이지 않는다 —
- * 맥동은 2026-08-06에 부록 전체에서 걷어냈다(결정 1-B).
+ * 아직 안 채워진 **지금 목표 자리**만 제 조각색이 옅게 찬다(테두리 아님 — 부록 재마감
+ * 2026-08-06, 채움 강도 언어). 움직이지 않는다 — 맥동은 2026-08-06에 부록 전체에서
+ * 걷어냈다(결정 1-B).
  */
 export function CollectedWords({ words, solvedIds, activeId, dense = false, className }: CollectedWordsProps) {
   const solved = new Set(solvedIds);
@@ -57,20 +58,21 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
             data-filled={String(isSolved)}
             data-target={String(isTarget)}
             className={cn(
-              "relative overflow-hidden rounded-xl border-2 transition-all duration-300 ease-out",
+              /* 🔴 색 테두리 → **채움 강도**(부록 재마감 2026-08-06 — 시연 언어. 테두리는
+                 중립 헤어라인 하나뿐이다). 빈 홈 = 회색 채움(감사 AES-P2-012의 "점선 금지"
+                 그대로) · 지금 찾는 자리 = 제 조각색이 옅게 참 · 모은 자리 = 그림이 가득 참. */
+              "relative overflow-hidden rounded-xl border border-black/[0.06] transition-all duration-300 ease-out",
               dense ? "h-8" : "aspect-square",
-              /*
-                🔴 **빈 홈을 점선에서 옅은 채움으로 바꿨다**(감사 AES-P2-012 · 2026-08-06).
-                   글자 쌓기(슬롯 3)에서는 이 줄 바로 아래에 **또 하나의 점선 줄**(조각이 들어갈
-                   빈칸)이 온다. 둘 다 점선이면 "모은 곳"과 "채울 곳"이 같은 것으로 읽힌다
-                   (데스크탑 1440 실측 — 점선 5칸 + 점선 4칸이 세로로 인접).
-                   모은 자리는 **채워질 곳이 아니라 쌓이는 곳**이므로 실선 + 옅은 바탕으로 가른다.
-              */
-              isSolved ? "border-solid bg-card" : "border-solid border-border/50 bg-muted/40",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
-                 전부 제거). 지금 찾는 자리는 **정지한 색 테두리**로만 말한다(아래 style). */
+                 전부 제거). 지금 찾는 자리는 **정지한 옅은 색 채움**으로만 말한다(아래 style). */
             )}
-            style={{ borderColor: isSolved || isTarget ? pieceColor(i) : undefined }}
+            style={{
+              backgroundColor: isTarget
+                ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
+                : isSolved
+                  ? "hsl(var(--card))"
+                  : "hsl(var(--muted) / .4)",
+            }}
           >
             {isSolved && (
               <img

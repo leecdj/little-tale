@@ -364,15 +364,13 @@ const Rail = ({ beat, step }: { beat: number; step: number }) => (
           {/* 배지 — 무지개 정체성이 남는 유일한 자리. 번호 = 연속 위치(`PageHeader` 주석).
               🔴 **끝낸 칸도 숫자를 유지한다**(편집장 지시 2026-08-06 3차 — "체크표시 필요없고
                  1234 유지"). 종전엔 지나간 칸이 체크로 바뀌어 네 칸의 숫자가 사라졌다.
-                 진행은 채움 강도와 배지 색이 이미 말한다. */}
+                 진행은 채움 강도와 배지 색이 이미 말한다.
+              🔴 **남은 칸 배지도 처음부터 제 조각색**(결정 1-A · 2026-08-06 — 실물 부록
+                 재마감과 동기. "여기 놀이 넷이 있다"는 메뉴판 신호를 배지가 맡는다.
+                 흰 숫자는 done 배지가 이미 쓰던 조합이라 대비 조건도 같다). */}
           <span
-            className={cn(
-              'grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums',
-              'transition-colors duration-500 ease-out',
-              /* 9px 숫자라 남은 칸 배지도 대비를 세게 준다 — `muted-foreground/20` 위 `muted-foreground`는 실측 4.31로 미달이었다. */
-              done || now ? 'text-white' : 'bg-foreground/15 text-foreground/80',
-            )}
-            style={done || now ? { backgroundColor: pieceColor(i) } : undefined}
+            className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold tabular-nums text-white"
+            style={{ backgroundColor: pieceColor(i) }}
           >
             {i + 1}
           </span>

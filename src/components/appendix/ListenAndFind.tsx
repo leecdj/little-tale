@@ -278,10 +278,12 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           aria-label={effClue === "gloss" ? "뜻 다시 듣기" : "낱말 다시 듣기"}
           className={cn(
             // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
-            "grid place-items-center rounded-full border-[3px] border-primary text-primary",
+            /* 🔴 윤곽선 원 → **가득 찬 원 + 색 그림자**(부록 재마감 2026-08-06 — 시연이 세운
+               마감이자 DESIGN §5 아이 대상 컬러 CTA 관례. 이 활동의 주인공 버튼이 가장 진하다). */
+            "grid place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
             // 풀고 나면 스피커는 제 할 일을 했다 — 좁은 페이지에서 한 치수 더 접어 보상에 자리를 준다.
             roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-14 w-14",
-            "bg-primary/10 transition-transform duration-200 active:scale-95",
+            "transition-transform duration-200 active:scale-95",
           )}
         >
           {/*
@@ -291,6 +293,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           */}
           <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : "h-7 w-7")} strokeWidth={2} aria-hidden />
         </button>
+        {/* 안내문은 조용한 회색 그대로 — 시연은 안내문을 화면에서 뺐지만(3차 "쓸데없는 텍스트")
+            실물의 이 줄은 지원 단계·정답 **피드백**이라 기능이다(기능 불변 계약). 색만 요란하지
+            않게 유지한다. */}
         <span className="text-[11px] text-muted-foreground">
           {solved ? "잘했어요" : support > 0 ? "천천히 들어 볼까요" : clueLabel}
         </span>
@@ -356,38 +361,35 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               style={{ animationDelay: `${i * 60}ms` }}
               className={cn(
                 /*
-                  🔴 **선을 얇게, 대신 그림자로 세운다**(편집장 D4-B · 2026-08-05).
-                     종전은 `border-[3px]` + 클레이 그림자(안쪽 하이라이트 + 아래 단차)였다.
-                     같은 3px이 카드 크기에 따라 전혀 다르게 읽힌 것이 문제였다 — 데스크탑
-                     169px 카드에서 1.8%인 선이 슬롯 5의 62px 카드에서는 **폭의 4.8%**였다.
-                     선은 크기를 따라가지 않으므로, 두께로 입체를 만들면 작은 카드일수록 촌스러워진다.
-                     그림자는 크기와 무관하게 같은 깊이로 읽히므로 그쪽으로 옮긴다.
-                  ⚠️ 그림자는 **토큰 매핑된 유틸리티만** 쓴다(`shadow-md`/`lg` → `--shadow-*`,
+                  🔴 **중립 헤어라인 + 채움**(부록 재마감 2026-08-06 — 시연 보기 카드와 같은 언어).
+                     D4-B(선을 얇게, 그림자로 입체)의 다음 걸음이다: 1.5px 회색 선을 시연의
+                     헤어라인(`border-black/[0.06]`, `pageShell`과 같은 값)으로 내리고 그림은
+                     카드에 **가득 붙인다**(안쪽 여백·이중 모서리 제거 — edge 없는 면).
+                  ⚠️ 그림자는 **토큰 매핑된 유틸리티만** 쓴다(`shadow-sm`/`md` → `--shadow-*`,
                      tailwind.config.ts). 임의 hex 그림자 금지(DESIGN.md).
                 */
-                "flex w-full min-h-[44px] flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] p-2",
+                "flex w-full min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl",
                 !roomy && "h-full",
-                "border-border bg-card text-center text-base font-bold shadow-md",
+                "border border-black/[0.06] bg-card text-center text-base font-bold shadow-sm",
                 /*
                   선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
-                  테두리색·그림자·크기가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
+                  링·그림자가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
                 */
-                "transition-[border-color,box-shadow] duration-200 ease-out",
+                "transition-[box-shadow,opacity] duration-200 ease-out",
                 "animate-pop motion-reduce:animate-none",
                 "active:scale-[.98] disabled:opacity-70",
                 /* 🔴 정답 유도 맥동을 뺐다(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                    전부 제거). 3단계 지원은 여전히 살아 있고, **보기를 3 → 2로 줄이는 것**으로만
-                   돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다. */
-                shouldNudgeAnswer(support) && c.id === q.answer.id && "border-primary",
+                   돕는다(`visibleChoices`) — 줄어드는 것은 반짝임과 달리 아이가 몸으로 안다.
+                   유도 표시도 테두리가 아니라 **가는 링**이다(테두리는 굵기가 곧 레이아웃이다). */
+                shouldNudgeAnswer(support) && c.id === q.answer.id && "ring-2 ring-primary/45",
                 /*
-                  맞힌 카드는 **테두리 두께를 바꾸지 않고** 링과 그림자로 도드라진다.
-                  ⚠️ 처음엔 `border-[3px] -translate-y-0.5`로 굵혀 띄웠는데, 넓은 페이지에서
-                     보기 카드가 커지자 그리드가 **134px 넘쳤다**(실측 2026-08-05 · 576px).
-                     넓은 쪽은 카드와 보상이 같은 화면에 쌓이므로(`collapsed` 아님) 카드가 1px만
-                     커져도 갈 곳이 없다. `ring`은 레이아웃 밖에 그려지고 `translate`는 조상의
-                     스크롤 범위에 더해지므로, 링과 그림자만 남긴다.
+                  맞힌 카드는 **가는 링 + 그림자**로 도드라진다(시연의 선택 언어).
+                  ⚠️ `-translate-y`는 안 가져온다 — 변형은 조상의 스크롤 범위에 더해져 늘어나지
+                     않는 종이에서 넘침이 된다(실측 2026-08-05 · 134px 사고의 같은 원리).
+                     `ring`은 레이아웃 밖에 그려지므로 안전하다.
                 */
-                solved && c.id === q.answer.id && "border-primary shadow-lg ring-2 ring-primary/45",
+                solved && c.id === q.answer.id && "ring-2 ring-primary shadow-md",
               )}
             >
               {/*
@@ -410,7 +412,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 /* ⚠️ 좁은 페이지에서는 **그림 높이에 상한**을 둔다. `aspect-square`만 두면 칸 폭이
                    그대로 높이가 되어(폰 3열 ≈ 110px) 카드가 페이지 밖으로 나간다(실측 +90px).
                    상한이 걸리면 그림은 폭을 유지한 채 위아래만 잘린다(정사각 에셋이라 손실 적다). */
-                className={cn("w-full rounded-xl object-cover", roomy ? "aspect-square" : "min-h-0 flex-1")}
+                /* 안쪽 모서리는 카드의 `overflow-hidden`이 자른다 — 이중 라운딩(그림 따로 카드
+                   따로)이 만들던 가는 틈을 없앤다(부록 재마감 — edge 없는 면). */
+                className={cn("w-full object-cover", roomy ? "aspect-square" : "min-h-0 flex-1")}
               />
               {/*
                 🔴 **슬롯 2는 그림으로 고른다**(편집장 결정 2-A · 2026-08-06 — "뜻을 말해주면
@@ -420,7 +424,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    낱말의 **글자**는 맞힌 뒤 보상(책 문장의 빈칸)에서 제자리에 앉으며 나온다 —
                    6~8세가 글자를 볼 기회는 거기서 돌아온다.
               */}
-              {(!pictureOnly || brokenArt.has(c.id)) && <span className="shrink-0">{c.word}</span>}
+              {(!pictureOnly || brokenArt.has(c.id)) && (
+                <span className="w-full shrink-0 px-2 py-1.5 leading-snug break-keep">{c.word}</span>
+              )}
             </button>
           </li>
         ))}
@@ -442,7 +448,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         */
         /* 좁은 페이지에서 보상 여백을 한 치수 줄인다 — 책 문장은 뜻풀이보다 한 줄 길어서
            (실측 2026-08-05: 뜻풀이 1줄 → 문장 2줄) 종전 여백 그대로면 +7px이 페이지 밖으로 나간다. */
-        <div className={cn("flex flex-col rounded-xl bg-primary/10", roomy ? "gap-2 px-4 py-3" : "gap-1.5 px-3 py-2")}>
+        /* 책 문장 상자 = 중립 옅은 채움(시연 `GlossBeat`의 그 상자) — 색은 상자가 아니라
+           문장 속 낱말 하이라이트와 쪽수가 말한다(부록 재마감 2026-08-06).
+           반경은 종이보다 둥글지 않게(시연 규율 — 자식이 부모보다 둥글면 안쪽이 헐거워 보인다). */
+        <div className={cn("flex flex-col rounded-xl bg-muted/60", roomy ? "gap-2 px-4 py-3.5" : "gap-1.5 px-3 py-2")}>
           {/*
             카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
             그게 보상의 전부다. 그래서 맞힌 낱말 그림만 **글 옆에** 데려온다.
@@ -487,7 +496,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               <WordArtZoom
                 wordId={q.answer.id}
                 word={q.answer.word}
-                className="h-full w-full border-primary/40"
+                className="h-full w-full"
               />
             </div>
             <div className="min-w-0 flex-1">
@@ -505,13 +514,13 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                     {hit.before}
                     <span
                       data-testid="sentence-hit"
-                      className="mx-0.5 inline-block rounded-md bg-primary/25 px-1 font-bold text-primary animate-pop motion-reduce:animate-none"
+                      className="mx-0.5 inline-block rounded-md bg-primary/20 px-1 font-bold text-book-dialogue animate-pop motion-reduce:animate-none"
                     >
                       {hit.word}
                     </span>
                     {hit.after}
                   </p>
-                  <span data-testid="book-quote-page" className={cn("font-semibold text-primary", roomy ? "text-sm" : "text-[11px]")}>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {hit.page}쪽
                   </span>
                 </>
@@ -526,27 +535,54 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 <>
                   <p data-testid="book-cloze" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>
                     {cloze.before}
+                    {/*
+                      ⚠️ **잉크가 왼쪽에서 차오른다**(시연 4차 이식 — 편집장 "글자 채워지는 게
+                         이상해, 좀 끊기는 기분"). bg·글자색·밑줄이 300ms에 한꺼번에 튀던 것을
+                         셋으로 가른다: 채움이 700ms에 걸쳐 가로로 자라고(scale-x), 밑줄은
+                         그동안 천천히 사라지며, 글자는 마지막에 색을 얻는다.
+                         낱말은 처음부터 자리에 있어 채울 때 문장이 한 글자도 안 밀린다(종전 규율).
+                    */}
                     <span
                       data-testid="cloze-blank"
-                      className={cn(
-                        "mx-0.5 inline-block rounded-md px-1 font-bold transition-colors duration-300",
-                        blankFilled
-                          ? "bg-primary/25 text-primary animate-pop motion-reduce:animate-none"
-                          : "border-b-[3px] border-dashed border-primary/60 text-transparent",
-                      )}
+                      data-filled={String(blankFilled)}
+                      className="relative mx-0.5 inline-block px-1 text-center align-baseline font-bold"
                     >
-                      {cloze.word}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-0 origin-left rounded-md bg-primary/20",
+                          "transition-transform duration-700 ease-out",
+                          blankFilled ? "scale-x-100" : "scale-x-0",
+                        )}
+                      />
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-x-0 bottom-0 border-b-[3px] border-dashed border-primary/60",
+                          "transition-opacity duration-500 ease-out",
+                          blankFilled ? "opacity-0" : "opacity-100",
+                        )}
+                      />
+                      <span
+                        data-testid="cloze-word"
+                        className={cn(
+                          "relative transition-colors duration-500 ease-out",
+                          blankFilled ? "text-book-dialogue" : "text-transparent",
+                        )}
+                      >
+                        {cloze.word}
+                      </span>
                     </span>
                     {cloze.after}
                   </p>
-                  <span data-testid="book-quote-page" className={cn("font-semibold text-primary", roomy ? "text-sm" : "text-[11px]")}>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {cloze.page}쪽
                   </span>
                 </>
               ) : quote ? (
                 <>
                   <p data-testid="book-quote" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>{quote.sentence}</p>
-                  <span data-testid="book-quote-page" className={cn("font-semibold text-primary", roomy ? "text-sm" : "text-[11px]")}>
+                  <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {quote.page}쪽
                   </span>
                 </>

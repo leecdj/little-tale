@@ -68,7 +68,9 @@ export const AppendixSlotPage = forwardRef<HTMLDivElement, AppendixSlotPageProps
                (게다가 왼쪽 레일이 같은 이름을 세 번째로 말하고 있었다). 쪽수만 남긴다.
           */}
           {roomy && (
-            <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-muted-foreground">
+            /* 쪽수 색 = 시연 머리글과 동일(`foreground/70`) — 11px에서 `muted-foreground`는
+               대비 실측 미달이었다(시연 `PageHeader` 주석의 그 측정). */
+            <span className="text-[11px] font-semibold tabular-nums tracking-[0.14em] text-foreground/70">
               {/* ⚠️ 장수를 숫자로 박지 않는다 — 5장에서 4장으로 줄었을 때 여기만 낡았다(2026-08-06). */}
               {slot.index} / {APPENDIX_SLOTS.length}
             </span>

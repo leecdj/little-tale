@@ -10,8 +10,6 @@ export interface WordArtZoomProps {
   word: string;
   /** 접힌 상태(썸네일)의 크기 클래스. */
   className?: string;
-  /** 썸네일 테두리 색(조각 토큰) — 없으면 기본 테두리. */
-  borderColor?: string;
   /**
    * **스스로 한 번 열린다** — 첫 정답의 보상 겸 사용법 시연(개선안 ⑤).
    *
@@ -42,7 +40,7 @@ export interface WordArtZoomProps {
  * ⚠️ 그림이 없으면 **버튼 자체가 평범한 이미지로 물러선다**(`onError`) — 없는 그림을 크게 보여줘야
  *    할 이유가 없다. 낱말은 글자로 남는다(`wordArt.ts`와 같은 규율).
  */
-export function WordArtZoom({ wordId, word, className, borderColor, autoOpenKey = null, autoCloseMs = 1100 }: WordArtZoomProps) {
+export function WordArtZoom({ wordId, word, className, autoOpenKey = null, autoCloseMs = 1100 }: WordArtZoomProps) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
   const autoFiredRef = useRef<string | number | null>(null);
@@ -96,11 +94,12 @@ export function WordArtZoom({ wordId, word, className, borderColor, autoOpenKey 
         onMouseDown={(e) => e.stopPropagation()}
         onClick={() => setOpen(true)}
         className={cn(
-          "relative overflow-hidden rounded-lg border-2 bg-card",
+          /* 🔴 조각색 테두리 → 중립 헤어라인(결정 3-A · 2026-08-06 — 그림 카드도 전면.
+             `borderColor` prop은 이 결정으로 폐지됐다). */
+          "relative overflow-hidden rounded-lg border border-black/[0.06] bg-card",
           "transition-transform duration-200 ease-out active:scale-95",
           className,
         )}
-        style={borderColor ? { borderColor } : undefined}
       >
         {thumb}
       </button>

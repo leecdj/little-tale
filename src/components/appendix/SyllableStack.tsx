@@ -120,18 +120,21 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
               data-testid="stack-hole"
               data-filled={String(filled)}
               className={cn(
-                "grid place-items-center rounded-xl border-[3px] px-2 font-extrabold",
+                /* 🔴 빈칸은 점선이 아니라 **옅은 채움 한 장**이다(부록 재마감 2026-08-06 —
+                   시연 `StackBeat`와 같은 언어. 점선 테두리·색 테두리 전부 폐지, 채워지면
+                   그 자리에 조각색이 **채움으로** 켜진다 — ③ "그 자리 색이 켜진다"는 그대로다). */
+                "grid place-items-center rounded-xl px-2 font-extrabold",
                 /* ⚠️ 폰에서 다 세우면 한 치수 접는다 — 완성 패널이 들어올 자리를 만든다
                    (실측 2026-08-06 +19px). 세운 낱말은 바로 아래 패널이 글자로 다시 말한다. */
                 roomy ? "h-16 min-w-[3.5rem] text-3xl"
                   : done ? "h-9 min-w-[2.1rem] text-base" : "h-11 min-w-[2.4rem] text-lg",
                 "transition-[background-color] duration-200 ease-out",
-                filled ? "bg-card" : "border-dashed border-border bg-transparent",
               )}
-              style={filled ? {
-                borderColor: pieceColor(i),
-                backgroundColor: `color-mix(in srgb, ${pieceColor(i)} 20%, hsl(var(--card)))`,
-              } : undefined}
+              style={{
+                backgroundColor: filled
+                  ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
+                  : "hsl(var(--muted) / .6)",
+              }}
             >
               {filled ? syl : ""}
             </li>
@@ -168,8 +171,9 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
       )}
 
       {done ? (
-        /* 다 세운 낱말 — 뜻이 여기서 한 줄로 붙고, `다음`이 그 아래 선다(다른 장과 같은 자리). */
-        <div className={cn("flex shrink-0 flex-col rounded-xl bg-primary/10",
+        /* 다 세운 낱말 — 뜻이 여기서 한 줄로 붙고, `다음`이 그 아래 선다(다른 장과 같은 자리).
+           보상 상자 = 중립 옅은 채움(`ListenAndFind` 보상 상자와 같은 언어 · 부록 재마감). */
+        <div className={cn("flex shrink-0 flex-col rounded-xl bg-muted/60",
           roomy ? "gap-1.5 px-4 py-3" : "gap-1 px-3 py-2")}>
           {/* ⚠️ 폰에서는 낱말과 뜻이 **한 줄**이다 — 두 줄이면 `다음` 버튼(44px 터치 하한)이
                  페이지 밖으로 밀린다(실측 2026-08-06 +11px). 넓은 쪽은 두 줄 그대로. */}
@@ -195,7 +199,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
       ) : (
         /* 흩어진 조각 — 놓인 것은 자리를 지키되 흐려진다(사라지면 몇 개였는지 잊는다) */
         <ul className="flex shrink-0 flex-wrap justify-center gap-2">
-          {pieces.map((p, i) => (
+          {pieces.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
@@ -206,15 +210,16 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
                 aria-label={p.syllable}
                 className={cn(
                   // 터치 타깃 ≥44px — 아동 미스율이 급등하는 하한(스킬 수치 기준 v2)
-                  "grid place-items-center rounded-2xl border-[3px] px-3 font-extrabold",
+                  /* 🔴 색 테두리 + 베벨 → **중립 헤어라인 + 그림자**(부록 재마감 2026-08-06).
+                     조각 자체는 무색이다 — 색은 조각이 **제 빈칸에 앉는 순간** 그 자리 채움으로
+                     켜진다(위 빈칸 줄). 무지개를 두 곳에 두면 어느 쪽이 진행인지 흐려진다. */
+                  "grid place-items-center rounded-xl border border-black/[0.06] px-3 font-extrabold",
                   roomy ? "h-16 min-w-[3.75rem] text-2xl" : "h-14 min-w-[3.25rem] text-xl",
-                  "bg-card transition-transform duration-200 ease-out active:scale-[.96]",
-                  "shadow-[inset_0_2px_0_hsl(var(--card)/.7),0_3px_0_hsl(var(--foreground)/.10)]",
+                  "bg-card shadow-sm transition-transform duration-200 ease-out active:scale-[.96]",
                   p.placed && "opacity-30",
                   // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)
                   state.shakeId === p.id && "animate-wiggle",
                 )}
-                style={{ borderColor: p.placed ? "hsl(var(--border))" : pieceColor(i) }}
               >
                 {p.syllable}
               </button>

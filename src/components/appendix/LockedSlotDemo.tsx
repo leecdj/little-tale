@@ -41,8 +41,8 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
       data-slot={String(slotIndex)}
       aria-hidden
       className={cn(
-        "pointer-events-none relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl",
-        "border-2 border-dashed border-border bg-card/50",
+        /* 점선 상자 → **옅은 채움 한 장**(부록 재마감 2026-08-06 — 점선·테두리 언어 폐지). */
+        "pointer-events-none relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-muted/40",
         roomy ? "h-24" : "h-20",
       )}
     >
@@ -74,9 +74,13 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
         {syl.map((s, i) => (
           <span
             key={`${s}-${i}`}
-            style={{ animationDelay: `${i * 260}ms`, borderColor: pieceColor(i) }}
+            /* 색 테두리 → 조각색 옅은 채움(부록 재마감 — 실제 슬롯 3의 채워진 빈칸과 같은 언어). */
+            style={{
+              animationDelay: `${i * 260}ms`,
+              backgroundColor: `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`,
+            }}
             className={cn(
-              "apx-demo-stack grid place-items-center rounded-lg border-2 bg-card font-bold",
+              "apx-demo-stack grid place-items-center rounded-lg font-bold shadow-sm",
               roomy ? "h-10 w-10 text-lg" : "h-8 w-8 text-base",
             )}
           >
@@ -90,10 +94,11 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
   // ── 4 질문하기 — 말풍선 둘이 번갈아 뜬다(부모와 아이) ──
   return stage(
     <div className="flex w-full max-w-[15rem] flex-col gap-1.5 px-4">
-      <span className="apx-demo-ask self-start rounded-2xl rounded-bl-sm bg-sky/30 px-3 py-1 text-[11px] font-semibold">
+      {/* 버블 마감 = 시연 `TalkBeat`·실제 슬롯 4와 같은 언어(부모 = 중립 · 아이 = primary). */}
+      <span className="apx-demo-ask self-start rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3 py-1 text-[11px] font-semibold">
         {w.word}, 어디서 봤더라?
       </span>
-      <span className="apx-demo-answer self-end rounded-2xl rounded-br-sm bg-primary/15 px-3 py-1 text-[11px] font-semibold">
+      <span className="apx-demo-answer self-end rounded-[16px] rounded-br-[4px] bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground">
         내 책에서!
       </span>
     </div>,
