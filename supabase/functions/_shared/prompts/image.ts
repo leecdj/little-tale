@@ -833,7 +833,7 @@ Only change pose, expression, and background.`;
 }
 
 /**
- * 배치 페이지 프롬프트 생성 (20페이지 전체)
+ * 배치 페이지 프롬프트 생성 (전체 페이지)
  */
 export function generatePagePromptsBatch(
   storyBible: ImageStoryBible,

@@ -76,7 +76,7 @@ test("checkEndingDiversity: 3연속 동일 종결 fail", () => {
 
 test("checkPageRole(strong): climax 위치 이탈/누락 잡음", () => {
   assert.ok(checkPageRole([P(1, "x")], "strong")); // climax 없음
-  assert.equal(checkPageRole([P(15, "x", "climax")], "strong"), null); // p15 정상
+  assert.equal(checkPageRole([P(11, "x", "climax")], "strong"), null); // p11 정상 (15장 앵커)
   assert.ok(checkPageRole([P(5, "x", "climax")], "strong")); // 이탈
 });
 

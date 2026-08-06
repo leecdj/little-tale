@@ -10,6 +10,7 @@
  * - Strong 7: 《마음의 집》《강아지 똥》《나는 강물처럼 말해요》《지각대장 존》《The Giving Tree》《Owl Moon》《Last Stop on Market Street》
  */
 
+import { STORYBOOK_PAGE_COUNT } from "../../storyPageCount.ts";
 import type { WriterLevel } from "../../types.ts";
 
 export function buildMissionBlock(input: {
@@ -55,7 +56,7 @@ ${level === "sprout" ? `당신은 시중 베스트셀러 그림책 작가 수준
 
 | Requirement | Value |
 |-------------|-------|
-| Pages | EXACTLY 20 |
+| Pages | EXACTLY ${STORYBOOK_PAGE_COUNT} |
 | Language | ${langName} |
 | Level | ${specLabel} (${specAge}) |
 | Title | "${finalTitle}" |

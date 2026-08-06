@@ -37,13 +37,13 @@ export function buildOutlineRepairInstruction(issues: OutlineIssue[], pageNumber
   const lines = gate.map((i) => `- ${i.message}`);
   const fmt: string[] = [];
   if (checks.has("conflictAbstract") || checks.has("conflictMissing")) fmt.push(`"conflict":"누가/무엇 때문에/왜의 구체 사건"`);
-  if (checks.has("foreshadowMissing") || checks.has("foreshadowPayoffPlacement")) fmt.push(`"foreshadowing":{"page":N,"hint":"아이 씨앗 하나","payoffPage":15}`);
+  if (checks.has("foreshadowMissing") || checks.has("foreshadowPayoffPlacement")) fmt.push(`"foreshadowing":{"page":N,"hint":"아이 씨앗 하나","payoffPage":11}`);
   if (checks.has("endingMoralizing")) fmt.push(`"endingBeat":"장면·행동형 결말(교훈 직서 금지)"`);
   const pages = pageNumbers?.length ? `\n복선(foreshadowing.page)은 아래 페이지 중 하나여야 한다: ${pageNumbers.join(", ")}` : "";
   return (
-    `아래 20페이지 동화 설계(outline)에 구조 문제가 있다. **이야기 소재·캐릭터·장소는 절대 바꾸지 말고**, ` +
+    `아래 15페이지 동화 설계(outline)에 구조 문제가 있다. **이야기 소재·캐릭터·장소는 절대 바꾸지 말고**, ` +
     `아래 문제된 부분만 고쳐서 JSON으로 반환하라(아래 명시된 키만):\n${lines.join("\n")}${pages}\n\n` +
-    `규칙: 갈등은 "누가/무엇 때문에/왜"의 구체 사건. 복선은 아이가 만든 씨앗 하나를 심어 절정(p15±)에서 회수. 결말은 교훈 직서 금지(장면·행동으로).\n` +
+    `규칙: 갈등은 "누가/무엇 때문에/왜"의 구체 사건. 복선은 아이가 만든 씨앗 하나를 심어 절정(p11±)에서 회수. 결말은 교훈 직서 금지(장면·행동으로).\n` +
     `반환 형식: {${fmt.join(",")}}`
   );
 }

@@ -31,7 +31,7 @@ Character Details:
 - Name: ${character.name}
 - Personality: ${character.personality}
 - Dream: ${character.dream}
-${character.ability ? `- ⭐ Special Ability: ${character.ability} (MUST be key to solving climax on pp.15-17)` : ''}
+${character.ability ? `- ⭐ Special Ability: ${character.ability} (MUST be key to solving climax on pp.10-12)` : ''}
 
 ${worldContext}
 
@@ -52,11 +52,11 @@ ${'═'.repeat(60)}
 
 The protagonist has a special ability: "${character.ability}".
 
-You MUST implement a 3-step ability arc across the 20 pages:
+You MUST implement a 3-step ability arc across the 15 pages:
 1) Discovery (early): Introduce the ability naturally (around pages 3-6).
 2) Practice (middle): Use the ability in 1-2 small stakes moments (around pages 7-14).
    - Include one small mistake/overshoot and a correction (child-safe).
-3) Mastery (climax): The ability MUST be the key to solving the main problem (pages 15-17).
+3) Mastery (climax): The ability MUST be the key to solving the main problem (pages 10-12).
 
 Hard constraints:
 - The ability must be explicitly mentioned in storyText at least 3 times total (Discovery/Practice/Mastery).

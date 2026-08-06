@@ -17,6 +17,7 @@
  * ⚠️ gpt-5.5는 custom temperature를 거부 → temperature 파라미터 생략(필수).
  */
 
+import { STORYBOOK_PAGE_COUNT } from "../storyPageCount.ts";
 export const ENRICHER_MODEL = "gpt-5.5";
 
 export interface EnrichItem {
@@ -41,15 +42,15 @@ export interface EnrichPriorPage { pageNumber: number; storyText: string }
  * enrich fetch 타임아웃(ms)을 범위 크기에 비례해 정한다 — fail-open 근본원인 수정.
  *
  * 근본원인(2026-07-04): 고정 30s(인라인 시절 잔재)에 배포 gpt-5.5-low(~40-50s, 로컬 27s보다 느림)가 걸려
- * 백그라운드 18장 enrich가 fail-open → p3-20이 raw 요약 beat로 회귀 = judge 3.3~4.0(복불복). page-gen
+ * 백그라운드 배치 enrich가 fail-open → 뒷쪽 전체가 raw 요약 beat로 회귀 = judge 3.3~4.0(복불복). page-gen
  * 내부(async 백그라운드)라 프론트 타임아웃 압박이 없으므로 대범위엔 넉넉히 준다.
  *   - 포그라운드 소범위(≤4장, 보통 2장): ~15-20s → 30s cap 충분.
- *   - 백그라운드 대범위(5~20장): ~40-50s → 120s cap(2배 여유, fail-open 제거).
+ *   - 백그라운드 대범위(5장+): ~40-50s → 120s cap(2배 여유, fail-open 제거).
  * ⚠️ 총 wall-clock = 120s(enrich) + 110s(gen) + 30s(repair) = 260s. Supabase Free 150s 초과 → **Pro(400s) 필요**.
  * cap이지 고정대기가 아님(응답 오면 즉시 반환) — 너무 낮은 게(=fail-open) 위험, 높은 건 안전 쪽.
  */
 export function enrichTimeoutForRange(range?: EnrichRange): number {
-  const pageCount = range ? range.end - range.start + 1 : 20;
+  const pageCount = range ? range.end - range.start + 1 : STORYBOOK_PAGE_COUNT;
   return pageCount <= 4 ? 30_000 : 120_000;
 }
 
@@ -65,7 +66,7 @@ export function buildEnricherRequestBody(messages: ChatMessage[]): Record<string
   };
 }
 
-const SYSTEM = `너는 4-6세(sprout) 그림책 편집자다. 20페이지 outline의 각 페이지 'beat'(줄거리 한 줄)를 '장면 지시서'로 다시 쓴다.
+const SYSTEM = `너는 4-6세(sprout) 그림책 편집자다. 15페이지 outline의 각 페이지 'beat'(줄거리 한 줄)를 '장면 지시서'로 다시 쓴다.
 
 목표: 각 beat를 [구체적 동작 + 감각 묘사(소리·냄새·촉감·빛) + 짧은 대사 또는 신체 반응] 형태의 현재형 장면 한 컷으로 바꾼다.
 
@@ -180,13 +181,13 @@ function coreStems(phrase: string): string[] {
 
 /**
  * enricher 출력 sanity 게이트. 하나라도 실패 시 index.ts가 원본 outline 유지(fail-open).
- *  - 정확히 20페이지
+ *  - 정확히 15페이지(STORYBOOK_PAGE_COUNT)
  *  - 모든 beat 비어있지 않음(장면 지시서는 길다 — 4자 미만 = garbage)
  *  - mustInclude 소재 커버리지 ≥ 0.6 (아이 소재가 대부분 살아있어야)
  */
 export function checkEnrichSanity(merged: EnrichItem[], mustInclude: string[]): { ok: boolean; reason?: string } {
-  if (!Array.isArray(merged) || merged.length !== 20) {
-    return { ok: false, reason: `20페이지 아님(${merged?.length ?? 0})` };
+  if (!Array.isArray(merged) || merged.length !== STORYBOOK_PAGE_COUNT) {
+    return { ok: false, reason: `${STORYBOOK_PAGE_COUNT}페이지 아님(${merged?.length ?? 0})` };
   }
   for (const o of merged) {
     if (!o.beat || o.beat.trim().length < 4) return { ok: false, reason: `beat 비어있음/짧음 p${o.page}` };

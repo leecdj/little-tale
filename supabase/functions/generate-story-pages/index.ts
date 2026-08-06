@@ -18,6 +18,7 @@ import {
 } from "../_shared/prompts/index.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { isStoryGenV2Enabled, isBeatEnrichEnabled, isCompanionChatEnabled } from "../_shared/featureFlags.ts";
+import { STORYBOOK_PAGE_COUNT } from "../_shared/storyPageCount.ts";
 import {
   generateStoryPagesBodySchema,
   jsonBadRequest,
@@ -57,7 +58,9 @@ import {
 } from "../_shared/paywallText.ts";
 import { FREE_PREVIEW_PAGES } from "../_shared/paymentGate.ts";
 
-const STORYBOOK_TOTAL_PAGES = 20;
+// [감사 P0 2026-08-06] 20 하드코딩이 15장 전환에서 누락돼 완주 계측·commitment 게이트가
+// 영구 미발화였다. 서버측 단일 진실(storyPageCount.ts)로 통일 — 프런트와는 sync 테스트가 묶는다.
+const STORYBOOK_TOTAL_PAGES = STORYBOOK_PAGE_COUNT;
 
 // Deno 클라이언트는 Database 제네릭이 없어 rpc 인자가 무타입 — 명시 시그니처로 감싼다.
 // merge_story_pages = stories.pages 원자 병합 RPC(마이그레이션 20260731100000, FOR UPDATE 잠금).
@@ -94,7 +97,7 @@ serve(async (req) => {
     }
 
     // ── 비용 가드 [P0-1] — 검증 통과 직후, 유료 LLM 호출 **전**.
-    //    20페이지 본문 생성 — 로스터에서 **건당 가장 비싼** LLM 호출.
+    //    본문 전체 생성 — 로스터에서 **건당 가장 비싼** LLM 호출.
     //    verify_jwt=false라 무인증 도달이 가능하고 건당 실과금이다(프로덕션 실측 확인).
     //    잘못된 요청은 위 zod에서 이미 걸러졌으므로 예산을 소모하지 않는다.
     const rlBlocked = await guardPaidCall(req, "llm-book", BOOK_LLM_LIMITS_DEFAULT, "BOOK_RL");
@@ -279,7 +282,7 @@ serve(async (req) => {
     // ── beat 장면화 enricher (chat-summary에서 이관) — 렌더 직전, 범위 안에서만 ──
     // 진단(craft-experiment-results.md): 병목=Planner의 beat 산문-craft. gpt-5.5(low)로 요약 beat→장면 지시서.
     // 미리보기 async split: pageRange가 있으면 그 범위 beat만 enrich(포그라운드 2장은 빠르게, 백그라운드 18장은
-    // 별도 콜). 범위 enrich를 full outline20에 range-clamp 병합 → 20장 전체로 sanity(coverage 오탐 방지).
+    // 별도 콜). 범위 enrich를 full outline20에 range-clamp 병합 → 전체 쪽수로 sanity(coverage 오탐 방지).
     // fail-open: 실패/미달 시 원본 outline 유지(요약 beat). ⚠️ sprout 전용(절대룰 #5, SYSTEM이 4-6세 말투).
     let effectiveOutline20 = outline20 as PageOutline[] | undefined;
     if (
@@ -385,7 +388,7 @@ serve(async (req) => {
               role: "user",
               content: (pageRange
                 ? `위 Outline20과 mustInclude의 방향·소재를 따라 p${pageRange.start}~p${pageRange.end} 페이지만 생성하세요(범위 밖 페이지는 절대 생성 금지 — 이미 확정됨). `
-                : "위 Outline20과 mustInclude의 방향·소재를 따라 20페이지 동화책을 생성하세요. ") +
+                : `위 Outline20과 mustInclude의 방향·소재를 따라 ${STORYBOOK_PAGE_COUNT}페이지 동화책을 생성하세요. `) +
                 "storyText는 sprout/strong 규칙으로 재창작하고, 아이 답변 문장을 그대로 복사하지 마세요. 모든 이미지 프롬프트에 Character Anchor와 Style Kit를 복사하세요.",
             },
           ],
@@ -486,7 +489,7 @@ serve(async (req) => {
 
       // Commitment registry (Chekhov's gun): child entities must be introduced + conflict must pay off.
       // 미리보기 async split(design-reviewer ②): commitment의 slice(len*2/3)="마지막 1/3"이 올바르려면
-      // pageNumber 1..20 오름차순 전체 책이어야 한다. 18장 배치엔 priorPages(첫2장 확정 원고)를 합쳐 20장으로 검사.
+      // pageNumber 1..N 오름차순 전체 책이어야 한다. 배치엔 priorPages(확정 원고)를 합쳐 전체 쪽수로 검사.
       // 합본이 1..20 연속이 아니면(priorPages 유실 등) 인덱스 신뢰불가 → commitment skip(fail-safe).
       // repair 타겟은 이번 배치(range) 페이지만 — 첫2장은 이미 출고된 불변 원고라 절대 건드리지 않는다.
       const priorPagesNorm = Array.isArray(priorPages)

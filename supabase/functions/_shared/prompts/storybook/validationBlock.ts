@@ -13,13 +13,13 @@ export function buildValidationBlock(input: { langName: string }): string {
 ${'═'.repeat(60)}
 
 Before output, verify:
-✅ Exactly 20 pages?
+✅ Exactly 15 pages?
 ✅ mustInclude *ideas* woven in (not copy-pasted child sentences)?
 ✅ storyText matches level: sprout = 1-2 short sentences + onomatopoeia per page; strong = 2-3 sentences, cause-effect OK, max one short metaphor per page?
 ✅ No page with 4+ storyText sentences; no verbatim chat quotes; no moral spelled out?
 ✅ Outline beats followed exactly?
 ✅ Character visual IDENTICAL in all sceneDescriptions?
-✅ Ability used in climax (pp.15-17)?
+✅ Ability used in climax (pp.10-12)?
 ✅ Ability discovery + practice + mastery implemented (if ability exists)?
 ✅ All content child-safe?
 ✅ sceneDescriptions in English, storyText in ${langName}?

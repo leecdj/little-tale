@@ -9,15 +9,15 @@ test("countSentences: 종결부호 그룹 카운트", () => {
   assert.equal(countSentences("   "), 0);
 });
 
-test("튼튼 빈약: 상승·시련(p5-14) 2문장 → 감점", () => {
+test("튼튼 빈약: 상승·시련(p5-9) 2문장 → 감점", () => {
   const r = validatePages([{ pageNumber: 9, storyText: "루비가 걸었어요. 빛이 났어요." }], "strong");
   const p = r.pages[0];
   assert.ok(p.issues.some((i) => i.includes("빈약")), `issues=${p.issues}`);
 });
 
-test("절정 절제: p16 과길이(7문장)+telling → 감점", () => {
+test("절정 절제: p11 과길이(7문장)+telling → 감점", () => {
   const long = "별이가 섰어요. 빛이 났어요. 바람이 불었어요. 새가 울었어요. 길이 보였어요. 발을 뗐어요. 희망이 가득했어요.";
-  const r = validatePages([{ pageNumber: 16, storyText: long }], "strong");
+  const r = validatePages([{ pageNumber: 11, storyText: long }], "strong");
   const p = r.pages[0];
   assert.ok(p.issues.some((i) => i.includes("절정")), `issues=${p.issues}`);
   assert.ok(p.qualityScore < 70, `score=${p.qualityScore}`);
