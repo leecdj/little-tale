@@ -7,16 +7,16 @@ import { getStorybookToolDefinition } from "./toolDefinition.ts";
 const pagesSchema = (t: ReturnType<typeof getStorybookToolDefinition>) =>
   (t.function.parameters.properties as { pages: { minItems: number; maxItems: number } }).pages;
 
-test("full book (no range): pages minItems/maxItems = 20 (byte-unchanged)", () => {
+test("full book (no range): pages minItems/maxItems = 15 (storyPageCount 단일 소스)", () => {
   const p = pagesSchema(getStorybookToolDefinition("ko"));
-  assert.equal(p.minItems, 20);
-  assert.equal(p.maxItems, 20);
+  assert.equal(p.minItems, 15);
+  assert.equal(p.maxItems, 15);
 });
 
-test("range [3,20]: pages minItems/maxItems = 18", () => {
-  const p = pagesSchema(getStorybookToolDefinition("ko", { start: 3, end: 20 }));
-  assert.equal(p.minItems, 18);
-  assert.equal(p.maxItems, 18);
+test("range [3,15]: pages minItems/maxItems = 13", () => {
+  const p = pagesSchema(getStorybookToolDefinition("ko", { start: 3, end: 15 }));
+  assert.equal(p.minItems, 13);
+  assert.equal(p.maxItems, 13);
 });
 
 test("range [1,2]: pages minItems/maxItems = 2 (foreground preview)", () => {

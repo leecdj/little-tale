@@ -32,9 +32,9 @@ ${themeInfo.arc5.map(act =>
 
 ### Visual Mood by Act (이미지 prompt에 반영)
 - Setup (Act 1, pp.1-3): ${themeInfo.visualMood.setup}
-- Rising (Act 2-3, pp.4-13): ${themeInfo.visualMood.rising}
-- Climax (Act 4, pp.14-17): ${themeInfo.visualMood.climax}
-- Resolution (Act 5, pp.18-20): ${themeInfo.visualMood.resolution}
+- Rising (Act 2-3, pp.4-10): ${themeInfo.visualMood.rising}
+- Climax (Act 4, pp.11-12): ${themeInfo.visualMood.climax}
+- Resolution (Act 5, pp.13-15): ${themeInfo.visualMood.resolution}
 
 ### 🎭 Masterpiece Picturebook Elements (반드시 본편 글에 반영)
 
@@ -42,7 +42,7 @@ ${themeInfo.arc5.map(act =>
 다음 중 하나를 자연스럽게 활용:
 ${openingPatternsResolved.map(p => `  - "${p}"`).join('\n')}
 
-**2. Page 20 마무리 — 명작 패턴:**
+**2. Page 15 마무리 — 명작 패턴:**
 ${closingPatternsResolved.map(p => `  - "${p}"`).join('\n')}
 
 **3. 음악적 리듬 (의성어/의태어) — ${level === 'sprout' ? '⭐ Sprout: 적극 활용' : 'Strong: 적당히 활용 + 비유와 조화'}:**
@@ -58,7 +58,7 @@ ${closingPatternsResolved.map(p => `  - "${p}"`).join('\n')}
 - 촉각: ${themeInfo.senseKeywords.touch.join(', ')}
 - 미각: ${themeInfo.senseKeywords.taste.join(', ')}
 
-**5. Climax Twist (Phase D, Act 4, pp.14-17) — 의외성/반전:**
+**5. Climax Twist (Phase D, Act 4, pp.11-12) — 의외성/반전:**
 ${themeInfo.twistPatterns.map(p => `  - "${p}"`).join('\n')}
 ※ {discovery}, {realization}, {unexpected_thing}은 outline20 beat의 구체적 내용으로 LLM이 채워.
 
@@ -75,5 +75,5 @@ ${themeInfo.lessonByAction}
 ${'─'.repeat(60)}
 ## 테마 관통 + 결말 여운 (v2 — 반드시)
 - **매 페이지가 이 테마(${theme})를 사건·행동으로 드러내야** 한다 (배경으로만 두거나 딴 세계로 새면 실패).
-- **결말(pp.18-20)**: 첫 페이지를 되울리되(circle-back) 의미가 자란 채로. 교훈 진술이 아니라 ${characterNameSubjective} 마지막 행동·장면으로 마무리하고, 조용한 여운을 남겨라.` : ''}`;
+- **결말(pp.13-15)**: 첫 페이지를 되울리되(circle-back) 의미가 자란 채로. 교훈 진술이 아니라 ${characterNameSubjective} 마지막 행동·장면으로 마무리하고, 조용한 여운을 남겨라.` : ''}`;
 }

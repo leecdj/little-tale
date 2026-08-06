@@ -68,13 +68,13 @@ test("checkEndingMoralizing passes a scene coda", () => {
 
 // ── darkest beat (log only — gameable, per panel) ──
 test("checkDarkestBeat flags celebration on the darkest page but as log severity", () => {
-  const outline = [{ page: 12, beat: "노래에 맞춰 가족이 신나게 춤을 춰요" }];
+  const outline = [{ page: 9, beat: "노래에 맞춰 가족이 신나게 춤을 춰요" }];
   const iss = checkDarkestBeat(outline);
   assert.equal(iss?.check, "darkestBeatPositive");
   assert.equal(iss?.severity, "log");
 });
 test("checkDarkestBeat passes a genuinely dark beat", () => {
-  const outline = [{ page: 12, beat: "조용한 집, 식어 버린 저녁, 엄마의 걱정 어린 얼굴" }];
+  const outline = [{ page: 9, beat: "조용한 집, 식어 버린 저녁, 엄마의 걱정 어린 얼굴" }];
   assert.equal(checkDarkestBeat(outline), null);
 });
 

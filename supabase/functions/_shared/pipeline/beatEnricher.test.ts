@@ -12,7 +12,7 @@ import {
 const mk = (page: number, beat: string, extra: Record<string, unknown> = {}) => ({
   page, beat, phase: "A", tensionLevel: 2, pageRole: "exposition", emotion: "peaceful", ...extra,
 });
-const outline20 = Array.from({ length: 20 }, (_, i) =>
+const outline20 = Array.from({ length: 15 }, (_, i) =>
   mk(i + 1, `요약 beat ${i + 1}`, i === 11 ? { pageRole: "darkest" } : {}));
 const factPack = { mustInclude: ["과일 가게야", "노래하는 포도야", "엄마 생각나", "작은 요정이야", "따뜻하게 안아줘"] };
 
@@ -39,7 +39,7 @@ test("system prompt carries the core craft rules", () => {
 test("user prompt includes every original beat text", () => {
   const { user } = buildBeatEnricherMessages(outline20, factPack);
   assert.match(user, /요약 beat 1\b/);
-  assert.match(user, /요약 beat 20\b/);
+  assert.match(user, /요약 beat 15\b/);
   assert.match(user, /과일 가게/);          // materials from factPack
 });
 
@@ -47,9 +47,9 @@ test("user prompt includes every original beat text", () => {
 test("mergeEnrichedBeats replaces ONLY beat, preserves all other fields", () => {
   const enriched = outline20.map((o) => ({ page: o.page, beat: `장면 ${o.page}` }));
   const merged = mergeEnrichedBeats(outline20, enriched);
-  assert.equal(merged.length, 20);
+  assert.equal(merged.length, 15);
   let drift = 0;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 15; i++) {
     assert.equal(merged[i].beat, `장면 ${i + 1}`);
     for (const k of Object.keys(outline20[i])) {
       if (k !== "beat" && JSON.stringify((outline20[i] as Record<string, unknown>)[k]) !== JSON.stringify((merged[i] as Record<string, unknown>)[k])) drift++;
@@ -68,7 +68,7 @@ test("mergeEnrichedBeats does not mutate the original outline", () => {
   assert.equal(JSON.stringify(outline20), before);
 });
 
-// ── sanity gate: 20 items · non-empty beats · mustInclude coverage ──
+// ── sanity gate: 15 items · non-empty beats · mustInclude coverage ──
 const goodEnriched = () => {
   const seeds = ["과일 가게 앞에서", "노래하는 포도 소리", "엄마 생각이 나", "작은 요정이 나타나", "엄마가 폭 안았다"];
   return outline20.map((o, i) => ({ page: o.page, beat: `${seeds[i % seeds.length]} — 장면 ${o.page} 동작과 감각.` }));
@@ -78,8 +78,8 @@ test("sanity passes on a well-formed enrichment covering the materials", () => {
   const r = checkEnrichSanity(merged, factPack.mustInclude);
   assert.equal(r.ok, true, r.reason);
 });
-test("sanity fails when not exactly 20 pages", () => {
-  const merged = mergeEnrichedBeats(outline20, goodEnriched()).slice(0, 19);
+test("sanity fails when not exactly 15 pages", () => {
+  const merged = mergeEnrichedBeats(outline20, goodEnriched()).slice(0, 14);
   assert.equal(checkEnrichSanity(merged, factPack.mustInclude).ok, false);
 });
 test("sanity fails when a beat is empty/whitespace", () => {
@@ -99,15 +99,15 @@ test("sanity fails when the child's materials mostly vanish (coverage < 0.6)", (
 
 // ── RANGE mode (async 2+18 split): enrich only a page range, full outline as context ──
 // Design (design-reviewer 근거): coverage 오탐을 피하려고 checkEnrichSanity의 length를 완화하지 않고,
-// 범위 enrich를 full outline에 병합한 뒤 20장 전체로 sanity를 돌린다. builder는 문맥은 full,
+// 범위 enrich를 full outline에 병합한 뒤 15장 전체로 sanity를 돌린다. builder는 문맥은 full,
 // 출력은 range만 요청. merge는 range-clamp로 범위 밖 페이지(=이미 출고된 불변 페이지)를 보호한다.
 test("range mode: user prompt asks to output ONLY the requested pages, full outline as context", () => {
   const { user } = buildBeatEnricherMessages(outline20, factPack, { start: 1, end: 2 });
   assert.match(user, /p1~p2/);            // requested range is named
   assert.match(user, /그 페이지들만/);     // output-only-range instruction
-  assert.match(user, /요약 beat 20/);      // full outline still present for plot/style context
+  assert.match(user, /요약 beat 15/);      // full outline still present for plot/style context
 });
-test("no range: still asks for all 20 (backward compatible)", () => {
+test("no range: still asks for all 15 (backward compatible)", () => {
   const { user } = buildBeatEnricherMessages(outline20, factPack);
   assert.doesNotMatch(user, /그 페이지들만/); // no range restriction
   assert.match(user, /요약 beat 1\b/);
@@ -117,7 +117,7 @@ test("no range: still asks for all 20 (backward compatible)", () => {
 // 근본은 enricher가 앞부분(priorPages)이 이미 커버한 걸 모른 채 겹치는 beat를 또 장면화하는 것.
 // enricher에 앞부분 원고를 문맥으로 주고, 겹치는 seam beat는 진전(재탕 금지)하도록 지시.
 test("range + priorPages: enricher user prompt carries foreground context + continue-not-recap", () => {
-  const { user } = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 20 }, [
+  const { user } = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 15 }, [
     { pageNumber: 1, storyText: "루미가 아기별을 발견했어요." },
     { pageNumber: 2, storyText: "루미가 아기별을 품에 안았어요." },
   ]);
@@ -131,7 +131,7 @@ test("range + priorPages: enricher user prompt carries foreground context + cont
 
 // SYSTEM(검증된 few-shot)은 불변. priorPages 없으면 USER도 foreground 블록 없음(방향 byte-동일).
 test("no priorPages: enricher user prompt has NO foreground block", () => {
-  const withRangeOnly = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 20 }).user;
+  const withRangeOnly = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 15 }).user;
   assert.doesNotMatch(withRangeOnly, /이미 확정된 앞부분/);
   const fullBook = buildBeatEnricherMessages(outline20, factPack).user;
   assert.doesNotMatch(fullBook, /이미 확정된 앞부분/);
@@ -139,7 +139,7 @@ test("no priorPages: enricher user prompt has NO foreground block", () => {
 
 test("SYSTEM prompt is unchanged whether or not priorPages are given (validated few-shot intact)", () => {
   const a = buildBeatEnricherMessages(outline20, factPack).system;
-  const b = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 20 }, [
+  const b = buildBeatEnricherMessages(outline20, factPack, { start: 3, end: 15 }, [
     { pageNumber: 1, storyText: "앞 원고." },
   ]).system;
   assert.equal(a, b); // enricher SYSTEM(검증본) 절대 불변
@@ -161,7 +161,7 @@ test("small range (foreground ≤4 pages) keeps the fast 30s timeout", () => {
   assert.equal(enrichTimeoutForRange({ start: 1, end: 4 }), 30_000); // boundary: 4 pages still small
 });
 test("large range (background 18 pages) gets a generous timeout so enrich completes (no fail-open)", () => {
-  assert.equal(enrichTimeoutForRange({ start: 3, end: 20 }), 120_000);
+  assert.equal(enrichTimeoutForRange({ start: 3, end: 15 }), 120_000);
   assert.equal(enrichTimeoutForRange({ start: 1, end: 5 }), 120_000); // boundary: 5 pages = large
 });
 test("no range (full 20-page enrich) gets the generous timeout", () => {

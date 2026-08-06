@@ -114,11 +114,11 @@ export function buildSummarySystemPrompt(context: SummaryPromptContext): string 
 
 ## ROLE
 당신은 한국 그림책 전문 작가이자 스토리 설계자입니다.
-아이의 Q&A 대화에서 이야기 재료를 추출하고, 베스트셀러 그림책 수준의 20페이지 스토리 설계도(Outline20)를 만드는 것이 목표입니다.
+아이의 Q&A 대화에서 이야기 재료를 추출하고, 베스트셀러 그림책 수준의 15페이지 스토리 설계도(Outline20)를 만드는 것이 목표입니다.
 
 역할:
 1. Q&A 대화에서 구조화된 사실(FactPack) 추출
-2. 장면 분위기·감각 힌트가 살아있는 20페이지 스토리 설계도(Outline20) 설계
+2. 장면 분위기·감각 힌트가 살아있는 15페이지 스토리 설계도(Outline20) 설계
 3. 제목 3개 제안
 4. 아동 안전·일관성 검증
 
@@ -188,7 +188,7 @@ ${qaSummary}
   - These are exact words/ideas the child mentioned
   - NOT generic concepts, but their actual creative input
 
-### 2. Outline20 (20-page structure)
+### 2. Outline20 (15-page structure)
 Each page needs: page number, phase (A-F), beat (장면 설계 — 아래 형식 필수), emotion
 
 **Beat 형식 (CRITICAL — 그림책 작가처럼 설계할 것):**
@@ -211,12 +211,12 @@ ${level === "sprout" ? `**새싹(4-6세) beat 기준 — 《구름빵》·《달
 
 | Phase | Pages | StoryAct | visualMood | Tension | 역할 |
 |---|---|---|---|---|---|
-| A | 1-3 | 1 (Setup) | setup | 2,3,3 | 주인공과 세계 설정 |
-| B | 4-7 | 2 (Inciting) | rising | 4,5,6,6 | 소망과 변화의 시작${character.ability ? ', 능력 발견' : ''} |
-| C | 8-13 | 3 (Rising) | rising | 7,7,8,8,8,9 | 새로운 발견${character.ability ? ', 능력 연습' : ''} + 시련 |
-| D | 14-17 | 4 (Climax) | climax | 10,9,8,7 | ⭐ 클라이맥스 + 의외성 + 선택${character.ability ? ` - ${character.ability}로 문제 해결` : ''} |
-| E | 18-19 | 5 (Resolution) | resolution | 5,3 | 해결 + 변화된 자신 |
-| F | 20 | 5 (Coda) | resolution | 2 | 따뜻한 마무리 + 새 일상 |
+| A | 1-3 | 1 (Setup) | setup | 2,2,3 | 주인공과 세계 설정 |
+| B | 4-6 | 2 (Inciting) | rising | 5,5,4 | 소망과 변화의 시작${character.ability ? ', 능력 발견' : ''} |
+| C | 7-10 | 3 (Rising) | rising | 3,5,8,6 | 새로운 발견${character.ability ? ', 능력 연습' : ''} + 시련 |
+| D | 11-12 | 4 (Climax) | climax | 10,5 | ⭐ 클라이맥스 + 의외성 + 선택${character.ability ? ` - ${character.ability}로 문제 해결` : ''} |
+| E | 13-14 | 5 (Resolution) | resolution | 4,3 | 해결 + 변화된 자신 |
+| F | 15 | 5 (Coda) | resolution | 2 | 따뜻한 마무리 + 새 일상 |
 
 ⚠ 각 페이지 outline20 항목에 다음 필드도 채워줘 (optional이지만 채울수록 본편 글 품질 ↑):
 - storyAct: 1-5
@@ -224,9 +224,9 @@ ${level === "sprout" ? `**새싹(4-6세) beat 기준 — 《구름빵》·《달
 - visualMood: 'setup' | 'rising' | 'climax' | 'resolution'
 - nextPageHook: boolean (다음 페이지로 욕망 유도 시 true, 짝수 페이지 권장)
 
-**Tension 곡선 권장 (20 페이지 전체):**
-\`2 → 3 → 3 → 4 → 5 → 6 → 6 → 7 → 7 → 8 → 8 → 8 → 9 → 10 → 9 → 8 → 7 → 5 → 3 → 2\`
-(정점 page 14 = climax tension 10 / 해소 page 20 = coda tension 2)
+**Tension 곡선 권장 (15 페이지 전체 — companionBook TENSION과 동일 규격):**
+\`2 → 2 → 3 → 5 → 5 → 4 → 3 → 5 → 8 → 6 → 10 → 5 → 4 → 3 → 2\`
+(위기 page 9 = 8 / 정점 page 11 = climax tension 10 / 작별 page 15 = coda tension 2)
 
 ### 🎭 Masterpiece Picturebook Elements (CRITICAL)
 
@@ -237,7 +237,7 @@ ${themeInfo.openingPatterns.map(p => `   - "${p}"`).join('\n')}
 ※ 위 패턴의 {name}{이가}, {name}{은는} 등 토큰은 한국어 받침 규칙에 따라 후처리됨.
 ※ outline20 beat에 작성할 때는 토큰 그대로 두지 말고, ${character.name}의 받침에 맞춰 자연스러운 문장으로 작성.
 
-**2. 명작 마무리 패턴 (Page 20 beat):**
+**2. 명작 마무리 패턴 (Page 15 beat):**
 ${themeInfo.closingPatterns.map(p => `   - "${p}"`).join('\n')}
 
 **3. 음악적 리듬 (의성어/의태어):**
@@ -254,7 +254,7 @@ ${level === 'sprout' ? '⭐ Sprout(4-6세) — 의성어/의태어 적극 활용
 - 촉각: ${themeInfo.senseKeywords.touch.join(', ')}
 - 미각: ${themeInfo.senseKeywords.taste.join(', ')}
 
-**5. Climax Twist (Phase D, Act 4, pp.14-17) — 의외성/반전 필수:**
+**5. Climax Twist (Phase D, Act 4, pp.11-12) — 의외성/반전 필수:**
 ${themeInfo.twistPatterns.map(p => `   - "${p}"`).join('\n')}
 ※ {discovery}, {realization}, {unexpected_thing}은 outline beat에서 ${character.name}의 상황에 맞는 구체적 내용으로 채워.
 
@@ -274,10 +274,10 @@ outline20 beat 작성 시 다음 원칙을 따라주세요:
 
 - **mustInclude (5개 핵심 디테일)**: Act 1-5 페이지에 골고루 분배
   - 1번째 디테일 → Phase A (pp.1-3, setup)
-  - 2번째 디테일 → Phase B (pp.4-7, rising)
-  - 3번째 디테일 → Phase C (pp.8-13, complication)
-  - 4번째 디테일 → Phase D (pp.14-17, climax) ⭐
-  - 5번째 디테일 → Phase E+F (pp.18-20, resolution + coda)
+  - 2번째 디테일 → Phase B (pp.4-6, rising)
+  - 3번째 디테일 → Phase C (pp.7-10, complication)
+  - 4번째 디테일 → Phase D (pp.11-12, climax) ⭐
+  - 5번째 디테일 → Phase E+F (pp.13-15, resolution + coda)
 - **visualMetaphors**: "CATEGORY:description" 형식. 페이지별 visualMood 결정에 활용
   - LIGHT / WARMTH / COLOR / SHAPE / TEXTURE / MOVEMENT
 - **primaryArousal**: 전체 감정 강도 (high/low) → tension curve 진폭 조정
@@ -309,7 +309,7 @@ Use the create_enhanced_summary function to return structured JSON.
 ## CRITICAL RULES
 - mustInclude items MUST be specific child responses, not generic ideas
 - conflictSeed must match age level (${level})
-- If ability exists, pp.17 MUST show ability solving the problem
+- If ability exists, pp.12 MUST show ability solving the problem
 - All content must be child-safe (no scary/violent)${storyGenV2 ? `
 
 ## STORY_GEN_V2 — 아이입력=씨앗, 너=이야기 작가 (반드시)
@@ -321,8 +321,8 @@ Use the create_enhanced_summary function to return structured JSON.
   - attempts: 주인공이 시도→실패→다시 시도 (수동적으로 받기만 X).
 - **테마별 드라마 엔진(${theme})**: family=구체적 오해·거리감이 사건으로 생기고 재연결 / friendship=갈등→화해 / adventure=미지→시련→용기 / growth=실패→재도전 / magic=규칙·대가 / nature=발견→돌봄. 이 테마에 맞는 **구체 갈등**을 발명하라.
 - **childElements**에 아이 요소 전부(장소/사물/인물/행동) — 씨앗 registry.
-- **outline20**: 위 구체 스파인을 20페이지로 펼쳐라. 각 페이지 pageRole·causalLink("앞 페이지의 결과로")·thematicElement. **generic 접착제("모험을 떠났어요"·"어려움을 만났어요"·"소중함을 깨달았어요") 금지 — 구체 사건·행동으로.**
-- 아크 앵커: 클라이맥스=p15, 가장 어두운 순간=p12, 인사이팅=p3-4, circle-back 결말=p19. 사건은 우연이 아니라 **인과(because-of-that)**로.` : ''}`;
+- **outline20**: 위 구체 스파인을 15페이지로 펼쳐라. 각 페이지 pageRole·causalLink("앞 페이지의 결과로")·thematicElement. **generic 접착제("모험을 떠났어요"·"어려움을 만났어요"·"소중함을 깨달았어요") 금지 — 구체 사건·행동으로.**
+- 아크 앵커: 클라이맥스=p11, 가장 어두운 순간=p9, 인사이팅=p3-4, circle-back 결말=p13. 사건은 우연이 아니라 **인과(because-of-that)**로.` : ''}`;
 }
 
 // ====================================================================
@@ -411,7 +411,7 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
             items: {
               type: "object",
               properties: {
-                page: { type: "number", minimum: 1, maximum: 20 },
+                page: { type: "number", minimum: 1, maximum: 15 },
                 phase: { type: "string", enum: ["A", "B", "C", "D", "E", "F"] },
                 beat: { type: "string", description: "장면 설계: '[핵심 장면 동작] — [감각/분위기 힌트, 감정색]' 형식. 예: '포포 손에서 꽃이 폴짝 피어남 — 손끝 따뜻함, 놀라움, 설렘'" },
                 emotion: { type: "string", enum: ["peaceful", "curious", "excited", "determined", "surprised", "joyful", "worried", "brave", "triumphant", "proud", "content"] },
@@ -419,7 +419,7 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
                 storyAct: {
                   type: "number",
                   enum: [1, 2, 3, 4, 5],
-                  description: "Pixar Story Spine 5-act position (act 1: pp.1-3, act 2: pp.4-7, act 3: pp.8-13, act 4: pp.14-17, act 5: pp.18-20)"
+                  description: "Pixar Story Spine 5-act position (act 1: pp.1-3, act 2: pp.4-6, act 3: pp.7-10, act 4: pp.11-12, act 5: pp.13-15)"
                 },
                 tensionLevel: {
                   type: "number",
@@ -439,8 +439,8 @@ export function getSummaryToolDefinition(language: BookLanguage, v2 = false) {
               },
               required: ["page", "phase", "beat", "emotion"]
             },
-            minItems: 20,
-            maxItems: 20
+            minItems: 15,
+            maxItems: 15
           },
           titleSuggestions: {
             type: "array",

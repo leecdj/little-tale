@@ -31,10 +31,10 @@ const FP = {
   childElements: ["포도", "요정"], protagonistPersonality: "용감하고 다정함",
 } as never;
 
-test("buildFactPackSection v2: 등뼈+씨앗+성격 + climax가 p15 앵커", () => {
+test("buildFactPackSection v2: 등뼈+씨앗+성격 + climax가 p11 앵커", () => {
   const out = buildFactPackSection({ factPack: FP, v2: true });
   assert.match(out, /STORY BACKBONE/);
-  assert.match(out, /p15[^\n]*가족을 다시 모음/); // climax ↔ p15 매핑
+  assert.match(out, /p11[^\n]*가족을 다시 모음/); // climax ↔ p11 매핑 (15장 앵커)
   assert.match(out, /p4[^\n]*노래하는 포도 발견/);  // inciting ↔ p4
   assert.match(out, /STORY SEEDS/);
   assert.match(out, /포도, 요정/);

@@ -54,7 +54,7 @@ export function checkForeshadowPayoff(outline: OutlineItem[]): OutlineIssue | nu
   }
   const paysOffLate = plants.some((p) => {
     const pp = p.foreshadowing?.payoffPage ?? 0;
-    return pp >= CLIMAX_PAGE - 1 && pp <= 20;
+    return pp >= CLIMAX_PAGE - 1 && pp <= 15;
   });
   if (!paysOffLate) {
     return { check: "foreshadowPayoffPlacement", severity: "gate", message: `복선이 절정 부근(p${CLIMAX_PAGE}±)에서 회수되지 않음 — payoffPage를 마지막 1/3로` };
