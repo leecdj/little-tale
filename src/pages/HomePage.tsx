@@ -565,8 +565,9 @@ const HomePage = () => {
           bg-peach/25를 칠했더니 "너무 주황" 반려). 콘텐츠 강조만 은은한 피치 계열. */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
-          <div className="text-center mb-9 sm:mb-12">
-            {/* 부제 삭제(편집장 2026-08-06) — 단계 셋이 곧 설명이다. */}
+          {/* 제목-단계 간격 +30%(36/48→48/64px, 편집장 2026-08-06) */}
+          <div className="text-center mb-12 sm:mb-16">
+            {/* 부제 삭제(편집장 2026-08-06) — 단계 넷이 곧 설명이다. */}
             <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
               우리 아이가 동화책을 만드는 과정
             </h2>
@@ -574,13 +575,15 @@ const HomePage = () => {
 
           <div className="relative">
             {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 — 섹션이 피치가 되며 선도 피치 계열 */}
-            <div className="hidden sm:block absolute top-7 left-[16.6%] right-[16.6%] h-0.5 bg-peach/40" aria-hidden />
+            <div className="hidden lg:block absolute top-7 left-[12.5%] right-[12.5%] h-0.5 bg-peach/40" aria-hidden />
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-9 sm:gap-x-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-9 sm:gap-y-10 sm:gap-x-4">
               {[
                 { num: '1', title: '이야기를 만들어요', desc: '캐릭터를 선택하고 AI 친구와 대화하며 우리 아이만의 이야기를 완성해요.', meta: '약 20분' },
                 { num: '2', title: '동화책이 완성돼요', desc: '장면마다 아름다운 그림이 담긴 우리 아이만의 동화책이 완성돼요.', meta: '자동 생성' },
                 { num: '3', title: '읽고, 듣고, 다양한 언어로 즐겨요', desc: '원하는 목소리로 읽어 주고, 선택한 언어로 완성된 동화책을 즐길 수 있어요.', meta: '5개 언어 지원' },
+                /* 4번째 = 교육 부록(편집장 카피 확정 2026-08-06 09:12). 상세는 아래 낱말놀이 섹션이 잇는다. */
+                { num: '4', title: '동화책으로 낱말을 배워요', desc: '책 전용 낱말놀이로 이야기 속 표현을 자연스럽게 익혀요.', meta: '교육 부록' },
               ].map((item, i, arr) => (
                 <div key={i} className="relative flex gap-4 sm:flex-col sm:items-center sm:text-center sm:gap-0">
                   {/* 모바일: 원을 잇는 세로 연결선 */}
@@ -590,7 +593,7 @@ const HomePage = () => {
                   {/* 번호 원 — 피치 링 + 그림자. 번호 글자는 코랄(primary) — peach-foreground는
                       흰색이라 밝은 배경 텍스트로 못 쓴다(index.css). 코랄·피치는 같은 웜 계열
                       (CTA 그라데이션이 그 한 쌍이다). */}
-                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-4 sm:ring-[5px] ring-peach/30 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-primary">
+                  <div className="relative z-10 flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-card ring-[3px] sm:ring-4 ring-peach/30 shadow-md flex items-center justify-center text-xl sm:text-2xl font-bold text-primary">
                     {item.num}
                   </div>
                   <div className="flex-1 sm:mt-4 sm:max-w-[15rem]">
