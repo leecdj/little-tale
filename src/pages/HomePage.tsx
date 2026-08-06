@@ -9,7 +9,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
 import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
-import { APPENDIX_PAGE_COUNT } from '@/lib/storyConstants';
 import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
@@ -520,7 +519,7 @@ const HomePage = () => {
             <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
               이런 동화책이 완성돼요
             </h2>
-            <p className="text-sm text-muted-foreground">아이의 상상과 선택이 담겨 세상에 하나뿐인 이야기가 됩니다.</p>
+            {/* 부제 삭제(편집장 2026-08-06) — 표지 스택이 곧 증거라 설명이 겹쳤다. */}
           </div>
           {/* 5장 유니크 클린 표지 — 스택 회전 애니메이션 유지(2026-07-30 사용자 판정). 중복 슬롯 금지. */}
           <SampleSpreadStagger images={[storybookSample5, storybookSample2, storybookSample6, storybookSample3, storybookSample7]} />
@@ -542,23 +541,13 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16 bg-sky/20">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-8 sm:mb-10">
-            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground mb-2">
-              책을 덮으면, 낱말이 남아요
+            {/* 부제 없음 — 설명은 시연이 한다(편집장 2026-08-06: 부제 삭제, 제목은 "덮어도").
+                🔴 이 섹션 카피에 "책에 나온 낱말" 금지 — 부록 낱말은 본문 추출이 아니라
+                   테마·배경 기반 선택(`selectAppendixWords`). 승인 표현은 "이 책 전용",
+                   금지어 원본 = `checkoutProduct.ts`의 `APPENDIX_WORD_BANNED_PHRASES`. */}
+            <h2 className="font-sans text-xl sm:text-2xl font-semibold text-foreground">
+              책을 덮어도, 낱말놀이가 남아요
             </h2>
-            {/* 부모에게 하는 말이다 — 이 섹션이 파는 것은 "재미"가 아니라 "남는 것"이다.
-                마지막 장이 부모 몫이라는 사실을 여기서 미리 말한다(시연 넷째 비트가 그것).
-
-                🔴 **"책에 나온 낱말"로 쓰지 말 것.** 부록 낱말은 본문에서 추출하는 게 아니라
-                   테마·배경·분기로 먼저 고른다(`selectAppendixWords`) — 그 표현은 허위 표시라
-                   결제 시트에서 이미 한 번 제거됐다(F3 · 편집장 결정 2026-08-05).
-                   이 줄이 처음엔 "내 책에 나온 낱말로"였고 검수에서 잡혔다(2026-08-06).
-                   승인된 표현은 "이 책 전용"이며, 금지어 원본은 `checkoutProduct.ts`의
-                   `APPENDIX_WORD_BANNED_PHRASES` 하나다. */}
-            {/* 🔒 장 수는 **상수 참조만** — 숫자를 문구에 복제하면 상수가 바뀔 때 랜딩만 낡는다
-                (`checkoutProduct.ts`의 가치 스택이 같은 규율을 쓴다). */}
-            <p className="text-sm text-muted-foreground break-keep">
-              이 책 전용 낱말로 노는 낱말놀이 {APPENDIX_PAGE_COUNT}장이 책 뒤에 붙어요. 마지막 장은 그 낱말을 집에서 찾아보는 시간이에요.
-            </p>
           </div>
           <AppendixDemo />
         </div>
@@ -577,12 +566,10 @@ const HomePage = () => {
       <section className="px-4 sm:px-6 py-12 sm:py-16">
         <div className="max-w-[1100px] mx-auto">
           <div className="text-center mb-9 sm:mb-12">
-            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground mb-2">
+            {/* 부제 삭제(편집장 2026-08-06) — 단계 셋이 곧 설명이다. */}
+            <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-foreground">
               우리 아이가 동화책을 만드는 과정
             </h2>
-            <p className="text-sm text-muted-foreground/70">
-              아이와 나눈 이야기가 한 권의 동화책이 돼요
-            </p>
           </div>
 
           <div className="relative">
