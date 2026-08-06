@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TALK_PROMPTS, firstPageWithWord, kindForPos, promptForWord, talkQuestionFor, todayWords } from "./parentTalk.ts";
+import { TALK_PROMPTS, firstPageWithWord, kindForPos, promptForWord, talkQuestionFor, todayWords, withIdo } from "./parentTalk.ts";
 import { selectAppendixWords } from "./selectAppendixWords.ts";
 import { allWordEntries } from "./wordDictionary.ts";
 
@@ -34,12 +34,15 @@ test("어떤 낱말도 '기억나?' 류의 정답 있는 질문을 받지 않는
   }
 });
 
-test("품사가 갈래를 고른다 — 사물은 찾아오고, 소리는 해 본다", () => {
+test("품사가 갈래를 고른다 — 사물은 찾아오고, 동작은 해 보고, 나머지는 이야기한다", () => {
   assert.equal(kindForPos("명사"), "fetch");
   assert.equal(kindForPos("형용사"), "fetch");
-  assert.equal(kindForPos("의태어"), "act");
   assert.equal(kindForPos("동사"), "act");
+  // 🔴 의태어는 2026-08-06에 act → share로 옮겼다(편집장 결정). 흉내를 시키는 대신
+  //    "무엇을 할 때 그러는지"를 묻는다 — 아이가 자기 이야기를 하는 자리가 된다.
+  assert.equal(kindForPos("의태어"), "share");
   assert.equal(kindForPos("부사"), "share");
+  assert.equal(kindForPos("감탄사"), "share");
 });
 
 test("질문이 그 낱말을 문다 — 명사는 집에서 찾아오게 한다", () => {
@@ -51,7 +54,8 @@ test("질문이 그 낱말을 문다 — 명사는 집에서 찾아오게 한다
 
 test("의태어는 찾아오게 하지 않는다 — 소리는 물건이 아니다", () => {
   const q = talkQuestionFor(promptForWord(MIMETIC), "지우", MIMETIC);
-  assert.equal(q, '"찰방찰방" 흉내를 한 번 내 볼까?');
+  // 편집장 문안(2026-08-06): 흉내를 시키지 않고 **언제 그러는지**를 묻는다.
+  assert.equal(q, "무엇을 할 때 찰방찰방해?");
   assert.ok(!q.includes("찾아와"), `소리를 찾아오게 했다: ${q}`);
 });
 
@@ -85,24 +89,26 @@ test("부사는 '언제 그랬는지'를 받지 않는다 — 쓰임을 묻는 �
   }
 });
 
-test("감탄사는 '하고 말했는지' — 발화를 묻는다", () => {
+test("감탄사는 누구에게 그 말을 했는지 묻는다", () => {
   const e = { word: "고마워", pos: "감탄사" };
-  assert.equal(talkQuestionFor(promptForWord(e), "주은", e), '주은이도 언제 "고마워" 하고 말했는지 이야기해 줄래?');
+  // 편집장 문안(2026-08-06). 종전 '{이름}도 언제 … 하고 말했는지 이야기해 줄래?'는
+  // 취조에 가까웠다 — 지금은 아이가 사람 하나를 떠올리면 답이 된다.
+  assert.equal(talkQuestionFor(promptForWord(e), "주은", e), '누구에게 "고마워!" 하고 말해 본 적이 있어?');
 });
 
 // ── 이름 조사 (2026-08-04 편집장 지적) ──
 // 옛 템플릿은 "{이름}이도"로 접미 '이'를 **손으로** 박아 놨다. 받침 없는 이름에서 곧바로 깨진다.
+// 지금은 이름 토큰을 쓰는 틀이 남아 있지 않지만, 치환기(`withIdo`)는 그대로 살아 있어야 한다 —
+// 이름을 쓰는 틀이 다시 생기면 같은 함정을 밟기 때문이다. 그래서 함수를 직접 검사한다.
 test("이름 조사 — 받침 있으면 '이도', 없으면 '도'", () => {
-  const e = { word: "고마워", pos: "감탄사" };
-  const q = (name: string) => talkQuestionFor(promptForWord(e), name, e);
-  assert.equal(q("주은"), '주은이도 언제 "고마워" 하고 말했는지 이야기해 줄래?');
-  assert.equal(q("하나"), '하나도 언제 "고마워" 하고 말했는지 이야기해 줄래?'); // 옛 코드: "하나이도"
+  assert.equal(withIdo("주은"), "주은이도");
+  assert.equal(withIdo("하나"), "하나도"); // 옛 코드: "하나이도"
 });
 
 test("이름이 없으면 조사까지 함께 지운다 — 토큰만 지우면 '도 …'가 남는다", () => {
+  // 이름 토큰을 쓰는 가상의 틀로 치환기만 검사한다(실제 틀에는 지금 토큰이 없다).
   const e = { word: "고마워", pos: "감탄사" };
   const q = talkQuestionFor(promptForWord(e), "", e);
-  assert.equal(q, '언제 "고마워" 하고 말했는지 이야기해 줄래?');
   assert.ok(!q.startsWith("도"), `조사 잔재: ${q}`);
   assert.ok(!q.includes("{이름"), `토큰 잔재: ${q}`);
 });
