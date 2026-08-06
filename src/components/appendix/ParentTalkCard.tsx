@@ -3,7 +3,6 @@ import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { promptForWord, talkQuestionFor, todayWords } from "@/lib/appendix/parentTalk";
 import { markSlotSolved, markWordSolved } from "@/lib/appendix/appendixBus";
-import { pieceColor } from "@/lib/rewardPieces";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
 
 export interface ParentTalkCardProps {
@@ -95,7 +94,7 @@ export function ParentTalkCard({
              44px은 그림 크기만으로 이미 넘는다.
         */}
         <ul className="grid grid-cols-5 gap-1.5">
-          {rows.map((r, i) => (
+          {rows.map((r) => (
             <li key={r.id} data-testid="today-word" className="min-w-0">
               <button
                 type="button"
@@ -103,20 +102,18 @@ export function ParentTalkCard({
                 aria-pressed={r.id === pickedId}
                 onClick={() => pick(r.id)}
                 className={cn(
-                  // 선은 얇게·그림자로 입체(D4-B) — 62px 카드에서 3px은 폭의 4.8%였다(`ListenAndFind` 주석).
-                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border-[1.5px] bg-card p-1 shadow-md",
-                  "transition-[border-color,box-shadow] duration-200 ease-out active:scale-[.97]",
+                  /* 🔴 중립 헤어라인 + 그림자(부록 재마감 2026-08-06 · 결정 3-A — 그림 카드의
+                     색 테두리·색 밑줄 전면 폐지). 무지개는 아래 점 하나로만 남는다(시연 규율:
+                     점·배지가 무지개의 유일한 자리). */
+                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.06] bg-card p-1 shadow-sm",
+                  "transition-[box-shadow] duration-200 ease-out active:scale-[.97]",
                   /*
                     고른 것만 링과 그림자로 도드라진다. ⚠️ 테두리를 굵히거나 `translate`로 띄우지
                     않는다 — 상자 크기가 바뀌거나 변형이 조상의 스크롤 범위에 더해지면 늘어나지
                     않는 종이 한 장에서 그대로 넘침이 된다(`ListenAndFind` 같은 자리 주석).
                   */
-                  r.id === pickedId
-                    ? "border-primary shadow-lg ring-2 ring-primary/45"
-                    : "border-border",
+                  r.id === pickedId && "shadow-md ring-2 ring-primary",
                 )}
-                /* 안 고른 카드는 아래 선만 제 무지개 색 — 다섯이 나란한 다섯으로 보이게(D1·D2). */
-                style={r.id === pickedId ? undefined : { borderBottomColor: pieceColor(i), borderBottomWidth: "3px" }}
               >
                 {/* 글자를 못 읽는 아이가 고를 수 있게 — 없으면 조용히 빠진다(글자는 남는다). */}
                 <img
@@ -127,6 +124,7 @@ export function ParentTalkCard({
                   onError={(e) => { e.currentTarget.style.display = "none"; }}
                   className={cn("w-full rounded-lg object-cover", compact ? "h-7" : "aspect-square")}
                 />
+                {/* 점·색 표식 없음 — 3차 지시 "동그라미 없애고 글자만"과 같은 규율. */}
                 <span className="w-full truncate text-center text-[11px] font-bold">{r.word}</span>
               </button>
             </li>
@@ -139,17 +137,26 @@ export function ParentTalkCard({
         장식이 되고, 부모는 이미 뜬 질문을 읽어 버린다. 안내는 부모에게 한 줄이면 족하다.
       */}
       {picked && prompt ? (
+        /*
+          🔴 **질문은 말풍선으로 선다**(결정 2-A · 2026-08-06). 랜딩 시연(`TalkBeat`)과 잠금
+             미리보기(`LockedSlotDemo` 슬롯 4) 둘 다 말풍선 대화를 약속하는데 실물만 평평한
+             색 패널이었다 — "데모는 약속이다". 갈래 이름은 pill 배지, 질문은 부모 버블
+             (왼쪽·중립 — 앱 챗 관례의 왼쪽 화자 bl 꼬리). **아이 대답 버블은 없다** —
+             그 문장은 랜딩 연출이었고, 대답하는 사람은 화면이 아니라 아이다.
+        */
         <section
           data-testid="picked-talk"
-          className={cn("flex flex-col rounded-xl bg-primary/10 px-3.5", compact ? "gap-1.5 py-2" : "gap-2 py-3")}
+          className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}
         >
           <div className="flex items-baseline gap-2">
             <span className="text-base font-extrabold">{picked.word}</span>
             {roomy && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{picked.gloss}</span>}
           </div>
-          <div>
-            <span className="block text-[10px] font-semibold text-primary">{prompt.label}</span>
-            <span className="block text-sm leading-snug">{talkQuestionFor(prompt, authorName, picked)}</span>
+          <span className="inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-primary">
+            {prompt.label}
+          </span>
+          <div className={cn("mr-8 w-fit rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3.5", compact ? "py-2" : "py-2.5")}>
+            <p className="text-sm leading-snug break-keep">{talkQuestionFor(prompt, authorName, picked)}</p>
           </div>
           {/* 못 찾은 쪽은 링크를 숨긴다 — 거짓 링크보다 없는 게 낫다 */}
           {picked.page !== null && onGoToPage && (
@@ -164,7 +171,8 @@ export function ParentTalkCard({
           )}
         </section>
       ) : (
-        <p className="rounded-xl bg-primary/8 px-3.5 py-3 text-sm text-muted-foreground">
+        /* 고르기 전 안내도 같은 말풍선 언어의 조용한 판(시연의 "다른 낱말은…" 줄과 같은 마감). */
+        <p className="w-fit rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground">
 낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.
         </p>
       )}

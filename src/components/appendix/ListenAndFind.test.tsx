@@ -259,11 +259,15 @@ test('빈칸은 잠깐 비어 있다가 채워진다 — 곧바로 채우면 낱
   try {
     const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} pages={PAGES} />);
     pickText(container, '시냇물');
+    /* 잉크 채움 구조(시연 4차 이식) — 상태는 빈칸의 data-filled, 글자색은 안쪽 낱말 스팬이 진다. */
     const blank = () => container.querySelector('[data-testid="cloze-blank"]')!;
-    expect(blank().className).toContain('text-transparent');
+    const word = () => container.querySelector('[data-testid="cloze-word"]')!;
+    expect(blank().getAttribute('data-filled')).toBe('false');
+    expect(word().className).toContain('text-transparent');
     act(() => { vi.advanceTimersByTime(600); });
-    expect(blank().className).not.toContain('text-transparent');
-    expect(blank().className).toContain('bg-primary/25');
+    expect(blank().getAttribute('data-filled')).toBe('true');
+    expect(word().className).not.toContain('text-transparent');
+    expect(word().className).toContain('text-book-dialogue');
   } finally {
     vi.useRealTimers();
   }

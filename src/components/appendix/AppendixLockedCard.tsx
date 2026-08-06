@@ -3,7 +3,6 @@ import type { AppendixSlot } from "@/lib/appendix/appendixJourney";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { WordArtZoom } from "./WordArtZoom";
 import { LockedSlotDemo } from "./LockedSlotDemo";
-import { pieceColor } from "@/lib/rewardPieces";
 import { DIGITAL_PRICE_LABEL } from "@/lib/checkoutProduct";
 
 export interface AppendixLockedCardProps {
@@ -58,13 +57,14 @@ export function AppendixLockedCard({
            5칸 그리드는 칸 폭이 페이지를 따라 줄어들 뿐 줄이 접히지 않는다.
       */}
       <ul className={cn("grid shrink-0 grid-cols-5 items-center", roomy ? "gap-2.5" : "gap-1.5")}>
-        {five.map((w, i) => (
+        {five.map((w) => (
           <li
             key={w.id}
             data-testid="locked-word-art"
             className="relative aspect-square rounded-xl"
           >
-            <WordArtZoom wordId={w.id} word={w.word} className="h-full w-full" borderColor={pieceColor(i)} />
+            {/* 조각색 테두리는 폐지(결정 3-A · 2026-08-06 — 그림 카드도 중립 헤어라인 전면). */}
+            <WordArtZoom wordId={w.id} word={w.word} className="h-full w-full" />
           </li>
         ))}
       </ul>
