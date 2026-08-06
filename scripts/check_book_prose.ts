@@ -117,6 +117,26 @@ export function checkProse(input: {
       out.push({ level: "BLOCK", gate: "조력자 조기 등장", detail: `p${i + 1}에 %HELPER% — 조력자 합류는 p5(결심)부터` });
     }
   }
+  // 세션 임시 스크립트로 돌리던 구조 재감사의 코드화(게이트 구조화 2026-08-06). 늦은 합류·부재는
+  // 새 저작에서만 나는 사고라 WARN — 기존 48권 계약(p5)과 다르면 사람이 본다.
+  const firstHelper = pages.findIndex((p) => p.includes("%HELPER")) + 1;
+  if (firstHelper !== 5) {
+    out.push({ level: "WARN", gate: "조력자 합류", detail: firstHelper === 0 ? "조력자 미등장 — 전 48권은 p5 합류" : `첫 등장 p${firstHelper} — 전 48권은 p5` });
+  }
+
+  // ── WARN. 시그니처 의식 반복 (§5 반복 엔진 — 프록시라 차단하지 않는다) ──
+  // 베스트(모험 s0A)의 흐름 원천 = 구호가 시도 축(p4→p8→p11)에서 점층 반복. 반복 구호가
+  // 아예 없으면 시그니처 엔진이 씻겨 나갔을 신호다.
+  const quoteCount = new Map<string, number>();
+  for (const p of pages) {
+    for (const q of p.match(/[“"][^”"]{4,25}[”"]/g) ?? []) {
+      const k = q.replace(/[“”"!?.,\s]/g, "");
+      if (k.length >= 5) quoteCount.set(k, (quoteCount.get(k) ?? 0) + 1);
+    }
+  }
+  if (![...quoteCount.values()].some((c) => c >= 2)) {
+    out.push({ level: "WARN", gate: "의식 반복", detail: "반복 구호 0개 — 시그니처 엔진(§5) 확인" });
+  }
 
   // ── BLOCK 2-b. 조력자 신체·소지품 지목 금지 ──
   // %HELPER_%는 **시드마다 2종 중 아이가 고른 것**으로 치환된다(helperPairForSeed).
