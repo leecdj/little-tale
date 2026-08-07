@@ -230,7 +230,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
         </div>
       ) : (
         /* 흩어진 조각 — 놓인 것은 자리를 지키되 흐려진다(사라지면 몇 개였는지 잊는다) */
-        <ul className="flex shrink-0 flex-wrap justify-center gap-2">
+        /*
+          🔴 6음절(바스락바스락 등)은 폰에서 조각 줄이 두 줄(120px)로 접혀 **페이지를 32px
+             뚫었다**(실측 2026-08-07 · nature/큰 나무/분기 B). 조각이 6개면 틈과 폭을 한
+             치수 접어 한 줄(56px)에 세운다 — 조각 폭 46px은 여전히 터치 하한(44px) 위다.
+        */
+        <ul className={cn("flex shrink-0 flex-wrap justify-center",
+          !roomy && pieces.length >= 6 ? "gap-1.5" : "gap-2")}>
           {pieces.map((p) => (
             <li key={p.id}>
               <button
@@ -245,8 +251,10 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
                   /* 🔴 색 테두리 + 베벨 → **중립 헤어라인 + 그림자**(부록 재마감 2026-08-06).
                      조각 자체는 무색이다 — 색은 조각이 **제 빈칸에 앉는 순간** 그 자리 채움으로
                      켜진다(위 빈칸 줄). 무지개를 두 곳에 두면 어느 쪽이 진행인지 흐려진다. */
-                  "grid place-items-center rounded-xl border border-black/[0.06] px-3 font-extrabold",
-                  roomy ? "h-16 min-w-[3.75rem] text-2xl" : "h-14 min-w-[3.25rem] text-xl",
+                  "grid place-items-center rounded-xl border border-black/[0.06] font-extrabold",
+                  roomy ? "h-16 min-w-[3.75rem] px-3 text-2xl"
+                    : pieces.length >= 6 ? "h-14 min-w-[2.9rem] px-2 text-xl"
+                    : "h-14 min-w-[3.25rem] px-3 text-xl",
                   "bg-card shadow-sm transition-transform duration-200 ease-out active:scale-[.96]",
                   p.placed && "opacity-30",
                   // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)
