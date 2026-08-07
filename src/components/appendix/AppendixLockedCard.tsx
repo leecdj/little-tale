@@ -102,7 +102,10 @@ export function AppendixLockedCard({
           책이랑 같이 열기 · {DIGITAL_PRICE_LABEL}
         </button>
         <p className="text-center text-[11px] leading-snug text-muted-foreground break-keep">
-          남은 {lockedPageCount}쪽이랑 낱말놀이 {lockedCount}개가 한 번에 열려요
+          {/* 남은 쪽 0일 때 "남은 0쪽이랑"이 서던 것 방지(신선한 눈 QA 2026-08-07) — 수량이 없으면 세지 않는다. */}
+          {lockedPageCount > 0
+            ? <>남은 {lockedPageCount}쪽이랑 낱말놀이 {lockedCount}개가 한 번에 열려요</>
+            : <>낱말놀이 {lockedCount}개가 한 번에 열려요</>}
         </p>
       </div>
       {/* 슬롯 이름은 셸 머리글이 이미 말한다 — 화면에 또 쓰지 않고 보조기기에만 남긴다. */}

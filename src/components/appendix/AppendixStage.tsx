@@ -126,7 +126,9 @@ export const AppendixStage = forwardRef<HTMLDivElement, AppendixStageProps>(
                   lit || state === "now" ? "text-foreground" : "text-foreground/80",
                   /* ⚠️ 손가락 자리는 **레이아웃 밖에서** 넓힌다. 칸은 40px인데(실측) 44px 최소치를
                      `min-h`로 맞추면 세로가 4px 자라고, 폰에서는 그 4px이 활동을 페이지 밖으로
-                     민 전례가 두 번 있다. `::after`는 자리를 안 먹으면서 누를 곳만 넓힌다. */
+                     민 전례가 두 번 있다. `::after`는 자리를 안 먹으면서 누를 곳만 넓힌다.
+                     (이 돌출은 overflow-visible 위에 그려질 뿐 페이지 넘침이 아니다 — fit-badge가
+                      흡수 상자만 재도록 정련된 근거 사례 · 2026-08-07) */
                   acts && "after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
                   acts && "cursor-pointer active:scale-[.97]",
                 )}

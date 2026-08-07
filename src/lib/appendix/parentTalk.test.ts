@@ -39,7 +39,7 @@ test("품사가 갈래를 고른다 — 사물은 찾아오고, 동작은 해 �
   assert.equal(kindForPos("형용사"), "fetch");
   assert.equal(kindForPos("동사"), "act");
   // 🔴 의태어는 2026-08-06에 act → share로 옮겼다(편집장 결정). 흉내를 시키는 대신
-  //    "무엇을 할 때 그러는지"를 묻는다 — 아이가 자기 이야기를 하는 자리가 된다.
+  //    "어떤 것이 그런지"를 묻는다 — 상태어·행동어 모두 성립하는 틀(QA 2026-08-07).
   assert.equal(kindForPos("의태어"), "share");
   assert.equal(kindForPos("부사"), "share");
   assert.equal(kindForPos("감탄사"), "share");
@@ -55,7 +55,7 @@ test("질문이 그 낱말을 문다 — 명사는 집에서 찾아오게 한다
 test("의태어는 찾아오게 하지 않는다 — 소리는 물건이 아니다", () => {
   const q = talkQuestionFor(promptForWord(MIMETIC), "지우", MIMETIC);
   // 편집장 문안(2026-08-06): 흉내를 시키지 않고 **언제 그러는지**를 묻는다.
-  assert.equal(q, "무엇을 할 때 찰방찰방해?");
+  assert.equal(q, "어떤 것이 찰방찰방해?");
   assert.ok(!q.includes("찾아와"), `소리를 찾아오게 했다: ${q}`);
 });
 

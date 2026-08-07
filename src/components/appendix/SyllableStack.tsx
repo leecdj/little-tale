@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
@@ -63,20 +63,25 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
   }, [state, done, slotIndex]);
 
   const onTap = useCallback((pieceId: string) => {
-    setState((prev) => {
-      if (!prev) return prev;
-      const next = tapPiece(prev, pieceId);
-      if (next === prev) return prev;
-      const advanced = next.filled > prev.filled;
-      if (advanced && isStackDone(next)) {
-        // 불변식 1 — 완성은 소리로도 말한다. 낱말 1회만(뜻은 글자로 아래 뜬다 · §5 한 사건에 한 소리).
-        void play(next.word.word);
-        markWordSolved(slotIndex, next.word.id);
-        setActiveWord(slotIndex, null);
-      }
-      return next;
-    });
-  }, [play, slotIndex]);
+    // updater는 순수하게 — 부수효과(낭독·진행 버스)는 아래 완성 effect가 진다.
+    setState((prev) => (prev ? tapPiece(prev, pieceId) : prev));
+  }, []);
+
+  /**
+   * 완성 부수효과 — 낱말 1회 낭독(불변식 1 · §5 한 사건에 한 소리) + 진행 기록.
+   * 🔴 종전엔 setState **updater 안**에서 진행 버스를 갱신해 "Cannot update a component
+   *    (AppendixStage) while rendering a different component" 콘솔 오류가 났다
+   *    (신선한 눈 QA 실측 2026-08-07). effect로 옮기면 렌더 밖에서 안전하게 흐른다.
+   *    낱말당 1회 가드 — done은 다음 낱말로 넘어가기 전까지 참으로 남아 있다.
+   */
+  const doneWordRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!state || !done || doneWordRef.current === state.word.id) return;
+    doneWordRef.current = state.word.id;
+    void play(state.word.word);
+    markWordSolved(slotIndex, state.word.id);
+    setActiveWord(slotIndex, null);
+  }, [state, done, slotIndex, play]);
 
   /** 다음 낱말로 — 마지막이면 이 장을 닫는다(다른 장의 `다음` 버튼과 같은 규율). */
   const goNext = useCallback(() => {
@@ -141,7 +146,9 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
                    (실측 2026-08-06 +19px). 세운 낱말은 바로 아래 패널이 글자로 다시 말한다.
                    좁은 폰은 표시 전용 칸이라 한 치수 더(h-9) — 터치 하한과 무관하다. */
                 roomy ? "h-16 min-w-[3.5rem] px-2 text-3xl"
-                  : narrow || done ? "h-9 min-w-[2rem] px-1 text-base" : "h-11 min-w-[2.4rem] px-2 text-lg",
+                  : narrow ? "h-9 min-w-[2rem] px-1 text-base"
+                  : done ? "h-9 min-w-[2.1rem] px-2 text-base"
+                  : "h-11 min-w-[2.4rem] px-2 text-lg",
                 "transition-[background-color] duration-200 ease-out",
               )}
               style={{
@@ -167,7 +174,8 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
           치수는 형제(슬롯 1·2) 주인공 스피커의 한 치수 아래 — 여기의 첫째 단서는 그림이다.
         */}
         {(roomy || !done) && (
-          <li className="grid place-items-center">
+          /* 빈칸 줄과 한 뼘 띄운다(QA "5번째 빈칸처럼 읽힌다") — 채움 원형·색이 이미 다르고, 틈이 그 구분을 마저 말한다. */
+          <li className={cn("grid place-items-center", roomy ? "pl-2" : "pl-1.5")}>
             <button
               type="button"
               data-testid="speak"

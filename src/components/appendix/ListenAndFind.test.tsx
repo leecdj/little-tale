@@ -63,6 +63,17 @@ test('보상 화면에 듣기 버튼이 있다 — 문장이 없으면 낱말을
   expect(playSpy).toHaveBeenCalledWith('시냇물');
 });
 
+test('보상 듣기 주력 경로 — 책 문장을 스토리 스코프로 읽어준다(P0-4)', () => {
+  const { container } = render(
+    <ListenAndFind questions={QS} pages={[{ number: 3, content: '졸졸졸 시냇물이 흘렀어요.' }]}
+      tts={{ storyId: 's1', childName: '지우' }} />,
+  );
+  pickText(container, '시냇물');
+  playSpy.mockClear();
+  fireEvent.click(container.querySelector('[data-testid="reward-speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('졸졸졸 시냇물이 흘렀어요.', { scoped: true });
+});
+
 test('보상 듣기 — 슬롯 2 폴백은 뜻을 읽어준다', () => {
   const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
   pickText(container, '시냇물');
