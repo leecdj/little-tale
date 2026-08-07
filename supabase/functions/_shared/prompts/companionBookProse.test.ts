@@ -17,19 +17,41 @@ const outFor = (theme: string, seed: number, bi: 0 | 1) => {
 //  (2) 짧은 체언 감탄(예: "이제 정말 준비 끝!")으로 끝날 때 — 시중 그림책 리듬 장치, 존댓말 서술은 그 앞에 있다.
 const JOND_END = /(요|죠|답니다|습니다|입니다|랍니다)[.!?"']*$/;
 const narrationEnd = (s: string): string => {
-  // [15장 전환 2026-08-04] 꼬리 대사를 **끝까지** 걷어낸다. 옛 구현은 한 줄만 벗겨서,
-  // 절정 페이지처럼 대사가 두 줄 연속이면(`"내가 해냈어!"` / `"해냈다!"`) 남은 대사를
-  // 서술문으로 오인해 반말로 판정했다. 규칙의 뜻은 "마지막 **서술문**을 본다"이다.
-  let noQuote = s.trim();
-  for (;;) {
-    const stripped = noQuote.replace(/\s*["'“”「『][^"'“”」』]*["'”」』][.!?]*\s*$/, "").trim();
-    if (stripped === noQuote) break;
-    noQuote = stripped;
+  // [v4 2026-08-07] 줄 단위 + 따옴표 짝 추적으로 재작성. 구 구현의 두 구멍:
+  //  (1) 여러 줄에 걸친 한 대사(`"하나, 둘, 셋!` ⏎ `영차!"`)를 못 걷어 서술로 오인.
+  //  (2) 효과음·감탄 초단문("쏙." · "어라?" · "저 위!")이 v4 리듬 낙차의 정식 장치가 됐는데
+  //      `!` 종결만 면제해 `.`·`?` 초단문을 반말 서술로 오판.
+  // 규칙의 뜻은 그대로다: 페이지의 마지막 **서술문**이 존댓말인가.
+  const lines = s.trim().split("\n").map((l) => l.trim()).filter(Boolean);
+  // 따옴표 짝을 앞에서부터 추적 — 홀수 상태에서 끝나는 줄과 그 다음 닫힘까지는 전부 대사.
+  let open = false;
+  const isDialogue: boolean[] = lines.map((l) => {
+    const wasOpen = open;
+    const q = (l.match(/["“”]/g) ?? []).length;
+    if (q % 2 === 1) open = !open;
+    return wasOpen || /^["'“「『]/.test(l);
+  });
+  // 서술문이 아닌 조각은 판정을 그 앞 서술로 넘긴다:
+  //  (a) `!` 종결 감탄·효과음 훅("그때 바람이 휙!") — 구 구현부터 있던 면제(길이 무관)
+  //  (b) 어미 없는 초단문("쏙." · "어라?" · "저 위!") — v4 리듬 낙차 장치
+  const isInterjection = (l: string): boolean => {
+    const raw = l.trim();
+    if (/!$/.test(raw) && !JOND_END.test(raw)) return true;
+    const t = raw.replace(/[.!?…~]+$/, "").trim();
+    return t.length <= 6 && !/[가-힣](다|요|죠|네|자|어|아|지|해|워|래|야)$/.test(t);
+  };
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (isDialogue[i] || isInterjection(lines[i])) continue;
+    // 한 줄 안에 여러 문장이면 끝의 감탄 조각("… 웃었어요. 하하!")을 걷고 마지막 서술문로.
+    const parts = lines[i].split(/(?<=[.!?])\s+/);
+    for (let j = parts.length - 1; j >= 0; j--) {
+      if (isInterjection(parts[j])) continue;
+      return parts[j];
+    }
+    return lines[i];
   }
-  const parts = (noQuote || s.trim()).split(/(?<=[.!?])\s+/);
-  let i = parts.length - 1;
-  if (i > 0 && !JOND_END.test(parts[i].trim()) && /!$/.test(parts[i].trim())) i -= 1;
-  return parts[i] ?? "";
+  // 서술문이 하나도 없는 쪽(전부 대사·효과음)은 존댓말 판정 대상이 없다 — 통과 문자열 반환.
+  return "통과예요.";
 };
 
 for (const theme of THEMES) {
