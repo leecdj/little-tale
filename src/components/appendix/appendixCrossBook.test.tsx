@@ -43,7 +43,10 @@ const leaves = (wordSet: AppendixWordSet) => buildAppendixLeaves({
   hasPaid: true, onPayClick: () => {},
 });
 
-afterEach(() => { cleanup(); resetAppendixProgress(); sessionStorage.clear(); });
+// [PRD-P1-002 2026-08-08] 저장소가 localStorage로 바뀌었다 — sessionStorage를 비우면
+// 진행 저장본이 **테스트 사이에 살아남아** 다음 케이스를 오염시킨다(이 파일이 검증하는
+// "책이 바뀌면 진행을 물려받지 않는다"가 바로 그 오염에 취약하다).
+afterEach(() => { cleanup(); resetAppendixProgress(); localStorage.clear(); });
 
 /**
  * ⚠️ 컨테이너에는 **네 장이 한꺼번에** 들어 있다(react-pageflip이 리프를 전부 상주시키는

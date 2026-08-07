@@ -137,19 +137,28 @@ export function resetAppendixProgress(): void {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
- * 세션 복구 (감사 EXP-P1-005 · 2026-08-06)
+ * 진행 복구 (감사 EXP-P1-005 · 2026-08-06 → 기기 영속 2026-08-08)
  *
  * 🔴 **새로고침 한 번에 스무 번의 상호작용이 사라졌다.** 진행은 메모리에만 있었고
  *    (`grep -rn "localStorage|supabase" src/lib/appendix/` → 0건) 스펙은 "진행도 영속 = 비목표"
  *    라고 적었다. 그 판단은 설계 시점(5장 × 5문항, 아직 구현 전)에는 타당했지만 지금 부록은
  *    **4장 × 5낱말 = 20회**이고, 4~8세는 앱을 벗어났다 돌아오는 일이 잦다. 잃는 양이 커졌다.
  *
- * DB까지 가지 않는 이유: 세션 안에서 되살아나면 충분하고, DB는 스키마·RLS·삭제권이 딸려 온다.
- * `sessionStorage`는 탭을 닫으면 사라지므로 "재방문 시 초기화"라는 스펙의 비목표도 지켜진다.
+ * 🔴 **`sessionStorage` → `localStorage` (production 2회차 PRD-P1-002 · 편집장 A안 2026-08-08).**
+ *    위 논리를 세션 경계에서 멈출 이유가 없었다 — **탭을 닫는 것은 새로고침보다 흔한데**
+ *    (아이는 앱을 껐다 켠다) 잃는 양은 똑같다. 부록은 미니게임과 달리 **결제한 책의 일부**로
+ *    팔리고, 아이에게 모은 낱말은 수집물이다. "산 책의 놀이가 다음 날 처음부터"는 게임이
+ *    리셋되는 것과 다른 종류의 기대 위반이다. → 옛 "재방문 시 초기화"는 **의도적으로 폐기**한다.
+ *
+ * DB(B안)까지 가지 않는 이유: 스키마·RLS·삭제권이 딸려 온다. 같은 기기에서 되살아나면 충분하다.
+ *    ⚠️ 저장은 계정이 아니라 **기기**에 붙는다 — 폰을 바꾸면 사라진다. 계정 간 이동이 실제
+ *       문제로 관측되면 그때 DB로 올린다.
  *
  * ⚠️ **키에 책 id가 들어간다.** 안 그러면 FLOW-P0-001(두 번째 책이 첫 책의 진행을 물려받는
- *    사고)을 저장소가 되살린다 — 그 버그를 디스크에 굳히는 셈이다.
- * ⚠️ 저장에 담는 것은 **id뿐**이다(낱말 id·슬롯 번호). 아이 이름·문장은 담지 않는다.
+ *    사고)을 저장소가 되살린다 — 그 버그를 디스크에 굳히는 셈이다. 수명이 길어진 지금은
+ *    이 규칙이 선택이 아니라 필수다(세션과 달리 **지우지 않으면 남는다**).
+ * ⚠️ 저장에 담는 것은 **id뿐**이다(낱말 id·슬롯 번호). 아이 이름·문장은 담지 않는다 —
+ *    같은 이유로 더 엄격해졌다. 개인정보 처리방침의 "최소 수집"과 같은 축이다.
  * ───────────────────────────────────────────────────────────────────────────── */
 
 const SAVE_PREFIX = "lt-apx-progress-";
@@ -164,15 +173,28 @@ function persist(storyId: string | null): void {
       solvedWordsBySlot: state.solvedWordsBySlot,
       solvedSlots: state.solvedSlots,
     };
-    sessionStorage.setItem(SAVE_PREFIX + storyId, JSON.stringify(payload));
-  } catch { /* 저장 실패 = 복구 불가. 활동 자체는 그대로 돈다 */ }
+    localStorage.setItem(SAVE_PREFIX + storyId, JSON.stringify(payload));
+  } catch { /* 저장 실패(사파리 프라이빗·용량 초과) = 복구 불가. 활동 자체는 그대로 돈다 */ }
+}
+
+/**
+ * 그 책의 저장본을 지운다 — **책 삭제 경로가 부른다**(`deleteStoryEverywhere`).
+ *
+ * `localStorage`로 옮기면서 생긴 의무다: 세션 저장 시절엔 탭을 닫으면 저절로 사라졌지만
+ * 이제는 지우지 않으면 **없는 책의 진행이 기기에 영구히 남는다.**
+ * 멱등하다 — 없는 키를 지워도 무해하다.
+ */
+export function clearAppendixProgressFor(storyId: string): void {
+  try {
+    localStorage.removeItem(SAVE_PREFIX + storyId);
+  } catch { /* 저장소 접근 실패는 무해 — 지울 것도 못 읽는 상태다 */ }
 }
 
 /** 지금 진행을 어느 책에 저장할 것인가 — 호출부가 한 번 알려주면 그 뒤로는 버스가 알아서 쓴다. */
 let boundStoryId: string | null = null;
 
 /**
- * 새로고침 뒤 그 책의 진행을 되살린다. **책이 바뀌면 되살리지 않고 비운다**(FLOW-P0-001).
+ * 새로고침·재방문 뒤 그 책의 진행을 되살린다. **책이 바뀌면 되살리지 않고 비운다**(FLOW-P0-001).
  *
  * 반환값은 되살렸는지 여부 — 호출부가 로그·테스트에서 쓸 수 있다.
  */
@@ -181,7 +203,7 @@ export function restoreAppendixProgress(storyId: string | null): boolean {
   resetAppendixProgress();
   if (!storyId) return false;
   try {
-    const raw = sessionStorage.getItem(SAVE_PREFIX + storyId);
+    const raw = localStorage.getItem(SAVE_PREFIX + storyId);
     if (!raw) return false;
     const parsed = JSON.parse(raw) as Partial<Saved>;
     // ⚠️ 형태를 믿지 않는다 — 저장본은 옛 버전일 수 있다(슬롯 5장 시절 등).

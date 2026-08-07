@@ -5,6 +5,29 @@
  * 안 되는" 가짜 통과를 만든다. 실패를 보고 한 줄씩 늘리는 게 맞다.
  */
 
+// localStorage — 이 실행 환경엔 **없다**. 러너가 직접 알려준다:
+// "localStorage is not available because --localstorage-file was not provided".
+// `sessionStorage`는 있는데 이것만 없어서, 부록 진행을 기기 영속으로 올리자
+// appendixCrossBook 테스트 6개가 `Cannot read properties of undefined`로 죽었다
+// (PRD-P1-002 · 2026-08-08).
+//
+// ⚠️ 이 폴리필은 위 원칙이 경계하는 "가짜 통과"에 해당하지 않는다 — localStorage는
+//    모든 실브라우저에 있고, **없는 쪽이 테스트 환경**이다. 실기기에서 되는 것을
+//    테스트에서도 되게 만드는 것이지, 없는 능력을 있는 척하는 게 아니다.
+// 실물과 같은 계약으로: 키·값은 문자열로 강제, 없는 키는 null.
+if (typeof globalThis.localStorage === "undefined") {
+  const mem = new Map<string, string>();
+  const store: Storage = {
+    get length() { return mem.size; },
+    key: (i: number) => Array.from(mem.keys())[i] ?? null,
+    getItem: (k: string) => (mem.has(String(k)) ? mem.get(String(k))! : null),
+    setItem: (k: string, v: string) => { mem.set(String(k), String(v)); },
+    removeItem: (k: string) => { mem.delete(String(k)); },
+    clear: () => { mem.clear(); },
+  };
+  Object.defineProperty(globalThis, "localStorage", { value: store, configurable: true });
+}
+
 // 레이아웃 API — jsdom엔 레이아웃 엔진이 없어 아예 정의돼 있지 않다.
 // (BookCreationCard가 스텝 전환 시 카드 상단으로 스크롤한다.)
 if (!Element.prototype.scrollIntoView) {
