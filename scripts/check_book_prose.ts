@@ -36,9 +36,14 @@ const ARCHAIC = ["사뿐히", "살포시", "은은하게", "고즈넉", "나부�
 /** 직유·추측 종결 — 4~8세에겐 장면을 한 겹 멀게 한다. */
 const HEDGE = /[가-힣]+처럼\s|것 같았어요|같았답니다|듯했어요/g;
 
+/** 곡선 따옴표를 직선으로 — 분석 전용, 원문은 불변. 신판 산문이 곡선(“ ”)과 직선을
+ * 혼용하는데 게이트 정규식은 직선만 알아서 곡선 대사 전부가 서술로 오분류됐다
+ * (2026-08-07 실사고 — 40/48권 "대사 없는 쪽" 오탐 + 존댓말·어미·후렴 면제 무력화). */
+export const normalizeQuotes = (s: string) => s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+
 /** 종결 어미 분류. 대사 줄은 별도. */
 export function endingForm(line: string): string {
-  const s = line.trim();
+  const s = normalizeQuotes(line.trim());
   if (/^[""'"]/.test(s)) return "대사";
   const t = s.replace(/[.!?…""'"]+$/g, "");
   if (/답니다$/.test(t)) return "답니다";
@@ -68,7 +73,8 @@ export function checkProse(input: {
   pages: string[];      // p1..pN
   label?: string;
 }): Finding[] {
-  const { theme, background, branch, pages } = input;
+  const { theme, background, branch } = input;
+  const pages = input.pages.map(normalizeQuotes);
   const out: Finding[] = [];
   const full = pages.join("\n");
   const lines = pages.flatMap(linesOf);
@@ -349,7 +355,8 @@ export function checkProse(input: {
  * 13장(회수)만 본다 — 여기는 각 책이 **제 감정을 착지시키는** 자리라 겹치면 템플릿으로 읽힌다.
  * p1·p2·p7·p14·p15는 같은 시드 안에서 **일부러** 공유하므로 대상이 아니다.
  */
-export function checkCorpus(books: Array<{ label: string; pages: string[] }>): Finding[] {
+export function checkCorpus(rawBooks: Array<{ label: string; pages: string[] }>): Finding[] {
+  const books = rawBooks.map((b) => ({ ...b, pages: b.pages.map(normalizeQuotes) }));
   const byOpener = new Map<string, string[]>();
   for (const b of books) {
     const first = (b.pages[12] ?? "").split("\n")[0]?.trim();

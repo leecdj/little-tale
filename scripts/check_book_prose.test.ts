@@ -76,6 +76,19 @@ test("endingForm — 대사와 서술을 가른다", () => {
   assert.equal(endingForm("뽁."), "기타");
 });
 
+test("endingForm — 곡선 따옴표 대사도 대사다 (2026-08-07 신판 40권 오분류 실사고)", () => {
+  assert.equal(endingForm("“거기 누구 있어요?”"), "대사");
+  assert.equal(endingForm("‘꼭 도와줄 거야!’"), "대사");
+  assert.equal(endingForm("소리가 났어요.”"), "어요", "끝에 붙은 곡선 닫는따옴표는 어미 판정을 막지 않는다");
+});
+
+test("따옴표 모양(곡선/직선)이 판정을 바꾸지 않는다 — 대사 없는 쪽 동일", () => {
+  const toCurly = (p: string) => p.replace(/"([^"]*)"/g, "“$1”");
+  const straight = checkProse(base).filter((f) => f.gate === "대사 없는 쪽");
+  const curly = checkProse({ ...base, pages: base.pages.map(toCurly) }).filter((f) => f.gate === "대사 없는 쪽");
+  assert.deepEqual(curly, straight, "곡선 따옴표 대사를 침묵으로 오판하면 안 된다");
+});
+
 test("linesOf — 저작된 줄바꿈이 호흡의 단위다", () => {
   assert.deepEqual(linesOf("사각.\n사각.\n가까워졌어요."), ["사각.", "사각.", "가까워졌어요."]);
   assert.equal(linesOf("한 줄. 두 줄.").length, 2, "줄바꿈이 없으면 문장부호로 나눈다");
