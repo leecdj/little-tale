@@ -293,8 +293,13 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * (`docs/audits/2026-08-07-production-2.md`). 1회차(08-01) 이후 교체된 표면만 봤다
  * (부록 신설 · 15장 전환 · 비동기 미리보기). **P0 0건** — 새 표면에 복구 경로가 이미
  * 깔려 있었다. 남은 것은 15장 전환의 죽은 상수 1건(P1).
+ *
+ * 29 → 30 (2026-08-08): **편집장 지시 런칭 전 감사 3종의 마지막 — child-safety**
+ * (`docs/audits/2026-08-08-child-safety.md`). 31개 감사 중 유일하게 한 번도 안 돌린 것이었다.
+ * P0 8건 — moderation 6계층 중 3개 부재 · 안전 차단을 최대 24회 재시도 · 차단 사실이
+ * 아무 데도 도달 안 함 · BACKLOG의 "안전 judge 실행만 남음"이 사실이 아님(채점 기준 부재).
  */
-export const AUDIT_BUDGET = 29;
+export const AUDIT_BUDGET = 30;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
