@@ -37,6 +37,14 @@ export class AppErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // 콘솔에는 원문 그대로 — 화면에만 안 내보낸다
     console.error("[AppErrorBoundary]", error, info.componentStack);
+    // [OBS-P0-003] 이 화면(흰 화면 대체)이 뜬 세션을 계기판에서 센다 — 3rd-party 에러
+    // 추적이 0건이라 이게 유일한 크래시 가시성이다. 단계 이름만 나간다(PII 0).
+    // ⚠️ 정적 import 금지: 여긴 크래시 문맥이다 — 계측 모듈(supabase client 포함)이
+    // 어떤 상태로 죽어 있든 boundary 렌더와 복구 버튼은 살아야 한다. 계측은 덤이고
+    // 화면이 본체다.
+    void import("@/lib/funnelClient")
+      .then((m) => m.trackFunnel("error_shown"))
+      .catch(() => {});
   }
 
   private handleRetry = () => {

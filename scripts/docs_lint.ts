@@ -272,8 +272,13 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * (`docs/audits/2026-08-06-appendix-flow.md`). 동결을 푸는 게 아니라 **한 건만** 늘린다 —
  * 그 감사가 P0 셋을 찾았고(두 번째 책 부록 잠김 · 낱말↔책 분기 불일치 · 계측 0),
  * 그중 둘은 같은 브랜치에서 고쳤다. 다음 감사는 다시 이 줄을 올려야 한다.
+ *
+ * 25 → 26 (2026-08-07): **편집장 지시로 관측(observability) 감사 1건**
+ * (`docs/audits/2026-08-07-observability.md`) — 런칭 전 감사 4종 제안 중 편집장이 직접
+ * 선택("4번"). P0 다섯을 찾았고(결제 승인 실패 무음 · 외부 감시 0 · 프런트 크래시 수집 0 ·
+ * 상관 ID 0 · 인시던트 절차 0), 그중 둘+P1 하나를 같은 브랜치에서 고쳤다.
  */
-export const AUDIT_BUDGET = 25;
+export const AUDIT_BUDGET = 26;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
