@@ -107,14 +107,22 @@ test('다음 낱말로 넘어가면 스피커도 그 낱말을 말한다', () =>
   expect(playSpy).toHaveBeenCalledWith('둥지');
 });
 
-/** ⚠️ 폰 완성 화면은 세로가 실측으로 빠듯하다(+27px) — 스피커는 그림과 함께 물러난다. */
-test('폰에서는 다 세우면 스피커가 그림과 함께 물러난다 — 완성 패널 자리를 지킨다', () => {
+/** 🔴 폰에서 그림은 **완성 보상**이다(편집장 결정 1-B · 2026-08-07) — 놀이 중 단서는 스피커가 맡는다. */
+test('폰: 놀이 중엔 그림이 없고, 다 세우면 보상으로 나타난다 — 스피커는 물러난다', () => {
   const { container } = render(
     <SyllableStack wordSet={SET([W('a', '조약돌'), W('b', '둥지')])} seed="k" roomy={false} />,
   );
-  solve(container);
-  expect(container.querySelector('[data-testid="speak"]')).toBeNull();
   expect(container.querySelector('[data-testid="stack-word-art"]')).toBeNull();
+  expect(container.querySelector('[data-testid="speak"]')).toBeTruthy();
+  solve(container);
+  expect(container.querySelector('[data-testid="stack-word-art"]')).toBeTruthy();
+  expect(container.querySelector('[data-testid="speak"]')).toBeNull();
+});
+
+/** 넓은 페이지는 자리가 있어 놀이 중에도 그림이 그대로다(1-B는 폰 한정). */
+test('넓은 페이지: 놀이 중에도 그림이 보인다', () => {
+  const { container } = setup();
+  expect(container.querySelector('[data-testid="stack-word-art"]')).toBeTruthy();
 });
 
 test('틀린 조각은 벌이 없다 — 빈칸이 그대로고 부정 문구도 없다', () => {
@@ -154,6 +162,23 @@ test('완성 뒤에는 조각이 잠긴다 — 완성 화면이 뒤집히지 않
   for (const b of container.querySelectorAll('[data-testid="stack-piece"]')) {
     expect((b as HTMLButtonElement).disabled).toBe(true);
   }
+});
+
+/** 6음절(바스락바스락)은 폰에서 조각 줄이 두 줄로 접혀 페이지를 32px 뚫었다(실측 2026-08-07) — 밀도 분기를 잠근다. */
+test('폰 6음절 판은 조각 틈·폭을 한 치수 접는다 — 한 줄 유지', () => {
+  const { container } = render(
+    <SyllableStack wordSet={SET([W('a', '바스락바스락'), W('b', '둥지')])} seed="k" roomy={false} />,
+  );
+  const piece = container.querySelector('[data-testid="stack-piece"]')!;
+  expect(piece.closest('ul')!.className).toContain('gap-1.5');
+  expect(piece.className).toContain('min-w-[2.9rem]');
+  // 보통 판(≤5조각)은 종전 밀도 그대로다
+  const { container: normal } = render(
+    <SyllableStack wordSet={SET([W('c', '조약돌'), W('d', '둥지')])} seed="k" roomy={false} />,
+  );
+  const normalPiece = normal.querySelector('[data-testid="stack-piece"]')!;
+  expect(normalPiece.closest('ul')!.className).toContain('gap-2');
+  expect(normalPiece.className).toContain('min-w-[3.25rem]');
 });
 
 test('두 음절 이상인 낱말이 하나도 없으면 아무것도 그리지 않는다 — 빈 판을 세우지 않는다', () => {

@@ -11,8 +11,6 @@ export interface ParentTalkCardProps {
   pages: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
-  /** "나온 쪽으로 가기" — 부모가 그 쪽을 다시 읽어준다(§1.2 반복 읽기). */
-  onGoToPage?: (page: number) => void;
   /** 이 장의 번호 — 완주를 어느 칸에 기록할지(레일·로드맵이 그 값을 읽는다). */
   slotIndex?: number;
   className?: string;
@@ -37,7 +35,7 @@ export interface ParentTalkCardProps {
  * (`docs/PRODUCT.md` 부모 카피 규칙), 질문은 부모가 아이에게 건네는 말이다.
  */
 export function ParentTalkCard({
-  words, authorName, pages, onGoToPage, roomy = true, slotIndex = 4, className,
+  words, authorName, pages, roomy = true, slotIndex = 4, className,
 }: ParentTalkCardProps) {
   const rows = todayWords(words, pages);
   /**
@@ -72,11 +70,10 @@ export function ParentTalkCard({
     markSlotSolved(slotIndex);
   };
   /**
-   * 좁은 페이지(폰 한 장 = 371px)에서 **고르고 나면 픽커가 자리를 양보한다.**
-   * 안 그러면 픽커 107 + 질문 패널 142 > 가용 202px이라 59px이 페이지 밖으로 나간다
-   * (브라우저 실측 2026-08-05 · `/_design` 폰 프리셋). 한 단계 위 `ListenAndFind`가
-   * 같은 자리에서 같은 선택을 한다(`collapsed` — 보상을 카드 아래에 쌓지 않고 카드와 바꾼다).
-   * 지우지 않고 **줄이는** 이유: 아이가 다른 낱말로 갈아탈 길은 남아 있어야 한다.
+   * 좁은 페이지(폰 한 장 = 371px)에서 고른 뒤 **틈만** 한 치수 접는다.
+   * 종전엔 그림까지 28px 띠(`h-7`)로 눌렀는데("찌부" 보고 2026-08-07), 그 축소의 이유였던
+   * 질문 패널의 갈래 배지·쪽 링크가 사라져 세로가 풀렸다 — 그림은 정사각 그대로 두고
+   * 틈(gap)만 접는다. 수정 후 폰 고른 상태 실측 = 하네스 fit-badge 들어감.
    */
   const compact = !roomy && picked !== null;
 
@@ -105,7 +102,8 @@ export function ParentTalkCard({
                   /* 🔴 중립 헤어라인 + 그림자(부록 재마감 2026-08-06 · 결정 3-A — 그림 카드의
                      색 테두리·색 밑줄 전면 폐지). 무지개는 아래 점 하나로만 남는다(시연 규율:
                      점·배지가 무지개의 유일한 자리). */
-                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.06] bg-card p-1 shadow-sm",
+                  /* 그림 담는 카드는 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 같은 자리 주석). */
+                  "flex w-full min-h-[44px] flex-col items-center gap-1 rounded-xl border border-black/[0.12] bg-card p-1 shadow-sm",
                   "transition-[box-shadow] duration-200 ease-out active:scale-[.97]",
                   /*
                     고른 것만 링과 그림자로 도드라진다. ⚠️ 테두리를 굵히거나 `translate`로 띄우지
@@ -116,13 +114,16 @@ export function ParentTalkCard({
                 )}
               >
                 {/* 글자를 못 읽는 아이가 고를 수 있게 — 없으면 조용히 빠진다(글자는 남는다). */}
+                {/* 🔴 고른 뒤에도 **정사각 그대로**다(편집장 보고 2026-08-07 "이미지 선택하면
+                    찌부"). 종전 compact `h-7`은 그림을 28px 띠로 눌렀는데, 그 축소의 이유였던
+                    질문 패널의 갈래 배지·쪽 링크가 사라져(아래) 세로가 풀렸다. */}
                 <img
                   src={wordArtSrc(r.id)}
                   alt=""
                   aria-hidden
                   loading="lazy"
                   onError={(e) => { e.currentTarget.style.display = "none"; }}
-                  className={cn("w-full rounded-lg object-cover", compact ? "h-7" : "aspect-square")}
+                  className="aspect-square w-full rounded-lg object-cover"
                 />
                 {/* 점·색 표식 없음 — 3차 지시 "동그라미 없애고 글자만"과 같은 규율. */}
                 <span className="w-full truncate text-center text-[11px] font-bold">{r.word}</span>
@@ -148,27 +149,17 @@ export function ParentTalkCard({
           data-testid="picked-talk"
           className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}
         >
+          {/* 🔴 **질문만 남긴다**(편집장 2026-08-07 "이야기하기·xx쪽 읽기 필요없잖아,
+              질문만 있으면 되잖아"). 갈래 배지(pill)와 "N쪽 다시 읽기" 버튼을 걷어냈다 —
+              갈래는 여전히 질문 **문장**을 고르는 데 쓰인다(`promptForWord`). 걷어낸 세로가
+              위 카드 그림의 찌부(h-7)를 폐지할 예산이 됐다. */}
           <div className="flex items-baseline gap-2">
             <span className="text-base font-extrabold">{picked.word}</span>
             {roomy && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{picked.gloss}</span>}
           </div>
-          <span className="inline-flex w-fit items-center rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-bold tracking-wide text-primary">
-            {prompt.label}
-          </span>
           <div className={cn("mr-8 w-fit rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3.5", compact ? "py-2" : "py-2.5")}>
             <p className="text-sm leading-snug break-keep">{talkQuestionFor(prompt, authorName, picked)}</p>
           </div>
-          {/* 못 찾은 쪽은 링크를 숨긴다 — 거짓 링크보다 없는 게 낫다 */}
-          {picked.page !== null && onGoToPage && (
-            <button
-              type="button"
-              data-testid="go-to-page"
-              onClick={() => onGoToPage(picked.page!)}
-              className="self-end min-h-[44px] rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground"
-            >
-              <span data-testid="go-to-page-label">{picked.page}쪽 다시 읽기</span>
-            </button>
-          )}
         </section>
       ) : (
         /* 고르기 전 안내도 같은 말풍선 언어의 조용한 판(시연의 "다른 낱말은…" 줄과 같은 마감). */

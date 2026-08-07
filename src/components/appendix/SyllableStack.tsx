@@ -112,6 +112,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
         🔴 **글자를 키웠다**(편집장 지시 2026-08-06 "좀 더 글자를 키워야 하고").
            종전 칸 44px·글자 18px에서 넓은 페이지 기준 칸 64px·글자 30px로 올린다.
       */}
+      {/*
+        ⚠️ 폰 완성 화면에서는 빈칸 줄이 **통째로 물러난다**(결정 1-B 구현 실측 2026-08-07 —
+           안 접으면 보상 그림 몫이 16px뿐이라 "맞춰야 보인다"가 빈말이 된다). 완성 낱말은
+           바로 아래 패널이 글자로, 그림이 보상으로 다시 말한다 — `ListenAndFind`의 규율
+           그대로("보상을 카드 아래에 쌓지 않고 카드와 바꾼다"). 넓은 페이지는 그대로다.
+      */}
+      {(roomy || !done) && (
       <ol className="flex shrink-0 flex-wrap justify-center gap-1.5" data-testid="stack-holes">
         {word.syllables.map((syl, i) => {
           const filled = i < placed.length;
@@ -149,7 +156,8 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
              (하네스 fit-badge) 그 몫이 33px라 44px 버튼을 새 층으로 세우면 어디든 `넘침`이
              붉는다. 빈칸 줄은 폰 놀이 상태에서 이미 44px(h-11)라 **높이 비용 0**이고, 줄이
              길어 넘치면 flex-wrap이 받는다. 폰 완성 화면은 줄이 h-9로 접히는 자리라(실측
-             +11px 사고) 버튼도 그림과 함께 물러난다 — 완성 낭독은 마지막 탭이 이미 했다.
+             +11px 사고) 버튼은 물러나고 그 자리에 보상 그림이 들어선다(결정 1-B) —
+             완성 낭독은 마지막 탭이 이미 했다.
           치수는 형제(슬롯 1·2) 주인공 스피커의 한 치수 아래 — 여기의 첫째 단서는 그림이다.
         */}
         {(roomy || !done) && (
@@ -173,19 +181,18 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
           </li>
         )}
       </ol>
+      )}
 
       {/*
-        🔴 **글자 밑에 그림**(편집장 지시 2026-08-06). 무엇을 세우는 중인지 그림이 말해 주므로
-           글을 못 읽는 4세도 순서를 추론할 근거가 생긴다 — 종전엔 다 맞힌 뒤에야 그림이 떴다.
-        ⚠️ 없으면 조용히 빠진다(`wordArt.ts`의 규율) — 그래도 조각 글자는 화면에 있다.
+        🔴 **폰에서 그림은 완성 보상이다**(편집장 결정 1-B · 2026-08-07 결정 브리프 — 8/6
+           "글자 밑에 그림"을 뒤집는다. 그때는 스피커가 없었다). 놀이 중 단서는 이제 귀
+           ('낱말 듣기' 버튼)가 맡고, 그림은 "맞춰야 보인다"로 옮겨 완성의 보상이 됐다.
+           넓은 페이지는 자리가 있으므로 놀이 중에도 그대로 보여준다.
+        ⚠️ 컨테이너는 폰 놀이 중에도 남는다 — flex-1 스페이서가 남는 세로를 먹어 조각 줄이
+           페이지 바닥으로 쏠리지 않는다. 그림이 없으면 조용히 빠진다(`wordArt.ts`의 규율).
       */}
-      {/*
-        ⚠️ 폰에서는 **다 세우면 그림이 물러난다.** 완성 패널(낱말·뜻·다음)이 들어오면 세로가
-           27px 모자란다(실측 2026-08-06). 그림의 일은 "무엇을 세우는 중인가"를 말하는 것이라
-           다 세운 뒤에는 할 일이 끝났다 — 넓은 페이지에서는 자리가 있으므로 그대로 둔다.
-      */}
-      {(roomy || !done) && (
       <div className="flex min-h-0 flex-1 items-center justify-center">
+        {(roomy || done) && (
         <img
           src={wordArtSrc(word.id)}
           alt=""
@@ -193,14 +200,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
           data-testid="stack-word-art"
           loading="lazy"
           onError={(e) => { e.currentTarget.style.display = "none"; }}
-          /* ⚠️ 폰에서는 **남는 세로만큼만** 차지한다. 고정 높이를 주면 조각 줄을 페이지 밖으로
-             민다(실측 2026-08-06 +18px). `max-h-full`이라 판이 좁아지면 그림이 먼저 줄어든다. */
-          /* ⚠️ **남는 세로만큼만** 차지한다(넓은 쪽도 마찬가지). 고정 높이를 주면 완성 패널이
-             떴을 때 조각 줄·보상이 페이지 밖으로 밀린다(실측 2026-08-06: 완성 화면 +33px). */
+          /* ⚠️ **남는 세로만큼만** 차지한다(양쪽 다). 고정 높이를 주면 조각 줄·완성 패널이
+             페이지 밖으로 밀린다(실측 2026-08-06 +18px·+33px). `h-full`이라 판이 좁아지면
+             그림이 먼저 줄어든다 — 폰 완성 화면에서는 남는 몫만큼의 보상 그림이 된다. */
           className={cn("aspect-square h-full w-auto rounded-2xl object-cover", roomy ? "max-h-32" : "max-h-12")}
         />
+        )}
       </div>
-      )}
 
       {done ? (
         /* 다 세운 낱말 — 뜻이 여기서 한 줄로 붙고, `다음`이 그 아래 선다(다른 장과 같은 자리).
@@ -230,7 +236,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
         </div>
       ) : (
         /* 흩어진 조각 — 놓인 것은 자리를 지키되 흐려진다(사라지면 몇 개였는지 잊는다) */
-        <ul className="flex shrink-0 flex-wrap justify-center gap-2">
+        /*
+          🔴 6음절(바스락바스락 등)은 폰에서 조각 줄이 두 줄(120px)로 접혀 **페이지를 32px
+             뚫었다**(실측 2026-08-07 · nature/큰 나무/분기 B). 조각이 6개면 틈과 폭을 한
+             치수 접어 한 줄(56px)에 세운다 — 조각 폭 46px은 여전히 터치 하한(44px) 위다.
+        */
+        <ul className={cn("flex shrink-0 flex-wrap justify-center",
+          !roomy && pieces.length >= 6 ? "gap-1.5" : "gap-2")}>
           {pieces.map((p) => (
             <li key={p.id}>
               <button
@@ -245,8 +257,10 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
                   /* 🔴 색 테두리 + 베벨 → **중립 헤어라인 + 그림자**(부록 재마감 2026-08-06).
                      조각 자체는 무색이다 — 색은 조각이 **제 빈칸에 앉는 순간** 그 자리 채움으로
                      켜진다(위 빈칸 줄). 무지개를 두 곳에 두면 어느 쪽이 진행인지 흐려진다. */
-                  "grid place-items-center rounded-xl border border-black/[0.06] px-3 font-extrabold",
-                  roomy ? "h-16 min-w-[3.75rem] text-2xl" : "h-14 min-w-[3.25rem] text-xl",
+                  "grid place-items-center rounded-xl border border-black/[0.06] font-extrabold",
+                  roomy ? "h-16 min-w-[3.75rem] px-3 text-2xl"
+                    : pieces.length >= 6 ? "h-14 min-w-[2.9rem] px-2 text-xl"
+                    : "h-14 min-w-[3.25rem] px-3 text-xl",
                   "bg-card shadow-sm transition-transform duration-200 ease-out active:scale-[.96]",
                   p.placed && "opacity-30",
                   // 틀린 조각 — 흔들림만. 부정음·문구·차감 없음(스테이크≠벌)

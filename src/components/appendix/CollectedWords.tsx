@@ -61,7 +61,8 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
               /* 🔴 색 테두리 → **채움 강도**(부록 재마감 2026-08-06 — 시연 언어. 테두리는
                  중립 헤어라인 하나뿐이다). 빈 홈 = 회색 채움(감사 AES-P2-012의 "점선 금지"
                  그대로) · 지금 찾는 자리 = 제 조각색이 옅게 참 · 모은 자리 = 그림이 가득 참. */
-              "relative overflow-hidden rounded-xl border border-black/[0.06] transition-all duration-300 ease-out",
+              /* 그림 담는 칸은 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 카드 주석). */
+              "relative overflow-hidden rounded-xl border border-black/[0.12] transition-all duration-300 ease-out",
               dense ? "h-8" : "aspect-square",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                  전부 제거). 지금 찾는 자리는 **정지한 옅은 색 채움**으로만 말한다(아래 style). */

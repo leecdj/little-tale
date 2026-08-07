@@ -1,4 +1,4 @@
-import { test, expect, afterEach, vi } from 'vitest';
+import { test, expect, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ParentTalkCard } from './ParentTalkCard';
 import type { WordEntry } from '@/lib/appendix/appendixTypes';
@@ -38,29 +38,28 @@ test('고르기 전에는 질문이 뜨지 않는다 — 아이가 여는 것이
   expect(container.textContent).not.toContain('찾아오기');
 });
 
-test('낱말을 고르면 그 낱말의 심부름 하나가 열린다 — 한 화면에 하나만', () => {
+/** 🔴 **질문만 남긴다**(편집장 2026-08-07) — 갈래 배지(pill)도 쪽 링크도 이 장의 일이 아니다. */
+test('낱말을 고르면 질문 말풍선 하나만 열린다 — 배지·쪽 링크 없음', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
   pick(container, 0);
   expect(container.querySelector('[data-testid="picked-talk"]')).toBeTruthy();
-  expect(container.textContent).toContain('찾아오기');
-  // 세 개가 한꺼번에 서지 않는다 — 그게 이 장이 폰에서 넘치던 이유였다
+  // 갈래 이름(찾아오기·해 보기·이야기하기)이 화면에 서지 않는다 — 갈래는 문장을 고르는 내부 장치다
+  expect(container.textContent).not.toContain('찾아오기');
   expect(container.textContent).not.toContain('해 보기');
   expect(container.textContent).not.toContain('이야기하기');
+  expect(container.querySelector('[data-testid="go-to-page"]')).toBeNull();
 });
 
 /**
  * 🔴 갈래는 **품사**가 정한다(2026-08-06). 종전엔 고른 자리(`pickedAt % 3`)로 돌렸는데,
- *    그러면 `찰방찰방`(소리)에 "집에서 찾아와 볼까?"가 걸린다.
+ *    그러면 `찰방찰방`(소리)에 "집에서 찾아와 볼까?"가 걸린다. 배지가 사라진 뒤에도
+ *    갈래는 질문 **문장**으로 살아 있다.
  */
-test('품사가 갈래를 고른다 — 명사는 찾아오기, 의태어는 이야기하기', () => {
+test('품사가 질문 문장을 고른다 — 명사는 찾아오기형, 의태어는 이야기형', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
   pick(container, 0); // 시냇물 = 명사
-  expect(container.textContent).toContain('찾아오기');
   expect(container.textContent).toContain('찾아와 볼까');
-  /* 🔴 의태어는 2026-08-06에 해 보기 → 이야기하기로 옮겼다(편집장 결정).
-     흉내를 시키는 대신 "무엇을 할 때 그러는지"를 묻는다. */
   pick(container, 2); // 찰방찰방 = 의태어
-  expect(container.textContent).toContain('이야기하기');
   expect(container.textContent).toContain('무엇을 할 때');
   expect(container.textContent).not.toContain('찾아와 볼까');
 });
@@ -103,21 +102,14 @@ test('고른 낱말의 뜻이 부모에게 함께 보인다 — 부모가 설명
   expect(container.textContent).toContain('시냇물의 뜻이에요');
 });
 
-test('본문에 나온 낱말에만 "다시 읽기"가 붙는다 — 없는 쪽으로 보내지 않는다', () => {
-  const onGoToPage = vi.fn();
-  const { container } = render(<ParentTalkCard {...P({ onGoToPage })} />);
-  pick(container, 0); // 시냇물 = 3쪽
-  expect(container.querySelector('[data-testid="go-to-page-label"]')!.textContent).toContain('3쪽');
-  pick(container, 2); // 풀숲 = 본문에 없다
-  expect(container.querySelector('[data-testid="go-to-page"]')).toBeNull();
-});
-
-test('다시 읽기를 누르면 그 쪽으로 보낸다 — 부모가 다시 읽어준다(§1.2 반복 읽기)', () => {
-  const onGoToPage = vi.fn();
-  const { container } = render(<ParentTalkCard {...P({ onGoToPage })} />);
+/** 🔴 고른 뒤에도 카드 그림은 정사각이다 — 28px 띠로 눌리던 "찌부"의 재발 방지(2026-08-07). */
+test('낱말을 골라도 카드 그림이 납작해지지 않는다 — 정사각 유지', () => {
+  const { container } = render(<ParentTalkCard {...P({ roomy: false })} />);
   pick(container, 0);
-  fireEvent.click(container.querySelector('[data-testid="go-to-page"]')!);
-  expect(onGoToPage).toHaveBeenCalledWith(3);
+  for (const img of container.querySelectorAll('[data-testid="pick-word"] img')) {
+    expect(img.className).toContain('aspect-square');
+    expect(img.className).not.toContain('h-7');
+  }
 });
 
 test('채점 요소가 없다 — 고르는 데 정답이 없다(스펙 §3.5)', () => {
@@ -127,10 +119,9 @@ test('채점 요소가 없다 — 고르는 데 정답이 없다(스펙 §3.5)',
   expect(container.querySelector('[data-testid="choice-card"]')).toBeNull();
 });
 
-test('본문이 없으면 쪽 링크가 하나도 없다 — 복원 경로에서 죽지 않는다', () => {
-  const { container } = render(<ParentTalkCard {...P({ pages: [], onGoToPage: vi.fn() })} />);
+test('본문이 없어도 이 장은 성립한다 — 복원 경로에서 죽지 않는다', () => {
+  const { container } = render(<ParentTalkCard {...P({ pages: [] })} />);
   expect(container.querySelectorAll('[data-testid="today-word"]')).toHaveLength(5);
   pick(container, 0);
   expect(container.querySelector('[data-testid="picked-talk"]')).toBeTruthy();
-  expect(container.querySelector('[data-testid="go-to-page"]')).toBeNull();
 });

@@ -217,7 +217,7 @@ export function buildAppendixLeaves({
            * 종전 슬롯 4 "낱말 쓰기"(WordPaint)는 폐지됐고, 질문하기가 5번에서 여기로 왔다.
            */
           <ParentTalkCard words={words} authorName={authorName} roomy={roomy}
-            pages={storyPages ?? []} onGoToPage={onGoToPage} />
+            pages={storyPages ?? []} />
         ) : (
           /*
            * 슬롯 3 — **글자 쌓기**(편집장 판정 2026-08-04, `game-design` 스킬 게이트 통과).

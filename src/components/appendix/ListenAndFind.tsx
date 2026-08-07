@@ -277,12 +277,15 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           onClick={() => { void play(cueText); }}
           aria-label={effClue === "gloss" ? "뜻 다시 듣기" : "낱말 다시 듣기"}
           className={cn(
-            // 좁은 페이지에서 한 치수 작다 — 44px 터치 최소치는 여전히 크게 넘는다(56px).
             /* 🔴 윤곽선 원 → **가득 찬 원 + 색 그림자**(부록 재마감 2026-08-06 — 시연이 세운
                마감이자 DESIGN §5 아이 대상 컬러 CTA 관례. 이 활동의 주인공 버튼이 가장 진하다). */
             "grid place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
-            // 풀고 나면 스피커는 제 할 일을 했다 — 좁은 페이지에서 한 치수 더 접어 보상에 자리를 준다.
-            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-14 w-14",
+            /* 🔴 좁은 페이지는 56px → **44px(터치 하한)로 다이어트**(편집장 제안 2026-08-07
+               "버튼들을 작게 하면 되지 않나"). 폰 카드 그림이 위아래 55% 잘려 있었는데
+               (실측 104×47) 세로의 유일한 가변 자원이 카드 줄이라, 스피커가 내준 12px이
+               그대로 그림에 간다. 슬롯 3 스피커와 같은 치수가 되어 폰 부록 스피커가 44px로
+               통일된다. 넓은 페이지(64px)는 그대로 — 잘림이 없어 내줄 이유가 없다. */
+            roomy ? "h-16 w-16" : collapsed ? "h-10 w-10" : "h-11 w-11",
             "transition-transform duration-200 active:scale-95",
           )}
         >
@@ -291,7 +294,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                이모지는 OS마다 다른 3D 글리프로 렌더돼 **어떤 그림이 나올지 우리가 못 정하고**
                팔레트도 안 따른다 — 이 활동의 주인공 버튼이 제품 밖 그래픽이었다(2026-08-05).
           */}
-          <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : "h-7 w-7")} strokeWidth={2} aria-hidden />
+          <Volume2 className={cn(roomy ? "h-8 w-8" : collapsed ? "h-5 w-5" : "h-6 w-6")} strokeWidth={2} aria-hidden />
         </button>
         {/* 안내문은 조용한 회색 그대로 — 시연은 안내문을 화면에서 뺐지만(3차 "쓸데없는 텍스트")
             실물의 이 줄은 지원 단계·정답 **피드백**이라 기능이다(기능 불변 계약). 색만 요란하지
@@ -332,7 +335,15 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            (`flipbookDims.ts`) 세로가 유일한 희소 자원인데, 2×2는 그 세로를 두 줄로 쓰면서
            정작 가로는 버리고 있었다 — 브라우저 실측(480×480): 카드 폭 **209px인데 그림은 74px**.
            한 줄로 눕히면 세로 253px → 142px(-111px)이고 그림은 74px → 100px로 **커진다**.
-           지원 단계로 보기가 2개가 되면 두 칸이 되어 카드가 더 커진다 — 쉬워진 게 몸으로 보인다.
+
+        🔴 **지원 단계에서 카드는 커지지 않는다**(실측 반증 2026-08-07 — 종전 문장 "두 칸이
+           되어 카드가 더 커진다"를 뒤집는다). `grid-cols-2`가 남은 두 카드를 칸 폭대로 키우면
+           넓은 리프에서는 `aspect-square` 그림이 폭을 따라 255px로 자라 **페이지를 82px
+           뚫었고**(진입 화면만 재고 오답 상태는 아무도 안 쟀다 — 정답 화면 122px 사고와 같은
+           함정), 폰에서는 폭만 104→163px로 늘고 높이는 그대로라 그림 잘림이 55%→**71%**로
+           악화됐다(편집장 보고 "틀린 걸 선택했을 때 카드가 커지는 이슈"가 이 화면이다).
+           카드 치수는 보기 수와 무관하게 **3열 등가로 고정**하고 남은 카드를 가운데 모은다 —
+           "줄었다"는 체감은 카드 하나가 사라지는 것으로 충분히 몸에 남는다.
       */}
       {!collapsed && (
       /*
@@ -349,10 +360,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            (실측 2026-08-04·2026-08-06 · 같은 자리에서 두 번). `content-center` 대신
            `items-stretch`로 칸에 꽉 채우고, 그림이 남는 세로를 먹는다.
       */
-      <ul className={cn("grid min-h-0 flex-1 gap-2", roomy ? "content-center" : "items-stretch",
-        choices.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+      <ul className={cn("flex min-h-0 flex-1 justify-center gap-2", roomy && "items-center")}>
         {choices.map((c, i) => (
-          <li key={c.id} className="min-h-0 h-full">
+          /* 폭 = 3열 등가 고정(gap-2 두 틈 = 1rem). 2장이 되어도 커지지 않고 가운데로 모인다. */
+          <li key={c.id} className={cn("min-h-0 w-[calc((100%-1rem)/3)]", !roomy && "h-full")}>
             <button
               type="button"
               data-testid="choice-card"
@@ -370,7 +381,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 */
                 "flex w-full min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl",
                 !roomy && "h-full",
-                "border border-black/[0.06] bg-card text-center text-base font-bold shadow-sm",
+                /* 🔴 그림을 담는 카드만 헤어라인 한 단계 진하게(0.06→0.12 · 편집장 보고
+                   2026-08-07 "배경이랑 겹쳐지는 경우도 있네"). 그림 배경이 연한 낱말(풀숲 등)은
+                   종이 크림색에 녹아 6%로는 에지가 사라진다. 종이 셸·무대는 0.06 그대로다. */
+                "border border-black/[0.12] bg-card text-center text-base font-bold shadow-sm",
                 /*
                   선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
                   링·그림자가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
@@ -425,7 +439,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    6~8세가 글자를 볼 기회는 거기서 돌아온다.
               */}
               {(!pictureOnly || brokenArt.has(c.id)) && (
-                <span className="w-full shrink-0 px-2 py-1.5 leading-snug break-keep">{c.word}</span>
+                /* 폰은 라벨 여백도 한 치수 접는다(py-1.5→py-1) — 회수한 4px이 그림 세로가 된다. */
+                <span className={cn("w-full shrink-0 px-2 leading-snug break-keep", roomy ? "py-1.5" : "py-1")}>{c.word}</span>
               )}
             </button>
           </li>
