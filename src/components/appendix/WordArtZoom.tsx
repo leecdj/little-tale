@@ -120,6 +120,9 @@ export function WordArtZoom({ wordId, word, className, autoOpenKey = null, autoC
           <img
             src={wordArtSrc(wordId)}
             alt={word}
+            /* 열린 새 그림이 죽으면(dev 재시작·CDN 순단) 깨진 상자 대신 조용히 빠진다 —
+               낱말 글자 pill이 남아 오버레이는 여전히 말이 된다(실목격 2026-08-07 "□ 아슬아슬"). */
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
             className={cn(
               "max-h-[70vh] w-auto max-w-[86vw] rounded-3xl border-4 border-card bg-card object-contain shadow-2xl",
               "animate-pop motion-reduce:animate-none",
