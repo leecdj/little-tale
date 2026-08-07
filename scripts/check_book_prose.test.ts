@@ -30,13 +30,18 @@ test("깨끗한 산문은 차단 0건", () => {
   assert.deepEqual(gatesOf(checkProse(base), "BLOCK"), []);
 });
 
-test("부록 표제어가 빠지면 차단한다 — '내 책 낱말' 주장이 거짓이 되는 지점", () => {
-  // [구조 기준 §3-② 2026-08-05] 게이트가 풀 20개 → **뽑힌 5개**로 좁혀졌다(균질화 해제).
-  // 그래서 뽑히지 않는 낱말(질퍽질퍽)을 지워도 통과하고, 뽑힌 낱말(찰방찰방)을 지우면 막힌다.
-  const passing = base.pages.map((p) => p.replace("질퍽질퍽 ", ""));
-  assert.ok(!gatesOf(checkProse({ ...base, pages: passing }), "BLOCK").some((g) => g.startsWith("부록 낱말")));
+test("부록 표제어 소실은 v4에서 경고다 — 차단 아님 (편집장 2026-08-07, 부록은 재저작 후 개편)", () => {
+  // 재생성본 배포는 부록 개편과 함께 가야 하므로 소실 현황은 WARN으로만 가시화한다.
   const failing = base.pages.map((p) => p.replace("찰방찰방!", "첨벙!"));
-  assert.ok(gatesOf(checkProse({ ...base, pages: failing }), "BLOCK").includes("부록 낱말(뽑힌 5)"));
+  const fs = checkProse({ ...base, pages: failing });
+  assert.ok(!gatesOf(fs, "BLOCK").some((g) => g.startsWith("부록 낱말")), "차단이면 v4 계약 위반");
+  assert.ok(gatesOf(fs, "WARN").includes("부록 낱말(뽑힌 5)"), "소실이 조용히 넘어가면 안 된다 — 경고 필수");
+});
+
+test("따옴표 0 책은 차단한다 — 대사 표기 소실 (family-s2B 실사고 2026-08-07)", () => {
+  const noQuotes = base.pages.map((p) => p.replace(/[""]/g, ""));
+  assert.ok(gatesOf(checkProse({ ...base, pages: noQuotes }), "BLOCK").includes("따옴표 실재"));
+  assert.ok(!gatesOf(checkProse(base), "BLOCK").includes("따옴표 실재"), "따옴표 있는 책은 통과");
 });
 
 test("아이 선택 슬롯이 빠지면 차단한다 — 읽어서는 못 잡는 손실", () => {

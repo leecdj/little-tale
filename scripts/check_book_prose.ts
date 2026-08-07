@@ -80,12 +80,10 @@ export function checkProse(input: {
   const lines = pages.flatMap(linesOf);
   const narration = lines.filter((l) => endingForm(l) !== "대사");
 
-  // ── BLOCK 1. 부록 낱말 실재 — **뽑힌 5개만** (구조 기준 §3-② · 2026-08-05) ──
-  // 옛 게이트는 풀 전체(고유 10 + 범용 10)를 **모든 책**에 요구했다. 그래서 "쿵쾅쿵쾅·
-  // 씩씩하게·다행이야"가 48권 전부에 있었다 — 부록이 실제로 쓰는 건 권당 5개
-  // (selectAppendixWords)뿐인데 게이트가 프록시로 넓어져 문체를 균질화했다(Goodhart).
-  // 계약의 실체는 "부록이 보여 주는 낱말은 그 책에 있다"이므로 뽑힌 5개만 요구한다.
-  // 풀 전체의 진실성(그림·gloss가 낡지 않게)은 wordDictionary.test.ts의 A∪B 연합 게이트가 지킨다.
+  // ── WARN(구 BLOCK 1). 부록 낱말 — 표준 v4에서 차단 해제 (편집장 2026-08-07) ──
+  // 부록은 재저작 후 전면 개편 예정이라 저작을 낱말 계약으로 묶지 않는다. 다만 현행 라이브
+  // 부록이 아직 이 낱말을 참조하므로 **소실 현황은 경고로 가시화**한다 — 재생성본 배포는
+  // 부록 개편(또는 실재 낱말 기반 선별)과 함께 가야 한다. 부록 개편 시 이 게이트 재결정.
   const dict = [...distinctiveWordsFor(theme, background, branch), ...universalWords()];
   const sel = selectAppendixWords({ theme, background, branch: branch ?? 0 });
   if (!sel) {
@@ -94,15 +92,20 @@ export function checkProse(input: {
     const missing = sel.all.filter((w) => !full.includes(w.word));
     if (missing.length) {
       out.push({
-        level: "BLOCK", gate: "부록 낱말(뽑힌 5)",
-        detail: `${missing.length}/5 소실 → ${missing.map((w) => w.word).join(", ")}`,
+        level: "WARN", gate: "부록 낱말(뽑힌 5)",
+        detail: `${missing.length}/5 소실 → ${missing.map((w) => w.word).join(", ")} (v4: 차단 아님 — 부록 개편 전 배포 시 부록과 정합 필요)`,
       });
     }
-    // 조각 게임(부록 슬롯 3) 성립 조건 — 뽑힌 5개 중 3음절 이상이 3개 이상 살아 있어야 한다.
     const long = sel.all.filter((w) => w.syllables.length >= 3 && full.includes(w.word));
     if (long.length < 3) {
-      out.push({ level: "BLOCK", gate: "3음절+", detail: `살아있는 3음절+ 낱말 ${long.length}개 (필요 3)` });
+      out.push({ level: "WARN", gate: "3음절+", detail: `살아있는 3음절+ 낱말 ${long.length}개 (부록 조각게임 기준 3)` });
     }
+  }
+
+  // ── BLOCK 1-b. 따옴표 실재 — 대사 표기가 통째로 소실된 책 차단 (family-s2B 실사고 2026-08-07) ──
+  // 따옴표 0 = 대사·서술 구분 불가(누가 말하는지 모른다). 정규화 후이므로 " 하나로 충분.
+  if (!/["']/.test(full)) {
+    out.push({ level: "BLOCK", gate: "따옴표 실재", detail: `책 전체 따옴표 0 — 대사 표기 소실(대사는 반드시 따옴표로)` });
   }
 
   // ── BLOCK 2. 아이 선택 슬롯 — 확장하다 흘리면 아이의 선택이 책에서 사라진다 ──
@@ -294,6 +297,29 @@ export function checkProse(input: {
   const silent = pages.map((p, i) => [i + 1, linesOf(p).some((l) => /["""]/.test(l))] as const)
     .filter(([, has]) => !has).map(([n]) => `p${n}`);
   if (silent.length) out.push({ level: "WARN", gate: "대사 없는 쪽", detail: silent.join(", ") });
+
+  // ── WARN 4-b. 벤치마크 검교정 지표 (표준 v4 · 실물책 7권 실측 2026-08-07) ──
+  // 눈금 출처 = ~/dev/wonder-words-ai-benchmark/benchmark-features-v4.json.
+  // 프록시 경고(존재≠품질) — 차단하지 않는다. 판정은 L2·L3.
+  const charN = full.replace(/\s/g, "").length;
+  const per1k = (n: number) => (1000 * n) / Math.max(1, charN);
+  // 감탄사: 서사 그림책(백설공주·강아지똥) ≈ 2/1000자, 우리 구판 0.3.
+  const excl = (full.match(/(?:^|\s)(와|앗|어|아|우와|야호|이런|어라|엇|아이고|아야|후유|쳇|흥|얏|어머|에그)[!?~,]/g) ?? []).length;
+  if (excl === 0) out.push({ level: "WARN", gate: "감탄사 0", detail: "감정을 감탄+대사로 먼저 (서사 실물책 ≈2/1000자)" });
+  // 쪽끝 훅: p1~p14 마지막 줄이 질문·대사·감탄·의성어면 훅. 실물책은 문답·부름으로 쪽을 넘긴다.
+  const hooks = pages.slice(0, Math.max(0, pages.length - 1)).filter((p) => {
+    const ls = linesOf(p); const last = ls[ls.length - 1] ?? "";
+    return /[?!]$|^["']/.test(last.trim());
+  }).length;
+  if (hooks < 3) out.push({ level: "WARN", gate: "쪽끝 훅", detail: `당기는 쪽맺음 ${hooks}쪽 (질문·외침·대사 끝 — 구판 0쪽, 벤치 문답 엔진 참조)` });
+  // 의성어 과다: 실물 평균 2.4/1000자(서사형 2.7), 우리 구판 6.3 — 장식 도배 경고.
+  const ono = (full.match(/([가-힣]{2})\s?\1/g) ?? []).length;
+  if (per1k(ono) > 4) out.push({ level: "WARN", gate: "의성어 과다", detail: `${per1k(ono).toFixed(1)}/1000자 (실물 ≈2.4 — 사건 효과음만, 장식 의태어 컷)` });
+  // 리듬 낙차: 실물 변동계수 0.4~0.62, 우리 구판 0.36(균질).
+  const lens2 = lines.map((l) => l.replace(/\s/g, "").length).filter((n) => n > 0);
+  const m2 = lens2.reduce((a, b) => a + b, 0) / Math.max(1, lens2.length);
+  const cv = Math.sqrt(lens2.reduce((a, b) => a + (b - m2) ** 2, 0) / Math.max(1, lens2.length)) / Math.max(1, m2);
+  if (cv < 0.36) out.push({ level: "WARN", gate: "리듬 균질", detail: `변동계수 ${cv.toFixed(2)} (실물 0.40~0.62 — 아주 짧은 줄과 긴 호흡을 섞는다)` });
 
   // ── WARN 5. 고아 명사 — 심지도 갚지도 않는 살 (R9 보조) ──
   const STOP = new Set("주인공 그때 오늘 하루 마음 소리 얼굴 순간 모습 생각 자리 사이 위로 아래 앞 뒤 옆 안 밖 곳 것 수 때 말 눈 손 발 물 빛 길 집 밤 낮 이것 저것 여기 저기".split(" "));
