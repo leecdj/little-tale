@@ -90,7 +90,8 @@ export function ParentTalkCard({
              (`flipbookDims.ts` — 페이지는 늘어나지 않는 정사각). 카드가 곧 터치 타깃이라
              44px은 그림 크기만으로 이미 넘는다.
         */}
-        <ul className="grid grid-cols-5 gap-1.5">
+        {/* px-0.5 — 고른 카드의 링(상자 밖 2px)이 양 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */}
+        <ul className="grid grid-cols-5 gap-1.5 px-0.5">
           {rows.map((r) => (
             <li key={r.id} data-testid="today-word" className="min-w-0">
               <button
@@ -139,33 +140,49 @@ export function ParentTalkCard({
       */}
       {picked && prompt ? (
         /*
-          🔴 **질문은 말풍선으로 선다**(결정 2-A · 2026-08-06). 랜딩 시연(`TalkBeat`)과 잠금
-             미리보기(`LockedSlotDemo` 슬롯 4) 둘 다 말풍선 대화를 약속하는데 실물만 평평한
-             색 패널이었다 — "데모는 약속이다". 갈래 이름은 pill 배지, 질문은 부모 버블
-             (왼쪽·중립 — 앱 챗 관례의 왼쪽 화자 bl 꼬리). **아이 대답 버블은 없다** —
-             그 문장은 랜딩 연출이었고, 대답하는 사람은 화면이 아니라 아이다.
+          🔴 **질문은 말풍선으로 선다**(결정 2-A · 2026-08-06). 갈래 배지·쪽 링크는 걷어냈다
+             (편집장 2026-08-07 "질문만 있으면 되잖아") — 갈래는 질문 **문장**을 고르는 내부
+             장치로 산다(`promptForWord`). **아이 대답 버블은 없다** — 대답하는 사람은
+             화면이 아니라 아이다.
+          🔴 **고른 낱말이 아래 공간의 주인이 된다**(편집장 2026-08-07 "너무 위에만 있어서
+             아래 공간이 너무 비어"). 남는 세로(flex-1)에 큰 그림 + 낱말·뜻 + 질문을 세로
+             가운데로 세운다 — 우표만 하던 카드 그림이 여기서 제 크기를 얻고, 빈 바닥이
+             사라진다. 뜻은 **폰에서도** 보인다(같은 날 지적 "왜 질문에 뜻이 안 나오냐").
         */
         <section
           data-testid="picked-talk"
-          className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}
+          className={cn("flex min-h-0 flex-1 flex-col justify-center", compact ? "gap-2" : "gap-3")}
         >
-          {/* 🔴 **질문만 남긴다**(편집장 2026-08-07 "이야기하기·xx쪽 읽기 필요없잖아,
-              질문만 있으면 되잖아"). 갈래 배지(pill)와 "N쪽 다시 읽기" 버튼을 걷어냈다 —
-              갈래는 여전히 질문 **문장**을 고르는 데 쓰인다(`promptForWord`). 걷어낸 세로가
-              위 카드 그림의 찌부(h-7)를 폐지할 예산이 됐다. */}
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-extrabold">{picked.word}</span>
-            {roomy && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{picked.gloss}</span>}
+          <div className={cn("flex items-center", roomy ? "gap-4" : "gap-3")}>
+            <img
+              src={wordArtSrc(picked.id)}
+              alt=""
+              aria-hidden
+              loading="lazy"
+              onError={(e) => { e.currentTarget.style.display = "none"; }}
+              className={cn(
+                "shrink-0 rounded-2xl border border-black/[0.12] object-cover aspect-square",
+                roomy ? "h-28" : "h-16",
+              )}
+            />
+            <div className="min-w-0 flex-1">
+              <p className={cn("font-extrabold", roomy ? "text-xl" : "text-base")}>{picked.word}</p>
+              <p className={cn("leading-snug break-keep text-muted-foreground", roomy ? "text-sm" : "text-xs")}>
+                {picked.gloss}
+              </p>
+            </div>
           </div>
           <div className={cn("mr-8 w-fit rounded-[16px] rounded-bl-[4px] bg-muted/70 px-3.5", compact ? "py-2" : "py-2.5")}>
-            <p className="text-sm leading-snug break-keep">{talkQuestionFor(prompt, authorName, picked)}</p>
+            <p className={cn("leading-snug break-keep", roomy ? "text-base" : "text-sm")}>{talkQuestionFor(prompt, authorName, picked)}</p>
           </div>
         </section>
       ) : (
-        /* 고르기 전 안내도 같은 말풍선 언어의 조용한 판(시연의 "다른 낱말은…" 줄과 같은 마감). */
-        <p className="w-fit rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground">
+        /* 고르기 전 안내도 같은 말풍선 언어 — 같은 flex-1 자리에서 가운데 선다(빈 바닥 방지). */
+        <div className="flex min-h-0 flex-1 items-center">
+          <p className="w-fit rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground">
 낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.
-        </p>
+          </p>
+        </div>
       )}
     </div>
   );

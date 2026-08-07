@@ -102,6 +102,13 @@ test('고른 낱말의 뜻이 부모에게 함께 보인다 — 부모가 설명
   expect(container.textContent).toContain('시냇물의 뜻이에요');
 });
 
+/** 🔴 뜻은 **폰에서도** 보인다(편집장 2026-08-07 "모바일에서는 왜 질문에 뜻이 안 나오냐"). */
+test('폰에서도 고른 낱말의 뜻이 보인다', () => {
+  const { container } = render(<ParentTalkCard {...P({ roomy: false })} />);
+  pick(container, 0);
+  expect(container.textContent).toContain('시냇물의 뜻이에요');
+});
+
 /** 🔴 고른 뒤에도 카드 그림은 정사각이다 — 28px 띠로 눌리던 "찌부"의 재발 방지(2026-08-07). */
 test('낱말을 골라도 카드 그림이 납작해지지 않는다 — 정사각 유지', () => {
   const { container } = render(<ParentTalkCard {...P({ roomy: false })} />);

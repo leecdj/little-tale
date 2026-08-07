@@ -253,7 +253,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
   const collapsed = solved;
 
   return (
-    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : "gap-2")}>
+    // 폰은 층간 틈을 한 치수 접는다(편집장 2026-08-07 "버튼과 카드 사이 공간") — 회수한 세로는 flex-1 카드가 먹는다.
+    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : "gap-1.5")}>
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -263,7 +264,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            "여길 만져"를 몸으로 말했는데, 편집장에게는 그것이 **혼자 반짝거리는 고장**으로
            읽혔다. 버튼은 크기(56~64px)와 색으로만 선다.
       */}
-      <div className="flex flex-col items-center gap-1.5 pt-1">
+      <div className={cn("flex flex-col items-center", roomy ? "gap-1.5 pt-1" : "gap-1 pt-0.5")}>
         <button
           type="button"
           data-testid="speak"
@@ -360,7 +361,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            (실측 2026-08-04·2026-08-06 · 같은 자리에서 두 번). `content-center` 대신
            `items-stretch`로 칸에 꽉 채우고, 그림이 남는 세로를 먹는다.
       */
-      <ul className={cn("flex min-h-0 flex-1 justify-center gap-2", roomy && "items-center")}>
+      /* px-0.5 — 고른 카드의 링(ring-2, 상자 밖 2px)이 왼·오른쪽 끝에서 잘리지 않을 여유(편집장 보고 2026-08-07). */
+      <ul className={cn("flex min-h-0 flex-1 justify-center gap-2 px-0.5", roomy && "items-center")}>
         {choices.map((c, i) => (
           /* 폭 = 3열 등가 고정(gap-2 두 틈 = 1rem). 2장이 되어도 커지지 않고 가운데로 모인다. */
           <li key={c.id} className={cn("min-h-0 w-[calc((100%-1rem)/3)]", !roomy && "h-full")}>
