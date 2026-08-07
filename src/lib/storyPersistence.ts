@@ -452,5 +452,20 @@ export async function deleteStoryEverywhere(input: {
     }
   }
 
+  // 3) 부록 진행 저장본 — 책이 사라지면 함께 사라져야 한다.
+  //
+  // 🔴 이 정리는 저장소가 `localStorage`가 되면서 **필수가 됐다**(PRD-P1-002 A안 2026-08-08).
+  //    `sessionStorage` 시절엔 탭을 닫으면 알아서 사라져 고아가 생길 수 없었다. 이제는
+  //    지우지 않으면 **없는 책의 진행이 기기에 영구히 남는다** — purge-storage가 서버 쪽
+  //    고아를 청소하듯, 기기 쪽 고아는 여기서 끊는다.
+  // ⚠️ DB·스토리지 결과와 무관하게 시도한다. 부분 실패 후 재시도해도 멱등이고,
+  //    "행은 못 지웠는데 진행만 지워진" 상태는 사용자에게 해롭지 않다(활동은 다시 하면 된다).
+  if (plan.dbStoryId) {
+    try {
+      const { clearAppendixProgressFor } = await import('./appendix/appendixBus');
+      clearAppendixProgressFor(plan.dbStoryId);
+    } catch { /* 정리 실패가 삭제 자체를 되돌릴 이유는 아니다 */ }
+  }
+
   return result;
 }
