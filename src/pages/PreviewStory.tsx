@@ -1871,8 +1871,15 @@ const PreviewStory = () => {
       // 여기 도달 = 링크가 실제로 만들어졌다.
       trackFunnel("share_created");
       const how = await shareOrCopy(res.url, `${storyTitle} — ${coverByline(authorName)}`);
-      if (how === "copied") toast({ title: "링크를 복사했어요", description: "붙여넣어 보내주세요." });
-      else if (how === "failed") {
+      // [TRU-P0-005 ⑤] 공유 직전은 부모의 불안 피크인데 신뢰 신호가 0개였다. 링크는
+      // **무기한 공개**(편집장 결정 §7-3)이고 표지엔 아이 이름이 작가로 박혀 있다 — 그 사실이
+      // 처리방침에만 있고 공유하는 화면엔 없었다. 취소 수단까지 같은 줄에서 말한다.
+      if (how === "copied") {
+        toast({
+          title: "링크를 복사했어요",
+          description: "링크를 아는 사람은 누구나 볼 수 있어요. 언제든 '공유 끄기'로 막을 수 있어요.",
+        });
+      } else if (how === "failed") {
         // 클립보드 권한이 없으면 링크 자체를 보여준다 — 손으로라도 복사할 수 있게.
         toast({ title: "링크를 복사하지 못했어요", description: res.url });
       }
