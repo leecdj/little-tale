@@ -96,7 +96,7 @@ export function WordArtZoom({ wordId, word, className, autoOpenKey = null, autoC
         className={cn(
           /* 🔴 조각색 테두리 → 중립 헤어라인(결정 3-A · 2026-08-06 — 그림 카드도 전면.
              `borderColor` prop은 이 결정으로 폐지됐다). */
-          "relative overflow-hidden rounded-lg border border-black/[0.06] bg-card",
+          "relative overflow-hidden rounded-lg border border-black/[0.12] bg-card",
           "transition-transform duration-200 ease-out active:scale-95",
           className,
         )}

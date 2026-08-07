@@ -381,7 +381,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 */
                 "flex w-full min-h-[44px] flex-col items-center justify-center overflow-hidden rounded-xl",
                 !roomy && "h-full",
-                "border border-black/[0.06] bg-card text-center text-base font-bold shadow-sm",
+                /* 🔴 그림을 담는 카드만 헤어라인 한 단계 진하게(0.06→0.12 · 편집장 보고
+                   2026-08-07 "배경이랑 겹쳐지는 경우도 있네"). 그림 배경이 연한 낱말(풀숲 등)은
+                   종이 크림색에 녹아 6%로는 에지가 사라진다. 종이 셸·무대는 0.06 그대로다. */
+                "border border-black/[0.12] bg-card text-center text-base font-bold shadow-sm",
                 /*
                   선택이 **툭** 바뀌지 않게 한다 — 종전엔 색만 즉시 갈렸다(편집장 "매끄럽지 않다").
                   링·그림자가 함께 200ms로 옮겨 가면 그 자체가 "골랐다"는 몸의 신호다.
