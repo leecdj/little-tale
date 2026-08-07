@@ -282,8 +282,14 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * (`docs/audits/2026-08-07-parent-trust.md`) — 런칭 전 감사 3종을 순서까지 직접 지정
  * ("3번 → 2번 → 1번")한 그 첫 건. P0 다섯(신고 경로 0 · 안전 필터 비가시 · 아동용 방침 부재 ·
  * 근거 없는 교육 주장 · 신뢰 신호 위치), 그중 둘을 같은 브랜치에서 고쳤다.
+ *
+ * 27 → 28 (2026-08-07): **편집장 지시로 아동용 처리방침 법률 검토 1건**
+ * (`docs/audits/2026-08-07-child-privacy-legal-review.md`). 감사가 아니라 **초안 1건에 대한
+ * 검토**라 성격이 다르지만 `docs/audits/` 아래에 사는 이상 같은 게이트를 탄다.
+ * 결과가 컸다 — 초안이 배포 불가 판정을 받았고, 부수적으로 parent-trust 감사의 강점 1건
+ * ("자유 텍스트 입력이 없다")을 반증해 **라이브 랜딩 문구 정정까지 낳았다**.
  */
-export const AUDIT_BUDGET = 27;
+export const AUDIT_BUDGET = 28;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
