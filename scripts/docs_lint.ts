@@ -277,8 +277,13 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * (`docs/audits/2026-08-07-observability.md`) — 런칭 전 감사 4종 제안 중 편집장이 직접
  * 선택("4번"). P0 다섯을 찾았고(결제 승인 실패 무음 · 외부 감시 0 · 프런트 크래시 수집 0 ·
  * 상관 ID 0 · 인시던트 절차 0), 그중 둘+P1 하나를 같은 브랜치에서 고쳤다.
+ *
+ * 26 → 27 (2026-08-07): **편집장 지시로 부모 신뢰(parent-trust) 감사 1건**
+ * (`docs/audits/2026-08-07-parent-trust.md`) — 런칭 전 감사 3종을 순서까지 직접 지정
+ * ("3번 → 2번 → 1번")한 그 첫 건. P0 다섯(신고 경로 0 · 안전 필터 비가시 · 아동용 방침 부재 ·
+ * 근거 없는 교육 주장 · 신뢰 신호 위치), 그중 둘을 같은 브랜치에서 고쳤다.
  */
-export const AUDIT_BUDGET = 26;
+export const AUDIT_BUDGET = 27;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
