@@ -417,7 +417,16 @@ serve(async (req) => {
     const data = await response.json();
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall?.function?.arguments) {
-      console.error("No tool call in response:", JSON.stringify(data).substring(0, 500));
+      // [OBS-P1-002] 응답 원문은 생성 산문이라 아이 이름이 섞일 수 있다 — 구조 정보만 남긴다.
+      console.error(
+        "No tool call in response:",
+        JSON.stringify({
+          finish_reason: data.choices?.[0]?.finish_reason ?? null,
+          has_content: !!data.choices?.[0]?.message?.content,
+          content_length: data.choices?.[0]?.message?.content?.length ?? 0,
+          choices: Array.isArray(data.choices) ? data.choices.length : 0,
+        }),
+      );
       throw new Error("No tool call in response");
     }
 
