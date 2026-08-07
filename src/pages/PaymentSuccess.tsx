@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { GameGlyph } from "@/components/GameGlyph";
 import { Button } from "@/components/ui/button";
 import { confirmPayment } from "@/lib/storyPersistence";
+import { trackFunnel } from "@/lib/funnelClient";
 import { supportMailtoUrl } from "@/lib/support";
 // [사운드 팔레트 ⑧ · DESIGN §12] 결제 성공 차임
 import { sfxPaymentSuccess } from "@/lib/uxSfx";
@@ -36,6 +37,10 @@ const PaymentSuccess = () => {
       confirmed = await confirmPayment(storedStoryId, { paymentKey, orderId, amount });
     }
     if (!confirmed.ok) {
+      // [OBS-P0-001] 돈은 나갔는데 책이 안 열린 순간 — critical 경보(err_payment, 1건부터
+      // Slack)의 본래 대상인데, 카드 인증 실패(PaymentFail)만 세고 여기가 무음이었다.
+      // 재시도 버튼 반복은 세션당 1회 dedupe가 거른다.
+      trackFunnel("err_payment");
       setState("failed");
       return;
     }
