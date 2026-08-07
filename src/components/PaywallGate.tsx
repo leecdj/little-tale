@@ -183,7 +183,7 @@ export const PaywallCtaPanel = ({
     {/* [F8] 가치 스택 압축형 — "그림·읽어주기" 같은 무수량 나열 대신 수량으로 말한다.
         수량 문구는 checkoutProduct 단일 소스(하드코딩 금지).
         [2026-08-05 결정 ②] 분량은 혜택 나열에서 빠져 이름 뒤 **괄호**로 붙는다 —
-        "지우의 책 (본문 15장 + 낱말놀이 5장) · 목소리 …"(근거 = CHECKOUT_VOLUME_PAREN 주석). */}
+        "지우의 책 (본문 15장 + 낱말놀이 4장) · 목소리 …"(근거 = CHECKOUT_VOLUME_PAREN 주석). */}
     <p className={cn("font-semibold text-muted-foreground break-keep text-center", compact ? "text-[10px]" : "text-[10.5px]")}>
       {paywallParentFrame(authorName)} {CHECKOUT_VOLUME_PAREN} · {CHECKOUT_VALUE_LINE}
     </p>

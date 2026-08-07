@@ -582,7 +582,7 @@ const PreviewStory = () => {
       // 생겨도 자동 유출되지 않도록 화이트리스트로 좁힌다(shared-story Edge와 같은 패턴).
       supabase.from('stories')
         /* `fact_pack`은 **부록의 생명줄**이다 — `selectAppendixWords`의 배경 입력이
-           `factPack.keyLocations[0]`이라, 안 읽어 오면 낱말이 null이 되고 부록 5장이
+           `factPack.keyLocations[0]`이라, 안 읽어 오면 낱말이 null이 되고 부록 4장이
            책에서 통째로 빠진다(2026-08-05 결제 후 실종 사고 · 아래 setStoryData 주석). */
         .select('pages, final_title, title, cover_image_url, character_data, theme, language, story_bible, fact_pack, payment_status')
         .eq('id', routeStoryId).maybeSingle().then(({ data, error }) => {
@@ -703,7 +703,7 @@ const PreviewStory = () => {
          * 이 분기는 `storyPayloadRef`(ref)만 채우고 state는 건드리지 않았다. ref는 렌더가
          * 못 읽으므로, **렌더에서 파생되는 것**이 이 경로에서 전부 죽어 있었다:
          *   - `appendixWords`(→ `hasAppendix`)가 `storyData.theme` + `factPack`을 읽는다
-         *     → 둘 다 null → 부록 5장이 책에 **끼워지지도 않았다**.
+         *     → 둘 다 null → 부록이 통째로 책에 **끼워지지도 않았다**.
          *   - 표지 앞 편지(`LetterPage theme`)도 테마를 잃고 기본값으로 떨어졌다.
          *
          * 왜 결제 직후에 터졌나 — 결제 전 미리보기는 세션 경로(아래)라 `storyCreationData`로
@@ -1719,7 +1719,8 @@ const PreviewStory = () => {
    * 🔴 **부록 리프도 세어야 한다**(2026-08-05 · 실측 3증상의 단일 뿌리).
    *
    * 종전은 `displayPages.length`(본문 15장)만 넘겨 17리프라고 답했는데, 실제 플립북은
-   * 표지+본문15+**부록5**+뒤표지 = 22리프다(데스크탑 44). 그 5장 차이가 부록에서만
+   * 표지+본문15+**부록**+뒤표지다(사고 당시 부록 5장 = 22리프 · 지금은 4장 = 21리프,
+   * 데스크탑은 ×2). 그 부록 장수만큼의 차이가 부록에서만
    * 셋을 한꺼번에 깨뜨렸다 — 브라우저 실측(390×844 · 미결제):
    *   ① `다음` 버튼이 부록 진입 즉시 `disabled` — `currentPage >= totalBookPages-1`이 16>=16
    *   ② `readStoryPage`가 15로 클램프돼(`flipIndexToStoryPage`의 마지막-리프 분기) 스트립이
@@ -3104,7 +3105,7 @@ const PreviewStory = () => {
                           />,
                         ])),
 
-                    /* 부록 5장 — 본문 뒤, 뒤표지 앞. 낱말이 없으면 빈 배열이라 안 끼워진다.
+                    /* 부록 4장 — 본문 뒤, 뒤표지 앞. 낱말이 없으면 빈 배열이라 안 끼워진다.
                        ⚠️ react-pageflip 자식에 falsy 금지 → 반드시 스프레드로. */
                     ...(hasAppendix
                       ? buildAppendixLeaves({

@@ -7,7 +7,8 @@ import { activeCellIndex, buildStrip, resolveJumpTarget, type StripCell } from "
 //   ② 무료 낱말놀이 슬롯은 잠금 밖에 있다(FREE_APPENDIX_SLOT과 모순 없음)
 //   ③ page를 가진 칸은 왼→오 단조 증가 — activeCellIndex의 스캔이 여기 기댄다
 //
-// ⚠️ 본문 장수·부록 장수는 인자다 — 20/5든 15/5든 같은 식이 성립해야 한다(스펙 S11).
+// ⚠️ 본문 장수·부록 장수는 인자다 — 20/5든 15/4든 같은 식이 성립해야 한다(스펙 S11).
+//    아래 픽스처의 20/5는 실제 상수가 아니라 **임의 입력**이다(현행 = 본문 15 · 부록 4).
 
 const paid = { storyPageCount: 20, freePreviewPages: 4, hasPaid: true, appendixCount: 5, appendixEntry: 21, freeAppendixSlots: 1 };
 const free = { ...paid, hasPaid: false };

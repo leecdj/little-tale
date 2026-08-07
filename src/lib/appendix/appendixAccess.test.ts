@@ -8,8 +8,8 @@ test("무료 유저는 슬롯 1만 연다 — D8 '슬롯 1 한 장 통째로 무
   for (const s of [2, 3, 4, 5]) assert.equal(isSlotUnlocked(s, false), false, `슬롯 ${s}`);
 });
 
-test("결제자는 다섯 장 전부 연다", () => {
-  for (const s of [1, 2, 3, 4, 5]) assert.equal(isSlotUnlocked(s, true), true);
+test("결제자는 네 장 전부 연다", () => {
+  for (const s of [1, 2, 3, 4]) assert.equal(isSlotUnlocked(s, true), true);
 });
 
 test("무대는 **푼 만큼** 자란다 — 페이지를 넘긴 것과 무관하다", () => {

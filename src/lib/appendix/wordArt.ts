@@ -19,7 +19,8 @@ export function wordArtSrc(wordId: string): string {
 }
 
 /**
- * 여정 삽화 — 다섯 장이 **테마 무관 공통**이다.
+ * 여정 삽화 — **테마 무관 공통**이다. 파일은 journey-1~5 다섯 장이지만 부록이 4장이 되며
+ * journey-4는 안 쓴다(`appendixJourney.ts`의 `art` 주석 — 질문하기가 journey-5를 쓴다).
  * 여정 서사(`appendixJourney.ts`)가 이미 6테마 공통이라 삽화만 테마별로 둘 이유가 없다.
  */
 export function journeyArtSrc(slotIndex: number): string {

@@ -12,7 +12,7 @@ import { fileURLToPath } from "url";
  * `/payment/success`가 `/preview/:id`로 보내면 `PreviewStory`의 DB 분기가 도는데,
  * 그 분기는 `storyPayloadRef`(ref)만 채우고 `storyData` state를 **안 채웠다**.
  * 부록 판정(`hasAppendix`)은 렌더에서 `storyData.theme` + `factPack.keyLocations[0]`을
- * 읽으므로 둘 다 null → 낱말 null → 부록 5장이 책에 **끼워지지도 않았다**.
+ * 읽으므로 둘 다 null → 낱말 null → 부록이 통째로 책에 **끼워지지도 않았다**.
  * 결제 전 미리보기는 세션 경로라 멀쩡했기 때문에 "결제하면 없어진다"로 보였다.
  *
  * ## 지키는 것 (둘 다 있어야 부록이 산다 — 하나만 되돌려도 조용히 죽는다)
@@ -43,7 +43,7 @@ test("🔴 [재열람] DB select가 fact_pack을 읽어 온다 — 부록 낱말
   assert.match(
     dbBranch,
     /\.select\('[^']*\bfact_pack\b[^']*'\)/,
-    "select 화이트리스트에 fact_pack이 없다 — 재열람·결제 후 부록 5장이 통째로 빠진다",
+    "select 화이트리스트에 fact_pack이 없다 — 재열람·결제 후 부록 4장이 통째로 빠진다",
   );
 });
 
