@@ -123,6 +123,7 @@ import { TTS_SESSION_ID_KEY } from "@/lib/q1VoicePrefetch";
 import {
   LETTER_GLOW_MS,
   LETTER_SEQUENCE_MS,
+  OFFER_NARRATION_EXTRA_CAP_MS,
   TEASER_STALL_CAP_MS,
   TEXT_DELAY_MS,
   letterGlowProgress,
@@ -1030,8 +1031,9 @@ const StoryStudio = () => {
     // 순수 게이트가 발화 판정을 담당(ttsFallbackGate). 핵심 불변식: 버블 시퀀서가 낭독한
     // (sayBubbles 보유) 메시지는 폴백이 재발화하지 않는다 — 티저 삽입으로 sayBubbles가
     // 비워져 가드가 해제돼도 이전 질문이 다시 낭독되지 않도록.
-    // 후보 선택은 lastSpeechCandidate — 티저 오퍼(block: preview-offer)에서 순회를 멈추지만
-    //   오퍼 자체는 게이트에서 무음이다(2026-08-04 편집장 확정: 오퍼 카피 낭독 철회).
+    // 후보 선택은 lastSpeechCandidate — 티저 오퍼(block: preview-offer)에서 순회를 멈추고,
+    //   오퍼 카피는 이 폴백이 낭독한다(2026-08-07 편집장 재확정, 연출 6.5초 연장과 한 쌍 —
+    //   사유·이력은 ttsFallbackGate 머리 주석).
     //   (getLastStoryQuestionMessage는 답변 기록용이라 block 전부 제외 — 용도 분리).
     const last = lastSpeechCandidate(messages);
     const text = fallbackSpeechText({
@@ -1701,6 +1703,10 @@ const StoryStudio = () => {
    */
   const abandonPreviewCard = (messageId: string) => {
     trackFunnel("teaser_failed"); // 편지를 끝내 못 받은 아이 — offered 대비 비율이 이 경로의 실패율
+    // 카드가 사라지는데 오퍼 낭독("…편지로 보낼게!")만 남으면 유령 목소리다 — 명시적으로 끊는다.
+    //   다음 질문 버블이 곧 src를 갈아치우긴 하지만, 그 도착이 늦는 타이밍에 기대지 않는다
+    //   (finishPreviewCard의 stop()과 같은 규율).
+    questionAudio.stop();
     setHasShownPreviewSample(true);
     setMessages((prev) => prev.filter((m) => m.id !== messageId));
     void flushPendingQuestionAfterPreview();
@@ -1729,8 +1735,12 @@ const StoryStudio = () => {
     sfx.play("fragment-embed");
     // [2-B 낭독 2026-08-04] 그림이 확정된 이 순간에 티저 산문을 읽어준다. 합성은 파이프라인
     //   중간(산문 확정 시점)에 이미 착수됐으므로 정상 경로에서는 대기가 없다 = 그림과 동시.
-    //   **오퍼 카피는 여전히 무음**이다(ttsFallbackGate) — 읽어주는 것은 이 한 문장뿐.
     //   프리페치 안 된 텍스트(=산문이 비어 rawScene 폴백)는 모듈이 구조적으로 거른다.
+    // [2026-08-07 오퍼 낭독 재개] 오퍼 카피("…편지로 보낼게!")는 카드 등장 때 폴백이 읽고
+    //   (ttsFallbackGate), 공개는 그 낭독의 끝을 기다린 뒤에 온다(waitForIdle — 호출부 2곳).
+    //   그래서 정상 경로에서 이 stop()은 무음에 닿는다 — 상한에 걸린 stall(ended 유실)의
+    //   꼬리만 여기서 잘라 티저 산문과의 두 목소리를 막는다(D7 effect와 같은 규율).
+    questionAudio.stop();
     // [ADR-0037] 그 낭독의 **끝이 곧 다음 질문의 시작**이다 — 버튼은 여기서 사라졌다.
     armPreviewAdvance(result.storyText);
   };
@@ -1908,6 +1918,10 @@ const StoryStudio = () => {
     ]);
     if (ready) {
       await glowToFull(messageId, shownAt);
+      // [2026-08-07 편집장] 공개는 낭독 끝을 기다린다 — 카피("…편지로 보낼게!")가 문장
+      //   중간에 잘리지 않게. 낭독이 없으면(읽어주기 OFF·TTS 실패·잠금) busy가 아니라 즉시
+      //   통과하고, stall은 상한이 자른다. 최후 방어는 finishPreviewCard의 stop()이다.
+      await questionAudio.waitForIdle(OFFER_NARRATION_EXTRA_CAP_MS);
       finishPreviewCard(messageId, ready);
       return;
     }
@@ -1942,6 +1956,7 @@ const StoryStudio = () => {
     try {
       const result = await promise;
       await waitForLetterArrival(shownAt);
+      await questionAudio.waitForIdle(OFFER_NARRATION_EXTRA_CAP_MS); // 공개는 낭독 끝을 기다린다(빠른 경로와 같은 이유)
       finishPreviewCard(messageId, result);
     } catch (e) {
       console.warn(`[preview] 티저 생성 실패(${attempt}회차):`, e);

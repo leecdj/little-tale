@@ -14,6 +14,18 @@ export function useQuestionAudio(
   const seqRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
   /**
+   * [2026-08-07 오퍼 낭독 동기화] "낭독 수명이 살아 있는가" — **합성 대기까지 포함**하므로
+   * isPlaying(재생 시작 후에만 true)보다 넓다. 티저 오퍼가 그림 공개를 낭독 끝에 맞출 때
+   * `waitForIdle`로 이 신호를 기다린다. state가 아니라 ref인 이유: 몇 초 전 렌더의 클로저
+   * (async 핸들러)에서 읽어도 현재 값이어야 한다.
+   */
+  const busyRef = useRef(false);
+  const idleWaitersRef = useRef<Array<() => void>>([]);
+  const setBusy = useCallback((b: boolean) => {
+    busyRef.current = b;
+    if (!b) idleWaitersRef.current.splice(0).forEach((fn) => fn());
+  }, []);
+  /**
    * 문장 → 합성된 mp3 URL. 이 캐시가 지연 해소의 본체다.
    *
    * 탭 경로는 원래 매번 `generate-tts` 왕복(+캐시 미스면 실합성 수 초)을 탔다. 힌트 카드
@@ -29,7 +41,8 @@ export function useQuestionAudio(
     seqRef.current++;
     audioRef.current?.pause();
     setIsPlaying(false);
-  }, []);
+    setBusy(false); // stop은 모든 수명을 끝낸다 — 대기자도 이 시점에 풀린다
+  }, [setBusy]);
 
   /**
    * [S20 · 감사 P2 "오디오 누수"] 언마운트 정리 — 이 훅은 <audio>를 DOM이 아니라
@@ -45,6 +58,9 @@ export function useQuestionAudio(
         try { el.pause(); } catch { /* 이미 정리됨 */ }
         el.src = "";
       }
+      // 수명 종료 + 대기자 해방 — 안 풀면 waitForIdle이 상한까지 유령 대기한다
+      busyRef.current = false;
+      idleWaitersRef.current.splice(0).forEach((fn) => fn());
     };
   }, []);
 
@@ -95,25 +111,35 @@ export function useQuestionAudio(
     el.src = url;
     // 엘리먼트가 하나뿐이라 src를 갈면 이전 재생은 onended 없이 사라진다 → seq 비교 없이 내려도
     // 늦은 false가 새 재생을 덮을 수 없다. 반대로 seq로 막으면 **덕킹이 풀리지 않는다**(음악이 계속 작음).
-    el.onended = () => setIsPlaying(false);
+    // busy만은 seq를 본다 — 더 새 낭독이 이미 수명을 소유했으면 지나간 종료가 그걸 끄면 안 된다.
+    el.onended = () => {
+      setIsPlaying(false);
+      if (seq === seqRef.current) setBusy(false);
+    };
     el.play().then(() => {
       if (seq === seqRef.current) { setIsPlaying(true); return; }
       try { el.pause(); } catch { /* 이미 정리됨 */ } // 그 사이 stop()/언마운트 — 늦은 재생을 되돌린다
       setIsPlaying(false);
-    }).catch(() => { /* graceful: 텍스트는 화면에 있음 */ });
-  }, []);
+    }).catch(() => {
+      if (seq === seqRef.current) setBusy(false); // 재생 거부 = 이 수명은 끝 (텍스트는 화면에 있음)
+    });
+  }, [setBusy]);
 
   const playQuestion = useCallback(async (text: string, auto: boolean) => {
     if (!enabled || !text.trim()) return;
     if (auto && !isAudioUnlocked()) return; // 모바일 자동재생 불가 → 탭 fallback
     const seq = ++seqRef.current;
+    setBusy(true); // 낭독 수명 시작(합성 포함) — 종료·실패 지점마다 해제된다
     // 프리페치가 이미 받아둔 문장이면 여기서 끝 — await 0회, 네트워크 0회.
     const cached = urlCacheRef.current.get(text);
     if (cached) { playUrl(cached, seq); return; }
     const url = await resolveAudioUrl(text);
-    if (!url) return;
+    if (!url) {
+      if (seq === seqRef.current) setBusy(false); // 합성 실패/회로 차단 = 이 수명은 끝
+      return;
+    }
     playUrl(url, seq);
-  }, [enabled, playUrl, resolveAudioUrl]);
+  }, [enabled, playUrl, resolveAudioUrl, setBusy]);
 
   /**
    * 재생 없이 URL(+mp3 바이트)만 미리 확보 — 아이가 누르기 **전에** 지연을 다 써버린다.
@@ -134,5 +160,20 @@ export function useQuestionAudio(
     }
   }, [enabled, resolveAudioUrl]);
 
-  return { playQuestion, prefetch, stop, isPlaying };
+  /**
+   * 진행 중 낭독(합성 대기 포함)이 끝날 때까지 대기 — 없으면 즉시 통과. `capMs`는 ended
+   * 유실·합성 stall의 안전망이고 정상 경로에서는 도달하지 않는다. 티저 오퍼가 그림 공개를
+   * 낭독 끝에 맞추는 자리에서 쓴다(상한 = previewLetterTiming의 단일 소스).
+   */
+  const waitForIdle = useCallback((capMs: number): Promise<void> => {
+    if (!busyRef.current) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      let timer = 0;
+      const done = () => { window.clearTimeout(timer); resolve(); };
+      timer = window.setTimeout(done, capMs);
+      idleWaitersRef.current.push(done);
+    });
+  }, []);
+
+  return { playQuestion, prefetch, stop, isPlaying, waitForIdle };
 }

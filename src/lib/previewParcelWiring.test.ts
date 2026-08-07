@@ -57,12 +57,51 @@ test("[2-B] 재생은 프리페치된 텍스트만 — 여기서 합성을 새�
   );
 });
 
-test("[2-B] 오퍼 카피는 여전히 무음 — 낭독 대상은 티저 산문 한 문장뿐", () => {
+test("[2026-08-07] 오퍼 카피를 낭독한다 — 단, 다른 block은 여전히 무음이다", () => {
+  // 편집장 재확정(2026-08-07): 연출을 6.5초로 늘리며 오퍼 낭독을 재개했다(이력은 게이트
+  // 머리 주석). 이 가드가 지키는 것은 두 가지 — ① 오퍼 발화 분기가 살아 있고, ② 그
+  // 분기가 다른 block(재시도 안내·초상 리빌)까지 열어버리지 않았다.
+  assert.match(
+    gate,
+    /if \(lastMessage\?\.block === "preview-offer"\) return text;/,
+    "오퍼 발화 분기가 사라졌다 — 도착 문구가 다시 무음이 된다(2026-08-07 재확정이 되돌려진 것)",
+  );
   assert.match(
     gate,
     /if \(lastMessage\?\.block\) return null;/,
-    "block 붙은 메시지(티저 오퍼)를 무음으로 두는 가드가 사라졌다 — 오퍼 카피를 다시 읽어주면 " +
-      "봉투를 여는 순간에 목소리가 겹친다(2026-08-04 ccb0d47f가 되돌려진 것)",
+    "그 외 block을 무음으로 두는 가드가 사라졌다 — 재시도 안내·초상 리빌까지 낭독된다",
+  );
+});
+
+test("[2026-08-07] 그림 공개는 낭독 끝을 기다린다 — 공개 지점 2곳(빠른/느린) 전부", () => {
+  // 편집장 확정: 공개 = max(편지 연출, 낭독 종료). 한 경로만 대기를 빼먹으면 그 경로에서만
+  // 카피가 문장 중간에 잘린다 — 화면은 멀쩡해서 소리를 들어야만 아는 조용한 결함이다.
+  const gen = studio.slice(
+    studio.indexOf("const handlePreviewOfferGenerate"),
+    studio.indexOf("const openDevPreviewOffer"),
+  );
+  assert.ok(gen.length > 0, "handlePreviewOfferGenerate를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  const finishCalls = (gen.match(/finishPreviewCard\(/g) ?? []).length;
+  assert.equal(finishCalls, 2, `공개 지점이 ${finishCalls}곳 — 이 테스트의 전제(2곳)를 먼저 고칠 것`);
+  const guarded = (gen.match(
+    /await questionAudio\.waitForIdle\(OFFER_NARRATION_EXTRA_CAP_MS\);[^\n]*\n\s*finishPreviewCard\(/g,
+  ) ?? []).length;
+  assert.equal(guarded, 2, "낭독 대기를 안 거치는 공개 지점이 있다 — 그 경로만 문장이 잘린다");
+  assert.ok(!/waitForIdle\(\d/.test(gen), "상한 숫자를 직접 적는다 — previewLetterTiming 단일 소스가 깨졌다");
+});
+
+test("[2026-08-07] 그림 공개 순간 오퍼 낭독 꼬리를 자른다 — 티저 산문과 두 목소리 금지", () => {
+  // 오퍼 카피는 연장된 연출(6.5초) 안에 대개 끝나지만, 합성 지연 등으로 꼬리가 남으면
+  // 티저 산문 낭독과 겹친다 — 2026-08-04 철회 사유가 그대로 돌아오는 경로라 여기서 막는다.
+  const finish = studio.slice(
+    studio.indexOf("const finishPreviewCard"),
+    studio.indexOf("const armPreviewAdvance"),
+  );
+  assert.ok(finish.length > 0, "finishPreviewCard를 찾지 못했다 — 이 테스트를 먼저 고칠 것");
+  assert.match(
+    finish,
+    /questionAudio\.stop\(\)/,
+    "그림 공개 전에 오퍼 낭독을 안 끊는다 — 카피 꼬리와 티저 산문이 두 목소리로 겹친다",
   );
 });
 

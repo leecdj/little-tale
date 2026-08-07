@@ -116,3 +116,74 @@ test("[덕킹] stop()은 즉시 낭독 중 상태를 푼다 (읽어주기 OFF·�
   act(() => { result.current.stop(); });
   expect(result.current.isPlaying).toBe(false);
 });
+
+// ── [오퍼 동기화 2026-08-07] busy 수명 + waitForIdle — 그림 공개를 낭독 끝에 맞추는 신호 ──
+// 이 신호가 새면 두 방향으로 깨진다: 일찍 풀리면 카피가 문장 중간에 잘리고(공개가 앞지름),
+// 안 풀리면 그림 공개가 상한(6s)까지 유령 대기한다. 둘 다 화면만 봐서는 원인이 안 보인다.
+
+test("[오퍼 동기화] waitForIdle: 합성 대기 중에도 기다리고, 낭독이 끝나야 풀린다", async () => {
+  const { result } = setup();
+  let release!: (v?: unknown) => void;
+  fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
+    if (String(input).includes(EDGE)) {
+      await new Promise((r) => { release = r; }); // 합성을 손으로 풀 때까지 붙잡는다
+      const text = JSON.parse(String(init?.body)).text as string;
+      return { ok: true, status: 200, json: async () => ({ audioUrl: urlFor(text) }) } as unknown as Response;
+    }
+    return { ok: true, status: 200 } as unknown as Response;
+  });
+
+  let playPromise!: Promise<void>;
+  act(() => { playPromise = result.current.playQuestion("편지로 보낼게", false); });
+  let idle = false;
+  const wait = result.current.waitForIdle(60_000).then(() => { idle = true; });
+  await act(async () => { await Promise.resolve(); });
+  expect(idle).toBe(false); // 합성 중 — isPlaying은 아직 false지만 수명은 살아 있다(이게 busy의 존재 이유)
+
+  await act(async () => { release(); await playPromise; });
+  expect(idle).toBe(false); // 재생 중 — 여전히 대기
+
+  act(() => { (playedEl as HTMLAudioElement & { onended: () => void }).onended(); });
+  await wait;
+  expect(idle).toBe(true);
+});
+
+test("[오퍼 동기화] 낭독이 없거나 이미 끝났으면 waitForIdle은 즉시 통과 — 읽어주기 OFF 아이를 안 붙잡는다", async () => {
+  const { result } = setup();
+  await result.current.waitForIdle(60_000); // 낭독 자체가 없음 — 즉시 (여기서 멈추면 테스트가 타임아웃)
+
+  await act(async () => { await result.current.playQuestion("가자", false); });
+  act(() => { (playedEl as HTMLAudioElement & { onended: () => void }).onended(); });
+  await result.current.waitForIdle(60_000); // 끝난 뒤 — 즉시
+});
+
+test("[오퍼 동기화] stop()은 대기자를 즉시 푼다 — 다음 턴·화면 이탈이 공개를 볼모로 잡지 않는다", async () => {
+  const { result } = setup();
+  await act(async () => { await result.current.playQuestion("가자", false); });
+  let idle = false;
+  const wait = result.current.waitForIdle(60_000).then(() => { idle = true; });
+  await act(async () => { await Promise.resolve(); });
+  expect(idle).toBe(false);
+
+  act(() => { result.current.stop(); });
+  await wait;
+  expect(idle).toBe(true);
+});
+
+test("[오퍼 동기화] 지나간 낭독의 늦은 종료가 새 낭독의 수명을 끄지 않는다 (stale-seq 소유권)", async () => {
+  const { result } = setup();
+  await act(async () => { await result.current.playQuestion("가자", false); });
+  // 새 낭독이 onended를 갈아끼우기 전에 옛 핸들러(seq=1 클로저)를 붙잡아 둔다
+  const oldEnded = (playedEl as HTMLAudioElement).onended;
+  await act(async () => { await result.current.playQuestion("기다려", false); });
+
+  let idle = false;
+  const wait = result.current.waitForIdle(60_000).then(() => { idle = true; });
+  act(() => { oldEnded?.call(playedEl as HTMLAudioElement, new Event("ended")); });
+  await act(async () => { await Promise.resolve(); });
+  expect(idle).toBe(false); // 옛 seq의 종료 — 새 낭독의 busy는 그대로여야 한다
+
+  act(() => { (playedEl as HTMLAudioElement & { onended: () => void }).onended(); });
+  await wait;
+  expect(idle).toBe(true);
+});

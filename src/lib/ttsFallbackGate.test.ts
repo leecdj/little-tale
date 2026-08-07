@@ -114,38 +114,40 @@ test("(i) text는 trim되어 반환", () => {
   assert.equal(out, "안녕");
 });
 
-// ── 티저 오퍼 = 무음 (편집장 확정 2026-08-04, S16 낭독 철회) ──────────────────
+// ── 티저 오퍼 = 낭독 재개 (편집장 재확정 2026-08-07 — 연출 6.5초 연장과 한 쌍) ──
+// 이력: S16이 켬 → 2026-08-04 철회(그림 등장과 겹침) → 2026-08-07 재개(겹칠 시간이
+// 사라졌고, 남는 꼬리는 finishPreviewCard의 questionAudio.stop()이 자른다).
 
-test("(오퍼-1) 오퍼는 낭독하지 않는다 — 개인화 카피가 그림 등장 순간을 깨뜨렸다 → null", () => {
+test("(오퍼-1) 오퍼 카피를 낭독한다 — 직전 턴 버블이 남아 있는 실제 삽입 상태에서도", () => {
+  const copy = "용기있는 다람쥐랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장에 그렸어. 편지로 보낼게!";
   const out = fallbackSpeechText({
     readAloud: true,
     companionOn: true,
-    sayBubblesActive: true, // 티저 삽입 직후 — 직전 턴 버블이 남아 있는 실제 상태
-    lastMessage: {
-      text: "용기있는 다람쥐랑 함께 떠나기 전에, 지금까지 만든 이야기를 그림 한 장으로 볼까?",
-      block: "preview-offer",
-    },
+    sayBubblesActive: true, // 티저 삽입 직후 — 직전 턴 버블 배열이 남아 있다(낭독은 끝난 상태)
+    lastMessage: { text: copy, block: "preview-offer" },
     lastSpoken: "",
   });
-  assert.equal(out, null);
+  // sayBubblesActive 게이트에 걸리면 안 된다 — 폴백 effect는 messages 변경 시에만 돌아
+  // 여기서 null이면 배열이 비워져도 재시도가 없어 오퍼가 영영 무음이 된다.
+  assert.equal(out, copy);
 });
 
-test("(오퍼-2) 오퍼는 sayBubbles 잔존 여부와 무관하게 무음 → null", () => {
+test("(오퍼-2) 오퍼는 sayBubbles 잔존 여부와 무관하게 낭독 → text", () => {
   for (const sayBubblesActive of [true, false]) {
     const out = fallbackSpeechText({
       readAloud: true,
       companionOn: true,
       sayBubblesActive,
-      lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+      lastMessage: { text: "편지로 보낼게!", block: "preview-offer" },
       lastSpoken: "",
     });
-    assert.equal(out, null, String(sayBubblesActive));
+    assert.equal(out, "편지로 보낼게!", String(sayBubblesActive));
   }
 });
 
 // 회귀 벽: 오퍼가 마지막일 때 **그 앞 질문**이 다시 낭독되면 안 된다(2026-07-12 버그 경로).
-// 오퍼를 lastSpeechCandidate 순회에서 빼는 방식으로 무음화하면 이 테스트가 깨진다.
-test("(오퍼-3) 오퍼가 마지막이면 앞 질문도 재낭독되지 않는다(벽 유지)", () => {
+// 오퍼를 lastSpeechCandidate 순회에서 빼는 방식으로 바꾸면 이 테스트가 깨진다.
+test("(오퍼-3) 오퍼가 마지막이면 발화는 오퍼 자신뿐 — 앞 질문은 재낭독되지 않는다(벽 유지)", () => {
   const msgs = [
     { isAI: true, text: "Q4 질문" },
     { isAI: false, text: "아이 답" },
@@ -161,8 +163,21 @@ test("(오퍼-3) 오퍼가 마지막이면 앞 질문도 재낭독되지 않는�
       lastMessage: candidate,
       lastSpoken: "", // 새로고침 재진입 = dedup 무력 상태
     }),
-    null,
+    "오퍼", // Q4가 아니라 오퍼가 나온다 — 벽은 유지되고 소리만 붙었다
   );
+});
+
+test("(오퍼-4) dedupe: 진행률 패치가 messages를 다시 바꿔도 같은 카피는 재발화하지 않는다", () => {
+  // generating 동안 patchMessageById가 진행률을 갱신할 때마다 폴백 effect가 다시 돈다 —
+  // lastSpoken 대조가 없으면 카피가 몇 초마다 처음부터 다시 나온다.
+  const out = fallbackSpeechText({
+    readAloud: true,
+    companionOn: true,
+    sayBubblesActive: false,
+    lastMessage: { text: "편지로 보낼게!", block: "preview-offer" },
+    lastSpoken: "편지로 보낼게!",
+  });
+  assert.equal(out, null);
 });
 
 test("(S16-c) 불변식 유지: 오퍼라도 sayBubbles 보유면 재발화 금지(방어)", () => {
@@ -224,13 +239,13 @@ test("(S16-h) 후보: 사용자 메시지는 무시, AI 없으면 null", () => {
   assert.equal(lastSpeechCandidate([]), null);
 });
 
-test("(S16-i) OFF(비companion) 경로에서도 오퍼 무음 — companion 게이트 무관", () => {
+test("(S16-i) OFF(비companion) 경로에서도 오퍼 낭독 — companion 게이트 무관", () => {
   const out = fallbackSpeechText({
     readAloud: true,
     companionOn: false,
     sayBubblesActive: false,
-    lastMessage: { text: "그림 한 장으로 먼저 볼래?", block: "preview-offer" },
+    lastMessage: { text: "편지로 보낼게!", block: "preview-offer" },
     lastSpoken: "",
   });
-  assert.equal(out, null);
+  assert.equal(out, "편지로 보낼게!");
 });
