@@ -319,8 +319,9 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
     const fillSlots = (s: string): string => fillChoiceSlots(s)
       .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
       .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
-      // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). 미변환 시 value로 폴백(존댓말화).
-      .replaceAll("%SOL1_ACT%", bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
+      // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). bookFrag(책 전용 저작) > result 존댓말화 > item 폴백.
+      // [v4.1 2026-08-07] 챗 result가 구판 책 장면을 전제해 신판과 충돌(렌즈 감사 8/8권) → 책 전용 필드 우선.
+      .replaceAll("%SOL1_ACT%", sol1.bookFrag || bookVoiceResult(sol1.result) || `${josa(sol1.item, "으로/로")} 위기를 넘겼어요!`);
     for (let i = 0; i < body.length && 2 + i < rawProse.length; i++) {
       rawProse[2 + i] = fillSlots(body[i]);
     }
