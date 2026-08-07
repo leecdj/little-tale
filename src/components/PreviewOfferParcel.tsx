@@ -241,7 +241,8 @@ export const PreviewOfferParcel = ({
                그림 바로 아래에 또 하나의 사각형이 생겨 시선이 둘로 갈렸다(편집장 실사용 지적).
                배경 없이 글자 자체로 도드라지게 한다: 굵기 + 종이색 밑빛 + 옅은 그림자
                (그림책 표지 글자의 문법). 규칙은 `.ww-teaser-line` 한 곳에 있다. */
-            <p className="ww-teaser-line break-keep text-center text-[17px] font-bold leading-relaxed text-foreground sm:text-lg">
+            /* [2026-08-07 편집장] 크기만 +30%(17→22px·18→23px) — 폰트·굵기·행간·색·그림자 유지. */
+            <p className="ww-teaser-line break-keep text-center text-[22px] font-bold leading-relaxed text-foreground sm:text-[23px]">
               {previewStoryText}
             </p>
           ) : null}

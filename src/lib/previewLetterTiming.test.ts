@@ -4,6 +4,7 @@ import {
   ANNOUNCE_MS,
   LETTER_GLOW_MS,
   LETTER_SEQUENCE_MS,
+  OFFER_NARRATION_EXTRA_CAP_MS,
   TEASER_STALL_CAP_MS,
   TEXT_DELAY_MS,
   letterGlowProgress,
@@ -57,6 +58,13 @@ test("단조 증가 — 되감기지 않는다", () => {
 
 test("창을 넘겨도 100에서 멈춘다 — 100을 넘겨 주장하지 않는다", () => {
   assert.equal(letterGlowProgress(999_999, 0), 100);
+});
+
+test("오퍼 낭독 대기 상한 — 정상 잔여(1~2초)보다 넉넉하되, stall에서 아이를 붙잡아 두지 않는다", () => {
+  // 카피(≈50자) 낭독은 합성 ~1.5초 + 발화 4~5초 — 연출(4.5초)이 끝난 시점의 잔여는 1~2초다.
+  // 상한이 그보다 짧으면 정상 낭독을 매번 자르고, 너무 길면 ended 유실 시 빈 편지 앞에 갇힌다.
+  assert.ok(OFFER_NARRATION_EXTRA_CAP_MS >= 3000, `상한(${OFFER_NARRATION_EXTRA_CAP_MS})이 정상 잔여보다 짧다`);
+  assert.ok(OFFER_NARRATION_EXTRA_CAP_MS <= 10000, `상한(${OFFER_NARRATION_EXTRA_CAP_MS})이 너무 길다`);
 });
 
 // ── 그림이 열린 뒤: 읽기 시간 (ADR-0037) ────────────────────────────────────
