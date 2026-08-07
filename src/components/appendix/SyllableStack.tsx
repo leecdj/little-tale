@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { initStackAt, stackWordsFor, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
@@ -140,6 +141,37 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
             </li>
           );
         })}
+        {/*
+          🔊 낱말 듣기 — 빈칸 줄의 끝. 그림이 "무엇"을 보여주고 이 버튼이 그 이름을 **말한다**
+          (글 못 읽는 아이의 둘째 단서 · 그림이 없는 낱말에겐 유일한 단서). 침묵 규율
+          (`appendixSilence.test`)대로 소리는 **눌러야만** 난다 — 자동재생 없음.
+          ⚠️ 왜 빈칸 줄인가: 폰 판의 세로는 전부 고정 행이라 남는 것은 그림 행뿐인데, 실측
+             (하네스 fit-badge) 그 몫이 33px라 44px 버튼을 새 층으로 세우면 어디든 `넘침`이
+             붉는다. 빈칸 줄은 폰 놀이 상태에서 이미 44px(h-11)라 **높이 비용 0**이고, 줄이
+             길어 넘치면 flex-wrap이 받는다. 폰 완성 화면은 줄이 h-9로 접히는 자리라(실측
+             +11px 사고) 버튼도 그림과 함께 물러난다 — 완성 낭독은 마지막 탭이 이미 했다.
+          치수는 형제(슬롯 1·2) 주인공 스피커의 한 치수 아래 — 여기의 첫째 단서는 그림이다.
+        */}
+        {(roomy || !done) && (
+          <li className="grid place-items-center">
+            <button
+              type="button"
+              data-testid="speak"
+              /* 포인터 전파 차단 — 형제 스피커와 같은 이유(react-pageflip이 눌림을 넘김으로 오독). */
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => void play(word.word)}
+              aria-label="낱말 듣기"
+              className={cn(
+                "grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30",
+                roomy ? "h-14 w-14" : "h-11 w-11",
+                "transition-transform duration-200 active:scale-95",
+              )}
+            >
+              <Volume2 className={roomy ? "h-7 w-7" : "h-5 w-5"} strokeWidth={2} aria-hidden />
+            </button>
+          </li>
+        )}
       </ol>
 
       {/*

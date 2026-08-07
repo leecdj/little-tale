@@ -1,10 +1,16 @@
-import { test, expect, afterEach } from 'vitest';
+import { test, expect, afterEach, vi } from 'vitest';
+
+/** jsdom엔 오디오 재생이 없다(`HTMLMediaElement.play` 미구현) — 훅째로 대역(`ListenAndFind.test`와 같은 방식). */
+const playSpy = vi.fn();
+vi.mock('@/hooks/useAppendixAudio', () => ({
+  useAppendixAudio: () => ({ play: (...args: unknown[]) => { playSpy(...args); return Promise.resolve(); } }),
+}));
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { SyllableStack } from './SyllableStack';
 import type { AppendixWordSet, WordEntry } from '@/lib/appendix/appendixTypes';
 import { getAppendixProgress, resetAppendixProgress , solvedWordsIn } from '@/lib/appendix/appendixBus';
 
-afterEach(() => { cleanup(); resetAppendixProgress(); });
+afterEach(() => { cleanup(); resetAppendixProgress(); playSpy.mockClear(); });
 
 const W = (id: string, word: string): WordEntry => ({
   id, word, role: 'distinctive', pos: '명사', gloss: `${word}의 뜻이에요.`,
@@ -78,6 +84,37 @@ test('푸는 동안에도 그 낱말 그림이 보인다', () => {
   const { container } = setup();
   const art = container.querySelector('[data-testid="stack-word-art"]')!;
   expect(art.getAttribute('src')).toContain('/a.webp');
+});
+
+/** 🔊 그림 옆 스피커 — 그림이 "무엇"을 보여주고 버튼이 그 이름을 말한다(형제 슬롯의 듣기와 같은 계약). */
+test('스피커를 누르면 지금 세우는 낱말을 읽어준다', () => {
+  const { container } = setup();
+  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('조약돌');
+});
+
+test('렌더만으로는 소리가 없다 — 부록 침묵 규율(소리는 버튼을 눌러야만)', () => {
+  setup();
+  expect(playSpy).not.toHaveBeenCalled();
+});
+
+test('다음 낱말로 넘어가면 스피커도 그 낱말을 말한다', () => {
+  const { container } = setup();
+  solve(container);
+  playSpy.mockClear();
+  fireEvent.click(container.querySelector('[data-testid="next-word"]')!);
+  fireEvent.click(container.querySelector('[data-testid="speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('둥지');
+});
+
+/** ⚠️ 폰 완성 화면은 세로가 실측으로 빠듯하다(+27px) — 스피커는 그림과 함께 물러난다. */
+test('폰에서는 다 세우면 스피커가 그림과 함께 물러난다 — 완성 패널 자리를 지킨다', () => {
+  const { container } = render(
+    <SyllableStack wordSet={SET([W('a', '조약돌'), W('b', '둥지')])} seed="k" roomy={false} />,
+  );
+  solve(container);
+  expect(container.querySelector('[data-testid="speak"]')).toBeNull();
+  expect(container.querySelector('[data-testid="stack-word-art"]')).toBeNull();
 });
 
 test('틀린 조각은 벌이 없다 — 빈칸이 그대로고 부정 문구도 없다', () => {
