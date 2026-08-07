@@ -1,0 +1,71 @@
+---
+name: book-rewrite
+description: 동화책 테마 재저작 공정(v4.1 확정판). 한 테마 8권을 "챗 카드 풀 정합 → 직접 저작 → 3렌즈 감사 → 게이트 → 편집장 아티팩트" 순서로 재저작할 때 반드시 이 스킬로. 기계(gpt) 1단 창작 금지 — 직접 저작이 기본 공정. 새 실지적이 오면 원장에 접는다.
+---
+
+# 동화책 재저작 공정 (family 파일럿에서 확정 · 2026-08-07)
+
+**기준 문서**: `docs/content/book-authoring-standard.md`(v4) — 이 스킬은 절차, 기준은 표준이 진실.
+**반려 원장**: `docs/content/editor-review-ledger.md` — **저작 전 반드시 통독**. 편집장 실지적의
+누적 원장이며, 여기 있는 결함을 다시 내면 반려다.
+
+## 왜 이 절차인가 (요약 — 전부 실측 사고)
+
+- 기계(gpt-5.5) 1단 창작은 수치 지표는 달성해도 인과 조직·실제 한국어가 무너져 편집장 반려
+  ("반짝짝" 조어·미회수 떡밥). **1단 창작 = 세션 직접 저작**.
+- 책 장면이 챗 카드 풀과 다르면 **아이가 고른 카드가 꽂히는 순간 8권 전부 깨진다**
+  (캄캄한 창고에서 "풍선을 잡았어"). 저작 전에 카드 풀 덤프가 필수인 이유.
+- 게이트는 직접 저작에서도 회당 6~9건을 잡았다(직유·어미 3연속·조력자 신체·챗 관용구) —
+  사람이 써도 기계 검증은 그대로 돈다.
+
+## 절차 (건너뛰기 금지)
+
+### 0. 카드 풀 덤프 — 저작의 세계 사실
+```bash
+# 테마의 위기·걸림돌·전진·접근·해법 카드를 전부 눈으로 확인 (경로: wt = 작업 워크트리)
+npx tsx -e "
+import { paletteV2For, episodeFor, goalPairForSeed, helperPairForSeed } from './supabase/functions/_shared/prompts/companionPalette.ts';
+const T='<theme>';
+for(let s=0;s<4;s++){
+  const ep:any=episodeFor(T,s);
+  console.log('seed'+s,'goals:',goalPairForSeed(T,s).map((g:any)=>g.label),'helpers:',helperPairForSeed(T,s));
+  console.log(' obstacle:',ep?.obstaclePlay?.bubble); (ep?.mids??[]).forEach((m:any,i:number)=>console.log(' mid'+i,m.question,(m.options??[]).map((o:any)=>o.bookFrag??o.value)));
+  for(const bi of [0,1]){const cs:any=paletteV2For(T).challengeSets[ep?.crisisSingle?.[bi]??0];
+    console.log(' s'+s+(bi?'B':'A'),'crisis:',cs.crisis); cs.solutions.forEach((x:any)=>console.log('   ',x.id,x.item,'|',x.bookFrag??x.result));}
+}"
+```
+정렬 계약: **p7 = 그 시드의 obstaclePlay 장면 · p8 = 그 분기의 mids 장면 · p9 = crisisSingle의
+crisis · p10 = 리드인+%SOL1_ACT% · p11 = 절정(방법 비특정)**. 해법 카드에 `bookFrag`가 없거나
+구판 장면을 전제하면 **책 주입용 bookFrag를 함께 저작**한다(챗 문구·카드 그림 불변).
+
+### 1. 직접 저작 (8권 × 15쪽) — 표준 v4 + 원장 전 항목 준수
+토큰 계약: `%PLAY_ACT%`(p2) `%APPROACH_ACT%`(p3) `%OBSTACLE_ACT%`(p7) `%MID_ACT%`(p8)
+`%HELPER_와%`+`%SOL1_ACT%`(p10, 리드인은 권마다 다른 협력 동작) `%CELEBRATE_ACT%`(p12)
+`%HELPER_가%`(p5+) `{주인공:이가/이는/과와/을를}`. 조력자는 시드마다 회전(사람/동물) —
+**신체·소지품 중립 서술**(강아지가 손뼉 못 친다). 구호·후렴은 **후보 5개 만들고 택1**
+(실제 쓰는 한국어만 — '반짝짝' 사고 방지). 저작 대상 = `docs/content/book-prose-candidates/<theme>-s{0..3}{A,B}-15p.json`.
+
+### 2. 3렌즈 감사 (병렬 서브에이전트)
+`.claude/agents/book-lens-causality.md`(인과) · `book-lens-korean.md`(입말) ·
+`book-lens-slots.md`(슬롯 조립)에 **실렌더 텍스트**(아래 명령)와 후보 JSON을 준다.
+발견은 메인 세션이 검증·선별 후 반영(과탐지 걸러냄).
+```bash
+# 실렌더(아이 기본 선택 조립) 생성 — buildAuthoredBookOutputs로 8권 전문 출력
+```
+
+### 3. 게이트·검증
+```bash
+npx tsx scripts/check_book_prose.ts --file docs/content/book-prose-candidates/<theme>-<k>-15p.json  # 8권 전수, 차단 0까지
+npx tsx scripts/check_book_prose.ts --corpus   # 책 사이 결함
+node scripts/gen_book_prose.ts                 # 리포 산문 테이블 동기화 (잊으면 정합 테스트가 잡는다)
+npm run verify
+```
+
+### 4. 편집장 아티팩트 → 회신 반영
+쪽 단위 👍👎 + 결함 칩 + 권 판정 3버튼 형식(빌더: 세션 스크래치 `build_pilot_review_html.mts`
+패턴 — 실렌더 텍스트로, localStorage 키는 판마다 갱신). 회신의 실지적은 **개별 수정 + 원장 등재 +
+표준 원칙에 접기**(목록 누적 금지) 순으로 처리.
+
+### 5. 종결
+브랜치 = `content/<theme>-*` 1테마 1브랜치, 커밋 전 브랜치 확인 별도 호출, push+PR 링크.
+⚠️ Edge 공유 파일(companionPalette·companionBook)을 만졌으면 PR에 "배포는 부록 개편과 함께" 명시.
