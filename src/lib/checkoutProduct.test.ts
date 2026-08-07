@@ -72,8 +72,9 @@ test("가치 스택: 수량이 상수를 따른다 (복제 금지 불변식)", (
   assert.ok(joined.includes(`${STORYBOOK_PAGE_COUNT}장`), "삽화 수 = STORYBOOK_PAGE_COUNT");
   assert.ok(joined.includes(`${PERSONA_UI.length}가지`) || joined.includes(`${PERSONA_UI.length}종`),
     "목소리 수 = PERSONA_UI.length");
-  // 부록 수량은 본문과 **다른 상수**다 — includes("5장")으로 재면 "15장"에도 걸려
-  // 통과해 버리므로, 라벨까지 붙은 완전 문구로 잰다. 괄호 안 공백은 NBSP다(아래 테스트).
+  // 부록 수량은 본문과 **다른 상수**다 — 숫자만으로 재면 본문 수와 충돌한다
+  // (부록이 5장이던 시절 "5장"이 "15장"에도 걸려 무음 통과했다).
+  // 라벨까지 붙은 완전 문구로 잰다. 괄호 안 공백은 NBSP다(아래 테스트).
   assert.ok(CHECKOUT_VOLUME_PAREN.includes(`낱말놀이\u00A0${APPENDIX_PAGE_COUNT}장`),
     "낱말놀이 수 = APPENDIX_PAGE_COUNT (본문 페이지 수를 복제하지 말 것)");
   assert.ok(CHECKOUT_VOLUME_PAREN.includes(`본문\u00A0${STORYBOOK_PAGE_COUNT}장`),
@@ -120,7 +121,7 @@ test("가치 한 줄: 분량은 혜택 나열에 없다 — 이름 뒤 괄호가
  * (2026-08-05 브라우저 실측). 줄바꿈은 항목과 항목 사이에서만 일어나야 한다.
  *
  * 분량 괄호도 같은 문단에 렌더되므로 같은 규칙을 받는다 — 통째로 NBSP라 **한 항목**이다
- * ("(본문 15장 +" / "낱말놀이 5장)"으로 갈라지면 안 된다).
+ * ("(본문 15장 +" / "낱말놀이 4장)"으로 갈라지면 안 된다).
  */
 test("가치 한 줄: 줄바꿈 지점은 항목 사이뿐 — 항목 안쪽은 NBSP로 묶는다", () => {
   const SEP = "\u0020·\u0020";
