@@ -288,8 +288,13 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * 검토**라 성격이 다르지만 `docs/audits/` 아래에 사는 이상 같은 게이트를 탄다.
  * 결과가 컸다 — 초안이 배포 불가 판정을 받았고, 부수적으로 parent-trust 감사의 강점 1건
  * ("자유 텍스트 입력이 없다")을 반증해 **라이브 랜딩 문구 정정까지 낳았다**.
+ *
+ * 28 → 29 (2026-08-07): **편집장 지시 런칭 전 감사 3종의 마지막 전 단계 — production 2회차**
+ * (`docs/audits/2026-08-07-production-2.md`). 1회차(08-01) 이후 교체된 표면만 봤다
+ * (부록 신설 · 15장 전환 · 비동기 미리보기). **P0 0건** — 새 표면에 복구 경로가 이미
+ * 깔려 있었다. 남은 것은 15장 전환의 죽은 상수 1건(P1).
  */
-export const AUDIT_BUDGET = 28;
+export const AUDIT_BUDGET = 29;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
