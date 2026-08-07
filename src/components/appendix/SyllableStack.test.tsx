@@ -107,14 +107,22 @@ test('다음 낱말로 넘어가면 스피커도 그 낱말을 말한다', () =>
   expect(playSpy).toHaveBeenCalledWith('둥지');
 });
 
-/** ⚠️ 폰 완성 화면은 세로가 실측으로 빠듯하다(+27px) — 스피커는 그림과 함께 물러난다. */
-test('폰에서는 다 세우면 스피커가 그림과 함께 물러난다 — 완성 패널 자리를 지킨다', () => {
+/** 🔴 폰에서 그림은 **완성 보상**이다(편집장 결정 1-B · 2026-08-07) — 놀이 중 단서는 스피커가 맡는다. */
+test('폰: 놀이 중엔 그림이 없고, 다 세우면 보상으로 나타난다 — 스피커는 물러난다', () => {
   const { container } = render(
     <SyllableStack wordSet={SET([W('a', '조약돌'), W('b', '둥지')])} seed="k" roomy={false} />,
   );
-  solve(container);
-  expect(container.querySelector('[data-testid="speak"]')).toBeNull();
   expect(container.querySelector('[data-testid="stack-word-art"]')).toBeNull();
+  expect(container.querySelector('[data-testid="speak"]')).toBeTruthy();
+  solve(container);
+  expect(container.querySelector('[data-testid="stack-word-art"]')).toBeTruthy();
+  expect(container.querySelector('[data-testid="speak"]')).toBeNull();
+});
+
+/** 넓은 페이지는 자리가 있어 놀이 중에도 그림이 그대로다(1-B는 폰 한정). */
+test('넓은 페이지: 놀이 중에도 그림이 보인다', () => {
+  const { container } = setup();
+  expect(container.querySelector('[data-testid="stack-word-art"]')).toBeTruthy();
 });
 
 test('틀린 조각은 벌이 없다 — 빈칸이 그대로고 부정 문구도 없다', () => {
