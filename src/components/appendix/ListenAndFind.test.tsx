@@ -54,6 +54,23 @@ test('슬롯 2: 정답을 고르면 뜻풀이가 화면에 나온다 — 불변�
   expect(getByText(/시냇물의 뜻이에요/)).toBeTruthy();
 });
 
+/** 🔊 보상도 귀로 온다(QA 1순위 2026-08-07) — 정답 보상 화면의 문장/뜻/낱말을 눌러서 듣는다. */
+test('보상 화면에 듣기 버튼이 있다 — 문장이 없으면 낱말을 읽어준다(슬롯 1 폴백)', () => {
+  const { container } = render(<ListenAndFind questions={QS} />);
+  pickText(container, '시냇물');
+  playSpy.mockClear();
+  fireEvent.click(container.querySelector('[data-testid="reward-speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('시냇물');
+});
+
+test('보상 듣기 — 슬롯 2 폴백은 뜻을 읽어준다', () => {
+  const { container } = render(<ListenAndFind questions={QS} clue="gloss" slotIndex={2} />);
+  pickText(container, '시냇물');
+  playSpy.mockClear();
+  fireEvent.click(container.querySelector('[data-testid="reward-speak"]')!);
+  expect(playSpy).toHaveBeenCalledWith('시냇물의 뜻이에요.');
+});
+
 test('오답을 골라도 "틀렸어요"가 안 나온다 — 오답 개념 없음(불변식 2)', () => {
   const { container } = render(<ListenAndFind questions={QS} />);
   pickText(container, '둥지');

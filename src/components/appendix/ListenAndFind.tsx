@@ -47,6 +47,8 @@ export interface ListenAndFindProps {
   pages?: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
+  /** 좁은 폰(304px 리프) — 틈·여백을 한 치수 더 접는다(QA 실측 넘침 9px). */
+  narrow?: boolean;
   /**
    * 책 문장 TTS의 스토리 스코프 — 슬롯 1의 **정답 보상**(문장 낭독)에만 쓴다.
    *
@@ -78,7 +80,7 @@ export interface ListenAndFindProps {
  * 오디오는 `q9/` 전역 캐시에서 온다(씨딩 완료 — `scripts/seed_appendix_tts.ts`).
  * 실패해도 조용하다 — 낱말은 글자로 화면에 있다.
  */
-export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, tts, onAllDone }: ListenAndFindProps) {
+export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, roomy = true, narrow = false, tts, onAllDone }: ListenAndFindProps) {
   const [qi, setQi] = useState(0);
   const [support, setSupport] = useState<SupportLevel>(initialSupport());
   const [solved, setSolved] = useState(false);
@@ -226,6 +228,12 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    * 낱말이 곧 문장 전체면 `null` → 아래 quote 분기가 문장을 그대로 보여준다.
    */
   const hit = quote && effClue === "word" ? clozeFor(quote, q.answer.word) : null;
+  /** 보상 듣기 버튼이 읽을 것 — 보상 화면이 **보여주는 것**과 같은 것을 읽는다(눈·귀 일치). */
+  const rewardSpeech = quote && tts?.storyId
+    ? { text: quote.sentence, scoped: true, label: "책 문장 다시 듣기" }
+    : effClue === "gloss"
+      ? { text: q.answer.gloss, scoped: false, label: "뜻 다시 듣기" }
+      : { text: q.answer.word, scoped: false, label: "낱말 다시 듣기" };
   // 들려주는 것 — 낱말 / 뜻. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   const clueLabel = effClue === "gloss" ? "무슨 낱말일까요" : "듣고 골라 봐";
   /**
@@ -254,7 +262,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
 
   return (
     // 폰은 층간 틈을 한 치수 접는다(편집장 2026-08-07 "버튼과 카드 사이 공간") — 회수한 세로는 flex-1 카드가 먹는다.
-    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : "gap-1.5")}>
+    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-1.5")}>
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -264,7 +272,10 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
            "여길 만져"를 몸으로 말했는데, 편집장에게는 그것이 **혼자 반짝거리는 고장**으로
            읽혔다. 버튼은 크기(56~64px)와 색으로만 선다.
       */}
-      <div className={cn("flex flex-col items-center", roomy ? "gap-1.5 pt-1" : "gap-1 pt-0.5")}>
+      {/* 좁은 폰 정답 화면은 상단 스피커 열이 물러난다 — 보상 듣기 버튼(reward-speak)이 같은 일을
+          하고, 320 정답 화면은 세로 예산(146px)이 콘텐츠보다 71px 모자랐다(실측 2026-08-07). */}
+      {!(narrow && collapsed) && (
+      <div className={cn("flex flex-col items-center", roomy ? "gap-1.5 pt-1" : narrow ? "gap-1 pt-0" : "gap-1 pt-0.5")}>
         <button
           type="button"
           data-testid="speak"
@@ -304,6 +315,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
           {solved ? "잘했어요" : support > 0 ? "천천히 들어 볼까요" : clueLabel}
         </span>
       </div>
+      )}
 
       {/*
         🔴 숫자 카운터("낱말 1 / 5")를 **모은 낱말 자리**로 바꾼다(개선안 ③·④ · 2026-08-05).
@@ -441,8 +453,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    6~8세가 글자를 볼 기회는 거기서 돌아온다.
               */}
               {(!pictureOnly || brokenArt.has(c.id)) && (
-                /* 폰은 라벨 여백도 한 치수 접는다(py-1.5→py-1) — 회수한 4px이 그림 세로가 된다. */
-                <span className={cn("w-full shrink-0 px-2 leading-snug break-keep", roomy ? "py-1.5" : "py-1")}>{c.word}</span>
+                /* 폰은 라벨 여백도 한 치수 접는다(py-1.5→py-1, 좁은 폰 py-0.5) — 회수한 세로가 그림이 된다. */
+                <span className={cn("w-full shrink-0 px-2 leading-snug break-keep", roomy ? "py-1.5" : narrow ? "py-0.5" : "py-1")}>{c.word}</span>
               )}
             </button>
           </li>
@@ -468,7 +480,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         /* 책 문장 상자 = 중립 옅은 채움(시연 `GlossBeat`의 그 상자) — 색은 상자가 아니라
            문장 속 낱말 하이라이트와 쪽수가 말한다(부록 재마감 2026-08-06).
            반경은 종이보다 둥글지 않게(시연 규율 — 자식이 부모보다 둥글면 안쪽이 헐거워 보인다). */
-        <div className={cn("flex flex-col rounded-xl bg-muted/60", roomy ? "gap-2 px-4 py-3.5" : "gap-1.5 px-3 py-2")}>
+        <div className={cn("flex flex-col rounded-xl bg-muted/60", roomy ? "gap-2 px-4 py-3.5" : narrow ? "gap-1 px-2.5 py-1.5" : "gap-1.5 px-3 py-2")}>
           {/*
             카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
             그게 보상의 전부다. 그래서 맞힌 낱말 그림만 **글 옆에** 데려온다.
@@ -506,7 +518,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    두면 **글꼴 디센더 4px**이 상자 아래 붙어 그대로 넘침이 된다(실측 2026-08-06).
                 `overflow-clip` — hidden은 스크롤 컨테이너를 만들어 `scrollHeight`가 남는다.
               */
-              className={cn("flex shrink-0 overflow-clip rounded-xl", roomy ? "h-24 w-24" : "h-11 w-11")}
+              className={cn("flex shrink-0 overflow-clip rounded-xl", roomy ? "h-24 w-24" : narrow ? "h-9 w-9" : "h-11 w-11")}
             >
               {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
                   사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}
@@ -527,7 +539,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      더 썼는데, 그러면 1장이 2장(뜻 알기)의 일을 미리 해 버린다. 뜻의 집은 2장이다.
                 */
                 <>
-                  <p data-testid="book-sentence" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>
+                  <p data-testid="book-sentence" className={cn("leading-snug", roomy ? "text-lg" : narrow ? "text-xs" : "text-sm")}>
                     {hit.before}
                     <span
                       data-testid="sentence-hit"
@@ -550,7 +562,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                      빈칸은 눈으로 하는 놀이지 낭독의 대상이 아니다.
                 */
                 <>
-                  <p data-testid="book-cloze" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>
+                  <p data-testid="book-cloze" className={cn("leading-snug", roomy ? "text-lg" : narrow ? "text-xs" : "text-sm")}>
                     {cloze.before}
                     {/*
                       ⚠️ **잉크가 왼쪽에서 차오른다**(시연 4차 이식 — 편집장 "글자 채워지는 게
@@ -598,7 +610,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                 </>
               ) : quote ? (
                 <>
-                  <p data-testid="book-quote" className={cn("leading-snug", roomy ? "text-lg" : "text-sm")}>{quote.sentence}</p>
+                  <p data-testid="book-quote" className={cn("leading-snug", roomy ? "text-lg" : narrow ? "text-xs" : "text-sm")}>{quote.sentence}</p>
                   <span data-testid="book-quote-page" className={cn("font-semibold text-book-dialogue", roomy ? "text-sm" : "text-[11px]")}>
                     내 책 {quote.page}쪽
                   </span>
@@ -611,6 +623,30 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                   : <p className={cn("font-extrabold", roomy ? "text-xl" : "text-lg")}>{q.answer.word}</p>
               )}
             </div>
+            {/*
+              🔊 보상도 귀로 온다(신선한 눈 QA 1순위 · 2026-08-07) — 정답 보상의 백미(책 문장)를
+              글 못 읽는 4세는 눈으로 소비할 수 없다. 침묵 규율과 충돌 없음 — **눌러야만** 난다.
+              문장은 스토리 스코프라 슬롯 1 단서와 같은 문장 = 합성 캐시 재사용(실비 ~0).
+              행 높이는 그대로다(보상 그림 44px↑ 행 안의 40px 버튼 — 세로 비용 0).
+            */}
+            <button
+              type="button"
+              data-testid="reward-speak"
+              onPointerDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => {
+                if (rewardSpeech.scoped) void play(rewardSpeech.text, { scoped: true });
+                else void play(rewardSpeech.text);
+              }}
+              aria-label={rewardSpeech.label}
+              className={cn(
+                "grid h-10 w-10 shrink-0 place-items-center self-center rounded-full",
+                "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
+                "transition-transform duration-200 active:scale-95",
+              )}
+            >
+              <Volume2 className="h-5 w-5" strokeWidth={2} aria-hidden />
+            </button>
           </div>
           <button
             type="button"
