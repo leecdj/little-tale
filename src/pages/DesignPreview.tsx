@@ -229,6 +229,11 @@ function usePageOverflow(ref: RefObject<HTMLElement>) {
         /* sr-only(1px 클립) 같은 시각적 실체 없는 노드는 넘침의 증인이 아니다 —
            잠금 상태에서 "넘침 23px" 오탐을 만들었다(신선한 눈 QA 2026-08-07). */
         if (n.clientWidth <= 1 || n.clientHeight <= 1) continue;
+        /* **흡수하는 상자만 잰다**(프레임 자신 + overflow가 visible이 아닌 상자) — 이 훅의 원래
+           의도가 "넘침은 안쪽 스크롤러가 조용히 삼킨다"의 검출이다. overflow-visible 위에
+           그려지는 돌출(레일 손가락 확장 ::after 등)은 페이지 넘침이 아닌데, 종전엔 그것까지
+           세어 무대 리프 전체가 "넘침 4px"로 붉었다(오탐 실사고 2026-08-07). */
+        if (n !== el && getComputedStyle(n).overflowY === "visible") continue;
         worst = Math.max(worst, n.scrollHeight - n.clientHeight);
       }
       setOver(worst);
@@ -312,6 +317,9 @@ const AppendixHarness = () => {
           content: `[QA 샘플] 그때 ${w.word} 소리가 들렸어요.`,
         })),
         onGoToPage: (p) => window.alert(`[QA] ${p}쪽으로 이동`),
+        /* 실물(PreviewStory)과 같은 배선 — 없으면 완주 지도의 이동 버튼이 하네스에서만
+           전부 비활성이라 "죽은 문"으로 오진된다(신선한 눈 QA 2026-08-07 실사고). */
+        appendixEntry: appendixEntryPage(STORYBOOK_PAGE_COUNT),
         /* 슬롯 1 문장 듣기용 스코프 — 가짜 문장 10개가 QA 전용 폴더에만 합성되게 한다. */
         tts: { storyId: "design-qa", childName: name },
       })

@@ -120,7 +120,10 @@ export function ParentTalkCard({
                 {/* 글자를 못 읽는 아이가 고를 수 있게 — 없으면 조용히 빠진다(글자는 남는다). */}
                 {/* 🔴 고른 뒤에도 **정사각 그대로**다(편집장 보고 2026-08-07 "이미지 선택하면
                     찌부"). 종전 compact `h-7`은 그림을 28px 띠로 눌렀는데, 그 축소의 이유였던
-                    질문 패널의 갈래 배지·쪽 링크가 사라져(아래) 세로가 풀렸다. */}
+                    질문 패널의 갈래 배지·쪽 링크가 사라져(아래) 세로가 풀렸다.
+                    좁은 폰(304px)만 예외 — 고른 뒤 그림을 **접는다**(누르는 게 아니라). 질문
+                    패널이 들어올 세로가 없고(실측 넘침 14px), 갈아탈 길은 라벨 칩으로 남는다. */}
+                {!(narrow && picked) && (
                 <img
                   src={wordArtSrc(r.id)}
                   alt=""
@@ -129,6 +132,7 @@ export function ParentTalkCard({
                   onError={(e) => { e.currentTarget.style.display = "none"; }}
                   className="aspect-square w-full rounded-lg object-cover"
                 />
+                )}
                 {/* 점·색 표식 없음 — 3차 지시 "동그라미 없애고 글자만"과 같은 규율. */}
                 {/* 🔴 말줄임 폐지(QA 2026-08-07 "바스락바…") — 학습 대상 낱말은 잘리면 안 된다.
                     긴 낱말은 음절 단위로 두 줄 감싼다(카드가 몇 px 자라는 것은 아래 flex-1이 흡수). */}
@@ -160,6 +164,9 @@ export function ParentTalkCard({
           className={cn("flex min-h-0 flex-1 flex-col justify-center", compact ? "gap-2" : "gap-3")}
         >
           <div className={cn("flex items-center", roomy ? "gap-4" : "gap-3")}>
+            {/* 좁은 폰은 히어로 그림을 접는다(고른 상태 넘침 22px 실측 2026-08-07) —
+                고른 카드의 링·그림이 같은 것을 이미 보여준다. */}
+            {!narrow && (
             <img
               src={wordArtSrc(picked.id)}
               alt=""
@@ -168,9 +175,10 @@ export function ParentTalkCard({
               onError={(e) => { e.currentTarget.style.display = "none"; }}
               className={cn(
                 "shrink-0 rounded-2xl border border-black/[0.12] object-cover aspect-square",
-                roomy ? "h-28" : narrow ? "h-12" : "h-16",
+                roomy ? "h-28" : "h-16",
               )}
             />
+            )}
             <div className="min-w-0 flex-1">
               <p className={cn("font-extrabold", roomy ? "text-xl" : "text-base")}>{picked.word}</p>
               <p className={cn("leading-snug break-keep text-muted-foreground", roomy ? "text-sm" : "text-xs")}>
@@ -185,7 +193,8 @@ export function ParentTalkCard({
       ) : (
         /* 고르기 전 안내도 같은 말풍선 언어 — 같은 flex-1 자리에서 가운데 선다(빈 바닥 방지). */
         <div className="flex min-h-0 flex-1 items-center">
-          <p className="w-fit rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground">
+          {/* 좁은 폰은 여백 한 치수 아래 — 라벨 두 줄 감김(+15px)과 합쳐 4px 넘치던 것 회수(실측 2026-08-07). */}
+          <p className={cn("w-fit rounded-[12px] rounded-bl-[4px] bg-muted/40 px-3.5 text-sm text-muted-foreground", narrow ? "py-1.5" : "py-3")}>
 낱말을 하나 골라 보라고 해 주세요. 고른 낱말로 같이 할 일이 열려요.
           </p>
         </div>

@@ -229,11 +229,13 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
    */
   const hit = quote && effClue === "word" ? clozeFor(quote, q.answer.word) : null;
   /** 보상 듣기 버튼이 읽을 것 — 보상 화면이 **보여주는 것**과 같은 것을 읽는다(눈·귀 일치). */
+  /* 라벨에 "다시"를 쓰지 않는다 — 슬롯 2는 정답 순간 낱말을 들었지 문장을 들은 적이 없어서
+     "다시"가 재생된 적 없는 오디오를 가리키게 된다(검수 지적 2026-08-07). */
   const rewardSpeech = quote && tts?.storyId
-    ? { text: quote.sentence, scoped: true, label: "책 문장 다시 듣기" }
+    ? { text: quote.sentence, scoped: true, label: "책 문장 듣기" }
     : effClue === "gloss"
-      ? { text: q.answer.gloss, scoped: false, label: "뜻 다시 듣기" }
-      : { text: q.answer.word, scoped: false, label: "낱말 다시 듣기" };
+      ? { text: q.answer.gloss, scoped: false, label: "뜻 듣기" }
+      : { text: q.answer.word, scoped: false, label: "낱말 듣기" };
   // 들려주는 것 — 낱말 / 뜻. 카드는 같아도 **단서가 다르면 다른 활동이다.**
   const clueLabel = effClue === "gloss" ? "무슨 낱말일까요" : "듣고 골라 봐";
   /**
@@ -518,7 +520,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    두면 **글꼴 디센더 4px**이 상자 아래 붙어 그대로 넘침이 된다(실측 2026-08-06).
                 `overflow-clip` — hidden은 스크롤 컨테이너를 만들어 `scrollHeight`가 남는다.
               */
-              className={cn("flex shrink-0 overflow-clip rounded-xl", roomy ? "h-24 w-24" : narrow ? "h-9 w-9" : "h-11 w-11")}
+              /* 확대(WordArtZoom)는 진짜 버튼이다 — narrow에서도 44px 유지(검수 지적: 36px 반려). */
+              className={cn("flex shrink-0 overflow-clip rounded-xl", roomy ? "h-24 w-24" : "h-11 w-11")}
             >
               {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
                   사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}
@@ -640,7 +643,8 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
               }}
               aria-label={rewardSpeech.label}
               className={cn(
-                "grid h-10 w-10 shrink-0 place-items-center self-center rounded-full",
+                /* 44px — 인터랙티브 터치 하한(검수 지적 2026-08-07: 40px로 냈다 반려). */
+                "grid h-11 w-11 shrink-0 place-items-center self-center rounded-full",
                 "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
                 "transition-transform duration-200 active:scale-95",
               )}

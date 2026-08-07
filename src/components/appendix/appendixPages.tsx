@@ -1,6 +1,6 @@
 import { forwardRef, type ReactElement, type ReactNode } from "react";
 import { useFlipIsolation } from "@/hooks/useFlipIsolation";
-import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
+import type { AppendixWordSet, WordEntry } from "@/lib/appendix/appendixTypes";
 import { APPENDIX_SLOTS } from "@/lib/appendix/appendixJourney";
 import { buildListenQuestions } from "@/lib/appendix/appendixQuestions";
 import { ListenAndFind } from "./ListenAndFind";
@@ -10,6 +10,7 @@ import { AppendixMap } from "./AppendixMap";
 import { AppendixLockedCard } from "./AppendixLockedCard";
 import { ParentTalkCard } from "./ParentTalkCard";
 import { SyllableStack } from "./SyllableStack";
+import { CollectedWords } from "./CollectedWords";
 import { isSlotUnlocked, stageGrowth } from "@/lib/appendix/appendixAccess";
 
 import { getAppendixProgress, useAppendixProgress } from "@/lib/appendix/appendixBus";
@@ -116,7 +117,7 @@ const ACTIVITY_CLUE: Record<number, "word" | "gloss" | undefined> = {
  *    화면이 움직이는 것을 이 개편에서 전부 없앤다(같은 판정으로 자동재생·맥동·반짝임도 나갔다).
  *    펼치면 **바로 활동**이다.
  */
-function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, children }: {
+function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, words, children }: {
   slot: number;
   hasPaid: boolean;
   onPayClick: () => void;
@@ -124,11 +125,14 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, children
   roomy: boolean;
   /** 완료 지도(로드맵)가 열린 다른 장으로 이동할 길 — 레일과 같은 환산을 받는다. */
   onSlotSelect?: (slot: number) => void;
+  /** 완주 리캡(모은 다섯 줄)이 세울 낱말들 — 활동이 쓰던 것과 같은 다섯이다. */
+  words?: readonly WordEntry[];
   /** 그 장의 활동 — 슬롯 1·2 = ListenAndFind. */
   children: ReactNode;
 }) {
   const progress = useAppendixProgress();
   const done = progress.solvedSlots.includes(slot);
+  const five = (words ?? []).slice(0, 5);
   // 완주하면 활동을 **교체**한다 — 둘을 쌓으면 페이지 높이를 넘어 하단 컨트롤을 덮는다
   // (브라우저 실측 2026-08-04). 다 푼 활동을 계속 두는 것도 의미가 없다.
   return (
@@ -138,6 +142,11 @@ function SlotActivity({ slot, hasPaid, onPayClick, onSlotSelect, roomy, children
           {/* ⚠️ 폰(371px)에서는 이 한 줄과 여백이 지도를 30px 밀어냈다(실측 2026-08-06).
                  넓은 쪽에서만 축하 줄을 세운다 — 좁은 쪽은 지도의 "방금 했어요"가 같은 말을 한다. */}
           {roomy && <p className="text-sm font-semibold text-primary">다섯 낱말을 다 했어요!</p>}
+          {/* 🔴 완주 리캡(신선한 눈 QA 2026-08-07) — 5문항 내내 쌓이던 모은 다섯 줄이 완주 순간
+                 통째로 사라져 수집의 감정이 끊겼다. 넓은 쪽에서만 다시 세운다(폰은 위 30px 실측 그대로). */}
+          {roomy && five.length > 0 && (
+            <CollectedWords words={five} solvedIds={five.map((w) => w.id)} activeId={null} dense className="px-6" />
+          )}
           <AppendixMap slots={APPENDIX_SLOTS} solvedSlots={progress.solvedSlots}
             hasPaid={hasPaid} onPayClick={onPayClick} roomy={roomy}
             onSlotSelect={onSlotSelect} currentSlot={slot} />
@@ -208,7 +217,7 @@ export function buildAppendixLeaves({
             lockedPageCount={lockedPageCount} onPayClick={onPayClick} roomy={roomy} />
         ) : ACTIVITY_CLUE[slot.index] ? (
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            onSlotSelect={slotNav} roomy={roomy}>
+            onSlotSelect={slotNav} roomy={roomy} words={words}>
             {/* ⚠️ 문항은 **슬롯마다 따로** 만든다 — 한 배열을 공유하면 정답 자리가 겹쳐
                아이가 소리를 안 듣고 통과한다(`buildListenQuestions` 주석).
                슬롯 1은 낱말을 들려주고 맞히면 **책 문장**을 읽어주고, 슬롯 2는 뜻을 들려주고
@@ -234,7 +243,7 @@ export function buildAppendixLeaves({
            *    이건 아니다.
            */
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
-            onSlotSelect={slotNav} roomy={roomy}>
+            onSlotSelect={slotNav} roomy={roomy} words={words}>
             <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`}
               slotIndex={slot.index} roomy={roomy} narrow={narrow} />
           </SlotActivity>

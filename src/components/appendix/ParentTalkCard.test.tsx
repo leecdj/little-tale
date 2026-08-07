@@ -60,7 +60,7 @@ test('품사가 질문 문장을 고른다 — 명사는 찾아오기형, 의태
   pick(container, 0); // 시냇물 = 명사
   expect(container.textContent).toContain('찾아와 볼까');
   pick(container, 2); // 찰방찰방 = 의태어
-  expect(container.textContent).toContain('무엇을 할 때');
+  expect(container.textContent).toContain('어떤 것이');
   expect(container.textContent).not.toContain('찾아와 볼까');
 });
 
