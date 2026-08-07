@@ -154,6 +154,12 @@ export function buildAppendixLeaves({
   const words = wordSet.all;
   if (words.length === 0) return [];
   const roomy = isRoomyPage(pageSide);
+  /*
+    좁은 폰(320 뷰포트 = 304px 리프) 한 치수 더 — 371px용 밀도로는 슬롯 3 조각이 반토막,
+    슬롯 4 팁이 잘렸다(신선한 눈 QA 실측 2026-08-07: 넘침 35px·20px). 안내문·틈을 접는
+    narrow 축을 371px과 별도로 둔다 — 371은 오늘 자로 전 슬롯 넘침 0이라 건드리지 않는다.
+  */
+  const narrow = pageSide < 340;
   /** 잠긴 장이 몇 개인가 — CTA 문구가 "낱말놀이 N개 열기"로 구체적이려면 필요하다. */
   const lockedSlotCount = APPENDIX_SLOTS.filter((s) => !isSlotUnlocked(s.index, hasPaid)).length;
   /* 슬롯 → 쪽 환산 — 레일과 완료 로드맵이 **같은 식**을 쓴다(두 벌이면 어긋난다). */
@@ -209,14 +215,14 @@ export function buildAppendixLeaves({
                **그림으로만** 고르게 한다(편집장 결정 2-A · 2026-08-06). */}
             <ListenAndFind questions={buildListenQuestions(wordSet, slot.index)}
               clue={ACTIVITY_CLUE[slot.index]!} slotIndex={slot.index}
-              pages={storyPages} roomy={roomy} tts={tts} />
+              pages={storyPages} roomy={roomy} narrow={narrow} tts={tts} />
           </SlotActivity>
         ) : slot.index === 4 ? (
           /*
            * 슬롯 4 — **질문하기**(집에서 찾아오기). 편집장 결정 2026-08-06.
            * 종전 슬롯 4 "낱말 쓰기"(WordPaint)는 폐지됐고, 질문하기가 5번에서 여기로 왔다.
            */
-          <ParentTalkCard words={words} authorName={authorName} roomy={roomy}
+          <ParentTalkCard words={words} authorName={authorName} roomy={roomy} narrow={narrow}
             pages={storyPages ?? []} />
         ) : (
           /*
@@ -230,7 +236,7 @@ export function buildAppendixLeaves({
           <SlotActivity slot={slot.index} hasPaid={hasPaid} onPayClick={onPayClick}
             onSlotSelect={slotNav} roomy={roomy}>
             <SyllableStack wordSet={wordSet} seed={`${authorName}/${slot.index}`}
-              slotIndex={slot.index} roomy={roomy} />
+              slotIndex={slot.index} roomy={roomy} narrow={narrow} />
           </SlotActivity>
         )}
       </AppendixSlotPage>

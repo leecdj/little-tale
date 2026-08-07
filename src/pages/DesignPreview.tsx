@@ -226,6 +226,9 @@ function usePageOverflow(ref: RefObject<HTMLElement>) {
     const measure = () => {
       let worst = 0;
       for (const n of [el, ...el.querySelectorAll<HTMLElement>("*")]) {
+        /* sr-only(1px 클립) 같은 시각적 실체 없는 노드는 넘침의 증인이 아니다 —
+           잠금 상태에서 "넘침 23px" 오탐을 만들었다(신선한 눈 QA 2026-08-07). */
+        if (n.clientWidth <= 1 || n.clientHeight <= 1) continue;
         worst = Math.max(worst, n.scrollHeight - n.clientHeight);
       }
       setOver(worst);
@@ -235,7 +238,12 @@ function usePageOverflow(ref: RefObject<HTMLElement>) {
     ro.observe(el);
     const mo = new MutationObserver(measure);
     mo.observe(el, { childList: true, subtree: true, attributes: true });
-    return () => { ro.disconnect(); mo.disconnect(); };
+    /* 신선한 로드 직후 폰트·이미지가 도착하기 전 값으로 "넘침 1px" 오탐(같은 QA) —
+       이미지 load는 버블하지 않으므로 캡처로 받고, 폰트 준비 후 한 번 더 잰다. */
+    el.addEventListener("load", measure, true);
+    const fonts = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts;
+    fonts?.ready.then(measure).catch(() => {});
+    return () => { ro.disconnect(); mo.disconnect(); el.removeEventListener("load", measure, true); };
   }, [ref]);
   return over;
 }

@@ -119,6 +119,14 @@ test('낱말을 골라도 카드 그림이 납작해지지 않는다 — 정사�
   }
 });
 
+/** 6음절 낱말("바스락바스락")이 "바스락바…"로 잘리던 QA 결함 — 말줄임 금지 계약. */
+test('카드 라벨은 말줄임하지 않는다 — 학습 대상 낱말은 잘리면 안 된다', () => {
+  const { container } = render(<ParentTalkCard {...P()} />);
+  for (const span of container.querySelectorAll('[data-testid="pick-word"] > span')) {
+    expect(span.className).not.toContain('truncate');
+  }
+});
+
 test('채점 요소가 없다 — 고르는 데 정답이 없다(스펙 §3.5)', () => {
   const { container } = render(<ParentTalkCard {...P()} />);
   pick(container, 3);

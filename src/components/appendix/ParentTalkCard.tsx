@@ -11,6 +11,8 @@ export interface ParentTalkCardProps {
   pages: readonly { number: number; content?: string }[];
   /** 페이지가 넉넉한가(`isRoomyPage`). 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
+  /** 좁은 폰(304px 리프) — 안내문·틈을 접는다(QA 실측 넘침 20px). */
+  narrow?: boolean;
   /** 이 장의 번호 — 완주를 어느 칸에 기록할지(레일·로드맵이 그 값을 읽는다). */
   slotIndex?: number;
   className?: string;
@@ -35,7 +37,7 @@ export interface ParentTalkCardProps {
  * (`docs/PRODUCT.md` 부모 카피 규칙), 질문은 부모가 아이에게 건네는 말이다.
  */
 export function ParentTalkCard({
-  words, authorName, pages, roomy = true, slotIndex = 4, className,
+  words, authorName, pages, roomy = true, narrow = false, slotIndex = 4, className,
 }: ParentTalkCardProps) {
   const rows = todayWords(words, pages);
   /**
@@ -78,9 +80,10 @@ export function ParentTalkCard({
   const compact = !roomy && picked !== null;
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col overflow-y-auto", compact ? "gap-2" : "gap-3", className)}>
+    <div className={cn("flex h-full min-h-0 flex-col overflow-y-auto", compact || narrow ? "gap-2" : "gap-3", className)}>
       <section className={cn("flex flex-col", compact ? "gap-1.5" : "gap-2")}>
-        {!compact && (
+        {/* 좁은 폰은 안내문을 접는다(QA 넘침 20px 회수) — 아래 팁 말풍선이 같은 말을 한다. */}
+        {!compact && !narrow && (
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
 오늘 모은 낱말 다섯 · 아이가 하나를 고르게 해 주세요
           </h3>
@@ -127,7 +130,10 @@ export function ParentTalkCard({
                   className="aspect-square w-full rounded-lg object-cover"
                 />
                 {/* 점·색 표식 없음 — 3차 지시 "동그라미 없애고 글자만"과 같은 규율. */}
-                <span className="w-full truncate text-center text-[11px] font-bold">{r.word}</span>
+                {/* 🔴 말줄임 폐지(QA 2026-08-07 "바스락바…") — 학습 대상 낱말은 잘리면 안 된다.
+                    긴 낱말은 음절 단위로 두 줄 감싼다(카드가 몇 px 자라는 것은 아래 flex-1이 흡수). */}
+                {/* break-normal — 전역 keep-all이 한글 낱말 안 줄바꿈을 막아 "바스락바…"로 잘렸다(QA 실측). */}
+                <span className={cn("w-full break-normal text-center font-bold leading-tight", narrow ? "text-[10px]" : "text-[11px]")}>{r.word}</span>
               </button>
             </li>
           ))}
@@ -162,7 +168,7 @@ export function ParentTalkCard({
               onError={(e) => { e.currentTarget.style.display = "none"; }}
               className={cn(
                 "shrink-0 rounded-2xl border border-black/[0.12] object-cover aspect-square",
-                roomy ? "h-28" : "h-16",
+                roomy ? "h-28" : narrow ? "h-12" : "h-16",
               )}
             />
             <div className="min-w-0 flex-1">

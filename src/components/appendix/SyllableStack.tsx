@@ -16,6 +16,8 @@ export interface SyllableStackProps {
   slotIndex?: number;
   /** 페이지가 넉넉한가(`isRoomyPage`) — 뷰포트가 아니라 **페이지 한 변**이 기준이다. */
   roomy?: boolean;
+  /** 좁은 폰(304px 리프) — 안내문·틈을 접는다. 371px 실측(넘침 0)은 이 축이 안 건드린다. */
+  narrow?: boolean;
   onDone?: () => void;
 }
 
@@ -45,7 +47,7 @@ export interface SyllableStackProps {
  * 시각+청각 동시 발화 · **무벌**. 맥동(무언 어포던스)은 2026-08-06에 걷어냈다 —
  * 부록에서 아이가 안 건드렸는데 움직이는 것은 전부 폐지(결정 1-B).
  */
-export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDone }: SyllableStackProps) {
+export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narrow = false, onDone }: SyllableStackProps) {
   const words = stackWordsFor(wordSet);
   /** 지금 몇 번째 낱말인가 — 다섯을 차례로 세운다. */
   const [wi, setWi] = useState(0);
@@ -93,10 +95,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
   const placed = filledSyllables(state);
 
   return (
-    <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : "gap-2")} data-testid="syllable-stack">
+    <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-2")} data-testid="syllable-stack">
+      {/* 좁은 폰은 안내문을 접는다(QA 실측 넘침 35px 회수분) — 글 못 읽는 아이에겐 원래 소리·맥락이 안내다. */}
+      {!narrow && (
       <p className="shrink-0 text-center text-[11px] text-muted-foreground">
         {done ? "다 맞췄어요" : "앞에서부터 차례로 눌러 봐"}
       </p>
+      )}
 
       {/* 모은 낱말 다섯 — 슬롯 1·2와 **같은 줄**이라 세 장의 진행이 한 언어로 읽힌다. */}
       <CollectedWords
@@ -119,7 +124,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
            그대로("보상을 카드 아래에 쌓지 않고 카드와 바꾼다"). 넓은 페이지는 그대로다.
       */}
       {(roomy || !done) && (
-      <ol className="flex shrink-0 flex-wrap justify-center gap-1.5" data-testid="stack-holes">
+      <ol className={cn("flex shrink-0 flex-wrap justify-center", narrow ? "gap-1" : "gap-1.5")} data-testid="stack-holes">
         {word.syllables.map((syl, i) => {
           const filled = i < placed.length;
           return (
@@ -131,11 +136,12 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
                 /* 🔴 빈칸은 점선이 아니라 **옅은 채움 한 장**이다(부록 재마감 2026-08-06 —
                    시연 `StackBeat`와 같은 언어. 점선 테두리·색 테두리 전부 폐지, 채워지면
                    그 자리에 조각색이 **채움으로** 켜진다 — ③ "그 자리 색이 켜진다"는 그대로다). */
-                "grid place-items-center rounded-xl px-2 font-extrabold",
+                "grid place-items-center rounded-xl font-extrabold",
                 /* ⚠️ 폰에서 다 세우면 한 치수 접는다 — 완성 패널이 들어올 자리를 만든다
-                   (실측 2026-08-06 +19px). 세운 낱말은 바로 아래 패널이 글자로 다시 말한다. */
-                roomy ? "h-16 min-w-[3.5rem] text-3xl"
-                  : done ? "h-9 min-w-[2.1rem] text-base" : "h-11 min-w-[2.4rem] text-lg",
+                   (실측 2026-08-06 +19px). 세운 낱말은 바로 아래 패널이 글자로 다시 말한다.
+                   좁은 폰은 표시 전용 칸이라 한 치수 더(h-9) — 터치 하한과 무관하다. */
+                roomy ? "h-16 min-w-[3.5rem] px-2 text-3xl"
+                  : narrow || done ? "h-9 min-w-[2rem] px-1 text-base" : "h-11 min-w-[2.4rem] px-2 text-lg",
                 "transition-[background-color] duration-200 ease-out",
               )}
               style={{
@@ -242,7 +248,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
              치수 접어 한 줄(56px)에 세운다 — 조각 폭 46px은 여전히 터치 하한(44px) 위다.
         */
         <ul className={cn("flex shrink-0 flex-wrap justify-center",
-          !roomy && pieces.length >= 6 ? "gap-1.5" : "gap-2")}>
+          !roomy && pieces.length >= 6 ? (narrow ? "gap-0.5" : "gap-1.5") : narrow ? "gap-1" : "gap-2")}>
           {pieces.map((p) => (
             <li key={p.id}>
               <button
@@ -258,8 +264,10 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, onDo
                      조각 자체는 무색이다 — 색은 조각이 **제 빈칸에 앉는 순간** 그 자리 채움으로
                      켜진다(위 빈칸 줄). 무지개를 두 곳에 두면 어느 쪽이 진행인지 흐려진다. */
                   "grid place-items-center rounded-xl border border-black/[0.06] font-extrabold",
+                  /* 좁은 폰은 조각 h-12(48px)·6조각 44px — 둘 다 터치 하한(44) 위다(QA 넘침 35px 회수). */
                   roomy ? "h-16 min-w-[3.75rem] px-3 text-2xl"
-                    : pieces.length >= 6 ? "h-14 min-w-[2.9rem] px-2 text-xl"
+                    : pieces.length >= 6 ? (narrow ? "h-12 min-w-[2.75rem] px-1 text-lg" : "h-14 min-w-[2.9rem] px-2 text-xl")
+                    : narrow ? "h-12 min-w-[3rem] px-2 text-lg"
                     : "h-14 min-w-[3.25rem] px-3 text-xl",
                   "bg-card shadow-sm transition-transform duration-200 ease-out active:scale-[.96]",
                   p.placed && "opacity-30",
