@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { BookOpen, Heart, ChevronRight, ChevronDown, Shield, Clock, Languages, MessagesSquare, ImageIcon, GraduationCap, BookOpenCheck } from 'lucide-react';
 import { useAppNavigation } from '@/hooks/useNavigation';
 import { cn } from '@/lib/utils';
+import { supportMailtoUrl } from '@/lib/support';
 import storybookSample2 from '@/assets/storybook-sample-2.jpg';
 import storybookSample3 from '@/assets/storybook-sample-3.jpg';
 // 5·6·7 = 2026-07-30 실제 표지 파이프라인(generate-images type:cover)으로 신규 생성한 클린 표지.
@@ -824,7 +825,28 @@ const HomePage = () => {
                  건 없다는 뜻인가"로 읽힌다. 우리가 가진 가장 강한 카드는 **아이가 자유 텍스트를
                  못 넣는다**는 사실인데(선택형 버튼 + 구조화 질문 10개) 랜딩 어디에도 없었다.
                  Signal의 교훈 — 신뢰는 "우리가 무엇을 안 하는지"를 말할 때 생긴다. */
-              { q: 'AI가 만드는 내용이 안전한가요?', a: '이야기는 준비된 질문과 그림 카드로 진행돼요. 아이가 직접 쓰는 칸은 이름이나 "별 목걸이" 같은 짧은 말 몇 개뿐이고, 이야기의 방향은 고르는 방식이에요. 그림도 폭력·공포·무서운 장면이 나오지 않도록 차단해 두었고요. 그래도 이상한 부분을 보시면 알려주세요 — 바로 확인하고 고칩니다.' },
+              /* [CS-P0-008] 마지막 절은 **링크여야 한다.** 종전엔 "알려주세요"라고 써 놓고
+                 평문이라 알릴 곳이 없었다(제품 내 신고 경로 0건 · 푸터까지 스크롤해야 이메일).
+                 지키지 못하는 약속은 신뢰를 **더** 깎는다 — 부모가 실제로 이상한 그림을 보고
+                 "알려달라더니 알릴 데가 없네"를 겪는 순간 그 앞의 안전 설명 전체가 의심된다.
+                 그래서 `a` 필드를 노드로 바꿔 이 한 절만 mailto로 만든다. */
+              {
+                q: 'AI가 만드는 내용이 안전한가요?',
+                a: (
+                  <>
+                    이야기는 준비된 질문과 그림 카드로 진행돼요. 아이가 직접 쓰는 칸은 이름이나 "별 목걸이" 같은
+                    짧은 말 몇 개뿐이고, 이야기의 방향은 고르는 방식이에요. 그림도 폭력·공포·무서운 장면이 나오지
+                    않도록 차단해 두었고요. 그래도{" "}
+                    <a
+                      href={supportMailtoUrl({ topic: "content" })}
+                      className="underline underline-offset-2 hover:text-foreground"
+                    >
+                      이상한 부분을 보시면 알려주세요
+                    </a>
+                    {" "}— 바로 확인하고 고칩니다.
+                  </>
+                ),
+              },
               { q: '그림 속 주인공이 페이지마다 달라지지 않나요?', a: '주인공의 모습을 참조 그림으로 고정해, 모든 페이지에서 같은 모습으로 그려지도록 만들고 있어요. 무료 미리보기에서 직접 확인해 보세요.' },
               { q: '환불이 되나요?', a: '책이 완성되지 않거나 페이지가 누락되는 등 회사의 문제로 정상 열람이 어려운 경우에는 전액 환불해 드려요. 결제 즉시 전체 책이 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료 미리보기로 충분히 확인한 뒤 결제해 주세요.' },
               { q: '아이의 개인정보는 안전한가요?', a: '수집하는 정보를 최소한으로 유지하고, 광고·행태 추적 도구는 사용하지 않아요. 자세한 내용은 하단의 개인정보 처리방침에서 확인할 수 있어요.' },

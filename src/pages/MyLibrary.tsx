@@ -881,12 +881,22 @@ const MyLibrary = () => {
           주소이므로 닿는 길이 최소 하나는 있어야 한다.
           🔒 조건부로 두지 않는다 — 위 주석의 이유(상태별로 붙였다 뗐다 하면 같은 페이지가
              달라 보인다)가 이 줄에도 그대로 적용된다. */}
+      {/* [TRU-P0-001] 신고를 결제 문의와 **나란히** 둔다 — 두 축은 성격이 다르고, 신고를
+          "문의" 안에 숨기면 부모가 그게 신고 창구인 줄 모른다. 책장은 부모가 오는 화면이라
+          여기서는 뷰어보다 직접적인 말("이상한 내용")을 써도 된다. */}
       <p className="pb-2 pt-6 text-center text-[11px] text-muted-foreground">
         <a
           href={supportMailtoUrl({ topic: "general" })}
           className="underline underline-offset-4 hover:text-foreground"
         >
           결제·환불 문의
+        </a>
+        <span className="px-2 opacity-50" aria-hidden>·</span>
+        <a
+          href={supportMailtoUrl({ topic: "content" })}
+          className="underline underline-offset-4 hover:text-foreground"
+        >
+          이상한 내용 알리기
         </a>
       </p>
     </div>
