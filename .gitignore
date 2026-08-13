@@ -77,3 +77,7 @@ deno.lock
 
 # 브라우저 QA 스크린샷 — 커밋 대상 아님(보고용 절대경로로만 참조)
 .qa/
+
+# AI 편집 전 스냅샷(~/.claude/hooks/snapshot-before-write.sh) — 소스 트리 안에 생기지만 리포 자산이 아니다.
+# ⚠️ 이게 없으면 실수로 커밋되고, tsc가 이 사본들을 컴파일해 typecheck가 깨진다.
+_versions/

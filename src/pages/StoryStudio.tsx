@@ -93,6 +93,7 @@ import { pickReaction, type Reaction } from "@/lib/mascotReaction";
 import { SceneInterstitial } from "@/components/SceneInterstitial";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
+import { introGestureFor } from "@/components/games/introDemo";
 import { GameErrorBoundary } from "@/components/games/GameErrorBoundary";
 import { gameSlotFor, resolveGameSlot, slotBgKey, type GameSlot } from "@/lib/gameSlots";
 import { prefetchGame, prefetchImage } from "@/components/games/registry";
@@ -3892,6 +3893,8 @@ const StoryStudio = () => {
               obstacleArt={gameSlot.obstacleArt}
               lureArt={gameSlot.lureArt}
               clearTone={GAME_CLEAR_TONE[gameSlot.game]}
+              // 진입 시연 — 시범 범위(dodge) 밖이면 null이라 시연 단계가 아예 없다(introDemo.ts)
+              introGesture={introGestureFor(gameSlot.game)}
               portalCard={portalCard}
               onContinue={finishGame}
             />
