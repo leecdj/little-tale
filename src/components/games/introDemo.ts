@@ -68,7 +68,8 @@ export const DEMO_ENABLED_GAMES: readonly GameId[] = [
   "lure",
   "rhythm",
   "leaf",
-  "slide",
+  // ⚠️ `slide` 없음 — 편집장 판정 2026-08-13 "미끄럼틀은 그냥 시연 없애자".
+  //    되살리려면 여기 + AUTHORED_SCENES("push") + 장면 저작이 한 묶음이다.
 ];
 
 /**
@@ -79,7 +80,34 @@ export const DEMO_ENABLED_GAMES: readonly GameId[] = [
  * "지금처럼 오버레이로 그냥 이건 **이해 불가**야."
  * 그래서 allowlist를 넓히기 전에 **그 제스처의 장면부터 저작**해야 한다. 이 목록이 그 게이트다.
  */
-export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBeat", "sweep", "push"];
+/**
+ * ⚠️ `push`(slide)는 **일부러 없다** — 편집장 판정 2026-08-13: "미끄럼틀은 그냥 시연 없애자."
+ * 되살리려면 장면부터 저작하고 여기 더한다. 빈 채로 allowlist에 slide를 넣으면 시연이 안 뜬다.
+ */
+export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBeat", "sweep"];
+
+/**
+ * 시연이 화면 아래에 한 줄 띄우는 말 (편집장 2026-08-13: "문구도 모든 시연에 깔끔하게").
+ *
+ * ## ⚠️ 이 문구는 **보조 채널이다**
+ * 4~8세는 상당수가 글을 못 읽는다 — `ComboBadge`가 "연속!"을 배지로 바꾼 것과 같은 이유이고,
+ * 업계 집계로도 튜토리얼 텍스트는 80~90%가 읽히지 않는다. 그러니 **문구가 시연을 대신하지
+ * 않는다.** 규칙은 장면이 가르치고, 문구는 읽는 아이·옆의 부모에게 얹는 것이다.
+ * 프리리더까지 덮으려면 낭독이 필요하다(미도입 — 편집장 판단 대기).
+ *
+ * ## 문법
+ * - **짧게**: 화면에 동시에 두는 글자는 적을수록 좋다(George Fan: 8단어 상한)
+ * - **동사 하나**: "무엇을 하는가"만. 이유·보상은 화면이 이미 보여준다
+ * - **카드와 같은 말투**: 챗 카드가 "~하자!" 청유형이라 여기도 권유형으로 맞춘다
+ */
+export const DEMO_COPY: Record<DemoGesture, string> = {
+  tap: "톡 눌러줘!",
+  tapJump: "톡 하면 폴짝!",
+  tapBeat: "빛이 앉을 때 톡!",
+  sweep: "쓸어서 모아줘!",
+  // push는 장면이 없어 안 쓰인다(AUTHORED_SCENES 주석) — 되살릴 때 함께 저작한다
+  push: "",
+};
 
 /** 이 게임에 시연을 붙이나 — 안 붙이면 `null`(셸이 곧바로 play로 간다) */
 export function introGestureFor(game: GameId): DemoGesture | null {
@@ -215,29 +243,67 @@ export function demoLeafPull(c: number, leafX: number): number {
 }
 
 /**
- * `push`(slide) — 아래로 밀면 **미끄러져 내려간다.**
- * 밀기는 화면에 눌린 자국이 안 남아서, 흐름(손끝)과 결과(하강)를 같이 보여야 읽힌다.
+ * `tapBeat`(rhythm) — **징검다리를 건넌다.** 빛이 다음 돌에 앉는 순간 톡, 그러면 한 칸 간다.
+ *
+ * ## 1차 설계가 왜 이상했나 (편집장 2026-08-13 "박자는 이게 시연이 이상해")
+ * 발판을 **둘만** 놓고 3회 반복시켰다. 그래서 주기가 돌 때마다 주인공이 **출발 발판으로
+ * 순간이동해 되돌아갔다** — 아이 눈에는 앞으로 가는 게 아니라 **뒤로 튕기는** 그림이다.
+ * 게다가 **톡 하는 순간이 화면에 없었다** — 빛과 주인공만 움직이고 "네가 누른다"는 신호가
+ * 빠져서, 저절로 굴러가는 장면이 됐다.
+ *
+ * ## 다시 만든 규칙
+ * - 발판 **3개**, 주인공은 `act` 전체에 걸쳐 **한 방향으로만** 나아간다(되돌아감 0)
+ * - 빛이 다음 돌에 **앉는 순간** 그 돌에 파문이 터진다 = "지금 톡!"
+ * - 주인공은 빛보다 **반 박 뒤**를 따라간다 — 톡(원인)이 먼저, 건너감(결과)이 나중
+ *
+ * 이 게임의 규칙은 "어디를"이 아니라 **"언제"**라, 파문이 도착 시각과 붙어 있어야 한다.
  */
-export const DEMO_PUSH = { x: 50, fromY: 74, toY: 26 } as const;
+export const DEMO_BEAT_PADS = [26, 50, 74] as const;
+export const DEMO_BEAT = { padY: 32, hopH: 15 } as const;
 
-/** 진행도 c에서 미끄러져 내려온 y(%). 손가락 신호가 끝난 뒤 출발한다(인과) */
-export function demoPushY(c: number): number {
-  if (c <= DEMO_WINDOWS.TAP_END) return DEMO_PUSH.fromY;
-  const k = Math.min(1, (c - DEMO_WINDOWS.TAP_END) / (1 - DEMO_WINDOWS.TAP_END));
-  // 미끄럼은 가속한다 — 등속이면 "떠내려간다"로 보인다
-  return DEMO_PUSH.fromY + (DEMO_PUSH.toY - DEMO_PUSH.fromY) * (k * k);
+/** 몇 번 건너나 = 발판 사이 구간 수. `pulsesFor("tapBeat")`와 같아야 박이 맞는다 */
+export const DEMO_BEAT_STEPS = DEMO_BEAT_PADS.length - 1;
+
+/** 두 발판 사이를 선형 보간 — 구간 인덱스 `i`와 그 안의 진행 `f`로 x(%)를 낸다 */
+function padLerp(i: number, f: number): number {
+  const a = DEMO_BEAT_PADS[Math.min(i, DEMO_BEAT_STEPS)];
+  const b = DEMO_BEAT_PADS[Math.min(i + 1, DEMO_BEAT_STEPS)];
+  return a + (b - a) * f;
 }
 
 /**
- * `tapBeat`(rhythm) — 빛이 **다음 발판에 앉는 순간** 톡, 그러면 건너간다.
- * 이 게임의 규칙은 "어디를"이 아니라 "언제"라, 발판 위 빛의 도착과 파문이 **같은 시각**에
- * 와야 한다. 다른 제스처와 달리 파문이 결과보다 먼저가 아니라 **함께**인 유일한 장면이다.
+ * 연기 진행도 `act`(0~1)에서 통통 튀는 빛의 자리와, **지금이 톡 하는 순간인지**.
+ * 빛은 구간마다 포물선을 그리며 다음 돌에 앉는다 — 앉는 그 프레임이 박이다.
  */
-export const DEMO_BEAT = { padY: 34, fromX: 32, toX: 68 } as const;
+export function demoBeatLightAt(act: number): { x: number; y: number; landing: number } {
+  const s = Math.min(DEMO_BEAT_STEPS, act * DEMO_BEAT_STEPS);
+  const i = Math.min(DEMO_BEAT_STEPS - 1, Math.floor(s));
+  const f = Math.min(1, s - i);
+  return {
+    x: padLerp(i, f),
+    y: DEMO_BEAT.padY + Math.sin(f * Math.PI) * DEMO_BEAT.hopH,
+    // 도착 직전·직후에만 1에 가까워진다 = 파문이 터지는 창
+    landing: Math.max(0, (f - 0.78) / 0.22),
+  };
+}
 
-/** 진행도 c에서 빛이 두 발판 사이 어디에 있나(0=출발 발판, 1=도착 발판) */
-export function demoBeatLight(c: number): number {
-  return Math.min(1, c / DEMO_WINDOWS.HOP_END);
+/**
+ * 주인공의 자리. **빛보다 반 박 뒤**를 따라간다 — 톡이 먼저고 건너감이 나중이다.
+ * `act` 하나로 계산하므로 **되돌아가는 프레임이 없다**(1차 설계의 순간이동 사고 방지).
+ */
+export function demoBeatHeroAt(act: number): { x: number; y: number } {
+  /**
+   * ⚠️ 지연을 **끝에서 회수한다.** 단순히 `act*STEPS - 0.5`로 늦추면 시연이 끝나는 순간
+   * 주인공이 마지막 발판에 **도착하지 못한 채** 공중에서 멈춘다 — "건넜다"가 미완이고,
+   * 아이가 보는 마지막 그림이 완성이 아니게 된다(테스트가 이 결함을 잡았다).
+   * 그래서 출발만 반 박 늦추고 도착은 act=1에 맞춘다.
+   */
+  const LAG = 0.5 / DEMO_BEAT_STEPS;
+  const heroAct = Math.max(0, Math.min(1, (act - LAG) / (1 - LAG)));
+  const s = Math.min(DEMO_BEAT_STEPS, heroAct * DEMO_BEAT_STEPS);
+  const i = Math.min(DEMO_BEAT_STEPS - 1, Math.floor(s));
+  const f = Math.min(1, s - i);
+  return { x: padLerp(i, f), y: DEMO_BEAT.padY + Math.sin(f * Math.PI) * (DEMO_BEAT.hopH * 0.7) };
 }
 
 /**

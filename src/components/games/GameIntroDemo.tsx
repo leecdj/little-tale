@@ -24,16 +24,17 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEMO_BEAT,
+  DEMO_BEAT_PADS,
   DEMO_BLUR_PX,
+  DEMO_COPY,
   DEMO_DIM,
   DEMO_FLOOR_H,
   DEMO_MS,
-  DEMO_PUSH,
   DEMO_SWEEP,
   DEMO_TARGET_POS,
-  demoBeatLight,
+  demoBeatHeroAt,
+  demoBeatLightAt,
   demoLeafPull,
-  demoPushY,
   demoSweepX,
   demoTapTarget,
   cycleAt,
@@ -319,49 +320,12 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
         </>
       )}
 
-      {/* ── push — 아래로 밀면 **미끄러져 내려간다** (slide) ── */}
-      {gesture === "push" && act > 0 && (
-        <>
-          <div
-            data-fx="intro-demo-hero"
-            className="pointer-events-none absolute z-10"
-            style={{
-              left: `${DEMO_PUSH.x}%`,
-              bottom: `${demoPushY(cycle)}%`,
-              height: `${HERO_H_PCT}%`,
-              transform: "translate(-50%, 50%)",
-              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.95))",
-            }}
-          >
-            {hero ? (
-              <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
-            ) : (
-              <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
-            )}
-          </div>
-          {/* 미는 흐름 — 아래로 흐르는 빛. 하강보다 **먼저** 지나간다(인과) */}
-          {tapCue > 0 && (
-            <span
-              data-fx="intro-demo-tap"
-              className="pointer-events-none absolute z-20 rounded-full"
-              style={{
-                left: `${DEMO_PUSH.x}%`,
-                bottom: `${DEMO_PUSH.fromY - tapCue * 16}%`,
-                width: "14%",
-                aspectRatio: "1",
-                transform: "translate(-50%, 50%)",
-                background: "radial-gradient(circle, hsl(48 100% 80% / 0.9) 0%, transparent 70%)",
-                opacity: 1 - tapCue * 0.5,
-              }}
-            />
-          )}
-        </>
-      )}
-
-      {/* ── tapBeat — 빛이 다음 발판에 **앉는 순간** 톡, 그러면 건너간다 (rhythm) ── */}
+      {/* ── tapBeat — **징검다리를 건넌다.** 빛이 다음 돌에 앉는 순간 톡 (rhythm) ──
+           ⚠️ 1차는 발판 둘에 3회 반복이라 주인공이 매 주기 출발점으로 **순간이동해 되돌아갔다**
+              (편집장 "박자는 이게 시연이 이상해"). 이제 발판 셋을 **한 방향으로만** 건넌다. ── */}
       {gesture === "tapBeat" && act > 0 && (
         <>
-          {[DEMO_BEAT.fromX, DEMO_BEAT.toX].map((px, i) => {
+          {DEMO_BEAT_PADS.map((px, i) => {
             const sprite = art[targetKeys[0]];
             return (
               <div
@@ -371,7 +335,7 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
                 style={{
                   left: `${px}%`,
                   bottom: `${DEMO_BEAT.padY}%`,
-                  width: "16%",
+                  width: "15%",
                   aspectRatio: "1",
                   transform: "translate(-50%, 50%)",
                 }}
@@ -384,26 +348,44 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
               </div>
             );
           })}
-          {/* 통통 튀는 빛 — 이 게임의 규칙은 "어디를"이 아니라 "언제"다 */}
+
+          {/* 통통 튀는 빛 — 다음 돌에 **앉는 순간**이 곧 박이다 */}
           <span
-            data-fx="intro-demo-tap"
             className="pointer-events-none absolute z-20 rounded-full"
             style={{
-              left: `${DEMO_BEAT.fromX + (DEMO_BEAT.toX - DEMO_BEAT.fromX) * demoBeatLight(cycle)}%`,
-              bottom: `${DEMO_BEAT.padY + Math.sin(demoBeatLight(cycle) * Math.PI) * 14}%`,
-              width: "9%",
+              left: `${demoBeatLightAt(act).x}%`,
+              bottom: `${demoBeatLightAt(act).y}%`,
+              width: "8%",
               aspectRatio: "1",
               transform: "translate(-50%, 50%)",
               background: "radial-gradient(circle, hsl(0 0% 100% / 0.95) 0%, hsl(48 100% 78% / 0.85) 45%, transparent 74%)",
             }}
           />
-          {/* 주인공은 빛을 따라 건너간다 — 빛이 앉는 순간이 곧 "지금!" */}
+
+          {/* 톡 하는 순간 — 빛이 앉는 그 돌에 파문. **1차엔 이게 없어서** 저절로 굴러가 보였다 */}
+          {demoBeatLightAt(act).landing > 0 && (
+            <span
+              data-fx="intro-demo-tap"
+              className="pointer-events-none absolute z-[21] rounded-full"
+              style={{
+                left: `${demoBeatLightAt(act).x}%`,
+                bottom: `${DEMO_BEAT.padY}%`,
+                width: `${10 + demoBeatLightAt(act).landing * 14}%`,
+                aspectRatio: "1",
+                transform: "translate(-50%, 50%)",
+                border: "3px solid hsl(48 100% 80% / 0.95)",
+                opacity: 1 - demoBeatLightAt(act).landing,
+              }}
+            />
+          )}
+
+          {/* 주인공 — 빛보다 **반 박 뒤**를 따라 건넌다(톡이 먼저, 건너감이 나중) */}
           <div
             data-fx="intro-demo-hero"
             className="pointer-events-none absolute z-10"
             style={{
-              left: `${DEMO_BEAT.fromX + (DEMO_BEAT.toX - DEMO_BEAT.fromX) * Math.max(0, (demoBeatLight(cycle) - 0.45) / 0.55)}%`,
-              bottom: `${DEMO_BEAT.padY + 6}%`,
+              left: `${demoBeatHeroAt(act).x}%`,
+              bottom: `${demoBeatHeroAt(act).y}%`,
               height: `${HERO_H_PCT}%`,
               transform: "translate(-50%, 0)",
               filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.95))",
@@ -418,6 +400,28 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
         </>
       )}
 
+      {/* ── 한 줄 문구 (편집장 2026-08-13) ──
+           ⚠️ 이건 **보조 채널**이다 — 4~8세는 상당수가 못 읽는다. 규칙은 위 장면이 가르치고
+              여기는 읽는 아이·옆의 부모에게 얹는 것이다(introDemo.DEMO_COPY 주석). */}
+      {act > 0 && DEMO_COPY[gesture] && (
+        <div
+          data-fx="intro-demo-copy"
+          className="pointer-events-none absolute inset-x-0 bottom-[7%] flex justify-center px-6"
+          // 장면이 다 뜬 뒤에 따라 들어온다 — 글자가 먼저 뜨면 눈이 그리로 먼저 간다
+          style={{ opacity: Math.min(1, act * 4) }}
+        >
+          <span
+            className="rounded-full px-5 py-2 text-lg font-extrabold sm:text-xl"
+            style={{
+              background: "hsl(var(--paper) / 0.92)",
+              color: "hsl(var(--ink))",
+              boxShadow: "0 4px 18px hsl(222 40% 6% / 0.35)",
+            }}
+          >
+            {DEMO_COPY[gesture]}
+          </span>
+        </div>
+      )}
     </div>
   );
 });
