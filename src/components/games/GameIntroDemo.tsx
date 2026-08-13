@@ -27,12 +27,14 @@ import {
   DEMO_BEAT_PADS,
   DEMO_BLUR_PX,
   DEMO_COPY,
+  DEMO_PUSH,
   DEMO_DIM,
   DEMO_FLOOR_H,
   DEMO_MS,
   DEMO_SWEEP,
   DEMO_TARGET_POS,
   demoBeatHeroAt,
+  demoPushAt,
   demoBeatLightAt,
   demoLeafPull,
   demoSweepX,
@@ -317,6 +319,60 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetS
               background: "radial-gradient(circle, hsl(48 100% 80% / 0.9) 0%, hsl(48 100% 72% / 0.25) 46%, transparent 72%)",
             }}
           />
+        </>
+      )}
+
+      {/* ── push — **밀 때마다 훅 내려간다** (slide) ──
+           ⚠️ 1차는 주인공이 한 번에 주욱 미끄러지기만 해서 **아이 동작이 무엇을 일으키는지
+              안 보였다**(저절로 떨어지는 그림). 그래서 편집장이 뺐다. 이제 밀기(원인) →
+              훅 내려감(결과)을 2회 반복하고, 사이에 **멈춤**을 둔다. ── */}
+      {gesture === "push" && act > 0 && (
+        <>
+          {/* 미는 손끝 — 아래로 쓸고 지나간다. 주인공이 움직이기 **전에** 끝난다 */}
+          {demoPushAt(act).stroke > 0 && (
+            <span
+              data-fx="intro-demo-tap"
+              className="pointer-events-none absolute z-20 rounded-full"
+              style={{
+                left: `${DEMO_PUSH.x}%`,
+                bottom: `${demoPushAt(act).y - demoPushAt(act).stroke * DEMO_PUSH.strokeLen}%`,
+                width: "13%",
+                aspectRatio: "1",
+                transform: "translate(-50%, 50%)",
+                background: "radial-gradient(circle, hsl(48 100% 80% / 0.9) 0%, hsl(48 100% 72% / 0.2) 48%, transparent 72%)",
+                opacity: 1 - demoPushAt(act).stroke * 0.45,
+              }}
+            />
+          )}
+
+          <div
+            data-fx="intro-demo-hero"
+            data-moving={demoPushAt(act).moving > 0.05 ? "yes" : "no"}
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${DEMO_PUSH.x}%`,
+              bottom: `${demoPushAt(act).y}%`,
+              height: `${HERO_H_PCT}%`,
+              transform: "translate(-50%, 0)",
+              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.95))",
+            }}
+          >
+            {hero ? (
+              <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
+            ) : (
+              <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
+            )}
+            {/* 속도선 — 움직이는 동안만. "밀었더니 빨라졌다"가 눈에 보이는 유일한 신호다 */}
+            {demoPushAt(act).moving > 0.05 && (
+              <span
+                className="pointer-events-none absolute inset-x-0 bottom-full mx-auto block h-[60%] w-[38%] rounded-full"
+                style={{
+                  background: "linear-gradient(hsl(48 100% 80% / 0.75), transparent)",
+                  opacity: demoPushAt(act).moving,
+                }}
+              />
+            )}
+          </div>
         </>
       )}
 

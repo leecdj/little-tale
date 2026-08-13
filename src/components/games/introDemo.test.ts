@@ -25,6 +25,8 @@ import {
   demoHopY,
   demoObstacleX,
   demoBeatHeroAt,
+  demoPushAt,
+  DEMO_PUSH,
   demoBeatLightAt,
   demoTapCue,
   introGestureFor,
@@ -120,9 +122,11 @@ test("주기는 반복하되 0~1 밖으로 나가지 않는다", () => {
   assert.equal(cycleAt(0.75, "tapJump"), 0.5);
 });
 
-test("쓸기·밀기는 반복하지 않는다 — 한 번의 긴 동작을 토막 내면 제스처가 안 읽힌다", () => {
+test("쓸기는 반복하지 않고, 밀기는 반복한다 — 각자 다른 이유", () => {
+  // 쓸기는 **한 번의 긴 동작**이라 토막 내면 제스처가 안 읽힌다.
   assert.equal(pulsesFor("sweep"), 1);
-  assert.equal(pulsesFor("push"), 1);
+  // 밀기는 반대다 — "밀 때마다 간다"가 규칙이라 인과를 2회 보여야 배워진다(1차 실패 원인).
+  assert.equal(pulsesFor("push"), 2);
   assert.equal(pulsesFor("tap"), 2);
   assert.equal(pulsesFor("tapJump"), 2);
   assert.equal(pulsesFor("tapBeat"), 3, "박자 탭은 박이 보여야 한다");
@@ -167,17 +171,17 @@ test("정지한 판을 블러로 밀어낸다 — 원본 주인공이 시선을 
   assert.ok(DEMO_BLUR_PX <= 6, "너무 세면 '이 세상에서 이걸 한다'는 전제가 깨진다");
 });
 
-test("slide만 시연이 없다 — 편집장 판정 2026-08-13 '미끄럼틀은 그냥 시연 없애자'", () => {
+test("8게임 전부 시연이 켜져 있다 — slide 복귀(편집장 '미끄럼틀도 시연 넣자')", () => {
   const ids = Object.keys(GESTURE_BY_GAME) as GameId[];
   const off = ids.filter((g) => introGestureFor(g) === null);
-  assert.deepEqual(off, ["slide"], `시연이 꺼진 게임이 ${off.join(", ")} — 판정과 다르면 둘 중 하나가 틀렸다`);
+  assert.deepEqual(off, [], `시연이 꺼진 게임 ${off.join(", ")} — 범위를 좁혔다면 이 기대값도 같이 고친다`);
 });
 
 test("게임마다 자기 제스처의 시연이 붙는다 — 남의 장면이 뜨지 않게", () => {
   assert.equal(introGestureFor("dodge"), "tapJump");
   assert.equal(introGestureFor("leaf"), "sweep");
   assert.equal(introGestureFor("rhythm"), "tapBeat");
-  assert.equal(introGestureFor("slide"), null, "미끄럼틀은 시연을 끈다");
+  assert.equal(introGestureFor("slide"), "push");
   for (const g of ["sparkle", "echo", "catch", "lure"] as const) {
     assert.equal(introGestureFor(g), "tap", `${g}는 톡 제스처다`);
   }
@@ -223,6 +227,28 @@ test("톡 하는 순간이 화면에 있다 — 빛이 돌에 앉을 때 파문�
   );
 });
 
+test("밀기는 **밀 때마다 간다** — 멈춤 없이 흐르면 저절로 떨어지는 그림이 된다", () => {
+  // 1차 실패 원인: 한 번에 주욱 미끄러져 아이 동작이 무엇을 일으키는지 안 보였다.
+  let held = 0;
+  let prevY = Infinity;
+  for (let i = 0; i <= 200; i++) {
+    const p = demoPushAt(i / 200);
+    if (Math.abs(p.y - prevY) < 0.01) held++;       // 멈춰 있는 프레임(= 미는 중)
+    assert.ok(p.y <= prevY + 1e-9, `act=${i / 200}에서 주인공이 거꾸로 올라갔다`);
+    prevY = p.y;
+  }
+  assert.ok(held > 20, `멈춤 프레임이 ${held} — 쉼 없이 흐르면 "내가 밀어서 갔다"가 안 읽힌다`);
+  // 끝에는 바닥까지 내려와 있어야 한다(중간에 멈추면 "내려갔다"가 미완)
+  assert.equal(Math.round(demoPushAt(1).y), DEMO_PUSH.toY);
+});
+
+test("미는 손끝은 주인공이 움직이기 **전에** 지나간다 — 인과 순서", () => {
+  for (let i = 0; i <= 200; i++) {
+    const p = demoPushAt(i / 200);
+    assert.ok(!(p.stroke > 0 && p.moving > 0), `act=${i / 200}에서 밀기와 하강이 겹친다`);
+  }
+});
+
 test("문구는 저작된 장면마다 있고, 짧다", () => {
   for (const g of AUTHORED_SCENES) {
     const copy = DEMO_COPY[g];
@@ -230,5 +256,5 @@ test("문구는 저작된 장면마다 있고, 짧다", () => {
     assert.ok(copy.length <= 12, `${g} 문구가 ${copy.length}자 — 화면에 오래 두고 읽힐 길이가 아니다`);
   }
   // 장면이 없는 제스처는 문구도 비어 있다(안 뜨는 장면에 말만 남기지 않는다)
-  assert.equal(DEMO_COPY.push, "", "장면 없는 push에 문구가 남아 있다");
+  assert.ok(DEMO_COPY.push.length > 0, "push 장면이 복귀했으니 문구도 있어야 한다");
 });
