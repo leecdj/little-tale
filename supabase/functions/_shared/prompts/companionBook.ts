@@ -134,6 +134,27 @@ const EMOTIONS: string[] = [
   "triumphant", "joyful", "content", "proud", "peaceful",
 ];
 
+/** Q2 탐색 카드 ↔ Q3 목표 짝 — **책 주입 전용**(챗·카드 그림 불변).
+ *
+ *  [왜 필요한가 — 편집장 반려 2026-08-08]
+ *  Q2(탐색)는 **Q3(목표)보다 먼저** 뽑힌다. 그래서 아이가 고른 탐색이 최종 목표와 무관할 수 있다:
+ *  가족 s0 기본 경로가 실제로 "곰인형을 살짝 당겨 보았어요" + "강아지 생일파티" 조합이었다.
+ *  편집장 판정 — "목적이 생일파티인데 저 카드를 골랐다 하더라도 동화책에 나올 필요가 없다."
+ *  실측: 24시드 중 16시드에서 어긋난 조합이 발생 가능(실제 놀이에서 약 절반).
+ *
+ *  값 = 그 탐색 카드가 봉사하는 **목표 인덱스**. 고른 목표와 다르면 p3의 그 줄을 통째로 뺀다.
+ *  null = 목표 무관(대상 없는 접근 동사 "살금살금 다가갔어요" 등) → 항상 유지.
+ *  ⚠️ 카드 문구를 바꾸면 이 표도 함께 본다 — 표가 낡으면 맞는 선택이 조용히 사라진다.
+ */
+const APPROACH_GOAL: Record<string, ReadonlyArray<0 | 1 | null>> = {
+  "family:0": [1, 0], "family:1": [1, 0], "family:2": [0, 1], "family:3": [1, 0],
+  "adventure:2": [0, 1],
+  "friendship:1": [1, null], "friendship:2": [0, null], "friendship:3": [0, 1],
+  "growth:0": [0, 1], "growth:2": [0, 1],
+  "magic:2": [0, 1], "magic:3": [0, 1],
+  "nature:0": [0, 1], "nature:1": [0, 1], "nature:2": [1, 0], "nature:3": [0, 1],
+};
+
 export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBookOutputs {
   const theme = input.theme || "adventure";
   const hero = (input.heroName ?? "").trim() || "우리 친구";
@@ -316,7 +337,20 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
   //   쓰려면 여기 치환과 그 화이트리스트를 함께 갱신할 것(안 하면 원시 %TOKEN%이 책에 샌다).
   const body = bookBodyProseFor(theme, seed, bi);
   if (body) {
-    const fillSlots = (s: string): string => fillChoiceSlots(s)
+    // [탐색 정합 2026-08-08] 목표와 무관한 Q2 탐색은 p3에서 **줄째로** 뺀다(APPROACH_GOAL 주석 참조).
+    //   토큰만 비우면 "{주인공:이는} ." 이 남는다 → 줄 단위로 거른다. 마지막 한 줄이면 남긴다(빈 쪽 방지).
+    const dropApproach = ((): boolean => {
+      const m = /\.explore\.\d+\.([ab])$/.exec(input.allAnswers[1]?.optionId ?? "");
+      if (!m) return false; // 폴백 문구는 목표 무관 → 유지
+      const target = APPROACH_GOAL[`${theme}:${seed}`]?.[m[1] === "a" ? 0 : 1];
+      return target != null && target !== bi;
+    })();
+    const cutApproach = (s: string): string => {
+      if (!dropApproach || !s.includes("%APPROACH_ACT%")) return s;
+      const kept = s.split("\n").filter((l) => !l.includes("%APPROACH_ACT%"));
+      return kept.length ? kept.join("\n") : s;
+    };
+    const fillSlots = (s: string): string => fillChoiceSlots(cutApproach(s))
       .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
       .replaceAll("%HELPER_와%", josa(helperLabel, "과/와"))
       // %SOL1_ACT% = 아이가 고른 solution의 행동절(존댓말). bookFrag(책 전용 저작) > result 존댓말화 > item 폴백.
