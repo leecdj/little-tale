@@ -168,7 +168,16 @@ export const DEMO_BLUR_PX = 3;
  *    "2D에서는 시선을 시연에 붙들기 어렵다"이다. 주변을 눌러야 시선이 남는다.
  */
 export const DEMO_FADE_IN_MS = 300;
-export const DEMO_ACT_MS = 1200;
+/**
+ * ## 왜 1200 → 2200인가 (편집장 판정 2026-08-13 "좋은데 **너무 빨라**")
+ * 연기는 2회 반복하므로 1200ms면 **1회가 600ms**다. 4~8세가 "장애물이 온다 → 톡 → 뛴다 →
+ * 밑으로 지나간다"라는 네 사건을 눈으로 좇기엔 짧다. 어른에게 적당한 속도가 아이에겐 빠르다.
+ * 2200이면 1회가 1100ms — 사건 하나당 약 275ms로, 아동 반응 창(400ms 내외)과 같은 눈금이 된다.
+ *
+ * ⚠️ 총 진입 시간이 늘어난다(포털 4.0s + 시연 2.8s). 반복을 1회로 줄이면 짧아지지만
+ *    **반복은 유아 학습의 핵심**이라 회수를 줄이는 대신 속도를 늦췄다.
+ */
+export const DEMO_ACT_MS = 2200;
 export const DEMO_FADE_OUT_MS = 300;
 export const DEMO_MS = DEMO_FADE_IN_MS + DEMO_ACT_MS + DEMO_FADE_OUT_MS;
 

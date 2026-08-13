@@ -537,7 +537,14 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
   return (
     // ⚠️ 박1(삼킴) 동안에는 셸 배경이 **투명해야** 한다 — 불투명하면 그 한 프레임에 이야기 화면이
     //    통째로 잘려, 카드에서 빛이 번져 덮는 연출이 아무것도 덮을 게 없어진다(하드컷 재발).
-    <div className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--background))]" : ""}`}>
+    //
+    // ## 왜 --background가 아니라 --peach인가 (편집장 판정 2026-08-13 "배경색이 너무 연해")
+    // 이 무대의 바닥은 앱 공용 `--background`(40 30% **97%** — 거의 흰 크림)였다. 그런데 바로 위에
+    // 덮이는 포털 덮개는 `paper → peach` 그라데이션이다(아래 :599·:622). 둘의 **온도가 안 맞아**,
+    // 게임 청크가 아직 안 붙은 로딩 구간에 창백한 크림 바닥이 그대로 드러났다 — 따뜻한 문을 열었는데
+    // 그 너머가 하얗다. 바닥을 덮개가 **착지하는 색**(peach)으로 맞추면 로딩 구간도 같은 세계가 된다.
+    // ⚠️ 토큰만 쓴다(하드코딩 hex 금지 — DESIGN.md). 더 진하게 가려면 `--peach` → `--primary`.
+    <div className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--peach))]" : ""}`}>
       <div className="relative flex-1">
         {/* 게임은 포털 아래에 먼저 마운트 — 파문이 걷히면 이미 돌아가는 세계가 드러나야 한다.
             로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}

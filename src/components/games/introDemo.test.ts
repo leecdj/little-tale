@@ -30,7 +30,15 @@ import type { GameId } from "../../lib/gameSlots.ts";
 
 test("총 길이는 구간의 합이다 — 한 구간만 바꾸고 총합을 안 고치는 사고 방지", () => {
   assert.equal(DEMO_MS, DEMO_FADE_IN_MS + DEMO_ACT_MS + DEMO_FADE_OUT_MS);
-  assert.equal(DEMO_MS, 1800, "편집장 선택 ②는 '첫 성공 1회, 약 1.8초'다(2026-08-13)");
+  assert.equal(DEMO_MS, 2800, "편집장 판정 2026-08-13 '너무 빨라' → 연기 구간 1200→2200(총 2.8초)");
+});
+
+test("연기 1회가 아이가 좇을 수 있는 길이다 — 반복 회수를 줄이지 말고 속도를 늦춘다", () => {
+  // "장애물이 온다 → 톡 → 뛴다 → 지나간다" 네 사건을 1회 안에 보여준다.
+  // 어른에게 적당한 속도가 아이에겐 빠르다(편집장 판정). 사건당 최소 250ms는 확보한다.
+  const perRepeat = DEMO_ACT_MS / pulsesFor("tapJump");
+  assert.ok(perRepeat >= 1000, `1회 연기가 ${perRepeat}ms — 4~8세가 네 사건을 좇기엔 짧다`);
+  assert.ok(perRepeat / 4 >= 250, `사건 하나당 ${Math.round(perRepeat / 4)}ms — 아동 반응 창보다 짧다`);
 });
 
 test("반드시 끝난다 — done이 총 길이에서 참", () => {
