@@ -777,16 +777,18 @@ AI가 2026-08-05 라이브에서 **결제창까지는 전부 통과**시켰다(�
 
 **절차** — 전부 무료. 설정값 표는 [docs/audits/patches/OBS-P0-002.md](audits/patches/OBS-P0-002.md).
 
-1. [https://betterstack.com](https://betterstack.com) 가입 (무료)
-2. **Slack 연동** — 기존 경보 채널과 **같은 채널**로
-3. 모니터 5개 생성 — 위 문서의 표 그대로. **전부 HTTP(s) 한 종류**이고 판정은
-  "200이 아니면 경보" 하나뿐이다. 키워드도 커스텀 헤더도 없다
-4. 5번 URL의 `<HEALTHCHECK_TOKEN>` 자리 → Supabase Dashboard → Project Settings →
+1. ~~[https://betterstack.com](https://betterstack.com) 가입~~ **✅ 완료 (2026-08-13)**
+2. ~~**Slack 연동**~~ **✅ 완료** — `#general`에 Active. 무료 티어에서 실제로 붙는 것이 확인됐다
+3. ~~1번 모니터(사이트)~~ **✅ 완료** — 온보딩에서 `https://littletale.co.kr/`로 생성
+4. ⬜ **모니터 2~5번 추가** — 위 문서의 표 그대로. **전부 HTTP(s) 한 종류**이고 판정은
+  "200이 아니면 경보" 하나뿐이다. 키워드도 커스텀 헤더도 없다.
+  2~4번(`?ping=1`)은 **배포·실측이 끝나 지금 만들면 곧바로 초록**이다
+5. ⬜ 5번 URL의 `<HEALTHCHECK_TOKEN>` 자리 → Supabase Dashboard → Project Settings →
   Edge Functions → Secrets에서 `HEALTHCHECK_TOKEN` 값을 복사해 붙인다
 
-**만약 Slack이 트라이얼 전용이면** — 멈추지 말고 UptimeRobot으로 가서 **모바일 앱 푸시**로
-설정한 뒤 그렇게 적어 주면 된다. 모니터 표는 그대로 쓴다(상태코드 감시라 서비스를 안 가린다).
-새벽 3시 장애는 Slack보다 폰 진동이 낫다 — 차선이 아니라 대등한 안이다.
+**Slack 화면에서 켜고 끌 것**: `Invite new Slack users as responders`(Billable) **끔** ·
+`Thread-based`(Billable) **끔** · `Start an AI SRE conversation…` **끔**(장애 중 잡음) ·
+`Push notification` **켬**(새벽 3시에 Slack은 안 본다 — 폰 앱 설치 필요).
 
 **끝나면**: 체크박스만 켠다. AI가 이어서 ①5개 초록 확인 ②일부러 깨뜨려 실도달 확인
 ③런북 §8에서 "외부 감시 없음" 줄 삭제까지 한다.
