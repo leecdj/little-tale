@@ -1,0 +1,88 @@
+/**
+ * 판매 상품 안내 — 전자상거래법 제13조(거래조건 표시) + 결제대행사 심사용 상품 페이지.
+ *
+ * ## 왜 별도 페이지인가 (2026-08-13 편집장 결정)
+ * 처음엔 랜딩 하단에 같은 내용을 블록으로 붙였다. 관례상 틀린 건 아니지만 —
+ * 국내 쇼핑몰은 대부분 이 표를 단다 — 보통은 **상품 상세 페이지**에 붙는다.
+ * 우리는 상품 상세 페이지가 없어서 랜딩에 얹었고, 그래서 랜딩 하단이 정보표로 끝났다.
+ *
+ * 페이지로 빼면 두 가지가 같이 해결된다:
+ *   ① 랜딩이 전환 자산으로 남는다(정보 고지는 여기가 맡는다)
+ *   ② 심사에 제출할 주소가 해시(`/#product-info`)가 아니라 진짜 경로가 된다 —
+ *      해시는 SPA에서 브라우저 기본 스크롤이 엘리먼트보다 먼저 끝나 동작하지 않았다.
+ *
+ * 🔒 숫자·문구는 `checkoutProduct`·`storyConstants` 단일 소스만 읽는다.
+ *    여기에 값을 복제하면 결제 시트와 갈라지고, 그건 "상품 금액 ≠ 결제 금액" 반려 사유다.
+ */
+import { Link } from "react-router-dom";
+import { LegalLayout } from "@/components/LegalLayout";
+import {
+  DIGITAL_PRICE_LABEL,
+  DIGITAL_STORY_PRODUCT,
+  SERVICE_DELIVERY_PERIOD_DETAIL,
+  SERVICE_DELIVERY_PERIOD_LABEL,
+} from "@/lib/checkoutProduct";
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from "@/lib/storyConstants";
+
+/** 항목 한 줄 — 라벨/값 2열. 모바일에서도 라벨이 붙어 있어야 무엇의 값인지 안 흩어진다. */
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 sm:grid-cols-[7rem_minmax(0,1fr)]">
+    <dt className="text-muted-foreground">{label}</dt>
+    <dd className="text-foreground break-keep">{children}</dd>
+  </div>
+);
+
+const ProductInfo = () => (
+  <LegalLayout title="판매 상품 안내" showEffectiveDate={false}>
+    <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+      <div className="flex items-baseline justify-between gap-3 border-b border-border/50 pb-4">
+        <p className="min-w-0 font-sans font-semibold text-foreground">
+          {DIGITAL_STORY_PRODUCT.name}
+        </p>
+        {/* 부가세 포함 여부는 가격 옆에 붙인다 — 아래 표에 '판매 가격' 줄을 따로 두면
+            같은 금액이 한 화면에 두 번 나와 어느 쪽이 청구액인지 흐려진다. */}
+        <p className="whitespace-nowrap text-right">
+          <span className="text-lg font-bold text-foreground">{DIGITAL_PRICE_LABEL}</span>
+          <span className="block text-[11px] font-normal text-muted-foreground">부가가치세 포함</span>
+        </p>
+      </div>
+
+      <dl className="mt-4 space-y-3 text-sm">
+        <Row label="상품 구성">
+          아이가 만든 동화책 1권(본문 {STORYBOOK_PAGE_COUNT}장 + 삽화 {STORYBOOK_PAGE_COUNT}장 +
+          낱말놀이 부록 {APPENDIX_PAGE_COUNT}장) · 목소리 낭독 · 링크 공유 · 내 책장 보관
+        </Row>
+        <Row label="서비스 제공기간">
+          <strong className="font-semibold">{SERVICE_DELIVERY_PERIOD_LABEL}</strong> —{" "}
+          {SERVICE_DELIVERY_PERIOD_DETAIL}
+        </Row>
+        <Row label="제공 방식">디지털 콘텐츠(온라인 열람) — 배송되는 실물 상품이 아니에요.</Row>
+        <Row label="환불 정책">
+          책이 완성되지 않거나 페이지·삽화가 누락되는 등 회사의 문제로 정상 열람이 어려우면 전액
+          환불해 드려요. 결제 즉시 전체가 열리는 디지털 상품이라 그 외에는 환불이 제한되니, 무료
+          미리보기로 먼저 확인해 주세요.{" "}
+          <Link to="/terms" className="font-medium text-primary underline underline-offset-2">
+            이용약관 제8조에서 전문 보기
+          </Link>
+        </Row>
+      </dl>
+    </div>
+
+    <p className="text-sm text-muted-foreground break-keep">
+      캐릭터 만들기부터 이야기 만들기, 표지와 앞부분 미리보기까지는 무료입니다. 무료 미리보기로
+      내용을 확인하신 뒤 전체 열람을 원하실 때만 결제가 발생하며, 결제 전 카드 등록이나 자동결제
+      등록 절차는 없습니다.
+    </p>
+
+    <p>
+      <Link
+        to="/"
+        className="inline-flex items-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        동화책 만들러 가기
+      </Link>
+    </p>
+  </LegalLayout>
+);
+
+export default ProductInfo;
