@@ -263,7 +263,7 @@ CONTEXT.md 미기입으로 인해 가정한 것들.
 | game-design | `GAM` | launch | `LNC` |
 | art-direction | `ART` | sound-design | `SND` |
 | accessibility | `A11Y` | backlog | `BKL` |
-| ai-workflow | `AIW` | | |
+| ai-workflow | `AIW` | mobile-flow | `MOB` |
 
 ---
 

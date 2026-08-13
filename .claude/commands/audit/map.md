@@ -17,7 +17,7 @@ allowed-tools: Read, Glob, Bash
 
 ---
 
-## 카탈로그 (31개)
+## 카탈로그 (32개)
 
 ### 0단계 — 최상위
 | 커맨드 | 한 줄 |
@@ -46,6 +46,7 @@ allowed-tools: Read, Glob, Bash
 | 커맨드 | 한 줄 |
 |---|---|
 | `/audit:experience` | 버릴 시간이 1초도 없는가. 초 단위 여정·Dead Time |
+| `/audit:mobile-flow` | 모바일에서 태어났는가 욱여넣어졌는가. 기기 3종 × 전 여정 실측 |
 | `/audit:child-development` | 4세는 이해하고 8세는 유치해하지 않는가 |
 | `/audit:story-design` | 스토리 자체가 최고의 동화인가 |
 | `/audit:game-design` | 미니게임 전수의 게임성이 최고 수준인가 |
@@ -88,6 +89,7 @@ allowed-tools: Read, Glob, Bash
 | **출시 D-6주** | `launch` → `privacy` → `child-safety` → `production` → `security` |
 | **리텐션이 안 나온다** | `analytics` → `retention` → `child-development` → `story-design` |
 | **결제가 안 된다** | `monetization` → `parent-trust` → `growth` |
+| **폰에서 이상하다 / 모바일 이탈** | `mobile-flow` → `experience` → `accessibility` |
 | **품질이 들쭉날쭉하다** | `ai-quality` → `story-design` → `art-direction` |
 | **비용이 무섭다** | `ai-cost` → `scalability` → `architecture` |
 | **투자 실사 준비** | `business-strategy` → `north-star` → `security` → `privacy` |

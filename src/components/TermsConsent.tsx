@@ -43,14 +43,21 @@ interface TermsAgreementCheckboxProps {
  * 링크 없는 맨 텍스트는 "동의 대상을 볼 수 없는 동의"라 동의로서 유효하지 않다(설계 §1-5 결함 2).
  *
  * `target="_blank"` — 모달 안에서 이동하면 입력값이 유실되어 결제 플로우가 끊긴다.
+ *
+ * 🔴 터치 타깃 — 이 동의는 **가입과 결제 두 경로를 모두 막는 필수 관문**이다(Login·PreviewStory).
+ * 실측(mobile-flow 감사 2026-08-13): 브라우저 기본 체크박스는 13×13px이고 감싼 label이
+ * `items-start`라 실효 탭 영역이 **301×16px**이었다 — 세로 16px은 Apple HIG 44pt / Material 48dp의
+ * 3분의 1이다. 폰에서 손가락으로 못 맞히는 관문이 퍼널 두 곳에 있었다.
+ * 처방: 체크박스 자체를 18px로 키우고 label에 세로 패딩을 줘 **탭 영역 높이를 44px 이상**으로.
+ * 글자 크기(text-xs)는 그대로 둔다 — 커지면 결제 화면에서 약관이 본문을 밀어낸다.
  */
 export const TermsAgreementCheckbox = ({ checked, onChange }: TermsAgreementCheckboxProps) => (
-  <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
+  <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-2 py-2 text-xs text-muted-foreground">
     <input
       type="checkbox"
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}
-      className="mt-0.5"
+      className="h-[18px] w-[18px] shrink-0"
     />
     <span>
       <Link
