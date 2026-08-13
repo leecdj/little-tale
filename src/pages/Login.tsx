@@ -430,7 +430,9 @@ const Login = () => {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 bg-card/90 backdrop-blur-xl border-b border-border/50">
         <div className="max-w-md mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl">
+          {/* `touch-target`(min 44) — 로그인은 챗과 결제 **둘 다의 관문**이라 여기 36px은
+              여정 전체를 좁힌다(mobile-flow 재실측 2026-08-13, 감사 부록 C 미등재분). */}
+          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="h-9 w-9 p-0 rounded-xl touch-target">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <h1 className="text-base font-bold text-foreground">
@@ -671,24 +673,28 @@ const Login = () => {
                   : (<><Mail className="w-4 h-4 mr-1.5" />재설정 메일 받기</>)}
           </Button>
 
+          {/* 🔴 이 줄의 글자 버튼들은 실효 탭 영역이 116×**16** / 89×**16**이었다. 글씨는
+              작게 두는 게 설계지만(주 CTA를 이기면 안 된다), **소셜이 둘 다 없는 사용자의
+              유일한 문**이 안 눌리면 그건 조용한 게 아니라 막힌 것이다 — `min-h-[44px]`로
+              상자만 연다. `justify-between`이라 글자 위치는 그대로다. */}
           <div className="flex items-center justify-between gap-3 text-xs">
             {mode === "login" && (
               <>
-                <button onClick={() => { setError(""); setMode("forgot"); }} className="text-muted-foreground hover:text-foreground">
+                <button onClick={() => { setError(""); setMode("forgot"); }} className="inline-flex min-h-[44px] items-center text-muted-foreground hover:text-foreground">
                   비밀번호를 잊으셨나요?
                 </button>
                 {/* 소셜이 둘 다 없는 사용자의 유일한 문 — 있는 줄 모르면 없는 것과 같으므로
                     로그인 폼 안에 둔다(별도 화면으로 빼면 게이트에서 온 사용자가 못 찾는다). */}
                 <button
                   onClick={() => { setError(""); setSocialError(""); setPassword(""); setMode("signup"); }}
-                  className="font-semibold text-foreground underline underline-offset-2"
+                  className="inline-flex min-h-[44px] items-center font-semibold text-foreground underline underline-offset-2"
                 >
                   이메일로 가입하기
                 </button>
               </>
             )}
             {mode !== "login" && (
-              <button onClick={() => { setError(""); setSocialError(""); setMode("login"); }} className="text-muted-foreground hover:text-foreground">
+              <button onClick={() => { setError(""); setSocialError(""); setMode("login"); }} className="inline-flex min-h-[44px] items-center text-muted-foreground hover:text-foreground">
                 로그인으로 돌아가기
               </button>
             )}

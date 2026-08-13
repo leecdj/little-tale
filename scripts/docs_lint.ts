@@ -198,13 +198,25 @@ export function collectAdrs(dir: string): { file: string; fm: Record<string, str
     .map((f) => ({ file: f, fm: parseFrontmatter(readFileSync(`${dir}/${f}`, "utf8")) ?? {} }));
 }
 
+/**
+ * 리포에 **없는** 로컬 산출물 — 린터가 이걸 보면 안 된다.
+ *
+ * `_versions/`는 편집 직전 스냅샷을 쌓아 두는 로컬 백업 폴더다(gitignore 대상). 스냅샷은
+ * 문서를 **옮겨 담은 사본**이라 상대 링크(`PLAYTEST-QUEUE.md` 등)가 전부 깨진 것으로 잡히고,
+ * 그래서 문서를 한 줄만 고쳐도 pre-commit이 **자기 백업 때문에** 막혔다(2026-08-13 실사고).
+ * 린터의 대상은 리포지토리지 작업 폴더가 아니다.
+ */
+const LOCAL_ONLY_DIRS = new Set(["_versions", "node_modules", ".git"]);
+
 export function collectDocs(root: string): { path: string; content: string }[] {
   const out: { path: string; content: string }[] = [];
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".md")) out.push({ path: p, content: readFileSync(p, "utf8") });
+      if (e.isDirectory()) {
+        if (LOCAL_ONLY_DIRS.has(e.name)) continue;
+        walk(p);
+      } else if (e.name.endsWith(".md")) out.push({ path: p, content: readFileSync(p, "utf8") });
     }
   };
   walk(root);
