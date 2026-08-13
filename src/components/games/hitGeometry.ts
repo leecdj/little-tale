@@ -62,6 +62,40 @@ export function targetRadius(r: number): number {
 }
 
 /**
+ * **첫 성공 전까지만** 쓰는 더 큰 여유 배수.
+ *
+ * ## 왜 (편집장 승인 2026-08-13 · C안 "첫 성공을 선물한다")
+ * 아이 게임의 표준 문법은 **설명이 아니라 성공으로 규칙을 가르치는 것**이다. 한 번 터뜨려
+ * 보면 "만지면 된다"가 몸에 남는다 — 그 첫 한 번이 오기 전까지가 이탈 구간이다.
+ * 그래서 처음 한 번만 판정을 넉넉히 잡아 **첫 성공을 앞당긴다.**
+ *
+ * ## 왜 계속 쓰지 않는가
+ * 계속 넓히면 아이가 배우는 정밀도가 실제 게임과 달라지고, 겨눈 적 없는 목표물이 잡혀
+ * "왜 저게 터지지"가 된다. 첫 성공 뒤에는 평소 배수(TARGET_GENEROSITY)로 돌아간다.
+ *
+ * ## 위험물에는 절대 곱하지 않는다
+ * 기존 계약 그대로 — **성공은 관대하게, 실패는 정확하게**. 넓힌 반경으로 먹구름·바위를
+ * 더 쉽게 밟게 되면 선물이 아니라 함정이다.
+ *
+ * ⚠️ 값은 평소 배수보다 크되 과하지 않게. sparkle R=9·390px 폭 기준 판정 지름이
+ *    23mm(평소) → 28mm(첫 목표)로, 아동 권장 2cm를 넉넉히 넘되 화면을 뒤덮지 않는다.
+ */
+export const FIRST_TARGET_GENEROSITY = 1.5;
+
+/** 첫 성공 전 목표물 판정 반경. 성공 뒤에는 `targetRadius`로 돌아간다. */
+export function firstTargetRadius(r: number): number {
+  return r * FIRST_TARGET_GENEROSITY;
+}
+
+/**
+ * 아직 한 번도 성공하지 못했으면 넉넉한 반경, 아니면 평소 반경.
+ * 엔진마다 "성공 횟수"의 이름이 달라(popped·caught·lit·gathered) 값만 받는다.
+ */
+export function graceRadius(r: number, successes: number): number {
+  return successes === 0 ? firstTargetRadius(r) : targetRadius(r);
+}
+
+/**
  * 스테이지 DOM 사각형 → `aspect`(높이/너비).
  * 0 나눗셈·미측정 박스에서는 1(정사각 가정 = 옛 동작)로 안전하게 떨어진다.
  */

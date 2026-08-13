@@ -17,7 +17,7 @@
  * Math.random/Date.now 없음. 발광석·바위 위치는 id 기반 결정적.
  */
 
-import { hitDist, targetRadius } from "./hitGeometry.ts";
+import { graceRadius, hitDist } from "./hitGeometry.ts";
 
 /**
  * 이어 밝힐 발광석 수(진행 칸). 실측 후 8→16 (사용자 판정 2026-07-26 "10~15초는 되어야").
@@ -189,8 +189,10 @@ export function tapAt(s: EchoState, x: number, y: number, aspect = 1): EchoState
     }
   }
 
-  // 다음 발광석 — 창 안이고 바위보다 가깝거나 같으면 켠다
-  if (next && dNext <= targetRadius(HIT_R) && dNext <= dDecoy) {
+  // 다음 발광석 — 창 안이고 바위보다 가깝거나 같으면 켠다.
+  // 첫 성공 전에는 판정을 넉넉히(hitGeometry.graceRadius) — 바위(아래 dDecoy)는 그대로다.
+  // ⚠️ "바위보다 가까울 것"은 유지된다 — 넓힌 반경이 바위를 이기는 규칙까지 바꾸지는 않는다.
+  if (next && dNext <= graceRadius(HIT_R, s.lit) && dNext <= dDecoy) {
     const combo = Math.min(COMBO_MAX, s.combo + 1);
     return { ...s, lit: s.lit + 1, combo, justLit: [...s.justLit, { x: next.x, y: next.y, combo }] };
   }
