@@ -59,10 +59,102 @@ export const GESTURE_BY_GAME: Record<GameId, DemoGesture> = {
  */
 export const DEMO_ENABLED_GAMES: readonly GameId[] = ["dodge"];
 
+/**
+ * **장면이 저작된 제스처만** 시연을 켤 수 있다.
+ *
+ * 시연은 기호가 아니라 **그 동작을 실제 스프라이트로 연기하는 장면**이다. 장면 없이 켜면
+ * 화면에 아무것도 안 뜨거나(빈 오버레이) 뜻 모를 도형만 뜬다 — 편집장 판정 2026-08-13:
+ * "지금처럼 오버레이로 그냥 이건 **이해 불가**야."
+ * 그래서 allowlist를 넓히기 전에 **그 제스처의 장면부터 저작**해야 한다. 이 목록이 그 게이트다.
+ */
+export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump"];
+
 /** 이 게임에 시연을 붙이나 — 안 붙이면 `null`(셸이 곧바로 play로 간다) */
 export function introGestureFor(game: GameId): DemoGesture | null {
-  return DEMO_ENABLED_GAMES.includes(game) ? GESTURE_BY_GAME[game] : null;
+  if (!DEMO_ENABLED_GAMES.includes(game)) return null;
+  const g = GESTURE_BY_GAME[game];
+  // 장면이 없는 제스처를 allowlist에 넣어도 시연은 안 뜬다 — 빈 오버레이보다 없는 게 낫다
+  return AUTHORED_SCENES.includes(g) ? g : null;
 }
+
+/**
+ * ## dodge 장면의 좌표 계약 — `DodgeGame`의 렌더와 **같은 값이어야 한다**
+ *
+ * 시연은 게임 세상 위에 겹쳐 연기하므로, 지면·주인공 위치가 1%p만 어긋나도 두 주인공이
+ * 다른 바닥을 밟는 것처럼 보인다. 값의 원본은 `DodgeGame.tsx`(FLOOR_H)와 `dodgeEngine.ts`다 —
+ * 여기 사본이 어긋나지 않는지는 `introDemoSource.test.ts`가 소스로 대조한다.
+ */
+export const DEMO_FLOOR_H = 20;
+
+/**
+ * 장애물이 지나가는 x 궤적과, 그에 맞춘 점프 타이밍.
+ * 장애물이 주인공(HERO_X=22)에 닿는 순간 주인공은 이미 공중에 있어야 한다 — 그래야
+ * "톡 → 떠오름 → 밑으로 지나감"이라는 인과가 순서대로 보인다.
+ */
+export const DEMO_OBSTACLE_FROM = 82;
+export const DEMO_OBSTACLE_TO = -10;
+
+/**
+ * 주기 진행도 c(0~1)에서 장애물의 x(%).
+ *
+ * ⚠️ **등속(linear)이 맞다.** "UI 전환에 linear를 쓰지 말라"(ui-ux-pro-max · Animation/Easing)는
+ * 규칙의 대상이 아니다 — 이건 화면 전환이 아니라 **세계가 흐르는 물리 운동**이고 실제 게임에서도
+ * 장애물은 등속으로 다가온다. 시연만 가속하면 아이가 배운 타이밍이 본 게임에서 안 맞는다.
+ */
+export function demoObstacleX(c: number): number {
+  return DEMO_OBSTACLE_FROM + (DEMO_OBSTACLE_TO - DEMO_OBSTACLE_FROM) * c;
+}
+
+/**
+ * 주기 진행도 c에서 주인공이 떠 있는 높이(%p). 0이면 지면.
+ * 창을 장애물 도달 시점 앞뒤로 잡아, **뛰어오른 뒤에 장애물이 도착**하게 한다.
+ */
+export function demoHopY(c: number, clearY = 18): number {
+  if (c <= HOP_START || c >= HOP_END) return 0;
+  return clearY * Math.sin((Math.PI * (c - HOP_START)) / (HOP_END - HOP_START));
+}
+
+/**
+ * ## 움직이는 것은 **한 번에 둘까지** (ui-ux-pro-max · Animation/Excessive Motion, severity High)
+ *
+ * "한 화면에서 동시에 움직이는 핵심 요소는 1~2개까지. 그 이상은 산만하고 멀미를 부른다."
+ * 이 장면에서 움직이는 것은 셋이다 — 장애물 · 주인공 · 손가락 신호(파문).
+ * 장애물은 장면 내내 흘러야 하므로(그게 위기다) 나머지 둘이 **겹치면 안 된다.**
+ *
+ * 그래서 파문은 도약이 시작되기 전에 **끝난다**(TAP_END ≤ HOP_START).
+ * 부수 효과가 더 크다: 순서가 분리되면 **인과가 읽힌다** — 톡(원인) → 그다음에 뜬다(결과).
+ * 겹쳐 있으면 "빛나면서 뜨는 무언가"가 되어 무엇이 무엇을 일으켰는지 사라진다.
+ * 이 불변식은 `introDemo.test.ts`가 지킨다.
+ */
+const TAP_START = 0.18;
+const TAP_END = 0.4;
+const HOP_START = 0.42;
+const HOP_END = 0.78;
+
+/** 손가락 신호(파문)가 보이는 구간의 진행도 0~1. 도약보다 **먼저 끝난다**(원인이 결과 앞) */
+export function demoTapCue(c: number): number {
+  if (c < TAP_START || c > TAP_END) return 0;
+  return (c - TAP_START) / (TAP_END - TAP_START);
+}
+
+/** 테스트가 겹침 없음을 검사할 수 있게 창을 노출한다 */
+export const DEMO_WINDOWS = { TAP_START, TAP_END, HOP_START, HOP_END } as const;
+
+/**
+ * 정지한 게임 판을 뒤로 물리는 블러(px).
+ *
+ * ## 왜 어둡게만으로는 안 되나 (실측 + 아동 연구)
+ * 아래 정지한 판에도 **같은 자리에 주인공이 서 있다.** 시연 사본이 뛰어오르면 아이 눈에는
+ * 주인공이 둘로 갈라진다(브라우저 실측 2026-08-13, 캡처 `.qa/demo-v2-jump.png`).
+ *
+ * 4~5세 대상 시선추적 연구에서 **저관련(low-relevant) 시각 요소는 아이의 시선을 핵심 요소에서
+ * 빼앗아 이해를 떨어뜨린다**고 보고됐다. 정지한 원본 주인공이 정확히 그 저관련 요소다 —
+ * 지금 봐야 할 것은 "뛰는 저 아이"인데 눈이 둘 사이를 오간다.
+ * 어둡게만 하면 둘 다 어두워질 뿐 **분리가 안 된다.** 블러라야 하나가 배경으로 밀려난다.
+ *
+ * 세게 걸지 않는다(3px) — 세상이 뭉개지면 "이 세상에서 이걸 한다"는 전제가 깨진다.
+ */
+export const DEMO_BLUR_PX = 3;
 
 /**
  * ## 시간 배분 (총 1800ms — 편집장 선택 "첫 성공 1회, 약 1.8초")
