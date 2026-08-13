@@ -1,4 +1,17 @@
-import { z } from "https://deno.land/x/zod/mod.ts";
+/**
+ * 🔴 버전을 반드시 박는다. 종전엔 `deno.land/x/zod/mod.ts`(버전 없음)였고,
+ *    Deno 자신이 응답 헤더로 경고하고 있었다 — `x-deno-warning: Implicitly using latest version`.
+ *
+ * 왜 위험한가: **배포할 때마다 그 시점의 최신을 새로 받아온다.** 우리 리포에는 커밋 하나
+ * 없는데 다음 배포에서 동작이 바뀔 수 있다는 뜻이다. zod가 major를 올리면 이 스키마들이
+ * 쓰는 API가 통째로 달라지고, 그 파급은 요청 검증을 공유하는 **5개 함수**다
+ * (chat-summary-titles · generate-story-pages · generate-tts · story-hints · story-questions).
+ *
+ * 2026-08-13 장애가 정확히 이 기전이었다 — 우리 코드는 그대로인데 배포가 원격 코드를
+ * 다시 받아오면서 삽화 생성이 죽었다. 그때는 imagescript였고, 다음 차례는 여기였다.
+ * 지금 라이브인 v3.25로 고정한다(= 동작 변화 0, 드리프트만 차단).
+ */
+import { z } from "https://deno.land/x/zod@v3.25/mod.ts";
 import { corsHeaders } from "./constants.ts";
 
 /** 요청 본문 문자열 필드 상한 (공통) */
