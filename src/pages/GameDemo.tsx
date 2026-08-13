@@ -77,7 +77,22 @@ const GameDemo = () => {
   armGameMusicDelay(prefersReduced ? 0 : PORTAL_MS);
 
   return (
-    <div className="fixed inset-0 overflow-hidden">
+    /**
+     * ## 왜 여기에 배경색이 필요한가 (편집장 판정 2026-08-13 "화면 여전히 밝은데")
+     *
+     * `GameStage`의 바닥은 포털 **박1 동안 일부러 투명**이다 — 카드에서 빛이 번져 이야기 화면을
+     * 덮는 연출이라, 불투명하면 그 한 프레임에 이야기가 통째로 잘린다(GameStage :538 하드컷 주석).
+     * 실제 아이 흐름(StoryStudio)에서는 그 투명함 뒤에 **이야기 화면**이 있어 문제가 없다.
+     *
+     * 그런데 이 검수 라우트는 **뒤에 아무것도 없다.** 그래서 그 구간에 `body`의
+     * `--background`(40 30% 97% = 거의 흰 크림)가 그대로 드러났다 — 실측: 화면 중앙 색이
+     * 0~900ms 동안 `rgb(250,248,245)`, 그 뒤에야 무대 바닥 peach로 바뀐다(2026-08-13 CDP 샘플링).
+     * 청크가 늦게 붙는 기기에서는 이 흰 구간이 몇 초로 늘어난다.
+     *
+     * 바닥을 무대와 **같은 따뜻한 색**으로 깔아 그 구멍을 메운다. 이야기 화면을 가리는 문제는
+     * 여기선 없다(가릴 이야기가 없다). 실제 흐름은 손대지 않는다 — 거기선 투명이 맞다.
+     */
+    <div className="fixed inset-0 overflow-hidden bg-[hsl(var(--peach))]">
       {/* slot 모드가 아닐 때만 게임 전환 칩을 보인다 — 판정용이라 게임을 안 가리게 하단 왼쪽 */}
       {!slot && (
         <div className="absolute bottom-1 left-2 z-[60] flex gap-1.5">
