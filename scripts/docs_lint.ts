@@ -304,8 +304,13 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * 0개였다는 실측이 근거다(`grep -c "모바일\|mobile\|iOS" .claude/commands/audit/*.md` → 최대 4,
  * `experience.md`는 0). 즉 **감사 지도에 구멍이 있었다** — 예산을 쓰는 게 아니라 지도를 메운다.
  * 실측 조건은 기기 3종(375/393/360) × 전 여정 + CPU 4x·Slow 4G 재측정.
+ *
+ * 31 → 32 (2026-08-13): **편집장 지시 백로그 3회차 전수 판정** (`docs/audits/2026-08-13-backlog.md`).
+ * 감사 동결의 취지는 "새 일을 만드는 감사를 멈춘다"인데 이건 **일을 줄이는 감사**다 — 실제로
+ * 열린 항목 82 → 76(좀비 11건 닫음), 사람 대기줄 34 → 13(묶음 + AI 회수 10)로 끝났다.
+ * 근거: 8/13 하루에 PR 21건이 머지되는 동안 BACKLOG가 못 따라가 이미 라이브인 항목이 13%였다.
  */
-export const AUDIT_BUDGET = 31;
+export const AUDIT_BUDGET = 32;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
