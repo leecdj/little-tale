@@ -14,6 +14,7 @@ import {
   DEMO_FADE_IN_MS,
   DEMO_FADE_OUT_MS,
   DEMO_MS,
+  AUTHORED_SCENES,
   DEMO_ENABLED_GAMES,
   DEMO_WINDOWS,
   GESTURE_BY_GAME,
@@ -162,9 +163,29 @@ test("정지한 판을 블러로 밀어낸다 — 원본 주인공이 시선을 
   assert.ok(DEMO_BLUR_PX <= 6, "너무 세면 '이 세상에서 이걸 한다'는 전제가 깨진다");
 });
 
-test("시범 범위 밖 게임은 시연이 null이다 — 편집장 ④ '1엔진 먼저'", () => {
-  assert.deepEqual([...DEMO_ENABLED_GAMES], ["dodge"], "범위를 넓혔다면 이 기대값도 같이 고친다");
+test("8게임 전부 시연이 켜져 있다 — 편집장 '나머지 게임들도 다 시연'(2026-08-13 2차 확대)", () => {
+  const ids = Object.keys(GESTURE_BY_GAME) as GameId[];
+  const off = ids.filter((g) => introGestureFor(g) === null);
+  assert.deepEqual(off, [], `시연이 꺼진 게임 ${off.join(", ")} — 범위를 좁혔다면 이 기대값도 같이 고친다`);
+});
+
+test("게임마다 자기 제스처의 시연이 붙는다 — 남의 장면이 뜨지 않게", () => {
   assert.equal(introGestureFor("dodge"), "tapJump");
-  assert.equal(introGestureFor("sparkle"), null);
-  assert.equal(introGestureFor("leaf"), null);
+  assert.equal(introGestureFor("leaf"), "sweep");
+  assert.equal(introGestureFor("slide"), "push");
+  assert.equal(introGestureFor("rhythm"), "tapBeat");
+  for (const g of ["sparkle", "echo", "catch", "lure"] as const) {
+    assert.equal(introGestureFor(g), "tap", `${g}는 톡 제스처다`);
+  }
+});
+
+test("장면이 저작되지 않은 제스처는 켜도 안 뜬다 — 빈 오버레이보다 없는 게 낫다", () => {
+  // AUTHORED_SCENES가 게이트다. allowlist에 게임을 넣어도 그 제스처의 장면이 없으면 null.
+  const gestures = new Set(Object.values(GESTURE_BY_GAME));
+  const unauthored = [...gestures].filter((g) => !AUTHORED_SCENES.includes(g));
+  assert.deepEqual(
+    unauthored,
+    [],
+    `장면 없는 제스처 ${unauthored.join(", ")}가 쓰이고 있다 — 그 게임은 시연이 조용히 안 뜬다`,
+  );
 });
