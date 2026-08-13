@@ -120,7 +120,28 @@ export type ClientFunnelStage =
   | 'teaser_offered'
   | 'teaser_opened'
   | 'teaser_failed'
-  | 'teaser_skipped';
+  | 'teaser_skipped'
+  /**
+   * [페이월 위치 결정 2026-08-13] 미리보기까지 갔는데 **결제하지 않고 새 이야기를 시작**했다.
+   *
+   * 왜 필요한가: 편집장 가설이 "무료 미리보기를 보고 '아 이런 거구나' 하고 다른 채팅이나
+   * 해보러 간다"인데, 이 행동을 셀 수단이 하나도 없었다. `preview_reached`와 `payment_confirmed`의
+   * 낙차만으로는 **그냥 나간 사람**과 **다시 챗으로 돌아간 사람**이 구분되지 않는다 —
+   * 처방이 정반대다. 전자면 페이월·무료 구성의 문제이고, 후자면 재생성이 공짜라는 문제다
+   * (그 경우 답은 페이월 이동이 아니라 계정당 생성 상한이다).
+   *
+   * 읽는 법: 분모는 `preview_reached`. 이 수가 `payment_confirmed`에 육박하면 무료 구간이
+   * 전환 후크가 아니라 **대체재**로 작동하는 것이고, 그때 무료 장수를 내리는 판단에 증거가 선다.
+   *
+   * ⚠️ 결제한 사람의 두 번째 책은 여기 안 잡힌다(`hasPaid` 검사) — 그건 이탈이 아니라 재구매다.
+   * ⚠️ **하한으로 읽어야 한다.** 세 가지가 이 수를 아래로 민다:
+   *    ① 세션 1회 가드 — 한 세션에서 두 번 반복해도 1로 센다.
+   *    ② 탭을 닫고 나갔다가 다시 오면 마커가 없어 안 잡힌다(sessionStorage 수명).
+   *    ③ 책장에서 **이어하기**를 한 번 거치면 그 자리에서 마커가 지워진다
+   *       (`MyLibrary.handleContinue`도 `clearPerStorySession`을 부른다 — 그건 새 챗이 아니라
+   *        발화하지 않지만, 정리는 한다).
+   */
+  | 'new_chat_after_preview';
 
 const SENT_KEY_PREFIX = 'funnel_sent_';
 

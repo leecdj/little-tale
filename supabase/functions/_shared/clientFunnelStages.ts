@@ -160,6 +160,18 @@ export const CLIENT_FUNNEL_STAGES = [
   "teaser_opened",
   "teaser_failed",
   "teaser_skipped",
+  /**
+   * [페이월 위치 결정 2026-08-13] 미리보기까지 갔는데 **결제 없이 새 이야기를 시작**했다.
+   * 클라 쪽 근거·읽는 법은 `src/lib/funnelClient.ts`의 같은 이름 주석이 원본이다.
+   *
+   * 한 줄 요약: `preview_reached` → `payment_confirmed` 낙차에서 **"그냥 나간 사람"과
+   * "다시 챗으로 돌아간 사람"을 가른다.** 처방이 정반대라(무료 구성 vs 생성 상한)
+   * 이 둘을 못 가르면 다음 개편도 또 감으로 하게 된다.
+   *
+   * ⚠️ 이 목록과 `src/lib/funnelClient.ts`의 `ClientFunnelStage`는 **한 쌍**이다.
+   *    한쪽만 고치면 400 "unknown stage"로 조용히 버려진다(2026-08-01 실사고).
+   */
+  "new_chat_after_preview",
 ] as const;
 
 export type ClientFunnelStage = (typeof CLIENT_FUNNEL_STAGES)[number];

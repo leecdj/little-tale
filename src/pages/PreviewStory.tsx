@@ -1060,7 +1060,15 @@ const PreviewStory = () => {
    * 기존 `preview_cover_requested`(요청)와 달리 이건 **도달**이라 페이월 앞의 진짜 분모다.
    */
   useEffect(() => {
-    if (coverImageUrl) trackFunnel("preview_reached");
+    if (!coverImageUrl) return;
+    trackFunnel("preview_reached");
+    /**
+     * [계측 2026-08-13] 같은 사건을 **다음 이야기 시작 시점에도 읽을 수 있게** 마커로 남긴다.
+     * `trackFunnel`의 세션 플래그는 `funnelClient`의 사적 접두사라 밖에서 못 읽고,
+     * 이 마커는 `PER_STORY_SESSION_KEYS`에 있어 새 이야기 시작 때 함께 지워진다.
+     * 소비처: `clearPerStorySession` → `new_chat_after_preview`(미리보기만 보고 새 챗으로 간 세션).
+     */
+    try { sessionStorage.setItem("previewReached", "1"); } catch { /* 계측은 본 흐름을 죽이지 않는다 */ }
   }, [coverImageUrl]);
 
   const retryPageImage = useCallback(async (pageNumber: number, imagePrompt?: string) => {
