@@ -28,6 +28,7 @@ import {
   fetchDailyTrend, fetchErrorFeed, fetchFunnelStages, fetchHourlyStats, fetchKpiSummary,
   fetchBookLangStats, fetchMarketStats, fetchQualityStats, fetchSourceStats, fetchThemeStats,
   fetchUnitEconomics, fetchExperimentResults, fetchViralStats, fetchCoverage, fetchQuestionDropoff, hourInZone, bookLangDemand,
+  fetchGameFunnel, inputStartVerdict, type GameFunnel,
   kFactorVerdict, MARKET_UTC_OFFSET,
   fetchArtStyleStats, fetchUserStats, providerLabel,
   stageLabel, themeLabel,
@@ -221,6 +222,7 @@ const AdminDashboard = () => {
   const [bookLangs, setBookLangs] = useState<BookLangRow[]>([]);
   const [expRows, setExpRows] = useState<ExperimentRow[]>([]);
   const [viral, setViral] = useState<ViralStats | null>(null);
+  const [game, setGame] = useState<GameFunnel | null>(null);
   const [coverage, setCoverage] = useState<DimensionCoverage | null>(null);
   const [questions, setQuestions] = useState<QuestionRow[]>([]);
   const [unit, setUnit] = useState<UnitEconomics | null>(null);
@@ -253,7 +255,7 @@ const AdminDashboard = () => {
 
       // 한 화면에 필요한 전부를 병렬로. 하나라도 실패하면 화면 전체가 거짓말을 하므로
       // 부분 성공을 허용하지 않는다(계기판은 반쯤 맞는 것보다 안 뜨는 게 낫다).
-      const [k, f, t, d, s, e, q, h, m, u, bl, vr, cov, qd, ast, usr] = await Promise.all([
+      const [k, f, t, d, s, e, q, h, m, u, bl, vr, gm, cov, qd, ast, usr] = await Promise.all([
         fetchKpiSummary(r), fetchFunnelStages(r), fetchThemeStats(Math.max(days, 30)),
         fetchDailyTrend({ ...r, days: Math.max(days, 14) }),
         fetchSourceStats({ ...r, days: Math.max(days, 14) }),
@@ -263,6 +265,7 @@ const AdminDashboard = () => {
         fetchUnitEconomics(90),
         fetchBookLangStats({ ...r, days: Math.max(days, 30) }),
         fetchViralStats({ ...r, days: Math.max(days, 30) }),
+        fetchGameFunnel({ ...r, days: Math.max(days, 14) }),
         fetchCoverage({ ...r, days: Math.max(days, 30) }),
         fetchQuestionDropoff({ ...r, days: Math.max(days, 30) }),
         // ⚠️ 이 둘은 마이그레이션 20260805000000이 적용된 뒤에만 존재한다. 위 주석대로
@@ -273,7 +276,7 @@ const AdminDashboard = () => {
       ]);
       if (!mounted.current) return;
       setKpi(k); setFunnel(f); setThemes(t); setTrend(d); setSources(s); setErrors(e); setQuality(q);
-      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setCoverage(cov); setQuestions(qd);
+      setHourly(h); setMarkets(m); setUnit(u); setBookLangs(bl); setViral(vr); setGame(gm); setCoverage(cov); setQuestions(qd);
       setArtStyles(ast); setUsers(usr);
 
       /**
@@ -526,6 +529,52 @@ const AdminDashboard = () => {
               채팅 질문은 답할 때마다 세는 다른 척도라 아래 별도 표로 뺐습니다 — 섞으면
               "시작을 안 눌렀는데 채팅을 했다"처럼 앞뒤가 안 맞습니다.
             </p>
+          </Section>
+
+          {/**
+            * 게임 진입 — 편집장 피드백(2026-08-13) "게임에 진입할 때 뭘 해야 할지 몰라
+            * 당황스럽다"에 대응한 것들(온보딩 큐 수정·진입 시연)이 통했는지 보는 자리.
+            * ⚠️ 결제 퍼널과 **다른 척도**라 위 막대에 못 섞는다 — 게임은 책 한 권에 1회뿐이라
+            *    분모가 전혀 다르다(질문별 이탈을 따로 뺀 것과 같은 이유).
+            */}
+          <Section
+            title="게임 진입 — 아이가 조작을 시작하나"
+            note="게임이 뜬 아이 중 실제로 화면을 만진 비율입니다. 완주는 분모로 못 씁니다 — 아무것도 안 해도 45초 뒤 완주로 들어오기 때문입니다."
+            right={game && game.started > 0 ? `${Math.round((game.first_input / game.started) * 100)}%` : undefined}
+          >
+            {!game || game.started === 0 ? (
+              <Empty what="게임 진입" />
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <KpiCard label="게임 시작" value={String(game.started)} sub="분모" />
+                  <KpiCard
+                    label="조작 개시율"
+                    value={`${Math.round((game.first_input / game.started) * 100)}%`}
+                    sub={`${game.first_input}명이 손을 댔어요`}
+                    verdict={inputStartVerdict(game)}
+                  />
+                  <KpiCard
+                    label="늦게 시작"
+                    value={game.first_input > 0 ? `${Math.round((game.input_late / game.first_input) * 100)}%` : '—'}
+                    sub="첫 조작까지 5초 넘음"
+                  />
+                  <KpiCard label="건너뜀" value={String(game.skipped)} sub="아이가 누른 출구" />
+                  <KpiCard label="완주" value={String(game.cleared)} sub="끝까지 놀았어요" />
+                  <KpiCard label="오류 스킵" value={String(game.error_skipped)} sub="우리 잘못" />
+                </div>
+                <Reading>
+                  <b className="text-foreground">두 숫자를 같이 봐야 무엇을 고칠지 갈립니다.</b>{' '}
+                  <b className="text-foreground">조작 개시율이 낮으면</b> 진입 안내(시연·큐)가 안 통한 것이라
+                  장면을 다시 만들어야 하고,{' '}
+                  <b className="text-foreground">개시율은 높은데 늦게 시작이 많으면</b> 통하긴 했으나
+                  느린 것이라 시연 길이를 조정하면 됩니다. 둘 다 좋으면 그대로 두세요.
+                  <br />
+                  게임은 책 한 권에 <b className="text-foreground">한 번</b>뿐이라 분모가 천천히 쌓입니다 —
+                  20건이 안 되면 판정을 보류합니다.
+                </Reading>
+              </>
+            )}
           </Section>
 
           <Section
