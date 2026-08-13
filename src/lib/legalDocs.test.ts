@@ -135,6 +135,43 @@ test("약관이 제공하지 않는 것을 약속하지 않는다 — 다운로�
 });
 
 /**
+ * 🔒 영수증 — 위 다운로드 가드와 **같은 사고의 세 번째 인스턴스**다.
+ *
+ * 처리방침 제2조가 "제공되지 않으면 결제 단계에서 **영수증 발송용으로** 직접 입력받습니다"라고
+ * 고지하고 있었으나, 실제로는 **두 겹으로 거짓**이었다(2026-08-13 전수 확인):
+ *   ① 결제 화면에 이메일 입력 필드가 없다 — 받는 이메일은 계정 생성용이고 용도가 다르다
+ *   ② 메일을 보내는 코드가 리포 전체에 0건이다 (Supabase Auth의 비밀번호 재설정 메일은
+ *      우리 코드가 아니고, 토스가 주는 영수증 URL도 저장·노출하지 않는다 — `receipt` 0건)
+ *
+ * 형제 이력: 약관의 "다운로드 제공"(위) · PreviewStory의 "PDF 발송용"(마케팅 감사 F3, PR#536).
+ * 같은 실수가 세 번 났으므로 **말이 아니라 CI로** 막는다.
+ *
+ * 이 가드는 스스로 비켜난다 — 발송 코드를 실제로 만들면 통과하고, 그때 문구를 되살리면 된다.
+ * 편집장 결정(2026-08-13): 영수증 발송은 **만들지 않고 고지를 내린다.**
+ */
+test("🔒 발송 수단이 0건인 동안 법정 문서가 '영수증 발송'을 약속하지 않는다", () => {
+  const edgeRoot = join(srcDir, "..", "supabase", "functions");
+  const wired = readdirSync(edgeRoot, { recursive: true, encoding: "utf8" })
+    .filter((f) => /\.ts$/.test(f) && !f.includes(".test.") && !f.includes("_versions"))
+    .some((f) =>
+      /resend|sendgrid|mailgun|nodemailer|postmark|sendEmail/i.test(
+        readFileSync(join(edgeRoot, f), "utf8"),
+      ),
+    );
+  if (wired) return; // 발송을 만들었다 — 이제 약속해도 된다
+
+  for (const [name, doc] of [["처리방침", privacyProse], ["약관", termsProse]] as const) {
+    const hit = doc.match(/영수증[^"]{0,20}?(발송|보내)/);
+    assert.equal(
+      hit,
+      null,
+      `${name}이 영수증 발송을 약속한다("${hit?.[0]}") — 메일 발송 코드가 0건이다. ` +
+        `만든 뒤에 넣을 것(BACKLOG "영수증 발송" 항목 참조)`,
+    );
+  }
+});
+
+/**
  * 🔒 제8조 ③이 "아래 **제12조**의 문의처"로 환불 신청 경로를 지정한다.
  * 조를 앞에 끼워 넣어 번호가 밀리면 그 문장이 거짓이 된다 — 상호참조를 잠근다.
  */
