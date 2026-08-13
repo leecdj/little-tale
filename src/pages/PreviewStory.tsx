@@ -187,6 +187,22 @@ const IMAGE_GEN_MAX_RETRIES = 3;
 /** 재시도 지수 백오프 기준(ms): 800 → 1600 → 3200. 일시 과부하 회복 시간 확보 */
 const IMAGE_RETRY_DELAY_MS = 800;
 /**
+ * 서버가 안전 차단으로 거절한 것을 가리키는 에러 접두어. (CS-P0-001)
+ *
+ * ⚠️ 값은 Edge의 `_shared/geminiSafety.ts` `SAFETY_BLOCKED_PREFIX`와 **한 쌍**이다.
+ * 그쪽이 던진 메시지가 HTTP 본문 `error`로 나와 `fetchPageImageOnce`가 그대로 재던지므로
+ * 여기서 접두어로 읽을 수 있다. 한쪽만 바꾸면 이 가드가 조용히 무력화된다.
+ *
+ * 안전 차단을 재시도에서 빼는 이유: 모델이 "이건 위험하다"고 판정한 신호를 4회 × 3패스로
+ * 다시 쏘면 ① 신호를 무시하는 것이고 ② 생성이 확률적이라 재시도가 많을수록 언젠가 통과할 수
+ * 있다(차단 우회 구조가 된다) ③ 순수 중복 과금이다.
+ */
+const SAFETY_BLOCKED_PREFIX = "SAFETY_BLOCKED";
+
+function isSafetyBlocked(error: unknown): boolean {
+  return error instanceof Error && error.message.startsWith(SAFETY_BLOCKED_PREFIX);
+}
+/**
  * [T4] 결제창을 열기 **전에** 남은 무료 삽화를 Storage로 밀어 올릴 때의 총 상한(ms).
  * 이 창을 넘기면 업로드를 포기하고 결제를 진행한다 — 삽화 유실은 재생성으로 회수되지만
  * 결제 이탈은 회수되지 않는다. 대개 0장이라 실사용에서 이 타임아웃은 걸리지 않는다.
@@ -521,6 +537,14 @@ const PreviewStory = () => {
   const freePersistingRef = useRef(false);
   /** 실패 페이지 지연 재시도 횟수 제한 (일시 과부하 회복용, 무한루프 방지) */
   const retryPassRef = useRef(0);
+  /**
+   * [CS-P0-001] 서버가 **안전 차단**으로 거절한 페이지 번호.
+   *
+   * 일시 과부하(503)와 달리 이건 다시 물어도 답이 같다. 이 집합에 들어간 페이지는
+   * 지연 재시도 패스의 카운트에서 빼서, 안전 차단 1건이 남았다는 이유로 **성공한 페이지들까지
+   * 전부 다시 그리는** 일이 없게 한다(재시도 패스는 페이지 단위가 아니라 배치 단위다).
+   */
+  const safetyBlockedPagesRef = useRef<Set<number>>(new Set());
   /** 미리보기 async split: 텍스트 생성 단계 표시(요정 대기 애니). flag OFF면 항상 'idle'. */
   const [previewTextGen, setPreviewTextGen] = useState<"idle" | "foreground" | "background" | "done" | "error">("idle");
   /** async 텍스트 생성 single-flight 가드 (StrictMode 이중 마운트·재실행 방지) */
@@ -1195,6 +1219,12 @@ const PreviewStory = () => {
               break;
             } catch (error) {
               console.error(`Page ${pageNumber} image attempt ${attempt + 1}:`, error);
+              // [CS-P0-001] 안전 차단은 재시도 금지 클래스 — 다시 물어도 답은 같다.
+              if (isSafetyBlocked(error)) {
+                safetyBlockedPagesRef.current.add(pageNumber);
+                console.warn(`[preview-img-diag] page ${pageNumber} 안전 차단 — 재시도하지 않는다`);
+                break;
+              }
             }
           }
         } finally {
@@ -1225,7 +1255,14 @@ const PreviewStory = () => {
 
     // 아래 정리·토스트·재시도 분기가 전부 **같은 술어**를 본다 — 갈라지면 "끝났다"고 말해 놓고
     // 8초 뒤 다시 그리는(또는 그 반대) 모순이 생긴다. isMountedRef는 바로 위에서 확정됨.
-    const willRetry = genPendingRef.current || (failed > 0 && retryPassRef.current < 2);
+    // [CS-P0-001] 안전 차단으로 실패한 페이지는 재시도 대상에서 뺀다 — 다시 물어도 답이 같고,
+    // 재시도 패스는 배치 단위라 1건 때문에 성공분까지 다시 그리게 된다.
+    const safetyBlockedFailed = targets.reduce(
+      (n, t) => n + (safetyBlockedPagesRef.current.has(t.number) ? 1 : 0),
+      0,
+    );
+    const retriableFailed = Math.max(0, failed - safetyBlockedFailed);
+    const willRetry = genPendingRef.current || (retriableFailed > 0 && retryPassRef.current < 2);
 
     // [대기열 표시] 배치가 세운 플래그 정리 — 그림도 못 받았고 아직 켜져 있는 페이지를 내린다.
     // ⚠️ `inFlightPagesRef`에 남은 번호는 건드리지 않는다: 수동 재시도·다른 배치가 **지금

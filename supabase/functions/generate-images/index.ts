@@ -14,7 +14,12 @@ import { normalizeStoryTheme } from "../_shared/worldBuilding.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
 import { resolveReferenceImageInlinePart } from "../_shared/referenceImageForGemini.ts";
 import { buildImageGenerationConfig } from "../_shared/prompts/imageGenerationConfig.ts";
-import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock } from "../_shared/geminiSafety.ts";
+import {
+  GEMINI_SAFETY_SETTINGS,
+  detectSafetyBlock,
+  safetyBlockedError,
+  isSafetyBlockedError,
+} from "../_shared/geminiSafety.ts";
 import { cropToFullBleed } from "../_shared/imageFullBleedCrop.ts";
 import {
   getImageModelUrl,
@@ -355,7 +360,7 @@ serve(async (req) => {
         const safety = detectSafetyBlock(data);
         if (safety.blocked) {
           console.warn(`[generate-images] SAFETY BLOCK (${model}) stage=${safety.stage} reason=${safety.reason}`);
-          throw new Error(`SAFETY_BLOCKED: ${safety.reason}`);
+          throw safetyBlockedError(safety.reason);
         }
         console.error(`No inline image in response (${model}):`, JSON.stringify(data).substring(0, 500));
         throw new Error("No image generated");
@@ -371,6 +376,17 @@ serve(async (req) => {
     try {
       imageUrl = await callGeminiImageAPI(PAGE_MODEL_PRIMARY);
     } catch (primaryError) {
+      // [CS-P0-001] 안전 차단은 **재시도 금지 클래스**다. 모델이 "이건 위험하다"고 판정한 것을
+      // 일시적 장애처럼 다시 쏘면 신호를 무시하는 것이고, 생성이 확률적이라 재시도가 많을수록
+      // 언젠가 통과할 수 있다(= 차단 우회 구조). 게다가 FALLBACK_MODEL은 PRIMARY와 **같은
+      // 모델**이라(`imageModels.ts`) 이 재호출은 우회조차 아니고 순수 중복 과금이다.
+      if (isSafetyBlockedError(primaryError)) {
+        console.warn(
+          `[generate-images] 안전 차단 — 폴백 재호출을 건너뛴다:`,
+          primaryError instanceof Error ? primaryError.message : String(primaryError),
+        );
+        throw primaryError;
+      }
       console.warn(
         `Primary model (${PAGE_MODEL_PRIMARY}) failed, falling back to ${FALLBACK_MODEL}:`,
         primaryError instanceof Error ? primaryError.message : String(primaryError),
