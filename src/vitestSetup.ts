@@ -36,6 +36,22 @@ if (!Element.prototype.scrollIntoView) {
   };
 }
 
+// ResizeObserver — jsdom엔 없다(레이아웃 엔진이 없으니 관찰할 크기도 없다). PageStrip이
+// 스트립 폭 변화로 "낱말놀이 칸이 화면 밖인가"를 다시 재면서 17개 테스트가 한꺼번에
+// `ResizeObserver is not defined`로 죽었다(2026-08-13).
+//
+// ⚠️ 위 원칙의 "가짜 통과"가 아니다 — 모든 실브라우저에 있는 API이고 **없는 쪽이 테스트
+//    환경**이다. 다만 이 스텁은 콜백을 **부르지 않는다**: 리사이즈로 갱신되는 동작을
+//    테스트가 검증한다고 착각하면 안 된다(그 판정은 브라우저 실측이 한다).
+if (typeof globalThis.ResizeObserver === "undefined") {
+  class ResizeObserverStub {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, "ResizeObserver", { value: ResizeObserverStub, configurable: true });
+}
+
 // 포인터 이벤트 — jsdom은 PointerEvent를 구현하지 않는다. 그래서 testing-library의
 // `fireEvent.pointerDown`이 일반 Event로 폴백하고 **clientX가 유실된다**(좌표로 위치를
 // 계산하는 UI가 NaN을 받는다 — ReadingPositionBar에서 실제로 잡혔다).

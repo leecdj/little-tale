@@ -45,17 +45,26 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
             </span>
           </button>
 
-          {/* 우측: 계정(보조) + 메인 CTA */}
+          {/* 우측: 계정(보조) + 메인 CTA
+              🔴 `h-11 sm:h-9` — 모바일에서만 44px. 데스크탑 렌더는 그대로 36px이다.
+                 이유: 폰의 fold 안에서 **전환으로 가는 유일한 물리적 경로가 이 줄**인데
+                 113×36 / 57×36으로 HIG 44pt 미달이었다(mobile-flow 감사 MOB-P1-004 실측).
+                 마우스는 36px로 충분하고 손가락은 아니다 — 그래서 조건부로 나눈다.
+              ⚠️ 바 높이(`h-14` = 56px)는 건드리지 않는다. 44 < 56이라 버튼만 커지고
+                 nav 높이는 57px 그대로다 → 랜딩 fold 계산·섹션 위치가 안 밀린다(실측 확인).
+                 여기서 바를 같이 키우면 그 순간 이 변경이 랜딩 구조 변경이 된다. */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             {loading ? (
-              <div className="h-9 w-[7.5rem] sm:w-[10.5rem]" aria-hidden />
+              /* 자리지킴이도 같이 키운다 — 안 키우면 세션 해석이 끝나는 순간 줄 높이가
+                 36→44로 튄다(로딩 중 자리를 잡아 두는 게 이 div의 유일한 목적이다). */
+              <div className="h-11 sm:h-9 w-[7.5rem] sm:w-[10.5rem]" aria-hidden />
             ) : isLoggedIn ? (
               <>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleSignOut}
-                  className="h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
+                  className="h-11 sm:h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
                 >
                   로그아웃
                 </Button>
@@ -63,7 +72,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                   <Button
                     size="sm"
                     onClick={() => navigate('/my-library')}
-                    className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                    className="gap-1.5 h-11 sm:h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
                   >
                     <span className="text-sm font-semibold">내 책장</span>
                   </Button>
@@ -78,7 +87,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                   // 못 주고, GoTrue가 Site URL(=랜딩)로 되돌린다 — 성공해도 로그아웃 화면처럼
                   // 보이는 그 사고다(2026-08-01). 착지는 로그인 후 가장 자연스러운 책장.
                   onClick={() => navigate(`/login?returnTo=${encodeURIComponent('/my-library')}`)}
-                  className="h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
+                  className="h-11 sm:h-9 px-2.5 rounded-xl text-sm text-muted-foreground hover:text-foreground"
                 >
                   로그인
                 </Button>
@@ -95,7 +104,7 @@ export const TopNav = ({ onNavigate, hideNavButtons = false }: TopNavProps) => {
                         navigate('/#create');
                       }
                     }}
-                    className="gap-1.5 h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+                    className="gap-1.5 h-11 sm:h-9 px-4 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
                   >
                     <span className="text-sm font-semibold">동화책 만들기</span>
                   </Button>

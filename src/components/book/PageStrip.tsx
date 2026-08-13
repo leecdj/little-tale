@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Lock } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { cn } from "@/lib/utils";
@@ -106,6 +106,52 @@ export function PageStrip({
     [onJump, onLockedAppendix, freePreviewPages, hasPaid],
   );
 
+  /**
+   * 낱말놀이가 스크롤 밖에 있는가 — 오른쪽 끝 고정 칸(핀)을 띄울지의 판정.
+   *
+   * ## 왜 필요한가 (mobile-flow 감사 MOB-P1-008)
+   * **결제한** 스트립은 20칸(1002px)이라 393px 화면에서 낱말놀이가 오른쪽 **633px 밖**에 산다.
+   * 잘린 칸이 "더 있다"는 말은 하지만 "저 끝에 **놀 것**이 있다"는 말은 못 한다 — 부록은
+   * 유료로 산 가치인데 본문을 읽는 내내 존재 자체가 안 보인다.
+   *
+   * ⚠️ **미결제는 이 문제가 없다**(실측 2026-08-13): 잠긴 구간이 한 칸으로 접혀 7칸·369px =
+   *    스크롤 0이라 낱말놀이 칸이 처음부터 화면에 있다. 즉 이건 전환 후크가 아니라
+   *    **산 사람에게 배달이 안 되는** 문제다 — 감사 리포트의 "무료 전환 후크" 서술을 정정한다.
+   */
+  const [appendixOffscreen, setAppendixOffscreen] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const update = () => {
+      // ⚠️ 이 값이 아래 `reservePin`(오른쪽 여백)을 켜고, 여백은 scrollWidth를 **늘리기만** 한다.
+      //    넘침 → 여백 → 더 넘침 = 한 번에 수렴한다(진동 없음). 반대 방향 되먹임은 없다.
+      setOverflows(el.scrollWidth - el.clientWidth > 1);
+      const first = el.querySelector<HTMLElement>("[data-appendix-first]");
+      if (!first) return setAppendixOffscreen(false);
+      const f = first.getBoundingClientRect();
+      const s = el.getBoundingClientRect();
+      // 절반 넘게 보이면 "도달했다"로 친다 — 경계에서 핀이 깜빡이는 것을 막는 히스테리시스.
+      setAppendixOffscreen(f.left + f.width / 2 > s.right);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [cells]);
+
+  /** 핀이 보낼 곳 — 열린 낱말놀이 첫 칸, 전부 잠겼으면 안내를 연다(칸을 눌렀을 때와 같은 규칙). */
+  const firstAppendixIndex = useMemo(
+    () => cells.findIndex((c) => c.kind === "appendix" || c.kind === "locked-appendix"),
+    [cells],
+  );
+  const hasAppendixCells = firstAppendixIndex >= 0;
+  const pinCell = hasAppendixCells ? cells[firstAppendixIndex] : undefined;
+
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -117,17 +163,29 @@ export function PageStrip({
     [active, cells, go],
   );
 
+  /**
+   * 핀의 **자리**는 스크롤과 무관하게 잡아 둔다(보이고 안 보이고만 스크롤을 따른다).
+   *
+   * 🔴 처음엔 핀을 스크롤러 위에 겹쳐 띄우고 콘텐츠 끝에 여백을 뒀는데, 여백은 **끝 위치만**
+   *    보호한다 — 중간 스크롤에서는 칸이 핀 밑으로 흘러 들어왔다(실측: 핀이 "13쪽"을 덮음).
+   *    아이가 13쪽을 노리고 눌렀는데 낱말놀이로 날아가는, 고치려던 것보다 나쁜 결함이다.
+   *    그래서 겹침이 **불가능한** 배치로 바꿨다 — 핀은 스크롤러 밖 형제이고, 스크롤러는
+   *    그만큼 좁아진다. 자리 예약을 `overflows`(스크롤과 무관)에만 걸어야 폭 변화가
+   *    다시 판정을 흔드는 되먹임이 안 생긴다.
+   */
+  const showPinSlot = hasAppendixCells && overflows;
+
   return (
+    <div className={cn("flex items-center gap-1.5", className)}>
     <div
       ref={scrollerRef}
       role="tablist"
       aria-label="쪽 고르기"
       onKeyDown={onKeyDown}
       className={cn(
-        "w-full overflow-x-auto overscroll-x-contain",
+        "flex-1 min-w-0 overflow-x-auto overscroll-x-contain",
         // 스크롤바는 44px 칸 아래에서 자리만 먹고 의미가 없다 — 잘린 칸 자체가 스크롤 어포던스다.
         "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        className,
       )}
     >
       {/* `w-max mx-auto` — 칸이 적으면(미결제 8칸) 가운데로 모여 아래 컨트롤 행과 축이 맞고,
@@ -137,6 +195,7 @@ export function PageStrip({
       <div className="mx-auto flex w-max items-center gap-1.5 px-1 py-1">
       {cells.map((cell, i) => {
         const isActive = i === active;
+        const isFirstAppendix = i === firstAppendixIndex;
         return (
           <button
             key={cellKey(cell)}
@@ -145,6 +204,7 @@ export function PageStrip({
             role="tab"
             aria-selected={isActive}
             aria-label={cellLabel(cell, appendixLabel)}
+            data-appendix-first={isFirstAppendix ? "" : undefined}
             tabIndex={isActive ? 0 : -1}
             onClick={() => go(cell)}
             className={cn(
@@ -164,6 +224,30 @@ export function PageStrip({
         );
       })}
       </div>
+    </div>
+
+      {/* 오른쪽 끝 낱말놀이 칸 — **칸 하나 = 목적지**라는 이 컴포넌트의 문법 그대로다.
+          "저쪽 끝에 이게 있다"를 설명 없이 말하고, 누르면 거기로 간다.
+          도달하면(칸이 화면에 들어오면) 조용히 사라진다 — 같은 것이 두 개 보이지 않게. */}
+      {showPinSlot && pinCell && (
+        <button
+          type="button"
+          onClick={() => (pinCell.kind === "appendix" ? onJump(pinCell.page) : onLockedAppendix?.())}
+          aria-label={`${appendixLabel}로 가기`}
+          aria-hidden={!appendixOffscreen}
+          tabIndex={appendixOffscreen ? 0 : -1}
+          className={cn(
+            CELL,
+            "touch-target bg-card border border-border/50 active:scale-95",
+            "shadow-[0_2px_10px_hsl(var(--foreground)/.18)] transition-opacity duration-200",
+            // 🔴 사라질 때 **자리는 남긴다** — display로 지우면 스크롤러 폭이 44px 늘었다
+            //    줄었다 하면서 "부록이 보이나"의 판정 자체가 흔들린다(무한 토글).
+            appendixOffscreen ? "opacity-100" : "opacity-0 pointer-events-none",
+          )}
+        >
+          <CellFace cell={pinCell} drawing={drawing} />
+        </button>
+      )}
     </div>
   );
 }

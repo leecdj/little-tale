@@ -49,7 +49,10 @@ export function PersonaPicker({
           disabled={locked}
           onClick={() => onSelect(next.key)}
           aria-label={`${next.label} 목소리로 바꾸기`}
-          className="inline-flex items-center justify-center h-9 w-9 rounded-full bg-muted/80 text-muted-foreground transition-all active:scale-[0.97] disabled:cursor-not-allowed"
+          /* 🔴 44px + `-my-1` — 같은 줄의 다른 컨트롤은 전부 h-11인데 이것만 36이었다
+             (mobile-flow 감사 MOB-P1-007). 음수 마진이 감싼 알약의 `p-1`을 상쇄해서
+             **줄 높이는 44 그대로**다 — 안 그러면 하단 바가 8px 두꺼워져 책이 그만큼 작아진다. */
+          className="inline-flex items-center justify-center h-11 w-11 -my-1 rounded-full bg-muted/80 text-muted-foreground transition-all active:scale-[0.97] disabled:cursor-not-allowed"
         >
           {/* 순환(다음 목소리) — 페이지 넘김 화살표와 안 헷갈리게 회전 아이콘을 쓴다. */}
           <Repeat className="w-4 h-4" aria-hidden />
