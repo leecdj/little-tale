@@ -101,10 +101,21 @@ export function isPortalVariant(v: string | null | undefined): v is PortalVarian
  * 118°(왼쪽 아래 → 오른쪽 위) 대각선이라 종이가 넘어가는 방향과 결이 같다.
  * 무대 바닥도 `--peach`라, 종이가 넘어간 뒤 드러나는 면과 **온도가 이어진다**.
  *
+ * ## 농도 — `PAPER_TINT`(편집장 2026-08-13: "색 바꾼 거는 조금만 더 연하게, 20%만")
+ * 코랄·peach에 종이색(`--paper`)을 **20% 섞는다.** 알파를 낮추는 방식은 안 쓴다 —
+ * 이 판 뒤가 이미 peach(무대 바닥)라 알파를 내려도 peach와 섞일 뿐 **거의 안 연해진다**
+ * (0.92→0.74로 내려도 G값이 8밖에 안 움직인다. 실측 계산 2026-08-13).
+ * 흰 종이색을 섞어야 실제로 연해진다.
+ *
+ * **연하게/진하게는 이 숫자 하나다** — 올리면 연해지고, 0이면 원래 코랄이다.
+ * `color-mix` 선례: `AppendixDemo`·`AppendixStage`(조각 색 혼합).
+ *
  * ⚠️ **토큰만 쓴다**(DESIGN.md — 하드코딩 hex/hsl 금지). 이 계약은
  *    `portalPaperTokens.test.ts`가 지킨다 — 다시 리터럴로 돌아가면 조절 불가 상태가 재발한다.
- * ⚠️ 더 진하게: 가운데를 `--primary`에서 알파를 올리거나(`/ 1`), 가장자리도 `--primary`로.
- *    더 옅게: 가운데를 `--peach`로 되돌리면 단색 종이가 된다.
  */
-export const PORTAL_PAPER_GRADIENT =
-  "linear-gradient(118deg, hsl(var(--peach)), hsl(var(--primary) / 0.92) 55%, hsl(var(--peach)))";
+export const PAPER_TINT = "20%";
+
+/** 종이색을 `PAPER_TINT`만큼 섞어 연하게 — 두 정지점에 같은 규칙을 적용한다 */
+const softened = (token: string) => `color-mix(in srgb, hsl(var(--paper)) ${PAPER_TINT}, hsl(var(${token})))`;
+
+export const PORTAL_PAPER_GRADIENT = `linear-gradient(118deg, ${softened("--peach")}, ${softened("--primary")} 55%, ${softened("--peach")})`;
