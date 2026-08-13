@@ -298,8 +298,14 @@ export function checkAuditBudget(auditFiles: string[], max = AUDIT_BUDGET): stri
  * (`docs/audits/2026-08-08-child-safety.md`). 31개 감사 중 유일하게 한 번도 안 돌린 것이었다.
  * P0 8건 — moderation 6계층 중 3개 부재 · 안전 차단을 최대 24회 재시도 · 차단 사실이
  * 아무 데도 도달 안 함 · BACKLOG의 "안전 judge 실행만 남음"이 사실이 아님(채점 기준 부재).
+ *
+ * 30 → 31 (2026-08-13): **편집장 지시로 모바일 여정(mobile-flow) 감사 1건 — 커맨드 자체가 신설**
+ * (`docs/audits/2026-08-13-mobile-flow.md`). 기존 31개 커맨드 중 모바일을 정면으로 다루는 것이
+ * 0개였다는 실측이 근거다(`grep -c "모바일\|mobile\|iOS" .claude/commands/audit/*.md` → 최대 4,
+ * `experience.md`는 0). 즉 **감사 지도에 구멍이 있었다** — 예산을 쓰는 게 아니라 지도를 메운다.
+ * 실측 조건은 기기 3종(375/393/360) × 전 여정 + CPU 4x·Slow 4G 재측정.
  */
-export const AUDIT_BUDGET = 30;
+export const AUDIT_BUDGET = 31;
 
 // Phase 1 활성 체크 (ADR·폐지참조는 Phase 2에서 배열에 push)
 export const ACTIVE_CHECKS_PHASE1 = ["kernelSize", "kernelStatus", "backlogMerged", "links"] as const;
