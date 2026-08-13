@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { PORTAL_PAPER_GRADIENT } from "./portalVariants.ts";
+import { PAPER_TINT, PORTAL_PAPER_GRADIENT } from "./portalVariants.ts";
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const fxSrc = readFileSync(join(dir, "PortalVariantFx.tsx"), "utf8");
@@ -51,6 +51,29 @@ test("색의 진실은 한 곳이다 — 렌더가 자기 리터럴을 다시 �
   assert.ok(
     !/linear-gradient\(\s*118deg/.test(body),
     "118deg 그라데이션 리터럴이 렌더에 되살아났다 — 상수와 갈라지면 어느 쪽이 보이는지 알 수 없다",
+  );
+});
+
+test("연하게는 **종이색을 섞어서** 한다 — 알파로는 안 연해진다", () => {
+  // 이 판 뒤가 이미 --peach(무대 바닥)라, 알파를 내리면 peach와 섞일 뿐이다.
+  // 실측 계산(2026-08-13): 0.92 → 0.74로 내려도 G값이 8밖에 안 움직인다.
+  // 흰 종이색(--paper)을 섞어야 실제로 연해진다.
+  assert.match(PORTAL_PAPER_GRADIENT, /color-mix/, "농도 조절이 color-mix가 아니다");
+  assert.match(PORTAL_PAPER_GRADIENT, /--paper/, "섞을 종이색이 없다 — 알파만으로는 안 연해진다");
+  assert.ok(
+    !/\/\s*0?\.\d/.test(PORTAL_PAPER_GRADIENT),
+    "알파(/0.x)로 농도를 조절하고 있다 — 뒤가 peach라 눈에 띄게 안 연해진다",
+  );
+});
+
+test("농도는 숫자 하나로 조절된다 — 편집장이 '20%만'이라고 말할 수 있게", () => {
+  assert.match(PAPER_TINT, /^\d+%$/, `PAPER_TINT=${PAPER_TINT} — 퍼센트 한 값이어야 조절 지점이 하나다`);
+  const n = parseInt(PAPER_TINT, 10);
+  assert.ok(n >= 0 && n <= 60, `${PAPER_TINT} — 60%를 넘으면 코랄이 사라져 다시 흰 종이가 된다`);
+  // 그라데이션이 실제로 그 값을 쓴다(상수만 바꾸고 문자열은 그대로인 사고 방지)
+  assert.ok(
+    PORTAL_PAPER_GRADIENT.includes(PAPER_TINT),
+    "PAPER_TINT를 선언만 하고 그라데이션이 안 쓴다 — 조절해도 화면이 안 바뀐다",
   );
 });
 
