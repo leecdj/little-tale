@@ -56,8 +56,10 @@ test("CSP — 결제창을 띄울 수 있다 (frame-src·script-src·connect-src
 
 /**
  * 결제위젯이 실제로 여는 iframe 오리진 — 2026-08-13 로컬 실측(`document.querySelectorAll('iframe')`):
- *   https://payment-widget.tosspayments.com/v2/entry/payment-methods
- *   https://payment-widget.tosspayments.com/v2/entry/agreement
+ *   https://payment-widget.tosspayments.com/v2/entry/payment-window   ← 현행(결제창형)
+ *   https://payment-widget.tosspayments.com/v2/entry/payment-methods  ← 구 주문서형
+ *   https://payment-widget.tosspayments.com/v2/entry/agreement        ← 구 주문서형
+ * 경로는 달라도 오리진은 하나다 — 그래서 아래 검사는 경로가 아니라 오리진만 본다.
  * 위 `frame-src` 검사는 문자열에 "tosspayments.com"만 있으면 통과하므로,
  * `https://payment-gateway.tosspayments.com` 같은 **단일 호스트**만 적혀 있어도 초록이 뜬다.
  * 그 상태에서 enforce로 올리면 결제수단 목록이 통째로 안 뜬다 — 결제창이 안 뜨는 것과 같고,
