@@ -9,14 +9,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEMO_ACT_MS,
+  DEMO_BLUR_PX,
   DEMO_DIM,
   DEMO_FADE_IN_MS,
   DEMO_FADE_OUT_MS,
   DEMO_MS,
   DEMO_ENABLED_GAMES,
+  DEMO_WINDOWS,
   GESTURE_BY_GAME,
   cycleAt,
   demoFrame,
+  demoHopY,
+  demoObstacleX,
+  demoTapCue,
   introGestureFor,
   pulsesFor,
   shouldShowIntroDemo,
@@ -108,6 +113,45 @@ test("쓸기·밀기는 반복하지 않는다 — 한 번의 긴 동작을 토�
   assert.equal(pulsesFor("tap"), 2);
   assert.equal(pulsesFor("tapJump"), 2);
   assert.equal(pulsesFor("tapBeat"), 3, "박자 탭은 박이 보여야 한다");
+});
+
+test("동시에 움직이는 것은 둘까지 — 손가락 신호가 끝난 뒤에 도약이 시작된다", () => {
+  // ui-ux-pro-max · Animation/Excessive Motion(severity High): 한 화면에서 동시에 움직이는
+  // 핵심 요소는 1~2개. 장애물은 장면 내내 흐르므로 파문과 도약이 겹치면 3개가 된다.
+  assert.ok(
+    DEMO_WINDOWS.TAP_END <= DEMO_WINDOWS.HOP_START,
+    `파문(~${DEMO_WINDOWS.TAP_END})이 도약(${DEMO_WINDOWS.HOP_START}~)과 겹친다 — 동시 3요소 + 인과 소실`,
+  );
+  // 겹침이 실제로 0인지 표본으로도 확인한다(창 상수를 고쳐 놓고 함수를 안 고치는 사고 방지)
+  for (let i = 0; i <= 100; i++) {
+    const c = i / 100;
+    const both = demoTapCue(c) > 0 && demoHopY(c) > 0;
+    assert.equal(both, false, `c=${c}에서 파문과 도약이 동시에 보인다`);
+  }
+});
+
+test("인과 순서 — 손가락 신호가 도약보다 먼저 온다(결과가 원인을 앞지르지 않는다)", () => {
+  assert.ok(DEMO_WINDOWS.TAP_START < DEMO_WINDOWS.HOP_START, "톡보다 도약이 먼저면 규칙이 안 읽힌다");
+});
+
+test("장애물은 주인공이 공중에 있을 때 도착한다 — 시연이 거짓말을 하지 않게", () => {
+  // 주인공 x는 HERO_X=22. 장애물이 그 자리에 오는 시점에 hopY > 0이어야 "넘었다"가 참이다.
+  let arrival = -1;
+  for (let i = 0; i <= 1000; i++) {
+    const c = i / 1000;
+    if (Math.abs(demoObstacleX(c) - 22) < 0.5) { arrival = c; break; }
+  }
+  assert.ok(arrival > 0, "장애물이 주인공 자리를 지나가지 않는다 — 궤적 상수를 확인");
+  assert.ok(
+    demoHopY(arrival) > 0,
+    `장애물 도착(c=${arrival})에 주인공이 땅에 있다 — 화면에선 부딪힌 그림이 된다`,
+  );
+});
+
+test("정지한 판을 블러로 밀어낸다 — 원본 주인공이 시선을 빼앗지 않게", () => {
+  // 4~5세 시선추적 연구: 저관련 시각 요소가 시선을 핵심에서 빼앗아 이해를 떨어뜨린다.
+  assert.ok(DEMO_BLUR_PX > 0, "블러가 0이면 원본 주인공과 시연 사본이 둘 다 또렷해 둘로 보인다");
+  assert.ok(DEMO_BLUR_PX <= 6, "너무 세면 '이 세상에서 이걸 한다'는 전제가 깨진다");
 });
 
 test("시범 범위 밖 게임은 시연이 null이다 — 편집장 ④ '1엔진 먼저'", () => {

@@ -737,7 +737,14 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
              판은 정지해 있고(active=false) 여기는 순수 렌더다 — AI가 대신 플레이하지 않는다.
              아이가 만지면 즉시 걷히고 그 순간이 아이 차례다. 계약은 introDemo.ts. ── */}
         {phase === "demo" && introGesture && (
-          <GameIntroDemo gesture={introGesture} onDone={() => setPhase("play")} />
+          // 스프라이트를 게임과 **같은 것**으로 넘긴다 — 시연에서 본 그림과 곧이어 할 그림이
+          // 다르면 배움이 옮겨가지 않는다(편집장 판정 2026-08-13 "이건 이해 불가").
+          <GameIntroDemo
+            gesture={introGesture}
+            characterSrc={characterSrc}
+            obstacleArt={obstacleArt}
+            onDone={() => setPhase("play")}
+          />
         )}
 
         {/* ── 피날레 환호 — 세상 변화가 계속 비치도록 스크림은 옅게 ── */}

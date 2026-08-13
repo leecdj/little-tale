@@ -1,59 +1,85 @@
 /**
- * [게임 진입] 시연 오버레이 — 게임 세상 위에 조작을 한 번 보여주고 사라진다.
+ * [게임 진입] 시연 오버레이 — 게임 세상 위에서 **조작을 실제로 연기해 보이고** 사라진다.
  *
- * ## 계약 (시간·제스처는 `introDemo.ts`가 진실)
- * - **게임 판을 건드리지 않는다.** 아래 게임은 `active={false}`로 정지해 있고 여기는 순수 렌더다.
- *   AI가 대신 플레이하지 않으므로 아이의 진행은 언제나 0에서 시작한다(2026-07-23 폐기 판정 준수).
+ * ## 무엇이 바뀌었나 (편집장 판정 2026-08-13)
+ * 1차 구현은 금색 아치 + 파문 링이라는 **기호**였다. 판정: **"이건 이해 불가야."**
+ * 맞는 지적이다 — 4~8세가 보는 것은 "노란 곡선"이지 *주인공이 장애물을 뛰어넘는 장면*이 아니다.
+ * 업계 분류에서도 이 기법의 이름은 Demonstrative Method, 즉 **동작을 보여주는 것**이지
+ * 동작을 상징하는 것이 아니다. 그래서 지금은 **게임과 똑같은 스프라이트**(주인공 컷아웃·장애물)로
+ * 그 동작을 그대로 연기한다. 아이가 배우는 그림과 곧이어 할 그림이 같아야 배움이 옮겨간다.
+ *
+ * ## 계약
+ * - **게임 판을 건드리지 않는다.** 아래 게임은 `active={false}`로 정지해 있고 여기는 별도 레이어다.
+ *   연기하는 주인공은 **사본**이라 아이의 진행은 언제나 0에서 시작한다(2026-07-23 폐기 판정 준수).
  * - **아이가 만지면 즉시 끝난다.** 시연은 문이 아니라 안내다 — 가두면 Auto-Pilot이 된다.
- * - **글자가 0개다.** 4~8세는 상당수가 프리리더고, 업계 집계로도 튜토리얼 텍스트는 80~90%가
- *   읽히지 않는다. 기호와 움직임만 쓴다.
- * - **검지 손을 그리지 않는다.** 2026-07-23 폐기 대상이다. 대신 손가락이 *한 일*의 자취
- *   (파문·궤적·화살)를 그린다 — 누가 했는지가 아니라 무엇이 일어나는지를 보여준다.
+ * - **글자 0개, 검지 손 0개.** 프리리더가 섞여 있고, 검지 손은 2026-07-23 폐기 대상이다.
+ *   손가락 대신 **파문**이 "여기를 톡"을 맡고, 그 결과로 주인공이 실제로 뛴다.
+ * - **인과 순서를 지킨다.** 파문(원인) → 도약 → 장애물 통과(결과). 순서가 뒤집히면 규칙이 안 읽힌다.
  *
- * ## 왜 스포트라이트인가
- * 미감이 아니라 2D의 구조적 약점 때문이다 — 시연 기법의 알려진 실패 조건이
- * "2D에서는 시선을 시연에 붙들기 어렵다"이다. 주변을 눌러야 시선이 한 점에 남는다.
- * 어둠은 `DEMO_DIM`(0.46)까지만 — **세상이 계속 보여야** "이 세상에서 이걸 하는구나"가 된다.
+ * ## 왜 연기하는 주인공이 빛나는가
+ * 아래 정지한 판에도 같은 자리에 주인공이 서 있다. 사본이 똑같이 생기면 뛰어오르는 순간
+ * **아이 눈에 주인공이 둘로 갈라진다.** 그래서 연기 사본에만 금색 후광을 입혀 "이건 시범"으로
+ * 읽히게 한다 — 온보딩 맥동과 같은 금색이라 아이가 이미 아는 언어다.
  */
-import { memo, useEffect, useRef, useState } from "react";
-import { DEMO_MS, cycleAt, demoFrame, pulsesFor, type DemoGesture } from "./introDemo";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import {
+  DEMO_BLUR_PX,
+  DEMO_DIM,
+  DEMO_FLOOR_H,
+  DEMO_MS,
+  cycleAt,
+  demoFrame,
+  demoHopY,
+  demoObstacleX,
+  demoTapCue,
+  pulsesFor,
+  type DemoGesture,
+} from "./introDemo";
+import { HERO_X, HERO_H_PCT, ROCK_H_PCT } from "./dodgeEngine";
+import { useGameSprites, type GameSpriteKey, type ObstacleArt } from "./gameAssets";
+import { cutoutPortraitSprite } from "./spriteCutout";
 import { sfxJump, sfxStar } from "./gameAudio";
 
 type Props = {
   gesture: DemoGesture;
+  /** 아이 캐릭터 — 게임과 **같은 컷아웃**을 쓴다(캐시되어 있어 재계산이 아니다) */
+  characterSrc?: string;
+  /** 슬롯의 장애물 스킨 — 게임과 같은 그림이어야 배움이 옮겨간다 */
+  obstacleArt?: ObstacleArt;
   /** 시연이 끝났거나 아이가 끼어들었을 때 — 셸이 play로 넘긴다 */
   onDone: () => void;
 };
 
-/**
- * 스포트라이트 중심(%). 제스처마다 "손가락이 갈 곳"이 다르다.
- *
- * ⚠️ **주인공이 있는 게임은 주인공 위여야 한다** (브라우저 실측 2026-08-13).
- *    tapJump를 화면 중앙(50)에 두고 찍어 보니, 히어로는 왼쪽(dodgeEngine.HERO_X=22)에 서 있는데
- *    폴짝 아치가 놀이기구 위에 떠서 **"놀이기구 너머로 뭔가 날아간다"**로 읽혔다.
- *    시연의 문장이 "톡 = 쟤가 폴짝"인데 주어가 화면 밖에 있었던 셈이다.
- */
-const FOCUS: Record<DemoGesture, { x: number; y: number }> = {
-  tap: { x: 50, y: 46 },
-  // dodgeEngine.HERO_X(22)에 맞춘다 — 조금 오른쪽으로 밀어 파문 링이 왼쪽 화면 밖으로 안 잘리게
-  tapJump: { x: 25, y: 68 },
-  tapBeat: { x: 50, y: 50 },
-  sweep: { x: 50, y: 52 },
-  push: { x: 50, y: 44 },
-};
-
-export const GameIntroDemo = memo(({ gesture, onDone }: Props) => {
+export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, onDone }: Props) => {
   const [t, setT] = useState(0);
+  const [hero, setHero] = useState<{ src: string; aspect: number } | null>(null);
   const doneRef = useRef(false);
   const rafRef = useRef<number | null>(null);
-  // 효과음은 "연기가 시작되는 순간"에 한 번만 — 매 프레임 울리면 소음이다
   const beatsFiredRef = useRef(0);
+
+  // ⚠️ useGameSprites의 keys는 참조 안정적이어야 한다(인라인 배열이면 매 렌더 컷아웃 반복)
+  const lowKey: GameSpriteKey = obstacleArt?.low ?? "rock";
+  const spriteKeys = useMemo<GameSpriteKey[]>(() => [lowKey], [lowKey]);
+  const art = useGameSprites(spriteKeys);
+  const obstacle = art[lowKey];
 
   const finish = () => {
     if (doneRef.current) return;
     doneRef.current = true;
     onDone();
   };
+
+  // 게임과 같은 주인공 컷아웃 — spriteCutout이 Map 캐시라 게임이 이미 받아 둔 결과를 그대로 쓴다
+  useEffect(() => {
+    if (!characterSrc) return;
+    let alive = true;
+    void cutoutPortraitSprite(characterSrc).then((r) => {
+      if (alive) setHero({ src: r.src, aspect: r.aspect });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [characterSrc]);
 
   useEffect(() => {
     const start = performance.now();
@@ -75,110 +101,101 @@ export const GameIntroDemo = memo(({ gesture, onDone }: Props) => {
   }, []);
 
   const { dim, act } = demoFrame(t);
+  const cycle = cycleAt(act, gesture);
+  const hopY = demoHopY(cycle);
+  const tapCue = demoTapCue(cycle);
+  const obstacleX = demoObstacleX(cycle);
 
-  // ── 효과음(편집장 선택 ③ "효과음만" — 낭독 없음) ────────────────────────────
-  // 제스처가 실제로 "일어나는" 순간에 맞춘다. 탭 계열은 파문이 터질 때, 밀기·쓸기는 흐름 시작에.
+  // ── 효과음(편집장 선택 ③ "효과음만") — 파문이 뜰 때 톡, 발이 뜰 때 폴짝 ──
   useEffect(() => {
     if (act <= 0) return;
-    const pulses = pulsesFor(gesture);
-    const want = Math.min(pulses, Math.floor(act * pulses) + 1);
+    const want = Math.min(pulsesFor(gesture), Math.floor(act * pulsesFor(gesture)) + 1);
     if (want > beatsFiredRef.current) {
       beatsFiredRef.current = want;
-      if (gesture === "tapJump") sfxJump();
-      else sfxStar(1 + (want - 1) * 0.12, false);
+      sfxStar(1 + (want - 1) * 0.12, false);
+      // 도약은 파문보다 조금 뒤 — 인과가 귀로도 들린다
+      window.setTimeout(() => sfxJump(), 220);
     }
   }, [act, gesture]);
 
-  const focus = FOCUS[gesture];
-  const cycle = cycleAt(act, gesture);
-
   return (
     <div
-      // 아이가 만지면 그 순간이 아이 차례다. `onPointerDown`을 여기서 받아 즉시 걷는다 —
-      // ⚠️ 이 탭은 게임에 전달되지 않는다(오버레이가 먹는다). 의도적이다: 시연을 지우는 탭과
+      // 아이가 만지면 그 순간이 아이 차례다.
+      // ⚠️ 이 탭은 게임에 전달되지 않는다(오버레이가 먹는다). 의도적이다 — 시연을 지우는 탭과
       //    게임 조작이 같은 탭이면 아이가 "뭘 눌렀는지" 모른 채 진행이 생긴다.
       onPointerDown={finish}
-      // 계측 프로브 — 하네스·브라우저 검증이 "시연이 실제로 떴나/언제 걷혔나"를 읽는 유일한 통로
-      // (BurstFx·DodgeGame과 같은 data-fx 관행). 지우면 시연이 소리 없이 사라져도 아무도 모른다.
+      // 계측 프로브 — 하네스·브라우저 검증이 "시연이 실제로 떴나/언제 걷혔나"를 읽는 통로
       data-fx="intro-demo"
       data-gesture={gesture}
-      className="absolute inset-0 z-[30]"
+      className="absolute inset-0 z-[30] overflow-hidden"
       // 시연은 화면을 설명할 뿐 조작하지 않는다 — 스크린리더에는 아래 게임의 aria-label이 진실이다
       aria-hidden
       style={{
-        // 스포트라이트 — 초점만 남기고 주변을 누른다(세상은 계속 보인다)
-        background: `radial-gradient(circle at ${focus.x}% ${focus.y}%, transparent 0%, transparent 16%, hsl(222 40% 6% / ${dim}) 46%)`,
+        // 정지한 판을 **배경으로 밀어낸다.** 어둡게만 하면 원본 주인공과 시연 사본이 둘 다
+        // 어두워질 뿐 분리가 안 되고, 아이 눈에는 주인공이 둘로 보인다(introDemo.DEMO_BLUR_PX 주석).
+        background: `hsl(222 40% 6% / ${dim})`,
+        backdropFilter: `blur(${DEMO_BLUR_PX * (dim / DEMO_DIM)}px)`,
+        WebkitBackdropFilter: `blur(${DEMO_BLUR_PX * (dim / DEMO_DIM)}px)`,
       }}
     >
-      {/* ── 탭 계열: 초점에서 파문이 퍼진다 ("여길 톡") ── */}
-      {(gesture === "tap" || gesture === "tapBeat" || gesture === "tapJump") && act > 0 && (
-        <span
-          className="pointer-events-none absolute rounded-full"
-          style={{
-            left: `${focus.x}%`,
-            top: `${focus.y}%`,
-            // 실측 축소(2026-08-13): 18→52%는 화면 절반을 덮어 "여기를 톡"이 아니라 화면 전체 연출로 읽혔다
-            width: `${12 + cycle * 22}%`,
-            aspectRatio: "1",
-            transform: "translate(-50%, -50%)",
-            border: "2px solid hsl(48 100% 78% / 0.9)",
-            opacity: 1 - cycle,
-          }}
-        />
-      )}
-
-      {/* ── tapJump: 파문에서 위로 솟는 빛 아치 ("톡 = 폴짝") ── */}
+      {/* ── 연기 장면 — 게임과 같은 스프라이트로 실제 동작을 보여준다 ── */}
       {gesture === "tapJump" && act > 0 && (
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-        >
-          {/* 아치는 **주인공 머리 위**에서 솟았다 내려앉는다. 중심 x(25)는 FOCUS.tapJump와 같다.
-              ⚠️ 처음엔 발치(y 76)에서 그렸는데 브라우저 실측에서 **아치가 주인공 몸을 관통했고**
-                 금색 궤적이 노란 우비와 겹쳐 둘이 한 덩어리로 뭉갰다(2026-08-13). 다리 끝을
-                 머리 높이(58)로 올려 몸을 비껴간다 — 궤적이 주인공을 가리면 주어가 사라진다.
-              ⚠️ preserveAspectRatio="none"이라 x는 화면 폭의 %다(원형 왜곡은 의도 — 화면 덮는 궤적). */}
-          <path
-            d="M 15 58 Q 25 28 35 58"
-            fill="none"
-            stroke="hsl(48 100% 78% / 0.95)"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeDasharray="60"
-            strokeDashoffset={60 - cycle * 60}
-          />
-        </svg>
-      )}
+        <>
+          {/* 장애물 — 오른쪽에서 다가와 주인공 발밑을 지나간다 */}
+          {obstacle && (
+            <div
+              data-fx="intro-demo-obstacle"
+              className="pointer-events-none absolute"
+              style={{
+                left: `${obstacleX}%`,
+                bottom: `${DEMO_FLOOR_H}%`,
+                height: `${ROCK_H_PCT}%`,
+                maxWidth: "38%",
+                transform: "translateX(-50%)",
+                filter: "drop-shadow(0 3px 6px hsl(222 40% 6% / 0.4))",
+              }}
+            >
+              <img src={obstacle.src} alt="" draggable={false} className="h-full max-w-full w-auto object-contain" />
+            </div>
+          )}
 
-      {/* ── sweep: 좌→우로 흐르는 빛 꼬리 ("쓸어 모아") ── */}
-      {gesture === "sweep" && act > 0 && (
-        <span
-          className="pointer-events-none absolute rounded-full"
-          style={{
-            left: `${24 + act * 52}%`,
-            top: `${focus.y}%`,
-            width: "16%",
-            aspectRatio: "1",
-            transform: "translate(-50%, -50%)",
-            background: "radial-gradient(circle, hsl(48 100% 80% / 0.85) 0%, hsl(48 100% 72% / 0.2) 46%, transparent 72%)",
-          }}
-        />
-      )}
+          {/* 주인공 사본 — 파문 뒤에 떠올랐다 내려앉는다. 금색 후광이 "이건 시범"을 말한다 */}
+          <div
+            data-fx="intro-demo-hero"
+            data-hop={hopY > 0.5 ? "air" : "ground"}
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${HERO_X}%`,
+              bottom: `${DEMO_FLOOR_H + hopY}%`,
+              height: `${HERO_H_PCT}%`,
+              transform: "translateX(-50%)",
+              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.95)) drop-shadow(0 0 26px hsl(48 100% 66% / 0.55))",
+            }}
+          >
+            {hero ? (
+              <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
+            ) : (
+              <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
+            )}
+          </div>
 
-      {/* ── push: 아래로 미는 흐름 ("밀어") ── */}
-      {gesture === "push" && act > 0 && (
-        <span
-          className="pointer-events-none absolute rounded-full"
-          style={{
-            left: `${focus.x}%`,
-            top: `${focus.y + act * 22}%`,
-            width: "15%",
-            aspectRatio: "1",
-            transform: "translate(-50%, -50%)",
-            background: "radial-gradient(circle, hsl(48 100% 80% / 0.85) 0%, hsl(48 100% 72% / 0.2) 46%, transparent 72%)",
-          }}
-        />
+          {/* 손가락 신호 — 파문이 퍼진다. **도약보다 먼저** 시작해 원인이 결과 앞에 온다 */}
+          {tapCue > 0 && (
+            <span
+              data-fx="intro-demo-tap"
+              className="pointer-events-none absolute z-20 rounded-full"
+              style={{
+                left: `${HERO_X}%`,
+                bottom: `${DEMO_FLOOR_H + HERO_H_PCT * 0.55}%`,
+                width: `${8 + tapCue * 16}%`,
+                aspectRatio: "1",
+                transform: "translate(-50%, 50%)",
+                border: "3px solid hsl(48 100% 80% / 0.95)",
+                opacity: 1 - tapCue,
+              }}
+            />
+          )}
+        </>
       )}
     </div>
   );
