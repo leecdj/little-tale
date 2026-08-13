@@ -3,7 +3,7 @@ import { BrandFace } from "@/components/ui/BrandFace";
 import { ArrowLeft, Edit, ChevronLeft, ChevronRight, Maximize2, Minimize2, Lock, BookOpen, RefreshCw, Plus, ShoppingBag, Loader2, Share2, Music, Sparkles } from "lucide-react";
 import { GameGlyph } from "@/components/GameGlyph";
 import { FairyWaiting } from "@/components/FairyWaiting";
-import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL } from "@/lib/checkoutProduct";
+import { DIGITAL_STORY_PRODUCT, DIGITAL_PRICE_LABEL, checkoutDisplayName, checkoutOrderName, checkoutAccountAddress, CHECKOUT_ACCOUNT_NOTICE_TAIL, SERVICE_DELIVERY_PERIOD_LABEL, SERVICE_DELIVERY_PERIOD_DETAIL } from "@/lib/checkoutProduct";
 import { CheckoutValueStack } from "@/components/CheckoutValueStack";
 import { PostPaySurvey } from "@/components/PostPaySurvey";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -44,7 +44,15 @@ import { PersonaPicker } from "@/components/PersonaPicker";
 import { ReadAloudPlayer } from "@/components/ReadAloudPlayer";
 import { DEFAULT_PERSONA, type Persona } from "@/lib/voicePersonas";
 import { confirmPayment, createPaymentOrder, isAlreadyPaidOrder, completeStory as dbCompleteStory, mergePagesToDb } from "@/lib/storyPersistence";
-import { requestPayment, validatePaymentAccountForm, validateTermsConsent } from "@/lib/payments";
+import {
+  requestPayment,
+  requestWidgetPayment,
+  usesPaymentWidget,
+  validatePaymentAccountForm,
+  validateTermsConsent,
+  type TossWidgetHandle,
+} from "@/lib/payments";
+import { TossPaymentWidget } from "@/components/TossPaymentWidget";
 import { fetchWithTimeout } from "@/lib/fetchWithTimeout";
 import { downscaleDataUrl } from "@/lib/downscaleImage";
 import {
@@ -1818,6 +1826,18 @@ const PreviewStory = () => {
    * 검수하는 키라 통과 상태로 시작한다(게이트 화면 검수는 "pay-gate").
    */
   const [adultVerified, setAdultVerified] = useState(devPopupKey === "pay-checkout");
+  /**
+   * 결제위젯 모드인가 — 주입된 클라이언트 키가 결정한다(`payments.ts` 상단 주석).
+   * 빌드 타임 상수라 렌더마다 값이 흔들리지 않는다.
+   */
+  const paymentWidgetMode = usesPaymentWidget();
+  /**
+   * 마운트된 위젯 핸들. state가 아니라 ref인 이유: 이 값이 바뀌어도 다시 그릴 것이 없고,
+   * state로 두면 위젯 마운트 → 리렌더 → 위젯 재마운트 루프의 씨앗이 된다.
+   * "준비됐는가"만 화면(버튼 활성)이 알면 되므로 그쪽만 state로 뺀다.
+   */
+  const tossWidgetRef = useRef<TossWidgetHandle | null>(null);
+  const [tossWidgetReady, setTossWidgetReady] = useState(false);
   // dev 검수(`?_popup=pay-claim`)에서는 이메일이 비면 "로 가입하신 적이 있어요"로 보여
   // 문장을 판정할 수 없다 — DEV_POPUP_SAMPLE 관례대로 실값 길이대의 샘플을 넣는다.
   const [payEmail, setPayEmail] = useState(devPopupKey === "pay-claim" ? "parent@example.com" : "");
@@ -2224,6 +2244,14 @@ const PreviewStory = () => {
     // ── Toss 실결제(키 주입 시) — 서버 주문 발급 → 결제창 리다이렉트 ──
     // 승인은 /payment/success 착지가 confirm-payment로 마친다(이 함수는 여기서 끝).
     // 키 미주입(현 프로덕션)이면 이 블록은 통째로 건너뛰어 아래 mock 경로 그대로다.
+    // 🔴 위젯 모드인데 위젯이 안 떴으면 **여기서 멈춘다.** 그냥 흘려보내면 아래 mock 경로로
+    //    빠져 "돈을 안 받고 책이 열리는" 무료 해제가 된다(키 미주입 환경과 구분이 안 됨).
+    if (paymentWidgetMode && !tossWidgetRef.current) {
+      setPayEmailError("결제 수단을 불러오지 못했어요. 창을 닫고 다시 시도해주세요.");
+      setIsPaying(false);
+      return;
+    }
+
     const tossClientKey = import.meta.env?.VITE_TOSS_CLIENT_KEY as string | undefined;
     if (tossClientKey) {
       const order = await createPaymentOrder(sessionStorage.getItem("dbStoryId") ?? undefined);
@@ -2256,12 +2284,19 @@ const PreviewStory = () => {
       // 🔴 떠나기 전에 책을 DB에 넣는다 — 이게 없으면 복귀 시 빈 책이다(위 함수 주석 참조).
       // await로 기다린다: 결제창이 뜨면 이 탭은 언로드되어 fire-and-forget은 유실될 수 있다.
       await backupPagesBeforeCheckout(order.storyId);
-      const pay = await requestPayment({
-        storyId: order.storyId,
-        amount: order.amount, // 서버 원장 금액 — 표시가와 어긋나면 pricingSync 가드가 CI에서 잡는다
-        orderName: checkoutOrderName(storyTitle),
-        order: { orderId: order.orderId, amount: order.amount },
-      });
+      // 위젯이면 마운트 때 setAmount한 금액으로 결제한다 — 금액을 다시 넘기지 않는다.
+      // 어느 쪽이든 청구액의 진실은 서버 원장이고, confirm-payment가 승인 응답과 대조한다.
+      const pay = tossWidgetRef.current
+        ? await requestWidgetPayment(tossWidgetRef.current, {
+            orderId: order.orderId,
+            orderName: checkoutOrderName(storyTitle),
+          })
+        : await requestPayment({
+            storyId: order.storyId,
+            amount: order.amount, // 서버 원장 금액 — 표시가와 어긋나면 pricingSync 가드가 CI에서 잡는다
+            orderName: checkoutOrderName(storyTitle),
+            order: { orderId: order.orderId, amount: order.amount },
+          });
       if (pay.redirected) return; // 결제창으로 떠나는 중 — 페이지 언로드까지 상태 유지
       setPayEmailError(pay.error || "결제창을 열지 못했어요. 잠시 후 다시 시도해주세요.");
       setIsPaying(false);
@@ -3764,9 +3799,24 @@ const PreviewStory = () => {
       </Dialog>
 
       {/* Inline Payment Dialog (Model C) — 익명: 계정(step 1)→결제(step 2), 로그인: 결제만. 결제는 mock, Toss는 Phase 3D */}
-      <Dialog open={showPayModal} onOpenChange={(o) => { if (!isPaying && !isCreatingAccount) setShowPayModal(o); }}>
+      <Dialog
+        open={showPayModal}
+        onOpenChange={(o) => {
+          if (isPaying || isCreatingAccount) return;
+          /* 🔴 닫으면 위젯 핸들을 버린다 — Radix가 시트 DOM을 언마운트하므로 남겨 두면
+             다음에 열었을 때 **사라진 DOM을 가리키는 핸들**로 결제를 걸게 된다. */
+          if (!o) {
+            tossWidgetRef.current = null;
+            setTossWidgetReady(false);
+          }
+          setShowPayModal(o);
+        }}
+      >
         <DialogContent
-          className="sm:max-w-[360px]"
+          /* 🔴 결제위젯이 붙으면 시트가 결제수단 목록만큼 길어져 390×844에서 버튼이 화면 밖으로
+             나간다(중심 배치라 넘친 만큼이 위아래로 잘린다). dvh를 쓰는 이유: 모바일 주소창이
+             접혔다 펴질 때 vh는 갱신되지 않아 잘린 채로 굳는다. */
+          className="max-h-[85dvh] overflow-y-auto sm:max-w-[360px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {payStep === "account" && claimMode ? (
@@ -4002,6 +4052,13 @@ const PreviewStory = () => {
                   <div className="mt-2">
                     <CheckoutValueStack />
                   </div>
+                  {/* 🔴 서비스 제공기간 — 토스 가맹 심사 요건("구매자가 인지할 수 있도록 상품
+                      페이지 내에 명확히 기재"). 랜딩 '판매 상품 안내'와 **같은 상수**를 쓴다.
+                      여기가 실제 구매 화면이라, 랜딩에만 있으면 결제 직전엔 다시 안 보인다. */}
+                  <p className="mt-2 border-t border-border/50 pt-2 text-[11px] leading-relaxed text-muted-foreground break-keep">
+                    <span className="font-medium text-foreground/80">서비스 제공기간</span>{" "}
+                    {SERVICE_DELIVERY_PERIOD_LABEL} — {SERVICE_DELIVERY_PERIOD_DETAIL}
+                  </p>
                 </div>
 
                 {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
@@ -4020,6 +4077,22 @@ const PreviewStory = () => {
                   </p>
                 )}
 
+                {/* 🔴 결제수단 선택 + 토스 이용약관 (결제위젯 모드에서만).
+                    토스 가맹 심사 요건 = 신청한 결제수단(카드·계좌이체·가상계좌·간편결제)이
+                    실제 화면에서 전부 선택 가능해야 한다 — 위젯이 그 목록을 그린다.
+                    아래 우리 약관 체크박스와 역할이 다르다: 토스 약관은 **결제** 동의,
+                    우리 체크박스는 **서비스 이용·개인정보** 동의. 둘 다 필요하다. */}
+                {paymentWidgetMode && (
+                  <TossPaymentWidget
+                    amount={DIGITAL_STORY_PRODUCT.price}
+                    onReady={(handle) => {
+                      tossWidgetRef.current = handle;
+                      setTossWidgetReady(true);
+                    }}
+                    onError={(message) => setPayEmailError(message)}
+                  />
+                )}
+
                 {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
                     이미 현재 버전에 동의한 유저에게는 표시하지 않는다(재동의 강요 방지). */}
                 {requiresConsent && (
@@ -4036,7 +4109,9 @@ const PreviewStory = () => {
                   variant="hero"
                   size="lg"
                   onClick={handlePayment}
-                  disabled={isPaying}
+                  /* 위젯 모드에서는 결제수단이 그려지기 전에 누르지 못하게 한다 — 누르면
+                     "불러오지 못했어요"만 뜨는데, 그건 실패가 아니라 아직 로딩 중인 상태다. */
+                  disabled={isPaying || (paymentWidgetMode && !tossWidgetReady)}
                   className="w-full font-sans font-bold"
                 >
                   {/* [감사 P2] 진행 표시가 텍스트 교체뿐이라 "멈춘 화면"으로 읽혔다. 지금은 mock이라

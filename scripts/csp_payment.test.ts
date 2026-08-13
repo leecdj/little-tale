@@ -54,6 +54,39 @@ test("CSP — 결제창을 띄울 수 있다 (frame-src·script-src·connect-src
   assert.ok(connect.some((v) => v.includes("tosspayments.com")), `connect-src에 Toss가 없다: ${connect.join(" ")}`);
 });
 
+/**
+ * 결제위젯이 실제로 여는 iframe 오리진 — 2026-08-13 로컬 실측(`document.querySelectorAll('iframe')`):
+ *   https://payment-widget.tosspayments.com/v2/entry/payment-methods
+ *   https://payment-widget.tosspayments.com/v2/entry/agreement
+ * 위 `frame-src` 검사는 문자열에 "tosspayments.com"만 있으면 통과하므로,
+ * `https://payment-gateway.tosspayments.com` 같은 **단일 호스트**만 적혀 있어도 초록이 뜬다.
+ * 그 상태에서 enforce로 올리면 결제수단 목록이 통째로 안 뜬다 — 결제창이 안 뜨는 것과 같고,
+ * 카드사 심사에서는 그대로 반려다. 그래서 오리진 단위로 따로 잠근다.
+ */
+const WIDGET_IFRAME_ORIGINS = [
+  "https://payment-widget.tosspayments.com",
+];
+
+/** CSP 소스 하나가 그 오리진을 실제로 덮는가 — 정확히 같거나, `*.` 와일드카드가 상위 도메인일 때. */
+function covers(source: string, origin: string): boolean {
+  if (source === origin) return true;
+  const m = /^https:\/\/\*\.(.+)$/.exec(source);
+  if (!m) return false;
+  const host = origin.replace(/^https:\/\//, "");
+  // `*.tosspayments.com`은 `a.tosspayments.com`을 덮지만 `tosspayments.com` 자체는 아니다(CSP 규격).
+  return host.endsWith(`.${m[1]}`);
+}
+
+test("CSP — 결제위젯 iframe 오리진이 frame-src에 실제로 덮인다", () => {
+  const frame = cspDirectives().get("frame-src") ?? [];
+  for (const origin of WIDGET_IFRAME_ORIGINS) {
+    assert.ok(
+      frame.some((src) => covers(src, origin)),
+      `frame-src가 ${origin}을 못 덮는다 — enforce 전환 시 결제수단 UI가 안 뜬다: ${frame.join(" ")}`,
+    );
+  }
+});
+
 test("CSP — 결제를 열면서 기존 방어는 그대로 둔다", () => {
   const d = cspDirectives();
   // 결제를 허용한다고 아무 데나 열면 안 된다 — 열린 것은 Toss 하나여야 한다.

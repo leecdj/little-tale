@@ -19,6 +19,26 @@ export const DIGITAL_STORY_PRODUCT = {
 
 export type DigitalCheckoutProduct = typeof DIGITAL_STORY_PRODUCT;
 
+/**
+ * 🔴 서비스 제공기간 — **표기 자체가 결제 심사 요건이다**(2026-08-13 토스페이먼츠 계약 심사).
+ *
+ * 토스 요건: *"구매자가 배송기간 또는 서비스제공기간을 인지할 수 있도록 상품 페이지 내에
+ * 명확히 기재되어 있어야 함."* 종전엔 사이트·약관 어디에도 이 표기가 0건이었다.
+ *
+ * 값의 근거 — 무형재화의 제공기간은 "결제 시점부터 제공이 **종료**되는 시점까지"다.
+ * 우리 상품은 결제와 동시에 전체 열람 권한이 열리므로(약관 제7조 ③) 제공은 그 순간 완료된다.
+ * 그 뒤의 "다시 읽기 무제한"은 제공기간이 아니라 이미 제공된 콘텐츠의 보관이다.
+ * ⚠️ 이걸 "1년"·"무제한"으로 바꾸지 말 것 — 12개월 초과는 토스 정책상 **입점 불가**이고,
+ *    6개월을 넘기면 가상계좌 결제수단을 못 쓴다.
+ *
+ * "통상 5분"에 **통상**을 붙인 이유: 삽화는 외부 이미지 모델이 굽고 일시 실패 시 재시도가
+ * 붙는다(`IMAGE_GEN_CONCURRENCY` 워커 + 페이지별 수동 재시도). 단정하면 표시·광고가 거짓이
+ * 되는 구간이 실제로 존재한다. 지연 시의 구제는 약관 제8조 ②(회사 귀책 전액 환불)가 맡는다.
+ */
+export const SERVICE_DELIVERY_PERIOD_LABEL = "결제 즉시";
+export const SERVICE_DELIVERY_PERIOD_DETAIL =
+  "결제와 동시에 전체 동화책이 열려요. 삽화 생성까지 통상 5분 이내에 완료됩니다.";
+
 /** UI 공용 가격 라벨 — 결제 게이트·리본이 같은 표기를 쓰는 단일 소스 */
 export const DIGITAL_PRICE_LABEL = `₩${DIGITAL_STORY_PRODUCT.price.toLocaleString("ko-KR")}`;
 

@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { unlockAudioOnGesture } from '@/lib/audioUnlock';
 import { prefetchQ1Voice } from '@/lib/q1VoicePrefetch';
 import { seedFromSearch } from '@/lib/qaSeed';
@@ -8,7 +8,13 @@ import { resolveChatEntryGate, CHAT_ENTRY_RETURN_TO } from '@/lib/chatEntryGate'
 import { useAuth } from '@/hooks/useAuth';
 import { clearPerStorySession } from '@/lib/newStorySession';
 import { Character } from '@/lib/bookTypes';
-import { DIGITAL_PRICE_LABEL } from '@/lib/checkoutProduct';
+import {
+  DIGITAL_PRICE_LABEL,
+  DIGITAL_STORY_PRODUCT,
+  SERVICE_DELIVERY_PERIOD_DETAIL,
+  SERVICE_DELIVERY_PERIOD_LABEL,
+} from '@/lib/checkoutProduct';
+import { STORYBOOK_PAGE_COUNT, APPENDIX_PAGE_COUNT } from '@/lib/storyConstants';
 import { trackFunnel, captureFunnelSource } from '@/lib/funnelClient';
 import { TopNav } from '@/components/TopNav';
 import { BookCreationCard } from '@/components/BookCreationCard';
@@ -813,6 +819,69 @@ const HomePage = () => {
         </div>
       </section>
       <WaveDivider fillClass="fill-mint/20" flip />
+
+      {/* ========== 판매 상품 안내 ==========
+          🔴 이 블록은 디자인 장식이 아니라 **결제 심사 요건**이다(2026-08-13 토스페이먼츠).
+          토스 반려 예시: "가격 명시 없이 문의나 상담 창구만 확인되는 경우". 종전엔 가격이
+          아래 FAQ 아코디언 **안에 접혀** 있어 펼치기 전에는 어디에도 금액이 없었고,
+          서비스 제공기간은 사이트 전체에 0건이었다. 요구 4종(상품명·가격·제공기간·환불정책)을
+          한 화면에 모아 심사관과 구매자가 같은 자리에서 확인하게 한다.
+          🔒 가격·제공기간 문구는 `checkoutProduct` 단일 소스 — 여기에 숫자를 복제하지 말 것
+             (결제 시트와 갈라지면 "상품 금액 ≠ 결제 금액"으로 반려된다). */}
+      <section id="product-info" className="px-4 sm:px-6 py-12 sm:py-16">
+        <div className="max-w-2xl mx-auto">
+          <h2 className="font-sans text-xl sm:text-2xl font-semibold text-center mb-8 text-foreground">
+            판매 상품 안내
+          </h2>
+          <div className="rounded-2xl border border-border/60 bg-card p-5 sm:p-6">
+            <div className="flex items-baseline justify-between gap-3 border-b border-border/50 pb-4">
+              <p className="min-w-0 font-sans font-semibold text-foreground">
+                {DIGITAL_STORY_PRODUCT.name}
+              </p>
+              <p className="whitespace-nowrap text-lg font-bold text-foreground">
+                {DIGITAL_PRICE_LABEL}
+              </p>
+            </div>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1">
+                <dt className="text-muted-foreground">상품 구성</dt>
+                <dd className="text-foreground break-keep">
+                  아이가 만든 동화책 1권(본문 {STORYBOOK_PAGE_COUNT}장 + 삽화{' '}
+                  {STORYBOOK_PAGE_COUNT}장 + 낱말놀이 부록 {APPENDIX_PAGE_COUNT}장) · 목소리 낭독 ·
+                  링크 공유 · 내 책장 보관
+                </dd>
+              </div>
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1">
+                <dt className="text-muted-foreground">서비스 제공기간</dt>
+                <dd className="text-foreground break-keep">
+                  <strong className="font-semibold">{SERVICE_DELIVERY_PERIOD_LABEL}</strong> —{' '}
+                  {SERVICE_DELIVERY_PERIOD_DETAIL}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1">
+                <dt className="text-muted-foreground">제공 방식</dt>
+                <dd className="text-foreground break-keep">
+                  디지털 콘텐츠(온라인 열람) — 배송되는 실물 상품이 아니에요.
+                </dd>
+              </div>
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1">
+                <dt className="text-muted-foreground">환불 정책</dt>
+                <dd className="text-foreground break-keep">
+                  책이 완성되지 않거나 페이지·삽화가 누락되는 등 회사의 문제로 정상 열람이 어려우면
+                  전액 환불해 드려요. 결제 즉시 전체가 열리는 디지털 상품이라 그 외에는 환불이
+                  제한되니, 무료 미리보기로 먼저 확인해 주세요.{' '}
+                  <Link
+                    to="/terms"
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    이용약관 제8조에서 전문 보기
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
 
       {/* ========== FAQ ========== */}
       <section className="px-4 sm:px-6 py-12 sm:py-16">

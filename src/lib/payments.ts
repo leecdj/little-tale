@@ -1,14 +1,26 @@
 /**
  * 결제 게이트웨이 추상화 — 단일 진입점.
  *
- * 현재는 mock(1.5s 지연 후 성공). Toss 실결제는 심사 통과 후 아래 seam만 채우면 활성화된다:
- *   1. env `VITE_TOSS_CLIENT_KEY` 주입
- *   2. `@tosspayments/tosspayments-sdk`의 `loadTossPayments(clientKey)` 로드
- *   3. 결제창(`payment.requestPayment`) 호출 → successUrl/failUrl 리다이렉트
- *   4. 리다이렉트 착지에서 `paymentKey·orderId·amount`를 confirm-payment Edge로 전달(서버 검증)
+ * 흐름: env 키 → SDK 로드 → 결제 UI → successUrl/failUrl 리다이렉트 →
+ *       착지에서 `paymentKey·orderId·amount`를 confirm-payment Edge로 전달(서버 검증).
  *
  * 서버측 승인(payment_status='paid')은 반드시 confirm-payment Edge(service role)가 담당한다 —
- * 이 함수는 "결제창 결과"만 반환하고, DB 마킹은 하지 않는다(권한 분리).
+ * 이 모듈은 "결제 UI 결과"만 반환하고, DB 마킹은 하지 않는다(권한 분리).
+ *
+ * ## 경로가 둘인 이유 — 토스는 키 유형으로 연동 방식을 강제한다 (2026-08-13)
+ *
+ * 토스 공식 FAQ: *"결제위젯 연동 시에는 **결제위젯 연동 키**를, 결제창 및 브랜드페이 API 개별
+ * 연동 시에는 **API 개별 연동 키**를 사용해야 합니다."* 두 키는 발급처가 다르고 서로 호환되지
+ * 않는다 — `_gck_`(위젯) / `_ck_`(API 개별). 그래서 연동 방식을 코드 상수로 고르면 안 되고,
+ * **주입된 키가 무엇인지**로 골라야 한다. `isWidgetClientKey()`가 그 판정이다.
+ *
+ *   `_gck_` 키 → 결제위젯(`widgets`)  — 신청한 결제수단 4종이 모두 노출된다(토스 권장 연동)
+ *   `_ck_`  키 → 결제창(`payment`)    — 카드 단독. 위젯 전환 이전의 경로이자 롤백 경로
+ *   키 없음  → mock                    — 키 미주입 환경(로컬·CI)의 현행 동작 그대로
+ *
+ * ⚠️ **클라이언트 키와 서버 시크릿 키는 같은 유형의 쌍이어야 한다.** 한쪽만 바꾸면 결제창은
+ *    열리는데 confirm-payment가 402로 죽는다(2026-07-30 실사고 — memory: toss-two-keys).
+ *    즉 Vercel `VITE_TOSS_CLIENT_KEY`와 Supabase `TOSS_SECRET_KEY`는 **항상 함께** 교체한다.
  */
 
 export interface PaymentRequest {
@@ -36,16 +48,42 @@ export interface PaymentResult {
 }
 
 /**
- * 결제창 호출.
- * - `VITE_TOSS_CLIENT_KEY` + `order`가 있으면: Toss 결제창(리다이렉트 플로우).
- *   successUrl/failUrl 착지(/payment/success·fail)가 confirm-payment 승인을 이어받는다.
- * - 없으면: mock(1.5s 후 성공) — 키 미주입 프로덕션의 현행 동작 그대로.
+ * 주입된 Toss 클라이언트 키. 없으면 undefined(=mock 경로).
+ * `typeof import.meta` 가드는 node --test 환경(import.meta.env 부재)용 — 제거하지 말 것.
  */
-export async function requestPayment(_req: PaymentRequest): Promise<PaymentResult> {
-  const clientKey =
+export function tossClientKey(): string | undefined {
+  const key =
     typeof import.meta !== "undefined"
       ? (import.meta.env?.VITE_TOSS_CLIENT_KEY as string | undefined)
       : undefined;
+  return key?.trim() ? key.trim() : undefined;
+}
+
+/**
+ * 결제위젯 연동 키인가 — 토스가 위젯용으로 따로 발급하는 키만 `_gck_`를 포함한다
+ * (`test_gck_…` / `live_gck_…`). API 개별 연동 키(`test_ck_…`)로 `widgets()`를 부르면
+ * SDK가 런타임에 거부하므로, **연동 방식은 키가 정한다**(모듈 상단 주석 참조).
+ */
+export function isWidgetClientKey(clientKey?: string | null): boolean {
+  return typeof clientKey === "string" && clientKey.includes("_gck_");
+}
+
+/** 지금 이 번들이 결제위젯으로 결제하는가 — UI가 위젯 렌더 영역을 띄울지 판단하는 단일 기준. */
+export function usesPaymentWidget(): boolean {
+  return isWidgetClientKey(tossClientKey());
+}
+
+/**
+ * 결제창(Payment Window) 호출 — **API 개별 연동 키(`_ck_`) 전용 경로**.
+ * 위젯 전환(2026-08-13) 이후로는 롤백 경로다: 위젯이 프로덕션에서 실패하면 `_ck_` 키 쌍으로
+ * 되돌리는 것만으로 이 경로가 다시 산다. 신규 기능은 위젯 쪽에 붙인다.
+ *
+ * - 키 + `order`가 있으면: Toss 결제창(리다이렉트 플로우).
+ *   successUrl/failUrl 착지(/payment/success·fail)가 confirm-payment 승인을 이어받는다.
+ * - 없으면: mock(1.5s 후 성공) — 키 미주입 환경의 현행 동작 그대로.
+ */
+export async function requestPayment(_req: PaymentRequest): Promise<PaymentResult> {
+  const clientKey = tossClientKey();
 
   if (clientKey && _req.order) {
     try {
@@ -65,18 +103,117 @@ export async function requestPayment(_req: PaymentRequest): Promise<PaymentResul
       // 정상 경로는 리다이렉트로 페이지를 떠난다 — 여기 도달해도 성공으로 치지 않는다.
       return { ok: false, redirected: true };
     } catch (e) {
-      const code = (e as { code?: string } | null)?.code;
-      if (code === "USER_CANCEL" || code === "PAY_PROCESS_CANCELED") {
-        return { ok: false, error: "결제가 취소되었어요." };
-      }
-      console.error("[payments] toss requestPayment failed", e);
-      return { ok: false, error: "결제창을 열지 못했어요. 잠시 후 다시 시도해주세요." };
+      return { ok: false, error: paymentErrorMessage(e) };
     }
   }
 
   // mock: 1.5s 후 성공 (Toss 미배선 단계)
   await new Promise((r) => setTimeout(r, 1500));
   return { ok: true };
+}
+
+/* ────────────────────────── 결제위젯(Payment Widget) 경로 ────────────────────────── */
+
+/**
+ * 마운트된 결제위젯 핸들. 화면(결제 시트)이 들고 있다가 '결제하기'에서 되돌려준다.
+ * SDK 타입을 그대로 노출하지 않는 이유: 소비처가 SDK에 직접 묶이면 이 모듈이 단일 진입점이
+ * 아니게 된다(mock·롤백 경로가 우회된다).
+ */
+export interface TossWidgetHandle {
+  requestPayment(info: {
+    orderId: string;
+    orderName: string;
+    successUrl: string;
+    failUrl: string;
+  }): Promise<unknown>;
+}
+
+export interface MountWidgetOptions {
+  /** 표시·설정 금액(원). 실제 청구액의 진실은 서버 원장이며, 승인 시 confirm-payment가 대조한다. */
+  amount: number;
+  /** 결제수단 UI가 들어갈 CSS 선택자 */
+  methodsSelector: string;
+  /** 이용약관 UI가 들어갈 CSS 선택자 */
+  agreementSelector: string;
+}
+
+/**
+ * ⚠️ 판별 유니온(`{ok:true;handle} | {ok:false;error}`)으로 쓰지 말 것 —
+ * 이 리포는 `tsconfig.app.json`에 `strict:false`라 boolean 판별자로 좁혀지지 않아
+ * else 가지에서 TS2339가 난다. `PaymentResult`·`validateTermsConsent`와 같은 관례를 쓴다.
+ */
+export interface MountWidgetResult {
+  ok: boolean;
+  handle?: TossWidgetHandle;
+  error?: string;
+}
+
+/**
+ * 결제위젯 마운트 — 결제 시트가 열릴 때 1회.
+ *
+ * 순서가 계약이다: `setAmount` → `renderPaymentMethods`/`renderAgreement`.
+ * 금액을 먼저 넣지 않으면 결제수단 UI가 금액을 몰라 렌더에 실패한다(토스 v2 규격).
+ *
+ * ⚠️ `variantKey`를 넘기지 않는다 — 상점관리자에 그 이름의 UI가 없으면 렌더가 통째로 실패한다.
+ *    생략하면 기본 UI가 뜨고, 결제수단 on/off는 상점관리자에서 코드 배포 없이 바뀐다
+ *    (그게 위젯을 쓰는 이유이기도 하다).
+ */
+export async function mountTossWidget(opts: MountWidgetOptions): Promise<MountWidgetResult> {
+  const clientKey = tossClientKey();
+  if (!isWidgetClientKey(clientKey)) {
+    return { ok: false, error: "결제위젯 연동 키가 아니에요." };
+  }
+  try {
+    // 동적 import — 키 미주입 번들에선 SDK가 로드되지 않는다(결제창 경로와 같은 이유).
+    const { loadTossPayments, ANONYMOUS } = await import("@tosspayments/tosspayments-sdk");
+    const toss = await loadTossPayments(clientKey!);
+    // 완전 익명 1회성 결제(PRODUCT.md) — 고객 식별자를 토스로 전파하지 않는다.
+    const widgets = toss.widgets({ customerKey: ANONYMOUS });
+    await widgets.setAmount({ currency: "KRW", value: opts.amount });
+    await Promise.all([
+      widgets.renderPaymentMethods({ selector: opts.methodsSelector }),
+      widgets.renderAgreement({ selector: opts.agreementSelector }),
+    ]);
+    return { ok: true, handle: widgets as unknown as TossWidgetHandle };
+  } catch (e) {
+    console.error("[payments] toss widget mount failed", e);
+    return { ok: false, error: "결제 수단을 불러오지 못했어요. 잠시 후 다시 시도해주세요." };
+  }
+}
+
+/**
+ * 위젯으로 결제 요청 — 결제창과 동일하게 리다이렉트로 끝난다.
+ * 금액은 여기서 다시 넘기지 않는다(마운트 때 `setAmount`한 값 = 서버 원장 금액).
+ */
+export async function requestWidgetPayment(
+  handle: TossWidgetHandle,
+  req: { orderId: string; orderName: string },
+): Promise<PaymentResult> {
+  try {
+    await handle.requestPayment({
+      orderId: req.orderId,
+      orderName: req.orderName,
+      successUrl: `${window.location.origin}/payment/success`,
+      failUrl: `${window.location.origin}/payment/fail`,
+    });
+    // 정상 경로는 리다이렉트로 페이지를 떠난다 — 여기 도달해도 성공으로 치지 않는다.
+    return { ok: false, redirected: true };
+  } catch (e) {
+    return { ok: false, error: paymentErrorMessage(e) };
+  }
+}
+
+/**
+ * 토스 SDK 예외 → 사용자 문구. 취소는 오류가 아니므로 문구를 분리한다
+ * (결제창·위젯이 같은 코드를 던지므로 두 경로가 공유한다).
+ */
+export function paymentErrorMessage(e: unknown): string {
+  const code = (e as { code?: string } | null)?.code;
+  if (code === "USER_CANCEL" || code === "PAY_PROCESS_CANCELED") {
+    return "결제가 취소되었어요.";
+  }
+  console.error("[payments] toss requestPayment failed", e);
+  return "결제창을 열지 못했어요. 잠시 후 다시 시도해주세요.";
 }
 
 export interface TermsConsentInput {

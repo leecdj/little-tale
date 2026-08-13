@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validatePaymentAccountForm, validateTermsConsent, requestPayment } from "./payments.ts";
+import {
+  validatePaymentAccountForm,
+  validateTermsConsent,
+  requestPayment,
+  isWidgetClientKey,
+  mountTossWidget,
+  paymentErrorMessage,
+} from "./payments.ts";
 
 const base = {
   isAnonymous: true,
@@ -99,4 +106,44 @@ test("validateTermsConsent: 동의 불필요면 체크 여부와 무관하게 �
 test("requestPayment: mock 단계에선 성공 반환", async () => {
   const r = await requestPayment({ storyId: "abc", amount: 9900, orderName: "테스트 동화" });
   assert.equal(r.ok, true);
+});
+
+/* ── 결제위젯 연동 키 판정 (2026-08-13 토스 가맹 심사) ────────────────────────────
+   토스 공식 FAQ: "결제위젯 연동 시에는 결제위젯 연동 키를, 결제창 및 브랜드페이 API 개별
+   연동 시에는 API 개별 연동 키를 사용해야 합니다." 두 키는 호환되지 않아 **연동 방식을
+   키가 정한다**. 이 판정이 틀리면 결제창이 아예 안 뜨거나(위젯 키로 결제창) 위젯 렌더가
+   런타임에 죽는다(결제창 키로 위젯) — 둘 다 카드사 심사 반려 사유다. */
+
+test("isWidgetClientKey: 위젯 키(_gck_)만 위젯으로 판정한다", () => {
+  assert.equal(isWidgetClientKey("test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm"), true);
+  assert.equal(isWidgetClientKey("live_gck_abcdef1234567890"), true);
+});
+
+test("isWidgetClientKey: API 개별 연동 키(_ck_)는 위젯이 아니다 — 결제창 롤백 경로", () => {
+  // 프로덕션에 실제로 박혀 있던 키 형태(2026-08-13 라이브 번들 실측)
+  assert.equal(isWidgetClientKey("test_ck_PBal2vxj81JxAnQZ5P5e35RQgOAN"), false);
+  assert.equal(isWidgetClientKey("live_ck_abcdef1234567890"), false);
+});
+
+test("isWidgetClientKey: 키 없음/빈 값은 위젯이 아니다 — mock 경로가 살아 있어야 한다", () => {
+  assert.equal(isWidgetClientKey(undefined), false);
+  assert.equal(isWidgetClientKey(null), false);
+  assert.equal(isWidgetClientKey(""), false);
+});
+
+test("mountTossWidget: 위젯 키가 아니면 SDK를 부르지 않고 실패로 끝난다", async () => {
+  // node --test 환경엔 import.meta.env가 없어 tossClientKey()가 undefined다.
+  // 즉 이 호출은 키 판정에서 멈춰야 하고, 브라우저 전용 SDK를 로드하려다 터지면 안 된다.
+  const r = await mountTossWidget({
+    amount: 9900,
+    methodsSelector: "#m",
+    agreementSelector: "#a",
+  });
+  assert.equal(r.ok, false);
+  assert.equal(r.handle, undefined);
+});
+
+test("paymentErrorMessage: 사용자 취소는 오류가 아니라 취소 문구", () => {
+  assert.match(paymentErrorMessage({ code: "USER_CANCEL" }), /취소/);
+  assert.match(paymentErrorMessage({ code: "PAY_PROCESS_CANCELED" }), /취소/);
 });
