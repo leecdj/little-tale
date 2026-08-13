@@ -53,3 +53,27 @@ test("🔴 [폭증방지] base64는 row에 싣지 않는다 — http URL만 영�
     "dataURL 가드가 없다 — 업로드 실패 폴백(data:)이 그대로 row에 실리면 행이 수백 KB가 된다",
   );
 });
+
+/**
+ * 🔴 표지는 **아이가 미리보기에서 본 그림(티저)** — 편집장 지시 2026-08-13.
+ *
+ * 결제 직전 백업·결제 후 sync·완성 저장 셋 다 `pages[0].imageUrl ?? 티저` 순서였다.
+ * 그래서 결제 버튼을 누르는 순간 표지가 본문 첫 장 그림으로 바뀌었다
+ * (프로덕션 실측: 미결제 row의 cover가 결제 시도 시각에 page-1 URL로 교체됨).
+ * 우선순위를 한 곳(`coverUrlForPersist`)에서만 정하고, 세 자리가 그걸 쓰는지 잠근다.
+ */
+test("🔴 [표지 = 티저] 세 write 경로가 우선순위를 한 함수에서 가져온다", () => {
+  assert.match(preview, /const coverUrlForPersist = /, "우선순위 함수 자체가 없다");
+  const calls = preview.match(/coverUrlForPersist\(/g) ?? [];
+  assert.ok(
+    calls.length >= 3,
+    `호출이 ${calls.length}곳 — 결제 직전 백업·결제 후 sync·완성 저장 셋 다 이 함수를 써야 한다`,
+  );
+});
+
+test("🔴 [표지 = 티저] 1페이지 삽화를 표지로 먼저 집는 자리가 없다", () => {
+  assert.ok(
+    !/pages\[0\]\?\.imageUrl\s*\?\?/.test(preview) && !/pagesForDb\[0\]\?\.imageUrl\s*\?\?/.test(preview),
+    "1페이지 삽화 우선 폴백이 남아 있다 — 결제하면 표지가 다시 바뀐다",
+  );
+});
