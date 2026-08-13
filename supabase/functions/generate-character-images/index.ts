@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/constants.ts";
+import { pingResponse } from "../_shared/pingProbe.ts";
 import { guardPaidCall, CHARACTER_IMAGE_LIMITS_DEFAULT } from "../_shared/rateLimit.ts";
 import {
   CHARACTER_IMAGE_STYLE_VARIANT_HINTS,
@@ -373,6 +374,10 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // 🔴 외부 감시용 생존 신호. `req.json()`보다 **먼저**여야 한다(pingProbe.ts 불변식).
+  const ping = pingResponse(req);
+  if (ping) return ping;
 
   try {
     const { character, variantIndex } = await req.json();
