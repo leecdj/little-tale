@@ -56,6 +56,20 @@ git log origin/main --oneline -5 --date=iso --format="%h %ad %s"
 | 원인 불명 + 결제/로그인이 막혔다 | → §3 롤백부터. 아니면 진단이 길어진다 |
 | 원인 불명 + 영향이 부분적이다 | → §5 조사. 성급한 롤백이 더 위험할 수 있다 |
 
+> 🔴 **롤백을 2회 했는데 안 살아나면 즉시 멈추고 로그 스택을 확보한다.**
+> 세 번째 롤백은 시간 낭비다 — 롤백으로 안 고쳐지는 장애가 실재한다.
+> 대표 사례: **원격 import**(`deno.land/x`)는 배포할 때마다 새로 받아오므로, 우리 코드를
+> 어느 시점으로 되돌려도 같은 것을 가져온다. 2026-08-13 장애가 정확히 이 모양이었고,
+> 롤백 2회를 태운 뒤에야 로그를 봤다(`docs/history/incidents/2026-08-13-…`).
+>
+> 로그 스택 확보:
+> ```bash
+> TOKEN=$(grep "^SUPABASE_ACCESS_TOKEN=" .env | cut -d= -f2-)
+> curl -sS -G "https://api.supabase.com/v1/projects/your-project-ref/analytics/endpoints/logs.all" \
+>   -H "Authorization: Bearer $TOKEN" \
+>   --data-urlencode "sql=select timestamp, event_message from function_logs where event_message not like '%shutdown%' order by timestamp desc limit 5"
+> ```
+
 ---
 
 ## 3. 롤백
@@ -162,6 +176,8 @@ git checkout main
 이 런북이 전제하지만 **아직 갖춰지지 않은 것**들이다. 채워지면 이 절에서 지운다.
 
 - **외부 업타임 감시** — 설정 대기(`docs/audits/patches/OBS-P0-002.md`). 지금은 사이트가 죽어도 우리가 먼저 모른다.
+  🔴 이게 가정이 아니라는 것이 2026-08-13에 증명됐다 — 삽화 생성이 통째로 죽어 있었는데
+  경보도 제보도 없었고, 무관한 작업 중 **우연히** 발견했다.
 - **상태 페이지** — 없다. 카카오 채널로 대신한다.
 - **storyId 로그 규약 전 함수 적용** — `confirm-payment`·`generate-images`만 적용됨. 나머지는 시간대 훑기.
 - **에러 추적 도구(Sentry류)** — 없다. 프런트 예외는 `error_shown` 카운터로만 잡힌다(사유 없음).
