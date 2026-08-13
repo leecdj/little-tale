@@ -22,7 +22,7 @@
  * ## 결정성
  * Math.random/Date.now 없음. 낙엽 위치·속도·바람 돌풍 시점은 id·t 기반 결정적.
  */
-import { hitDist2, targetRadius } from "./hitGeometry.ts";
+import { graceRadius, hitDist2 } from "./hitGeometry.ts";
 
 /** 더미에 모아야 할 낙엽 수(채움 게이지). 라이브 실측 후 24→16(4~8세 완주감·돌풍 상쇄) */
 export const LEAF_TARGET = 16;
@@ -154,7 +154,8 @@ export function tick(s: LeafState, dtMs: number): LeafState {
 export function sweepAt(s: LeafState, x: number, y: number, aspect = 1): LeafState {
   if (s.gathered >= LEAF_TARGET) return s;
   // 반경 안에서 **가장 가까운 한 장**만 고른다(아래 주석 §한 장씩).
-  const r = targetRadius(SWEEP_R);
+  // 첫 성공 전에는 넉넉히 — 쓸기는 탭보다 배우기 어려워 첫 한 장이 특히 중요하다(graceRadius).
+  const r = graceRadius(SWEEP_R, s.gathered);
   const r2 = r * r;
   let picked: Leaf | null = null;
   let bestD = Infinity;

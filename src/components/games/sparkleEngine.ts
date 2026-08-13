@@ -11,7 +11,7 @@
  * ## 결정성
  * `Math.random` 없음(테스트·resume 안전). 초기 위치·속도는 id 기반 결정적 값.
  */
-import { hitDist2, targetRadius } from "./hitGeometry.ts";
+import { graceRadius, hitDist2 } from "./hitGeometry.ts";
 
 /**
  * 터뜨려야 할 반짝이 수. 실측 후 12→16 (사용자 판정 2026-07-26 "10~15초는 되어야").
@@ -203,7 +203,9 @@ export function createSparkleState(opts?: { motion?: SparkleMotion; twoStage?: b
 /** 화면 좌표(%)에서 가장 가까운 안 터진 반짝이의 id. 없으면 null */
 export function sparkleAt(s: SparkleState, x: number, y: number, aspect = 1): number | null {
   let best: number | null = null;
-  const r = targetRadius(SPARKLE_R);
+  // 첫 성공 전에는 판정을 넉넉히 — 한 번 터뜨려 보면 규칙이 몸에 남는다(hitGeometry.graceRadius).
+  // ⚠️ 먹구름(cloudAt)에는 절대 적용하지 않는다 — 성공은 관대, 실패는 정확.
+  const r = graceRadius(SPARKLE_R, s.popped);
   let bestD = r * r;
   for (const sp of s.sparkles) {
     if (sp.popped) continue;
@@ -242,8 +244,10 @@ export function cloudAt(s: SparkleState, x: number, y: number, aspect = 1): numb
  *   벌칙 구역을 없앤다(검수 2026-07-25).
  */
 export function popAt(s: SparkleState, x: number, y: number, aspect = 1): SparkleState {
-  // 가장 가까운 반짝이·먹구름과 그 거리(제곱)
-  const spR = targetRadius(SPARKLE_R);
+  // 가장 가까운 반짝이·먹구름과 그 거리(제곱).
+  // ⚠️ 여기가 **진짜 판정**이다(sparkleAt은 조회용) — 첫 성공 전 여유를 여기에도 똑같이 준다.
+  //    안 그러면 "조회는 잡히는데 안 터지는" 어긋남이 생긴다.
+  const spR = graceRadius(SPARKLE_R, s.popped);
   let spId: number | null = null;
   let spD = spR * spR;
   for (const sp of s.sparkles) {

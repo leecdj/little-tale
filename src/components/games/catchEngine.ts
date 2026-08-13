@@ -19,7 +19,7 @@
  * ## 결정성
  * Math.random/Date.now 없음. 초기 위치·속도·흔들림은 id 기반 결정적.
  */
-import { hitDist2, targetRadius } from "./hitGeometry.ts";
+import { graceRadius, hitDist2 } from "./hitGeometry.ts";
 
 /**
  * 잡아야 할 물건 수(진행 칸). 실측 후 10→16 (사용자 판정 2026-07-26 "10~15초는 되어야").
@@ -141,7 +141,8 @@ export function tick(s: CatchState, dtMs: number): CatchState {
  */
 export function tapAt(s: CatchState, x: number, y: number, aspect = 1): CatchState {
   let best: Item | null = null;
-  const r = targetRadius(HIT_R);
+  // 첫 성공 전에는 판정을 넉넉히 — 한 번 잡아 보면 규칙이 몸에 남는다(hitGeometry.graceRadius)
+  const r = graceRadius(HIT_R, s.caught);
   let bestD = r * r;
   for (const it of s.items) {
     const d = hitDist2(it.x, it.y, x, y, aspect);
