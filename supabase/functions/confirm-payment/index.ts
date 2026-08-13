@@ -5,6 +5,7 @@ import { bumpFunnel } from "../_shared/funnelCounter.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { shouldMockApprove } from "../_shared/paymentGate.ts";
 import { resolveOwnedStoryId } from "../_shared/storyOwnership.ts";
+import { logCtx } from "../_shared/logCtx.ts";
 import {
   assessTossConfirm,
   assessTossApiResult,
@@ -53,6 +54,11 @@ serve(async (req) => {
     }
     const { storyId, paymentKey, orderId, amount } = body;
 
+    // [OBS-P0-004] 이 함수의 모든 로그에 어느 책인지를 붙인다. 부모 문의는 "어제 만든 책이
+    // 안 열려요"로 오는데, 종전엔 그 한 건의 결제·본문·삽화 로그가 서로 다른 줄에 흩어져 있어
+    // 시간대로 훑는 수밖에 없었다. storyId가 그 조사 단위와 정확히 같다.
+    const l = logCtx("confirm-payment", storyId);
+
     const admin = createClient(supabaseUrl, serviceKey);
     const tossSecret = Deno.env.get("TOSS_SECRET_KEY");
 
@@ -70,7 +76,7 @@ serve(async (req) => {
           .eq("id", orderId)
           .maybeSingle();
         if (ledErr) {
-          console.error("[confirm-payment] ledger lookup failed", ledErr);
+          l.error("ledger lookup failed", ledErr);
           return errorResponse("order lookup failed", 500);
         }
         ledger = data as PaymentLedgerRow | null;
@@ -84,7 +90,7 @@ serve(async (req) => {
         amount,
       });
       if (assessment.kind === "reject") {
-        console.warn(`[confirm-payment] rejected: ${assessment.reason}`);
+        l.warn(`rejected: ${assessment.reason}`);
         return errorResponse(assessment.reason, assessment.httpStatus);
       }
       const row = ledger!; // reject가 아니면 non-null (assessTossConfirm 계약)
@@ -105,7 +111,7 @@ serve(async (req) => {
         });
         if (!res.ok) {
           const errText = await res.text();
-          console.error("[confirm-payment] toss confirm failed", res.status, errText);
+          l.error("toss confirm failed", res.status, errText);
           // pending에서만 failed로 — 경쟁 confirm이 이미 승인했다면 덮지 않는다
           await admin
             .from("payment_orders")
@@ -121,7 +127,7 @@ serve(async (req) => {
         };
         const apiCheck = assessTossApiResult(verified, row);
         if (!apiCheck.ok) {
-          console.error("[confirm-payment] toss result mismatch:", apiCheck.reason);
+          l.error("toss result mismatch:", apiCheck.reason);
           await admin
             .from("payment_orders")
             .update({ status: "failed", updated_at: new Date().toISOString() })
@@ -143,7 +149,7 @@ serve(async (req) => {
           .eq("status", "pending")
           .select("id");
         if (ledgerUpdErr) {
-          console.error("[confirm-payment] ledger confirm failed", ledgerUpdErr);
+          l.error("ledger confirm failed", ledgerUpdErr);
           return errorResponse("payment key already used", 402);
         }
         if (!updRows || updRows.length === 0) {
@@ -190,7 +196,7 @@ serve(async (req) => {
       .update({ payment_status: "paid", last_saved_at: new Date().toISOString() })
       .eq("id", targetStoryId);
     if (updErr) {
-      console.error("[confirm-payment] mark paid failed", updErr);
+      l.error("mark paid failed", updErr);
       return errorResponse("mark paid failed", 500);
     }
 
@@ -203,7 +209,7 @@ serve(async (req) => {
     }
     return successResponse({ ok: true, storyId: targetStoryId, mock: mockMode });
   } catch (error) {
-    console.error("[confirm-payment] unhandled error", error);
+    l.error("unhandled error", error);
     return errorResponse(error instanceof Error ? error.message : "confirm-payment failed", 500);
   }
 });

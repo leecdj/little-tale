@@ -27,6 +27,7 @@ import {
   FALLBACK_MODEL,
 } from "../_shared/imageModels.ts";
 import { isValidSceneSpec } from "../_shared/prompts/companionSceneSpec.ts";
+import { logCtx } from "../_shared/logCtx.ts";
 
 /**
  * 안전 차단 후 **딱 한 번** 붙이는 순화 지시. (CS-P0-001)
@@ -115,6 +116,11 @@ serve(async (req) => {
       storyId,
     } = body;
 
+    // [OBS-P0-004] 이 함수의 로그에 어느 책인지를 붙인다 — "그림이 안 나와요" 문의를
+    // 그 책 하나로 좁히는 유일한 수단이다. 접두어가 이미 있던 줄부터 옮겼고,
+    // 나머지 13줄(접두어 없음)은 점진 이관한다 — 한 번에 다 바꾸면 diff가 검토 불가능해진다.
+    const l = logCtx("generate-images", storyId);
+
     // 익명 퍼널 카운터(F4) — 표지는 미리보기 진입 시 스토리당 1회 생성되므로
     // "미리보기 도달" 근사 지표로 쓴다. PII 없음(단계명만).
     if (type === "cover") bumpFunnel("preview_cover_requested");
@@ -144,7 +150,7 @@ serve(async (req) => {
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       if (!supabaseUrl || !serviceKey) {
-        console.error("[generate-images] paid gate: service role env missing — fail closed");
+        l.error("paid gate: service role env missing — fail closed");
         return paidError("payment gate unavailable");
       }
       // [보안 2026-07-28 P1-1] 호출자-리소스 결합. 이전에는 "이 storyId가 paid인가"만 물어서
@@ -153,7 +159,7 @@ serve(async (req) => {
       // 이제 confirm-payment(:51-98)와 동일하게 child_profiles.parent_id로 소유권을 대조한다.
       const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
       if (!anonKey) {
-        console.error("[generate-images] paid gate: anon key missing — fail closed");
+        l.error("paid gate: anon key missing — fail closed");
         return paidError("payment gate unavailable");
       }
       const userClient = createClient(supabaseUrl, anonKey, {
@@ -162,7 +168,7 @@ serve(async (req) => {
       const { data: { user }, error: userErr } = await userClient.auth.getUser();
       if (userErr || !user) {
         // 무료 구간은 여기 도달하지 않는다(절대룰 #6) — 유료 페이지만 신원을 요구한다.
-        console.warn("[generate-images] paid gate: no valid session for paid page");
+        l.warn("paid gate: no valid session for paid page");
         return paidError("authentication required for paid page images");
       }
 
@@ -173,11 +179,11 @@ serve(async (req) => {
         .eq("id", storyId)
         .maybeSingle();
       if (gateErr) {
-        console.error("[generate-images] paid gate query failed — fail closed", gateErr);
+        l.error("paid gate query failed — fail closed", gateErr);
         return paidError("payment check failed");
       }
       if (!story || story.payment_status !== "paid") {
-        console.warn(`[generate-images] paid gate blocked page ${pageNumber} (story ${storyId} not paid)`);
+        l.warn(`paid gate blocked page ${pageNumber} (story ${storyId} not paid)`);
         return paidError("payment required");
       }
 
@@ -186,13 +192,13 @@ serve(async (req) => {
         .select("id")
         .eq("parent_id", user.id);
       if (profErr) {
-        console.error("[generate-images] paid gate: child_profiles lookup failed — fail closed", profErr);
+        l.error("paid gate: child_profiles lookup failed — fail closed", profErr);
         return paidError("ownership check failed");
       }
       const ownsStory = (profiles ?? []).some((p) => p.id === story.child_profile_id);
       if (!ownsStory) {
         // 소유 여부를 드러내지 않도록 미결제와 같은 응답을 준다(confirm-payment의 404 은닉과 같은 취지).
-        console.warn(`[generate-images] paid gate blocked: caller does not own story ${storyId}`);
+        l.warn(`paid gate blocked: caller does not own story ${storyId}`);
         return paidError("payment required");
       }
     }
@@ -388,7 +394,7 @@ serve(async (req) => {
         // 뭉뚱그려져 ①부적절 요청 유입을 운영자가 알 수 없고 ②모델 장애와 섞여 진단이 불가능했다.
         const safety = detectSafetyBlock(data);
         if (safety.blocked) {
-          console.warn(`[generate-images] SAFETY BLOCK (${model}) stage=${safety.stage} reason=${safety.reason}`);
+          l.warn(`SAFETY BLOCK (${model}) stage=${safety.stage} reason=${safety.reason}`);
           throw safetyBlockedError(safety.reason);
         }
         console.error(`No inline image in response (${model}):`, JSON.stringify(data).substring(0, 500));
@@ -424,7 +430,7 @@ serve(async (req) => {
         );
         try {
           imageUrl = await callGeminiImageAPI(PAGE_MODEL_PRIMARY, SAFETY_SOFTEN_NOTE);
-          console.log(`[generate-images] 순화본으로 복구 성공 (page=${pageNumber ?? type})`);
+          l.log(`순화본으로 복구 성공 (page=${pageNumber ?? type})`);
         } catch (softenError) {
           console.warn(
             `[generate-images] 순화본도 차단·실패 — 이 페이지는 그림 없이 간다:`,
