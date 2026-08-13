@@ -40,11 +40,42 @@ export const PER_STORY_SESSION_KEYS = [
    * hasPaid와 한 쌍으로 움직이는 값이라 함께 지워야 쌍의 정합이 유지된다.
    */
   "dbStoryId",
+  /**
+   * [계측 2026-08-13] 이 책의 미리보기 표지가 **화면에 떴다**(`PreviewStory`가 `preview_reached`를
+   * 쏘는 바로 그 자리에서 함께 기록한다).
+   *
+   * 왜 퍼널 플래그(`funnel_sent_preview_reached`)를 읽지 않고 별도 키를 두는가:
+   * 그 키는 `funnelClient`의 사적 접두사이고, 이 모듈은 **순수해야 한다**(node --test로 도는
+   * `newStorySession.test.ts`가 supabase를 못 불러온다). 접두사를 여기 베껴 적으면 한쪽이
+   * 바뀌는 순간 조용히 어긋난다 — 마커를 명시적으로 두는 편이 싸다.
+   *
+   * ⚠️ 반드시 이 목록에 있어야 한다. 안 지우면 다음 책이 시작하자마자 "미리보기까지 갔던
+   *    세션"으로 오인돼 `new_chat_after_preview`가 매번 발화한다.
+   */
+  "previewReached",
 ] as const;
 
-/** sessionStorage 유사 객체(테스트 주입용) — removeItem만 쓴다. */
+/** sessionStorage 유사 객체(테스트 주입용) — 읽고 지우는 두 가지만 쓴다. */
 export interface RemovableStorage {
+  getItem(key: string): string | null;
   removeItem(key: string): void;
+}
+
+/**
+ * 새 이야기를 시작하는 순간 관측되는 **직전 책의 결말**. 지우기 전에만 읽을 수 있다.
+ */
+export interface NewStoryTransition {
+  /**
+   * 미리보기까지 갔는데 **결제하지 않고** 새 이야기를 시작했다.
+   *
+   * 편집장 가설("미리보기만 보고 '아 이런 거구나' 하고 다른 채팅이나 해본다")의 **직접 계기판**이다.
+   * 이 수가 `payment_confirmed`에 육박하면 무료 구간이 대체재로 작동하는 것이고, 그때
+   * 무료 장수를 내리는 판단에 증거가 선다. 지금은 그 판정을 할 데이터가 0건이다.
+   *
+   * 🔴 `hasPaid`를 **지우기 전에** 읽어야 한다 — 이 함수가 그걸 지우기 때문이다.
+   *    결제한 사람이 다음 책을 만드는 건 이탈이 아니라 재구매다. 섞으면 지표가 죽는다.
+   */
+  abandonedPreview: boolean;
 }
 
 /**
@@ -52,8 +83,20 @@ export interface RemovableStorage {
  * 실패해도 throw하지 않는다 — 정리 실패가 이야기 시작을 막으면 안 된다
  * (Private Browsing·quota 상황에서 storage 접근이 던질 수 있다).
  */
-export function clearPerStorySession(storage: RemovableStorage | undefined | null): void {
-  if (!storage) return;
+export function clearPerStorySession(
+  storage: RemovableStorage | undefined | null,
+): NewStoryTransition {
+  if (!storage) return { abandonedPreview: false };
+
+  // 🔴 읽기가 지우기보다 **먼저**다. 아래 루프가 두 키를 다 지운다.
+  let abandonedPreview = false;
+  try {
+    abandonedPreview =
+      storage.getItem("previewReached") === "1" && storage.getItem("hasPaid") !== "true";
+  } catch {
+    /* 읽기 실패(Private Browsing)는 "모른다"로 접는다 — 계측이 정리를 막지 않는다 */
+  }
+
   for (const key of PER_STORY_SESSION_KEYS) {
     try {
       storage.removeItem(key);
@@ -61,4 +104,5 @@ export function clearPerStorySession(storage: RemovableStorage | undefined | nul
       /* 정리성 작업 — 실패는 무해하게 통과 */
     }
   }
+  return { abandonedPreview };
 }

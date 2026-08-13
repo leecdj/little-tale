@@ -6,6 +6,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
   return {
     map,
+    getItem(k: string) { return map.get(k) ?? null; },
     removeItem(k: string) { map.delete(k); },
   };
 }
@@ -39,8 +40,16 @@ test("이야기 범위 밖의 키는 건드리지 않는다 (익명 세션·동�
 test("storage가 없거나 removeItem이 던져도 throw하지 않는다 (Private Browsing·quota)", () => {
   assert.doesNotThrow(() => clearPerStorySession(undefined));
   assert.doesNotThrow(() => clearPerStorySession(null));
-  const throwing = { removeItem() { throw new Error("SecurityError"); } };
+  const throwing = {
+    getItem(): string | null { throw new Error("SecurityError"); },
+    removeItem() { throw new Error("SecurityError"); },
+  };
   assert.doesNotThrow(() => clearPerStorySession(throwing));
+  assert.equal(
+    clearPerStorySession(throwing).abandonedPreview,
+    false,
+    "읽기가 던지면 '모른다'로 접는다 — 계측 실패가 이야기 시작을 막지 않는다",
+  );
 });
 
 test("dbStoryId를 지운다 — 새 이야기가 이전 책 row id를 읽는 창 제거", () => {
@@ -50,5 +59,49 @@ test("dbStoryId를 지운다 — 새 이야기가 이전 책 row id를 읽는 �
 });
 
 test("키 목록 계약 — 추가 시 이 테스트가 함께 갱신되도록 못박는다", () => {
-  assert.deepEqual([...PER_STORY_SESSION_KEYS], ["hasPaid", "previewCoverImageUrl", "ttsSessionId", "dbStoryId"]);
+  assert.deepEqual(
+    [...PER_STORY_SESSION_KEYS],
+    ["hasPaid", "previewCoverImageUrl", "ttsSessionId", "dbStoryId", "previewReached"],
+  );
+});
+
+// ── abandonedPreview — 페이월 위치 결정(2026-08-13)의 직접 계기판 ──────────────
+
+test("미리보기까지 갔고 결제 안 했으면 abandonedPreview", () => {
+  const s = fakeStorage({ previewReached: "1" });
+  assert.equal(clearPerStorySession(s).abandonedPreview, true);
+});
+
+test("결제했으면 abandonedPreview가 아니다 — 재구매를 이탈로 세지 않는다", () => {
+  const s = fakeStorage({ previewReached: "1", hasPaid: "true" });
+  assert.equal(
+    clearPerStorySession(s).abandonedPreview,
+    false,
+    "결제자의 두 번째 책은 이탈이 아니라 재구매다. 섞으면 지표가 죽는다",
+  );
+});
+
+test("미리보기에 못 갔으면 abandonedPreview가 아니다 — 챗 중도 이탈은 다른 축", () => {
+  const s = fakeStorage({ dbStoryId: "uuid" });
+  assert.equal(clearPerStorySession(s).abandonedPreview, false);
+});
+
+test("판정은 지우기보다 **먼저** 일어난다 — 이 함수가 두 키를 다 지우기 때문", () => {
+  const s = fakeStorage({ previewReached: "1", hasPaid: "true" });
+  const r = clearPerStorySession(s);
+  // 지운 뒤에 읽었다면 hasPaid가 없어 `!== "true"`가 참이 되어 true로 잘못 잡힌다.
+  assert.equal(r.abandonedPreview, false, "지우고 읽으면 결제자가 전부 이탈로 뒤집힌다");
+  assert.equal(s.map.has("previewReached"), false, "판정 후에는 반드시 지워진다");
+  assert.equal(s.map.has("hasPaid"), false);
+});
+
+test("previewReached를 지운다 — 안 지우면 다음 책이 시작하자마자 이탈로 오인된다", () => {
+  const s = fakeStorage({ previewReached: "1" });
+  clearPerStorySession(s);
+  assert.equal(s.map.has("previewReached"), false);
+  assert.equal(
+    clearPerStorySession(s).abandonedPreview,
+    false,
+    "연속 호출에서 두 번째는 false여야 한다(마커가 남아 있으면 매번 발화한다)",
+  );
 });

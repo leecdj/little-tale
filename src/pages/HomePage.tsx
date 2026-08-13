@@ -145,7 +145,17 @@ const HomePage = () => {
     // StoryStudio가 `useState(() => sessionStorage.getItem('hasPaid'))`로 마운트 시 1회 읽으므로,
     // 여기서 지우지 않으면 1권 결제 후 같은 탭의 2권째가 Q4 티저를 스킵하고
     // 20장 전부 잠금해제로 열린다(2026-07-26 감사 P0-5).
-    clearPerStorySession(typeof sessionStorage !== 'undefined' ? sessionStorage : undefined);
+    const { abandonedPreview } = clearPerStorySession(
+      typeof sessionStorage !== 'undefined' ? sessionStorage : undefined,
+    );
+    /**
+     * [페이월 위치 결정 2026-08-13] 미리보기까지 갔는데 결제 없이 **또 새 이야기를 만든다**.
+     *
+     * 여기가 유일한 발화 지점인 이유: `clearPerStorySession` 호출부는 둘이지만
+     * `MyLibrary`의 것은 `handleContinue`(이어하기)라 **새 챗이 아니다.** 거기서도 쏘면
+     * 같은 책을 이어보러 간 사람이 이탈로 잡혀, 이 지표가 답하려던 질문이 오염된다.
+     */
+    if (abandonedPreview) trackFunnel('new_chat_after_preview');
     // 시드를 클릭 시점에 확정해 state로 전달 — Q1 텍스트가 여기서 결정되므로 오디오 선주문 가능
     // [QA] URL ?seed=0..3이면 고정(시드별 재현), 없으면 기존 랜덤
     const variationSeed = seedFromSearch(window.location.search) ?? Math.floor(Math.random() * 4);
