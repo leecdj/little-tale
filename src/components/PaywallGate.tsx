@@ -26,13 +26,11 @@ import { cn } from "@/lib/utils";
 export const LockedPagesTeaser = ({
   freePages,
   totalPages,
-  storyTitle,
   freeShots = [],
   compact,
 }: {
   freePages: number;
   totalPages: number;
-  storyTitle?: string;
   /** 무료 구간에서 **실제로 생성 완료된** 삽화만(쪽번호 동반). 미완성은 호출부가 걸러 넘긴다. */
   freeShots?: readonly { page: number; url: string }[];
   compact?: boolean;
@@ -40,7 +38,6 @@ export const LockedPagesTeaser = ({
   const lockedCount = lockedPageNumbers(freePages, totalPages).length;
   const shots = freeShots.filter((s) => !!s?.url).slice(0, 4);
   if (lockedCount === 0 || shots.length === 0) return null;
-  const title = storyTitle?.trim();
   return (
     <div className="w-full">
       <div
@@ -78,29 +75,10 @@ export const LockedPagesTeaser = ({
           </span>
         </div>
       </div>
-      <p
-        className={cn(
-          "text-center text-muted-foreground break-keep",
-          compact ? "text-[10px] pt-1" : "text-[11px] pt-1.5",
-        )}
-      >
-        {/* [2026-08-13 편집장 결정] "남은 N장이 기다려요" → 제작 프레임.
-
-            ① 프레임 — 옛 문구는 **완성된 책을 잠가둔 것**처럼 읽혔다. 그건 사실이 아니다:
-               유료 구간 삽화는 결제 전에 **존재하지 않는다.** 근거는 ADR-0019(그건 본문
-               *텍스트*의 서버 권위 결정이다)가 아니라 `generate-images`의 402 fail-closed
-               유료 게이트 + 소유권 대조이고, 결제 후 `PreviewStory`가 잠긴 쪽에 대해
-               그 함수를 부르는 경로다.
-               "만들어 드릴게요"가 실제로 일어나는 일이고, 오퍼가 미터기(열람 재개)에서
-               창작 완성으로 바뀐다. 이 제품의 유료재는 잠긴 페이지가 아니라 완성된 한 권이다.
-
-            ② 길이 — 장수를 뺐다. 바로 위 자물쇠 배지가 +N으로, 아래 쪽번호가 n/전체로
-               **이미 두 번 말한다.** 11px 캡션에서 세 번째 언급은 줄바꿈만 만든다
-               (아이가 지은 제목이 길면 3줄로 접힌다). 배지가 수량, 이 줄이 프레임을 맡는다.
-
-            ⚠️ "기다려요"·"끝까지 읽어주기" 계열로 되돌리지 말 것 — 둘 다 잠금/열람 프레임이다. */}
-        {title ? `《${title}》 ` : ""}여기까지 그렸어요 · 한 권으로 만들어 드릴게요
-      </p>
+      {/* [2026-08-13 편집장 결정] 스트립 아래 캡션을 **없앴다.**
+          그 자리에 있던 "《제목》 여기까지 그렸어요 · 한 권으로 만들어 드릴게요"는
+          위 안내 카드로 올라갔다 — 둘이 같이 있으니 제목도 "한 권"도 두 번 나왔다.
+          이 컴포넌트는 이제 **그림과 배지만** 맡는다(수량 = 배지, 문구 = 안내 카드). */}
     </div>
   );
 };
@@ -157,29 +135,25 @@ export const PaywallCtaPanel = ({
           걸었는데, 실렌더로 보면 그 문장이 화면의 **지배 문구**이고 부모가 읽는 것은
           "이미 다 됐는데 3쪽만 보여준다" = **미터기 오퍼**다. 이 제품이 파는 것은 잠긴
           페이지의 열람권이 아니라 **완성된 한 권**이다. 오퍼가 약해지는 값을 못 한다.
-          (아래 `LockedPagesTeaser` 캡션도 같은 날 같은 이유로 제작 프레임으로 옮겼다 —
-           둘이 3cm 거리에서 반대를 말하고 있었다.)
 
-          사실 관계 — 글 N쪽은 결정론 저작이라 이 시점에 실재한다. 삽화는 유료 구간이
-          **존재하지 않는다**(`generate-images` 402 fail-closed + 소유권 대조). 그래서
-          "다 지었어요"(글)와 "그림만 마저 그리면"(삽화)이 각각 참이다.
+          사실 관계 — 삽화는 유료 구간이 **존재하지 않는다**(`generate-images`의 402
+          fail-closed 유료 게이트 + 소유권 대조, 결제 후 `PreviewStory`가 잠긴 쪽에 대해
+          그 함수를 부른다). 그러니 "만들어 드릴게요"가 실제로 일어나는 일이다.
 
-          ⚠️ 남은 장수(M쪽까지만)를 되살리지 말 것 — 바로 아래 자물쇠 배지와 쪽번호가
-             이미 두 번 말한다. 화자는 계속 부모다(MON-P0-001, 말풍선 라운딩 금지). */}
-      {/* 제목 뒤에 "이야기는"을 붙여 은/는 조사 분기를 구조적으로 회피한다(《모험》는·《바다》은 둘 다 오문). */}
-      {storyTitle ? (
-        <>
-          <strong className="font-bold">《{storyTitle}》</strong> 이야기는
-        </>
-      ) : (
-        "이 이야기는"
-      )}{" "}
-      {totalPages}쪽까지 다 지었어요. 이제 그림만 마저 그리면 한 권이 됩니다.
+          왜 이 문구 하나뿐인가 — 처음엔 이 카드와 스트립 아래 캡션 둘 다 제작 프레임으로
+          바꿨는데, **제목도 "한 권"도 두 번씩 나왔다.** 캡션을 없애고 그 문구를 여기로
+          올렸다(`LockedPagesTeaser`는 이제 그림과 배지만 맡는다).
+
+          ⚠️ 남은 장수(M쪽까지만·남은 N장)를 되살리지 말 것 — 바로 아래 자물쇠 배지(+N)와
+             페이지 하단 쪽번호(n/전체)가 이미 두 번 말한다. 세 번째는 줄바꿈만 만든다.
+          ⚠️ "기다려요"·"펼쳐져 있습니다"·"끝까지 읽어주기" 계열로 되돌리지 말 것 —
+             전부 잠금/열람 프레임이다. 화자는 계속 부모다(MON-P0-001, 말풍선 라운딩 금지). */}
+      {storyTitle ? <strong className="font-bold">《{storyTitle}》 </strong> : ""}
+      여기까지 그렸어요 · 한 권으로 만들어 드릴게요
     </p>
     <LockedPagesTeaser
       freePages={freePages}
       totalPages={totalPages}
-      storyTitle={storyTitle}
       freeShots={freeShots}
       compact={compact}
     />
