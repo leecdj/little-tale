@@ -2,7 +2,7 @@
 
 NOW "[신뢰] 처리방침이 약속한 영수증 발송이 코드에 0건이다" 종결. **종결 분류 = abandon(기능) + merge(고지 정정).**
 
-PR: [#PENDING](https://github.com/leecdj/wonder-words-ai/pull/PENDING)
+PR: [#1165](https://github.com/leecdj/wonder-words-ai/pull/1165)
 
 ## 편집장 결정
 
