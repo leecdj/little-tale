@@ -35,6 +35,14 @@ export const SkipButton = memo(({ onSkip }: SkipButtonProps) => {
   return (
     <button
       type="button"
+      /**
+       * [계측 2026-08-13] 이 버튼의 탭은 **조작이 아니다.**
+       * `game_first_input`은 셸이 캡처 단계에서 잡는데(GameStage), 캡처는 `stopPropagation`을
+       * 우회하므로 이 탭도 잡힌다. 건너뛰기는 "이 게임을 안 하겠다"이지 "조작을 시작했다"가
+       * 아니라서, 세면 조작 개시율이 부풀고 지표가 거짓말을 한다. 그래서 표식을 단다.
+       * ⚠️ aria-label 문자열로 거르지 않는다 — 카피가 바뀌면 조용히 새는 결합이다.
+       */
+      data-skip="1"
       // 게임 판이 pointerdown으로 탭을 먹으므로 전파를 끊는다(옛 8곳 공통 동작 유지).
       // ⚠️ dodge의 jumpOnly 슬롯은 화면 아무 데나 탭이 점프라, 이게 없으면 skip 탭이 점프로 샌다.
       onPointerDown={(e) => {

@@ -243,6 +243,18 @@ const REPLAY_REVEAL_MS = 600;
  */
 const PLAY_MAX_MS = 45_000;
 
+/**
+ * [계측 2026-08-13] 첫 조작이 이보다 늦으면 **늦게 시작한 판**으로 따로 센다(`game_input_late`).
+ *
+ * 값 근거: 무언 튜토리얼의 조건부 발동 관행이 "플레이어가 **5~10초** 움직이지 않으면 이해하지
+ * 못한 것"을 문턱으로 쓴다(Game Developer, invisible tutorials). 그 하한을 취한다 —
+ * 4~8세는 성인보다 느리므로 상한(10초)을 쓰면 진짜 당황한 아이도 정상으로 집계된다.
+ *
+ * ⚠️ 이 값은 **판정선이지 처방이 아니다.** 늦은 판이 많다고 시연을 더 길게 하는 게 답이라는
+ *    뜻이 아니다 — 개시율(`first_input/started`)과 같이 읽어야 무엇을 고칠지 갈린다.
+ */
+const FIRST_INPUT_LATE_MS = 5_000;
+
 const burst = () => {
   try {
     confetti({
@@ -517,6 +529,46 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     return () => window.clearTimeout(t);
   }, [phase, runId]);
 
+  /**
+   * ── [계측 2026-08-13] 아이가 **조작을 시작했는가** ──
+   *
+   * ## 왜 필요한가
+   * 온보딩 큐를 고치고(3.4초 컷 제거) 진입 시연을 붙였는데 **효과를 판정할 수단이 없었다.**
+   * `game_started/skipped/cleared` 셋은 "손을 댔는가"를 못 본다 — 바로 위 상한 타이머 때문에
+   * **아무것도 안 하고 있던 판도 `clear`로 들어오기** 때문이다. 그 둘을 가르는 것이 이 지표다.
+   * 편집장 피드백("뭘 해야 할지 몰라 당황")이 실제로 줄었는지는 이것으로만 보인다.
+   *
+   * ## 왜 캡처 단계인가
+   * 실제 조작은 각 게임 컴포넌트의 `onPointerDown`이 받고, 일부는 `stopPropagation`을 한다.
+   * 버블 단계로는 셸까지 안 올라온다. 캡처는 그보다 **먼저** 지나가므로 게임의 규칙을 하나도
+   * 건드리지 않고 관측만 할 수 있다(passive observer — preventDefault·stopPropagation 없음).
+   *
+   * ⚠️ **이 블록은 상한 타이머 effect보다 뒤에 있어야 한다.** `gamePlayTimeout.test.ts`가
+   *    `if (phase !== "play") return;`의 **첫 등장**을 상한 타이머로 보고 검사한다 —
+   *    위로 올리면 그 가드가 이 effect를 집어 "타이머가 없다"로 실패한다(2026-08-13 실제 실패).
+   */
+  const playStartRef = useRef<number | null>(null);
+  const firstInputRef = useRef(false);
+  useEffect(() => {
+    if (phase !== "play") return;
+    // "한 번 더"로 다시 시작해도 첫 입력은 세션 1회만 집계된다(trackFunnel의 세션 가드).
+    playStartRef.current = performance.now();
+  }, [phase, runId]);
+
+  const noteFirstInput = useCallback(
+    (e: React.PointerEvent) => {
+      if (!countTelemetry || firstInputRef.current) return;
+      // 시연 구간의 탭은 **조작이 아니라 시연 종료**다. phase가 play가 된 뒤만 본다.
+      if (phase !== "play" || playStartRef.current === null) return;
+      // 건너뛰기는 "이 게임을 안 하겠다"이지 조작이 아니다(SkipButton의 data-skip 주석).
+      if (e.target instanceof Element && e.target.closest("[data-skip]")) return;
+      firstInputRef.current = true;
+      trackFunnel("game_first_input");
+      if (performance.now() - playStartRef.current > FIRST_INPUT_LATE_MS) trackFunnel("game_input_late");
+    },
+    [countTelemetry, phase],
+  );
+
   // ── 피날레: 환호(톤별) → 홀드 → 닫는 괄호 소리 + 자동 복귀 ──
   // ⚠️ 클리어 차임은 게임 내부가 이미 울린다(7게임 전부) — 셸이 또 울리면 중복.
   useEffect(() => {
@@ -544,7 +596,11 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     // 게임 청크가 아직 안 붙은 로딩 구간에 창백한 크림 바닥이 그대로 드러났다 — 따뜻한 문을 열었는데
     // 그 너머가 하얗다. 바닥을 덮개가 **착지하는 색**(peach)으로 맞추면 로딩 구간도 같은 세계가 된다.
     // ⚠️ 토큰만 쓴다(하드코딩 hex 금지 — DESIGN.md). 더 진하게 가려면 `--peach` → `--primary`.
-    <div className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--peach))]" : ""}`}>
+    <div
+      // [계측] 첫 조작 관측 — 캡처 단계라 게임의 stopPropagation을 우회한다. 규칙은 안 건드린다.
+      onPointerDownCapture={noteFirstInput}
+      className={`flex h-full w-full flex-col${swallowed || reduced ? " bg-[hsl(var(--peach))]" : ""}`}
+    >
       <div className="relative flex-1">
         {/* 게임은 포털 아래에 먼저 마운트 — 파문이 걷히면 이미 돌아가는 세계가 드러나야 한다.
             로드 중 빈 화면이 아니라 대기 문구를 주고, 실패는 GameErrorBoundary가 받는다. */}
