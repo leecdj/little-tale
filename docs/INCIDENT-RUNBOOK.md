@@ -29,9 +29,18 @@
 # ① 사이트가 살아 있는가
 curl -s -o /dev/null -w "%{http_code}\n" https://littletale.co.kr/
 
-# ② Edge와 외부 AI가 살아 있는가 (OpenAI·Gemini 실프로브)
-curl -s -H "Authorization: Bearer $HEALTHCHECK_TOKEN" \
-  https://your-project-ref.supabase.co/functions/v1/health-check
+# ② 어느 함수가 죽었는가 — 토큰 불필요, 즉답. 200이면 살아 있다
+B=https://your-project-ref.supabase.co/functions/v1
+for f in generate-images generate-character-images story-questions; do
+  printf "%-26s " "$f"; curl -s -o /dev/null -w "%{http_code}\n" "$B/$f?ping=1"
+done
+# 500이 나오면 그 함수의 워커가 죽은 것이다(모듈 로드 실패 포함) → §3 롤백으로.
+# ⚠️ 2026-08-13에 여기서 시간을 가장 많이 썼다. 그때는 이 프로브가 없어서
+#    "살아 있어도 500, 죽어도 500"이라 로그를 파야 어느 쪽인지 알 수 있었다.
+
+# ②-b 외부 AI(OpenAI·Gemini)까지 보려면 — ⚠️ HEALTHCHECK_TOKEN 원본은 분실됐다(해시만 남음).
+#     쓰려면 먼저 재발급: supabase secrets set HEALTHCHECK_TOKEN=<새값> --project-ref your-project-ref
+curl -s "https://your-project-ref.supabase.co/functions/v1/health-check?token=$HEALTHCHECK_TOKEN"
 
 # ③ 함수가 전부 ACTIVE인가 · 마지막 배포가 언제인가
 supabase functions list --project-ref your-project-ref
@@ -175,9 +184,17 @@ git checkout main
 
 이 런북이 전제하지만 **아직 갖춰지지 않은 것**들이다. 채워지면 이 절에서 지운다.
 
-- **외부 업타임 감시** — 설정 대기(`docs/audits/patches/OBS-P0-002.md`). 지금은 사이트가 죽어도 우리가 먼저 모른다.
-  🔴 이게 가정이 아니라는 것이 2026-08-13에 증명됐다 — 삽화 생성이 통째로 죽어 있었는데
-  경보도 제보도 없었고, 무관한 작업 중 **우연히** 발견했다.
+- ~~**외부 업타임 감시**~~ — **✅ 2026-08-13 켜졌다.** Better Stack 무료가 3분마다 사이트와
+  핵심 함수 3종(`?ping=1`)을 밖에서 찌르고, 죽으면 Slack `#general` + 이메일로 온다.
+  설정·근거 = `docs/audits/patches/OBS-P0-002.md`.
+  🔴 이게 왜 생겼는지는 잊지 말 것 — 같은 날 삽화 생성이 통째로 죽어 있었는데 경보도 제보도
+  없었고, 무관한 작업 중 **우연히** 발견했다.
+- **외부 AI 프로바이더 프로브** — **의도적으로 안 만들었다.** 실제 이미지를 만드는 유일한 유료
+  모니터인데, 같은 사고를 `err_image`·`budget_img_90` 경보가 **실트래픽에서 공짜로** 잡는다.
+  그래서 남는 사각은 "**사용자가 아무도 없는 시간대에** 외부가 죽은 것"뿐이다. 런칭 시점에 재판단.
+- **감시가 못 보는 것** — 위 감시는 **생사만** 본다. 함수는 200을 주는데 20장 중 3장만 실패하는
+  **부분 실패**, 그리고 **품질 저하**(이상한 그림·재미없는 이야기)는 잡지 못한다.
+  그건 `/admin` 계기판과 `err_*` 경보, 그리고 사람 눈의 몫이다.
 - **상태 페이지** — 없다. 카카오 채널로 대신한다.
 - **storyId 로그 규약 전 함수 적용** — `confirm-payment`·`generate-images`만 적용됨. 나머지는 시간대 훑기.
 - **에러 추적 도구(Sentry류)** — 없다. 프런트 예외는 `error_shown` 카운터로만 잡힌다(사유 없음).
