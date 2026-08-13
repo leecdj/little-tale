@@ -21,7 +21,7 @@ import { m, useReducedMotion } from "motion/react";
 import { GEM_PATH, pieceColor } from "@/lib/rewardPieces";
 import { PORTAL_MS, PORTAL_POOL_MS, CARD_BREATH_MS } from "./portalTiming";
 import { cutoutPortraitSprite } from "./spriteCutout";
-import type { PortalVariant } from "./portalVariants";
+import { PORTAL_PAPER_GRADIENT, type PortalVariant } from "./portalVariants";
 
 type Props = {
   variant: PortalVariant;
@@ -218,8 +218,10 @@ export const PortalVariantFx = ({ variant, origin, cardRect, characterSrc }: Pro
         //    96도는 거의 세로라 화면에서 **줄무늬 패턴**으로 읽혔다 — 종이의 질감이 아니라
         //    무늬가 있는 벽지였다(편집장 판정). 문이 열리는 순간에 눈이 가야 할 곳은 무늬가
         //    아니라 **열림 자체**다. 아주 옅은 크림 한 겹만 남긴다(균일하되 완전 평면은 아니게).
-        backgroundImage:
-          "linear-gradient(118deg, hsl(42 52% 97%), hsl(40 46% 94%) 55%, hsl(42 52% 97%))",
+        // 🔴 색은 `portalVariants.PORTAL_PAPER_GRADIENT` 한 곳이 진실이다.
+        //    여기 리터럴로 되돌리면 **토큰으로 조절이 안 되는 상태**가 재발한다
+        //    (편집장 2026-08-13 "그거 색이 조절이 안 되네" — 원인이 정확히 그것이었다).
+        backgroundImage: PORTAL_PAPER_GRADIENT,
         transformOrigin: "left center",
         // 넘어가는 쪽 모서리에 금테 — 미리보기 하드커버의 금색 링과 같은 토큰
         borderRight: "2px solid hsl(var(--gold) / 0.55)",
