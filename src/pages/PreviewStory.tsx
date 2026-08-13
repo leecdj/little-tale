@@ -357,6 +357,29 @@ const PreviewStory = () => {
   const [coverImageUrl, setCoverImageUrl] = useState<string | undefined>(
     () => (devStateKey ? DEV_POPUP_SAMPLE.teaserImageUrl : undefined),
   );
+  /**
+   * 🔴 표지의 **단일 출처** — 아이가 미리보기에서 본 그 그림(챗 Q4 티저).
+   *
+   * ## 왜 함수 하나로 모으나 (편집장 지시 2026-08-13)
+   * 표지를 쓰는 자리가 셋인데(결제 직전 백업 · 결제 후 sync · 완성 저장) 셋 다
+   * **1페이지 삽화 우선**이었다. 그래서 결제 버튼을 누르는 순간 표지가 티저에서
+   * 본문 첫 장 그림으로 **바뀌었다**(실측: 미결제 row의 cover가 결제 시도 시각에
+   * page-1 URL로 교체됨). 아이가 "내 책 표지"로 본 그림과 산 책의 표지가 다른 그림이다.
+   *
+   * 표지는 아이가 본 것이어야 한다 — 티저가 있으면 티저다. 1페이지 삽화는 티저가
+   * 끝내 안 만들어진 책(생성 실패)을 위한 폴백으로만 남긴다. 세 자리에 같은 우선순위를
+   * 복붙하면 다음에 또 한 곳이 어긋나므로 여기 한 곳에서만 정한다.
+   *
+   * ⚠️ `http`만 통과시킨다 — 업로드 실패 폴백(`data:`)이 row에 실리면 행이 폭증한다.
+   */
+  const coverUrlForPersist = (pageOneImageUrl?: string | null): string | null => {
+    const isHttp = (v: unknown): v is string => typeof v === "string" && v.startsWith("http");
+    const teaser = typeof sessionStorage !== "undefined"
+      ? sessionStorage.getItem("previewCoverImageUrl")
+      : null;
+    if (isHttp(teaser)) return teaser;
+    return isHttp(pageOneImageUrl) ? pageOneImageUrl : null;
+  };
   const [storyPages, setStoryPages] = useState<StoryPageRow[]>(
     () => (devStateKey ? devPreviewPages(devDoneImages, STORYBOOK_PAGE_COUNT) : []),
   );
@@ -2196,7 +2219,8 @@ const PreviewStory = () => {
       // 새 status 값(=마이그레이션)이 필요 없다.
       if (canMarkCompleted(pagesForDb.length, STORYBOOK_PAGE_COUNT)) {
         // storyTitleRef: DB-load effect의 stale closure에서 불려도 최신 제목(선언부 주석 참조)
-        await dbCompleteStory(dbStoryId, storyTitleRef.current, pagesForDb as unknown as Json, pagesForDb[0]?.imageUrl ?? null);
+        // 표지는 티저 우선 — 완성 저장도 아이가 본 표지를 유지한다(coverUrlForPersist 주석)
+        await dbCompleteStory(dbStoryId, storyTitleRef.current, pagesForDb as unknown as Json, coverUrlForPersist(pagesForDb[0]?.imageUrl));
       } else {
         console.warn(
           `[preview-async] 미완(${pagesForDb.length}/${STORYBOOK_PAGE_COUNT}) — 완성표시 보류. ` +
@@ -2504,9 +2528,8 @@ const PreviewStory = () => {
     const uploaded = await flushPendingImagesBeforeCheckout(storyId);
     const pages = serializePagesForDb(uploaded);
     if (pages.length === 0) return; // 저장할 게 없으면 굳이 덮어쓰지 않는다
-    const coverUrl =
-      pages[0]?.imageUrl ??
-      (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
+    // 표지는 티저 우선 — 결제 버튼이 표지를 1페이지 삽화로 바꾸던 자리다(coverUrlForPersist 주석)
+    const coverUrl = coverUrlForPersist(pages[0]?.imageUrl);
     // [ADR-0019] pages는 원자 병합(merge_story_pages) — 전체 치환 UPDATE는 서버 배달분과
     // 경합 시 본문 16장을 지울 수 있다(설계검토 v2 위험 2-A). 병합은 부분 배열로도 안전.
     const merged = await mergePagesToDb(storyId, pages);
@@ -2533,9 +2556,8 @@ const PreviewStory = () => {
    */
   const syncPagesToDb = async (storyId: string, uploadedUrls: ReadonlyMap<number, string>) => {
     const pages = serializePagesForDb(uploadedUrls);
-    const coverUrl =
-      pages[0]?.imageUrl ??
-      (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("previewCoverImageUrl") : null);
+    // 표지는 티저 우선 — 결제 후 sync도 아이가 본 표지를 유지한다(coverUrlForPersist 주석)
+    const coverUrl = coverUrlForPersist(pages[0]?.imageUrl);
     // [ADR-0019] ①pages 원자 병합(위 backup과 동일 근거 — 부분 배열이 서버 배달분을 못 지운다)
     // ②status='completed'는 **전량일 때만**(설계검토 v2 위험 2-B: error 창의 부분 동기화가
     //   4장+completed를 영구 확정하던 절반 잔존 구멍) ③cover는 null로 지우지 않는다(위험 2-C).
