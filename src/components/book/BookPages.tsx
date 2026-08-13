@@ -473,6 +473,19 @@ export const BackCover = forwardRef<HTMLDivElement, { title: string; author: str
             {author}의 동화책이 완성됐어요.
           </p>
           <p className="text-xs opacity-80 mt-3">{title}</p>
+          {/* [AI기본법 2026-01-22 시행 · CPL-P0-005] 생성형 AI 결과물임을 사람이 인식할 수 있게 표시한다.
+              종전엔 제품 어디에도 이 고지가 **0건**이었다(처리방침 본문에만 1회 언급).
+
+              🔴 왜 뒤표지인가 — 이 컴포넌트는 미리보기(PreviewStory)와 공유 뷰어(SharedStory)가
+              **함께 쓴다**. 즉 한 곳에 두면 링크를 받은 사람에게도 같이 간다. 표시 의무는
+              "우리 사용자"가 아니라 **결과물을 보는 사람**에 대한 것이라 그 성질과 맞는다.
+              반대로 화면 하단 UI에 붙이면 공유 경로에서 빠지기 쉽다.
+
+              ⚠️ 문구를 아이가 읽을 수 있는 말로 쓰되 사실을 흐리지 않는다 — "AI가 그렸어요"는
+              참이고, "함께 만들었어요"는 아이의 기여를 지우지 않는다. 둘 다 필요하다. */}
+          <p className="text-[10px] opacity-70 mt-4 break-keep leading-relaxed">
+            글과 그림은 {author}의 이야기를 바탕으로 AI가 만들었어요.
+          </p>
         </div>
       </div>
     </div>
