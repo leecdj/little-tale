@@ -57,7 +57,10 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | **반복 실수 예방 · 반증·기각 원장(재론 금지)** | `docs/DEV-LESSONS.md` |
 | PM·진행 보고 형식 | `docs/AI-REPORTING.md` |
 | **계측 지표를 읽는다** (퍼널·예산 경보 쿼리) | `docs/DASHBOARD.md` — 코드가 이 문서를 참조한다(`launchCriticalGuards.test.ts`·`budgetAlarm.test.ts`). 스테이지 이름을 바꾸면 여기 쿼리도 함께 고친다 |
-| 개발 철학(왜) | `docs/PRINCIPLES.md` |
+| 개발 철학(왜) | `docs/PRINCIPLES.md` — **P0~P7의 권위는 second brain canon으로 이관됨**(아래) |
+| **프로젝트 무관 개발 교훈·하네스 패턴** | `~/dev/second-brain-knowledge/canon/ai-native-dev/` — frontmatter `description`으로 먼저 걸러라 |
+| 콘텐츠 제작 지식 (훅·구성·전환) | `~/dev/second-brain-knowledge/canon/content/` |
+| 의사결정 자문 (포지셔닝·오퍼·타겟) | `~/dev/second-brain-knowledge/advisors/_panel.md` — 반드시 `opposes` 쌍을 같이 소환 |
 | **코드 구조·현재 동작·상수값** | 문서 아님 — `ls`/`grep`/코드가 진실 |
 
 ---

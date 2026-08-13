@@ -38,24 +38,8 @@
   - 새 요소가 "아예 안 보인다"(스타일이 아니라 **DOM에 없다**)면 코드보다 **서버 신원**을 먼저 의심한다.
 
 #### L4-b. 더 위험한 판: 화면도 계측도 **성공하는데** 그게 다른 코드다 (2026-08-05 재발)
-- **무슨 일**: "게임 진입에서 카드가 사라졌다 다시 생긴다"를 진단하려고 8080에 headless Chrome을
-  붙여 포털 4초를 프레임·불투명도로 정밀 계측했다. 숫자는 깨끗하게 나왔고, 그 위에
-  "카드가 삼킴 뒤 450ms 혼자 남는다"는 진단과 수정안까지 세워 상수를 고치기 시작했다.
-  **전부 틀렸다.** 8080의 cwd는 `~/dev/wonder-words-ai`(다른 **클론**, 브랜치도 다름)였고,
-  그 코드에는 라이브 기본 연출인 `paper` 시안이 **아예 없었다**. 진짜 원인(카드가 두 장)은
-  내 트리에만 있는 `PortalVariantFx`였다.
-- **왜 L4보다 나쁜가**: L4의 탐지 룰은 "새 요소가 **안 보인다**"는 **음성 신호**에 걸려 있다.
-  여기선 페이지가 완벽히 렌더되고 계측도 성공했다 — 이상 신호가 **하나도 없다.**
-  틀린 코드에서 나온 숫자는 맞는 코드에서 나온 숫자와 생김새가 같고, 오히려 **정밀할수록
-  더 믿게 된다.** 게다가 이건 워크트리가 아니라 **별도 클론**이라 `git worktree list`에도 안 잡힌다.
-- **룰**:
-  - **읽은 트리와 잰 트리가 같은지**를 계측 **시작 전에** 확인한다. `grep`/`Read`는 내 워크트리를
-    보고 브라우저는 남의 서버를 보는 **비대칭**이 기본값이다 — 도구가 다르면 대상도 다르다고 가정한다.
-  - 착수 시 한 줄로 신원을 박고 보고에도 남긴다:
-    `P=$(lsof -ti:8080|head -1); lsof -a -p $P -d cwd | tail -1; git -C <그 cwd> rev-parse --abbrev-ref HEAD`
-  - 확신이 서지 않으면 **남의 서버를 쓰지 말고 내 포트를 띄운다**(위 L4 룰). 30초가 진단 하나를 살린다.
-  - 계측값을 근거로 결론을 쓸 때는 **어느 커밋/브랜치를 쟀는지**를 결론과 같은 문장에 적는다.
-    적을 수 없으면 아직 결론이 아니다.
+→ **승격됨(2026-08-08):** `~/dev/second-brain-knowledge/canon/ai-native-dev/dev-verify-tree-identity.md`
+프로젝트 무관하게 참이라 second brain canon으로 옮겼다. 여기 사본을 다시 만들지 않는다(P1·P2).
 
 ### L0. 워크트리의 node_modules는 **다른 세션의 deps 추가를 모른다** (2026-07-30)
 - **무슨 일**: 검수에서 `vitest` 3건이 `Cannot read properties of null (reading 'useState')`로 실패.
@@ -224,23 +208,15 @@
 - ⚠️ **정정(W24)**: 위 (4)에서 "iCloud 아님"이라 적었는데 **틀렸다.** `.icloud` 스텁 파일 유무만 보고 판단했고, 그건 약한 검사였다. 진짜 원인은 iCloud 데스크탑 동기화였다 — W24 참조.
 
 ### W24. 레포가 iCloud 동기화 폴더(`~/Desktop`) 안에 있으면 git·node_modules가 조용히 부서진다 (2026-07-26)
-- **무슨 일**: 한 세션에서 같은 계열의 손상이 **세 번** 났다. ①git 저장소(오브젝트 22개 실종·워킹트리 314개 결손·깨진 ref 110개, 미푸시 커밋 1개 영구 소실 — W23) ②메인 `node_modules`(`이름 2` 중복 **381개** + `rollup/dist/rollup.js` 결손 → dev 서버·빌드 전부 불능) ③`.worktrees/preview-story-ui/node_modules`(중복 **224개** + `react/cjs/react.development.js` 결손). 공통 패턴은 **"원본 파일이 사라지고 `이름 2` 중복본이 생긴다"** — git 오브젝트·npm 패키지·워킹트리 파일을 가리지 않았다.
-- **근본원인(확증)**: 레포 2.6GB 전체가 **iCloud Drive 안**에 있었다. `~/Desktop`이 곧 iCloud 데스크탑 폴더다. iCloud는 (a) 용량 확보를 위해 파일을 축출하고 (b) 동기화 경합이 나면 충돌 사본(`이름 2`)을 만든다. `.git/objects`와 `node_modules`는 **수만 개의 작은 파일 + 불변 가정**이라 이 동작을 견디지 못한다.
-- **왜 W23에서 못 잡았나**: `.icloud` 스텁 파일 개수로 판단했다(0개 → "iCloud 아님"). 스텁은 **파일이 클라우드에만 있고 로컬에 안 받아진 상태**에서만 생긴다 — 전부 다운로드된 폴더에는 0개다. 즉 그 검사는 iCloud 여부를 전혀 판별하지 못한다.
-- **판별법(결정적)**: 같은 파일의 **inode를 비교**한다. 같으면 그 경로는 iCloud다.
-  ```bash
-  F=src/some/file.ts
-  stat -f "%d:%i" ~/Desktop/<repo>/$F
-  stat -f "%d:%i" ~/Library/Mobile\ Documents/com~apple~CloudDocs/Desktop/<repo>/$F
-  # 두 값이 같으면 = 물리적으로 같은 파일 = 레포가 iCloud 안에 있다
-  ```
-  보조 신호: `ls ~/Library/Mobile\ Documents/com~apple~CloudDocs/Desktop` 에 레포 이름이 보이는가. ⚠️ `readlink ~/Desktop`은 쓸모없다 — 최신 macOS는 심볼릭이 아니라 firmlink로 제시한다.
-- **룰**:
-  - **개발 레포를 `~/Desktop`·`~/Documents`에 두지 않는다.** 둘 다 iCloud "데스크탑 및 문서" 동기화 대상이다. `~/dev/` 같은 홈 직속 폴더를 쓴다.
-  - 이미 그 안에 있다면 **옮기기 전에 먼저 백업**한다: `git bundle create <경로>.bundle --all` + `git bundle verify`. 미푸시 브랜치가 있으면 이게 유일한 안전망이다(이번에 189개 브랜치를 이렇게 지켰다).
-  - `이름 2` 중복이 보이면 **개별 파일을 고치지 말고 원인을 의심**한다. `find <dir> -maxdepth 3 -name "* 2" | wc -l`로 규모를 먼저 잰다. `node_modules`는 `npm ci`로 통째 재생성이 정답(개별 복구 금지).
-  - 손상 진단 시 **"환경 문제"를 코드 문제보다 먼저 배제**하지 말 것. 이번엔 빌드 실패·dev 서버 실패·git 실패가 전부 같은 뿌리였는데, 각각을 따로 고치느라 세 번 반복했다.
-  - 레포를 옮긴 뒤엔 **`git worktree repair`**가 필수다 — worktree는 절대경로를 저장한다.
+→ **승격됨(2026-08-08):** `~/dev/second-brain-knowledge/canon/ai-native-dev/dev-no-repo-in-icloud.md`
+프로젝트 무관하게 참이라 canon으로 옮겼다. 여기 사본을 다시 만들지 않는다(P1·P2).
+
+**2026-08-08 실적용 기록:** second brain 구축 중 이 교훈을 승격하다가, 방금 만든
+`~/Desktop/second brain` 레포가 정확히 이 상태임을 발견했다. inode 비교로 확증
+(`16777233:11897735` 동일) 후 `~/dev/`로 이전. 같은 날 `ai-journal`·`refeel-api`도 이전 완료
+(백업 번들 `~/dev/*-rescue-20260808.bundle`). Desktop에는 `bondie/bonded-beings`만 남았다(미푸시 0).
+당시 `ai-journal`의 `.git`에는 충돌 사본 19개가 이미 있었다 — 다만 전부 `logs/refs`·`index`였고
+`objects`는 0개라 커밋 실체는 무사했다.
 
 ### W25. 검증을 "내가 떠올린 것"에만 하면 놓친다 — 대상은 diff가 정한다 (2026-07-31)
 - **무슨 일**: 한 세션에서 같은 실수를 **두 번** 했고 둘 다 reviewer가 잡았다.
