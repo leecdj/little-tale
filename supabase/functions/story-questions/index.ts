@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { handleCors } from "../_shared/cors.ts";
+import { pingResponse } from "../_shared/pingProbe.ts";
 import { errorResponse, successResponse } from "../_shared/response.ts";
 import { getChatPhase, DEFAULT_GUIDED_QUESTION_COUNT } from "../_shared/types.ts";
 import {
@@ -63,6 +64,10 @@ import { resolveStoryLevel } from "../_shared/storyLevelPolicy.ts";
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
+
+  // 🔴 외부 감시용 생존 신호. `req.json()`보다 **먼저**여야 한다(pingProbe.ts 불변식).
+  const ping = pingResponse(req);
+  if (ping) return ping;
 
   // Sprint 3.3 진단 — 실측 telemetry (production 영향 0, console.log만)
   const t0 = Date.now();
