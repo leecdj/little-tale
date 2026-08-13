@@ -402,7 +402,16 @@ const HomePage = () => {
             {/* Hero: 실제 캐릭터 생성 카드 (퍼널을 hero로) */}
             <div ref={creationRef} id="create" className="scroll-mt-20">
               {step === 1 && (
-                <BookCreationCard character={character} setCharacter={setCharacter} onNext={handleStep1Complete} />
+                <BookCreationCard
+                  character={character}
+                  setCharacter={setCharacter}
+                  onNext={handleStep1Complete}
+                  /* 게이트 예고 — 판정은 여기서 한다(그 이유는 BookCreationCard의 prop 주석).
+                     `!authLoading`을 앞에 두는 이유는 게이트 판정과 같다: 세션 해석 중에는
+                     `isLoggedIn`이 false라, 이걸 빼면 **이미 로그인한 사람에게 문구가
+                     한 번 깜빡였다 사라진다**. */
+                  showLoginNotice={!authLoading && !isLoggedIn}
+                />
               )}
               {step === 2 && character && (
                 <StoryDetailsCard
