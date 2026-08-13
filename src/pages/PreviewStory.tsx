@@ -4101,6 +4101,28 @@ const PreviewStory = () => {
                   </p>
                 </div>
 
+                {/* 🔴 결제수단 선택 + 토스 이용약관 (결제위젯 모드에서만).
+                    토스 가맹 심사 요건 = 신청한 결제수단(카드·계좌이체·가상계좌·간편결제)이
+                    실제 화면에서 전부 선택 가능해야 한다 — 위젯이 그 목록을 그린다.
+                    아래 우리 약관 체크박스와 역할이 다르다: 토스 약관은 **결제** 동의,
+                    우리 체크박스는 **서비스 이용·개인정보** 동의. 둘 다 필요하다.
+
+                    🔴 **자리가 여기인 이유 — 아래 두 고지보다 위여야 한다.**
+                    처음 붙일 때 계정 고지 *뒤*에 뒀더니(2026-08-13), 결제수단 목록 높이만큼
+                    환불 고지와 계정 고지가 결제 버튼에서 밀려났다. 둘 다 "결제 버튼 근처"라는
+                    위치 자체가 존재 이유인 장치라(각 주석 참조) 그건 기능이 죽은 것이다.
+                    순서 계약: 무엇을 사는가(상품) → 어떻게 낼까(결제수단) → 알고 내는가(고지·동의) → 결제. */}
+                {paymentWidgetMode && (
+                  <TossPaymentWidget
+                    amount={DIGITAL_STORY_PRODUCT.price}
+                    onReady={(handle) => {
+                      tossWidgetRef.current = handle;
+                      setTossWidgetReady(true);
+                    }}
+                    onError={(message) => setPayEmailError(message)}
+                  />
+                )}
+
                 {/* 전상법 17조 6항 요건 ① — 결제 버튼 근처의 환불 제한 고지. 고지가 없으면 제한이 무효다. */}
                 <RefundNotice />
 
@@ -4115,22 +4137,6 @@ const PreviewStory = () => {
                     </span>{" "}
                     {CHECKOUT_ACCOUNT_NOTICE_TAIL}
                   </p>
-                )}
-
-                {/* 🔴 결제수단 선택 + 토스 이용약관 (결제위젯 모드에서만).
-                    토스 가맹 심사 요건 = 신청한 결제수단(카드·계좌이체·가상계좌·간편결제)이
-                    실제 화면에서 전부 선택 가능해야 한다 — 위젯이 그 목록을 그린다.
-                    아래 우리 약관 체크박스와 역할이 다르다: 토스 약관은 **결제** 동의,
-                    우리 체크박스는 **서비스 이용·개인정보** 동의. 둘 다 필요하다. */}
-                {paymentWidgetMode && (
-                  <TossPaymentWidget
-                    amount={DIGITAL_STORY_PRODUCT.price}
-                    onReady={(handle) => {
-                      tossWidgetRef.current = handle;
-                      setTossWidgetReady(true);
-                    }}
-                    onError={(message) => setPayEmailError(message)}
-                  />
                 )}
 
                 {/* 로그인 유저는 계정 만들기 단계를 건너뛰므로 동의 체크박스가 여기에 있어야 한다.
