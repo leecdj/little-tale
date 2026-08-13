@@ -167,8 +167,11 @@ export const EchoGame = memo(({ active = true, onClear, onSkip, echoArt }: EchoG
   const litFrac = progress01(snapshot);
   // 세상 변화 — 길을 이을수록 동굴 어둠이 걷힌다(피날레엔 완전히 밝아짐)
   const darkness = cleared ? 0 : 0.82 - litFrac * 0.5;
-  // 온보딩 손 — 시연 중 다음 발광석을 검지로 가리키다 톡(완료 후 사라짐)
-  const pulseTarget = snapshot.lit === 0 && snapshot.t < 3400 ? nextStone(snapshot) : null;
+  // 온보딩 큐 — 다음 발광석에 은은한 맥동. **첫 성공까지** 켜 둔다(2026-08-13 편집장 피드백:
+  //   "진입할 때 뭘 해야 할지 몰라 당황"). 옛 `snapshot.t < 3400`은 멈춰 있던 아이에게서
+  //   3.4초 뒤 유일한 단서를 걷어갔다 — slide(GAM-P0-004)·rhythm이 이미 쓰는 계약으로 통일.
+  //   ⚠️ 주석이 말하던 "검지 손"은 2026-07-23에 폐기됐다(AI 시연 금지). 실제 연출은 맥동뿐이다.
+  const pulseTarget = snapshot.lit === 0 ? nextStone(snapshot) : null;
   const target = nextStone(snapshot); // 지금 켜야 할 돌(메아리가 드러낸다)
 
   return (

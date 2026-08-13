@@ -48,11 +48,6 @@ type LureGameProps = {
   lureArt?: LureArt;
 };
 
-/** 첫 도토리 AI 시연(§13.4) — 손이 이 자리를 가리키다 톡 → 도토리 놓임 → 다람쥐가 다가온다.
- *  다람쥐 홈(y 62~84%)보다 아래라 다가오는 여정이 보인다. 이 뒤부터 아이가 직접 */
-const DEMO_X = 45;
-const DEMO_Y = 38;
-
 /** 배경에서 조용히 떠다니는 반딧불/빛가루(살아있는 세상) */
 const MOTES = Array.from({ length: 10 }, (_, i) => ({
   x: (i * 41) % 100,
@@ -162,7 +157,23 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
   }, [onClear]);
 
   const { t, squirrels, acorns, befriended, combo } = snapshot;
-  // 온보딩 손(§13.4) — 시연 동안 도토리 놓을 자리를 검지로 가리키다 톡. 완료 후 사라진다.
+  /**
+   * 온보딩 큐 — **실제로 도토리를 놓을 자리**를 짚는다.
+   *
+   * ## 무엇이 틀렸었나 (2026-08-13)
+   * 옛 큐는 고정 좌표(`DEMO_X`/`DEMO_Y`)에 `t < 3400` 동안 떴다. 결함이 둘이다:
+   * 1. **아무것도 안 가리켰다** — 다람쥐 배치는 `makeSquirrel`이 계산하는데 큐는 상수라,
+   *    큐가 짚는 자리와 "저 다람쥐를 부른다"는 인과가 화면에서 이어지지 않았다.
+   * 2. **성공해도 3.4초까지 남았다** — 이미 규칙을 안 아이에게 계속 잔소리를 했다.
+   *
+   * 이제 **아직 수줍은 다람쥐 중 가장 아래(아이 쪽) 것**을 골라 그 앞을 짚는다.
+   * 여정이 짧고 위쪽이라 "여기 놓으면 → 쟤가 온다"가 한 화면에서 읽힌다.
+   * 첫 친구가 생기면(`befriended > 0`) 큐는 사라진다 — 시간이 아니라 이해가 기준이다.
+   */
+  const cueSquirrel =
+    befriended === 0 ? squirrels.filter((s) => s.phase === "hidden").sort((a, b) => a.y - b.y)[0] : undefined;
+  // 다람쥐보다 조금 아래(=y 작은 쪽)에 놓아야 다가오는 여정이 보인다. 모임 자리까지 내려가진 않는다.
+  const cueY = cueSquirrel ? Math.max(24, cueSquirrel.y - 14) : 0;
   const approaching = squirrels.filter((s) => s.phase === "approaching").length;
   // ⚠️ 크기는 **엔진에서 온다**(lureEngine.SQUIRREL_W). 배치(makeSquirrel)가 이 값으로
   //    줄 수·간격을 계산하므로, 여기서 따로 정하면 둘이 어긋나 다시 겹친다.
@@ -412,9 +423,9 @@ export const LureGame = memo(({ active = true, onClear, onSkip, lureArt }: LureG
       {/* 건너뛰기 — 갇히지 않을 출구(3초 뒤 조용히). 공통 컴포넌트 */}
       <SkipButton onSkip={onSkip} />
 
-      {/* 온보딩 손(§13.4) — 첫 도토리 시연 동안 놓을 자리를 검지로 가리키다 톡(2번째부턴 X) */}
-      {t < 3400 && !reduced && (
-        <div className="pointer-events-none absolute z-[9]" style={{ left: `${DEMO_X}%`, bottom: `${DEMO_Y}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
+      {/* 온보딩 큐 — 수줍은 다람쥐 앞자리를 짚는다. 첫 친구가 생기면 사라진다(위 cueSquirrel 주석) */}
+      {cueSquirrel && !reduced && (
+        <div className="pointer-events-none absolute z-[9]" style={{ left: `${cueSquirrel.x}%`, bottom: `${cueY}%`, transform: "translate(-50%, 50%)" }} aria-hidden>
           <span className="block h-16 w-16 rounded-full" style={{ background: "radial-gradient(circle, hsl(48 100% 80% / 0.62) 0%, hsl(48 100% 72% / 0.16) 44%, transparent 70%)", animation: "ttGlow 1.5s ease-in-out infinite" }} />
         </div>
       )}
