@@ -57,7 +57,19 @@ export const GESTURE_BY_GAME: Record<GameId, DemoGesture> = {
  *
  * 판정이 통과하면 나머지 게임을 이 배열에 더한다. 되돌리기는 배열 한 줄이다.
  */
-export const DEMO_ENABLED_GAMES: readonly GameId[] = ["dodge"];
+export const DEMO_ENABLED_GAMES: readonly GameId[] = [
+  "dodge",
+  // [2차 확대 2026-08-13 · 편집장 "나머지 게임들도 다 시연"] 나머지 7게임.
+  // ⚠️ dodge에 대한 **아이 판정이 아직 안 나온 상태**에서 넓힌다 — 편집장 지시다.
+  //    한 장면이 안 통하면 그 제스처만 되돌리면 된다(이 배열에서 해당 게임만 빼면 시연이 꺼진다).
+  "sparkle",
+  "echo",
+  "catch",
+  "lure",
+  "rhythm",
+  "leaf",
+  "slide",
+];
 
 /**
  * **장면이 저작된 제스처만** 시연을 켤 수 있다.
@@ -67,7 +79,7 @@ export const DEMO_ENABLED_GAMES: readonly GameId[] = ["dodge"];
  * "지금처럼 오버레이로 그냥 이건 **이해 불가**야."
  * 그래서 allowlist를 넓히기 전에 **그 제스처의 장면부터 저작**해야 한다. 이 목록이 그 게이트다.
  */
-export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump"];
+export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBeat", "sweep", "push"];
 
 /** 이 게임에 시연을 붙이나 — 안 붙이면 `null`(셸이 곧바로 play로 간다) */
 export function introGestureFor(game: GameId): DemoGesture | null {
@@ -155,6 +167,78 @@ export const DEMO_WINDOWS = { TAP_START, TAP_END, HOP_START, HOP_END } as const;
  * 세게 걸지 않는다(3px) — 세상이 뭉개지면 "이 세상에서 이걸 한다"는 전제가 깨진다.
  */
 export const DEMO_BLUR_PX = 3;
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * 나머지 제스처의 장면 기하 (2026-08-13 · 편집장 "나머지 게임들도 다 시연")
+ *
+ * 원칙은 dodge 장면과 같다:
+ * - **게임과 같은 스프라이트로 실제 동작을 연기한다**(기호 금지 — "이해 불가" 판정)
+ * - **동시에 움직이는 것은 둘까지**(ui-ux-pro-max Animation/Excessive Motion)
+ * - **인과 순서**: 손가락 신호(원인) → 결과. 겹치지 않는다
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** 목표물 하나가 놓이는 자리(화면 %). tap 계열이 공통으로 쓴다 */
+export const DEMO_TARGET_POS = { x: 50, y: 52 } as const;
+
+/**
+ * `tap` — 톡 하면 목표물이 **반응해서 사라진다**.
+ * 반환은 목표물의 배율·불투명도. 파문이 끝난 뒤에만 움직인다(인과 순서).
+ * 톡 맞은 것이 "쏙 들어간다"가 보여야 "이걸 만지는 거구나"가 된다.
+ */
+export function demoTapTarget(c: number): { scale: number; opacity: number } {
+  if (c <= DEMO_WINDOWS.TAP_END) return { scale: 1, opacity: 1 };
+  const k = Math.min(1, (c - DEMO_WINDOWS.TAP_END) / 0.3);
+  // 살짝 부풀었다 사라진다 — 터지는 느낌(스쿼시&스트레치의 축약)
+  return { scale: 1 + Math.sin(k * Math.PI) * 0.35, opacity: 1 - k };
+}
+
+/**
+ * `sweep`(leaf) — 손가락이 좌→우로 지나가고, **지나간 자리의 낙엽이 딸려온다.**
+ * 쓸기는 로스터 유일 비-탭이라 "한 점을 톡"으로 오독되면 아이가 아무것도 못 한다.
+ * 그래서 손가락 자취가 **화면을 가로지르는 것 자체**가 이 장면의 전부다.
+ */
+export const DEMO_SWEEP = { fromX: 22, toX: 78, y: 46, pileX: 50, pileY: 30 } as const;
+
+/** 진행도 c에서 쓸기 손끝의 x(%) */
+export function demoSweepX(c: number): number {
+  return DEMO_SWEEP.fromX + (DEMO_SWEEP.toX - DEMO_SWEEP.fromX) * c;
+}
+
+/**
+ * 낙엽 i가 더미로 딸려온 정도(0~1). **손끝이 지나간 뒤에만** 움직인다 —
+ * 먼저 움직이면 "쓸어서 모인다"가 아니라 "저절로 모인다"가 된다(원인 소실).
+ */
+export function demoLeafPull(c: number, leafX: number): number {
+  const passed = demoSweepX(c) - leafX;
+  if (passed <= 0) return 0;
+  return Math.min(1, passed / 18);
+}
+
+/**
+ * `push`(slide) — 아래로 밀면 **미끄러져 내려간다.**
+ * 밀기는 화면에 눌린 자국이 안 남아서, 흐름(손끝)과 결과(하강)를 같이 보여야 읽힌다.
+ */
+export const DEMO_PUSH = { x: 50, fromY: 74, toY: 26 } as const;
+
+/** 진행도 c에서 미끄러져 내려온 y(%). 손가락 신호가 끝난 뒤 출발한다(인과) */
+export function demoPushY(c: number): number {
+  if (c <= DEMO_WINDOWS.TAP_END) return DEMO_PUSH.fromY;
+  const k = Math.min(1, (c - DEMO_WINDOWS.TAP_END) / (1 - DEMO_WINDOWS.TAP_END));
+  // 미끄럼은 가속한다 — 등속이면 "떠내려간다"로 보인다
+  return DEMO_PUSH.fromY + (DEMO_PUSH.toY - DEMO_PUSH.fromY) * (k * k);
+}
+
+/**
+ * `tapBeat`(rhythm) — 빛이 **다음 발판에 앉는 순간** 톡, 그러면 건너간다.
+ * 이 게임의 규칙은 "어디를"이 아니라 "언제"라, 발판 위 빛의 도착과 파문이 **같은 시각**에
+ * 와야 한다. 다른 제스처와 달리 파문이 결과보다 먼저가 아니라 **함께**인 유일한 장면이다.
+ */
+export const DEMO_BEAT = { padY: 34, fromX: 32, toX: 68 } as const;
+
+/** 진행도 c에서 빛이 두 발판 사이 어디에 있나(0=출발 발판, 1=도착 발판) */
+export function demoBeatLight(c: number): number {
+  return Math.min(1, c / DEMO_WINDOWS.HOP_END);
+}
 
 /**
  * ## 시간 배분 (총 1800ms — 편집장 선택 "첫 성공 1회, 약 1.8초")

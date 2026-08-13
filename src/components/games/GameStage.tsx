@@ -64,7 +64,7 @@ import confetti from "canvas-confetti";
 import { sfxPortalPool, sfxPortalPaper, sfxPortalRise, sfxPortalClose, unlockGameAudio } from "./gameAudio";
 import { confettiColors } from "@/lib/confettiColors";
 import { glyphConfettiShapes } from "@/lib/confettiShapes";
-import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams } from "./gameAssets";
+import type { ObstacleArt, LureArt, SparkleArt, RhythmArt, EchoArt, CatchArt, LeafArt, SlideArt, GameVariantParams, GameSpriteKey } from "./gameAssets";
 import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CLOSE_MS, CARD_BREATH_MS, snapSpreadStart, RIPPLE, CARD_EXIT } from "./portalTiming";
 import { motePositions } from "./portalMotes";
 import { PortalVariantFx } from "./PortalVariantFx";
@@ -254,6 +254,20 @@ const PLAY_MAX_MS = 45_000;
  *    뜻이 아니다 — 개시율(`first_input/started`)과 같이 읽어야 무엇을 고칠지 갈린다.
  */
 const FIRST_INPUT_LATE_MS = 5_000;
+
+/**
+ * 슬롯이 아트를 덮어쓰지 않았을 때 시연이 쓸 **기본 목표물 그림** — 게임의 기본값과 같아야 한다.
+ * (echo `glowCrystal` · lure `acorn` · rhythm `mushroomPad` — 각 게임 컴포넌트의 `?? "…"`와 한 쌍)
+ * ⚠️ `tap`은 게임 넷이 공유하는 제스처라 여기서 하나로 못 정한다 — 슬롯 아트가 없으면 빈 배열이고,
+ *    시연은 sparkle과 같은 방식(빛 방울)으로 그린다. 그림이 다른 게임을 억지로 끌어오지 않는다.
+ */
+const DEFAULT_TARGET_SPRITES: Record<DemoGesture, GameSpriteKey[]> = {
+  tap: [],
+  tapJump: [],
+  tapBeat: ["mushroomPad"],
+  sweep: ["leafRed", "leafOrange", "leafGold"],
+  push: [],
+};
 
 const burst = () => {
   try {
@@ -806,6 +820,26 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             gesture={introGesture}
             characterSrc={characterSrc}
             obstacleArt={obstacleArt}
+            /**
+             * 이 게임이 아이에게 **만지라고 내미는 것**의 그림.
+             * 셸은 `GameId`를 모르므로(컴포넌트만 받는다) **어떤 아트 채널이 왔는지**로 고른다 —
+             * 슬롯은 자기 게임의 채널 하나만 채우므로 이 순서에 모호함이 없다.
+             * ⚠️ sparkle·slide는 목표물을 스프라이트가 아니라 그려서 낸다 → 빈 배열이 정답이다
+             *    (시연도 같은 방식으로 그린다 — GameIntroDemo.GLOW_ORB).
+             */
+            targetSprites={
+              leafArt?.leaves?.length
+                ? leafArt.leaves
+                : catchArt?.items?.length
+                  ? catchArt.items
+                  : echoArt?.stone
+                    ? [echoArt.stone]
+                    : lureArt?.food
+                      ? [lureArt.food]
+                      : rhythmArt?.pad
+                        ? [rhythmArt.pad]
+                        : DEFAULT_TARGET_SPRITES[introGesture]
+            }
             onDone={() => setPhase("play")}
           />
         )}

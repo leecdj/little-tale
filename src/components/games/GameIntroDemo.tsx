@@ -23,10 +23,19 @@
  */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
+  DEMO_BEAT,
   DEMO_BLUR_PX,
   DEMO_DIM,
   DEMO_FLOOR_H,
   DEMO_MS,
+  DEMO_PUSH,
+  DEMO_SWEEP,
+  DEMO_TARGET_POS,
+  demoBeatLight,
+  demoLeafPull,
+  demoPushY,
+  demoSweepX,
+  demoTapTarget,
   cycleAt,
   demoFrame,
   demoHopY,
@@ -46,11 +55,30 @@ type Props = {
   characterSrc?: string;
   /** 슬롯의 장애물 스킨 — 게임과 같은 그림이어야 배움이 옮겨간다 */
   obstacleArt?: ObstacleArt;
+  /**
+   * 이 게임이 **아이에게 만지라고 내미는 것**의 스프라이트 키(최대 3개).
+   * echo=발광석 · catch=물건 · lure=먹이 · leaf=낙엽 · rhythm=발판.
+   * ⚠️ sparkle·slide는 목표물을 스프라이트가 아니라 **그려서** 낸다 — 비면 같은 방식으로 그린다.
+   */
+  targetSprites?: GameSpriteKey[];
   /** 시연이 끝났거나 아이가 끼어들었을 때 — 셸이 play로 넘긴다 */
   onDone: () => void;
 };
 
-export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, onDone }: Props) => {
+/**
+ * 쓸기 장면에 흩어 두는 낙엽 자리(%). 손끝이 지나가는 선(DEMO_SWEEP.y) 근처에 있어야
+ * "지나가니까 딸려온다"가 읽힌다 — 멀리 있으면 저절로 모이는 것처럼 보인다.
+ */
+const SWEEP_LEAVES = [
+  { x: 32, y: 42 },
+  { x: 48, y: 50 },
+  { x: 64, y: 44 },
+] as const;
+
+/** 스프라이트가 없는 게임(sparkle)의 목표물 — 게임이 실제로 그리는 것과 같은 빛 방울 */
+const GLOW_ORB = "radial-gradient(circle at 38% 34%, hsl(0 0% 100% / 0.95) 0%, hsl(48 100% 78% / 0.9) 34%, hsl(28 90% 62% / 0.55) 68%, transparent 78%)";
+
+export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, targetSprites, onDone }: Props) => {
   const [t, setT] = useState(0);
   const [hero, setHero] = useState<{ src: string; aspect: number } | null>(null);
   const doneRef = useRef(false);
@@ -59,9 +87,17 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, onDone 
 
   // ⚠️ useGameSprites의 keys는 참조 안정적이어야 한다(인라인 배열이면 매 렌더 컷아웃 반복)
   const lowKey: GameSpriteKey = obstacleArt?.low ?? "rock";
-  const spriteKeys = useMemo<GameSpriteKey[]>(() => [lowKey], [lowKey]);
+  // ⚠️ 참조 안정 — 인라인 배열이면 매 렌더 컷아웃이 반복된다(useGameSprites 주석)
+  const targetKeys = (targetSprites ?? []).slice(0, 3);
+  const targetSig = targetKeys.join("|");
+  const spriteKeys = useMemo<GameSpriteKey[]>(
+    () => (gesture === "tapJump" ? [lowKey] : (targetSig ? (targetSig.split("|") as GameSpriteKey[]) : [])),
+    [gesture, lowKey, targetSig],
+  );
   const art = useGameSprites(spriteKeys);
   const obstacle = art[lowKey];
+  /** tap 계열이 내미는 첫 목표물. 없는 게임(sparkle)은 빛 방울로 그린다 */
+  const firstTarget = targetKeys.length ? art[targetKeys[0]] : undefined;
 
   const finish = () => {
     if (doneRef.current) return;
@@ -197,6 +233,191 @@ export const GameIntroDemo = memo(({ gesture, characterSrc, obstacleArt, onDone 
           )}
         </>
       )}
+
+      {/* ── tap — 목표물을 톡 하면 **반응해서 쏙 사라진다** (sparkle·echo·catch·lure) ── */}
+      {gesture === "tap" && act > 0 && (
+        <>
+          <div
+            data-fx="intro-demo-target"
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${DEMO_TARGET_POS.x}%`,
+              bottom: `${DEMO_TARGET_POS.y}%`,
+              width: "16%",
+              aspectRatio: "1",
+              transform: `translate(-50%, 50%) scale(${demoTapTarget(cycle).scale})`,
+              opacity: demoTapTarget(cycle).opacity,
+              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.9))",
+            }}
+          >
+            {firstTarget ? (
+              <img src={firstTarget.src} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              // 스프라이트가 없는 게임(sparkle)은 게임이 그리는 것과 같은 빛 방울로
+              <span className="block h-full w-full rounded-full" style={{ background: GLOW_ORB }} />
+            )}
+          </div>
+          {tapCue > 0 && (
+            <span
+              data-fx="intro-demo-tap"
+              className="pointer-events-none absolute z-20 rounded-full"
+              style={{
+                left: `${DEMO_TARGET_POS.x}%`,
+                bottom: `${DEMO_TARGET_POS.y}%`,
+                width: `${10 + tapCue * 18}%`,
+                aspectRatio: "1",
+                transform: "translate(-50%, 50%)",
+                border: "3px solid hsl(48 100% 80% / 0.95)",
+                opacity: 1 - tapCue,
+              }}
+            />
+          )}
+        </>
+      )}
+
+      {/* ── sweep — 손끝이 좌→우로 지나가고 **지나간 자리의 낙엽이 딸려온다** (leaf) ── */}
+      {gesture === "sweep" && act > 0 && (
+        <>
+          {SWEEP_LEAVES.map((lf, i) => {
+            const pull = demoLeafPull(cycle, lf.x);
+            const sprite = art[targetKeys[i % Math.max(1, targetKeys.length)]];
+            return (
+              <div
+                key={i}
+                data-fx="intro-demo-target"
+                className="pointer-events-none absolute z-10"
+                style={{
+                  left: `${lf.x + (DEMO_SWEEP.pileX - lf.x) * pull}%`,
+                  bottom: `${lf.y + (DEMO_SWEEP.pileY - lf.y) * pull}%`,
+                  width: "11%",
+                  aspectRatio: "1",
+                  transform: `translate(-50%, 50%) rotate(${pull * 220}deg)`,
+                  filter: pull > 0 ? "drop-shadow(0 0 8px hsl(48 100% 72% / 0.8))" : undefined,
+                }}
+              >
+                {sprite ? (
+                  <img src={sprite.src} alt="" draggable={false} className="h-full w-full object-contain" />
+                ) : (
+                  <span className="block h-full w-full rounded-full" style={{ background: GLOW_ORB }} />
+                )}
+              </div>
+            );
+          })}
+          {/* 손끝 자취 — 화면을 **가로지르는 것 자체**가 이 제스처의 전부다 */}
+          <span
+            data-fx="intro-demo-tap"
+            className="pointer-events-none absolute z-20 rounded-full"
+            style={{
+              left: `${demoSweepX(cycle)}%`,
+              bottom: `${DEMO_SWEEP.y}%`,
+              width: "15%",
+              aspectRatio: "1",
+              transform: "translate(-50%, 50%)",
+              background: "radial-gradient(circle, hsl(48 100% 80% / 0.9) 0%, hsl(48 100% 72% / 0.25) 46%, transparent 72%)",
+            }}
+          />
+        </>
+      )}
+
+      {/* ── push — 아래로 밀면 **미끄러져 내려간다** (slide) ── */}
+      {gesture === "push" && act > 0 && (
+        <>
+          <div
+            data-fx="intro-demo-hero"
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${DEMO_PUSH.x}%`,
+              bottom: `${demoPushY(cycle)}%`,
+              height: `${HERO_H_PCT}%`,
+              transform: "translate(-50%, 50%)",
+              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.95))",
+            }}
+          >
+            {hero ? (
+              <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
+            ) : (
+              <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
+            )}
+          </div>
+          {/* 미는 흐름 — 아래로 흐르는 빛. 하강보다 **먼저** 지나간다(인과) */}
+          {tapCue > 0 && (
+            <span
+              data-fx="intro-demo-tap"
+              className="pointer-events-none absolute z-20 rounded-full"
+              style={{
+                left: `${DEMO_PUSH.x}%`,
+                bottom: `${DEMO_PUSH.fromY - tapCue * 16}%`,
+                width: "14%",
+                aspectRatio: "1",
+                transform: "translate(-50%, 50%)",
+                background: "radial-gradient(circle, hsl(48 100% 80% / 0.9) 0%, transparent 70%)",
+                opacity: 1 - tapCue * 0.5,
+              }}
+            />
+          )}
+        </>
+      )}
+
+      {/* ── tapBeat — 빛이 다음 발판에 **앉는 순간** 톡, 그러면 건너간다 (rhythm) ── */}
+      {gesture === "tapBeat" && act > 0 && (
+        <>
+          {[DEMO_BEAT.fromX, DEMO_BEAT.toX].map((px, i) => {
+            const sprite = art[targetKeys[0]];
+            return (
+              <div
+                key={i}
+                data-fx="intro-demo-target"
+                className="pointer-events-none absolute z-[9]"
+                style={{
+                  left: `${px}%`,
+                  bottom: `${DEMO_BEAT.padY}%`,
+                  width: "16%",
+                  aspectRatio: "1",
+                  transform: "translate(-50%, 50%)",
+                }}
+              >
+                {sprite ? (
+                  <img src={sprite.src} alt="" draggable={false} className="h-full w-full object-contain" />
+                ) : (
+                  <span className="block h-full w-full rounded-[50%] bg-[hsl(var(--peach))]" />
+                )}
+              </div>
+            );
+          })}
+          {/* 통통 튀는 빛 — 이 게임의 규칙은 "어디를"이 아니라 "언제"다 */}
+          <span
+            data-fx="intro-demo-tap"
+            className="pointer-events-none absolute z-20 rounded-full"
+            style={{
+              left: `${DEMO_BEAT.fromX + (DEMO_BEAT.toX - DEMO_BEAT.fromX) * demoBeatLight(cycle)}%`,
+              bottom: `${DEMO_BEAT.padY + Math.sin(demoBeatLight(cycle) * Math.PI) * 14}%`,
+              width: "9%",
+              aspectRatio: "1",
+              transform: "translate(-50%, 50%)",
+              background: "radial-gradient(circle, hsl(0 0% 100% / 0.95) 0%, hsl(48 100% 78% / 0.85) 45%, transparent 74%)",
+            }}
+          />
+          {/* 주인공은 빛을 따라 건너간다 — 빛이 앉는 순간이 곧 "지금!" */}
+          <div
+            data-fx="intro-demo-hero"
+            className="pointer-events-none absolute z-10"
+            style={{
+              left: `${DEMO_BEAT.fromX + (DEMO_BEAT.toX - DEMO_BEAT.fromX) * Math.max(0, (demoBeatLight(cycle) - 0.45) / 0.55)}%`,
+              bottom: `${DEMO_BEAT.padY + 6}%`,
+              height: `${HERO_H_PCT}%`,
+              transform: "translate(-50%, 0)",
+              filter: "drop-shadow(0 0 10px hsl(48 100% 72% / 0.95))",
+            }}
+          >
+            {hero ? (
+              <img src={hero.src} alt="" draggable={false} className="h-full w-auto" />
+            ) : (
+              <div className="aspect-[3/4] h-full rounded-2xl bg-[hsl(var(--peach))]" />
+            )}
+          </div>
+        </>
+      )}
+
     </div>
   );
 });
