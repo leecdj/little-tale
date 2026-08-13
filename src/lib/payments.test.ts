@@ -5,7 +5,7 @@ import {
   validateTermsConsent,
   requestPayment,
   isWidgetClientKey,
-  mountTossWidget,
+  openTossPaymentWindow,
   paymentErrorMessage,
 } from "./payments.ts";
 
@@ -131,16 +131,18 @@ test("isWidgetClientKey: 키 없음/빈 값은 위젯이 아니다 — mock 경�
   assert.equal(isWidgetClientKey(""), false);
 });
 
-test("mountTossWidget: 위젯 키가 아니면 SDK를 부르지 않고 실패로 끝난다", async () => {
+test("openTossPaymentWindow: 위젯 키가 아니면 SDK를 부르지 않고 실패로 끝난다", async () => {
   // node --test 환경엔 import.meta.env가 없어 tossClientKey()가 undefined다.
   // 즉 이 호출은 키 판정에서 멈춰야 하고, 브라우저 전용 SDK를 로드하려다 터지면 안 된다.
-  const r = await mountTossWidget({
+  const r = await openTossPaymentWindow({
     amount: 9900,
-    methodsSelector: "#m",
-    agreementSelector: "#a",
+    orderId: "order-1",
+    orderName: "테스트 동화",
   });
   assert.equal(r.ok, false);
-  assert.equal(r.handle, undefined);
+  // 🔴 redirected가 서면 호출측이 "결제창이 떴다"로 읽고 조용히 끝난다 — 키가 없는데
+  //    창이 떴다고 보고하면 결제 못 한 채 아무 일도 안 일어난 화면이 된다.
+  assert.notEqual(r.redirected, true);
 });
 
 test("paymentErrorMessage: 사용자 취소는 오류가 아니라 취소 문구", () => {

@@ -114,51 +114,42 @@ export async function requestPayment(_req: PaymentRequest): Promise<PaymentResul
 
 /* ────────────────────────── 결제위젯(Payment Widget) 경로 ────────────────────────── */
 
-/**
- * 마운트된 결제위젯 핸들. 화면(결제 시트)이 들고 있다가 '결제하기'에서 되돌려준다.
- * SDK 타입을 그대로 노출하지 않는 이유: 소비처가 SDK에 직접 묶이면 이 모듈이 단일 진입점이
- * 아니게 된다(mock·롤백 경로가 우회된다).
- */
-export interface TossWidgetHandle {
-  requestPayment(info: {
-    orderId: string;
-    orderName: string;
-    successUrl: string;
-    failUrl: string;
-  }): Promise<unknown>;
-}
-
-export interface MountWidgetOptions {
-  /** 표시·설정 금액(원). 실제 청구액의 진실은 서버 원장이며, 승인 시 confirm-payment가 대조한다. */
+export interface OpenPaymentWindowRequest {
+  /** 표시·설정 금액(원). 청구액의 진실은 서버 원장이며, 승인 시 confirm-payment가 대조한다. */
   amount: number;
-  /** 결제수단 UI가 들어갈 CSS 선택자 */
-  methodsSelector: string;
-  /** 이용약관 UI가 들어갈 CSS 선택자 */
-  agreementSelector: string;
+  /** create-payment-order가 발급한 서버 주문 id */
+  orderId: string;
+  /** 결제창·영수증에 남는 주문명 */
+  orderName: string;
 }
 
 /**
- * ⚠️ 판별 유니온(`{ok:true;handle} | {ok:false;error}`)으로 쓰지 말 것 —
- * 이 리포는 `tsconfig.app.json`에 `strict:false`라 boolean 판별자로 좁혀지지 않아
- * else 가지에서 TS2339가 난다. `PaymentResult`·`validateTermsConsent`와 같은 관례를 쓴다.
- */
-export interface MountWidgetResult {
-  ok: boolean;
-  handle?: TossWidgetHandle;
-  error?: string;
-}
-
-/**
- * 결제위젯 마운트 — 결제 시트가 열릴 때 1회.
+ * 결제위젯 **결제창형**(`renderPaymentWindow`) — '결제하기'를 누르면 토스가 결제수단 팝업을 띄운다.
  *
- * 순서가 계약이다: `setAmount` → `renderPaymentMethods`/`renderAgreement`.
- * 금액을 먼저 넣지 않으면 결제수단 UI가 금액을 몰라 렌더에 실패한다(토스 v2 규격).
+ * ## 왜 주문서형이 아닌가 (2026-08-13 편집장 결정)
+ * 처음엔 주문서형(`renderPaymentMethods`)으로 붙여 결제수단 목록을 시트 **안에** 그렸다.
+ * 그랬더니 한 모달에 상품 카드 + 가치 스택 + 제공기간 + 결제수단 6종 + 카드사 목록 +
+ * 토스 약관 + 환불 고지 + 계정 고지 + 우리 약관 + 결제 버튼이 전부 들어가
+ * 모바일에서 스크롤 1,165px이 됐다 — "결제하기를 눌러야 결제수단이 나와야지, 지금은 너무 복잡하다".
+ *
+ * 트레이드오프는 알고 고른다: 토스가 주문서형을 미는 근거가 "결제까지 이동하는 화면 수가 줄어
+ * 이탈률이 준다"인데 팝업형은 화면이 하나 는다. 다만 우리 시트는 이미 책 위에 뜬 모달이라
+ * 그 안에 주문서를 통째로 넣는 것이 더 무거웠다. 심사 요건은 양쪽 동일하다(같은 결제위젯·같은 키).
+ *
+ * ## 순서가 계약이다
+ * `setAmount` → `renderPaymentWindow` → `on('paymentRequest')` → `requestPayment`.
+ * 금액을 먼저 넣지 않으면 `NotSetupAmountError`가 난다(토스 v2 규격).
  *
  * ⚠️ `variantKey`를 넘기지 않는다 — 상점관리자에 그 이름의 UI가 없으면 렌더가 통째로 실패한다.
- *    생략하면 기본 UI가 뜨고, 결제수단 on/off는 상점관리자에서 코드 배포 없이 바뀐다
- *    (그게 위젯을 쓰는 이유이기도 하다).
+ *    생략하면 기본 UI가 뜨고, 결제수단 on/off는 상점관리자에서 코드 배포 없이 바뀐다.
+ *
+ * @returns `redirected: true` = 결제창이 떴다. 이후 사용자가 결제를 누르면 페이지가 언로드된다.
+ *          창을 그냥 닫는 경우엔 **이벤트가 없다** — 호출측은 버튼을 다시 살려 둬야 한다
+ *          (안 그러면 "결제 처리 중..."에서 영영 못 빠져나온다).
  */
-export async function mountTossWidget(opts: MountWidgetOptions): Promise<MountWidgetResult> {
+export async function openTossPaymentWindow(
+  req: OpenPaymentWindowRequest,
+): Promise<PaymentResult> {
   const clientKey = tossClientKey();
   if (!isWidgetClientKey(clientKey)) {
     return { ok: false, error: "결제위젯 연동 키가 아니에요." };
@@ -169,34 +160,20 @@ export async function mountTossWidget(opts: MountWidgetOptions): Promise<MountWi
     const toss = await loadTossPayments(clientKey!);
     // 완전 익명 1회성 결제(PRODUCT.md) — 고객 식별자를 토스로 전파하지 않는다.
     const widgets = toss.widgets({ customerKey: ANONYMOUS });
-    await widgets.setAmount({ currency: "KRW", value: opts.amount });
-    await Promise.all([
-      widgets.renderPaymentMethods({ selector: opts.methodsSelector }),
-      widgets.renderAgreement({ selector: opts.agreementSelector }),
-    ]);
-    return { ok: true, handle: widgets as unknown as TossWidgetHandle };
-  } catch (e) {
-    console.error("[payments] toss widget mount failed", e);
-    return { ok: false, error: "결제 수단을 불러오지 못했어요. 잠시 후 다시 시도해주세요." };
-  }
-}
+    await widgets.setAmount({ currency: "KRW", value: req.amount });
 
-/**
- * 위젯으로 결제 요청 — 결제창과 동일하게 리다이렉트로 끝난다.
- * 금액은 여기서 다시 넘기지 않는다(마운트 때 `setAmount`한 값 = 서버 원장 금액).
- */
-export async function requestWidgetPayment(
-  handle: TossWidgetHandle,
-  req: { orderId: string; orderName: string },
-): Promise<PaymentResult> {
-  try {
-    await handle.requestPayment({
-      orderId: req.orderId,
-      orderName: req.orderName,
-      successUrl: `${window.location.origin}/payment/success`,
-      failUrl: `${window.location.origin}/payment/fail`,
+    const paymentWindow = await widgets.renderPaymentWindow();
+    paymentWindow.on("paymentRequest", async () => {
+      // 구매자가 팝업 안에서 결제를 눌렀다 — 리다이렉트 플로우로 넘긴다.
+      // 금액은 다시 넘기지 않는다(위에서 setAmount한 값 = 서버 원장 금액).
+      await widgets.requestPayment({
+        orderId: req.orderId,
+        orderName: req.orderName,
+        successUrl: `${window.location.origin}/payment/success`,
+        failUrl: `${window.location.origin}/payment/fail`,
+      });
     });
-    // 정상 경로는 리다이렉트로 페이지를 떠난다 — 여기 도달해도 성공으로 치지 않는다.
+
     return { ok: false, redirected: true };
   } catch (e) {
     return { ok: false, error: paymentErrorMessage(e) };
