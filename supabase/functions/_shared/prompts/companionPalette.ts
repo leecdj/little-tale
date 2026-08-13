@@ -393,7 +393,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "풀숲을 어떻게 살펴볼까?",
         approaches: [
           { id: "adventure.explore.0.a", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
-            bookFrag: "발끝을 세우고 살금살금 다가갔어요",
+            bookFrag: "살금살금 다가갔어요",
             result: "살금살금 풀숲을 살펴보니 아기 토끼가 있어!" },
           { id: "adventure.explore.0.b", display: "📣 괜찮니~? 물어보자!", value: "괜찮니 하고 물어보기",
             bookFrag: "\"안녕?\" 하고 다정하게 다가가 보았어요",
@@ -687,7 +687,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseQuestion: "무엇을 할까?",
         approaches: [
           { id: "adventure.explore.3.a", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
-            bookFrag: "발끝을 세우고 살금살금 다가갔어요",
+            bookFrag: "살금살금 다가갔어요",
             result: "살금살금… 바위 뒤에 아기 토끼가 있어!" },
           { id: "adventure.explore.3.b", display: "📣 누구니~? 물어보자!", value: "누구니 하고 물어보기",
             bookFrag: "숨을 죽이고 조심스레 다가가 보았어요",
@@ -1092,7 +1092,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         senseChat: "어? 갑자기 노래하던 나무들이 조용해졌어. 어디선가 훌쩍이는 소리가 들려!",
         senseQuestion: "어떻게 살펴볼까?",
         approaches: [
-          { id: "magic.explore.0.a", bookFrag: "발끝을 세우고 살금살금 다가갔어요", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
+          { id: "magic.explore.0.a", bookFrag: "살금살금 다가갔어요", display: "🤫 살금살금 다가가자!", value: "살금살금 다가가 보기",
             result: "살금살금… 버섯 뒤에서 꼬마 요정이 콧물을 훌쩍이며 울고 있어!" },
           { id: "magic.explore.0.b", bookFrag: "\"안녕?\" 하고 다정하게 다가가 보았어요", display: "📣 괜찮니~? 물어보자!", value: "괜찮니 하고 물어보기",
             result: "괜찮니~? 물으니 버섯 뒤에서 꼬마 요정이 고개를 빼꼼 꺼냈어!" } ],
@@ -1534,7 +1534,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "magic.cs4.s0", display: "🌈 무지개 다리를 만들자!", value: "무지개 다리 만들기", item: "무지개 다리",
             result: "번쩍! 유니콘 뿔에서 무지개 다리가 하늘까지 쭉 뻗었어! 반짝반짝 빛나!",
-            bookFrag: "번쩍! 유니콘 뿔에서 무지개 다리가 하늘까지 쭉 뻗었어요. 아기 별이 다리를 총총 올라갔지요." },
+            bookFrag: "번쩍! 유니콘 뿔에서 무지개 다리가 하늘까지 쭉 뻗었어요.\n아기 별이 다리를 총총 올라갔지요." },
           { id: "magic.cs4.s1", display: "🦉 부엉이 등에 태우자!", value: "부엉이 등에 태우기", item: "부엉이 등",
             result: "부엉이가 날개를 활짝 펴자, 넓은 부엉이 등에 아기 별이 탈 수 있었어!",
             bookFrag: "부엉이가 날개를 활짝 펴고 넓은 부엉이 등을 내주었어요. 아기 별이 폭 올라탔지요." },
@@ -3089,7 +3089,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         result: "흥얼흥얼 콧노래! 부르다 보니 어느새 도착했어!" },
     ],
     celebrateActions: [
-      { id: "friendship.celebrate.0", bookFrag: "짝, 다 같이 하이파이브를 했어요", label: "하이파이브", qFrag: "다 같이 하이파이브를 할까", display: "🖐️ 다 같이 하이파이브를 하자!", value: "다 같이 하이파이브하기",
+      { id: "friendship.celebrate.0", bookFrag: "짝, 하이파이브를 했어요", label: "하이파이브", qFrag: "다 같이 하이파이브를 할까", display: "🖐️ 다 같이 하이파이브를 하자!", value: "다 같이 하이파이브하기",
         result: "짝짝 다 같이 하이파이브를 했어! 웃음이 빵 터졌어!" },
       { id: "friendship.celebrate.1", bookFrag: "두 팔을 번쩍 들고 폴짝폴짝 만세 점프를 했어요", label: "만세 점프", qFrag: "폴짝폴짝 만세 점프를 할까", display: "🙌 만세 점프를 하자!", value: "폴짝폴짝 만세 점프하기",
         result: "만세 다 같이 폴짝 뛰었어! 기분이 하늘까지 올라갔어!" },
@@ -4828,7 +4828,7 @@ export const PALETTES_V2: Record<StoryTheme, ThemePaletteV2> = {
         solutions: [
           { id: "nature.cs4.s0", display: "🐿️ 다람쥐를 따라가보자!", value: "다람쥐를 따라가기", item: "풀숲",
             result: "다람쥐가 풀숲 사이 길을 척척 찾아내며 달렸어! 클로버가 가득한 곳에 도착했어!",
-            bookFrag: "다람쥐가 풀숲 사이 길을 척척 찾아냈어요. 졸랑졸랑 뒤따르니 클로버 가득한 곳이 나왔지요." },
+            bookFrag: "다람쥐가 풀숲 사이 길을 척척 찾아냈어요.\n졸랑졸랑 뒤따르니 클로버 가득한 곳이 나왔지요." },
           { id: "nature.cs4.s1", display: "🦋 호랑나비를 따라가자!", value: "호랑나비를 따라가기", item: "하늘",
             result: "호랑나비가 훨훨 날아올라 하늘에서 길을 알려 줬어! 클로버가 가득한 곳에 도착했어!",
             bookFrag: "호랑나비가 훨훨 날아올라 하늘에서 길을 알려 주었어요. 알려 주는 대로 걸으니 어느새 클로버밭이었지요." },
