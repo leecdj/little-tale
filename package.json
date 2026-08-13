@@ -16,8 +16,9 @@
     "test:watch": "node --test --watch",
     "test:ui:watch": "vitest",
     "docs-lint": "node scripts/docs_lint.ts",
-    "verify": "npm test && npm run typecheck && npm run docs-lint",
-    "prepare": "husky"
+    "verify": "npm test && npm run typecheck && npm run docs-lint && npm run backlog-verify",
+    "prepare": "husky",
+    "backlog-verify": "node scripts/backlog_verify.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

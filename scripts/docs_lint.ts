@@ -198,12 +198,23 @@ export function collectAdrs(dir: string): { file: string; fm: Record<string, str
     .map((f) => ({ file: f, fm: parseFrontmatter(readFileSync(`${dir}/${f}`, "utf8")) ?? {} }));
 }
 
+/**
+ * 🔴 `_versions/`는 건너뛴다 — 검사 대상이 아니라 **검사 대상의 스냅샷**이다.
+ *
+ * 문서 편집 훅이 원본 옆 `docs/_versions/BACKLOG_20260813-223342.md` 같은 백업을 남긴다.
+ * 한 단계 깊은 자리라 원본의 형제 링크(`[BACKLOG.md](BACKLOG.md)`)가 전부 깨진 링크로 잡힌다.
+ * gitignore돼 있어 **CI는 통과하는데 로컬 `npm run verify`만 실패**했고, 그 모양이
+ * "내 변경이 링크를 깨뜨렸다"로 읽혀 오진하기 딱 좋았다(2026-08-13 백로그 감사에서 실제로 겪음).
+ * 백업의 링크는 그때의 기록이지 지금 고칠 대상이 아니다.
+ */
+const SKIP_DIRS = new Set(["_versions"]);
+
 export function collectDocs(root: string): { path: string; content: string }[] {
   const out: { path: string; content: string }[] = [];
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) walk(p);
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name)) walk(p); }
       else if (e.name.endsWith(".md")) out.push({ path: p, content: readFileSync(p, "utf8") });
     }
   };

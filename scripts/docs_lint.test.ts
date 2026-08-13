@@ -206,3 +206,16 @@ test("collectAdrs: decisions/NNNN-*.md frontmatter 수집", () => {
   assert.equal(adrs.length >= 6, true);
   assert.equal(adrs.every((a) => a.fm.adr), true);
 });
+
+test("collectDocs: _versions/ 백업은 수집하지 않는다 — 검사 대상이 아니라 대상의 스냅샷이다", async () => {
+  const { mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  mkdirSync("docs/_versions", { recursive: true });
+  writeFileSync("docs/_versions/BACKLOG_lint-test.md", "[형제 링크](BACKLOG.md)\n");
+  try {
+    // 한 단계 깊은 자리라 원본의 형제 링크가 전부 깨진 링크로 잡힌다.
+    // gitignore돼 CI는 통과하는데 로컬 verify만 실패해 오진하기 딱 좋았다(2026-08-13).
+    assert.equal(collectDocs("docs").some((d) => d.path.includes("_versions")), false);
+  } finally {
+    rmSync("docs/_versions", { recursive: true, force: true });
+  }
+});

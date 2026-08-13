@@ -113,7 +113,7 @@
 
 ### 🧹 코드 정리
 
-- [ ] **[정리] 미머지 잔존 브랜치 65개를 판정한다** (사용자 판정 / AI 실행) — **실측 2026-08-13: 47 → 65 (악화).** PR 없는 실험 + MERGED 고아 화석 혼재 — 삭제하면 작업이 사라지므로 일괄 금지, 살릴 것은 cherry-pick. **성공기준**: 미머지 잔존 ≤10. `[확인법]` `git branch -r --no-merged origin/main | wc -l` ≤10. (M)
+- [ ] **[정리] 미머지 잔존 브랜치 67개를 판정한다** — **[판정 완료 2026-08-13 · 실행 대기]** 실측 47 → 67(악화). **판정표 = [`docs/audits/patches/BKL-branch-triage.md`](audits/patches/BKL-branch-triage.md)**(`node scripts/branch_triage.ts`로 재생성). 세 축으로 갈랐다: PR 상태 · 대상 파일이 지금 main에 있는가 · **고아 커밋이 머지 전인가 후인가**. 결과 **54개는 내용이 main에 있음이 확인돼 삭제 명령까지 작성**했고(안전삭제 1·죽은대상 2·화석 4·머지전잔재 2·이후재작업 45), 나머지 **12개만 사람이 본다**(머지후고아 4 + 살아있음 8 — 전부 문서·소형 수정이라 큰 유실은 없다). ⚠️ **일괄 삭제는 되돌리기 어려워 사람이 트리거한다.** **성공기준**: 미머지 잔존 ≤10. `[확인법]` `git branch -r --no-merged origin/main | wc -l` ≤10. (S)
 - [ ] **[정리] North Star 삭제 후보 3건을 한 배치로 정리한다** (런칭 후 — 편집장 결정 2026-07-31 실행 금지 유지) — ①굿즈 3종 894줄 → `_v2/` 강등 ②`/play` → 의도 주석/dev 가드 ③`/game-demo` → DEV 가드. **④PopGame·popEngine은 2026-08-02에 삭제 완료**(`gameSlots.ts:32`). 진실 = `docs/audits/2026-07-31-north-star.md` §C. `[확인법]` `/goods-shop`이 `_v2/`에서 import. (M)
 - [ ] **[정리] `branchHintType` 죽은 state 잔여 1줄을 제거한다** — 실측 2026-08-13: `StoryStudio.tsx` 1건 잔존. ⚠️ `BranchHintType` 타입·`resolveBranchChoices`·story-hints 응답 계약을 함께 본다 — state만 지우면 다음 사람이 재배선. `[확인법]` `rg branchHintType src/` 0건. (S)
 - [ ] **[정리] 기능 flag 6개 정리** — B등급(`VITE_COMPANION_CHAT`): 🔴 true 고정 금지, `storyLevel==='sprout'` 조건 재작성 필수(OFF 분기 183줄이 strong 경로와 공유 — 절대룰 #5). C등급 4종: 프로덕션 secret 실값 실측 선행. (M)
