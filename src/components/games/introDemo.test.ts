@@ -16,12 +16,16 @@ import {
   DEMO_MS,
   AUTHORED_SCENES,
   DEMO_ENABLED_GAMES,
+  DEMO_BEAT_PADS,
+  DEMO_COPY,
   DEMO_WINDOWS,
   GESTURE_BY_GAME,
   cycleAt,
   demoFrame,
   demoHopY,
   demoObstacleX,
+  demoBeatHeroAt,
+  demoBeatLightAt,
   demoTapCue,
   introGestureFor,
   pulsesFor,
@@ -163,29 +167,68 @@ test("정지한 판을 블러로 밀어낸다 — 원본 주인공이 시선을 
   assert.ok(DEMO_BLUR_PX <= 6, "너무 세면 '이 세상에서 이걸 한다'는 전제가 깨진다");
 });
 
-test("8게임 전부 시연이 켜져 있다 — 편집장 '나머지 게임들도 다 시연'(2026-08-13 2차 확대)", () => {
+test("slide만 시연이 없다 — 편집장 판정 2026-08-13 '미끄럼틀은 그냥 시연 없애자'", () => {
   const ids = Object.keys(GESTURE_BY_GAME) as GameId[];
   const off = ids.filter((g) => introGestureFor(g) === null);
-  assert.deepEqual(off, [], `시연이 꺼진 게임 ${off.join(", ")} — 범위를 좁혔다면 이 기대값도 같이 고친다`);
+  assert.deepEqual(off, ["slide"], `시연이 꺼진 게임이 ${off.join(", ")} — 판정과 다르면 둘 중 하나가 틀렸다`);
 });
 
 test("게임마다 자기 제스처의 시연이 붙는다 — 남의 장면이 뜨지 않게", () => {
   assert.equal(introGestureFor("dodge"), "tapJump");
   assert.equal(introGestureFor("leaf"), "sweep");
-  assert.equal(introGestureFor("slide"), "push");
   assert.equal(introGestureFor("rhythm"), "tapBeat");
+  assert.equal(introGestureFor("slide"), null, "미끄럼틀은 시연을 끈다");
   for (const g of ["sparkle", "echo", "catch", "lure"] as const) {
     assert.equal(introGestureFor(g), "tap", `${g}는 톡 제스처다`);
   }
 });
 
-test("장면이 저작되지 않은 제스처는 켜도 안 뜬다 — 빈 오버레이보다 없는 게 낫다", () => {
-  // AUTHORED_SCENES가 게이트다. allowlist에 게임을 넣어도 그 제스처의 장면이 없으면 null.
-  const gestures = new Set(Object.values(GESTURE_BY_GAME));
-  const unauthored = [...gestures].filter((g) => !AUTHORED_SCENES.includes(g));
+test("켜진 게임의 제스처는 전부 장면이 저작돼 있다 — 빈 오버레이보다 없는 게 낫다", () => {
+  // AUTHORED_SCENES가 게이트다. 켜 놓고 장면이 없으면 시연이 **조용히** 안 뜬다.
+  const enabled = DEMO_ENABLED_GAMES.map((g) => GESTURE_BY_GAME[g]);
+  const unauthored = [...new Set(enabled)].filter((g) => !AUTHORED_SCENES.includes(g));
   assert.deepEqual(
     unauthored,
     [],
-    `장면 없는 제스처 ${unauthored.join(", ")}가 쓰이고 있다 — 그 게임은 시연이 조용히 안 뜬다`,
+    `장면 없는 제스처 ${unauthored.join(", ")}가 켜져 있다 — 그 게임은 시연이 조용히 안 뜬다`,
   );
+});
+
+test("징검다리는 **되돌아가지 않는다** — 1차 설계의 순간이동 사고 방지", () => {
+  // 편집장 "박자는 이게 시연이 이상해". 원인: 발판 둘 + 3회 반복이라 주기마다 주인공이
+  // 출발점으로 순간이동했다 — 아이 눈엔 앞으로가 아니라 **뒤로 튕기는** 그림이었다.
+  let prev = -Infinity;
+  for (let i = 0; i <= 200; i++) {
+    const x = demoBeatHeroAt(i / 200).x;
+    assert.ok(x >= prev - 1e-9, `act=${i / 200}에서 주인공이 뒤로 갔다(${prev} → ${x})`);
+    prev = x;
+  }
+  // 끝에는 마지막 발판에 도착해 있어야 한다 — 중간에 멈추면 "건넜다"가 아니다
+  assert.equal(Math.round(demoBeatHeroAt(1).x), DEMO_BEAT_PADS[DEMO_BEAT_PADS.length - 1]);
+});
+
+test("톡 하는 순간이 화면에 있다 — 빛이 돌에 앉을 때 파문이 터진다", () => {
+  // 1차엔 이게 **없어서** 빛과 주인공만 움직이는 = 저절로 굴러가는 장면이 됐다.
+  const landings = [];
+  for (let i = 0; i <= 400; i++) {
+    const l = demoBeatLightAt(i / 400).landing;
+    if (l > 0) landings.push(i / 400);
+  }
+  assert.ok(landings.length > 0, "파문이 한 번도 안 터진다 — '네가 누른다'는 신호가 없다");
+  // 주인공은 빛보다 뒤 — 톡(원인)이 건너감(결과)보다 먼저다
+  const firstLand = landings[0];
+  assert.ok(
+    demoBeatHeroAt(firstLand).x < demoBeatLightAt(firstLand).x + 1e-6,
+    "주인공이 빛을 앞질렀다 — 결과가 원인보다 먼저 온다",
+  );
+});
+
+test("문구는 저작된 장면마다 있고, 짧다", () => {
+  for (const g of AUTHORED_SCENES) {
+    const copy = DEMO_COPY[g];
+    assert.ok(copy && copy.length > 0, `${g}에 문구가 없다 — 편집장 "모든 시연에 문구"`);
+    assert.ok(copy.length <= 12, `${g} 문구가 ${copy.length}자 — 화면에 오래 두고 읽힐 길이가 아니다`);
+  }
+  // 장면이 없는 제스처는 문구도 비어 있다(안 뜨는 장면에 말만 남기지 않는다)
+  assert.equal(DEMO_COPY.push, "", "장면 없는 push에 문구가 남아 있다");
 });
