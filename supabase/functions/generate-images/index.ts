@@ -20,7 +20,6 @@ import {
   safetyBlockedError,
   isSafetyBlockedError,
 } from "../_shared/geminiSafety.ts";
-import { cropToFullBleed } from "../_shared/imageFullBleedCrop.ts";
 import {
   getImageModelUrl,
   PAGE_MODEL_PRIMARY,
@@ -401,8 +400,13 @@ serve(async (req) => {
         throw new Error("No image generated");
       }
 
-      // full-bleed 보장: Gemini가 프롬프트를 무시하고 그린 테두리/매트/둥근모서리를 결정론 크롭으로 제거
-      const fullBleedB64 = await cropToFullBleed(b64);
+      // [2026-08-13] full-bleed 크롭은 **브라우저로 이관**했다(`src/lib/fullBleedCrop.ts`).
+      // 여기서 하던 imagescript(WASM)가 모듈 로드 중 죽으면서 이 함수 전체를 사망시켰고
+      // (`docs/history/incidents/2026-08-13-…`), 동적 import로 막은 뒤에도 크롭 자체는 계속
+      // 실패해 프로덕션 표본 3/3에 흰 액자가 남았다.
+      // 판정 로직(`imageBorderDetect.ts`)은 그대로 쓰되 픽셀을 Canvas에서 읽는다 —
+      // 브라우저엔 성숙한 디코더가 이미 있어 외부 라이브러리가 필요 없다.
+      const fullBleedB64 = b64;
       console.log(`Image generated successfully with ${model}`);
       return `data:image/png;base64,${fullBleedB64}`;
     };

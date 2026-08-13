@@ -132,6 +132,7 @@ import {
   teaserReadMs,
 } from "@/lib/previewLetterTiming";
 import { startPreviewAdvance, type PreviewAdvanceHandle } from "@/lib/previewAdvance";
+import { cropFullBleed } from "@/lib/fullBleedCrop";
 import {
   prefetchTeaserNarration,
   playTeaserNarration,
@@ -1499,10 +1500,13 @@ const StoryStudio = () => {
       throw new Error(detail || `이미지 생성 실패(HTTP ${imgRes.status})`);
     }
     const imgData = await imgRes.json();
-    const url = imgData?.imageUrl;
-    if (typeof url !== "string" || url.length < 10) {
+    const rawUrl = imgData?.imageUrl;
+    if (typeof rawUrl !== "string" || rawUrl.length < 10) {
       throw new Error("이미지 응답 형식이 올바르지 않아요");
     }
+    // 🔴 **업로드 전에** 흰 액자를 지운다. 이 그림은 미리보기 **표지**가 되어 Storage에 올라가고
+    // 공유 링크로도 나간다 — 여기서 안 자르면 액자가 그대로 박제된다(사유 = lib/fullBleedCrop.ts).
+    const url = await cropFullBleed(rawUrl);
 
     // [세션 quota 수정] generate-images는 base64 dataURL(~2.4M자)을 반환 — 그대로 messages/
     // sessionStorage/DB에 실으면 5MB quota·row 폭증. 생성 즉시 Storage 업로드 → 짧은 public URL로 치환.
