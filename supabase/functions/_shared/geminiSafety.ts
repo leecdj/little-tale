@@ -24,6 +24,37 @@ export const GEMINI_SAFETY_SETTINGS = [
   { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_LOW_AND_ABOVE" },
 ] as const;
 
+/**
+ * 안전 차단 에러의 메시지 접두어.
+ *
+ * ⚠️ 이 문자열은 **계약**이다 — Edge가 던지고, Edge의 폴백 분기가 읽고, HTTP 본문의 `error`로
+ * 나가 프런트 재시도 루프가 다시 읽는다(`PreviewStory.tsx`). 바꾸면 세 곳을 함께 바꿔야 한다.
+ */
+export const SAFETY_BLOCKED_PREFIX = "SAFETY_BLOCKED";
+
+/** `SAFETY_BLOCKED: <사유>` 형태의 에러를 만든다. 던지는 쪽은 전부 이 팩토리를 쓴다. */
+export function safetyBlockedError(reason?: string): Error {
+  return new Error(`${SAFETY_BLOCKED_PREFIX}: ${reason ?? "unspecified"}`);
+}
+
+/**
+ * 이 에러가 안전 차단인가 — **재시도 금지 클래스**를 가르는 판정.
+ *
+ * ## 왜 있는가 (CS-P0-001)
+ *
+ * 안전 차단은 모델이 우리에게 보내는 **판정 신호**지 일시적 장애가 아니다. 그런데 폴백·재시도
+ * 경로가 이것을 네트워크 오류와 구분하지 않아 같은 프롬프트를 다시 쐈다. 게다가 "폴백"은 다른
+ * 모델로의 우회가 아니다 — `imageModels.ts`의 PRIMARY와 FALLBACK이 **같은 모델**이라 순수
+ * 중복 호출이었다. 프런트 재시도까지 곱하면 한 페이지에 최대 24회다.
+ *
+ * 그게 왜 나쁜가: ① 신호를 무시한다 ② 생성이 확률적이라 **재시도가 많을수록 언젠가 통과**할 수
+ * 있어 차단을 우회하는 구조가 된다 ③ 이미지 1장 58원 × 24 = 건당 최대 1,392원의 순수 낭비.
+ */
+export function isSafetyBlockedError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  return message.startsWith(SAFETY_BLOCKED_PREFIX);
+}
+
 /** 안전 필터에 의한 차단인지 판정한 결과. `blocked=false`면 일반 실패(빈 응답·모델 오류 등). */
 export interface SafetyBlock {
   blocked: boolean;

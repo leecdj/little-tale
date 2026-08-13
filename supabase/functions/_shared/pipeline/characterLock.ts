@@ -13,7 +13,7 @@
  */
 
 import type { PortraitAppearance } from "../pipelineTypes.ts";
-import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock } from "../geminiSafety.ts";
+import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock, safetyBlockedError } from "../geminiSafety.ts";
 
 // ─── Vision API 외모 추출 ────────────────
 
@@ -101,7 +101,7 @@ export async function extractCharacterAppearance(
         const safety = detectSafetyBlock(result);
         if (safety.blocked) {
           console.warn(`[characterLock] SAFETY BLOCK stage=${safety.stage} reason=${safety.reason}`);
-          throw new Error(`SAFETY_BLOCKED: ${safety.reason}`);
+          throw safetyBlockedError(safety.reason);
         }
         throw new Error('No text in Vision API response');
       }

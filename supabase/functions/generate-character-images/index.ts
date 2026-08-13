@@ -13,7 +13,12 @@ import {
 import { extractCharacterAppearance } from "../_shared/pipeline/characterLock.ts";
 import type { PortraitAppearance } from "../_shared/pipelineTypes.ts";
 import { fetchWithRetry } from "../_shared/fetchWithRetry.ts";
-import { GEMINI_SAFETY_SETTINGS, detectSafetyBlock } from "../_shared/geminiSafety.ts";
+import {
+  GEMINI_SAFETY_SETTINGS,
+  detectSafetyBlock,
+  safetyBlockedError,
+  isSafetyBlockedError,
+} from "../_shared/geminiSafety.ts";
 import { sanitizeFreeText, sanitizeName } from "../_shared/userTextGuard.ts";
 
 interface CharacterInput {
@@ -293,7 +298,7 @@ ${styleHint}
       const safety = detectSafetyBlock(data);
       if (safety.blocked) {
         console.warn(`[generate-character-images] SAFETY BLOCK (${model}) stage=${safety.stage} reason=${safety.reason}`);
-        throw new Error(`SAFETY_BLOCKED: ${safety.reason}`);
+        throw safetyBlockedError(safety.reason);
       }
       console.error(`No inline image in response (${model}):`, JSON.stringify(data).substring(0, 500));
       throw new Error("No image generated");
@@ -306,6 +311,14 @@ ${styleHint}
   try {
     return await callGeminiAPI(CHARACTER_MODEL_PRIMARY);
   } catch (primaryError) {
+    // [CS-P0-001] 안전 차단은 재시도 금지 클래스 — 사유는 `geminiSafety.isSafetyBlockedError` 주석.
+    if (isSafetyBlockedError(primaryError)) {
+      console.warn(
+        `[generate-character-images] 안전 차단 — 폴백 재호출을 건너뛴다:`,
+        primaryError instanceof Error ? primaryError.message : String(primaryError),
+      );
+      throw primaryError;
+    }
     console.warn(
       `Primary model (${CHARACTER_MODEL_PRIMARY}) failed, falling back to ${FALLBACK_MODEL}:`,
       primaryError instanceof Error ? primaryError.message : String(primaryError),
@@ -317,6 +330,33 @@ ${styleHint}
       throw fallbackError;
     }
   }
+}
+
+/**
+ * Vision 외형 추출 실패를 **원인별로 구분해** 기록한다. (CS-P0-003)
+ *
+ * ## 왜 구분해야 하는가
+ *
+ * 여기서 나오는 `appearance`가 `StoryBible.visualAnchor.appearance`가 되고, 그게 비면
+ * `pageLockSection.ts`의 CHARACTER LOCK 블록이 이미지 프롬프트에 주입되지 않는다 —
+ * **절대룰 #8이 지키라고 명시한 바로 그 경로**다.
+ *
+ * 그런데 실패해도 아이 화면엔 초상이 **정상적으로 뜬다.** 문제는 그다음 15장에서 캐릭터가
+ * 페이지마다 달라진다는 것이고, 부모는 "AI가 원래 그렇지"로 읽는다. 즉 **제품의 1번 차별점이
+ * 실패했는데 실패한 줄 모르는** 상태였다. 게다가 안전 차단·모델 장애·JSON 결손이 전부 `null`
+ * 하나로 뭉개져 원인 구분조차 불가능했다.
+ *
+ * ⚠️ 이 함수는 **기록만** 한다. 카운터·경보로 잇는 것은 CS-P0-002(스테이지 신설, 마이그레이션
+ *    동반)의 몫이다. 그때 아래 `kind`를 그대로 스테이지 축으로 쓴다.
+ */
+function noteAppearanceFailure(idx: number, err: unknown): null {
+  const kind = isSafetyBlockedError(err) ? "safety_blocked" : "generic";
+  // 마커를 고정 문자열로 둔다 — 운영자가 로그에서 이 한 줄만 grep하면 차별점 소실을 셀 수 있다.
+  console.error(
+    `[CHARACTER_LOCK_LOST] kind=${kind} variant=${idx} — CHARACTER LOCK이 비어 후속 페이지 일관성이 깨진다:`,
+    err instanceof Error ? err.message : String(err),
+  );
+  return null;
 }
 
 serve(async (req) => {
@@ -370,10 +410,7 @@ serve(async (req) => {
       const idx = clampCharacterStyleVariantIndex(variantIndex);
       const image = await generateImageWithOpenAI(visualPrompt, styleVariations[idx], GEMINI_API_KEY);
       const appearance = await extractCharacterAppearance(image, characterName, GEMINI_API_KEY)
-        .catch((err) => {
-          console.error(`Appearance extraction failed for variant ${idx}:`, err);
-          return null;
-        });
+        .catch((err) => noteAppearanceFailure(idx, err));
       return new Response(
         JSON.stringify({ image, index: idx, appearance }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
@@ -408,10 +445,7 @@ serve(async (req) => {
     const appearances: (PortraitAppearance | null)[] = await Promise.all(
       images.map((url, idx) =>
         extractCharacterAppearance(url, characterName, GEMINI_API_KEY)
-          .catch((err) => {
-            console.error(`Appearance extraction failed for variant ${idx}:`, err);
-            return null;
-          }),
+          .catch((err) => noteAppearanceFailure(idx, err)),
       ),
     );
 
