@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { WARNING_STAGES, severityOf } from "./alertPolicy.ts";
+import { WARNING_STAGES, severityOf, alertHeadline } from "./alertPolicy.ts";
 
 // ── 이 파일이 잠그는 것 (CS-P0-002) ─────────────────────────────────────────
 // `SAFETY_BLOCKED`는 3곳에서 throw되는데 **소비부가 0건**이었다. 부적절한 요청이 실제로
@@ -19,6 +19,18 @@ const read = (rel: string) => readFileSync(join(here, rel), "utf8");
 test("스테이지가 warning으로 등록돼 있다 (info면 Slack이 조용하다)", () => {
   assert.ok((WARNING_STAGES as readonly string[]).includes("err_safety_blocked"));
   assert.equal(severityOf("err_safety_blocked"), "warning");
+});
+
+test("🔴 Slack 문구가 사람 말이다 — 라벨이 없으면 '스테이지명 발생'이 그대로 나간다", () => {
+  const line = alertHeadline("err_safety_blocked", 3);
+  assert.equal(
+    line.includes("err_safety_blocked"),
+    false,
+    `라벨 미등록 — 받는 사람이 못 읽는다: ${line}`,
+  );
+  // 받는 사람이 조치를 정할 수 있어야 한다. 부적절한 입력과 필터 오차단은 조치가 정반대다.
+  assert.match(line, /안전/);
+  assert.match(line, /3명/, "규모를 같이 보여준다");
 });
 
 test("이름이 `err_` 로 시작한다 — 에러 피드 WHERE 필터에 자동으로 걸리기 위해서다", () => {

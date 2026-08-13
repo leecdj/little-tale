@@ -81,6 +81,9 @@ export function alertHeadline(stage: string, count: number): string {
     err_book: "책 생성이 실패하고 있습니다",
     budget_img_90: "그림 예산 90% 도달 — 오늘 안에 막힐 수 있습니다",
     budget_img_100: "그림 예산 100% — 지금 그림 생성이 실패 중입니다",
+    // [CS-P0-002] 받는 사람이 **무엇을 해야 하는지** 알 수 있게 쓴다. "안전 차단 발생"만으로는
+    // 그게 부적절한 입력인지 필터 오차단인지 구분이 안 되고, 둘은 조치가 정반대다.
+    err_safety_blocked: "AI가 안전을 이유로 그림 생성을 거부했습니다 — 입력이 부적절했거나 필터가 헛짚은 것입니다",
   };
   const what = label[base] ?? `${base} 발생`;
   return `${what} (오늘 ${count}명)`;
