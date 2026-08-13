@@ -12,7 +12,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "fs";
+import { readFileSync, readdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import {
@@ -26,6 +26,26 @@ import {
 } from "./alertPolicy.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+
+/**
+ * `admin_error_feed`를 **가장 나중에 정의한** 마이그레이션의 내용을 돌려준다.
+ *
+ * ⚠️ 종전엔 파일명을 하드코딩했다(`20260804000000_admin_dashboard.sql`). 함수를 새 마이그레이션에서
+ *    `CREATE OR REPLACE`로 교체하는 순간 이 가드는 **실제로 적용된 정의가 아니라 낡은 파일**을
+ *    검사하게 되고, 화면과 Slack이 갈려도 통과한다. 파일명이 시간순이므로 마지막 정의를 찾는다.
+ *    (2026-08-13 CS-P0-002에서 실제로 교체가 일어나 이 함정이 드러났다.)
+ */
+function latestErrorFeedSql(): string {
+  const dir = join(repoRoot, "supabase", "migrations");
+  const hit = readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .reverse()
+    .map((f) => readFileSync(join(dir, f), "utf8"))
+    .find((sql) => sql.includes("FUNCTION public.admin_error_feed"));
+  if (!hit) throw new Error("admin_error_feed를 정의한 마이그레이션을 찾지 못했다");
+  return hit;
+}
 
 test("[경보] critical은 첫 한 명부터 부른다 — 결제·로그인은 1건도 사고다", () => {
   assert.equal(shouldAlert("err_payment", 1), true);
@@ -76,10 +96,7 @@ test("[경보] 문구는 원인이 아니라 **무엇이 막혔는지**를 앞�
 });
 
 test("🔴 [동기화] 심각도 분류가 admin_error_feed SQL과 같다 — 화면과 Slack이 갈리면 안 된다", () => {
-  const sql = readFileSync(
-    join(repoRoot, "supabase", "migrations", "20260804000000_admin_dashboard.sql"),
-    "utf8",
-  );
+  const sql = latestErrorFeedSql();
   // admin_error_feed의 CASE 두 줄을 뽑아 목록을 비교한다.
   const critLine = sql.match(/THEN 'critical'/) ? sql.slice(0, sql.indexOf("THEN 'critical'")) : "";
   const warnLine = sql.match(/THEN 'warning'/) ? sql.slice(0, sql.indexOf("THEN 'warning'")) : "";

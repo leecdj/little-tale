@@ -20,6 +20,7 @@ import {
   isSafetyBlockedError,
 } from "../_shared/geminiSafety.ts";
 import { sanitizeFreeText, sanitizeName } from "../_shared/userTextGuard.ts";
+import { bumpFunnel } from "../_shared/funnelCounter.ts";
 
 interface CharacterInput {
   name: string;
@@ -317,6 +318,9 @@ ${styleHint}
         `[generate-character-images] 안전 차단 — 폴백 재호출을 건너뛴다:`,
         primaryError instanceof Error ? primaryError.message : String(primaryError),
       );
+      // [CS-P0-002] 초상은 순화 대체가 없다(순화된 캐릭터는 아이가 만든 캐릭터가 아니다).
+      // 그래서 차단 = 곧 실패이고, 여기서 바로 센다.
+      bumpFunnel("err_safety_blocked");
       throw primaryError;
     }
     console.warn(
@@ -350,12 +354,18 @@ ${styleHint}
  *    동반)의 몫이다. 그때 아래 `kind`를 그대로 스테이지 축으로 쓴다.
  */
 function noteAppearanceFailure(idx: number, err: unknown): null {
-  const kind = isSafetyBlockedError(err) ? "safety_blocked" : "generic";
+  const safety = isSafetyBlockedError(err);
+  const kind = safety ? "safety_blocked" : "generic";
   // 마커를 고정 문자열로 둔다 — 운영자가 로그에서 이 한 줄만 grep하면 차별점 소실을 셀 수 있다.
   console.error(
     `[CHARACTER_LOCK_LOST] kind=${kind} variant=${idx} — CHARACTER LOCK이 비어 후속 페이지 일관성이 깨진다:`,
     err instanceof Error ? err.message : String(err),
   );
+  // [CS-P0-002] Vision 안전 차단도 같은 스테이지로 센다. 결과(차별점 소실)는 다르지만
+  // 질문은 하나다 — "오늘 안전 차단이 몇 건 있었나". 결과 구분은 위 로그 마커가 한다.
+  // ⚠️ 일반 실패(모델 장애·JSON 결손)는 세지 않는다. 그걸 섞으면 이 카운터가
+  //    "안전 신호"가 아니라 "Vision 실패율"이 되어 경보의 의미가 바뀐다.
+  if (safety) bumpFunnel("err_safety_blocked");
   return null;
 }
 

@@ -25,8 +25,16 @@ export type AlertSeverity = "critical" | "warning" | "info";
 /** 돈과 계정이 막힌 것 — 밤이어도 알아야 한다. */
 export const CRITICAL_STAGES = ["err_login", "err_payment", "budget_img_100"] as const;
 
-/** 사용자가 나쁜 경험을 했지만 매출 경로는 살아 있다 — 아침에 알아도 된다. */
-export const WARNING_STAGES = ["err_image", "err_book", "budget_img_90"] as const;
+/**
+ * 사용자가 나쁜 경험을 했지만 매출 경로는 살아 있다 — 아침에 알아도 된다.
+ *
+ * `err_safety_blocked` [CS-P0-002]: 모델이 안전을 이유로 생성을 거부한 건.
+ * 부적절한 요청이 실제로 들어왔다는 **유일한 증거**인데 종전엔 console.warn에서 끝나
+ * 아무에게도 도달하지 않았다. 그렇다고 critical(1건부터 밤에 깨움)로 두면 오차단 하나에
+ * 새벽에 깨는 구조가 된다 — 우리 이야기엔 어두운 동굴·늑대 같은 정상 위기 비트가 있다.
+ * ⚠️ 발생률을 한 번도 측정한 적이 없다. 런칭 후 노이즈로 판명되면 임계를 올린다.
+ */
+export const WARNING_STAGES = ["err_image", "err_book", "budget_img_90", "err_safety_blocked"] as const;
 
 /** 심각도별 알림 임계(그 날의 누적 세션 수). 이 값에 **정확히 닿을 때만** 보낸다. */
 export const ALERT_THRESHOLDS: Record<Exclude<AlertSeverity, "info">, readonly number[]> = {
@@ -73,6 +81,9 @@ export function alertHeadline(stage: string, count: number): string {
     err_book: "책 생성이 실패하고 있습니다",
     budget_img_90: "그림 예산 90% 도달 — 오늘 안에 막힐 수 있습니다",
     budget_img_100: "그림 예산 100% — 지금 그림 생성이 실패 중입니다",
+    // [CS-P0-002] 받는 사람이 **무엇을 해야 하는지** 알 수 있게 쓴다. "안전 차단 발생"만으로는
+    // 그게 부적절한 입력인지 필터 오차단인지 구분이 안 되고, 둘은 조치가 정반대다.
+    err_safety_blocked: "AI가 안전을 이유로 그림 생성을 거부했습니다 — 입력이 부적절했거나 필터가 헛짚은 것입니다",
   };
   const what = label[base] ?? `${base} 발생`;
   return `${what} (오늘 ${count}명)`;
