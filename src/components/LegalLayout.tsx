@@ -13,9 +13,18 @@ import { LEGAL_EFFECTIVE_DATE } from "@/lib/legalVersion";
 interface LegalLayoutProps {
   title: string;
   children: ReactNode;
+  /**
+   * 시행일 줄을 띄울지. 기본 true(약관·처리방침).
+   *
+   * 🔴 판매 상품 안내는 false다 — "시행일"은 **약관의 효력 발생일**을 뜻하는 말이라,
+   *    상품 페이지에 붙으면 "이 가격이 그날부터 유효하다"로 읽힌다. 게다가 값이
+   *    `LEGAL_VERSION`에 묶여 있어 약관을 개정하면 상품 안내 날짜가 같이 움직인다 —
+   *    둘은 아무 관계가 없다.
+   */
+  showEffectiveDate?: boolean;
 }
 
-export const LegalLayout = ({ title, children }: LegalLayoutProps) => {
+export const LegalLayout = ({ title, children, showEffectiveDate = true }: LegalLayoutProps) => {
   const navigate = useNavigate();
 
   return (
@@ -32,7 +41,9 @@ export const LegalLayout = ({ title, children }: LegalLayoutProps) => {
         <h1 className="text-2xl font-bold tracking-tight text-foreground break-keep sm:text-3xl">
           {title}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">시행일: {LEGAL_EFFECTIVE_DATE}</p>
+        {showEffectiveDate && (
+          <p className="mt-2 text-sm text-muted-foreground">시행일: {LEGAL_EFFECTIVE_DATE}</p>
+        )}
 
         <div className="mt-8 space-y-8 text-[15px] leading-[1.8] text-foreground/90 break-keep">
           {children}

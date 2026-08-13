@@ -59,6 +59,13 @@ export const Footer = () => {
         {/* 법정 문서 링크 — 전자상거래법상 약관·처리방침은 이용자가 쉽게 찾을 수 있어야 한다.
             Footer가 전역이므로 이 링크가 전 정보성 페이지의 접근 경로가 된다. */}
         <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
+          {/* 🔴 판매 상품 안내 — 전자상거래법 제13조(거래조건 표시)의 접근 경로이자
+              결제대행사 심사가 확인하는 상품 페이지다. 링크를 빼면 그 페이지로 갈 길이 없다
+              (2026-08-13 랜딩 블록 → 전용 페이지 이관). */}
+          <Link to="/product" className="text-secondary/90 underline underline-offset-2 hover:text-secondary">
+            판매 상품 안내
+          </Link>
+          <span aria-hidden className="text-secondary/30">|</span>
           <Link to="/terms" className="text-secondary/90 underline underline-offset-2 hover:text-secondary">
             이용약관
           </Link>

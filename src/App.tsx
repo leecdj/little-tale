@@ -103,6 +103,8 @@ const GoodsShop = lazyRoute(() => import("./pages/GoodsShop"));
 const ResetPassword = lazyRoute(() => import("./pages/ResetPassword"));
 const PrivacyPolicy = lazyRoute(() => import("./pages/PrivacyPolicy"));
 const Terms = lazyRoute(() => import("./pages/Terms"));
+/* 판매 상품 안내 — 약관·처리방침과 같은 성격(푸터에서 들어가는 고지 문서)이라 같은 취급. */
+const ProductInfo = lazyRoute(() => import("./pages/ProductInfo"));
 const DesignPreview = lazyRoute(() => import("./pages/DesignPreview"));
 const PaymentSuccess = lazyRoute(() => import("./pages/PaymentSuccess"));
 const PaymentFail = lazyRoute(() => import("./pages/PaymentFail"));
@@ -228,6 +230,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<Terms />} />
+              <Route path="/product" element={<ProductInfo />} />
               {/* [감사 C-3] 폴백은 RouteFallback(브랜드 로딩) — Suspense가 잠깐이라도 비면 흰 화면 재발.
                   게이트 집행은 StoryStudioRoute 안(위 주석) — Suspense도 거기서 감싼다. */}
               <Route path="/story-studio/:id?" element={<StoryStudioRoute />} />
