@@ -150,6 +150,41 @@ export function kFactorVerdict(k: number | null): Verdict {
   if (k >= 0.2) return 'ok';
   return 'bad';
 }
+/**
+ * 게임 진입 지표 — **아이가 조작을 시작했는가**.
+ *
+ * 편집장 피드백(2026-08-13) "게임에 진입할 때 뭘 해야 할지 몰라 당황스럽다"에 대응해
+ * 온보딩 큐를 고치고 진입 시연을 붙였는데, 효과를 판정할 수단이 계기판에 없었다.
+ * (지금까지는 Supabase 콘솔에 SQL을 붙여넣어야 볼 수 있었다 — 매번 할 일이 아니다.)
+ *
+ * ⚠️ `started`가 분모다. **`cleared`는 분모로 못 쓴다** — 셸의 45초 상한 때문에
+ *    아무것도 안 하고 있던 판도 `cleared`로 들어온다. 그게 이 지표가 생긴 이유다.
+ */
+export interface GameFunnel {
+  started: number;
+  first_input: number;
+  input_late: number;
+  skipped: number;
+  cleared: number;
+  error_skipped: number;
+}
+export const fetchGameFunnel = (r: Range) => call<GameFunnel>('admin_game_funnel', args(r, false));
+
+/**
+ * 조작 개시율 판정 — "게임이 뜬 아이 중 몇 %가 손을 댔나".
+ *
+ * 문턱 근거: 시연·큐가 통한다면 대다수가 만져야 한다. 절반이 손도 못 대면 진입 안내가
+ * 실패한 것이고, 8할이면 통한 것으로 본다. **표본이 적으면 판정하지 않는다** —
+ * 게임은 책 한 권에 1회뿐이라 초기엔 분모가 아주 작다(0/0을 "나쁨"으로 읽으면 오진).
+ */
+export function inputStartVerdict(f: GameFunnel | null): Verdict {
+  if (!f || f.started < 20) return 'unknown';
+  const rate = f.first_input / f.started;
+  if (rate >= 0.8) return 'good';
+  if (rate >= 0.5) return 'ok';
+  return 'bad';
+}
+
 export const fetchThemeStats   = (days: number) => call<ThemeRow[]>('admin_theme_stats', { p_days: days });
 export const fetchUnitEconomics = (days: number) => call<UnitEconomics>('admin_unit_economics', { p_days: days });
 
