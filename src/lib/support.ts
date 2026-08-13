@@ -29,12 +29,24 @@ export const SUPPORT_EMAIL = BUSINESS_INFO.email;
  */
 export const KAKAO_CHAT_URL = `${BUSINESS_INFO.kakaoChannelUrl}/chat`;
 
-export type SupportTopic = "refund" | "payment" | "general";
+/**
+ * `content` = 동화책 내용 신고. (TRU-P0-001 · CS-P0-006 · CS-P0-008)
+ *
+ * ## 왜 별도 topic인가
+ * 부모가 무서운 그림을 봤을 때 지금 할 수 있는 일은 **책장이나 푸터까지 나가서 이메일 주소를
+ * 찾는 것**뿐이었다(3클릭 초과). 대부분은 신고 대신 환불과 이탈을 고른다.
+ *
+ * 신고는 클레임 창구가 아니라 **불안의 배출구**다 — 있는 것만으로 "이 회사는 이런 일이
+ * 생길 수 있다는 걸 알고 대비했다"는 신호가 된다. 그리고 생성 이미지를 기계가 검사하는
+ * 계층이 0인 지금(편집장 결정 D3-A), **사람 신고가 유일한 마지막 방어선**이다.
+ */
+export type SupportTopic = "refund" | "payment" | "general" | "content";
 
 const SUBJECT: Record<SupportTopic, string> = {
   refund: "[리틀테일] 환불 문의",
   payment: "[리틀테일] 결제 문의",
   general: "[리틀테일] 문의",
+  content: "[리틀테일] 동화책 내용 신고",
 };
 
 /**
@@ -44,9 +56,35 @@ const SUBJECT: Record<SupportTopic, string> = {
  * ⚠️ 아이 이름을 넣지 않는다. 메일은 제3자(메일 사업자)를 거치고 스레드로 보존되므로
  *    아동 개인정보를 실어 보낼 이유가 없다 — 주문 조회엔 **가입 이메일**이면 충분하다.
  */
-function buildBody(accountEmail?: string | null, storyTitle?: string | null): string {
+function buildBody(
+  accountEmail?: string | null,
+  storyTitle?: string | null,
+  topic?: SupportTopic,
+  storyId?: string | null,
+  pageNumber?: number | null,
+): string {
   const account = accountEmail?.trim() || "";
   const title = storyTitle?.trim() || "";
+
+  if (topic === "content") {
+    /**
+     * 신고 본문은 **우리가 그 페이지를 찾을 수 있는 최소 정보**만 담는다.
+     * 🔴 storyId는 랜덤 UUID라 PII가 아니다. 반대로 **아이 이름은 절대 싣지 않는다** —
+     *    메일은 제3자(메일 사업자)를 거쳐 스레드로 보존되고, 신고 처리에 아이 이름은 불필요하다.
+     * 자유 서술은 마지막 한 줄뿐이다. 이 제품은 자유 입력 표면을 좁게 유지하는 것이 설계이고,
+     * 신고 창구가 그 원칙을 뚫는 구멍이 되면 안 된다.
+     */
+    return [
+      "이상하게 느끼신 부분을 알려주세요. 확인하고 고치겠습니다.",
+      "",
+      `· 책 번호: ${storyId?.trim() || ""}`,
+      `· 책 제목: ${title}`,
+      `· 몇 번째 장인가요: ${typeof pageNumber === "number" ? `${pageNumber}장` : ""}`,
+      "· 무엇이 이상했나요 (예: 그림이 무섭다 / 글이 이상하다):",
+      "",
+    ].join("\n");
+  }
+
   return [
     "아래를 채워 보내 주시면 더 빨리 도와드릴 수 있어요.",
     "",
@@ -65,9 +103,15 @@ export function supportMailtoUrl(input?: {
   topic?: SupportTopic;
   accountEmail?: string | null;
   storyTitle?: string | null;
+  /** `content` 신고 전용 — 어느 책인지 찾기 위한 랜덤 UUID(PII 아님). */
+  storyId?: string | null;
+  /** `content` 신고 전용 — 몇 번째 장인지. */
+  pageNumber?: number | null;
 }): string {
   const topic = input?.topic ?? "general";
   const subject = encodeURIComponent(SUBJECT[topic]);
-  const body = encodeURIComponent(buildBody(input?.accountEmail, input?.storyTitle));
+  const body = encodeURIComponent(
+    buildBody(input?.accountEmail, input?.storyTitle, topic, input?.storyId, input?.pageNumber),
+  );
   return `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 }

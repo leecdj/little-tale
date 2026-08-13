@@ -16,6 +16,7 @@ import HTMLFlipBook from "react-pageflip";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandFace } from "@/components/ui/BrandFace";
+import { supportMailtoUrl } from "@/lib/support";
 import {
   ImagePage,
   TextPage,
@@ -238,6 +239,16 @@ const SharedStory = () => {
             우리 아이 동화책 만들기
           </Button>
         </div>
+
+        {/* [TRU-P0-001] 신고 경로 — 공유로 받은 사람도 이상한 부분을 알릴 수 있어야 한다.
+            ⚠️ 아이 화면에 빨간 "신고" 버튼을 두지 않는다(아이가 누르는 장난감이 된다).
+               부모 어휘("이상한 부분")로 쓰고 시각적으로 작게 — 설계 = patches/TRU-P0-001.md. */}
+        <a
+          href={supportMailtoUrl({ topic: "content", storyTitle: book.title })}
+          className="mb-8 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        >
+          이 책에 이상한 부분이 있나요?
+        </a>
       </main>
     </div>
   );

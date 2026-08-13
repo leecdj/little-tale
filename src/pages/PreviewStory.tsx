@@ -102,6 +102,7 @@ import { shareButtonLabel, canNativeShare } from "@/lib/shareButtonLabel";
 import { cn } from "@/lib/utils";
 import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
+import { supportMailtoUrl } from "@/lib/support";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
@@ -3395,6 +3396,29 @@ const PreviewStory = () => {
 
             {isMobile && storyPages.length > 0 && <div className="h-[4.75rem]" aria-hidden />}
           </div>
+
+          {/* [TRU-P0-001 · CS-P0-006] 신고 경로 — **그림을 보는 바로 이 화면**에서 1클릭.
+              생성 이미지를 기계가 검사하는 계층이 0인 지금(편집장 결정 D3-A), 사람이 알려주는
+              것이 마지막 방어선이다. 종전엔 푸터까지 나가 이메일을 눈으로 찾아야 했다(3클릭 초과).
+
+              ⚠️ 무료·유료 모두에 렌더한다 — 무료 미리보기에서도 아이는 그림을 본다.
+              ⚠️ 빨간 "신고" 버튼을 쓰지 않는다: 아이가 누르는 장난감이 된다. 부모 어휘로 작게.
+              `short:hidden` = 가로 폰 읽기 화면은 책·읽어주기만 남기는 기존 규칙을 따른다. */}
+          {storyPages.length > 0 && (
+            <div className="mt-6 mb-24 md:mb-8 text-center short:hidden">
+              <a
+                href={supportMailtoUrl({
+                  topic: "content",
+                  storyTitle,
+                  storyId: sessionStorage.getItem("dbStoryId"),
+                  pageNumber: readStoryPage,
+                })}
+                className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              >
+                이 책에 이상한 부분이 있나요?
+              </a>
+            </div>
+          )}
 
           {/* Completion Section — 데스크탑/모바일 공통 (결제 완료 화면) */}
           {/* short(가로 폰)에서는 숨김 — 읽기 화면은 스크롤 0으로 책+읽어주기만 남긴다.
