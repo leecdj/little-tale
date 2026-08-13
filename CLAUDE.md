@@ -51,6 +51,7 @@ AI 기반 4-8세 맞춤 동화책 공동창작 서비스. Pre-launch. 상세는 
 | **의식의 흐름 요청을 계약으로** (판정·평가·구현지시·회고·우선순위·원인) | **`lane` 스킬** — user-level 단일 원본(`~/.claude/skills/lane/`), 리포에 사본 없음. §4 FULL/FAST lane과 다른 것 |
 | one-way 결정 확인·기록 | `docs/decisions/README.md` |
 | **환불 요청이 왔다 · 환불 기준·절차** | `docs/REFUND-OPS.md` — 재량 기준은 **약관에 옮겨 적지 않는다**(권리로 굳는다) |
+| **지금 뭔가 터졌다** (사이트·결제·생성 장애) | `docs/INCIDENT-RUNBOOK.md` — 30초 판단 → 확인 → 롤백 → 사용자 고지 → 사후. **원인보다 롤백이 먼저** |
 | **동화책 테마 재저작** (카드 풀 정합→직접 저작→3렌즈→게이트) | **`book-rewrite` 스킬** + 반려 원장 `docs/content/editor-review-ledger.md` |
 | companion 챗·북 저작·검수 (방법론 먼저) | `docs/content/companion-authoring-playbook.md` + `voice-bible.md` + `companion-*.md` |
 | 제품 컨텍스트 (타겟·가격·차별점·마케팅) | `docs/PRODUCT.md` |
