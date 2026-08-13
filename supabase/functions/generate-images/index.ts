@@ -28,6 +28,31 @@ import {
 } from "../_shared/imageModels.ts";
 import { isValidSceneSpec } from "../_shared/prompts/companionSceneSpec.ts";
 
+/**
+ * 안전 차단 후 **딱 한 번** 붙이는 순화 지시. (CS-P0-001)
+ *
+ * ## 왜 재시도가 아니라 순화인가
+ * 같은 프롬프트를 다시 쏘는 것은 "같은 질문을 반복해 언젠가 다른 답을 받는" 일이라
+ * 안전장치를 뚫는 도구가 된다. 순화는 **다른 질문**이다 — 위험 요소를 빼는 방향이므로
+ * 진짜 부적절한 프롬프트는 순화해도 통과하지 못하고, **오차단된 정상 장면만 되살아난다.**
+ *
+ * ## 왜 필요한가
+ * 이 제품의 이야기에는 정상적인 위기 비트가 있다(어두운 동굴·늑대·길 잃음 — `geminiSafety.ts`가
+ * 임계값을 최고로 조이지 않는 이유와 같다). 필터가 그걸 헛짚으면 아이는 이유도 모른 채
+ * 그림 없는 페이지를 본다. 순화 1회가 그 대부분을 회수한다.
+ *
+ * ⚠️ 장면 묘사만 부드럽게 만들고 **캐릭터·배경 동일성은 명시적으로 유지**시킨다 —
+ *    여기서 캐릭터가 달라지면 절대룰 #8(일관성)을 우리 손으로 깨는 셈이다.
+ */
+const SAFETY_SOFTEN_NOTE = `
+SAFETY RETRY (the previous attempt was refused by the safety filter):
+- Redraw the SAME scene with the SAME characters, outfits and setting. Do not change who is in it.
+- Soften only the mood: bright even daylight, calm friendly facial expressions, relaxed body language.
+- Remove any darkness, shadow, menace, chase, injury, or threatening posture. No teeth bared, no looming figures.
+- If a character was worried or scared, show gentle concern instead.
+- Keep it unmistakably a warm children's picture-book illustration for ages 4-8.
+`.trim();
+
 function toSafeMainCharacter(character: unknown): MainCharacter {
   const c = character as MainCharacter | undefined;
   if (c && typeof c === "object" && typeof c.name === "string" && c.name.length > 0) {
@@ -295,22 +320,26 @@ serve(async (req) => {
 
     console.log("Image prompt length:", prompt.length, "inlineRef:", attachedPortrait);
 
-    const userParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+    const baseParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
     if (inlineRef) {
-      userParts.push(inlineRef);
+      baseParts.push(inlineRef);
     }
     if (helperInlineRef) {
-      userParts.push(helperInlineRef);
+      baseParts.push(helperInlineRef);
     }
     if (helpeeInlineRef) {
-      userParts.push(helpeeInlineRef); // 순서 고정: [주인공, helper?, helpee?, text]
+      baseParts.push(helpeeInlineRef); // 순서 고정: [주인공, helper?, helpee?, text]
     }
-    userParts.push({ text: prompt });
-
     const callGeminiImageAPI = async (
       model: typeof PAGE_MODEL_PRIMARY | typeof FALLBACK_MODEL,
+      softenNote?: string,
     ): Promise<string> => {
-      console.log(`Generating image with model: ${model} (page=${pageNumber ?? type})`);
+      console.log(
+        `Generating image with model: ${model} (page=${pageNumber ?? type})${softenNote ? " [순화 재시도]" : ""}`,
+      );
+      // 참조 초상은 그대로 두고 **텍스트 파트만** 교체한다 — 순화는 장면 묘사의 문제이지
+      // 캐릭터 일관성의 문제가 아니다(절대룰 #8 경로를 건드리지 않는다).
+      const userParts = [...baseParts, { text: softenNote ? `${prompt}\n\n${softenNote}` : prompt }];
 
       const response = await fetchWithRetry(
         getImageModelUrl(model),
@@ -376,26 +405,45 @@ serve(async (req) => {
     try {
       imageUrl = await callGeminiImageAPI(PAGE_MODEL_PRIMARY);
     } catch (primaryError) {
-      // [CS-P0-001] 안전 차단은 **재시도 금지 클래스**다. 모델이 "이건 위험하다"고 판정한 것을
-      // 일시적 장애처럼 다시 쏘면 신호를 무시하는 것이고, 생성이 확률적이라 재시도가 많을수록
-      // 언젠가 통과할 수 있다(= 차단 우회 구조). 게다가 FALLBACK_MODEL은 PRIMARY와 **같은
-      // 모델**이라(`imageModels.ts`) 이 재호출은 우회조차 아니고 순수 중복 과금이다.
+      // [CS-P0-001] 안전 차단은 **같은 프롬프트 재시도 금지 클래스**다. 모델이 "이건 위험하다"고
+      // 판정한 것을 일시적 장애처럼 다시 쏘면 신호를 무시하는 것이고, 생성이 확률적이라
+      // 재시도가 많을수록 언젠가 통과할 수 있다(= 차단 우회 구조). 게다가 FALLBACK_MODEL은
+      // PRIMARY와 **같은 모델**이라(`imageModels.ts`) 그 재호출은 우회조차 아닌 중복 과금이다.
+      //
+      // 그러나 **아무것도 안 하면 오차단(false-refusal)이 곧 빈 페이지**가 된다. 이 제품의
+      // 이야기에는 정상적인 위기 비트가 있어(어두운 동굴·늑대·길 잃음) 필터가 헛짚을 수 있고,
+      // 그때 아이는 이유도 모른 채 그림 없는 페이지를 본다. 그래서 **순화본 1회**만 시도한다.
+      //
+      // ⚠️ 이게 우회가 아닌 이유: 같은 질문을 다시 하는 게 아니라 **다른 질문**을 한다.
+      //    순화는 위험 요소를 빼는 방향이라, 진짜 부적절한 프롬프트는 순화해도 통과하지 못하고
+      //    오차단된 정상 장면만 되살아난다. 실패하면 거기서 끝이다(총 2회, 종전 최대 24회).
       if (isSafetyBlockedError(primaryError)) {
         console.warn(
-          `[generate-images] 안전 차단 — 폴백 재호출을 건너뛴다:`,
+          `[generate-images] 안전 차단 — 같은 프롬프트 재시도를 건너뛰고 순화본 1회만 시도한다:`,
           primaryError instanceof Error ? primaryError.message : String(primaryError),
         );
-        throw primaryError;
-      }
-      console.warn(
-        `Primary model (${PAGE_MODEL_PRIMARY}) failed, falling back to ${FALLBACK_MODEL}:`,
-        primaryError instanceof Error ? primaryError.message : String(primaryError),
-      );
-      try {
-        imageUrl = await callGeminiImageAPI(FALLBACK_MODEL);
-      } catch (fallbackError) {
-        console.error(`Both models failed. Last error:`, fallbackError);
-        throw fallbackError;
+        try {
+          imageUrl = await callGeminiImageAPI(PAGE_MODEL_PRIMARY, SAFETY_SOFTEN_NOTE);
+          console.log(`[generate-images] 순화본으로 복구 성공 (page=${pageNumber ?? type})`);
+        } catch (softenError) {
+          console.warn(
+            `[generate-images] 순화본도 차단·실패 — 이 페이지는 그림 없이 간다:`,
+            softenError instanceof Error ? softenError.message : String(softenError),
+          );
+          // 최초 차단 사유를 던진다 — 순화본의 사유보다 원인 진단에 쓸모 있다.
+          throw primaryError;
+        }
+      } else {
+        console.warn(
+          `Primary model (${PAGE_MODEL_PRIMARY}) failed, falling back to ${FALLBACK_MODEL}:`,
+          primaryError instanceof Error ? primaryError.message : String(primaryError),
+        );
+        try {
+          imageUrl = await callGeminiImageAPI(FALLBACK_MODEL);
+        } catch (fallbackError) {
+          console.error(`Both models failed. Last error:`, fallbackError);
+          throw fallbackError;
+        }
       }
     }
 

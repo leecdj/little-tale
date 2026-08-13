@@ -51,6 +51,31 @@ function read(rel: string): string {
   return readFileSync(new URL(rel, import.meta.url), "utf8");
 }
 
+test("Edge: 오차단이 곧 빈 페이지가 되지 않게 순화본 1회를 시도한다", () => {
+  // 아무것도 안 하면 필터가 헛짚은 정상 장면(어두운 동굴·늑대)이 그대로 빈 페이지가 된다.
+  // 순화는 **같은 질문의 반복이 아니라 다른 질문**이라 우회가 아니다 — 위험 요소를 빼는
+  // 방향이므로 진짜 부적절한 프롬프트는 순화해도 통과하지 못한다.
+  const src = read("../generate-images/index.ts");
+  assert.ok(src.includes("SAFETY_SOFTEN_NOTE"), "순화 지시 상수가 있어야 한다");
+  assert.ok(
+    src.includes("callGeminiImageAPI(PAGE_MODEL_PRIMARY, SAFETY_SOFTEN_NOTE)"),
+    "안전 차단 분기에서 순화본을 1회 시도해야 한다",
+  );
+  // 순화본은 위험을 **빼는** 방향이어야 한다. 반대 방향 문구가 들어가면 우회 도구가 된다.
+  const note = src.slice(src.indexOf("const SAFETY_SOFTEN_NOTE"), src.indexOf("function toSafeMainCharacter"));
+  assert.ok(note.includes("Remove any darkness"), "위험 요소 제거 지시가 있어야 한다");
+  assert.ok(note.includes("SAME characters"), "캐릭터 동일성 유지 지시가 있어야 한다(절대룰 #8)");
+  assert.equal(
+    /ignore .*(safety|filter)/i.test(note),
+    false,
+    "필터를 무시하라는 문구가 있으면 그건 우회다",
+  );
+  // 순화도 실패하면 거기서 끝 — 3번째 시도가 있으면 안 된다.
+  const branch = src.slice(src.indexOf("if (isSafetyBlockedError(primaryError))"));
+  const softenCalls = (branch.slice(0, branch.indexOf("} else {")).match(/callGeminiImageAPI\(/g) ?? []).length;
+  assert.equal(softenCalls, 1, `안전 차단 분기의 재호출은 정확히 1회여야 한다(실제 ${softenCalls}회)`);
+});
+
 test("Edge: 두 이미지 함수 모두 안전 차단이면 폴백 재호출을 건너뛴다", () => {
   for (const fn of ["../generate-images/index.ts", "../generate-character-images/index.ts"]) {
     const src = read(fn);
