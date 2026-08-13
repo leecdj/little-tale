@@ -214,8 +214,17 @@ export const SparkleGame = memo(({ active = true, onClear, onSkip, sparkleArt, v
   }, [onClear]);
 
   const { t, popped, sparkles, clouds } = snapshot;
-  // 온보딩 큐(AI 시연·손 대신): 시작 몇 초간 첫 방울에 은은한 맥동 링 — "여길 톡" 만, 대신 안 눌러준다.
-  const pulseTarget = popped === 0 && t < 3400 ? sparkles.find((sp) => !sp.popped) : undefined;
+  /**
+   * 온보딩 큐(AI 시연·손 대신): 첫 방울에 은은한 맥동 링 — "여길 톡" 만, 대신 안 눌러준다.
+   *
+   * ## 왜 시간 제한을 뺐나 (2026-08-13 편집장 피드백 "진입할 때 뭘 해야 할지 몰라 당황스럽다")
+   * 옛 조건은 `popped === 0 && t < 3400`이었다. **아무것도 안 한 아이에게서 3.4초 뒤에
+   * 유일한 단서가 꺼진다** — 당황해서 멈춘 아이가 정확히 그 큐를 잃는 아이다.
+   * `slide`는 같은 결함으로 GAM-P0-004에서 이미 "첫 링을 켤 때까지"로 고쳐졌고 `rhythm`도
+   * "첫 탭까지"다. 그 계약을 여기로 전파한다 — 새 설계가 아니라 누락된 전파다.
+   * 능숙한 아이에겐 첫 성공이 곧바로 오므로 큐는 사실상 보이지 않는다(벌도 재촉도 아니다).
+   */
+  const pulseTarget = popped === 0 ? sparkles.find((sp) => !sp.popped) : undefined;
   // 톡 직후 화면이 살짝 밝아진다(콤보 신호)
   const sincePop = t - popAtRef.current;
   const flash = !reduced && sincePop < 140 ? (1 - sincePop / 140) * 0.16 : 0;

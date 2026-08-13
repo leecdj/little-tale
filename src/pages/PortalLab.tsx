@@ -124,6 +124,9 @@ const PortalLab = () => {
           portalVariant={variant}
           /* 🔴 랩 플레이는 집계하지 않는다 — 완주율은 아이의 진짜 플레이만 담아야 한다 */
           countTelemetry={false}
+          /* 진입 시연은 **일부러 안 켠다**(introGesture 기본값 null). 이 랩의 용도는 포털 시안
+             비교인데, 포털 뒤에 1.8초 시연이 끼면 시안 간 체감 길이가 오염된다.
+             시연 판정은 /play(GameDemo)에서 한다. 누락이 아니라 결정이다. */
           onContinue={() => {
             setEntered(null);
             setRunKey((k) => k + 1);

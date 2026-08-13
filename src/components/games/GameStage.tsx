@@ -69,9 +69,17 @@ import { PORTAL_MS, PORTAL_REDUCED_MS, PORTAL_POOL_MS, PORTAL_SNAP_MS, PORTAL_CL
 import { motePositions } from "./portalMotes";
 import { PortalVariantFx } from "./PortalVariantFx";
 import { DEFAULT_PORTAL_VARIANT, type PortalVariant } from "./portalVariants";
+import { GameIntroDemo } from "./GameIntroDemo";
+import { shouldShowIntroDemo, type DemoGesture } from "./introDemo";
 
 
-export type GameStagePhase = "portal" | "play" | "clear";
+/**
+ * `demo` — 포털이 걷힌 뒤, 아이 차례 직전에 조작을 한 번 보여주는 구간(1.8초).
+ *   게임 세상은 이미 보이지만 **아직 돌지 않는다**(`active=false` 유지) — AI가 판을 대신
+ *   플레이하지 않으므로 아이의 진행은 언제나 0에서 시작한다(2026-07-23 폐기 판정 준수).
+ *   `introGesture`가 없으면 이 단계는 통째로 건너뛴다. 계약은 `introDemo.ts`.
+ */
+export type GameStagePhase = "portal" | "demo" | "play" | "clear";
 
 /**
  * 게임 컴포넌트가 지켜야 할 계약. 어떤 게임이든 이것만 지키면 무대에 올라간다.
@@ -131,6 +139,13 @@ type GameStageProps = {
   characterSrc?: string;
   /** 올릴 게임 — registry가 슬롯의 GameId로 고른다 */
   game: React.ComponentType<GameComponentProps>;
+  /**
+   * 진입 시연에서 보여줄 제스처(선택). **없으면 시연 단계 자체가 없다** — 포털이 걷히면 곧바로 플레이.
+   * 값은 `introDemo.ts`의 `introGestureFor(gameId)`가 정한다(시범 범위 allowlist 포함).
+   * ⚠️ 여기 프롭으로 받는 이유: 셸은 `GameId`가 아니라 이미 고른 **컴포넌트**를 받으므로
+   *    게임 종류를 스스로 알 수 없다. `clearTone`과 같은 패턴이다.
+   */
+  introGesture?: DemoGesture | null;
   /** 조합별 장애물 아트 오버라이드(선택) — 게임 컴포넌트로 전달된다 */
   obstacleArt?: ObstacleArt;
   /** 유인 게임의 대상·먹이 아트(선택) — 게임 컴포넌트로 전달된다 */
@@ -260,7 +275,7 @@ function portalOrigin(from?: { x: number; y: number; w: number; h: number }): { 
 
 export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, sparkleArt, rhythmArt,
   echoArt, catchArt, leafArt, slideArt, variantParams, clearTone = "celebrate", onContinue, portalCard,
-  portalVariant = DEFAULT_PORTAL_VARIANT, countTelemetry = true }: GameStageProps) => {
+  portalVariant = DEFAULT_PORTAL_VARIANT, countTelemetry = true, introGesture = null }: GameStageProps) => {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<GameStagePhase>("portal");
   /** 다시 하기 세대 — 바뀌면 게임이 remount돼 처음부터 시작한다(A3) */
@@ -480,7 +495,11 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
     const gate = window.setTimeout(() => setPoolLit(true), CARD_BREATH_MS);
     // 자동 폴백 — 안 눌러도 열린다. 기다림을 벌하지 않는다(ADR-0015)
     const auto = window.setTimeout(pushDoor, PORTAL_POOL_MS);
-    const t = window.setTimeout(() => setPhase("play"), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
+    // 포털이 걷히면 시연(있으면) → 플레이. 시연이 없으면 예전처럼 곧바로 플레이다.
+    //   ⚠️ runId는 여기서 항상 0이다(이 effect는 마운트 1회) — "한 번 더"는 아래 handleReplay가
+    //      phase를 직접 play로 되돌리므로 시연이 두 번 뜨지 않는다.
+    const next: GameStagePhase = introGesture && shouldShowIntroDemo({ runId: 0, reduced }) ? "demo" : "play";
+    const t = window.setTimeout(() => setPhase(next), reduced ? PORTAL_REDUCED_MS : PORTAL_MS);
     return () => {
       window.clearTimeout(gate);
       window.clearTimeout(auto);
@@ -556,8 +575,10 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
               엔진에 reset API를 새로 뚫지 않고, 각 게임이 이미 가진 마운트 초기화를 그대로 쓴다. */}
           {/* active — 포털이 걷혀 화면이 아이 것이 될 때까지 시뮬레이션을 멈춘다.
               게임은 여전히 **먼저 마운트**된다(파문이 드러낼 세계가 있어야 하고, lazy 청크·
-              스프라이트 컷아웃도 이 2초가 흡수한다). 도는 것만 미룬다. 근거는 GameComponentProps.active */}
-          <Game key={runId} active={phase !== "portal"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
+              스프라이트 컷아웃도 이 2초가 흡수한다). 도는 것만 미룬다. 근거는 GameComponentProps.active
+              ⚠️ `demo`도 정지 구간이다 — 시연 동안 판이 돌면 **AI가 대신 플레이한 꼴**이 된다
+                 (2026-07-23 폐기 판정). 세상은 보이되 아무것도 진행되지 않는다. */}
+          <Game key={runId} active={phase !== "portal" && phase !== "demo"} onClear={handleClear} onSkip={handleSkip} characterSrc={characterSrc} obstacleArt={obstacleArt} lureArt={lureArt} sparkleArt={sparkleArt} rhythmArt={rhythmArt} echoArt={echoArt} catchArt={catchArt} leafArt={leafArt} slideArt={slideArt} variantParams={variantParams} />
         </Suspense>
         </m.div>
 
@@ -710,6 +731,13 @@ export const GameStage = ({ characterSrc, game: Game, obstacleArt, lureArt, spar
             className="absolute inset-0 z-40"
             style={{ background: "hsl(var(--paper))" }}
           />
+        )}
+
+        {/* ── [진입 시연] 게임 세상 위에 조작을 한 번 보여준다(편집장 지시 2026-08-13) ──
+             판은 정지해 있고(active=false) 여기는 순수 렌더다 — AI가 대신 플레이하지 않는다.
+             아이가 만지면 즉시 걷히고 그 순간이 아이 차례다. 계약은 introDemo.ts. ── */}
+        {phase === "demo" && introGesture && (
+          <GameIntroDemo gesture={introGesture} onDone={() => setPhase("play")} />
         )}
 
         {/* ── 피날레 환호 — 세상 변화가 계속 비치도록 스크림은 옅게 ── */}

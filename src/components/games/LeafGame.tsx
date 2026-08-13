@@ -184,8 +184,12 @@ export const LeafGame = memo(({ active = true, onClear, onSkip, leafArt }: LeafG
   const litFrac = progress01(snapshot);
   const sinceGust = t - gustAtRef.current;
   const gustK = !reduced && sinceGust < 400 ? 1 - sinceGust / 400 : 0;
-  // 온보딩 손 — 시연 구간 좌→우 스윕 아크를 따라 움직인다(누르지 않음 — phase 낮게 유지)
-  const showSweepHint = snapshot.gathered === 0 && t < 3400;
+  // 온보딩 큐 — 좌→우로 흐르는 맥동이 **쓸기 제스처 자체**를 몸으로 보여준다(로스터 유일 비-탭).
+  //   **첫 성공까지** 켜 둔다(2026-08-13 편집장 피드백: "진입할 때 뭘 해야 할지 몰라 당황").
+  //   옛 `t < 3400`은 멈춰 있던 아이에게서 3.4초 뒤 유일한 단서를 걷어갔다 —
+  //   여기선 특히 치명적이다. 조작이 탭이 아니라서 **큐가 없으면 추측할 방법이 없다.**
+  //   ⚠️ 주석이 말하던 "검지 손"은 2026-07-23에 폐기됐다(AI 시연 금지). 실제 연출은 맥동뿐이다.
+  const showSweepHint = snapshot.gathered === 0;
   const sweepHintX = 26 + (((t % 1500) / 1500) * 48);
 
   return (

@@ -315,9 +315,19 @@ export const DodgeGame = memo(({ active = true, onClear, onSkip, characterSrc, o
   const ducking = isDucking(snapshot);
 
   const firstUnresolved = obstacles.find((o) => !o.resolved);
-  // 온보딩 큐(AI 시연·손 대신): 첫 장애물 접근 중 아직 안 뛰었으면 히어로에 은은한 맥동 링 —
-  // "여길 탭하면 폴짝"만 몸으로, 대신 눌러주진 않는다(game-design 온보딩 반전).
-  const showTapPulse = jumpOnly && cleared === 0 && y <= 0.01 && t < 3400 && !!firstUnresolved;
+  /**
+   * 온보딩 큐(AI 시연·손 대신): 장애물이 다가오는데 아직 한 번도 못 넘었으면 히어로에 은은한
+   * 맥동 링 — "여길 탭하면 폴짝"만 몸으로, 대신 눌러주진 않는다(game-design 온보딩 반전).
+   *
+   * ## 왜 시간 제한을 뺐나 (2026-08-13 편집장 피드백 "진입할 때 뭘 해야 할지 몰라 당황스럽다")
+   * 옛 조건에 `t < 3400`이 있었다. **아무것도 안 한 아이에게서 3.4초 뒤에 유일한 단서가 꺼진다** —
+   * 당황해서 멈춘 아이가 정확히 그 큐를 잃는 아이다. `slide`는 같은 결함으로 GAM-P0-004에서
+   * 이미 "첫 링을 켤 때까지"로 고쳐졌고 `rhythm`도 "첫 탭까지"다. 그 계약을 여기로 전파한다.
+   *
+   * 나머지 조건은 그대로 남긴다 — `y <= 0.01`(공중에선 안 뜬다)·`firstUnresolved`(넘을 게 있을 때만).
+   * 즉 큐는 "지금 뛰어야 할 순간"에만 켜지므로, 계속 켜 두어도 잔소리가 되지 않는다.
+   */
+  const showTapPulse = jumpOnly && cleared === 0 && y <= 0.01 && !!firstUnresolved;
 
   // 피격 흔들림 — 공용 trauma 모델(juiceMath). 제곱 감쇠는 함수 안에서 처리된다.
   const sinceHit = t - hitAtRef.current;

@@ -23,6 +23,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { GameStage } from "@/components/games/GameStage";
 import { gameComponentFor, GAME_CLEAR_TONE } from "@/components/games/registry";
+import { introGestureFor } from "@/components/games/introDemo";
 import { armGameMusicDelay } from "@/components/games/gameMusic";
 import { PORTAL_MS } from "@/components/games/portalTiming";
 import { GAME_SLOTS, resolveGameSlot, type GameId, type GameSlot } from "@/lib/gameSlots";
@@ -146,6 +147,8 @@ const GameDemo = () => {
         slideArt={slot?.slideArt}
         variantParams={slot?.variantParams}
         clearTone={GAME_CLEAR_TONE[game]}
+        // 진입 시연 — /play 인덱스가 판정 창구다. 여기서 안 보이면 편집장이 시연을 못 본다
+        introGesture={introGestureFor(game)}
         onContinue={() => setRunKey((k) => k + 1)}
       />
     </div>
