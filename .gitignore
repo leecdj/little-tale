@@ -81,3 +81,6 @@ deno.lock
 # AI 편집 전 스냅샷(~/.claude/hooks/snapshot-before-write.sh) — 소스 트리 안에 생기지만 리포 자산이 아니다.
 # ⚠️ 이게 없으면 실수로 커밋되고, tsc가 이 사본들을 컴파일해 typecheck가 깨진다.
 _versions/
+
+# 4축 안전 프로브 산출물 (재현 가능 — 커밋하지 않는다)
+.probe-safety/
