@@ -84,3 +84,27 @@ export const DEFAULT_PORTAL_VARIANT: PortalVariant = "paper";
 export function isPortalVariant(v: string | null | undefined): v is PortalVariant {
   return !!v && (PORTAL_VARIANTS as readonly string[]).includes(v);
 }
+
+/**
+ * **넘어가는 종이의 색 — 게임 진입에서 아이가 보는 가장 큰 면.**
+ *
+ * ## 왜 여기로 뺐나 (편집장 2026-08-13: "그거 색이 조절이 안 되네")
+ * 이 색은 `PortalVariantFx.tsx` 안에 **하드코딩된 hsl 리터럴**이었다. 그래서
+ * `--background`·`--peach` 같은 토큰을 아무리 바꿔도 **이 판만 안 움직였다** —
+ * 편집장이 "여전히 밝은데"를 세 번 말하는 동안 나는 계속 다른 레이어를 고치고 있었다.
+ * 원인은 취향 차이가 아니라 **이 색이 어떤 토큰도 안 읽는다**는 사실이었다.
+ *
+ * 이제 **이 상수 한 줄이 그 색이다.** 바꾸고 싶으면 여기만 고친다.
+ *
+ * ## 색 선택 (편집장 3회 판정: "너무 연해" / "진한 주황으로" / "일관성")
+ * 가장자리 `--peach`(18 85% 72%) → 가운데 `--primary`(12 80% 62%, 브랜드 코랄) → 다시 peach.
+ * 118°(왼쪽 아래 → 오른쪽 위) 대각선이라 종이가 넘어가는 방향과 결이 같다.
+ * 무대 바닥도 `--peach`라, 종이가 넘어간 뒤 드러나는 면과 **온도가 이어진다**.
+ *
+ * ⚠️ **토큰만 쓴다**(DESIGN.md — 하드코딩 hex/hsl 금지). 이 계약은
+ *    `portalPaperTokens.test.ts`가 지킨다 — 다시 리터럴로 돌아가면 조절 불가 상태가 재발한다.
+ * ⚠️ 더 진하게: 가운데를 `--primary`에서 알파를 올리거나(`/ 1`), 가장자리도 `--primary`로.
+ *    더 옅게: 가운데를 `--peach`로 되돌리면 단색 종이가 된다.
+ */
+export const PORTAL_PAPER_GRADIENT =
+  "linear-gradient(118deg, hsl(var(--peach)), hsl(var(--primary) / 0.92) 55%, hsl(var(--peach)))";

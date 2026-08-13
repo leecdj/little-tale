@@ -30,7 +30,7 @@ import type { GameId } from "../../lib/gameSlots.ts";
 
 test("총 길이는 구간의 합이다 — 한 구간만 바꾸고 총합을 안 고치는 사고 방지", () => {
   assert.equal(DEMO_MS, DEMO_FADE_IN_MS + DEMO_ACT_MS + DEMO_FADE_OUT_MS);
-  assert.equal(DEMO_MS, 2800, "편집장 판정 2026-08-13 '너무 빨라' → 연기 구간 1200→2200(총 2.8초)");
+  assert.equal(DEMO_MS, 4000, "편집장 판정 2026-08-13 2차 \"4초로 하자\" → 연기 구간 3400(총 4.0초)");
 });
 
 test("연기 1회가 아이가 좇을 수 있는 길이다 — 반복 회수를 줄이지 말고 속도를 늦춘다", () => {
