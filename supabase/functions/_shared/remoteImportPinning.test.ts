@@ -92,8 +92,9 @@ test("원격 import 목록이 예상 밖으로 늘지 않았다 — 새 원격 �
     "deno.land/std@0.168.0/http/server.ts",
     "deno.land/std@0.168.0/encoding/base64.ts",
     "deno.land/x/zod@v3.25/mod.ts",
-    "deno.land/x/imagescript@1.2.15/mod.ts",
     "esm.sh/@supabase/supabase-js@2",
+    // imagescript 제거됨(2026-08-13) — full-bleed 크롭을 브라우저 Canvas로 이관하면서
+    // Edge에서 WASM 의존이 사라졌다. 되살리려는 시도는 이 목록에서 먼저 막힌다.
   ];
   const found = new Set<string>();
   for (const f of files) {

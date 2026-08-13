@@ -111,6 +111,7 @@ import { cn } from "@/lib/utils";
 import { devPopup, devPreviewState, devPreviewPages, isPaidDevState, DEV_POPUP_SAMPLE, DEV_PREVIEW_STORY_META } from "@/lib/devPopupPreview";
 import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 import { supportMailtoUrl } from "@/lib/support";
+import { cropFullBleed } from "@/lib/fullBleedCrop";
 
 const PRICE_LABEL = DIGITAL_PRICE_LABEL;
 
@@ -1053,7 +1054,9 @@ const PreviewStory = () => {
       if (typeof url !== "string" || url.length < 4) {
         throw new Error("이미지 URL이 올바르지 않아요");
       }
-      return url;
+      // Gemini가 프롬프트를 무시하고 그린 흰 액자를 여기서 지운다. 서버(imagescript)에서 하던 일을
+      // 브라우저로 옮긴 것 — 사유는 `lib/fullBleedCrop.ts` 주석. 실패하면 원본이 그대로 온다.
+      return await cropFullBleed(url);
     } finally {
       imageRequestControllersRef.current = imageRequestControllersRef.current.filter((c) => c !== controller);
     }
