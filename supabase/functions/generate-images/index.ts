@@ -430,6 +430,10 @@ serve(async (req) => {
             `[generate-images] 순화본도 차단·실패 — 이 페이지는 그림 없이 간다:`,
             softenError instanceof Error ? softenError.message : String(softenError),
           );
+          // [CS-P0-002] **순화까지 실패했을 때만** 센다. 순화로 회수된 건은 사용자가 정상
+          // 그림을 받았으므로 사고가 아니다 — 그것까지 세면 경보가 오차단 노이즈로 덮인다.
+          // 여기 도달 = 아이가 끝내 그림 없는 페이지를 봤다는 뜻이다.
+          bumpFunnel("err_safety_blocked");
           // 최초 차단 사유를 던진다 — 순화본의 사유보다 원인 진단에 쓸모 있다.
           throw primaryError;
         }
