@@ -68,8 +68,10 @@ export const DEMO_ENABLED_GAMES: readonly GameId[] = [
   "lure",
   "rhythm",
   "leaf",
-  // ⚠️ `slide` 없음 — 편집장 판정 2026-08-13 "미끄럼틀은 그냥 시연 없애자".
-  //    되살리려면 여기 + AUTHORED_SCENES("push") + 장면 저작이 한 묶음이다.
+  // [뺐다 되살림 2026-08-13] "미끄럼틀은 그냥 시연 없애자" → "미끄럼틀도 시연 넣자".
+  // 편집장 "미끄럼틀도 시연 넣자". 1차를 뺀 이유가 장면 자체에 있었으므로
+  //   (아래 demoPushHeroY 주석) 같은 장면을 되살리지 않고 **다시 저작**해서 넣는다.
+  "slide",
 ];
 
 /**
@@ -80,11 +82,7 @@ export const DEMO_ENABLED_GAMES: readonly GameId[] = [
  * "지금처럼 오버레이로 그냥 이건 **이해 불가**야."
  * 그래서 allowlist를 넓히기 전에 **그 제스처의 장면부터 저작**해야 한다. 이 목록이 그 게이트다.
  */
-/**
- * ⚠️ `push`(slide)는 **일부러 없다** — 편집장 판정 2026-08-13: "미끄럼틀은 그냥 시연 없애자."
- * 되살리려면 장면부터 저작하고 여기 더한다. 빈 채로 allowlist에 slide를 넣으면 시연이 안 뜬다.
- */
-export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBeat", "sweep"];
+export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBeat", "sweep", "push"];
 
 /**
  * 시연이 화면 아래에 한 줄 띄우는 말 (편집장 2026-08-13: "문구도 모든 시연에 깔끔하게").
@@ -105,15 +103,21 @@ export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBe
  * - **의태어를 앞에 둔다** — 콕·폴짝·쓱쓱은 뜻을 몰라도 몸이 안다(그림책 문법)
  * - **~하자 청유형** — 카드가 놀이를 권하던 그 말투를 이어받는다("~해줘"는 부탁이라 어색)
  * - **짧게** — 12자 상한(테스트로 고정). 화면에 오래 두고 읽힐 길이가 아니다
- * - **은유 금지** — "빛이 앉는다"는 어른의 말이다. 아이에겐 "빛이 오면"이 참말이다
+ * - **은유 금지** — "빛이 앉는다"는 어른의 말이다
+ * - **우리 말을 아이에게 들이밀지 않는다** — "빛"·"박자"는 우리가 메커닉을 부르는 이름이다.
+ *   카드가 부르는 이름(건너기·내려가기)이 아이의 말이다. 타이밍 규칙은 장면이 가르친다.
  */
 export const DEMO_COPY: Record<DemoGesture, string> = {
   tap: "콕 눌러 보자!",
   tapJump: "폴짝 뛰어넘자!",
-  tapBeat: "빛이 오면 콕!",
+  // ⚠️ "빛이 앉을 때 톡" → "빛이 오면 콕" 둘 다 편집장 반려. 원인은 **빛이 우리 말이라는 것**이다 —
+  //    이 게임의 카드는 "푹신 점프로 건너자"·"성큼성큼 크게 뛰어넘자"처럼 **건너기**를 말한다.
+  //    내부 메커닉 이름(빛·박자)을 아이에게 그대로 들이밀면 안 된다. 타이밍은 장면이 가르친다.
+  tapBeat: "콕콕 건너가자!",
   sweep: "쓱쓱 쓸어 모으자!",
-  // push는 장면이 없어 안 쓰인다(AUTHORED_SCENES 주석) — 되살릴 때 함께 저작한다
-  push: "",
+  // 카드가 "씽~ 미끄러져 내려가자"·"손 번쩍 들고 슝 내려가자"라 그 결을 잇되,
+  // **밀기**는 가장 안 짚이는 제스처라 동작을 이름으로 부른다.
+  push: "쓱 밀어 내려가자!",
 };
 
 /** 이 게임에 시연을 붙이나 — 안 붙이면 `null`(셸이 곧바로 play로 간다) */
@@ -247,6 +251,47 @@ export function demoLeafPull(c: number, leafX: number): number {
   const passed = demoSweepX(c) - leafX;
   if (passed <= 0) return 0;
   return Math.min(1, passed / 18);
+}
+
+/**
+ * `push`(slide) — **밀 때마다 훅 내려간다.**
+ *
+ * ## 1차 장면을 왜 뺐나 (편집장 "미끄럼틀은 그냥 시연 없애자" → 이번에 재저작해 복귀)
+ * 1차는 주인공이 위에서 아래로 **한 번에 주욱 미끄러지기만** 했다. 그런데 이 게임의 규칙은
+ * "내려간다"가 아니라 **"밀수록 빨라진다"**(안 밀면 공기저항으로 느려진다 — slideEngine.DRAG).
+ * 즉 1차는 **아이의 동작이 무엇을 일으키는지 안 보이는** 장면이었다. 저절로 떨어지는 그림이라
+ * 배울 게 없었고, 그래서 "없애자"가 맞는 판정이었다.
+ *
+ * ## 다시 만든 규칙 — 인과를 2번 반복한다
+ * 밀기(원인) → **훅 내려간다**(결과) → 잠깐 멈춤 → 다시. tap 계열이 파문을 2회 반복해
+ * "한 번은 우연, 두 번은 규칙"을 만드는 것과 같은 문법이다.
+ * 구간 사이에 **멈춤**이 있어야 "내가 밀어서 간 것"이 읽힌다 — 등속으로 흐르면 다시 낙하가 된다.
+ */
+export const DEMO_PUSH = { x: 50, fromY: 76, toY: 24, strokeLen: 14 } as const;
+
+/** 몇 번 미나 = 인과를 몇 번 보여주나. `pulsesFor("push")`와 같아야 한다 */
+export const DEMO_PUSH_STEPS = 2;
+
+/**
+ * 연기 진행도 `act`에서 주인공의 y(%)와, 지금이 미는 순간인지.
+ * 각 구간은 앞쪽 40%가 **밀기(손끝이 지나간다)**, 뒤쪽 60%가 **훅 내려감**이다.
+ * y는 `act` 하나로 계산하므로 **되돌아가는 프레임이 없다**(tapBeat에서 겪은 순간이동 방지).
+ */
+export function demoPushAt(act: number): { y: number; stroke: number; moving: number } {
+  const s = Math.min(DEMO_PUSH_STEPS, Math.max(0, act) * DEMO_PUSH_STEPS);
+  const i = Math.min(DEMO_PUSH_STEPS - 1, Math.floor(s));
+  const f = Math.min(1, s - i);
+  const PUSH_END = 0.4;
+  // 밀기 구간에서는 제자리(멈춤), 그 뒤에 가속하며 한 칸 내려간다
+  const glide = f <= PUSH_END ? 0 : Math.min(1, (f - PUSH_END) / (1 - PUSH_END));
+  const eased = glide * glide; // 가속 — 등속이면 "떠내려간다"로 보인다
+  const span = (DEMO_PUSH.toY - DEMO_PUSH.fromY) / DEMO_PUSH_STEPS;
+  return {
+    y: DEMO_PUSH.fromY + span * (i + eased),
+    // 손끝이 지나가는 구간 0~1(그 밖은 0)
+    stroke: f <= PUSH_END ? f / PUSH_END : 0,
+    moving: eased,
+  };
 }
 
 /**
@@ -395,6 +440,8 @@ export function demoFrame(elapsedMs: number): {
 export function pulsesFor(gesture: DemoGesture): number {
   if (gesture === "tapBeat") return 3;
   if (gesture === "tap" || gesture === "tapJump") return 2;
+  // push는 "밀 때마다 간다"는 인과를 2회 보여준다(demoPushAt 주석) — 회수가 어긋나면 박이 깨진다
+  if (gesture === "push") return DEMO_PUSH_STEPS;
   return 1;
 }
 
