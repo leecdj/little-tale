@@ -46,7 +46,14 @@ const DialogContent = React.forwardRef<
         //    minmax(0,·)로 하한을 0으로 내려야 자식이 상자 안에서 줄어들고 truncate도 비로소 작동한다.
         //    ⚠️ min-width:0을 자식에 주는 것으로는 못 고친다 — min-width는 하한을 **올릴** 뿐이라
         //    컨테이너의 intrinsic min-content를 낮추지 못한다(2026-07-31 실측으로 확인).
-        "fixed left-[50%] top-[50%] z-50 grid grid-cols-[minmax(0,1fr)] w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
+        // 🔴 max-h + overflow-y-auto — 없으면 **내용이 뷰포트보다 길 때 위아래로 잘려 나가고
+        //    되찾을 방법이 없다.** top-50%+translate-y--50% 중심 배치라 넘친 만큼이 위/아래로
+        //    똑같이 흘러나가는데, Radix가 열려 있는 동안 body는 overflow:hidden이라 페이지도
+        //    안 움직이고 이 상자에도 스크롤러가 없었다 → 제출 버튼도 닫기(X)도 못 누른다.
+        //    실측(mobile-flow 감사 2026-08-13): 375×340(iPhone SE + 키보드)에서 결제 계정
+        //    다이얼로그 550px가 위 105px·아래 105px 잘림, "다음"(bottom 376) 도달 불가 = 결제 막힘.
+        //    dvh를 쓰는 이유 = iOS 주소창이 접혔다 펴져도 상한이 실제 가시 높이를 따라간다.
+        "fixed left-[50%] top-[50%] z-50 grid grid-cols-[minmax(0,1fr)] w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
         className,
       )}
       {...props}

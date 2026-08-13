@@ -2,7 +2,13 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover — 이게 없으면 `env(safe-area-inset-*)`가 iOS에서 **항상 0으로 평가된다.**
+         코드는 이미 세 곳에서 그 값을 쓰고 있었다(index.css `.safe-bottom`, ChatSoundNotice 상단,
+         PlayIndex 진단 프로브) — 즉 노치·홈 인디케이터 대응을 해 둔 줄 알았지만 실제로는
+         한 번도 작동한 적이 없다. 실측(mobile-flow 감사 2026-08-13): 프로덕션에서
+         `env(safe-area-inset-bottom)` → `0px`. 하단 고정 요소 두 곳(챗 입력창·미리보기 툴바)이
+         이미 `safe-bottom`을 달고 있어, 이 한 줄이 그 코드를 비로소 켠다. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Little Tale — 아이가 직접 만드는 나만의 동화책</title>
     <!-- 수치 클레임 금지: 구 문구 "20-25 페이지"는 실제(20)와 불일치했다(2026-07-29 마케팅 감사).
          메타에는 숫자를 넣지 않는다 — 상수 변경 시 여기가 조용히 거짓이 된다. -->
