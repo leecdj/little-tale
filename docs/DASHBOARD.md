@@ -277,6 +277,47 @@ FROM funnel_events WHERE day >= CURRENT_DATE - 14;
 
 ---
 
+## ⑥-1 아이가 **조작을 시작하는가** (진입 시연이 통했나)
+
+편집장 피드백(2026-08-13): *"게임에 진입할 때 어떤 식으로 게임을 해야 할지 설명이 없어서
+당황스럽다."* 이에 온보딩 큐를 고치고(3.4초 컷 제거) 진입 시연을 붙였는데, **효과를 판정할
+수단이 하나도 없었습니다.** 위 ⑥의 셋은 "손을 댔는가"를 못 봅니다 — 아무것도 안 하고 있다가
+시간 상한으로 끝난 판이 조용히 완주로 들어오기 때문입니다.
+
+```sql
+SELECT
+  SUM(CASE WHEN stage = 'game_started'     THEN count ELSE 0 END) AS 게임시작,
+  SUM(CASE WHEN stage = 'game_first_input' THEN count ELSE 0 END) AS 조작시작,
+  SUM(CASE WHEN stage = 'game_input_late'  THEN count ELSE 0 END) AS 늦게시작,
+  ROUND(
+    SUM(CASE WHEN stage = 'game_first_input' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'game_started' THEN count ELSE 0 END), 0)
+  , 1) AS 조작개시율_퍼센트,
+  ROUND(
+    SUM(CASE WHEN stage = 'game_input_late' THEN count ELSE 0 END) * 100.0
+    / NULLIF(SUM(CASE WHEN stage = 'game_first_input' THEN count ELSE 0 END), 0)
+  , 1) AS 늦은시작비율_퍼센트
+FROM funnel_events WHERE day >= CURRENT_DATE - 14;
+```
+
+**읽는 법 — 두 숫자를 같이 봐야 처방이 갈립니다.**
+
+| 조작개시율 | 늦은시작비율 | 뜻 | 할 일 |
+|---|---|---|---|
+| 낮다 | — | **시연이 안 통한다** | 시연 장면 자체를 다시 만든다 |
+| 높다 | 높다 | 시연은 통하나 **느리다** | 시연 길이·속도를 조정한다 |
+| 높다 | 낮다 | 통했다 | 나머지 제스처로 확대한다 |
+
+- `늦게시작` 문턱은 **5초**입니다(`GameStage.FIRST_INPUT_LATE_MS`). 근거는 무언 튜토리얼
+  관행의 "5~10초 안 안 움직이면 이해하지 못한 것" 중 하한 — 4~8세는 성인보다 느리므로
+  상한을 쓰면 진짜 당황한 아이가 정상으로 집계됩니다.
+- **세지 않는 탭 둘**: 시연을 걷어내는 탭(그건 시연 종료지 조작이 아님)과 건너뛰기
+  (그건 "안 하겠다"는 선택). 세면 개시율이 부풀어 지표가 거짓말을 합니다.
+- ⚠️ 시연은 현재 **dodge 슬롯 8개에서만** 켜져 있습니다(24슬롯 중). 전체 평균으로 읽으면
+  희석됩니다 — 시연 효과를 보려면 시연 확대 **전후 구간**을 비교하세요.
+
+---
+
 ## ⑥-2 낱말놀이(부록)를 여는가, 끝내는가
 
 부록은 **유료 전용 가치이자 무료 1장 = 전환 후크**입니다. 2026-08-06 감사 전까지 계측이
