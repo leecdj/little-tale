@@ -1080,6 +1080,43 @@ const PreviewStory = () => {
      * 소비처: `clearPerStorySession` → `new_chat_after_preview`(미리보기만 보고 새 챗으로 간 세션).
      */
     try { sessionStorage.setItem("previewReached", "1"); } catch { /* 계측은 본 흐름을 죽이지 않는다 */ }
+
+    /**
+     * 🔴 [2026-08-13] 지금 화면에 뜬 이 표지를 **책 row에 남긴다.**
+     *
+     * ## 증상 (편집장 보고)
+     * 결제 전에 미리보기만 보고 나갔다가 책장에서 그 책을 다시 열면 **표지가 사라져 있다**
+     * (제목·저자만 있는 글자 표지로 떨어진다 — `CoverPage`의 삽화 없는 분기).
+     *
+     * ## 왜 (DB 실측 2026-08-13: 미결제 진행중 8행 전부 `cover_image_url IS NULL`)
+     * 티저 표지는 챗 Q4에서 만들어 Storage에 올리지만(`uploadPreviewCover`), 그 **URL은
+     * sessionStorage(`previewCoverImageUrl`)에만** 적혔다(`StoryStudio.ensurePreviewSample`).
+     * `stories.cover_image_url`에 쓰는 코드는 셋 다 **결제 시점**이다 —
+     * `backupPagesBeforeCheckout`(결제 직전) · `syncPagesToDb`(결제 후) · `completeStory`.
+     * 그런데 책장에서 여는 `/preview/:id` 경로는 표지를 **DB 컬럼에서만** 읽고, 세션 폴백이
+     * 있는 아래 분기까지 내려오지 않는다(그 앞에서 return). ⇒ 결제 전 재열람 = 표지 영구 부재.
+     * 파일은 Storage에 멀쩡히 남아 있으니 **잃어버린 것은 그림이 아니라 주소**다(고아 객체).
+     *
+     * ## 왜 여기인가
+     * 표지는 두 경로로 온다(DB 복원 / 세션). 이 effect가 이미 그 둘이 합류하는 **유일한 지점**이라
+     * (위 계측이 같은 이유로 여기 있다) 호출부에 흩어 놓으면 한쪽을 빠뜨린다.
+     *
+     * ## 안전
+     * - `.is('cover_image_url', null)`로 **비어 있을 때만** 채운다. DB에서 복원된 경우 0행 매칭
+     *   (무해한 no-op)이고, 결제 경로가 나중에 1페이지 삽화로 덮어쓰는 현행 동작도 그대로다.
+     * - 실패해도 화면은 이미 표지를 그리고 있다 — 조용히 로그만 남기고 흐름을 막지 않는다.
+     */
+    const coverStoryId = sessionStorage.getItem("dbStoryId");
+    if (coverStoryId && coverImageUrl.startsWith("http")) {
+      void supabase
+        .from("stories")
+        .update({ cover_image_url: coverImageUrl })
+        .eq("id", coverStoryId)
+        .is("cover_image_url", null)
+        .then(({ error }) => {
+          if (error) console.error("[preview] 표지 영속 실패(화면은 정상):", error.message);
+        });
+    }
   }, [coverImageUrl]);
 
   const retryPageImage = useCallback(async (pageNumber: number, imagePrompt?: string) => {
