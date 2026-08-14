@@ -139,6 +139,7 @@ MVP = 디지털 북 only(실물은 v2) · Freemium **Model C**(질문 무료 →
 ## ✅ Definition of Done (Reviewer 채점기준)
 
 > **비자명한 변경(버그수정·기능·리팩터·모델/프롬프트)은 commit/merge 전 reviewer 에이전트 통과.** 검증 강도는 태스크 크기에 비례 — 소형 변경에 풀 프로세스 금지, reviewer는 태스크당 1스폰(재검수 = SendMessage).
+> **"비자명"은 내가 판단하지 않는다 — `scripts/review_gate.ts`의 경로 목록이 판정하고 `pre-push`가 막는다.** 판정 후 커밋에 트레일러: `Reviewed-by: reviewer (PASS)` / 검수가 정말 불필요하면 `Review-skip: <이유>`(기록에 남는다). 🚫 `--no-verify`로 넘기지 말 것. 도입 경위 = DEV-LESSONS "reviewer를 말해야 돌린다".
 
 - [ ] **근본원인/의도 확인** — 코드/로그 근거 제시
 - [ ] **typecheck 클린 + 관련 test 통과** — 출력 첨부. ⚠️ 반드시 `npm run typecheck`(=CI 동일). `tsc -p tsconfig.json` 금지(프런트 에러 놓침)
@@ -147,7 +148,7 @@ MVP = 디지털 북 only(실물은 v2) · Freemium **Model C**(질문 무료 →
 - [ ] **절대룰 위반 0**
 
 **디버깅 규율**: 한 번에 한 변수만 · 근본원인 전 수정 금지 · 3회+ 실패 시 아키텍처/가정 의심.
-**자동 안전망**: CI(test+typecheck 차단, lint 비차단) · husky pre-commit(test) · reviewer. 러너 상태는 `gh run list`가 진실.
+**자동 안전망**: CI(test+typecheck 차단, lint 비차단) · husky **pre-commit**(branch_guard→test→docs-lint) · husky **pre-push**(review_gate — 검수 경로면 트레일러 없이 못 민다) · reviewer. 러너 상태는 `gh run list`가 진실.
 
 ## 💻 자주 쓰는 명령
 
