@@ -18,6 +18,10 @@ import {
   DEMO_ENABLED_GAMES,
   DEMO_BEAT_PADS,
   DEMO_COPY,
+  DEMO_HANDOFF,
+  DEMO_TAP_POS,
+  DEMO_TAP_STEPS,
+  demoTapIndex,
   DEMO_WINDOWS,
   GESTURE_BY_GAME,
   cycleAt,
@@ -36,8 +40,15 @@ import {
 import type { GameId } from "../../lib/gameSlots.ts";
 
 test("총 길이는 구간의 합이다 — 한 구간만 바꾸고 총합을 안 고치는 사고 방지", () => {
-  assert.equal(DEMO_MS, DEMO_FADE_IN_MS + DEMO_ACT_MS + DEMO_FADE_OUT_MS);
-  assert.equal(DEMO_MS, 4000, "편집장 판정 2026-08-13 2차 \"4초로 하자\" → 연기 구간 3400(총 4.0초)");
+  // ⚠️ 어둠 램프(DEMO_FADE_IN_MS)는 **합에 안 들어간다** — 연기 앞이 아니라 연기 위로 겹쳐
+  //    든다(발견 1-2 · 편집장 채택 2026-08-14). 종전엔 그 300ms가 죽은 박이었다.
+  assert.equal(DEMO_MS, DEMO_ACT_MS + DEMO_FADE_OUT_MS);
+  assert.ok(
+    DEMO_FADE_IN_MS > 0 && DEMO_FADE_IN_MS < DEMO_ACT_MS,
+    "램프가 0이면 세상이 열리는 순간 스크림이 하드컷으로 튄다",
+  );
+  assert.equal(DEMO_MS, 3900, "연기 3400(편집장 2026-08-13) + 차례 넘김 500");
+  assert.ok(DEMO_MS < 4000, "발견 1-2의 값어치는 총 진입이 **줄어든다**는 것이다 — 늘리려면 판정부터");
 });
 
 test("연기 1회가 아이가 좇을 수 있는 길이다 — 반복 회수를 줄이지 말고 속도를 늦춘다", () => {
@@ -57,8 +68,15 @@ test("반드시 끝난다 — done이 총 길이에서 참", () => {
 test("어둠은 들었다가 완전히 걷힌다 — 시연이 끝났는데 화면이 어두우면 게임이 죽은 것처럼 보인다", () => {
   assert.equal(demoFrame(0).dim, 0, "시작 순간은 0 — 세상이 갑자기 어두워지지 않는다");
   assert.equal(demoFrame(DEMO_FADE_IN_MS).dim, DEMO_DIM, "들고 나면 최대");
-  assert.equal(demoFrame(DEMO_FADE_IN_MS + DEMO_ACT_MS).dim, DEMO_DIM, "연기 구간 내내 유지");
+  assert.equal(demoFrame(DEMO_ACT_MS).dim, DEMO_DIM, "연기 구간 내내 유지");
   assert.equal(demoFrame(DEMO_MS).dim, 0, "끝나면 0 — 잔여 스크림 금지");
+});
+
+test("연기는 어둠을 기다리지 않는다 — 죽은 박 0 (발견 1-2)", () => {
+  // 실측 2026-08-14: 시연 등장 4,142ms → 첫 장면 4,441ms. 그 299ms 동안 화면엔 아무 일도
+  // 없었고, "주변을 눌러 시선을 남긴다"는 일은 직전까지 포털 덮개가 이미 하고 있었다.
+  assert.ok(demoFrame(1).act > 0, "t=1ms에 이미 연기가 시작돼 있어야 한다");
+  assert.ok(demoFrame(DEMO_FADE_IN_MS / 2).dim > 0, "어둠은 그 위로 겹쳐 든다");
 });
 
 test("어둠은 세상을 지우지 않는다 — 절반 미만", () => {
@@ -68,10 +86,20 @@ test("어둠은 세상을 지우지 않는다 — 절반 미만", () => {
 
 test("연기 진행도는 연기 구간에서만 0→1", () => {
   assert.equal(demoFrame(0).act, 0);
-  assert.equal(demoFrame(DEMO_FADE_IN_MS).act, 0, "어둠이 다 들기 전엔 연기하지 않는다");
-  assert.equal(demoFrame(DEMO_FADE_IN_MS + DEMO_ACT_MS / 2).act, 0.5);
-  assert.equal(demoFrame(DEMO_FADE_IN_MS + DEMO_ACT_MS).act, 1);
+  assert.equal(demoFrame(DEMO_ACT_MS / 2).act, 0.5);
+  assert.equal(demoFrame(DEMO_ACT_MS).act, 1);
   assert.equal(demoFrame(DEMO_MS).act, 1, "퇴장 구간에도 1로 머문다(되감기지 않는다)");
+});
+
+test("지시형은 **명령이 통하는 창에서만** 뜬다 (발견 2-2)", () => {
+  // 오버레이는 onPointerDown={finish}라 연기 중의 탭은 게임에 안 간다. 그 창에서 "눌러 보자"라고
+  // 하면 아이의 첫 인과가 결과 없이 끝난다 — 연기 구간의 문구는 중계여야 한다.
+  assert.equal(demoFrame(0).handoff, false);
+  assert.equal(demoFrame(DEMO_ACT_MS).handoff, false, "연기가 끝나는 그 순간까지는 중계다");
+  assert.equal(demoFrame(DEMO_ACT_MS + 1).handoff, true, "걷히기 시작하면 차례를 넘긴다");
+  assert.equal(demoFrame(DEMO_MS).handoff, true);
+  // 마커로 읽힐 최소 길이 — 300ms로는 어른도 못 읽는다(그래서 500으로 늘렸다)
+  assert.ok(DEMO_FADE_OUT_MS >= 450, `차례 넘김 창이 ${DEMO_FADE_OUT_MS}ms — 문구가 스쳐 지나간다`);
 });
 
 test("음수·비정상 시각에도 깨지지 않는다", () => {
@@ -127,7 +155,8 @@ test("쓸기는 반복하지 않고, 밀기는 반복한다 — 각자 다른 �
   assert.equal(pulsesFor("sweep"), 1);
   // 밀기는 반대다 — "밀 때마다 간다"가 규칙이라 인과를 2회 보여야 배워진다(1차 실패 원인).
   assert.equal(pulsesFor("push"), 2);
-  assert.equal(pulsesFor("tap"), 2);
+  // tap은 목표물 수와 같다 — 주기 하나가 목표물 하나를 톡 한다(발견 2-1)
+  assert.equal(pulsesFor("tap"), DEMO_TAP_STEPS);
   assert.equal(pulsesFor("tapJump"), 2);
   assert.equal(pulsesFor("tapBeat"), 3, "박자 탭은 박이 보여야 한다");
 });
@@ -257,4 +286,45 @@ test("문구는 저작된 장면마다 있고, 짧다", () => {
   }
   // 장면이 없는 제스처는 문구도 비어 있다(안 뜨는 장면에 말만 남기지 않는다)
   assert.ok(DEMO_COPY.push.length > 0, "push 장면이 복귀했으니 문구도 있어야 한다");
+  assert.ok(DEMO_HANDOFF.length > 0 && DEMO_HANDOFF.length <= 12, "차례 넘김도 같은 상한을 지킨다");
+});
+
+test("연기 구간 문구에 **명령이 없다** — 통하지 않는 창에서 시키지 않는다 (발견 2-2)", () => {
+  // 오버레이가 탭을 먹는 구간이라, 여기서 "~하자/~해"라고 하면 아이의 첫 인과가 결과 없이 끝난다.
+  // 명령형은 `DEMO_HANDOFF` 한 곳에만 산다.
+  for (const g of AUTHORED_SCENES) {
+    assert.ok(
+      !/(보자|하자|눌러 |밀어 |쓸어 |해 봐|해봐)/.test(DEMO_COPY[g]),
+      `${g} 문구 "${DEMO_COPY[g]}"에 지시형이 남아 있다 — 연기 구간은 중계다`,
+    );
+  }
+});
+
+test("tap은 목표물 셋을 **차례로** 짚는다 — 되돌아가지 않는다 (발견 2-1)", () => {
+  assert.equal(DEMO_TAP_POS.length, DEMO_TAP_STEPS);
+  assert.equal(demoTapIndex(0), 0);
+  assert.equal(demoTapIndex(1), DEMO_TAP_STEPS - 1, "끝에서 마지막 목표물에 머문다(리셋 금지)");
+  let prev = -1;
+  for (let i = 0; i <= 300; i++) {
+    const idx = demoTapIndex(i / 300);
+    assert.ok(idx >= prev, `act=${i / 300}에서 순서가 뒤로 갔다(${prev} → ${idx})`);
+    assert.ok(idx >= 0 && idx < DEMO_TAP_STEPS, `인덱스 ${idx}가 범위 밖 — 렌더가 undefined를 읽는다`);
+    prev = idx;
+  }
+  // 셋 다 실제로 한 번씩 차례가 온다(하나라도 건너뛰면 "여러 개"가 거짓말이 된다)
+  const seen = new Set([...Array(301).keys()].map((i) => demoTapIndex(i / 300)));
+  assert.equal(seen.size, DEMO_TAP_STEPS, `차례가 온 목표물 ${seen.size}개 — 셋 다 짚어야 한다`);
+});
+
+test("목표물 자리는 화면 안이고 서로 안 겹친다 — 겹치면 '여러 개'가 안 읽힌다", () => {
+  for (const p of DEMO_TAP_POS) {
+    assert.ok(p.x > 12 && p.x < 88, `x=${p.x}% — 목표물이 화면 가장자리에 붙는다(폭 16%)`);
+    assert.ok(p.y > 20 && p.y < 80, `y=${p.y}% — 조각 트래커·문구 대역과 겹친다`);
+  }
+  for (let i = 0; i < DEMO_TAP_POS.length; i++) {
+    for (let j = i + 1; j < DEMO_TAP_POS.length; j++) {
+      const dx = Math.abs(DEMO_TAP_POS[i].x - DEMO_TAP_POS[j].x);
+      assert.ok(dx >= 16, `목표물 ${i}·${j}의 가로 간격 ${dx}%p — 폭(16%)보다 좁아 겹친다`);
+    }
+  }
 });

@@ -107,18 +107,46 @@ export const AUTHORED_SCENES: readonly DemoGesture[] = ["tapJump", "tap", "tapBe
  * - **우리 말을 아이에게 들이밀지 않는다** — "빛"·"박자"는 우리가 메커닉을 부르는 이름이다.
  *   카드가 부르는 이름(건너기·내려가기)이 아이의 말이다. 타이밍 규칙은 장면이 가르친다.
  */
+/**
+ * ## 🔴 문구는 **지시가 아니라 중계다** (편집장 판정 2026-08-14, 발견 2-2 채택)
+ *
+ * 종전 문구는 전부 청유형 지시였다("콕 눌러 보자!"). 그런데 이 오버레이는
+ * `onPointerDown={finish}`라 **그 말을 따른 아이의 첫 탭이 게임에 전달되지 않는다** —
+ * 주인공은 안 뛰고 목표물도 안 터지고 시연만 사라진다.
+ *
+ * 이 모듈 전체가 **인과 순서** 위에 서 있다(파문이 도약보다 먼저 끝난다 · 낙엽은 손끝이
+ * 지나간 뒤에만 움직인다). 그런데 아이가 이 화면에서 시도하는 **첫 인과**가 결과 없이
+ * 끝나고 있었다. 4~8세에게 그건 "이 화면은 내 말을 안 듣는다"이다.
+ *
+ * 그래서 연기 구간의 문구에서 **명령을 뺀다.** 지시형 한 줄은 시연이 걷히는 마지막 구간
+ * (`DEMO_HANDOFF`)으로 옮겼다 — 명령이 도착하는 순간과 그 명령이 통하는 순간을 붙인다.
+ *
+ * ## 문법 — `[의태어]! 하면 [결과]!`
+ * 종전 계약(의태어 앞 · 12자 상한 · 은유 금지 · 내부 메커닉 이름 금지)은 그대로 살아 있고,
+ * 청유형만 **인과 서술**로 바뀐다. 이 형태가 곧 장면이 가르치는 것과 같은 문장이다:
+ * 원인(의태어) → 결과. 문구와 장면이 같은 말을 하게 된다.
+ */
 export const DEMO_COPY: Record<DemoGesture, string> = {
-  tap: "콕 눌러 보자!",
-  tapJump: "폴짝 뛰어넘자!",
+  tap: "콕! 하면 쏙!",
+  tapJump: "콕! 하면 폴짝!",
   // ⚠️ "빛이 앉을 때 톡" → "빛이 오면 콕" 둘 다 편집장 반려. 원인은 **빛이 우리 말이라는 것**이다 —
   //    이 게임의 카드는 "푹신 점프로 건너자"·"성큼성큼 크게 뛰어넘자"처럼 **건너기**를 말한다.
   //    내부 메커닉 이름(빛·박자)을 아이에게 그대로 들이밀면 안 된다. 타이밍은 장면이 가르친다.
-  tapBeat: "콕콕 건너가자!",
-  sweep: "쓱쓱 쓸어 모으자!",
+  tapBeat: "콕! 하면 한 칸!",
+  sweep: "쓱! 하면 모여!",
   // 카드가 "씽~ 미끄러져 내려가자"·"손 번쩍 들고 슝 내려가자"라 그 결을 잇되,
   // **밀기**는 가장 안 짚이는 제스처라 동작을 이름으로 부른다.
-  push: "쓱 밀어 내려가자!",
+  push: "쓱! 하면 슝!",
 };
+
+/**
+ * 연기가 끝나고 시연이 걷히는 동안 뜨는 **단 하나의 지시형**.
+ *
+ * 여기서만 명령을 쓰는 이유는 위 `DEMO_COPY` 주석 그대로다 — 이 구간의 탭은
+ * "curtain을 걷는다"는 결과를 실제로 낳고(오버레이가 사라진다), 곧바로 아이 차례가 된다.
+ * 제스처와 무관하게 한 문장인 것도 의도다: 이건 조작 설명이 아니라 **차례를 넘기는 말**이다.
+ */
+export const DEMO_HANDOFF = "이제 네 차례!";
 
 /** 이 게임에 시연을 붙이나 — 안 붙이면 `null`(셸이 곧바로 play로 간다) */
 export function introGestureFor(game: GameId): DemoGesture | null {
@@ -216,8 +244,44 @@ export const DEMO_BLUR_PX = 3;
  * - **인과 순서**: 손가락 신호(원인) → 결과. 겹치지 않는다
  * ──────────────────────────────────────────────────────────────────────────── */
 
-/** 목표물 하나가 놓이는 자리(화면 %). tap 계열이 공통으로 쓴다 */
-export const DEMO_TARGET_POS = { x: 50, y: 52 } as const;
+/**
+ * ## 🔴 tap 목표물은 **셋이다** (편집장 판정 2026-08-14, 발견 2-1 채택)
+ *
+ * 종전엔 화면 한가운데 목표물 **하나**가 떠 있다 사라졌다. 그런데 `tap`이 덮는 게임은 넷이고
+ * (`GESTURE_BY_GAME`: sparkle·echo·catch·lure) **넷 다 판에 여러 개가 있다.** 특히 echo는
+ * 발광석 16개를 **순서대로** 잇는 게임이고 둔한 바위 4개를 누르면 진행이 깎인다
+ * (`echoEngine.ts`). 브라우저 실측(2026-08-14 · adventure.3): 시연은 가운데 발광석 하나를
+ * 가리키는데, 시연이 걷히면 **그 자리는 비어 있다.** 아이가 배운 그림과 할 그림이 달랐다.
+ *
+ * 이건 이 파일 자신의 선정 기준과도 어긋났다 — dodge를 1번으로 고른 근거가 "조작이 실제로
+ * 모호하다"였고 sparkle을 "시연이 가장 덜 필요"로 봤는데, tap 계열에서 모호한 것은 애초에
+ * **손가락이 아니라 규칙**이었다.
+ *
+ * ## 왜 게임별 분기가 아니라 셋인가
+ * 순서를 **요구**하는 것은 echo뿐이지만, 넷 다 "여러 개를 차례로 톡"이 참이다(sparkle 방울
+ * 여럿 · catch 물건 여럿 · lure 먹이 여럿). 그래서 셸에 `GameId`를 흘리지 않고
+ * (`GameStage`는 게임 이름을 모른다 — 그 격리가 이 구조의 값어치다) **제스처 단위 그대로**
+ * 목표물만 셋으로 늘린다. 순서는 참이 아닌 게임에서도 거짓이 되지 않는다.
+ *
+ * 자리는 가로로 벌리되 **높이를 조금씩 달리** 둔다 — 한 줄로 정렬하면 "메뉴"로 읽히고,
+ * 흩어져 있어야 판 위의 물건으로 보인다.
+ */
+export const DEMO_TAP_POS = [
+  { x: 30, y: 44 },
+  { x: 52, y: 58 },
+  { x: 72, y: 40 },
+] as const;
+
+/** 몇 개를 톡 하나 = 인과를 몇 번 보여주나. `pulsesFor("tap")`과 같아야 한다 */
+export const DEMO_TAP_STEPS = DEMO_TAP_POS.length;
+
+/**
+ * 연기 진행도 `act`에서 **지금 톡 하는 목표물의 인덱스**.
+ * `act`가 1에 닿아도 마지막 인덱스에 머문다(되감기 금지 — `cycleAt`과 같은 규율).
+ */
+export function demoTapIndex(act: number): number {
+  return Math.min(DEMO_TAP_STEPS - 1, Math.floor(Math.max(0, act) * DEMO_TAP_STEPS));
+}
 
 /**
  * `tap` — 톡 하면 목표물이 **반응해서 사라진다**.
@@ -369,7 +433,20 @@ export function demoBeatHeroAt(act: number): { x: number; y: number } {
  *    업계 정리(Game Developer, invisible tutorials)의 시연 기법 실패 조건이
  *    "2D에서는 시선을 시연에 붙들기 어렵다"이다. 주변을 눌러야 시선이 남는다.
  */
-export const DEMO_FADE_IN_MS = 300;
+/**
+ * ## 🔴 어둠은 이제 **연기와 함께** 든다 — 예산이 아니라 램프다 (편집장 판정 2026-08-14, 발견 1-2 채택)
+ *
+ * 종전엔 이 300ms가 **연기 앞에 붙는 별도 구간**이었다(`act`는 이 시간이 지나야 0을 벗어났다).
+ * 브라우저 실측(2026-08-14): 시연 오버레이 4,142ms 등장 → 첫 장면 4,441ms. 그 299ms 동안
+ * 화면에는 아무 일도 없고 방금 열린 세상이 **다시 어두워지기만** 했다 — 그런데 그 "주변을
+ * 눌러 시선을 남긴다"는 일은 **직전까지 포털 덮개가 이미 하고 있었다.** 같은 일을 두 번 하며
+ * 아이를 0.3초 세워 둔 셈이다.
+ *
+ * 이제 이 값은 총 길이에 더해지지 않는다. 연기는 t=0에 시작하고, 어둠은 그 위로 짧게
+ * 겹쳐 든다. 죽은 박이 사라지고 총 진입이 그만큼 짧아진다.
+ * ⚠️ 0으로 두지 않는 이유: 스크림이 한 프레임에 튀면 세상이 열리는 순간에 하드컷이 생긴다.
+ */
+export const DEMO_FADE_IN_MS = 160;
 /**
  * ## 왜 1200 → 2200 → 3400인가 (편집장 판정 2회)
  * 연기는 2회 반복하므로 **1회 길이 = 이 값 ÷ 2**다. 아이가 좇아야 하는 사건은 넷이다:
@@ -388,11 +465,43 @@ export const DEMO_FADE_IN_MS = 300;
  *    더 늘려야 하면 회수(pulsesFor)부터 재검토한다 — 길이만 늘리면 8초가 12초가 된다.
  */
 export const DEMO_ACT_MS = 3400;
-export const DEMO_FADE_OUT_MS = 300;
-export const DEMO_MS = DEMO_FADE_IN_MS + DEMO_ACT_MS + DEMO_FADE_OUT_MS;
+/**
+ * 연기가 끝나고 걷히는 구간 = **차례를 넘기는 구간**(`DEMO_HANDOFF`가 여기 뜬다).
+ *
+ * 300 → 500으로 늘렸다. 종전엔 순수한 페이드였지만 이제 이 창이 "이제 네 차례!"를 띄우는
+ * 자리라, 300ms로는 어른도 못 읽고 마커로도 짧다. 늘어난 200ms는 위 `DEMO_FADE_IN_MS`가
+ * 예산에서 빠지며 회수한 300ms 안에서 낸다 — **총 길이는 여전히 줄어든다**(4,000 → 3,900).
+ */
+export const DEMO_FADE_OUT_MS = 500;
+/**
+ * ⚠️ `DEMO_FADE_IN_MS`는 더 이상 더하지 않는다 — 연기 위로 겹쳐 드는 램프이기 때문이다.
+ *    (그 근거는 `DEMO_FADE_IN_MS` 주석. 값을 만질 땐 `introDemo.test.ts`의 합 검사도 같이 본다.)
+ */
+export const DEMO_MS = DEMO_ACT_MS + DEMO_FADE_OUT_MS;
 
 /** 스포트라이트 밖 어둠의 최대 불투명도 — 세상이 **보이되** 시선은 안 흩어지는 선 */
 export const DEMO_DIM = 0.46;
+
+/**
+ * 자막 아래에 까는 **어둠 띠**의 세기 — `DEMO_DIM`에 대한 배수다(따로 굳히지 않는다).
+ *
+ * ## 왜 필요한가 (편집장 "더 잘 보이게" 2026-08-14 · 브라우저 실측)
+ * 문구에서 알약을 걷고 자막으로 바꾸자 어두운 세상(동굴)에서는 또렷해졌지만 **밝은 세상**
+ * (소풍 언덕·가을 숲)에서는 흰 글자가 연한 흙길 위에 얹혀 약했다 — `DEMO_DIM` 하나로는
+ * 밝은 바닥이 충분히 안 내려온다. 자막 영화가 쓰는 그 방법으로 바닥만 조금 더 누른다.
+ *
+ * ⚠️ 이건 **상자가 아니다.** 화면 폭 전체에 걸친 그라디언트라 테두리·모서리·끝이 없다 —
+ *    알약을 걷어낸 이유(「건너뛰기」와 같은 버튼 언어)를 되살리지 않는 것이 이 값의 조건이다.
+ *    되돌리려면 이 상수를 `[0, 0]`으로 두면 띠가 사라지고 자막만 남는다(A안).
+ */
+export const DEMO_CAPTION_SCRIM = {
+  /** 화면 맨 아래에서의 추가 어둠 = DEMO_DIM × 이 값 */
+  bottom: 1.35,
+  /** 자막 윗선쯤(화면 높이 13%)에서의 추가 어둠 */
+  mid: 0.74,
+  /** 여기부터 위로는 띠가 없다(%) — 장면 대역(20~76%)을 건드리지 않는다 */
+  topPct: 30,
+} as const;
 
 /**
  * 시연을 트나?
@@ -418,18 +527,24 @@ export function shouldShowIntroDemo(opts: { runId: number; reduced: boolean }): 
 export function demoFrame(elapsedMs: number): {
   /** 주변 어둠 0~DEMO_DIM */
   dim: number;
-  /** 제스처 애니메이션 진행도 0~1 (연기 구간 밖에서는 0 또는 1) */
+  /** 제스처 애니메이션 진행도 0~1 (연기가 끝난 뒤에는 1로 머문다 — 되감기지 않는다) */
   act: number;
+  /**
+   * 연기가 끝나고 **차례를 넘기는 구간**인가 — 여기서만 지시형(`DEMO_HANDOFF`)이 뜬다.
+   * 연기 구간의 문구는 중계다(`DEMO_COPY` 주석 — 명령이 통하지 않는 창에서 명령하지 않는다).
+   */
+  handoff: boolean;
   /** 끝났나 — 셸이 이 시각에 play로 넘긴다 */
   done: boolean;
 } {
   const t = Math.max(0, elapsedMs);
+  // 어둠은 연기 **위로 겹쳐** 든다(발견 1-2) — 연기를 기다리게 하지 않는다
   const fadeIn = Math.min(1, t / DEMO_FADE_IN_MS);
-  const outStart = DEMO_FADE_IN_MS + DEMO_ACT_MS;
+  const outStart = DEMO_ACT_MS;
   const fadeOut = t <= outStart ? 0 : Math.min(1, (t - outStart) / DEMO_FADE_OUT_MS);
   const dim = DEMO_DIM * fadeIn * (1 - fadeOut);
-  const act = t <= DEMO_FADE_IN_MS ? 0 : Math.min(1, (t - DEMO_FADE_IN_MS) / DEMO_ACT_MS);
-  return { dim, act, done: t >= DEMO_MS };
+  const act = Math.min(1, t / DEMO_ACT_MS);
+  return { dim, act, handoff: t > outStart, done: t >= DEMO_MS };
 }
 
 /**
@@ -439,7 +554,9 @@ export function demoFrame(elapsedMs: number): {
  */
 export function pulsesFor(gesture: DemoGesture): number {
   if (gesture === "tapBeat") return 3;
-  if (gesture === "tap" || gesture === "tapJump") return 2;
+  // tap은 목표물 수와 같아야 한다 — 주기 하나가 목표물 하나를 톡 한다(`DEMO_TAP_POS` 주석)
+  if (gesture === "tap") return DEMO_TAP_STEPS;
+  if (gesture === "tapJump") return 2;
   // push는 "밀 때마다 간다"는 인과를 2회 보여준다(demoPushAt 주석) — 회수가 어긋나면 박이 깨진다
   if (gesture === "push") return DEMO_PUSH_STEPS;
   return 1;

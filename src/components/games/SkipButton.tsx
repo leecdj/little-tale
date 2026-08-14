@@ -50,9 +50,21 @@ export const SkipButton = memo(({ onSkip }: SkipButtonProps) => {
         onSkip();
       }}
       aria-label="게임 건너뛰고 이야기로 돌아가기"
+      /**
+       * ## 시연 구간에는 **같이 물러난다** (편집장 채택 2026-08-14 · 발견 2-3)
+       *
+       * 위 문단의 "출구는 또렷해야 한다"는 판정은 **플레이 구간**의 것이다. 진입 시연은
+       * 세상을 일부러 눌러(dim 0.46 + blur) 시선을 장면에 붙드는 4초인데, 이 배지는 `z-40`이라
+       * 그 스크림 **위**에 남아 화면에서 제일 밝은 것이 됐다(어두운 동굴 실측 2026-08-14).
+       *
+       * 그래서 시연 동안만 밝기를 내린다 — 사라지지는 않는다(부모가 그 4초에 나가려 할 수
+       * 있다). 시연이 걷히면 원래 대비로 돌아오므로 "부모가 출구를 못 찾는다"는 재발하지 않는다.
+       * 표식은 셸이 단다(`GameStage`의 `data-demo`) — 게임 8곳이 아니라 한 곳이다.
+       */
       className="absolute right-3 top-10 z-40 inline-flex min-h-11 items-center gap-1.5
                  rounded-full px-3.5 py-2 text-sm font-bold
-                 text-[hsl(var(--ink))] shadow-md transition-transform active:scale-95"
+                 text-[hsl(var(--ink))] shadow-md transition-[transform,opacity] duration-300 active:scale-95
+                 [[data-demo='on']_&]:opacity-40"
       style={{
         // 종이색 배지 + 먹색 테두리 — 어느 세계에 놓아도 배지로 또렷하게 읽힌다.
         backgroundColor: "hsl(var(--paper) / 0.94)",

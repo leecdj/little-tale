@@ -2774,6 +2774,21 @@ const PreviewStory = () => {
     if (!hasAppendix) return;
     if (readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT)) trackFunnel("appendix_opened");
   }, [hasAppendix, readStoryPage]);
+
+  /**
+   * 🔴 **부록 리프에서는 하단 낭독이 잠긴다**(감사 2026-08-14 · 편집장 채택, 발견 3-1).
+   *
+   * 브라우저 실측: 낱말놀이 1장에서 「읽어줄게」를 누르니 책이 **본문 1쪽으로 넘어가고 활동이
+   * 사라졌다**. 원인은 `ReadAloudPlayer`가 오디오를 받아오기 **전에** `onPageChange(page.number)`를
+   * 부르고(그 파일 :90) 여기서 그것을 `turnToPage`로 받기 때문이다 — 즉 **오디오가 실패해도
+   * 페이지는 이미 넘어간 뒤**다. 게다가 하단 hero는 210×48px로 활동의 주인공 스피커(64×64)의
+   * 2.5배라, 이 화면에서 제일 크고 밝은 물건이 놀이를 끝내는 버튼이었다.
+   *
+   * 판정을 **손잡이가 아니라 읽고 있는 쪽**으로 하는 것은 바로 위 `appendix_opened`와 같은
+   * 이유다(들어오는 길이 셋이라 손잡이마다 걸면 하나를 빠뜨린다).
+   * 기능 손실은 없다 — 부록은 자기 소리 버튼을 갖고 있고, 그쪽이 이 장의 주인공이다.
+   */
+  const inAppendix = hasAppendix && readStoryPage >= appendixEntryPage(STORYBOOK_PAGE_COUNT);
   /*
    * 🔴 `activeAppendixSlot`은 **없앴다**(2026-08-06). 그 값의 유일한 쓰임은 "펼쳐진 장에서만
    *    자동재생이 울리게" 하는 게이트였는데, 부록에서 **자동재생 자체가 사라졌다**
@@ -3393,6 +3408,8 @@ const PreviewStory = () => {
                         playLabel="읽어줄게"
                         pauseLabel="멈출게"
                         loadingLabel="준비 중…"
+                        // 부록 리프에서는 잠근다 — 누르면 활동이 사라진다(위 `inAppendix` 주석)
+                        disabled={inAppendix}
                         className="flex-1 min-w-0 rounded-full h-11 text-sm shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
                       />
                       <Button
@@ -3490,6 +3507,8 @@ const PreviewStory = () => {
                       playLabel="읽어줄게"
                       pauseLabel="잠깐 멈출게"
                       loadingLabel="준비 중…"
+                      // 부록 리프에서는 잠근다 — 누르면 활동이 사라진다(위 `inAppendix` 주석)
+                      disabled={inAppendix}
                       className="rounded-full h-[52px] shadow-[0_6px_16px_hsl(var(--primary)/.4)]"
                     />
                     <PersonaPicker

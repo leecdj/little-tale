@@ -53,6 +53,7 @@ export function ReadAloudPlayer({
   playLabel = "들어보기",
   pauseLabel = "일시정지",
   loadingLabel = "준비 중…",
+  disabled = false,
 }: {
   storyId: string;
   pages: Pg[];
@@ -66,6 +67,15 @@ export function ReadAloudPlayer({
   playLabel?: string;
   pauseLabel?: string;
   loadingLabel?: string;
+  /**
+   * **지금 이 화면에서는 낭독이 할 일이 없다** — 눌리지 않게 한다(부록 리프 · 감사 2026-08-14).
+   *
+   * 숨기지 않고 **비활성**인 이유: 이 버튼은 하단 고정 툴바의 hero라 자리가 사라지면
+   * 여섯 칸 배치가 통째로 흔들린다(`PreviewStory` 하단 바 주석 — 390px에서 이미 꽉 찼다).
+   * ⚠️ 재생 **중**에 켜지는 경우를 위해 아래 effect가 진행 중인 낭독도 멈춘다 —
+   *    비활성만 걸면 이미 흐르던 낭독이 계속 쪽을 끌고 간다(실측으로 확인한 경로).
+   */
+  disabled?: boolean;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [idx, setIdx] = useState(0);
@@ -145,6 +155,22 @@ export function ReadAloudPlayer({
     };
   }, []);
 
+  /**
+   * 비활성이 켜지는 순간 **진행 중인 낭독도 멈춘다.**
+   *
+   * 비활성만 걸면 부록에 들어오기 전에 눌러 둔 낭독이 그대로 흐르면서 `onPageChange`로
+   * 쪽을 계속 끌고 간다 — 실측(2026-08-14): 재생 중에 레일의 「낱말놀이 4번째」를 눌렀더니
+   * 그 이동이 다음 쪽으로 덮어써졌다. 정지는 `toggle`의 멈춤 경로와 같은 문법을 쓴다
+   * (seq 증가 = 진행 중 비동기 연속을 stale로 만든다).
+   */
+  useEffect(() => {
+    if (!disabled || !playingRef.current) return;
+    const el = audioRef.current;
+    if (el) { try { el.pause(); } catch { /* 이미 정리됨 */ } }
+    seqRef.current++;
+    setPlaying(false);
+  }, [disabled]);
+
   const toggle = useCallback(() => {
     const el = audioRef.current;
     if (playingRef.current && el) {
@@ -166,7 +192,7 @@ export function ReadAloudPlayer({
         variant={variant}
         size={size}
         onClick={toggle}
-        disabled={loading}
+        disabled={loading || disabled}
         className={cn(
           fullWidth ? "w-full" : "flex-1 min-w-0",
           "font-sans font-extrabold touch-target-lg",

@@ -59,11 +59,26 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
             data-target={String(isTarget)}
             className={cn(
               /* 🔴 색 테두리 → **채움 강도**(부록 재마감 2026-08-06 — 시연 언어. 테두리는
-                 중립 헤어라인 하나뿐이다). 빈 홈 = 회색 채움(감사 AES-P2-012의 "점선 금지"
-                 그대로) · 지금 찾는 자리 = 제 조각색이 옅게 참 · 모은 자리 = 그림이 가득 참. */
+                 중립 헤어라인 하나뿐이다). 지금 찾는 자리 = 제 조각색이 옅게 참 ·
+                 모은 자리 = 그림이 가득 참. */
               /* 그림 담는 칸은 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 카드 주석). */
-              "relative overflow-hidden rounded-xl border border-black/[0.12] transition-all duration-300 ease-out",
+              "relative overflow-hidden rounded-xl transition-all duration-300 ease-out",
               dense ? "h-8" : "aspect-square",
+              /*
+                🔴 **아직 안 만난 자리는 상자가 아니라 점이다**(감사 2026-08-14 · 편집장 채택, 발견 3-3).
+
+                종전엔 빈 홈도 회색으로 **채워진 테두리 상자**였다. 그래서 진입 첫 화면
+                (아직 0개)에는 보기 카드 바로 위에 내용 없는 둥근 사각형 다섯이 362×58px를
+                차지하고 섰다 — 카드와 같은 언어(둥근 모서리·테두리·채움)에 48px 높이라
+                **손가락에게는 눌러도 되는 물건**이었다. 정작 누를 수 있는 것은 아래 카드뿐이다.
+
+                이 줄의 근거는 "글자는 못 읽어도 내 것이 몇 개인지는 센다"인데, **0개일 때는
+                셀 것이 없다.** 그래서 빈 자리는 테두리·채움을 벗고 점 하나로 물러난다.
+                ⚠️ 상자 크기는 **그대로 둔다**(aspect-square / h-8) — 채워질 때 줄 높이가
+                   바뀌면 그게 곧 페이지 넘침이다(이 파일의 설계 제약).
+              */
+              (isSolved || isTarget) && "border border-black/[0.12]",
+              !isSolved && !isTarget && "grid place-items-center",
               /* 🔴 **숨쉬기(맥동)를 뺐다**(결정 1-B · 2026-08-06 — 부록에서 저 혼자 움직이는 것
                  전부 제거). 지금 찾는 자리는 **정지한 옅은 색 채움**으로만 말한다(아래 style). */
             )}
@@ -72,9 +87,16 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                 ? `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`
                 : isSolved
                   ? "hsl(var(--card))"
-                  : "hsl(var(--muted) / .4)",
+                  : "transparent",
             }}
           >
+            {!isSolved && !isTarget && (
+              /* 자리는 남기되 물건으로 보이지 않게 — 점 하나. 채워지면 위 상자가 살아난다. */
+              <span
+                aria-hidden
+                className={cn("rounded-full bg-muted-foreground/30", dense ? "h-1.5 w-1.5" : "h-2 w-2")}
+              />
+            )}
             {isSolved && (
               <img
                 src={wordArtSrc(w.id)}
