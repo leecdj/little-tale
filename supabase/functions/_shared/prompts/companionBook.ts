@@ -146,6 +146,15 @@ const EMOTIONS: string[] = [
  *  null = 목표 무관(대상 없는 접근 동사 "살금살금 다가갔어요" 등) → 항상 유지.
  *  ⚠️ 카드 문구를 바꾸면 이 표도 함께 본다 — 표가 낡으면 맞는 선택이 조용히 사라진다.
  */
+/** 편집장이 "이 책엔 이 카드가 불필요하다"고 판정한 자리 — 렌더에서 그 줄만 뺀다.
+ *  JSON에는 토큰을 남긴다(슬롯 누락 게이트는 그대로 살아 있어야 다른 책의 누락을 잡는다).
+ *  키 = `테마:시드:분기:토큰`. 근거는 편집장 검수 회신(2026-08-14).
+ */
+const DROP_SLOT = new Set<string>([
+  "magic:0:0:%MID_ACT%",   // 마법 s0A — "후다닥 서둘러 걸음을 재촉" 이 이야기에 불필요
+  "growth:0:1:%MID_ACT%",  // 성장 s0B — 사서에게 묻기가 "이야기 만들기"와 무관
+]);
+
 const APPROACH_GOAL: Record<string, ReadonlyArray<0 | 1 | null>> = {
   "family:0": [1, 0], "family:1": [1, 0], "family:2": [0, 1], "family:3": [1, 0],
   "adventure:2": [0, 1],
@@ -345,10 +354,14 @@ export function buildAuthoredBookOutputs(input: AuthoredBookInput): AuthoredBook
       const target = APPROACH_GOAL[`${theme}:${seed}`]?.[m[1] === "a" ? 0 : 1];
       return target != null && target !== bi;
     })();
+    const dropTokens = [
+      ...(dropApproach ? ["%APPROACH_ACT%"] : []),
+      ...["%MID_ACT%", "%OBSTACLE_ACT%", "%CELEBRATE_ACT%"].filter((t) => DROP_SLOT.has(`${theme}:${seed}:${bi}:${t}`)),
+    ];
     const cutApproach = (s: string): string => {
-      if (!dropApproach || !s.includes("%APPROACH_ACT%")) return s;
-      const kept = s.split("\n").filter((l) => !l.includes("%APPROACH_ACT%"));
-      return kept.length ? kept.join("\n") : s;
+      if (!dropTokens.length || !dropTokens.some((t) => s.includes(t))) return s;
+      const kept = s.split("\n").filter((l) => !dropTokens.some((t) => l.includes(t)));
+      return kept.length ? kept.join("\n") : s;   // 마지막 한 줄이면 남긴다(빈 쪽 방지)
     };
     const fillSlots = (s: string): string => fillChoiceSlots(cutApproach(s))
       .replaceAll("%HELPER_가%", josa(helperLabel, "이/가"))
