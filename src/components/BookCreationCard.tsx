@@ -37,25 +37,11 @@ interface BookCreationCardProps {
   character: Character | null;
   setCharacter: (character: Character) => void;
   onNext: () => void;
-  /**
-   * 채팅 진입 로그인 게이트(ADR-0026)를 **캐릭터를 채우기 전에** 예고할 것인가.
-   *
-   * 🔴 판정을 여기서 하지 않고 **prop으로 받는 이유**: `useAuth()`를 이 컴포넌트가 직접
-   * 부르면 `@/integrations/supabase/client`가 import 그래프에 들어오고, 그 모듈은
-   * `VITE_SUPABASE_URL` 부재 시 **모듈 로드 시점에 throw**한다. 이 파일에는 vitest
-   * 컴포넌트 테스트(`BookCreationCard.test.tsx`)가 붙어 있고 CI에는 `.env`가 없으므로
-   * 그 순간 테스트 4건이 통째로 죽는다. `StoryDetailsCard`가 `useAuth`를 직접 부르는 것은
-   * 그 파일에 컴포넌트 테스트가 없기 때문이고, 여기서 흉내낼 근거가 되지 않는다.
-   * 판정은 이미 `useAuth`를 갖고 있는 `HomePage`가 한다.
-   *
-   * 기본값 `false` — 넘기지 않으면 문구가 없다(테스트·스토리북 호출부 무영향).
-   */
-  showLoginNotice?: boolean;
 }
 
 type CreationStep = 'name' | 'personality';
 
-export const BookCreationCard = ({ character, setCharacter, onNext, showLoginNotice = false }: BookCreationCardProps) => {
+export const BookCreationCard = ({ character, setCharacter, onNext }: BookCreationCardProps) => {
   const [creationStep, setCreationStep] = useState<CreationStep>('name');
   const [localCharacter, setLocalCharacter] = useState<Partial<Character>>(character || {});
   // [S14] 재마운트 하이드레이션 — HomePage가 테마 스텝 전환 시 이 카드를 언마운트하므로,
@@ -135,32 +121,6 @@ export const BookCreationCard = ({ character, setCharacter, onNext, showLoginNot
         <h2 className="text-xl sm:text-2xl font-bold text-foreground">
           {creationStep === 'name' ? '주인공을 만들어봐요' : '시그니처를 골라요'}
         </h2>
-        {/*
-          🔴 [실주행 2026-08-03 · BACKLOG 전환] **벽을 투자 전에 예고한다.**
-          채팅 진입 게이트(ADR-0026)는 결정 사안이고 여기서 되돌리지 않는다 — 정한 것은
-          게이트의 *위치*뿐이고 **고지**는 정한 적이 없다. 결함은 순서였다: 랜딩이
-          "지금 무료로 시작하기 · 카드 등록 없이 바로"라고 말해서 들어온 사람이
-          이름·종류·작가이름·시그니처·색·테마·언어를 **다 채운 뒤에야** 로그인 화면을 만난다.
-          투자한 다음에 오는 벽이라 이탈이 가장 비싼 자리다.
-
-          ⚠️ 위치가 계약이다 — **첫 입력(주인공 이름)보다 위**여야 한다. `StoryDetailsCard`의
-          "다음 화면에서 로그인해요"는 게이트 **직전** 안내라 이 역할을 대신하지 못한다
-          (그 시점엔 이미 6개를 채웠다). 두 문구는 일이 다르다: 여기는 **왜**(저장),
-          거기는 **언제 + 고른 건 안 날아간다**. 그래서 문장을 겹치지 않게 쓴다.
-
-          ⚠️ 여기 있던 **부제는 2026-07-31 사용자 판정으로 삭제**됐다("한 줄 더 얹으면
-          설명이지 안내가 아니다"). 이 줄은 그 부제의 부활이 아니다 — 제목을 풀어 쓰는
-          설명이 아니라 화면 밖의 사실(로그인이 필요하다)을 알리는 고지라서, 크기도
-          부제(text-sm)가 아닌 각주(text-xs muted)로 둔다.
-
-          로그인한 사람에게는 해당 없는 문장이라 아예 렌더하지 않는다(노이즈 금지).
-          시그니처 단계에서도 숨긴다 — 1회 노출이 계약이다.
-        */}
-        {showLoginNotice && creationStep === 'name' && (
-          <p className="mt-1.5 text-xs text-muted-foreground break-keep">
-            만든 이야기를 저장하려면 로그인이 필요해요
-          </p>
-        )}
       </div>
 
       {/* 라이브 조립 프리뷰 — 탭마다 즉시 반영(스프링 팝).
