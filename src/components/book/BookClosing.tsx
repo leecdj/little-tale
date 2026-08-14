@@ -29,9 +29,18 @@ import { cn } from "@/lib/utils";
  * 충분하다(그건 호출부가 한다). 없는 동작을 흉내내려고 폰에서 억지 회전을 넣지 않는다.
  */
 
-/** 접히는 시간. `transition`과 페이즈 타이머가 **같은 값**을 봐야 한다(둘 중 하나만 바꾸면 어긋난다). */
-const FOLD_MS = 900;
-/** 덮인 책이 가운데로 놓이는 시간. 접힘보다 짧아야 "덮였다 → 놓였다" 두 박자로 읽힌다. */
+/**
+ * 접히는 시간 — `index.css`의 `.ww-book-fold`와 **같은 값**이어야 한다(둘 중 하나만 바꾸면 어긋난다).
+ * 접힘 자체는 CSS 애니메이션이 맡는다(상태 왕복 없이 첫 프레임에 시작 — 그쪽 주석의 실측 근거 참조).
+ */
+const FOLD_MS = 820;
+/**
+ * 덮인 책이 가운데로 놓이기 **시작**하는 시점. 접힘이 끝나기 전에 겹쳐 시작해야 한 동작으로 읽힌다.
+ * 실측 근거: 접힘이 완전히 멈춘 뒤 정착을 시작하면 편집장이 "끊긴다"고 한 그 계단이 한 번 더 생긴다.
+ * 접힘 후반(원근상 이미 거의 눕는 구간)에 들어가므로 겹쳐도 두 동작이 서로를 가리지 않는다.
+ */
+const SETTLE_START_MS = 620;
+/** 정착에 걸리는 시간. 접힘보다 짧아야 "덮였다 → 놓였다"의 뒷박이 가볍다. */
 const SETTLE_MS = 520;
 
 export type BookClosingPhase = "open" | "folding" | "closed";
@@ -67,14 +76,11 @@ export function BookClosing({
       setPhase("closed");
       return;
     }
-    /* 다음 프레임에 folding으로 — 같은 프레임에 상태를 바꾸면 브라우저가 시작값을 안 잡아
-       transition이 통째로 스킵된다(초기 마운트에서 흔한 함정). */
-    const raf = requestAnimationFrame(() => setPhase("folding"));
-    const t = setTimeout(() => setPhase("closed"), FOLD_MS);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(t);
-    };
+    /* 접힘은 CSS 애니메이션이 마운트 즉시 재생하므로 여기서 시작 신호를 줄 필요가 없다 —
+       이 페이즈는 **정착(가운데로 놓이기)** 타이밍만 맡는다. 접힘이 끝나기 전에 겹쳐 켠다. */
+    setPhase("folding");
+    const t = setTimeout(() => setPhase("closed"), SETTLE_START_MS);
+    return () => clearTimeout(t);
   }, [active]);
 
   useEffect(() => {
@@ -83,7 +89,6 @@ export function BookClosing({
 
   if (!active) return null;
 
-  const folded = phase === "folding" || phase === "closed";
   const settled = phase === "closed";
 
   return (
@@ -134,13 +139,8 @@ export function BookClosing({
           style={{ perspective: "1800px" }}
         >
           <div
-            className="relative h-full w-full"
-            style={{
-              transformOrigin: "left center",
-              transformStyle: "preserve-3d",
-              transform: folded ? "rotateY(-180deg)" : "rotateY(0deg)",
-              transition: `transform ${FOLD_MS}ms cubic-bezier(0.42,0,0.30,1)`,
-            }}
+            className="ww-book-fold relative h-full w-full"
+            style={{ transformOrigin: "left center", transformStyle: "preserve-3d" }}
           >
             {/* 앞면 — 접히기 전 오른쪽에 보이던 그 뒤표지 */}
             <div
@@ -160,14 +160,9 @@ export function BookClosing({
         </div>
 
         {/* 덮이는 그늘 — 장이 넘어오는 동안 왼쪽 종이에 그림자가 든다. 접힘이 끝나면 걷힌다.
-            (회전하는 면이 아니라 **바닥**에 지는 그늘이라, 회전과 분리된 별도 레이어다.) */}
-        <div
-          className="absolute inset-y-0 left-0 w-1/2 rounded-lg bg-foreground"
-          style={{
-            opacity: phase === "folding" ? 0.18 : 0,
-            transition: `opacity ${FOLD_MS}ms ease-out`,
-          }}
-        />
+            (회전하는 면이 아니라 **바닥**에 지는 그늘이라, 회전과 분리된 별도 레이어다.
+             접힘과 같은 이유로 animation이다 — 상태 왕복을 기다리면 그늘이 늦게 든다.) */}
+        <div className="ww-book-fold-shade absolute inset-y-0 left-0 w-1/2 rounded-lg bg-foreground" />
       </div>
     </div>
   );

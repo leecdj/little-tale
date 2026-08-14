@@ -276,6 +276,24 @@ const PreviewStory = () => {
   const [currentPage, setCurrentPage] = useState(0);
   /** 읽기 몰입 — 모바일(세로·가로)에서 하단 컨트롤을 접어 책을 키운다 (2026-07-18 사용자 요청) */
   const [controlsHidden, setControlsHidden] = useState(false);
+  /**
+   * 덮기 예약 — 마지막 펼침에 **착지하기 전에** 켠다(근거는 아래 `armCloseIfLast` 주석).
+   *
+   * 🔴 여기 위에 선언하는 이유: 되돌아가는 경로(`goToPrev`·`handleBarJump`)가 이 예약을 풀어야
+   *    하는데 그 함수들이 파일에서 먼저 나온다.
+   * 🔴 **`atBookEnd`가 false면 끄는 effect로 풀지 말 것**(2026-08-15 실측으로 되돌린 설계):
+   *    예약이 켜지는 시점은 넘김이 끝나기 전, 즉 `atBookEnd`가 아직 false인 순간이라
+   *    그 effect가 **자기가 켠 예약을 같은 프레임에 도로 끈다.** 그래서 예약이 무력해지고
+   *    오버레이는 결국 도착 후(818ms)에야 떴다 — 고치려던 "표지가 두 번 보인다"가 그대로 남았다.
+   *    끄는 것은 **뒤로 가는 행위**에서만 한다.
+   */
+  const [closeArmed, setCloseArmed] = useState(false);
+  const closeArmRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const disarmClose = useCallback(() => {
+    clearTimeout(closeArmRef.current);
+    setCloseArmed(false);
+  }, []);
+  useEffect(() => () => clearTimeout(closeArmRef.current), []);
   // 읽어주기: 페르소나(연속재생·페이지 인덱스는 ReadAloudPlayer가 내부 관리, onPageChange로 책장 넘김)
   // 기본값은 노출 순서의 첫 항목을 따른다(voicePersonas.DEFAULT_PERSONA) — 목록 첫 칸과
   // 처음 들리는 목소리가 갈리지 않게. 하드코딩("grandma")으로 되돌리지 말 것.
@@ -1679,11 +1697,13 @@ const PreviewStory = () => {
     const target = currentPage - 1;
     const pf = flipBookRef.current?.pageFlip();
     if (!pf) return;
+    // 뒤로 가면 덮기를 푼다 — 예약/완료 어느 쪽이든(그쪽 주석: effect로 풀면 자기가 자기를 끈다).
+    disarmClose();
     // 이전도 넘김 애니메이션(goToNext와 대칭). 예전엔 turnToPage로 즉시 점프였음.
     // flipPrev() 동작에는 HTMLFlipBook disableFlipByClick={false}가 필요(그 prop 주석 참조).
     pf.flipPrev();
     setCurrentPage(target);
-  }, [currentPage]);
+  }, [currentPage, disarmClose]);
 
   const goToNext = useCallback(() => {
     const pf = flipBookRef.current?.pageFlip();
@@ -1756,6 +1776,8 @@ const PreviewStory = () => {
   const handleBarJump = useCallback((storyPage: number) => {
     const pf = flipBookRef.current?.pageFlip();
     if (!pf) return;
+    // 스트립 칸으로 뛰면 덮기를 푼다(뒤표지는 스트립의 목적지가 아니므로 여기 도착 = 책 안으로 복귀).
+    disarmClose();
     const flipIndex = storyPageToFlipIndex(storyPage, mobileSpread);
     /*
       🔴 **칸을 눌러도 책은 "넘어간다"**(편집장 보고 2026-08-14 "플로우가 일정하지 않다" · 실측).
@@ -1797,7 +1819,7 @@ const PreviewStory = () => {
       if (!now) return;
       if (now.getCurrentPageIndex() !== flipIndex) now.turnToPage(flipIndex);
     }, FLIPPING_TIME_MS + 140);
-  }, [mobileSpread]);
+  }, [mobileSpread, disarmClose]);
 
   /**
    * DB 조회가 끝났는가 — **복구 화면 판정을 로드 완료 이후로 미루는 게이트**.
@@ -1923,8 +1945,38 @@ const PreviewStory = () => {
 
   /** 덮기 진행 단계 — 아래 플립북·보드를 감추고, 읽기 컨트롤을 물리는 데 쓴다. */
   const [closingPhase, setClosingPhase] = useState<BookClosingPhase>("open");
+  /**
+   * 덮기를 **넘김이 끝나기 전에** 미리 켠다 — 편집장 실측 지적(2026-08-15):
+   * "부록 4에서 넘기면 왼쪽 흰배경 오른쪽 마지막 표지가 **보인 다음** 애니메이션이 와서
+   *  가운데에 마지막 표지가 있네" = 뒤표지가 두 번 보인다.
+   *
+   * 원인: 덮기 신호가 `currentPage`에서 오는데 그 값은 `onFlip`, 즉 **넘김이 끝난 뒤**에 온다.
+   * 그래서 순서가 [넘김 780ms] → [펼쳐진 마지막 장 노출] → [접힘]이 됐다. 가운데 노출이
+   * 곧 "표지 2개"다. 프레임 계측: 넘김 종료 818ms → 접힘 시작 897ms.
+   *
+   * 고침: 마지막 펼침으로 가는 그 누름을 **미리 알아채고** 넘김이 끝나기 직전에 오버레이를
+   * 켠다. 접힘은 마운트 첫 프레임에 시작하므로(`.ww-book-fold`), 뒤표지가 오른쪽에 정지해
+   * 있는 프레임이 아예 없다 — 넘김의 끝과 접힘의 시작이 겹친다.
+   * ⚠️ `-160`은 넘김(780ms)의 마지막 구간에 걸치게 하는 값이다. 더 키우면 아직 넘어가는 중인
+   *    페이지를 오버레이가 덮어 넘김이 잘려 보이고, 0에 가까우면 원래의 노출이 되돌아온다.
+   */
+  /** 이번 '다음'이 마지막 펼침에 착지하는가 — 착지 전에 덮기를 예약한다. */
+  const armCloseIfLast = useCallback(() => {
+    const pf = flipBookRef.current?.pageFlip();
+    const actual = pf?.getCurrentPageIndex() ?? currentPage;
+    const step = mobileSpread ? 1 : 2;
+    const lastSpread = totalBookPages - (mobileSpread ? 1 : 2);
+    if (actual + step < lastSpread) return;
+    clearTimeout(closeArmRef.current);
+    closeArmRef.current = setTimeout(
+      () => setCloseArmed(true),
+      Math.max(0, FLIPPING_TIME_MS - 160),
+    );
+  }, [currentPage, mobileSpread, totalBookPages]);
+
   /** 덮여서 끝난 상태(편집장 결정 2026-08-15 "닫힌 채로 끝") — 폰은 접기 연출이 없어도 이 상태에 든다. */
-  const bookClosed = atBookEnd && (mobileSpread || closingPhase === "closed");
+  const bookClosed = (atBookEnd || closeArmed) && (mobileSpread || closingPhase === "closed");
+
 
   useEffect(() => {
     // 단조(monotonic): 결제됨으로 올리기만 한다. 책장에서 연 완성책은 DB 로드가 hasPaidDigital=true로
@@ -2937,6 +2989,8 @@ const PreviewStory = () => {
       }
       // ② 부록 안 — 잠긴 슬롯도 계속 넘긴다.
     }
+    // 이 누름이 마지막 펼침에 착지하면, 넘김이 끝나기 직전에 덮기를 켠다(위 `armCloseIfLast` 주석).
+    armCloseIfLast();
     goToNext();
   };
 
@@ -3089,7 +3143,7 @@ const PreviewStory = () => {
               )}
               {/* 덮기 연출 — 마지막 펼침에서만 산다. 폰은 애초에 한 장씩이라 접을 것이 없다(그쪽 헤더 주석). */}
               <BookClosing
-                active={atBookEnd}
+                active={atBookEnd || closeArmed}
                 title={storyTitle}
                 author={authorName}
                 coverImageUrl={coverImageUrl}
@@ -3098,6 +3152,8 @@ const PreviewStory = () => {
               <div
                 className={cn(
                   "relative rounded-xl drop-shadow-[0_16px_32px_hsl(var(--primary)/.12)] drop-shadow-[0_6px_12px_hsl(220_15%_20%/.06)]",
+                  // 즉시 끄면 톡 하고 사라진다 — 접힘 앞머리에 묻히도록 짧게 페이드
+                  "transition-opacity duration-200",
                   closingPhase !== "open" && "md:opacity-0",
                 )}
               >
@@ -3325,18 +3381,21 @@ const PreviewStory = () => {
                 >
                   <Minimize2 className="w-4 h-4" aria-hidden />
                 </button>
-                <button
-                  type="button"
-                  onClick={handleGoToNext}
-                  disabled={currentPage >= totalBookPages - 1}
-                  aria-label="다음 페이지"
-                  className="relative grid place-items-center h-9 w-9 rounded-full text-foreground disabled:opacity-30 active:scale-95 transition touch-target"
-                >
-                  <ChevronRight className="w-4 h-4" aria-hidden />
-                  {showLockOnNext && (
-                    <Lock className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 text-primary" aria-hidden />
-                  )}
-                </button>
+                {/* 덮인 뒤에는 '다음'만 사라진다 — 나머지 도구는 그대로 [편집장 2026-08-15]. 아래 같은 규칙. */}
+                {!bookClosed && (
+                  <button
+                    type="button"
+                    onClick={handleGoToNext}
+                    disabled={currentPage >= totalBookPages - 1}
+                    aria-label="다음 페이지"
+                    className="relative grid place-items-center h-9 w-9 rounded-full text-foreground disabled:opacity-30 active:scale-95 transition touch-target"
+                  >
+                    <ChevronRight className="w-4 h-4" aria-hidden />
+                    {showLockOnNext && (
+                      <Lock className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 text-primary" aria-hidden />
+                    )}
+                  </button>
+                )}
               </div>
             )}
 
@@ -3352,24 +3411,7 @@ const PreviewStory = () => {
                   controlsHidden && "hidden",
                 )}
               >
-                {bookClosed ? (
-                  /* 🔴 덮인 뒤에는 읽기 도구가 물러난다 [편집장 결정 2026-08-15 "닫힌 채로 끝"].
-                     넘김·읽어주기·위치 바를 그대로 두면 "아직 읽는 중"이라고 말하는 것이라
-                     방금 덮은 동작과 화면이 서로 반대말을 한다. 남기는 것은 되돌아갈 길 하나뿐 —
-                     책장·공유는 아래 완성 섹션이 이미 맡고 있으므로 여기서 반복하지 않는다.
-                     ⚠️ 사라지는 게 아니라 **대체**다: 이 자리가 비면 아래 완성 섹션이 위로 튀어
-                     레이아웃이 덜컥인다(같은 컨테이너의 높이를 쓰는 편이 조용하다). */
-                  <div className="flex flex-col items-center gap-2 py-1">
-                    <Button
-                      variant="outline"
-                      onClick={() => handleBarJump(0)}
-                      className="rounded-full h-11 px-6 bg-card shadow-md font-semibold"
-                    >
-                      <RefreshCw className="w-4 h-4 mr-1.5" aria-hidden />
-                      처음부터 다시 읽기
-                    </Button>
-                  </div>
-                ) : isMobile ? (
+                {isMobile ? (
                   <>
                     {/* [2026-08-04 재설계] 바 셋(삽화 진행 · 읽기 위치 · 부록 위치)과
                         `무료 N장 · 🔒 M장 더` 안내줄이 **이 한 줄로 합쳐졌다.**
@@ -3428,24 +3470,26 @@ const PreviewStory = () => {
                         disabled={inAppendix}
                         className="flex-1 min-w-0 rounded-full h-11 text-sm shadow-[0_4px_12px_hsl(var(--primary)/.35)]"
                       />
-                      <Button
-                        size="icon"
-                        onClick={handleGoToNext}
-                        disabled={currentPage >= totalBookPages - 1}
-                        className={cn(
-                          "rounded-full shrink-0 touch-target-lg relative h-11 w-11",
-                          showLockOnNext
-                            ? "bg-muted text-muted-foreground shadow-md"
-                            : "bg-primary text-primary-foreground shadow-[0_4px_12px_hsl(var(--primary)/.45)]",
-                        )}
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                        {showLockOnNext && (
-                          <span className="absolute -top-0.5 -right-0.5 text-[9px]" aria-hidden>
-                            <Lock className="w-2.5 h-2.5" aria-hidden />
-                          </span>
-                        )}
-                      </Button>
+                      {!bookClosed && (
+                        <Button
+                          size="icon"
+                          onClick={handleGoToNext}
+                          disabled={currentPage >= totalBookPages - 1}
+                          className={cn(
+                            "rounded-full shrink-0 touch-target-lg relative h-11 w-11",
+                            showLockOnNext
+                              ? "bg-muted text-muted-foreground shadow-md"
+                              : "bg-primary text-primary-foreground shadow-[0_4px_12px_hsl(var(--primary)/.45)]",
+                          )}
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                          {showLockOnNext && (
+                            <span className="absolute -top-0.5 -right-0.5 text-[9px]" aria-hidden>
+                              <Lock className="w-2.5 h-2.5" aria-hidden />
+                            </span>
+                          )}
+                        </Button>
+                      )}
                       {/* 같은 라인 — 별도 줄을 안 만들어 책 높이를 뺏지 않는다 */}
                       <button
                         type="button"
@@ -3532,24 +3576,26 @@ const PreviewStory = () => {
                       locked={!hasPaidDigital && readStoryPage > FREE_PREVIEW_PAGES}
                     />
                   </div>
-                  <Button
-                    size="icon"
-                    onClick={handleGoToNext}
-                    disabled={currentPage >= totalBookPages - 1}
-                    className={cn(
-                      "rounded-full shrink-0 touch-target-lg relative h-[52px] w-[52px]",
-                      showLockOnNext
-                        ? "bg-muted text-muted-foreground shadow-md"
-                        : "bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.5)]",
-                    )}
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                    {showLockOnNext && (
-                      <span className="absolute -top-1 -right-1 text-[10px]" aria-hidden>
-                        <Lock className="w-2.5 h-2.5" aria-hidden />
-                      </span>
-                    )}
-                  </Button>
+                  {!bookClosed && (
+                    <Button
+                      size="icon"
+                      onClick={handleGoToNext}
+                      disabled={currentPage >= totalBookPages - 1}
+                      className={cn(
+                        "rounded-full shrink-0 touch-target-lg relative h-[52px] w-[52px]",
+                        showLockOnNext
+                          ? "bg-muted text-muted-foreground shadow-md"
+                          : "bg-primary text-primary-foreground shadow-[0_6px_16px_hsl(var(--primary)/.5)]",
+                      )}
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                      {showLockOnNext && (
+                        <span className="absolute -top-1 -right-1 text-[10px]" aria-hidden>
+                          <Lock className="w-2.5 h-2.5" aria-hidden />
+                        </span>
+                      )}
+                    </Button>
+                  )}
                   {/* 가로 폰 전용 — 같은 라인에 둬서 별도 줄을 안 만든다 (데스크탑은 미노출) */}
                   <button
                     type="button"

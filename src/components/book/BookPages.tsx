@@ -709,7 +709,10 @@ export const BackCover = forwardRef<
   const leafRef = useFlipIsolation<HTMLDivElement>();
   return (
     <div ref={ref} className="book-page h-full font-sans">
-      {/* 리프 격리 ref는 **셸**에 건다 — 루트는 react-pageflip이 style을 덮어쓴다(pageShell.ts 주석). */}
+      {/* 리프 격리 ref는 **루트가 아닌** 요소에 건다 — 루트는 react-pageflip이 style과 ref를
+          자기 것으로 쓴다(pageShell.ts 주석). 여기서는 지면(`BackCoverFace`)이 자기 루트에
+          `PAGE_SHELL`을 갖고 있으므로 그 바깥 래퍼에 건다. 격리는 네이티브 눌림 이벤트를
+          stopPropagation하는 것이라 리프 전체를 덮는 요소면 어디든 같게 동작한다. */}
       <div ref={leafRef} className="h-full">
         <BackCoverFace title={title} author={author} coverImageUrl={coverImageUrl} />
       </div>
