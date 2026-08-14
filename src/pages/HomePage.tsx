@@ -39,6 +39,7 @@ import storybookSample3 from '@/assets/storybook-sample-3.jpg';
 import storybookSample5 from '@/assets/storybook-sample-5.jpg';
 import storybookSample6 from '@/assets/storybook-sample-6.jpg';
 import storybookSample7 from '@/assets/storybook-sample-7.jpg';
+import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -127,12 +128,14 @@ const HomePage = () => {
     const base = import.meta.env.VITE_SUPABASE_URL;
     const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     if (!base || !key) return;
-    fetch(`${base}/functions/v1/story-questions`, {
+    // [레이트리밋 계정 축 2026-08-14] 워밍업이라 보통 세션이 없다 — 그때는
+    // `buildEdgeHeaders`가 Authorization을 생략하고, `story-questions`는
+    // `verify_jwt = false`라 그대로 통과한다(curl 실측). 로그인 상태로 재방문한
+    // 사용자는 이 호출부터 계정 축으로 잡혀 IP 공유 피해를 안 받는다.
+    void (async () => {
+    await fetch(`${base}/functions/v1/story-questions`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${key}`,
-      },
+      headers: await buildEdgeHeaders(),
       body: JSON.stringify({
         previousAnswers: [],
         currentQuestionNumber: 1,
@@ -142,6 +145,7 @@ const HomePage = () => {
         storyLevel: 'sprout',
       }),
     }).catch(() => { /* warmup 응답 무시 */ });
+    })();
   }, []);
 
   // 스텝 전환(1↔2) 시 생성 카드를 상단으로 스크롤 (이전 스텝 스크롤 위치 때문에 다음 스텝이 아래에서 보이는 것 방지)

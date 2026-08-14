@@ -1,5 +1,6 @@
 import type { Character } from "@/lib/bookTypes";
 import { isCompanionChatEnabled } from "@/lib/companionFlag";
+import { buildEdgeHeaders } from "@/lib/edgeHeaders";
 
 /**
  * q1VoicePrefetch — "이야기 시작" 클릭 순간 Q1 턴의 버블 오디오를 미리 데운다.
@@ -50,10 +51,14 @@ export function prefetchQ1Voice(args: {
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return;
 
-  const headers = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${key}`,
-  };
+  // [레이트리밋 계정 축 2026-08-14] publishable 키는 **JWT가 아니다**(점 분절 1개) —
+  // 서버 `actorFromAuthHeader`가 null을 반환해 IP 축으로 폴백하고, CGNAT(한국 모바일) 뒤에서
+  // 무고한 사용자가 남의 사용량으로 막힌다(`llm-chat` 10분 창 60콜 vs 챗 1세션 15~25콜).
+  // 세션 JWT를 실어 계정 축(`usr:`)으로 보낸다. 세션이 없는 워밍업 시점엔 Authorization이
+  // 생략되는데, 대상 함수가 전부 `verify_jwt = false`라 게이트웨이가 그대로 통과시킨다
+  // (2026-08-14 프로덕션 curl 실측: 5함수 모두 헤더 유무와 무관하게 동일 응답).
+  // ⚠️ 선언은 아래 async IIFE 안이다 — `prefetchQ1Voice`는 호출부가 기다리지 않는
+  //    sync 함수라 시그니처를 Promise로 바꾸지 않는다.
   // rate-limit 버킷 겸 **TTS 캐시 네임스페이스**: 세션 고유 (공유 버킷 금지 — 2026-07-11 anon 인시던트 교훈)
   //
   // [보안 8단계 P0-4] 이 값을 sessionStorage로 넘겨 StoryStudio의 ttsSessionIdRef가 **같은 값**을 쓰게 한다.
@@ -69,6 +74,7 @@ export function prefetchQ1Voice(args: {
 
   prefetchInFlight = true;
   void (async () => {
+    const headers = await buildEdgeHeaders();
     try {
       const res = await fetch(`${base}/functions/v1/story-questions`, {
         method: "POST",
