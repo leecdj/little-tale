@@ -636,8 +636,9 @@ const HomePage = () => {
 
           <div className="relative">
             {/* 데스크탑: 원 중앙을 관통하는 가로 연결선 — 섹션이 피치가 되며 선도 피치 계열 */}
-            {/* 원이 커지면 중심도 내려간다 — 68px 원의 중심은 34px. 값을 원 크기와 함께 옮길 것. */}
-            <div className="hidden lg:block absolute top-[34px] left-[12.5%] right-[12.5%] h-0.5 bg-peach/40" aria-hidden />
+            {/* 원의 중심 = 지름의 절반. 이 선은 `lg`부터만 뜨고 그 구간의 원은 58px이므로 29px.
+                ⚠️ 원 크기를 바꾸면 이 값도 같이 옮긴다(안 옮기면 선이 번호를 가로지른다). */}
+            <div className="hidden lg:block absolute top-[29px] left-[12.5%] right-[12.5%] h-0.5 bg-peach/40" aria-hidden />
 
             {/* 칸 사이도 함께 넓힌다 — 원만 키우고 간격을 두면 넷이 서로 붙어 보인다. */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-12 sm:gap-y-14 sm:gap-x-10 lg:gap-x-14">
@@ -663,8 +664,13 @@ const HomePage = () => {
                       (CTA 그라데이션이 그 한 쌍이다). */}
                   {/* 원도 키운다 — 번호 넷이 이 섹션의 뼈대인데 56px에서는 글 옆의 장식처럼
                       보였다(편집장 "1,2,3,4 자체도 컴팩트함"). ⚠️ 위 가로 연결선의 `top`이
-                      원 지름의 절반이다 — 크기를 바꾸면 그 값도 같이 옮긴다. */}
-                  <div className="relative z-10 flex-shrink-0 w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-full bg-card ring-4 sm:ring-[5px] ring-peach/30 shadow-md flex items-center justify-center text-2xl sm:text-[28px] font-bold text-primary">
+                      원 지름의 절반이다 — 크기를 바꾸면 그 값도 같이 옮긴다.
+                      [2026-08-14] **데스크탑(lg↑)만 15% 축소**(편집장) — 68 → 58px.
+                      링 5 → 4px, 번호 28 → 24px(`text-2xl`)까지 같은 비율로 줄여야 원이
+                      작아진 게 아니라 "번호가 커진" 것처럼 보이지 않는다.
+                      🔴 `sm`(640~1023)은 68px 그대로다 — 지시가 데스크탑 한정이고, 그 구간은
+                         2열이라 원이 차지하는 시각 비중이 4열과 다르다. */}
+                  <div className="relative z-10 flex-shrink-0 w-14 h-14 sm:w-[68px] sm:h-[68px] lg:w-[58px] lg:h-[58px] rounded-full bg-card ring-4 sm:ring-[5px] lg:ring-4 ring-peach/30 shadow-md flex items-center justify-center text-2xl sm:text-[28px] lg:text-2xl font-bold text-primary">
                     {item.num}
                   </div>
                   <div className="flex-1 sm:mt-6 sm:max-w-[15rem]">
