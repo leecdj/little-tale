@@ -63,7 +63,15 @@ export function CollectedWords({ words, solvedIds, activeId, dense = false, clas
                  모은 자리 = 그림이 가득 참. */
               /* 그림 담는 칸은 헤어라인 0.12 — 연한 그림 배경이 종이에 녹는 것 방지(`ListenAndFind` 카드 주석). */
               "relative overflow-hidden rounded-xl transition-all duration-300 ease-out",
-              dense ? "h-8" : "aspect-square",
+              /*
+                🔴 **납작 모드도 정사각이다**(편집장 보고 2026-08-14 · 실측). 종전 `h-8`은 높이만
+                   정하고 폭은 격자 칸(67px)을 다 먹어 **2.09:1 가로 상자**가 됐는데, 낱말 그림은
+                   512×512 정사각이고 `object-cover`라 **위아래 52%가 잘려 나갔다**(폰 실측 67×32).
+                   아이가 방금 모은 자기 그림에서 머리가 잘려 있었다.
+                   폭도 32px로 묶고 칸 가운데 세운다 — **줄 높이는 32px 그대로**라 `dense`가 지키려던
+                   세로 예산(폰에서 보기 카드를 페이지 밖으로 밀던 그 32px)은 한 픽셀도 안 늘어난다.
+              */
+              dense ? "h-8 w-8 justify-self-center" : "aspect-square",
               /*
                 🔴 **아직 안 만난 자리는 상자가 아니라 점이다**(감사 2026-08-14 · 편집장 채택, 발견 3-3).
 

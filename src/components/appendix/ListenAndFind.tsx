@@ -542,7 +542,16 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
         /* 책 문장 상자 = 중립 옅은 채움(시연 `GlossBeat`의 그 상자) — 색은 상자가 아니라
            문장 속 낱말 하이라이트와 쪽수가 말한다(부록 재마감 2026-08-06).
            반경은 종이보다 둥글지 않게(시연 규율 — 자식이 부모보다 둥글면 안쪽이 헐거워 보인다). */
-        <div className={cn("flex flex-col rounded-xl bg-muted/60", roomy ? "gap-2 px-4 py-3.5" : narrow ? "gap-1 px-2.5 py-1.5" : "gap-1.5 px-3 py-2")}>
+        /*
+          🔴 **보상이 남는 세로의 가운데에 선다**(편집장 보고 2026-08-14 · 실측 "모바일은 너무
+             비어 있잖아"). 정답이 되면 보기 카드 줄이 통째로 빠지는데(`!collapsed`), 보상 상자는
+             스피커 바로 밑에 붙은 채라 **아래로 340px(세로 폰 화면의 40%)가 빈 채로 남았다.**
+             `my-auto`는 상자를 키우지 않고 남는 세로를 위아래로 **나눠 준다** — 상자가 자라면
+             회색 면이 페이지를 덮어 보상이 아니라 빈 판으로 읽힌다(그래서 flex-1이 아니다).
+          ⚠️ 가로 폰(`narrow`)은 제외 — 거기는 남는 세로가 0이라 나눌 것이 없다.
+        */
+        <div className={cn("flex flex-col rounded-xl bg-muted/60", !narrow && "my-auto",
+          roomy ? "gap-2 px-4 py-3.5" : narrow ? "gap-1 px-2.5 py-1.5" : "gap-1.5 px-3 py-2")}>
           {/*
             카드를 접으면 "내가 이걸 맞혔다"가 그림으로 안 남는다 — 글 못 읽는 4세에게는
             그게 보상의 전부다. 그래서 맞힌 낱말 그림만 **글 옆에** 데려온다.
@@ -589,7 +598,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    카드가 너무 작고 … 잘 보여야 돼", 2026-08-06). 세로가 정말 없는 곳은
                    가로 폰(`narrow`)뿐이고, 세로 폰은 지금 활동 칸에 세로가 **남는다**(실측).
               */
-              className={cn("flex shrink-0 overflow-clip rounded-xl", narrow ? "h-11 w-11" : "h-24 w-24")}
+              /* 세로 폰은 한 치수 더 크다(2026-08-14) — 보기 카드가 빠져 세로가 남는데 그림이
+                 96px에 머물러 보상이 화면에서 작았다. 넓은 페이지(roomy)는 옆에 문장이 서므로 그대로. */
+              className={cn("flex shrink-0 overflow-clip rounded-xl", narrow ? "h-11 w-11" : roomy ? "h-24 w-24" : "h-32 w-32")}
             >
               {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
                   사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}

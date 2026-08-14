@@ -1,3 +1,4 @@
+import { Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WordEntry } from "@/lib/appendix/appendixTypes";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
@@ -87,27 +88,81 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
     );
   }
 
-  // ── 3 글자 쌓기 — 음절 조각이 차례로 쌓였다 흩어진다 ──
+  /*
+    ── 3 글자 쌓기 — **진짜 판을 세우고 그 위에서 동작을 연기한다** ──
+
+    🔴 종전은 색 사각형 넷이 떴다 사라지는 **기호**였다(편집장 지시 2026-08-14).
+       이 제품은 같은 실패를 게임 시연에서 이미 한 번 겪고 판정했다 —
+       `GameIntroDemo` 머리말: *"1차 구현은 금색 아치 + 파문 링이라는 기호였다. 판정:
+       '이건 이해 불가야.' … Demonstrative Method, 즉 **동작을 보여주는 것**이지 동작을
+       상징하는 것이 아니다."* 그 판정을 여기 그대로 적용한다.
+
+    그래서 화면에 서는 것이 실제 슬롯 3의 판과 **같은 부품**이다:
+      빈칸 줄(옅은 채움) + 낱말 듣기 스피커(원형 primary) + 흩어진 조각(헤어라인 + 그림자).
+    연기도 실제 조작 그대로다 — 조각이 **하나씩 위로 날아가 제 빈칸에 앉고**, 그 자리에
+    조각색이 켜진다. 글자 0개로 "여기서 뭘 하는지"가 읽힌다.
+
+    ⚠️ 실제 활동 컴포넌트를 돌리지 않는다(이 파일의 안전 규율) — 상태·오디오·버스가 딸려 와
+       잠긴 장이 진행을 기록해 버린다. 여기 있는 건 **생김새만 같은 사본 + 순수 CSS**다.
+       `GameIntroDemo`도 같은 이유로 사본을 연기시킨다.
+  */
   if (slotIndex === 3) {
-    const syl = (w.syllables?.length ? w.syllables : w.word.split("")).slice(0, 4);
+    const syl = (w.syllables?.length ? w.syllables : w.word.split("")).slice(0, 3);
+    /* 조각마다 0.6s 늦게 — 주기 5s 안에서 셋이 차례로 날아간다(`index.css`의 fly/land 짝). */
+    const beat = (i: number) => ({ animationDelay: `${i * 0.6}s` });
+    const holeBox = roomy ? "h-11 min-w-[2.75rem] text-xl" : "h-8 min-w-[2rem] text-base";
+    const pieceBox = roomy ? "h-11 w-11 text-xl" : "h-8 w-8 text-base";
+    /* 날아가는 거리 = 칸 높이 + 줄 틈. 넓은 페이지는 44+10, 좁은 페이지는 32+8(`index.css` 주석). */
+    const fly = { "--apx-fly": roomy ? "-54px" : "-40px" } as React.CSSProperties;
     return stage(
-      <div className="flex items-end gap-1.5">
-        {syl.map((s, i) => (
-          <span
-            key={`${s}-${i}`}
-            /* 색 테두리 → 조각색 옅은 채움(부록 재마감 — 실제 슬롯 3의 채워진 빈칸과 같은 언어). */
-            style={{
-              animationDelay: `${i * 260}ms`,
-              backgroundColor: `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`,
-            }}
-            className={cn(
-              "apx-demo-stack grid place-items-center rounded-lg font-bold shadow-sm",
-              roomy ? "h-10 w-10 text-lg" : "h-8 w-8 text-base",
-            )}
-          >
-            {s}
+      <div style={fly} className={cn("flex flex-col items-center", roomy ? "gap-2.5" : "gap-2")}>
+        {/* ① 빈칸 줄 + 스피커 — 실제 판과 같은 부품·같은 마감(`SyllableStack`의 stack-holes). */}
+        <div className={cn("flex items-center", roomy ? "gap-1.5" : "gap-1")}>
+          {syl.map((s, i) => (
+            <span
+              key={`hole-${i}`}
+              className={cn("relative grid place-items-center rounded-xl px-2 font-extrabold", holeBox)}
+              style={{ backgroundColor: "hsl(var(--muted) / .6)" }}
+            >
+              {/* 앉은 조각 — 제 차례에 조각색이 켜지며 글자가 선다(실제 판의 `filled`와 같은 식). */}
+              <span
+                style={{
+                  ...beat(i),
+                  backgroundColor: `color-mix(in srgb, ${pieceColor(i)} 16%, hsl(var(--card)))`,
+                }}
+                className="apx-demo-land absolute inset-0 grid place-items-center rounded-xl"
+              >
+                {s}
+              </span>
+            </span>
+          ))}
+          {/* 낱말 듣기 — 실제 판에서 빈칸 줄 끝에 서는 그 버튼. 여기서는 소리 0(못 만진다). */}
+          <span className={cn("ml-1 grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30", roomy ? "h-11 w-11" : "h-8 w-8")}>
+            <Volume2 className={roomy ? "h-5 w-5" : "h-4 w-4"} strokeWidth={2} aria-hidden />
           </span>
-        ))}
+        </div>
+
+        {/* ② 흩어진 조각 — 제 차례가 오면 위로 날아 사라진다(위 빈칸이 그때 켜진다).
+            ⚠️ 자리는 **언제나 셋 그대로**다(사라지는 건 opacity뿐) — 하나가 빠질 때마다 남은
+               조각이 옆으로 뛰면 "저기로 갔다"가 아니라 "줄이 흔들린다"가 된다. 실제 판에서도
+               같은 규율을 쓴다(`ListenAndFind`의 `invisible` 카드 자리).
+            ⚠️ 끝의 빈 칸은 위 스피커 몫이다 — 없으면 두 줄의 가운데가 어긋나 조각이 **자기
+               빈칸이 아닌 옆 칸 밑**에서 출발한다(정렬이 곧 인과다). */}
+        <div className={cn("flex items-center", roomy ? "gap-1.5" : "gap-1")}>
+          {syl.map((s, i) => (
+            <span
+              key={`piece-${i}`}
+              style={beat(i)}
+              className={cn(
+                "apx-demo-fly grid place-items-center rounded-xl border border-black/[0.06] bg-card font-extrabold shadow-sm",
+                pieceBox,
+              )}
+            >
+              {s}
+            </span>
+          ))}
+          <span aria-hidden className={cn("ml-1 shrink-0", roomy ? "h-11 w-11" : "h-8 w-8")} />
+        </div>
       </div>,
     );
   }
