@@ -100,7 +100,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
   const placed = filledSyllables(state);
 
   return (
-    <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-2")} data-testid="syllable-stack">
+    /*
+      세로 폰 리듬(2026-08-14 저녁). 슬롯 1과 다른 점 하나 — 여기서는 **빈칸 줄과 조각 줄이 짝**이라
+      둘 사이는 8px로 붙여야 "이 조각을 저 빈칸에" 가 읽힌다(그래서 균등 32px을 못 쓴다).
+      대신 그 **짝 덩어리와 선반 사이**를 32px로 두고(아래 선반의 `mt-8`), 남는 세로는
+      `justify-center`가 위아래로 나눈다.
+    */
+    <div className={cn("relative flex h-full min-h-0 flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "justify-center gap-2")} data-testid="syllable-stack">
       {/* 🔴 안내문(`앞에서부터 차례로 눌러 봐` / `다 맞췄어요`)은 폐지했다(편집장 지시 2026-08-14).
              슬롯 1·2의 스피커 밑줄과 **같은 판정**이다 — 글 못 읽는 아이에게 규칙을 전하는 것은
              글이 아니라 조각의 생김새와 흔들림이다. 좁은 폰에서 이미 접혀 있던 줄이라
@@ -301,7 +307,7 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
       {/* 세로 폰의 **전리품 선반** — 슬롯 1과 같은 자리·같은 규칙(위 `CollectedWords` 주석).
           `mt-auto`가 남는 세로를 조각 줄과 이 줄 **사이**로 밀어 넣는다. */}
       {!roomy && !narrow && (
-        <div className="mt-auto shrink-0 px-0.5 pt-1">
+        <div className="mt-8 shrink-0 px-0.5">
           <CollectedWords
             words={words}
             solvedIds={solvedWordsIn(progress, slotIndex)}

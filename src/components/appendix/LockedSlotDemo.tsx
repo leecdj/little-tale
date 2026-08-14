@@ -136,18 +136,17 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
               </span>
             </span>
           ))}
-          {/* 낱말 듣기 — 실제 판에서 빈칸 줄 끝에 서는 그 버튼. 여기서는 소리 0(못 만진다). */}
-          <span className={cn("ml-1 grid shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/30", roomy ? "h-11 w-11" : "h-8 w-8")}>
-            <Volume2 className={roomy ? "h-5 w-5" : "h-4 w-4"} strokeWidth={2} aria-hidden />
-          </span>
+          {/* 🔴 낱말 듣기 버튼은 **뺐다**(편집장 지시 2026-08-14 "3단계에는 듣기 버튼은 없애도 돼").
+                 실제 판에는 있지만, 잠긴 화면에서는 못 누르는 버튼이라 아이에게 고장으로 읽힌다.
+                 이 데모가 말해야 하는 것은 "조각을 빈칸에 넣는다" 하나다. */}
         </div>
 
         {/* ② 흩어진 조각 — 제 차례가 오면 위로 날아 사라진다(위 빈칸이 그때 켜진다).
             ⚠️ 자리는 **언제나 셋 그대로**다(사라지는 건 opacity뿐) — 하나가 빠질 때마다 남은
                조각이 옆으로 뛰면 "저기로 갔다"가 아니라 "줄이 흔들린다"가 된다. 실제 판에서도
                같은 규율을 쓴다(`ListenAndFind`의 `invisible` 카드 자리).
-            ⚠️ 끝의 빈 칸은 위 스피커 몫이다 — 없으면 두 줄의 가운데가 어긋나 조각이 **자기
-               빈칸이 아닌 옆 칸 밑**에서 출발한다(정렬이 곧 인과다). */}
+            (스피커를 뺀 뒤로는 두 줄의 칸 수가 같아 가운데가 저절로 맞는다 — 조각은 언제나
+             자기 빈칸 바로 아래에서 출발한다.) */}
         <div className={cn("flex items-center", roomy ? "gap-1.5" : "gap-1")}>
           {syl.map((s, i) => (
             <span
@@ -161,7 +160,6 @@ export function LockedSlotDemo({ slotIndex, words, roomy }: LockedSlotDemoProps)
               {s}
             </span>
           ))}
-          <span aria-hidden className={cn("ml-1 shrink-0", roomy ? "h-11 w-11" : "h-8 w-8")} />
         </div>
       </div>,
     );

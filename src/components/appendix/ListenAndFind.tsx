@@ -294,10 +294,17 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
 
   return (
     // 폰은 층간 틈을 한 치수 접는다(편집장 2026-08-07 "버튼과 카드 사이 공간") — 회수한 세로는 flex-1 카드가 먹는다.
-    /* 🔴 세로 폰은 `justify-between`(2026-08-14 저녁 — "스페이싱도 잘하고").
-          남는 세로가 바닥에 **한 덩어리로 고여** 있던 것을 세 덩어리(스피커 · 카드 · 선반)
-          사이로 갈라 넣는다. 같은 여백인데 하나는 구멍이고 하나는 리듬이다. */
-    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "gap-1.5 justify-between")}>
+    /*
+      🔴 세로 폰의 세로 리듬 = **균등 간격 + 가운데 정렬**(편집장 지시 2026-08-14 저녁
+         "음성듣기 버튼과 사진도 너무 가깝고 그 밑에 선택된 카드 사이의 공백은 너무 크고").
+
+      직전 시도는 `justify-between`이었는데, 그건 남는 세로를 **양 끝으로 밀어붙인다** —
+      실측 결과 스피커→카드가 8px로 붙고 카드→선반이 150px로 벌어졌다. 셋 사이의 간격이
+      같아야 한 판으로 읽힌다: `gap-8`(32px)로 고정하고 남는 45px은 위아래로 나눈다.
+      계산: 46(스피커) + 32 + 151(카드) + 32 + 56(선반) = 317 < 362(활동 칸) — 넘침 0.
+      ⚠️ 그래서 선반의 `mt-auto`도 없앴다 — 바닥에 못 박으면 이 균등 간격이 다시 깨진다.
+    */
+    <div className={cn("flex h-full flex-col", roomy ? "gap-3" : narrow ? "gap-1" : "justify-center gap-8")}>
       {/*
         🔊가 이 활동의 **주인공**이다 — 소리를 듣고 고르는 놀이인데 이전엔 스피커가
         가장 작고 흐린 요소였다(사용자 검수: "룰이 이해가 안 된다").
@@ -450,7 +457,13 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       /* ⚠️ 줄 자체는 `flex-1`로 남긴다 — `shrink-0`으로 두면 남는 세로를 흡수할 칸이 없어져
          내용 합이 3px만 넘어도 스크롤 상자가 다시 켜진다(실측 1440×900: scrollH 411 / 408).
          카드를 위로 붙이는 일은 `items-start`가 한다. */
-      <ul className={cn("flex min-h-0 flex-1 justify-center gap-2 px-0.5", narrow ? "items-stretch" : "items-start")}>
+      /* ⚠️ 세로 폰만 `shrink-0`이다 — `flex-1`이면 이 줄이 남는 세로 45px을 통째로 흡수해
+            **카드 아래에만** 붙는다(실측: 위 틈 32 대 아래 틈 77). 그러면 균등 리듬이 깨진다.
+            치수 합이 317px < 활동 칸 362px이라 여기서는 넘칠 여지가 없고, 남는 세로는
+            `justify-center`가 위아래로 나눈다. 넓은 페이지·가로 폰은 종전대로 flex-1. */
+      <ul className={cn("flex min-h-0 justify-center gap-2 px-0.5",
+        !roomy && !narrow ? "shrink-0" : "flex-1",
+        narrow ? "items-stretch" : "items-start")}>
         {q.choices.map((c) => {
         /* 지원 단계에서 빠진 카드 — 자리는 남기고 눈에서만 사라진다(위 `visibleIds` 주석). */
         const hidden = !visibleIds.has(c.id);
@@ -550,7 +563,7 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
       {/* 세로 폰의 **전리품 선반** — 카드 아래, 활동 칸 바닥에 붙는다(위 `collectedRow` 주석).
           `mt-auto`가 남는 세로를 카드와 이 줄 **사이**로 밀어 넣어, 종전에 바닥에 고여 있던
           121px이 그대로 두 덩어리를 갈라놓는 여백이 된다(새 층을 쌓지 않는다 — 이 페이지의 규율). */}
-      {!collapsed && !roomy && !narrow && <div className="mt-auto shrink-0 px-0.5 pt-1">{collectedRow}</div>}
+      {!collapsed && !roomy && !narrow && <div className="shrink-0 px-0.5">{collectedRow}</div>}
 
       {solved && (
         /*
