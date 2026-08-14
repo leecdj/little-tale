@@ -16,6 +16,7 @@ import {
 } from "@/lib/appendix/appendixProgress";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
+import { wordArtReward } from "@/lib/appendix/appendixSizing";
 import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { bookQuoteFor, clozeFor } from "@/lib/appendix/bookQuote";
 
@@ -676,9 +677,9 @@ export function ListenAndFind({ questions, clue = "word", slotIndex = 1, pages, 
                    카드가 너무 작고 … 잘 보여야 돼", 2026-08-06). 세로가 정말 없는 곳은
                    가로 폰(`narrow`)뿐이고, 세로 폰은 지금 활동 칸에 세로가 **남는다**(실측).
               */
-              /* 세로 폰은 한 치수 더 크다(2026-08-14) — 보기 카드가 빠져 세로가 남는데 그림이
-                 96px에 머물러 보상이 화면에서 작았다. 넓은 페이지(roomy)는 옆에 문장이 서므로 그대로. */
-              className={cn("flex shrink-0 overflow-clip rounded-xl", narrow ? "h-11 w-11" : roomy ? "h-24 w-24" : "h-32 w-32")}
+              /* 치수는 **체계에서 고른다**(`appendixSizing.ts` ① 보상) — 슬롯 3 완성 그림과
+                 같은 값이어야 "보상"이 한 가지로 읽힌다(종전 126 대 48로 어긋나 있었다). */
+              className={cn("flex shrink-0 overflow-clip rounded-xl", wordArtReward({ roomy, narrow }))}
             >
               {/* 자동으로 열지 않는다 — 탭했을 때만 크게 보기. 안쪽 래퍼는 확대 연출이
                   사라지면서 함께 없앴다(빈 블록이 디센더 4px을 만들고 있었다). */}

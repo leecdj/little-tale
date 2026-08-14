@@ -5,6 +5,7 @@ import type { AppendixWordSet } from "@/lib/appendix/appendixTypes";
 import { initStackAt, stackWordsFor, tapPiece, isStackDone, filledSyllables, type StackState } from "@/lib/appendix/syllableStack";
 import { pieceColor } from "@/lib/rewardPieces";
 import { wordArtSrc } from "@/lib/appendix/wordArt";
+import { wordArtRewardMax } from "@/lib/appendix/appendixSizing";
 import { useAppendixAudio } from "@/hooks/useAppendixAudio";
 import { markSlotSolved, markWordSolved, setActiveWord, solvedWordsIn, useAppendixProgress } from "@/lib/appendix/appendixBus";
 import { CollectedWords } from "./CollectedWords";
@@ -229,10 +230,13 @@ export function SyllableStack({ wordSet, seed, slotIndex = 3, roomy = true, narr
           data-testid="stack-word-art"
           loading="lazy"
           onError={(e) => { e.currentTarget.style.display = "none"; }}
-          /* ⚠️ **남는 세로만큼만** 차지한다(양쪽 다). 고정 높이를 주면 조각 줄·완성 패널이
-             페이지 밖으로 밀린다(실측 2026-08-06 +18px·+33px). `h-full`이라 판이 좁아지면
-             그림이 먼저 줄어든다 — 폰 완성 화면에서는 남는 몫만큼의 보상 그림이 된다. */
-          className={cn("aspect-square h-full w-auto rounded-2xl object-cover", roomy ? "max-h-32" : "max-h-12")}
+          /* 🔴 **보상 치수를 체계에서 고른다**(`appendixSizing.ts` ① · 편집장 지시 2026-08-14
+             "글자 쌓기 성공했을 때 이미지 사이즈가 상단에 너무 작잖아"). 종전 폰 상한은
+             `max-h-12`(48px)이었는데 같은 "보상"인 슬롯 1의 그림은 126px이었다 — 한 부록 안에서
+             보상이 두 크기로 서 있었다.
+          ⚠️ `max-h`(상한)로 준다 — 고정 높이를 주면 조각 줄·완성 패널이 페이지 밖으로 밀린다
+             (실측 2026-08-06 +18px·+33px). 판이 좁아지면 그림이 먼저 줄어드는 성질은 그대로다. */
+          className={cn("aspect-square h-full w-auto rounded-2xl object-cover", wordArtRewardMax({ roomy, narrow }))}
         />
       </div>
       )}

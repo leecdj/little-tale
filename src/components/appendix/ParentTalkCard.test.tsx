@@ -109,13 +109,22 @@ test('폰에서도 고른 낱말의 뜻이 보인다', () => {
   expect(container.textContent).toContain('시냇물의 뜻이에요');
 });
 
-/** 🔴 고른 뒤에도 카드 그림은 정사각이다 — 28px 띠로 눌리던 "찌부"의 재발 방지(2026-08-07). */
+/**
+ * 🔴 고른 뒤에도 카드 그림은 정사각이다 — 28px 띠로 눌리던 "찌부"의 재발 방지(2026-08-07).
+ *    ⚠️ 치수 표기가 `aspect-square w-full` → **체계 상수**로 바뀌었다(2026-08-14 ·
+ *       `appendixSizing.ts` ② 줄). 정사각이라는 계약은 그대로이고, 그것을 만드는 방법이
+ *       "폭을 따라간다"에서 "가로·세로를 같은 값으로 못 박는다"로 바뀌었다.
+ */
 test('낱말을 골라도 카드 그림이 납작해지지 않는다 — 정사각 유지', () => {
   const { container } = render(<ParentTalkCard {...P({ roomy: false })} />);
   pick(container, 0);
   for (const img of container.querySelectorAll('[data-testid="pick-word"] img')) {
-    expect(img.className).toContain('aspect-square');
-    expect(img.className).not.toContain('h-7');
+    const cls = img.className;
+    const [, h] = cls.match(/\bh-(\d+)\b/) ?? [];
+    const [, w] = cls.match(/\bw-(\d+)\b/) ?? [];
+    expect(h).toBeDefined();
+    expect(w).toBe(h);            // 정사각
+    expect(Number(h)).toBeGreaterThan(7); // 28px 띠(h-7)로 눌리지 않는다
   }
 });
 
