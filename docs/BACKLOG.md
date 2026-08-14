@@ -16,7 +16,7 @@
 | **책 부록 4장 (4~8세 단어학습)** | Phase 1~2 완료 · 네 장 개편(PR#1086) 라이브 · 진행 영속(PR#1132) 완료. 잔여 = ⑴사람 몫 2건(버튼 어포던스·진입 아르페지오 — PLAYTEST) ⑵320px 좁은 폰 넘침 = 알려진 한계. 🔴 **테마별 활동 회전(S12)은 안 한다**(편집장 판정 2026-08-14) — 근거가 "두 권째 사는 이유"였는데 **첫 구매 전환이 아직 0건 검증**이다(pre-launch). 재구매 레버를 첫 구매 검증보다 먼저 만드는 건 순서 역전이라 접었다. 재론하려면 첫 결제 표본이 선행. ⚠️ 넘침은 CI가 못 잡는다(jsdom엔 레이아웃이 없다) | `docs/superpowers/specs/2026-08-04-book-appendix-vocabulary-design.md` |
 | **6테마 재저작 (챗→책 15p→미리보기)** | ①챗 종결(2026-08-04) · ②책 48권 저작 완료, **편집장 검수 진행 중**(엑셀 왕복 `gen_book_workbook.ts` → `apply_book_workbook.ts`) · ③미리보기 = `⏳재저작-책` 대기. ⚠️ 도구가 생긴 것이지 검수가 끝난 게 아니다 — 종결 선언은 편집장 몫 | `docs/superpowers/specs/2026-08-03-six-theme-rewrite-plan.md` |
 | P2 이미지 일관성 (SceneSpec) | 진행 — 잔여 = LATER(QA 3건·후반 붕괴 원인 축) | `docs/superpowers/specs/2026-07-17-scene-spec-image-pipeline-design.md` |
-| 보안 remediation 1~10단계 | 1~8 완료 · 잔여 = **NOW**(tts 결제 검증·레이트리밋 계정 축 — 2026-08-14 런칭 게이트로 승격)·DEFER(W3·W5) | `docs/audits/2026-07-28-security-remediation-plan.md` |
+| 보안 remediation 1~10단계 | 1~8 완료 · **레이트리밋 계정 축 = llm-chat·llm-book 종결**(PR#1196 — 이력 `history/sprint-log/2026-08-14-ratelimit-account-axis.md`). 잔여 = LATER(generate-tts 4곳 — 콘텐츠 유출이 아니라 **원가** 축으로 재정의·강등)·DEFER(W3·W5) | `docs/audits/2026-07-28-security-remediation-plan.md` |
 | 감사킷 P0 (privacy·monetization·analytics) | 11건 중 5건 닫힘(부록 퍼널 ANL-P0-003 배포 확인 2026-08-14) · 잔여 = NEXT 개별 항목 | `docs/audits/2026-07-31-audit-p0-plan.md` |
 | 런칭 전 감사 4종 (관측·부모신뢰·production·child-safety) | 감사 4건 전부 실행 완료 · P0 대부분 닫힘. 🔴 **아동용 처리방침(PRV-P0-002·TRU-P0-003)은 안 하기로 확정**(편집장 2026-08-14) — AI가 "PIPC 만 14세 미만 대상 국내 서비스 규제 노출"을 근거로 이견을 냈고 편집장이 그 위에서 결정했다. **모르고 지나친 것이 아니라 알고 안 하는 것**이다. 본문 2판(PR#1159)은 저작만 돼 있고 페이지는 없다. 재론 조건 = 앱스토어 제출 결정 또는 규제 문의 접수 | `docs/audits/2026-08-07-*.md` · `2026-08-08-child-safety.md` |
 
@@ -24,11 +24,9 @@
 
 ## 🔥 NOW (≤5 — 이번 주)
 
+- [ ] **[전환] 페이월에 미리보기 1p 낭독 재생을 넣는다** (AI 실행) — **[NEXT→NOW 승격 2026-08-14]** 승격 근거 = 지금 착수 가능한 전환 레버 중 유일하게 **재저작·데이터 어느 쪽도 안 기다린다**. 계기판 읽기 3종은 런칭 전이라 표본이 없어 0을 읽고 오독할 위험이 크고, 재저작 대기 항목은 본문이 바뀌면 다시 해야 한다. 게이트 본체는 완료돼 있고 낭독만 없다 — 부모가 사는 것은 글이 아니라 **"내 아이 이름이 든 책을 목소리가 읽어준다"는 경험**이고, 결제 직전이 그걸 들려줄 유일한 자리다. 호칭 문구는 UI 전용(`src/lib/paywallCopy.ts`) — 책 본문 유입 금지. ⚠️ 무료 구간 낭독이라 `generate-tts` 게이트와 무관하다(챗 질문·1~3쪽은 항상 무료). **성공기준**: 페이월에서 1쪽 낭독이 재생되고, 무료 구간 동작·결제 흐름 회귀 0. `[확인법]` `grep -cE "audio|play|낭독" src/components/PaywallGate.tsx` ≥1 (현재 **0**). (S)
+
 - [ ] **[QA] 실플레이 대기줄을 비운다** (사용자 실행 / AI가 절차 작성·수거) — 사람만 할 수 있는 확인을 **[`docs/PLAYTEST-QUEUE.md`](PLAYTEST-QUEUE.md)** 한 곳에 모았다. 준비물별로 묶여 있어 지금 가진 것(폰·아이·카드·외부계정)으로 고르면 된다. 통과면 체크박스만, 실패면 한 줄. AI가 세션 시작 때 수거해 닫는다. ⚠️ **여기에 사람 몫을 다시 적지 않는다.** `[확인법]` 그 파일의 미완 항목 수가 줄어든다. (S)
-
-- [ ] **[안정] 레이트리밋 계정 축을 남은 scope(llm-chat·llm-book 2개·tts)까지 넓힌다** (AI 실행) — **[NEXT→NOW 승격 2026-08-14 · 런칭 게이트로 재분류]** 🔴 **승격 근거 = 런칭 당일 사고 시나리오다.** `llm-chat`이 10분 창 60콜인데 챗 1세션이 15~25콜을 쓴다 → **같은 IP 3명째부터 막힌다.** 한국 모바일은 CGNAT라 동시 유입이 그대로 무고한 429가 된다. 가드 본체는 계정 축 전환 완료(PR#707) — 남은 원인은 프런트가 publishable key를 실어 IP 축으로 폴백하는 것(호출부 6곳: `StoryStudio.tsx`·`HomePage.tsx:97`·`q1VoicePrefetch.ts:39`·`useQuestionAudio.ts:55`·`useBubbleSequencer.ts:142`). 조치 = `buildEdgeHeaders()` 이관(선례 `PreviewStory.tsx:708`). ⚠️ **착수 전 1회 실측**: `/admin` 429 로그의 `second=` 키가 `usr:`로 시작하는지 — IP 접두사면 위험 실재. **성공기준**: CGNAT 뒤 무고한 사용자가 남의 사용량으로 막히는 경로 0. `[확인법]` 대상 호출부에 publishable key Authorization grep 0건 + 429 로그 `second=` 키가 `usr:` 시작. (M)
-
-- [ ] **[결제] generate-tts에 결제 검증을 넣는다** — **[NEXT→NOW 승격 2026-08-14 · 런칭 게이트]** `verify_jwt=false` + payment 검증 0건 = 유료 음성 무단호출 가능. ⚠️ 순서가 본체: 프런트 TTS 호출부 4곳이 publishable key를 보내므로(`ReadAloudPlayer.tsx:17`·`useQuestionAudio.ts:51`·`q1VoicePrefetch.ts:39`·`useBubbleSequencer.ts:142`) 게이트 먼저 켜면 결제 고객 낭독이 402로 죽는다. ①프런트 `buildEdgeHeaders` 전환(#675로 1곳) → ②세션 JWT 도달률 관측 → ③게이트(`requiresPaidGate` 재사용 — 직접 `> 4` 비교 금지). ⚠️ 위 레이트리밋 항목과 **같은 호출부를 만진다** — 한 브랜치에서 함께 하면 헤더 전환을 두 번 안 한다. **성공기준**: 무료 구간·질문 TTS 영향 0 · 5장 이상 미결제 402. `[확인법]` 미결제 curl로 5장째 낭독 402 + `pageNumber:"preview"`·`"7x"` 우회 불가. (M)
 
 ---
 
@@ -41,8 +39,6 @@
 - [ ] **[계정] 익명 정리의 마무리 (③-B)** — 폐기·스위치 모두 완료(익명 73계정 삭제 + 대시보드 OFF → 익명 가입 API 422 실측). 잔여 = ⑴**결제 시트 계정 생성 UI 제거**(선행 조건 충족 — 익명 세션이 0이라 "계정 없이 결제"가 구조적으로 불가능. ADR-0024 §2의 one-way 위험이 사라졌다) ⑵purge cron은 **런칭 게이트로 이연**(계획서 §F-③B). `[확인법]` `grep -c isAnonymous src/pages/PreviewStory.tsx` 가 0. (S)
 
 ### 📈 전환·품질
-
-- [ ] **[전환] 페이월에 미리보기 1p 낭독 재생을 넣는다** — 게이트 본체 완료, 낭독만 잔여. 호칭 문구는 UI 전용(`src/lib/paywallCopy.ts`) — 책 본문 유입 금지. `[확인법]` `grep -cE "audio|play|낭독" src/components/PaywallGate.tsx` ≥1(현재 **0**). (S)
 
 - [ ] **[계측] 계기판 읽기 3종을 한 세션에 묶는다** (AI 실행) — **[3항목 병합 2026-08-14 · 편집장 판정 — 전부 "코드를 안 고치고 읽기만" 하는데 따로 적혀 있어 `/admin`을 세 번 열게 했다]** 데이터가 쌓인 뒤 한 번에 읽는다.
   - [ ] **부록 퍼널** — ✅ 배포는 확인됨(2026-08-14 프로덕션 curl: `appendix_opened` 200 · 없는 스테이지 400 = 화이트리스트 작동). 남은 것은 활성화율·완주율을 읽는 것뿐.
@@ -91,6 +87,7 @@
 
 ### 💳 결제·데이터
 
+- [ ] **[비용] generate-tts가 공짜 음성 변환기로 쓰이는 것을 막는다** — **[NOW→LATER 강등 · 재정의 2026-08-14 · 편집장 판정 ①]** 🔴 **옛 제목("결제 검증")과 근거가 과대평가였다.** 옛 본문은 "유료 음성 무단호출 = 페이월 구멍"으로 읽혔는데, **읽을 문장을 호출자가 직접 보낸다**(`validateRequestBody.ts:167` — `text: z.string().min(1).max(2000)`). 서버가 DB에서 본문을 꺼내오지 않으므로 **책 내용은 이 경로로 새지 않는다** — 7쪽 낭독을 받으려면 이미 7쪽 본문을 갖고 있어야 한다. 반증 실측(2026-08-14): 가짜 storyId + 임의 문장 + `pageNumber:4` → **HTTP 200**(공짜 TTS로 쓰이는 것 자체는 사실) · 대조로 `generate-preview-pages`는 미결제에 본문을 안 준다(Q&A 3개 요구). **즉 실제 노출은 콘텐츠가 아니라 ⑴합성 원가 ⑵전역 일일 예산이 소진되면 그날 진짜 사용자의 낭독이 멈추는 것**이다. 그 축은 이미 `enforceSynthesisRateLimit`(fail-closed + 전역 예산)이 지킨다 → **런칭 게이트 아님**. **착수 시 순서는 그대로**: ①프런트 4곳 `buildEdgeHeaders` 전환 (⚠️ `acquireTtsAttempt()`가 "허가 즉시 fetch"를 요구하므로 헤더를 acquire **앞**에서 만들 것. 나머지 9곳은 PR#1196에서 완료) → ②세션 JWT 도달률 관측 → ③게이트(`requiresPaidGate` 재사용). **성공기준**: 무료 구간(챗 질문 낭독 전부 + 책 1~3쪽) 영향 0 · **4쪽 이상** 미결제 402. `[확인법]` 미결제 curl로 **4쪽째** 낭독 402 + `pageNumber:"preview"`·`"7x"` 우회 불가. 🔴 **옛 확인법의 "5장째"는 무료가 4장이던 시절 숫자다**(현재 `FREE_PREVIEW_PAGES = 3`) — 그대로 두면 **4쪽이 뚫려 있어도 검사가 통과**한다. (M)
 - [ ] **[결제] 승계 후속 — storage 이관과 삭제 계획 확장** — 인라인 승계(#678)는 `child_profile_id`만 옮기고 파일은 옛 uid 경로에 남는다(지우면 결제 직전 4장·표지 404). 잔여 = `buildStoryDeletionPlan` 두 프리픽스 확장. `[확인법]` 승계된 story 삭제 시 옛 프리픽스 객체 0. (M)
 - [ ] **[결제] 결제 flow P2 묶음 4건** — 회원 탈퇴 0건(처리방침 "준비 중" 자인) · Toss 성공 축하 연출 부재(mock 분기에만 존재) · `pending`/`failed` 주문 무제한 누적 · `PaymentFail` 원장 미전이. 진실 = `docs/audits/2026-07-30-payment-account-flow.md` §B P2. (M)
 - [ ] **[데이터] 멀티탭이 만드는 빈 초안 row를 막는다** — **[NEXT→LATER 강등 2026-08-13 · 본문이 "30일 purge가 치우는 무해한 쓰레기"라고 자인]** 🔴 **UNIQUE 제약은 기각됐다**(역행 — 두 번째 이야기 INSERT가 23505로 실패하면 `dbStoryIdRef`가 영구 null이 돼 자동저장이 전량 no-op). **한 기록 = 한 row**가 새 계약이고 다중 in-progress row가 의도된 정상 상태다(`paidRowReuse.test.ts`가 잠금). 남는 진짜 결함 = `creatingDbRef`가 컴포넌트 스코프라 멀티탭에서 빈 초안 row가 둘 생기는 것 하나. `[확인법]` 마이그레이션 증가분 0 + 멀티탭 재현 1회. (S)
